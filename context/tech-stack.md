@@ -123,7 +123,11 @@ ADR-0017: [Vite+ の適用範囲](../docs/adr/0017-vp-run-cache-for-web-build.md
   - Oxlint、Oxfmt と、`packages/ui` を除く package の Vitest は、devDependencies に宣言したバージョンを実行する。vite-plus の同梱のバージョンとは別に上がる。
   - Node.js のバージョンは mise が固定する。
 - `vp test` を使わずに vitest を使う package は、vitest を自分の devDependencies に宣言する。
-  - 宣言しないと、`@vitest/coverage-v8` が vite-plus の依存の vitest 5 に解決され、`test:cov` が失敗する。
+  - 宣言しないと、`@vitest/coverage-v8` が vite-plus の依存の vitest に解決され、バージョンが合わずに `test:cov` が失敗する。
+- `packages/ui` は、vite-plus に同梱された vitest と同じバージョンを devDependencies に宣言し、peer をそのバージョンに固定する。
+  - 宣言しないと、`@vitest/browser-playwright` と `@testing-library/jest-dom` の peer の vitest が、ほかの package の新しいバージョンに解決される。
+    `vite.config.ts` の型のチェックが失敗する。
+  - vite-plus を上げるときは、宣言した vitest のバージョンも、同梱のバージョンに合わせる。
 - `vp` は、`apps/web`、`apps/playground`、`packages/ui` の devDependency の `vite-plus` のものを使う。global の CLI と `voidzero-dev/setup-vp` は要らない。
 - タスクのキャッシュは `node_modules/.vite/task-cache` にある。消すときは `pnpm --filter @fukuemon/web exec vp cache clean` を実行する。
 - CI は、タスクのキャッシュを run をまたいで持ち越さない。
