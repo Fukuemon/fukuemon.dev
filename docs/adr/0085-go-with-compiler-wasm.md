@@ -2,7 +2,7 @@
 
 ## Status
 
-提案
+承認
 
 ## Context
 
@@ -48,7 +48,7 @@ Go の HTTP サーバーをプレビューにつなぐこと、PGlite の DB に
 
 ### 2. 動かすコードの隔離
 
-プログラムの Web Worker は、`play.fukuemon.dev` と別の origin の、sandbox の iframe の中で動かす。  
+プログラムの Web Worker は、`play.fukuemon.dev` と別の origin の `go-sandbox.fukuemon.dev` の、sandbox の iframe の中で動かす。  
 コンパイルした Go のコードが `syscall/js` で、ページのストレージと外に届かないようにするためである。
 
 ページ、iframe、プログラムの Web Worker の間のつなぎは、次のとおり。
@@ -81,7 +81,7 @@ flowchart TB
 
   - 中継のスクリプトを許す値は、hash か `'self'` にする。opaque な origin の文書で `'self'` が中継のスクリプトに合うかは、確認していない。試作は `'unsafe-inline'` で流した（Verification）。
 
-  - `connect-src` を許さないので、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource` は、同じ origin へのものも含めて送られない。承認の条件 2 で、同じ origin への要求を通すと決めたときは、`connect-src` を変える。
+  - `connect-src` を許さないので、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource` は、同じ origin へのものも含めて送られない。
   - `script-src` に http の URL を入れないので、`importScripts` で外のスクリプトを読めない。`import()` そのものが止まるかは、確認していない。`'unsafe-eval'` も入れない。
   - `'wasm-unsafe-eval'` は、プログラムの Web Worker が WASM をコンパイルするのに要る。
 
@@ -90,17 +90,21 @@ flowchart TB
 - iframe は、プログラムの Web Worker とページの間の message を中継するだけにする。ページは、iframe の `contentWindow` からの message だけを受ける。iframe は、親のページの origin からの message だけを受ける。
 - コンパイルした WASM は、ページから iframe と、iframe から Web Worker の 2 か所とも transfer する。
 
-### 3. 対象にしないもの
+### 3. sandbox の origin
 
+sandbox の iframe の文書は、`go-sandbox.fukuemon.dev` から配る。  
+`fukuemon.dev` と同じゾーンのサブドメインにし、ADR-0031 の Decision 1 に合わせて、iframe の文書を配る Worker を 1 つ足す。  
+配信の設定の誤りで iframe に `allow-same-origin` が付いても、`play.fukuemon.dev` のストレージに届かないようにするためである。
+
+### 4. HTTP のクライアント
+
+訪問者の Go のコードの HTTP のリクエストは、同じ origin へのものも含めて、全て送らない。  
+Decision 2 の CSP で、`connect-src` を許さない。
+
+### 5. `go test` 相当と外部のモジュール
+
+- `go test` 相当は、本実装で作る。テストの main を生成する処理が要る。
 - 外部のモジュール（`go get`）は対象にしない。
-
-## 承認の条件
-
-次の判断を、オーナーが決める。
-
-1. sandbox の iframe の本番の origin と、その名前。案は、`fukuemon.dev` の同じゾーンのサブドメイン、別の登録ドメイン、`play.fukuemon.dev` と同じ origin を opaque な sandbox で開く形の 3 つ。サブドメインにするときは、ADR-0031 の Decision 1 に合わせて、iframe の文書を配る Worker を 1 つ足すか、ADR-0031 に例外を書く。同じ origin を opaque な sandbox で開く形は、配信の設定の誤りで `allow-same-origin` が付くと、`play.fukuemon.dev` の origin そのものになり、全てのストレージに届く。この形を選ぶときは、題と Decision 2 の「別の origin」を直す。
-2. 訪問者の Go のコードの HTTP のクライアント。案は、Decision 2 のとおり全ての要求を止める形と、`connect-src` に `play.fukuemon.dev` を足して同じ origin への要求だけを通す形の 2 つ。全て止める形では、ADR-0064 の「同じ origin へのものだけを通す」が成り立たないので、ADR-0064 を消す。同じ origin を通す形では、opaque な origin からの要求になるので、`play.fukuemon.dev` の配信が CORS のヘッダを返さないと、応答を読めない。
-3. `go test` 相当の扱い。案は、本実装でテストの main を生成して作る形と、対象にしない形の 2 つ。
 
 ## Verification
 
@@ -192,6 +196,21 @@ cookie は、ページで set した後に、プログラムがページの orig
 | Go を実行する操作とテストを実行する操作に、ページが確認を出す                  | 隔離を作らなくてよい                                                   | ADR-0045 の Decision 4 を変える。エージェントが 1 回実行するたびに、利用者がボタンを押す                                |
 | `syscall/js` を import するコードを、コンパイルの前に断る                      | 配る場所が増えない                                                     | import を読む処理が要る。`playhost` だけに許す形の抜けを、試作で確認していない                                          |
 
+sandbox の iframe の origin の選択肢は次のとおり。
+
+| 選択肢                                                        | 強み                                                                                                                                      | 弱み                                                                                                                  |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **採用:** 同じゾーンのサブドメイン `go-sandbox.fukuemon.dev`  | Cloudflare の同じゾーンで配れる。登録ドメインを足さない。`allow-same-origin` を誤って付けても、`play.fukuemon.dev` のストレージに届かない | ADR-0031 に合わせて Worker を 1 つ足す。same-site である                                                              |
+| 別の登録ドメイン                                              | cross-site なので、cookie と same-site の扱いを考えなくてよい                                                                             | ドメインの登録と更新の費用、Cloudflare のゾーンと Terraform の管理が増える                                            |
+| `play.fukuemon.dev` と同じ origin を opaque な sandbox で開く | 配る場所を増やさない。試作で、ストレージに届かず、CSP で外への要求も止まった                                                              | 配信の設定の誤りで `allow-same-origin` が付くと、`play.fukuemon.dev` の origin そのものになり、全てのストレージに届く |
+
+HTTP のクライアントの選択肢は次のとおり。
+
+| 選択肢                                                                      | 強み                                      | 弱み                                                                                                          |
+| --------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **採用:** 同じ origin へのものも含めて、全て送らない                        | CSP の `connect-src` を許さないだけで済む | 記事で、HTTP のクライアントを題材にできない                                                                   |
+| `connect-src` に `play.fukuemon.dev` を足し、同じ origin への要求だけを通す | 同じ origin のパスを取得するコードが動く  | opaque な origin からの要求になるので、`play.fukuemon.dev` の配信が CORS のヘッダを返さないと、応答を読めない |
+
 ## Consequences
 
 ### Positive
@@ -205,5 +224,5 @@ cookie は、ページで set した後に、プログラムがページの orig
 - Go のコードを保存してから動くまでに、ビルドと起動で約 0.6 秒かかる。
 - Go のサーバーのプレビューは、WebContainers に依る。
 - 訪問者の Go のコードは、`playhost` の driver を通して、ページの PGlite の DB を読み書きできる。Node のコードも同じ DB に届くので、受け入れる。
-- 記事の Go のコードは、HTTP のクライアントで外の API を呼べない。同じ origin への要求を通すかは、承認の条件 2 で決める。
+- 記事の Go のコードは、HTTP のクライアントで、外の API も `play.fukuemon.dev` のパスも呼べない。
 - sandbox の iframe の文書を配るパスと、そのレスポンスヘッダ（CSP、COEP、CORP）を保つ必要がある。CSP を外すと、外への要求が通る。

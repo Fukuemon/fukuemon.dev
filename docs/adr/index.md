@@ -85,10 +85,9 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0057](0057-document-records-in-two-object-stores.md)       | 図とスライドは、一覧に出す値と中身を 2 つの object store に分けて、訪問者のファイルと別のデータベースに保存する                                                                                       |
 | [ADR-0058](0058-slides-package-for-themes-and-pages.md)         | スライドのテーマ、テンプレート、Marp の設定、ページを組み立てる関数を、`packages/slides` に置く                                                                                                       |
 | [ADR-0059](0059-slides-pager-fullscreen-and-swipe.md)           | 公開するスライドのページ送りを下の帯に置き、JavaScript が有効なときに全画面の表示とスワイプでの操作を足す                                                                                             |
-| [ADR-0064](0064-go-net-http-same-origin-only.md)                | Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す                                                                                                         |
 | [ADR-0076](0076-node-runtime-boot-commands-and-restart.md)      | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する |
 | [ADR-0077](0077-save-visitor-files.md)                          | 訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける                                              |
-| [ADR-0085](0085-go-with-compiler-wasm.md)                       | （提案）Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                           |
+| [ADR-0085](0085-go-with-compiler-wasm.md)                       | Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                                   |
 | [ADR-0086](0086-shell-pane-with-unkernel-and-wisp-on-fly.md)    | （提案）シェルのペインを unkernel の Alpine で足し、外へのネットワークを Fly.io に置く Wisp のプロキシで通す                                                                                          |
 
 ## ADR の間の依存
@@ -160,7 +159,6 @@ flowchart TB
     A0057["ADR-0057"]
     A0058["ADR-0058"]
     A0059["ADR-0059"]
-    A0064["ADR-0064"]
     A0076["ADR-0076"]
     A0077["ADR-0077"]
     A0085["ADR-0085"]
@@ -314,10 +312,6 @@ flowchart TB
   A0058 --> A0021
   A0059 --> A0042
   A0059 --> A0028
-  A0064 --> A0045
-  A0064 --> A0085
-  A0064 --> A0034
-  A0064 --> A0008
   A0076 --> A0031
   A0076 --> A0033
   A0076 --> A0034
@@ -367,6 +361,7 @@ flowchart TB
 | ADR-0051   | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かす                                              | ADR-0076                                                 |
 | ADR-0056   | 記事の図を `content/figures/` に置いて画像の記法で指し、`/figures/` で配り、キャンバスには図の名前を渡す                                                     | ADR-0040（開いた図を保存する時点は ADR-0043）            |
 | ADR-0060   | フォーカスの色を、DADS の値で持つ                                                                                                                            | ADR-0061                                                 |
+| ADR-0064   | Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す                                                                | ADR-0085                                                 |
 | ADR-0066   | コードを動かす画面の詰めたペイン、木の行の中の名前の欄、`SplitPane` の仕切りで、フォーカスの輪を要素の内側に引く                                             | ADR-0079                                                 |
 | ADR-0067   | コードを動かす画面の詰めたペインの文字のトークンを 4 つにし、13px の等幅の行高に DADS に無い値を使う                                                         | ADR-0062                                                 |
 | ADR-0069   | Node の実行環境を起動し直すときに、作業ディレクトリを読めなければ、前に起動したときのファイルで起動する                                                      | ADR-0076                                                 |

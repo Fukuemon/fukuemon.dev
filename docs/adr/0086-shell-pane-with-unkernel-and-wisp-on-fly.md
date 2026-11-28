@@ -48,13 +48,14 @@ IDE のファイルは WebContainers の fs を正とし、ゲストの `/mnt/id
 
 ### 3. 外へのネットワーク
 
-ゲストの外へのネットワークは、Fly.io の Machine で動かす wisp-js の server を通す。  
+ゲストの外へのネットワークは、Fly.io の `nrt`（東京）の地域の Machine で動かす wisp-js の server を通す。  
 npm の registry と Alpine の CDN に届き、ローカル環境で動いた wisp-js の server をそのまま置けるためである。
 
 - token は使わない。次の 3 つで守る。
   - private と loopback の IP への接続を拒む。wisp-js の `allow_private_ips` と `allow_loopback_ips` を false にする。
   - 接続先のポートを 80 と 443 に絞る。wisp-js の `port_whitelist` に書く。
-  - IP ごとの接続の数を制限する。wisp-js は持たないので、WebSocket の Upgrade を受ける前に数える。
+  - IP ごとの同時の接続を 4 本までにする。wisp-js は持たないので、WebSocket の Upgrade を受ける前に数え、上限を超えた Upgrade は HTTP 429 で断る。
+- 1 つの接続の stream は、32 本までにする。wisp-js の `stream_limit_total` に書く。
 - 接続先のホスト名は絞らない。訪問者が、任意の URL を curl できるようにするためである。
 - Machine は、auto stop で止めない。シェルを使っている途中で、WebSocket が閉じないようにするためである。
 
@@ -69,15 +70,12 @@ ADR-0008 は変えない。
 
 次の値を、オーナーが決める。
 
-1. IP ごとの同時の接続の数と、上限を超えた接続の扱い
-2. 1 つの接続の stream の数の上限（wisp-js の `stream_limit_total`）
-3. Fly.io の地域
-4. Wisp のプロキシのホスト名
-5. Decision 3 の、接続先のホスト名を絞らないこと
-6. Decision 3 の、Machine を auto stop で止めないこと。常時起動の費用は、shared-cpu-1x 256MB で月 $2.19 の見込みである。
-7. UDP の stream を通すか（wisp-js の `allow_udp_streams`）と、IP を直接指す接続を通すか（`allow_direct_ip`）。どちらもデフォルトは true である。
-8. 1 つの接続の転送量の上限を作るか。wisp-js は、転送量の上限の設定を持たない。
-9. VM の持続ディスクを IndexedDB に保存するか。保存するときの上限と、訪問者が消す手段。unkernel は、持続ディスクを使わない設定を持つ。
+1. Wisp のプロキシのホスト名
+2. Decision 3 の、接続先のホスト名を絞らないこと
+3. Decision 3 の、Machine を auto stop で止めないこと。常時起動の費用は、shared-cpu-1x 256MB で月 $2.19 の見込みである。
+4. UDP の stream を通すか（wisp-js の `allow_udp_streams`）と、IP を直接指す接続を通すか（`allow_direct_ip`）。どちらもデフォルトは true である。
+5. 1 つの接続の転送量の上限を作るか。wisp-js は、転送量の上限の設定を持たない。
+6. VM の持続ディスクを IndexedDB に保存するか。保存するときの上限と、訪問者が消す手段。unkernel は、持続ディスクを使わない設定を持つ。
 
 ## Verification
 

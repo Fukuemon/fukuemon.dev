@@ -111,8 +111,8 @@ ADR-0045 の Decision 6 と同じく、エージェントの操作で読み込�
 | `net/http` で、別の origin のパスを取得する                                                      | 応答は読めなかった。別の origin のサーバーにリクエストが届いた              |
 
 - import が失敗するのは、`stdlib.Symbols` に symbol が無く、Yaegi がソースを読むファイルシステムに、訪問者のファイルしか無いためである。
-- `net/http` のリクエストの扱いは、ADR-0064 が決める。
-  - ADR-0064: [Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す](0064-go-net-http-same-origin-only.md)
+- `net/http` のリクエストの扱いは、ADR-0085 の Decision 4 が決める。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - `COPY` と `pg_read_file` のような、ファイルを読み書きする SQL が、Web Worker の外のファイルを読み書きできるかは、未確認である。
 
 ## Considered Options
