@@ -79,10 +79,12 @@ entry を足すときの注意は [conventions.md](conventions.md#shared-configu
   - `layouts/` は、`features/`、`components/`、`lib/` を参照してよい。
   - `features/` は、`components/`、`lib/`、同じ feature の中を参照してよい。
   - `components/` は、`lib/` を参照してよい。
+  - `pages/`、`layouts/`、`features/`、`components/` は、`data/` を参照してよい。`data/` は、どこも参照しない。
   - `lib/` は、`packages/` だけを参照してよい。
   - チェックは Oxlint が行う。
   - feature どうしの参照は、エイリアス（`~/features/`）と相対のパスの両方を止める。
   - `lib/` から `pages/` と `layouts/` への参照は、Oxlint が止めない。
+  - `data/` から、`pages/`、`layouts/`、`features/`、`components/`、`lib/` への参照を止める。
   - `oxlint.config.ts` は、`apps/web/src/features/` の下のディレクトリを読み、feature ごとの override を作る。feature を足したときに、設定を直さなくてよい。
   - `features/` が無い間は feature ごとの override を作らず、`apps/web/src/` が無いときは設定の読み込みを失敗させる。
 

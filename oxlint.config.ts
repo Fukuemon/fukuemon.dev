@@ -309,6 +309,26 @@ export default defineConfig({
         [...noAstroFileInIsland, ...noFeaturesFromComponents, ...noPagesLayouts],
       ),
     },
+    {
+      files: ["apps/web/src/data/**"],
+      rules: restrict(noAstroContent, [
+        {
+          group: [
+            "**/pages/**",
+            "~/pages/**",
+            "**/layouts/**",
+            "~/layouts/**",
+            "**/features/**",
+            "~/features/**",
+            "**/components/**",
+            "~/components/**",
+            "**/lib/**",
+            "~/lib/**",
+          ],
+          message: "data はほかの層を参照しない (context/codebase.md 規約 5)",
+        },
+      ]),
+    },
     // feature のディレクトリの外にある features/ の直下のファイルにも、規約 1、3、5 を当てる
     {
       files: [`${FEATURES_DIR}/**`],
