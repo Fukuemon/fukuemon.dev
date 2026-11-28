@@ -126,7 +126,7 @@ hydrate するページはその framework のランタイムを配るので、2
 - プレイグラウンド（`play.fukuemon.dev`）は、訪問者のファイルを IndexedDB に置く。キーと値の形は、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#保存) にある。
 - サイトは、表示の設定を、`localStorage` の `fd-motion`、`fd-garden`、`fd-season`、`fd-time` に記録する。
   - 読むのは全てのページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に書く。画面のコードとトップの場面のコードは、`html` の属性を読む。
-  - 書くのは設定の面の script（`apps/web/src/components/site-settings/`）だけにする。
+  - 書くのは、トップの設定の面の script（`apps/web/src/features/top-garden/SiteSettingsPopover.astro`）だけにする。値の型と、読む関数と書く関数は、`apps/web/src/components/site-settings/settings.ts` に置く。
   - キーと値と、値の決め方は、[全体の Design Doc の「表示の設定」](../docs/design/DesignDoc.md#表示の設定) にある。
 - トップ（`/`）は、端末でトップを開いたことを、`localStorage` の `fd-top-seen` に記録する。
   - `fd-top-seen` を読み書きするのは、`head` の inline script だけにする。立体の庭の場面のコードは、`html` の class `intro` を読む。
@@ -151,6 +151,9 @@ hydrate するページはその framework のランタイムを配るので、2
 - `components/` には、セクションをまたぐ素のコンポーネントだけを置く。
   - 1 つの feature でしか使わなくなったコンポーネントは、その feature へ移す。
 - `components/` は、最初から分類しない。フラットに並べて目で追えなくなったら分ける。
+- 表示の設定の値の型と、読む関数と書く関数は、コンポーネントではないが `components/site-settings/settings.ts` に置く。
+  - 全てのページの `head`（`layouts/`）と、トップの設定の面と場面（`features/top-garden/`）の両方が読むためである。
+  - 設定の面と歯車のボタンは、トップだけが使うので、`features/top-garden/` に置く。
 - 1 つの feature の中で複数の島がまたぐモジュールは、その feature の直下に置く。
 
 ### packages

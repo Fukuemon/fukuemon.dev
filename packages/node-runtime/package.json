@@ -21,10 +21,10 @@
     "@electric-sql/pglite-socket": "0.2.19",
     "@fukuemon/config": "workspace:*",
     "@types/node": "^26.6.5",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "rolldown": "1.2.19",
     "typescript": "6.0.2",
     "vite": "catalog:",
-    "vitest": "^4.1.11"
+    "vitest": "^5.1.2"
   }
 }

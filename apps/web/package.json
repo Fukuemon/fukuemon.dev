@@ -38,7 +38,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@types/three": "0.187.0",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "parse5": "^8.1.1",
     "remark-gfm": "4.0.1",
     "remark-rehype": "11.1.2",
@@ -47,7 +47,7 @@
     "tailwindcss": "^4.3.3",
     "typescript": "6.0.2",
     "vite-plus": "catalog:",
-    "vitest": "^4.1.11",
+    "vitest": "^5.1.2",
     "wrangler": "^4.127.1"
   }
 }
