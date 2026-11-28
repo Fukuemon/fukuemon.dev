@@ -17,6 +17,7 @@ verified_commit: unverified
 記事は、ツールのページを iframe で埋め込む。訪問者は、同じページをトップレベルでも開ける。
 
 全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) にある。  
+1 つの画面のワークスペースの、実行環境の並べ方とつなぎは、[プレイグラウンドのワークスペースの Design Doc](../../docs/design/features/playground-workspace/DesignDoc.md) にある。  
 実行の方式は、次の ADR が決めている。
 
 - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](../../docs/adr/0033-webcontainers-for-node.md)
@@ -49,7 +50,7 @@ verified_commit: unverified
 
 `apps/playground` は、Vite の React のアプリである。  
 ツールごとに、HTML のエントリーポイントを持ち、1 つのツールのページが、1 つの React のツリーになる。  
-ADR-0046: [プレイグラウンドを Vite の React のアプリにし、ツールごとに HTML のエントリーポイントとパスを分ける](../../docs/adr/0046-playground-as-vite-react-app.md)
+ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](../../docs/adr/0046-playground-workspace-screen-and-urls.md)
 
 | パス     | ツール                 | cross-origin isolation のヘッダ |
 | -------- | ---------------------- | ------------------------------- |
@@ -74,7 +75,7 @@ ADR-0047: [React Compiler を、`apps/playground` にだけ入れる](../../docs
 ### ディレクトリ
 
 `apps/playground/src/` は、関心ごとのディレクトリで分ける。実装の種類のディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。  
-ADR-0048: [Node の実行環境のモジュールを package にし、記録を store で、ファイルの書き込みとプロセスの起動を関数で公開する](../../docs/adr/0048-node-runtime-interface-and-stores.md)
+ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0048-runtime-interfaces-and-bridges.md)
 
 ```text
 apps/playground/
