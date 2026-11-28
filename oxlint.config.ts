@@ -24,6 +24,7 @@ const noAstroInIsland: Restriction[] = [{ name: "astro", message: RULE_3 }];
 const noAstroFileInIsland: Restriction[] = [
   { group: ["*.astro", "**/*.astro", "astro:*", "astro:*/**", "astro/**"], message: RULE_3 },
 ];
+const DATA_RULE = "data はどこも参照しない (context/codebase.md 規約 5)";
 const noPagesLayouts: Restriction[] = [
   {
     group: ["**/pages/**", "~/pages/**", "**/layouts/**", "~/layouts/**"],
@@ -295,6 +296,11 @@ export default defineConfig({
             message:
               "lib は features / components を知らない。必要なら引数で受ける (context/codebase.md 規約 5)",
           },
+          {
+            group: ["**/data/**", "~/data/**"],
+            message:
+              "lib は data を参照しない。packages/ だけを参照する (context/codebase.md 規約 5)",
+          },
         ],
       ),
     },
@@ -311,23 +317,11 @@ export default defineConfig({
     },
     {
       files: ["apps/web/src/data/**"],
-      rules: restrict(noAstroContent, [
-        {
-          group: [
-            "**/pages/**",
-            "~/pages/**",
-            "**/layouts/**",
-            "~/layouts/**",
-            "**/features/**",
-            "~/features/**",
-            "**/components/**",
-            "~/components/**",
-            "**/lib/**",
-            "~/lib/**",
-          ],
-          message: "data はほかの層を参照しない (context/codebase.md 規約 5)",
-        },
-      ]),
+      // data/ の中のファイルどうしの相対の import だけを通す
+      rules: restrict(
+        [{ name: "astro:content", message: DATA_RULE }],
+        [{ group: ["*", "!./*"], message: DATA_RULE }],
+      ),
     },
     // feature のディレクトリの外にある features/ の直下のファイルにも、規約 1、3、5 を当てる
     {

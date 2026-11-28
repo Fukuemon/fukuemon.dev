@@ -84,7 +84,9 @@ entry を足すときの注意は [conventions.md](conventions.md#shared-configu
   - チェックは Oxlint が行う。
   - feature どうしの参照は、エイリアス（`~/features/`）と相対のパスの両方を止める。
   - `lib/` から `pages/` と `layouts/` への参照は、Oxlint が止めない。
-  - `data/` から、`pages/`、`layouts/`、`features/`、`components/`、`lib/` への参照を止める。
+  - `data/` からは、`data/` の中の相対の import（`./`）を除く全ての import を止める。
+    ほかの層、`astro:content`、`packages/`、npm のパッケージ、型だけの import も止める。
+  - `lib/` から `data/` への参照を止める。
   - `oxlint.config.ts` は、`apps/web/src/features/` の下のディレクトリを読み、feature ごとの override を作る。feature を足したときに、設定を直さなくてよい。
   - `features/` が無い間は feature ごとの override を作らず、`apps/web/src/` が無いときは設定の読み込みを失敗させる。
 
