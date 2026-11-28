@@ -27,7 +27,7 @@ status: draft
 | E2E の config | `packages/ui/e2e/playwright.config.ts`          |
 | 撮影の config | `packages/ui/e2e/playwright.capture.config.ts`  |
 | 字幕の関数    | `packages/ui/e2e/fixtures/caption.ts`           |
-| 見本の spec   | `packages/ui/e2e/specs/catalog.spec.ts`         |
+| 見本の spec   | `packages/ui/e2e/specs/catalog.e2e.ts`          |
 | 撮影の出力    | `packages/ui/e2e/evidence/`（Git で追跡しない） |
 
 - 撮るコマンドは `pnpm --filter @fukuemon/ui capture` で、project は chromium の 1 つである。
