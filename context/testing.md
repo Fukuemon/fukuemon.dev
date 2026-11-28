@@ -141,6 +141,7 @@ ADR-0029: [リポジトリの構成を buddy に合わせる](../docs/adr/0029-r
     - `src/layout/usePaneFocus.test.tsx`: ペインのフォーカスの hook
   - `packages/ui` のコンポーネントと story のテストは、Browser Mode で Playwright の chromium の上で動かす。
 - 手元では、単体テストを `vitest run --since-last-run` で絞って流してよい。
+  - experimental のフラグで、Vitest を上げると動きが変わりうる。
   - package のディレクトリで `pnpm exec vitest run --since-last-run` を実行する。
     流すのは、このフラグを付けた前回の実行の後に、読んだファイルが変わったか消えたテスト、記録の無いテスト、前回に失敗したテストファイルである。
     フラグを付けない実行は、記録を更新しない。
