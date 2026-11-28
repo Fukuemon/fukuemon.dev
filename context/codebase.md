@@ -34,6 +34,8 @@ verified_commit: ab2da87
 - `features/` は、このセクションが何をする所かに答える。セクションが増えたときだけ増える。
 - `components/` は、セクションをまたぐ素のコンポーネントが何かに答える。ほとんど増えない。
 - `data/` は、書いている人の情報がどこにあるかに答える。増えない。
+  `data/` は値だけを持ち、分岐が無いので、テストを置かない。
+  `data/` からの `vitest` の import も、Oxlint が止める。
 - `lib/` は、このデータがどこから来るかに答える。ほとんど増えない。
   ビルドの後に出力を加工する Astro の integration も、`lib/` に置く（`subset-fonts.ts`）。
 - `styles/` は、サイト全体に掛かるスタイリングが何かに答える。
@@ -79,10 +81,14 @@ entry を足すときの注意は [conventions.md](conventions.md#shared-configu
   - `layouts/` は、`features/`、`components/`、`lib/` を参照してよい。
   - `features/` は、`components/`、`lib/`、同じ feature の中を参照してよい。
   - `components/` は、`lib/` を参照してよい。
+  - `pages/`、`layouts/`、`features/`、`components/` は、`data/` を参照してよい。`data/` は、どこも参照しない。
   - `lib/` は、`packages/` だけを参照してよい。
   - チェックは Oxlint が行う。
   - feature どうしの参照は、エイリアス（`~/features/`）と相対のパスの両方を止める。
   - `lib/` から `pages/` と `layouts/` への参照は、Oxlint が止めない。
+  - `data/` からは、同じディレクトリのファイルの相対の import（`./`）を除く全ての import を止める。
+    ほかの層、`astro:content`、`packages/`、npm のパッケージ、型だけの import も止める。
+  - `lib/` から `data/` への参照を止める。
   - `oxlint.config.ts` は、`apps/web/src/features/` の下のディレクトリを読み、feature ごとの override を作る。feature を足したときに、設定を直さなくてよい。
   - `features/` が無い間は feature ごとの override を作らず、`apps/web/src/` が無いときは設定の読み込みを失敗させる。
 
