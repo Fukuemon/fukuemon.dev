@@ -101,7 +101,8 @@ entry を足すときの注意は [conventions.md](conventions.md#shared-configu
 - feature どうしは直接参照しない。2 つ以上の feature が使うコンポーネントは `components/` へ移す。
 
 package が依存してよい先は次のとおり。
-tsconfig を `extends` するための、devDependencies の `@fukuemon/config` は、どの package も持ってよい。次の一覧では数えない。
+tsconfig を `extends` するための、devDependencies の `@fukuemon/config` は、どの package も持ってよい。  
+次の一覧では数えない。
 
 - `@fukuemon/config` は、どこにも依存しない。
 - `@fukuemon/content-model` は、`zod` だけに依存する。
