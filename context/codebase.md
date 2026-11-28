@@ -9,7 +9,7 @@ governs:
   - apps/playground/src/
   - packages/
   - oxlint.config.ts
-verified_commit: ab2da87
+verified_commit: e28b6e59
 ---
 
 # コードベースの構造
@@ -36,6 +36,8 @@ verified_commit: ab2da87
 - `data/` は、書いている人の情報がどこにあるかに答える。増えない。
   `data/` は値だけを持ち、分岐が無いので、テストを置かない。
   `data/` からの `vitest` の import も、Oxlint が止める。
+- `content/` は、記事とシリーズの原稿がどこにあるかに答える。
+  原稿の書き方は [conventions.md](conventions.md#記事の本文) にある。
 - `lib/` は、このデータがどこから来るかに答える。ほとんど増えない。
   ビルドの後に出力を加工する Astro の integration も、`lib/` に置く（`subset-fonts.ts`）。
 - `styles/` は、サイト全体に掛かるスタイリングが何かに答える。
@@ -111,6 +113,8 @@ package が依存してよい先は次のとおり。
 - `@fukuemon/sql-runtime`、`@fukuemon/node-runtime`、`@fukuemon/go-runtime` は、React に依存しない。
 - `apps/playground` は、`@fukuemon/ui`、`@fukuemon/playground-project` に依存する。実行環境の 3 つの package にも依存する。`apps/web` と、`@fukuemon/content-model` には依存しない。`@webcontainer/api` には、直接は依存しない。
   - `apps/playground/src/` のディレクトリと、その間の import の向きは、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#ディレクトリ) にある。
+- `@fukuemon/e2e` は、devDependencies の `@fukuemon/config`（共有の tsconfig）を除き、workspace のどの package にも依存しない。
+  `apps/web` は import せず、ビルドした `dist/` を配信して読む。
 - `apps/docs-site` は、workspace のどの package にも依存しない。ビルドは、`docs/` と、`docs/design/` のシンボリックリンクが指す文書だけを読む。
 - `infra/` は、どこにも依存しない。
 
