@@ -17,8 +17,8 @@ AI のエージェントが、プレイグラウンドのツール（実行環�
   - ADR-0039: [キャンバスは、構成図を draw.io の Embed Mode で、手描きの図を Excalidraw で、別のパスのツールとして提供する](0039-canvas-drawio-and-excalidraw.md)
 - スライドのエディタは、Marp で作る。
   - ADR-0041: [スライドのエディタは Marp で作り、テーマの CSS からトークンの CSS 変数を参照する](0041-slides-editor-with-marp.md)
-- Go のコードは、Yaegi のインタプリタの WASM で動かす。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
+- Go のコードは、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、Web Worker で動かす。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - SQL だけを動かすツールは、PGlite を Web Worker で動かす。SQL だけを動かすツールは、DB の中身を保存しない。Web Worker を作り直すと、DB は初期の状態に戻る。保存するのは、入力欄の SQL だけである。
   - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。

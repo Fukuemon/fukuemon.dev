@@ -10,7 +10,7 @@ Yaegi で動かす Go のコードが、`net/http` で送るリクエストの�
 
 - Go を実行する操作とテストを実行する操作は、確認を出さない。前提は、Yaegi に渡す symbol を `stdlib.Symbols` だけにすることと、Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。
   - ADR-0045: [AI のエージェントからの操作は、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す](0045-ai-operations-permission-and-confirmation.md)
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - Yaegi で動かすコードは、ブラウザの中で、`net/http` でほかの origin のサーバーにリクエストを送れる（Verification の 2 行目）。
 - Go を実行する Web Worker は、`play.fukuemon.dev` のページが作る。Web Worker の origin は、ページと同じである。
   - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)

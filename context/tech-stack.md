@@ -47,7 +47,7 @@ pnpm のバージョンは、ルートの `package.json` の `packageManager` �
 - `@electric-sql/pglite` は、プレイグラウンドで、`@fukuemon/sql-runtime` が SQL だけを動かすツールに使う。Node の実行環境の中の DB のプロセスには、`@fukuemon/node-runtime` の `guest/` の `package.json` に書いた同じバージョンを、実行環境の中で `npm install` する。
 - Go と Yaegi は、プレイグラウンドの Go を動かすツールに使う。`@fukuemon/go-runtime` の `build` の script が、Yaegi で訪問者のコードを動かす WASM を、`mise.toml` の Go でビルドする。`wasm_exec.js` は、同じ Go のものをコミットする。
   - Go のバージョンを上げるときは、`$(go env GOROOT)/lib/wasm/wasm_exec.js` を `packages/go-runtime/src/worker/vendor/` にコピーする。ビルドの script は、2 つが違うと失敗する。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](../docs/adr/0037-go-with-yaegi.md)
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../docs/adr/0085-go-with-compiler-wasm.md)
 - CodeMirror 6 は、プレイグラウンドのツールのエディタに使う。色は、`packages/ui` のテーマ変数を読む。
 - xterm.js は、プレイグラウンドで、Node の実行環境の端末を表示するのに使う。
 - Zensical は、`docs/` をビルドするドキュメントサイト（`apps/docs-site`）に使う。Python と依存は uv が用意する。

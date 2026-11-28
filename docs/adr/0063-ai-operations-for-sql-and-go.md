@@ -14,8 +14,8 @@ AI のエージェントからの操作を、SQL だけを動かすツール（`
 - ページが確認を出す操作は、4 つである。コマンドを実行する操作は、確認なしで実行する。コマンドが WebContainers の中で動き、プレイグラウンドに保存した図とスライドに届かないためである。
 - AI のエージェントが書いたコードは、利用者が自分の操作で動かしたコードとして扱う。
   - ADR-0045: [AI のエージェントからの操作は、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す](0045-ai-operations-permission-and-confirmation.md)
-- Go のコードは、Yaegi のインタプリタの WASM で動かす。Yaegi の WASM は、訪問者が実行のボタンを押してから読み込む。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
+- Go のコードは、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、Web Worker で動かす。コンパイラとリンカの WASM は、Go を初めて動かすときに読み込む。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - SQL だけを動かすツールは、PGlite を Web Worker で動かす。SQL だけを動かすツールは、DB の中身を保存しない。Web Worker を作り直すと、DB は初期の状態に戻る。保存するのは、入力欄の SQL だけである。
   - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
 - SQL だけを動かすツールの PGlite も、訪問者が実行のボタンを押してから読み込む。
@@ -67,10 +67,9 @@ ADR-0045 の 4 つと合わせて、確認を出す操作は 5 つになる。
 
 - SQL を実行する操作。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB の中身は保存されず、Web Worker を作り直すと初期の状態に戻るためである。
 - Go のファイルを書く操作。Node の実行環境のファイルを書く操作も、確認を出さない。
-- Go を実行する操作と、テストを実行する操作。Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないようにしたうえで、確認を出さない。
-  - `GoRunner` は、Yaegi を Web Worker の中で動かす。止めるときは、Web Worker を終了させる。
-  - `GoRunner` が Yaegi に渡す symbol を、`stdlib.Symbols` だけにする。`syscall`、`unsafe`、`unrestricted` の symbol を渡さない。
-  - Yaegi で動かすコードが `syscall/js` を呼べないことを、テストで確認する。
+- Go を実行する操作と、テストを実行する操作。動かす Go のコードが、ページの `localStorage` と IndexedDB を読み書きできないようにしたうえで、確認を出さない。
+  - 読み書きできないようにする手段は、ADR-0085 が決めている。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 
 ### 3. PGlite と Yaegi を読み込む時期
 

@@ -13,7 +13,7 @@
 - HTTP の流れとコンソールの記録は、preload が、プレフィックスを付けた 1 行の JSON にして、プロセスの出力に出す。実行環境のモジュールが、記録の行を抜き出し、端末には、残りの出力を出す。
   - ADR-0054: [HTTP の流れとコンソールを preload とプレビューのスクリプトで記録し、記録の行は端末に出さない](0054-record-http-and-console-with-prefixed-lines.md)
 - SQL だけを動かすツールと、Go を動かすツールは、WebContainers を使わない。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - プレイグラウンドのアプリは、ツールごとに 1 つの React のツリーを持つ。
   - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、ツールごとに HTML のエントリーポイントとパスを分ける](0046-playground-as-vite-react-app.md)
 - React は、外部の store の購読を、`useSyncExternalStore` で書くよう勧めている。Effect の中で `setState` を呼んで値を写す形を、勧めていない。

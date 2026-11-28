@@ -21,8 +21,8 @@ AI のエージェントが、プレイグラウンドのツールを操作で�
   - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)
-- Go のコードは、WebContainers の中で動かさず、`play.fukuemon.dev` のページで動かす。ページの Web Worker の中で動くコードは、`localStorage` を読めず、IndexedDB を読める。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
+- Go のコードは、WebContainers の中で動かさず、`play.fukuemon.dev` のページがビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす。その Web Worker の中で動くコードは、ページの `localStorage` と IndexedDB を読めない。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - WebMCP の操作の登録は、Permissions Policy の `tools` で決まる。デフォルトは `self` で、別の origin の iframe では登録できない。
   - 「The policy defaults to `self`, which … disables it for cross-origin iframes.」
   - 出典: [Chrome: WebMCP Imperative API](https://developer.chrome.com/docs/ai/webmcp/imperative-api)
@@ -80,9 +80,9 @@ AI のエージェントがスライドを書き換えるたびに、確認が�
 
 - SQL を実行する操作。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB の中身は保存されず、Web Worker を作り直すと初期の状態に戻るためである。
 - Go のファイルを書く操作。Node の実行環境のファイルを書く操作も、確認を出さない。
-- Go を実行する操作と、テストを実行する操作。Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないようにしたうえで、確認を出さない。
-  - 読み書きできないようにする手段は、ADR-0037 が決めている。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
+- Go を実行する操作と、テストを実行する操作。動かす Go のコードが、ページの `localStorage` と IndexedDB を読み書きできないようにしたうえで、確認を出さない。
+  - 読み書きできないようにする手段は、ADR-0085 が決めている。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 
 `consequentialHint` は、消す操作、draw.io の図の全体を置き換える操作、コマンドを実行する操作、SQL を実行する操作、Go を実行する操作、テストを実行する操作に付ける。  
 ヒントだけでは確認が出ないので、ページの確認と併せて使う。
