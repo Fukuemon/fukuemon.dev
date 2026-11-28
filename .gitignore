@@ -90,12 +90,6 @@ apm_modules/
 /.claude/skills/setup-e2e-lint/
 /.claude/skills/write-e2e-test/
 /.claude/skills/write-verification-spec/
-packages/go-runtime/wasm/
-packages/e2e/tests/evidence/
-
-# scripts/measure-top-lighthouse.mjs の結果
-lighthouse-results/
-intro-results/
 /.agents/skills/setup-apm-sync/
 /.agents/skills/setup-contributing/
 /.agents/skills/setup-e2e-ci/
@@ -106,3 +100,9 @@ intro-results/
 /.claude/skills/setup-e2e-ci/
 /.claude/skills/setup-prose/
 /.codex/hooks/coding/
+packages/go-runtime/wasm/
+packages/e2e/tests/evidence/
+
+# scripts/measure-top-lighthouse.mjs の結果
+lighthouse-results/
+intro-results/
