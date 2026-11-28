@@ -317,7 +317,7 @@ export default defineConfig({
     },
     {
       files: ["apps/web/src/data/**"],
-      // data/ の中のファイルどうしの相対の import だけを通す
+      // data/ の同じディレクトリのファイルの相対の import だけを通す
       rules: restrict(
         [{ name: "astro:content", message: DATA_RULE }],
         [{ group: ["*", "!./*"], message: DATA_RULE }],
