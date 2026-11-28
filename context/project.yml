@@ -1,6 +1,9 @@
-version: 2
+version: 3
 
-hosting: github
+ports:
+  issues: github
+  change_requests: github
+  ci: github
 
 docs:
   design: docs/design
@@ -21,7 +24,7 @@ process:
       ]
     reflect_at: design
     breakdown_at: design
-    review: [requirements, design, integration]
+    review: [requirements, design, integration, task-integration]
   # 要求の種別。要求の雛形の「種別」の選択肢と同じ名前にする
   presets:
     feature:
@@ -37,7 +40,7 @@ process:
         ]
       reflect_at: design
       breakdown_at: design
-      review: [requirements, design, integration]
+      review: [requirements, design, integration, task-integration]
       tasks: [design, impl, verify, docs]
     screen:
       processes:
@@ -52,43 +55,43 @@ process:
         ]
       reflect_at: design
       breakdown_at: design
-      review: [requirements, design, integration]
+      review: [requirements, design, integration, task-integration]
       tasks: [design, impl, verify]
     design-system:
       processes: [requirements, design, implementation, integration]
       reflect_at: design
       breakdown_at: design
-      review: [requirements, design, integration]
+      review: [requirements, design, integration, task-integration]
       tasks: [design, impl, docs]
     bug:
       processes: [implementation, verification, integration]
       reflect_at: none
       breakdown_at: none
-      review: [integration]
+      review: [integration, task-integration]
       tasks: []
     refactoring:
       processes: [design, implementation, verification, integration]
       reflect_at: design
       breakdown_at: design
-      review: [design, integration]
+      review: [design, integration, task-integration]
       tasks: [impl]
     maintenance:
       processes: [implementation, integration]
       reflect_at: none
       breakdown_at: none
-      review: [integration]
+      review: [integration, task-integration]
       tasks: []
     docs:
       processes: [implementation, integration]
       reflect_at: none
       breakdown_at: none
-      review: [integration]
+      review: [integration, task-integration]
       tasks: []
     prototype:
       processes: [design]
       reflect_at: none
       breakdown_at: none
-      review: [design]
+      review: [design, task-integration]
       tasks: []
   additional: []
 
@@ -96,3 +99,7 @@ process:
 design_system:
   tokens_css: packages/ui/src/tokens/tokens.gen.css
   catalog_url: https://design.fukuemon.dev
+
+# E2E のテストのスキルが読む
+e2e:
+  dir: packages/e2e
