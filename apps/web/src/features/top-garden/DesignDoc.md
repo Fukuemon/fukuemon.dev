@@ -52,8 +52,9 @@ verified_commit: unverified
 どれも React と DOM に依らない TypeScript で書く。
 ビルドのときに Node で動く。
 `ink/ink-gate-fragment.ts` は、ヘッダーのロゴと同じ `sign.svg` を [`components/sign/`](../../components/sign/README.md) から読む。
-`stage/stage.ts`、`scene/garden-entry.ts`、`SiteSettingsPopover.astro` は、`components/site-settings/settings.ts` を読む。
-読むのは、設定の変更のイベントの名前と型と、URL の引数の名前である。
+`stage/stage.ts` と `scene/garden-entry.ts` は、設定が変わったときのイベントの名前と型、URL の引数の名前を `components/site-settings/settings.ts` から読む。
+`SiteSettingsPopover.astro` は、同じファイルから、選べる値、設定の面の id、設定を書く関数を読む。
+`SiteSettingsButton.tsx` は、設定の面の id を読む。
 `stage/season.ts` は、季節と時間帯の値の型を同じファイルから読む。
 `stage/stage.ts` の `stageScript` は、`stage/season.ts` と `stage/visit.ts` の関数と `applyStage` を、文字列にしてトップの `head` の inline script に埋め込む。
 埋め込んだ関数は、ブラウザで、表示の前に動く。
