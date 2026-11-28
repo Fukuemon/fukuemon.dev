@@ -114,7 +114,8 @@ package が依存してよい先は次のとおり。
 - `apps/playground` は、`@fukuemon/ui`、`@fukuemon/playground-project` に依存する。実行環境の 3 つの package にも依存する。`apps/web` と、`@fukuemon/content-model` には依存しない。`@webcontainer/api` には、直接は依存しない。
   - `apps/playground/src/` のディレクトリと、その間の import の向きは、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#ディレクトリ) にある。
 - `@fukuemon/e2e` は、devDependencies の `@fukuemon/config`（共有の tsconfig）を除き、workspace のどの package にも依存しない。
-  `apps/web` は import せず、ビルドした `dist/` を配信して読む。
+  `apps/web` のコードを import せず、ビルドした `apps/web/dist/` を配信して開く。
+  実行の方法は [E2E のテスト](testing/e2e.md#running-tests) にある。
 - `apps/docs-site` は、workspace のどの package にも依存しない。ビルドは、`docs/` と、`docs/design/` のシンボリックリンクが指す文書だけを読む。
 - `infra/` は、どこにも依存しない。
 
