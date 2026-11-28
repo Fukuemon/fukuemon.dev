@@ -2,7 +2,7 @@
 
 ## Status
 
-承認
+承認（Decision 1 の、プレビューから Go のサーバーへのつなぎ方を、ADR-0048 の Decision 5 に移す）
 
 ## Context
 
@@ -14,7 +14,7 @@ Go の HTTP サーバーをプレビューにつなぐこと、PGlite の DB に
 - Node と npm の実行は、WebContainers で行う。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
 - 訪問者が書いたコードを動かすツールは、プレイグラウンドのサブドメイン `play.fukuemon.dev` に置く。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - プレイグラウンドでは、訪問者が動かしたコードが、同じ origin に保存した図とスライドにアクセスできることを受け入れる。条件は、他人が用意したコードを、訪問者の操作なしに動かさないことである。
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
 - AI のエージェントが呼ぶ、Go を実行する操作とテストを実行する操作は、ページが確認を出さない。前提は、動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。
@@ -46,7 +46,8 @@ Go の HTTP サーバーをプレビューにつなぐこと、PGlite の DB に
 - ページは、訪問者の package main に `import _ "playhost"` の 1 ファイルを足してコンパイルする。`playhost` は、ホストの Go で js/wasm 向けにコンパイルし、標準ライブラリの束に入れて配る。`playhost` は次の 2 つを持つ。
   - `database/sql` の driver `pglite`。プログラムの Web Worker が `postMessage` で、ページの PGlite に SQL を送る。
   - 偽のネットワークで待ち受ける訪問者の `ListenAndServe` に、HTTP のリクエストを渡す関数。訪問者のコードは、`http.ListenAndServe` も `http.Server` のメソッドも、変えずに書ける。
-- プレビューから Go のサーバーへのリクエストは、WebContainers の中の受け口が受け、ページがプログラムの Web Worker の `playhost` の関数に渡す。#289 の試作と同じつなぎ方である。
+- プレビューから Go のサーバーへのつなぎ方は、ADR-0048 の Decision 5 にある。
+  - ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](0048-runtime-interfaces-and-bridges.md)
 
 ### 2. 動かすコードの隔離
 

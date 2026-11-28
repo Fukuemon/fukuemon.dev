@@ -1,8 +1,8 @@
-# ADR-0034: cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す
+# ADR-0034: cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す
 
 ## Status
 
-承認（Decision 2 に、Web Worker のスクリプトのパスに COEP を返すことを足す）
+承認（Decision 2 に、Web Worker のスクリプトのパスに COEP を返すことを足す。Decision 2 と Decision 3 のヘッダを返すパスを、ADR-0046 のワークスペースのパスに合わせる）
 
 ## Context
 
@@ -27,14 +27,16 @@
 
 ### 2. プレイグラウンドでヘッダを返すパス
 
-`play.fukuemon.dev` では、Node の実行環境のパスにだけ、次の 3 つを返す。
+`play.fukuemon.dev` では、ワークスペースのパス（`/workspace/*`）にだけ、次の 3 つを返す。
+ワークスペースは、Node の実行環境の WebContainers を使う。
+ワークスペースのパスと、古いパスの転送は、ADR-0046 の Decision 2 にある。
 
 - `Cross-Origin-Opener-Policy: same-origin`
 - `Cross-Origin-Embedder-Policy: require-corp`
 - `Cross-Origin-Resource-Policy: cross-origin`
 
-SQL だけを動かすツールと、Go を動かすツールのパスには返さない。  
-どちらも、isolation を求めないためである。
+コードを動かさないツール（キャンバスとスライドのエディタ）のパスには返さない。  
+isolation を求めず、別の origin のページを iframe で読み込むためである。
 
 isolation のヘッダを返すページが作る Web Worker のスクリプトのパスにも、`Cross-Origin-Embedder-Policy: require-corp` を返す。  
 COEP が `require-corp` のページは、COEP を返さない Web Worker のスクリプトを読まず、Web Worker を起動しないためである。  
@@ -44,13 +46,13 @@ COEP が `require-corp` のページは、COEP を返さない Web Worker のス
 
 記事には、`play.fukuemon.dev` のツールのページを iframe で埋め込む。
 
-- fukuemon.dev は、Node の実行環境を埋め込む記事の URL にだけ、`COOP: same-origin` と `COEP: require-corp` を返す。親のページにヘッダが無いと、iframe の中の WebContainers が起動しないためである。
-- ビルドのときに、Node の実行環境を埋め込む記事の URL を集め、`_headers` に書く。
+- fukuemon.dev は、ワークスペースを埋め込む記事の URL にだけ、`COOP: same-origin` と `COEP: require-corp` を返す。親のページにヘッダが無いと、iframe の中の WebContainers が起動しないためである。
+- ビルドのときに、ワークスペースを埋め込む記事の URL を集め、`_headers` に書く。
 - iframe に `allow="cross-origin-isolated"` を付ける。
 - iframe は、訪問者がボタンを押してから作る。押すまで、実行環境の通信が発生しない。
 - isolation を求めないツールだけを埋め込む記事には、ヘッダを返さない。
 
-Node の実行環境を埋め込む記事では、CORP を返さない外部の画像と、`COEP` を返さない外部の埋め込みを使えない。
+ワークスペースを埋め込む記事では、CORP を返さない外部の画像と、`COEP` を返さない外部の埋め込みを使えない。
 
 ### 4. トップレベルの URL
 
@@ -95,12 +97,12 @@ WebContainers は、訪問者のコードを `webcontainer-api.io` の origin �
 
 ## Considered Options
 
-| 選択肢                                                                                              | 強み                                                                                | 弱み                                                                                                                                    |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **採用:** ヘッダを、Node の実行環境のパスと、それを埋め込む記事の URL にだけ返し、iframe で埋め込む | 記事の中で動かせる。埋め込まない記事と、ほかのツールのパスにヘッダが適用されない    | Node の実行環境を埋め込む記事では、CORP を返さない外部の画像と埋め込みを使えない。ビルドのときに、埋め込む記事の URL を集める処理が要る |
-| 記事にはリンクかボタンだけを置き、実行環境を `play.fukuemon.dev` のページで開く                     | fukuemon.dev のページにヘッダが要らない。外部の画像と埋め込みを、どの記事でも使える | 記事の中で動かせない。記事の文と実行環境を、並べて読めない                                                                              |
-| isolation を求めない方式（Nodebox、almostnode）を埋め込む                                           | fukuemon.dev のページにヘッダが要らない                                             | Cookie を使うフローが通らない                                                                                                           |
-| 埋め込む記事に、`COEP: credentialless` を返す                                                       | 埋め込む記事でも、CORP を返さない外部の画像を読める                                 | WebKit が `credentialless` に対応せず、WebContainers が起動しない                                                                       |
+| 選択肢                                                                                              | 強み                                                                                | 弱み                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **採用:** ヘッダを、Node の実行環境のパスと、それを埋め込む記事の URL にだけ返し、iframe で埋め込む | 記事の中で動かせる。埋め込まない記事と、ほかのツールのパスにヘッダが適用されない    | ワークスペースを埋め込む記事では、CORP を返さない外部の画像と埋め込みを使えない。ビルドのときに、埋め込む記事の URL を集める処理が要る |
+| 記事にはリンクかボタンだけを置き、実行環境を `play.fukuemon.dev` のページで開く                     | fukuemon.dev のページにヘッダが要らない。外部の画像と埋め込みを、どの記事でも使える | 記事の中で動かせない。記事の文と実行環境を、並べて読めない                                                                             |
+| isolation を求めない方式（Nodebox、almostnode）を埋め込む                                           | fukuemon.dev のページにヘッダが要らない                                             | Cookie を使うフローが通らない                                                                                                          |
+| 埋め込む記事に、`COEP: credentialless` を返す                                                       | 埋め込む記事でも、CORP を返さない外部の画像を読める                                 | WebKit が `credentialless` に対応せず、WebContainers が起動しない                                                                      |
 
 ## Consequences
 

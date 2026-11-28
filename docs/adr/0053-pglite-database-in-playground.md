@@ -15,7 +15,7 @@
 - Node と npm の実行に WebContainers を採る。画面は、実行環境をインターフェースを通して使う。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
 - cross-origin isolation のヘッダは、Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - PGlite は、単一の接続で動く。`@electric-sql/pglite-socket` は、PGlite を Postgres のワイヤプロトコルで待ち受け、複数の接続のクエリを 1 つずつ PGlite に渡す。
   - 出典: [PGlite](https://pglite.dev/docs/about)
   - 出典: [PGlite Socket](https://pglite.dev/docs/pglite-socket)
@@ -28,7 +28,7 @@
 - プレイグラウンドは、ツールごとにパスとページを分け、1 つのページに、複数のツールを置かない。
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
 - 実行環境のモジュールは、プロセスの出力から、プレフィックスの付いた行を抜き出す。SQL だけを動かすツールは、`SqlDatabase` のインターフェースを持つ。
-  - ADR-0048: [Node の実行環境のモジュールを package にし、記録を store で、ファイルの書き込みとプロセスの起動を関数で公開する](0048-node-runtime-interface-and-stores.md)
+  - ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](0048-runtime-interfaces-and-bridges.md)
 - プロジェクトの設定は、DB を使うかどうかと、初期データの SQL のファイルを持つ。
   - ADR-0049: [記事の埋め込みの初期ファイルと設定を、`apps/web` のビルドが JSON にし、ツールのページが埋め込みの ID で読む](0049-playground-projects-from-articles.md)
 - 訪問者は、シェルを制限なしで使う。
@@ -48,7 +48,7 @@ SQL だけを動かす記事は、Node の実行環境を使わず、PGlite を�
 - PGlite は、Web Worker で動かす。ツールのページのメインスレッドでは、SQL を実行しない。重いクエリの間も、画面の操作を受け付けるためである。
 - Web Worker が異常終了したときは、SQL の画面にエラーを出す。次の実行で、Web Worker を作り直す。DB の中身は、初期の状態に戻る。
 - PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装は、package（`@fukuemon/sql-runtime`）に置く。DB のプロセスのスクリプトも、同じ関数を使う。
-  - ADR-0048: [Node の実行環境のモジュールを package にし、記録を store で、ファイルの書き込みとプロセスの起動を関数で公開する](0048-node-runtime-interface-and-stores.md)
+  - ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](0048-runtime-interfaces-and-bridges.md)
 - PGlite は、利用者が実行のボタンを押したときのほかに、AI のエージェントが SQL を実行する操作を呼んだときにも読み込む。読み込んでから、操作を実行する。
   - 操作が呼ばれるのは、利用者がスイッチをオンにし、自分のエージェントをつないだ後である。
   - ADR-0045 の Decision 6 と同じく、エージェントの操作で読み込むことも、利用者の操作として扱う。

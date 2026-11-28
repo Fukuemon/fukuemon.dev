@@ -34,7 +34,7 @@ pnpm のバージョンは、ルートの `package.json` の `packageManager` �
   - ADR-0001: [Starlight の採否](../docs/adr/0001-starlight-as-docs-renderer.md)
 - React は、`packages/ui` のコンポーネントと、`apps/web` の island に使う。`@astrojs/react` は、`packages/ui` のコンポーネントを Astro のページに `client:*` なしで描くのにも使う。
 - `apps/playground` は、Vite の React のアプリで、画面の全体を React で描く。React Compiler を、`apps/playground` のビルドにだけ入れる。
-  - ADR-0046: [プレイグラウンドのアプリの構成](../docs/adr/0046-playground-as-vite-react-app.md)
+  - ADR-0046: [プレイグラウンドのアプリの構成](../docs/adr/0046-playground-workspace-screen-and-urls.md)
   - ADR-0047: [React Compiler を入れる範囲](../docs/adr/0047-react-compiler-in-playground.md)
 - `@webcontainer/api` は、Node の実行環境の package（`@fukuemon/node-runtime`）だけに使う。import できるディレクトリは、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#ディレクトリ) にある。
 - Tailwind CSS と `@tailwindcss/vite` は、CSS のスタイリングの基盤として使う。

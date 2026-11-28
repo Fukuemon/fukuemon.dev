@@ -1,21 +1,24 @@
-# ADR-0048: Node の実行環境のモジュールを package にし、記録を store で、ファイルの書き込みとプロセスの起動を関数で公開する
+# ADR-0048: 実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する
 
 ## Status
 
-承認
+承認（Decision 3 に 2 つの package を足し、Decision 5 に実行環境の間のつなぎを足す。シェルとのつなぎは、ADR-0086 の承認まで提案）
 
 ## Context
 
-実行環境と画面の間のインターフェースの形と、実行環境のモジュールの置き場を決める必要がある。
+実行環境と画面の間のインターフェースの形と、実行環境のモジュールの置き場と、実行環境の間のつなぎ方を決める必要がある。
 
 - WebContainers の API を呼ぶコードを、1 つのモジュールに閉じる。実行環境と画面の間を、5 つの操作（ファイル、プロセス、ポートと URL、HTTP の記録、コンソールの記録）を持つインターフェースで分ける。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
 - HTTP の流れとコンソールの記録は、preload が、プレフィックスを付けた 1 行の JSON にして、プロセスの出力に出す。実行環境のモジュールが、記録の行を抜き出し、端末には、残りの出力を出す。
   - ADR-0054: [HTTP の流れとコンソールを preload とプレビューのスクリプトで記録し、記録の行は端末に出さない](0054-record-http-and-console-with-prefixed-lines.md)
-- SQL だけを動かすツールと、Go を動かすツールは、WebContainers を使わない。
+- Go のコードは、ページのコンパイラの Web Worker でビルドし、sandbox の iframe の中の Web Worker で動かす。Go のサーバーのプレビューは、WebContainers の中の受け口を通る。Go の `database/sql` は、ページの PGlite に届く。
   - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
-- プレイグラウンドのアプリは、ツールごとに 1 つの React のツリーを持つ。
-  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、ツールごとに HTML のエントリーポイントとパスを分ける](0046-playground-as-vite-react-app.md)
+- シェルは、unkernel の Alpine で動かす。ゲストは、vsock と `vm.fetch` でページとつながり、9p でホストの fs を mount できる。
+  - ADR-0086: [シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP をページの fetch と、許したホストだけを取りに行く Worker で通す](0086-shell-pane-with-unkernel-and-fetch-routes.md)
+- コードを動かすツールは、`/workspace/` の 1 つの画面にまとめ、1 つの React のツリーにする。画面のコードは `apps/playground/src/workspace/` に置く。
+  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](0046-playground-workspace-screen-and-urls.md)
+- #289 の試作では、実行環境の間のつなぎ（WebContainers の受け口とページの間の行、ファイルの同期、vsock の中継）を、全て画面の側に書いた。どれも、2 つの実行環境のインスタンスを受け取る処理で、React に依らない。
 - React は、外部の store の購読を、`useSyncExternalStore` で書くよう勧めている。Effect の中で `setState` を呼んで値を写す形を、勧めていない。
   - 出典: [useSyncExternalStore（react.dev）](https://react.dev/reference/react/useSyncExternalStore)
   - 出典: [You Might Not Need an Effect（react.dev）](https://react.dev/learn/you-might-not-need-an-effect)
@@ -28,9 +31,10 @@
 ### 1. インターフェースを持つ単位
 
 Node の実行環境だけが、5 つの操作のインターフェース（`NodeRuntime`）を持つ。  
-SQL だけを動かすツールと、Go を動かすツールは、それぞれの小さいインターフェース（`SqlDatabase`、`GoRunner`）を持つ。
+SQL、Go、シェルの実行環境は、それぞれの小さいインターフェース（`SqlDatabase`、`GoRunner`、シェルの型）を持つ。
 
-- SQL と Go に、使わない操作（プロセス、ポート）を実装させないためである。
+- SQL、Go、シェルに、使わない操作を実装させないためである。
+- `GoRunner` は、HTTP のリクエストを受け、プログラムの Web Worker の `playhost` の関数に渡してレスポンスを返す操作を持つ（ADR-0085 の Decision 1）。
 - store と関数が渡すデータは、シリアライズできる素の値だけにする。インターフェースの型に、`@webcontainer/api` の型を含めない。
 
 ### 2. 記録と操作の公開の形
@@ -50,9 +54,11 @@ SQL だけを動かすツールと、Go を動かすツールは、それぞれ�
 - Node の実行環境の処理は、`@fukuemon/node-runtime`（`packages/node-runtime`）に置く。
 - Go のコードを実行する処理は、`@fukuemon/go-runtime`（`packages/go-runtime`）に置く。
 - PGlite で SQL を実行する処理は、`@fukuemon/sql-runtime`（`packages/sql-runtime`）に置く。
+- unkernel でシェルを動かす処理は、`@fukuemon/shell-runtime`（`packages/shell-runtime`）に置く。
+- 実行環境の間のつなぎ（Decision 5）は、`@fukuemon/workspace-runtime`（`packages/workspace-runtime`）に置く。`@fukuemon/workspace-runtime` は、ほかの 4 つの package のインターフェースの型に依存し、ほかの 4 つの package は `@fukuemon/workspace-runtime` に依存しない。
   - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
 - `@fukuemon/node-runtime` は、`@fukuemon/sql-runtime` に依存する。逆の向きの依存は無い。
-- 3 つの package は、`@fukuemon/ui`、`@fukuemon/playground-project`、React に依存しない。型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
+- 5 つの package は、`@fukuemon/ui`、`@fukuemon/playground-project`、React に依存しない。型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
 - `@fukuemon/node-runtime` は、実行環境の中の Node が動かすスクリプトを束ねる Vite の plugin を export する。`apps/playground` の `vite.config` は、plugin を登録するだけにする。package が、アプリのビルドの設定に依らないようにするためである。
 - `@webcontainer/api` に依存するのは、`@fukuemon/node-runtime` だけにする。`apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
 - リポジトリの中で、`@webcontainer/api` を import できるのは、`packages/node-runtime/src/webcontainer/` だけにする。Oxlint の `no-restricted-imports` で止める。
@@ -60,31 +66,54 @@ SQL だけを動かすツールと、Go を動かすツールは、それぞれ�
   - 動かせるかの判定、環境変数の組み立て、プレビューの iframe の属性
   - プレビューからのメッセージの origin の確認、実行環境の中の Node が動かすファイルを置く処理
   - 型は、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#webcontainer-が実装する型) にある。
-- `@fukuemon/node-runtime` が公開する起動の関数は 1 つにする。起動の Promise を埋め込みの ID ごとに持つ処理は、`apps/playground` の、ツールのページのディレクトリ（`src/node/`）に置く。
+- `@fukuemon/node-runtime` が公開する起動の関数は 1 つにする。起動の Promise を埋め込みの ID ごとに持つ処理は、`apps/playground` の、ワークスペースの画面のディレクトリ（`src/workspace/`）に置く。
 - `apps/playground/src/` は、関心ごとのディレクトリで分ける。実装の種類のディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
-- ツールのページのディレクトリ（`src/node/`、`src/sql/`、`src/go/`）は、互いに import しない。Oxlint の `no-restricted-imports` で止める。
-- そのほかのディレクトリの間の import の向きは、Design Doc に書き、lint では止めない。
+- ディレクトリの間の import の向きは、Design Doc に書き、lint では止めない。
 
-package にする理由は、実行環境の処理が、React と `apps/playground` に依存せず、依存するライブラリ（WebContainers、PGlite、Yaegi）のバージョンと、自分のテストで変わるためである。  
-3 つの package を使うアプリは、`apps/playground` の 1 つだけである。  
+package にする理由は、実行環境の処理が React と `apps/playground` に依存せず、依存するライブラリのバージョンと、自分のテストで変わるためである。  
+つなぎを package にする理由は、つなぎが 2 つの実行環境に依存し、画面に依存せず、行の形式と同期の規則を自分のテストで確認するためである。  
+5 つの package を使うアプリは、`apps/playground` の 1 つだけである。  
 `@fukuemon/sql-runtime` は、`@fukuemon/node-runtime` も使う。
 
 ### 4. 画面の状態
 
-- 1 つのツールのページの状態は、props と Context で渡す。ツリーをまたぐ通知（`CustomEvent`）と、状態管理のライブラリは入れない。
+- ワークスペースの画面の状態は、props と Context で渡す。ツリーをまたぐ通知（`CustomEvent`）と、状態管理のライブラリは入れない。
 - Context は 2 つにする。実行環境のインスタンスを渡す Context と、画面の選択の状態（選んだファイル、開いているタブ、選んだ HTTP のやり取り、下のペインのタブ）を渡す Context である。
 - 実行環境を読んで props に変換するコンポーネントを、ペインごとに 1 つ作り、ページのレイアウトの直下に置く。`packages/ui` の Case と、表示のコンポーネントは、実行環境の型を import しない。
 - `Suspense` の境界は、ペインごとに置く。
 - タブで切り替えるペイン（端末、コンソール、HTTP の一覧、プレビュー）は、`Activity` で包む。記録は、隠している間も store が持ち、件数に上限を置く。
 
+### 5. 実行環境の間のつなぎ
+
+実行環境の間の要求は、全てページが中継する。
+実行環境どうしは、直接つながない。
+つなぎの処理は、`@fukuemon/workspace-runtime` に置く。
+
+| つなぎ                             | つなぎ方                                                                                                                                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ブラウザのペインから Go のサーバー | WebContainers の中の受け口（bridge）が、HTTP のリクエストを 1 行にして標準出力に出す。ページは `GoRunner` の HTTP の操作に渡し、レスポンスを bridge の標準入力に 1 行で返す |
+| Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが `SqlDatabase` で実行する（ADR-0085 の Decision 1）                                                            |
+| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが unkernel の `MemoryFs` に写し、ゲストの `/mnt/ide` に 9p で mount する                                                               |
+| シェルから WebContainers           | ゲストが受けた TCP を vsock でページに渡し、WebContainers の中の中継のスクリプト（relay）が、WebContainers のポートにつなぐ                                                 |
+| WebContainers からシェル           | WebContainers の中の HTTP の受け口（vmbridge）が受けたリクエストを、ページが `vm.fetch` でゲストに送る                                                                      |
+
+- ファイルの同期は、両方の向きに、内容が変わったファイルだけを書く。`node_modules` とドットで始まるパスは写さない。ゲストの中の Node のツールは、ゲストで入れる。
+- WebContainers とシェルの間は、HTTP の中継だけにする。vite の HMR の WebSocket は対象にしない。
+- ゲストで IDE のファイルを watch することは、対象にしない。ゲストの inotify は、ホスト側の変更で発火しないためである。
+- bridge、relay、vmbridge のスクリプトは、`@fukuemon/workspace-runtime` が WebContainers の fs に置く。行の形式は、ADR-0054 の記録の行と同じく、プレフィックスを付けた 1 行にする。
+- ブラウザのペインから Go のサーバーへのつなぎと、Go から PGlite へのつなぎは、承認である。シェルとの 3 つのつなぎは、ADR-0086 の承認まで提案である。
+
+理由は、つなぎが 2 つの実行環境のインスタンスに依り、画面に依らないためである。
+#289 の試作で、5 つのつなぎが全て通った（ADR-0085 と ADR-0086 の Verification）。
+
 ## Considered Options
 
 インターフェースを持つ単位の選択肢は次のとおり。
 
-| 選択肢                                                             | 強み                                   | 弱み                                         |
-| ------------------------------------------------------------------ | -------------------------------------- | -------------------------------------------- |
-| **採用:** Node だけが 5 つの操作を持ち、SQL と Go は小さい型を持つ | SQL と Go に、使わない操作を実装しない | インターフェースが 3 つになる                |
-| 3 つのツールが、同じ 1 つのインターフェースを実装する              | 画面のコードが、ツールに依らない       | SQL と Go は、5 つの操作の大半を空で実装する |
+| 選択肢                                                                  | 強み                                        | 弱み                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------- |
+| **採用:** Node だけが 5 つの操作を持ち、SQL、Go、シェルは小さい型を持つ | SQL、Go、シェルに、使わない操作を実装しない | インターフェースが 4 つになる                     |
+| 全ての実行環境が、同じ 1 つのインターフェースを実装する                 | 画面のコードが、実行環境に依らない          | SQL、Go、シェルは、5 つの操作の大半を空で実装する |
 
 store を分ける単位の選択肢は次のとおり。
 
@@ -99,9 +128,9 @@ store を分ける単位の選択肢は次のとおり。
 
 | 選択肢                                                            | 強み                                                                                                                          | 弱み                                                                                                                      |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **採用:** 実行環境ごとに、3 つの package にする                   | 画面のコードが `@webcontainer/api` を import できないことを、package の依存で保てる。実行環境ごとに、依存とテストを分けられる | package が 3 つ増える。package を使うアプリは `apps/playground` の 1 つで、型を変えるときに、package とアプリの両方を直す |
+| **採用:** 実行環境ごとに package にする                           | 画面のコードが `@webcontainer/api` を import できないことを、package の依存で保てる。実行環境ごとに、依存とテストを分けられる | package が 4 つ増える。package を使うアプリは `apps/playground` の 1 つで、型を変えるときに、package とアプリの両方を直す |
 | SQL の処理だけを package にする                                   | package が 1 つで済む                                                                                                         | `@webcontainer/api` を import できる範囲を守る手段が、lint だけになる                                                     |
-| 1 つの package にまとめ、エントリーポイントを実行環境ごとに分ける | package が 1 つで済む                                                                                                         | WebContainers、PGlite、Yaegi の依存が、1 つの package に入る                                                              |
+| 1 つの package にまとめ、エントリーポイントを実行環境ごとに分ける | package が 1 つで済む                                                                                                         | WebContainers、PGlite、Go のコンパイラ、unkernel の依存が、1 つの package に入る                                          |
 | `apps/playground/src/` に置く                                     | package が増えない                                                                                                            | 境界を守る手段が、lint だけになる。実行環境の中の Node が動かすファイルの tsconfig を、アプリの中で分ける                 |
 
 実行環境を起動し直すときの形の選択肢は次のとおり。
@@ -119,6 +148,14 @@ Context の分け方の選択肢は次のとおり。
 | 1 つにする                                      | 書く量が少ない                                                     | 選択が変わるたびに、Context を読む全てのペインが再描画される |
 | Context を使わず、props で渡す                  | 依存が全て見える                                                   | レイアウトのコンポーネントが、使わない props を中継する      |
 
+実行環境の間のつなぎの置き場の選択肢は次のとおり。
+
+| 選択肢                                                                                | 強み                                                                                              | 弱み                                                                                                               |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **採用:** 束ねる package（`@fukuemon/workspace-runtime`）を足し、つなぎをそこに置く   | つなぎを React と画面から離し、package のテストで確認できる。画面の側に、つなぎの処理が溜まらない | package が 1 つ増える。つなぎに要る共通の型（ファイルの読み書きと watch、HTTP の行の受け渡し、TCP の中継）を決める |
+| 実行環境の package を残し、つなぎを画面の側（`apps/playground/src/workspace/`）に置く | package の変更が少ない。試作と同じ置き場で、移すだけで済む                                        | つなぎのテストが、アプリの中のテストになる。画面のコードが、WebContainers のプロセスの入出力を扱う                 |
+| unkernel などの 1 つの実行環境に置き換え、つなぎを無くす                              | 本物の `localhost` で通信でき、つなぎが要らない                                                   | 起動の時間と配る量が増える。今の実行環境と記事の埋め込みの移行が大きい                                             |
+
 ## Consequences
 
 ### Positive
@@ -128,8 +165,10 @@ Context の分け方の選択肢は次のとおり。
 
 ### Negative
 
-- package が 3 つ増える。package を使うアプリは `apps/playground` の 1 つなので、インターフェースの型を変えるときは、package とアプリの両方を直す。
+- package が 5 つ増える。package を使うアプリは `apps/playground` の 1 つなので、インターフェースの型を変えるときは、package とアプリの両方を直す。
 - `node-runtime/` の直下と `webcontainer/` の間の境界は、package の依存では守れない。`@webcontainer/api` の import は lint で止める。そのほかの import の向きは、Design Doc に書き、lint では止めない。
 - 実行環境の中の Node が動かすファイルと、標準入出力で SQL を送る処理は、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`webcontainer/` に加えて、この 2 つも直す。
 - 記録の読み方が、store と、プロセスの出力の 2 つになる。
 - 上限を超えた古い記録は、消える。
+- 実行環境の間の要求は、全てページを通る。実行環境を足すときは、`@fukuemon/workspace-runtime` につなぎを足す。
+- シェルとのつなぎは、ADR-0086 が承認されるまで提案のままである。
