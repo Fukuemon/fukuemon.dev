@@ -36,12 +36,14 @@ Go の HTTP サーバーをプレビューにつなぐこと、PGlite の DB に
 できた WASM は、Web Worker で動かす。  
 言語と標準ライブラリが手元の Go と同じになり、Yaegi で動かなかった `iter` とジェネリックな関数が動くためである。
 
+- Go のコードは、訪問者の操作（実行のボタンか保存）で動かし始める。HTTP サーバーを立てないプログラムの標準出力も扱う。
 - コンパイラ、リンカ、標準ライブラリのパッケージの束は、Go を初めて動かすときに、ページのコンパイラの Web Worker が読む。
 - 配る標準ライブラリは、全てのパッケージ（351 個）から始める。パッケージごとに取る形は、本実装の後に測る。
 - 保存のたびに、コンパイラの Web Worker でビルドし、プログラムの Web Worker を作り直す。止めるときは、プログラムの Web Worker を終了させる。
 - ページは、訪問者の package main に `import _ "playhost"` の 1 ファイルを足してコンパイルする。`playhost` は、ホストの Go で js/wasm 向けにコンパイルし、標準ライブラリの束に入れて配る。`playhost` は次の 2 つを持つ。
   - `database/sql` の driver `pglite`。プログラムの Web Worker が `postMessage` で、ページの PGlite に SQL を送る。
   - 偽のネットワークで待ち受ける訪問者の `ListenAndServe` に、HTTP のリクエストを渡す関数。訪問者のコードは、`http.ListenAndServe` も `http.Server` のメソッドも、変えずに書ける。
+- プレビューから Go のサーバーへのリクエストは、WebContainers の中の受け口が受け、ページがプログラムの Web Worker の `playhost` の関数に渡す。#289 の試作と同じつなぎ方である。
 
 ### 2. 動かすコードの隔離
 
@@ -200,5 +202,7 @@ cookie は、ページで set した後に、プログラムがページの orig
 
 - 初回に、brotli で 26.27 MB を読む。Yaegi の 5.78 MB の約 4.5 倍である。
 - Go のコードを保存してから動くまでに、ビルドと起動で約 0.6 秒かかる。
+- Go のサーバーのプレビューは、WebContainers に依る。
+- 訪問者の Go のコードは、`playhost` の driver を通して、ページの PGlite の DB を読み書きできる。Node のコードも同じ DB に届くので、受け入れる。
 - 記事の Go のコードは、HTTP のクライアントで外の API を呼べない。同じ origin への要求を通すかは、承認の条件 2 で決める。
 - sandbox の iframe の文書を配るパスと、そのレスポンスヘッダ（CSP、COEP、CORP）を保つ必要がある。CSP を外すと、外への要求が通る。
