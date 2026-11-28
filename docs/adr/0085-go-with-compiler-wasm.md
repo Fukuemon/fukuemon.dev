@@ -18,8 +18,8 @@ Go の HTTP サーバーをプレビューにつなぐこと、PGlite の DB に
 - AI のエージェントが呼ぶ、Go を実行する操作とテストを実行する操作は、ページが確認を出さない。前提は、動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。
   - ADR-0045: [AI のエージェントからの操作は、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す](0045-ai-operations-permission-and-confirmation.md)
   - ADR-0063: [AI のエージェントからの操作を、SQL だけを動かすツールと Go を動かすツールにも公開し、PGlite と Yaegi を操作が呼ばれたときにも読み込む](0063-ai-operations-for-sql-and-go.md)
-- Yaegi 0.16.3 のインタプリタは、`iter` を import できず、関数を引数に取るジェネリックな関数の一部で型の推論に失敗する。
-  - 出典: [traefik/yaegi](https://github.com/traefik/yaegi)
+- Yaegi 0.16.3 のインタプリタは、`iter` を import できず、関数を引数に取るジェネリックな関数の一部で型の推論に失敗する。#34 の試作で、Node の上で確認した。
+- #34 の試作の Yaegi の WASM は、brotli で 5.78 MB だった。#289 の前の試作で、Yaegi で Go のコードを直してから起動し直すまでは 0.03 秒だった。
 - Go 1.26.4 の `cmd/compile` と `cmd/link` は、`GOOS=js GOARCH=wasm` でビルドできる。js/wasm の `net` は、同じプロセスの中だけで通信する偽のネットワークを持ち、`net/http` のクライアントは実行している環境の `fetch` を呼ぶ。
   - 出典: [net/net_fake.go](https://github.com/golang/go/blob/go1.26.4/src/net/net_fake.go)
   - 出典: [net/http/roundtrip_js.go](https://github.com/golang/go/blob/go1.26.4/src/net/http/roundtrip_js.go)
@@ -73,10 +73,12 @@ flowchart TB
 - iframe の文書のレスポンスに、次の CSP を返す。プログラムの Web Worker は blob の URL から作るので、この CSP を継ぐ。
 
   ```text
-  Content-Security-Policy: default-src 'none'; script-src blob: 'wasm-unsafe-eval' <中継のスクリプト>; worker-src blob:
+  Content-Security-Policy: default-src 'none'; script-src blob: 'wasm-unsafe-eval' <中継のスクリプトを許す値>; worker-src blob:
   ```
 
-  - `connect-src` を許さないので、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource` は、同じ origin へのものも含めて送られない。
+  - 中継のスクリプトを許す値は、hash か `'self'` にする。opaque な origin の文書で `'self'` が中継のスクリプトに合うかは、確認していない。試作は `'unsafe-inline'` で流した（Verification）。
+
+  - `connect-src` を許さないので、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource` は、同じ origin へのものも含めて送られない。承認の条件 2 で、同じ origin への要求を通すと決めたときは、`connect-src` を変える。
   - `script-src` に http の URL を入れないので、`importScripts` と `import()` で外のスクリプトを読めない。`'unsafe-eval'` も入れない。
   - `'wasm-unsafe-eval'` は、プログラムの Web Worker が WASM をコンパイルするのに要る。
 
@@ -127,6 +129,12 @@ flowchart TB
 - 訪問者のコードは `http.NewServeMux` と `(&http.Server{...}).ListenAndServe()` のままで、プレビューにつながった。SQL のペインで足した行を、Go の API が返した。
 
 同じ試作で、プログラムの Web Worker を、隔離の前の形（ページと同じ origin の Web Worker）と、Decision 2 の形で比べた。  
+試作の iframe の CSP は、中継のスクリプトを HTML に直接書いたので、次の値にした。
+
+```text
+Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:
+```
+
 訪問者のコードとして、`syscall/js` で 1 項目ずつ試すプログラムを動かした。  
 外への到達は、別のポートで待ち受ける受け口のログで判定した。  
 cookie は、ページで set した後に、プログラムがページの origin に credential 付きで要求し、配信が受けた Cookie のヘッダで判定した。
@@ -145,6 +153,7 @@ cookie は、ページで set した後に、プログラムがページの orig
 - CSP を外した形でも流した。opaque な origin のままで、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`importScripts`、`import()` が受け口に届いた。外への要求を止めたのは CSP である。
 - `allow-same-origin` を付けた形でも流した。IndexedDB を開けたが、開いたのは iframe の origin の空の DB で、ページの PGlite の保存先ではなかった。
 - iframe の origin を、ページと別の site（`localhost` と `127.0.0.1`）にした形と、同じ site の別のポートにした形の両方で、結果は同じだった。
+- CSP を外した形を、同じ site の別のポートと、ページと同じ origin を opaque な sandbox で開く形でも流した。どちらも IndexedDB は拒まれ、ページの origin への要求に、SameSite を指定しない cookie は付かなかった。`SameSite=None` の cookie は確認していない。
 - 隔離の前と Decision 2 の形で、各 3 回の中央値を比べた。差は、各回のばらつきより小さかった。
 
 | 区間                                                            | 隔離の前 | Decision 2 の形 |
@@ -185,5 +194,5 @@ cookie は、ページで set した後に、プログラムがページの orig
 
 - 初回に、brotli で 26.27 MB を読む。Yaegi の 5.78 MB の約 4.5 倍である。
 - Go のコードを保存してから動くまでに、ビルドと起動で約 0.6 秒かかる。
-- 記事の Go のコードは、HTTP のクライアントで外の API を呼べない。
+- 記事の Go のコードは、HTTP のクライアントで外の API を呼べない。同じ origin への要求を通すかは、承認の条件 2 で決める。
 - sandbox の iframe の文書を配るパスと、そのレスポンスヘッダ（CSP、COEP、CORP）を保つ必要がある。CSP を外すと、外への要求が通る。
