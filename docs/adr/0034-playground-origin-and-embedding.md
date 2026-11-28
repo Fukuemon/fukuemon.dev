@@ -2,7 +2,7 @@
 
 ## Status
 
-承認
+承認（Decision 2 に、Web Worker のスクリプトのパスに COEP を返すことを足す）
 
 ## Context
 
@@ -35,6 +35,10 @@
 
 SQL だけを動かすツールと、Go を動かすツールのパスには返さない。  
 どちらも、isolation を求めないためである。
+
+isolation のヘッダを返すページが作る Web Worker のスクリプトのパスにも、`Cross-Origin-Embedder-Policy: require-corp` を返す。  
+COEP が `require-corp` のページは、COEP を返さない Web Worker のスクリプトを読まず、Web Worker を起動しないためである。  
+ビルドは Web Worker のスクリプトを `/assets/` に置くので、`/assets/*` に返す。
 
 ### 3. 記事への埋め込み
 
@@ -82,6 +86,10 @@ Firefox は、測定が時間内に終わらず、未確認である。
 - ヘッダを返さないパスで IndexedDB に書いた値を、ヘッダを返すパスで読めた。
 - 記事に埋め込んだ iframe と、トップレベルで開いたページが、同じ IndexedDB を読むかは未確認である。
 
+#289 の試作で、COEP を返すページから、COEP を返さない `/assets/` の Web Worker のスクリプトを読むと、Web Worker が起動しなかった（Chromium）。  
+ページのコンソールには、何も出なかった。  
+Web Worker のスクリプトに COEP を返すと、起動した。
+
 WebContainers は、訪問者のコードを `webcontainer-api.io` の origin で動かした。  
 訪問者の Node のコードは、`play.fukuemon.dev` に保存したデータに届かない。
 
@@ -107,3 +115,5 @@ WebContainers は、訪問者のコードを `webcontainer-api.io` の origin �
 - `_headers` で、fukuemon.dev の記事の URL と、`play.fukuemon.dev` のパスの 2 か所のヘッダを管理する。誤って広く適用すると、外部の画像と埋め込みがブロックされる。
 - 1 つの記事に、Node の実行環境と、draw.io Embed Mode のような `COEP` を返さない外部の埋め込みを並べられない。
 - `COOP: same-origin` を返す記事は、その記事から開いた別のウィンドウを参照できない。
+- `/assets/*` の Web Worker のスクリプトは、isolation を求めないツールのページから読まれるときも COEP を返す。その Web Worker が別の origin の CORP を返さないリソースを読むと、ブロックされる。今のツールの Web Worker で起きるかは、未確認である。
+- COEP が無いと、Web Worker はエラーを出さずに起動しない。Web Worker を足すときに、スクリプトのパスが `/assets/` にあることを確認する。
