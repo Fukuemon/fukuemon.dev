@@ -124,7 +124,7 @@ export const rule = {
             type: "array",
             items: { type: "string" },
             description:
-              "本物の backend につなぐ spec の形。ESLint の cwd からの相対パスの glob。当たるファイルでは、route、routeFromHAR、mockFunctions の呼び出しと、mockImports の import を報告する",
+              "結合 E2E の spec の形。ESLint の cwd からの相対パスの glob。当たるファイルでは、route、routeFromHAR、mockFunctions の呼び出しと、mockImports の import を報告する",
           },
           mockFunctions: {
             type: "array",
@@ -163,9 +163,12 @@ export const rule = {
     const specs = `${root}specs/`;
     const isUnder = (dir) => filePath.startsWith(`${root}${dir}/`);
     const isScreenOrWidget = isUnder("screens") || isUnder("widgets");
-    // specs/<dir>/ の <dir>。要求や機能ごとのまとまり。specs/ の外か直下なら undefined
+    // specs/<dir>/ の <dir>。機能ごとのまとまり。受け入れテストは acceptance/<番号> をまとまりにし、
+    // 消した要求の値を、ほかの要求の spec が import しないようにする。specs/ と specs/acceptance/ の外か直下なら undefined
     const specDirOf = (p) =>
-      p.startsWith(specs) ? p.slice(specs.length).match(/^([^/]+)\//)?.[1] : undefined;
+      p.startsWith(specs)
+        ? p.slice(specs.length).match(/^(acceptance\/[^/]+|(?!acceptance\/)[^/]+)\//)?.[1]
+        : undefined;
     const inExternalDomDir = isUnder("selectors");
     const isValueFile = !isSpec(filePath) && specDirOf(filePath) !== undefined;
     // ディレクトリそのものを指す import も、その中のファイルと同じに判定するため、末尾に / を足しても比べる
@@ -201,7 +204,7 @@ export const rule = {
         );
       }
       if (isRealBackend && importsMock(source)) {
-        report(node, "本物の backend につなぐ spec で、モックを import しない");
+        report(node, "結合 E2E の spec で、モックを import しない");
       }
       const typeOnly =
         node.importKind === "type" ||
@@ -252,7 +255,7 @@ export const rule = {
         if (filePath.startsWith(specs) && !isSpec(filePath) && specDirOf(filePath) === undefined) {
           report(
             node,
-            "specs/ の直下に spec 以外のファイルを置かない。その dir の spec が共有する値は specs/<dir>/ に置く",
+            "specs/ と specs/acceptance/ の直下に spec 以外のファイルを置かない。その dir の spec が共有する値は specs/<dir>/ か specs/acceptance/<要求の Issue の番号>/ に置く",
           );
         }
       },
@@ -275,10 +278,7 @@ export const rule = {
             "screens/ と widgets/ で expect を書かない。結果の確認は spec か setup に置く",
           );
         } else if (isRealBackend && mockCalls.includes(name)) {
-          report(
-            node,
-            `本物の backend につなぐ spec で ${name} を使わない。モックの応答を確認することになる`,
-          );
+          report(node, `結合 E2E の spec で ${name} を使わない。モックの応答を確認することになる`);
         } else if (name === "route" && isScreenOrWidget) {
           report(node, "screens/ と widgets/ で route を張らない");
         } else if ([...CSS_LOCATORS, ...TEXT_LOCATORS].includes(name) && !inExternalDomDir) {
