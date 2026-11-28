@@ -49,6 +49,7 @@ IDE のファイルは WebContainers の fs を正とし、ゲストの `/mnt/id
 ### 3. 外へのネットワーク
 
 ゲストの外へのネットワークは、Fly.io の `nrt`（東京）の地域の Machine で動かす wisp-js の server を通す。  
+ホスト名は `wisp.fukuemon.dev` にし、Fly.io の custom domain で受ける。  
 npm の registry と Alpine の CDN に届き、ローカル環境で動いた wisp-js の server をそのまま置けるためである。
 
 - token は使わない。次の 3 つで守る。
@@ -70,12 +71,11 @@ ADR-0008 は変えない。
 
 次の値を、オーナーが決める。
 
-1. Wisp のプロキシのホスト名
-2. Decision 3 の、接続先のホスト名を絞らないこと
-3. Decision 3 の、Machine を auto stop で止めないこと。常時起動の費用は、shared-cpu-1x 256MB で月 $2.19 の見込みである。
-4. UDP の stream を通すか（wisp-js の `allow_udp_streams`）と、IP を直接指す接続を通すか（`allow_direct_ip`）。どちらもデフォルトは true である。
-5. 1 つの接続の転送量の上限を作るか。wisp-js は、転送量の上限の設定を持たない。
-6. VM の持続ディスクを IndexedDB に保存するか。保存するときの上限と、訪問者が消す手段。unkernel は、持続ディスクを使わない設定を持つ。
+1. Decision 3 の、接続先のホスト名を絞らないこと
+2. Decision 3 の、Machine を auto stop で止めないこと。常時起動の費用は、shared-cpu-1x 256MB で月 $2.19 の見込みである。
+3. UDP の stream を通すか（wisp-js の `allow_udp_streams`）と、IP を直接指す接続を通すか（`allow_direct_ip`）。どちらもデフォルトは true である。
+4. 1 つの接続の転送量の上限を作るか。wisp-js は、転送量の上限の設定を持たない。
+5. VM の持続ディスクを IndexedDB に保存するか。保存するときの上限と、訪問者が消す手段。unkernel は、持続ディスクを使わない設定を持つ。
 
 ## Verification
 
