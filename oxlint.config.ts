@@ -297,7 +297,7 @@ export default defineConfig({
               "lib は features / components を知らない。必要なら引数で受ける (context/codebase.md 規約 5)",
           },
           {
-            group: ["**/data/**", "~/data/**"],
+            group: ["**/data", "**/data/**", "~/data", "~/data/**"],
             message:
               "lib は data を参照しない。packages/ だけを参照する (context/codebase.md 規約 5)",
           },
