@@ -89,6 +89,7 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0064](0064-go-net-http-same-origin-only.md)                | Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す                                                                                                         |
 | [ADR-0076](0076-node-runtime-boot-commands-and-restart.md)      | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する |
 | [ADR-0077](0077-save-visitor-files.md)                          | 訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける                                              |
+| [ADR-0086](0086-shell-pane-with-unkernel-and-wisp-on-fly.md)    | （提案）シェルのペインを unkernel の Alpine で足し、外へのネットワークを Fly.io に置く Wisp のプロキシで通す                                                                                          |
 
 ## ADR の間の依存
 
@@ -163,6 +164,7 @@ flowchart TB
     A0064["ADR-0064"]
     A0076["ADR-0076"]
     A0077["ADR-0077"]
+    A0086["ADR-0086"]
   end
   A0002 --> A0001
   A0016 --> A0030
@@ -329,6 +331,8 @@ flowchart TB
   A0077 --> A0033
   A0077 --> A0076
   A0077 --> A0052
+  A0086 --> A0008
+  A0086 --> A0033
 ```
 
 依存の無い ADR（ADR-0011）は、図に描かない。
