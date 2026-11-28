@@ -32,6 +32,10 @@
 ペインを開いたときに、unkernel の SDK と kernel を読み込む。  
 ペインを開かない訪問者に、unkernel の読み込みの時間と転送量を掛けないためである。
 
+ゲストの VM の持続ディスクは、IndexedDB に保存する。  
+再訪で、apk と npm install をやり直さないためである。  
+保存の量に上限は設けず、シェルのペインに、持続ディスクを消すボタンを置く。
+
 ### 2. IDE とシェルのつなぎ
 
 IDE のファイルは WebContainers の fs を正とし、ゲストの `/mnt/ide` に、unkernel の `MemoryFs` を 9p で mount して写す。
@@ -75,7 +79,6 @@ ADR-0008 は変えない。
 2. Decision 3 の、Machine を auto stop で止めないこと。常時起動の費用は、shared-cpu-1x 256MB で月 $2.19 の見込みである。
 3. UDP の stream を通すか（wisp-js の `allow_udp_streams`）と、IP を直接指す接続を通すか（`allow_direct_ip`）。どちらもデフォルトは true である。
 4. 1 つの接続の転送量の上限を作るか。wisp-js は、転送量の上限の設定を持たない。
-5. VM の持続ディスクを IndexedDB に保存するか。保存するときの上限と、訪問者が消す手段。unkernel は、持続ディスクを使わない設定を持つ。
 
 ## Verification
 
@@ -146,5 +149,5 @@ Wisp のプロキシの置き場の選択肢は次のとおり。
 - Wisp のプロキシは、サイトが運用する初めてのサーバーである。訪問者のシェルの外への通信の接続先と、暗号化されていない中身が、プロキシを通る。
 - Wisp のプロキシは、ブラウザの外からも、制限の範囲で使える。
 - vite の HMR と、ゲストで IDE のファイルを watch する用途は使えない。
-- VM の持続ディスクを保存するときは、訪問者ごとに IndexedDB の使用量が増える。試作の再訪で、ページ全体の IndexedDB の使用量は 167 MB だった。
+- 訪問者ごとに、IndexedDB の使用量が VM の持続ディスクの分だけ増える。試作の再訪で、ページ全体の IndexedDB の使用量は 167 MB だった。
 - unkernel 0.2.0 はプレリリースである。
