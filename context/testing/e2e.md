@@ -42,7 +42,7 @@ testid は、アプリのコンポーネント（`apps/web/src/features/articles
 - アニメーションのスイッチは `setting-motion`、「3D 表示（WebGL）」のスイッチは `setting-garden`、「イントロをもう一度見る」は `intro-again` である。
 - 季節と時間帯の帯は `setting-season` と `setting-time`、帯の中のボタンは `setting-season-<値>` と `setting-time-<値>` である。
   値には、`auto` か、季節と時間帯の区分（`spring`、`morning` など）が入る。
-- testid は、`apps/web/src/components/site-settings/` の `SiteSettingsPopover.astro` と `SiteSettingsButton.tsx` に付ける。
+- testid は、`apps/web/src/features/top-garden/` の `SiteSettingsPopover.astro` と `SiteSettingsButton.tsx` に付ける。
 - 開く前に設定を保存した状態にするときは、`tests/widgets/actions/preset-settings.ts` の `presetSettings` を使う。
 
 testid を付けられない要素は、`packages/e2e/tests/selectors/` にまとめる。

@@ -4,7 +4,7 @@
 // フッターの外に置く。トップの庭がフッターに掛ける霞の色を、面に引き継がないためである。
 import { Switch } from "@fukuemon/ui";
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
-import { PICK_CHOICES, SITE_SETTINGS_ID } from "./settings";
+import { PICK_CHOICES, SITE_SETTINGS_ID } from "../../components/site-settings/settings";
 
 // 季節と時間帯の帯は、トップの庭の中の移動のボタンと同じく band のボタングループにする。枠線、ステッチ、押したボタンの反転は band が描く。
 // 5 つを同じ幅（flex-1）で並べ、幅 320px で面にスクロールバーが出ても 1 行に収める
@@ -91,7 +91,7 @@ const picks = [
 </style>
 
 <script>
-  import { changeSetting, INTRO_PARAM, pickChangeOf, type PickName, type SettingName } from "./settings";
+  import { changeSetting, INTRO_PARAM, pickChangeOf, type PickName, type SettingName } from "../../components/site-settings/settings";
 
   const root = document.documentElement;
   const panel = document.querySelector<HTMLElement>("[data-site-settings]");

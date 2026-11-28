@@ -1,5 +1,5 @@
 import { IconButton } from "@fukuemon/ui";
-import { SITE_SETTINGS_ID } from "./settings";
+import { SITE_SETTINGS_ID } from "../../components/site-settings/settings";
 
 /** トップのフッターの歯車のボタン。`client:*` を付けずに静的な HTML に描き、popover の `popovertarget` で設定の面を開く */
 export function SiteSettingsButton() {
