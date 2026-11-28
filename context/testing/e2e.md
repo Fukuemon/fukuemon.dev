@@ -10,6 +10,9 @@ status: draft
 ## Test Tool
 
 E2E は Playwright（`@playwright/test`）で書く。
+`context/project.yml` の `e2e.dir` は `packages/e2e` である。
+層のディレクトリ（`specs/`、`selectors/`、`widgets/`、`fixtures/`）は、`packages/e2e/tests/` の下に置く。
+カタログの E2E は `packages/ui/e2e/` に置く。lint の規則は当てないが、spec の名前は同じく `*.e2e.ts` にする。
 要素は testid（`getByTestId`）で拾い、確認は `expect(locator)` の自動の待ちに任せる。
 画面の文字を比べるときは、`packages/e2e/tests/fixtures/` の定数（記事の題は `articles.ts`、プレイグラウンドのツールは `playground.ts`）を、確認の両側に渡す。
 値を読んでから比べない。
@@ -51,8 +54,9 @@ testid を付けられない要素は、`packages/e2e/tests/selectors/` にま�
 
 ## Lint Rule Options
 
-規則は `packages/e2e/eslint/e2e-authoring-rule.mjs` にある。スキル setup-e2e-lint の規則を写したものである。
-ESLint の設定は `packages/e2e/eslint.config.mjs` で、`packages/e2e/tests/**/*.ts` だけに当てる。
+規則は `packages/e2e/lint/e2e-authoring-rule.mjs` にあり、`packages/e2e/lint/oxlint-plugin.mjs` が Oxlint の plugin に包む。どちらもスキル setup-e2e-lint の規則を写したものである。
+Oxlint の設定は `packages/e2e/oxlint.e2e.json` で、`packages/e2e/tests/**/*.ts` だけに当てる。
+ファイルの名前を `.oxlintrc.json` にしない。ルートの Oxlint が入れ子の設定として読み、`packages/e2e` のファイルにルートの `oxlint.config.ts` の規則を当てなくなるためである。
 渡す値は、`testsDir` と `fixedWaitAllowedFiles` の 2 つである。
 `testsDir` は `"tests"`、`fixedWaitAllowedFiles` は `["tests/fixtures/caption.ts", "tests/fixtures/delay-response.ts"]` である。
 規則は spec を `*.e2e.ts` の名前で見分けるので、spec はこの名前にする。
