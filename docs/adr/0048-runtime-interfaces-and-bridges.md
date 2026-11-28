@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（Decision 3 に 2 つの package を足し、Decision 5 に実行環境の間のつなぎを足す。シェルとのつなぎは、ADR-0086 の承認まで提案）
+承認（Decision 3 に 2 つの package を足し、Decision 5 に実行環境の間のつなぎを足す）
 
 ## Context
 
@@ -101,7 +101,6 @@ package にする理由は、実行環境の処理が React と `apps/playground
 - WebContainers とシェルの間は、HTTP の中継だけにする。vite の HMR の WebSocket は対象にしない。
 - ゲストで IDE のファイルを watch することは、対象にしない。ゲストの inotify は、ホスト側の変更で発火しないためである。
 - bridge、relay、vmbridge のスクリプトは、`@fukuemon/workspace-runtime` が WebContainers の fs に置く。行の形式は、ADR-0054 の記録の行と同じく、プレフィックスを付けた 1 行にする。
-- ブラウザのペインから Go のサーバーへのつなぎと、Go から PGlite へのつなぎは、承認である。シェルとの 3 つのつなぎは、ADR-0086 の承認まで提案である。
 
 理由は、つなぎが 2 つの実行環境のインスタンスに依り、画面に依らないためである。
 #289 の試作で、5 つのつなぎが全て通った（ADR-0085 と ADR-0086 の Verification）。
@@ -171,4 +170,3 @@ Context の分け方の選択肢は次のとおり。
 - 記録の読み方が、store と、プロセスの出力の 2 つになる。
 - 上限を超えた古い記録は、消える。
 - 実行環境の間の要求は、全てページを通る。実行環境を足すときは、`@fukuemon/workspace-runtime` につなぎを足す。
-- シェルとのつなぎは、ADR-0086 が承認されるまで提案のままである。

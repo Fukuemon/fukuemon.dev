@@ -2,7 +2,7 @@
 
 ## Status
 
-提案
+承認
 
 ## Context
 
@@ -90,9 +90,23 @@ ADR-0008 は変えない。
 
 - ペインを開く前のページと Web Worker の要求に、unkernel の kernel、SDK、distro は無かった。
 - 試作の再訪で、ページ全体の IndexedDB の使用量は 167 MB だった。VM の持続ディスク、`node_modules` の控え、PGlite を含む。
+
+同じ試作のブランチで、外への通信を `fetchRoutes` だけにして、unkernel 0.2.0 の Node の SDK で Alpine 3.24.4 を動かした（Apple M2）。
+`dl-cdn.alpinelinux.org` と `registry.npmjs.org` の route は、`Accept` と `Range` のヘッダを付けて `https://` の元のホストに `fetch()` で送る関数にした。
+ブラウザの CORS は、この試作では通っていない。2 つのホストの CORS のヘッダは、Context のとおり別に確認した。
+
+| 処理                                                                                                                    | 結果                                      |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| apk の repositories を `http://dl-cdn.alpinelinux.org/alpine/v3.24/main` と `community` にし、`apk add nodejs npm curl` | 8.4 秒で入った                            |
+| `npm config set registry http://registry.npmjs.org/` の後に `npm install vite@7.2.4`                                    | 46.3 秒で入り、`vite` の版は 7.2.4 だった |
+| `curl http://registry.npmjs.org/is-number`                                                                              | 200                                       |
+| `curl https://registry.npmjs.org/is-number`                                                                             | 接続に失敗した（終了コード 7）            |
+| `curl http://example.com/`                                                                                              | 名前を解決できなかった（終了コード 6）    |
+
+- npm 11.12.1 は、packument の tarball の `https://registry.npmjs.org/...` を、設定した `http://` の registry に置き換えて取った。route が受けた 111 の要求のうち 13 が tarball で、全て `registry.npmjs.org` の route を通った。`replace-registry-host` はデフォルトの `npmjs` だった。
+- npm は、packument を `Accept: application/json` で要求した。
 - 次のことは確認していない。
-  - `fetchRoutes` で、apk と npm install が動くこと。試作は Wisp で通した。
-  - npm が、packument の tarball の `https://registry.npmjs.org/...` を、設定した `http://` の registry に置き換えて取ること
+  - ブラウザの中で、`fetchRoutes` と、ページの `fetch()` と Worker を通すこと
   - Worker の `fetch()` で大きなファイルを流すときに、Workers の無料の plan の CPU の時間の上限に当たらないこと
   - 入れ済みのイメージの大きさと、初回の読み込みの時間
 
