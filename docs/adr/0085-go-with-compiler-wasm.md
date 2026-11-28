@@ -11,6 +11,8 @@ Go の HTTP サーバーをプレビューにつなぐこと、PGlite の DB に
 
 - 訪問者のコードは訪問者のブラウザの中だけで動かし、サイトのサーバーに送らない。
   - ADR-0008: [読者の identity を前提とする機能を作らず、バックエンドを持たない](0008-no-reader-identity.md)
+- Node と npm の実行は、WebContainers で行う。
+  - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
 - 訪問者が書いたコードを動かすツールは、プレイグラウンドのサブドメイン `play.fukuemon.dev` に置く。
   - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - プレイグラウンドでは、訪問者が動かしたコードが、同じ origin に保存した図とスライドにアクセスできることを受け入れる。条件は、他人が用意したコードを、訪問者の操作なしに動かさないことである。
@@ -178,6 +180,7 @@ cookie は、ページで set した後に、プログラムがページの orig
   - Web Worker の中で作った blob の URL から、入れ子の Web Worker を作る形
   - 本番の HTTPS のドメインと Cloudflare の配信で、iframe の文書のレスポンスに COEP、CORP、CSP を返すこと
   - 複数の package のビルド。試作は package main の 1 つだけをビルドした。
+  - `go test` 相当。試作では作っていない。
 
 ## Considered Options
 

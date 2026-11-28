@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（Decision 2 に ADR-0064 を足す。Go の実行の方式を、ADR-0085 の Go のコンパイラとリンカの WASM に合わせて直す）
+承認（Go の実行の方式を、ADR-0085 の Go のコンパイラとリンカの WASM に合わせて直す）
 
 ## Context
 
@@ -24,14 +24,14 @@ AI のエージェントからの操作を、SQL だけを動かすツール（`
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)
 - プレイグラウンドでは、訪問者が動かしたコードが、同じ origin に保存した図とスライドにアクセスできることを受け入れる。条件は、他人が用意したコードを、訪問者の操作なしに動かさないことである。
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
-- Go のコードは、WebContainers の中で動かさず、`play.fukuemon.dev` のページで動かす。ページの Web Worker の中で動くコードは、`localStorage` を読めず、IndexedDB を読める。
+- Go のコードは、WebContainers の中で動かさず、`play.fukuemon.dev` のページがビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす。その Web Worker の中で動くコードは、ページの `localStorage` と IndexedDB を読めない。
 
 ## Decision
 
 この ADR は、ADR-0044 の Decision 4 に操作を足し、ADR-0045 の Decision 4 に確認を出す操作を足す。  
-ADR-0085 の Decision 1 のうち、Go のコンパイラとリンカの WASM と標準ライブラリの束を読み込む時期を変える。  
-プレイグラウンドの Design Doc が決めている、PGlite を読み込む時期も変える。  
-3 つの ADR のほかの決定は、変えない。
+Go のコンパイラとリンカの WASM と標準ライブラリの束を読み込む時期は、ADR-0085 の Decision 1 と合わせる。  
+プレイグラウンドの Design Doc が決めている、PGlite を読み込む時期を変える。  
+2 つの ADR と Design Doc のほかの決定は、変えない。
 
 ### 1. 足す操作
 
@@ -147,5 +147,5 @@ ADR-0045 の Decision 6 と同じく、エージェントの操作で読み込�
 - スイッチがオンの間は、利用者が実行のボタンを押していなくても、エージェントの操作で、PGlite の WASM と、Go のコンパイラとリンカの WASM と標準ライブラリの束を読み込む。
 - 訪問者の Go のコードは、ADR-0085 の sandbox の iframe の中の Web Worker で動かす。隔離を外すときは、Go を実行する操作に確認を出すかを決め直す。
 - `GoRunner` に、複数の package の import を解決する処理が要る。
-- 訪問者の Go のコードの HTTP のリクエストの扱いは、ADR-0085 の Decision 2 が決める。
+- 訪問者の Go のコードの HTTP のリクエストの扱いは、ADR-0085 の Decision 4 が決める。
   - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)

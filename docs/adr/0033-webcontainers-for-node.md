@@ -17,10 +17,10 @@
   - 出典: [nodebox-runtime LICENSE](https://github.com/Sandpack/nodebox-runtime/blob/main/LICENSE)
 - WebContainers のライセンスについて、StackBlitz の 2 つのページの記述が食い違う。
   - 利用規約の 1.5(c) は、本番か商用での利用と、書かれた上限を超える利用に、プランか書面のライセンスを求める。
-    - 1 文目は、次の 2 行に続けて書かれている。
+    - 1 文目を、2 行に分けて引く。
       - 「Use of the WebContainer API is subject to the license tiers, session limits, and other usage limits」
       - 「stated in the developer documentation (currently at webcontainers.io) and on the Pricing Page.」
-    - 2 文目は、次の 2 行に続けて書かれている。
+    - 2 文目を、2 行に分けて引く。
       - 「Use in a production or commercial setting, or beyond the stated limits,」
       - 「requires an active plan or separate written license that includes it」
     - 1.5 の見出しは「Developer Tools: Hyperlinks, SDK, Embedding, and WebContainer API」である。
