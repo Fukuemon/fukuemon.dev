@@ -26,7 +26,7 @@ verified_commit: ab2da87
 | unit           | `packages/go-runtime` の `GoRunner` と、Web Worker の `fetch` の差し替え                  | Vitest                    | Web Worker のモックで、実行、止める、package ごとのテスト、読み込みと Web Worker の失敗と、ほかの origin へのリクエストを止める処理を踏む                                                                                                                                                                                                                                                                                                                                                |
 | unit           | `packages/node-runtime` の、WebContainers に依らない処理                                  | Vitest                    | WebContainers を使わないテスト用の実装で、ファイルのツリーと操作、プロセスの出力と終了、ポート、起動の失敗と 30 秒の上限、破棄の分岐を踏む                                                                                                                                                                                                                                                                                                                                               |
 | unit           | `apps/playground/src/` の React の外のモジュール                                          | Vitest                    | プロジェクトの JSON の検証、入力欄と実行中の状態、実行計画のツリー、結果の表の行とページを組む処理、Go のファイルの操作と保存と出力の分岐を踏む                                                                                                                                                                                                                                                                                                                                          |
-| コンポーネント | `packages/ui` の Base と Case の React のコンポーネント（`src/**/*.test.tsx`）            | Vitest の Browser Mode    | Playwright の chromium で描画し、押せる領域の大きさ、フォーカスの移り方、キーの操作、強制カラーモードの見た目を確認する。触る端末の押せる領域は、タッチのエミュレーションで確認する（`*.coarse.test.tsx`）                                                                                                                                                                                                                                                                               |
+| コンポーネント | `packages/ui` の Base と Case の React のコンポーネント（`src/**/*.test.{ts,tsx}`）       | Vitest の Browser Mode    | Playwright の chromium で描画し、押せる領域の大きさ、フォーカスの移り方、キーの操作、強制カラーモードの見た目を確認する。触る端末の押せる領域は、タッチのエミュレーションで確認する（`*.coarse.test.tsx`）                                                                                                                                                                                                                                                                               |
 | story          | `packages/ui` の story（`src/**/*.stories.tsx`）                                          | `@storybook/addon-vitest` | 全ての story が描画のエラーなく出て、a11y のアドオンの違反が無い                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | E2E            | `packages/ui` のカタログの Show code（`packages/ui/e2e/specs/`）                          | Playwright                | Docs のページの Show code が、story のソースから作ったコードを出す                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | E2E            | 記事の一覧から記事を開く（`packages/e2e/tests/specs/`）                                   | Playwright                | 一覧の 1 本目の記事の題を押すと、その記事のページが開き、見出しが一覧の題と同じになる                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -141,10 +141,16 @@ ADR-0029: [リポジトリの構成を buddy に合わせる](../docs/adr/0029-r
     - `src/layout/usePaneFocus.test.tsx`: ペインのフォーカスの hook
   - `packages/ui` のコンポーネントと story のテストは、Browser Mode で Playwright の chromium の上で動かす。
 - 手元では、単体テストを `vitest run --since-last-run` で絞って流してよい。
-  - package のディレクトリで `pnpm exec vitest run --since-last-run` を実行する。前回の実行の後に、テストが読んだファイルが変わったテストと、前回に失敗したテストだけを流す。
+  - package のディレクトリで `pnpm exec vitest run --since-last-run` を実行する。
+    流すのは、このフラグを付けた前回の実行の後に、読んだファイルが変わったか消えたテスト、記録の無いテスト、前回に失敗したテストファイルである。
+    フラグを付けない実行は、記録を更新しない。
   - `--coverage` を付けない。読んだファイルだけが集計に入り、カバレッジの閾値の判定が全体の実行と変わるためである。
-  - `packages/ui` では使えない。`packages/ui` の Vitest は `vite-plus` の同梱の版で、5.1 より古い。
-  - 前回の実行に無いファイル（新しい `.env` や `__mocks__`）の追加と、古い mtime で置き換えたファイルは検出しない。疑わしいときは、フラグを付けずに全てを流す。
+  - `packages/ui` では使えない。`packages/ui` の Vitest は `vite-plus` の同梱のバージョンで、5.1 より古い。
+    Browser Mode のテストは記録を持たないので、5.1 に上げても、フラグを付けると全てを流す。
+  - 次の変更は検出しない。疑わしいときは、フラグを付けずに全てを流す。
+    - テストが `fs` で読むファイル（`apps/playground/public/_headers`、`sign.svg`、書体のファイルなど）の変更
+    - 前回の実行に無いファイル（新しい `.env` や `__mocks__`）の追加
+    - 古い mtime で置き換えたファイル
   - CI では使わない。CI の checkout には前回の実行の記録が無く、毎回全てを流すためである。
   - E2E の実行は、このフラグで絞らない。
 - E2E を足すときは、ビルド済みの `dist/` を静的に配信して実行し、dev server を対象にしない。
