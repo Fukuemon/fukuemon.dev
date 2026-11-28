@@ -101,6 +101,7 @@ entry を足すときの注意は [conventions.md](conventions.md#shared-configu
 - feature どうしは直接参照しない。2 つ以上の feature が使うコンポーネントは `components/` へ移す。
 
 package が依存してよい先は次のとおり。
+tsconfig を `extends` するための、devDependencies の `@fukuemon/config` は、どの package も持ってよい。次の一覧では数えない。
 
 - `@fukuemon/config` は、どこにも依存しない。
 - `@fukuemon/content-model` は、`zod` だけに依存する。
@@ -113,7 +114,7 @@ package が依存してよい先は次のとおり。
 - `@fukuemon/sql-runtime`、`@fukuemon/node-runtime`、`@fukuemon/go-runtime` は、React に依存しない。
 - `apps/playground` は、`@fukuemon/ui`、`@fukuemon/playground-project` に依存する。実行環境の 3 つの package にも依存する。`apps/web` と、`@fukuemon/content-model` には依存しない。`@webcontainer/api` には、直接は依存しない。
   - `apps/playground/src/` のディレクトリと、その間の import の向きは、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#ディレクトリ) にある。
-- `@fukuemon/e2e` は、devDependencies の `@fukuemon/config`（共有の tsconfig）を除き、workspace のどの package にも依存しない。
+- `@fukuemon/e2e` は、workspace のどの package にも依存しない。
   `apps/web` のコードを import せず、ビルドした `apps/web/dist/` を配信して開く。
   実行の方法は [E2E のテスト](testing/e2e.md#running-tests) にある。
 - `apps/docs-site` は、workspace のどの package にも依存しない。ビルドは、`docs/` と、`docs/design/` のシンボリックリンクが指す文書だけを読む。
@@ -134,10 +135,11 @@ hydrate するページはその framework のランタイムを配るので、2
 - サイトは、表示の設定を、`localStorage` の `fd-motion`、`fd-garden`、`fd-season`、`fd-time` に記録する。
   - 読むのは全てのページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に書く。画面のコードとトップの場面のコードは、`html` の属性を読む。
   - 書くのは、トップの設定の面の script（`apps/web/src/features/top-garden/SiteSettingsPopover.astro`）だけにする。値の型と、読む関数と書く関数は、`apps/web/src/components/site-settings/settings.ts` に置く。
+  - 例外は、E2E のテスト（`packages/e2e/tests/widgets/actions/`）である。保存済みの設定を作るために、ページを開く前に書く。
   - キーと値と、値の決め方は、[全体の Design Doc の「表示の設定」](../docs/design/DesignDoc.md#表示の設定) にある。
 - トップ（`/`）は、端末でトップを開いたことを、`localStorage` の `fd-top-seen` に記録する。
   - `fd-top-seen` を読み書きするのは、`head` の inline script だけにする。立体の庭の場面のコードは、`html` の class `intro` を読む。
-  - 例外は、Lighthouse の計測のスクリプト（`scripts/measure-top-lighthouse.mjs`）である。2 回目以降の訪問の状態を作るために、測る前のプロファイルに書く。
+  - 例外は、Lighthouse の計測のスクリプト（`scripts/measure-top-lighthouse.mjs`）と、E2E のテスト（`packages/e2e/tests/widgets/actions/`）である。2 回目以降の訪問の状態を作るために、測る前のプロファイルか、ページを開く前に書く。
   - `fd-top-seen` の意味と、`head` の inline script が `html` に書く属性と class は、[トップの水墨の門と立体の庭の Design Doc](../apps/web/src/features/top-garden/DesignDoc.md#ページが持つ状態) にある。
 - 訪問済みの表示は、CSS の `:visited` に任せる。
 - 一覧の分類の絞り込みは URL パラメータで表す。
