@@ -108,6 +108,7 @@ gitGraph
   | 文書のタスク | `type:docs`         |
 
 - 題と本文の書き方は、スキル write-issue-pr に従う。
+- 人の承認は、issue と pull request に、承認のコメントか pull request の承認の機能で残す。コメントの形と書く場面は、スキル write-issue-pr に従う。1 人で作業するプロダクトなので、役割を決めずに、作業を依頼した人が承認する。
 
 ## ディレクトリごとの手順
 

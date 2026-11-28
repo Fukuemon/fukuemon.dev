@@ -39,6 +39,11 @@ body:
     validations:
       required: true
   - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 範囲外
+      description: このタスクで決めないこと。実装のタスクや、別の設計のタスクに回すこと
+  - type: textarea
     id: done
     attributes:
       label: 完了の条件
