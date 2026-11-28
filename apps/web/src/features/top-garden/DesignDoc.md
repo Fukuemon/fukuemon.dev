@@ -47,12 +47,14 @@ verified_commit: unverified
 
 ### コードの構成
 
-`apps/web/src/features/top-garden/` は、墨の絵の SVG を作るコード、立体の庭を three で描くコード、その両方が読む庭の配置、トップのプロフィールの本文を持つ。
+`apps/web/src/features/top-garden/` は、墨の絵の SVG を作るコード、立体の庭を three で描くコード、その両方が読む庭の配置、トップのプロフィールの本文、表示の設定の面と歯車のボタンを持つ。
 墨の絵の SVG を作るモジュールは、`layout.ts` と、`ink/` の `brush.ts`、`ink-art.ts`、`ink-svg.ts`、`ink-trees.ts`、`ink-background.ts` の 6 つである。
 どれも React と DOM に依らない TypeScript で書く。
 ビルドのときに Node で動く。
 `ink/ink-gate-fragment.ts` は、ヘッダーのロゴと同じ `sign.svg` を [`components/sign/`](../../components/sign/README.md) から読む。
 `stage/stage.ts` と `scene/garden-entry.ts` は、設定が変わったときのイベントの名前と型、URL の引数の名前を `components/site-settings/settings.ts` から読む。
+`SiteSettingsPopover.astro` は、同じファイルから、選べる値、設定の面の id、設定を書く関数を読む。
+`SiteSettingsButton.tsx` は、設定の面の id を読む。
 `stage/season.ts` は、季節と時間帯の値の型を同じファイルから読む。
 `stage/stage.ts` の `stageScript` は、`stage/season.ts` と `stage/visit.ts` の関数と `applyStage` を、文字列にしてトップの `head` の inline script に埋め込む。
 埋め込んだ関数は、ブラウザで、表示の前に動く。
@@ -61,7 +63,7 @@ verified_commit: unverified
 コードは、墨の絵、`head` のスクリプト、立体の場面という関心ごとで、3 つのディレクトリに分ける。
 それぞれ、動く場所と制約が違う。
 墨の絵と場面の両方が読む `layout.ts`、`rng.ts`、`intro-timing.ts` は、このディレクトリの直下に置く。
-`Profile.astro` は、3 つのどれにも当たらないので、直下に置く。
+`Profile.astro` と、表示の設定の面の `SiteSettingsPopover.astro` と `SiteSettingsButton.tsx` は、3 つのどれにも当たらないので、直下に置く。
 ディレクトリの間の import は、`scene/` から `stage/` へは型だけ、`stage/` から `scene/` へは場面のバンドルの URL（`?worker&url`）だけにする。
 `ink/` と `scene/` は、互いを import しない。
 `stage/` から `ink/` へは、墨の絵と署名のファイルの URL（`?worker&url`）だけを import する。`ink/` から `stage/` へは、何も import しない。
@@ -85,6 +87,8 @@ verified_commit: unverified
 | `intro-timing.ts`                    | 最初の訪問のイントロの時刻。墨の絵の CSS（`ink/InkGate.astro`）と、場面のバンドルの両方が読む                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `Profile.astro`                      | プロフィールの 3 つのセクションの本文と、庭を出すときにセクションを和紙の上の文として見せる CSS                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `avatar.webp`                        | プロフィールの和紙に置くアイコンの画像。https://github.com/Fukuemon.png から作った 256px の WebP                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `SiteSettingsPopover.astro`          | トップのフッターの歯車で開く表示の設定の面。スイッチと季節と時間帯の帯を静的な HTML に描き、`script` が `components/site-settings/settings.ts` の関数で `html` と `localStorage` に書く                                                                                                                                                                                                                                                                                                                                                                                   |
+| `SiteSettingsButton.tsx`             | トップのフッターの歯車のボタン。`client:*` を付けずに静的な HTML に描き、`popovertarget` で設定の面を開く                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `ink/brush.ts`                       | 筆の線と松の円を配列に足していく `brush`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `ink/ink-art.ts`                     | 墨の絵の線を、山並み、塀、門、飛び石、石、近景の松、塀の向こうと門の奥の木の順に作る                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `ink/ink-trees.ts`                   | 塀の向こうと門の奥の木の線を、立体の木と同じ位置と形から作る。奥の木から手前の木へ、1 本ごとに幹、枝、葉の順で描く。塀、門の梁、屋根に隠れる部分は描かず、切った後に 24px より短く残る区間も描かない                                                                                                                                                                                                                                                                                                                                                                      |
