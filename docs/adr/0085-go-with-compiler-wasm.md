@@ -23,7 +23,7 @@ Go の HTTP サーバーをプレビューにつなぐこと、PGlite の DB に
 - Go 1.26.4 の `cmd/compile` と `cmd/link` は、`GOOS=js GOARCH=wasm` でビルドできる。js/wasm の `net` は、同じプロセスの中だけで通信する偽のネットワークを持ち、`net/http` のクライアントは実行している環境の `fetch` を呼ぶ。
   - 出典: [net/net_fake.go](https://github.com/golang/go/blob/go1.26.4/src/net/net_fake.go)
   - 出典: [net/http/roundtrip_js.go](https://github.com/golang/go/blob/go1.26.4/src/net/http/roundtrip_js.go)
-- コンパイルした Go のコードは `syscall/js` を呼べる。Web Worker の中から、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`importScripts`、IndexedDB に届く。
+- コンパイルした Go のコードは `syscall/js` を呼べる。Web Worker の中から、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource`、IndexedDB に届く。classic の Web Worker では、`importScripts` にも届く。
 - `sandbox` 属性に `allow-same-origin` を付けない iframe は、opaque な origin になる。
   - 出典: [HTML Standard: The iframe element](https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox)
 - iframe の中で blob の URL から作った Web Worker は、iframe の文書の CSP に従った。#289 の試作の Chromium で確認した（Verification）。
@@ -79,7 +79,7 @@ flowchart TB
   - 中継のスクリプトを許す値は、hash か `'self'` にする。opaque な origin の文書で `'self'` が中継のスクリプトに合うかは、確認していない。試作は `'unsafe-inline'` で流した（Verification）。
 
   - `connect-src` を許さないので、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource` は、同じ origin へのものも含めて送られない。承認の条件 2 で、同じ origin への要求を通すと決めたときは、`connect-src` を変える。
-  - `script-src` に http の URL を入れないので、`importScripts` と `import()` で外のスクリプトを読めない。`'unsafe-eval'` も入れない。
+  - `script-src` に http の URL を入れないので、`importScripts` で外のスクリプトを読めない。`import()` そのものが止まるかは、確認していない。`'unsafe-eval'` も入れない。
   - `'wasm-unsafe-eval'` は、プログラムの Web Worker が WASM をコンパイルするのに要る。
 
 - iframe の文書のレスポンスに、`Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を返す。iframe を置くページが cross-origin isolation の状態でも、iframe を読み込めるようにするためである。
@@ -95,8 +95,8 @@ flowchart TB
 
 次の判断を、オーナーが決める。
 
-1. sandbox の iframe の本番の origin と、その名前。案は、`fukuemon.dev` の同じゾーンのサブドメイン、別の登録ドメイン、`play.fukuemon.dev` と同じ origin を opaque な sandbox で開く形の 3 つ。サブドメインにするときは、ADR-0031 の Decision 1 に合わせて、iframe の文書を配る Worker を 1 つ足す。
-2. 訪問者の Go のコードの HTTP のクライアント。案は、Decision 2 のとおり全ての要求を止める形と、`connect-src` に `play.fukuemon.dev` を足して同じ origin への要求だけを通す形の 2 つ。
+1. sandbox の iframe の本番の origin と、その名前。案は、`fukuemon.dev` の同じゾーンのサブドメイン、別の登録ドメイン、`play.fukuemon.dev` と同じ origin を opaque な sandbox で開く形の 3 つ。サブドメインにするときは、ADR-0031 の Decision 1 に合わせて、iframe の文書を配る Worker を 1 つ足すか、ADR-0031 に例外を書く。同じ origin を opaque な sandbox で開く形は、配信の設定の誤りで `allow-same-origin` が付くと、`play.fukuemon.dev` の origin そのものになり、全てのストレージに届く。この形を選ぶときは、題と Decision 2 の「別の origin」を直す。
+2. 訪問者の Go のコードの HTTP のクライアント。案は、Decision 2 のとおり全ての要求を止める形と、`connect-src` に `play.fukuemon.dev` を足して同じ origin への要求だけを通す形の 2 つ。全て止める形では、ADR-0064 の「同じ origin へのものだけを通す」が成り立たないので、ADR-0064 を消す。同じ origin を通す形では、opaque な origin からの要求になるので、`play.fukuemon.dev` の配信が CORS のヘッダを返さないと、応答を読めない。
 3. `go test` 相当の扱い。案は、本実装でテストの main を生成して作る形と、対象にしない形の 2 つ。
 
 ## Verification
@@ -150,6 +150,7 @@ cookie は、ページで set した後に、プログラムがページの orig
 | `importScripts`                             | module の Web Worker なので例外になった | 読み込みに失敗し、受け口に届かなかった |
 | `new Function` を通した `import()`          | 受け口に届いた                          | CSP が `'unsafe-eval'` を拒んだ        |
 
+- CSP を付けて、ページと同じ origin を opaque な sandbox で開く形でも流した。受け口に何も届かなかった。
 - CSP を外した形でも流した。opaque な origin のままで、`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`importScripts`、`import()` が受け口に届いた。外への要求を止めたのは CSP である。
 - `allow-same-origin` を付けた形でも流した。IndexedDB を開けたが、開いたのは iframe の origin の空の DB で、ページの PGlite の保存先ではなかった。
 - iframe の origin を、ページと別の site（`localhost` と `127.0.0.1`）にした形と、同じ site の別のポートにした形の両方で、結果は同じだった。
@@ -165,6 +166,11 @@ cookie は、ページで set した後に、プログラムがページの orig
 
 - 新しいプロファイルの最初のプレビューは、Node の実行環境の npm install（約 15 秒）が大半を占める。
 - Chromium のほかのブラウザでは確認していない。
+- 次のことは確認していない。
+  - `import()` そのものが CSP で止まること。試作の 2 つの形では、`new Function` の段で止まった。
+  - Web Worker の中で作った blob の URL から、入れ子の Web Worker を作る形
+  - 本番の HTTPS のドメインと Cloudflare の配信で、iframe の文書のレスポンスに COEP、CORP、CSP を返すこと
+  - 複数の package のビルド。試作は package main の 1 つだけをビルドした。
 
 ## Considered Options
 
@@ -176,19 +182,19 @@ cookie は、ページで set した後に、プログラムがページの orig
 
 動かすコードの隔離の選択肢は次のとおり。
 
-| 選択肢                                                                         | 強み                                                                   | 弱み                                                                                     |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **採用:** 別の origin の sandbox の iframe の中の Web Worker と、iframe の CSP | ページのストレージと外への要求の両方を止められる。時間はほぼ変わらない | iframe の文書を配るパスとヘッダが増える。HTTP のクライアントを題材にできない             |
-| ページと同じ origin の Web Worker で、Web Worker の `fetch` を差し替える       | 配る場所が増えない                                                     | `syscall/js` から、`XMLHttpRequest`、`WebSocket`、`importScripts`、IndexedDB に届く      |
-| Go を実行する操作とテストを実行する操作に、ページが確認を出す                  | 隔離を作らなくてよい                                                   | ADR-0045 の Decision 4 を変える。エージェントが 1 回実行するたびに、利用者がボタンを押す |
-| `syscall/js` を import するコードを、コンパイルの前に断る                      | 配る場所が増えない                                                     | import を読む処理が要る。`playhost` だけに許す形の抜けを、試作で確認していない           |
+| 選択肢                                                                         | 強み                                                                   | 弱み                                                                                                                    |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **採用:** 別の origin の sandbox の iframe の中の Web Worker と、iframe の CSP | ページのストレージと外への要求の両方を止められる。時間はほぼ変わらない | iframe の文書を配るパスとヘッダが増える。HTTP のクライアントを題材にできない                                            |
+| ページと同じ origin の Web Worker で、Web Worker の `fetch` を差し替える       | 配る場所が増えない                                                     | `syscall/js` から、`XMLHttpRequest`、`WebSocket`、IndexedDB に届く。classic の Web Worker では `importScripts` にも届く |
+| Go を実行する操作とテストを実行する操作に、ページが確認を出す                  | 隔離を作らなくてよい                                                   | ADR-0045 の Decision 4 を変える。エージェントが 1 回実行するたびに、利用者がボタンを押す                                |
+| `syscall/js` を import するコードを、コンパイルの前に断る                      | 配る場所が増えない                                                     | import を読む処理が要る。`playhost` だけに許す形の抜けを、試作で確認していない                                          |
 
 ## Consequences
 
 ### Positive
 
 - 訪問者は、手元の Go と同じ言語で書ける。性能を測る題材も、コンパイルした WASM の速さで扱える。
-- 訪問者の Go のコードは、ページの IndexedDB と cookie に届かず、外へ要求を送れない。Go を実行する操作に確認を出さない前提が成り立つ。
+- 訪問者の Go のコードは、ページの IndexedDB と cookie に届かない。`fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`importScripts` で外へ要求を送れない。Go を実行する操作に確認を出さない前提が成り立つ。
 
 ### Negative
 

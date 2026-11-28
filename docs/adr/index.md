@@ -68,7 +68,6 @@ ADR の規則は、[README.md](README.md) にある。
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [ADR-0033](0033-webcontainers-for-node.md)                      | Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける                                                                                                               |
 | [ADR-0034](0034-playground-origin-and-embedding.md)             | cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す                                                                                    |
-| [ADR-0085](0085-go-with-compiler-wasm.md)                       | （提案）Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                           |
 | [ADR-0039](0039-canvas-drawio-and-excalidraw.md)                | キャンバスは、構成図を draw.io の Embed Mode で、手描きの図を Excalidraw で、別のパスのツールとして提供する                                                                                           |
 | [ADR-0040](0040-canvas-figures-in-articles.md)                  | 記事に埋め込むキャンバスの図は、元データ入りの SVG を `content/figures/` に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前を渡す                                         |
 | [ADR-0041](0041-slides-editor-with-marp.md)                     | スライドのエディタは Marp で作り、テーマの CSS からトークンの CSS 変数を参照する                                                                                                                      |
@@ -89,6 +88,7 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0064](0064-go-net-http-same-origin-only.md)                | Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す                                                                                                         |
 | [ADR-0076](0076-node-runtime-boot-commands-and-restart.md)      | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する |
 | [ADR-0077](0077-save-visitor-files.md)                          | 訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける                                              |
+| [ADR-0085](0085-go-with-compiler-wasm.md)                       | （提案）Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                           |
 | [ADR-0086](0086-shell-pane-with-unkernel-and-wisp-on-fly.md)    | （提案）シェルのペインを unkernel の Alpine で足し、外へのネットワークを Fly.io に置く Wisp のプロキシで通す                                                                                          |
 
 ## ADR の間の依存
@@ -143,7 +143,6 @@ flowchart TB
   subgraph runtime["実行環境とプレイグラウンド"]
     A0033["ADR-0033"]
     A0034["ADR-0034"]
-    A0085["ADR-0085"]
     A0039["ADR-0039"]
     A0040["ADR-0040"]
     A0041["ADR-0041"]
@@ -164,6 +163,7 @@ flowchart TB
     A0064["ADR-0064"]
     A0076["ADR-0076"]
     A0077["ADR-0077"]
+    A0085["ADR-0085"]
     A0086["ADR-0086"]
   end
   A0002 --> A0001
@@ -361,7 +361,7 @@ flowchart TB
 | ADR-0025   | 挿絵を、トークンの色で描く版画風の図柄に作り替える                                                                                                           | ADR-0026                                                 |
 | ADR-0035   | HTTP の流れとコンソールを、実行環境の中の Node の preload とプレビューのスクリプトで記録する                                                                 | ADR-0054                                                 |
 | ADR-0036   | DB の記事は PGlite を単体で動かし、Node から同じ DB を使う記事は、実行環境の中の PGlite を HTTP で使う                                                       | ADR-0053                                                 |
-| ADR-0037   | Go のコードを、Yaegi のインタプリタの WASM で動かす                                                                                                          | ADR-0085                                                 |
+| ADR-0037   | Go のコードを、Yaegi のインタプリタの WASM で動かす                                                                                                          | ADR-0085（AI の操作で読み込む時期は ADR-0063）           |
 | ADR-0038   | DB の記事は PGlite を使い、Node のコードからは、実行環境の中の PGlite に Unix ドメインソケットで `pg` から接続する                                           | ADR-0053                                                 |
 | ADR-0050   | 訪問者のファイルを、埋め込みの ID ごとに、IndexedDB に保存する                                                                                               | ADR-0077                                                 |
 | ADR-0051   | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かす                                              | ADR-0076                                                 |
