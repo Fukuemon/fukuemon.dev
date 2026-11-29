@@ -18,7 +18,7 @@
 - unkernel は、Linux の kernel を WASM にして、ブラウザの Web Worker の中で Alpine を動かす。0.2.0 はプレリリースである。
   - 出典: [unkernel](https://www.npmjs.com/package/unkernel)
 - unkernel の distro は、ページが配る erofs のイメージの URL を渡して読む。Range の要求で、要る分だけを読む。
-- unkernel の network は、`connect` と `lookup` を持つ backend で差し替えられる。0.2.0 の `fetchRoutes(inner, routes)` は、決めたホスト名への平文の HTTP の `GET` と `HEAD` に、ページの `fetch()` で答える。ほかのホスト名は `inner` に渡し、`inner` が無ければ断る。kernel を Web Worker で動かす形（`worker: true`）は network を spec でしか受けず、spec の route は base URL の文字列である。本文のある要求には 400 を、ほかの method には 405 を返す。ゲストの TLS は扱わない。
+- unkernel の network は、`connect` と `lookup` を持つ backend で差し替えられる。0.2.0 の `fetchRoutes(inner, routes)` は、決めたホスト名への平文の HTTP の `GET` と `HEAD` に、ブラウザの `fetch()` で答える。ほかのホスト名は `inner` に渡し、`inner` が無ければ断る。kernel を Web Worker で動かす形（`worker: true`）は network を spec でしか受けず、spec の route は base URL の文字列である。本文のある要求には 400 を、ほかの method には 405 を返す。ゲストの TLS は扱わない。
   - 出典: unkernel 0.2.0 の `dist/_chunks/index.d.mts` の `fetchRoutes` と、`dist/_chunks/core.mjs` の `parseHead`
 - ページの `fetch()` で中身を読めるのは、CORS のヘッダを返すホストだけである。2026-11-29 に、`Origin` を付けた要求で確認した。
   - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org`、`pypi.org` は `Access-Control-Allow-Origin: *` を返した。
@@ -59,10 +59,10 @@ distro は、Alpine の latest-stable に `nodejs`、`npm`、`go`、`curl` を�
 
 ゲストの外への通信は、unkernel の `fetchRoutes` で、平文の HTTP の `GET` と `HEAD` だけを通す。
 kernel は Web Worker で動かし（`worker: true`）、network は spec で渡す。spec の wisp の `servers` は空（`[]`）にし、`routes` に下のホストの base URL を書く。
-route に無いホストへの接続は、どこにも送られず、curl や wget の時間切れで終わる。外へ何も送らず、偽の URL を持たないためである。
+route に無いホストへの接続は、どこにも送られない。0.2.0 の wisp の backend は、server の無いまま 10 秒待って接続を断り、その前に curl や wget の時間切れが来ればそちらで終わる。外へ何も送らず、偽の URL を持たないためである。
 サーバーを持たず、費用を掛けずに、apk と npm install を動かすためである。
 
-- CORS の `*` を返す次のホストは、ページの `fetch()` で直接取りに行く。
+- CORS の `*` を返す次のホストは、ブラウザの `fetch()` で直接取りに行く。
   - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org`
 - CORS のヘッダを返さないホストは、許したホストだけを取りに行く Worker を通す。
   - Worker の名前は `fukuemon-dev-shell`、ホスト名は `shell.fukuemon.dev` にする。
@@ -82,12 +82,12 @@ route に無いホストへの接続は、どこにも送られず、curl や wg
 #289 の試作で、unkernel 0.2.0 を、Playwright の Chromium（headless）で動かした（Apple M2、localhost の配信）。
 外への通信は、ローカル環境で動かした wisp-js 0.5.3 の server を通した。
 
-| 処理                                                | 初回    | 再訪     |
-| --------------------------------------------------- | ------- | -------- |
-| シェルのペインを開くボタンを押してから使えるまで    | 0.79 秒 | 1.05 秒  |
-| `apk add curl nodejs npm socat inotify-tools`       | 9.4 秒  | 入れ済み |
-| `npm install vite@7.2.4`                            | 44.0 秒 | 12.8 秒  |
-| vite の起動（ゲストの中の curl が応答を受けるまで） | 10.8 秒 | 11.0 秒  |
+| 処理                                                | 初回                                      | 再訪     |
+| --------------------------------------------------- | ----------------------------------------- | -------- |
+| シェルのペインを開くボタンを押してから使えるまで    | 0.79 秒                                   | 1.05 秒  |
+| `apk add curl nodejs npm socat inotify-tools`       | 9.4 秒                                    | 入れ済み |
+| `npm install vite@7.2.4`                            | 55.9 秒で入り、`vite` の版は 7.2.4 だった |
+| vite の起動（ゲストの中の curl が応答を受けるまで） | 10.8 秒                                   | 11.0 秒  |
 
 - ペインを開く前のページと Web Worker の要求に、unkernel の kernel、SDK、distro は無かった。
 - 試作の再訪で、ページ全体の IndexedDB の使用量は 167 MB だった。VM の持続ディスク、`node_modules` の控え、PGlite を含む。
@@ -96,6 +96,7 @@ route に無いホストへの接続は、どこにも送られず、curl や wg
 `dl-cdn.alpinelinux.org` と `registry.npmjs.org` の route は、`https://` の元のホストに `fetch()` で送る関数にした。
 関数は、`Accept`、`Range`、`If-None-Match`、`If-Modified-Since` のヘッダを転送した。
 ブラウザの CORS は、この試作では通っていない。2 つのホストの CORS のヘッダは、Context のとおり別に確認した。
+この回は `inner` の無い `fetchRoutes` に関数の route を渡したので、Decision 3 の spec の形とは、route に無いホストの結果が違う。
 
 | 処理                                                                                                                    | 結果                                      |
 | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -110,26 +111,30 @@ route に無いホストへの接続は、どこにも送られず、curl や wg
 
 同じ試作のブランチで、ブラウザの中でも流した。
 Playwright の Chromium（headless）で、cross-origin isolation の状態のページから、kernel を Web Worker で動かした（`worker: true`）。
-network は spec で渡し、wisp の `servers` を空にして、`routes` に `registry.npmjs.org` と `dl-cdn.alpinelinux.org` の base URL を書いた。
+network は Decision 3 のとおり spec で渡し、wisp の `servers` を空にした。
+`routes` には、`registry.npmjs.org` と `dl-cdn.alpinelinux.org` の base URL を書いた。
 `dl-cdn.alpinelinux.org` は、ページと別の origin の手元の中継を通した。中継は Worker の代わりで、CORS のヘッダを足して返す。
 `registry.npmjs.org` は、ブラウザから直接取りに行った。
 
-| 処理                                            | 結果                                      |
-| ----------------------------------------------- | ----------------------------------------- |
-| `apk add nodejs npm curl`                       | 8.8 秒で入った                            |
-| `npm install vite@7.2.4`                        | 60.4 秒で入り、`vite` の版は 7.2.4 だった |
-| `node_modules` を消して、もう一度 `npm install` | 12.6 秒で入った                           |
-| `curl -I http://registry.npmjs.org/is-number`   | 200                                       |
+| 処理                                                  | 結果                                      |
+| ----------------------------------------------------- | ----------------------------------------- |
+| `apk add nodejs npm curl`                             | 9.6 秒で入った                            |
+| `npm install vite@7.2.4`                              | 60.4 秒で入り、`vite` の版は 7.2.4 だった |
+| `node_modules` を消して、もう一度 `npm install`       | 12.4 秒で入った                           |
+| `curl -I http://registry.npmjs.org/is-number`         | 200                                       |
+| `wget -T 5 http://example.com/`（route に無いホスト） | 5 秒で時間切れになった                    |
+| 続けて `curl -m 20 http://example.com/`               | 5.0 秒で接続に失敗した（終了コード 7）    |
 
-- preflight の `OPTIONS` は、中継に届かなかった。apk と npm は、条件付きのヘッダ（`If-None-Match`、`If-Modified-Since`）を送らなかった。
-- `registry.npmjs.org` の圧縮した応答は、`Content-Length` を持たなかった（chunked）。ゲストが受けた本文の長さは、ずれなかった。
+- preflight の `OPTIONS` は 0 件だった。ブラウザが送った 112 の要求に、`If-` で始まるヘッダは無かった。
+- `registry.npmjs.org` の packument の応答は gzip で、`Content-Length` を持たなかった。tarball の応答は圧縮が無く、`Content-Length` を持った。npm install は、どちらも受け取って通った。
 - spec の route は文字列なので、`Accept` はゲストから渡らない。npm install は、それでも通った。
-- route に無い `http://example.com/` への wget は、どこにも送られず、`-T 5` の 5 秒で時間切れになった。
 - 次のことは確認していない。
   - Cloudflare の上の Worker で、許したホストを中継すること。Workers の無料の plan の CPU の時間の上限に当たらないこと
   - Go が、`http://` の `GOPROXY` と `sum.golang.org` で、モジュールを取れること
   - 入れ済みのイメージの大きさと、初回の読み込みの時間
   - Chromium のほかのブラウザ
+  - npm のキャッシュが古くなった後の npm install と、2 回目の `apk update` で、条件付きのヘッダと preflight が起きないこと。起きるなら、Worker が preflight の `OPTIONS` に答えるか
+  - Cloudflare の Worker が上流の圧縮した応答を返すときに、`Content-Length` と本文の長さが合うこと。試作の中継は、展開した本文の長さを入れ直した
 
 ## Considered Options
 

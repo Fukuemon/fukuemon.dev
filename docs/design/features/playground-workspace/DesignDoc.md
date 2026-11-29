@@ -156,12 +156,12 @@ sequenceDiagram
 
 ワークスペースのコードは、エントリーポイント、画面、実行環境、つなぎの 4 つの層に置く。
 
-| 層                 | 置き場                                                                                               | 持つもの                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| エントリーポイント | `apps/playground/workspace/index.html`                                                               | Vite のページのエントリーポイント。`src/workspace/` の `main.tsx` を読むだけである |
-| 画面               | `apps/playground/src/workspace/`                                                                     | ペインの React のツリー、画面の状態、起動の Promise                                |
-| つなぎ             | `packages/workspace-runtime/`                                                                        | 実行環境の間のつなぎと、WebContainers に置く bridge、relay、vmbridge のスクリプト  |
-| 実行環境           | `packages/node-runtime/`、`packages/sql-runtime/`、`packages/go-runtime/`、`packages/shell-runtime/` | 実行環境ごとの型、store、関数                                                      |
+| 層                 | 置き場                                                                                               | 持つもの                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| エントリーポイント | `apps/playground/workspace/index.html`                                                               | Vite のページのエントリーポイント。`src/workspace/` の `main.tsx` を読むだけである          |
+| 画面               | `apps/playground/src/workspace/`                                                                     | ペインの React のツリー、画面の状態、起動の Promise                                         |
+| つなぎ             | `packages/workspace-runtime/`                                                                        | 実行環境の間のつなぎと、WebContainers に置く bridge、relay、vmbridge、DB の中継のスクリプト |
+| 実行環境           | `packages/node-runtime/`、`packages/sql-runtime/`、`packages/go-runtime/`、`packages/shell-runtime/` | 実行環境ごとの型、store、関数                                                               |
 
 - 画面は、つなぎと実行環境の package を読む。つなぎは、実行環境の package のインターフェースの型を読む。実行環境の package は、つなぎと画面を読まない。
 - つなぎと実行環境の package は、React、`@fukuemon/ui`、`@fukuemon/playground-project`、`apps/playground` に依存しない。

@@ -57,7 +57,7 @@ SQL、Go、シェルの実行環境は、それぞれの小さいインターフ
   - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - unkernel でシェルを動かす処理は、`@fukuemon/shell-runtime`（`packages/shell-runtime`）に置く。
 - 実行環境の間のつなぎ（Decision 5）は、`@fukuemon/workspace-runtime`（`packages/workspace-runtime`）に置く。`@fukuemon/workspace-runtime` は、ほかの 4 つの package のインターフェースの型に依存し、ほかの 4 つの package は `@fukuemon/workspace-runtime` に依存しない。
-- `@fukuemon/node-runtime` は、`@fukuemon/sql-runtime` に依存する。逆の向きの依存は無い。
+- `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` は、互いに依存しない。Node のコードと PGlite の間は、`@fukuemon/workspace-runtime` がつなぐ。
 - 5 つの package は、`@fukuemon/ui`、`@fukuemon/playground-project`、React に依存しない。型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
 - `@fukuemon/node-runtime` は、実行環境の中の Node が動かすスクリプトを束ねる Vite の plugin を export する。`apps/playground` の `vite.config` は、plugin を登録するだけにする。package が、アプリのビルドの設定に依らないようにするためである。
 - `@webcontainer/api` に依存するのは、`@fukuemon/node-runtime` だけにする。`apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
@@ -72,8 +72,7 @@ SQL、Go、シェルの実行環境は、それぞれの小さいインターフ
 
 package にする理由は、実行環境の処理が React と `apps/playground` に依存せず、依存するライブラリのバージョンと、自分のテストで変わるためである。  
 つなぎを package にする理由は、つなぎが 2 つの実行環境に依存し、画面に依存せず、行の形式と同期の規則を自分のテストで確認するためである。  
-5 つの package を使うアプリは、`apps/playground` の 1 つだけである。  
-`@fukuemon/sql-runtime` は、`@fukuemon/node-runtime` も使う。
+5 つの package を使うアプリは、`apps/playground` の 1 つだけである。
 
 ### 4. 画面の状態
 
@@ -105,8 +104,15 @@ package にする理由は、実行環境の処理が React と `apps/playground
   WebContainers の fs では、訪問者の作業ディレクトリの外に置く（ADR-0052）。行の形式は、ADR-0054 の記録の行と同じく、プレフィックスを付けた 1 行にする。
 
 理由は、つなぎが 2 つの実行環境のインスタンスに依り、画面に依らないためである。
-#289 の試作で、Node から PGlite を除く 5 つのつなぎが通った（ADR-0085 の Verification と、この ADR の Verification）。
-Node から PGlite へのつなぎは、確認していない。
+#289 の試作で、表の 6 行のうち Node から PGlite を除く 5 行のつなぎを動かした（ADR-0085 の Verification と、この ADR の Verification）。
+Node から PGlite へのつなぎは、次のことを確認していない。
+
+- ソケットで途中まで届いたデータを、ワイヤプロトコルの 1 つのメッセージに組み直すこと
+- `SSLRequest` に応え、`CancelRequest` を PGlite に渡さないこと
+- バイナリのメッセージを 1 行にする形と、`pg` の `Pool` の複数の接続を区別すること
+- ページが標準入力に書いた行のエコーを、中継の出力から除くこと
+- `pg` の 1 回の実行にかかる時間
+- 中継のプロセスに `@electric-sql/pglite-socket` を使い、PGlite の代わりに標準入出力へ流すオブジェクトを渡せること
 
 ## Verification
 
@@ -187,7 +193,7 @@ Context の分け方の選択肢は次のとおり。
 
 - package が 5 つ増える。package を使うアプリは `apps/playground` の 1 つなので、インターフェースの型を変えるときは、package とアプリの両方を直す。
 - `node-runtime/` の直下と `webcontainer/` の間の境界は、package の依存では守れない。`@webcontainer/api` の import は lint で止める。そのほかの import の向きは、Design Doc に書き、lint では止めない。
-- 実行環境の中の Node が動かすファイルと、標準入出力で SQL を送る処理は、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`webcontainer/` に加えて、この 2 つも直す。
+- 実行環境の中の Node が動かすファイルと、DB の中継のプロセスは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`webcontainer/` に加えて、この 2 つも直す。
 - 記録の読み方が、store と、プロセスの出力の 2 つになる。
 - 上限を超えた古い記録は、消える。
 - 実行環境の間の要求は、全てページを通る。実行環境を足すときは、`@fukuemon/workspace-runtime` につなぎを足す。
