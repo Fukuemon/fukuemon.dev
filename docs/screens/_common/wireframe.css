@@ -13,7 +13,7 @@
   --wf-fill: var(--fd-color-surface-subtle, #f2f2f2);
   --wf-fill-strong: var(--fd-color-surface-disabled, #d9d9d9);
   --wf-surface: var(--fd-color-surface, #fff);
-  --wf-canvas: var(--fd-color-surface-ground, #fafafa);
+  --wf-canvas: var(--fd-color-surface, #fafafa);
   --wf-muted: var(--fd-color-text-secondary, #595959);
   --wf-primary: var(--fd-color-primary, #1f5fbf);
   --wf-primary-surface: var(--fd-color-primary-surface, #e8f0fc);
@@ -23,10 +23,22 @@
   --wf-overlay: var(--fd-color-overlay, rgb(0 0 0 / 0.45));
   --wf-radius: 8px;
   --wf-font: system-ui, sans-serif;
+  /* mock.css のツールバーは背景を明るい値で固定するので、文字はトークンに当てずに暗い値で固定する */
+  --wf-toolbar-ink: #1a1a1a;
 
   color: var(--wf-ink);
   /* Web フォントは読み込まないので、指定した書体がデバイスに無ければ sans-serif で描く */
   font-family: var(--wf-font);
+}
+
+/* トークンの CSS は、OS の設定がダークのときに文字の色を明るくする。明るい背景のツールバーで文字が読めるよう、色とフォームの部品の配色をライトに固定する */
+.mock-toolbar {
+  color: var(--wf-toolbar-ink);
+  color-scheme: light;
+}
+
+.mock-toolbar button:not([aria-pressed='true']) {
+  color: var(--wf-toolbar-ink);
 }
 
 /* 文字の大きさは body に置き、rem の基準（16px）は変えない */

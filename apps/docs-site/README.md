@@ -13,7 +13,7 @@
 | `pyproject.toml` と `uv.lock`（ルート）       | Zensical と Markdown の拡張のバージョン                                                                                                                                                                                      |
 | `apps/docs-site/wrangler.jsonc`               | Worker の名前と静的アセットの置き場。`workers_dev` と `preview_urls` は `false`                                                                                                                                              |
 | `apps/docs-site/scripts/check-closed-urls.sh` | `workers_dev` と `preview_urls` が `false` であること、`route` と `routes` が無いこと、ほかに wrangler の設定ファイルが無いこと、`deploy` が `wrangler deploy` だけで `predeploy` と `postdeploy` が無いこと、noindex の確認 |
-| `apps/docs-site/public/_headers`              | レスポンスヘッダ。ビルドの後に `dist/` へコピーする                                                                                                                                                                          |
+| `apps/docs-site/public/_headers`              | レスポンスヘッダ。ビルドの後に `dist/` へコピーする。画面仕様書のモックだけ、同じ origin からの埋め込みを許す                                                                                                                |
 | `infra/cloudflare/workers_domain.tf`          | custom domain の `docs.<zone>`                                                                                                                                                                                               |
 | `.github/workflows/deploy-docs.yml`           | develop で check が通ったときの配信                                                                                                                                                                                          |
 
@@ -30,6 +30,7 @@ pnpm --filter @fukuemon/docs-site run build
 ```
 
 - 出力は `apps/docs-site/dist/` に出る。
+- ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。画面仕様書のモックが、トークンの CSS をリポジトリのルートからのパスで読むためである。
 - 手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。
 - ビルドは警告を出すが、終了コードは 0 になる。警告は、次の 2 つのリンクがサイトの中で解決できないことを示す。
   - `context/` やコードのファイルへのリンク。サイトに載せないためである。

@@ -1,7 +1,12 @@
-# noindex は、検索の結果に載せるかを決めるまで返す。frame-ancestors は、どのページにも埋め込ませないために返す
+# noindex は、検索の結果に載せるかを決めるまで返す。frame-ancestors は、画面仕様書のモックのほかのページを埋め込ませないために返す
 /*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: frame-ancestors 'none'
+
+# 画面仕様書のモックは、同じ origin の仕様書のページが iframe で埋め込む。/* の frame-ancestors 'none' を外してから、同じ origin だけを許す
+/screens/:screen/mocks/*
+  ! Content-Security-Policy
+  Content-Security-Policy: frame-ancestors 'self'
