@@ -32,6 +32,7 @@ testid は、アプリのコンポーネント（`apps/web/src/features/articles
 - 3 つの文へ移るボタンは `garden-station-0` から `garden-station-2` である。イントロの「スキップ」は `garden-skip`、読み上げの通知は `garden-live` である。
 - 文のセクションは `garden-card-profile`、`garden-card-career`、`garden-card-portfolio` である。プロフィールの見出しは `garden-title` である。
 - プロフィールの活動のリンクは `profile-activity-link` である。団体の名前と URL は `tests/fixtures/profile.ts` に置き、リンクの先へのリクエストには、同じファイルの `stubActivityPages` が空のページを返す。
+- 庭を描く canvas は `garden-canvas` である。舞う物の E2E が、canvas の画素を読むときに拾う。
 - 薄墨の背景の絵は `ink-background` である。
 - testid は、次のファイルに付ける。
   - `apps/web/src/features/top-garden/Profile.astro`

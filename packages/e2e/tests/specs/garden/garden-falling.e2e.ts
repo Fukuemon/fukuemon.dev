@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { currentCards, htmlElement } from "../../selectors/garden";
+import { canvasPng } from "../../widgets/actions/canvas-png";
+import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
 import { meanDiff } from "../../widgets/actions/mean-diff";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
@@ -16,19 +18,21 @@ const openGarden = async (
   time: "day" | "night",
 ): Promise<void> => {
   await seenBefore(page);
+  await keepWebglFrame(page);
   await presetSettings(page, { motion: "on", season, time });
   await page.goto("/");
   await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-  // 和紙の文が出る 700ms の遷移を終えてから撮る。遷移の途中だと、舞う物が無くても絵が変わる
+  // limit: canvas の画素を変えない和紙の文の 700ms の遷移も待ってから読む。直す条件: 庭を開いた直後に canvas の絵を変えるものが無いと確かめたとき
   await expect(currentCards(page)).toHaveCSS("opacity", "1");
 };
 
-/** 舞う物が動けば変わる差。SwiftShader は同じ場面から同じ画素を描くので、止まっていれば 0 になる */
+/** 舞う物が動けば変わる、canvas の 2 枚の絵の差。SwiftShader は同じ場面から同じ画素を描くので、止まっていれば 0 になる */
 const diffAfterFrames = async (page: Page): Promise<number> => {
-  const stage = page.getByTestId("garden-stage");
-  const before = await stage.screenshot();
+  // constraint: SwiftShader の chromium では、要素のスクリーンショットの canvas の部分が場面の背景の色だけになることがあるため、canvas から読む(2026-11-29 に CI の job 141201064939 の trace で確認)
+  const canvas = page.getByTestId("garden-canvas");
+  const before = await canvasPng(canvas);
   await waitForPresentedFrames(page, 10);
-  return meanDiff(page, before, await stage.screenshot());
+  return meanDiff(page, before, await canvasPng(canvas));
 };
 
 /** 表示の設定のアニメーションのスイッチを押し、設定の面を閉じる */
