@@ -82,12 +82,12 @@ route に無いホストへの接続は、どこにも送られない。0.2.0 �
 #289 の試作で、unkernel 0.2.0 を、Playwright の Chromium（headless）で動かした（Apple M2、localhost の配信）。
 外への通信は、ローカル環境で動かした wisp-js 0.5.3 の server を通した。
 
-| 処理                                                | 初回                                      | 再訪     |
-| --------------------------------------------------- | ----------------------------------------- | -------- |
-| シェルのペインを開くボタンを押してから使えるまで    | 0.79 秒                                   | 1.05 秒  |
-| `apk add curl nodejs npm socat inotify-tools`       | 9.4 秒                                    | 入れ済み |
-| `npm install vite@7.2.4`                            | 55.9 秒で入り、`vite` の版は 7.2.4 だった |
-| vite の起動（ゲストの中の curl が応答を受けるまで） | 10.8 秒                                   | 11.0 秒  |
+| 処理                                                | 初回    | 再訪     |
+| --------------------------------------------------- | ------- | -------- |
+| シェルのペインを開くボタンを押してから使えるまで    | 0.79 秒 | 1.05 秒  |
+| `apk add curl nodejs npm socat inotify-tools`       | 9.4 秒  | 入れ済み |
+| `npm install vite@7.2.4`                            | 44.0 秒 | 12.8 秒  |
+| vite の起動（ゲストの中の curl が応答を受けるまで） | 10.8 秒 | 11.0 秒  |
 
 - ペインを開く前のページと Web Worker の要求に、unkernel の kernel、SDK、distro は無かった。
 - 試作の再訪で、ページ全体の IndexedDB の使用量は 167 MB だった。VM の持続ディスク、`node_modules` の控え、PGlite を含む。
@@ -119,7 +119,7 @@ network は Decision 3 のとおり spec で渡し、wisp の `servers` を空�
 | 処理                                                  | 結果                                      |
 | ----------------------------------------------------- | ----------------------------------------- |
 | `apk add nodejs npm curl`                             | 9.6 秒で入った                            |
-| `npm install vite@7.2.4`                              | 60.4 秒で入り、`vite` の版は 7.2.4 だった |
+| `npm install vite@7.2.4`                              | 55.9 秒で入り、`vite` の版は 7.2.4 だった |
 | `node_modules` を消して、もう一度 `npm install`       | 12.4 秒で入った                           |
 | `curl -I http://registry.npmjs.org/is-number`         | 200                                       |
 | `wget -T 5 http://example.com/`（route に無いホスト） | 5 秒で時間切れになった                    |
