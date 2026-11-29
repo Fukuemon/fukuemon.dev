@@ -27,7 +27,7 @@ status: draft
 | E2E の config | `packages/ui/e2e/playwright.config.ts`          |
 | 撮影の config | `packages/ui/e2e/playwright.capture.config.ts`  |
 | 字幕の関数    | `packages/ui/e2e/fixtures/caption.ts`           |
-| 見本の spec   | `packages/ui/e2e/specs/catalog.spec.ts`         |
+| 見本の spec   | `packages/ui/e2e/specs/catalog.e2e.ts`          |
 | 撮影の出力    | `packages/ui/e2e/evidence/`（Git で追跡しない） |
 
 - 撮るコマンドは `pnpm --filter @fukuemon/ui capture` で、project は chromium の 1 つである。
@@ -42,6 +42,7 @@ status: draft
   URL の `&globals=theme:<名前>` では選べない。
   Storybook は URL の globals の値を英数字、空白、`_`、`-` に限って受け付け、テーマの名前（`ダーク` など）は日本語だからである。
 - pull request の動作確認の spec は、下書きの置き場のディレクトリを環境変数 `SPECS_DIR` に渡して流す。
+  config の `testMatch` が `*.e2e.ts` だけを流すので、spec の名前は `*.e2e.ts` にする。
 
 ## Capture Environment
 

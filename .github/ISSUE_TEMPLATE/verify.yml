@@ -1,24 +1,24 @@
 name: 検証のタスク
-description: 要求の受け入れの条件を、子の実装の pull request がマージされた後に確認するタスクを起票する。親の要求の sub-issue にする
+description: 要求の受け入れ条件を、子の実装の pull request がマージされた後に確認するタスクを起票する。親の要求の sub-issue にする
 labels: [type:verify]
 body:
   - type: markdown
     attributes:
       value: |
-        上の欄から順に進める。起票のときは、親の要求と、確認する受け入れの条件だけを書けばよい。ほかの欄は、子の実装の pull request がそろってから書き足す。
+        上の欄から順に進める。起票のときは、親の要求と、確認する受け入れ条件だけを書けばよい。ほかの欄は、子の実装の pull request がそろってから書き足す。
   - type: input
     id: parent
     attributes:
       label: 親の要求
-      description: 受け入れの条件を確認する要求の issue 番号
+      description: 受け入れ条件を確認する要求の issue 番号
       placeholder: "#12"
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: 確認する受け入れの条件
-      description: 親の要求の受け入れの条件のうち、このタスクで確認するものを写す
+      label: 確認する受け入れ条件
+      description: 親の要求の受け入れ条件のうち、このタスクで確認するものを写す
       placeholder: |
         - ...
     validations:
@@ -39,13 +39,13 @@ body:
     id: verification-design
     attributes:
       label: 検証の設計
-      description: 受け入れの条件と、改修の内容と影響の範囲から観点を作る。観点は、画面ごと、機能ごと、権限、データ、回帰のような関心ごとにセクションを分ける。検証の設計の文書を検証の pull request に置くときは、その文書へのリンクにする
+      description: 受け入れ条件と、改修の内容と影響の範囲から観点を作る。観点は、画面ごと、機能ごと、権限、データ、回帰のような関心ごとにセクションを分ける。検証の設計の文書を検証の pull request に置くときは、その文書へのリンクにする
       placeholder: |
         ### <関心ごと>
 
-        | # | 条件（WHEN / IF） | 期待結果（SHALL） | 確認する受け入れの条件 |
+        | # | 条件（WHEN / IF） | 期待結果（SHALL） | 確認する受け入れ条件 |
         | --- | --- | --- | --- |
-        | 1 | <〇〇のとき、〇〇ならば> | <外から観測できる結果> | <受け入れの条件> |
+        | 1 | <〇〇のとき、〇〇ならば> | <外から観測できる結果> | <受け入れ条件> |
   - type: textarea
     id: execution
     attributes:
@@ -56,7 +56,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        検証の pull request をマージしてこのタスクを閉じたら、親の要求の、確認した受け入れの条件にチェックを付ける。受け入れの条件がすべて確認できたら、親の要求を閉じる。
+        検証の pull request をマージしてこのタスクを閉じたら、親の要求の、確認した受け入れ条件にチェックを付ける。親の要求の子がすべて閉じ、受け入れ条件がすべて確認できたら、親の要求を閉じる。確認できない条件が残れば、親の要求を閉じずに、残った条件と、それを確認するタスクを親の要求のコメントに書く。
   - type: textarea
     id: dependencies
     attributes:

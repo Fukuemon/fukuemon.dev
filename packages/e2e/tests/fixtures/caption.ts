@@ -11,7 +11,7 @@ const KINDS: Record<string, Kind> = {
   もし: { label: "操作", color: "#1565c0" },
   ならば: { label: "判定", color: "#2e7d32" },
 };
-// 「かつ」「しかし」は同じテストの前の文の種類を引き継ぐ。頭の語が無い文(pull request の観点の文など)は、step なら操作、check なら判定にする
+// 「かつ」「しかし」は同じテストの前の文の種類を引き継ぐ。頭の語が無い文(PR/MR の観点の文など)は、step なら操作、check なら判定にする
 const CONTINUES = ["かつ", "しかし"];
 let last = { testId: "", kind: KINDS.前提 };
 
@@ -58,12 +58,16 @@ const captioned = (
 
 /**
  * 何を確認する録画かを、画面の中央のカードで ms だけ出す。最初の画面を開いた後に 1 度呼ぶ。
- * 撮影の config で流すときだけ出して止まり、E2E では何もしない
+ * 撮影の config で流すときだけ出して止まり、E2E では何もしない。
+ * スキルの scripts/collect.mjs が、カードが出る前を切り落とし、カードを録画の最初のフレームと、再生の前のサムネイルにする。
+ * 見る人は再生の前に観点を読めるので、再生の後に出す時間は短くしている。
+ * カードの左上の 16px の印(#f0f)は、collect.mjs がカードの出ている間を見つけるためのもの。消すと、切り落とさずに mp4 にする
  */
-export const intro = async (page: Page, text: string, ms = 4_000) => {
+export const intro = async (page: Page, text: string, ms = 1_000) => {
   if (!test.info().config.metadata.capture) return;
   const overlay = await page.screencast
     .showOverlay(`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(32,33,36,.45);backdrop-filter:blur(4px);font-family:sans-serif">
+  <div style="position:absolute;left:0;top:0;width:16px;height:16px;background:#f0f"></div>
   <div style="max-width:min(760px,80%);background:#fff;color:#202124;border-radius:12px;border-top:8px solid #1565c0;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:28px 36px">
     <div style="font-size:15px;font-weight:bold;color:#1565c0;letter-spacing:.05em">この録画で確認する観点</div>
     <div style="margin-top:12px;font-size:28px;line-height:1.5;font-weight:bold;white-space:pre-line">${escape(text)}</div>

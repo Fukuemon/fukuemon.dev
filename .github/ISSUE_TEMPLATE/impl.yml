@@ -32,6 +32,11 @@ body:
     validations:
       required: true
   - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 範囲外
+      description: このタスクでやらないこと。変えないファイルや、別のタスクに回すこと
+  - type: textarea
     id: done
     attributes:
       label: 完了の条件

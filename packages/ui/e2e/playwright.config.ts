@@ -7,6 +7,7 @@ const PORT = 6126;
 export default defineConfig({
   // pull request の動作確認の spec は、下書きの置き場（.ai-out/evidence/prs/<番号>/specs/）を SPECS_DIR で渡して流す
   testDir: process.env.SPECS_DIR ?? "./specs",
+  testMatch: "**/*.e2e.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
