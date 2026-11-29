@@ -14,5 +14,7 @@
     "docs/screens/_common/",
     "docs/screens/_template/",
     "docs/screens/rules.md",
+    // .fig から生成したモック。整形すると、生成の --check が食い違う
+    "docs/screens/*/mocks/*.html",
   ],
 }
