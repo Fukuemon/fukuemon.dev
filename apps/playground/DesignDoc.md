@@ -17,11 +17,12 @@ verified_commit: unverified
 記事は、ツールのページを iframe で埋め込む。訪問者は、同じページをトップレベルでも開ける。
 
 全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) にある。  
+1 つの画面のワークスペースの、実行環境の並べ方とつなぎは、[プレイグラウンドのワークスペースの Design Doc](../../docs/design/features/playground-workspace/DesignDoc.md) にある。  
 実行の方式は、次の ADR が決めている。
 
 - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](../../docs/adr/0033-webcontainers-for-node.md)
-- ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](../../docs/adr/0037-go-with-yaegi.md)
-- ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](../../docs/adr/0053-pglite-database-in-playground.md)
+- ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../../docs/adr/0085-go-with-compiler-wasm.md)
+- ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](../../docs/adr/0053-pglite-database-in-playground.md)
 
 ## Scope
 
@@ -49,7 +50,9 @@ verified_commit: unverified
 
 `apps/playground` は、Vite の React のアプリである。  
 ツールごとに、HTML のエントリーポイントを持ち、1 つのツールのページが、1 つの React のツリーになる。  
-ADR-0046: [プレイグラウンドを Vite の React のアプリにし、ツールごとに HTML のエントリーポイントとパスを分ける](../../docs/adr/0046-playground-as-vite-react-app.md)
+ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](../../docs/adr/0046-playground-workspace-screen-and-urls.md)
+
+この節のパスとディレクトリは、今のツールごとのページの実装である。ADR-0046 が決めたワークスペースの構成は、[プレイグラウンドのワークスペースの Design Doc](../../docs/design/features/playground-workspace/DesignDoc.md) にある。
 
 | パス     | ツール                 | cross-origin isolation のヘッダ |
 | -------- | ---------------------- | ------------------------------- |
@@ -74,7 +77,7 @@ ADR-0047: [React Compiler を、`apps/playground` にだけ入れる](../../docs
 ### ディレクトリ
 
 `apps/playground/src/` は、関心ごとのディレクトリで分ける。実装の種類のディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。  
-ADR-0048: [Node の実行環境のモジュールを package にし、記録を store で、ファイルの書き込みとプロセスの起動を関数で公開する](../../docs/adr/0048-node-runtime-interface-and-stores.md)
+ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0048-runtime-interfaces-and-bridges.md)
 
 ```text
 apps/playground/
@@ -522,7 +525,7 @@ flowchart TB
 - Node の実行環境では、実行のボタンの、実行中かどうかの値を、`useTransition` で持つ。
 - SQL だけを動かすツールと、Go を動かすツールでは、`src/sql/` と `src/go/` の React の外のモジュールが、実行中かどうかの値を持つ。コンポーネントは、この値を `useSyncExternalStore` で読む。AI からの操作で実行している間も、ボタンを実行中の表示にするためである。モジュールは、PGlite と Yaegi を読み込んでいる間も、値を実行中にする。
 - SQL だけを動かすツールの PGlite と、Go を動かすツールの Yaegi は、訪問者が実行のボタンを押したときと、AI からの操作の `sql_run_query`、`go_run`、`go_test` が呼ばれたときに読み込む。ページを開いたときには、読み込まない。
-  - ADR-0063: [AI のエージェントからの操作を、SQL だけを動かすツールと Go を動かすツールにも公開し、PGlite と Yaegi を操作が呼ばれたときにも読み込む](../../docs/adr/0063-ai-operations-for-sql-and-go.md)
+  - ADR-0063: [AI のエージェントからの操作を、SQL だけを動かすツールと Go を動かすツールにも公開し、PGlite と Go のコンパイラを操作が呼ばれたときにも読み込む](../../docs/adr/0063-ai-operations-for-sql-and-go.md)
 
 SQL だけを動かすツールのページは、次のとおり組む。
 
@@ -840,7 +843,7 @@ DB のプロセスの標準入出力では、次の形式で送る。
 ### Go
 
 Go を動かすツールは、Yaegi のインタプリタの WASM で、訪問者の Go のコードを動かす。  
-ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](../../docs/adr/0037-go-with-yaegi.md)
+ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../../docs/adr/0085-go-with-compiler-wasm.md)
 
 ファイルの形と、実行する範囲は、次のとおり。
 
@@ -872,9 +875,9 @@ type GoExit =
 - `load` は、Yaegi の WASM を取得して、ページのメインスレッドで 1 度だけコンパイルする。実行のたびに、コンパイルした `WebAssembly.Module` を、新しい Web Worker に渡す。
 - `stop` は、Web Worker を終了させる。無限ループでも止まり、次の実行は新しい Web Worker で動く。
 - Yaegi に渡す symbol は、`stdlib.Symbols` だけである。Yaegi がソースを読むファイルシステムには、訪問者のファイルだけを、`src/<モジュールの名前>/` に置く。
-  - ADR-0063: [AI のエージェントからの操作を、SQL だけを動かすツールと Go を動かすツールにも公開し、PGlite と Yaegi を操作が呼ばれたときにも読み込む](../../docs/adr/0063-ai-operations-for-sql-and-go.md)
+  - ADR-0063: [AI のエージェントからの操作を、SQL だけを動かすツールと Go を動かすツールにも公開し、PGlite と Go のコンパイラを操作が呼ばれたときにも読み込む](../../docs/adr/0063-ai-operations-for-sql-and-go.md)
 - Web Worker は、Yaegi を起動する前に、Web Worker の `fetch` を、同じ origin へのリクエストだけを通すものに差し替える。
-  - ADR-0064: [Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す](../../docs/adr/0064-go-net-http-same-origin-only.md)
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../../docs/adr/0085-go-with-compiler-wasm.md)
 - Yaegi の標準出力と標準エラーは、1 つの出力として、出た順に `onOutput` に渡す。エラーの中のファイルのパスは、ツールのルートからのパスにする。
 
 WASM のビルドと配信は、次のとおり。

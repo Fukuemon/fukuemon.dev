@@ -20,6 +20,7 @@
 - [AI からの操作](../docs/design/features/ai-operations/DesignDoc.md) — AI のエージェントに公開する操作の名前と入力と結果、許可のスイッチ、確認の画面、操作の記録の欄、localStorage のキーと期限、登録から実行までの流れ（draft）
 - [トップの水墨の門と立体の庭](../apps/web/src/features/top-garden/DesignDoc.md) — コードの構成と import の向き、最初の訪問のイントロの各段の時間、季節と時間帯の決め方、時間帯ごとと季節ごとの場面の色、和紙の文の幅と行間と余白、庭の中のボタンの並び（draft）
 - [プレイグラウンド](../apps/playground/DesignDoc.md) — apps/playground の構成とパス、ディレクトリ、実行環境のインターフェースの型、状態の置き場、プロジェクトと保存の形、起動の流れ、SQL を送る形式（draft）
+- [プレイグラウンドのワークスペース](../docs/design/features/playground-workspace/DesignDoc.md) — 1 つの画面のワークスペースの、ペインと実行環境の対応、origin と配信、ペインの間の要求の流れ、起動と読み込みの順、状態の置き場、コードの置き場、ADR の対応（draft）
 - [スライド](../docs/design/features/slides/DesignDoc.md) — スライドのエディタのパスと画面、テーマとテンプレートの一覧、packages/slides の関数、保存と書き出し、公開するスライドのビルドとページ送り、記事への埋め込みの書き方（draft）
 - [基盤](../infra/DesignDoc.md) — Cloudflare の基盤を Terraform で持つ構成。bootstrap と本体の分け方、R2 の state backend の設定と理由、deploy と apply の流れ
 - [Content Model](../packages/content-model/DesignDoc.md) — 記事とシリーズの schema、安定識別子 contentId、シリーズの構造のチェック、相互参照のグラフ、ContentRef の型、loader との結線

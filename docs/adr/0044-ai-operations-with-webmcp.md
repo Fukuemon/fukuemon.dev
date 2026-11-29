@@ -2,25 +2,25 @@
 
 ## Status
 
-承認
+承認（SQL を実行する操作の対象を、ADR-0053 の共有する 1 つの DB に合わせる）
 
 ## Context
 
 AI のエージェントが、プレイグラウンドのツール（実行環境、キャンバス、スライドのエディタ）を操作できるようにする。  
 操作を公開する方式と、公開する操作の一覧を決める必要がある。
 
-- どのツールも、トップレベルで開ける URL を持つ。isolation のヘッダは、Node の実行環境のパスにだけ返す。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+- どのツールも、トップレベルで開ける URL を持つ。isolation のヘッダは、ワークスペースのパスにだけ返す。
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - 実行環境は、WebContainers である。画面は、実行環境をインターフェースを通して使う。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
 - キャンバスは、draw.io の Embed Mode と Excalidraw の 2 つのツールである。
   - ADR-0039: [キャンバスは、構成図を draw.io の Embed Mode で、手描きの図を Excalidraw で、別のパスのツールとして提供する](0039-canvas-drawio-and-excalidraw.md)
 - スライドのエディタは、Marp で作る。
   - ADR-0041: [スライドのエディタは Marp で作り、テーマの CSS からトークンの CSS 変数を参照する](0041-slides-editor-with-marp.md)
-- Go のコードは、Yaegi のインタプリタの WASM で動かす。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
-- SQL だけを動かすツールは、PGlite を Web Worker で動かす。SQL だけを動かすツールは、DB の中身を保存しない。Web Worker を作り直すと、DB は初期の状態に戻る。保存するのは、入力欄の SQL だけである。
-  - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
+- Go のコードは、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、Web Worker で動かす。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
+- ワークスペースは、PGlite をページの Web Worker で 1 つ動かし、SQL のペイン、Go、Node のコードで共有する。DB は、埋め込みの ID ごとに IndexedDB に保存する。SQL のペインに、DB を初期の状態に戻す操作を置く。
+  - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)
 - サイトは、AI のモデルを提供しない。利用者が、自分の AI のエージェントをつなぐ。サーバーで AI のエージェントを動かさない。
@@ -100,7 +100,7 @@ WebMCP の無いブラウザと、デスクトップの MCP のクライアン�
 - Go のファイルの 4 つの操作は、Node の実行環境の同じ操作と、名前の付け方と入出力をそろえる。エージェントが、同じ使い方で両方を操作できるようにするためである。
 - Go を動かすツールは、ファイルをディレクトリに分けて持つ。ディレクトリを含むパスは、Node の実行環境の操作と同じに扱う。
 - Go を実行する操作とテストを実行する操作は、Go を動かすツールが持つ今のファイルを実行する。入力でコードを受け取らない。画面の実行のボタンとテストのボタンと、同じファイルを実行するためである。
-- Node の実行環境の DB には、SQL を実行する操作を足さない。エージェントは、ファイルを書く操作とコマンドを実行する操作で、`pg` を使うコードを書いて実行できる。
+- SQL を実行する操作は、SQL のペイン、Go、Node のコードが共有する 1 つの DB に対して実行する。エージェントは、ファイルを書く操作とコマンドを実行する操作で、`pg` を使うコードを書いて実行することもできる。
 
 ### 5. 入力の検証と失敗の理由
 

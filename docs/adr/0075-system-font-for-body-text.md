@@ -21,8 +21,8 @@
 - Zen Old Mincho は、仮名の重心が現代の明朝より低いオールドスタイル明朝である。起筆と終筆に筆意は残るが、活字なので筆文字に当たらない。
   - 出典: [googlefonts/zen-oldmincho](https://github.com/googlefonts/zen-oldmincho)
 - 和文の可変の書体は、1 つの分割がウェイトの軸を持つので重い。Noto Serif JP の可変は、1 つの分割が平均 56 KB だった。Zen Old Mincho の静的なウェイトは、1 つの分割が平均 20 KB だった。
-- プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL は、`COEP: require-corp` を返す。COEP の下では、CORP を返さないクロスオリジンのリソースがブロックされる。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+- プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL は、`COEP: require-corp` を返す。COEP の下では、CORP を返さないクロスオリジンのリソースがブロックされる。
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - 書体の CSS（`packages/ui/src/tokens/fonts.css`）は、apps/web、apps/playground、packages/ui の Storybook が読む。
 - apps/web のビルドは、記事の題と見出しに使う Zen Old Mincho の分割を、使う字だけに作り直す（`apps/web/src/lib/subset-fonts.ts`）。apps/playground と Storybook のビルドは、作り直さない。
 - Fontsource の Noto Sans JP は、unicode-range の分割と、和文の字をまとめたウェイトごとの 1 ファイル（1.1〜1.2 MiB）を持つ。サイトで使う字だけのファイルは持たない。

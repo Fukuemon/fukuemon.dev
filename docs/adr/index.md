@@ -67,8 +67,7 @@ ADR の規則は、[README.md](README.md) にある。
 | ADR                                                             | 題                                                                                                                                                                                                    |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [ADR-0033](0033-webcontainers-for-node.md)                      | Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける                                                                                                               |
-| [ADR-0034](0034-playground-origin-and-embedding.md)             | cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す                                                                                    |
-| [ADR-0037](0037-go-with-yaegi.md)                               | Go のコードを、Yaegi のインタプリタの WASM で動かす                                                                                                                                                   |
+| [ADR-0034](0034-playground-origin-and-embedding.md)             | cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す                                                                                      |
 | [ADR-0039](0039-canvas-drawio-and-excalidraw.md)                | キャンバスは、構成図を draw.io の Embed Mode で、手描きの図を Excalidraw で、別のパスのツールとして提供する                                                                                           |
 | [ADR-0040](0040-canvas-figures-in-articles.md)                  | 記事に埋め込むキャンバスの図は、元データ入りの SVG を `content/figures/` に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前を渡す                                         |
 | [ADR-0041](0041-slides-editor-with-marp.md)                     | スライドのエディタは Marp で作り、テーマの CSS からトークンの CSS 変数を参照する                                                                                                                      |
@@ -76,19 +75,20 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0043](0043-multiple-named-documents-per-tool.md)           | キャンバスとスライドのエディタは、ツールごとに、名前を付けた複数の図とスライドを IndexedDB に保存する                                                                                                 |
 | [ADR-0044](0044-ai-operations-with-webmcp.md)                   | AI のエージェントからの操作は、WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする                                                                                                |
 | [ADR-0045](0045-ai-operations-permission-and-confirmation.md)   | AI のエージェントからの操作は、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す                                                                  |
-| [ADR-0046](0046-playground-as-vite-react-app.md)                | プレイグラウンドを Vite の React のアプリにし、ツールごとに HTML のエントリーポイントとパスを分ける                                                                                                   |
+| [ADR-0046](0046-playground-workspace-screen-and-urls.md)        | プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する                                                       |
 | [ADR-0047](0047-react-compiler-in-playground.md)                | React Compiler を、`apps/playground` にだけ入れる                                                                                                                                                     |
-| [ADR-0048](0048-node-runtime-interface-and-stores.md)           | Node の実行環境のモジュールを package にし、記録を store で、ファイルの書き込みとプロセスの起動を関数で公開する                                                                                       |
+| [ADR-0048](0048-runtime-interfaces-and-bridges.md)              | 実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する                                                                                                 |
 | [ADR-0049](0049-playground-projects-from-articles.md)           | 記事の埋め込みの初期ファイルと設定を、`apps/web` のビルドが JSON にし、ツールのページが埋め込みの ID で読む                                                                                           |
 | [ADR-0052](0052-runtime-files-outside-workdir.md)               | 実行環境が追加するファイルを、訪問者の作業ディレクトリの外に置き、preload を `NODE_OPTIONS` で渡す                                                                                                    |
-| [ADR-0053](0053-pglite-database-in-playground.md)               | DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る                                                                        |
+| [ADR-0053](0053-pglite-database-in-playground.md)               | DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する                                                                                   |
 | [ADR-0054](0054-record-http-and-console-with-prefixed-lines.md) | HTTP の流れとコンソールを preload とプレビューのスクリプトで記録し、記録の行は端末に出さない                                                                                                          |
 | [ADR-0057](0057-document-records-in-two-object-stores.md)       | 図とスライドは、一覧に出す値と中身を 2 つの object store に分けて、訪問者のファイルと別のデータベースに保存する                                                                                       |
 | [ADR-0058](0058-slides-package-for-themes-and-pages.md)         | スライドのテーマ、テンプレート、Marp の設定、ページを組み立てる関数を、`packages/slides` に置く                                                                                                       |
 | [ADR-0059](0059-slides-pager-fullscreen-and-swipe.md)           | 公開するスライドのページ送りを下の帯に置き、JavaScript が有効なときに全画面の表示とスワイプでの操作を足す                                                                                             |
-| [ADR-0064](0064-go-net-http-same-origin-only.md)                | Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す                                                                                                         |
 | [ADR-0076](0076-node-runtime-boot-commands-and-restart.md)      | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する |
 | [ADR-0077](0077-save-visitor-files.md)                          | 訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける                                              |
+| [ADR-0085](0085-go-with-compiler-wasm.md)                       | Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                                   |
+| [ADR-0086](0086-shell-pane-with-unkernel-and-fetch-routes.md)   | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP をページの fetch と、許したホストだけを取りに行く Worker で通す                                                       |
 
 ## ADR の間の依存
 
@@ -142,7 +142,6 @@ flowchart TB
   subgraph runtime["実行環境とプレイグラウンド"]
     A0033["ADR-0033"]
     A0034["ADR-0034"]
-    A0037["ADR-0037"]
     A0039["ADR-0039"]
     A0040["ADR-0040"]
     A0041["ADR-0041"]
@@ -160,9 +159,10 @@ flowchart TB
     A0057["ADR-0057"]
     A0058["ADR-0058"]
     A0059["ADR-0059"]
-    A0064["ADR-0064"]
     A0076["ADR-0076"]
     A0077["ADR-0077"]
+    A0085["ADR-0085"]
+    A0086["ADR-0086"]
   end
   A0002 --> A0001
   A0016 --> A0030
@@ -233,11 +233,11 @@ flowchart TB
   A0034 --> A0031
   A0034 --> A0030
   A0034 --> A0005
-  A0037 --> A0008
-  A0037 --> A0030
-  A0037 --> A0034
-  A0037 --> A0045
-  A0037 --> A0031
+  A0085 --> A0008
+  A0085 --> A0033
+  A0085 --> A0034
+  A0085 --> A0045
+  A0085 --> A0031
   A0039 --> A0031
   A0039 --> A0034
   A0040 --> A0030
@@ -261,7 +261,7 @@ flowchart TB
   A0044 --> A0033
   A0044 --> A0039
   A0044 --> A0041
-  A0044 --> A0037
+  A0044 --> A0085
   A0044 --> A0053
   A0044 --> A0077
   A0045 --> A0044
@@ -270,15 +270,19 @@ flowchart TB
   A0045 --> A0034
   A0045 --> A0053
   A0045 --> A0077
-  A0045 --> A0037
+  A0045 --> A0085
   A0046 --> A0031
   A0046 --> A0034
   A0046 --> A0045
+  A0046 --> A0049
+  A0046 --> A0085
+  A0046 --> A0086
   A0047 --> A0046
   A0048 --> A0033
   A0048 --> A0054
-  A0048 --> A0037
+  A0048 --> A0085
   A0048 --> A0046
+  A0048 --> A0086
   A0049 --> A0030
   A0049 --> A0031
   A0049 --> A0034
@@ -292,7 +296,7 @@ flowchart TB
   A0053 --> A0033
   A0053 --> A0034
   A0053 --> A0054
-  A0053 --> A0031
+  A0053 --> A0046
   A0053 --> A0048
   A0053 --> A0049
   A0053 --> A0076
@@ -313,10 +317,6 @@ flowchart TB
   A0058 --> A0021
   A0059 --> A0042
   A0059 --> A0028
-  A0064 --> A0045
-  A0064 --> A0037
-  A0064 --> A0034
-  A0064 --> A0008
   A0076 --> A0031
   A0076 --> A0033
   A0076 --> A0034
@@ -330,6 +330,9 @@ flowchart TB
   A0077 --> A0033
   A0077 --> A0076
   A0077 --> A0052
+  A0086 --> A0008
+  A0086 --> A0033
+  A0086 --> A0031
 ```
 
 依存の無い ADR（ADR-0011）は、図に描かない。
@@ -358,11 +361,13 @@ flowchart TB
 | ADR-0025   | 挿絵を、トークンの色で描く版画風の図柄に作り替える                                                                                                           | ADR-0026                                                 |
 | ADR-0035   | HTTP の流れとコンソールを、実行環境の中の Node の preload とプレビューのスクリプトで記録する                                                                 | ADR-0054                                                 |
 | ADR-0036   | DB の記事は PGlite を単体で動かし、Node から同じ DB を使う記事は、実行環境の中の PGlite を HTTP で使う                                                       | ADR-0053                                                 |
+| ADR-0037   | Go のコードを、Yaegi のインタプリタの WASM で動かす                                                                                                          | ADR-0085（AI の操作で読み込む時期は ADR-0063）           |
 | ADR-0038   | DB の記事は PGlite を使い、Node のコードからは、実行環境の中の PGlite に Unix ドメインソケットで `pg` から接続する                                           | ADR-0053                                                 |
 | ADR-0050   | 訪問者のファイルを、埋め込みの ID ごとに、IndexedDB に保存する                                                                                               | ADR-0077                                                 |
 | ADR-0051   | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かす                                              | ADR-0076                                                 |
 | ADR-0056   | 記事の図を `content/figures/` に置いて画像の記法で指し、`/figures/` で配り、キャンバスには図の名前を渡す                                                     | ADR-0040（開いた図を保存する時点は ADR-0043）            |
 | ADR-0060   | フォーカスの色を、DADS の値で持つ                                                                                                                            | ADR-0061                                                 |
+| ADR-0064   | Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す                                                                | ADR-0085                                                 |
 | ADR-0066   | コードを動かす画面の詰めたペイン、木の行の中の名前の欄、`SplitPane` の仕切りで、フォーカスの輪を要素の内側に引く                                             | ADR-0079                                                 |
 | ADR-0067   | コードを動かす画面の詰めたペインの文字のトークンを 4 つにし、13px の等幅の行高に DADS に無い値を使う                                                         | ADR-0062                                                 |
 | ADR-0069   | Node の実行環境を起動し直すときに、作業ディレクトリを読めなければ、前に起動したときのファイルで起動する                                                      | ADR-0076                                                 |
@@ -379,16 +384,20 @@ flowchart TB
 
 ファイルを残したまま、判断の一部をほかの ADR に移した ADR は、次のとおり。
 
-| 番号     | 移した判断                                                                           | 今の ADR |
-| -------- | ------------------------------------------------------------------------------------ | -------- |
-| ADR-0026 | 墨の絵と署名の SVG を HTML に置く                                                    | ADR-0080 |
-| ADR-0026 | ふつうのページの帯に、止まった水墨の絵を置く（画面全体に薄墨の背景を敷くことにした） | ADR-0082 |
-| ADR-0026 | 記事の一覧の冒頭に、版画風の挿絵を置く（置かないことにした）                         | ADR-0082 |
-| ADR-0028 | 位置を動かさない規則の例外を、トップの庭だけに保つ                                   | ADR-0082 |
-| ADR-0028 | カタログの例を、記事の一覧の冒頭に置く（置かないことにした）                         | ADR-0082 |
-| ADR-0080 | ふつうのページには、墨の絵を置かない（画面全体に薄墨の背景を敷くことにした）         | ADR-0082 |
-| ADR-0071 | 触る端末では、押せる領域を 44×44 CSS px 以上にする                                   | ADR-0062 |
-| ADR-0073 | `SplitPane` の仕切りの押せる幅を、8px と 44px にする                                 | ADR-0062 |
-| ADR-0073 | `SplitPane` の仕切りのフォーカスの輪を、仕切りの内側に引く                           | ADR-0079 |
-| ADR-0005 | 本番の Worker の deploy workflow を、切り替えまで手で起動したときだけ動かす          | ADR-0084 |
-| ADR-0031 | 切り替えまでのプレビューの Worker と、本番の Worker の手動の deploy                  | ADR-0084 |
+| 番号     | 移した判断                                                                                 | 今の ADR |
+| -------- | ------------------------------------------------------------------------------------------ | -------- |
+| ADR-0026 | 墨の絵と署名の SVG を HTML に置く                                                          | ADR-0080 |
+| ADR-0026 | ふつうのページの帯に、止まった水墨の絵を置く（画面全体に薄墨の背景を敷くことにした）       | ADR-0082 |
+| ADR-0026 | 記事の一覧の冒頭に、版画風の挿絵を置く（置かないことにした）                               | ADR-0082 |
+| ADR-0028 | 位置を動かさない規則の例外を、トップの庭だけに保つ                                         | ADR-0082 |
+| ADR-0028 | カタログの例を、記事の一覧の冒頭に置く（置かないことにした）                               | ADR-0082 |
+| ADR-0080 | ふつうのページには、墨の絵を置かない（画面全体に薄墨の背景を敷くことにした）               | ADR-0082 |
+| ADR-0071 | 触る端末では、押せる領域を 44×44 CSS px 以上にする                                         | ADR-0062 |
+| ADR-0073 | `SplitPane` の仕切りの押せる幅を、8px と 44px にする                                       | ADR-0062 |
+| ADR-0073 | `SplitPane` の仕切りのフォーカスの輪を、仕切りの内側に引く                                 | ADR-0079 |
+| ADR-0005 | 本番の Worker の deploy workflow を、切り替えまで手で起動したときだけ動かす                | ADR-0084 |
+| ADR-0031 | 切り替えまでのプレビューの Worker と、本番の Worker の手動の deploy                        | ADR-0084 |
+| ADR-0085 | プレビューから Go のサーバーへのリクエストを、WebContainers の中の受け口とページで中継する | ADR-0048 |
+| ADR-0049 | 記事の iframe の URL のパス（`/node/?project=…`）                                          | ADR-0046 |
+| ADR-0031 | 1 つのページに、複数のツールを置かない                                                     | ADR-0046 |
+| ADR-0086 | IDE のファイルとシェルを 9p で同期し、WebContainers とシェルの間を HTTP で中継する         | ADR-0048 |

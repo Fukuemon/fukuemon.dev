@@ -2,7 +2,7 @@
 
 ## Status
 
-承認
+承認（iframe の URL のパスを、ADR-0046 の Decision 2 に移す）
 
 ## Context
 
@@ -15,9 +15,9 @@
 - プレイグラウンドでは、他人が用意したコードを、訪問者の操作なしに動かさない。運営者が用意した初期ファイルは、この条件の対象にしない。
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
 - 記事には、ツールのページを iframe で埋め込む。`apps/web` のビルドは、Node の実行環境を埋め込む記事の URL を集め、`_headers` に書く。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - 記事に埋め込むページと、トップレベルで開くページは、同じ URL である。
-  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、ツールごとに HTML のエントリーポイントとパスを分ける](0046-playground-as-vite-react-app.md)
+  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](0046-playground-workspace-screen-and-urls.md)
 - `fukuemon.dev` は、キャンバスの図のパスに、`play.fukuemon.dev` を許す `Access-Control-Allow-Origin` を返す。
   - ADR-0040: [記事に埋め込むキャンバスの図は、元データ入りの SVG を `content/figures/` に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前を渡す](0040-canvas-figures-in-articles.md)
 - package を切り出すのは、2 つ以上の消費者が実在するか、消費する側と別の理由で変わるときである。`apps/playground` は、`apps/web` と `@fukuemon/content-model` に依存しない。
@@ -60,7 +60,7 @@ apps/web/src/content/articles/<series>/playground/<埋め込みの名前>/
 
 - `apps/web` のビルドが、プロジェクトごとに、初期ファイルと設定を 1 つの JSON にして出力する。
 - `fukuemon.dev` は、JSON のパスに、`play.fukuemon.dev` を許す `Access-Control-Allow-Origin` を返す。
-- 記事の iframe の URL には、埋め込みの ID だけを書く（`https://play.fukuemon.dev/node/?project=<埋め込みの ID>`）。
+- 記事の iframe の URL には、埋め込みの ID だけを書く。URL のパスは、ADR-0046 の Decision 2 が決める。
 - ツールのページが、埋め込みの ID から JSON の URL を組み立てて、`fetch` する。iframe の URL のクエリには、JSON の URL を書けない。
 - `project` のパラメータが無いときは、ツールのページが、運営者が用意したデフォルトのプロジェクトを開く。
 - JSON を読めないときと、埋め込みの ID に当たるプロジェクトが無いときは、ツールのページに、エラーと、`fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。

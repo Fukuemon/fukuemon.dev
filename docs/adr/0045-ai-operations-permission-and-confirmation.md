@@ -2,7 +2,7 @@
 
 ## Status
 
-承認
+承認（Decision 2 に、ワークスペースを 1 つのツールとして数えることを足す。Decision 4 の、SQL を実行する操作に確認を出さない理由を、DB を保存する形に合わせて直す）
 
 ## Context
 
@@ -16,13 +16,13 @@ AI のエージェントが、プレイグラウンドのツールを操作で�
 - プレイグラウンドでは、訪問者が動かしたコードが、同じ origin に保存した図とスライドにアクセスできることを受け入れる。条件は、他人が用意したコードを、訪問者の操作なしに動かさないことである。
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
 - WebContainers は、訪問者のコードを `webcontainer-api.io` の origin で動かす。訪問者の Node のコードは、`play.fukuemon.dev` に保存したデータに届かない。記事には、ツールのページを iframe で埋め込む。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
-- SQL だけを動かすツールは、PGlite を Web Worker で動かす。SQL だけを動かすツールは、DB の中身を保存しない。Web Worker を作り直すと、DB は初期の状態に戻る。保存するのは、入力欄の SQL だけである。
-  - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+- ワークスペースは、PGlite をページの Web Worker で 1 つ動かし、SQL のペイン、Go、Node のコードで共有する。DB は、埋め込みの ID ごとに IndexedDB に保存する。SQL のペインに、DB を初期の状態に戻す操作を置く。
+  - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)
-- Go のコードは、WebContainers の中で動かさず、`play.fukuemon.dev` のページで動かす。ページの Web Worker の中で動くコードは、`localStorage` を読めず、IndexedDB を読める。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
+- Go のコードは、WebContainers の中で動かさず、`play.fukuemon.dev` のページがビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす。その Web Worker の中で動くコードは、ページの `localStorage` と IndexedDB を読めない。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - WebMCP の操作の登録は、Permissions Policy の `tools` で決まる。デフォルトは `self` で、別の origin の iframe では登録できない。
   - 「The policy defaults to `self`, which … disables it for cross-origin iframes.」
   - 出典: [Chrome: WebMCP Imperative API](https://developer.chrome.com/docs/ai/webmcp/imperative-api)
@@ -42,6 +42,7 @@ AI のエージェントが、プレイグラウンドのツールを操作で�
 
 - デフォルトはオフにする。
 - 利用者がオンにした状態は、ツールごとに、`localStorage` に 7 日の期限を付けて保存する。期限が過ぎたら、オフに戻す。
+  - コードを動かすツールを 1 つの画面にまとめたワークスペースは、1 つのツールとして数え、スイッチを 1 つにする（ADR-0046 の Decision 2）。
   - 保存する理由は、再訪のたびにオンにする手間を無くすためである。
   - 期限を付ける理由は、利用者が許可したことを忘れたまま、操作が公開され続けないようにするためである。
 - スイッチのほかに、状態を示す文言を、ヘッダーなどの画面に足さない。画面をシンプルに保つためである。
@@ -78,11 +79,11 @@ AI のエージェントがスライドを書き換えるたびに、確認が�
 
 次の操作も、確認なしで実行する。
 
-- SQL を実行する操作。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB の中身は保存されず、Web Worker を作り直すと初期の状態に戻るためである。
+- SQL を実行する操作。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB は訪問者のブラウザの中だけにあり、SQL のペインの操作で初期の状態に戻せるためである。
 - Go のファイルを書く操作。Node の実行環境のファイルを書く操作も、確認を出さない。
-- Go を実行する操作と、テストを実行する操作。Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないようにしたうえで、確認を出さない。
-  - 読み書きできないようにする手段は、ADR-0037 が決めている。
-  - ADR-0037: [Go のコードを、Yaegi のインタプリタの WASM で動かす](0037-go-with-yaegi.md)
+- Go を実行する操作と、テストを実行する操作。動かす Go のコードが、ページの `localStorage` と IndexedDB を読み書きできないようにしたうえで、確認を出さない。
+  - 読み書きできないようにする手段は、ADR-0085 が決めている。
+  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 
 `consequentialHint` は、消す操作、draw.io の図の全体を置き換える操作、コマンドを実行する操作、SQL を実行する操作、Go を実行する操作、テストを実行する操作に付ける。  
 ヒントだけでは確認が出ないので、ページの確認と併せて使う。
@@ -151,6 +152,7 @@ SQL だけを動かすツールと Go を動かすツールの操作に、確認
 
 ### Negative
 
+- エージェントの `DROP` と `DELETE` で、訪問者が保存したテーブルと行が、確認なしに消える。初期の状態に戻す操作で戻るのは、初期データだけである。
 - スイッチは、AI のエージェントを区別しない。オンの間は、その端末でつながった全てのエージェントが、操作を呼べる。
 - 利用者がスイッチをオンにしてから 7 日のあいだは、そのツールのページを開くだけで、操作が公開される。利用者は、オンにしたことを、スイッチを見て確認する。
 - 「このページでは今後尋ねない」を選んでから 7 日のあいだは、AI のエージェントが、利用者が作った図、スライド、ファイルを、確認なしで消せる。

@@ -1,8 +1,8 @@
-# ADR-0034: cross-origin isolation のヘッダを、プレイグラウンドの Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す
+# ADR-0034: cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す
 
 ## Status
 
-承認
+承認（Decision 2 に、Web Worker のスクリプトのパスに COEP を返すことを足す。Decision 2 と Decision 3 のヘッダを返すパスを、ADR-0046 のワークスペースのパスに合わせる）
 
 ## Context
 
@@ -27,26 +27,32 @@
 
 ### 2. プレイグラウンドでヘッダを返すパス
 
-`play.fukuemon.dev` では、Node の実行環境のパスにだけ、次の 3 つを返す。
+`play.fukuemon.dev` では、ワークスペースのパス（`/workspace/*`）にだけ、次の 3 つを返す。
+ワークスペースは、Node の実行環境の WebContainers を使う。
+ワークスペースのパスと、古いパスの転送は、ADR-0046 の Decision 2 にある。
 
 - `Cross-Origin-Opener-Policy: same-origin`
 - `Cross-Origin-Embedder-Policy: require-corp`
 - `Cross-Origin-Resource-Policy: cross-origin`
 
-SQL だけを動かすツールと、Go を動かすツールのパスには返さない。  
-どちらも、isolation を求めないためである。
+コードを動かさないツール（キャンバスとスライドのエディタ）のパスには返さない。  
+isolation を求めず、別の origin のページを iframe で読み込むためである。
+
+isolation のヘッダを返すページが作る Web Worker のスクリプトのパスにも、`Cross-Origin-Embedder-Policy: require-corp` を返す。  
+COEP が `require-corp` のページは、COEP を返さない Web Worker のスクリプトを読まず、Web Worker を起動しないためである。  
+ビルドは Web Worker のスクリプトを `/assets/` に置くので、`/assets/*` に返す。
 
 ### 3. 記事への埋め込み
 
 記事には、`play.fukuemon.dev` のツールのページを iframe で埋め込む。
 
-- fukuemon.dev は、Node の実行環境を埋め込む記事の URL にだけ、`COOP: same-origin` と `COEP: require-corp` を返す。親のページにヘッダが無いと、iframe の中の WebContainers が起動しないためである。
-- ビルドのときに、Node の実行環境を埋め込む記事の URL を集め、`_headers` に書く。
+- fukuemon.dev は、ワークスペースを埋め込む記事の URL にだけ、`COOP: same-origin` と `COEP: require-corp` を返す。親のページにヘッダが無いと、iframe の中の WebContainers が起動しないためである。
+- ビルドのときに、ワークスペースを埋め込む記事の URL を集め、`_headers` に書く。
 - iframe に `allow="cross-origin-isolated"` を付ける。
 - iframe は、訪問者がボタンを押してから作る。押すまで、実行環境の通信が発生しない。
 - isolation を求めないツールだけを埋め込む記事には、ヘッダを返さない。
 
-Node の実行環境を埋め込む記事では、CORP を返さない外部の画像と、`COEP` を返さない外部の埋め込みを使えない。
+ワークスペースを埋め込む記事では、CORP を返さない外部の画像と、`COEP` を返さない外部の埋め込みを使えない。
 
 ### 4. トップレベルの URL
 
@@ -82,17 +88,21 @@ Firefox は、測定が時間内に終わらず、未確認である。
 - ヘッダを返さないパスで IndexedDB に書いた値を、ヘッダを返すパスで読めた。
 - 記事に埋め込んだ iframe と、トップレベルで開いたページが、同じ IndexedDB を読むかは未確認である。
 
+#289 の試作で、COEP を返すページから、COEP を返さない `/assets/` の Web Worker のスクリプトを読むと、Web Worker が起動しなかった（Chromium）。  
+ページのコンソールには、何も出なかった。  
+Web Worker のスクリプトに COEP を返すと、起動した。
+
 WebContainers は、訪問者のコードを `webcontainer-api.io` の origin で動かした。  
 訪問者の Node のコードは、`play.fukuemon.dev` に保存したデータに届かない。
 
 ## Considered Options
 
-| 選択肢                                                                                              | 強み                                                                                | 弱み                                                                                                                                    |
-| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **採用:** ヘッダを、Node の実行環境のパスと、それを埋め込む記事の URL にだけ返し、iframe で埋め込む | 記事の中で動かせる。埋め込まない記事と、ほかのツールのパスにヘッダが適用されない    | Node の実行環境を埋め込む記事では、CORP を返さない外部の画像と埋め込みを使えない。ビルドのときに、埋め込む記事の URL を集める処理が要る |
-| 記事にはリンクかボタンだけを置き、実行環境を `play.fukuemon.dev` のページで開く                     | fukuemon.dev のページにヘッダが要らない。外部の画像と埋め込みを、どの記事でも使える | 記事の中で動かせない。記事の文と実行環境を、並べて読めない                                                                              |
-| isolation を求めない方式（Nodebox、almostnode）を埋め込む                                           | fukuemon.dev のページにヘッダが要らない                                             | Cookie を使うフローが通らない                                                                                                           |
-| 埋め込む記事に、`COEP: credentialless` を返す                                                       | 埋め込む記事でも、CORP を返さない外部の画像を読める                                 | WebKit が `credentialless` に対応せず、WebContainers が起動しない                                                                       |
+| 選択肢                                                                                             | 強み                                                                                | 弱み                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **採用:** ヘッダを、ワークスペースのパスと、それを埋め込む記事の URL にだけ返し、iframe で埋め込む | 記事の中で動かせる。埋め込まない記事と、ほかのツールのパスにヘッダが適用されない    | ワークスペースを埋め込む記事では、CORP を返さない外部の画像と埋め込みを使えない。ビルドのときに、埋め込む記事の URL を集める処理が要る |
+| 記事にはリンクかボタンだけを置き、実行環境を `play.fukuemon.dev` のページで開く                    | fukuemon.dev のページにヘッダが要らない。外部の画像と埋め込みを、どの記事でも使える | 記事の中で動かせない。記事の文と実行環境を、並べて読めない                                                                             |
+| isolation を求めない方式（Nodebox、almostnode）を埋め込む                                          | fukuemon.dev のページにヘッダが要らない                                             | Cookie を使うフローが通らない                                                                                                          |
+| 埋め込む記事に、`COEP: credentialless` を返す                                                      | 埋め込む記事でも、CORP を返さない外部の画像を読める                                 | WebKit が `credentialless` に対応せず、WebContainers が起動しない                                                                      |
 
 ## Consequences
 
@@ -100,10 +110,12 @@ WebContainers は、訪問者のコードを `webcontainer-api.io` の origin �
 
 - 訪問者は、記事を読みながら、同じページの中でコードを動かせる。
 - 実行環境の読み込みが、記事の初回の表示を遅らせない。
-- SQL だけ、Go だけを動かす記事には、ヘッダの制約が及ばない。
 
 ### Negative
 
 - `_headers` で、fukuemon.dev の記事の URL と、`play.fukuemon.dev` のパスの 2 か所のヘッダを管理する。誤って広く適用すると、外部の画像と埋め込みがブロックされる。
-- 1 つの記事に、Node の実行環境と、draw.io Embed Mode のような `COEP` を返さない外部の埋め込みを並べられない。
+- SQL だけ、Go だけを動かす記事にも、ヘッダの制約が及ぶ。
+- 1 つの記事に、ワークスペースと、draw.io Embed Mode のような `COEP` を返さない外部の埋め込みを並べられない。
 - `COOP: same-origin` を返す記事は、その記事から開いた別のウィンドウを参照できない。
+- `/assets/*` の Web Worker のスクリプトは、isolation を求めないツールのページから読まれるときも COEP を返す。その Web Worker が別の origin の CORP を返さないリソースを読むと、ブロックされる。今のツールの Web Worker で起きるかは、未確認である。
+- COEP が無いと、Web Worker はエラーを出さずに起動しない。Web Worker を足すときに、スクリプトのパスが `/assets/` にあることを確認する。

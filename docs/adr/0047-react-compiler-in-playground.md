@@ -9,7 +9,7 @@
 React Compiler を入れるかと、入れる範囲を決める必要がある。
 
 - プレイグラウンドのアプリは、Vite の React のアプリである。
-  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、ツールごとに HTML のエントリーポイントとパスを分ける](0046-playground-as-vite-react-app.md)
+  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](0046-playground-workspace-screen-and-urls.md)
 - プレイグラウンドの画面は、エディタ、端末、HTTP の一覧のように、更新の多いペインを持つ。
 - React Compiler は、コンポーネントと hook を、ビルドのときに自動でメモ化する。react.dev は、stable と書いている。
   - 出典: [React Compiler: Introduction](https://react.dev/learn/react-compiler/introduction)

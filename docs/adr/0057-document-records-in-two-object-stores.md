@@ -18,7 +18,7 @@ draw.io のツール、Excalidraw のツール、スライドのエディタが�
 - 訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に、ツールの名前と埋め込みの ID の組をキーにして保存する。IndexedDB を読めないときは、保存したものが無いときと同じに扱い、保存できないことを画面に出し、ページを開いている間は書き込まない。
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)
 - 訪問者のファイルを保存するモジュール（`workspace/`）は、`apps/playground/src/` の、ほかの関心ごとのディレクトリを import しない。
-  - ADR-0048: [Node の実行環境のモジュールを package にし、記録を store で、ファイルの書き込みとプロセスの起動を関数で公開する](0048-node-runtime-interface-and-stores.md)
+  - ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](0048-runtime-interfaces-and-bridges.md)
 - 記事の図は、キャンバスに、図の名前で渡す。
   - ADR-0040: [記事に埋め込むキャンバスの図は、元データ入りの SVG を `content/figures/` に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前を渡す](0040-canvas-figures-in-articles.md)
 - `.excalidraw` の JSON は、訪問者が貼った画像を中に持つ。

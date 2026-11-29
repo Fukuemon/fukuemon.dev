@@ -2,7 +2,7 @@
 
 ## Status
 
-承認
+承認（Context に利用規約の版と Pricing Page の Personal の条件を、Decision 2 に広告とスポンサーを入れない前提と Personal の条件を足す）
 
 ## Context
 
@@ -16,10 +16,24 @@
 - Sandpack のパッケージは Apache-2.0 だが、Sandpack が Node を動かす実行環境の本体（Nodebox）のライセンスは、Sustainable Use License 1.0 である。非営利と個人の利用を許している。
   - 出典: [nodebox-runtime LICENSE](https://github.com/Sandpack/nodebox-runtime/blob/main/LICENSE)
 - WebContainers のライセンスについて、StackBlitz の 2 つのページの記述が食い違う。
-  - 利用規約の 1.5(c) は、本番か商用での利用に、プランか書面のライセンスを求める。
-    - 「Use in a production or commercial setting [...] requires an active plan or separate written license that includes it」
+  - 利用規約の 1.5(c) は、本番か商用での利用と、書かれた上限を超える利用に、プランか書面のライセンスを求める。
+    - 1 文目を、2 行に分けて引く。
+      - 「Use of the WebContainer API is subject to the license tiers, session limits, and other usage limits」
+      - 「stated in the developer documentation (currently at webcontainers.io) and on the Pricing Page.」
+    - 2 文目を、2 行に分けて引く。
+      - 「Use in a production or commercial setting, or beyond the stated limits,」
+      - 「requires an active plan or separate written license that includes it」
+    - 1.5 の見出しは「Developer Tools: Hyperlinks, SDK, Embedding, and WebContainer API」である。
+    - 2026-11-28 に読んだ版は、2026-09-22 に更新された版である。
+      - 「Published: September 14, 2026 | Last updated: September 22, 2026 | Effective for existing accounts: October 7, 2026」
     - 出典: [StackBlitz Terms of Service](https://stackblitz.com/terms-of-service)
+  - Pricing Page の WebContainers の欄は、無料の Personal に 2 つの条件を書く。
+    - Personal の説明: 「For building prototypes and non-commercial use cases.」
+    - 条件: 「Non-commercial usage with attribution」と「Up to 25,000 API sessions per month」
+    - Personal の欄には、「Sign in with GitHub」のボタンがある。
+    - 出典: [StackBlitz Pricing](https://stackblitz.com/pricing#webcontainer-api)
   - Commercial Usage のページは「Licensing is required for production usage of the API in a commercial, for-profit setting.」と書く。
+    - 続けて「If you're using the API to meet the needs of your customers [...], you need a license」と書く。
     - 出典: [WebContainers: Commercial Usage](https://webcontainers.io/enterprise)
   - 紹介のページは「Always free for Open Source」と書く。fukuemon.dev のリポジトリは公開で、コードと記事の本文を MIT License で公開している。
     - [LICENSE](../../LICENSE)
@@ -44,6 +58,12 @@ StackBlitz に問い合わせずに、WebContainers を使う。
 - 利用規約の 1.5(c) は「production or commercial」の利用にライセンスを求め、Commercial Usage のページは「commercial, for-profit」の production に限って求める。2 つの読みは食い違う。
 - fukuemon.dev は、収益のない個人のサイトである。Commercial Usage のページの読みでは、ライセンスが要らない。利用規約の読みでは、本番で公開するサイトとして、ライセンスが要る。
 - 運営者は、Commercial Usage のページの読みで使うと判断した。
+- fukuemon.dev には、広告とスポンサーを入れない。運営者が収益を得ないことを、Personal の「Non-commercial」と、Commercial Usage のページの「commercial, for-profit」に当たらない根拠にするためである。
+  - 広告かスポンサーを入れるときは、この ADR を置き換え、StackBlitz のライセンスを取るか、WebContainers を差し替える。
+- 利用規約の 1.5(c) の「or beyond the stated limits」は、Pricing Page の Personal の 2 つの条件を指すと読む。
+  - 月 25,000 の API session を超えない。「API session」の数え方は、取得したページに書かれていない（未確認）。
+  - 「with attribution」に従い、WebContainers を使うページに StackBlitz の表示を出す。表示の形は、取得したページに書かれていない（未確認）。
+- Personal の欄の「Sign in with GitHub」が、API キーか利用の登録を求めることを指すかは、未確認である。本番の HTTPS のドメインで API キーなしで動くかと合わせて、本番の前に確認する。
 - リポジトリのコードと記事の本文は、MIT License で公開している。紹介のページの「Always free for Open Source」に当たる見込みを上げるためである。当たるかは、StackBlitz に確認していない。
   - [LICENSE](../../LICENSE)
 
@@ -115,6 +135,9 @@ WebContainers は、サーバーごとに、実行のたびに変わる origin �
 ### Negative
 
 - 利用規約の読みでは、ライセンスなしの利用になる。StackBlitz が API の利用を止めることがある。
+- 広告とスポンサーを入れられない。
+- 月 25,000 の API session の上限と、attribution の表示に従う。
+- 利用規約と Pricing Page が改訂されるたびに、1.5(c) と Personal の条件を読み直す。
 - API を止められると、almostnode に 3 つの層を追加するまで、OIDC の記事が動かない。追加できるかは、Cookie のほかは確認していない。
 - 実行環境が動くかどうかが、StackBlitz の CDN と規約に依る。
 - 訪問者のブラウザに、`stackblitz.com` の Cookie が置かれる。第三者の Cookie をブロックする設定では、プレビューが動かないことがある。
