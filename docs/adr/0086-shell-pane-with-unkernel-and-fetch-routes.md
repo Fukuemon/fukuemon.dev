@@ -2,7 +2,7 @@
 
 ## Status
 
-提案
+承認
 
 ## Context
 
@@ -18,7 +18,7 @@
 - unkernel は、Linux の kernel を WASM にして、ブラウザの Web Worker の中で Alpine を動かす。0.2.0 はプレリリースである。
   - 出典: [unkernel](https://www.npmjs.com/package/unkernel)
 - unkernel の distro は、ページが配る erofs のイメージの URL を渡して読む。Range の要求で、要る分だけを読む。
-- unkernel の network は、`connect` と `lookup` を持つ backend で差し替えられる。0.2.0 の `fetchRoutes(inner, routes)` は、決めたホスト名への平文の HTTP の `GET` と `HEAD` に、ページの `fetch()` で答える。ほかのホスト名は `inner` に渡し、`inner` が無ければ断る。本文のある要求には 400 を、ほかの method には 405 を返す。ゲストの TLS は扱わない。
+- unkernel の network は、`connect` と `lookup` を持つ backend で差し替えられる。0.2.0 の `fetchRoutes(inner, routes)` は、決めたホスト名への平文の HTTP の `GET` と `HEAD` に、ページの `fetch()` で答える。ほかのホスト名は `inner` に渡し、`inner` が無ければ断る。kernel を Web Worker で動かす形（`worker: true`）は network を spec でしか受けず、spec の route は base URL の文字列である。本文のある要求には 400 を、ほかの method には 405 を返す。ゲストの TLS は扱わない。
   - 出典: unkernel 0.2.0 の `dist/_chunks/index.d.mts` の `fetchRoutes` と、`dist/_chunks/core.mjs` の `parseHead`
 - ページの `fetch()` で中身を読めるのは、CORS のヘッダを返すホストだけである。2026-11-29 に、`Origin` を付けた要求で確認した。
   - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org`、`pypi.org` は `Access-Control-Allow-Origin: *` を返した。
@@ -58,7 +58,8 @@ distro は、Alpine の latest-stable に `nodejs`、`npm`、`go`、`curl` を�
 ### 3. 外への通信
 
 ゲストの外への通信は、unkernel の `fetchRoutes` で、平文の HTTP の `GET` と `HEAD` だけを通す。
-`inner` を渡さないので、ほかの通信は全て断る。
+kernel は Web Worker で動かし（`worker: true`）、network は spec で渡す。spec の wisp の `servers` は空（`[]`）にし、`routes` に下のホストの base URL を書く。
+route に無いホストへの接続は、どこにも送られず、curl や wget の時間切れで終わる。外へ何も送らず、偽の URL を持たないためである。
 サーバーを持たず、費用を掛けずに、apk と npm install を動かすためである。
 
 - CORS の `*` を返す次のホストは、ページの `fetch()` で直接取りに行く。
@@ -106,14 +107,29 @@ distro は、Alpine の latest-stable に `nodejs`、`npm`、`go`、`curl` を�
 
 - npm 11.12.1 は、packument の tarball の `https://registry.npmjs.org/...` を、設定した `http://` の registry に置き換えて取った。route が受けた 111 の要求のうち 13 が tarball で、全て `registry.npmjs.org` の route を通った。`replace-registry-host` はデフォルトの `npmjs` だった。
 - npm は、packument を `Accept: application/json` で要求した。
+
+同じ試作のブランチで、ブラウザの中でも流した。
+Playwright の Chromium（headless）で、cross-origin isolation の状態のページから、kernel を Web Worker で動かした（`worker: true`）。
+network は spec で渡し、wisp の `servers` を空にして、`routes` に `registry.npmjs.org` と `dl-cdn.alpinelinux.org` の base URL を書いた。
+`dl-cdn.alpinelinux.org` は、ページと別の origin の手元の中継を通した。中継は Worker の代わりで、CORS のヘッダを足して返す。
+`registry.npmjs.org` は、ブラウザから直接取りに行った。
+
+| 処理                                            | 結果                                      |
+| ----------------------------------------------- | ----------------------------------------- |
+| `apk add nodejs npm curl`                       | 8.8 秒で入った                            |
+| `npm install vite@7.2.4`                        | 60.4 秒で入り、`vite` の版は 7.2.4 だった |
+| `node_modules` を消して、もう一度 `npm install` | 12.6 秒で入った                           |
+| `curl -I http://registry.npmjs.org/is-number`   | 200                                       |
+
+- preflight の `OPTIONS` は、中継に届かなかった。apk と npm は、条件付きのヘッダ（`If-None-Match`、`If-Modified-Since`）を送らなかった。
+- `registry.npmjs.org` の圧縮した応答は、`Content-Length` を持たなかった（chunked）。ゲストが受けた本文の長さは、ずれなかった。
+- spec の route は文字列なので、`Accept` はゲストから渡らない。npm install は、それでも通った。
+- route に無い `http://example.com/` への wget は、どこにも送られず、`-T 5` の 5 秒で時間切れになった。
 - 次のことは確認していない。
-  - ブラウザの中で、`fetchRoutes` と、ページの `fetch()` と Worker を通すこと
-  - kernel を Web Worker で動かす形（`worker: true`）は、network を spec でしか受けない。0.2.0 の spec は wisp の backend を必ず作り、route は base URL の文字列だけである。この形で、route に無いホストを断り、`Accept` を渡せるか
-  - ゲストが `If-None-Match` などの条件付きのヘッダを送ったときに、ブラウザが preflight を送るか。送るなら、`registry.npmjs.org` と Worker が preflight に答えるか
-  - cross-origin の `fetch()` で `Content-Encoding` が読めないときに、`fetchRoutes` がゲストに返す `Content-Length` が、展開した本文と合うか
-  - Go が、`http://` の `GOPROXY` と `sum.golang.org` で、モジュールを取れるか
-  - Worker の `fetch()` で大きなファイルを流すときに、Workers の無料の plan の CPU の時間の上限に当たらないこと
+  - Cloudflare の上の Worker で、許したホストを中継すること。Workers の無料の plan の CPU の時間の上限に当たらないこと
+  - Go が、`http://` の `GOPROXY` と `sum.golang.org` で、モジュールを取れること
   - 入れ済みのイメージの大きさと、初回の読み込みの時間
+  - Chromium のほかのブラウザ
 
 ## Considered Options
 

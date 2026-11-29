@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（Decision 3 に 2 つの package を足し、Decision 5 に実行環境の間のつなぎを足す。シェルとのつなぎは、ADR-0086 の承認まで提案）
+承認（Decision 3 に 2 つの package を足し、Decision 5 に実行環境の間のつなぎを足す）
 
 ## Context
 
@@ -107,7 +107,6 @@ package にする理由は、実行環境の処理が React と `apps/playground
 理由は、つなぎが 2 つの実行環境のインスタンスに依り、画面に依らないためである。
 #289 の試作で、Node から PGlite を除く 5 つのつなぎが通った（ADR-0085 の Verification と、この ADR の Verification）。
 Node から PGlite へのつなぎは、確認していない。
-シェルとの 3 つのつなぎは、ADR-0086 の承認まで提案である。
 
 ## Verification
 
