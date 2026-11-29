@@ -105,7 +105,9 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
 
 - すべてのパスに、`X-Robots-Tag: noindex` と、カタログと同じ `X-Content-Type-Options`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
   - noindex は、ドキュメントサイトを検索の結果に載せるかを決めるまで返す。
-- すべてのパスに、`Content-Security-Policy: frame-ancestors 'none'` を返す。ドキュメントサイトを埋め込むページは無いので、自分の origin にも埋め込ませない。
+- 画面仕様書のモック（`/screens/:screen/mocks/*`）のほかのパスに、`Content-Security-Policy: frame-ancestors 'none'` を返す。ほかのページを埋め込むページは無いので、自分の origin にも埋め込ませない。
+- 画面仕様書のモックには、`Content-Security-Policy: frame-ancestors 'self'` を返す。仕様書のページが、モックを iframe で埋め込むためである。
+  - `/*` のヘッダを `! Content-Security-Policy` で外してから足す。外さないと、2 つのヘッダが返り、ブラウザが `'none'` で埋め込みを止める。
 - Mermaid の図は、Zensical のテーマが `https://unpkg.com/mermaid@12/dist/mermaid.min.js` を実行時に読んで描く。SRI は付かず、CSP でスクリプトの読み込み元を絞らない。
   - 受け入れる。サイトに載る文書は public のリポジトリにある文書で、スクリプトが読めても困る中身が無いためである。
   - 受け入れる範囲には、unpkg のファイルが改ざんされたときに、同じ origin で表示を書き換えられることも入る。

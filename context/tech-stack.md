@@ -21,7 +21,7 @@ verified_commit: 57f1419
 ## Toolchain
 
 npm のパッケージのバージョンは、各 package の `package.json` に書いてある。  
-Node.js、Go、uv、apm、similarity-ts のバージョンは、`mise.toml` に書いてある。  
+Node.js、Go、uv、apm、similarity-ts、OpenPencil の CLI のバージョンは、`mise.toml` に書いてある。  
 Yaegi のバージョンは、`packages/go-runtime/go/go.mod` に書いてある。  
 pnpm のバージョンは、ルートの `package.json` の `packageManager` に書いてある。
 
@@ -88,6 +88,7 @@ pnpm のバージョンは、ルートの `package.json` の `packageManager` �
 - react-doctor は依存に入れず、`npx` で実行する。`check` から呼ぶときは、ルートの `package.json` の `check:doctor` にバージョンを書く。
 - Lighthouse は、ルートの `package.json` の `devDependencies` にバージョンを固定して入れる。`scripts/measure-top-lighthouse.mjs` が、入れた依存を実行する。
 - similarity-ts は、GitHub のリリースにある prebuilt のバイナリを、mise の `github` backend で入れる。npm にも mise の registry にもないため。
+- OpenPencil の CLI（`openpencil`）は、mise の `npm` backend で入れる。画面仕様書のモックを `.fig` から生成するスクリプトが、決まったバージョンを求める。
 
 Bun と Biome は使わない。  
 ADR-0007: [品質のチェックの採否](../docs/adr/0007-quality-gates.md)

@@ -68,7 +68,9 @@
   "packageManager": "pnpm@10.27.0",
   "knip": {
     "ignore": [
-      "apps/web/src/content/articles/**/playground/**"
+      "apps/web/src/content/articles/**/playground/**",
+      "docs/screens/**",
+      "docs/stylesheets/**"
     ],
     "workspaces": {
       ".": {
