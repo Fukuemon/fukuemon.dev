@@ -11,8 +11,6 @@ fukuemon.dev のドメインの下に、サイトのほかに、複数のアプ�
 
 - 配信は Cloudflare Workers Static Assets で行う。custom domain は Terraform が、deploy は Wrangler が管理する。
   - ADR-0005: [Cloudflare Workers Static Assets を採用し、基盤を Terraform、deploy を Wrangler が管理する](0005-workers-terraform-wrangler-boundary.md)
-- カタログは、`design.fukuemon.dev` に置いている。
-  - ADR-0021: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](0021-ui-components-and-catalog.md)
 - 訪問者のアカウントを持たないので、サイトが持つ訪問者のデータは、訪問者のブラウザに保存したデータだけである。
   - ADR-0008: [読者の identity を前提とする機能を作らず、バックエンドを持たない](0008-no-reader-identity.md)
 - プレイグラウンドは、訪問者がブラウザの中で使う複数のツール（コードと SQL の実行環境、キャンバス、スライドのエディタ）を提供する。最初のツールは、コードと SQL の実行環境である。キャンバスとスライドのエディタを、後から追加する。訪問者が作ったファイル、図、スライドは、訪問者のブラウザに保存する。
@@ -47,8 +45,7 @@ fukuemon.dev のドメインの下に、サイトのほかに、複数のアプ�
 | ------------------------------ | ----------------------------------------------------------------------------- | ------------ |
 | `fukuemon.dev`                 | トップ、記事、シリーズ、プレイグラウンドの一覧のページ                        | 無い         |
 | プレイグラウンドのサブドメイン | プレイグラウンドの全てのツール                                                | 1、2、3      |
-| `design.fukuemon.dev`          | カタログ                                                                      | 3            |
-| `docs.fukuemon.dev`            | ドキュメントサイト                                                            | 2 と 3       |
+| `docs.fukuemon.dev`            | ドキュメントサイトとカタログ（ADR-0087）                                      | 2 と 3       |
 | `go-sandbox.fukuemon.dev`      | プレイグラウンドの Go のコードを動かす sandbox の iframe の文書（ADR-0085）   | 1 と 2       |
 | `shell.fukuemon.dev`           | プレイグラウンドのシェルの外への HTTP の中継と、distro のイメージ（ADR-0086） | 2            |
 
@@ -117,7 +114,7 @@ fukuemon.dev の全体には、cross-origin isolation のヘッダを返さな�
 
 ### Negative
 
-- Worker が、サイト、プレイグラウンド、カタログ、ドキュメントサイトに、Go の sandbox とシェルの中継を足して 6 つになる。
+- Worker が、サイト、プレイグラウンド、ドキュメントサイトに、Go の sandbox とシェルの中継を足して 5 つになる。
 - プレイグラウンドの Worker は、パスごとに違うヘッダを返す。ヘッダの設定を誤ると、isolation を求めるツールが起動しないか、iframe を読み込むツールが動かない。
 - isolation を求めるツールと、別の origin のページを iframe で読み込むツールは、同じ画面に並べられない。ツールを移るときは、ページを読み込み直す。
 - isolation を求める実行環境を埋め込む記事では、CORP を返さない外部のリソースがブロックされる。

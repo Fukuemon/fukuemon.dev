@@ -1,9 +1,9 @@
 # apps/docs-site
 
 設計の文書（PRD、Design Doc、ADR）を Zensical でビルドし、`docs.fukuemon.dev` の Worker（`fukuemon-dev-docs`）から配信する。
-決めたことと理由は ADR-0032 にある。
+決めたことと理由は ADR-0087 にある。
 
-- ADR-0032: [ドキュメントサイトを Zensical でビルドし、custom domain だけで配信する](../../docs/adr/0032-docs-site-zensical.md)
+- ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md)
 
 ## 構成
 
@@ -61,4 +61,4 @@ Worker がまだ無いときは、deploy-docs workflow を `workflow_dispatch` �
 2. `curl -sI https://fukuemon-dev-docs.<アカウントの workers.dev のサブドメイン>.workers.dev` を実行し、ドキュメントサイトの HTML が返らないことを確認する。返るステータスコードは未確認である。
 3. バージョンごとの URL（`https://<バージョンの ID の先頭 8 文字>-fukuemon-dev-docs.<サブドメイン>.workers.dev`）にも、`curl -sI` を実行する。バージョンの ID は `wrangler deployments list` で出る。
 
-- ADR-0032: [custom domain だけで配信する](../../docs/adr/0032-docs-site-zensical.md#2-custom-domain-だけで配信する)
+- ADR-0087: [custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md#2-custom-domain-だけで配信する)

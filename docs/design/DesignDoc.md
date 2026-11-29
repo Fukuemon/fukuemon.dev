@@ -172,7 +172,7 @@ ADR-0031: [サブドメインに分ける規則](../adr/0031-subdomains-and-work
 | `docs.fukuemon.dev`   | ドキュメントサイト                             | 誰でも。検索の結果に載せるかを決めるまで、検索エンジンにインデックスさせない |
 
 ドキュメントサイトのビルドの方法と、公開する URL は、次の ADR にある。  
-ADR-0032: [ドキュメントサイトを Zensical でビルドし、custom domain だけで配信する](../adr/0032-docs-site-zensical.md)
+ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../adr/0087-docs-site-with-catalog.md)
 
 ### URL の構成
 
@@ -367,7 +367,7 @@ ADR-0082: [トップと記事とプレイグラウンドの一覧の画面全体
 ### 配信
 
 deploy と apply の条件は [context/operations.md](../../context/operations.md#deployment-conditions) にある。  
-ドキュメントサイトの deploy の条件は、[ADR-0032](../adr/0032-docs-site-zensical.md) にある。
+ドキュメントサイトの deploy の条件は、[ADR-0087](../adr/0087-docs-site-with-catalog.md) にある。
 
 ### 検証
 

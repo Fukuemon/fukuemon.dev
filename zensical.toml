@@ -1,4 +1,4 @@
-# ドキュメントサイトの設定 (ADR-0032)。文書の置き場は context/project.yml の docs とそろえる
+# ドキュメントサイトの設定 (ADR-0087)。文書の置き場は context/project.yml の docs とそろえる
 [project]
 site_name = "fukuemon.dev の設計の文書"
 docs_dir = "docs"

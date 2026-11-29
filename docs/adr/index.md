@@ -25,12 +25,12 @@ ADR の規則は、[README.md](README.md) にある。
 
 ## 配信の基盤
 
-| ADR                                                              | 題                                                                                         |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [ADR-0005](0005-workers-terraform-wrangler-boundary.md)          | Cloudflare Workers Static Assets を採用し、基盤を Terraform、deploy を Wrangler が管理する |
-| [ADR-0031](0031-subdomains-and-workers.md)                       | サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる        |
-| [ADR-0032](0032-docs-site-zensical.md)                           | ドキュメントサイトを Zensical でビルドし、custom domain だけで配信する                     |
-| [ADR-0084](0084-deploy-site-on-check-success-without-preview.md) | 本番の Worker を develop の check の成功で deploy し、プレビューの Worker を置かない       |
+| ADR                                                              | 題                                                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [ADR-0005](0005-workers-terraform-wrangler-boundary.md)          | Cloudflare Workers Static Assets を採用し、基盤を Terraform、deploy を Wrangler が管理する         |
+| [ADR-0031](0031-subdomains-and-workers.md)                       | サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる                |
+| [ADR-0084](0084-deploy-site-on-check-success-without-preview.md) | 本番の Worker を develop の check の成功で deploy し、プレビューの Worker を置かない               |
+| [ADR-0087](0087-docs-site-with-catalog.md)                       | ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する |
 
 ## 書体、トークン、コンポーネント
 
@@ -112,8 +112,8 @@ flowchart TB
   subgraph infra["配信の基盤"]
     A0005["ADR-0005"]
     A0031["ADR-0031"]
-    A0032["ADR-0032"]
     A0084["ADR-0084"]
+    A0087["ADR-0087"]
   end
   subgraph design["書体、トークン、コンポーネント"]
     A0075["ADR-0075"]
@@ -177,13 +177,13 @@ flowchart TB
   A0003 --> A0002
   A0007 --> A0017
   A0031 --> A0005
-  A0031 --> A0021
   A0031 --> A0008
-  A0032 --> A0031
-  A0032 --> A0029
-  A0032 --> A0021
-  A0032 --> A0005
-  A0032 --> A0001
+  A0087 --> A0031
+  A0087 --> A0029
+  A0087 --> A0021
+  A0087 --> A0005
+  A0087 --> A0001
+  A0087 --> A0084
   A0084 --> A0031
   A0084 --> A0005
   A0075 --> A0034
@@ -359,6 +359,7 @@ flowchart TB
 | ADR-0020   | トークンを、DADS の値をコピーしたプリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、ライトとダークをセマンティックトークンで切り替える | ADR-0024                                                 |
 | ADR-0023   | 個性として和の感じを残し、見出しを明朝にし、主の色を緑にする                                                                                                 | ADR-0075（主の色は ADR-0024）                            |
 | ADR-0025   | 挿絵を、トークンの色で描く版画風の図柄に作り替える                                                                                                           | ADR-0026                                                 |
+| ADR-0032   | ドキュメントサイトを Zensical でビルドし、custom domain だけで配信する                                                                                       | ADR-0087                                                 |
 | ADR-0035   | HTTP の流れとコンソールを、実行環境の中の Node の preload とプレビューのスクリプトで記録する                                                                 | ADR-0054                                                 |
 | ADR-0036   | DB の記事は PGlite を単体で動かし、Node から同じ DB を使う記事は、実行環境の中の PGlite を HTTP で使う                                                       | ADR-0053                                                 |
 | ADR-0037   | Go のコードを、Yaegi のインタプリタの WASM で動かす                                                                                                          | ADR-0085（AI の操作で読み込む時期は ADR-0063）           |
@@ -397,6 +398,8 @@ flowchart TB
 | ADR-0073 | `SplitPane` の仕切りのフォーカスの輪を、仕切りの内側に引く                                 | ADR-0079 |
 | ADR-0005 | 本番の Worker の deploy workflow を、切り替えまで手で起動したときだけ動かす                | ADR-0084 |
 | ADR-0031 | 切り替えまでのプレビューの Worker と、本番の Worker の手動の deploy                        | ADR-0084 |
+| ADR-0021 | カタログを、サイトと別の Worker に置き、`design.fukuemon.dev` で公開する                   | ADR-0087 |
+| ADR-0031 | `design.fukuemon.dev` に、カタログを置く                                                   | ADR-0087 |
 | ADR-0085 | プレビューから Go のサーバーへのリクエストを、WebContainers の中の受け口とページで中継する | ADR-0048 |
 | ADR-0049 | 記事の iframe の URL のパス（`/node/?project=…`）                                          | ADR-0046 |
 | ADR-0031 | 1 つのページに、複数のツールを置かない                                                     | ADR-0046 |
