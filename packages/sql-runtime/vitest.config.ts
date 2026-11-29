@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    // constraint: GitHub Actions のランナーでは、ファイルで最初の PGlite.create が 6.4 秒かかるため、上限をその約 3 倍にする(出典: https://github.com/Fukuemon/fukuemon.dev/issues/317)
+    // constraint: GitHub Actions のランナーでは、ファイルで最初に PGlite を作るテストと beforeAll が 7 秒近くかかるため、上限をその約 3 倍にする(出典: https://github.com/Fukuemon/fukuemon.dev/issues/317)
     testTimeout: 20_000,
     hookTimeout: 20_000,
     coverage: {
