@@ -6,7 +6,6 @@ status: stable
 governs:
   - infra/
   - apps/web/wrangler.jsonc
-  - packages/ui/wrangler.jsonc
   - apps/playground/wrangler.jsonc
   - apps/docs-site/wrangler.jsonc
 verified_commit: 93d21baeb77b38b94145b8c174b0229c9d0752fe
@@ -47,9 +46,6 @@ flowchart TD
     dmanual["運用者が develop から手動で起動"] --> ci
     ci -->|"deploy 用の token"| wd["wrangler deploy"]
     wd --> worker["Worker script + assets"]
-    check --> cci["deploy-catalog workflow"]
-    cci -->|"deploy 用の token"| cwd["wrangler deploy（packages/ui）"]
-    cwd --> catalog["カタログの Worker + assets"]
     check --> pci["deploy-playground workflow"]
     pci -->|"deploy 用の token"| pwd["wrangler deploy（apps/playground）"]
     pwd --> playground["プレイグラウンドの Worker + assets"]
@@ -90,7 +86,7 @@ zone は Terraform で作らない。
 Cloudflare Registrar がドメインを取得したときに作った zone を、`zone.tf` の `import` ブロックが、state にまだないときに取り込む。  
 `cloudflare_zone` には `prevent_destroy` を付ける。
 
-`cloudflare_workers_custom_domain` が、サイトの apex、カタログの `design`、プレイグラウンドの `play`、ドキュメントサイトの `docs` のレコードを管理するので、DNS のレコードは書かない。
+`cloudflare_workers_custom_domain` が、サイトの apex、プレイグラウンドの `play`、ドキュメントサイトの `docs` のレコードを管理するので、DNS のレコードは書かない。
 
 ### state backend
 
@@ -126,36 +122,33 @@ state の key に scope を含める（`cloudflare/main/terraform.tfstate`）。
 - `infra/bootstrap/provider.tf`、`r2_state_bucket.tf`、`vars.tf`: state 用のバケット
 - `infra/cloudflare/provider.tf`: provider と state backend
 - `infra/cloudflare/zone.tf`: zone の取り込み
-- `infra/cloudflare/workers_domain.tf`: Workers の custom domain。サイトの apex（`site`）、カタログの `design.<zone>`（`catalog`）、プレイグラウンドの `play.<zone>`（`playground`）、ドキュメントサイトの `docs.<zone>`（`docs`）
-- `infra/cloudflare/vars.tf`: 変数。Worker の名前の `worker_name`、`catalog_worker_name`、`playground_worker_name`、`docs_worker_name` を持つ。ほかに `account_id`、`zone_id`、`zone_name` を持つ。
+- `infra/cloudflare/workers_domain.tf`: Workers の custom domain。サイトの apex（`site`）、プレイグラウンドの `play.<zone>`（`playground`）、ドキュメントサイトの `docs.<zone>`（`docs`）
+- `infra/cloudflare/vars.tf`: 変数。Worker の名前の `worker_name`、`playground_worker_name`、`docs_worker_name` を持つ。ほかに `account_id`、`zone_id`、`zone_name` を持つ。
 - `apps/web/wrangler.jsonc`: サイトの Worker の設定。`workers_dev` と `preview_urls` を切り、`<zone>` の apex だけで公開する
-- `packages/ui/wrangler.jsonc`: カタログの Worker の設定。`workers_dev` と `preview_urls` を切り、`design.<zone>` だけで公開する
 - `apps/playground/wrangler.jsonc`: プレイグラウンドの Worker の設定。`workers_dev` と `preview_urls` を切り、`play.<zone>` だけで公開する
 - `apps/docs-site/wrangler.jsonc`: ドキュメントサイトの Worker の設定。`workers_dev` と `preview_urls` を切り、`docs.<zone>` だけで公開する
 
 変数の値は、手元では各ディレクトリの `terraform.tfvars` に置き、commit しない。  
 CI では、apply の workflow が、`TF_VAR_account_id`、`TF_VAR_zone_id`、`TF_VAR_zone_name` を渡す。  
 値は secret と variable から取る。  
-`worker_name`、`catalog_worker_name`、`playground_worker_name`、`docs_worker_name` と、bootstrap の `location` はデフォルト値を持つ。
+`worker_name`、`playground_worker_name`、`docs_worker_name` と、bootstrap の `location` はデフォルト値を持つ。
 
 ### 実行するコマンドとチェック
 
 - `pnpm run infra:init`、`infra:plan`、`infra:apply`: `infra/cloudflare/` を対象にする
 - `pnpm run infra:bootstrap:init`、`infra:bootstrap:apply`: `infra/bootstrap/` を対象にする
 - `pnpm run infra:check`: `terraform fmt -check` と `terraform validate` を、backend を無効にして実行する。credential は要らない
-- `pnpm run check:worker-name`: 4 つの Worker の名前が、`wrangler.jsonc` と `vars.tf` で一致するかを確認する。
+- `pnpm run check:worker-name`: 3 つの Worker の名前が、`wrangler.jsonc` と `vars.tf` で一致するかを確認する。
   - `apps/web/wrangler.jsonc` の `name` と `worker_name` のデフォルト値を比べる
-  - `packages/ui/wrangler.jsonc` の `name` と `catalog_worker_name` のデフォルト値を比べる
   - `apps/playground/wrangler.jsonc` の `name` と `playground_worker_name` のデフォルト値を比べる
   - `apps/docs-site/wrangler.jsonc` の `name` と `docs_worker_name` のデフォルト値を比べる
-- `pnpm run check:deploy`: サイト、カタログ、プレイグラウンド、ドキュメントサイトの `wrangler deploy --dry-run` を実行する。カタログは `pnpm run build:storybook` の出力を、プレイグラウンドは `apps/playground` の build の出力を、ドキュメントサイトは `apps/docs-site` の build の出力を読む
-- `pnpm run check:closed-workers-dev`: `scripts/check-closed-workers-dev.sh` を実行する。サイト、カタログ、プレイグラウンドの Worker の `workers_dev` と `preview_urls` が、トップレベルで `false` であることと、`true` の行が無いことを確認する。
+- `pnpm run check:deploy`: サイト、プレイグラウンド、ドキュメントサイトの `wrangler deploy --dry-run` を実行する。プレイグラウンドは `apps/playground` の build の出力を、ドキュメントサイトは `apps/docs-site` の build が並べた出力を読む
+- `pnpm run check:closed-workers-dev`: `scripts/check-closed-workers-dev.sh` を実行する。サイトとプレイグラウンドの Worker の `workers_dev` と `preview_urls` が、トップレベルで `false` であることと、`true` の行が無いことを確認する。
 - `pnpm run check:closed-urls`: `apps/docs-site/scripts/check-closed-urls.sh` を実行する。ドキュメントサイトの Worker の `workers_dev` と `preview_urls` が `false` であることと、`_headers` のすべてのパスに noindex があることを確認する。`wrangler.jsonc` のほかに wrangler の設定ファイル（`wrangler.json`、`.wrangler/deploy/config.json`）が無いことと、`route` と `routes` が無いことも確認する。`package.json` の `deploy` が、引数の無い `wrangler deploy` であることと、`predeploy` と `postdeploy` が無いことも確認する。custom domain は Terraform で作る（ADR-0005）。deploy の workflow は apply を通らないので、Terraform で作った `docs.<zone>` 以外の URL を開く変更を、この確認で止める。deploy-docs workflow も、配信の前にこの確認を実行する
 - check の workflow（`.github/workflows/check.yml`）が、`infra:check` と、上の 4 つを含む `pnpm run check` を実行する
-- workflow は次の 5 つ
+- workflow は次の 4 つ
   - apply: `.github/workflows/apply.yml`
   - deploy: `.github/workflows/deploy.yml`
-  - deploy-catalog: `.github/workflows/deploy-catalog.yml`
   - deploy-playground: `.github/workflows/deploy-playground.yml`
   - deploy-docs: `.github/workflows/deploy-docs.yml`
 

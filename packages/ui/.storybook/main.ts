@@ -17,8 +17,6 @@ const config: StorybookConfig = {
     // 描画のたびに作る source が消え、Show code が story の定義（args）を出すためである
     experimentalCodeExamples: true,
   },
-  // _headers を storybook-static の直下に置き、Workers Static Assets に読ませる
-  staticDirs: ["./public"],
 };
 
 export default config;

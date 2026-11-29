@@ -10,7 +10,7 @@
 
 - 通常の deploy workflow は、push を起点に自動で動き、deploy の範囲に絞った token だけを持つと決めている。
   - ADR-0005: [Cloudflare Workers Static Assets を採用し、基盤を Terraform、deploy を Wrangler が管理する](0005-workers-terraform-wrangler-boundary.md#5-credential-を-2-系統に分ける)
-- カタログ、プレイグラウンド、ドキュメントサイトの Worker は、すでに develop の check の成功で deploy している。
+- プレイグラウンドとドキュメントサイトの Worker は、すでに develop の check の成功で deploy している。
 
 ## Decision
 
@@ -29,7 +29,7 @@
 
 | 選択肢                                                                | 強み                                                  | 弱み                                                                  |
 | --------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
-| **採用:** 本番の Worker を check の成功で deploy し、プレビューを消す | Worker が減る。deploy の契機が 4 つの Worker でそろう | develop の check が成功すると、そのまま本番に出る                     |
+| **採用:** 本番の Worker を check の成功で deploy し、プレビューを消す | Worker が減る。deploy の契機が 3 つの Worker でそろう | develop の check が成功すると、そのまま本番に出る                     |
 | プレビューの Worker を残し、本番の deploy を手動だけにする            | 本番に出る前に、workers.dev の URL で確認できる       | 切り替えの後も、Worker と workflow を保つ。URL を知る人は誰でも開ける |
 | プレビューを、本番の Worker のバージョンごとの URL で公開する         | Worker が増えない                                     | `preview_urls` を開けると、ほかの Worker と閉じ方がそろわない         |
 
@@ -37,8 +37,8 @@
 
 ### Positive
 
-- Worker が、サイト、プレイグラウンド、カタログ、ドキュメントサイトの 4 つになる。
-- 4 つの Worker が、同じ契機で deploy される。
+- Worker が、サイト、プレイグラウンド、ドキュメントサイトの 3 つになる。
+- 3 つの Worker が、同じ契機で deploy される。
 - workers.dev で公開する Worker が無くなる。
 
 ### Negative

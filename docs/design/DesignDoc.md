@@ -64,8 +64,7 @@ ADR-0002: [Content Model の Astro からの独立](../adr/0002-content-model-in
 flowchart TD
     reader["訪問者 (Browser)"] --> site["Worker: fukuemon.dev<br/>Static Assets"]
     reader --> play["Worker: play.fukuemon.dev<br/>Static Assets"]
-    dev["運営者 (Browser)"] --> catalog["Worker: design.fukuemon.dev<br/>Static Assets"]
-    dev --> docsw["Worker: docs.fukuemon.dev<br/>Static Assets"]
+    dev["運営者 (Browser)"] --> docsw["Worker: docs.fukuemon.dev<br/>Static Assets"]
 
     subgraph repo ["fukuemon.dev monorepo"]
         md["記事の原稿 (Markdown)"] --> web["apps/web (Astro)"]
@@ -77,11 +76,10 @@ flowchart TD
     end
 
     web -->|"astro build と wrangler deploy"| site
-    sb -->|"wrangler deploy"| catalog
+    sb -->|"catalog/ に並べる"| ds
     ds -->|"wrangler deploy"| docsw
     infra -->|"terraform apply"| cfbase["Zone / custom domain"]
     cfbase -.-> site
-    cfbase -.-> catalog
     cfbase -.-> docsw
 ```
 
@@ -164,12 +162,11 @@ ADR-0031: [サブドメインに分ける規則](../adr/0031-subdomains-and-work
 ツールは、デフォルトのプロジェクトを開き、訪問者のブラウザに保存した内容があれば、保存した内容で開く。  
 保存の形は、[プレイグラウンドの Design Doc の「保存」](../../apps/playground/DesignDoc.md#保存) にある。
 
-| ホスト名              | 置くもの                                       | アクセスできる人                                                             |
-| --------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| `fukuemon.dev`        | トップ、記事、シリーズ、プレイグラウンドの一覧 | 誰でも                                                                       |
-| `play.fukuemon.dev`   | プレイグラウンドの全てのツール                 | 誰でも                                                                       |
-| `design.fukuemon.dev` | カタログ                                       | 誰でも                                                                       |
-| `docs.fukuemon.dev`   | ドキュメントサイト                             | 誰でも。検索の結果に載せるかを決めるまで、検索エンジンにインデックスさせない |
+| ホスト名            | 置くもの                                       | アクセスできる人                                                             |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| `fukuemon.dev`      | トップ、記事、シリーズ、プレイグラウンドの一覧 | 誰でも                                                                       |
+| `play.fukuemon.dev` | プレイグラウンドの全てのツール                 | 誰でも                                                                       |
+| `docs.fukuemon.dev` | ドキュメントサイトと、`catalog/` のカタログ    | 誰でも。検索の結果に載せるかを決めるまで、検索エンジンにインデックスさせない |
 
 ドキュメントサイトのビルドの方法と、公開する URL は、次の ADR にある。  
 ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../adr/0087-docs-site-with-catalog.md)

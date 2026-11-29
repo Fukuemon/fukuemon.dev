@@ -1,7 +1,7 @@
 # Contributing
 
 変更をマージするまでの手順を書く。
-基盤の apply、Storybook の起動と公開、トークンの生成は、それぞれのディレクトリの `README.md` にある。
+基盤の apply、ドキュメントサイトとカタログの公開、Storybook の起動、トークンの生成は、それぞれのディレクトリの `README.md` にある。
 README の一覧は [ディレクトリごとの手順](#ディレクトリごとの手順) にある。
 
 ## Prerequisites
@@ -132,7 +132,7 @@ gitGraph
 ディレクトリの中のコードを直す手順と、そのディレクトリのものを配信する手順は、ディレクトリの `README.md` にある。
 
 - [infra/README.md](infra/README.md): Terraform で Cloudflare の基盤を作る手順と、apply の手順
-- [apps/docs-site/README.md](apps/docs-site/README.md): ドキュメントサイトのビルドと、初めて公開する手順
-- [packages/ui/README.md](packages/ui/README.md): Storybook の起動、デザインシステムのチェック、トークンの生成、カタログの配信
+- [apps/docs-site/README.md](apps/docs-site/README.md): ドキュメントサイトとカタログのビルドと、初めて公開する手順
+- [packages/ui/README.md](packages/ui/README.md): Storybook の起動、デザインシステムのチェック、トークンの生成
 
 配信してよい条件と、credential の置き場は、[context/operations.md](context/operations.md) にある。

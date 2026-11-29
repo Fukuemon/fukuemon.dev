@@ -25,7 +25,7 @@ SQL のツールは、cross-origin isolation を求めない。
 そのため、この記事は、cross-origin isolation のヘッダを返さない。
 Node の記事と違い、別の origin の画像を置ける。
 
-![カタログのアイコン](https://design.fukuemon.dev/favicon.svg)
+![カタログのアイコン](https://docs.fukuemon.dev/catalog/favicon.svg)
 
 上の画像は、`Cross-Origin-Resource-Policy` を返さない別の origin の画像である。
 ボタンを押した後も、画像は表示されたまま残る。

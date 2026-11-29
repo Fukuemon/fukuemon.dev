@@ -1,0 +1,34 @@
+/* サイトの色を、tokens.gen.css のセマンティックトークンに当てる。
+   テーマは配色ごとの値を [data-md-color-scheme][data-md-color-primary] に書くので、同じ詳細度で後から上書きする */
+:root,
+[data-md-color-scheme][data-md-color-primary] {
+  --md-primary-fg-color: var(--fd-color-primary);
+  --md-primary-fg-color--light: var(--fd-color-primary);
+  --md-primary-fg-color--dark: var(--fd-color-primary-hover);
+  --md-accent-fg-color: var(--fd-color-primary-hover);
+  --md-accent-fg-color--transparent: var(--fd-color-primary-surface);
+  --md-typeset-a-color: var(--fd-color-link);
+  --md-default-fg-color: var(--fd-color-text);
+  --md-default-bg-color: var(--fd-color-surface);
+}
+
+/* 本文の幅を広げ、表と埋め込んだモックを広く見せる */
+.md-grid {
+  max-width: 80rem;
+}
+
+/* 画面仕様書に埋め込むモック。高さは screens/_common/embed-mock.js が中身に合わせる */
+iframe.mock {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 480px;
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+}
+
+a.mock-open {
+  display: inline-block;
+  margin: 4px 0 16px;
+  font-size: 0.85em;
+}
