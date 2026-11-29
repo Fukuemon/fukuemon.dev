@@ -95,17 +95,20 @@ ADR-0002: [Content Model の Astro からの独立](../docs/adr/0002-content-mod
 
 `apps/playground`、`packages/sql-runtime`、`packages/go-runtime`、`packages/node-runtime` には、分岐、関数、行、文のカバレッジ 90% を求める。  
 `packages/playground-project` には、100% を求める。  
-`apps/playground` の対象は、`src/**/*.ts` のうちテストのファイルを除いたものである。React のコンポーネントと、各ツールの `main.tsx`（`.tsx`）は、対象に入れない。  
-`packages/go-runtime` の対象は、`src/index.ts`、`src/worker/runner.ts`、`src/worker/guard.ts`、`src/worker/parts.ts` の 4 つである。  
-`packages/node-runtime` の対象は、`src/**/*.ts` と、DB のプロセスのスクリプトを束ねる Vite のプラグインの `vite.ts` である。テストのファイルと、テスト用の実装を置く `src/test/` は除く。  
+`apps/playground` の対象は、`src/**/*.ts` のうちテストのファイルを除いたものである。  
+React のコンポーネントと、各ツールの `main.tsx`（`.tsx`）は、対象に入れない。  
+`packages/go-runtime` は、`src/index.ts`、`src/worker/runner.ts`、`src/worker/guard.ts`、`src/worker/parts.ts` の 4 つを対象にする。  
+`packages/node-runtime` は、`src/**/*.ts` と、DB のプロセスのスクリプトを束ねる Vite の plugin の `vite.ts` を対象にする。  
+`packages/node-runtime` のテストのファイルと、テスト用の実装を置く `src/test/` は除く。  
+`packages/node-runtime` の DB のプロセスのスクリプト `src/guest/db-server.ts` も、対象に入れない。  
+`src/guest/db-server.ts` は、実行環境の中の Node でだけ動くためである。  
 `packages/sql-runtime` と `packages/go-runtime` の `src/worker/index.ts` と `src/worker/worker.ts` は、対象に入れない。  
 2 つは `Worker` と `import.meta.url` を使い、Node では動かないためである。2 つのファイルは、テストする `database.ts` と `handler.ts`（`go-runtime` では `runner.ts`、`guard.ts`、`parts.ts`）を呼ぶだけにする。  
 `packages/go-runtime` の `test` の script は、Vitest の後に `go test` を実行するので、`mise.toml` の Go が要る。  
 `packages/node-runtime` の `src/webcontainer/index.ts` と `src/index.ts` は、対象に入れない。  
 WebContainers はブラウザでしか動かないためである。  
 `src/webcontainer/` のうち、WebContainers を動かさない処理（初期ファイルを mount に渡すツリーの形にする `tree.ts`）は、別のファイルに分けて対象に入れる。  
-`src/webcontainer/index.ts` と `src/index.ts` の動きは、ブラウザでの動作確認で確認する。  
-DB のプロセスのスクリプト `src/guest/db-server.ts` も、対象に入れない。実行環境の中の Node でだけ動くためである。
+`src/webcontainer/index.ts` と `src/index.ts` の動きは、ブラウザでの動作確認で確認する。
 
 E2E を足すのは、ビルドは通るが表示の意味が誤っているケースだけにする。  
 静的なサイトなので、ビルドが通れば大半のページは出る。  
