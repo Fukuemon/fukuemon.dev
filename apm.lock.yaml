@@ -674,6 +674,156 @@ dependencies:
     hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
 - repo_url: fukuemon/agent-harness
   materialization_repo_url: Fukuemon/agent-harness
+  name: diagrams
+  host: github.com
+  resolved_commit: 91b17c34923c896e57ff67fb895c743f612c1711
+  resolved_ref: diagrams-v0.1.0
+  version: 0.1.0
+  virtual_path: packages/diagrams
+  is_virtual: true
+  package_type: marketplace_plugin
+  deployed_files:
+  - .agents/skills/draw-architecture-diagram
+  - .agents/skills/draw-architecture-diagram/LICENSE
+  - .agents/skills/draw-architecture-diagram/SKILL.md
+  - .agents/skills/draw-architecture-diagram/references/icons/octicons/LICENSE
+  - .agents/skills/draw-architecture-diagram/references/icons/octicons/git-pull-request-24.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/octicons/issue-opened-24.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/octicons/workflow-24.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/LICENSE
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/ban.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/book.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/bulb.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/circle-check.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/circle-dot.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/eye-check.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/file-text.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/folder-code.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/gavel.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/git-pull-request.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/list-check.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/messages.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/plug.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/robot.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/square-plus.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/stack-2.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/tool.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/user-check.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/user.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/versions.svg
+  - .agents/skills/draw-architecture-diagram/references/icons/tabler/webhook.svg
+  - .agents/skills/draw-architecture-diagram/references/styles.md
+  - .agents/skills/draw-architecture-diagram/scripts/render-drawio-svg.mjs
+  - .agents/skills/draw-architecture-diagram/scripts/render-drawio-svg.test.mjs
+  - .claude/skills/draw-architecture-diagram
+  - .claude/skills/draw-architecture-diagram/LICENSE
+  - .claude/skills/draw-architecture-diagram/SKILL.md
+  - .claude/skills/draw-architecture-diagram/references/icons/octicons/LICENSE
+  - .claude/skills/draw-architecture-diagram/references/icons/octicons/git-pull-request-24.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/octicons/issue-opened-24.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/octicons/workflow-24.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/LICENSE
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/ban.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/book.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/bulb.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/circle-check.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/circle-dot.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/eye-check.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/file-text.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/folder-code.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/gavel.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/git-pull-request.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/list-check.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/messages.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/plug.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/robot.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/square-plus.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/stack-2.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/tool.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/user-check.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/user.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/versions.svg
+  - .claude/skills/draw-architecture-diagram/references/icons/tabler/webhook.svg
+  - .claude/skills/draw-architecture-diagram/references/styles.md
+  - .claude/skills/draw-architecture-diagram/scripts/render-drawio-svg.mjs
+  - .claude/skills/draw-architecture-diagram/scripts/render-drawio-svg.test.mjs
+  deployed_file_hashes:
+    .agents/skills/draw-architecture-diagram/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+    .agents/skills/draw-architecture-diagram/SKILL.md: sha256:ad324d3644ffd625bf7fa6191215487faa1c2c15f2b375c73e39a610a5f37dd1
+    .agents/skills/draw-architecture-diagram/references/icons/octicons/LICENSE: sha256:da259c8bd0de62713ccdcf88910aebca810644f98c2c912bad814fc79ea778df
+    .agents/skills/draw-architecture-diagram/references/icons/octicons/git-pull-request-24.svg: sha256:a56ba81845813fb1b2480985082d8484cc485a7db7e7ae07b0f9b1c8fe85e8a7
+    .agents/skills/draw-architecture-diagram/references/icons/octicons/issue-opened-24.svg: sha256:11481e51af155e6ea622b4ef3081a48cc90547da04bf3866152e719a817f6613
+    .agents/skills/draw-architecture-diagram/references/icons/octicons/workflow-24.svg: sha256:31d362f1d9058cc83142a88c190024d7ba7c8df5d6ed3992674e97f90a23781f
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/LICENSE: sha256:b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/ban.svg: sha256:6397bee6c13fc647fa58eb4767318d695cc15c96dcadb978e99446b1cd5ac06c
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/book.svg: sha256:4dabc6cd2e625790912e4e77d39488fdb9a13a7bd18f87e0b50c45f4f5d10dd5
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/bulb.svg: sha256:ecbb1219b1f096468aaeaf5095e71dadc75e37f23c5f91fb535c9cd2aa74095a
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/circle-check.svg: sha256:321fb0a26939c8bb1674e8a62c90d0538db23cbb9c46d4c1cce25e0ea313d5bd
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/circle-dot.svg: sha256:44b5b6f22bd53a7422198ae011439d8121ec764f5ddf58f501c3f364dc638230
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/eye-check.svg: sha256:73036dc2085348f87013371e18c0c149728fca26ffe5a44edd31497578ee1b62
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/file-text.svg: sha256:12e8c1a05fe3c14fb9f44e98145afa96c14ee0d9dddfdd69b75c53c31486cae8
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/folder-code.svg: sha256:76c50c6b10c21b4ba8609403d176ba8d7c2309c86e61afa47e7ae04848503eb2
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/gavel.svg: sha256:436f9a4f4fa13f8e3b7c3ba7264ad5ae77dd3eb8722616baa3003ab729549e26
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/git-pull-request.svg: sha256:a72bba78e0d8df365fdf51a3a8c4bd41ed8e7d03666272d4ce2e139f72796253
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/list-check.svg: sha256:d096b8a4a329dfef6a5325d1789860536bdadf9896a9189a60fcf594813d77a5
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/messages.svg: sha256:226648ac88ba158762e9e5bea6bfe737dc30ff4deaec8660f9e6040de03e0707
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/plug.svg: sha256:ace95e5abc99d5f7853add8245e54a5d7fa25e883cb46da8584c3c1e6af644e3
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/robot.svg: sha256:0912894bf1fd7cd62a2da7cebac5035b1e4bab9d91a7d0b840356940c01c2c8c
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/square-plus.svg: sha256:dcf1a26d76bd90aaa677b83a76eed9b0b345ff692a3d4e867a6d4d621718daf8
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/stack-2.svg: sha256:729d3e264f4e2e9670cd86f4531141baa78eb94e975198228a8167c8a1eb0572
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/tool.svg: sha256:1f7ac05376f788c16ac9d2569e232e8bebc2603a5d53a90f0d411cdaf9a166bc
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/user-check.svg: sha256:a34aa215ef1c916cb14db3531f3f0279bfae714836e1dbbcd7f3454b789845c0
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/user.svg: sha256:89eb991dd629ba6ad556608bf70528de1e1ca7801a3c9d5566d4f1506e4404c6
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/versions.svg: sha256:2496ad1c182b3d8a22bfe18eca5a76c58ab03304326b36b3185d6a7ff371307b
+    .agents/skills/draw-architecture-diagram/references/icons/tabler/webhook.svg: sha256:33ceaedee708efd3a5d5fe77b9c5623160de98dff43b9de18642fe0912ce34c1
+    .agents/skills/draw-architecture-diagram/references/styles.md: sha256:9a00c99b9a095173efb12c52df0674c6599fae5bf64882771923f6c252fac671
+    .agents/skills/draw-architecture-diagram/scripts/render-drawio-svg.mjs: sha256:b5c8f827ac74a267bd671b8eeb045ea38184dbbd9523c1b35bba8cff6f621c71
+    .agents/skills/draw-architecture-diagram/scripts/render-drawio-svg.test.mjs: sha256:d17561181c136983a4e99dade243b7ce69bc7822393e531291a61c932f3c1612
+    .claude/skills/draw-architecture-diagram/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+    .claude/skills/draw-architecture-diagram/SKILL.md: sha256:ad324d3644ffd625bf7fa6191215487faa1c2c15f2b375c73e39a610a5f37dd1
+    .claude/skills/draw-architecture-diagram/references/icons/octicons/LICENSE: sha256:da259c8bd0de62713ccdcf88910aebca810644f98c2c912bad814fc79ea778df
+    .claude/skills/draw-architecture-diagram/references/icons/octicons/git-pull-request-24.svg: sha256:a56ba81845813fb1b2480985082d8484cc485a7db7e7ae07b0f9b1c8fe85e8a7
+    .claude/skills/draw-architecture-diagram/references/icons/octicons/issue-opened-24.svg: sha256:11481e51af155e6ea622b4ef3081a48cc90547da04bf3866152e719a817f6613
+    .claude/skills/draw-architecture-diagram/references/icons/octicons/workflow-24.svg: sha256:31d362f1d9058cc83142a88c190024d7ba7c8df5d6ed3992674e97f90a23781f
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/LICENSE: sha256:b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/ban.svg: sha256:6397bee6c13fc647fa58eb4767318d695cc15c96dcadb978e99446b1cd5ac06c
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/book.svg: sha256:4dabc6cd2e625790912e4e77d39488fdb9a13a7bd18f87e0b50c45f4f5d10dd5
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/bulb.svg: sha256:ecbb1219b1f096468aaeaf5095e71dadc75e37f23c5f91fb535c9cd2aa74095a
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/circle-check.svg: sha256:321fb0a26939c8bb1674e8a62c90d0538db23cbb9c46d4c1cce25e0ea313d5bd
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/circle-dot.svg: sha256:44b5b6f22bd53a7422198ae011439d8121ec764f5ddf58f501c3f364dc638230
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/eye-check.svg: sha256:73036dc2085348f87013371e18c0c149728fca26ffe5a44edd31497578ee1b62
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/file-text.svg: sha256:12e8c1a05fe3c14fb9f44e98145afa96c14ee0d9dddfdd69b75c53c31486cae8
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/folder-code.svg: sha256:76c50c6b10c21b4ba8609403d176ba8d7c2309c86e61afa47e7ae04848503eb2
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/gavel.svg: sha256:436f9a4f4fa13f8e3b7c3ba7264ad5ae77dd3eb8722616baa3003ab729549e26
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/git-pull-request.svg: sha256:a72bba78e0d8df365fdf51a3a8c4bd41ed8e7d03666272d4ce2e139f72796253
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/list-check.svg: sha256:d096b8a4a329dfef6a5325d1789860536bdadf9896a9189a60fcf594813d77a5
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/messages.svg: sha256:226648ac88ba158762e9e5bea6bfe737dc30ff4deaec8660f9e6040de03e0707
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/plug.svg: sha256:ace95e5abc99d5f7853add8245e54a5d7fa25e883cb46da8584c3c1e6af644e3
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/robot.svg: sha256:0912894bf1fd7cd62a2da7cebac5035b1e4bab9d91a7d0b840356940c01c2c8c
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/square-plus.svg: sha256:dcf1a26d76bd90aaa677b83a76eed9b0b345ff692a3d4e867a6d4d621718daf8
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/stack-2.svg: sha256:729d3e264f4e2e9670cd86f4531141baa78eb94e975198228a8167c8a1eb0572
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/tool.svg: sha256:1f7ac05376f788c16ac9d2569e232e8bebc2603a5d53a90f0d411cdaf9a166bc
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/user-check.svg: sha256:a34aa215ef1c916cb14db3531f3f0279bfae714836e1dbbcd7f3454b789845c0
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/user.svg: sha256:89eb991dd629ba6ad556608bf70528de1e1ca7801a3c9d5566d4f1506e4404c6
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/versions.svg: sha256:2496ad1c182b3d8a22bfe18eca5a76c58ab03304326b36b3185d6a7ff371307b
+    .claude/skills/draw-architecture-diagram/references/icons/tabler/webhook.svg: sha256:33ceaedee708efd3a5d5fe77b9c5623160de98dff43b9de18642fe0912ce34c1
+    .claude/skills/draw-architecture-diagram/references/styles.md: sha256:9a00c99b9a095173efb12c52df0674c6599fae5bf64882771923f6c252fac671
+    .claude/skills/draw-architecture-diagram/scripts/render-drawio-svg.mjs: sha256:b5c8f827ac74a267bd671b8eeb045ea38184dbbd9523c1b35bba8cff6f621c71
+    .claude/skills/draw-architecture-diagram/scripts/render-drawio-svg.test.mjs: sha256:d17561181c136983a4e99dade243b7ce69bc7822393e531291a61c932f3c1612
+  content_hash: sha256:34b4b27295efa858e6bcc08521e4992e2ec954621b88d2c376f2e45f68e3a782
+  declared_license: MIT
+  carried_licenses:
+  - path: .apm/skills/draw-architecture-diagram/LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+  - path: skills/draw-architecture-diagram/LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- repo_url: fukuemon/agent-harness
+  materialization_repo_url: Fukuemon/agent-harness
   name: docs
   host: github.com
   resolved_commit: 91b17c34923c896e57ff67fb895c743f612c1711
@@ -1879,6 +2029,294 @@ deployments:
   - fukuemon/agent-harness/packages/verification
   active_owner: fukuemon/agent-harness/packages/verification
   content_hash: sha256:8a285bf8cb0cee2d2e348ae4e4745c3deedebb5a0234c4c6c6b78cdb07ba4010
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:ad324d3644ffd625bf7fa6191215487faa1c2c15f2b375c73e39a610a5f37dd1
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/octicons/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:da259c8bd0de62713ccdcf88910aebca810644f98c2c912bad814fc79ea778df
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/octicons/git-pull-request-24.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:a56ba81845813fb1b2480985082d8484cc485a7db7e7ae07b0f9b1c8fe85e8a7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/octicons/issue-opened-24.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:11481e51af155e6ea622b4ef3081a48cc90547da04bf3866152e719a817f6613
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/octicons/workflow-24.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:31d362f1d9058cc83142a88c190024d7ba7c8df5d6ed3992674e97f90a23781f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/ban.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:6397bee6c13fc647fa58eb4767318d695cc15c96dcadb978e99446b1cd5ac06c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/book.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:4dabc6cd2e625790912e4e77d39488fdb9a13a7bd18f87e0b50c45f4f5d10dd5
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/bulb.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:ecbb1219b1f096468aaeaf5095e71dadc75e37f23c5f91fb535c9cd2aa74095a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/circle-check.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:321fb0a26939c8bb1674e8a62c90d0538db23cbb9c46d4c1cce25e0ea313d5bd
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/circle-dot.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:44b5b6f22bd53a7422198ae011439d8121ec764f5ddf58f501c3f364dc638230
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/eye-check.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:73036dc2085348f87013371e18c0c149728fca26ffe5a44edd31497578ee1b62
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/file-text.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:12e8c1a05fe3c14fb9f44e98145afa96c14ee0d9dddfdd69b75c53c31486cae8
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/folder-code.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:76c50c6b10c21b4ba8609403d176ba8d7c2309c86e61afa47e7ae04848503eb2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/gavel.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:436f9a4f4fa13f8e3b7c3ba7264ad5ae77dd3eb8722616baa3003ab729549e26
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/git-pull-request.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:a72bba78e0d8df365fdf51a3a8c4bd41ed8e7d03666272d4ce2e139f72796253
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/list-check.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:d096b8a4a329dfef6a5325d1789860536bdadf9896a9189a60fcf594813d77a5
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/messages.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:226648ac88ba158762e9e5bea6bfe737dc30ff4deaec8660f9e6040de03e0707
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/plug.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:ace95e5abc99d5f7853add8245e54a5d7fa25e883cb46da8584c3c1e6af644e3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/robot.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:0912894bf1fd7cd62a2da7cebac5035b1e4bab9d91a7d0b840356940c01c2c8c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/square-plus.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:dcf1a26d76bd90aaa677b83a76eed9b0b345ff692a3d4e867a6d4d621718daf8
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/stack-2.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:729d3e264f4e2e9670cd86f4531141baa78eb94e975198228a8167c8a1eb0572
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/tool.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:1f7ac05376f788c16ac9d2569e232e8bebc2603a5d53a90f0d411cdaf9a166bc
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/user-check.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:a34aa215ef1c916cb14db3531f3f0279bfae714836e1dbbcd7f3454b789845c0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/user.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:89eb991dd629ba6ad556608bf70528de1e1ca7801a3c9d5566d4f1506e4404c6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/versions.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:2496ad1c182b3d8a22bfe18eca5a76c58ab03304326b36b3185d6a7ff371307b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/icons/tabler/webhook.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:33ceaedee708efd3a5d5fe77b9c5623160de98dff43b9de18642fe0912ce34c1
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/references/styles.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:9a00c99b9a095173efb12c52df0674c6599fae5bf64882771923f6c252fac671
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/scripts/render-drawio-svg.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:b5c8f827ac74a267bd671b8eeb045ea38184dbbd9523c1b35bba8cff6f621c71
+- kind: project-relative
+  target: claude
+  value: .claude/skills/draw-architecture-diagram/scripts/render-drawio-svg.test.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:d17561181c136983a4e99dade243b7ce69bc7822393e531291a61c932f3c1612
 - kind: project-relative
   target: claude
   value: .claude/skills/playwright-capture
@@ -4102,6 +4540,294 @@ deployments:
   - fukuemon/agent-harness/packages/verification
   active_owner: fukuemon/agent-harness/packages/verification
   content_hash: sha256:8a285bf8cb0cee2d2e348ae4e4745c3deedebb5a0234c4c6c6b78cdb07ba4010
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:ad324d3644ffd625bf7fa6191215487faa1c2c15f2b375c73e39a610a5f37dd1
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/octicons/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:da259c8bd0de62713ccdcf88910aebca810644f98c2c912bad814fc79ea778df
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/octicons/git-pull-request-24.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:a56ba81845813fb1b2480985082d8484cc485a7db7e7ae07b0f9b1c8fe85e8a7
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/octicons/issue-opened-24.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:11481e51af155e6ea622b4ef3081a48cc90547da04bf3866152e719a817f6613
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/octicons/workflow-24.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:31d362f1d9058cc83142a88c190024d7ba7c8df5d6ed3992674e97f90a23781f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/ban.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:6397bee6c13fc647fa58eb4767318d695cc15c96dcadb978e99446b1cd5ac06c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/book.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:4dabc6cd2e625790912e4e77d39488fdb9a13a7bd18f87e0b50c45f4f5d10dd5
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/bulb.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:ecbb1219b1f096468aaeaf5095e71dadc75e37f23c5f91fb535c9cd2aa74095a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/circle-check.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:321fb0a26939c8bb1674e8a62c90d0538db23cbb9c46d4c1cce25e0ea313d5bd
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/circle-dot.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:44b5b6f22bd53a7422198ae011439d8121ec764f5ddf58f501c3f364dc638230
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/eye-check.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:73036dc2085348f87013371e18c0c149728fca26ffe5a44edd31497578ee1b62
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/file-text.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:12e8c1a05fe3c14fb9f44e98145afa96c14ee0d9dddfdd69b75c53c31486cae8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/folder-code.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:76c50c6b10c21b4ba8609403d176ba8d7c2309c86e61afa47e7ae04848503eb2
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/gavel.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:436f9a4f4fa13f8e3b7c3ba7264ad5ae77dd3eb8722616baa3003ab729549e26
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/git-pull-request.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:a72bba78e0d8df365fdf51a3a8c4bd41ed8e7d03666272d4ce2e139f72796253
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/list-check.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:d096b8a4a329dfef6a5325d1789860536bdadf9896a9189a60fcf594813d77a5
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/messages.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:226648ac88ba158762e9e5bea6bfe737dc30ff4deaec8660f9e6040de03e0707
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/plug.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:ace95e5abc99d5f7853add8245e54a5d7fa25e883cb46da8584c3c1e6af644e3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/robot.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:0912894bf1fd7cd62a2da7cebac5035b1e4bab9d91a7d0b840356940c01c2c8c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/square-plus.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:dcf1a26d76bd90aaa677b83a76eed9b0b345ff692a3d4e867a6d4d621718daf8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/stack-2.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:729d3e264f4e2e9670cd86f4531141baa78eb94e975198228a8167c8a1eb0572
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/tool.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:1f7ac05376f788c16ac9d2569e232e8bebc2603a5d53a90f0d411cdaf9a166bc
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/user-check.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:a34aa215ef1c916cb14db3531f3f0279bfae714836e1dbbcd7f3454b789845c0
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/user.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:89eb991dd629ba6ad556608bf70528de1e1ca7801a3c9d5566d4f1506e4404c6
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/versions.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:2496ad1c182b3d8a22bfe18eca5a76c58ab03304326b36b3185d6a7ff371307b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/icons/tabler/webhook.svg
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:33ceaedee708efd3a5d5fe77b9c5623160de98dff43b9de18642fe0912ce34c1
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/references/styles.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:9a00c99b9a095173efb12c52df0674c6599fae5bf64882771923f6c252fac671
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/scripts/render-drawio-svg.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:b5c8f827ac74a267bd671b8eeb045ea38184dbbd9523c1b35bba8cff6f621c71
+- kind: project-relative
+  target: codex
+  value: .agents/skills/draw-architecture-diagram/scripts/render-drawio-svg.test.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/diagrams
+  active_owner: fukuemon/agent-harness/packages/diagrams
+  content_hash: sha256:d17561181c136983a4e99dade243b7ce69bc7822393e531291a61c932f3c1612
 - kind: project-relative
   target: codex
   value: .agents/skills/playwright-capture

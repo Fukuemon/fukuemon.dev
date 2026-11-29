@@ -104,6 +104,8 @@ apm_modules/
 /.claude/skills/setup-process/
 /.claude/skills/setup-prose/
 /.codex/hooks/coding/
+/.agents/skills/draw-architecture-diagram/
+/.claude/skills/draw-architecture-diagram/
 packages/go-runtime/wasm/
 packages/e2e/tests/evidence/
 
