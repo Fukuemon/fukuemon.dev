@@ -1,5 +1,5 @@
 ---
-import { career, links, roles } from "../../data/profile";
+import { career, likes, links, roles } from "../../data/profile";
 import avatar from "./avatar.webp";
 
 const section = "max-w-body border-t border-border py-8 first:border-t-0 first:pt-0";
@@ -33,7 +33,7 @@ const row = "border-t border-border py-2";
               )
             }
           </ul>
-          <p>好み：妻、甘いもの、運動、自然、</p>
+          <p>好み：{likes.join("、")}</p>
         </div>
       </div>
       {/* -ms-2.5 は、押せる範囲の中央に置いた 24px のアイコンの左端を、文の左端に揃える量である。ふつうのページは (44 - 24) / 2、庭は (60 - 24) / 2 - 8 で、どちらも 10px になる。庭の 60px と -8px の理由は DesignDoc.md の「和紙の文」にある */}
