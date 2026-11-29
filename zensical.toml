@@ -36,6 +36,15 @@ language = "ja"
 # 本文はシステムフォントで組む。テーマの既定は Google Fonts の欧文の書体を読み、日本語の字形を持たない
 font = false
 
+# tokens.gen.css は OS の配色の設定で暗い値に替わる。テーマの配色も OS の設定に合わせ、暗いときの見出しの帯やコードの地を明るいままにしない
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+
 [project.markdown_extensions.pymdownx.superfences]
 custom_fences = [
   { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },

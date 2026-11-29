@@ -27,6 +27,7 @@
 - カタログは、サイトの `catalog/` に並べ、ナビゲーションの「デザインシステム」の「カタログ」から開く。
 - ナビゲーションは `docs/.nav.yml` で組む。ADR は、`adr` のディレクトリを指す項目で全てを並べる。最後の `"*"` が、`.nav.yml` に書いていない文書を並べる。
 - Design Doc とデザインシステムの文書を足すときは、`docs/.nav.yml` に足す。`docs/` の外に置く文書は、`docs/design/` にシンボリックリンクを置き、`zensical.toml` の `watch` にも足す。
+- テーマの配色は、OS の配色の設定に合わせて明るいものと暗いものを替える。トークンの CSS が、OS の設定で暗い値に替わるためである。
 - サイトの色は、`docs/stylesheets/extra.css` がデザインシステムのトークンに当てる。`docs/stylesheets/tokens.gen.css` は、`packages/ui/src/tokens/tokens.gen.css` を指すシンボリックリンクである。Zensical は `docs/` の外のファイルを読まないためである。
 
 ## ビルドする

@@ -1,5 +1,7 @@
-/* サイトの色を、tokens.gen.css のセマンティックトークンに当てる */
-:root {
+/* サイトの色を、tokens.gen.css のセマンティックトークンに当てる。
+   テーマは配色ごとの値を [data-md-color-scheme][data-md-color-primary] に書くので、同じ詳細度で後から上書きする */
+:root,
+[data-md-color-scheme][data-md-color-primary] {
   --md-primary-fg-color: var(--fd-color-primary);
   --md-primary-fg-color--light: var(--fd-color-primary);
   --md-primary-fg-color--dark: var(--fd-color-primary-hover);

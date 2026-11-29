@@ -96,8 +96,13 @@ Zensical の出力は、組み立てのスクリプトが並べるものの 1 �
 ## Verification
 
 - カタログの custom domain を消した後に、`design.fukuemon.dev` の DNS レコードと証明書が残らないかは未確認である。消した後に返る応答（名前の解決の失敗か 404 か）も未確認である。
-- `catalog/` の下だけ `Content-Security-Policy` の値を替える `_headers` の書き方が、Workers の静的なアセットで使えるかは未確認である。移す順の 1 で確認する。
-- Storybook の出力を `catalog/` の下に置いて開けるかは未確認である。移す順の 1 で確認する。
+- `catalog/` の下だけ `Content-Security-Policy` の値を替える `_headers` の書き方は、`wrangler dev --local` で使えた（2026-11-29、wrangler 4.127.1）。
+  - `/catalog/*` に `! Content-Security-Policy` と `Content-Security-Policy: frame-ancestors 'self'` を書いた。
+  - `/catalog/` の下のページは `frame-ancestors 'self'` の 1 つだけを返し、`/` と `/PRD/` は `frame-ancestors 'none'` と `X-Robots-Tag: noindex` を返した。
+  - 本番の `docs.fukuemon.dev` での確認は未確認である。
+- Storybook の出力を `catalog/` の下に置いて開けることは、`wrangler dev --local` で確認した（2026-11-29、Storybook 10.6.3）。
+  - Chromium で `/catalog/` を開き、Docs のページと story のページ（`?path=/story/<story の id>`）が、iframe の中に描かれた。
+  - 本番の `docs.fukuemon.dev` での確認は未確認である。
 
 ## Considered Options
 
