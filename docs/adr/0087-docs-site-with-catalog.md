@@ -95,14 +95,25 @@ Zensical の出力は、組み立てのスクリプトが並べるものの 1 �
 
 ## Verification
 
-- カタログの custom domain を消した後に、`design.fukuemon.dev` の DNS レコードと証明書が残らないかは未確認である。消した後に返る応答（名前の解決の失敗か 404 か）も未確認である。
+- 移す順の 1 は、develop の befdaef5 の deploy-docs の成功で確認した（2026-11-29）。
+  - run: [deploy-docs](https://github.com/Fukuemon/fukuemon.dev/actions/runs/46256840840)
+  - `https://docs.fukuemon.dev/` は 200 を返した。`https://docs.fukuemon.dev/catalog/` は 200 で、Storybook のカタログを返した。
 - `catalog/` の下だけ `Content-Security-Policy` の値を替える `_headers` の書き方は、`wrangler dev --local` で使えた（2026-11-29、wrangler 4.127.1）。
   - `/catalog/*` に `! Content-Security-Policy` と `Content-Security-Policy: frame-ancestors 'self'` を書いた。
   - `/catalog/` の下のページは `frame-ancestors 'self'` の 1 つだけを返し、`/` と `/PRD/` は `frame-ancestors 'none'` と `X-Robots-Tag: noindex` を返した。
-  - 本番の `docs.fukuemon.dev` での確認は未確認である。
+  - 本番の `/catalog/` は、上の deploy-docs の後に、`Content-Security-Policy: frame-ancestors 'self'` を返した（2026-11-29）。本番の `/` と `/PRD/` のヘッダは未確認である。
 - Storybook の出力を `catalog/` の下に置いて開けることは、`wrangler dev --local` で確認した（2026-11-29、Storybook 10.6.3）。
   - Chromium で `/catalog/` を開き、Docs のページと story のページ（`?path=/story/<story の id>`）が、iframe の中に描かれた。
-  - 本番の `docs.fukuemon.dev` での確認は未確認である。
+  - 本番で、story のページが iframe の中に描かれるかは未確認である。
+- 移す順の 3 は、Terraform の apply の workflow で確認した（2026-11-29）。
+  - `mode=plan` の結果は `0 to add, 0 to change, 1 to destroy` だった。消すのは `cloudflare_workers_custom_domain.catalog`（`design.fukuemon.dev`）だけだった。
+    - run: [plan](https://github.com/Fukuemon/fukuemon.dev/actions/runs/46257639321)
+  - `mode=apply` の結果は `Apply complete! Resources: 0 added, 0 changed, 1 destroyed.` だった。
+    - run: [apply](https://github.com/Fukuemon/fukuemon.dev/actions/runs/46257726755)
+  - apply の後（2026-11-29T11:33Z ごろ）、`curl` で `design.fukuemon.dev` を開くと `Could not resolve host` で、名前を解決できなかった。`docs.fukuemon.dev/` と `docs.fukuemon.dev/catalog/` は 200 を返した。
+  - `design.fukuemon.dev` の証明書が残らないかは未確認である。
+- 移す順の 5 は、`wrangler delete --name fukuemon-dev-design` で確認した（2026-11-29）。
+  - 消した後、`wrangler deployments list` は `This Worker does not exist on your account`（code 10007）を返した。
 
 ## Considered Options
 
