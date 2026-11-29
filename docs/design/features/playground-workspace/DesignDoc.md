@@ -91,6 +91,7 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 | シェルから WebContainers           | ゲストの HTTP の接続を TCP のまま vsock でページに渡し、WebContainers の relay がポートにつなぐ                                                                                |
 | WebContainers からシェル           | WebContainers の vmbridge が HTTP のリクエストを 1 行にし、ページが `vm.fetch` でゲストに送る                                                                                  |
 
+- SQL のペイン、Go、Node のコードから PGlite への要求は、ページの 1 つのキューに通し、1 つずつ渡す。トランザクションの途中は、同じ接続の要求だけを通す（[ADR-0053](../../../adr/0053-pglite-database-in-playground.md) の Decision 1）。
 - つなぎの決定は、[ADR-0048](../../../adr/0048-runtime-interfaces-and-bridges.md) の Decision 5 にある。
 
 ### 起動と読み込みの順
@@ -143,11 +144,11 @@ sequenceDiagram
 
 ワークスペースは、訪問者のブラウザの IndexedDB に、3 つの状態を保存する。
 
-| 状態              | 置き場                    | 書く処理                                         | ADR                                                                        |
-| ----------------- | ------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------- |
-| 訪問者のファイル  | 埋め込みの ID ごとの DB   | 保存の操作                                       | [ADR-0077](../../../adr/0077-save-visitor-files.md)                        |
-| DB                | PGlite の `idb://` の DB  | SQL のペイン、Go の `database/sql`、Node の `pg` | [ADR-0053](../../../adr/0053-pglite-database-in-playground.md)             |
-| VM の持続ディスク | unkernel のデータディスク | ゲストの書き込み。シェルのペインのボタンで消す   | [ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md) |
+| 状態              | 置き場                                        | 書く処理                                                                               | ADR                                                                        |
+| ----------------- | --------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 訪問者のファイル  | 埋め込みの ID ごとの DB                       | 保存の操作                                                                             | [ADR-0077](../../../adr/0077-save-visitor-files.md)                        |
+| DB                | 埋め込みの ID ごとの PGlite の `idb://` の DB | SQL のペイン、Go の `database/sql`、Node の `pg`。SQL のペインの操作で初期の状態に戻す | [ADR-0053](../../../adr/0053-pglite-database-in-playground.md)             |
+| VM の持続ディスク | unkernel のデータディスク                     | ゲストの書き込み。シェルのペインのボタンで消す                                         | [ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md) |
 
 - Go のプログラムの Web Worker は、sandbox の opaque な origin で動くので、どの DB も開けない。DB には、ページの PGlite を通して届く。
 - 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[ADR-0031](../../../adr/0031-subdomains-and-workers.md)）。

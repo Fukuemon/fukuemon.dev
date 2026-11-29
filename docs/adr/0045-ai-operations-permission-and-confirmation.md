@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（Decision 2 に、ワークスペースを 1 つのツールとして数えることを足す）
+承認（Decision 2 に、ワークスペースを 1 つのツールとして数えることを足す。Decision 4 の、SQL を実行する操作に確認を出さない理由を、DB を保存する形に合わせて直す）
 
 ## Context
 
@@ -17,7 +17,7 @@ AI のエージェントが、プレイグラウンドのツールを操作で�
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
 - WebContainers は、訪問者のコードを `webcontainer-api.io` の origin で動かす。訪問者の Node のコードは、`play.fukuemon.dev` に保存したデータに届かない。記事には、ツールのページを iframe で埋め込む。
   - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
-- SQL だけを動かすツールは、PGlite を Web Worker で動かす。SQL だけを動かすツールは、DB の中身を保存しない。Web Worker を作り直すと、DB は初期の状態に戻る。保存するのは、入力欄の SQL だけである。
+- ワークスペースは、PGlite をページの Web Worker で 1 つ動かし、SQL のペイン、Go、Node のコードで共有する。DB は、埋め込みの ID ごとに IndexedDB に保存する。SQL のペインに、DB を初期の状態に戻す操作を置く。
   - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)
@@ -79,7 +79,7 @@ AI のエージェントがスライドを書き換えるたびに、確認が�
 
 次の操作も、確認なしで実行する。
 
-- SQL を実行する操作。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB の中身は保存されず、Web Worker を作り直すと初期の状態に戻るためである。
+- SQL を実行する操作。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB は訪問者のブラウザの中だけにあり、SQL のペインの操作で初期の状態に戻せるためである。
 - Go のファイルを書く操作。Node の実行環境のファイルを書く操作も、確認を出さない。
 - Go を実行する操作と、テストを実行する操作。動かす Go のコードが、ページの `localStorage` と IndexedDB を読み書きできないようにしたうえで、確認を出さない。
   - 読み書きできないようにする手段は、ADR-0085 が決めている。
