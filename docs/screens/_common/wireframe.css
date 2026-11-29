@@ -136,13 +136,13 @@ body {
   text-decoration: underline;
 }
 
-.wf-btn[aria-disabled="true"] {
+.wf-btn[aria-disabled='true'] {
   opacity: 0.4;
 }
 
 /* 送信中のボタン。文字の前に回転の印を出す */
 .wf-btn--busy::before {
-  content: "";
+  content: '';
   width: 12px;
   height: 12px;
   border: 2px solid currentcolor;
@@ -178,7 +178,7 @@ body {
 }
 
 .wf-error::before {
-  content: "! ";
+  content: '! ';
 }
 
 .wf-tabs {
@@ -199,7 +199,7 @@ body {
 }
 
 .wf-tab.is-active,
-.wf-tab[aria-selected="true"] {
+.wf-tab[aria-selected='true'] {
   background: var(--wf-surface);
   color: var(--wf-ink);
   font-weight: 700;
@@ -212,7 +212,7 @@ body {
 }
 
 .wf-check::before {
-  content: "";
+  content: '';
   flex: none;
   width: 14px;
   height: 14px;
@@ -288,7 +288,7 @@ body {
 }
 
 .wf-loading::before {
-  content: "";
+  content: '';
   width: 28px;
   height: 28px;
   border: 3px solid var(--wf-fill-strong);
@@ -324,7 +324,7 @@ body {
 }
 
 .wf-undecided::before {
-  content: "未解決の論点: ";
+  content: '未解決の論点: ';
   color: var(--wf-ink);
   font-weight: 700;
 }
@@ -464,7 +464,7 @@ body {
   margin-left: 32px;
 }
 
-.wf-site-header [aria-current="page"] {
+.wf-site-header [aria-current='page'] {
   font-weight: 700;
   text-decoration: underline;
 }
@@ -530,7 +530,7 @@ body {
 }
 
 .wf-radio::before {
-  content: "";
+  content: '';
   flex: none;
   width: 14px;
   height: 14px;
@@ -568,7 +568,7 @@ body {
 }
 
 .wf-search::before {
-  content: "";
+  content: '';
   width: 12px;
   height: 12px;
   border: 2px solid var(--wf-muted);
@@ -823,7 +823,7 @@ body {
 }
 
 .wf-more__toggle::after {
-  content: "";
+  content: '';
   width: 6px;
   height: 6px;
   border-right: 1.5px solid currentcolor;
@@ -831,7 +831,7 @@ body {
   transform: translateY(-2px) rotate(45deg);
 }
 
-.wf-more__toggle[aria-expanded="true"]::after {
+.wf-more__toggle[aria-expanded='true']::after {
   transform: translateY(1px) rotate(-135deg);
 }
 

@@ -21,120 +21,120 @@
  * checkbox と radio の aria-checked を is-on に合わせる。tabindex="-1" の要素と、button、a、input には付けない。
  * 表示を変えたら、mock.js の mockRefresh() で印を置き直す。
  */
-(() => {
-  const ACTION = "[data-go], [data-toggle], [data-choice], [data-open], [data-close]";
-  const screen = document.querySelector(".screen");
+;(() => {
+  const ACTION = '[data-go], [data-toggle], [data-choice], [data-open], [data-close]'
+  const screen = document.querySelector('.screen')
 
-  const NATIVE = "button, a[href], input, select, textarea";
-  const FOCUSABLE = `${NATIVE}, [tabindex]:not([tabindex="-1"])`;
+  const NATIVE = 'button, a[href], input, select, textarea'
+  const FOCUSABLE = `${NATIVE}, [tabindex]:not([tabindex="-1"])`
 
   function isVisible(el) {
-    if (el.getClientRects().length === 0) return false;
-    return !el.checkVisibility || el.checkVisibility({ visibilityProperty: true });
+    if (el.getClientRects().length === 0) return false
+    return !el.checkVisibility || el.checkVisibility({ visibilityProperty: true })
   }
 
   function syncChecked(el) {
-    if (["checkbox", "radio"].includes(el.getAttribute("role")))
-      el.setAttribute("aria-checked", String(el.classList.contains("is-on")));
+    if (['checkbox', 'radio'].includes(el.getAttribute('role')))
+      el.setAttribute('aria-checked', String(el.classList.contains('is-on')))
   }
 
   for (const el of screen.querySelectorAll(ACTION)) {
-    if (el.matches(NATIVE)) continue;
-    if (!el.hasAttribute("tabindex")) el.tabIndex = 0;
-    if (el.tabIndex < 0 || el.hasAttribute("role")) continue;
-    if (el.hasAttribute("data-toggle")) el.setAttribute("role", "checkbox");
-    else if (el.dataset.choice) el.setAttribute("role", "radio");
-    else el.setAttribute("role", "button");
-    syncChecked(el);
+    if (el.matches(NATIVE)) continue
+    if (!el.hasAttribute('tabindex')) el.tabIndex = 0
+    if (el.tabIndex < 0 || el.hasAttribute('role')) continue
+    if (el.hasAttribute('data-toggle')) el.setAttribute('role', 'checkbox')
+    else if (el.dataset.choice) el.setAttribute('role', 'radio')
+    else el.setAttribute('role', 'button')
+    syncChecked(el)
   }
 
   function go(path) {
-    const url = new URL(path, location.href);
-    const { view, markers, testids, fit } = document.body.dataset;
-    const params = new URLSearchParams();
-    if (view) params.set("view", view);
-    if (markers === "off") params.set("markers", "off");
-    if (testids === "on") params.set("testids", "on");
-    if (fit === "off") params.set("fit", "off");
-    url.search = params.toString();
-    location.assign(url);
+    const url = new URL(path, location.href)
+    const { view, markers, testids, fit } = document.body.dataset
+    const params = new URLSearchParams()
+    if (view) params.set('view', view)
+    if (markers === 'off') params.set('markers', 'off')
+    if (testids === 'on') params.set('testids', 'on')
+    if (fit === 'off') params.set('fit', 'off')
+    url.search = params.toString()
+    location.assign(url)
   }
 
   function panels(name) {
-    return screen.querySelectorAll(`[data-panel="${CSS.escape(name)}"]`);
+    return screen.querySelectorAll(`[data-panel="${CSS.escape(name)}"]`)
   }
 
   function openers(panel) {
-    return [...screen.querySelectorAll(`[data-open="${CSS.escape(panel.dataset.panel)}"]`)];
+    return [...screen.querySelectorAll(`[data-open="${CSS.escape(panel.dataset.panel)}"]`)]
   }
 
   /** wireframe.css が、幅 768px 以上で data-panel-wide の panel に --wf-panel-wide を置く */
   function isWide(panel) {
-    return getComputedStyle(panel).getPropertyValue("--wf-panel-wide").trim() === "1";
+    return getComputedStyle(panel).getPropertyValue('--wf-panel-wide').trim() === '1'
   }
 
   function syncExpanded(panel) {
-    const isOpen = panel.classList.contains("is-open");
-    const isCollapsed = panel.dataset.panelWide === "collapse" && isWide(panel);
+    const isOpen = panel.classList.contains('is-open')
+    const isCollapsed = panel.dataset.panelWide === 'collapse' && isWide(panel)
     for (const opener of openers(panel))
-      opener.setAttribute("aria-expanded", String(isCollapsed ? !isOpen : isOpen));
+      opener.setAttribute('aria-expanded', String(isCollapsed ? !isOpen : isOpen))
   }
 
   function syncAllExpanded() {
-    for (const panel of screen.querySelectorAll("[data-panel]")) syncExpanded(panel);
+    for (const panel of screen.querySelectorAll('[data-panel]')) syncExpanded(panel)
   }
 
   /** panel を開閉する。moveFocus が false なら、フォーカスを動かさない */
   function setPanel(panel, isOpen, moveFocus = true) {
-    panel.classList.toggle("is-open", isOpen);
-    syncExpanded(panel);
+    panel.classList.toggle('is-open', isOpen)
+    syncExpanded(panel)
     // data-panel-wide の panel は、幅 768px 以上では形を切り替えるだけで外を覆わないので、印を隠さない
-    if (panel.hasAttribute("data-panel-modal"))
-      coverMarkers(panel, isOpen && isVisible(panel) && !isWide(panel));
+    if (panel.hasAttribute('data-panel-modal'))
+      coverMarkers(panel, isOpen && isVisible(panel) && !isWide(panel))
     const target =
       isOpen && !isWide(panel)
         ? [...panel.querySelectorAll(FOCUSABLE)].find(isVisible)
-        : openers(panel).find(isVisible);
-    if (moveFocus) target?.focus();
+        : openers(panel).find(isVisible)
+    if (moveFocus) target?.focus()
   }
 
   /** 開いた panel の外の要素の data-m を data-m-covered に移し、閉じたら戻す */
   function coverMarkers(panel, isCovered) {
-    for (const el of screen.querySelectorAll("[data-m], [data-m-covered]")) {
-      if (panel.contains(el)) continue;
+    for (const el of screen.querySelectorAll('[data-m], [data-m-covered]')) {
+      if (panel.contains(el)) continue
       if (isCovered && el.dataset.m) {
-        el.dataset.mCovered = el.dataset.m;
-        delete el.dataset.m;
+        el.dataset.mCovered = el.dataset.m
+        delete el.dataset.m
       } else if (!isCovered && el.dataset.mCovered) {
-        el.dataset.m = el.dataset.mCovered;
-        delete el.dataset.mCovered;
+        el.dataset.m = el.dataset.mCovered
+        delete el.dataset.mCovered
       }
     }
   }
 
   function act(el) {
-    if (el.getAttribute("aria-disabled") === "true") return;
+    if (el.getAttribute('aria-disabled') === 'true') return
     if (el.dataset.go) {
-      go(el.dataset.go);
-      return;
+      go(el.dataset.go)
+      return
     }
-    if (el.hasAttribute("data-toggle")) {
-      el.classList.toggle("is-on");
-      syncChecked(el);
+    if (el.hasAttribute('data-toggle')) {
+      el.classList.toggle('is-on')
+      syncChecked(el)
     }
     if (el.dataset.choice) {
       for (const other of screen.querySelectorAll(
         `[data-choice="${CSS.escape(el.dataset.choice)}"]`,
       )) {
-        other.classList.toggle("is-on", other === el);
-        syncChecked(other);
+        other.classList.toggle('is-on', other === el)
+        syncChecked(other)
       }
     }
     if (el.dataset.open)
       for (const panel of panels(el.dataset.open))
-        setPanel(panel, !panel.classList.contains("is-open"));
-    if (el.dataset.close) for (const panel of panels(el.dataset.close)) setPanel(panel, false);
-    mockRefresh();
+        setPanel(panel, !panel.classList.contains('is-open'))
+    if (el.dataset.close) for (const panel of panels(el.dataset.close)) setPanel(panel, false)
+    mockRefresh()
   }
 
   /**
@@ -142,49 +142,49 @@
    * 外を押して閉じるとき（except があるとき）は、押した要素に移ったフォーカスを開くボタンへ戻さない
    */
   function dismissPanels(except) {
-    let closed = false;
-    for (const panel of screen.querySelectorAll("[data-panel-dismiss].is-open")) {
-      const name = CSS.escape(panel.dataset.panel);
-      if (except?.closest(`[data-panel="${name}"], [data-open="${name}"]`)) continue;
-      setPanel(panel, false, !except);
-      closed = true;
+    let closed = false
+    for (const panel of screen.querySelectorAll('[data-panel-dismiss].is-open')) {
+      const name = CSS.escape(panel.dataset.panel)
+      if (except?.closest(`[data-panel="${name}"], [data-open="${name}"]`)) continue
+      setPanel(panel, false, !except)
+      closed = true
     }
-    if (closed) mockRefresh();
-    return closed;
+    if (closed) mockRefresh()
+    return closed
   }
 
-  screen.addEventListener("click", (event) => {
-    dismissPanels(event.target);
-    const el = event.target.closest(ACTION);
-    if (!el) return;
+  screen.addEventListener('click', (event) => {
+    dismissPanels(event.target)
+    const el = event.target.closest(ACTION)
+    if (!el) return
     // a の href への移動は、go() が付ける search params を落とすので止める
-    if (el.matches("a[href]")) event.preventDefault();
-    act(el);
-  });
+    if (el.matches('a[href]')) event.preventDefault()
+    act(el)
+  })
 
-  screen.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const el = event.target.closest(ACTION);
-    if (!el || el !== event.target) return;
-    event.preventDefault();
-    act(el);
-  });
+  screen.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    const el = event.target.closest(ACTION)
+    if (!el || el !== event.target) return
+    event.preventDefault()
+    act(el)
+  })
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    if (dismissPanels()) return;
-    const el = [...screen.querySelectorAll("[data-escape]")].find(isVisible);
-    if (el) act(el);
-  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return
+    if (dismissPanels()) return
+    const el = [...screen.querySelectorAll('[data-escape]')].find(isVisible)
+    if (el) act(el)
+  })
 
   // mock.js が先にデバイスの幅を変えるので、変えた後の幅で aria-expanded を置き直す
-  document.querySelector(".mock-toolbar").addEventListener("click", (event) => {
-    if (!event.target.closest("[data-view-name]")) return;
-    const open = screen.querySelectorAll("[data-panel].is-open");
-    for (const panel of open) setPanel(panel, false);
-    syncAllExpanded();
-    if (open.length > 0) mockRefresh();
-  });
+  document.querySelector('.mock-toolbar').addEventListener('click', (event) => {
+    if (!event.target.closest('[data-view-name]')) return
+    const open = screen.querySelectorAll('[data-panel].is-open')
+    for (const panel of open) setPanel(panel, false)
+    syncAllExpanded()
+    if (open.length > 0) mockRefresh()
+  })
 
-  syncAllExpanded();
-})();
+  syncAllExpanded()
+})()

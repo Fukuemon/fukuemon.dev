@@ -58,9 +58,7 @@ body {
   border-radius: 11px;
   background: #d6336c;
   color: #fff;
-  font:
-    700 12px / 1 system-ui,
-    sans-serif;
+  font: 700 12px / 1 system-ui, sans-serif;
   box-shadow: 0 0 0 2px #fff;
 }
 
@@ -69,17 +67,15 @@ body {
   border-radius: 4px;
   background: rgb(0 0 0 / 0.75);
   color: #fff;
-  font:
-    11px / 1.4 ui-monospace,
-    monospace;
+  font: 11px / 1.4 ui-monospace, monospace;
   white-space: nowrap;
 }
 
-body:not([data-markers="on"]) .markers {
+body:not([data-markers='on']) .markers {
   display: none;
 }
 
-body:not([data-testids="on"]) .marker__testid {
+body:not([data-testids='on']) .marker__testid {
   display: none;
 }
 
@@ -88,7 +84,7 @@ body:not([data-testids="on"]) .marker__testid {
   cursor: pointer;
 }
 
-.screen [aria-disabled="true"] {
+.screen [aria-disabled='true'] {
   cursor: default;
 }
 
@@ -105,9 +101,7 @@ body:not([data-testids="on"]) .marker__testid {
   padding: 8px 16px;
   border-top: 1px solid #d0d0d0;
   background: #fafafa;
-  font:
-    13px / 1.4 system-ui,
-    sans-serif;
+  font: 13px / 1.4 system-ui, sans-serif;
 }
 
 .mock-toolbar__views {
@@ -124,7 +118,7 @@ body:not([data-testids="on"]) .marker__testid {
   cursor: pointer;
 }
 
-.mock-toolbar button[aria-pressed="true"] {
+.mock-toolbar button[aria-pressed='true'] {
   border-color: #333;
   background: #333;
   color: #fff;
