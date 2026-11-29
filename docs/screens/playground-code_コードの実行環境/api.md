@@ -1,0 +1,93 @@
+# playground-code API との対応
+
+[コードの実行環境](index.md) の項目と、画面の型の項目、API の項目の対応。画面を作る人と、仕様と実装を照らす人が読む。
+画面は実装の前で、画面の型はまだ無い。
+
+## 値の対応
+
+| 要素名             | 表示する値                           | 画面の型の項目 | API の項目 |
+| ------------------ | ------------------------------------ | -------------- | ---------- |
+| プロジェクトの名前 | プロジェクトの名前                   |                |            |
+| 保存の状態         | 保存の状態の文言                     |                |            |
+| ファイルの一覧     | プロジェクトのファイルとディレクトリ |                |            |
+| URL の入力欄       | プレビューで開いている URL           |                |            |
+| 結果の表           | 最後に実行した SQL の結果            |                |            |
+| 結果の行数         | 結果の全体の行の数と、切ったかどうか |                |            |
+| ER 図              | DB のテーブル、列、外部キー          |                |            |
+
+## 条件の対応
+
+| 条件                                                 | 判定に使う値 | テスト |
+| ---------------------------------------------------- | ------------ | ------ |
+| 訪問者が、このプロジェクトのファイルを保存している。 |              |        |
+| npm install が終わっている。                         |              |        |
+
+## 要素の testid
+
+| 要素名                             | testid                               |
+| ---------------------------------- | ------------------------------------ |
+| 初期の状態に戻す                   | `playground-code-reset`              |
+| 保存の状態                         | `playground-code-save-status`        |
+| 保存の状態のヘルプ                 | `playground-code-help`               |
+| 保存の状態のヘルプの説明           | `playground-code-help-text`          |
+| 実行                               | `playground-code-run`                |
+| ファイルの一覧                     | `playground-code-files`              |
+| ファイルのタブ                     | `playground-code-file-tabs`          |
+| エディタ                           | `playground-code-editor`             |
+| 起動の進み                         | `playground-code-booting`            |
+| 実行待ちの案内                     | `playground-code-waiting-run`        |
+| パネルのタブ                       | `playground-code-panel-tabs`         |
+| 実行環境を起動し直す               | `playground-code-restart`            |
+| ログ                               | `playground-code-log`                |
+| 再読み込み                         | `playground-code-reload`             |
+| URL の入力欄                       | `playground-code-url`                |
+| 別のタブで開く                     | `playground-code-open-tab`           |
+| プレビュー                         | `playground-code-preview`            |
+| SQL の入力欄                       | `playground-code-sql-input`          |
+| SQL を実行                         | `playground-code-sql-run`            |
+| DB を初期の状態に戻す              | `playground-code-db-reset`           |
+| 結果の表                           | `playground-code-sql-result`         |
+| 結果の行数                         | `playground-code-sql-count`          |
+| 1 ページの行の数                   | `playground-code-sql-page-size`      |
+| ページ送り                         | `playground-code-sql-pager`          |
+| ER 図                              | `playground-code-er`                 |
+| シェルの説明                       | `playground-code-shell-description`  |
+| 持続ディスクを消す                 | `playground-code-disk-clear`         |
+| シェル                             | `playground-code-shell`              |
+| ビルドのエラー                     | `playground-code-build-error`        |
+| キャンセル                         | `playground-code-dialog-cancel`      |
+| 初期の状態に戻す確認               | `playground-code-reset-dialog`       |
+| ダイアログの初期の状態に戻す       | `playground-code-reset-confirm`      |
+| DB を初期の状態に戻す確認          | `playground-code-db-reset-dialog`    |
+| ダイアログの DB を初期の状態に戻す | `playground-code-db-reset-confirm`   |
+| 持続ディスクを消す確認             | `playground-code-disk-clear-dialog`  |
+| ダイアログの持続ディスクを消す     | `playground-code-disk-clear-confirm` |
+| プロジェクトが見つからないことの文 | `playground-code-not-found`          |
+| 一覧へのリンク                     | `playground-code-list-link`          |
+| ツールバー                         | `playground-code-toolbar`            |
+| 下のタブ                           | `playground-code-mobile-tabs`        |
+| メニュー                           | `playground-code-menu`               |
+| メニューの初期の状態に戻す         | `playground-code-menu-reset`         |
+| メニューの実行環境を起動し直す     | `playground-code-menu-restart`       |
+| メニューの保存の状態のヘルプ       | `playground-code-menu-help`          |
+| ファイルを選ぶ                     | `playground-code-file-picker`        |
+| ファイルの一覧のドロワー           | `playground-code-file-drawer`        |
+| 閉じる                             | `playground-code-file-drawer-close`  |
+| ターミナルの切り替え               | `playground-code-terminal-switch`    |
+| SQL の切り替え                     | `playground-code-sql-switch`         |
+
+## API の操作
+
+| operationId | 使う場面 |
+| ----------- | -------- |
+
+なし。
+画面は、operationId を持つ API を呼ばない。
+プロジェクトの JSON の読み込みと、実行環境の操作は、[プレイグラウンドのコードの実行環境の Design Doc](../../design/features/playground-code/DesignDoc.md) にある。
+
+## 状態と失敗の要因
+
+| 状態                       | 出す文                                                                           | 要因                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| プロジェクトが見つからない | 「プロジェクトが見つかりません。プレイグラウンドの一覧から開き直してください。」 | プロジェクトの JSON の `fetch` が 404 を返す                                                         |
+| プロジェクトが見つからない | 「プロジェクトを読み込めませんでした。」                                         | プロジェクトの JSON の `fetch` が 404 以外で失敗するか、届かないか、読んだ JSON が schema に合わない |

@@ -138,7 +138,7 @@ flowchart TD
 - [UI](../../packages/ui/DesignDoc.md): トークン、コンポーネント、カタログ
 - [トップの庭](../../apps/web/src/features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯
 - [プレイグラウンド](../../apps/playground/DesignDoc.md): アプリの構成、パス、実行環境のインターフェース、プロジェクトと保存の形
-- [プレイグラウンドのワークスペース](features/playground-workspace/DesignDoc.md): ペインと実行環境の対応、origin と配信、要求の流れ、起動と読み込みの順、状態とコードの置き場
+- [プレイグラウンドのコードの実行環境](features/playground-code/DesignDoc.md): ペインと実行環境の対応、origin と配信、要求の流れ、起動と読み込みの順、状態とコードの置き場
 - [キャンバス](features/canvas/DesignDoc.md): ツールのパス、保存する図の形、図の一覧、記事の図の置き場と書き方
 - [スライド](features/slides/DesignDoc.md): エディタのパスと画面、テーマとテンプレート、`@fukuemon/slides` の関数、公開するスライドのビルドとページ送り
 - [基盤](../../infra/DesignDoc.md): Terraform の構成、state backend、deploy と apply の流れ

@@ -16,7 +16,7 @@ AI のエージェントからの操作を、SQL だけを動かすツール（`
   - ADR-0045: [AI のエージェントからの操作は、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す](0045-ai-operations-permission-and-confirmation.md)
 - Go のコードは、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、Web Worker で動かす。コンパイラとリンカの WASM は、Go を初めて動かすときに読み込む。
   - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
-- ワークスペースは、PGlite をページの Web Worker で 1 つ動かし、SQL のペイン、Go、Node のコードで共有する。DB は、埋め込みの ID ごとに IndexedDB に保存する。SQL のペインに、DB を初期の状態に戻す操作を置く。
+- コードの実行環境は、PGlite をページの Web Worker で 1 つ動かし、SQL のペイン、Go、Node のコードで共有する。DB は、埋め込みの ID ごとに IndexedDB に保存する。SQL のペインに、DB を初期の状態に戻す操作を置く。
   - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - SQL だけを動かすツールの PGlite も、訪問者が実行のボタンを押してから読み込む。
   - 出典: [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md)

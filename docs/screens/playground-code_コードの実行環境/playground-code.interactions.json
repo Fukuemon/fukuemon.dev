@@ -1,19 +1,19 @@
 {
   "01-booting": {
     "ログのタブ": {
-      "data-testid": "playground-workspace-panel-tab-log"
+      "data-testid": "playground-code-panel-tab-log"
     },
     "ターミナルのタブ": {
-      "data-testid": "playground-workspace-panel-tab-terminal"
+      "data-testid": "playground-code-panel-tab-terminal"
     },
     "SQL のタブ": {
-      "data-testid": "playground-workspace-panel-tab-sql"
+      "data-testid": "playground-code-panel-tab-sql"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-workspace-panel-tab-er"
+      "data-testid": "playground-code-panel-tab-er"
     },
     "ファイル": {
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     }
   },
   "02-waiting-run": {
@@ -21,19 +21,19 @@
       "data-go": "11-reset-confirm.html"
     },
     "ログのタブ": {
-      "data-testid": "playground-workspace-panel-tab-log"
+      "data-testid": "playground-code-panel-tab-log"
     },
     "ターミナルのタブ": {
-      "data-testid": "playground-workspace-panel-tab-terminal"
+      "data-testid": "playground-code-panel-tab-terminal"
     },
     "SQL のタブ": {
-      "data-testid": "playground-workspace-panel-tab-sql"
+      "data-testid": "playground-code-panel-tab-sql"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-workspace-panel-tab-er"
+      "data-testid": "playground-code-panel-tab-er"
     },
     "ファイル": {
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     },
     "実行": {
       "data-go": "03-ready.html"
@@ -44,22 +44,22 @@
       "data-go": "11-reset-confirm.html"
     },
     "ログのタブ": {
-      "data-testid": "playground-workspace-panel-tab-log"
+      "data-testid": "playground-code-panel-tab-log"
     },
     "ターミナルのタブ": {
-      "data-testid": "playground-workspace-panel-tab-terminal",
+      "data-testid": "playground-code-panel-tab-terminal",
       "data-go": "08-shell.html"
     },
     "SQL のタブ": {
-      "data-testid": "playground-workspace-panel-tab-sql",
+      "data-testid": "playground-code-panel-tab-sql",
       "data-go": "05-sql.html"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-workspace-panel-tab-er",
+      "data-testid": "playground-code-panel-tab-er",
       "data-go": "07-er.html"
     },
     "ファイル": {
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     },
     "保存の状態のヘルプ": {
       "data-go": "04-save-help.html"
@@ -80,22 +80,22 @@
       "data-go": "11-reset-confirm.html"
     },
     "ログのタブ": {
-      "data-testid": "playground-workspace-panel-tab-log",
+      "data-testid": "playground-code-panel-tab-log",
       "data-go": "03-ready.html"
     },
     "ターミナルのタブ": {
-      "data-testid": "playground-workspace-panel-tab-terminal",
+      "data-testid": "playground-code-panel-tab-terminal",
       "data-go": "08-shell.html"
     },
     "SQL のタブ": {
-      "data-testid": "playground-workspace-panel-tab-sql"
+      "data-testid": "playground-code-panel-tab-sql"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-workspace-panel-tab-er",
+      "data-testid": "playground-code-panel-tab-er",
       "data-go": "07-er.html"
     },
     "ファイル": {
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     },
     "DB を初期の状態に戻す": {
       "data-go": "06-db-reset-confirm.html"
@@ -119,22 +119,22 @@
       "data-go": "11-reset-confirm.html"
     },
     "ログのタブ": {
-      "data-testid": "playground-workspace-panel-tab-log",
+      "data-testid": "playground-code-panel-tab-log",
       "data-go": "03-ready.html"
     },
     "ターミナルのタブ": {
-      "data-testid": "playground-workspace-panel-tab-terminal",
+      "data-testid": "playground-code-panel-tab-terminal",
       "data-go": "08-shell.html"
     },
     "SQL のタブ": {
-      "data-testid": "playground-workspace-panel-tab-sql",
+      "data-testid": "playground-code-panel-tab-sql",
       "data-go": "05-sql.html"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-workspace-panel-tab-er"
+      "data-testid": "playground-code-panel-tab-er"
     },
     "ファイル": {
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     }
   },
   "08-shell": {
@@ -142,22 +142,22 @@
       "data-go": "11-reset-confirm.html"
     },
     "ログのタブ": {
-      "data-testid": "playground-workspace-panel-tab-log",
+      "data-testid": "playground-code-panel-tab-log",
       "data-go": "03-ready.html"
     },
     "ターミナルのタブ": {
-      "data-testid": "playground-workspace-panel-tab-terminal"
+      "data-testid": "playground-code-panel-tab-terminal"
     },
     "SQL のタブ": {
-      "data-testid": "playground-workspace-panel-tab-sql",
+      "data-testid": "playground-code-panel-tab-sql",
       "data-go": "05-sql.html"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-workspace-panel-tab-er",
+      "data-testid": "playground-code-panel-tab-er",
       "data-go": "07-er.html"
     },
     "ファイル": {
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     },
     "持続ディスクを消す": {
       "data-go": "09-disk-clear-confirm.html"
@@ -181,19 +181,19 @@
       "data-go": "11-reset-confirm.html"
     },
     "ログのタブ": {
-      "data-testid": "playground-workspace-panel-tab-log"
+      "data-testid": "playground-code-panel-tab-log"
     },
     "ターミナルのタブ": {
-      "data-testid": "playground-workspace-panel-tab-terminal"
+      "data-testid": "playground-code-panel-tab-terminal"
     },
     "SQL のタブ": {
-      "data-testid": "playground-workspace-panel-tab-sql"
+      "data-testid": "playground-code-panel-tab-sql"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-workspace-panel-tab-er"
+      "data-testid": "playground-code-panel-tab-er"
     },
     "ファイル": {
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     }
   },
   "11-reset-confirm": {
@@ -214,35 +214,35 @@
       "data-go": "11-reset-confirm.html"
     },
     "ログのタブ": {
-      "data-testid": "playground-workspace-panel-tab-log"
+      "data-testid": "playground-code-panel-tab-log"
     },
     "ターミナルのタブ": {
-      "data-testid": "playground-workspace-panel-tab-terminal"
+      "data-testid": "playground-code-panel-tab-terminal"
     },
     "SQL のタブ": {
-      "data-testid": "playground-workspace-panel-tab-sql"
+      "data-testid": "playground-code-panel-tab-sql"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-workspace-panel-tab-er"
+      "data-testid": "playground-code-panel-tab-er"
     },
     "ファイル": {
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     }
   },
   "14-mobile-editor": {
     "下のタブのエディタ": {
-      "data-testid": "playground-workspace-mobile-tab-editor"
+      "data-testid": "playground-code-mobile-tab-editor"
     },
     "下のタブのプレビュー": {
-      "data-testid": "playground-workspace-mobile-tab-preview",
+      "data-testid": "playground-code-mobile-tab-preview",
       "data-go": "18-mobile-preview.html"
     },
     "下のタブのターミナル": {
-      "data-testid": "playground-workspace-mobile-tab-terminal",
+      "data-testid": "playground-code-mobile-tab-terminal",
       "data-go": "19-mobile-terminal.html"
     },
     "下のタブのSQL": {
-      "data-testid": "playground-workspace-mobile-tab-sql",
+      "data-testid": "playground-code-mobile-tab-sql",
       "data-go": "20-mobile-sql.html"
     },
     "メニュー": {
@@ -263,7 +263,7 @@
     },
     "ファイル": {
       "data-go": "14-mobile-editor.html",
-      "data-testid": "playground-workspace-file-{パス}"
+      "data-testid": "playground-code-file-{パス}"
     }
   },
   "16-mobile-menu": {
@@ -291,18 +291,18 @@
   },
   "18-mobile-preview": {
     "下のタブのエディタ": {
-      "data-testid": "playground-workspace-mobile-tab-editor",
+      "data-testid": "playground-code-mobile-tab-editor",
       "data-go": "14-mobile-editor.html"
     },
     "下のタブのプレビュー": {
-      "data-testid": "playground-workspace-mobile-tab-preview"
+      "data-testid": "playground-code-mobile-tab-preview"
     },
     "下のタブのターミナル": {
-      "data-testid": "playground-workspace-mobile-tab-terminal",
+      "data-testid": "playground-code-mobile-tab-terminal",
       "data-go": "19-mobile-terminal.html"
     },
     "下のタブのSQL": {
-      "data-testid": "playground-workspace-mobile-tab-sql",
+      "data-testid": "playground-code-mobile-tab-sql",
       "data-go": "20-mobile-sql.html"
     },
     "メニュー": {
@@ -311,18 +311,18 @@
   },
   "19-mobile-terminal": {
     "下のタブのエディタ": {
-      "data-testid": "playground-workspace-mobile-tab-editor",
+      "data-testid": "playground-code-mobile-tab-editor",
       "data-go": "14-mobile-editor.html"
     },
     "下のタブのプレビュー": {
-      "data-testid": "playground-workspace-mobile-tab-preview",
+      "data-testid": "playground-code-mobile-tab-preview",
       "data-go": "18-mobile-preview.html"
     },
     "下のタブのターミナル": {
-      "data-testid": "playground-workspace-mobile-tab-terminal"
+      "data-testid": "playground-code-mobile-tab-terminal"
     },
     "下のタブのSQL": {
-      "data-testid": "playground-workspace-mobile-tab-sql",
+      "data-testid": "playground-code-mobile-tab-sql",
       "data-go": "20-mobile-sql.html"
     },
     "メニュー": {
@@ -331,19 +331,19 @@
   },
   "20-mobile-sql": {
     "下のタブのエディタ": {
-      "data-testid": "playground-workspace-mobile-tab-editor",
+      "data-testid": "playground-code-mobile-tab-editor",
       "data-go": "14-mobile-editor.html"
     },
     "下のタブのプレビュー": {
-      "data-testid": "playground-workspace-mobile-tab-preview",
+      "data-testid": "playground-code-mobile-tab-preview",
       "data-go": "18-mobile-preview.html"
     },
     "下のタブのターミナル": {
-      "data-testid": "playground-workspace-mobile-tab-terminal",
+      "data-testid": "playground-code-mobile-tab-terminal",
       "data-go": "19-mobile-terminal.html"
     },
     "下のタブのSQL": {
-      "data-testid": "playground-workspace-mobile-tab-sql"
+      "data-testid": "playground-code-mobile-tab-sql"
     },
     "メニュー": {
       "data-go": "16-mobile-menu.html"

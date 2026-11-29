@@ -13,7 +13,7 @@
 - 公開するスライドは、`apps/web` のビルドが、Node で marp-core を動かして静的な HTML にする。ページ送りは、リンクと CSS の `:target` で作る。
   - ADR-0042: [公開するスライドは、ビルドのときに静的な HTML にして `/slides/<slug>` に置き、記事には iframe で埋め込む](0042-published-slides-as-static-pages.md)
 - スライドのエディタは、`apps/playground` のツールである。
-  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](0046-playground-workspace-screen-and-urls.md)
+  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](0046-playground-code-screen-and-urls.md)
 - `apps/playground` は、`apps/web` に依存しない。
   - 出典: [コードベースの構造](../../context/codebase.md)
 - 実行環境の処理は、実行環境ごとの package に置く。package は、React と画面を持たない。

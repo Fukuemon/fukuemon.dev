@@ -1,18 +1,18 @@
-# playground-workspace ワークスペース
+# playground-code コードの実行環境
 
 訪問者が、エディタ、Node と React、Go、SQL、ブラウザ、シェルのペインを 1 つの画面に並べ、フロントエンド、バックエンド、DB のコードを一緒に書いて動かす画面。
 記事にも、同じ画面を iframe で埋め込む。
 
-| 項目   | 値                                     |
-| ------ | -------------------------------------- |
-| URL    | `play.fukuemon.dev/workspace/`         |
-| 使う人 | 訪問者。ログインは要らない             |
-| 実装   | `apps/playground/workspace/index.html` |
+| 項目   | 値                                |
+| ------ | --------------------------------- |
+| URL    | `play.fukuemon.dev/code/`         |
+| 使う人 | 訪問者。ログインは要らない        |
+| 実装   | `apps/playground/code/index.html` |
 
-- `apps/playground/src/workspace/`
+- `apps/playground/src/code/`
 
 画面の項目と、API の項目の対応は [API との対応](api.md) にある。
-ペインと実行環境の対応、起動と読み込みの順、保存する状態は、[プレイグラウンドのワークスペースの Design Doc](../../design/features/playground-workspace/DesignDoc.md) にある。
+ペインと実行環境の対応、起動と読み込みの順、保存する状態は、[プレイグラウンドのコードの実行環境の Design Doc](../../design/features/playground-code/DesignDoc.md) にある。
 
 ## 構成
 
@@ -20,7 +20,7 @@
 
     画面を開いてから、最初のプレビューが出るまでの状態。
 
-    <iframe class="mock" title="ワークスペースの起動中" src="mocks/01-booting.html"></iframe>
+    <iframe class="mock" title="コードの実行環境の起動中" src="mocks/01-booting.html"></iframe>
     <a class="mock-open" href="mocks/01-booting.html" target="_blank">別タブで開く</a>
 
     モックは、保存したファイルの無い初めての訪問を描いている。
@@ -46,7 +46,7 @@
 
     前に保存したファイルで開き、npm install が終わって、実行を待っている状態。
 
-    <iframe class="mock" title="ワークスペースの実行待ち" src="mocks/02-waiting-run.html"></iframe>
+    <iframe class="mock" title="コードの実行環境の実行待ち" src="mocks/02-waiting-run.html"></iframe>
     <a class="mock-open" href="mocks/02-waiting-run.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -68,7 +68,7 @@
 
     最初のプレビューが出た後で、下のパネルの「ログ」を開いている状態。
 
-    <iframe class="mock" title="ワークスペースの使える" src="mocks/03-ready.html"></iframe>
+    <iframe class="mock" title="コードの実行環境の使える" src="mocks/03-ready.html"></iframe>
     <a class="mock-open" href="mocks/03-ready.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -93,7 +93,7 @@
 
     ページのヘッダの保存の状態の「?」を押した状態。
 
-    <iframe class="mock" title="ワークスペースの保存の状態のヘルプ" src="mocks/04-save-help.html"></iframe>
+    <iframe class="mock" title="コードの実行環境の保存の状態のヘルプ" src="mocks/04-save-help.html"></iframe>
     <a class="mock-open" href="mocks/04-save-help.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -105,7 +105,7 @@
 
     下のパネルで「SQL」のタブを開いた状態。
 
-    <iframe class="mock" title="ワークスペースのSQL" src="mocks/05-sql.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のSQL" src="mocks/05-sql.html"></iframe>
     <a class="mock-open" href="mocks/05-sql.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -123,7 +123,7 @@
 
     SQL のパネルの「DB を初期の状態に戻す」を押した状態。
 
-    <iframe class="mock" title="ワークスペースのDB を初期の状態に戻す確認" src="mocks/06-db-reset-confirm.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のDB を初期の状態に戻す確認" src="mocks/06-db-reset-confirm.html"></iframe>
     <a class="mock-open" href="mocks/06-db-reset-confirm.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -140,7 +140,7 @@
 
     下のパネルで「ER 図」のタブを開いた状態。
 
-    <iframe class="mock" title="ワークスペースのER 図" src="mocks/07-er.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のER 図" src="mocks/07-er.html"></iframe>
     <a class="mock-open" href="mocks/07-er.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -152,7 +152,7 @@
 
     下のパネルで「ターミナル」のタブを開き、シェルが使えるようになった状態。
 
-    <iframe class="mock" title="ワークスペースのターミナル" src="mocks/08-shell.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のターミナル" src="mocks/08-shell.html"></iframe>
     <a class="mock-open" href="mocks/08-shell.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -166,7 +166,7 @@
 
     ターミナルのパネルの「持続ディスクを消す」を押した状態。
 
-    <iframe class="mock" title="ワークスペースの持続ディスクを消す確認" src="mocks/09-disk-clear-confirm.html"></iframe>
+    <iframe class="mock" title="コードの実行環境の持続ディスクを消す確認" src="mocks/09-disk-clear-confirm.html"></iframe>
     <a class="mock-open" href="mocks/09-disk-clear-confirm.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -183,7 +183,7 @@
 
     Go のファイルを変えるか実行を押し、Go のコードのビルドが失敗した状態。
 
-    <iframe class="mock" title="ワークスペースのGo のビルドの失敗" src="mocks/10-go-build-error.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のGo のビルドの失敗" src="mocks/10-go-build-error.html"></iframe>
     <a class="mock-open" href="mocks/10-go-build-error.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -198,7 +198,7 @@
 
     ページのヘッダの「初期の状態に戻す」を押した状態。
 
-    <iframe class="mock" title="ワークスペースの初期の状態に戻す確認" src="mocks/11-reset-confirm.html"></iframe>
+    <iframe class="mock" title="コードの実行環境の初期の状態に戻す確認" src="mocks/11-reset-confirm.html"></iframe>
     <a class="mock-open" href="mocks/11-reset-confirm.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -215,7 +215,7 @@
 
     開いたプロジェクトが見つからない状態。
 
-    <iframe class="mock" title="ワークスペースのプロジェクトが見つからない" src="mocks/12-project-error.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のプロジェクトが見つからない" src="mocks/12-project-error.html"></iframe>
     <a class="mock-open" href="mocks/12-project-error.html" target="_blank">別タブで開く</a>
 
     プロジェクトを読み込めなかったときは、同じ位置に「読み込みの失敗の文」と「読み直す」を出す。モックは描いていない。文言は [プロジェクトが見つからないことの文](#プロジェクトが見つからないことの文) にある。
@@ -229,7 +229,7 @@
 
     記事に埋め込んで、最初のプレビューが出た後の状態。
 
-    <iframe class="mock" title="ワークスペースの埋め込み" src="mocks/13-embedded.html"></iframe>
+    <iframe class="mock" title="コードの実行環境の埋め込み" src="mocks/13-embedded.html"></iframe>
     <a class="mock-open" href="mocks/13-embedded.html" target="_blank">別タブで開く</a>
 
     モックは、幅 1024px で描いている。
@@ -257,7 +257,7 @@
 
     幅の狭い画面で、下のタブの「エディタ」を開いた状態。
 
-    <iframe class="mock" title="ワークスペースのモバイルのエディタ" src="mocks/14-mobile-editor.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のモバイルのエディタ" src="mocks/14-mobile-editor.html"></iframe>
     <a class="mock-open" href="mocks/14-mobile-editor.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -275,7 +275,7 @@
 
     幅の狭い画面で、「ファイルを選ぶ」を押した状態。
 
-    <iframe class="mock" title="ワークスペースのモバイルのファイルの一覧" src="mocks/15-mobile-files.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のモバイルのファイルの一覧" src="mocks/15-mobile-files.html"></iframe>
     <a class="mock-open" href="mocks/15-mobile-files.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -289,7 +289,7 @@
 
     幅の狭い画面で、ページのヘッダの「…」を押した状態。
 
-    <iframe class="mock" title="ワークスペースのモバイルのメニュー" src="mocks/16-mobile-menu.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のモバイルのメニュー" src="mocks/16-mobile-menu.html"></iframe>
     <a class="mock-open" href="mocks/16-mobile-menu.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -304,7 +304,7 @@
 
     幅の狭い画面で、メニューの「初期の状態に戻す」を押した状態。
 
-    <iframe class="mock" title="ワークスペースのモバイルの初期の状態に戻す確認" src="mocks/17-mobile-reset-confirm.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のモバイルの初期の状態に戻す確認" src="mocks/17-mobile-reset-confirm.html"></iframe>
     <a class="mock-open" href="mocks/17-mobile-reset-confirm.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -321,7 +321,7 @@
 
     幅の狭い画面で、下のタブの「プレビュー」を開いた状態。
 
-    <iframe class="mock" title="ワークスペースのモバイルのプレビュー" src="mocks/18-mobile-preview.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のモバイルのプレビュー" src="mocks/18-mobile-preview.html"></iframe>
     <a class="mock-open" href="mocks/18-mobile-preview.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -337,7 +337,7 @@
 
     幅の狭い画面で、下のタブの「ターミナル」を開き、シェルが使えるようになった状態。
 
-    <iframe class="mock" title="ワークスペースのモバイルのターミナル" src="mocks/19-mobile-terminal.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のモバイルのターミナル" src="mocks/19-mobile-terminal.html"></iframe>
     <a class="mock-open" href="mocks/19-mobile-terminal.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -353,7 +353,7 @@
 
     幅の狭い画面で、下のタブの「SQL」を開いた状態。
 
-    <iframe class="mock" title="ワークスペースのモバイルの SQL" src="mocks/20-mobile-sql.html"></iframe>
+    <iframe class="mock" title="コードの実行環境のモバイルの SQL" src="mocks/20-mobile-sql.html"></iframe>
     <a class="mock-open" href="mocks/20-mobile-sql.html" target="_blank">別タブで開く</a>
 
     | 番号 | 種別 | 要素名 | 仕様 |
@@ -1035,7 +1035,7 @@ DB を初期の状態に戻す確認のダイアログの確定のボタン。
   - 記事の初期ファイルが変わったときの「初期の状態に戻す」の案内
   - 保存したファイルを消せず、初期の状態に戻せなかったことの表示
 - 画面の文言は丁寧体にそろえる。
-- ワークスペースの Design Doc の「保存の操作」の語は、自動で保存する形に直す。#329 で行う。
+- コードの実行環境の Design Doc の「保存の操作」の語は、自動で保存する形に直す。#329 で行う。
 
 ### 初期処理
 

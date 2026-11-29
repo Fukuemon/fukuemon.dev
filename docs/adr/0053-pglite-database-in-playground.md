@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（ページのパスとヘッダを、ADR-0046 のワークスペースに合わせる。Decision 1〜5 を、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有し、IndexedDB に保存する形に直す）
+承認（ページのパスとヘッダを、ADR-0046 のコードの実行環境に合わせる。Decision 1〜5 を、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有し、IndexedDB に保存する形に直す）
 
 ## Context
 
@@ -14,8 +14,8 @@
 - DB の記事の主題は、Postgres のプランナの出力である。PGlite は、Postgres を WASM にしたもので、本物の Postgres と同じ `EXPLAIN ANALYZE` を返す。cross-origin isolation を求めない。
 - Node と npm の実行に WebContainers を採る。画面は、実行環境をインターフェースを通して使う。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
-- cross-origin isolation のヘッダは、ワークスペースのパスと、それを埋め込む記事の URL にだけ返す。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+- cross-origin isolation のヘッダは、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す。
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのコードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - PGlite は、単一の接続で動く。`@electric-sql/pglite-socket` は、PGlite を Postgres のワイヤプロトコルで待ち受け、複数の接続のクエリを 1 つずつ PGlite に渡す。
   - 出典: [PGlite](https://pglite.dev/docs/about)
   - 出典: [PGlite Socket](https://pglite.dev/docs/pglite-socket)
@@ -25,8 +25,8 @@
 - WebContainers の中では、Unix ドメインソケットの接続だけを持つ Node のプロセスが、クエリの結果を待たずに、終了コード 0 で終了することがある。エラーは出ない。
 - 実行環境は、HTTP の流れを記録するために、Node のプロセスに preload を追加する。
   - ADR-0054: [HTTP の流れとコンソールを preload とプレビューのスクリプトで記録し、記録の行は端末に出さない](0054-record-http-and-console-with-prefixed-lines.md)
-- コードを動かすツールは、`/workspace/` の 1 つの画面にまとめる。Go のコードは、ページの PGlite に届く。
-  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](0046-playground-workspace-screen-and-urls.md)
+- コードを動かすツールは、`/code/` の 1 つの画面にまとめる。Go のコードは、ページの PGlite に届く。
+  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](0046-playground-code-screen-and-urls.md)
 - 実行環境のモジュールは、プロセスの出力から、プレフィックスの付いた行を抜き出す。SQL の実行環境は、`SqlDatabase` のインターフェースを持つ。
   - ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](0048-runtime-interfaces-and-bridges.md)
 - プロジェクトの設定は、DB を使うかどうかと、初期データの SQL のファイルを持つ。
@@ -42,11 +42,11 @@
 
 ### 1. ページの PGlite
 
-ワークスペースは、PGlite を 1 つだけ動かし、ページの Web Worker に置く。
+コードの実行環境は、PGlite を 1 つだけ動かし、ページの Web Worker に置く。
 SQL のペイン、Go のコード、Node のコードは、この 1 つの DB を共有する。
 訪問者が SQL のペインで作ったテーブルを、Go と Node のコードから読めるようにするためである。
 
-- PGlite を動かすページは、ワークスペースのページ（`/workspace/`）にする（ADR-0046 の Decision 2）。
+- PGlite を動かすページは、コードの実行環境のページ（`/code/`）にする（ADR-0046 の Decision 2）。
 - PGlite は、Web Worker で動かす。ページのメインスレッドでは、SQL を実行しない。重いクエリの間も、画面の操作を受け付けるためである。
 - DB は、訪問者のファイル（ADR-0077）と同じく、埋め込みの ID ごとに IndexedDB に保存する。再訪でも、前に作ったテーブルと行が残る。
 - SQL のペインに、DB を初期の状態に戻す操作を置く。DB を消し、作り直して、初期データの SQL を流す。
