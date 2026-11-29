@@ -17,6 +17,7 @@ dependencies:
     - Fukuemon/agent-harness/packages/review#review-v0.1.4
     - Fukuemon/agent-harness/packages/principles#principles-v0.1.1
     - Fukuemon/agent-harness/packages/process#process-v0.2.0
+    - Fukuemon/agent-harness/packages/diagrams#diagrams-v0.1.0
 lifecycle:
   post-install:
     - type: command
