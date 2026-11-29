@@ -6,3 +6,5 @@ uv = "0.12"
 "pipx:apm-cli" = "0.37.0"
 # similarity-ts は npm になく、GitHub のリリースの prebuilt を使う
 "github:mizchi/similarity" = "0.5.0"
+# 画面仕様書のモックを .fig から生成する。版は write-screen-spec の generate-mocks.mjs の OPENPENCIL_VERSION にそろえる
+"npm:@open-pencil/cli" = "0.17.0"

@@ -7,7 +7,7 @@ README の一覧は [ディレクトリごとの手順](#ディレクトリご�
 ## Prerequisites
 
 必要なツールは mise、pnpm、python3 である。
-Node.js、uv、apm、similarity-ts は `mise.toml` にバージョンが書いてあり、`mise install` が入れる。
+Node.js、uv、apm、similarity-ts、OpenPencil の CLI は `mise.toml` にバージョンが書いてあり、`mise install` が入れる。
 pnpm のバージョンは `package.json` の `packageManager` にある。
 python3 は、lefthook の `protected-branch` のフックが使う。
 
@@ -44,6 +44,16 @@ node .claude/hooks/docs/hooks/check-links.mjs --exclude apps/web/src/content/
 
 - リンクのチェックは、原稿を対象にしない。原稿はサイト内の URL でリンクするためである。
 - 既存の文書には textlint の指摘が残っている。直した文書だけに掛け、CI も pull request で変えた Markdown だけを見る。
+
+画面仕様書（`docs/screens/`）を直したら、規約の点検と、`.fig` から生成したモックの確認を流す。手順はスキル write-screen-spec にある。
+
+```sh
+node .claude/skills/write-screen-spec/scripts/check-screens.mjs docs/screens/<画面のディレクトリ>
+node .claude/skills/write-screen-spec/scripts/generate-mocks.mjs --check
+```
+
+- 点検には、画面のディレクトリを渡す。引数を省くと E2E のテストの testid をモックと照らし、画面仕様書の無い画面の testid が違反になる。
+- CI は、`generate-mocks.mjs --check` だけを流す。
 
 `verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mjs` で一覧する。実装と読み比べてから `verified_commit` を進める。
 

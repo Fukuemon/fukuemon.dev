@@ -56,6 +56,8 @@ jobs:
         run: |
           git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- '*.md' > changed.txt
           if [ -s changed.txt ]; then xargs pnpm exec textlint < changed.txt; fi
+      # .fig から生成したモックが、コミットしたモックと同じかを見る。OpenPencil の CLI は mise.toml にある
+      - run: node .claude/skills/write-screen-spec/scripts/generate-mocks.mjs --check
       - run: node .claude/hooks/docs/hooks/check-history.mjs
       # サイトの原稿はサイト内の URL を持ち、ファイルのリンクではない
       - run: node .claude/hooks/docs/hooks/check-links.mjs --exclude apps/web/src/content/

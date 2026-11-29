@@ -1,0 +1,867 @@
+/*
+ * モックの中の画面の共通の見た目。mock.css と、トークンの CSS を読むならその後に読む。
+ * 色、角丸、書体は --wf-* だけで書く。トークンの CSS を読むときは、下の :root でセマンティックトークンを --wf-* に当てる。
+ * 例: --wf-ink: var(--color-text, #1a1a1a);
+ * 部品の形は実装の形をまねず、箱と線で配置と状態だけを示す。
+ * 画面の幅による切り替えは、.screen の幅を測る @container screen で書く。
+ */
+
+:root {
+  --wf-ink: var(--fd-color-text, #1a1a1a);
+  --wf-line: var(--fd-color-border-field, #767676);
+  --wf-line-soft: var(--fd-color-border, #d0d0d0);
+  --wf-fill: var(--fd-color-surface-subtle, #f2f2f2);
+  --wf-fill-strong: var(--fd-color-surface-disabled, #d9d9d9);
+  --wf-surface: var(--fd-color-surface, #fff);
+  --wf-canvas: var(--fd-color-surface-ground, #fafafa);
+  --wf-muted: var(--fd-color-text-secondary, #595959);
+  --wf-primary: var(--fd-color-primary, #1f5fbf);
+  --wf-primary-surface: var(--fd-color-primary-surface, #e8f0fc);
+  --wf-danger: var(--fd-color-danger, #c62828);
+  --wf-danger-surface: var(--fd-color-danger-surface, #fdecea);
+  --wf-warning-surface: var(--fd-color-warning-surface, #fff4d6);
+  --wf-overlay: var(--fd-color-overlay, rgb(0 0 0 / 0.45));
+  --wf-radius: 8px;
+  --wf-font: system-ui, sans-serif;
+
+  color: var(--wf-ink);
+  /* Web フォントは読み込まないので、指定した書体がデバイスに無ければ sans-serif で描く */
+  font-family: var(--wf-font);
+}
+
+/* 文字の大きさは body に置き、rem の基準（16px）は変えない */
+body {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 画面の中の切り替え（表示の種類、フォームの種類）に使うラジオボタン。見せずに label で操作する */
+.wf-switch {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wf-box {
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-radius);
+  background: var(--wf-fill);
+}
+
+.wf-panel {
+  border: 1px solid var(--wf-line-soft);
+  border-radius: var(--wf-radius);
+  background: var(--wf-surface);
+}
+
+.wf-divider {
+  border: 0;
+  border-top: 1px solid var(--wf-line-soft);
+  margin: 0;
+}
+
+/* 仮の文字。値が変わる文字の代わりに棒を置く */
+.wf-text {
+  display: inline-block;
+  width: 6em;
+  height: 0.75em;
+  border-radius: 2px;
+  background: var(--wf-fill-strong);
+  vertical-align: middle;
+}
+
+.wf-text--s {
+  width: 3em;
+}
+
+.wf-text--l {
+  width: 10em;
+}
+
+.wf-text--full {
+  width: 100%;
+}
+
+.wf-label {
+  color: var(--wf-muted);
+  font-size: 12px;
+}
+
+.wf-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.wf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--wf-ink);
+  border-radius: var(--wf-radius);
+  background: var(--wf-surface);
+  color: var(--wf-ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.wf-btn--primary {
+  border-color: var(--wf-primary);
+  background: var(--wf-primary);
+  color: var(--wf-surface);
+}
+
+.wf-btn--icon {
+  width: 36px;
+  padding: 0;
+  border-color: transparent;
+}
+
+.wf-btn--text {
+  height: auto;
+  padding: 0;
+  border-color: transparent;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.wf-btn[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+/* 送信中のボタン。文字の前に回転の印を出す */
+.wf-btn--busy::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+.wf-input {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-radius);
+  background: var(--wf-surface);
+}
+
+.wf-input--area {
+  justify-content: flex-start;
+  min-height: 120px;
+}
+
+.wf-input--invalid {
+  border: 2px solid var(--wf-ink);
+}
+
+.wf-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.wf-error::before {
+  content: "! ";
+}
+
+.wf-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--wf-line);
+  border-radius: 8px;
+  background: var(--wf-fill);
+}
+
+.wf-tab {
+  min-width: 48px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  color: var(--wf-muted);
+  text-align: center;
+}
+
+.wf-tab.is-active,
+.wf-tab[aria-selected="true"] {
+  background: var(--wf-surface);
+  color: var(--wf-ink);
+  font-weight: 700;
+}
+
+.wf-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wf-check::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--wf-ink);
+  border-radius: 2px;
+}
+
+.wf-check.is-on::before {
+  background: var(--wf-ink);
+}
+
+.wf-check.is-mixed::before {
+  background: linear-gradient(var(--wf-ink), var(--wf-ink)) center / 8px 2px no-repeat;
+}
+
+.wf-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-radius);
+}
+
+.wf-chip.is-on {
+  border: 2px solid var(--wf-ink);
+  font-weight: 700;
+}
+
+.wf-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--wf-surface);
+}
+
+.wf-table th,
+.wf-table td {
+  padding: 8px;
+  border: 1px solid var(--wf-line-soft);
+  text-align: left;
+}
+
+/* 項目の名前と値の一覧。dl の中に、dt と dd の組を div で囲んで並べる */
+.wf-rows {
+  margin: 0;
+}
+
+.wf-rows > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--wf-line-soft);
+}
+
+.wf-rows dt {
+  color: var(--wf-muted);
+  font-size: 13px;
+}
+
+.wf-rows dd {
+  margin: 0;
+}
+
+.wf-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 160px;
+  color: var(--wf-muted);
+}
+
+.wf-loading::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--wf-fill-strong);
+  border-top-color: var(--wf-ink);
+  border-radius: 50%;
+}
+
+.wf-alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--wf-danger);
+  background: var(--wf-danger-surface);
+  color: var(--wf-danger);
+  font-weight: 700;
+}
+
+/* 読み終えた表示を残したまま、読み直して読めなかったことを示す帯。wf-alert と重ね、文と読み直すを横に並べる */
+.wf-refetch-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* 仕様が決まっていない箇所。未解決の論点を枠の中に書く */
+.wf-undecided {
+  padding: 10px 12px;
+  border: 1px dashed var(--wf-ink);
+  border-radius: var(--wf-radius);
+  color: var(--wf-muted);
+  font-size: 12px;
+}
+
+.wf-undecided::before {
+  content: "未解決の論点: ";
+  color: var(--wf-ink);
+  font-weight: 700;
+}
+
+/* モーダル。幅 768px 未満では、画面いっぱいのシートにする */
+.wf-modal-stage {
+  position: relative;
+  /* 覆いを画面の下端まで届かせる。--mock-height は mock.js が .screen に置くデバイスの高さ。2px は枠線 */
+  min-height: calc(var(--mock-height, 900px) - 2px);
+  padding: 56px 16px;
+}
+
+.wf-overlay {
+  position: absolute;
+  inset: 0;
+  /* 中身が画面より短いときも、覆いを画面の下端まで届かせる。--mock-height は mock.js が .screen に置くデバイスの高さ */
+  min-height: var(--mock-height, 900px);
+  background: var(--wf-overlay);
+}
+
+.wf-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 720px;
+  margin: 0 auto;
+  border-radius: 20px;
+  background: var(--wf-surface);
+  box-shadow: 0 0 0 1px var(--wf-line);
+}
+
+.wf-modal__header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border-bottom: 1px solid var(--wf-line-soft);
+}
+
+/* 閉じるボタン（×）の無いヘッダーでも、× を置いたヘッダーと同じ高さにする */
+.wf-modal__title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 0 auto;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.wf-modal__header > .wf-btn--icon + .wf-modal__title {
+  margin-left: 0;
+}
+
+.wf-modal__body {
+  flex: 1;
+  padding: 20px;
+}
+
+.wf-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--wf-line-soft);
+}
+
+.wf-modal__footer > .wf-alert {
+  margin-right: auto;
+}
+
+@container screen (width < 768px) {
+  .wf-modal-stage {
+    padding: 8px 0 0;
+  }
+
+  .wf-modal {
+    width: 100%;
+    min-height: 752px;
+    border-radius: 12px 12px 0 0;
+  }
+}
+
+/* 左に項目の一覧、右に選んだ項目の中身を置く配置。幅 768px 未満では縦に積む */
+.wf-split {
+  display: grid;
+  gap: 24px;
+}
+
+@container screen (width >= 768px) {
+  .wf-split {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+}
+
+.wf-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 項目の要約。label を押すと、対応するラジオボタン（.wf-switch）が選ばれる */
+.wf-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--wf-line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.wf-summary.is-active {
+  border: 2px solid var(--wf-ink);
+  background: var(--wf-fill);
+}
+
+/* サイトのヘッダー。左にサイトの名前とナビゲーション、右にログインした利用者を置く */
+.wf-site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--wf-line-soft);
+  background: var(--wf-surface);
+}
+
+.wf-site-header__brand {
+  display: flex;
+  align-items: center;
+}
+
+.wf-site-header nav {
+  display: flex;
+  gap: 16px;
+  margin-left: 32px;
+}
+
+.wf-site-header [aria-current="page"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.wf-site-header__viewer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@container screen (width < 768px) {
+  .wf-site-header {
+    padding: 0 16px;
+  }
+
+  .wf-site-header nav {
+    gap: 12px;
+    margin-left: 16px;
+    white-space: nowrap;
+  }
+
+  .wf-site-header__viewer .wf-text {
+    display: none;
+  }
+}
+
+/* interact.js が、data-panel-wide の panel の形が幅 768px 以上のものかを、この値で読む */
+@container screen (width >= 768px) {
+  [data-panel-wide] {
+    --wf-panel-wide: 1;
+  }
+}
+
+/* 右の入力の欄。見出しと入力を縦に積む */
+.wf-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 入力を横に等しい幅で並べる */
+.wf-row {
+  display: flex;
+  gap: 16px;
+}
+
+.wf-row > * {
+  flex: 1;
+}
+
+/* 選択肢を折り返して並べる */
+.wf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 1 つを選ぶラジオボタン。.wf-check の丸の版 */
+.wf-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wf-radio::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--wf-ink);
+  border-radius: 50%;
+}
+
+.wf-radio.is-on::before {
+  background: radial-gradient(var(--wf-primary) 0 3px, transparent 4px);
+  border-color: var(--wf-primary);
+}
+
+/* 枠で囲んだ選択肢 */
+.wf-option {
+  padding: 12px 16px;
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-radius);
+}
+
+.wf-option.is-on {
+  border: 2px solid var(--wf-primary);
+  background: var(--wf-primary-surface);
+}
+
+/* 名前で絞り込む検索の欄 */
+.wf-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--wf-line);
+  border-radius: 20px;
+  color: var(--wf-muted);
+}
+
+.wf-search::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--wf-muted);
+  border-radius: 50%;
+}
+
+/* エラーのある項目の要約。右に出している項目（.wf-summary.is-active）と見分けるため、破線にする */
+.wf-summary.is-invalid {
+  border: 2px dashed var(--wf-danger);
+}
+
+/* ヘッダーの下に、タイトル、説明の文、中身を縦に積むページ */
+.wf-page {
+  display: grid;
+  gap: 24px;
+  max-width: 960px;
+  padding: 24px;
+}
+
+.wf-lead {
+  max-width: 672px;
+  margin: 0;
+}
+
+/* 見出しと入力を縦に積む項目 */
+.wf-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.wf-fields > p {
+  margin: 0;
+}
+
+.wf-field {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.wf-field__input {
+  justify-self: stretch;
+}
+
+/* 欄の下の補足 */
+.wf-hint {
+  color: var(--wf-muted);
+  font-size: 12px;
+}
+
+/* 取り消せない操作のボタン */
+.wf-btn--danger {
+  border-color: var(--wf-danger);
+  background: var(--wf-danger);
+  color: var(--wf-surface);
+}
+
+/* タイトル、説明の文、リンクを縦に積む、画面の全体の知らせ（権限が無いときなど） */
+.wf-message {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 576px;
+}
+
+.wf-message > p {
+  margin: 0;
+}
+
+/* URL を持たないダイアログ。ページの上に覆いと一緒に重ねる。幅 768px 未満では、画面の幅いっぱいにする */
+.wf-dialog {
+  position: absolute;
+  top: 80px;
+  left: 50%;
+  width: 560px;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  background: var(--wf-surface);
+  box-shadow: 0 0 0 1px var(--wf-line);
+}
+
+.wf-dialog--narrow {
+  width: 440px;
+}
+
+.wf-dialog__title {
+  flex: 1;
+  margin: 0;
+}
+
+/* 入力のダイアログのヘッダー。左にタイトルを置く。フッターで閉じるので、閉じるボタン（×）を置かない */
+.wf-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--wf-line-soft);
+}
+
+.wf-dialog__header > .wf-dialog__title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.wf-dialog__body {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.wf-dialog__body > p {
+  margin: 0;
+}
+
+/* ダイアログのフッター。右に「キャンセル」と主ボタンをこの順に置く */
+.wf-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--wf-line-soft);
+}
+
+.wf-dialog__footer > .wf-alert {
+  flex-basis: 100%;
+}
+
+/* データを失う操作の確認のダイアログを開く起点のボタン。白い面に赤い文字で出す */
+.wf-btn--destructive {
+  color: var(--wf-danger);
+}
+
+/* ダイアログとモーダルのフッターでは、起点のボタンを 1 つだけ左端に置き、閉じるボタンから離す */
+.wf-dialog__footer > .wf-btn--destructive,
+.wf-modal__footer > .wf-btn--destructive {
+  margin-right: auto;
+}
+
+/*
+ * 「…」のメニュー。開くボタンを .wf-menu-anchor で囲み、ボタンの下の右端にそろえて開く。
+ * データを失う操作の項目は .wf-menu__item--danger にし、ほかの項目と線で分けて最後に置く
+ */
+.wf-menu-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.wf-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  display: none;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px 0;
+  border-radius: var(--wf-radius);
+  background: var(--wf-surface);
+  box-shadow: 0 0 0 1px var(--wf-line);
+}
+
+.wf-menu.is-open {
+  display: flex;
+}
+
+.wf-menu__item {
+  padding: 10px 16px;
+  white-space: nowrap;
+}
+
+.wf-menu__item--danger {
+  border-top: 1px solid var(--wf-line-soft);
+  color: var(--wf-danger);
+}
+
+/* メニューを開いた状態の、見えない覆い。押すとメニューを閉じた状態へ戻る */
+.wf-menu-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+/*
+ * 見出しと、その右の ? のヘルプを並べる。
+ * ヘルプの説明は、? ではなく見出しの左端にそろえて開く。? の右から開くと、幅 768px 未満で説明が画面の右端で切れるため
+ */
+.wf-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/*
+ * ? のヘルプ。初めてのときだけ要る説明を、? を押したときだけ見出しの下に出す。
+ * 開くボタン .wf-help__toggle と説明 .wf-help__panel を .wf-help で囲み、.wf-title の中に置き、data-open、data-panel、data-panel-dismiss で開閉する
+ */
+.wf-help {
+  display: inline-flex;
+}
+
+.wf-help__toggle {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  border: 1px solid var(--wf-line);
+  border-radius: 50%;
+  color: var(--wf-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wf-help__panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  display: none;
+  width: max-content;
+  max-width: min(320px, calc(100cqw - 32px));
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--wf-radius);
+  background: var(--wf-surface);
+  box-shadow: 0 0 0 1px var(--wf-line);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.wf-help__panel.is-open {
+  display: block;
+}
+
+/*
+ * 「詳しく」で開く補足。常に出す 1 文の後に「詳しく」を置き、押すと続きの説明を開き、もう一度押すと閉じる。
+ * 開くボタン .wf-more__toggle と説明 .wf-more__body を .wf-more で囲み、data-open と data-panel で開閉する
+ */
+.wf-more {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 672px;
+}
+
+.wf-more > p {
+  margin: 0;
+}
+
+.wf-more__toggle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.wf-more__toggle[aria-expanded="true"]::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+
+.wf-more__body {
+  display: none;
+  padding: 12px 16px;
+  border-left: 3px solid var(--wf-line-soft);
+  background: var(--wf-fill);
+}
+
+.wf-more__body.is-open {
+  display: block;
+}
+
+.wf-more__body > :first-child {
+  margin-top: 0;
+}
+
+.wf-more__body > :last-child {
+  margin-bottom: 0;
+}
+
+@container screen (width < 768px) {
+  .wf-page {
+    padding: 16px;
+  }
+
+  .wf-dialog,
+  .wf-dialog--narrow {
+    top: 56px;
+    width: calc(100% - 16px);
+  }
+}
