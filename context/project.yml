@@ -25,7 +25,7 @@ process:
     reflect_at: design
     breakdown_at: design
     review: [requirements, design, integration, task-integration]
-  # 要求の種別。要求の雛形の「種別」の選択肢と同じ名前にする
+  # 種別。要求と調査の雛形の「種別」の選択肢と同じ名前にする
   presets:
     feature:
       processes:
@@ -42,6 +42,14 @@ process:
       breakdown_at: design
       review: [requirements, design, integration, task-integration]
       tasks: [design, impl, verify, docs]
+      playbooks:
+        until_filed: requirements
+        after_filed: feature
+        by_task:
+          design: feature
+          impl: feature
+          verify: verification
+          docs: small-change
     screen:
       processes:
         [
@@ -57,42 +65,85 @@ process:
       breakdown_at: design
       review: [requirements, design, integration, task-integration]
       tasks: [design, impl, verify]
+      playbooks:
+        until_filed: requirements
+        after_filed: feature
+        by_task:
+          design: feature
+          impl: feature
+          verify: verification
     design-system:
       processes: [requirements, design, implementation, integration]
       reflect_at: design
       breakdown_at: design
       review: [requirements, design, integration, task-integration]
       tasks: [design, impl, docs]
+      playbooks:
+        until_filed: requirements
+        after_filed: design-system
+        by_task:
+          design: design-system
+          impl: design-system
+          docs: small-change
     bug:
       processes: [implementation, verification, integration]
       reflect_at: none
       breakdown_at: none
       review: [integration, task-integration]
       tasks: []
+      playbooks:
+        until_filed: bug-fix
     refactoring:
       processes: [design, implementation, verification, integration]
       reflect_at: design
       breakdown_at: design
       review: [design, integration, task-integration]
       tasks: [impl]
+      playbooks:
+        until_filed: requirements
+        after_filed: refactoring
+        by_task:
+          impl: refactoring
     maintenance:
       processes: [implementation, integration]
       reflect_at: none
       breakdown_at: none
       review: [integration, task-integration]
       tasks: []
+      playbooks:
+        until_filed: small-change
     docs:
       processes: [implementation, integration]
       reflect_at: none
       breakdown_at: none
       review: [integration, task-integration]
       tasks: []
+      playbooks:
+        until_filed: small-change
+    investigation:
+      processes: [design]
+      reflect_at: none
+      breakdown_at: none
+      review: [design, task-integration]
+      tasks: []
+      playbooks:
+        until_filed: investigation
     prototype:
       processes: [design]
       reflect_at: none
       breakdown_at: none
       review: [design, task-integration]
       tasks: []
+      playbooks:
+        until_filed: prototype
+    verification-setup:
+      processes: [implementation, integration]
+      reflect_at: none
+      breakdown_at: none
+      review: [integration, task-integration]
+      tasks: []
+      playbooks:
+        until_filed: verification-setup
   additional: []
 
 # デザインシステムが読む

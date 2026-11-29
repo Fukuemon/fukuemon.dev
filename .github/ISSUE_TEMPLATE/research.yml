@@ -1,0 +1,46 @@
+name: 調査の起票
+description: 調査の issue を起票する。調べること、確認することを書く。作るものは、結果を見てから要求として起票する
+labels: [type:research]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 種別
+      description: 調査の種別。context/project.yml の process.presets の種別で、行うプロセスとレビューの範囲が決まる
+      options:
+        - investigation
+        - prototype
+        - verification-setup
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: 問い
+      description: 調べること、決めること、用意する確認の手段のどれかを 1 つ書く
+    validations:
+      required: true
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+      description: なぜ今要るか。結果で何が決まるか。結果を待っている要求があれば、その番号を書く
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: 成功の基準
+      description: 何が分かれば、何が動けば終わりかを、確認できる形で書く
+    validations:
+      required: true
+  - type: textarea
+    id: time-limit
+    attributes:
+      label: 時間の上限
+      description: 1 回分にかける時間。確認の手段を用意する調査の issue では書かない
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 範囲外
+      description: この調査の issue でやらないこと
