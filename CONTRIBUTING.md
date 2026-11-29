@@ -43,6 +43,12 @@ node .claude/hooks/docs/hooks/check-links.mjs --exclude apps/web/src/content/
 ```
 
 - リンクのチェックは、原稿を対象にしない。原稿はサイト内の URL でリンクするためである。
+- 画面仕様書（`docs/screens/`）は、画面の文言を「」で引くので、「」の中を点検から外す設定で見る。
+
+  ```sh
+  pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens <直した画面仕様書の Markdown>
+  ```
+
 - 既存の文書には textlint の指摘が残っている。直した文書だけに掛け、CI も pull request で変えた Markdown だけを見る。
 
 画面仕様書（`docs/screens/`）を直したら、規約の点検と、`.fig` から生成したモックの確認を流す。手順はスキル write-screen-spec にある。
