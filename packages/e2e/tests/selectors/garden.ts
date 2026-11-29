@@ -26,6 +26,9 @@ export const cardsLayer = (page: Page) => page.locator(".garden-cards");
 export const profileHeading = (page: Page) =>
   page.getByRole("heading", { level: 1, name: "プロフィール" });
 
+/** 庭を描く WebGL の canvas。three に渡す要素で、絵の画素を canvas から直に読むので、garden-stage の中の canvas で拾う */
+export const stageCanvas = (page: Page) => page.getByTestId("garden-stage").locator("canvas");
+
 /** 経歴の行の、詳細を開閉する summary。行ごとに testid を足さず、経歴の和紙の中の summary を順に拾う */
 export const careerSummaries = (page: Page) =>
   page.getByTestId("garden-card-career").locator("summary");

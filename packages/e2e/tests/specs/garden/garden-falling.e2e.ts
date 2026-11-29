@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { currentCards, htmlElement } from "../../selectors/garden";
+import { currentCards, htmlElement, stageCanvas } from "../../selectors/garden";
+import { canvasPng } from "../../widgets/actions/canvas-png";
+import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
 import { meanDiff } from "../../widgets/actions/mean-diff";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
@@ -16,6 +18,7 @@ const openGarden = async (
   time: "day" | "night",
 ): Promise<void> => {
   await seenBefore(page);
+  await keepWebglFrame(page);
   await presetSettings(page, { motion: "on", season, time });
   await page.goto("/");
   await expect(htmlElement(page)).toHaveClass(/garden-ready/);
@@ -23,12 +26,15 @@ const openGarden = async (
   await expect(currentCards(page)).toHaveCSS("opacity", "1");
 };
 
-/** 舞う物が動けば変わる差。SwiftShader は同じ場面から同じ画素を描くので、止まっていれば 0 になる */
+/**
+ * 舞う物が動けば変わる差。SwiftShader は同じ場面から同じ画素を描くので、止まっていれば 0 になる。
+ * 絵は、画面のスクリーンショットでなく canvas から読む。CI の負荷が高いと、スクリーンショットに庭の絵が入らず、空の色だけになることがあるためである。
+ */
 const diffAfterFrames = async (page: Page): Promise<number> => {
-  const stage = page.getByTestId("garden-stage");
-  const before = await stage.screenshot();
+  const canvas = stageCanvas(page);
+  const before = await canvasPng(canvas);
   await waitForPresentedFrames(page, 10);
-  return meanDiff(page, before, await stage.screenshot());
+  return meanDiff(page, before, await canvasPng(canvas));
 };
 
 /** 表示の設定のアニメーションのスイッチを押し、設定の面を閉じる */
