@@ -9,7 +9,7 @@
 AI のエージェントが、プレイグラウンドのツール（実行環境、キャンバス、スライドのエディタ）を操作できるようにする。  
 操作を公開する方式と、公開する操作の一覧を決める必要がある。
 
-- どのツールも、トップレベルで開ける URL を持つ。isolation のヘッダは、Node の実行環境のパスにだけ返す。
+- どのツールも、トップレベルで開ける URL を持つ。isolation のヘッダは、ワークスペースのパスにだけ返す。
   - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - 実行環境は、WebContainers である。画面は、実行環境をインターフェースを通して使う。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)

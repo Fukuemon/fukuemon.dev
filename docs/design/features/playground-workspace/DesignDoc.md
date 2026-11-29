@@ -13,6 +13,8 @@ status: draft
 訪問者のコードは、訪問者のブラウザの中の 4 つの実行環境（WebContainers、PGlite、Go のコンパイラと sandbox、unkernel）で動く。
 この文書は、実行環境の並べ方と、実行環境の間のつなぎの全体を書く。
 
+- 全体の構成とホスト名は、[fukuemon.dev Design Doc](../../DesignDoc.md) にある。
+
 - ツールごとのページの設計（ディレクトリ、`NodeRuntime` の型、保存、SQL を送る形式）は、[プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md) にある。
 
 ## Scope
@@ -22,7 +24,7 @@ status: draft
 - ペインと、ペインが動く実行環境と origin の対応
 - origin ごとの配信と、レスポンスヘッダ
 - ペインの間の要求の流れ
-- 起動のボタンを押してから最初のプレビューまでと、シェルを開いたときの読み込みの順
+- ページを開いてから最初のプレビューまでと、Go、SQL、シェルを初めて使うときの読み込みの順
 - 訪問者のブラウザに保存する状態の置き場
 - 画面と実行環境のコードの置き場
 
@@ -68,8 +70,8 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 | `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                               | [ADR-0033](../../../adr/0033-webcontainers-for-node.md)                                                                                 |
 
 - `/node/`、`/sql/`、`/go/` は、`/workspace/?tool=<ツール>&project=<埋め込みの ID>` へ転送する。
-- ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ページの `fetch()` で取りに行く。
-  - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org` は、ページから直接取りに行く。
+- ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
+  - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org` は、直接取りに行く。
   - `dl-cdn.alpinelinux.org` は、`shell.fukuemon.dev` の `/fetch/` を通す。
   - ほかのホスト、`https://` の URL、`POST` は断る。
 
@@ -80,61 +82,60 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ![ワークスペースのペインの間の要求の流れ](diagrams/request-paths.drawio.svg)
 
-| つなぎ                             | 中継の形                                                                                                                                  |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| ブラウザのペインから Go のサーバー | WebContainers の bridge が HTTP のリクエストを 1 行にし、ページが `GoRunner` の HTTP の操作でプログラムの Web Worker の `playhost` に渡す |
-| Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが PGlite で実行する                                                           |
-| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが内容の変わったファイルを `MemoryFs` に写し、ゲストの `/mnt/ide` に 9p で mount する                 |
-| シェルから WebContainers           | ゲストが受けた TCP を vsock でページに渡し、WebContainers の relay がポートにつなぐ                                                       |
-| WebContainers からシェル           | WebContainers の vmbridge が HTTP のリクエストを 1 行にし、ページが `vm.fetch` でゲストに送る                                             |
+| つなぎ                             | 中継の形                                                                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ブラウザのペインから Go のサーバー | ブラウザのペインの HTTP のリクエストを、WebContainers の bridge が受けて 1 行にし、ページが `GoRunner` の HTTP の操作でプログラムの Web Worker の `playhost` に渡す |
+| Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが PGlite で実行する                                                                                     |
+| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが内容の変わったファイルを両方の向きに写す。ゲストの `/mnt/ide` には、`MemoryFs` を 9p で mount する                            |
+| シェルから WebContainers           | ゲストの HTTP の接続を TCP のまま vsock でページに渡し、WebContainers の relay がポートにつなぐ                                                                     |
+| WebContainers からシェル           | WebContainers の vmbridge が HTTP のリクエストを 1 行にし、ページが `vm.fetch` でゲストに送る                                                                       |
 
 - つなぎの決定は、[ADR-0048](../../../adr/0048-runtime-interfaces-and-bridges.md) の Decision 5 にある。
 
 ### 起動と読み込みの順
 
-起動のボタンを押すと、ページは Node、DB、Go の 3 つの実行環境を並べて用意する。
-シェルの実行環境は、シェルのペインを開いたときに読み込む。
+ページを開くと、ページは Node の実行環境を起動する。
+Go のコンパイラ、PGlite、シェルの実行環境は、それぞれを初めて使うときに読み込む。
+記事の埋め込みでは、訪問者がボタンを押して iframe を作ったときが、ページを開いたときに当たる（[ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)）。
 
 ```mermaid
 sequenceDiagram
   actor V as 訪問者
   participant P as ページ
   participant WC as WebContainers
-  participant PG as PGlite
   participant C as コンパイラの Web Worker
   participant S as sandbox の iframe
+  participant PG as PGlite
   participant U as unkernel
-  V->>P: 起動のボタン
-  par Node
-    P->>WC: boot、mount、npm install
-    WC-->>P: server-ready
-  and DB
-    P->>PG: create（IndexedDB）
-    PG-->>P: 用意できた
-  and Go
-    P->>C: init（コンパイラ、リンカ、標準ライブラリの束）
-    P->>C: build（package main と playhost）
-    C-->>P: WASM
-    P->>S: spawn と start（WASM を transfer）
-    S-->>P: 起動した
-  end
+  V->>P: ページを開く
+  P->>WC: boot、mount、npm install
+  WC-->>P: server-ready
   P-->>V: 最初のプレビュー
-  V->>P: Go のファイルを保存
-  P->>C: build
+  V->>P: Go を実行するか、Go のファイルを保存する
+  opt 初めて Go を動かす
+    P->>C: init（コンパイラ、リンカ、標準ライブラリの束）
+  end
+  P->>C: build（package main と playhost）
   alt ビルドに成功した
     C-->>P: WASM
-    P->>S: 前の Web Worker を終了し、新しい Web Worker で start
+    P->>S: 前の Web Worker を終了し、新しい Web Worker で start（WASM を transfer）
   else ビルドに失敗した
     C-->>P: コンパイルのエラー
     P-->>V: ログにエラーを出す。前のプログラムは動かしたまま
   end
+  V->>P: SQL を実行する
+  opt 初めて SQL を実行する
+    P->>PG: PGlite を読み込み、DB を作る
+  end
+  P->>PG: SQL
+  PG-->>P: 結果
   V->>P: シェルのペインを開く
-  P->>U: SDK と kernel を読み込み、createKernel
+  P->>U: SDK、kernel、distro のイメージを読み込み、createKernel
   U-->>P: Alpine が使える
   P->>U: /mnt/ide を 9p で mount
 ```
 
-- Node の実行環境の起動のコマンドと、起動し直す形は、[ADR-0076](../../../adr/0076-node-runtime-boot-commands-and-restart.md) が決めている。
+- ページを開いたときに Node の実行環境を起動すること、起動のコマンド、起動し直す形は、[ADR-0076](../../../adr/0076-node-runtime-boot-commands-and-restart.md) が決めている。
 - `node_modules` は保存しないので、再訪のたびに npm install を実行する（[ADR-0077](../../../adr/0077-save-visitor-files.md)）。
 
 ### 状態の置き場
@@ -162,7 +163,7 @@ sequenceDiagram
 | 実行環境           | `packages/node-runtime/`、`packages/sql-runtime/`、`packages/go-runtime/`、`packages/shell-runtime/` | 実行環境ごとの型、store、関数                                                      |
 
 - 画面は、つなぎと実行環境の package を読む。つなぎは、実行環境の package のインターフェースの型を読む。実行環境の package は、つなぎと画面を読まない。
-- つなぎと実行環境の package は、React、`@fukuemon/ui`、`apps/playground` に依存しない。
+- つなぎと実行環境の package は、React、`@fukuemon/ui`、`@fukuemon/playground-project`、`apps/playground` に依存しない。
 - `@webcontainer/api` を import できるのは、`packages/node-runtime/src/webcontainer/` だけである。
 - エントリーポイントと画面の置き場は [ADR-0046](../../../adr/0046-playground-workspace-screen-and-urls.md) の Decision 4、package の置き場は [ADR-0048](../../../adr/0048-runtime-interfaces-and-bridges.md) の Decision 3 にある。
 
@@ -186,7 +187,7 @@ sequenceDiagram
 
 ### 置くファイル
 
-- この文書だけを置く。ワークスペースのコードができたら、コードの隣へ移す。
+- この文書だけを置く。
 
 ### 動くチェック
 

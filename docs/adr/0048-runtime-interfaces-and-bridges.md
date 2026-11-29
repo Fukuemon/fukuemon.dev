@@ -54,9 +54,9 @@ SQL、Go、シェルの実行環境は、それぞれの小さいインターフ
 - Node の実行環境の処理は、`@fukuemon/node-runtime`（`packages/node-runtime`）に置く。
 - Go のコードを実行する処理は、`@fukuemon/go-runtime`（`packages/go-runtime`）に置く。
 - PGlite で SQL を実行する処理は、`@fukuemon/sql-runtime`（`packages/sql-runtime`）に置く。
+  - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
 - unkernel でシェルを動かす処理は、`@fukuemon/shell-runtime`（`packages/shell-runtime`）に置く。
 - 実行環境の間のつなぎ（Decision 5）は、`@fukuemon/workspace-runtime`（`packages/workspace-runtime`）に置く。`@fukuemon/workspace-runtime` は、ほかの 4 つの package のインターフェースの型に依存し、ほかの 4 つの package は `@fukuemon/workspace-runtime` に依存しない。
-  - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
 - `@fukuemon/node-runtime` は、`@fukuemon/sql-runtime` に依存する。逆の向きの依存は無い。
 - 5 つの package は、`@fukuemon/ui`、`@fukuemon/playground-project`、React に依存しない。型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
 - `@fukuemon/node-runtime` は、実行環境の中の Node が動かすスクリプトを束ねる Vite の plugin を export する。`apps/playground` の `vite.config` は、plugin を登録するだけにする。package が、アプリのビルドの設定に依らないようにするためである。
@@ -98,12 +98,22 @@ package にする理由は、実行環境の処理が React と `apps/playground
 | WebContainers からシェル           | WebContainers の中の HTTP の受け口（vmbridge）が受けたリクエストを、ページが `vm.fetch` でゲストに送る                                                                      |
 
 - ファイルの同期は、両方の向きに、内容が変わったファイルだけを書く。`node_modules` とドットで始まるパスは写さない。ゲストの中の Node のツールは、ゲストで入れる。
-- WebContainers とシェルの間は、HTTP の中継だけにする。vite の HMR の WebSocket は対象にしない。
+- WebContainers とシェルの間で中継するのは、HTTP の要求だけにする。シェルから WebContainers へは、relay がゲストの HTTP の接続を TCP のまま運ぶ。WebContainers からシェルへは、vmbridge が HTTP のリクエストを 1 つずつ運ぶ。vite の HMR の WebSocket は対象にしない。
 - ゲストで IDE のファイルを watch することは、対象にしない。ゲストの inotify は、ホスト側の変更で発火しないためである。
 - bridge、relay、vmbridge のスクリプトは、`@fukuemon/workspace-runtime` が WebContainers の fs に置く。行の形式は、ADR-0054 の記録の行と同じく、プレフィックスを付けた 1 行にする。
 
 理由は、つなぎが 2 つの実行環境のインスタンスに依り、画面に依らないためである。
-#289 の試作で、5 つのつなぎが全て通った（ADR-0085 と ADR-0086 の Verification）。
+#289 の試作で、5 つのつなぎが全て通った（ADR-0085 の Verification と、この ADR の Verification）。
+
+## Verification
+
+#289 の試作で、1 つのページに WebContainers と unkernel 0.2.0 を並べ、Playwright の Chromium（headless）で動かした（Apple M2、localhost の配信）。
+
+- WebContainers の fs からゲストへの同期は 706〜716 ミリ秒、ゲストから WebContainers の fs へは 8〜15 ミリ秒だった（各 5 回）。
+- ゲストの `inotifywait` は、ホスト側の変更で発火しなかった。
+- ゲストの curl で、WebContainers の vite と Go の API の応答を受けた。
+- WebContainers の中の `http.get` とブラウザのペインで、ゲストの vite の応答を受けた。
+- ブラウザのペインから Go のサーバーへのつなぎと、Go から PGlite へのつなぎの結果は、ADR-0085 の Verification にある。
 
 ## Considered Options
 
@@ -154,6 +164,14 @@ Context の分け方の選択肢は次のとおり。
 | **採用:** 束ねる package（`@fukuemon/workspace-runtime`）を足し、つなぎをそこに置く   | つなぎを React と画面から離し、package のテストで確認できる。画面の側に、つなぎの処理が溜まらない | package が 1 つ増える。つなぎに要る共通の型（ファイルの読み書きと watch、HTTP の行の受け渡し、TCP の中継）を決める |
 | 実行環境の package を残し、つなぎを画面の側（`apps/playground/src/workspace/`）に置く | package の変更が少ない。試作と同じ置き場で、移すだけで済む                                        | つなぎのテストが、アプリの中のテストになる。画面のコードが、WebContainers のプロセスの入出力を扱う                 |
 | unkernel などの 1 つの実行環境に置き換え、つなぎを無くす                              | 本物の `localhost` で通信でき、つなぎが要らない                                                   | 起動の時間と配る量が増える。今の実行環境と記事の埋め込みの移行が大きい                                             |
+
+シェルとつなぐ範囲の選択肢は次のとおり。
+
+| 選択肢                                                          | 強み                     | 弱み                                                                  |
+| --------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------- |
+| **採用:** HTTP の要求だけを中継する                             | 試作で両方の向きが通った | vite の HMR の WebSocket が通らない                                   |
+| WebContainers からシェルへも生の TCP を中継し、WebSocket も通す | HMR が通る               | 試作で WebContainers の中の `http.get` が失敗し、原因が分かっていない |
+| WebContainers からシェルへの向きを作らない                      | 作るものが少ない         | WebContainers の中のコードから、ゲストのサーバーを呼べない            |
 
 ## Consequences
 

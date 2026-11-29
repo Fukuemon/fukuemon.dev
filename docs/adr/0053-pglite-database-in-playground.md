@@ -2,7 +2,7 @@
 
 ## Status
 
-承認
+承認（ページのパスとヘッダを、ADR-0046 のワークスペースに合わせる）
 
 ## Context
 
@@ -14,7 +14,7 @@
 - DB の記事の主題は、Postgres のプランナの出力である。PGlite は、Postgres を WASM にしたもので、本物の Postgres と同じ `EXPLAIN ANALYZE` を返す。cross-origin isolation を求めない。
 - Node と npm の実行に WebContainers を採る。画面は、実行環境をインターフェースを通して使う。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
-- cross-origin isolation のヘッダは、Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す。
+- cross-origin isolation のヘッダは、ワークスペースのパスと、それを埋め込む記事の URL にだけ返す。
   - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - PGlite は、単一の接続で動く。`@electric-sql/pglite-socket` は、PGlite を Postgres のワイヤプロトコルで待ち受け、複数の接続のクエリを 1 つずつ PGlite に渡す。
   - 出典: [PGlite](https://pglite.dev/docs/about)
@@ -44,7 +44,7 @@
 
 SQL だけを動かす記事は、Node の実行環境を使わず、PGlite を単体で動かす。
 
-- PGlite を動かすページは、プレイグラウンドのサブドメインの、isolation のヘッダを返さないパス（`/sql/`）に置く。
+- PGlite を動かすページは、ワークスペースのページ（`/workspace/`）にする（ADR-0046 の Decision 2）。
 - PGlite は、Web Worker で動かす。ツールのページのメインスレッドでは、SQL を実行しない。重いクエリの間も、画面の操作を受け付けるためである。
 - Web Worker が異常終了したときは、SQL の画面にエラーを出す。次の実行で、Web Worker を作り直す。DB の中身は、初期の状態に戻る。
 - PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装は、package（`@fukuemon/sql-runtime`）に置く。DB のプロセスのスクリプトも、同じ関数を使う。
@@ -52,7 +52,7 @@ SQL だけを動かす記事は、Node の実行環境を使わず、PGlite を�
 - PGlite は、利用者が実行のボタンを押したときのほかに、AI のエージェントが SQL を実行する操作を呼んだときにも読み込む。読み込んでから、操作を実行する。
   - 操作が呼ばれるのは、利用者がスイッチをオンにし、自分のエージェントをつないだ後である。
   - ADR-0045 の Decision 6 と同じく、エージェントの操作で読み込むことも、利用者の操作として扱う。
-- SQL だけを動かす記事には、isolation のヘッダが適用されない。外部の画像と埋め込みを使える。
+- SQL だけを動かす記事にも、isolation のヘッダが適用される。外部の画像と埋め込みは、COEP を満たすものに限られる。
 - 実行計画は、`EXPLAIN (ANALYZE, BUFFERS)` のテキストと、`FORMAT JSON` の構造の両方を使える。
 
 ### 2. Node のコードから DB に接続する記事
@@ -81,8 +81,7 @@ DB を使うプロジェクトでは、Node の実行環境のページに、SQL
 SQL のペインと Node のコードは、同じ DB（実行環境の中の PGlite）を使う。  
 訪問者が、SQL のペインで作ったテーブルを、Node のコードから読めるようにするためである。
 
-- SQL のペインは、Node の実行環境というツールの一部として扱う。ADR-0031 の「1 つのページに、複数のツールを置かない」は、変えない。
-- SQL の入力欄と、結果の表のコンポーネントは、SQL だけを動かすツールのページ（`/sql/`）と共有する。
+- SQL のペインは、ワークスペースのペインの 1 つとして扱う（ADR-0046 の Decision 2）。
 
 ### 4. SQL を送る形式
 

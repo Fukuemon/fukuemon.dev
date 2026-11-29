@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（コードを動かすツールを、ツールごとのページから、1 つの画面のワークスペースにまとめ直す。Decision 2 のパスと、Decision 4 のコードの置き場を決め直す）
+承認（コードを動かすツールを、ツールごとのページから、1 つの画面のワークスペースにまとめ直す。Decision 2 のパスを決め直し、Decision 4 にコードの置き場を足す）
 
 ## Context
 
@@ -70,7 +70,7 @@ Astro のページに island を置く形にしない。
 - 実行環境の処理と、実行環境の間のつなぎの置き場は、ADR-0048 が決める。
   - ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](0048-runtime-interfaces-and-bridges.md)
 
-エントリーポイントを 1 つにすると、言語ごとのエントリーポイントと画面のディレクトリが同じ名前で並ばなくなり、ツールの間の import を止める規則が要らなくなるためである。
+エントリーポイントを 1 つにすると、言語ごとのエントリーポイントと画面のディレクトリが同じ名前で並ばなくなり、コードを動かすツールの間の import を止める規則が要らなくなるためである。
 
 ## Verification
 
@@ -82,8 +82,9 @@ Vite+ 1.4.0、`@vitejs/plugin-react` 6.3.0、`@tailwindcss/vite` 4.3.3、React 1
 - 3 つのエントリーポイントが共有するコード（React と `@fukuemon/ui`）は、1 つのチャンク（213.76 kB、gzip で 67.54 kB）になった。エントリーポイントごとのチャンクは、0.34〜0.87 kB だった。
 
 #289 の試作（ブランチ `spike/289-unkernel`）で、1 つのエントリーポイント（`apps/playground/unified/index.html`）に 5 つのペインを並べた。
+並べたのは、Node と React、Go、SQL、シェル、ブラウザのペインである。
 実行環境の間のつなぎが動いた。
-結果は、ADR-0085 と ADR-0086 の Verification にある。
+結果は、ADR-0085 と ADR-0048 の Verification にある。
 
 次のことは確認していない。
 
@@ -129,14 +130,14 @@ Vite+ 1.4.0、`@vitejs/plugin-react` 6.3.0、`@tailwindcss/vite` 4.3.3、React 1
 ### Positive
 
 - ペインの間の状態と、実行環境の間のつなぎを、1 つのページの中に置ける。
-- 古い `/node/`、`/sql/`、`/go/` のリンクと、今の記事の埋め込みは、転送で開ける。
+- 古い `/node/`、`/sql/`、`/go/` のリンクは、転送で開ける。
 - `packages/ui` の Vite の設定と、同じ plugin でビルドできる。
 
 ### Negative
 
 - ワークスペースは WebContainers を使うので、`/workspace/` に cross-origin isolation のヘッダを返す。`sql` と `go` のツールを埋め込む記事にも、COEP を返すことになる。
 - ブラウザのペインで開ける URL は、COEP を満たすもの（CORP か CORS を返すもの）に限られる。
-- AI の操作の許可のスイッチは、ツールごとではなく、ワークスペースで 1 つになる。
+- AI の操作の許可のスイッチは、ツールごとではなく、ワークスペースで 1 つになる（ADR-0045 の Decision 2）。
 - 古いパスの転送の規則を保つ。
 - ビルドの仕組みが、Astro（`apps/web`）と Vite（`apps/playground`）の 2 つになる。
 - 埋め込みかどうかの分岐が、ページの中にある。

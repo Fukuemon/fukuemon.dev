@@ -92,7 +92,8 @@ ADR-0008 は変えない。
 - 試作の再訪で、ページ全体の IndexedDB の使用量は 167 MB だった。VM の持続ディスク、`node_modules` の控え、PGlite を含む。
 
 同じ試作のブランチで、外への通信を `fetchRoutes` だけにして、unkernel 0.2.0 の Node の SDK で Alpine 3.24.4 を動かした（Apple M2）。
-`dl-cdn.alpinelinux.org` と `registry.npmjs.org` の route は、`Accept` と `Range` のヘッダを付けて `https://` の元のホストに `fetch()` で送る関数にした。
+`dl-cdn.alpinelinux.org` と `registry.npmjs.org` の route は、`https://` の元のホストに `fetch()` で送る関数にした。
+関数は、`Accept`、`Range`、`If-None-Match`、`If-Modified-Since` のヘッダを転送した。
 ブラウザの CORS は、この試作では通っていない。2 つのホストの CORS のヘッダは、Context のとおり別に確認した。
 
 | 処理                                                                                                                    | 結果                                      |
@@ -107,6 +108,10 @@ ADR-0008 は変えない。
 - npm は、packument を `Accept: application/json` で要求した。
 - 次のことは確認していない。
   - ブラウザの中で、`fetchRoutes` と、ページの `fetch()` と Worker を通すこと
+  - kernel を Web Worker で動かす形（`worker: true`）は、network を spec でしか受けない。0.2.0 の spec は wisp の backend を必ず作り、route は base URL の文字列だけである。この形で、route に無いホストを断り、`Accept` を渡せるか
+  - ゲストが `If-None-Match` などの条件付きのヘッダを送ったときに、ブラウザが preflight を送るか。送るなら、`registry.npmjs.org` と Worker が preflight に答えるか
+  - cross-origin の `fetch()` で `Content-Encoding` が読めないときに、`fetchRoutes` がゲストに返す `Content-Length` が、展開した本文と合うか
+  - Go が、`http://` の `GOPROXY` と `sum.golang.org` で、モジュールを取れるか
   - Worker の `fetch()` で大きなファイルを流すときに、Workers の無料の plan の CPU の時間の上限に当たらないこと
   - 入れ済みのイメージの大きさと、初回の読み込みの時間
 
@@ -144,7 +149,8 @@ ADR-0008 は変えない。
 
 ### Negative
 
-- 訪問者のシェルから、`https://` の URL、`POST`、TCP の通信は通らない。curl は、許したホストか CORS のヘッダを返すホストに、`http://` の URL でだけ届く。
+- 訪問者のシェルから、`https://` の URL、`POST`、TCP の通信は通らない。
+- curl は、Decision 3 の 4 つのホストに、`http://` の URL でだけ届く。
 - 許したホストの一覧と、イメージを作るスクリプトを保つ。Alpine、Node、Go の更新のたびに、イメージを作り直す。
 - 訪問者ごとに、IndexedDB の使用量が VM の持続ディスクの分だけ増える。試作の再訪で、ページ全体の IndexedDB の使用量は 167 MB だった。
 - unkernel 0.2.0 はプレリリースである。`fetchRoutes` の振る舞いが版で変わりうる。

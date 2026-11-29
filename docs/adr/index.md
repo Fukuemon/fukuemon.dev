@@ -398,4 +398,6 @@ flowchart TB
 | ADR-0005 | 本番の Worker の deploy workflow を、切り替えまで手で起動したときだけ動かす                | ADR-0084 |
 | ADR-0031 | 切り替えまでのプレビューの Worker と、本番の Worker の手動の deploy                        | ADR-0084 |
 | ADR-0085 | プレビューから Go のサーバーへのリクエストを、WebContainers の中の受け口とページで中継する | ADR-0048 |
+| ADR-0049 | 記事の iframe の URL のパス（`/node/?project=…`）                                          | ADR-0046 |
+| ADR-0031 | 1 つのページに、複数のツールを置かない                                                     | ADR-0046 |
 | ADR-0086 | IDE のファイルとシェルを 9p で同期し、WebContainers とシェルの間を HTTP で中継する         | ADR-0048 |

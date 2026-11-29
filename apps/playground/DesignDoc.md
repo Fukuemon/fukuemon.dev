@@ -52,6 +52,8 @@ verified_commit: unverified
 ツールごとに、HTML のエントリーポイントを持ち、1 つのツールのページが、1 つの React のツリーになる。  
 ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](../../docs/adr/0046-playground-workspace-screen-and-urls.md)
 
+この節のパスとディレクトリは、今のツールごとのページの実装である。ADR-0046 が決めたワークスペースの構成は、[プレイグラウンドのワークスペースの Design Doc](../../docs/design/features/playground-workspace/DesignDoc.md) にある。
+
 | パス     | ツール                 | cross-origin isolation のヘッダ |
 | -------- | ---------------------- | ------------------------------- |
 | `/node/` | Node の実行環境        | 返す                            |

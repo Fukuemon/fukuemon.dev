@@ -17,7 +17,7 @@
 - marp-cli の `bespoke` のテンプレートは、ページ送り、進み具合のバー、発表者の画面を持つ。
 - サイトは、OS の設定でライトとダークを切り替える。サイトに、テーマを切り替える操作を置かない。
   - 出典: [トークンの文書](../../packages/ui/design/tokens.md)
-- Node の実行環境を埋め込む記事の URL には、`COOP: same-origin` と `COEP: require-corp` を返す。
+- ワークスペースを埋め込む記事の URL には、`COOP: same-origin` と `COEP: require-corp` を返す。
   - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 
 ## Decision

@@ -2,7 +2,7 @@
 
 ## Status
 
-承認
+承認（iframe の URL のパスを、ADR-0046 の Decision 2 に移す）
 
 ## Context
 
@@ -60,7 +60,7 @@ apps/web/src/content/articles/<series>/playground/<埋め込みの名前>/
 
 - `apps/web` のビルドが、プロジェクトごとに、初期ファイルと設定を 1 つの JSON にして出力する。
 - `fukuemon.dev` は、JSON のパスに、`play.fukuemon.dev` を許す `Access-Control-Allow-Origin` を返す。
-- 記事の iframe の URL には、埋め込みの ID だけを書く（`https://play.fukuemon.dev/node/?project=<埋め込みの ID>`）。
+- 記事の iframe の URL には、埋め込みの ID だけを書く。URL のパスは、ADR-0046 の Decision 2 が決める。
 - ツールのページが、埋め込みの ID から JSON の URL を組み立てて、`fetch` する。iframe の URL のクエリには、JSON の URL を書けない。
 - `project` のパラメータが無いときは、ツールのページが、運営者が用意したデフォルトのプロジェクトを開く。
 - JSON を読めないときと、埋め込みの ID に当たるプロジェクトが無いときは、ツールのページに、エラーと、`fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
