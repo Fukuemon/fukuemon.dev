@@ -89,8 +89,8 @@ package にする理由は、実行環境の処理が React と `apps/playground
 つなぎの処理は、`@fukuemon/runtime-bridge` に置く。
 画面は、選んだ実行環境のインスタンスを、`@fukuemon/runtime-bridge` の登録する口に登録する。
 つなぎは、両方の実行環境が登録された組だけを張る。
-`node` か `go` を選んだときは、SQL の実行環境のインスタンスも登録する。
-PGlite の読み込みは、ADR-0053 の時期まで遅らせる。
+加えて、`node` か `go` を選んだときは、SQL の実行環境のインスタンスも登録する。
+PGlite の読み込みは、ADR-0053 の Decision 1 の読み込む時期まで遅らせる。
 `go` を選んだときに起動する `node` も登録する。
 
 | つなぎ                             | つなぎ方                                                                                                                                                                                                                                                                                                                                 |

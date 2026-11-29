@@ -10,7 +10,7 @@ status: draft
 ## Overview
 
 コードの実行環境は、`play.fukuemon.dev` の 1 つの画面に、エディタ、Node と React、Go、SQL、ブラウザ、シェルのペインを並べる。
-訪問者のコードは、訪問者のブラウザの中の 4 つの実行環境（WebContainers、PGlite、Go のコンパイラと sandbox、unkernel）で動く。
+訪問者のコードは、訪問者のブラウザの中で、WebContainers、PGlite、Go のコンパイラと sandbox、unkernel の 4 つの実行環境が動かす。
 この文書は、実行環境の並べ方と、実行環境の間のつなぎの全体を書く。
 
 - 全体の構成とホスト名は、[fukuemon.dev Design Doc](../../DesignDoc.md) にある。
@@ -135,9 +135,11 @@ sequenceDiagram
     P->>PG: PGlite を読み込み、IndexedDB の DB を開く。無ければ作り、初期データの SQL を実行する
     P->>PG: information_schema を読む（テーブルの一覧と ER 図）
   end
-  P->>WC: boot、mount、npm install（node か go を選んだとき）
-  WC-->>P: server-ready
-  P-->>V: 最初のプレビュー
+  opt node か go を選んだ
+    P->>WC: boot、mount、npm install
+    WC-->>P: server-ready
+    P-->>V: 最初のプレビュー
+  end
   V->>P: Go を実行するか、Go のファイルを保存する
   opt 初めて Go を動かす
     P->>C: init（コンパイラ、リンカ、標準ライブラリの束）
