@@ -29,9 +29,7 @@ Domain のコンポーネントは、`apps/web` の `features/<機能>/component
 - 設定は buddy の `packages/ui/.storybook` と同じ形にする。a11y、docs、vitest のアドオンと、hover の見た目を出すアドオンを使う。
 - story は、Vitest のブラウザのテストとして動かし、a11y のアドオンの違反をテストの失敗にする。
 - ページは、はじめに、トークン、コンポーネント、パターン、画面の 5 つに分ける。
-- カタログは、サイトとは別の Cloudflare の Worker に、静的なアセットとして公開する。
-  - ドメインは `design.fukuemon.dev` にし、`infra/cloudflare/` の Terraform で持つ。
-  - develop で check の workflow が通ったときに出す。サイトの自動のデプロイを止めている間も、カタログは出せる。
+- カタログを公開する場所は、ADR-0087 が決める。
 
 ## Considered Options
 
