@@ -15,6 +15,7 @@ dependencies:
     - Fukuemon/agent-harness/packages/capture#capture-v0.2.2
     - Fukuemon/agent-harness/packages/playbooks#playbooks-v0.5.0
     - Fukuemon/agent-harness/packages/review#review-v0.1.4
+    - Fukuemon/agent-harness/packages/principles#principles-v0.1.1
 lifecycle:
   post-install:
     - type: command

@@ -1112,6 +1112,60 @@ dependencies:
     hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
 - repo_url: fukuemon/agent-harness
   materialization_repo_url: Fukuemon/agent-harness
+  name: principles
+  host: github.com
+  resolved_commit: 91b17c34923c896e57ff67fb895c743f612c1711
+  resolved_ref: principles-v0.1.1
+  version: 0.1.1
+  virtual_path: packages/principles
+  is_virtual: true
+  package_type: marketplace_plugin
+  deployed_files:
+  - .agents/skills/read-principles
+  - .agents/skills/read-principles/LICENSE
+  - .agents/skills/read-principles/SKILL.md
+  - .agents/skills/read-principles/principles/bound-every-wait.md
+  - .agents/skills/read-principles/principles/encode-lessons.md
+  - .agents/skills/read-principles/principles/fix-root-causes.md
+  - .agents/skills/read-principles/principles/prove-it-works.md
+  - .agents/skills/read-principles/principles/smallest-change.md
+  - .claude/skills/read-principles
+  - .claude/skills/read-principles/LICENSE
+  - .claude/skills/read-principles/SKILL.md
+  - .claude/skills/read-principles/principles/bound-every-wait.md
+  - .claude/skills/read-principles/principles/encode-lessons.md
+  - .claude/skills/read-principles/principles/fix-root-causes.md
+  - .claude/skills/read-principles/principles/prove-it-works.md
+  - .claude/skills/read-principles/principles/smallest-change.md
+  deployed_file_hashes:
+    .agents/skills/read-principles/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+    .agents/skills/read-principles/SKILL.md: sha256:b0293305d7a41059e2507dc08408ce144e630d9681c2c83cc7b29b66cc27bb5a
+    .agents/skills/read-principles/principles/bound-every-wait.md: sha256:32897f214704564ac0fa1d9f438931736b80ad73b1bd840f8574225359ba646e
+    .agents/skills/read-principles/principles/encode-lessons.md: sha256:b97c507c41354728d2b65bdd6cea5f9bfb554ccba3c521404bf7231d8b5c6d0c
+    .agents/skills/read-principles/principles/fix-root-causes.md: sha256:3d46678136f2b3201b21abdd884d371a6cb1e70e0a339475cf25bf6f3422a827
+    .agents/skills/read-principles/principles/prove-it-works.md: sha256:aaf141d232685d2464c2c16e4eba007508f692e589a4280902a88c83283c6628
+    .agents/skills/read-principles/principles/smallest-change.md: sha256:80d353dff32aa09d7906312413ca6a39d51b785301bd19e56fd334d214aaffd7
+    .claude/skills/read-principles/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+    .claude/skills/read-principles/SKILL.md: sha256:b0293305d7a41059e2507dc08408ce144e630d9681c2c83cc7b29b66cc27bb5a
+    .claude/skills/read-principles/principles/bound-every-wait.md: sha256:32897f214704564ac0fa1d9f438931736b80ad73b1bd840f8574225359ba646e
+    .claude/skills/read-principles/principles/encode-lessons.md: sha256:b97c507c41354728d2b65bdd6cea5f9bfb554ccba3c521404bf7231d8b5c6d0c
+    .claude/skills/read-principles/principles/fix-root-causes.md: sha256:3d46678136f2b3201b21abdd884d371a6cb1e70e0a339475cf25bf6f3422a827
+    .claude/skills/read-principles/principles/prove-it-works.md: sha256:aaf141d232685d2464c2c16e4eba007508f692e589a4280902a88c83283c6628
+    .claude/skills/read-principles/principles/smallest-change.md: sha256:80d353dff32aa09d7906312413ca6a39d51b785301bd19e56fd334d214aaffd7
+  content_hash: sha256:b8f75645687728098f9420bf4776f5479a2b2b6ebe9eb719c0b3bd665b809926
+  declared_license: MIT
+  carried_licenses:
+  - path: .apm/skills/read-principles/LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+  - path: skills/read-principles/LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- repo_url: fukuemon/agent-harness
+  materialization_repo_url: Fukuemon/agent-harness
   name: prose
   host: github.com
   resolved_commit: 91b17c34923c896e57ff67fb895c743f612c1711
@@ -1869,6 +1923,78 @@ deployments:
   - fukuemon/agent-harness/packages/capture
   active_owner: fukuemon/agent-harness/packages/capture
   content_hash: sha256:d015b82542506599b077e645ddbf987ed46e185012760e9d11c4838f7a927de7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/read-principles
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/read-principles/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- kind: project-relative
+  target: claude
+  value: .claude/skills/read-principles/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:b0293305d7a41059e2507dc08408ce144e630d9681c2c83cc7b29b66cc27bb5a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/read-principles/principles/bound-every-wait.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:32897f214704564ac0fa1d9f438931736b80ad73b1bd840f8574225359ba646e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/read-principles/principles/encode-lessons.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:b97c507c41354728d2b65bdd6cea5f9bfb554ccba3c521404bf7231d8b5c6d0c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/read-principles/principles/fix-root-causes.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:3d46678136f2b3201b21abdd884d371a6cb1e70e0a339475cf25bf6f3422a827
+- kind: project-relative
+  target: claude
+  value: .claude/skills/read-principles/principles/prove-it-works.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:aaf141d232685d2464c2c16e4eba007508f692e589a4280902a88c83283c6628
+- kind: project-relative
+  target: claude
+  value: .claude/skills/read-principles/principles/smallest-change.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:80d353dff32aa09d7906312413ca6a39d51b785301bd19e56fd334d214aaffd7
 - kind: project-relative
   target: claude
   value: .claude/skills/review-by-viewpoints
@@ -3966,6 +4092,78 @@ deployments:
   - fukuemon/agent-harness/packages/capture
   active_owner: fukuemon/agent-harness/packages/capture
   content_hash: sha256:d015b82542506599b077e645ddbf987ed46e185012760e9d11c4838f7a927de7
+- kind: project-relative
+  target: codex
+  value: .agents/skills/read-principles
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/read-principles/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- kind: project-relative
+  target: codex
+  value: .agents/skills/read-principles/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:b0293305d7a41059e2507dc08408ce144e630d9681c2c83cc7b29b66cc27bb5a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/read-principles/principles/bound-every-wait.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:32897f214704564ac0fa1d9f438931736b80ad73b1bd840f8574225359ba646e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/read-principles/principles/encode-lessons.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:b97c507c41354728d2b65bdd6cea5f9bfb554ccba3c521404bf7231d8b5c6d0c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/read-principles/principles/fix-root-causes.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:3d46678136f2b3201b21abdd884d371a6cb1e70e0a339475cf25bf6f3422a827
+- kind: project-relative
+  target: codex
+  value: .agents/skills/read-principles/principles/prove-it-works.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:aaf141d232685d2464c2c16e4eba007508f692e589a4280902a88c83283c6628
+- kind: project-relative
+  target: codex
+  value: .agents/skills/read-principles/principles/smallest-change.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/principles
+  active_owner: fukuemon/agent-harness/packages/principles
+  content_hash: sha256:80d353dff32aa09d7906312413ca6a39d51b785301bd19e56fd334d214aaffd7
 - kind: project-relative
   target: codex
   value: .agents/skills/review-by-viewpoints
