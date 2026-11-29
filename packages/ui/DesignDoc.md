@@ -482,7 +482,7 @@ DADS から外れる点と理由は次のとおり。
 | `packages/ui/src/tokens/`                             | 3 つの層の CSS、書体の読み込み、生成したコードのテーマ                                                                                             |
 | `packages/ui/src/base/`、`src/case/`、`src/patterns/` | コンポーネントと story とテスト。`src/patterns/` は、パターンを置くときに作る                                                                      |
 | `packages/ui/src/platform/`                           | React に依存しない、ブラウザの判定と設定の関数。サブパスの export（`@fukuemon/ui/ios-viewport`）で配り、ページの読み込みの初めのスクリプトから呼ぶ |
-| `packages/ui/.storybook/`                             | Storybook の設定と、カタログが返すレスポンスヘッダ（`public/_headers`）                                                                            |
+| `packages/ui/.storybook/`                             | Storybook の設定                                                                                                                                   |
 | `scripts/`                                            | トークンの CSS の生成、コントラストのチェック、色の値のチェック、ユーティリティのチェック、コードのテーマの生成                                    |
 
 チェックは、パッケージ design-system の手順で入れ、CI で流す。

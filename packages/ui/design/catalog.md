@@ -68,4 +68,4 @@
 - 人の名前と組織の名前は、ダミーの値にする。実際の画面やデータベースからコピーしない。
 - API を呼ぶ例を作らない。データは例の中か、ダミーのデータのファイルから渡す。
 - カタログの原稿に、URL、ホスト名、シークレットを書かない。
-- カタログは検索エンジンの索引に載せない。`.storybook/public/_headers` が `X-Robots-Tag: noindex` を返す。
+- カタログは検索エンジンの索引に載せない。ドキュメントサイトの `apps/docs-site/public/_headers` が、`catalog/` の下にも `X-Robots-Tag: noindex` を返す。

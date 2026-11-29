@@ -37,7 +37,7 @@ pnpm --filter @fukuemon/docs-site run build
 
 - ビルドは、Zensical と Storybook をビルドし、`scripts/build-docs-site.mjs` で 2 つの出力を `apps/docs-site/dist/` に並べる。
   - Zensical の出力はリポジトリのルートの `site/` に、Storybook の出力は `packages/ui/storybook-static/` に出る。どちらも Git で追跡しない。
-  - Storybook の出力の `_headers` は並べない。ヘッダは `apps/docs-site/public/_headers` が返す。
+  - カタログのパスのヘッダも、`apps/docs-site/public/_headers` が返す。
 - ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。画面仕様書のモックが、トークンの CSS をリポジトリのルートからのパスで読むためである。
   - `run dev` のプレビューは、トークンの CSS をコピーしない。プレビューのモックは、トークンの色でなく、`_common/wireframe.css` のフォールバックの色で描かれる。
 - 文書を手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。このプレビューでは、`catalog/` のカタログは開けない。
