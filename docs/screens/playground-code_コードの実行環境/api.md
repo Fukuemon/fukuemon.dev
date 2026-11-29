@@ -10,6 +10,8 @@
 | プロジェクトの名前 | プロジェクトの名前                                        |                |            |
 | 保存の状態         | 保存の状態の文言                                          |                |            |
 | ファイルの一覧     | プロジェクトのファイルとディレクトリ                      |                |            |
+| パンくず           | エディタで開いているファイルのパス                        |                |            |
+| ステータスバー     | カーソルの位置、インデント、言語                          |                |            |
 | URL の入力欄       | プレビューで開いている URL                                |                |            |
 | 結果の表           | 最後に実行した SQL の結果                                 |                |            |
 | 結果の行数         | 結果の全体の行の数と、切ったかどうか                      |                |            |
@@ -23,6 +25,7 @@
 | `node` か `go` を選んでいるときは、訪問者が、このプロジェクトのファイルを保存している。`node` も `go` も選ばないときは、訪問者が、DB か SQL の入力欄の SQL を変えている。 |              |        |
 | npm install が終わっている。                                                                                                                                              |              |        |
 | `runtimes` で `node` か `go` を選んでいる。                                                                                                                               |              |        |
+| 幅が 768px 以上で、記事に埋め込んでいない。                                                                                                                               |              |        |
 | `runtimes` で `sql` を選んでいる。                                                                                                                                        |              |        |
 | 幅 768px 以上では、`sql` だけを選んでいるか、「テーブルの一覧の開閉」で開いている。幅 768px 未満では、「SQL の切り替え」で「テーブル」を選んでいる。                      |              |        |
 | `runtimes` で `sql` とほかの実行環境を一緒に選んでいる。                                                                                                                  |              |        |
@@ -40,6 +43,8 @@
 | ファイルの一覧                     | `playground-code-files`              |
 | ファイルのタブ                     | `playground-code-file-tabs`          |
 | エディタ                           | `playground-code-editor`             |
+| パンくず                           | `playground-code-breadcrumbs`        |
+| ステータスバー                     | `playground-code-status-bar`         |
 | 起動の進み                         | `playground-code-booting`            |
 | 実行待ちの案内                     | `playground-code-waiting-run`        |
 | パネルのタブ                       | `playground-code-panel-tabs`         |
