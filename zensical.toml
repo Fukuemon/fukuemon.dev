@@ -49,6 +49,7 @@ nav = [
   { "画面仕様書" = [
     { "目次" = "screens/index.md" },
     { "規約" = "screens/rules.md" },
+    { "ワークスペース" = "screens/playground-workspace_ワークスペース/index.md" },
   ] },
   { "ADR" = "adr/index.md" },
 ]

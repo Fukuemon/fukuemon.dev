@@ -1,0 +1,47 @@
+{
+  "02-ready": {
+    "初期の状態に戻す": { "data-go": "07-reset-confirm.html" },
+    "ターミナルのタブ": { "data-go": "05-shell.html" },
+    "SQL のタブ": { "data-go": "03-sql.html" },
+    "ER 図のタブ": { "data-go": "04-er.html" }
+  },
+  "03-sql": {
+    "ログのタブ": { "data-go": "02-ready.html" },
+    "ターミナルのタブ": { "data-go": "05-shell.html" },
+    "ER 図のタブ": { "data-go": "04-er.html" }
+  },
+  "04-er": {
+    "ログのタブ": { "data-go": "02-ready.html" },
+    "ターミナルのタブ": { "data-go": "05-shell.html" },
+    "SQL のタブ": { "data-go": "03-sql.html" }
+  },
+  "05-shell": {
+    "ログのタブ": { "data-go": "02-ready.html" },
+    "SQL のタブ": { "data-go": "03-sql.html" },
+    "ER 図のタブ": { "data-go": "04-er.html" }
+  },
+  "07-reset-confirm": {
+    "覆い": { "data-go": "02-ready.html", "tabindex": "-1" },
+    "キャンセル": { "data-go": "02-ready.html", "data-escape": "" }
+  },
+  "09-mobile-editor": {
+    "下のタブのプレビュー": { "data-go": "10-mobile-preview.html" },
+    "下のタブのターミナル": { "data-go": "11-mobile-terminal.html" },
+    "下のタブのSQL": { "data-go": "12-mobile-sql.html" }
+  },
+  "10-mobile-preview": {
+    "下のタブのエディタ": { "data-go": "09-mobile-editor.html" },
+    "下のタブのターミナル": { "data-go": "11-mobile-terminal.html" },
+    "下のタブのSQL": { "data-go": "12-mobile-sql.html" }
+  },
+  "11-mobile-terminal": {
+    "下のタブのエディタ": { "data-go": "09-mobile-editor.html" },
+    "下のタブのプレビュー": { "data-go": "10-mobile-preview.html" },
+    "下のタブのSQL": { "data-go": "12-mobile-sql.html" }
+  },
+  "12-mobile-sql": {
+    "下のタブのエディタ": { "data-go": "09-mobile-editor.html" },
+    "下のタブのプレビュー": { "data-go": "10-mobile-preview.html" },
+    "下のタブのターミナル": { "data-go": "11-mobile-terminal.html" }
+  }
+}
