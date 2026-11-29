@@ -69,6 +69,10 @@
     "保存の状態のヘルプ": {
       "data-go": "03-ready.html",
       "data-escape": ""
+    },
+    "ヘルプの覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1"
     }
   },
   "05-sql": {
@@ -231,15 +235,15 @@
     },
     "下のタブのプレビュー": {
       "data-testid": "playground-workspace-mobile-tab-preview",
-      "data-go": "17-mobile-preview.html"
+      "data-go": "18-mobile-preview.html"
     },
     "下のタブのターミナル": {
       "data-testid": "playground-workspace-mobile-tab-terminal",
-      "data-go": "18-mobile-terminal.html"
+      "data-go": "19-mobile-terminal.html"
     },
     "下のタブのSQL": {
       "data-testid": "playground-workspace-mobile-tab-sql",
-      "data-go": "19-mobile-sql.html"
+      "data-go": "20-mobile-sql.html"
     },
     "メニュー": {
       "data-go": "16-mobile-menu.html"
@@ -263,13 +267,29 @@
     }
   },
   "16-mobile-menu": {
+    "メニューの初期の状態に戻す": {
+      "data-go": "17-mobile-reset-confirm.html"
+    },
     "メニューの覆い": {
       "data-go": "14-mobile-editor.html",
       "tabindex": "-1",
       "data-escape": ""
     }
   },
-  "17-mobile-preview": {
+  "17-mobile-reset-confirm": {
+    "覆い": {
+      "data-go": "14-mobile-editor.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "14-mobile-editor.html",
+      "data-escape": ""
+    },
+    "ダイアログの初期の状態に戻す": {
+      "data-go": "14-mobile-editor.html"
+    }
+  },
+  "18-mobile-preview": {
     "下のタブのエディタ": {
       "data-testid": "playground-workspace-mobile-tab-editor",
       "data-go": "14-mobile-editor.html"
@@ -279,48 +299,48 @@
     },
     "下のタブのターミナル": {
       "data-testid": "playground-workspace-mobile-tab-terminal",
-      "data-go": "18-mobile-terminal.html"
+      "data-go": "19-mobile-terminal.html"
     },
     "下のタブのSQL": {
       "data-testid": "playground-workspace-mobile-tab-sql",
-      "data-go": "19-mobile-sql.html"
+      "data-go": "20-mobile-sql.html"
     },
     "メニュー": {
       "data-go": "16-mobile-menu.html"
     }
   },
-  "18-mobile-terminal": {
+  "19-mobile-terminal": {
     "下のタブのエディタ": {
       "data-testid": "playground-workspace-mobile-tab-editor",
       "data-go": "14-mobile-editor.html"
     },
     "下のタブのプレビュー": {
       "data-testid": "playground-workspace-mobile-tab-preview",
-      "data-go": "17-mobile-preview.html"
+      "data-go": "18-mobile-preview.html"
     },
     "下のタブのターミナル": {
       "data-testid": "playground-workspace-mobile-tab-terminal"
     },
     "下のタブのSQL": {
       "data-testid": "playground-workspace-mobile-tab-sql",
-      "data-go": "19-mobile-sql.html"
+      "data-go": "20-mobile-sql.html"
     },
     "メニュー": {
       "data-go": "16-mobile-menu.html"
     }
   },
-  "19-mobile-sql": {
+  "20-mobile-sql": {
     "下のタブのエディタ": {
       "data-testid": "playground-workspace-mobile-tab-editor",
       "data-go": "14-mobile-editor.html"
     },
     "下のタブのプレビュー": {
       "data-testid": "playground-workspace-mobile-tab-preview",
-      "data-go": "17-mobile-preview.html"
+      "data-go": "18-mobile-preview.html"
     },
     "下のタブのターミナル": {
       "data-testid": "playground-workspace-mobile-tab-terminal",
-      "data-go": "18-mobile-terminal.html"
+      "data-go": "19-mobile-terminal.html"
     },
     "下のタブのSQL": {
       "data-testid": "playground-workspace-mobile-tab-sql"

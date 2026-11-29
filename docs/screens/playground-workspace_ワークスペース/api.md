@@ -68,6 +68,8 @@
 | 下のタブ                           | `playground-workspace-mobile-tabs`        |
 | メニュー                           | `playground-workspace-menu`               |
 | メニューの初期の状態に戻す         | `playground-workspace-menu-reset`         |
+| メニューの実行環境を起動し直す     | `playground-workspace-menu-restart`       |
+| メニューの保存の状態のヘルプ       | `playground-workspace-menu-help`          |
 | ファイルを選ぶ                     | `playground-workspace-file-picker`        |
 | ファイルの一覧のドロワー           | `playground-workspace-file-drawer`        |
 | 閉じる                             | `playground-workspace-file-drawer-close`  |
