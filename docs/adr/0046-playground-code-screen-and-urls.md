@@ -53,14 +53,15 @@ Astro のページに island を置く形にしない。
 - `play.fukuemon.dev/` は、`fukuemon.dev/playground` へリダイレクトする。
 - コードを動かさないツール（キャンバスとスライドのエディタ）は、ツールごとのパスに置く。
 
-コードの実行環境は、search params の `runtimes` で、起動する実行環境を選ぶ（例 `/code/?runtimes=sql`）。
+コードの実行環境の画面は、search params の `runtimes` で、出すペインと、ページを開いたときに起動する実行環境を選ぶ（例 `/code/?runtimes=sql`）。
 1 つの画面のまま、SQL だけの記事のように、使わない実行環境を起動せずに開けるようにするためである。
 
 - 値は、`node`、`go`、`sql`、`shell` をカンマでつないで書く（例 `runtimes=node,sql`）。
-- `runtimes` が無いときは、4 つ全てを起動する。
+- `runtimes` が無いときは、4 つ全てを選んだことにする。
 - 知らない値は無視する。有効な値が 1 つも無いときは、`runtimes` が無いときと同じにする。
 - `go` を選んだときは、`node` も起動する。Go のサーバーのプレビューは、WebContainers の中の受け口を通るためである（ADR-0048 の Decision 5）。
 - 画面は、選んだ実行環境が使うペインだけを出す。
+- PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB に接続したときに読み込む（ADR-0053 の Decision 1）。DB を使う Node の記事を、`runtimes=node` で開けるようにするためである。
 - 最初に前に出すペインは、`runtimes` の先頭の値で決める。`tool` の search params は持たない。
 - 記事の iframe の URL は、`apps/web` が埋め込みの設定の `tool` から `runtimes` を組み、`/code/?runtimes=<tool>&project=<埋め込みの ID>` にする。
 

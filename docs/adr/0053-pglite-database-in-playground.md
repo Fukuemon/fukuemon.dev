@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（ページのパスとヘッダを、ADR-0046 のコードの実行環境に合わせる。Decision 1〜5 を、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有し、IndexedDB に保存する形に直す）
+承認（ページのパスとヘッダを ADR-0046 に合わせる。Decision 1〜5 を、ページの 1 つの PGlite を共有して保存する形に直す。Decision 1 に読み込む時期を足す）
 
 ## Context
 
@@ -56,7 +56,7 @@ SQL のペイン、Go のコード、Node のコードは、この 1 つの DB �
 - Web Worker が異常終了したときは、SQL のペインにエラーを出す。次の実行で、Web Worker を作り直し、IndexedDB の DB を開き直す。
 - PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装は、package（`@fukuemon/sql-runtime`）に置く。
   - ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](0048-runtime-interfaces-and-bridges.md)
-- PGlite は、利用者が SQL の実行のボタンを押したとき、Go か Node のコードが初めて DB に接続したとき、AI のエージェントが SQL を実行する操作を呼んだときに読み込む。読み込んでから、SQL を実行する。
+- PGlite は、次のときに読み込む。`sql` を選んだページを開いたとき（ADR-0046 の Decision 2）と、利用者が SQL の実行のボタンを押したときである。Go か Node のコードが初めて DB に接続したときと、AI のエージェントが SQL を実行する操作を呼んだときにも読み込む。読み込んでから、SQL を実行する。
   - 操作が呼ばれるのは、利用者がスイッチをオンにし、自分のエージェントをつないだ後である。
   - ADR-0045 の Decision 6 と同じく、エージェントの操作で読み込むことも、利用者の操作として扱う。
 - 実行計画は、`EXPLAIN (ANALYZE, BUFFERS)` のテキストと、`FORMAT JSON` の構造の両方を使える。

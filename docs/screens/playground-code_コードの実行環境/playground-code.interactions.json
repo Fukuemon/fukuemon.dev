@@ -426,11 +426,12 @@
     "結果の切り替え": {
       "data-go": "20-mobile-sql.html"
     },
+    "一覧のテーブルの名前": {
+      "data-go": "20-mobile-sql.html",
+      "data-testid": "playground-code-table-name-{テーブルの名前}"
+    },
     "テーブルの列の開閉": {
       "data-testid": "playground-code-table-toggle-{テーブルの名前}"
-    },
-    "一覧のテーブルの名前": {
-      "data-testid": "playground-code-table-name-{テーブルの名前}"
     }
   }
 }

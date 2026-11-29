@@ -56,8 +56,9 @@ status: draft
 
 ### 使う実行環境の選び方
 
-ページは、search params の `runtimes` で選んだ実行環境だけを起動し、選んだ実行環境が使うペインだけを出す（[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) の Decision 2）。
-`runtimes` が無いときは、4 つ全てを起動する。
+ページは、search params の `runtimes` で選んだ実行環境が使うペインだけを出し、開いたときに選んだ実行環境を起動する（[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) の Decision 2）。
+`runtimes` が無いときは、4 つ全てを選んだことにする。
+PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB に接続したときに読み込む。
 `go` を選んだときは、Go のサーバーのプレビューのために `node` も起動する。
 
 | 出すもの                            | 出す条件                    |
@@ -71,6 +72,8 @@ status: draft
 - `sql` とほかの実行環境を一緒に選んだときは、テーブルの一覧を、SQL のパネルの左に畳んで置く。
 - テーブルの一覧と ER 図は、ページの PGlite の `information_schema` を、`SqlDatabase` で読む。読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後である。
 - 最初に前に出すペインは、`runtimes` の先頭の値で決める。
+- エディタを出さないときは、幅 768px 未満で、出している下のタブの先頭を開く。下のタブが 1 つだけのときは、下のタブを出さない。
+- `node` も `go` も選ばないときは、幅 768px 以上で、下のパネルを画面の高さまで伸ばす。
 
 ### origin と配信
 
@@ -114,8 +117,8 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ### 起動と読み込みの順
 
-ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。
-Go のコンパイラ、PGlite、シェルの実行環境は、それぞれを初めて使うときに読み込む。
+ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。`sql` を選んでいれば、PGlite を読み込み、テーブルの一覧を読む（[ADR-0053](../../../adr/0053-pglite-database-in-playground.md) の Decision 1）。
+Go のコンパイラ、シェルの実行環境と、`sql` を選んでいないときの PGlite は、それぞれを初めて使うときに読み込む。
 記事の埋め込みでは、訪問者がボタンを押して iframe を作ったときが、ページを開いたときに当たる（[ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)）。
 
 ```mermaid
@@ -128,7 +131,11 @@ sequenceDiagram
   participant PG as PGlite
   participant U as unkernel
   V->>P: ページを開く
-  P->>WC: boot、mount、npm install
+  opt sql を選んだ
+    P->>PG: PGlite を読み込み、IndexedDB の DB を開く。無ければ作り、初期データの SQL を実行する
+    P->>PG: information_schema を読む（テーブルの一覧と ER 図）
+  end
+  P->>WC: boot、mount、npm install（node か go を選んだとき）
   WC-->>P: server-ready
   P-->>V: 最初のプレビュー
   V->>P: Go を実行するか、Go のファイルを保存する
