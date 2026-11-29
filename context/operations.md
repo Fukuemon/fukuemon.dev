@@ -200,3 +200,7 @@ secret を Terraform の state に載せない。
 - secret、認証情報、トークンの実値
 - 個人の PC の絶対パス。`$(ghq root)` のように動的に解決する。
 - Cloudflare の account ID と zone ID の実値。`vars.tf` の変数として渡す。
+
+private のリポジトリの値のうち、次のものは書いてよい。
+
+- `apm.lock.yaml` の、agent-harness のコミットの SHA、配置したスキルのファイルのパス、ファイルごとのハッシュ。lock にスキルの本文は入らない。
