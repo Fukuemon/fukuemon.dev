@@ -41,7 +41,6 @@ apm_modules/
 /.agents/skills/write-issue-pr/
 /.agents/skills/write-prose/
 /.agents/skills/write-skill/
-/.claude/hooks/core/
 /.claude/hooks/docs/
 /.claude/skills/setup-agent-harness/
 /.claude/skills/setup-design-docs/
@@ -52,7 +51,6 @@ apm_modules/
 /.claude/skills/write-issue-pr/
 /.claude/skills/write-prose/
 /.claude/skills/write-skill/
-/.codex/hooks/core/
 /.codex/hooks/docs/
 /.agents/skills/design-playbook/
 /.agents/skills/run-playbook/
@@ -92,6 +90,16 @@ apm_modules/
 /.claude/skills/setup-e2e-lint/
 /.claude/skills/write-e2e-test/
 /.claude/skills/write-verification-spec/
+/.agents/skills/setup-apm-sync/
+/.agents/skills/setup-contributing/
+/.agents/skills/setup-e2e-ci/
+/.agents/skills/setup-prose/
+/.claude/hooks/coding/
+/.claude/skills/setup-apm-sync/
+/.claude/skills/setup-contributing/
+/.claude/skills/setup-e2e-ci/
+/.claude/skills/setup-prose/
+/.codex/hooks/coding/
 packages/go-runtime/wasm/
 packages/e2e/tests/evidence/
 

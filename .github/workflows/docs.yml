@@ -34,7 +34,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # agent-harness は private なので、agent-playbooks と同じ GitHub App のトークンで取得する
+      # agent-harness は private なので、GitHub App のトークンで取得する
       - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         id: app
         with:

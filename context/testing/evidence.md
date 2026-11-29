@@ -13,7 +13,7 @@ status: draft
 
 ## Storage and Visibility
 
-<!-- 撮った元のファイルを、入れ終えた後に消すか。置き場を既定の .ai-out/evidence から変えるときは、context/project.yml の verification.evidence_dir に書く。pull request の動作確認の下書きの根を、既定の <verification.evidence_dir>/prs から変えるときは、その根。上げた動画を見られる人の範囲と、写してよいデータ。ログインの値とトークンの扱い -->
+<!-- 撮った元のファイルを、入れ終えた後に消すか。置き場を既定の .ai-out/evidence から変えるときは、context/project.yml の evidence.dir に書く。pull request の動作確認の下書きの根を、既定の <evidence.dir>/prs から変えるときは、その根。上げた動画を見られる人の範囲と、写してよいデータ。ログインの値とトークンの扱い -->
 
 ## Capture Tools
 
@@ -57,7 +57,7 @@ status: draft
 ## Attachment
 
 ファイルは、gh の `--attach` で pull request の会話のコメントに上げる。
-gh の振る舞いのうちリポジトリによらないものは、capture-pull-request の `references/attach-with-gh.md` にある。
+gh の振る舞いのうちリポジトリによらないものは、capture-pull-request の `references/github.md` にある。
 参照の書き換え、同じファイルを 2 度渡したとき、一部のファイルが失敗したとき、`-F` での本文の置き換えが当たる。
 ここには、fukuemon.dev の値と、スキルの手順と違う点を書く。
 
