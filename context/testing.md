@@ -7,7 +7,7 @@ governs:
   - packages/content-model/
   - apps/playground/test/
   - packages/ui/vite.config.ts
-verified_commit: ab2da87
+verified_commit: 951eb5d
 ---
 
 # テスト
@@ -64,8 +64,10 @@ ADR-0002: [Content Model の Astro からの独立](../docs/adr/0002-content-mod
 
 - `src/features/top-garden/` の、墨の絵の SVG を作る `layout.ts` と `rng.ts`（直下）と、`ink/` の `brush.ts`、`ink-art.ts`、`ink-svg.ts`、`ink-trees.ts`
 - `src/features/top-garden/ink/` の、背景の mask の SVG を作る `ink-background.ts`
+- `src/features/top-garden/ink/` の、イントロの墨の絵と署名の SVG を `.ink-gate` に挿入する HTML の文字列にする `ink-gate-fragment.ts`
 - `src/features/top-garden/scene/` の、時間帯と季節から場面の色を決める `scene-colors.ts`
 - `src/features/top-garden/stage/` の、季節と時間帯を返す `season.ts`、最初の訪問かを返す `visit.ts`、季節と時間帯を `html` に書き庭を出すかを決める `stage.ts`
+- `src/features/og-image/og-image.ts`（ページの題と墨の絵から、1200×630 の OG 画像の PNG を描く）
 - `src/components/sign/sign.ts`（署名の SVG を HTML に置く形にする）
 - `src/components/site-nav.ts`（ヘッダーのリンクの `aria-current` を返す）
 - `src/components/site-settings/settings.ts`（表示の設定を読み、`html` に書き、保存する）
@@ -93,14 +95,17 @@ ADR-0002: [Content Model の Astro からの独立](../docs/adr/0002-content-mod
 
 `apps/playground`、`packages/sql-runtime`、`packages/go-runtime`、`packages/node-runtime` には、分岐、関数、行、文のカバレッジ 90% を求める。  
 `packages/playground-project` には、100% を求める。  
-`apps/playground`、`packages/go-runtime`、`packages/node-runtime` の対象は、`src/**/*.ts` のうちテストのファイルを除いたものである。React のコンポーネントと、各ツールの `main.tsx`（`.tsx`）は、対象に入れない。  
+`apps/playground` の対象は、`src/**/*.ts` のうちテストのファイルを除いたものである。React のコンポーネントと、各ツールの `main.tsx`（`.tsx`）は、対象に入れない。  
+`packages/go-runtime` の対象は、`src/index.ts`、`src/worker/runner.ts`、`src/worker/guard.ts`、`src/worker/parts.ts` の 4 つである。  
+`packages/node-runtime` の対象は、`src/**/*.ts` と、DB のプロセスのスクリプトを束ねる Vite のプラグインの `vite.ts` である。テストのファイルと、テスト用の実装を置く `src/test/` は除く。  
 `packages/sql-runtime` と `packages/go-runtime` の `src/worker/index.ts` と `src/worker/worker.ts` は、対象に入れない。  
 2 つは `Worker` と `import.meta.url` を使い、Node では動かないためである。2 つのファイルは、テストする `database.ts` と `handler.ts`（`go-runtime` では `runner.ts`、`guard.ts`、`parts.ts`）を呼ぶだけにする。  
 `packages/go-runtime` の `test` の script は、Vitest の後に `go test` を実行するので、`mise.toml` の Go が要る。  
 `packages/node-runtime` の `src/webcontainer/index.ts` と `src/index.ts` は、対象に入れない。  
 WebContainers はブラウザでしか動かないためである。  
 `src/webcontainer/` のうち、WebContainers を動かさない処理（初期ファイルを mount に渡すツリーの形にする `tree.ts`）は、別のファイルに分けて対象に入れる。  
-`src/webcontainer/index.ts` と `src/index.ts` の動きは、ブラウザでの動作確認で確認する。
+`src/webcontainer/index.ts` と `src/index.ts` の動きは、ブラウザでの動作確認で確認する。  
+DB のプロセスのスクリプト `src/guest/db-server.ts` も、対象に入れない。実行環境の中の Node でだけ動くためである。
 
 E2E を足すのは、ビルドは通るが表示の意味が誤っているケースだけにする。  
 静的なサイトなので、ビルドが通れば大半のページは出る。  
