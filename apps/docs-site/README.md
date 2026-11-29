@@ -31,6 +31,7 @@ pnpm --filter @fukuemon/docs-site run build
 
 - 出力は `apps/docs-site/dist/` に出る。
 - ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。画面仕様書のモックが、トークンの CSS をリポジトリのルートからのパスで読むためである。
+  - `run dev` のプレビューは、トークンの CSS をコピーしない。プレビューのモックは、トークンの色でなく、`_common/wireframe.css` のフォールバックの色で描かれる。
 - 手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。
 - ビルドは警告を出すが、終了コードは 0 になる。警告は、次の 2 つのリンクがサイトの中で解決できないことを示す。
   - `context/` やコードのファイルへのリンク。サイトに載せないためである。
