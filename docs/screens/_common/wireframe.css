@@ -21,6 +21,14 @@
   --wf-danger-surface: var(--fd-color-danger-surface, #fdecea);
   --wf-warning-surface: var(--fd-color-warning-surface, #fff4d6);
   --wf-overlay: var(--fd-color-overlay, rgb(0 0 0 / 0.45));
+  /* コードを描く画面（エディタ、ログ）の色。シンタックスハイライトとファイルの種類の印に使う */
+  --wf-code-surface: var(--fd-color-code-surface, #f5f5f5);
+  --wf-code-keyword: var(--fd-color-code-keyword, #8a1c4a);
+  --wf-code-string: var(--fd-color-code-string, #3d5a1e);
+  --wf-code-function: var(--fd-color-code-function, #1f4f8a);
+  --wf-code-comment: var(--fd-color-code-comment, #595959);
+  --wf-code-number: var(--fd-color-code-number, #8a5a12);
+  --wf-code-type: var(--fd-color-code-type, #1f6670);
   --wf-radius: 8px;
   --wf-font: system-ui, sans-serif;
   /* mock.css のツールバーは背景を明るい値で固定するので、文字はトークンに当てずに暗い値で固定する */
