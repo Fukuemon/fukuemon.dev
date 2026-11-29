@@ -14,7 +14,7 @@
   - ADR-0030: [種別を記事の 1 つにし、構成を記事の形式で、シリーズをディレクトリで表す](0030-articles-format-and-series.md)
 - プレイグラウンドでは、他人が用意したコードを、訪問者の操作なしに動かさない。運営者が用意した初期ファイルは、この条件の対象にしない。
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
-- 記事には、ツールのページを iframe で埋め込む。`apps/web` のビルドは、Node の実行環境を埋め込む記事の URL を集め、`_headers` に書く。
+- 記事には、ツールのページを iframe で埋め込む。`apps/web` のビルドは、コードの実行環境を埋め込む記事の URL を集め、`_headers` に書く。
   - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのコードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - 記事に埋め込むページと、トップレベルで開くページは、同じ URL である。
   - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](0046-playground-code-screen-and-urls.md)
@@ -60,13 +60,13 @@ apps/web/src/content/articles/<series>/playground/<埋め込みの名前>/
 
 - `apps/web` のビルドが、プロジェクトごとに、初期ファイルと設定を 1 つの JSON にして出力する。
 - `fukuemon.dev` は、JSON のパスに、`play.fukuemon.dev` を許す `Access-Control-Allow-Origin` を返す。
-- 記事の iframe の URL には、埋め込みの ID だけを書く。URL のパスは、ADR-0046 の Decision 2 が決める。
+- 記事の iframe の URL には、プロジェクトを指す値として、埋め込みの ID だけを書く。URL のパスと、ほかの search params は、ADR-0046 の Decision 2 が決める。
 - ツールのページが、埋め込みの ID から JSON の URL を組み立てて、`fetch` する。iframe の URL のクエリには、JSON の URL を書けない。
 - `project` のパラメータが無いときは、ツールのページが、運営者が用意したデフォルトのプロジェクトを開く。
 - JSON を読めないときと、埋め込みの ID に当たるプロジェクトが無いときは、ツールのページに、エラーと、`fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
-- `apps/web` のビルドは、設定の `tool` が `node` のプロジェクトを埋め込む記事の URL を集め、`_headers` に書く。
+- `apps/web` のビルドは、コードの実行環境を埋め込む記事の URL を集め、`_headers` に書く（ADR-0034）。
 
-URL に書けるのを埋め込みの ID だけにする理由は、他人が、自分の用意したファイルを読み込ませる URL を作れないようにするためである。
+プロジェクトを指す値を埋め込みの ID だけにする理由は、他人が、自分の用意したファイルを読み込ませる URL を作れないようにするためである。
 
 ### 4. JSON の形の置き場
 

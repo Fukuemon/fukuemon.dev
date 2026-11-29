@@ -381,7 +381,14 @@
       "data-testid": "playground-code-panel-tab-sql"
     },
     "ER 図のタブ": {
-      "data-testid": "playground-code-panel-tab-er"
+      "data-testid": "playground-code-panel-tab-er",
+      "data-go": "07-er.html"
+    },
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "DB を初期の状態に戻す": {
+      "data-go": "06-db-reset-confirm.html"
     },
     "テーブルの列の開閉": {
       "data-testid": "playground-code-table-toggle-{テーブルの名前}"

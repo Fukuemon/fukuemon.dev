@@ -59,7 +59,7 @@ Astro のページに island を置く形にしない。
 - 値は、`node`、`go`、`sql`、`shell` をカンマでつないで書く（例 `runtimes=node,sql`）。
 - `runtimes` が無いときは、4 つ全てを起動する。
 - 知らない値は無視する。有効な値が 1 つも無いときは、`runtimes` が無いときと同じにする。
-- `go` を選んだときは、`node` も起動する。Go のサーバーのプレビューは、WebContainers の中の受け口を通るためである（ADR-0048 の Decision 5）。`node` を選んでいないときは、Node のペインを出さない。
+- `go` を選んだときは、`node` も起動する。Go のサーバーのプレビューは、WebContainers の中の受け口を通るためである（ADR-0048 の Decision 5）。
 - 画面は、選んだ実行環境が使うペインだけを出す。
 - 最初に前に出すペインは、`runtimes` の先頭の値で決める。`tool` の search params は持たない。
 - 記事の iframe の URL は、`apps/web` が埋め込みの設定の `tool` から `runtimes` を組み、`/code/?runtimes=<tool>&project=<埋め込みの ID>` にする。
@@ -151,7 +151,7 @@ Vite+ 1.4.0、`@vitejs/plugin-react` 6.3.0、`@tailwindcss/vite` 4.3.3、React 1
 
 - コードの実行環境は WebContainers を使うので、`/code/` に cross-origin isolation のヘッダを返す。`sql` と `go` のツールを埋め込む記事にも、COEP を返すことになる。
 - ブラウザのペインで開ける URL は、COEP を満たすもの（CORP か CORS を返すもの）に限られる。
-- AI の操作の許可のスイッチは、ツールごとではなく、コードの実行環境で 1 つになる（ADR-0045 の Decision 2）。
+- AI の操作の許可のスイッチは、ツールごとではなく、コードの実行環境の画面で 1 つになる（ADR-0045 の Decision 2）。
 - 古い `/node/`、`/sql/`、`/go/` のリンクは開けない。
 - 選んだ実行環境に合わせて、ペインを出すかを画面の中で分岐する。
 - ビルドの仕組みが、Astro（`apps/web`）と Vite（`apps/playground`）の 2 つになる。

@@ -28,7 +28,7 @@
 ### 2. プレイグラウンドでヘッダを返すパス
 
 `play.fukuemon.dev` では、コードの実行環境のパス（`/code/*`）にだけ、次の 3 つを返す。
-コードの実行環境は、Node の実行環境の WebContainers を使う。
+コードの実行環境の画面は、`node` か `go` を選んだときに、Node の実行環境の WebContainers を使う。
 コードの実行環境のパスは、ADR-0046 の Decision 2 にある。
 
 - `Cross-Origin-Opener-Policy: same-origin`
