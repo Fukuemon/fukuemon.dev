@@ -17,7 +17,7 @@ verified_commit: unverified
 記事は、ツールのページを iframe で埋め込む。訪問者は、同じページをトップレベルでも開ける。
 
 全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) にある。  
-1 つの画面のワークスペースの、実行環境の並べ方とつなぎは、[プレイグラウンドのワークスペースの Design Doc](../../docs/design/features/playground-workspace/DesignDoc.md) にある。  
+コードの実行環境の画面の、実行環境の並べ方とつなぎは、[プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。  
 実行の方式は、次の ADR が決めている。
 
 - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](../../docs/adr/0033-webcontainers-for-node.md)
@@ -50,9 +50,9 @@ verified_commit: unverified
 
 `apps/playground` は、Vite の React のアプリである。  
 ツールごとに、HTML のエントリーポイントを持ち、1 つのツールのページが、1 つの React のツリーになる。  
-ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](../../docs/adr/0046-playground-workspace-screen-and-urls.md)
+ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](../../docs/adr/0046-playground-code-screen-and-urls.md)
 
-この節のパスとディレクトリは、今のツールごとのページの実装である。ADR-0046 が決めたワークスペースの構成は、[プレイグラウンドのワークスペースの Design Doc](../../docs/design/features/playground-workspace/DesignDoc.md) にある。
+この節のパスとディレクトリは、今のツールごとのページの実装である。ADR-0046 が決めたコードの実行環境の構成は、[プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。
 
 | パス     | ツール                 | cross-origin isolation のヘッダ |
 | -------- | ---------------------- | ------------------------------- |

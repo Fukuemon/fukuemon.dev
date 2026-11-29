@@ -16,7 +16,7 @@ Node の実行環境で、訪問者の作業ディレクトリのうち、どの
 - 1 つの埋め込みが持つファイルの一式と設定を、プロジェクトと呼ぶ。埋め込みの ID は、記事の `contentId` と、埋め込みの名前の組である。
   - ADR-0049: [記事の埋め込みの初期ファイルと設定を、`apps/web` のビルドが JSON にし、ツールのページが埋め込みの ID で読む](0049-playground-projects-from-articles.md)
 - 記事に埋め込むページと、トップレベルで開くページは、同じ URL である。
-  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](0046-playground-workspace-screen-and-urls.md)
+  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](0046-playground-code-screen-and-urls.md)
 - ブラウザは、iframe の中のページの保存先を、トップレベルのサイトと、iframe の origin の組で分ける。`fukuemon.dev` と `play.fukuemon.dev` は、同じサイトである。
   - 出典: [Storage Partitioning（Chrome for Developers）](https://developer.chrome.com/docs/privacy-sandbox/storage-partitioning)
   - 出典: [State Partitioning（MDN）](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/State_Partitioning)

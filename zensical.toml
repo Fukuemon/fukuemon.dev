@@ -51,6 +51,7 @@ nav = [
   { "画面仕様書" = [
     { "目次" = "screens/index.md" },
     { "規約" = "screens/rules.md" },
+    { "コードの実行環境" = "screens/playground-code_コードの実行環境/index.md" },
   ] },
   { "ADR" = "adr/index.md" },
 ]

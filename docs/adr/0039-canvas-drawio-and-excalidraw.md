@@ -12,8 +12,8 @@
 - 運営者は、AWS と Google Cloud のアイコンを使う構成図と、手描きの図の両方を描きたい。
 - プレイグラウンドの全てのツールを、1 つのサブドメインに置き、ツールごとにパスとページを分ける。訪問者が作った図は、訪問者のブラウザに保存する。
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
-- cross-origin isolation のヘッダは、ワークスペースのパスにだけ返す。ヘッダを返すパスに置いた draw.io の Embed Mode の iframe は、初期化のメッセージを返さない。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+- cross-origin isolation のヘッダは、コードの実行環境のパスにだけ返す。ヘッダを返すパスに置いた draw.io の Embed Mode の iframe は、初期化のメッセージを返さない。
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのコードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - draw.io の Embed Mode は、draw.io のエディタを iframe で読み込み、親のページと `postMessage` で図を受け渡す。公式は、Embed Mode を `embed.diagrams.net` でだけサポートする。
   - 「This mode is only supported on https://embed.diagrams.net.」
   - 出典: [draw.io: Embed mode](https://www.drawio.com/docs/reference/embed-mode/)

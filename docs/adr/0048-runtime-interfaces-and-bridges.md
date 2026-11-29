@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（Decision 3 に 2 つの package を足し、Decision 5 に実行環境の間のつなぎを足す）
+承認（Decision 3 に 2 つの package を足す。Decision 5 に、実行環境の間のつなぎと、実行環境を登録する口と、登録する実行環境を足す）
 
 ## Context
 
@@ -16,8 +16,8 @@
   - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - シェルは、unkernel の Alpine で動かす。ゲストは、vsock と `vm.fetch` でページとつながり、9p でホストの fs を mount できる。
   - ADR-0086: [シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP をページの fetch と、許したホストだけを取りに行く Worker で通す](0086-shell-pane-with-unkernel-and-fetch-routes.md)
-- コードを動かすツールは、`/workspace/` の 1 つの画面にまとめ、1 つの React のツリーにする。画面のコードは `apps/playground/src/workspace/` に置く。
-  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/workspace/` の 1 つの画面にまとめ、`/node/`、`/sql/`、`/go/` を転送する](0046-playground-workspace-screen-and-urls.md)
+- コードを動かすツールは、`/code/` の 1 つの画面にまとめ、1 つの React のツリーにする。画面のコードは `apps/playground/src/code/` に置く。
+  - ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](0046-playground-code-screen-and-urls.md)
 - #289 の試作では、実行環境の間のつなぎ（WebContainers の受け口とページの間の行、ファイルの同期、vsock の中継）を、全て画面の側に書いた。どれも、2 つの実行環境のインスタンスを受け取る処理で、React に依らない。
 - React は、外部の store の購読を、`useSyncExternalStore` で書くよう勧めている。Effect の中で `setState` を呼んで値を写す形を、勧めていない。
   - 出典: [useSyncExternalStore（react.dev）](https://react.dev/reference/react/useSyncExternalStore)
@@ -56,8 +56,8 @@ SQL、Go、シェルの実行環境は、それぞれの小さいインターフ
 - PGlite で SQL を実行する処理は、`@fukuemon/sql-runtime`（`packages/sql-runtime`）に置く。
   - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - unkernel でシェルを動かす処理は、`@fukuemon/shell-runtime`（`packages/shell-runtime`）に置く。
-- 実行環境の間のつなぎ（Decision 5）は、`@fukuemon/workspace-runtime`（`packages/workspace-runtime`）に置く。`@fukuemon/workspace-runtime` は、ほかの 4 つの package のインターフェースの型に依存し、ほかの 4 つの package は `@fukuemon/workspace-runtime` に依存しない。
-- `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` は、互いに依存しない。Node のコードと PGlite の間は、`@fukuemon/workspace-runtime` がつなぐ。
+- 実行環境を登録する口と、実行環境の間のつなぎ（Decision 5）は、`@fukuemon/runtime-bridge`（`packages/runtime-bridge`）に置く。`@fukuemon/runtime-bridge` は、ほかの 4 つの package のインターフェースの型に依存し、ほかの 4 つの package は `@fukuemon/runtime-bridge` に依存しない。
+- `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` は、互いに依存しない。Node のコードと PGlite の間は、`@fukuemon/runtime-bridge` がつなぐ。
 - 5 つの package は、`@fukuemon/ui`、`@fukuemon/playground-project`、React に依存しない。型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
 - `@fukuemon/node-runtime` は、実行環境の中の Node が動かすスクリプトを束ねる Vite の plugin を export する。`apps/playground` の `vite.config` は、plugin を登録するだけにする。package が、アプリのビルドの設定に依らないようにするためである。
 - `@webcontainer/api` に依存するのは、`@fukuemon/node-runtime` だけにする。`apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
@@ -66,7 +66,7 @@ SQL、Go、シェルの実行環境は、それぞれの小さいインターフ
   - 動かせるかの判定、環境変数の組み立て、プレビューの iframe の属性
   - プレビューからのメッセージの origin の確認、実行環境の中の Node が動かすファイルを置く処理
   - 型は、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#webcontainer-が実装する型) にある。
-- `@fukuemon/node-runtime` が公開する起動の関数は 1 つにする。起動の Promise を埋め込みの ID ごとに持つ処理は、`apps/playground` の、ワークスペースの画面のディレクトリ（`src/workspace/`）に置く。
+- `@fukuemon/node-runtime` が公開する起動の関数は 1 つにする。起動の Promise を埋め込みの ID ごとに持つ処理は、`apps/playground` の、コードの実行環境の画面のディレクトリ（`src/code/`）に置く。
 - `apps/playground/src/` は、関心ごとのディレクトリで分ける。実装の種類のディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 - ディレクトリの間の import の向きは、Design Doc に書き、lint では止めない。
 
@@ -76,7 +76,7 @@ package にする理由は、実行環境の処理が React と `apps/playground
 
 ### 4. 画面の状態
 
-- ワークスペースの画面の状態は、props と Context で渡す。ツリーをまたぐ通知（`CustomEvent`）と、状態管理のライブラリは入れない。
+- コードの実行環境の画面の状態は、props と Context で渡す。ツリーをまたぐ通知（`CustomEvent`）と、状態管理のライブラリは入れない。
 - Context は 2 つにする。実行環境のインスタンスを渡す Context と、画面の選択の状態（選んだファイル、開いているタブ、選んだ HTTP のやり取り、下のペインのタブ）を渡す Context である。
 - 実行環境を読んで props に変換するコンポーネントを、ペインごとに 1 つ作り、ページのレイアウトの直下に置く。`packages/ui` の Case と、表示のコンポーネントは、実行環境の型を import しない。
 - `Suspense` の境界は、ペインごとに置く。
@@ -86,7 +86,12 @@ package にする理由は、実行環境の処理が React と `apps/playground
 
 実行環境の間の要求は、全てページが中継する。
 実行環境どうしは、直接つながない。
-つなぎの処理は、`@fukuemon/workspace-runtime` に置く。
+つなぎの処理は、`@fukuemon/runtime-bridge` に置く。
+画面は、選んだ実行環境のインスタンスを、`@fukuemon/runtime-bridge` の登録する口に登録する。
+つなぎは、両方の実行環境が登録された組だけを張る。
+加えて、`node` か `go` を選んだときは、SQL の実行環境のインスタンスも登録する。
+PGlite の読み込みは、ADR-0053 の Decision 1 の読み込む時期まで遅らせる。
+`go` を選んだときに起動する `node` も登録する。
 
 | つなぎ                             | つなぎ方                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,7 +105,7 @@ package にする理由は、実行環境の処理が React と `apps/playground
 - ファイルの同期は、両方の向きに、内容が変わったファイルだけを書く。同じファイルが両方で変わったときは、WebContainers の fs の内容を採る。`node_modules` とドットで始まるパスは写さない。ゲストの中の Node のツールは、ゲストで入れる。
 - WebContainers とシェルの間で中継するのは、HTTP の要求だけにする。シェルから WebContainers へは、relay がゲストの HTTP の接続を TCP のまま運ぶ。WebContainers からシェルへは、vmbridge が HTTP のリクエストを 1 つずつ運ぶ。vite の HMR の WebSocket は対象にしない。
 - ゲストで IDE のファイルを watch することは、対象にしない。ゲストの inotify は、ホスト側の変更で発火しないためである。
-- bridge、relay、vmbridge と、DB の中継のスクリプトは、`@fukuemon/workspace-runtime` が自分の Vite の plugin で束ねる。
+- bridge、relay、vmbridge と、DB の中継のスクリプトは、`@fukuemon/runtime-bridge` が自分の Vite の plugin で束ねる。
   WebContainers の fs では、訪問者の作業ディレクトリの外に置く（ADR-0052）。行の形式は、ADR-0054 の記録の行と同じく、プレフィックスを付けた 1 行にする。
 
 理由は、つなぎが 2 つの実行環境のインスタンスに依り、画面に依らないためである。
@@ -176,11 +181,11 @@ Node から PGlite へのつなぎの、中継のプロセスの形の選択肢�
 
 実行環境の間のつなぎの置き場の選択肢は次のとおり。
 
-| 選択肢                                                                                | 強み                                                                                              | 弱み                                                                                                               |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **採用:** 束ねる package（`@fukuemon/workspace-runtime`）を足し、つなぎをそこに置く   | つなぎを React と画面から離し、package のテストで確認できる。画面の側に、つなぎの処理が溜まらない | package が 1 つ増える。つなぎに要る共通の型（ファイルの読み書きと watch、HTTP の行の受け渡し、TCP の中継）を決める |
-| 実行環境の package を残し、つなぎを画面の側（`apps/playground/src/workspace/`）に置く | package の変更が少ない。試作と同じ置き場で、移すだけで済む                                        | つなぎのテストが、アプリの中のテストになる。画面のコードが、WebContainers のプロセスの入出力を扱う                 |
-| unkernel などの 1 つの実行環境に置き換え、つなぎを無くす                              | 本物の `localhost` で通信でき、つなぎが要らない                                                   | 起動の時間と配る量が増える。今の実行環境と記事の埋め込みの移行が大きい                                             |
+| 選択肢                                                                           | 強み                                                                                              | 弱み                                                                                                               |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **採用:** 束ねる package（`@fukuemon/runtime-bridge`）を足し、つなぎをそこに置く | つなぎを React と画面から離し、package のテストで確認できる。画面の側に、つなぎの処理が溜まらない | package が 1 つ増える。つなぎに要る共通の型（ファイルの読み書きと watch、HTTP の行の受け渡し、TCP の中継）を決める |
+| 実行環境の package を残し、つなぎを画面の側（`apps/playground/src/code/`）に置く | package の変更が少ない。試作と同じ置き場で、移すだけで済む                                        | つなぎのテストが、アプリの中のテストになる。画面のコードが、WebContainers のプロセスの入出力を扱う                 |
+| unkernel などの 1 つの実行環境に置き換え、つなぎを無くす                         | 本物の `localhost` で通信でき、つなぎが要らない                                                   | 起動の時間と配る量が増える。今の実行環境と記事の埋め込みの移行が大きい                                             |
 
 シェルとつなぐ範囲の選択肢は次のとおり。
 
@@ -204,4 +209,4 @@ Node から PGlite へのつなぎの、中継のプロセスの形の選択肢�
 - 実行環境の中の Node が動かすファイルと、DB の中継のプロセスは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`webcontainer/` に加えて、この 2 つも直す。
 - 記録の読み方が、store と、プロセスの出力の 2 つになる。
 - 上限を超えた古い記録は、消える。
-- 実行環境の間の要求は、全てページを通る。実行環境を足すときは、`@fukuemon/workspace-runtime` につなぎを足す。
+- 実行環境の間の要求は、全てページを通る。実行環境を足すときは、`@fukuemon/runtime-bridge` につなぎを足す。

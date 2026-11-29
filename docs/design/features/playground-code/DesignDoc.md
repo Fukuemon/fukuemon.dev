@@ -1,16 +1,16 @@
 ---
 type: feature-design
-title: プレイグラウンドのワークスペース
-description: 1 つの画面のワークスペースの、ペインと実行環境の対応、origin と配信、ペインの間の要求の流れ、起動と読み込みの順、状態の置き場、コードの置き場、ADR の対応
+title: プレイグラウンドのコードの実行環境
+description: コードの実行環境の画面の、ペインと実行環境の対応、origin と配信、ペインの間の要求の流れ、起動と読み込みの順、状態の置き場、コードの置き場、ADR の対応
 status: draft
 ---
 
-# プレイグラウンドのワークスペース
+# プレイグラウンドのコードの実行環境
 
 ## Overview
 
-ワークスペースは、`play.fukuemon.dev` の 1 つの画面に、エディタ、Node と React、Go、SQL、ブラウザ、シェルのペインを並べる。
-訪問者のコードは、訪問者のブラウザの中の 4 つの実行環境（WebContainers、PGlite、Go のコンパイラと sandbox、unkernel）で動く。
+コードの実行環境は、`play.fukuemon.dev` の 1 つの画面に、エディタ、Node と React、Go、SQL、ブラウザ、シェルのペインを並べる。
+訪問者のコードは、訪問者のブラウザの中で、WebContainers、PGlite、Go のコンパイラと sandbox、unkernel の 4 つの実行環境が動かす。
 この文書は、実行環境の並べ方と、実行環境の間のつなぎの全体を書く。
 
 - 全体の構成とホスト名は、[fukuemon.dev Design Doc](../../DesignDoc.md) にある。
@@ -54,22 +54,43 @@ status: draft
 - Go のコードは、Go のコンパイラとリンカの WASM でビルドし、sandbox の iframe の中の Web Worker で動かす（[ADR-0085](../../../adr/0085-go-with-compiler-wasm.md)）。
 - シェルは unkernel の Alpine で動かす（[ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md)）。
 
+### 使う実行環境の選び方
+
+ページは、search params の `runtimes` で選んだ実行環境が使うペインだけを出し、開いたときに選んだ実行環境を起動する（[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) の Decision 2）。
+`runtimes` が無いときは、4 つ全てを選んだことにする。
+PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB に接続したときに読み込む。
+`go` を選んだときは、Go のサーバーのプレビューのために `node` も起動する。
+
+| 出すもの                            | 出す条件                    |
+| ----------------------------------- | --------------------------- |
+| ファイルの一覧、エディタ            | `node` か `go` を選んだとき |
+| プレビュー、実行、ログ              | `node` か `go` を選んだとき |
+| SQL のパネル、ER 図、テーブルの一覧 | `sql` を選んだとき          |
+| ターミナル                          | `shell` を選んだとき        |
+
+- `sql` だけを選んだときは、ページのヘッダ、テーブルの一覧、SQL のパネル、ER 図だけを出す。テーブルの一覧は、ほかのときのファイルの一覧の場所に置く。
+- `sql` とほかの実行環境を一緒に選んだときは、テーブルの一覧を、SQL のパネルの左に畳んで置く。
+- テーブルの一覧と ER 図は、ページの PGlite の `information_schema` を、`SqlDatabase` で読む。読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後である。
+- 最初に前に出すペインは、`runtimes` の先頭の値で決める。
+- エディタを出さないときは、幅 768px 未満で、出している下のタブの先頭を開く。下のタブが 1 つだけのときは、下のタブを出さない。
+- `node` も `go` も選ばないときは、幅 768px 以上で、下のパネルを画面の高さまで伸ばす。
+
 ### origin と配信
 
-ワークスペースは、`play.fukuemon.dev`、`go-sandbox.fukuemon.dev`、`webcontainer-api.io` の 3 つの origin で動く。
+コードの実行環境は、`play.fukuemon.dev`、`go-sandbox.fukuemon.dev`、`webcontainer-api.io` の 3 つの origin で動く。
 distro のイメージと許したホストの応答は、`shell.fukuemon.dev` の Worker から受ける。
 次の図は、origin ごとに何を配り、ゲストの外への HTTP がどこを通るかを示す。
 
-![ワークスペースの origin と配信](diagrams/origins.drawio.svg)
+![コードの実行環境の origin と配信](diagrams/origins.drawio.svg)
 
-| ホスト名                  | 配るもの                                                                                                | レスポンスヘッダ                                                                  | ADR                                                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `play.fukuemon.dev`       | ワークスペースのページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                           | `/workspace/*` に COOP、COEP、CORP。Web Worker のスクリプトの `/assets/*` に COEP | [ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)、[ADR-0046](../../../adr/0046-playground-workspace-screen-and-urls.md) |
-| `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                | CSP（`default-src 'none'`）、COEP、CORP                                           | [ADR-0085](../../../adr/0085-go-with-compiler-wasm.md)                                                                                  |
-| `shell.fukuemon.dev`      | `/images/` で distro のイメージ（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                              | [ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md)                                                              |
-| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                               | [ADR-0033](../../../adr/0033-webcontainers-for-node.md)                                                                                 |
+| ホスト名                  | 配るもの                                                                                                | レスポンスヘッダ                                                             | ADR                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `play.fukuemon.dev`       | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                         | `/code/*` に COOP、COEP、CORP。Web Worker のスクリプトの `/assets/*` に COEP | [ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)、[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) |
+| `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                | CSP（`default-src 'none'`）、COEP、CORP                                      | [ADR-0085](../../../adr/0085-go-with-compiler-wasm.md)                                                                             |
+| `shell.fukuemon.dev`      | `/images/` で distro のイメージ（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                         | [ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md)                                                         |
+| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                          | [ADR-0033](../../../adr/0033-webcontainers-for-node.md)                                                                            |
 
-- `/node/`、`/sql/`、`/go/` は、`/workspace/?tool=<ツール>&project=<埋め込みの ID>` へ転送する。
+- 今の `/node/`、`/sql/`、`/go/` は残さず、`/code/` へ転送しない（[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) の Decision 2）。
 - ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
   - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org` は、直接取りに行く。
   - `dl-cdn.alpinelinux.org` は、`shell.fukuemon.dev` の `/fetch/` を通す。
@@ -77,10 +98,10 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ### 要求の流れ
 
-ペインの間の要求は、全てページの `@fukuemon/workspace-runtime` が中継し、実行環境どうしは直接つながらない。
+ペインの間の要求は、全てページの `@fukuemon/runtime-bridge` が中継し、実行環境どうしは直接つながらない。
 次の図は、つなぎごとに、何をどの形で渡すかを示す。
 
-![ワークスペースのペインの間の要求の流れ](diagrams/request-paths.drawio.svg)
+![コードの実行環境のペインの間の要求の流れ](diagrams/request-paths.drawio.svg)
 
 | つなぎ                             | 中継の形                                                                                                                                                                                                                      |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -96,8 +117,8 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ### 起動と読み込みの順
 
-ページを開くと、ページは Node の実行環境を起動する。
-Go のコンパイラ、PGlite、シェルの実行環境は、それぞれを初めて使うときに読み込む。
+ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。`sql` を選んでいれば、PGlite を読み込み、テーブルの一覧を読む（[ADR-0053](../../../adr/0053-pglite-database-in-playground.md) の Decision 1）。
+Go のコンパイラ、シェルの実行環境と、`sql` を選んでいないときの PGlite は、それぞれを初めて使うときに読み込む。
 記事の埋め込みでは、訪問者がボタンを押して iframe を作ったときが、ページを開いたときに当たる（[ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)）。
 
 ```mermaid
@@ -110,9 +131,15 @@ sequenceDiagram
   participant PG as PGlite
   participant U as unkernel
   V->>P: ページを開く
-  P->>WC: boot、mount、npm install
-  WC-->>P: server-ready
-  P-->>V: 最初のプレビュー
+  opt sql を選んだ
+    P->>PG: PGlite を読み込み、IndexedDB の DB を開く。無ければ作り、初期データの SQL を実行する
+    P->>PG: information_schema を読む（テーブルの一覧と ER 図）
+  end
+  opt node か go を選んだ
+    P->>WC: boot、mount、npm install
+    WC-->>P: server-ready
+    P-->>V: 最初のプレビュー
+  end
   V->>P: Go を実行するか、Go のファイルを保存する
   opt 初めて Go を動かす
     P->>C: init（コンパイラ、リンカ、標準ライブラリの束）
@@ -142,7 +169,7 @@ sequenceDiagram
 
 ### 状態の置き場
 
-ワークスペースは、訪問者のブラウザの IndexedDB に、3 つの状態を保存する。
+コードの実行環境は、訪問者のブラウザの IndexedDB に、3 つの状態を保存する。
 
 | 状態              | 置き場                                        | 書く処理                                                                                                                                                   | ADR                                                                        |
 | ----------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -155,30 +182,30 @@ sequenceDiagram
 
 ### コードの置き場
 
-ワークスペースのコードは、エントリーポイント、画面、実行環境、つなぎの 4 つの層に置く。
+この画面のコードは、エントリーポイント、画面、実行環境、つなぎの 4 つの層に置く。
 
-| 層                 | 置き場                                                                                               | 持つもの                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| エントリーポイント | `apps/playground/workspace/index.html`                                                               | Vite のページのエントリーポイント。`src/workspace/` の `main.tsx` を読むだけである          |
-| 画面               | `apps/playground/src/workspace/`                                                                     | ペインの React のツリー、画面の状態、起動の Promise                                         |
-| つなぎ             | `packages/workspace-runtime/`                                                                        | 実行環境の間のつなぎと、WebContainers に置く bridge、relay、vmbridge、DB の中継のスクリプト |
-| 実行環境           | `packages/node-runtime/`、`packages/sql-runtime/`、`packages/go-runtime/`、`packages/shell-runtime/` | 実行環境ごとの型、store、関数                                                               |
+| 層                 | 置き場                                                                                               | 持つもの                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| エントリーポイント | `apps/playground/code/index.html`                                                                    | Vite のページのエントリーポイント。`src/code/` の `main.tsx` を読むだけである                                     |
+| 画面               | `apps/playground/src/code/`                                                                          | ペインの React のツリー、画面の状態、起動の Promise                                                               |
+| つなぎ             | `packages/runtime-bridge/`                                                                           | 実行環境を登録する口、実行環境の間のつなぎと、WebContainers に置く bridge、relay、vmbridge、DB の中継のスクリプト |
+| 実行環境           | `packages/node-runtime/`、`packages/sql-runtime/`、`packages/go-runtime/`、`packages/shell-runtime/` | 実行環境ごとの型、store、関数                                                                                     |
 
 - 画面は、つなぎと実行環境の package を読む。つなぎは、実行環境の package のインターフェースの型を読む。実行環境の package は、つなぎと画面を読まない。
 - つなぎと実行環境の package は、React、`@fukuemon/ui`、`@fukuemon/playground-project`、`apps/playground` に依存しない。
 - `@webcontainer/api` を import できるのは、`packages/node-runtime/src/webcontainer/` だけである。
-- エントリーポイントと画面の置き場は [ADR-0046](../../../adr/0046-playground-workspace-screen-and-urls.md) の Decision 4、package の置き場は [ADR-0048](../../../adr/0048-runtime-interfaces-and-bridges.md) の Decision 3 にある。
+- エントリーポイントと画面の置き場は [ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) の Decision 4、package の置き場は [ADR-0048](../../../adr/0048-runtime-interfaces-and-bridges.md) の Decision 3 にある。
 
 ### ADR の対応
 
-ワークスペースの判断を決めている ADR は次のとおり。
+コードの実行環境の判断を決めている ADR は次のとおり。
 
 | 関心                                                          | ADR                                                                        |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | サブドメインと Worker の割り当て                              | [ADR-0031](../../../adr/0031-subdomains-and-workers.md)                    |
 | Node と npm の実行環境                                        | [ADR-0033](../../../adr/0033-webcontainers-for-node.md)                    |
 | cross-origin isolation のヘッダを返すパスと、記事への埋め込み | [ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)           |
-| 画面の構成、URL、コードの置き場                               | [ADR-0046](../../../adr/0046-playground-workspace-screen-and-urls.md)      |
+| 画面の構成、URL、コードの置き場                               | [ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md)           |
 | 実行環境のインターフェースと、実行環境の間のつなぎ            | [ADR-0048](../../../adr/0048-runtime-interfaces-and-bridges.md)            |
 | SQL の実行環境                                                | [ADR-0053](../../../adr/0053-pglite-database-in-playground.md)             |
 | 訪問者のファイルの保存                                        | [ADR-0077](../../../adr/0077-save-visitor-files.md)                        |

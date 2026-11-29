@@ -13,6 +13,10 @@ pre-commit:
     textlint:
       glob: "*.md"
       run: pnpm exec textlint {staged_files}
+    # 画面仕様書は、画面の文言を「」で引くので、「」の中を外す設定で見る (context/conventions.md)
+    textlint-screens:
+      glob: ["docs/screens/*.md", "docs/screens/**/*.md"]
+      run: pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens {staged_files}
 
 pre-push:
   commands:

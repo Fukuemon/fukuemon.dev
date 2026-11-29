@@ -54,8 +54,11 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- '*.md' > changed.txt
-          if [ -s changed.txt ]; then xargs pnpm exec textlint < changed.txt; fi
+          git -c core.quotepath=false diff -z --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- '*.md' > changed.txt
+          if [ -s changed.txt ]; then xargs -0 pnpm exec textlint < changed.txt; fi
+          # 画面仕様書は、「」の中を外す設定で見る。ルートの設定は .textlintignore で docs/screens を外している
+          grep -z '^docs/screens/' changed.txt > changed-screens.txt || true
+          if [ -s changed-screens.txt ]; then xargs -0 pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens < changed-screens.txt; fi
       # .fig から生成したモックが、コミットしたモックと同じかを見る。OpenPencil の CLI は mise.toml にある
       - run: node .claude/skills/write-screen-spec/scripts/generate-mocks.mjs --check
       - run: node .claude/hooks/docs/hooks/check-history.mjs

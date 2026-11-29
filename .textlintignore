@@ -3,3 +3,4 @@ apm_modules/**
 .claude/**
 .agents/**
 .codex/**
+docs/screens/**

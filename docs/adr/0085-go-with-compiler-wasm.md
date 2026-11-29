@@ -14,7 +14,7 @@ Go の HTTP サーバーをプレビューにつなぐこと、PGlite の DB に
 - Node と npm の実行は、WebContainers で行う。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
 - 訪問者が書いたコードを動かすツールは、プレイグラウンドのサブドメイン `play.fukuemon.dev` に置く。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのコードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - プレイグラウンドでは、訪問者が動かしたコードが、同じ origin に保存した図とスライドにアクセスできることを受け入れる。条件は、他人が用意したコードを、訪問者の操作なしに動かさないことである。
   - ADR-0031: [サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる](0031-subdomains-and-workers.md)
 - AI のエージェントが呼ぶ、Go を実行する操作とテストを実行する操作は、ページが確認を出さない。前提は、動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。

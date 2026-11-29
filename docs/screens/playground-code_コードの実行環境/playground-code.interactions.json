@@ -1,0 +1,437 @@
+{
+  "01-booting": {
+    "ログのタブ": {
+      "data-testid": "playground-code-panel-tab-log"
+    },
+    "ターミナルのタブ": {
+      "data-testid": "playground-code-panel-tab-terminal"
+    },
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er"
+    },
+    "ファイル": {
+      "data-testid": "playground-code-file-{パス}"
+    }
+  },
+  "02-waiting-run": {
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "ログのタブ": {
+      "data-testid": "playground-code-panel-tab-log"
+    },
+    "ターミナルのタブ": {
+      "data-testid": "playground-code-panel-tab-terminal"
+    },
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er"
+    },
+    "ファイル": {
+      "data-testid": "playground-code-file-{パス}"
+    },
+    "実行": {
+      "data-go": "03-ready.html"
+    },
+    "実行環境を起動し直す": {
+      "data-go": "01-booting.html"
+    }
+  },
+  "03-ready": {
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "ログのタブ": {
+      "data-testid": "playground-code-panel-tab-log"
+    },
+    "ターミナルのタブ": {
+      "data-testid": "playground-code-panel-tab-terminal",
+      "data-go": "08-shell.html"
+    },
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql",
+      "data-go": "05-sql.html"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er",
+      "data-go": "07-er.html"
+    },
+    "ファイル": {
+      "data-testid": "playground-code-file-{パス}"
+    },
+    "保存の状態のヘルプ": {
+      "data-go": "04-save-help.html"
+    },
+    "実行環境を起動し直す": {
+      "data-go": "01-booting.html"
+    }
+  },
+  "04-save-help": {
+    "保存の状態のヘルプ": {
+      "data-go": "03-ready.html",
+      "data-escape": ""
+    },
+    "ヘルプの覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1"
+    }
+  },
+  "05-sql": {
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "ログのタブ": {
+      "data-testid": "playground-code-panel-tab-log",
+      "data-go": "03-ready.html"
+    },
+    "ターミナルのタブ": {
+      "data-testid": "playground-code-panel-tab-terminal",
+      "data-go": "08-shell.html"
+    },
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er",
+      "data-go": "07-er.html"
+    },
+    "ファイル": {
+      "data-testid": "playground-code-file-{パス}"
+    },
+    "DB を初期の状態に戻す": {
+      "data-go": "06-db-reset-confirm.html"
+    },
+    "実行環境を起動し直す": {
+      "data-go": "01-booting.html"
+    }
+  },
+  "06-db-reset-confirm": {
+    "覆い": {
+      "data-go": "05-sql.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "05-sql.html",
+      "data-escape": ""
+    },
+    "ダイアログの DB を初期の状態に戻す": {
+      "data-go": "05-sql.html"
+    }
+  },
+  "07-er": {
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "ログのタブ": {
+      "data-testid": "playground-code-panel-tab-log",
+      "data-go": "03-ready.html"
+    },
+    "ターミナルのタブ": {
+      "data-testid": "playground-code-panel-tab-terminal",
+      "data-go": "08-shell.html"
+    },
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql",
+      "data-go": "05-sql.html"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er"
+    },
+    "ファイル": {
+      "data-testid": "playground-code-file-{パス}"
+    },
+    "実行環境を起動し直す": {
+      "data-go": "01-booting.html"
+    }
+  },
+  "08-shell": {
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "ログのタブ": {
+      "data-testid": "playground-code-panel-tab-log",
+      "data-go": "03-ready.html"
+    },
+    "ターミナルのタブ": {
+      "data-testid": "playground-code-panel-tab-terminal"
+    },
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql",
+      "data-go": "05-sql.html"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er",
+      "data-go": "07-er.html"
+    },
+    "ファイル": {
+      "data-testid": "playground-code-file-{パス}"
+    },
+    "持続ディスクを消す": {
+      "data-go": "09-disk-clear-confirm.html"
+    },
+    "実行環境を起動し直す": {
+      "data-go": "01-booting.html"
+    }
+  },
+  "09-disk-clear-confirm": {
+    "覆い": {
+      "data-go": "08-shell.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "08-shell.html",
+      "data-escape": ""
+    },
+    "ダイアログの持続ディスクを消す": {
+      "data-go": "08-shell.html"
+    }
+  },
+  "10-go-build-error": {
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "ログのタブ": {
+      "data-testid": "playground-code-panel-tab-log"
+    },
+    "ターミナルのタブ": {
+      "data-testid": "playground-code-panel-tab-terminal"
+    },
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er"
+    },
+    "ファイル": {
+      "data-testid": "playground-code-file-{パス}"
+    },
+    "実行環境を起動し直す": {
+      "data-go": "01-booting.html"
+    }
+  },
+  "11-reset-confirm": {
+    "覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "03-ready.html",
+      "data-escape": ""
+    },
+    "ダイアログの初期の状態に戻す": {
+      "data-go": "01-booting.html"
+    }
+  },
+  "13-embedded": {
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "ログのタブ": {
+      "data-testid": "playground-code-panel-tab-log"
+    },
+    "ターミナルのタブ": {
+      "data-testid": "playground-code-panel-tab-terminal"
+    },
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er"
+    },
+    "ファイル": {
+      "data-testid": "playground-code-file-{パス}"
+    },
+    "実行環境を起動し直す": {
+      "data-go": "01-booting.html"
+    }
+  },
+  "14-mobile-editor": {
+    "下のタブのエディタ": {
+      "data-testid": "playground-code-mobile-tab-editor"
+    },
+    "下のタブのプレビュー": {
+      "data-testid": "playground-code-mobile-tab-preview",
+      "data-go": "18-mobile-preview.html"
+    },
+    "下のタブのターミナル": {
+      "data-testid": "playground-code-mobile-tab-terminal",
+      "data-go": "19-mobile-terminal.html"
+    },
+    "下のタブのSQL": {
+      "data-testid": "playground-code-mobile-tab-sql",
+      "data-go": "20-mobile-sql.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "ファイルを選ぶ": {
+      "data-go": "15-mobile-files.html"
+    }
+  },
+  "15-mobile-files": {
+    "覆い": {
+      "data-go": "14-mobile-editor.html",
+      "tabindex": "-1"
+    },
+    "閉じる": {
+      "data-go": "14-mobile-editor.html",
+      "data-escape": ""
+    },
+    "ファイル": {
+      "data-go": "14-mobile-editor.html",
+      "data-testid": "playground-code-file-{パス}"
+    }
+  },
+  "16-mobile-menu": {
+    "メニューの初期の状態に戻す": {
+      "data-go": "17-mobile-reset-confirm.html"
+    },
+    "メニューの覆い": {
+      "data-go": "14-mobile-editor.html",
+      "tabindex": "-1",
+      "data-escape": ""
+    },
+    "メニューの保存の状態のヘルプ": {
+      "data-go": "22-mobile-save-help.html"
+    }
+  },
+  "17-mobile-reset-confirm": {
+    "覆い": {
+      "data-go": "14-mobile-editor.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "14-mobile-editor.html",
+      "data-escape": ""
+    },
+    "ダイアログの初期の状態に戻す": {
+      "data-go": "14-mobile-editor.html"
+    }
+  },
+  "18-mobile-preview": {
+    "下のタブのエディタ": {
+      "data-testid": "playground-code-mobile-tab-editor",
+      "data-go": "14-mobile-editor.html"
+    },
+    "下のタブのプレビュー": {
+      "data-testid": "playground-code-mobile-tab-preview"
+    },
+    "下のタブのターミナル": {
+      "data-testid": "playground-code-mobile-tab-terminal",
+      "data-go": "19-mobile-terminal.html"
+    },
+    "下のタブのSQL": {
+      "data-testid": "playground-code-mobile-tab-sql",
+      "data-go": "20-mobile-sql.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    }
+  },
+  "19-mobile-terminal": {
+    "下のタブのエディタ": {
+      "data-testid": "playground-code-mobile-tab-editor",
+      "data-go": "14-mobile-editor.html"
+    },
+    "下のタブのプレビュー": {
+      "data-testid": "playground-code-mobile-tab-preview",
+      "data-go": "18-mobile-preview.html"
+    },
+    "下のタブのターミナル": {
+      "data-testid": "playground-code-mobile-tab-terminal"
+    },
+    "下のタブのSQL": {
+      "data-testid": "playground-code-mobile-tab-sql",
+      "data-go": "20-mobile-sql.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    }
+  },
+  "20-mobile-sql": {
+    "下のタブのエディタ": {
+      "data-testid": "playground-code-mobile-tab-editor",
+      "data-go": "14-mobile-editor.html"
+    },
+    "下のタブのプレビュー": {
+      "data-testid": "playground-code-mobile-tab-preview",
+      "data-go": "18-mobile-preview.html"
+    },
+    "下のタブのターミナル": {
+      "data-testid": "playground-code-mobile-tab-terminal",
+      "data-go": "19-mobile-terminal.html"
+    },
+    "下のタブのSQL": {
+      "data-testid": "playground-code-mobile-tab-sql"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "テーブルの切り替え": {
+      "data-go": "23-mobile-sql-tables.html"
+    }
+  },
+  "21-sql-only": {
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er",
+      "data-go": "07-er.html"
+    },
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "DB を初期の状態に戻す": {
+      "data-go": "06-db-reset-confirm.html"
+    },
+    "テーブルの列の開閉": {
+      "data-testid": "playground-code-table-toggle-{テーブルの名前}"
+    },
+    "一覧のテーブルの名前": {
+      "data-testid": "playground-code-table-name-{テーブルの名前}"
+    }
+  },
+  "22-mobile-save-help": {
+    "ヘルプの覆い": {
+      "data-go": "14-mobile-editor.html",
+      "tabindex": "-1",
+      "data-escape": ""
+    }
+  },
+  "23-mobile-sql-tables": {
+    "下のタブのエディタ": {
+      "data-testid": "playground-code-mobile-tab-editor",
+      "data-go": "14-mobile-editor.html"
+    },
+    "下のタブのプレビュー": {
+      "data-testid": "playground-code-mobile-tab-preview",
+      "data-go": "18-mobile-preview.html"
+    },
+    "下のタブのターミナル": {
+      "data-testid": "playground-code-mobile-tab-terminal",
+      "data-go": "19-mobile-terminal.html"
+    },
+    "下のタブのSQL": {
+      "data-testid": "playground-code-mobile-tab-sql"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "結果の切り替え": {
+      "data-go": "20-mobile-sql.html"
+    },
+    "一覧のテーブルの名前": {
+      "data-go": "20-mobile-sql.html",
+      "data-testid": "playground-code-table-name-{テーブルの名前}"
+    },
+    "テーブルの列の開閉": {
+      "data-testid": "playground-code-table-toggle-{テーブルの名前}"
+    }
+  }
+}

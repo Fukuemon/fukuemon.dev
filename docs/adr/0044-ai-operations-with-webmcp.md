@@ -9,8 +9,8 @@
 AI のエージェントが、プレイグラウンドのツール（実行環境、キャンバス、スライドのエディタ）を操作できるようにする。  
 操作を公開する方式と、公開する操作の一覧を決める必要がある。
 
-- どのツールも、トップレベルで開ける URL を持つ。isolation のヘッダは、ワークスペースのパスにだけ返す。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+- どのツールも、トップレベルで開ける URL を持つ。isolation のヘッダは、コードの実行環境のパスにだけ返す。
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのコードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - 実行環境は、WebContainers である。画面は、実行環境をインターフェースを通して使う。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
 - キャンバスは、draw.io の Embed Mode と Excalidraw の 2 つのツールである。
@@ -19,7 +19,7 @@ AI のエージェントが、プレイグラウンドのツール（実行環�
   - ADR-0041: [スライドのエディタは Marp で作り、テーマの CSS からトークンの CSS 変数を参照する](0041-slides-editor-with-marp.md)
 - Go のコードは、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、Web Worker で動かす。
   - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
-- ワークスペースは、PGlite をページの Web Worker で 1 つ動かし、SQL のペイン、Go、Node のコードで共有する。DB は、埋め込みの ID ごとに IndexedDB に保存する。SQL のペインに、DB を初期の状態に戻す操作を置く。
+- コードの実行環境は、PGlite をページの Web Worker で 1 つ動かし、SQL のペイン、Go、Node のコードで共有する。DB は、埋め込みの ID ごとに IndexedDB に保存する。SQL のペインに、DB を初期の状態に戻す操作を置く。
   - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)

@@ -14,7 +14,7 @@ Node の実行環境を、いつ起動し、どのコマンドを訪問者の操
 - WebContainers の対応は、デスクトップの Chromium 系が正式で、Safari と Firefox はベータである。モバイルのブラウザは、対応の一覧に無い。Playwright の Firefox では、起動と `npm install` とサーバーの待ち受けまで通ったが、プレビューの iframe にページが出なかった。StackBlitz の iframe は、`stackblitz.com` の Cookie を、訪問者のブラウザに置く。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
 - 記事の iframe は、訪問者がボタンを押してから作る。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのコードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - WebContainers は、訪問者のコードを `webcontainer-api.io` の origin で動かす。訪問者の Node のコードは、`play.fukuemon.dev` に保存したデータを読み書きできない。
   - ADR-0045: [AI のエージェントからの操作は、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す](0045-ai-operations-permission-and-confirmation.md)
 - ツールのページが読み込めるのは、運営者が用意したプロジェクトだけである。

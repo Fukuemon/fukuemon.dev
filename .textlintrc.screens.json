@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "preset-ai-words-ja": {
+      "no-ai-words": {
+        "allows": ["門"]
+      }
+    },
+    "prh": {
+      "rulePaths": ["./prh.yml"]
+    },
+    "no-mix-dearu-desumasu": {
+      "preferInBody": "である",
+      "preferInList": "である",
+      "strict": true
+    },
+    "sentence-length": {
+      "max": 120
+    }
+  },
+  "filters": {
+    "allowlist": {
+      "allow": ["/「(?:[^「」\\n]|「[^「」\\n]*」)*」/"]
+    }
+  }
+}

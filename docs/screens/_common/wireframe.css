@@ -31,6 +31,7 @@
   --wf-code-type: var(--fd-color-code-type, #1f6670);
   --wf-radius: 8px;
   --wf-font: system-ui, sans-serif;
+  --wf-font-mono: "Noto Sans Mono", "BIZ UDGothic", ui-monospace, monospace;
   /* mock.css のツールバーは背景を明るい値で固定するので、文字はトークンに当てずに暗い値で固定する */
   --wf-toolbar-ink: #1a1a1a;
 

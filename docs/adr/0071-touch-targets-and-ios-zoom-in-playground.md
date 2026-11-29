@@ -17,7 +17,7 @@
   - 出典: [Preventing iOS Textbox Auto Zooming and ViewPort Sizing（Rick Strahl's Weblog）](https://weblog.west-wind.com/posts/2023/Apr/17/Preventing-iOS-Textbox-Auto-Zooming-and-ViewPort-Sizing)
 - iframe の中の viewport の指定は、外のページの拡大を変えない見込みである（未確認）。
 - 記事は、ツールのページを iframe で埋め込み、cross-origin isolation のヘッダを、その記事の URL にも返す。
-  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
+  - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのコードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - Node の実行環境が対応するブラウザは、デスクトップの Chrome と Edge である（`apps/playground/DesignDoc.md`）。iPhone で Node の端末を使えるかは未確認である。
 
 ## Decision
