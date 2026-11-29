@@ -2,7 +2,7 @@
 
 fukuemon.dev のデザインシステム。
 プリミティブトークン、セマンティックトークン、テーマ変数と、Base と Case の React のコンポーネントを持つ。
-Storybook をカタログにして、https://design.fukuemon.dev で公開する。
+Storybook をカタログにして、https://docs.fukuemon.dev/catalog/ で公開する。
 
 ## Running
 
@@ -50,16 +50,8 @@ pnpm run build:tokens
 
 ## Deployment
 
-カタログの Worker へ配信する条件は、[context/operations.md](../../context/operations.md#deployment-conditions) にある。
-初めての配信と出し直しは、deploy-catalog workflow を `develop` から手で起動するか、リポジトリのルートで次を実行する。
-
-```sh
-pnpm run build:storybook
-pnpm --filter @fukuemon/ui run deploy
-```
-
-custom domain は Terraform で作る。
-基盤を初めて作るときは、[infra/README.md](../../infra/README.md#初めて基盤を作る) の順に、custom domain を作る前にカタログの Worker を作る。
+カタログは、ドキュメントサイトの `catalog/` に並べて配信する。カタログだけを配信する手順は無い。
+ビルドと配信の手順は [apps/docs-site/README.md](../../apps/docs-site/README.md) に、配信する条件は [context/operations.md](../../context/operations.md#deployment-conditions) にある。
 
 ## Documentation
 

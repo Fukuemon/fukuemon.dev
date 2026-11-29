@@ -437,7 +437,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide の�
   - 描き方は `.storybook/preview.ts` と `.storybook/preview.css` にある。
 - 全ての story で、Storybook の a11y のアドオン（axe）を動かし、違反をテストの失敗にする。
 - カタログに載せるのは、コンポーネントとダミーデータだけにする。
-- カタログは、サイトとは別の Worker に、`design.fukuemon.dev` で公開する。ドメインは `infra/cloudflare/` の Terraform で持ち、develop で check の workflow が通ったときに出す。
+- カタログは、ドキュメントサイトの `catalog/` に並べ、`docs.fukuemon.dev/catalog/` で公開する。develop で check の workflow が通ったときに、ドキュメントサイトと一緒に出す。
+  - ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md)
 
 ### DADS から外れる点
 
@@ -482,7 +483,6 @@ DADS から外れる点と理由は次のとおり。
 | `packages/ui/src/base/`、`src/case/`、`src/patterns/` | コンポーネントと story とテスト。`src/patterns/` は、パターンを置くときに作る                                                                      |
 | `packages/ui/src/platform/`                           | React に依存しない、ブラウザの判定と設定の関数。サブパスの export（`@fukuemon/ui/ios-viewport`）で配り、ページの読み込みの初めのスクリプトから呼ぶ |
 | `packages/ui/.storybook/`                             | Storybook の設定と、カタログが返すレスポンスヘッダ（`public/_headers`）                                                                            |
-| `packages/ui/wrangler.jsonc`                          | カタログを `design.fukuemon.dev` へ配信する Worker の設定                                                                                          |
 | `scripts/`                                            | トークンの CSS の生成、コントラストのチェック、色の値のチェック、ユーティリティのチェック、コードのテーマの生成                                    |
 
 チェックは、パッケージ design-system の手順で入れ、CI で流す。

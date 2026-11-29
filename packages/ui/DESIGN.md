@@ -9,7 +9,7 @@
 - ADR-0024: [トークンを、fukuemon.dev の値のプリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、生成りの地と旧サイトの差し色にする](../../docs/adr/0024-tokens-of-fukuemon-dev.md)
 - ADR-0062: [コードを動かす画面だけ、文字を 12px と 13px まで、押せる領域を 24×24 CSS px まで小さくする](../../docs/adr/0062-dense-text-and-targets-in-playground.md)
 
-カタログは https://design.fukuemon.dev で開ける。  
+カタログは https://docs.fukuemon.dev/catalog/ で開ける。  
 ローカルでは、リポジトリのルートで `pnpm --filter @fukuemon/ui storybook` を流し、`http://localhost:6106` を開く。
 
 ## 話題ごとの文書

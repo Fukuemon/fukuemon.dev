@@ -56,8 +56,8 @@ pnpm --filter @fukuemon/web run build
 pnpm --filter @fukuemon/web run deploy
 ```
 
-カタログの Worker も、3 の前に作る。
-作り方は [packages/ui/README.md](../packages/ui/README.md#deployment) にある。
+カタログを並べるドキュメントサイトの Worker も、3 の前に作る。
+作り方は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
 
 ### 3. zone を取り込み、custom domain を作る
 
