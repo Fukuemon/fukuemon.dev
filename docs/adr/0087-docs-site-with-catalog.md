@@ -39,13 +39,13 @@
 ### 1. ビルドの方法
 
 - Zensical で `docs/` をビルドし、`packages/ui` の Storybook をビルドし、パッケージ docs-site の組み立てのスクリプトで 1 つの出力に並べる。buddy とパッケージ docs-site と、設定と手順を共有するためである。
-  - Zensical の出力をサイトのルートに、Storybook の出力をサブパスに置く。サブパスの名前は、パッケージのテンプレートと同じ `catalog/` を推奨とし、承認の条件で決める。
-  - 並べた出力を、1 つの Worker から、静的なアセットとして配信する。今の Worker は、`apps/docs-site/` の `fukuemon-dev-docs` である。名前と置き場を変えるかは、承認の条件で決める。
+  - Zensical の出力をサイトのルートに、Storybook の出力を `catalog/` に置く。パッケージのテンプレートと同じ名前である。
+  - 並べた出力を、`apps/docs-site/` の Worker（`fukuemon-dev-docs`）から、静的なアセットとして配信する。名前と置き場を変えないので、Terraform の custom domain と変数をそのまま使える。
 - 含める文書は、`docs/` の PRD、全体の Design Doc、ADR と、シンボリックリンクで指す機能ごとの Design Doc とデザインシステムの文書にする。`context/` は含めない。
 - カタログは、ドキュメントサイトの一部として扱い、ADR-0031 の規則の「アプリ」を、ドキュメントサイトとカタログを合わせた 1 つと読むことを推奨とする。規則の例外として書くかは、承認の条件で決める。
   - ドキュメントサイトとカタログは、どちらも develop の check が通ったときに deploy していて、分けて deploy する理由が無い。
 - deploy の workflow は、ドキュメントサイトの 1 つにし、カタログの deploy の workflow を持たない。
-- develop への push で check が通ったときにデプロイすることを推奨とし、パッケージのテンプレートの push の契機にするかは、承認の条件で決める。
+- develop への push で check が通ったときにデプロイする。ほかの Worker と契機をそろえるためである。
 
 ### 2. custom domain だけで配信する
 
@@ -88,22 +88,19 @@ Zensical の出力は `docs_site.parts` の 1 つになり、Worker の静的な
 パッケージ docs-site の規約と、このリポジトリの決定は、次の点が違う。
 
 - 保護: パッケージは Access で保護した公開先を前提にし、`workersDev` を `true` にする。このリポジトリは誰でも開けるサイトにし、`workers_dev` を `false` にして、custom domain の外の URL を閉じたことを確認する。
-- deploy の契機: パッケージは、デフォルトのブランチへの push で公開する。このリポジトリの契機は、承認の条件で決める。
-- 公開のツール: パッケージは `cf build` と `cf deploy` で公開する。今のリポジトリは `wrangler deploy` で公開する。どちらにするかは、承認の条件で決める。
-- トークンの置き場: パッケージは、デフォルトのブランチだけに限った environment のシークレットから読む。今のリポジトリは、リポジトリのシークレットから読む。どちらにするかは、承認の条件で決める。
+- deploy の契機: パッケージは、デフォルトのブランチへの push で公開する。このリポジトリは、ほかの Worker と同じく、develop の check が通ったときに公開する。
+- 設定と公開のツール: パッケージは `cloudflare.config.ts` で設定し、`cf deploy` で公開する。このリポジトリは `wrangler.jsonc` で設定し、`wrangler deploy` で公開する。`check-closed-urls.sh` と `check:deploy` が、この形を確認するためである。
+- トークンの置き場: パッケージは、デフォルトのブランチだけに限った environment のシークレットから読む。このリポジトリは、ほかの Worker と同じく、リポジトリのシークレットから読む。
 
 ## 承認の条件
 
 運営者が、次の値を決める。決めた値を Decision に書いてから、承認にする。
 
 - カタログを、ADR-0031 の規則の上でドキュメントサイトの一部として扱うか、規則の例外として書くか。
-- deploy の契機を、develop の check が通ったときにするか、パッケージ docs-site のテンプレートのとおり、push のときにするか。
 - `design.fukuemon.dev` の転送の形と、転送を続ける期間。転送の間に、ADR-0031 の割り当ての表に `design.fukuemon.dev` を残すか。
 - カタログの custom domain を消す apply と、転送を作る apply を、1 回にするか。
-- Worker の名前、Worker の設定の置き場のディレクトリ、カタログのサブパスの名前。
-- deploy の workflow のトークンを、リポジトリのシークレットに置くか、develop だけに限った environment のシークレットに置くか。
-- Worker の設定と公開を、`wrangler.jsonc` と `wrangler deploy` にするか、パッケージのテンプレートの `cloudflare.config.ts` と `cf deploy` にするか。テンプレートの形にすると、`check-closed-urls.sh` を書き直す。
 - `catalog/` の下に返す `frame-ancestors` の値。
+- ナビゲーションに ADR を 1 本ずつ並べるか、`adr/index.md` だけを載せるか。
 
 ## Considered Options
 
