@@ -94,12 +94,14 @@ apm_modules/
 /.agents/skills/setup-apm-sync/
 /.agents/skills/setup-contributing/
 /.agents/skills/setup-e2e-ci/
+/.agents/skills/setup-process/
 /.agents/skills/setup-prose/
 /.claude/hooks/coding/
 /.claude/skills/read-principles/
 /.claude/skills/setup-apm-sync/
 /.claude/skills/setup-contributing/
 /.claude/skills/setup-e2e-ci/
+/.claude/skills/setup-process/
 /.claude/skills/setup-prose/
 /.codex/hooks/coding/
 packages/go-runtime/wasm/

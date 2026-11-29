@@ -1166,6 +1166,52 @@ dependencies:
     hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
 - repo_url: fukuemon/agent-harness
   materialization_repo_url: Fukuemon/agent-harness
+  name: process
+  host: github.com
+  resolved_commit: 91b17c34923c896e57ff67fb895c743f612c1711
+  resolved_ref: process-v0.2.0
+  version: 0.2.0
+  virtual_path: packages/process
+  is_virtual: true
+  package_type: marketplace_plugin
+  deployed_files:
+  - .agents/skills/setup-process
+  - .agents/skills/setup-process/LICENSE
+  - .agents/skills/setup-process/SKILL.md
+  - .agents/skills/setup-process/references/process.yml
+  - .agents/skills/setup-process/scripts/add-process-key.mjs
+  - .agents/skills/setup-process/scripts/add-process-key.test.mjs
+  - .claude/skills/setup-process
+  - .claude/skills/setup-process/LICENSE
+  - .claude/skills/setup-process/SKILL.md
+  - .claude/skills/setup-process/references/process.yml
+  - .claude/skills/setup-process/scripts/add-process-key.mjs
+  - .claude/skills/setup-process/scripts/add-process-key.test.mjs
+  deployed_file_hashes:
+    .agents/skills/setup-process/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+    .agents/skills/setup-process/SKILL.md: sha256:f29070da38ded33daa97f3260d44344408c7b504bd5f7ffb38d99e9e8e59d829
+    .agents/skills/setup-process/references/process.yml: sha256:873037228368f02f629138451e3ed01969afda2ea0166a22aa618aaeb1440ef0
+    .agents/skills/setup-process/scripts/add-process-key.mjs: sha256:faae1c0399281a54e2b1896cdd2a7e8025173a0bea96923ceb7450422da908e0
+    .agents/skills/setup-process/scripts/add-process-key.test.mjs: sha256:9e44a961ae2f4c5beb37ae281bfae257c4eed360bd409f9a1957b764ef33e6ec
+    .claude/skills/setup-process/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+    .claude/skills/setup-process/SKILL.md: sha256:f29070da38ded33daa97f3260d44344408c7b504bd5f7ffb38d99e9e8e59d829
+    .claude/skills/setup-process/references/process.yml: sha256:873037228368f02f629138451e3ed01969afda2ea0166a22aa618aaeb1440ef0
+    .claude/skills/setup-process/scripts/add-process-key.mjs: sha256:faae1c0399281a54e2b1896cdd2a7e8025173a0bea96923ceb7450422da908e0
+    .claude/skills/setup-process/scripts/add-process-key.test.mjs: sha256:9e44a961ae2f4c5beb37ae281bfae257c4eed360bd409f9a1957b764ef33e6ec
+  content_hash: sha256:bbd79a6b2e757f062bb8fafe235f0e5e54a1c3ed617e5ec29aa241c3b12d07b5
+  declared_license: MIT
+  carried_licenses:
+  - path: .apm/skills/setup-process/LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+  - path: skills/setup-process/LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- repo_url: fukuemon/agent-harness
+  materialization_repo_url: Fukuemon/agent-harness
   name: prose
   host: github.com
   resolved_commit: 91b17c34923c896e57ff67fb895c743f612c1711
@@ -2949,6 +2995,60 @@ deployments:
   - fukuemon/agent-harness/packages/e2e
   active_owner: fukuemon/agent-harness/packages/e2e
   content_hash: sha256:b1458759c2d46f717ebf0c8875d9df365ab668dbc8c77ab3dc2977f4261c1fd8
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-process
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-process/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-process/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:f29070da38ded33daa97f3260d44344408c7b504bd5f7ffb38d99e9e8e59d829
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-process/references/process.yml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:873037228368f02f629138451e3ed01969afda2ea0166a22aa618aaeb1440ef0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-process/scripts/add-process-key.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:faae1c0399281a54e2b1896cdd2a7e8025173a0bea96923ceb7450422da908e0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-process/scripts/add-process-key.test.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:9e44a961ae2f4c5beb37ae281bfae257c4eed360bd409f9a1957b764ef33e6ec
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-prose
@@ -5118,6 +5218,60 @@ deployments:
   - fukuemon/agent-harness/packages/e2e
   active_owner: fukuemon/agent-harness/packages/e2e
   content_hash: sha256:b1458759c2d46f717ebf0c8875d9df365ab668dbc8c77ab3dc2977f4261c1fd8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-process
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-process/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-process/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:f29070da38ded33daa97f3260d44344408c7b504bd5f7ffb38d99e9e8e59d829
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-process/references/process.yml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:873037228368f02f629138451e3ed01969afda2ea0166a22aa618aaeb1440ef0
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-process/scripts/add-process-key.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:faae1c0399281a54e2b1896cdd2a7e8025173a0bea96923ceb7450422da908e0
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-process/scripts/add-process-key.test.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/process
+  active_owner: fukuemon/agent-harness/packages/process
+  content_hash: sha256:9e44a961ae2f4c5beb37ae281bfae257c4eed360bd409f9a1957b764ef33e6ec
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-prose

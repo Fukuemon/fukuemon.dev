@@ -15,7 +15,6 @@ body:
         - refactoring
         - maintenance
         - docs
-        - prototype
     validations:
       required: true
   - type: textarea
