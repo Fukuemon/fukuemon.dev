@@ -7,13 +7,7 @@
 import { cpSync, existsSync, lstatSync, readFileSync, rmSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { execFileSync, execSync } from "node:child_process";
-import {
-  FormError,
-  isRelativePath,
-  nested,
-  readDocsSiteConfig,
-  validateDocsSite,
-} from "./read-docs-site-config.mjs";
+import { FormError, isRelativePath, nested, readDocsSiteConfig, validateDocsSite } from "./read-docs-site-config.mjs";
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -28,14 +22,12 @@ const outArg = option("--out");
 const projectPath = resolve(root, option("--project") ?? "context/project.yml");
 
 if (!outArg) fail(1, "--out に出力のディレクトリを渡す");
-if (!isRelativePath(outArg) || outArg.split("/").includes(".git"))
-  fail(1, `--out はリポジトリの中の相対パスで書き、.git を含めない: ${outArg}`);
+if (!isRelativePath(outArg) || outArg.split("/").includes(".git")) fail(1, `--out はリポジトリの中の相対パスで書き、.git を含めない: ${outArg}`);
 // 重なりと追跡の確認はパスの文字列で行うので、シンボリックリンクをたどる出力先は拒む
 const segments = outArg.split("/");
 for (let i = 1; i <= segments.length; i++) {
   const prefix = segments.slice(0, i).join("/");
-  if (lstatSync(join(root, prefix), { throwIfNoEntry: false })?.isSymbolicLink())
-    fail(1, `--out の ${prefix} がシンボリックリンクである。リンクをたどらないパスにする`);
+  if (lstatSync(join(root, prefix), { throwIfNoEntry: false })?.isSymbolicLink()) fail(1, `--out の ${prefix} がシンボリックリンクである。リンクをたどらないパスにする`);
 }
 
 let config;
@@ -47,12 +39,9 @@ try {
 
 const errors = validateDocsSite(config);
 if (!errors.length) {
-  for (const p of config.parts)
-    if (nested(p.path, outArg) || nested(outArg, p.path))
-      errors.push(`${p.path}: --out の ${outArg} と重なる。出力のディレクトリは並べる前に消す`);
+  for (const p of config.parts) if (nested(p.path, outArg) || nested(outArg, p.path)) errors.push(`${p.path}: --out の ${outArg} と重なる。出力のディレクトリは並べる前に消す`);
 }
-if (errors.length)
-  fail(1, `docs_site が不正: ${projectPath}\n${errors.map((e) => `  ${e}`).join("\n")}`);
+if (errors.length) fail(1, `docs_site が不正: ${projectPath}\n${errors.map((e) => `  ${e}`).join("\n")}`);
 
 let tracked;
 try {
@@ -60,11 +49,7 @@ try {
 } catch (e) {
   fail(2, `Git のリポジトリのルートで実行する: ${e.message}`);
 }
-if (tracked)
-  fail(
-    1,
-    `--out の ${outArg} に Git で追跡しているファイルがある。組み立ての出力だけのディレクトリにする`,
-  );
+if (tracked) fail(1, `--out の ${outArg} に Git で追跡しているファイルがある。組み立ての出力だけのディレクトリにする`);
 
 const parts = config.parts;
 if (args.includes("--build")) {
@@ -80,15 +65,7 @@ if (args.includes("--build")) {
 
 const missing = parts.filter((p) => !existsSync(join(root, p.path)));
 if (missing.length) {
-  fail(
-    1,
-    missing
-      .map(
-        (p) =>
-          `${p.path} がない。${p.build ? `先に ${p.build} を実行する` : "先にビルドの出力を作る"}`,
-      )
-      .join("\n"),
-  );
+  fail(1, missing.map((p) => `${p.path} がない。${p.build ? `先に ${p.build} を実行する` : "先にビルドの出力を作る"}`).join("\n"));
 }
 
 const out = join(root, outArg);
@@ -103,15 +80,10 @@ for (const { path, subpath, exclude = [] } of parts) {
       filter: (src) => src === source || !exclude.includes(basename(src)),
     });
   } catch (e) {
-    fail(
-      1,
-      `${path} を /${subpath} に写せない。ほかの part の出力とファイルがぶつかる: ${e.message}`,
-    );
+    fail(1, `${path} を /${subpath} に写せない。ほかの part の出力とファイルがぶつかる: ${e.message}`);
   }
 }
-console.log(
-  `${outArg} に並べた:\n${parts.map((p) => `  /${p.subpath ? `${p.subpath}/` : ""} <- ${p.path}`).join("\n")}`,
-);
+console.log(`${outArg} に並べた:\n${parts.map((p) => `  /${p.subpath ? `${p.subpath}/` : ""} <- ${p.path}`).join("\n")}`);
 
 function fail(code, message) {
   console.error(message);

@@ -14,15 +14,11 @@ const PART_KEYS = ["path", "subpath", "build", "exclude"];
  */
 export function readDocsSiteConfig(text) {
   const version = stripComment(/^version:(.*)$/m.exec(text)?.[1] ?? "").trim();
-  if (version !== "3")
-    throw new FormError(
-      `context/project.yml: version が違う（今の値: ${version || "なし"}）。version 3 だけを読む。値のファイルを version 3 の形に直す`,
-    );
+  if (version !== "3") throw new FormError(`context/project.yml: version が違う（今の値: ${version || "なし"}）。version 3 だけを読む。値のファイルを version 3 の形に直す`);
   const lines = text.split(/\r?\n/).map((raw, i) => ({ no: i + 1, raw }));
   const start = lines.findIndex((l) => /^docs_site:/.test(l.raw));
   if (start === -1) return undefined;
-  if (stripComment(lines[start].raw.slice("docs_site:".length)).trim())
-    formError(lines[start], "docs_site は、キーごとに行を分けたブロックの形で書く");
+  if (stripComment(lines[start].raw.slice("docs_site:".length)).trim()) formError(lines[start], "docs_site は、キーごとに行を分けたブロックの形で書く");
 
   const body = [];
   for (const l of lines.slice(start + 1)) {
@@ -46,11 +42,7 @@ export function readDocsSiteConfig(text) {
     if (rest) formError(l, "parts は、次の行からブロックの配列で書く");
     const items = [];
     // YAML は、配列の - をキーと同じ字下げに置く形も許す
-    while (
-      i + 1 < body.length &&
-      (body[i + 1].indent > indent ||
-        (body[i + 1].indent === indent && body[i + 1].text.startsWith("- ")))
-    ) {
+    while (i + 1 < body.length && (body[i + 1].indent > indent || (body[i + 1].indent === indent && body[i + 1].text.startsWith("- ")))) {
       items.push(body[++i]);
     }
     config.parts = readParts(items);
@@ -96,9 +88,9 @@ function scalar(l, rest) {
   if (double) return double[1];
   const single = /^'((?:[^']|'')*)'\s*(#.*)?$/.exec(raw);
   if (single) return single[1].replaceAll("''", "'");
-  if (rest === "") formError(l, '値を書く。空の文字列は "" と書く');
+  if (rest === "") formError(l, "値を書く。空の文字列は \"\" と書く");
   if (/^["'|>{[&*!%@`]|^[-?]\s/.test(rest) || /:\s|:$/.test(rest)) {
-    formError(l, '値は 1 行で書き、: や # を含むときは " で囲む。" の中では \\ と " を使わない');
+    formError(l, "値は 1 行で書き、: や # を含むときは \" で囲む。\" の中では \\ と \" を使わない");
   }
   return rest;
 }
@@ -109,8 +101,7 @@ function flowNames(l, rest) {
   if (m[1].trim() === "") return [];
   return m[1].split(",").map((s) => {
     const name = s.trim();
-    if (!name || /["'[\]{}#&*!|>]/.test(name) || /\s/.test(name))
-      formError(l, `exclude の名前は引用符で囲まずに書く: ${name}`);
+    if (!name || /["'[\]{}#&*!|>]/.test(name) || /\s/.test(name)) formError(l, `exclude の名前は引用符で囲まずに書く: ${name}`);
     return name;
   });
 }
@@ -128,39 +119,26 @@ function formError(l, message) {
  */
 export function validateDocsSite(config) {
   const errors = [];
-  for (const key of Object.keys(config ?? {}))
-    if (!["parts", "tokens_css"].includes(key)) errors.push(`docs_site: 知らないキー ${key}`);
-  if (config?.tokens_css !== undefined && !isRelativePath(config.tokens_css))
-    errors.push("docs_site.tokens_css: リポジトリの中の相対パスで書く");
+  for (const key of Object.keys(config ?? {})) if (!["parts", "tokens_css"].includes(key)) errors.push(`docs_site: 知らないキー ${key}`);
+  if (config?.tokens_css !== undefined && !isRelativePath(config.tokens_css)) errors.push("docs_site.tokens_css: リポジトリの中の相対パスで書く");
   const parts = config?.parts;
-  if (!Array.isArray(parts) || parts.length === 0)
-    return [...errors, "docs_site.parts: 1 つ以上の part の配列にする"];
+  if (!Array.isArray(parts) || parts.length === 0) return [...errors, "docs_site.parts: 1 つ以上の part の配列にする"];
   parts.forEach((p, i) => {
     const at = `docs_site.parts[${i}]`;
-    for (const key of Object.keys(p))
-      if (!PART_KEYS.includes(key)) errors.push(`${at}: 知らないキー ${key}`);
+    for (const key of Object.keys(p)) if (!PART_KEYS.includes(key)) errors.push(`${at}: 知らないキー ${key}`);
     if (!isRelativePath(p.path)) errors.push(`${at}.path: リポジトリの中の相対パスで書く`);
-    if (p.subpath !== "" && !isRelativePath(p.subpath))
-      errors.push(`${at}.subpath: 空の文字列か、出力の中の相対パスで書く`);
-    if (p.build !== undefined && (typeof p.build !== "string" || !p.build))
-      errors.push(`${at}.build: コマンドの文字列にする`);
-    if (
-      p.exclude !== undefined &&
-      (!Array.isArray(p.exclude) ||
-        !p.exclude.every((x) => typeof x === "string" && x && !x.includes("/")))
-    ) {
+    if (p.subpath !== "" && !isRelativePath(p.subpath)) errors.push(`${at}.subpath: 空の文字列か、出力の中の相対パスで書く`);
+    if (p.build !== undefined && (typeof p.build !== "string" || !p.build)) errors.push(`${at}.build: コマンドの文字列にする`);
+    if (p.exclude !== undefined && (!Array.isArray(p.exclude) || !p.exclude.every((x) => typeof x === "string" && x && !x.includes("/")))) {
       errors.push(`${at}.exclude: ファイル名の配列にする`);
     }
   });
   // ルートの part の下に置く part は許す。ルート以外の subpath どうしは、同じものも入れ子も拒む
   const subs = parts.map((p) => p.subpath).filter((s) => typeof s === "string" && s !== "");
   subs.forEach((a, i) => {
-    for (const b of subs.slice(i + 1))
-      if (nested(a, b) || nested(b, a))
-        errors.push(`docs_site.parts: subpath が重なる: "${a}" と "${b}"`);
+    for (const b of subs.slice(i + 1)) if (nested(a, b) || nested(b, a)) errors.push(`docs_site.parts: subpath が重なる: "${a}" と "${b}"`);
   });
-  if (parts.filter((p) => p.subpath === "").length > 1)
-    errors.push("docs_site.parts: subpath が空の part は 1 つだけにする");
+  if (parts.filter((p) => p.subpath === "").length > 1) errors.push("docs_site.parts: subpath が空の part は 1 つだけにする");
   return errors;
 }
 
@@ -171,9 +149,5 @@ export function nested(a, b) {
 
 /** 先頭と末尾の / がなく、空、.、.. の区切りを含まない相対パスか。 */
 export function isRelativePath(p) {
-  return (
-    typeof p === "string" &&
-    p !== "" &&
-    p.split("/").every((s) => s !== "" && s !== "." && s !== "..")
-  );
+  return typeof p === "string" && p !== "" && p.split("/").every((s) => s !== "" && s !== "." && s !== "..");
 }
