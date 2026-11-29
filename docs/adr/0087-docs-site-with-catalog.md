@@ -63,7 +63,7 @@
 
 ### 4. `design.fukuemon.dev` の URL
 
-- `design.fukuemon.dev` の URL を転送しない。移す日に、`design.fukuemon.dev` を開けなくする。
+- `design.fukuemon.dev` の URL を転送しない。移す順の 3 でカタログの custom domain を消した日から、`design.fukuemon.dev` を開けなくする。
   - 転送の規則か転送のための Worker を、Terraform と deploy で保つ手間を持たないためである。
 - 文書、記事、`context/project.yml` に書いたカタログの URL は、`design.fukuemon.dev` を消す前に、`docs.fukuemon.dev/catalog/` に直す。
 
@@ -71,8 +71,8 @@
 
 1. 並べた出力を `docs.fukuemon.dev` に出し、`catalog/` の下でカタログが開けることを確認する。
 2. 文書、記事、`context/project.yml` に書いたカタログの URL を、`docs.fukuemon.dev/catalog/` に直す。
-3. カタログの custom domain を、Terraform の 1 回の apply で消す。同じ変更で、変数 `catalog_worker_name` と、`check-worker-name.sh` のカタログの行を消す。
-4. deploy-catalog workflow と `packages/ui/wrangler.jsonc` を消す。
+3. カタログの custom domain を、Terraform の apply で消す。同じ変更で、変数 `catalog_worker_name` と、`check-worker-name.sh` のカタログの行を消す。
+4. deploy-catalog workflow と `packages/ui/wrangler.jsonc` を消す。同じ変更で、`check:deploy` と `check-closed-workers-dev.sh` のカタログの行を消す。
 5. カタログの Worker を、運用者が `wrangler delete` で消す。
 
 ### 6. パッケージ docs-site を入れたときに変わる点
@@ -95,7 +95,7 @@ Zensical の出力は、組み立てのスクリプトが並べるものの 1 �
 
 ## Verification
 
-- カタログの custom domain を消す変更が、1 回の apply で通るかは未確認である。消した後に `design.fukuemon.dev` へ返る応答（名前の解決の失敗か 404 か）も未確認である。
+- カタログの custom domain を消した後に、`design.fukuemon.dev` の DNS レコードと証明書が残らないかは未確認である。消した後に返る応答（名前の解決の失敗か 404 か）も未確認である。
 - `catalog/` の下だけ `Content-Security-Policy` の値を替える `_headers` の書き方が、Workers の静的なアセットで使えるかは未確認である。移す順の 1 で確認する。
 - Storybook の出力を `catalog/` の下に置いて開けるかは未確認である。移す順の 1 で確認する。
 
@@ -120,11 +120,11 @@ Zensical の出力は、組み立てのスクリプトが並べるものの 1 �
 
 `design.fukuemon.dev` の URL の扱いの選択肢は次のとおり。
 
-| 選択肢                                                        | 強み                                                                                     | 弱み                                                                                                         |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **採用:** 転送しない                                          | 転送のための規則、DNS レコード、Worker を持たない。apply 用の token の権限を広げずに済む | 外のページに書いた `design.fukuemon.dev` のリンクと画像が、移した日から開けない                              |
-| 決めた日まで、Terraform の転送の規則と DNS レコードで転送する | 転送のための Worker と deploy が要らない。移す間もリンクが開ける                         | 転送の規則と DNS レコードを、決めた日まで Terraform で保つ。apply 用の token に DNS と転送の規則の権限が要る |
-| 転送だけを返す Worker を `design.<zone>` に残す               | ほかの Worker と同じ、静的なアセットの Worker の形で持てる                               | Worker と custom domain と deploy を、転送のためだけに保つ                                                   |
+| 選択肢                                                        | 強み                                                                                     | 弱み                                                                                                                                              |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **採用:** 転送しない                                          | 転送のための規則、DNS レコード、Worker を持たない。apply 用の token の権限を広げずに済む | 外のページに書いた `design.fukuemon.dev` のリンクと画像が、移した日から開けない                                                                   |
+| 決めた日まで、Terraform の転送の規則と DNS レコードで転送する | 転送のための Worker と deploy が要らない。移す間もリンクが開ける                         | 転送の規則と DNS レコードを、決めた日まで Terraform で保つ。apply 用の token に、DNS レコードを作る権限が要る。転送の規則に要る権限は未確認である |
+| 転送だけを返す Worker を `design.<zone>` に残す               | ほかの Worker と同じ、静的なアセットの Worker の形で持てる                               | Worker と custom domain と deploy を、転送のためだけに保つ                                                                                        |
 
 ## Consequences
 
