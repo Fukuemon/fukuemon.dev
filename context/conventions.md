@@ -91,7 +91,7 @@ Why not のコメントには、該当する ADR へのリンクを 1 行添え�
     実行環境が、接続先を環境変数（`PGHOST`、`PGUSER`、`PGDATABASE`、`DATABASE_URL`）で渡す。
     `host: "localhost"` と `port: 5432` では接続できない。
     実行環境は、TCP で待ち受けないためである。
-  - ADR-0053: [Node のコードから DB に接続する記事](../docs/adr/0053-pglite-database-in-playground.md#2-node-のコードから-db-に接続する記事)
+  - ADR-0053: [Node のコードから DB に接続する記事](../docs/adr/0053-pglite-database-in-playground.md#2-node-のコードから-db-に接続する)
   - Node の実行環境を埋め込む記事には、別の origin の画像と埋め込み（`img`、`iframe`、`video` など）を置かない。SQL と Go のツールも置かない。
     記事には `COEP: require-corp` を返すので、ブラウザがそれらを読み込まないためである。置くと、ビルドが失敗する。
   - ADR-0034: [記事への埋め込み](../docs/adr/0034-playground-origin-and-embedding.md#3-記事への埋め込み)

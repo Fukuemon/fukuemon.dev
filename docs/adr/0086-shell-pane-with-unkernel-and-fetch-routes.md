@@ -2,14 +2,14 @@
 
 ## Status
 
-承認
+提案
 
 ## Context
 
 プレイグラウンドに、訪問者が apk、npm install、curl を使えるシェルのペインを足す方式と、シェルの外への通信の通し方を決める必要がある。
 費用を掛けずに運用することを条件にする。
 
-- 訪問者のコードは訪問者のブラウザの中だけで動かし、サイトのサーバーに送らない。サイトの Worker はハンドラを持たず、静的アセットの配信だけを行う。
+- 訪問者のコードは訪問者のブラウザの中だけで動かし、サイトのサーバーに送らない。Worker はハンドラを持たず、静的アセットの配信だけを行う。
   - ADR-0008: [読者の identity を前提とする機能を作らず、バックエンドを持たない](0008-no-reader-identity.md)
 - Node と npm の実行は WebContainers で行い、IDE のファイルは WebContainers の fs に置く。
   - ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](0033-webcontainers-for-node.md)
@@ -71,7 +71,7 @@ distro は、Alpine の latest-stable に `nodejs`、`npm`、`go`、`curl` を�
 
 ### 4. ADR-0008 との関係
 
-ADR-0008 は変えない。
+足す Worker は、ADR-0008 の「バックエンドを持たない」の例外に当たる。ADR-0008 に例外を足した。
 
 - 足す Worker は、読者の identity、読者のデータ、認証を持たない。許したホストの公開の package を中継し、サイトが作ったイメージを配るだけにする。
 - サイトの Worker（`fukuemon.dev`、`play.fukuemon.dev`）は、静的アセットの配信だけを続ける。

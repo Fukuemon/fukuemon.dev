@@ -18,7 +18,7 @@ AI のエージェントが、プレイグラウンドのツールを操作で�
 - WebContainers は、訪問者のコードを `webcontainer-api.io` の origin で動かす。訪問者の Node のコードは、`play.fukuemon.dev` に保存したデータに届かない。記事には、ツールのページを iframe で埋め込む。
   - ADR-0034: [cross-origin isolation のヘッダを、プレイグラウンドのワークスペースのパスと、それを埋め込む記事の URL にだけ返す](0034-playground-origin-and-embedding.md)
 - SQL だけを動かすツールは、PGlite を Web Worker で動かす。SQL だけを動かすツールは、DB の中身を保存しない。Web Worker を作り直すと、DB は初期の状態に戻る。保存するのは、入力欄の SQL だけである。
-  - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
+  - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)
 - Go のコードは、WebContainers の中で動かさず、`play.fukuemon.dev` のページがビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす。その Web Worker の中で動くコードは、ページの `localStorage` と IndexedDB を読めない。

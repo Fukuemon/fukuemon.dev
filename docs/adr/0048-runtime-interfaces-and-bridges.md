@@ -2,7 +2,7 @@
 
 ## Status
 
-承認（Decision 3 に 2 つの package を足し、Decision 5 に実行環境の間のつなぎを足す）
+承認（Decision 3 に 2 つの package を足し、Decision 5 に実行環境の間のつなぎを足す。シェルとのつなぎは、ADR-0086 の承認まで提案）
 
 ## Context
 
@@ -54,7 +54,7 @@ SQL、Go、シェルの実行環境は、それぞれの小さいインターフ
 - Node の実行環境の処理は、`@fukuemon/node-runtime`（`packages/node-runtime`）に置く。
 - Go のコードを実行する処理は、`@fukuemon/go-runtime`（`packages/go-runtime`）に置く。
 - PGlite で SQL を実行する処理は、`@fukuemon/sql-runtime`（`packages/sql-runtime`）に置く。
-  - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
+  - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - unkernel でシェルを動かす処理は、`@fukuemon/shell-runtime`（`packages/shell-runtime`）に置く。
 - 実行環境の間のつなぎ（Decision 5）は、`@fukuemon/workspace-runtime`（`packages/workspace-runtime`）に置く。`@fukuemon/workspace-runtime` は、ほかの 4 つの package のインターフェースの型に依存し、ほかの 4 つの package は `@fukuemon/workspace-runtime` に依存しない。
 - `@fukuemon/node-runtime` は、`@fukuemon/sql-runtime` に依存する。逆の向きの依存は無い。
@@ -89,21 +89,25 @@ package にする理由は、実行環境の処理が React と `apps/playground
 実行環境どうしは、直接つながない。
 つなぎの処理は、`@fukuemon/workspace-runtime` に置く。
 
-| つなぎ                             | つなぎ方                                                                                                                                                                    |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ブラウザのペインから Go のサーバー | WebContainers の中の受け口（bridge）が、HTTP のリクエストを 1 行にして標準出力に出す。ページは `GoRunner` の HTTP の操作に渡し、レスポンスを bridge の標準入力に 1 行で返す |
-| Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが `SqlDatabase` で実行する（ADR-0085 の Decision 1）                                                            |
-| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが unkernel の `MemoryFs` に写し、ゲストの `/mnt/ide` に 9p で mount する                                                               |
-| シェルから WebContainers           | ゲストが受けた TCP を vsock でページに渡し、WebContainers の中の中継のスクリプト（relay）が、WebContainers のポートにつなぐ                                                 |
-| WebContainers からシェル           | WebContainers の中の HTTP の受け口（vmbridge）が受けたリクエストを、ページが `vm.fetch` でゲストに送る                                                                      |
+| つなぎ                             | つなぎ方                                                                                                                                                                                                                                                                                  |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ブラウザのペインから Go のサーバー | WebContainers の中の受け口（bridge）が、HTTP のリクエストを 1 行にして標準出力に出す。ページは `GoRunner` の HTTP の操作に渡し、レスポンスを bridge の標準入力に 1 行で返す                                                                                                               |
+| Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが `SqlDatabase` で実行する（ADR-0085 の Decision 1）                                                                                                                                                                          |
+| Node から PGlite                   | Node のコードの `pg` が、Unix ドメインソケットで WebContainers の中の DB の中継のプロセスにつなぐ。中継のプロセスは、Postgres のワイヤプロトコルのメッセージを 1 行にして標準出力に出す。ページは、PGlite で実行し、応答を中継のプロセスの標準入力に 1 行で返す（ADR-0053 の Decision 2） |
+| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが unkernel の `MemoryFs` に写し、ゲストの `/mnt/ide` に 9p で mount する                                                                                                                                                                             |
+| シェルから WebContainers           | ゲストが受けた TCP を vsock でページに渡し、WebContainers の中の中継のスクリプト（relay）が、WebContainers のポートにつなぐ                                                                                                                                                               |
+| WebContainers からシェル           | WebContainers の中の HTTP の受け口（vmbridge）が受けたリクエストを、ページが `vm.fetch` でゲストに送る                                                                                                                                                                                    |
 
-- ファイルの同期は、両方の向きに、内容が変わったファイルだけを書く。`node_modules` とドットで始まるパスは写さない。ゲストの中の Node のツールは、ゲストで入れる。
+- ファイルの同期は、両方の向きに、内容が変わったファイルだけを書く。同じファイルが両方で変わったときは、WebContainers の fs の内容を採る。`node_modules` とドットで始まるパスは写さない。ゲストの中の Node のツールは、ゲストで入れる。
 - WebContainers とシェルの間で中継するのは、HTTP の要求だけにする。シェルから WebContainers へは、relay がゲストの HTTP の接続を TCP のまま運ぶ。WebContainers からシェルへは、vmbridge が HTTP のリクエストを 1 つずつ運ぶ。vite の HMR の WebSocket は対象にしない。
 - ゲストで IDE のファイルを watch することは、対象にしない。ゲストの inotify は、ホスト側の変更で発火しないためである。
-- bridge、relay、vmbridge のスクリプトは、`@fukuemon/workspace-runtime` が WebContainers の fs に置く。行の形式は、ADR-0054 の記録の行と同じく、プレフィックスを付けた 1 行にする。
+- bridge、relay、vmbridge と、DB の中継のスクリプトは、`@fukuemon/workspace-runtime` が自分の Vite の plugin で束ねる。
+  WebContainers の fs では、訪問者の作業ディレクトリの外に置く（ADR-0052）。行の形式は、ADR-0054 の記録の行と同じく、プレフィックスを付けた 1 行にする。
 
 理由は、つなぎが 2 つの実行環境のインスタンスに依り、画面に依らないためである。
-#289 の試作で、5 つのつなぎが全て通った（ADR-0085 の Verification と、この ADR の Verification）。
+#289 の試作で、Node から PGlite を除く 5 つのつなぎが通った（ADR-0085 の Verification と、この ADR の Verification）。
+Node から PGlite へのつなぎは、確認していない。
+シェルとの 3 つのつなぎは、ADR-0086 の承認まで提案である。
 
 ## Verification
 

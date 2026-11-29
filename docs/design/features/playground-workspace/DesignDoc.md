@@ -45,7 +45,7 @@ status: draft
 | エディタ      | ページ                                                                                          | `play.fukuemon.dev`                                                                | WebContainers の fs。保存の操作で、IndexedDB の訪問者のファイルに書く |
 | Node と React | WebContainers                                                                                   | `webcontainer-api.io` のサブドメイン                                               | WebContainers の fs                                                   |
 | Go            | ビルドはページのコンパイラの Web Worker、実行は sandbox の iframe の中のプログラムの Web Worker | ビルドは `play.fukuemon.dev`、実行は `go-sandbox.fukuemon.dev` の opaque な origin | メモリだけ。保存のたびにビルドし直す                                  |
-| SQL           | ページの PGlite                                                                                 | `play.fukuemon.dev`                                                                | IndexedDB の PGlite の DB                                             |
+| SQL           | ページの Web Worker の PGlite。Go と Node のコードと共有する                                    | `play.fukuemon.dev`                                                                | IndexedDB の PGlite の DB                                             |
 | ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                  |
 | シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                        |
 
@@ -82,13 +82,14 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ![ワークスペースのペインの間の要求の流れ](diagrams/request-paths.drawio.svg)
 
-| つなぎ                             | 中継の形                                                                                                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ブラウザのペインから Go のサーバー | ブラウザのペインの HTTP のリクエストを、WebContainers の bridge が受けて 1 行にし、ページが `GoRunner` の HTTP の操作でプログラムの Web Worker の `playhost` に渡す |
-| Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが PGlite で実行する                                                                                     |
-| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが内容の変わったファイルを両方の向きに写す。ゲストの `/mnt/ide` には、`MemoryFs` を 9p で mount する                            |
-| シェルから WebContainers           | ゲストの HTTP の接続を TCP のまま vsock でページに渡し、WebContainers の relay がポートにつなぐ                                                                     |
-| WebContainers からシェル           | WebContainers の vmbridge が HTTP のリクエストを 1 行にし、ページが `vm.fetch` でゲストに送る                                                                       |
+| つなぎ                             | 中継の形                                                                                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ブラウザのペインから Go のサーバー | ブラウザのペインの HTTP のリクエストを、WebContainers の bridge が受けて 1 行にし、ページが `GoRunner` の HTTP の操作でプログラムの Web Worker の `playhost` に渡す            |
+| Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが PGlite で実行する                                                                                                |
+| Node から PGlite                   | Node のコードの `pg` が Unix ドメインソケットで DB の中継のプロセスにつなぎ、中継のプロセスがワイヤプロトコルのメッセージを 1 行にしてページに渡す。ページが PGlite で実行する |
+| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが内容の変わったファイルを両方の向きに写す。ゲストの `/mnt/ide` には、`MemoryFs` を 9p で mount する                                       |
+| シェルから WebContainers           | ゲストの HTTP の接続を TCP のまま vsock でページに渡し、WebContainers の relay がポートにつなぐ                                                                                |
+| WebContainers からシェル           | WebContainers の vmbridge が HTTP のリクエストを 1 行にし、ページが `vm.fetch` でゲストに送る                                                                                  |
 
 - つなぎの決定は、[ADR-0048](../../../adr/0048-runtime-interfaces-and-bridges.md) の Decision 5 にある。
 
@@ -123,9 +124,9 @@ sequenceDiagram
     C-->>P: コンパイルのエラー
     P-->>V: ログにエラーを出す。前のプログラムは動かしたまま
   end
-  V->>P: SQL を実行する
-  opt 初めて SQL を実行する
-    P->>PG: PGlite を読み込み、DB を作る
+  V->>P: SQL を実行する（Go か Node のコードが初めて DB に接続したときも同じ）
+  opt 初めて DB を使う
+    P->>PG: PGlite を読み込み、IndexedDB の DB を開く。無ければ作り、初期データの SQL を実行する
   end
   P->>PG: SQL
   PG-->>P: 結果
@@ -142,11 +143,11 @@ sequenceDiagram
 
 ワークスペースは、訪問者のブラウザの IndexedDB に、3 つの状態を保存する。
 
-| 状態              | 置き場                    | 書く処理                                       | ADR                                                                        |
-| ----------------- | ------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
-| 訪問者のファイル  | 埋め込みの ID ごとの DB   | 保存の操作                                     | [ADR-0077](../../../adr/0077-save-visitor-files.md)                        |
-| DB                | PGlite の `idb://` の DB  | SQL のペインと、Go の `database/sql`           | [ADR-0053](../../../adr/0053-pglite-database-in-playground.md)             |
-| VM の持続ディスク | unkernel のデータディスク | ゲストの書き込み。シェルのペインのボタンで消す | [ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md) |
+| 状態              | 置き場                    | 書く処理                                         | ADR                                                                        |
+| ----------------- | ------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------- |
+| 訪問者のファイル  | 埋め込みの ID ごとの DB   | 保存の操作                                       | [ADR-0077](../../../adr/0077-save-visitor-files.md)                        |
+| DB                | PGlite の `idb://` の DB  | SQL のペイン、Go の `database/sql`、Node の `pg` | [ADR-0053](../../../adr/0053-pglite-database-in-playground.md)             |
+| VM の持続ディスク | unkernel のデータディスク | ゲストの書き込み。シェルのペインのボタンで消す   | [ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md) |
 
 - Go のプログラムの Web Worker は、sandbox の opaque な origin で動くので、どの DB も開けない。DB には、ページの PGlite を通して届く。
 - 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[ADR-0031](../../../adr/0031-subdomains-and-workers.md)）。

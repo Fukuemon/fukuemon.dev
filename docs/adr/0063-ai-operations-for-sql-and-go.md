@@ -17,7 +17,7 @@ AI のエージェントからの操作を、SQL だけを動かすツール（`
 - Go のコードは、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、Web Worker で動かす。コンパイラとリンカの WASM は、Go を初めて動かすときに読み込む。
   - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - SQL だけを動かすツールは、PGlite を Web Worker で動かす。SQL だけを動かすツールは、DB の中身を保存しない。Web Worker を作り直すと、DB は初期の状態に戻る。保存するのは、入力欄の SQL だけである。
-  - ADR-0053: [DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る](0053-pglite-database-in-playground.md)
+  - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - SQL だけを動かすツールの PGlite も、訪問者が実行のボタンを押してから読み込む。
   - 出典: [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。

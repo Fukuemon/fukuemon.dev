@@ -80,7 +80,7 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0048](0048-runtime-interfaces-and-bridges.md)              | 実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する                                                                                                 |
 | [ADR-0049](0049-playground-projects-from-articles.md)           | 記事の埋め込みの初期ファイルと設定を、`apps/web` のビルドが JSON にし、ツールのページが埋め込みの ID で読む                                                                                           |
 | [ADR-0052](0052-runtime-files-outside-workdir.md)               | 実行環境が追加するファイルを、訪問者の作業ディレクトリの外に置き、preload を `NODE_OPTIONS` で渡す                                                                                                    |
-| [ADR-0053](0053-pglite-database-in-playground.md)               | DB の記事は PGlite を使い、Node のコードからは Unix ドメインソケットで `pg` から接続し、SQL は DB のプロセスの標準入出力で送る                                                                        |
+| [ADR-0053](0053-pglite-database-in-playground.md)               | DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する                                                                                   |
 | [ADR-0054](0054-record-http-and-console-with-prefixed-lines.md) | HTTP の流れとコンソールを preload とプレビューのスクリプトで記録し、記録の行は端末に出さない                                                                                                          |
 | [ADR-0057](0057-document-records-in-two-object-stores.md)       | 図とスライドは、一覧に出す値と中身を 2 つの object store に分けて、訪問者のファイルと別のデータベースに保存する                                                                                       |
 | [ADR-0058](0058-slides-package-for-themes-and-pages.md)         | スライドのテーマ、テンプレート、Marp の設定、ページを組み立てる関数を、`packages/slides` に置く                                                                                                       |
@@ -88,7 +88,7 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0076](0076-node-runtime-boot-commands-and-restart.md)      | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する |
 | [ADR-0077](0077-save-visitor-files.md)                          | 訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける                                              |
 | [ADR-0085](0085-go-with-compiler-wasm.md)                       | Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                                   |
-| [ADR-0086](0086-shell-pane-with-unkernel-and-fetch-routes.md)   | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP をページの fetch と、許したホストだけを取りに行く Worker で通す                                                       |
+| [ADR-0086](0086-shell-pane-with-unkernel-and-fetch-routes.md)   | （提案）シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP をページの fetch と、許したホストだけを取りに行く Worker で通す                                               |
 
 ## ADR の間の依存
 
@@ -331,6 +331,7 @@ flowchart TB
   A0077 --> A0076
   A0077 --> A0052
   A0086 --> A0008
+  A0008 --> A0086
   A0086 --> A0033
   A0086 --> A0031
 ```
@@ -400,4 +401,4 @@ flowchart TB
 | ADR-0085 | プレビューから Go のサーバーへのリクエストを、WebContainers の中の受け口とページで中継する | ADR-0048 |
 | ADR-0049 | 記事の iframe の URL のパス（`/node/?project=…`）                                          | ADR-0046 |
 | ADR-0031 | 1 つのページに、複数のツールを置かない                                                     | ADR-0046 |
-| ADR-0086 | IDE のファイルとシェルを 9p で同期し、WebContainers とシェルの間を HTTP で中継する         | ADR-0048 |
+| ADR-0086 | IDE のファイルとシェルを 9p で同期し、WebContainers とシェルの間を HTTP で中継する（提案） | ADR-0048 |
