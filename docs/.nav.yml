@@ -1,0 +1,30 @@
+# 最後の "*" は、ここに書いていない文書を並べる。消すと、書いていない文書がリンクからしか開けなくなる
+nav:
+  - トップ: index.md
+  - PRD: PRD.md
+  - Design Doc:
+      - 全体: design/DesignDoc.md
+      - 基盤: design/infra.md
+      - プレイグラウンド: design/apps/playground.md
+      - Content Model: design/packages/content-model.md
+      - キャンバス: design/features/canvas/DesignDoc.md
+      - スライド: design/features/slides/DesignDoc.md
+      - AI からの操作: design/features/ai-operations/DesignDoc.md
+      - プレイグラウンドのコードの実行環境: design/features/playground-code/DesignDoc.md
+      - トップの水墨の門と立体の庭: design/apps/top-garden.md
+  - デザインシステム:
+      - packages/ui: design/packages/ui.md
+      - 使う側の規則: design/packages/ui-design/DESIGN.md
+      - トークン: design/packages/ui-design/design/tokens.md
+      - コンポーネントとパターン: design/packages/ui-design/design/components.md
+      - カタログの書き方: design/packages/ui-design/design/catalog.md
+      - 挿絵: design/packages/ui-art.md
+      # constraint: カタログは組み立ての出力にだけあり、zensical serve のプレビューでは開けない
+      - カタログ: /catalog/
+  - 画面仕様書:
+      - 目次: screens/index.md
+      - 規約: screens/rules.md
+      - コードの実行環境: screens/playground-code_コードの実行環境/index.md
+      - コードの実行環境の API との対応: screens/playground-code_コードの実行環境/api.md
+  - ADR: adr
+  - "*"

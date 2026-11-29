@@ -71,12 +71,14 @@
     "ignore": [
       "apps/web/src/content/articles/**/playground/**",
       "docs/screens/**",
-      "docs/stylesheets/**"
+      "docs/stylesheets/**",
+      "docs/javascripts/**"
     ],
     "workspaces": {
       ".": {
         "entry": [
-          "scripts/check-contrast.mjs"
+          "scripts/check-contrast.mjs",
+          "scripts/build-docs-site.mjs"
         ]
       },
       "apps/playground": {

@@ -946,6 +946,96 @@ dependencies:
     hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
 - repo_url: fukuemon/agent-harness
   materialization_repo_url: Fukuemon/agent-harness
+  name: docs-site
+  host: github.com
+  resolved_commit: 9499b91e84909d9aa53d401e9ae329427ac6ebae
+  resolved_ref: docs-site-v0.2.3
+  version: 0.2.3
+  virtual_path: packages/docs-site
+  is_virtual: true
+  package_type: marketplace_plugin
+  deployed_files:
+  - .agents/skills/publish-docs-site
+  - .agents/skills/publish-docs-site/LICENSE
+  - .agents/skills/publish-docs-site/SKILL.md
+  - .agents/skills/publish-docs-site/assets/scripts/build-docs-site.mjs
+  - .agents/skills/publish-docs-site/assets/scripts/check-docs-site-protection.mjs
+  - .agents/skills/publish-docs-site/assets/scripts/read-docs-site-config.mjs
+  - .agents/skills/publish-docs-site/references/cloudflare-workers/.github/workflows/docs-site.yml
+  - .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/cloudflare.config.ts
+  - .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/package.json
+  - .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/wrangler.config.ts
+  - .agents/skills/publish-docs-site/references/zensical/docs/.nav.yml
+  - .agents/skills/publish-docs-site/references/zensical/docs/javascripts/embed-mock.js
+  - .agents/skills/publish-docs-site/references/zensical/docs/javascripts/table-labels.js
+  - .agents/skills/publish-docs-site/references/zensical/docs/stylesheets/extra.css
+  - .agents/skills/publish-docs-site/references/zensical/docs/stylesheets/tables.css
+  - .agents/skills/publish-docs-site/references/zensical/pyproject.toml
+  - .agents/skills/publish-docs-site/references/zensical/zensical.toml
+  - .claude/skills/publish-docs-site
+  - .claude/skills/publish-docs-site/LICENSE
+  - .claude/skills/publish-docs-site/SKILL.md
+  - .claude/skills/publish-docs-site/assets/scripts/build-docs-site.mjs
+  - .claude/skills/publish-docs-site/assets/scripts/check-docs-site-protection.mjs
+  - .claude/skills/publish-docs-site/assets/scripts/read-docs-site-config.mjs
+  - .claude/skills/publish-docs-site/references/cloudflare-workers/.github/workflows/docs-site.yml
+  - .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/cloudflare.config.ts
+  - .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/package.json
+  - .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/wrangler.config.ts
+  - .claude/skills/publish-docs-site/references/zensical/docs/.nav.yml
+  - .claude/skills/publish-docs-site/references/zensical/docs/javascripts/embed-mock.js
+  - .claude/skills/publish-docs-site/references/zensical/docs/javascripts/table-labels.js
+  - .claude/skills/publish-docs-site/references/zensical/docs/stylesheets/extra.css
+  - .claude/skills/publish-docs-site/references/zensical/docs/stylesheets/tables.css
+  - .claude/skills/publish-docs-site/references/zensical/pyproject.toml
+  - .claude/skills/publish-docs-site/references/zensical/zensical.toml
+  deployed_file_hashes:
+    .agents/skills/publish-docs-site/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+    .agents/skills/publish-docs-site/SKILL.md: sha256:f6ef11b34f1fe87b01c7aec34b47b826135bac9a363612ef489e252dfcaeb2d3
+    .agents/skills/publish-docs-site/assets/scripts/build-docs-site.mjs: sha256:527dffd21273c1c006cd76722355b60684d4845da8e7f6c91d1c18626132ebfa
+    .agents/skills/publish-docs-site/assets/scripts/check-docs-site-protection.mjs: sha256:8c3995b76837af6f732e5381795cb8a12f1dc614535161d67d6ae8e254316691
+    .agents/skills/publish-docs-site/assets/scripts/read-docs-site-config.mjs: sha256:f35ff956278c7937a3713f67f825b4e788f05df399fc27727707febc90c0e228
+    .agents/skills/publish-docs-site/references/cloudflare-workers/.github/workflows/docs-site.yml: sha256:e79771271dac3a9abb185f203d86c2b91a4125363d2948eb3427e4c6e973eb7a
+    .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/cloudflare.config.ts: sha256:8eecb9986c552a94f816456ae6c46275a7e6a49aaf9d0a8dd6830822cfccd38a
+    .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/package.json: sha256:a08619145395d3088eb6789d85a58192cbe3a70461fe7a8736a304b2c45b1a61
+    .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/wrangler.config.ts: sha256:f816170a371992c3871e62045552bc5909b392aa2eb20af54fc137159bcfdcdf
+    .agents/skills/publish-docs-site/references/zensical/docs/.nav.yml: sha256:d9fbac47938e73e72836ae364bcb4ad994caebb15f8c0968d6ff4a3792119ea4
+    .agents/skills/publish-docs-site/references/zensical/docs/javascripts/embed-mock.js: sha256:e28453e98f5be6b7f4f9032eb130c1c1cd861efd8ca23eb3bf5615860d9b1acc
+    .agents/skills/publish-docs-site/references/zensical/docs/javascripts/table-labels.js: sha256:344da8f10c34cfbf6b36d068430d347896d841ce8b7c837f312e8d316f7d84a7
+    .agents/skills/publish-docs-site/references/zensical/docs/stylesheets/extra.css: sha256:2140f73bca7f2c2b79027b3ca0a9d567734ca539482aa12d8b204675f744248b
+    .agents/skills/publish-docs-site/references/zensical/docs/stylesheets/tables.css: sha256:a5508ee8c646954770daab019f4de24d129c0b40c4dd6e6d8d0256ac9a0f62a2
+    .agents/skills/publish-docs-site/references/zensical/pyproject.toml: sha256:f05d63e9381a75b4056e76f5f71aaa3080af39968111ab970e9fec58a863d0af
+    .agents/skills/publish-docs-site/references/zensical/zensical.toml: sha256:1e699d6225eb80c251804711d1f18a96d7025037b899d116a217a486ec2af1f4
+    .claude/skills/publish-docs-site/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+    .claude/skills/publish-docs-site/SKILL.md: sha256:f6ef11b34f1fe87b01c7aec34b47b826135bac9a363612ef489e252dfcaeb2d3
+    .claude/skills/publish-docs-site/assets/scripts/build-docs-site.mjs: sha256:527dffd21273c1c006cd76722355b60684d4845da8e7f6c91d1c18626132ebfa
+    .claude/skills/publish-docs-site/assets/scripts/check-docs-site-protection.mjs: sha256:8c3995b76837af6f732e5381795cb8a12f1dc614535161d67d6ae8e254316691
+    .claude/skills/publish-docs-site/assets/scripts/read-docs-site-config.mjs: sha256:f35ff956278c7937a3713f67f825b4e788f05df399fc27727707febc90c0e228
+    .claude/skills/publish-docs-site/references/cloudflare-workers/.github/workflows/docs-site.yml: sha256:e79771271dac3a9abb185f203d86c2b91a4125363d2948eb3427e4c6e973eb7a
+    .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/cloudflare.config.ts: sha256:8eecb9986c552a94f816456ae6c46275a7e6a49aaf9d0a8dd6830822cfccd38a
+    .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/package.json: sha256:a08619145395d3088eb6789d85a58192cbe3a70461fe7a8736a304b2c45b1a61
+    .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/wrangler.config.ts: sha256:f816170a371992c3871e62045552bc5909b392aa2eb20af54fc137159bcfdcdf
+    .claude/skills/publish-docs-site/references/zensical/docs/.nav.yml: sha256:d9fbac47938e73e72836ae364bcb4ad994caebb15f8c0968d6ff4a3792119ea4
+    .claude/skills/publish-docs-site/references/zensical/docs/javascripts/embed-mock.js: sha256:e28453e98f5be6b7f4f9032eb130c1c1cd861efd8ca23eb3bf5615860d9b1acc
+    .claude/skills/publish-docs-site/references/zensical/docs/javascripts/table-labels.js: sha256:344da8f10c34cfbf6b36d068430d347896d841ce8b7c837f312e8d316f7d84a7
+    .claude/skills/publish-docs-site/references/zensical/docs/stylesheets/extra.css: sha256:2140f73bca7f2c2b79027b3ca0a9d567734ca539482aa12d8b204675f744248b
+    .claude/skills/publish-docs-site/references/zensical/docs/stylesheets/tables.css: sha256:a5508ee8c646954770daab019f4de24d129c0b40c4dd6e6d8d0256ac9a0f62a2
+    .claude/skills/publish-docs-site/references/zensical/pyproject.toml: sha256:f05d63e9381a75b4056e76f5f71aaa3080af39968111ab970e9fec58a863d0af
+    .claude/skills/publish-docs-site/references/zensical/zensical.toml: sha256:1e699d6225eb80c251804711d1f18a96d7025037b899d116a217a486ec2af1f4
+  content_hash: sha256:b264c6e796bd68556e63cc38efced0e9155d7dbc122a471e2b5a66d5b317342e
+  declared_license: MIT
+  carried_licenses:
+  - path: .apm/skills/publish-docs-site/LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+  - path: skills/publish-docs-site/LICENSE
+    source: LICENSE
+    hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- repo_url: fukuemon/agent-harness
+  materialization_repo_url: Fukuemon/agent-harness
   name: e2e
   host: github.com
   resolved_commit: 91b17c34923c896e57ff67fb895c743f612c1711
@@ -2589,6 +2679,159 @@ deployments:
   - fukuemon/agent-harness/packages/capture
   active_owner: fukuemon/agent-harness/packages/capture
   content_hash: sha256:d015b82542506599b077e645ddbf987ed46e185012760e9d11c4838f7a927de7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:f6ef11b34f1fe87b01c7aec34b47b826135bac9a363612ef489e252dfcaeb2d3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/assets/scripts/build-docs-site.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:527dffd21273c1c006cd76722355b60684d4845da8e7f6c91d1c18626132ebfa
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/assets/scripts/check-docs-site-protection.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:8c3995b76837af6f732e5381795cb8a12f1dc614535161d67d6ae8e254316691
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/assets/scripts/read-docs-site-config.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:f35ff956278c7937a3713f67f825b4e788f05df399fc27727707febc90c0e228
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/cloudflare-workers/.github/workflows/docs-site.yml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:e79771271dac3a9abb185f203d86c2b91a4125363d2948eb3427e4c6e973eb7a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/cloudflare.config.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:8eecb9986c552a94f816456ae6c46275a7e6a49aaf9d0a8dd6830822cfccd38a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/package.json
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:a08619145395d3088eb6789d85a58192cbe3a70461fe7a8736a304b2c45b1a61
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/cloudflare-workers/docs-site/wrangler.config.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:f816170a371992c3871e62045552bc5909b392aa2eb20af54fc137159bcfdcdf
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/zensical/docs/.nav.yml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:d9fbac47938e73e72836ae364bcb4ad994caebb15f8c0968d6ff4a3792119ea4
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/zensical/docs/javascripts/embed-mock.js
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:e28453e98f5be6b7f4f9032eb130c1c1cd861efd8ca23eb3bf5615860d9b1acc
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/zensical/docs/javascripts/table-labels.js
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:344da8f10c34cfbf6b36d068430d347896d841ce8b7c837f312e8d316f7d84a7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/zensical/docs/stylesheets/extra.css
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:2140f73bca7f2c2b79027b3ca0a9d567734ca539482aa12d8b204675f744248b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/zensical/docs/stylesheets/tables.css
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:a5508ee8c646954770daab019f4de24d129c0b40c4dd6e6d8d0256ac9a0f62a2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/zensical/pyproject.toml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:f05d63e9381a75b4056e76f5f71aaa3080af39968111ab970e9fec58a863d0af
+- kind: project-relative
+  target: claude
+  value: .claude/skills/publish-docs-site/references/zensical/zensical.toml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:1e699d6225eb80c251804711d1f18a96d7025037b899d116a217a486ec2af1f4
 - kind: project-relative
   target: claude
   value: .claude/skills/read-principles
@@ -5460,6 +5703,159 @@ deployments:
   - fukuemon/agent-harness/packages/capture
   active_owner: fukuemon/agent-harness/packages/capture
   content_hash: sha256:d015b82542506599b077e645ddbf987ed46e185012760e9d11c4838f7a927de7
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:f6ef11b34f1fe87b01c7aec34b47b826135bac9a363612ef489e252dfcaeb2d3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/assets/scripts/build-docs-site.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:527dffd21273c1c006cd76722355b60684d4845da8e7f6c91d1c18626132ebfa
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/assets/scripts/check-docs-site-protection.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:8c3995b76837af6f732e5381795cb8a12f1dc614535161d67d6ae8e254316691
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/assets/scripts/read-docs-site-config.mjs
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:f35ff956278c7937a3713f67f825b4e788f05df399fc27727707febc90c0e228
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/cloudflare-workers/.github/workflows/docs-site.yml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:e79771271dac3a9abb185f203d86c2b91a4125363d2948eb3427e4c6e973eb7a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/cloudflare.config.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:8eecb9986c552a94f816456ae6c46275a7e6a49aaf9d0a8dd6830822cfccd38a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/package.json
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:a08619145395d3088eb6789d85a58192cbe3a70461fe7a8736a304b2c45b1a61
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/cloudflare-workers/docs-site/wrangler.config.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:f816170a371992c3871e62045552bc5909b392aa2eb20af54fc137159bcfdcdf
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/zensical/docs/.nav.yml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:d9fbac47938e73e72836ae364bcb4ad994caebb15f8c0968d6ff4a3792119ea4
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/zensical/docs/javascripts/embed-mock.js
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:e28453e98f5be6b7f4f9032eb130c1c1cd861efd8ca23eb3bf5615860d9b1acc
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/zensical/docs/javascripts/table-labels.js
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:344da8f10c34cfbf6b36d068430d347896d841ce8b7c837f312e8d316f7d84a7
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/zensical/docs/stylesheets/extra.css
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:2140f73bca7f2c2b79027b3ca0a9d567734ca539482aa12d8b204675f744248b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/zensical/docs/stylesheets/tables.css
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:a5508ee8c646954770daab019f4de24d129c0b40c4dd6e6d8d0256ac9a0f62a2
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/zensical/pyproject.toml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:f05d63e9381a75b4056e76f5f71aaa3080af39968111ab970e9fec58a863d0af
+- kind: project-relative
+  target: codex
+  value: .agents/skills/publish-docs-site/references/zensical/zensical.toml
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/docs-site
+  active_owner: fukuemon/agent-harness/packages/docs-site
+  content_hash: sha256:1e699d6225eb80c251804711d1f18a96d7025037b899d116a217a486ec2af1f4
 - kind: project-relative
   target: codex
   value: .agents/skills/read-principles

@@ -151,6 +151,19 @@ design_system:
   tokens_css: packages/ui/src/tokens/tokens.gen.css
   catalog_url: https://design.fukuemon.dev
 
+# ドキュメントサイトの組み立てのスクリプト scripts/build-docs-site.mjs が読む (ADR-0087)
+docs_site:
+  parts:
+    - path: site
+      subpath: ""
+      build: "uv run --frozen zensical build --clean"
+    # Storybook の _headers は、カタログの Worker のものなので並べない。ヘッダは apps/docs-site/public/_headers が返す
+    - path: packages/ui/storybook-static
+      subpath: catalog
+      build: "pnpm --filter @fukuemon/ui run build-storybook"
+      exclude: [_headers]
+  tokens_css: packages/ui/src/tokens/tokens.gen.css
+
 # E2E のテストのスキルが読む
 e2e:
   dir: packages/e2e

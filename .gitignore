@@ -19,6 +19,8 @@ playwright-report/
 .venv/
 __pycache__/
 *.pyc
+# Zensical の出力。scripts/build-docs-site.mjs が apps/docs-site/dist/ に並べる
+/site/
 
 # OS / editor
 .DS_Store
@@ -108,6 +110,8 @@ apm_modules/
 /.claude/skills/draw-architecture-diagram/
 /.agents/skills/write-screen-spec/
 /.claude/skills/write-screen-spec/
+/.agents/skills/publish-docs-site/
+/.claude/skills/publish-docs-site/
 packages/go-runtime/wasm/
 packages/e2e/tests/evidence/
 
