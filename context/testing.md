@@ -55,12 +55,13 @@ story の `play` は状態を作るだけにし、確認することは `compose
 カバレッジの対象は、それぞれの package の `vitest.config.ts` の `coverage.include` に書く。  
 次の 5 つの package は、対象のファイルを 1 つずつ列挙する。  
 `packages/content-model`、`apps/web`、`packages/sql-runtime`、`packages/go-runtime`、`packages/playground-project` が該当する。  
-これらの package では、列挙し忘れたファイルはカバレッジのチェックを受けない。  
+ファイルを列挙する 5 つの package では、列挙し忘れたファイルはカバレッジのチェックを受けない。  
 `apps/playground` と `packages/node-runtime` は、`src/**/*.ts` の glob で対象を取り、対象に入れないファイルを `coverage.exclude` に書く。  
-これらの package では、足したファイルはそのまま対象に入る。
+`apps/playground` と `packages/node-runtime` では、`src/` に足した `.ts` のファイルはそのまま対象に入る。
 
 `packages/content-model` の `graph.ts`、`toc.ts`、`series.ts` には、分岐、関数、行、文のカバレッジ 100% を求める。  
-次の 4 つは、誤っても画面が出るので目視では気づけない。分岐をすべて踏む。
+次の 4 つは、誤っても画面が出るので目視では気づけない。  
+4 つの処理の分岐をすべて踏む。
 
 - 解決できない `related` の検出。誤ると、関連するコンテンツがエラーを出さずに表示されなくなる。
 - 両方向に書いた `related` の検出。誤ると、両方向に書いた関連の片側だけを消しても、関連が出続ける。
@@ -105,19 +106,24 @@ ADR-0002: [Content Model の Astro からの独立](../docs/adr/0002-content-mod
 - トップの Lighthouse の合否の集計を行う `lighthouse-judge.ts`
 
 `apps/playground`、`packages/sql-runtime`、`packages/go-runtime`、`packages/node-runtime` には、分岐、関数、行、文のカバレッジ 90% を求める。  
-`packages/playground-project` には、100% を求める。  
-`packages/playground-project` は、`src/index.ts` を対象にする。  
-`packages/sql-runtime` は、`src/index.ts`、`src/lossless-json.ts`、`src/worker/database.ts`、`src/worker/handler.ts` の 4 つを対象にする。  
+`packages/playground-project` には、分岐、関数、行、文のカバレッジ 100% を求める。
+
+`packages/playground-project` は、`src/index.ts` を対象にする。
+
 `apps/playground` の対象は、`src/**/*.ts` のうちテストのファイルを除いたものである。  
-React のコンポーネントと、各ツールの `main.tsx`（`.tsx`）は、対象に入れない。  
+`apps/playground` の React のコンポーネントと、各ツールの `main.tsx`（`.tsx`）は、対象に入れない。
+
+`packages/sql-runtime` は、`src/index.ts`、`src/lossless-json.ts`、`src/worker/database.ts`、`src/worker/handler.ts` の 4 つを対象にする。  
 `packages/go-runtime` は、`src/index.ts`、`src/worker/runner.ts`、`src/worker/guard.ts`、`src/worker/parts.ts` の 4 つを対象にする。  
+`packages/sql-runtime` と `packages/go-runtime` の `src/worker/index.ts` と `src/worker/worker.ts` は、対象に入れない。  
+2 つは `Worker` と `import.meta.url` を使い、Node では動かないためである。  
+2 つのファイルは、テストする `database.ts` と `handler.ts`（`go-runtime` では `runner.ts`、`guard.ts`、`parts.ts`）を呼ぶだけにする。  
+`packages/go-runtime` の `test` の script は、Vitest の後に `go test` を実行するので、`mise.toml` の Go が要る。
+
 `packages/node-runtime` は、`src/**/*.ts` と、DB のプロセスのスクリプトを束ねる Vite の plugin の `vite.ts` を対象にする。  
 `packages/node-runtime` のテストのファイルと、テスト用の実装を置く `src/test/` は除く。  
 `packages/node-runtime` の DB のプロセスのスクリプト `src/guest/db-server.ts` も、対象に入れない。  
 `src/guest/db-server.ts` は、実行環境の中の Node でだけ動くためである。  
-`packages/sql-runtime` と `packages/go-runtime` の `src/worker/index.ts` と `src/worker/worker.ts` は、対象に入れない。  
-2 つは `Worker` と `import.meta.url` を使い、Node では動かないためである。2 つのファイルは、テストする `database.ts` と `handler.ts`（`go-runtime` では `runner.ts`、`guard.ts`、`parts.ts`）を呼ぶだけにする。  
-`packages/go-runtime` の `test` の script は、Vitest の後に `go test` を実行するので、`mise.toml` の Go が要る。  
 `packages/node-runtime` の `src/webcontainer/index.ts` と `src/index.ts` は、対象に入れない。  
 WebContainers はブラウザでしか動かないためである。  
 `src/webcontainer/` のうち、WebContainers を動かさない処理（初期ファイルを mount に渡すツリーの形にする `tree.ts`）は、別のファイルに分けて対象に入れる。  
