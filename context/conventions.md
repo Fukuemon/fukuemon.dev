@@ -250,6 +250,7 @@ React の誤りのうち、lint で止まるものは Oxlint の規則に任せ�
   - 画面の文言は丁寧体で、値のソースに「」で引く。本文は常体なので、no-mix-dearu-desumasu が文体の混在として止めるためである。
   - textlint の設定は、パスごとに規則を変えられない。そのため、設定を 2 つに分け、ルートの `.textlintignore` で `docs/screens/` を外し、lefthook と CI で画面仕様書だけを別の設定で流す。
   - 「」の中は、文体のほか、prh と ai-words-ja の点検からも外れる。
+  - `.textlintrc.screens.json` の規則は、`.textlintrc.json` の写しである。ルートの設定の規則か `allows` を変えたら、画面仕様書用の設定も同じに変える。
 - 文書の textlint は、ai-words-ja の `門` を指摘しない（`allows`）。
   - トップの庭へ入るところに建つ建物（腕木門）を指す語で、比喩ではない。
   - 承認した ADR-0026 の題と、PRD の性能の要求の行にあり、言い換えると承認した文が変わる。
