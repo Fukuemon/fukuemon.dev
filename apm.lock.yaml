@@ -1508,9 +1508,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: screens
   host: github.com
-  resolved_commit: 91b17c34923c896e57ff67fb895c743f612c1711
-  resolved_ref: screens-v0.3.0
-  version: 0.3.0
+  resolved_commit: 9499b91e84909d9aa53d401e9ae329427ac6ebae
+  resolved_ref: screens-v0.3.1
+  version: 0.3.1
   virtual_path: packages/screens
   is_virtual: true
   package_type: marketplace_plugin
@@ -1599,7 +1599,7 @@ dependencies:
     .agents/skills/write-screen-spec/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .agents/skills/write-screen-spec/SKILL.md: sha256:621195cc7b50ad3e960c8f0dab5b4635c23348cc53b58fbef9fca1bdb660f5e3
     .agents/skills/write-screen-spec/references/affected-screens-in-diff.md: sha256:fedc2d7ff2df41312ee80979506e7abf0196fa9966f3976dae5015dea8d9bc1c
-    .agents/skills/write-screen-spec/references/fig-screens.md: sha256:667b841d59846ee1df6978af218373eb5f4c5a0f1c690facda0a63f5463e3fab
+    .agents/skills/write-screen-spec/references/fig-screens.md: sha256:102794f6bdb59cec5ad3ea8930879533777a242a711ebe187d4a1c9317c4758e
     .agents/skills/write-screen-spec/references/screen-map.schema.json: sha256:195dccb8fc7962b9e0f1f644961105a3d0f75880f9babd2c12d5df119677120d
     .agents/skills/write-screen-spec/references/screens/_common/embed-mock.js: sha256:51f552af92c59250696114e52ccfba5be20c518a39a7660a80724ee6f7a74779
     .agents/skills/write-screen-spec/references/screens/_common/interact.js: sha256:1eef3afcb9bd11dd667c7eb56c06a244ea7ba2b5491cef1c296e14b973ddf4f5
@@ -1623,9 +1623,9 @@ dependencies:
     .agents/skills/write-screen-spec/scripts/find-affected-screens.mjs: sha256:92c77bd294f1cae743fb9558bcbde5968e5818877fd66b5e5b661ff6a3dfd7ba
     .agents/skills/write-screen-spec/scripts/find-affected-screens.test.mjs: sha256:699067f731e3abf34c0195e9bc3d0cf7a3b97cdaf25cb874e1b340249f5fa7ce
     .agents/skills/write-screen-spec/scripts/generate-mocks.mjs: sha256:4eee85ecf1c852027f429a8ef0ee70985e7c15546e66d19f32a366461d4f78ad
-    .agents/skills/write-screen-spec/scripts/generate-mocks.test.mjs: sha256:2414ef04696e62b2a43e602cca06c2352c4f03d061a8897405b7d0093bc9c5fc
-    .agents/skills/write-screen-spec/scripts/plan-generated-mocks.mjs: sha256:9cecf404afc03a883853bffe448fa7264a30577bb50aaa6af6c94fd09aef20e4
-    .agents/skills/write-screen-spec/scripts/plan-generated-mocks.test.mjs: sha256:dda74ca49efb89f13435a6b49d223867cf470593df19bf90d9382de1eb9d171d
+    .agents/skills/write-screen-spec/scripts/generate-mocks.test.mjs: sha256:fee9ac7be6dee8d7c22e069a81ee72a10e2ca91f096b967446eb3f7f28ef7895
+    .agents/skills/write-screen-spec/scripts/plan-generated-mocks.mjs: sha256:41fab115ffb59cea1c0edfcda8ba28104567ae6925329dd81cc5394e62eb41e8
+    .agents/skills/write-screen-spec/scripts/plan-generated-mocks.test.mjs: sha256:0a51fd5ea7096a53c2c2e16d7540055e03d816e9977f944ce2ca7469c675a725
     .agents/skills/write-screen-spec/scripts/plan-renumbering.mjs: sha256:30dff595ec808e07bc484d0e146303f0f8c31bbfe49fc0d08c0c3baf05bd2c4d
     .agents/skills/write-screen-spec/scripts/plan-renumbering.test.mjs: sha256:84ad005958773c1b6648a89a8d7f4af0d9311e0f5c98794249d9ff8452d84a44
     .agents/skills/write-screen-spec/scripts/read-element-sections.mjs: sha256:9fadce1a1c90aa903e5ccfbabe3354dfc86ae7876f900271d26c204e864d3bc5
@@ -1638,7 +1638,7 @@ dependencies:
     .claude/skills/write-screen-spec/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .claude/skills/write-screen-spec/SKILL.md: sha256:621195cc7b50ad3e960c8f0dab5b4635c23348cc53b58fbef9fca1bdb660f5e3
     .claude/skills/write-screen-spec/references/affected-screens-in-diff.md: sha256:fedc2d7ff2df41312ee80979506e7abf0196fa9966f3976dae5015dea8d9bc1c
-    .claude/skills/write-screen-spec/references/fig-screens.md: sha256:667b841d59846ee1df6978af218373eb5f4c5a0f1c690facda0a63f5463e3fab
+    .claude/skills/write-screen-spec/references/fig-screens.md: sha256:102794f6bdb59cec5ad3ea8930879533777a242a711ebe187d4a1c9317c4758e
     .claude/skills/write-screen-spec/references/screen-map.schema.json: sha256:195dccb8fc7962b9e0f1f644961105a3d0f75880f9babd2c12d5df119677120d
     .claude/skills/write-screen-spec/references/screens/_common/embed-mock.js: sha256:51f552af92c59250696114e52ccfba5be20c518a39a7660a80724ee6f7a74779
     .claude/skills/write-screen-spec/references/screens/_common/interact.js: sha256:1eef3afcb9bd11dd667c7eb56c06a244ea7ba2b5491cef1c296e14b973ddf4f5
@@ -1662,9 +1662,9 @@ dependencies:
     .claude/skills/write-screen-spec/scripts/find-affected-screens.mjs: sha256:92c77bd294f1cae743fb9558bcbde5968e5818877fd66b5e5b661ff6a3dfd7ba
     .claude/skills/write-screen-spec/scripts/find-affected-screens.test.mjs: sha256:699067f731e3abf34c0195e9bc3d0cf7a3b97cdaf25cb874e1b340249f5fa7ce
     .claude/skills/write-screen-spec/scripts/generate-mocks.mjs: sha256:4eee85ecf1c852027f429a8ef0ee70985e7c15546e66d19f32a366461d4f78ad
-    .claude/skills/write-screen-spec/scripts/generate-mocks.test.mjs: sha256:2414ef04696e62b2a43e602cca06c2352c4f03d061a8897405b7d0093bc9c5fc
-    .claude/skills/write-screen-spec/scripts/plan-generated-mocks.mjs: sha256:9cecf404afc03a883853bffe448fa7264a30577bb50aaa6af6c94fd09aef20e4
-    .claude/skills/write-screen-spec/scripts/plan-generated-mocks.test.mjs: sha256:dda74ca49efb89f13435a6b49d223867cf470593df19bf90d9382de1eb9d171d
+    .claude/skills/write-screen-spec/scripts/generate-mocks.test.mjs: sha256:fee9ac7be6dee8d7c22e069a81ee72a10e2ca91f096b967446eb3f7f28ef7895
+    .claude/skills/write-screen-spec/scripts/plan-generated-mocks.mjs: sha256:41fab115ffb59cea1c0edfcda8ba28104567ae6925329dd81cc5394e62eb41e8
+    .claude/skills/write-screen-spec/scripts/plan-generated-mocks.test.mjs: sha256:0a51fd5ea7096a53c2c2e16d7540055e03d816e9977f944ce2ca7469c675a725
     .claude/skills/write-screen-spec/scripts/plan-renumbering.mjs: sha256:30dff595ec808e07bc484d0e146303f0f8c31bbfe49fc0d08c0c3baf05bd2c4d
     .claude/skills/write-screen-spec/scripts/plan-renumbering.test.mjs: sha256:84ad005958773c1b6648a89a8d7f4af0d9311e0f5c98794249d9ff8452d84a44
     .claude/skills/write-screen-spec/scripts/read-element-sections.mjs: sha256:9fadce1a1c90aa903e5ccfbabe3354dfc86ae7876f900271d26c204e864d3bc5
@@ -1674,7 +1674,7 @@ dependencies:
     .claude/skills/write-screen-spec/scripts/read-screens-config.test.mjs: sha256:d61d2a1a6609511ef9c131995ca4e199a703d3d768cce68187ba4fd6f618c594
     .claude/skills/write-screen-spec/scripts/renumber-screens.mjs: sha256:0f32ecb6b923a05ece4a26c86afb1113bf04571d591442a6c084d26239599646
     .claude/skills/write-screen-spec/scripts/renumber-screens.test.mjs: sha256:69a777945de6830dfc0b586df643eea4b3e9bc1c113e24641498214811bd7442
-  content_hash: sha256:bb1e7df713384df2e3bcd032c23ccde0cc92fe2fc29cb63f40dfc535a82d6a41
+  content_hash: sha256:dea924de13c490cdee1cae390256c383b8e0324c32af82d10a24a501e5d5dc4b
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/write-screen-spec/LICENSE
@@ -4406,7 +4406,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:667b841d59846ee1df6978af218373eb5f4c5a0f1c690facda0a63f5463e3fab
+  content_hash: sha256:102794f6bdb59cec5ad3ea8930879533777a242a711ebe187d4a1c9317c4758e
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/references/screen-map.schema.json
@@ -4622,7 +4622,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:2414ef04696e62b2a43e602cca06c2352c4f03d061a8897405b7d0093bc9c5fc
+  content_hash: sha256:fee9ac7be6dee8d7c22e069a81ee72a10e2ca91f096b967446eb3f7f28ef7895
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/plan-generated-mocks.mjs
@@ -4631,7 +4631,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:9cecf404afc03a883853bffe448fa7264a30577bb50aaa6af6c94fd09aef20e4
+  content_hash: sha256:41fab115ffb59cea1c0edfcda8ba28104567ae6925329dd81cc5394e62eb41e8
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/plan-generated-mocks.test.mjs
@@ -4640,7 +4640,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:dda74ca49efb89f13435a6b49d223867cf470593df19bf90d9382de1eb9d171d
+  content_hash: sha256:0a51fd5ea7096a53c2c2e16d7540055e03d816e9977f944ce2ca7469c675a725
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/plan-renumbering.mjs
@@ -7277,7 +7277,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:667b841d59846ee1df6978af218373eb5f4c5a0f1c690facda0a63f5463e3fab
+  content_hash: sha256:102794f6bdb59cec5ad3ea8930879533777a242a711ebe187d4a1c9317c4758e
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/references/screen-map.schema.json
@@ -7493,7 +7493,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:2414ef04696e62b2a43e602cca06c2352c4f03d061a8897405b7d0093bc9c5fc
+  content_hash: sha256:fee9ac7be6dee8d7c22e069a81ee72a10e2ca91f096b967446eb3f7f28ef7895
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/plan-generated-mocks.mjs
@@ -7502,7 +7502,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:9cecf404afc03a883853bffe448fa7264a30577bb50aaa6af6c94fd09aef20e4
+  content_hash: sha256:41fab115ffb59cea1c0edfcda8ba28104567ae6925329dd81cc5394e62eb41e8
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/plan-generated-mocks.test.mjs
@@ -7511,7 +7511,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:dda74ca49efb89f13435a6b49d223867cf470593df19bf90d9382de1eb9d171d
+  content_hash: sha256:0a51fd5ea7096a53c2c2e16d7540055e03d816e9977f944ce2ca7469c675a725
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/plan-renumbering.mjs
