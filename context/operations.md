@@ -118,7 +118,7 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
   出し直しは、運用者が deploy workflow を `workflow_dispatch` で `develop` から手で起動する。
 - 記事が 0 本のとき、記事の一覧は準備中の文を出し、RSS は item の無いチャンネルを返す。
 - カタログの Worker の deploy は、develop への push で check workflow が通ったときに、deploy-catalog workflow が行う。初回の deploy と出し直しは、運用者が deploy-catalog workflow を `workflow_dispatch` で `develop` から手で起動する。
-  - ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../docs/adr/0087-docs-site-with-catalog.md)
+  - ADR-0021: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../docs/adr/0021-ui-components-and-catalog.md)
 - プレイグラウンドの Worker の deploy は、develop への push で check workflow が通ったときに、deploy-playground workflow が行う。
   初回の deploy と出し直しは、運用者が deploy-playground workflow を `workflow_dispatch` で `develop` から手で起動する。
   - custom domain の `play.<zone>` は、初回の deploy で Worker ができてから apply する。
