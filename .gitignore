@@ -106,6 +106,8 @@ apm_modules/
 /.codex/hooks/coding/
 /.agents/skills/draw-architecture-diagram/
 /.claude/skills/draw-architecture-diagram/
+/.agents/skills/write-screen-spec/
+/.claude/skills/write-screen-spec/
 packages/go-runtime/wasm/
 packages/e2e/tests/evidence/
 
