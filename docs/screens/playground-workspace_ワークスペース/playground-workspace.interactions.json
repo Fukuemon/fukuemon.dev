@@ -34,6 +34,9 @@
     },
     "ファイル": {
       "data-testid": "playground-workspace-file-{パス}"
+    },
+    "実行": {
+      "data-go": "03-ready.html"
     }
   },
   "03-ready": {
@@ -255,7 +258,8 @@
       "data-escape": ""
     },
     "ファイル": {
-      "data-go": "14-mobile-editor.html"
+      "data-go": "14-mobile-editor.html",
+      "data-testid": "playground-workspace-file-{パス}"
     }
   },
   "16-mobile-menu": {
