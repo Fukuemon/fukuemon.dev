@@ -47,6 +47,8 @@ export const roles: { text: string; href?: string }[] = [
   { text: "GDG Greater Kwansai", href: "https://x.com/gdgkwansai" },
   { text: "Alpha+Project", href: "https://greek-academy.org/" },
 ];
+/** 好みの項目。画面では「、」でつないで 1 行に出す */
+export const likes: string[] = ["妻", "甘いもの", "運動", "自然"];
 /** アイコンの path は simple-icons（CC0-1.0）から写した */
 export const links: { label: string; href: string; path: string }[] = [
   {
