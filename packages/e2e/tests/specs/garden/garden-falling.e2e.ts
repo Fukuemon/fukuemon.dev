@@ -36,8 +36,8 @@ const diffAfterFrames = async (page: Page): Promise<number> => {
 };
 
 /**
- * 表示の設定のアニメーションを、キーボードで `to` に切り替え、設定の面を閉じる。
- * ポインタで押すと、オンに戻した後にカメラがポインタの位置へ寄り、舞う物が止まっていても庭の絵が変わる。
+ * 表示の設定のアニメーションのスイッチを、キーボードで 1 回押し、`data-motion` が `to` になったことを確認して、設定の面を閉じる。
+ * このファイルのテストでは、ポインタを動かさない。動かすと、アニメーションがオンの間、カメラがポインタの位置へ寄り、舞う物が止まっていても庭の絵が変わる。
  */
 const toggleMotion = async (page: Page, to: "on" | "off"): Promise<void> => {
   await page.getByTestId("site-settings-open").press("Enter");
