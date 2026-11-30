@@ -17,13 +17,13 @@ export const probeFrames = (page: Page) =>
     requestAnimationFrame(tick);
   });
 
-/** `probeFrames` の記録のうちイントロを終えた後の最大 80 フレームと、季節と、イントロの時刻を返す */
+/** `probeFrames` の記録のうち色を差し始めた後の最大 120 フレームと、季節と、イントロの時刻を返す */
 export const probeReport = (page: Page) =>
   page.evaluate(() => {
     const [enter, done] = ["garden-enter", "garden-intro-done"].map((n) =>
       Math.round(performance.getEntriesByName(n)[0]?.startTime ?? 0),
     );
-    const frames = (window as unknown as Probe).__frames.filter((f) => parseInt(f) >= done!);
+    const frames = (window as unknown as Probe).__frames.filter((f) => parseInt(f) >= enter!);
     const { season } = document.documentElement.dataset;
-    return { season, enter, done, count: frames.length, frames: frames.slice(0, 80).join(" ") };
+    return { season, enter, done, count: frames.length, frames: frames.slice(0, 120).join(" ") };
   });
