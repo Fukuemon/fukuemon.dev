@@ -50,6 +50,8 @@ export default defineConfig({
       testMatch: "garden/**/*.e2e.ts",
       // 同じファイルの中のテストを直列で流す。SwiftShader の描画が重いため
       fullyParallel: false,
+      // constraint: 庭のテストを 2 つの worker で並べると、重なったテストが遅くなり、待ちの上限を超えることがあるため、1 つで流す(2026-11-30 に、CI の run 46260492603 の 5 回と run 46393878293 の 3 回のログを比べて確認)
+      workers: 1,
       // SwiftShader は 1 フレームを描くのが遅く、カメラが行き先に着くまでの待ちが既定の 5 秒を超える
       expect: { timeout: 45_000 },
       // 基準の画像は Linux の 1 枚だけを持つ。名前に OS を入れない
