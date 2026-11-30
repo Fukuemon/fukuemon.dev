@@ -8,6 +8,7 @@ import {
   styledCards,
 } from "../../selectors/garden";
 import { delayResponse } from "../../fixtures/delay-response";
+import { probeFrames, probeReport } from "../../widgets/actions/probe-frames";
 import { settledCenterX } from "../../widgets/waits/settled-center-x";
 import { seenBefore } from "../../widgets/actions/seen-before";
 
@@ -70,7 +71,11 @@ const expectGardenEnd = async (page: Page) => {
   await expect(page.getByTestId("garden-station-0")).toBeVisible();
   await expect
     .poll(async () => {
+      const t = Date.now();
       const x = await settledCenterX(profile(page));
+      console.log(
+        `POLL ${test.info().title.slice(0, 12)} ${x === null ? "null" : x.toFixed(3)}@${Date.now() - t}ms`,
+      );
       return x !== null && Math.abs(x - 0.5) < 0.1;
     })
     .toBe(true);
@@ -286,10 +291,15 @@ test.describe("「スキップ」の色と位置", () => {
           log.enter = colors(el);
         }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
       });
+      await probeFrames(page);
       await page.goto("/");
       await expect(html(page)).toHaveAttribute("data-time", time);
       await expect(html(page)).not.toHaveClass(/\bintro\b/);
-      await expectGardenEnd(page);
+      try {
+        await expectGardenEnd(page);
+      } finally {
+        console.log(`PROBE249 ${time} ${JSON.stringify(await probeReport(page))}`);
+      }
       const skip = await page.evaluate(() => (window as SkipLog).__skip);
       // 今いる場所のボタンは色を反転するので、今いない「経歴」と比べる
       const station = await page.getByTestId("garden-station-1").evaluate((el) => {
