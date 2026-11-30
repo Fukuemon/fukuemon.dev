@@ -32,21 +32,24 @@ test.describe("トップの庭", () => {
     }) => {
       const page = await openGarden(browser, "light");
       const light = await shoot(page);
-      await page.emulateMedia({ colorScheme: "dark" });
-      await page.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-      );
-      const switched = await shoot(page);
-
       const darkPage = await openGarden(browser, "dark");
       const dark = await shoot(darkPage);
+      const blank = [await isSingleColor(page, light), await isSingleColor(page, dark)];
+      expect(blank).toStrictEqual([false, false]);
 
-      const blank = await Promise.all(
-        [light, switched, dark].map((png) => isSingleColor(page, png)),
-      );
-      expect(blank).toStrictEqual([false, false, false]);
-      expect(await meanDiff(page, light, switched)).toBeGreaterThan(20);
-      expect(await meanDiff(page, dark, switched)).toBeLessThan(1);
+      await page.emulateMedia({ colorScheme: "dark" });
+      await expect
+        .poll(async () => {
+          const switched = await shoot(page);
+          const state = {
+            singleColor: await isSingleColor(page, switched),
+            fromLight: await meanDiff(page, light, switched),
+            fromDark: await meanDiff(page, dark, switched),
+          };
+          const redrawn = !state.singleColor && state.fromLight > 20 && state.fromDark < 1;
+          return redrawn ? "描き直した" : JSON.stringify(state);
+        })
+        .toBe("描き直した");
     });
   });
 });
