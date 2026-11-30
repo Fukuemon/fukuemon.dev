@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { canvasPng } from "../../widgets/actions/canvas-png";
+import { isSingleColor } from "../../widgets/actions/is-single-color";
+import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
 import { meanDiff } from "../../widgets/actions/mean-diff";
 import { settledCenterX } from "../../widgets/waits/settled-center-x";
 import {
@@ -240,6 +243,7 @@ test.describe("トップの庭", () => {
       browser,
     }) => {
       await page.setViewportSize({ width: 700, height: 600 });
+      await keepWebglFrame(page);
       await openGarden(page, { paused: true });
       await expectAt(page, "profile");
       await page.setViewportSize({ width: 1000, height: 700 });
@@ -251,15 +255,19 @@ test.describe("トップの庭", () => {
         width: box.width + 240,
         height: 140,
       };
-      const widened = await page.screenshot({ clip });
+      const widened = await canvasPng(page.getByTestId("garden-canvas"), clip);
       const fresh = await browser.newPage({
         viewport: { width: 1000, height: 700 },
         colorScheme: "light",
       });
       try {
+        await keepWebglFrame(fresh);
         await openGarden(fresh, { paused: true });
         await expectAt(fresh, "profile");
-        expect(await meanDiff(page, widened, await fresh.screenshot({ clip }))).toBeLessThan(3);
+        const opened = await canvasPng(fresh.getByTestId("garden-canvas"), clip);
+        const blank = [await isSingleColor(page, widened), await isSingleColor(page, opened)];
+        expect(blank).toStrictEqual([false, false]);
+        expect(await meanDiff(page, widened, opened)).toBeLessThan(3);
       } finally {
         await fresh.close();
       }
