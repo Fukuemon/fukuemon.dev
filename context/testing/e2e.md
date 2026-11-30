@@ -117,7 +117,7 @@ pnpm run test:garden
   - 1〜65535 の整数でない値は、config がエラーで止める。
   - `BASE_URL` を渡したときは、配信を立てないので、ポートを決めない。
 - 庭は WebGL で描くので、GPU に依らないよう、project `garden` が chromium に SwiftShader で描かせる。
-  - SwiftShader は 1 フレームを描くのが遅く、ほかの spec と並べると、最初の絵が画面に出るまでに数秒かかる。
+  - SwiftShader は 1 フレームを描くのが遅い。
   - project `garden` は、`workers: 1` で 1 つずつ流す。2 つの worker で並べると、重なったテストが遅くなり、`expect` の待ちの上限を超えることがある。
   - `garden-appearance.e2e.ts`、`garden-falling.e2e.ts`、`garden-intro.e2e.ts`、`garden-stations.e2e.ts` は、`test.slow()` で時間の上限を 3 倍にする。
   - project `garden` は、`expect` の待ちを 45 秒にする。カメラが行き先に着くまでの待ちが、デフォルトの 5 秒を超えるためである。
