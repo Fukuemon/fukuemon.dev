@@ -35,10 +35,14 @@ const diffAfterFrames = async (page: Page): Promise<number> => {
   return meanDiff(page, before, await canvasPng(canvas));
 };
 
-/** 表示の設定のアニメーションのスイッチを押し、設定の面を閉じる */
-const toggleMotion = async (page: Page): Promise<void> => {
-  await page.getByTestId("site-settings-open").click();
-  await page.getByTestId("setting-motion").click();
+/**
+ * 表示の設定のアニメーションのスイッチを、キーボードで 1 回押し、`data-motion` が `to` になったことを確認して、設定の面を閉じる。
+ * このファイルのテストでは、ポインタを動かさない。動かすと、アニメーションがオンの間、カメラがポインタの位置へ寄り、舞う物が止まっていても庭の絵が変わる。
+ */
+const toggleMotion = async (page: Page, to: "on" | "off"): Promise<void> => {
+  await page.getByTestId("site-settings-open").press("Enter");
+  await page.getByTestId("setting-motion").press("Space");
+  await expect(htmlElement(page)).toHaveAttribute("data-motion", to);
   await page.keyboard.press("Escape");
   await waitForPresentedFrames(page, 3);
 };
@@ -70,7 +74,7 @@ test.describe("トップの庭の舞う物", () => {
     page,
   }) => {
     await openGarden(page, "winter", "night");
-    await toggleMotion(page);
+    await toggleMotion(page, "off");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     expect(await diffAfterFrames(page)).toBe(0);
   });
@@ -79,8 +83,8 @@ test.describe("トップの庭の舞う物", () => {
     page,
   }) => {
     await openGarden(page, "winter", "night");
-    await toggleMotion(page);
-    await toggleMotion(page);
+    await toggleMotion(page, "off");
+    await toggleMotion(page, "on");
     expect(await diffAfterFrames(page)).toBeGreaterThan(0);
   });
 });
