@@ -26,7 +26,7 @@ export type SqlConsoleProps = {
   runVariant?: "primary" | "secondary";
   /** 入力欄のタブに出すファイルの名前。 */
   fileName: string;
-  /** 渡すと、結果の欄に、SQL の実行を待っていることを出す。PGlite の読み込みと初期データの投入の待ちは、呼ぶ側が画面全体に出す。 */
+  /** 渡すと、結果の欄に、PGlite の読み込みか SQL の実行を待っていることを、この文で出す。 */
   progress?: string;
   /**
    * 渡すと、入力欄を低くし、間隔と字を詰め、親の高さを埋めて結果の欄だけを送る。ほかのペインと並べて置くときに使う。

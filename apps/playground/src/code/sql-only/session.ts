@@ -57,7 +57,7 @@ export type SqlSession = {
   saveFailed: Store<boolean>;
   /** IndexedDB に保存した SQL があるか。保存が通ると true に、消すと false になる。 */
   hasSaved: Store<boolean>;
-  /** DB を消し、待っている保存を書いた後に保存した SQL を消して、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
+  /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
   reset: () => Promise<void>;
 };
 

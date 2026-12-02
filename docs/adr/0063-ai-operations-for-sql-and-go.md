@@ -18,8 +18,8 @@ AI のエージェントからの操作を、SQL だけを動かすツール（`
   - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](0085-go-with-compiler-wasm.md)
 - コードの実行環境は、PGlite をページの Web Worker で 1 つ動かし、SQL のペイン、Go、Node のコードで共有する。DB は、埋め込みの ID ごとに IndexedDB に保存する。SQL のペインに、DB を初期の状態に戻す操作を置く。
   - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
-- SQL だけを動かすツールの PGlite も、訪問者が実行のボタンを押してから読み込む。
-  - 出典: [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md)
+- PGlite を読み込む時期は、ADR-0090 で決める。
+  - ADR-0090: [PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む](0090-pglite-load-timing.md)
 - Go を動かすツールは、訪問者のファイルを IndexedDB に保存する。
   - ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](0077-save-visitor-files.md)
 - プレイグラウンドでは、訪問者が動かしたコードが、同じ origin に保存した図とスライドにアクセスできることを受け入れる。条件は、他人が用意したコードを、訪問者の操作なしに動かさないことである。
@@ -30,7 +30,7 @@ AI のエージェントからの操作を、SQL だけを動かすツール（`
 
 この ADR は、ADR-0044 の Decision 4 に操作を足し、ADR-0045 の Decision 4 に確認を出す操作を足す。  
 Go のコンパイラとリンカの WASM と標準ライブラリの束を読み込む時期は、ADR-0085 の Decision 1 と合わせる。  
-プレイグラウンドの Design Doc が決めている、PGlite を読み込む時期を変える。  
+ADR-0090 が決めている PGlite を読み込む時期に、エージェントの操作を足す。  
 2 つの ADR と Design Doc のほかの決定は、変えない。
 
 ### 1. 足す操作

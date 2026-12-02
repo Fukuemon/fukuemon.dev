@@ -9,7 +9,7 @@ import { SqlResetControl } from "./SqlResetControl";
 import type { SqlSession } from "./session";
 
 /**
- * `runtimes` で `sql` だけを選んだときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
+ * Node の実行環境を起動しないときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
  * 開いた直後は、SQL の入力欄にフォーカスを置く。
  */
 export function SqlOnlyView({
