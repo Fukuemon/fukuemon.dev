@@ -5,14 +5,15 @@ ADR の規則は、[README.md](README.md) にある。
 
 ## サイトの構成と描画
 
-| ADR                                              | 題                                                                                 |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| [ADR-0001](0001-starlight-as-docs-renderer.md)   | Starlight を採らず、Astro 単体 + Expressive Code で組む                            |
-| [ADR-0002](0002-content-model-independence.md)   | 関係を `contentId` の辺として持ち、Content Model を Astro 非依存に保つ             |
-| [ADR-0008](0008-no-reader-identity.md)           | 読者の identity を前提とする機能を作らず、バックエンドを持たない                   |
-| [ADR-0016](0016-render-mermaid-with-pele.md)     | mermaid の図を、ビルドでも島でも Pele で SVG にする                                |
-| [ADR-0029](0029-repository-layout-like-buddy.md) | リポジトリの構成を buddy に合わせ、文書を `docs/` に、E2E を `packages/e2e` に置く |
-| [ADR-0030](0030-articles-format-and-series.md)   | 種別を記事の 1 つにし、構成を記事の形式で、シリーズをディレクトリで表す            |
+| ADR                                              | 題                                                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| [ADR-0001](0001-starlight-as-docs-renderer.md)   | Starlight を採らず、Astro 単体 + Expressive Code で組む                                                  |
+| [ADR-0002](0002-content-model-independence.md)   | 関係を `contentId` の辺として持ち、Content Model を Astro 非依存に保つ                                   |
+| [ADR-0008](0008-no-reader-identity.md)           | 読者の identity を前提とする機能を作らず、バックエンドを持たない                                         |
+| [ADR-0016](0016-render-mermaid-with-pele.md)     | mermaid の図を、ビルドでも島でも Pele で SVG にする                                                      |
+| [ADR-0029](0029-repository-layout-like-buddy.md) | リポジトリの構成を buddy に合わせ、文書を `docs/` に置く                                                 |
+| [ADR-0030](0030-articles-format-and-series.md)   | 種別を記事の 1 つにし、構成を記事の形式で、シリーズをディレクトリで表す                                  |
+| [ADR-0088](0088-e2e-per-app.md)                  | E2E を、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E が共有するものだけを `packages/e2e` に残す |
 
 ## 開発のツール
 
@@ -103,6 +104,7 @@ flowchart TB
     A0016["ADR-0016"]
     A0029["ADR-0029"]
     A0030["ADR-0030"]
+    A0088["ADR-0088"]
   end
   subgraph tools["開発のツール"]
     A0003["ADR-0003"]
@@ -171,6 +173,10 @@ flowchart TB
   A0029 --> A0003
   A0029 --> A0002
   A0029 --> A0017
+  A0088 --> A0029
+  A0088 --> A0031
+  A0088 --> A0046
+  A0088 --> A0003
   A0030 --> A0026
   A0030 --> A0002
   A0030 --> A0016
@@ -404,3 +410,4 @@ flowchart TB
 | ADR-0049 | 記事の iframe の URL のパス（`/node/?project=…`）                                          | ADR-0046 |
 | ADR-0031 | 1 つのページに、複数のツールを置かない                                                     | ADR-0046 |
 | ADR-0086 | IDE のファイルとシェルを 9p で同期し、WebContainers とシェルの間を HTTP で中継する         | ADR-0048 |
+| ADR-0029 | E2E を `packages/e2e` に置く（開くアプリの `apps/<アプリ>/e2e` に置くことにした）          | ADR-0088 |

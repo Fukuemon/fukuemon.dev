@@ -14,7 +14,7 @@
   - PRD: [カタログとドキュメントサイト](../PRD.md#カタログとドキュメントサイト)
 - 文書の原本は、公開のリポジトリにある。サイトに載る文書は、どれもリポジトリで誰でも読める。
 - 文書は `docs/` に集め、機能ごとの Design Doc を `docs/design/` からシンボリックリンクで指す。
-  - ADR-0029: [リポジトリの構成を buddy に合わせ、文書を `docs/` に、E2E を `packages/e2e` に置く](0029-repository-layout-like-buddy.md)
+  - ADR-0029: [リポジトリの構成を buddy に合わせ、文書を `docs/` に置く](0029-repository-layout-like-buddy.md)
 - カタログは、`packages/ui` の Storybook である。
   - ADR-0021: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](0021-ui-components-and-catalog.md)
 - 1 つのアプリは、1 つの Worker と 1 つのホスト名に割り当てる。1 つの Worker に、パスで複数のアプリを配置しない。
