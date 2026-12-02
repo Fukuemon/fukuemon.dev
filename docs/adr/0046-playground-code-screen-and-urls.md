@@ -64,7 +64,7 @@ Go のコンパイラ、シェルの実行環境と、`sql` を選んでいな�
 - 画面は、選んだ実行環境が使うペインだけを出す。
 - PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB に接続したときに読み込む（ADR-0053 の Decision 1）。DB を使う Node の記事を、`runtimes=node` で開けるようにするためである。
 - 最初に前に出すペインは、`runtimes` の先頭の値で決める。`tool` の search params は持たない。
-- 記事の iframe の URL は、`apps/web` が埋め込みの設定の `tool` から `runtimes` を組み、`/code/?runtimes=<tool>&project=<埋め込みの ID>` にする。
+- 記事の iframe の URL は、`apps/web` が埋め込みの設定から `runtimes` を組み、`/code/?runtimes=<runtimes>&project=<埋め込みの ID>` にする。`runtimes` の組み方は、ADR-0089 で決める。
 
 ### 3. 埋め込みとトップレベルの URL
 

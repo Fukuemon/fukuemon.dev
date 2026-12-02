@@ -90,6 +90,7 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0077](0077-save-visitor-files.md)                          | 訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける                                              |
 | [ADR-0085](0085-go-with-compiler-wasm.md)                       | Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                                   |
 | [ADR-0086](0086-shell-pane-with-unkernel-and-fetch-routes.md)   | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP をページの fetch と、許したホストだけを取りに行く Worker で通す                                                       |
+| [ADR-0089](0089-embed-runtimes-for-database-node.md)            | 記事の iframe の `runtimes` に埋め込みの設定の `tool` を写し、DB を使う Node のプロジェクトには `sql` を足す                                                                                          |
 
 ## ADR の間の依存
 
@@ -165,6 +166,7 @@ flowchart TB
     A0077["ADR-0077"]
     A0085["ADR-0085"]
     A0086["ADR-0086"]
+    A0089["ADR-0089"]
   end
   A0002 --> A0001
   A0016 --> A0030
@@ -338,6 +340,9 @@ flowchart TB
   A0077 --> A0052
   A0086 --> A0008
   A0086 --> A0033
+  A0089 --> A0046
+  A0089 --> A0049
+  A0089 --> A0053
   A0086 --> A0031
 ```
 
@@ -411,3 +416,4 @@ flowchart TB
 | ADR-0031 | 1 つのページに、複数のツールを置かない                                                     | ADR-0046 |
 | ADR-0086 | IDE のファイルとシェルを 9p で同期し、WebContainers とシェルの間を HTTP で中継する         | ADR-0048 |
 | ADR-0029 | E2E を `packages/e2e` に置く（開くアプリの `apps/<アプリ>/e2e` に置くことにした）          | ADR-0088 |
+| ADR-0046 | 記事の iframe の URL の `runtimes` の組み方                                                | ADR-0089 |
