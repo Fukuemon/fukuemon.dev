@@ -127,6 +127,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: 記事の表、SQL の結果、HTTP のヘッダ。
 - 使わない場面と、代わりに使うもの: 並びの見た目を揃えるだけで、行と列の意味を持たない内容には使わない。
 - 変種: 見出しのセルの `scope`（`col`、`row`）。
+  - セルの寄せの `align`（`start`、`end`）。数の列は `end` にして右にそろえる。
   - 密度の `default` と `compact`（セルの余白 上下 2px、左右 8px）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（ADR-0062、ADR-0067）。
 - 状態: デフォルトと、幅に収まらない表の枠のフォーカス。幅に収まらない表は、右に続きがある間、枠の右端を `surface` の色で薄くする（`scroll-fade-end`）。`Table` は `surface` の面の上に置く。

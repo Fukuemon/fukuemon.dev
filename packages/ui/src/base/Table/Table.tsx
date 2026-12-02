@@ -11,8 +11,15 @@ export type TableProps = {
 
 const DensityContext = createContext<"default" | "compact">("default");
 
-const cellClassName = (density: "default" | "compact") =>
-  clsx("text-left align-top", density === "compact" ? "px-2 py-0.5" : "px-4 py-2");
+/** セルの文字の寄せ。end は、数の列のように右にそろえる。 */
+export type TableCellAlign = "start" | "end";
+
+const cellClassName = (density: "default" | "compact", align: TableCellAlign) =>
+  clsx(
+    align === "end" ? "text-right" : "text-left",
+    "align-top",
+    density === "compact" ? "px-2 py-0.5" : "px-4 py-2",
+  );
 
 /**
  * 同じ項目を持つ行を並べる表。DADS のテーブルを元にする。Table.Header、Table.Body、Table.Row、Table.HeaderCell、Table.Cell で組む。
@@ -61,18 +68,21 @@ export type TableHeaderCellProps = {
   children: ReactNode;
   /** col は列の見出し、row は行の見出しである。 */
   scope?: "col" | "row";
+  align?: TableCellAlign;
 };
 
-function TableHeaderCell({ children, scope = "col" }: TableHeaderCellProps) {
+function TableHeaderCell({ children, scope = "col", align = "start" }: TableHeaderCellProps) {
   return (
-    <th className={clsx(cellClassName(use(DensityContext)), "font-bold")} scope={scope}>
+    <th className={clsx(cellClassName(use(DensityContext), align), "font-bold")} scope={scope}>
       {children}
     </th>
   );
 }
 
-function TableCell({ children }: { children: ReactNode }) {
-  return <td className={cellClassName(use(DensityContext))}>{children}</td>;
+export type TableCellProps = { children: ReactNode; align?: TableCellAlign };
+
+function TableCell({ children, align = "start" }: TableCellProps) {
+  return <td className={cellClassName(use(DensityContext), align)}>{children}</td>;
 }
 
 Table.Header = TableHeader;

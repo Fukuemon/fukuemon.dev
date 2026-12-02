@@ -31,7 +31,12 @@ export type { StatusBadgeProps, StatusBadgeTone } from "./base/StatusBadge/Statu
 export { Switch } from "./base/Switch/Switch";
 export type { SwitchProps } from "./base/Switch/Switch";
 export { Table } from "./base/Table/Table";
-export type { TableHeaderCellProps, TableProps } from "./base/Table/Table";
+export type {
+  TableCellAlign,
+  TableCellProps,
+  TableHeaderCellProps,
+  TableProps,
+} from "./base/Table/Table";
 export { Tabs } from "./base/Tabs/Tabs";
 export type { TabItem, TabsProps } from "./base/Tabs/Tabs";
 export { TextField } from "./base/TextField/TextField";
