@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } fro
 
 import { useLayoutMode } from "../../layout/useLayoutMode";
 import { SqlConsole } from "../../sql-console/SqlConsole";
-import { SQL_TRANSACTION_HINT } from "../messages";
+import { SQL_ONLY_TRANSACTION_HINT, SQL_STOPPED_HINT } from "../messages";
 import { progressLabel } from "./progress";
 import { SqlResetControl } from "./SqlResetControl";
 import type { SqlSession } from "./session";
@@ -16,13 +16,16 @@ export function SqlOnlyView({
   session,
   embedded,
   title,
-  transactionHint,
+  nodeDatabase,
 }: {
   session: SqlSession;
   embedded: boolean;
   title?: ReactNode;
-  /** DB を Node のコードと共有するときだけ true にする。開いたままのトランザクションの案内を出す。 */
-  transactionHint: boolean;
+  /**
+   * DB を使う node のプロジェクトの DB を開くときに true にする。DB は IndexedDB に残るので、止まったときは開き直し、
+   * 開いたままのトランザクションの案内を出す。
+   */
+  nodeDatabase: boolean;
 }) {
   const runRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -91,8 +94,10 @@ export function SqlOnlyView({
         runButtonRef={runRef}
         fileName={session.fileName}
         status={session.status}
-        stoppedHint="次に実行すると、DB を初期の状態から作り直します。"
-        {...(transactionHint && { transactionHint: SQL_TRANSACTION_HINT })}
+        stoppedHint={
+          nodeDatabase ? SQL_STOPPED_HINT : "次に実行すると、DB を初期の状態から作り直します。"
+        }
+        {...(nodeDatabase && { transactionHint: SQL_ONLY_TRANSACTION_HINT })}
         value={query}
       />
     </div>

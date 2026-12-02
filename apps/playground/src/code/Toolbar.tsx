@@ -53,14 +53,15 @@ export function Toolbar({
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetFailed, setResetFailed] = useState(false);
-  const focusRestart = useRef(false);
+  const focusAfterReset = useRef(false);
   const restartRef = useRef<HTMLButtonElement>(null);
+  const runRef = useRef<HTMLButtonElement>(null);
 
-  // 戻すと「初期の状態に戻す」が消え、閉じた <dialog> はフォーカスを body に落とす。<dialog> が閉じた後の描画で移す
+  // constraint: 戻すと「初期の状態に戻す」が消え、閉じた <dialog> はフォーカスを body に落とすので、<dialog> が閉じた後の描画で移す
   useEffect(() => {
-    if (!focusRestart.current || confirming) return;
-    focusRestart.current = false;
-    restartRef.current?.focus();
+    if (!focusAfterReset.current || confirming) return;
+    focusAfterReset.current = false;
+    (restartRef.current ?? runRef.current)?.focus();
   }, [confirming]);
 
   const run = () => {
@@ -75,7 +76,7 @@ export function Toolbar({
     session
       .reset()
       .then(() => {
-        focusRestart.current = true;
+        focusAfterReset.current = true;
       })
       .catch((error: unknown) => {
         console.error("初期の状態に戻せない", error);
@@ -114,6 +115,7 @@ export function Toolbar({
             disabled={busy || !canRun(startup)}
             isLoading={running}
             onClick={run}
+            ref={runRef}
             size="S"
           >
             実行

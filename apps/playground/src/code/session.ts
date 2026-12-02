@@ -27,7 +27,7 @@ export type RuntimeResult =
   | { kind: "unavailable"; reason: BootFailureReason };
 
 /**
- * 起動の進み。installing は自動の npm install を待つ間、install-failed は npm install が失敗したか起動できなかったとき、
+ * 起動の進み。installing は自動の npm install を待つ間、install-failed は npm install が失敗したとき、
  * waiting-run は npm install が成功して実行を待つ間、started は起動のコマンドを実行した後である（ADR-0076 の Decision 2）。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
  */

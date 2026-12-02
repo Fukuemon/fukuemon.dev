@@ -201,21 +201,24 @@ describe("入力欄の SQL の保存", () => {
     }).toStrictEqual({ clears: 1, query: "select 1;", hasSaved: false, resets: 1 });
   });
 
-  it("reset は、DB も消す。DB を消せないときは失敗し、入力欄を変えない", async () => {
+  it("reset は、DB も消す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない", async () => {
     const database = {
       ...fakeDatabase(),
       clear: vi.fn(async () => Promise.reject(new Error("消せない"))),
     };
+    const clearSaved = vi.fn(async () => undefined);
     const session = createSqlSession(project, () => database, {
       saved: savedRecord,
-      storage: storage().workspace,
+      storage: { ...storage().workspace, clear: clearSaved },
     });
     session.setQuery("select 3;");
     await expect(session.reset()).rejects.toThrow("消せない");
     expect({
       clears: database.clear.mock.calls.length,
+      savedClears: clearSaved.mock.calls.length,
       query: session.query.getSnapshot(),
-    }).toStrictEqual({ clears: 1, query: "select 3;" });
+      hasSaved: session.hasSaved.getSnapshot(),
+    }).toStrictEqual({ clears: 1, savedClears: 0, query: "select 3;", hasSaved: true });
   });
 
   it("reset の後に入力欄を変えると、プロジェクトのバージョンで保存する", async () => {
@@ -231,16 +234,24 @@ describe("入力欄の SQL の保存", () => {
     expect(saves).toStrictEqual([{ sql: "select 2;", version: "v1", savedAt: 7 }]);
   });
 
-  it("reset は、待っている保存を捨てる", async () => {
-    const { workspace, saves } = storage();
+  it("reset は、待っている保存の後に、保存した SQL を消す", async () => {
+    const calls: string[] = [];
     const session = createSqlSession(project, () => fakeDatabase(), {
       saved: savedRecord,
-      storage: workspace,
+      storage: {
+        load: async () => ({ kind: "empty" }),
+        save: async (record) => {
+          calls.push(`save ${record.sql}`);
+        },
+        clear: async () => {
+          calls.push("clear");
+        },
+      },
     });
     session.setQuery("select 2;");
     await session.reset();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(saves).toStrictEqual([]);
+    expect(calls).toStrictEqual(["save select 2;", "clear"]);
   });
 
   it("reset の後に、エディタが初期の SQL を変更として通知しても、保存しない", async () => {

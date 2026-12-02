@@ -71,6 +71,13 @@ export const SQL_PANE_QUERY = "-- Node のコードと同じ DB に、SQL を実
 export const SQL_TRANSACTION_HINT =
   "COMMIT か ROLLBACK を実行するまで、Node のコードの DB の接続は待ちます。";
 
+/**
+ * DB を使う node のプロジェクトを `runtimes=sql` で開いた画面で、トランザクションを開いたままのときに出す案内。
+ * Node の実行環境は動いていないので、待つ接続は無い。
+ */
+export const SQL_ONLY_TRANSACTION_HINT =
+  "COMMIT を実行するまで、変更は DB に書き込まれません。ページを閉じると、COMMIT していない変更は消えます。";
+
 /** DB が止まったときに、SQL のペインに出す復帰の案内。 */
 export const SQL_STOPPED_HINT = "次に実行すると、DB を開き直します。";
 

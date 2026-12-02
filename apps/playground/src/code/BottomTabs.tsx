@@ -78,7 +78,11 @@ function BottomTabsView({
           { id: "http", label: httpTabLabel(httpCount), content },
           ...(sql === undefined ? [] : [{ id: "sql", label: "SQL", content }]),
         ]}
-        label="ログ、コンソール、ネットワーク、SQL"
+        label={
+          sql === undefined
+            ? "ログ、コンソール、ネットワーク"
+            : "ログ、コンソール、ネットワーク、SQL"
+        }
         onSelect={(id) => dispatch({ type: "select-bottom", tab: id as BottomTab })}
         panel="flush"
         selectedId={selected}

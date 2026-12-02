@@ -140,9 +140,10 @@ export function createSqlSession(
     saveFailed: saver.failed,
     hasSaved,
     reset: () => {
-      resetting ??= saver
+      // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
+      resetting ??= database
         .clear()
-        .then(() => database.clear())
+        .then(() => saver.clear())
         .then(() => {
           version = project.version;
           hasSaved.set(false);

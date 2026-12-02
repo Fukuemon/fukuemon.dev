@@ -528,7 +528,7 @@ SQL だけを動かすツールのページは、次のとおり組む。
   - 実行する関数。`SqlDatabase` の `run` を呼び、`SqlResponse` を返す。呼んでから返すまで、実行中かどうかの値を実行中にする。
   - 実行する関数を実行中に呼んだときは、実行せずに `error` を持つ値を返す。
 - 同じモジュールが、ページの URL のクエリからプロジェクトを読み、埋め込みの ID の `SqlSession` を返す関数を持つ。ページは、この関数の Promise を `use` で読む。
-- DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境を起動しない。`SqlSession` は、Node の実行環境と同じ IndexedDB の DB（`node/<埋め込みの ID>`）に SQL を送る。入力欄の SQL は、SQL のツールの保存先に、同じ埋め込みの ID で保存する。
+- DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境を起動しない。`SqlSession` は、Node の実行環境と同じ IndexedDB の DB（`node/<埋め込みの ID>`）に SQL を送る。入力欄の SQL は、SQL のツールの保存先に、同じ埋め込みの ID で保存する。DB は IndexedDB に残るので、DB が止まったときは開き直すことを伝える。トランザクションを開いている間は、COMMIT していない変更がページを閉じると消えることを伝える。
 - 開いた直後は、SQL の入力欄にフォーカスを置く。
 - ページは、このモジュールの値を `useSyncExternalStore` で読み、`sql-console/` のコンポーネントに渡す。
 - 入力欄のエディタは、CodeMirror 6 にする。Ctrl か ⌘ と Enter で実行する。

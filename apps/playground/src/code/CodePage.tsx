@@ -457,7 +457,7 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
             embedded={embedded}
             session={load.session}
             title={!embedded && title}
-            transactionHint={load.nodeDatabase}
+            nodeDatabase={load.nodeDatabase}
           />
         </CodeMain>
       );

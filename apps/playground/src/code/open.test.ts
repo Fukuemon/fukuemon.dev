@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
 import type { PlaygroundTool, ProjectLoad } from "../project/project";
 import { SQL_PANE_QUERY } from "./messages";
-import { createScreenOpener, defaultProjectFor } from "./open";
+import { createScreenOpener, defaultProjectFor, openNodeDatabaseSqlSession } from "./open";
 import type { NodeSession } from "./session";
-import type { SqlSession } from "./sql-only/session";
+import type { SqlRecord, SqlSession } from "./sql-only/session";
+import type { Workspace } from "../workspace/workspace";
+import type { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
 const nodeSession = { kind: "node-session" } as unknown as NodeSession;
 const sqlSession = { kind: "sql-session" } as unknown as SqlSession;
@@ -128,5 +130,35 @@ describe("createScreenOpener", () => {
     const { open, loadProject } = setup(opened(nodeProject));
     expect(open("?runtimes=node")).toBe(open("?runtimes=node"));
     expect(loadProject).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("openNodeDatabaseSqlSession", () => {
+  it("Node の実行環境と同じ IndexedDB の DB を開き、入力欄の SQL を SQL のツールの保存先に保存する", async () => {
+    const storage: Workspace<SqlRecord> = {
+      load: async () => ({ kind: "empty" }),
+      save: async () => undefined,
+      clear: async () => undefined,
+    };
+    const createStorage = vi.fn(() => storage);
+    const createDatabase = vi.fn(
+      (_options: Parameters<typeof createBrowserDatabase>[0]) =>
+        ({}) as ReturnType<typeof createBrowserDatabase>,
+    );
+    await openNodeDatabaseSqlSession(
+      {
+        kind: "opened",
+        project: { ...sqlDefaultProject, initialSql: "CREATE TABLE t (id int);" },
+        embedId: "a/b",
+      },
+      { createDatabase, createStorage },
+    );
+    expect({
+      storage: createStorage.mock.calls,
+      database: createDatabase.mock.calls,
+    }).toStrictEqual({
+      storage: [["sql", "a/b"]],
+      database: [[{ initialSql: "CREATE TABLE t (id int);", storageName: "node/a/b" }]],
+    });
   });
 });

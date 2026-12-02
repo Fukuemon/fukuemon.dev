@@ -57,16 +57,26 @@ const sqlOfNode = (
   ...(load.embedId !== undefined && { embedId: load.embedId }),
 });
 
-/** DB を使う node のプロジェクトの、SQL のパネルだけのセッションを作る。入力欄の SQL は、SQL のツールの保存先の、同じ埋め込みの ID に保存する。 */
-async function openNodeDatabaseSqlSession(
+/**
+ * DB を使う node のプロジェクトの、SQL のパネルだけのセッションを作る。
+ * DB は Node の実行環境と同じ IndexedDB の DB を開き、入力欄の SQL は、SQL のツールの保存先の、同じ埋め込みの ID に保存する。
+ */
+export async function openNodeDatabaseSqlSession(
   load: Extract<ProjectLoad<"sql">, { kind: "opened" }>,
+  {
+    createDatabase = createBrowserDatabase,
+    createStorage = createWorkspace<SqlRecord>,
+  }: {
+    createDatabase?: typeof createBrowserDatabase;
+    createStorage?: typeof createWorkspace<SqlRecord>;
+  } = {},
 ): Promise<SqlSession> {
-  const storage = createWorkspace<SqlRecord>("sql", load.embedId);
+  const storage = createStorage("sql", load.embedId);
   const storageName = databaseStorageName(load.embedId);
   return createSqlSession(
     load.project,
     (initialSql) =>
-      createBrowserDatabase({
+      createDatabase({
         ...(initialSql !== undefined && { initialSql }),
         ...(storageName !== undefined && { storageName }),
       }),
