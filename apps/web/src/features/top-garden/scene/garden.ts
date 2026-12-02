@@ -130,7 +130,7 @@ export function startGarden(
     };
     const pass = createInkPass(inkColors());
     const camera = new PerspectiveCamera(46, 1, 0.05, 400);
-    // 和紙の文の場面は px の単位で組み、カメラの位置だけを PX 倍して写す。要素に scale(1/PX) を掛けると、iOS の Safari が和紙の文を立体の和紙からずらして描くためである（top-garden の Design Doc の「和紙の文」）。
+    // 和紙の文の場面は px の単位で組み、カメラの位置だけを PX 倍して写す。要素に scale(1/PX) を掛けると、iOS の Safari が和紙の文を立体の和紙からずらして描くためである。
     const cssCamera = new PerspectiveCamera();
 
     // 和紙の色と余白は、セクションの CSS が読む。セクションはまだ stage の外にあるので html に書き、和紙の大きさを測る前に書く。
@@ -172,7 +172,7 @@ export function startGarden(
     };
     renderer.shadowMap.autoUpdate = false;
     hang();
-    // セクションの幅は、このブレークポイントをまたいだときだけ変わる（top-garden の Design Doc の「和紙の文」）
+    // セクションの幅は、このブレークポイントをまたいだときだけ変わる
     const wide = matchMedia("(min-width: 48rem)");
 
     const fov = () => (portrait() ? 62 : 46);
@@ -192,7 +192,7 @@ export function startGarden(
     };
 
     const tanDesign = Math.tan((DESIGN.fov * Math.PI) / 360);
-    /** 墨の絵の SVG と同じ切り取り方になる、最初のカメラの縦の画角（top-garden の Design Doc の「墨の絵と署名の置き方」） */
+    /** 墨の絵の SVG と同じ切り取り方になる、最初のカメラの縦の画角 */
     const fov0 = (): number => {
       const w = stage.clientWidth;
       const h = stage.clientHeight;

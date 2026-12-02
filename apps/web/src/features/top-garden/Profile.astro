@@ -36,9 +36,10 @@ const row = "border-t border-border py-2";
           <p>好み：{likes.join("、")}</p>
         </div>
       </div>
-      {/* -ms-2.5 は、押せる範囲の中央に置いた 24px のアイコンの左端を、文の左端に揃える量である。ふつうのページは (44 - 24) / 2、庭は (60 - 24) / 2 - 8 で、どちらも 10px になる。庭の 60px と -8px の理由は DesignDoc.md の「和紙の文」にある */}
+      {/* -ms-2.5 は、押せる範囲の中央に置いた 24px のアイコンの左端を、文の左端に揃える量である。ふつうのページは (44 - 24) / 2、庭は (60 - 24) / 2 - 8 で、どちらも 10px になる。庭は、和紙に縮んで映っても幅 320px の画面で 44px 以上で映るよう、押せる範囲を 60px にし、並びの中で占める大きさを -8px の margin で 44px に戻す */}
       <div class="-ms-2.5 mt-4 flex gap-2 [html.stage-on_&]:gap-4">
         {
+          // 記事の本文の外部のリンクと同じく同じタブで開くので、target を付けず、新しいタブで開く packages/ui の Link の外部の変種を使わない
           links.map(({ label, href, path }) => (
             <a
               class="inline-flex min-h-11 min-w-11 items-center justify-center text-text focus-visible:focus-ring [html.stage-on_&]:-m-2 [html.stage-on_&]:min-h-15 [html.stage-on_&]:min-w-15 [html.stage-on_&]:text-inherit"
@@ -83,7 +84,7 @@ const row = "border-t border-border py-2";
 </div>
 
 <style>
-  /* 庭を出すときは、セクションを和紙に置く。色は時間帯の場面の色で、テーマに依らない（top-garden の Design Doc の「和紙の文」） */
+  /* 庭を出すときは、セクションを和紙に置く。色は時間帯の場面の色で、テーマに依らない */
   :global(html.stage-on) [data-garden-card] {
     box-sizing: content-box;
     inline-size: 17.5rem;

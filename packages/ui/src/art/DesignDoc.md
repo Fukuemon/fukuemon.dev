@@ -31,7 +31,7 @@ ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐっ
 
 持たないものは次のとおり。
 
-- 水墨の門の絵と立体の庭の時間、色、配置。[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) が持つ。
+- 水墨の門の絵と立体の庭。[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) が持つ。
 - 挿絵の濃さのトークンの値。`packages/ui/src/tokens/semantic.css` と `semantic-dark.css` が持つ。
 - 動きの規則と、トップの庭と背景の霞の例外。[全体の Design Doc の「動き」](../../../../docs/design/DesignDoc.md#動き) が持つ。
 
@@ -47,7 +47,7 @@ ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐっ
 | プレイグラウンドの一覧   | 画面全体に敷く薄墨の墨の絵 |
 
 挿絵は、記事の本文、コードを動かす画面、フッターには置かない。  
-水墨の絵と庭の絵は、[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) にある。
+水墨の絵と庭の絵を作るコードの構成は、[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) にある。
 
 ### 色と濃さ
 

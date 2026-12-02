@@ -63,7 +63,7 @@ pnpm --filter @fukuemon/web run deploy
 
 `zone.tf` の `import` ブロックが zone を state へ取り込むので、手で `terraform import` を実行しない。
 ネームサーバは既に Cloudflare を向いているため、レジストラ側の設定は要らない。
-backend の値の渡し方の理由は [infra/DesignDoc.md](DesignDoc.md#state-backend) にある。
+backend の値の渡し方の理由は [infra/DesignDoc.md の Constraints](DesignDoc.md#constraints) にある。
 
 ```sh
 export CLOUDFLARE_API_TOKEN=<apply 用の token>

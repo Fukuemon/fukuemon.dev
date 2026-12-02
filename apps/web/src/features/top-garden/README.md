@@ -2,7 +2,7 @@
 
 このディレクトリは、トップの最初の訪問に出す墨の絵の SVG を作るコードと、門の内側の立体の庭を three で描くコードを持つ。
 
-コードの構成と見た目の数値は、[トップの水墨の門と立体の庭の Design Doc](DesignDoc.md) にある。
+コードの構成と制約は、[トップの水墨の門と立体の庭の Design Doc](DesignDoc.md) にある。
 
 ## Testing
 
@@ -11,6 +11,8 @@
 ```sh
 pnpm --filter @fukuemon/web exec vitest run src/features/top-garden
 ```
+
+`ink/` の線を変えたら、テストを `-u` で流して、背景の SVG（`components/ink-background/ink-background.svg`）を書き出し直す。
 
 止めた庭の絵の見た目の回帰、和紙の間の移動、WebGL を使えないときの E2E は、`apps/web/e2e/tests/specs/garden/` にある。
 実行の方法と基準のスナップショットの作り直し方は、[E2E のテスト](../../../../../context/testing/e2e.md) にある。

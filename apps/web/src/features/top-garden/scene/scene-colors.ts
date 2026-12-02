@@ -77,7 +77,7 @@ const DAY: TimePalette = {
   orb: null,
 };
 
-/** 時間帯ごとの場面の色と光。値は Design Doc の「時間帯ごとの場面の色」の表と同じ */
+/** 時間帯ごとの場面の色と光 */
 export const TIME_PALETTES: Readonly<Record<TimeOfDay, TimePalette>> = {
   morning: {
     ...DAY,
@@ -164,7 +164,7 @@ export interface SeasonFall {
   readonly size: number;
 }
 
-/** 季節ごとの舞う物。値は Design Doc の「季節ごとの葉とパーティクル」の表と同じ */
+/** 季節ごとの舞う物 */
 export const SEASON_FALLS: Readonly<Record<Season, SeasonFall>> = {
   spring: { color: "#e08aa3", shape: "petal", count: 120, size: 0.16 },
   summer: { color: "#e9f58a", shape: "glow", count: 34, size: 0.42 },
@@ -175,7 +175,6 @@ export const SEASON_FALLS: Readonly<Record<Season, SeasonFall>> = {
 /**
  * 冬の朝、昼、夕の雪。白砂と空が明るく、季節の表の雪が見分けられないので、色を濃くし、数と大きさを増やす。
  * 夜は白砂と空が暗く、季節の表の雪が見えるので使わない。
- * 値は Design Doc の「季節ごとの葉とパーティクル」の表の下に書いてある
  */
 const WINTER_DAYTIME_FALL: Pick<SeasonFall, "color" | "count" | "size"> = {
   color: "#b4c0ce",
