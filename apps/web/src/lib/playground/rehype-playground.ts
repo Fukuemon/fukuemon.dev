@@ -53,12 +53,12 @@ function transform(
   replaceFences(tree, PLAYGROUND_LANG, (source) => {
     const embed = resolveEmbed(file, source.trim(), embeds, read);
     embeds.push(embed);
-    return embedElement(embed.tool, embedUrl(origin, embed.tool, embed.id));
+    return embedElement(embed.project.tool, embedUrl(origin, embed.project, embed.id));
   });
   if (embeds.length > 0) assertIsolatable(tree, file.path);
 }
 
-type Embed = { name: string; tool: PlaygroundTool; id: string };
+type Embed = { name: string; project: PlaygroundProject; id: string };
 
 function resolveEmbed(
   file: FileLike,
@@ -73,8 +73,7 @@ function resolveEmbed(
   if (embeds.some((e) => e.name === name)) {
     throw new Error(`${file.path}: 埋め込みの名前が重なっている: ${name}`);
   }
-  const { tool } = read(projectDir(file.path, name));
-  return { name, tool, id: embedId(contentId, name) };
+  return { name, project: read(projectDir(file.path, name)), id: embedId(contentId, name) };
 }
 
 function embedElement(tool: PlaygroundTool, src: string): Element {
