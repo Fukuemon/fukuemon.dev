@@ -3,6 +3,9 @@ type: prd
 title: fukuemon.dev PRD
 description: 訪問者がコードを書いて動かしながら、技術の仕組みを体系的に学べる個人の技術サイト。記事、シリーズ、記事に埋め込む図と実行環境、プレイグラウンドを提供する
 status: draft
+governs:
+  - pnpm-workspace.yaml
+verified_commit: unverified
 ---
 
 # fukuemon.dev PRD
@@ -247,7 +250,6 @@ Success Metrics の「記事を読める」「記事の追加が 1 枚で済む�
   - トップの合否を判定する GPU、スロットリング、回数は、[ADR-0078](adr/0078-top-lighthouse-gpu-and-throttling.md) にある。
 - 公開に関わる Cloudflare の設定が、Dashboard の上の属人的な設定として残らない。
   - ドメイン、DNS、配信先の設定が、リポジトリに書いた定義と一致する。
-  - 確認した結果は [基盤の Design Doc の Verification](../infra/DesignDoc.md#verification) にある。
 
 ## Open Questions / Risks
 
