@@ -1,22 +1,23 @@
 import type { BootFailureReason, NodeRuntime, Store } from "@fukuemon/node-runtime";
+import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type ActionDispatch, createContext, use, useSyncExternalStore } from "react";
 
 import type { EditorStates } from "../code-editor/editor-states";
 import type { Selection, SelectionAction } from "./selection";
 import type { NodeProject, RuntimeResult } from "./session";
 
-/** 開いたプロジェクト、実行環境の起動の Promise、実行環境を起動し直す操作と、起動し直している間かどうか、SQL のペインの入力欄の SQL と、その元に戻す履歴の入れ物。値が変わるのは、実行環境を起動し直すときだけである。 */
+/** 開いたプロジェクト、実行環境の起動の Promise、SQL のペインの入力欄の SQL と、その元に戻す履歴の入れ物、ページの PGlite。値が変わるのは、実行環境を起動し直すときだけである。 */
 export type RuntimeValue = {
   project: NodeProject;
   runtime: Promise<RuntimeResult>;
-  restart: () => Promise<void>;
-  busy: Store<boolean>;
   sqlQuery: Store<string>;
   setSqlQuery: (sql: string) => void;
   /** 配置が替わって SQL のペインを作り直しても、入力欄の元に戻す履歴とカーソルを残すための入れ物。 */
   sqlEditorStates: EditorStates;
   /** 初期の状態に戻した回数。SQL のペインは、増えたときに入力欄の元に戻す履歴を消す。 */
   sqlResets: Store<number>;
+  /** DB を使うプロジェクトのときだけある、ページの PGlite。SQL のペインと Node のコードが共有し、起動し直しても変わらない。 */
+  database?: SqlDatabase;
 };
 
 export const RuntimeContext = createContext<RuntimeValue | null>(null);
@@ -40,18 +41,6 @@ export function useRuntime():
     : { project: value.project, reason: result.reason };
 }
 
-/** 実行環境を起動し直す操作と、起動し直している間かどうか。ヘッダの「起動し直す」と同じ操作である。 */
-export function useRestart(): { restart: () => Promise<void>; restarting: boolean } {
-  const value = use(RuntimeContext);
-  if (!value) throw new Error("RuntimeContext の provider が無い");
-  const restarting = useSyncExternalStore(
-    value.busy.subscribe,
-    value.busy.getSnapshot,
-    value.busy.getSnapshot,
-  );
-  return { restart: value.restart, restarting };
-}
-
 /** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数。 */
 export function useSqlEditorHistory(): { editorStates: EditorStates; resets: number } {
   const value = use(RuntimeContext);
@@ -62,6 +51,13 @@ export function useSqlEditorHistory(): { editorStates: EditorStates; resets: num
     value.sqlResets.getSnapshot,
   );
   return { editorStates: value.sqlEditorStates, resets };
+}
+
+/** DB を使うプロジェクトの、ページの PGlite。DB を使わないプロジェクトでは undefined を返す。 */
+export function useDatabase(): SqlDatabase | undefined {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  return value.database;
 }
 
 /** SQL のペインの入力欄の SQL と、替える関数。値は src/node/ のモジュールが持ち、保存する。 */

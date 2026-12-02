@@ -26,6 +26,7 @@
     "@fukuemon/go-runtime": "workspace:*",
     "@fukuemon/node-runtime": "workspace:*",
     "@fukuemon/playground-project": "workspace:*",
+    "@fukuemon/runtime-bridge": "workspace:*",
     "@fukuemon/sql-runtime": "workspace:*",
     "@fukuemon/ui": "workspace:*",
     "@lezer/highlight": "1.2.5",

@@ -88,6 +88,8 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
   3 つの値は、COOP が `same-origin`、COEP が `require-corp`、CORP が `cross-origin` である。
   - ほかのツールのパスに返すと、別の origin のページを iframe で埋め込むツールが動かない。
   - ADR-0034: [cross-origin isolation のヘッダを返すパス](../docs/adr/0034-playground-origin-and-embedding.md#2-プレイグラウンドでヘッダを返すパス)
+- DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。
+  `/node/*` のページは、COEP を返さない Web Worker のスクリプトを読まないためである。
 - すべてのパスに、`fukuemon.dev` と同じ `X-Content-Type-Options`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
   - `Strict-Transport-Security` は、`play.fukuemon.dev` を直接開いた訪問者にも届くように返す。apex の `includeSubDomains` は、先に `fukuemon.dev` を開いた訪問者にしか届かない。
 - すべてのパスに、`Content-Security-Policy: frame-ancestors 'self' https://fukuemon.dev` を返す。ほかのサイトが、ツールのページを iframe で埋め込めないようにするためである。

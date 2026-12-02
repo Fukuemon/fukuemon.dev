@@ -369,13 +369,7 @@ export default defineConfig({
       // guest/ は実行環境の中の Node で動き、ブラウザのコードと分ける (apps/playground/DesignDoc.md)
       files: ["packages/node-runtime/src/guest/**"],
       rules: restrict(
-        [
-          {
-            name: "@fukuemon/sql-runtime/worker",
-            message:
-              "guest/ は、PGlite を Web Worker で動かす実装を import しない (apps/playground/DesignDoc.md)",
-          },
-        ],
+        [],
         [
           ...noPackagesToApps,
           {

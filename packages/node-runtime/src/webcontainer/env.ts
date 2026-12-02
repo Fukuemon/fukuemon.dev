@@ -1,8 +1,7 @@
-import type { SpawnOptions } from "../backend";
-import { DB_SOCKET_PATH } from "../guest/db-protocol";
+import { DATABASE_SOCKET_PATH, type SpawnOptions } from "../backend";
 import type { TerminalSize } from "../types";
 
-const socketDirectory = DB_SOCKET_PATH.slice(0, DB_SOCKET_PATH.lastIndexOf("/"));
+const socketDirectory = DATABASE_SOCKET_PATH.slice(0, DATABASE_SOCKET_PATH.lastIndexOf("/"));
 
 /**
  * 訪問者のプロセスとシェルに渡す環境変数。実行環境が自分で起動するプロセスには渡さない (ADR-0052)。

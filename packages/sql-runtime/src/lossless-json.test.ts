@@ -1,7 +1,7 @@
 import { PGlite, types } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { runSql, toJsonResponse } from "./index";
+import { runSql } from "./index";
 import { withLosslessJson } from "./lossless-json";
 
 let pg: PGlite;
@@ -75,14 +75,6 @@ describe("withLosslessJson", () => {
       parsers: { [types.JSONB]: () => "custom" },
     });
     expect(results[0]?.rows).toStrictEqual([["custom"]]);
-  });
-
-  it("DB のプロセスが送る JSON で往復しても、文字列のまま変わらない", async () => {
-    const response = toJsonResponse(
-      await runSql(withLosslessJson(pg), `select '{"n": 9007199254740993}'::jsonb`),
-    );
-    const rows = "results" in response ? response.results[0]?.rows : undefined;
-    expect(JSON.parse(JSON.stringify(rows))).toStrictEqual([['{"n": 9007199254740993}']]);
   });
 
   it("EXPLAIN (FORMAT JSON) の結果は、JSON.parse すると Plan を持つ配列になる文字列で返す", async () => {

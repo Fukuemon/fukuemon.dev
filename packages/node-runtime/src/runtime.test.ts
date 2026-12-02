@@ -28,6 +28,28 @@ describe("bootWithBackend", () => {
     ]);
   });
 
+  it("startScript は、スクリプトを実行環境のディレクトリに書き、内部のプロセスとして node で起動する", async () => {
+    const { runtime, created } = await bootFake();
+    const script = await runtime.startScript("relay.mjs", "console.log(1)", ["/tmp/s"]);
+    const process = created.processes.at(-1);
+    script.write("line\n");
+    expect({
+      scripts: [...created.scripts],
+      command: process?.command,
+      args: process?.args,
+      options: process?.options,
+      written: process?.written,
+      listed: runtime.processes.list.getSnapshot(),
+    }).toStrictEqual({
+      scripts: [["/tmp/scripts/relay.mjs", "console.log(1)"]],
+      command: "node",
+      args: ["/tmp/scripts/relay.mjs", "/tmp/s"],
+      options: { internal: true },
+      written: ["line\n"],
+      listed: [],
+    });
+  });
+
   it("cross-origin isolation が無いときは、not-isolated の BootError で失敗する", async () => {
     const fake = createFakeBackend({ supported: false });
     const error = await failure(bootWithBackend(fake.backend, { files: initialFiles }));

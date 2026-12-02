@@ -111,10 +111,10 @@ tsconfig を `extends` するための、devDependencies の `@fukuemon/config` 
 - `apps/web` は、`@fukuemon/ui`、`@fukuemon/content-model`、`@fukuemon/playground-project` に依存してよい。
   - tsconfig は、`@fukuemon/config` ではなく `astro/tsconfigs/strict` を `extends` する。E2E（`e2e/`）は、この tsconfig から外し、`@fukuemon/config` を `extends` する `e2e/tsconfig.json` で調べる。
   - 開発の依存では、サイトの E2E のために `@fukuemon/e2e` に依存する。
-- `@fukuemon/sql-runtime` と `@fukuemon/go-runtime` は、workspace のどの package にも依存しない。
-- `@fukuemon/node-runtime` は、workspace の package では、`@fukuemon/sql-runtime` だけに依存する。`@webcontainer/api` に依存するのは、この package だけである。
-- `@fukuemon/sql-runtime`、`@fukuemon/node-runtime`、`@fukuemon/go-runtime` は、React に依存しない。
-- `apps/playground` は、`@fukuemon/ui`、`@fukuemon/playground-project` に依存する。実行環境の 3 つの package にも依存する。`apps/web` と、`@fukuemon/content-model` には依存しない。`@webcontainer/api` には、直接は依存しない。
+- `@fukuemon/sql-runtime`、`@fukuemon/node-runtime`、`@fukuemon/go-runtime` は、workspace のどの package にも依存しない。`@webcontainer/api` に依存するのは、`@fukuemon/node-runtime` だけである。
+- `@fukuemon/runtime-bridge` は、workspace の package では、`@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存する。
+- `@fukuemon/sql-runtime`、`@fukuemon/node-runtime`、`@fukuemon/go-runtime`、`@fukuemon/runtime-bridge` は、React に依存しない。
+- `apps/playground` は、`@fukuemon/ui`、`@fukuemon/playground-project` に依存する。実行環境の 3 つの package と `@fukuemon/runtime-bridge` にも依存する。`apps/web` と、`@fukuemon/content-model` には依存しない。`@webcontainer/api` には、直接は依存しない。
   - `apps/playground/src/` のディレクトリと、その間の import の向きは、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#ディレクトリ) にある。
 - `@fukuemon/e2e` は、workspace のどの package にも依存しない。アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数を持つ。
 - サイトの E2E（`apps/web/e2e/`）は、`apps/web` のコードを import せず、ビルドした `apps/web/dist/` を配信して開く。import はルートの Oxlint の `apps/web/e2e/**` の override が止める。

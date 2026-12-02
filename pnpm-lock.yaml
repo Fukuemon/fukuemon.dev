@@ -122,6 +122,9 @@ importers:
       '@fukuemon/playground-project':
         specifier: workspace:*
         version: link:../../packages/playground-project
+      '@fukuemon/runtime-bridge':
+        specifier: workspace:*
+        version: link:../../packages/runtime-bridge
       '@fukuemon/sql-runtime':
         specifier: workspace:*
         version: link:../../packages/sql-runtime
@@ -370,19 +373,10 @@ importers:
 
   packages/node-runtime:
     dependencies:
-      '@fukuemon/sql-runtime':
-        specifier: workspace:*
-        version: link:../sql-runtime
       '@webcontainer/api':
         specifier: 1.6.4
         version: 1.6.4
     devDependencies:
-      '@electric-sql/pglite':
-        specifier: 0.5.16
-        version: 0.5.16
-      '@electric-sql/pglite-socket':
-        specifier: 0.2.19
-        version: 0.2.19(@electric-sql/pglite-age@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pg_hashids@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pg_ivm@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pg_textsearch@0.0.18(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pg_uuidv7@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pgtap@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pgvector@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite@0.5.16)
       '@fukuemon/config':
         specifier: workspace:*
         version: link:../config
@@ -392,9 +386,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
-      rolldown:
-        specifier: 1.2.19
-        version: 1.2.19
       typescript:
         specifier: 6.0.2
         version: 6.0.2
@@ -423,6 +414,37 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5(playwright@1.64.1)(vite@8.2.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2))(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.0.5(vitest@5.1.2))(jsdom@30.1.3)(vite@8.2.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/runtime-bridge:
+    dependencies:
+      '@fukuemon/node-runtime':
+        specifier: workspace:*
+        version: link:../node-runtime
+      '@fukuemon/sql-runtime':
+        specifier: workspace:*
+        version: link:../sql-runtime
+    devDependencies:
+      '@fukuemon/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.5
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      rolldown:
+        specifier: 1.2.19
+        version: 1.2.19
+      typescript:
+        specifier: 6.0.2
+        version: 6.0.2
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.31(typescript@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(typescript@6.0.2)(yaml@2.9.1)'
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5(playwright@1.64.1)(vite@8.2.2(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2))(@vitest/browser-preview@5.0.5)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.0.5(vitest@5.1.2))(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.31(typescript@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(typescript@6.0.2)(yaml@2.9.1))(jsdom@30.1.3)
 
   packages/sql-runtime:
     dependencies:
@@ -1069,54 +1091,6 @@ packages:
 
   '@dual-bundle/import-meta-resolve@4.2.1':
     resolution: {integrity: sha512-id+7YRUgoUX6CgV0DtuhirQWodeeA7Lf4i2x71JS/vtA5pRb/hIGWlw+G6MeXvsM+MXrz0VAydTGElX1rAfgPg==}
-
-  '@electric-sql/pglite-age@0.0.17':
-    resolution: {integrity: sha512-31zR5HxRK1ZQdLgZ7ohym/GMvS576/YAWjXsrNkeyqb4gpvRoeia6rfVO+MovkJ9XTkqp5dgkpc8/fEGkOVNTw==}
-    peerDependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pg_hashids@0.0.17':
-    resolution: {integrity: sha512-DGi/c6XCkwXq9lcdmq0tBzlpjx+CTUPsIg43Ave4RGqVR78w7rWqwpEA0L4oEx4z1QPrFASYxCetFPpwsmKgwg==}
-    peerDependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pg_ivm@0.0.17':
-    resolution: {integrity: sha512-8KF4PGdN/QdB+dxsGjNpFkPyDd8YrMoLDuNkbS4nZ7Xj2bEpEt2RN/dYd9ZI+tIosy98Uu7WHLHxoepEpBGmSg==}
-    peerDependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pg_textsearch@0.0.18':
-    resolution: {integrity: sha512-Fb7Aw8H+XsiwfojJsXSMHBX4lWANU8M2aHKe5hQkEUzm56DZYnMhKTJjDx84lmmRw4wb4MbZMQOa4dT32EbGAQ==}
-    peerDependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pg_uuidv7@0.0.17':
-    resolution: {integrity: sha512-eWfMwDE/S8DLYE6GCztbfnKTnE1h0BCJ1x6QqpZf+t51CkuDe6WmV2t8ubOIN/qBpr7IQH35SUZaeHnqkuY4LA==}
-    peerDependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pgtap@0.0.17':
-    resolution: {integrity: sha512-36rMqHS3EfY/jlpcbw5IXp1qD3WXXD1fCYQBBbIFdYUKb70RrJT2Jv8S/kZNeDByBmCm9cZmCgsFzhfbQyvmKg==}
-    peerDependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pgvector@0.0.17':
-    resolution: {integrity: sha512-tOFBigmwl+6qqZ5y2wOUeDngKeO22lLslSQjmaZri5WAh7V3bDUQaxxlT9MJLSPmdwPjR0NRHqk2V5yFtgLUYQ==}
-    peerDependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-socket@0.2.19':
-    resolution: {integrity: sha512-OwZ2U2ICkI2dQXwZKrfK68i1XIjIx4aU658AwxYZGteXSCZ7MOkpeznAwaA+tOJtNzBegxz4cW/Hcu1L/KuE+A==}
-    hasBin: true
-    peerDependencies:
-      '@electric-sql/pglite': 0.5.16
-      '@electric-sql/pglite-age': 0.0.17
-      '@electric-sql/pglite-pg_hashids': 0.0.17
-      '@electric-sql/pglite-pg_ivm': 0.0.17
-      '@electric-sql/pglite-pg_textsearch': 0.0.18
-      '@electric-sql/pglite-pg_uuidv7': 0.0.17
-      '@electric-sql/pglite-pgtap': 0.0.17
-      '@electric-sql/pglite-pgvector': 0.0.17
 
   '@electric-sql/pglite@0.5.16':
     resolution: {integrity: sha512-Nj8KcIsJL748W408U2N8q4+9IlONdpRIU8MJypIAAINMJ5nqKyqpX7Mgg/5XKkXiAib3AoZGR6hnJFlrlLBrcg==}
@@ -8401,45 +8375,6 @@ snapshots:
   '@dimforge/rapier3d-compat@0.12.0': {}
 
   '@dual-bundle/import-meta-resolve@4.2.1': {}
-
-  '@electric-sql/pglite-age@0.0.17(@electric-sql/pglite@0.5.16)':
-    dependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pg_hashids@0.0.17(@electric-sql/pglite@0.5.16)':
-    dependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pg_ivm@0.0.17(@electric-sql/pglite@0.5.16)':
-    dependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pg_textsearch@0.0.18(@electric-sql/pglite@0.5.16)':
-    dependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pg_uuidv7@0.0.17(@electric-sql/pglite@0.5.16)':
-    dependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pgtap@0.0.17(@electric-sql/pglite@0.5.16)':
-    dependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-pgvector@0.0.17(@electric-sql/pglite@0.5.16)':
-    dependencies:
-      '@electric-sql/pglite': 0.5.16
-
-  '@electric-sql/pglite-socket@0.2.19(@electric-sql/pglite-age@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pg_hashids@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pg_ivm@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pg_textsearch@0.0.18(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pg_uuidv7@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pgtap@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite-pgvector@0.0.17(@electric-sql/pglite@0.5.16))(@electric-sql/pglite@0.5.16)':
-    dependencies:
-      '@electric-sql/pglite': 0.5.16
-      '@electric-sql/pglite-age': 0.0.17(@electric-sql/pglite@0.5.16)
-      '@electric-sql/pglite-pg_hashids': 0.0.17(@electric-sql/pglite@0.5.16)
-      '@electric-sql/pglite-pg_ivm': 0.0.17(@electric-sql/pglite@0.5.16)
-      '@electric-sql/pglite-pg_textsearch': 0.0.18(@electric-sql/pglite@0.5.16)
-      '@electric-sql/pglite-pg_uuidv7': 0.0.17(@electric-sql/pglite@0.5.16)
-      '@electric-sql/pglite-pgtap': 0.0.17(@electric-sql/pglite@0.5.16)
-      '@electric-sql/pglite-pgvector': 0.0.17(@electric-sql/pglite@0.5.16)
 
   '@electric-sql/pglite@0.5.16': {}
 

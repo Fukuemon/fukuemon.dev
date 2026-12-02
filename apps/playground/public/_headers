@@ -11,3 +11,7 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: cross-origin
+
+# /node/ のページは、COEP を返さない Worker のスクリプトを読めない。DB の Worker は /sql/ と共有するので、スクリプトにだけ COEP を返す (ADR-0034 の例外)
+/assets/pglite-worker-*
+  Cross-Origin-Embedder-Policy: require-corp

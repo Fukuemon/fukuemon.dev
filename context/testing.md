@@ -12,6 +12,7 @@ governs:
   - packages/sql-runtime/vitest.config.ts
   - packages/go-runtime/vitest.config.ts
   - packages/node-runtime/vitest.config.ts
+  - packages/runtime-bridge/vitest.config.ts
   - packages/playground-project/vitest.config.ts
 verified_commit: 951eb5d
 ---
@@ -25,12 +26,13 @@ verified_commit: 951eb5d
 | 種類           | 対象                                                                                           | ツール                    | 保証すること                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------- | ---------------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | unit           | `packages/content-model` の関係グラフ、シリーズ、目次                                          | Vitest                    | 関係グラフの構築と検証、シリーズのチェック、目次の組み立ての分岐をすべて踏む                                                                                                                                                                                                                                                                                                                                                                                                             |
-| unit           | `apps/playground/public/` の `_headers` と `_redirects`（`apps/playground/test/`）             | Vitest                    | cross-origin isolation のヘッダを `/node/*` にだけ、nosniff、Referrer-Policy、HSTS、frame-ancestors をすべてのパスに返し、`/` だけをリダイレクトする                                                                                                                                                                                                                                                                                                                                     |
+| unit           | `apps/playground/public/` の `_headers` と `_redirects`（`apps/playground/test/`）             | Vitest                    | cross-origin isolation のヘッダを `/node/*` にだけ、COEP を DB の Web Worker のスクリプトにだけ、nosniff、Referrer-Policy、HSTS、frame-ancestors をすべてのパスに返し、`/` だけをリダイレクトする                                                                                                                                                                                                                                                                                        |
 | ビルドの検証   | `contentId` の重複、解決できない `related`、両方向に書いた `related`、シリーズの構造と `order` | ビルドそのもの            | チェックの抜けを本番へ出さない。テストではなくビルドを失敗させる                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| unit           | `packages/sql-runtime` の SQL の実行と、Web Worker で動かす DB                                 | Vitest                    | 本物の PGlite で、複数の文の取り消し、100,000 行で切る処理、エラーのコードと位置、Web Worker の読み込みの失敗と異常終了からの作り直しを踏む                                                                                                                                                                                                                                                                                                                                              |
+| unit           | `packages/sql-runtime` の SQL の実行と、Web Worker で動かす DB                                 | Vitest                    | 本物の PGlite で、複数の文の取り消し、100,000 行で切る処理、エラーのコードと位置、Web Worker の読み込みの失敗と異常終了からの作り直し、ワイヤプロトコルの受け渡しとトランザクションの間の待ち、初期データの SQL を 1 回だけ流すことを踏む                                                                                                                                                                                                                                                |
 | unit           | `packages/go-runtime` の Yaegi で Go を動かす処理（`go/`）                                     | `go test`                 | `syscall/js`、`syscall`、`unsafe`、`os/exec` の import が失敗すること、ディレクトリの package の import を解決できること、終了コードとテストの関数を集められることを確認する                                                                                                                                                                                                                                                                                                             |
 | unit           | `packages/go-runtime` の `GoRunner` と、Web Worker の `fetch` の差し替え                       | Vitest                    | Web Worker のモックで、実行、止める、package ごとのテスト、読み込みと Web Worker の失敗と、ほかの origin へのリクエストを止める処理を踏む                                                                                                                                                                                                                                                                                                                                                |
 | unit           | `packages/node-runtime` の、WebContainers に依らない処理                                       | Vitest                    | WebContainers を使わないテスト用の実装で、ファイルのツリーと操作、プロセスの出力と終了、ポート、起動の失敗と 30 秒の上限、破棄の分岐を踏む                                                                                                                                                                                                                                                                                                                                               |
+| unit           | `packages/runtime-bridge` の、実行環境の登録と、Node のコードと PGlite のつなぎ                | Vitest                    | 中継の行の形式、メッセージの組み直し、`SSLRequest` と `CancelRequest` の扱いを確認する。中継のスクリプトは、本物の Unix ドメインソケットで動かす。つなぎは、偽の Node の実行環境と DB で、登録、張り直し、DB を読み込めないときの `ErrorResponse` を踏む                                                                                                                                                                                                                                 |
 | unit           | `apps/playground/src/` の React の外のモジュール                                               | Vitest                    | プロジェクトの JSON の検証、入力欄と実行中の状態、実行計画のツリー、結果の表の行とページを組む処理、Go のファイルの操作と保存と出力の分岐を踏む                                                                                                                                                                                                                                                                                                                                          |
 | コンポーネント | `packages/ui` の Base と Case の React のコンポーネント（`src/**/*.test.{ts,tsx}`）            | Vitest の Browser Mode    | Playwright の chromium で描画し、押せる領域の大きさ、フォーカスの移り方、キーの操作、強制カラーモードの見た目を確認する。触る端末の押せる領域は、タッチのエミュレーションで確認する（`*.coarse.test.tsx`）                                                                                                                                                                                                                                                                               |
 | story          | `packages/ui` の story（`src/**/*.stories.tsx`）                                               | `@storybook/addon-vitest` | 全ての story が描画のエラーなく出て、a11y のアドオンの違反が無い                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -56,8 +58,8 @@ story の `play` は状態を作るだけにし、確認することは `compose
 次の 5 つの package は、対象のファイルを 1 つずつ列挙する。  
 `packages/content-model`、`apps/web`、`packages/sql-runtime`、`packages/go-runtime`、`packages/playground-project` が該当する。  
 ファイルを列挙する 5 つの package では、列挙し忘れたファイルはカバレッジのチェックを受けない。  
-`apps/playground` と `packages/node-runtime` は、`src/**/*.ts` の glob で対象を取り、対象に入れないファイルを `coverage.exclude` に書く。  
-`apps/playground` と `packages/node-runtime` では、`src/` に足した `.ts` のファイルはそのまま対象に入る。
+`apps/playground`、`packages/node-runtime`、`packages/runtime-bridge` は、`src/**/*.ts` の glob で対象を取る。対象に入れないファイルは `coverage.exclude` に書く。  
+この 3 つでは、`src/` に足した `.ts` のファイルはそのまま対象に入る。
 
 `packages/content-model` の `graph.ts`、`toc.ts`、`series.ts` には、分岐、関数、行、文のカバレッジ 100% を求める。  
 次の 4 つは、誤っても画面が出るので目視では気づけない。  
@@ -105,7 +107,7 @@ ADR-0002: [Content Model の Astro からの独立](../docs/adr/0002-content-mod
 
 - トップの Lighthouse の合否の集計を行う `lighthouse-judge.ts`
 
-`apps/playground`、`packages/sql-runtime`、`packages/go-runtime`、`packages/node-runtime` には、分岐、関数、行、文のカバレッジ 90% を求める。  
+次の 5 つには、分岐、関数、行、文のカバレッジ 90% を求める。`apps/playground`、`packages/sql-runtime`、`packages/go-runtime`、`packages/node-runtime`、`packages/runtime-bridge` である。  
 `packages/playground-project` には、分岐、関数、行、文のカバレッジ 100% を求める。
 
 `packages/playground-project` は、`src/index.ts` を対象にする。
@@ -120,14 +122,17 @@ ADR-0002: [Content Model の Astro からの独立](../docs/adr/0002-content-mod
 2 つのファイルは、テストする `database.ts` と `handler.ts`（`go-runtime` では `runner.ts`、`guard.ts`、`parts.ts`）を呼ぶだけにする。  
 `packages/go-runtime` の `test` の script は、Vitest の後に `go test` を実行するので、`mise.toml` の Go が要る。
 
-`packages/node-runtime` は、`src/**/*.ts` と、DB のプロセスのスクリプトを束ねる Vite の plugin の `vite.ts` を対象にする。  
+`packages/node-runtime` は、`src/**/*.ts` を対象にする。  
 `packages/node-runtime` のテストのファイルと、テスト用の実装を置く `src/test/` は除く。  
-`packages/node-runtime` の DB のプロセスのスクリプト `src/guest/db-server.ts` も、対象に入れない。  
-`src/guest/db-server.ts` は、実行環境の中の Node でだけ動くためである。  
 `packages/node-runtime` の `src/webcontainer/index.ts` と `src/index.ts` は、対象に入れない。  
 WebContainers はブラウザでしか動かないためである。  
 `src/webcontainer/` のうち、WebContainers を動かさない処理（初期ファイルを mount に渡すツリーの形にする `tree.ts`）は、別のファイルに分けて対象に入れる。  
 `src/webcontainer/index.ts` と `src/index.ts` の動きは、ブラウザでの動作確認で確認する。
+
+`packages/runtime-bridge` は、`src/**/*.ts` と、中継のスクリプトを束ねる Vite の plugin の `vite.ts` を対象にする。  
+テストのファイル、テスト用の実装を置く `src/test/`、型の宣言（`.d.ts`）は除く。  
+中継のスクリプトの入り口 `src/relay/main.ts` も、対象に入れない。  
+`src/relay/main.ts` は、実行環境の中の Node の標準入出力を `src/relay/server.ts` につなぐだけで、`server.ts` はテストが踏むためである。
 
 E2E を足すのは、ビルドは通るが表示の意味が誤っているケースだけにする。  
 静的なサイトなので、ビルドが通れば大半のページは出る。  

@@ -8,6 +8,9 @@ import {
   type Store,
   bootNodeRuntime,
 } from "@fukuemon/node-runtime";
+import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
+import type { SqlDatabase } from "@fukuemon/sql-runtime";
+import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
 import { type ProjectLoad, isEmbedId } from "../project/project";
 import { type Workspace, type WorkspaceLoad, createWorkspace } from "../workspace/workspace";
@@ -23,15 +26,13 @@ export type RuntimeResult =
   | { kind: "running"; runtime: NodeRuntime }
   | { kind: "unavailable"; reason: BootFailureReason };
 
-/** DB を使うプロジェクトのときだけ、DB のプロセスと初期データの SQL を渡す。 */
+/** DB を使うプロジェクトのときだけ、訪問者のプロセスに DB の接続先を渡す。 */
 const bootOptions = (project: NodeProject, files: Readonly<Record<string, string>>): BootOptions =>
-  project.database === true
-    ? {
-        files,
-        database: true,
-        ...(project.initialSql !== undefined && { initialSql: project.initialSql }),
-      }
-    : { files };
+  project.database === true ? { files, database: true } : { files };
+
+/** 埋め込みの ID ごとに、DB を IndexedDB に保存する名前。デフォルトのプロジェクトは保存しない。 */
+const databaseStorageName = (embedId: string | undefined) =>
+  embedId === undefined ? undefined : `node/${embedId}`;
 
 /** 変更の通知を受けてから、作業ディレクトリを読むまでの時間（ms）。待つ間に来た通知は、1 回の保存にまとめる。 */
 export const SAVE_DELAY_MS = 500;
@@ -72,6 +73,8 @@ export type NodeSession = {
   commandFailed: Store<boolean>;
   /** 起動し直すか、初期の状態に戻している間は true である。 */
   busy: Store<boolean>;
+  /** DB を使うプロジェクトのときだけある、ページの PGlite。起動し直しても同じものを使い、初期の状態に戻すと中身を作り直す。 */
+  database?: SqlDatabase;
   /** SQL のペインの入力欄の SQL。起動し直すときは残し、初期の状態に戻すと最初の SQL に戻る。 */
   sqlQuery: Store<string>;
   /** SQL のペインの入力欄の SQL を替える。訪問者の操作とみなして保存を予約する。レコードに SQL を入れるのは、DB を使うプロジェクトだけである。 */
@@ -93,6 +96,8 @@ export type NodeSessionOptions = {
   /** 記事の埋め込みの ID。デフォルトのプロジェクト（記事から開いていないページ）では無い。 */
   embedId?: string;
   boot?: (options: BootOptions) => Promise<NodeRuntime>;
+  createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
+  bridge?: RuntimeBridge;
   now?: () => number;
 };
 
@@ -117,8 +122,19 @@ export function createNodeSession({
   storage,
   embedId,
   boot = bootNodeRuntime,
+  createDatabase = createBrowserDatabase,
+  bridge = createRuntimeBridge(),
   now = Date.now,
 }: NodeSessionOptions): NodeSession {
+  const storageName = databaseStorageName(embedId);
+  const database =
+    project.database === true
+      ? createDatabase({
+          ...(project.initialSql !== undefined && { initialSql: project.initialSql }),
+          ...(storageName !== undefined && { storageName }),
+        })
+      : undefined;
+  if (database) bridge.register("sql", database);
   const { record, needsRewrite } = readSavedRecord(saved);
   const canSave = saved.kind !== "unavailable";
   // 記事から開いていないページ（デフォルトのプロジェクト）では、記事の初期ファイルが変わったとは出さない
@@ -267,8 +283,9 @@ export function createNodeSession({
     };
   };
 
-  /** 前に起動した起動のコマンドを止め、ポートが空くのを待ってから、起動のコマンドを起動する。 */
+  /** DB の中継が待ち受けるのを待ち、前に起動した起動のコマンドを止め、ポートが空くのを待ってから、起動のコマンドを起動する。 */
   const startCommands = async (instance: Instance, runtime: NodeRuntime) => {
+    await bridge.ready();
     const previous = instance.commands.splice(0);
     for (const handle of previous) handle.kill();
     await withTimeout(Promise.all(previous.map((handle) => handle.exit)), STOP_TIMEOUT_MS).catch(
@@ -321,6 +338,7 @@ export function createNodeSession({
       try {
         const runtime = await boot(bootOptions(project, files));
         instance.runtime = runtime;
+        bridge.register("node", runtime);
         const watcher = watchForSave(instance, runtime);
         instance.stopSaving = watcher.stop;
         instance.requestSave = watcher.request;
@@ -410,6 +428,7 @@ export function createNodeSession({
 
   const clearSaved = async (old: Instance) => {
     try {
+      await database?.clear();
       await recordSaver.clear();
     } catch (error) {
       // 消せなかったときは、前の実行環境で保存を続ける。待っていた保存は捨てたので、今の中身を書き直す
@@ -437,6 +456,7 @@ export function createNodeSession({
   return {
     project,
     runtime: runtimeStore,
+    ...(database && { database }),
     canSave,
     saveFailed: recordSaver.saveFailed,
     overLimit: recordSaver.overLimit,

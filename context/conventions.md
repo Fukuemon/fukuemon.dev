@@ -283,9 +283,9 @@ React の誤りのうち、lint で止まるものは Oxlint の規則に任せ�
 - Oxlint の `import/default` は、次の 2 か所の import だけで抑制する。
   - `apps/web/src/features/top-garden/stage/TopStageScript.astro` の `?worker&url` の import（場面のバンドルと、墨の絵と署名のファイルの 2 行）。
     Vite がビルドのときに URL の文字列を default で返すが、Oxlint はこの接尾辞を解決できない。
-  - `packages/node-runtime/src/webcontainer/index.ts` の `?bundle` の import。
-    `packages/node-runtime/vite.ts` の plugin が、束ねたスクリプトを文字列の default で返す。Oxlint は、この接尾辞を解決できない。
-- Oxlint の `typescript/triple-slash-reference` は、`packages/node-runtime/src/webcontainer/index.ts` の 1 行だけで抑制する。
+  - `packages/runtime-bridge/src/index.ts` の `?bundle` の import。
+    `packages/runtime-bridge/vite.ts` の plugin が、束ねたスクリプトを文字列の default で返す。Oxlint は、この接尾辞を解決できない。
+- Oxlint の `typescript/triple-slash-reference` は、`packages/runtime-bridge/src/index.ts` の 1 行だけで抑制する。
   `?bundle` の型の宣言を、このファイルを import する `apps/playground` の tsc にも読ませるためである。
 - Oxlint の `typescript/unbound-method` は、preload で Node の関数をラップする行だけで抑制する。
   - 対象は、実行環境の中の Node が読む `packages/node-runtime/src/guest/` の `.cjs` である。

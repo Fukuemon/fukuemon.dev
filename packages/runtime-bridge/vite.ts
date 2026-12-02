@@ -1,20 +1,15 @@
 import { build } from "rolldown";
 import type { Plugin } from "vite";
 
-import dbPackage from "./src/guest/db-package.json" with { type: "json" };
-
 const QUERY = "?bundle";
-
-// DB のプロセスの依存は、実行環境の中で npm install するので、束ねない
-const EXTERNAL = Object.keys(dbPackage.dependencies);
 
 /**
  * `<path>?bundle` の import を、path を 1 つの ES module に束ねた文字列にする。
- * webcontainer/ は、DB のプロセスのスクリプトを、この文字列で実行環境に書く。束ねた結果は、コミットしない (apps/playground/DesignDoc.md の SQL)。
+ * つなぎは、実行環境の中の Node が動かす DB の中継のスクリプトを、この文字列で実行環境に書く。束ねた結果は、コミットしない (apps/playground/DesignDoc.md の SQL)。
  */
-export function guestBundle(): Plugin {
+export function runtimeScripts(): Plugin {
   return {
-    name: "node-runtime-guest-bundle",
+    name: "runtime-bridge-scripts",
     enforce: "pre",
     async resolveId(source, importer) {
       if (!source.endsWith(QUERY)) return null;
@@ -29,7 +24,6 @@ export function guestBundle(): Plugin {
       const result = await build({
         input,
         platform: "node",
-        external: EXTERNAL,
         write: false,
         output: { format: "esm" },
         logLevel: "warn",
