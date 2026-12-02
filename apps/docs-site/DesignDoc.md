@@ -16,7 +16,8 @@ verified_commit: unverified
 ## Purpose
 
 ドキュメントサイトは、設計の文書（PRD、Design Doc、ADR）と、`packages/ui` の Storybook のカタログを 1 つのサイトに並べ、`docs.fukuemon.dev` から配信する。  
-運営者が、設計の文書とカタログを、ビルドしたサイトとして読めるようにするためである（[PRD の Goals](../../docs/PRD.md#goals)）。サイトは誰でも開ける。  
+運営者が、設計の文書とカタログを、ビルドしたサイトとして読めるようにするためである（[PRD の Goals](../../docs/PRD.md#goals)）。  
+サイトは誰でも開ける。  
 ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md)
 
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。  
@@ -67,14 +68,12 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
   - uv は、`zensical.toml` と同じディレクトリで依存を解決する。
 - Zensical は `docs/` の外のファイルを読まない。
   - `docs/` の外に置く文書は、`docs/design/` にシンボリックリンクを置き、`zensical.toml` の `watch` と `docs/.nav.yml` に足す。
-  - トークンの CSS は、`docs/stylesheets/tokens.gen.css` のシンボリックリンクで読む。
 - `context/` はサイトに載せない。
 - Worker は custom domain だけで開く。
   - `workers_dev` と `preview_urls` を `false` にし、`route` と `routes` を書かない。`pnpm run check:closed-urls` が、この設定と noindex を確認する。
   - ADR-0087: [custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md#2-custom-domain-だけで配信する)
 - 返すレスポンスヘッダと、その理由は [context/operations.md のレスポンスヘッダ](../../context/operations.md#レスポンスヘッダ) にある。
-- このアプリは、workspace のどの package にも依存しない。
-  - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
+- 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - `scripts/build-docs-site.mjs` と `scripts/read-docs-site-config.mjs` は、パッケージ docs-site から写したスクリプトである。整形すると、パッケージを更新するときの差分を読めない。
 
 ## Open Questions

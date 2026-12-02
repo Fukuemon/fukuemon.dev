@@ -13,7 +13,7 @@ verified_commit: unverified
 ## Purpose
 
 `@fukuemon/config` は、workspace の package が共有する tsconfig を 1 か所に置く。  
-新しい package は、設定を複製せずにこの tsconfig を参照する（[context/tech-stack.md](../../context/tech-stack.md)）。  
+新しい package は、設定を複製せずにこの tsconfig を参照する（[context/tech-stack.md の Scaffolding](../../context/tech-stack.md#scaffolding)）。  
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
 ## Scope
@@ -48,9 +48,7 @@ flowchart LR
 ## Constraints
 
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
-  - このパッケージは、どこにも依存しない。
-  - tsconfig を `extends` するための `devDependencies` の `@fukuemon/config` は、どの package も持ってよい。
-- `packages/e2e` と `apps/web/e2e` が `noUncheckedIndexedAccess` を外す理由は、[context/conventions.md](../../context/conventions.md) にある。
+- `packages/e2e` と `apps/web/e2e` が `noUncheckedIndexedAccess` を外す理由は、[context/conventions.md の Check Exclusions](../../context/conventions.md#check-exclusions) にある。
 
 ## Open Questions
 

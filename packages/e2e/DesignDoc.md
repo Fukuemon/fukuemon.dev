@@ -55,8 +55,7 @@ flowchart LR
 
 ## Constraints
 
-- このパッケージは、workspace のどの package にも依存しない。
-  - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
+- 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - 字幕の関数と lint の規則は、スキル playwright-capture と setup-e2e-lint の写しである。
   - `caption.ts` は、カタログの `packages/ui/e2e/fixtures/caption.ts` と同じ写しで、直したときは両方を直す。
 - lint の規則に渡す値と、Oxlint の設定のファイルの名前の制約は、[E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
