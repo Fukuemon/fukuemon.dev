@@ -4,6 +4,8 @@ import {
   type SqlError,
   type SqlResponse,
   type Store,
+  type WireProtocolDatabase,
+  type WireResponse,
   toSqlError,
 } from "../index";
 import type { FromWorker, ToWorker } from "./handler";
@@ -23,18 +25,26 @@ export type WorkerLike = {
   addEventListener: (type: "message" | "error", listener: (event: Event) => void) => void;
 };
 
-export type WorkerSqlDatabase = SqlDatabase & {
-  phase: Store<LoadPhase>;
-  /** PGlite の読み込みを始める。読み込み中と読み込んだ後に呼んでも、Web Worker を 1 つしか作らない。 */
-  load: () => Promise<void>;
-};
+export type WorkerSqlDatabase = SqlDatabase &
+  WireProtocolDatabase & {
+    phase: Store<LoadPhase>;
+    /** PGlite の読み込みを始める。読み込み中と読み込んだ後に呼んでも、Web Worker を 1 つしか作らない。 */
+    load: () => Promise<void>;
+    /** Web Worker を終了し、保存した DB を消す。次の load か run で、初期データの SQL から作り直す。消せないときは失敗する。 */
+    clear: () => Promise<void>;
+  };
 
 export type WorkerDatabaseOptions = {
   createWorker: () => WorkerLike;
   initialSql?: string;
+  /** DB を保存する名前。無いときは、DB をメモリにだけ置く。 */
+  storageName?: string;
+  /** storageName の DB を消す。storageName を渡すときに使う。 */
+  deleteStorage?: (storageName: string) => Promise<void>;
 };
 
 const STOPPED = "DB の Web Worker が止まりました";
+const CLEARED = "DB を初期の状態に戻しました";
 
 type WritableStore<T> = Store<T> & { set: (value: T) => void };
 
@@ -55,33 +65,69 @@ function createStore<T>(initial: T): WritableStore<T> {
 }
 
 /**
- * PGlite を Web Worker で動かす SqlDatabase。Web Worker は、最初の load か run で作る。
- * PGlite の読み込みか初期データの SQL が失敗したときは、Web Worker を捨て、次の run で作り直す。
- * Web Worker が異常終了したときは、status を stopped にし、待っている run に error を返す。次の run で作り直し、DB の中身は初期の状態に戻る。
+ * PGlite を Web Worker で動かす DB。SQL のペインの run と、ワイヤプロトコルの exchange を受ける。Web Worker は、最初の load、run、exchange で作る。
+ * PGlite の読み込みか初期データの SQL が失敗したときは、Web Worker を捨て、次の要求で作り直す。
+ * Web Worker が異常終了したときは、status を stopped にし、待っている要求に error を返す。次の要求で作り直す。保存しない DB の中身は、初期の状態に戻る。
  */
 export function createWorkerDatabase({
   createWorker,
   initialSql,
+  storageName,
+  deleteStorage = async () => undefined,
 }: WorkerDatabaseOptions): WorkerSqlDatabase {
   const status = createStore<DatabaseStatus>({ kind: "ready" });
   const phase = createStore<LoadPhase>({ kind: "idle" });
   const pending = new Map<number, (response: SqlResponse) => void>();
+  const exchanges = new Map<number, (response: WireResponse) => void>();
   let worker: WorkerLike | undefined;
   let booted: Promise<SqlError | undefined> | undefined;
+  let settleBoot: (error: SqlError) => void = () => undefined;
   let nextId = 0;
 
-  // 実行を止める手段の元になる。Web Worker を作り直すと、DB の中身は初期の状態に戻る
+  // 実行を止める手段の元になる。保存しない DB は、Web Worker を作り直すと初期の状態に戻る
   const discard = (reason: string) => {
     worker?.terminate();
     worker = undefined;
     booted = undefined;
+    settleBoot({ message: reason });
     for (const resolve of pending.values()) resolve({ error: { message: reason }, ms: 0 });
     pending.clear();
+    for (const resolve of exchanges.values()) resolve({ error: { message: reason } });
+    exchanges.clear();
   };
 
   const failLoading = (error: SqlError) => {
     phase.set({ kind: "failed", error });
     discard(error.message);
+  };
+
+  const receive = (message: FromWorker, resolve: (error: SqlError | undefined) => void) => {
+    switch (message.type) {
+      case "seeding":
+        phase.set({ kind: "seeding" });
+        return;
+      case "ready":
+        phase.set({ kind: "ready" });
+        status.set({ kind: "ready" });
+        resolve(undefined);
+        return;
+      case "init-failed":
+        resolve(message.error);
+        failLoading(message.error);
+        return;
+      case "response":
+        pending.get(message.id)?.(message.response);
+        pending.delete(message.id);
+        return;
+      case "exchanged":
+        exchanges.get(message.id)?.({ message: message.message });
+        exchanges.delete(message.id);
+        return;
+      case "exchange-failed":
+        exchanges.get(message.id)?.({ error: message.error });
+        exchanges.delete(message.id);
+        return;
+    }
   };
 
   const boot = (): Promise<SqlError | undefined> => {
@@ -97,25 +143,11 @@ export function createWorkerDatabase({
     }
     worker = created;
     booted = new Promise((resolve) => {
+      settleBoot = resolve;
       // 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない
       const isCurrent = () => worker === created;
       created.addEventListener("message", (event) => {
-        if (!isCurrent()) return;
-        const message = (event as MessageEvent<FromWorker>).data;
-        if (message.type === "seeding") phase.set({ kind: "seeding" });
-        if (message.type === "ready") {
-          phase.set({ kind: "ready" });
-          status.set({ kind: "ready" });
-          resolve(undefined);
-        }
-        if (message.type === "init-failed") {
-          resolve(message.error);
-          failLoading(message.error);
-        }
-        if (message.type === "response") {
-          pending.get(message.id)?.(message.response);
-          pending.delete(message.id);
-        }
+        if (isCurrent()) receive((event as MessageEvent<FromWorker>).data, resolve);
       });
       created.addEventListener("error", (event) => {
         if (!isCurrent()) return;
@@ -126,9 +158,30 @@ export function createWorkerDatabase({
         resolve({ message: reason });
         discard(reason);
       });
-      created.postMessage({ type: "init", initialSql });
+      created.postMessage({
+        type: "init",
+        ...(initialSql !== undefined && { initialSql }),
+        ...(storageName !== undefined && { dataDir: storageName }),
+      });
     });
     return booted;
+  };
+
+  /** 読み込みを待ってから、今の Web Worker にメッセージを送る。読み込めないときは、その error を返す。 */
+  const send = async <R>(
+    waiting: Map<number, (response: R) => void>,
+    toMessage: (id: number) => ToWorker,
+    failed: (error: SqlError) => R,
+  ): Promise<R> => {
+    const error = await boot();
+    if (error) return failed(error);
+    const current = worker;
+    if (!current) return failed({ message: STOPPED });
+    const id = nextId++;
+    return new Promise<R>((resolve) => {
+      waiting.set(id, resolve);
+      current.postMessage(toMessage(id));
+    });
   };
 
   return {
@@ -137,16 +190,26 @@ export function createWorkerDatabase({
     load: async () => {
       await boot();
     },
-    run: async (sql) => {
-      const error = await boot();
-      if (error) return { error, ms: 0 };
-      const current = worker;
-      if (!current) return { error: { message: STOPPED }, ms: 0 };
-      const id = nextId++;
-      return new Promise<SqlResponse>((resolve) => {
-        pending.set(id, resolve);
-        current.postMessage({ type: "run", id, sql });
-      });
+    run: (sql) =>
+      send(
+        pending,
+        (id) => ({ type: "run", id, sql }),
+        (error) => ({ error, ms: 0 }),
+      ),
+    exchange: (connection, message) =>
+      send(
+        exchanges,
+        (id) => ({ type: "exchange", id, connection, message }),
+        (error) => ({ error }),
+      ),
+    close: (connection) => {
+      worker?.postMessage({ type: "close", connection });
+    },
+    clear: async () => {
+      discard(CLEARED);
+      phase.set({ kind: "idle" });
+      status.set({ kind: "ready" });
+      if (storageName !== undefined) await deleteStorage(storageName);
     },
   };
 }

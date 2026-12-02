@@ -1,6 +1,5 @@
 import type { BackendInstance, RuntimeBackend } from "./backend";
 import { createConsoleRecords } from "./console-records";
-import { startDatabase } from "./database";
 import { createFiles } from "./files";
 import { previewConsoleScript } from "./preview-console";
 import { createHttpRecords } from "./http-records";
@@ -27,12 +26,7 @@ function isPreviewUrl(url: string) {
 /** このページの origin。ブラウザの外（テスト）では undefined である。 */
 const pageOrigin = () => ("location" in globalThis ? globalThis.location.origin : undefined);
 
-async function createNodeRuntime(
-  instance: BackendInstance,
-  options: BootOptions,
-): Promise<NodeRuntime> {
-  // DB のプロセスは、訪問者のプロセスより先に起動する。訪問者のコードが、起動のコマンドで接続するためである
-  const db = options.database ? await startDatabase(instance, options.initialSql) : undefined;
+async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime> {
   const files = await createFiles(instance.files);
   const http = createHttpRecords();
   const consoleRecords = createConsoleRecords();
@@ -60,13 +54,15 @@ async function createNodeRuntime(
     ports,
     httpExchanges: http.store,
     consoleEntries: consoleRecords.store,
-    ...(db && { database: db.database }),
+    startScript: async (name, source, args = []) =>
+      instance.spawn("node", [await instance.writeScript(name, source), ...args], {
+        internal: true,
+      }),
     dispose: () => {
       disposed ??= (async () => {
         unsubscribePorts();
         unsubscribePreview();
         consoleRecords.dispose();
-        db?.dispose();
         files.dispose();
         processes.dispose();
         await instance.teardown();
@@ -95,7 +91,7 @@ export async function bootWithBackend(
     });
     started = instance;
     try {
-      return await createNodeRuntime(instance, options);
+      return await createNodeRuntime(instance);
     } catch (cause) {
       await instance.teardown().catch(ignore);
       throw cause;
@@ -109,7 +105,7 @@ export async function bootWithBackend(
     return await Promise.race([booting, timeout]);
   } catch (cause) {
     if (cause instanceof BootError) {
-      // DB の依存の npm install のように、終わらない段階で止まっていても、起動した実行環境を破棄する
+      // 終わらない段階で止まっていても、起動した実行環境を破棄する
       void started?.teardown().catch(ignore);
       void booting.then((runtime) => runtime.dispose(), ignore).catch(ignore);
       throw cause;

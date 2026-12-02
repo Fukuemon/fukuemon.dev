@@ -4,6 +4,7 @@ import { webContainerBackend } from "./webcontainer";
 
 export { isExcludedPath } from "./files";
 export { BROWSER_PEER_ID } from "./http-records";
+export { DATABASE_SOCKET_PATH } from "./backend";
 export { BootError, ReadLimitError } from "./types";
 export type {
   BootFailureReason,
@@ -21,6 +22,7 @@ export type {
   ProcessInfo,
   ProcessStatus,
   ReadAllOptions,
+  ScriptProcess,
   StartOptions,
   Store,
   TerminalSize,

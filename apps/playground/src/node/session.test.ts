@@ -139,6 +139,44 @@ function fakeWorkspace() {
   return { workspace, saves };
 }
 
+/** ページの PGlite の代わり。作ったときのオプションと、呼んだ順を記録する。 */
+function fakeDatabases(events: string[] = []) {
+  const created: Parameters<NonNullable<NodeSessionOptions["createDatabase"]>>[0][] = [];
+  const createDatabase = vi.fn((options: (typeof created)[number]) => {
+    created.push(options);
+    return {
+      status: { subscribe: () => () => undefined, getSnapshot: () => ({ kind: "ready" }) },
+      phase: { subscribe: () => () => undefined, getSnapshot: () => "idle" },
+      load: vi.fn(),
+      run: async () => ({ results: [], ms: 0 }),
+      exchange: async () => ({ message: new Uint8Array() }),
+      close: () => undefined,
+      clear: vi.fn(async () => {
+        events.push("clear");
+      }),
+    } as unknown as ReturnType<NonNullable<NodeSessionOptions["createDatabase"]>>;
+  });
+  return { createDatabase, created, events };
+}
+
+/** runtime-bridge の代わり。登録と ready の待ちを events に記録する。held のときは、ready は release を呼ぶまで解決しない。 */
+function fakeBridge(events: string[] = [], { held = false } = {}) {
+  let release: () => void = () => undefined;
+  const gate = held ? new Promise<void>((resolve) => (release = resolve)) : Promise.resolve();
+  const bridge = {
+    register: vi.fn((kind: string) => {
+      events.push(`register ${kind}`);
+      return () => undefined;
+    }),
+    ready: vi.fn(async () => {
+      events.push("ready");
+      await gate;
+    }),
+    dispose: vi.fn(),
+  } satisfies NonNullable<NodeSessionOptions["bridge"]>;
+  return { bridge, events, release: () => release() };
+}
+
 function setup(
   saved: WorkspaceLoad<NodeRecord> = { kind: "empty" },
   {
@@ -155,12 +193,16 @@ function setup(
     return fake.runtime;
   });
   const { workspace, saves } = fakeWorkspace();
+  const databases = fakeDatabases();
+  const { bridge } = fakeBridge();
   const session = createNodeSession({
     project: database ? { ...project, database: true } : project,
     saved,
     storage: workspace,
     embedId: "oauth/demo",
     boot,
+    createDatabase: databases.createDatabase,
+    bridge,
     now: () => 9,
   });
   const visitor = async () => {
@@ -173,7 +215,7 @@ function setup(
     if (!fake) throw new Error("起動していない");
     return fake;
   };
-  return { session, workspace, saves, runtimes, booted, boot, visitor, latest };
+  return { session, workspace, saves, runtimes, booted, boot, visitor, latest, databases, bridge };
 }
 
 /** 保存のための読み込みを始め、終わらせずに止める。破棄も止める。返す関数で、それぞれを終わらせる。 */
@@ -259,26 +301,86 @@ describe("起動", () => {
 
   it.each([
     [
-      "初期データの SQL があるときは、DB のプロセスと初期データの SQL",
-      { database: true, initialSql: "create table t ();" },
-      { database: true, initialSql: "create table t ();" },
+      "記事から開き、初期データの SQL がある",
+      { initialSql: "create table t ();" },
+      "oauth/demo",
+      { initialSql: "create table t ();", storageName: "node/oauth/demo" },
     ],
-    ["初期データの SQL が無いときは、DB のプロセスだけ", { database: true }, { database: true }],
-  ])("DB を使うプロジェクトでは、%sを起動に渡す", async (_, extra, expected) => {
+    ["記事から開いていない", {}, undefined, {}],
+  ])(
+    "DB を使うプロジェクトで%sときは、DB を 1 つだけ作って登録し、起動には DB の接続先だけを渡す",
+    async (_, extra, embedId, expectedDatabase) => {
+      const { workspace } = fakeWorkspace();
+      const boot = vi.fn(async ({ files }: BootOptions) => fakeRuntime(files, 0).runtime);
+      const databases = fakeDatabases();
+      const { bridge } = fakeBridge();
+      const session = createNodeSession({
+        project: { ...project, database: true, ...extra },
+        saved: { kind: "saved", record: savedRecord },
+        storage: workspace,
+        ...(embedId !== undefined && { embedId }),
+        boot,
+        createDatabase: databases.createDatabase,
+        bridge,
+      });
+      await settle(session);
+      await session.restart();
+      expect({
+        boots: boot.mock.calls,
+        created: databases.created,
+        registered: bridge.register.mock.calls.map(([kind]) => kind),
+        exposed: session.database !== undefined,
+      }).toStrictEqual({
+        boots: [
+          [{ files: savedRecord.files, database: true }],
+          [{ files: savedRecord.files, database: true }],
+        ],
+        created: [expectedDatabase],
+        registered: ["sql", "node", "node"],
+        exposed: true,
+      });
+    },
+  );
+
+  it("DB を使わないプロジェクトでは、DB を作らない", async () => {
+    const { session, databases, bridge } = setup();
+    await settle(session);
+    expect({
+      created: databases.created,
+      registered: bridge.register.mock.calls.map(([kind]) => kind),
+      database: session.database,
+    }).toStrictEqual({ created: [], registered: ["node"], database: undefined });
+  });
+
+  it("起動のコマンドは、DB の中継が待ち受けるまで起動しない", async () => {
     const { workspace } = fakeWorkspace();
-    const boot = vi.fn(async ({ files }: BootOptions) => fakeRuntime(files, 0).runtime);
+    const runtimes: Fake[] = [];
+    const { bridge, release } = fakeBridge([], { held: true });
     const session = createNodeSession({
-      project: { ...project, ...extra },
-      saved: { kind: "saved", record: savedRecord },
+      project: { ...project, database: true },
+      saved: { kind: "empty" },
       storage: workspace,
-      boot,
+      boot: async ({ files }) => {
+        const fake = fakeRuntime(files, 0);
+        runtimes.push(fake);
+        return fake.runtime;
+      },
+      createDatabase: fakeDatabases().createDatabase,
+      bridge,
     });
     await settle(session);
-    await session.restart();
-    expect(boot.mock.calls).toStrictEqual([
-      [{ files: savedRecord.files, ...expected }],
-      [{ files: savedRecord.files, ...expected }],
-    ]);
+    const before = [...(runtimes[0]?.calls ?? [])];
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect({ before, after: runtimes[0]?.calls }).toStrictEqual({
+      before: ["shell", "npm install (npm install)"],
+      after: [
+        "shell",
+        "npm install (npm install)",
+        "node auth.js (認可サーバー)",
+        "node client.js (クライアント)",
+      ],
+    });
   });
 
   it.each([
@@ -529,6 +631,19 @@ describe("SQL のペインの入力欄の保存", () => {
       resetsAfterRestart,
       session.sqlResets.getSnapshot(),
     ]).toStrictEqual(["select 4;", SQL_PANE_QUERY, 0, 1]);
+  });
+
+  it("初期の状態に戻すときは、DB の中身を作り直してから、保存したレコードを消す", async () => {
+    const { session, workspace, databases } = setup({ kind: "empty" }, withDatabase);
+    await settle(session);
+    await session.reset();
+    const clearDatabase = vi.mocked(databases.createDatabase.mock.results[0]?.value.clear);
+    expect({
+      databaseCleared: clearDatabase?.mock.calls.length,
+      order:
+        (clearDatabase?.mock.invocationCallOrder[0] ?? 0) <
+        (workspace.clear.mock.invocationCallOrder[0] ?? 0),
+    }).toStrictEqual({ databaseCleared: 1, order: true });
   });
 
   it("初期の状態に戻せなかったときは、入力欄の SQL を残す", async () => {

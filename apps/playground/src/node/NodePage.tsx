@@ -393,12 +393,11 @@ function NodeLayout({ session, embedded }: { session: NodeSession; embedded: boo
       value={{
         project,
         runtime,
-        restart: session.restart,
-        busy: session.busy,
         sqlQuery: session.sqlQuery,
         setSqlQuery: session.setSqlQuery,
         sqlEditorStates,
         sqlResets: session.sqlResets,
+        ...(session.database && { database: session.database }),
       }}
     >
       <Toolbar session={session} title={!embedded && title} />

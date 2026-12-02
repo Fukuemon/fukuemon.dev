@@ -1,15 +1,16 @@
-import type { SqlDatabase, Store } from "@fukuemon/sql-runtime";
-
-export type { Store };
+/** 値が変わったことを知らせ、今の値を返す。画面は useSyncExternalStore で読む。getSnapshot は、値が変わるまで同じ参照を返す。 */
+// similarity-ignore: @fukuemon/sql-runtime の Store と同じ形。実行環境の package は、互いに依存しない (ADR-0048)
+export type Store<T> = {
+  subscribe: (onChange: () => void) => () => void;
+  getSnapshot: () => T;
+};
 
 export type TerminalSize = { cols: number; rows: number };
 
 export type BootOptions = {
   files: Readonly<Record<string, string>>;
-  /** true のときに、DB のプロセスを起動し、NodeRuntime の database で SQL を受ける。 */
+  /** true のときに、訪問者のプロセスに DB の接続先の環境変数と、Unix ドメインソケットに接続している間はプロセスを終了させない preload を渡す。 */
   database?: boolean;
-  /** DB のプロセスを起動した後に実行する、初期データの SQL。失敗したときは、起動が失敗する。 */
-  initialSql?: string;
 };
 
 /**
@@ -64,6 +65,14 @@ export type ProcessHandle = {
   output: OutputLog;
   write: (data: string) => void;
   resize: (size: TerminalSize) => void;
+  kill: () => void;
+  exit: Promise<number>;
+};
+
+/** startScript で起動したプロセス。出力は、最初に subscribe したときから読む。 */
+export type ScriptProcess = {
+  output: { subscribe: (onChunk: (chunk: string) => void) => () => void };
+  write: (data: string) => void;
   kill: () => void;
   exit: Promise<number>;
 };
@@ -171,8 +180,11 @@ export type NodeRuntime = {
   httpExchanges: Store<readonly HttpRecord[]>;
   /** コンソールの記録。届いた順に並べ、古いものから捨てる。 */
   consoleEntries: Store<readonly ConsoleRecord[]>;
-  /** DB を使うプロジェクトのときだけある。DB のプロセスの状態は、database の status で持つ。 */
-  database?: SqlDatabase;
+  /**
+   * 実行環境が使うスクリプトを、作業ディレクトリの外に name で書き、args を付けて node で起動する。
+   * 起動したプロセスは processes.list に入れず、環境変数と端末も渡さない。実行環境を破棄すると止まる。
+   */
+  startScript: (name: string, source: string, args?: readonly string[]) => Promise<ScriptProcess>;
   dispose: () => Promise<void>;
 };
 

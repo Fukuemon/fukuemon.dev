@@ -4,6 +4,7 @@ import {
   type WorkerSqlDatabase,
   createBrowserDatabase,
 } from "@fukuemon/sql-runtime/worker";
+import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 
 import type { ProjectLoad } from "../project/project";
 import {
@@ -86,13 +87,16 @@ type SqlProject = Extract<ProjectLoad<"sql">, { kind: "opened" }>["project"];
 
 export function createSqlSession(
   project: SqlProject,
-  createDatabase: (initialSql?: string) => WorkerSqlDatabase = createBrowserDatabase,
+  createDatabase: (initialSql?: string) => WorkerSqlDatabase = (initialSql) =>
+    createBrowserDatabase(initialSql === undefined ? {} : { initialSql }),
   { saved, storage, now = Date.now }: SqlPersistence = {
     saved: { kind: "empty" },
     storage: noStorage,
   },
+  bridge: Pick<RuntimeBridge, "register"> = createRuntimeBridge(),
 ): SqlSession {
   const database = createDatabase(project.initialSql);
+  bridge.register("sql", database);
   const record = saved.kind === "saved" && isSqlRecord(saved.record) ? saved.record : undefined;
   // 保存してあったバージョンを引き継ぐ。初期ファイルのバージョンと違ったことを、保存しても消さない
   let version = record?.version ?? project.version;

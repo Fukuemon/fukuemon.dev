@@ -28,6 +28,18 @@ export type SqlDatabase = {
   run: (sql: string) => Promise<SqlResponse>;
 };
 
+/** ワイヤプロトコルの 1 つのメッセージへの応答。DB を読み込めないときと、PGlite が投げたときは error を持つ。 */
+export type WireResponse = { message: Uint8Array } | { error: SqlError };
+
+/**
+ * Postgres のワイヤプロトコルのメッセージを受け、応答のバイト列を返す DB。connection は、呼ぶ側が接続ごとに振る ID である。
+ * exchange は失敗せず、error を持つ値を返す。close は、接続が切れたことを知らせ、その接続の待っている要求を捨て、開いたトランザクションを取り消す。
+ */
+export type WireProtocolDatabase = {
+  exchange: (connection: string, message: Uint8Array) => Promise<WireResponse>;
+  close: (connection: string) => void;
+};
+
 export const MAX_ROWS = 100_000;
 
 /**
@@ -75,50 +87,6 @@ export function keepLastRows(response: SqlResponse): SqlResponse {
     results: response.results.map((result, index) =>
       index === last ? result : { ...result, rows: [] },
     ),
-  };
-}
-
-const hex = (bytes: Uint8Array) =>
-  `\\x${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-
-const isoDate = (date: Date) =>
-  Number.isNaN(date.getTime()) ? "Invalid Date" : date.toISOString();
-
-const bigintAsText = (_: string, item: unknown) =>
-  typeof item === "bigint" ? item.toString() : item;
-
-/**
- * セルを、JSON で送っても表に出す文字列が変わらない値にする。表は、日時を ISO 8601 で、bytea を `\x` で始まる 16 進数で出す。
- * NaN と Infinity は JSON で null になり、表が NULL と出すので、文字列にする。配列の中の bigint も、文字列にする。
- */
-function toJsonCell(value: unknown): unknown {
-  switch (typeof value) {
-    case "bigint":
-      return value.toString();
-    case "number":
-      return Number.isFinite(value) ? value : String(value);
-    case "object":
-      if (value === null) return null;
-      if (value instanceof Date) return isoDate(value);
-      if (value instanceof Uint8Array) return hex(value);
-      return JSON.parse(JSON.stringify(value, bigintAsText)) as unknown;
-    default:
-      return value;
-  }
-}
-
-/**
- * 結果を、JSON.stringify で送れる値にする。DB のプロセスは、結果を標準出力の 1 行の JSON で送る。
- * bigint、Date、Uint8Array は JSON で型が残らないので、表に出す文字列にしてから送る。
- */
-export function toJsonResponse(response: SqlResponse): SqlResponse {
-  if ("error" in response) return response;
-  return {
-    ...response,
-    results: response.results.map((result) => ({
-      ...result,
-      rows: result.rows.map((row) => row.map(toJsonCell)),
-    })),
   };
 }
 

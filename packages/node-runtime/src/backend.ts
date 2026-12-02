@@ -1,9 +1,12 @@
-import type { BootOptions, OpenPort, TerminalSize } from "./types";
+import type { BootOptions, OpenPort, ScriptProcess, TerminalSize } from "./types";
+
+/** 訪問者のプロセスが DB に接続する Unix ドメインソケット。訪問者のプロセスには、PGHOST でディレクトリを渡す (ADR-0053)。 */
+export const DATABASE_SOCKET_PATH = "/tmp/.s.PGSQL.5432";
 
 type BackendBootOptions = Pick<BootOptions, "files"> & {
   /** プレビューのページに入れるスクリプトの中身。 */
   previewScript: string;
-  /** true のときに、DB のプロセスのスクリプトと依存の package.json を guestDirectory に置き、訪問者のプロセスに接続先と、終了させない preload を渡す。 */
+  /** true のときに、訪問者のプロセスに DB の接続先と、終了させない preload を渡す。 */
   database: boolean;
 };
 
@@ -33,13 +36,7 @@ export type BackendFiles = {
   watch: (onChange: (paths: readonly string[]) => void) => () => void;
 };
 
-export type BackendProcess = {
-  output: { subscribe: (onChunk: (chunk: string) => void) => () => void };
-  write: (data: string) => void;
-  resize: (size: TerminalSize) => void;
-  kill: () => void;
-  exit: Promise<number>;
-};
+export type BackendProcess = ScriptProcess & { resize: (size: TerminalSize) => void };
 
 export type BackendInstance = {
   files: BackendFiles;
@@ -55,8 +52,8 @@ export type BackendInstance = {
   previewMessages: {
     subscribe: (onMessage: (message: unknown, port: number) => void) => () => void;
   };
-  /** DB を使うときに、DB のプロセスのスクリプト、依存の package.json、preload を置くディレクトリの、絶対パス。 */
-  guestDirectory: string;
+  /** 作業ディレクトリの外の、実行環境のディレクトリに name でファイルを書き、絶対パスを返す。 */
+  writeScript: (name: string, contents: string) => Promise<string>;
   teardown: () => Promise<void>;
 };
 

@@ -1,55 +1,9 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-
-import { parseSqlRequest } from "./db-protocol";
-
-const readJson = (path: string) =>
-  JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as {
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-  };
-
-describe("DB のプロセスの依存", () => {
-  const guest = readJson("./db-package.json").dependencies ?? {};
-
-  it("PGlite のバージョンを、@fukuemon/sql-runtime の依存と同じにする", () => {
-    const sql = readJson("../../../sql-runtime/package.json").dependencies ?? {};
-    expect(guest["@electric-sql/pglite"]).toBe(sql["@electric-sql/pglite"]);
-  });
-
-  const dev = readJson("../../package.json").devDependencies ?? {};
-
-  it.each(Object.entries(guest))("%s のバージョンを、範囲ではなく 1 つの値で書く", (_, version) => {
-    expect(version).toMatch(/^\d+\.\d+\.\d+$/);
-  });
-
-  it.each(Object.entries(guest))(
-    "%s のバージョンを、型を読む devDependencies と同じにする",
-    (name, version) => {
-      expect(dev[name]).toBe(version);
-    },
-  );
-});
-
-describe("parseSqlRequest", () => {
-  it("id と sql が文字列の行を、リクエストにする", () => {
-    expect(parseSqlRequest('{"id":"1","sql":"select 1"}')).toStrictEqual({
-      id: "1",
-      sql: "select 1",
-    });
-  });
-
-  it.each(["", "{", "null", "1", '{"id":1,"sql":"x"}', '{"id":"1"}'])(
-    "形に合わない行 %j は、undefined を返す",
-    (line) => {
-      expect(parseSqlRequest(line)).toBeUndefined();
-    },
-  );
-});
 
 /** keep-alive.cjs を --require で読んだ Node で script を実行し、標準出力を返す。 */
 function runWithKeepAlive(script: string, env: Record<string, string>) {

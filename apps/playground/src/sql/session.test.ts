@@ -26,6 +26,9 @@ const fakeDatabase = (run: WorkerSqlDatabase["run"] = async () => response): Wor
   phase: { subscribe: () => () => {}, getSnapshot: () => ({ kind: "idle" }) },
   load: vi.fn(async () => {}),
   run,
+  exchange: async () => ({ message: new Uint8Array() }),
+  close: () => undefined,
+  clear: async () => undefined,
 });
 
 const never = () => new Promise<SqlResponse>(() => {});

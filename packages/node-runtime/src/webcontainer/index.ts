@@ -1,5 +1,3 @@
-// oxlint-disable-next-line typescript/triple-slash-reference -- このファイルを import する apps/playground の tsc にも、?bundle の型を読ませる
-/// <reference path="./guest-modules.d.ts" />
 import { WebContainer, type WebContainerProcess } from "@webcontainer/api";
 
 import {
@@ -11,10 +9,6 @@ import {
 } from "../backend";
 import consoleTraceSource from "../guest/console-trace.cjs?raw";
 import consoleValueSource from "../guest/console-value.cjs?raw";
-import dbPackageSource from "../guest/db-package.json?raw";
-import { DB_SERVER_FILE } from "../guest/db-protocol";
-// oxlint-disable-next-line import/default -- vite.ts の guestBundle が、束ねた文字列を default で返す
-import dbServerSource from "../guest/db-server.ts?bundle";
 import httpTraceSource from "../guest/http-trace.cjs?raw";
 import keepAliveSource from "../guest/keep-alive.cjs?raw";
 import type { OpenPort, TerminalSize } from "../types";
@@ -30,9 +24,8 @@ const HTTP_TRACE_FILE = `${RUNTIME_DIRECTORY}/http-trace.cjs`;
 const CONSOLE_TRACE_FILE = `${RUNTIME_DIRECTORY}/console-trace.cjs`;
 // console-trace.cjs が、同じディレクトリから require する
 const CONSOLE_VALUE_FILE = `${RUNTIME_DIRECTORY}/console-value.cjs`;
-// DB のプロセスのスクリプトと、npm install で入れる依存を置く
-const DB_DIRECTORY = `${RUNTIME_DIRECTORY}/db`;
-const KEEP_ALIVE_FILE = `${DB_DIRECTORY}/keep-alive.cjs`;
+const KEEP_ALIVE_FILE = `${RUNTIME_DIRECTORY}/keep-alive.cjs`;
+const SCRIPTS_DIRECTORY = `${RUNTIME_DIRECTORY}/scripts`;
 
 // プレビューは WebContainers が割り当てる別の origin で開くので、同じ origin の権限を渡しても、このページには届かない
 const PREVIEW_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-modals allow-popups";
@@ -187,13 +180,7 @@ export const webContainerBackend: RuntimeBackend = {
         writeOutside(container, HTTP_TRACE_FILE, httpTraceSource),
         writeOutside(container, CONSOLE_VALUE_FILE, consoleValueSource),
         writeOutside(container, CONSOLE_TRACE_FILE, consoleTraceSource),
-        ...(database
-          ? [
-              writeOutside(container, KEEP_ALIVE_FILE, keepAliveSource),
-              writeOutside(container, `${DB_DIRECTORY}/package.json`, dbPackageSource),
-              writeOutside(container, `${DB_DIRECTORY}/${DB_SERVER_FILE}`, dbServerSource),
-            ]
-          : []),
+        ...(database ? [writeOutside(container, KEEP_ALIVE_FILE, keepAliveSource)] : []),
       ]);
       // 登録できなくても、プレビューの記録が欠けるだけなので、起動は続ける (apps/playground/DesignDoc.md)
       await container.setPreviewScript(previewScript).catch(() => undefined);
@@ -218,7 +205,11 @@ export const webContainerBackend: RuntimeBackend = {
           ),
         ports: ports.ports,
         previewMessages: ports.previewMessages,
-        guestDirectory: DB_DIRECTORY,
+        writeScript: async (name, contents) => {
+          const path = `${SCRIPTS_DIRECTORY}/${name}`;
+          await writeOutside(container, path, contents);
+          return path;
+        },
         teardown: async () => {
           ports.dispose();
           container.teardown();

@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./vite": "./vite.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
@@ -13,16 +12,12 @@
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@fukuemon/sql-runtime": "workspace:*",
     "@webcontainer/api": "1.6.4"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.16",
-    "@electric-sql/pglite-socket": "0.2.19",
     "@fukuemon/config": "workspace:*",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.1.2",
-    "rolldown": "1.2.19",
     "typescript": "6.0.2",
     "vite": "catalog:",
     "vitest": "^5.1.2"

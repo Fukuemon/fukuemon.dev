@@ -1,4 +1,5 @@
 import type { NodeRuntime } from "@fukuemon/node-runtime";
+import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -6,7 +7,7 @@ import { nodeDefaultProject } from "../project/defaults";
 import {
   RuntimeContext,
   SelectionContext,
-  useRestart,
+  useDatabase,
   useRuntime,
   useSelection,
   useSqlEditorHistory,
@@ -35,8 +36,6 @@ const renderRuntime = (result: RuntimeResult) =>
       value={{
         project: nodeDefaultProject,
         runtime: settled(result),
-        restart: async () => undefined,
-        busy: createStore(false),
         sqlQuery: createStore(""),
         setSqlQuery: () => undefined,
         sqlEditorStates: new Map(),
@@ -61,40 +60,37 @@ describe("useRuntime", () => {
   });
 });
 
-describe("useRestart", () => {
-  const restart = async () => undefined;
-  function RestartProbe() {
-    const value = useRestart();
-    return (
-      <p>
-        {value.restart === restart ? "same" : "other"} {String(value.restarting)}
-      </p>
-    );
+describe("useDatabase", () => {
+  const database = {} as SqlDatabase;
+  function DatabaseProbe() {
+    const value = useDatabase();
+    return <p>{value === undefined ? "none" : String(value === database)}</p>;
   }
 
-  it.each([false, true])("provider の restart と、busy の値 %s を返す", (busy) => {
-    const result: RuntimeResult = { kind: "unavailable", reason: "timeout" };
+  it.each([
+    ["DB を使うプロジェクトでは、ページの PGlite", database, "<p>true</p>"],
+    ["DB を使わないプロジェクトでは、undefined", undefined, "<p>none</p>"],
+  ])("%sを返す", (_, given, expected) => {
     const html = renderToStaticMarkup(
       <RuntimeContext
         value={{
           project: nodeDefaultProject,
-          runtime: settled(result),
-          restart,
-          busy: createStore(busy),
+          runtime: settled({ kind: "unavailable", reason: "timeout" }),
           sqlQuery: createStore(""),
           setSqlQuery: () => undefined,
           sqlEditorStates: new Map(),
           sqlResets: createStore(0),
+          ...(given && { database: given }),
         }}
       >
-        <RestartProbe />
+        <DatabaseProbe />
       </RuntimeContext>,
     );
-    expect(html).toBe(`<p>same ${busy}</p>`);
+    expect(html).toBe(expected);
   });
 
   it("provider の外では、誤りにする", () => {
-    expect(() => renderToStaticMarkup(<RestartProbe />)).toThrow("RuntimeContext");
+    expect(() => renderToStaticMarkup(<DatabaseProbe />)).toThrow("RuntimeContext");
   });
 });
 
@@ -116,8 +112,6 @@ describe("useSqlQuery", () => {
         value={{
           project: nodeDefaultProject,
           runtime: settled(result),
-          restart: async () => undefined,
-          busy: createStore(false),
           sqlQuery: createStore("select 1;"),
           setSqlQuery,
           sqlEditorStates: new Map(),
@@ -148,8 +142,6 @@ describe("useSqlEditorHistory", () => {
         value={{
           project: nodeDefaultProject,
           runtime: settled({ kind: "unavailable", reason: "timeout" }),
-          restart: async () => undefined,
-          busy: createStore(false),
           sqlQuery: createStore(""),
           setSqlQuery: () => undefined,
           sqlEditorStates: states,

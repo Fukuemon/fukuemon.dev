@@ -20,10 +20,6 @@ export type SqlConsoleProps = {
   status: Store<DatabaseStatus>;
   /** DB が止まったときに、止まった理由の後に出す、復帰の案内。 */
   stoppedHint?: string;
-  /** 渡すと、DB が止まったときに、エラーの隣に「起動し直す」のボタンを出し、押すと呼ぶ。 */
-  onRestart?: () => void;
-  /** true のときは、「起動し直す」のボタンを待ちの表示にし、押せなくする。 */
-  restarting?: boolean;
   /** 実行のボタンの文。ほかの「実行する」のボタンと同じページに置くときに替える。 */
   runLabel?: string;
   /** 実行のボタンの見た目。同じ画面にほかの主のボタンがあるときは secondary にする（PRIMARY-ACTION-ONE）。 */
@@ -60,8 +56,6 @@ export function SqlConsole({
   running,
   status,
   stoppedHint,
-  onRestart,
-  restarting = false,
   runLabel = "実行する",
   runVariant = "primary",
   fileName,
@@ -144,19 +138,6 @@ export function SqlConsole({
       {database.kind === "stopped" && (
         <Notice density={density} isAlert title="DB が止まりました" tone="danger">
           {database.reason}。{stoppedHint}
-          {onRestart && (
-            <span className="mt-2 block">
-              <Button
-                disabled={restarting}
-                isLoading={restarting}
-                onClick={onRestart}
-                size={dense ? "XS" : "S"}
-                variant="secondary"
-              >
-                起動し直す
-              </Button>
-            </span>
-          )}
         </Notice>
       )}
       {shown && <ResultView key={shown.id} response={shown.response} />}

@@ -10,7 +10,7 @@ import {
 import { bootWithBackend } from "../runtime";
 import type { NodeRuntime, OpenPort, TerminalSize } from "../types";
 
-export const GUEST_DIRECTORY = "/tmp/guest";
+const SCRIPTS_DIRECTORY = "/tmp/scripts";
 
 /** テストから操作するプロセス。出力を流し、終了させる。 */
 export type FakeProcess = BackendProcess & {
@@ -199,6 +199,7 @@ export function createFakeBackend(
     const portListeners = new Set<(ports: readonly OpenPort[]) => void>();
     const messageListeners = new Set<(message: unknown, port: number) => void>();
     const state = { tornDown: false };
+    const scripts = new Map<string, string>();
     const instance: BackendInstance = {
       files: files.api,
       spawn: async (command, args, spawnOptions) => {
@@ -225,7 +226,11 @@ export function createFakeBackend(
           return () => messageListeners.delete(onMessage);
         },
       },
-      guestDirectory: GUEST_DIRECTORY,
+      writeScript: async (name, contents) => {
+        const path = `${SCRIPTS_DIRECTORY}/${name}`;
+        scripts.set(path, contents);
+        return path;
+      },
       teardown: async () => {
         state.tornDown = true;
       },
@@ -235,6 +240,7 @@ export function createFakeBackend(
       database,
       files,
       processes,
+      scripts,
       state,
       emitPorts: (ports: readonly OpenPort[]) => {
         for (const listener of portListeners) listener(ports);

@@ -9,10 +9,14 @@ const scope = globalThis as unknown as {
   addEventListener: (type: "message", listener: (event: MessageEvent<ToWorker>) => void) => void;
 };
 
-const handle = createHandler(
-  () => PGlite.create().then(withLosslessJson),
-  scope.postMessage.bind(scope),
-);
+const handle = createHandler(async (dataDir) => {
+  const pg = await PGlite.create(dataDir === undefined ? undefined : `idb://${dataDir}`);
+  return {
+    exec: withLosslessJson(pg).exec,
+    execProtocolRaw: (message) => pg.execProtocolRaw(message),
+    isInTransaction: () => pg.isInTransaction(),
+  };
+}, scope.postMessage.bind(scope));
 scope.addEventListener("message", (event) => {
   void handle(event.data);
 });

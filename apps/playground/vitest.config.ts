@@ -1,9 +1,9 @@
-import { guestBundle } from "@fukuemon/node-runtime/vite";
+import { runtimeScripts } from "@fukuemon/runtime-bridge/vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // テストが import する @fukuemon/node-runtime は、DB のプロセスのスクリプトを束ねて読む
-  plugins: [guestBundle()],
+  // テストが import する @fukuemon/runtime-bridge は、DB の中継のスクリプトを束ねて読む
+  plugins: [runtimeScripts()],
   test: {
     include: ["test/**/*.test.ts", "src/**/*.test.{ts,tsx}"],
     coverage: {

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { guestBundle } from "@fukuemon/node-runtime/vite";
+import { runtimeScripts } from "@fukuemon/runtime-bridge/vite";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -11,11 +11,19 @@ const tools = readdirSync(import.meta.dirname, { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(join(import.meta.dirname, d.name, "index.html")))
   .map((d) => d.name);
 
-// public/_headers は Cloudflare でだけ働く。手元の vp dev と vp preview でも、/node/ に同じ isolation のヘッダを返す
+// constraint: public/_headers の /assets/pglite-worker-* と同じ名前にする。cross-origin isolation のページは、COEP を返さない Worker のスクリプトを読めない
+const PGLITE_WORKER = "pglite-worker";
+const isPgliteWorker = (url: string) =>
+  url.startsWith(`/assets/${PGLITE_WORKER}-`) ||
+  (url.includes("worker_file") && url.includes("/sql-runtime/src/worker/"));
+
+// public/_headers は Cloudflare でだけ働く。手元の vp dev と vp preview でも、/node/ と DB の Worker のスクリプトに同じヘッダを返す
 const isolate = (server: { middlewares: Connect.Server }) => {
   server.middlewares.use((request, response, next) => {
     if (request.url?.startsWith("/node/")) {
       response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+      response.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+    } else if (request.url && isPgliteWorker(request.url)) {
       response.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
     }
     next();
@@ -34,11 +42,21 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     isolationHeaders,
-    guestBundle(),
+    runtimeScripts(),
   ],
   // PGlite は .wasm と .data を import.meta.url から相対で読むので、事前のバンドルから外す
   optimizeDeps: { exclude: ["@electric-sql/pglite"] },
-  worker: { format: "es" },
+  worker: {
+    format: "es",
+    rollupOptions: {
+      output: {
+        entryFileNames: (chunk) =>
+          chunk.facadeModuleId?.includes("/sql-runtime/src/worker/")
+            ? `assets/${PGLITE_WORKER}-[hash].js`
+            : "assets/[name]-[hash].js",
+      },
+    },
+  },
   build: {
     // フォントを CSS に埋めると、使わない文字の範囲まで描画を止める CSS と一緒に配る。apps/web と同じ扱いにする
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),

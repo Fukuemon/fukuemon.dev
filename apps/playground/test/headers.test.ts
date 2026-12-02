@@ -70,6 +70,12 @@ describe("_headers", () => {
     },
   );
 
+  it("DB の Worker のスクリプトに、COEP だけを返す", () => {
+    expect(isolationHeaders("/assets/pglite-worker-abc.js")).toStrictEqual({
+      "cross-origin-embedder-policy": "require-corp",
+    });
+  });
+
   const COMMON: Record<string, string> = {
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
