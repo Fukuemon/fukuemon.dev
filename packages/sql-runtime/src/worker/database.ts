@@ -203,7 +203,10 @@ export function createWorkerDatabase({
         (error) => ({ error }),
       ),
     close: (connection) => {
-      worker?.postMessage({ type: "close", connection });
+      // constraint: exchange と同じく読み込みを待ってから送る。すぐに送ると、先に呼んだ exchange を追い越して Web Worker に届く
+      void booted?.then((error) => {
+        if (!error) worker?.postMessage({ type: "close", connection });
+      });
     },
     clear: async () => {
       discard(CLEARED);

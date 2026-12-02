@@ -41,6 +41,7 @@ export function lastTransactionStatus(response: Uint8Array): string | undefined 
   let at = 0;
   while (at + 5 <= response.length) {
     const length = view.getInt32(at + 1);
+    if (length < 4) break;
     if (response[at] === READY_FOR_QUERY && at + 5 < response.length) {
       status = String.fromCharCode(response[at + 5] ?? 0);
     }
@@ -113,7 +114,7 @@ export function createHandler(
   };
 
   const enqueue = (job: Job) => {
-    if (job.expire && owner !== undefined && owner !== job.connection) {
+    if (job.expire) {
       const { expire } = job;
       job.timer = setTimeout(() => {
         const index = jobs.indexOf(job);
@@ -185,7 +186,8 @@ export function createHandler(
         }
         if (running === message.connection) closing.add(message.connection);
         else if (owner === message.connection) {
-          await release(await database);
+          // constraint: 取り消しは列の先頭に入れる。列の外で取り消すと、PGlite を待つ間にほかの要求が、切れた接続のトランザクションの中で動く
+          jobs.unshift({ connection: message.connection, start: release });
           void pump();
         }
         return;

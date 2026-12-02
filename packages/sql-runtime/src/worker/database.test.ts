@@ -241,6 +241,24 @@ describe("createWorkerDatabase のワイヤプロトコル", () => {
     expect(await lastRows(database.run("select 1"))).toStrictEqual([[1]]);
   });
 
+  it.each([
+    ["読み込みの途中", false],
+    ["読み込んだ後", true],
+  ])("%s に exchange の直後に close を呼んでも、exchange を先に送る", async (_, loaded) => {
+    const { database, workers } = setup();
+    if (loaded) await database.load();
+    const response = database.exchange("1", QUERY_BEGIN);
+    database.close("1");
+    await response;
+    await vi.waitFor(() => expect(workers[0]?.received.at(-1)?.type).toBe("close"));
+    expect(workers[0]?.received.map((message) => message.type)).toStrictEqual([
+      "init",
+      "exchange",
+      "close",
+    ]);
+    expect(await lastRows(database.run("select 1"))).toStrictEqual([[1]]);
+  });
+
   it("Web Worker を作る前の close は、何もしない", () => {
     const { database, workers } = setup();
     database.close("1");

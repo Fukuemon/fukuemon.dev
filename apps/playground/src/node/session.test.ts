@@ -646,6 +646,25 @@ describe("SQL のペインの入力欄の保存", () => {
     }).toStrictEqual({ databaseCleared: 1, order: true });
   });
 
+  it("DB を消せないときは、失敗し、起動し直さずにファイルの保存を続ける", async () => {
+    const { session, databases, saves, boot, latest } = setup(
+      { kind: "saved", record: savedRecord },
+      withDatabase,
+    );
+    await settle(session);
+    vi.mocked(databases.createDatabase.mock.results[0]?.value.clear).mockRejectedValueOnce(
+      new Error("DB を消せない"),
+    );
+    const error = await session.reset().catch((reason: Error) => reason.message);
+    latest().change("index.js", "c");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      error,
+      boots: boot.mock.calls.length,
+      lastSaved: saves.at(-1)?.files["index.js"],
+    }).toStrictEqual({ error: "DB を消せない", boots: 1, lastSaved: "c" });
+  });
+
   it("初期の状態に戻せなかったときは、入力欄の SQL を残す", async () => {
     const { session, workspace } = setup({ kind: "saved", record: savedRecord }, withDatabase);
     await settle(session);

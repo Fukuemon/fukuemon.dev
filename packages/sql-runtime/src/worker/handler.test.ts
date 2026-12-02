@@ -270,6 +270,32 @@ describe("createHandler のワイヤプロトコル", () => {
     ]);
   });
 
+  it("切れた接続のトランザクションを取り消し終えるまで、SQL のペインの実行を始めない", async () => {
+    const pg = await PGlite.create();
+    let releaseSync: () => void = () => undefined;
+    const { handle, exchanged, run, reply } = setup({
+      create: async () => ({
+        exec: (...args: Parameters<PGlite["exec"]>) => pg.exec(...args),
+        isInTransaction: () => pg.isInTransaction(),
+        execProtocolRaw: async (message: Uint8Array) => {
+          const response = await pg.execProtocolRaw(message);
+          if (message[0] === 0x53) await new Promise<void>((resolve) => (releaseSync = resolve));
+          return response;
+        },
+      }),
+    });
+    await handle({ type: "init" });
+    await exchanged("a", query("create table t (id int)"));
+    await exchanged("a", query("begin; insert into t values (1)"));
+    await handle({ type: "close", connection: "a" });
+    await settle();
+    const inserting = run("insert into t values (2)");
+    await settle();
+    releaseSync();
+    await reply(inserting);
+    expect((await exchanged("b", query("select id from t"))).firstColumns).toStrictEqual(["2"]);
+  });
+
   it("持っていない接続が切れても、ほかの接続の要求を止めない", async () => {
     const { handle, exchanged, exchange, answered } = setup();
     await handle({ type: "init" });
@@ -323,9 +349,11 @@ describe("createHandler のワイヤプロトコル", () => {
     await handle({ type: "init" });
     await exchanged("a", query("begin"));
     await handle({ type: "close", connection: "a" });
-    expect(error).toHaveBeenCalledWith(
-      "切れた接続のトランザクションを取り消せない",
-      expect.any(Error),
+    await vi.waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        "切れた接続のトランザクションを取り消せない",
+        expect.any(Error),
+      ),
     );
     error.mockRestore();
     await pg.exec("rollback");
@@ -355,6 +383,32 @@ describe("createHandler の run とワイヤプロトコルの列", () => {
       error: { message: RUN_WAIT_FAILED },
       ms: 0,
     });
+  });
+
+  it("ほかの接続が BEGIN を実行している間に来た run も、上限まで始まらないときは error を返す", async () => {
+    const pg = await PGlite.create();
+    let releaseBegin: () => void = () => undefined;
+    const { handle, exchange, exchanged, ran, reply } = setup({
+      runWaitMs: 20,
+      create: async () => ({
+        exec: (...args: Parameters<PGlite["exec"]>) => pg.exec(...args),
+        isInTransaction: () => pg.isInTransaction(),
+        execProtocolRaw: async (message: Uint8Array) => {
+          const response = await pg.execProtocolRaw(message);
+          if (decoder.decode(message).includes("begin")) {
+            await new Promise<void>((resolve) => (releaseBegin = resolve));
+          }
+          return response;
+        },
+      }),
+    });
+    await handle({ type: "init" });
+    const beginning = exchange("a", query("begin"));
+    await settle();
+    expect(await ran("select 1")).toStrictEqual({ error: { message: RUN_WAIT_FAILED }, ms: 0 });
+    releaseBegin();
+    await reply(beginning);
+    await exchanged("a", query("commit"));
   });
 
   it("上限の前に実行した run には、上限を過ぎても error を返さない", async () => {
@@ -451,5 +505,9 @@ describe("lastTransactionStatus", () => {
   it("ReadyForQuery が無いときと、状態のバイトが欠けたときは undefined を返す", () => {
     expect(lastTransactionStatus(wire("1"))).toBeUndefined();
     expect(lastTransactionStatus(new Uint8Array([0x5a, 0, 0, 0, 5]))).toBeUndefined();
+  });
+
+  it("長さが 4 より小さいメッセージで、読むのをやめる", () => {
+    expect(lastTransactionStatus(new Uint8Array([0x43, 0xff, 0xff, 0xff, 0xff]))).toBeUndefined();
   });
 });

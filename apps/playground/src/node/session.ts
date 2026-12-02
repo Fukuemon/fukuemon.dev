@@ -428,6 +428,7 @@ export function createNodeSession({
 
   const clearSaved = async (old: Instance) => {
     try {
+      await database?.clear();
       await recordSaver.clear();
     } catch (error) {
       // 消せなかったときは、前の実行環境で保存を続ける。待っていた保存は捨てたので、今の中身を書き直す
@@ -484,11 +485,7 @@ export function createNodeSession({
       await queueCommands(instance, runtime);
     },
     restart: () => relaunch(readWorkdir, false),
-    reset: () =>
-      relaunch(toInitialState, true, async (old) => {
-        await database?.clear();
-        await clearSaved(old);
-      }),
+    reset: () => relaunch(toInitialState, true, clearSaved),
   };
 }
 
