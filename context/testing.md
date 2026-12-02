@@ -141,7 +141,7 @@ Storybook のバージョンを上げると動きが変わることがあり、�
 Storybook のバージョンを上げる pull request でも、CI が同じ E2E を実行する。
 
 見た目の回帰のチェックは、E2E のエビデンスの静止画を、変更の前後で並べて比べる。  
-ADR-0029: [リポジトリの構成を buddy に合わせる](../docs/adr/0029-repository-layout-like-buddy.md#3-e2e-の配置先)  
+ADR-0029: [リポジトリの構成を buddy に合わせる](../docs/adr/0029-repository-layout-like-buddy.md#3-e2e-の書き方)  
 サイトの E2E の package は `packages/e2e` で、spec は `packages/e2e/tests/specs/` に置く。  
 `packages/e2e` は、ビルドした `apps/web/dist/` を配信して実行する。実行の方法は [E2E のテスト](testing/e2e.md#running-tests) にある。  
 トップの庭の spec は `packages/e2e/tests/specs/garden/` に置く。  

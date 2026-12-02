@@ -10,7 +10,7 @@ CSS スタイリングの基盤を決める必要がある。
 `apps/web` のサイトの共通の CSS で、preflight を読むかと、トークンをどこから読むかも決める必要がある。
 
 新しい `apps/web` は、全てのページを `packages/ui` のトークンとコンポーネントで組む。  
-ADR-0029: [リポジトリの構成を buddy に合わせ、文書を `docs/` に、E2E を `packages/e2e` に置く](0029-repository-layout-like-buddy.md)
+ADR-0029: [リポジトリの構成を buddy に合わせ、文書を `docs/` に置く](0029-repository-layout-like-buddy.md)
 
 古いサイトの CSS は、次の 2 つの形だった。
 
