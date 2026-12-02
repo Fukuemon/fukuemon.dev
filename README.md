@@ -51,3 +51,5 @@ package とディレクトリの境界は [context/codebase.md](context/codebase
 ## License
 
 コードと記事の本文は、どちらも [MIT License](LICENSE) で公開する。
+署名の輪郭（`apps/web/src/components/sign/sign.svg`）は、書体 Great Vibes から取り出したもので、SIL Open Font License 1.1 に従う。
+著作権の表示は「Copyright 2015 The Great Vibes Pro Project Authors」で、全文は [OFL.txt](apps/web/src/components/sign/OFL.txt) にある。

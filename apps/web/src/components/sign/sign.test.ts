@@ -5,7 +5,7 @@ import { signSvg } from "./sign";
 const file = readFileSync(new URL("./sign.svg", import.meta.url), "utf8");
 
 describe("sign.svg", () => {
-  it("README の形（viewBox を持つ svg と、塗った path が 1 本）である", () => {
+  it("viewBox を持つ svg と、線を持たない塗った path が 1 本である", () => {
     expect({
       svg: /^<svg\b[^>]*\bviewBox="[^"]+"/.test(file.trim()),
       paths: file.match(/<path\b/g)?.length,
