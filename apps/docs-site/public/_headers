@@ -1,4 +1,4 @@
-# noindex は、検索の結果に載せるかを決めるまで返す。frame-ancestors は、画面仕様書のモックとカタログのほかのページを埋め込ませないために返す
+# noindex は、検索の結果に載せないために返す。PRD の読み手は運営者で、draft の文書を検索に出さないためである。frame-ancestors は、画面仕様書のモックとカタログのほかのページを埋め込ませないために返す
 /*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff

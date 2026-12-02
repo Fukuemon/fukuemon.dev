@@ -72,12 +72,12 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
 - Worker は custom domain だけで開く。
   - `workers_dev` と `preview_urls` を `false` にし、`route` と `routes` を書かない。`pnpm run check:closed-urls` が、この設定と noindex を確認する。
   - ADR-0087: [custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md#2-custom-domain-だけで配信する)
+- 検索の結果に載せない。全てのパスに noindex を返す。
+  - PRD の読み手は運営者で、draft の文書を検索に出さないためである。
 - 返すレスポンスヘッダと、その理由は [context/operations.md のレスポンスヘッダ](../../context/operations.md#レスポンスヘッダ) にある。
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - `scripts/build-docs-site.mjs` と `scripts/read-docs-site-config.mjs` は、パッケージ docs-site から写したスクリプトである。整形すると、パッケージを更新するときの差分を読めない。
 
 ## Open Questions
 
-### 未解決の論点
-
-- ドキュメントサイトを検索の結果に載せるか。決めるまで、全てのパスに noindex を返す（[context/operations.md のレスポンスヘッダ](../../context/operations.md#レスポンスヘッダ)）。
+なし

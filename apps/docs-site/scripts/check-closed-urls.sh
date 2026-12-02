@@ -75,7 +75,7 @@ for key in workers_dev preview_urls; do
   fi
 done
 
-# 検索の結果に載せるかを決めるまで、noindex を返す。すべてのパスに掛かるよう、noindex がただ 1 つの /* のブロックの中にあることを確認する。
+# 検索の結果に載せないので、noindex を返す。すべてのパスに掛かるよう、noindex がただ 1 つの /* のブロックの中にあることを確認する。
 # /* が 2 つあると後のブロックのヘッダだけが返り、! X-Robots-Tag はそのパスの noindex を外す
 if ! awk '
   /^[^[:space:]#]/ { in_all = ($0 == "/*"); if (in_all) blocks++ }

@@ -55,4 +55,4 @@ flowchart LR
 
 ### 未解決の論点
 
-- `packages/ui` が、この tsconfig を `extends` せずに自分の tsconfig だけで書くか。今は `extends` を持たず、理由はどの文書にも無い。
+- `packages/ui` を、この tsconfig の `extends` にそろえる: [#369](https://github.com/Fukuemon/fukuemon.dev/issues/369)
