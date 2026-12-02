@@ -5,11 +5,17 @@ export type { LoadPhase, WorkerSqlDatabase } from "./database";
 /** PGlite の idb:// の DB を、IndexedDB に置く名前。PGlite は、DB をマウントするパスを名前にする。 */
 const indexedDbName = (storageName: string) => `/pglite/${storageName}`;
 
+export const DELETE_BLOCKED =
+  "ほかのタブが同じ DB を開いているので、DB を消せませんでした。ほかのタブを閉じてから、もう一度試してください";
+
+/** IndexedDB の DB を消す。ほかのタブが DB を開いていて止められたときは、DELETE_BLOCKED で失敗する。 */
 function deleteIndexedDb(storageName: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.deleteDatabase(indexedDbName(storageName));
     request.addEventListener("success", () => resolve());
     request.addEventListener("error", () => reject(request.error ?? new Error("DB を消せない")));
+    // limit: IndexedDB は、止められた削除の要求を取り消せない。ほかのタブが DB を閉じた後に、DB が消える
+    request.addEventListener("blocked", () => reject(new Error(DELETE_BLOCKED)));
   });
 }
 
