@@ -12,15 +12,18 @@ export type SqlError = { message: string; code?: string; position?: number };
 
 export type SqlResult = {
   fields: readonly string[];
+  /** 列ごとの Postgres の型の OID。fields と同じ順に並ぶ。 */
+  fieldTypes: readonly number[];
   rows: readonly (readonly unknown[])[];
   affectedRows: number;
   totalRows: number;
   truncated: boolean;
 };
 
+/** inTransaction は、SQL のペインの実行の後に、そのペインが開いたトランザクションが続いているときだけ true である。 */
 export type SqlResponse =
-  | { results: readonly SqlResult[]; ms: number }
-  | { error: SqlError; ms: number };
+  | { results: readonly SqlResult[]; ms: number; inTransaction?: boolean }
+  | { error: SqlError; ms: number; inTransaction?: boolean };
 
 /** SQL を受け取って実行する DB。run は、SQL の失敗でも DB が止まっているときでも失敗せず、error を持つ値を返す。 */
 export type SqlDatabase = {
@@ -62,6 +65,7 @@ export async function runSql(
         const rows = result.rows as unknown as unknown[][];
         return {
           fields: result.fields.map((field) => field.name),
+          fieldTypes: result.fields.map((field) => field.dataTypeID),
           rows: rows.length > MAX_ROWS ? rows.slice(0, MAX_ROWS) : rows,
           affectedRows: result.rowCount ?? 0,
           totalRows: rows.length,
