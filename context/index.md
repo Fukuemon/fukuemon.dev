@@ -24,5 +24,5 @@
 - [スライド](../docs/design/features/slides/DesignDoc.md) — スライドのエディタのパスと画面、テーマとテンプレートの一覧、packages/slides の関数、保存と書き出し、公開するスライドのビルドとページ送り、記事への埋め込みの書き方（draft）
 - [基盤](../infra/DesignDoc.md) — Cloudflare の基盤を Terraform で持つ単位の目的、範囲、bootstrap と本体の分け方、deploy と apply の流れ、state backend の制約
 - [Content Model](../packages/content-model/DesignDoc.md) — 記事とシリーズの schema、安定した識別子 contentId、シリーズの構造のチェック、相互参照のグラフ、ContentRef を持つパッケージの目的、範囲、構成、制約
-- [挿絵](../packages/ui/src/art/DesignDoc.md) — 挿絵を置く場所、版画風の挿絵の図柄と版の仕様、色と濃さのトークン、動きの層、生成器と ArtBand の使い方
+- [挿絵](../packages/ui/src/art/DesignDoc.md) — 挿絵を置く場所、版画風の図柄の生成器から ArtBand までの構成、色と動きと読み上げの制約
 - [デザインシステム（packages/ui）](../packages/ui/DesignDoc.md) — 自前の値のトークンの層とテーマ、コードと HTTP の流れの色、Base と Case のコンポーネントの範囲、Storybook のカタログ、DADS から外れる点

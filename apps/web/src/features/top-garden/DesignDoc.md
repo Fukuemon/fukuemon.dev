@@ -32,7 +32,7 @@ verified_commit: unverified
 持たないもの。
 
 - 背景の薄墨の絵の表示。`apps/web/src/components/ink-background/` が持つ。生成のコードの `ink/ink-background.ts` はここに置く。
-- 版画風の挿絵の版の仕様。[挿絵の Design Doc](../../../../../packages/ui/src/art/DesignDoc.md) が持つ。
+- 版画風の図柄と、それを描く `ArtBand`。[挿絵の Design Doc](../../../../../packages/ui/src/art/DesignDoc.md) が持つ。
 - 紙と墨の色のトークン。[デザインシステム（packages/ui）の Design Doc](../../../../../packages/ui/DesignDoc.md) が持つ。
 - プロフィールの値。`apps/web/src/data/profile.ts` が持つ。
 
