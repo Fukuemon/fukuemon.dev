@@ -13,7 +13,7 @@ verified_commit: unverified
 ## Purpose
 
 `@fukuemon/config` は、workspace の package が共有する tsconfig を 1 か所に置く。  
-package ごとに設定を複製すると、型のチェックの強さが package ごとにずれるためである。  
+新しい package は、設定を複製せずにこの tsconfig を参照する（[context/tech-stack.md](../../context/tech-stack.md)）。  
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
 ## Scope
@@ -30,15 +30,16 @@ package ごとに設定を複製すると、型のチェックの強さが packa
 
 ## Structure and Flow
 
-次の図は、tsconfig を `extends` する側を示す。
+次の図は、tsconfig を `extends` する側と、しない側を示す。
 
 ```mermaid
 flowchart LR
     base["packages/config/<br/>tsconfig/base.json"]
-    pkgs["packages/ の package と<br/>apps/playground"]
+    pkgs["packages/ の package（ui を除く）と<br/>apps/playground"]
     e2e["apps/web/e2e"]
     web["apps/web"]
     astro["astro/tsconfigs/strict"]
+    ui["packages/ui<br/>自分の tsconfig だけで書く"]
     pkgs -->|"extends"| base
     e2e -->|"extends"| base
     web -->|"extends"| astro
@@ -46,11 +47,13 @@ flowchart LR
 
 ## Constraints
 
-- このパッケージは、どこにも依存しない。tsconfig を `extends` するための `devDependencies` の `@fukuemon/config` は、どの package も持ってよい。
-  - 依存の規約は [context/codebase.md](../../context/codebase.md#dependency-rules) にある。
-- `apps/web` は、Astro の型を使うので、`astro/tsconfigs/strict` を `extends` する。サイトの E2E（`apps/web/e2e/`）は、この tsconfig から外し、`@fukuemon/config` を `extends` する。
-- `packages/e2e` と `apps/web/e2e` の tsconfig は、`noUncheckedIndexedAccess` を外す。スキルの写しの字幕の関数が、添字で読んだ値をそのまま使うためである。
+- 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
+  - このパッケージは、どこにも依存しない。
+  - tsconfig を `extends` するための `devDependencies` の `@fukuemon/config` は、どの package も持ってよい。
+- `packages/e2e` と `apps/web/e2e` が `noUncheckedIndexedAccess` を外す理由は、[context/conventions.md](../../context/conventions.md) にある。
 
 ## Open Questions
 
-なし
+### 未解決の論点
+
+- `packages/ui` が、この tsconfig を `extends` せずに自分の tsconfig だけで書くか。今は `extends` を持たず、理由はどの文書にも無い。

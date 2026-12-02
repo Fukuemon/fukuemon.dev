@@ -1,6 +1,7 @@
 # @fukuemon/config
 
 workspace の package が共有する tsconfig を持つ。
+構成と制約は [Design Doc](DesignDoc.md) にある。
 
 ## 使い方
 

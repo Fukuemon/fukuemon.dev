@@ -48,18 +48,18 @@ flowchart LR
         specs["tests/specs/"]
         oxlint["oxlint.e2e.json"]
     end
-    pw --> config
-    specs --> caption
+    pw -->|"配信のポート、録画の設定"| config
+    specs -->|"字幕の表示"| caption
     oxlint -->|"jsPlugins"| lint
 ```
 
 ## Constraints
 
 - このパッケージは、workspace のどの package にも依存しない。
+  - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - 字幕の関数と lint の規則は、スキル playwright-capture と setup-e2e-lint の写しである。
   - `caption.ts` は、カタログの `packages/ui/e2e/fixtures/caption.ts` と同じ写しで、直したときは両方を直す。
-- Oxlint の設定のファイルの名前を `.oxlintrc.json` にしない。ルートの Oxlint が入れ子の設定として読み、E2E のファイルにルートの規則を当てなくなるためである。
-- Playwright の worker は config を読み直すので、`previewPort` は最初に選んだポートを `PREVIEW_PORT` に残し、worker に同じポートを使わせる。
+- lint の規則に渡す値と、Oxlint の設定のファイルの名前の制約は、[E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
 
 ## Open Questions
 

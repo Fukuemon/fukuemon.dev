@@ -16,7 +16,7 @@ import { articleSchema, seriesSchema } from "@fukuemon/content-model";
 - 相互参照のグラフを組む関数には、下書きを含む全ての記事を渡す。
 - 公開する関数と型は `src/index.ts` が並べる。
 
-記事の書き方と、著者が守る不変条件は [context/domain/content.md](../../context/domain/content.md) にある。
+記事の書き方は [context/conventions.md の「記事の本文」](../../context/conventions.md#記事の本文) に、著者が守る不変条件は [context/domain/content.md](../../context/domain/content.md) にある。
 
 ## テスト
 
