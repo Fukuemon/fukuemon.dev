@@ -5,7 +5,7 @@ import remarkRehype from "remark-rehype";
 import type { Element, Root } from "hast";
 import type { PlaygroundProject, PlaygroundTool } from "@fukuemon/playground-project";
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
-import { isNodeEmbed, rehypePlayground } from "./rehype-playground";
+import { isCodeEmbed, rehypePlayground } from "./rehype-playground";
 
 const ORIGIN = "https://play.example";
 const ARTICLE = "/site/articles/series-a/intro.md";
@@ -48,7 +48,7 @@ const embed = (tool: PlaygroundTool, title: string, name: string): Element => ({
     className: ["playground-embed"],
     dataPlaygroundEmbed: "",
     dataPlaygroundTool: tool,
-    dataPlaygroundSrc: `${ORIGIN}/${tool}/?project=intro/${name}`,
+    dataPlaygroundSrc: `${ORIGIN}/code/?runtimes=${tool}&project=intro/${name}`,
     dataPlaygroundTitle: title,
   },
   children: [
@@ -96,14 +96,12 @@ describe("実行環境の埋め込みの置き換え", () => {
     expect(() => run(md, { x: "sql" }, opts)).toThrow(message);
   });
 
-  it("SQL のツールだけの記事には、別の origin の画像を置ける", () => {
-    expect(() =>
-      run(`![a](https://cdn.example/a.png)\n\n${fence("x")}`, { x: "sql" }),
-    ).not.toThrow();
+  it("Node と SQL の実行環境を、同じ記事に埋め込める", () => {
+    expect(() => run(`${fence("x")}\n\n${fence("y")}`, { x: "node", y: "sql" })).not.toThrow();
   });
 });
 
-describe("Node の実行環境を埋め込む記事のチェック", () => {
+describe("コードの実行環境を埋め込む記事のチェック", () => {
   it.each([
     ["Markdown の画像", "![a](https://cdn.example/a.png)", "https://cdn.example/a.png"],
     [
@@ -126,6 +124,12 @@ describe("Node の実行環境を埋め込む記事のチェック", () => {
     expect(() => run(`${html}\n\n${fence("x")}`, { x: "node" })).toThrow(url);
   });
 
+  it("SQL の実行環境だけを埋め込む記事でも、別の origin の画像があると失敗する", () => {
+    expect(() => run(`![a](https://cdn.example/a.png)\n\n${fence("x")}`, { x: "sql" })).toThrow(
+      "https://cdn.example/a.png",
+    );
+  });
+
   it("同じ origin の画像は置ける", () => {
     expect(() =>
       run(`![a](/figures/a.svg)\n\n<img srcset="/a.png 1x, /b.png 2x">\n\n${fence("x")}`, {
@@ -133,15 +137,9 @@ describe("Node の実行環境を埋め込む記事のチェック", () => {
       }),
     ).not.toThrow();
   });
-
-  it("SQL か Go のツールを一緒に埋め込むと失敗する", () => {
-    expect(() => run(`${fence("x")}\n\n${fence("y")}`, { x: "node", y: "go" })).toThrow(
-      "SQL か Go のツールを、同じ記事に埋め込めない",
-    );
-  });
 });
 
-describe("Node の実行環境を埋め込む要素の判定", () => {
+describe("コードの実行環境を埋め込む要素の判定", () => {
   const paragraph: Element = {
     type: "element",
     tagName: "p",
@@ -151,9 +149,9 @@ describe("Node の実行環境を埋め込む要素の判定", () => {
 
   it.each([
     ["Node の埋め込み", embed("node", "Node の実行環境", "x"), true],
-    ["SQL の埋め込み", embed("sql", "SQL のツール", "x"), false],
+    ["SQL の埋め込み", embed("sql", "SQL のツール", "x"), true],
     ["埋め込みの印の無い要素", paragraph, false],
   ] as const)("%s を %s にする", (_, el, expected) => {
-    expect(isNodeEmbed(el)).toBe(expected);
+    expect(isCodeEmbed(el)).toBe(expected);
   });
 });

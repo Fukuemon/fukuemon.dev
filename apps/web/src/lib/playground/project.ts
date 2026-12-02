@@ -21,9 +21,9 @@ export const projectDir = (articlePath: string, name: string) =>
 /** 実行環境を埋め込むコードフェンスの言語 */
 export const PLAYGROUND_LANG = "playground";
 
-/** 記事の iframe の URL。クエリには埋め込みの ID だけを書く (ADR-0049) */
+/** 記事の iframe の URL。埋め込みの設定の tool を runtimes に写す (ADR-0046 の Decision 2、ADR-0049) */
 export const embedUrl = (origin: string, tool: PlaygroundTool, id: string) =>
-  `${origin}/${tool}/?project=${id}`;
+  `${origin}/code/?runtimes=${tool}&project=${id}`;
 
 /**
  * プロジェクトのファイルのパスを並べる。全てのファイルを公開の JSON に入れるので、

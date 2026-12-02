@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
-  findNodeEmbedPages,
+  findCodeEmbedPages,
   isolationHeaders,
   pagePath,
   playgroundIsolationHeaders,
@@ -25,8 +25,8 @@ const HANDWRITTEN = "/*\n  X-Content-Type-Options: nosniff\n";
 const rule = (path: string) =>
   `${path}\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n`;
 
-describe("Node の実行環境を埋め込むページを集める", () => {
-  it("Node の実行環境を埋め込むページだけを集め、SQL だけと埋め込まないページと、属性を本文に書いただけのページを除く", () => {
+describe("コードの実行環境を埋め込むページを集める", () => {
+  it("Node か SQL の実行環境を埋め込むページを集め、埋め込まないページと、属性を本文に書いただけのページを除く", () => {
     const dir = dist({
       "articles/node/index.html": NODE,
       "articles/s/node2/index.html": `${SQL}${NODE}`,
@@ -36,7 +36,11 @@ describe("Node の実行環境を埋め込むページを集める", () => {
         '<p><code>data-playground-embed data-playground-tool="node"</code></p>',
       "playground-projects/a/b.json": NODE,
     });
-    expect(findNodeEmbedPages(dir)).toStrictEqual(["/articles/node/", "/articles/s/node2/"]);
+    expect(findCodeEmbedPages(dir)).toStrictEqual([
+      "/articles/node/",
+      "/articles/s/node2/",
+      "/articles/sql/",
+    ]);
   });
 
   it.each([
@@ -73,13 +77,13 @@ describe("ビルドの最後に _headers に足す", () => {
     return readFileSync(join(dir, "_headers"), "utf8");
   };
 
-  it("手書きの規則を残したまま、末尾に Node の実行環境を埋め込むページの規則を足す", () => {
+  it("手書きの規則を残したまま、末尾にコードの実行環境を埋め込むページの規則を足す", () => {
     const dir = dist({ _headers: HANDWRITTEN, "a/index.html": NODE });
     expect(runHook(dir)).toBe(`${HANDWRITTEN}\n${rule("/a")}\n${rule("/a/")}`);
   });
 
-  it("Node の実行環境を埋め込むページが無いときは、_headers を変えない", () => {
-    const dir = dist({ _headers: HANDWRITTEN, "a/index.html": SQL });
+  it("コードの実行環境を埋め込むページが無いときは、_headers を変えない", () => {
+    const dir = dist({ _headers: HANDWRITTEN, "a/index.html": "<p>本文</p>" });
     expect(runHook(dir)).toBe(HANDWRITTEN);
   });
 

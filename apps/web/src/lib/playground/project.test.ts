@@ -125,9 +125,12 @@ describe("埋め込みの名前と URL", () => {
     );
   });
 
-  it("iframe の URL のクエリには、埋め込みの ID だけを書く", () => {
-    expect(embedUrl("https://play.example", "node", "a/b")).toBe(
-      "https://play.example/node/?project=a/b",
-    );
-  });
+  it.each(["node", "sql"] as const)(
+    "iframe の URL は、%s を runtimes に写した /code/ にする",
+    (tool) => {
+      expect(embedUrl("https://play.example", tool, "a/b")).toBe(
+        `https://play.example/code/?runtimes=${tool}&project=a/b`,
+      );
+    },
+  );
 });
