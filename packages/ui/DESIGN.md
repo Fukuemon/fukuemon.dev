@@ -115,7 +115,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 例外: 薄墨の背景の霞は、止め方を 1 か所に置き、画面のコードに設定ごとの条件を書かない規則の例外にする。霞は `html[data-motion="on"]` のセレクタの中でだけ動かす。JavaScript が動かないときに霞を止めるには、`data-motion` が付かないことを条件にする必要があるためである。表示の設定でアニメーションをオフにしたときは、テーマ変数のファイルの止め方でも止まる（ADR-0082）。
   - 例外: スクロールに合わせた動きのうち、`scroll-fade-end` だけは残す。`scroll-fade-end` は右に続きがあることを知らせる印で、途中の濃さを出さず、右端まで送ったときに一度に消える。
   - 確認: レビューで、テーマ変数のファイルの止め方を見る。
-  - 確認: 動きを減らす設定で描画した画面を調べるテストは、`packages/e2e/tests/specs/` の次の 2 つ。
+  - 確認: 動きを減らす設定で描画した画面を調べるテストは、`apps/web/e2e/tests/specs/` の次の 2 つ。
     - `articles/scroll-box-fade.e2e.ts`。記事 `article-elements/body-and-figure` を開くので、本文を変えるときは、spec が見る語を残す。
     - `settings/site-settings.e2e.ts`
 - `PLAYGROUND-ONLY`: コードを動かす画面だけの面、角丸、高さの条件を、コードを動かす画面と、そのコンポーネントの外で使わない。対象は、`surface-ground`、`surface-pane`、`surface-pane-subtle`、`rounded-pane`、`rounded-sheet`、`rounded-control-compact`、`short:` である。`packages/ui` の Base では、`density="compact"` か `size="XS"` のときだけ使う。例外として、コードを動かす画面だけで使う `PageLoading` は、`density` と `size` によらず、覆いの面に `surface-pane` を使う。同じく、コードを動かす画面だけで使う `Select` は、`density` によらず、欄の面に `surface-pane` を使う。

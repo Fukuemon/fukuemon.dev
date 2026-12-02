@@ -10,11 +10,11 @@ status: draft
 ## Test Tool
 
 E2E は Playwright（`@playwright/test`）で書く。
-`context/project.yml` の `e2e.dir` は `packages/e2e` である。
-層のディレクトリ（`specs/`、`selectors/`、`widgets/`、`fixtures/`）は、`packages/e2e/tests/` の下に置く。
+`context/project.yml` の `e2e.dir` は `apps/web/e2e` である。
+層のディレクトリ（`specs/`、`selectors/`、`widgets/`、`fixtures/`）は、`apps/web/e2e/tests/` の下に置く。
 カタログの E2E は `packages/ui/e2e/` に置く。lint の規則は当てないが、spec の名前は同じく `*.e2e.ts` にする。
 要素は testid（`getByTestId`）で拾い、確認は `expect(locator)` の自動の待ちに任せる。
-画面の文字を比べるときは、`packages/e2e/tests/fixtures/` の定数（記事の題は `articles.ts`、プレイグラウンドのツールは `playground.ts`）を、確認の両側に渡す。
+画面の文字を比べるときは、`apps/web/e2e/tests/fixtures/` の定数（記事の題は `articles.ts`、プレイグラウンドのツールは `playground.ts`）を、確認の両側に渡す。
 値を読んでから比べない。
 
 ## Test IDs
@@ -49,59 +49,60 @@ testid は、アプリのコンポーネント（`apps/web/src/features/articles
 - testid は、`apps/web/src/features/top-garden/` の `SiteSettingsPopover.astro` と `SiteSettingsButton.tsx` に付ける。
 - 開く前に設定を保存した状態にするときは、`tests/widgets/actions/preset-settings.ts` の `presetSettings` を使う。
 
-testid を付けられない要素は、`packages/e2e/tests/selectors/` にまとめる。
+testid を付けられない要素は、`apps/web/e2e/tests/selectors/` にまとめる。
 記事の本文の表、図、コードブロックは Markdown の変換が作る要素なので、`selectors/article-body.ts` で指す。
 庭の `main` の中のセクションのように、複数の要素をまとめて拾う指し方は、`selectors/garden.ts` に置く。
 
 ## Lint Rule Options
 
 規則は `packages/e2e/lint/e2e-authoring-rule.mjs` にあり、`packages/e2e/lint/oxlint-plugin.mjs` が Oxlint の plugin に包む。どちらもスキル setup-e2e-lint の規則を写したものである。
-Oxlint の設定は `packages/e2e/oxlint.e2e.json` で、`packages/e2e/tests/**/*.ts` だけに当てる。
-ファイルの名前を `.oxlintrc.json` にしない。ルートの Oxlint が入れ子の設定として読み、`packages/e2e` のファイルにルートの `oxlint.config.ts` の規則を当てなくなるためである。
+Oxlint の設定は、サイトの E2E が `apps/web/e2e/oxlint.e2e.json`、共有の層が `packages/e2e/oxlint.e2e.json` で、それぞれの `tests/**/*.ts` だけに当てる。
+ファイルの名前を `.oxlintrc.json` にしない。ルートの Oxlint が入れ子の設定として読み、E2E のファイルにルートの `oxlint.config.ts` の規則を当てなくなるためである。
 渡す値は、`testsDir` と `fixedWaitAllowedFiles` の 2 つである。
-`testsDir` は `"tests"`、`fixedWaitAllowedFiles` は `["tests/fixtures/caption.ts", "tests/fixtures/delay-response.ts"]` である。
+サイトの E2E は `apps/web` で流すので、`testsDir` は `"e2e/tests"`、`fixedWaitAllowedFiles` は `["e2e/tests/fixtures/delay-response.ts"]` である。
+共有の層は、`testsDir` は `"tests"`、`fixedWaitAllowedFiles` は `["tests/fixtures/caption.ts"]` である。
 規則は spec を `*.e2e.ts` の名前で見分けるので、spec はこの名前にする。
 
 ```sh
-pnpm --filter @fukuemon/e2e lint
+pnpm run lint:e2e
 ```
 
 `pnpm run check` は、ルートの `lint:e2e` で同じ lint を流す。
 
 ## Running Tests
 
-### packages/e2e のサイトの E2E
+### apps/web/e2e のサイトの E2E
 
-`packages/e2e` の E2E は、ビルドした `apps/web/dist/` を `astro preview` で配信して実行し、dev server を対象にしない。
+サイトの E2E は、ビルドした `apps/web/dist/` を `astro preview` で配信して実行し、dev server を対象にしない。
 先に `apps/web` をビルドする。
 
 ```sh
 pnpm --filter @fukuemon/web run build
-pnpm --filter @fukuemon/e2e test
+pnpm --filter @fukuemon/web e2e
 ```
 
 - 配信のポートは、実行のたびに空きポートを選ぶ。`PREVIEW_PORT` で決められる。`BASE_URL` を渡したときは、配信を立てない。
-- project は `chromium` と `garden` である。`pnpm --filter @fukuemon/e2e test` は `chromium` だけを流し、`garden` は `pnpm --filter @fukuemon/e2e test:garden` で流す。
+- project は `chromium` と `garden` である。`pnpm --filter @fukuemon/web e2e` は `chromium` だけを流し、`garden` は `pnpm --filter @fukuemon/web e2e:garden` で流す。
   - `chromium` は `tests/specs/garden/` 以外の spec を流す。記事のページの表と図とコードブロックの枠の spec（`scroll-box-fade.e2e.ts`）と、コピーの吹き出しの spec（`code-copy-feedback.e2e.ts`）もここで流す。いずれも `tests/specs/articles/` にある。
-- 型のチェックは `pnpm --filter @fukuemon/e2e typecheck` で流す。
+- 型のチェックは `pnpm --filter @fukuemon/web typecheck` で流す。`astro check` の後に、`e2e/tsconfig.json` で E2E を調べる。
 - ルートの `pnpm run test:e2e` は、サイトの E2E の後に、カタログの Show code の E2E（`pnpm --filter @fukuemon/ui e2e`）を流す。
   - カタログの E2E は、config が Storybook をビルドしてポート 6126 で配信する。そのポートが使用中なら、起動が失敗する。
 - CI は `.github/workflows/e2e.yml` が、pull request だけで `pnpm run test:e2e` を流す。develop への push では流さない。
 - `pnpm run check` は、E2E の lint と、トップの庭の E2E（`test:garden`）を流す。サイトのほかの E2E は流さない。
 
-エビデンスを撮る config は `packages/e2e/playwright.capture.config.ts` である。
+エビデンスを撮る config は `apps/web/e2e/playwright.capture.config.ts` である。録画の設定は、`packages/e2e/config.ts` の `captureConfig` にある。
 字幕の関数は `packages/e2e/tests/fixtures/caption.ts` にある。
-出力は `packages/e2e/tests/evidence/` にでき、Git で追跡しない。
+出力は `apps/web/e2e/tests/evidence/` にでき、Git で追跡しない。
 
 ```sh
-pnpm --filter @fukuemon/e2e capture
-node .claude/skills/playwright-capture/scripts/collect.mjs packages/e2e/tests/evidence/.playwright/改修後.json packages/e2e/tests/evidence
+pnpm --filter @fukuemon/web capture
+node .claude/skills/playwright-capture/scripts/collect.mjs apps/web/e2e/tests/evidence/.playwright/改修後.json apps/web/e2e/tests/evidence
 ```
 
 ### トップの庭の E2E
 
-`packages/e2e/tests/specs/garden/` の spec は、ビルドした `apps/web/dist/` を `astro preview` で配信して実行する。
-config は `packages/e2e/playwright.config.ts` の project `garden` である。
+`apps/web/e2e/tests/specs/garden/` の spec は、ビルドした `apps/web/dist/` を `astro preview` で配信して実行する。
+config は `apps/web/e2e/playwright.config.ts` の project `garden` である。
 この spec にも、E2E の lint の規則が掛かる。
 CI では、`pnpm run check` がビルドの後に実行する。
 ローカル環境では、ビルドしてから次を実行する。
@@ -123,7 +124,7 @@ pnpm run test:garden
   - project `garden` は、`expect` の待ちを 45 秒にする。カメラが行き先に着くまでの待ちが、デフォルトの 5 秒を超えるためである。
   - `page.clock` を使うと、ページの `requestAnimationFrame` は 16ms のタイマーに替わり、画面にフレームが出るのを待たない。本物の `requestAnimationFrame` を待つときは、`tests/widgets/waits/presented-frames.ts` の `waitForPresentedFrames` を使う。
   - カメラの移動の動きを確認しない庭の spec は、アニメーションをオフにした設定で開いてから移る。オフのカメラは 1 フレームで行き先に着く。
-- 基準のスナップショットは、`packages/e2e/tests/specs/garden/__screenshots__/<spec のファイル名>/` に、Linux で作った 1 枚だけを置く。
+- 基準のスナップショットは、`apps/web/e2e/tests/specs/garden/__screenshots__/<spec のファイル名>/` に、Linux で作った 1 枚だけを置く。
   - 比べるときは、違うピクセルを全体の 1% まで許す（`maxDiffPixelRatio`）。
   - 合否は CI の Linux で決める。
     本文はシステムフォントで描くので、macOS の chromium で実行すると、庭の上の字の差で 1% を超えることがある。
@@ -138,9 +139,9 @@ pnpm run test:garden
 ```sh
 pnpm run build
 python3 -m http.server 4400 --bind 127.0.0.1 --directory apps/web/dist
-docker run --rm --platform linux/amd64 --ipc=host -v "$PWD":/work -w /work/packages/e2e \
+docker run --rm --platform linux/amd64 --ipc=host -v "$PWD":/work -w /work/apps/web \
   -e BASE_URL=http://host.docker.internal:4400 mcr.microsoft.com/playwright:v1.64.1-noble \
-  node node_modules/@playwright/test/cli.js test --project garden --update-snapshots
+  node node_modules/@playwright/test/cli.js test -c e2e/playwright.config.ts --project garden --update-snapshots
 ```
 
 `python3 -m http.server` は別のターミナルで実行し、作り直した後に止める。
