@@ -59,16 +59,26 @@ function RowsTable({ result }: { result: SqlResult }) {
         <Table.Header>
           <Table.Row>
             {range.columns.map((column) => (
-              <Table.HeaderCell key={column.key}>{column.name}</Table.HeaderCell>
+              <Table.HeaderCell align={column.numeric ? "end" : "start"} key={column.key}>
+                {column.name}
+              </Table.HeaderCell>
             ))}
           </Table.Row>
         </Table.Header>
         <Table.Body>
           {range.rows.map((row) => (
             <Table.Row key={row.key}>
-              {row.cells.map((cell) => (
-                <Table.Cell key={cell.key}>
-                  <span className="font-mono whitespace-pre">{cell.text}</span>
+              {row.cells.map((cell, column) => (
+                <Table.Cell align={range.columns[column]?.numeric ? "end" : "start"} key={cell.key}>
+                  <span
+                    className={
+                      cell.isNull
+                        ? "font-mono whitespace-pre text-text-secondary italic"
+                        : "font-mono whitespace-pre"
+                    }
+                  >
+                    {cell.text}
+                  </span>
                 </Table.Cell>
               ))}
             </Table.Row>

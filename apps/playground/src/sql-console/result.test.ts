@@ -38,13 +38,14 @@ describe("pageRange", () => {
 });
 
 describe("tablePage", () => {
-  it("1 ページの行を、結果の中の位置の key と、表に出す文字列にする", () => {
+  it("1 ページの行を、結果の中の位置の key と、表に出す文字列と、数の列か NULL かの印にする", () => {
     const result = {
       fields: ["a", "a"],
+      fieldTypes: [23, 25],
       rows: [
         [1, null],
         [2, "x"],
-        [3, "y"],
+        [3, null],
       ],
       affectedRows: 3,
       totalRows: 3,
@@ -56,15 +57,15 @@ describe("tablePage", () => {
       start: 2,
       end: 3,
       columns: [
-        { key: "c0", name: "a" },
-        { key: "c1", name: "a" },
+        { key: "c0", name: "a", numeric: true },
+        { key: "c1", name: "a", numeric: false },
       ],
       rows: [
         {
           key: "r2",
           cells: [
-            { key: "r2c0", text: "3" },
-            { key: "r2c1", text: "y" },
+            { key: "r2c0", text: "3", isNull: false },
+            { key: "r2c1", text: "NULL", isNull: true },
           ],
         },
       ],

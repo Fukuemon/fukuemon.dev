@@ -32,45 +32,46 @@ export { isEmbedId };
 
 export const projectUrl = (embedId: string) => `${SITE_ORIGIN}/playground-projects/${embedId}.json`;
 
-/** 埋め込みの ID のプロジェクトの JSON を取得し、schema とツールの種類を確かめる。 */
-export async function fetchProject<T extends PlaygroundTool>(
+/** 埋め込みの ID のプロジェクトの JSON を取得し、schema を確かめる。ツールの種類は問わない。画面が、runtimes と合わせて開けるかを決める。 */
+export async function fetchProject(
   embedId: string,
-  tool: T,
   fetchJson: typeof fetch = fetch,
-): Promise<ProjectLoad<T>> {
+): Promise<ProjectLoad<PlaygroundTool>> {
   const failed = { kind: "failed", embedId } as const;
   if (!isEmbedId(embedId)) return failed;
   try {
     const response = await fetchJson(projectUrl(embedId));
     if (!response.ok) return failed;
     const parsed = playgroundProjectSchema.safeParse(await response.json());
-    if (!parsed.success || parsed.data.tool !== tool) return failed;
-    return {
-      kind: "opened",
-      project: parsed.data as Extract<PlaygroundProject, { tool: T }>,
-      embedId,
-    };
+    if (!parsed.success) return failed;
+    return { kind: "opened", project: parsed.data, embedId };
   } catch {
     return failed;
   }
 }
 
 /**
- * ページの URL のクエリの `project` から、開くプロジェクトを決める。`project` が無いときは、デフォルトのプロジェクトを開く。
- * React の use に渡すので、同じ埋め込みの ID には、同じ Promise を返す。
+ * ページの URL のクエリの `project` から、開くプロジェクトを決める。`project` が無いときは、defaultProject が返すデフォルトのプロジェクトを開く。
+ * React の use に渡すので、同じ埋め込みの ID と同じデフォルトのプロジェクトには、同じ Promise を返す。
  */
-export function createProjectLoader<T extends PlaygroundTool>(
-  tool: T,
-  defaultProject: Extract<PlaygroundProject, { tool: T }>,
+export function createProjectLoader(
+  defaultProject: (search: string) => PlaygroundProject,
   fetchJson: typeof fetch = fetch,
 ) {
-  const opened = Promise.resolve<ProjectLoad<T>>({ kind: "opened", project: defaultProject });
-  const loads = new Map<string, Promise<ProjectLoad<T>>>();
-  return (search: string): Promise<ProjectLoad<T>> => {
+  const loads = new Map<string | PlaygroundProject, Promise<ProjectLoad<PlaygroundTool>>>();
+  const keyOf = (search: string) => {
     const embedId = new URLSearchParams(search).get("project");
-    if (embedId === null) return opened;
-    const load = loads.get(embedId) ?? fetchProject(embedId, tool, fetchJson);
-    loads.set(embedId, load);
-    return load;
+    if (embedId !== null) return { key: embedId, load: () => fetchProject(embedId, fetchJson) };
+    const project = defaultProject(search);
+    return {
+      key: project,
+      load: () => Promise.resolve<ProjectLoad<PlaygroundTool>>({ kind: "opened", project }),
+    };
+  };
+  return (search: string): Promise<ProjectLoad<PlaygroundTool>> => {
+    const { key, load } = keyOf(search);
+    const loaded = loads.get(key) ?? load();
+    loads.set(key, loaded);
+    return loaded;
   };
 }

@@ -20,7 +20,7 @@ export type SqlConsoleProps = {
   status: Store<DatabaseStatus>;
   /** DB が止まったときに、止まった理由の後に出す、復帰の案内。 */
   stoppedHint?: string;
-  /** 実行のボタンの文。ほかの「実行する」のボタンと同じページに置くときに替える。 */
+  /** 実行のボタンの文。 */
   runLabel?: string;
   /** 実行のボタンの見た目。同じ画面にほかの主のボタンがあるときは secondary にする（PRIMARY-ACTION-ONE）。 */
   runVariant?: "primary" | "secondary";
@@ -46,6 +46,8 @@ export type SqlConsoleProps = {
   resets?: number;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
   actions?: ReactNode;
+  /** 渡すと、最後の実行がトランザクションを開いたままにしたときに、結果の上にこの文の案内を出す。 */
+  transactionHint?: string;
 };
 
 /** SQL の入力欄、実行のボタン、結果の表と実行計画。 */
@@ -56,7 +58,7 @@ export function SqlConsole({
   running,
   status,
   stoppedHint,
-  runLabel = "実行する",
+  runLabel = "SQL を実行",
   runVariant = "primary",
   fileName,
   progress,
@@ -66,6 +68,7 @@ export function SqlConsole({
   editorStates: givenStates,
   resets,
   actions,
+  transactionHint,
 }: SqlConsoleProps) {
   const file = { id: fileName, label: fileName };
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot);
@@ -111,6 +114,7 @@ export function SqlConsole({
   const runRow = (
     <div className={`flex shrink-0 flex-wrap items-center ${gap}`}>
       <Button
+        data-testid="playground-code-sql-run"
         isLoading={running}
         onClick={() => void run()}
         ref={runButtonRef}
@@ -132,12 +136,18 @@ export function SqlConsole({
   const results = (
     <section
       aria-label="実行の結果"
+      data-testid="playground-code-sql-result"
       className={`flex min-w-0 flex-col ${gap} ${dense ? "min-h-0 flex-1 overflow-y-auto scroll-fade-pane" : ""}`}
     >
       {progress !== undefined && <Loading density={density} label={progress} />}
       {database.kind === "stopped" && (
         <Notice density={density} isAlert title="DB が止まりました" tone="danger">
           {database.reason}。{stoppedHint}
+        </Notice>
+      )}
+      {transactionHint !== undefined && shown?.response.inTransaction === true && (
+        <Notice density={density} title="トランザクションを開いています">
+          {transactionHint}
         </Notice>
       )}
       {shown && <ResultView key={shown.id} response={shown.response} />}

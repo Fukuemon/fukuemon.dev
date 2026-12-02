@@ -4,6 +4,9 @@ export const PAGE_SIZES = [10, 50, 100, 500] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 100;
 
+/** 右にそろえる数の型の OID。int2、int4、int8、numeric、real、double precision である。 */
+const NUMERIC_TYPES = new Set([21, 23, 20, 1700, 700, 701]);
+
 /** 結果の 1 つのセルを、表に出す文字列にする。NULL と空の文字列を見分けられるようにする。 */
 export function formatCell(value: unknown): string {
   if (value === null || value === undefined) return "NULL";
@@ -41,12 +44,20 @@ export function tablePage(result: SqlResult, pageSize: number, page: number) {
   const range = pageRange(result.rows.length, pageSize, page);
   return {
     ...range,
-    columns: result.fields.map((name, column) => ({ key: `c${column}`, name })),
+    columns: result.fields.map((name, column) => ({
+      key: `c${column}`,
+      name,
+      numeric: NUMERIC_TYPES.has(result.fieldTypes[column] ?? 0),
+    })),
     rows: result.rows.slice(range.start, range.end).map((row, offset) => {
       const key = `r${range.start + offset}`;
       return {
         key,
-        cells: row.map((value, column) => ({ key: `${key}c${column}`, text: formatCell(value) })),
+        cells: row.map((value, column) => ({
+          key: `${key}c${column}`,
+          text: formatCell(value),
+          isNull: value === null || value === undefined,
+        })),
       };
     }),
   };

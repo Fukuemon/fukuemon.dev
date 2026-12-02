@@ -56,14 +56,14 @@ function isolationHeaders(path: string): Record<string, string> {
 }
 
 describe("_headers", () => {
-  it.each(["/node/", "/node/index.html"])(
-    "Node の実行環境のパス %s に cross-origin isolation の 3 つのヘッダを返す",
+  it.each(["/code/", "/code/index.html"])(
+    "コードの実行環境のパス %s に cross-origin isolation の 3 つのヘッダを返す",
     (path) => {
       expect(isolationHeaders(path)).toStrictEqual(ISOLATION);
     },
   );
 
-  it.each(["/", "/sql/", "/go/", "/assets/node-abc.js", "/nodejs/"])(
+  it.each(["/", "/node/", "/sql/", "/go/", "/assets/code-abc.js", "/codes/"])(
     "%s に cross-origin isolation のヘッダを返さない",
     (path) => {
       expect(isolationHeaders(path)).toStrictEqual({});
@@ -83,7 +83,7 @@ describe("_headers", () => {
     "content-security-policy": "frame-ancestors 'self' https://fukuemon.dev",
   };
 
-  it.each(["/", "/node/", "/sql/", "/go/", "/assets/node-abc.js"])(
+  it.each(["/", "/code/", "/assets/code-abc.js"])(
     "%s に nosniff、Referrer-Policy、HSTS、frame-ancestors を返す",
     (path) => {
       const headers = headersFor(path);
@@ -95,12 +95,9 @@ describe("_headers", () => {
 });
 
 describe("_headers の検索エンジン向けのヘッダ", () => {
-  it.each(["/", "/node/", "/sql/", "/go/", "/assets/node-abc.js"])(
-    "%s に X-Robots-Tag を返さない",
-    (path) => {
-      expect(headersFor(path).has("x-robots-tag")).toBe(false);
-    },
-  );
+  it.each(["/", "/code/", "/assets/code-abc.js"])("%s に X-Robots-Tag を返さない", (path) => {
+    expect(headersFor(path).has("x-robots-tag")).toBe(false);
+  });
 });
 
 describe("_redirects", () => {

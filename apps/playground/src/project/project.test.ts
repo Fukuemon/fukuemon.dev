@@ -44,8 +44,8 @@ describe("isEmbedId", () => {
 });
 
 describe("fetchProject", () => {
-  it("schema に合い、ツールが同じプロジェクトを開く", async () => {
-    expect(await fetchProject("a/b", "sql", respond(sqlProject))).toStrictEqual({
+  it("schema に合うプロジェクトを、ツールを問わずに開く", async () => {
+    expect(await fetchProject("a/b", respond(sqlProject))).toStrictEqual({
       kind: "opened",
       project: sqlProject,
       embedId: "a/b",
@@ -54,7 +54,7 @@ describe("fetchProject", () => {
 
   it("埋め込みの ID の JSON の URL を取得する", async () => {
     const fetchJson = respond(sqlProject);
-    await fetchProject("a/b", "sql", fetchJson);
+    await fetchProject("a/b", fetchJson);
     expect(fetchJson.mock.calls).toStrictEqual([
       ["https://fukuemon.dev/playground-projects/a/b.json"],
     ]);
@@ -65,7 +65,6 @@ describe("fetchProject", () => {
     ["空の埋め込みの ID", "", respond(sqlProject)],
     ["404", "a/b", respond({}, { status: 404 })],
     ["schema に合わない JSON", "a/b", respond({ tool: "sql" })],
-    ["ほかのツールのプロジェクト", "a/b", respond({ ...sqlProject, tool: "go" })],
     [
       "作業ディレクトリの外を指す files のキー",
       "a/b",
@@ -78,7 +77,7 @@ describe("fetchProject", () => {
       vi.fn<typeof fetch>(async () => Promise.reject(new TypeError("offline"))),
     ],
   ])("%s は、開けなかったことにする", async (_, embedId, fetchJson) => {
-    expect(await fetchProject(embedId, "sql", fetchJson)).toStrictEqual({
+    expect(await fetchProject(embedId, fetchJson)).toStrictEqual({
       kind: "failed",
       embedId,
     });
@@ -86,7 +85,7 @@ describe("fetchProject", () => {
 
   it("形の誤った埋め込みの ID では、取得しない", async () => {
     const fetchJson = respond(sqlProject);
-    await fetchProject("a/b?x=1", "sql", fetchJson);
+    await fetchProject("a/b?x=1", fetchJson);
     expect(fetchJson).not.toHaveBeenCalled();
   });
 });
@@ -95,23 +94,38 @@ describe("createProjectLoader", () => {
   const defaultProject = { ...sqlProject, version: "default" };
 
   it("project が無いときは、デフォルトのプロジェクトを開く", async () => {
-    const load = createProjectLoader("sql", defaultProject, respond(sqlProject));
+    const load = createProjectLoader(() => defaultProject, respond(sqlProject));
     expect(await load("")).toStrictEqual({ kind: "opened", project: defaultProject });
   });
 
   it("project が空のときは、デフォルトのプロジェクトを開かない", async () => {
-    const load = createProjectLoader("sql", defaultProject, respond(sqlProject));
+    const load = createProjectLoader(() => defaultProject, respond(sqlProject));
     expect(await load("?project=")).toStrictEqual({ kind: "failed", embedId: "" });
   });
 
+  it("project が無いときは、search からデフォルトのプロジェクトを選ぶ", async () => {
+    const other = { ...sqlProject, version: "other" };
+    const load = createProjectLoader(
+      (search) => (search.includes("runtimes=sql") ? defaultProject : other),
+      respond(sqlProject),
+    );
+    expect(await load("?runtimes=sql")).toStrictEqual({ kind: "opened", project: defaultProject });
+    expect(await load("?runtimes=node")).toStrictEqual({ kind: "opened", project: other });
+  });
+
+  it("同じデフォルトのプロジェクトには、同じ Promise を返す", () => {
+    const load = createProjectLoader(() => defaultProject, respond(sqlProject));
+    expect(load("")).toBe(load("?runtimes=sql"));
+  });
+
   it("同じ埋め込みの ID には、同じ Promise を返す", () => {
-    const load = createProjectLoader("sql", defaultProject, respond(sqlProject));
+    const load = createProjectLoader(() => defaultProject, respond(sqlProject));
     expect(load("?project=a/b")).toBe(load("?project=a/b"));
   });
 
   it("同じ埋め込みの ID は、1 回だけ取得する", () => {
     const fetchJson = respond(sqlProject);
-    const load = createProjectLoader("sql", defaultProject, fetchJson);
+    const load = createProjectLoader(() => defaultProject, fetchJson);
     void load("?project=a/b");
     void load("?project=a/b");
     expect(fetchJson).toHaveBeenCalledTimes(1);
