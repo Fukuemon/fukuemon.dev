@@ -1,5 +1,5 @@
 // 最初の訪問のイントロの時刻。墨の絵の CSS（ink/InkGate.astro）と、場面のバンドル（scene/）の両方が読む。
-// 値は top-garden の Design Doc の「イントロの各段の時間」で、INK_END のほかは試作の値である。
+// INK_END のほかは試作の値である。
 
 /** 墨の絵を挿入してから、墨の線を描き始めるまで（ms）。この間に署名を書き始める */
 export const SIGN_LEAD = 600;

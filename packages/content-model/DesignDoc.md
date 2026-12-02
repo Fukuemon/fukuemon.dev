@@ -12,11 +12,11 @@ verified_commit: unverified
 
 ## Purpose
 
-Content Model は、記事を同じ一覧に載せ、シリーズにまとめ、互いを参照できるようにする。
-運営者が Markdown を 1 枚書くだけで記事が一覧とシリーズに載ること（[PRD の Success Metrics](../../docs/PRD.md#success-metrics)）を支える。
+Content Model は、記事を同じ一覧に載せ、シリーズにまとめ、互いを参照できるようにする。  
+運営者が Markdown を 1 枚書くだけで記事が一覧とシリーズに載ること（[PRD の Success Metrics](../../docs/PRD.md#success-metrics)）を支える。  
 全体の構成は [Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
-パッケージを `apps/web` から分けるのは、Astro を起動せずに単体テストでき、データソースを差し替えても使い続けられるようにするためである。
+パッケージを `apps/web` から分けるのは、Astro を起動せずに単体テストでき、データソースを差し替えても使い続けられるようにするためである。  
 ADR-0002: [Content Model の Astro からの独立](../../docs/adr/0002-content-model-independence.md)
 
 ## Scope
@@ -68,13 +68,13 @@ flowchart TD
 
 ### 読み込みのときのチェック
 
-記事の loader は、記事を読んだ後に、シリーズの構造と `order` を確認し、違反があればビルドを失敗させる。
+記事の loader は、記事を読んだ後に、シリーズの構造と `order` を確認し、違反があればビルドを失敗させる。  
 チェックをページの描画に任せると、そのページを書き出さないビルドでチェックが抜けるためである。
 
 ### グラフの構築
 
-ページが記事を読む関数は、どれも相互参照のグラフを組む関数を通る。
-グラフは、`contentId` の重複、解決できない `related`、両方向を手で書いた `related` で、ビルドを失敗させる。
+記事の一覧を読む関数は、相互参照のグラフを組む関数を通る。  
+グラフは、`contentId` の重複、解決できない `related`、両方向を手で書いた `related` で、ビルドを失敗させる。  
 グラフには、下書きを含む全ての記事を渡す。
 
 ## Constraints
@@ -82,8 +82,10 @@ flowchart TD
 - `contentId` は発行した後に変えない。ファイルを改名すると URL は変わり、`contentId` は変わらない。不変条件は [context/domain/content.md](../../context/domain/content.md) にある。
 - 記事の関係は片方向だけを書き、逆方向はグラフが導く。
   - ADR-0002: [Content Model の Astro からの独立](../../docs/adr/0002-content-model-independence.md)
+- 記事の集まりを読む関数を足すときは、グラフを組む関数を通す。通さないと、そのページだけを書き出すビルドでグラフのチェックが抜ける。
 - 解決できない参照は、警告でなく失敗にする。静的なサイトでは「関連が表示されない」形で、目視で気づけずに誤るためである。
 - グラフから下書きを除かない。下書きを指す `related` が、解決できない参照として扱われるためである。
+- `tags` を 1 つ以上必須にする。一覧の分類の列に、必ず値が入る状態を保つためである。
 - schema は、実装した形式の値だけを受け付ける。実装していない形式を受け付けると、ビルドを通った記事が表示のときに崩れるためである。
   - ADR-0030: [種別を記事の 1 つにし、構成を記事の形式で、シリーズをディレクトリで表す](../../docs/adr/0030-articles-format-and-series.md)
 - 記事とシリーズは、別の collection にする。1 つの schema にまとめると、記事の必須の項目が欠けた原稿がシリーズの schema で通るためである。

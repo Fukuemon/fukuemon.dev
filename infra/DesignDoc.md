@@ -15,10 +15,10 @@ verified_commit: unverified
 
 ## Purpose
 
-基盤は、Cloudflare の zone、Workers の custom domain、Terraform の state を置く R2 のバケットを、Terraform のコードで持つ。
+基盤は、Cloudflare の zone、Workers の custom domain、Terraform の state を置く R2 のバケットを、Terraform のコードで持つ。  
 全体の構成は [Design Doc](../docs/design/DesignDoc.md#components) にある。
 
-`infra/` をアプリから分けるのは、どこからも import されず、アプリの deploy と別の credential と承認で apply するためである。
+`infra/` をアプリから分けるのは、どこからも import されず、アプリの deploy と別の credential と承認で apply するためである。  
 ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-workers-terraform-wrangler-boundary.md)
 
 ## Scope
@@ -55,13 +55,14 @@ flowchart TD
 
 ### bootstrap と本体
 
-`infra/bootstrap/` は state を置く R2 のバケットを作り、その state は運用者の手元に置いて commit しない。
-`infra/cloudflare/` は zone と custom domain を持ち、state を bootstrap が作ったバケットに置く。
+`infra/bootstrap/` は state を置く R2 のバケットを作り、その state は運用者の手元に置いて commit しない。  
+`infra/cloudflare/` は zone と custom domain を持ち、state を bootstrap が作ったバケットに置く。  
 CI は `infra:check` で、fmt の確認、backend なしの init、validate だけを実行する。
 
 ### deploy と apply
 
-deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動のテストに頼る。
+deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動のテストに頼る。  
+deploy の workflow は 3 つの Worker ごとに 1 本あり、手でも起動できる。  
 apply の workflow は、plan と apply を分けて手で起動し、environment の承認を挟む。
 
 ## Constraints
@@ -74,6 +75,7 @@ apply の workflow は、plan と apply を分けて手で起動し、environmen
 - state の key に scope を含める。後から兄弟の state を足すときに、既存の state の名前を変えずに済む。
 - deploy 用の token は Workers Scripts の権限を持ち、custom domain の apex のレコードにも届きうる。deploy の workflow がそれを触らないのは、`wrangler deploy` の振る舞いによる。
 - `develop` に branch protection を掛けていないので、pull request を通すのは慣行で、仕組みでは強制しない。どの Worker もハンドラを持たないので、誤った変更が及ぶ範囲は静的なアセットの誤った配信に限られる。
+- Wrangler の設定ファイルは `wrangler.jsonc` にする。一部の新しい機能は JSON の形式でしか使えないためである。
 - 3 つの Worker の名前は、`wrangler.jsonc` と `vars.tf` で一致させる。`pnpm run check:worker-name` が確認する。
 
 ## Open Questions

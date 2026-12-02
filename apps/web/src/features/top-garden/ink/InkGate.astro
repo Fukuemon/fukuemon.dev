@@ -75,7 +75,7 @@ const timing = `--ink0: ${SIGN_LEAD}ms; --move0: ${INTRO.move0}ms`;
     pointer-events: none;
   }
 
-  /* 最初の訪問のイントロ（html の class intro と enter）。時刻は top-garden の Design Doc の「イントロの各段の時間」で、--ink0 と --move0 は intro-timing.ts の値 */
+  /* 最初の訪問のイントロ（html の class intro と enter）。--ink0 と --move0 は intro-timing.ts の値 */
   :global(html.intro) .ink-gate :global(.ink-svg path) {
     stroke-dasharray: 1 2;
     stroke-dashoffset: 0;

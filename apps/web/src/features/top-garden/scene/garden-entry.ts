@@ -122,7 +122,7 @@ function runIntro(garden: Garden, cards: readonly HTMLElement[]): void {
     introOn,
   );
   // 墨の線と署名の遷移は、墨の絵と署名のファイルを挿入した時点（ink-ready）から動くので、ファイルが遅く届くとその分だけ後ろにずれる。届いてから、遷移が終わるのを待つ。遷移を取れない場合に備え、ink-ready からの時刻（INK_END）も下限として待つ。
-  // 松の円の不透明度の遷移は線より後に終わるので待たない。色が差した後も、松の円は現れ続けてよい（Design Doc の「イントロの各段の時間」）。
+  // 松の円の不透明度の遷移は線より後に終わるので待たない。色が差した後も、松の円は現れ続けてよい。
   afterInk(garden, cards, introWiring.signal, (inkReadyAt) => {
     const drawing = (
       document.querySelector("[data-garden-stage] .ink-gate")?.getAnimations({ subtree: true }) ??

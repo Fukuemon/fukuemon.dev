@@ -143,7 +143,8 @@ hydrate するページはその framework のランタイムを配るので、2
 - トップ（`/`）は、端末でトップを開いたことを、`localStorage` の `fd-top-seen` に記録する。
   - `fd-top-seen` を読み書きするのは、`head` の inline script だけにする。立体の庭の場面のコードは、`html` の class `intro` を読む。
   - 例外は、Lighthouse の計測のスクリプト（`scripts/measure-top-lighthouse.mjs`）と、E2E のテスト（`apps/web/e2e/tests/widgets/actions/`）である。2 回目以降の訪問の状態を作るために、測る前のプロファイルか、ページを開く前に書く。
-  - `fd-top-seen` の意味と、`head` の inline script が `html` に書く属性と class は、`apps/web/src/features/top-garden/stage/stage.ts` にある。
+  - `fd-top-seen` の意味は、`apps/web/src/features/top-garden/stage/visit.ts` にある。
+  - `head` の inline script が `html` に書く属性と class は、`apps/web/src/features/top-garden/stage/stage.ts` にある。
 - 訪問済みの表示は、CSS の `:visited` に任せる。
 - 一覧の分類の絞り込みは URL パラメータで表す。
   - 設計不変量 8: [docs/design/DesignDoc.md](../docs/design/DesignDoc.md#設計不変量)
