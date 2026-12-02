@@ -6,8 +6,8 @@
     "コンソールのタブ": {
       "data-testid": "playground-code-panel-tab-console"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http"
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network"
     },
     "ターミナルのタブ": {
       "data-testid": "playground-code-panel-tab-terminal"
@@ -32,8 +32,8 @@
     "コンソールのタブ": {
       "data-testid": "playground-code-panel-tab-console"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http"
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network"
     },
     "ターミナルのタブ": {
       "data-testid": "playground-code-panel-tab-terminal"
@@ -65,8 +65,8 @@
       "data-testid": "playground-code-panel-tab-console",
       "data-go": "24-console.html"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http",
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network",
       "data-go": "25-http.html"
     },
     "ターミナルのタブ": {
@@ -113,8 +113,8 @@
       "data-testid": "playground-code-panel-tab-console",
       "data-go": "24-console.html"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http",
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network",
       "data-go": "25-http.html"
     },
     "ターミナルのタブ": {
@@ -163,8 +163,8 @@
       "data-testid": "playground-code-panel-tab-console",
       "data-go": "24-console.html"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http",
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network",
       "data-go": "25-http.html"
     },
     "ターミナルのタブ": {
@@ -197,8 +197,8 @@
       "data-testid": "playground-code-panel-tab-console",
       "data-go": "24-console.html"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http",
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network",
       "data-go": "25-http.html"
     },
     "ターミナルのタブ": {
@@ -245,8 +245,8 @@
     "コンソールのタブ": {
       "data-testid": "playground-code-panel-tab-console"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http"
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network"
     },
     "ターミナルのタブ": {
       "data-testid": "playground-code-panel-tab-terminal"
@@ -287,8 +287,8 @@
     "コンソールのタブ": {
       "data-testid": "playground-code-panel-tab-console"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http"
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network"
     },
     "ターミナルのタブ": {
       "data-testid": "playground-code-panel-tab-terminal"
@@ -411,7 +411,7 @@
     "コンソールの切り替え": {
       "data-go": "27-mobile-console.html"
     },
-    "HTTP の切り替え": {
+    "ネットワークの切り替え": {
       "data-go": "28-mobile-http.html"
     }
   },
@@ -507,8 +507,8 @@
     "コンソールのタブ": {
       "data-testid": "playground-code-panel-tab-console"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http",
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network",
       "data-go": "25-http.html"
     },
     "ターミナルのタブ": {
@@ -548,8 +548,8 @@
       "data-testid": "playground-code-panel-tab-console",
       "data-go": "24-console.html"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http"
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network"
     },
     "ターミナルのタブ": {
       "data-testid": "playground-code-panel-tab-terminal",
@@ -586,8 +586,8 @@
     "コンソールのタブ": {
       "data-testid": "playground-code-panel-tab-console"
     },
-    "HTTP のタブ": {
-      "data-testid": "playground-code-panel-tab-http"
+    "ネットワークのタブ": {
+      "data-testid": "playground-code-panel-tab-network"
     },
     "ターミナルのタブ": {
       "data-testid": "playground-code-panel-tab-terminal"
@@ -627,7 +627,7 @@
     "シェルの切り替え": {
       "data-go": "19-mobile-terminal.html"
     },
-    "HTTP の切り替え": {
+    "ネットワークの切り替え": {
       "data-go": "28-mobile-http.html"
     },
     "ログレベルのボタン": {
