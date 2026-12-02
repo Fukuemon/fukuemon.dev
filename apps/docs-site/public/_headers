@@ -1,4 +1,4 @@
-# noindex は、検索の結果に載せるかを決めるまで返す。frame-ancestors は、画面仕様書のモックとカタログのほかのページを埋め込ませないために返す
+# noindex は、検索の結果に載せないために返す。理由は apps/docs-site/DesignDoc.md の Constraints にある。frame-ancestors は、画面仕様書のモックとカタログのほかのページを埋め込ませないために返す
 /*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff

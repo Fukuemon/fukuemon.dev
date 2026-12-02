@@ -24,5 +24,8 @@
 - [スライド](../docs/design/features/slides/DesignDoc.md) — スライドのエディタのパスと画面、テーマとテンプレートの一覧、packages/slides の関数、保存と書き出し、公開するスライドのビルドとページ送り、記事への埋め込みの書き方（draft）
 - [基盤](../infra/DesignDoc.md) — Cloudflare の基盤を Terraform で持つ単位の目的、範囲、bootstrap と本体の分け方、deploy と apply の流れ、state backend の制約
 - [Content Model](../packages/content-model/DesignDoc.md) — 記事とシリーズの schema、安定した識別子 contentId、シリーズの構造のチェック、相互参照のグラフ、ContentRef を持つパッケージの目的、範囲、構成、制約
+- [ドキュメントサイト（apps/docs-site）](../apps/docs-site/DesignDoc.md) — 設計の文書とカタログを 1 つのサイトに並べて docs.fukuemon.dev から配信するアプリの目的、範囲、ビルドから配信までの流れ、Zensical と配信の制約
+- [共有の設定（packages/config）](../packages/config/DesignDoc.md) — workspace の package が extends する tsconfig を 1 か所に置くパッケージの目的、範囲、使う側との関係、制約
+- [E2E の共有の層（packages/e2e）](../packages/e2e/DesignDoc.md) — アプリの E2E が共有する Playwright の設定の関数、字幕の関数、E2E の lint の規則を持つパッケージの目的、範囲、使う側との関係、制約
 - [挿絵](../packages/ui/src/art/DesignDoc.md) — 挿絵を置く場所、版画風の図柄の生成器から ArtBand までの構成、色と動きと読み上げの制約
 - [デザインシステム（packages/ui）](../packages/ui/DesignDoc.md) — 自前の値のトークンの層とテーマ、コードと HTTP の流れの色、Base と Case のコンポーネントの範囲、Storybook のカタログ、DADS から外れる点

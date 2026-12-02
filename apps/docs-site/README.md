@@ -2,33 +2,7 @@
 
 設計の文書（PRD、Design Doc、ADR）を Zensical でビルドし、`packages/ui` の Storybook のカタログを `catalog/` に並べる。
 並べた出力を、`docs.fukuemon.dev` の Worker（`fukuemon-dev-docs`）から配信する。
-決めたことと理由は ADR-0087 にある。
-
-- ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md)
-
-## 構成
-
-| ファイル                                      | 持つもの                                                                                                                                                                                                                     |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `zensical.toml`（リポジトリのルート）         | サイトの名前、`docs/` の読み方、Markdown の拡張、サイトの CSS とスクリプト                                                                                                                                                   |
-| `docs/.nav.yml`                               | ナビゲーション                                                                                                                                                                                                               |
-| `context/project.yml` の `docs_site`          | 並べるもの。Zensical の出力の `site/` をルートに、Storybook の出力の `packages/ui/storybook-static/` を `catalog/` に置く                                                                                                    |
-| `scripts/build-docs-site.mjs`                 | `docs_site` のとおりに、ビルドの出力を `apps/docs-site/dist/` に並べる。パッケージ docs-site から写した                                                                                                                      |
-| `pyproject.toml` と `uv.lock`（ルート）       | Zensical と Markdown の拡張のバージョン                                                                                                                                                                                      |
-| `apps/docs-site/wrangler.jsonc`               | Worker の名前と静的アセットの置き場。`workers_dev` と `preview_urls` は `false`                                                                                                                                              |
-| `apps/docs-site/scripts/check-closed-urls.sh` | `workers_dev` と `preview_urls` が `false` であること、`route` と `routes` が無いこと、ほかに wrangler の設定ファイルが無いこと、`deploy` が `wrangler deploy` だけで `predeploy` と `postdeploy` が無いこと、noindex の確認 |
-| `apps/docs-site/public/_headers`              | レスポンスヘッダ。ビルドの後に `dist/` へコピーする。画面仕様書のモックとカタログだけ、同じ origin からの埋め込みを許す                                                                                                      |
-| `infra/cloudflare/workers_domain.tf`          | custom domain の `docs.<zone>`                                                                                                                                                                                               |
-| `.github/workflows/deploy-docs.yml`           | develop で check が通ったときの配信                                                                                                                                                                                          |
-
-- `zensical.toml` はリポジトリのルートに置く。Zensical は、設定ファイルのディレクトリの外にある `docs_dir` を読まない。
-- `pyproject.toml` と `uv.lock` もルートに置く。uv は、`zensical.toml` と同じディレクトリで依存を解決する。
-- サイトに載せる文書は、`docs/` の下（ADR のテンプレートと `adr/README.md` を除く）と、`docs/design/` のシンボリックリンクが指す Design Doc とデザインシステムの文書である。`context/` は載せない。
-- カタログは、サイトの `catalog/` に並べ、ナビゲーションの「デザインシステム」の「カタログ」から開く。
-- ナビゲーションは `docs/.nav.yml` で組む。ADR は、`adr` のディレクトリを指す項目で全てを並べる。最後の `"*"` が、`.nav.yml` に書いていない文書を並べる。
-- Design Doc とデザインシステムの文書を足すときは、`docs/.nav.yml` に足す。`docs/` の外に置く文書は、`docs/design/` にシンボリックリンクを置き、`zensical.toml` の `watch` にも足す。
-- テーマの配色は、OS の配色の設定に合わせて明るいものと暗いものを替える。トークンの CSS が、OS の設定で暗い値に替わるためである。
-- サイトの色は、`docs/stylesheets/extra.css` がデザインシステムのトークンに当てる。`docs/stylesheets/tokens.gen.css` は、`packages/ui/src/tokens/tokens.gen.css` を指すシンボリックリンクである。Zensical は `docs/` の外のファイルを読まないためである。
+構成と制約は [Design Doc](DesignDoc.md) にある。
 
 ## ビルドする
 
