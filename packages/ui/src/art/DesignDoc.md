@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: 挿絵
-description: 挿絵を置く場所、版画風の挿絵の生成器から ArtBand までの構成、色と動きと読み上げの制約
+description: 挿絵を置く場所、版画風の図柄の生成器から ArtBand までの構成、色と動きと読み上げの制約
 status: stable
 governs:
   - packages/ui/src/art/
@@ -15,12 +15,14 @@ verified_commit: unverified
 ## Purpose
 
 挿絵は、版面に足す和の感じの絵で、情報を運ばない。  
-トップには水墨の門の絵と立体の庭を置き、庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧には、画面全体に薄墨の墨の絵を敷く。  
-トークンの色で描く版画風の図柄は、カタログだけに置き、サイトのページには置かない。  
-画面のトークンとコンポーネントの全体は [デザインシステム（packages/ui）の Design Doc](../../DesignDoc.md) にある。
+トップには、水墨の門の絵と立体の庭を置く。  
+ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../../../docs/adr/0026-sumi-gate-and-garden-on-top.md)
 
-- ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../../../docs/adr/0026-sumi-gate-and-garden-on-top.md)
-- ADR-0082: [トップと記事とプレイグラウンドの一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../../../../docs/adr/0082-ink-background-as-css-mask.md)
+庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧には、画面全体に薄墨の絵を敷く。  
+トークンの色で描く版画風の図柄は、カタログだけに置き、サイトのページには置かない。  
+ADR-0082: [トップと記事とプレイグラウンドの一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../../../../docs/adr/0082-ink-background-as-css-mask.md)
+
+サイトの全体像は [全体の Design Doc](../../../../docs/design/DesignDoc.md) に、画面のトークンとコンポーネントの全体は [デザインシステム（packages/ui）の Design Doc](../../DesignDoc.md) にある。
 
 ## Scope
 
@@ -32,26 +34,24 @@ verified_commit: unverified
 
 持たないもの。
 
-- 水墨の門の絵と立体の庭と、薄墨の墨の絵を作るコード。[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) が持つ。
+- 水墨の門の絵と立体の庭と、薄墨の絵を作るコード。[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) が持つ。
 - 挿絵の濃さのトークンの値。`packages/ui/src/tokens/semantic.css` と `semantic-dark.css` が持つ。
 - 動きの規則と、トップの庭と背景の霞の例外。[全体の Design Doc の「動き」](../../../../docs/design/DesignDoc.md#動き) が持つ。
 
 ## Structure and Flow
 
-生成器が版の仕様を共有するパラメータから SVG を組み、`ArtBand` が SVG を文字列として読み込んで帯に描く。  
-次の図は、生成器から SVG、`ArtBand`、カタログまでの流れを示す。
+生成器（`pnpm run build:art`）が版の仕様を共有するパラメータから SVG を組み、`ArtBand` が SVG を文字列として読み込んで帯に描く。  
+次の図は、構成要素の間の依存の向きを示す。矢印の元が、矢印の先を書き出すか読む。
 
 ```mermaid
 flowchart LR
     gen["scripts/build-art.mjs<br/>版の仕様と図柄のパラメータ"]
     svg["packages/ui/src/art/<br/>図柄ごとの版の層と動きの層の SVG"]
-    band["base/ArtBand<br/>版の層と動きの層を重ねた帯"]
+    band["packages/ui/src/base/ArtBand/<br/>版の層と動きの層を重ねた帯"]
     catalog["カタログ"]
-    check["pnpm run check:art"]
-    gen -->|"書き出す"| svg
+    gen -->|"書き出す（build:art）<br/>中身と比べる（check:art）"| svg
     band -->|"?raw で読む"| svg
-    catalog --> band
-    check -->|"書き出すはずの中身と比べる"| svg
+    catalog -->|"図柄と置き方を渡す"| band
 ```
 
 図柄は 3 つある。  
@@ -60,12 +60,20 @@ flowchart LR
 
 ## Constraints
 
-- 版画風の図柄は、文字の色（`--fd-color-text`）と面の色（`--fd-color-surface`）の 2 色だけで塗り、濃さは層ごとの不透明度のトークン（`--fd-art-*`）で決める。テーマを替えると、色と濃さが一緒に替わる。SVG に色の値を書かない。
-- SVG を手で直さない。生成器を直して書き出し、一緒にコミットする。`pnpm run check:art` が、生成物とのずれを `pnpm run check` で止める。
+- 版画風の図柄は、文字の色（`--fd-color-text`）と面の色（`--fd-color-surface`）の 2 色だけで塗り、SVG に色の値を書かない。
+  - テーマを替えると、色が一緒に替わる。
+  - 霞の山並みと月と松の濃さは、層ごとの不透明度のトークン（`--fd-art-*`）で決め、テーマごとに替わる。
+  - 青海波の濃さは、段ごとの不透明度を SVG に数値で書き、テーマで替わらない。
+- SVG を手で直さず、生成器を直して書き出し、一緒にコミットする。
+  - `pnpm run check` の中の `pnpm run check:art` が、生成器の出力と食い違う SVG を止める。
+- SVG は、帯の高さに関わらず下端を保つよう、下端に合わせて断ち落とす（`preserveAspectRatio="xMidYMax slice"`）。
 - 動きの層は、読み込んだ直後に 1 回だけ濃度を上げて出て、5 秒を超えない。位置は動かさない。
+  - 5 秒は、WCAG 2.2.2 の止める手段が要らない長さである。
 - 挿絵は装飾なので、`ArtBand` は `aria-hidden="true"` を持ち、SVG に読み上げの名前を付けない。
 - 挿絵は、記事の本文、コードを動かす画面、フッターには置かない。
-- `ArtBand` は子の要素を受け取らないので、帯の中に文字を置けない。文字を重ねるときは、帯の外に霞と文字を重ねる。
+  - ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../../../docs/adr/0026-sumi-gate-and-garden-on-top.md)
+- `ArtBand` は子の要素を受け取らないので、帯の中に文字を置けない。
+  - 文字を重ねるときは、帯の外に霞と文字を重ねる。
 
 ## Open Questions
 
