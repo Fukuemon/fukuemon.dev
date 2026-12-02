@@ -96,10 +96,12 @@ apps/playground/
     ai-operations/        AI のエージェントからの操作の許可のスイッチ、登録、確認、記録
 
 packages/
-  sql-runtime/src/        SqlDatabase の型、結果とエラーの形、PGlite で SQL を実行して結果の形にする関数、PGlite を Web Worker で動かす実装
-  node-runtime/src/       NodeRuntime の型、bootNodeRuntime、store、記録の行を抜き出す処理、標準入出力で SqlDatabase を実装する処理
+  sql-runtime/src/        SqlDatabase と WireProtocolDatabase の型、結果とエラーの形、PGlite で SQL を実行して結果の形にする関数、PGlite を Web Worker で動かす実装
+  node-runtime/src/       NodeRuntime の型、bootNodeRuntime、store、記録の行を抜き出す処理
     webcontainer/         @webcontainer/api を import する実装。WebContainers に依る処理
-    guest/                実行環境の中の Node とプレビューのページが動かすファイル（preload、プレビューに入れるスクリプト、DB のプロセスのスクリプト、DB のプロセスの依存を書く db-package.json、標準入出力の形式）
+    guest/                実行環境の中の Node とプレビューのページが動かすファイル（preload、プレビューに入れるスクリプト）
+  runtime-bridge/src/     実行環境を登録する口と、Node のコードと PGlite のつなぎ
+    relay/                実行環境の中の Node が動かす DB の中継のスクリプトと、中継の行の形式
   go-runtime/src/         GoRunner の型、import のパスと、テストを持つ package を求める関数
     worker/               Yaegi を Web Worker で動かす GoRunner の実装、Web Worker の fetch を差し替える処理
   go-runtime/go/          WASM にする Go のコード。Yaegi で訪問者のファイルを実行する処理
@@ -110,29 +112,32 @@ packages/
   - スライドのエディタのディレクトリ（`slides/`）と、`@fukuemon/slides` への import の向きは、[スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。Oxlint は、`slides/` も、ツールのページの間の import を止める対象にする。
 - `code-editor/` は、Node の実行環境のページ（`src/node/`）、スライドのエディタのページ（`src/slides/`）、Go を動かすツールのページ（`src/go/`）、`sql-console/` が共有する。`code-editor/` は、ツールのページのディレクトリと、`documents/` を import しない。
 - `layout/` は、3 つのツールのページのディレクトリと `sql-console/` が共有する。`layout/` は、React のほかに何も import しない。
-- 実行環境の処理は、実行環境ごとの 3 つの package に置く。package は、型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
+- 実行環境の処理は、実行環境ごとの 3 つの package に置き、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置く。package は、型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
   - `@fukuemon/sql-runtime`（`packages/sql-runtime`）: PGlite で SQL を実行する処理。
-  - `@fukuemon/node-runtime`（`packages/node-runtime`）: Node の実行環境の処理。`@fukuemon/sql-runtime` に依存する。
+  - `@fukuemon/node-runtime`（`packages/node-runtime`）: Node の実行環境の処理。
   - `@fukuemon/go-runtime`（`packages/go-runtime`）: Go のコードを実行する処理。
-  - 3 つの package は、`@fukuemon/ui`、`@fukuemon/playground-project`、React に依存しない。`@fukuemon/sql-runtime` と `@fukuemon/go-runtime` は、workspace のどの package にも依存しない。
+  - `@fukuemon/runtime-bridge`（`packages/runtime-bridge`）: 実行環境を登録する口と、Node のコードと PGlite のつなぎ。`@fukuemon/node-runtime` と `@fukuemon/sql-runtime` に依存する。
+  - 4 つの package は、`@fukuemon/ui`、`@fukuemon/playground-project`、React に依存しない。`@fukuemon/sql-runtime`、`@fukuemon/node-runtime`、`@fukuemon/go-runtime` は、workspace のどの package にも依存しない。
   - package は、ほかの package と同じく、`exports` でソースのファイルを指す。ビルドは、`apps/playground` の Vite が行う。`@fukuemon/go-runtime` の WASM だけは、package の `build` の script がビルドする（[Go](#go)）。
-- この文書では、`node-runtime/` は `packages/node-runtime/src/` を、`webcontainer/` と `guest/` はその下のディレクトリを指す。
-- `@fukuemon/sql-runtime` は、エントリーポイントを 3 つに分ける。
-  - 型と、PGlite で SQL を実行して結果の形にする関数。このエントリーポイントは、PGlite から型だけを import する。関数はブラウザと Node の両方で動くので、このエントリーポイントは DOM と Worker の API を使わない。`Store` の型も、このエントリーポイントに置く。
-  - PGlite を Web Worker で動かす、`SqlDatabase` の実装。SQL だけを動かすツールが使う。
-  - `withLosslessJson`。`json` と `jsonb` のセルを文字列のまま持つ PGlite にする。このエントリーポイントは、PGlite を値で import する。import してよいのは、Web Worker のスクリプト（`worker/worker.ts`）と、`guest/` の DB のプロセスのスクリプトだけである。メインスレッドのコードは import しない。
+- この文書では、`node-runtime/` は `packages/node-runtime/src/` を、`webcontainer/` と `guest/` はその下のディレクトリを指す。`runtime-bridge/` は `packages/runtime-bridge/src/` を、`relay/` はその下のディレクトリを指す。
+- `@fukuemon/sql-runtime` は、エントリーポイントを 2 つに分ける。
+  - 型と、PGlite で SQL を実行して結果の形にする関数。このエントリーポイントは、PGlite から型だけを import する。このエントリーポイントは DOM と Worker の API を使わない。`Store` の型も、このエントリーポイントに置く。
+  - PGlite を Web Worker で動かす、`SqlDatabase` と `WireProtocolDatabase` の実装。`json` と `jsonb` のセルを文字列のまま持つ PGlite にする処理（`withLosslessJson`）は、Web Worker のスクリプト（`worker/worker.ts`）だけが使う。
 - プロジェクトの JSON と、`playground.json` の型と schema は、`packages/playground-project`（`@fukuemon/playground-project`）に置く。`apps/web` のビルドと、`project/` が使う。
 - `guest/` のファイルは、ツールのページではなく、実行環境の中の Node か、プレビューのページで動く。tsconfig と lint の対象を、ツールのページのコードと分ける。
   - 実行環境の中の Node で動くファイルは、`webcontainer/` が中身を文字列として読み込み、実行環境に書く。
   - プレビューに入れるスクリプト（`guest/preview-console.cjs`）は、`node-runtime/` の直下が中身を文字列として読み込み、`previewScript` で `webcontainer/` に渡す。
   - 値の木に写す処理（`guest/console-value.cjs`）は、preload とプレビューに入れるスクリプトが共有する。`webcontainer/` と `node-runtime/` の直下の両方が、中身を文字列として読み込む。
-- `guest/` の `db-package.json` は、DB のプロセスの依存（PGlite、`pglite-socket`）のバージョンを、範囲ではなく 1 つの値で書く。`webcontainer/` は、このファイルを実行環境の中の `package.json` として書く。PGlite のバージョンは、`@fukuemon/sql-runtime` の依存と同じにする。`@fukuemon/node-runtime` のテストで、2 つのファイルの PGlite のバージョンを比べ、同じことを確認する。
 - `node-runtime/` の中の import の向きは、次のとおり。
   - `node-runtime/` の直下は、`webcontainer/` の `RuntimeBackend` の実装を、`bootNodeRuntime` の 1 か所だけで import する。
-  - `webcontainer/` が `node-runtime/` の直下から import するのは、型と、`backend.ts` が定義するエラークラス（`PathNotFoundError`）だけである。
-  - `guest/` は、`node-runtime/` の直下と `webcontainer/` を import しない。
-  - `node-runtime/` の直下と `webcontainer/` が `guest/` からモジュールとして値を import するのは、標準入出力の形式を書く `db-protocol.ts` だけである。このファイルはブラウザと Node の両方で読むので、どちらの API も使わない。`webcontainer/` は、ほかのファイルを文字列（`?raw`、`?bundle`）として import する。
-- Vite の plugin は、package の直下の `vite.ts` に置く。`guest/` と `vite.ts` の型は、Node の型を読む `tsconfig.node.json` で確認する。
+  - `webcontainer/` が `node-runtime/` の直下から import するのは、型、定数（`DATABASE_SOCKET_PATH`）、エラークラス（`PathNotFoundError`）だけである。
+  - `guest/` は、`node-runtime/` の直下と `webcontainer/` を import しない。`webcontainer/` は、`guest/` のファイルを文字列（`?raw`）として import する。
+  - `guest/` の型は、Node の型を読む `tsconfig.node.json` で確認する。
+- `runtime-bridge/` の中の import の向きは、次のとおり。
+  - `relay/` の中継のスクリプトは、`relay/` の外を import しない。実行環境の中の Node で動くためである。
+  - `runtime-bridge/` の直下は、中継のスクリプトを文字列（`?bundle`）として import し、中継の行の形式（`relay/protocol.ts`）をモジュールとして import する。`relay/protocol.ts` はブラウザと Node の両方で読むので、どちらに固有の API も使わない。
+  - `?bundle` の import を束ねる Vite の plugin（`runtimeScripts`）は、package の直下の `vite.ts` に置き、`@fukuemon/runtime-bridge/vite` で export する。`apps/playground` の `vite.config` と `vitest.config` は、plugin を登録するだけである。束ねた結果は、コミットしない。
+  - `relay/` の中継のスクリプトと `vite.ts` の型は、Node の型を読む `tsconfig.node.json` で確認する。
 
 次の図は、`apps/playground/src/` のディレクトリと package の、互いの間で許す import の向きを示す。矢印の無い組は、import しない。
 
@@ -147,6 +152,7 @@ flowchart TB
   runtime["@fukuemon/node-runtime"]
   database["@fukuemon/sql-runtime"]
   runner["@fukuemon/go-runtime"]
+  bridge["@fukuemon/runtime-bridge"]
   project["project"]
   workspace["workspace"]
   ui["@fukuemon/ui"]
@@ -159,12 +165,14 @@ flowchart TB
   node --> project
   node --> workspace
   node --> database
+  node --> bridge
   node --> ui
   node --> ai
   node --> layout
   ai --> ui
   sql --> console
   sql --> database
+  sql --> bridge
   sql --> project
   sql --> workspace
   sql --> ui
@@ -181,15 +189,15 @@ flowchart TB
   console --> codeeditor
   console --> ui
   console --> layout
-  runtime --> database
+  bridge --> runtime
+  bridge --> database
   workspace --> project
   project --> pp
 ```
 
-- `src/node/`、`sql-console/`、`node-runtime/` が `@fukuemon/sql-runtime` から import するのは、型だけである。`workspace/` が `project/` から import するのも、型だけである。
-  - `sql-console/` のテストだけは、`toJsonResponse` を値で import する。DB のプロセスが JSON で送ったセルと、Web Worker の実装のセルが、同じ文字列で表に出ることを確認するためである。
-  - `guest/` の DB のプロセスのスクリプトだけは、`@fukuemon/sql-runtime` の、PGlite で SQL を実行して結果の形にする関数と、`withLosslessJson` を import する。`guest/` は、PGlite を Web Worker で動かす `SqlDatabase` の実装のエントリーポイントを import しない。
-- `node-runtime/` は、`project/` を import しない。`BootOptions` は、プロジェクトの型を使わない。
+- `sql-console/` と `runtime-bridge/` が `@fukuemon/sql-runtime` から import するのは、型だけである。`workspace/` が `project/` から import するのも、型だけである。
+  - `src/node/` と `src/sql/` は、`@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値で import する。PGlite を Web Worker で動かす実装を作る関数である。
+- `node-runtime/` と `runtime-bridge/` は、`project/` を import しない。`BootOptions` は、プロジェクトの型を使わない。
 - `workspace/` と `node-runtime/` は、互いを import しない。2 つをつなぐ処理は、`src/node/` が持つ。
 - `sql-console/` は、`workspace/` を import しない。入力欄の値と、値の変更は、props で受ける。値を持ち、保存するのは、`src/node/` と `src/sql/` である。
 - `@webcontainer/api` に依存するのは、`@fukuemon/node-runtime` だけである。`apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
@@ -197,7 +205,7 @@ flowchart TB
   - `packages/node-runtime/src/webcontainer/` のほかからの、`@webcontainer/api` の import
   - `apps/playground/src/` の `node/`、`sql/`、`go/`、`drawio/`、`excalidraw/`、`slides/` の間の import
   - `apps/playground/src/ai-operations/` からの、ツールのディレクトリの import
-  - `packages/node-runtime/src/guest/` からの、`node-runtime/` の直下、`webcontainer/`、`@fukuemon/sql-runtime/worker` の import
+  - `packages/node-runtime/src/guest/` からの、`node-runtime/` の直下と `webcontainer/` の import
 
 ### NodeRuntime
 
@@ -212,7 +220,6 @@ type Store<T> = {
 type BootOptions = {
   files: Readonly<Record<string, string>>;
   database?: boolean;
-  initialSql?: string;
 };
 
 declare function bootNodeRuntime(options: BootOptions): Promise<NodeRuntime>;
@@ -242,8 +249,15 @@ type NodeRuntime = {
   ports: Store<readonly OpenPort[]>;
   httpExchanges: Store<readonly HttpRecord[]>;
   consoleEntries: Store<readonly ConsoleRecord[]>;
-  database?: SqlDatabase;
+  startScript: (name: string, source: string, args?: readonly string[]) => Promise<ScriptProcess>;
   dispose: () => Promise<void>;
+};
+
+type ScriptProcess = {
+  output: { subscribe: (onChunk: (chunk: string) => void) => () => void };
+  write: (data: string) => void;
+  kill: () => void;
+  exit: Promise<number>;
 };
 
 type ReadAllOptions = {
@@ -275,7 +289,7 @@ type OutputLog = {
 - 30 秒の判定と、作りかけのインスタンスの破棄は、`bootNodeRuntime` の中で行う。
 - `node-runtime/` が公開する起動の関数は、`bootNodeRuntime` だけである。Promise を埋め込みの ID ごとに持つ処理は、`src/node/` に置く。
 - `webcontainer/` の `spawn` が、接続先の環境変数と `NODE_OPTIONS` を組み立てて、プロセスに渡す。画面は、環境変数を渡さない。渡す値は、[実行環境が追加するファイルとプロセス](#実行環境が追加するファイルとプロセス) にある。
-- 実行環境が自分で起動するプロセス（DB のプロセス、DB の依存の `npm install`）は、`processes.list` に入れない。
+- `startScript` は、`source` を作業ディレクトリの外のファイルに書き、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が、DB の中継のスクリプトを起動するのに使う。
 - 端末のシェルは、`processes.startShell` で起動する。起動するシェルのプログラムは、`webcontainer/` が決める。画面は、シェルのプログラムの名前を持たない。
 - `start` を呼ばないコンポーネントは、`processes.get` で、プロセスの出力を読む。
 - `files.changes` は、ファイルの中身が変わったことの通知である。保存と、エディタで開いているファイルの更新に使う。
@@ -291,7 +305,7 @@ type OutputLog = {
 - `ProcessInfo` は、ID、種別、名前、状態を持つ。種別は、`processes.startShell` で起動したプロセスが `shell`、`processes.start` で起動したプロセスが `command` である。画面は、種別でシェルの数を数え、2 つ目からのシェルの名前に番号を付ける。
 - `OpenPort` は、ポート、URL、プレビューの iframe に付ける属性（`sandbox`、`allow`）を持つ。属性の値は、`webcontainer/` が決める。
 - プレビューに入れるスクリプトから `postMessage` で送られるコンソールの記録を受けて、`consoleEntries` に入れる処理は、`node-runtime/` が持つ。スクリプトの中身と、メッセージの形は、`node-runtime/` の直下が持つ。`node-runtime/` の直下は、スクリプトの中身を、`BackendBootOptions` の `previewScript` で `webcontainer/` に渡す。メッセージの origin の確認は、`webcontainer/` が行う。
-- `database` は、DB を使うプロジェクトのときだけある。DB のプロセスの状態は、`database` の `status` で公開し、`NodeRuntime` には持たせない。
+- `BootOptions` の `database` が `true` のときは、訪問者のプロセスに DB の接続先の環境変数と、終了させない preload を渡す。PGlite と DB の状態は、`NodeRuntime` に持たせない。
 - 実行環境を起動し直すときは、`src/node/` のモジュールが、古いインスタンスの `files.readAll` の結果を受け取ってから、`dispose` を呼ぶ。その結果を `BootOptions` の `files` に渡して、`bootNodeRuntime` で新しいインスタンスを作る。
   - `files.readAll` には、`exclude` に `node_modules` を、`maxBytes` に保存のときと同じ 1 MB を渡し、`limit` は渡さない。`text` が `null` のファイルは、新しいインスタンスに渡さない。
   - 保存しないファイル（`.env`、ビルドの出力、`.git`）も、新しいインスタンスに渡す。テキストとして読めないものは渡さないので、新しいインスタンスの `.git` とビルドの出力には、テキストのファイルだけが残る。
@@ -337,7 +351,7 @@ type BackendInstance = {
   previewMessages: {
     subscribe: (onMessage: (message: unknown, port: number) => void) => () => void;
   };
-  guestDirectory: string;
+  writeScript: (name: string, contents: string) => Promise<string>;
   teardown: () => Promise<void>;
 };
 
@@ -357,18 +371,19 @@ type BackendProcess = {
 - `webcontainer/` が持つ処理は、次のとおり。
   - `isSupported`: `crossOriginIsolated` の判定。
   - `boot`: WebContainers の起動、初期ファイルの書き込み、`guest/` のファイルを実行環境のディレクトリに置く処理、プレビューに入れるスクリプトの登録。スクリプトを登録できなかったときは、プレビューの記録が欠けるだけなので、起動を続ける。
-  - `spawn`: `NODE_OPTIONS` と環境変数の組み立て。`NODE_OPTIONS` は、HTTP とコンソールを記録する preload を読ませ、DB を使うときは終了させない preload を足す。`internal` が `true` のプロセスには、環境変数を渡さず、端末も付けない。`node-runtime/` の直下は、DB の依存を `npm install --prefix <guestDirectory>` で入れ、DB のプロセスを `guestDirectory` の下のスクリプトの絶対パスで起動する。
+  - `spawn`: `NODE_OPTIONS` と環境変数の組み立て。`NODE_OPTIONS` は、HTTP とコンソールを記録する preload を読ませ、DB を使うときは終了させない preload を足す。`internal` が `true` のプロセスには、環境変数を渡さず、端末も付けない。
+  - `writeScript`: `startScript` のスクリプトを、実行環境のディレクトリの下に書き、絶対パスを返す。`node-runtime/` の直下は、そのパスを `internal` の `spawn` で `node` に渡す。
   - `spawnShell`: 起動するシェルのプログラムの決定と、シェルの起動。環境変数は、`spawn` が、`internal` を指定しないプロセスに渡すのと同じ値を渡す。
   - `ports`: 待ち受けたポートの通知、`OpenPort` の `sandbox` と `allow` の値、ポートの URL を書くファイルの更新。
   - `previewMessages`: プレビューからの `postMessage` の受信と、origin の確認。
     - 待ち受けているポートの URL と同じ origin から届いたメッセージだけを、そのポートと一緒に渡す。ほかの iframe とウィンドウからのメッセージは渡さない。
     - `node-runtime/` の直下は、`ports` の store にあるポートのメッセージだけを、コンソールの記録にする。
-- `node-runtime/` の直下が持つ処理は、store、記録の行を抜き出す処理、30 秒の判定、プレビューの URL の確認、DB のプロセスの起動と、標準入出力での `SqlDatabase` の実装である。
+- `node-runtime/` の直下が持つ処理は、store、記録の行を抜き出す処理、30 秒の判定、プレビューの URL の確認、`startScript` である。
 - `node-runtime/` の直下は、`webcontainer/` が知らせたポートのうち、URL が `https:` で、ツールのページと別の origin のものだけを、`ports` の store に入れる。
   合わないポートは、プレビューのタブに出さない。
   ツールのページと同じ origin のページを、`allow-same-origin` を付けた iframe で開くと、プレビューのスクリプトがツールのページを操作できるためである。
   `webcontainer/` は、ポートの URL を書くファイルに、確認で除く前の、知らせたすべてのポートの URL を書く。
-- `guest/` のファイルと、標準入出力での `SqlDatabase` の実装は、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`webcontainer/` に加えて、この 2 つも直す。
+- `guest/` のファイルと、`@fukuemon/runtime-bridge` の DB の中継のスクリプトは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`webcontainer/` に加えて、この 2 つも直す。
 
 ### 記録を読む形
 
@@ -429,10 +444,9 @@ type BackendProcess = {
   - 時刻が 0 以上の安全な整数で、今より 1 日を超えて先でない記録だけを受ける。HTTP の記録と同じ条件である。
   - 記録は、届いた順に並べる。プロセスとプレビューをまたいで、時刻の順に並べ直さない。
   - 届いた記録は、1 フレームごとに（`requestAnimationFrame`）まとめて store に入れる。1 件ごとに入れると、表示中の全ての行の再描画とレイアウトが、1 件ごとに起きるためである。
-- プレフィックスは、HTTP の記録が `@@fd:http `、コンソールの記録が `@@fd:console `、DB のプロセスの応答が `@@fd:sql ` である。見分ける処理は、`node-runtime/` の直下の `record-lines.ts` に置く。端末に出すプロセスの記録の行（HTTP とコンソール）と、DB のプロセスの応答の行は、別のプロセスの出力に出るので、別の処理で読む。
+- プレフィックスは、HTTP の記録が `@@fd:http `、コンソールの記録が `@@fd:console ` である。見分ける処理は、`node-runtime/` の直下の `record-lines.ts` に置く。DB の中継の行（`@@fd:pg `）は、端末に出さない中継のプロセスの出力に出るので、`@fukuemon/runtime-bridge` が読む（[SQL](#sql)）。
   - ADR-0054: [HTTP の流れとコンソールを preload とプレビューのスクリプトで記録し、記録の行は端末に出さない](../../docs/adr/0054-record-http-and-console-with-prefixed-lines.md)
 - 出力のチャンクは、記録の行の途中で切れて届くことがある。行を抜き出す処理（`record-lines.ts`）は、プレフィックスから改行までがそろうまで、その部分を端末に渡さない。チャンクの末尾がプレフィックスの先頭の数文字で終わるときは、続きを 50 ms 待ち、続きが来なければ端末に渡す。端末で打った `@` のような文字が、次の入力まで出なくならないようにするためである。プレフィックスから 4 MB を超えても改行が来ないときは、記録の行でないとみなして端末に渡す。プロセスが終わったときは、手元の出力を端末に渡す。プロセスの終わりが、最後の出力より先に届くかは確認していない。
-- DB のプロセスの出力は、端末に出さない。`record-lines.ts` は、端末に出さないプロセスのための、もう 1 つの行を抜き出す処理を持ち、DB のプロセスの応答の行は、こちらで読む。応答の行は 10 MB を超えることがあるので、長さの上限と 50 ms の保留を置かず、届いたチャンクだけで改行を探す。頭の無い行は捨てる。
 - HTTP の記録を取る preload（`guest/http-trace.cjs`）は、次のことを行う。
   - `http.Server` の `emit` を包み、`request` のたびに、メソッド、URL（パスとクエリ）、リクエストとレスポンスのヘッダ、本文、ステータスコード、受けた時刻、所要時間を 1 行に書く。時刻は `Date.now()` で取る。WebContainers では、`performance.timeOrigin` がプロセスごとにずれ、プロセスをまたいで比べられないためである。同じミリ秒に受けた記録は、届いた順に並ぶ。訪問者のコードが同じリクエストで `request` を出し直したときは、2 回記録しない。`listening` のときは、待ち受けたポートを 1 行に書く。
   - リクエストの本文は、`data` の購読を足さずに、`emit` を包んで、訪問者の処理が読んだ分を写す。購読を足すと、訪問者の処理より先に本文が流れ出るためである。
@@ -499,7 +513,7 @@ flowchart TB
 ```
 
 - Context は 2 つで、`src/node/` に定義する。
-  - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、「実行環境を起動し直す」の関数と、起動し直している間かどうかの値（`busy` の store）も一緒に渡す。ペインは、Promise を `use` で読み、ペインごとの `Suspense` で起動を待つ。値が変わるのは、実行環境を起動し直すときだけである。
+  - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、「実行環境を起動し直す」の関数と、起動し直している間かどうかの値（`busy` の store）と、DB を使うプロジェクトのページの PGlite（`SqlDatabase`）も一緒に渡す。ペインは、Promise を `use` で読み、ペインごとの `Suspense` で起動を待つ。値が変わるのは、実行環境を起動し直すときだけである。
   - 画面の選択の状態を渡す Context。選んだファイル、開いているタブ、選んだ端末のタブ、選んだプレビューのポート、選んだ HTTP のやり取り、下のペインのタブを持つ。状態は、`NodePage` がプロジェクトを読んだ後に描く `NodeLayout` が、`useReducer` で持つ。
 - Context は、`<Context>` を provider として書き、`use(Context)` で読む。
 - ツリーをまたぐ通知（`CustomEvent`）と、状態管理のライブラリは使わない。
@@ -514,10 +528,9 @@ flowchart TB
   - 配置が `wide` と狭い配置の間で替わると、`SqlPane` を作り直す。`narrow` と `short` の間では作り直さない。
     - 入力欄の SQL と、元に戻す履歴とカーソルは残る。SQL は `src/node/` のモジュールが、履歴とカーソルは `NodeLayout` の入れ物が持つためである。
     - 実行の結果は消える。`sql-console/` のコンポーネントが持つためである。訪問者は、もう一度実行して結果を出す。
-  - `SqlPane` は、`NodeRuntime` の `database` の `status` と `run`、`useTransition` から得た実行中かどうかの値、入力欄の値を、`sql-console/` のコンポーネントに渡す。
+  - `SqlPane` は、Context のページの PGlite の `status` と `run`、`useTransition` から得た実行中かどうかの値、入力欄の値を、`sql-console/` のコンポーネントに渡す。
   - SQL だけを動かすツールは、`src/sql/` の React の外のモジュールが持つ、SQL を実行する関数と、実行中かどうかの値を渡す。画面の実行のボタンと、AI からの操作の `sql_run_query` は、同じ関数を呼ぶ。
   - SQL だけを動かすツールは、`sql-console/` のコンポーネントの省略できる props で、もう 1 つの値を渡す。AI からの操作が、時間の上限で DB を初期の状態に戻したかどうかを表す値である。値は、`src/sql/` のモジュールが持つ。`sql-console/` のコンポーネントは、値が戻したことを示すときに、DB を初期の状態に戻したことを出す。`SqlPane` は、渡さない。
-  - 「実行環境を起動し直す」の関数は、起動の Promise を持つ `src/node/` のモジュールが公開する。`SqlPane` は、この関数と、起動し直している間かどうかを、`sql-console/` のコンポーネントの、省略できる props で渡す。SQL だけを動かすツールは、渡さない。
 - `Suspense` の境界は、ペインごとに置く。fallback は、同じ Case に、`state` の `pending` を渡したものにする。待ちの印は、ペインの外の `Suspense` が `PageLoading` で出す。プロジェクトの読み込みと起動の待ちは続けて起きるので、境界が別の 2 つの `Suspense` にも、`PageLoading` に同じ文を渡す。
 - `use` に渡す Promise は、React の外のモジュールが、埋め込みの ID ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `project/` が持つ。`src/node/` と `src/sql/` のモジュールは、プロジェクトの JSON と、`workspace/` から読んだ、保存してあるファイルを、1 つにまとめた Promise を持つ。ページは、まとめた Promise を `use` で読む。起動の Promise は `src/node/` が持つ。Go を動かすツールでは、`src/go/` のモジュールが、プロジェクトの JSON と保存したファイルを読んだ後のモジュールの Promise を、1 つにまとめて持つ。実行環境を起動し直すときは、`src/node/` が、起動の Promise を新しいものに替える。
 - タブで切り替えるペイン（端末、コンソール、HTTP の一覧、プレビュー）は、`Activity` で包む。隠している間の記録は、store が持つ。
@@ -532,7 +545,7 @@ SQL だけを動かすツールのページは、次のとおり組む。
 - `src/sql/` の React の外のモジュールが、埋め込みの ID ごとに 1 つの `SqlSession` を作る。`SqlSession` は、次のものを持つ。
   - 入力欄の SQL を持つ store と、値を変える関数。初期値は、プロジェクトの `files` の、`open` のファイルの中身である。
   - 実行中かどうかの store。
-  - `SqlDatabase` を Web Worker で動かす実装（`@fukuemon/sql-runtime`）と、PGlite の読み込みを始める関数。
+  - `SqlDatabase` を Web Worker で動かす実装（`@fukuemon/sql-runtime`）と、PGlite の読み込みを始める関数。`SqlSession` は、この実装を `@fukuemon/runtime-bridge` に `sql` として登録する。SQL だけを動かすツールは Node の実行環境を登録しないので、つなぎは張らない。
   - 実行する関数。`SqlDatabase` の `run` を呼び、`SqlResponse` を返す。呼んでから返すまで、実行中かどうかの値を実行中にする。
   - 実行する関数を実行中に呼んだときは、実行せずに `error` を持つ値を返す。
 - 同じモジュールが、ページの URL のクエリからプロジェクトを読み、埋め込みの ID の `SqlSession` を返す関数を持つ。ページは、この関数の Promise を `use` で読む。
@@ -601,15 +614,15 @@ ADR-0049: [記事の埋め込みの初期ファイルと設定を、`apps/web` �
 
 JSON は、次の値を持つ。
 
-| キー         | 中身                                                | 使うツール    |
-| ------------ | --------------------------------------------------- | ------------- |
-| `tool`       | ツールの種類。`node`、`sql`、`go` のどれか          | 全て          |
-| `version`    | 初期ファイルの中身から求めたハッシュ                | 全て          |
-| `files`      | ファイルのパスと中身                                | 全て          |
-| `open`       | 最初に開くファイルのパス                            | 全て          |
-| `start`      | 起動のコマンドの一覧                                | `node`        |
-| `database`   | `true` のときに、実行環境が DB のプロセスを起動する | `node`        |
-| `initialSql` | 初期データの SQL                                    | `node`、`sql` |
+| キー         | 中身                                                                              | 使うツール    |
+| ------------ | --------------------------------------------------------------------------------- | ------------- |
+| `tool`       | ツールの種類。`node`、`sql`、`go` のどれか                                        | 全て          |
+| `version`    | 初期ファイルの中身から求めたハッシュ                                              | 全て          |
+| `files`      | ファイルのパスと中身                                                              | 全て          |
+| `open`       | 最初に開くファイルのパス                                                          | 全て          |
+| `start`      | 起動のコマンドの一覧                                                              | `node`        |
+| `database`   | `true` のときに、ページが PGlite を持ち、実行環境が DB の中継のプロセスを起動する | `node`        |
+| `initialSql` | 初期データの SQL                                                                  | `node`、`sql` |
 
 - `start` は、`{ command, args, name }` の配列である。`src/node/` が、1 つの要素を、1 回の `processes.start(command, args, { name })` に渡す。コマンドの文字列を、引数に分ける処理は持たない。
 
@@ -620,6 +633,7 @@ ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB 
 
 - キーは、ツールの名前と、埋め込みの ID の組である。デフォルトのプロジェクトは、固定のキーを使う。
 - SQL だけを動かすツールは、入力欄の SQL を保存する。Go を動かすツールは、ファイルを保存する。
+- DB を使うプロジェクトの Node の実行環境は、DB の中身も、埋め込みの ID ごとに IndexedDB に保存する。保存の仕方は [SQL](#sql) にある。
 - SQL だけを動かすツールのレコードは、入力欄の SQL、保存した時刻、初期ファイルのバージョンを持つ。入力欄の SQL を変えると、レコードを丸ごと置き換える。
 - `workspace/` の `createSaver` は、保存の途中に来たレコードのうち、最新の 1 件だけを、保存が終わった後に書く。Node の実行環境と SQL だけを動かすツールは、`createSaver` で保存する。
 - `workspace/` は、保存してあるレコードを消す `clear` を持つ。`createSaver` の `clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。消す前に待っていた保存が、消した後にレコードを書き戻さないようにするためである。
@@ -706,7 +720,7 @@ sequenceDiagram
   alt JSON を読めない、埋め込みの ID に当たるプロジェクトが無い
     P-->>V: エラーと、一覧へのリンクを表示する
   else 読めた
-    P->>R: bootNodeRuntime（ファイル、DB を使うか、初期データの SQL）
+    P->>R: bootNodeRuntime（ファイル、DB を使うか）
     alt 起動が失敗する、30 秒で終わらない、crossOriginIsolated が false
       R-->>P: 失敗
       P-->>V: 初期ファイルを読み取り専用で出し、理由を表示する
@@ -731,9 +745,8 @@ sequenceDiagram
 ```
 
 - 図の `NodePage` の手順のうち、`bootNodeRuntime` の呼び出し、`npm install`、起動のコマンドの実行は、起動の Promise を持つ `src/node/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
-- `bootNodeRuntime` は、DB を使うプロジェクトのときに、DB のプロセスの依存を入れ、DB のプロセスを起動し、初期データの SQL を実行してから、Promise を解決する。30 秒は、`bootNodeRuntime` を呼んでから、Promise が解決するまでの時間で判定する。
-- 30 秒で終わらないときは、`bootNodeRuntime` が、作りかけのインスタンスを破棄してから、Promise を失敗させる。
-- DB の依存の `npm install` が失敗したときは、Promise を失敗させる。`BootError` の `cause` の Error の `cause` に、`npm install` の出力から端末の制御の文字（`\r`、CSI、OSC、ほかの C0 の制御の文字）とスピナーの文字を除き、末尾の 4096 文字を入れる。画面の文は、ほかの起動の失敗と同じにする。原因は、ブラウザのコンソールで読む。
+- 30 秒は、`bootNodeRuntime` を呼んでから、Promise が解決するまでの時間で判定する。30 秒で終わらないときは、`bootNodeRuntime` が、作りかけのインスタンスを破棄してから、Promise を失敗させる。
+- DB を使うプロジェクトでは、`src/node/` のモジュールが、起動した `NodeRuntime` を `@fukuemon/runtime-bridge` に登録する。`@fukuemon/runtime-bridge` が DB の中継のプロセスを起動し、`src/node/` は、中継が待ち受けてから起動のコマンドを実行する（[SQL](#sql)）。
 - 起動が失敗したときは、端末とプレビューのペインに、動かせない理由と、対応するブラウザを出す。
 - `npm install` が 0 でない終了コードで終了したときは、起動のコマンドを実行しない。端末に、`npm install` の出力が残る。
 - 起動のコマンドが複数あるときは、`start` の順に起動する。前のコマンドの終了を待たない。
@@ -748,11 +761,11 @@ sequenceDiagram
 - 実行のボタンと、「起動し直す」と「初期の状態に戻す」のボタンは、Go を動かすツールと同じく、ページのヘッダに並べる。ボタンは右に寄せ、実行のボタンを右端に固定する。ヘッダが折り返したときも右に寄せる。「初期の状態に戻す」は、保存したファイルがあるときに左に出す。「初期の状態に戻す」が出たときに、ほかのボタンの位置がずれないようにするためである。起動し直している間は、ボタンを押せず、「起動し直す」に待ちの印を出す。
 - ボタンは、Go を動かすツールと同じく `Button` の `size="S"` にする。ページのヘッダの要素は 2px の角のままにする（ADR-0073）。埋め込みのときは、ヘッダに見出しを出さず、ボタンだけを出す。
   - ADR-0062: [コードを動かす画面だけ、文字を 12px と 13px まで、押せる領域を 24×24 CSS px まで小さくする](../../docs/adr/0062-dense-text-and-targets-in-playground.md)
-- DB のプロセスが終了したとき以外で、起動の後に実行環境が動かなくなったときは、訪問者が、「実行環境を起動し直す」の操作で起動し直す。画面は、実行環境の全体の状態を表示しない。
+- 起動の後に実行環境が動かなくなったときは、訪問者が、「実行環境を起動し直す」の操作で起動し直す。画面は、実行環境の全体の状態を表示しない。
 
 ### 実行環境が追加するファイルとプロセス
 
-- 実行環境は、preload、DB のプロセスのスクリプトと依存、待ち受けたポートの URL を書くファイルを、`/tmp` の下の、実行環境のディレクトリに置く。
+- 実行環境は、preload、`startScript` のスクリプト（DB の中継のスクリプト）、待ち受けたポートの URL を書くファイルを、`/tmp` の下の、実行環境のディレクトリに置く。DB の中継のプロセスは、`/tmp/.s.PGSQL.5432` で待ち受ける。
 - ファイルを置く処理と、環境変数の組み立ては、`webcontainer/` が持つ。
 - `webcontainer/` は、`start` で起動するプロセスと、シェルの環境変数に、次の値を渡す。実行環境の外にファイルを書くために `webcontainer/` が `spawn` を通さずに起動する `node` には、これらの値を渡さない。
   - `NODE_OPTIONS`: preload ごとの `--require <絶対パス>`。HTTP の流れとコンソールを記録する preload は、どのプロジェクトでも追加する。Unix ドメインソケットに接続している間はプロセスを終了させない preload は、DB を使うプロジェクトのときだけ追加する。
@@ -760,23 +773,33 @@ sequenceDiagram
   - DB を使うプロジェクトのときは、`PGHOST`、`PGUSER`、`PGDATABASE`、`DATABASE_URL`。
 - 待ち受けたポートの URL を書くファイルは、`/tmp/fukuemon-playground/ports.json` である。中身は、ポートの番号をキー、URL を値にした 1 行の JSON（`{"3000":"https://..."}`）で、ポートが開くか閉じるたびに書き直す。ポートが 1 つも無いときは `{}` である。
   - `webcontainer/` は、このファイルを、実行環境の中の Node で書く。書く中身を環境変数で渡す。WebContainers は、改行を含む環境変数の値を最初の行で切るので、中身を base64 の 1 行にして渡す。
-- `public/_headers` は、Cloudflare でだけ働く。`apps/playground` の `vite.config` は、`vp dev` と `vp preview` でも、`/node/` に同じ isolation のヘッダを返す。
+- DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。
+  - `/node/` のページは、COEP を返さない Web Worker のスクリプトを読まず、DB が起動しない。
+  - DB の Web Worker は `/sql/` のページと共有するので、`/sql/` のページから読むときも COEP を返す。
+  - ビルドは、`sql-runtime` の Web Worker の出力の名前を `pglite-worker-<hash>.js` に固定する。ほかの Web Worker の名前は変えない。
+  - ADR-0034: [Web Worker のスクリプトに COEP を返す](../../docs/adr/0034-playground-origin-and-embedding.md#2-プレイグラウンドでヘッダを返すパス)
+- `public/_headers` は、Cloudflare でだけ働く。`apps/playground` の `vite.config` は、`vp dev` と `vp preview` でも、`/node/` と DB の Web Worker のスクリプトに同じヘッダを返す。
 
 ### SQL
 
 SQL の画面（`sql-console/`）は、SQL を実行する関数を props で受ける。  
 この関数に SQL を渡し、結果を表示する。  
 SQL を実行する関数は、`SqlDatabase` の `run` を呼ぶ。  
-`SqlDatabase` の実装は 2 つである。
-
-- SQL だけを動かすツール: Web Worker で動かす PGlite（`@fukuemon/sql-runtime`）。ツールのページのメインスレッドでは、SQL を実行しない。
-- DB を使うプロジェクトの Node の実行環境: DB のプロセスの標準入出力（`node-runtime/`）。
+`SqlDatabase` の実装は、Web Worker で動かす PGlite（`@fukuemon/sql-runtime`）の 1 つである。SQL だけを動かすツールと、DB を使うプロジェクトの Node の実行環境が使う。ツールのページのメインスレッドでは、SQL を実行しない。  
+Node のコードは、同じ PGlite に、`WireProtocolDatabase` で Postgres のワイヤプロトコルのメッセージを送る。
 
 ```ts
 type SqlDatabase = {
   status: Store<DatabaseStatus>;
   run: (sql: string) => Promise<SqlResponse>;
 };
+
+type WireProtocolDatabase = {
+  exchange: (connection: string, message: Uint8Array) => Promise<WireResponse>;
+  close: (connection: string) => void;
+};
+
+type WireResponse = { message: Uint8Array } | { error: SqlError };
 
 type DatabaseStatus = { kind: "ready" } | { kind: "stopped"; reason: string };
 
@@ -794,7 +817,7 @@ type SqlResult = {
 ```
 
 - 複数の文を 1 回で渡したときは、`results` に、文ごとの結果が入る。SQL の画面は、最後の文の結果を表示する。
-  - Web Worker で動かす実装と DB のプロセスは、最後の文のほかの結果の `rows` を空にしてから送る。`fields`、`affectedRows`、`totalRows` は残す。
+  - Web Worker で動かす実装は、最後の文のほかの結果の `rows` を空にしてから送る。`fields`、`affectedRows`、`totalRows` は残す。
 - 1 つの文が失敗したときは、全部を取り消す。SQL の画面は、エラーと、全部を取り消したことを表示する。
   - 失敗したときは、`ROLLBACK` を流す。SQL の中の `BEGIN` で始めたトランザクションが失敗したまま残ると、次の SQL が全て失敗するためである。
   - 前の実行で `BEGIN` を流し、開いたままのトランザクションも、この `ROLLBACK` で取り消す。`ROLLBACK` も失敗したときは、元のエラーを返す。
@@ -807,38 +830,65 @@ type SqlResult = {
   - SQL の画面は、訪問者が書いた文を書き換えて実行し直さない。`EXPLAIN ANALYZE` は文を実際に実行するので、書き換えて 2 回実行すると、`INSERT` のような文も 2 回実行されるためである。
   - 実行計画のツリーは、使うのが `sql-console/` だけなので、`packages/ui` に置かず `sql-console/` に置く。
 - 結果のセルは、`NULL` を `NULL` と出し、空の文字列と見分けられるようにする。日時は ISO 8601、`bytea` は `\x` で始まる 16 進数、JSON とそのほかのオブジェクトは JSON の文字列で出す。
-- SQL だけを動かすツールの DB の中身は、保存しない。ページを開き直すと、初期データの SQL を実行した状態に戻る。
 - `run` は、SQL の失敗でも、DB が止まっているときでも、Promise を失敗させず、`error` を持つ値を返す。
-- SQL の実行、100,000 行で切る処理、`SqlResponse` を組み立てる処理は、`@fukuemon/sql-runtime` の 1 つの関数が持つ。関数は、PGlite のインスタンスと SQL を受け取る。2 つの実装は、同じ関数を呼ぶ。
-  - `guest/` の DB のプロセスのスクリプトは、この関数を import し、ビルドで 1 つのファイルに束ねる。PGlite と `pglite-socket` は束ねず、実行環境の中で `npm install` する。
-  - 束ねる処理は、`@fukuemon/node-runtime/vite` が export する Vite の plugin（`guestBundle`）が持つ。plugin は、`<パス>?bundle` の import を、パスのファイルを 1 つの ES module に束ねた文字列にする。`apps/playground` の `vite.config` と `vitest.config` は、plugin を登録するだけである。束ねた結果は、コミットしない。
-  - `webcontainer/` は、plugin が束ねた結果を、文字列として import する。
-  - `@fukuemon/node-runtime` は、npm に公開しない。plugin を使うのは、このリポジトリの中だけである。
-
-DB のプロセスの標準入出力では、次の形式で送る。
-
-- リクエスト: 1 行の JSON（`{"id": "<連番>", "sql": "<SQL>"}`）。
-- レスポンス: 行頭にプレフィックスを付けた、1 行の JSON。`id` と、`SqlResponse` の値を持つ。
-- `node-runtime/` は、`id` でリクエストとレスポンスを対応づける。プレフィックスの無い行（DB のプロセスのログと、入力のエコー）は捨てる。
-- `node-runtime/` は、レスポンスの値が `SqlResponse` の形かを確認する。実行環境の中は訪問者が触れるので、DB のプロセスの出力も信頼しない。`id` があり、形に合わない行には、待っているリクエストに `error` を持つ値を返す。
-- リクエストの JSON の U+2028 と U+2029 は、`\u2028` と `\u2029` にエスケープして書く。DB のプロセスの `readline` が、この 2 つを行の区切りとして読むためである。
-- DB のプロセスは、ソケットで待ち受けた後に、プレフィックスを付けた `{"ready": true}` の行を出す。`node-runtime/` は、この行を受けてから、初期データの SQL を送る。
-- DB のプロセスは、結果のセルの bigint、日時、`bytea`、`NaN`、`Infinity` を、表に出す文字列にしてから JSON にする。JSON では型が残らないためである。変える関数（`toJsonResponse`）は、`@fukuemon/sql-runtime` に置く。表に出る文字列は、Web Worker で動かす実装と同じになる。
-- `json` と `jsonb` のセルは、どちらの実装でも、`JSON.parse` せず Postgres が返す文字列のまま持つ。
+- SQL の実行、100,000 行で切る処理、`SqlResponse` を組み立てる処理は、`@fukuemon/sql-runtime` の 1 つの関数が持つ。関数は、PGlite のインスタンスと SQL を受け取る。
+- `json` と `jsonb` のセルは、`JSON.parse` せず Postgres が返す文字列のまま持つ。
   `JSON.parse` は、安全な整数の範囲を超える値の桁を落とすためである。
   `json[]` と `jsonb[]` のセルは、要素を文字列のまま、`[` と `]` の間に `, ` でつないだ 1 つの文字列にする。NULL の要素は `null` と書く。
   JSON の `null` の要素も `null` と書くので、2 つは見分けられない。
   変える関数（`withLosslessJson`）は、`@fukuemon/sql-runtime` に置く。
-- DB の依存の `npm install` が失敗したとき、`ready` の行の前に DB のプロセスが終了したとき、初期データの SQL が失敗したときは、`bootNodeRuntime` が失敗する。初期データの SQL が失敗したときのメッセージは、`初期データの SQL が失敗しました: ` で始める。
-- `dispose` の後は、待っているリクエストと、その後の `run` に、`error` を持つ値を返す。`database` の `status` は変えず、その後に DB のプロセスが終了しても `stopped` にしない。訪問者が起動し直すときに、SQL のペインに DB が止まったことを出さないためである。
-- DB のプロセスが終了したときは、`node-runtime/` が、`database` の `status` を `stopped` にし、待っているリクエストに、`error` を持つ値を返す。その後の `run` も、同じ値を返す。
-- `status` が `stopped` のときは、SQL のペインにだけ、DB が止まったことをエラーとして出す。エラーの隣に、「実行環境を起動し直す」の操作を出す。起動し直している間は、ヘッダの「起動し直す」と同じく、待ちの表示にして押せなくする。端末と、Node のコードのプロセスは、動かし続ける。
-- 実行環境を起動し直すと、DB のプロセスも作り直し、初期データの SQL から DB を作り直す。SQL で変えた行は残らない。「初期の状態に戻す」も同じである。
-- SQL だけを動かすツールでは、Web Worker が異常終了したときに、`@fukuemon/sql-runtime` が、`status` を `stopped` にし、待っているリクエストに、`error` を持つ値を返す。SQL の画面は、エラーを出す。次に `run` を呼んだときに、Web Worker を作り直し、`status` を `ready` に戻す。DB の中身は、初期の状態に戻る。
-- Web Worker で動かす実装は、`SqlDatabase` に加えて、読み込みの段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）と、読み込みを始める関数を持つ。Web Worker は、最初に読み込みを始める関数か `run` を呼んだときに作る。
-- PGlite を読み込めないとき、初期データの SQL が失敗したとき、Web Worker を作れないときは、`run` が `error` を持つ値を返し、Web Worker を終了する。次の `run` で、Web Worker を作り直す。
+- Web Worker で動かす実装は、`SqlDatabase` と `WireProtocolDatabase` に加えて、次のものを持つ。読み込みの段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）、読み込みを始める関数、DB を初期の状態に戻す関数（`clear`）である。Web Worker は、最初に読み込みを始める関数、`run`、`exchange` を呼んだときに作る。
+- PGlite を読み込めないとき、初期データの SQL が失敗したとき、Web Worker を作れないときは、`run` と `exchange` が `error` を持つ値を返し、Web Worker を終了する。次の要求で、Web Worker を作り直す。実行環境の起動は、失敗にしない。
   - 初期データの SQL が失敗したときのメッセージは、`初期データの SQL が失敗しました: ` で始める。
-- Web Worker を終了し、待っている `run` に `error` を返す処理は、`@fukuemon/sql-runtime` の中の 1 つの関数に置く。
+- Web Worker が異常終了したときは、`@fukuemon/sql-runtime` が、`status` を `stopped` にし、待っている要求に `error` を持つ値を返す。SQL の画面は、エラーを出す。次の要求で、Web Worker を作り直し、`status` を `ready` に戻す。保存しない DB の中身は、初期の状態に戻る。
+  - Node の実行環境の SQL のペインは、エラーの後に、次の実行で DB を開き直すことを出す。実行環境を起動し直しても DB は戻らないので、SQL のペインに起動し直す操作は出さない。端末と、Node のコードのプロセスは、動かし続ける。
+- Web Worker を終了し、待っている要求に `error` を返す処理は、`@fukuemon/sql-runtime` の中の 1 つの関数に置く。
+
+DB の中身の保存は、次のとおり。  
+ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](../../docs/adr/0053-pglite-database-in-playground.md)
+
+- DB を使うプロジェクトの Node の実行環境は、埋め込みの ID ごとに、PGlite の DB を IndexedDB（`idb://node/<埋め込みの ID>`）に保存する。埋め込みの ID が無いデフォルトのプロジェクトと、SQL だけを動かすツールは、保存しない。保存しない DB は、ページを開き直すと、初期データの SQL を実行した状態に戻る。
+- 保存する DB では、初期データの SQL を、印の無い DB にだけ流す。印は DB のコメントで、初期データの SQL と同じ実行で書く。印のある DB を開いたときは、初期データの SQL を流さない。記事の初期データの SQL が変わっても、保存した DB を使い続ける。
+- PGlite は、ページを開いたときには読み込まない。SQL のペインの実行か、Node のコードの最初の接続で読み込む。
+- 実行環境を起動し直しても、DB は作り直さない。「初期の状態に戻す」は、`clear` で Web Worker を終了し、IndexedDB の DB を消してから、保存したファイルを消す。次の要求で、初期データの SQL から DB を作り直す。
+
+Node のコードと PGlite は、`@fukuemon/runtime-bridge` がつなぐ。  
+ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0048-runtime-interfaces-and-bridges.md)
+
+```mermaid
+sequenceDiagram
+  participant N as 訪問者の Node のコード（pg）
+  participant R as DB の中継のプロセス
+  participant B as runtime-bridge
+  participant D as Web Worker の PGlite
+
+  B->>R: startScript で起動する
+  R-->>B: ready の行
+  N->>R: Unix ドメインソケットに接続し、メッセージを送る
+  R->>B: 接続の ID とメッセージを 1 行で出す
+  B->>D: exchange（接続の ID、メッセージ）
+  D-->>B: 応答のバイト列
+  B->>R: 接続の ID と応答を 1 行で書く
+  R-->>N: 応答を書く
+  N->>R: 接続を閉じる
+  R->>B: close の行
+  B->>D: close（接続の ID）
+```
+
+- `@fukuemon/runtime-bridge` の `createRuntimeBridge` は、`register(kind, runtime)`、`ready()`、`dispose()` を持つ。`node` と `sql` の両方が登録されたときに、つなぎを張る。`node` を登録し直すと、前のつなぎを外してから張り直す。
+- `src/node/` は、DB を使うプロジェクトで、ページを開いたときに PGlite の実装を作って `sql` として登録し、実行環境を起動するたびに `NodeRuntime` を `node` として登録する。起動のコマンドの実行は、`ready()` を待ってから始める。つなぎを張れないときは、ログに出し、待つのをやめる。
+- 中継の行は、`@@fd:pg ` を付けた 1 行の JSON である。
+  - 中継のプロセスの出力: `{"ready":true}`、`{"c":"<接続の ID>","m":"<base64>"}`、`{"c":"<接続の ID>","close":true}`
+  - ページが中継のプロセスの標準入力に書く行: `{"c":"<接続の ID>","m":"<base64>"}`、`{"c":"<接続の ID>","close":true}`
+  - プレフィックスの無い行（中継のログと、標準入力のエコー）と、形に合わない行は捨てる。応答の行は数 MB になるので、届いたチャンクだけで改行を探す。
+- 中継のプロセスは、接続ごとに ID を振り、途中まで届いたデータを 1 つのメッセージに組み直してから行にする。`SSLRequest` には `N` を返し、`CancelRequest` はページに渡さない。長さが正しくないメッセージを送った接続は閉じる。
+- `exchange` が `error` を返したとき（PGlite を読み込めないとき）は、その接続に `ErrorResponse` を書いてから、接続を閉じる行を書く。
+- Web Worker は、`run` と `exchange` を 1 つのキューに並べ、PGlite に 1 つずつ渡す。
+  - 応答の最後の `ReadyForQuery` がトランザクションの中を示す間は、その接続の要求だけを通す。
+  - ほかの接続のトランザクションの間に来た `run` は、30 秒待っても始まらないときに、`error` を返す。`exchange` は、上限なしで待つ。
+  - `pg` が接続を閉じる前に送る `Terminate` は、PGlite に渡さない。PGlite は `Terminate` に `ReadyForQuery` を返さないので、渡すとその接続がキューを持ち続けるためである。
+  - 接続が閉じたときは、その接続の待っている要求を捨てる。その接続がキューを持っていたときは、`Sync` を流し、トランザクションの中なら `ROLLBACK` を流してから、キューを空ける。
+- 中継のプロセスが終了したときは、`ready()` を失敗させ、知っている接続を全て閉じる。
 
 ### Go
 
@@ -909,11 +959,13 @@ WASM のビルドと配信は、次のとおり。
 - `apps/web/src/content/articles/<記事>/playground/<埋め込みの名前>/`: 運営者が書くプロジェクト。`playground.json` と、初期ファイルを置く。
 - `packages/playground-project/`: プロジェクトの JSON と、`playground.json` の型と schema。
 - `packages/sql-runtime/`、`packages/node-runtime/`、`packages/go-runtime/`: 実行環境ごとの処理。
+- `packages/runtime-bridge/`: 実行環境を登録する口と、Node のコードと PGlite のつなぎ。
 
 ### 読む値
 
 - URL のクエリの `project`: 埋め込みの ID。
 - IndexedDB: 訪問者のファイルと、SQL の入力欄の値。キーは、ツールの名前と、埋め込みの ID の組。
+- IndexedDB: DB を使うプロジェクトの Node の実行環境の PGlite の DB。名前は、`node/<埋め込みの ID>` から PGlite が決める。
 
 ### 動くチェック
 
@@ -923,6 +975,6 @@ WASM のビルドと配信は、次のとおり。
   - `apps/playground/src/ai-operations/` からの、ツールのディレクトリの import
 - package の依存の宣言と knip: 次の 3 つを確認する。
   - `apps/playground` が、`@webcontainer/api` を import しないこと
-  - 実行環境の 3 つの package が、React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しないこと
-  - `@fukuemon/node-runtime` が、workspace の package では、`@fukuemon/sql-runtime` だけに依存すること
+  - 実行環境の 3 つの package と `@fukuemon/runtime-bridge` が、React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しないこと
+  - `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` が、workspace の package に依存しないこと
 - `apps/web` のビルド: `@fukuemon/playground-project` の schema で `playground.json` を検証する。`tool` が `node` のプロジェクトを埋め込む記事の URL を、`_headers` に書く。

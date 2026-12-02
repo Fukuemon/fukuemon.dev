@@ -40,7 +40,8 @@ isolation を求めず、別の origin のページを iframe で読み込むた
 
 isolation のヘッダを返すページが作る Web Worker のスクリプトのパスにも、`Cross-Origin-Embedder-Policy: require-corp` を返す。  
 COEP が `require-corp` のページは、COEP を返さない Web Worker のスクリプトを読まず、Web Worker を起動しないためである。  
-ビルドは Web Worker のスクリプトを `/assets/` に置くので、`/assets/*` に返す。
+返すのは、isolation のヘッダを返すページが作る Web Worker のスクリプトだけにする。  
+ビルドは、そのスクリプトを `/assets/pglite-worker-<hash>.js` の名前で置き、`/assets/pglite-worker-*` に返す。
 
 ### 3. 記事への埋め込み
 
@@ -117,5 +118,5 @@ WebContainers は、訪問者のコードを `webcontainer-api.io` の origin �
 - SQL だけ、Go だけを動かす記事にも、ヘッダの制約が及ぶ。
 - 1 つの記事に、コードの実行環境と、draw.io Embed Mode のような `COEP` を返さない外部の埋め込みを並べられない。
 - `COOP: same-origin` を返す記事は、その記事から開いた別のウィンドウを参照できない。
-- `/assets/*` の Web Worker のスクリプトは、isolation を求めないツールのページから読まれるときも COEP を返す。その Web Worker が別の origin の CORP を返さないリソースを読むと、ブロックされる。今のツールの Web Worker で起きるかは、未確認である。
-- COEP が無いと、Web Worker はエラーを出さずに起動しない。Web Worker を足すときに、スクリプトのパスが `/assets/` にあることを確認する。
+- `/assets/pglite-worker-*` の Web Worker のスクリプトは、isolation を求めないツールのページ（`/sql/`）から読まれるときも COEP を返す。その Web Worker が別の origin の CORP を返さないリソースを読むと、ブロックされる。
+- COEP が無いと、Web Worker はエラーを出さずに起動しない。isolation のヘッダを返すページが作る Web Worker を足すときは、出力の名前を固定し、`_headers` にそのパスを足す。

@@ -59,7 +59,7 @@ SQL、Go、シェルの実行環境は、それぞれの小さいインターフ
 - 実行環境を登録する口と、実行環境の間のつなぎ（Decision 5）は、`@fukuemon/runtime-bridge`（`packages/runtime-bridge`）に置く。`@fukuemon/runtime-bridge` は、ほかの 4 つの package のインターフェースの型に依存し、ほかの 4 つの package は `@fukuemon/runtime-bridge` に依存しない。
 - `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` は、互いに依存しない。Node のコードと PGlite の間は、`@fukuemon/runtime-bridge` がつなぐ。
 - 5 つの package は、`@fukuemon/ui`、`@fukuemon/playground-project`、React に依存しない。型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
-- `@fukuemon/node-runtime` は、実行環境の中の Node が動かすスクリプトを束ねる Vite の plugin を export する。`apps/playground` の `vite.config` は、plugin を登録するだけにする。package が、アプリのビルドの設定に依らないようにするためである。
+- 実行環境の中の Node が動かすスクリプトを束ねる Vite の plugin は、`@fukuemon/runtime-bridge` が export する（Decision 5）。`apps/playground` の `vite.config` は、plugin を登録するだけにする。package が、アプリのビルドの設定に依らないようにするためである。
 - `@webcontainer/api` に依存するのは、`@fukuemon/node-runtime` だけにする。`apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
 - リポジトリの中で、`@webcontainer/api` を import できるのは、`packages/node-runtime/src/webcontainer/` だけにする。Oxlint の `no-restricted-imports` で止める。
 - `node-runtime/`（`packages/node-runtime/src/`）の直下と、`webcontainer/` の間も、型で分ける。WebContainers に依る処理は、`webcontainer/` に置く。
@@ -110,14 +110,7 @@ PGlite の読み込みは、ADR-0053 の Decision 1 の読み込む時期まで�
 
 理由は、つなぎが 2 つの実行環境のインスタンスに依り、画面に依らないためである。
 #289 の試作で、表の 6 行のうち Node から PGlite を除く 5 行のつなぎを動かした（ADR-0085 の Verification と、この ADR の Verification）。
-Node から PGlite へのつなぎは、次のことを確認していない。
-
-- ソケットで途中まで届いたデータを、ワイヤプロトコルの 1 つのメッセージに組み直すこと
-- `SSLRequest` に応え、`CancelRequest` を PGlite に渡さないこと
-- バイナリのメッセージを 1 行にする形と、`pg` の `Pool` の複数の接続を区別すること
-- ページが標準入力に書いた行のエコーを、中継の出力から除くこと
-- `pg` の 1 回の実行にかかる時間
-- 中継のプロセスに `@electric-sql/pglite-socket` を使い、PGlite の代わりに標準入出力へ流すオブジェクトを渡せること
+Node から PGlite へのつなぎは、別の試作で、自前の中継と `@electric-sql/pglite-socket` の両方の形を動かした（Verification）。
 
 ## Verification
 
@@ -128,6 +121,29 @@ Node から PGlite へのつなぎは、次のことを確認していない。
 - ゲストの curl で、WebContainers の vite と Go の API の応答を受けた。
 - WebContainers の中の `http.get` とブラウザのペインで、ゲストの vite の応答を受けた。
 - ブラウザのペインから Go のサーバーへのつなぎと、Go から PGlite へのつなぎの結果は、ADR-0085 の Verification にある。
+
+### Node から PGlite へのつなぎ
+
+1 つのページに WebContainers 1.6.4 と PGlite 0.5.16 を置き、Playwright の Chromium（headless）で動かした（Apple M2、localhost の配信）。
+WebContainers の中の `pg` 8.16.3 から、`/tmp/.s.PGSQL.5432` に接続した。
+ページは 1 つのキューを持ち、応答の最後の `ReadyForQuery` がトランザクションの外を示すまで、同じ接続の要求だけを通した。
+
+| 観点                                                        | 自前の中継                                           | `pglite-socket` |
+| ----------------------------------------------------------- | ---------------------------------------------------- | --------------- |
+| 開始のメッセージを 1 バイトずつ書いたとき                   | `AuthenticationOk` を返した                          | 同じ            |
+| `SSLRequest`                                                | `N` を返した                                         | 同じ            |
+| `CancelRequest`                                             | ページに渡さず、応答は 0 バイト                      | 同じ            |
+| `Pool`（max 3）で 60 件のパラメータ付きのクエリを並べたとき | 全て正しい結果                                       | 同じ            |
+| ページが標準入力に書いた行のエコー                          | プレフィックスの無い行として捨てた                   | 同じ            |
+| `select 1` の 1 回（100 回の平均）                          | 0.42〜0.86 ms                                        | 0.46 ms         |
+| パラメータ付きの 1 回（100 回の平均）                       | 0.77〜1.19 ms                                        | 1.52 ms         |
+| 5 MB の結果                                                 | 450〜536 ms                                          | 450 ms          |
+| Node のトランザクションの途中の、SQL のペインの要求         | COMMIT まで待ち、COMMIT の後の行を返した             | 同じ            |
+| トランザクションの途中でソケットを閉じたとき                | ページが `Sync` と `ROLLBACK` を流し、キューを空けた | 同じ            |
+| WebContainers の中の `npm install`                          | 約 2 秒（`pg` だけ）                                 | 約 6.8 秒       |
+
+- `pg` は、接続を閉じる前に `Terminate` を送る。PGlite の `execProtocolRaw` は、`Terminate` に 0 バイトを返し、`ReadyForQuery` を返さない。そのため、ページは `Terminate` を PGlite に渡さない。
+- `Pool` の複数の接続は、PGlite の 1 つのセッションを共有する。`ReadyForQuery` までキューを持つので、ほかの接続のメッセージが、拡張クエリの途中に入らなかった。
 
 ## Considered Options
 
@@ -173,11 +189,11 @@ Context の分け方の選択肢は次のとおり。
 
 Node から PGlite へのつなぎの、中継のプロセスの形の選択肢は次のとおり。
 
-| 選択肢                                                                                                     | 強み                                                                                | 弱み                                                                                            |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **採用:** 中継のプロセスが、ワイヤプロトコルのメッセージを 1 行にしてページに渡す                          | 中継のプロセスが PGlite を持たず、依存が少ない                                      | メッセージの組み直し、`SSLRequest` と `CancelRequest` の扱い、接続の区別を自前で持つ            |
-| 中継のプロセスに `@electric-sql/pglite-socket` を使い、PGlite の代わりに標準入出力へ流すオブジェクトを渡す | メッセージの組み直し、`SSLRequest`、`CancelRequest`、接続ごとのキューを作らずに済む | `pglite-socket` が受け取る型に合うかは確認していない。`pglite-socket` を WebContainers に入れる |
-| 中継のプロセスが SQL の文字列にし、`SqlDatabase` で実行して結果をワイヤプロトコルに組み直す                | `SqlDatabase` を変えずに済む                                                        | 拡張クエリ（`Parse`、`Bind`）と型の変換を自前で持ち、`pg` と同じ動きにならない                  |
+| 選択肢                                                                                                     | 強み                                                                                | 弱み                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **採用:** 中継のプロセスが、ワイヤプロトコルのメッセージを 1 行にしてページに渡す                          | 中継のプロセスが PGlite を持たず、依存が少ない                                      | メッセージの組み直し、`SSLRequest` と `CancelRequest` の扱い、接続の区別を自前で持つ                         |
+| 中継のプロセスに `@electric-sql/pglite-socket` を使い、PGlite の代わりに標準入出力へ流すオブジェクトを渡す | メッセージの組み直し、`SSLRequest`、`CancelRequest`、接続ごとのキューを作らずに済む | `pglite-socket` と、その依存の PGlite を WebContainers に入れる。試作では、`npm install` に約 6.8 秒かかった |
+| 中継のプロセスが SQL の文字列にし、`SqlDatabase` で実行して結果をワイヤプロトコルに組み直す                | `SqlDatabase` を変えずに済む                                                        | 拡張クエリ（`Parse`、`Bind`）と型の変換を自前で持ち、`pg` と同じ動きにならない                               |
 
 実行環境の間のつなぎの置き場の選択肢は次のとおり。
 
