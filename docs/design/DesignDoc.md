@@ -151,7 +151,7 @@ flowchart TD
 ADR-0031: [サブドメインに分ける規則](../adr/0031-subdomains-and-workers.md)
 
 プレイグラウンドは 1 つのアプリ（`apps/playground`）で、全てのツールを `play.fukuemon.dev` に置く。  
-cross-origin isolation のヘッダは、Node の実行環境のパス（`/node/*`）にだけ返す。  
+cross-origin isolation のヘッダは、コードの実行環境のパス（`/code/*`）にだけ返す。  
 ADR-0034: [プレイグラウンドのサブドメインと、ヘッダを返すパス](../adr/0034-playground-origin-and-embedding.md)  
 ツールのパスは、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#アプリとパス) にある。
 
