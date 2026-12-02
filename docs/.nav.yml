@@ -7,6 +7,9 @@ nav:
       - 基盤: design/infra.md
       - プレイグラウンド: design/apps/playground.md
       - Content Model: design/packages/content-model.md
+      - ドキュメントサイト: design/apps/docs-site.md
+      - 共有の設定: design/packages/config.md
+      - E2E の共有の層: design/packages/e2e.md
       - キャンバス: design/features/canvas/DesignDoc.md
       - スライド: design/features/slides/DesignDoc.md
       - AI からの操作: design/features/ai-operations/DesignDoc.md
