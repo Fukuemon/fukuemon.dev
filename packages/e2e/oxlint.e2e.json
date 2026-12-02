@@ -5,7 +5,6 @@
     "correctness": "off"
   },
   "jsPlugins": ["./lint/oxlint-plugin.mjs"],
-  "ignorePatterns": ["tests/evidence/**"],
   "overrides": [
     {
       "files": ["tests/**/*.ts"],
@@ -14,10 +13,7 @@
           "error",
           {
             "testsDir": "tests",
-            "fixedWaitAllowedFiles": [
-              "tests/fixtures/caption.ts",
-              "tests/fixtures/delay-response.ts"
-            ]
+            "fixedWaitAllowedFiles": ["tests/fixtures/caption.ts"]
           }
         ]
       }

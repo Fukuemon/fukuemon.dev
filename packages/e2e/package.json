@@ -3,10 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./caption": "./tests/fixtures/caption.ts",
+    "./config": "./config.ts",
+    "./lint/oxlint-plugin.mjs": "./lint/oxlint-plugin.mjs"
+  },
   "scripts": {
-    "test": "playwright test --project chromium",
-    "test:garden": "playwright test --project garden",
-    "capture": "playwright test -c playwright.capture.config.ts --project chromium --workers=1",
     "lint": "oxlint -c oxlint.e2e.json",
     "typecheck": "tsc --noEmit"
   },

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { check } from "../../fixtures/caption";
+import { check } from "@fukuemon/e2e/caption";
 import { ogMeta } from "../../selectors/ogp";
 
 const OG_PROPERTIES = [

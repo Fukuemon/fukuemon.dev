@@ -1,34 +1,7 @@
-import { createServer } from "node:net";
 import { defineConfig, devices } from "@playwright/test";
+import { previewPort } from "@fukuemon/e2e/config";
 
-async function findFreePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, () => {
-      const address = server.address();
-      server.close(() => {
-        if (address && typeof address === "object") resolve(address.port);
-        else reject(new Error("空きポートを取得できなかった"));
-      });
-    });
-  });
-}
-
-// worker は config を読み直すので、最初に決めたポートを環境変数に残して同じポートを使わせる
-function resolvePort(): number {
-  const port = Number(process.env.PREVIEW_PORT);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`PREVIEW_PORT が不正: ${process.env.PREVIEW_PORT}`);
-  }
-  return port;
-}
-
-// BASE_URL を渡したときは配信を立てないので、ポートを決めない
-if (!process.env.BASE_URL && process.env.PREVIEW_PORT === undefined) {
-  process.env.PREVIEW_PORT = String(await findFreePort());
-}
-const PORT = process.env.BASE_URL ? 0 : resolvePort();
+const PORT = await previewPort();
 
 // サイトの E2E の config。ビルドした apps/web/dist/ を astro preview で配信して流し、dev server を対象にしない（context/testing.md）
 // BASE_URL を渡したときは配信を立てない。渡した URL のサイトは、流す人が先に立てておく
@@ -67,7 +40,7 @@ export default defineConfig({
     : {
         // Astro はコーディングエージェントの中で preview を裏に回して終わるので、Playwright が配信の終了とみなす。--ignore-lock で前に置いたままにする
         command: `pnpm exec astro preview --port ${PORT} --strictPort --ignore-lock`,
-        cwd: "../../apps/web",
+        cwd: "..",
         url: `http://localhost:${PORT}`,
         reuseExistingServer: false,
       },

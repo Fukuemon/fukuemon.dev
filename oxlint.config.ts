@@ -213,6 +213,22 @@ const noPackagesToApps: Restriction[] = [
   },
 ];
 
+const noAppCodeFromE2e: Restriction[] = [
+  {
+    group: [
+      "~/*",
+      "~/**",
+      "**/src/**",
+      "**/apps/**",
+      "@fukuemon/web",
+      "@fukuemon/web/**",
+      "@fukuemon/playground",
+      "@fukuemon/playground/**",
+    ],
+    message: "E2E はアプリのコードを import しない。配信した URL だけを開く (context/codebase.md)",
+  },
+];
+
 // jsx-a11y の規則は、既定では警告で、lint を失敗させない。全てエラーにする (context/conventions.md の Check Exclusions)
 const JSX_A11Y_RULES = [
   "jsx-a11y/alt-text",
@@ -340,6 +356,10 @@ export default defineConfig({
     {
       files: ["packages/**"],
       rules: restrict([], noPackagesToApps),
+    },
+    {
+      files: ["apps/web/e2e/**"],
+      rules: restrict([], noAppCodeFromE2e),
     },
     {
       files: ["packages/node-runtime/src/webcontainer/**"],

@@ -1,0 +1,76 @@
+import { createServer } from "node:net";
+import { defineConfig, type PlaywrightTestConfig } from "@playwright/test";
+
+async function findFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, () => {
+      const address = server.address();
+      server.close(() => {
+        if (address && typeof address === "object") resolve(address.port);
+        else reject(new Error("空きポートを取得できなかった"));
+      });
+    });
+  });
+}
+
+// worker は config を読み直すので、最初に決めたポートを環境変数に残して同じポートを使わせる
+function resolvePort(): number {
+  const port = Number(process.env.PREVIEW_PORT);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`PREVIEW_PORT が不正: ${process.env.PREVIEW_PORT}`);
+  }
+  return port;
+}
+
+/**
+ * アプリを配信するポートを返す。`PREVIEW_PORT` が無ければ空きポートを選んで `PREVIEW_PORT` に残す。
+ * `BASE_URL` を渡したときは配信を立てないので、ポートを決めずに 0 を返す
+ */
+export async function previewPort(): Promise<number> {
+  if (!process.env.BASE_URL && process.env.PREVIEW_PORT === undefined) {
+    process.env.PREVIEW_PORT = String(await findFreePort());
+  }
+  return process.env.BASE_URL ? 0 : resolvePort();
+}
+
+/**
+ * エビデンスを撮るときの config を返す。E2E の config に、録画と字幕と操作ごとの止めを足す。
+ * 撮るアプリの URL は E2E の config の baseURL が決める。改修前と比べるときは、改修前のアプリの URL を渡して、もう 1 回撮る
+ * @param base アプリの E2E の config
+ * @param evidenceDir 撮った出力を置くディレクトリ。config のファイルからの相対パスで渡す
+ */
+export function captureConfig(base: PlaywrightTestConfig, evidenceDir: string) {
+  // 撮るバージョンの名前。改修前のアプリを撮るときは VARIANT=改修前 を渡す。字幕と、エビデンスのファイルの名前に使う
+  const VARIANT = process.env.VARIANT ?? "改修後";
+  return defineConfig(base, {
+    // Playwright がテストごとに書く元の録画と、その一覧の JSON。エビデンスは、スキルの scripts/collect.mjs が JSON を読んで <evidenceDir>/<テストの名前>/ にまとめる
+    outputDir: `${evidenceDir}/.playwright/${VARIANT}`,
+    reporter: [
+      ["list"],
+      ["html", { open: "never", outputFolder: `${evidenceDir}/report/${VARIANT}` }],
+      ["json", { outputFile: `${evidenceDir}/.playwright/${VARIANT}.json` }],
+    ],
+    // E2E の config の metadata は丸ごと置き換わるので、重ねて残す
+    metadata: { ...base.metadata, capture: true, variant: VARIANT },
+    use: {
+      video: {
+        mode: "on",
+        size: { width: 1600, height: 900 },
+        // 字幕は fixtures/caption.ts のバナーで出す。操作の名前(Click getByTestId(...))は人が読む文ではないので消し、押す要素を囲む
+        show: {
+          actions: {
+            duration: 1500,
+            style: {
+              title: "display: none",
+              point:
+                "width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 152, 0, .6)",
+              highlight: "outline: 3px solid #ff9800",
+            },
+          },
+        },
+      },
+    },
+  });
+}

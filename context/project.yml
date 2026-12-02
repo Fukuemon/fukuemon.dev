@@ -164,11 +164,10 @@ docs_site:
 
 # E2E のテストのスキルが読む
 e2e:
-  dir: packages/e2e
+  dir: apps/web/e2e
 
 # 画面仕様書のスキル write-screen-spec が読む
 screens:
   dir: docs/screens
   tokens_css: packages/ui/src/tokens/tokens.gen.css
   catalog_url: https://docs.fukuemon.dev/catalog/
-  e2e_dir: packages/e2e
