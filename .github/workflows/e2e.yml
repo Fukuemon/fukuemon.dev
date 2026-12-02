@@ -28,12 +28,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @fukuemon/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @fukuemon/web exec playwright install --with-deps chromium
 
       # サイトの E2E は、ビルドした apps/web/dist/ を配信する。カタログの E2E は、config が Storybook をビルドして配信する
       - run: pnpm --filter @fukuemon/web run build
 
-      - run: pnpm --filter @fukuemon/e2e test
+      - run: pnpm --filter @fukuemon/web e2e
 
       - if: success() || failure()
         run: pnpm --filter @fukuemon/ui e2e
@@ -43,7 +43,7 @@ jobs:
         with:
           name: e2e-test-results
           path: |
-            packages/e2e/test-results/
+            apps/web/test-results/
             packages/ui/test-results/
           if-no-files-found: ignore
           retention-days: 7

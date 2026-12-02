@@ -13,8 +13,10 @@ fukuemon.dev は、訪問者がコードを書いて動かしながら、技術�
 訪問者は、シリーズにまとまった記事を読む。運営者（1 名）は、Markdown を書いて push する。  
 誰のどの課題を解くかは [PRD](../PRD.md) にある。
 
-実装は pnpm workspace の monorepo にし、Astro のサイト、ドキュメントサイト、UI、Content Model、E2E を package に分ける。  
-ADR-0029: [リポジトリの構成を buddy に合わせる](../adr/0029-repository-layout-like-buddy.md)
+実装は pnpm workspace の monorepo にし、Astro のサイト、ドキュメントサイト、UI、Content Model を package に分ける。  
+ADR-0029: [リポジトリの構成を buddy に合わせる](../adr/0029-repository-layout-like-buddy.md)  
+E2E は、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E が共有するものだけを `@fukuemon/e2e` に置く。  
+ADR-0088: [E2E を、開くアプリの `apps/<アプリ>/e2e` に置く](../adr/0088-e2e-per-app.md)
 
 記事は静的なページとして配信し、React は island として局所に使う。  
 ADR-0001: [Starlight の採否](../adr/0001-starlight-as-docs-renderer.md)
@@ -108,7 +110,7 @@ ADR-0026: [トップの水墨の門と庭](../adr/0026-sumi-gate-and-garden-on-t
 | `@fukuemon/node-runtime`       | Node の実行環境。WebContainers の起動、記録の store、ファイルとプロセスの操作                                                          | 画面と、React への依存                                    |
 | `@fukuemon/go-runtime`         | Go のコードを実行する処理                                                                                                              | 画面と、React への依存                                    |
 | `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                  | 無い                                                      |
-| `@fukuemon/e2e`                | 配信したサイトを操作する E2E のテストと、エビデンス                                                                                    | サイトのコードへの依存                                    |
+| `@fukuemon/e2e`                | アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数                                                         | E2E のテストと、アプリのコードへの依存                    |
 | `infra/`                       | Zone、Workers の custom domain、Terraform の state を置く R2 のバケット                                                                | Worker の script と静的なアセット                         |
 
 次の図は、package の間の依存の向きを示す。
@@ -124,7 +126,7 @@ flowchart TD
     play --> nodert["@fukuemon/node-runtime"]
     play --> gort["@fukuemon/go-runtime"]
     nodert --> sqlrt
-    e2e["@fukuemon/e2e"] -. "配信した URL だけ" .-> web
+    web -. "サイトの E2E（apps/web/e2e）が共有の関数を使う" .-> e2e["@fukuemon/e2e"]
 ```
 
 `apps/web` の中では、`astro:content` に触れるのを、collection を結ぶ設定と、正規化のレイヤだけにする。  

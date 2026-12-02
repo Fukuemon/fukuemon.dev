@@ -113,7 +113,7 @@ apm_modules/
 /.agents/skills/publish-docs-site/
 /.claude/skills/publish-docs-site/
 packages/go-runtime/wasm/
-packages/e2e/tests/evidence/
+apps/web/e2e/tests/evidence/
 
 # scripts/measure-top-lighthouse.mjs の結果
 lighthouse-results/

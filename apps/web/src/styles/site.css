@@ -2,6 +2,7 @@
 @import "@fukuemon/ui/fonts.css";
 @import "@fukuemon/ui/theme.css";
 @import "@fukuemon/ui/sources.css";
+@source not "../../e2e";
 
 /* 記事の本文。Markdown から出る要素には class が付かないので、要素で当てる */
 @layer components {

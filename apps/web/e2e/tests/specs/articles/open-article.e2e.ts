@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { check, intro, step } from "../../fixtures/caption";
+import { check, intro, step } from "@fukuemon/e2e/caption";
 import { mainLandmark, pageHeadings } from "../../selectors/garden";
 
 test.describe("記事の一覧", () => {

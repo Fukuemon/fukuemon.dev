@@ -20,7 +20,7 @@
   - `--visit reduced-motion` は、動きを減らす設定で庭を出さないトップを測る。
 - CI は Lighthouse を実行しない。合否は、手元の Mac で手動で測って判定する。
 - 庭は WebGL で描く。Metal は macOS の GPU で描き、macOS でだけ動く。SwiftShader は、GPU を使わずに CPU で描く。
-  - CI の庭の E2E は、GPU に依らず同じ絵にするために SwiftShader で描く（`packages/e2e/playwright.config.ts`）。
+  - CI の庭の E2E は、GPU に依らず同じ絵にするために SwiftShader で描く（`apps/web/e2e/playwright.config.ts`）。
   - PageSpeed Insights が GPU を使うかは確認していない。
 - 測った端末は Apple M2 である。M2 の GPU は Moto G Power の GPU より速いと推測する。比べて測ってはいない。
 - simulate は Lighthouse のデフォルトで、スロットリングを掛けずに読み込んだ記録から、遅い端末の値を推定する。devtools は、通信と CPU にスロットリングを掛けて読み込む。
