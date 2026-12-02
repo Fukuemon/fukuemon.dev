@@ -47,7 +47,7 @@ ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐっ
 | プレイグラウンドの一覧   | 画面全体に敷く薄墨の墨の絵 |
 
 挿絵は、記事の本文、コードを動かす画面、フッターには置かない。  
-水墨の絵と庭の絵は、[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) にある。
+水墨の絵と庭の絵を作るコードの構成は、[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) にある。
 
 ### 色と濃さ
 

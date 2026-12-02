@@ -40,12 +40,12 @@ verified_commit: unverified
 
 コードは、動く場所と制約の違う 3 つのディレクトリに分ける。  
 墨の絵と場面の両方が読む配置、乱数、イントロの時刻は、このディレクトリの直下に置く。  
-次の図は、3 つのディレクトリが動く場所と、その間とほかのディレクトリへの import の向きを示す。
+次の図は、3 つのディレクトリが動く場所と、その間とほかのディレクトリへの import の向きと、場面がプロフィールを和紙に置く操作を示す。
 
 ```mermaid
 flowchart TD
-    subgraph build ["ビルドのとき（Node）。挿入するファイルだけはブラウザ"]
-        ink["ink/<br/>墨の絵と署名の SVG、挿入するファイル"]
+    subgraph build ["ビルドのとき（Node）。墨の絵と署名のファイルだけはブラウザ"]
+        ink["ink/<br/>墨の絵と署名の SVG を作るコード、墨の絵と署名のファイル"]
     end
     subgraph head ["トップの head（ブラウザ）"]
         stage["stage/<br/>季節、時間帯、庭とイントロを出すか"]
@@ -78,13 +78,14 @@ flowchart TD
 
 場面のバンドルは庭を組み立て、最初の訪問ではイントロの段を進め、描き始めた後の状態を `html` の class に書く。  
 WebGL を使えない端末、描く途中の例外、WebGL のコンテキストの喪失では、場面のバンドルが `stage-on` と `intro` を外す。  
-イントロの各段の時刻は `intro-timing.ts` に、庭の中のボタンの並びは `scene/GardenStage.astro` にある。
+墨の絵と署名のファイルが届かないときは、head のスクリプトが class `ink-failed` を書き、場面のバンドルが庭を止めてふつうのページに戻す。  
+イントロの各段の時刻は、`intro-timing.ts` と、`ink/InkGate.astro` と `scene/GardenStage.astro` の `<style>` にある。  
+庭の中のボタンの並びは `scene/GardenStage.astro` にある。
 
 ### 庭を出さないときの背景
 
 `ink/ink-background.ts` は、イントロの墨の絵の SVG から、色を持たない背景の SVG を作る。  
-庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧は、`components/ink-background/` の表示のコンポーネントで、この SVG を CSS の mask として画面全体に敷く。
-
+庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧は、`components/ink-background/` の表示のコンポーネントで、この SVG を CSS の mask として画面全体に敷く。  
 ADR-0082: [トップと記事とプレイグラウンドの一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../../../../../docs/adr/0082-ink-background-as-css-mask.md)
 
 ## Constraints

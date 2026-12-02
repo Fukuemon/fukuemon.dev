@@ -62,7 +62,7 @@ CI は `infra:check` で、fmt の確認、backend なしの init、validate だ
 ### deploy と apply
 
 deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動のテストに頼る。  
-deploy の workflow は 3 つの Worker ごとに 1 本あり、手でも起動できる。  
+deploy の workflow は Worker ごとに 1 本、合わせて 3 本あり、手でも起動できる。  
 apply の workflow は、plan と apply を分けて手で起動し、environment の承認を挟む。
 
 ## Constraints
