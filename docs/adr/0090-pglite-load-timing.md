@@ -14,9 +14,8 @@
   - ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](0053-pglite-database-in-playground.md)
 - DB を使う Node の記事は、`runtimes=node,sql` で開く。
   - ADR-0089: [記事の iframe の `runtimes` に埋め込みの設定の `tool` を写し、DB を使う Node のプロジェクトには `sql` を足す](0089-embed-runtimes-for-database-node.md)
-- Node の実行環境と一緒に開くページは、Node の実行環境の起動を終えてから、SQL のペインを出す。
-- AI のエージェントからの操作は、利用者がスイッチをオンにし、自分のエージェントをつないだ後に呼ばれる。SQL を実行する操作が呼ばれたときにも PGlite を読み込む。
-  - ADR-0063: [AI のエージェントからの操作を、SQL だけを動かすツールと Go を動かすツールにも公開し、PGlite と Go のコンパイラを操作が呼ばれたときにも読み込む](0063-ai-operations-for-sql-and-go.md)
+- Node の実行環境と一緒に開くページは、Node の実行環境の起動を終えてから、SQL のパネルを出す。
+- AI のエージェントからの操作は、利用者がスイッチをオンにし、自分のエージェントをつないだ後に呼ばれる。
   - ADR-0045: [AI のエージェントからの操作は、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す](0045-ai-operations-permission-and-confirmation.md)
 
 ## Decision
@@ -33,7 +32,7 @@ SQL のパネルは Node の実行環境の起動の後に出るので、開い�
 DB を使う Node の記事で、Node のコードと SQL のパネルのどちらも使わない訪問者の IndexedDB に、DB を作らずに済む。
 
 - ADR-0045 の Decision 6 と同じく、エージェントの操作で読み込むことも、利用者の操作として扱う。
-- 読み込みか初期データの SQL が失敗しても、実行環境の起動は失敗にしない。Node の接続には `ErrorResponse` を返して接続を閉じ、SQL のペインには読み込みの失敗を出す。
+- 読み込みか初期データの SQL が失敗しても、実行環境の起動は失敗にしない。Node の接続には `ErrorResponse` を返して接続を閉じ、SQL のパネルには読み込みの失敗を出す。
 
 ## Considered Options
 

@@ -133,7 +133,7 @@ sequenceDiagram
   participant U as unkernel
   V->>P: ページを開く
   opt SQL のパネルだけを出す
-    P->>PG: PGlite を読み込み、DB を開く。DB を使う Node のプロジェクトのときは IndexedDB の DB を開き、無ければ作る。初期データの SQL を実行する
+    P->>PG: PGlite を読み込む。sql のプロジェクトは保存しない DB を作り、DB を使う Node のプロジェクトは IndexedDB の DB を開く。DB を作ったときは、初期データの SQL を実行する
     P->>PG: information_schema を読む（テーブルの一覧と ER 図）
   end
   opt node か go を選んだ
