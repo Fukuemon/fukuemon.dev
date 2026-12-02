@@ -91,6 +91,7 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0085](0085-go-with-compiler-wasm.md)                       | Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                                   |
 | [ADR-0086](0086-shell-pane-with-unkernel-and-fetch-routes.md)   | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP をページの fetch と、許したホストだけを取りに行く Worker で通す                                                       |
 | [ADR-0089](0089-embed-runtimes-for-database-node.md)            | 記事の iframe の `runtimes` に埋め込みの設定の `tool` を写し、DB を使う Node のプロジェクトには `sql` を足す                                                                                          |
+| [ADR-0090](0090-pglite-load-timing.md)                          | PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む                                                                                    |
 
 ## ADR の間の依存
 
@@ -167,6 +168,7 @@ flowchart TB
     A0085["ADR-0085"]
     A0086["ADR-0086"]
     A0089["ADR-0089"]
+    A0090["ADR-0090"]
   end
   A0002 --> A0001
   A0016 --> A0030
@@ -340,10 +342,14 @@ flowchart TB
   A0077 --> A0052
   A0086 --> A0008
   A0086 --> A0033
+  A0086 --> A0031
   A0089 --> A0046
   A0089 --> A0049
   A0089 --> A0053
-  A0086 --> A0031
+  A0090 --> A0046
+  A0090 --> A0053
+  A0090 --> A0089
+  A0090 --> A0045
 ```
 
 依存の無い ADR（ADR-0011）は、図に描かない。
@@ -417,3 +423,4 @@ flowchart TB
 | ADR-0086 | IDE のファイルとシェルを 9p で同期し、WebContainers とシェルの間を HTTP で中継する         | ADR-0048 |
 | ADR-0029 | E2E を `packages/e2e` に置く（開くアプリの `apps/<アプリ>/e2e` に置くことにした）          | ADR-0088 |
 | ADR-0046 | 記事の iframe の URL の `runtimes` の組み方                                                | ADR-0089 |
+| ADR-0053 | PGlite を読み込む時期                                                                      | ADR-0090 |

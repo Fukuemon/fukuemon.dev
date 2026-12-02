@@ -118,8 +118,8 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ### 起動と読み込みの順
 
-ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。`sql` を選んでいれば、PGlite を読み込み、テーブルの一覧を読む（[ADR-0053](../../../adr/0053-pglite-database-in-playground.md) の Decision 1）。
-Go のコンパイラ、シェルの実行環境と、`sql` を選んでいないときの PGlite は、それぞれを初めて使うときに読み込む。
+ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。SQL のパネルだけを出すときは、PGlite を読み込み、テーブルの一覧を読む（[ADR-0090](../../../adr/0090-pglite-load-timing.md)）。
+Go のコンパイラ、シェルの実行環境と、Node の実行環境と一緒のときの PGlite は、それぞれを初めて使うときに読み込む。
 記事の埋め込みでは、訪問者がボタンを押して iframe を作ったときが、ページを開いたときに当たる（[ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)）。
 
 ```mermaid
@@ -132,7 +132,7 @@ sequenceDiagram
   participant PG as PGlite
   participant U as unkernel
   V->>P: ページを開く
-  opt sql を選んだ
+  opt SQL のパネルだけを出す
     P->>PG: PGlite を読み込み、IndexedDB の DB を開く。無ければ作り、初期データの SQL を実行する
     P->>PG: information_schema を読む（テーブルの一覧と ER 図）
   end
