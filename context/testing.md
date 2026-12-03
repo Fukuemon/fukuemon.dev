@@ -1,7 +1,7 @@
 ---
 type: context
 title: テスト
-description: テストの種類ごとに保証すること、カバレッジを求める対象、E2E と見た目の回帰の範囲、実行に要る環境、テストの書き方と変更ごとに足すテスト
+description: テストの種類ごとに保証すること、カバレッジを求める対象、E2E と見た目の回帰の範囲、トップの性能の測り方、実行に要る環境、テストの書き方と変更ごとに足すテスト
 status: draft
 governs:
   - packages/content-model/
@@ -14,6 +14,9 @@ governs:
   - packages/node-runtime/vitest.config.ts
   - packages/runtime-bridge/vitest.config.ts
   - packages/playground-project/vitest.config.ts
+  - scripts/measure-top-lighthouse.mjs
+  - scripts/measure-top-intro.mjs
+  - apps/web/scripts/lighthouse-judge.ts
 verified_commit: 951eb5d
 ---
 
@@ -164,7 +167,8 @@ ADR-0088: [E2E を、開くアプリの `apps/<アプリ>/e2e` に置く](../doc
 
 トップの庭は、Playwright のスクリーンショットの比較で確認する。  
 庭は WebGL で描き、目で比べても色の小さな違いに気づけないためである。  
-実行の方法は [E2E のテスト](testing/e2e.md) にある。  
+実行の方法は [E2E のテスト](testing/e2e.md) にある。
+
 `apps/web/src/features/top-garden/ink/` の線を変えたら、背景の SVG（`apps/web/src/components/ink-background/ink-background.svg`）を書き出し直す。  
 リポジトリの直下で `pnpm --filter @fukuemon/web exec vitest run src/features/top-garden -u` を実行する。
 
@@ -173,12 +177,15 @@ ADR-0088: [E2E を、開くアプリの `apps/<アプリ>/e2e` に置く](../doc
 トップの Lighthouse の値は、リポジトリの直下で `pnpm run build` の後に `pnpm run measure:top` で測る。  
 最初の訪問のイントロは Lighthouse の記録が終わるより後まで続くので、最長のタスクとコマ落ちを `pnpm run measure:top-intro` で測る。  
 引数と測る条件は、`scripts/measure-top-lighthouse.mjs` と `scripts/measure-top-intro.mjs` の先頭のコメントにある。  
-どちらも、Playwright の Chromium を入れた macOS で動かす。GPU は Metal で描く。  
+どちらも、Playwright の Chromium を入れて動かす。  
+`measure:top` は、引数を付けないときに GPU を Metal で描くので、macOS で動かす。  
+`measure:top-intro` は、GPU を Metal に固定するので、macOS で動かす。  
 結果の `lighthouse-results/` と `intro-results/` は、Git で追跡しない。
 
 PRD の性能の要求の合否は、[ADR-0078](../docs/adr/0078-top-lighthouse-gpu-and-throttling.md) の条件で判定する。
 
 - 庭を出すトップは引数を付けずに、庭を出さないトップは `--visit reduced-motion` だけを付けて測る。ほかの引数を付けて測った値は、合否に使わない。
+  - 合否に使える条件で測ったかは、summary の `adrConditions` が true かで確認する。
 - 合否には、`lighthouse-results/` の `<日時>-<条件>-summary.json` の `judged.median` を使う。同じファイルの `median` は全ての回の中央値で、合否に使わない。
   - `judged` は、庭を出すトップでは `lcpIsFcp` の回を除いて中央値を取る。除いた回数は `excludedRuns` に、残った回数は `keptRuns` にある。
   - 全ての回を除いたときは、`judged.median` が null になる。途中の回が失敗したときは、`judged` を書かない。
@@ -187,7 +194,7 @@ PRD の性能の要求の合否は、[ADR-0078](../docs/adr/0078-top-lighthouse-
 
 値は手元の負荷で変わり、本番の配信とも違う。
 
-- 結果の JSON には、実行の前と後のロードアベレージと、Lighthouse の `benchmarkIndex` を書く。
+- `lighthouse-results/` の結果の JSON には、実行の前と後のロードアベレージと、Lighthouse の `benchmarkIndex` を書く。
 - 2 回目以降の訪問として再現するのは、`fd-top-seen` の値だけである。本番の `/_astro/` は長くキャッシュされるので、実際の 2 回目以降の訪問とは通信の条件が違う。
 
 ## Runtime Requirements
