@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: "動いている" };
 export const WithActions: Story = {
-  name: "題の右の操作",
+  name: "右上に重ねる操作",
   args: {
     actions: (
       <IconButton
