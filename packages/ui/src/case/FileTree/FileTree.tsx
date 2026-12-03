@@ -418,7 +418,6 @@ export function FileTree({
           onRequestDelete={onDelete}
           onRequestRename={onRename ? startRename : undefined}
           onSelect={onSelect}
-          surface={sidebar ? "pane-subtle" : "pane"}
           selectedId={selectedId}
           textSize="body-compact"
         />

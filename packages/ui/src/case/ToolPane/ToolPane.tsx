@@ -67,10 +67,10 @@ export function ToolPane({
       aria-labelledby={titleId}
       className={clsx(
         "flex min-h-0 min-w-0 flex-col overflow-hidden text-text",
-        // constraint: 位置を指定すると、親の包みが内側に引くフォーカスの輪の上に面が描かれ、輪が隠れる。重ねる操作の基準にするときだけ指定する
+        // 重ねる操作の基準にするときだけ位置を指定する。行に置く領域は、マージの基点と同じく位置を指定しない
         actionsPlacement === "overlay" && "relative",
         surface === "sidebar"
-          ? "bg-surface-pane-subtle scroll-fade-pane-subtle"
+          ? "bg-surface-pane-subtle scroll-fade-pane-subtle hover-on-pane-subtle"
           : "bg-surface-pane scroll-fade-pane",
         // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（docs/adr/0091-flush-panes-in-playground.md）
         "forced-colors:border",

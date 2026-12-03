@@ -621,6 +621,16 @@
   --fd-scroll-fade-bg: var(--fd-color-surface-pane);
 }
 
+/* compact の操作と行の hover の面。デフォルトは surface-pane-subtle で、hover-on-pane-subtle を付けた面の中では 1 段濃い surface-ground にする（docs/adr/0091-flush-panes-in-playground.md） */
+@utility bg-pane-hover {
+  background-color: var(--fd-pane-hover-bg, var(--fd-color-surface-pane-subtle));
+}
+
+/* surface-pane-subtle で塗った面（PC の配置のファイルの一覧、タブの帯）に付け、中の bg-pane-hover を surface-ground にする。hover の面が、置いた面と同じ色になるのを防ぐ */
+@utility hover-on-pane-subtle {
+  --fd-pane-hover-bg: var(--fd-color-surface-ground);
+}
+
 /* surface-pane-subtle で塗ったファイルの一覧の上で、scroll-fade-end の薄い色を一覧の面の色にする */
 @utility scroll-fade-pane-subtle {
   --fd-scroll-fade-bg: var(--fd-color-surface-pane-subtle);

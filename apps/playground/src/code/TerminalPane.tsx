@@ -35,23 +35,23 @@ export function TerminalPane() {
       .finally(() => setOpening(false));
   };
 
+  // 「新しい端末」は、タブの並びの外の右に置く。タブがあふれても重ならず、Tab のキーの順は「タブ、新しい端末、端末」になる
+  const newTerminal = runtime && (
+    <IconButton
+      density="compact"
+      icon={
+        <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
+          <path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      }
+      disabled={opening}
+      label="新しい端末"
+      onClick={openShell}
+    />
+  );
+
   return (
     <TerminalFrame
-      actions={
-        runtime && (
-          <IconButton
-            density="compact"
-            icon={
-              <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
-                <path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
-            }
-            disabled={opening}
-            label="新しい端末"
-            onClick={openShell}
-          />
-        )
-      }
       state={
         reason !== undefined
           ? { kind: "error", title: "端末を開けません", message: bootFailureMessage(reason) }
@@ -63,23 +63,19 @@ export function TerminalPane() {
     >
       {(theme) =>
         selected && (
-          // 右上に重ねる「新しい端末」の幅（28px、触る端末は 44px）と右の余白の分、タブの並びの右を空ける
-          <div className="flex min-h-0 flex-1 flex-col [&>div>[role=tablist]]:pr-8 pointer-coarse:[&>div>[role=tablist]]:pr-12">
-            <Tabs
-              density="compact"
-              items={processes.map((info) => ({
-                id: info.id,
-                label: processLabel(info),
-                content: handle && (
-                  <ProcessTerminal handle={handle} key={handle.id} theme={theme} />
-                ),
-              }))}
-              label="プロセス"
-              onSelect={(id) => dispatch({ type: "select-terminal", id })}
-              panel="flush"
-              selectedId={selected.id}
-            />
-          </div>
+          <Tabs
+            density="compact"
+            end={newTerminal}
+            items={processes.map((info) => ({
+              id: info.id,
+              label: processLabel(info),
+              content: handle && <ProcessTerminal handle={handle} key={handle.id} theme={theme} />,
+            }))}
+            label="プロセス"
+            onSelect={(id) => dispatch({ type: "select-terminal", id })}
+            panel="flush"
+            selectedId={selected.id}
+          />
         )
       }
     </TerminalFrame>

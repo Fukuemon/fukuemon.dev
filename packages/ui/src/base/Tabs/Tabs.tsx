@@ -31,6 +31,8 @@ export type TabsProps = {
   density?: "default" | "compact";
   /** タブの並びの右に置く操作（ヘルプのボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
   end?: ReactNode;
+  /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（docs/adr/0091-flush-panes-in-playground.md）。 */
+  band?: "plain" | "subtle";
 };
 
 /**
@@ -50,6 +52,7 @@ export function Tabs({
   panel = "padded",
   density = "default",
   end,
+  band = "plain",
 }: TabsProps) {
   const isCompact = density === "compact";
   const baseId = useId();
@@ -79,20 +82,29 @@ export function Tabs({
     action();
   };
 
+  // 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
+  const hasEnd = end !== undefined && end !== null && end !== false;
   const borderColor = isCompact ? "border-border/60" : "border-border";
+  const bandColor = band === "subtle" && "bg-surface-pane-subtle hover-on-pane-subtle";
   const tabList = (
     <div
       aria-label={label}
       className={clsx(
         "flex overflow-x-auto",
-        end === undefined ? ["border-b", borderColor] : "min-w-0 flex-1",
+        hasEnd ? "min-w-0 flex-1" : ["border-b", borderColor, bandColor],
       )}
       role="tablist"
     >
       {items.map((item, index) => {
         const isSelected = item.id === selected?.id;
         return (
-          <div className="relative flex shrink-0 items-center" key={item.id}>
+          <div
+            className={clsx(
+              "relative flex shrink-0 items-center",
+              band === "subtle" && isSelected && "bg-surface-pane",
+            )}
+            key={item.id}
+          >
             {isSelected && (
               <span
                 aria-hidden="true"
@@ -170,11 +182,11 @@ export function Tabs({
 
   return (
     <div className={clsx("flex flex-col", panel === "flush" && "min-h-0 flex-1")}>
-      {end === undefined ? (
+      {!hasEnd ? (
         tabList
       ) : (
         // 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く
-        <div className={clsx("flex border-b", borderColor)}>
+        <div className={clsx("flex border-b", borderColor, bandColor)}>
           {tabList}
           <div className="flex shrink-0 items-center pr-1">{end}</div>
         </div>

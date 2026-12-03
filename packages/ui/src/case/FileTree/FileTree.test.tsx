@@ -752,4 +752,16 @@ describe("FileTree", () => {
       button: screen.queryByRole("button"),
     }).toStrictEqual({ region: true, tree: null, status: null, empty: null, button: null });
   });
+
+  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を一覧の面と違う色にする（ADR-0091）", async () => {
+    render(<Default sidebar />);
+    const pane = screen.getByRole("region", { name: "ファイル" });
+    const paneColor = getComputedStyle(pane).backgroundColor;
+    const button = screen.getAllByRole("button")[0] as HTMLElement;
+    await userEvent.hover(button);
+    expect(getComputedStyle(button).backgroundColor).not.toBe(paneColor);
+    const row = screen.getAllByRole("treeitem")[0] as HTMLElement;
+    await userEvent.hover(row);
+    expect(getComputedStyle(row).backgroundColor).not.toBe(paneColor);
+  });
 });

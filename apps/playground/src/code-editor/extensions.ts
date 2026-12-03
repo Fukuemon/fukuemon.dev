@@ -74,7 +74,9 @@ const theme = EditorView.theme({
   },
   ".cm-searchMatch": { backgroundColor: "var(--color-info-surface)" },
   ".cm-searchMatch-selected": { outline: "2px solid var(--color-primary)" },
+  // constraint: CodeMirror の既定の z-index（300）のままだと、ペインの包みの輪（z-10）と ? の説明（z-20）を覆う。行（.cm-scroller、z-index 0）よりは上に置く
   ".cm-panels": {
+    zIndex: 1,
     backgroundColor: "var(--color-surface)",
     color: "var(--color-text)",
     fontFamily: "var(--font-sans)",
@@ -182,7 +184,7 @@ export type CodeEditorOptions = {
  * 行番号、アクティブ行のハイライト、インデントガイド、対応する括弧のハイライトを出し、折りたたみのガターは出さない。
  * Tab キーでインデントする。Esc の後 2 秒の間の Tab で、エディタの外へ移る（CodeMirror の tab focus mode）。
  * 検索と置換のパネルは、Ctrl か ⌘ と F で上端に出す。パネルは search-panel.ts が組む。
- * フォーカスの表示は持たない。呼ぶ側が、入力欄を囲む要素に `has-[.cm-focused]:focus-ring` を付ける。
+ * フォーカスの表示は持たない。呼ぶ側が、入力欄を囲む要素に `has-[.cm-focused]:focus-ring` を付けるか、ペインの包みの ::after に内側の輪を引く。
  */
 export function codeEditorExtensions({
   label,

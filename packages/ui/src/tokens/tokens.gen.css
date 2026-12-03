@@ -314,7 +314,7 @@
     --fd-color-code-number: var(--fd-primitive-color-brown-200);
     --fd-color-code-function: var(--fd-primitive-color-indigo-300);
     --fd-color-code-type: var(--fd-primitive-color-teal-300);
-    --fd-color-code-ansi-black: var(--fd-primitive-color-sumi-450);
+    --fd-color-code-ansi-black: var(--fd-primitive-color-sumi-400);
     --fd-color-code-ansi-red: var(--fd-primitive-color-crimson-300);
     --fd-color-code-ansi-green: var(--fd-primitive-color-jade-300);
     --fd-color-code-ansi-yellow: var(--fd-primitive-color-ochre-300);
@@ -396,7 +396,7 @@
   --fd-color-code-number: var(--fd-primitive-color-brown-200);
   --fd-color-code-function: var(--fd-primitive-color-indigo-300);
   --fd-color-code-type: var(--fd-primitive-color-teal-300);
-  --fd-color-code-ansi-black: var(--fd-primitive-color-sumi-450);
+  --fd-color-code-ansi-black: var(--fd-primitive-color-sumi-400);
   --fd-color-code-ansi-red: var(--fd-primitive-color-crimson-300);
   --fd-color-code-ansi-green: var(--fd-primitive-color-jade-300);
   --fd-color-code-ansi-yellow: var(--fd-primitive-color-ochre-300);

@@ -13,35 +13,44 @@ export type HelpButtonProps = {
 
 /**
  * 「?」のボタンと、押すと下に開く説明。初めてのときだけ要る説明を、画面に常に出さずに置く（docs/screens/rules.md の「補足とヘルプ」）。
- * 開いているときに押すか、説明の外を押すか、Escape キーを押すと閉じる。Escape キーで閉じたときは、フォーカスをボタンに戻す。
+ * 開いているときに押すか、説明の外を押すか、フォーカスがボタンと説明の外へ出ると閉じる。
+ * フォーカスがボタンか説明の中にあるときに Escape キーを押すと、閉じてフォーカスをボタンに戻す。
  * 説明は読み上げの順でボタンの直後に置き、ボタンの `aria-expanded` で開閉を伝える。
  */
 export function HelpButton({ label = "ヘルプ", children, density = "default" }: HelpButtonProps) {
   const panelId = useId();
-  const rootRef = useRef<HTMLSpanElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    const root = rootRef.current;
+    if (!isOpen || !root) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!root.contains(event.target as Node)) setOpen(false);
     };
+    // constraint: Escape は、フォーカスがボタンか説明の中にあるときだけ扱う。エディタの「Esc の後の Tab」や、補完と検索を閉じる Esc を横取りしない
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.isComposing) return;
       setOpen(false);
       buttonRef.current?.focus();
     };
+    // constraint: フォーカスがボタンと説明の外へ出たら閉じる。説明が、移った先の要素（エディタの行）に重なり続けないようにする
+    const onFocusOut = (event: FocusEvent) => {
+      if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
+    };
     document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    root.addEventListener("keydown", onKeyDown);
+    root.addEventListener("focusout", onFocusOut);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+      root.removeEventListener("keydown", onKeyDown);
+      root.removeEventListener("focusout", onFocusOut);
     };
   }, [isOpen]);
 
   return (
-    <span className="relative inline-flex" ref={rootRef}>
+    <div className="relative inline-flex" ref={rootRef}>
       <IconButton
         aria-controls={isOpen ? panelId : undefined}
         aria-expanded={isOpen}
@@ -74,6 +83,6 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
           {children}
         </div>
       )}
-    </span>
+    </div>
   );
 }

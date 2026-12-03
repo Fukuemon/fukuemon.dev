@@ -85,10 +85,13 @@ const TEXT_PAIRS = [
       bg,
     ]),
   ),
-  ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap((color) => [
-    [`code-ansi-${color}`, "code-surface"],
-    [`code-ansi-bright-${color}`, "code-surface"],
-  ]),
+  // 端末の色は、記事のコードの面と、コードを動かす画面の端末のペインの面（surface-pane、ADR-0091）の上に載る
+  ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap((color) =>
+    ["code-surface", "surface-pane"].flatMap((bg) => [
+      [`code-ansi-${color}`, bg],
+      [`code-ansi-bright-${color}`, bg],
+    ]),
+  ),
   // HTTP の流れの者の名前は、区別の色の文字で面に載る
   ...[1, 2, 3, 4, 5, 6].flatMap((n) => SURFACES.map((bg) => [`categorical-${n}`, bg])),
 ];

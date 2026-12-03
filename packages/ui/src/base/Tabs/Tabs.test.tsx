@@ -126,4 +126,25 @@ describe("Tabs", () => {
       tablist.getBoundingClientRect().right,
     );
   });
+
+  it("band が subtle のときは、タブの帯を薄い面で塗り、選んだタブだけをペインの面にする（ADR-0091）", () => {
+    const items = Compact.args.items ?? [];
+    render(
+      <Tabs
+        band="subtle"
+        density="compact"
+        items={items}
+        label="開いたファイル"
+        onSelect={() => {}}
+        selectedId={items[0]?.id ?? ""}
+      />,
+    );
+    const tablist = screen.getByRole("tablist");
+    const [selected, other] = screen.getAllByRole("tab") as HTMLElement[];
+    const band = getComputedStyle(tablist).backgroundColor;
+    const selectedFace = getComputedStyle(selected!.parentElement as HTMLElement).backgroundColor;
+    const otherFace = getComputedStyle(other!.parentElement as HTMLElement).backgroundColor;
+    expect(selectedFace).not.toBe(band);
+    expect(otherFace).not.toBe(selectedFace);
+  });
 });

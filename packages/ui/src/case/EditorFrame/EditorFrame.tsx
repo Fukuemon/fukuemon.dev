@@ -73,6 +73,7 @@ export function EditorFrame({
               </div>
             ),
           }))}
+          band="subtle"
           density="compact"
           end={actions}
           label="開いたファイル"

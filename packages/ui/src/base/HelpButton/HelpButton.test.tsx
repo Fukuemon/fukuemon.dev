@@ -23,14 +23,30 @@ describe("HelpButton", () => {
     expect(screen.queryByText(text)).toBeNull();
   });
 
-  it("Escape キーで閉じ、フォーカスをボタンに戻す", async () => {
+  it("フォーカスがボタンにあるときは、Escape キーで閉じ、フォーカスをボタンに残す", async () => {
     render(<Closed />);
     const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
     await userEvent.click(button);
-    await userEvent.tab();
+    expect(button).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByText(text)).toBeNull();
     expect(button).toHaveFocus();
+  });
+
+  it("フォーカスが外へ出ると閉じ、外で押した Escape キーではフォーカスを奪わない", async () => {
+    render(
+      <div>
+        <Closed />
+        <button type="button">エディタ</button>
+      </div>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "エディタの操作のヘルプ" }));
+    await userEvent.tab();
+    const editor = screen.getByRole("button", { name: "エディタ" });
+    expect(editor).toHaveFocus();
+    expect(screen.queryByText(text)).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(editor).toHaveFocus();
   });
 
   it("説明の外を押すと閉じ、説明の中を押しても閉じない", async () => {
