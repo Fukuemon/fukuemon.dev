@@ -152,8 +152,8 @@ DADS の 150% では、行は 19.5px になる。
   - 記事の一覧の題のように文中に置かないリンクは、`isStandalone` を付けて左右を空けない。見出しや帯と左端をそろえるためである。
 - 操作できる要素と重なる面の角は、4px（`rounded-control`）で丸める。
   - コードを動かす画面だけ、`density="compact"` の操作できる要素を `rounded-control-compact` で丸め、ペインの面は丸めない（apps/playground の ADR-0011）。  
-    値は 6px で、`Button` は `size="XS"` のときに使う。  
-    `PaneTabs` の帯とファイルのドロワーも丸めない。
+    `PaneTabs` の帯とファイルのドロワーも丸めない。  
+    `rounded-control-compact` の値は 6px で、`Button` は `size="XS"` のときにこの角にする。
   - コードを動かす画面の外では、角丸の名前を `rounded-control` の 1 つだけ使う。
   - 丸めるのは、`Button`、`IconButton`、`boxed` の `TextField`、`TreeView` の行、`Disclosure` の要約、タブの閉じるボタン、`Dialog`、`ActionMenu`、検索の候補の一覧である。ボタングループ（`band`）は、端の角を丸める。
   - `Switch` のトラックとつまみ、`Checkbox` の枠も丸める。
@@ -417,7 +417,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide の�
 
 コードを動かす画面の Case のうち、`PaneTabs`、`FileDrawer`、`ConfirmDialog` を除くものは、`ToolPane` の領域として描き、次の形にそろえる。
 
-- 領域は、`surface-pane` の面にし、角を丸めない。四方の枠を引かず、隣の領域とは間を空けずに、`SplitPane` の 1px の罫で区切る（apps/playground の ADR-0011）。
+- 領域は、`surface-pane` の面にし、角を丸めず、隣の領域とは間を空けずに `SplitPane` の 1px の罫で区切る（apps/playground の ADR-0011）。四方の枠は引かない。
   - PC の配置のファイルの一覧は、`surface="sidebar"` で面を `surface-pane-subtle` で塗り、エディタと塗りで分ける。
   - エディタと端末のエンジンを置く領域（`surface="code"`）も、`surface-pane` の面にする。記事のコードブロックの `code-surface` は使わない。
   - ハイコントラストのときだけ、面に 1px の枠を引く。
