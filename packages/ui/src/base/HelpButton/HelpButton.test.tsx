@@ -33,7 +33,7 @@ describe("HelpButton", () => {
     expect(button).toHaveFocus();
   });
 
-  it("フォーカスが外へ出ると閉じ、外で押した Escape キーではフォーカスを奪わない", async () => {
+  it("Tab キーでフォーカスが外へ出ると閉じる", async () => {
     render(
       <div>
         <Closed />
@@ -45,8 +45,6 @@ describe("HelpButton", () => {
     const editor = screen.getByRole("button", { name: "エディタ" });
     expect(editor).toHaveFocus();
     expect(screen.queryByText(text)).toBeNull();
-    await userEvent.keyboard("{Escape}");
-    expect(editor).toHaveFocus();
   });
 
   it("説明の外を押すと閉じ、説明の中を押しても閉じない", async () => {
@@ -61,6 +59,16 @@ describe("HelpButton", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
     await userEvent.click(screen.getByText("外"));
     expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("説明の中を押した後も、Escape キーで閉じ、フォーカスをボタンに戻す", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    await userEvent.click(screen.getByText(text));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByText(text)).toBeNull();
+    expect(button).toHaveFocus();
   });
 
   it("compact のボタンは、マウスで押す端末で 28 px の大きさにする（ADR-0062 の 24 px 以上）", () => {

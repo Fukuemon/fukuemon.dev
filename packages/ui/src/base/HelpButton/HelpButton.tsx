@@ -37,9 +37,7 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
     };
     // constraint: フォーカスがボタンと説明の外へ出たら閉じる。説明が、移った先の要素（エディタの行）に重なり続けないようにする
     const onFocusOut = (event: FocusEvent) => {
-      // constraint: 説明の文字を押すとフォーカスは body へ移り、relatedTarget は null になる。外を押したときは pointerdown で閉じるので、移り先のある focusout だけを扱う
-      const next = event.relatedTarget as Node | null;
-      if (next && !root.contains(next)) setOpen(false);
+      if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     root.addEventListener("keydown", onKeyDown);
@@ -81,6 +79,8 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
               : "absolute top-full right-0 z-20 mt-1 w-80 animate-fade-in rounded-control border border-border-field bg-surface-raised p-4 text-body text-text shadow-raised"
           }
           id={panelId}
+          // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
+          tabIndex={-1}
         >
           {children}
         </div>
