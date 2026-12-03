@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./SplitPane.stories";
 
-const { Horizontal, Scroll, Vertical } = composeStories(stories);
+const { Horizontal, Pixels, Scroll, Vertical } = composeStories(stories);
 
 const widths = () => ({
   primary: screen.getByText("エディタ").parentElement!.getBoundingClientRect().width,
@@ -49,6 +49,32 @@ describe("SplitPane", () => {
     expect(separator).toHaveAttribute("aria-valuenow", "70");
     await userEvent.keyboard("{ArrowUp}");
     expect(separator).toHaveAttribute("aria-valuenow", "65");
+  });
+
+  it("px で決めたときは、左の領域を初期の幅にし、16px ずつ 160px から 480px の間で動く", async () => {
+    render(<Pixels />);
+    const separator = screen.getByRole("separator", { name: "ファイルのツリーの幅" });
+    const primary = () => screen.getByText("ファイル").parentElement!.getBoundingClientRect().width;
+    expect(separator).toHaveAttribute("aria-valuenow", "220");
+    expect(primary()).toBe(220);
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(separator).toHaveAttribute("aria-valuenow", "236");
+    expect(primary()).toBe(236);
+    await userEvent.keyboard("{End}{ArrowRight}");
+    expect(separator).toHaveAttribute("aria-valuemax", "480");
+    expect(separator).toHaveAttribute("aria-valuenow", "480");
+    await userEvent.keyboard("{Home}{ArrowLeft}");
+    expect(separator).toHaveAttribute("aria-valuemin", "160");
+    expect(separator).toHaveAttribute("aria-valuenow", "160");
+  });
+
+  it("仕切りは場所を取らず、両側の領域の境に 1px の罫を引く", () => {
+    render(<Horizontal />);
+    const separator = screen.getByRole("separator");
+    const { primary, secondary } = widths();
+    expect(primary + secondary).toBe(separator.parentElement!.getBoundingClientRect().width);
+    expect((separator.firstElementChild as Element).getBoundingClientRect().width).toBe(1);
   });
 
   it("マウスで押す端末では、仕切りは 8 px の幅で押せ、マウスで引くと動く", async () => {

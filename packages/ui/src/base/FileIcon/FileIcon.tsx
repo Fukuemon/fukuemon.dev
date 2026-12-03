@@ -1,6 +1,6 @@
 import { clsx } from "clsx";
 
-/** ファイルの系統。線の形で見分け、色は差し色の役割に合わせる。 */
+/** ファイルの系統。印の `data-icon` に書く。 */
 export type FileKind = "code" | "document" | "data" | "other";
 
 const CODE = new Set([
@@ -28,21 +28,31 @@ export function fileKindOf(name: string): FileKind {
   return "other";
 }
 
-const COLOR: Record<FileKind, string> = {
-  code: "text-info",
-  document: "text-primary",
-  data: "text-text",
-  other: "text-text-secondary",
+/** 拡張子ごとの印の文字と色。画面仕様書の .fig の印に合わせる（docs/adr/0091-flush-panes-in-playground.md）。 */
+const BADGES: Record<string, { label: string; color: string }> = {
+  ts: { label: "TS", color: "text-code-function" },
+  tsx: { label: "TS", color: "text-code-function" },
+  js: { label: "JS", color: "text-code-function" },
+  jsx: { label: "JS", color: "text-code-function" },
+  mjs: { label: "JS", color: "text-code-function" },
+  cjs: { label: "JS", color: "text-code-function" },
+  html: { label: "<>", color: "text-code-keyword" },
+  css: { label: "#", color: "text-code-type" },
+  json: { label: "{}", color: "text-code-number" },
+  go: { label: "GO", color: "text-code-type" },
+  mod: { label: "M", color: "text-code-comment" },
+  sql: { label: "DB", color: "text-code-number" },
+  md: { label: "MD", color: "text-code-comment" },
 };
 
-// 紙を 11 の幅にし、中の印と紙の線の間を 1.5 以上空ける。データの {} は、曲線だと線の太さで潰れるので、角の折れ線にする
-const PAGE = "M2.5 1.5h7l4 4v9h-11zM9.5 1.5v4h4";
-
-const MARK: Record<FileKind, string | undefined> = {
-  code: "M6.5 8L5 10l1.5 2M9.5 8l1.5 2-1.5 2",
-  document: "M5 8.5h6M5 10.5h6M5 12.5h3.5",
-  data: "M7 7.5H6v2L5 10l1 .5v2h1M9 7.5h1v2l1 .5-1 .5v2H9",
-  other: undefined,
+const badgeOf = (name: string) => {
+  const extension = name.includes(".") ? (name.split(".").at(-1)?.toLowerCase() ?? "") : "";
+  return (
+    BADGES[extension] ?? {
+      label: extension.slice(0, 2).toUpperCase(),
+      color: "text-code-comment",
+    }
+  );
 };
 
 export type FileIconProps = {
@@ -54,18 +64,42 @@ export type FileIconProps = {
 };
 
 /**
- * ファイルとディレクトリの印。自前の SVG で、読み上げからは外す。
- * ディレクトリは開閉で形が変わる。ファイルは系統（コード、文書、データ、そのほか）で線の形を変え、色は差し色（藍、緑、墨、薄い墨）で分ける。
- * 色だけで分けないので、線の形でも見分けられる。
+ * ファイルとディレクトリの印。読み上げからは外す。
+ * ディレクトリは自前の SVG で、開閉で形が変わる。
+ * ファイルは、拡張子を表す 1〜2 字の印を、コードの色で描く。印の文字は、拡張子ごとに違うので、色だけで分けない。
  */
 export function FileIcon({ kind, name = "", isOpen = false }: FileIconProps) {
-  const fileKind = fileKindOf(name);
-  const mark = kind === "file" ? MARK[fileKind] : undefined;
+  if (kind === "file") {
+    const badge = badgeOf(name);
+    return (
+      <svg
+        aria-hidden="true"
+        className={clsx("shrink-0 select-none", badge.color)}
+        data-icon={fileKindOf(name)}
+        height="20"
+        viewBox="0 0 16 16"
+        width="20"
+      >
+        <text
+          dominantBaseline="central"
+          fill="currentColor"
+          fontFamily="var(--font-mono)"
+          fontSize="7"
+          fontWeight="700"
+          textAnchor="middle"
+          x="8"
+          y="8"
+        >
+          {badge.label}
+        </text>
+      </svg>
+    );
+  }
   return (
     <svg
       aria-hidden="true"
-      className={clsx("shrink-0", kind === "directory" ? "text-text-secondary" : COLOR[fileKind])}
-      data-icon={kind === "directory" ? (isOpen ? "directory-open" : "directory") : fileKind}
+      className="shrink-0 text-text-secondary"
+      data-icon={isOpen ? "directory-open" : "directory"}
       fill="none"
       height="20"
       stroke="currentColor"
@@ -75,20 +109,13 @@ export function FileIcon({ kind, name = "", isOpen = false }: FileIconProps) {
       viewBox="0 0 16 16"
       width="20"
     >
-      {kind === "directory" ? (
-        <path
-          d={
-            isOpen
-              ? "M1.5 3.5h4.5l1.5 1.5h6v2M4 7h11.5l-2.5 6.5H1.5V3.5"
-              : "M1.5 3.5h4.5l1.5 1.5h7v8h-13z"
-          }
-        />
-      ) : (
-        <>
-          <path d={PAGE} />
-          {mark !== undefined && <path d={mark} />}
-        </>
-      )}
+      <path
+        d={
+          isOpen
+            ? "M1.5 3.5h4.5l1.5 1.5h6v2M4 7h11.5l-2.5 6.5H1.5V3.5"
+            : "M1.5 3.5h4.5l1.5 1.5h7v8h-13z"
+        }
+      />
     </svg>
   );
 }

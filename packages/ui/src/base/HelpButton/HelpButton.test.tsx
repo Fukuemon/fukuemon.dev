@@ -1,0 +1,106 @@
+import { composeStories } from "@storybook/react-vite";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser/context";
+
+import * as stories from "./HelpButton.stories";
+
+const { Closed, Compact } = composeStories(stories);
+
+const text = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
+
+describe("HelpButton", () => {
+  it("閉じているときは説明を出さず、押すと説明を開き、もう一度押すと閉じる", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(text)).toBeNull();
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const panel = screen.getByText(text);
+    expect(button).toHaveAttribute("aria-controls", panel.id);
+    await userEvent.click(button);
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("押したボタンにフォーカスが移らないブラウザ（WebKit）でも、説明を押した後にボタンを押すと閉じる", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    const panel = screen.getByText(text);
+    await userEvent.click(panel);
+    // WebKit の順: 押下、フォーカスが body へ移る、click
+    fireEvent.pointerDown(button);
+    act(() => panel.blur());
+    expect(screen.queryByText(text)).toBeNull();
+    fireEvent.click(button, { detail: 1 });
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("click にならなかった押下の後も、キーボードで開ける", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    fireEvent.pointerDown(button);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByText(text)).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it("フォーカスがボタンにあるときは、Escape キーで閉じ、フォーカスをボタンに残す", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    expect(button).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByText(text)).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("Tab キーでフォーカスが外へ出ると閉じる", async () => {
+    render(
+      <div>
+        <Closed />
+        <button type="button">エディタ</button>
+      </div>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "エディタの操作のヘルプ" }));
+    await userEvent.tab();
+    const editor = screen.getByRole("button", { name: "エディタ" });
+    expect(editor).toHaveFocus();
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("説明の外を押すと閉じ、説明の中を押しても閉じない", async () => {
+    render(
+      <div>
+        <p>外</p>
+        <Closed />
+      </div>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "エディタの操作のヘルプ" }));
+    await userEvent.click(screen.getByText(text));
+    expect(screen.getByText(text)).toBeInTheDocument();
+    await userEvent.click(screen.getByText("外"));
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("説明の中を押した後も、Escape キーで閉じ、フォーカスをボタンに戻す", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    await userEvent.click(screen.getByText(text));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByText(text)).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("compact のボタンは、マウスで押す端末で 28 px の大きさにする（ADR-0062 の 24 px 以上）", () => {
+    render(<Compact />);
+    const rect = screen
+      .getByRole("button", { name: "エディタの操作のヘルプ" })
+      .getBoundingClientRect();
+    expect([rect.width, rect.height]).toStrictEqual([28, 28]);
+  });
+});

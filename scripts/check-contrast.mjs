@@ -21,7 +21,7 @@ const SOURCES = ["./packages/ui/src/tokens/primitive.css", "./packages/ui/src/to
 // セマンティックトークンの接頭辞。組の名前に付けて CSS の変数の名前にする
 const PREFIX = "--fd-color-";
 
-// surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（docs/adr/0073-layered-panes-and-radius-in-playground.md）
+// surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（docs/adr/0091-flush-panes-in-playground.md）
 const SURFACES = [
   "surface",
   "surface-subtle",
@@ -68,6 +68,7 @@ const TEXT_PAIRS = [
   ["text-secondary", "danger-surface"],
   // コードの字句と端末の色は、コードの面の上で本文と同じ基準にする（コメントも含む）
   // エディタの今いる行（surface-subtle）、選択と補完の選んだ行（primary-surface）、検索の一致（info-surface）、パネル（surface、surface-raised）の上にも、コードの字句が載る
+  // ファイルの一覧の印は、地（surface-ground）、ペインの面（surface-pane）、行の hover と選んだ面（surface-pane-subtle）の上に、コードの色で載る（ADR-0091）
   ...[
     "code-surface",
     "surface",
@@ -75,16 +76,22 @@ const TEXT_PAIRS = [
     "primary-surface",
     "surface-subtle",
     "surface-raised",
+    "surface-ground",
+    "surface-pane",
+    "surface-pane-subtle",
   ].flatMap((bg) =>
     ["text", "comment", "keyword", "string", "number", "function", "type"].map((t) => [
       `code-${t}`,
       bg,
     ]),
   ),
-  ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap((color) => [
-    [`code-ansi-${color}`, "code-surface"],
-    [`code-ansi-bright-${color}`, "code-surface"],
-  ]),
+  // 端末の色は、記事のコードの面と、コードを動かす画面の端末のペインの面（surface-pane、ADR-0091）の上に載る
+  ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap((color) =>
+    ["code-surface", "surface-pane"].flatMap((bg) => [
+      [`code-ansi-${color}`, bg],
+      [`code-ansi-bright-${color}`, bg],
+    ]),
+  ),
   // HTTP の流れの者の名前は、区別の色の文字で面に載る
   ...[1, 2, 3, 4, 5, 6].flatMap((n) => SURFACES.map((bg) => [`categorical-${n}`, bg])),
 ];

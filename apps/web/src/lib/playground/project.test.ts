@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { PlaygroundProject } from "@fukuemon/playground-project";
 import { describe, expect, it } from "vitest";
 import { embedUrl, projectDir, readProject } from "./project";
 
@@ -125,9 +126,16 @@ describe("埋め込みの名前と URL", () => {
     );
   });
 
-  it("iframe の URL のクエリには、埋め込みの ID だけを書く", () => {
-    expect(embedUrl("https://play.example", "node", "a/b")).toBe(
-      "https://play.example/node/?project=a/b",
+  const common = { version: "v", files: { "a.txt": "" }, open: "a.txt" };
+
+  it.each<[string, PlaygroundProject]>([
+    ["node", { tool: "node", ...common, start: [] }],
+    ["node", { tool: "node", ...common, start: [], database: false }],
+    ["sql", { tool: "sql", ...common }],
+    ["node,sql", { tool: "node", ...common, start: [], database: true }],
+  ])("iframe の URL の runtimes を %s にする", (runtimes, project) => {
+    expect(embedUrl("https://play.example", project, "a/b")).toBe(
+      `https://play.example/code/?runtimes=${runtimes}&project=a/b`,
     );
   });
 });

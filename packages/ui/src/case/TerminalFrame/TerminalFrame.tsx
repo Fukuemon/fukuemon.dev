@@ -4,9 +4,9 @@ import { type CodeThemeName, type VsCodeTheme, toVsCodeTheme } from "../../token
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 
 export type TerminalFrameProps = {
-  /** 端末の題。動かしているコマンドやシェルの名前を書く。 */
+  /** 端末の領域の読み上げる名前。動かしているコマンドやシェルの名前を書く。画面には出さない。 */
   title?: string;
-  /** 題の右に並べる操作（端末を消す、起動し直す）。 */
+  /** 中身の上の行に、右に寄せて並べる操作（端末を消す、起動し直す）。 */
   actions?: ReactNode;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName;
@@ -17,7 +17,7 @@ export type TerminalFrameProps = {
 };
 
 /**
- * 端末の題と、端末のエンジンを置く枠。エンジンは持たず、コードの面の色と等幅の文字の中に children を描く。
+ * 端末のエンジンを置く枠。エンジンは持たず、ペインの面と等幅の文字の中に children を描く。
  * 色の値を求めるエンジン（xterm.js など）は、children が受け取るテーマを使う（docs/adr/0022-code-colors-from-tokens.md）。
  */
 export function TerminalFrame({

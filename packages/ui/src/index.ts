@@ -12,6 +12,8 @@ export { Dialog } from "./base/Dialog/Dialog";
 export type { DialogProps } from "./base/Dialog/Dialog";
 export { Disclosure } from "./base/Disclosure/Disclosure";
 export type { DisclosureProps } from "./base/Disclosure/Disclosure";
+export { HelpButton } from "./base/HelpButton/HelpButton";
+export type { HelpButtonProps } from "./base/HelpButton/HelpButton";
 export { IconButton } from "./base/IconButton/IconButton";
 export type { IconButtonProps } from "./base/IconButton/IconButton";
 export { Link } from "./base/Link/Link";
@@ -31,7 +33,12 @@ export type { StatusBadgeProps, StatusBadgeTone } from "./base/StatusBadge/Statu
 export { Switch } from "./base/Switch/Switch";
 export type { SwitchProps } from "./base/Switch/Switch";
 export { Table } from "./base/Table/Table";
-export type { TableHeaderCellProps, TableProps } from "./base/Table/Table";
+export type {
+  TableCellAlign,
+  TableCellProps,
+  TableHeaderCellProps,
+  TableProps,
+} from "./base/Table/Table";
 export { Tabs } from "./base/Tabs/Tabs";
 export type { TabItem, TabsProps } from "./base/Tabs/Tabs";
 export { TextField } from "./base/TextField/TextField";

@@ -7,6 +7,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 import * as actionMenu from "../base/ActionMenu/ActionMenu.stories";
 import * as button from "../base/Button/Button.stories";
 import * as disclosure from "../base/Disclosure/Disclosure.stories";
+import * as helpButton from "../base/HelpButton/HelpButton.stories";
 import * as iconButton from "../base/IconButton/IconButton.stories";
 import * as select from "../base/Select/Select.stories";
 import * as splitPane from "../base/SplitPane/SplitPane.stories";
@@ -46,6 +47,7 @@ const cases: [string, ComponentType][] = [
   ["TextField の compact", composeStories(textField).Compact],
   ["Select の compact", composeStories(select).Compact],
   ["ActionMenu の compact", composeStories(actionMenu).Compact],
+  ["HelpButton の compact", composeStories(helpButton).Compact],
   ["Tabs の compact", composeStories(tabs).Compact],
   ["ConsoleEntryList", composeStories(consoleEntryList).Default],
   ["HttpExchangeList", composeStories(httpExchangeList).Default],
@@ -84,10 +86,10 @@ describe("触る端末の押せる領域", () => {
     expect(input.closest("[role=treeitem]")?.getBoundingClientRect().height).toBe(44);
   });
 
-  it("ペインの見出しの帯は 44 px の高さにする", () => {
-    const { Closable } = composeStories(editorFrame);
-    render(<Closable />);
-    const band = screen.getAllByRole("heading", { level: 2 })[0].parentElement!;
-    expect(band.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  it("ペインの操作の行は 44 px の高さにする", () => {
+    const { Default } = composeStories(fileTree);
+    render(<Default />);
+    const row = screen.getByRole("button", { name: "新しいファイル" }).parentElement!;
+    expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 });

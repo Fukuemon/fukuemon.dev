@@ -40,7 +40,7 @@ type CodeEditorProps = {
 /**
  * EditorFrame の中に置く、CodeMirror 6 のエディタ。拡張は codeEditorExtensions に、extensions を足す。
  * エディタは 1 度だけ作る。開くファイルを替えるときは、呼ぶ側が key を替えて作り直す。
- * フォーカスの表示は持たない。呼ぶ側が、切られない祖先に `has-[.cm-focused]:focus-ring` を付ける。
+ * フォーカスの表示は持たない。呼ぶ側が、切られない祖先に `has-[.cm-focused]:focus-ring` を付けるか、ペインの包みの ::after に内側の輪を引く。輪をキーの操作で入ったときだけ引くときは、`useEditorFocusOrigin` を使う。
  */
 export function CodeEditor({
   label,

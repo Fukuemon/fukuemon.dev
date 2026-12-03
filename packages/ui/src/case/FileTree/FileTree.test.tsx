@@ -77,7 +77,13 @@ function EmptyDelayedTree({ until }: { until?: Promise<void> }) {
   );
 }
 
-const labels = () => screen.getAllByRole("treeitem").map((item) => item.textContent);
+/** 項目の名前。ファイルの印の SVG の文字（拡張子の印）は読み上げから外しているので、名前に含めない。 */
+const labels = () =>
+  screen.getAllByRole("treeitem").map((item) => {
+    const copy = item.cloneNode(true) as HTMLElement;
+    for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+    return copy.textContent;
+  });
 
 /** \ を含む名前を断る呼び出し側（Go のツールと同じ規則）。受け入れた名前は木に足さない。 */
 function RefusingTree() {
@@ -745,5 +751,29 @@ describe("FileTree", () => {
       empty: screen.queryByText("ファイルがありません。"),
       button: screen.queryByRole("button"),
     }).toStrictEqual({ region: true, tree: null, status: null, empty: null, button: null });
+  });
+
+  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする（ADR-0091）", async () => {
+    render(<Default sidebar />);
+    const colorOf = (className: string) => {
+      const probe = document.createElement("div");
+      probe.className = className;
+      document.body.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    };
+    const pane = screen.getByRole("region", { name: "ファイル" });
+    expect(getComputedStyle(pane).backgroundColor).toBe(colorOf("bg-surface-pane-subtle"));
+    const ground = colorOf("bg-surface-ground");
+    expect(ground).not.toBe(colorOf("bg-surface-pane-subtle"));
+    const button = screen.getAllByRole("button")[0] as HTMLElement;
+    await userEvent.hover(button);
+    await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(ground);
+    const row = screen
+      .getAllByRole("treeitem")
+      .find((item) => item.getAttribute("aria-selected") !== "true") as HTMLElement;
+    await userEvent.hover(row);
+    await expect.poll(() => getComputedStyle(row).backgroundColor).toBe(ground);
   });
 });

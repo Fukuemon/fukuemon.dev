@@ -19,9 +19,8 @@ const TOOL_NAME: Record<PlaygroundTool, string> = {
   go: "Go のツール",
 };
 
-/** rehypePlayground が書いた、Node の実行環境を埋め込む要素か */
-export const isNodeEmbed = (el: Element) =>
-  el.properties.dataPlaygroundEmbed !== undefined && el.properties.dataPlaygroundTool === "node";
+/** rehypePlayground が書いた、コードの実行環境を埋め込む要素か */
+export const isCodeEmbed = (el: Element) => el.properties.dataPlaygroundEmbed !== undefined;
 
 /** COEP: require-corp の記事で、CORP を返さない別の origin から読むと止められる要素 */
 const SUBRESOURCE_TAGS = new Set(["img", "iframe", "video", "audio", "source", "embed", "object"]);
@@ -36,7 +35,7 @@ type Options = {
 /**
  * `playground` のコードフェンスを、押すと実行環境の iframe を作るボタンに置き換える。
  * フェンスの中身は埋め込みの名前で、プロジェクトは記事の Markdown があるディレクトリの `playground/<名前>/` に置く。
- * Node の実行環境を埋め込む記事に、別の origin の画像と埋め込みか、SQL と Go のツールがあると、ビルドを失敗させる。
+ * コードの実行環境を埋め込む記事に、別の origin の画像と埋め込みがあると、ビルドを失敗させる。
  * Expressive Code より前に動かし、素の `<pre><code>` のまま拾う。
  */
 export const rehypePlayground =
@@ -54,12 +53,12 @@ function transform(
   replaceFences(tree, PLAYGROUND_LANG, (source) => {
     const embed = resolveEmbed(file, source.trim(), embeds, read);
     embeds.push(embed);
-    return embedElement(embed.tool, embedUrl(origin, embed.tool, embed.id));
+    return embedElement(embed.project.tool, embedUrl(origin, embed.project, embed.id));
   });
-  if (embeds.some((e) => e.tool === "node")) assertIsolatable(tree, embeds, file.path);
+  if (embeds.length > 0) assertIsolatable(tree, file.path);
 }
 
-type Embed = { name: string; tool: PlaygroundTool; id: string };
+type Embed = { name: string; project: PlaygroundProject; id: string };
 
 function resolveEmbed(
   file: FileLike,
@@ -74,8 +73,7 @@ function resolveEmbed(
   if (embeds.some((e) => e.name === name)) {
     throw new Error(`${file.path}: 埋め込みの名前が重なっている: ${name}`);
   }
-  const { tool } = read(projectDir(file.path, name));
-  return { name, tool, id: embedId(contentId, name) };
+  return { name, project: read(projectDir(file.path, name)), id: embedId(contentId, name) };
 }
 
 function embedElement(tool: PlaygroundTool, src: string): Element {
@@ -101,17 +99,11 @@ function embedElement(tool: PlaygroundTool, src: string): Element {
   };
 }
 
-function assertIsolatable(tree: Root, embeds: readonly Embed[], path: string | undefined): void {
-  const others = embeds.filter((e) => e.tool !== "node").map((e) => e.name);
-  if (others.length > 0) {
-    throw new Error(
-      `${path}: Node の実行環境と、SQL か Go のツールを、同じ記事に埋め込めない (ADR-0034): ${others.join(", ")}`,
-    );
-  }
+function assertIsolatable(tree: Root, path: string | undefined): void {
   const blocked = crossOriginSources(tree);
   if (blocked.length > 0) {
     throw new Error(
-      `${path}: Node の実行環境を埋め込む記事に、別の origin の画像と埋め込みを置けない (ADR-0034): ${blocked.join(", ")}`,
+      `${path}: コードの実行環境を埋め込む記事に、別の origin の画像と埋め込みを置けない (ADR-0034): ${blocked.join(", ")}`,
     );
   }
 }

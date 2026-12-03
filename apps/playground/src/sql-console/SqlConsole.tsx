@@ -1,14 +1,18 @@
 import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
-import { Button, EditorFrame, Loading, Notice, PaneTabs } from "@fukuemon/ui";
+import { Button, EditorFrame, HelpButton, Loading, Notice, PaneTabs } from "@fukuemon/ui";
 import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from "react";
 
 import { EDITOR_ICON, RESULT_ICON } from "../layout/icons";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import type { EditorStates } from "../code-editor/editor-states";
+import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { usePaneFocus } from "../layout/usePaneFocus";
 import { DenseContext } from "./density";
 import { ResultView } from "./ResultView";
 import { SqlEditor } from "./SqlEditor";
+
+const SQL_HINT =
+  "Ctrl か ⌘ と Enter でも実行します。Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
 
 export type SqlConsoleProps = {
   /** 入力欄の SQL。値を持ち、保存するのは呼ぶ側である。 */
@@ -20,13 +24,13 @@ export type SqlConsoleProps = {
   status: Store<DatabaseStatus>;
   /** DB が止まったときに、止まった理由の後に出す、復帰の案内。 */
   stoppedHint?: string;
-  /** 実行のボタンの文。ほかの「実行する」のボタンと同じページに置くときに替える。 */
+  /** 実行のボタンの文。 */
   runLabel?: string;
   /** 実行のボタンの見た目。同じ画面にほかの主のボタンがあるときは secondary にする（PRIMARY-ACTION-ONE）。 */
   runVariant?: "primary" | "secondary";
   /** 入力欄のタブに出すファイルの名前。 */
   fileName: string;
-  /** 渡すと、結果の欄に、SQL の実行を待っていることを出す。PGlite の読み込みと初期データの投入の待ちは、呼ぶ側が画面全体に出す。 */
+  /** 渡すと、結果の欄に、PGlite の読み込みか SQL の実行を待っていることを、この文で出す。 */
   progress?: string;
   /**
    * 渡すと、入力欄を低くし、間隔と字を詰め、親の高さを埋めて結果の欄だけを送る。ほかのペインと並べて置くときに使う。
@@ -46,6 +50,8 @@ export type SqlConsoleProps = {
   resets?: number;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
   actions?: ReactNode;
+  /** 渡すと、最後の実行がトランザクションを開いたままにしたときに、結果の上にこの文の案内を出す。 */
+  transactionHint?: string;
 };
 
 /** SQL の入力欄、実行のボタン、結果の表と実行計画。 */
@@ -56,7 +62,7 @@ export function SqlConsole({
   running,
   status,
   stoppedHint,
-  runLabel = "実行する",
+  runLabel = "SQL を実行",
   runVariant = "primary",
   fileName,
   progress,
@@ -66,6 +72,7 @@ export function SqlConsole({
   editorStates: givenStates,
   resets,
   actions,
+  transactionHint,
 }: SqlConsoleProps) {
   const file = { id: fileName, label: fileName };
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot);
@@ -88,11 +95,17 @@ export function SqlConsole({
 
   const density = dense ? "compact" : "default";
   const gap = dense ? "gap-2" : "gap-4";
+  const focusOrigin = useEditorFocusOrigin();
   const editor = (
     <EditorFrame
       files={[file]}
       minBodyHeight={dense ? "none" : "default"}
       onSelect={() => {}}
+      actions={
+        <HelpButton density="compact" label="SQL の入力欄の操作のヘルプ">
+          {SQL_HINT}
+        </HelpButton>
+      }
       selectedId={file.id}
       title="SQL"
     >
@@ -111,20 +124,18 @@ export function SqlConsole({
   const runRow = (
     <div className={`flex shrink-0 flex-wrap items-center ${gap}`}>
       <Button
+        data-testid="playground-code-sql-run"
         isLoading={running}
         onClick={() => void run()}
         ref={runButtonRef}
-        size={dense ? "XS" : "S"}
+        size="XS"
         variant={runVariant}
       >
         {runLabel}
       </Button>
-      <span
-        className={`${dense ? "text-compact" : "text-caption"} text-text-secondary`}
-        id={hintId}
-      >
-        Ctrl か ⌘ と Enter でも実行します。Tab でインデントし、Esc の後の Tab
-        でエディタの外へ移ります
+      {/* 操作の説明は画面に常に出さず、入力欄のタブの帯の ? で開く。読み上げでは、入力欄の説明として常に伝える */}
+      <span className="sr-only" id={hintId}>
+        {SQL_HINT}
       </span>
       {actions}
     </div>
@@ -132,12 +143,18 @@ export function SqlConsole({
   const results = (
     <section
       aria-label="実行の結果"
+      data-testid="playground-code-sql-result"
       className={`flex min-w-0 flex-col ${gap} ${dense ? "min-h-0 flex-1 overflow-y-auto scroll-fade-pane" : ""}`}
     >
       {progress !== undefined && <Loading density={density} label={progress} />}
       {database.kind === "stopped" && (
         <Notice density={density} isAlert title="DB が止まりました" tone="danger">
           {database.reason}。{stoppedHint}
+        </Notice>
+      )}
+      {transactionHint !== undefined && shown?.response.inTransaction === true && (
+        <Notice density={density} title="トランザクションを開いています">
+          {transactionHint}
         </Notice>
       )}
       {shown && <ResultView key={shown.id} response={shown.response} />}
@@ -148,14 +165,12 @@ export function SqlConsole({
     return (
       <DenseContext value>
         {/*
-          入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの紙の面にする（docs/adr/0073-layered-panes-and-radius-in-playground.md）。
-          入力欄は面の縁まで広げ、紙の面の中に入力欄の面を重ねない。入力欄の下の角は丸めず、余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
-          入力欄のフォーカスの輪は、呼ぶ側のペインが面の外に引く。内側に引くと、エディタの背景が輪を塗る（docs/adr/0066-inset-focus-ring-in-dense-panes.md）。
+          入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（docs/adr/0091-flush-panes-in-playground.md）。
+          入力欄は面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
+          入力欄のフォーカスの輪は、呼ぶ側のペインの包みが ::after で内側に引く。入力欄の要素や包み自身に内側の輪を引くと、エディタの背景が輪を塗るためである（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
         */}
-        <div className="flex h-full min-h-0 min-w-0 flex-col rounded-pane bg-surface-pane">
-          <div className="grid h-40 min-h-0 shrink-0 short:h-32 [&>section]:rounded-b-none">
-            {editor}
-          </div>
+        <div className="flex h-full min-h-0 min-w-0 flex-col bg-surface-pane">
+          <div className="grid h-40 min-h-0 shrink-0 short:h-32">{editor}</div>
           <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 py-2">
             {runRow}
             {results}
@@ -167,11 +182,16 @@ export function SqlConsole({
   if (mode === "wide") {
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="grid h-96 min-h-0 has-[.cm-focused]:focus-ring">{editor}</div>
+        <div
+          className="grid h-96 min-h-0 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring"
+          {...focusOrigin}
+        >
+          {editor}
+        </div>
         {runRow}
-        {/* 結果は、出すものがあるときだけ、地の上の紙の面に置く（docs/adr/0073-layered-panes-and-radius-in-playground.md） */}
+        {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（docs/adr/0091-flush-panes-in-playground.md） */}
         {(progress !== undefined || database.kind === "stopped" || shown !== undefined) && (
-          <div className="min-w-0 rounded-pane bg-surface-pane p-3">{results}</div>
+          <div className="min-w-0 bg-surface-pane p-3">{results}</div>
         )}
       </div>
     );
@@ -185,14 +205,13 @@ export function SqlConsole({
             label: "入力",
             icon: EDITOR_ICON,
             content: (
-              <div
-                className={
-                  embedded
-                    ? "flex min-h-0 flex-1 flex-col gap-3 bg-surface-pane p-2"
-                    : "flex min-h-0 flex-1 flex-col gap-3 rounded-pane bg-surface-pane p-2"
-                }
-              >
-                <div className="grid min-h-0 flex-1 has-[.cm-focused]:focus-ring">{editor}</div>
+              <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface-pane p-2">
+                <div
+                  className="grid min-h-0 flex-1 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring"
+                  {...focusOrigin}
+                >
+                  {editor}
+                </div>
                 {runRow}
               </div>
             ),
@@ -202,13 +221,7 @@ export function SqlConsole({
             label: "結果",
             icon: RESULT_ICON,
             content: (
-              <div
-                className={
-                  embedded
-                    ? "min-h-0 flex-1 overflow-auto bg-surface-pane p-2 scroll-fade-pane"
-                    : "min-h-0 flex-1 overflow-auto rounded-pane bg-surface-pane p-2 scroll-fade-pane"
-                }
-              >
+              <div className="min-h-0 flex-1 overflow-auto bg-surface-pane p-2 scroll-fade-pane">
                 {results}
               </div>
             ),
@@ -216,7 +229,6 @@ export function SqlConsole({
         ]}
         label="ペイン"
         onSelect={(id) => setPane(id === "result" ? "result" : "input")}
-        flush={embedded}
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
       />

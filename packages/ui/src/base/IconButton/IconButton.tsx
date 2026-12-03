@@ -29,10 +29,11 @@ export function IconButton({
       {...props}
       aria-label={label}
       className={clsx(
-        "inline-grid cursor-pointer place-items-center text-text focus-visible:focus-ring",
+        // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（docs/adr/0079-inset-focus-ring-in-dense-panes.md）
+        "inline-grid cursor-pointer place-items-center text-text",
         density === "compact"
-          ? "size-7 rounded-control-compact hover:bg-surface-pane-subtle pointer-coarse:size-11"
-          : "size-11 rounded-control hover:bg-surface-subtle",
+          ? "size-7 rounded-control-compact hover:bg-pane-hover focus-visible:focus-ring-inset pointer-coarse:size-11"
+          : "size-11 rounded-control hover:bg-surface-subtle focus-visible:focus-ring",
       )}
       type={type}
     >

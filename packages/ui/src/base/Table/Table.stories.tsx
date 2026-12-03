@@ -82,3 +82,33 @@ export const Wide: Story = {
 };
 export const Focus: Story = { name: "フォーカス", parameters: { pseudo: { focusVisible: true } } };
 export const Compact: Story = { name: "compact", args: { density: "compact" } };
+export const NumericColumn: Story = {
+  name: "数の列",
+  args: {
+    caption: "SQL の結果",
+    density: "compact",
+    children: (
+      <>
+        <Table.Header>
+          <Table.Row>
+            <Table.HeaderCell align="end">id</Table.HeaderCell>
+            <Table.HeaderCell>name</Table.HeaderCell>
+            <Table.HeaderCell align="end">price</Table.HeaderCell>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {[
+            ["1", "pen", "120"],
+            ["2", "notebook", "1980"],
+          ].map(([id, name, price]) => (
+            <Table.Row key={id}>
+              <Table.Cell align="end">{id}</Table.Cell>
+              <Table.Cell>{name}</Table.Cell>
+              <Table.Cell align="end">{price}</Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </>
+    ),
+  },
+};

@@ -6,7 +6,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./Table.stories";
 
-const { Default, Wide, Compact } = composeStories(stories);
+const { Default, Wide, Compact, NumericColumn } = composeStories(stories);
 
 describe("Table", () => {
   it("静的に描いた HTML に、題と見出しとセルの文字がある", () => {
@@ -64,5 +64,14 @@ describe("Table", () => {
       expect(style.paddingLeft).toBe("8px");
       expect(style.fontSize).toBe("13px");
     }
+  });
+
+  it("align を end にした見出しのセルとセルは、文字を右にそろえ、ほかは左にそろえる", () => {
+    render(<NumericColumn />);
+    expect(getComputedStyle(screen.getByRole("columnheader", { name: "price" })).textAlign).toBe(
+      "right",
+    );
+    expect(getComputedStyle(screen.getByRole("cell", { name: "1980" })).textAlign).toBe("right");
+    expect(getComputedStyle(screen.getByRole("cell", { name: "notebook" })).textAlign).toBe("left");
   });
 });

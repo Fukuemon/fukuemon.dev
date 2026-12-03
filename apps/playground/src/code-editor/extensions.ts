@@ -31,12 +31,13 @@ import { createSearchPanel } from "./search-panel";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 
 // 色は packages/ui のテーマ変数を読み、ライトとダークをトークンの側で切り替える (docs/adr/0022-code-colors-from-tokens.md)
-// アクティブ行は選んだ行の面（surface-subtle）、選択の範囲は状態の薄い面（primary-surface）にする (packages/ui/DesignDoc.md のコードの色)
+// 背景はペインの面（surface-pane）にし、ペインと同じ色にする（docs/adr/0091-flush-panes-in-playground.md）
+// アクティブ行はペインの面の上の hover の面（surface-pane-subtle）、選択の範囲は状態の薄い面（primary-surface）にする (packages/ui/DesignDoc.md のコードの色)
 // 補完の一覧は、トークンの文書の「重なり」の組にする。CodeMirror の既定の色を残すと、ダークで読めない
 const theme = EditorView.theme({
   "&": {
     height: "100%",
-    backgroundColor: "var(--color-code-surface)",
+    backgroundColor: "var(--color-surface-pane)",
     color: "var(--color-code-text)",
     fontSize: "var(--text-code-compact)",
   },
@@ -45,16 +46,16 @@ const theme = EditorView.theme({
     lineHeight: "var(--text-code-compact--line-height)",
   },
   ".cm-gutters": {
-    backgroundColor: "var(--color-code-surface)",
+    backgroundColor: "var(--color-surface-pane)",
     color: "var(--color-code-comment)",
     border: "none",
   },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 8px 0 12px" },
   "&.cm-focused": { outline: "none" },
   // 選択があるときは、アクティブ行のハイライトを消す。ハイライトは選択の層より上に描かれ、選択の範囲を隠すため
-  ".cm-activeLine": { backgroundColor: "var(--color-surface-subtle)" },
+  ".cm-activeLine": { backgroundColor: "var(--color-surface-pane-subtle)" },
   "&:has(.cm-selectionBackground) .cm-activeLine": { backgroundColor: "transparent" },
-  ".cm-activeLineGutter": { backgroundColor: "var(--color-surface-subtle)" },
+  ".cm-activeLineGutter": { backgroundColor: "var(--color-surface-pane-subtle)" },
   ".cm-specialChar": { color: "var(--color-danger)" },
   ".cm-dropCursor": { borderLeftColor: "var(--color-code-text)" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
@@ -73,7 +74,9 @@ const theme = EditorView.theme({
   },
   ".cm-searchMatch": { backgroundColor: "var(--color-info-surface)" },
   ".cm-searchMatch-selected": { outline: "2px solid var(--color-primary)" },
+  // constraint: CodeMirror の既定の z-index（300）のままだと、ペインの包みの輪（z-10）と ? の説明（z-20）を覆う。行（.cm-scroller、z-index 0）よりは上に置く
   ".cm-panels": {
+    zIndex: 1,
     backgroundColor: "var(--color-surface)",
     color: "var(--color-text)",
     fontFamily: "var(--font-sans)",
@@ -181,7 +184,7 @@ export type CodeEditorOptions = {
  * 行番号、アクティブ行のハイライト、インデントガイド、対応する括弧のハイライトを出し、折りたたみのガターは出さない。
  * Tab キーでインデントする。Esc の後 2 秒の間の Tab で、エディタの外へ移る（CodeMirror の tab focus mode）。
  * 検索と置換のパネルは、Ctrl か ⌘ と F で上端に出す。パネルは search-panel.ts が組む。
- * フォーカスの表示は持たない。呼ぶ側が、入力欄を囲む要素に `has-[.cm-focused]:focus-ring` を付ける。
+ * フォーカスの表示は持たない。呼ぶ側が、入力欄を囲む要素に `has-[.cm-focused]:focus-ring` を付けるか、ペインの包みの ::after に内側の輪を引く。輪をキーの操作で入ったときだけ引くときは、`useEditorFocusOrigin` を使う。
  */
 export function codeEditorExtensions({
   label,

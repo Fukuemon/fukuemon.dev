@@ -366,7 +366,7 @@ export function TreeView({
           isBodyCompact ? "aria-selected:border-primary" : "aria-selected:font-bold",
           (isBranch || onSelect) &&
             (isCompact
-              ? "cursor-pointer hover:bg-surface-pane-subtle"
+              ? "cursor-pointer hover:bg-pane-hover"
               : "cursor-pointer hover:bg-surface-subtle"),
         )}
         key={node.id}

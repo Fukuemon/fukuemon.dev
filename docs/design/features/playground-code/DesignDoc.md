@@ -84,14 +84,14 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ![コードの実行環境の origin と配信](diagrams/origins.drawio.svg)
 
-| ホスト名                  | 配るもの                                                                                                | レスポンスヘッダ                                                             | ADR                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `play.fukuemon.dev`       | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                         | `/code/*` に COOP、COEP、CORP。Web Worker のスクリプトの `/assets/*` に COEP | [ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)、[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) |
-| `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                | CSP（`default-src 'none'`）、COEP、CORP                                      | [ADR-0085](../../../adr/0085-go-with-compiler-wasm.md)                                                                             |
-| `shell.fukuemon.dev`      | `/images/` で distro のイメージ（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                         | [ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md)                                                         |
-| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                          | [ADR-0033](../../../adr/0033-webcontainers-for-node.md)                                                                            |
+| ホスト名                  | 配るもの                                                                                                | レスポンスヘッダ                                                                                 | ADR                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `play.fukuemon.dev`       | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                         | `/code/*` に COOP、COEP、CORP。DB の Web Worker のスクリプトの `/assets/pglite-worker-*` に COEP | [ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)、[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) |
+| `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                | CSP（`default-src 'none'`）、COEP、CORP                                                          | [ADR-0085](../../../adr/0085-go-with-compiler-wasm.md)                                                                             |
+| `shell.fukuemon.dev`      | `/images/` で distro のイメージ（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                                             | [ADR-0086](../../../adr/0086-shell-pane-with-unkernel-and-fetch-routes.md)                                                         |
+| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                                              | [ADR-0033](../../../adr/0033-webcontainers-for-node.md)                                                                            |
 
-- 今の `/node/`、`/sql/`、`/go/` は残さず、`/code/` へ転送しない（[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) の Decision 2）。
+- `/node/`、`/sql/`、`/go/` のパスは置かず、`/code/` へ転送しない（[ADR-0046](../../../adr/0046-playground-code-screen-and-urls.md) の Decision 2）。
 - ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
   - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org` は、直接取りに行く。
   - `dl-cdn.alpinelinux.org` は、`shell.fukuemon.dev` の `/fetch/` を通す。
@@ -118,8 +118,8 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ### 起動と読み込みの順
 
-ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。`sql` を選んでいれば、PGlite を読み込み、テーブルの一覧を読む（[ADR-0053](../../../adr/0053-pglite-database-in-playground.md) の Decision 1）。
-Go のコンパイラ、シェルの実行環境と、`sql` を選んでいないときの PGlite は、それぞれを初めて使うときに読み込む。
+ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。SQL のパネルだけを出すときは、PGlite を読み込み、テーブルの一覧を読む（[ADR-0090](../../../adr/0090-pglite-load-timing.md)）。
+Go のコンパイラ、シェルの実行環境と、Node の実行環境と一緒のときの PGlite は、それぞれを初めて使うときに読み込む。
 記事の埋め込みでは、訪問者がボタンを押して iframe を作ったときが、ページを開いたときに当たる（[ADR-0034](../../../adr/0034-playground-origin-and-embedding.md)）。
 
 ```mermaid
@@ -132,8 +132,8 @@ sequenceDiagram
   participant PG as PGlite
   participant U as unkernel
   V->>P: ページを開く
-  opt sql を選んだ
-    P->>PG: PGlite を読み込み、IndexedDB の DB を開く。無ければ作り、初期データの SQL を実行する
+  opt SQL のパネルだけを出す
+    P->>PG: PGlite を読み込む。sql のプロジェクトは保存しない DB を作り、DB を使う Node のプロジェクトは IndexedDB の DB を開く。DB を作ったときは、初期データの SQL を実行する
     P->>PG: information_schema を読む（テーブルの一覧と ER 図）
   end
   opt node か go を選んだ

@@ -37,7 +37,7 @@ describe("コードを動かす画面", () => {
     },
   );
 
-  it("幅 1280px では、ファイルの枠が端末の下端まで伸び、領域の間を 8px 空ける", async () => {
+  it("幅 1280px では、ファイルの枠が端末の下端まで伸び、領域の間を 1px の罫だけにする", async () => {
     await page.viewport(1280, 900);
     render(<LongData />);
     expect({
@@ -48,21 +48,20 @@ describe("コードを動かす画面", () => {
       previewToHttp: Math.round(rectOf("HTTP の流れ").top - rectOf("プレビュー").bottom),
     }).toStrictEqual({
       fileToTerminalBottom: 0,
-      editorToTerminal: 8,
-      fileToEditor: 8,
-      editorToPreview: 8,
-      previewToHttp: 8,
+      editorToTerminal: 1,
+      fileToEditor: 1,
+      editorToPreview: 1,
+      previewToHttp: 1,
     });
   });
 
-  it("幅 1280px では、領域に四方の罫を引かず、角の丸い紙の面にする", async () => {
+  it("幅 1280px では、領域に四方の罫を引かず、面の角を丸めない", async () => {
     await page.viewport(1280, 900);
     render(<LongData />);
-    // 罫は引かず、面の角を丸める（docs/adr/0073-layered-panes-and-radius-in-playground.md）
     const consolePane = screen.getByRole("region", { name: "コンソール" });
     expect(consolePane.getBoundingClientRect().top).toBeGreaterThan(rectOf("端末").bottom);
     expect(getComputedStyle(consolePane).borderLeftWidth).toBe("0px");
-    expect(getComputedStyle(consolePane).borderTopLeftRadius).toBe("10px");
+    expect(getComputedStyle(consolePane).borderTopLeftRadius).toBe("0px");
     expect(consolePane.getBoundingClientRect().left).toBe(rectOf("プレビュー").left);
   });
 

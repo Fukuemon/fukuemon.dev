@@ -13,7 +13,7 @@ verified_commit: unverified
 ## Overview
 
 プレイグラウンドは、訪問者がブラウザの中でコードと SQL を動かすツールを、`play.fukuemon.dev` で提供するアプリである。  
-ツールは、Node の実行環境、SQL だけを動かすツール、Go を動かすツールの 3 つである。  
+ツールは、コードの実行環境の 1 つである。使う実行環境（Node、SQL）を、search params の `runtimes` で選ぶ。  
 記事は、ツールのページを iframe で埋め込む。訪問者は、同じページをトップレベルでも開ける。
 
 全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) にある。  
@@ -49,25 +49,25 @@ verified_commit: unverified
 ### アプリとパス
 
 `apps/playground` は、Vite の React のアプリである。  
-ツールごとに、HTML のエントリーポイントを持ち、1 つのツールのページが、1 つの React のツリーになる。  
+HTML のエントリーポイントは `code/index.html` の 1 つで、1 つの React のツリーになる。  
 ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](../../docs/adr/0046-playground-code-screen-and-urls.md)
 
-この節のパスとディレクトリは、今のツールごとのページの実装である。ADR-0046 が決めたコードの実行環境の構成は、[プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。
+画面の構成と、`runtimes` の値ごとの実行環境は、[プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。
 
-| パス     | ツール                 | cross-origin isolation のヘッダ |
-| -------- | ---------------------- | ------------------------------- |
-| `/node/` | Node の実行環境        | 返す                            |
-| `/sql/`  | SQL だけを動かすツール | 返さない                        |
-| `/go/`   | Go を動かすツール      | 返さない                        |
+| パス     | ツール           | cross-origin isolation のヘッダ |
+| -------- | ---------------- | ------------------------------- |
+| `/code/` | コードの実行環境 | 返す                            |
 
 - `/` は、`https://fukuemon.dev/playground` へリダイレクトする。
-- 開くプロジェクトは、クエリの `project` で指定する（`/node/?project=<埋め込みの ID>`）。`project` が無いときは、デフォルトのプロジェクトを開く。
+- 開くプロジェクトは、クエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。`project` が無いときは、デフォルトのプロジェクトを開く。デフォルトは、`runtimes` で Node の実行環境を起動するときは Node のもの、ほかは SQL のものである。
+- `runtimes` は、`node`、`go`、`sql`、`shell` をカンマで並べる。無いときと、知らない値だけのときは、4 つを選んだものとする。`go` は Node の実行環境も起動する。`shell` だけのときは、`node` と `sql` を選んだものとする。
+- 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。Node のペインは `tool` が `node` のプロジェクトで、SQL のパネルは `tool` が `sql` のプロジェクトか、DB を使う `node` のプロジェクトで出せる。重なりが空のときは、プロジェクトが見つからないことと、プレイグラウンドの一覧へのリンクを出す。
 - 記事の iframe と、トップレベルで開くページは、同じ URL を使う。ページは、`window.self !== window.top` で埋め込みかどうかを判定し、埋め込みのときは、ページのヘッダを出さず、AI のエージェントからの操作を登録しない。
 - ペインの並べ方は、ページの幅と高さで決める。
   - `layout/` の `useLayoutMode` が、`matchMedia` で配置を `wide`、`narrow`、`short` のどれかに決める。高さが 500px 未満なら、幅にかかわらず `short` にする。高さが 500px 以上で幅が 48rem 未満なら `narrow`、ほかは `wide` にする。画面を回したときと、ウィンドウの大きさを変えたときに替える。
   - `wide` は、ペインを `SplitPane` で並べる。`narrow` は、ファイルのツリーを `FileDrawer` で出し、ほかのペインを `PaneTabs` の下の帯で 1 つずつ出す。`short` は、`PaneTabs` の帯を左の縦の帯にする。記事に埋め込んだ `narrow` の配置は、帯を枠の上に置く。配置ごとの見た目は、[コードを動かす画面の配置](../../packages/ui/design/components.md#コードを動かす画面の配置)のパターンにある。
   - ADR-0072: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../docs/adr/0072-short-landscape-layout-in-playground.md)
-- 3 つのエントリーポイントの HTML は、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。この関数は、iOS と iPadOS のときだけ、viewport の指定に `maximum-scale=1` を足す。13px のエディタと入力欄にフォーカスしたときの拡大を止めるためである。
+- エントリーポイントの HTML は、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。この関数は、iOS と iPadOS のときだけ、viewport の指定に `maximum-scale=1` を足す。13px のエディタと入力欄にフォーカスしたときの拡大を止めるためである。
   - ADR-0071: [触る端末では、コードを動かす画面の押せる領域を 44px にし、iOS と iPadOS の入力時の拡大を viewport の指定で止める](../../docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md)
 
 ビルドは、`vp build` で行う。  
@@ -81,15 +81,12 @@ ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ pa
 
 ```text
 apps/playground/
-  node/index.html         Node の実行環境のエントリーポイント
-  sql/index.html          SQL だけを動かすツールのエントリーポイント
-  go/index.html           Go を動かすツールのエントリーポイント
+  code/index.html         コードの実行環境のエントリーポイント
   src/
-    node/                 Node の実行環境のページ。レイアウト、ペインのコンポーネント、Context、選択の状態、起動と保存を進める React の外のモジュール
-    sql/                  SQL だけを動かすツールのページ。入力欄の SQL、実行中かどうか、読み込みと実行の関数を持つ React の外のモジュール
-    go/                   Go を動かすツールのページ。ファイル、実行中かどうか、出力、実行とテストの関数を持つ React の外のモジュール
+    code/                 コードの実行環境のページ。runtimes の読み取り、レイアウト、ペインのコンポーネント、Context、選択の状態、起動と保存を進める React の外のモジュール
+      sql-only/           SQL のパネルだけの画面。入力欄の SQL、実行中かどうか、読み込みと実行の関数を持つ React の外のモジュール
     sql-console/          SQL の入力欄、結果の表、実行計画のツリー
-    layout/               3 つのツールのページが共有する配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先（usePaneFocus）、タブとドロワーのボタンの印
+    layout/               コードの実行環境のページと sql-console が共有する配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先（usePaneFocus）、タブとドロワーのボタンの印
     code-editor/          CodeMirror 6 の拡張の組み立てと、その拡張で作るエディタのコンポーネント
     project/              埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
     workspace/            訪問者のファイルの保存
@@ -108,10 +105,10 @@ packages/
 ```
 
 - キャンバスとスライドのエディタは、追加するときに、`apps/playground/src/` の同じ階層に並べる。
-  - キャンバスのディレクトリ（`drawio/`、`excalidraw/`、`documents/`、`figures/`）の間と、`@fukuemon/figures` への import の向きは、[キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) にある。Oxlint は、`drawio/` と `excalidraw/` も、ツールのページの間の import を止める対象にする。
-  - スライドのエディタのディレクトリ（`slides/`）と、`@fukuemon/slides` への import の向きは、[スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。Oxlint は、`slides/` も、ツールのページの間の import を止める対象にする。
-- `code-editor/` は、Node の実行環境のページ（`src/node/`）、スライドのエディタのページ（`src/slides/`）、Go を動かすツールのページ（`src/go/`）、`sql-console/` が共有する。`code-editor/` は、ツールのページのディレクトリと、`documents/` を import しない。
-- `layout/` は、3 つのツールのページのディレクトリと `sql-console/` が共有する。`layout/` は、React のほかに何も import しない。
+  - キャンバスのディレクトリ（`drawio/`、`excalidraw/`、`documents/`、`figures/`）の間と、`@fukuemon/figures` への import の向きは、[キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) にある。
+  - スライドのエディタのディレクトリ（`slides/`）と、`@fukuemon/slides` への import の向きは、[スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
+- `code-editor/` は、コードの実行環境のページ（`src/code/`）、スライドのエディタのページ（`src/slides/`）、`sql-console/` が共有する。`code-editor/` は、ツールのページのディレクトリと、`documents/` を import しない。
+- `layout/` は、`src/code/` と `sql-console/` が共有する。`layout/` は、React のほかに何も import しない。
 - 実行環境の処理は、実行環境ごとの 3 つの package に置き、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置く。package は、型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
   - `@fukuemon/sql-runtime`（`packages/sql-runtime`）: PGlite で SQL を実行する処理。
   - `@fukuemon/node-runtime`（`packages/node-runtime`）: Node の実行環境の処理。
@@ -143,15 +140,12 @@ packages/
 
 ```mermaid
 flowchart TB
-  node["src/node"]
-  sql["src/sql"]
-  go["src/go"]
+  code["src/code"]
   console["sql-console"]
   codeeditor["code-editor"]
   layout["layout"]
   runtime["@fukuemon/node-runtime"]
   database["@fukuemon/sql-runtime"]
-  runner["@fukuemon/go-runtime"]
   bridge["@fukuemon/runtime-bridge"]
   project["project"]
   workspace["workspace"]
@@ -159,32 +153,17 @@ flowchart TB
   ai["ai-operations"]
   pp["@fukuemon/playground-project"]
 
-  node --> runtime
-  node --> console
-  node --> codeeditor
-  node --> project
-  node --> workspace
-  node --> database
-  node --> bridge
-  node --> ui
-  node --> ai
-  node --> layout
+  code --> runtime
+  code --> console
+  code --> codeeditor
+  code --> project
+  code --> workspace
+  code --> database
+  code --> bridge
+  code --> ui
+  code --> ai
+  code --> layout
   ai --> ui
-  sql --> console
-  sql --> database
-  sql --> bridge
-  sql --> project
-  sql --> workspace
-  sql --> ui
-  sql --> ai
-  sql --> layout
-  go --> runner
-  go --> codeeditor
-  go --> project
-  go --> workspace
-  go --> ui
-  go --> ai
-  go --> layout
   console --> database
   console --> codeeditor
   console --> ui
@@ -196,14 +175,13 @@ flowchart TB
 ```
 
 - `sql-console/` と `runtime-bridge/` が `@fukuemon/sql-runtime` から import するのは、型だけである。`workspace/` が `project/` から import するのも、型だけである。
-  - `src/node/` と `src/sql/` は、`@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値で import する。PGlite を Web Worker で動かす実装を作る関数である。
+  - `src/code/` は、`@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値で import する。PGlite を Web Worker で動かす実装を作る関数である。
 - `node-runtime/` と `runtime-bridge/` は、`project/` を import しない。`BootOptions` は、プロジェクトの型を使わない。
-- `workspace/` と `node-runtime/` は、互いを import しない。2 つをつなぐ処理は、`src/node/` が持つ。
-- `sql-console/` は、`workspace/` を import しない。入力欄の値と、値の変更は、props で受ける。値を持ち、保存するのは、`src/node/` と `src/sql/` である。
+- `workspace/` と `node-runtime/` は、互いを import しない。2 つをつなぐ処理は、`src/code/` が持つ。
+- `sql-console/` は、`workspace/` を import しない。入力欄の値と、値の変更は、props で受ける。値を持ち、保存するのは、`src/code/` である。
 - `@webcontainer/api` に依存するのは、`@fukuemon/node-runtime` だけである。`apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
-- Oxlint の `no-restricted-imports` が止める import は、次の 4 つ。
+- Oxlint の `no-restricted-imports` が止める import は、次の 3 つ。
   - `packages/node-runtime/src/webcontainer/` のほかからの、`@webcontainer/api` の import
-  - `apps/playground/src/` の `node/`、`sql/`、`go/`、`drawio/`、`excalidraw/`、`slides/` の間の import
   - `apps/playground/src/ai-operations/` からの、ツールのディレクトリの import
   - `packages/node-runtime/src/guest/` からの、`node-runtime/` の直下と `webcontainer/` の import
 
@@ -287,7 +265,7 @@ type OutputLog = {
 
 - 起動は、`bootNodeRuntime` が返す Promise で待つ。起動の失敗は、Promise の失敗で受け取る。失敗は、理由（`crossOriginIsolated` が `false`、30 秒で終わらない、そのほか）を持つ。
 - 30 秒の判定と、作りかけのインスタンスの破棄は、`bootNodeRuntime` の中で行う。
-- `node-runtime/` が公開する起動の関数は、`bootNodeRuntime` だけである。Promise を埋め込みの ID ごとに持つ処理は、`src/node/` に置く。
+- `node-runtime/` が公開する起動の関数は、`bootNodeRuntime` だけである。Promise を埋め込みの ID ごとに持つ処理は、`src/code/` に置く。
 - `webcontainer/` の `spawn` が、接続先の環境変数と `NODE_OPTIONS` を組み立てて、プロセスに渡す。画面は、環境変数を渡さない。渡す値は、[実行環境が追加するファイルとプロセス](#実行環境が追加するファイルとプロセス) にある。
 - `startScript` は、`source` を作業ディレクトリの外のファイルに書き、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が、DB の中継のスクリプトを起動するのに使う。
 - 端末のシェルは、`processes.startShell` で起動する。起動するシェルのプログラムは、`webcontainer/` が決める。画面は、シェルのプログラムの名前を持たない。
@@ -306,12 +284,12 @@ type OutputLog = {
 - `OpenPort` は、ポート、URL、プレビューの iframe に付ける属性（`sandbox`、`allow`）を持つ。属性の値は、`webcontainer/` が決める。
 - プレビューに入れるスクリプトから `postMessage` で送られるコンソールの記録を受けて、`consoleEntries` に入れる処理は、`node-runtime/` が持つ。スクリプトの中身と、メッセージの形は、`node-runtime/` の直下が持つ。`node-runtime/` の直下は、スクリプトの中身を、`BackendBootOptions` の `previewScript` で `webcontainer/` に渡す。メッセージの origin の確認は、`webcontainer/` が行う。
 - `BootOptions` の `database` が `true` のときは、訪問者のプロセスに DB の接続先の環境変数と、終了させない preload を渡す。PGlite と DB の状態は、`NodeRuntime` に持たせない。
-- 実行環境を起動し直すときは、`src/node/` のモジュールが、古いインスタンスの `files.readAll` の結果を受け取ってから、`dispose` を呼ぶ。その結果を `BootOptions` の `files` に渡して、`bootNodeRuntime` で新しいインスタンスを作る。
+- 実行環境を起動し直すときは、`src/code/` のモジュールが、古いインスタンスの `files.readAll` の結果を受け取ってから、`dispose` を呼ぶ。その結果を `BootOptions` の `files` に渡して、`bootNodeRuntime` で新しいインスタンスを作る。
   - `files.readAll` には、`exclude` に `node_modules` を、`maxBytes` に保存のときと同じ 1 MB を渡し、`limit` は渡さない。`text` が `null` のファイルは、新しいインスタンスに渡さない。
   - 保存しないファイル（`.env`、ビルドの出力、`.git`）も、新しいインスタンスに渡す。テキストとして読めないものは渡さないので、新しいインスタンスの `.git` とビルドの出力には、テキストのファイルだけが残る。
   - プロジェクトの JSON の `files` のキーの規則（`isSafeFilePath`）に合わないパスは、新しいインスタンスに渡さない。
   - ファイルでもディレクトリでもないもの（`kind` が `other`、シンボリックリンク）は、新しいインスタンスに渡さない。渡すと、指す先の中身を持つ通常のファイルになり、その後の保存で IndexedDB に入るためである。
-  - `src/node/` のモジュールは、起動し直すときの `files.readAll` に、5 秒の上限を付ける。失敗したときと、上限までに終わらないときは、保存のためか起動し直すときに最後に読めた `files.readAll` の結果で起動する。
+  - `src/code/` のモジュールは、起動し直すときの `files.readAll` に、5 秒の上限を付ける。失敗したときと、上限までに終わらないときは、保存のためか起動し直すときに最後に読めた `files.readAll` の結果で起動する。
   - その結果も無いときは、前に起動したときのファイル（保存したファイルか、初期ファイル）で起動する。
   - 作業ディレクトリを読めずに起動し直したときは、「作業ディレクトリを読めませんでした」の案内を出す。
     - 案内は、起動し直しを始めるときと、初期の状態に戻したときに消す。起動し直しで続けて読めなかったときは、消した後に出し直す。
@@ -320,7 +298,7 @@ type OutputLog = {
   - 作業ディレクトリを読めたときは、ページを開いたときに IndexedDB から読んだファイルを使わない。作業ディレクトリのファイルで起動するので、IndexedDB を読めないときも、訪問者が変えたファイルが残る。
   - ADR-0076: [Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する](../../docs/adr/0076-node-runtime-boot-commands-and-restart.md)
 
-SQL だけを動かすツールと、Go を動かすツールは、`NodeRuntime` を実装しない。それぞれ、`SqlDatabase`（`@fukuemon/sql-runtime`）と `GoRunner`（`@fukuemon/go-runtime`）を持つ。
+SQL のパネルだけの画面は、`NodeRuntime` を使わない。`SqlDatabase`（`@fukuemon/sql-runtime`）を持つ。
 
 ### `webcontainer/` が実装する型
 
@@ -489,7 +467,7 @@ type BackendProcess = {
 
 ```mermaid
 flowchart TB
-  page["NodePage<br/>プロジェクトと保存したファイルを読み、起動する"]
+  page["CodePage<br/>runtimes とプロジェクトを読み、セッションを開く"]
   ctx["2 つの Context<br/>実行環境のインスタンス（起動の Promise）、画面の選択の状態"]
   layout["レイアウト"]
   files["FilesPane"]
@@ -498,7 +476,7 @@ flowchart TB
   preview["PreviewPane"]
   http["HttpListPane と HttpDetailPane"]
   cons["ConsolePane"]
-  sqlp["SqlPane<br/>DB を使うプロジェクトのときだけ"]
+  sqlp["SqlPane<br/>SQL のパネルを出すときだけ"]
   ui["@fukuemon/ui の Case"]
   sc["sql-console"]
 
@@ -512,9 +490,9 @@ flowchart TB
   layout --> sqlp --> sc
 ```
 
-- Context は 2 つで、`src/node/` に定義する。
+- Context は 2 つで、`src/code/` に定義する。
   - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトのページの PGlite（`SqlDatabase`）も一緒に渡す。ペインは、Promise を `use` で読み、ペインごとの `Suspense` で起動を待つ。値が変わるのは、実行環境を起動し直すときだけである。
-  - 画面の選択の状態を渡す Context。選んだファイル、開いているタブ、選んだ端末のタブ、選んだプレビューのポート、選んだ HTTP のやり取り、下のペインのタブを持つ。状態は、`NodePage` がプロジェクトを読んだ後に描く `NodeLayout` が、`useReducer` で持つ。
+  - 画面の選択の状態を渡す Context。選んだファイル、開いているタブ、選んだ端末のタブ、選んだプレビューのポート、選んだ HTTP のやり取り、下のパネルのタブを持つ。状態は、`CodePage` がプロジェクトを読んだ後に描く `NodeLayout` が、`useReducer` で持つ。
 - Context は、`<Context>` を provider として書き、`use(Context)` で読む。
 - ツリーをまたぐ通知（`CustomEvent`）と、状態管理のライブラリは使わない。
 - ペインのコンポーネント（`FilesPane` など）が、実行環境を読み、`@fukuemon/ui` の Case に、素の値の props を渡す。Case と、`sql-console/` のコンポーネントは、`NodeRuntime` の型を import しない。
@@ -523,38 +501,40 @@ flowchart TB
   - `sql-console/` のコンポーネントは、`SqlDatabase` の `status`、SQL を実行する関数、実行中かどうかの値、入力欄の値、入力欄のファイルの名前、DB が止まったときに出す案内の文を、props で受ける。`status` は、`useSyncExternalStore` で読む。
   - DB が止まった後の戻り方は `SqlDatabase` の実装ごとに違うので、案内の文は呼ぶ側が渡す。
   - 実行の結果は、`sql-console/` のコンポーネントが持ち、表に出す。
-  - `SqlPane` は、DB を使うプロジェクトのときだけ置く。`wide` の配置では右の列に、`narrow` と `short` の配置ではプレビューの後のタブに置く。`wide` の配置の右の列は、プレビューと SQL のペインをタブで切り替え、どちらのペインも列の高さを全て使う。SQL の入力欄と結果を、スクロールせずに同時に見るためである。選んでいないタブのペインは `Activity` で隠し、入力欄と結果を残す。
+  - `SqlPane` は、SQL のパネルを出すときだけ置く。`wide` の配置では下のパネルの SQL のタブに、`narrow` と `short` の配置ではプレビューの後のタブに置く。選んでいないタブのペインは `Activity` で隠し、入力欄と結果を残す。
   - SQL のペインの入力欄は、どの配置でもペインの面の縁まで広げる。`short` の配置では、結果の領域を残すために、入力欄を 160px から 128px に低くする。
   - 配置が `wide` と狭い配置の間で替わると、`SqlPane` を作り直す。`narrow` と `short` の間では作り直さない。
-    - 入力欄の SQL と、元に戻す履歴とカーソルは残る。SQL は `src/node/` のモジュールが、履歴とカーソルは `NodeLayout` の入れ物が持つためである。
+    - 入力欄の SQL と、元に戻す履歴とカーソルは残る。SQL は `src/code/` のモジュールが、履歴とカーソルは `NodeLayout` の入れ物が持つためである。
     - 実行の結果は消える。`sql-console/` のコンポーネントが持つためである。訪問者は、もう一度実行して結果を出す。
   - `SqlPane` は、Context のページの PGlite の `status` と `run`、`useTransition` から得た実行中かどうかの値、入力欄の値を、`sql-console/` のコンポーネントに渡す。
-  - SQL だけを動かすツールは、`src/sql/` の React の外のモジュールが持つ、SQL を実行する関数と、実行中かどうかの値を渡す。画面の実行のボタンと、AI からの操作の `sql_run_query` は、同じ関数を呼ぶ。
-  - SQL だけを動かすツールは、`sql-console/` のコンポーネントの省略できる props で、もう 1 つの値を渡す。AI からの操作が、時間の上限で DB を初期の状態に戻したかどうかを表す値である。値は、`src/sql/` のモジュールが持つ。`sql-console/` のコンポーネントは、値が戻したことを示すときに、DB を初期の状態に戻したことを出す。`SqlPane` は、渡さない。
+  - SQL のパネルだけの画面は、`src/code/sql-only/` の React の外のモジュールが持つ、SQL を実行する関数と、実行中かどうかの値を渡す。画面の実行のボタンと、AI からの操作の `sql_run_query` は、同じ関数を呼ぶ。
+  - SQL のパネルだけの画面は、`sql-console/` のコンポーネントの省略できる props で、もう 1 つの値を渡す。AI からの操作が、時間の上限で DB を初期の状態に戻したかどうかを表す値である。値は、`src/code/sql-only/` のモジュールが持つ。`sql-console/` のコンポーネントは、値が戻したことを示すときに、DB を初期の状態に戻したことを出す。`SqlPane` は、渡さない。
+  - SQL のパネルは、PGlite が `SQL_PANE` の持ち主でトランザクションを開いている間、知らせを出す。知らせは、COMMIT か ROLLBACK を実行するまで Node のコードの DB の接続が待つことを伝える。開いているかは、`SqlResponse` の `inTransaction` で受ける。
 - `Suspense` の境界は、ペインごとに置く。fallback は、同じ Case に、`state` の `pending` を渡したものにする。待ちの印は、ペインの外の `Suspense` が `PageLoading` で出す。プロジェクトの読み込みと起動の待ちは続けて起きるので、境界が別の 2 つの `Suspense` にも、`PageLoading` に同じ文を渡す。
-- `use` に渡す Promise は、React の外のモジュールが、埋め込みの ID ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `project/` が持つ。`src/node/` と `src/sql/` のモジュールは、プロジェクトの JSON と、`workspace/` から読んだ、保存してあるファイルを、1 つにまとめた Promise を持つ。ページは、まとめた Promise を `use` で読む。起動の Promise は `src/node/` が持つ。Go を動かすツールでは、`src/go/` のモジュールが、プロジェクトの JSON と保存したファイルを読んだ後のモジュールの Promise を、1 つにまとめて持つ。実行環境を起動し直すときは、`src/node/` が、起動の Promise を新しいものに替える。
-- タブで切り替えるペイン（端末、コンソール、HTTP の一覧、プレビュー）は、`Activity` で包む。隠している間の記録は、store が持つ。
+- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `project/` が持つ。`src/code/` の `open.ts` は、プロジェクトの JSON と、`workspace/` から読んだ、保存してあるファイルを、1 つにまとめた Promise を持つ。ページは、まとめた Promise を `use` で読む。起動の Promise は `src/code/` が持つ。実行環境を起動し直すときは、`src/code/` が、起動の Promise を新しいものに替える。
+- タブで切り替えるペイン（ログ、コンソール、ネットワーク、プレビュー）は、`Activity` で包む。隠している間の記録は、store が持つ。
 - 端末のペインの中のプロセスのタブは、選んだプロセスの端末だけを描く。プロセスのタブを替えたときは、端末を作り直し、プロセスの出力の記録を端末に書き込み直す。xterm.js の端末は、`Activity` で隠すと Effect のクリーンアップで破棄されるためである。
 - Node の実行環境では、実行のボタンの、実行中かどうかの値を、`useTransition` で持つ。
-- SQL だけを動かすツールと、Go を動かすツールでは、`src/sql/` と `src/go/` の React の外のモジュールが、実行中かどうかの値を持つ。コンポーネントは、この値を `useSyncExternalStore` で読む。AI からの操作で実行している間も、ボタンを実行中の表示にするためである。モジュールは、PGlite と Yaegi を読み込んでいる間も、値を実行中にする。
-- SQL だけを動かすツールの PGlite と、Go を動かすツールの Yaegi は、訪問者が実行のボタンを押したときと、AI からの操作の `sql_run_query`、`go_run`、`go_test` が呼ばれたときに読み込む。ページを開いたときには、読み込まない。
-  - ADR-0063: [AI のエージェントからの操作を、SQL だけを動かすツールと Go を動かすツールにも公開し、PGlite と Go のコンパイラを操作が呼ばれたときにも読み込む](../../docs/adr/0063-ai-operations-for-sql-and-go.md)
+- SQL のパネルだけの画面では、`src/code/sql-only/` の React の外のモジュールが、実行中かどうかの値を持つ。コンポーネントは、この値を `useSyncExternalStore` で読む。AI からの操作で実行している間も、ボタンを実行中の表示にするためである。
+- SQL のパネルだけの画面の PGlite は、画面を開いたときに読み込み始める。読み込んでいる間も、実行のボタンは押せる。押したときは、読み込みを待ってから実行する。
 
-SQL だけを動かすツールのページは、次のとおり組む。
+SQL のパネルだけの画面（Node の実行環境を起動しないとき）は、次のとおり組む。
 
-- `src/sql/` の React の外のモジュールが、埋め込みの ID ごとに 1 つの `SqlSession` を作る。`SqlSession` は、次のものを持つ。
+- `src/code/sql-only/` の React の外のモジュールが、埋め込みの ID ごとに 1 つの `SqlSession` を作る。`SqlSession` は、次のものを持つ。
   - 入力欄の SQL を持つ store と、値を変える関数。初期値は、プロジェクトの `files` の、`open` のファイルの中身である。
   - 実行中かどうかの store。
-  - `SqlDatabase` を Web Worker で動かす実装（`@fukuemon/sql-runtime`）と、PGlite の読み込みを始める関数。`SqlSession` は、この実装を `@fukuemon/runtime-bridge` に `sql` として登録する。SQL だけを動かすツールは Node の実行環境を登録しないので、つなぎは張らない。
+  - `SqlDatabase` を Web Worker で動かす実装（`@fukuemon/sql-runtime`）と、PGlite の読み込みを始める関数。`SqlSession` は、この実装を `@fukuemon/runtime-bridge` に `sql` として登録する。SQL のパネルだけの画面は Node の実行環境を登録しないので、つなぎは張らない。
   - 実行する関数。`SqlDatabase` の `run` を呼び、`SqlResponse` を返す。呼んでから返すまで、実行中かどうかの値を実行中にする。
   - 実行する関数を実行中に呼んだときは、実行せずに `error` を持つ値を返す。
 - 同じモジュールが、ページの URL のクエリからプロジェクトを読み、埋め込みの ID の `SqlSession` を返す関数を持つ。ページは、この関数の Promise を `use` で読む。
+- DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境を起動しない。`SqlSession` は、Node の実行環境と同じ IndexedDB の DB（`node/<埋め込みの ID>`）に SQL を送る。入力欄の SQL は、SQL のツールの保存先に、同じ埋め込みの ID で保存する。DB は IndexedDB に残るので、DB が止まったときは開き直すことを伝える。トランザクションを開いている間は、COMMIT していない変更がページを閉じると消えることを伝える。
+- 開いた直後は、SQL の入力欄にフォーカスを置く。
 - ページは、このモジュールの値を `useSyncExternalStore` で読み、`sql-console/` のコンポーネントに渡す。
 - 入力欄のエディタは、CodeMirror 6 にする。Ctrl か ⌘ と Enter で実行する。
-- CodeMirror 6 の拡張の組み立ては、`src/code-editor/` の 1 か所に置く。Node の実行環境、Go を動かすツール、スライドのエディタも、同じ組み立てを使い、言語の拡張と、ページに固有の keymap を足す。Node の実行環境は、Ctrl か ⌘ と S のキーで何もしない keymap を足す。入力のたびに書き込むので、ブラウザがページを保存するのを止めるためである。
+- CodeMirror 6 の拡張の組み立ては、`src/code-editor/` の 1 か所に置く。コードの実行環境のエディタとスライドのエディタも、同じ組み立てを使い、言語の拡張と、ページに固有の keymap を足す。コードの実行環境のエディタは、Ctrl か ⌘ と S のキーで何もしない keymap を足す。入力のたびに書き込むので、ブラウザがページを保存するのを止めるためである。
   - 行番号、アクティブ行のハイライト、インデントガイド、対応する括弧のハイライトを出す。折りたたみのガターは出さない。
   - Tab キーでインデントする。補完の一覧が開いているときは、Tab キーで補完を確定する。
-  - Esc の後 2 秒の間の Tab キーで、エディタの外へ移る。このことを、実行のボタンの横に書く。Node の実行環境のページでは、エディタのペインの下端に書く。
+  - Esc の後 2 秒の間の Tab キーで、エディタの外へ移る。このことは画面に常に出さず、エディタのファイルのタブの帯の右端の「?」のボタン（`HelpButton`）で開く。読み上げでは、エディタの説明（`aria-describedby`）として常に伝える（ADR-0091）。
   - 選択があるときは、アクティブ行のハイライトを消す。ハイライトは選択の範囲より上に描かれ、選択を隠すためである。
   - Ctrl か ⌘ と F で、検索と置換のパネルをエディタの上端に出す。パネルの文言は日本語にする。
   - 置換の行は、最初は畳んで出し、パネルのボタンで開く。狭い幅でも、エディタの行が見えるようにするためである。
@@ -562,27 +542,30 @@ SQL だけを動かすツールのページは、次のとおり組む。
   - CodeMirror は、ビルドで `code-editor` のチャンクに分け、エディタを持つページの間で共有する。
   - 色は、`packages/ui` のテーマ変数を読む。CodeMirror のデフォルトの色は、ダークのテーマで読めないので残さない。
   - フォーカスの表示は、エディタを囲む要素に付ける。CodeMirror が作る要素には `focus-ring` のユーティリティを付けられないので、検索パネルの入力欄とボタンには、同じ値を書く。
-- 保存した SQL があるときだけ、「実行する」の行の右端に「初期の状態に戻す」の操作を出す。
+- 保存した SQL があるときだけ、「SQL を実行」の行の右端に「初期の状態に戻す」の操作を出す。
   - 行は常にあるので、操作を出したときと消したときに、入力欄の位置は動かない。
   - 実行している間は、操作を押せない。
   - 押すと `ConfirmDialog` で確認する。
-  - 確認の後、待っている保存を捨て、保存した SQL を消す。入力欄は、初期の SQL（`open` のファイルの中身）に戻す。
+  - 確認の後、DB を消してから、途中の保存が終わるのを待って、保存した SQL を消す。DB を消せないときは、保存した SQL を残す。入力欄は、初期の SQL（`open` のファイルの中身）に戻す。DB は、次に使うときに初期データで作り直す。
   - 戻した後に入力欄を変えて保存するレコードは、プロジェクトの初期ファイルのバージョンを持つ。
-  - 戻した後は、「初期の状態に戻す」が消えるので、フォーカスを「実行する」へ移す。確認で取り消したときは、フォーカスが「初期の状態に戻す」へ戻る。
+  - 戻した後は、「初期の状態に戻す」が消えるので、フォーカスを「SQL を実行」へ移す。確認で取り消したときは、フォーカスが「初期の状態に戻す」へ戻る。
   - 保存した SQL を消している間の入力欄の変更は、無視する。
   - 今の値と同じ値の変更の通知は、保存しない。保存すると、戻した直後に消したレコードが作り直されるためである。
   - 初期の状態に戻すときは、入力欄が既に初期の SQL と同じでも、入力欄の元に戻す履歴を消す。確認のダイアログが、消した SQL を戻せないと出すためである。
-  - 保存した SQL を消せないときは、入力欄を変えずに、戻せなかったことを出す。
+  - 保存した SQL か DB を消せないときは、入力欄を変えずに、戻せなかったことを SQL のパネルの上に知らせとして出す。
   - 保存した SQL があるかは、`SqlSession` の store が持つ。保存に成功したときに true に、消したときに false にする。IndexedDB を読めないときは、書き込まないので false のままである。
-- 実行のボタンを押してから結果が出るまで、待っている段階を出す。PGlite の読み込みと初期データの投入の間は、`PageLoading` で画面を覆って出す。SQL の実行の間は、結果の欄に `Loading` で出す。
-- `wide` の配置では、地の上の、サイトのページと同じ幅（`max-w-page`）の列に、入力欄、実行の行、結果の欄を縦に並べる。結果の欄は、出すものがあるときだけ紙の面に置く。`narrow` と `short` の配置では、入力と結果を `PaneTabs` のタブで 1 つずつ出す。実行すると結果のタブに替え、隠れた入力欄にあったフォーカスを選んだタブへ移す。
+- 待っている段階を、結果の欄に `Loading` で出す。PGlite の読み込みと初期データの投入の間は読み込みの文を、SQL の実行の間は実行の文を出す。文は `progress.ts` が持つ。
+- `wide` の配置では、地の上の、サイトのページと同じ幅（`max-w-page`）の列に、入力欄、実行の行、結果の欄を縦に並べる。結果の欄は、出すものがあるときだけペインの面に置く。`narrow` と `short` の配置では、入力と結果を `PaneTabs` のタブで 1 つずつ出す。実行すると結果のタブに替え、隠れた入力欄にあったフォーカスを選んだタブへ移す。
 
-Node の実行環境のページは、次のとおり組む。
+Node の実行環境のペインを出す画面は、次のとおり組む。
 
-- `wide` の配置では、ペインは、左にファイルのツリー、中央にエディタ、右にプレビュー（DB を使うプロジェクトでは、プレビューと SQL のタブ）、下に端末とコンソールと HTTP の流れを置く。下のペインは、端末、コンソール、HTTP の流れをタブで切り替え、最初は端末を出す。コンソールと HTTP の流れのタブの文には、記録の件数を添える。端末を見ている間も、記録が届いたことが分かるようにするためである。HTTP の流れのタブは、一覧と、選んだ通信の詳細を、`SplitPane` で左右に並べる。ペインの間は `SplitPane` で分け、訪問者が幅と高さを変えられる。
-- `narrow` と `short` の配置では、エディタ、端末、コンソール、プレビュー、通信（HTTP の流れ）を `PaneTabs` のタブで 1 つずつ出す。DB を使うプロジェクトでは、プレビューの後に SQL のタブを足す。SQL のペインは、狭い配置でも入力と結果をタブに分けず、入力欄と操作を上に置いたまま結果の領域だけを送る。通信のタブは、一覧と詳細を、`narrow` では上下に、`short` では左右に並べる。ファイルのツリーは、タブの帯の先頭の「ファイル」のボタンで `FileDrawer` に開き、ファイルを選ぶと、ドロワーを閉じてエディタのタブに替え、エディタにフォーカスを移す。選んでいないタブのペインも隠して残し、タブを切り替えても、端末の出力とプレビューのページの状態を消さない。
-- `NodePage` は、プロジェクトと保存したファイルをまとめた Promise を `use` で読んでから、ペインを並べる。起動の Promise は、`RuntimeContext` で渡し、ペインが `use` で読む。起動を待つ間は、ペインごとの `Suspense` が、同じ Case に `state` の `pending` を渡した空のペインを出す。プロジェクトと保存したファイルを読む間は `NodePage` の `Suspense` が、起動を待つ間は `NodeLayout` の `Suspense` が、`PageLoading` で画面を覆う。どちらの `Suspense` も、`messages.ts` の `BOOT_LABEL` を渡す。
-- `src/node/` の React の外のモジュールが、埋め込みの ID ごとに 1 つ、起動の Promise を持つ。起動した後に、シェル、`npm install`、起動のコマンドの順にプロセスを起動する。Promise は、プロセスの起動を待たずに解決する。
+- `wide` の配置では、ペインは、左にファイルのツリー、中央にエディタ、右にプレビュー、下にパネルを置く。下のパネルは、ログ、コンソール、ネットワーク、SQL（SQL のパネルを出すときだけ）をタブで切り替える。最初は、`runtimes` の先頭が `sql` なら SQL を、ほかはログを出す。タブの並びの右端に「実行環境を起動し直す」を置く。コンソールとネットワークのタブの文には、記録の件数を添える。ログを見ている間も、記録が届いたことが分かるようにするためである。ネットワークのタブは、一覧と、選んだ通信の詳細を、`SplitPane` で左右に並べる。ペインの間は空けず、`SplitPane` の 1px の罫で分け、訪問者が幅と高さを変えられる。ファイルのツリーは、初期の幅を 220px にする。
+- `narrow` と `short` の配置では、エディタ、ログ、コンソール、プレビュー、ネットワークを `PaneTabs` のタブで 1 つずつ出す。SQL のパネルを出すときは、プレビューの後に SQL のタブを足す。SQL のペインは、狭い配置でも入力と結果をタブに分けず、入力欄と操作を上に置いたまま結果の領域だけを送る。ネットワークのタブは、一覧と詳細を、`narrow` では上下に、`short` では左右に並べる。「実行環境を起動し直す」は、ツールバーに置く。ファイルのツリーは、タブの帯の先頭の「ファイル」のボタンで `FileDrawer` に開き、ファイルを選ぶと、ドロワーを閉じてエディタのタブに替え、エディタにフォーカスを移す。選んでいないタブのペインも隠して残し、タブを切り替えても、端末の出力とプレビューのページの状態を消さない。
+- `CodePage` は、プロジェクトと保存したファイルをまとめた Promise を `use` で読んでから、ペインを並べる。起動の Promise は、`RuntimeContext` で渡し、ペインが `use` で読む。起動を待つ間は、ペインごとの `Suspense` が、同じ Case に `state` の `pending` を渡した空のペインを出す。プロジェクトと保存したファイルを読む間は、`CodePage` の `Suspense` が `PageLoading` で画面を覆い、`messages.ts` の `BOOT_LABEL` を渡す。
+- プレビューのペインは、待ち受けたポートが無い間、起動の段階を出す。段階は、`npm install` の実行中、`npm install` の失敗、実行の待ちの 3 つである。段階は、`src/code/` のモジュールの `startup` の store が持つ。
+- 実行のボタンは、自動で実行した `npm install` が成功して終わるまで押せない。`npm install` が失敗したときは、「実行環境を起動し直す」でやり直す。`npm install` に時間の上限は置かない。
+  - ADR-0076: [Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する](../../docs/adr/0076-node-runtime-boot-commands-and-restart.md)
+- `src/code/` の React の外のモジュールが、埋め込みの ID ごとに 1 つ、起動の Promise を持つ。起動した後に、シェル、`npm install`、起動のコマンドの順にプロセスを起動する。Promise は、プロセスの起動を待たずに解決する。
 - ファイルのツリーは、`node_modules` の下を、パッケージのディレクトリ（`node_modules/<名前>` と `node_modules/@scope/<名前>`）までにし、その中身を出さない。中身まで出すと、項目が数千になるためである。この規則は、`node-runtime/` の直下が、ツリーの store を組むときに持つ。
 - ファイルのツリーは、シンボリックリンクをファイルとして出す。リンクの先を開けるかは、一覧の時点で分けられないためである。
 - ファイルとディレクトリを消す前に、`ConfirmDialog` で確認する。
@@ -624,7 +607,7 @@ JSON は、次の値を持つ。
 | `database`   | `true` のときに、ページが PGlite を持ち、実行環境が DB の中継のプロセスを起動する | `node`        |
 | `initialSql` | 初期データの SQL                                                                  | `node`、`sql` |
 
-- `start` は、`{ command, args, name }` の配列である。`src/node/` が、1 つの要素を、1 回の `processes.start(command, args, { name })` に渡す。コマンドの文字列を、引数に分ける処理は持たない。
+- `start` は、`{ command, args, name }` の配列である。`src/code/` が、1 つの要素を、1 回の `processes.start(command, args, { name })` に渡す。コマンドの文字列を、引数に分ける処理は持たない。
 
 ### 保存
 
@@ -632,28 +615,27 @@ JSON は、次の値を持つ。
 ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](../../docs/adr/0077-save-visitor-files.md)
 
 - キーは、ツールの名前と、埋め込みの ID の組である。デフォルトのプロジェクトは、固定のキーを使う。
-- SQL だけを動かすツールは、入力欄の SQL を保存する。Go を動かすツールは、ファイルを保存する。
+- SQL のパネルだけの画面は、入力欄の SQL を保存する。
 - DB を使うプロジェクトの Node の実行環境は、DB の中身も、埋め込みの ID ごとに IndexedDB に保存する。保存の仕方は [SQL](#sql) にある。
-- SQL だけを動かすツールのレコードは、入力欄の SQL、保存した時刻、初期ファイルのバージョンを持つ。入力欄の SQL を変えると、レコードを丸ごと置き換える。
-- `workspace/` の `createSaver` は、保存の途中に来たレコードのうち、最新の 1 件だけを、保存が終わった後に書く。Node の実行環境と SQL だけを動かすツールは、`createSaver` で保存する。
+- SQL のパネルだけの画面のレコードは、入力欄の SQL、保存した時刻、初期ファイルのバージョンを持つ。入力欄の SQL を変えると、レコードを丸ごと置き換える。
+- `workspace/` の `createSaver` は、保存の途中に来たレコードのうち、最新の 1 件だけを、保存が終わった後に書く。Node の実行環境と SQL のパネルだけの画面は、`createSaver` で保存する。
 - `workspace/` は、保存してあるレコードを消す `clear` を持つ。`createSaver` の `clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。消す前に待っていた保存が、消した後にレコードを書き戻さないようにするためである。
 - IndexedDB から読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。Node の実行環境では、次のレコードも形に合わないとみなす。
   - パスが、プロジェクトの JSON の `files` のキーと同じ規則（`isSafeFilePath`）に合わないもの。
   - あるファイルのパスが、別のファイルのパスの途中のディレクトリになっているもの（`a` と `a/b`）。
 - Node の実行環境のレコードに、SQL のペインの入力欄の SQL（`sql`）が無くても、形に合うとみなす。SQL を保存する前に保存したレコードも開くためである。`sql` が文字列でないか 1 MB を超えるときは、SQL だけを捨て、ファイルは使う。捨てた後のレコードは、すぐには書き直さず、次の保存で上書きする。入力欄は、最初の SQL で始める。
-- Go を動かすツールのレコードは、ファイルのパスと中身、訪問者が作ったディレクトリ、保存した時刻、初期ファイルのバージョンを持つ。ファイルを変えると、レコードを丸ごと置き換える。保存の途中に来た変更は、最新の 1 件だけを後で書く。
 
 Node の実行環境は、次のとおり保存する。
 
 - レコードは、ファイルのパスと中身の一覧、保存した時刻、初期ファイルのバージョンを持つ。DB を使うプロジェクトでは、SQL のペインの入力欄の SQL も持つ。
-- `src/node/` が、`files.changes` の通知を受けて、`files.readAll` の結果を `workspace/` に渡す。
-- `src/node/` は、`files.readAll` の結果と、SQL のペインの入力欄の SQL を合わせて、1 つのレコードとして `workspace/` に渡す。`workspace/` は、保存してあるレコードを、受け取ったレコードで丸ごと置き換える。
-- `src/node/` は、`files.changes` の通知を受けたときと、SQL のペインの入力欄の SQL が変わったときだけ保存する。`files.changes` は、シェルのコマンドが作ったファイルとディレクトリ、追記、名前の変更、削除も通知するためである。
+- `src/code/` が、`files.changes` の通知を受けて、`files.readAll` の結果を `workspace/` に渡す。
+- `src/code/` は、`files.readAll` の結果と、SQL のペインの入力欄の SQL を合わせて、1 つのレコードとして `workspace/` に渡す。`workspace/` は、保存してあるレコードを、受け取ったレコードで丸ごと置き換える。
+- `src/code/` は、`files.changes` の通知を受けたときと、SQL のペインの入力欄の SQL が変わったときだけ保存する。`files.changes` は、シェルのコマンドが作ったファイルとディレクトリ、追記、名前の変更、削除も通知するためである。
   - 入力欄の SQL が変わったときも、ファイルの変更の通知と同じ 500 ms の待ちに入れ、作業ディレクトリを読んで、ファイルと SQL を 1 つのレコードで書く。Node の実行環境のレコードは、ファイルの一覧を必ず持つためである。
-  - 入力欄の SQL の値は、`src/node/` のモジュールが持つ。起動し直すときは残し、初期の状態に戻すときは、最初の SQL に戻す。初期の状態に戻すときは、入力欄が既に最初の SQL と同じでも、入力欄の元に戻す履歴を消す。確認のダイアログが「入力欄の SQL は戻せません」と出すためである。
+  - 入力欄の SQL の値は、`src/code/` のモジュールが持つ。起動し直すときは残し、初期の状態に戻すときは、最初の SQL に戻す。初期の状態に戻すときは、入力欄が既に最初の SQL と同じでも、入力欄の元に戻す履歴を消す。確認のダイアログが「入力欄の SQL は戻せません」と出すためである。
   - 保存したレコードがあるときは、入力欄の最初の SQL（保存した SQL か、無ければ最初の SQL）を保存済みとみなす。SQL の無いレコードを、訪問者が何も変えないうちに書き直さないためである。
   - 起動し直している間に入力欄の SQL を替えたときは、前の実行環境の保存が止まっているので、新しい実行環境が起動した後に保存する。初期の状態に戻す間に替えた SQL は、最初の SQL で上書きするので保存しない。
-- `src/node/` は、通知を受けてから 500 ms 待って `files.readAll` を呼ぶ。
+- `src/code/` は、通知を受けてから 500 ms 待って `files.readAll` を呼ぶ。
   - 待つ間に来た通知は 1 回の保存にまとめ、500 ms を待ち直す。通知が続くときも、最初の通知から 2 秒のうちに読む。
   - 結果を使う `files.readAll` は、同時に 1 回だけ呼ぶ。読んでいる途中に次の読む時刻が来たときは、読み終えてから 1 回だけ読み直す。
   - 5 秒の上限で諦めた `files.readAll` は止めずに、結果を捨てる。その間に次の `files.readAll` を呼ぶので、実行環境の応答が遅いと、読み込みが重なる。
@@ -661,11 +643,11 @@ Node の実行環境は、次のとおり保存する。
   - 保存しないパスだけの通知と、前に保存したものと同じ中身（ファイルと SQL）では、保存しない。
 - 訪問者が操作する前の変更は保存しない。操作は、エディタの入力、ファイルのツリーの操作、端末への入力、実行のボタン、SQL のペインの入力欄の入力である。SQL だけを変えたときも、ファイルと合わせて保存し、保存したファイルがある扱いにする。保存したファイルがあるときは、開いたときから保存する。
   - 自動の `npm install` は、訪問者が何もしなくても `package-lock.json` を書く。これを保存すると、何も変えていない訪問者も、次に開いたときに保存したファイルがある扱いになり、起動のコマンドが自動で動かなくなるためである。
-  - `src/node/` は、画面に渡す `NodeRuntime` の、ファイルの操作とプロセスの入力の関数を包む。これらの関数が呼ばれたら、訪問者が操作したとみなす。操作したかは実行環境ごとに持ち、起動し直すときは引き継ぎ、初期の状態に戻すときは引き継がない。
-- `src/node/` は、起動し直すときに作業ディレクトリのファイルを読む。訪問者が操作した後なら、読んだファイルを保存してから起動し直す。
-- どのレコードを書くか、いつ書き直すか、保存の失敗の案内をいつ出して消すかは、`src/node/` の保存のモジュール（`record-saver.ts`）に置く。起動と実行を持つモジュールは、読んだ作業ディレクトリを渡し、書き直しを促し、消す操作を呼ぶだけである。
+  - `src/code/` は、画面に渡す `NodeRuntime` の、ファイルの操作とプロセスの入力の関数を包む。これらの関数が呼ばれたら、訪問者が操作したとみなす。操作したかは実行環境ごとに持ち、起動し直すときは引き継ぎ、初期の状態に戻すときは引き継がない。
+- `src/code/` は、起動し直すときに作業ディレクトリのファイルを読む。訪問者が操作した後なら、読んだファイルを保存してから起動し直す。
+- どのレコードを書くか、いつ書き直すか、保存の失敗の案内をいつ出して消すかは、`src/code/` の保存のモジュール（`record-saver.ts`）に置く。起動と実行を持つモジュールは、読んだ作業ディレクトリを渡し、書き直しを促し、消す操作を呼ぶだけである。
 - 保存が失敗したときは、次の変更で、前と同じ中身でも書き直す。
-- 保存しないファイルの規則は、`src/node/` の 1 か所に置く。変更の通知の絞り込みと、`files.readAll` の結果の絞り込みは、同じ規則を使う。
+- 保存しないファイルの規則は、`src/code/` の 1 か所に置く。変更の通知の絞り込みと、`files.readAll` の結果の絞り込みは、同じ規則を使う。
   - どの階層でも、`node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` という名前のディレクトリの下のファイルと、これらの名前のファイルは保存しない。保存のための `files.readAll` の `exclude` に渡し、読まない。`build` と `out` は、ソースのディレクトリにも使う名前なので入れない。
   - どの階層でも、`.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials` のファイルは保存しない。シークレットを置くことが多いファイルである。同じ origin のほかのツールのページが、IndexedDB を読めるためである。
   - ファイルでもディレクトリでもないもの（`kind` が `other`、シンボリックリンク）は保存しない。作業ディレクトリの外のファイルの中身を保存しないためである。
@@ -676,7 +658,7 @@ Node の実行環境は、次のとおり保存する。
     - 書き直しが失敗したときは、除いた後のレコードをメモリに持ち、書けるまで書き直す。次に保存のために作業ディレクトリを読んで上限を超えていなければ、読んだファイルのレコードを書く。上限を超えたとき、保存のための読み込みか起動し直す前の読み込みが失敗したとき、起動に失敗した実行環境を起動し直すとき、保存しないパスだけの変更の通知が来たときは、除いた後のレコードを書く。新しい保存がキューにあるか成功したときは、除いた後のレコードを書かない。持っているレコードは、保存が成功したときと、初期の状態に戻したときに捨てる。
     - 書き直しがキューにある間と、書き込みが終わるまでの間は、新しい書き直しを足さない。
     - 訪問者の変更の保存が失敗して出た「ファイルを保存できませんでした」の案内は、書き直しが成功しても消さない。訪問者の変更の保存が成功するか、初期の状態に戻すまで残る。
-    - 書き直しの失敗だけで出た案内は、書き直しが成功したら消す。保存の失敗の案内は、`src/node/` の保存のモジュールが、訪問者の変更の保存の失敗を書き直しの失敗と分けて持って決める。`workspace/` の保存の列（`createSaver`）は、書き直しかどうかを持たない。
+    - 書き直しの失敗だけで出た案内は、書き直しが成功したら消す。保存の失敗の案内は、`src/code/` の保存のモジュールが、訪問者の変更の保存の失敗を書き直しの失敗と分けて持って決める。`workspace/` の保存の列（`createSaver`）は、書き直しかどうかを持たない。
     - 保存しないファイルの規則を入れる前に保存したレコードに、シークレットのファイルを残さないためである。
 - 保存しないディレクトリの外のファイルが 1000 個を超えるか、合計が 10 MB を超えたら、保存しない。前に保存したレコードは残す。
   - 保存のための `files.readAll` に `limit` を渡し、超えた時点で読むのをやめる。起動し直すときに読んだ結果も、同じ上限で数える。
@@ -688,8 +670,8 @@ Node の実行環境は、次のとおり保存する。
 - 保存したファイルがあるときは、ページのヘッダに「初期の状態に戻す」の操作を出す。保存したバージョンと、プロジェクトの JSON のバージョンが違うときは、保存したファイルを開き、初期ファイルが変わったことの案内も出す。バージョンは初期ファイルから求め、SQL のペインの入力欄の SQL は含めない。
   - 埋め込みの ID が無いページで開くデフォルトのプロジェクトでは、初期ファイルが変わったことの案内を出さない。デフォルトのプロジェクトの初期ファイルは、記事の初期ファイルではないためである。
 - 「初期の状態に戻す」は、`ConfirmDialog` で確認してから、保存したファイルを消し、初期ファイルで実行環境を起動し直す。DB を使うプロジェクトでは、SQL のペインの入力欄も最初の SQL に戻すことを、確認の文に書く。初めて開いたときと同じく、`npm install` と起動のコマンドを自動で実行する。保存したファイルを消せないときは、起動し直さずに、戻せなかったことを出す。
-- `workspace/` は、読み込みの結果を、保存したファイルが無い、保存したファイルがある、IndexedDB を読めない、の 3 つの種類で返す。IndexedDB を読めないときは、`src/node/` のモジュールが、保存したファイルが無いときと同じに扱って、初期ファイルで起動する。`NodePage` は、保存できないことを画面に出す。
-- `workspace/` は、IndexedDB を読めなかったことを、ページを開いている間だけ持ち、その間は IndexedDB に書き込まない。SQL だけを動かすツールと、Go を動かすツールでも、`workspace/` は同じように書き込まない。
+- `workspace/` は、読み込みの結果を、保存したファイルが無い、保存したファイルがある、IndexedDB を読めない、の 3 つの種類で返す。IndexedDB を読めないときは、`src/code/` のモジュールが、保存したファイルが無いときと同じに扱って、初期ファイルで起動する。`CodePage` は、保存できないことを画面に出す。
+- `workspace/` は、IndexedDB を読めなかったことを、ページを開いている間だけ持ち、その間は IndexedDB に書き込まない。SQL のパネルだけの画面でも、`workspace/` は同じように書き込まない。
 - 実行環境が追加するファイルは、作業ディレクトリの外にあるので、保存の対象に入らない。
   - ADR-0052: [実行環境が追加するファイルを、訪問者の作業ディレクトリの外に置き、preload を `NODE_OPTIONS` で渡す](../../docs/adr/0052-runtime-files-outside-workdir.md)
 
@@ -701,7 +683,7 @@ ADR-0076: [Node の実行環境は、ページを開いたときに起動し、�
 ```mermaid
 sequenceDiagram
   participant V as 訪問者
-  participant P as NodePage
+  participant P as CodePage
   participant W as fukuemon.dev
   participant S as workspace（IndexedDB）
   participant R as node-runtime
@@ -744,9 +726,9 @@ sequenceDiagram
   end
 ```
 
-- 図の `NodePage` の手順のうち、`bootNodeRuntime` の呼び出し、`npm install`、起動のコマンドの実行は、起動の Promise を持つ `src/node/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
+- 図の `CodePage` の手順のうち、`bootNodeRuntime` の呼び出し、`npm install`、起動のコマンドの実行は、起動の Promise を持つ `src/code/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
 - 30 秒は、`bootNodeRuntime` を呼んでから、Promise が解決するまでの時間で判定する。30 秒で終わらないときは、`bootNodeRuntime` が、作りかけのインスタンスを破棄してから、Promise を失敗させる。
-- DB を使うプロジェクトでは、`src/node/` のモジュールが、起動した `NodeRuntime` を `@fukuemon/runtime-bridge` に登録する。`@fukuemon/runtime-bridge` が DB の中継のプロセスを起動し、`src/node/` は、中継が待ち受けてから起動のコマンドを実行する（[SQL](#sql)）。
+- DB を使うプロジェクトでは、`src/code/` のモジュールが、起動した `NodeRuntime` を `@fukuemon/runtime-bridge` に登録する。`@fukuemon/runtime-bridge` が DB の中継のプロセスを起動し、`src/code/` は、中継が待ち受けてから起動のコマンドを実行する（[SQL](#sql)）。
 - 起動が失敗したときは、端末とプレビューのペインに、動かせない理由と、対応するブラウザを出す。
 - `npm install` が 0 でない終了コードで終了したときは、起動のコマンドを実行しない。端末に、`npm install` の出力が残る。
 - 起動のコマンドが複数あるときは、`start` の順に起動する。前のコマンドの終了を待たない。
@@ -756,10 +738,10 @@ sequenceDiagram
 - 訪問者は、端末で、WebContainers のシェルを制限なしで使う。
 - 「実行環境を起動し直す」の操作は、いつでも使える。起動し直した後は、保存したファイルがあるときと同じに扱う。`npm install` だけを自動で実行し、起動のコマンドは、訪問者が実行のボタンを押してから実行する。
 - 実行のボタンは、起動と `npm install` の終了を待ってから、起動のコマンドを実行する。前に実行した起動のコマンドが動いていれば、止めてから実行する。止めるときは、ポートが空くよう、プロセスの終了を 2 秒まで待つ。
-- `src/node/` は、自動で実行する起動のコマンドと、実行のボタンで実行する起動のコマンドを、1 つのキューに並べて順に実行する。`npm install` の途中に押しても、動いている起動のコマンドは 1 組である。
+- `src/code/` は、自動で実行する起動のコマンドと、実行のボタンで実行する起動のコマンドを、1 つのキューに並べて順に実行する。`npm install` の途中に押しても、動いている起動のコマンドは 1 組である。
 - 起動のコマンドを起動できないときは、ペインの上に、実行できなかったことと、起動し直す操作を出す。
-- 実行のボタンと、「起動し直す」と「初期の状態に戻す」のボタンは、Go を動かすツールと同じく、ページのヘッダに並べる。ボタンは右に寄せ、実行のボタンを右端に固定する。ヘッダが折り返したときも右に寄せる。「初期の状態に戻す」は、保存したファイルがあるときに左に出す。「初期の状態に戻す」が出たときに、ほかのボタンの位置がずれないようにするためである。起動し直している間は、ボタンを押せず、「起動し直す」に待ちの印を出す。
-- ボタンは、Go を動かすツールと同じく `Button` の `size="S"` にする。ページのヘッダの要素は 2px の角のままにする（ADR-0073）。埋め込みのときは、ヘッダに見出しを出さず、ボタンだけを出す。
+- 実行のボタンと「初期の状態に戻す」のボタンは、ページのヘッダに並べる。ボタンは右に寄せ、実行のボタンを右端に固定する。ヘッダが折り返したときも右に寄せる。「初期の状態に戻す」は、保存したファイルがあるときに左に出す。「初期の状態に戻す」が出たときに、ほかのボタンの位置がずれないようにするためである。起動し直している間は、ボタンを押せず、「実行環境を起動し直す」に待ちの印を出す。
+- ボタンは `Button` の `size="XS"` にする。PC の配置では、ヘッダをペインと同じ面の高さ 40px の帯にし、下に 1px の罫を引く（ADR-0091）。埋め込みのときは、ヘッダに見出しを出さず、ボタンだけを出す。
   - ADR-0062: [コードを動かす画面だけ、文字を 12px と 13px まで、押せる領域を 24×24 CSS px まで小さくする](../../docs/adr/0062-dense-text-and-targets-in-playground.md)
 - 起動の後に実行環境が動かなくなったときは、訪問者が、「実行環境を起動し直す」の操作で起動し直す。画面は、実行環境の全体の状態を表示しない。
 
@@ -774,18 +756,17 @@ sequenceDiagram
 - 待ち受けたポートの URL を書くファイルは、`/tmp/fukuemon-playground/ports.json` である。中身は、ポートの番号をキー、URL を値にした 1 行の JSON（`{"3000":"https://..."}`）で、ポートが開くか閉じるたびに書き直す。ポートが 1 つも無いときは `{}` である。
   - `webcontainer/` は、このファイルを、実行環境の中の Node で書く。書く中身を環境変数で渡す。WebContainers は、改行を含む環境変数の値を最初の行で切るので、中身を base64 の 1 行にして渡す。
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。
-  - `/node/` のページは、COEP を返さない Web Worker のスクリプトを読まず、DB が起動しない。
-  - DB の Web Worker は `/sql/` のページと共有するので、`/sql/` のページから読むときも COEP を返す。
+  - `/code/` のページは、COEP を返さない Web Worker のスクリプトを読まず、DB が起動しない。
   - ビルドは、`sql-runtime` の Web Worker の出力の名前を `pglite-worker-<hash>.js` に固定する。ほかの Web Worker の名前は変えない。
   - ADR-0034: [Web Worker のスクリプトに COEP を返す](../../docs/adr/0034-playground-origin-and-embedding.md#2-プレイグラウンドでヘッダを返すパス)
-- `public/_headers` は、Cloudflare でだけ働く。`apps/playground` の `vite.config` は、`vp dev` と `vp preview` でも、`/node/` と DB の Web Worker のスクリプトに同じヘッダを返す。
+- `public/_headers` は、Cloudflare でだけ働く。`apps/playground` の `vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
 
 ### SQL
 
 SQL の画面（`sql-console/`）は、SQL を実行する関数を props で受ける。  
 この関数に SQL を渡し、結果を表示する。  
 SQL を実行する関数は、`SqlDatabase` の `run` を呼ぶ。  
-`SqlDatabase` の実装は、Web Worker で動かす PGlite（`@fukuemon/sql-runtime`）の 1 つである。SQL だけを動かすツールと、DB を使うプロジェクトの Node の実行環境が使う。ツールのページのメインスレッドでは、SQL を実行しない。  
+`SqlDatabase` の実装は、Web Worker で動かす PGlite（`@fukuemon/sql-runtime`）の 1 つである。SQL のパネルだけの画面と、DB を使うプロジェクトの Node の実行環境が使う。ツールのページのメインスレッドでは、SQL を実行しない。
 Node のコードは、同じ PGlite に、`WireProtocolDatabase` で Postgres のワイヤプロトコルのメッセージを送る。
 
 ```ts
@@ -847,9 +828,9 @@ type SqlResult = {
 DB の中身の保存は、次のとおり。  
 ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](../../docs/adr/0053-pglite-database-in-playground.md)
 
-- DB を使うプロジェクトの Node の実行環境は、埋め込みの ID ごとに、PGlite の DB を IndexedDB（`idb://node/<埋め込みの ID>`）に保存する。埋め込みの ID が無いデフォルトのプロジェクトと、SQL だけを動かすツールは、保存しない。保存しない DB は、ページを開き直すと、初期データの SQL を実行した状態に戻る。
+- DB を使うプロジェクトの Node の実行環境は、埋め込みの ID ごとに、PGlite の DB を IndexedDB（`idb://node/<埋め込みの ID>`）に保存する。埋め込みの ID が無いデフォルトのプロジェクトと、`sql` のプロジェクトは、保存しない。保存しない DB は、ページを開き直すと、初期データの SQL を実行した状態に戻る。
 - 保存する DB では、初期データの SQL を、印の無い DB にだけ流す。印は DB のコメントで、初期データの SQL と同じ実行で書く。印のある DB を開いたときは、初期データの SQL を流さない。記事の初期データの SQL が変わっても、保存した DB を使い続ける。
-- PGlite は、ページを開いたときには読み込まない。SQL のペインの実行か、Node のコードの最初の接続で読み込む。
+- Node の実行環境と一緒のページでは、PGlite をページを開いたときには読み込まない。SQL のペインの実行か、Node のコードの最初の接続で読み込む（ADR-0090）。
 - 実行環境を起動し直しても、DB は作り直さない。「初期の状態に戻す」は、`clear` で Web Worker を終了し、IndexedDB の DB を消してから、保存したファイルを消す。次の要求で、初期データの SQL から DB を作り直す。
   - 保存したファイルを消せないときは、DB だけが初期の状態に戻る。
   - ほかのタブが同じ DB を開いていて、IndexedDB が削除を止めた（`blocked`）ときは、`clear` が失敗し、起動し直さない。IndexedDB は止めた削除の要求を取り消せないので、ほかのタブが DB を閉じた後に DB が消える。
@@ -879,7 +860,7 @@ sequenceDiagram
 ```
 
 - `@fukuemon/runtime-bridge` の `createRuntimeBridge` は、`register(kind, runtime)`、`ready()`、`dispose()` を持つ。`node` と `sql` の両方が登録されたときに、つなぎを張る。`node` を登録し直すと、前のつなぎを外してから張り直す。
-- `src/node/` は、DB を使うプロジェクトで、ページを開いたときに PGlite の実装を作って `sql` として登録し、実行環境を起動するたびに `NodeRuntime` を `node` として登録する。起動のコマンドの実行は、`ready()` を待ってから始める。つなぎを張れないときは、ログに出し、待つのをやめる。
+- `src/code/` は、DB を使うプロジェクトで、ページを開いたときに PGlite の実装を作って `sql` として登録し、実行環境を起動するたびに `NodeRuntime` を `node` として登録する。起動のコマンドの実行は、`ready()` を待ってから始める。つなぎを張れないときは、ログに出し、待つのをやめる。
 - 中継の行は、`@@fd:pg ` を付けた 1 行の JSON である。
   - 中継のプロセスの出力: `{"ready":true}`、`{"c":"<接続の ID>","m":"<base64>"}`、`{"c":"<接続の ID>","close":true}`
   - ページが中継のプロセスの標準入力に書く行: `{"c":"<接続の ID>","m":"<base64>"}`、`{"c":"<接続の ID>","close":true}`
@@ -896,7 +877,7 @@ sequenceDiagram
 
 ### Go
 
-Go を動かすツールは、Yaegi のインタプリタの WASM で、訪問者の Go のコードを動かす。  
+`@fukuemon/go-runtime` は、Yaegi のインタプリタの WASM で、訪問者の Go のコードを動かす。`/code/` の画面は、Go のペインをまだ持たず、`@fukuemon/go-runtime` を import しない。`runtimes` の `go` は、Node の実行環境を起動する。  
 ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../../docs/adr/0085-go-with-compiler-wasm.md)
 
 ファイルの形と、実行する範囲は、次のとおり。
@@ -940,26 +921,11 @@ WASM のビルドと配信は、次のとおり。
 - WASM は、2 つのファイルに分けて配る。WASM の全体が、Cloudflare Workers の静的アセットの 1 ファイルの上限（25 MiB）を超えるためである。ブラウザは、2 つを順につないで、取得しながらコンパイルする。
 - Go の `lib/wasm/wasm_exec.js` は、`go-runtime/src/worker/vendor/` にコミットする。ビルドの script は、mise で入れた Go のものと中身を比べ、違うときは失敗する。
 
-ページは、次のとおり組む。
-
-- `src/go/` の React の外のモジュールが、埋め込みの ID ごとに 1 つ、次のものを持つ。
-  - ファイルとディレクトリの一式の store、実行中かどうかの store、出力の store。
-  - ファイルの一覧、読み込み、書き込み、ディレクトリの作成、名前の変更、削除の関数。
-  - 実行とテストの関数。時間の上限を受け取り、実行を始めたときのファイルのコピーを `GoRunner` に渡す。実行中に呼んだときは、実行せずに、実行中であることを返す。
-- 出力の store は、1,000,000 文字を上限にし、上限に達した後の出力を捨てる。
-- `wide` の配置では、画面は、左にファイルの一覧（`FileTree`）、右上にエディタ（`EditorFrame`）、右下に出力（`TerminalFrame`）を置く。`SplitPane` で、幅と高さを変えられる。ヘッダに、実行のボタン、テストのボタン、停止のボタンを置く。
-- `narrow` と `short` の配置では、エディタと出力を `PaneTabs` のタブで 1 つずつ出す。ファイルの一覧は、タブの帯の先頭の「ファイル」のボタンで `FileDrawer` に開き、ファイルを選ぶと、ドロワーを閉じてエディタのタブに替え、エディタにフォーカスを移す。実行するかテストすると、出力のタブに替え、隠れたエディタにあったフォーカスを選んだタブへ移す。
-- エディタのファイルごとの `EditorState` は、ページが持つ。タブを切り替えても、元に戻す履歴とカーソルの位置を残すためである。
-- 出力は、`--- PASS` と `ok` の行、`--- FAIL` と `FAIL` の行、コンパイルのエラーと panic の行を、色で分ける。
-- 出力の欄の下に、Yaegi で動かしていることと、`iter` と一部のジェネリックな関数を使えないことを、常に出す。
-- 実行のボタンを押してから終わるまで、待っている段階を `Loading` で出す。段階は、Yaegi の読み込み、実行、テストの実行の 3 つである。
-- ファイルとディレクトリを消すときは、`ConfirmDialog` で確認する。
-
 ## Interface
 
 ### 置くファイル
 
-- `apps/playground/`: アプリのコード。Worker の設定と、レスポンスヘッダ（`/node/*` の cross-origin isolation のヘッダ、`/` のリダイレクト）を持つ。
+- `apps/playground/`: アプリのコード。Worker の設定と、レスポンスヘッダ（`/code/*` の cross-origin isolation のヘッダ、`/` のリダイレクト）を持つ。
 - `apps/web/src/content/articles/<記事>/playground/<埋め込みの名前>/`: 運営者が書くプロジェクト。`playground.json` と、初期ファイルを置く。
 - `packages/playground-project/`: プロジェクトの JSON と、`playground.json` の型と schema。
 - `packages/sql-runtime/`、`packages/node-runtime/`、`packages/go-runtime/`: 実行環境ごとの処理。
@@ -968,14 +934,14 @@ WASM のビルドと配信は、次のとおり。
 ### 読む値
 
 - URL のクエリの `project`: 埋め込みの ID。
+- URL のクエリの `runtimes`: 使う実行環境。
 - IndexedDB: 訪問者のファイルと、SQL の入力欄の値。キーは、ツールの名前と、埋め込みの ID の組。
 - IndexedDB: DB を使うプロジェクトの Node の実行環境の PGlite の DB。名前は、`node/<埋め込みの ID>` から PGlite が決める。
 
 ### 動くチェック
 
-- Oxlint の `no-restricted-imports`: 次の 3 つの import を止める。
+- Oxlint の `no-restricted-imports`: 次の 2 つの import を止める。
   - `packages/node-runtime/src/webcontainer/` のほかからの、`@webcontainer/api` の import
-  - `apps/playground/src/` の `node/`、`sql/`、`go/`、`drawio/`、`excalidraw/`、`slides/` の間の import
   - `apps/playground/src/ai-operations/` からの、ツールのディレクトリの import
 - package の依存の宣言と knip: 次の 3 つを確認する。
   - `apps/playground` が、`@webcontainer/api` を import しないこと

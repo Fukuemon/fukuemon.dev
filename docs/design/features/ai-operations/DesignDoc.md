@@ -64,11 +64,11 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
 - ツールのディレクトリが、`ai-operations/` を import する。`ai-operations/` は、ツールのディレクトリを import しない。
 - `ai-operations/` は、実行環境の package と、`workspace/`、`project/` を import しない。
 - ツールのディレクトリの、React の外のモジュールが、モジュールの初期化で、操作の定義の一覧とツールの名前を、`ai-operations/` に渡す。React のコンポーネントは、渡さない。
-  - Node の実行環境では、起動の Promise を持つ `src/node/` のモジュールが渡す。
-  - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/sql/` のモジュールが渡す。
+  - Node の実行環境では、起動の Promise を持つ `src/code/` のモジュールが渡す。
+  - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/code/sql-only/` のモジュールが渡す。
   - Go を動かすツールでは、ファイルを持つ `src/go/` のモジュールが渡す。
   - `ai-operations/` は、定義を受け取ったときに、保存してあるスイッチの状態を読み、オンなら登録する。
-- `sql-console/` は、`src/sql/` を import しない。SQL を実行する関数と、実行中かどうかの値を、props で受ける。
+- `sql-console/` は、`src/code/sql-only/` を import しない。SQL を実行する関数と、実行中かどうかの値を、props で受ける。
 - `@fukuemon/sql-runtime` の、Web Worker で動かす実装は、実行を止める手段を持つ。止めるときは、Web Worker を作り直す。
   - 止める手段は、Web Worker の実装を作る関数が返す値にだけ持たせ、`SqlDatabase` の型には足さない。`SqlDatabase` の型は、`node-runtime/` の標準入出力の実装と共有していて、その実装は止める手段を使わないためである。
 - 操作の定義のファイルは、状態を持つモジュールを import しない。2 つのファイルが互いを import しないようにするためである。
@@ -76,7 +76,7 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
   - 状態を持つモジュールが、定義の一覧を返す関数を呼び、返った一覧を `ai-operations/` に渡す。
 - 操作の定義の `check` と `execute` は、呼ばれるたびに、React の外の値から、ツールの今の状態を読む。Context から読まない。
   - Node の実行環境では、起動の Promise を持つモジュールから、今の `NodeRuntime` のインスタンスを読む。実行環境を起動し直した後も、新しいインスタンスを使うためである。
-  - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/sql/` のモジュールから、今の SQL を読み、同じモジュールの SQL を実行する関数を呼ぶ。
+  - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/code/sql-only/` のモジュールから、今の SQL を読み、同じモジュールの SQL を実行する関数を呼ぶ。
   - Go を動かすツールでは、ファイルを持つ `src/go/` のモジュールから、今のファイルを読む。
 - polyfill（`@mcp-b/global`）と、relay につなぐスクリプト（`@mcp-b/webmcp-local-relay` が配るもの）は、`apps/playground` の依存に、範囲ではなく 1 つのバージョンで書く。読み込むのは、`ai-operations/` だけである。
   - 2 つは、ツールのページのスクリプトと別のファイルにして、`play.fukuemon.dev` から配る。
@@ -338,13 +338,13 @@ type NewElement = {
 
 - プロジェクトと、保存した SQL の、どちらかを読み終えていないときは、`sql_read_query` と `sql_run_query` は `not_ready` を返す。
 - `sql_read_query` は、入力欄の今の SQL を返す。
-- `sql_run_query` は、入力の `sql` を、`src/sql/` のモジュールの SQL を実行する関数に渡す。SQL を実行する関数は、画面の実行のボタンが呼ぶのと同じ、`SqlDatabase` の `run` を呼ぶ。
+- `sql_run_query` は、入力の `sql` を、`src/code/sql-only/` のモジュールの SQL を実行する関数に渡す。SQL を実行する関数は、画面の実行のボタンが呼ぶのと同じ、`SqlDatabase` の `run` を呼ぶ。
   - 確認を出さない。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB は訪問者のブラウザの中だけにあり、SQL のペインの操作で初期の状態に戻せるためである。
   - DB を保存する形と、時間の上限の後に DB を開き直す形は、ADR-0053 が決めた設計である。今の実装は、DB を保存しない。
   - 結果は、操作の記録の欄にだけ出す。SQL の画面の結果の表は、変えない。利用者が見ている結果が、利用者の操作なしに変わらないようにするためである。
   - PGlite を読み込んでいないときは、読み込んでから実行する。読み込みの時間は、`timeoutMs` に含めない。読み込めないときは、`failed` を返す。読み込みの間に来た呼び出しにも、実行中に来た呼び出しと同じく、`not_ready` を返す。
   - 複数の文を渡したときは、`results` に、文ごとの結果を入れる。
-  - `rows` は、エージェントのコンテキストを使い切らないよう、文ごとに、先頭の 200 行までにする。`totalRows` に全体の行の数を入れ、切り詰めたときは `truncated` を `true` にする。200 行に切り詰める処理は、`src/sql/` の操作の定義が持つ。
+  - `rows` は、エージェントのコンテキストを使い切らないよう、文ごとに、先頭の 200 行までにする。`totalRows` に全体の行の数を入れ、切り詰めたときは `truncated` を `true` にする。200 行に切り詰める処理は、`src/code/sql-only/` の操作の定義が持つ。
   - SQL が失敗したときは、`failed` を返す。このときの結果は、`error` のほかに、Postgres のエラーコードの `sqlState` と、エラーの位置の `position` を持つ。2 つは、`error` の外に置く。どちらも、`SqlResponse` の `error` に無いときは、持たない。例は、`{"ok":false,"error":{"code":"failed","message":"…"},"sqlState":"42P01","position":15}` である。
   - 複数の文のうち 1 つが失敗したときは、全ての文の変更を取り消す。
   - `timeoutMs` は、1,000 から 120,000 までの整数で、デフォルトは 30,000 である。上限までに終わらないときは、Web Worker を作り直して、`timeout` を返す。作り直した Web Worker は、IndexedDB の DB を開き直す。SQL の画面は、AI からの操作で Web Worker を作り直したことを出す。操作の説明の文に、時間の上限を過ぎると Web Worker を作り直すことを書く。60 秒を超える値の扱いは、`node_run_command` と同じである。
@@ -355,7 +355,7 @@ type NewElement = {
 
 `go` の操作は、Go を動かすツールのファイルと、`GoRunner` を使う。  
 ファイルの 4 つの操作の入力と結果は、`node` の同じ名前の操作と同じである。  
-ファイルの 4 つの操作の入力の schema、相対パスの検証、書くときの `contents` の 1 MB の上限は、`ai-operations/` に置き、`src/node/` と `src/go/` の操作の定義が使う。  
+ファイルの 4 つの操作の入力の schema、相対パスの検証、書くときの `contents` の 1 MB の上限は、`ai-operations/` に置き、`src/code/` と `src/go/` の操作の定義が使う。  
 読むときの、大きさの判定と、テキストとして読めるかの判定、パスが無いことの判定、ディレクトリかどうかの判定は、ツールの側（`NodeRuntime` と `src/go/`）に置く。
 
 - `go_list_files`、`go_read_file`、`go_write_file`、`go_delete_file` は、`src/go/` の React の外のモジュールが持つファイルを読み書きする。エディタの表示と IndexedDB への保存は、利用者が書き換えたときと同じように更新される。

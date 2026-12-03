@@ -21,7 +21,14 @@ describe("runSql", () => {
     const response = await runSql(pg, "select 1 as a, 'x' as a", () => 0);
     expect(response).toStrictEqual({
       results: [
-        { fields: ["a", "a"], rows: [[1, "x"]], affectedRows: 1, totalRows: 1, truncated: false },
+        {
+          fields: ["a", "a"],
+          fieldTypes: [23, 25],
+          rows: [[1, "x"]],
+          affectedRows: 1,
+          totalRows: 1,
+          truncated: false,
+        },
       ],
       ms: 0,
     });
@@ -128,6 +135,7 @@ describe("runSql", () => {
 describe("keepLastRows", () => {
   const result = (rows: unknown[][]) => ({
     fields: ["a"],
+    fieldTypes: [23],
     rows,
     affectedRows: rows.length,
     totalRows: rows.length,

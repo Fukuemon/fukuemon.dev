@@ -16,22 +16,24 @@ describe("TerminalFrame", () => {
     );
   });
 
-  it("読み込み中は、エンジンの代わりに待っていることを、コードの面でなく地の面に出す", () => {
+  it("読み込み中は、エンジンの代わりに待っていることを、等幅でない文字でペインの面に出す", () => {
     render(<Loading />);
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("端末を起動しています");
     expect(screen.queryByRole("region", { name: "端末の出力" })).toBeNull();
     expect(status.closest(".bg-surface-pane")).not.toBeNull();
-    expect(status.closest(".bg-code-surface")).toBeNull();
+    expect(status.closest(".font-mono")).toBeNull();
   });
 
-  it("動いているときは、エンジンをコードの面に描く", () => {
+  it("動いているときは、エンジンをペインの面に等幅の文字で描く（ADR-0091）", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "端末の出力" });
-    expect(engine.closest(".bg-code-surface")).not.toBeNull();
+    const body = engine.closest(".font-mono");
+    expect(body).toHaveClass("bg-surface-pane");
+    expect(engine.closest(".bg-code-surface")).toBeNull();
   });
 
-  it("actions を題の右に出す", () => {
+  it("actions を中身の上の行に出す", () => {
     render(<WithActions />);
     expect(screen.getByRole("button", { name: "端末を消す" })).toBeInTheDocument();
   });

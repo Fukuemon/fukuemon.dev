@@ -422,6 +422,17 @@ describe("createHandler の run とワイヤプロトコルの列", () => {
     expect(posted.filter((message) => "id" in message && message.id === waiting)).toHaveLength(1);
   });
 
+  it("run がトランザクションを開いたままにしたときだけ、応答に inTransaction を付ける", async () => {
+    const { handle, ran } = setup();
+    await handle({ type: "init" });
+    const opened = await ran("begin; select 1;");
+    const closed = await ran("commit");
+    expect({ opened: opened.inTransaction, closed: closed.inTransaction }).toStrictEqual({
+      opened: true,
+      closed: undefined,
+    });
+  });
+
   it("run が開いたままのトランザクションの間は、ワイヤプロトコルの要求を待たせる", async () => {
     const { handle, ran, exchange, answered, reply } = setup();
     await handle({ type: "init" });

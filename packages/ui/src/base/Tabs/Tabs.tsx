@@ -29,6 +29,10 @@ export type TabsProps = {
    * コードを動かす画面のエディタのタブに使う（docs/adr/0062-dense-text-and-targets-in-playground.md）。
    */
   density?: "default" | "compact";
+  /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
+  end?: ReactNode;
+  /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（docs/adr/0091-flush-panes-in-playground.md）。 */
+  band?: "plain" | "subtle";
 };
 
 /**
@@ -47,6 +51,8 @@ export function Tabs({
   onClose,
   panel = "padded",
   density = "default",
+  end,
+  band = "plain",
 }: TabsProps) {
   const isCompact = density === "compact";
   const baseId = useId();
@@ -76,93 +82,115 @@ export function Tabs({
     action();
   };
 
-  return (
-    <div className={clsx("flex flex-col", panel === "flush" && "min-h-0 flex-1")}>
-      <div
-        aria-label={label}
-        className={clsx(
-          "flex overflow-x-auto border-b",
-          isCompact ? "border-border/60" : "border-border",
-        )}
-        role="tablist"
-      >
-        {items.map((item, index) => {
-          const isSelected = item.id === selected?.id;
-          return (
-            <div className="relative flex shrink-0 items-center" key={item.id}>
-              {isSelected && (
-                <span
-                  aria-hidden="true"
-                  className={clsx(
-                    "pointer-events-none absolute inset-x-0 bottom-0 animate-stroke bg-primary stroke-brush forced-fill forced-solid",
-                    isCompact ? "h-0.75" : "h-1",
-                  )}
-                />
-              )}
-              <button
-                aria-controls={`${baseId}-panel-${item.id}`}
-                aria-keyshortcuts={item.closable ? "Delete" : undefined}
-                aria-selected={isSelected}
+  // 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
+  const hasEnd = end !== undefined && end !== null && end !== false;
+  const borderColor = isCompact ? "border-border/60" : "border-border";
+  const bandColor = band === "subtle" && "bg-surface-pane-subtle hover-on-pane-subtle";
+  const tabList = (
+    <div
+      aria-label={label}
+      className={clsx(
+        "flex overflow-x-auto",
+        hasEnd ? "min-w-0 flex-1" : ["border-b", borderColor, bandColor],
+      )}
+      role="tablist"
+    >
+      {items.map((item, index) => {
+        const isSelected = item.id === selected?.id;
+        return (
+          <div
+            className={clsx(
+              "relative flex shrink-0 items-center",
+              band === "subtle" && isSelected && "bg-surface-pane",
+            )}
+            key={item.id}
+          >
+            {isSelected && (
+              <span
+                aria-hidden="true"
                 className={clsx(
-                  "flex cursor-pointer items-center transition-colors",
+                  "pointer-events-none absolute inset-x-0 bottom-0 animate-stroke bg-primary stroke-brush forced-fill forced-solid",
+                  isCompact ? "h-0.75" : "h-1",
+                )}
+              />
+            )}
+            <button
+              aria-controls={`${baseId}-panel-${item.id}`}
+              aria-keyshortcuts={item.closable ? "Delete" : undefined}
+              aria-selected={isSelected}
+              className={clsx(
+                "flex cursor-pointer items-center transition-colors",
+                isCompact ? "focus-visible:focus-ring-inset" : "focus-visible:focus-ring",
+                isCompact
+                  ? "h-8 gap-1.5 px-3 text-label-compact pointer-coarse:h-11"
+                  : "h-11 gap-2 px-4 text-label",
+                isSelected ? "text-text" : "text-text-secondary hover:text-text",
+              )}
+              id={`${baseId}-tab-${item.id}`}
+              onAuxClick={(event) => {
+                if (event.button !== 1 || !item.closable) return;
+                event.preventDefault();
+                onClose?.(item.id);
+              }}
+              onClick={() => onSelect(item.id)}
+              // 中ボタンの押下で始まる自動スクロールを止める
+              onMouseDown={(event) => {
+                if (event.button === 1 && item.closable) event.preventDefault();
+              }}
+              onKeyDown={(event) => handleKeyDown(event, index, item)}
+              ref={(node) => {
+                if (node) tabRefs.current.set(item.id, node);
+                else tabRefs.current.delete(item.id);
+              }}
+              role="tab"
+              tabIndex={isSelected ? 0 : -1}
+              type="button"
+            >
+              {item.icon}
+              {item.label}
+            </button>
+            {item.closable && (
+              <button
+                aria-hidden="true"
+                aria-label={`${item.label} を閉じる`}
+                className={clsx(
+                  "inline-grid cursor-pointer place-items-center text-text-secondary transition-colors hover:text-text",
                   isCompact ? "focus-visible:focus-ring-inset" : "focus-visible:focus-ring",
                   isCompact
-                    ? "h-8 gap-1.5 px-3 text-label-compact pointer-coarse:h-11"
-                    : "h-11 gap-2 px-4 text-label",
-                  isSelected ? "text-text" : "text-text-secondary hover:text-text",
+                    ? "size-7 rounded-control-compact pointer-coarse:size-11"
+                    : "size-11 rounded-control",
                 )}
-                id={`${baseId}-tab-${item.id}`}
-                onAuxClick={(event) => {
-                  if (event.button !== 1 || !item.closable) return;
-                  event.preventDefault();
-                  onClose?.(item.id);
-                }}
-                onClick={() => onSelect(item.id)}
-                // 中ボタンの押下で始まる自動スクロールを止める
-                onMouseDown={(event) => {
-                  if (event.button === 1 && item.closable) event.preventDefault();
-                }}
-                onKeyDown={(event) => handleKeyDown(event, index, item)}
-                ref={(node) => {
-                  if (node) tabRefs.current.set(item.id, node);
-                  else tabRefs.current.delete(item.id);
-                }}
-                role="tab"
-                tabIndex={isSelected ? 0 : -1}
+                onClick={() => onClose?.(item.id)}
+                tabIndex={-1}
                 type="button"
               >
-                {item.icon}
-                {item.label}
+                <svg aria-hidden="true" height="16" viewBox="0 0 16 16" width="16">
+                  <path
+                    d="M4 4l8 8M12 4l-8 8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
               </button>
-              {item.closable && (
-                <button
-                  aria-hidden="true"
-                  aria-label={`${item.label} を閉じる`}
-                  className={clsx(
-                    "inline-grid cursor-pointer place-items-center text-text-secondary transition-colors hover:text-text",
-                    isCompact ? "focus-visible:focus-ring-inset" : "focus-visible:focus-ring",
-                    isCompact
-                      ? "size-7 rounded-control-compact pointer-coarse:size-11"
-                      : "size-11 rounded-control",
-                  )}
-                  onClick={() => onClose?.(item.id)}
-                  tabIndex={-1}
-                  type="button"
-                >
-                  <svg aria-hidden="true" height="16" viewBox="0 0 16 16" width="16">
-                    <path
-                      d="M4 4l8 8M12 4l-8 8"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className={clsx("flex flex-col", panel === "flush" && "min-h-0 flex-1")}>
+      {!hasEnd ? (
+        tabList
+      ) : (
+        // 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く
+        <div className={clsx("flex border-b", borderColor, bandColor)}>
+          {tabList}
+          <div className="flex shrink-0 items-center pr-1">{end}</div>
+        </div>
+      )}
       {/* パネルに key を付けない。どのタブにも同じ中身を渡す呼び出し側（apps/playground の BottomTabs）が、タブを替えても中身の状態を残せるようにするためである */}
       {selected && (
         <div

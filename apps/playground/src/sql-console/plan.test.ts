@@ -5,6 +5,7 @@ import { toPlanView } from "./plan";
 
 const result = (fields: string[], rows: unknown[][]): SqlResult => ({
   fields,
+  fieldTypes: fields.map(() => 25),
   rows,
   affectedRows: rows.length,
   totalRows: rows.length,

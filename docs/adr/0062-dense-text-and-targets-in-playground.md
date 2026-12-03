@@ -34,7 +34,7 @@
 コードを動かす画面に置くコンポーネントだけ、2 つの原則を緩める。  
 コンソール（`ConsoleEntryList`）と、その値の木（`TreeView` の `density="compact"`）から適用する。  
 色と筆の線の動きは変えない。  
-コードを動かす画面の面、罫、角丸は、[ADR-0073](0073-layered-panes-and-radius-in-playground.md) が決める。
+コードを動かす画面の面、罫、角丸は、[ADR-0091](0091-flush-panes-in-playground.md) が決める。
 
 ### 文字
 

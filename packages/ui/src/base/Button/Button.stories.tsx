@@ -43,7 +43,7 @@ const closeIcon = (
 );
 
 /**
- * ダークでは、compact の hover の面と、XS の無効の面が同じ色になる。2 つを文字の色で見分けられるかを確かめる見本（docs/adr/0073-layered-panes-and-radius-in-playground.md）。
+ * ダークでは、compact の hover の面と、XS の無効の面が同じ色になる。2 つを文字の色で見分けられるかを確かめる見本（docs/adr/0091-flush-panes-in-playground.md）。
  * 今の画面には、この 2 つが並ぶ所が無いので、ペインの紙の面の上に、比べる基準の hover でない IconButton と有効の XS と並べる。
  */
 export const CompactHoverAndDisabledOnPane: Story = {
@@ -51,7 +51,7 @@ export const CompactHoverAndDisabledOnPane: Story = {
   globals: { theme: "ダーク" },
   parameters: { pseudo: { hover: ["#compact-hover"] } },
   render: () => (
-    <div className="flex items-center gap-2 rounded-pane bg-surface-pane p-4">
+    <div className="flex items-center gap-2 bg-surface-pane p-4">
       <IconButton density="compact" icon={closeIcon} label="消す" />
       <IconButton density="compact" icon={closeIcon} id="compact-hover" label="閉じる" />
       <Button size="XS" variant="secondary">

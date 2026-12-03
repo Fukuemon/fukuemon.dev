@@ -362,13 +362,12 @@ describe("ConsoleEntryList", () => {
     expect(treeItem(/^\{id: 42/).closest('[role="tree"]')).toHaveStyle({ fontSize: "12px" });
   });
 
-  it("高さを決めた枠では、題とボタンを残して、行の領域だけをスクロールする", async () => {
+  it("高さを決めた枠では、ボタンを残して、行の領域だけをスクロールする", async () => {
     render(<FixedHeight />);
     const rows = screen.getByRole("region", { name: "ログの行" });
     expect(rows.scrollHeight).toBeGreaterThan(rows.clientHeight);
     rows.scrollTop = 0;
     await nextFrames(3);
-    expect(screen.getByRole("heading", { name: "コンソール" })).toBeVisible();
     expect(levelButton(/^debug/).getBoundingClientRect().bottom).toBeLessThanOrEqual(
       rows.getBoundingClientRect().top,
     );

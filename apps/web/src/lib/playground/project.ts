@@ -4,7 +4,6 @@ import { dirname, join, relative, sep } from "node:path";
 import {
   type PlaygroundConfig,
   type PlaygroundProject,
-  type PlaygroundTool,
   playgroundConfigSchema,
   playgroundProjectSchema,
 } from "@fukuemon/playground-project";
@@ -21,9 +20,13 @@ export const projectDir = (articlePath: string, name: string) =>
 /** 実行環境を埋め込むコードフェンスの言語 */
 export const PLAYGROUND_LANG = "playground";
 
-/** 記事の iframe の URL。クエリには埋め込みの ID だけを書く (ADR-0049) */
-export const embedUrl = (origin: string, tool: PlaygroundTool, id: string) =>
-  `${origin}/${tool}/?project=${id}`;
+/** 記事の iframe の `runtimes`。埋め込みの設定の tool を写し、DB を使う node のプロジェクトには sql を足す (ADR-0089) */
+const embedRuntimes = (project: PlaygroundProject): string =>
+  project.tool === "node" && project.database === true ? "node,sql" : project.tool;
+
+/** 記事の iframe の URL (ADR-0046 の Decision 2、ADR-0049、ADR-0089) */
+export const embedUrl = (origin: string, project: PlaygroundProject, id: string) =>
+  `${origin}/code/?runtimes=${embedRuntimes(project)}&project=${id}`;
 
 /**
  * プロジェクトのファイルのパスを並べる。全てのファイルを公開の JSON に入れるので、

@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type ReactNode, createContext, use, useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { Loading } from "../../base/Loading/Loading";
 import { Notice } from "../../base/Notice/Notice";
@@ -17,35 +17,27 @@ export type ToolPaneState =
   | { kind: "error"; title: string; message?: string };
 
 export type ToolPaneProps = {
-  /** 領域の題。画面に出し、領域の読み上げる名前にもする。 */
+  /** 領域の読み上げる名前。画面には出さない。 */
   title: string;
-  /** 題の右に並べる操作。題と操作が 1 行に収まらない幅では、題を折り返さずに、操作を次の行に送る。 */
+  /** 中身の上に、右に寄せて 1 行で置く操作。 */
   actions?: ReactNode;
-  /** 題の下、中身の上に置く帯（ファイルのタブ、URL の欄）。 */
+  /** 中身の上に置く帯（ファイルのタブ、URL の欄）。 */
   toolbar?: ReactNode;
   /** 中身の下に置く 1 行の帯（カーソルの位置、言語）。ready のときだけ出す。 */
   footer?: ReactNode;
   state?: ToolPaneState;
-  /** code はコードの面の色と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。 */
-  surface?: "plain" | "code";
+  /**
+   * code はペインの面と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。
+   * sidebar は面を `surface-pane-subtle` で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
+   */
+  surface?: "plain" | "code" | "sidebar";
   children?: ReactNode;
 };
 
-const TabPanelContext = createContext<{ isFlush: boolean } | undefined>(undefined);
-
 /**
- * 中に置いた ToolPane を、PaneTabs のタブで 1 つずつ出すペインとして描かせる。PaneTabs が使う。
- * 題は読み上げだけに残す。タブのラベルが同じ名前を出すためである。
- * flush のときは、面の角を丸めない。記事の埋め込みで、面を枠いっぱいに置くためである（docs/adr/0073-layered-panes-and-radius-in-playground.md）。
- */
-export function ToolPaneTabPanel({ flush, children }: { flush: boolean; children: ReactNode }) {
-  return <TabPanelContext value={{ isFlush: flush }}>{children}</TabPanelContext>;
-}
-
-/**
- * コードを動かす画面の 1 つの領域。題の帯、操作、中身を、地の上に重ねた角の丸い紙の面に縦に積む（docs/adr/0073-layered-panes-and-radius-in-playground.md）。
+ * コードを動かす画面の 1 つの領域。操作と中身を、角を丸めない面に縦に積む。題は読み上げだけに残し、見出しの帯を出さない。隣のペインとは間を空けず、仕切りの罫で分ける（docs/adr/0091-flush-panes-in-playground.md）。
  * 中身の空、読み込み中、エラーの状態を、どの領域でも同じ形で出す。
- * 文字と帯は、コードを動かす画面の密度にする（題の帯 28px、題 12px、下の帯 24px と 12px。docs/adr/0062-dense-text-and-targets-in-playground.md）。
+ * 文字と帯は、コードを動かす画面の密度にする（操作の行 28px、下の帯 24px と 12px。docs/adr/0062-dense-text-and-targets-in-playground.md）。
  * ToolPane は高さを指定しない。中身だけをスクロールさせるときは、親を高さの決まった縦方向の flex か grid にする。
  * スクロールさせる要素は、中身として渡す側が `min-h-0 flex-1 overflow-y-auto` を付けて用意する。
  * フォーカスできるスクロールさせる要素は、`focus-ring-frame` を付けた要素の直下に 1 つだけ置く（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
@@ -60,45 +52,38 @@ export function ToolPane({
   children,
 }: ToolPaneProps) {
   const titleId = useId();
-  const tabPanel = use(TabPanelContext);
-  const isTitleHidden = tabPanel !== undefined;
-  // 条件で出す操作は false か null で渡るので、描くものが無いときは帯を操作の無い形にする
+  // 条件で出す操作は false か null で渡るので、描くものが無いときは操作の行を出さない
   const hasActions =
     actions !== undefined && actions !== null && actions !== false && state.kind !== "pending";
   return (
     <section
       aria-labelledby={titleId}
       className={clsx(
-        "flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface-pane text-text scroll-fade-pane",
-        !tabPanel?.isFlush && "rounded-pane",
-        // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（docs/adr/0073-layered-panes-and-radius-in-playground.md）
+        "flex min-h-0 min-w-0 flex-col overflow-hidden text-text",
+        surface === "sidebar"
+          ? "bg-surface-pane-subtle scroll-fade-pane-subtle hover-on-pane-subtle"
+          : "bg-surface-pane scroll-fade-pane",
+        // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（docs/adr/0091-flush-panes-in-playground.md）
         "forced-colors:border",
       )}
     >
-      <div
-        className={clsx(
-          "flex flex-wrap items-center justify-between gap-x-2 pr-1 pl-3",
-          isTitleHidden && !hasActions ? "sr-only" : "min-h-7 pointer-coarse:min-h-11",
-        )}
-      >
-        <h2
-          className={clsx(
-            "text-compact whitespace-nowrap text-text-secondary",
-            isTitleHidden && "sr-only",
-          )}
-          id={titleId}
-        >
-          {title}
-        </h2>
-        {hasActions && <div className="ml-auto flex items-center">{actions}</div>}
-      </div>
+      <h2 className="sr-only" id={titleId}>
+        {title}
+      </h2>
+      {hasActions && (
+        <div className="flex min-h-7 items-center justify-end pr-1 pointer-coarse:min-h-11">
+          {actions}
+        </div>
+      )}
       {state.kind !== "pending" && toolbar}
       <div
         className={clsx(
           "flex min-h-0 min-w-0 flex-1 flex-col",
           surface === "code" && state.kind === "ready"
-            ? "bg-code-surface font-mono text-code-compact text-code-text"
-            : "bg-surface-pane",
+            ? "bg-surface-pane font-mono text-code-compact text-code-text"
+            : surface === "sidebar"
+              ? "bg-surface-pane-subtle"
+              : "bg-surface-pane",
         )}
       >
         {state.kind === "ready" && children}

@@ -51,12 +51,12 @@ describe("EditorFrame", () => {
     expect(line && getComputedStyle(line).paddingRight).toBe("16px");
   });
 
-  it("選んだタブの下の罫を引く動きと、ファイルの印を出し、status を下の帯に出す", () => {
+  it("選んだタブの下の罫を引く動きを出し、ファイルの印を出さず、status を下の帯に出す", () => {
     render(<Default status="JavaScript" />);
     const tab = screen.getByRole("tab", { name: "server.js" });
     const underline = tab.parentElement?.querySelector("span[aria-hidden]");
     expect(underline && getComputedStyle(underline).animationName).toBe("fd-draw-stroke");
-    expect(tab.querySelector("[data-icon]")).toHaveAttribute("data-icon", "code");
+    expect(tab.querySelector("[data-icon]")).toBeNull();
     expect(screen.getByText("JavaScript")).toBeInTheDocument();
     expect(
       screen

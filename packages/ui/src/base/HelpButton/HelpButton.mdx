@@ -1,0 +1,37 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { HelpButton } from "./HelpButton";
+import * as Stories from "./HelpButton.stories";
+
+<Meta of={Stories} />
+
+# HelpButton
+
+「?」のボタンと、押すと下に開く説明。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「HelpButton」
+
+## 状態
+
+### 閉じている
+
+<Canvas of={Stories.Closed} />
+
+### 開いている
+
+<Canvas of={Stories.Open} story={{ autoplay: true }} />
+
+### compact
+
+コードを動かす画面の帯に置く（ADR-0062）。  
+ボタンは 28px、説明の文字は 13px である。
+
+<Canvas of={Stories.Compact} />
+
+## props
+
+<ArgTypes of={HelpButton} />

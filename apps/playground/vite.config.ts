@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { type Connect, type Plugin, defineConfig } from "vite";
 
-// ツールは、index.html を持つディレクトリから読む。oxlint.config.ts も同じ方法で読む
+// ツールは、index.html を持つディレクトリから読む
 const tools = readdirSync(import.meta.dirname, { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(join(import.meta.dirname, d.name, "index.html")))
   .map((d) => d.name);
@@ -17,12 +17,13 @@ const isPgliteWorker = (url: string) =>
   url.startsWith(`/assets/${PGLITE_WORKER}-`) ||
   (url.includes("worker_file") && url.includes("/sql-runtime/src/worker/"));
 
-// public/_headers は Cloudflare でだけ働く。手元の vp dev と vp preview でも、/node/ と DB の Worker のスクリプトに同じヘッダを返す
+// public/_headers は Cloudflare でだけ働く。手元の vp dev と vp preview でも、/code/ と DB の Worker のスクリプトに同じヘッダを返す
 const isolate = (server: { middlewares: Connect.Server }) => {
   server.middlewares.use((request, response, next) => {
-    if (request.url?.startsWith("/node/")) {
+    if (request.url?.startsWith("/code/")) {
       response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
       response.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+      response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     } else if (request.url && isPgliteWorker(request.url)) {
       response.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
     }
@@ -30,7 +31,7 @@ const isolate = (server: { middlewares: Connect.Server }) => {
   });
 };
 const isolationHeaders: Plugin = {
-  name: "node-isolation-headers",
+  name: "code-isolation-headers",
   configureServer: isolate,
   configurePreviewServer: isolate,
 };
@@ -65,7 +66,7 @@ export default defineConfig({
         tools.map((tool) => [tool, join(import.meta.dirname, tool, "index.html")]),
       ),
       output: {
-        // エディタは SQL、Node、Go、スライドのページが使う。1 つのチャンクにして、ページの間でキャッシュを共有する
+        // エディタはコードの実行環境とスライドのページが使う。1 つのチャンクにして、ページの間でキャッシュを共有する
         advancedChunks: {
           groups: [
             {

@@ -1,0 +1,502 @@
+import {
+  EditorFrame,
+  FileDrawer,
+  FileTree,
+  HttpExchangeDetail,
+  ConsoleEntryList,
+  HttpExchangeList,
+  IconButton,
+  Link,
+  PageLoading,
+  PaneTabs,
+  SplitPane,
+  TerminalFrame,
+} from "@fukuemon/ui";
+import { type ReactNode, Suspense, use, useReducer, useState, useSyncExternalStore } from "react";
+
+import {
+  DATABASE_ICON,
+  EDITOR_ICON,
+  FOLDER_ICON,
+  NETWORK_ICON,
+  OUTPUT_ICON,
+  PREVIEW_ICON,
+  TERMINAL_ICON,
+} from "../layout/icons";
+import { usePaneFocus } from "../layout/usePaneFocus";
+import { type LayoutMode, useLayoutMode } from "../layout/useLayoutMode";
+
+import { type EditorStates, EditorStatesContext } from "../code-editor/editor-states";
+import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
+import { SITE_ORIGIN } from "../project/project";
+import { BottomTabs } from "./BottomTabs";
+import { ConsolePane } from "./ConsolePane";
+import { RuntimeContext, SelectionContext, useSelection } from "./context";
+import { EditorPane } from "./EditorPane";
+import { FilesPane } from "./FilesPane";
+import { HttpDetailPane, HttpListPane } from "./HttpPane";
+import { BOOT_LABEL } from "./messages";
+import { type ScreenLoad, createScreenOpener } from "./open";
+import { PreviewPane, PreviewPending } from "./PreviewPane";
+import type { Panes, RuntimeSelection } from "./runtimes";
+import {
+  type BottomTab,
+  type SelectionAction,
+  initialSelection,
+  selectionReducer,
+} from "./selection";
+import type { NodeSession } from "./session";
+import { SqlOnlyView } from "./sql-only/SqlOnlyView";
+import { SqlPane } from "./SqlPane";
+import { TerminalPane } from "./TerminalPane";
+import { RestartButton, Toolbar } from "./Toolbar";
+
+const openScreen = createScreenOpener();
+
+const pendingState = { kind: "pending" } as const;
+
+/**
+ * SplitPane の領域を、ペインで埋める。ToolPane は高さを持たないので、縦の flex で広げる。
+ * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（docs/adr/0091-flush-panes-in-playground.md）。
+ * 輪は包みの ::after に引く。CodeMirror のエディタは位置を指定した要素に背景を塗るので、包み自身の outline はその面に隠れる（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
+ * エディタの輪は、キーの操作でエディタに入ったときだけ引く。押して入ったときは、カーソルと今の行の面で示す（docs/adr/0091-flush-panes-in-playground.md）。
+ */
+function Pane({
+  fallback,
+  editorFocusRing = false,
+  children,
+}: {
+  fallback: ReactNode;
+  /** 中の CodeMirror にキーの操作でフォーカスが入ったときに、ペインを輪で囲む。 */
+  editorFocusRing?: boolean;
+  children: ReactNode;
+}) {
+  const focusOrigin = useEditorFocusOrigin();
+  return (
+    <div
+      className={
+        editorFocusRing
+          ? "relative flex size-full flex-col data-[editor-focus=keyboard]:has-[.cm-focused]:after:pointer-events-none data-[editor-focus=keyboard]:has-[.cm-focused]:after:absolute data-[editor-focus=keyboard]:has-[.cm-focused]:after:inset-0 data-[editor-focus=keyboard]:has-[.cm-focused]:after:z-10 data-[editor-focus=keyboard]:has-[.cm-focused]:after:focus-ring-inset [&>section]:flex-1"
+          : "flex size-full flex-col [&>section]:flex-1"
+      }
+      {...(editorFocusRing ? focusOrigin : {})}
+    >
+      <Suspense fallback={fallback}>{children}</Suspense>
+    </div>
+  );
+}
+
+const filesFallback = <FileTree items={[]} onSelect={() => undefined} state={pendingState} />;
+const sidebarFilesFallback = (
+  <FileTree items={[]} onSelect={() => undefined} sidebar state={pendingState} />
+);
+const editorFallback = (
+  <EditorFrame files={[]} onSelect={() => undefined} state={pendingState}>
+    {() => null}
+  </EditorFrame>
+);
+const previewFallback = <PreviewPending />;
+const terminalFallback = <TerminalFrame state={pendingState}>{() => null}</TerminalFrame>;
+const consoleFallback = <ConsoleEntryList entries={[]} state={pendingState} />;
+const sqlFallback = (
+  <EditorFrame files={[]} onSelect={() => undefined} state={pendingState} title="SQL">
+    {() => null}
+  </EditorFrame>
+);
+
+// 高さの低い画面では、題を読み上げだけに残す（docs/adr/0072-short-landscape-layout-in-playground.md）
+const title = (
+  <h1 className="font-heading text-heading-sm font-semibold text-text short:sr-only">
+    コードの実行環境
+  </h1>
+);
+// 広い配置のヘッダの帯では、帯の高さ 40px に収まる大きさにする（docs/adr/0091-flush-panes-in-playground.md）
+const bandTitle = (
+  <h1 className="font-heading text-label-compact font-semibold text-text short:sr-only">
+    コードの実行環境
+  </h1>
+);
+
+/**
+ * HTTP の流れのペイン。一覧と、選んだ通信の詳細を、仕切りで分けて並べる。
+ * PC の配置の下のタブと横の狭い配置では左右に、縦の狭い配置では上下に並べる。
+ */
+function HttpPanes({ orientation = "horizontal" }: { orientation?: "horizontal" | "vertical" }) {
+  return (
+    <SplitPane
+      label={orientation === "horizontal" ? "HTTP の一覧の幅" : "HTTP の一覧の高さ"}
+      orientation={orientation}
+      primary={
+        <Pane
+          fallback={
+            <HttpExchangeList
+              actors={[]}
+              exchanges={[]}
+              onSelect={() => undefined}
+              state={pendingState}
+            />
+          }
+        >
+          <HttpListPane />
+        </Pane>
+      }
+      secondary={
+        <Pane fallback={<HttpExchangeDetail actors={[]} state={pendingState} />}>
+          <HttpDetailPane />
+        </Pane>
+      }
+    />
+  );
+}
+
+/** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、SQL）を並べ、仕切りで幅と高さを変える。 */
+function WidePanes({
+  session,
+  sql,
+  initialBottom,
+}: {
+  session: NodeSession;
+  sql: boolean;
+  initialBottom: BottomTab;
+}) {
+  return (
+    <div className="min-h-0 flex-1">
+      <SplitPane
+        defaultSize={220}
+        label="ファイルのツリーの幅"
+        primary={
+          <Pane fallback={sidebarFilesFallback}>
+            <FilesPane sidebar />
+          </Pane>
+        }
+        unit="px"
+        secondary={
+          <SplitPane
+            defaultSize={58}
+            label="端末の高さ"
+            orientation="vertical"
+            primary={
+              <SplitPane
+                label="エディタとプレビューの幅"
+                primary={
+                  <Pane editorFocusRing fallback={editorFallback}>
+                    <EditorPane />
+                  </Pane>
+                }
+                secondary={
+                  <Pane fallback={previewFallback}>
+                    <PreviewPane />
+                  </Pane>
+                }
+              />
+            }
+            secondary={
+              <BottomTabs
+                actions={<RestartButton session={session} />}
+                consolePane={
+                  <Pane fallback={consoleFallback}>
+                    <ConsolePane />
+                  </Pane>
+                }
+                http={<HttpPanes />}
+                initial={initialBottom}
+                log={
+                  <Pane fallback={terminalFallback}>
+                    <TerminalPane />
+                  </Pane>
+                }
+                {...(sql && {
+                  sql: (
+                    <Pane editorFocusRing fallback={sqlFallback}>
+                      <SqlPane />
+                    </Pane>
+                  ),
+                })}
+              />
+            }
+          />
+        }
+      />
+    </div>
+  );
+}
+
+const NARROW_PANES = ["editor", "terminal", "console", "preview", "sql", "http"] as const;
+type NarrowPane = (typeof NARROW_PANES)[number];
+
+/**
+ * 狭い配置。ファイルの木をドロワーで出し、エディタ、ログ、コンソール、プレビュー、ネットワークをタブで 1 つずつ出す。SQL のパネルを出すときは、プレビューの後に SQL のタブを足す。
+ * ドロワーでファイルを選ぶと、ドロワーを閉じてエディタのタブに替える。フォルダの行は開閉だけをし、ドロワーを閉じない。
+ */
+function NarrowPanes({
+  mode,
+  embedded,
+  database,
+}: {
+  mode: Exclude<LayoutMode, "wide">;
+  embedded: boolean;
+  database: boolean;
+}) {
+  const { selection, dispatch } = useSelection();
+  const [pane, setPane] = useState<NarrowPane>("editor");
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const { rootRef, focusEditor } = usePaneFocus();
+  const dispatchInDrawer = (action: SelectionAction) => {
+    dispatch(action);
+    if (action.type === "select-item" && action.isFile) {
+      setDrawerOpen(false);
+      setPane("editor");
+      focusEditor();
+    }
+  };
+  return (
+    <div className="min-h-0 flex-1" ref={rootRef}>
+      <PaneTabs
+        items={[
+          {
+            id: "editor",
+            label: "エディタ",
+            icon: EDITOR_ICON,
+            content: (
+              <Pane editorFocusRing fallback={editorFallback}>
+                <EditorPane />
+              </Pane>
+            ),
+          },
+          {
+            id: "terminal",
+            label: "ログ",
+            icon: TERMINAL_ICON,
+            content: (
+              <Pane fallback={terminalFallback}>
+                <TerminalPane />
+              </Pane>
+            ),
+          },
+          {
+            id: "console",
+            label: "コンソール",
+            icon: OUTPUT_ICON,
+            content: (
+              <Pane fallback={consoleFallback}>
+                <ConsolePane />
+              </Pane>
+            ),
+          },
+          {
+            id: "preview",
+            label: "プレビュー",
+            icon: PREVIEW_ICON,
+            content: (
+              <Pane fallback={previewFallback}>
+                <PreviewPane />
+              </Pane>
+            ),
+          },
+          ...(database
+            ? [
+                {
+                  id: "sql",
+                  label: "SQL",
+                  icon: DATABASE_ICON,
+                  content: (
+                    <Pane editorFocusRing fallback={sqlFallback}>
+                      <SqlPane />
+                    </Pane>
+                  ),
+                },
+              ]
+            : []),
+          {
+            id: "http",
+            label: "ネットワーク",
+            icon: NETWORK_ICON,
+            content: (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <HttpPanes orientation={mode === "narrow" ? "vertical" : "horizontal"} />
+              </div>
+            ),
+          },
+        ]}
+        label="ペイン"
+        leading={
+          <IconButton icon={FOLDER_ICON} label="ファイル" onClick={() => setDrawerOpen(true)} />
+        }
+        onSelect={(id) => setPane(NARROW_PANES.find((name) => name === id) ?? "editor")}
+        placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
+        selectedId={pane}
+      />
+      <FileDrawer
+        description="ファイルを選ぶと、エディタで開きます"
+        initialFocus='[role="treeitem"][tabindex="0"]'
+        isOpen={isDrawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="コードの実行環境"
+      >
+        <SelectionContext value={{ selection, dispatch: dispatchInDrawer }}>
+          <Pane fallback={filesFallback}>
+            <FilesPane />
+          </Pane>
+        </SelectionContext>
+      </FileDrawer>
+    </div>
+  );
+}
+
+/** 下のパネルで最初に開くタブ。`runtimes` の先頭が `sql` のときは SQL を、ほかはログを開く。 */
+const initialBottomTab = (selection: RuntimeSelection, panes: Panes): BottomTab =>
+  selection.first === "sql" && panes.sql ? "sql" : "terminal";
+
+function NodeLayout({
+  session,
+  embedded,
+  panes,
+  selection: runtimes,
+}: {
+  session: NodeSession;
+  embedded: boolean;
+  panes: Panes;
+  selection: RuntimeSelection;
+}) {
+  const { project } = session;
+  const [selection, dispatch] = useReducer(selectionReducer, project.open, initialSelection);
+  // 配置が替わってエディタを作り直しても、ファイルごとの元に戻す履歴とカーソルを残す
+  const [editorStates] = useState<EditorStates>(() => new Map());
+  // SQL のペインの入力欄の履歴は、ファイルのパスと混ざらないよう別の入れ物に保つ。結果の表は残さない
+  const [sqlEditorStates] = useState<EditorStates>(() => new Map());
+  const mode = useLayoutMode();
+  const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
+  return (
+    <RuntimeContext
+      value={{
+        project,
+        runtime,
+        sqlQuery: session.sqlQuery,
+        setSqlQuery: session.setSqlQuery,
+        sqlEditorStates,
+        sqlResets: session.sqlResets,
+        startup: session.startup,
+        ...(session.database && { database: session.database }),
+      }}
+    >
+      <Toolbar
+        embedded={embedded}
+        narrow={mode !== "wide"}
+        session={session}
+        title={!embedded && (mode === "wide" ? bandTitle : title)}
+      />
+      <SelectionContext value={{ selection, dispatch }}>
+        <EditorStatesContext value={editorStates}>
+          {mode === "wide" ? (
+            <WidePanes
+              initialBottom={initialBottomTab(runtimes, panes)}
+              session={session}
+              sql={panes.sql}
+            />
+          ) : (
+            <NarrowPanes database={panes.sql} embedded={embedded} mode={mode} />
+          )}
+        </EditorStatesContext>
+      </SelectionContext>
+    </RuntimeContext>
+  );
+}
+
+/** 開いたプロジェクトが無いか、`runtimes` で選んだ実行環境で動かせないときの案内。 */
+function NotFound({ embedded }: { embedded: boolean }) {
+  return (
+    <div className="mx-auto flex w-full max-w-page min-w-0 flex-col gap-4">
+      {!embedded && title}
+      <div className="flex flex-col gap-2 p-3" data-testid="playground-code-not-found">
+        <p className="text-body text-text">
+          プロジェクトが見つかりません。プレイグラウンドの一覧から開き直してください。
+        </p>
+        <Link data-testid="playground-code-list-link" href={`${SITE_ORIGIN}/playground`}>
+          プレイグラウンドの一覧へ
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * ページの地。ペインを並べる画面は、画面の高さに収め、ペインを間を空けずに並べる（docs/adr/0091-flush-panes-in-playground.md）。
+ * PC の配置では、ヘッダの帯とペインで画面を埋める。狭い配置のツールのページでは、ヘッダを地の上に置く。
+ * SQL のパネルだけの画面と案内の画面は、PC の配置では地の上に記事と同じ幅の列を置き、ページを縦に送る。狭い配置では、題と知らせを縁から離すために、地に余白を取る。
+ * 記事に埋め込んだ狭い配置では、地を出さず、ペインの面を枠いっぱいに置く。
+ */
+function CodeMain({
+  embedded,
+  column,
+  children,
+}: {
+  embedded: boolean;
+  column: boolean;
+  children: ReactNode;
+}) {
+  const mode = useLayoutMode();
+  const className =
+    column && mode === "wide"
+      ? "min-h-dvh min-w-0 bg-surface-ground p-1.5"
+      : column && !embedded
+        ? "flex h-dvh min-w-0 flex-col gap-1.5 bg-surface-ground p-1.5"
+        : mode === "wide" || embedded
+          ? "flex h-dvh min-w-0 flex-col bg-surface-pane"
+          : "flex h-dvh min-w-0 flex-col bg-surface-ground";
+  return <main className={className}>{children}</main>;
+}
+
+function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
+  switch (load.kind) {
+    case "failed":
+      return (
+        <CodeMain column embedded={embedded}>
+          <NotFound embedded={embedded} />
+        </CodeMain>
+      );
+    case "sql":
+      return (
+        <CodeMain column embedded={embedded}>
+          <SqlOnlyView
+            embedded={embedded}
+            session={load.session}
+            title={!embedded && title}
+            nodeDatabase={load.nodeDatabase}
+          />
+        </CodeMain>
+      );
+    case "node":
+      return (
+        <CodeMain column={false} embedded={embedded}>
+          <NodeLayout
+            embedded={embedded}
+            panes={load.panes}
+            selection={load.selection}
+            session={load.session}
+          />
+        </CodeMain>
+      );
+  }
+}
+
+function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
+  return <Screen embedded={embedded} load={use(openScreen(search))} />;
+}
+
+/**
+ * コードの実行環境のページ。search params の `runtimes` で、出すペインと起動する実行環境を選ぶ（ADR-0046 の Decision 2）。
+ * 埋め込みのときは、ページのヘッダの代わりにツールバーを出す。高さの低い画面では、題を出さない。
+ */
+export function CodePage({ search, embedded }: { search: string; embedded: boolean }) {
+  return (
+    <Suspense
+      fallback={
+        <CodeMain column={false} embedded={embedded}>
+          <PageLoading label={BOOT_LABEL} />
+        </CodeMain>
+      }
+    >
+      <CodeTool embedded={embedded} search={search} />
+    </Suspense>
+  );
+}

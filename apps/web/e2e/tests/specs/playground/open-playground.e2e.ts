@@ -5,7 +5,7 @@ import { playgroundNavLink } from "../../selectors/site-header";
 import { stubPlayground } from "../../fixtures/stub-playground";
 
 test.describe("プレイグラウンドの一覧", () => {
-  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、Node、SQL、Go の 3 つが順に並ぶこと", async ({
+  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、Node、SQL の 2 つが順に並ぶこと", async ({
     page,
   }) => {
     // トップはヘッダーを庭の描画の後に出すので、庭に依らない記事の一覧から押す
@@ -30,7 +30,7 @@ test.describe("プレイグラウンドの一覧", () => {
     });
   }
 
-  test("幅 375px で開いた場合、3 つのリンクが画面の幅に収まり、44px 四方以上を押せること", async ({
+  test("幅 375px で開いた場合、2 つのリンクが画面の幅に収まり、44px 四方以上を押せること", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -54,7 +54,7 @@ test.describe("プレイグラウンドの一覧", () => {
     expect(width).toStrictEqual({ scroll: 375, inner: 375 });
   });
 
-  test("キーボードだけで操作した場合、Tab で Node、SQL、Go のリンクに順に移れること", async ({
+  test("キーボードだけで操作した場合、Tab で Node、SQL のリンクに順に移れること", async ({
     page,
   }) => {
     await page.goto("/playground");

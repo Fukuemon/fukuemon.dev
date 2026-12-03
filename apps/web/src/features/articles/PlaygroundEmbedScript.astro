@@ -14,15 +14,15 @@
     const button = (event.target as Element | null)?.closest(".playground-embed-open");
     const embed = button?.closest<HTMLElement>("[data-playground-embed]");
     if (!embed) return;
-    const { playgroundSrc, playgroundTool, playgroundTitle } = embed.dataset;
+    const { playgroundSrc, playgroundTitle } = embed.dataset;
     // 原稿に直に書いた HTML の属性で、ほかの origin や javascript: を iframe に読ませない
     if (!playgroundSrc || new URL(playgroundSrc, location.href).origin !== PLAYGROUND_ORIGIN) return;
     const frame = document.createElement("iframe");
     frame.src = playgroundSrc;
     frame.title = playgroundTitle ?? "実行環境";
     frame.className = "playground-embed-frame";
-    // WebContainers は、親のページと iframe の両方が cross-origin isolated のときだけ起動する
-    if (playgroundTool === "node") frame.allow = "cross-origin-isolated";
+    // コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ WebContainers を起動する
+    frame.allow = "cross-origin-isolated";
     embed.replaceChildren(frame);
     frame.focus();
   });

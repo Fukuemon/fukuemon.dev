@@ -3,9 +3,22 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { IconButton } from "../IconButton/IconButton";
+import { Tabs } from "./Tabs";
 import * as stories from "./Tabs.stories";
 
 const { Closable, Fixed, Flush, Compact } = composeStories(stories);
+
+const face = (element: HTMLElement) => getComputedStyle(element).backgroundColor;
+
+const colorOf = (className: string) => {
+  const probe = document.createElement("div");
+  probe.className = className;
+  document.body.append(probe);
+  const color = face(probe);
+  probe.remove();
+  return color;
+};
 
 describe("Tabs", () => {
   it("flush のパネルは Tab のキーの順に入らず、タブの次に中身へ移る", async () => {
@@ -100,5 +113,78 @@ describe("Tabs", () => {
     const focused = document.activeElement as Element;
     expect(focused).toHaveAttribute("role", "tab");
     expect(getComputedStyle(focused).outlineOffset).toBe("-2px");
+  });
+
+  it("end の操作は、タブの並びの外の右に置き、並びと操作の下に罫を通す", () => {
+    const items = Compact.args.items ?? [];
+    render(
+      <Tabs
+        density="compact"
+        end={<button type="button">ヘルプ</button>}
+        items={items}
+        label="開いたファイル"
+        onSelect={() => {}}
+        selectedId={items[0]?.id ?? ""}
+      />,
+    );
+    const tablist = screen.getByRole("tablist");
+    const help = screen.getByRole("button", { name: "ヘルプ" });
+    expect(tablist.contains(help)).toBe(false);
+    const band = tablist.parentElement as HTMLElement;
+    expect(band.contains(help)).toBe(true);
+    expect(getComputedStyle(band).borderBottomWidth).toBe("1px");
+    expect(getComputedStyle(tablist).borderBottomWidth).toBe("0px");
+    expect(help.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      tablist.getBoundingClientRect().right,
+    );
+  });
+
+  it("band が subtle のときは、タブの帯を薄い面で塗り、選んだタブだけをペインの面にする（ADR-0091）", () => {
+    const items = Compact.args.items ?? [];
+    render(
+      <Tabs
+        band="subtle"
+        density="compact"
+        items={items}
+        label="開いたファイル"
+        onSelect={() => {}}
+        selectedId={items[0]?.id ?? ""}
+      />,
+    );
+    const [selected, other] = screen.getAllByRole("tab") as HTMLElement[];
+    expect({
+      band: face(screen.getByRole("tablist")),
+      selected: face(selected!.parentElement as HTMLElement),
+      other: face(other!.parentElement as HTMLElement),
+    }).toStrictEqual({
+      band: colorOf("bg-surface-pane-subtle"),
+      selected: colorOf("bg-surface-pane"),
+      other: colorOf(""),
+    });
+    expect(colorOf("bg-surface-pane-subtle")).not.toBe(colorOf("bg-surface-pane"));
+  });
+
+  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗り、compact の操作の hover の面を 1 段濃い surface-ground にする（ADR-0091）", async () => {
+    const items = Compact.args.items ?? [];
+    render(
+      <Tabs
+        band="subtle"
+        density="compact"
+        end={
+          <IconButton density="compact" icon={<span aria-hidden="true">?</span>} label="ヘルプ" />
+        }
+        items={items}
+        label="開いたファイル"
+        onSelect={() => {}}
+        selectedId={items[0]?.id ?? ""}
+      />,
+    );
+    const band = screen.getByRole("tablist").parentElement as HTMLElement;
+    const ground = colorOf("bg-surface-ground");
+    expect(face(band)).toBe(colorOf("bg-surface-pane-subtle"));
+    expect(ground).not.toBe(face(band));
+    const help = screen.getByRole("button", { name: "ヘルプ" });
+    await userEvent.hover(help);
+    await expect.poll(() => face(help)).toBe(ground);
   });
 });

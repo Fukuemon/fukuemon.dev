@@ -158,7 +158,7 @@
   --fd-color-surface-raised: var(--fd-primitive-color-sumi-0);
   /* 重なる面の上の hover の面（docs/adr/0083-hover-surface-on-raised-surfaces.md） */
   --fd-color-surface-raised-subtle: var(--fd-primitive-color-sumi-50);
-  /* コードを動かす画面だけで使う、地と、地の上に重ねるペインの紙の面と、面の上の hover と選んだ行の面（docs/adr/0073-layered-panes-and-radius-in-playground.md） */
+  /* コードを動かす画面だけで使う、地と、ペインの面と、面の上の hover と選んだ行の面（docs/adr/0091-flush-panes-in-playground.md） */
   --fd-color-surface-ground: var(--fd-primitive-color-sumi-100);
   --fd-color-surface-pane: var(--fd-primitive-color-sumi-0);
   --fd-color-surface-pane-subtle: var(--fd-primitive-color-sumi-50);
@@ -314,7 +314,7 @@
     --fd-color-code-number: var(--fd-primitive-color-brown-200);
     --fd-color-code-function: var(--fd-primitive-color-indigo-300);
     --fd-color-code-type: var(--fd-primitive-color-teal-300);
-    --fd-color-code-ansi-black: var(--fd-primitive-color-sumi-450);
+    --fd-color-code-ansi-black: var(--fd-primitive-color-sumi-400);
     --fd-color-code-ansi-red: var(--fd-primitive-color-crimson-300);
     --fd-color-code-ansi-green: var(--fd-primitive-color-jade-300);
     --fd-color-code-ansi-yellow: var(--fd-primitive-color-ochre-300);
@@ -396,7 +396,7 @@
   --fd-color-code-number: var(--fd-primitive-color-brown-200);
   --fd-color-code-function: var(--fd-primitive-color-indigo-300);
   --fd-color-code-type: var(--fd-primitive-color-teal-300);
-  --fd-color-code-ansi-black: var(--fd-primitive-color-sumi-450);
+  --fd-color-code-ansi-black: var(--fd-primitive-color-sumi-400);
   --fd-color-code-ansi-red: var(--fd-primitive-color-crimson-300);
   --fd-color-code-ansi-green: var(--fd-primitive-color-jade-300);
   --fd-color-code-ansi-yellow: var(--fd-primitive-color-ochre-300);

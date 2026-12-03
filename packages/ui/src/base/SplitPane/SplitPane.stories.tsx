@@ -33,6 +33,15 @@ export const Vertical: Story = {
     secondary: <p className="p-4 text-body text-text">端末</p>,
   },
 };
+export const Pixels: Story = {
+  name: "左の領域の幅を px で決める",
+  args: {
+    label: "ファイルのツリーの幅",
+    unit: "px",
+    defaultSize: 220,
+    primary: <p className="p-4 text-body text-text">ファイル</p>,
+  },
+};
 export const Focus: Story = { name: "フォーカス", parameters: { pseudo: { focusVisible: true } } };
 
 const LINES = Array.from({ length: 60 }, (_, i) => `${i + 1} 行目`);
