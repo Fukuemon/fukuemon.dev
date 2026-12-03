@@ -62,6 +62,7 @@ describe("useEditorFocusOrigin", () => {
   };
 
   it("入力が無いうちにエディタへ移したフォーカス（開いた直後）では、輪を引かない", () => {
+    expect(origin()).toBe("pointer");
     act(() => byTestId("editor").focus());
     expect(origin()).toBe("pointer");
   });
@@ -132,6 +133,21 @@ describe("useEditorFocusOrigin", () => {
       press(document.body);
       byTestId("editor").focus();
     });
+    expect(origin()).toBe("keyboard");
+  });
+
+  it("ウィンドウを離れている間にフォーカスがエディタの外へ移ったら、次にキーで入ったときは輪を引く", () => {
+    const hasFocus = vi.spyOn(document, "hasFocus");
+    act(() => {
+      press(byTestId("editor"));
+      byTestId("editor").focus();
+      key("a");
+      hasFocus.mockReturnValue(false);
+      byTestId("editor").blur();
+      hasFocus.mockReturnValue(true);
+      button("ファイル").focus();
+    });
+    act(enterByKey);
     expect(origin()).toBe("keyboard");
   });
 

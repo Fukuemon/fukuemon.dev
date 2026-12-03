@@ -38,14 +38,24 @@ export function useEditorFocusOrigin() {
     };
   }, []);
 
+  // constraint: ウィンドウを離れている間か戻ったときに、フォーカスがエディタの外へ移ったら、戻ったときの印を消す。印が残ると、次にキーで入っても輪を引かない
+  useEffect(() => {
+    const onFocusIn = (event: globalThis.FocusEvent) => {
+      if (event.target instanceof Element && event.target.closest(".cm-editor") === null) {
+        leftWindow.current = false;
+      }
+    };
+    document.addEventListener("focusin", onFocusIn, true);
+    return () => document.removeEventListener("focusin", onFocusIn, true);
+  }, []);
+
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const editor = (event.target as Element).closest(".cm-editor");
     if (editor === null) return;
     // constraint: ほかのタブやウィンドウから戻ると、ブラウザは relatedTarget の無い focus を出し直す。その時点の最後の入力（打った文字）で決め直さない
-    if (leftWindow.current) {
-      leftWindow.current = false;
-      return;
-    }
+    const isReturn = leftWindow.current && event.relatedTarget === null;
+    leftWindow.current = false;
+    if (isReturn) return;
     // constraint: エディタの中でフォーカスが動いたとき（検索の欄から行へ戻る）は、入ったときの控えを残す
     if (event.relatedTarget instanceof Node && editor.contains(event.relatedTarget)) return;
     setOrigin(lastInput);
