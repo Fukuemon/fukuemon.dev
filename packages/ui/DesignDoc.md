@@ -417,7 +417,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide の�
 
 コードを動かす画面の Case のうち、`PaneTabs`、`FileDrawer`、`ConfirmDialog` を除くものは、`ToolPane` の領域として描き、次の形にそろえる。
 
-- 領域は、`surface-pane` の面にし、角を丸めず、隣の領域とは間を空けずに `SplitPane` の 1px の罫で区切る（apps/playground の ADR-0011）。四方の枠は引かない。
+- 領域は、`surface-pane` の面にする。  
+  角を丸めず、隣の領域とは間を空けずに 1px の罫で区切る（apps/playground の ADR-0011）。  
+  罫は `SplitPane` が引き、四方の枠は引かない。
   - PC の配置のファイルの一覧は、`surface="sidebar"` で面を `surface-pane-subtle` で塗り、エディタと塗りで分ける。
   - エディタと端末のエンジンを置く領域（`surface="code"`）も、`surface-pane` の面にする。記事のコードブロックの `code-surface` は使わない。
   - ハイコントラストのときだけ、面に 1px の枠を引く。

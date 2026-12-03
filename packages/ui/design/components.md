@@ -64,7 +64,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: 内容を開いて閉じるだけなら `Disclosure`。ページを移るなら `Link`。
 - 変種: パネルの余白の `padded` と `flush`。タブごとの `closable`。
   - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、Tab のキーの順はタブの後になる。
-  - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（apps/playground の ADR-0011）。
+  - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う。
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。タブと閉じるボタンは、触る端末（`pointer: coarse`）では 44px にする（apps/playground の ADR-0009）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（apps/playground の ADR-0009）。
 - 状態: デフォルト、hover、フォーカス、選択。選んだタブの下には、緑の筆の線を左から 1 回引く。
@@ -130,7 +130,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: コードを動かす画面で、決まった少ない値から 1 つを選ぶ欄。SQL の結果の 1 ページの行の数に使う。
 - 使わない場面と、代わりに使うもの: 自由な文字を入れるなら `TextField`。操作を選んで起こすなら `ActionMenu`。
 - 変種: 密度の `default`（48px）と `compact`（28px）。`compact` は、コードを動かす画面のペインだけに使う（apps/playground の ADR-0009）。`compact` も、触る端末（`pointer: coarse`）では 44px にする（apps/playground の ADR-0009）。
-  - 欄の面は、コードを動かす画面のペインの面と同じ `surface-pane` にする（apps/playground の ADR-0011）。コードを動かす画面の外では使わない（`PLAYGROUND-ONLY`）。
+  - 欄の面は、コードを動かす画面のペインの面と同じ `surface-pane` にする。コードを動かす画面の外では使わない（apps/playground の ADR-0011、`PLAYGROUND-ONLY`）。
 - 状態: デフォルト、フォーカス、無効。
 - 内容の制約: `label` を必ず渡す。見出しは欄の左に置き、`<label>` で欄に結ぶ。
 - キーボード: ブラウザの `<select>` の操作に従う。
@@ -259,7 +259,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 押せる領域を 44×44 CSS px 以上にする原則（`TARGET-SIZE`）の例外で、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする（apps/playground の ADR-0009）。
   - 触る端末（`pointer: coarse`）では、行の高さを 44px にする（apps/playground の ADR-0009）。24px の行に 44px の押せる領域を重ねると、隣の行の押せる領域と重なるためである。
   - `compact` の文字は、`textSize` で 12px（コンソールの値の木）か 13px（ファイルの木）にする（apps/playground の ADR-0009）。
-  - `compact` の行の hover の面は `bg-pane-hover` で塗る。`hover-on-pane-subtle` を付けた面の中では、`surface-ground` になる（apps/playground の ADR-0011）。
+  - `compact` の行の hover の面は `bg-pane-hover` で塗る。`hover-on-pane-subtle` を付けた面の中では、`surface-ground` になる。
   - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す。
   - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/0009-dense-text-and-targets.md)
 - 状態: 枝の開閉、選択、hover、フォーカス、名前の欄を開いている。
@@ -363,7 +363,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: コードを動かす画面のファイルとディレクトリの一覧、作成、名前の変更、削除。`TreeView` と `ActionMenu` を組む。
 - 使わない場面と、代わりに使うもの: 一覧を見せるだけなら、操作の props を渡さずに読むだけの木にする。
 - 変種: 渡す操作（作成、ディレクトリの作成、名前の変更、削除）ごとに、一覧の上の操作の行とメニューの項目が出る。
-  - `sidebar` を渡すと、面を `surface-pane-subtle` で塗り、行の hover の面を `surface-ground` にする。PC の配置で、画面の左にエディタと並べるときに使う（apps/playground の ADR-0011）。
+  - `sidebar` を渡すと、面を `surface-pane-subtle` で塗り、行の hover の面を `surface-ground` にする。PC の配置で、画面の左にエディタと並べるときに使う。
 - 状態: 選んだ項目あり、選んだ項目なし、作成中と名前の変更中の欄、名前の誤り、メニューを開いている、空、起動を待つ空（`pending`）、読み込み中、エラー。削除は `ActionMenu` の `isDanger` の項目にする。
   - 作成と名前の変更は、木の行の中の欄で行う。ペインの上に欄を出すと、どの場所に項目ができるかが欄から分からないためである。
   - 作成の欄の行は、選んだディレクトリ（ファイルを選んでいるときは、そのファイルのディレクトリ）の子の先頭に足す。そのディレクトリまでの枝を開き、行の字下げとアイコンをほかの行とそろえる。
@@ -440,7 +440,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: コードを動かす画面と、スライドの Markdown を書く画面で、ファイルのタブと、エディタのエンジンと、下の状態の帯を置く。
 - 使わない場面と、代わりに使うもの: 記事の中の書き換えないコードは、コードブロックで出す。
 - 変種: コードの色のテーマ（`light`、`dark`）。`onClose` を渡すと、タブを閉じられる。`minBodyHeight` に `none` を渡すと、エンジンを置く領域の最小の高さ（192px）を外し、枠を置く側の高さに合わせる。入力欄を低くして結果の欄と縦に並べるときに使う。`actions` に渡した操作（操作の案内の `HelpButton`）は、ファイルのタブの並びの右に置く。
-  - エンジンを置く領域は、ペインの面（`surface-pane`）で塗る（apps/playground の ADR-0011）。
+  - エンジンを置く領域は、ペインの面（`surface-pane`）で塗る。
 - 状態: 中身あり、ファイルを選んでいない空、起動を待つ空（`pending`）、読み込み中、エラー。タブの選択、hover、フォーカスは `Tabs` のとおり。
 - 内容の制約: エンジンは、関数の子として渡す。枠はエンジンを選ばない。
 - キーボード: `Tabs` の操作を継ぐ。閉じられるタブは、Delete のキーで閉じる。
@@ -531,7 +531,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 縦の狭い配置（幅 48rem 未満で、高さ 500px 以上）: ファイルの木を `FileDrawer` で出し、ほかのペインを `PaneTabs` の下の帯で 1 つずつ出す。
   - 横の狭い配置（高さ 500px 未満）: `PaneTabs` の帯を左の縦の帯にする。ページの題は読み上げだけに残す。
   - 記事に埋め込んだ縦の狭い配置: `PaneTabs` の帯を枠の上に置き、地を出さず、ペインの面を枠いっぱいに置いて角を丸めない。
-- ペインの面: `ToolPane` は、`surface-pane` の面にし、角を丸めず、四方の枠を引かない。隣のペインとは、`SplitPane` の 1px の罫で区切る（apps/playground の ADR-0011）。
+- ペインの面: `ToolPane` は、`surface-pane` の面にし、四方の枠を引かない。  
+  角を丸めず、隣のペインとは間を空けずに 1px の罫で区切る（apps/playground の ADR-0011）。  
+  罫は `SplitPane` が引く。
   - ハイコントラストのときだけ、面に 1px の枠を引く。面の塗りが消え、ペインの区切りが見えなくなるためである。
   - 見出しの帯を出さない。題は読み上げだけに残し、`section` の名前にする。
   - 操作は、中身の上の操作だけの 28px の行（触る端末では 44px）に右に寄せて置く。
