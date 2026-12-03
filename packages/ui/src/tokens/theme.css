@@ -621,9 +621,9 @@
   --fd-scroll-fade-bg: var(--fd-color-surface-pane);
 }
 
-/* 地の色（surface-ground）で塗ったファイルの一覧の上で、scroll-fade-end の薄い色を地の色にする */
-@utility scroll-fade-ground {
-  --fd-scroll-fade-bg: var(--fd-color-surface-ground);
+/* surface-pane-subtle で塗ったファイルの一覧の上で、scroll-fade-end の薄い色を一覧の面の色にする */
+@utility scroll-fade-pane-subtle {
+  --fd-scroll-fade-bg: var(--fd-color-surface-pane-subtle);
 }
 
 /*

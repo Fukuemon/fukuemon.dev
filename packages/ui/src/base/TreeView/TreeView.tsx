@@ -65,6 +65,8 @@ export type TreeViewProps = {
    * body-compact では、選んだ項目を太字にせず、面の色と左の 2px の主の色の罫で示す。太字にすると名前の幅が変わり、行の中身の位置がずれるためである。
    */
   textSize?: "compact" | "body-compact";
+  /** density が compact のときに、木を置く面。pane-subtle の面（PC の配置のファイルの一覧）の上では、hover の面を一覧の面より濃い `surface-ground` にする。 */
+  surface?: "pane" | "pane-subtle";
   /** 渡すと、木の行の中に名前の欄を描く。欄の中のキーとクリックは、木の操作に使わない。 */
   editor?: TreeEditor;
   /**
@@ -150,6 +152,7 @@ export function TreeView({
   onRequestDelete,
   density = "default",
   textSize = "compact",
+  surface = "pane",
   editor,
   focusAfterEdit,
   isTabStop = true,
@@ -366,7 +369,12 @@ export function TreeView({
           isBodyCompact ? "aria-selected:border-primary" : "aria-selected:font-bold",
           (isBranch || onSelect) &&
             (isCompact
-              ? "cursor-pointer hover:bg-surface-pane-subtle"
+              ? clsx(
+                  "cursor-pointer",
+                  surface === "pane-subtle"
+                    ? "hover:bg-surface-ground"
+                    : "hover:bg-surface-pane-subtle",
+                )
               : "cursor-pointer hover:bg-surface-subtle"),
         )}
         key={node.id}

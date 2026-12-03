@@ -9,6 +9,10 @@ import { useEffect, useRef } from "react";
 import { isTabFocusToggle } from "./terminal-keys";
 import { toXtermTheme } from "./terminal-theme";
 
+/** ペインの面の色。xterm.js は CSS の変数を読まないので、計算した値を色の値で渡す。テーマの切り替えでは、CSS の側が先に替わっている。 */
+const paneBackground = (element: Element) =>
+  getComputedStyle(element).getPropertyValue("--fd-color-surface-pane").trim() || undefined;
+
 /** 1 つのプロセスの端末。今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをプロセスに渡す。 */
 export function ProcessTerminal({ handle, theme }: { handle: ProcessHandle; theme: VsCodeTheme }) {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -24,7 +28,7 @@ export function ProcessTerminal({ handle, theme }: { handle: ProcessHandle; them
       cursorBlink: true,
       fontFamily: getComputedStyle(parent).fontFamily,
       fontSize: Number.parseFloat(getComputedStyle(parent).fontSize),
-      theme: toXtermTheme(initialTheme.current),
+      theme: toXtermTheme(initialTheme.current, paneBackground(parent)),
     });
     terminalRef.current = terminal;
     const fit = new FitAddon();
@@ -64,7 +68,10 @@ export function ProcessTerminal({ handle, theme }: { handle: ProcessHandle; them
   }, [handle]);
 
   useEffect(() => {
-    if (terminalRef.current) terminalRef.current.options.theme = toXtermTheme(theme);
+    const parent = parentRef.current;
+    if (terminalRef.current && parent) {
+      terminalRef.current.options.theme = toXtermTheme(theme, paneBackground(parent));
+    }
   }, [theme]);
 
   return <div className="min-h-0 flex-1 overflow-hidden p-2" ref={parentRef} />;

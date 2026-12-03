@@ -1,10 +1,12 @@
-import { EditorFrame } from "@fukuemon/ui";
+import { EditorFrame, HelpButton } from "@fukuemon/ui";
 import { useId, useSyncExternalStore } from "react";
 
 import { runtimeKey, useRuntime, useSelection } from "./context";
 import { FileEditor } from "./FileEditor";
 import { shownFiles } from "./selection";
 import { nameOf } from "./tree";
+
+const EDITOR_HINT = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
 
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
@@ -23,11 +25,20 @@ export function EditorPane() {
       onClose={(path) => dispatch({ type: "close-tab", path })}
       onSelect={(path) => dispatch({ type: "select-tab", path })}
       selectedId={activeFile}
-      status={
-        <span id={hintId}>
-          {runtime ? "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります" : "読み取り専用"}
-        </span>
+      actions={
+        runtime && (
+          <>
+            {/* 操作の説明は画面に常に出さず、? で開く。読み上げでは、エディタの説明として常に伝える */}
+            <span className="sr-only" id={hintId}>
+              {EDITOR_HINT}
+            </span>
+            <HelpButton density="compact" label="エディタの操作のヘルプ">
+              {EDITOR_HINT}
+            </HelpButton>
+          </>
+        )
       }
+      status={runtime ? undefined : <span id={hintId}>読み取り専用</span>}
     >
       {(_, file) => (
         <FileEditor

@@ -21,6 +21,17 @@ describe("toXtermTheme", () => {
   });
 });
 
+describe("toXtermTheme の background", () => {
+  it("background を渡すと、端末の背景をその色にし、ほかの色は変えない", () => {
+    const base = toXtermTheme(toVsCodeTheme("dark"));
+    const other = toVsCodeTheme("light").colors["terminal.background"];
+    expect(toXtermTheme(toVsCodeTheme("dark"), other)).toStrictEqual({
+      ...base,
+      background: other,
+    });
+  });
+});
+
 describe("colorScheme", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

@@ -12,6 +12,8 @@ export { Dialog } from "./base/Dialog/Dialog";
 export type { DialogProps } from "./base/Dialog/Dialog";
 export { Disclosure } from "./base/Disclosure/Disclosure";
 export type { DisclosureProps } from "./base/Disclosure/Disclosure";
+export { HelpButton } from "./base/HelpButton/HelpButton";
+export type { HelpButtonProps } from "./base/HelpButton/HelpButton";
 export { IconButton } from "./base/IconButton/IconButton";
 export type { IconButtonProps } from "./base/IconButton/IconButton";
 export { Link } from "./base/Link/Link";

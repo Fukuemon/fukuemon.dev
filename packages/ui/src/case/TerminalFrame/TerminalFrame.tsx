@@ -17,7 +17,7 @@ export type TerminalFrameProps = {
 };
 
 /**
- * 端末のエンジンを置く枠。エンジンは持たず、コードの面の色と等幅の文字の中に children を描く。
+ * 端末のエンジンを置く枠。エンジンは持たず、ペインの面と等幅の文字の中に children を描く。
  * 色の値を求めるエンジン（xterm.js など）は、children が受け取るテーマを使う（docs/adr/0022-code-colors-from-tokens.md）。
  */
 export function TerminalFrame({

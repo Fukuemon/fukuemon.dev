@@ -16,6 +16,8 @@ export type EditorFrameProps = {
   onClose?: (id: string) => void;
   /** 渡すと、エディタの下の帯に出す（カーソルの位置、言語）。 */
   status?: ReactNode;
+  /** ファイルのタブの並びの右に置く操作（操作の説明の `HelpButton`）。タブがあるときだけ出す。 */
+  actions?: ReactNode;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName;
   /** 渡すと、エンジンの代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
@@ -30,7 +32,7 @@ export type EditorFrameProps = {
 };
 
 /**
- * ファイルのタブと、エディタのエンジンを置く枠。エンジンは持たず、コードの面の色と等幅の文字の中に children を描く。
+ * ファイルのタブと、エディタのエンジンを置く枠。エンジンは持たず、ペインの面と等幅の文字の中に children を描く。
  * CSS の変数を読めるエンジンは面の色をそのまま継ぎ、色の値を求めるエンジンは children が受け取るテーマを使う（docs/adr/0022-code-colors-from-tokens.md）。
  */
 export function EditorFrame({
@@ -40,6 +42,7 @@ export function EditorFrame({
   onSelect,
   onClose,
   status,
+  actions,
   themeName = "light",
   state,
   minBodyHeight = "default",
@@ -64,13 +67,14 @@ export function EditorFrame({
             content: (
               // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
               <div
-                className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-code-surface font-mono text-code-compact text-code-text ${minBodyHeight === "none" ? "min-h-0" : "min-h-48"}`}
+                className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-surface-pane font-mono text-code-compact text-code-text ${minBodyHeight === "none" ? "min-h-0" : "min-h-48"}`}
               >
                 {file.id === selected.id && children(theme, file)}
               </div>
             ),
           }))}
           density="compact"
+          end={actions}
           label="開いたファイル"
           onClose={onClose}
           onSelect={onSelect}

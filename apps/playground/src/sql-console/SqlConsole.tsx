@@ -1,5 +1,5 @@
 import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
-import { Button, EditorFrame, Loading, Notice, PaneTabs } from "@fukuemon/ui";
+import { Button, EditorFrame, HelpButton, Loading, Notice, PaneTabs } from "@fukuemon/ui";
 import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from "react";
 
 import { EDITOR_ICON, RESULT_ICON } from "../layout/icons";
@@ -9,6 +9,9 @@ import { usePaneFocus } from "../layout/usePaneFocus";
 import { DenseContext } from "./density";
 import { ResultView } from "./ResultView";
 import { SqlEditor } from "./SqlEditor";
+
+const SQL_HINT =
+  "Ctrl か ⌘ と Enter でも実行します。Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
 
 export type SqlConsoleProps = {
   /** 入力欄の SQL。値を持ち、保存するのは呼ぶ側である。 */
@@ -96,6 +99,11 @@ export function SqlConsole({
       files={[file]}
       minBodyHeight={dense ? "none" : "default"}
       onSelect={() => {}}
+      actions={
+        <HelpButton density="compact" label="SQL の入力欄の操作のヘルプ">
+          {SQL_HINT}
+        </HelpButton>
+      }
       selectedId={file.id}
       title="SQL"
     >
@@ -123,12 +131,9 @@ export function SqlConsole({
       >
         {runLabel}
       </Button>
-      <span
-        className={`${dense ? "text-compact" : "text-caption"} text-text-secondary`}
-        id={hintId}
-      >
-        Ctrl か ⌘ と Enter でも実行します。Tab でインデントし、Esc の後の Tab
-        でエディタの外へ移ります
+      {/* 操作の説明は画面に常に出さず、入力欄のタブの帯の ? で開く。読み上げでは、入力欄の説明として常に伝える */}
+      <span className="sr-only" id={hintId}>
+        {SQL_HINT}
       </span>
       {actions}
     </div>
@@ -160,7 +165,7 @@ export function SqlConsole({
         {/*
           入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（docs/adr/0091-flush-panes-in-playground.md）。
           入力欄は面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
-          入力欄のフォーカスの輪は、呼ぶ側のペインの包みが内側に引く。入力欄の要素に内側の輪を引くと、エディタの背景が輪を塗るためである（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
+          入力欄のフォーカスの輪は、呼ぶ側のペインの包みが ::after で内側に引く。入力欄の要素や包み自身に内側の輪を引くと、エディタの背景が輪を塗るためである（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
         */}
         <div className="flex h-full min-h-0 min-w-0 flex-col bg-surface-pane">
           <div className="grid h-40 min-h-0 shrink-0 short:h-32">{editor}</div>

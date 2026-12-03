@@ -128,7 +128,7 @@ export function DummyEngine({
           <>
             <span
               aria-hidden="true"
-              className="sticky left-0 z-10 shrink-0 select-none bg-code-surface text-right text-code-comment"
+              className="sticky left-0 z-10 shrink-0 select-none bg-surface-pane text-right text-code-comment"
             >
               {lines.map((_, row) => (
                 <span

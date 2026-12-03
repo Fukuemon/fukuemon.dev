@@ -4,9 +4,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { ToolPane } from "./ToolPane";
 
 describe("ToolPane", () => {
-  it("操作を行に置く領域は位置を指定せず、親の包みが内側に引くフォーカスの輪を面で隠さない（ADR-0091）", () => {
+  it("操作を行に置く領域は位置を指定せず、操作を中身の上の行に置く", () => {
     render(
-      <div className="flex h-40 focus-ring-inset *:flex-1">
+      <div className="flex h-40 *:flex-1">
         <ToolPane actions={<button type="button">開く</button>} title="エディタ">
           <p>中身</p>
         </ToolPane>
@@ -62,12 +62,12 @@ describe("ToolPane", () => {
     expect(screen.queryByRole("button", { name: "足す" })).toBeNull();
   });
 
-  it("sidebar の面は、地の色で塗る", () => {
+  it("sidebar の面は、ペインの面の上の薄い面で塗る", () => {
     render(
       <ToolPane surface="sidebar" title="ファイル">
         <p>中身</p>
       </ToolPane>,
     );
-    expect(screen.getByRole("region", { name: "ファイル" })).toHaveClass("bg-surface-ground");
+    expect(screen.getByRole("region", { name: "ファイル" })).toHaveClass("bg-surface-pane-subtle");
   });
 });

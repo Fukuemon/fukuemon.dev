@@ -67,8 +67,8 @@ function BottomTabsView({
   );
   return (
     <div
-      // タブの帯はペインと同じ面にし、上の罫は仕切り、下の罫はタブの並びが引く（docs/adr/0091-flush-panes-in-playground.md）
-      className="relative flex size-full min-h-0 flex-col bg-surface-pane [&>div>[role=tablist]]:px-1"
+      // タブの帯は、画面仕様書の .fig のとおり、ペインの面の上の薄い面にする。上の罫は仕切り、下の罫はタブの並びが引く（docs/adr/0091-flush-panes-in-playground.md）
+      className="relative flex size-full min-h-0 flex-col bg-surface-pane [&>div>[role=tablist]]:bg-surface-pane-subtle [&>div>[role=tablist]]:px-1"
       data-testid="playground-code-panel-tabs"
     >
       <Tabs

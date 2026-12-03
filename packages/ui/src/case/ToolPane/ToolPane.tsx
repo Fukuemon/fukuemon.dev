@@ -33,8 +33,8 @@ export type ToolPaneProps = {
   footer?: ReactNode;
   state?: ToolPaneState;
   /**
-   * code はコードの面の色と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。
-   * sidebar は面を地の色（`surface-ground`）で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
+   * code はペインの面と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。
+   * sidebar は面を `surface-pane-subtle` で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
    */
   surface?: "plain" | "code" | "sidebar";
   children?: ReactNode;
@@ -70,7 +70,7 @@ export function ToolPane({
         // constraint: 位置を指定すると、親の包みが内側に引くフォーカスの輪の上に面が描かれ、輪が隠れる。重ねる操作の基準にするときだけ指定する
         actionsPlacement === "overlay" && "relative",
         surface === "sidebar"
-          ? "bg-surface-ground scroll-fade-ground"
+          ? "bg-surface-pane-subtle scroll-fade-pane-subtle"
           : "bg-surface-pane scroll-fade-pane",
         // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（docs/adr/0091-flush-panes-in-playground.md）
         "forced-colors:border",
@@ -89,9 +89,9 @@ export function ToolPane({
         className={clsx(
           "flex min-h-0 min-w-0 flex-1 flex-col",
           surface === "code" && state.kind === "ready"
-            ? "bg-code-surface font-mono text-code-compact text-code-text"
+            ? "bg-surface-pane font-mono text-code-compact text-code-text"
             : surface === "sidebar"
-              ? "bg-surface-ground"
+              ? "bg-surface-pane-subtle"
               : "bg-surface-pane",
         )}
       >

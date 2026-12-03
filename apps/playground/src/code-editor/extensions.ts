@@ -31,12 +31,13 @@ import { createSearchPanel } from "./search-panel";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 
 // 色は packages/ui のテーマ変数を読み、ライトとダークをトークンの側で切り替える (docs/adr/0022-code-colors-from-tokens.md)
-// アクティブ行は選んだ行の面（surface-subtle）、選択の範囲は状態の薄い面（primary-surface）にする (packages/ui/DesignDoc.md のコードの色)
+// 背景はペインの面（surface-pane）にし、ペインと同じ色にする（docs/adr/0091-flush-panes-in-playground.md）
+// アクティブ行はペインの面の上の hover の面（surface-pane-subtle）、選択の範囲は状態の薄い面（primary-surface）にする (packages/ui/DesignDoc.md のコードの色)
 // 補完の一覧は、トークンの文書の「重なり」の組にする。CodeMirror の既定の色を残すと、ダークで読めない
 const theme = EditorView.theme({
   "&": {
     height: "100%",
-    backgroundColor: "var(--color-code-surface)",
+    backgroundColor: "var(--color-surface-pane)",
     color: "var(--color-code-text)",
     fontSize: "var(--text-code-compact)",
   },
@@ -45,16 +46,16 @@ const theme = EditorView.theme({
     lineHeight: "var(--text-code-compact--line-height)",
   },
   ".cm-gutters": {
-    backgroundColor: "var(--color-code-surface)",
+    backgroundColor: "var(--color-surface-pane)",
     color: "var(--color-code-comment)",
     border: "none",
   },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 8px 0 12px" },
   "&.cm-focused": { outline: "none" },
   // 選択があるときは、アクティブ行のハイライトを消す。ハイライトは選択の層より上に描かれ、選択の範囲を隠すため
-  ".cm-activeLine": { backgroundColor: "var(--color-surface-subtle)" },
+  ".cm-activeLine": { backgroundColor: "var(--color-surface-pane-subtle)" },
   "&:has(.cm-selectionBackground) .cm-activeLine": { backgroundColor: "transparent" },
-  ".cm-activeLineGutter": { backgroundColor: "var(--color-surface-subtle)" },
+  ".cm-activeLineGutter": { backgroundColor: "var(--color-surface-pane-subtle)" },
   ".cm-specialChar": { color: "var(--color-danger)" },
   ".cm-dropCursor": { borderLeftColor: "var(--color-code-text)" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
