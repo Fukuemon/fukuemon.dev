@@ -29,7 +29,7 @@ jobs:
 
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 
-      # Node.js と apm の版は mise.toml にある
+      # Node.js、apm、uv の版は mise.toml にある
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
 
       - run: pnpm install --frozen-lockfile
@@ -64,6 +64,9 @@ jobs:
       - run: node .claude/hooks/docs/hooks/check-history.mjs
       # サイトの原稿はサイト内の URL を持ち、ファイルのリンクではない
       - run: node .claude/hooks/docs/hooks/check-links.mjs --exclude apps/web/src/content/
+      - run: node --test scripts/build-docs-source.test.mjs
+      # 載せた文書の中のリンクが、サイトで並べた先のページを開くかを見る。警告で失敗させる
+      - run: node scripts/build-docs-source.mjs && uv run --frozen zensical build --strict
 
       # 実装が変わった文書の一覧。失敗にはしない
       - run: node .claude/hooks/docs/hooks/list-drift.mjs

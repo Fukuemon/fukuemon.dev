@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "cd ../.. && node scripts/build-docs-site.mjs --out apps/docs-site/dist --build && cp apps/docs-site/public/_headers apps/docs-site/dist/_headers && mkdir -p apps/docs-site/dist/packages/ui/src/tokens && cp packages/ui/src/tokens/tokens.gen.css apps/docs-site/dist/packages/ui/src/tokens/tokens.gen.css",
-    "dev": "uv run --frozen zensical serve -f ../../zensical.toml",
+    "dev": "node ../../scripts/build-docs-source.mjs --serve",
     "deploy": "wrangler deploy",
     "check:closed-urls": "bash scripts/check-closed-urls.sh"
   },

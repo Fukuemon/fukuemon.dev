@@ -2,31 +2,9 @@
 # 出力の site/ は、context/project.yml の docs_site.parts の 1 つとして、scripts/build-docs-site.mjs が apps/docs-site/dist/ に並べる
 [project]
 site_name = "fukuemon.dev の設計の文書"
-docs_dir = "docs"
+# docs/ はそのまま組まない。scripts/build-docs-source.mjs が、シンボリックリンクをたどり、リンクを載せた先の位置へ書き換えた写しを .docs-source/ に書く
+docs_dir = ".docs-source"
 site_dir = "site"
-# docs/design/ と docs/adr/ のシンボリックリンクの先を、プレビューでたどって再読み込みする
-watch = [
-  "infra/DesignDoc.md",
-  "apps/playground/DesignDoc.md",
-  "apps/web/src/features/top-garden/DesignDoc.md",
-  "packages/content-model/DesignDoc.md",
-  "apps/docs-site/DesignDoc.md",
-  "packages/config/DesignDoc.md",
-  "packages/e2e/DesignDoc.md",
-  "packages/ui/DesignDoc.md",
-  "packages/ui/src/art/DesignDoc.md",
-  "packages/ui/DESIGN.md",
-  "packages/ui/design",
-  "apps/web/adr",
-  "apps/playground/adr",
-  "apps/docs-site/adr",
-  "packages/ui/adr",
-  "packages/content-model/adr",
-  "packages/node-runtime/adr",
-  "packages/go-runtime/adr",
-  "packages/sql-runtime/adr",
-  "infra/adr",
-]
 # ADR のテンプレートは文書ではないので、サイトに載せない
 exclude_docs = """
 adr/template.md
@@ -35,7 +13,7 @@ screens/_template/
 # table-labels.js は、表の列の名前をセルに写す。screens/_common/embed-mock.js は、画面仕様書に埋め込んだモックの iframe の高さを中身に合わせる
 extra_javascript = ["javascripts/table-labels.js", "screens/_common/embed-mock.js"]
 # tables.css は、狭い幅で表を縦の並びにする。tokens.gen.css と extra.css は、サイトの色をデザインシステムのトークンに当てる。
-# docs_dir の外のファイルは読めないので、tokens.gen.css は packages/ui/src/tokens/tokens.gen.css を指すシンボリックリンクにする
+# tokens.gen.css は、docs/ から packages/ui/src/tokens/tokens.gen.css を指すシンボリックリンクにし、写しには実体を置く
 extra_css = ["stylesheets/tables.css", "stylesheets/tokens.gen.css", "stylesheets/extra.css"]
 
 # nav は書かず、docs/.nav.yml で組む。この節が無いと .nav.yml は読まれず、ディレクトリの名前で並ぶ

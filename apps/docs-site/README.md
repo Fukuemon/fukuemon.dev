@@ -10,16 +10,21 @@
 pnpm --filter @fukuemon/docs-site run build
 ```
 
-- ビルドは、Zensical と Storybook をビルドし、`scripts/build-docs-site.mjs` で 2 つの出力を `apps/docs-site/dist/` に並べる。
-  - Zensical の出力はリポジトリのルートの `site/` に、Storybook の出力は `packages/ui/storybook-static/` に出る。どちらも Git で追跡しない。
+- ビルドは、Zensical と Storybook をビルドし、`scripts/build-docs-site.mjs` で 2 つの出力を `apps/docs-site/dist/` に並べる。  
+  Zensical は、`scripts/build-docs-source.mjs` が `docs/` のリンクを書き換えて `.docs-source/` に書いた写しをビルドする。
+  - 写しと Zensical の出力はリポジトリのルートの `.docs-source/` と `site/` に、Storybook の出力は `packages/ui/storybook-static/` に出る。どれも Git で追跡しない。
   - カタログのパスのヘッダも、`apps/docs-site/public/_headers` が返す。
 - ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。画面仕様書のモックが、トークンの CSS をリポジトリのルートからのパスで読むためである。
   - `run dev` のプレビューは、トークンの CSS をコピーしない。プレビューのモックは、トークンの色でなく、`_common/wireframe.css` のフォールバックの色で描かれる。
 - 文書を手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。このプレビューでは、`catalog/` のカタログは開けない。
+  - `run dev` は、`docs/` とシンボリックリンクの先のディレクトリの変更を見て、写しを作り直す。
 - 並べた出力を手元で開くときは、ビルドの後に `apps/docs-site/` で `pnpm exec wrangler dev --local` を実行する。`_headers` のヘッダも返る。
-- ビルドは警告を出すが、終了コードは 0 になる。警告は、次の 2 つのリンクがサイトの中で解決できないことを示す。
-  - `context/` やコードのファイルへのリンク。サイトに載せないためである。
-  - シンボリックリンクの先の文書に書いた相対リンク。リンクは元のファイルの場所から書いてあり、`docs/design/` の下からは別の場所を指す。
+- サイトで開けないリンクがあると、Zensical は警告を出す。デプロイのビルドは警告でも終了コード 0 になるが、docs workflow は `--strict` で組んで失敗にする。手元では次のコマンドで同じ確認をする。
+
+  ```sh
+  node scripts/build-docs-source.mjs && uv run --frozen zensical build --strict
+  ```
+
 - Python は uv が用意する。`uv` のバージョンは `mise.toml` にある。
 
 ## 初めて公開する
