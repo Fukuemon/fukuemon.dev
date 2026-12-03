@@ -626,7 +626,7 @@
   background-color: var(--fd-pane-hover-bg, var(--fd-color-surface-pane-subtle));
 }
 
-/* surface-pane-subtle で塗った面（PC の配置のファイルの一覧、タブの帯）に付け、中の bg-pane-hover を surface-ground にする。hover の面が、置いた面と同じ色になるのを防ぐ */
+/* surface-pane-subtle で塗った面（PC の配置のファイルの一覧、タブの帯、URL の帯）に付け、中の bg-pane-hover を surface-ground にする。hover の面が、置いた面と同じ色になるのを防ぐ */
 @utility hover-on-pane-subtle {
   --fd-pane-hover-bg: var(--fd-color-surface-ground);
 }

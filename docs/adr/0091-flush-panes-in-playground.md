@@ -98,7 +98,7 @@
   - ペインの中で面を塗る所は、`surface-pane` を塗る。ファイルの木の名前の欄（1px の枠を持つ欄）の背景は、`surface` のままにする。
   - ペインの中で `scroll-fade-end` を使う枠には、`--fd-scroll-fade-bg` に面の色を渡すユーティリティを並べて付ける。`surface-pane` の上は `scroll-fade-pane`、ファイルの一覧の `surface-pane-subtle` の上は `scroll-fade-pane-subtle` である。
   - `packages/ui` のコンポーネントは、`density="compact"` か `size="XS"` のときに、`surface-subtle` の代わりに `surface-pane-subtle` を使う。
-    - 対象は、hover の面、選んだ行の面、`boxed` の TextField の面、Switch と Checkbox の hover、`neutral` のラベルの面である。
+    - 対象は、hover の面（`bg-pane-hover` のデフォルトの色）、選んだ行の面、`boxed` の TextField の面、Switch と Checkbox の hover、`neutral` のラベルの面である。
   - ダークの `sumi-750` は `surface-disabled` と同じ値である。hover の面と無効の面は、文字の色（`text-disabled`）で見分ける。
 - 角
   - `packages/ui` のコンポーネントは、`density="compact"` のとき（Button は `size="XS"` のとき）に、テーマ変数の `rounded-control-compact`（6px）で丸める。
