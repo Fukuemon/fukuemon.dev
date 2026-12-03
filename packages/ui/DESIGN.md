@@ -92,9 +92,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 例外: コードを動かす画面のコンポーネントは、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。木の行と開閉の要約（`Disclosure`）は 24px、ボタン、入力欄、タブは 28〜32px にする（apps/playground の ADR-0009）。
     - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
     - 触る端末（`pointer: coarse`）では、コードを動かす画面のコンポーネントも 44×44 CSS px 以上にする。
-    - ルートの ADR-0043: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/0043-no-input-zoom-on-ios.md)
   - 例外: `FileIcon` の拡張子の印の文字は約 9px にする。印は読み上げから外した図で、ファイルの名前を同じ行に 13px の文字で並べる。
-    - apps/playground の ADR-0011: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../apps/playground/adr/0011-flush-panes.md)
   - 例外: マウスで押す端末の `SplitPane` の仕切りは、押せる幅を 8px にする。キーボードの矢印のキーで同じ操作ができる。
     - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
   - 確認: `pnpm run test:ui` の component の project で、コンポーネントごとの、名前に「44 px」を含むテストが見る。コードを動かす画面の例外のコンポーネントでは、名前に「24 px」か「28 px」、仕切りでは「8 px」を含むテストが見る。例は、`src/base/Button/Button.test.tsx` の「S のボタンは、見た目の外まで 44×44 px 以上を押せる」である。カタログのアクセシビリティの自動チェックは、押せる領域の大きさを確認しない。

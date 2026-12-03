@@ -206,7 +206,7 @@ sequenceDiagram
 | サブドメインと Worker の割り当て                              | [ADR-0013](../../../adr/0013-subdomains-and-workers.md)                                                                                             |
 | Node と npm の実行環境                                        | [packages/node-runtime の ADR-0001](../../../../packages/node-runtime/adr/0001-webcontainers.md)                                                    |
 | cross-origin isolation のヘッダを返すパスと、記事への埋め込み | [ADR-0016](../../../adr/0016-cross-origin-isolation-scope.md)                                                                                       |
-| 画面の構成、URL、コードの置き場                               | [apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)                                                     |
+| 画面の構成、URL                                               | [apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)                                                     |
 | 実行環境のインターフェースと、実行環境の間のつなぎ            | [ADR-0018](../../../adr/0018-runtime-packages-and-bridge.md)                                                                                        |
 | SQL の実行環境                                                | [ADR-0020](../../../adr/0020-shared-pglite.md)                                                                                                      |
 | 訪問者のファイルの保存                                        | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)                                                           |

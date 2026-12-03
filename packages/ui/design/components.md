@@ -537,6 +537,6 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 操作は、中身の上の操作だけの 28px の行（触る端末では 44px）に右に寄せて置く。
   - ペインの中の罫は、タブの帯の下の罫だけにする。操作の行の下、行番号の縦、下の状態の帯、プレビューの URL の帯の下には罫を引かない。
 - 触る端末: `pointer: coarse` の端末では、配置によらず、ペインの中の押せる要素と、木の行、タブの帯、操作の行を 44px にする。コンポーネントが `pointer-coarse:` の variant で自分で大きさを替えるので、画面のコードは端末を見分けない（apps/playground の ADR-0009）。
-  - ルートの ADR-0043: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../../docs/adr/0043-no-input-zoom-on-ios.md)
   - ツールのページと、実行環境を埋め込んだ記事のページは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。この関数は、iOS と iPadOS のときだけ、13px の入力欄にフォーカスしたときの拡大を止める。
+  - ルートの ADR-0043: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../../docs/adr/0043-no-input-zoom-on-ios.md)
 - 配置の切り替え: 画面を回したときと、ウィンドウの大きさを変えたときに、配置を替える。配置を替えても、端末の出力、ファイルの内容、エディタの元に戻す履歴は消えない。端末の出力は実行環境が、ファイルの内容は実行環境のファイルと訪問者のファイルの保存が、エディタの状態はページの配置より上の入れ物が持つためである。SQL のペインの実行の結果は、PC の配置と狭い配置の間で替えると消える。

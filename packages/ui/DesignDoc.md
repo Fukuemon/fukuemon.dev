@@ -63,7 +63,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 - 接頭辞は、プリミティブトークンを `--fd-primitive-`、セマンティックトークンを `--fd-color-` にする。
 - テーマ変数にないクラスと、任意の値のクラス（`bg-[#fff]` など）は、lint（oxlint の JS プラグインの eslint-plugin-better-tailwindcss）がエラーにする。Tailwind のデフォルトを消しただけでは、テーマ変数にないクラスは CSS を出さないだけでビルドが通るためである。
 - プリミティブトークンは、セマンティックトークンとテーマ変数が参照する値だけを持つ。
-  - 地と罫と差し色は旧サイトの値で、書体の太さ、文字の大きさ、行高は DADS 2.1.0 の値である。例外は、12px と 13px の文字の大きさ（apps/playground の ADR-0009）と、`code-compact` の行高の 154%（apps/playground の ADR-0009）である。
+  - 地と罫と差し色は旧サイトの値で、書体の太さ、文字の大きさ、行高は DADS 2.1.0 の値である。例外は、12px と 13px の文字の大きさ（apps/playground の ADR-0009）と、`code-compact` の行高の 154%（ADR-0010）である。
     - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
     - `primitive.css` の冒頭に、DADS の出典の URL と MIT License の表示を残す。
   - セマンティックトークンの `focus` は、墨のプリミティブトークンを指す。
@@ -136,7 +136,7 @@ DADS の 150% では、行は 19.5px になる。
 
 - 14px より小さい文字を使わない。
   例外は、コードを動かす画面のコンポーネントの compact の 4 つ（12px と 13px）と、`FileIcon` の拡張子の印の文字（約 9px）である。  
-  例外の理由は、apps/playground の ADR-0009 と apps/playground の ADR-0011 にある。
+  例外の理由は、apps/playground の ADR-0009 にある。
   - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
 - `code-dense` だけが、本文でない 14px の文字になる。
 
@@ -166,7 +166,6 @@ DADS の 150% では、行は 19.5px になる。
 - ブレークポイントは、DADS の設定の例の 1 つ（48rem）だけを置く。
   - コードを動かす画面の配置だけ、高さが 500px 未満の画面を custom variant の `short` で分ける（apps/playground の ADR-0010）。
   - 触る端末は、Tailwind の `pointer-coarse:` の variant で分ける。コードを動かす画面のコンポーネントが、押せる領域を 44px にするのに使う（apps/playground の ADR-0009）。
-- ルートの ADR-0043: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/0043-no-input-zoom-on-ios.md)
 - apps/playground の ADR-0010: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../apps/playground/adr/0010-narrow-layout.md)
 - 文字の列（記事の本文、シリーズの説明、トップの Profile）の幅は、全角 40 字ぶんにする。測度の値は、テーマ変数の `--container-body` に置く。本文の字が 1rem なので、値も rem で決め、ブラウザの字の大きさの設定を変えても 40 字ぶんを保つ。
 - ヘッダーと本文の外枠は、旧サイトの一覧の幅の 68rem にそろえ、テーマ変数の `--container-page` に置く。記事の一覧は、題と日付の列を外枠の幅に広げ、日付を右端に寄せる。文字の列だけを、`--container-body` に抑える。ヘッダーのロゴの左端と本文の左端は、余白を外枠の外側に置いてそろえる。
@@ -254,7 +253,7 @@ ADR-0004: [操作できる要素と重なる面の角を 4px で丸め、ボタ�
 
 `FileIcon` は、ファイルの名前の拡張子を、1〜2 字の印（`TS`、`JS`、`{}`、`MD` など）にして、コードの色（`code-*`）で描く。  
 印の文字は拡張子ごとに違うので、色だけで見分けさせない。表に無い拡張子は、拡張子の先頭の 2 字を大文字にして出す。  
-印はファイルの一覧だけに出し、エディタのタブには出さない（apps/playground の ADR-0011）。  
+印はファイルの一覧だけに出し、エディタのタブには出さない。  
 ディレクトリは開閉で形が変わる。印は自前の SVG で、読み上げから外し、角は丸めない。
 
 ### コードの色
