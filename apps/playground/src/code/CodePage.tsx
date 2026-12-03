@@ -59,7 +59,7 @@ const pendingState = { kind: "pending" } as const;
  * SplitPane の領域を、ペインで埋める。ToolPane は高さを持たないので、縦の flex で広げる。
  * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（apps/playground/adr/0011-flush-panes.md）。
  * 輪は包みの ::after に引く。CodeMirror のエディタは位置を指定した要素に背景を塗るので、包み自身の outline はその面に隠れる（packages/ui/adr/0007-inset-focus-ring.md）。
- * エディタの輪は、キーの操作でエディタに入ったときだけ引く。押して入ったときは、カーソルと今の行の面で示す（apps/playground/adr/0011-flush-panes.md）。
+ * エディタの輪は、キーの操作でエディタに入ったときだけ引く。押して入ったときは、カーソルと今の行の面で示す（apps/playground/DesignDoc.md）。
  */
 function Pane({
   fallback,
@@ -110,7 +110,7 @@ const title = (
     コードの実行環境
   </h1>
 );
-// 広い配置のヘッダの帯では、帯の高さ 40px に収まる大きさにする（apps/playground/adr/0011-flush-panes.md）
+// 広い配置のヘッダの帯では、帯の高さ 40px に収まる大きさにする（apps/playground/DesignDoc.md）
 const bandTitle = (
   <h1 className="font-heading text-label-compact font-semibold text-text short:sr-only">
     コードの実行環境

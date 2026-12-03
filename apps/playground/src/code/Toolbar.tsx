@@ -23,7 +23,7 @@ const useStore = <T,>(store: Store<T>) => useSyncExternalStore(store.subscribe, 
 
 /**
  * ヘッダと知らせの並びのクラス。狭い配置では、ページのヘッダを地の上に置き、面と罫を付けない。
- * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（apps/playground/adr/0011-flush-panes.md）。
+ * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（apps/playground/DesignDoc.md）。
  */
 const BAND_CLASS = {
   narrow: {

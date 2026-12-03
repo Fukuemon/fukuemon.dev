@@ -151,7 +151,7 @@ DADS の 150% では、行は 19.5px になる。
   - 文中のリンクは、左右を 6px 空ける。フォーカスの表示が外へ 4px 広がり、前後の文字に重なるためである。
   - 記事の一覧の題のように文中に置かないリンクは、`isStandalone` を付けて左右を空けない。見出しや帯と左端をそろえるためである。
 - 操作できる要素と重なる面の角は、4px（`rounded-control`）で丸める。
-  - コードを動かす画面だけ、`density="compact"` と `size="XS"` の操作できる要素を 6px（`rounded-control-compact`）で丸める。ペインの面、`PaneTabs` の帯、ファイルのドロワーは丸めない（apps/playground の ADR-0011）。
+  - コードを動かす画面だけ、compact と XS の操作できる要素を 6px（`rounded-control-compact`）で丸め、ペインの面は丸めない（apps/playground の ADR-0011）。`PaneTabs` の帯とファイルのドロワーも丸めない。
   - コードを動かす画面の外では、角丸の名前を `rounded-control` の 1 つだけ使う。
   - 丸めるのは、`Button`、`IconButton`、`boxed` の `TextField`、`TreeView` の行、`Disclosure` の要約、タブの閉じるボタン、`Dialog`、`ActionMenu`、検索の候補の一覧である。ボタングループ（`band`）は、端の角を丸める。
   - `Switch` のトラックとつまみ、`Checkbox` の枠も丸める。
