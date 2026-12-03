@@ -13,7 +13,7 @@
 - 重なる面は、`surface-raised` の面、1px の枠、ずらした影を組にして示すと決めている。
   - ADR-0028: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にずらした影を付け、罫を引く動きを筆の線にする](0028-radius-shadow-and-brush-motion.md)
 - コードを動かす画面のペインの紙の面（`surface-pane`）の上の hover には、`surface-pane-subtle` を使うと決めている。
-  - ADR-0073: [コードを動かす画面を、地の上に角の丸い紙の面を重ねる見た目にし、面の角を 6〜14px で丸める](0073-layered-panes-and-radius-in-playground.md)
+  - ADR-0091: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](0091-flush-panes-in-playground.md)
   - `surface-pane-subtle` は、コードを動かす画面の外で使わない。
 - 次の 3 つの要素は、面に `surface-raised` を、hover の面に `surface-subtle` を使っていた。
   - `ActionMenu` のメニューの項目（`density` が `default` と `compact` の両方）
@@ -23,7 +23,7 @@
   そのため、3 つの要素の hover の面が、重なる面と同じ色になり、見えなかった。
   - コンポーネントのテスト（Vitest のブラウザのテスト）で、ダークの 3 つの要素の hover の面が、重なる面と同じ `sumi-800` の色になることを確認した。
 - `ActionMenu` の `compact` は、コードを動かす画面のファイルの木が使う。
-  メニューの面はペインの上に重なる `surface-raised` で、ADR-0073 が `surface-pane-subtle` を足した `surface-pane` の面ではない。
+  メニューの面はペインの上に重なる `surface-raised` で、ADR-0091 が `surface-pane-subtle` を使うと決めた `surface-pane` の面ではない。
 - 面と hover の面のコントラストの比を、プリミティブトークンの値から計算した値は、次のとおり。
 
 | 組                                                           | ライト                        | ダーク                           |
@@ -63,9 +63,9 @@
 
 | 選択肢                                                                   | 強み                                                                                                                                     | 弱み                                                                                                       |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **採用:** 重なる面の上の hover のトークン `surface-raised-subtle` を足す | `surface-subtle` と `surface-raised` の値を変えずに済む。ADR-0073 の `surface-pane-subtle` と同じく、面ごとに hover の面のトークンを持つ | 面のセマンティックトークンが 1 つ増える                                                                    |
+| **採用:** 重なる面の上の hover のトークン `surface-raised-subtle` を足す | `surface-subtle` と `surface-raised` の値を変えずに済む。ADR-0091 の `surface-pane-subtle` と同じく、面ごとに hover の面のトークンを持つ | 面のセマンティックトークンが 1 つ増える                                                                    |
 | ダークの `surface-raised` の値を変える                                   | トークンが増えない                                                                                                                       | 重なる面と、ページの面とペインの紙の面の見分けが変わる。ダークの重なる面を全て撮り直して確認する必要がある |
-| `ActionMenu` の `compact` だけ `surface-pane-subtle` にする              | トークンが増えない                                                                                                                       | ADR-0073 は `surface-pane` の上の面と決めているので、読み替えが要る。`SearchBox` と `Dialog` が直らない    |
+| `ActionMenu` の `compact` だけ `surface-pane-subtle` にする              | トークンが増えない                                                                                                                       | ADR-0091 は `surface-pane` の上の面と決めているので、読み替えが要る。`SearchBox` と `Dialog` が直らない    |
 
 ## Consequences
 

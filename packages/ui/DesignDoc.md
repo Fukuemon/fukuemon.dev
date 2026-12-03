@@ -148,9 +148,7 @@ DADS の 150% では、行は 19.5px になる。
   - 文中のリンクは、左右を 6px 空ける。フォーカスの表示が外へ 4px 広がり、前後の文字に重なるためである。
   - 記事の一覧の題のように文中に置かないリンクは、`isStandalone` を付けて左右を空けない。見出しや帯と左端をそろえるためである。
 - 操作できる要素と重なる面の角は、4px（`rounded-control`）で丸める。
-  - コードを動かす画面だけ、角を 3 つの段で丸める。紙の面の重なりを、角の丸めで見分けるためである（ADR-0073）。
-    - ペインの紙の面は 10px（`rounded-pane`）、`PaneTabs` の帯とファイルのドロワーは 14px（`rounded-sheet`）にする。
-    - `density="compact"` と `size="XS"` の操作できる要素は 6px（`rounded-control-compact`）にする。
+  - コードを動かす画面だけ、`density="compact"` と `size="XS"` の操作できる要素を 6px（`rounded-control-compact`）で丸める。ペインの面、`PaneTabs` の帯、ファイルのドロワーは丸めない（ADR-0091）。
   - コードを動かす画面の外では、角丸の名前を `rounded-control` の 1 つだけ使う。
   - 丸めるのは、`Button`、`IconButton`、`boxed` の `TextField`、`TreeView` の行、`Disclosure` の要約、タブの閉じるボタン、`Dialog`、`ActionMenu`、検索の候補の一覧である。ボタングループ（`band`）は、端の角を丸める。
   - `Switch` のトラックとつまみ、`Checkbox` の枠も丸める。
@@ -161,7 +159,7 @@ DADS の 150% では、行は 19.5px になる。
   - 影は、ぼかさずに右下へ 4px ずらす。ぼかした影は、ダークの面の上でほぼ見えないためである。
   - 影は、重なる面だけに付ける。ボタンと入力欄には付けない。影が、重なりだけを表すためである。テーマ変数に置く影の名前は、`shadow-raised` の 1 つだけにする。
 - ADR-0028: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にずらした影を付け、罫を引く動きを筆の線にする](../../docs/adr/0028-radius-shadow-and-brush-motion.md)
-- ADR-0073: [コードを動かす画面を、地の上に角の丸い紙の面を重ねる見た目にし、面の角を 6〜14px で丸める](../../docs/adr/0073-layered-panes-and-radius-in-playground.md)
+- ADR-0091: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../docs/adr/0091-flush-panes-in-playground.md)
 - ブレークポイントは、DADS の設定の例の 1 つ（48rem）だけを置く。
   - コードを動かす画面の配置だけ、高さが 500px 未満の画面を custom variant の `short` で分ける（ADR-0072）。
   - 触る端末は、Tailwind の `pointer-coarse:` の variant で分ける。コードを動かす画面のコンポーネントが、押せる領域を 44px にするのに使う（ADR-0071）。
@@ -413,10 +411,11 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide の�
 
 コードを動かす画面の Case のうち、`PaneTabs`、`FileDrawer`、`ConfirmDialog` を除くものは、`ToolPane` の領域として描き、次の形にそろえる。
 
-- 領域は、地（`surface-ground`）の上に重ねた紙の面（`surface-pane`）にし、10px（`rounded-pane`）で丸める。四方の枠を引かず、面と地の濃さの差で区切る（ADR-0073）。
+- 領域は、`surface-pane` の面にし、角を丸めない。四方の枠を引かず、隣の領域とは間を空けずに、`SplitPane` の 1px の罫で区切る（ADR-0091）。
+  - PC の配置のファイルの一覧は、`surface="sidebar"` で面を `surface-ground` で塗り、エディタと塗りで分ける。
   - ハイコントラストのときだけ、面に 1px の枠を引く。
-  - `PaneTabs` のタブの中に置いた領域は、題を読み上げだけに残す。`flush` の `PaneTabs` の中では、面の角を丸めない。
-- 題の帯は 28px（触る端末では 44px）で、題は `text-compact` の薄い墨にする。下の状態の帯は 24px で、`text-compact` にする。ペインの中の罫は、タブの帯の下だけに引く。
+  - `PaneTabs` のタブの中に置いた領域は、題を読み上げだけに残す。
+- 見出しの帯を出さず、題は読み上げだけに残す。操作は、操作だけの 28px（触る端末では 44px）の行か、中身の先頭の帯の右端に置く（ADR-0091）。下の状態の帯は 24px で、`text-compact` にする。ペインの中の罫は、タブの帯の下だけに引く。
 - 中に置く Base は、`density="compact"`（`Button` は `size="XS"`）で詰める（ADR-0062）。領域の読み込み中とエラーも、`Loading` と `Notice` の compact で出す。
   - 全ての領域が同じ処理を待つ間は、領域の `state` を `pending` にして題だけを出し、`PageLoading` で画面を覆って、中央に待ちの印を 1 つだけ出す。同じ待ちの文が領域の数だけ並ぶと、何を待っているかが分かりにくくなるためである。
     - `pending` の領域は、操作と、題の下の帯（ファイルのタブ、URL の欄）も出さない。待ちの間にこれらへフォーカスすると、待ちが終わって領域が描き直されたときに、フォーカスが失われるためである。

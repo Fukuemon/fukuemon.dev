@@ -95,7 +95,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
     - 触る端末（`pointer: coarse`）では、コードを動かす画面のコンポーネントも 44×44 CSS px 以上にする。
     - ADR-0071: [触る端末では、コードを動かす画面の押せる領域を 44px にし、iOS と iPadOS の入力時の拡大を viewport の指定で止める](../../docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md)
   - 例外: マウスで押す端末の `SplitPane` の仕切りは、押せる幅を 8px にする。キーボードの矢印のキーで同じ操作ができる。
-    - ADR-0073: [コードを動かす画面を、地の上に角の丸い紙の面を重ねる見た目にし、面の角を 6〜14px で丸める](../../docs/adr/0073-layered-panes-and-radius-in-playground.md)
+    - ADR-0062: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスで押す端末は 24×24 CSS px、触る端末は 44×44 CSS px にする](../../docs/adr/0062-dense-text-and-targets-in-playground.md)
   - 確認: `pnpm run test:ui` の component の project で、コンポーネントごとの、名前に「44 px」を含むテストが見る。コードを動かす画面の例外のコンポーネントでは、名前に「24 px」か「28 px」、仕切りでは「8 px」を含むテストが見る。例は、`src/base/Button/Button.test.tsx` の「S のボタンは、見た目の外まで 44×44 px 以上を押せる」である。カタログのアクセシビリティの自動チェックは、押せる領域の大きさを確認しない。
 - `SPACING-SCALE`: 余白は、トークンの文書の「レイアウト、区切り、重なり、動き」の表の余白の段のユーティリティだけで書く。任意値（`p-[13px]` のような書き方）を書かない。
   - 確認: `pnpm run check:utilities`
@@ -118,9 +118,9 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 確認: 動きを減らす設定で描画した画面を調べるテストは、`apps/web/e2e/tests/specs/` の次の 2 つ。
     - `articles/scroll-box-fade.e2e.ts`。記事 `article-elements/body-and-figure` を開くので、本文を変えるときは、spec が見る語を残す。
     - `settings/site-settings.e2e.ts`
-- `PLAYGROUND-ONLY`: コードを動かす画面だけの面、角丸、高さの条件を、コードを動かす画面と、そのコンポーネントの外で使わない。対象は、`surface-ground`、`surface-pane`、`surface-pane-subtle`、`rounded-pane`、`rounded-sheet`、`rounded-control-compact`、`short:` である。`packages/ui` の Base では、`density="compact"` か `size="XS"` のときだけ使う。例外として、コードを動かす画面だけで使う `PageLoading` は、`density` と `size` によらず、覆いの面に `surface-pane` を使う。同じく、コードを動かす画面だけで使う `Select` は、`density` によらず、欄の面に `surface-pane` を使う。
+- `PLAYGROUND-ONLY`: コードを動かす画面だけの面、角丸、高さの条件を、コードを動かす画面と、そのコンポーネントの外で使わない。対象は、`surface-ground`、`surface-pane`、`surface-pane-subtle`、`rounded-control-compact`、`short:` である。`packages/ui` の Base では、`density="compact"` か `size="XS"` のときだけ使う。例外として、コードを動かす画面だけで使う `PageLoading` は、`density` と `size` によらず、覆いの面に `surface-pane` を使う。同じく、コードを動かす画面だけで使う `Select` は、`density` によらず、欄の面に `surface-pane` を使う。
   - ADR-0072: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../docs/adr/0072-short-landscape-layout-in-playground.md)
-  - ADR-0073: [コードを動かす画面を、地の上に角の丸い紙の面を重ねる見た目にし、面の角を 6〜14px で丸める](../../docs/adr/0073-layered-panes-and-radius-in-playground.md)
+  - ADR-0091: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../docs/adr/0091-flush-panes-in-playground.md)
   - 確認: `pnpm run check:utilities`。使ってよい置き場は、チェックのスクリプトの `PLAYGROUND_PATHS` に列挙する。Base の中で compact の分岐の外に書いていないかは、レビューで見る。
 
 ### 原則と確認の方法の対応
@@ -197,7 +197,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 | 文字のコントラスト           | 4.5:1 以上                                                                                                                                                                                                                                   | `pnpm run check:contrast`                                                                                                        |
 | 文字でないもののコントラスト | 入力欄と押せる枠の境界、フォーカスの表示が 3:1 以上                                                                                                                                                                                          | `pnpm run check:contrast`（`border-field`、フォーカスの表示の組）                                                                |
 | フォーカスの見え方           | 全ての操作できる要素で、フォーカスの表示を出す                                                                                                                                                                                               | `pnpm run check:utilities`（`FOCUS-ONE`）と、レビュー                                                                            |
-| ターゲットの大きさ           | 44×44 CSS px 以上。AA の 2.5.8 の 24×24 より厳しい、このプロダクトの選択（AAA の 2.5.5）。コードを動かす画面は例外で、マウスで押す端末は 24×24 以上（ADR-0062）、`SplitPane` の仕切りは幅 8px（ADR-0073）、触る端末は 44×44 以上（ADR-0071） | `pnpm run test:ui`（`TARGET-SIZE`）                                                                                              |
+| ターゲットの大きさ           | 44×44 CSS px 以上。AA の 2.5.8 の 24×24 より厳しい、このプロダクトの選択（AAA の 2.5.5）。コードを動かす画面は例外で、マウスで押す端末は 24×24 以上（ADR-0062）、`SplitPane` の仕切りは幅 8px（ADR-0062）、触る端末は 44×44 以上（ADR-0071） | `pnpm run test:ui`（`TARGET-SIZE`）                                                                                              |
 | キーボードの操作             | コンポーネントの文書のとおりに動く                                                                                                                                                                                                           | `pnpm run test:ui` のコンポーネントのテスト                                                                                      |
 | 入力の誤りの伝え方           | 欄ごとの誤りの文は `aria-describedby` で欄に結び付け、`role="alert"` を付けない。送った後は最初の誤りの欄へフォーカスを移す。送れなかったときの文だけを `role="alert"` で読み上げる                                                          | `pnpm run test:ui` の `TextField` のテスト（欄ごとの誤りの文）。送った後のフォーカスの移り方と、送れなかったときの文は、レビュー |
 | 動きを減らす設定             | 設定が `reduce` のとき、位置、大きさ、回転を動かすアニメーションと遷移、スクロールに合わせた動きを止める。このプロダクトの選択（AAA の 2.3.3）                                                                                               | レビュー（`MOTION-REDUCE`）                                                                                                      |
