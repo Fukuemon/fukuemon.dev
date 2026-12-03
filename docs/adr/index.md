@@ -49,7 +49,7 @@ ADR の規則は、[README.md](README.md) にある。
 | [ADR-0068](0068-solid-tab-indicator-in-forced-colors.md)     | ハイコントラストのとき、選んだタブの下の罫を、筆の線の形でなく全幅の帯にする                                                               |
 | [ADR-0071](0071-touch-targets-and-ios-zoom-in-playground.md) | コードを動かす画面の文字の大きさを端末の種類で分けず、iOS と iPadOS の入力時の拡大を viewport の指定で止める                               |
 | [ADR-0072](0072-short-landscape-layout-in-playground.md)     | コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える        |
-| [ADR-0091](0091-flush-panes-in-playground.md)                | （提案）コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない                                                      |
+| [ADR-0091](0091-flush-panes-in-playground.md)                | コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない                                                              |
 | [ADR-0083](0083-hover-surface-on-raised-surfaces.md)         | 重なる面の上の hover の面に、セマンティックトークン `surface-raised-subtle` を足す                                                         |
 
 ## 挿絵とトップの演出
