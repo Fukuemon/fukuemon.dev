@@ -32,6 +32,7 @@ describe("HelpButton", () => {
     // WebKit の順: 押下、フォーカスが body へ移る、click
     fireEvent.pointerDown(button);
     act(() => panel.blur());
+    expect(screen.queryByText(text)).toBeNull();
     fireEvent.click(button, { detail: 1 });
     expect(screen.queryByText(text)).toBeNull();
   });
