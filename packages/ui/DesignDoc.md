@@ -65,6 +65,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 - プリミティブトークンは、セマンティックトークンとテーマ変数が参照する値だけを持つ。
   - 地と罫と差し色は旧サイトの値で、書体の太さ、文字の大きさ、行高は DADS 2.1.0 の値である。例外は、12px と 13px の文字の大きさ（apps/playground の ADR-0009）と、`code-compact` の行高の 154%（ADR-0010）である。
     - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
+    - ADR-0010: [プリミティブトークンの地と罫と差し色を旧サイトの値に、書体の太さと文字の大きさと行高を DADS の値にする](adr/0010-token-values.md)
     - `primitive.css` の冒頭に、DADS の出典の URL と MIT License の表示を残す。
   - セマンティックトークンの `focus` は、墨のプリミティブトークンを指す。
 - セマンティックトークンの種類は、面、文字、枠、操作、フォーカス、状態、区別、コード、挿絵の 9 つにする。
@@ -136,7 +137,8 @@ DADS の 150% では、行は 19.5px になる。
 
 - 14px より小さい文字を使わない。
   例外は、コードを動かす画面のコンポーネントの compact の 4 つ（12px と 13px）と、`FileIcon` の拡張子の印の文字（約 9px）である。  
-  例外の理由は、apps/playground の ADR-0009 にある。
+  compact の 4 つの理由は、apps/playground の ADR-0009 にある。  
+  印は読み上げから外した図で、ファイルの名前を同じ行に 13px の文字で並べる。
   - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
 - `code-dense` だけが、本文でない 14px の文字になる。
 
