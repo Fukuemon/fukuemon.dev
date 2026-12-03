@@ -65,7 +65,9 @@ export function ToolPane({
     <section
       aria-labelledby={titleId}
       className={clsx(
-        "relative flex min-h-0 min-w-0 flex-col overflow-hidden text-text",
+        "flex min-h-0 min-w-0 flex-col overflow-hidden text-text",
+        // constraint: 位置を指定すると、親の包みが内側に引くフォーカスの輪の上に面が描かれ、輪が隠れる。重ねる操作の基準にするときだけ指定する
+        actionsPlacement === "overlay" && "relative",
         surface === "sidebar"
           ? "bg-surface-ground scroll-fade-ground"
           : "bg-surface-pane scroll-fade-pane",
