@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { IconButton } from "../IconButton/IconButton";
 import { Tabs } from "./Tabs";
 import * as stories from "./Tabs.stories";
 
@@ -160,15 +161,18 @@ describe("Tabs", () => {
       selected: colorOf("bg-surface-pane"),
       other: colorOf(""),
     });
+    expect(colorOf("bg-surface-pane-subtle")).not.toBe(colorOf("bg-surface-pane"));
   });
 
-  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗る（ADR-0091）", () => {
+  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗り、compact の操作の hover の面を 1 段濃い surface-ground にする（ADR-0091）", async () => {
     const items = Compact.args.items ?? [];
     render(
       <Tabs
         band="subtle"
         density="compact"
-        end={<button type="button">ヘルプ</button>}
+        end={
+          <IconButton density="compact" icon={<span aria-hidden="true">?</span>} label="ヘルプ" />
+        }
         items={items}
         label="開いたファイル"
         onSelect={() => {}}
@@ -176,6 +180,11 @@ describe("Tabs", () => {
       />,
     );
     const band = screen.getByRole("tablist").parentElement as HTMLElement;
+    const ground = colorOf("bg-surface-ground");
     expect(face(band)).toBe(colorOf("bg-surface-pane-subtle"));
+    expect(ground).not.toBe(face(band));
+    const help = screen.getByRole("button", { name: "ヘルプ" });
+    await userEvent.hover(help);
+    await expect.poll(() => face(help)).toBe(ground);
   });
 });

@@ -766,6 +766,7 @@ describe("FileTree", () => {
     const pane = screen.getByRole("region", { name: "ファイル" });
     expect(getComputedStyle(pane).backgroundColor).toBe(colorOf("bg-surface-pane-subtle"));
     const ground = colorOf("bg-surface-ground");
+    expect(ground).not.toBe(colorOf("bg-surface-pane-subtle"));
     const button = screen.getAllByRole("button")[0] as HTMLElement;
     await userEvent.hover(button);
     await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(ground);
