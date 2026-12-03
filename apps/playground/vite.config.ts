@@ -51,7 +51,7 @@ export default defineConfig({
     format: "es",
     rollupOptions: {
       output: {
-        // constraint: WebKit は、Worker が import するスクリプトにも COEP を求める。COEP は pglite-worker-* にだけ返すので、Worker のスクリプトを import の無い 1 つのファイルにする
+        // constraint: WebKit は、Worker が import するスクリプトにも COEP を求める。/assets/ では COEP を pglite-worker-* にだけ返すので、Worker のスクリプトを import の無い 1 つのファイルにする
         codeSplitting: false,
         entryFileNames: (chunk) =>
           chunk.facadeModuleId?.includes("/sql-runtime/src/worker/")
