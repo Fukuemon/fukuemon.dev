@@ -37,7 +37,9 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
     };
     // constraint: フォーカスがボタンと説明の外へ出たら閉じる。説明が、移った先の要素（エディタの行）に重なり続けないようにする
     const onFocusOut = (event: FocusEvent) => {
-      if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
+      // constraint: 説明の文字を押すとフォーカスは body へ移り、relatedTarget は null になる。外を押したときは pointerdown で閉じるので、移り先のある focusout だけを扱う
+      const next = event.relatedTarget as Node | null;
+      if (next && !root.contains(next)) setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     root.addEventListener("keydown", onKeyDown);
