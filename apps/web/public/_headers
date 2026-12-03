@@ -1,4 +1,4 @@
-# cross-origin isolation (COOP / COEP) は書かない。サイトの全体には返さない (ADR-0031)
+# cross-origin isolation (COOP / COEP) は書かない。サイトの全体には返さない (ルートの ADR-0016)
 
 /*
   X-Content-Type-Options: nosniff
@@ -7,7 +7,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
-# 記事に埋め込む実行環境のプロジェクトは、play.fukuemon.dev のツールのページが読む (ADR-0049)
+# 記事に埋め込む実行環境のプロジェクトは、play.fukuemon.dev のツールのページが読む (ルートの ADR-0019)
 /playground-projects/*
   Access-Control-Allow-Origin: https://play.fukuemon.dev
 

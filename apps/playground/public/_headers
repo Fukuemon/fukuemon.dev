@@ -6,12 +6,12 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: frame-ancestors 'self' https://fukuemon.dev
 
-# cross-origin isolation はコードの実行環境のパスにだけ返す。全体に返すと、別の origin のページを iframe で埋め込むツールが動かない (ADR-0034)
+# cross-origin isolation はコードの実行環境のパスにだけ返す。全体に返すと、別の origin のページを iframe で埋め込むツールが動かない (ルートの ADR-0016)
 /code/*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: cross-origin
 
-# /code/ のページは、COEP を返さない Worker のスクリプトを読めない。/code/ のページが作る Worker のスクリプトにだけ COEP を返す (ADR-0034)
+# /code/ のページは、COEP を返さない Worker のスクリプトを読めない。/code/ のページが作る Worker のスクリプトにだけ COEP を返す (ルートの ADR-0016)
 /assets/pglite-worker-*
   Cross-Origin-Embedder-Policy: require-corp

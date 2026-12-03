@@ -5,7 +5,7 @@ export type TableProps = {
   /** 表の題。`<caption>` に出し、横に送る枠の名前にもする。 */
   caption: string;
   children: ReactNode;
-  /** compact は、セルの余白を上下 2px、左右 8px、文字を 13px にする。コードを動かす画面に使う（docs/adr/0062-dense-text-and-targets-in-playground.md）。 */
+  /** compact は、セルの余白を上下 2px、左右 8px、文字を 13px にする。コードを動かす画面に使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
 };
 

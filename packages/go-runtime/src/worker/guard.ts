@@ -1,5 +1,5 @@
 /**
- * Yaegi で動かすコードの net/http が使う fetch を、Web Worker と同じ origin へのリクエストだけを通すものにする (ADR-0064)。
+ * Yaegi で動かすコードの net/http が使う fetch を、Web Worker と同じ origin へのリクエストだけを通すものにする (ルートの ADR-0022)。
  * ほかの origin へのリクエストは、送らずに失敗させる。redirect を error にして、同じ origin からのリダイレクトでほかの origin に届かないようにする。
  * Go のコードは、ヘッダの js.fetch:redirect で redirect を指定できるので、渡された値を上書きする。
  */

@@ -17,7 +17,7 @@ export const isAppleTouchDevice = ({ userAgent, maxTouchPoints, vendor }: Device
 
 /**
  * iOS と iPadOS のときだけ、viewport の指定に `maximum-scale=1` を足し、16px 未満の入力欄にフォーカスしたときの自動の拡大を止める。
- * iOS 10 からの Safari はピンチズームを止めない。Android の Chrome はピンチズームも止めるので、ほかの端末では何もしない（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）。
+ * iOS 10 からの Safari はピンチズームを止めない。Android の Chrome はピンチズームも止めるので、ほかの端末では何もしない（docs/adr/0043-no-input-zoom-on-ios.md）。
  * ページの読み込みの初めに 1 回呼ぶ。
  */
 export function limitIosInputZoom(doc: Document = document, device: DeviceInfo = navigator) {

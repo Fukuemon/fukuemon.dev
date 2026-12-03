@@ -17,9 +17,9 @@ status: draft
 プレイグラウンドのアプリの構成は [プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md) にある。  
 方式は、次の ADR が決めている。
 
-- ADR-0041: [スライドのエディタは Marp で作り、テーマの CSS からトークンの CSS 変数を参照する](../../../adr/0041-slides-editor-with-marp.md)
-- ADR-0042: [公開するスライドは、ビルドのときに静的な HTML にして `/slides/<slug>` に置き、記事には iframe で埋め込む](../../../adr/0042-published-slides-as-static-pages.md)
-- ADR-0043: [キャンバスとスライドのエディタは、ツールごとに、名前を付けた複数の図とスライドを IndexedDB に保存する](../../../adr/0043-multiple-named-documents-per-tool.md)
+- ADR-0029: [スライドのエディタを Marp で作り、テーマの CSS からトークンの CSS 変数を参照する](../../../adr/0029-slides-editor-with-marp.md)
+- ADR-0030: [公開するスライドを、ビルドのときに静的な HTML にして /slides/<slug> に置き、記事には iframe で埋め込む](../../../adr/0030-published-slides-as-static-pages.md)
+- ADR-0033: [キャンバスとスライドのエディタは、ツールごとに名前を付けた複数の図とスライドを IndexedDB に保存する](../../../adr/0033-named-documents-per-tool.md)
 
 ## Scope
 
@@ -35,9 +35,9 @@ status: draft
 持たないものは次のとおり。
 
 - IndexedDB に保存するレコードの形と、一覧の画面の中身。[キャンバスの Design Doc](../canvas/DesignDoc.md) が持つ。
-  - ADR-0057: [図とスライドは、一覧に出す値と中身を 2 つの object store に分けて、訪問者のファイルと別のデータベースに保存する](../../../adr/0057-document-records-in-two-object-stores.md)
+  - ADR-0034: [図とスライドを、一覧に出す値と中身の 2 つの object store に分け、訪問者のファイルと別のデータベースに保存する](../../../adr/0034-document-records-in-two-stores.md)
 - AI のエージェントからの操作の登録と、スイッチと操作の記録の欄の位置。AI からの操作の設計の文書が持つ。
-  - ADR-0044: [AI のエージェントからの操作は、WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする](../../../adr/0044-ai-operations-with-webmcp.md)
+  - ADR-0035: [AI のエージェントからの操作を WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする](../../../adr/0035-ai-operations-with-webmcp.md)
 - 公開するスライドの一覧のページ。
 - 発表者用の画面（発表者のノート、タイマー）。
 - Markdown に貼った画像を、IndexedDB と書き出したファイルに入れること。
@@ -80,7 +80,7 @@ packages/
 ```
 
 テーマ、テンプレート、Marp の設定、ページを組み立てる関数は、`packages/slides`（`@fukuemon/slides`）に置く。  
-ADR-0058: [スライドのテーマ、テンプレート、Marp の設定、ページを組み立てる関数を、`packages/slides` に置く](../../../adr/0058-slides-package-for-themes-and-pages.md)
+ADR-0032: [スライドのテーマ、テンプレート、Marp の設定、ページを組み立てる関数を packages/slides に置く](../../../adr/0032-slides-package.md)
 
 次の図は、スライドに関わるディレクトリと package の間で許す import の向きを示す。  
 矢印の無い組は、import しない。
@@ -278,8 +278,8 @@ flowchart TB
 
 ### 保存
 
-保存するレコードの形、データベース、IndexedDB を読み書きできないときの動きは、ADR-0057 に従う。  
-ADR-0057: [図とスライドは、一覧に出す値と中身を 2 つの object store に分けて、訪問者のファイルと別のデータベースに保存する](../../../adr/0057-document-records-in-two-object-stores.md)  
+保存するレコードの形、データベース、IndexedDB を読み書きできないときの動きは、ADR-0034 に従う。  
+ADR-0034: [図とスライドを、一覧に出す値と中身の 2 つの object store に分け、訪問者のファイルと別のデータベースに保存する](../../../adr/0034-document-records-in-two-stores.md)  
 スライドのエディタは、`documents/` のモジュールを通して、読み書きする。  
 保存する時点は、[キャンバスの Design Doc の「保存の流れ」](../canvas/DesignDoc.md#保存の流れ) と同じである。  
 開くスライドの決め方は、[キャンバスの Design Doc の「ツールとパス」](../canvas/DesignDoc.md#ツールとパス) と同じである。
@@ -384,7 +384,7 @@ sequenceDiagram
 ### ページ送りの画面
 
 `buildSlidesPage` が作るページは、スライドと、その下の帯でできている。  
-ADR-0059: [公開するスライドのページ送りを下の帯に置き、JavaScript が有効なときに全画面の表示とスワイプでの操作を足す](../../../adr/0059-slides-pager-fullscreen-and-swipe.md)
+ADR-0031: [公開するスライドのページ送りを下の帯に置き、JavaScript が有効なときに全画面の表示とスワイプでの操作を足す](../../../adr/0031-slides-pager.md)
 
 ```text
 ┌──────────────────────────────────────────────┐

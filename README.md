@@ -30,7 +30,7 @@ CI の Check workflow では別の step として先に回す。
 - 管轄の分担、deploy と apply の条件、credential の置き場: [context/operations.md](context/operations.md)
 - 基盤の構成と、deploy と apply の流れ: [infra/DesignDoc.md](infra/DesignDoc.md)
 - 基盤を作る手順と apply の手順: [infra/README.md](infra/README.md)
-- 判断の理由: [ADR-0005](docs/adr/0005-workers-terraform-wrangler-boundary.md)
+- 判断の理由: [ADR-0011](docs/adr/0011-terraform-wrangler-boundary.md)
 
 ## Documentation
 

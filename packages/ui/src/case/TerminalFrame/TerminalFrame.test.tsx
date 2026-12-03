@@ -25,7 +25,7 @@ describe("TerminalFrame", () => {
     expect(status.closest(".font-mono")).toBeNull();
   });
 
-  it("動いているときは、エンジンをペインの面に等幅の文字で描く（ADR-0091）", () => {
+  it("動いているときは、エンジンをペインの面に等幅の文字で描く（apps/playground の ADR-0011）", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "端末の出力" });
     const body = engine.closest(".font-mono");
@@ -38,7 +38,7 @@ describe("TerminalFrame", () => {
     expect(screen.getByRole("button", { name: "端末を消す" })).toBeInTheDocument();
   });
 
-  it("エンジンを置く枠のフォーカスの輪は、枠の内側に引く（ADR-0079）", () => {
+  it("エンジンを置く枠のフォーカスの輪は、枠の内側に引く（ADR-0007）", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "端末の出力" });
     engine.focus();

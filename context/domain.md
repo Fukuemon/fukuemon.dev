@@ -11,7 +11,7 @@ status: stable
 
 - コンテンツ: サイトで公開する記事。本文は `apps/web/src/content/articles/` の Markdown か MDX に置く。
 - 記事: コンテンツの唯一の種別。ディレクトリ `articles/` と URL `/articles/<path>`、schema `articleSchema` に対応する。
-  - ADR-0030: [種別を記事の 1 つにし、構成を記事の形式で、シリーズをディレクトリで表す](../docs/adr/0030-articles-format-and-series.md)
+  - ADR-0008: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../docs/adr/0008-single-content-type.md)
 - 形式: 記事の構成。frontmatter の `format` に書く。受け付ける値は、実装した `page`（1 ページ）だけで、省くと `page` になる。
 - シリーズ: 1 つの主題にまとめた記事の集まり。`articles/<series>/` のディレクトリに対応し、タイトルと説明を `index.md` に書く。
   - schema は `seriesSchema` である。

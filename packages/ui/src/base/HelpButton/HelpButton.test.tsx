@@ -96,7 +96,7 @@ describe("HelpButton", () => {
     expect(button).toHaveFocus();
   });
 
-  it("compact のボタンは、マウスで押す端末で 28 px の大きさにする（ADR-0062 の 24 px 以上）", () => {
+  it("compact のボタンは、マウスで押す端末で 28 px の大きさにする（apps/playground の ADR-0009 の 24 px 以上）", () => {
     render(<Compact />);
     const rect = screen
       .getByRole("button", { name: "エディタの操作のヘルプ" })

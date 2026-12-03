@@ -19,7 +19,7 @@ describe("StatusBadge", () => {
     expect(getComputedStyle(success).borderColor).not.toBe(getComputedStyle(danger).borderColor);
   });
 
-  it("density を compact にすると、文字を 12 px にする（ADR-0062）", () => {
+  it("density を compact にすると、文字を 12 px にする（apps/playground の ADR-0009）", () => {
     render(<Compact />);
     expect(getComputedStyle(screen.getByText("200")).fontSize).toBe("12px");
   });

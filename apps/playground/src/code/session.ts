@@ -28,7 +28,7 @@ export type RuntimeResult =
 
 /**
  * 起動の進み。installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
- * waiting-run は npm install が成功して実行を待つ間、started は起動のコマンドを実行した後である（ADR-0076 の Decision 2）。
+ * waiting-run は npm install が成功して実行を待つ間、started は起動のコマンドを実行した後である（ADR-0006）。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
  */
 export type Startup =
@@ -389,7 +389,7 @@ export function createNodeSession({
     })();
   };
 
-  // 保存したファイルがあるとき（再訪）は、起動のコマンドを、訪問者が実行のボタンを押してから実行する (ADR-0076)
+  // 保存したファイルがあるとき（再訪）は、起動のコマンドを、訪問者が実行のボタンを押してから実行する (ADR-0006)
   const runtimeStore = createStore(
     launch(bootFiles, { autoStart: record === undefined, touched: record !== undefined }),
   );
@@ -502,7 +502,7 @@ export function createNodeSession({
       const runtime = instance.runtime;
       if (!runtime || busy.getSnapshot()) return;
       instance.touched = true;
-      // constraint: 自動の npm install が失敗したときは、起動のコマンドを実行しない (ADR-0076 の Decision 2)
+      // constraint: 自動の npm install が失敗したときは、起動のコマンドを実行しない (ADR-0006)
       if ((await instance.install) !== 0) return;
       await queueCommands(instance, runtime);
     },

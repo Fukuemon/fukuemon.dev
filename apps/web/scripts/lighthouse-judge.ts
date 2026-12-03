@@ -13,15 +13,15 @@ const KEYS = ["score", "fcp", "lcp", "tbt", "si", "cls"] as const;
 type Medians = Record<(typeof KEYS)[number], number>;
 type Judged = { excludedRuns: number; keptRuns: number; median: Medians | null };
 
-/** 計測の引数のうち、ADR-0078 の合否の条件に関わるもの */
+/** 計測の引数のうち、ADR-0010 の合否の条件に関わるもの */
 export type Conditions = { visit: string; gpu: string; throttling: string; runs: number };
 
-/** ADR-0078 で合否に使う回数と、測り直す除いた回の数 */
+/** ADR-0010 で合否に使う回数と、測り直す除いた回の数 */
 const JUDGED_RUNS = 5;
 const REMEASURE_AT = 3;
 
 /**
- * ADR-0078 の合否の条件で測ったか。条件は Metal、simulate、5 回で、
+ * ADR-0010 の合否の条件で測ったか。条件は Metal、simulate、5 回で、
  * 庭を出すトップは 2 回目以降の訪問（second）、庭を出さないトップは reduced-motion で測る
  */
 export function isAdrConditions(c: Conditions): boolean {
@@ -33,7 +33,7 @@ export function isAdrConditions(c: Conditions): boolean {
   );
 }
 
-/** ADR-0078 の規則で、5 回を測り直すか。ADR-0078 の条件で測り、lcpIsFcp の回を 3 回以上除いたときに true */
+/** ADR-0010 の規則で、5 回を測り直すか。ADR-0010 の条件で測り、lcpIsFcp の回を 3 回以上除いたときに true */
 export function needsRemeasure(c: Conditions, judged: Judged): boolean {
   return isAdrConditions(c) && judged.excludedRuns >= REMEASURE_AT;
 }
@@ -50,10 +50,10 @@ export function medians(rows: readonly Row[]): Medians | null {
 }
 
 /**
- * 合否の判定に使う回と中央値（docs/adr/0078-top-lighthouse-gpu-and-throttling.md）。
+ * 合否の判定に使う回と中央値（apps/web/adr/0010-top-lighthouse-measurement.md）。
  * 庭を出すトップでは lcpIsFcp の回を除く。
  * 庭を出さないトップ（reduced-motion）は、本文の描画が LCP になり、どの回も lcpIsFcp になるので除かない。
- * トップ以外のページ（path が `/` 以外）も、庭が無く、どの回も lcpIsFcp になるので除かない（ADR-0082）。
+ * トップ以外のページ（path が `/` 以外）も、庭が無く、どの回も lcpIsFcp になるので除かない（ADR-0009）。
  */
 export function judge(rows: readonly Row[], visit: string, path = "/"): Judged {
   const kept = visit === "reduced-motion" || path !== "/" ? rows : rows.filter((r) => !r.lcpIsFcp);

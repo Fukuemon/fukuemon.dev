@@ -24,8 +24,8 @@ verified_commit: e28b6e59
   サイトは `apps/web`、プレイグラウンドは `apps/playground`、ドキュメントサイトは `apps/docs-site` である。
 - ドキュメントサイトの Zensical の設定（`zensical.toml`）は、リポジトリのルートに置く。Zensical は、設定ファイルのディレクトリの外にある `docs/` を読まないためである。
   Python の依存（`pyproject.toml`、`uv.lock`）も、同じディレクトリで uv が解決するように、ルートに置く。
-- サイトのほかのアプリを、`apps/web` に置くか、別の app と Worker にするかは、ADR-0031 の規則で決める。
-  - ADR-0031: [サブドメインに分ける規則](../docs/adr/0031-subdomains-and-workers.md)
+- サイトのほかのアプリを、`apps/web` に置くか、別の app と Worker にするかは、ADR-0013 の規則で決める。
+  - ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../docs/adr/0013-subdomains-and-workers.md)
 
 `apps/web/src/` のディレクトリは、共有の度合いで分けず、そのディレクトリが答える問いで分ける。
 
@@ -59,7 +59,7 @@ verified_commit: e28b6e59
 依存規約は 5 つある。  
 規約 1 と規約 2 は、描画レイヤの差し替えとデータソースの移行を成り立たせる。  
 規約 3 から規約 5 は、規約 1 と規約 2 を保つための境界である。  
-ADR-0002: [Content Model の Astro からの独立](../docs/adr/0002-content-model-independence.md)
+packages/content-model の ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../packages/content-model/adr/0003-astro-independence.md)
 
 各規約の内容とチェックの手段は次のとおり。  
 Oxlint のチェックは、ルートの `oxlint.config.ts` の `no-restricted-imports` に置く。  
@@ -130,9 +130,9 @@ hydrate するページはその framework のランタイムを配るので、2
 
 - 実行時のサーバーの処理を持たず、すべてをビルド時に解決する。
   - Worker はハンドラを持たず、静的アセットの配信だけを行う。
-  - ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-workers-terraform-wrangler-boundary.md)
+  - ADR-0011: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/0011-terraform-wrangler-boundary.md)
 - サーバー側の永続的な状態を持たない。読者の identity を前提にする機能を作らない。
-  - ADR-0008: [読者の identity を持たない](../docs/adr/0008-no-reader-identity.md)
+  - ADR-0007: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../docs/adr/0007-no-reader-identity.md)
 - クライアント側の状態は、訪問者のブラウザにだけ置く。
 - プレイグラウンド（`play.fukuemon.dev`）は、訪問者のファイルを IndexedDB に置く。キーと値の形は、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#保存) にある。
 - サイトは、表示の設定を、`localStorage` の `fd-motion`、`fd-garden`、`fd-season`、`fd-time` に記録する。
@@ -218,12 +218,12 @@ package を切り出すのは、次のどちらかが成り立つときである
 ### URL
 
 URL の一覧は [docs/design/DesignDoc.md](../docs/design/DesignDoc.md#url-の構成) にある。  
-ADR-0030: [種別、形式、シリーズ](../docs/adr/0030-articles-format-and-series.md)
+ADR-0008: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../docs/adr/0008-single-content-type.md)
 
 - `/docs/` の配下に入れない。描画の実装の詳細を URL に出さない。
 - 古いサイトの URL（`/blog`、`/labs/<path>` など）は転送しない。`apps/web/public/_redirects` を置かない。
   - `play.fukuemon.dev` の `/` のリダイレクトは、[operations.md](operations.md#レスポンスヘッダ) にある。
 - `/playground` は、プレイグラウンドの一覧に使う。ツールは `fukuemon.dev` に置かず、`play.fukuemon.dev` に置く。cross-origin isolation のヘッダは、Node の実行環境のパスと、それを埋め込む記事の URL にだけ返す。
-  - ADR-0031: [サブドメインに分ける規則](../docs/adr/0031-subdomains-and-workers.md)
-  - ADR-0034: [プレイグラウンドのサブドメインと、ヘッダを返すパス](../docs/adr/0034-playground-origin-and-embedding.md)
+  - ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../docs/adr/0013-subdomains-and-workers.md)
+  - ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../docs/adr/0016-cross-origin-isolation-scope.md)
 - `/playground-projects/*` は、記事に埋め込む実行環境のプロジェクトの JSON に使う。

@@ -17,7 +17,7 @@ import { toBackendError } from "./errors";
 import { portOfOrigin } from "./preview-origin";
 import { toTree } from "./tree";
 
-// 実行環境が追加するファイルは、訪問者の作業ディレクトリの外に置く (docs/adr/0052-runtime-files-outside-workdir.md)
+// 実行環境が追加するファイルは、訪問者の作業ディレクトリの外に置く (packages/node-runtime/adr/0002-runtime-files-outside-workdir.md)
 const RUNTIME_DIRECTORY = "/tmp/fukuemon-playground";
 const PORTS_FILE = `${RUNTIME_DIRECTORY}/ports.json`;
 const HTTP_TRACE_FILE = `${RUNTIME_DIRECTORY}/http-trace.cjs`;
@@ -101,7 +101,7 @@ function createBackendFiles(container: WebContainer): BackendFiles {
 
 /**
  * 作業ディレクトリの外に、ファイルを書く。
- * ADR-0052 の試作と同じく、実行環境の中の Node で書く。WebContainers のファイルの API で作業ディレクトリの外に書けるかは、確かめていない。
+ * ADR-0002 の試作と同じく、実行環境の中の Node で書く。WebContainers のファイルの API で作業ディレクトリの外に書けるかは、確かめていない。
  * 値は環境変数で渡す。WebContainers は、改行を含む環境変数の値を、最初の行で切るので、中身は base64 の 1 行にする。
  */
 async function writeOutside(container: WebContainer, path: string, contents: string) {

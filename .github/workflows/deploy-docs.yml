@@ -1,8 +1,8 @@
 name: Deploy Docs
 
-# docs/ の Zensical の出力と packages/ui の Storybook のカタログを 1 つの出力に並べ、docs.fukuemon.dev の Worker へ配信する (ADR-0087)。
+# docs/ の Zensical の出力と packages/ui の Storybook のカタログを 1 つの出力に並べ、docs.fukuemon.dev の Worker へ配信する (apps/docs-site の ADR-0001)。
 # develop で check workflow が通るたびに出す。手動の起動は、初回の配信と出し直しに使う。
-# custom domain は Terraform の管轄で、この workflow は触らない (ADR-0005)。
+# custom domain は Terraform の管轄で、この workflow は触らない (ADR-0011)。
 on:
   workflow_run:
     workflows: [Check]

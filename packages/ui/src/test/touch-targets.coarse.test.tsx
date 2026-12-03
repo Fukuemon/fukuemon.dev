@@ -58,7 +58,7 @@ const cases: [string, ComponentType][] = [
   ["SplitPane の上下の仕切り", composeStories(splitPane).Vertical],
 ];
 
-// 触る端末（pointer: coarse）では、コードを動かす画面の押せる要素を全て 44×44 CSS px 以上にする（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）
+// 触る端末（pointer: coarse）では、コードを動かす画面の押せる要素を全て 44×44 CSS px 以上にする（docs/adr/0043-no-input-zoom-on-ios.md）
 describe("触る端末の押せる領域", () => {
   it("この project は pointer: coarse で描く", () => {
     expect(matchMedia("(pointer: coarse)").matches).toBe(true);

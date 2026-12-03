@@ -32,7 +32,7 @@ verified_commit: 01101c7
 
 基盤の設定は Terraform が、アプリの deploy と runtime の設定は Wrangler が管理する。  
 1 つのリソースを両方から管理しない。  
-ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-workers-terraform-wrangler-boundary.md)  
+ADR-0011: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/0011-terraform-wrangler-boundary.md)  
 管轄はこの表で決め、リソースが増減したら表を直す。
 
 | リソース                                                                   | 管轄                                                                                                                                        | 使うか   |
@@ -74,10 +74,9 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
   - 全体に返すと、CORP を返さない第三者のリソースが一律にブロックされる。
   - `apps/web` のビルドが、出力の HTML から Node の実行環境を埋め込むページを集め、`COOP: same-origin` と `COEP: require-corp` の規則を、出力の `_headers` の末尾に足す。`apps/web/public/_headers` には書かない。
   - ビルドは、規則を、末尾のスラッシュがある URL と無い URL の両方に足す。
-  - ADR-0031: [サブドメインに分ける規則](../docs/adr/0031-subdomains-and-workers.md#5-cross-origin-isolation)
-  - ADR-0034: [cross-origin isolation のヘッダを返すパス](../docs/adr/0034-playground-origin-and-embedding.md)
+  - ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../docs/adr/0016-cross-origin-isolation-scope.md)
 - `/playground-projects/*` には、`Access-Control-Allow-Origin: https://play.fukuemon.dev` を返す。`play.fukuemon.dev` のツールのページが、プロジェクトの JSON を読むためである。
-  - ADR-0049: [プロジェクトを渡す方法](../docs/adr/0049-playground-projects-from-articles.md#3-渡す方法)
+  - ADR-0019: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../docs/adr/0019-playground-projects-as-json.md)
 - HTML に `Cache-Control` を書かない。Workers Static Assets のデフォルト値に任せる。
 - `/_astro/*` には `immutable` を書く。ファイル名にハッシュが入るため。
 - HSTS に `includeSubDomains` を付ける。HTTP で公開するサブドメインが要るときは外す。
@@ -87,7 +86,7 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
 - cross-origin isolation の 3 つのヘッダは、コードの実行環境のパス（`/code/*`）にだけ返す。
   3 つの値は、COOP が `same-origin`、COEP が `require-corp`、CORP が `cross-origin` である。
   - ほかのパスに返すと、別の origin のページを iframe で埋め込むツールが動かない。
-  - ADR-0034: [cross-origin isolation のヘッダを返すパス](../docs/adr/0034-playground-origin-and-embedding.md#2-プレイグラウンドでヘッダを返すパス)
+  - ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../docs/adr/0016-cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。
   `/code/*` のページは、COEP を返さない Web Worker のスクリプトを読まないためである。
 - すべてのパスに、`fukuemon.dev` と同じ `X-Content-Type-Options`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
@@ -108,7 +107,7 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
 - 画面仕様書のモック（`/screens/:screen/mocks/*`）とカタログ（`/catalog/*`）のほかのパスに、`Content-Security-Policy: frame-ancestors 'none'` を返す。ほかのページを埋め込むページは無いので、自分の origin にも埋め込ませない。
 - 画面仕様書のモックとカタログには、`Content-Security-Policy: frame-ancestors 'self'` を返す。仕様書のページがモックを、カタログが自分の `iframe.html` を、iframe で埋め込むためである。
   - `/*` のヘッダを `! Content-Security-Policy` で外してから足す。外さないと、2 つのヘッダが返り、ブラウザが `'none'` で埋め込みを止める。
-  - ADR-0087: [レスポンスヘッダ](../docs/adr/0087-docs-site-with-catalog.md#3-レスポンスヘッダ)
+  - apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../apps/docs-site/adr/0001-zensical-with-catalog.md)
 - Mermaid の図は、Zensical のテーマが `https://unpkg.com/mermaid@12/dist/mermaid.min.js` を実行時に読んで描く。SRI は付かず、CSP でスクリプトの読み込み元を絞らない。
   - 受け入れる。サイトに載る文書は public のリポジトリにある文書で、スクリプトが読めても困る中身が無いためである。
   - 受け入れる範囲には、unpkg のファイルが改ざんされたときに、同じ origin で表示を書き換えられることも入る。
@@ -126,7 +125,7 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
 - ドキュメントサイトの Worker の deploy は、develop への push で check workflow が通ったときに、deploy-docs workflow が行う。
   初回の deploy と出し直しは、運用者が deploy-docs workflow を `workflow_dispatch` で `develop` から手で起動する。
   - カタログは、ドキュメントサイトの `catalog/` に並べ、同じ deploy で出す。カタログだけを出す workflow は無い。
-    - ADR-0087: [ビルドの方法](../docs/adr/0087-docs-site-with-catalog.md#1-ビルドの方法)
+    - apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../apps/docs-site/adr/0001-zensical-with-catalog.md)
   - deploy workflow と deploy-playground workflow は、配信の前に `check:closed-workers-dev` を実行する。`workflow_dispatch` で起動した workflow は、check workflow の結果を条件にしないためである。
   - deploy-docs workflow は、build の後、配信の前に `check:closed-urls` を実行する。`workflow_dispatch` で起動した deploy-docs workflow は、check workflow の結果を条件にしないためである。
   - custom domain の `docs.<zone>` は、初回の deploy で Worker ができてから apply する。
@@ -154,7 +153,7 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
 
 credential は、deploy workflow 用と apply workflow 用の 2 系統に分ける。  
 `CODEOWNERS` を置かない。  
-ADR-0005: [credential を 2 系統に分ける](../docs/adr/0005-workers-terraform-wrangler-boundary.md#5-credential-を-2-系統に分ける)
+ADR-0012: [runtime の secret を Terraform の state に載せず、credential を deploy と apply の 2 系統に分ける](../docs/adr/0012-secrets-and-credentials.md)
 
 apply 用の credential は `infra` environment だけに置く。  
 deploy workflow は environment を指定しないので、apply 用の credential に届かない。

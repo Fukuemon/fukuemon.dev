@@ -1,5 +1,5 @@
 ---
-// 画面全体に敷く薄墨の背景の絵。SiteLayout の inkBackground が置く。庭を出すとき（html の class stage-on）は出さず、SVG も取得しない（ADR-0082）
+// 画面全体に敷く薄墨の背景の絵。SiteLayout の inkBackground が置く。庭を出すとき（html の class stage-on）は出さず、SVG も取得しない（ADR-0009）
 ---
 
 <div class="ink-background" aria-hidden="true" data-testid="ink-background">
@@ -23,7 +23,7 @@
     display: none;
   }
 
-  /* 濃さ 16% は、補足の文字とリンクの色が、ライトとダークでコントラスト 4.5:1 を保つ上限から決めた。文字の色のトークンを変えたら測り直す（ADR-0082） */
+  /* 濃さ 16% は、補足の文字とリンクの色が、ライトとダークでコントラスト 4.5:1 を保つ上限から決めた。文字の色のトークンを変えたら測り直す（ADR-0009） */
   @supports (mask-image: url("")) {
     .ink-background-art {
       position: absolute;

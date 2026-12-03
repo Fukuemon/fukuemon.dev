@@ -4,7 +4,7 @@ import InkVeil from "../../components/ink-background/InkVeil.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { PLAYGROUND_ORIGIN } from "../../lib/playground/origin";
 
-// project を付けずに開くと、コードの実行環境はデフォルトのプロジェクトで開く（ADR-0049）。runtimes で出すペインを選ぶ（ADR-0046）
+// project を付けずに開くと、コードの実行環境はデフォルトのプロジェクトで開く（ルートの ADR-0019）。runtimes で出すペインを選ぶ（apps/playground の ADR-0002）
 const tools = [
   { name: "Node", path: "/code/?runtimes=node" },
   { name: "SQL", path: "/code/?runtimes=sql" },

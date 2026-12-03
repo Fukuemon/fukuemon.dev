@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# workers_dev の既定は true で、書かないと *.workers.dev でも開ける (ADR-0084)
+# workers_dev の既定は true で、書かないと *.workers.dev でも開ける (ADR-0017)
 # ドキュメントサイトは、noindex の確認も持つ apps/docs-site/scripts/check-closed-urls.sh が見る
 set -euo pipefail
 

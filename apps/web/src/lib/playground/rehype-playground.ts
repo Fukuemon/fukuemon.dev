@@ -103,7 +103,7 @@ function assertIsolatable(tree: Root, path: string | undefined): void {
   const blocked = crossOriginSources(tree);
   if (blocked.length > 0) {
     throw new Error(
-      `${path}: コードの実行環境を埋め込む記事に、別の origin の画像と埋め込みを置けない (ADR-0034): ${blocked.join(", ")}`,
+      `${path}: コードの実行環境を埋め込む記事に、別の origin の画像と埋め込みを置けない (ルートの ADR-0016): ${blocked.join(", ")}`,
     );
   }
 }

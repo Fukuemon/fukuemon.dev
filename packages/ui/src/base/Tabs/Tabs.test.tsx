@@ -96,7 +96,7 @@ describe("Tabs", () => {
     expect(screen.queryByRole("tab", { name: "server.ts" })).toBeNull();
   });
 
-  it("density を compact にすると、タブは 32 px、閉じるボタンは 28 px で押せ、筆の線は 3px になる（ADR-0062）", () => {
+  it("density を compact にすると、タブは 32 px、閉じるボタンは 28 px で押せ、筆の線は 3px になる（apps/playground の ADR-0009）", () => {
     render(<Compact />);
     const tab = screen.getAllByRole("tab")[0] as HTMLElement;
     expect(tab.getBoundingClientRect().height).toBe(32);
@@ -107,7 +107,7 @@ describe("Tabs", () => {
     expect(stroke?.getBoundingClientRect().height).toBe(3);
   });
 
-  it("density を compact にすると、タブのフォーカスの輪をタブの内側に引く（ADR-0079）", async () => {
+  it("density を compact にすると、タブのフォーカスの輪をタブの内側に引く（ADR-0007）", async () => {
     render(<Compact />);
     await userEvent.tab();
     const focused = document.activeElement as Element;
@@ -139,7 +139,7 @@ describe("Tabs", () => {
     );
   });
 
-  it("band が subtle のときは、タブの帯を薄い面で塗り、選んだタブだけをペインの面にする（ADR-0091）", () => {
+  it("band が subtle のときは、タブの帯を薄い面で塗り、選んだタブだけをペインの面にする（apps/playground の ADR-0011）", () => {
     const items = Compact.args.items ?? [];
     render(
       <Tabs
@@ -164,7 +164,7 @@ describe("Tabs", () => {
     expect(colorOf("bg-surface-pane-subtle")).not.toBe(colorOf("bg-surface-pane"));
   });
 
-  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗り、compact の操作の hover の面を 1 段濃い surface-ground にする（ADR-0091）", async () => {
+  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗り、compact の操作の hover の面を 1 段濃い surface-ground にする（apps/playground の ADR-0011）", async () => {
     const items = Compact.args.items ?? [];
     render(
       <Tabs

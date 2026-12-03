@@ -6,7 +6,7 @@ export type DisclosureProps = {
   summary: string;
   children: ReactNode;
   defaultOpen?: boolean;
-  /** compact は、要約を 24px の高さと太字の 13px にし、中身の余白を詰める。要約の高さは、触る端末（pointer: coarse）では 44px にする（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）。コードを動かす画面に使う（docs/adr/0062-dense-text-and-targets-in-playground.md）。 */
+  /** compact は、要約を 24px の高さと太字の 13px にし、中身の余白を詰める。要約の高さは、触る端末（pointer: coarse）では 44px にする（docs/adr/0043-no-input-zoom-on-ios.md）。コードを動かす画面に使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
 };
 

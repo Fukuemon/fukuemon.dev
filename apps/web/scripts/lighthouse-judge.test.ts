@@ -81,7 +81,7 @@ describe("judge", () => {
 const adr: Conditions = { visit: "second", gpu: "metal", throttling: "simulate", runs: 5 };
 
 describe("isAdrConditions", () => {
-  it("庭を出すトップと庭を出さないトップの、ADR-0078 の条件で true を返す", () => {
+  it("庭を出すトップと庭を出さないトップの、ADR-0010 の条件で true を返す", () => {
     expect(isAdrConditions(adr)).toBe(true);
     expect(isAdrConditions({ ...adr, visit: "reduced-motion" })).toBe(true);
   });
@@ -101,7 +101,7 @@ describe("needsRemeasure", () => {
     median: null,
   });
 
-  it("ADR-0078 の条件で、除いた回が 3 回以上なら true を返す", () => {
+  it("ADR-0010 の条件で、除いた回が 3 回以上なら true を返す", () => {
     expect(needsRemeasure(adr, judged(3))).toBe(true);
   });
 
@@ -109,7 +109,7 @@ describe("needsRemeasure", () => {
     expect(needsRemeasure(adr, judged(2))).toBe(false);
   });
 
-  it("ADR-0078 の条件でない計測では、除いた回が 3 回以上でも false を返す", () => {
+  it("ADR-0010 の条件でない計測では、除いた回が 3 回以上でも false を返す", () => {
     expect(needsRemeasure({ ...adr, gpu: "swiftshader" }, judged(5))).toBe(false);
   });
 });

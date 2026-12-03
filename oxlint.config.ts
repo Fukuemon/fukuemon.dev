@@ -362,7 +362,7 @@ export default defineConfig({
               {
                 pattern: "[\\[(]",
                 message:
-                  "任意の値のクラスを書かない。テーマ変数のユーティリティを使う（docs/adr/0020-design-tokens-from-dads.md）",
+                  "任意の値のクラスを書かない。テーマ変数のユーティリティを使う（packages/ui/adr/0002-tokens-of-fukuemon-dev.md）",
               },
             ],
           },

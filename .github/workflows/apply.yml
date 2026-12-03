@@ -1,6 +1,6 @@
 name: Terraform Apply
 
-# 手動起動と infra environment の protection rules を必ず通す (ADR-0005)。
+# 手動起動と infra environment の protection rules を必ず通す (ADR-0012)。
 # 差分の確認は mode=plan で 1 回起動して行い、納得してから mode=apply で起動し直す。
 #
 # plan と apply を 1 つの job に置く。plan file は変数の値と prior state を平文で持ち、

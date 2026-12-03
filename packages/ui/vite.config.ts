@@ -30,7 +30,7 @@ export default defineConfig({
         },
       },
       {
-        // 触る端末の押せる領域は、Chromium のタッチのエミュレーションで pointer: coarse にして確かめる（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）
+        // 触る端末の押せる領域は、Chromium のタッチのエミュレーションで pointer: coarse にして確かめる（docs/adr/0043-no-input-zoom-on-ios.md）
         extends: true,
         test: {
           name: "component-coarse",

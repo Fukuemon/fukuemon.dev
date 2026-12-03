@@ -4,7 +4,7 @@
 //
 //   node scripts/measure-top-lighthouse.mjs [--visit second|first|reduced-motion] [--path /] [--runs 5] [--gpu metal|swiftshader] [--throttling simulate|devtools] [--out lighthouse-results]
 //
-// --path は開くページのパスで、既定はトップ（/）である。記事の一覧とプレイグラウンドの一覧も、同じ条件で測る（ADR-0082）。
+// --path は開くページのパスで、既定はトップ（/）である。記事の一覧とプレイグラウンドの一覧も、同じ条件で測る（apps/web の ADR-0009）。
 //
 // --gpu の既定の metal は macOS の Metal で WebGL を描き、macOS でだけ動く。swiftshader は GPU を使わずに CPU で描く。
 //
@@ -16,7 +16,7 @@
 // 配信は TLS の無い HTTP/1.1 である。本番の配信の HTTP/2 と Brotli とは、通信の値が違う。
 // 庭の最初の 1 枚が、ページの最初の描画に入った回は、LCP が FCP と同じ値になる。その回は lcpIsFcp を true にする。
 // summary の median は全ての回の中央値で、judged は lcpIsFcp の回を除いた中央値である（apps/web/scripts/lighthouse-judge.ts）。
-// judged を合否に使うのは、docs/adr/0078-top-lighthouse-gpu-and-throttling.md の条件で測ったときだけである。
+// judged を合否に使うのは、apps/web/adr/0010-top-lighthouse-measurement.md の条件で測ったときだけである。
 //
 // 終了コードは、全ての回を測れたら 0、途中の回が失敗したら 1、引数と前提が不正なら 2 である。
 import { execFile } from "node:child_process";
@@ -304,5 +304,7 @@ if (!process.exitCode) {
   console.log(JSON.stringify({ lcpIsFcpRuns: summary.lcpIsFcpRuns, ...summary.median }));
   console.log(JSON.stringify({ adrConditions: summary.adrConditions, judged: summary.judged }));
   if (needsRemeasure(conditions, summary.judged))
-    console.error("lcpIsFcp の回を 3 回以上除いた。ADR-0078 の規則で、5 回を 1 度だけ測り直す");
+    console.error(
+      "lcpIsFcp の回を 3 回以上除いた。apps/web の ADR-0010 の規則で、5 回を 1 度だけ測り直す",
+    );
 }

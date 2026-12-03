@@ -16,7 +16,7 @@ const onKeyDown = () => {
 /**
  * エディタ（CodeMirror）にフォーカスが入ったのが、キーの操作か、ポインターの操作かを控える。
  * 返した props を、エディタを囲む要素に付ける。`data-editor-focus` は、キーで入ったときに `keyboard`、それ以外で `pointer` になる。
- * 輪は `data-[editor-focus=keyboard]:has-[.cm-focused]:` の条件で引く。押して入ったときは、カーソルと今の行の面だけでフォーカスを示す（docs/adr/0091-flush-panes-in-playground.md）。
+ * 輪は `data-[editor-focus=keyboard]:has-[.cm-focused]:` の条件で引く。押して入ったときは、カーソルと今の行の面だけでフォーカスを示す（apps/playground/adr/0011-flush-panes.md）。
  * キーで入った後でも、エディタの中を押すと `pointer` にする。ほかのタブやウィンドウから戻ったときは、入ったときの値を保つ。
  * CodeMirror の入力欄は contenteditable で、押して入っても :focus-visible が真になるので、CSS だけでは分けられない。
  */

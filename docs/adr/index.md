@@ -1,425 +1,87 @@
 # ADR の索引
 
-今有効な ADR と、提案の ADR を、話題ごとに並べる。提案の ADR は、題の先頭に（提案）と書く。  
-ADR の規則は、[README.md](README.md) にある。
+単位をまたぐ判断と、リポジトリ全体の判断の ADR を、話題ごとに並べる。  
+単位だけの判断は、単位の `adr/` の索引にある。
 
-## サイトの構成と描画
+- [apps/web](../../apps/web/adr/index.md)
+- [apps/playground](../../apps/playground/adr/index.md)
+- [apps/docs-site](../../apps/docs-site/adr/index.md)
+- [packages/ui](../../packages/ui/adr/index.md)
+- [packages/content-model](../../packages/content-model/adr/index.md)
+- [packages/node-runtime](../../packages/node-runtime/adr/index.md)
+- [packages/go-runtime](../../packages/go-runtime/adr/index.md)
+- [packages/sql-runtime](../../packages/sql-runtime/adr/index.md)
+- [infra](../../infra/adr/index.md)
 
-| ADR                                              | 題                                                                                                       |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| [ADR-0001](0001-starlight-as-docs-renderer.md)   | Starlight を採らず、Astro 単体 + Expressive Code で組む                                                  |
-| [ADR-0002](0002-content-model-independence.md)   | 関係を `contentId` の辺として持ち、Content Model を Astro 非依存に保つ                                   |
-| [ADR-0008](0008-no-reader-identity.md)           | 読者の identity を前提とする機能を作らず、バックエンドを持たない                                         |
-| [ADR-0016](0016-render-mermaid-with-pele.md)     | mermaid の図を、ビルドでも島でも Pele で SVG にする                                                      |
-| [ADR-0029](0029-repository-layout-like-buddy.md) | リポジトリの構成を buddy に合わせ、文書を `docs/` に置く                                                 |
-| [ADR-0030](0030-articles-format-and-series.md)   | 種別を記事の 1 つにし、構成を記事の形式で、シリーズをディレクトリで表す                                  |
-| [ADR-0088](0088-e2e-per-app.md)                  | E2E を、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E が共有するものだけを `packages/e2e` に残す |
+## リポジトリと開発のツール
 
-## 開発のツール
+| ADR                                         | 題                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [ADR-0001](0001-pnpm-workspace-monorepo.md) | pnpm workspace の monorepo にし、package の境界を最初から物理的に分ける                            |
+| [ADR-0002](0002-docs-and-symlinks.md)       | 文書を `docs/` に置き、Design Doc をシンボリックリンクで指す                                       |
+| [ADR-0003](0003-e2e-per-app.md)             | E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く                                 |
+| [ADR-0004](0004-quality-tools.md)           | 品質のチェックに react-doctor、knip、similarity-ts を採り、Bun と Biome を採らない                 |
+| [ADR-0005](0005-pin-tools-with-mise.md)     | ツールのバージョンを mise で固定する                                                               |
+| [ADR-0006](0006-vite-plus-scope.md)         | Vite+ を、apps/web の build のキャッシュ、apps/playground の実行、packages/ui のテストに限って使う |
 
-| ADR                                             | 題                                                                                                       |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [ADR-0003](0003-monorepo-and-vite-plus.md)      | pnpm workspace の monorepo とし、package の境界を最初から物理的に分ける                                  |
-| [ADR-0007](0007-quality-gates.md)               | 品質チェックに react-doctor / knip / similarity-ts を採り、Bun / Biome を採らない                        |
-| [ADR-0011](0011-pin-tool-versions-with-mise.md) | ツールのバージョンを mise で固定する                                                                     |
-| [ADR-0017](0017-vp-run-cache-for-web-build.md)  | Vite+ を、`apps/web` の build のキャッシュ、`apps/playground` の実行、`packages/ui` のテストに限って使う |
+## サイトとコンテンツ
+
+| ADR                                            | 題                                                                                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [ADR-0007](0007-no-reader-identity.md)         | 読者の identity を前提とする機能を作らず、バックエンドを持たない                                                      |
+| [ADR-0008](0008-single-content-type.md)        | コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す                                                             |
+| [ADR-0009](0009-series-as-directory.md)        | シリーズを、記事の原稿のディレクトリで表す                                                                            |
+| [ADR-0024](0024-tailwind-and-theme-from-ui.md) | Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う |
+| [ADR-0025](0025-system-font-for-body.md)       | 本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする                                    |
 
 ## 配信の基盤
 
-| ADR                                                              | 題                                                                                                 |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [ADR-0005](0005-workers-terraform-wrangler-boundary.md)          | Cloudflare Workers Static Assets を採用し、基盤を Terraform、deploy を Wrangler が管理する         |
-| [ADR-0031](0031-subdomains-and-workers.md)                       | サブドメインに分ける規則を決め、1 つのアプリを 1 つの Worker とホスト名に割り当てる                |
-| [ADR-0084](0084-deploy-site-on-check-success-without-preview.md) | 本番の Worker を develop の check の成功で deploy し、プレビューの Worker を置かない               |
-| [ADR-0087](0087-docs-site-with-catalog.md)                       | ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する |
+| ADR                                                  | 題                                                                                                                                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-0010](0010-cloudflare-workers-static-assets.md) | 配信に Cloudflare Workers Static Assets を使い、Pages を使わない                                                                                                           |
+| [ADR-0011](0011-terraform-wrangler-boundary.md)      | 基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない                                                       |
+| [ADR-0012](0012-secrets-and-credentials.md)          | runtime の secret を Terraform の state に載せず、credential を deploy と apply の 2 系統に分ける                                                                          |
+| [ADR-0013](0013-subdomains-and-workers.md)           | 訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる |
+| [ADR-0017](0017-deploy-on-check-success.md)          | 本番の Worker を develop の check の成功で deploy し、プレビューの Worker を置かない                                                                                       |
 
-## 書体、トークン、コンポーネント
+## プレイグラウンドの origin と実行環境
 
-| ADR                                                          | 題                                                                                                                                         |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| [ADR-0075](0075-system-font-for-body-text.md)                | 本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする                                                         |
-| [ADR-0055](0055-tailwind-preflight-and-theme-from-ui.md)     | Tailwind CSS v4 を CSS スタイリングの基盤にし、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う         |
-| [ADR-0024](0024-tokens-of-fukuemon-dev.md)                   | トークンを、fukuemon.dev の値のプリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、生成りの地と旧サイトの差し色にする |
-| [ADR-0028](0028-radius-shadow-and-brush-motion.md)           | 操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にずらした影を付け、罫を引く動きを筆の線にする          |
-| [ADR-0061](0061-sumi-focus-ring.md)                          | フォーカスの表示を、DADS の黄と黒の 2 重の表示から、墨の 2px の 1 重の輪にする                                                             |
-| [ADR-0021](0021-ui-components-and-catalog.md)                | packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする                                     |
-| [ADR-0022](0022-code-colors-from-tokens.md)                  | コードの色を、セマンティックトークンから生成したテーマで、コードブロック、エディタ、端末に配る                                             |
-| [ADR-0062](0062-dense-text-and-targets-in-playground.md)     | コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスで押す端末は 24×24 CSS px、触る端末は 44×44 CSS px にする      |
-| [ADR-0079](0079-inset-focus-ring-in-dense-panes.md)          | コードを動かす画面の詰めたペイン、木の行の中の名前の欄、`SplitPane` の仕切りで、フォーカスの輪を要素の内側に引く                           |
-| [ADR-0068](0068-solid-tab-indicator-in-forced-colors.md)     | ハイコントラストのとき、選んだタブの下の罫を、筆の線の形でなく全幅の帯にする                                                               |
-| [ADR-0071](0071-touch-targets-and-ios-zoom-in-playground.md) | コードを動かす画面の文字の大きさを端末の種類で分けず、iOS と iPadOS の入力時の拡大を viewport の指定で止める                               |
-| [ADR-0072](0072-short-landscape-layout-in-playground.md)     | コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える        |
-| [ADR-0091](0091-flush-panes-in-playground.md)                | コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない                                                              |
-| [ADR-0083](0083-hover-surface-on-raised-surfaces.md)         | 重なる面の上の hover の面に、セマンティックトークン `surface-raised-subtle` を足す                                                         |
+| ADR                                                  | 題                                                                                                                           |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-0014](0014-playground-as-one-app.md)            | プレイグラウンドを 1 つのアプリとして play.fukuemon.dev の 1 つの Worker に置く                                              |
+| [ADR-0015](0015-playground-origin-boundary.md)       | プレイグラウンドのコードから fukuemon.dev のデータに届かないようにし、他人が用意したコードを訪問者の操作なしに動かさない     |
+| [ADR-0016](0016-cross-origin-isolation-scope.md)     | cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す                             |
+| [ADR-0018](0018-runtime-packages-and-bridge.md)      | 実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する                        |
+| [ADR-0019](0019-playground-projects-as-json.md)      | 記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む                   |
+| [ADR-0020](0020-shared-pglite.md)                    | ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する              |
+| [ADR-0021](0021-record-http-and-console.md)          | HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない                 |
+| [ADR-0022](0022-go-sandbox-origin.md)                | 訪問者の Go のプログラムを、別の origin の sandbox の iframe の中の Web Worker で動かし、外への HTTP を送らない              |
+| [ADR-0023](0023-shell-pane-with-unkernel.md)         | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す |
+| [ADR-0038](0038-embed-runtimes-for-database-node.md) | 記事の iframe の runtimes に埋め込みの設定の tool を写し、DB を使う Node のプロジェクトには sql を足す                       |
+| [ADR-0041](0041-ide-and-shell-bridge.md)             | IDE のファイルとシェルの同期は WebContainers の fs を正とし、WebContainers とシェルの間は HTTP の要求だけを中継する          |
+| [ADR-0042](0042-webcontainers-license.md)            | 広告とスポンサーを入れず、StackBlitz に問い合わせずに WebContainers を使う                                                   |
+| [ADR-0043](0043-no-input-zoom-on-ios.md)             | iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める                                 |
 
-## 挿絵とトップの演出
+## キャンバスとスライド
 
-| ADR                                                    | 題                                                                                                   |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| [ADR-0026](0026-sumi-gate-and-garden-on-top.md)        | トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く                         |
-| [ADR-0027](0027-garden-by-season-and-time.md)          | トップの庭の絵を、訪問者の端末の日付と時刻で、季節と時間帯ごとに変える                               |
-| [ADR-0065](0065-site-header-with-sign-logo.md)         | 全てのページに、イントロの署名をロゴにしたヘッダーを置き、ナビに記事とプレイグラウンドを並べる       |
-| [ADR-0078](0078-top-lighthouse-gpu-and-throttling.md)  | トップの Lighthouse の合否を、Metal の GPU と simulate のスロットリングで 5 回測った中央値で判定する |
-| [ADR-0080](0080-ink-gate-svg-loaded-on-first-visit.md) | 墨の絵と署名の SVG を、トップの HTML に入れず、最初の訪問のときだけ読み込む                          |
-| [ADR-0082](0082-ink-background-as-css-mask.md)         | トップと記事とプレイグラウンドの一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く            |
+| ADR                                                  | 題                                                                                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-0026](0026-canvas-tools.md)                     | キャンバスを、構成図の draw.io の Embed Mode と、手描きの図の Excalidraw の、別のパスの 2 つのツールにする                                  |
+| [ADR-0027](0027-canvas-figures-in-articles.md)       | 記事の図は、元データ入りの SVG を content/figures/ に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前だけを渡す |
+| [ADR-0028](0028-figures-package.md)                  | 図の名前の規則と、ファイルと URL のパスの形を packages/figures に置く                                                                       |
+| [ADR-0029](0029-slides-editor-with-marp.md)          | スライドのエディタを Marp で作り、テーマの CSS からトークンの CSS 変数を参照する                                                            |
+| [ADR-0030](0030-published-slides-as-static-pages.md) | 公開するスライドを、ビルドのときに静的な HTML にして /slides/<slug> に置き、記事には iframe で埋め込む                                      |
+| [ADR-0031](0031-slides-pager.md)                     | 公開するスライドのページ送りを下の帯に置き、JavaScript が有効なときに全画面の表示とスワイプでの操作を足す                                   |
+| [ADR-0032](0032-slides-package.md)                   | スライドのテーマ、テンプレート、Marp の設定、ページを組み立てる関数を packages/slides に置く                                                |
+| [ADR-0033](0033-named-documents-per-tool.md)         | キャンバスとスライドのエディタは、ツールごとに名前を付けた複数の図とスライドを IndexedDB に保存する                                         |
+| [ADR-0034](0034-document-records-in-two-stores.md)   | 図とスライドを、一覧に出す値と中身の 2 つの object store に分け、訪問者のファイルと別のデータベースに保存する                               |
+| [ADR-0039](0039-third-party-assets-in-figures.md)    | `content/figures/` の図に入る第三者のアイコンと書体を、MIT License の対象から外す                                                           |
 
-## 実行環境とプレイグラウンド
+## AI のエージェントからの操作
 
-| ADR                                                             | 題                                                                                                                                                                                                    |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ADR-0033](0033-webcontainers-for-node.md)                      | Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける                                                                                                               |
-| [ADR-0034](0034-playground-origin-and-embedding.md)             | cross-origin isolation のヘッダを、プレイグラウンドのコードの実行環境のパスと、それを埋め込む記事の URL にだけ返す                                                                                    |
-| [ADR-0039](0039-canvas-drawio-and-excalidraw.md)                | キャンバスは、構成図を draw.io の Embed Mode で、手描きの図を Excalidraw で、別のパスのツールとして提供する                                                                                           |
-| [ADR-0040](0040-canvas-figures-in-articles.md)                  | 記事に埋め込むキャンバスの図は、元データ入りの SVG を `content/figures/` に置いて画像の記法で指し、ビルドのときにインラインにし、キャンバスには図の名前を渡す                                         |
-| [ADR-0041](0041-slides-editor-with-marp.md)                     | スライドのエディタは Marp で作り、テーマの CSS からトークンの CSS 変数を参照する                                                                                                                      |
-| [ADR-0042](0042-published-slides-as-static-pages.md)            | 公開するスライドは、ビルドのときに静的な HTML にして `/slides/<slug>` に置き、記事には iframe で埋め込む                                                                                              |
-| [ADR-0043](0043-multiple-named-documents-per-tool.md)           | キャンバスとスライドのエディタは、ツールごとに、名前を付けた複数の図とスライドを IndexedDB に保存する                                                                                                 |
-| [ADR-0044](0044-ai-operations-with-webmcp.md)                   | AI のエージェントからの操作は、WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする                                                                                                |
-| [ADR-0045](0045-ai-operations-permission-and-confirmation.md)   | AI のエージェントからの操作は、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す                                                                  |
-| [ADR-0046](0046-playground-code-screen-and-urls.md)             | プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ                                                             |
-| [ADR-0047](0047-react-compiler-in-playground.md)                | React Compiler を、`apps/playground` にだけ入れる                                                                                                                                                     |
-| [ADR-0048](0048-runtime-interfaces-and-bridges.md)              | 実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する                                                                                                 |
-| [ADR-0049](0049-playground-projects-from-articles.md)           | 記事の埋め込みの初期ファイルと設定を、`apps/web` のビルドが JSON にし、ツールのページが埋め込みの ID で読む                                                                                           |
-| [ADR-0052](0052-runtime-files-outside-workdir.md)               | 実行環境が追加するファイルを、訪問者の作業ディレクトリの外に置き、preload を `NODE_OPTIONS` で渡す                                                                                                    |
-| [ADR-0053](0053-pglite-database-in-playground.md)               | DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する                                                                                   |
-| [ADR-0054](0054-record-http-and-console-with-prefixed-lines.md) | HTTP の流れとコンソールを preload とプレビューのスクリプトで記録し、記録の行は端末に出さない                                                                                                          |
-| [ADR-0057](0057-document-records-in-two-object-stores.md)       | 図とスライドは、一覧に出す値と中身を 2 つの object store に分けて、訪問者のファイルと別のデータベースに保存する                                                                                       |
-| [ADR-0058](0058-slides-package-for-themes-and-pages.md)         | スライドのテーマ、テンプレート、Marp の設定、ページを組み立てる関数を、`packages/slides` に置く                                                                                                       |
-| [ADR-0059](0059-slides-pager-fullscreen-and-swipe.md)           | 公開するスライドのページ送りを下の帯に置き、JavaScript が有効なときに全画面の表示とスワイプでの操作を足す                                                                                             |
-| [ADR-0076](0076-node-runtime-boot-commands-and-restart.md)      | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する |
-| [ADR-0077](0077-save-visitor-files.md)                          | 訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける                                              |
-| [ADR-0085](0085-go-with-compiler-wasm.md)                       | Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす                                                                   |
-| [ADR-0086](0086-shell-pane-with-unkernel-and-fetch-routes.md)   | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP をページの fetch と、許したホストだけを取りに行く Worker で通す                                                       |
-| [ADR-0089](0089-embed-runtimes-for-database-node.md)            | 記事の iframe の `runtimes` に埋め込みの設定の `tool` を写し、DB を使う Node のプロジェクトには `sql` を足す                                                                                          |
-| [ADR-0090](0090-pglite-load-timing.md)                          | PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む                                                                                    |
-
-## ADR の間の依存
-
-矢印は、ADR から、その ADR の Context が前提にした ADR へ向く。
-
-```mermaid
-flowchart TB
-  subgraph site["サイトの構成と描画"]
-    A0001["ADR-0001"]
-    A0002["ADR-0002"]
-    A0008["ADR-0008"]
-    A0016["ADR-0016"]
-    A0029["ADR-0029"]
-    A0030["ADR-0030"]
-    A0088["ADR-0088"]
-  end
-  subgraph tools["開発のツール"]
-    A0003["ADR-0003"]
-    A0007["ADR-0007"]
-    A0017["ADR-0017"]
-  end
-  subgraph infra["配信の基盤"]
-    A0005["ADR-0005"]
-    A0031["ADR-0031"]
-    A0084["ADR-0084"]
-    A0087["ADR-0087"]
-  end
-  subgraph design["書体、トークン、コンポーネント"]
-    A0075["ADR-0075"]
-    A0055["ADR-0055"]
-    A0024["ADR-0024"]
-    A0028["ADR-0028"]
-    A0061["ADR-0061"]
-    A0021["ADR-0021"]
-    A0022["ADR-0022"]
-    A0062["ADR-0062"]
-    A0079["ADR-0079"]
-    A0068["ADR-0068"]
-    A0071["ADR-0071"]
-    A0072["ADR-0072"]
-    A0091["ADR-0091"]
-    A0083["ADR-0083"]
-  end
-  subgraph top["挿絵とトップの演出"]
-    A0026["ADR-0026"]
-    A0027["ADR-0027"]
-    A0065["ADR-0065"]
-    A0078["ADR-0078"]
-    A0080["ADR-0080"]
-    A0082["ADR-0082"]
-  end
-  subgraph runtime["実行環境とプレイグラウンド"]
-    A0033["ADR-0033"]
-    A0034["ADR-0034"]
-    A0039["ADR-0039"]
-    A0040["ADR-0040"]
-    A0041["ADR-0041"]
-    A0042["ADR-0042"]
-    A0043["ADR-0043"]
-    A0044["ADR-0044"]
-    A0045["ADR-0045"]
-    A0046["ADR-0046"]
-    A0047["ADR-0047"]
-    A0048["ADR-0048"]
-    A0049["ADR-0049"]
-    A0052["ADR-0052"]
-    A0053["ADR-0053"]
-    A0054["ADR-0054"]
-    A0057["ADR-0057"]
-    A0058["ADR-0058"]
-    A0059["ADR-0059"]
-    A0076["ADR-0076"]
-    A0077["ADR-0077"]
-    A0085["ADR-0085"]
-    A0086["ADR-0086"]
-    A0089["ADR-0089"]
-    A0090["ADR-0090"]
-  end
-  A0002 --> A0001
-  A0016 --> A0030
-  A0029 --> A0021
-  A0029 --> A0024
-  A0029 --> A0003
-  A0029 --> A0002
-  A0029 --> A0017
-  A0088 --> A0029
-  A0088 --> A0031
-  A0088 --> A0046
-  A0088 --> A0003
-  A0030 --> A0026
-  A0030 --> A0002
-  A0030 --> A0016
-  A0003 --> A0002
-  A0007 --> A0017
-  A0031 --> A0005
-  A0031 --> A0008
-  A0087 --> A0031
-  A0087 --> A0029
-  A0087 --> A0021
-  A0087 --> A0005
-  A0087 --> A0001
-  A0087 --> A0084
-  A0084 --> A0031
-  A0084 --> A0005
-  A0075 --> A0034
-  A0055 --> A0029
-  A0055 --> A0024
-  A0024 --> A0055
-  A0024 --> A0075
-  A0028 --> A0024
-  A0028 --> A0026
-  A0061 --> A0028
-  A0022 --> A0024
-  A0062 --> A0024
-  A0062 --> A0028
-  A0079 --> A0061
-  A0079 --> A0062
-  A0068 --> A0028
-  A0071 --> A0062
-  A0071 --> A0034
-  A0072 --> A0024
-  A0072 --> A0062
-  A0091 --> A0024
-  A0091 --> A0028
-  A0091 --> A0062
-  A0091 --> A0061
-  A0091 --> A0079
-  A0091 --> A0072
-  A0083 --> A0024
-  A0083 --> A0028
-  A0083 --> A0091
-  A0026 --> A0024
-  A0027 --> A0026
-  A0065 --> A0026
-  A0065 --> A0031
-  A0065 --> A0030
-  A0065 --> A0028
-  A0078 --> A0026
-  A0078 --> A0075
-  A0080 --> A0026
-  A0080 --> A0078
-  A0082 --> A0026
-  A0082 --> A0028
-  A0082 --> A0080
-  A0082 --> A0078
-  A0033 --> A0008
-  A0033 --> A0030
-  A0034 --> A0033
-  A0034 --> A0031
-  A0034 --> A0030
-  A0034 --> A0005
-  A0085 --> A0008
-  A0085 --> A0033
-  A0085 --> A0034
-  A0085 --> A0045
-  A0085 --> A0031
-  A0039 --> A0031
-  A0039 --> A0034
-  A0040 --> A0030
-  A0040 --> A0016
-  A0040 --> A0039
-  A0040 --> A0031
-  A0040 --> A0043
-  A0040 --> A0042
-  A0040 --> A0049
-  A0041 --> A0031
-  A0041 --> A0024
-  A0041 --> A0022
-  A0042 --> A0030
-  A0042 --> A0041
-  A0042 --> A0034
-  A0043 --> A0031
-  A0043 --> A0039
-  A0043 --> A0041
-  A0043 --> A0040
-  A0044 --> A0034
-  A0044 --> A0033
-  A0044 --> A0039
-  A0044 --> A0041
-  A0044 --> A0085
-  A0044 --> A0053
-  A0044 --> A0077
-  A0045 --> A0044
-  A0045 --> A0008
-  A0045 --> A0031
-  A0045 --> A0034
-  A0045 --> A0053
-  A0045 --> A0077
-  A0045 --> A0085
-  A0046 --> A0031
-  A0046 --> A0034
-  A0046 --> A0045
-  A0046 --> A0049
-  A0046 --> A0085
-  A0046 --> A0086
-  A0047 --> A0046
-  A0048 --> A0033
-  A0048 --> A0054
-  A0048 --> A0085
-  A0048 --> A0046
-  A0048 --> A0086
-  A0049 --> A0030
-  A0049 --> A0031
-  A0049 --> A0034
-  A0049 --> A0046
-  A0049 --> A0040
-  A0052 --> A0033
-  A0052 --> A0054
-  A0052 --> A0077
-  A0052 --> A0076
-  A0053 --> A0030
-  A0053 --> A0033
-  A0053 --> A0034
-  A0053 --> A0054
-  A0053 --> A0046
-  A0053 --> A0048
-  A0053 --> A0049
-  A0053 --> A0076
-  A0053 --> A0052
-  A0053 --> A0045
-  A0054 --> A0033
-  A0054 --> A0021
-  A0057 --> A0043
-  A0057 --> A0039
-  A0057 --> A0041
-  A0057 --> A0077
-  A0057 --> A0048
-  A0057 --> A0040
-  A0058 --> A0041
-  A0058 --> A0042
-  A0058 --> A0046
-  A0058 --> A0048
-  A0058 --> A0021
-  A0059 --> A0042
-  A0059 --> A0028
-  A0076 --> A0031
-  A0076 --> A0033
-  A0076 --> A0034
-  A0076 --> A0045
-  A0076 --> A0049
-  A0076 --> A0077
-  A0077 --> A0031
-  A0077 --> A0043
-  A0077 --> A0049
-  A0077 --> A0046
-  A0077 --> A0033
-  A0077 --> A0076
-  A0077 --> A0052
-  A0086 --> A0008
-  A0086 --> A0033
-  A0086 --> A0031
-  A0089 --> A0046
-  A0089 --> A0049
-  A0089 --> A0053
-  A0090 --> A0046
-  A0090 --> A0053
-  A0090 --> A0089
-  A0090 --> A0045
-```
-
-依存の無い ADR（ADR-0011）は、図に描かない。
-
-## 番号の対応
-
-コミット、issue、pull request に書いた番号から、その判断を今決めている ADR を探すための表。
-番号を振り直したことがあるので、同じ番号が 2 つの判断を指すことがある。
-
-消した ADR の番号は、次のとおり。
-
-| 消した番号 | 判断                                                                                                                                                         | 今の ADR                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| ADR-0004   | 和文に静的 2 ウェイトの Zen Old Mincho を採り、可変フォントを使わず self-host する                                                                           | ADR-0075                                                                   |
-| ADR-0006   | 手を動かす場所を 4 つに分け、cross-origin isolation を `/playground/*` に限定する                                                                            | ADR-0030（cross-origin isolation を返す範囲は ADR-0031）                   |
-| ADR-0009   | サイトを about / blog / playground の 3 つのセクションに分け、playground を collection にする                                                                | ADR-0030                                                                   |
-| ADR-0010   | Tailwind CSS v4 を CSS スタイリングの基盤にし、コンポーネントの CSS を utility へ移す                                                                        | ADR-0055                                                                   |
-| ADR-0012   | 本文の検索を、一覧の 3 ページに dialog として置く                                                                                                            | ADR-0030                                                                   |
-| ADR-0013   | DB を使うハンズオンは、Postgres のプランナの出力を見せるために PGlite をデフォルトにする                                                                     | ADR-0030                                                                   |
-| ADR-0014   | ハンズオンのページは、手順の切り替えを React の外に置き、island どうしを CustomEvent でつなぐ                                                                | ADR-0030                                                                   |
-| ADR-0015   | ハンズオンの手順の画面へのまとめを、remark ではなく rehype のプラグインに置く                                                                                | ADR-0030                                                                   |
-| ADR-0018   | playground を `playgrounds/` の直下のディレクトリで分類し、URL をファイルのパスにする                                                                        | ADR-0030                                                                   |
-| ADR-0019   | 欧文の書体に、x-height と線の太さが和文に近い STIX Two Text を使う                                                                                           | ADR-0075                                                                   |
-| ADR-0020   | トークンを、DADS の値をコピーしたプリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、ライトとダークをセマンティックトークンで切り替える | ADR-0024                                                                   |
-| ADR-0023   | 個性として和の感じを残し、見出しを明朝にし、主の色を緑にする                                                                                                 | ADR-0075（主の色は ADR-0024）                                              |
-| ADR-0025   | 挿絵を、トークンの色で描く版画風の図柄に作り替える                                                                                                           | ADR-0026                                                                   |
-| ADR-0032   | ドキュメントサイトを Zensical でビルドし、custom domain だけで配信する                                                                                       | ADR-0087                                                                   |
-| ADR-0035   | HTTP の流れとコンソールを、実行環境の中の Node の preload とプレビューのスクリプトで記録する                                                                 | ADR-0054                                                                   |
-| ADR-0036   | DB の記事は PGlite を単体で動かし、Node から同じ DB を使う記事は、実行環境の中の PGlite を HTTP で使う                                                       | ADR-0053                                                                   |
-| ADR-0037   | Go のコードを、Yaegi のインタプリタの WASM で動かす                                                                                                          | ADR-0085（AI の操作で読み込む時期は ADR-0063）                             |
-| ADR-0038   | DB の記事は PGlite を使い、Node のコードからは、実行環境の中の PGlite に Unix ドメインソケットで `pg` から接続する                                           | ADR-0053                                                                   |
-| ADR-0050   | 訪問者のファイルを、埋め込みの ID ごとに、IndexedDB に保存する                                                                                               | ADR-0077                                                                   |
-| ADR-0051   | Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かす                                              | ADR-0076                                                                   |
-| ADR-0056   | 記事の図を `content/figures/` に置いて画像の記法で指し、`/figures/` で配り、キャンバスには図の名前を渡す                                                     | ADR-0040（開いた図を保存する時点は ADR-0043）                              |
-| ADR-0060   | フォーカスの色を、DADS の値で持つ                                                                                                                            | ADR-0061                                                                   |
-| ADR-0064   | Yaegi で動かす Go のコードの HTTP のリクエストは、Web Worker と同じ origin へのものだけを通す                                                                | ADR-0085                                                                   |
-| ADR-0066   | コードを動かす画面の詰めたペイン、木の行の中の名前の欄、`SplitPane` の仕切りで、フォーカスの輪を要素の内側に引く                                             | ADR-0079                                                                   |
-| ADR-0067   | コードを動かす画面の詰めたペインの文字のトークンを 4 つにし、13px の等幅の行高に DADS に無い値を使う                                                         | ADR-0062                                                                   |
-| ADR-0069   | Node の実行環境を起動し直すときに、作業ディレクトリを読めなければ、前に起動したときのファイルで起動する                                                      | ADR-0076                                                                   |
-| ADR-0070   | Node の実行環境は、シークレットのファイル、ビルドの出力、`.git`、リンクを保存せず、保存に上限を付ける                                                        | ADR-0077                                                                   |
-| ADR-0074   | 詰めた木の行の中の名前の欄に内側の輪を引き、欄の行には輪を引かない                                                                                           | ADR-0079                                                                   |
-| ADR-0073   | コードを動かす画面を、地の上に角の丸い紙の面を重ねる見た目にし、面の角を 6〜14px で丸める                                                                    | ADR-0091（仕切りの押せる幅は ADR-0062、仕切りのフォーカスの輪は ADR-0079） |
-
-番号を振り直す前の番号は、次のとおり。
-
-| 旧番号   | 判断                                                                                                 | 今の ADR |
-| -------- | ---------------------------------------------------------------------------------------------------- | -------- |
-| ADR-0023 | 挿絵を、トークンの色で描く版画風の図柄に作り替える                                                   | ADR-0026 |
-| ADR-0024 | フォーカスの色を、DADS の値で持つ                                                                    | ADR-0061 |
-| ADR-0066 | コードを動かす画面の詰めたペインの文字のトークンを 4 つにし、13px の等幅の行高に DADS に無い値を使う | ADR-0062 |
-
-ファイルを残したまま、判断の一部をほかの ADR に移した ADR は、次のとおり。
-
-| 番号     | 移した判断                                                                                     | 今の ADR |
-| -------- | ---------------------------------------------------------------------------------------------- | -------- |
-| ADR-0026 | 墨の絵と署名の SVG を HTML に置く                                                              | ADR-0080 |
-| ADR-0026 | ふつうのページの帯に、止まった水墨の絵を置く（画面全体に薄墨の背景を敷くことにした）           | ADR-0082 |
-| ADR-0026 | 記事の一覧の冒頭に、版画風の挿絵を置く（置かないことにした）                                   | ADR-0082 |
-| ADR-0028 | 位置を動かさない規則の例外を、トップの庭だけに保つ                                             | ADR-0082 |
-| ADR-0028 | カタログの例を、記事の一覧の冒頭に置く（置かないことにした）                                   | ADR-0082 |
-| ADR-0080 | ふつうのページには、墨の絵を置かない（画面全体に薄墨の背景を敷くことにした）                   | ADR-0082 |
-| ADR-0071 | 触る端末では、押せる領域を 44×44 CSS px 以上にする                                             | ADR-0062 |
-| ADR-0005 | 本番の Worker の deploy workflow を、切り替えまで手で起動したときだけ動かす                    | ADR-0084 |
-| ADR-0031 | 切り替えまでのプレビューの Worker と、本番の Worker の手動の deploy                            | ADR-0084 |
-| ADR-0021 | カタログを、サイトと別の Worker に置き、`design.fukuemon.dev` で公開する                       | ADR-0087 |
-| ADR-0031 | `design.fukuemon.dev` に、カタログを置く                                                       | ADR-0087 |
-| ADR-0085 | プレビューから Go のサーバーへのリクエストを、WebContainers の中の受け口とページで中継する     | ADR-0048 |
-| ADR-0049 | 記事の iframe の URL のパス（`/node/?project=…`）                                              | ADR-0046 |
-| ADR-0031 | 1 つのページに、複数のツールを置かない                                                         | ADR-0046 |
-| ADR-0086 | IDE のファイルとシェルを 9p で同期し、WebContainers とシェルの間を HTTP で中継する             | ADR-0048 |
-| ADR-0029 | E2E を `packages/e2e` に置く（開くアプリの `apps/<アプリ>/e2e` に置くことにした）              | ADR-0088 |
-| ADR-0046 | 記事の iframe の URL の `runtimes` の組み方                                                    | ADR-0089 |
-| ADR-0053 | PGlite を読み込む時期（Node の実行環境と一緒のページでは、開いたときに読み込まないことにした） | ADR-0090 |
+| ADR                                                    | 題                                                                                                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [ADR-0035](0035-ai-operations-with-webmcp.md)          | AI のエージェントからの操作を WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする                                |
+| [ADR-0036](0036-ai-operations-permission.md)           | AI のエージェントからの操作を、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す |
+| [ADR-0037](0037-ai-operations-for-sql-and-go.md)       | AI のエージェントの SQL の操作は入力欄の SQL と結果の表を変えず、Go の操作は今のファイルを実行する                                   |
+| [ADR-0040](0040-ai-operations-without-confirmation.md) | AI のエージェントの、コマンド、SQL、Go を実行する操作とファイルを書く操作は、確認なしで実行する                                      |

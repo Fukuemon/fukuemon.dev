@@ -56,7 +56,7 @@ const removeNode = (nodes: readonly TreeNode[], id: string): TreeNode[] =>
 
 /**
  * ファイルのツリー、エディタ、端末、プレビュー、HTTP の流れ、コンソールを、間を空けずに並べた画面。幅 48rem 未満では、領域を縦に積む。
- * 領域の角を丸めず、1px の間から地の色を見せて仕切る。列の高さがそろわない所には地が見える（docs/adr/0091-flush-panes-in-playground.md）。
+ * 領域の角を丸めず、1px の間から地の色を見せて仕切る。列の高さがそろわない所には地が見える（apps/playground/adr/0011-flush-panes.md）。
  */
 function Playground({
   exchanges,

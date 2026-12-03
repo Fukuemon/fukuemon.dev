@@ -1,8 +1,8 @@
 name: Deploy Playground
 
-# apps/playground を play.fukuemon.dev の Worker へ配信する (ADR-0031、ADR-0046)。
+# apps/playground を play.fukuemon.dev の Worker へ配信する (ADR-0014、apps/playground の ADR-0002)。
 # develop で check workflow が通るたびに出す。
-# 手動の起動は、初回の配信と出し直しに使う。custom domain は Terraform の管轄で、この workflow は触らない (ADR-0005)。
+# 手動の起動は、初回の配信と出し直しに使う。custom domain は Terraform の管轄で、この workflow は触らない (ADR-0011)。
 on:
   workflow_run:
     workflows: [Check]

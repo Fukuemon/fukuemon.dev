@@ -58,7 +58,7 @@ export type TreeViewProps = {
   onRequestRename?: (id: string) => void;
   /** 渡すと、項目で Delete のキーを押したときに呼ぶ。削除の確認を開くための入口で、項目には `aria-keyshortcuts` で示す。 */
   onRequestDelete?: (id: string) => void;
-  /** compact は、項目の高さを 24px 以上にし、触る端末（pointer: coarse）では 44px にする（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）。コードを動かす画面の木に使い、文字は textSize で選ぶ。 */
+  /** compact は、項目の高さを 24px 以上にし、触る端末（pointer: coarse）では 44px にする（docs/adr/0043-no-input-zoom-on-ios.md）。コードを動かす画面の木に使い、文字は textSize で選ぶ。 */
   density?: "default" | "compact";
   /**
    * density が compact のときの文字。compact は 12px（コンソールの値の木）、body-compact は 13px（ファイルの木）にする。

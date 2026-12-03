@@ -1,5 +1,5 @@
 /** 値が変わったことを知らせ、今の値を返す。画面は useSyncExternalStore で読む。getSnapshot は、値が変わるまで同じ参照を返す。 */
-// similarity-ignore: @fukuemon/sql-runtime の Store と同じ形。実行環境の package は、互いに依存しない (ADR-0048)
+// similarity-ignore: @fukuemon/sql-runtime の Store と同じ形。実行環境の package は、互いに依存しない (ルートの ADR-0018)
 export type Store<T> = {
   subscribe: (onChange: () => void) => () => void;
   getSnapshot: () => T;

@@ -62,14 +62,12 @@ Why not のコメントには、該当する ADR へのリンクを 1 行添え�
 ### ADR
 
 ADR の書き方は、スキル write-design-docs に従う。
-次の規則は、このリポジトリの規則で、スキルの規則より優先する。
+テンプレートは [docs/adr/template.md](../docs/adr/template.md) に、今有効な ADR は [索引](../docs/adr/index.md) にある。
+次の規則は、このリポジトリの規則である。
 
-- 承認した ADR の決定が変わったときは、新しい ADR で置き換える方式で直す。
-- 置き換えた ADR は、ファイルを消す。Status に置き換えたことを書いて、ファイルと索引の行を残す形にしない。消した ADR の本文は、Git の履歴で読める。
-- 複数の ADR を 1 本にまとめるときは、新しい番号を取らない。まとめる ADR のうち、まとめた後の関心を題が表す ADR にまとめ、ほかの ADR は消す。
-- 番号は振り直さない。消した ADR の番号は欠番にする。ほかの文書とコードのコメントが、番号で ADR を指すためである。
-- ADR を消したときは、[索引](../docs/adr/index.md#番号の対応) の「番号の対応」に、消した番号、判断、その判断を今決めている ADR の行を足す。コミット、issue、pull request に書いた番号から、今の ADR を探すためである。
-- ADR のファイルを残したまま、判断の一部をほかの ADR に移したときは、索引の「番号の対応」の、判断の一部を移した ADR の表に、判断を移した ADR の番号、移した判断、その判断を今決めている ADR の行を足す。
+- ADR の決定が変わったときは、新しい ADR を書いて古い ADR のファイルを消す。消した ADR の本文は、Git の履歴で読める。
+- ADR を消したときは、番号を振り直す。消した ADR より後の ADR の番号を、消した本数の分だけ詰め、番号を変えた ADR を指す参照を同じ pull request で直す。
+- 番号を変えた pull request の本文に、旧番号と新番号の対応を書く。コミット、issue、pull request に書いた旧番号から、今の ADR を探すためである。
 
 ### 記事の本文
 
@@ -103,16 +101,16 @@ ADR の書き方は、スキル write-design-docs に従う。
     実行環境が、接続先を環境変数（`PGHOST`、`PGUSER`、`PGDATABASE`、`DATABASE_URL`）で渡す。
     `host: "localhost"` と `port: 5432` では接続できない。
     実行環境は、TCP で待ち受けないためである。
-  - ADR-0053: [Node のコードから DB に接続する記事](../docs/adr/0053-pglite-database-in-playground.md#2-node-のコードから-db-に接続する)
+  - ADR-0020: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../docs/adr/0020-shared-pglite.md)
   - Node の実行環境を埋め込む記事には、別の origin の画像と埋め込み（`img`、`iframe`、`video` など）を置かない。SQL と Go のツールも置かない。
     記事には `COEP: require-corp` を返すので、ブラウザがそれらを読み込まないためである。置くと、ビルドが失敗する。
-  - ADR-0034: [記事への埋め込み](../docs/adr/0034-playground-origin-and-embedding.md#3-記事への埋め込み)
+  - ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../docs/adr/0016-cross-origin-isolation-scope.md)
 
 - 図は `mermaid` のコードフェンスで書き、色を指定しない。
   - `style` や `classDef` で色を書くと、暗い地で読めなくなる。
   - 図は、ビルドのときに Pele で SVG になる。Pele が対応しない記法を書くと、ビルドが失敗する。
   - 図の中の画像（`img`）は描かない。外部の画像を描くと、読者のブラウザが第三者のホストへ取りに行くためである。図の中のリンク（`click`）は描く。
-  - ADR-0016: [mermaid を Pele で描く](../docs/adr/0016-render-mermaid-with-pele.md)
+  - apps/web の ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../apps/web/adr/0003-mermaid-with-pele.md)
 - コードは、言語の名前を付けたコードフェンスで書く。ファイルの名前を出すときは、フェンスに `title="<ファイルの名前>"` を書く。
 - 段落は、1 文を 1 行に書く。
   - 行の終わりが和文の約物（`。` や `、` など）のときと、改行の前後がどちらも和文の字のときは、ビルドのときに `apps/web/src/lib/rehype-ja-linebreak.ts` が改行を消す。
@@ -125,13 +123,13 @@ ADR の書き方は、スキル write-design-docs に従う。
 `packages/ui` のコンポーネントと、`packages/ui` で組む画面は、[packages/ui/DESIGN.md](../packages/ui/DESIGN.md) と、そこから指す 3 つの文書の規則に従う。  
 このセクションには、`apps/web` のスタイリングの規則のうち、`packages/ui` の文書に無いものを書く。
 
-トークンの層は [デザインシステム（packages/ui）の Design Doc の「トークンの層」](../packages/ui/DesignDoc.md#トークンの層) に、層の順は [ADR-0055](../docs/adr/0055-tailwind-preflight-and-theme-from-ui.md#1-preflight-を読む) にある。
+トークンの層は [デザインシステム（packages/ui）の Design Doc の「トークンの層」](../packages/ui/DesignDoc.md#トークンの層) に、層の順は [ADR-0024](../docs/adr/0024-tailwind-and-theme-from-ui.md) にある。
 
 ### サイトの共通の CSS
 
 - サイトの共通の CSS は `apps/web/src/styles/site.css` に置き、`layouts/SiteLayout.astro` が読み込む。
 - `site.css` は、`@import "tailwindcss"` で preflight を読み、`@fukuemon/ui` の `fonts.css`、`theme.css`、`sources.css` を読む。読み込みの並びは、`sources.css` のほかは、カタログの `preview.css` と同じ形にする。
-  - ADR-0055: [サイトの共通の CSS で Tailwind CSS の preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/0055-tailwind-preflight-and-theme-from-ui.md)
+  - ADR-0024: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/0024-tailwind-and-theme-from-ui.md)
 - 記事の本文の要素のスタイリングは、`site.css` の `.prose` に置く。Markdown から出る要素には class が付かないので、要素のセレクタで指定する。
 - 本文の表と図は、`apps/web/src/lib/rehype-scroll-box.ts` が、横に送れるフォーカスできる枠で包む。縮めて本文の幅に収めると、表の列が潰れ、図の文字が 14px より小さくなるためである。
   - Markdown の表には `caption` を書けないので、記事の表は、`packages/ui` の `Table` と違い、題を持たない。
@@ -139,7 +137,7 @@ ADR の書き方は、スキル write-design-docs に従う。
 - コードブロックは、Expressive Code が描く `pre` を横に送る。`site.css` の `.prose .expressive-code pre` に `scroll-fade-end` を付ける。
   - `pre` の背景は `surface` ではなく `code-surface` なので、`scroll-fade-code` を並べて付け、薄い色を `code-surface` の色にする。
 - `site.css` は、Pele の CSS 変数（`--pele-fg` など）にトークンを割り当てて、Pele が描いた図の色を決める。
-  - ADR-0016: [mermaid を Pele で描く](../docs/adr/0016-render-mermaid-with-pele.md)
+  - apps/web の ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../apps/web/adr/0003-mermaid-with-pele.md)
 - `@theme static` を書かない。トークンの値は、`packages/ui` の `primitive.css` と `semantic.css` が、`:root` のカスタムプロパティとして出力する。
 - `packages/ui` のコンポーネントのクラスは、`@fukuemon/ui/sources.css` の `@source` が、Tailwind CSS の走査の対象に足す。Tailwind CSS は `node_modules` の下を走査しないためである。story、文書、テストは対象から外す。
 - 本文は `SiteLayout.astro` の `<main>` に置く。スキップリンクは置かず、`<main>` のランドマークと `<h1>` で WCAG 2.4.1 を満たす。
@@ -253,7 +251,7 @@ React の誤りのうち、lint で止まるものは Oxlint の規則に任せ�
   - `.textlintrc.screens.json` の規則は、`.textlintrc.json` の写しである。ルートの設定の規則か `allows` を変えたら、画面仕様書用の設定も同じに変える。
 - 文書の textlint は、ai-words-ja の `門` を指摘しない（`allows`）。
   - トップの庭へ入るところに建つ建物（腕木門）を指す語で、比喩ではない。
-  - 承認した ADR-0026 の題と、PRD の性能の要求の行にあり、言い換えると承認した文が変わる。
+  - apps/web の ADR-0006 の題と、PRD の性能の要求の行にあり、言い換えると決めた文が変わる。
   - 比喩として使う `門` も通るので、レビューで見る。
 - react-doctor は、`check` で基点のブランチとの差分だけを見る（`--scope changed`）。既存の指摘は残っているので、新しく増えた指摘だけを止める。
 - Oxlint は、`packages/ui/.storybook/` の `react/rules-of-hooks` と `react/exhaustive-deps` を見ない。

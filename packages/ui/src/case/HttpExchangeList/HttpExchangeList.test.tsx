@@ -34,7 +34,7 @@ describe("HttpExchangeList", () => {
     );
   });
 
-  it("行は 24 px 以上の高さで押せ、メソッドと URL を 13 px、者を 12 px で書き、押した行を選ぶ（ADR-0062）", async () => {
+  it("行は 24 px 以上の高さで押せ、メソッドと URL を 13 px、者を 12 px で書き、押した行を選ぶ（apps/playground の ADR-0009）", async () => {
     render(<Default />);
     for (const row of rows()) {
       expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
@@ -96,7 +96,7 @@ describe("HttpExchangeList", () => {
     },
   );
 
-  it("行のフォーカスの輪は、行の内側に引く（ADR-0079）", async () => {
+  it("行のフォーカスの輪は、行の内側に引く（ADR-0007）", async () => {
     render(<Default />);
     await userEvent.tab();
     const focused = document.activeElement as Element;

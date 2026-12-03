@@ -72,7 +72,7 @@
     @apply block h-160 w-full;
   }
 
-  /* Pele の SVG の色を、Pele の変数からトークンへ対応させる。1 枚の SVG のままライトとダークを切り替える (ADR-0016) */
+  /* Pele の SVG の色を、Pele の変数からトークンへ対応させる。1 枚の SVG のままライトとダークを切り替える (ADR-0003) */
   .prose svg.pele {
     --pele-bg: var(--color-surface);
     --pele-fg: var(--color-text);
@@ -82,7 +82,7 @@
     --pele-surface-alt: var(--color-surface);
     --pele-border: var(--color-border-field);
     --pele-accent: var(--color-primary);
-    /* 角を丸めるのは操作できる要素と重なる面だけで、図の箱は罫で示す (ADR-0028) */
+    /* 角を丸めるのは操作できる要素と重なる面だけで、図の箱は罫で示す (packages/ui の ADR-0004) */
     --pele-radius: 0;
     @apply block;
     /* Pele は SVG の style に max-width: 100% を書き、列に合わせて文字ごと縮める。!important でないと style に勝てない */

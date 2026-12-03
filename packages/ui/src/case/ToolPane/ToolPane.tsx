@@ -35,12 +35,12 @@ export type ToolPaneProps = {
 };
 
 /**
- * コードを動かす画面の 1 つの領域。操作と中身を、角を丸めない面に縦に積む。題は読み上げだけに残し、見出しの帯を出さない。隣のペインとは間を空けず、仕切りの罫で分ける（docs/adr/0091-flush-panes-in-playground.md）。
+ * コードを動かす画面の 1 つの領域。操作と中身を、角を丸めない面に縦に積む。題は読み上げだけに残し、見出しの帯を出さない。隣のペインとは間を空けず、仕切りの罫で分ける（apps/playground/adr/0011-flush-panes.md）。
  * 中身の空、読み込み中、エラーの状態を、どの領域でも同じ形で出す。
- * 文字と帯は、コードを動かす画面の密度にする（操作の行 28px、下の帯 24px と 12px。docs/adr/0062-dense-text-and-targets-in-playground.md）。
+ * 文字と帯は、コードを動かす画面の密度にする（操作の行 28px、下の帯 24px と 12px。apps/playground/adr/0009-dense-text-and-targets.md）。
  * ToolPane は高さを指定しない。中身だけをスクロールさせるときは、親を高さの決まった縦方向の flex か grid にする。
  * スクロールさせる要素は、中身として渡す側が `min-h-0 flex-1 overflow-y-auto` を付けて用意する。
- * フォーカスできるスクロールさせる要素は、`focus-ring-frame` を付けた要素の直下に 1 つだけ置く（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
+ * フォーカスできるスクロールさせる要素は、`focus-ring-frame` を付けた要素の直下に 1 つだけ置く（packages/ui/adr/0007-inset-focus-ring.md）。
  */
 export function ToolPane({
   title,
@@ -63,7 +63,7 @@ export function ToolPane({
         surface === "sidebar"
           ? "bg-surface-pane-subtle scroll-fade-pane-subtle hover-on-pane-subtle"
           : "bg-surface-pane scroll-fade-pane",
-        // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（docs/adr/0091-flush-panes-in-playground.md）
+        // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（apps/playground/adr/0011-flush-panes.md）
         "forced-colors:border",
       )}
     >

@@ -18,7 +18,7 @@ verified_commit: unverified
 ドキュメントサイトは、設計の文書（PRD、Design Doc、ADR）と、`packages/ui` の Storybook のカタログを 1 つのサイトに並べ、`docs.fukuemon.dev` から配信する。  
 運営者が、設計の文書とカタログを、ビルドしたサイトとして読めるようにするためである（[PRD の Goals](../../docs/PRD.md#goals)）。  
 サイトは誰でも開ける。  
-ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md)
+ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/0001-zensical-with-catalog.md)
 
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。  
 ビルドと初めて公開する手順は [README](README.md) にある。
@@ -71,7 +71,7 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
 - `context/` はサイトに載せない。
 - Worker は custom domain だけで開く。
   - `workers_dev` と `preview_urls` を `false` にし、`route` と `routes` を書かない。`pnpm run check:closed-urls` が、この設定と noindex を確認する。
-  - ADR-0087: [custom domain だけで配信する](../../docs/adr/0087-docs-site-with-catalog.md#2-custom-domain-だけで配信する)
+  - ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/0001-zensical-with-catalog.md)
 - 検索の結果に載せない。全てのパスに noindex を返す。
   - PRD の読み手は運営者で、draft の文書を検索に出さないためである。
 - 返すレスポンスヘッダと、その理由は [context/operations.md のレスポンスヘッダ](../../context/operations.md#レスポンスヘッダ) にある。
