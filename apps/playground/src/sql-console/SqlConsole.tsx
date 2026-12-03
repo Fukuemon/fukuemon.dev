@@ -118,7 +118,7 @@ export function SqlConsole({
         isLoading={running}
         onClick={() => void run()}
         ref={runButtonRef}
-        size={dense ? "XS" : "S"}
+        size="XS"
         variant={runVariant}
       >
         {runLabel}
@@ -158,14 +158,12 @@ export function SqlConsole({
     return (
       <DenseContext value>
         {/*
-          入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの紙の面にする（docs/adr/0073-layered-panes-and-radius-in-playground.md）。
-          入力欄は面の縁まで広げ、紙の面の中に入力欄の面を重ねない。入力欄の下の角は丸めず、余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
-          入力欄のフォーカスの輪は、呼ぶ側のペインが面の外に引く。内側に引くと、エディタの背景が輪を塗る（docs/adr/0066-inset-focus-ring-in-dense-panes.md）。
+          入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（docs/adr/0091-flush-panes-in-playground.md）。
+          入力欄は面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
+          入力欄のフォーカスの輪は、呼ぶ側のペインの包みが内側に引く。入力欄の要素に内側の輪を引くと、エディタの背景が輪を塗るためである（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
         */}
-        <div className="flex h-full min-h-0 min-w-0 flex-col rounded-pane bg-surface-pane">
-          <div className="grid h-40 min-h-0 shrink-0 short:h-32 [&>section]:rounded-b-none">
-            {editor}
-          </div>
+        <div className="flex h-full min-h-0 min-w-0 flex-col bg-surface-pane">
+          <div className="grid h-40 min-h-0 shrink-0 short:h-32">{editor}</div>
           <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 py-2">
             {runRow}
             {results}
@@ -179,9 +177,9 @@ export function SqlConsole({
       <div className="flex min-w-0 flex-col gap-4">
         <div className="grid h-96 min-h-0 has-[.cm-focused]:focus-ring">{editor}</div>
         {runRow}
-        {/* 結果は、出すものがあるときだけ、地の上の紙の面に置く（docs/adr/0073-layered-panes-and-radius-in-playground.md） */}
+        {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（docs/adr/0091-flush-panes-in-playground.md） */}
         {(progress !== undefined || database.kind === "stopped" || shown !== undefined) && (
-          <div className="min-w-0 rounded-pane bg-surface-pane p-3">{results}</div>
+          <div className="min-w-0 bg-surface-pane p-3">{results}</div>
         )}
       </div>
     );
@@ -195,13 +193,7 @@ export function SqlConsole({
             label: "入力",
             icon: EDITOR_ICON,
             content: (
-              <div
-                className={
-                  embedded
-                    ? "flex min-h-0 flex-1 flex-col gap-3 bg-surface-pane p-2"
-                    : "flex min-h-0 flex-1 flex-col gap-3 rounded-pane bg-surface-pane p-2"
-                }
-              >
+              <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface-pane p-2">
                 <div className="grid min-h-0 flex-1 has-[.cm-focused]:focus-ring">{editor}</div>
                 {runRow}
               </div>
@@ -212,13 +204,7 @@ export function SqlConsole({
             label: "結果",
             icon: RESULT_ICON,
             content: (
-              <div
-                className={
-                  embedded
-                    ? "min-h-0 flex-1 overflow-auto bg-surface-pane p-2 scroll-fade-pane"
-                    : "min-h-0 flex-1 overflow-auto rounded-pane bg-surface-pane p-2 scroll-fade-pane"
-                }
-              >
+              <div className="min-h-0 flex-1 overflow-auto bg-surface-pane p-2 scroll-fade-pane">
                 {results}
               </div>
             ),
@@ -226,7 +212,6 @@ export function SqlConsole({
         ]}
         label="ペイン"
         onSelect={(id) => setPane(id === "result" ? "result" : "input")}
-        flush={embedded}
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
       />

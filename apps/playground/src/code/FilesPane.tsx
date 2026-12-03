@@ -6,8 +6,11 @@ import { childPath, nameErrorInRuntime, projectEntries, renamedPath, toTreeNodes
 
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
-/** ファイルのツリーのペイン。実行環境のファイルの一覧を読み、作成、名前の変更、削除を実行環境に渡す。 */
-export function FilesPane() {
+/**
+ * ファイルのツリーのペイン。実行環境のファイルの一覧を読み、作成、名前の変更、削除を実行環境に渡す。
+ * sidebar のときは、面を地の色で塗る。PC の配置で、画面の左に並べるときに使う。
+ */
+export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   const { project, runtime } = useRuntime();
   const { selection, dispatch } = useSelection();
   const tree = runtime?.files.tree ?? noTree;
@@ -45,6 +48,7 @@ export function FilesPane() {
     <div className="flex min-h-0 flex-1 flex-col gap-2 [&>section]:flex-1">
       <FileTree
         items={toTreeNodes(entries)}
+        sidebar={sidebar}
         onCreate={
           files &&
           ((name, parentId) => {

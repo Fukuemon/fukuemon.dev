@@ -59,7 +59,7 @@ export function SqlResetControl({
             data-testid="playground-code-reset"
             disabled={disabled}
             onClick={() => setConfirming(true)}
-            size="S"
+            size="XS"
             variant="secondary"
           >
             初期の状態に戻す

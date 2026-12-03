@@ -21,6 +21,24 @@ import type { NodeSession, Startup } from "./session";
 
 const useStore = <T,>(store: Store<T>) => useSyncExternalStore(store.subscribe, store.getSnapshot);
 
+/**
+ * ヘッダと知らせの並びのクラス。狭い配置では、ページのヘッダを地の上に置き、面と罫を付けない。
+ * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（docs/adr/0091-flush-panes-in-playground.md）。
+ */
+const BAND_CLASS = {
+  narrow: {
+    root: "flex flex-col gap-2",
+    header: "flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1.5",
+    notices: "flex flex-col gap-2 px-1 empty:hidden",
+  },
+  wide: {
+    root: "flex flex-col",
+    header:
+      "flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-surface-pane px-3 py-1",
+    notices: "flex flex-col gap-2 border-b border-border bg-surface-pane px-3 py-2 empty:hidden",
+  },
+} as const;
+
 /** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (ADR-0076 の Decision 2)。 */
 const canRun = (startup: Startup) => startup.kind === "waiting-run" || startup.kind === "started";
 
@@ -88,11 +106,11 @@ export function Toolbar({
       });
   };
 
+  const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   return (
-    <div className="flex flex-col gap-2">
-      {/* ページのヘッダは地の上に置き、面と罫を付けない（docs/adr/0073-layered-panes-and-radius-in-playground.md） */}
+    <div className={band.root}>
       <header
-        className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1.5"
+        className={band.header}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
       >
         <div className="min-w-0">{title}</div>
@@ -103,7 +121,7 @@ export function Toolbar({
               data-testid="playground-code-reset"
               disabled={busy || running}
               onClick={() => setConfirming(true)}
-              size="S"
+              size="XS"
               variant="secondary"
             >
               初期の状態に戻す
@@ -116,13 +134,13 @@ export function Toolbar({
             isLoading={running}
             onClick={run}
             ref={runRef}
-            size="S"
+            size="XS"
           >
             実行
           </Button>
         </div>
       </header>
-      <div className="flex flex-col gap-2 px-1 empty:hidden">
+      <div className={band.notices}>
         {narrow && startup.kind === "install-failed" && (
           <Notice density="compact" isAlert title={INSTALL_FAILED_TITLE} tone="danger">
             {INSTALL_FAILED_MESSAGE}
@@ -207,7 +225,7 @@ export function RestartButton({
       isLoading={busy}
       onClick={() => void session.restart()}
       ref={ref}
-      size="S"
+      size="XS"
       variant="secondary"
     >
       実行環境を起動し直す

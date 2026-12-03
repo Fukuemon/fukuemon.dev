@@ -38,7 +38,6 @@ function PlanTree({ plan }: { plan: JsonPlan }) {
 
 function RowsTable({ result }: { result: SqlResult }) {
   const dense = use(DenseContext);
-  const buttonSize = dense ? "XS" : "S";
   const text = dense ? "text-body-compact" : "text-body-dense";
   const [pageSize, setPageSize] = useState<PageSize>(DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(0);
@@ -106,7 +105,7 @@ function RowsTable({ result }: { result: SqlResult }) {
             <Button
               disabled={range.page === 0}
               onClick={() => setPage(range.page - 1)}
-              size={buttonSize}
+              size="XS"
               variant="secondary"
             >
               前のページ
@@ -117,7 +116,7 @@ function RowsTable({ result }: { result: SqlResult }) {
             <Button
               disabled={range.page === range.pages - 1}
               onClick={() => setPage(range.page + 1)}
-              size={buttonSize}
+              size="XS"
               variant="secondary"
             >
               次のページ

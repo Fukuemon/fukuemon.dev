@@ -67,7 +67,8 @@ function BottomTabsView({
   );
   return (
     <div
-      className="relative flex size-full min-h-0 flex-col [&>div>[role=tablist]]:mx-1"
+      // タブの帯はペインと同じ面にし、上の罫は仕切り、下の罫はタブの並びが引く（docs/adr/0091-flush-panes-in-playground.md）
+      className="relative flex size-full min-h-0 flex-col bg-surface-pane [&>div>[role=tablist]]:px-1"
       data-testid="playground-code-panel-tabs"
     >
       <Tabs
@@ -87,7 +88,7 @@ function BottomTabsView({
         panel="flush"
         selectedId={selected}
       />
-      {actions !== undefined && <div className="absolute top-0 right-1">{actions}</div>}
+      {actions !== undefined && <div className="absolute top-0.5 right-1">{actions}</div>}
     </div>
   );
 }

@@ -56,43 +56,35 @@ const pendingState = { kind: "pending" } as const;
 
 /**
  * SplitPane の領域を、ペインで埋める。ToolPane は高さを持たないので、縦の flex で広げる。
- * SplitPane の領域は外にはみ出す描画を切るので、フォーカスの輪が入る 4px の余白を、全てのペインに取る。
+ * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（docs/adr/0091-flush-panes-in-playground.md）。
  */
 function Pane({
   fallback,
   editorFocusRing = false,
-  flush = false,
-  inTab = false,
   children,
 }: {
   fallback: ReactNode;
   /** 中の CodeMirror にフォーカスがあるときに、ペインを輪で囲む。 */
   editorFocusRing?: boolean;
-  /** 記事の枠の中で 1 つずつ出すときに、余白と角の丸めを外し、ペインの面を枠いっぱいに置く（docs/adr/0073-layered-panes-and-radius-in-playground.md）。 */
-  flush?: boolean;
-  /** 狭い配置のタブで 1 つずつ出すときに、仕切りのための 4px の余白を外し、ペインの縁をタブの帯の縁にそろえる。 */
-  inTab?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={flush || inTab ? "size-full" : "size-full p-1"}>
-      <div
-        className={[
-          "flex size-full flex-col [&>section]:flex-1",
-          !flush && "rounded-pane",
-          editorFocusRing &&
-            (flush ? "has-[.cm-focused]:focus-ring-inset" : "has-[.cm-focused]:focus-ring"),
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        <Suspense fallback={fallback}>{children}</Suspense>
-      </div>
+    <div
+      className={
+        editorFocusRing
+          ? "flex size-full flex-col has-[.cm-focused]:focus-ring-inset [&>section]:flex-1"
+          : "flex size-full flex-col [&>section]:flex-1"
+      }
+    >
+      <Suspense fallback={fallback}>{children}</Suspense>
     </div>
   );
 }
 
 const filesFallback = <FileTree items={[]} onSelect={() => undefined} state={pendingState} />;
+const sidebarFilesFallback = (
+  <FileTree items={[]} onSelect={() => undefined} sidebar state={pendingState} />
+);
 const editorFallback = (
   <EditorFrame files={[]} onSelect={() => undefined} state={pendingState}>
     {() => null}
@@ -110,6 +102,12 @@ const sqlFallback = (
 // 高さの低い画面では、題を読み上げだけに残す（docs/adr/0072-short-landscape-layout-in-playground.md）
 const title = (
   <h1 className="font-heading text-heading-sm font-semibold text-text short:sr-only">
+    コードの実行環境
+  </h1>
+);
+// 広い配置のヘッダの帯では、帯の高さ 40px に収まる大きさにする（docs/adr/0091-flush-panes-in-playground.md）
+const bandTitle = (
+  <h1 className="font-heading text-label-compact font-semibold text-text short:sr-only">
     コードの実行環境
   </h1>
 );
@@ -157,16 +155,16 @@ function WidePanes({
   initialBottom: BottomTab;
 }) {
   return (
-    // ペインの包みの 4px の余白を外へ出し、画面の縁とペインの間を 6px にする（docs/adr/0073-layered-panes-and-radius-in-playground.md）
-    <div className="-m-1 min-h-0 flex-1">
+    <div className="min-h-0 flex-1">
       <SplitPane
-        defaultSize={20}
+        defaultSize={220}
         label="ファイルのツリーの幅"
         primary={
-          <Pane fallback={filesFallback}>
-            <FilesPane />
+          <Pane fallback={sidebarFilesFallback}>
+            <FilesPane sidebar />
           </Pane>
         }
+        unit="px"
         secondary={
           <SplitPane
             defaultSize={58}
@@ -255,7 +253,7 @@ function NarrowPanes({
             label: "エディタ",
             icon: EDITOR_ICON,
             content: (
-              <Pane editorFocusRing fallback={editorFallback} flush={embedded} inTab>
+              <Pane editorFocusRing fallback={editorFallback}>
                 <EditorPane />
               </Pane>
             ),
@@ -265,7 +263,7 @@ function NarrowPanes({
             label: "ログ",
             icon: TERMINAL_ICON,
             content: (
-              <Pane fallback={terminalFallback} flush={embedded} inTab>
+              <Pane fallback={terminalFallback}>
                 <TerminalPane />
               </Pane>
             ),
@@ -275,7 +273,7 @@ function NarrowPanes({
             label: "コンソール",
             icon: OUTPUT_ICON,
             content: (
-              <Pane fallback={consoleFallback} flush={embedded} inTab>
+              <Pane fallback={consoleFallback}>
                 <ConsolePane />
               </Pane>
             ),
@@ -285,7 +283,7 @@ function NarrowPanes({
             label: "プレビュー",
             icon: PREVIEW_ICON,
             content: (
-              <Pane fallback={previewFallback} flush={embedded} inTab>
+              <Pane fallback={previewFallback}>
                 <PreviewPane />
               </Pane>
             ),
@@ -297,7 +295,7 @@ function NarrowPanes({
                   label: "SQL",
                   icon: DATABASE_ICON,
                   content: (
-                    <Pane editorFocusRing fallback={sqlFallback} flush={embedded} inTab>
+                    <Pane editorFocusRing fallback={sqlFallback}>
                       <SqlPane />
                     </Pane>
                   ),
@@ -309,8 +307,7 @@ function NarrowPanes({
             label: "ネットワーク",
             icon: NETWORK_ICON,
             content: (
-              // 一覧と詳細の包みの 4px の余白を外へ出し、ペインの縁をほかのタブのペインにそろえる
-              <div className="-m-1 flex min-h-0 flex-1 flex-col">
+              <div className="flex min-h-0 flex-1 flex-col">
                 <HttpPanes orientation={mode === "narrow" ? "vertical" : "horizontal"} />
               </div>
             ),
@@ -321,7 +318,6 @@ function NarrowPanes({
           <IconButton icon={FOLDER_ICON} label="ファイル" onClick={() => setDrawerOpen(true)} />
         }
         onSelect={(id) => setPane(NARROW_PANES.find((name) => name === id) ?? "editor")}
-        flush={embedded}
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
       />
@@ -382,7 +378,7 @@ function NodeLayout({
         embedded={embedded}
         narrow={mode !== "wide"}
         session={session}
-        title={!embedded && title}
+        title={!embedded && (mode === "wide" ? bandTitle : title)}
       />
       <SelectionContext value={{ selection, dispatch }}>
         <EditorStatesContext value={editorStates}>
@@ -419,9 +415,10 @@ function NotFound({ embedded }: { embedded: boolean }) {
 }
 
 /**
- * ページの地。ペインを並べる画面は、画面の高さに収める。
+ * ページの地。ペインを並べる画面は、画面の高さに収め、ペインを間を空けずに並べる（docs/adr/0091-flush-panes-in-playground.md）。
+ * PC の配置では、ヘッダの帯とペインで画面を埋める。狭い配置のツールのページでは、ヘッダを地の上に置く。
  * SQL のパネルだけの画面と案内の画面は、PC の配置では地の上に記事と同じ幅の列を置き、ページを縦に送る。
- * 記事に埋め込んだ狭い配置では、地を出さず、ペインの面を枠いっぱいに置く（docs/adr/0073-layered-panes-and-radius-in-playground.md）。
+ * 記事に埋め込んだ狭い配置では、地を出さず、ペインの面を枠いっぱいに置く。
  */
 function CodeMain({
   embedded,
@@ -436,9 +433,9 @@ function CodeMain({
   const className =
     column && mode === "wide"
       ? "min-h-dvh min-w-0 bg-surface-ground p-1.5"
-      : embedded && mode !== "wide"
+      : mode === "wide" || embedded
         ? "flex h-dvh min-w-0 flex-col bg-surface-pane"
-        : "flex h-dvh min-w-0 flex-col gap-1.5 bg-surface-ground p-1.5";
+        : "flex h-dvh min-w-0 flex-col bg-surface-ground";
   return <main className={className}>{children}</main>;
 }
 
