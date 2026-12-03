@@ -104,7 +104,7 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-worker
 `docs.fukuemon.dev` が返すヘッダは次のとおり。
 
 - すべてのパスに、`X-Robots-Tag: noindex` と、`fukuemon.dev` と同じ `X-Content-Type-Options`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
-  - noindex は、ドキュメントサイトを検索の結果に載せるかを決めるまで返す。
+  - noindex は、ドキュメントサイトを検索の結果に載せないために返す。理由は [ドキュメントサイトの Design Doc の Constraints](../apps/docs-site/DesignDoc.md#constraints) にある。
 - 画面仕様書のモック（`/screens/:screen/mocks/*`）とカタログ（`/catalog/*`）のほかのパスに、`Content-Security-Policy: frame-ancestors 'none'` を返す。ほかのページを埋め込むページは無いので、自分の origin にも埋め込ませない。
 - 画面仕様書のモックとカタログには、`Content-Security-Policy: frame-ancestors 'self'` を返す。仕様書のページがモックを、カタログが自分の `iframe.html` を、iframe で埋め込むためである。
   - `/*` のヘッダを `! Content-Security-Policy` で外してから足す。外さないと、2 つのヘッダが返り、ブラウザが `'none'` で埋め込みを止める。

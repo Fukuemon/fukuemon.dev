@@ -6,6 +6,8 @@
 //
 // --path は開くページのパスで、既定はトップ（/）である。記事の一覧とプレイグラウンドの一覧も、同じ条件で測る（ADR-0082）。
 //
+// --gpu の既定の metal は macOS の Metal で WebGL を描き、macOS でだけ動く。swiftshader は GPU を使わずに CPU で描く。
+//
 // 条件は、Lighthouse の既定の mobile（Moto G Power の画面と、Slow 4G と CPU 4 倍の遅さ）である。
 // 既定の --throttling simulate は、スロットリングを掛けずに読み込んだ記録から遅い端末の値を推定する。devtools は、通信と CPU にスロットリングを掛けて読み込む。
 // 実行ごとに新しいプロファイルで Chrome を起動し、前の実行のシェーダとディスクのキャッシュを持ち越さない。
