@@ -65,6 +65,7 @@ jobs:
       # サイトの原稿はサイト内の URL を持ち、ファイルのリンクではない
       - run: node .claude/hooks/docs/hooks/check-links.mjs --exclude apps/web/src/content/
       - run: node --test scripts/build-docs-source.test.mjs
+      - run: pnpm check:unit-adr-links
       # 載せた文書の中のリンクが、サイトで並べた先のページを開くかを見る。警告で失敗させる
       - run: node scripts/build-docs-source.mjs && uv run --frozen zensical build --strict
 

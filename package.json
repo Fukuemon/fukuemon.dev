@@ -41,6 +41,7 @@
     "test:garden": "pnpm --filter @fukuemon/web run e2e:garden",
     "check:garden-bundle": "node scripts/check-garden-bundle.mjs",
     "check:worker-imports": "node scripts/check-worker-imports.mjs",
+    "check:unit-adr-links": "node scripts/check-unit-adr-links.mjs",
     "measure:top": "node scripts/measure-top-lighthouse.mjs",
     "measure:top-intro": "node scripts/measure-top-intro.mjs"
   },
