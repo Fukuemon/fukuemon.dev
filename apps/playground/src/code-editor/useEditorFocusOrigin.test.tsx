@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useEditorFocusOrigin } from "./useEditorFocusOrigin";
 
@@ -18,11 +18,13 @@ function Frame() {
           <textarea aria-label="コード" className="cm-content" data-testid="editor" />
           <input aria-label="検索" data-testid="search" />
         </div>
+        <button type="button">ヘルプ</button>
       </div>
     </div>
   );
 }
 
+// 最後の入力はモジュールの変数に控え、テストの間で残る。入力が無い状態を確かめるテストを先頭に置き、ほかのテストは入力を送ってから始める
 describe("useEditorFocusOrigin", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -37,37 +39,56 @@ describe("useEditorFocusOrigin", () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    vi.restoreAllMocks();
   });
 
   const byTestId = (id: string) =>
     container.querySelector<HTMLElement>(`[data-testid="${id}"]`) as HTMLElement;
+  const button = (name: string) =>
+    [...container.querySelectorAll("button")].find(
+      (element) => element.textContent === name,
+    ) as HTMLButtonElement;
   const origin = () => byTestId("frame").dataset.editorFocus;
   const press = (element: HTMLElement) =>
     element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-  const key = (key: string) =>
-    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  const key = (name: string) =>
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: name, bubbles: true }),
+    );
+  const enterByKey = () => {
+    button("ファイル").focus();
+    key("Tab");
+    byTestId("editor").focus();
+  };
+
+  it("入力が無いうちにエディタへ移したフォーカス（開いた直後）では、輪を引かない", () => {
+    act(() => byTestId("editor").focus());
+    expect(origin()).toBe("pointer");
+  });
 
   it("押してエディタに入ったときは pointer、キーで入ったときは keyboard にする", () => {
-    const button = container.querySelector("button") as HTMLButtonElement;
     act(() => {
       press(byTestId("editor"));
       byTestId("editor").focus();
     });
     expect(origin()).toBe("pointer");
-    act(() => {
-      button.focus();
-      key("Tab");
-      byTestId("editor").focus();
-    });
+    act(enterByKey);
     expect(origin()).toBe("keyboard");
   });
 
-  it("押して入った後にキーを打っても、輪を出す側に変えない", () => {
+  it("押して入った後にキーを打っても、輪を引く側に変えない", () => {
     act(() => {
       press(byTestId("editor"));
       byTestId("editor").focus();
       key("a");
     });
+    expect(origin()).toBe("pointer");
+  });
+
+  it("キーで入った後にエディタの中を押すと、輪を消す", () => {
+    act(enterByKey);
+    expect(origin()).toBe("keyboard");
+    act(() => press(byTestId("editor")));
     expect(origin()).toBe("pointer");
   });
 
@@ -80,5 +101,49 @@ describe("useEditorFocusOrigin", () => {
       byTestId("editor").focus();
     });
     expect(origin()).toBe("pointer");
+  });
+
+  it("包みの中のエディタの外の要素へ移っても、控えを変えない", () => {
+    act(enterByKey);
+    act(() => {
+      press(button("ヘルプ"));
+      button("ヘルプ").focus();
+    });
+    expect(origin()).toBe("keyboard");
+  });
+
+  it("ほかのタブやウィンドウから戻ったときは、入ったときの控えを保つ", () => {
+    const hasFocus = vi.spyOn(document, "hasFocus");
+    act(() => {
+      press(byTestId("editor"));
+      byTestId("editor").focus();
+      key("a");
+      hasFocus.mockReturnValue(false);
+      byTestId("editor").blur();
+      hasFocus.mockReturnValue(true);
+      byTestId("editor").focus();
+    });
+    expect(origin()).toBe("pointer");
+    act(enterByKey);
+    act(() => {
+      hasFocus.mockReturnValue(false);
+      byTestId("editor").blur();
+      hasFocus.mockReturnValue(true);
+      press(document.body);
+      byTestId("editor").focus();
+    });
+    expect(origin()).toBe("keyboard");
+  });
+
+  it("フォーカスが無くなっても、ウィンドウを離れていなければ、次に入ったときに決め直す", () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    act(() => {
+      press(byTestId("editor"));
+      byTestId("editor").focus();
+      byTestId("editor").blur();
+      key("Tab");
+      byTestId("editor").focus();
+    });
+    expect(origin()).toBe("keyboard");
   });
 });
