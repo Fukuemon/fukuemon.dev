@@ -50,10 +50,20 @@ describe("buildSource", () => {
     );
     write("apps/web/src/index.ts", "export {};\n");
     write("docs/adr/0001-root.md", "# ADR-0001\n");
+    write("context/a b.md", "# a b\n");
     write(
       "docs/PRD.md",
-      "[apps/web の ADR-0006](../apps/web/adr/0006-gate.md)\n[全体](design/DesignDoc.md)\n",
+      [
+        "[apps/web の ADR-0006](../apps/web/adr/0006-gate.md)",
+        "[全体](design/DesignDoc.md)",
+        "[設計の文書](design/)",
+        "[テスト](<../context/testing.md>)",
+        "[空白](../context/a%20b.md)",
+        "[^1]: ../context/testing.md",
+        "",
+      ].join("\n"),
     );
+    write("docs/adr/index.md", "[apps/web の ADR-0006](apps/web/0006-gate.md)\n");
     write("docs/design/DesignDoc.md", "[web の Design Doc](../../apps/web/DesignDoc.md#構成)\n");
     write("docs/.nav.yml", "nav: []\n");
     link("docs/design/apps/web.md", "../../../apps/web/DesignDoc.md");
@@ -69,6 +79,24 @@ describe("buildSource", () => {
 
   test("docs/ の中の文書どうしのリンクは変えない", () => {
     assert.match(read("PRD.md"), /\]\(design\/DesignDoc\.md\)/);
+  });
+
+  test("docs/ の下のシンボリックリンクのパスを指すリンクは変えない", () => {
+    assert.match(read("adr/index.md"), /\]\(apps\/web\/0006-gate\.md\)/);
+  });
+
+  test("載せたディレクトリへのリンクは、載せた位置の相対パスにする", () => {
+    assert.match(read("PRD.md"), /\[設計の文書\]\(design\/\)/);
+  });
+
+  test("<> で囲んだリンク先と、空白をエンコードしたパスを書き換える", () => {
+    const body = read("PRD.md");
+    assert.ok(body.includes(`[テスト](<${blob("context/testing.md")}>)`));
+    assert.ok(body.includes(`[空白](${blob("context/a%20b.md")})`));
+  });
+
+  test("脚注の定義は書き換えない", () => {
+    assert.match(read("PRD.md"), /^\[\^1\]: \.\.\/context\/testing\.md$/m);
   });
 
   test("Design Doc の実体へのリンクを、アンカーを残して載せた位置へ書き換える", () => {

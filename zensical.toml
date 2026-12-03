@@ -13,7 +13,7 @@ screens/_template/
 # table-labels.js は、表の列の名前をセルに写す。screens/_common/embed-mock.js は、画面仕様書に埋め込んだモックの iframe の高さを中身に合わせる
 extra_javascript = ["javascripts/table-labels.js", "screens/_common/embed-mock.js"]
 # tables.css は、狭い幅で表を縦の並びにする。tokens.gen.css と extra.css は、サイトの色をデザインシステムのトークンに当てる。
-# docs_dir の外のファイルは読めないので、tokens.gen.css は packages/ui/src/tokens/tokens.gen.css を指すシンボリックリンクにする
+# tokens.gen.css は、docs/ から packages/ui/src/tokens/tokens.gen.css を指すシンボリックリンクにし、写しには実体を置く
 extra_css = ["stylesheets/tables.css", "stylesheets/tokens.gen.css", "stylesheets/extra.css"]
 
 # nav は書かず、docs/.nav.yml で組む。この節が無いと .nav.yml は読まれず、ディレクトリの名前で並ぶ

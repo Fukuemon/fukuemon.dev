@@ -44,10 +44,16 @@ export function collectPlaced(root, sourceDir = SOURCE_DIR) {
   return { files, dirs };
 }
 
-/** 実体のパスから、載せた位置を引く表を作る。同じ実体を 2 か所に載せたときは、名前の順で先の位置を使う。 */
-export function placementIndex({ files, dirs }) {
+/**
+ * root からのパスから、載せた位置を引く表を作る。
+ * 実体のパスと、sourceDir の下のシンボリックリンクのパスの両方で引ける。同じ実体を 2 か所に載せたときは、実体のパスでは名前の順で先の位置を使う。
+ */
+export function placementIndex({ files, dirs }, sourceDir = SOURCE_DIR) {
   const file = new Map();
   const dir = new Map();
+  const under = (placed) => (placed ? `${sourceDir}/${placed}` : sourceDir);
+  for (const f of files) file.set(under(f.placed), f.placed);
+  for (const d of dirs) dir.set(under(d.placed), d.placed);
   for (const f of files) if (!file.has(f.real)) file.set(f.real, f.placed);
   for (const d of dirs) if (!dir.has(d.real)) dir.set(d.real, d.placed);
   return { file, dir };
@@ -78,7 +84,7 @@ export function moveTarget(
     return target;
   }
   const real = posix.normalize(posix.join(posix.dirname(from), decoded)).replace(/\/$/, "");
-  if (real.startsWith("..")) return target;
+  if (real === ".." || real.startsWith("../")) return target;
   const kind = kindOf(real);
   if (!kind) return target;
   const placed = kind === "dir" ? index.dir.get(real) : index.file.get(real);
@@ -113,7 +119,7 @@ export function rewriteMarkdown(text, context) {
         fence = open[1];
         return line;
       }
-      const reference = /^( {0,3}\[[^\]]+\]:\s*)(\S+)(.*)$/.exec(line);
+      const reference = /^( {0,3}\[(?!\^)[^\]]+\]:\s*)(\S+)(.*)$/.exec(line);
       if (reference) return `${reference[1]}${moveTarget(reference[2], context)}${reference[3]}`;
       const spans = [];
       return line
@@ -133,7 +139,7 @@ export function buildSource(
   { sourceDir = SOURCE_DIR, outDir = OUT_DIR, repo = GITHUB_REPO, ref = GITHUB_REF } = {},
 ) {
   const collected = collectPlaced(root, sourceDir);
-  const index = placementIndex(collected);
+  const index = placementIndex(collected, sourceDir);
   const kindOf = (real) => {
     const abs = join(root, real);
     if (!existsSync(abs)) return undefined;
@@ -181,29 +187,35 @@ function removeStale(dir, wanted) {
 }
 
 function serve(root) {
-  let { realDirs } = buildSource(root);
+  const outAbs = resolve(root, OUT_DIR);
+  const watched = new Set();
   let timer;
+  const follow = (realDirs) => {
+    for (const dir of realDirs) {
+      const abs = resolve(root, dir);
+      if (abs === outAbs || abs.startsWith(`${outAbs}${sep}`) || watched.has(abs)) continue;
+      watched.add(abs);
+      watch(abs, rebuild);
+    }
+  };
   const rebuild = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       try {
-        realDirs = buildSource(root).realDirs;
+        follow(buildSource(root).realDirs);
       } catch (e) {
         console.error(e.message);
       }
     }, 100);
   };
-  const outAbs = resolve(root, OUT_DIR);
-  const watched = new Set();
-  for (const dir of realDirs) {
-    const abs = resolve(root, dir);
-    if (abs === outAbs || abs.startsWith(`${outAbs}${sep}`) || watched.has(abs)) continue;
-    watched.add(abs);
-    watch(abs, rebuild);
-  }
+  follow(buildSource(root).realDirs);
   const child = spawn("uv", ["run", "--frozen", "zensical", "serve", "-f", "zensical.toml"], {
     cwd: root,
     stdio: "inherit",
+  });
+  child.on("error", (e) => {
+    console.error(`zensical serve を起動できない: ${e.message}`);
+    process.exit(1);
   });
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
   child.on("exit", (code) => process.exit(code ?? 0));
