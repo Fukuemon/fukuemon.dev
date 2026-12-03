@@ -120,7 +120,7 @@ tsconfig を `extends` するための、devDependencies の `@fukuemon/config` 
 - サイトの E2E（`apps/web/e2e/`）は、`apps/web` のコードを import せず、ビルドした `apps/web/dist/` を配信して開く。import はルートの Oxlint の `apps/web/e2e/**` の override が止める。
   `apps/web` の開発の依存の `@fukuemon/e2e` から、共有の関数を使う。
   実行の方法は [E2E のテスト](testing/e2e.md#running-tests) にある。
-- `apps/docs-site` は、workspace のどの package にも依存しない。ビルドは、`docs/` と、`docs/design/` のシンボリックリンクが指す文書だけを読む。
+- `apps/docs-site` は、workspace のどの package にも依存しない。ビルドは、`docs/` と、`docs/design/` と `docs/adr/` のシンボリックリンクが指す文書だけを読む。
 - `infra/` は、どこにも依存しない。
 
 island の framework は React の 1 つに絞る。  

@@ -1,7 +1,7 @@
 # fukuemon.dev の設計の文書
 
 fukuemon.dev の PRD、Design Doc、ADR と、コンポーネントのカタログを読むサイトである。
-文書の原本は、リポジトリの `docs/` と、`docs/design/` のシンボリックリンクが指す Design Doc とデザインシステムの文書にある。
+文書の原本は、リポジトリの `docs/` と、`docs/design/` と `docs/adr/` のシンボリックリンクが指す Design Doc、デザインシステムの文書、単位の ADR にある。
 
 - [PRD](PRD.md): サイトが誰に何を提供するか
 - [Design Doc](design/DesignDoc.md): サイトの全体像と、モジュールの責務と依存
