@@ -8,6 +8,17 @@ import * as stories from "./Tabs.stories";
 
 const { Closable, Fixed, Flush, Compact } = composeStories(stories);
 
+const face = (element: HTMLElement) => getComputedStyle(element).backgroundColor;
+
+const colorOf = (className: string) => {
+  const probe = document.createElement("div");
+  probe.className = className;
+  document.body.append(probe);
+  const color = face(probe);
+  probe.remove();
+  return color;
+};
+
 describe("Tabs", () => {
   it("flush のパネルは Tab のキーの順に入らず、タブの次に中身へ移る", async () => {
     render(<Flush />);
@@ -139,12 +150,32 @@ describe("Tabs", () => {
         selectedId={items[0]?.id ?? ""}
       />,
     );
-    const tablist = screen.getByRole("tablist");
     const [selected, other] = screen.getAllByRole("tab") as HTMLElement[];
-    const band = getComputedStyle(tablist).backgroundColor;
-    const selectedFace = getComputedStyle(selected!.parentElement as HTMLElement).backgroundColor;
-    const otherFace = getComputedStyle(other!.parentElement as HTMLElement).backgroundColor;
-    expect(selectedFace).not.toBe(band);
-    expect(otherFace).not.toBe(selectedFace);
+    expect({
+      band: face(screen.getByRole("tablist")),
+      selected: face(selected!.parentElement as HTMLElement),
+      other: face(other!.parentElement as HTMLElement),
+    }).toStrictEqual({
+      band: colorOf("bg-surface-pane-subtle"),
+      selected: colorOf("bg-surface-pane"),
+      other: colorOf(""),
+    });
+  });
+
+  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗る（ADR-0091）", () => {
+    const items = Compact.args.items ?? [];
+    render(
+      <Tabs
+        band="subtle"
+        density="compact"
+        end={<button type="button">ヘルプ</button>}
+        items={items}
+        label="開いたファイル"
+        onSelect={() => {}}
+        selectedId={items[0]?.id ?? ""}
+      />,
+    );
+    const band = screen.getByRole("tablist").parentElement as HTMLElement;
+    expect(face(band)).toBe(colorOf("bg-surface-pane-subtle"));
   });
 });

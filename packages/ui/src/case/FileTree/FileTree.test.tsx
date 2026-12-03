@@ -753,15 +753,26 @@ describe("FileTree", () => {
     }).toStrictEqual({ region: true, tree: null, status: null, empty: null, button: null });
   });
 
-  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を一覧の面と違う色にする（ADR-0091）", async () => {
+  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする（ADR-0091）", async () => {
     render(<Default sidebar />);
+    const colorOf = (className: string) => {
+      const probe = document.createElement("div");
+      probe.className = className;
+      document.body.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    };
     const pane = screen.getByRole("region", { name: "ファイル" });
-    const paneColor = getComputedStyle(pane).backgroundColor;
+    expect(getComputedStyle(pane).backgroundColor).toBe(colorOf("bg-surface-pane-subtle"));
+    const ground = colorOf("bg-surface-ground");
     const button = screen.getAllByRole("button")[0] as HTMLElement;
     await userEvent.hover(button);
-    expect(getComputedStyle(button).backgroundColor).not.toBe(paneColor);
-    const row = screen.getAllByRole("treeitem")[0] as HTMLElement;
+    await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(ground);
+    const row = screen
+      .getAllByRole("treeitem")
+      .find((item) => item.getAttribute("aria-selected") !== "true") as HTMLElement;
     await userEvent.hover(row);
-    expect(getComputedStyle(row).backgroundColor).not.toBe(paneColor);
+    await expect.poll(() => getComputedStyle(row).backgroundColor).toBe(ground);
   });
 });
