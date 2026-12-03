@@ -21,6 +21,8 @@ __pycache__/
 *.pyc
 # Zensical の出力。scripts/build-docs-site.mjs が apps/docs-site/dist/ に並べる
 /site/
+# scripts/build-docs-source.mjs が書く、Zensical が組む docs/ の写し
+/.docs-source/
 
 # OS / editor
 .DS_Store

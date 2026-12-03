@@ -156,7 +156,7 @@ docs_site:
   parts:
     - path: site
       subpath: ""
-      build: "uv run --frozen zensical build --clean"
+      build: "node scripts/build-docs-source.mjs && uv run --frozen zensical build --clean"
     - path: packages/ui/storybook-static
       subpath: catalog
       build: "pnpm --filter @fukuemon/ui run build-storybook"
