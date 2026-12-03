@@ -132,36 +132,38 @@ type ErrorCode =
 relay を通すと、開いている全てのタブの操作が、MCP のクライアントの 1 つの一覧に並ぶ。  
 名前だけで、どのツールの操作かを読み取れるようにするためである。
 
-| ツール       | 名前                        | 行うこと                                 |
-| ------------ | --------------------------- | ---------------------------------------- |
-| `slides`     | `slides_read`               | Markdown の全文、テーマ、枚数を返す      |
-| `slides`     | `slides_write`              | Markdown の全文を置き換える              |
-| `slides`     | `slides_set_theme`          | テーマを変える                           |
-| `excalidraw` | `excalidraw_read`           | 要素の一覧を返す                         |
-| `excalidraw` | `excalidraw_add_elements`   | 図形、文字、図形をつなぐ矢印を足す       |
-| `excalidraw` | `excalidraw_update_element` | 指定した要素の位置、大きさ、色を変える   |
-| `excalidraw` | `excalidraw_clear`          | 全ての要素を消す                         |
-| `drawio`     | `drawio_read`               | 図の XML を返す                          |
-| `drawio`     | `drawio_add_cells`          | 図に `mxCell` を足す                     |
-| `drawio`     | `drawio_write`              | 図の全体を、渡した XML に置き換える      |
-| `node`       | `node_list_files`           | ファイルの一覧を返す                     |
-| `node`       | `node_read_file`            | ファイルの中身を返す                     |
-| `node`       | `node_write_file`           | ファイルを書く                           |
-| `node`       | `node_delete_file`          | ファイルを消す                           |
-| `node`       | `node_run_command`          | コマンドを実行し、終了コードと出力を返す |
-| `sql`        | `sql_read_query`            | 入力欄の SQL を返す                      |
-| `sql`        | `sql_run_query`             | 渡した SQL を実行し、結果を返す          |
-| `go`         | `go_list_files`             | ファイルの一覧を返す                     |
-| `go`         | `go_read_file`              | ファイルの中身を返す                     |
-| `go`         | `go_write_file`             | ファイルを書く                           |
-| `go`         | `go_delete_file`            | ファイルを消す                           |
-| `go`         | `go_run`                    | ファイルを実行し、終了コードと出力を返す |
-| `go`         | `go_test`                   | テストを実行し、終了コードと出力を返す   |
+| ツール       | 名前                        | 行うこと                                 | 注釈                           |
+| ------------ | --------------------------- | ---------------------------------------- | ------------------------------ |
+| `slides`     | `slides_read`               | Markdown の全文、テーマ、枚数を返す      | 読み取りだけ、信頼できない内容 |
+| `slides`     | `slides_write`              | Markdown の全文を置き換える              | 無い                           |
+| `slides`     | `slides_set_theme`          | テーマを変える                           | 無い                           |
+| `excalidraw` | `excalidraw_read`           | 要素の一覧を返す                         | 読み取りだけ、信頼できない内容 |
+| `excalidraw` | `excalidraw_add_elements`   | 図形、文字、図形をつなぐ矢印を足す       | 無い                           |
+| `excalidraw` | `excalidraw_update_element` | 指定した要素の位置、大きさ、色を変える   | 無い                           |
+| `excalidraw` | `excalidraw_clear`          | 全ての要素を消す                         | 重大な操作                     |
+| `drawio`     | `drawio_read`               | 図の XML を返す                          | 読み取りだけ、信頼できない内容 |
+| `drawio`     | `drawio_add_cells`          | 図に `mxCell` を足す                     | 無い                           |
+| `drawio`     | `drawio_write`              | 図の全体を、渡した XML に置き換える      | 重大な操作                     |
+| `node`       | `node_list_files`           | ファイルの一覧を返す                     | 読み取りだけ                   |
+| `node`       | `node_read_file`            | ファイルの中身を返す                     | 読み取りだけ、信頼できない内容 |
+| `node`       | `node_write_file`           | ファイルを書く                           | 無い                           |
+| `node`       | `node_delete_file`          | ファイルを消す                           | 重大な操作                     |
+| `node`       | `node_run_command`          | コマンドを実行し、終了コードと出力を返す | 重大な操作、信頼できない内容   |
+| `sql`        | `sql_read_query`            | 入力欄の SQL を返す                      | 読み取りだけ、信頼できない内容 |
+| `sql`        | `sql_run_query`             | 渡した SQL を実行し、結果を返す          | 重大な操作、信頼できない内容   |
+| `go`         | `go_list_files`             | ファイルの一覧を返す                     | 読み取りだけ                   |
+| `go`         | `go_read_file`              | ファイルの中身を返す                     | 読み取りだけ、信頼できない内容 |
+| `go`         | `go_write_file`             | ファイルを書く                           | 無い                           |
+| `go`         | `go_delete_file`            | ファイルを消す                           | 重大な操作                     |
+| `go`         | `go_run`                    | ファイルを実行し、終了コードと出力を返す | 重大な操作、信頼できない内容   |
+| `go`         | `go_test`                   | テストを実行し、終了コードと出力を返す   | 重大な操作、信頼できない内容   |
 
 - 名前は、英小文字、数字、`_` だけで書く。
   - polyfill（`@mcp-b/global` 6.2.0）は、`[A-Za-z0-9_.-]` の 1〜128 文字でない名前の登録を拒否する。
   - relay（`@mcp-b/webmcp-local-relay` 6.2.0）は、名前を `[a-zA-Z0-9_]` に直して、MCP のクライアントに見せる。
-- 操作の注釈は、ADR-0037 にある。ページが確認を出す操作は、ADR-0036 にある。
+- 操作の注釈は、上の表の注釈の列にある。  
+  「読み取りだけ」は `readOnlyHint`、「信頼できない内容」は `untrustedContentHint`、「重大な操作」は `consequentialHint` を指す。
+- ページが確認を出す操作は、ADR-0036 にある。
 
 ### 結果の形
 
@@ -378,7 +380,7 @@ type NewElement = {
   - コンパイルのエラーと、テストの失敗は、`ok` を `true` にし、`exitCode` を 1 にして、`output` にエラーを入れる。コードが `os.Exit` を呼んだときは、渡した値を `exitCode` にする。panic で終わったときは、`exitCode` を 2 にする。`go_test` は、出力（`=== RUN`、`--- PASS`、`--- FAIL`）をそのまま返し、テストごとの結果に分けない。
   - `output` は、末尾の 100,000 文字である。切り詰めたときは、`truncated` を `true` にする。切り詰める処理は、`src/go/` の操作の定義が持つ。
   - 実行中に、もう 1 つの `go_run` か `go_test` が呼ばれたときは、後の呼び出しに `not_ready` を返す。利用者がボタンで実行している間も、同じである。エージェントの操作で実行している間は、画面の実行のボタンとテストのボタンを、実行中の表示にする。
-- `go_run` と `go_test` は、確認を出さない（ADR-0036）。確認を出さない前提は、`GoRunner` が Yaegi に渡す symbol を絞り、Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。
+- `go_run` と `go_test` は、確認を出さない（ADR-0040）。確認を出さない前提は、`GoRunner` が Yaegi に渡す symbol を絞り、Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。
   - Yaegi に渡す symbol を `stdlib.Symbols` だけにすると、Yaegi で動かすコードは、`syscall/js`、`syscall`、`unsafe` を import できない。
   - `GoRunner` は、Yaegi を Web Worker の中で動かす。
   - Yaegi で動かすコードは、`net/http` を import できる。リクエストの扱いは、ADR-0022 が決めている。

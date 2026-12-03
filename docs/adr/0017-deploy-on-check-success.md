@@ -1,7 +1,8 @@
 # ADR-0017: 本番の Worker を develop の check の成功で deploy し、プレビューの Worker を置かない
 
 全ての Worker を、`develop` への push で check の workflow が通ったときに deploy し、プレビューの Worker を置かない。  
-Worker を減らし、全ての Worker の deploy の契機をそろえるためである。
+どの Worker も `workers_dev` と `preview_urls` を閉じ、custom domain だけで公開する。  
+Worker を減らし、全ての Worker の deploy の契機と公開する URL をそろえるためである。
 
 ## Considered Options
 

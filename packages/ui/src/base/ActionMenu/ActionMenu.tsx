@@ -13,7 +13,7 @@ export type ActionMenuProps = {
   /** 開くボタンの読み上げる名前。 */
   label: string;
   items: readonly ActionMenuItem[];
-  /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。ボタンと項目は、触る端末（pointer: coarse）では 44px にする（docs/adr/0043-no-input-zoom-on-ios.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
+  /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。ボタンと項目は、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
 };
 

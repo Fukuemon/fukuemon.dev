@@ -5,7 +5,7 @@ export type SelectProps = Omit<ComponentPropsWithRef<"select">, "id" | "classNam
   /** 欄の見出し。欄の左に置き、`<label>` で欄に結ぶ。 */
   label: string;
   /**
-   * compact は、欄を 28px の高さ、値と見出しを 13px にする。欄の高さは、触る端末（pointer: coarse）では 44px にする（docs/adr/0043-no-input-zoom-on-ios.md）。
+   * compact は、欄を 28px の高さ、値と見出しを 13px にする。欄の高さは、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。
    * コードを動かす画面のペインに置く欄に使う（apps/playground/adr/0009-dense-text-and-targets.md）。
    */
   density?: "default" | "compact";

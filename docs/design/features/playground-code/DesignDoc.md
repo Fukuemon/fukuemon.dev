@@ -179,7 +179,7 @@ sequenceDiagram
 | VM の持続ディスク | unkernel のデータディスク                     | ゲストの書き込み。シェルのペインのボタンで消す                                                                                                             | [ADR-0023](../../../adr/0023-shell-pane-with-unkernel.md)                                 |
 
 - Go のプログラムの Web Worker は、sandbox の opaque な origin で動くので、どの DB も開けない。DB には、ページの PGlite を通して届く。
-- 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[ADR-0013](../../../adr/0013-subdomains-and-workers.md)）。
+- 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[ADR-0015](../../../adr/0015-playground-origin-boundary.md)）。
 
 ### コードの置き場
 

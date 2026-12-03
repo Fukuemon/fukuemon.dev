@@ -135,7 +135,7 @@ DADS の 150% では、行は 19.5px になる。
 
 - 14px より小さい文字を使わない。
   例外は、コードを動かす画面のコンポーネントの compact の 4 つ（12px と 13px）と、`FileIcon` の拡張子の印の文字（約 9px）である。  
-  例外の理由は、apps/playground の ADR-0009 と ADR-0011 にある。
+  例外の理由は、apps/playground の ADR-0009 と apps/playground の ADR-0011 にある。
   - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
 - `code-dense` だけが、本文でない 14px の文字になる。
 
@@ -162,7 +162,7 @@ DADS の 150% では、行は 19.5px になる。
 - apps/playground の ADR-0011: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../apps/playground/adr/0011-flush-panes.md)
 - ブレークポイントは、DADS の設定の例の 1 つ（48rem）だけを置く。
   - コードを動かす画面の配置だけ、高さが 500px 未満の画面を custom variant の `short` で分ける（apps/playground の ADR-0010）。
-  - 触る端末は、Tailwind の `pointer-coarse:` の variant で分ける。コードを動かす画面のコンポーネントが、押せる領域を 44px にするのに使う（ルートの ADR-0043）。
+  - 触る端末は、Tailwind の `pointer-coarse:` の variant で分ける。コードを動かす画面のコンポーネントが、押せる領域を 44px にするのに使う（apps/playground の ADR-0009）。
 - ルートの ADR-0043: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/0043-no-input-zoom-on-ios.md)
 - apps/playground の ADR-0010: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../apps/playground/adr/0010-narrow-layout.md)
 - 文字の列（記事の本文、シリーズの説明、トップの Profile）の幅は、全角 40 字ぶんにする。測度の値は、テーマ変数の `--container-body` に置く。本文の字が 1rem なので、値も rem で決め、ブラウザの字の大きさの設定を変えても 40 字ぶんを保つ。
@@ -422,7 +422,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide の�
     - `pending` の領域は、操作と、題の下の帯（ファイルのタブ、URL の欄）も出さない。待ちの間にこれらへフォーカスすると、待ちが終わって領域が描き直されたときに、フォーカスが失われるためである。
   - `IconButton`、`ActionMenu`、`TextField`、`Button` は 28px、`Tabs` は 32px にする。
   - `TreeView` の行と `Disclosure` の要約は 24px、`Table` のセルは上下 2px の余白にする。
-  - 触る端末（`pointer: coarse`）では、上の押せる要素と木の行を 44px にする。コンポーネントが `pointer-coarse:` の variant で自分で替える（ルートの ADR-0043）。
+  - 触る端末（`pointer: coarse`）では、上の押せる要素と木の行を 44px にする。コンポーネントが `pointer-coarse:` の variant で自分で替える（apps/playground の ADR-0009）。
 
 ### カタログ
 

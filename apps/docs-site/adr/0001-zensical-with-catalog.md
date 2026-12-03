@@ -7,5 +7,3 @@ buddy とパッケージ docs-site と設定、手順、スキルを共有でき
 ## Considered Options
 
 - カタログを別の Worker に置き、`design.fukuemon.dev` で公開する: パッケージ docs-site の組み立てを使えず、deploy の workflow を 2 つ保つので、やめた。
-
-# infra/adr/

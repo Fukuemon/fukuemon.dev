@@ -7,5 +7,3 @@
 ## Considered Options
 
 - Yaegi のインタプリタの WASM で動かす: `iter` とジェネリックな関数が動かないので、やめた。
-
-# apps/docs-site/adr/

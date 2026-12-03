@@ -34,7 +34,7 @@ pnpm のバージョンは、ルートの `package.json` の `packageManager` �
   - apps/web の ADR-0001: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../apps/web/adr/0001-astro-without-starlight.md)
 - React は、`packages/ui` のコンポーネントと、`apps/web` の island に使う。`@astrojs/react` は、`packages/ui` のコンポーネントを Astro のページに `client:*` なしで描くのにも使う。
 - `apps/playground` は、Vite の React のアプリで、画面の全体を React で描く。React Compiler を、`apps/playground` のビルドにだけ入れる。
-  - apps/playground の ADR-0002: [コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](../apps/playground/adr/0002-code-screen-and-runtimes.md)
+  - apps/playground の ADR-0001: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/0001-vite-react-app.md)
   - apps/playground の ADR-0005: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/0005-react-compiler.md)
 - `@webcontainer/api` は、Node の実行環境の package（`@fukuemon/node-runtime`）だけに使う。import できるディレクトリは、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#ディレクトリ) にある。
 - Tailwind CSS と `@tailwindcss/vite` は、CSS のスタイリングの基盤として使う。

@@ -25,7 +25,7 @@ export type TabsProps = {
    */
   panel?: "padded" | "flush";
   /**
-   * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。タブと閉じるボタンは、触る端末（pointer: coarse）では 44px にする（docs/adr/0043-no-input-zoom-on-ios.md）。
+   * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。タブと閉じるボタンは、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。
    * コードを動かす画面のエディタのタブに使う（apps/playground/adr/0009-dense-text-and-targets.md）。
    */
   density?: "default" | "compact";

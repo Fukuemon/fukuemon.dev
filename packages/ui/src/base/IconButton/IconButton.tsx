@@ -9,7 +9,7 @@ export type IconButtonProps = Omit<
   label: string;
   /** ボタンに描く印。`aria-hidden` の SVG を渡す。 */
   icon: React.ReactNode;
-  /** compact は押せる領域を 28×28px にし、触る端末（pointer: coarse）では 44px にする（docs/adr/0043-no-input-zoom-on-ios.md）。 コードを動かす画面の帯に置くボタンに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
+  /** compact は押せる領域を 28×28px にし、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。 コードを動かす画面の帯に置くボタンに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
 };
 
