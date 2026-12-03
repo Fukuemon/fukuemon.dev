@@ -22,6 +22,7 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setOpen] = useState(false);
+  const openAtPress = useRef<boolean | undefined>(undefined);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -68,15 +69,22 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
           </svg>
         }
         label={label}
-        onClick={() => setOpen(!isOpen)}
+        onClick={() => {
+          setOpen(!(openAtPress.current ?? isOpen));
+          openAtPress.current = undefined;
+        }}
+        // constraint: WebKit は押したボタンにフォーカスを移さない。説明にフォーカスがあるときにボタンを押すと、focusout で閉じた後の click で開き直すので、押した時点の開閉で切り替える
+        onPointerDown={() => {
+          openAtPress.current = isOpen;
+        }}
         ref={buttonRef}
       />
       {isOpen && (
         <div
           className={
             density === "compact"
-              ? "absolute top-full right-0 z-20 mt-1 w-72 animate-fade-in rounded-control border border-border-field bg-surface-raised px-3 py-2 text-body-compact text-text shadow-raised"
-              : "absolute top-full right-0 z-20 mt-1 w-80 animate-fade-in rounded-control border border-border-field bg-surface-raised p-4 text-body text-text shadow-raised"
+              ? "absolute top-full right-0 z-20 mt-1 w-72 animate-fade-in rounded-control border border-border-field bg-surface-raised px-3 py-2 text-body-compact text-text shadow-raised focus-visible:focus-ring-inset"
+              : "absolute top-full right-0 z-20 mt-1 w-80 animate-fade-in rounded-control border border-border-field bg-surface-raised p-4 text-body text-text shadow-raised focus-visible:focus-ring"
           }
           id={panelId}
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
