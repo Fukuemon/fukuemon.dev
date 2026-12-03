@@ -1,0 +1,31 @@
+nav:
+  - 索引: index.md
+  - ルート:
+      - "0*.md"
+  - apps/web:
+      - 索引: apps/web/index.md
+      - "apps/web/0*.md"
+  - apps/playground:
+      - 索引: apps/playground/index.md
+      - "apps/playground/0*.md"
+  - apps/docs-site:
+      - 索引: apps/docs-site/index.md
+      - "apps/docs-site/0*.md"
+  - packages/ui:
+      - 索引: packages/ui/index.md
+      - "packages/ui/0*.md"
+  - packages/content-model:
+      - 索引: packages/content-model/index.md
+      - "packages/content-model/0*.md"
+  - packages/node-runtime:
+      - 索引: packages/node-runtime/index.md
+      - "packages/node-runtime/0*.md"
+  - packages/go-runtime:
+      - 索引: packages/go-runtime/index.md
+      - "packages/go-runtime/0*.md"
+  - packages/sql-runtime:
+      - 索引: packages/sql-runtime/index.md
+      - "packages/sql-runtime/0*.md"
+  - infra:
+      - 索引: infra/index.md
+      - "infra/0*.md"

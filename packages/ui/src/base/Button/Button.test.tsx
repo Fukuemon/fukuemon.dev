@@ -120,7 +120,7 @@ describe("Button", () => {
     expect(document.elementFromPoint(centerX, rect.bottom + 1)).toBe(button);
   });
 
-  it("XS のボタンは 28 px の高さと 13 px の文字で押せる（ADR-0062）", () => {
+  it("XS のボタンは 28 px の高さと 13 px の文字で押せる（apps/playground の ADR-0009）", () => {
     render(<ExtraSmall />);
     const button = screen.getByRole("button", { name: "作る" });
     expect(button.getBoundingClientRect().height).toBe(28);

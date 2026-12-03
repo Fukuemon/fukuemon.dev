@@ -11,7 +11,7 @@ export type PaneTabItem = Omit<TabItem, "closable" | "icon"> & {
 
 /**
  * タブの並びの置き場。
- * `bottom` は縦の狭い配置の下の帯、`start` は高さの低い配置の左の縦の帯、`top` は記事に埋め込んだときの枠の上の帯である（docs/adr/0072-short-landscape-layout-in-playground.md）。
+ * `bottom` は縦の狭い配置の下の帯、`start` は高さの低い配置の左の縦の帯、`top` は記事に埋め込んだときの枠の上の帯である（apps/playground/adr/0010-narrow-layout.md）。
  */
 export type PaneTabsPlacement = "bottom" | "start" | "top";
 
@@ -126,7 +126,7 @@ export function PaneTabs({
     <div
       className={clsx(
         "flex shrink-0 bg-surface-pane",
-        // 帯はペインと間を空けずに続け、境に罫を 1 本引く（docs/adr/0091-flush-panes-in-playground.md）
+        // 帯はペインと間を空けずに続け、境に罫を 1 本引く（apps/playground/adr/0011-flush-panes.md）
         placement === "bottom" && "border-t border-border",
         placement === "start" && "flex-col border-r border-border",
         placement === "top" && "items-center border-b border-border",

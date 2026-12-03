@@ -1,0 +1,1 @@
+../../../../packages/go-runtime/adr/0001-go-compiler-wasm.md

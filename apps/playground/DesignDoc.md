@@ -20,9 +20,9 @@ verified_commit: unverified
 コードの実行環境の画面の、実行環境の並べ方とつなぎは、[プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。  
 実行の方式は、次の ADR が決めている。
 
-- ADR-0033: [Node と npm の実行に WebContainers を採り、実行環境と画面の間をインターフェースで分ける](../../docs/adr/0033-webcontainers-for-node.md)
-- ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../../docs/adr/0085-go-with-compiler-wasm.md)
-- ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](../../docs/adr/0053-pglite-database-in-playground.md)
+- packages/node-runtime の ADR-0001: [Node と npm の実行に WebContainers を使い、API を呼ぶコードを 1 つのモジュールに閉じる](../../packages/node-runtime/adr/0001-webcontainers.md)
+- packages/go-runtime の ADR-0001: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../../packages/go-runtime/adr/0001-go-compiler-wasm.md)
+- ルートの ADR-0020: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/0020-shared-pglite.md)
 
 ## Scope
 
@@ -38,7 +38,7 @@ verified_commit: unverified
 持たないものは次のとおり。
 
 - AI のエージェントからの操作の登録。登録する位置（トップレベルで開いたページ）だけを書く。操作の名前、許可のスイッチ、確認、記録は、[AI からの操作の Design Doc](../../docs/design/features/ai-operations/DesignDoc.md) が持つ。
-  - ADR-0044: [AI のエージェントからの操作は、WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする](../../docs/adr/0044-ai-operations-with-webmcp.md)
+  - ルートの ADR-0035: [AI のエージェントからの操作を WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする](../../docs/adr/0035-ai-operations-with-webmcp.md)
 - コンソールの式を評価する入力欄。
 - キャンバスとスライドのエディタの中の構成。ディレクトリを並べる位置だけを書く。
 - 記事の本文で、埋め込みを置く書き方。記事の形式の設計が持つ。
@@ -50,7 +50,7 @@ verified_commit: unverified
 
 `apps/playground` は、Vite の React のアプリである。  
 HTML のエントリーポイントは `code/index.html` の 1 つで、1 つの React のツリーになる。  
-ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コードを動かすツールを `/code/` の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](../../docs/adr/0046-playground-code-screen-and-urls.md)
+ADR-0002: [コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](adr/0002-code-screen-and-runtimes.md)
 
 画面の構成と、`runtimes` の値ごとの実行環境は、[プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。
 
@@ -66,18 +66,18 @@ ADR-0046: [プレイグラウンドを Vite の React のアプリにし、コ�
 - ペインの並べ方は、ページの幅と高さで決める。
   - `layout/` の `useLayoutMode` が、`matchMedia` で配置を `wide`、`narrow`、`short` のどれかに決める。高さが 500px 未満なら、幅にかかわらず `short` にする。高さが 500px 以上で幅が 48rem 未満なら `narrow`、ほかは `wide` にする。画面を回したときと、ウィンドウの大きさを変えたときに替える。
   - `wide` は、ペインを `SplitPane` で並べる。`narrow` は、ファイルのツリーを `FileDrawer` で出し、ほかのペインを `PaneTabs` の下の帯で 1 つずつ出す。`short` は、`PaneTabs` の帯を左の縦の帯にする。記事に埋め込んだ `narrow` の配置は、帯を枠の上に置く。配置ごとの見た目は、[コードを動かす画面の配置](../../packages/ui/design/components.md#コードを動かす画面の配置)のパターンにある。
-  - ADR-0072: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../docs/adr/0072-short-landscape-layout-in-playground.md)
+  - ADR-0010: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/0010-narrow-layout.md)
 - エントリーポイントの HTML は、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。この関数は、iOS と iPadOS のときだけ、viewport の指定に `maximum-scale=1` を足す。13px のエディタと入力欄にフォーカスしたときの拡大を止めるためである。
-  - ADR-0071: [触る端末では、コードを動かす画面の押せる領域を 44px にし、iOS と iPadOS の入力時の拡大を viewport の指定で止める](../../docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md)
+  - ルートの ADR-0043: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/0043-no-input-zoom-on-ios.md)
 
 ビルドは、`vp build` で行う。  
 React Compiler を、`apps/playground` のビルドにだけ入れる。`apps/playground` のコードに、`memo`、`useMemo`、`useCallback` を書かない。書くのは、計測して遅いと分かったときだけにする。  
-ADR-0047: [React Compiler を、`apps/playground` にだけ入れる](../../docs/adr/0047-react-compiler-in-playground.md)
+ADR-0005: [React Compiler を apps/playground にだけ入れる](adr/0005-react-compiler.md)
 
 ### ディレクトリ
 
 `apps/playground/src/` は、関心ごとのディレクトリで分ける。実装の種類のディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。  
-ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0048-runtime-interfaces-and-bridges.md)
+ルートの ADR-0018: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0018-runtime-packages-and-bridge.md)
 
 ```text
 apps/playground/
@@ -296,7 +296,7 @@ type OutputLog = {
     - 起動に失敗した実行環境を起動し直すときは、作業ディレクトリを読まないので、案内を出しも消しもしない。
   - 保存のために読んだ結果には、保存しないディレクトリの下のファイルが入らないので、保存のために読んだ結果で起動すると、そのファイルは作業ディレクトリに無い。
   - 作業ディレクトリを読めたときは、ページを開いたときに IndexedDB から読んだファイルを使わない。作業ディレクトリのファイルで起動するので、IndexedDB を読めないときも、訪問者が変えたファイルが残る。
-  - ADR-0076: [Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する](../../docs/adr/0076-node-runtime-boot-commands-and-restart.md)
+  - ADR-0006: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/0006-node-runtime-boot.md)
 
 SQL のパネルだけの画面は、`NodeRuntime` を使わない。`SqlDatabase`（`@fukuemon/sql-runtime`）を持つ。
 
@@ -423,7 +423,7 @@ type BackendProcess = {
   - 記録は、届いた順に並べる。プロセスとプレビューをまたいで、時刻の順に並べ直さない。
   - 届いた記録は、1 フレームごとに（`requestAnimationFrame`）まとめて store に入れる。1 件ごとに入れると、表示中の全ての行の再描画とレイアウトが、1 件ごとに起きるためである。
 - プレフィックスは、HTTP の記録が `@@fd:http `、コンソールの記録が `@@fd:console ` である。見分ける処理は、`node-runtime/` の直下の `record-lines.ts` に置く。DB の中継の行（`@@fd:pg `）は、端末に出さない中継のプロセスの出力に出るので、`@fukuemon/runtime-bridge` が読む（[SQL](#sql)）。
-  - ADR-0054: [HTTP の流れとコンソールを preload とプレビューのスクリプトで記録し、記録の行は端末に出さない](../../docs/adr/0054-record-http-and-console-with-prefixed-lines.md)
+  - ルートの ADR-0021: [HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない](../../docs/adr/0021-record-http-and-console.md)
 - 出力のチャンクは、記録の行の途中で切れて届くことがある。行を抜き出す処理（`record-lines.ts`）は、プレフィックスから改行までがそろうまで、その部分を端末に渡さない。チャンクの末尾がプレフィックスの先頭の数文字で終わるときは、続きを 50 ms 待ち、続きが来なければ端末に渡す。端末で打った `@` のような文字が、次の入力まで出なくならないようにするためである。プレフィックスから 4 MB を超えても改行が来ないときは、記録の行でないとみなして端末に渡す。プロセスが終わったときは、手元の出力を端末に渡す。プロセスの終わりが、最後の出力より先に届くかは確認していない。
 - HTTP の記録を取る preload（`guest/http-trace.cjs`）は、次のことを行う。
   - `http.Server` の `emit` を包み、`request` のたびに、メソッド、URL（パスとクエリ）、リクエストとレスポンスのヘッダ、本文、ステータスコード、受けた時刻、所要時間を 1 行に書く。時刻は `Date.now()` で取る。WebContainers では、`performance.timeOrigin` がプロセスごとにずれ、プロセスをまたいで比べられないためである。同じミリ秒に受けた記録は、届いた順に並ぶ。訪問者のコードが同じリクエストで `request` を出し直したときは、2 回記録しない。`listening` のときは、待ち受けたポートを 1 行に書く。
@@ -534,7 +534,7 @@ SQL のパネルだけの画面（Node の実行環境を起動しないとき�
 - CodeMirror 6 の拡張の組み立ては、`src/code-editor/` の 1 か所に置く。コードの実行環境のエディタとスライドのエディタも、同じ組み立てを使い、言語の拡張と、ページに固有の keymap を足す。コードの実行環境のエディタは、Ctrl か ⌘ と S のキーで何もしない keymap を足す。入力のたびに書き込むので、ブラウザがページを保存するのを止めるためである。
   - 行番号、アクティブ行のハイライト、インデントガイド、対応する括弧のハイライトを出す。折りたたみのガターは出さない。
   - Tab キーでインデントする。補完の一覧が開いているときは、Tab キーで補完を確定する。
-  - Esc の後 2 秒の間の Tab キーで、エディタの外へ移る。このことは画面に常に出さず、エディタのファイルのタブの帯の右端の「?」のボタン（`HelpButton`）で開く。読み上げでは、エディタの説明（`aria-describedby`）として常に伝える（ADR-0091）。
+  - Esc の後 2 秒の間の Tab キーで、エディタの外へ移る。このことは画面に常に出さず、エディタのファイルのタブの帯の右端の「?」のボタン（`HelpButton`）で開く。読み上げでは、エディタの説明（`aria-describedby`）として常に伝える。
   - 選択があるときは、アクティブ行のハイライトを消す。ハイライトは選択の範囲より上に描かれ、選択を隠すためである。
   - Ctrl か ⌘ と F で、検索と置換のパネルをエディタの上端に出す。パネルの文言は日本語にする。
   - 置換の行は、最初は畳んで出し、パネルのボタンで開く。狭い幅でも、エディタの行が見えるようにするためである。
@@ -542,6 +542,8 @@ SQL のパネルだけの画面（Node の実行環境を起動しないとき�
   - CodeMirror は、ビルドで `code-editor` のチャンクに分け、エディタを持つページの間で共有する。
   - 色は、`packages/ui` のテーマ変数を読む。CodeMirror のデフォルトの色は、ダークのテーマで読めないので残さない。
   - フォーカスの表示は、エディタを囲む要素に付ける。CodeMirror が作る要素には `focus-ring` のユーティリティを付けられないので、検索パネルの入力欄とボタンには、同じ値を書く。
+  - CodeMirror の輪は、キーの操作（Tab のキー、狭い配置のドロワーのファイルの一覧の Enter のキー）でエディタに入ったときだけ引く。  
+    マウスやタッチで押して入ったときは引かず、カーソルと今の行の面でフォーカスを示す。
 - 保存した SQL があるときだけ、「SQL を実行」の行の右端に「初期の状態に戻す」の操作を出す。
   - 行は常にあるので、操作を出したときと消したときに、入力欄の位置は動かない。
   - 実行している間は、操作を押せない。
@@ -564,7 +566,7 @@ Node の実行環境のペインを出す画面は、次のとおり組む。
 - `CodePage` は、プロジェクトと保存したファイルをまとめた Promise を `use` で読んでから、ペインを並べる。起動の Promise は、`RuntimeContext` で渡し、ペインが `use` で読む。起動を待つ間は、ペインごとの `Suspense` が、同じ Case に `state` の `pending` を渡した空のペインを出す。プロジェクトと保存したファイルを読む間は、`CodePage` の `Suspense` が `PageLoading` で画面を覆い、`messages.ts` の `BOOT_LABEL` を渡す。
 - プレビューのペインは、待ち受けたポートが無い間、起動の段階を出す。段階は、`npm install` の実行中、`npm install` の失敗、実行の待ちの 3 つである。段階は、`src/code/` のモジュールの `startup` の store が持つ。
 - 実行のボタンは、自動で実行した `npm install` が成功して終わるまで押せない。`npm install` が失敗したときは、「実行環境を起動し直す」でやり直す。`npm install` に時間の上限は置かない。
-  - ADR-0076: [Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する](../../docs/adr/0076-node-runtime-boot-commands-and-restart.md)
+  - ADR-0006: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/0006-node-runtime-boot.md)
 - `src/code/` の React の外のモジュールが、埋め込みの ID ごとに 1 つ、起動の Promise を持つ。起動した後に、シェル、`npm install`、起動のコマンドの順にプロセスを起動する。Promise は、プロセスの起動を待たずに解決する。
 - ファイルのツリーは、`node_modules` の下を、パッケージのディレクトリ（`node_modules/<名前>` と `node_modules/@scope/<名前>`）までにし、その中身を出さない。中身まで出すと、項目が数千になるためである。この規則は、`node-runtime/` の直下が、ツリーの store を組むときに持つ。
 - ファイルのツリーは、シンボリックリンクをファイルとして出す。リンクの先を開けるかは、一覧の時点で分けられないためである。
@@ -580,7 +582,7 @@ Node の実行環境のペインを出す画面は、次のとおり組む。
 ### プロジェクト
 
 1 つの埋め込みが持つ、初期ファイルの一式と設定を、プロジェクトと呼ぶ。  
-ADR-0049: [記事の埋め込みの初期ファイルと設定を、`apps/web` のビルドが JSON にし、ツールのページが埋め込みの ID で読む](../../docs/adr/0049-playground-projects-from-articles.md)
+ルートの ADR-0019: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/0019-playground-projects-as-json.md)
 
 - 埋め込みの ID は、記事の `contentId` と、記事の中の埋め込みの名前の組である（`<contentId>/<埋め込みの名前>`）。
 - 運営者は、プロジェクトを、記事のディレクトリの下に置く（`apps/web/src/content/articles/<記事>/playground/<埋め込みの名前>/`）。設定は、同じディレクトリの `playground.json` に書く。
@@ -612,7 +614,7 @@ JSON は、次の値を持つ。
 ### 保存
 
 訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に保存する。  
-ADR-0077: [訪問者のファイルを、埋め込みの ID ごとに IndexedDB に保存し、Node の実行環境ではシークレットのファイル、ビルドの出力、`.git`、リンクを除き、上限を付ける](../../docs/adr/0077-save-visitor-files.md)
+ADR-0008: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](adr/0008-save-visitor-files.md)
 
 - キーは、ツールの名前と、埋め込みの ID の組である。デフォルトのプロジェクトは、固定のキーを使う。
 - SQL のパネルだけの画面は、入力欄の SQL を保存する。
@@ -666,19 +668,18 @@ Node の実行環境は、次のとおり保存する。
   - 超えている間は、「保存の上限を超えたため、保存していません」の案内を出す。案内の本文には、ページを閉じたときに、前に保存したファイルに戻るか、変えたファイルが消えるかを書く。DB を使うプロジェクトでは、SQL も保存しないことを書く。
   - SQL のペインの入力欄の SQL は、上限に数えない。超えている間は、SQL も保存しない。
   - 超えている間は、「ファイルを保存できませんでした」の案内を出さない。上限の案内は、上限を下回って読めたときと、初期の状態に戻したときに消す。
-  - 値の根拠は、ADR-0077 の Verification にある。
 - 保存したファイルがあるときは、ページのヘッダに「初期の状態に戻す」の操作を出す。保存したバージョンと、プロジェクトの JSON のバージョンが違うときは、保存したファイルを開き、初期ファイルが変わったことの案内も出す。バージョンは初期ファイルから求め、SQL のペインの入力欄の SQL は含めない。
   - 埋め込みの ID が無いページで開くデフォルトのプロジェクトでは、初期ファイルが変わったことの案内を出さない。デフォルトのプロジェクトの初期ファイルは、記事の初期ファイルではないためである。
 - 「初期の状態に戻す」は、`ConfirmDialog` で確認してから、保存したファイルを消し、初期ファイルで実行環境を起動し直す。DB を使うプロジェクトでは、SQL のペインの入力欄も最初の SQL に戻すことを、確認の文に書く。初めて開いたときと同じく、`npm install` と起動のコマンドを自動で実行する。保存したファイルを消せないときは、起動し直さずに、戻せなかったことを出す。
 - `workspace/` は、読み込みの結果を、保存したファイルが無い、保存したファイルがある、IndexedDB を読めない、の 3 つの種類で返す。IndexedDB を読めないときは、`src/code/` のモジュールが、保存したファイルが無いときと同じに扱って、初期ファイルで起動する。`CodePage` は、保存できないことを画面に出す。
 - `workspace/` は、IndexedDB を読めなかったことを、ページを開いている間だけ持ち、その間は IndexedDB に書き込まない。SQL のパネルだけの画面でも、`workspace/` は同じように書き込まない。
 - 実行環境が追加するファイルは、作業ディレクトリの外にあるので、保存の対象に入らない。
-  - ADR-0052: [実行環境が追加するファイルを、訪問者の作業ディレクトリの外に置き、preload を `NODE_OPTIONS` で渡す](../../docs/adr/0052-runtime-files-outside-workdir.md)
+  - packages/node-runtime の ADR-0002: [実行環境が足すファイルを訪問者の作業ディレクトリの外に置き、preload を NODE_OPTIONS で渡す](../../packages/node-runtime/adr/0002-runtime-files-outside-workdir.md)
 
 ### 起動から実行まで
 
 次の図は、Node の実行環境のページを開いてから、サーバーが動くまでの流れを示す。  
-ADR-0076: [Node の実行環境は、ページを開いたときに起動し、シェルを制限なしで使わせ、訪問者が変えたコードは操作の後に動かし、起動し直すときに作業ディレクトリを読めなければ、前に起動したときのファイルで起動する](../../docs/adr/0076-node-runtime-boot-commands-and-restart.md)
+ADR-0006: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/0006-node-runtime-boot.md)
 
 ```mermaid
 sequenceDiagram
@@ -741,8 +742,9 @@ sequenceDiagram
 - `src/code/` は、自動で実行する起動のコマンドと、実行のボタンで実行する起動のコマンドを、1 つのキューに並べて順に実行する。`npm install` の途中に押しても、動いている起動のコマンドは 1 組である。
 - 起動のコマンドを起動できないときは、ペインの上に、実行できなかったことと、起動し直す操作を出す。
 - 実行のボタンと「初期の状態に戻す」のボタンは、ページのヘッダに並べる。ボタンは右に寄せ、実行のボタンを右端に固定する。ヘッダが折り返したときも右に寄せる。「初期の状態に戻す」は、保存したファイルがあるときに左に出す。「初期の状態に戻す」が出たときに、ほかのボタンの位置がずれないようにするためである。起動し直している間は、ボタンを押せず、「実行環境を起動し直す」に待ちの印を出す。
-- ボタンは `Button` の `size="XS"` にする。PC の配置では、ヘッダをペインと同じ面の高さ 40px の帯にし、下に 1px の罫を引く（ADR-0091）。埋め込みのときは、ヘッダに見出しを出さず、ボタンだけを出す。
-  - ADR-0062: [コードを動かす画面だけ、文字を 12px と 13px まで、押せる領域を 24×24 CSS px まで小さくする](../../docs/adr/0062-dense-text-and-targets-in-playground.md)
+- ボタンは `Button` の `size="XS"` にする（ADR-0011）。PC の配置では、ヘッダをペインと同じ面の高さ 40px の帯にし、下に 1px の罫を引く。埋め込みのときは、ヘッダに見出しを出さず、ボタンだけを出す。
+  - ADR-0011: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/0011-flush-panes.md)
+  - ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/0009-dense-text-and-targets.md)
 - 起動の後に実行環境が動かなくなったときは、訪問者が、「実行環境を起動し直す」の操作で起動し直す。画面は、実行環境の全体の状態を表示しない。
 
 ### 実行環境が追加するファイルとプロセス
@@ -759,7 +761,7 @@ sequenceDiagram
   - `/code/` のページは、COEP を返さない Web Worker のスクリプトを読まず、DB が起動しない。
   - ビルドは、`sql-runtime` の Web Worker の出力の名前を `pglite-worker-<hash>.js` に固定する。ほかの Web Worker の名前は変えない。
   - ビルドは、Web Worker の出力でチャンクを分けず、ほかのスクリプトを読まない 1 つのファイルにする。WebKit は、Web Worker が読むスクリプトにも COEP を求めるためである。`pnpm run check` の `check:worker-imports` が、`pglite-worker-<hash>.js` に読み込みが無いことを確認する。
-  - ADR-0034: [Web Worker のスクリプトに COEP を返す](../../docs/adr/0034-playground-origin-and-embedding.md#2-プレイグラウンドでヘッダを返すパス)
+  - ルートの ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/0016-cross-origin-isolation-scope.md)
 - `public/_headers` は、Cloudflare でだけ働く。`apps/playground` の `vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
 
 ### SQL
@@ -827,18 +829,18 @@ type SqlResult = {
 - Web Worker を終了し、待っている要求に `error` を返す処理は、`@fukuemon/sql-runtime` の中の 1 つの関数に置く。
 
 DB の中身の保存は、次のとおり。  
-ADR-0053: [DB の記事は PGlite を使い、ページの 1 つの PGlite を SQL のペイン、Go、Node のコードで共有して IndexedDB に保存する](../../docs/adr/0053-pglite-database-in-playground.md)
+ルートの ADR-0020: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/0020-shared-pglite.md)
 
 - DB を使うプロジェクトの Node の実行環境は、埋め込みの ID ごとに、PGlite の DB を IndexedDB（`idb://node/<埋め込みの ID>`）に保存する。埋め込みの ID が無いデフォルトのプロジェクトと、`sql` のプロジェクトは、保存しない。保存しない DB は、ページを開き直すと、初期データの SQL を実行した状態に戻る。
 - 保存する DB では、初期データの SQL を、印の無い DB にだけ流す。印は DB のコメントで、初期データの SQL と同じ実行で書く。印のある DB を開いたときは、初期データの SQL を流さない。記事の初期データの SQL が変わっても、保存した DB を使い続ける。
-- Node の実行環境と一緒のページでは、PGlite をページを開いたときには読み込まない。SQL のペインの実行か、Node のコードの最初の接続で読み込む（ADR-0090）。
+- Node の実行環境と一緒のページでは、PGlite をページを開いたときには読み込まない。SQL のペインの実行か、Node のコードの最初の接続で読み込む（ADR-0013）。
 - 実行環境を起動し直しても、DB は作り直さない。「初期の状態に戻す」は、`clear` で Web Worker を終了し、IndexedDB の DB を消してから、保存したファイルを消す。次の要求で、初期データの SQL から DB を作り直す。
   - 保存したファイルを消せないときは、DB だけが初期の状態に戻る。
   - ほかのタブが同じ DB を開いていて、IndexedDB が削除を止めた（`blocked`）ときは、`clear` が失敗し、起動し直さない。IndexedDB は止めた削除の要求を取り消せないので、ほかのタブが DB を閉じた後に DB が消える。
   - DB を消せないときも、保存したファイルを消せないときと同じく、前の実行環境でファイルの保存を続ける。
 
 Node のコードと PGlite は、`@fukuemon/runtime-bridge` がつなぐ。  
-ADR-0048: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0048-runtime-interfaces-and-bridges.md)
+ルートの ADR-0018: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0018-runtime-packages-and-bridge.md)
 
 ```mermaid
 sequenceDiagram
@@ -879,7 +881,7 @@ sequenceDiagram
 ### Go
 
 `@fukuemon/go-runtime` は、Yaegi のインタプリタの WASM で、訪問者の Go のコードを動かす。`/code/` の画面は、Go のペインをまだ持たず、`@fukuemon/go-runtime` を import しない。`runtimes` の `go` は、Node の実行環境を起動する。  
-ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../../docs/adr/0085-go-with-compiler-wasm.md)
+packages/go-runtime の ADR-0001: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../../packages/go-runtime/adr/0001-go-compiler-wasm.md)
 
 ファイルの形と、実行する範囲は、次のとおり。
 
@@ -911,9 +913,9 @@ type GoExit =
 - `load` は、Yaegi の WASM を取得して、ページのメインスレッドで 1 度だけコンパイルする。実行のたびに、コンパイルした `WebAssembly.Module` を、新しい Web Worker に渡す。
 - `stop` は、Web Worker を終了させる。無限ループでも止まり、次の実行は新しい Web Worker で動く。
 - Yaegi に渡す symbol は、`stdlib.Symbols` だけである。Yaegi がソースを読むファイルシステムには、訪問者のファイルだけを、`src/<モジュールの名前>/` に置く。
-  - ADR-0063: [AI のエージェントからの操作を、SQL だけを動かすツールと Go を動かすツールにも公開し、PGlite と Go のコンパイラを操作が呼ばれたときにも読み込む](../../docs/adr/0063-ai-operations-for-sql-and-go.md)
+  - ルートの ADR-0037: [AI のエージェントの SQL の操作は入力欄の SQL と結果の表を変えず、Go の操作は今のファイルを実行する](../../docs/adr/0037-ai-operations-for-sql-and-go.md)
 - Web Worker は、Yaegi を起動する前に、Web Worker の `fetch` を、同じ origin へのリクエストだけを通すものに差し替える。
-  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../../docs/adr/0085-go-with-compiler-wasm.md)
+  - packages/go-runtime の ADR-0001: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../../packages/go-runtime/adr/0001-go-compiler-wasm.md)
 - Yaegi の標準出力と標準エラーは、1 つの出力として、出た順に `onOutput` に渡す。エラーの中のファイルのパスは、ツールのルートからのパスにする。
 
 WASM のビルドと配信は、次のとおり。

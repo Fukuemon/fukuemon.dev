@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "fukuemon-dev-play",
   "compatibility_date": "2026-08-30",
-  // ハンドラを持たないため main を置かない (ADR-0005)
+  // ハンドラを持たないため main を置かない (ルートの ADR-0007)
   "assets": {
     "directory": "./dist",
   },

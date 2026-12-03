@@ -13,7 +13,7 @@ export type ActionMenuProps = {
   /** 開くボタンの読み上げる名前。 */
   label: string;
   items: readonly ActionMenuItem[];
-  /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。ボタンと項目は、触る端末（pointer: coarse）では 44px にする（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）。コードを動かす画面の帯に置くメニューに使う（docs/adr/0062-dense-text-and-targets-in-playground.md）。 */
+  /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。ボタンと項目は、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
 };
 
@@ -75,7 +75,7 @@ export function ActionMenu({ label, items, density = "default" }: ActionMenuProp
         aria-haspopup="menu"
         aria-label={label}
         className={clsx(
-          // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（docs/adr/0079-inset-focus-ring-in-dense-panes.md）
+          // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/0007-inset-focus-ring.md）
           "inline-grid cursor-pointer place-items-center text-text",
           isCompact
             ? "size-7 rounded-control-compact hover:bg-pane-hover focus-visible:focus-ring-inset pointer-coarse:size-11"

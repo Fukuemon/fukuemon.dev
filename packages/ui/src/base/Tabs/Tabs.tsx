@@ -25,13 +25,13 @@ export type TabsProps = {
    */
   panel?: "padded" | "flush";
   /**
-   * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。タブと閉じるボタンは、触る端末（pointer: coarse）では 44px にする（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）。
-   * コードを動かす画面のエディタのタブに使う（docs/adr/0062-dense-text-and-targets-in-playground.md）。
+   * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。タブと閉じるボタンは、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。
+   * コードを動かす画面のエディタのタブに使う（apps/playground/adr/0009-dense-text-and-targets.md）。
    */
   density?: "default" | "compact";
   /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
   end?: ReactNode;
-  /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（docs/adr/0091-flush-panes-in-playground.md）。 */
+  /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（packages/ui/design/components.md）。 */
   band?: "plain" | "subtle";
 };
 

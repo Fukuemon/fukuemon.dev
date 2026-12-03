@@ -17,7 +17,7 @@ Content Model は、記事を同じ一覧に載せ、シリーズにまとめ、
 全体の構成は [Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
 パッケージを `apps/web` から分けるのは、Astro を起動せずに単体テストでき、データソースを差し替えても使い続けられるようにするためである。  
-ADR-0002: [Content Model の Astro からの独立](../../docs/adr/0002-content-model-independence.md)
+ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](adr/0003-astro-independence.md)
 
 ## Scope
 
@@ -81,13 +81,13 @@ flowchart TD
 
 - `contentId` は発行した後に変えない。ファイルを改名すると URL は変わり、`contentId` は変わらない。不変条件は [context/domain/content.md](../../context/domain/content.md) にある。
 - 記事の関係は片方向だけを書き、逆方向はグラフが導く。
-  - ADR-0002: [Content Model の Astro からの独立](../../docs/adr/0002-content-model-independence.md)
+  - ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](adr/0003-astro-independence.md)
 - 記事の集まりを読む関数を足すときは、グラフを組む関数を通す。通さないと、そのページだけを書き出すビルドでグラフのチェックが抜ける。
 - 解決できない参照は、警告でなく失敗にする。静的なサイトでは「関連が表示されない」形で、目視で気づけずに誤るためである。
 - グラフから下書きを除かない。下書きを指す `related` が、解決できない参照として扱われるためである。
 - `tags` を 1 つ以上必須にする。一覧の分類の列に、必ず値が入る状態を保つためである。
 - schema は、実装した形式の値だけを受け付ける。実装していない形式を受け付けると、ビルドを通った記事が表示のときに崩れるためである。
-  - ADR-0030: [種別を記事の 1 つにし、構成を記事の形式で、シリーズをディレクトリで表す](../../docs/adr/0030-articles-format-and-series.md)
+  - ルートの ADR-0008: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../../docs/adr/0008-single-content-type.md)
 - 記事とシリーズは、別の collection にする。1 つの schema にまとめると、記事の必須の項目が欠けた原稿がシリーズの schema で通るためである。
 - このパッケージは Astro に依存しない。チェックは [context/codebase.md](../../context/codebase.md#dependency-rules) の規約 2 にある。
 

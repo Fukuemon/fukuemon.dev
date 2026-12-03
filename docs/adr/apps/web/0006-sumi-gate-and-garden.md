@@ -1,0 +1,1 @@
+../../../../apps/web/adr/0006-sumi-gate-and-garden.md

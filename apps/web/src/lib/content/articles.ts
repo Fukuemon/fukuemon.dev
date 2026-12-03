@@ -4,7 +4,7 @@ import { listArticles, planSeriesPages, type SeriesSource } from "./article-list
 import { type ArticleSeries, isPublic, planArticlePages } from "./article-pages";
 import { planProjectPages } from "../playground/project-pages";
 
-/** 記事のページが描く値。Astro のエントリの形をページに出さない (docs/adr/0002-content-model-independence.md) */
+/** 記事のページが描く値。Astro のエントリの形をページに出さない (packages/content-model/adr/0003-astro-independence.md) */
 export type ArticlePageProps = {
   id: string;
   title: string;
@@ -71,7 +71,7 @@ export async function getSeriesPaths() {
   }));
 }
 
-/** プロジェクトの JSON のページの `getStaticPaths` が返す、ページを書き出す記事が埋め込むプロジェクト (ADR-0049) */
+/** プロジェクトの JSON のページの `getStaticPaths` が返す、ページを書き出す記事が埋め込むプロジェクト (ルートの ADR-0019) */
 export async function getPlaygroundProjectPaths() {
   const { articles } = await loadArticlesAndSeries();
   const dev = import.meta.env.DEV;

@@ -21,7 +21,7 @@ const SOURCES = ["./packages/ui/src/tokens/primitive.css", "./packages/ui/src/to
 // セマンティックトークンの接頭辞。組の名前に付けて CSS の変数の名前にする
 const PREFIX = "--fd-color-";
 
-// surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（docs/adr/0091-flush-panes-in-playground.md）
+// surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（apps/playground/adr/0011-flush-panes.md）
 const SURFACES = [
   "surface",
   "surface-subtle",
@@ -68,7 +68,7 @@ const TEXT_PAIRS = [
   ["text-secondary", "danger-surface"],
   // コードの字句と端末の色は、コードの面の上で本文と同じ基準にする（コメントも含む）
   // エディタの今いる行（surface-subtle）、選択と補完の選んだ行（primary-surface）、検索の一致（info-surface）、パネル（surface、surface-raised）の上にも、コードの字句が載る
-  // ファイルの一覧の印は、地（surface-ground）、ペインの面（surface-pane）、行の hover と選んだ面（surface-pane-subtle）の上に、コードの色で載る（ADR-0091）
+  // ファイルの一覧の印は、地（surface-ground）、ペインの面（surface-pane）、行の hover と選んだ面（surface-pane-subtle）の上に、コードの色で載る（apps/playground の ADR-0011）
   ...[
     "code-surface",
     "surface",
@@ -85,7 +85,7 @@ const TEXT_PAIRS = [
       bg,
     ]),
   ),
-  // 端末の色は、記事のコードの面と、コードを動かす画面の端末のペインの面（surface-pane、ADR-0091）の上に載る
+  // 端末の色は、記事のコードの面と、コードを動かす画面の端末のペインの面（surface-pane、apps/playground の ADR-0011）の上に載る
   ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap((color) =>
     ["code-surface", "surface-pane"].flatMap((bg) => [
       [`code-ansi-${color}`, bg],

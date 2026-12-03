@@ -1,0 +1,1 @@
+../../../../packages/go-runtime/adr/index.md

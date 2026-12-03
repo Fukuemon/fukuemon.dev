@@ -1,0 +1,1 @@
+../../../../packages/sql-runtime/adr/index.md

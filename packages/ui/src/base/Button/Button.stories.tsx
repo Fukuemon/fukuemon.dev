@@ -43,7 +43,7 @@ const closeIcon = (
 );
 
 /**
- * ダークでは、compact の hover の面と、XS の無効の面が同じ色になる。2 つを文字の色で見分けられるかを確かめる見本（docs/adr/0091-flush-panes-in-playground.md）。
+ * ダークでは、compact の hover の面と、XS の無効の面が同じ色になる。2 つを文字の色で見分けられるかを確かめる見本（packages/ui/src/base/Button/Button.mdx）。
  * 今の画面には、この 2 つが並ぶ所が無いので、ペインの紙の面の上に、比べる基準の hover でない IconButton と有効の XS と並べる。
  */
 export const CompactHoverAndDisabledOnPane: Story = {

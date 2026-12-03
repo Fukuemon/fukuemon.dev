@@ -38,7 +38,7 @@ describe("Disclosure", () => {
     expect(summary.closest("details")).toHaveAttribute("open");
   });
 
-  it("density を compact にすると、要約は 24 px の高さと 13 px の文字で押せる（ADR-0062）", () => {
+  it("density を compact にすると、要約は 24 px の高さと 13 px の文字で押せる（apps/playground の ADR-0009）", () => {
     render(<Compact />);
     const summary = document.querySelector("summary") as Element;
     expect(summary.getBoundingClientRect().height).toBe(24);

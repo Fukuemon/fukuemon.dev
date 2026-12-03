@@ -15,7 +15,7 @@ describe("IconButton", () => {
     expect(rect.height).toBeGreaterThanOrEqual(44);
   });
 
-  it("density を compact にすると、28×28 px で押せる（ADR-0062）", () => {
+  it("density を compact にすると、28×28 px で押せる（apps/playground の ADR-0009）", () => {
     render(<Compact />);
     const rect = screen.getByRole("button").getBoundingClientRect();
     expect(rect.width).toBe(28);

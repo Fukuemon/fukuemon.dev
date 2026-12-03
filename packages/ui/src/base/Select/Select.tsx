@@ -5,15 +5,15 @@ export type SelectProps = Omit<ComponentPropsWithRef<"select">, "id" | "classNam
   /** 欄の見出し。欄の左に置き、`<label>` で欄に結ぶ。 */
   label: string;
   /**
-   * compact は、欄を 28px の高さ、値と見出しを 13px にする。欄の高さは、触る端末（pointer: coarse）では 44px にする（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）。
-   * コードを動かす画面のペインに置く欄に使う（docs/adr/0062-dense-text-and-targets-in-playground.md）。
+   * compact は、欄を 28px の高さ、値と見出しを 13px にする。欄の高さは、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。
+   * コードを動かす画面のペインに置く欄に使う（apps/playground/adr/0009-dense-text-and-targets.md）。
    */
   density?: "default" | "compact";
 };
 
 /**
  * 決まった値から 1 つを選ぶ欄。ブラウザの `<select>` を使い、見出しを左に置く。
- * コードを動かす画面のペインの面に置くので、欄の面は `surface-pane` にする（docs/adr/0091-flush-panes-in-playground.md）。
+ * コードを動かす画面のペインの面に置くので、欄の面は `surface-pane` にする（packages/ui/design/components.md）。
  */
 export function Select({ label, density = "default", children, ...props }: SelectProps) {
   const isCompact = density === "compact";

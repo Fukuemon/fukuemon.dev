@@ -73,7 +73,7 @@ const RULES = [
   {
     id: "PLAYGROUND-ONLY",
     label: "コードを動かす画面の外での、コードを動かす画面だけの面、角丸、高さの条件",
-    // ADR-0072 と ADR-0091 で、コードを動かす画面だけに置いた名前。packages/ui の Base は、density が compact のときだけ使う
+    // apps/playground の ADR-0010 と apps/playground の ADR-0011 で、コードを動かす画面だけに置いた名前。packages/ui の Base は、density が compact のときだけ使う
     test: (variants, utility, file) =>
       !PLAYGROUND_PATHS.some((p) => file === p || file.startsWith(p + sep)) &&
       (variants.includes("short") ||

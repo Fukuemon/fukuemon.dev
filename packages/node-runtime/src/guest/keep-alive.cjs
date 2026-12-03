@@ -1,5 +1,5 @@
 // 実行環境の中の Node が --require で読む preload。Unix ドメインソケットに接続している間は、タイマーでプロセスを終了させない。
-// WebContainers の中では、Unix ドメインソケットの接続だけを持つプロセスが、クエリの途中で、エラーなしで終了することがある (docs/adr/0053-pglite-database-in-playground.md)
+// WebContainers の中では、Unix ドメインソケットの接続だけを持つプロセスが、クエリの途中で、エラーなしで終了することがある (docs/adr/0020-shared-pglite.md)
 "use strict";
 
 const net = require("node:net");

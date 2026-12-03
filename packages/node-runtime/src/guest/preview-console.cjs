@@ -1,6 +1,6 @@
 // プレビューのページに入れるスクリプトの本体。console.* の 1 回の呼び出しを、ツールのページへ postMessage で送る。
 // src/preview-console.ts が、guest/console-value.cjs と一緒に 1 つの関数に包み、toConsoleValues、TOOL_ORIGIN、MESSAGE_TYPE を渡す。
-// 元の console.* も呼び、ページの DevTools の出力は変えない。送る処理の失敗は握りつぶす (docs/adr/0054-record-http-and-console-with-prefixed-lines.md)
+// 元の console.* も呼び、ページの DevTools の出力は変えない。送る処理の失敗は握りつぶす (docs/adr/0021-record-http-and-console.md)
 /* global toConsoleValues, TOOL_ORIGIN, MESSAGE_TYPE */
 
 const LEVELS = ["debug", "log", "info", "warn", "error"];

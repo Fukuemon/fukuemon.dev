@@ -2,12 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "fukuemon-dev-docs",
   "compatibility_date": "2026-08-30",
-  // ハンドラを持たないため main を置かない (ADR-0005)
+  // ハンドラを持たないため main を置かない (ルートの ADR-0007)
   "assets": {
     "directory": "./dist",
   },
   // 公開先は Terraform の custom domain の docs.<zone> だけにする。workers_dev の既定は true で、
-  // 書かないと apply の前から *.workers.dev でドキュメントサイトが開ける (ADR-0087)
+  // 書かないと apply の前から *.workers.dev でドキュメントサイトが開ける (ADR-0001)
   "workers_dev": false,
   "preview_urls": false,
 }

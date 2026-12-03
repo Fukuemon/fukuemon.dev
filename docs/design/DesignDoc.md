@@ -14,15 +14,15 @@ fukuemon.dev は、訪問者がコードを書いて動かしながら、技術�
 誰のどの課題を解くかは [PRD](../PRD.md) にある。
 
 実装は pnpm workspace の monorepo にし、Astro のサイト、ドキュメントサイト、UI、Content Model を package に分ける。  
-ADR-0029: [リポジトリの構成を buddy に合わせる](../adr/0029-repository-layout-like-buddy.md)  
+ADR-0002: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/0002-docs-and-symlinks.md)  
 E2E は、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E が共有するものだけを `@fukuemon/e2e` に置く。  
-ADR-0088: [E2E を、開くアプリの `apps/<アプリ>/e2e` に置く](../adr/0088-e2e-per-app.md)
+ADR-0003: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../adr/0003-e2e-per-app.md)
 
 記事は静的なページとして配信し、React は island として局所に使う。  
-ADR-0001: [Starlight の採否](../adr/0001-starlight-as-docs-renderer.md)
+apps/web の ADR-0001: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../../apps/web/adr/0001-astro-without-starlight.md)
 
 配信は Cloudflare Workers Static Assets で行い、基盤のリソースを Terraform が、deploy を Wrangler が管理する。  
-ADR-0005: [Workers と Terraform と Wrangler の分担](../adr/0005-workers-terraform-wrangler-boundary.md)
+ADR-0011: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../adr/0011-terraform-wrangler-boundary.md)
 
 ## Goals and Non-Goals
 
@@ -55,7 +55,7 @@ ADR-0005: [Workers と Terraform と Wrangler の分担](../adr/0005-workers-ter
 ツールのバージョンの所在は [context/tech-stack.md](../../context/tech-stack.md#toolchain) にある。
 
 `id` は Astro がファイルのパスから導いて占有するので、安定した識別子は `contentId` という別の名前で持つ。  
-ADR-0002: [Content Model の Astro からの独立](../adr/0002-content-model-independence.md)
+packages/content-model の ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../../packages/content-model/adr/0003-astro-independence.md)
 
 ## Architecture
 
@@ -88,11 +88,11 @@ flowchart TD
 記事のページは、ビルドのときに全て解決する。  
 実行時のサーバーのコンポーネントを持たない。  
 Mermaid の記法で書いた図は、ビルドのときに Pele で SVG にする。  
-ADR-0016: [mermaid を Pele で描く](../adr/0016-render-mermaid-with-pele.md)
+apps/web の ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/0003-mermaid-with-pele.md)
 
 クライアントで動く処理は、トップの庭の演出のように、読むことに要らない機能に限る。  
 どれもブラウザの中で閉じ、サーバーへ問い合わせない。  
-ADR-0026: [トップの水墨の門と庭](../adr/0026-sumi-gate-and-garden-on-top.md)
+apps/web の ADR-0006: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../apps/web/adr/0006-sumi-gate-and-garden.md)
 
 ## Components
 
@@ -148,16 +148,16 @@ flowchart TD
 ### ホスト名
 
 1 つのアプリを、1 つの Worker と 1 つのホスト名に割り当てる。  
-ADR-0031: [サブドメインに分ける規則](../adr/0031-subdomains-and-workers.md)
+ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/0013-subdomains-and-workers.md)
 
 プレイグラウンドは 1 つのアプリ（`apps/playground`）で、全てのツールを `play.fukuemon.dev` に置く。  
 cross-origin isolation のヘッダは、コードの実行環境のパス（`/code/*`）にだけ返す。  
-ADR-0034: [プレイグラウンドのサブドメインと、ヘッダを返すパス](../adr/0034-playground-origin-and-embedding.md)  
+ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../adr/0016-cross-origin-isolation-scope.md)  
 ツールのパスは、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#アプリとパス) にある。
 
 `/playground` の一覧から `play.fukuemon.dev` のツールへのリンクは、サイトの中のリンクとして扱い、同じタブで開いて内部のリンクの色にする。  
 ホスト名を分けるのは、アプリごとに配信、ヘッダ、訪問者のデータの置き場を分けるためで、訪問者にとっては同じ運営者の 1 つのサイトだからである。  
-ADR-0031: [サブドメインに分ける規則](../adr/0031-subdomains-and-workers.md)
+ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/0013-subdomains-and-workers.md)
 
 `/playground` の一覧は、題の下に、ツールの名前（Node、SQL、Go）のリンクだけを罫線の行に並べ、説明の文を置かない。  
 リンクは、ツールのパスに `project` のクエリを付けずに指す。  
@@ -171,12 +171,12 @@ ADR-0031: [サブドメインに分ける規則](../adr/0031-subdomains-and-work
 | `docs.fukuemon.dev` | ドキュメントサイトと、`catalog/` のカタログ    | 誰でも。検索エンジンにインデックスさせない |
 
 ドキュメントサイトのビルドの方法と、公開する URL は、次の ADR にある。  
-ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../adr/0087-docs-site-with-catalog.md)
+apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/0001-zensical-with-catalog.md)
 
 ### URL の構成
 
 `fukuemon.dev` の URL は次のとおり。  
-ADR-0030: [種別、形式、シリーズ](../adr/0030-articles-format-and-series.md)
+ADR-0008: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../adr/0008-single-content-type.md)
 
 | URL                                         | 中身                                                                             |
 | ------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -218,16 +218,16 @@ URL の規約は [context/codebase.md](../../context/codebase.md#url) にある�
 変えるときは ADR を書く。  
 この 8 点のほかに、将来のための先行投資をしない。
 
-| #   | 不変量                                                                                                                                                                               | 何を可能にするか                                                                  | 根拠                                                                                                     |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 1   | `contentId` の不変。[context/domain/content.md](../../context/domain/content.md#prohibitions) の取り決め                                                                             | URL を改名しても関係が切れない。将来の主キーになる                                | [ADR-0002](../adr/0002-content-model-independence.md)                                                    |
-| 2   | 関連の片方向の辺。[context/domain/content.md](../../context/domain/content.md#invariants) の取り決め                                                                                 | 書き忘れによる不整合が起きない。関係のテーブルへそのまま写せる                    | [ADR-0002](../adr/0002-content-model-independence.md)                                                    |
-| 3   | 依存規約 1。ページとコンポーネントは `astro:content` を直接参照しない                                                                                                                | ページの実装がデータソースに依存しない                                            | [ADR-0002](../adr/0002-content-model-independence.md)                                                    |
-| 4   | 依存規約 2。`@fukuemon/content-model` は Astro に依存しない                                                                                                                          | Astro なしで単体テストできる。別の消費者から再利用できる                          | [ADR-0002](../adr/0002-content-model-independence.md)                                                    |
-| 5   | 画面の色、字、余白は、`@fukuemon/ui` のトークンから取る。画面のコードに値を直接書かない。例外は、薄墨の背景の濃さ（16%）と、一覧の本文の後ろの紙の色（ライト 60%、ダーク 42%）である | 配色と版面を、トークンの変更だけで変えられる                                      | [ADR-0024](../adr/0024-tokens-of-fukuemon-dev.md)、[ADR-0082](../adr/0082-ink-background-as-css-mask.md) |
-| 6   | 1 つの Cloudflare のリソースを、Terraform と Wrangler の両方から管理しない                                                                                                           | 二重の管理で差分が互いに打ち消されることがない                                    | [ADR-0005](../adr/0005-workers-terraform-wrangler-boundary.md)                                           |
-| 7   | `fukuemon.dev` の全体には、cross-origin isolation のヘッダを返さない。返すのは、isolation を求める実行環境を埋め込む記事の URL だけにする                                            | 全体に適用すると外部の埋め込みが一律に動かなくなる。影響を局所に閉じる            | [ADR-0031](../adr/0031-subdomains-and-workers.md)                                                        |
-| 8   | 種別を増やさない。構成は記事の形式で、分類での絞り込みは URL パラメータで表す                                                                                                        | 一覧と URL が種別の数に応じて増えない。分類の組み合わせをページとして書き出さない | [ADR-0030](../adr/0030-articles-format-and-series.md)                                                    |
+| #   | 不変量                                                                                                                                                                               | 何を可能にするか                                                                  | 根拠                                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `contentId` の不変。[context/domain/content.md](../../context/domain/content.md#prohibitions) の取り決め                                                                             | URL を改名しても関係が切れない。将来の主キーになる                                | [packages/content-model の ADR-0001](../../packages/content-model/adr/0001-content-id.md)                                                                      |
+| 2   | 関連の片方向の辺。[context/domain/content.md](../../context/domain/content.md#invariants) の取り決め                                                                                 | 書き忘れによる不整合が起きない。関係のテーブルへそのまま写せる                    | [packages/content-model の ADR-0002](../../packages/content-model/adr/0002-related-as-one-way-edges.md)                                                        |
+| 3   | 依存規約 1。ページとコンポーネントは `astro:content` を直接参照しない                                                                                                                | ページの実装がデータソースに依存しない                                            | [apps/web の ADR-0002](../../apps/web/adr/0002-content-loader-and-lib-content.md)                                                                              |
+| 4   | 依存規約 2。`@fukuemon/content-model` は Astro に依存しない                                                                                                                          | Astro なしで単体テストできる。別の消費者から再利用できる                          | [packages/content-model の ADR-0003](../../packages/content-model/adr/0003-astro-independence.md)                                                              |
+| 5   | 画面の色、字、余白は、`@fukuemon/ui` のトークンから取る。画面のコードに値を直接書かない。例外は、薄墨の背景の濃さ（16%）と、一覧の本文の後ろの紙の色（ライト 60%、ダーク 42%）である | 配色と版面を、トークンの変更だけで変えられる                                      | [packages/ui の ADR-0002](../../packages/ui/adr/0002-tokens-of-fukuemon-dev.md)、[apps/web の ADR-0009](../../apps/web/adr/0009-ink-background-as-css-mask.md) |
+| 6   | 1 つの Cloudflare のリソースを、Terraform と Wrangler の両方から管理しない                                                                                                           | 二重の管理で差分が互いに打ち消されることがない                                    | [ADR-0011](../adr/0011-terraform-wrangler-boundary.md)                                                                                                         |
+| 7   | `fukuemon.dev` の全体には、cross-origin isolation のヘッダを返さない。返すのは、isolation を求める実行環境を埋め込む記事の URL だけにする                                            | 全体に適用すると外部の埋め込みが一律に動かなくなる。影響を局所に閉じる            | [ADR-0016](../adr/0016-cross-origin-isolation-scope.md)                                                                                                        |
+| 8   | 種別を増やさない。構成は記事の形式で、分類での絞り込みは URL パラメータで表す                                                                                                        | 一覧と URL が種別の数に応じて増えない。分類の組み合わせをページとして書き出さない | [ADR-0008](../adr/0008-single-content-type.md)                                                                                                                 |
 
 ### 種別と分類の切り分け
 
@@ -268,7 +268,7 @@ island は、読むことに要らない機能にだけ使う。
 処理中の印（`Button` の読み込み中と `Loading`）は、5 秒以内に止める規則の例外にする。  
 印は、利用者が待っている処理が終わると消えるためである。
 
-ADR-0028: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にずらした影を付け、罫を引く動きを筆の線にする](../adr/0028-radius-shadow-and-brush-motion.md)
+packages/ui の ADR-0004: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](../../packages/ui/adr/0004-radius-shadow-and-stitch.md)
 
 動きを付ける操作、長さ、付けない所と、OS で動きを減らす設定にした訪問者への止め方と、動きの時間と緩急のユーティリティは、[デザインシステム（packages/ui）の Design Doc の「動き」](../../packages/ui/DesignDoc.md#動き) にある。
 
@@ -287,7 +287,7 @@ ADR-0028: [操作できる要素と重なる面の角を 4px で丸め、ボタ�
 - 値は `on` か `off` である。
   全てのページの `head` の inline script が、描く前に `localStorage` を読み、`html` の属性に書く。
 - 保存していない設定は、OS で動きを減らす設定（`prefers-reduced-motion: reduce`）のときに `off`、ほかは `on` にする。
-  - 動きを減らす設定の訪問者に、初めから庭を出さないためである（ADR-0026）。
+  - 動きを減らす設定の訪問者に、初めから庭を出さないためである（apps/web の ADR-0006）。
 - 保存した値は、OS の設定より先に使う。
   アニメーションを `on` にした訪問者には、OS で動きを減らす設定でも動きを出す。
 - `localStorage` を読めない端末では、OS の設定から決め、切り替えた値は開いているページにだけ当てる。
@@ -306,7 +306,7 @@ ADR-0028: [操作できる要素と重なる面の角を 4px で丸め、ボタ�
     場面は、組み立てるときに季節と時間帯を決めるためである。
   - 今の値と同じボタンを押したときは、読み込み直さない。
   - 面には、季節と時間帯のそれぞれに、自動を含む 5 つのボタンを 1 つの帯（`role="group"` のボタンのグループ）に並べ、押したボタンを `aria-pressed` で示す。
-    - 帯は、`band` のボタングループで描き、5 つのボタンを同じ幅で 1 行に並べる（ADR-0028）。
+    - 帯は、`band` のボタングループで描き、5 つのボタンを同じ幅で 1 行に並べる（packages/ui の ADR-0004）。
   - `localStorage` を読めない端末では、季節と時間帯を選べない。
     庭を出しているトップで選ぶと読み込み直し、読み込み直したページでは `auto` に戻るためである。
 
@@ -347,7 +347,7 @@ ADR-0028: [操作できる要素と重なる面の角を 4px で丸め、ボタ�
 イントロは、画面の全体を使ってほかの内容と並ばず、「スキップ」のボタンで止められるためである。  
 パーティクルは、表示の設定で止められるためである。
 
-ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../adr/0026-sumi-gate-and-garden-on-top.md)  
+apps/web の ADR-0006: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../apps/web/adr/0006-sumi-gate-and-garden.md)  
 イントロの各段の時刻の置き場は [トップの水墨の門と立体の庭の Design Doc の「場面のバンドル」](../../apps/web/src/features/top-garden/DesignDoc.md#場面のバンドル) にある。
 
 #### 背景の霞の例外
@@ -360,13 +360,13 @@ ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐっ
 - `html` の `data-motion` が `on` のときだけ動かす。表示の設定でアニメーションをオフにしたとき、表示の設定を保存せずに OS で動きを減らす設定にしているとき、JavaScript が動かない環境では、止まった絵になる。
 - 止める手段は、トップの庭のパーティクルと同じく、表示の設定のアニメーションのスイッチにする。背景に止めるボタンは足さない。
 
-ADR-0082: [トップと記事とプレイグラウンドの一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../adr/0082-ink-background-as-css-mask.md)  
+apps/web の ADR-0009: [庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../../apps/web/adr/0009-ink-background-as-css-mask.md)  
 背景の要素と配信は [トップの水墨の門と立体の庭の Design Doc の「庭を出さないときの背景」](../../apps/web/src/features/top-garden/DesignDoc.md#庭を出さないときの背景) にある。
 
 ### 配信
 
 deploy と apply の条件は [context/operations.md](../../context/operations.md#deployment-conditions) にある。  
-ドキュメントサイトの deploy の条件は、[ADR-0087](../adr/0087-docs-site-with-catalog.md) にある。
+ドキュメントサイトの deploy の条件は、[apps/docs-site の ADR-0001](../../apps/docs-site/adr/0001-zensical-with-catalog.md) にある。
 
 ### 検証
 
@@ -381,7 +381,7 @@ deploy と apply の条件は [context/operations.md](../../context/operations.m
 - 手順の形式の記事は、記事の形式の値を追加して作る。種別と URL を増やさない。
 - キャンバスの図とスライドは、種別を増やさずに追加する。
 - キャンバスとスライドのエディタは、プレイグラウンドのツールとして、`play.fukuemon.dev` に追加する。Worker とホスト名を増やさない。
-  - ADR-0031: [サブドメインに分ける規則](../adr/0031-subdomains-and-workers.md)
+  - ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/0013-subdomains-and-workers.md)
 - 記事のあいだの関連の表示は、Content Model の関係グラフから生成する。
 - 分類での絞り込みは、URL パラメータで絞り込む island にする。ページと索引のページは増やさない。
 - 本文の検索は、ビルドのときに作る索引と、クライアントの検索にする。
@@ -390,10 +390,10 @@ deploy と apply の条件は [context/operations.md](../../context/operations.m
   - データを保持するリソースが Terraform の管轄に加わる。
   - Terraform から Wrangler へ値を渡す方法は、[context/operations.md](../../context/operations.md#terraform-と-wrangler-の管轄) の条件のとおりに定める。
 
-ADR-0008: [読者の identity を前提とする機能を作らない](../adr/0008-no-reader-identity.md)
+ADR-0007: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../adr/0007-no-reader-identity.md)
 
 ## Repository Layout
 
 package とディレクトリの境界は [context/codebase.md の Module Boundaries](../../context/codebase.md#module-boundaries) に、新しいコードの置き場は [Placement Rules](../../context/codebase.md#placement-rules) にある。  
 機能ごとの Design Doc を指すシンボリックリンクの置き場は、次の ADR にある。  
-ADR-0029: [リポジトリの構成を buddy に合わせる](../adr/0029-repository-layout-like-buddy.md)
+ADR-0002: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/0002-docs-and-symlinks.md)

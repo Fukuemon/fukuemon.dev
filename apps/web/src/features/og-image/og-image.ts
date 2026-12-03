@@ -73,7 +73,7 @@ const h = (type: string, style: Record<string, unknown>, ...children: unknown[])
   props: { style, children },
 });
 
-/** 墨の絵を、背景の絵と同じく文字の色で塗り、16% の濃さで敷く（ADR-0082） */
+/** 墨の絵を、背景の絵と同じく文字の色で塗り、16% の濃さで敷く（ADR-0009） */
 function inkImage(inkSvg: string, colors: OgColors): Node {
   const tinted = inkSvg
     .replaceAll("black", colors.text)

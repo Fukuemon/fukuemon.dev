@@ -11,7 +11,7 @@
   ! Content-Security-Policy
   Content-Security-Policy: frame-ancestors 'self'
 
-# カタログの Storybook は、自分の iframe.html を iframe で読み込む。モックと同じく、同じ origin だけを許す (ADR-0087)
+# カタログの Storybook は、自分の iframe.html を iframe で読み込む。モックと同じく、同じ origin だけを許す (ADR-0001)
 /catalog/*
   ! Content-Security-Policy
   Content-Security-Policy: frame-ancestors 'self'

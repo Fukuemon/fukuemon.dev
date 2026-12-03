@@ -1,7 +1,7 @@
 /*
  * fukuemon.dev のテーマ変数。Tailwind CSS のユーティリティの名前を、セマンティックトークンとプリミティブトークンに結ぶ。
- * Tailwind のデフォルトの色、文字の大きさ、角丸、影、ブレークポイントを消し、ここに置いた名前だけをユーティリティにする（docs/adr/0024-tokens-of-fukuemon-dev.md）。
- * 影は 1 つだけ置く（docs/adr/0028-radius-shadow-and-brush-motion.md）。角丸は rounded-control のほかに、コードを動かす画面だけで使う rounded-control-compact を置く（docs/adr/0091-flush-panes-in-playground.md）。
+ * Tailwind のデフォルトの色、文字の大きさ、角丸、影、ブレークポイントを消し、ここに置いた名前だけをユーティリティにする（packages/ui/adr/0002-tokens-of-fukuemon-dev.md）。
+ * 影は 1 つだけ置く（packages/ui/adr/0004-radius-shadow-and-stitch.md）。角丸は rounded-control のほかに、コードを動かす画面だけで使う rounded-control-compact を置く（apps/playground/adr/0011-flush-panes.md）。
  * 余白と動きの時間と緩急は、Tailwind のデフォルトの段をそのまま使う。デフォルトで組めない動きだけを、ここに animation として足す。
  */
 
@@ -92,7 +92,7 @@
   --color-code-ansi-white: var(--fd-color-code-ansi-white);
   --color-code-ansi-bright-white: var(--fd-color-code-ansi-bright-white);
 
-  /* 書体: 本文はシステムフォント、記事の題と見出しは明朝、コードは等幅（docs/adr/0075-system-font-for-body-text.md） */
+  /* 書体: 本文はシステムフォント、記事の題と見出しは明朝、コードは等幅（docs/adr/0025-system-font-for-body.md） */
   --font-sans: var(--fd-primitive-font-family-sans);
   --font-heading: "Zen Old Mincho", var(--fd-primitive-font-family-sans);
   /* 等幅の和文の字は BIZ UDGothic で受ける */
@@ -119,7 +119,7 @@
   --text-code--line-height: var(--fd-primitive-line-height-170);
   --text-code-dense: var(--fd-primitive-font-size-14);
   --text-code-dense--line-height: var(--fd-primitive-line-height-130);
-  /* compact: コードを動かす画面のコンポーネントだけに使う 12px と 13px。code-compact は等幅の 13px で、約 20px の行にする（docs/adr/0062-dense-text-and-targets-in-playground.md、docs/adr/0067-compact-text-tokens-in-dense-panes.md） */
+  /* compact: コードを動かす画面のコンポーネントだけに使う 12px と 13px。code-compact は等幅の 13px で、約 20px の行にする（apps/playground/adr/0009-dense-text-and-targets.md） */
   --text-compact: var(--fd-primitive-font-size-12);
   --text-compact--line-height: var(--fd-primitive-line-height-130);
   --text-label-compact: var(--fd-primitive-font-size-13);
@@ -144,7 +144,7 @@
 
   /* 操作できる要素と、重なる面の角 */
   --radius-control: 4px;
-  /* コードを動かす画面だけで使う。density が compact の操作できる要素（docs/adr/0091-flush-panes-in-playground.md） */
+  /* コードを動かす画面だけで使う。density が compact の操作できる要素（apps/playground/adr/0011-flush-panes.md） */
   --radius-control-compact: 6px;
   /* 重なる面の影。ぼかさずに右下へずらし、ライトとダークの両方で見えるようにする */
   --shadow-raised: 4px 4px 0 color-mix(in srgb, var(--fd-color-text) 24%, transparent);
@@ -157,7 +157,7 @@
   --animate-fade-in: fd-fade-in 150ms ease-out;
 }
 
-/* 高さが 500px 未満の画面。コードを動かす画面の配置にだけ、md と並べて使う（docs/adr/0072-short-landscape-layout-in-playground.md） */
+/* 高さが 500px 未満の画面。コードを動かす画面の配置にだけ、md と並べて使う（apps/playground/adr/0010-narrow-layout.md） */
 @custom-variant short (@media (max-height: 499.98px));
 
 @keyframes fd-fade-in {
@@ -215,13 +215,13 @@
   outline-offset: 2px;
 }
 
-/* 詰めたペインの中の行と、ペインの全体を占めるスクロールする領域に使う。隣の行や領域の端で輪が欠けないよう、要素の内側に引く（docs/adr/0079-inset-focus-ring-in-dense-panes.md） */
+/* 詰めたペインの中の行と、ペインの全体を占めるスクロールする領域に使う。隣の行や領域の端で輪が欠けないよう、要素の内側に引く（packages/ui/adr/0007-inset-focus-ring.md） */
 @utility focus-ring-inset {
   outline: 2px solid var(--fd-color-focus);
   outline-offset: -2px;
 }
 
-/* フォーカスできるスクロールする領域 1 つを直下に置く外側の要素に付ける。領域自身の輪は、中の行や帯の背景に隠れて欠けるので、外側の ::after に引く。isolation は、領域の中の z-index が輪を覆わないようにする（docs/adr/0079-inset-focus-ring-in-dense-panes.md） */
+/* フォーカスできるスクロールする領域 1 つを直下に置く外側の要素に付ける。領域自身の輪は、中の行や帯の背景に隠れて欠けるので、外側の ::after に引く。isolation は、領域の中の z-index が輪を覆わないようにする（packages/ui/adr/0007-inset-focus-ring.md） */
 @utility focus-ring-frame {
   position: relative;
   & > * {
@@ -305,7 +305,7 @@
   }
 }
 
-/* 筆の形の罫を、全幅の帯にする。ハイコントラストでは先が細ると見えにくい（docs/adr/0068-solid-tab-indicator-in-forced-colors.md） */
+/* 筆の形の罫を、全幅の帯にする。ハイコントラストでは先が細ると見えにくい（packages/ui/adr/0008-solid-tab-indicator-in-forced-colors.md） */
 @utility forced-solid {
   @media (forced-colors: active) {
     mask: none !important;
@@ -431,7 +431,7 @@
 }
 
 /*
- * ステッチ。枠線の 3px 内側に、長さ 3px の線と 3px の間隔を繰り返す 1px の破線を引く（docs/adr/0028-radius-shadow-and-brush-motion.md）。
+ * ステッチ。枠線の 3px 内側に、長さ 3px の線と 3px の間隔を繰り返す 1px の破線を引く（packages/ui/adr/0004-radius-shadow-and-stitch.md）。
  * 背景の画像で描く。outline は focus-ring が、::before は ink-press が、::after は Button の S の押せる範囲が使うためである。
  * 破線は飾りなので、ハイコントラストでは消す。
  */
@@ -616,12 +616,12 @@
   --fd-scroll-fade-bg: var(--fd-color-code-surface);
 }
 
-/* コードを動かす画面のペインの面（surface-pane）の上で、scroll-fade-end の薄い色を面の色にする。中の枠に継がせるため、ペインの側に付ける（docs/adr/0091-flush-panes-in-playground.md） */
+/* コードを動かす画面のペインの面（surface-pane）の上で、scroll-fade-end の薄い色を面の色にする（packages/ui/design/tokens.md）。中の枠に継がせるため、ペインの側に付ける */
 @utility scroll-fade-pane {
   --fd-scroll-fade-bg: var(--fd-color-surface-pane);
 }
 
-/* compact の操作と行の hover の面。デフォルトは surface-pane-subtle で、hover-on-pane-subtle を付けた面の中では 1 段濃い surface-ground にする（docs/adr/0091-flush-panes-in-playground.md） */
+/* compact の操作と行の hover の面。デフォルトは surface-pane-subtle で、hover-on-pane-subtle を付けた面の中では 1 段濃い surface-ground にする（packages/ui/design/tokens.md） */
 @utility bg-pane-hover {
   background-color: var(--fd-pane-hover-bg, var(--fd-color-surface-pane-subtle));
 }

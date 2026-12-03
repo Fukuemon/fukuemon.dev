@@ -60,7 +60,7 @@ describe("ActionMenu", () => {
     }
   });
 
-  it("density を compact にすると、ボタンと項目を 28 px、項目の文字を 13 px にする（ADR-0062）", async () => {
+  it("density を compact にすると、ボタンと項目を 28 px、項目の文字を 13 px にする（apps/playground の ADR-0009）", async () => {
     render(<Compact />);
     const button = screen.getByRole("button");
     expect(button.getBoundingClientRect().height).toBe(28);

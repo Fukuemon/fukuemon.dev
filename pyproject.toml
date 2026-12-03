@@ -1,4 +1,4 @@
-# ドキュメントサイトを組む Zensical を uv で入れる。Python のパッケージは作らない (ADR-0087)
+# ドキュメントサイトを組む Zensical を uv で入れる。Python のパッケージは作らない (apps/docs-site の ADR-0001)
 [project]
 name = "fukuemon-dev-docs"
 version = "0.0.0"

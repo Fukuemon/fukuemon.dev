@@ -25,36 +25,36 @@ Node.js、Go、uv、apm、similarity-ts、OpenPencil の CLI のバージョン�
 Yaegi のバージョンは、`packages/go-runtime/go/go.mod` に書いてある。  
 pnpm のバージョンは、ルートの `package.json` の `packageManager` に書いてある。
 
-- ADR-0011: [ツールのバージョンを mise で固定する](../docs/adr/0011-pin-tool-versions-with-mise.md)
+- ADR-0005: [ツールのバージョンを mise で固定する](../docs/adr/0005-pin-tools-with-mise.md)
 
 ツールごとの役割と、使い方の取り決めは次のとおり。
 
 - Astro は、全画面を描画する framework として使う。
   - 描画は Astro のページとして自前で組み、Starlight は使わない。
-  - ADR-0001: [Starlight の採否](../docs/adr/0001-starlight-as-docs-renderer.md)
+  - apps/web の ADR-0001: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../apps/web/adr/0001-astro-without-starlight.md)
 - React は、`packages/ui` のコンポーネントと、`apps/web` の island に使う。`@astrojs/react` は、`packages/ui` のコンポーネントを Astro のページに `client:*` なしで描くのにも使う。
 - `apps/playground` は、Vite の React のアプリで、画面の全体を React で描く。React Compiler を、`apps/playground` のビルドにだけ入れる。
-  - ADR-0046: [プレイグラウンドのアプリの構成](../docs/adr/0046-playground-code-screen-and-urls.md)
-  - ADR-0047: [React Compiler を入れる範囲](../docs/adr/0047-react-compiler-in-playground.md)
+  - apps/playground の ADR-0001: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/0001-vite-react-app.md)
+  - apps/playground の ADR-0005: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/0005-react-compiler.md)
 - `@webcontainer/api` は、Node の実行環境の package（`@fukuemon/node-runtime`）だけに使う。import できるディレクトリは、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#ディレクトリ) にある。
 - Tailwind CSS と `@tailwindcss/vite` は、CSS のスタイリングの基盤として使う。
   - サイトの共通の CSS は preflight を読み、`@theme static` を使わない。
-  - ADR-0055: [Tailwind CSS v4 を CSS スタイリングの基盤にし、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/0055-tailwind-preflight-and-theme-from-ui.md)
+  - ADR-0024: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/0024-tailwind-and-theme-from-ui.md)
   - `packages/ui` は、トークンを `@theme inline` のテーマ変数に置き、Tailwind のデフォルトの色、文字の大きさ、角丸、影、ブレークポイントを消す。層の分け方は [packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層) にある。
 - Storybook は、`packages/ui` のカタログに使う。a11y、docs、vitest、themes のアドオンと、hover の見た目を出す `storybook-addon-pseudo-states` を使う。
   - story は、Vitest のブラウザのモードでテストとして動かす。ブラウザは Playwright の chromium を使う。
-  - ADR-0021: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../docs/adr/0021-ui-components-and-catalog.md)
+  - packages/ui の ADR-0001: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/0001-components-and-catalog.md)
 - `@electric-sql/pglite` は、プレイグラウンドで、`@fukuemon/sql-runtime` がページの Web Worker で使う。SQL だけを動かすツールと、DB を使うプロジェクトの Node の実行環境が、この PGlite を使う。実行環境の中には入れない。
 - Go と Yaegi は、プレイグラウンドの Go を動かすツールに使う。`@fukuemon/go-runtime` の `build` の script が、Yaegi で訪問者のコードを動かす WASM を、`mise.toml` の Go でビルドする。`wasm_exec.js` は、同じ Go のものをコミットする。
   - Go のバージョンを上げるときは、`$(go env GOROOT)/lib/wasm/wasm_exec.js` を `packages/go-runtime/src/worker/vendor/` にコピーする。ビルドの script は、2 つが違うと失敗する。
-  - ADR-0085: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドし、別の origin の sandbox の iframe の中の Web Worker で動かす](../docs/adr/0085-go-with-compiler-wasm.md)
+  - packages/go-runtime の ADR-0001: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../packages/go-runtime/adr/0001-go-compiler-wasm.md)
 - CodeMirror 6 は、プレイグラウンドのツールのエディタに使う。色は、`packages/ui` のテーマ変数を読む。
 - xterm.js は、プレイグラウンドで、Node の実行環境の端末を表示するのに使う。
 - Zensical は、`docs/` をビルドするドキュメントサイト（`apps/docs-site`）に使う。Python と依存は uv が用意する。
-  - ADR-0087: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../docs/adr/0087-docs-site-with-catalog.md)
+  - apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../apps/docs-site/adr/0001-zensical-with-catalog.md)
 - Expressive Code（`astro-expressive-code`）は、記事のコードブロックの描画に使う。
 - Pele は、記事の mermaid の図を、ビルドのときに SVG にするのに使う。
-  - ADR-0016: [mermaid を Pele で描く](../docs/adr/0016-render-mermaid-with-pele.md)
+  - apps/web の ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../apps/web/adr/0003-mermaid-with-pele.md)
 - subset-font は、ビルドの後に、見出しの書体のファイルを、ページで使う文字だけを含むファイルに作り直すのに使う。
 - pnpm は、workspace の package manager として使う。ルートの script から `pnpm -r` で package を束ねる。
 - Vite+ の `vp run` は、`apps/web` の build のタスクの実行とキャッシュに使う。`vp build` は、`apps/playground` の build に使う。`vp test` は、`packages/ui` のテストに使う。取り決めは [Vite+ の取り決め](#vite-の取り決め) にある。
@@ -79,7 +79,7 @@ pnpm のバージョンは、ルートの `package.json` の `packageManager` �
 - Wrangler は、Worker の deploy に使う。対象は、サイト（`apps/web`）、プレイグラウンド（`apps/playground`）、ドキュメントサイト（`apps/docs-site`）である。カタログは、ドキュメントサイトの Worker が配信する。
 - 品質のチェックには、react-doctor、knip、similarity-ts、Lefthook を使う。
   - 各ツールをチェックのどこで実行するかは [conventions.md](conventions.md#shared-configuration) にある。
-  - ADR-0007: [品質のチェックの採否](../docs/adr/0007-quality-gates.md)
+  - ADR-0004: [品質のチェックに react-doctor、knip、similarity-ts を採り、Bun と Biome を採らない](../docs/adr/0004-quality-tools.md)
 
 パッケージマネージャーが管理しないツールのバージョンの決め方は次のとおり。
 
@@ -91,7 +91,7 @@ pnpm のバージョンは、ルートの `package.json` の `packageManager` �
 - OpenPencil の CLI（`openpencil`）は、mise の `npm` backend で入れる。画面仕様書のモックを `.fig` から生成するスクリプトが、決まったバージョンを求める。
 
 Bun と Biome は使わない。  
-ADR-0007: [品質のチェックの採否](../docs/adr/0007-quality-gates.md)
+ADR-0004: [品質のチェックに react-doctor、knip、similarity-ts を採り、Bun と Biome を採らない](../docs/adr/0004-quality-tools.md)
 
 ツールを足すときは、次の方針に従う。
 
@@ -107,7 +107,7 @@ Vite+（`vite-plus`）は、次の 3 つだけに使う。
 - `apps/playground` の dev、build、preview を `vp` で実行する。
 - `packages/ui` のテストを `vp test` で実行する。
 
-ADR-0017: [Vite+ の適用範囲](../docs/adr/0017-vp-run-cache-for-web-build.md)
+ADR-0006: [Vite+ を、apps/web の build のキャッシュ、apps/playground の実行、packages/ui のテストに限って使う](../docs/adr/0006-vite-plus-scope.md)
 
 - `apps/web` の build のコマンドは、`apps/web/vite.config.ts` の `run.tasks` に置く。
   - `apps/web/package.json` の `build` の script は、`vp run` でタスクを呼ぶだけにする。
@@ -134,7 +134,7 @@ ADR-0017: [Vite+ の適用範囲](../docs/adr/0017-vp-run-cache-for-web-build.md
 - CI は、タスクのキャッシュを run をまたいで持ち越さない。
 - キャッシュの指紋には、環境変数も入る。ルートの `pnpm run build` と `pnpm --filter @fukuemon/web run build` は、互いのキャッシュを使わない。
 
-`apps/web` から Vite+ を外す手順は、ADR-0017 の Decision 9 にある。
+`apps/web` から Vite+ を外す手順は、ADR-0006 にある。
 
 ## Upgrade Checks
 

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * コードを動かす画面の配置（docs/adr/0072-short-landscape-layout-in-playground.md）。
+ * コードを動かす画面の配置（apps/playground/adr/0010-narrow-layout.md）。
  * `wide` はペインを並べる PC の配置、`narrow` は下のタブの配置、`short` は左の縦のタブの配置である。
  */
 export type LayoutMode = "wide" | "narrow" | "short";
@@ -19,7 +19,7 @@ export function subscribeLayoutMode(onChange: () => void) {
   };
 }
 
-/** 今の画面の配置を返す。高さの条件を幅より先に見る。横に向けたスマートフォンは幅が 48rem を超えるためである（ADR-0072）。 */
+/** 今の画面の配置を返す。高さの条件を幅より先に見る。横に向けたスマートフォンは幅が 48rem を超えるためである（ADR-0010）。 */
 export function currentLayoutMode(): LayoutMode {
   if (window.matchMedia(SHORT_QUERY).matches) return "short";
   if (window.matchMedia(NARROW_QUERY).matches) return "narrow";

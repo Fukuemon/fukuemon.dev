@@ -17,7 +17,7 @@ describe("visitorEnv", () => {
     });
   });
 
-  it("DB を使うときは、ADR-0053 の接続先と、終了させない preload を足す", () => {
+  it("DB を使うときは、ルートの ADR-0020 の接続先と、終了させない preload を足す", () => {
     expect(visitorEnv({ database: true, ...files })).toStrictEqual({
       PLAYGROUND_PORTS_FILE: "/tmp/r/ports.json",
       NODE_OPTIONS:

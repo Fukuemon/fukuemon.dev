@@ -57,9 +57,9 @@ const pendingState = { kind: "pending" } as const;
 
 /**
  * SplitPane の領域を、ペインで埋める。ToolPane は高さを持たないので、縦の flex で広げる。
- * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（docs/adr/0091-flush-panes-in-playground.md）。
- * 輪は包みの ::after に引く。CodeMirror のエディタは位置を指定した要素に背景を塗るので、包み自身の outline はその面に隠れる（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
- * エディタの輪は、キーの操作でエディタに入ったときだけ引く。押して入ったときは、カーソルと今の行の面で示す（docs/adr/0091-flush-panes-in-playground.md）。
+ * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（apps/playground/adr/0011-flush-panes.md）。
+ * 輪は包みの ::after に引く。CodeMirror のエディタは位置を指定した要素に背景を塗るので、包み自身の outline はその面に隠れる（packages/ui/adr/0007-inset-focus-ring.md）。
+ * エディタの輪は、キーの操作でエディタに入ったときだけ引く。押して入ったときは、カーソルと今の行の面で示す（apps/playground/DesignDoc.md）。
  */
 function Pane({
   fallback,
@@ -104,13 +104,13 @@ const sqlFallback = (
   </EditorFrame>
 );
 
-// 高さの低い画面では、題を読み上げだけに残す（docs/adr/0072-short-landscape-layout-in-playground.md）
+// 高さの低い画面では、題を読み上げだけに残す（apps/playground/adr/0010-narrow-layout.md）
 const title = (
   <h1 className="font-heading text-heading-sm font-semibold text-text short:sr-only">
     コードの実行環境
   </h1>
 );
-// 広い配置のヘッダの帯では、帯の高さ 40px に収まる大きさにする（docs/adr/0091-flush-panes-in-playground.md）
+// 広い配置のヘッダの帯では、帯の高さ 40px に収まる大きさにする（apps/playground/DesignDoc.md）
 const bandTitle = (
   <h1 className="font-heading text-label-compact font-semibold text-text short:sr-only">
     コードの実行環境
@@ -420,7 +420,7 @@ function NotFound({ embedded }: { embedded: boolean }) {
 }
 
 /**
- * ページの地。ペインを並べる画面は、画面の高さに収め、ペインを間を空けずに並べる（docs/adr/0091-flush-panes-in-playground.md）。
+ * ページの地。ペインを並べる画面は、画面の高さに収め、ペインを間を空けずに並べる（apps/playground/adr/0011-flush-panes.md）。
  * PC の配置では、ヘッダの帯とペインで画面を埋める。狭い配置のツールのページでは、ヘッダを地の上に置く。
  * SQL のパネルだけの画面と案内の画面は、PC の配置では地の上に記事と同じ幅の列を置き、ページを縦に送る。狭い配置では、題と知らせを縁から離すために、地に余白を取る。
  * 記事に埋め込んだ狭い配置では、地を出さず、ペインの面を枠いっぱいに置く。
@@ -484,7 +484,7 @@ function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
 }
 
 /**
- * コードの実行環境のページ。search params の `runtimes` で、出すペインと起動する実行環境を選ぶ（ADR-0046 の Decision 2）。
+ * コードの実行環境のページ。search params の `runtimes` で、出すペインと起動する実行環境を選ぶ（ADR-0002）。
  * 埋め込みのときは、ページのヘッダの代わりにツールバーを出す。高さの低い画面では、題を出さない。
  */
 export function CodePage({ search, embedded }: { search: string; embedded: boolean }) {

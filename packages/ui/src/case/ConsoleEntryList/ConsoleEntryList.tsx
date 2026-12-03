@@ -130,7 +130,7 @@ function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
     const items = treeItems(tree);
     (at === "first" ? items[0] : items.at(-1))?.focus();
   };
-  // 前後と端の行は DOM の並びで探す。一覧から行ごとの関数を渡すと、React Compiler を通すビルドで、一覧が描き直されるたびに、その関数に依存する行の中身を作り直すためである（ADR-0047）
+  // 前後と端の行は DOM の並びで探す。一覧から行ごとの関数を渡すと、React Compiler を通すビルドで、一覧が描き直されるたびに、その関数に依存する行の中身を作り直すためである（apps/playground の ADR-0005）
   const moveFocus = (to: RowMove) => {
     const row = element.current;
     const list = row?.parentElement;
@@ -158,7 +158,7 @@ function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
     event.preventDefault();
     action();
   };
-  // 端に着いた木は、フォーカスのある項目から DOM で探す。React Compiler 1.0.0 は、描画の中で木の番号を `++` で数えると行をコンパイルせず、木ごとに関数を作ると値の木をメモ化しない（ADR-0047）
+  // 端に着いた木は、フォーカスのある項目から DOM で探す。React Compiler 1.0.0 は、描画の中で木の番号を `++` で数えると行をコンパイルせず、木ごとに関数を作ると値の木をメモ化しない（apps/playground の ADR-0005）
   const handleEdge = (key: "ArrowUp" | "ArrowDown" | "ArrowLeft") => {
     const trees = treesInRow();
     // TreeView は、キーを押した項目にフォーカスがあるうちに onEdge を呼ぶ

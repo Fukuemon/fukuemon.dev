@@ -19,7 +19,7 @@ verified_commit: unverified
 全体の構成は [Design Doc](../docs/design/DesignDoc.md#components) にある。
 
 `infra/` をアプリから分けるのは、どこからも import されず、アプリの deploy と別の credential と承認で apply するためである。  
-ADR-0005: [Workers と Terraform と Wrangler の分担](../docs/adr/0005-workers-terraform-wrangler-boundary.md)
+ルートの ADR-0011: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/0011-terraform-wrangler-boundary.md)
 
 ## Scope
 

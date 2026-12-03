@@ -23,7 +23,7 @@ const useStore = <T,>(store: Store<T>) => useSyncExternalStore(store.subscribe, 
 
 /**
  * ヘッダと知らせの並びのクラス。狭い配置では、ページのヘッダを地の上に置き、面と罫を付けない。
- * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（docs/adr/0091-flush-panes-in-playground.md）。
+ * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（apps/playground/DesignDoc.md）。
  */
 const BAND_CLASS = {
   narrow: {
@@ -39,7 +39,7 @@ const BAND_CLASS = {
   },
 } as const;
 
-/** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (ADR-0076 の Decision 2)。 */
+/** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (ADR-0006)。 */
 const canRun = (startup: Startup) => startup.kind === "waiting-run" || startup.kind === "started";
 
 /**

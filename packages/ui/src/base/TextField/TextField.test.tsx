@@ -148,7 +148,7 @@ describe("TextField", () => {
     expect(getComputedStyle(input).boxShadow).toBe("none");
   });
 
-  it("density を compact にすると、欄は 28 px の高さと 13 px の文字になる（ADR-0062）", () => {
+  it("density を compact にすると、欄は 28 px の高さと 13 px の文字になる（apps/playground の ADR-0009）", () => {
     render(<Compact />);
     const field = screen.getByRole("textbox");
     expect(field.getBoundingClientRect().height).toBe(28);

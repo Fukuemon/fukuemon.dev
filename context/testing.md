@@ -74,7 +74,7 @@ story の `play` は状態を作るだけにし、確認することは `compose
 - `contentId` の重複の検出。誤ると、別のコンテンツが同じ ID を持ち、参照先が決まらなくなる。
 
 `packages/content-model` は Astro に依存しないので、Astro を起動せずに分岐を網羅できる。  
-ADR-0002: [Content Model の Astro からの独立](../docs/adr/0002-content-model-independence.md)
+packages/content-model の ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../packages/content-model/adr/0003-astro-independence.md)
 
 `apps/web` には、分岐、関数、行、文のカバレッジ 90% を求める。  
 対象は、次のモジュール。
@@ -149,9 +149,9 @@ Storybook のバージョンを上げると動きが変わることがあり、�
 Storybook のバージョンを上げる pull request でも、CI が同じ E2E を実行する。
 
 見た目の回帰のチェックは、E2E のエビデンスの静止画を、変更の前後で並べて比べる。  
-ADR-0029: [リポジトリの構成を buddy に合わせる](../docs/adr/0029-repository-layout-like-buddy.md#3-e2e-の書き方)  
+ADR-0003: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../docs/adr/0003-e2e-per-app.md)  
 サイトの E2E は `apps/web/e2e` に置き、spec は `apps/web/e2e/tests/specs/` に置く。  
-ADR-0088: [E2E を、開くアプリの `apps/<アプリ>/e2e` に置く](../docs/adr/0088-e2e-per-app.md)  
+ADR-0003: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../docs/adr/0003-e2e-per-app.md)  
 サイトの E2E は、ビルドした `apps/web/dist/` を配信して実行する。実行の方法は [E2E のテスト](testing/e2e.md#running-tests) にある。  
 トップの庭の spec は `apps/web/e2e/tests/specs/garden/` に置く。  
 記事のページの表と図の枠とコードブロックのコピーの吹き出しの spec は、`apps/web/e2e/tests/specs/articles/` に置く。  
@@ -182,7 +182,7 @@ ADR-0088: [E2E を、開くアプリの `apps/<アプリ>/e2e` に置く](../doc
 `measure:top-intro` は、GPU を Metal に固定するので、macOS で動かす。  
 結果の `lighthouse-results/` と `intro-results/` は、Git で追跡しない。
 
-PRD の性能の要求の合否は、[ADR-0078](../docs/adr/0078-top-lighthouse-gpu-and-throttling.md) の条件で判定する。
+PRD の性能の要求の合否は、[apps/web の ADR-0010](../apps/web/adr/0010-top-lighthouse-measurement.md) の条件で判定する。
 
 - 庭を出すトップは引数を付けずに、庭を出さないトップは `--visit reduced-motion` だけを付けて測る。ほかの引数を付けて測った値は、合否に使わない。
   - 合否に使える条件で測ったかは、summary の `adrConditions` が true かで確認する。

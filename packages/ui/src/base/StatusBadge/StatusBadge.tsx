@@ -7,7 +7,7 @@ export type StatusBadgeProps = {
   tone?: StatusBadgeTone;
   /** 状態を表す文字。色だけで状態を伝えないため、必ず渡す。 */
   label: string;
-  /** compact は文字を 12px にする。コードを動かす画面の HTTP の流れに使う（docs/adr/0062-dense-text-and-targets-in-playground.md）。 */
+  /** compact は文字を 12px にする。コードを動かす画面の HTTP の流れに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
 };
 

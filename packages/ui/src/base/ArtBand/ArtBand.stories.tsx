@@ -12,7 +12,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// 版画風の挿絵は、記事の一覧の冒頭だけに置く（adr/0026-sumi-gate-and-garden-on-top.md）
+// 版画風の挿絵は、記事の一覧の冒頭だけに置く（apps/web/adr/0006-sumi-gate-and-garden.md）
 function ListHead({ motif, title }: { motif: ArtMotif; title: string }) {
   return (
     <div className="flex flex-col gap-2 bg-surface p-4">

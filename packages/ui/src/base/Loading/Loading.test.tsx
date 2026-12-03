@@ -31,7 +31,7 @@ describe("Loading", () => {
     expect(mark.getBoundingClientRect().height).toBe(2);
   });
 
-  it("density を compact にすると、文を 13 px にする（ADR-0062）", () => {
+  it("density を compact にすると、文を 13 px にする（apps/playground の ADR-0009）", () => {
     render(<Compact />);
     expect(getComputedStyle(screen.getByRole("status")).fontSize).toBe("13px");
   });

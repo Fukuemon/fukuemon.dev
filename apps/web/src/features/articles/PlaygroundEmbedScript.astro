@@ -1,13 +1,13 @@
 ---
 // 記事の本文の実行環境の埋め込み（rehypePlayground が書く要素）のボタンを、押したときに iframe に替える。
-// 開いた直後に iframe を作ると、実行環境の読み込みが記事の初回の表示を遅らせる (ADR-0034)
+// 開いた直後に iframe を作ると、実行環境の読み込みが記事の初回の表示を遅らせる (ルートの ADR-0016)
 ---
 
 <script>
   import { limitIosInputZoom } from "@fukuemon/ui/ios-viewport";
   import { PLAYGROUND_ORIGIN } from "../../lib/playground/origin";
 
-  // iframe の中の viewport の指定は記事のページの拡大を変えないので、埋め込みのある記事のページにも足す（docs/adr/0071-touch-targets-and-ios-zoom-in-playground.md）
+  // iframe の中の viewport の指定は記事のページの拡大を変えないので、埋め込みのある記事のページにも足す（docs/adr/0043-no-input-zoom-on-ios.md）
   if (document.querySelector("[data-playground-embed]")) limitIosInputZoom();
 
   document.addEventListener("click", (event) => {

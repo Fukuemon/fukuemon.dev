@@ -134,7 +134,7 @@ export function createHandler(
         ? keepLastRows(await runSql(pg, sql))
         : { error: { message: "DB を起動していません" }, ms: 0 };
       if (pg) owner = pg.isInTransaction() ? SQL_PANE : undefined;
-      // constraint: 開いたままのトランザクションは、ほかの接続を待たせるので、画面に知らせる (ADR-0053)
+      // constraint: 開いたままのトランザクションは、ほかの接続を待たせるので、画面に知らせる (ルートの ADR-0020)
       const response: SqlResponse = owner === SQL_PANE ? { ...ran, inTransaction: true } : ran;
       try {
         post({ type: "response", id, response });

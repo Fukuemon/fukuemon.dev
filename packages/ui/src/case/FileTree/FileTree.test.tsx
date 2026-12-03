@@ -472,7 +472,7 @@ describe("FileTree", () => {
     expect(Empty.args.onCreate).toHaveBeenCalledWith("main.go", undefined);
   });
 
-  it("題の右の操作は 28 px 四方、木の項目は 24 px の高さと 13 px の文字で押せる（ADR-0062）", () => {
+  it("題の右の操作は 28 px 四方、木の項目は 24 px の高さと 13 px の文字で押せる（apps/playground の ADR-0009）", () => {
     render(<Default />);
     const targets = [
       screen.getByRole("button", { name: "新しいファイル" }),
@@ -753,7 +753,7 @@ describe("FileTree", () => {
     }).toStrictEqual({ region: true, tree: null, status: null, empty: null, button: null });
   });
 
-  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする（ADR-0091）", async () => {
+  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする", async () => {
     render(<Default sidebar />);
     const colorOf = (className: string) => {
       const probe = document.createElement("div");

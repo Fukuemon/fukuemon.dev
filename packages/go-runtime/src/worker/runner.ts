@@ -95,7 +95,7 @@ function runInWorker(
 
 /**
  * Yaegi を Web Worker で動かす GoRunner。WASM は、最初の load か実行で取得してコンパイルし、失敗したときは次の呼び出しで取得し直す。
- * 実行のたびに Web Worker と WASM のインスタンスを作り直す。testing.Main が os.Exit で終わり、インスタンスを使い回せないためである (ADR-0037)。
+ * 実行のたびに Web Worker と WASM のインスタンスを作り直す。testing.Main が os.Exit で終わり、インスタンスを使い回せないためである (ADR-0001)。
  */
 export function createGoRunner({ compile, createWorker }: GoRunnerOptions): GoRunner {
   const phase = createStore<LoadPhase>({ kind: "idle" });

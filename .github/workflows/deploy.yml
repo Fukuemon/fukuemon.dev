@@ -1,6 +1,6 @@
 name: Deploy
 
-# check workflow が既定ブランチで成功したときだけ配信する (ADR-0005 / ADR-0007)。
+# check workflow が既定ブランチで成功したときだけ配信する (ADR-0017 / ADR-0004)。
 # push を直接の契機にすると、check の結果を待たずに配信されてしまう。
 on:
   workflow_run:

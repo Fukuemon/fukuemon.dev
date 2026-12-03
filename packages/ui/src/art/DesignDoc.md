@@ -16,11 +16,11 @@ verified_commit: unverified
 
 挿絵は、版面に足す和の感じの絵で、情報を運ばない。  
 トップには、水墨の門の絵と立体の庭を置く。  
-ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../../../docs/adr/0026-sumi-gate-and-garden-on-top.md)
+apps/web の ADR-0006: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../../../apps/web/adr/0006-sumi-gate-and-garden.md)
 
 庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧には、画面全体に薄墨の絵を敷く。  
 トークンの色で描く版画風の図柄は、カタログだけに置き、サイトのページには置かない。  
-ADR-0082: [トップと記事とプレイグラウンドの一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../../../../docs/adr/0082-ink-background-as-css-mask.md)
+apps/web の ADR-0009: [庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../../../../apps/web/adr/0009-ink-background-as-css-mask.md)
 
 サイトの全体像は [全体の Design Doc](../../../../docs/design/DesignDoc.md) に、画面のトークンとコンポーネントの全体は [デザインシステム（packages/ui）の Design Doc](../../DesignDoc.md) にある。
 
@@ -73,7 +73,7 @@ flowchart LR
   - 5 秒は、WCAG 2.2.2 の止める手段が要らない長さである。
 - 挿絵は装飾なので、`ArtBand` は `aria-hidden="true"` を持ち、SVG に読み上げの名前を付けない。
 - 挿絵は、記事の本文、コードを動かす画面、フッターには置かない。
-  - ADR-0026: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../../../docs/adr/0026-sumi-gate-and-garden-on-top.md)
+  - apps/web の ADR-0006: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](../../../../apps/web/adr/0006-sumi-gate-and-garden.md)
 - `ArtBand` は子の要素を受け取らないので、帯の中に文字を置けない。
   - 文字を重ねるときは、帯の外に霞と文字を重ねる。
 

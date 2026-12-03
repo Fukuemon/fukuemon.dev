@@ -5,7 +5,7 @@ import { replaceFences } from "./rehype-fence";
 
 /**
  * Pele は Node では書体を測れず、組み込みの Arial の字幅で箱の大きさを決める。
- * 表示の書体を同じ字幅のものにしないと、文字が箱からはみ出す (ADR-0016)。
+ * 表示の書体を同じ字幅のものにしないと、文字が箱からはみ出す (ADR-0003)。
  */
 const FONT = "Arial, Helvetica, sans-serif";
 

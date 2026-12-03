@@ -160,7 +160,7 @@ describe("TreeView", () => {
     expect(item("名前の項目")).toHaveFocus();
   });
 
-  it("textSize を body-compact にすると、項目は 24 px の高さと 13 px の文字になり、選んだ項目を太字にしない（ADR-0062）", () => {
+  it("textSize を body-compact にすると、項目は 24 px の高さと 13 px の文字になり、選んだ項目を太字にしない（apps/playground の ADR-0009）", () => {
     render(<CompactBody />);
     for (const treeitem of screen.getAllByRole("treeitem")) {
       expect(treeitem.getBoundingClientRect().height).toBe(24);
@@ -169,7 +169,7 @@ describe("TreeView", () => {
     }
   });
 
-  it("compact の項目は、フォーカスの輪を項目の内側に引く（ADR-0079）", async () => {
+  it("compact の項目は、フォーカスの輪を項目の内側に引く（ADR-0007）", async () => {
     render(<CompactBody />);
     await userEvent.tab();
     const focused = document.activeElement as Element;

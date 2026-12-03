@@ -151,7 +151,7 @@ design_system:
   tokens_css: packages/ui/src/tokens/tokens.gen.css
   catalog_url: https://docs.fukuemon.dev/catalog/
 
-# ドキュメントサイトの組み立てのスクリプト scripts/build-docs-site.mjs が読む (ADR-0087)
+# ドキュメントサイトの組み立てのスクリプト scripts/build-docs-site.mjs が読む (apps/docs-site の ADR-0001)
 docs_site:
   parts:
     - path: site
