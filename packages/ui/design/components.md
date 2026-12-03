@@ -63,7 +63,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: 記事の中の例の切り替え、エディタのファイルのタブ、狭い画面での 2 つのペインの切り替え、コードを動かす画面のペインの切り替え（端末とコンソールと HTTP の流れ、端末のプロセス）。
 - 使わない場面と、代わりに使うもの: 内容を開いて閉じるだけなら `Disclosure`。ページを移るなら `Link`。
 - 変種: パネルの余白の `padded` と `flush`。タブごとの `closable`。
-  - `end` に渡した操作（`HelpButton`）は、タブの並びの外の右に置く。並びを横に送っても右に残り、Tab のキーの順はタブの後になる。
+  - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、Tab のキーの順はタブの後になる。
+  - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（ADR-0091）。
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。タブと閉じるボタンは、触る端末（`pointer: coarse`）では 44px にする（ADR-0071）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（ADR-0062）。
 - 状態: デフォルト、hover、フォーカス、選択。選んだタブの下には、緑の筆の線を左から 1 回引く。
@@ -104,7 +105,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（ADR-0062、ADR-0067）。
 - 状態: 閉じている、開いている、ボタンの hover とフォーカス。説明は、ボタンの右端にそろえて下に重ねる。
 - 内容の制約: `label` をボタンの名前に渡す。説明は 1〜2 文にする。説明を読み上げでも常に伝えたいときは、呼ぶ側が同じ文を説明の要素（`aria-describedby`）にも置く。
-- キーボード: Enter か Space で開閉する。開いているときに Escape で閉じ、フォーカスをボタンへ戻す。説明の外を押しても閉じる。
+- キーボード: Enter か Space で開閉する。フォーカスがボタンか説明の中にあるときに Escape で閉じ、フォーカスをボタンへ戻す。フォーカスが外へ出るか、説明の外を押しても閉じる。外で押した Escape は扱わない。
 
 ### TextField
 
@@ -257,7 +258,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 押せる領域を 44×44 CSS px 以上にする原則（`TARGET-SIZE`）の例外で、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする（ADR-0062）。
   - 触る端末（`pointer: coarse`）では、行の高さを 44px にする（ADR-0071）。24px の行に 44px の押せる領域を重ねると、隣の行の押せる領域と重なるためである。
   - `compact` の文字は、`textSize` で 12px（コンソールの値の木）か 13px（ファイルの木）にする（ADR-0067、提案）。
-  - `compact` の `surface` に `pane-subtle` を渡すと、`surface-pane-subtle` の面の上に置く木として、hover の面を一覧の面より濃い `surface-ground` にする（ADR-0091）。
+  - `compact` の行の hover の面は `bg-pane-hover` で塗る。`hover-on-pane-subtle` を付けた面の中では、`surface-ground` になる（ADR-0091）。
   - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す。
   - ADR-0062: [コードを動かす画面だけ、文字を 12px と 13px まで、押せる領域を 24×24 CSS px まで小さくする](../../../docs/adr/0062-dense-text-and-targets-in-playground.md)
   - ADR-0067: [コードを動かす画面の詰めたペインの文字のトークンを 4 つにし、13px の等幅の行高に DADS に無い値を使う](../../../docs/adr/0067-compact-text-tokens-in-dense-panes.md)
