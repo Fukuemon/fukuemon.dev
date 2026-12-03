@@ -1,5 +1,5 @@
 import { composeStories } from "@storybook/react-vite";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
@@ -21,6 +21,30 @@ describe("HelpButton", () => {
     expect(button).toHaveAttribute("aria-controls", panel.id);
     await userEvent.click(button);
     expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("押したボタンにフォーカスが移らないブラウザ（WebKit）でも、説明を押した後にボタンを押すと閉じる", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    const panel = screen.getByText(text);
+    await userEvent.click(panel);
+    // WebKit の順: 押下、フォーカスが body へ移る、click
+    fireEvent.pointerDown(button);
+    act(() => panel.blur());
+    fireEvent.click(button, { detail: 1 });
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("click にならなかった押下の後も、キーボードで開ける", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "エディタの操作のヘルプ" });
+    await userEvent.click(button);
+    fireEvent.pointerDown(button);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByText(text)).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it("フォーカスがボタンにあるときは、Escape キーで閉じ、フォーカスをボタンに残す", async () => {

@@ -69,11 +69,12 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
           </svg>
         }
         label={label}
-        onClick={() => {
-          setOpen(!(openAtPress.current ?? isOpen));
+        // constraint: WebKit は押したボタンにフォーカスを移さない。説明にフォーカスがあるときにボタンを押すと、focusout で閉じた後の click で開き直すので、ポインターの click は押した時点の開閉で切り替える
+        // constraint: click にならなかった押下（外で離す、右クリック）の控えが残るので、キーボードの click（detail が 0）は控えを使わない
+        onClick={(event) => {
+          setOpen(!(event.detail > 0 ? (openAtPress.current ?? isOpen) : isOpen));
           openAtPress.current = undefined;
         }}
-        // constraint: WebKit は押したボタンにフォーカスを移さない。説明にフォーカスがあるときにボタンを押すと、focusout で閉じた後の click で開き直すので、押した時点の開閉で切り替える
         onPointerDown={() => {
           openAtPress.current = isOpen;
         }}
