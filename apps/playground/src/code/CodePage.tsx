@@ -57,6 +57,7 @@ const pendingState = { kind: "pending" } as const;
 /**
  * SplitPane の領域を、ペインで埋める。ToolPane は高さを持たないので、縦の flex で広げる。
  * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（docs/adr/0091-flush-panes-in-playground.md）。
+ * 輪は包みの ::after に引く。CodeMirror のエディタは位置を指定した要素に背景を塗るので、包み自身の outline はその面に隠れる（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
  */
 function Pane({
   fallback,
@@ -72,7 +73,7 @@ function Pane({
     <div
       className={
         editorFocusRing
-          ? "flex size-full flex-col has-[.cm-focused]:focus-ring-inset [&>section]:flex-1"
+          ? "relative flex size-full flex-col has-[.cm-focused]:after:pointer-events-none has-[.cm-focused]:after:absolute has-[.cm-focused]:after:inset-0 has-[.cm-focused]:after:z-10 has-[.cm-focused]:after:focus-ring-inset [&>section]:flex-1"
           : "flex size-full flex-col [&>section]:flex-1"
       }
     >
