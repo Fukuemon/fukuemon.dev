@@ -65,6 +65,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 - プリミティブトークンは、セマンティックトークンとテーマ変数が参照する値だけを持つ。
   - 地と罫と差し色は旧サイトの値で、書体の太さ、文字の大きさ、行高は DADS 2.1.0 の値である。例外は、12px と 13px の文字の大きさ（apps/playground の ADR-0009）と、`code-compact` の行高の 154%（apps/playground の ADR-0009）である。
     - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
+    - `primitive.css` の冒頭に、DADS の出典の URL と MIT License の表示を残す。
   - セマンティックトークンの `focus` は、墨のプリミティブトークンを指す。
 - セマンティックトークンの種類は、面、文字、枠、操作、フォーカス、状態、区別、コード、挿絵の 9 つにする。
   - 状態は、エラー、注意、成功、情報の 4 つにする。文字の色と、同じ系統の薄い面を組にする。
@@ -156,6 +157,8 @@ DADS の 150% では、行は 19.5px になる。
   - `Tabs` のタブ、下罫だけの検索の欄、メニューの項目、`Notice`、`StatusBadge`、`Table`、コードブロックの角は丸めない。罫で示す要素と、罫で区切る面のためである。
 - `Button`（S と M）、枠のある `TextField`、ボタングループのボタンは、枠線の 3px 内側に 1px のステッチ（破線、`stitch`）を引く。背景を塗った要素では、破線を文字の色の濃度 70% にする（`stitch-current`）。破線は背景の画像で描き、フォーカスの表示と重ねない。ハイコントラストでは描かない（ADR-0004）。
 - 面の上に重なる面（ダイアログ、メニュー、候補の一覧）は、`bg-surface-raised`、1px の `border-field` の枠、`shadow-raised` の影を組にして書く。
+  - 重なる面の上の hover の面は、`surface-raised-subtle` にする。  
+    `surface-raised-subtle` は、サイトの全体で使える。
   - 影は、ぼかさずに右下へ 4px ずらす。ぼかした影は、ダークの面の上でほぼ見えないためである。
   - 影は、重なる面だけに付ける。ボタンと入力欄には付けない。影が、重なりだけを表すためである。テーマ変数に置く影の名前は、`shadow-raised` の 1 つだけにする。
 - ADR-0004: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](adr/0004-radius-shadow-and-stitch.md)
@@ -484,6 +487,8 @@ DADS から外れる点と理由は次のとおり。
 | `packages/ui/src/platform/`                           | React に依存しない、ブラウザの判定と設定の関数。サブパスの export（`@fukuemon/ui/ios-viewport`）で配り、ページの読み込みの初めのスクリプトから呼ぶ |
 | `packages/ui/.storybook/`                             | Storybook の設定                                                                                                                                   |
 | `scripts/`                                            | トークンの CSS の生成、コントラストのチェック、色の値のチェック、ユーティリティのチェック、コードのテーマの生成                                    |
+
+`apps/web` は `@fukuemon/ui` を `workspace:*` で読み、ビルドせずに TypeScript のまま使う。
 
 チェックは、パッケージ design-system の手順で入れ、CI で流す。
 

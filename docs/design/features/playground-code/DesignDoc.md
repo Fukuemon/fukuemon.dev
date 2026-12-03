@@ -165,7 +165,7 @@ sequenceDiagram
   P->>U: /mnt/ide を 9p で mount
 ```
 
-- ページを開いたときに Node の実行環境を起動すること、起動のコマンド、起動し直す形は、[apps/playground の ADR-0006](../../../../apps/playground/adr/0006-node-runtime-boot.md) が決めている。
+- ページを開いたときに Node の実行環境を起動すること、起動のコマンド、起動し直す形は、[apps/playground の ADR-0006](../../../../apps/playground/adr/0006-node-runtime-boot.md) と [apps/playground の ADR-0014](../../../../apps/playground/adr/0014-restart-with-current-files.md) が決めている。
 - `node_modules` は保存しないので、再訪のたびに npm install を実行する（[apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)）。
 
 ### 状態の置き場
@@ -195,23 +195,23 @@ sequenceDiagram
 - 画面は、つなぎと実行環境の package を読む。つなぎは、実行環境の package のインターフェースの型を読む。実行環境の package は、つなぎと画面を読まない。
 - つなぎと実行環境の package は、React、`@fukuemon/ui`、`@fukuemon/playground-project`、`apps/playground` に依存しない。
 - `@webcontainer/api` を import できるのは、`packages/node-runtime/src/webcontainer/` だけである。
-- エントリーポイントと画面の置き場は [apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)、package の置き場は [ADR-0018](../../../adr/0018-runtime-packages-and-bridge.md) にある。
+- エントリーポイントと画面の置き場は [プレイグラウンドの Design Doc の「ディレクトリ」](../../../../apps/playground/DesignDoc.md#ディレクトリ)、package の置き場は [ADR-0018](../../../adr/0018-runtime-packages-and-bridge.md) にある。
 
 ### ADR の対応
 
 コードの実行環境の判断を決めている ADR は次のとおり。
 
-| 関心                                                          | ADR                                                                                              |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| サブドメインと Worker の割り当て                              | [ADR-0013](../../../adr/0013-subdomains-and-workers.md)                                          |
-| Node と npm の実行環境                                        | [packages/node-runtime の ADR-0001](../../../../packages/node-runtime/adr/0001-webcontainers.md) |
-| cross-origin isolation のヘッダを返すパスと、記事への埋め込み | [ADR-0016](../../../adr/0016-cross-origin-isolation-scope.md)                                    |
-| 画面の構成、URL、コードの置き場                               | [apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)  |
-| 実行環境のインターフェースと、実行環境の間のつなぎ            | [ADR-0018](../../../adr/0018-runtime-packages-and-bridge.md)                                     |
-| SQL の実行環境                                                | [ADR-0020](../../../adr/0020-shared-pglite.md)                                                   |
-| 訪問者のファイルの保存                                        | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)        |
-| Go のビルドと、動かすコードの隔離                             | [packages/go-runtime の ADR-0001](../../../../packages/go-runtime/adr/0001-go-compiler-wasm.md)  |
-| シェルのペインと、外へのネットワーク                          | [ADR-0023](../../../adr/0023-shell-pane-with-unkernel.md)                                        |
+| 関心                                                          | ADR                                                                                                                                                 |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| サブドメインと Worker の割り当て                              | [ADR-0013](../../../adr/0013-subdomains-and-workers.md)                                                                                             |
+| Node と npm の実行環境                                        | [packages/node-runtime の ADR-0001](../../../../packages/node-runtime/adr/0001-webcontainers.md)                                                    |
+| cross-origin isolation のヘッダを返すパスと、記事への埋め込み | [ADR-0016](../../../adr/0016-cross-origin-isolation-scope.md)                                                                                       |
+| 画面の構成、URL、コードの置き場                               | [apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)                                                     |
+| 実行環境のインターフェースと、実行環境の間のつなぎ            | [ADR-0018](../../../adr/0018-runtime-packages-and-bridge.md)                                                                                        |
+| SQL の実行環境                                                | [ADR-0020](../../../adr/0020-shared-pglite.md)                                                                                                      |
+| 訪問者のファイルの保存                                        | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)                                                           |
+| Go のビルドと、動かすコードの隔離                             | [packages/go-runtime の ADR-0001](../../../../packages/go-runtime/adr/0001-go-compiler-wasm.md)、[ADR-0022](../../../adr/0022-go-sandbox-origin.md) |
+| シェルのペインと、外へのネットワーク                          | [ADR-0023](../../../adr/0023-shell-pane-with-unkernel.md)                                                                                           |
 
 ## Interface
 

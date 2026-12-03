@@ -86,6 +86,10 @@ WebGL を使えない端末、描く途中の例外、WebGL のコンテキス�
 
 `ink/ink-background.ts` は、イントロの墨の絵の SVG から、色を持たない背景の SVG を作る。  
 庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧は、`components/ink-background/` の表示のコンポーネントで、この SVG を CSS の mask として画面全体に敷く。  
+ハイコントラスト（`forced-colors: active`）では、背景を出さない。  
+背景の絵は装飾であるためである。  
+シリーズのページと 404 のページには出さない。  
+ヘッダーから移る先のページではないためである。  
 ADR-0009: [庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](../../../adr/0009-ink-background-as-css-mask.md)
 
 ## Constraints
