@@ -35,7 +35,7 @@ export type ToolPaneProps = {
 };
 
 /**
- * コードを動かす画面の 1 つの領域。操作と中身を、角を丸めない面に縦に積む。題は読み上げだけに残し、見出しの帯を出さない。隣のペインとは間を空けず、仕切りの罫で分ける（apps/playground/adr/0011-flush-panes.md）。
+ * コードを動かす画面の 1 つの領域。操作と中身を、角を丸めない面に縦に積む。題は読み上げだけに残し、見出しの帯を出さない。隣のペインとは間を空けず、仕切りの罫で分ける（packages/ui/design/components.md）。
  * 中身の空、読み込み中、エラーの状態を、どの領域でも同じ形で出す。
  * 文字と帯は、コードを動かす画面の密度にする（操作の行 28px、下の帯 24px と 12px。apps/playground/adr/0009-dense-text-and-targets.md）。
  * ToolPane は高さを指定しない。中身だけをスクロールさせるときは、親を高さの決まった縦方向の flex か grid にする。
@@ -63,7 +63,7 @@ export function ToolPane({
         surface === "sidebar"
           ? "bg-surface-pane-subtle scroll-fade-pane-subtle hover-on-pane-subtle"
           : "bg-surface-pane scroll-fade-pane",
-        // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（apps/playground/adr/0011-flush-panes.md）
+        // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（packages/ui/design/components.md）
         "forced-colors:border",
       )}
     >

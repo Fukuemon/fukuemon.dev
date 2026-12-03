@@ -35,7 +35,7 @@ const RANGES: Record<SplitPaneUnit, { min: number; max: number; step: number; in
  * 仕切りにフォーカスがあるとき、左右に並べたら左右の矢印のキー、上下に並べたら上下の矢印のキーで動き、Home と End で最小と最大へ動く。
  * 割合のときは 20〜80% を 5% ずつ、px のときは 160〜480px を 16px ずつ動く。
  * 領域の間を空けず、1px の罫を引いて仕切る。押せる幅は 8px で、罫の上に重ね、両側の領域に 4px ずつかかる。触る端末では、押せる幅を 44px にし、両側の領域に重ねずに場所を取る。
- * マウスを載せたときは、罫を 2px の濃い線にする（apps/playground/adr/0011-flush-panes.md）。
+ * マウスを載せたときは、罫を 2px の濃い線にする（packages/ui/design/components.md）。
  */
 export function SplitPane({
   label,
@@ -96,7 +96,7 @@ export function SplitPane({
         aria-valuemin={range.min}
         aria-valuenow={size}
         className={clsx(
-          // マウスで押す端末では、仕切りは場所を取らず、押せる幅を両側の領域に重ね、罫を境の上に引く。触る端末では、44px の押せる幅を領域に重ねず、場所に取る（apps/playground/adr/0011-flush-panes.md）
+          // マウスで押す端末では、仕切りは場所を取らず、押せる幅を両側の領域に重ね、罫を境の上に引く。触る端末では、44px の押せる幅を領域に重ねず、場所に取る（packages/ui/design/components.md）
           "group relative z-10 flex shrink-0 touch-none justify-center focus-visible:focus-ring-inset",
           isHorizontal
             ? "-mx-1 w-2 cursor-col-resize pointer-coarse:mx-0 pointer-coarse:w-11"

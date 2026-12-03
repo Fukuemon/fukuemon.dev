@@ -28,7 +28,7 @@ export function fileKindOf(name: string): FileKind {
   return "other";
 }
 
-/** 拡張子ごとの印の文字と色。画面仕様書の .fig の印に合わせる（apps/playground/adr/0011-flush-panes.md）。 */
+/** 拡張子ごとの印の文字と色。画面仕様書の .fig の印に合わせる（packages/ui/design/components.md）。 */
 const BADGES: Record<string, { label: string; color: string }> = {
   ts: { label: "TS", color: "text-code-function" },
   tsx: { label: "TS", color: "text-code-function" },

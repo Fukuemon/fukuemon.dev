@@ -17,7 +17,7 @@ export type FileDrawerProps = {
 
 /**
  * 狭い配置で、ファイルの木を画面の左から重ねて出すモーダルの面。`<dialog>` の `showModal` で開き、外を操作できなくする。
- * 面は横から滑らせず、濃度を上げて出す（packages/ui/adr/0004-radius-shadow-and-stitch.md）。影を付けず、外を覆う薄い墨の面と右の縁の枠でペインと見分ける（apps/playground/adr/0011-flush-panes.md）。
+ * 面は横から滑らせず、濃度を上げて出す（packages/ui/adr/0004-radius-shadow-and-stitch.md）。影を付けず、外を覆う薄い墨の面と右の縁の枠でペインと見分ける（packages/ui/design/components.md）。
  * 閉じると、ブラウザが開く前にフォーカスのあった要素へフォーカスを戻す。
  */
 export function FileDrawer({
