@@ -151,6 +151,23 @@ describe("useEditorFocusOrigin", () => {
     expect(origin()).toBe("keyboard");
   });
 
+  it("ウィンドウを離れた後にフォーカスがエディタの外を通って body に落ちても、次にキーで入ったときは輪を引く", () => {
+    const hasFocus = vi.spyOn(document, "hasFocus");
+    act(() => {
+      press(byTestId("editor"));
+      byTestId("editor").focus();
+      key("a");
+      hasFocus.mockReturnValue(false);
+      byTestId("editor").blur();
+      hasFocus.mockReturnValue(true);
+      button("ファイル").focus();
+      button("ファイル").blur();
+      key("Tab");
+      byTestId("editor").focus();
+    });
+    expect(origin()).toBe("keyboard");
+  });
+
   it("フォーカスが無くなっても、ウィンドウを離れていなければ、次に入ったときに決め直す", () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     act(() => {
