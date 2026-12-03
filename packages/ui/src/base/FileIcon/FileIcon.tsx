@@ -74,7 +74,7 @@ export function FileIcon({ kind, name = "", isOpen = false }: FileIconProps) {
     return (
       <svg
         aria-hidden="true"
-        className={clsx("shrink-0", badge.color)}
+        className={clsx("shrink-0 select-none", badge.color)}
         data-icon={fileKindOf(name)}
         height="20"
         viewBox="0 0 16 16"

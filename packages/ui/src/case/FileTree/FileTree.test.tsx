@@ -77,7 +77,13 @@ function EmptyDelayedTree({ until }: { until?: Promise<void> }) {
   );
 }
 
-const labels = () => screen.getAllByRole("treeitem").map((item) => item.textContent);
+/** 項目の名前。ファイルの印の SVG の文字（拡張子の印）は読み上げから外しているので、名前に含めない。 */
+const labels = () =>
+  screen.getAllByRole("treeitem").map((item) => {
+    const copy = item.cloneNode(true) as HTMLElement;
+    for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+    return copy.textContent;
+  });
 
 /** \ を含む名前を断る呼び出し側（Go のツールと同じ規則）。受け入れた名前は木に足さない。 */
 function RefusingTree() {
