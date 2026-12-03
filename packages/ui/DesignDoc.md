@@ -134,7 +134,7 @@ Web フォントは Fontsource で self-host し、外部の CDN から読まな
 `code-compact` の行高は、DADS に無い 154% にし、13px の文字を約 20px（20.02px）の行に置く。  
 DADS の 150% では、行は 19.5px になる。
 
-- 14px より小さい文字を使わない。例外は、コードを動かす画面のコンポーネントの compact の 4 つ（12px と 13px）である（ADR-0062、ADR-0067）。
+- 14px より小さい文字を使わない。例外は、コードを動かす画面のコンポーネントの compact の 4 つ（12px と 13px）と、`FileIcon` の拡張子の印の文字（約 9px）である（ADR-0062、ADR-0067、ADR-0091）。
   - ADR-0062: [コードを動かす画面だけ、文字を 12px と 13px まで、押せる領域を 24×24 CSS px まで小さくする](../../docs/adr/0062-dense-text-and-targets-in-playground.md)
   - ADR-0067: [コードを動かす画面の詰めたペインの文字のトークンを 4 つにし、13px の等幅の行高に DADS に無い値を使う](../../docs/adr/0067-compact-text-tokens-in-dense-panes.md)
 - `code-dense` だけが、本文でない 14px の文字になる。

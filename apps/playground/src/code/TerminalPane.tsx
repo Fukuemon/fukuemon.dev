@@ -63,18 +63,23 @@ export function TerminalPane() {
     >
       {(theme) =>
         selected && (
-          <Tabs
-            density="compact"
-            items={processes.map((info) => ({
-              id: info.id,
-              label: processLabel(info),
-              content: handle && <ProcessTerminal handle={handle} key={handle.id} theme={theme} />,
-            }))}
-            label="プロセス"
-            onSelect={(id) => dispatch({ type: "select-terminal", id })}
-            panel="flush"
-            selectedId={selected.id}
-          />
+          // 右上に重ねる「新しい端末」の幅（28px、触る端末は 44px）と右の余白の分、タブの並びの右を空ける
+          <div className="flex min-h-0 flex-1 flex-col [&>div>[role=tablist]]:pr-8 pointer-coarse:[&>div>[role=tablist]]:pr-12">
+            <Tabs
+              density="compact"
+              items={processes.map((info) => ({
+                id: info.id,
+                label: processLabel(info),
+                content: handle && (
+                  <ProcessTerminal handle={handle} key={handle.id} theme={theme} />
+                ),
+              }))}
+              label="プロセス"
+              onSelect={(id) => dispatch({ type: "select-terminal", id })}
+              panel="flush"
+              selectedId={selected.id}
+            />
+          </div>
         )
       }
     </TerminalFrame>

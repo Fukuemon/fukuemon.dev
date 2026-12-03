@@ -23,7 +23,8 @@ export type ToolPaneProps = {
   actions?: ReactNode;
   /**
    * row は、中身の上に、操作だけを右に寄せた 1 行を置く。
-   * overlay は、行を足さず、中身の先頭の帯（端末のタブの並び）の右端に重ねる。中身の先頭に、右端の空いた帯を置く領域で使う。
+   * overlay は、行を足さず、中身の先頭の帯（端末のタブの並び）の右端に重ねる。中身が出ている（ready）ときだけ出し、読み上げの順は中身の後にする。
+   * 中身の先頭の帯の右に、操作の幅の空きを取るのは呼ぶ側である。
    */
   actionsPlacement?: "row" | "overlay";
   /** 中身の上に置く帯（ファイルのタブ、URL の欄）。 */
@@ -78,14 +79,8 @@ export function ToolPane({
       <h2 className="sr-only" id={titleId}>
         {title}
       </h2>
-      {hasActions && (
-        <div
-          className={
-            actionsPlacement === "overlay"
-              ? "absolute top-0.5 right-1 z-10 flex items-center pointer-coarse:top-0"
-              : "flex min-h-7 items-center justify-end pr-1 pointer-coarse:min-h-11"
-          }
-        >
+      {hasActions && actionsPlacement === "row" && (
+        <div className="flex min-h-7 items-center justify-end pr-1 pointer-coarse:min-h-11">
           {actions}
         </div>
       )}
@@ -117,6 +112,12 @@ export function ToolPane({
           </div>
         )}
       </div>
+      {hasActions && actionsPlacement === "overlay" && state.kind === "ready" && (
+        // 見た目は右上に重ね、読み上げと Tab のキーの順は中身の後にする
+        <div className="absolute top-0.5 right-1 z-10 flex items-center pointer-coarse:top-0">
+          {actions}
+        </div>
+      )}
       {state.kind === "ready" && footer !== undefined && (
         <div className="flex min-h-6 items-center justify-between gap-4 px-3 text-compact text-text-secondary">
           {footer}

@@ -6,7 +6,7 @@ import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 export type TerminalFrameProps = {
   /** 端末の領域の読み上げる名前。動かしているコマンドやシェルの名前を書く。画面には出さない。 */
   title?: string;
-  /** 中身の先頭の帯（プロセスのタブの並び）の右端に重ねる操作（端末を足す、起動し直す）。 */
+  /** 中身の先頭の帯（プロセスのタブの並び）の右端に重ねる操作（端末を足す、起動し直す）。帯の右に操作の幅の空きを取るのは呼ぶ側である。読み込み中とエラーでは出さない。 */
   actions?: ReactNode;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName;
