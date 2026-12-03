@@ -1,0 +1,1 @@
+../../../../packages/content-model/adr/0001-content-id.md

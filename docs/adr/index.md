@@ -3,22 +3,22 @@
 単位をまたぐ判断と、リポジトリ全体の判断の ADR を、話題ごとに並べる。  
 単位だけの判断は、単位の `adr/` の索引にある。
 
-- [apps/web](../../apps/web/adr/index.md)
-- [apps/playground](../../apps/playground/adr/index.md)
-- [apps/docs-site](../../apps/docs-site/adr/index.md)
-- [packages/ui](../../packages/ui/adr/index.md)
-- [packages/content-model](../../packages/content-model/adr/index.md)
-- [packages/node-runtime](../../packages/node-runtime/adr/index.md)
-- [packages/go-runtime](../../packages/go-runtime/adr/index.md)
-- [packages/sql-runtime](../../packages/sql-runtime/adr/index.md)
-- [infra](../../infra/adr/index.md)
+- [apps/web](apps/web/index.md)
+- [apps/playground](apps/playground/index.md)
+- [apps/docs-site](apps/docs-site/index.md)
+- [packages/ui](packages/ui/index.md)
+- [packages/content-model](packages/content-model/index.md)
+- [packages/node-runtime](packages/node-runtime/index.md)
+- [packages/go-runtime](packages/go-runtime/index.md)
+- [packages/sql-runtime](packages/sql-runtime/index.md)
+- [infra](infra/index.md)
 
 ## リポジトリと開発のツール
 
 | ADR                                         | 題                                                                                                 |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | [ADR-0001](0001-pnpm-workspace-monorepo.md) | pnpm workspace の monorepo にし、package の境界を最初から物理的に分ける                            |
-| [ADR-0002](0002-docs-and-symlinks.md)       | 文書を `docs/` に置き、Design Doc をシンボリックリンクで指す                                       |
+| [ADR-0002](0002-docs-and-symlinks.md)       | 文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す                                  |
 | [ADR-0003](0003-e2e-per-app.md)             | E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く                                 |
 | [ADR-0004](0004-quality-tools.md)           | 品質のチェックに react-doctor、knip、similarity-ts を採り、Bun と Biome を採らない                 |
 | [ADR-0005](0005-pin-tools-with-mise.md)     | ツールのバージョンを mise で固定する                                                               |

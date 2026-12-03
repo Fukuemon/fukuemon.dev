@@ -1,0 +1,1 @@
+../../../../apps/playground/adr/0012-sql-result-rows.md

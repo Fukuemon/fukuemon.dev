@@ -65,6 +65,9 @@ ADR の書き方は、スキル write-design-docs に従う。
 テンプレートは [docs/adr/template.md](../docs/adr/template.md) に、今有効な ADR は [索引](../docs/adr/index.md) にある。
 次の規則は、このリポジトリの規則である。
 
+- 単位だけの判断の ADR は、単位の `adr/` に置き、単位ごとに 0001 から番号を振る。  
+  ドキュメントサイトに載せるため、`docs/adr/<単位>/` にファイルごとのシンボリックリンクを置き、`docs/adr/.nav.yml` に並べる。
+- ほかの文書から単位の ADR を指すときは、`apps/web の ADR-0006` のように単位のパスを付ける。
 - ADR の決定が変わったときは、新しい ADR を書いて古い ADR のファイルを消す。消した ADR の本文は、Git の履歴で読める。
 - ADR を消したときは、番号を振り直す。消した ADR より後の ADR の番号を、消した本数の分だけ詰め、番号を変えた ADR を指す参照を同じ pull request で直す。
 - 番号を変えた pull request の本文に、旧番号と新番号の対応を書く。コミット、issue、pull request に書いた旧番号から、今の ADR を探すためである。

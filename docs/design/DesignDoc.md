@@ -14,7 +14,7 @@ fukuemon.dev は、訪問者がコードを書いて動かしながら、技術�
 誰のどの課題を解くかは [PRD](../PRD.md) にある。
 
 実装は pnpm workspace の monorepo にし、Astro のサイト、ドキュメントサイト、UI、Content Model を package に分ける。  
-ADR-0002: [文書を `docs/` に置き、Design Doc をシンボリックリンクで指す](../adr/0002-docs-and-symlinks.md)  
+ADR-0002: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/0002-docs-and-symlinks.md)  
 E2E は、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E が共有するものだけを `@fukuemon/e2e` に置く。  
 ADR-0003: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../adr/0003-e2e-per-app.md)
 
@@ -396,4 +396,4 @@ ADR-0007: [読者の identity を前提とする機能を作らず、バック�
 
 package とディレクトリの境界は [context/codebase.md の Module Boundaries](../../context/codebase.md#module-boundaries) に、新しいコードの置き場は [Placement Rules](../../context/codebase.md#placement-rules) にある。  
 機能ごとの Design Doc を指すシンボリックリンクの置き場は、次の ADR にある。  
-ADR-0002: [文書を `docs/` に置き、Design Doc をシンボリックリンクで指す](../adr/0002-docs-and-symlinks.md)
+ADR-0002: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/0002-docs-and-symlinks.md)

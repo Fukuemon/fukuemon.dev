@@ -1,0 +1,1 @@
+../../../../packages/content-model/adr/0002-related-as-one-way-edges.md

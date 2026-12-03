@@ -4,7 +4,7 @@
 site_name = "fukuemon.dev の設計の文書"
 docs_dir = "docs"
 site_dir = "site"
-# docs/design/ のシンボリックリンクの先を、プレビューでたどって再読み込みする
+# docs/design/ と docs/adr/ のシンボリックリンクの先を、プレビューでたどって再読み込みする
 watch = [
   "infra/DesignDoc.md",
   "apps/playground/DesignDoc.md",
@@ -17,12 +17,19 @@ watch = [
   "packages/ui/src/art/DesignDoc.md",
   "packages/ui/DESIGN.md",
   "packages/ui/design",
+  "apps/web/adr",
+  "apps/playground/adr",
+  "apps/docs-site/adr",
+  "packages/ui/adr",
+  "packages/content-model/adr",
+  "packages/node-runtime/adr",
+  "packages/go-runtime/adr",
+  "packages/sql-runtime/adr",
+  "infra/adr",
 ]
-# ADR のテンプレートは文書ではないので、サイトに載せない。
-# adr/README.md は ADR を書く人への規則で、adr/index.md と同じ URL になるので載せない
+# ADR のテンプレートは文書ではないので、サイトに載せない
 exclude_docs = """
 adr/template.md
-adr/README.md
 screens/_template/
 """
 # table-labels.js は、表の列の名前をセルに写す。screens/_common/embed-mock.js は、画面仕様書に埋め込んだモックの iframe の高さを中身に合わせる

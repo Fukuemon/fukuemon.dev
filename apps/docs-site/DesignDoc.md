@@ -33,7 +33,7 @@ ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタロ�
 
 持たないもの。
 
-- 載せる文書の中身。`docs/` と、`docs/design/` のシンボリックリンクが指す Design Doc とデザインシステムの文書が持つ。
+- 載せる文書の中身。`docs/` と、`docs/design/` と `docs/adr/` のシンボリックリンクが指す Design Doc、デザインシステムの文書、単位の ADR が持つ。
 - カタログの中身。[デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md) が持つ。
 - custom domain の `docs.<zone>`。[基盤の Design Doc](../../infra/DesignDoc.md) が持つ。
 
@@ -43,7 +43,7 @@ ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタロ�
 
 ```mermaid
 flowchart LR
-    docs["docs/ と<br/>docs/design/ のシンボリックリンク"]
+    docs["docs/ と<br/>docs/design/ と docs/adr/ のシンボリックリンク"]
     zensical["Zensical<br/>（zensical.toml）"]
     storybook["packages/ui の Storybook"]
     build["scripts/build-docs-site.mjs<br/>（context/project.yml の docs_site）"]
@@ -67,7 +67,8 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
 - `pyproject.toml` と `uv.lock` もルートに置く。
   - uv は、`zensical.toml` と同じディレクトリで依存を解決する。
 - Zensical は `docs/` の外のファイルを読まない。
-  - `docs/` の外に置く文書は、`docs/design/` にシンボリックリンクを置き、`zensical.toml` の `watch` と `docs/.nav.yml` に足す。
+  - `docs/` の外に置く文書は、`docs/design/` にシンボリックリンクを置き、`zensical.toml` の `watch` と `docs/.nav.yml` に足す。  
+    単位の ADR は、`docs/adr/<単位>/` にシンボリックリンクを置き、`zensical.toml` の `watch` と `docs/adr/.nav.yml` に足す。
 - `context/` はサイトに載せない。
 - Worker は custom domain だけで開く。
   - `workers_dev` と `preview_urls` を `false` にし、`route` と `routes` を書かない。`pnpm run check:closed-urls` が、この設定と noindex を確認する。
