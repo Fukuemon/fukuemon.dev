@@ -19,14 +19,8 @@ export type ToolPaneState =
 export type ToolPaneProps = {
   /** 領域の読み上げる名前。画面には出さない。 */
   title: string;
-  /** 領域の操作。`actionsPlacement` で置き場を選ぶ。 */
+  /** 中身の上に、右に寄せて 1 行で置く操作。 */
   actions?: ReactNode;
-  /**
-   * row は、中身の上に、操作だけを右に寄せた 1 行を置く。
-   * overlay は、行を足さず、中身の先頭の帯（端末のタブの並び）の右端に重ねる。中身が出ている（ready）ときだけ出し、読み上げの順は中身の後にする。
-   * 中身の先頭の帯の右に、操作の幅の空きを取るのは呼ぶ側である。
-   */
-  actionsPlacement?: "row" | "overlay";
   /** 中身の上に置く帯（ファイルのタブ、URL の欄）。 */
   toolbar?: ReactNode;
   /** 中身の下に置く 1 行の帯（カーソルの位置、言語）。ready のときだけ出す。 */
@@ -55,7 +49,6 @@ export function ToolPane({
   footer,
   state = { kind: "ready" },
   surface = "plain",
-  actionsPlacement = "row",
   children,
 }: ToolPaneProps) {
   const titleId = useId();
@@ -67,8 +60,6 @@ export function ToolPane({
       aria-labelledby={titleId}
       className={clsx(
         "flex min-h-0 min-w-0 flex-col overflow-hidden text-text",
-        // 重ねる操作の基準にするときだけ位置を指定する。行に置く領域は、マージの基点と同じく位置を指定しない
-        actionsPlacement === "overlay" && "relative",
         surface === "sidebar"
           ? "bg-surface-pane-subtle scroll-fade-pane-subtle hover-on-pane-subtle"
           : "bg-surface-pane scroll-fade-pane",
@@ -79,7 +70,7 @@ export function ToolPane({
       <h2 className="sr-only" id={titleId}>
         {title}
       </h2>
-      {hasActions && actionsPlacement === "row" && (
+      {hasActions && (
         <div className="flex min-h-7 items-center justify-end pr-1 pointer-coarse:min-h-11">
           {actions}
         </div>
@@ -112,12 +103,6 @@ export function ToolPane({
           </div>
         )}
       </div>
-      {hasActions && actionsPlacement === "overlay" && state.kind === "ready" && (
-        // 見た目は右上に重ね、読み上げと Tab のキーの順は中身の後にする
-        <div className="absolute top-0.5 right-1 z-10 flex items-center pointer-coarse:top-0">
-          {actions}
-        </div>
-      )}
       {state.kind === "ready" && footer !== undefined && (
         <div className="flex min-h-6 items-center justify-between gap-4 px-3 text-compact text-text-secondary">
           {footer}

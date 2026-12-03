@@ -33,7 +33,7 @@ describe("TerminalFrame", () => {
     expect(engine.closest(".bg-code-surface")).toBeNull();
   });
 
-  it("actions を、領域の右上に重ねて出す", () => {
+  it("actions を中身の上の行に出す", () => {
     render(<WithActions />);
     expect(screen.getByRole("button", { name: "端末を消す" })).toBeInTheDocument();
   });
