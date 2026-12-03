@@ -31,7 +31,7 @@ export type TabsProps = {
   density?: "default" | "compact";
   /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
   end?: ReactNode;
-  /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（apps/playground/adr/0011-flush-panes.md）。 */
+  /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（packages/ui/design/components.md）。 */
   band?: "plain" | "subtle";
 };
 

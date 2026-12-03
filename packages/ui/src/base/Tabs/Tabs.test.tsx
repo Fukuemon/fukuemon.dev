@@ -139,7 +139,7 @@ describe("Tabs", () => {
     );
   });
 
-  it("band が subtle のときは、タブの帯を薄い面で塗り、選んだタブだけをペインの面にする（apps/playground の ADR-0011）", () => {
+  it("band が subtle のときは、タブの帯を薄い面で塗り、選んだタブだけをペインの面にする", () => {
     const items = Compact.args.items ?? [];
     render(
       <Tabs
@@ -164,7 +164,7 @@ describe("Tabs", () => {
     expect(colorOf("bg-surface-pane-subtle")).not.toBe(colorOf("bg-surface-pane"));
   });
 
-  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗り、compact の操作の hover の面を 1 段濃い surface-ground にする（apps/playground の ADR-0011）", async () => {
+  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗り、compact の操作の hover の面を 1 段濃い surface-ground にする", async () => {
     const items = Compact.args.items ?? [];
     render(
       <Tabs

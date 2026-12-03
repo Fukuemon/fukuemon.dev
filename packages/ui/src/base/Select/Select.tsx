@@ -13,7 +13,7 @@ export type SelectProps = Omit<ComponentPropsWithRef<"select">, "id" | "classNam
 
 /**
  * 決まった値から 1 つを選ぶ欄。ブラウザの `<select>` を使い、見出しを左に置く。
- * コードを動かす画面のペインの面に置くので、欄の面は `surface-pane` にする（apps/playground/adr/0011-flush-panes.md）。
+ * コードを動かす画面のペインの面に置くので、欄の面は `surface-pane` にする（packages/ui/design/components.md）。
  */
 export function Select({ label, density = "default", children, ...props }: SelectProps) {
   const isCompact = density === "compact";

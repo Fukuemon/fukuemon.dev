@@ -753,7 +753,7 @@ describe("FileTree", () => {
     }).toStrictEqual({ region: true, tree: null, status: null, empty: null, button: null });
   });
 
-  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする（apps/playground の ADR-0011）", async () => {
+  it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする", async () => {
     render(<Default sidebar />);
     const colorOf = (className: string) => {
       const probe = document.createElement("div");

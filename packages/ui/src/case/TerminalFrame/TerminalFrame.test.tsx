@@ -25,7 +25,7 @@ describe("TerminalFrame", () => {
     expect(status.closest(".font-mono")).toBeNull();
   });
 
-  it("動いているときは、エンジンをペインの面に等幅の文字で描く（apps/playground の ADR-0011）", () => {
+  it("動いているときは、エンジンをペインの面に等幅の文字で描く", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "端末の出力" });
     const body = engine.closest(".font-mono");

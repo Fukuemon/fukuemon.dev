@@ -616,7 +616,7 @@
   --fd-scroll-fade-bg: var(--fd-color-code-surface);
 }
 
-/* コードを動かす画面のペインの面（surface-pane）の上で、scroll-fade-end の薄い色を面の色にする。中の枠に継がせるため、ペインの側に付ける（apps/playground/adr/0011-flush-panes.md） */
+/* コードを動かす画面のペインの面（surface-pane）の上で、scroll-fade-end の薄い色を面の色にする。中の枠に継がせるため、ペインの側に付ける（packages/ui/design/tokens.md） */
 @utility scroll-fade-pane {
   --fd-scroll-fade-bg: var(--fd-color-surface-pane);
 }
