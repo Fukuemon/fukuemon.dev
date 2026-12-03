@@ -758,6 +758,7 @@ sequenceDiagram
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。
   - `/code/` のページは、COEP を返さない Web Worker のスクリプトを読まず、DB が起動しない。
   - ビルドは、`sql-runtime` の Web Worker の出力の名前を `pglite-worker-<hash>.js` に固定する。ほかの Web Worker の名前は変えない。
+  - ビルドは、Web Worker の出力でチャンクを分けず、ほかのスクリプトを読まない 1 つのファイルにする。WebKit は、Web Worker が読むスクリプトにも COEP を求めるためである。`pnpm run check` の `check:worker-imports` が、`pglite-worker-<hash>.js` に読み込みが無いことを確認する。
   - ADR-0034: [Web Worker のスクリプトに COEP を返す](../../docs/adr/0034-playground-origin-and-embedding.md#2-プレイグラウンドでヘッダを返すパス)
 - `public/_headers` は、Cloudflare でだけ働く。`apps/playground` の `vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
 
