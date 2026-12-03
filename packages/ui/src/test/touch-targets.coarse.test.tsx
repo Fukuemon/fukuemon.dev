@@ -84,10 +84,10 @@ describe("触る端末の押せる領域", () => {
     expect(input.closest("[role=treeitem]")?.getBoundingClientRect().height).toBe(44);
   });
 
-  it("ペインの見出しの帯は 44 px の高さにする", () => {
-    const { Closable } = composeStories(editorFrame);
-    render(<Closable />);
-    const band = screen.getAllByRole("heading", { level: 2 })[0].parentElement!;
-    expect(band.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  it("ペインの操作の行は 44 px の高さにする", () => {
+    const { Default } = composeStories(fileTree);
+    render(<Default />);
+    const row = screen.getByRole("button", { name: "新しいファイル" }).parentElement!;
+    expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 });

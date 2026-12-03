@@ -34,6 +34,8 @@ export type FileTreeProps = {
   onDelete?: (id: string) => void;
   /** 渡すと、木の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  /** true のときは、面を地の色で塗り、隣のエディタと塗りで分ける。PC の配置で、画面の左に並べるときに使う。 */
+  sidebar?: boolean;
 };
 
 type Editing =
@@ -232,6 +234,7 @@ export function FileTree({
   onRename,
   onDelete,
   state,
+  sidebar = false,
 }: FileTreeProps) {
   // 欄を閉じる更新と、フォーカスを移す項目を渡す更新を、1 つの state でそろえる
   const [{ editing, focusAfterEdit }, setEdit] = useState<{
@@ -401,6 +404,7 @@ export function FileTree({
         </>
       }
       state={paneState}
+      surface={sidebar ? "sidebar" : "plain"}
       title={title}
     >
       <div className="min-h-0 flex-1 overflow-y-auto py-1">

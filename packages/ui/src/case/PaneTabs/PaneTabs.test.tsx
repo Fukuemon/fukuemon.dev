@@ -141,31 +141,24 @@ describe("PaneTabs", () => {
     }
   });
 
-  it.each([
-    [false, "10px"],
-    [true, "0px"],
-  ])(
-    "flush が %s のとき、中のペインの題を読み上げだけに残し、面の角を %s で丸める",
-    (flush, radius) => {
-      render(
-        <PaneTabs
-          flush={flush}
-          items={[
-            { id: "a", label: "出力", icon: null, content: <ToolPane title="出力">中身</ToolPane> },
-          ]}
-          label="ペイン"
-          onSelect={() => {}}
-          placement="top"
-          selectedId="a"
-        />,
-      );
-      const pane = screen.getByRole("region", { name: "出力" });
-      expect(getComputedStyle(pane).borderTopLeftRadius).toBe(radius);
-      expect(screen.getByRole("heading", { name: "出力" })).toHaveClass("sr-only");
-    },
-  );
+  it("中のペインの題を読み上げだけに残し、面の角を丸めない", () => {
+    render(
+      <PaneTabs
+        items={[
+          { id: "a", label: "出力", icon: null, content: <ToolPane title="出力">中身</ToolPane> },
+        ]}
+        label="ペイン"
+        onSelect={() => {}}
+        placement="top"
+        selectedId="a"
+      />,
+    );
+    const pane = screen.getByRole("region", { name: "出力" });
+    expect(getComputedStyle(pane).borderTopLeftRadius).toBe("0px");
+    expect(screen.getByRole("heading", { name: "出力" })).toHaveClass("sr-only");
+  });
 
-  it("題を隠したペインに、描くものの無い操作を渡すと、題の帯を見た目に出さない", () => {
+  it("描くものの無い操作を渡すと、操作の行を出さない", () => {
     render(
       <PaneTabs
         items={[
@@ -186,7 +179,7 @@ describe("PaneTabs", () => {
         selectedId="a"
       />,
     );
-    const band = screen.getByRole("heading", { name: "出力" }).parentElement!;
-    expect(band.getBoundingClientRect().height).toBeLessThanOrEqual(1);
+    const pane = screen.getByRole("region", { name: "出力" });
+    expect(pane.querySelectorAll(":scope > div")).toHaveLength(1);
   });
 });

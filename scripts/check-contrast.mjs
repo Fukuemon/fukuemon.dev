@@ -21,7 +21,7 @@ const SOURCES = ["./packages/ui/src/tokens/primitive.css", "./packages/ui/src/to
 // セマンティックトークンの接頭辞。組の名前に付けて CSS の変数の名前にする
 const PREFIX = "--fd-color-";
 
-// surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（docs/adr/0073-layered-panes-and-radius-in-playground.md）
+// surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（docs/adr/0091-flush-panes-in-playground.md）
 const SURFACES = [
   "surface",
   "surface-subtle",

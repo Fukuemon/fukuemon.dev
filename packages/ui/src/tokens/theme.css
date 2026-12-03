@@ -1,7 +1,7 @@
 /*
  * fukuemon.dev のテーマ変数。Tailwind CSS のユーティリティの名前を、セマンティックトークンとプリミティブトークンに結ぶ。
  * Tailwind のデフォルトの色、文字の大きさ、角丸、影、ブレークポイントを消し、ここに置いた名前だけをユーティリティにする（docs/adr/0024-tokens-of-fukuemon-dev.md）。
- * 影は 1 つだけ置く（docs/adr/0028-radius-shadow-and-brush-motion.md）。角丸は rounded-control のほかに、コードを動かす画面だけで使う 3 つを置く（docs/adr/0073-layered-panes-and-radius-in-playground.md）。
+ * 影は 1 つだけ置く（docs/adr/0028-radius-shadow-and-brush-motion.md）。角丸は rounded-control のほかに、コードを動かす画面だけで使う rounded-control-compact を置く（docs/adr/0091-flush-panes-in-playground.md）。
  * 余白と動きの時間と緩急は、Tailwind のデフォルトの段をそのまま使う。デフォルトで組めない動きだけを、ここに animation として足す。
  */
 
@@ -144,9 +144,7 @@
 
   /* 操作できる要素と、重なる面の角 */
   --radius-control: 4px;
-  /* コードを動かす画面だけで使う。ペインの面、下のタブの帯とドロワー、density が compact の操作できる要素（docs/adr/0073-layered-panes-and-radius-in-playground.md） */
-  --radius-pane: 10px;
-  --radius-sheet: 14px;
+  /* コードを動かす画面だけで使う。density が compact の操作できる要素（docs/adr/0091-flush-panes-in-playground.md） */
   --radius-control-compact: 6px;
   /* 重なる面の影。ぼかさずに右下へずらし、ライトとダークの両方で見えるようにする */
   --shadow-raised: 4px 4px 0 color-mix(in srgb, var(--fd-color-text) 24%, transparent);
@@ -618,9 +616,14 @@
   --fd-scroll-fade-bg: var(--fd-color-code-surface);
 }
 
-/* コードを動かす画面のペインの紙の面（surface-pane）の上で、scroll-fade-end の薄い色を面の色にする。中の枠に継がせるため、ペインの側に付ける（docs/adr/0073-layered-panes-and-radius-in-playground.md） */
+/* コードを動かす画面のペインの面（surface-pane）の上で、scroll-fade-end の薄い色を面の色にする。中の枠に継がせるため、ペインの側に付ける（docs/adr/0091-flush-panes-in-playground.md） */
 @utility scroll-fade-pane {
   --fd-scroll-fade-bg: var(--fd-color-surface-pane);
+}
+
+/* 地の色（surface-ground）で塗ったファイルの一覧の上で、scroll-fade-end の薄い色を地の色にする */
+@utility scroll-fade-ground {
+  --fd-scroll-fade-bg: var(--fd-color-surface-ground);
 }
 
 /*

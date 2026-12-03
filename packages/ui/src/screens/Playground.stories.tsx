@@ -55,8 +55,8 @@ const removeNode = (nodes: readonly TreeNode[], id: string): TreeNode[] =>
     .map((node) => (node.children ? { ...node, children: removeNode(node.children, id) } : node));
 
 /**
- * ファイルのツリー、エディタ、端末、プレビュー、HTTP の流れ、コンソールを、地の上に 8px ずつ空けて並べた画面。幅 48rem 未満では、領域を縦に積む。
- * 領域は、角の丸い紙の面にし、罫で仕切らない（docs/adr/0073-layered-panes-and-radius-in-playground.md）。
+ * ファイルのツリー、エディタ、端末、プレビュー、HTTP の流れ、コンソールを、間を空けずに並べた画面。幅 48rem 未満では、領域を縦に積む。
+ * 領域の角を丸めず、1px の間から地の色を見せて仕切る。列の高さがそろわない所には地が見える（docs/adr/0091-flush-panes-in-playground.md）。
  */
 function Playground({
   exchanges,
@@ -79,9 +79,9 @@ function Playground({
           <h1 className="font-heading text-heading-md font-semibold">認可コードを受け取る</h1>
         </div>
       </header>
-      <main className="flex flex-col gap-2 bg-surface-ground p-1.5 md:flex-row md:items-start">
+      <main className="flex flex-col gap-px bg-surface-ground md:flex-row md:items-start">
         {/* 左の 2 列は、右の列の高さに伸びず、自分の中身の高さで止める。伸ばすと、エディタが伸びて端末が最初の画面の外へ出る */}
-        <div className="flex min-w-0 flex-col gap-2 md:flex-2 md:flex-row">
+        <div className="flex min-w-0 flex-col gap-px md:flex-2 md:flex-row">
           <div className="grid md:w-64 md:shrink-0">
             <FileTree
               defaultExpandedIds={["src"]}
@@ -111,7 +111,7 @@ function Playground({
               削除したファイルは戻せない。
             </ConfirmDialog>
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-px">
             <EditorFrame
               files={openFiles}
               onSelect={setFileId}
@@ -137,7 +137,7 @@ function Playground({
             </TerminalFrame>
           </div>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-px">
           <PreviewFrame onReload={() => {}} url="https://client.example:3000/">
             <DummyPreview />
           </PreviewFrame>

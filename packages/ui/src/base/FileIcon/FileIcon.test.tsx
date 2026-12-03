@@ -26,7 +26,7 @@ describe("FileIcon", () => {
     expect(svg()?.innerHTML).not.toBe(closed);
   });
 
-  it("系統ごとに線の形を替える", () => {
+  it("拡張子ごとに印の文字を替える", () => {
     const shapes = ["main.ts", "README.md", "package.json", "LICENSE"].map((name) => {
       const { container } = render(<FileIcon kind="file" name={name} />);
       return container.innerHTML;

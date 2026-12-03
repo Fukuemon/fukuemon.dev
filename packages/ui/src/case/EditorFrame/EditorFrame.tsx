@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { FileIcon } from "../../base/FileIcon/FileIcon";
 import { type TabItem, Tabs } from "../../base/Tabs/Tabs";
 import { type CodeThemeName, type VsCodeTheme, toVsCodeTheme } from "../../tokens/code-theme";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
@@ -62,7 +61,6 @@ export function EditorFrame({
             id: file.id,
             label: file.label,
             closable: onClose !== undefined,
-            icon: <FileIcon kind="file" name={file.label} />,
             content: (
               // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
               <div

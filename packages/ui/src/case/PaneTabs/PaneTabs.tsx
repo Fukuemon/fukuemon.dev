@@ -2,7 +2,6 @@ import { clsx } from "clsx";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
 import type { TabItem } from "../../base/Tabs/Tabs";
-import { ToolPaneTabPanel } from "../ToolPane/ToolPane";
 
 /** 切り替えるペインの 1 つ。ペインは閉じないので、`Tabs` のタブと違い閉じるボタンを持たず、印を必ず持つ。 */
 export type PaneTabItem = Omit<TabItem, "closable" | "icon"> & {
@@ -23,8 +22,6 @@ export type PaneTabsProps = {
   selectedId: string;
   onSelect: (id: string) => void;
   placement: PaneTabsPlacement;
-  /** 地を出さない記事の埋め込みで、帯を浮かせず、ペインとの境に罫を 1 本引く（docs/adr/0073-layered-panes-and-radius-in-playground.md）。 */
-  flush?: boolean;
   /** タブの並びの先頭に置く操作（ファイルのドロワーを開くボタン）。タブの並びの外に置く。 */
   leading?: ReactNode;
 };
@@ -41,7 +38,6 @@ export function PaneTabs({
   onSelect,
   placement,
   leading,
-  flush = false,
 }: PaneTabsProps) {
   const baseId = useId();
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -130,10 +126,9 @@ export function PaneTabs({
     <div
       className={clsx(
         "flex shrink-0 bg-surface-pane",
-        // 下と左の帯は、地の上に浮かせた角の丸い紙にする。枠の上の帯は、ペインの面と続け、下の罫だけで分ける（docs/adr/0073-layered-panes-and-radius-in-playground.md）
-        placement === "bottom" && (flush ? "border-t border-border" : "mt-1.5 rounded-sheet"),
-        placement === "start" &&
-          (flush ? "flex-col border-r border-border" : "mr-1.5 flex-col rounded-sheet"),
+        // 帯はペインと間を空けずに続け、境に罫を 1 本引く（docs/adr/0091-flush-panes-in-playground.md）
+        placement === "bottom" && "border-t border-border",
+        placement === "start" && "flex-col border-r border-border",
         placement === "top" && "items-center border-b border-border",
       )}
     >
@@ -148,12 +143,7 @@ export function PaneTabs({
         </div>
       )}
       {placement === "bottom" ? (
-        <div
-          className={clsx(
-            "min-w-0 flex-1 overflow-x-auto scroll-fade-end scroll-fade-narrow scroll-fade-pane",
-            !flush && "rounded-r-sheet",
-          )}
-        >
+        <div className="min-w-0 flex-1 overflow-x-auto scroll-fade-end scroll-fade-narrow scroll-fade-pane">
           {tabList}
         </div>
       ) : (
@@ -182,7 +172,7 @@ export function PaneTabs({
             key={item.id}
             role="tabpanel"
           >
-            <ToolPaneTabPanel flush={flush}>{item.content}</ToolPaneTabPanel>
+            {item.content}
           </div>
         ))}
       </div>

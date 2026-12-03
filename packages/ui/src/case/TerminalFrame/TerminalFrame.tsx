@@ -28,7 +28,13 @@ export function TerminalFrame({
   children,
 }: TerminalFrameProps) {
   return (
-    <ToolPane actions={actions} state={state ?? { kind: "ready" }} surface="code" title={title}>
+    <ToolPane
+      actions={actions}
+      actionsPlacement="overlay"
+      state={state ?? { kind: "ready" }}
+      surface="code"
+      title={title}
+    >
       <div className="flex min-h-48 min-w-0 flex-1 flex-col overflow-hidden">
         {children(toVsCodeTheme(themeName))}
       </div>
