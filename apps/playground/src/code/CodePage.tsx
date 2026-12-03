@@ -27,6 +27,7 @@ import { usePaneFocus } from "../layout/usePaneFocus";
 import { type LayoutMode, useLayoutMode } from "../layout/useLayoutMode";
 
 import { type EditorStates, EditorStatesContext } from "../code-editor/editor-states";
+import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { SITE_ORIGIN } from "../project/project";
 import { BottomTabs } from "./BottomTabs";
 import { ConsolePane } from "./ConsolePane";
@@ -58,6 +59,7 @@ const pendingState = { kind: "pending" } as const;
  * SplitPane の領域を、ペインで埋める。ToolPane は高さを持たないので、縦の flex で広げる。
  * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（docs/adr/0091-flush-panes-in-playground.md）。
  * 輪は包みの ::after に引く。CodeMirror のエディタは位置を指定した要素に背景を塗るので、包み自身の outline はその面に隠れる（docs/adr/0079-inset-focus-ring-in-dense-panes.md）。
+ * エディタの輪は、キーの操作でエディタに入ったときだけ引く。押して入ったときは、カーソルと今の行の面で示す（docs/adr/0091-flush-panes-in-playground.md）。
  */
 function Pane({
   fallback,
@@ -65,17 +67,19 @@ function Pane({
   children,
 }: {
   fallback: ReactNode;
-  /** 中の CodeMirror にフォーカスがあるときに、ペインを輪で囲む。 */
+  /** 中の CodeMirror にキーの操作でフォーカスが入ったときに、ペインを輪で囲む。 */
   editorFocusRing?: boolean;
   children: ReactNode;
 }) {
+  const focusOrigin = useEditorFocusOrigin();
   return (
     <div
       className={
         editorFocusRing
-          ? "relative flex size-full flex-col has-[.cm-focused]:after:pointer-events-none has-[.cm-focused]:after:absolute has-[.cm-focused]:after:inset-0 has-[.cm-focused]:after:z-10 has-[.cm-focused]:after:focus-ring-inset [&>section]:flex-1"
+          ? "relative flex size-full flex-col data-[editor-focus=keyboard]:has-[.cm-focused]:after:pointer-events-none data-[editor-focus=keyboard]:has-[.cm-focused]:after:absolute data-[editor-focus=keyboard]:has-[.cm-focused]:after:inset-0 data-[editor-focus=keyboard]:has-[.cm-focused]:after:z-10 data-[editor-focus=keyboard]:has-[.cm-focused]:after:focus-ring-inset [&>section]:flex-1"
           : "flex size-full flex-col [&>section]:flex-1"
       }
+      {...(editorFocusRing ? focusOrigin : {})}
     >
       <Suspense fallback={fallback}>{children}</Suspense>
     </div>

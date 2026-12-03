@@ -5,6 +5,7 @@ import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from 
 import { EDITOR_ICON, RESULT_ICON } from "../layout/icons";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import type { EditorStates } from "../code-editor/editor-states";
+import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { usePaneFocus } from "../layout/usePaneFocus";
 import { DenseContext } from "./density";
 import { ResultView } from "./ResultView";
@@ -94,6 +95,7 @@ export function SqlConsole({
 
   const density = dense ? "compact" : "default";
   const gap = dense ? "gap-2" : "gap-4";
+  const focusOrigin = useEditorFocusOrigin();
   const editor = (
     <EditorFrame
       files={[file]}
@@ -180,7 +182,12 @@ export function SqlConsole({
   if (mode === "wide") {
     return (
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="grid h-96 min-h-0 has-[.cm-focused]:focus-ring">{editor}</div>
+        <div
+          className="grid h-96 min-h-0 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring"
+          {...focusOrigin}
+        >
+          {editor}
+        </div>
         {runRow}
         {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（docs/adr/0091-flush-panes-in-playground.md） */}
         {(progress !== undefined || database.kind === "stopped" || shown !== undefined) && (
@@ -199,7 +206,12 @@ export function SqlConsole({
             icon: EDITOR_ICON,
             content: (
               <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface-pane p-2">
-                <div className="grid min-h-0 flex-1 has-[.cm-focused]:focus-ring">{editor}</div>
+                <div
+                  className="grid min-h-0 flex-1 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring"
+                  {...focusOrigin}
+                >
+                  {editor}
+                </div>
                 {runRow}
               </div>
             ),
