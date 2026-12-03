@@ -50,7 +50,11 @@
   - ペインの間を空けない。左右と上下に並べたペインの境に、`border` の色の 1px の罫を引く。`.fig` の配置のとおりである。
   - ペインの面の角を丸めない。ペインの四方の枠は引かない。
   - ハイコントラストのとき（`forced-colors: active`）だけ、ペインの面に 1px の枠を引く。面の塗りが消え、ペインの区切りが見えにくくなるためである。
-  - ペインの中の罫は、タブの帯の下の罫だけにする。見出しの帯の下、行番号の縦、エディタの下の案内の帯、プレビューの URL の帯の下の罫を引かない。
+  - ペインの中の罫は、タブの帯の下の罫だけにする。見出しの帯の下、行番号の縦、プレビューの URL の帯の下の罫を引かない。
+- 操作の案内
+  - エディタと SQL の入力欄の操作の案内（Tab のキーでのインデント、Esc の後の Tab のキーでエディタの外へ移ること、Ctrl か ⌘ と Enter のキーでの実行）は、画面に常に出さない。
+  - ファイルのタブの帯の右端に「?」のボタン（`HelpButton`）を置き、押すと案内を出す。画面仕様書の規則の「補足とヘルプ」の形である。
+  - 読み上げでは、案内をエディタの説明（`aria-describedby`）として常に伝える。Esc の後の Tab で抜けることを知らずに、キーボードでエディタから出られなくなるのを防ぐためである（WCAG 2.1.2）。
 - 仕切り
   - 分割の大きさを変える `SplitPane` の仕切りの押せる幅は、[ADR-0062](0062-dense-text-and-targets-in-playground.md) が決める。
   - マウスで押す端末では、仕切りは場所を取らず、押せる幅 8px を罫の上に重ね、両側のペインに 4px ずつかける。
@@ -63,8 +67,8 @@
   - 画面の上に、ペインと同じ面（`surface-pane`）の帯のヘッダを置き、下に 1px の罫を引く。帯の高さは 40px にし、題は見出しの書体の 13px にする。
   - ヘッダの下に出す知らせも、同じ面の帯に置き、下に 1px の罫を引く。
   - ファイルの一覧は、初期の幅を 220px にし、仕切りで 160〜480px の間で変えられるようにする。キーボードでは 16px ずつ動く。
-  - ファイルの一覧の面は、`surface-ground` で塗り、エディタと塗りで分ける。`.fig` の塗り（`surface-subtle`）は、ダークで `surface-pane` と同じ色になり、エディタと見分けられないためである。
-  - 下のパネルのタブの帯は、ペインと同じ面にし、上の罫を仕切りが、下の罫をタブの並びが引く。
+  - ファイルの一覧の面は、`.fig` と同じ色の `surface-pane-subtle` で塗り、エディタと塗りで分ける。`.fig` の塗りの名前の `surface-subtle` は、ダークで `surface-pane` と同じ色になり、エディタと見分けられないためである。
+  - 下のパネルのタブの帯は、`.fig` のとおり `surface-pane-subtle` で塗る。上の罫を仕切りが、下の罫をタブの並びが引く。
 - 狭い配置
   - ツールのページでは、ヘッダを地の上に置き、面と罫を付けない。ペインとタブの帯は、画面の縁まで広げる。
   - 下のタブの帯と左の縦のタブの帯は、ペインと間を空けずに続け、境に 1px の罫を引く。角を丸めない。
@@ -81,10 +85,12 @@
   - セマンティックトークンの、地の `surface-ground`、ペインの面の `surface-pane`、面の上の hover と選んだ行の面の `surface-pane-subtle` を使う。値は次のとおり。
     - ライトは、地を `sumi-100`、面を `sumi-0`、hover の面を `sumi-50` にする。
     - ダークは、地を `sumi-950`、面を `sumi-800`、hover の面を `sumi-750` にする。ダークの `surface-subtle` は面と同じ `sumi-800` で、面の上の hover が見えないためである。
-    - エディタと端末の背景（`code-surface`）は変えない。
-  - PC の配置のファイルの一覧は背景の色（`surface-ground`）で塗り、その上の hover と選んだ行の面にも `surface-pane-subtle` を使う。ライトでは、hover の面が地より明るくなる。地の上の hover のトークンを足さず、見た目を `.fig` に合わせるためである。
+  - エディタと端末の背景は、`code-surface` でなく、ペインの面（`surface-pane`）にする。`.fig` のとおり、エディタとプレビューを同じ色の面に並べるためである。記事のコードブロックは `code-surface` のままにする。
+    - エディタの今いる行は、`surface-subtle` でなく `surface-pane-subtle` にする。ダークの `surface-subtle` はペインの面と同じ色で、今いる行が見えなくなるためである。
+    - 端末のエンジン（xterm.js）は CSS の変数を読まないので、ペインの面の色を計算した値で渡す。
+  - PC の配置のファイルの一覧は `surface-pane-subtle` で塗り、hover の面は一覧の面より濃い `surface-ground` にする。選んだ行の面は、ほかのペインと同じ `primary-surface` にする。
   - ペインの中で面を塗る所は、`surface-pane` を塗る。ファイルの木の名前の欄（1px の枠を持つ欄）の背景は、`surface` のままにする。
-  - ペインの中で `scroll-fade-end` を使う枠には、`--fd-scroll-fade-bg` に面の色を渡すユーティリティを並べて付ける。`surface-pane` の上は `scroll-fade-pane`、`surface-ground` の上は `scroll-fade-ground` である。
+  - ペインの中で `scroll-fade-end` を使う枠には、`--fd-scroll-fade-bg` に面の色を渡すユーティリティを並べて付ける。`surface-pane` の上は `scroll-fade-pane`、ファイルの一覧の `surface-pane-subtle` の上は `scroll-fade-pane-subtle` である。
   - `packages/ui` のコンポーネントは、`density="compact"` か `size="XS"` のときに、`surface-subtle` の代わりに `surface-pane-subtle` を使う。
     - 対象は、hover の面、選んだ行の面、`boxed` の TextField の面、Switch と Checkbox の hover、`neutral` のラベルの面である。
   - ダークの `sumi-750` は `surface-disabled` と同じ値である。hover の面と無効の面は、文字の色（`text-disabled`）で見分ける。

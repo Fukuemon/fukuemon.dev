@@ -372,6 +372,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide の�
 | `Tabs`                 | 記事の中の例の切り替え、エディタのファイルのタブ  | DADS のタブ。エディタのために閉じるボタンを足す |
 | `Dialog`               | 検索、`ConfirmDialog` が組む確認                  | DADS のモーダルダイアログ                       |
 | `ActionMenu`           | ファイルとディレクトリの操作のメニュー            | DADS のメニューリスト                           |
+| `HelpButton`           | 初めてのときだけ要る説明を開く「?」のボタン       | 自前（画面仕様書の規則の「補足とヘルプ」）      |
 | `TextField`            | 検索の語の入力                                    | DADS のインプットテキスト                       |
 | `Table`                | 記事の表、SQL の結果、HTTP のヘッダ               | DADS のテーブル                                 |
 | `StatusBadge`          | HTTP の状態コード、記事の種別                     | DADS のラベル                                   |
@@ -412,7 +413,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide の�
 コードを動かす画面の Case のうち、`PaneTabs`、`FileDrawer`、`ConfirmDialog` を除くものは、`ToolPane` の領域として描き、次の形にそろえる。
 
 - 領域は、`surface-pane` の面にし、角を丸めない。四方の枠を引かず、隣の領域とは間を空けずに、`SplitPane` の 1px の罫で区切る（ADR-0091）。
-  - PC の配置のファイルの一覧は、`surface="sidebar"` で面を `surface-ground` で塗り、エディタと塗りで分ける。
+  - PC の配置のファイルの一覧は、`surface="sidebar"` で面を `surface-pane-subtle` で塗り、エディタと塗りで分ける。
+  - エディタと端末のエンジンを置く領域（`surface="code"`）も、`surface-pane` の面にする。記事のコードブロックの `code-surface` は使わない。
   - ハイコントラストのときだけ、面に 1px の枠を引く。
   - `PaneTabs` のタブの中に置いた領域は、題を読み上げだけに残す。
 - 見出しの帯を出さず、題は読み上げだけに残す。操作は、操作だけの 28px（触る端末では 44px）の行か、中身の先頭の帯の右端に置く（ADR-0091）。下の状態の帯は 24px で、`text-compact` にする。ペインの中の罫は、タブの帯の下だけに引く。
