@@ -22,7 +22,7 @@ export type PreviewFrameProps = {
   /** 渡すと、iframe の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
   /** 再読み込みのボタン、URL の欄、別のタブで開くボタン、iframe を置く領域の `data-testid`。 */
-  testIds?: { reload: string; url: string; openTab: string; frame: string };
+  testIds?: { reload: string; url: string; openTab: string; frame?: string };
   /** プレビューの iframe。`title` を付けて渡す。 */
   children: ReactNode;
 };

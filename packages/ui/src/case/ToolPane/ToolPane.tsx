@@ -31,6 +31,8 @@ export type ToolPaneProps = {
    * sidebar は面を `surface-pane-subtle` で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
    */
   surface?: "plain" | "code" | "sidebar";
+  /** 中身の領域に付ける `data-testid`。空、読み込み中、エラーの知らせも、この領域に出す。 */
+  bodyTestId?: string;
   children?: ReactNode;
 };
 
@@ -49,6 +51,7 @@ export function ToolPane({
   footer,
   state = { kind: "ready" },
   surface = "plain",
+  bodyTestId,
   children,
 }: ToolPaneProps) {
   const titleId = useId();
@@ -85,6 +88,7 @@ export function ToolPane({
               ? "bg-surface-pane-subtle"
               : "bg-surface-pane",
         )}
+        data-testid={bodyTestId}
       >
         {state.kind === "ready" && children}
         {state.kind === "empty" && (

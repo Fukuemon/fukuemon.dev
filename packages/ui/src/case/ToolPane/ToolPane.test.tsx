@@ -4,6 +4,21 @@ import { describe, expect, it } from "vite-plus/test";
 import { ToolPane } from "./ToolPane";
 
 describe("ToolPane", () => {
+  it("bodyTestId を中身の領域に付け、空の知らせもその中に出す", () => {
+    render(
+      <ToolPane
+        bodyTestId="body"
+        state={{ kind: "empty", message: "まだありません。" }}
+        title="領域"
+        toolbar={<p>帯</p>}
+      >
+        中身
+      </ToolPane>,
+    );
+    expect(screen.getByTestId("body")).toHaveTextContent("まだありません。");
+    expect(screen.getByTestId("body")).not.toHaveTextContent("帯");
+  });
+
   it("領域は位置を指定せず、操作を中身の上の行に置く", () => {
     render(
       <div className="flex h-40 *:flex-1">

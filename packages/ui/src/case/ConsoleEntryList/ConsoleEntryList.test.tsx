@@ -38,12 +38,16 @@ const nextFrames = (count: number) =>
   });
 
 describe("ConsoleEntryList", () => {
-  it("testIds を、ログレベルの絞り込みと行の領域に付ける", () => {
-    render(<Default testIds={{ levels: "levels", rows: "rows" }} />);
+  it("testIds を、ログレベルの絞り込みと、行が無いときも出す中身の領域に付ける", () => {
+    const { rerender } = render(<Default testIds={{ levels: "levels", body: "body" }} />);
     expect(screen.getByTestId("levels")).toBe(
       screen.getByRole("group", { name: "表示するログレベル" }),
     );
-    expect(screen.getByTestId("rows")).toBe(screen.getByRole("region", { name: "ログの行" }));
+    expect(screen.getByTestId("body")).toContainElement(
+      screen.getByRole("region", { name: "ログの行" }),
+    );
+    rerender(<Empty testIds={{ levels: "levels", body: "body" }} />);
+    expect(screen.getByTestId("body")).not.toBeEmptyDOMElement();
   });
 
   it("行ごとに、ログレベルの名前と印を出し、warn と error の行には状態の色を当てる", () => {

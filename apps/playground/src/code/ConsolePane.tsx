@@ -39,7 +39,7 @@ export function ConsolePane() {
     <ConsoleEntryList
       entries={records.map(toEntry)}
       state={state}
-      testIds={{ levels: "playground-code-console-levels", rows: "playground-code-console" }}
+      testIds={{ levels: "playground-code-console-levels", body: "playground-code-console" }}
     />
   );
 }

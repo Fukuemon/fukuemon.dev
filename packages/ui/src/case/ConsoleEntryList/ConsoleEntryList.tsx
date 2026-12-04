@@ -26,8 +26,8 @@ export type ConsoleEntryListProps = {
   defaultLevels?: readonly ConsoleLevel[];
   /** 渡すと、一覧の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
-  /** ログレベルの絞り込みと、行の領域の `data-testid`。 */
-  testIds?: { levels: string; rows: string };
+  /** ログレベルの絞り込みと、中身の領域の `data-testid`。中身の領域には、行と、行が無いときの知らせを出す。 */
+  testIds?: { levels: string; body: string };
 };
 
 const LEVELS: readonly ConsoleLevel[] = ["debug", "log", "info", "warn", "error"];
@@ -325,12 +325,11 @@ export function ConsoleEntryList({
     </fieldset>
   );
   return (
-    <ToolPane state={paneState} title={title} toolbar={toolbar}>
+    <ToolPane bodyTestId={testIds?.body} state={paneState} title={title} toolbar={toolbar}>
       {/* 高さを呼ぶ側が決めたときは、題とボタンを残して、行の領域だけをスクロールさせる */}
       <div className="flex min-h-0 flex-1 flex-col">
         <section
           aria-label="ログの行"
-          data-testid={testIds?.rows}
           className="min-h-0 flex-1 overflow-y-auto"
           onScroll={handleScroll}
           ref={rowsRef}
