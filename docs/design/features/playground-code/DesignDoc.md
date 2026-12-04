@@ -15,7 +15,7 @@ status: draft
 
 - 全体の構成とホスト名は、[fukuemon.dev Design Doc](../../DesignDoc.md) にある。
 
-- ツールごとのページの設計（ディレクトリ、`NodeRuntime` の型、保存、SQL を送る形式）は、[プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md) にある。
+- ツールのページの設計（ディレクトリ、状態、保存、起動の流れ）は [プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md) に、実行環境ごとの型と store は [Node](../../../../packages/node-runtime/DesignDoc.md)、[SQL](../../../../packages/sql-runtime/DesignDoc.md)、[Go](../../../../packages/go-runtime/DesignDoc.md) の実行環境の Design Doc にある。
 
 ## Scope
 
@@ -30,7 +30,7 @@ status: draft
 
 持たないもの
 
-- 実行環境ごとのインターフェースの型と store。[プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md#noderuntime) が持つ。
+- 実行環境ごとのインターフェースの型と store。実行環境ごとの package の Design Doc（[Node](../../../../packages/node-runtime/DesignDoc.md#noderuntime)、[SQL](../../../../packages/sql-runtime/DesignDoc.md)、[Go](../../../../packages/go-runtime/DesignDoc.md)）が持つ。
 - 記事の Markdown からプロジェクトを作る形。ADR-0019 が持つ。
 - AI のエージェントからの操作。ADR-0035、ADR-0036、ADR-0037 が持つ。
 

@@ -36,7 +36,7 @@ pnpm のバージョンは、ルートの `package.json` の `packageManager` �
 - `apps/playground` は、Vite の React のアプリで、画面の全体を React で描く。React Compiler を、`apps/playground` のビルドにだけ入れる。
   - apps/playground の ADR-0001: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/0001-vite-react-app.md)
   - apps/playground の ADR-0005: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/0005-react-compiler.md)
-- `@webcontainer/api` は、Node の実行環境の package（`@fukuemon/node-runtime`）だけに使う。import できるディレクトリは、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#ディレクトリ) にある。
+- `@webcontainer/api` は、Node の実行環境の package（`@fukuemon/node-runtime`）だけに使う。import できるディレクトリは、[Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#ディレクトリ) にある。
 - Tailwind CSS と `@tailwindcss/vite` は、CSS のスタイリングの基盤として使う。
   - サイトの共通の CSS は preflight を読み、`@theme static` を使わない。
   - ADR-0024: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/0024-tailwind-and-theme-from-ui.md)

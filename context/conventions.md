@@ -97,7 +97,7 @@ ADR の書き方は、スキル write-design-docs に従う。
   ```
   ````
 
-  - プロジェクトは、記事の Markdown があるディレクトリの `playground/<埋め込みの名前>/` に置く。`playground.json` と初期ファイルを置く。形は、[プレイグラウンドの Design Doc](../apps/playground/DesignDoc.md#プロジェクト) にある。
+  - プロジェクトは、記事の Markdown があるディレクトリの `playground/<埋め込みの名前>/` に置く。`playground.json` と初期ファイルを置く。形は、[プレイグラウンドのプロジェクトの Design Doc](../packages/playground-project/DesignDoc.md) にある。
   - プロジェクトのディレクトリの全てのファイルが、公開の JSON に入る。ドットで始まるファイルとディレクトリ（`.env` など）を置くと、ビルドが失敗する。初期ファイルは、UTF-8 の文字列にする。
   - 埋め込みの名前は、英小文字、数字、ハイフンで書き、1 本の記事の中で重複させない。
   - Node のコードから DB に接続する記事は、`playground.json` に `"database": true` を書き、初期データの SQL のファイルのパスを `initialSql` に書く。

@@ -7,7 +7,7 @@ export type RecordSource = Pick<ProcessInfo, "kind" | "name">;
 /** どの記録の行の頭にも共通する先頭。頭を探すときは、この文字列を 1 回だけ探し、見つけた位置で種類を見分ける。 */
 const COMMON_HEAD = "@@fd:";
 
-/** preload が記録の行の頭に付ける文字列。guest/http-trace.cjs と guest/console-trace.cjs と同じ値にする (apps/playground/DesignDoc.md の「記録を読む形」)。 */
+/** preload が記録の行の頭に付ける文字列。guest/http-trace.cjs と guest/console-trace.cjs と同じ値にする (packages/node-runtime/DesignDoc.md の「記録」)。 */
 export const HTTP_PREFIX = `${COMMON_HEAD}http `;
 export const CONSOLE_PREFIX = `${COMMON_HEAD}console `;
 

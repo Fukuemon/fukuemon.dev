@@ -168,7 +168,7 @@ function createPorts(container: WebContainer) {
   };
 }
 
-/** WebContainers で動く実行環境。WebContainers を import するのは、このファイルだけである (apps/playground/DesignDoc.md)。 */
+/** WebContainers で動く実行環境。WebContainers を import するのは、このファイルだけである (packages/node-runtime/DesignDoc.md)。 */
 export const webContainerBackend: RuntimeBackend = {
   isSupported: () => globalThis.crossOriginIsolated === true,
   boot: async ({ files, previewScript, database }): Promise<BackendInstance> => {
@@ -182,7 +182,7 @@ export const webContainerBackend: RuntimeBackend = {
         writeOutside(container, CONSOLE_TRACE_FILE, consoleTraceSource),
         ...(database ? [writeOutside(container, KEEP_ALIVE_FILE, keepAliveSource)] : []),
       ]);
-      // 登録できなくても、プレビューの記録が欠けるだけなので、起動は続ける (apps/playground/DesignDoc.md)
+      // 登録できなくても、プレビューの記録が欠けるだけなので、起動は続ける (packages/node-runtime/DesignDoc.md)
       await container.setPreviewScript(previewScript).catch(() => undefined);
       const env = visitorEnv({
         database,

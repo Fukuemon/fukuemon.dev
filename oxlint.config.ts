@@ -36,7 +36,7 @@ const noWebcontainer: Restriction[] = [
   {
     name: "@webcontainer/api",
     message:
-      "@webcontainer/api は packages/node-runtime/src/webcontainer/ だけが import する (apps/playground/DesignDoc.md)",
+      "@webcontainer/api は packages/node-runtime/src/webcontainer/ だけが import する (packages/node-runtime/DesignDoc.md)",
   },
 ];
 
@@ -332,7 +332,7 @@ export default defineConfig({
       rules: { "no-restricted-imports": ["error", { patterns: noPackagesToApps }] },
     },
     {
-      // guest/ は実行環境の中の Node で動き、ブラウザのコードと分ける (apps/playground/DesignDoc.md)
+      // guest/ は実行環境の中の Node で動き、ブラウザのコードと分ける (packages/node-runtime/DesignDoc.md)
       files: ["packages/node-runtime/src/guest/**"],
       rules: restrict(
         [],
@@ -341,7 +341,7 @@ export default defineConfig({
           {
             regex: "^\\.\\./",
             message:
-              "guest/ は、node-runtime/ の直下と webcontainer/ を import しない (apps/playground/DesignDoc.md)",
+              "guest/ は、node-runtime/ の直下と webcontainer/ を import しない (packages/node-runtime/DesignDoc.md)",
           },
         ],
       ),

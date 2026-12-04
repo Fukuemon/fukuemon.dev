@@ -6,6 +6,11 @@ nav:
       - 全体: design/DesignDoc.md
       - 基盤: design/infra.md
       - プレイグラウンド: design/apps/playground.md
+      - Node の実行環境: design/packages/node-runtime.md
+      - SQL の実行環境: design/packages/sql-runtime.md
+      - Go の実行環境: design/packages/go-runtime.md
+      - 実行環境のつなぎ: design/packages/runtime-bridge.md
+      - プレイグラウンドのプロジェクト: design/packages/playground-project.md
       - Content Model: design/packages/content-model.md
       - ドキュメントサイト: design/apps/docs-site.md
       - 共有の設定: design/packages/config.md
