@@ -1,4 +1,4 @@
-import { Button, ConfirmDialog, Notice } from "@fukuemon/ui";
+import { Button, ConfirmDialog, HelpButton, Notice } from "@fukuemon/ui";
 import {
   type ReactNode,
   type Ref,
@@ -14,8 +14,9 @@ import type { Store } from "@fukuemon/node-runtime";
 import {
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
-  overLimitMessage,
+  SAVE_HELP_LINES,
   resetConfirmMessage,
+  saveStatusLabel,
 } from "./messages";
 import type { NodeSession, Startup } from "./session";
 
@@ -67,6 +68,7 @@ export function Toolbar({
   const overLimit = useStore(session.overLimit);
   const commandFailed = useStore(session.commandFailed);
   const restartReadFailed = useStore(session.restartReadFailed);
+  const bootFailed = useStore(session.bootFailed);
   const [running, startRunning] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -114,7 +116,7 @@ export function Toolbar({
         data-testid={embedded ? "playground-code-toolbar" : undefined}
       >
         <div className="min-w-0">{title}</div>
-        {/* 主のボタンを右端に固定する。保存した後に出るボタンを左に足し、押そうとしたボタンが動かないようにする */}
+        {/* 実行を右端に固定する。保存した後に出るボタンを左に足し、実行のボタンが動かないようにする */}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {hasSaved && (
             <Button
@@ -126,6 +128,35 @@ export function Toolbar({
             >
               初期の状態に戻す
             </Button>
+          )}
+          {!bootFailed && (
+            <span className="flex items-center gap-1">
+              <output
+                className="text-body-compact text-text-secondary"
+                data-testid="playground-code-save-status"
+              >
+                {saveStatusLabel({
+                  canSave: session.canSave,
+                  installing: startup.kind === "installing",
+                  overLimit,
+                  saveFailed,
+                })}
+              </output>
+              {/* constraint: 狭い配置では、説明が画面の左へはみ出すので「?」を置かない。画面仕様書は「…」のメニューに置く */}
+              {!narrow && (
+                <HelpButton
+                  density="compact"
+                  label="保存の状態について"
+                  testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
+                >
+                  <ul className="flex flex-col gap-1">
+                    {SAVE_HELP_LINES.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </HelpButton>
+              )}
+            </span>
           )}
           {narrow && <RestartButton ref={restartRef} session={session} />}
           <Button
@@ -149,21 +180,6 @@ export function Toolbar({
         {versionChanged && (
           <Notice density="compact" title="記事の初期ファイルが変わりました">
             前に保存したファイルを開いています。記事の新しいファイルで始めるときは、「初期の状態に戻す」を押してください。
-          </Notice>
-        )}
-        {session.canSave && saveFailed && !overLimit && (
-          <Notice density="compact" isAlert title="ファイルを保存できませんでした" tone="warning">
-            ブラウザの保存の容量が足りないか、保存できない状態です。次にファイルを変えたときに、もう一度保存します。
-          </Notice>
-        )}
-        {session.canSave && overLimit && (
-          <Notice density="compact" title="保存の上限を超えたため、保存していません" tone="warning">
-            {overLimitMessage(hasSaved, session.project.database === true)}
-          </Notice>
-        )}
-        {!session.canSave && (
-          <Notice density="compact" title="ファイルを保存できません" tone="warning">
-            このブラウザでは IndexedDB を使えないので、ページを閉じると変えたファイルが消えます。
           </Notice>
         )}
         {restartReadFailed && (

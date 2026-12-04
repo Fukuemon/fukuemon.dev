@@ -14,9 +14,31 @@ const REASONS: Record<BootFailureReason, string> = {
 export const bootFailureMessage = (reason: BootFailureReason) =>
   `${REASONS[reason]}${SUPPORTED_BROWSERS}`;
 
-/** 保存の上限を超えたときの案内の本文。ページを閉じたときに残るものを、保存したファイルがあるかで書き分ける。 */
-export const overLimitMessage = (hasSaved: boolean, database: boolean) =>
-  `作業ディレクトリのファイルが ${SAVE_LIMIT.files} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えました。${database ? "SQL のタブの入力欄の SQL も保存しません。" : ""}${hasSaved ? "ページを閉じると、前に保存したときのファイルに戻ります。" : "ページを閉じると、変えたファイルが消えます。"}ファイルを減らすと、また保存します。`;
+type SaveState = {
+  canSave: boolean;
+  installing: boolean;
+  overLimit: boolean;
+  saveFailed: boolean;
+};
+
+/**
+ * ヘッダの保存の状態のラベル。保存できない理由と保存していない理由は「?」のヘルプで出す。
+ * 何も変えていない間は、記事の初期のファイルのままなので「保存しました」にする。
+ */
+export const saveStatusLabel = ({ canSave, installing, overLimit, saveFailed }: SaveState) => {
+  if (!canSave) return "保存できません";
+  if (installing) return "読み込み中";
+  if (overLimit) return "保存していません";
+  if (saveFailed) return "保存できません";
+  return "保存しました";
+};
+
+/** 保存の状態のヘルプの説明に、1 項目ずつ出す文。 */
+export const SAVE_HELP_LINES = [
+  "ファイルを変えると、このブラウザに自動で保存します。",
+  "「保存できません」: このブラウザでは保存できないか、保存に失敗しました。ファイルを変えると、もう一度保存します。",
+  `「保存していません」: ファイルが ${SAVE_LIMIT.files} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えました。`,
+] as const;
 
 /** 「初期の状態に戻す」の確認の文。DB を使うプロジェクトでは、DB と SQL の入力欄も戻ることを書く。 */
 export const resetConfirmMessage = (database: boolean) =>

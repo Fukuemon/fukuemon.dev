@@ -103,4 +103,10 @@ describe("HelpButton", () => {
       .getBoundingClientRect();
     expect([rect.width, rect.height]).toStrictEqual([28, 28]);
   });
+
+  it("testIds を渡すと、ボタンと開いた説明に data-testid を付ける", async () => {
+    render(<Closed testIds={{ button: "help", panel: "help-text" }} />);
+    await userEvent.click(screen.getByTestId("help"));
+    expect(screen.getByTestId("help-text")).toHaveTextContent(text);
+  });
 });

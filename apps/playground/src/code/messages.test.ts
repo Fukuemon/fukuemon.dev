@@ -5,29 +5,42 @@ import {
   SUPPORTED_BROWSERS,
   bootFailureMessage,
   httpTabLabel,
-  overLimitMessage,
+  SAVE_HELP_LINES,
+  saveStatusLabel,
   resetConfirmMessage,
   processLabel,
   shellName,
 } from "./messages";
 
-describe("overLimitMessage", () => {
-  it.each([
-    [
-      true,
-      "作業ディレクトリのファイルが 1000 個か 10 MB を超えました。ページを閉じると、前に保存したときのファイルに戻ります。ファイルを減らすと、また保存します。",
-    ],
-    [
-      false,
-      "作業ディレクトリのファイルが 1000 個か 10 MB を超えました。ページを閉じると、変えたファイルが消えます。ファイルを減らすと、また保存します。",
-    ],
-  ])("保存したファイルがあるかが %s のときの本文", (hasSaved, message) => {
-    expect(overLimitMessage(hasSaved, false)).toBe(message);
-  });
+describe("saveStatusLabel", () => {
+  const ok = { canSave: true, installing: false, overLimit: false, saveFailed: false };
 
-  it("DB を使うプロジェクトでは、SQL も保存しないことを書く", () => {
-    expect(overLimitMessage(true, true)).toBe(
-      "作業ディレクトリのファイルが 1000 個か 10 MB を超えました。SQL のタブの入力欄の SQL も保存しません。ページを閉じると、前に保存したときのファイルに戻ります。ファイルを減らすと、また保存します。",
+  it.each([
+    ["何も起きていない", ok, "保存しました"],
+    ["npm install を待つ間", { ...ok, installing: true }, "読み込み中"],
+    ["上限を超えた", { ...ok, overLimit: true }, "保存していません"],
+    ["保存に失敗した", { ...ok, saveFailed: true }, "保存できません"],
+    ["IndexedDB を使えない", { ...ok, canSave: false }, "保存できません"],
+    [
+      "IndexedDB を使えず npm install を待つ間",
+      { ...ok, canSave: false, installing: true },
+      "保存できません",
+    ],
+    [
+      "上限を超えて npm install を待つ間",
+      { ...ok, installing: true, overLimit: true },
+      "読み込み中",
+    ],
+    ["上限を超えて失敗も残る", { ...ok, overLimit: true, saveFailed: true }, "保存していません"],
+  ])("%s ときのラベル", (_, state, label) => {
+    expect(saveStatusLabel(state)).toBe(label);
+  });
+});
+
+describe("SAVE_HELP_LINES", () => {
+  it("上限の数を、保存の上限からとる", () => {
+    expect(SAVE_HELP_LINES[2]).toBe(
+      "「保存していません」: ファイルが 1000 個か 10 MB を超えました。",
     );
   });
 });
