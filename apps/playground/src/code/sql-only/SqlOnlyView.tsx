@@ -82,9 +82,7 @@ export function SqlOnlyView({
 
   return (
     <div
-      className={
-        mode === "wide" ? "mx-auto flex w-full max-w-page min-w-0 flex-col gap-4" : "contents"
-      }
+      className={mode === "wide" ? "flex w-full min-w-0 flex-col gap-4" : "contents"}
       ref={rootRef}
     >
       {embedded ? (
@@ -177,7 +175,7 @@ function SqlHeader({
         // band.header の px-3 を使わないのは、ページの p-1.5 と重なって画面の端から 18px になるため。6px にして 12px にそろえる（apps/playground の ADR-0011）
         narrow
           ? "flex min-h-11 items-center gap-2 px-1.5"
-          : "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2"
+          : "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-1.5"
       }
     >
       {!narrow && <ListBackLink />}
