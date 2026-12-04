@@ -1,4 +1,4 @@
-import type { FileEntry, ProcessInfo } from "@fukuemon/node-runtime";
+import type { FileEntry } from "@fukuemon/node-runtime";
 
 import { isWithin } from "./tree";
 
@@ -7,15 +7,14 @@ export type Selection = {
   treeItem?: string;
   openFiles: readonly string[];
   activeFile?: string;
-  terminal?: string;
   preview?: number;
   /** HTTP の一覧で選んだ記録の id。 */
   exchange?: string;
-  /** 下のペインで選んだタブ。選んでいないときは端末を出す。 */
+  /** 下のペインで選んだタブ。選んでいないときはログを出す。 */
   bottom?: BottomTab;
 };
 
-export type BottomTab = "terminal" | "console" | "http" | "sql";
+export type BottomTab = "log" | "console" | "http" | "sql";
 
 export type SelectionAction =
   | { type: "select-item"; path: string; isFile: boolean }
@@ -23,7 +22,6 @@ export type SelectionAction =
   | { type: "close-tab"; path: string }
   | { type: "renamed"; from: string; to: string }
   | { type: "removed"; path: string }
-  | { type: "select-terminal"; id: string }
   | { type: "select-preview"; port: number }
   | { type: "select-exchange"; id: string }
   | { type: "select-bottom"; tab: BottomTab };
@@ -80,8 +78,6 @@ export function selectionReducer(state: Selection, action: SelectionAction): Sel
           : state.treeItem;
       return { ...state, openFiles, activeFile, treeItem };
     }
-    case "select-terminal":
-      return { ...state, terminal: action.id };
     case "select-preview":
       return { ...state, preview: action.port };
     case "select-exchange":
@@ -89,21 +85,6 @@ export function selectionReducer(state: Selection, action: SelectionAction): Sel
     case "select-bottom":
       return { ...state, bottom: action.tab };
   }
-}
-
-/**
- * 端末のペインに出すプロセス。選んだプロセスが一覧に無いときは、0 でない終了コードで終わったプロセスを先に出す。
- * npm install の失敗に気づけるようにするためである。
- */
-export function shownProcess(
-  processes: readonly ProcessInfo[],
-  selected: string | undefined,
-): ProcessInfo | undefined {
-  return (
-    processes.find((info) => info.id === selected) ??
-    processes.find((info) => info.status.kind === "exited" && info.status.code !== 0) ??
-    processes[0]
-  );
 }
 
 /**

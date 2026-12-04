@@ -6,6 +6,7 @@ import {
   type ProcessHandle,
   type ReadAllOptions,
   ReadLimitError,
+  createOutputLog,
 } from "@fukuemon/node-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,6 +37,9 @@ const project: NodeProject = {
   ],
 };
 
+/** 出力を足せる偽のプロセス。 */
+type FakeHandle = ProcessHandle & { killed: boolean; output: ReturnType<typeof createOutputLog> };
+
 const savedRecord: NodeRecord = { files: { "index.js": "b" }, version: "v1", savedAt: 1 };
 
 /** 起動した実行環境の代わり。ファイルは text のマップで持ち、変更の通知はテストから出す。 */
@@ -48,19 +52,21 @@ function fakeRuntime(
   const links = new Set<string>();
   const calls: string[] = [];
   const listeners = new Set<(paths: readonly string[]) => void>();
-  const handles: (ProcessHandle & { killed: boolean })[] = [];
+  const handles: FakeHandle[] = [];
   const handle = (exit: Promise<number>) => {
     let finish: (code: number) => void = () => undefined;
     const created = {
       id: String(handles.length),
       killed: false,
+      output: createOutputLog(),
       write: vi.fn(),
+      resize: vi.fn(),
       kill: () => {
         created.killed = true;
         finish(130);
       },
       exit: Promise.race([exit, new Promise<number>((resolve) => (finish = resolve))]),
-    } as unknown as ProcessHandle & { killed: boolean };
+    } as unknown as FakeHandle;
     handles.push(created);
     return created;
   };
@@ -216,12 +222,29 @@ function setup(
     if (result.kind !== "running") throw new Error("起動していない");
     return result.runtime;
   };
+  const log = async () => {
+    const result = await session.runtime.getSnapshot();
+    if (result.kind !== "running") throw new Error("起動していない");
+    return result.log;
+  };
   const latest = () => {
     const fake = runtimes.at(-1);
     if (!fake) throw new Error("起動していない");
     return fake;
   };
-  return { session, workspace, saves, runtimes, booted, boot, visitor, latest, databases, bridge };
+  return {
+    session,
+    workspace,
+    saves,
+    runtimes,
+    booted,
+    boot,
+    visitor,
+    log,
+    latest,
+    databases,
+    bridge,
+  };
 }
 
 /** 保存のための読み込みを始め、終わらせずに止める。破棄も止める。返す関数で、それぞれを終わらせる。 */
@@ -783,11 +806,10 @@ describe("保存", () => {
     });
   });
 
-  it("端末への入力の後の変更も保存する", async () => {
-    const { session, saves, visitor, latest } = setup();
+  it("ログの端末への入力の後の変更も保存する", async () => {
+    const { session, saves, log, latest } = setup();
     await settle(session);
-    const shell = (await visitor()).processes.get("0");
-    shell?.write("touch a\r");
+    (await log()).write("touch a\r");
     latest().change("a", "");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
     expect(saves.map((record) => Object.keys(record.files))).toStrictEqual([
@@ -1849,5 +1871,77 @@ describe("createNodeSessionOpener", () => {
     );
     await open("?project=c/e");
     expect(create.mock.calls[0]?.[0].embedId).toBe("c/e");
+  });
+});
+
+describe("ログの端末", () => {
+  const DIM = "\u001B[2m";
+  const RED = "\u001B[31m";
+  const RESET = "\u001B[0m";
+
+  it("入力をシェルに送る", async () => {
+    const { session, log, latest } = setup();
+    await settle(session);
+    (await log()).write("ls\r");
+    expect(latest().handles[0]?.write).toHaveBeenCalledWith("ls\r");
+  });
+
+  it("シェル、npm install、起動のコマンドの出力を出た順に並べ、コマンドの行を薄い色で足す", async () => {
+    const { session, log, latest } = setup();
+    await settle(session);
+    const [shell, install, auth] = latest().handles;
+    shell?.output.append("$ ");
+    auth?.output.append("listening\r\n");
+    install?.output.append("late\r\n");
+    expect((await log()).output.read()).toBe(
+      [
+        `${DIM}$ npm install${RESET}\r\n`,
+        `${DIM}$ node auth.js${RESET}\r\n`,
+        `${DIM}$ node client.js${RESET}\r\n`,
+        "$ ",
+        "listening\r\n",
+      ].join(""),
+    );
+  });
+
+  it("npm install が 0 でない終了コードで終わると、赤い行を足す", async () => {
+    const { session, log } = setup({ kind: "empty" }, { installExit: 1 });
+    await settle(session);
+    expect((await log()).output.read()).toBe(
+      `${DIM}$ npm install${RESET}\r\n${RED}npm install が終了コード 1 で終わりました。${RESET}\r\n`,
+    );
+  });
+
+  it("実行を押し直すと、前の出力を残して足し、止めた起動のコマンドの終了を失敗の行にしない", async () => {
+    const { session, log } = setup();
+    await settle(session);
+    await session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    const text = (await log()).output.read();
+    expect({
+      commands: text.split(`${DIM}$ node auth.js${RESET}`).length - 1,
+      failed: text.includes(RED),
+    }).toStrictEqual({ commands: 2, failed: false });
+  });
+
+  it("実行環境を起動し直すと、前の出力を消す", async () => {
+    const { session, log, latest } = setup();
+    await settle(session);
+    latest().handles[0]?.output.append("old\r\n");
+    await session.restart();
+    await settle(session);
+    expect((await log()).output.read()).not.toContain("old");
+  });
+
+  it("端末の大きさを、動いているプロセスと後から起動するプロセスに渡す", async () => {
+    const { session, log, latest } = setup({ kind: "saved", record: savedRecord });
+    await settle(session);
+    (await log()).resize({ cols: 80, rows: 24 });
+    await session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    const [shell, , auth] = latest().handles;
+    const sizes = (handle?: FakeHandle) => handle && vi.mocked(handle.resize).mock.calls;
+    const size = [[{ cols: 80, rows: 24 }]];
+    expect({ shell: sizes(shell), auth: sizes(auth) }).toStrictEqual({ shell: size, auth: size });
   });
 });

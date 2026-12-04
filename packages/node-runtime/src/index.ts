@@ -3,6 +3,7 @@ import type { BootOptions, NodeRuntime } from "./types";
 import { webContainerBackend } from "./webcontainer";
 
 export { isExcludedPath } from "./files";
+export { createOutputLog } from "./output";
 export { BROWSER_PEER_ID } from "./http-records";
 export { DATABASE_SOCKET_PATH } from "./backend";
 export { BootError, ReadLimitError } from "./types";

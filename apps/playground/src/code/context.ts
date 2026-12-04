@@ -4,6 +4,7 @@ import { type ActionDispatch, createContext, use, useSyncExternalStore } from "r
 
 import type { EditorStates } from "../code-editor/editor-states";
 import type { Selection, SelectionAction } from "./selection";
+import type { LogTerminal } from "./log-terminal";
 import type { NodeProject, RuntimeResult, Startup } from "./session";
 
 /** 開いたプロジェクト、実行環境の起動の Promise、SQL のペインの入力欄の SQL と、その元に戻す履歴の入れ物、ページの PGlite。値が変わるのは、実行環境を起動し直すときだけである。 */
@@ -33,13 +34,13 @@ export const SelectionContext = createContext<SelectionValue | null>(null);
  * 起動を待つ間は、呼んだペインの Suspense の fallback を出す。
  */
 export function useRuntime():
-  | { project: NodeProject; runtime: NodeRuntime; reason?: undefined }
-  | { project: NodeProject; runtime?: undefined; reason: BootFailureReason } {
+  | { project: NodeProject; runtime: NodeRuntime; log: LogTerminal; reason?: undefined }
+  | { project: NodeProject; runtime?: undefined; log?: undefined; reason: BootFailureReason } {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const result = use(value.runtime);
   return result.kind === "running"
-    ? { project: value.project, runtime: result.runtime }
+    ? { project: value.project, runtime: result.runtime, log: result.log }
     : { project: value.project, reason: result.reason };
 }
 

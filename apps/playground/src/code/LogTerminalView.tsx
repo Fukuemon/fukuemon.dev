@@ -1,11 +1,11 @@
 import "@xterm/xterm/css/xterm.css";
 
-import type { ProcessHandle } from "@fukuemon/node-runtime";
 import type { VsCodeTheme } from "@fukuemon/ui";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useRef } from "react";
 
+import type { LogTerminal } from "./log-terminal";
 import { isTabFocusToggle } from "./terminal-keys";
 import { toXtermTheme } from "./terminal-theme";
 
@@ -13,11 +13,11 @@ import { toXtermTheme } from "./terminal-theme";
 const paneBackground = (element: Element) =>
   getComputedStyle(element).getPropertyValue("--fd-color-surface-pane").trim() || undefined;
 
-/** 1 つのプロセスの端末。今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをプロセスに渡す。 */
-export function ProcessTerminal({ handle, theme }: { handle: ProcessHandle; theme: VsCodeTheme }) {
+/** ログの端末の描画。今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをログの端末に渡す。 */
+export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCodeTheme }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
-  // 端末は、プロセスごとに 1 度だけ作る。テーマの変化は、下の Effect で色だけを替える
+  // 端末は、ログの端末ごとに 1 度だけ作る。テーマの変化は、下の Effect で色だけを替える
   const initialTheme = useRef(theme);
 
   useEffect(() => {
@@ -34,8 +34,8 @@ export function ProcessTerminal({ handle, theme }: { handle: ProcessHandle; them
     const fit = new FitAddon();
     terminal.loadAddon(fit);
     terminal.open(parent);
-    terminal.write(handle.output.read());
-    const unsubscribe = handle.output.subscribe((chunk) => terminal.write(chunk));
+    terminal.write(log.output.read());
+    const unsubscribe = log.output.subscribe((chunk) => terminal.write(chunk));
     // Tab はシェルに送るので、切り替えのキーで、Tab がフォーカスを移す形にする。キーボードだけで端末の外へ出られるようにする
     let tabMovesFocus = false;
     terminal.attachCustomKeyEventHandler((event) => {
@@ -47,14 +47,14 @@ export function ProcessTerminal({ handle, theme }: { handle: ProcessHandle; them
       }
       return !(tabMovesFocus && event.key === "Tab");
     });
-    const input = terminal.onData((data) => handle.write(data));
+    const input = terminal.onData((data) => log.write(data));
     let size = "";
     const resize = () => {
       fit.fit();
       // 仕切りを引いている間は、列と行が変わらない通知も来る
       if (size === `${terminal.cols}x${terminal.rows}`) return;
       size = `${terminal.cols}x${terminal.rows}`;
-      handle.resize({ cols: terminal.cols, rows: terminal.rows });
+      log.resize({ cols: terminal.cols, rows: terminal.rows });
     };
     const observer = new ResizeObserver(resize);
     observer.observe(parent);
@@ -65,7 +65,7 @@ export function ProcessTerminal({ handle, theme }: { handle: ProcessHandle; them
       terminal.dispose();
       terminalRef.current = null;
     };
-  }, [handle]);
+  }, [log]);
 
   useEffect(() => {
     const parent = parentRef.current;

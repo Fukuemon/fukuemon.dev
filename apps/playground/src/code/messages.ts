@@ -1,4 +1,4 @@
-import type { BootFailureReason, ProcessInfo } from "@fukuemon/node-runtime";
+import type { BootFailureReason } from "@fukuemon/node-runtime";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules";
 
@@ -85,15 +85,9 @@ export const PREVIEW_TIMEOUT_MESSAGE = `プレビューが 30 秒で読み込ま
 /** 別のタブで開くボタンの説明。プレビューのサーバーは、このブラウザの中で動くためである。 */
 export const OPEN_TAB_DESCRIPTION = "このブラウザの別のタブでだけ開けます";
 
-/** 端末のタブの文。終了したプロセスは、終了コードを添える。 */
-export const processLabel = (info: ProcessInfo) =>
-  info.status.kind === "exited" ? `${info.name}（終了 ${info.status.code}）` : info.name;
-
-/** 新しいシェルの名前。2 つ目からは番号を付け、端末のタブを見分けられるようにする。 */
-export function shellName(processes: readonly ProcessInfo[]): string {
-  const shells = processes.filter((info) => info.kind === "shell").length;
-  return shells === 0 ? "シェル" : `シェル ${shells + 1}`;
-}
+/** ログの端末に足す、自動で実行したコマンドが 0 でない終了コードで終わったことの行。 */
+export const commandFailedLine = (command: string, code: number) =>
+  `${command} が終了コード ${code} で終わりました。`;
 
 /** SQL のペインの入力欄の、最初の SQL。 */
 export const SQL_PANE_QUERY = "-- Node のコードと同じ DB に、SQL を実行します\nselect now();\n";
