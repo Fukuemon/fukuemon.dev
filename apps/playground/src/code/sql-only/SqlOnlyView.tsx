@@ -173,7 +173,12 @@ function SqlHeader({
   const band = BAND_CLASS.narrow;
   return (
     <header
-      className={narrow ? band.header : "flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2"}
+      className={
+        // constraint: ページの p-1.5 の内側に置くので、左右を 6px にして、画面の端から 12px にそろえる
+        narrow
+          ? "flex min-h-11 items-center gap-3 px-1.5"
+          : "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2"
+      }
     >
       {!narrow && <ListBackLink />}
       {title}

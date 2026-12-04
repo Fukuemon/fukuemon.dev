@@ -34,10 +34,13 @@ export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;
 /** 広い配置のページのヘッダで、題の左に置く、一覧へ戻るリンク。題と合わせて「プレイグラウンド / コードの実行環境」と読める形にする。 */
 export function ListBackLink() {
   return (
-    <span className="flex shrink-0 items-center gap-2 text-body-compact text-text-secondary">
-      <Link data-testid="playground-code-back-link" href={PLAYGROUND_LIST_URL} isStandalone>
-        プレイグラウンド
-      </Link>
+    <span className="flex shrink-0 items-center gap-3 text-body-compact text-text-secondary">
+      {/* constraint: Link は hover の罫のために箱の下を 4px 空けるので、打ち消して文字を帯の中央にそろえる */}
+      <span className="-mb-1 flex">
+        <Link data-testid="playground-code-back-link" href={PLAYGROUND_LIST_URL} isStandalone>
+          プレイグラウンド
+        </Link>
+      </span>
       <span aria-hidden="true">/</span>
     </span>
   );
@@ -62,14 +65,14 @@ const useStore = <T,>(store: Store<T>) =>
 export const BAND_CLASS = {
   narrow: {
     root: "flex flex-col gap-2",
-    header: "flex min-h-11 items-center gap-3 px-1.5",
+    header: "flex min-h-11 items-center gap-3 px-3",
     name: "min-w-0 truncate text-label-compact font-semibold text-text",
     notices: "flex flex-col gap-2 px-1 empty:hidden",
   },
   wide: {
     root: "flex flex-col",
     header:
-      "flex min-h-pane-band flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-surface-pane px-3 py-1",
+      "flex min-h-pane-band flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface-pane px-3 py-1",
     name: "min-w-0 truncate text-body-compact text-text-secondary",
     notices: "flex flex-col gap-2 border-b border-border bg-surface-pane px-3 py-2 empty:hidden",
   },
