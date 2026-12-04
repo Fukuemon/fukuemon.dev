@@ -15,6 +15,11 @@ function indentLabel(unit: string): string {
   return unit.startsWith("\t") ? "タブ" : `スペース: ${unit.length}`;
 }
 
+function isFocusFree(): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body;
+}
+
 function statusOf(path: string, state: EditorState): EditorStatus {
   const head = state.selection.main.head;
   const line = state.doc.lineAt(head);
@@ -37,17 +42,15 @@ export function createEditorStatusStore() {
   };
 
   /**
-   * 作ったエディタにフォーカスを置くかを決める。ページを開いて最初に作ったエディタには置く。
-   * 実行環境が替わって作り直したときは、フォーカスがどこにも無いとき（前のエディタにあったフォーカスが消えたとき）だけ置き直す。訪問者が実行のボタンなどへ移したフォーカスは動かさない。
+   * 作ったエディタにフォーカスを置くかを決める。ページを開いて最初に作ったエディタと、実行環境が替わって作り直したエディタに置く。
+   * どちらも、フォーカスがどこにも無いときだけ置く。起動を待つ間に訪問者がメニューなどへ移したフォーカスと、実行のボタンなどに残るフォーカスは動かさない。
    */
   const claimFocus = (runtime: string) => {
     const first = !opened;
     const runtimeChanged = lastRuntime !== undefined && lastRuntime !== runtime;
     opened = true;
     lastRuntime = runtime;
-    if (first) return true;
-    const active = document.activeElement;
-    return runtimeChanged && (active === null || active === document.body);
+    return (first || runtimeChanged) && isFocusFree();
   };
 
   return {
@@ -70,7 +73,7 @@ export function createEditorStatusStore() {
         let frame = claimFocus(runtime)
           ? requestAnimationFrame(() => {
               frame = undefined;
-              view.focus();
+              if (isFocusFree()) view.focus();
             })
           : undefined;
         return {

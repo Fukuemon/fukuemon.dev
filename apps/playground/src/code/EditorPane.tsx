@@ -1,14 +1,16 @@
 import { EditorFrame, HelpButton } from "@fukuemon/ui";
-import { use, useId } from "react";
+import { use, useId, useSyncExternalStore } from "react";
 
 import { Breadcrumbs } from "./Breadcrumbs";
 import { runtimeKey, useRuntime, useSelection } from "./context";
 import { EditorStatusContext } from "./editor-status";
 import { FileEditor } from "./FileEditor";
+import { shownFiles } from "./selection";
 import { nameOf } from "./tree";
-import { useShownFiles } from "./useShownFiles";
 
 const EDITOR_HINT = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
+
+const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
 /**
  * エディタのペイン。開いたファイルをタブで並べ、選んだファイルを実行環境から読んで編集させる。
@@ -16,9 +18,11 @@ const EDITOR_HINT = "Tab でインデントし、Esc の後の Tab でエディ�
  */
 export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
   const { project, runtime } = useRuntime();
-  const { dispatch } = useSelection();
+  const { selection, dispatch } = useSelection();
   const status = use(EditorStatusContext);
-  const { openFiles, activeFile } = useShownFiles();
+  const tree = runtime?.files.tree ?? noTree;
+  const entries = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
+  const { openFiles, activeFile } = shownFiles(selection, entries);
   const hintId = useId();
 
   return (

@@ -54,6 +54,38 @@ describe("createEditorStatusStore", () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
+  it("文字を打つと、列を書き直す", () => {
+    const store = createEditorStatusStore();
+    const view = open("", [store.reporter("a.ts", "read-only")]);
+    view.dispatch({ changes: { from: 0, insert: "abc" }, selection: EditorSelection.cursor(3) });
+    expect(store.getSnapshot()).toMatchObject({ line: 1, column: 4 });
+  });
+
+  it("最初に作ったエディタでも、ほかの要素にあるフォーカスは奪わない", () => {
+    const flush = frames();
+    const store = createEditorStatusStore();
+    const button = document.createElement("button");
+    document.body.append(button);
+    button.focus();
+    const first = open("", [store.reporter("a.ts", "read-only")]);
+    flush();
+    expect(first.hasFocus).toBe(false);
+    expect(document.activeElement).toBe(button);
+    button.remove();
+  });
+
+  it("フォーカスを置く前のフレームまでに訪問者が移したフォーカスは、奪わない", () => {
+    const flush = frames();
+    const store = createEditorStatusStore();
+    const first = open("", [store.reporter("a.ts", "read-only")]);
+    const button = document.createElement("button");
+    document.body.append(button);
+    button.focus();
+    flush();
+    expect(first.hasFocus).toBe(false);
+    button.remove();
+  });
+
   it("タブのインデントは「タブ」と書く", () => {
     const store = createEditorStatusStore();
     open("", [indentUnit.of("\t"), store.reporter("main.go", "read-only")]);
