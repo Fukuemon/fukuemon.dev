@@ -40,22 +40,6 @@ const BAND_CLASS = {
   },
 } as const;
 
-/** 実行環境を起動できなかったときは true を返す。起動を待つ間と起動し直す間は false である。 */
-const useBootFailed = (session: NodeSession) => {
-  const runtime = useStore(session.runtime);
-  const [failed, setFailed] = useState<Promise<unknown>>();
-  useEffect(() => {
-    let live = true;
-    void runtime.then((result) => {
-      if (live && result.kind === "unavailable") setFailed(runtime);
-    });
-    return () => {
-      live = false;
-    };
-  }, [runtime]);
-  return failed === runtime;
-};
-
 /** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (ADR-0006)。 */
 const canRun = (startup: Startup) => startup.kind === "waiting-run" || startup.kind === "started";
 
@@ -84,7 +68,7 @@ export function Toolbar({
   const overLimit = useStore(session.overLimit);
   const commandFailed = useStore(session.commandFailed);
   const restartReadFailed = useStore(session.restartReadFailed);
-  const bootFailed = useBootFailed(session);
+  const bootFailed = useStore(session.bootFailed);
   const [running, startRunning] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -132,7 +116,7 @@ export function Toolbar({
         data-testid={embedded ? "playground-code-toolbar" : undefined}
       >
         <div className="min-w-0">{title}</div>
-        {/* 主のボタンを右端に固定する。保存した後に出るボタンを左に足し、押そうとしたボタンが動かないようにする */}
+        {/* 実行を右端に固定する。保存した後に出るボタンを左に足し、実行のボタンが動かないようにする */}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {hasSaved && (
             <Button
@@ -158,7 +142,7 @@ export function Toolbar({
                   saveFailed,
                 })}
               </output>
-              {/* 狭い配置では、保存の状態のヘルプを「…」のメニューに置く */}
+              {/* constraint: 狭い配置では、説明が画面の左へはみ出すので「?」を置かない。画面仕様書は「…」のメニューに置く */}
               {!narrow && (
                 <HelpButton
                   density="compact"

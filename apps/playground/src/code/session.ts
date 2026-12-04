@@ -76,6 +76,8 @@ export type NodeSession = {
   overLimit: Store<boolean>;
   /** 最後に起動し直したときに作業ディレクトリを読めず、前に読んだときのファイルで起動したときは true である。起動し直しを始めるときと、初期の状態に戻したときに false に戻る。 */
   restartReadFailed: Store<boolean>;
+  /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
+  bootFailed: Store<boolean>;
   /** IndexedDB に保存したファイルがあるか。 */
   hasSaved: Store<boolean>;
   /** 保存したファイルの初期ファイルのバージョンが、プロジェクトのものと違うか。 */
@@ -158,6 +160,7 @@ export function createNodeSession({
   const startup = createStore<Startup>({ kind: "installing", autoStart: record === undefined });
   const commandFailed = createStore(false);
   const restartReadFailed = createStore(false);
+  const bootFailed = createStore(false);
   const sqlQuery = createStore(record?.sql ?? SQL_PANE_QUERY);
   const sqlResets = createStore(0);
   let bootFiles: Readonly<Record<string, string>> = record?.files ?? project.files;
@@ -350,6 +353,7 @@ export function createNodeSession({
     };
     current = instance;
     startup.set({ kind: "installing", autoStart });
+    bootFailed.set(false);
     return (async (): Promise<RuntimeResult> => {
       try {
         const runtime = await boot(bootOptions(project, files));
@@ -380,6 +384,7 @@ export function createNodeSession({
         return { kind: "running", runtime: forVisitor(instance, runtime) };
       } catch (error) {
         installed(undefined);
+        if (current === instance) bootFailed.set(true);
         console.error("実行環境を起動できない", error);
         return {
           kind: "unavailable",
@@ -481,6 +486,7 @@ export function createNodeSession({
     saveFailed: recordSaver.saveFailed,
     overLimit: recordSaver.overLimit,
     restartReadFailed,
+    bootFailed,
     hasSaved: recordSaver.hasSaved,
     versionChanged,
     busy,

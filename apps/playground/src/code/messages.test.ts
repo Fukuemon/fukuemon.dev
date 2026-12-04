@@ -17,12 +17,20 @@ describe("saveStatusLabel", () => {
 
   it.each([
     ["何も起きていない", ok, "保存しました"],
-    ["起動中", { ...ok, installing: true }, "読み込み中"],
+    ["npm install を待つ間", { ...ok, installing: true }, "読み込み中"],
     ["上限を超えた", { ...ok, overLimit: true }, "保存していません"],
     ["保存に失敗した", { ...ok, saveFailed: true }, "保存できません"],
     ["IndexedDB を使えない", { ...ok, canSave: false }, "保存できません"],
-    ["IndexedDB を使えない起動中", { ...ok, canSave: false, installing: true }, "保存できません"],
-    ["上限を超えた起動中", { ...ok, installing: true, overLimit: true }, "読み込み中"],
+    [
+      "IndexedDB を使えず npm install を待つ間",
+      { ...ok, canSave: false, installing: true },
+      "保存できません",
+    ],
+    [
+      "上限を超えて npm install を待つ間",
+      { ...ok, installing: true, overLimit: true },
+      "読み込み中",
+    ],
     ["上限を超えて失敗も残る", { ...ok, overLimit: true, saveFailed: true }, "保存していません"],
   ])("%s ときのラベル", (_, state, label) => {
     expect(saveStatusLabel(state)).toBe(label);

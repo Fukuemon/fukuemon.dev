@@ -493,6 +493,26 @@ describe("起動", () => {
       reason: "not-isolated",
     });
   });
+
+  it("起動できないときは bootFailed を立て、起動し直して起動できたら false に戻す", async () => {
+    const { workspace } = fakeWorkspace();
+    let attempts = 0;
+    const session = createNodeSession({
+      project,
+      saved: { kind: "empty" },
+      storage: workspace,
+      boot: async ({ files }) => {
+        attempts += 1;
+        if (attempts === 1) throw new BootError("timeout");
+        return fakeRuntime(files, 0).runtime;
+      },
+    });
+    await session.runtime.getSnapshot();
+    const failed = session.bootFailed.getSnapshot();
+    await session.restart();
+    await session.runtime.getSnapshot();
+    expect([failed, session.bootFailed.getSnapshot()]).toStrictEqual([true, false]);
+  });
 });
 
 describe("SQL のペインの入力欄の保存", () => {
