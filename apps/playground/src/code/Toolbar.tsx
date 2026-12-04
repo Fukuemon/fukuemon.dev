@@ -118,10 +118,9 @@ export function Toolbar({
         {/* 主のボタンを右端に固定する。保存した後に出るボタンを左に足し、押そうとしたボタンが動かないようにする */}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <span className="flex items-center gap-1">
-            <span
+            <output
               className="text-body-compact text-text-secondary"
               data-testid="playground-code-save-status"
-              role="status"
             >
               {saveStatusLabel({
                 canSave: session.canSave,
@@ -129,7 +128,7 @@ export function Toolbar({
                 overLimit,
                 saveFailed,
               })}
-            </span>
+            </output>
             <HelpButton
               density="compact"
               label="保存の状態について"
