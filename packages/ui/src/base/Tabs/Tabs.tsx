@@ -188,7 +188,7 @@ export function Tabs({
         // 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く
         <div className={clsx("flex border-b", borderColor, bandColor)}>
           {tabList}
-          <div className="flex shrink-0 items-center pr-1">{end}</div>
+          <div className="flex shrink-0 items-center pr-1 pointer-coarse:pr-1.5">{end}</div>
         </div>
       )}
       {/* パネルに key を付けない。どのタブにも同じ中身を渡す呼び出し側（apps/playground の BottomTabs）が、タブを替えても中身の状態を残せるようにするためである */}

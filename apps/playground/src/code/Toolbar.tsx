@@ -101,19 +101,20 @@ export function Toolbar({
   const focusAfterReset = useRef(false);
   const runRef = useRef<HTMLButtonElement>(null);
 
-  // constraint: 戻すと「初期の状態に戻す」が消え、閉じた <dialog> はフォーカスを body に落とすので、<dialog> が閉じた後の描画で移す
+  // constraint: 広い配置では、戻すと「初期の状態に戻す」が消え、閉じた <dialog> はフォーカスを body に落とすので、<dialog> が閉じた後の描画で移す
+  // 狭い配置では、ダイアログを開いた「…」が残るので、<dialog> が「…」へ戻すままにする
   useEffect(() => {
     if (!focusAfterReset.current || confirming) return;
     focusAfterReset.current = false;
-    runRef.current?.focus();
-  }, [confirming]);
+    if (!narrow) runRef.current?.focus();
+  }, [confirming, narrow]);
 
   const run = () => {
     // 失敗は、session の commandFailed で出す
     startRunning(() => session.run().catch(() => undefined));
   };
 
-  // 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを「初期の状態に戻す」へ戻す
+  // 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元（「初期の状態に戻す」か「…」）へ戻す
   const reset = () => {
     setResetting(true);
     setResetFailed(false);
@@ -271,7 +272,7 @@ export function Toolbar({
 
 /**
  * 狭い配置の「…」のメニュー。hasHelp のときは「保存の状態について」の項目を足し、選ぶと保存の状態のヘルプの説明を「…」の下に開く。
- * 説明は、外を押すか、フォーカスが「…」と説明の外へ出るか、Escape キーを押すと閉じる。「…」を押してメニューを開くときも閉じる。
+ * 説明は、外を押すか、フォーカスが「…」と説明の外へ出るか、「…」を押すと閉じる。Escape キーでは、閉じてフォーカスを「…」へ戻す。
  */
 function MenuWithHelp({ items, hasHelp }: { items: ActionMenuItem[]; hasHelp: boolean }) {
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -287,7 +288,14 @@ function MenuWithHelp({ items, hasHelp }: { items: ActionMenuItem[]; hasHelp: bo
     };
     // constraint: Escape は、フォーカスが「…」か説明の中にあるときだけ扱う。エディタの補完と検索を閉じる Esc を横取りしない
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.isComposing) close();
+      if (event.key !== "Escape" || event.isComposing) return;
+      close();
+      root.querySelector<HTMLElement>("[data-testid=playground-code-menu]")?.focus();
+    };
+    // キーボードで「…」を押してメニューを開くときも閉じる。開いたメニューが説明の下に隠れないようにする
+    const onClick = (event: MouseEvent) => {
+      const menuButton = root.querySelector("[data-testid=playground-code-menu]");
+      if (menuButton?.contains(event.target as Node)) close();
     };
     const onFocusOut = (event: FocusEvent) => {
       if (!root.contains(event.relatedTarget as Node | null)) close();
@@ -295,7 +303,9 @@ function MenuWithHelp({ items, hasHelp }: { items: ActionMenuItem[]; hasHelp: bo
     document.addEventListener("pointerdown", onPointerDown);
     root.addEventListener("keydown", onKeyDown);
     root.addEventListener("focusout", onFocusOut);
+    root.addEventListener("click", onClick);
     return () => {
+      root.removeEventListener("click", onClick);
       document.removeEventListener("pointerdown", onPointerDown);
       root.removeEventListener("keydown", onKeyDown);
       root.removeEventListener("focusout", onFocusOut);
@@ -316,7 +326,7 @@ function MenuWithHelp({ items, hasHelp }: { items: ActionMenuItem[]; hasHelp: bo
         label="メニュー"
         testId="playground-code-menu"
       />
-      {isHelpOpen && (
+      {isHelpOpen && hasHelp && (
         <div
           className={HELP_PANEL_CLASS}
           data-testid="playground-code-help-text"
