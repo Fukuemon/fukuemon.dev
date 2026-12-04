@@ -109,6 +109,8 @@
 | 選択                               | `playground-code-terminal-key-select`  |
 | 貼り付け                           | `playground-code-terminal-key-paste`   |
 | Ctrl                               | `playground-code-terminal-key-ctrl`    |
+| Alt                                | `playground-code-terminal-key-alt`     |
+| Shift                              | `playground-code-terminal-key-shift`   |
 | 文字の面                           | `playground-code-terminal-text`        |
 | 端末に戻る                         | `playground-code-terminal-text-close`  |
 | 貼り付けの失敗の文                 | `playground-code-terminal-paste-error` |
