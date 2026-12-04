@@ -1950,6 +1950,30 @@ describe("ログの端末", () => {
     expect((await log()).output.read()).not.toContain("old");
   });
 
+  it("訪問者が入力した後にシェルが終了すると、シェルを起動し直す", async () => {
+    const { session, log, latest } = setup();
+    await settle(session);
+    (await log()).write("exit\r");
+    latest().handles[0]?.kill();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.mocked(latest().runtime.processes.startShell).mock.calls.length).toBe(2);
+  });
+
+  it("起動し直すための破棄の間にシェルが終了しても、破棄した実行環境でシェルを起動しない", async () => {
+    const { session, log, latest } = setup();
+    await settle(session);
+    (await log()).write("exit\r");
+    const old = latest();
+    vi.mocked(old.runtime.dispose).mockImplementationOnce(async () => {
+      old.handles[0]?.kill();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await session.restart();
+    await settle(session);
+    expect(vi.mocked(old.runtime.processes.startShell).mock.calls.length).toBe(1);
+  });
+
   it("初期の状態に戻すと、前の出力を消す", async () => {
     const { session, log, latest } = setup({ kind: "saved", record: savedRecord });
     await settle(session);

@@ -20,13 +20,16 @@ const red = (text: string) => `\u001B[31m${text}\u001B[0m\r\n`;
 
 const ESC = "\u001B";
 
-/** 端末が、出力の中の問い合わせ（カーソルの位置、端末の種類）に自分で返した応答。訪問者の入力ではない。 */
+/**
+ * 端末が、出力の中の問い合わせに自分で返した応答。訪問者の入力ではない。
+ * カーソルの位置（R）、端末の種類（c、>c）、状態（n）、窓の大きさ（t）、モードの報告（$y）を拾う。Shift+F3 の `ESC[1;2R` も応答として扱う。
+ */
 const isTerminalReply = (data: string) =>
   data.startsWith(ESC) &&
   data
     .split(ESC)
     .slice(1)
-    .every((part) => /^\[\??[\d;]*[Rc]$/u.test(part));
+    .every((part) => /^\[[?>]?[\d;]*(?:[Rcnt]|\$y)$/u.test(part));
 
 type LogState = {
   output: WritableOutputLog;
@@ -59,12 +62,18 @@ function follow(state: LogState, handle: ProcessHandle) {
   void handle.exit.then(unsubscribe);
 }
 
+/** シェルを起動し直す間にためる入力の上限。超えた分は捨てる。 */
+const MAX_PENDING_INPUT = 4096;
+
 /**
  * 入力を送るシェル。onInput は、訪問者が入力したときに呼ぶ。端末の自動の応答では呼ばない。
- * シェルが終了したら、restart で起動し直したシェルに替え、入力を続けられるようにする。restart が失敗したとき（実行環境を破棄した後）は、替えない。
+ * シェルが終了したら、restart で起動し直したシェルに替え、入力を続けられるようにする。起動し直す間の入力はためて、新しいシェルに送る。
+ * 起動してから入力を受けずに終了したシェルと、restart が失敗したとき（実行環境を破棄した後）は、起動し直さない。起動し直してすぐ終了する繰り返しを止めるためである。
  */
 function createShellInput(state: LogState, onInput: () => void) {
   let shell: ProcessHandle | undefined;
+  let received = false;
+  let pending: string | undefined;
   // constraint: 起動の直後のプロンプトは npm の出力の間に挟まるので、訪問者が初めて入力したときからシェルの出力を足す
   let shown = false;
   const show = (handle: ProcessHandle) => {
@@ -77,21 +86,38 @@ function createShellInput(state: LogState, onInput: () => void) {
       return;
     }
     onInput();
+    if (pending !== undefined) {
+      pending = (pending + data).slice(0, MAX_PENDING_INPUT);
+      return;
+    }
     if (!shell) return;
     if (!shown) {
       shown = true;
       show(shell);
     }
+    received = true;
     shell.write(data);
   };
   const attachShell = (handle: ProcessHandle, restart?: () => Promise<ProcessHandle>) => {
     shell = handle;
+    received = false;
     if (shown) show(handle);
     track(state, handle, () => {
-      if (shell !== handle || !restart) return;
+      if (shell !== handle || !restart || !received) return;
+      pending = "";
       restart().then(
-        (next) => attachShell(next, restart),
-        () => undefined,
+        (next) => {
+          const queued = pending ?? "";
+          pending = undefined;
+          attachShell(next, restart);
+          if (queued !== "") {
+            received = true;
+            next.write(queued);
+          }
+        },
+        () => {
+          pending = undefined;
+        },
       );
     });
   };

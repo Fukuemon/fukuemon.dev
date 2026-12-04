@@ -109,4 +109,42 @@ describe("createLogTerminal", () => {
     log.terminal.resize({ cols: 80, rows: 24 });
     expect(shell.handle.resize).not.toHaveBeenCalled();
   });
+
+  it("入力を受けずに終了したシェルは、起動し直さない", async () => {
+    const log = createLogTerminal();
+    const shell = fakeProcess();
+    const restart = vi.fn(async () => fakeProcess().handle);
+    log.attachShell(shell.handle, restart);
+    await shell.finish(1);
+    expect(restart).not.toHaveBeenCalled();
+  });
+
+  it("シェルを起動し直す間の入力をためて、新しいシェルに送る", async () => {
+    const log = createLogTerminal();
+    const first = fakeProcess();
+    const second = fakeProcess();
+    let started: (handle: ProcessHandle) => void = () => undefined;
+    log.attachShell(first.handle, () => new Promise((resolve) => (started = resolve)));
+    log.terminal.write("exit\r");
+    await first.finish(0);
+    log.terminal.write("ls\r");
+    started(second.handle);
+    await Promise.resolve();
+    expect(second.handle.write.mock.calls).toStrictEqual([["ls\r"]]);
+  });
+
+  it.each([
+    ["カーソルの位置", "\u001B[12;1R", true],
+    ["端末の種類", "\u001B[?1;2c", true],
+    ["2 つ目の端末の種類", "\u001B[>0;276;0c", true],
+    ["状態", "\u001B[0n", true],
+    ["連結した応答", "\u001B[12;1R\u001B[?1;2c", true],
+    ["矢印のキー", "\u001B[A", false],
+    ["単独の ESC", "\u001B", false],
+  ])("%s は、応答か: %s", (_, data, reply) => {
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput);
+    log.terminal.write(data);
+    expect(onInput.mock.calls.length === 0).toBe(reply);
+  });
 });

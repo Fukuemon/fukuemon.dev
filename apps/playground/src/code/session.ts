@@ -131,6 +131,8 @@ type Instance = {
   commandQueue: Promise<void>;
   /** 訪問者が、この実行環境を操作したか。操作する前の変更は保存しない。 */
   touched: boolean;
+  /** 起動し直すために、破棄を始めたか。破棄の間に終了したシェルを、起動し直さない。 */
+  disposed: boolean;
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
@@ -317,9 +319,9 @@ export function createNodeSession({
   /** シェル、npm install の順に起動し、出力をログの端末に足す。 */
   const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
     instance.log.attachShell(await runtime.processes.startShell(), () =>
-      current === instance
-        ? runtime.processes.startShell()
-        : Promise.reject(new Error("破棄した実行環境")),
+      instance.disposed
+        ? Promise.reject(new Error("破棄した実行環境"))
+        : runtime.processes.startShell(),
     );
     const install = await runtime.processes.start("npm", ["install"], { name: "npm install" });
     instance.log.attach(install, "npm install");
@@ -342,6 +344,7 @@ export function createNodeSession({
       }),
       commandQueue: Promise.resolve(),
       touched,
+      disposed: false,
       stopSaving: () => undefined,
       requestSave: () => undefined,
     };
@@ -416,6 +419,7 @@ export function createNodeSession({
       commandFailed.set(false);
       const { files, touched } = await prepare(old);
       bootFiles = files;
+      old.disposed = true;
       await old.runtime?.dispose().catch((error: unknown) => {
         console.error("実行環境を破棄できない", error);
       });
