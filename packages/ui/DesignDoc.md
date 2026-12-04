@@ -18,7 +18,8 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 トークンの層とコンポーネントの分け方は、buddy の `packages/ui` と同じ形にする。
 
 画面とコンポーネントのコードを書くときの規則は [DESIGN.md](DESIGN.md) と [design/](design/) の 3 つの文書にあり、DADS から外れる点と理由は、外れる規則の隣にある。  
-この文書は、パッケージの構成と、規則の文書が指す判断を持つ。
+この文書は、パッケージの構成と、規則の文書が指す判断を持つ。  
+全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
 - ADR-0001: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/0001-components-and-catalog.md)
@@ -78,7 +79,8 @@ CSS の変数を読める描画（CodeMirror のクラスで当てる色）は�
 
 ### コンポーネントの分類と置き場
 
-コンポーネントは BCD Design で分類し、`packages/ui` には Base（`src/base/<名前>/`）と Case（`src/case/<名前>/`）だけを置く。  
+コンポーネントは BCD Design で分類し、名前はドメイン、場面、基本の語の順に並べる。  
+`packages/ui` には Base（`src/base/<名前>/`）と Case（`src/case/<名前>/`）だけを置く。  
 パターンは、コンポーネントの組み合わせが 2 つ以上の画面に出たときに、`src/patterns/` に置く。
 
 - 出典: [BCD Design によるコンポーネントの分類](https://qiita.com/misuken/items/19f9f603ab165e228fe1)
@@ -88,33 +90,43 @@ CSS の変数を読める描画（CodeMirror のクラスで当てる色）は�
 Astro のページは、`client:*` を付けずに React のコンポーネントを置き、静的な HTML として描く。  
 操作に JavaScript が要るコンポーネントだけを、island として `client:*` で読み込む。
 
-Base は、DADS の同じ役割のコンポーネントを元にする。  
+DADS に同じ役割のコンポーネントがある Base は、それを元にする。  
 元にするのは、ボタン、リンク、タブ、モーダルダイアログ、メニューリスト、インプットテキスト、テーブル、ラベル、ノティフィケーションバナー、アコーディオン、チェックボックス、プログレスインジケーター、パンくずリストである。  
-DADS にない `Switch`、`TreeView`、`SplitPane` は、WAI-ARIA Authoring Practices Guide のパターンに従う。
+DADS にない `Switch`、`TreeView`、`SplitPane` は、WAI-ARIA Authoring Practices Guide のパターンに従う。  
+`HelpButton`、`PageLoading`、`FileIcon`、`Select`、`ArtBand` は、DADS を元にしない。
+
+- 出典: [WAI-ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/patterns/)
 
 ### カタログ
 
-カタログは `packages/ui` の Storybook にし、ドキュメントサイトの `catalog/` に並べて `docs.fukuemon.dev/catalog/` で公開する。  
-ページの構成と載せてよいものは [カタログの文書](design/catalog.md) にある。  
-MDX のページと、ページに iframe で埋めた story は、ツールバーで選んだテーマで描く。Storybook の Docs のページは固定の色で描かれ、iframe の story はツールバーのテーマを受け取らないためである。
+カタログは `packages/ui` の Storybook にし、ドキュメントサイトの `catalog/` に並べて `docs.fukuemon.dev/catalog/` で公開する。
 
 - apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/0001-zensical-with-catalog.md)
 
+ページの構成と載せてよいものは [カタログの文書](design/catalog.md) にある。  
+MDX のページと、ページに iframe で埋めた story は、ツールバーで選んだテーマで描く。  
+Storybook の Docs のページは固定の色で描かれ、iframe の story はツールバーのテーマを受け取らないためである。
+
 ## Constraints
 
-### 規則の文書に無い理由
+### 書体、色、影、コンポーネントの形
 
 - 等幅の和文は、M PLUS 1 Code ではなく BIZ UDGothic にする。見出しの字に絞ったときのファイルが小さく（400 字で約 70 KB と約 150 KB）、Fontsource に静的なウェイトがあるためである。
-  - 使う字を 1 つも含まない分割の `@font-face` は、apps/web のビルドで CSS から削除する。レンダリングを妨げる CSS の転送量が減る。
+  - Zen Old Mincho と BIZ UDGothic は、その書体を当てる要素で使う字を 1 つも含まない分割の `@font-face` を、apps/web のビルドで CSS から削除する。レンダリングを妨げる CSS の転送量が減る。
+  - BIZ UDGothic のファイルは作り直さない。ルートの ADR-0025 が、等幅の和文は Fontsource の分割のファイルを self-host すると決めているためである。
   - 和文の分割は preload しない。
+  - ルートの ADR-0025: [本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする](../../docs/adr/0025-system-font-for-body.md)
+- 色の値は、どれも生成りの地の上で選ぶ。
 - 重なる面の影は、ぼかさずに右下へ 4px ずらす。ぼかした影は、ダークの面の上でほぼ見えないためである。
+  - 影は重なる面だけに付け、ボタンと入力欄には付けない。影が、重なりだけを表すためである。
+  - ADR-0004: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](adr/0004-radius-shadow-and-stitch.md)
 - ヘッダーと本文の外枠は、旧サイトの一覧の幅にそろえる。ヘッダーのロゴの左端と本文の左端は、余白を外枠の外側に置いてそろえる。
 - 押せる領域を 44px に広げたリンク（`isLargeTarget`）は、下線と罫を中の文字の `<span>` に引く。高さ 44px の箱に罫を描くと、罫が下線から離れて箱の下端に出るためである。
 - `Button` の読み込み中は、罫ではなく 3 つの点で示す。罫は、ボタンの中では「—」に見えるためである。
 - `Tabs` の Delete は表示を閉じる操作で、`TreeView` の Delete は削除の確認を開く操作である。キーの意味は、フォーカスのあるコンポーネントで決まる。
 - コードを動かす画面の全ての領域が同じ処理を待つ間は、領域を `pending` にして題だけを出し、`PageLoading` で中央に待ちの印を 1 つだけ出す。同じ待ちの文が領域の数だけ並ぶと、何を待っているかが分かりにくくなるためである。
   - `pending` の領域は、操作と、題の下の帯（ファイルのタブ、URL の欄）も出さない。待ちの間にこれらへフォーカスすると、待ちが終わって領域が描き直されたときに、フォーカスが失われるためである。
-  - 領域の下の状態の帯は 24px にする。
+- コードを動かす画面の領域の下の状態の帯は 24px にする。
 
 ### フォーカスの表示
 
@@ -131,23 +143,25 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 ペインの全体を占めるスクロールする領域は、領域を 1 つだけ直下に置く外側の要素に `focus-ring-frame` を付け、その `::after` に同じ輪を重ねて引く。  
 領域自身の輪は、中の行や帯の背景に隠れて欠け、領域の端で切れるためである。
 
-- Go の画面の出力の領域は、中に背景を塗る行が無いので、`focus-ring-inset` を直接付ける。
 - コンソールは、行の領域をフォーカスできなくし、輪を行の `focus-ring-inset` で引く。
 - ADR-0007: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/0007-inset-focus-ring.md)
 
 検索の欄（`TextField` の `appearance="underline"`）は、標準の輪を出さず、フォーカスすると緑（`primary`）の筆の線を左から 1 回引く。  
 墨の下罫だけで組んだ欄を輪で囲むと、罫の版面が崩れるためで、運営者が検索の欄の和の感じを罫で出すと決めた。  
-緑の筆の線は 3:1 を超えるが、キーボードの利用者の見つけやすさは、標準の輪より劣る。  
+緑の筆の線は 3:1 を超えるが、フォーカスの前の墨の罫との差は、色よりも太さ（1px の罫から 4px の筆の線）と印の色が担う。  
+キーボードの利用者の見つけやすさは、標準の輪より劣る。  
 ほかのコンポーネントには、この例外を使わない。
 
 ### 動き
 
-使うユーティリティと止め方は [トークンの文書](design/tokens.md) の「レイアウト、区切り、重なり、動き」と、`DESIGN.md` の `MOTION-TOKEN` と `MOTION-REDUCE` にある。  
+動きを付ける操作は、[トークンの文書](design/tokens.md#レイアウト区切り重なり動き) の「レイアウト、区切り、重なり、動き」の表の「使う場面」の列にある。  
+止め方は、同じ文書と、`DESIGN.md` の `MOTION-TOKEN` と `MOTION-REDUCE` にある。  
 サイト全体の動きの規則（位置を動かさない、動きのために JavaScript を配らない、5 秒を超える動きを止める）は [全体の Design Doc の「動き」](../../docs/design/DesignDoc.md#動き) にある。  
 トップの庭と背景の霞の例外は [サイト（apps/web）の Design Doc の「動きの規則の例外」](../../apps/web/DesignDoc.md#動きの規則の例外) にある。
 
 - 操作に応える動き（色、濃度、山形の回転）は、150ms 以下にする。
 - 罫と筆の線を引く動きは、320ms 以下で 1 回にする。
+  - ADR-0005: [罫を引く動きを筆の線にする](adr/0005-brush-line-motion.md)
 - 墨のにじみは、480ms 以下で消す。押した結果を待たせない飾りなので、操作に応える動きの長さの外に置く。
 - 繰り返す動きは、処理中の印（`Button` の読み込み中、`Loading`、`PageLoading`）だけにする。
 - スクロールに合わせた動き（`scroll-fade-end`）は、スクロールの位置で濃さが決まり、時間は持たない。
@@ -179,7 +193,7 @@ DADS は、シンタックスハイライトの色を決めていない。
 - 字句の種類を増やさない。種類を増やすと、隣り合う色の差が小さくなり、見分けられなくなる。
 - どのトークンも、`code-surface` と、コードを動かす画面のエディタと端末の面の `surface-pane` に対して 4.5:1 以上にする。コメントも本文と同じ基準にする。
 - 色だけで種類を分けない。コメントの斜体とキーワードの太字を、色に重ねる。
-- 選んだ行と、エディタの選択の範囲は、状態の色の薄い面を使う。
+- エディタのアクティブ行はペインの面の上の hover の面（`surface-pane-subtle`）にし、選択の範囲は `primary-surface` の薄い面にする。
 - ダークのコードの面は地より暗い墨にし、ページの面と分ける。
 - 端末の bright の色は、ライトでは通常の色より暗い階調にする。ライトのコードの面の上で 4.5:1 を保つためである。
 

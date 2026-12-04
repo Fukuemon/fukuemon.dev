@@ -75,7 +75,7 @@ const preview: Preview = {
     a11y: { test: "error" },
     options: {
       storySort: {
-        // packages/ui/DesignDoc.md の「カタログ」のページの順
+        // packages/ui/design/catalog.md の「カタログのページ」の順
         order: [
           "はじめに",
           "トークン",
