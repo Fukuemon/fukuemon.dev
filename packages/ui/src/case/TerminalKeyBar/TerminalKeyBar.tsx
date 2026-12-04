@@ -82,7 +82,7 @@ export function TerminalKeyBar({
           {message}
         </p>
       )}
-      <fieldset className="flex gap-1 overflow-x-auto px-2 py-1">
+      <fieldset className="flex min-w-0 gap-1 overflow-x-auto px-2 py-1">
         <legend className="sr-only">補助のキー</legend>
         <button
           {...keepFocus}
