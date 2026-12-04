@@ -36,7 +36,9 @@ describe("ArtBand", () => {
       const { container, unmount } = render(<ArtBand layout="fill" motif={motif} />);
       const layers = container.querySelectorAll(`[data-motif="${motif}"] > div`);
       expect(layers).toHaveLength(2);
-      const style = getComputedStyle(layers[1]);
+      const motion = layers[1];
+      if (motion === undefined) throw new Error(`動きの層が無い: ${motif}`);
+      const style = getComputedStyle(motion);
       expect(style.animationName).toBe("none");
       expect(style.transitionProperty).toBe("opacity");
       const seconds = Number.parseFloat(style.transitionDuration);

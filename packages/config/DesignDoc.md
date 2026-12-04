@@ -36,11 +36,10 @@ verified_commit: unverified
 ```mermaid
 flowchart LR
     base["packages/config/<br/>tsconfig/base.json"]
-    pkgs["packages/ の package（ui を除く）と<br/>apps/playground"]
+    pkgs["packages/ の package と<br/>apps/playground"]
     e2e["apps/web/e2e"]
     web["apps/web"]
     astro["astro/tsconfigs/strict"]
-    ui["packages/ui<br/>自分の tsconfig だけで書く"]
     pkgs -->|"extends"| base
     e2e -->|"extends"| base
     web -->|"extends"| astro
@@ -49,10 +48,8 @@ flowchart LR
 ## Constraints
 
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
-- `packages/e2e` と `apps/web/e2e` が `noUncheckedIndexedAccess` を外す理由は、[context/conventions.md の Check Exclusions](../../context/conventions.md#check-exclusions) にある。
+- E2E の tsconfig が `noUncheckedIndexedAccess` を外す対象と理由は、[context/conventions.md の Check Exclusions](../../context/conventions.md#check-exclusions) にある。
 
 ## Open Questions
 
-### 未解決の論点
-
-- `packages/ui` を、この tsconfig の `extends` にそろえる: [#369](https://github.com/Fukuemon/fukuemon.dev/issues/369)
+なし

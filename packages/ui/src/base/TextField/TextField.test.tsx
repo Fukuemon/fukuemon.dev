@@ -5,8 +5,15 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./TextField.stories";
 
-const { Default, WithDescription, Error, Disabled, LabelHidden, Underline, Compact } =
-  composeStories(stories);
+const {
+  Default,
+  WithDescription,
+  Error: Invalid,
+  Disabled,
+  LabelHidden,
+  Underline,
+  Compact,
+} = composeStories(stories);
 
 const colorOf = (className: string) => {
   render(<span className={className} data-testid={className} />);
@@ -64,7 +71,7 @@ describe("TextField", () => {
   });
 
   it("boxed の欄は、誤りがあると下罫を赤の 2 px にする", () => {
-    render(<Error />);
+    render(<Invalid />);
     const style = getComputedStyle(
       faceOf(screen.getByRole("textbox", { name: "リダイレクト先の URL" })),
     );
@@ -94,7 +101,7 @@ describe("TextField", () => {
   });
 
   it("誤りがあれば欄を aria-invalid にし、誤りの文を説明に結ぶ。role=alert は付けない", () => {
-    render(<Error />);
+    render(<Invalid />);
     const input = screen.getByRole("textbox", { name: "リダイレクト先の URL" });
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("https:// で始まる URL を入れる");
@@ -116,6 +123,7 @@ describe("TextField", () => {
     expect(style.borderBottomWidth).toBe("0px");
     expect(style.boxShadow).toBe("none");
     const [rule] = container.querySelectorAll("span[aria-hidden]");
+    if (rule === undefined) throw new Error("下罫が無い");
     expect(rule.getBoundingClientRect().height).toBe(1);
     expect(getComputedStyle(rule).backgroundColor).toBe(getComputedStyle(input).color);
     await userEvent.hover(input);
@@ -133,6 +141,7 @@ describe("TextField", () => {
     const { container } = render(<Underline />);
     const input = screen.getByRole("textbox");
     const stroke = container.querySelectorAll("span[aria-hidden]")[1];
+    if (stroke === undefined) throw new Error("筆の線が無い");
     expect(getComputedStyle(stroke).visibility).toBe("hidden");
     await userEvent.click(input);
     const style = getComputedStyle(stroke);
