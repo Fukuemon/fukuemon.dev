@@ -25,12 +25,12 @@ export function nextSchemaState(previous: SchemaState, response: SchemaResponse)
 const schemas = new WeakMap<object, SchemaState>();
 
 /** owner ごとに覚えた一覧の状態。まだ読んでいないときは loading を返す。 */
-export function rememberedSchema(owner: object): SchemaState {
+function rememberedSchema(owner: object): SchemaState {
   return schemas.get(owner) ?? { kind: "loading" };
 }
 
 /** 読み終えた結果を owner ごとに覚え、次の一覧の状態を返す。 */
-export function rememberSchema(owner: object, response: SchemaResponse): SchemaState {
+function rememberSchema(owner: object, response: SchemaResponse): SchemaState {
   const next = nextSchemaState(rememberedSchema(owner), response);
   schemas.set(owner, next);
   return next;
