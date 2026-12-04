@@ -30,6 +30,7 @@
 | `node` か `go` を選んでいるときは、訪問者が、このプロジェクトのファイルを保存している。`node` も `go` も選ばないときは、訪問者が、DB か SQL の入力欄の SQL を変えている。 |                                                               |        |
 | 自動で実行した npm install が成功して終わっている。                                                                                                                       |                                                               |        |
 | `runtimes` で `node` か `go` を選んでいる。                                                                                                                               |                                                               |        |
+| 画面を、記事に埋め込んでいない。                                                                                                                                          |                                                               |        |
 | 幅が 768px 以上で、記事に埋め込んでいない。                                                                                                                               |                                                               |        |
 | `runtimes` で `sql` を選んでいる。                                                                                                                                        |                                                               |        |
 | 幅 768px 以上では、`sql` だけを選んでいるか、「テーブルの一覧の開閉」で開いている。幅 768px 未満では、「SQL の切り替え」で「テーブル」を選んでいる。                      |                                                               |        |
@@ -85,9 +86,11 @@
 | ダイアログの持続ディスクを消す     | `playground-code-disk-clear-confirm` |
 | プロジェクトが見つからないことの文 | `playground-code-not-found`          |
 | 一覧へのリンク                     | `playground-code-list-link`          |
+| 一覧へ戻るリンク                   | `playground-code-back-link`          |
 | ツールバー                         | `playground-code-toolbar`            |
 | 下のタブ                           | `playground-code-mobile-tabs`        |
 | メニュー                           | `playground-code-menu`               |
+| メニューのプレイグラウンドの一覧   | `playground-code-menu-list`          |
 | メニューの初期の状態に戻す         | `playground-code-menu-reset`         |
 | メニューの実行環境を起動し直す     | `playground-code-menu-restart`       |
 | メニューの保存の状態のヘルプ       | `playground-code-menu-help`          |
