@@ -8,8 +8,11 @@ const meta = {
   title: "コンポーネント/Case/PreviewFrame",
   component: PreviewFrame,
   args: {
-    url: "https://client.example:3000/",
+    url: "localhost:3000/",
     onReload: fn(),
+    onNavigate: fn(),
+    onOpenTab: fn(),
+    openTabDescription: "同じブラウザでだけ開けます",
     children: <DummyPreview />,
   },
   decorators: [
@@ -28,7 +31,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "開いている" };
 export const Empty: Story = {
   name: "空",
-  args: { url: "about:blank", onReload: undefined, children: <iframe title="プレビューの画面" /> },
+  args: {
+    url: "about:blank",
+    onReload: undefined,
+    onNavigate: undefined,
+    onOpenTab: undefined,
+    children: <iframe title="プレビューの画面" />,
+  },
 };
 export const Pending: Story = { name: "起動を待つ空", args: { state: { kind: "pending" } } };
 export const Loading: Story = {
@@ -42,6 +51,6 @@ export const Error: Story = {
 export const LongUrl: Story = {
   name: "長い URL",
   args: {
-    url: `https://client.example:3000/callback?${Array.from({ length: 10 }, (_, i) => `param${i}=value-${i}`).join("&")}`,
+    url: `localhost:3000/callback?${Array.from({ length: 10 }, (_, i) => `param${i}=value-${i}`).join("&")}`,
   },
 };

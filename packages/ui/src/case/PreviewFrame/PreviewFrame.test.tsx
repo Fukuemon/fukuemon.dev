@@ -8,12 +8,45 @@ import * as stories from "./PreviewFrame.stories";
 const { Default, Empty, Error, Pending } = composeStories(stories);
 
 describe("PreviewFrame", () => {
-  it("URL を書き換えられない欄に出し、iframe を置く", () => {
+  it("URL を欄に出し、iframe を置く", () => {
+    render(<Default />);
+    expect(screen.getByRole("textbox", { name: "プレビューの URL" })).toHaveValue(
+      "localhost:3000/",
+    );
+    expect(screen.getByTitle("プレビューの画面")).toBeInTheDocument();
+  });
+
+  it("帯には、再読み込み、URL の欄、別のタブで開くの順に並べる", () => {
+    render(<Default />);
+    const reload = screen.getByRole("button", { name: "再読み込み" }).getBoundingClientRect();
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" }).getBoundingClientRect();
+    const openTab = screen.getByRole("button", { name: "別のタブで開く" }).getBoundingClientRect();
+    expect(reload.right).toBeLessThanOrEqual(field.left);
+    expect(field.right).toBeLessThanOrEqual(openTab.left);
+  });
+
+  it("Enter キーで欄の文字を onNavigate に渡し、欄に url を出し直す", async () => {
     render(<Default />);
     const field = screen.getByRole("textbox", { name: "プレビューの URL" });
-    expect(field).toHaveValue("https://client.example:3000/");
-    expect(field).toHaveAttribute("readonly");
-    expect(screen.getByTitle("プレビューの画面")).toBeInTheDocument();
+    await userEvent.clear(field);
+    await userEvent.type(field, "localhost:3001/a");
+    expect(Default.args.onNavigate).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Enter}");
+    expect(Default.args.onNavigate).toHaveBeenCalledExactlyOnceWith("localhost:3001/a");
+    expect(field).toHaveValue("localhost:3000/");
+  });
+
+  it("別のタブで開くボタンは、説明を持ち、押すと onOpenTab を呼ぶ", async () => {
+    render(<Default />);
+    const button = screen.getByRole("button", { name: "別のタブで開く" });
+    expect(button).toHaveAccessibleDescription("同じブラウザでだけ開けます");
+    await userEvent.click(button);
+    expect(Default.args.onOpenTab).toHaveBeenCalledOnce();
+  });
+
+  it("onNavigate を渡さないときは、欄を書き換えられない", () => {
+    render(<Empty />);
+    expect(screen.getByRole("textbox", { name: "プレビューの URL" })).toHaveAttribute("readonly");
   });
 
   it("URL の欄と再読み込みのボタンは、上下の中央がそろう", () => {
@@ -52,9 +85,9 @@ describe("PreviewFrame", () => {
     expect(Default.args.onReload).toHaveBeenCalledOnce();
   });
 
-  it("onReload を渡さないときはボタンを出さず、エラーでは iframe を描かない", () => {
+  it("onReload と onOpenTab を渡さないときはボタンを出さず、エラーでは iframe を描かない", () => {
     const { unmount } = render(<Empty />);
-    expect(screen.queryByRole("button", { name: "再読み込み" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
     unmount();
     render(<Error />);
     expect(screen.getByRole("alert")).toHaveTextContent("プレビューを開けませんでした");

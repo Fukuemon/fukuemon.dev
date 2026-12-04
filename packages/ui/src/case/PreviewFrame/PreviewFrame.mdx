@@ -19,6 +19,9 @@ import * as Stories from "./PreviewFrame.stories";
 
 ### 開いている
 
+`onNavigate` を渡すと、URL の欄を書き換えられ、Enter キーで欄の文字を渡す。  
+`onOpenTab` を渡すと、欄の右に別のタブで開くボタンを出す。
+
 <Canvas of={Stories.Default} />
 
 ### 空
@@ -27,7 +30,7 @@ import * as Stories from "./PreviewFrame.stories";
 
 ### 起動を待つ空
 
-`state` に `pending` を渡すと、題だけを出し、URL の欄、再読み込みのボタン、プレビューの画面を出さない。  
+`state` に `pending` を渡すと、題だけを出し、URL の欄、ボタン、プレビューの画面を出さない。  
 画面の全ての領域が同じ処理を待つ間に使う。  
 待ちの印は、画面を覆う `PageLoading` が出す。
 

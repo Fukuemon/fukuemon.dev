@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { IconButton } from "../../base/IconButton/IconButton";
 import { TextField } from "../../base/TextField/TextField";
@@ -6,10 +6,19 @@ import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 
 export type PreviewFrameProps = {
   title?: string;
-  /** プレビューが開いている URL。欄に出し、書き換えさせない。 */
+  /** プレビューが開いている URL。欄に出す。 */
   url: string;
   /** 渡すと、再読み込みのボタンを出す。 */
   onReload?: () => void;
+  /**
+   * 渡すと、欄を書き換えられるようにし、Enter キーで欄の文字を渡して呼ぶ。
+   * 呼んだ後は、開けたかどうかにかかわらず、欄に `url` を出し直す。開けなかったときに、欄と開いているページが食い違わないためである。
+   */
+  onNavigate?: (input: string) => void;
+  /** 渡すと、別のタブで開くボタンを出す。 */
+  onOpenTab?: () => void;
+  /** 別のタブで開くボタンの説明。ボタンの `title` と、読み上げの説明に出す。 */
+  openTabDescription?: string;
   /** 渡すと、iframe の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
   /** プレビューの iframe。`title` を付けて渡す。 */
@@ -17,31 +26,32 @@ export type PreviewFrameProps = {
 };
 
 /**
- * プレビューの URL の欄と、iframe を置く枠。
+ * プレビューの URL の欄と、iframe を置く枠。帯には、再読み込み、URL の欄、別のタブで開くの順に並べる。
  * iframe は呼ぶ側が作る。sandbox の属性と、cross-origin isolation の下で読めるかは、プレビューを出す実行環境ごとに違うためである（docs/adr/0016-cross-origin-isolation-scope.md）。
  */
 export function PreviewFrame({
   title = "プレビュー",
   url,
   onReload,
+  onNavigate,
+  onOpenTab,
+  openTabDescription,
   state,
   children,
 }: PreviewFrameProps) {
+  const [draft, setDraft] = useState<string>();
+  const [shownUrl, setShownUrl] = useState(url);
+  if (shownUrl !== url) {
+    setShownUrl(url);
+    setDraft(undefined);
+  }
+
   return (
     <ToolPane
       state={state ?? { kind: "ready" }}
       title={title}
       toolbar={
         <div className="flex items-center gap-2 bg-surface-pane-subtle p-1 hover-on-pane-subtle">
-          <div className="min-w-0 flex-1">
-            <TextField
-              density="compact"
-              isLabelHidden
-              label="プレビューの URL"
-              readOnly
-              value={url}
-            />
-          </div>
           {onReload !== undefined && (
             <IconButton
               icon={
@@ -57,6 +67,39 @@ export function PreviewFrame({
               density="compact"
               label="再読み込み"
               onClick={onReload}
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <TextField
+              density="compact"
+              isLabelHidden
+              label="プレビューの URL"
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                onNavigate?.(draft ?? url);
+                setDraft(undefined);
+              }}
+              readOnly={onNavigate === undefined}
+              value={draft ?? url}
+            />
+          </div>
+          {onOpenTab !== undefined && (
+            <IconButton
+              icon={
+                <svg aria-hidden="true" height="16" viewBox="0 0 20 20" width="16">
+                  <path
+                    d="M11 3h6v6M17 3l-8 8M14 12v4H4V6h4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+              }
+              density="compact"
+              label="別のタブで開く"
+              onClick={onOpenTab}
+              title={openTabDescription}
             />
           )}
         </div>
