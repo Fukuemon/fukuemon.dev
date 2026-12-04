@@ -24,7 +24,7 @@ const fakeSession = ({ hasSaved = false, bootFailed = false } = {}) =>
   }) as unknown as NodeSession;
 
 // 閉じた確認のダイアログも描くので、ヘッダの並びを見るときは、ダイアログの testid を除く
-const dialogTestIds: readonly string[] = Object.values(RESET_DIALOG_TEST_IDS);
+const dialogTestIds: readonly (string | undefined)[] = Object.values(RESET_DIALOG_TEST_IDS);
 const testIds = (markup: string) =>
   [...markup.matchAll(/data-testid="([^"]+)"/g)]
     .map(([, id]) => id)
