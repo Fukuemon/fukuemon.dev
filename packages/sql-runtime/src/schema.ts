@@ -34,7 +34,7 @@ export type SchemaResponse = { schema: DatabaseSchema } | { error: SqlError };
  * search_path で見えるテーブルと列を、列ごとに 1 行で返す。列が外部キーの複数の制約に含まれるときは、制約ごとに行を分ける。
  * 列の無いテーブルも残すため、列は LEFT JOIN で結ぶ。1 つの文にするのは、Web Worker が最後の文の行だけを返すためである。
  */
-export const SCHEMA_SQL = `select c.relname, quote_ident(c.relname), a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
+const SCHEMA_SQL = `select c.relname, quote_ident(c.relname), a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
   exists (select 1 from pg_constraint p where p.conrelid = c.oid and p.contype = 'p' and a.attnum = any (p.conkey)),
   f.conname, rc.relname, ra.attname, f.n
 from pg_class c
@@ -58,7 +58,7 @@ type Row = readonly unknown[];
 const text = (value: unknown) => (typeof value === "string" ? value : undefined);
 
 /** SCHEMA_SQL の結果を、テーブルごとにまとめる。テーブルは名前の順、列は定義の順に並ぶ。 */
-export function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
+function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
   type Building = {
     table: SchemaTable & { columns: SchemaColumn[]; foreignKeys: ForeignKey[] };
     keys: Map<string, { columns: [number, string][]; table: string; refs: [number, string][] }>;
