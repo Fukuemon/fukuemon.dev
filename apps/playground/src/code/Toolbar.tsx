@@ -40,6 +40,22 @@ const BAND_CLASS = {
   },
 } as const;
 
+/** 実行環境を起動できなかったときは true を返す。起動を待つ間と起動し直す間は false である。 */
+const useBootFailed = (session: NodeSession) => {
+  const runtime = useStore(session.runtime);
+  const [failed, setFailed] = useState<Promise<unknown>>();
+  useEffect(() => {
+    let live = true;
+    void runtime.then((result) => {
+      if (live && result.kind === "unavailable") setFailed(runtime);
+    });
+    return () => {
+      live = false;
+    };
+  }, [runtime]);
+  return failed === runtime;
+};
+
 /** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (ADR-0006)。 */
 const canRun = (startup: Startup) => startup.kind === "waiting-run" || startup.kind === "started";
 
@@ -68,6 +84,7 @@ export function Toolbar({
   const overLimit = useStore(session.overLimit);
   const commandFailed = useStore(session.commandFailed);
   const restartReadFailed = useStore(session.restartReadFailed);
+  const bootFailed = useBootFailed(session);
   const [running, startRunning] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -117,30 +134,6 @@ export function Toolbar({
         <div className="min-w-0">{title}</div>
         {/* 主のボタンを右端に固定する。保存した後に出るボタンを左に足し、押そうとしたボタンが動かないようにする */}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          <span className="flex items-center gap-1">
-            <output
-              className="text-body-compact text-text-secondary"
-              data-testid="playground-code-save-status"
-            >
-              {saveStatusLabel({
-                canSave: session.canSave,
-                installing: startup.kind === "installing",
-                overLimit,
-                saveFailed,
-              })}
-            </output>
-            <HelpButton
-              density="compact"
-              label="保存の状態について"
-              testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
-            >
-              <ul className="flex flex-col gap-1">
-                {SAVE_HELP_LINES.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </HelpButton>
-          </span>
           {hasSaved && (
             <Button
               data-testid="playground-code-reset"
@@ -151,6 +144,32 @@ export function Toolbar({
             >
               初期の状態に戻す
             </Button>
+          )}
+          {!bootFailed && (
+            <span className="flex items-center gap-1">
+              <output
+                className="text-body-compact text-text-secondary"
+                data-testid="playground-code-save-status"
+              >
+                {saveStatusLabel({
+                  canSave: session.canSave,
+                  installing: startup.kind === "installing",
+                  overLimit,
+                  saveFailed,
+                })}
+              </output>
+              <HelpButton
+                density="compact"
+                label="保存の状態について"
+                testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
+              >
+                <ul className="flex flex-col gap-1">
+                  {SAVE_HELP_LINES.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </HelpButton>
+            </span>
           )}
           {narrow && <RestartButton ref={restartRef} session={session} />}
           <Button

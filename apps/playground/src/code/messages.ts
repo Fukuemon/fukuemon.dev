@@ -14,7 +14,7 @@ const REASONS: Record<BootFailureReason, string> = {
 export const bootFailureMessage = (reason: BootFailureReason) =>
   `${REASONS[reason]}${SUPPORTED_BROWSERS}`;
 
-export type SaveState = {
+type SaveState = {
   canSave: boolean;
   installing: boolean;
   overLimit: boolean;
