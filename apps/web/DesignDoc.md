@@ -49,16 +49,16 @@ rehype のプラグインのうち、次の 2 つは Expressive Code より前�
 - Mermaid の記法で書いた図を、Pele で SVG にする。
   - ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](adr/0003-mermaid-with-pele.md)
 
+ビルドは、記事に埋め込む実行環境のプロジェクトの JSON を `/playground-projects/<contentId>/<埋め込みの名前>.json` に出力する。  
+コードの実行環境を埋め込むページの URL を出力の HTML から集め、cross-origin isolation のヘッダを返す規則を、出力の `_headers` に足す。  
+規則を作る関数は `src/lib/playground/isolation-headers.ts` にある。
+
 ### サイトのヘッダー
 
 ヘッダーは、署名のロゴと、ナビの「記事」「プレイグラウンド」を並べる。  
 幅が 48rem 未満のときは、ナビの項目を `<details>` のメニューに入れ、3 本線のボタンで開く。
 
 - ADR-0005: [全てのページに、イントロの署名をロゴにしたヘッダーを置き、ナビに記事とプレイグラウンドを並べる](adr/0005-site-header-with-sign-logo.md)
-
-ビルドは、記事に埋め込む実行環境のプロジェクトの JSON を `/playground-projects/<contentId>/<埋め込みの名前>.json` に出力する。  
-コードの実行環境を埋め込むページの URL を出力の HTML から集め、cross-origin isolation のヘッダを返す規則を、出力の `_headers` に足す。  
-規則を作る関数は `src/lib/playground/isolation-headers.ts` にある。
 
 ### /playground の一覧
 
