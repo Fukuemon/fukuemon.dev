@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 
 export type DialogProps = {
   /** true の間、`showModal` で開く。 */
@@ -29,6 +29,14 @@ export function Dialog({ isOpen, onClose, title, children, footer, testId }: Dia
     if (isOpen && !dialog.open) dialog.showModal();
     if (!isOpen && dialog.open) dialog.close();
   }, [isOpen]);
+
+  // 開いたまま外されたときも閉じて、ブラウザにフォーカスを戻させる。layout の後始末は、要素が DOM から外れる前に走る
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
 
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- 背景のクリックはマウスの便宜で、キーボードでは Esc のキーと閉じるボタンで閉じる

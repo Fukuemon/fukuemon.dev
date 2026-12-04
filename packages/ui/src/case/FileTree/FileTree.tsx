@@ -106,7 +106,7 @@ const directoriesOf = (nodes: readonly TreeNode[]): TreeNode[] =>
     }));
 
 /**
- * 項目を移す先の誤りの理由。いまの親へ移すときは null を返す。誤りが無ければ undefined を返す。
+ * 項目を移す先の誤りの理由。いまの親へ移すときと、移す項目か移す先のディレクトリが木に無いとき（その間に消えたとき）は、何もしないので null を返す。誤りが無ければ undefined を返す。
  * ディレクトリの id は、作業ディレクトリからのパスで、子の id は親の id で始まる。
  */
 const moveProblemOf = (
@@ -115,12 +115,12 @@ const moveProblemOf = (
   parentId: string | undefined,
 ): string | null | undefined => {
   const found = find(items, id);
-  if (!found) return undefined;
-  if (found.parent?.id === parentId) return null;
+  if (!found || found.parent?.id === parentId) return null;
   if (parentId !== undefined && isWithin(parentId, id))
     return "ディレクトリを、自分の中へは移せません。";
   const target = parentId === undefined ? undefined : find(items, parentId)?.node;
-  const siblings = target === undefined ? items : (target.children ?? []);
+  if (parentId !== undefined && target?.children === undefined) return null;
+  const siblings = target?.children ?? items;
   if (siblings.some((node) => node.label === found.node.label)) {
     const path = parentId === undefined ? found.node.label : `${parentId}/${found.node.label}`;
     return `${path} は既にあります。別の名前にしてください。`;
@@ -143,6 +143,8 @@ type MoveDialogProps = {
  */
 function MoveDialog({ item, items, initialParentId, onMove, onClose }: MoveDialogProps) {
   const [target, setTarget] = useState(initialParentId ?? ROOT_ID);
+  // 選んだディレクトリが、開いている間に木から消えたら、根を選び直す
+  if (target !== ROOT_ID && find(items, target)?.node.children === undefined) setTarget(ROOT_ID);
   const [error, setError] = useState<string>();
   const [isBusy, setBusy] = useState(false);
   const errorId = useId();
@@ -425,12 +427,20 @@ export function FileTree({
     return outcome instanceof Promise ? outcome.then(settleMove) : settleMove(outcome);
   };
 
+  // 呼ぶ側が決めるまで、次のドロップを受けない。古い木で判定しないためである
+  const dropping = useRef(false);
   const drop = (id: string, parentId: string | undefined) => {
+    if (dropping.current) return;
     setMoveError(undefined);
     const problem = move(id, parentId);
-    if (problem instanceof Promise) {
-      void problem.catch(() => REJECTED_MESSAGE).then(setMoveError);
-    } else setMoveError(problem);
+    if (!(problem instanceof Promise)) return setMoveError(problem);
+    dropping.current = true;
+    void problem
+      .catch(() => REJECTED_MESSAGE)
+      .then((message) => {
+        dropping.current = false;
+        setMoveError(message);
+      });
   };
 
   if (selected && onMove) {
@@ -593,6 +603,7 @@ export function FileTree({
           onDropItem={onMove && drop}
           onRequestRename={onRename ? startRename : undefined}
           onSelect={onSelect}
+          onRevealed={() => setRevealId(undefined)}
           revealId={revealId}
           selectedId={selectedId}
           textSize="body-compact"

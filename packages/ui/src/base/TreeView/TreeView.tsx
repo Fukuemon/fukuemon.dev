@@ -99,6 +99,8 @@ export type TreeViewProps = {
    * 同じ値では 1 度だけ移す。移る前にフォーカスがほかの要素へ移っても、項目が出たら移す。
    */
   revealId?: string;
+  /** revealId の項目へフォーカスを移した後に呼ぶ。呼ぶ側は revealId を undefined に戻す。戻すと、同じ id をもう一度渡したときにも移る。 */
+  onRevealed?: (id: string) => void;
 };
 
 /** ドラッグの間に、閉じた枝の上で止まってから開くまでの間。 */
@@ -176,11 +178,13 @@ export function TreeView({
   onEdge,
   onDropItem,
   revealId,
+  onRevealed,
 }: TreeViewProps) {
   const isCompact = density === "compact";
   const isBodyCompact = isCompact && textSize === "body-compact";
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(defaultExpandedIds));
   const [revealed, setRevealed] = useState<string | undefined>(undefined);
+  if (revealId === undefined && revealed !== undefined) setRevealed(undefined);
   const toReveal =
     revealId !== undefined && revealed !== revealId ? (ancestorsOf(items, revealId) ?? []) : [];
   const closed = [...branchesToOpen(items, editor), ...toReveal].filter((id) => !expanded.has(id));
@@ -274,7 +278,10 @@ export function TreeView({
 
   useEffect(() => followEdited());
 
-  const focusRevealed = useEffectEvent((id: string) => focus(id));
+  const focusRevealed = useEffectEvent((id: string) => {
+    focus(id);
+    onRevealed?.(id);
+  });
   useEffect(() => {
     if (revealedFocus === undefined) return;
     // ダイアログを閉じたときに、ブラウザが開いた要素へフォーカスを戻すので、その後に移す

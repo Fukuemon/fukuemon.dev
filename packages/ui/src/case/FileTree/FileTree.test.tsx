@@ -814,6 +814,35 @@ describe("FileTree", () => {
       );
     });
 
+    it("ダイアログを「やめる」で閉じると、フォーカスを操作のメニューのボタンへ戻す", async () => {
+      render(<Default />);
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await expect
+        .poll(() => document.activeElement)
+        .toBe(screen.getByRole("button", { name: "server.js の操作" }));
+    });
+
+    it("呼ぶ側が Promise で断ると、ダイアログを開いたまま理由を出し、決まるまで「移動する」を重ねて受けない", async () => {
+      const onMove = vi.fn(() => delayed({ error: "移せませんでした。" }));
+      render(
+        <FileTree
+          defaultExpandedIds={["src"]}
+          items={FILE_ITEMS}
+          onMove={onMove}
+          onSelect={() => undefined}
+          selectedId="src/server.js"
+        />,
+      );
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }), { force: true });
+      expect(await dialog.findByRole("alert")).toHaveTextContent("移せませんでした。");
+      expect(onMove).toHaveBeenCalledTimes(1);
+    });
+
     it("いまの親を選んで「移動する」を押すと、onMove を呼ばずにダイアログを閉じる", async () => {
       render(<Default />);
       const dialog = await openMoveDialog("server.js");

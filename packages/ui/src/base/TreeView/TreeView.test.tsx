@@ -275,6 +275,24 @@ describe("TreeView", () => {
     });
   });
 
+  it("revealId の項目が後から木に出たら移り、onRevealed を呼ぶ。undefined に戻してから同じ id を渡すと、もう一度移る", async () => {
+    const onRevealed = vi.fn();
+    const before: TreeNode[] = [{ id: "a", label: "a", children: [] }];
+    const after: TreeNode[] = [{ id: "a", label: "a", children: [{ id: "a/x", label: "x" }] }];
+    const tree = (items: TreeNode[], revealId?: string) => (
+      <TreeView items={items} label="木" onRevealed={onRevealed} revealId={revealId} />
+    );
+    const { rerender } = render(tree(before, "a/x"));
+    rerender(tree(after, "a/x"));
+    await expect.poll(() => document.activeElement).toBe(item("x"));
+    expect(onRevealed).toHaveBeenCalledWith("a/x");
+    item("a").focus();
+    rerender(tree(after));
+    rerender(tree(after, "a/x"));
+    await expect.poll(() => document.activeElement).toBe(item("x"));
+    expect(onRevealed).toHaveBeenCalledTimes(2);
+  });
+
   it("revealId を渡すと、その項目の祖先の枝を開き、フォーカスをその項目へ移す", async () => {
     const items: TreeNode[] = [
       {
