@@ -85,7 +85,7 @@ export async function openNodeDatabaseSqlSession(
         ...(initialSql !== undefined && { initialSql }),
         ...(storageName !== undefined && { storageName }),
       }),
-    { saved: await storage.load(), storage },
+    { saved: await storage.load(), storage, keepsDatabase: true },
   );
 }
 
