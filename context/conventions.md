@@ -246,7 +246,7 @@ React の誤りのうち、lint で止まるものは Oxlint の規則に任せ�
   - パッケージを更新するときに、写した規約とテンプレートをパッケージと見比べて直す。`copy-screen-templates.mjs` も、`_common/` をパッケージと比べる。整形すると、どちらも差分を読めなくなる。
 - Oxfmt は、画面仕様書のモックの HTML（`docs/screens/*/mocks/*.html`）を整形しない（`ignorePatterns`）。`.fig` から生成したモックを整形すると、`generate-mocks.mjs --check` がコミットしたモックと食い違うため。
 - knip は、textlint の規則のパッケージを未使用の依存として扱わない（`ignoreDependencies`）。`.textlintrc.json` が規則の名前で読み込み、import されないため。
-- `packages/e2e` と `apps/web/e2e` の tsconfig は、`noUncheckedIndexedAccess` を外す。スキルの写しの `caption.ts` が、添字で読んだ値をそのまま使うため。
+- `packages/e2e`、`packages/ui/e2e`、`apps/web/e2e` の tsconfig は、`noUncheckedIndexedAccess` を外す。スキルの写しの `caption.ts` が、添字で読んだ値をそのまま使うため。
 - knip は、記事に埋め込む実行環境の初期ファイル（`apps/web/src/content/articles/**/playground/**`）を見ない（`ignore`）。訪問者の実行環境で動くファイルで、サイトのコードから import されないため。
 - knip は、文書のサイトが読む画面仕様書のモックと CSS（`docs/screens/**`、`docs/stylesheets/**`）を見ない（`ignore`）。モックの HTML と `zensical.toml` が読み込み、コードから import されないため。
 - 画面仕様書（`docs/screens/`）の textlint は、「」の中を点検しない（`.textlintrc.screens.json` の `textlint-filter-rule-allowlist`）。
