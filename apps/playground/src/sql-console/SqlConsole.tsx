@@ -5,7 +5,6 @@ import { type ReactNode, type Ref, useId, useRef, useState, useSyncExternalStore
 import { useLayoutMode } from "../layout/useLayoutMode";
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
-import { DenseContext } from "./density";
 import { ResultView } from "./ResultView";
 import { SqlEditor } from "./SqlEditor";
 
@@ -34,7 +33,8 @@ export type SqlConsoleProps = {
   /** 渡すと、結果の欄に、PGlite の読み込みか SQL の実行を待っていることを、この文で出す。 */
   progress?: string;
   /**
-   * 渡すと、入力欄を低くし、間隔と字を詰め、親の高さを埋めて結果の欄だけを送る。ほかのペインと並べて置くときに使う。
+   * 渡すと、入力欄を低くし、間隔を詰め、親の高さを埋めて結果の欄だけを送る。ほかのペインと並べて置くときに使う。
+   * 結果の欄は、渡しても渡さなくても compact の密度で描く。
    */
   dense?: boolean;
   /** 実行のボタンへの ref。呼ぶ側が、操作の後にフォーカスをボタンへ移すために使う。 */
@@ -98,8 +98,6 @@ export function SqlConsole({
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ block: "nearest" }));
   };
 
-  const density = dense ? "compact" : "default";
-  const gap = dense ? "gap-2" : "gap-4";
   const focusOrigin = useEditorFocusOrigin();
   const editor = (
     <EditorFrame
@@ -151,16 +149,16 @@ export function SqlConsole({
       aria-label="実行の結果"
       ref={resultsRef}
       data-testid="playground-code-sql-result"
-      className={`flex min-w-0 flex-col ${gap} ${dense ? "min-h-0 flex-1 overflow-y-auto scroll-fade-pane" : ""}`}
+      className={`flex min-w-0 flex-col gap-2 ${dense ? "min-h-0 flex-1 overflow-y-auto scroll-fade-pane" : ""}`}
     >
-      {progress !== undefined && <Loading density={density} label={progress} />}
+      {progress !== undefined && <Loading density="compact" label={progress} />}
       {database.kind === "stopped" && (
-        <Notice density={density} isAlert title="DB が止まりました" tone="danger">
+        <Notice density="compact" isAlert title="DB が止まりました" tone="danger">
           {database.reason}。{stoppedHint}
         </Notice>
       )}
       {transactionHint !== undefined && shown?.response.inTransaction === true && (
-        <Notice density={density} title="トランザクションを開いています">
+        <Notice density="compact" title="トランザクションを開いています">
           {transactionHint}
         </Notice>
       )}
@@ -169,21 +167,17 @@ export function SqlConsole({
   );
 
   if (dense) {
+    // 入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（apps/playground/adr/0011-flush-panes.md）。
+    // 入力欄は面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
+    // 入力欄のフォーカスの輪は、呼ぶ側のペインの包みが ::after で内側に引く。入力欄の要素や包み自身に内側の輪を引くと、エディタの背景が輪を塗るためである（packages/ui/adr/0007-inset-focus-ring.md）。
     return (
-      <DenseContext value>
-        {/*
-          入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（apps/playground/adr/0011-flush-panes.md）。
-          入力欄は面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
-          入力欄のフォーカスの輪は、呼ぶ側のペインの包みが ::after で内側に引く。入力欄の要素や包み自身に内側の輪を引くと、エディタの背景が輪を塗るためである（packages/ui/adr/0007-inset-focus-ring.md）。
-        */}
-        <div className="flex h-full min-h-0 min-w-0 flex-col bg-surface-pane">
-          <div className="grid h-40 min-h-0 shrink-0 short:h-32">{editor}</div>
-          <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 py-2">
-            {runRow}
-            {results}
-          </div>
+      <div className="flex h-full min-h-0 min-w-0 flex-col bg-surface-pane">
+        <div className="grid h-40 min-h-0 shrink-0 short:h-32">{editor}</div>
+        <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 py-2">
+          {runRow}
+          {results}
         </div>
-      </DenseContext>
+      </div>
     );
   }
   if (mode === "wide") {

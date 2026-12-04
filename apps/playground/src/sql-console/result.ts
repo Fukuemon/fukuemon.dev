@@ -37,7 +37,7 @@ export function pageRange(totalRows: number, pageSize: number, page: number) {
 }
 
 /**
- * 結果の 1 ページを、表に出す列と行にする。行と列は ID を持たないので、結果の中の位置を key にする。
+ * 結果の 1 ページを、表に出す列と行にする。行と列は ID を持たないので、結果の中の位置を key にする。行の number は、結果の先頭を 1 とする行の番号である。
  * 結果は実行のたびに作り直し、表も作り直すので、位置の key で行が入れ替わることは無い。
  */
 export function tablePage(result: SqlResult, pageSize: number, page: number) {
@@ -53,6 +53,7 @@ export function tablePage(result: SqlResult, pageSize: number, page: number) {
       const key = `r${range.start + offset}`;
       return {
         key,
+        number: range.start + offset + 1,
         cells: row.map((value, column) => ({
           key: `${key}c${column}`,
           text: formatCell(value),
