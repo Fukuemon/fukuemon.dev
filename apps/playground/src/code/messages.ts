@@ -54,6 +54,9 @@ export const PREVIEW_TIMEOUT_MS = 30_000;
 
 export const PREVIEW_TIMEOUT_MESSAGE = `プレビューが 30 秒で読み込まれませんでした。${SUPPORTED_BROWSERS}`;
 
+/** 別のタブで開くボタンの説明。プレビューのサーバーは、このブラウザの中で動くためである。 */
+export const OPEN_TAB_DESCRIPTION = "このブラウザの別のタブでだけ開けます";
+
 /** 端末のタブの文。終了したプロセスは、終了コードを添える。 */
 export const processLabel = (info: ProcessInfo) =>
   info.status.kind === "exited" ? `${info.name}（終了 ${info.status.code}）` : info.name;
