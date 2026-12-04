@@ -1,11 +1,22 @@
 import type { SchemaResponse, SchemaTable } from "@fukuemon/sql-runtime";
-import { Loading, StatusBadge } from "@fukuemon/ui";
+import { Loading } from "@fukuemon/ui";
 import { useId } from "react";
 
 import { useSchema } from "./tables";
 
+const KEY_SURFACE = { PK: "bg-primary-surface", FK: "bg-info-surface" } as const;
+
+/** 列の主キーと外部キーの印。色の面に加えて、文字の PK と FK で意味を伝える（STATE-NOT-COLOR-ONLY）。 */
+function KeyMark({ kind }: { kind: keyof typeof KEY_SURFACE }) {
+  return (
+    <span className={`px-1 text-compact leading-4 font-bold text-text ${KEY_SURFACE[kind]}`}>
+      {kind}
+    </span>
+  );
+}
+
 /**
- * プロジェクトの DB のテーブルの一覧。テーブルごとに開閉の矢印と名前を出し、開いたテーブルの列の名前、型、PK と FK の印、NOT NULL を出す。
+ * プロジェクトの DB のテーブルの一覧。テーブルごとに開閉の矢印、名前、列の数を出し、開いたテーブルの列の名前、型、PK と FK の印、NOT NULL を、3 つの欄に揃えて出す。
  * 主キーでも外部キーでもある列には、PK と FK を両方出す。開いたテーブルは名前で覚え、読み直しても開いたままにする。
  */
 export function TableList({
@@ -78,26 +89,31 @@ export function TableList({
                   >
                     {table.name}
                   </button>
+                  <span className="ml-auto shrink-0 pl-2 text-compact text-text-secondary">
+                    {table.columns.length} 列
+                  </span>
                 </div>
                 {isOpen && (
                   <ul
                     aria-label={`${table.name} の列`}
-                    className="flex flex-col gap-1 overflow-x-auto py-1 pl-7"
+                    className="grid grid-cols-[max-content_max-content_1fr] gap-x-2 overflow-x-auto pb-1 pl-7"
                   >
                     {table.columns.map((column) => (
                       <li
-                        className="flex items-center gap-x-1.5 whitespace-nowrap"
+                        className="col-span-3 grid min-h-5.5 grid-cols-subgrid items-center whitespace-nowrap"
                         key={column.name}
                       >
                         <span className="text-text">{column.name}</span>
                         <span className="font-mono text-compact text-text-secondary">
                           {column.type}
                         </span>
-                        {column.primaryKey && <StatusBadge density="compact" label="PK" />}
-                        {column.foreignKey && <StatusBadge density="compact" label="FK" />}
-                        {column.notNull && (
-                          <span className="text-compact text-text-secondary">NOT NULL</span>
-                        )}
+                        <span className="flex items-center gap-1">
+                          {column.primaryKey && <KeyMark kind="PK" />}
+                          {column.foreignKey && <KeyMark kind="FK" />}
+                          {column.notNull && (
+                            <span className="text-compact text-text-secondary">NOT NULL</span>
+                          )}
+                        </span>
                       </li>
                     ))}
                   </ul>

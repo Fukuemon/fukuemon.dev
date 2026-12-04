@@ -55,6 +55,42 @@ describe("TableList", () => {
     expect(container.textContent).not.toContain("テーブルを読めませんでした");
   });
 
+  it("テーブルの名前の右に列の数を出し、開いたテーブルの列ごとに、名前、型、印の 3 つの欄を出す", async () => {
+    const orders: DatabaseSchema = {
+      tables: [
+        {
+          name: "orders",
+          identifier: "orders",
+          columns: [
+            { name: "id", type: "integer", notNull: true, primaryKey: true, foreignKey: false },
+            { name: "user_id", type: "integer", notNull: true, primaryKey: true, foreignKey: true },
+            { name: "note", type: "text", notNull: false, primaryKey: false, foreignKey: false },
+          ],
+          foreignKeys: [],
+        },
+      ],
+    };
+    await act(async () => {
+      root.render(
+        <TableList
+          onPick={() => undefined}
+          onToggle={() => undefined}
+          open={new Set(["orders"])}
+          owner={{}}
+          read={async () => ({ schema: orders })}
+          version={0}
+        />,
+      );
+    });
+    expect(container.querySelector("li > div")?.textContent).toBe("▼orders3 列");
+    const rows = [...container.querySelectorAll('ul[aria-label="orders の列"] > li')];
+    expect(rows.map((row) => [...row.children].map((cell) => cell.textContent))).toStrictEqual([
+      ["id", "integer", "PKNOT NULL"],
+      ["user_id", "integer", "PKFKNOT NULL"],
+      ["note", "text", ""],
+    ]);
+  });
+
   it("前に読めた一覧が無い DB で読むのに失敗したときは、読めなかったことを出す", async () => {
     await mount({}, async () => ({ error: { message: "DB が止まりました" } }));
     expect(container.textContent).toContain("テーブルを読めませんでした");
