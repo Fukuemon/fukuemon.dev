@@ -37,7 +37,7 @@ export default defineConfig({
   },
   integrations: [
     subsetFonts("Zen Old Mincho"),
-    // 等幅の和文は分割を作り直さず、使う字の無い分割の @font-face だけを削除する（packages/ui/DesignDoc.md の文字）
+    // 等幅の和文は分割を作り直さず、使う字の無い分割の @font-face だけを削除する（packages/ui/DesignDoc.md の「書体、色、影、コンポーネントの形」）
     subsetFonts("BIZ UDGothic", { rebuild: false }),
     playgroundIsolationHeaders(),
     react(),
