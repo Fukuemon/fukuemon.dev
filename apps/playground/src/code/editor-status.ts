@@ -1,0 +1,91 @@
+import { indentUnit } from "@codemirror/language";
+import type { EditorState, Extension } from "@codemirror/state";
+import { ViewPlugin } from "@codemirror/view";
+import { createContext } from "react";
+
+/** ステータスバーに出す、エディタで開いているファイルの状態。 */
+export type EditorStatus = { path: string; line: number; column: number; indent: string };
+
+/** エディタの状態をステータスバーへ渡し、開いた直後のフォーカスを 1 度だけ置く入れ物。配置を替えても残すよう、画面に 1 つ持つ。 */
+export type EditorStatusStore = ReturnType<typeof createEditorStatusStore>;
+
+export const EditorStatusContext = createContext<EditorStatusStore | undefined>(undefined);
+
+function indentLabel(unit: string): string {
+  return unit.startsWith("\t") ? "タブ" : `スペース: ${unit.length}`;
+}
+
+function statusOf(path: string, state: EditorState): EditorStatus {
+  const head = state.selection.main.head;
+  const line = state.doc.lineAt(head);
+  return {
+    path,
+    line: line.number,
+    column: head - line.from + 1,
+    indent: indentLabel(state.facet(indentUnit)),
+  };
+}
+
+export function createEditorStatusStore() {
+  let snapshot: EditorStatus | undefined;
+  let opened = false;
+  let lastRuntime: string | undefined;
+  const listeners = new Set<() => void>();
+  const set = (next: EditorStatus | undefined) => {
+    snapshot = next;
+    for (const listener of listeners) listener();
+  };
+
+  /**
+   * 作ったエディタにフォーカスを置くかを決める。ページを開いて最初に作ったエディタには置く。
+   * 実行環境が替わって作り直したときは、フォーカスがどこにも無いとき（前のエディタにあったフォーカスが消えたとき）だけ置き直す。訪問者が実行のボタンなどへ移したフォーカスは動かさない。
+   */
+  const claimFocus = (runtime: string) => {
+    const first = !opened;
+    const runtimeChanged = lastRuntime !== undefined && lastRuntime !== runtime;
+    opened = true;
+    lastRuntime = runtime;
+    if (first) return true;
+    const active = document.activeElement;
+    return runtimeChanged && (active === null || active === document.body);
+  };
+
+  return {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot: () => snapshot,
+    /**
+     * エディタに足す拡張。作ったときとカーソルや中身が動いたときに状態を書き、閉じるときに消す。
+     * runtime は `runtimeKey` の値で、フォーカスを置き直すかを決めるのに使う。
+     */
+    reporter: (path: string, runtime: string): Extension =>
+      ViewPlugin.define((view) => {
+        set(statusOf(path, view.state));
+        const before = { opened, lastRuntime };
+        // constraint: CodeMirror の入力の領域は、描いた後のフレームでフォーカスを受けられる
+        let frame = claimFocus(runtime)
+          ? requestAnimationFrame(() => {
+              frame = undefined;
+              view.focus();
+            })
+          : undefined;
+        return {
+          update: (update) => {
+            if (update.selectionSet || update.docChanged) set(statusOf(path, update.state));
+          },
+          destroy: () => {
+            // フォーカスを置く前に閉じたとき（StrictMode の作り直しを含む）は、次に作るエディタが置けるよう戻す
+            if (frame !== undefined) {
+              cancelAnimationFrame(frame);
+              ({ opened, lastRuntime } = before);
+            }
+            if (snapshot?.path === path) set(undefined);
+          },
+        };
+      }),
+  };
+}
