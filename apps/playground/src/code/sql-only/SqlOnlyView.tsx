@@ -1,26 +1,36 @@
-import { Notice } from "@fukuemon/ui";
+import { type ActionMenuItem, Button, HelpButton, Notice } from "@fukuemon/ui";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useLayoutMode } from "../../layout/useLayoutMode";
 import { SqlConsole } from "../../sql-console/SqlConsole";
-import { SQL_ONLY_TRANSACTION_HINT, SQL_STOPPED_HINT } from "../messages";
+import {
+  SQL_ONLY_TRANSACTION_HINT,
+  SQL_SAVE_HELP_LINES,
+  SQL_STOPPED_HINT,
+  saveStatusLabel,
+} from "../messages";
+import { BAND_CLASS, MenuWithHelp, SaveHelpLines } from "../Toolbar";
 import { progressLabel } from "./progress";
-import { SqlResetControl } from "./SqlResetControl";
+import { useSqlReset } from "./SqlResetControl";
 import type { SqlSession } from "./session";
 
 /**
  * Node の実行環境を起動しないときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
  * 開いた直後は、SQL の入力欄にフォーカスを置く。
+ * 埋め込まないときは、ページのヘッダにプロジェクトの名前、「初期の状態に戻す」、保存の状態を置き、狭い配置では「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
+ * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置き、保存できないことを SQL の入力欄の上の知らせで出す。
  */
 export function SqlOnlyView({
   session,
   embedded,
   title,
+  projectName,
   nodeDatabase,
 }: {
   session: SqlSession;
   embedded: boolean;
   title?: ReactNode;
+  projectName: string;
   /**
    * DB を使う node のプロジェクトの DB を開くときに true にする。DB は IndexedDB に残るので、止まったときは開き直し、
    * 開いたままのトランザクションの案内を出す。
@@ -39,6 +49,11 @@ export function SqlOnlyView({
     session.saveFailed.getSnapshot,
   );
   const [resetFailed, setResetFailed] = useState(false);
+  const reset = useSqlReset({
+    session,
+    onReset: () => runRef.current?.focus(),
+    onResult: setResetFailed,
+  });
 
   useEffect(() => {
     void session.load();
@@ -52,6 +67,19 @@ export function SqlOnlyView({
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  const narrow = mode !== "wide";
+  const resetButton = (focusAfterReset: boolean) => (
+    <Button
+      data-testid="playground-code-reset"
+      disabled={running}
+      onClick={() => reset.open(focusAfterReset)}
+      size="XS"
+      variant="secondary"
+    >
+      初期の状態に戻す
+    </Button>
+  );
+
   return (
     <div
       className={
@@ -59,14 +87,41 @@ export function SqlOnlyView({
       }
       ref={rootRef}
     >
-      {title}
-      {session.canSave && saveFailed && (
+      {embedded ? (
+        title
+      ) : (
+        <SqlHeader
+          narrow={narrow}
+          projectName={projectName}
+          reset={
+            reset.visible && {
+              button: resetButton(true),
+              menuItem: {
+                id: "reset",
+                label: "初期の状態に戻す",
+                onSelect: () => reset.open(false),
+                isDanger: true,
+                isDisabled: running,
+                testId: "playground-code-menu-reset",
+              },
+            }
+          }
+          saveLabel={saveStatusLabel({
+            canSave: session.canSave,
+            installing: false,
+            overLimit: false,
+            saveFailed,
+          })}
+          title={title}
+        />
+      )}
+      {embedded && session.canSave && saveFailed && (
         <Notice isAlert title="SQL を保存できませんでした" tone="warning">
           ブラウザの保存の容量が足りないか、保存できない状態です。次に SQL
           を変えたときに、もう一度保存します。
         </Notice>
       )}
-      {!session.canSave && (
+      {embedded && !session.canSave && (
         <Notice title="SQL を保存できません" tone="warning">
           このブラウザでは IndexedDB を使えないので、ページを閉じると変えた SQL が消えます。
         </Notice>
@@ -78,14 +133,7 @@ export function SqlOnlyView({
       )}
       <SqlConsole
         embedded={embedded}
-        actions={
-          <SqlResetControl
-            disabled={running}
-            onReset={() => runRef.current?.focus()}
-            onResult={setResetFailed}
-            session={session}
-          />
-        }
+        actions={embedded && reset.visible && <div className="ml-auto">{resetButton(true)}</div>}
         onChange={session.setQuery}
         onRun={session.execute}
         progress={progressLabel(phase, running)}
@@ -100,6 +148,63 @@ export function SqlOnlyView({
         {...(nodeDatabase && { transactionHint: SQL_ONLY_TRANSACTION_HINT })}
         value={query}
       />
+      {reset.dialog}
     </div>
+  );
+}
+
+/**
+ * 埋め込まない SQL だけの画面のページのヘッダ。広い配置では、題、プロジェクトの名前、「初期の状態に戻す」、保存の状態、保存の状態のヘルプを並べる。
+ * 狭い配置では 1 段に収め、「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
+ */
+function SqlHeader({
+  title,
+  projectName,
+  saveLabel,
+  reset,
+  narrow,
+}: {
+  title?: ReactNode;
+  projectName: string;
+  saveLabel: string;
+  reset: false | { button: ReactNode; menuItem: ActionMenuItem };
+  narrow: boolean;
+}) {
+  const band = BAND_CLASS.narrow;
+  return (
+    <header
+      className={narrow ? band.header : "flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2"}
+    >
+      {title}
+      <span
+        className={narrow ? band.name : "min-w-0 truncate text-body-compact text-text-secondary"}
+      >
+        {projectName}
+      </span>
+      {!narrow && reset && reset.button}
+      <div className="ml-auto flex shrink-0 items-center gap-3">
+        <output
+          className="text-body-compact whitespace-nowrap text-text-secondary"
+          data-testid="playground-code-save-status"
+        >
+          {saveLabel}
+        </output>
+        {narrow ? (
+          <MenuWithHelp
+            hasHelp
+            helpLines={SQL_SAVE_HELP_LINES}
+            items={reset ? [reset.menuItem] : []}
+          />
+        ) : (
+          <HelpButton
+            density="compact"
+            label="保存の状態について"
+            testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
+          >
+            <SaveHelpLines lines={SQL_SAVE_HELP_LINES} />
+          </HelpButton>
+        )}
+      </div>
+    </header>
   );
 }

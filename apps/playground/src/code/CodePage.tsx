@@ -476,6 +476,7 @@ function CodeMain({
 }
 
 function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
+  const mode = useLayoutMode();
   switch (load.kind) {
     case "failed":
       return (
@@ -489,7 +490,8 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
           <SqlOnlyView
             embedded={embedded}
             session={load.session}
-            title={!embedded && title}
+            title={!embedded && (mode === "wide" ? title : srTitle)}
+            projectName={load.projectName}
             nodeDatabase={load.nodeDatabase}
           />
         </CodeMain>

@@ -8,7 +8,7 @@ import {
   createProjectLoader,
 } from "../project/project";
 import { createWorkspace } from "../workspace/workspace";
-import { SQL_PANE_QUERY } from "./messages";
+import { SQL_PANE_QUERY, projectName } from "./messages";
 import { type Panes, type RuntimeSelection, panesFor, parseRuntimes, usesNode } from "./runtimes";
 import { type NodeSession, createNodeSessionOpener, databaseStorageName } from "./session";
 import {
@@ -22,7 +22,13 @@ import { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 /** 画面を開いた結果。node は Node の実行環境のペインを、sql は SQL のパネルだけを出す。 */
 export type ScreenLoad =
   | { kind: "node"; session: NodeSession; panes: Panes; selection: RuntimeSelection }
-  | { kind: "sql"; session: SqlSession; selection: RuntimeSelection; nodeDatabase: boolean }
+  | {
+      kind: "sql";
+      session: SqlSession;
+      selection: RuntimeSelection;
+      nodeDatabase: boolean;
+      projectName: string;
+    }
   | LoadFailed;
 
 /** `project` が無いときのデフォルトのプロジェクト。Node の実行環境を起動するときは Node の、ほかは SQL のものにする。 */
@@ -123,12 +129,24 @@ export function createScreenOpener({
     const result = await sql(search);
     if (result.kind === "failed") return result;
     const selection = parseRuntimes(search);
-    return { kind: "sql", session: result.session, selection, nodeDatabase: false } as const;
+    return {
+      kind: "sql",
+      session: result.session,
+      selection,
+      nodeDatabase: false,
+      projectName: projectName(load.embedId),
+    } as const;
   };
 
   const openNodeDatabaseScreen = async (search: string, load: Opened<"node">) => {
     const session = await openNodeDatabaseSql(sqlOfNode(load));
-    return { kind: "sql", session, selection: parseRuntimes(search), nodeDatabase: true } as const;
+    return {
+      kind: "sql",
+      session,
+      selection: parseRuntimes(search),
+      nodeDatabase: true,
+      projectName: projectName(load.embedId),
+    } as const;
   };
 
   const open = async (search: string): Promise<ScreenLoad> => {

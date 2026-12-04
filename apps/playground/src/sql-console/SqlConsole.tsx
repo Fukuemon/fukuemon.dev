@@ -122,7 +122,7 @@ export function SqlConsole({
     </EditorFrame>
   );
   const runRow = (
-    <div className={`flex shrink-0 flex-wrap items-center ${gap}`}>
+    <div className="flex shrink-0 flex-wrap items-center gap-3">
       <Button
         data-testid="playground-code-sql-run"
         isLoading={running}
