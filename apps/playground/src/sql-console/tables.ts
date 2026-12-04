@@ -22,24 +22,42 @@ export function nextSchemaState(previous: SchemaState, response: SchemaResponse)
   return previous.kind === "loaded" ? previous : { kind: "failed" };
 }
 
+const schemas = new WeakMap<object, SchemaState>();
+
+/** owner ごとに覚えた一覧の状態。まだ読んでいないときは loading を返す。 */
+export function rememberedSchema(owner: object): SchemaState {
+  return schemas.get(owner) ?? { kind: "loading" };
+}
+
+/** 読み終えた結果を owner ごとに覚え、次の一覧の状態を返す。 */
+export function rememberSchema(owner: object, response: SchemaResponse): SchemaState {
+  const next = nextSchemaState(rememberedSchema(owner), response);
+  schemas.set(owner, next);
+  return next;
+}
+
 /**
  * DB のスキーマを読み、version が変わるたびに読み直す。読み直している間と読めなかったときは、前に読めたスキーマを残す。
  * 前のスキーマが無いときは、読む間を loading、読めなかったときを failed にする。後から始めた読み込みの結果だけを使う。
+ * 読んだ結果は owner（DB か、SQL だけの画面の session）ごとにコンポーネントの外で覚え、一覧を閉じるか配置が替わって作り直しても残す。
  */
-export function useSchema(read: () => Promise<SchemaResponse>, version: number): SchemaState {
-  const [state, setState] = useState<SchemaState>({ kind: "loading" });
+export function useSchema(
+  read: () => Promise<SchemaResponse>,
+  version: number,
+  owner: object,
+): SchemaState {
+  const [state, setState] = useState<SchemaState>(() => rememberedSchema(owner));
   useEffect(() => {
     let current = true;
     void read()
       .catch((error: unknown): SchemaResponse => ({ error: { message: String(error) } }))
       .then((response) => {
-        if (!current) return;
-        setState((previous) => nextSchemaState(previous, response));
+        if (current) setState(rememberSchema(owner, response));
       });
     return () => {
       current = false;
     };
-  }, [read, version]);
+  }, [read, version, owner]);
   return state;
 }
 

@@ -12,6 +12,7 @@ export function TableList({
   read,
   version,
   onPick,
+  owner,
   heading = false,
   open,
   onToggle,
@@ -20,6 +21,8 @@ export function TableList({
   read: () => Promise<SchemaResponse>;
   /** SQL を実行するか、DB を初期の状態に戻すたびに増える数。 */
   version: number;
+  /** 読んだ一覧を覚える単位。一覧を閉じても、前に読めた一覧を残すのに使う。 */
+  owner: object;
   /** テーブルの名前を押したときに呼ぶ。 */
   onPick: (table: SchemaTable) => void;
   /** 一覧の上に「テーブル」の見出しを出す。広い配置で、左の列に置くときに使う。 */
@@ -28,7 +31,7 @@ export function TableList({
   open: ReadonlySet<string>;
   onToggle: (name: string) => void;
 }) {
-  const state = useSchema(read, version);
+  const state = useSchema(read, version, owner);
 
   const hintId = useId();
 

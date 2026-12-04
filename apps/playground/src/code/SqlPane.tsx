@@ -96,6 +96,7 @@ function SqlPaneConsole({
       }}
       onToggle={toggleTable}
       open={openTables}
+      owner={database}
       read={read}
       version={runs + resets}
     />

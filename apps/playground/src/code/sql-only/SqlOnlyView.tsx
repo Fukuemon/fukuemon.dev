@@ -126,6 +126,7 @@ export function SqlOnlyView({
       }}
       onToggle={toggleTable}
       open={openTables}
+      owner={session}
       read={session.readSchema}
       version={databaseVersion}
     />
