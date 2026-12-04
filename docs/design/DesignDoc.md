@@ -245,7 +245,8 @@ URL の規約は [context/codebase.md](../../context/codebase.md#url) にある�
 
 packages/ui の ADR-0004: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](../../packages/ui/adr/0004-radius-shadow-and-stitch.md)
 
-動きを付ける操作、長さ、付けない所と、OS で動きを減らす設定にした訪問者への止め方と、動きの時間と緩急のユーティリティは、[デザインシステム（packages/ui）の Design Doc の「動き」](../../packages/ui/DesignDoc.md#動き) にある。
+動きの長さと付けない所は [デザインシステム（packages/ui）の Design Doc の「動き」](../../packages/ui/DesignDoc.md#動き) にある。  
+動きを付ける操作、動きの時間と緩急のユーティリティ、OS で動きを減らす設定にした訪問者への止め方は [デザインシステムのトークンの文書](../../packages/ui/design/tokens.md#レイアウト区切り重なり動き) にある。
 
 ### 配信
 

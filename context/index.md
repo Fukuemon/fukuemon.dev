@@ -29,4 +29,4 @@
 - [共有の設定（packages/config）](../packages/config/DesignDoc.md) — workspace の package が extends する tsconfig を 1 か所に置くパッケージの目的、範囲、使う側との関係、制約
 - [E2E の共有の層（packages/e2e）](../packages/e2e/DesignDoc.md) — アプリの E2E が共有する Playwright の設定の関数、字幕の関数、E2E の lint の規則を持つパッケージの目的、範囲、使う側との関係、制約
 - [挿絵](../packages/ui/src/art/DesignDoc.md) — 挿絵を置く場所、版画風の図柄の生成器から ArtBand までの構成、色と動きと読み上げの制約
-- [デザインシステム（packages/ui）](../packages/ui/DesignDoc.md) — 自前の値のトークンの層とテーマ、コードと HTTP の流れの色、Base と Case のコンポーネントの範囲、Storybook のカタログ、DADS から外れる点
+- [デザインシステム（packages/ui）](../packages/ui/DesignDoc.md) — トークンとコンポーネントのパッケージの目的、範囲、トークンの層とコードの色の生成の流れ、コンポーネントの置き場、フォーカスの表示と動きの制約、コードと HTTP の流れとコンソールの色

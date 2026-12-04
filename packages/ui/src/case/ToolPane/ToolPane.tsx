@@ -7,7 +7,7 @@ import { Notice } from "../../base/Notice/Notice";
 /**
  * 領域の中身の状態。loading と error の間は、中身の代わりに待ちの印か誤りの知らせを出す。
  * pending の間は、題だけを出し、操作、題の下の帯（toolbar）、中身、下の帯（footer）を出さない。待ちの印は画面全体の `PageLoading` に任せる。
- * 画面の全ての領域が同じ処理を待つときに使う（packages/ui/DesignDoc.md の「画面ごとのコンポーネント」）。
+ * 画面の全ての領域が同じ処理を待つときに使う（packages/ui/DesignDoc.md の「規則の文書に無い理由」）。
  */
 export type ToolPaneState =
   | { kind: "ready" }
