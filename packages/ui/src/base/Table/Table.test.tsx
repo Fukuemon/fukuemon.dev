@@ -90,14 +90,14 @@ describe("Table", () => {
       expect(screen.getByRole("table").getBoundingClientRect().width).toBeLessThan(800);
     });
 
-    it("セルを縦と横の罫で区切り、列の見出しのセルの下の罫を文字の色にする", () => {
+    it("セルを縦と横の罫で区切り、列の見出しのセルは、下の罫を文字の色にして面を塗る", () => {
       render(<Grid />);
       const cell = getComputedStyle(screen.getByRole("cell", { name: "pen" }));
       expect(cell.borderRightWidth).toBe("1px");
       expect(cell.borderBottomWidth).toBe("1px");
       const header = getComputedStyle(screen.getByRole("columnheader", { name: "name" }));
       expect(header.borderBottomColor).not.toBe(cell.borderBottomColor);
-      expect(header.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+      expect(header.backgroundColor).not.toBe(cell.backgroundColor);
     });
 
     it("ポインタを載せた行のセルを、列の見出しと同じ面にする", async () => {
