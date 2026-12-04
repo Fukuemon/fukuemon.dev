@@ -14,8 +14,12 @@ test.describe("サイトのヘッダー", () => {
     }) => {
       await page.goto("/articles");
       await expect(menuButton(page)).toBeVisible();
-      const box = (await menuButton(page).boundingBox())!;
-      expect(box.width >= 44 && box.height >= 44).toBe(true);
+      await expect
+        .poll(async () => {
+          const box = await menuButton(page).boundingBox();
+          return box !== null && box.width >= 44 && box.height >= 44;
+        })
+        .toBe(true);
       await expect(articlesNavLink(page)).toBeHidden();
       await expect(playgroundNavLink(page)).toBeHidden();
     });
@@ -30,12 +34,15 @@ test.describe("サイトのヘッダー", () => {
       await expect(page).toHaveURL(/\/playground\/?$/);
     });
 
-    test("メニューが開いているときに Esc を押した場合、メニューが閉じ、ボタンにフォーカスが戻ること", async ({
+    test("キーボードで開いたメニューのリンクで Esc を押した場合、メニューが閉じ、ボタンにフォーカスが戻ること", async ({
       page,
     }) => {
       await page.goto("/articles");
-      await menuButton(page).click();
+      await menuButton(page).focus();
+      await page.keyboard.press("Enter");
       await expect(playgroundNavLink(page)).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(articlesNavLink(page)).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(playgroundNavLink(page)).toBeHidden();
       await expect(menuButton(page)).toBeFocused();
@@ -71,10 +78,18 @@ test.describe("サイトのヘッダー", () => {
       await expect(menuButton(page)).toBeHidden();
       await expect(articlesNavLink(page)).toBeVisible();
       await expect(playgroundNavLink(page)).toBeVisible();
-      const articles = (await articlesNavLink(page).boundingBox())!;
-      const playground = (await playgroundNavLink(page).boundingBox())!;
-      expect(playground.y).toBe(articles.y);
-      expect(playground.x).toBeGreaterThan(articles.x);
+      await expect
+        .poll(async () => {
+          const articles = await articlesNavLink(page).boundingBox();
+          const playground = await playgroundNavLink(page).boundingBox();
+          return (
+            articles !== null &&
+            playground !== null &&
+            playground.y === articles.y &&
+            playground.x > articles.x
+          );
+        })
+        .toBe(true);
     });
   });
 });
