@@ -42,29 +42,55 @@ describe("PreviewFrame", () => {
     expect(field).toHaveValue("localhost:3000/");
   });
 
-  it("Escape キーとフォーカスが外れたときは、打ちかけの文字を捨てて url を出し直し、onNavigate を呼ばない", async () => {
+  it("Escape キーで、打ちかけの文字を捨てて url を出し直し、onNavigate を呼ばない", async () => {
     render(<Default />);
     const field = screen.getByRole("textbox", { name: "プレビューの URL" });
     await userEvent.type(field, "a");
     await userEvent.keyboard("{Escape}");
     expect(field).toHaveValue("localhost:3000/");
-    await userEvent.type(field, "b");
-    await userEvent.click(document.body);
-    expect(field).toHaveValue("localhost:3000/");
     expect(Default.args.onNavigate).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["isComposing", { isComposing: true }],
-    ["keyCode 229", { keyCode: 229 }],
-  ])("IME の変換を確定する Enter（%s）では、onNavigate を呼ばない", async (_, init) => {
+    ["再読み込み", "onReload"],
+    ["別のタブで開く", "onOpenTab"],
+  ] as const)(
+    "打ちかけのまま「%s」を押すと、欄に url を出し直し、%s だけを呼ぶ",
+    async (name, handler) => {
+      render(<Default />);
+      const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+      await userEvent.type(field, "b");
+      await userEvent.click(screen.getByRole("button", { name }));
+      expect(field).toHaveValue("localhost:3000/");
+      expect(Default.args[handler]).toHaveBeenCalledOnce();
+      expect(Default.args.onNavigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ウィンドウを切り替えて欄にフォーカスが残るときは、打ちかけの文字を残す", async () => {
     render(<Default />);
     const field = screen.getByRole("textbox", { name: "プレビューの URL" });
-    await userEvent.type(field, "a");
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init }));
-    expect(Default.args.onNavigate).not.toHaveBeenCalled();
-    expect(field).toHaveValue("localhost:3000/a");
+    await userEvent.type(field, "c");
+    field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("localhost:3000/c");
   });
+
+  it.each([
+    ["Enter", "isComposing", { isComposing: true }],
+    ["Enter", "keyCode 229", { keyCode: 229 }],
+    ["Escape", "isComposing", { isComposing: true }],
+  ])(
+    "IME の変換中の %s（%s）では、onNavigate を呼ばず、打ちかけの文字を残す",
+    async (key, _, init) => {
+      render(<Default />);
+      const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+      await userEvent.type(field, "a");
+      field.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init }));
+      expect(Default.args.onNavigate).not.toHaveBeenCalled();
+      expect(field).toHaveValue("localhost:3000/a");
+    },
+  );
 
   it("別のタブで開くボタンは、説明を持ち、押すと onOpenTab を呼ぶ", async () => {
     render(<Default />);

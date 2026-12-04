@@ -12,7 +12,7 @@ export type PreviewFrameProps = {
   onReload?: () => void;
   /**
    * 渡すと、欄を書き換えられるようにし、Enter キーで欄の文字を渡して呼ぶ。
-   * 呼んだ後は、開けたかどうかにかかわらず、欄に `url` を出し直す。Escape キーとフォーカスが外れたときも、打ちかけの文字を捨てて `url` を出し直す。欄と開いているページが食い違わないためである。
+   * 呼んだ後は、開けたかどうかにかかわらず、欄に `url` を出し直す。Escape キーと、ページの中でフォーカスが欄から外れたときも、打ちかけの文字を捨てて `url` を出し直す。欄と開いているページが食い違わないためである。
    */
   onNavigate?: (input: string) => void;
   /** 渡すと、別のタブで開くボタンを出す。 */
@@ -74,7 +74,10 @@ export function PreviewFrame({
               density="compact"
               isLabelHidden
               label="プレビューの URL"
-              onBlur={() => setDraft(undefined)}
+              onBlur={(event) => {
+                // constraint: ウィンドウを切り替えても blur が届く。そのときは欄にフォーカスが残るので、打ちかけを捨てない
+                if (event.currentTarget !== document.activeElement) setDraft(undefined);
+              }}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
                 // constraint: IME の変換を確定する Enter では開かない。Safari は変換を確定する Enter を、isComposing を外し keyCode を 229 にして送る
