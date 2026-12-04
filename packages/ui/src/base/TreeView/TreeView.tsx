@@ -98,6 +98,10 @@ export type TreeViewProps = {
    * 渡すと、その項目が木に出たときに、祖先の枝を開き、フォーカスをその項目へ移す。欄を使わない操作（項目を移す操作）の後に、移した項目へ移るときに使う。
    * 同じ値では 1 度だけ移す。移る前にフォーカスがほかの要素へ移っても、項目が出たら移す。
    */
+  /**
+   * 渡すと、false を返す枝（根は undefined）を、ドラッグ＆ドロップの落とす先にしない。その枝の上では、行を塗らず、開かず、落としても onDropItem を呼ばない。
+   */
+  canDropOn?: (targetId: string | undefined) => boolean;
   revealId?: string;
   /** revealId の項目へフォーカスを移した後に呼ぶ。呼ぶ側は revealId を undefined に戻す。戻すと、同じ id をもう一度渡したときにも移る。 */
   onRevealed?: (id: string) => void;
@@ -179,6 +183,7 @@ export function TreeView({
   onDropItem,
   revealId,
   onRevealed,
+  canDropOn,
 }: TreeViewProps) {
   const isCompact = density === "compact";
   const isBodyCompact = isCompact && textSize === "body-compact";
@@ -333,6 +338,13 @@ export function TreeView({
   /** 行か木の空いた所の上でドラッグしているときの、落とす先を決める。閉じた枝の上で止まったら、開くまでの時を測る。 */
   const dragOver = (event: DragEvent, target: DropTarget, branchToOpen?: string) => {
     if (!onDropItem || !isTreeDrag(event)) return;
+    if (canDropOn?.(target.id) === false) {
+      // 根の dragover へ伝えず、落とせない印のままにする
+      event.stopPropagation();
+      clearOpenTimer();
+      if (dropTarget !== undefined) setDropTarget(undefined);
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = "move";
@@ -351,6 +363,11 @@ export function TreeView({
 
   const drop = (event: DragEvent, targetId: string | undefined) => {
     if (!onDropItem || !isTreeDrag(event)) return;
+    if (canDropOn?.(targetId) === false) {
+      event.stopPropagation();
+      endDrag();
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     const id = dragging.current ?? event.dataTransfer.getData(DRAG_TYPE);

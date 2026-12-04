@@ -38,6 +38,11 @@ export type FileTreeProps = {
    * 受け入れたときは、移した項目の新しい id を返す。FileTree は、その項目が木に出たら、移す先を開いてフォーカスを移す。
    */
   onMove?: (id: string, parentId: string | undefined) => FileTreeOutcome;
+  /**
+   * 渡すと、false を返すディレクトリとその下を、移す先にしない。移す先を選ぶダイアログの木に出さず、ドラッグ＆ドロップでは落とす先にしない。
+   * 呼ぶ側が中身を一覧に出さないディレクトリ（node_modules）に使う。
+   */
+  canMoveInto?: (directoryId: string) => boolean;
   /** 渡すと、選んだ項目の操作のメニューに、削除を足し、木の項目の Delete のキーでも呼ぶ。確認は呼ぶ側が行う。 */
   onDelete?: (id: string) => void;
   /** 渡すと、木の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
@@ -106,13 +111,16 @@ const ROOT_NODE: TreeNode = {
 
 const isWithin = (id: string, base: string) => id === base || id.startsWith(`${base}/`);
 
-const directoriesOf = (nodes: readonly TreeNode[]): TreeNode[] =>
+const directoriesOf = (
+  nodes: readonly TreeNode[],
+  canMoveInto: (id: string) => boolean,
+): TreeNode[] =>
   nodes
-    .filter((node) => node.children !== undefined)
+    .filter((node) => node.children !== undefined && canMoveInto(node.id))
     .map((node) => ({
       id: node.id,
       label: node.label,
-      children: directoriesOf(node.children ?? []),
+      children: directoriesOf(node.children ?? [], canMoveInto),
     }));
 
 /**
@@ -143,6 +151,7 @@ type MoveDialogProps = {
   item: TreeNode;
   items: readonly TreeNode[];
   initialParentId: string | undefined;
+  canMoveInto: (directoryId: string) => boolean;
   /** 選んだ先へ移す。断られたときは理由の文を返す。 */
   onMove: (parentId: string | undefined) => string | undefined | Promise<string | undefined>;
   onClose: () => void;
@@ -152,14 +161,21 @@ type MoveDialogProps = {
  * 移す先のディレクトリを選ぶダイアログ。ディレクトリだけの木の先頭に、根の行を置く。初めは、項目のいまの親を選ぶ。
  * 「移動する」を押すと移し、断られたときは、木の下に理由を出してダイアログを開いたままにする。
  */
-function MoveDialog({ item, items, initialParentId, onMove, onClose }: MoveDialogProps) {
+function MoveDialog({
+  item,
+  items,
+  initialParentId,
+  canMoveInto,
+  onMove,
+  onClose,
+}: MoveDialogProps) {
   const [target, setTarget] = useState(initialParentId ?? ROOT_ID);
   // 選んだディレクトリが、開いている間に木から消えたら、根を選び直す
   if (target !== ROOT_ID && find(items, target)?.node.children === undefined) setTarget(ROOT_ID);
   const [error, setError] = useState<string>();
   const [isBusy, setBusy] = useState(false);
   const errorId = useId();
-  const tree: TreeNode[] = [ROOT_NODE, ...directoriesOf(items)];
+  const tree: TreeNode[] = [ROOT_NODE, ...directoriesOf(items, canMoveInto)];
 
   const confirm = () => {
     if (isBusy) return;
@@ -375,6 +391,7 @@ export function FileTree({
   onCreateDirectory,
   onRename,
   onMove,
+  canMoveInto = () => true,
   onDelete,
   state,
   sidebar = false,
@@ -424,6 +441,7 @@ export function FileTree({
     id: string,
     parentId: string | undefined,
   ): string | undefined | Promise<string | undefined> => {
+    if (parentId !== undefined && !canMoveInto(parentId)) return undefined;
     const problem = moveProblemOf(items, id, parentId);
     if (problem === null) return undefined;
     if (problem !== undefined) return problem;
@@ -609,6 +627,7 @@ export function FileTree({
           items={withIcons(items)}
           label={title}
           onRequestDelete={onDelete}
+          canDropOn={(target) => target === undefined || canMoveInto(target)}
           onDropItem={onMove && drop}
           onRequestRename={onRename ? startRename : undefined}
           onSelect={onSelect}
@@ -628,6 +647,7 @@ export function FileTree({
           initialParentId={movingItem.parent?.id}
           item={movingItem.node}
           items={items}
+          canMoveInto={canMoveInto}
           onClose={() => setMoving(undefined)}
           onMove={(parentId) => {
             const outcome = move(movingItem.node.id, parentId);
