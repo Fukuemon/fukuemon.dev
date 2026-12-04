@@ -17,6 +17,12 @@ export type LogTerminal = {
 const dim = (text: string) => `\u001B[2m${text}\u001B[0m\r\n`;
 const red = (text: string) => `\u001B[31m${text}\u001B[0m\r\n`;
 
+// constraint: シェルのプロンプトの後のように行の途中なら、改行してから足す。足さないと、プロンプトと同じ行に付く
+const appendLine = (output: LogState["output"], line: string) => {
+  const text = output.read();
+  output.append(text === "" || text.endsWith("\n") ? line : `\r\n${line}`);
+};
+
 type LogState = {
   output: ReturnType<typeof createOutputLog>;
   running: Set<ProcessHandle>;
@@ -30,7 +36,7 @@ type LogState = {
  */
 function follow(state: LogState, handle: ProcessHandle, command?: string) {
   const { output } = state;
-  if (command !== undefined) output.append(dim(`$ ${command}`));
+  if (command !== undefined) appendLine(output, dim(`$ ${command}`));
   const before = handle.output.read();
   if (before !== "") output.append(before);
   const unsubscribe = handle.output.subscribe(output.append);
@@ -40,7 +46,7 @@ function follow(state: LogState, handle: ProcessHandle, command?: string) {
     unsubscribe();
     state.running.delete(handle);
     if (code === 0 || command === undefined || state.stopping.has(handle)) return;
-    output.append(red(commandFailedLine(command, code)));
+    appendLine(output, red(commandFailedLine(command, code)));
   });
 }
 
@@ -55,9 +61,18 @@ export function createLogTerminal() {
     stopping: new WeakSet(),
   };
   let shell: ProcessHandle | undefined;
+  let shellShown = false;
   const terminal: LogTerminal = {
     output: { read: state.output.read, subscribe: state.output.subscribe },
-    write: (data) => shell?.write(data),
+    write: (data) => {
+      if (!shell) return;
+      // constraint: 起動の直後のプロンプトは npm の出力の間に挟まるので、訪問者が初めて入力したときから出す
+      if (!shellShown) {
+        shellShown = true;
+        follow(state, shell);
+      }
+      shell.write(data);
+    },
     resize: (size) => {
       state.size = size;
       for (const handle of state.running) handle.resize(size);
@@ -66,10 +81,11 @@ export function createLogTerminal() {
   return {
     terminal,
     attach: (handle: ProcessHandle, command: string) => follow(state, handle, command),
-    /** 入力を送るシェル。シェルの出力も、ほかのプロセスと同じく足す。 */
+    /** 入力を送るシェル。シェルの出力は、訪問者が初めて入力したときから足す。 */
     attachShell: (handle: ProcessHandle) => {
       shell = handle;
-      follow(state, handle);
+      state.running.add(handle);
+      if (state.size) handle.resize(state.size);
     },
     /** 「実行」の押し直しで止める。止めたことによる終了は、失敗の行にしない。 */
     stop: (handle: ProcessHandle) => {

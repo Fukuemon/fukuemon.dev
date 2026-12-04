@@ -1886,22 +1886,39 @@ describe("ログの端末", () => {
     expect(latest().handles[0]?.write).toHaveBeenCalledWith("ls\r");
   });
 
-  it("シェル、npm install、起動のコマンドの出力を出た順に並べ、コマンドの行を薄い色で足す", async () => {
+  it("起動のコマンドの出力を出た順に並べ、コマンドの行を薄い色で足し、シェルの出力は初めて入力したときから足す", async () => {
     const { session, log, latest } = setup();
     await settle(session);
-    const [shell, install, auth] = latest().handles;
-    shell?.output.append("$ ");
+    const [shell, , auth] = latest().handles;
+    shell?.output.append("prompt> ");
     auth?.output.append("listening\r\n");
-    install?.output.append("late\r\n");
-    expect((await log()).output.read()).toBe(
-      [
+    const terminal = await log();
+    const beforeInput = terminal.output.read();
+    terminal.write("l");
+    shell?.output.append("l");
+    expect({
+      beforeInput,
+      afterInput: terminal.output.read().slice(beforeInput.length),
+    }).toStrictEqual({
+      beforeInput: [
         `${DIM}$ npm install${RESET}\r\n`,
         `${DIM}$ node auth.js${RESET}\r\n`,
         `${DIM}$ node client.js${RESET}\r\n`,
-        "$ ",
         "listening\r\n",
       ].join(""),
-    );
+      afterInput: "prompt> l",
+    });
+  });
+
+  it("行の途中でコマンドを起動したときは、改行してからコマンドの行を足す", async () => {
+    const { session, log, latest } = setup();
+    await settle(session);
+    latest().handles[0]?.output.append("prompt> ");
+    const terminal = await log();
+    terminal.write("x");
+    await session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(terminal.output.read()).toContain(`prompt> \r\n${DIM}\$ node auth.js${RESET}`);
   });
 
   it("npm install が 0 でない終了コードで終わると、赤い行を足す", async () => {
