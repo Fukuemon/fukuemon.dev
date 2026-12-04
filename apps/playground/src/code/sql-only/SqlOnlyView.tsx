@@ -176,7 +176,7 @@ function SqlHeader({
       className={
         // band.header の px-3 を使わないのは、ページの p-1.5 と重なって画面の端から 18px になるため。6px にして 12px にそろえる（apps/playground の ADR-0011）
         narrow
-          ? "flex min-h-11 items-center gap-3 px-1.5"
+          ? "flex min-h-11 items-center gap-2 px-1.5"
           : "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2"
       }
     >
@@ -188,7 +188,7 @@ function SqlHeader({
         {projectName}
       </span>
       {!narrow && reset && reset.button}
-      <div className="ml-auto flex shrink-0 items-center gap-3">
+      <div className={narrow ? band.actions : BAND_CLASS.wide.actions}>
         <output
           className="text-body-compact whitespace-nowrap text-text-secondary"
           data-testid="playground-code-save-status"

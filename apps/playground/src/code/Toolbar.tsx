@@ -65,8 +65,9 @@ const useStore = <T,>(store: Store<T>) =>
 export const BAND_CLASS = {
   narrow: {
     root: "flex flex-col gap-2",
-    header: "flex min-h-11 items-center gap-3 px-3",
+    header: "flex min-h-11 items-center gap-2 px-3",
     name: "min-w-0 truncate text-label-compact font-semibold text-text",
+    actions: "ml-auto flex shrink-0 items-center gap-2",
     notices: "flex flex-col gap-2 px-1 empty:hidden",
   },
   wide: {
@@ -74,6 +75,7 @@ export const BAND_CLASS = {
     header:
       "flex min-h-pane-band flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface-pane px-3 py-1",
     name: "min-w-0 truncate text-body-compact text-text-secondary",
+    actions: "ml-auto flex shrink-0 items-center gap-3",
     notices: "flex flex-col gap-2 border-b border-border bg-surface-pane px-3 py-2 empty:hidden",
   },
 } as const;
@@ -183,7 +185,7 @@ export function Toolbar({
             初期の状態に戻す
           </Button>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-3">
+        <div className={band.actions}>
           {!bootFailed && (
             <span className="flex items-center gap-3">
               <output
