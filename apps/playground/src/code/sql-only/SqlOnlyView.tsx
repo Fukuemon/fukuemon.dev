@@ -9,7 +9,7 @@ import {
   SQL_STOPPED_HINT,
   saveStatusLabel,
 } from "../messages";
-import { BAND_CLASS, MenuWithHelp, SaveHelpLines } from "../Toolbar";
+import { BAND_CLASS, ListBackLink, MenuWithHelp, SaveHelpLines, listMenuItem } from "../Toolbar";
 import { progressLabel } from "./progress";
 import { useSqlReset } from "./SqlResetControl";
 import type { SqlSession } from "./session";
@@ -175,6 +175,7 @@ function SqlHeader({
     <header
       className={narrow ? band.header : "flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2"}
     >
+      {!narrow && <ListBackLink />}
       {title}
       <span
         className={narrow ? band.name : "min-w-0 truncate text-body-compact text-text-secondary"}
@@ -193,7 +194,7 @@ function SqlHeader({
           <MenuWithHelp
             hasHelp
             helpLines={SQL_SAVE_HELP_LINES}
-            items={reset ? [reset.menuItem] : []}
+            items={reset ? [listMenuItem, reset.menuItem] : [listMenuItem]}
           />
         ) : (
           <HelpButton

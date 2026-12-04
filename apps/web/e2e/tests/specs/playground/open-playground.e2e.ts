@@ -5,7 +5,7 @@ import { playgroundNavLink } from "../../selectors/site-header";
 import { stubPlayground } from "../../fixtures/stub-playground";
 
 test.describe("プレイグラウンドの一覧", () => {
-  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、Node、SQL の 2 つが順に並ぶこと", async ({
+  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、Node、SQL の 2 つが説明と一緒に順に並ぶこと", async ({
     page,
   }) => {
     // トップはヘッダーを庭の描画の後に出すので、庭に依らない記事の一覧から押す
@@ -14,6 +14,9 @@ test.describe("プレイグラウンドの一覧", () => {
     await expect(page).toHaveURL(/\/playground\/?$/);
     await expect(page.getByTestId("playground-tool-link")).toHaveText(
       PLAYGROUND_TOOLS.map((tool) => tool.name),
+    );
+    await expect(page.getByTestId("playground-tool-description")).toHaveText(
+      PLAYGROUND_TOOLS.map((tool) => tool.description),
     );
   });
 
