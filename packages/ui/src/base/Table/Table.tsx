@@ -7,27 +7,41 @@ export type TableProps = {
   children: ReactNode;
   /** compact は、セルの余白を上下 2px、左右 8px、文字を 13px にする。コードを動かす画面に使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
+  /**
+   * grid は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。
+   * 行の見出しのセルは、行の番号のような補助の値として、薄い文字で描く。
+   */
+  variant?: "default" | "grid";
   /** `<caption>` に付ける `data-testid`。 */
   captionTestId?: string;
 };
 
-const DensityContext = createContext<"default" | "compact">("default");
+type TableStyle = { density: "default" | "compact"; variant: "default" | "grid" };
+
+const StyleContext = createContext<TableStyle>({ density: "default", variant: "default" });
 
 /** セルの文字の寄せ。end は、数の列のように右にそろえる。 */
 export type TableCellAlign = "start" | "end";
 
-const cellClassName = (density: "default" | "compact", align: TableCellAlign) =>
+const cellClassName = ({ density, variant }: TableStyle, align: TableCellAlign) =>
   clsx(
     align === "end" ? "text-right" : "text-left",
     "align-top",
     density === "compact" ? "px-2 py-0.5" : "px-4 py-2",
+    variant === "grid" && "border-r border-b border-border",
   );
 
 /**
  * 同じ項目を持つ行を並べる表。DADS のテーブルを元にする。Table.Header、Table.Body、Table.Row、Table.HeaderCell、Table.Cell で組む。
  * 幅に収まらない表は横に送る。送る枠は、キーボードで送れるよう Tab のキーの順に入れ、表の題を名前にする。
  */
-export function Table({ caption, children, density = "default", captionTestId }: TableProps) {
+export function Table({
+  caption,
+  children,
+  density = "default",
+  variant = "default",
+  captionTestId,
+}: TableProps) {
   const captionId = useId();
   return (
     <section
@@ -38,7 +52,10 @@ export function Table({ caption, children, density = "default", captionTestId }:
     >
       <table
         className={clsx(
-          "w-full border-collapse text-text",
+          "text-text",
+          variant === "grid"
+            ? "w-max border-separate border-spacing-0 border-t border-l border-border"
+            : "w-full border-collapse",
           density === "compact" ? "text-body-compact" : "text-body-dense",
         )}
       >
@@ -49,22 +66,33 @@ export function Table({ caption, children, density = "default", captionTestId }:
         >
           {caption}
         </caption>
-        <DensityContext value={density}>{children}</DensityContext>
+        <StyleContext value={{ density, variant }}>{children}</StyleContext>
       </table>
     </section>
   );
 }
 
 function TableHeader({ children }: { children: ReactNode }) {
-  return <thead className="border-t-2 border-text *:border-text">{children}</thead>;
+  const { variant } = use(StyleContext);
+  return (
+    <thead className={variant === "grid" ? undefined : "border-t-2 border-text *:border-text"}>
+      {children}
+    </thead>
+  );
 }
 
 function TableBody({ children }: { children: ReactNode }) {
-  return <tbody>{children}</tbody>;
+  const { variant } = use(StyleContext);
+  return (
+    <tbody className={variant === "grid" ? "*:hover:*:bg-surface-subtle" : undefined}>
+      {children}
+    </tbody>
+  );
 }
 
 function TableRow({ children }: { children: ReactNode }) {
-  return <tr className="border-b border-border">{children}</tr>;
+  const { variant } = use(StyleContext);
+  return <tr className={variant === "grid" ? undefined : "border-b border-border"}>{children}</tr>;
 }
 
 export type TableHeaderCellProps = {
@@ -75,8 +103,18 @@ export type TableHeaderCellProps = {
 };
 
 function TableHeaderCell({ children, scope = "col", align = "start" }: TableHeaderCellProps) {
+  const style = use(StyleContext);
+  const grid = style.variant === "grid";
   return (
-    <th className={clsx(cellClassName(use(DensityContext), align), "font-bold")} scope={scope}>
+    <th
+      className={clsx(
+        cellClassName(style, align),
+        grid && "bg-surface-subtle",
+        grid && scope === "row" ? "font-normal text-text-secondary" : "font-bold",
+        grid && scope === "col" && "border-b-text",
+      )}
+      scope={scope}
+    >
       {children}
     </th>
   );
@@ -85,7 +123,7 @@ function TableHeaderCell({ children, scope = "col", align = "start" }: TableHead
 export type TableCellProps = { children: ReactNode; align?: TableCellAlign };
 
 function TableCell({ children, align = "start" }: TableCellProps) {
-  return <td className={cellClassName(use(DensityContext), align)}>{children}</td>;
+  return <td className={cellClassName(use(StyleContext), align)}>{children}</td>;
 }
 
 Table.Header = TableHeader;

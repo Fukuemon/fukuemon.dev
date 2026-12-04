@@ -7,7 +7,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 import { Table } from "./Table";
 import * as stories from "./Table.stories";
 
-const { Default, Wide, Compact, NumericColumn } = composeStories(stories);
+const { Default, Wide, Compact, NumericColumn, Grid } = composeStories(stories);
 
 describe("Table", () => {
   it("captionTestId を表の題に付ける", () => {
@@ -78,6 +78,56 @@ describe("Table", () => {
       expect(style.paddingLeft).toBe("8px");
       expect(style.fontSize).toBe("13px");
     }
+  });
+
+  describe("variant を grid にした表", () => {
+    it("表の幅を中身に合わせ、親の幅まで伸ばさない", () => {
+      render(
+        <div style={{ width: "800px" }}>
+          <Grid />
+        </div>,
+      );
+      expect(screen.getByRole("table").getBoundingClientRect().width).toBeLessThan(800);
+    });
+
+    it("セルを縦と横の罫で区切り、列の見出しのセルの下の罫を文字の色にする", () => {
+      render(<Grid />);
+      const cell = getComputedStyle(screen.getByRole("cell", { name: "pen" }));
+      expect(cell.borderRightWidth).toBe("1px");
+      expect(cell.borderBottomWidth).toBe("1px");
+      const header = getComputedStyle(screen.getByRole("columnheader", { name: "name" }));
+      expect(header.borderBottomColor).not.toBe(cell.borderBottomColor);
+      expect(header.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    });
+
+    it("ポインタを載せた行のセルを、列の見出しと同じ面にする", async () => {
+      render(<Grid />);
+      const cell = screen.getByRole("cell", { name: "pen" });
+      const header = getComputedStyle(screen.getByRole("columnheader", { name: "name" }));
+      expect(getComputedStyle(cell).backgroundColor).not.toBe(header.backgroundColor);
+      await userEvent.hover(cell);
+      await expect.poll(() => getComputedStyle(cell).backgroundColor).toBe(header.backgroundColor);
+    });
+
+    it("行の見出しのセルは、太字にせず、列の見出しと同じ面に置く", () => {
+      render(<Grid />);
+      const row = getComputedStyle(screen.getByRole("rowheader", { name: "1" }));
+      const column = getComputedStyle(screen.getByRole("columnheader", { name: "name" }));
+      expect(row.fontWeight).toBe("400");
+      expect(row.backgroundColor).toBe(column.backgroundColor);
+    });
+  });
+
+  it("variant を渡さない表は、親の幅まで伸ばし、縦の罫を引かない", () => {
+    render(
+      <div style={{ width: "800px" }}>
+        <NumericColumn />
+      </div>,
+    );
+    expect(screen.getByRole("table").getBoundingClientRect().width).toBe(800);
+    expect(getComputedStyle(screen.getByRole("cell", { name: "pen" })).borderRightWidth).toBe(
+      "0px",
+    );
   });
 
   it("align を end にした見出しのセルとセルは、文字を右にそろえ、ほかは左にそろえる", () => {

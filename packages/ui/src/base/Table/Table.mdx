@@ -42,6 +42,14 @@ import * as Stories from "./Table.stories";
 
 <Canvas of={Stories.NumericColumn} />
 
+### 格子
+
+SQL の結果のような、行と列を目で追うデータに使う。  
+セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。  
+行の番号は、行の見出しのセル（`scope="row"`）に置く。格子の変種の行の見出しのセルは、太字にせず、薄い文字で描く。
+
+<Canvas of={Stories.Grid} />
+
 ## props
 
 <ArgTypes of={Table} />
