@@ -52,6 +52,7 @@ export function SqlOnlyView({
     session.saveFailed.subscribe,
     session.saveFailed.getSnapshot,
   );
+  const shown = useSyncExternalStore(session.shown.subscribe, session.shown.getSnapshot);
   const databaseVersion = useSyncExternalStore(
     session.databaseVersion.subscribe,
     session.databaseVersion.getSnapshot,
@@ -95,6 +96,7 @@ export function SqlOnlyView({
     <SqlConsole
       actions={embedded && reset.visible && <div className="ml-auto">{resetButton(true)}</div>}
       editorStates={editorStates}
+      shown={{ value: shown }}
       onChange={session.setQuery}
       onRun={session.execute}
       progress={progressLabel(phase, running)}
@@ -110,9 +112,9 @@ export function SqlOnlyView({
       value={query}
     />
   );
-  const tableList = (heading: boolean) => (
+  const tableList = (
     <TableList
-      heading={heading}
+      heading={!narrow}
       onPick={(table) => {
         session.setQuery(appendSelect(session.query.getSnapshot(), table.identifier));
         if (!narrow) return;
@@ -183,12 +185,12 @@ export function SqlOnlyView({
           onSelect={setSwitched}
           results={sqlConsole}
           selected={switched}
-          tables={tableList(false)}
+          tables={tableList}
         />
       ) : (
         <div className="flex min-w-0 items-start gap-4">
           <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col">
-            {tableList(true)}
+            {tableList}
           </aside>
           <div className="min-w-0 flex-1">{sqlConsole}</div>
         </div>

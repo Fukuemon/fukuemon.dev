@@ -12,6 +12,9 @@ import { SqlEditor } from "./SqlEditor";
 const SQL_HINT =
   "Ctrl か ⌘ と Enter でも実行します。Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
 
+/** 結果の表に出す、最後の実行の結果。id は実行ごとに増え、結果の表を作り直すのに使う。 */
+export type ShownResult = { id: number; response: SqlResponse };
+
 export type SqlConsoleProps = {
   /** 入力欄の SQL。値を持ち、保存するのは呼ぶ側である。 */
   value: string;
@@ -45,6 +48,11 @@ export type SqlConsoleProps = {
   resets?: number;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
   actions?: ReactNode;
+  /**
+   * 渡すと、結果の表にこの値を出し、このコンポーネントは結果を持たない。呼ぶ側の配置が替わって作り直しても、結果の表を残すときに渡す。
+   * 値は、onRun が返した結果で呼ぶ側が替える。
+   */
+  shown?: { value: ShownResult | undefined };
   /** 渡すと、最後の実行がトランザクションを開いたままにしたときに、結果の上にこの文の案内を出す。 */
   transactionHint?: string;
 };
@@ -67,11 +75,13 @@ export function SqlConsole({
   resets,
   actions,
   transactionHint,
+  shown: givenShown,
 }: SqlConsoleProps) {
   const file = { id: fileName, label: fileName };
-  const database = useSyncExternalStore(status.subscribe, status.getSnapshot);
+  const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
   const hintId = useId();
-  const [shown, setShown] = useState<{ id: number; response: SqlResponse }>();
+  const [ownShown, setShown] = useState<ShownResult>();
+  const shown = givenShown === undefined ? ownShown : givenShown.value;
   const mode = useLayoutMode();
   const resultsRef = useRef<HTMLElement>(null);
   // 配置が替わって入力欄を作り直しても、元に戻す履歴とカーソルを残す
@@ -81,7 +91,8 @@ export function SqlConsole({
   const run = async () => {
     if (running) return;
     const response = await onRun(value);
-    setShown((previous) => ({ id: (previous?.id ?? 0) + 1, response }));
+    if (givenShown === undefined)
+      setShown((previous) => ({ id: (previous?.id ?? 0) + 1, response }));
     // 狭い配置では入力欄の下に結果を並べるので、高さの低い画面でも結果を見失わないよう、結果まで送る
     if (!dense && mode !== "wide")
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ block: "nearest" }));

@@ -65,6 +65,13 @@ describe("createSqlSession", () => {
     expect(session.databaseVersion.getSnapshot()).toBe(2);
   });
 
+  it("最後の実行の結果を持ち、実行ごとに id を増やす", async () => {
+    const session = createSqlSession(project, () => fakeDatabase());
+    await session.execute("select 1");
+    await session.execute("select 2");
+    expect(session.shown.getSnapshot()).toStrictEqual({ id: 2, response });
+  });
+
   it("スキーマを読んでも、実行中と DB を変えた印を変えない", async () => {
     const session = createSqlSession(project, () => fakeDatabase());
     const states: boolean[] = [];
