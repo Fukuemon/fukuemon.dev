@@ -27,7 +27,7 @@ import { type LayoutMode, useLayoutMode } from "../layout/useLayoutMode";
 
 import { type EditorStates, EditorStatesContext } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
-import { type LoadFailed, SITE_ORIGIN } from "../project/project";
+import type { LoadFailed } from "../project/project";
 import { BottomTabs } from "./BottomTabs";
 import { ConsolePane } from "./ConsolePane";
 import { RuntimeContext, SelectionContext, useSelection } from "./context";
@@ -50,7 +50,7 @@ import type { NodeSession } from "./session";
 import { SqlOnlyView } from "./sql-only/SqlOnlyView";
 import { SqlPane } from "./SqlPane";
 import { StatusBar } from "./StatusBar";
-import { RestartButton, Toolbar } from "./Toolbar";
+import { PLAYGROUND_LIST_URL, RestartButton, Toolbar } from "./Toolbar";
 
 const openScreen = createScreenOpener();
 
@@ -457,7 +457,7 @@ function LoadError({ embedded, reason }: { embedded: boolean; reason: LoadFailed
 
 function ListLink() {
   return (
-    <Link data-testid="playground-code-list-link" href={`${SITE_ORIGIN}/playground`}>
+    <Link data-testid="playground-code-list-link" href={PLAYGROUND_LIST_URL}>
       プレイグラウンドの一覧へ
     </Link>
   );

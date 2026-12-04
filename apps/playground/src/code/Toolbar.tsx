@@ -4,6 +4,7 @@ import {
   Button,
   ConfirmDialog,
   HelpButton,
+  Link,
   Notice,
 } from "@fukuemon/ui";
 import {
@@ -26,6 +27,29 @@ import {
   saveStatusLabel,
 } from "./messages";
 import type { NodeSession, Startup } from "./session";
+import { SITE_ORIGIN } from "../project/project";
+
+export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;
+
+/** 広い配置のページのヘッダで、題の左に置く、一覧へ戻るリンク。題と合わせて「プレイグラウンド / コードの実行環境」と読める形にする。 */
+export function ListBackLink() {
+  return (
+    <span className="flex shrink-0 items-center gap-2 text-body-compact text-text-secondary">
+      <Link data-testid="playground-code-back-link" href={PLAYGROUND_LIST_URL} isStandalone>
+        プレイグラウンド
+      </Link>
+      <span aria-hidden="true">/</span>
+    </span>
+  );
+}
+
+/** 狭い配置の「…」のメニューの、一覧を開く項目。ヘッダを 1 段に保つため、リンクをヘッダに置かずにメニューに入れる（apps/playground/adr/0010-narrow-layout.md）。 */
+export const listMenuItem: ActionMenuItem = {
+  id: "list",
+  label: "プレイグラウンドの一覧",
+  onSelect: () => window.location.assign(PLAYGROUND_LIST_URL),
+  testId: "playground-code-menu-list",
+};
 
 const useStore = <T,>(store: Store<T>) =>
   useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
@@ -142,6 +166,7 @@ export function Toolbar({
         className={band.header}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
       >
+        {!embedded && !narrow && <ListBackLink />}
         {title}
         <span className={band.name}>{session.projectName}</span>
         {!narrow && hasSaved && (
@@ -194,6 +219,7 @@ export function Toolbar({
             <MenuWithHelp
               hasHelp={!bootFailed}
               items={[
+                ...(embedded ? [] : [listMenuItem]),
                 {
                   id: "restart",
                   label: "実行環境を起動し直す",

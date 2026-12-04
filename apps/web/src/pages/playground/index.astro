@@ -6,8 +6,16 @@ import { PLAYGROUND_ORIGIN } from "../../lib/playground/origin";
 
 // project を付けずに開くと、コードの実行環境はデフォルトのプロジェクトで開く（ルートの ADR-0019）。runtimes で出すペインを選ぶ（apps/playground の ADR-0002）
 const tools = [
-  { name: "Node", path: "/code/?runtimes=node" },
-  { name: "SQL", path: "/code/?runtimes=sql" },
+  {
+    name: "Node",
+    path: "/code/?runtimes=node",
+    description: "Node.js のコードを書き、サーバーをブラウザの中で動かします。",
+  },
+  {
+    name: "SQL",
+    path: "/code/?runtimes=sql",
+    description: "PostgreSQL で SQL を実行し、結果と実行計画を見ます。",
+  },
 ];
 ---
 
@@ -27,6 +35,9 @@ const tools = [
               >
                 {tool.name}
               </Link>
+              <p class="pb-2 text-text-secondary" data-testid="playground-tool-description">
+                {tool.description}
+              </p>
             </li>
           ))
         }

@@ -58,6 +58,19 @@ describe("Toolbar", () => {
     ]);
   });
 
+  it("埋め込まない広い配置では、名前の前に一覧へ戻るリンクを置く", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow={false} session={fakeSession()} />,
+    );
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-back-link",
+      "playground-code-save-status",
+      "playground-code-help",
+      "playground-code-run",
+    ]);
+    expect(markup).toContain('href="https://fukuemon.dev/playground"');
+  });
+
   it("起動できなかったときは、保存の状態を出さず、メニューを残す", () => {
     const markup = renderToStaticMarkup(
       <Toolbar embedded={false} narrow session={fakeSession({ bootFailed: true })} />,
