@@ -35,7 +35,7 @@ export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;
 export function ListBackLink() {
   return (
     <span className="flex shrink-0 items-center gap-3 text-body-compact text-text-secondary">
-      {/* constraint: Link は hover の罫のために箱の下を 4px 空けるので、打ち消して文字を帯の中央にそろえる */}
+      {/* Link の下の 4px の padding は hover の罫の場所なので外さず、包む span で打ち消して文字を帯の中央にそろえる（apps/playground の ADR-0011） */}
       <span className="-mb-1 flex">
         <Link data-testid="playground-code-back-link" href={PLAYGROUND_LIST_URL} isStandalone>
           プレイグラウンド
