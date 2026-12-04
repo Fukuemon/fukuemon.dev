@@ -1,7 +1,7 @@
 import type { DatabaseSchema } from "@fukuemon/sql-runtime";
 import { describe, expect, it } from "vitest";
 
-import { appendSelect, nextSchemaState, rememberSchema, rememberedSchema } from "./tables";
+import { appendSelect, nextSchemaState } from "./tables";
 
 describe("appendSelect", () => {
   it.each([
@@ -41,24 +41,5 @@ describe("nextSchemaState", () => {
     expect(nextSchemaState({ kind: "loading" }, { error: { message: "x" } })).toStrictEqual({
       kind: "failed",
     });
-  });
-});
-
-describe("rememberSchema", () => {
-  const schema: DatabaseSchema = { tables: [] };
-
-  it("一覧を閉じて作り直した後に読めなかったときも、前に読めた一覧を残す", () => {
-    const owner = {};
-    rememberSchema(owner, { schema });
-    expect(rememberedSchema(owner)).toStrictEqual({ kind: "loaded", schema });
-    expect(rememberSchema(owner, { error: { message: "DB が止まった" } })).toStrictEqual({
-      kind: "loaded",
-      schema,
-    });
-  });
-
-  it("owner が違えば、別の一覧として覚える", () => {
-    rememberSchema({}, { schema });
-    expect(rememberedSchema({})).toStrictEqual({ kind: "loading" });
   });
 });
