@@ -74,6 +74,16 @@ describe("EditorFrame", () => {
     expect(screen.queryByRole("tab")).toBeNull();
   });
 
+  it("emptyMessage を渡すと、ファイルが無いときの案内をその文にする", () => {
+    render(<Empty emptyMessage="ファイルの一覧からファイルを開いてください。" />);
+    expect(screen.getByText("ファイルの一覧からファイルを開いてください。")).toBeInTheDocument();
+  });
+
+  it("tabsTestId を、ファイルのタブの並びに付ける", () => {
+    render(<Default tabsTestId="file-tabs" />);
+    expect(screen.getByTestId("file-tabs")).toHaveAttribute("role", "tablist");
+  });
+
   it("エンジンを置く枠のフォーカスの輪は、枠の内側に引く（ADR-0007）", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "server.js のコード" });

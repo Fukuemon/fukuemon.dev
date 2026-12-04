@@ -27,6 +27,10 @@ export type EditorFrameProps = {
    * 入力欄を低くして、結果の欄と縦に並べるときに使う。
    */
   minBodyHeight?: "default" | "none";
+  /** 開いたファイルが無いときに、エンジンの代わりに出す案内。 */
+  emptyMessage?: string;
+  /** ファイルのタブの並びに付ける `data-testid`。 */
+  tabsTestId?: string;
   /** 選んだファイルを開くエンジン。themeName から作った VS Code の形式のテーマを受け取る。 */
   children: (theme: VsCodeTheme, file: EditorFile) => ReactNode;
 };
@@ -46,14 +50,14 @@ export function EditorFrame({
   themeName = "light",
   state,
   minBodyHeight = "default",
+  emptyMessage = "ファイルを選ぶと、ここに開きます。",
+  tabsTestId,
   children,
 }: EditorFrameProps) {
   const selected = files.find((file) => file.id === selectedId) ?? files[0];
   const paneState: ToolPaneState =
     state ??
-    (selected === undefined
-      ? { kind: "empty", message: "ファイルを選ぶと、ここに開きます。" }
-      : { kind: "ready" });
+    (selected === undefined ? { kind: "empty", message: emptyMessage } : { kind: "ready" });
   const theme = toVsCodeTheme(themeName);
 
   return (
@@ -81,6 +85,7 @@ export function EditorFrame({
           onSelect={onSelect}
           panel="flush"
           selectedId={selected.id}
+          testId={tabsTestId}
         />
       )}
     </ToolPane>

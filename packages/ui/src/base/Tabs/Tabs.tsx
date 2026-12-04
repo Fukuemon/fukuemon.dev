@@ -33,6 +33,8 @@ export type TabsProps = {
   end?: ReactNode;
   /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（packages/ui/design/components.md）。 */
   band?: "plain" | "subtle";
+  /** タブの並び（`tablist`）に付ける `data-testid`。 */
+  testId?: string;
 };
 
 /**
@@ -53,6 +55,7 @@ export function Tabs({
   density = "default",
   end,
   band = "plain",
+  testId,
 }: TabsProps) {
   const isCompact = density === "compact";
   const baseId = useId();
@@ -93,6 +96,7 @@ export function Tabs({
         "flex overflow-x-auto",
         hasEnd ? "min-w-0 flex-1" : ["border-b", borderColor, bandColor],
       )}
+      data-testid={testId}
       role="tablist"
     >
       {items.map((item, index) => {

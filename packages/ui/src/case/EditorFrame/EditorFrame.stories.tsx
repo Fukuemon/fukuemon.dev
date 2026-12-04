@@ -11,7 +11,10 @@ const FILES: EditorFile[] = [
 
 /** 開いたファイルと選んだファイルを state で持つ例。 */
 function EditorFrameExample(
-  props: Pick<EditorFrameProps, "files" | "state" | "status" | "themeName" | "minBodyHeight"> & {
+  props: Pick<
+    EditorFrameProps,
+    "files" | "state" | "status" | "themeName" | "minBodyHeight" | "emptyMessage" | "tabsTestId"
+  > & {
     isClosable?: boolean;
   },
 ) {
@@ -31,6 +34,8 @@ function EditorFrameExample(
       status={props.status}
       themeName={props.themeName}
       minBodyHeight={props.minBodyHeight}
+      emptyMessage={props.emptyMessage}
+      tabsTestId={props.tabsTestId}
     >
       {(theme, file) => (
         <DummyEngine
