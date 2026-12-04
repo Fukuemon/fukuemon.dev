@@ -7,7 +7,7 @@ import * as Stories from "./FileTree.stories";
 
 # FileTree
 
-ファイルとディレクトリの一覧と、作成、名前の変更、削除の操作。
+ファイルとディレクトリの一覧と、作成、名前の変更、移動、削除の操作。
 
 ## 規則
 
@@ -40,6 +40,19 @@ import * as Stories from "./FileTree.stories";
 ### 操作のメニューを開いている
 
 <Canvas of={Stories.Menu} story={{ autoplay: true }} />
+
+### 移す先を選んでいる
+
+メニューの「移動」で開くダイアログ。
+ディレクトリだけの木の先頭に「プロジェクトのルート」の行を置き、初めは項目のいまの親を選ぶ。
+
+<Canvas of={Stories.Moving} story={{ autoplay: true }} />
+
+### 移す先に同じ名前がある
+
+ダイアログを開いたまま、木の下に理由を出す。
+
+<Canvas of={Stories.MoveError} story={{ autoplay: true }} />
 
 ### 操作なし
 

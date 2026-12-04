@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { fn } from "storybook/test";
 
 import { type TreeEditor, type TreeNode, TreeView } from "./TreeView";
 
@@ -32,6 +33,7 @@ function TreeViewExample({
   textSize,
   editor,
   isSelectable = true,
+  onDropItem,
 }: {
   items: TreeNode[];
   defaultExpandedIds?: string[];
@@ -41,6 +43,7 @@ function TreeViewExample({
   editor?: TreeEditor;
   /** false にすると、onSelect を渡さない。選ぶ操作の無い木になり、Enter と Space で枝を開閉する。 */
   isSelectable?: boolean;
+  onDropItem?: (id: string, targetId: string | undefined) => void;
 }) {
   const [selectedId, setSelectedId] = useState(initialSelectedId);
   return (
@@ -50,6 +53,7 @@ function TreeViewExample({
       editor={editor}
       items={items}
       label="ファイル"
+      onDropItem={onDropItem}
       onSelect={isSelectable ? setSelectedId : undefined}
       selectedId={selectedId}
       textSize={textSize}
@@ -141,5 +145,23 @@ export const Editing: Story = {
         />
       ),
     },
+  },
+};
+export const Dropping: Story = {
+  name: "項目をドラッグしている",
+  args: {
+    density: "compact",
+    textSize: "body-compact",
+    defaultExpandedIds: ["src"],
+    initialSelectedId: "README.md",
+    onDropItem: fn(),
+  },
+  play: ({ canvas }) => {
+    // ドラッグの途中で止めた見た目を描くため、ドロップせずに dragover までを送る
+    const dataTransfer = new DataTransfer();
+    const send = (type: string, target: Element) =>
+      target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+    send("dragstart", canvas.getByRole("treeitem", { name: "README.md" }));
+    send("dragover", canvas.getByRole("treeitem", { name: "index.ts" }));
   },
 };
