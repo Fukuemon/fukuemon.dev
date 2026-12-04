@@ -57,7 +57,7 @@ ADR-0002: [コードを動かすツールを /code/ の 1 つの画面にまと�
 - 開くプロジェクトは、クエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。無いときは、Node の実行環境を起動するなら Node の、ほかは SQL のデフォルトのプロジェクトを開く。
 - `runtimes` は、`node`、`go`、`sql`、`shell` をカンマで並べる。無いときと、知らない値だけのときは、4 つを選んだものとする。`go` は Node の実行環境も起動する。`shell` だけのときは、`node` と `sql` を選んだものとする。
 - 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。重なりが空のときは、プロジェクトが見つからないことと、プレイグラウンドの一覧へのリンクを出す。
-- 埋め込みかどうかは `window.self !== window.top` で判定する。埋め込みのときは、ページのヘッダの見出しを出さず、AI のエージェントからの操作を登録しない。
+- 埋め込みかどうかは `window.self !== window.top` で判定する。埋め込みのときは、ページのヘッダの見出しを出さない。
   - ADR-0003: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/0003-same-url-for-embed-and-top-level.md)
 - ペインの配置（`wide`、`narrow`、`short`）は、`layout/` の `useLayoutMode` が、ページの幅と高さで決める。
   - ADR-0010: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/0010-narrow-layout.md)
@@ -81,7 +81,6 @@ apps/playground/
     code-editor/      CodeMirror 6 の拡張の組み立てと、エディタのコンポーネント
     project/          埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
     workspace/        訪問者のファイルの保存
-    ai-operations/    AI のエージェントからの操作の許可のスイッチ、登録、確認、記録
 ```
 
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
@@ -104,7 +103,6 @@ flowchart TB
   project["project"]
   workspace["workspace"]
   ui["@fukuemon/ui"]
-  ai["ai-operations"]
   pp["@fukuemon/playground-project"]
 
   code --> runtime
@@ -115,9 +113,7 @@ flowchart TB
   code --> database
   code --> bridge
   code --> ui
-  code --> ai
   code --> layout
-  ai --> ui
   console --> database
   console --> codeeditor
   console --> ui
@@ -144,7 +140,7 @@ flowchart TB
 - `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `project/` が、起動の Promise は `src/code/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
 - タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、プロセスのタブを替えたときに作り直し、出力を書き直す。
-- 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/code/sql-only/` のモジュールの store で持つ。AI からの操作で実行している間も、ボタンを実行中にするためである。
+- 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/code/sql-only/` のモジュールの store で持つ。
 - CodeMirror 6 の拡張の組み立ては `src/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。
 - 広い配置のページのヘッダは、ペインと同じ面の高さ 40px の帯にし、下に 1px の罫を引く。ボタンは `Button` の `size="XS"` にする。
   - ADR-0011: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/0011-flush-panes.md)
