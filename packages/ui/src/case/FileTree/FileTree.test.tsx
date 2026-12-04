@@ -825,7 +825,8 @@ describe("FileTree", () => {
     });
 
     it("呼ぶ側が Promise で断ると、ダイアログを開いたまま理由を出し、決まるまで「移動する」を重ねて受けない", async () => {
-      const onMove = vi.fn(() => delayed({ error: "移せませんでした。" }));
+      const gate = createGate();
+      const onMove = vi.fn(() => gate.opened.then(() => ({ error: "移せませんでした。" })));
       render(
         <FileTree
           defaultExpandedIds={["src"]}
@@ -839,6 +840,7 @@ describe("FileTree", () => {
       await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
       await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
       await userEvent.click(dialog.getByRole("button", { name: "移動する" }), { force: true });
+      gate.open();
       expect(await dialog.findByRole("alert")).toHaveTextContent("移せませんでした。");
       expect(onMove).toHaveBeenCalledTimes(1);
     });
