@@ -96,7 +96,7 @@ export function TableList({
                 {isOpen && (
                   <ul
                     aria-label={`${table.name} の列`}
-                    className="grid grid-cols-[max-content_max-content_1fr] gap-x-2 overflow-x-auto pb-1 pl-7"
+                    className="grid grid-cols-[max-content_max-content_1fr] gap-x-1.5 overflow-x-auto pb-1 pl-7 pointer-coarse:pl-11"
                   >
                     {table.columns.map((column) => (
                       <li
