@@ -25,10 +25,12 @@ type FileEditorProps = {
   initialText: string;
   /** 入力欄の操作の案内を書いた要素の id。 */
   describedBy?: string;
+  /** カーソルの位置をステータスバーへ渡す拡張（`EditorStatusStore` の reporter）。作ったときに 1 度だけ読む。 */
+  reporter?: Extension;
 };
 
 /** 1 つのファイルを開くエディタ。開くファイルを替えるときは、呼ぶ側が key を替える。 */
-export function FileEditor({ path, files, initialText, describedBy }: FileEditorProps) {
+export function FileEditor({ path, files, initialText, describedBy, reporter }: FileEditorProps) {
   return (
     <CodeEditor
       connect={files && ((document) => syncFile(files, path, document))}
@@ -36,7 +38,7 @@ export function FileEditor({ path, files, initialText, describedBy }: FileEditor
       describedBy={describedBy}
       label={path}
       stateKey={path}
-      extensions={[...languageExtension(path), noSave]}
+      extensions={[...languageExtension(path), noSave, ...(reporter ? [reporter] : [])]}
     />
   );
 }

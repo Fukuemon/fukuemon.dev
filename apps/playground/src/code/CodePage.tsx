@@ -31,6 +31,7 @@ import type { LoadFailed } from "../project/project";
 import { BottomTabs } from "./BottomTabs";
 import { ConsolePane } from "./ConsolePane";
 import { RuntimeContext, SelectionContext, useSelection } from "./context";
+import { createEditorStatusStore, EditorStatusContext } from "./editor-status";
 import { EditorPane } from "./EditorPane";
 import { FilesPane } from "./FilesPane";
 import { HttpDetailPane, HttpListPane } from "./HttpPane";
@@ -48,6 +49,7 @@ import {
 import type { NodeSession } from "./session";
 import { SqlOnlyView } from "./sql-only/SqlOnlyView";
 import { SqlPane } from "./SqlPane";
+import { StatusBar } from "./StatusBar";
 import { PLAYGROUND_LIST_URL, RestartButton, Toolbar } from "./Toolbar";
 
 const openScreen = createScreenOpener();
@@ -181,7 +183,7 @@ function WidePanes({
                 label="エディタとプレビューの幅"
                 primary={
                   <Pane editorFocusRing fallback={editorFallback}>
-                    <EditorPane />
+                    <EditorPane breadcrumbs />
                   </Pane>
                 }
                 secondary={
@@ -358,6 +360,7 @@ function NodeLayout({
   const [editorStates] = useState<EditorStates>(() => new Map());
   // SQL のペインの入力欄の履歴は、ファイルのパスと混ざらないよう別の入れ物に保つ。結果の表は残さない
   const [sqlEditorStates] = useState<EditorStates>(() => new Map());
+  const [editorStatus] = useState(createEditorStatusStore);
   const mode = useLayoutMode();
   const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
   return (
@@ -381,15 +384,18 @@ function NodeLayout({
       />
       <SelectionContext value={{ selection, dispatch }}>
         <EditorStatesContext value={editorStates}>
-          {mode === "wide" ? (
-            <WidePanes
-              initialBottom={initialBottomTab(runtimes, panes)}
-              session={session}
-              sql={panes.sql}
-            />
-          ) : (
-            <NarrowPanes database={panes.sql} embedded={embedded} mode={mode} />
-          )}
+          <EditorStatusContext value={editorStatus}>
+            {mode === "wide" ? (
+              <WidePanes
+                initialBottom={initialBottomTab(runtimes, panes)}
+                session={session}
+                sql={panes.sql}
+              />
+            ) : (
+              <NarrowPanes database={panes.sql} embedded={embedded} mode={mode} />
+            )}
+            {mode === "wide" && !embedded && <StatusBar />}
+          </EditorStatusContext>
         </EditorStatesContext>
       </SelectionContext>
     </RuntimeContext>
