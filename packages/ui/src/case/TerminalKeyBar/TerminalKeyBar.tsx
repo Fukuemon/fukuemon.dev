@@ -1,10 +1,12 @@
 import { clsx } from "clsx";
 import type { ReactNode, SyntheticEvent } from "react";
 
-/** 補助のキーの行で、端末に送るキー。Ctrl、「選択」、「貼り付け」は別の操作なので含めない。 */
+/** 補助のキーの行で、端末に送るキー。修飾のキー、「選択」、「貼り付け」は別の操作なので含めない。 */
 export type TerminalKey =
-  | "Escape"
+  | "Enter"
+  | "Backspace"
   | "Tab"
+  | "Escape"
   | "ArrowUp"
   | "ArrowDown"
   | "ArrowLeft"
@@ -14,9 +16,22 @@ export type TerminalKey =
   | "~"
   | "-";
 
+/** 次の 1 つの入力と組む待ちにしている修飾のキー。 */
+export type TerminalModifiers = { ctrl: boolean; alt: boolean; shift: boolean };
+
+type Modifier = keyof TerminalModifiers;
+
+const MODIFIERS: { modifier: Modifier; label: string }[] = [
+  { modifier: "ctrl", label: "Ctrl" },
+  { modifier: "alt", label: "Alt" },
+  { modifier: "shift", label: "Shift" },
+];
+
 const KEYS: { key: TerminalKey; label: string; name?: string }[] = [
-  { key: "Escape", label: "Esc" },
+  { key: "Enter", label: "Enter" },
+  { key: "Backspace", label: "⌫", name: "後ろの 1 文字を消す" },
   { key: "Tab", label: "Tab" },
+  { key: "Escape", label: "Esc" },
   { key: "ArrowUp", label: "↑", name: "上の矢印" },
   { key: "ArrowDown", label: "↓", name: "下の矢印" },
   { key: "ArrowLeft", label: "←", name: "左の矢印" },
@@ -28,11 +43,11 @@ const KEYS: { key: TerminalKey; label: string; name?: string }[] = [
 ];
 
 export type TerminalKeyBarProps = {
-  /** Esc、Tab、矢印、記号のキーを押したとき。 */
+  /** Enter、⌫、Tab、Esc、矢印、記号のキーを押したとき。 */
   onKey: (key: TerminalKey) => void;
-  /** Ctrl を、次の 1 文字と組む待ちにしているか。 */
-  ctrl: boolean;
-  onCtrlChange: (ctrl: boolean) => void;
+  /** Ctrl、Alt、Shift のうち、次の 1 つの入力と組む待ちにしているもの。 */
+  modifiers: TerminalModifiers;
+  onModifiersChange: (modifiers: TerminalModifiers) => void;
   /** 「選択」を押したとき。 */
   onSelect: () => void;
   /** 「貼り付け」を押したとき。渡さないと「貼り付け」を出さない。 */
@@ -41,7 +56,15 @@ export type TerminalKeyBarProps = {
   message?: ReactNode;
   /** false にすると、マウスで操作する端末でも出す。カタログで見せるときに使う。 */
   touchOnly?: boolean;
-  testIds?: { bar?: string; select?: string; paste?: string; ctrl?: string; message?: string };
+  testIds?: {
+    bar?: string;
+    select?: string;
+    paste?: string;
+    ctrl?: string;
+    alt?: string;
+    shift?: string;
+    message?: string;
+  };
 };
 
 // constraint: 押してもフォーカスを端末の入力欄に残す。フォーカスが移ると、スマホのキーボードが閉じる
@@ -49,7 +72,7 @@ const preventDefault = (event: SyntheticEvent) => event.preventDefault();
 const keepFocus = { onMouseDown: preventDefault, onPointerDown: preventDefault };
 
 const keyClassName =
-  "flex min-h-11 shrink-0 cursor-pointer items-center rounded-control-compact border border-border px-3 font-mono text-label-compact text-text focus-visible:focus-ring-inset";
+  "flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-compact px-3 font-mono text-label-compact text-text focus-visible:focus-ring-inset";
 
 /**
  * 端末の下に置く、スマホのキーボードに無いキーの行。触る端末（pointer: coarse）だけに出す。
@@ -57,8 +80,8 @@ const keyClassName =
  */
 export function TerminalKeyBar({
   onKey,
-  ctrl,
-  onCtrlChange,
+  modifiers,
+  onModifiersChange,
   onSelect,
   onPaste,
   message,
@@ -68,7 +91,7 @@ export function TerminalKeyBar({
   return (
     <div
       className={clsx(
-        "shrink-0 flex-col border-t border-border bg-surface-pane-subtle",
+        "shrink-0 flex-col border-t border-border bg-surface-pane",
         touchOnly ? "hidden pointer-coarse:flex" : "flex",
       )}
       data-testid={testIds?.bar}
@@ -82,11 +105,11 @@ export function TerminalKeyBar({
           {message}
         </p>
       )}
-      <fieldset className="flex min-w-0 gap-1 overflow-x-auto px-2 py-1">
+      <fieldset className="flex min-w-0 gap-1.5 overflow-x-auto px-2 py-1.5">
         <legend className="sr-only">補助のキー</legend>
         <button
           {...keepFocus}
-          className={clsx(keyClassName, "bg-surface-pane")}
+          className={clsx(keyClassName, "bg-surface-pane-subtle")}
           data-testid={testIds?.select}
           onClick={onSelect}
           type="button"
@@ -96,7 +119,7 @@ export function TerminalKeyBar({
         {onPaste && (
           <button
             {...keepFocus}
-            className={clsx(keyClassName, "bg-surface-pane")}
+            className={clsx(keyClassName, "bg-surface-pane-subtle")}
             data-testid={testIds?.paste}
             onClick={onPaste}
             type="button"
@@ -104,46 +127,35 @@ export function TerminalKeyBar({
             貼り付け
           </button>
         )}
-        {KEYS.slice(0, 2).map((item) => (
-          <KeyButton item={item} key={item.key} onKey={onKey} />
+        {MODIFIERS.map(({ modifier, label }) => (
+          <button
+            {...keepFocus}
+            aria-pressed={modifiers[modifier]}
+            className={clsx(
+              keyClassName,
+              modifiers[modifier] ? "bg-primary-surface font-semibold" : "bg-surface-pane-subtle",
+            )}
+            data-testid={testIds?.[modifier]}
+            key={modifier}
+            onClick={() => onModifiersChange({ ...modifiers, [modifier]: !modifiers[modifier] })}
+            type="button"
+          >
+            {label}
+          </button>
         ))}
-        <button
-          {...keepFocus}
-          aria-pressed={ctrl}
-          className={clsx(
-            keyClassName,
-            ctrl ? "bg-primary-surface font-semibold" : "bg-surface-pane",
-          )}
-          data-testid={testIds?.ctrl}
-          onClick={() => onCtrlChange(!ctrl)}
-          type="button"
-        >
-          Ctrl
-        </button>
-        {KEYS.slice(2).map((item) => (
-          <KeyButton item={item} key={item.key} onKey={onKey} />
+        {KEYS.map((item) => (
+          <button
+            {...keepFocus}
+            aria-label={item.name}
+            className={clsx(keyClassName, "bg-surface-pane-subtle")}
+            key={item.key}
+            onClick={() => onKey(item.key)}
+            type="button"
+          >
+            {item.label}
+          </button>
         ))}
       </fieldset>
     </div>
-  );
-}
-
-function KeyButton({
-  item,
-  onKey,
-}: {
-  item: (typeof KEYS)[number];
-  onKey: (key: TerminalKey) => void;
-}) {
-  return (
-    <button
-      {...keepFocus}
-      aria-label={item.name}
-      className={clsx(keyClassName, "bg-surface-pane")}
-      onClick={() => onKey(item.key)}
-      type="button"
-    >
-      {item.label}
-    </button>
   );
 }

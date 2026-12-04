@@ -81,7 +81,11 @@ export type { PreviewFrameProps } from "./case/PreviewFrame/PreviewFrame";
 export { TerminalFrame } from "./case/TerminalFrame/TerminalFrame";
 export type { TerminalFrameProps } from "./case/TerminalFrame/TerminalFrame";
 export { TerminalKeyBar } from "./case/TerminalKeyBar/TerminalKeyBar";
-export type { TerminalKey, TerminalKeyBarProps } from "./case/TerminalKeyBar/TerminalKeyBar";
+export type {
+  TerminalKey,
+  TerminalKeyBarProps,
+  TerminalModifiers,
+} from "./case/TerminalKeyBar/TerminalKeyBar";
 export type { ToolPaneState } from "./case/ToolPane/ToolPane";
 export { SearchBox } from "./case/SearchBox/SearchBox";
 export type { SearchBoxProps, SearchSuggestion } from "./case/SearchBox/SearchBox";

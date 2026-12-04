@@ -8,8 +8,8 @@ const meta = {
   title: "コンポーネント/Case/TerminalKeyBar",
   component: TerminalKeyBar,
   args: {
-    ctrl: false,
-    onCtrlChange: fn(),
+    modifiers: { ctrl: false, alt: false, shift: false },
+    onModifiersChange: fn(),
     onKey: fn(),
     onPaste: fn(),
     onSelect: fn(),
@@ -31,20 +31,23 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   name: "キーの行",
   render: function Render(args) {
-    const [ctrl, setCtrl] = useState(args.ctrl);
+    const [modifiers, setModifiers] = useState(args.modifiers);
     return (
       <TerminalKeyBar
         {...args}
-        ctrl={ctrl}
-        onCtrlChange={(next) => {
-          setCtrl(next);
-          args.onCtrlChange(next);
+        modifiers={modifiers}
+        onModifiersChange={(next) => {
+          setModifiers(next);
+          args.onModifiersChange(next);
         }}
       />
     );
   },
 };
-export const Ctrl: Story = { name: "Ctrl を押した後", args: { ctrl: true } };
+export const Modifiers: Story = {
+  name: "修飾のキーを押した後",
+  args: { modifiers: { ctrl: true, alt: true, shift: false } },
+};
 export const PasteFailed: Story = {
   name: "貼り付けの失敗",
   args: { message: "貼り付けられませんでした" },
