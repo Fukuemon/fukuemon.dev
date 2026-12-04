@@ -102,6 +102,7 @@ const PLAYGROUND_PATHS = [
     "FileTree",
     "ConsoleEntryList",
     "HttpExchangeList",
+    "TerminalKeyBar",
   ].map((c) => `./packages/ui/src/case/${c}`),
   ...[
     "Button",

@@ -43,7 +43,7 @@ export function keySequence(key: TerminalKey, applicationCursor = false): string
  * Ctrl と組む入力でないとき（端末の応答、複数の文字）は undefined を返し、呼ぶ側は Ctrl を外さない。
  */
 export function withCtrl(data: string): string | undefined {
-  if ([...data].length !== 1 || data === ESC) return undefined;
+  if (!/^.$/su.test(data) || data === ESC) return undefined;
   if (!/^[A-Za-z@[\\\]^_]$/u.test(data)) return data;
   return String.fromCharCode(data.toUpperCase().charCodeAt(0) - 0x40);
 }

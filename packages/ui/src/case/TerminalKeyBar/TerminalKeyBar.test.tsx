@@ -1,6 +1,7 @@
 import { composeStories } from "@storybook/react-vite";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { fn } from "storybook/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import * as stories from "./TerminalKeyBar.stories";
 
@@ -30,7 +31,7 @@ describe("TerminalKeyBar", () => {
   });
 
   it("キーを押すと、押したキーを渡す", () => {
-    const onKey = vi.fn();
+    const onKey = fn();
     render(<Default onKey={onKey} />);
     fireEvent.click(screen.getByRole("button", { name: "上の矢印" }));
     fireEvent.click(screen.getByRole("button", { name: "Esc" }));
@@ -54,8 +55,7 @@ describe("TerminalKeyBar", () => {
 
   it("押したときの既定の動きを止め、フォーカスを端末に残す", () => {
     render(<Default />);
-    const toolbar = screen.getByRole("toolbar", { name: "補助のキー" });
-    expect(fireEvent.pointerDown(toolbar)).toBe(false);
+    expect(fireEvent.pointerDown(screen.getByRole("button", { name: "選択" }))).toBe(false);
     expect(fireEvent.mouseDown(screen.getByRole("button", { name: "Tab" }))).toBe(false);
   });
 

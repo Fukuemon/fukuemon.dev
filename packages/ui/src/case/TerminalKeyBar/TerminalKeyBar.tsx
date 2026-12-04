@@ -45,7 +45,8 @@ export type TerminalKeyBarProps = {
 };
 
 // constraint: 押してもフォーカスを端末の入力欄に残す。フォーカスが移ると、スマホのキーボードが閉じる
-const keepFocus = (event: SyntheticEvent) => event.preventDefault();
+const preventDefault = (event: SyntheticEvent) => event.preventDefault();
+const keepFocus = { onMouseDown: preventDefault, onPointerDown: preventDefault };
 
 const keyClassName =
   "flex min-h-11 shrink-0 cursor-pointer items-center rounded-control-compact border border-border px-3 font-mono text-label-compact text-text focus-visible:focus-ring-inset";
@@ -81,14 +82,10 @@ export function TerminalKeyBar({
           {message}
         </p>
       )}
-      <div
-        aria-label="補助のキー"
-        className="flex gap-1 overflow-x-auto px-2 py-1"
-        onMouseDown={keepFocus}
-        onPointerDown={keepFocus}
-        role="toolbar"
-      >
+      <fieldset className="flex gap-1 overflow-x-auto px-2 py-1">
+        <legend className="sr-only">補助のキー</legend>
         <button
+          {...keepFocus}
           className={clsx(keyClassName, "bg-surface-pane")}
           data-testid={testIds?.select}
           onClick={onSelect}
@@ -98,6 +95,7 @@ export function TerminalKeyBar({
         </button>
         {onPaste && (
           <button
+            {...keepFocus}
             className={clsx(keyClassName, "bg-surface-pane")}
             data-testid={testIds?.paste}
             onClick={onPaste}
@@ -110,6 +108,7 @@ export function TerminalKeyBar({
           <KeyButton item={item} key={item.key} onKey={onKey} />
         ))}
         <button
+          {...keepFocus}
           aria-pressed={ctrl}
           className={clsx(
             keyClassName,
@@ -124,7 +123,7 @@ export function TerminalKeyBar({
         {KEYS.slice(2).map((item) => (
           <KeyButton item={item} key={item.key} onKey={onKey} />
         ))}
-      </div>
+      </fieldset>
     </div>
   );
 }
@@ -138,6 +137,7 @@ function KeyButton({
 }) {
   return (
     <button
+      {...keepFocus}
       aria-label={item.name}
       className={clsx(keyClassName, "bg-surface-pane")}
       onClick={() => onKey(item.key)}

@@ -177,7 +177,6 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
             className="min-h-0 flex-1 overflow-auto p-2 break-all whitespace-pre-wrap select-text"
             data-testid="playground-code-terminal-text"
             ref={textRef}
-            tabIndex={0}
           >
             {text}
           </pre>
