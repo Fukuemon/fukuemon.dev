@@ -1827,6 +1827,12 @@ describe("createNodeSessionOpener", () => {
     });
   });
 
+  it("読み込めなかったときは、読み込めなかった理由をそのまま返す", async () => {
+    const failed = { kind: "failed", embedId: "a/b", reason: "unavailable" } as const;
+    const open = createNodeSessionOpener(() => Promise.resolve(failed));
+    expect(await open("?project=a/b")).toStrictEqual(failed);
+  });
+
   it("保存したレコードを読んでから、NodeSession を作る", async () => {
     const { workspace } = fakeWorkspace();
     const saved = { kind: "saved", record: savedRecord } as const;

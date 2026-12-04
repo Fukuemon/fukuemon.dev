@@ -23,8 +23,8 @@ type OpenedProject<T extends PlaygroundTool> = {
 };
 
 /**
- * プロジェクトを開けなかった結果。読み直しても直らない失敗（404、ID の形の誤り、JSON と schema の誤り）は not-found に、
- * 時間を置けば直りうる失敗（通信の例外と、404 以外の失敗の応答）は unavailable にする。
+ * プロジェクトを開けなかった結果。読み直しても直らない失敗（404、ID の形の誤り、JSON でない本文、schema の誤り）は not-found に、
+ * 時間を置けば直りうる失敗（本文を読む途中も含む通信の例外と、404 以外の失敗の応答）は unavailable にする。
  */
 export type LoadFailed = { kind: "failed"; embedId: string; reason: "not-found" | "unavailable" };
 
@@ -56,8 +56,9 @@ export async function fetchProject(
   let json: unknown;
   try {
     json = await response.json();
-  } catch {
-    return notFound;
+  } catch (error) {
+    // constraint: 本文が JSON でないときは SyntaxError になる。本文を読む途中で通信が切れたときは、ほかの例外になる
+    return error instanceof SyntaxError ? notFound : unavailable;
   }
   const parsed = playgroundProjectSchema.safeParse(json);
   if (!parsed.success) return notFound;

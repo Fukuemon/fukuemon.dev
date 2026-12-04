@@ -82,6 +82,7 @@ describe("createScreenOpener", () => {
       kind: "sql",
       session: sqlSession,
       nodeDatabase: false,
+      projectName: "サンプル",
     });
   });
 
@@ -153,7 +154,7 @@ describe("openNodeDatabaseSqlSession", () => {
       (_options: Parameters<typeof createBrowserDatabase>[0]) =>
         ({}) as ReturnType<typeof createBrowserDatabase>,
     );
-    await openNodeDatabaseSqlSession(
+    const session = await openNodeDatabaseSqlSession(
       {
         kind: "opened",
         project: { ...sqlDefaultProject, initialSql: "CREATE TABLE t (id int);" },
@@ -164,9 +165,11 @@ describe("openNodeDatabaseSqlSession", () => {
     expect({
       storage: createStorage.mock.calls,
       database: createDatabase.mock.calls,
+      databaseChanged: session.databaseChanged.getSnapshot(),
     }).toStrictEqual({
       storage: [["sql", "a/b"]],
       database: [[{ initialSql: "CREATE TABLE t (id int);", storageName: "node/a/b" }]],
+      databaseChanged: true,
     });
   });
 });

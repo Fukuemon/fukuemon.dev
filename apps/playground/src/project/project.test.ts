@@ -83,6 +83,16 @@ describe("fetchProject", () => {
     ["取得の失敗", vi.fn<typeof fetch>(async () => Promise.reject(new TypeError("offline")))],
     ["500", respond({}, { status: 500 })],
     ["503", respond({}, { status: 503 })],
+    ["403", respond({}, { status: 403 })],
+    ["429", respond({}, { status: 429 })],
+    [
+      "本文を読む途中の通信の失敗",
+      vi.fn<typeof fetch>(async () => {
+        const response = new Response("{}");
+        vi.spyOn(response, "json").mockRejectedValue(new TypeError("network"));
+        return response;
+      }),
+    ],
   ])("%s は、読み込めなかったことにする", async (_, fetchJson) => {
     expect(await fetchProject("a/b", fetchJson)).toStrictEqual({
       kind: "failed",
