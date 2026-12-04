@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 export type ButtonVariant = "primary" | "secondary" | "danger";
 /**
  * ボタンの高さ。S は 40px で、見た目の外まで 44px を押せる。M は 48px である。
- * XS は 28px で、文字を 13px にする。触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯だけに使う（apps/playground/adr/0009-dense-text-and-targets.md）。
+ * XS は 28px で、文字を 13px にする。触る端末（pointer: coarse）では見た目を 32px にし、見た目の外まで 44px を押せる（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯だけに使う（apps/playground/adr/0009-dense-text-and-targets.md）。
  * ほかの Base の density="compact" と違い、Button は高さを size で選ぶので、同じ軸に XS を足している。
  */
 export type ButtonSize = "XS" | "S" | "M";
@@ -22,7 +22,7 @@ const variantClassName: Record<ButtonVariant, string> = {
 };
 
 const sizeClassName: Record<ButtonSize, string> = {
-  XS: "h-7 min-w-7 px-3 text-label-compact pointer-coarse:h-11 pointer-coarse:min-w-11",
+  XS: "h-7 min-w-7 px-3 text-label-compact pointer-coarse:h-8 pointer-coarse:min-w-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5",
   S: "h-10 min-w-11 px-4 text-label after:absolute after:inset-x-0 after:-inset-y-0.5 forced-colors:after:-inset-y-0.75",
   M: "h-12 min-w-11 px-5 text-label",
 };

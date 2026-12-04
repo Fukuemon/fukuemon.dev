@@ -71,7 +71,7 @@ export function ToolPane({
         {title}
       </h2>
       {hasActions && (
-        <div className="flex min-h-7 items-center justify-end pr-1 pointer-coarse:min-h-11">
+        <div className="flex min-h-7 items-center justify-end pr-1 pointer-coarse:min-h-11 pointer-coarse:gap-3 pointer-coarse:pr-1.5">
           {actions}
         </div>
       )}

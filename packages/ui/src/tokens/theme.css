@@ -511,6 +511,18 @@
   }
 }
 
+/*
+ * コードを動かす画面の、広い配置のヘッダの帯の高さ。触る端末では、32px の見た目のボタンの押せる領域 44px が帯に収まる高さにする（apps/playground/adr/0009-dense-text-and-targets.md）。
+ * 画面のコードに pointer-coarse: を書かないために、ユーティリティにしている。
+ */
+@utility min-h-pane-band {
+  min-height: --spacing(10);
+
+  @media (pointer: coarse) {
+    min-height: --spacing(11);
+  }
+}
+
 /* ボタンを押すと、文字の色の墨がにじんで消える。押している間は遷移を切り、離すと広がって薄れる */
 @utility ink-press {
   position: relative;
