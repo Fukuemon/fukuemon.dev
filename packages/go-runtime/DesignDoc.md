@@ -63,8 +63,10 @@ packages/go-runtime/
 - `build` の script は、`go/` を `GOOS=js GOARCH=wasm` でビルドする。WASM はコミットしない。
 - WASM は 2 つのファイルに分けて配る。全体が、Cloudflare Workers の静的アセットの 1 ファイルの上限（25 MiB）を超えるためである。ブラウザは、2 つを順につないで、取得しながらコンパイルする。
 - Go の `lib/wasm/wasm_exec.js` は `src/worker/vendor/` にコミットする。ビルドの script は、mise で入れた Go のものと中身を比べ、違うときは失敗する。
-- workspace のどの package にも、React にも依存しない。
+- React と、workspace のどの package にも dependencies で依存しない。
 
 ## Open Questions
 
 - ADR-0001 はコンパイラとリンカの WASM でビルドすると決めているが、今の実装は Yaegi で動く。実装を ADR に合わせる作業は、まだ決まっていない。
+- 同じ origin への `fetch` だけを通す今の実装は、ルートの ADR-0022 とも食い違う。
+  - [訪問者の Go のプログラムを、別の origin の sandbox の iframe の中の Web Worker で動かし、外への HTTP を送らない](../../docs/adr/0022-go-sandbox-origin.md)

@@ -13,7 +13,7 @@ verified_commit: unverified
 ## Purpose
 
 プレイグラウンドは、訪問者がブラウザの中でコードと SQL を動かすツールを、`play.fukuemon.dev` で提供するアプリである。  
-使う実行環境（Node、Go、SQL、シェル）は、search params の `runtimes` で選ぶ。  
+使う実行環境は、search params の `runtimes` で選ぶ。  
 記事は、ツールのページを iframe で埋め込み、訪問者は同じページをトップレベルでも開ける。
 
 全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) に、実行環境の並べ方とつなぎは [プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。  
@@ -87,7 +87,7 @@ apps/playground/
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
 - `code-editor/` は、`src/code/`、スライドのエディタ、`sql-console/` が共有し、ツールのページのディレクトリと `documents/` を import しない。
 - `layout/` は、`src/code/` と `sql-console/` が共有し、React のほかに何も import しない。
-- 実行環境の処理は 5 つの package に置き、package は型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
+- 実行環境の処理は実行環境ごとの 3 つの package に、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置き、4 つの package は型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
   - ルートの ADR-0018: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0018-runtime-packages-and-bridge.md)
 
 次の図は、`src/` のディレクトリと package の間で許す import の向きを示す。矢印の無い組は、import しない。
@@ -126,6 +126,7 @@ flowchart TB
   bridge --> database
   workspace --> project
   project --> pp
+  code --> pp
 ```
 
 - `sql-console/` が `@fukuemon/sql-runtime` から、`workspace/` が `project/` から import するのは、型だけである。`src/code/` は、`@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値で import する。
@@ -153,8 +154,8 @@ flowchart TB
 
 プロジェクトの形と schema は [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md) にある。
 
-- ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。fukuemon.dev の origin は、ビルドのときの環境変数で渡す。`project/` とキャンバスの `figures/` が、同じ環境変数を読む。
-- JSON を読めないとき、schema に合わないとき、プロジェクトが無いとき、JSON の `tool` が開いたページのツールと違うときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
+- ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。fukuemon.dev の origin は `https://fukuemon.dev` に固定し、開発サーバーでだけ環境変数 `VITE_SITE_ORIGIN` で替えられる（`src/project/project.ts`）。
+- JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
 - デフォルトのプロジェクトは、`project/` がツールごとに 1 つ持つ。
 
@@ -220,9 +221,9 @@ sequenceDiagram
 ```
 
 - `bootNodeRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/code/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
-- 起動に失敗したときは、ファイルのツリーとエディタに初期ファイルを読み取り専用で出し、端末とプレビューのペインに、理由と対応するブラウザ（デスクトップの Chrome か Edge の最新版）を出す。
+- 起動に失敗したときは、ファイルのツリーとエディタに初期ファイルを読み取り専用で出し、端末とプレビューのペインと HTTP の一覧に、理由と対応するブラウザ（デスクトップの Chrome か Edge の最新版）を出す。
 - `npm install` が 0 でない終了コードで終わったときは、起動のコマンドを実行しない。起動のコマンドは `start` の順に起動し、前のコマンドの終了を待たない。
-- DB を使うプロジェクトでは、起動した `NodeRuntime` を `@fukuemon/runtime-bridge` に登録し、`ready()` を待ってから起動のコマンドを実行する。
+- 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
 - 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。自動の実行とボタンの実行は 1 つのキューに並べる。
 - 「実行環境を起動し直す」は、いつでも使える。古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。読めないときは 5 秒で諦め、最後に読めた結果か、前に起動したときのファイルで起動する。
   - ADR-0014: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/0014-restart-with-current-files.md)
@@ -234,13 +235,16 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 ## Constraints
 
+- 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を起動し直す」で起動し直す。
 - `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
   - ルートの ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/0016-cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/` のページは、COEP を返さない Web Worker のスクリプトを読まない。
 - Oxlint の `no-restricted-imports` が、`packages/node-runtime/src/webcontainer/` のほかからの `@webcontainer/api` の import を止める。
 - 実行環境の package が React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しないことは、package の依存の宣言と knip が確認する。
 - `apps/playground` が `@webcontainer/api` を import しないことも、package の依存の宣言と knip が確認する。
+- プレビューの iframe が 30 秒で読み込まれないときは、プレビューのペインにだけ、動かせない理由を出す。この上限は、プレビューのページそのものが読み込まれないときだけ働く。
+  - 応答しないサーバーの判定は、プレビューに入れるスクリプトが送るメッセージで行う形に替える。まだ実装していない。
 
 ## Open Questions
 
-- プレビューの iframe が 30 秒で読み込まれないときの表示は、プレビューのページそのものが読み込まれないときだけに働く。応答しないサーバーの判定は、プレビューに入れるスクリプトが送るメッセージで行う形にするか、まだ決まっていない。
+- なし

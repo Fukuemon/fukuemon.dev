@@ -34,7 +34,7 @@ verified_commit: unverified
 
 持たないもの。
 
-- いつ起動し、いつ起動し直し、いつ保存するか。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#起動から実行まで) の `src/code/` が持つ。
+- いつ起動し、いつ起動し直し、いつ保存するか。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#起動から実行まで)の `src/code/` が持ち、保存は同じ文書の[保存](../../apps/playground/DesignDoc.md#保存)にある。
 - DB の接続の中継。[@fukuemon/runtime-bridge](../runtime-bridge/DesignDoc.md) が持つ。
 - 記録の表示。`apps/playground` のペインと `@fukuemon/ui` が持つ。
 
@@ -59,7 +59,7 @@ packages/node-runtime/src/
 型は `src/types.ts` にある。
 
 - `NodeRuntime` は、ファイル（`files`）、プロセス（`processes`）、ポート、HTTP の記録、コンソールの記録の store と、操作の関数を持つ。store と関数が渡すデータは、シリアライズできる素の値だけにし、`@webcontainer/api` の型を含めない。
-- `bootNodeRuntime` は、初期ファイルと、DB を使うか（`database`）を受け、起動の Promise を返す。30 秒で終わらないときは、作りかけのインスタンスを破棄してから Promise を失敗させる。失敗は、理由（`crossOriginIsolated` が `false`、30 秒で終わらない、そのほか）を持つ。
+- `bootNodeRuntime` は、初期ファイルと、DB を使うか（`database`）を受け、起動の Promise を返す。30 秒で終わらないときは `BootError`（`timeout`）で失敗し、後から起動したインスタンスを破棄する。失敗は、理由（`crossOriginIsolated` が `false`、30 秒で終わらない、そのほか）を持つ。
 - `database` が `true` のときは、訪問者のプロセスに DB の接続先の環境変数と、終了させない preload を渡す。PGlite と DB の状態は持たない。
 - `startScript` は、スクリプトを作業ディレクトリの外に書き、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が中継のスクリプトを起動するのに使う。
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
@@ -88,6 +88,7 @@ packages/node-runtime/src/
 - 行が途中で切れて届いたときは、改行がそろうまで端末に渡さない。チャンクの末尾がプレフィックスの先頭の数文字のときは 50 ms 待つ。プレフィックスから 4 MB を超えても改行が来ないときは、記録の行でないとみなす。
 - コンソールの記録（`guest/console-trace.cjs`、`guest/preview-console.cjs`）は、`console.debug` から `console.error` までの 5 つを包み、引数を値の木に写す。
   - getter、`toJSON`、Proxy のトラップは実行しない。訪問者のコードを、記録のために実行しないためである。例外と上限の値は `guest/console-value.cjs` にある。
+  - 書式指定子（`%s`、`%o`）は解釈せず、引数をそのまま記録する。プレビューの捕捉されなかった例外と、処理されなかった Promise の拒否は記録しない。
   - preload は、標準出力が端末のときだけ記録の行を書く。パイプやファイルに書くプログラムの出力に、記録の JSON を混ぜないためである。
   - プレビューのスクリプトは、ツールのページの origin を宛先にして `window.parent` へ送る。
 - HTTP の記録（`guest/http-trace.cjs`）は、`http.Server` の `emit` を包み、リクエストとレスポンスを 1 行に書く。本文は先頭の 64 KB だけを記録する。
@@ -108,7 +109,7 @@ packages/node-runtime/src/
 - `@webcontainer/api` を import するのは `src/webcontainer/` だけである。Oxlint の `no-restricted-imports` が止める。
 - `src/guest/` から直下と `webcontainer/` の import も、Oxlint が止める。
 - `guest/` のファイルは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`webcontainer/` に加えて `guest/` も直す。
-- workspace のどの package にも、React にも依存しない。
+- React と、workspace のどの package にも dependencies で依存しない。
 
 ## Open Questions
 

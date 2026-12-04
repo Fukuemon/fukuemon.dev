@@ -73,7 +73,7 @@ Web Worker は、`run` と `exchange` を 1 つのキューに並べ、PGlite �
 - 保存する DB（`idb://node/<埋め込みの ID>`）では、初期データの SQL を、印の無い DB にだけ流す。印は DB のコメントで、初期データの SQL と同じ実行で書く。記事の初期データの SQL が変わっても、保存した DB を使い続ける。
 - `clear` は、Web Worker を終了し、IndexedDB の DB を消す。ほかのタブが同じ DB を開いていて削除が `blocked` になったときは失敗する。IndexedDB は止めた削除を取り消せないので、ほかのタブが DB を閉じた後に消える。
 - ビルドは、Web Worker の出力を `pglite-worker-<hash>.js` の 1 つのファイルにし、チャンクを分けない。WebKit は Web Worker が読むスクリプトにも COEP を求めるためである。`check:worker-imports` が、このファイルに読み込みが無いことを確認する。
-- workspace のどの package にも、React にも依存しない。
+- React と、workspace のどの package にも dependencies で依存しない。
 
 ## Open Questions
 
