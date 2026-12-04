@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { SQL_ONLY_RESET_MESSAGE } from "../messages";
+import { RESET_DIALOG_TEST_IDS, SQL_ONLY_RESET_MESSAGE } from "../messages";
 import type { SqlSession } from "./session";
 
 /**
@@ -75,6 +75,7 @@ export function useSqlReset({
         isOpen={confirming}
         onCancel={() => setConfirming(false)}
         onConfirm={reset}
+        testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"
       >
         <span className="flex flex-col gap-2">

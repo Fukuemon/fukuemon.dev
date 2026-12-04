@@ -45,7 +45,10 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 [&>section]:flex-1">
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-2 [&>section]:flex-1"
+      data-testid="playground-code-files"
+    >
       <FileTree
         items={toTreeNodes(entries)}
         sidebar={sidebar}

@@ -26,6 +26,13 @@ import {
   toAssignedUrl,
 } from "./preview-url";
 
+const PREVIEW_TEST_IDS = {
+  reload: "playground-code-reload",
+  url: "playground-code-url",
+  openTab: "playground-code-open-tab",
+  frame: "playground-code-preview",
+};
+
 const NO_PORTS: readonly OpenPort[] = [];
 const noPorts = { subscribe: () => () => undefined, getSnapshot: () => NO_PORTS };
 
@@ -161,6 +168,7 @@ export function PreviewPane() {
             ? { kind: "loading", label: "サーバーが待ち受けるのを待っています" }
             : undefined
       }
+      testIds={PREVIEW_TEST_IDS}
       url={active ? formatPreviewUrl({ port: active.port, path: viewOf(active).path }) : ""}
     >
       {waiting && <StartupMessage startup={startup} />}
@@ -189,7 +197,7 @@ export function PreviewPane() {
 export function PreviewPending() {
   const startup = useStartup();
   return (
-    <PreviewFrame url="">
+    <PreviewFrame testIds={PREVIEW_TEST_IDS} url="">
       <StartupMessage startup={startup} />
     </PreviewFrame>
   );

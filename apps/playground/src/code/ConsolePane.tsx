@@ -35,5 +35,11 @@ export function useConsoleCount() {
 /** Node のプロセスとプレビューのページが `console.*` で出したログを、届いた順に並べるペイン。 */
 export function ConsolePane() {
   const { state, records } = useConsoleRecords();
-  return <ConsoleEntryList entries={records.map(toEntry)} state={state} />;
+  return (
+    <ConsoleEntryList
+      entries={records.map(toEntry)}
+      state={state}
+      testIds={{ levels: "playground-code-console-levels", rows: "playground-code-console" }}
+    />
+  );
 }
