@@ -106,10 +106,15 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
     }
   }, [theme]);
 
+  const textOpen = text !== undefined;
+  const wasTextOpen = useRef(false);
   useLayoutEffect(() => {
     const element = textRef.current;
-    if (text !== undefined && element) element.scrollTop = element.scrollHeight;
-  }, [text]);
+    if (textOpen && element) element.scrollTop = element.scrollHeight;
+    // constraint: 端末は、文字の面を閉じて隠すのをやめた後でないと、フォーカスを受けられない
+    if (!textOpen && wasTextOpen.current) terminalRef.current?.focus();
+    wasTextOpen.current = textOpen;
+  }, [textOpen]);
 
   const sendKey = (key: TerminalKey) => {
     const terminal = terminalRef.current;
@@ -138,10 +143,7 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
     setText(bufferText(terminal.buffer.active));
   };
 
-  const closeText = () => {
-    setText(undefined);
-    terminalRef.current?.focus();
-  };
+  const closeText = () => setText(undefined);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
