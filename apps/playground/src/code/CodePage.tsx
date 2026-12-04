@@ -18,8 +18,6 @@ import {
   DATABASE_ICON,
   EDITOR_ICON,
   FOLDER_ICON,
-  NETWORK_ICON,
-  OUTPUT_ICON,
   PREVIEW_ICON,
   TERMINAL_ICON,
 } from "../layout/icons";
@@ -35,6 +33,7 @@ import { RuntimeContext, SelectionContext, useSelection } from "./context";
 import { EditorPane } from "./EditorPane";
 import { FilesPane } from "./FilesPane";
 import { HttpDetailPane, HttpListPane } from "./HttpPane";
+import { LogPane } from "./LogPane";
 import { BOOT_LABEL } from "./messages";
 import { type ScreenLoad, createScreenOpener } from "./open";
 import { PreviewPane, PreviewPending } from "./PreviewPane";
@@ -48,7 +47,6 @@ import {
 import type { NodeSession } from "./session";
 import { SqlOnlyView } from "./sql-only/SqlOnlyView";
 import { SqlPane } from "./SqlPane";
-import { TerminalPane } from "./TerminalPane";
 import { RestartButton, Toolbar } from "./Toolbar";
 
 const openScreen = createScreenOpener();
@@ -204,7 +202,7 @@ function WidePanes({
                 initial={initialBottom}
                 log={
                   <Pane fallback={terminalFallback}>
-                    <TerminalPane />
+                    <LogPane />
                   </Pane>
                 }
                 {...(sql && {
@@ -223,11 +221,12 @@ function WidePanes({
   );
 }
 
-const NARROW_PANES = ["editor", "terminal", "console", "preview", "sql", "http"] as const;
+const NARROW_PANES = ["editor", "preview", "terminal", "sql"] as const;
 type NarrowPane = (typeof NARROW_PANES)[number];
 
 /**
- * 狭い配置。ファイルの木をドロワーで出し、エディタ、ログ、コンソール、プレビュー、ネットワークをタブで 1 つずつ出す。SQL のパネルを出すときは、プレビューの後に SQL のタブを足す。
+ * 狭い配置。ファイルの木をドロワーで出し、エディタ、プレビュー、ターミナル、SQL を下のタブで 1 つずつ全幅に出す。SQL のタブは、SQL のパネルを出すときだけ足す。
+ * ターミナルのタブでは、「ターミナルの切り替え」で、ログ、コンソール、ネットワークを切り替える。
  * ドロワーでファイルを選ぶと、ドロワーを閉じてエディタのタブに替える。フォルダの行は開閉だけをし、ドロワーを閉じない。
  */
 function NarrowPanes({
@@ -266,26 +265,6 @@ function NarrowPanes({
             ),
           },
           {
-            id: "terminal",
-            label: "ログ",
-            icon: TERMINAL_ICON,
-            content: (
-              <Pane fallback={terminalFallback}>
-                <TerminalPane />
-              </Pane>
-            ),
-          },
-          {
-            id: "console",
-            label: "コンソール",
-            icon: OUTPUT_ICON,
-            content: (
-              <Pane fallback={consoleFallback}>
-                <ConsolePane />
-              </Pane>
-            ),
-          },
-          {
             id: "preview",
             label: "プレビュー",
             icon: PREVIEW_ICON,
@@ -293,6 +272,28 @@ function NarrowPanes({
               <Pane fallback={previewFallback}>
                 <PreviewPane />
               </Pane>
+            ),
+          },
+          {
+            id: "terminal",
+            label: "ターミナル",
+            icon: TERMINAL_ICON,
+            content: (
+              <BottomTabs
+                consolePane={
+                  <Pane fallback={consoleFallback}>
+                    <ConsolePane />
+                  </Pane>
+                }
+                http={<HttpPanes orientation={mode === "narrow" ? "vertical" : "horizontal"} />}
+                initial="log"
+                log={
+                  <Pane fallback={terminalFallback}>
+                    <LogPane />
+                  </Pane>
+                }
+                variant="switch"
+              />
             ),
           },
           ...(database
@@ -309,16 +310,6 @@ function NarrowPanes({
                 },
               ]
             : []),
-          {
-            id: "http",
-            label: "ネットワーク",
-            icon: NETWORK_ICON,
-            content: (
-              <div className="flex min-h-0 flex-1 flex-col">
-                <HttpPanes orientation={mode === "narrow" ? "vertical" : "horizontal"} />
-              </div>
-            ),
-          },
         ]}
         label="ペイン"
         leading={
@@ -347,7 +338,7 @@ function NarrowPanes({
 
 /** 下のパネルで最初に開くタブ。`runtimes` の先頭が `sql` のときは SQL を、ほかはログを開く。 */
 const initialBottomTab = (selection: RuntimeSelection, panes: Panes): BottomTab =>
-  selection.first === "sql" && panes.sql ? "sql" : "terminal";
+  selection.first === "sql" && panes.sql ? "sql" : "log";
 
 function NodeLayout({
   session,

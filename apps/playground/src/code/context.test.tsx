@@ -15,6 +15,7 @@ import {
 } from "./context";
 import { initialSelection } from "./selection";
 import { createStore } from "./store";
+import type { LogTerminal } from "./log-terminal";
 import type { RuntimeResult, Startup } from "./session";
 
 // React の use は、status が fulfilled の Promise を、待たずに読む
@@ -49,7 +50,9 @@ const renderRuntime = (result: RuntimeResult) =>
 
 describe("useRuntime", () => {
   it("起動した実行環境を返す", () => {
-    expect(renderRuntime({ kind: "running", runtime: {} as NodeRuntime })).toBe("<p>running</p>");
+    expect(
+      renderRuntime({ kind: "running", runtime: {} as NodeRuntime, log: {} as LogTerminal }),
+    ).toBe("<p>running</p>");
   });
 
   it("起動できなかったときは、理由を返す", () => {

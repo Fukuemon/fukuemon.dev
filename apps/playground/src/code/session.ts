@@ -14,7 +14,8 @@ import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-run
 
 import { type ProjectLoad, isEmbedId } from "../project/project";
 import { type Workspace, type WorkspaceLoad, createWorkspace } from "../workspace/workspace";
-import { SQL_PANE_QUERY, projectName, shellName } from "./messages";
+import { type LogTerminal, createLogTerminal } from "./log-terminal";
+import { SQL_PANE_QUERY, projectName } from "./messages";
 import { type NodeRecord, type SaveRead, createRecordSaver, readSavedRecord } from "./record-saver";
 import { RESTART_READ, SAVE_READ, isExcludedFromSave, filesForRestart } from "./save-rules";
 import { createStore } from "./store";
@@ -23,7 +24,7 @@ export type NodeProject = Extract<ProjectLoad<"node">, { kind: "opened" }>["proj
 
 /** 起動した実行環境か、起動できなかった理由。 */
 export type RuntimeResult =
-  | { kind: "running"; runtime: NodeRuntime }
+  | { kind: "running"; runtime: NodeRuntime; log: LogTerminal }
   | { kind: "unavailable"; reason: BootFailureReason };
 
 /**
@@ -124,10 +125,14 @@ type Instance = {
   /** シェルと npm install を起動し、npm install が終わると、その終了コードで解決する。起動できなかったときは undefined である。 */
   install: Promise<number | undefined>;
   commands: ProcessHandle[];
+  /** ログの端末。シェル、npm install、起動のコマンドの出力を、出た順に並べる。 */
+  log: ReturnType<typeof createLogTerminal>;
   /** 起動のコマンドの実行の列。自動の実行と、実行のボタンを、1 つずつ順に進める。 */
   commandQueue: Promise<void>;
   /** 訪問者が、この実行環境を操作したか。操作する前の変更は保存しない。 */
   touched: boolean;
+  /** 起動し直すために、破棄を始めたか。破棄の間に終了したシェルを、起動し直さない。 */
+  disposed: boolean;
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
@@ -263,18 +268,6 @@ export function createNodeSession({
     const touch = () => {
       instance.touched = true;
     };
-    const handles = new WeakMap<ProcessHandle, ProcessHandle>();
-    const touching = (handle: ProcessHandle) => {
-      const wrapped = handles.get(handle) ?? {
-        ...handle,
-        write: (data: string) => {
-          touch();
-          handle.write(data);
-        },
-      };
-      handles.set(handle, wrapped);
-      return wrapped;
-    };
     const afterTouch =
       <A extends unknown[], R>(operation: (...args: A) => R) =>
       (...args: A) => {
@@ -290,15 +283,6 @@ export function createNodeSession({
         rename: afterTouch(runtime.files.rename),
         remove: afterTouch(runtime.files.remove),
       },
-      processes: {
-        ...runtime.processes,
-        get: (id) => {
-          const handle = runtime.processes.get(id);
-          return handle && touching(handle);
-        },
-        start: async (...args) => touching(await runtime.processes.start(...args)),
-        startShell: async (...args) => touching(await runtime.processes.startShell(...args)),
-      },
     };
   };
 
@@ -306,13 +290,15 @@ export function createNodeSession({
   const startCommands = async (instance: Instance, runtime: NodeRuntime) => {
     await bridge.ready();
     const previous = instance.commands.splice(0);
-    for (const handle of previous) handle.kill();
+    for (const handle of previous) instance.log.stop(handle);
     await withTimeout(Promise.all(previous.map((handle) => handle.exit)), STOP_TIMEOUT_MS).catch(
       () => undefined,
     );
     if (current !== instance) return;
     for (const { command, args, name } of project.start) {
-      instance.commands.push(await runtime.processes.start(command, args, { name }));
+      const handle = await runtime.processes.start(command, args, { name });
+      instance.log.attach(handle, [command, ...args].join(" "));
+      instance.commands.push(handle);
     }
   };
 
@@ -330,10 +316,15 @@ export function createNodeSession({
     return run;
   };
 
-  /** シェル、npm install の順に起動する。 */
-  const startInstall = async (runtime: NodeRuntime) => {
-    await runtime.processes.startShell({ name: shellName([]) });
+  /** シェル、npm install の順に起動し、出力をログの端末に足す。 */
+  const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
+    instance.log.attachShell(await runtime.processes.startShell(), () =>
+      instance.disposed
+        ? Promise.reject(new Error("破棄した実行環境"))
+        : runtime.processes.startShell(),
+    );
     const install = await runtime.processes.start("npm", ["install"], { name: "npm install" });
+    instance.log.attach(install, "npm install");
     return install.exit;
   };
 
@@ -348,8 +339,12 @@ export function createNodeSession({
     const instance: Instance = {
       install: new Promise((resolve) => (installed = resolve)),
       commands: [],
+      log: createLogTerminal(() => {
+        instance.touched = true;
+      }),
       commandQueue: Promise.resolve(),
       touched,
+      disposed: false,
       stopSaving: () => undefined,
       requestSave: () => undefined,
     };
@@ -370,7 +365,7 @@ export function createNodeSession({
           instance.touched = true;
           watcher.request();
         }
-        void startInstall(runtime)
+        void startInstall(instance, runtime)
           .then(async (code) => {
             installed(code);
             if (current === instance) {
@@ -383,7 +378,11 @@ export function createNodeSession({
             if (current === instance) startup.set({ kind: "install-failed" });
             console.error("プロセスを起動できない", error);
           });
-        return { kind: "running", runtime: forVisitor(instance, runtime) };
+        return {
+          kind: "running",
+          runtime: forVisitor(instance, runtime),
+          log: instance.log.terminal,
+        };
       } catch (error) {
         installed(undefined);
         if (current === instance) bootFailed.set(true);
@@ -420,6 +419,7 @@ export function createNodeSession({
       commandFailed.set(false);
       const { files, touched } = await prepare(old);
       bootFiles = files;
+      old.disposed = true;
       await old.runtime?.dispose().catch((error: unknown) => {
         console.error("実行環境を破棄できない", error);
       });

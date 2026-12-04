@@ -1,13 +1,6 @@
-import type { ProcessInfo } from "@fukuemon/node-runtime";
 import { describe, expect, it } from "vitest";
 
-import {
-  type Selection,
-  initialSelection,
-  selectionReducer,
-  shownFiles,
-  shownProcess,
-} from "./selection";
+import { type Selection, initialSelection, selectionReducer, shownFiles } from "./selection";
 
 const state = (overrides: Partial<Selection> = {}): Selection => ({
   ...initialSelection("index.js"),
@@ -109,13 +102,6 @@ describe("selectionReducer", () => {
     expect(selectionReducer(state(), { type: "removed", path: "src" })).toStrictEqual(state());
   });
 
-  it("端末のタブを選ぶ", () => {
-    expect(selectionReducer(state(), { type: "select-terminal", id: "2" })).toStrictEqual({
-      ...state(),
-      terminal: "2",
-    });
-  });
-
   it("プレビューのタブを選ぶ", () => {
     expect(selectionReducer(state(), { type: "select-preview", port: 3001 })).toStrictEqual({
       ...state(),
@@ -135,38 +121,6 @@ describe("selectionReducer", () => {
       ...state(),
       bottom: "http",
     });
-  });
-});
-
-const proc = (id: string, status: ProcessInfo["status"]): ProcessInfo => ({
-  id,
-  kind: "command",
-  name: id,
-  status,
-});
-
-describe("shownProcess", () => {
-  const running = proc("server", { kind: "running" });
-  const passed = proc("build", { kind: "exited", code: 0 });
-  const failed = proc("install", { kind: "exited", code: 1 });
-
-  it("選んだプロセスを出す", () => {
-    expect(shownProcess([running, failed], "server")).toBe(running);
-  });
-
-  it.each([
-    ["選んでいないとき", undefined],
-    ["選んだプロセスが一覧に無いとき", "gone"],
-  ])("%s は、0 でない終了コードで終わったプロセスを出す", (_, selected) => {
-    expect(shownProcess([running, passed, failed], selected)).toBe(failed);
-  });
-
-  it("0 でない終了コードのプロセスが無いときは、先頭のプロセスを出す", () => {
-    expect(shownProcess([running, passed], undefined)).toBe(running);
-  });
-
-  it("プロセスが無いときは、出さない", () => {
-    expect(shownProcess([], undefined)).toBeUndefined();
   });
 });
 
