@@ -23,7 +23,8 @@ export type SqlEditorProps = {
 
 /**
  * SQL の入力欄。CodeMirror 6 を描く。value は、外から変わったときだけ入力欄に写す。
- * 外から変わるのは、初期の状態に戻すときである。写すときと、戻した回数が増えたときは元に戻す履歴も消し、戻す前の SQL を元に戻す操作で出さない。
+ * 戻した回数が増えたときは、元に戻す履歴も消し、戻す前の SQL を元に戻す操作で出さない。
+ * ほかのとき（テーブルの名前を押して文を足したとき）は、変更として写し、元に戻す操作で取り消せるようにする。
  */
 export function SqlEditor({
   value,
@@ -74,8 +75,15 @@ export function SqlEditor({
     if (!view) return;
     const isReset = resetsRef.current !== resets;
     resetsRef.current = resets;
-    if (!isReset && view.state.doc.toString() === value) return;
-    view.setState(EditorState.create({ doc: value, extensions: extensionsRef.current }));
+    const current = view.state.doc.toString();
+    if (!isReset && current === value) return;
+    if (isReset) {
+      view.setState(EditorState.create({ doc: value, extensions: extensionsRef.current }));
+    } else {
+      let from = 0;
+      while (from < current.length && current[from] === value[from]) from += 1;
+      view.dispatch({ changes: { from, to: current.length, insert: value.slice(from) } });
+    }
     statesRef.current?.set(STATE_KEY, view.state);
   }, [value, resets]);
 

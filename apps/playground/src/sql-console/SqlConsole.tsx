@@ -1,12 +1,10 @@
 import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
-import { Button, EditorFrame, HelpButton, Loading, Notice, PaneTabs } from "@fukuemon/ui";
+import { Button, EditorFrame, HelpButton, Loading, Notice } from "@fukuemon/ui";
 import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from "react";
 
-import { EDITOR_ICON, RESULT_ICON } from "../layout/icons";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
-import { usePaneFocus } from "../layout/usePaneFocus";
 import { DenseContext } from "./density";
 import { ResultView } from "./ResultView";
 import { SqlEditor } from "./SqlEditor";
@@ -34,11 +32,8 @@ export type SqlConsoleProps = {
   progress?: string;
   /**
    * 渡すと、入力欄を低くし、間隔と字を詰め、親の高さを埋めて結果の欄だけを送る。ほかのペインと並べて置くときに使う。
-   * 配置は呼ぶ側のペインが決めるので、狭い配置でも入力と結果のタブに分けない。
    */
   dense?: boolean;
-  /** 記事に埋め込んだときは、狭い配置のタブを枠の上に置く。`dense` のときは使わない。 */
-  embedded?: boolean;
   /** 実行のボタンへの ref。呼ぶ側が、操作の後にフォーカスをボタンへ移すために使う。 */
   runButtonRef?: Ref<HTMLButtonElement>;
   /**
@@ -67,7 +62,6 @@ export function SqlConsole({
   fileName,
   progress,
   dense = false,
-  embedded = false,
   runButtonRef,
   editorStates: givenStates,
   resets,
@@ -79,8 +73,6 @@ export function SqlConsole({
   const hintId = useId();
   const [shown, setShown] = useState<{ id: number; response: SqlResponse }>();
   const mode = useLayoutMode();
-  const [pane, setPane] = useState<"input" | "result">("input");
-  const { rootRef, focusSelectedTab } = usePaneFocus();
   // 配置が替わって入力欄を作り直しても、元に戻す履歴とカーソルを残す
   const [ownStates] = useState<EditorStates>(() => new Map());
   const editorStates = givenStates ?? ownStates;
@@ -89,8 +81,6 @@ export function SqlConsole({
     if (running) return;
     const response = await onRun(value);
     setShown((previous) => ({ id: (previous?.id ?? 0) + 1, response }));
-    setPane("result");
-    focusSelectedTab();
   };
 
   const density = dense ? "compact" : "default";
@@ -198,41 +188,15 @@ export function SqlConsole({
     );
   }
   return (
-    <div className="min-h-0 min-w-0 flex-1" ref={rootRef}>
-      <PaneTabs
-        items={[
-          {
-            id: "input",
-            label: "入力",
-            icon: EDITOR_ICON,
-            content: (
-              <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface-pane p-2">
-                <div
-                  className="grid min-h-0 flex-1 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring"
-                  {...focusOrigin}
-                >
-                  {editor}
-                </div>
-                {runRow}
-              </div>
-            ),
-          },
-          {
-            id: "result",
-            label: "結果",
-            icon: RESULT_ICON,
-            content: (
-              <div className="min-h-0 flex-1 overflow-auto bg-surface-pane p-2 scroll-fade-pane">
-                {results}
-              </div>
-            ),
-          },
-        ]}
-        label="ペイン"
-        onSelect={(id) => setPane(id === "result" ? "result" : "input")}
-        placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
-        selectedId={pane}
-      />
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-surface-pane p-2 scroll-fade-pane">
+      <div
+        className="grid h-40 min-h-0 shrink-0 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring short:h-32"
+        {...focusOrigin}
+      >
+        {editor}
+      </div>
+      {runRow}
+      {results}
     </div>
   );
 }

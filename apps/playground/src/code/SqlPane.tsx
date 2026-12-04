@@ -1,8 +1,11 @@
-import type { SqlDatabase, SqlResponse } from "@fukuemon/sql-runtime";
-import { EditorFrame } from "@fukuemon/ui";
-import { useTransition } from "react";
+import { type SqlDatabase, type SqlResponse, readSchema } from "@fukuemon/sql-runtime";
+import { Button, EditorFrame } from "@fukuemon/ui";
+import { useCallback, useState, useTransition } from "react";
 
 import { SqlConsole } from "../sql-console/SqlConsole";
+import { SqlSwitch, type SqlSwitchItem } from "../sql-console/SqlSwitch";
+import { TableList } from "../sql-console/TableList";
+import { appendSelect } from "../sql-console/tables";
 import { useDatabase, useRuntime, useSqlEditorHistory, useSqlQuery } from "./context";
 import { SQL_STOPPED_HINT, SQL_TRANSACTION_HINT, bootFailureMessage } from "./messages";
 
@@ -10,7 +13,7 @@ import { SQL_STOPPED_HINT, SQL_TRANSACTION_HINT, bootFailureMessage } from "./me
  * DB を使うプロジェクトの、SQL のペイン。Node のコードと同じ DB（ページの Web Worker の PGlite）に SQL を送る。
  * 実行環境を起動できなかったときは、理由だけを出す。
  */
-export function SqlPane() {
+export function SqlPane({ tables }: { tables: "toggle" | "switch" }) {
   const { reason } = useRuntime();
   const database = useDatabase();
   if (reason !== undefined) {
@@ -30,22 +33,39 @@ export function SqlPane() {
     );
   }
   if (!database) return null;
-  return <SqlPaneConsole database={database} />;
+  return <SqlPaneConsole database={database} tables={tables} />;
 }
 
-function SqlPaneConsole({ database }: { database: SqlDatabase }) {
+/**
+ * 広い配置では、左端の「テーブルの一覧の開閉」でテーブルの一覧を開く。初めは畳み、開閉の状態は保存しない。
+ * 狭い配置では、「SQL の切り替え」で結果とテーブルの一覧を切り替える。
+ * テーブルの一覧は、出している間だけ DB から読み、SQL を実行するか初期の状態に戻すたびに読み直す。
+ */
+function SqlPaneConsole({
+  database,
+  tables,
+}: {
+  database: SqlDatabase;
+  tables: "toggle" | "switch";
+}) {
   const [query, setQuery] = useSqlQuery();
   const [running, startRunning] = useTransition();
   const { editorStates, resets } = useSqlEditorHistory();
+  const [runs, setRuns] = useState(0);
+  const [isOpen, setOpen] = useState(false);
+  const [switched, setSwitched] = useState<SqlSwitchItem>("result");
+  const read = useCallback(() => readSchema(database), [database]);
 
   const run = (sql: string) =>
     new Promise<SqlResponse>((resolve) => {
       startRunning(async () => {
-        resolve(await database.run(sql));
+        const response = await database.run(sql);
+        setRuns((count) => count + 1);
+        resolve(response);
       });
     });
 
-  return (
+  const sqlConsole = (
     <SqlConsole
       dense
       editorStates={editorStates}
@@ -60,5 +80,46 @@ function SqlPaneConsole({ database }: { database: SqlDatabase }) {
       transactionHint={SQL_TRANSACTION_HINT}
       value={query}
     />
+  );
+  const tableList = (
+    <TableList
+      heading={tables === "toggle"}
+      onPick={(table) => {
+        setQuery(appendSelect(query, table.identifier));
+        setSwitched("result");
+      }}
+      read={read}
+      version={runs + resets}
+    />
+  );
+
+  if (tables === "switch") {
+    return (
+      <SqlSwitch
+        onSelect={setSwitched}
+        results={sqlConsole}
+        selected={switched}
+        tables={tableList}
+      />
+    );
+  }
+  return (
+    <div className="flex size-full min-h-0 min-w-0">
+      <div
+        className={`flex min-h-0 shrink-0 flex-col gap-2 border-r border-border p-2 ${isOpen ? "w-56" : ""}`}
+      >
+        <Button
+          aria-expanded={isOpen}
+          data-testid="playground-code-tables-toggle"
+          onClick={() => setOpen((open) => !open)}
+          size="XS"
+          variant="secondary"
+        >
+          {isOpen ? "▼ テーブル" : "▶ テーブル"}
+        </Button>
+        {isOpen && tableList}
+      </div>
+      <div className="min-h-0 min-w-0 flex-1">{sqlConsole}</div>
+    </div>
   );
 }
