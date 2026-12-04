@@ -14,7 +14,7 @@ import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-run
 
 import { type ProjectLoad, isEmbedId } from "../project/project";
 import { type Workspace, type WorkspaceLoad, createWorkspace } from "../workspace/workspace";
-import { SQL_PANE_QUERY, shellName } from "./messages";
+import { SQL_PANE_QUERY, projectName, shellName } from "./messages";
 import { type NodeRecord, type SaveRead, createRecordSaver, readSavedRecord } from "./record-saver";
 import { RESTART_READ, SAVE_READ, isExcludedFromSave, filesForRestart } from "./save-rules";
 import { createStore } from "./store";
@@ -66,6 +66,8 @@ const withTimeout = <T>(promise: Promise<T>, ms: number) =>
 /** Node の実行環境のページの、React の外の状態と操作。起動の Promise、保存、実行のボタン、起動し直す操作、初期の状態に戻す操作を持つ。 */
 export type NodeSession = {
   project: NodeProject;
+  /** ヘッダに出すプロジェクトの名前。 */
+  projectName: string;
   /** 実行環境の起動の Promise。起動し直すと、新しい Promise に替わる。 */
   runtime: Store<Promise<RuntimeResult>>;
   /** IndexedDB を読めず、ファイルを保存できないときは false である。 */
@@ -487,6 +489,7 @@ export function createNodeSession({
     overLimit: recordSaver.overLimit,
     restartReadFailed,
     bootFailed,
+    projectName: projectName(embedId),
     hasSaved: recordSaver.hasSaved,
     versionChanged,
     busy,

@@ -110,6 +110,8 @@ const title = (
     コードの実行環境
   </h1>
 );
+// 狭い配置のヘッダは 1 段に収めるので、題を読み上げだけに残し、プロジェクトの名前を見せる
+const srTitle = <h1 className="sr-only">コードの実行環境</h1>;
 // 広い配置のヘッダの帯では、帯の高さ 40px に収まる大きさにする（apps/playground/DesignDoc.md）
 const bandTitle = (
   <h1 className="font-heading text-label-compact font-semibold text-text short:sr-only">
@@ -383,7 +385,7 @@ function NodeLayout({
         embedded={embedded}
         narrow={mode !== "wide"}
         session={session}
-        title={!embedded && (mode === "wide" ? bandTitle : title)}
+        title={!embedded && (mode === "wide" ? bandTitle : srTitle)}
       />
       <SelectionContext value={{ selection, dispatch }}>
         <EditorStatesContext value={editorStates}>

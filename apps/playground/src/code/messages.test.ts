@@ -9,8 +9,16 @@ import {
   saveStatusLabel,
   resetConfirmMessage,
   processLabel,
+  projectName,
   shellName,
 } from "./messages";
+
+describe("projectName", () => {
+  it("埋め込みの ID の 2 つ目の区切りを出し、ID が無いときは「サンプル」にする", () => {
+    expect(projectName("intro/todo-app")).toBe("todo-app");
+    expect(projectName(undefined)).toBe("サンプル");
+  });
+});
 
 describe("saveStatusLabel", () => {
   const ok = { canSave: true, installing: false, overLimit: false, saveFailed: false };
