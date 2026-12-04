@@ -25,6 +25,7 @@ testid は、アプリのコンポーネント（`apps/web/src/features/articles
 
 プレイグラウンドの一覧の testid は、`apps/web/src/pages/playground/index.astro` に付ける。ツールのリンクは `playground-tool-link`、説明は `playground-tool-description` である。
 ヘッダーのリンクは `SITE_NAV` から並べるので testid を付けず、`selectors/site-header.ts` に置いた関数が、リンクの名前で指す。
+幅が 48rem 未満のときにナビの項目を入れるメニューのボタンは `site-menu-button` で、`apps/web/src/components/SiteHeader.astro` に付ける。
 
 トップの庭の testid は次のとおり。
 
