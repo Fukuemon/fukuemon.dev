@@ -7,14 +7,20 @@ export type ActionMenuItem = {
   label: string;
   onSelect: () => void;
   isDanger?: boolean;
+  /** true のときは押せない。選んでもメニューを閉じない。 */
+  isDisabled?: boolean;
+  /** 項目の `data-testid`。 */
+  testId?: string;
 };
 
 export type ActionMenuProps = {
   /** 開くボタンの読み上げる名前。 */
   label: string;
   items: readonly ActionMenuItem[];
-  /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。ボタンと項目は、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
+  /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。触る端末（pointer: coarse）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
+  /** 開くボタンの `data-testid`。 */
+  testId?: string;
 };
 
 /**
@@ -22,7 +28,7 @@ export type ActionMenuProps = {
  * 開くと最初の項目へフォーカスを移し、上下の矢印のキーで項目の間を移る。Home と End で端へ移る。
  * 項目を選ぶか、Esc のキーを押すか、メニューの外を押すと閉じる。項目を選んだときと Esc のキーでは、フォーカスをボタンに戻す。
  */
-export function ActionMenu({ label, items, density = "default" }: ActionMenuProps) {
+export function ActionMenu({ label, items, density = "default", testId }: ActionMenuProps) {
   const isCompact = density === "compact";
   const menuId = useId();
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -74,11 +80,12 @@ export function ActionMenu({ label, items, density = "default" }: ActionMenuProp
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={label}
+        data-testid={testId}
         className={clsx(
           // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/0007-inset-focus-ring.md）
           "inline-grid cursor-pointer place-items-center text-text",
           isCompact
-            ? "size-7 rounded-control-compact hover:bg-pane-hover focus-visible:focus-ring-inset pointer-coarse:size-11"
+            ? "relative size-7 rounded-control-compact hover:bg-pane-hover focus-visible:focus-ring-inset pointer-coarse:size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
             : "size-11 rounded-control hover:bg-surface-subtle focus-visible:focus-ring",
         )}
         onClick={() => setOpen(!isOpen)}
@@ -102,16 +109,19 @@ export function ActionMenu({ label, items, density = "default" }: ActionMenuProp
         >
           {ordered.map((item, index) => (
             <button
+              aria-disabled={item.isDisabled || undefined}
               className={clsx(
-                "cursor-pointer text-left hover:bg-surface-raised-subtle focus-visible:focus-ring",
+                "cursor-pointer text-left aria-disabled:cursor-not-allowed aria-disabled:text-text-disabled not-aria-disabled:hover:bg-surface-raised-subtle focus-visible:focus-ring",
                 isCompact
                   ? "min-h-7 px-3 text-body-compact pointer-coarse:min-h-11"
                   : "min-h-11 px-4 text-body-dense",
-                item.isDanger ? "text-danger" : "text-text",
+                !item.isDisabled && (item.isDanger ? "text-danger" : "text-text"),
                 item.isDanger && index > 0 && "border-t border-border",
               )}
+              data-testid={item.testId}
               key={item.id}
               onClick={() => {
+                if (item.isDisabled) return;
                 item.onSelect();
                 closeAndFocusButton();
               }}

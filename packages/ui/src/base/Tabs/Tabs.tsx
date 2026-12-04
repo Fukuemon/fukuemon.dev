@@ -25,7 +25,7 @@ export type TabsProps = {
    */
   panel?: "padded" | "flush";
   /**
-   * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。タブと閉じるボタンは、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。
+   * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。触る端末（pointer: coarse）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。
    * コードを動かす画面のエディタのタブに使う（apps/playground/adr/0009-dense-text-and-targets.md）。
    */
   density?: "default" | "compact";
@@ -157,7 +157,7 @@ export function Tabs({
                   "inline-grid cursor-pointer place-items-center text-text-secondary transition-colors hover:text-text",
                   isCompact ? "focus-visible:focus-ring-inset" : "focus-visible:focus-ring",
                   isCompact
-                    ? "size-7 rounded-control-compact pointer-coarse:size-11"
+                    ? "relative size-7 rounded-control-compact pointer-coarse:mx-1.5 pointer-coarse:size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
                     : "size-11 rounded-control",
                 )}
                 onClick={() => onClose?.(item.id)}
@@ -188,7 +188,7 @@ export function Tabs({
         // 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く
         <div className={clsx("flex border-b", borderColor, bandColor)}>
           {tabList}
-          <div className="flex shrink-0 items-center pr-1">{end}</div>
+          <div className="flex shrink-0 items-center pr-1 pointer-coarse:pr-1.5">{end}</div>
         </div>
       )}
       {/* パネルに key を付けない。どのタブにも同じ中身を渡す呼び出し側（apps/playground の BottomTabs）が、タブを替えても中身の状態を残せるようにするためである */}

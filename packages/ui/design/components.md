@@ -19,7 +19,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードの写し、実行、ファイルの操作のように、画面の中で何かを起こす操作。
 - 使わない場面と、代わりに使うもの: ほかのページへ移るときは `Link`。文字を持たない小さな操作は `IconButton`。
-- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。`XS` は 28px で、コードを動かす画面のコンポーネントだけに使う（apps/playground の ADR-0009）。`XS` も、触る端末（`pointer: coarse`）では 44px にする（apps/playground の ADR-0009）。
+- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。`XS` は 28px で、コードを動かす画面のコンポーネントだけに使う（apps/playground の ADR-0009）。`XS` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（apps/playground の ADR-0009）。
   - DADS の文字だけのボタンは持たない。文字だけの操作は `Link` か `IconButton` で足りるためである。
   - `danger` は、ファイルの削除のように、データを失う操作を確定するボタンに使う。DADS のボタンには、この種類がない。
   - `primary` は、1 つの画面かダイアログに 1 つまでにする（`PRIMARY-ACTION-ONE`）。
@@ -35,7 +35,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 題の右の操作、再読み込み、閉じるのように、印だけで意味が伝わる小さな操作。
 - 使わない場面と、代わりに使うもの: 印だけで意味が伝わらない操作は、文を持つ `Button`。
-- 変種: 密度の `default`（44px）と `compact`（28px）。`compact` は、コードを動かす画面のコンポーネントだけに使う（apps/playground の ADR-0009）。`compact` も、触る端末（`pointer: coarse`）では 44px にする（apps/playground の ADR-0009）。
+- 変種: 密度の `default`（44px）と `compact`（28px）。`compact` は、コードを動かす画面のコンポーネントだけに使う（apps/playground の ADR-0009）。`compact` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（apps/playground の ADR-0009）。
 - 状態: デフォルト、hover、フォーカス、無効。
 - 内容の制約: `label` を必ず渡す。`label` が読み上げの名前になる。
 - キーボード: Enter と Space で押す。
@@ -65,7 +65,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: パネルの余白の `padded` と `flush`。タブごとの `closable`。
   - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、Tab のキーの順はタブの後になる。
   - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う。
-  - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。タブと閉じるボタンは、触る端末（`pointer: coarse`）では 44px にする（apps/playground の ADR-0009）。
+  - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。触る端末（`pointer: coarse`）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（apps/playground の ADR-0009）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（apps/playground の ADR-0009）。
 - 状態: デフォルト、hover、フォーカス、選択。選んだタブの下には、緑の筆の線を左から 1 回引く。
 - 内容の制約: `label` をタブの並びの名前に渡す。
@@ -91,9 +91,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: ファイルとディレクトリの操作のメニュー。プレイグラウンドのツールのページで、ヘッダに置く操作のメニュー（テンプレートを足す、ファイルを開く、書き出す）。
 - 使わない場面と、代わりに使うもの: 操作が 1 つか 2 つなら、`Button` か `IconButton` を並べる。
 - 変種: 項目ごとの `isDanger`。データを失う操作の項目を赤くし、最後に並べる。
-  - 密度の `default` と `compact`（ボタンと項目 28px）。ボタンと項目は、触る端末（`pointer: coarse`）では 44px にする（apps/playground の ADR-0009）。
+  - 密度の `default` と `compact`（ボタンと項目 28px）。触る端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（apps/playground の ADR-0009）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（apps/playground の ADR-0009）。
-- 状態: 閉じている、開いている、項目の hover とフォーカス。
+- 状態: 閉じている、開いている、項目の hover とフォーカス、項目の押せない状態（`isDisabled`）。押せない項目も、矢印のキーでフォーカスを受ける。選んでもメニューを閉じない。
 - 内容の制約: `label` を開くボタンの名前に渡す。
 - キーボード: 開くと最初の項目へフォーカスが移る。上下の矢印のキーで項目を移り、端から反対の端へ回る。Home と End で端の項目へ移る。Esc で閉じて開くボタンへフォーカスを戻し、Tab で閉じる。
 
@@ -101,7 +101,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 初めてのときだけ要る説明（エディタの操作のキー）を、画面に常に出さずに置く。画面仕様書の規則の「補足とヘルプ」の「?」のボタンである。
 - 使わない場面と、代わりに使うもの: 操作のたびに読む説明は、画面に 1 文で出す。説明が長く、開いたまま読み進めるなら `Disclosure`。
-- 変種: 密度の `default` と `compact`（ボタン 28px、説明の文字 13px）。ボタンは、触る端末（`pointer: coarse`）では 44px にする（apps/playground の ADR-0009）。
+- 変種: 密度の `default` と `compact`（ボタン 28px、説明の文字 13px）。ボタンは、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を 44px にする（apps/playground の ADR-0009）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（apps/playground の ADR-0009）。
 - 状態: 閉じている、開いている、ボタンの hover とフォーカス。説明は、ボタンの右端にそろえて下に重ねる。
 - 内容の制約: `label` をボタンの名前に渡す。説明は 1〜2 文にする。説明を読み上げでも常に伝えたいときは、呼ぶ側が同じ文を説明の要素（`aria-describedby`）にも置く。
@@ -540,7 +540,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 見出しの帯を出さない。題は読み上げだけに残し、`section` の名前にする。
   - 操作は、中身の上の操作だけの 28px の行（触る端末では 44px）に右に寄せて置く。
   - ペインの中の罫は、タブの帯の下の罫だけにする。操作の行の下、行番号の縦、下の状態の帯、プレビューの URL の帯の下には罫を引かない。
-- 触る端末: `pointer: coarse` の端末では、配置によらず、ペインの中の押せる要素と、木の行、タブの帯、操作の行を 44px にする。コンポーネントが `pointer-coarse:` の variant で自分で大きさを替えるので、画面のコードは端末を見分けない（apps/playground の ADR-0009）。
+- 触る端末: `pointer: coarse` の端末では、配置によらず、ペインの中の押せる要素を 44px 押せるようにする。ボタン、アイコンボタン、タブの閉じるボタンは見た目を 32px にして押せる領域を見た目の外まで 44px に広げ、木の行、タブの帯、操作の行、入力欄は見た目ごと 44px にする。横に並ぶボタンは、押せる領域が重ならないよう、見た目の間を 12px 以上空ける。コンポーネントが `pointer-coarse:` の variant で自分で大きさを替えるので、画面のコードは端末を見分けない（apps/playground の ADR-0009）。
   - ツールのページと、実行環境を埋め込んだ記事のページは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。この関数は、iOS と iPadOS のときだけ、13px の入力欄にフォーカスしたときの拡大を止める。
   - ルートの ADR-0043: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../../docs/adr/0043-no-input-zoom-on-ios.md)
 - 配置の切り替え: 画面を回したときと、ウィンドウの大きさを変えたときに、配置を替える。配置を替えても、端末の出力、ファイルの内容、エディタの元に戻す履歴は消えない。端末の出力は実行環境が、ファイルの内容は実行環境のファイルと訪問者のファイルの保存が、エディタの状態はページの配置より上の入れ物が持つためである。SQL のペインの実行の結果は、PC の配置と狭い配置の間で替えると消える。

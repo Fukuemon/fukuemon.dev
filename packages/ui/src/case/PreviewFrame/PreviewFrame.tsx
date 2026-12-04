@@ -51,7 +51,7 @@ export function PreviewFrame({
       state={state ?? { kind: "ready" }}
       title={title}
       toolbar={
-        <div className="flex items-center gap-2 bg-surface-pane-subtle p-1 hover-on-pane-subtle">
+        <div className="flex items-center gap-2 bg-surface-pane-subtle p-1 hover-on-pane-subtle pointer-coarse:gap-3 pointer-coarse:px-1.5">
           {onReload !== undefined && (
             <IconButton
               icon={

@@ -23,20 +23,46 @@ import * as previewFrame from "../case/PreviewFrame/PreviewFrame.stories";
 const TARGETS =
   "button, a[href], input, select, summary, [role=tab], [role=treeitem], [role=menuitem], [role=separator][tabindex]";
 
-/** 見えている押せる要素の数と、そのうち幅か高さが 44px に届かないものの名前と大きさを返す。 */
+/** 押せる要素の中心から上下左右に 21px 離れた点を押したときに、その要素に当たるか。Chromium は点の座標を整数に丸めて当てるので、44px の端から 1px 内側を押す。見た目の外に広げた押せる領域も数える。 */
+const hitsAround = (element: Element) => {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  const x = left + width / 2;
+  const y = top + height / 2;
+  const reach = 21;
+  return [
+    [x - reach, y],
+    [x + reach, y],
+    [x, y - reach],
+    [x, y + reach],
+  ].every(([px, py]) => {
+    const hit = document.elementFromPoint(px!, py!);
+    return hit !== null && element.contains(hit);
+  });
+};
+
+/** 見えている押せる要素の数と、そのうち 44×44 px を押せないものの名前と見た目の大きさを返す。 */
 const measureTargets = (root: ParentNode) => {
   const visible = [...root.querySelectorAll(TARGETS)].filter((element) => {
     const { width, height } = element.getBoundingClientRect();
     return width > 0 || height > 0;
   });
   const small = visible.flatMap((element) => {
+    if (hitsAround(element)) return [];
     const { width, height } = element.getBoundingClientRect();
-    if (width >= 44 && height >= 44) return [];
     const name = element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "";
     return [`${element.tagName.toLowerCase()} ${name} ${Math.round(width)}x${Math.round(height)}`];
   });
   return { hasTargets: visible.length > 0, small };
 };
+
+/** 見た目の高さが 32 px でない要素の名前と見た目の大きさを返す。 */
+const notVisual32 = (elements: Element[]) =>
+  elements.flatMap((element) => {
+    const { width, height } = element.getBoundingClientRect();
+    if (height === 32) return [];
+    const name = element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "";
+    return [`${name} ${Math.round(width)}x${Math.round(height)}`];
+  });
 
 const cases: [string, ComponentType][] = [
   ["Button の XS", composeStories(button).ExtraSmall],
@@ -65,8 +91,30 @@ describe("触る端末の押せる領域", () => {
   });
 
   it.each(cases)("%s の押せる要素は 44×44 px 以上で押せる", (_, Story) => {
-    const { container } = render(<Story />);
+    const { container } = render(
+      <div className="p-4">
+        <Story />
+      </div>,
+    );
     expect(measureTargets(container)).toStrictEqual({ hasTargets: true, small: [] });
+  });
+
+  it("ボタン、アイコンボタン、タブの閉じるボタンは、見た目の高さを 32 px にする", () => {
+    const visuals: [ComponentType, string][] = [
+      [composeStories(button).ExtraSmall, "button"],
+      [composeStories(iconButton).Compact, "button"],
+      [composeStories(actionMenu).Compact, "button"],
+      [composeStories(helpButton).Compact, "button"],
+      [composeStories(tabs).Compact, "button[aria-label$='を閉じる']"],
+    ];
+    const larger = visuals.flatMap(([Story, selector]) => {
+      const { container, unmount } = render(<Story />);
+      const found = notVisual32([...container.querySelectorAll(selector)]);
+      const hasTargets = container.querySelector(selector) !== null;
+      unmount();
+      return hasTargets ? found : [`${selector} が無い`];
+    });
+    expect(larger).toStrictEqual([]);
   });
 
   it("ActionMenu の compact の項目は 44 px の高さで押せる", async () => {

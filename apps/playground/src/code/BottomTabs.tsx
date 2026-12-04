@@ -68,7 +68,7 @@ function BottomTabsView({
   return (
     <div
       // タブの帯は、画面仕様書の .fig のとおり、ペインの面の上の薄い面にする。上の罫は仕切り、下の罫はタブの並びが引く
-      className="relative flex size-full min-h-0 flex-col bg-surface-pane [&>div>[role=tablist]]:px-1"
+      className="relative flex size-full min-h-0 flex-col bg-surface-pane [&>div>div>[role=tablist]]:px-1"
       data-testid="playground-code-panel-tabs"
     >
       <Tabs
@@ -86,10 +86,10 @@ function BottomTabsView({
             : "ログ、コンソール、ネットワーク、SQL"
         }
         onSelect={(id) => dispatch({ type: "select-bottom", tab: id as BottomTab })}
+        end={actions}
         panel="flush"
         selectedId={selected}
       />
-      {actions !== undefined && <div className="absolute top-0.5 right-1">{actions}</div>}
     </div>
   );
 }

@@ -103,4 +103,22 @@ describe("ActionMenu", () => {
       }
     },
   );
+  it("押せない項目は、Enter で選んでも onSelect を呼ばず、メニューを閉じない", async () => {
+    const onSelect = fn();
+    render(
+      <Closed
+        items={[
+          { id: "restart", label: "起動し直す", onSelect, isDisabled: true, testId: "restart" },
+        ]}
+        testId="menu"
+      />,
+    );
+    await userEvent.click(screen.getByTestId("menu"));
+    const item = screen.getByTestId("restart");
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu")).toBeVisible();
+  });
 });

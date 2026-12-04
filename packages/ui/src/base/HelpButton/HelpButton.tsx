@@ -7,7 +7,7 @@ export type HelpButtonProps = {
   label?: string;
   /** 開いたときに出す説明。 */
   children: ReactNode;
-  /** compact は押せる領域を 28×28px にし、触る端末では 44px にする。コードを動かす画面の帯に置くときに使う。 */
+  /** compact は押せる領域を 28×28px にし、触る端末では見た目を 32px、押せる領域を 44px にする。コードを動かす画面の帯に置くときに使う。 */
   density?: "default" | "compact";
   /** ボタンと説明の `data-testid`。 */
   testIds?: { button: string; panel: string };

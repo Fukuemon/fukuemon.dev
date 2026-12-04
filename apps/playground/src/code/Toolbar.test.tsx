@@ -1,0 +1,62 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { nodeDefaultProject } from "../project/defaults";
+import type { NodeSession, Startup } from "./session";
+import { createStore } from "./store";
+import { Toolbar } from "./Toolbar";
+
+const fakeSession = ({ hasSaved = false, bootFailed = false } = {}) =>
+  ({
+    project: nodeDefaultProject,
+    projectName: "todo-app",
+    canSave: true,
+    saveFailed: createStore(false),
+    overLimit: createStore(false),
+    restartReadFailed: createStore(false),
+    bootFailed: createStore(bootFailed),
+    hasSaved: createStore(hasSaved),
+    versionChanged: createStore(false),
+    commandFailed: createStore(false),
+    busy: createStore(false),
+    startup: createStore<Startup>({ kind: "started" }),
+  }) as unknown as NodeSession;
+
+const testIds = (markup: string) =>
+  [...markup.matchAll(/data-testid="([^"]+)"/g)].map(([, id]) => id);
+
+describe("Toolbar", () => {
+  it("狭い配置では、名前、保存の状態、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow session={fakeSession({ hasSaved: true })} />,
+    );
+    expect(markup).toContain("todo-app");
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-save-status",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
+    expect(markup).not.toContain("flex-wrap");
+  });
+
+  it("広い配置では、名前、初期の状態に戻す、保存の状態、保存の状態のヘルプ、実行の順に並べる", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded narrow={false} session={fakeSession({ hasSaved: true })} />,
+    );
+    expect(markup).toContain("todo-app");
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-toolbar",
+      "playground-code-reset",
+      "playground-code-save-status",
+      "playground-code-help",
+      "playground-code-run",
+    ]);
+  });
+
+  it("起動できなかったときは、保存の状態を出さず、メニューを残す", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow session={fakeSession({ bootFailed: true })} />,
+    );
+    expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+  });
+});
