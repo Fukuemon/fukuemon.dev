@@ -41,6 +41,11 @@
 | 訪問者の端末が、指で触る端末である。                                                                                                                                      | CSS のメディア特性 `pointer: coarse` が当てはまる             | `packages/ui/src/case/TerminalKeyBar/TerminalKeyBar.test.tsx` |
 | 訪問者のブラウザが、クリップボードの文字を読める。                                                                                                                        | `navigator.clipboard.readText` がある                         | `packages/ui/src/case/TerminalKeyBar/TerminalKeyBar.test.tsx` |
 | プロジェクトのサーバーが待ち受けている。                                                                                                                                  | 実行環境の待ち受けたポートの一覧（`runtime.ports`）が空でない |                                                               |
+| 端末が iOS か iPadOS である。                                                                                                                                             | `@fukuemon/ui` の `isAppleTouchDevice` が true                |                                                               |
+| ページを開いたときに、読み込み直しを見分ける印が残っていた。                                                                                                              | sessionStorage の印                                           |                                                               |
+| ページを開いた後に、「実行」も「実行環境を起動し直す」も押していない。                                                                                                    |                                                               |                                                               |
+| このページのログの端末で、訪問者が、このタブで初めての install のコマンドの行を打って Enter を押した。                                                                    |                                                               |                                                               |
+| Enter を押した後に、「実行」も「実行環境を起動し直す」も押していない。                                                                                                    |                                                               |                                                               |
 
 ## 要素の testid
 
