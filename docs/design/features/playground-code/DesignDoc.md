@@ -170,16 +170,18 @@ sequenceDiagram
 
 ### 状態の置き場
 
-コードの実行環境は、訪問者のブラウザの IndexedDB に、3 つの状態を保存する。
+コードの実行環境は、訪問者のブラウザの IndexedDB に 3 つの状態を保存し、iOS と iPadOS では sessionStorage に読み込み直しを見分ける印を置く。
 
-| 状態              | 置き場                                        | 書く処理                                                                                                                                                   | ADR                                                                                       |
-| ----------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 訪問者のファイル  | 埋め込みの ID ごとの DB                       | 保存の操作                                                                                                                                                 | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md) |
-| DB                | 埋め込みの ID ごとの PGlite の `idb://` の DB | SQL のペイン、Go の `database/sql`、Node の `pg`。SQL のペインの操作で DB だけを、ページのヘッダの「初期の状態に戻す」でファイルと一緒に、初期の状態に戻す | [ADR-0020](../../../adr/0020-shared-pglite.md)                                            |
-| VM の持続ディスク | unkernel のデータディスク                     | ゲストの書き込み。シェルのペインのボタンで消す                                                                                                             | [ADR-0023](../../../adr/0023-shell-pane-with-unkernel.md)                                 |
+| 状態                     | 置き場                                        | 書く処理                                                                                                                                                                             | ADR                                                                                         |
+| ------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| 訪問者のファイル         | 埋め込みの ID ごとの DB                       | 保存の操作                                                                                                                                                                           | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)   |
+| DB                       | 埋め込みの ID ごとの PGlite の `idb://` の DB | SQL のペイン、Go の `database/sql`、Node の `pg`。SQL のペインの操作で DB だけを、ページのヘッダの「初期の状態に戻す」でファイルと一緒に、初期の状態に戻す                           | [ADR-0020](../../../adr/0020-shared-pglite.md)                                              |
+| VM の持続ディスク        | unkernel のデータディスク                     | ゲストの書き込み。シェルのペインのボタンで消す                                                                                                                                       | [ADR-0023](../../../adr/0023-shell-pane-with-unkernel.md)                                   |
+| 読み込み直しを見分ける印 | タブごとの sessionStorage                     | Node の実行環境を起動する画面が、iOS と iPadOS のときだけ、動いている間に置き、`pagehide` で消して `pageshow` で置き直す。開いたときに残っていれば、消して読み込み直しの知らせを出す | [apps/playground の ADR-0015](../../../../apps/playground/adr/0015-memory-reload-notice.md) |
 
 - Go のプログラムの Web Worker は、sandbox の opaque な origin で動くので、どの DB も開けない。DB には、ページの PGlite を通して届く。
 - 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[ADR-0015](../../../adr/0015-playground-origin-boundary.md)）。
+- sessionStorage の印はタブごとにあり、タブを閉じると消える。同じ画面をほかのタブで開いても、印は分かれる。
 
 ### コードの置き場
 
@@ -210,6 +212,7 @@ sequenceDiagram
 | 実行環境のインターフェースと、実行環境の間のつなぎ            | [ADR-0018](../../../adr/0018-runtime-packages-and-bridge.md)                                                                                        |
 | SQL の実行環境                                                | [ADR-0020](../../../adr/0020-shared-pglite.md)                                                                                                      |
 | 訪問者のファイルの保存                                        | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)                                                           |
+| iOS と iPadOS の、タブが落とされた後の読み込み直しの知らせ    | [apps/playground の ADR-0015](../../../../apps/playground/adr/0015-memory-reload-notice.md)                                                         |
 | Go のビルドと、動かすコードの隔離                             | [packages/go-runtime の ADR-0001](../../../../packages/go-runtime/adr/0001-go-compiler-wasm.md)、[ADR-0022](../../../adr/0022-go-sandbox-origin.md) |
 | シェルのペインと、外へのネットワーク                          | [ADR-0023](../../../adr/0023-shell-pane-with-unkernel.md)                                                                                           |
 
