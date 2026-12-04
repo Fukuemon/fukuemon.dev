@@ -84,6 +84,41 @@ describe("createSqlSession", () => {
     });
   });
 
+  it("開いた直後は DB を変えていない扱いにし、SQL を実行すると変えた扱いにする", async () => {
+    const session = createSqlSession(project, () => fakeDatabase());
+    const before = session.databaseChanged.getSnapshot();
+    await session.execute("select 1");
+    expect([before, session.databaseChanged.getSnapshot()]).toStrictEqual([false, true]);
+  });
+
+  it("実行が失敗しても、DB を変えた扱いにする", async () => {
+    const session = createSqlSession(project, () =>
+      fakeDatabase(async () => Promise.reject(new Error("止まった"))),
+    );
+    await session.execute("delete from t").catch(() => undefined);
+    expect(session.databaseChanged.getSnapshot()).toBe(true);
+  });
+
+  it("DB を IndexedDB に残すときは、開いたときから DB を変えた扱いにする", () => {
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: {
+        load: async () => ({ kind: "empty" }),
+        save: async () => {},
+        clear: async () => {},
+      },
+      keepsDatabase: true,
+    });
+    expect(session.databaseChanged.getSnapshot()).toBe(true);
+  });
+
+  it("初期の状態に戻すと、DB を変えていない扱いに戻す", async () => {
+    const session = createSqlSession(project, () => fakeDatabase());
+    await session.execute("delete from t");
+    await session.reset();
+    expect(session.databaseChanged.getSnapshot()).toBe(false);
+  });
+
   it("load は、DB の読み込みを始める", async () => {
     const database = fakeDatabase();
     await createSqlSession(project, () => database).load();
@@ -373,7 +408,7 @@ describe("createSessionOpener", () => {
   });
 
   it("プロジェクトを開けなかったときは、開けなかった結果を返す", async () => {
-    const failed: ProjectLoad<"sql"> = { kind: "failed", embedId: "a/b" };
+    const failed: ProjectLoad<"sql"> = { kind: "failed", embedId: "a/b", reason: "unavailable" };
     const create = vi.fn();
     const open = createSessionOpener(() => Promise.resolve(failed), create);
     expect({ result: await open("?project=a/b"), created: create.mock.calls.length }).toStrictEqual(

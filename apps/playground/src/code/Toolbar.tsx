@@ -34,7 +34,7 @@ const useStore = <T,>(store: Store<T>) =>
  * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（apps/playground/DesignDoc.md）。
  * 横に並ぶボタンは、触る端末で押せる領域が重ならないよう、見た目の間を 12px 空ける（apps/playground/adr/0009-dense-text-and-targets.md）。
  */
-const BAND_CLASS = {
+export const BAND_CLASS = {
   narrow: {
     root: "flex flex-col gap-2",
     header: "flex min-h-11 items-center gap-3 px-1.5",
@@ -54,10 +54,11 @@ const BAND_CLASS = {
 const HELP_PANEL_CLASS =
   "absolute top-full right-0 z-20 mt-1 w-72 animate-fade-in rounded-control border border-border-field bg-surface-raised px-3 py-2 text-body-compact text-text shadow-raised focus-visible:focus-ring-inset";
 
-function SaveHelpLines() {
+/** 保存の状態のヘルプの説明。SQL だけの画面では、SQL の文を渡す。 */
+export function SaveHelpLines({ lines = SAVE_HELP_LINES }: { lines?: readonly string[] }) {
   return (
     <ul className="flex flex-col gap-1">
-      {SAVE_HELP_LINES.map((line) => (
+      {lines.map((line) => (
         <li key={line}>{line}</li>
       ))}
     </ul>
@@ -274,7 +275,15 @@ export function Toolbar({
  * 狭い配置の「…」のメニュー。hasHelp のときは「保存の状態について」の項目を足し、選ぶと保存の状態のヘルプの説明を「…」の下に開く。
  * 説明は、外を押すか、フォーカスが「…」と説明の外へ出るか、「…」を押すと閉じる。Escape キーでは、閉じてフォーカスを「…」へ戻す。
  */
-function MenuWithHelp({ items, hasHelp }: { items: ActionMenuItem[]; hasHelp: boolean }) {
+export function MenuWithHelp({
+  items,
+  hasHelp,
+  helpLines,
+}: {
+  items: ActionMenuItem[];
+  hasHelp: boolean;
+  helpLines?: readonly string[];
+}) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const [isHelpOpen, setHelpOpen] = useState(false);
 
@@ -333,7 +342,7 @@ function MenuWithHelp({ items, hasHelp }: { items: ActionMenuItem[]; hasHelp: bo
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
           tabIndex={-1}
         >
-          <SaveHelpLines />
+          <SaveHelpLines {...(helpLines && { lines: helpLines })} />
         </div>
       )}
     </span>

@@ -1840,13 +1840,19 @@ describe("createNodeSessionOpener", () => {
   it("形に合わない埋め込みの ID では、保存先を開かない", async () => {
     const openWorkspace = vi.fn(() => fakeWorkspace().workspace);
     const open = createNodeSessionOpener(
-      () => Promise.resolve({ kind: "failed", embedId: "../x" }),
+      () => Promise.resolve({ kind: "failed", embedId: "../x", reason: "not-found" }),
       openWorkspace,
     );
     expect({ load: await open("?project=../x"), calls: openWorkspace.mock.calls }).toStrictEqual({
-      load: { kind: "failed", embedId: "../x" },
+      load: { kind: "failed", embedId: "../x", reason: "not-found" },
       calls: [],
     });
+  });
+
+  it("読み込めなかったときは、読み込めなかった理由をそのまま返す", async () => {
+    const failed = { kind: "failed", embedId: "a/b", reason: "unavailable" } as const;
+    const open = createNodeSessionOpener(() => Promise.resolve(failed));
+    expect(await open("?project=a/b")).toStrictEqual(failed);
   });
 
   it("保存したレコードを読んでから、NodeSession を作る", async () => {

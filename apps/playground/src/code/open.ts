@@ -1,9 +1,14 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 
 import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
-import { type PlaygroundTool, type ProjectLoad, createProjectLoader } from "../project/project";
+import {
+  type LoadFailed,
+  type PlaygroundTool,
+  type ProjectLoad,
+  createProjectLoader,
+} from "../project/project";
 import { createWorkspace } from "../workspace/workspace";
-import { SQL_PANE_QUERY } from "./messages";
+import { SQL_PANE_QUERY, projectName } from "./messages";
 import { type Panes, type RuntimeSelection, panesFor, parseRuntimes, usesNode } from "./runtimes";
 import { type NodeSession, createNodeSessionOpener, databaseStorageName } from "./session";
 import {
@@ -17,8 +22,14 @@ import { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 /** 画面を開いた結果。node は Node の実行環境のペインを、sql は SQL のパネルだけを出す。 */
 export type ScreenLoad =
   | { kind: "node"; session: NodeSession; panes: Panes; selection: RuntimeSelection }
-  | { kind: "sql"; session: SqlSession; selection: RuntimeSelection; nodeDatabase: boolean }
-  | { kind: "failed"; embedId: string };
+  | {
+      kind: "sql";
+      session: SqlSession;
+      selection: RuntimeSelection;
+      nodeDatabase: boolean;
+      projectName: string;
+    }
+  | LoadFailed;
 
 /** `project` が無いときのデフォルトのプロジェクト。Node の実行環境を起動するときは Node の、ほかは SQL のものにする。 */
 export const defaultProjectFor = (search: string): PlaygroundProject =>
@@ -80,7 +91,7 @@ export async function openNodeDatabaseSqlSession(
         ...(initialSql !== undefined && { initialSql }),
         ...(storageName !== undefined && { storageName }),
       }),
-    { saved: await storage.load(), storage },
+    { saved: await storage.load(), storage, keepsDatabase: true },
   );
 }
 
@@ -118,12 +129,24 @@ export function createScreenOpener({
     const result = await sql(search);
     if (result.kind === "failed") return result;
     const selection = parseRuntimes(search);
-    return { kind: "sql", session: result.session, selection, nodeDatabase: false } as const;
+    return {
+      kind: "sql",
+      session: result.session,
+      selection,
+      nodeDatabase: false,
+      projectName: projectName(load.embedId),
+    } as const;
   };
 
   const openNodeDatabaseScreen = async (search: string, load: Opened<"node">) => {
     const session = await openNodeDatabaseSql(sqlOfNode(load));
-    return { kind: "sql", session, selection: parseRuntimes(search), nodeDatabase: true } as const;
+    return {
+      kind: "sql",
+      session,
+      selection: parseRuntimes(search),
+      nodeDatabase: true,
+      projectName: projectName(load.embedId),
+    } as const;
   };
 
   const open = async (search: string): Promise<ScreenLoad> => {
@@ -136,7 +159,7 @@ export function createScreenOpener({
     if (project.tool === "sql" && panes.sql) return openSqlScreen(search, { ...load, project });
     if (project.tool === "node" && panes.sql)
       return openNodeDatabaseScreen(search, { ...load, project });
-    return { kind: "failed", embedId: load.embedId ?? "" };
+    return { kind: "failed", embedId: load.embedId ?? "", reason: "not-found" };
   };
 
   return (search: string): Promise<ScreenLoad> => {

@@ -6,7 +6,7 @@ import {
 } from "@fukuemon/sql-runtime/worker";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 
-import type { ProjectLoad } from "../../project/project";
+import type { LoadFailed, ProjectLoad } from "../../project/project";
 import {
   type RecordStamp,
   type Workspace,
@@ -57,6 +57,11 @@ export type SqlSession = {
   saveFailed: Store<boolean>;
   /** IndexedDB に保存した SQL があるか。保存が通ると true に、消すと false になる。 */
   hasSaved: Store<boolean>;
+  /**
+   * DB を変えたかもしれないか。SQL を実行すると true に、初期の状態に戻すと false になる。
+   * 実行した SQL が DB を変えたかは見分けず、SELECT だけを実行したときも true にする。
+   */
+  databaseChanged: Store<boolean>;
   /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
   reset: () => Promise<void>;
 };
@@ -75,6 +80,8 @@ export type SqlPersistence = {
   saved: WorkspaceLoad<SqlRecord>;
   storage: Workspace<SqlRecord>;
   now?: () => number;
+  /** DB を IndexedDB に残すときは true にする。前に開いたときに DB を変えたかを知れないので、開いたときから変えた扱いにする。 */
+  keepsDatabase?: boolean;
 };
 
 const noStorage: Workspace<SqlRecord> = {
@@ -89,7 +96,7 @@ export function createSqlSession(
   project: SqlProject,
   createDatabase: (initialSql?: string) => WorkerSqlDatabase = (initialSql) =>
     createBrowserDatabase(initialSql === undefined ? {} : { initialSql }),
-  { saved, storage, now = Date.now }: SqlPersistence = {
+  { saved, storage, now = Date.now, keepsDatabase = false }: SqlPersistence = {
     saved: { kind: "empty" },
     storage: noStorage,
   },
@@ -110,6 +117,7 @@ export function createSqlSession(
     save: (next) => storage.save(next).then(() => hasSaved.set(canSave)),
   });
   const running = createStore(false);
+  const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
   // 消している間は、setQuery の保存を捨て、reset を重ねて呼んでも消す操作を 1 つにする
   let resetting: Promise<void> | undefined;
@@ -134,11 +142,13 @@ export function createSqlSession(
         return await database.run(sql);
       } finally {
         running.set(false);
+        databaseChanged.set(true);
       }
     },
     canSave,
     saveFailed: saver.failed,
     hasSaved,
+    databaseChanged,
     reset: () => {
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
       resetting ??= database
@@ -147,6 +157,7 @@ export function createSqlSession(
         .then(() => {
           version = project.version;
           hasSaved.set(false);
+          databaseChanged.set(false);
           query.set(initialQuery);
           resets.set(resets.getSnapshot() + 1);
         })
@@ -158,9 +169,7 @@ export function createSqlSession(
   };
 }
 
-export type SqlSessionLoad =
-  | { kind: "opened"; session: SqlSession }
-  | { kind: "failed"; embedId: string };
+export type SqlSessionLoad = { kind: "opened"; session: SqlSession } | LoadFailed;
 
 /**
  * ページの URL のクエリから、プロジェクトと保存した SQL を読んで SqlSession を返す。埋め込みの ID ごとに 1 つの SqlSession を作る。

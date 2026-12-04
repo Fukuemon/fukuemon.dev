@@ -46,6 +46,12 @@ export const SAVE_HELP_LINES = [
   `「保存していません」: ファイルが ${SAVE_LIMIT.files} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えました。`,
 ] as const;
 
+/** SQL だけの画面の、保存の状態のヘルプの説明。SQL には保存の上限が無いので、上限の行を出さない。 */
+export const SQL_SAVE_HELP_LINES = [
+  "SQL を変えると、このブラウザに自動で保存します。",
+  "「保存できません」: このブラウザでは保存できないか、保存に失敗しました。SQL を変えると、もう一度保存します。",
+] as const;
+
 /** 「初期の状態に戻す」の確認の文。DB を使うプロジェクトでは、DB と SQL の入力欄も戻ることを書く。 */
 export const resetConfirmMessage = (database: boolean) =>
   database

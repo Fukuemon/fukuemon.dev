@@ -1,4 +1,5 @@
 import {
+  Button,
   EditorFrame,
   FileDrawer,
   FileTree,
@@ -26,7 +27,7 @@ import { type LayoutMode, useLayoutMode } from "../layout/useLayoutMode";
 
 import { type EditorStates, EditorStatesContext } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
-import { SITE_ORIGIN } from "../project/project";
+import { type LoadFailed, SITE_ORIGIN } from "../project/project";
 import { BottomTabs } from "./BottomTabs";
 import { ConsolePane } from "./ConsolePane";
 import { RuntimeContext, SelectionContext, useSelection } from "./context";
@@ -395,20 +396,46 @@ function NodeLayout({
   );
 }
 
-/** 開いたプロジェクトが無いか、`runtimes` で選んだ実行環境で動かせないときの案内。 */
-function NotFound({ embedded }: { embedded: boolean }) {
+/**
+ * プロジェクトを開けなかったときの案内。見つからないか、`runtimes` で選んだ実行環境で動かせないときは、一覧から開き直す案内を出す。
+ * 読み込めなかったときは、ページを読み直すボタンを出す。読み込みの結果を覚えた Promise を捨てずに、最初からやり直すためである。
+ */
+function LoadError({ embedded, reason }: { embedded: boolean; reason: LoadFailed["reason"] }) {
   return (
     <div className="mx-auto flex w-full max-w-page min-w-0 flex-col gap-4">
       {!embedded && title}
-      <div className="flex flex-col gap-2 p-3" data-testid="playground-code-not-found">
-        <p className="text-body text-text">
-          プロジェクトが見つかりません。プレイグラウンドの一覧から開き直してください。
-        </p>
-        <Link data-testid="playground-code-list-link" href={`${SITE_ORIGIN}/playground`}>
-          プレイグラウンドの一覧へ
-        </Link>
-      </div>
+      {reason === "unavailable" ? (
+        <div
+          className="flex flex-col items-start gap-3 p-3"
+          data-testid="playground-code-load-failed"
+        >
+          <p className="text-body text-text">プロジェクトを読み込めませんでした。</p>
+          <Button
+            data-testid="playground-code-load-retry"
+            onClick={() => window.location.reload()}
+            size="XS"
+          >
+            読み直す
+          </Button>
+          <ListLink />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 p-3" data-testid="playground-code-not-found">
+          <p className="text-body text-text">
+            プロジェクトが見つかりません。プレイグラウンドの一覧から開き直してください。
+          </p>
+          <ListLink />
+        </div>
+      )}
     </div>
+  );
+}
+
+function ListLink() {
+  return (
+    <Link data-testid="playground-code-list-link" href={`${SITE_ORIGIN}/playground`}>
+      プレイグラウンドの一覧へ
+    </Link>
   );
 }
 
@@ -440,11 +467,12 @@ function CodeMain({
 }
 
 function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
+  const mode = useLayoutMode();
   switch (load.kind) {
     case "failed":
       return (
         <CodeMain column embedded={embedded}>
-          <NotFound embedded={embedded} />
+          <LoadError embedded={embedded} reason={load.reason} />
         </CodeMain>
       );
     case "sql":
@@ -453,7 +481,8 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
           <SqlOnlyView
             embedded={embedded}
             session={load.session}
-            title={!embedded && title}
+            title={!embedded && (mode === "wide" ? title : srTitle)}
+            projectName={load.projectName}
             nodeDatabase={load.nodeDatabase}
           />
         </CodeMain>

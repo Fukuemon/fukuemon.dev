@@ -71,15 +71,33 @@ describe("fetchProject", () => {
       respond({ ...sqlProject, files: { ...sqlProject.files, "../a.sql": "" } }),
     ],
     ["JSON でない本文", "a/b", vi.fn<typeof fetch>(async () => new Response("<html>"))],
-    [
-      "取得の失敗",
-      "a/b",
-      vi.fn<typeof fetch>(async () => Promise.reject(new TypeError("offline"))),
-    ],
-  ])("%s は、開けなかったことにする", async (_, embedId, fetchJson) => {
+  ])("%s は、見つからないことにする", async (_, embedId, fetchJson) => {
     expect(await fetchProject(embedId, fetchJson)).toStrictEqual({
       kind: "failed",
       embedId,
+      reason: "not-found",
+    });
+  });
+
+  it.each([
+    ["取得の失敗", vi.fn<typeof fetch>(async () => Promise.reject(new TypeError("offline")))],
+    ["500", respond({}, { status: 500 })],
+    ["503", respond({}, { status: 503 })],
+    ["403", respond({}, { status: 403 })],
+    ["429", respond({}, { status: 429 })],
+    [
+      "本文を読む途中の通信の失敗",
+      vi.fn<typeof fetch>(async () => {
+        const response = new Response("{}");
+        vi.spyOn(response, "json").mockRejectedValue(new TypeError("network"));
+        return response;
+      }),
+    ],
+  ])("%s は、読み込めなかったことにする", async (_, fetchJson) => {
+    expect(await fetchProject("a/b", fetchJson)).toStrictEqual({
+      kind: "failed",
+      embedId: "a/b",
+      reason: "unavailable",
     });
   });
 
@@ -100,7 +118,11 @@ describe("createProjectLoader", () => {
 
   it("project が空のときは、デフォルトのプロジェクトを開かない", async () => {
     const load = createProjectLoader(() => defaultProject, respond(sqlProject));
-    expect(await load("?project=")).toStrictEqual({ kind: "failed", embedId: "" });
+    expect(await load("?project=")).toStrictEqual({
+      kind: "failed",
+      embedId: "",
+      reason: "not-found",
+    });
   });
 
   it("project が無いときは、search からデフォルトのプロジェクトを選ぶ", async () => {
