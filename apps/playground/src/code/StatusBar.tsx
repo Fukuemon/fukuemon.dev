@@ -21,10 +21,8 @@ export function StatusBar() {
   if (path === undefined) return null;
   return (
     <div
-      aria-label="エディタの状態"
       className="flex h-6 shrink-0 items-center justify-end gap-4 border-t border-border bg-surface-pane-subtle px-3 font-sans text-compact text-text-secondary"
       data-testid="playground-code-status-bar"
-      role="group"
     >
       {status && (
         <>

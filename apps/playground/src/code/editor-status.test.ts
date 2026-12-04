@@ -30,7 +30,7 @@ const frames = () => {
     queue.delete(id);
   });
   return () => {
-    for (const [id, callback] of [...queue]) {
+    for (const [id, callback] of queue) {
       queue.delete(id);
       callback(0);
     }
