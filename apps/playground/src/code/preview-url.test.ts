@@ -63,9 +63,7 @@ describe("toAssignedUrl", () => {
       "https://abc-5173.webcontainer-api.io/a?q=1#top",
     );
   });
-});
 
-describe("toAssignedUrl の守り", () => {
   it("/ で始まらないパスで origin が変わるときは undefined を返す", () => {
     expect(toAssignedUrl(ASSIGNED, ".evil.example/")).toBeUndefined();
   });

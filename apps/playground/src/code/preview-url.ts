@@ -49,7 +49,7 @@ export function toAssignedUrl(assignedUrl: string, path: string): string | undef
 
 /**
  * 欄に入れた文字列を、待ち受けているポートと開くパスに読み替える。
- * 待ち受けていないポート、localhost でない URL、解けない文字では undefined を返す。
+ * 待ち受けていないポートと、`localhost:<ポート>` の形でない文字では undefined を返す。
  */
 export function resolveNavigation<P extends AssignedPort>(
   input: string,
@@ -58,7 +58,6 @@ export function resolveNavigation<P extends AssignedPort>(
   const target = parsePreviewInput(input);
   const port = target && ports.find((candidate) => candidate.port === target.port);
   if (target === undefined || port === undefined) return undefined;
-  if (toAssignedUrl(port.url, target.path) === undefined) return undefined;
   return { port, path: target.path };
 }
 
