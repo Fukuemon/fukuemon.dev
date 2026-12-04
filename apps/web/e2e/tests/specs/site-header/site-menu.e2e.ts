@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { mainLandmark } from "../../selectors/garden";
 import { articlesNavLink, playgroundNavLink } from "../../selectors/site-header";
+import { restoreFromHistory } from "../../widgets/actions/restore-from-history";
 
 const menuButton = (page: Page) => page.getByTestId("site-menu-button");
 
@@ -46,6 +47,16 @@ test.describe("サイトのヘッダー", () => {
       await page.keyboard.press("Escape");
       await expect(playgroundNavLink(page)).toBeHidden();
       await expect(menuButton(page)).toBeFocused();
+    });
+
+    test("メニューが開いたままブラウザがページを復元した場合、メニューが閉じること", async ({
+      page,
+    }) => {
+      await page.goto("/articles");
+      await menuButton(page).click();
+      await expect(playgroundNavLink(page)).toBeVisible();
+      await restoreFromHistory(page);
+      await expect(playgroundNavLink(page)).toBeHidden();
     });
 
     test("メニューが開いているときにメニューの外を押した場合、メニューが閉じること", async ({

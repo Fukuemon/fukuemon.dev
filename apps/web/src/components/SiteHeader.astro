@@ -76,9 +76,12 @@ const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
 </header>
 
 <script>
-  // <details> は JavaScript なしでも開閉できる。ここでは、開いているときに Esc とメニューの外を押したら閉じることだけを足す
+  // <details> は JavaScript なしでも開閉できる。ここでは、開いているときに Esc とメニューの外を押したら閉じることと、ブラウザが戻るでページを復元したときに閉じることだけを足す
   const menu = document.querySelector<HTMLDetailsElement>("[data-site-menu]");
   if (menu) {
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) menu.open = false;
+    });
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || !menu.open) return;
       menu.open = false;
