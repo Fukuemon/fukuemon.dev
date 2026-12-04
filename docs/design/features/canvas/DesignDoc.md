@@ -201,7 +201,7 @@ type DocumentContent = {
 - 時刻は、エポックからのミリ秒の数値である。
 
 `documents/` は、次の型でデータベースを公開する。  
-`Store` は、プレイグラウンドの [NodeRuntime](../../../../apps/playground/DesignDoc.md#noderuntime) の `Store` と同じ形である。
+`Store` は、[SQL の実行環境](../../../../packages/sql-runtime/DesignDoc.md#structure-and-flow) の `Store` と同じ形である。
 
 ```ts
 type DocumentBody = Omit<DocumentContent, "id">;

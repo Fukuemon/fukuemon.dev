@@ -42,7 +42,7 @@ const common = {
 
 /**
  * `apps/web` のビルドが `/playground-projects/<埋め込みの ID>.json` に出力し、ツールのページが読むプロジェクト。
- * キーと使うツールは apps/playground/DesignDoc.md の「プロジェクト」にある。
+ * キーと使うツールは packages/playground-project/DesignDoc.md にある。
  */
 export const playgroundProjectSchema = z
   .discriminatedUnion("tool", [

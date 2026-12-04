@@ -20,7 +20,12 @@
 - [AI からの操作](../docs/design/features/ai-operations/DesignDoc.md) — AI のエージェントに公開する操作の名前と入力と結果、許可のスイッチ、確認の画面、操作の記録の欄、localStorage のキーと期限、登録から実行までの流れ（draft）
 - [サイト（apps/web）](../apps/web/DesignDoc.md) — fukuemon.dev のページを Astro でビルドするアプリの目的、範囲、原稿からビルドの出力までの流れ、JavaScript なしで読めること、表示の設定、動きの規則の例外（draft）
 - [トップの水墨の門と立体の庭](../apps/web/src/features/top-garden/DesignDoc.md) — トップの水墨の門と立体の庭の目的、範囲、3 つのディレクトリの構成と import の向き、head のスクリプトから場面のバンドルまでの流れ、表示の設定の面、コードに出ない制約（draft）
-- [プレイグラウンド](../apps/playground/DesignDoc.md) — apps/playground の構成とパス、ディレクトリ、実行環境のインターフェースの型、状態の置き場、プロジェクトと保存の形、起動の流れ、SQL を送る形式（draft）
+- [プレイグラウンド](../apps/playground/DesignDoc.md) — apps/playground の目的、範囲、パスと runtimes、ディレクトリと import の向き、React のツリーと状態の置き場、プロジェクトの読み込み、保存、起動から実行までの流れ、制約（draft）
+- [Node の実行環境](../packages/node-runtime/DesignDoc.md) — WebContainers で訪問者の Node と npm を動かし、ファイル、プロセス、ポート、HTTP とコンソールの記録を store と関数で公開するパッケージの目的、範囲、構成、制約（draft）
+- [SQL の実行環境](../packages/sql-runtime/DesignDoc.md) — PGlite で SQL を実行して結果の形にする処理と、PGlite を Web Worker で動かし、ページで共有して保存する実装の目的、範囲、構成、制約（draft）
+- [Go の実行環境](../packages/go-runtime/DesignDoc.md) — 訪問者の Go のコードを WASM で Web Worker の中で実行し、テストする GoRunner と、WASM のビルドと配信の目的、範囲、構成、制約（draft）
+- [実行環境のつなぎ](../packages/runtime-bridge/DesignDoc.md) — 実行環境を登録する口と、訪問者の Node のコードの DB の接続を、実行環境の中の中継のプロセスを通してページの PGlite につなぐ処理の目的、範囲、構成、制約（draft）
+- [プレイグラウンドのプロジェクト](../packages/playground-project/DesignDoc.md) — 記事に埋め込むプロジェクトの JSON と playground.json の型と schema、埋め込みの ID、ファイルのパスの規則を持つパッケージの目的、範囲、構成、制約（draft）
 - [プレイグラウンドのコードの実行環境](../docs/design/features/playground-code/DesignDoc.md) — コードの実行環境の画面の、ペインと実行環境の対応、origin と配信、ペインの間の要求の流れ、起動と読み込みの順、状態の置き場、コードの置き場、ADR の対応（draft）
 - [スライド](../docs/design/features/slides/DesignDoc.md) — スライドのエディタのパスと画面、テーマとテンプレートの一覧、packages/slides の関数、保存と書き出し、公開するスライドのビルドとページ送り、記事への埋め込みの書き方（draft）
 - [基盤](../infra/DesignDoc.md) — Cloudflare の基盤を Terraform で持つ単位の目的、範囲、bootstrap と本体の分け方、deploy と apply の流れ、state backend の制約

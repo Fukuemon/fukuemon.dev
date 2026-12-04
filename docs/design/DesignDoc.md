@@ -137,7 +137,12 @@ ADR-0018: [実行環境ごとの package と、実行環境の間をつなぐ pa
 
 - [サイト（apps/web）](../../apps/web/DesignDoc.md): ページとビルドの出力、表示の設定、動きの規則の例外
 - [トップの庭](../../apps/web/src/features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯、表示の設定の面
-- [プレイグラウンド](../../apps/playground/DesignDoc.md): アプリの構成、パス、実行環境のインターフェース、プロジェクトと保存の形
+- [プレイグラウンド](../../apps/playground/DesignDoc.md): パスと runtimes、ディレクトリ、React のツリーと状態、プロジェクトの読み込み、保存、起動の流れ
+- [Node の実行環境](../../packages/node-runtime/DesignDoc.md): `NodeRuntime`、WebContainers に閉じる処理、HTTP とコンソールの記録
+- [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md): `SqlDatabase`、Web Worker の PGlite、要求のキュー、DB の保存
+- [Go の実行環境](../../packages/go-runtime/DesignDoc.md): `GoRunner`、実行とテストの範囲、WASM のビルドと配信
+- [実行環境のつなぎ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口、DB の中継の行の形式
+- [プレイグラウンドのプロジェクト](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON と `playground.json` の schema
 - [ドキュメントサイト](../../apps/docs-site/DesignDoc.md): 文書とカタログのビルドと配信
 - [Content Model](../../packages/content-model/DesignDoc.md): schema、`contentId`、関係グラフ、`ContentRef` への正規化
 - [UI](../../packages/ui/DesignDoc.md): トークン、コンポーネント、カタログ
@@ -192,7 +197,7 @@ URL の規約は [context/codebase.md](../../context/codebase.md#url) にある�
 ### 運営者が書くファイル
 
 運営者は、記事、図、記事に埋め込む実行環境のプロジェクトを、`apps/web/src/content/` の下に Markdown とファイルで置く。  
-置き場と書き方は [context/conventions.md](../../context/conventions.md) に、キャンバスの図の形は [キャンバスの Design Doc の「記事の図」](features/canvas/DesignDoc.md#記事の図) に、プロジェクトの形は [プレイグラウンドの Design Doc の「プロジェクト」](../../apps/playground/DesignDoc.md#プロジェクト) にある。  
+置き場と書き方は [context/conventions.md](../../context/conventions.md) に、キャンバスの図の形は [キャンバスの Design Doc の「記事の図」](features/canvas/DesignDoc.md#記事の図) に、プロジェクトの形は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある。  
 ビルドの出力は [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md#ビルドの出力) にある。
 
 ## Cross-Cutting Concerns
