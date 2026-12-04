@@ -1,0 +1,125 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { keepLastRows, runSql } from "./index";
+import { readSchema } from "./schema";
+
+let pg: PGlite;
+
+beforeAll(async () => {
+  pg = await PGlite.create();
+  await pg.exec(`
+    create table users (id serial primary key, name varchar(20) not null);
+    create table todos (
+      id integer generated always as identity primary key,
+      user_id integer references users (id),
+      title text not null
+    );
+    create table memberships (
+      user_id integer references users (id),
+      team text,
+      primary key (user_id, team)
+    );
+    create table "Weird Name" ("select" int);
+    create table empty_table ();
+    create table parent (a int, b int, primary key (a, b));
+    create table child (x int, y int, foreign key (y, x) references parent (b, a));
+    create schema hidden;
+    create table hidden.secret (id int);
+  `);
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+const database = { run: async (sql: string) => keepLastRows(await runSql(pg, sql)) };
+
+describe("readSchema", () => {
+  it("search_path で見えるテーブルを名前の順に、列を定義の順に返す", async () => {
+    const response = await readSchema(database);
+    if ("error" in response) throw new Error(response.error.message);
+    expect(response.schema.tables.map((table) => table.name)).toStrictEqual([
+      "Weird Name",
+      "child",
+      "empty_table",
+      "memberships",
+      "parent",
+      "todos",
+      "users",
+    ]);
+  });
+
+  it("列の型、主キー、外部キー、NOT NULL を返す", async () => {
+    const response = await readSchema(database);
+    if ("error" in response) throw new Error(response.error.message);
+    const todos = response.schema.tables.find((table) => table.name === "todos");
+    expect(todos).toStrictEqual({
+      name: "todos",
+      identifier: "todos",
+      columns: [
+        { name: "id", type: "integer", notNull: true, primaryKey: true, foreignKey: false },
+        { name: "user_id", type: "integer", notNull: false, primaryKey: false, foreignKey: true },
+        { name: "title", type: "text", notNull: true, primaryKey: false, foreignKey: false },
+      ],
+      foreignKeys: [
+        {
+          name: "todos_user_id_fkey",
+          columns: ["user_id"],
+          references: { table: "users", columns: ["id"] },
+        },
+      ],
+    });
+    const users = response.schema.tables.find((table) => table.name === "users");
+    expect(users?.columns[1]).toStrictEqual({
+      name: "name",
+      type: "character varying(20)",
+      notNull: true,
+      primaryKey: false,
+      foreignKey: false,
+    });
+  });
+
+  it("主キーでも外部キーでもある列は、両方の印を持つ", async () => {
+    const response = await readSchema(database);
+    if ("error" in response) throw new Error(response.error.message);
+    const memberships = response.schema.tables.find((table) => table.name === "memberships");
+    expect(memberships?.columns[0]).toMatchObject({
+      name: "user_id",
+      primaryKey: true,
+      foreignKey: true,
+    });
+  });
+
+  it("複合の外部キーは、制約の列の順に参照先の列と対応させる", async () => {
+    const response = await readSchema(database);
+    if ("error" in response) throw new Error(response.error.message);
+    const child = response.schema.tables.find((table) => table.name === "child");
+    expect(child?.columns).toHaveLength(2);
+    expect(child?.foreignKeys).toStrictEqual([
+      {
+        name: "child_y_x_fkey",
+        columns: ["y", "x"],
+        references: { table: "parent", columns: ["b", "a"] },
+      },
+    ]);
+  });
+
+  it("列の無いテーブルも返し、引用符の要る名前は SQL に書く形も返す", async () => {
+    const response = await readSchema(database);
+    if ("error" in response) throw new Error(response.error.message);
+    const tables = response.schema.tables;
+    expect(tables.find((table) => table.name === "empty_table")?.columns).toStrictEqual([]);
+    expect(tables.find((table) => table.name === "Weird Name")).toMatchObject({
+      identifier: '"Weird Name"',
+      columns: [{ name: "select" }],
+    });
+  });
+
+  it("DB が error を返したときは、error を返す", async () => {
+    const response = await readSchema({
+      run: async () => ({ error: { message: "DB を起動していません" }, ms: 0 }),
+    });
+    expect(response).toStrictEqual({ error: { message: "DB を起動していません" } });
+  });
+});
