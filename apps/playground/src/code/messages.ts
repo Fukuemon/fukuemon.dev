@@ -122,3 +122,9 @@ export const SQL_STOPPED_HINT = "次に実行すると、DB を開き直しま�
 /** 下のパネルのネットワークのタブの文。記録があれば件数を添える。 */
 export const httpTabLabel = (count: number) =>
   count === 0 ? "ネットワーク" : `ネットワーク（${count}）`;
+
+/** 補助のキーの「貼り付け」で、クリップボードの文字を読めなかったときの文。 */
+export const pasteFailedMessage = "貼り付けられませんでした";
+
+/** 文字の面の使い方の文。 */
+export const terminalTextHint = "長押しで文字を選び、コピーできます";
