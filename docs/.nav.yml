@@ -14,6 +14,7 @@ nav:
       - スライド: design/features/slides/DesignDoc.md
       - AI からの操作: design/features/ai-operations/DesignDoc.md
       - プレイグラウンドのコードの実行環境: design/features/playground-code/DesignDoc.md
+      - サイト（apps/web）: design/apps/web.md
       - トップの水墨の門と立体の庭: design/apps/top-garden.md
   - デザインシステム:
       - packages/ui: design/packages/ui.md

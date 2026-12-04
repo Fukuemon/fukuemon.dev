@@ -139,7 +139,7 @@ hydrate するページはその framework のランタイムを配るので、2
   - 読むのは全てのページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に書く。画面のコードとトップの場面のコードは、`html` の属性を読む。
   - 書くのは、トップの設定の面の script（`apps/web/src/features/top-garden/SiteSettingsPopover.astro`）だけにする。値の型と、読む関数と書く関数は、`apps/web/src/components/site-settings/settings.ts` に置く。
   - 例外は、E2E のテスト（`apps/web/e2e/tests/widgets/actions/`）である。保存済みの設定を作るために、ページを開く前に書く。
-  - キーと値と、値の決め方は、[全体の Design Doc の「表示の設定」](../docs/design/DesignDoc.md#表示の設定) にある。
+  - キーと値と、値の決め方は、[サイト（apps/web）の Design Doc の「表示の設定」](../apps/web/DesignDoc.md#表示の設定) にある。
 - トップ（`/`）は、端末でトップを開いたことを、`localStorage` の `fd-top-seen` に記録する。
   - `fd-top-seen` を読み書きするのは、`head` の inline script だけにする。立体の庭の場面のコードは、`html` の class `intro` を読む。
   - 例外は、Lighthouse の計測のスクリプト（`scripts/measure-top-lighthouse.mjs`）と、E2E のテスト（`apps/web/e2e/tests/widgets/actions/`）である。2 回目以降の訪問の状態を作るために、測る前のプロファイルか、ページを開く前に書く。
