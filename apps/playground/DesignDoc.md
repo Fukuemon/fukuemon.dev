@@ -141,6 +141,10 @@ flowchart TB
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
 - タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログのタブに戻したときに作り直し、出力を書き直す。
 - 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/code/sql-only/` のモジュールの store で持つ。
+- 読み込み直しを見分ける印は、`src/code/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
+  - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダの下の知らせの帯が読む。「実行」と「実行環境を起動し直す」で store から消す。
+  - install の前の注意は、ログの端末への入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。1 つのタブで 1 回だけ出すため、出したことを sessionStorage に置く。
+  - ADR-0015: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/0015-memory-reload-notice.md)
 - CodeMirror 6 の拡張の組み立ては `src/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。
 - 広い配置のページのヘッダは、ペインと同じ面の高さ 40px（触る端末では 44px）の帯にし、下に 1px の罫を引く。ボタンは `Button` の `size="XS"` にする。
 - 狭い配置のページのヘッダは、地の上に 1 段で置き、プロジェクトの名前、保存の状態、実行、「…」のメニューを並べる。ページの題は読み上げだけに残す。
