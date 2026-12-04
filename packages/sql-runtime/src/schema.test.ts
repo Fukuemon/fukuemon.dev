@@ -24,8 +24,15 @@ beforeAll(async () => {
     create table empty_table ();
     create table parent (a int, b int, primary key (a, b));
     create table child (x int, y int, foreign key (y, x) references parent (b, a));
+    create table pairs (a int, b int, primary key (a, b));
     create schema hidden;
     create table hidden.secret (id int);
+    create table nodes (id int primary key, parent_id int references nodes (id), owner_id int references users (id),
+      foreign key (parent_id, owner_id) references pairs (a, b));
+    create table measurements (id int, at date, primary key (id, at)) partition by range (at);
+    create table measurements_2026 partition of measurements for values from ('2026-01-01') to ('2027-01-01');
+    create table readings (m_id int, m_at date, foreign key (m_id, m_at) references measurements (id, at));
+    create temp table scratch (x int);
   `);
 });
 
@@ -43,8 +50,13 @@ describe("readSchema", () => {
       "Weird Name",
       "child",
       "empty_table",
+      "measurements",
       "memberships",
+      "nodes",
+      "pairs",
       "parent",
+      "readings",
+      "scratch",
       "todos",
       "users",
     ]);
@@ -114,6 +126,59 @@ describe("readSchema", () => {
       identifier: '"Weird Name"',
       columns: [{ name: "select" }],
     });
+  });
+
+  it("1 つの列が 2 つの外部キーに入るときも、列を 1 つにし、外部キーを制約ごとに返す", async () => {
+    const response = await readSchema(database);
+    if ("error" in response) throw new Error(response.error.message);
+    const nodes = response.schema.tables.find((table) => table.name === "nodes");
+    expect(nodes?.columns.map((column) => column.name)).toStrictEqual([
+      "id",
+      "parent_id",
+      "owner_id",
+    ]);
+    expect(nodes?.foreignKeys).toStrictEqual([
+      {
+        name: "nodes_owner_id_fkey",
+        columns: ["owner_id"],
+        references: { table: "users", columns: ["id"] },
+      },
+      {
+        name: "nodes_parent_id_fkey",
+        columns: ["parent_id"],
+        references: { table: "nodes", columns: ["id"] },
+      },
+      {
+        name: "nodes_parent_id_owner_id_fkey",
+        columns: ["parent_id", "owner_id"],
+        references: { table: "pairs", columns: ["a", "b"] },
+      },
+    ]);
+  });
+
+  it("パーティションを参照する外部キーは、親のテーブルへの 1 つだけを返す", async () => {
+    const response = await readSchema(database);
+    if ("error" in response) throw new Error(response.error.message);
+    const readings = response.schema.tables.find((table) => table.name === "readings");
+    expect(readings?.foreignKeys.map((key) => key.references.table)).toStrictEqual([
+      "measurements",
+    ]);
+  });
+
+  it("DB が止まっているときは、run を呼ばずに error を返す", async () => {
+    let called = false;
+    const response = await readSchema({
+      run: async () => {
+        called = true;
+        return { results: [], ms: 0 };
+      },
+      status: {
+        subscribe: () => () => undefined,
+        getSnapshot: () => ({ kind: "stopped", reason: "落ちた" }),
+      },
+    });
+    expect(response).toStrictEqual({ error: { message: "落ちた" } });
+    expect(called).toBe(false);
   });
 
   it("DB が error を返したときは、error を返す", async () => {

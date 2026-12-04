@@ -44,20 +44,20 @@ left join lateral (
   select k.conname, k.confrelid, k.ref, k.n
   from (select f.conname, f.confrelid, u.col, u.ref, u.n
     from pg_constraint f, unnest(f.conkey, f.confkey) with ordinality as u(col, ref, n)
-    where f.conrelid = c.oid and f.contype = 'f') k
+    where f.conrelid = c.oid and f.contype = 'f' and f.conparentid = 0) k
   where k.col = a.attnum
 ) f on true
 left join pg_class rc on rc.oid = f.confrelid
 left join pg_attribute ra on ra.attrelid = f.confrelid and ra.attnum = f.ref
 where c.relkind in ('r', 'p') and not c.relispartition and pg_table_is_visible(c.oid)
-  and n.nspname <> 'information_schema' and n.nspname !~ '^pg_'
+  and n.nspname <> 'information_schema' and (n.nspname !~ '^pg_' or n.oid = pg_my_temp_schema())
 order by c.relname, a.attnum, f.conname`;
 
 type Row = readonly unknown[];
 
 const text = (value: unknown) => (typeof value === "string" ? value : undefined);
 
-/** SCHEMA_SQL の結果を、テーブルごとにまとめる。テーブルは名前の順、列は定義の順に並ぶ。 */
+/** SCHEMA_SQL の結果を、テーブルごとにまとめる。テーブルは名前の順、列は定義の順、外部キーは制約の名前の順に並ぶ。 */
 function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
   type Building = {
     table: SchemaTable & { columns: SchemaColumn[]; foreignKeys: ForeignKey[] };
@@ -110,20 +110,26 @@ function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
   return {
     tables: [...tables.values()].map(({ table, keys }) => ({
       ...table,
-      foreignKeys: [...keys].map(([keyName, entry]) => ({
-        name: keyName,
-        columns: ordered(entry.columns),
-        references: { table: entry.table, columns: ordered(entry.refs) },
-      })),
+      foreignKeys: [...keys]
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([keyName, entry]) => ({
+          name: keyName,
+          columns: ordered(entry.columns),
+          references: { table: entry.table, columns: ordered(entry.refs) },
+        })),
     })),
   };
 }
 
 /**
  * DB のスキーマを読む。SQL の実行と同じ列に並ぶので、Node の接続がトランザクションを開いている間は待ち、待ちきれないと error を返す。
- * 読めないときも失敗せず、error を持つ値を返す。
+ * 読めないときも失敗せず、error を持つ値を返す。DB が止まっているときは、run を呼ばずに error を返す。Web Worker で動かす DB は、run を呼ぶと止まった Web Worker を作り直すためである。
  */
-export async function readSchema(database: Pick<SqlDatabase, "run">): Promise<SchemaResponse> {
+export async function readSchema(
+  database: Pick<SqlDatabase, "run"> & Partial<Pick<SqlDatabase, "status">>,
+): Promise<SchemaResponse> {
+  const status = database.status?.getSnapshot();
+  if (status?.kind === "stopped") return { error: { message: status.reason } };
   const response = await database.run(SCHEMA_SQL);
   if ("error" in response) return { error: response.error };
   const result = response.results.at(-1);
