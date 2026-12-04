@@ -44,78 +44,80 @@
 
 ## 要素の testid
 
-| 要素名                             | testid                                 |
-| ---------------------------------- | -------------------------------------- |
-| 初期の状態に戻す                   | `playground-code-reset`                |
-| 保存の状態                         | `playground-code-save-status`          |
-| 保存の状態のヘルプ                 | `playground-code-help`                 |
-| 保存の状態のヘルプの説明           | `playground-code-help-text`            |
-| 実行                               | `playground-code-run`                  |
-| ファイルの一覧                     | `playground-code-files`                |
-| ファイルのタブ                     | `playground-code-file-tabs`            |
-| エディタ                           | `playground-code-editor`               |
-| パンくず                           | `playground-code-breadcrumbs`          |
-| ステータスバー                     | `playground-code-status-bar`           |
-| 起動の進み                         | `playground-code-booting`              |
-| 実行待ちの案内                     | `playground-code-waiting-run`          |
-| パネルのタブ                       | `playground-code-panel-tabs`           |
-| 実行環境を起動し直す               | `playground-code-restart`              |
-| ログ                               | `playground-code-log`                  |
-| 再読み込み                         | `playground-code-reload`               |
-| URL の入力欄                       | `playground-code-url`                  |
-| 別のタブで開く                     | `playground-code-open-tab`             |
-| プレビュー                         | `playground-code-preview`              |
-| SQL の入力欄                       | `playground-code-sql-input`            |
-| SQL を実行                         | `playground-code-sql-run`              |
-| DB を初期の状態に戻す              | `playground-code-db-reset`             |
-| 結果の表                           | `playground-code-sql-result`           |
-| 結果の行数                         | `playground-code-sql-count`            |
-| 1 ページの行の数                   | `playground-code-sql-page-size`        |
-| ページ送り                         | `playground-code-sql-pager`            |
-| ER 図                              | `playground-code-er`                   |
-| シェルの説明                       | `playground-code-shell-description`    |
-| 持続ディスクを消す                 | `playground-code-disk-clear`           |
-| シェル                             | `playground-code-shell`                |
-| ビルドのエラー                     | `playground-code-build-error`          |
-| ログレベルの絞り込み               | `playground-code-console-levels`       |
-| コンソール                         | `playground-code-console`              |
-| HTTP のやり取りの一覧              | `playground-code-http-list`            |
-| HTTP のやり取りの詳細              | `playground-code-http-detail`          |
-| キャンセル                         | `playground-code-dialog-cancel`        |
-| 初期の状態に戻す確認               | `playground-code-reset-dialog`         |
-| ダイアログの初期の状態に戻す       | `playground-code-reset-confirm`        |
-| DB を初期の状態に戻す確認          | `playground-code-db-reset-dialog`      |
-| ダイアログの DB を初期の状態に戻す | `playground-code-db-reset-confirm`     |
-| 持続ディスクを消す確認             | `playground-code-disk-clear-dialog`    |
-| ダイアログの持続ディスクを消す     | `playground-code-disk-clear-confirm`   |
-| プロジェクトが見つからないことの文 | `playground-code-not-found`            |
-| 一覧へのリンク                     | `playground-code-list-link`            |
-| 一覧へ戻るリンク                   | `playground-code-back-link`            |
-| ツールバー                         | `playground-code-toolbar`              |
-| 下のタブ                           | `playground-code-mobile-tabs`          |
-| メニュー                           | `playground-code-menu`                 |
-| メニューのプレイグラウンドの一覧   | `playground-code-menu-list`            |
-| メニューの初期の状態に戻す         | `playground-code-menu-reset`           |
-| メニューの実行環境を起動し直す     | `playground-code-menu-restart`         |
-| メニューの保存の状態のヘルプ       | `playground-code-menu-help`            |
-| ファイルを選ぶ                     | `playground-code-file-picker`          |
-| ファイルの一覧のドロワー           | `playground-code-file-drawer`          |
-| 閉じる                             | `playground-code-file-drawer-close`    |
-| ターミナルの切り替え               | `playground-code-terminal-switch`      |
-| SQL の切り替え                     | `playground-code-sql-switch`           |
-| テーブルの一覧                     | `playground-code-tables`               |
-| テーブルの一覧の開閉               | `playground-code-tables-toggle`        |
-| 補助のキーの行                     | `playground-code-terminal-keys`        |
-| 選択                               | `playground-code-terminal-key-select`  |
-| 貼り付け                           | `playground-code-terminal-key-paste`   |
-| Ctrl                               | `playground-code-terminal-key-ctrl`    |
-| Alt                                | `playground-code-terminal-key-alt`     |
-| Shift                              | `playground-code-terminal-key-shift`   |
-| 文字の面                           | `playground-code-terminal-text`        |
-| 端末に戻る                         | `playground-code-terminal-text-close`  |
-| 貼り付けの失敗の文                 | `playground-code-terminal-paste-error` |
-| 移す先を選ぶダイアログ             | `playground-code-move-dialog`          |
-| ダイアログの移動する               | `playground-code-move-confirm`         |
+| 要素名                             | testid                                          |
+| ---------------------------------- | ----------------------------------------------- |
+| 初期の状態に戻す                   | `playground-code-reset`                         |
+| 保存の状態                         | `playground-code-save-status`                   |
+| 保存の状態のヘルプ                 | `playground-code-help`                          |
+| 保存の状態のヘルプの説明           | `playground-code-help-text`                     |
+| 実行                               | `playground-code-run`                           |
+| ファイルの一覧                     | `playground-code-files`                         |
+| ファイルのタブ                     | `playground-code-file-tabs`                     |
+| エディタ                           | `playground-code-editor`                        |
+| パンくず                           | `playground-code-breadcrumbs`                   |
+| ステータスバー                     | `playground-code-status-bar`                    |
+| 起動の進み                         | `playground-code-booting`                       |
+| 実行待ちの案内                     | `playground-code-waiting-run`                   |
+| パネルのタブ                       | `playground-code-panel-tabs`                    |
+| 実行環境を起動し直す               | `playground-code-restart`                       |
+| ログ                               | `playground-code-log`                           |
+| 再読み込み                         | `playground-code-reload`                        |
+| URL の入力欄                       | `playground-code-url`                           |
+| 別のタブで開く                     | `playground-code-open-tab`                      |
+| プレビュー                         | `playground-code-preview`                       |
+| SQL の入力欄                       | `playground-code-sql-input`                     |
+| SQL を実行                         | `playground-code-sql-run`                       |
+| DB を初期の状態に戻す              | `playground-code-db-reset`                      |
+| 結果の表                           | `playground-code-sql-result`                    |
+| 結果の行数                         | `playground-code-sql-count`                     |
+| 1 ページの行の数                   | `playground-code-sql-page-size`                 |
+| ページ送り                         | `playground-code-sql-pager`                     |
+| ER 図                              | `playground-code-er`                            |
+| シェルの説明                       | `playground-code-shell-description`             |
+| 持続ディスクを消す                 | `playground-code-disk-clear`                    |
+| シェル                             | `playground-code-shell`                         |
+| ビルドのエラー                     | `playground-code-build-error`                   |
+| ログレベルの絞り込み               | `playground-code-console-levels`                |
+| コンソール                         | `playground-code-console`                       |
+| HTTP のやり取りの一覧              | `playground-code-http-list`                     |
+| HTTP のやり取りの詳細              | `playground-code-http-detail`                   |
+| キャンセル                         | `playground-code-dialog-cancel`                 |
+| 初期の状態に戻す確認               | `playground-code-reset-dialog`                  |
+| ダイアログの初期の状態に戻す       | `playground-code-reset-confirm`                 |
+| DB を初期の状態に戻す確認          | `playground-code-db-reset-dialog`               |
+| ダイアログの DB を初期の状態に戻す | `playground-code-db-reset-confirm`              |
+| 持続ディスクを消す確認             | `playground-code-disk-clear-dialog`             |
+| ダイアログの持続ディスクを消す     | `playground-code-disk-clear-confirm`            |
+| プロジェクトが見つからないことの文 | `playground-code-not-found`                     |
+| 一覧へのリンク                     | `playground-code-list-link`                     |
+| 一覧へ戻るリンク                   | `playground-code-back-link`                     |
+| ツールバー                         | `playground-code-toolbar`                       |
+| 下のタブ                           | `playground-code-mobile-tabs`                   |
+| メニュー                           | `playground-code-menu`                          |
+| メニューのプレイグラウンドの一覧   | `playground-code-menu-list`                     |
+| メニューの初期の状態に戻す         | `playground-code-menu-reset`                    |
+| メニューの実行環境を起動し直す     | `playground-code-menu-restart`                  |
+| メニューの保存の状態のヘルプ       | `playground-code-menu-help`                     |
+| ファイルを選ぶ                     | `playground-code-file-picker`                   |
+| ファイルの一覧のドロワー           | `playground-code-file-drawer`                   |
+| 閉じる                             | `playground-code-file-drawer-close`             |
+| ターミナルの切り替え               | `playground-code-terminal-switch`               |
+| SQL の切り替え                     | `playground-code-sql-switch`                    |
+| テーブルの一覧                     | `playground-code-tables`                        |
+| テーブルの一覧の開閉               | `playground-code-tables-toggle`                 |
+| テーブルの開閉の矢印               | `playground-code-table-toggle-{テーブルの名前}` |
+| テーブルの名前                     | `playground-code-table-name-{テーブルの名前}`   |
+| 補助のキーの行                     | `playground-code-terminal-keys`                 |
+| 選択                               | `playground-code-terminal-key-select`           |
+| 貼り付け                           | `playground-code-terminal-key-paste`            |
+| Ctrl                               | `playground-code-terminal-key-ctrl`             |
+| Alt                                | `playground-code-terminal-key-alt`              |
+| Shift                              | `playground-code-terminal-key-shift`            |
+| 文字の面                           | `playground-code-terminal-text`                 |
+| 端末に戻る                         | `playground-code-terminal-text-close`           |
+| 貼り付けの失敗の文                 | `playground-code-terminal-paste-error`          |
+| 移す先を選ぶダイアログ             | `playground-code-move-dialog`                   |
+| ダイアログの移動する               | `playground-code-move-confirm`                  |
 
 ## API の操作
 
