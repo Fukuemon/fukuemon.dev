@@ -2,9 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { mainLandmark } from "../../selectors/garden";
 import { articlesNavLink, playgroundNavLink } from "../../selectors/site-header";
-import { restoreFromHistory } from "../../widgets/actions/restore-from-history";
 
 const menuButton = (page: Page) => page.getByTestId("site-menu-button");
+
+// limit: Playwright の Chromium と WebKit は、戻るでページを復元しない（pageshow の persisted が false になる）。復元を、persisted が true の pageshow を送って模す
+const restoreFromHistory = async (page: Page) => {
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+};
 
 test.describe("サイトのヘッダー", () => {
   test.describe("幅 390px", () => {
