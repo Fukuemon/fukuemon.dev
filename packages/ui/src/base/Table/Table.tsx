@@ -7,6 +7,8 @@ export type TableProps = {
   children: ReactNode;
   /** compact は、セルの余白を上下 2px、左右 8px、文字を 13px にする。コードを動かす画面に使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
+  /** `<caption>` に付ける `data-testid`。 */
+  captionTestId?: string;
 };
 
 const DensityContext = createContext<"default" | "compact">("default");
@@ -25,7 +27,7 @@ const cellClassName = (density: "default" | "compact", align: TableCellAlign) =>
  * 同じ項目を持つ行を並べる表。DADS のテーブルを元にする。Table.Header、Table.Body、Table.Row、Table.HeaderCell、Table.Cell で組む。
  * 幅に収まらない表は横に送る。送る枠は、キーボードで送れるよう Tab のキーの順に入れ、表の題を名前にする。
  */
-export function Table({ caption, children, density = "default" }: TableProps) {
+export function Table({ caption, children, density = "default", captionTestId }: TableProps) {
   const captionId = useId();
   return (
     <section
@@ -42,6 +44,7 @@ export function Table({ caption, children, density = "default" }: TableProps) {
       >
         <caption
           className={clsx("text-left font-bold", density === "compact" ? "pb-1" : "pb-2")}
+          data-testid={captionTestId}
           id={captionId}
         >
           {caption}

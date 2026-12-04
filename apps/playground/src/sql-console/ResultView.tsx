@@ -54,6 +54,7 @@ function RowsTable({ result }: { result: SqlResult }) {
       <Table
         density={dense ? "compact" : "default"}
         caption={`結果（${result.totalRows.toLocaleString()} 行）`}
+        captionTestId="playground-code-sql-count"
       >
         <Table.Header>
           <Table.Row>
