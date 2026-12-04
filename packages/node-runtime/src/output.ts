@@ -1,6 +1,6 @@
 import type { OutputLog } from "./types";
 
-/** 1 つのプロセスが持つ出力の上限。超えたときは、古い側から捨てる。 */
+/** 1 つの出力の記録が持つ上限。超えたときは、古い側から捨てる。 */
 const MAX_OUTPUT_CHARS = 1024 * 1024;
 
 export type WritableOutputLog = OutputLog & { append: (chunk: string) => void };

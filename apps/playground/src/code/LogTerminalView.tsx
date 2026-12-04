@@ -17,7 +17,7 @@ const paneBackground = (element: Element) =>
 export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCodeTheme }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
-  // 端末は、ログの端末ごとに 1 度だけ作る。テーマの変化は、下の Effect で色だけを替える
+  // constraint: 端末は、ログの端末ごとに 1 度だけ作る。テーマの変化は、下の Effect で色だけを替える
   const initialTheme = useRef(theme);
 
   useEffect(() => {
@@ -34,7 +34,12 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
     const fit = new FitAddon();
     terminal.loadAddon(fit);
     terminal.open(parent);
-    terminal.write(log.output.read());
+    // constraint: 書き直す出力の中の問い合わせに端末が返す応答を、入力としてシェルに送らない。書き終えてから入力を受ける
+    let input: { dispose: () => void } | undefined;
+    let disposed = false;
+    terminal.write(log.output.read(), () => {
+      if (!disposed) input = terminal.onData((data) => log.write(data));
+    });
     const unsubscribe = log.output.subscribe((chunk) => terminal.write(chunk));
     // Tab はシェルに送るので、切り替えのキーで、Tab がフォーカスを移す形にする。キーボードだけで端末の外へ出られるようにする
     let tabMovesFocus = false;
@@ -47,7 +52,6 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
       }
       return !(tabMovesFocus && event.key === "Tab");
     });
-    const input = terminal.onData((data) => log.write(data));
     let size = "";
     const resize = () => {
       fit.fit();
@@ -60,7 +64,8 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
     observer.observe(parent);
     return () => {
       observer.disconnect();
-      input.dispose();
+      disposed = true;
+      input?.dispose();
       unsubscribe();
       terminal.dispose();
       terminalRef.current = null;

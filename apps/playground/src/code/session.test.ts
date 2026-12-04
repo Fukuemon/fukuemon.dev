@@ -1950,6 +1950,23 @@ describe("ログの端末", () => {
     expect((await log()).output.read()).not.toContain("old");
   });
 
+  it("初期の状態に戻すと、前の出力を消す", async () => {
+    const { session, log, latest } = setup({ kind: "saved", record: savedRecord });
+    await settle(session);
+    await session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    latest().handles.at(-1)?.output.append("old\r\n");
+    const before = await log();
+    expect(before.output.read()).toContain("old");
+    await session.reset();
+    await settle(session);
+    const after = await log();
+    expect({ replaced: after !== before, old: after.output.read().includes("old") }).toStrictEqual({
+      replaced: true,
+      old: false,
+    });
+  });
+
   it("端末の大きさを、動いているプロセスと後から起動するプロセスに渡す", async () => {
     const { session, log, latest } = setup({ kind: "saved", record: savedRecord });
     await settle(session);

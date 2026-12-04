@@ -266,18 +266,6 @@ export function createNodeSession({
     const touch = () => {
       instance.touched = true;
     };
-    const handles = new WeakMap<ProcessHandle, ProcessHandle>();
-    const touching = (handle: ProcessHandle) => {
-      const wrapped = handles.get(handle) ?? {
-        ...handle,
-        write: (data: string) => {
-          touch();
-          handle.write(data);
-        },
-      };
-      handles.set(handle, wrapped);
-      return wrapped;
-    };
     const afterTouch =
       <A extends unknown[], R>(operation: (...args: A) => R) =>
       (...args: A) => {
@@ -292,15 +280,6 @@ export function createNodeSession({
         createDirectory: afterTouch(runtime.files.createDirectory),
         rename: afterTouch(runtime.files.rename),
         remove: afterTouch(runtime.files.remove),
-      },
-      processes: {
-        ...runtime.processes,
-        get: (id) => {
-          const handle = runtime.processes.get(id);
-          return handle && touching(handle);
-        },
-        start: async (...args) => touching(await runtime.processes.start(...args)),
-        startShell: async (...args) => touching(await runtime.processes.startShell(...args)),
       },
     };
   };
@@ -337,7 +316,11 @@ export function createNodeSession({
 
   /** シェル、npm install の順に起動し、出力をログの端末に足す。 */
   const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
-    instance.log.attachShell(await runtime.processes.startShell());
+    instance.log.attachShell(await runtime.processes.startShell(), () =>
+      current === instance
+        ? runtime.processes.startShell()
+        : Promise.reject(new Error("破棄した実行環境")),
+    );
     const install = await runtime.processes.start("npm", ["install"], { name: "npm install" });
     instance.log.attach(install, "npm install");
     return install.exit;
@@ -354,7 +337,9 @@ export function createNodeSession({
     const instance: Instance = {
       install: new Promise((resolve) => (installed = resolve)),
       commands: [],
-      log: createLogTerminal(),
+      log: createLogTerminal(() => {
+        instance.touched = true;
+      }),
       commandQueue: Promise.resolve(),
       touched,
       stopSaving: () => undefined,
@@ -390,17 +375,10 @@ export function createNodeSession({
             if (current === instance) startup.set({ kind: "install-failed" });
             console.error("プロセスを起動できない", error);
           });
-        const { terminal } = instance.log;
         return {
           kind: "running",
           runtime: forVisitor(instance, runtime),
-          log: {
-            ...terminal,
-            write: (data) => {
-              instance.touched = true;
-              terminal.write(data);
-            },
-          },
+          log: instance.log.terminal,
         };
       } catch (error) {
         installed(undefined);
