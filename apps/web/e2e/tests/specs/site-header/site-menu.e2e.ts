@@ -1,0 +1,79 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { articlesNavLink, playgroundNavLink } from "../../selectors/site-header";
+
+const menuButton = (page: Page) => page.getByTestId("site-menu-button");
+
+test.describe("サイトのヘッダー", () => {
+  test.describe("幅 390px", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("ページを開いた場合、メニューのボタンが 44px 四方以上で出て、リンクは出ないこと", async ({
+      page,
+    }) => {
+      await page.goto("/articles");
+      await expect(menuButton(page)).toBeVisible();
+      const box = (await menuButton(page).boundingBox())!;
+      expect(box.width >= 44 && box.height >= 44).toBe(true);
+      await expect(articlesNavLink(page)).toBeHidden();
+      await expect(playgroundNavLink(page)).toBeHidden();
+    });
+
+    test("メニューを開いて「プレイグラウンド」を押した場合、/playground に移ること", async ({
+      page,
+    }) => {
+      await page.goto("/articles");
+      await menuButton(page).click();
+      await expect(articlesNavLink(page)).toBeVisible();
+      await playgroundNavLink(page).click();
+      await expect(page).toHaveURL(/\/playground\/?$/);
+    });
+
+    test("メニューが開いているときに Esc を押した場合、メニューが閉じ、ボタンにフォーカスが戻ること", async ({
+      page,
+    }) => {
+      await page.goto("/articles");
+      await menuButton(page).click();
+      await expect(playgroundNavLink(page)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(playgroundNavLink(page)).toBeHidden();
+      await expect(menuButton(page)).toBeFocused();
+    });
+
+    test("メニューが開いているときにメニューの外を押した場合、メニューが閉じること", async ({
+      page,
+    }) => {
+      await page.goto("/articles");
+      await menuButton(page).click();
+      await expect(playgroundNavLink(page)).toBeVisible();
+      await page.locator("main").click({ position: { x: 10, y: 10 } });
+      await expect(playgroundNavLink(page)).toBeHidden();
+    });
+  });
+
+  test.describe("幅 390px で JavaScript を無効にしたとき", () => {
+    test.use({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+
+    test("メニューを開いて「記事」を押した場合、/articles に移ること", async ({ page }) => {
+      await page.goto("/playground");
+      await menuButton(page).click();
+      await articlesNavLink(page).click();
+      await expect(page).toHaveURL(/\/articles\/?$/);
+    });
+  });
+
+  test.describe("幅 1280px", () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test("ページを開いた場合、メニューのボタンが出ず、リンクが横に並ぶこと", async ({ page }) => {
+      await page.goto("/articles");
+      await expect(menuButton(page)).toBeHidden();
+      await expect(articlesNavLink(page)).toBeVisible();
+      await expect(playgroundNavLink(page)).toBeVisible();
+      const articles = (await articlesNavLink(page).boundingBox())!;
+      const playground = (await playgroundNavLink(page).boundingBox())!;
+      expect(playground.y).toBe(articles.y);
+      expect(playground.x).toBeGreaterThan(articles.x);
+    });
+  });
+});

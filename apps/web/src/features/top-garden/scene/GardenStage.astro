@@ -102,7 +102,7 @@ const skip =
     border-color: transparent;
   }
 
-  /* 霞と、霞の上のヘッダーとボタンの色は、和紙と同じく時間帯で決め、テーマに依らない。歯車の hover の面も霞の色にし、テーマの面の色を霞の上に出さない。「スキップ」も、色が差した後は場面と明るさをそろえるよう、同じ色にする */
+  /* 霞と、霞の上のヘッダーとボタンの色は、和紙と同じく時間帯で決め、テーマに依らない。歯車の hover の面とヘッダーのメニューの面も霞の色にし、テーマの面の色を霞の上に出さない。「スキップ」も、色が差した後は場面と明るさをそろえるよう、同じ色にする */
   :global(html.stage-on.garden-ready [data-site-header]),
   :global(html.stage-on.garden-ready [data-top-footer]),
   :global(html.stage-on.garden-ready) .garden-nav,
@@ -110,6 +110,8 @@ const skip =
   :global(html.stage-on.enter) .garden-skip {
     --fd-color-surface: var(--fd-color-garden-mist-day);
     --fd-color-surface-subtle: var(--fd-color-garden-mist-day);
+    --fd-color-surface-raised: var(--fd-color-garden-mist-day);
+    --fd-color-surface-raised-subtle: var(--fd-color-garden-mist-day);
     --fd-color-text: var(--fd-color-garden-ink-day);
     --fd-color-border-field: var(--fd-color-garden-edge-day);
     --fd-color-focus: var(--fd-color-garden-ink-day);
@@ -122,6 +124,8 @@ const skip =
   :global(html.stage-on.enter[data-time="night"]) .garden-skip {
     --fd-color-surface: var(--fd-color-garden-mist-night);
     --fd-color-surface-subtle: var(--fd-color-garden-mist-night);
+    --fd-color-surface-raised: var(--fd-color-garden-mist-night);
+    --fd-color-surface-raised-subtle: var(--fd-color-garden-mist-night);
     --fd-color-text: var(--fd-color-garden-ink-night);
     --fd-color-border-field: var(--fd-color-garden-edge-night);
     --fd-color-focus: var(--fd-color-garden-ink-night);
