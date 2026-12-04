@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { mainLandmark } from "../../selectors/garden";
 import { articlesNavLink, playgroundNavLink } from "../../selectors/site-header";
 
 const menuButton = (page: Page) => page.getByTestId("site-menu-button");
@@ -46,7 +47,7 @@ test.describe("サイトのヘッダー", () => {
       await page.goto("/articles");
       await menuButton(page).click();
       await expect(playgroundNavLink(page)).toBeVisible();
-      await page.locator("main").click({ position: { x: 10, y: 10 } });
+      await mainLandmark(page).click({ position: { x: 10, y: 10 } });
       await expect(playgroundNavLink(page)).toBeHidden();
     });
   });
