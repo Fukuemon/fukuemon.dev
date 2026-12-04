@@ -1,5 +1,6 @@
 import { clsx } from "clsx";
 import {
+  type DragEvent,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
@@ -87,7 +88,26 @@ export type TreeViewProps = {
    * 呼ぶ側は、フォーカスを木の外へ移す。渡さないときは、端のキーで何もしない。
    */
   onEdge?: (key: "ArrowUp" | "ArrowDown" | "ArrowLeft") => void;
+  /**
+   * 渡すと、マウスで項目をドラッグし、枝の行か木の空いた所へ落とせる。落とした項目の id と、落とす先の枝の id（根は undefined）で呼ぶ。
+   * 葉の行へ落としたときは、その葉の親の枝を落とす先にする。落とす先が項目のいまの親でも呼ぶ。断るかは呼ぶ側が決める。
+   * ドラッグの間は、落とす先の枝の行を塗り、根へ落とすときは木の全体に内側の輪を引く。閉じた枝の上で DRAG_OPEN_MS の間止まると、その枝を開く。落とした後は、落とす先の枝を開く。
+   */
+  onDropItem?: (id: string, targetId: string | undefined) => void;
+  /**
+   * 渡すと、その項目が木に出たときに、祖先の枝を開き、フォーカスをその項目へ移す。欄を使わない操作（項目を移す操作）の後に、移した項目へ移るときに使う。
+   * 同じ値では 1 度だけ移す。移る前にフォーカスがほかの要素へ移っても、項目が出たら移す。
+   */
+  revealId?: string;
 };
+
+/** ドラッグの間に、閉じた枝の上で止まってから開くまでの間。 */
+const DRAG_OPEN_MS = 500;
+
+/** 木の外からのドラッグ（OS のファイル）と見分けるための、DataTransfer の型。 */
+const DRAG_TYPE = "application/x-fukuemon-tree-item";
+
+type DropTarget = { id: string | undefined };
 
 /** 文字を続けて打つ間の区切り。この間が空くと、打った文字を忘れる。 */
 const TYPEAHEAD_RESET_MS = 500;
@@ -154,14 +174,29 @@ export function TreeView({
   focusAfterEdit,
   isTabStop = true,
   onEdge,
+  onDropItem,
+  revealId,
 }: TreeViewProps) {
   const isCompact = density === "compact";
   const isBodyCompact = isCompact && textSize === "body-compact";
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(defaultExpandedIds));
-  const closed = branchesToOpen(items, editor).filter((id) => !expanded.has(id));
+  const [revealed, setRevealed] = useState<string | undefined>(undefined);
+  const toReveal =
+    revealId !== undefined && revealed !== revealId ? (ancestorsOf(items, revealId) ?? []) : [];
+  const closed = [...branchesToOpen(items, editor), ...toReveal].filter((id) => !expanded.has(id));
   // 欄を出すときに閉じた枝を開く。開いた状態は欄を外した後も残すので、描く間に state を直す
   if (closed.length > 0) setExpanded(new Set([...expanded, ...closed]));
   const visible = flatten(items, expanded);
+  // 移した項目が見えるようになったら、フォーカスを移す。同じ値では 1 度だけ移す
+  const [revealedFocus, setRevealedFocus] = useState<{ id: string }>();
+  if (
+    revealId !== undefined &&
+    revealed !== revealId &&
+    visible.some((v) => v.node.id === revealId)
+  ) {
+    setRevealed(revealId);
+    setRevealedFocus({ id: revealId });
+  }
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   const tabStopId = visible.some((v) => v.node.id === focusedId)
     ? focusedId
@@ -239,6 +274,14 @@ export function TreeView({
 
   useEffect(() => followEdited());
 
+  const focusRevealed = useEffectEvent((id: string) => focus(id));
+  useEffect(() => {
+    if (revealedFocus === undefined) return;
+    // ダイアログを閉じたときに、ブラウザが開いた要素へフォーカスを戻すので、その後に移す
+    const timer = window.setTimeout(() => focusRevealed(revealedFocus.id), 0);
+    return () => window.clearTimeout(timer);
+  }, [revealedFocus]);
+
   useEffect(() => {
     if (!isEditing) return;
     follow.current = undefined;
@@ -256,10 +299,58 @@ export function TreeView({
     event.target instanceof Node && editorRef.current?.contains(event.target) === true;
 
   const setOpen = (id: string, isOpen: boolean) => {
-    const next = new Set(expanded);
-    if (isOpen) next.add(id);
-    else next.delete(id);
-    setExpanded(next);
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (isOpen) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const [dropTarget, setDropTarget] = useState<DropTarget>();
+  const dragging = useRef<string | undefined>(undefined);
+  const openTimer = useRef<{ id: string; timer: number } | undefined>(undefined);
+  const clearOpenTimer = () => {
+    if (openTimer.current) window.clearTimeout(openTimer.current.timer);
+    openTimer.current = undefined;
+  };
+  const endDrag = () => {
+    dragging.current = undefined;
+    clearOpenTimer();
+    setDropTarget(undefined);
+  };
+  useEffect(() => clearOpenTimer, []);
+
+  const isTreeDrag = (event: DragEvent) => event.dataTransfer.types.includes(DRAG_TYPE);
+
+  /** 行か木の空いた所の上でドラッグしているときの、落とす先を決める。閉じた枝の上で止まったら、開くまでの時を測る。 */
+  const dragOver = (event: DragEvent, target: DropTarget, branchToOpen?: string) => {
+    if (!onDropItem || !isTreeDrag(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "move";
+    if (dropTarget?.id !== target.id || dropTarget === undefined) setDropTarget(target);
+    if (openTimer.current?.id === branchToOpen) return;
+    clearOpenTimer();
+    if (branchToOpen === undefined || expanded.has(branchToOpen)) return;
+    openTimer.current = {
+      id: branchToOpen,
+      timer: window.setTimeout(() => {
+        openTimer.current = undefined;
+        setOpen(branchToOpen, true);
+      }, DRAG_OPEN_MS),
+    };
+  };
+
+  const drop = (event: DragEvent, targetId: string | undefined) => {
+    if (!onDropItem || !isTreeDrag(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = dragging.current ?? event.dataTransfer.getData(DRAG_TYPE);
+    endDrag();
+    if (!id) return;
+    if (targetId !== undefined) setOpen(targetId, true);
+    onDropItem(id, targetId);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
@@ -347,10 +438,12 @@ export function TreeView({
     </span>
   );
 
-  const rows = visible.map(({ node, level, setSize, posInSet }, index) => {
+  const rows = visible.map(({ node, level, parentId, setSize, posInSet }, index) => {
     const isBranch = node.children !== undefined;
     const isOpen = expanded.has(node.id);
     const isRenaming = editor?.kind === "rename" && editor.id === node.id;
+    const dropId = isBranch ? node.id : parentId;
+    const isDropTarget = isBranch && dropTarget !== undefined && dropTarget.id === node.id;
     return (
       <li
         aria-expanded={isBranch ? isOpen : undefined}
@@ -368,7 +461,9 @@ export function TreeView({
             (isCompact
               ? "cursor-pointer hover:bg-pane-hover"
               : "cursor-pointer hover:bg-surface-subtle"),
+          isDropTarget && "bg-primary-surface forced-on-row",
         )}
+        draggable={onDropItem !== undefined && !isEditing ? true : undefined}
         key={node.id}
         onClick={(event) => {
           if (isFromEditor(event)) return;
@@ -377,6 +472,21 @@ export function TreeView({
           if (isBranch) setOpen(node.id, !isOpen);
           onSelect?.(node.id);
         }}
+        onDragEnd={onDropItem && endDrag}
+        onDragOver={
+          onDropItem && ((event) => dragOver(event, { id: dropId }, isBranch ? node.id : undefined))
+        }
+        onDragStart={
+          onDropItem &&
+          ((event) => {
+            if (isFromEditor(event)) return;
+            dragging.current = node.id;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData(DRAG_TYPE, node.id);
+            event.dataTransfer.setData("text/plain", node.label);
+          })
+        }
+        onDrop={onDropItem && ((event) => drop(event, dropId))}
         onFocus={(event) => {
           if (event.target === event.currentTarget) setFocusedId(node.id);
         }}
@@ -427,7 +537,24 @@ export function TreeView({
       className={clsx(
         "flex flex-col text-text",
         isBodyCompact ? "text-body-compact" : isCompact ? "text-compact" : "text-body-dense",
+        // 根へ落とせるよう、木の下の空いた所まで広げる
+        onDropItem && "flex-1",
+        dropTarget !== undefined && dropTarget.id === undefined && "focus-ring-inset",
       )}
+      onDragLeave={
+        onDropItem &&
+        ((event) => {
+          if (
+            event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(event.relatedTarget)
+          )
+            return;
+          clearOpenTimer();
+          setDropTarget(undefined);
+        })
+      }
+      onDragOver={onDropItem && ((event) => dragOver(event, { id: undefined }))}
+      onDrop={onDropItem && ((event) => drop(event, undefined))}
       role="tree"
     >
       {rows}
