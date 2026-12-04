@@ -3,11 +3,27 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { FileDrawer } from "./FileDrawer";
 import * as stories from "./FileDrawer.stories";
 
 const { Closed } = composeStories(stories);
 
 describe("FileDrawer", () => {
+  it("testIds を、ドロワーと閉じるボタンに付ける", () => {
+    render(
+      <FileDrawer
+        isOpen
+        onClose={() => undefined}
+        testIds={{ drawer: "drawer", close: "close" }}
+        title="ファイル"
+      >
+        中身
+      </FileDrawer>,
+    );
+    expect(screen.getByTestId("drawer")).toBe(screen.getByRole("dialog", { name: "ファイル" }));
+    expect(screen.getByTestId("close")).toBe(screen.getByRole("button", { name: "閉じる" }));
+  });
+
   it("開くと initialFocus の要素にフォーカスを移し、Esc のキーで閉じて、開いたボタンにフォーカスを戻す", async () => {
     render(<Closed />);
     const opener = screen.getByRole("button", { name: "ファイルを開く" });

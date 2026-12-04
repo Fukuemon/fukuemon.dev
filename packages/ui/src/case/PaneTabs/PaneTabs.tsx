@@ -24,6 +24,8 @@ export type PaneTabsProps = {
   placement: PaneTabsPlacement;
   /** タブの並びの先頭に置く操作（ファイルのドロワーを開くボタン）。タブの並びの外に置く。 */
   leading?: ReactNode;
+  /** タブの並び（`tablist`）に付ける `data-testid`。 */
+  testId?: string;
 };
 
 /**
@@ -38,6 +40,7 @@ export function PaneTabs({
   onSelect,
   placement,
   leading,
+  testId,
 }: PaneTabsProps) {
   const baseId = useId();
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -71,6 +74,7 @@ export function PaneTabs({
       aria-label={label}
       aria-orientation={isVertical ? "vertical" : "horizontal"}
       className={clsx("flex min-w-0", isVertical && "flex-col", placement === "top" && "flex-1")}
+      data-testid={testId}
       role="tablist"
     >
       {items.map((item, index) => {

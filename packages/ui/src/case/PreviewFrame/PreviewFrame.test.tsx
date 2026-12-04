@@ -14,6 +14,20 @@ describe("PreviewFrame", () => {
     }
   });
 
+  it("testIds を、再読み込み、URL の欄、別のタブで開く、iframe を置く領域に付ける", () => {
+    render(
+      <Default testIds={{ reload: "reload", url: "url", openTab: "open-tab", frame: "frame" }} />,
+    );
+    expect(screen.getByTestId("reload")).toBe(screen.getByRole("button", { name: "再読み込み" }));
+    expect(screen.getByTestId("url")).toBe(
+      screen.getByRole("textbox", { name: "プレビューの URL" }),
+    );
+    expect(screen.getByTestId("open-tab")).toBe(
+      screen.getByRole("button", { name: /別のタブで開く/ }),
+    );
+    expect(screen.getByTestId("frame")).toContainElement(screen.getByTitle("プレビューの画面"));
+  });
+
   it("URL を欄に出し、iframe を置く", () => {
     render(<Default />);
     expect(screen.getByRole("textbox", { name: "プレビューの URL" })).toHaveValue(

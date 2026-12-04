@@ -10,6 +10,20 @@ import * as stories from "./PaneTabs.stories";
 const { Bottom, Start, Top } = composeStories(stories);
 
 describe("PaneTabs", () => {
+  it("testId をタブの並びに付ける", () => {
+    render(
+      <PaneTabs
+        items={[{ id: "editor", label: "エディタ", icon: null, content: "中身" }]}
+        label="ペイン"
+        onSelect={() => undefined}
+        placement="bottom"
+        selectedId="editor"
+        testId="tabs"
+      />,
+    );
+    expect(screen.getByTestId("tabs")).toBe(screen.getByRole("tablist", { name: "ペイン" }));
+  });
+
   it("下の帯に 5 つのタブを並べても、幅 360 px ではどのラベルも 1 行に収める", () => {
     const labels = ["エディタ", "端末", "プレビュー", "SQL", "通信"];
     render(

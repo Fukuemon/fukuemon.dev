@@ -38,6 +38,14 @@ const nextFrames = (count: number) =>
   });
 
 describe("ConsoleEntryList", () => {
+  it("testIds を、ログレベルの絞り込みと行の領域に付ける", () => {
+    render(<Default testIds={{ levels: "levels", rows: "rows" }} />);
+    expect(screen.getByTestId("levels")).toBe(
+      screen.getByRole("group", { name: "表示するログレベル" }),
+    );
+    expect(screen.getByTestId("rows")).toBe(screen.getByRole("region", { name: "ログの行" }));
+  });
+
   it("行ごとに、ログレベルの名前と印を出し、warn と error の行には状態の色を当てる", () => {
     render(<Default />);
     const levels = rows().map((item) => item.querySelector(".sr-only")?.textContent);

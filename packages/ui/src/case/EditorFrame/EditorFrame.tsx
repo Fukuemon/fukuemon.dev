@@ -31,6 +31,8 @@ export type EditorFrameProps = {
   emptyMessage?: string;
   /** ファイルのタブの並びに付ける `data-testid`。 */
   tabsTestId?: string;
+  /** エンジンを置く領域に付ける `data-testid`。 */
+  bodyTestId?: string;
   /** 選んだファイルを開くエンジン。themeName から作った VS Code の形式のテーマを受け取る。 */
   children: (theme: VsCodeTheme, file: EditorFile) => ReactNode;
 };
@@ -52,6 +54,7 @@ export function EditorFrame({
   minBodyHeight = "default",
   emptyMessage = "ファイルを選ぶと、ここに開きます。",
   tabsTestId,
+  bodyTestId,
   children,
 }: EditorFrameProps) {
   const selected = files.find((file) => file.id === selectedId) ?? files[0];
@@ -71,6 +74,7 @@ export function EditorFrame({
             content: (
               // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
               <div
+                data-testid={bodyTestId}
                 className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-surface-pane font-mono text-code-compact text-code-text ${minBodyHeight === "none" ? "min-h-0" : "min-h-48"}`}
               >
                 {file.id === selected.id && children(theme, file)}
