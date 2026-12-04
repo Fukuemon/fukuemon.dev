@@ -429,6 +429,9 @@ export function FileTree({
       onSelect: () => startRename(selected.node.id),
     });
   }
+  /** 移す先にできるか。canMoveInto が false を返すディレクトリの下も、移す先にしない。根は常に移す先にできる。 */
+  const isMoveTarget = (parentId: string | undefined) =>
+    parentId === undefined || ancestorIds(parentId).every((id) => canMoveInto(id));
   const [moving, setMoving] = useState<string>();
   const [moveError, setMoveError] = useState<string>();
   const [revealId, setRevealId] = useState<string>();
@@ -441,7 +444,7 @@ export function FileTree({
     id: string,
     parentId: string | undefined,
   ): string | undefined | Promise<string | undefined> => {
-    if (parentId !== undefined && !canMoveInto(parentId)) return undefined;
+    if (!isMoveTarget(parentId)) return undefined;
     const problem = moveProblemOf(items, id, parentId);
     if (problem === null) return undefined;
     if (problem !== undefined) return problem;
@@ -627,7 +630,7 @@ export function FileTree({
           items={withIcons(items)}
           label={title}
           onRequestDelete={onDelete}
-          canDropOn={(target) => target === undefined || canMoveInto(target)}
+          canDropOn={isMoveTarget}
           onDropItem={onMove && drop}
           onRequestRename={onRename ? startRename : undefined}
           onSelect={onSelect}

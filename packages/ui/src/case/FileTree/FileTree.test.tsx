@@ -884,7 +884,7 @@ describe("FileTree", () => {
       ];
       render(
         <Default
-          canMoveInto={(id) => !id.split("/").includes("node_modules")}
+          canMoveInto={(id) => id !== "node_modules"}
           defaultExpandedIds={["src", "node_modules"]}
           items={items}
         />,
@@ -897,14 +897,21 @@ describe("FileTree", () => {
       ).toStrictEqual(["プロジェクトのルート", "src"]);
       await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
 
-      const transfer = new DataTransfer();
-      fireDrag("dragstart", screen.getByRole("treeitem", { name: "server.js" }), transfer);
-      fireDrag("dragover", screen.getByRole("treeitem", { name: "react" }), transfer);
-      expect(screen.getByRole("treeitem", { name: "node_modules" })).not.toHaveClass(
-        "bg-primary-surface",
-      );
-      expect(screen.getByRole("tree", { name: "ファイル" })).not.toHaveClass("focus-ring-inset");
-      fireDrag("drop", screen.getByRole("treeitem", { name: "react" }), transfer);
+      // 述語は親の node_modules だけに false を返す。その下の react も落とす先にしない
+      for (const name of ["react", "node_modules"]) {
+        const transfer = new DataTransfer();
+        const target = screen.getByRole("treeitem", { name });
+        fireDrag("dragstart", screen.getByRole("treeitem", { name: "server.js" }), transfer);
+        fireDrag("dragover", target, transfer);
+        expect(screen.getByRole("treeitem", { name: "react" })).not.toHaveClass(
+          "bg-primary-surface",
+        );
+        expect(screen.getByRole("treeitem", { name: "node_modules" })).not.toHaveClass(
+          "bg-primary-surface",
+        );
+        expect(screen.getByRole("tree", { name: "ファイル" })).not.toHaveClass("focus-ring-inset");
+        fireDrag("drop", target, transfer);
+      }
       expect(Default.args.onMove).not.toHaveBeenCalled();
       expect(screen.queryByRole("alert")).toBeNull();
     });
