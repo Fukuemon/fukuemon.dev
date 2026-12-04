@@ -12,6 +12,16 @@ const samples = [
     description: "React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。",
   },
   {
+    name: "React と Hono",
+    path: "/code/?runtimes=node&sample=react-hono",
+    description: "React の画面から Hono の API を呼び、1 つの Vite の開発サーバーで動かします。",
+  },
+  {
+    name: "Hono",
+    path: "/code/?runtimes=node&sample=hono",
+    description: "Hono で HTTP サーバーを書き、ブラウザの中の Node.js で動かします。",
+  },
+  {
     name: "Node の HTTP サーバー",
     path: "/code/?runtimes=node&sample=node-http",
     description: "Node.js のコードを書き、サーバーをブラウザの中で動かします。",
@@ -24,7 +34,7 @@ const samples = [
 ];
 ---
 
-<SiteLayout title="プレイグラウンド | fukuemon.dev" description="React、Node、SQL のサンプルの一覧です。" inkBackground>
+<SiteLayout title="プレイグラウンド | fukuemon.dev" description="React、Hono、Node、PostgreSQL のサンプルの一覧です。" inkBackground>
   <InkVeil class="px-4 pt-8 pb-20 md:px-6">
     <div class="mx-auto flex max-w-page flex-col gap-4">
       <h1 class="font-heading text-heading-lg font-semibold">プレイグラウンド</h1>

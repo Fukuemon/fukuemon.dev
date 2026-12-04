@@ -6,6 +6,16 @@ export const PLAYGROUND_TOOLS = [
     description: "React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。",
   },
   {
+    name: "React と Hono",
+    url: "https://play.fukuemon.dev/code/?runtimes=node&sample=react-hono",
+    description: "React の画面から Hono の API を呼び、1 つの Vite の開発サーバーで動かします。",
+  },
+  {
+    name: "Hono",
+    url: "https://play.fukuemon.dev/code/?runtimes=node&sample=hono",
+    description: "Hono で HTTP サーバーを書き、ブラウザの中の Node.js で動かします。",
+  },
+  {
     name: "Node の HTTP サーバー",
     url: "https://play.fukuemon.dev/code/?runtimes=node&sample=node-http",
     description: "Node.js のコードを書き、サーバーをブラウザの中で動かします。",

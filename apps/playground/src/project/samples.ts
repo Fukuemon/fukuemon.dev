@@ -77,6 +77,113 @@ export const reactViteProject = {
   start: [{ command: "npm", args: ["run", "dev"], name: "開発サーバー" }],
 } satisfies PlaygroundProject;
 
+const HONO_PACKAGE = {
+  name: "playground-hono",
+  private: true,
+  type: "module",
+  scripts: { dev: "node --watch src/index.js" },
+  dependencies: { hono: "4.13.19", "@hono/node-server": "2.1.11" },
+};
+
+const HONO_INDEX = `import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+
+const app = new Hono();
+
+app.get("/", (c) => c.html("<h1>Hello Hono</h1><p><a href=\\"/api/hello\\">/api/hello</a></p>"));
+app.get("/api/hello", (c) => c.json({ message: "Hello Hono" }));
+
+serve({ fetch: app.fetch, port: 3000 }, (info) => {
+  console.log(\`http://localhost:\${info.port} で待ち受けています\`);
+});
+`;
+
+/** Hono の HTTP サーバーを、Node.js で動かすプロジェクト。ファイルを保存すると、node --watch がサーバーを起動し直す。 */
+export const honoProject = {
+  tool: "node",
+  version: "sample-1",
+  files: {
+    "package.json": JSON.stringify(HONO_PACKAGE, null, 2) + "\n",
+    "src/index.js": HONO_INDEX,
+  },
+  open: "src/index.js",
+  start: [{ command: "npm", args: ["run", "dev"], name: "サーバー" }],
+} satisfies PlaygroundProject;
+
+const REACT_HONO_PACKAGE = {
+  name: "playground-react-hono",
+  private: true,
+  type: "module",
+  scripts: { dev: "vite" },
+  dependencies: { hono: "4.13.19", react: "19.3.1", "react-dom": "19.3.1" },
+  devDependencies: {
+    "@hono/vite-dev-server": "0.26.1",
+    "@vitejs/plugin-react": "6.3.1",
+    vite: "8.4.1",
+  },
+};
+
+const REACT_HONO_VITE_CONFIG = `import devServer from "@hono/vite-dev-server";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    // /api/ で始まるパスだけを Hono に渡し、ほかは Vite が画面を返す
+    devServer({ entry: "server/index.js", exclude: [/^(?!\\/api\\/).*/] }),
+  ],
+  // ログの端末はほかのプロセスと共有するので、画面を消さない
+  clearScreen: false,
+});
+`;
+
+const REACT_HONO_SERVER = `import { Hono } from "hono";
+
+const app = new Hono();
+
+app.get("/api/hello", (c) => c.json({ message: "Hello Hono" }));
+
+export default app;
+`;
+
+const REACT_HONO_APP = `import { useEffect, useState } from "react";
+
+export function App() {
+  const [message, setMessage] = useState("読み込み中");
+  useEffect(() => {
+    fetch("/api/hello")
+      .then((response) => response.json())
+      .then((data) => setMessage(data.message));
+  }, []);
+  return (
+    <main>
+      <h1>React と Hono</h1>
+      <p>/api/hello の返事: {message}</p>
+    </main>
+  );
+}
+`;
+
+/** React の画面と Hono の API を、1 つの Vite の開発サーバー（5173 番）で動かすプロジェクト。 */
+export const reactHonoProject = {
+  tool: "node",
+  version: "sample-1",
+  files: {
+    "package.json": JSON.stringify(REACT_HONO_PACKAGE, null, 2) + "\n",
+    "vite.config.js": REACT_HONO_VITE_CONFIG,
+    "index.html": INDEX_HTML.replace(
+      "<title>React（Vite）</title>",
+      "<title>React と Hono</title>",
+    ),
+    "server/index.js": REACT_HONO_SERVER,
+    "src/main.jsx": MAIN,
+    "src/App.jsx": REACT_HONO_APP,
+  },
+  open: "src/App.jsx",
+  start: [{ command: "npm", args: ["run", "dev"], name: "開発サーバー" }],
+} satisfies PlaygroundProject;
+
 /**
  * `project` を付けずに開くプロジェクト。ページのクエリの `sample` で選ぶ。
  * storageScope は保存のキーの後ろの部分で、無いものは、サンプルを足す前と同じ固定のキーに保存する。
@@ -96,6 +203,20 @@ export const reactViteSample: Sample = {
   storageScope: "sample:react-vite",
 };
 
+export const reactHonoSample: Sample = {
+  id: "react-hono",
+  name: "React と Hono",
+  project: reactHonoProject,
+  storageScope: "sample:react-hono",
+};
+
+export const honoSample: Sample = {
+  id: "hono",
+  name: "Hono",
+  project: honoProject,
+  storageScope: "sample:hono",
+};
+
 export const nodeHttpSample: Sample = {
   id: "node-http",
   name: "Node の HTTP サーバー",
@@ -108,7 +229,13 @@ export const postgresqlSample: Sample = {
   project: sqlDefaultProject,
 };
 
-const SAMPLES: readonly Sample[] = [reactViteSample, nodeHttpSample, postgresqlSample];
+const SAMPLES: readonly Sample[] = [
+  reactViteSample,
+  reactHonoSample,
+  honoSample,
+  nodeHttpSample,
+  postgresqlSample,
+];
 
 /** `sample` の値のサンプル。知らない値では undefined を返す。 */
 export const findSample = (id: string): Sample | undefined =>

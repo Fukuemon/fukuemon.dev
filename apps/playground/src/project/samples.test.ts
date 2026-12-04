@@ -5,7 +5,11 @@ import { workspaceKey } from "../workspace/workspace";
 import { nodeDefaultProject, sqlDefaultProject } from "./defaults";
 import {
   findSample,
+  honoProject,
+  honoSample,
   nodeHttpSample,
+  reactHonoProject,
+  reactHonoSample,
   reactViteProject,
   reactViteSample,
   postgresqlSample,
@@ -13,8 +17,12 @@ import {
 } from "./samples";
 
 describe("サンプル", () => {
-  it("React（Vite）のプロジェクトは、プロジェクトの schema に合う", () => {
-    expect(playgroundProjectSchema.safeParse(reactViteProject).success).toBe(true);
+  it.each([
+    ["React（Vite）", reactViteProject],
+    ["React と Hono", reactHonoProject],
+    ["Hono", honoProject],
+  ])("%s のプロジェクトは、プロジェクトの schema に合う", (_, project) => {
+    expect(playgroundProjectSchema.safeParse(project).success).toBe(true);
   });
 
   it("Node の HTTP サーバーと PostgreSQL は、サンプルを足す前の既定のプロジェクトを開く", () => {
@@ -24,14 +32,19 @@ describe("サンプル", () => {
     ]);
   });
 
-  it("React（Vite）の保存のキーの後ろの部分は、埋め込みの ID の形に合わない", () => {
-    expect(isEmbedId(reactViteSample.storageScope ?? "")).toBe(false);
-  });
+  it.each([reactViteSample, reactHonoSample, honoSample])(
+    "$name の保存のキーの後ろの部分は、埋め込みの ID の形に合わない",
+    (sample) => {
+      expect(isEmbedId(sample.storageScope ?? "")).toBe(false);
+    },
+  );
 });
 
 describe("findSample", () => {
   it.each([
     ["react-vite", reactViteSample],
+    ["react-hono", reactHonoSample],
+    ["hono", honoSample],
     ["node-http", nodeHttpSample],
     ["postgresql", postgresqlSample],
     ["unknown", undefined],
@@ -52,6 +65,8 @@ describe("storageScopeOf と workspaceKey", () => {
     ["node", "?runtimes=node&sample=node-http", "node:default"],
     ["sql", "?runtimes=sql&sample=postgresql", "sql:default"],
     ["node", "?runtimes=node&sample=react-vite", "node:sample:react-vite"],
+    ["node", "?runtimes=node&sample=react-hono", "node:sample:react-hono"],
+    ["node", "?runtimes=node&sample=hono", "node:sample:hono"],
     ["node", "?sample=react-vite&project=intro/todo-app", "node:intro/todo-app"],
   ] as const)("%s のツールを %s で開くと、%s に保存する", (tool, search, expected) => {
     expect(keyOf(tool, search)).toBe(expected);

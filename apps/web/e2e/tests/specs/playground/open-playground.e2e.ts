@@ -31,7 +31,7 @@ test.describe("プレイグラウンドの一覧", () => {
     });
   }
 
-  test("幅 375px で開いた場合、3 つのリンクが画面の幅に収まり、44px 四方以上を押せること", async ({
+  test("幅 375px で開いた場合、サンプルのリンクが画面の幅に収まり、44px 四方以上を押せること", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -55,7 +55,7 @@ test.describe("プレイグラウンドの一覧", () => {
     expect(width).toStrictEqual({ scroll: 375, inner: 375 });
   });
 
-  test("キーボードだけで操作した場合、Tab で 3 つのリンクに順に移れること", async ({ page }) => {
+  test("キーボードだけで操作した場合、Tab でサンプルのリンクに順に移れること", async ({ page }) => {
     await page.goto("/playground");
     const links = page.getByTestId("playground-tool-link");
     // ヘッダーの最後の要素が「プレイグラウンド」のリンクで、その次が一覧のリンクである前提で、ヘッダーから Tab で続くことを見る

@@ -554,7 +554,7 @@ URL の search params で、使う実行環境を絞って開ける。
 ### 値のソース
 
 記事から開いたときは、埋め込みの ID の後ろの区切り（記事の中のプロジェクトの名前）を出す。  
-記事から開いていないサンプルでは、サンプルの表示の名前（「React（Vite）」「Node の HTTP サーバー」「PostgreSQL」）を出す。
+記事から開いていないサンプルでは、サンプルの表示の名前（「React（Vite）」「React と Hono」「Hono」「Node の HTTP サーバー」「PostgreSQL」）を出す。
 
 ### 表示
 
