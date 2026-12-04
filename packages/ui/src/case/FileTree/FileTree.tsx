@@ -97,6 +97,13 @@ const problemOf = (name: string, siblings: readonly string[]): string | undefine
 /** 移す先を選ぶダイアログの木で、根を表す項目の id。項目のパスと重ならない。 */
 const ROOT_ID = "\0root";
 
+/** ダイアログの木の根の行。閉じないよう、子を持たせず、ディレクトリと同じ段に置く。 */
+const ROOT_NODE: TreeNode = {
+  id: ROOT_ID,
+  label: "プロジェクトのルート",
+  icon: (isOpen) => <FileIcon isOpen={isOpen} kind="directory" name="" />,
+};
+
 const isWithin = (id: string, base: string) => id === base || id.startsWith(`${base}/`);
 
 const directoriesOf = (nodes: readonly TreeNode[]): TreeNode[] =>
@@ -152,15 +159,7 @@ function MoveDialog({ item, items, initialParentId, onMove, onClose }: MoveDialo
   const [error, setError] = useState<string>();
   const [isBusy, setBusy] = useState(false);
   const errorId = useId();
-  const tree: TreeNode[] = [
-    // 根の行は閉じないよう、子を持たせず、ディレクトリと同じ段に置く
-    {
-      id: ROOT_ID,
-      label: "プロジェクトのルート",
-      icon: (isOpen) => <FileIcon isOpen={isOpen} kind="directory" name="" />,
-    },
-    ...directoriesOf(items),
-  ];
+  const tree: TreeNode[] = [ROOT_NODE, ...directoriesOf(items)];
 
   const confirm = () => {
     if (isBusy) return;
