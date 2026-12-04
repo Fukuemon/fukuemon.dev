@@ -1,9 +1,10 @@
 import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import { type TreeNode, TreeView } from "./TreeView";
+import { dragAndDrop, fireDrag } from "../../test/drag";
 import * as stories from "./TreeView.stories";
 
 const { Collapsed, Compact, Expanded, WithContent, CompactBody, WithoutSelect } =
@@ -176,5 +177,117 @@ describe("TreeView", () => {
     expect(focused).toHaveAttribute("role", "treeitem");
     expect(getComputedStyle(focused).outlineStyle).toBe("solid");
     expect(getComputedStyle(focused).outlineOffset).toBe("-2px");
+  });
+
+  describe("onDropItem", () => {
+    const DROP_ITEMS: TreeNode[] = [
+      {
+        id: "src",
+        label: "src",
+        children: [
+          { id: "src/lib", label: "lib", children: [{ id: "src/lib/a.ts", label: "a.ts" }] },
+          { id: "src/index.ts", label: "index.ts" },
+        ],
+      },
+      { id: "README.md", label: "README.md" },
+    ];
+
+    it("項目をドラッグし、枝の行に落とすとその枝の id で、葉の行に落とすとその葉の親の id で呼ぶ", () => {
+      const onDropItem = vi.fn();
+      render(
+        <TreeView
+          defaultExpandedIds={["src"]}
+          items={DROP_ITEMS}
+          label="木"
+          onDropItem={onDropItem}
+        />,
+      );
+      expect(item("README.md")).toHaveAttribute("draggable", "true");
+      dragAndDrop(item("README.md"), item("src"));
+      dragAndDrop(item("README.md"), item("index.ts"));
+      dragAndDrop(item("index.ts"), item("README.md"));
+      expect(onDropItem.mock.calls).toStrictEqual([
+        ["README.md", "src"],
+        ["README.md", "src"],
+        ["src/index.ts", undefined],
+      ]);
+    });
+
+    it("ドラッグの間は、落とす先の枝の行を primary-surface で塗り、根へ落とすときは木の全体に内側の輪を引く", () => {
+      render(
+        <TreeView
+          defaultExpandedIds={["src"]}
+          items={DROP_ITEMS}
+          label="木"
+          onDropItem={vi.fn()}
+        />,
+      );
+      const transfer = new DataTransfer();
+      fireDrag("dragstart", item("README.md"), transfer);
+      fireDrag("dragover", item("index.ts"), transfer);
+      expect(item("src")).toHaveClass("bg-primary-surface");
+      expect(screen.getByRole("tree")).not.toHaveClass("focus-ring-inset");
+      fireDrag("dragover", screen.getByRole("tree"), transfer);
+      expect(item("src")).not.toHaveClass("bg-primary-surface");
+      expect(screen.getByRole("tree")).toHaveClass("focus-ring-inset");
+      fireDrag("dragend", item("README.md"), transfer);
+      expect(screen.getByRole("tree")).not.toHaveClass("focus-ring-inset");
+    });
+
+    it("閉じた枝の上で 500 ms 止まると、その枝を開く", async () => {
+      render(
+        <TreeView
+          defaultExpandedIds={["src"]}
+          items={DROP_ITEMS}
+          label="木"
+          onDropItem={vi.fn()}
+        />,
+      );
+      const transfer = new DataTransfer();
+      fireDrag("dragstart", item("README.md"), transfer);
+      fireDrag("dragover", item("lib"), transfer);
+      expect(item("lib")).toHaveAttribute("aria-expanded", "false");
+      await expect.poll(() => item("lib").getAttribute("aria-expanded")).toBe("true");
+      expect(item("a.ts")).toBeVisible();
+    });
+
+    it("木の外からのドラッグ（OS のファイル）では、落とす先を出さず、呼ばない", () => {
+      const onDropItem = vi.fn();
+      render(
+        <TreeView
+          defaultExpandedIds={["src"]}
+          items={DROP_ITEMS}
+          label="木"
+          onDropItem={onDropItem}
+        />,
+      );
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["x"], "x.txt"));
+      fireDrag("dragover", item("src"), transfer);
+      expect(item("src")).not.toHaveClass("bg-primary-surface");
+      fireDrag("drop", item("src"), transfer);
+      expect(onDropItem).not.toHaveBeenCalled();
+    });
+
+    it("onDropItem を渡さないときは、項目をドラッグできない", () => {
+      render(<TreeView items={DROP_ITEMS} label="木" />);
+      expect(item("README.md")).not.toHaveAttribute("draggable");
+    });
+  });
+
+  it("revealId を渡すと、その項目の祖先の枝を開き、フォーカスをその項目へ移す", async () => {
+    const items: TreeNode[] = [
+      {
+        id: "a",
+        label: "a",
+        children: [{ id: "a/b", label: "b", children: [{ id: "a/b/c", label: "c" }] }],
+      },
+    ];
+    const { rerender } = render(<TreeView items={items} label="木" />);
+    expect(screen.queryByRole("treeitem", { name: "c" })).toBeNull();
+    rerender(<TreeView items={items} label="木" revealId="a/b/c" />);
+    await expect.poll(() => document.activeElement).toBe(item("c"));
+    expect(item("a")).toHaveAttribute("aria-expanded", "true");
+    expect(item("b")).toHaveAttribute("aria-expanded", "true");
   });
 });
