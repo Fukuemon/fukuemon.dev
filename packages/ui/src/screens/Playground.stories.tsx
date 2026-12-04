@@ -138,7 +138,13 @@ function Playground({
           </div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-px">
-          <PreviewFrame onReload={() => {}} url="https://client.example:3000/">
+          <PreviewFrame
+            onNavigate={() => {}}
+            onOpenTab={() => {}}
+            onReload={() => {}}
+            openTabDescription="このブラウザの別のタブでだけ開けます"
+            url="localhost:3000/"
+          >
             <DummyPreview />
           </PreviewFrame>
           <HttpExchangeList

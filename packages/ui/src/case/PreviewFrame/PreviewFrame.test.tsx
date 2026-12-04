@@ -1,6 +1,6 @@
 import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./PreviewFrame.stories";
@@ -8,6 +8,12 @@ import * as stories from "./PreviewFrame.stories";
 const { Default, Empty, Error, Pending } = composeStories(stories);
 
 describe("PreviewFrame", () => {
+  beforeEach(() => {
+    for (const spy of [Default.args.onNavigate, Default.args.onOpenTab, Default.args.onReload]) {
+      vi.mocked(spy)?.mockClear();
+    }
+  });
+
   it("URL を欄に出し、iframe を置く", () => {
     render(<Default />);
     expect(screen.getByRole("textbox", { name: "プレビューの URL" })).toHaveValue(
@@ -34,6 +40,30 @@ describe("PreviewFrame", () => {
     await userEvent.keyboard("{Enter}");
     expect(Default.args.onNavigate).toHaveBeenCalledExactlyOnceWith("localhost:3001/a");
     expect(field).toHaveValue("localhost:3000/");
+  });
+
+  it("Escape キーとフォーカスが外れたときは、打ちかけの文字を捨てて url を出し直し、onNavigate を呼ばない", async () => {
+    render(<Default />);
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+    await userEvent.type(field, "a");
+    await userEvent.keyboard("{Escape}");
+    expect(field).toHaveValue("localhost:3000/");
+    await userEvent.type(field, "b");
+    await userEvent.click(document.body);
+    expect(field).toHaveValue("localhost:3000/");
+    expect(Default.args.onNavigate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["isComposing", { isComposing: true }],
+    ["keyCode 229", { keyCode: 229 }],
+  ])("IME の変換を確定する Enter（%s）では、onNavigate を呼ばない", async (_, init) => {
+    render(<Default />);
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+    await userEvent.type(field, "a");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init }));
+    expect(Default.args.onNavigate).not.toHaveBeenCalled();
+    expect(field).toHaveValue("localhost:3000/a");
   });
 
   it("別のタブで開くボタンは、説明を持ち、押すと onOpenTab を呼ぶ", async () => {
