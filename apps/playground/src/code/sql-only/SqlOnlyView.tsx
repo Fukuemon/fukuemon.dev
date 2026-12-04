@@ -179,7 +179,7 @@ export function SqlOnlyView({
         />
       ) : (
         <div className="flex min-w-0 items-start gap-4">
-          <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-56 shrink-0 flex-col">
+          <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col">
             {tableList(true)}
           </aside>
           <div className="min-w-0 flex-1">{sqlConsole}</div>

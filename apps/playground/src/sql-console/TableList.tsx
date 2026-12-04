@@ -74,9 +74,15 @@ export function TableList({
                   </button>
                 </div>
                 {isOpen && (
-                  <ul aria-label={`${table.name} の列`} className="flex flex-col gap-1 py-1 pl-8">
+                  <ul
+                    aria-label={`${table.name} の列`}
+                    className="flex flex-col gap-1 overflow-x-auto py-1 pl-7"
+                  >
                     {table.columns.map((column) => (
-                      <li className="flex flex-wrap items-center gap-x-2 gap-y-1" key={column.name}>
+                      <li
+                        className="flex items-center gap-x-1.5 whitespace-nowrap"
+                        key={column.name}
+                      >
                         <span className="text-text">{column.name}</span>
                         <span className="font-mono text-compact text-text-secondary">
                           {column.type}

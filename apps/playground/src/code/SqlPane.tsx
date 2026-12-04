@@ -83,7 +83,6 @@ function SqlPaneConsole({
   );
   const tableList = (
     <TableList
-      heading={tables === "toggle"}
       onPick={(table) => {
         setQuery(appendSelect(query, table.identifier));
         setSwitched("result");
@@ -106,17 +105,19 @@ function SqlPaneConsole({
   return (
     <div className="flex size-full min-h-0 min-w-0">
       <div
-        className={`flex min-h-0 shrink-0 flex-col gap-2 border-r border-border p-2 ${isOpen ? "w-56" : ""}`}
+        className={`flex min-h-0 shrink-0 flex-col gap-2 border-r border-border p-2 ${isOpen ? "w-64" : ""}`}
       >
-        <Button
-          aria-expanded={isOpen}
-          data-testid="playground-code-tables-toggle"
-          onClick={() => setOpen((open) => !open)}
-          size="XS"
-          variant="secondary"
-        >
-          {isOpen ? "▼ テーブル" : "▶ テーブル"}
-        </Button>
+        <div className="self-start">
+          <Button
+            aria-expanded={isOpen}
+            data-testid="playground-code-tables-toggle"
+            onClick={() => setOpen((open) => !open)}
+            size="XS"
+            variant="secondary"
+          >
+            {isOpen ? "▼ テーブル" : "▶ テーブル"}
+          </Button>
+        </div>
         {isOpen && tableList}
       </div>
       <div className="min-h-0 min-w-0 flex-1">{sqlConsole}</div>
