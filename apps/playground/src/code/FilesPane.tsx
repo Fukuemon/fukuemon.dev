@@ -2,12 +2,19 @@ import { ConfirmDialog, FileTree, type FileTreeResult, Notice } from "@fukuemon/
 import { useState, useSyncExternalStore } from "react";
 
 import { useRuntime, useSelection } from "./context";
-import { childPath, nameErrorInRuntime, projectEntries, renamedPath, toTreeNodes } from "./tree";
+import {
+  childPath,
+  nameErrorInRuntime,
+  nameOf,
+  projectEntries,
+  renamedPath,
+  toTreeNodes,
+} from "./tree";
 
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
 /**
- * ファイルのツリーのペイン。実行環境のファイルの一覧を読み、作成、名前の変更、削除を実行環境に渡す。
+ * ファイルのツリーのペイン。実行環境のファイルの一覧を読み、作成、名前の変更、移動、削除を実行環境に渡す。
  * sidebar のときは、面を地の色で塗る。PC の配置で、画面の左に並べるときに使う。
  */
 export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
@@ -78,6 +85,17 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
           ((id, name) => {
             const to = renamedPath(id, name);
             if (to === id) return { id };
+            return runNamed(files, name, to, async () => {
+              await files.rename(id, to);
+              dispatch({ type: "renamed", from: id, to });
+            });
+          })
+        }
+        onMove={
+          files &&
+          ((id, parentId) => {
+            const name = nameOf(id);
+            const to = childPath(parentId, name);
             return runNamed(files, name, to, async () => {
               await files.rename(id, to);
               dispatch({ type: "renamed", from: id, to });
