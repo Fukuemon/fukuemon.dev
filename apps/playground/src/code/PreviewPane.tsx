@@ -1,5 +1,5 @@
 import type { OpenPort } from "@fukuemon/node-runtime";
-import { Loading, Notice, PreviewFrame, Tabs } from "@fukuemon/ui";
+import { Loading, Notice, PreviewFrame } from "@fukuemon/ui";
 import { Activity, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
 import { useRuntime, useSelection, useStartup } from "./context";
@@ -7,6 +7,7 @@ import {
   BOOTING_TITLE,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
+  OPEN_TAB_DESCRIPTION,
   PREVIEW_TIMEOUT_MESSAGE,
   PREVIEW_TIMEOUT_MS,
   WAITING_RUN_MESSAGE,
@@ -16,22 +17,33 @@ import {
 } from "./messages";
 import type { Startup } from "./session";
 import { watchPreviewLoad } from "./preview-timeout";
+import {
+  formatPreviewUrl,
+  initialPath,
+  keepOpenPorts,
+  portKey,
+  resolveNavigation,
+  toAssignedUrl,
+} from "./preview-url";
 
 const NO_PORTS: readonly OpenPort[] = [];
 const noPorts = { subscribe: () => () => undefined, getSnapshot: () => NO_PORTS };
 
-// 実装は、ポートが開くたびに一覧のオブジェクトを作り直すので、読み込まれなかった印はポートと URL の組で持つ
-const portKey = (port: OpenPort) => `${port.port} ${port.url}`;
+/** ポートごとの、欄から開いたパスと、iframe を作り直した回数。 */
+type PortView = { path: string; generation: number };
+const initialView = (port: OpenPort): PortView => ({ path: initialPath(port.url), generation: 0 });
 
 type PortFrameProps = {
   port: OpenPort;
-  /** 再読み込みのたびに増やす。iframe を作り直す。 */
+  /** 開くパス。割り当ての URL の origin に付ける。 */
+  path: string;
+  /** 再読み込みと、欄から開くたびに増やす。iframe を作り直す。 */
   generation: number;
   /** iframe が PREVIEW_TIMEOUT_MS までに読み込まれないときに呼ぶ。 */
   onTimeout: (port: OpenPort) => void;
 };
 
-function PortFrame({ port, generation, onTimeout }: PortFrameProps) {
+function PortFrame({ port, path, generation, onTimeout }: PortFrameProps) {
   // Activity で隠すと Effect が止まり、見せると動き直す。読み込んだ世代を持ち、見せ直したときに上限を数え直さない
   const loaded = useRef<number>(undefined);
   const timeout = useEffectEvent(() => onTimeout(port));
@@ -47,7 +59,7 @@ function PortFrame({ port, generation, onTimeout }: PortFrameProps) {
         loaded.current = generation;
       }}
       sandbox={port.sandbox}
-      src={port.url}
+      src={toAssignedUrl(port.url, path) ?? port.url}
       title={`${port.port} 番のプレビュー`}
     />
   );
@@ -85,10 +97,11 @@ function StartupMessage({ startup }: { startup: Startup }) {
 }
 
 /**
- * プレビューのペイン。待ち受けたポートをタブで並べ、選んだポートのページを iframe で出す。
- * 選んでいないポートの iframe も、Activity で隠して残す。タブを切り替えても、ページの状態が消えないためである。
- * 読み込まれないポートは、そのポートのパネルにだけ理由を出し、ほかのポートのタブと iframe は残す。
- * 読み込まれなかった印は、そのポートが一覧から消えると消える。サーバーを起動し直したときに、印が残らないためである。
+ * プレビューのペイン。選んだポートのページを iframe で出し、欄に `localhost:<ポート><パス>` の形で URL を出す。
+ * 欄に別のポートの URL を入れると、そのポートに切り替える。待ち受けていないポートと、`localhost:<ポート>` の形でない文字では何も開かない。
+ * 選んでいないポートの iframe も、Activity で隠して残す。ポートを切り替えても、ページの状態が消えないためである。
+ * 読み込まれないポートは、そのポートを選んだときにだけ理由を出し、ほかのポートの iframe は残す。
+ * 読み込まれなかった印と開いたパスは、そのポートが一覧から消えると消える。サーバーを起動し直したときに、印とパスが残らないためである。
  */
 export function PreviewPane() {
   const { runtime, reason } = useRuntime();
@@ -96,30 +109,61 @@ export function PreviewPane() {
   const { selection, dispatch } = useSelection();
   const store = runtime?.ports ?? noPorts;
   const ports = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const [generations, setGenerations] = useState<ReadonlyMap<number, number>>(new Map());
+  const [views, setViews] = useState<ReadonlyMap<string, PortView>>(new Map());
   const [timedOut, setTimedOut] = useState<ReadonlySet<string>>(new Set());
   const [shownPorts, setShownPorts] = useState(ports);
   if (shownPorts !== ports) {
     setShownPorts(ports);
-    const open = new Set(ports.map(portKey));
-    setTimedOut((current) => new Set([...current].filter((key) => open.has(key))));
+    const openKeys = new Set(ports.map(portKey));
+    setTimedOut((current) => new Set([...current].filter((key) => openKeys.has(key))));
+    setViews((current) => keepOpenPorts(current, ports));
   }
+  const viewOf = (port: OpenPort) => views.get(portKey(port)) ?? initialView(port);
   const active = ports.find((port) => port.port === selection.preview) ?? ports[0];
   const activeTimedOut = active !== undefined && timedOut.has(portKey(active));
 
   const onTimeout = (port: OpenPort) =>
     setTimedOut((current) => new Set(current).add(portKey(port)));
-  const reload = (port: OpenPort) => {
+  const open = (port: OpenPort, path: string) => {
     setTimedOut((current) => {
       const next = new Set(current);
       next.delete(portKey(port));
       return next;
     });
-    setGenerations((current) => new Map(current).set(port.port, (current.get(port.port) ?? 0) + 1));
+    setViews((current) => {
+      const view = current.get(portKey(port)) ?? initialView(port);
+      return new Map(current).set(portKey(port), { path, generation: view.generation + 1 });
+    });
+  };
+  const navigate = (input: string) => {
+    const target = resolveNavigation(input, ports);
+    if (target === undefined) return;
+    const { port, path } = target;
+    open(port, path);
+    if (port !== active) dispatch({ type: "select-preview", port: port.port });
+  };
+  const openTab = (port: OpenPort) => {
+    const url = toAssignedUrl(port.url, viewOf(port).path) ?? port.url;
+    window.open(url, "_blank", "noopener");
   };
 
-  const frames = (
-    <div className="flex min-h-0 flex-1 flex-col *:min-h-48 *:w-full *:flex-1">
+  const waiting = reason === undefined && active === undefined && startup.kind !== "started";
+  return (
+    <PreviewFrame
+      onNavigate={active && navigate}
+      onOpenTab={active && (() => openTab(active))}
+      onReload={active && (() => open(active, viewOf(active).path))}
+      openTabDescription={OPEN_TAB_DESCRIPTION}
+      state={
+        reason !== undefined
+          ? { kind: "error", title: "プレビューを開けません", message: bootFailureMessage(reason) }
+          : active === undefined && !waiting
+            ? { kind: "loading", label: "サーバーが待ち受けるのを待っています" }
+            : undefined
+      }
+      url={active ? formatPreviewUrl({ port: active.port, path: viewOf(active).path }) : ""}
+    >
+      {waiting && <StartupMessage startup={startup} />}
       {activeTimedOut && (
         <div className="p-4">
           <Notice isAlert title="プレビューを開けません" tone="danger">
@@ -130,43 +174,13 @@ export function PreviewPane() {
       {ports.map((port) => (
         <Activity key={port.port} mode={port === active && !activeTimedOut ? "visible" : "hidden"}>
           <PortFrame
-            generation={generations.get(port.port) ?? 0}
+            generation={viewOf(port).generation}
             onTimeout={onTimeout}
+            path={viewOf(port).path}
             port={port}
           />
         </Activity>
       ))}
-    </div>
-  );
-
-  const waiting = reason === undefined && active === undefined && startup.kind !== "started";
-  return (
-    <PreviewFrame
-      onReload={active && (() => reload(active))}
-      state={
-        reason !== undefined
-          ? { kind: "error", title: "プレビューを開けません", message: bootFailureMessage(reason) }
-          : active === undefined && !waiting
-            ? { kind: "loading", label: "サーバーが待ち受けるのを待っています" }
-            : undefined
-      }
-      url={active?.url ?? ""}
-    >
-      {waiting && <StartupMessage startup={startup} />}
-      {active && (
-        <Tabs
-          density="compact"
-          items={ports.map((port) => ({
-            id: String(port.port),
-            label: String(port.port),
-            content: frames,
-          }))}
-          label="ポート"
-          onSelect={(id) => dispatch({ type: "select-preview", port: Number(id) })}
-          panel="flush"
-          selectedId={String(active.port)}
-        />
-      )}
     </PreviewFrame>
   );
 }

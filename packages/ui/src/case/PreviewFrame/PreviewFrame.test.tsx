@@ -1,6 +1,6 @@
 import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./PreviewFrame.stories";
@@ -8,12 +8,101 @@ import * as stories from "./PreviewFrame.stories";
 const { Default, Empty, Error, Pending } = composeStories(stories);
 
 describe("PreviewFrame", () => {
-  it("URL を書き換えられない欄に出し、iframe を置く", () => {
+  beforeEach(() => {
+    for (const spy of [Default.args.onNavigate, Default.args.onOpenTab, Default.args.onReload]) {
+      vi.mocked(spy)?.mockClear();
+    }
+  });
+
+  it("URL を欄に出し、iframe を置く", () => {
+    render(<Default />);
+    expect(screen.getByRole("textbox", { name: "プレビューの URL" })).toHaveValue(
+      "localhost:3000/",
+    );
+    expect(screen.getByTitle("プレビューの画面")).toBeInTheDocument();
+  });
+
+  it("帯には、再読み込み、URL の欄、別のタブで開くの順に並べる", () => {
+    render(<Default />);
+    const reload = screen.getByRole("button", { name: "再読み込み" }).getBoundingClientRect();
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" }).getBoundingClientRect();
+    const openTab = screen.getByRole("button", { name: "別のタブで開く" }).getBoundingClientRect();
+    expect(reload.right).toBeLessThanOrEqual(field.left);
+    expect(field.right).toBeLessThanOrEqual(openTab.left);
+  });
+
+  it("Enter キーで欄の文字を onNavigate に渡し、欄に url を出し直す", async () => {
     render(<Default />);
     const field = screen.getByRole("textbox", { name: "プレビューの URL" });
-    expect(field).toHaveValue("https://client.example:3000/");
-    expect(field).toHaveAttribute("readonly");
-    expect(screen.getByTitle("プレビューの画面")).toBeInTheDocument();
+    await userEvent.clear(field);
+    await userEvent.type(field, "localhost:3001/a");
+    expect(Default.args.onNavigate).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Enter}");
+    expect(Default.args.onNavigate).toHaveBeenCalledExactlyOnceWith("localhost:3001/a");
+    expect(field).toHaveValue("localhost:3000/");
+  });
+
+  it("Escape キーで、打ちかけの文字を捨てて url を出し直し、onNavigate を呼ばない", async () => {
+    render(<Default />);
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+    await userEvent.type(field, "a");
+    await userEvent.keyboard("{Escape}");
+    expect(field).toHaveValue("localhost:3000/");
+    expect(Default.args.onNavigate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["再読み込み", "onReload"],
+    ["別のタブで開く", "onOpenTab"],
+  ] as const)(
+    "打ちかけのまま「%s」を押すと、欄に url を出し直し、%s だけを呼ぶ",
+    async (name, handler) => {
+      render(<Default />);
+      const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+      await userEvent.type(field, "b");
+      await userEvent.click(screen.getByRole("button", { name }));
+      expect(field).toHaveValue("localhost:3000/");
+      expect(Default.args[handler]).toHaveBeenCalledOnce();
+      expect(Default.args.onNavigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ウィンドウを切り替えて欄にフォーカスが残るときは、打ちかけの文字を残す", async () => {
+    render(<Default />);
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+    await userEvent.type(field, "c");
+    field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("localhost:3000/c");
+  });
+
+  it.each([
+    ["Enter", "isComposing", { isComposing: true }],
+    ["Enter", "keyCode 229", { keyCode: 229 }],
+    ["Escape", "isComposing", { isComposing: true }],
+  ])(
+    "IME の変換中の %s（%s）では、onNavigate を呼ばず、打ちかけの文字を残す",
+    async (key, _, init) => {
+      render(<Default />);
+      const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+      await userEvent.type(field, "a");
+      field.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init }));
+      expect(Default.args.onNavigate).not.toHaveBeenCalled();
+      expect(field).toHaveValue("localhost:3000/a");
+    },
+  );
+
+  it("別のタブで開くボタンは、説明を持ち、押すと onOpenTab を呼ぶ", async () => {
+    render(<Default />);
+    const button = screen.getByRole("button", { name: "別のタブで開く" });
+    expect(button).toHaveAccessibleDescription("同じブラウザでだけ開けます");
+    await userEvent.click(button);
+    expect(Default.args.onOpenTab).toHaveBeenCalledOnce();
+  });
+
+  it("onNavigate を渡さないときは、欄を書き換えられない", () => {
+    render(<Empty />);
+    expect(screen.getByRole("textbox", { name: "プレビューの URL" })).toHaveAttribute("readonly");
   });
 
   it("URL の欄と再読み込みのボタンは、上下の中央がそろう", () => {
@@ -52,9 +141,9 @@ describe("PreviewFrame", () => {
     expect(Default.args.onReload).toHaveBeenCalledOnce();
   });
 
-  it("onReload を渡さないときはボタンを出さず、エラーでは iframe を描かない", () => {
+  it("onReload と onOpenTab を渡さないときはボタンを出さず、エラーでは iframe を描かない", () => {
     const { unmount } = render(<Empty />);
-    expect(screen.queryByRole("button", { name: "再読み込み" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
     unmount();
     render(<Error />);
     expect(screen.getByRole("alert")).toHaveTextContent("プレビューを開けませんでした");
