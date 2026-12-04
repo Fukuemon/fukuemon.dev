@@ -15,10 +15,11 @@
 ## Design Doc
 
 - [fukuemon.dev PRD](../docs/PRD.md) — 訪問者がコードを書いて動かしながら、技術の仕組みを体系的に学べる個人の技術サイト。記事、シリーズ、記事に埋め込む図と実行環境、プレイグラウンドを提供する（draft）
-- [fukuemon.dev Design Doc](../docs/design/DesignDoc.md) — 記事とシリーズの静的サイト、カタログ、ドキュメントサイトの全体像。C4 の L2、モジュールの責務と依存、ホスト名と URL の構成、設計不変量、サイト全体の動きの規則とトップの庭と背景の霞の例外、条件つきで追加する機能の形（draft）
+- [fukuemon.dev Design Doc](../docs/design/DesignDoc.md) — 記事とシリーズの静的サイト、プレイグラウンド、カタログ、ドキュメントサイトの全体像。C4 の L2、モジュールの責務と依存、ホスト名と URL の構成、設計不変量、サイト全体の動きの規則、条件つきで追加する機能の形（draft）
 - [キャンバス](../docs/design/features/canvas/DesignDoc.md) — draw.io と Excalidraw のツールのパスとページの構成、IndexedDB に保存する図の形、図の一覧の画面、保存と書き出しの流れ、記事の図の置き場と書き方、記事の図をキャンバスで開く流れ（draft）
 - [AI からの操作](../docs/design/features/ai-operations/DesignDoc.md) — AI のエージェントに公開する操作の名前と入力と結果、許可のスイッチ、確認の画面、操作の記録の欄、localStorage のキーと期限、登録から実行までの流れ（draft）
-- [トップの水墨の門と立体の庭](../apps/web/src/features/top-garden/DesignDoc.md) — トップの水墨の門と立体の庭の目的、範囲、3 つのディレクトリの構成と import の向き、head のスクリプトから場面のバンドルまでの流れ、コードに出ない制約（draft）
+- [サイト（apps/web）](../apps/web/DesignDoc.md) — fukuemon.dev のページを Astro でビルドするアプリの目的、範囲、原稿からビルドの出力までの流れ、JavaScript なしで読めること、表示の設定、動きの規則の例外（draft）
+- [トップの水墨の門と立体の庭](../apps/web/src/features/top-garden/DesignDoc.md) — トップの水墨の門と立体の庭の目的、範囲、3 つのディレクトリの構成と import の向き、head のスクリプトから場面のバンドルまでの流れ、表示の設定の面、コードに出ない制約（draft）
 - [プレイグラウンド](../apps/playground/DesignDoc.md) — apps/playground の構成とパス、ディレクトリ、実行環境のインターフェースの型、状態の置き場、プロジェクトと保存の形、起動の流れ、SQL を送る形式（draft）
 - [プレイグラウンドのコードの実行環境](../docs/design/features/playground-code/DesignDoc.md) — コードの実行環境の画面の、ペインと実行環境の対応、origin と配信、ペインの間の要求の流れ、起動と読み込みの順、状態の置き場、コードの置き場、ADR の対応（draft）
 - [スライド](../docs/design/features/slides/DesignDoc.md) — スライドのエディタのパスと画面、テーマとテンプレートの一覧、packages/slides の関数、保存と書き出し、公開するスライドのビルドとページ送り、記事への埋め込みの書き方（draft）

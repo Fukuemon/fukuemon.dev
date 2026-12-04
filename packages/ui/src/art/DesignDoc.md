@@ -36,7 +36,7 @@ apps/web の ADR-0009: [庭を出さないトップと一覧の画面全体に�
 
 - 水墨の門の絵と立体の庭と、薄墨の絵を作るコード。[トップの水墨の門と立体の庭の Design Doc](../../../../apps/web/src/features/top-garden/DesignDoc.md) が持つ。
 - 挿絵の濃さのトークンの値。`packages/ui/src/tokens/semantic.css` と `semantic-dark.css` が持つ。
-- 動きの規則と、トップの庭と背景の霞の例外。[全体の Design Doc の「動き」](../../../../docs/design/DesignDoc.md#動き) が持つ。
+- 動きの規則は [全体の Design Doc の「動き」](../../../../docs/design/DesignDoc.md#動き) が、トップの庭と背景の霞の例外は [サイト（apps/web）の Design Doc の「動きの規則の例外」](../../../../apps/web/DesignDoc.md#動きの規則の例外) が持つ。
 
 ## Structure and Flow
 
