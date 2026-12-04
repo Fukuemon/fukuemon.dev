@@ -373,7 +373,7 @@ describe("createSessionOpener", () => {
   });
 
   it("プロジェクトを開けなかったときは、開けなかった結果を返す", async () => {
-    const failed: ProjectLoad<"sql"> = { kind: "failed", embedId: "a/b" };
+    const failed: ProjectLoad<"sql"> = { kind: "failed", embedId: "a/b", reason: "unavailable" };
     const create = vi.fn();
     const open = createSessionOpener(() => Promise.resolve(failed), create);
     expect({ result: await open("?project=a/b"), created: create.mock.calls.length }).toStrictEqual(

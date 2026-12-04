@@ -118,13 +118,21 @@ describe("createScreenOpener", () => {
     ],
   ])("%sと、出せるペインが無いので failed を返す", async (_, load, search) => {
     const { open } = setup(load);
-    await expect(open(search)).resolves.toEqual({ kind: "failed", embedId: "abc123" });
+    await expect(open(search)).resolves.toEqual({
+      kind: "failed",
+      embedId: "abc123",
+      reason: "not-found",
+    });
   });
 
-  it("プロジェクトを読めないときは failed を返す", async () => {
-    const { open } = setup({ kind: "failed", embedId: "missing" });
-    await expect(open("?project=missing")).resolves.toEqual({ kind: "failed", embedId: "missing" });
-  });
+  it.each(["not-found", "unavailable"] as const)(
+    "プロジェクトを読めないときは、読めなかった理由(%s)を付けて failed を返す",
+    async (reason) => {
+      const failed = { kind: "failed", embedId: "missing", reason } as const;
+      const { open } = setup(failed);
+      await expect(open("?project=missing")).resolves.toEqual(failed);
+    },
+  );
 
   it("同じ search には同じ Promise を返し、プロジェクトを 1 回だけ読む", () => {
     const { open, loadProject } = setup(opened(nodeProject));

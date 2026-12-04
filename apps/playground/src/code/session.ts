@@ -12,7 +12,7 @@ import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridg
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
-import { type ProjectLoad, isEmbedId } from "../project/project";
+import { type LoadFailed, type ProjectLoad, isEmbedId } from "../project/project";
 import { type Workspace, type WorkspaceLoad, createWorkspace } from "../workspace/workspace";
 import { SQL_PANE_QUERY, projectName, shellName } from "./messages";
 import { type NodeRecord, type SaveRead, createRecordSaver, readSavedRecord } from "./record-saver";
@@ -520,9 +520,7 @@ export function createNodeSession({
   };
 }
 
-export type NodeSessionLoad =
-  | { kind: "opened"; session: NodeSession }
-  | { kind: "failed"; embedId: string };
+export type NodeSessionLoad = { kind: "opened"; session: NodeSession } | LoadFailed;
 
 /**
  * ページの URL のクエリから、プロジェクトと保存したファイルを並べて読み、NodeSession を返す。埋め込みの ID ごとに 1 つの NodeSession を作る。
@@ -548,8 +546,8 @@ export function createNodeSessionOpener(
   ): Promise<NodeSessionLoad> => {
     const result = await load;
     // 形に合わない埋め込みの ID では、project/ もプロジェクトを開けずに failed を返す
-    if (result.kind === "failed" || !early)
-      return { kind: "failed", embedId: result.embedId ?? "" };
+    if (result.kind === "failed") return result;
+    if (!early) return { kind: "failed", embedId: result.embedId ?? "", reason: "not-found" };
     return {
       kind: "opened",
       session: create({

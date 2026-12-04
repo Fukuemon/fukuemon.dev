@@ -1,7 +1,12 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 
 import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
-import { type PlaygroundTool, type ProjectLoad, createProjectLoader } from "../project/project";
+import {
+  type LoadFailed,
+  type PlaygroundTool,
+  type ProjectLoad,
+  createProjectLoader,
+} from "../project/project";
 import { createWorkspace } from "../workspace/workspace";
 import { SQL_PANE_QUERY } from "./messages";
 import { type Panes, type RuntimeSelection, panesFor, parseRuntimes, usesNode } from "./runtimes";
@@ -18,7 +23,7 @@ import { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 export type ScreenLoad =
   | { kind: "node"; session: NodeSession; panes: Panes; selection: RuntimeSelection }
   | { kind: "sql"; session: SqlSession; selection: RuntimeSelection; nodeDatabase: boolean }
-  | { kind: "failed"; embedId: string };
+  | LoadFailed;
 
 /** `project` が無いときのデフォルトのプロジェクト。Node の実行環境を起動するときは Node の、ほかは SQL のものにする。 */
 export const defaultProjectFor = (search: string): PlaygroundProject =>
@@ -136,7 +141,7 @@ export function createScreenOpener({
     if (project.tool === "sql" && panes.sql) return openSqlScreen(search, { ...load, project });
     if (project.tool === "node" && panes.sql)
       return openNodeDatabaseScreen(search, { ...load, project });
-    return { kind: "failed", embedId: load.embedId ?? "" };
+    return { kind: "failed", embedId: load.embedId ?? "", reason: "not-found" };
   };
 
   return (search: string): Promise<ScreenLoad> => {

@@ -6,7 +6,7 @@ import {
 } from "@fukuemon/sql-runtime/worker";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 
-import type { ProjectLoad } from "../../project/project";
+import type { LoadFailed, ProjectLoad } from "../../project/project";
 import {
   type RecordStamp,
   type Workspace,
@@ -158,9 +158,7 @@ export function createSqlSession(
   };
 }
 
-export type SqlSessionLoad =
-  | { kind: "opened"; session: SqlSession }
-  | { kind: "failed"; embedId: string };
+export type SqlSessionLoad = { kind: "opened"; session: SqlSession } | LoadFailed;
 
 /**
  * ページの URL のクエリから、プロジェクトと保存した SQL を読んで SqlSession を返す。埋め込みの ID ごとに 1 つの SqlSession を作る。
