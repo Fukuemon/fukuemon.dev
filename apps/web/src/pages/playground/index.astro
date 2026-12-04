@@ -1,5 +1,5 @@
 ---
-import { Link } from "@fukuemon/ui";
+import { LinkCard } from "@fukuemon/ui";
 import InkVeil from "../../components/ink-background/InkVeil.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { PLAYGROUND_ORIGIN } from "../../lib/playground/origin";
@@ -53,20 +53,15 @@ const groups = [
             >
               {group.kind}
             </h2>
-            <ul class="flex flex-col border-t border-border">
+            <ul class="grid grid-cols-1 gap-4 md:grid-cols-2">
               {group.samples.map((sample) => (
-                <li class="border-b border-border py-2">
-                  <Link
+                <li>
+                  <LinkCard
                     href={`${PLAYGROUND_ORIGIN}${sample.path}`}
-                    isStandalone
-                    isLargeTarget
+                    title={sample.name}
+                    description={sample.description}
                     data-testid="playground-tool-link"
-                  >
-                    {sample.name}
-                  </Link>
-                  <p class="pb-2 text-text-secondary" data-testid="playground-tool-description">
-                    {sample.description}
-                  </p>
+                  />
                 </li>
               ))}
             </ul>

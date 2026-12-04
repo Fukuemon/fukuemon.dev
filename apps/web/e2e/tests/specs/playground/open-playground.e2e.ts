@@ -13,11 +13,9 @@ test.describe("プレイグラウンドの一覧", () => {
     await playgroundNavLink(page).click();
     await expect(page).toHaveURL(/\/playground\/?$/);
     await expect(page.getByTestId("playground-kind-heading")).toHaveText(PLAYGROUND_KINDS);
+    // カードの全体が 1 つのリンクなので、リンクの文字は題と説明をつないだものになる
     await expect(page.getByTestId("playground-tool-link")).toHaveText(
-      PLAYGROUND_TOOLS.map((tool) => tool.name),
-    );
-    await expect(page.getByTestId("playground-tool-description")).toHaveText(
-      PLAYGROUND_TOOLS.map((tool) => tool.description),
+      PLAYGROUND_TOOLS.map((tool) => `${tool.name}${tool.description}`),
     );
   });
 

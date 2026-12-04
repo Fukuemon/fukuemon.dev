@@ -1,0 +1,41 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { LinkCard } from "./LinkCard";
+import * as Stories from "./LinkCard.stories";
+
+<Meta of={Stories} />
+
+# LinkCard
+
+一覧から別の画面を開く、枠のあるカード。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「LinkCard」
+- 押せる領域の大きさ: `packages/ui/DESIGN.md` の `TARGET-SIZE`
+
+## 状態
+
+### デフォルト
+
+<Canvas of={Stories.Default} />
+
+### hover
+
+<Canvas of={Stories.Hover} />
+
+### フォーカス
+
+<Canvas of={Stories.Focus} />
+
+### 並べたとき
+
+狭い画面は 1 列、`md:` から 2 列に並べる。
+
+<Canvas of={Stories.Grid} />
+
+## props
+
+<ArgTypes of={LinkCard} />
