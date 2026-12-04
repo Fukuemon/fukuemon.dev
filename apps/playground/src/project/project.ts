@@ -6,6 +6,8 @@ import {
   playgroundProjectSchema,
 } from "@fukuemon/playground-project";
 
+import { type Sample, findSample } from "./samples";
+
 export type { PlaygroundTool };
 export { isSafeFilePath };
 
@@ -16,10 +18,11 @@ export { isSafeFilePath };
 export const SITE_ORIGIN: string =
   (import.meta.env.DEV ? import.meta.env.VITE_SITE_ORIGIN : undefined) || "https://fukuemon.dev";
 
-/** 開いたプロジェクトと、保存のキーに使う埋め込みの ID。デフォルトのプロジェクトは、埋め込みの ID を持たない。 */
+/** 開いたプロジェクトと、記事のプロジェクトの埋め込みの ID か、`project` を付けずに開いたサンプルのどちらか。 */
 type OpenedProject<T extends PlaygroundTool> = {
   project: Extract<PlaygroundProject, { tool: T }>;
   embedId?: string;
+  sample?: Sample;
 };
 
 /**
@@ -65,22 +68,43 @@ export async function fetchProject(
   return { kind: "opened", project: parsed.data, embedId };
 }
 
+const UNKNOWN_SAMPLE = Symbol("unknown-sample");
+
 /**
- * ページの URL のクエリの `project` から、開くプロジェクトを決める。`project` が無いときは、defaultProject が返すデフォルトのプロジェクトを開く。
- * React の use に渡すので、同じ埋め込みの ID と同じデフォルトのプロジェクトには、同じ Promise を返す。
+ * ページの URL のクエリから、開くプロジェクトを決める。`project` があれば記事のプロジェクトを、無ければ `sample` のサンプルを開く。
+ * `sample` も無いときは defaultSample が返すサンプルを開き、知らない `sample` では not-found を返して値を画面に出さない。
+ * React の use に渡すので、同じ埋め込みの ID と同じサンプルには、同じ Promise を返す。
  */
 export function createProjectLoader(
-  defaultProject: (search: string) => PlaygroundProject,
+  defaultSample: (search: string) => Sample,
   fetchJson: typeof fetch = fetch,
 ) {
-  const loads = new Map<string | PlaygroundProject, Promise<ProjectLoad<PlaygroundTool>>>();
+  const loads = new Map<string | Sample | symbol, Promise<ProjectLoad<PlaygroundTool>>>();
   const keyOf = (search: string) => {
-    const embedId = new URLSearchParams(search).get("project");
+    const params = new URLSearchParams(search);
+    const embedId = params.get("project");
     if (embedId !== null) return { key: embedId, load: () => fetchProject(embedId, fetchJson) };
-    const project = defaultProject(search);
+    const id = params.get("sample");
+    const sample = id === null ? defaultSample(search) : findSample(id);
+    if (sample === undefined) {
+      return {
+        key: UNKNOWN_SAMPLE,
+        load: () =>
+          Promise.resolve<ProjectLoad<PlaygroundTool>>({
+            kind: "failed",
+            embedId: "",
+            reason: "not-found",
+          }),
+      };
+    }
     return {
-      key: project,
-      load: () => Promise.resolve<ProjectLoad<PlaygroundTool>>({ kind: "opened", project }),
+      key: sample,
+      load: () =>
+        Promise.resolve<ProjectLoad<PlaygroundTool>>({
+          kind: "opened",
+          project: sample.project,
+          sample,
+        }),
     };
   };
   return (search: string): Promise<ProjectLoad<PlaygroundTool>> => {

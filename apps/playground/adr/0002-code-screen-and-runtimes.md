@@ -1,6 +1,7 @@
 # ADR-0002: コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ
 
 Node、SQL、Go、シェルは `/code/` の 1 つの画面にまとめ、出すペインとページを開いたときに起動する実行環境を search params の `runtimes` で選ぶ。  
+記事のプロジェクトは search params の `project` で、記事から開かないサンプルは `sample` で選ぶ。  
 実行環境の間のつなぎ（Go のサーバーのプレビュー、Go から PGlite、IDE とシェル）を 1 つのページの中に置き、SQL だけの記事のように使わない実行環境を起動せずに開けるためである。
 
 ## Considered Options

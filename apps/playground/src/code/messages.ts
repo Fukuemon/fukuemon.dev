@@ -1,5 +1,6 @@
 import type { BootFailureReason } from "@fukuemon/node-runtime";
 
+import type { Sample } from "../project/samples";
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules";
 
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
@@ -22,10 +23,11 @@ type SaveState = {
 };
 
 /**
- * ヘッダに出すプロジェクトの名前。埋め込みの ID の 2 つ目の区切り（記事の中のプロジェクトの名前）を出す。
- * 記事から開いていないデフォルトのプロジェクトは、埋め込みの ID を持たないので「サンプル」にする。
+ * ヘッダに出すプロジェクトの名前。記事のプロジェクトは、埋め込みの ID の 2 つ目の区切り（記事の中のプロジェクトの名前）を出す。
+ * 記事から開いていないサンプルは、サンプルの表示の名前を出す。
  */
-export const projectName = (embedId: string | undefined) => embedId?.split("/")[1] ?? "サンプル";
+export const projectName = ({ embedId, sample }: { embedId?: string; sample?: Sample }) =>
+  embedId?.split("/")[1] ?? sample?.name ?? "";
 
 /**
  * ヘッダの保存の状態のラベル。保存できない理由と保存していない理由は「?」のヘルプで出す。

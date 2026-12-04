@@ -12,7 +12,8 @@ import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridg
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
-import { type LoadFailed, type ProjectLoad, isEmbedId } from "../project/project";
+import type { LoadFailed, ProjectLoad } from "../project/project";
+import { type Sample, storageScopeOf } from "../project/samples";
 import { type Workspace, type WorkspaceLoad, createWorkspace } from "../workspace/workspace";
 import { type LogTerminal, createLogTerminal } from "./log-terminal";
 import { SQL_PANE_QUERY, projectName } from "./messages";
@@ -111,8 +112,10 @@ export type NodeSessionOptions = {
   project: NodeProject;
   saved: WorkspaceLoad<NodeRecord>;
   storage: Workspace<NodeRecord>;
-  /** 記事の埋め込みの ID。デフォルトのプロジェクト（記事から開いていないページ）では無い。 */
+  /** 記事の埋め込みの ID。サンプル（記事から開いていないページ）では無い。 */
   embedId?: string;
+  /** 記事から開いていないページのサンプル。ヘッダの名前に使う。 */
+  sample?: Sample;
   boot?: (options: BootOptions) => Promise<NodeRuntime>;
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
   bridge?: RuntimeBridge;
@@ -143,6 +146,7 @@ export function createNodeSession({
   saved,
   storage,
   embedId,
+  sample,
   boot = bootNodeRuntime,
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
@@ -489,7 +493,10 @@ export function createNodeSession({
     overLimit: recordSaver.overLimit,
     restartReadFailed,
     bootFailed,
-    projectName: projectName(embedId),
+    projectName: projectName({
+      ...(embedId !== undefined && { embedId }),
+      ...(sample && { sample }),
+    }),
     hasSaved: recordSaver.hasSaved,
     versionChanged,
     busy,
@@ -528,16 +535,16 @@ export type NodeSessionLoad = { kind: "opened"; session: NodeSession } | LoadFai
  */
 export function createNodeSessionOpener(
   loadProject: (search: string) => Promise<ProjectLoad<"node">>,
-  openWorkspace: (embedId: string | undefined) => Workspace<NodeRecord> = (embedId) =>
-    createWorkspace("node", embedId),
+  openWorkspace: (scope: string | undefined) => Workspace<NodeRecord> = (scope) =>
+    createWorkspace("node", scope),
   create: (options: NodeSessionOptions) => NodeSession = createNodeSession,
 ) {
   const opened = new WeakMap<Promise<ProjectLoad<"node">>, Promise<NodeSessionLoad>>();
-  // 形に合わない埋め込みの ID では、プロジェクトを開けないので、IndexedDB も読まない
+  // 形に合わない埋め込みの ID と知らない `sample` では、プロジェクトを開けないので、IndexedDB も読まない
   const readSaved = (search: string) => {
-    const embedId = new URLSearchParams(search).get("project") ?? undefined;
-    if (embedId !== undefined && !isEmbedId(embedId)) return undefined;
-    const storage = openWorkspace(embedId);
+    const target = storageScopeOf(search);
+    if (target === undefined) return undefined;
+    const storage = openWorkspace(target.scope);
     return { storage, saved: storage.load() };
   };
   const open = async (
@@ -555,6 +562,7 @@ export function createNodeSessionOpener(
         saved: await early.saved,
         storage: early.storage,
         embedId: result.embedId,
+        ...(result.sample && { sample: result.sample }),
       }),
     };
   };

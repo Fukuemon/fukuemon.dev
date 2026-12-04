@@ -10,11 +10,15 @@ import {
   commandFailedLine,
   projectName,
 } from "./messages";
+import { reactViteSample } from "../project/samples";
 
 describe("projectName", () => {
-  it("埋め込みの ID の 2 つ目の区切りを出し、ID が無いときは「サンプル」にする", () => {
-    expect(projectName("intro/todo-app")).toBe("todo-app");
-    expect(projectName(undefined)).toBe("サンプル");
+  it("記事のプロジェクトでは、埋め込みの ID の 2 つ目の区切りを出す", () => {
+    expect(projectName({ embedId: "intro/todo-app" })).toBe("todo-app");
+  });
+
+  it("サンプルでは、サンプルの表示の名前を出す", () => {
+    expect(projectName({ sample: reactViteSample })).toBe("React（Vite）");
   });
 });
 

@@ -1,17 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-import { PLAYGROUND_TOOLS } from "../../fixtures/playground";
+import { PLAYGROUND_KINDS, PLAYGROUND_TOOLS } from "../../fixtures/playground";
 import { playgroundNavLink } from "../../selectors/site-header";
 import { stubPlayground } from "../../fixtures/stub-playground";
 
 test.describe("プレイグラウンドの一覧", () => {
-  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、Node、SQL の 2 つが説明と一緒に順に並ぶこと", async ({
+  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、種類の見出しの下に 3 つのサンプルが説明と一緒に順に並ぶこと", async ({
     page,
   }) => {
     // トップはヘッダーを庭の描画の後に出すので、庭に依らない記事の一覧から押す
     await page.goto("/articles");
     await playgroundNavLink(page).click();
     await expect(page).toHaveURL(/\/playground\/?$/);
+    await expect(page.getByTestId("playground-kind-heading")).toHaveText(PLAYGROUND_KINDS);
     await expect(page.getByTestId("playground-tool-link")).toHaveText(
       PLAYGROUND_TOOLS.map((tool) => tool.name),
     );
@@ -33,7 +34,7 @@ test.describe("プレイグラウンドの一覧", () => {
     });
   }
 
-  test("幅 375px で開いた場合、2 つのリンクが画面の幅に収まり、44px 四方以上を押せること", async ({
+  test("幅 375px で開いた場合、3 つのリンクが画面の幅に収まり、44px 四方以上を押せること", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -57,9 +58,7 @@ test.describe("プレイグラウンドの一覧", () => {
     expect(width).toStrictEqual({ scroll: 375, inner: 375 });
   });
 
-  test("キーボードだけで操作した場合、Tab で Node、SQL のリンクに順に移れること", async ({
-    page,
-  }) => {
+  test("キーボードだけで操作した場合、Tab で 3 つのリンクに順に移れること", async ({ page }) => {
     await page.goto("/playground");
     const links = page.getByTestId("playground-tool-link");
     // ヘッダーの最後の要素が「プレイグラウンド」のリンクで、その次が一覧のリンクである前提で、ヘッダーから Tab で続くことを見る

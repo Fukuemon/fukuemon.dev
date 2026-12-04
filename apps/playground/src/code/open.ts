@@ -1,12 +1,10 @@
-import type { PlaygroundProject } from "@fukuemon/playground-project";
-
-import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
 import {
   type LoadFailed,
   type PlaygroundTool,
   type ProjectLoad,
   createProjectLoader,
 } from "../project/project";
+import { type Sample, nodeHttpSample, sqlAggregateSample } from "../project/samples";
 import { createWorkspace } from "../workspace/workspace";
 import { SQL_PANE_QUERY, projectName } from "./messages";
 import { type Panes, type RuntimeSelection, panesFor, parseRuntimes, usesNode } from "./runtimes";
@@ -31,9 +29,9 @@ export type ScreenLoad =
     }
   | LoadFailed;
 
-/** `project` が無いときのデフォルトのプロジェクト。Node の実行環境を起動するときは Node の、ほかは SQL のものにする。 */
-export const defaultProjectFor = (search: string): PlaygroundProject =>
-  usesNode(parseRuntimes(search)) ? nodeDefaultProject : sqlDefaultProject;
+/** `project` も `sample` も無いときに開くサンプル。Node の実行環境を起動するときは Node の、ほかは SQL のものにする。 */
+export const defaultSampleFor = (search: string): Sample =>
+  usesNode(parseRuntimes(search)) ? nodeHttpSample : sqlAggregateSample;
 
 type Opened<T extends PlaygroundTool> = Extract<ProjectLoad<T>, { kind: "opened" }>;
 
@@ -101,7 +99,7 @@ export async function openNodeDatabaseSqlSession(
  * React の use に渡すので、同じ search には同じ Promise を返す。
  */
 export function createScreenOpener({
-  loadProject = createProjectLoader(defaultProjectFor),
+  loadProject = createProjectLoader(defaultSampleFor),
   openNode = createNodeSessionOpener,
   openSql = createSessionOpener,
   openNodeDatabaseSql = openNodeDatabaseSqlSession,
@@ -134,7 +132,7 @@ export function createScreenOpener({
       session: result.session,
       selection,
       nodeDatabase: false,
-      projectName: projectName(load.embedId),
+      projectName: projectName(load),
     } as const;
   };
 
@@ -145,7 +143,7 @@ export function createScreenOpener({
       session,
       selection: parseRuntimes(search),
       nodeDatabase: true,
-      projectName: projectName(load.embedId),
+      projectName: projectName(load),
     } as const;
   };
 

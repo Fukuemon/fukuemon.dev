@@ -27,11 +27,12 @@ export type Workspace<T> = {
 const DATABASE = "fukuemon-playground";
 const STORE = "workspaces";
 
-/** デフォルトのプロジェクトの保存のキーに使う、埋め込みの ID の代わりの値。埋め込みの ID の形（`a/b`）と重ならない。 */
+/** 保存のキーの後ろの部分が無いとき（サンプルを足す前からある Node と SQL のサンプル）の値。埋め込みの ID の形（`a/b`）と重ならない。 */
 const DEFAULT_KEY = "default";
 
-export const workspaceKey = (tool: PlaygroundTool, embedId: string | undefined) =>
-  `${tool}:${embedId ?? DEFAULT_KEY}`;
+/** 保存のキー。scope は、記事のプロジェクトでは埋め込みの ID、サンプルでは storageScope である。 */
+export const workspaceKey = (tool: PlaygroundTool, scope: string | undefined) =>
+  `${tool}:${scope ?? DEFAULT_KEY}`;
 
 const request = <T>(req: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
@@ -46,15 +47,15 @@ const openDatabase = (factory: IDBFactory) => {
 };
 
 /**
- * 訪問者のファイルを、ツールの名前と埋め込みの ID の組のキーで、play.fukuemon.dev の IndexedDB に保存する (ADR-0008)。
+ * 訪問者のファイルを、ツールの名前と、埋め込みの ID かサンプルの storageScope の組のキーで、play.fukuemon.dev の IndexedDB に保存する (ADR-0008)。
  * IndexedDB を読めないことは、ページを開いている間だけ持ち、その間は書き込まない。
  */
 export function createWorkspace<T>(
   tool: PlaygroundTool,
-  embedId: string | undefined,
+  scope: string | undefined,
   factory: () => IDBFactory | undefined = () => globalThis.indexedDB,
 ): Workspace<T> {
-  const key = workspaceKey(tool, embedId);
+  const key = workspaceKey(tool, scope);
   let database: Promise<IDBDatabase> | undefined;
   let unavailable = false;
   const connect = () => {

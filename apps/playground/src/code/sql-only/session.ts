@@ -181,8 +181,8 @@ export function createSessionOpener(
     project,
     persistence,
   ) => createSqlSession(project, undefined, persistence),
-  openWorkspace: (embedId: string | undefined) => Workspace<SqlRecord> = (embedId) =>
-    createWorkspace("sql", embedId),
+  openWorkspace: (scope: string | undefined) => Workspace<SqlRecord> = (scope) =>
+    createWorkspace("sql", scope),
 ) {
   // loader は埋め込みの ID ごとに同じ Promise を返すので、その Promise をキーにする
   const opened = new WeakMap<Promise<ProjectLoad<"sql">>, Promise<SqlSessionLoad>>();
@@ -192,7 +192,7 @@ export function createSessionOpener(
       opened.get(load) ??
       load.then(async (result): Promise<SqlSessionLoad> => {
         if (result.kind === "failed") return result;
-        const storage = openWorkspace(result.embedId);
+        const storage = openWorkspace(result.embedId ?? result.sample?.storageScope);
         const saved = await storage.load();
         return { kind: "opened", session: create(result.project, { saved, storage }) };
       });
