@@ -1,3 +1,9 @@
+/** 待ち受けたポートのうち、読み替えに使う値。 */
+type AssignedPort = { port: number; url: string };
+
+/** ポートごとの状態を引く鍵。実装は、ポートが開くたびに一覧のオブジェクトを作り直すので、ポートと割り当ての URL の組にする。 */
+export const portKey = (port: AssignedPort) => `${port.port} ${port.url}`;
+
 /** プレビューの URL の欄から開く先。ポートの番号と、`/` で始まるパス（search と hash を含む）の組。 */
 export type PreviewTarget = { port: number; path: string };
 
@@ -39,4 +45,28 @@ export function toAssignedUrl(assignedUrl: string, path: string): string | undef
   const resolved = `${origin}${path}`;
   if (!URL.canParse(resolved) || new URL(resolved).origin !== origin) return undefined;
   return resolved;
+}
+
+/**
+ * 欄に入れた文字列を、待ち受けているポートと開くパスに読み替える。
+ * 待ち受けていないポート、localhost でない URL、解けない文字では undefined を返す。
+ */
+export function resolveNavigation<P extends AssignedPort>(
+  input: string,
+  ports: readonly P[],
+): { port: P; path: string } | undefined {
+  const target = parsePreviewInput(input);
+  const port = target && ports.find((candidate) => candidate.port === target.port);
+  if (target === undefined || port === undefined) return undefined;
+  if (toAssignedUrl(port.url, target.path) === undefined) return undefined;
+  return { port, path: target.path };
+}
+
+/** ポートごとの状態から、一覧に無いポートのものを落とす。サーバーを起動し直したときに、開いたパスが残らないためである。 */
+export function keepOpenPorts<V>(
+  state: ReadonlyMap<string, V>,
+  ports: readonly AssignedPort[],
+): ReadonlyMap<string, V> {
+  const open = new Set(ports.map(portKey));
+  return new Map([...state].filter(([key]) => open.has(key)));
 }

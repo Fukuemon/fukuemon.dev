@@ -17,13 +17,17 @@ import {
 } from "./messages";
 import type { Startup } from "./session";
 import { watchPreviewLoad } from "./preview-timeout";
-import { formatPreviewUrl, initialPath, parsePreviewInput, toAssignedUrl } from "./preview-url";
+import {
+  formatPreviewUrl,
+  initialPath,
+  keepOpenPorts,
+  portKey,
+  resolveNavigation,
+  toAssignedUrl,
+} from "./preview-url";
 
 const NO_PORTS: readonly OpenPort[] = [];
 const noPorts = { subscribe: () => () => undefined, getSnapshot: () => NO_PORTS };
-
-// 実装は、ポートが開くたびに一覧のオブジェクトを作り直すので、ポートごとの状態はポートと URL の組で持つ
-const portKey = (port: OpenPort) => `${port.port} ${port.url}`;
 
 /** ポートごとの、欄から開いたパスと、iframe を作り直した回数。 */
 type PortView = { path: string; generation: number };
@@ -112,7 +116,7 @@ export function PreviewPane() {
     setShownPorts(ports);
     const openKeys = new Set(ports.map(portKey));
     setTimedOut((current) => new Set([...current].filter((key) => openKeys.has(key))));
-    setViews((current) => new Map([...current].filter(([key]) => openKeys.has(key))));
+    setViews((current) => keepOpenPorts(current, ports));
   }
   const viewOf = (port: OpenPort) => views.get(portKey(port)) ?? initialView(port);
   const active = ports.find((port) => port.port === selection.preview) ?? ports[0];
@@ -132,11 +136,10 @@ export function PreviewPane() {
     });
   };
   const navigate = (input: string) => {
-    const target = parsePreviewInput(input);
-    const port = target && ports.find((candidate) => candidate.port === target.port);
-    if (target === undefined || port === undefined) return;
-    if (toAssignedUrl(port.url, target.path) === undefined) return;
-    open(port, target.path);
+    const target = resolveNavigation(input, ports);
+    if (target === undefined) return;
+    const { port, path } = target;
+    open(port, path);
     if (port !== active) dispatch({ type: "select-preview", port: port.port });
   };
   const openTab = (port: OpenPort) => {

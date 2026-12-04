@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPreviewUrl, initialPath, parsePreviewInput, toAssignedUrl } from "./preview-url";
+import {
+  formatPreviewUrl,
+  initialPath,
+  keepOpenPorts,
+  parsePreviewInput,
+  portKey,
+  resolveNavigation,
+  toAssignedUrl,
+} from "./preview-url";
 
 const ASSIGNED = "https://abc-5173.webcontainer-api.io/";
 
@@ -54,6 +62,46 @@ describe("toAssignedUrl", () => {
     expect(toAssignedUrl(ASSIGNED, "/a?q=1#top")).toBe(
       "https://abc-5173.webcontainer-api.io/a?q=1#top",
     );
+  });
+});
+
+describe("toAssignedUrl の守り", () => {
+  it("/ で始まらないパスで origin が変わるときは undefined を返す", () => {
+    expect(toAssignedUrl(ASSIGNED, ".evil.example/")).toBeUndefined();
+  });
+});
+
+const PORT_3000 = { port: 3000, url: "https://abc-3000.webcontainer-api.io/" };
+const PORT_5173 = { port: 5173, url: ASSIGNED };
+const PORTS = [PORT_3000, PORT_5173];
+
+describe("resolveNavigation", () => {
+  it("待ち受けているポートなら、そのポートとパスを返す", () => {
+    expect(resolveNavigation("localhost:5173/a", PORTS)).toStrictEqual({
+      port: PORT_5173,
+      path: "/a",
+    });
+  });
+
+  it.each(["localhost:9999/", "https://example.com/", "あ"])(
+    "%s では undefined を返す",
+    (input) => {
+      expect(resolveNavigation(input, PORTS)).toBeUndefined();
+    },
+  );
+});
+
+describe("keepOpenPorts", () => {
+  it("一覧に無いポートの状態を落とし、割り当ての URL が変わったポートの状態も落とす", () => {
+    const state = new Map([
+      [portKey(PORT_3000), "/a"],
+      [portKey(PORT_5173), "/b"],
+      [portKey({ port: 8080, url: "https://abc-8080.webcontainer-api.io/" }), "/c"],
+    ]);
+    const reopened = { port: 3000, url: "https://def-3000.webcontainer-api.io/" };
+    expect([...keepOpenPorts(state, [reopened, PORT_5173])]).toStrictEqual([
+      [portKey(PORT_5173), "/b"],
+    ]);
   });
 });
 
