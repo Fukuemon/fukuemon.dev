@@ -60,6 +60,9 @@ const FIELD_LABEL: Record<Editing["kind"], string> = {
 /** 呼ぶ側の Promise が失敗したときに、欄の下に出す理由。 */
 const REJECTED_MESSAGE = "名前を確認できませんでした。もう一度試してください。";
 
+/** 呼ぶ側の移す操作の Promise が失敗したときの理由。 */
+const MOVE_REJECTED_MESSAGE = "移せませんでした。もう一度試してください。";
+
 type Found = { node: TreeNode; parent: TreeNode | undefined };
 
 const find = (nodes: readonly TreeNode[], id: string, parent?: TreeNode): Found | undefined => {
@@ -115,7 +118,8 @@ const moveProblemOf = (
   parentId: string | undefined,
 ): string | null | undefined => {
   const found = find(items, id);
-  if (!found || found.parent?.id === parentId) return null;
+  // ディレクトリを自分の行へ落としたときは、少し動かしただけの誤ったドラッグとみなす
+  if (!found || found.parent?.id === parentId || parentId === id) return null;
   if (parentId !== undefined && isWithin(parentId, id))
     return "ディレクトリを、自分の中へは移せません。";
   const target = parentId === undefined ? undefined : find(items, parentId)?.node;
@@ -149,7 +153,13 @@ function MoveDialog({ item, items, initialParentId, onMove, onClose }: MoveDialo
   const [isBusy, setBusy] = useState(false);
   const errorId = useId();
   const tree: TreeNode[] = [
-    { id: ROOT_ID, label: "プロジェクトのルート", children: directoriesOf(items) },
+    // 根の行は閉じないよう、子を持たせず、ディレクトリと同じ段に置く
+    {
+      id: ROOT_ID,
+      label: "プロジェクトのルート",
+      icon: (isOpen) => <FileIcon isOpen={isOpen} kind="directory" name="" />,
+    },
+    ...directoriesOf(items),
   ];
 
   const confirm = () => {
@@ -158,7 +168,7 @@ function MoveDialog({ item, items, initialParentId, onMove, onClose }: MoveDialo
     if (!(outcome instanceof Promise)) return setError(outcome);
     setBusy(true);
     void outcome
-      .catch(() => REJECTED_MESSAGE)
+      .catch(() => MOVE_REJECTED_MESSAGE)
       .then((problem) => {
         setBusy(false);
         setError(problem);
@@ -187,7 +197,7 @@ function MoveDialog({ item, items, initialParentId, onMove, onClose }: MoveDialo
       >
         <div className="max-h-72 overflow-y-auto rounded-control border border-border-field py-1">
           <TreeView
-            defaultExpandedIds={[ROOT_ID, ...ancestorIds(initialParentId)]}
+            defaultExpandedIds={ancestorIds(initialParentId)}
             density="compact"
             items={withIcons(tree)}
             label="移す先"
@@ -436,7 +446,7 @@ export function FileTree({
     if (!(problem instanceof Promise)) return setMoveError(problem);
     dropping.current = true;
     void problem
-      .catch(() => REJECTED_MESSAGE)
+      .catch(() => MOVE_REJECTED_MESSAGE)
       .then((message) => {
         dropping.current = false;
         setMoveError(message);

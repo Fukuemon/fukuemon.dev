@@ -860,15 +860,38 @@ describe("FileTree", () => {
         "server.js は既にあります。別の名前にしてください。",
       );
       await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
+      expect(Default.args.onMove).not.toHaveBeenCalled();
+    });
 
-      await userEvent.click(screen.getByRole("treeitem", { name: "src" }));
-      const srcDialog = await openMoveDialog("src");
-      await userEvent.click(srcDialog.getByRole("treeitem", { name: "src" }));
-      await userEvent.click(srcDialog.getByRole("button", { name: "移動する" }));
-      expect(srcDialog.getByRole("alert")).toHaveTextContent(
+    it("ディレクトリを自分の下へ移すときは理由を出し、自分の行へ落としたときは何もしない", async () => {
+      const items: TreeNode[] = [
+        { id: "src", label: "src", children: [{ id: "src/lib", label: "lib", children: [] }] },
+      ];
+      render(<Default items={items} selectedId="src" />);
+      const dialog = await openMoveDialog("src");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "src" }));
+      await userEvent.click(dialog.getByRole("treeitem", { name: "lib" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+      expect(dialog.getByRole("alert")).toHaveTextContent(
         "ディレクトリを、自分の中へは移せません。",
       );
+      await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
+
+      const src = screen.getByRole("treeitem", { name: "src" });
+      dragAndDrop(src, src);
+      expect(screen.queryByRole("alert")).toBeNull();
       expect(Default.args.onMove).not.toHaveBeenCalled();
+    });
+
+    it("ダイアログの「プロジェクトのルート」の行は、押しても木を閉じない", async () => {
+      render(<Default />);
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+      expect(dialog.getByRole("treeitem", { name: "src" })).toBeVisible();
+      expect(dialog.getByRole("treeitem", { name: "プロジェクトのルート" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
     });
 
     it("ドラッグ＆ドロップで、ディレクトリの行へ落とすとそこへ、ファイルの行へ落とすとそのファイルのディレクトリへ移す", async () => {
