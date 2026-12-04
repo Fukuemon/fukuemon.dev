@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { languageOf } from "./language";
+import { languageNameOf, languageOf } from "./language";
 
 describe("languageOf", () => {
   it.each([
@@ -17,5 +17,26 @@ describe("languageOf", () => {
     ["Makefile", undefined],
   ])("%s の言語は %o", (path, expected) => {
     expect(languageOf(path)).toStrictEqual(expected);
+  });
+});
+
+describe("languageNameOf", () => {
+  it.each([
+    ["src/App.tsx", "TypeScript React"],
+    ["a.MTS", "TypeScript"],
+    ["index.js", "JavaScript"],
+    ["App.jsx", "JavaScript React"],
+    ["package.json", "JSON"],
+    ["main.go", "Go"],
+    ["style.css", "CSS"],
+    ["index.html", "HTML"],
+    ["README.md", "Markdown"],
+    ["db/schema.sql", "SQL"],
+    ["go.mod", "プレーンテキスト"],
+    ["Makefile", "プレーンテキスト"],
+    [".gitignore", "プレーンテキスト"],
+    ["v1.2/Dockerfile", "プレーンテキスト"],
+  ])("%s の言語の名前は %s", (path, expected) => {
+    expect(languageNameOf(path)).toBe(expected);
   });
 });
