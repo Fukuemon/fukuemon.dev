@@ -1,6 +1,6 @@
 import type { SchemaResponse, SchemaTable } from "@fukuemon/sql-runtime";
 import { Loading, StatusBadge } from "@fukuemon/ui";
-import { useState } from "react";
+import { useId } from "react";
 
 import { useSchema } from "./tables";
 
@@ -13,6 +13,8 @@ export function TableList({
   version,
   onPick,
   heading = false,
+  open,
+  onToggle,
 }: {
   /** スキーマを読む。一覧を出している間、version が変わるたびに呼ぶ。 */
   read: () => Promise<SchemaResponse>;
@@ -22,15 +24,13 @@ export function TableList({
   onPick: (table: SchemaTable) => void;
   /** 一覧の上に「テーブル」の見出しを出す。広い配置で、左の列に置くときに使う。 */
   heading?: boolean;
+  /** 列を開いたテーブルの名前。一覧を出し直しても開いたままにするため、呼ぶ側が持つ。 */
+  open: ReadonlySet<string>;
+  onToggle: (name: string) => void;
 }) {
   const state = useSchema(read, version);
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const toggle = (name: string) =>
-    setOpen((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(name)) next.add(name);
-      return next;
-    });
+
+  const hintId = useId();
 
   return (
     <section
@@ -38,6 +38,9 @@ export function TableList({
       className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto text-body-compact scroll-fade-pane"
       data-testid="playground-code-tables"
     >
+      <span className="sr-only" id={hintId}>
+        押すと、このテーブルの行を選ぶ SQL を入力欄に足します
+      </span>
       {heading && (
         <h2 className="text-label-compact font-semibold text-text-secondary">テーブル</h2>
       )}
@@ -55,19 +58,19 @@ export function TableList({
                 <div className="flex min-w-0 items-center">
                   <button
                     aria-expanded={isOpen}
-                    aria-label={`${table.name} の列`}
-                    className="flex size-6 shrink-0 items-center justify-center text-compact text-text-secondary hover:text-text focus-visible:focus-ring"
+                    aria-label={`${table.name} の列を開く`}
+                    className="flex size-6 shrink-0 pointer-coarse:size-11 items-center justify-center text-compact text-text-secondary hover:text-text focus-visible:focus-ring"
                     data-testid={`playground-code-table-toggle-${table.name}`}
-                    onClick={() => toggle(table.name)}
+                    onClick={() => onToggle(table.name)}
                     type="button"
                   >
                     {isOpen ? "▼" : "▶"}
                   </button>
                   <button
-                    className="min-h-6 min-w-0 truncate text-left font-semibold text-text hover:underline focus-visible:focus-ring"
+                    className="min-h-6 min-w-0 truncate pointer-coarse:min-h-11 text-left font-semibold text-text hover:underline focus-visible:focus-ring"
                     data-testid={`playground-code-table-name-${table.name}`}
                     onClick={() => onPick(table)}
-                    title={`${table.name} の行を選ぶ SQL を入力欄に足す`}
+                    aria-describedby={hintId}
                     type="button"
                   >
                     {table.name}

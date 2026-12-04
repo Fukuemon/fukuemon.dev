@@ -58,6 +58,31 @@ describe("createSqlSession", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it("SQL を実行し終えるか、初期の状態に戻し終えるたびに、databaseVersion を増やす", async () => {
+    const session = createSqlSession(project, () => fakeDatabase());
+    await session.execute("select 1");
+    await session.reset();
+    expect(session.databaseVersion.getSnapshot()).toBe(2);
+  });
+
+  it("スキーマを読んでも、実行中と DB を変えた印を変えない", async () => {
+    const session = createSqlSession(project, () => fakeDatabase());
+    const states: boolean[] = [];
+    session.running.subscribe(() => states.push(session.running.getSnapshot()));
+    const schema = await session.readSchema();
+    expect({
+      schema,
+      states,
+      changed: session.databaseChanged.getSnapshot(),
+      version: session.databaseVersion.getSnapshot(),
+    }).toStrictEqual({
+      schema: { schema: { tables: [] } },
+      states: [],
+      changed: false,
+      version: 0,
+    });
+  });
+
   it("実行の間は、実行中にする", () => {
     const session = createSqlSession(project, () => fakeDatabase(never));
     void session.execute("select 1");

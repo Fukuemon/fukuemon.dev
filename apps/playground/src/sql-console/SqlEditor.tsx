@@ -82,7 +82,11 @@ export function SqlEditor({
     } else {
       let from = 0;
       while (from < current.length && current[from] === value[from]) from += 1;
-      view.dispatch({ changes: { from, to: current.length, insert: value.slice(from) } });
+      view.dispatch({
+        changes: { from, to: current.length, insert: value.slice(from) },
+        selection: { anchor: value.length },
+        scrollIntoView: true,
+      });
     }
     statesRef.current?.set(STATE_KEY, view.state);
   }, [value, resets]);

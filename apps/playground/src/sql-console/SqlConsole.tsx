@@ -1,6 +1,6 @@
 import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
 import { Button, EditorFrame, HelpButton, Loading, Notice } from "@fukuemon/ui";
-import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type Ref, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { useLayoutMode } from "../layout/useLayoutMode";
 import type { EditorStates } from "../code-editor/editor-states";
@@ -73,6 +73,7 @@ export function SqlConsole({
   const hintId = useId();
   const [shown, setShown] = useState<{ id: number; response: SqlResponse }>();
   const mode = useLayoutMode();
+  const resultsRef = useRef<HTMLElement>(null);
   // 配置が替わって入力欄を作り直しても、元に戻す履歴とカーソルを残す
   const [ownStates] = useState<EditorStates>(() => new Map());
   const editorStates = givenStates ?? ownStates;
@@ -81,6 +82,9 @@ export function SqlConsole({
     if (running) return;
     const response = await onRun(value);
     setShown((previous) => ({ id: (previous?.id ?? 0) + 1, response }));
+    // 狭い配置では入力欄の下に結果を並べるので、高さの低い画面でも結果を見失わないよう、結果まで送る
+    if (!dense && mode !== "wide")
+      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ block: "nearest" }));
   };
 
   const density = dense ? "compact" : "default";
@@ -134,6 +138,7 @@ export function SqlConsole({
   const results = (
     <section
       aria-label="実行の結果"
+      ref={resultsRef}
       data-testid="playground-code-sql-result"
       className={`flex min-w-0 flex-col ${gap} ${dense ? "min-h-0 flex-1 overflow-y-auto scroll-fade-pane" : ""}`}
     >

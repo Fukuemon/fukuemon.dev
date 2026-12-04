@@ -6,7 +6,7 @@ import type { EditorStates } from "../../code-editor/editor-states";
 import { SqlConsole } from "../../sql-console/SqlConsole";
 import { SqlSwitch, type SqlSwitchItem } from "../../sql-console/SqlSwitch";
 import { TableList } from "../../sql-console/TableList";
-import { appendSelect } from "../../sql-console/tables";
+import { appendSelect, useOpenTables } from "../../sql-console/tables";
 import {
   SQL_ONLY_TRANSACTION_HINT,
   SQL_SAVE_HELP_LINES,
@@ -57,6 +57,7 @@ export function SqlOnlyView({
     session.databaseVersion.getSnapshot,
   );
   const [switched, setSwitched] = useState<SqlSwitchItem>("result");
+  const [openTables, toggleTable] = useOpenTables();
   const [editorStates] = useState<EditorStates>(() => new Map());
   const [resetFailed, setResetFailed] = useState(false);
   const reset = useSqlReset({
@@ -114,8 +115,15 @@ export function SqlOnlyView({
       heading={heading}
       onPick={(table) => {
         session.setQuery(appendSelect(session.query.getSnapshot(), table.identifier));
+        if (!narrow) return;
         setSwitched("result");
+        // 押したボタンは「結果」に替えると消えるので、足した文のある入力欄にフォーカスを移す
+        requestAnimationFrame(() => {
+          rootRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
+        });
       }}
+      onToggle={toggleTable}
+      open={openTables}
       read={session.readSchema}
       version={databaseVersion}
     />

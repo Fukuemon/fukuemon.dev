@@ -1,5 +1,5 @@
 import type { DatabaseSchema, SchemaResponse } from "@fukuemon/sql-runtime";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /**
  * テーブルの名前を押したときに、入力欄の SQL の末尾に `SELECT * FROM <テーブル> LIMIT 100` を足した SQL を返す。
@@ -30,13 +30,28 @@ export function useSchema(read: () => Promise<SchemaResponse>, version: number):
   const [state, setState] = useState<SchemaState>({ kind: "loading" });
   useEffect(() => {
     let current = true;
-    void read().then((response) => {
-      if (!current) return;
-      setState((previous) => nextSchemaState(previous, response));
-    });
+    void read()
+      .catch((error: unknown): SchemaResponse => ({ error: { message: String(error) } }))
+      .then((response) => {
+        if (!current) return;
+        setState((previous) => nextSchemaState(previous, response));
+      });
     return () => {
       current = false;
     };
   }, [read, version]);
   return state;
+}
+
+/** 列を開いたテーブルの名前と、開閉を替える関数。テーブルの一覧を出し直しても開いたままにするため、一覧を置く側で持つ。 */
+export function useOpenTables(): [ReadonlySet<string>, (name: string) => void] {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const toggle = useCallback((name: string) => {
+    setOpen((previous) => {
+      const next = new Set(previous);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
+  }, []);
+  return [open, toggle];
 }

@@ -1,11 +1,11 @@
 import { type SqlDatabase, type SqlResponse, readSchema } from "@fukuemon/sql-runtime";
 import { Button, EditorFrame } from "@fukuemon/ui";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 
 import { SqlConsole } from "../sql-console/SqlConsole";
 import { SqlSwitch, type SqlSwitchItem } from "../sql-console/SqlSwitch";
 import { TableList } from "../sql-console/TableList";
-import { appendSelect } from "../sql-console/tables";
+import { appendSelect, useOpenTables } from "../sql-console/tables";
 import { useDatabase, useRuntime, useSqlEditorHistory, useSqlQuery } from "./context";
 import { SQL_STOPPED_HINT, SQL_TRANSACTION_HINT, bootFailureMessage } from "./messages";
 
@@ -54,6 +54,8 @@ function SqlPaneConsole({
   const [runs, setRuns] = useState(0);
   const [isOpen, setOpen] = useState(false);
   const [switched, setSwitched] = useState<SqlSwitchItem>("result");
+  const [openTables, toggleTable] = useOpenTables();
+  const switchRef = useRef<HTMLDivElement>(null);
   const read = useCallback(() => readSchema(database), [database]);
 
   const run = (sql: string) =>
@@ -85,8 +87,15 @@ function SqlPaneConsole({
     <TableList
       onPick={(table) => {
         setQuery(appendSelect(query, table.identifier));
+        if (tables !== "switch") return;
         setSwitched("result");
+        // 押したボタンは「結果」に替えると消えるので、足した文のある入力欄にフォーカスを移す
+        requestAnimationFrame(() => {
+          switchRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
+        });
       }}
+      onToggle={toggleTable}
+      open={openTables}
       read={read}
       version={runs + resets}
     />
@@ -94,12 +103,14 @@ function SqlPaneConsole({
 
   if (tables === "switch") {
     return (
-      <SqlSwitch
-        onSelect={setSwitched}
-        results={sqlConsole}
-        selected={switched}
-        tables={tableList}
-      />
+      <div className="contents" ref={switchRef}>
+        <SqlSwitch
+          onSelect={setSwitched}
+          results={sqlConsole}
+          selected={switched}
+          tables={tableList}
+        />
+      </div>
     );
   }
   return (
@@ -115,7 +126,7 @@ function SqlPaneConsole({
             size="XS"
             variant="secondary"
           >
-            {isOpen ? "▼ テーブル" : "▶ テーブル"}
+            <span aria-hidden="true">{isOpen ? "▼" : "▶"}</span> テーブル
           </Button>
         </div>
         {isOpen && tableList}
