@@ -1,4 +1,4 @@
-import type { TerminalKey } from "@fukuemon/ui";
+import type { TerminalKey, TerminalModifiers } from "@fukuemon/ui";
 
 type KeyInput = Pick<KeyboardEvent, "code" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">;
 
@@ -17,14 +17,37 @@ export function isTabFocusToggle(event: KeyInput, mac = isMac): boolean {
 
 const ESC = "\u001B";
 
-/** 補助のキーを押したときに端末に送る文字の列。矢印は、端末のアプリケーションカーソルのモードで形が変わる。 */
-export function keySequence(key: TerminalKey, applicationCursor = false): string {
-  const arrow = (code: string) => (applicationCursor ? `${ESC}O${code}` : `${ESC}[${code}`);
+export const noModifiers: TerminalModifiers = { ctrl: false, alt: false, shift: false };
+
+export const hasModifiers = (modifiers: TerminalModifiers) =>
+  modifiers.ctrl || modifiers.alt || modifiers.shift;
+
+const withAlt = (text: string, modifiers: TerminalModifiers) =>
+  modifiers.alt ? `${ESC}${text}` : text;
+
+/**
+ * 補助のキーを押したときに端末に送る文字の列。xterm.js 6.0.0 の Keyboard.ts と同じ形にする。
+ * 矢印は、修飾が無ければ端末のアプリケーションカーソルのモードで形が変わり、修飾があれば `CSI 1;<修飾> A` の形にする。
+ */
+export function keySequence(
+  key: TerminalKey,
+  modifiers: TerminalModifiers = noModifiers,
+  applicationCursor = false,
+): string {
+  const arrow = (code: string) => {
+    const value = (modifiers.shift ? 1 : 0) + (modifiers.alt ? 2 : 0) + (modifiers.ctrl ? 4 : 0);
+    if (value > 0) return `${ESC}[1;${value + 1}${code}`;
+    return applicationCursor ? `${ESC}O${code}` : `${ESC}[${code}`;
+  };
   switch (key) {
     case "Escape":
-      return ESC;
+      return withAlt(ESC, modifiers);
     case "Tab":
-      return "\t";
+      return modifiers.shift ? `${ESC}[Z` : withAlt("\t", modifiers);
+    case "Enter":
+      return withAlt("\r", modifiers);
+    case "Backspace":
+      return withAlt(modifiers.ctrl ? "\b" : "\u007F", modifiers);
     case "ArrowUp":
       return arrow("A");
     case "ArrowDown":
@@ -34,18 +57,52 @@ export function keySequence(key: TerminalKey, applicationCursor = false): string
     case "ArrowLeft":
       return arrow("D");
     default:
-      return key;
+      return withModifiers(key, modifiers) ?? key;
   }
 }
 
 /**
- * 補助のキーの Ctrl と組んだ入力を返す。英字と `@[\]^_` は制御の文字にし、ほかの 1 文字はそのまま返す。
- * Ctrl と組む入力でないとき（端末の応答、複数の文字）は undefined を返し、呼ぶ側は Ctrl を外さない。
+ * 補助のキーの修飾と組んだ 1 文字の入力を返す。Shift は英字を大文字にし、Ctrl は英字と `@[\]^_` を制御の文字にし、Alt は前に ESC を付ける。
+ * 修飾と組む入力でないとき（端末の応答、複数の文字）は undefined を返し、呼ぶ側は修飾を外さない。
  */
-export function withCtrl(data: string): string | undefined {
+export function withModifiers(data: string, modifiers: TerminalModifiers): string | undefined {
   if (!/^.$/su.test(data) || data === ESC) return undefined;
-  if (!/^[A-Za-z@[\\\]^_]$/u.test(data)) return data;
-  return String.fromCharCode(data.toUpperCase().charCodeAt(0) - 0x40);
+  let text = modifiers.shift && /^[a-z]$/u.test(data) ? data.toUpperCase() : data;
+  if (modifiers.ctrl && /^[A-Za-z@[\\\]^_]$/u.test(text)) {
+    text = String.fromCharCode(text.toUpperCase().charCodeAt(0) - 0x40);
+  }
+  return withAlt(text, modifiers);
+}
+
+/**
+ * 貼り付ける文字の列。xterm.js の貼り付けと同じく、改行を CR にし、端末が bracketed paste のモードのときだけ囲む。
+ * 中の終わりの印は、囲みを抜けて残りをコマンドとして実行させないよう取り除く。
+ */
+export function pasteSequence(text: string, bracketed: boolean): string {
+  const body = text.replaceAll(`${ESC}[201~`, "").replace(/\r?\n/gu, "\r");
+  return bracketed ? `${ESC}[200~${body}${ESC}[201~` : body;
+}
+
+/**
+ * クリップボードを読んで貼り付ける。読むのを待つ間に端末が替わったら、成功も失敗も反映しない。
+ * 前の端末で始めた操作の文字を、起動し直した後のシェルに送らないためである。
+ */
+export async function pasteFromClipboard(options: {
+  read: () => Promise<string>;
+  isCurrent: () => boolean;
+  send: (text: string) => void;
+  fail: () => void;
+}): Promise<void> {
+  let text: string;
+  try {
+    text = await options.read();
+  } catch {
+    if (options.isCurrent()) options.fail();
+    return;
+  }
+  if (!options.isCurrent()) return;
+  if (text === "") options.fail();
+  else options.send(text);
 }
 
 type BufferLine = { isWrapped: boolean; translateToString: (trimRight?: boolean) => string };

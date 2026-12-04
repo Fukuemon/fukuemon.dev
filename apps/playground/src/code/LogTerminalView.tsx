@@ -1,13 +1,28 @@
 import "@xterm/xterm/css/xterm.css";
 
-import { Button, type TerminalKey, TerminalKeyBar, type VsCodeTheme } from "@fukuemon/ui";
+import {
+  Button,
+  type TerminalKey,
+  TerminalKeyBar,
+  type TerminalModifiers,
+  type VsCodeTheme,
+} from "@fukuemon/ui";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { LogTerminal } from "./log-terminal";
 import { pasteFailedMessage, terminalTextHint } from "./messages";
-import { bufferText, isTabFocusToggle, keySequence, withCtrl } from "./terminal-keys";
+import {
+  bufferText,
+  hasModifiers,
+  isTabFocusToggle,
+  keySequence,
+  noModifiers,
+  pasteFromClipboard,
+  pasteSequence,
+  withModifiers,
+} from "./terminal-keys";
 import { toXtermTheme } from "./terminal-theme";
 
 /** ペインの面の色。xterm.js は CSS の変数を読まないので、計算した値を色の値で渡す。テーマの切り替えでは、CSS の側が先に替わっている。 */
@@ -19,21 +34,29 @@ const canReadClipboard = () => typeof globalThis.navigator?.clipboard?.readText 
 /**
  * ログの端末の描画。今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをログの端末に渡す。
  * 触る端末では、下に補助のキーの行を出し、「選択」で出力を長押しで選べる文字の面に切り替える。
+ * ログの端末が替わったら（実行環境を起動し直したら）、文字の面、貼り付けの失敗の知らせ、修飾のキーを初期に戻す。
  */
 export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCodeTheme }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
   // constraint: 端末は、ログの端末ごとに 1 度だけ作る。テーマの変化は、下の Effect で色だけを替える
   const initialTheme = useRef(theme);
-  const [ctrl, setCtrl] = useState(false);
-  const ctrlRef = useRef(false);
+  const [modifiers, setModifiers] = useState(noModifiers);
+  const modifiersRef = useRef(noModifiers);
   const [pasteFailed, setPasteFailed] = useState(false);
   const [text, setText] = useState<string>();
   const textRef = useRef<HTMLPreElement>(null);
+  const [shownLog, setShownLog] = useState(log);
+  if (shownLog !== log) {
+    setShownLog(log);
+    setModifiers(noModifiers);
+    setPasteFailed(false);
+    setText(undefined);
+  }
 
-  const changeCtrl = (next: boolean) => {
-    ctrlRef.current = next;
-    setCtrl(next);
+  const changeModifiers = (next: TerminalModifiers) => {
+    modifiersRef.current = next;
+    setModifiers(next);
   };
 
   useEffect(() => {
@@ -56,10 +79,11 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
     terminal.write(log.output.read(), () => {
       if (disposed) return;
       input = terminal.onData((data) => {
-        const combined = ctrlRef.current ? withCtrl(data) : undefined;
+        const current = modifiersRef.current;
+        const combined = hasModifiers(current) ? withModifiers(data, current) : undefined;
         if (combined !== undefined) {
-          ctrlRef.current = false;
-          setCtrl(false);
+          modifiersRef.current = noModifiers;
+          setModifiers(noModifiers);
         }
         setPasteFailed(false);
         log.write(combined ?? data);
@@ -96,6 +120,7 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
       unsubscribe();
       terminal.dispose();
       terminalRef.current = null;
+      modifiersRef.current = noModifiers;
     };
   }, [log]);
 
@@ -118,27 +143,33 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
 
   const sendKey = (key: TerminalKey) => {
     const terminal = terminalRef.current;
-    changeCtrl(false);
+    const current = modifiersRef.current;
+    changeModifiers(noModifiers);
     setPasteFailed(false);
-    if (terminal) log.write(keySequence(key, terminal.modes.applicationCursorKeysMode));
+    if (terminal) log.write(keySequence(key, current, terminal.modes.applicationCursorKeysMode));
   };
 
   const paste = () => {
-    changeCtrl(false);
+    const terminal = terminalRef.current;
+    if (!terminal) return;
+    changeModifiers(noModifiers);
     setPasteFailed(false);
-    navigator.clipboard.readText().then(
-      (clipboard) => {
-        if (clipboard === "") setPasteFailed(true);
-        else terminalRef.current?.paste(clipboard);
+    // constraint: 貼り付ける文字は、修飾のキーと組まない。terminal.paste は onData を通るので使わず、xterm.js と同じ形を組んで送る
+    void pasteFromClipboard({
+      read: () => navigator.clipboard.readText(),
+      isCurrent: () => terminalRef.current === terminal,
+      send: (clipboard) => {
+        terminal.scrollToBottom();
+        log.write(pasteSequence(clipboard, terminal.modes.bracketedPasteMode));
       },
-      () => setPasteFailed(true),
-    );
+      fail: () => setPasteFailed(true),
+    });
   };
 
   const openText = () => {
     const terminal = terminalRef.current;
     if (!terminal) return;
-    changeCtrl(false);
+    changeModifiers(noModifiers);
     setPasteFailed(false);
     setText(bufferText(terminal.buffer.active));
   };
@@ -153,13 +184,13 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
       />
       {text === undefined ? (
         <TerminalKeyBar
-          ctrl={ctrl}
           message={pasteFailed ? pasteFailedMessage : undefined}
-          onCtrlChange={(next) => {
-            changeCtrl(next);
+          modifiers={modifiers}
+          onKey={sendKey}
+          onModifiersChange={(next) => {
+            changeModifiers(next);
             setPasteFailed(false);
           }}
-          onKey={sendKey}
           onPaste={canReadClipboard() ? paste : undefined}
           onSelect={openText}
           testIds={{
@@ -167,6 +198,8 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
             select: "playground-code-terminal-key-select",
             paste: "playground-code-terminal-key-paste",
             ctrl: "playground-code-terminal-key-ctrl",
+            alt: "playground-code-terminal-key-alt",
+            shift: "playground-code-terminal-key-shift",
             message: "playground-code-terminal-paste-error",
           }}
         />
