@@ -68,7 +68,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 状態: デフォルト、hover、フォーカス。
   - hover で、面を `surface-subtle` にし、題の文字の下に `Link` と同じ 2px の罫を左端から伸ばす。
   - フォーカスの表示は、カードの箱に `focus-ring` で引く。
-  - ハイコントラストでは面の色が消えるので、枠を `CanvasText` にし、hover は題の罫で表す。
+  - ハイコントラストでは面の色と背景で描く罫が消えるので、枠を `CanvasText` にし、hover は題の 2px の下線で表す。
 - 内容の制約: `href`、`title`、`description` を必ず渡す。説明は 1〜2 文にする。
 - キーボード: Enter で移る。
 

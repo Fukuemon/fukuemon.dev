@@ -24,12 +24,13 @@ describe("LinkCard の forced-colors: active", () => {
     expect(card.borderTopColor).not.toBe(canvas());
   });
 
-  it("hover を面の色だけで表さず、題に罫を引く", async () => {
+  it("hover を面の色だけで表さず、題に 2px の下線を引く", async () => {
     render(<Default />);
     const title = screen.getByText("React（Vite）");
+    expect(style(title).textDecorationLine).toBe("none");
     await userEvent.hover(screen.getByRole("link"));
-    await expect.poll(() => style(title).backgroundSize).toBe("100% 2px");
-    expect(style(title).backgroundImage).not.toBe("none");
+    await expect.poll(() => style(title).textDecorationLine).toBe("underline");
+    expect(style(title).textDecorationThickness).toBe("2px");
   });
 
   it("フォーカスの輪を引く", async () => {
