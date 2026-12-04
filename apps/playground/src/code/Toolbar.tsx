@@ -158,17 +158,20 @@ export function Toolbar({
                   saveFailed,
                 })}
               </output>
-              <HelpButton
-                density="compact"
-                label="保存の状態について"
-                testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
-              >
-                <ul className="flex flex-col gap-1">
-                  {SAVE_HELP_LINES.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              </HelpButton>
+              {/* 狭い配置では、保存の状態のヘルプを「…」のメニューに置く */}
+              {!narrow && (
+                <HelpButton
+                  density="compact"
+                  label="保存の状態について"
+                  testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
+                >
+                  <ul className="flex flex-col gap-1">
+                    {SAVE_HELP_LINES.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </HelpButton>
+              )}
             </span>
           )}
           {narrow && <RestartButton ref={restartRef} session={session} />}
