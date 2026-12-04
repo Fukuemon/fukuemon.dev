@@ -26,6 +26,8 @@ export type ConsoleEntryListProps = {
   defaultLevels?: readonly ConsoleLevel[];
   /** 渡すと、一覧の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  /** ログレベルの絞り込みと、中身の領域の `data-testid`。中身の領域には、行と、行が無いときの知らせを出す。 */
+  testIds?: { levels: string; body: string };
 };
 
 const LEVELS: readonly ConsoleLevel[] = ["debug", "log", "info", "warn", "error"];
@@ -249,6 +251,7 @@ export function ConsoleEntryList({
   entries,
   defaultLevels = LEVELS,
   state,
+  testIds,
 }: ConsoleEntryListProps) {
   const [levels, setLevels] = useState<ReadonlySet<ConsoleLevel>>(() => new Set(defaultLevels));
   const visible: ConsoleEntry[] = [];
@@ -294,6 +297,7 @@ export function ConsoleEntryList({
   const toolbar = (
     <fieldset
       aria-label="表示するログレベル"
+      data-testid={testIds?.levels}
       className="flex min-w-0 flex-wrap gap-1 border-b border-border px-2 py-1"
     >
       {LEVELS.map((level) => {
@@ -321,7 +325,7 @@ export function ConsoleEntryList({
     </fieldset>
   );
   return (
-    <ToolPane state={paneState} title={title} toolbar={toolbar}>
+    <ToolPane bodyTestId={testIds?.body} state={paneState} title={title} toolbar={toolbar}>
       {/* 高さを呼ぶ側が決めたときは、題とボタンを残して、行の領域だけをスクロールさせる */}
       <div className="flex min-h-0 flex-1 flex-col">
         <section

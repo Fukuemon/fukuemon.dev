@@ -4,6 +4,7 @@ import { fn } from "storybook/test";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { ConfirmDialog } from "./ConfirmDialog";
 import * as stories from "./ConfirmDialog.stories";
 
 const { Closed, Confirming } = composeStories(stories);
@@ -20,6 +21,24 @@ const openDialog = async (onConfirm = fn()) => {
 };
 
 describe("ConfirmDialog", () => {
+  it("testIds を、ダイアログ、確定のボタン、やめるのボタンに付ける", () => {
+    render(
+      <ConfirmDialog
+        confirmLabel="削除する"
+        isOpen
+        onCancel={fn()}
+        onConfirm={fn()}
+        testIds={{ dialog: "dialog", confirm: "confirm", cancel: "cancel" }}
+        title="削除しますか"
+      >
+        戻せません。
+      </ConfirmDialog>,
+    );
+    expect(screen.getByTestId("dialog")).toBe(screen.getByRole("dialog", { name: "削除しますか" }));
+    expect(screen.getByTestId("confirm")).toBe(screen.getByRole("button", { name: "削除する" }));
+    expect(screen.getByTestId("cancel")).toBe(screen.getByRole("button", { name: "やめる" }));
+  });
+
   it("開くと、題と本文に失うものの名前を出し、やめるのボタンにフォーカスを当てる", async () => {
     const { dialog } = await openDialog();
     // 開いた直後は濃度が 0 から上がる途中なので、見えるまで待つ

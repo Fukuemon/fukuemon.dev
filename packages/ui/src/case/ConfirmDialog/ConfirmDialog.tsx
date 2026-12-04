@@ -18,6 +18,8 @@ export type ConfirmDialogProps = {
   onCancel: () => void;
   /** true の間、確定のボタンを読み込み中にし、やめる操作を受け付けない。 */
   isConfirming?: boolean;
+  /** ダイアログ、確定のボタン、やめるのボタンの `data-testid`。 */
+  testIds?: { dialog: string; confirm: string; cancel: string };
 };
 
 /**
@@ -32,6 +34,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   isConfirming = false,
+  testIds,
 }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -48,16 +51,28 @@ export function ConfirmDialog({
     <Dialog
       footer={
         <>
-          <Button disabled={isConfirming} onClick={cancel} ref={cancelRef} variant="secondary">
+          <Button
+            data-testid={testIds?.cancel}
+            disabled={isConfirming}
+            onClick={cancel}
+            ref={cancelRef}
+            variant="secondary"
+          >
             やめる
           </Button>
-          <Button isLoading={isConfirming} onClick={onConfirm} variant="danger">
+          <Button
+            data-testid={testIds?.confirm}
+            isLoading={isConfirming}
+            onClick={onConfirm}
+            variant="danger"
+          >
             {confirmLabel}
           </Button>
         </>
       }
       isOpen={isOpen}
       onClose={cancel}
+      testId={testIds?.dialog}
       title={title}
     >
       {children}

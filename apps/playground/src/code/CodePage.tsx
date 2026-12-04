@@ -65,9 +65,12 @@ const pendingState = { kind: "pending" } as const;
 function Pane({
   fallback,
   editorFocusRing = false,
+  testId,
   children,
 }: {
   fallback: ReactNode;
+  /** 包みに付ける `data-testid`。読み込みを待つ間の中身にも付く。 */
+  testId?: string;
   /** 中の CodeMirror にキーの操作でフォーカスが入ったときに、ペインを輪で囲む。 */
   editorFocusRing?: boolean;
   children: ReactNode;
@@ -80,6 +83,7 @@ function Pane({
           ? "relative flex size-full flex-col data-[editor-focus=keyboard]:has-[.cm-focused]:after:pointer-events-none data-[editor-focus=keyboard]:has-[.cm-focused]:after:absolute data-[editor-focus=keyboard]:has-[.cm-focused]:after:inset-0 data-[editor-focus=keyboard]:has-[.cm-focused]:after:z-10 data-[editor-focus=keyboard]:has-[.cm-focused]:after:focus-ring-inset [&>section]:flex-1"
           : "flex size-full flex-col [&>section]:flex-1"
       }
+      data-testid={testId}
       {...(editorFocusRing ? focusOrigin : {})}
     >
       <Suspense fallback={fallback}>{children}</Suspense>
@@ -131,6 +135,7 @@ function HttpPanes({ orientation = "horizontal" }: { orientation?: "horizontal" 
       orientation={orientation}
       primary={
         <Pane
+          testId="playground-code-http-list"
           fallback={
             <HttpExchangeList
               actors={[]}
@@ -144,7 +149,10 @@ function HttpPanes({ orientation = "horizontal" }: { orientation?: "horizontal" 
         </Pane>
       }
       secondary={
-        <Pane fallback={<HttpExchangeDetail actors={[]} state={pendingState} />}>
+        <Pane
+          fallback={<HttpExchangeDetail actors={[]} state={pendingState} />}
+          testId="playground-code-http-detail"
+        >
           <HttpDetailPane />
         </Pane>
       }
@@ -316,17 +324,27 @@ function NarrowPanes({
         ]}
         label="ペイン"
         leading={
-          <IconButton icon={FOLDER_ICON} label="ファイル" onClick={() => setDrawerOpen(true)} />
+          <IconButton
+            data-testid="playground-code-file-picker"
+            icon={FOLDER_ICON}
+            label="ファイル"
+            onClick={() => setDrawerOpen(true)}
+          />
         }
         onSelect={(id) => setPane(NARROW_PANES.find((name) => name === id) ?? "editor")}
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
+        testId="playground-code-mobile-tabs"
       />
       <FileDrawer
         description="ファイルを選ぶと、エディタで開きます"
         initialFocus='[role="treeitem"][tabindex="0"]'
         isOpen={isDrawerOpen}
         onClose={() => setDrawerOpen(false)}
+        testIds={{
+          drawer: "playground-code-file-drawer",
+          close: "playground-code-file-drawer-close",
+        }}
         title="コードの実行環境"
       >
         <SelectionContext value={{ selection, dispatch: dispatchInDrawer }}>

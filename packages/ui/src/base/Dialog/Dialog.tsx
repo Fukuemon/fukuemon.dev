@@ -11,13 +11,15 @@ export type DialogProps = {
   children: ReactNode;
   /** 下端に並べる操作のボタン。主のボタンは 1 つまでにする。 */
   footer?: ReactNode;
+  /** `<dialog>` に付ける `data-testid`。 */
+  testId?: string;
 };
 
 /**
  * モーダルのダイアログ。`<dialog>` の `showModal` で開き、外を操作できなくする。
  * 閉じると、ブラウザが開く前にフォーカスのあった要素へフォーカスを戻す。
  */
-export function Dialog({ isOpen, onClose, title, children, footer }: DialogProps) {
+export function Dialog({ isOpen, onClose, title, children, footer, testId }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -32,6 +34,7 @@ export function Dialog({ isOpen, onClose, title, children, footer }: DialogProps
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- 背景のクリックはマウスの便宜で、キーボードでは Esc のキーと閉じるボタンで閉じる
     <dialog
       aria-labelledby={titleId}
+      data-testid={testId}
       className={clsx(
         "m-auto w-full max-w-lg rounded-control border border-border-field bg-surface-raised p-0 text-text shadow-raised",
         "open:animate-fade-in backdrop:animate-fade-in backdrop:bg-overlay",

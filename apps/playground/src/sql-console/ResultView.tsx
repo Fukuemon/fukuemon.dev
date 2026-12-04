@@ -54,6 +54,7 @@ function RowsTable({ result }: { result: SqlResult }) {
       <Table
         density={dense ? "compact" : "default"}
         caption={`結果（${result.totalRows.toLocaleString()} 行）`}
+        captionTestId="playground-code-sql-count"
       >
         <Table.Header>
           <Table.Row>
@@ -86,6 +87,7 @@ function RowsTable({ result }: { result: SqlResult }) {
       </Table>
       <div className={`flex flex-wrap items-center ${dense ? "gap-2" : "gap-4"}`}>
         <Select
+          data-testid="playground-code-sql-page-size"
           density={dense ? "compact" : "default"}
           label="1 ページの行"
           onChange={(event) => {
@@ -101,7 +103,7 @@ function RowsTable({ result }: { result: SqlResult }) {
           ))}
         </Select>
         {range.pages > 1 && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-testid="playground-code-sql-pager">
             <Button
               disabled={range.page === 0}
               onClick={() => setPage(range.page - 1)}

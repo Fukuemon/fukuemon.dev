@@ -33,6 +33,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
       selectedId={activeFile}
       emptyMessage="ファイルの一覧からファイルを開いてください。"
       tabsTestId="playground-code-file-tabs"
+      bodyTestId="playground-code-editor"
       actions={
         runtime && (
           <>

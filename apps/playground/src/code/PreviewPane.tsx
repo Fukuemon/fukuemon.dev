@@ -26,6 +26,12 @@ import {
   toAssignedUrl,
 } from "./preview-url";
 
+const PREVIEW_BAR_TEST_IDS = {
+  reload: "playground-code-reload",
+  url: "playground-code-url",
+  openTab: "playground-code-open-tab",
+};
+
 const NO_PORTS: readonly OpenPort[] = [];
 const noPorts = { subscribe: () => () => undefined, getSnapshot: () => NO_PORTS };
 
@@ -161,6 +167,11 @@ export function PreviewPane() {
             ? { kind: "loading", label: "サーバーが待ち受けるのを待っています" }
             : undefined
       }
+      // 起動中と実行待ちの案内には、プレビューの testid を付けない。モックでも、待ち受けた後だけプレビューがある
+      testIds={{
+        ...PREVIEW_BAR_TEST_IDS,
+        frame: active === undefined ? undefined : "playground-code-preview",
+      }}
       url={active ? formatPreviewUrl({ port: active.port, path: viewOf(active).path }) : ""}
     >
       {waiting && <StartupMessage startup={startup} />}
@@ -189,7 +200,7 @@ export function PreviewPane() {
 export function PreviewPending() {
   const startup = useStartup();
   return (
-    <PreviewFrame url="">
+    <PreviewFrame testIds={PREVIEW_BAR_TEST_IDS} url="">
       <StartupMessage startup={startup} />
     </PreviewFrame>
   );

@@ -12,6 +12,8 @@ export type FileDrawerProps = {
   description?: string;
   /** 開いたときにフォーカスを移す要素の CSS のセレクタ。見つからなければ、ブラウザのデフォルトのとおり最初の押せる要素に移す。 */
   initialFocus?: string;
+  /** ドロワーと閉じるボタンの `data-testid`。 */
+  testIds?: { drawer: string; close: string };
   children: ReactNode;
 };
 
@@ -26,6 +28,7 @@ export function FileDrawer({
   title,
   description,
   initialFocus,
+  testIds,
   children,
 }: FileDrawerProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -45,6 +48,7 @@ export function FileDrawer({
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- 外の面のクリックはマウスと指の便宜で、キーボードでは Esc のキーと閉じるボタンで閉じる
     <dialog
       aria-labelledby={titleId}
+      data-testid={testIds?.drawer}
       className={clsx(
         "m-0 h-dvh max-h-none w-5/6 max-w-80 border-r border-border-field bg-surface-raised p-0 text-text",
         "open:flex open:animate-fade-in open:flex-col backdrop:animate-fade-in backdrop:bg-overlay",
@@ -72,6 +76,7 @@ export function FileDrawer({
         </div>
         <button
           aria-label="閉じる"
+          data-testid={testIds?.close}
           className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-control-compact hover:bg-surface-raised-subtle focus-visible:focus-ring-inset"
           onClick={onClose}
           type="button"

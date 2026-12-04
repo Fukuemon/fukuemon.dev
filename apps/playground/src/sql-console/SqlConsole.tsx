@@ -107,6 +107,7 @@ export function SqlConsole({
         </HelpButton>
       }
       selectedId={file.id}
+      bodyTestId="playground-code-sql-input"
       title="SQL"
     >
       {() => (

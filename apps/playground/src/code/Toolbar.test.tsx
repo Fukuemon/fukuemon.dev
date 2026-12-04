@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { nodeDefaultProject } from "../project/defaults";
+import { RESET_DIALOG_TEST_IDS } from "./messages";
 import type { NodeSession, Startup } from "./session";
 import { createStore } from "./store";
 import { Toolbar } from "./Toolbar";
@@ -22,8 +23,12 @@ const fakeSession = ({ hasSaved = false, bootFailed = false } = {}) =>
     startup: createStore<Startup>({ kind: "started" }),
   }) as unknown as NodeSession;
 
+// 閉じた確認のダイアログも描くので、ヘッダの並びを見るときは、ダイアログの testid を除く
+const dialogTestIds: readonly (string | undefined)[] = Object.values(RESET_DIALOG_TEST_IDS);
 const testIds = (markup: string) =>
-  [...markup.matchAll(/data-testid="([^"]+)"/g)].map(([, id]) => id);
+  [...markup.matchAll(/data-testid="([^"]+)"/g)]
+    .map(([, id]) => id)
+    .filter((id) => !dialogTestIds.includes(id));
 
 describe("Toolbar", () => {
   it("狭い配置では、名前、保存の状態、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {

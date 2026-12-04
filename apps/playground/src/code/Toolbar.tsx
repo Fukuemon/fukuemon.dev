@@ -20,6 +20,7 @@ import type { Store } from "@fukuemon/node-runtime";
 import {
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
+  RESET_DIALOG_TEST_IDS,
   SAVE_HELP_LINES,
   resetConfirmMessage,
   saveStatusLabel,
@@ -260,6 +261,7 @@ export function Toolbar({
         isOpen={confirming}
         onCancel={() => setConfirming(false)}
         onConfirm={reset}
+        testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"
       >
         <span className="flex flex-col gap-2">

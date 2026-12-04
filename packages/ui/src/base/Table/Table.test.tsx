@@ -4,11 +4,25 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { Table } from "./Table";
 import * as stories from "./Table.stories";
 
 const { Default, Wide, Compact, NumericColumn } = composeStories(stories);
 
 describe("Table", () => {
+  it("captionTestId を表の題に付ける", () => {
+    render(
+      <Table caption="結果（2 行）" captionTestId="caption">
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>1</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table>,
+    );
+    expect(screen.getByTestId("caption")).toHaveTextContent("結果（2 行）");
+  });
+
   it("静的に描いた HTML に、題と見出しとセルの文字がある", () => {
     const html = renderToStaticMarkup(<Default />);
     expect(html).toContain("<table");

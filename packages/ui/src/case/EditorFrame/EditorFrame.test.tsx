@@ -3,11 +3,26 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { EditorFrame } from "./EditorFrame";
 import * as stories from "./EditorFrame.stories";
 
 const { Default, Closable, Empty, Error, Pending, Short } = composeStories(stories);
 
 describe("EditorFrame", () => {
+  it("bodyTestId を、エンジンを置く領域に付ける", () => {
+    render(
+      <EditorFrame
+        bodyTestId="body"
+        files={[{ id: "a", label: "a.js" }]}
+        onSelect={() => undefined}
+        selectedId="a"
+      >
+        {() => <p>エンジン</p>}
+      </EditorFrame>,
+    );
+    expect(screen.getByTestId("body")).toHaveTextContent("エンジン");
+  });
+
   it("選んだファイルのエンジンに、テーマの名前のテーマとファイルを渡す", () => {
     render(<Default themeName="dark" />);
     const engine = screen.getByRole("region", { name: "server.js のコード" });

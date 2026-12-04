@@ -62,6 +62,13 @@ export const resetConfirmMessage = (database: boolean) =>
 export const SQL_ONLY_RESET_MESSAGE =
   "DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。";
 
+/** 「初期の状態に戻す」の確認の testid。コードを動かす画面と、SQL のパネルだけの画面で同じにする。 */
+export const RESET_DIALOG_TEST_IDS = {
+  dialog: "playground-code-reset-dialog",
+  confirm: "playground-code-reset-confirm",
+  cancel: "playground-code-dialog-cancel",
+};
+
 // 2 つの待ちは続けて起きるので、文を替えない。替えると、スクリーンリーダーが 2 回読み上げる（packages/ui/design/components.md の PageLoading）
 /** プロジェクトの読み込みと起動の、画面を覆う待ちの文。 */
 export const BOOT_LABEL = "実行環境を起動しています";
