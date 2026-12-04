@@ -9,6 +9,8 @@ export type HelpButtonProps = {
   children: ReactNode;
   /** compact は押せる領域を 28×28px にし、触る端末では 44px にする。コードを動かす画面の帯に置くときに使う。 */
   density?: "default" | "compact";
+  /** ボタンと説明の `data-testid`。 */
+  testIds?: { button: string; panel: string };
 };
 
 /**
@@ -17,7 +19,12 @@ export type HelpButtonProps = {
  * フォーカスがボタンか説明の中にあるときに Escape キーを押すと、閉じてフォーカスをボタンに戻す。
  * 説明は読み上げの順でボタンの直後に置き、ボタンの `aria-expanded` で開閉を伝える。
  */
-export function HelpButton({ label = "ヘルプ", children, density = "default" }: HelpButtonProps) {
+export function HelpButton({
+  label = "ヘルプ",
+  children,
+  density = "default",
+  testIds,
+}: HelpButtonProps) {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -55,6 +62,7 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
       <IconButton
         aria-controls={isOpen ? panelId : undefined}
         aria-expanded={isOpen}
+        data-testid={testIds?.button}
         density={density}
         icon={
           <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
@@ -87,6 +95,7 @@ export function HelpButton({ label = "ヘルプ", children, density = "default" 
               ? "absolute top-full right-0 z-20 mt-1 w-72 animate-fade-in rounded-control border border-border-field bg-surface-raised px-3 py-2 text-body-compact text-text shadow-raised focus-visible:focus-ring-inset"
               : "absolute top-full right-0 z-20 mt-1 w-80 animate-fade-in rounded-control border border-border-field bg-surface-raised p-4 text-body text-text shadow-raised focus-visible:focus-ring"
           }
+          data-testid={testIds?.panel}
           id={panelId}
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
           tabIndex={-1}
