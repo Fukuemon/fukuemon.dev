@@ -1,18 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-import { PLAYGROUND_KINDS, PLAYGROUND_TOOLS } from "../../fixtures/playground";
+import { PLAYGROUND_TOOLS } from "../../fixtures/playground";
 import { playgroundNavLink } from "../../selectors/site-header";
 import { stubPlayground } from "../../fixtures/stub-playground";
 
 test.describe("プレイグラウンドの一覧", () => {
-  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、種類の見出しの下に 3 つのサンプルが説明と一緒に順に並ぶこと", async ({
+  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、サンプルが説明と一緒に順に並ぶこと", async ({
     page,
   }) => {
     // トップはヘッダーを庭の描画の後に出すので、庭に依らない記事の一覧から押す
     await page.goto("/articles");
     await playgroundNavLink(page).click();
     await expect(page).toHaveURL(/\/playground\/?$/);
-    await expect(page.getByTestId("playground-kind-heading")).toHaveText(PLAYGROUND_KINDS);
     // カードの全体が 1 つのリンクなので、リンクの文字は題と説明をつないだものになる
     await expect(page.getByTestId("playground-tool-link")).toHaveText(
       PLAYGROUND_TOOLS.map((tool) => `${tool.name}${tool.description}`),

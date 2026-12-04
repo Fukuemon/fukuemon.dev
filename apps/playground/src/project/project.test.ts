@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { goDefaultProject, nodeDefaultProject, sqlDefaultProject } from "./defaults";
 import { createProjectLoader, fetchProject, isEmbedId, projectUrl } from "./project";
-import { nodeHttpSample, reactViteSample, sqlAggregateSample } from "./samples";
+import { nodeHttpSample, reactViteSample, postgresqlSample } from "./samples";
 
 const sqlProject = {
   tool: "sql",
@@ -110,14 +110,14 @@ describe("fetchProject", () => {
 });
 
 describe("createProjectLoader", () => {
-  const defaultProject = sqlAggregateSample;
+  const defaultProject = postgresqlSample;
 
   it("project も sample も無いときは、既定のサンプルを開く", async () => {
     const load = createProjectLoader(() => defaultProject, respond(sqlProject));
     expect(await load("")).toStrictEqual({
       kind: "opened",
-      project: sqlAggregateSample.project,
-      sample: sqlAggregateSample,
+      project: postgresqlSample.project,
+      sample: postgresqlSample,
     });
   });
 
@@ -159,7 +159,7 @@ describe("createProjectLoader", () => {
 
   it("project も sample も無いときは、search から既定のサンプルを選ぶ", async () => {
     const load = createProjectLoader(
-      (search) => (search.includes("runtimes=sql") ? sqlAggregateSample : nodeHttpSample),
+      (search) => (search.includes("runtimes=sql") ? postgresqlSample : nodeHttpSample),
       respond(sqlProject),
     );
     const projects = [await load("?runtimes=sql"), await load("?runtimes=node")].map(

@@ -4,7 +4,7 @@ import {
   type ProjectLoad,
   createProjectLoader,
 } from "../project/project";
-import { type Sample, nodeHttpSample, sqlAggregateSample } from "../project/samples";
+import { type Sample, nodeHttpSample, postgresqlSample } from "../project/samples";
 import { createWorkspace } from "../workspace/workspace";
 import { SQL_PANE_QUERY, projectName } from "./messages";
 import { type Panes, type RuntimeSelection, panesFor, parseRuntimes, usesNode } from "./runtimes";
@@ -31,7 +31,7 @@ export type ScreenLoad =
 
 /** `project` も `sample` も無いときに開くサンプル。Node の実行環境を起動するときは Node の、ほかは SQL のものにする。 */
 export const defaultSampleFor = (search: string): Sample =>
-  usesNode(parseRuntimes(search)) ? nodeHttpSample : sqlAggregateSample;
+  usesNode(parseRuntimes(search)) ? nodeHttpSample : postgresqlSample;
 
 type Opened<T extends PlaygroundTool> = Extract<ProjectLoad<T>, { kind: "opened" }>;
 

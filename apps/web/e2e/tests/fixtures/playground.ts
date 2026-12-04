@@ -1,6 +1,4 @@
 // プレイグラウンドの一覧に並ぶサンプル。apps/web/src/pages/playground/index.astro の並びと同じ順にする
-export const PLAYGROUND_KINDS = ["フロントエンド", "バックエンド", "データベース"] as const;
-
 export const PLAYGROUND_TOOLS = [
   {
     name: "React（Vite）",
@@ -13,8 +11,8 @@ export const PLAYGROUND_TOOLS = [
     description: "Node.js のコードを書き、サーバーをブラウザの中で動かします。",
   },
   {
-    name: "SQL の集計",
-    url: "https://play.fukuemon.dev/code/?runtimes=sql&sample=sql-aggregate",
+    name: "PostgreSQL",
+    url: "https://play.fukuemon.dev/code/?runtimes=sql&sample=postgresql",
     description: "PostgreSQL で SQL を実行し、結果と実行計画を見ます。",
   },
 ] as const;

@@ -8,7 +8,7 @@ import {
   nodeHttpSample,
   reactViteProject,
   reactViteSample,
-  sqlAggregateSample,
+  postgresqlSample,
   storageScopeOf,
 } from "./samples";
 
@@ -17,8 +17,8 @@ describe("サンプル", () => {
     expect(playgroundProjectSchema.safeParse(reactViteProject).success).toBe(true);
   });
 
-  it("Node の HTTP サーバーと SQL の集計は、サンプルを足す前の既定のプロジェクトを開く", () => {
-    expect([nodeHttpSample.project, sqlAggregateSample.project]).toStrictEqual([
+  it("Node の HTTP サーバーと PostgreSQL は、サンプルを足す前の既定のプロジェクトを開く", () => {
+    expect([nodeHttpSample.project, postgresqlSample.project]).toStrictEqual([
       nodeDefaultProject,
       sqlDefaultProject,
     ]);
@@ -33,7 +33,7 @@ describe("findSample", () => {
   it.each([
     ["react-vite", reactViteSample],
     ["node-http", nodeHttpSample],
-    ["sql-aggregate", sqlAggregateSample],
+    ["postgresql", postgresqlSample],
     ["unknown", undefined],
   ])("%s では、そのサンプルを返す", (id, expected) => {
     expect(findSample(id)).toBe(expected);
@@ -50,7 +50,7 @@ describe("storageScopeOf と workspaceKey", () => {
     ["node", "?runtimes=node", "node:default"],
     ["sql", "?runtimes=sql", "sql:default"],
     ["node", "?runtimes=node&sample=node-http", "node:default"],
-    ["sql", "?runtimes=sql&sample=sql-aggregate", "sql:default"],
+    ["sql", "?runtimes=sql&sample=postgresql", "sql:default"],
     ["node", "?runtimes=node&sample=react-vite", "node:sample:react-vite"],
     ["node", "?sample=react-vite&project=intro/todo-app", "node:intro/todo-app"],
   ] as const)("%s のツールを %s で開くと、%s に保存する", (tool, search, expected) => {

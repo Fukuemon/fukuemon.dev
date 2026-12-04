@@ -155,8 +155,8 @@ flowchart TB
 - ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。fukuemon.dev の origin は `https://fukuemon.dev` に固定し、開発サーバーでだけ環境変数 `VITE_SITE_ORIGIN` で替えられる（`src/project/project.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルは `src/project/samples.ts` に置き、`react-vite`（React（Vite））、`node-http`（Node の HTTP サーバー）、`sql-aggregate`（SQL の集計）の 3 つである。
-  - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `sql-aggregate` を開く。
+- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルは `src/project/samples.ts` に置き、`react-vite`（React（Vite））、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）の 3 つである。
+  - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
   - 知らない `sample` は、プロジェクトが無いときと同じにエラーと一覧へのリンクを出し、値をページに出さない。
 - ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。
@@ -164,7 +164,7 @@ flowchart TB
 
 ### 保存
 
-訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に、ツールの名前と埋め込みの ID の組をキーにして保存する。サンプルは、Node の HTTP サーバーが `node:default`、SQL の集計が `sql:default`、React（Vite）が `node:sample:react-vite` のキーを使う。  
+訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に、ツールの名前と埋め込みの ID の組をキーにして保存する。サンプルは、Node の HTTP サーバーが `node:default`、PostgreSQL が `sql:default`、React（Vite）が `node:sample:react-vite` のキーを使う。  
 ADR-0008: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](adr/0008-save-visitor-files.md)
 
 | ツール                 | レコード                                                                                     |

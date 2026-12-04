@@ -102,13 +102,13 @@ export const nodeHttpSample: Sample = {
   project: nodeDefaultProject,
 };
 
-export const sqlAggregateSample: Sample = {
-  id: "sql-aggregate",
-  name: "SQL の集計",
+export const postgresqlSample: Sample = {
+  id: "postgresql",
+  name: "PostgreSQL",
   project: sqlDefaultProject,
 };
 
-const SAMPLES: readonly Sample[] = [reactViteSample, nodeHttpSample, sqlAggregateSample];
+const SAMPLES: readonly Sample[] = [reactViteSample, nodeHttpSample, postgresqlSample];
 
 /** `sample` の値のサンプル。知らない値では undefined を返す。 */
 export const findSample = (id: string): Sample | undefined =>
