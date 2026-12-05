@@ -50,10 +50,10 @@ function placeholderSource(schema: DatabaseSchema): { source: string; labels: st
 const shapeError = () => new Error("Pele の ER 図のモデルの形が、想定と違います");
 
 /**
- * Pele は名前の `**` や `<b>` を装飾として読むので、文字と数字と空白のほかを数値の文字参照にして、名前を文字のまま描かせる。
+ * Pele は名前の `**` や `<b>` を装飾として読むので、文字と数字のほかを数値の文字参照にして、名前を文字のまま描かせる。前後の空白も消えないよう、空白も文字参照にする。
  */
 const literal = (text: string) =>
-  text.replace(/[^\p{L}\p{N} ]/gu, (char) => `&#${char.codePointAt(0)};`);
+  text.replace(/[^\p{L}\p{N}]/gu, (char) => `&#${char.codePointAt(0)};`);
 
 /**
  * DB のスキーマを、テーブルごとの箱と、外部キーの制約ごとの線の ER 図の SVG にする。線は参照先を 1、参照元を多にし、外部キーの列の名前を添える。参照先が見えるテーブルに無い（別のスキーマにある）外部キーは、線を描かない。

@@ -72,7 +72,8 @@ export function ErDiagram({
       )}
       {!empty && svg !== "" && (
         // constraint: Pele は名前と型を SVG の文字として escape して書き出すので、HTML として差し込んでも要素は増えない
-        <div className="w-max" dangerouslySetInnerHTML={{ __html: svg }} />
+        // constraint: SVG の文字は既定で前後と続く空白を詰めるので、名前の空白を残すよう pre にする
+        <div className="w-max [&_text]:whitespace-pre" dangerouslySetInnerHTML={{ __html: svg }} />
       )}
     </section>
   );

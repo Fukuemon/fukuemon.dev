@@ -142,4 +142,18 @@ describe("renderErDiagram", () => {
     expect(svg).not.toMatch(/<(img|b|a|script|foreignObject)[\s>]/);
     expect(svg).not.toContain('font-weight="var(--_w)"');
   });
+
+  it("名前の前後と間の空白を詰めずに描く", () => {
+    const svg = renderErDiagram({
+      tables: [
+        table(" spaced ", [
+          column(" key ", "integer", { primaryKey: true }),
+          column("a  b", "text"),
+        ]),
+        table("spaced", [column("key", "integer", { primaryKey: true })]),
+      ],
+    });
+    expect(texts(svg, "pele-label")).toEqual([" spaced ", "spaced"]);
+    expect(texts(svg, "pele-er-name")).toEqual([" key ", "a  b", "key"]);
+  });
 });
