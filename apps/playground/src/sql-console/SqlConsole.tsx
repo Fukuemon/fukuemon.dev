@@ -24,11 +24,8 @@ const SQL_HINT =
 /** 結果の表に出す、最後の実行の結果。id は実行ごとに増え、結果の表を作り直すのに使う。 */
 export type ShownResult = { id: number; response: SqlResponse };
 
-/** 狭い配置のタブのうち、このコンポーネントが中身を持つ「入力」と「結果」の id。 */
-export type SqlConsolePane = "input" | "result";
-
 /** 狭い配置のタブ。選んだタブを呼ぶ側が持つと、配置が替わってこのコンポーネントを作り直しても残る。 */
-export type SqlConsolePanes = {
+type SqlConsolePanes = {
   /** 選んだタブの id。「入力」と「結果」のほかに、extra のタブの id を取る。 */
   selected: string;
   onSelect: (id: string) => void;
