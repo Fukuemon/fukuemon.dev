@@ -89,7 +89,8 @@
         ],
         "ignoreDependencies": [
           "@codemirror/lang-go",
-          "@fukuemon/go-runtime"
+          "@fukuemon/go-runtime",
+          "hono"
         ]
       },
       "packages/ui": {
