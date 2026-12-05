@@ -14,6 +14,8 @@ type Panes = {
   http: ReactNode;
   /** SQL のパネル。`runtimes` で `sql` を選び、プロジェクトが DB を使うときだけ渡す。 */
   sql?: ReactNode;
+  /** ER 図のパネル。sql と一緒に渡す。 */
+  er?: ReactNode;
   /** タブの並びの右端に置く操作（「実行環境を起動し直す」）。 */
   actions?: ReactNode;
   /** 選んでいないときに開くタブ。`runtimes` の先頭の値で決める。 */
@@ -27,7 +29,7 @@ type Panes = {
 type Counts = { consoleCount: number; httpCount: number };
 
 /**
- * 下のパネルの、ログ、コンソール、ネットワーク、SQL を切り替えるタブ。狭い配置では、ターミナルのタブの中で、ログ、コンソール、ネットワークを切り替える。
+ * 下のパネルの、ログ、コンソール、ネットワーク、SQL、ER 図を切り替えるタブ。狭い配置では、ターミナルのタブの中で、ログ、コンソール、ネットワークを切り替える。
  * 選んでいないタブのパネルは Activity で隠す。隠している間の記録は store が持つ。
  * ログの端末のエンジンは、隠すと Effect の後始末で破棄され、見せると作り直して出力の記録を書き直す。スクロールの位置と選択は残らない。
  * コンソールとネットワークのタブの文には記録の件数を添え、ログを見ている間も記録が届いたことが分かるようにする。起動を待つ間は件数を添えない。
@@ -53,6 +55,7 @@ function BottomTabsView({
   consolePane,
   http,
   sql,
+  er,
   actions,
   initial,
   variant = "panel",
@@ -60,17 +63,23 @@ function BottomTabsView({
   httpCount,
 }: Panes & Counts) {
   const { selection, dispatch } = useSelection();
+  const panes: { id: BottomTab; label: string; node: ReactNode }[] = [
+    { id: "log", label: "ログ", node: log },
+    { id: "console", label: consoleTabLabel(consoleCount), node: consolePane },
+    { id: "http", label: httpTabLabel(httpCount), node: http },
+    ...(sql === undefined ? [] : [{ id: "sql" as const, label: "SQL", node: sql }]),
+    ...(er === undefined ? [] : [{ id: "er" as const, label: "ER 図", node: er }]),
+  ];
   const chosen = selection.bottom ?? initial;
-  const selected = chosen === "sql" && sql === undefined ? "log" : chosen;
+  const selected = panes.some(({ id }) => id === chosen) ? chosen : "log";
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
     <div className="flex min-h-0 flex-1 flex-col *:min-h-0 *:flex-1">
-      <Activity mode={selected === "log" ? "visible" : "hidden"}>{log}</Activity>
-      <Activity mode={selected === "console" ? "visible" : "hidden"}>{consolePane}</Activity>
-      <Activity mode={selected === "http" ? "visible" : "hidden"}>{http}</Activity>
-      {sql !== undefined && (
-        <Activity mode={selected === "sql" ? "visible" : "hidden"}>{sql}</Activity>
-      )}
+      {panes.map(({ id, node }) => (
+        <Activity key={id} mode={selected === id ? "visible" : "hidden"}>
+          {node}
+        </Activity>
+      ))}
     </div>
   );
   return (
@@ -84,18 +93,17 @@ function BottomTabsView({
       <Tabs
         band="subtle"
         density="compact"
-        items={[
-          { id: "log", label: "ログ", content },
-          { id: "console", label: consoleTabLabel(consoleCount), content },
-          { id: "http", label: httpTabLabel(httpCount), content },
-          ...(sql === undefined ? [] : [{ id: "sql", label: "SQL", content }]),
-        ]}
+        items={panes.map(({ id, label }) => ({ id, label, content }))}
         label={
           variant === "switch"
             ? "ターミナルの切り替え"
-            : sql === undefined
-              ? "ログ、コンソール、ネットワーク"
-              : "ログ、コンソール、ネットワーク、SQL"
+            : [
+                "ログ",
+                "コンソール",
+                "ネットワーク",
+                ...(sql === undefined ? [] : ["SQL"]),
+                ...(er === undefined ? [] : ["ER 図"]),
+              ].join("、")
         }
         onSelect={(id) => dispatch({ type: "select-bottom", tab: id as BottomTab })}
         end={actions}

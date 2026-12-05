@@ -14,7 +14,7 @@ export type Selection = {
   bottom?: BottomTab;
 };
 
-export type BottomTab = "log" | "console" | "http" | "sql";
+export type BottomTab = "log" | "console" | "http" | "sql" | "er";
 
 export type SelectionAction =
   | { type: "select-item"; path: string; isFile: boolean }
