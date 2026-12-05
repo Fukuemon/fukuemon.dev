@@ -70,7 +70,7 @@ describe("keySequence", () => {
   it.each([
     ["Shift+Tab", "Tab", mods({ shift: true }), "\u001B[Z"],
     ["Shift+Alt+Tab", "Tab", mods({ shift: true, alt: true }), "\u001B[Z"],
-    ["Alt+Tab", "Tab", mods({ alt: true }), "\u001B\t"],
+    ["Alt+Tab", "Tab", mods({ alt: true }), "\t"],
     ["Ctrl+Tab", "Tab", mods({ ctrl: true }), "\t"],
     ["Alt+Enter", "Enter", mods({ alt: true }), "\u001B\r"],
     ["Shift+Enter", "Enter", mods({ shift: true }), "\r"],

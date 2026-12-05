@@ -43,7 +43,7 @@ export function keySequence(
     case "Escape":
       return withAlt(ESC, modifiers);
     case "Tab":
-      return modifiers.shift ? `${ESC}[Z` : withAlt("\t", modifiers);
+      return modifiers.shift ? `${ESC}[Z` : "\t";
     case "Enter":
       return withAlt("\r", modifiers);
     case "Backspace":
