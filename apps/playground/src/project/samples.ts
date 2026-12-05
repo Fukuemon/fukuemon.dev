@@ -51,8 +51,9 @@ createRoot(document.getElementById("root")).render(
 const STYLE = `:root {
   font-family: system-ui, sans-serif;
   line-height: 1.6;
-  color: #1f2328;
-  background: #ffffff;
+  color-scheme: light dark;
+  color: CanvasText;
+  background: Canvas;
 }
 
 body {
@@ -81,16 +82,16 @@ li {
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 0;
-  border-bottom: 1px solid #d0d7de;
+  border-bottom: 1px solid GrayText;
 }
 
 button,
 input {
   font: inherit;
   padding: 0.375rem 0.75rem;
-  border: 1px solid #8c959f;
+  border: 1px solid ButtonBorder;
   border-radius: 4px;
-  background: #ffffff;
+  background: Canvas;
   color: inherit;
 }
 
@@ -235,7 +236,7 @@ app.get("/", (c) =>
         <title>本の API</title>
         <style>
           body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
-          code { background: #f6f8fa; padding: 0.125rem 0.25rem; }
+          code { font-size: 0.875em; }
         </style>
       </head>
       <body>
