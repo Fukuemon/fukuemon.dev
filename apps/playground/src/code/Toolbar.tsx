@@ -21,8 +21,10 @@ import type { Store } from "@fukuemon/node-runtime";
 import {
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
+  RELOAD_NOTICE_TITLE,
   RESET_DIALOG_TEST_IDS,
   SAVE_HELP_LINES,
+  reloadNoticeMessage,
   resetConfirmMessage,
   saveStatusLabel,
 } from "./messages";
@@ -128,6 +130,7 @@ export function Toolbar({
   const commandFailed = useStore(session.commandFailed);
   const restartReadFailed = useStore(session.restartReadFailed);
   const bootFailed = useStore(session.bootFailed);
+  const reloadNotice = useStore(session.reloadNotice);
   const [running, startRunning] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -261,6 +264,13 @@ export function Toolbar({
         </div>
       </header>
       <div className={band.notices}>
+        {reloadNotice && (
+          <div data-testid="playground-code-reload-notice">
+            <Notice density="compact" title={RELOAD_NOTICE_TITLE} tone="warning">
+              {reloadNoticeMessage(reloadNotice)}
+            </Notice>
+          </div>
+        )}
         {narrow && startup.kind === "install-failed" && (
           <Notice density="compact" isAlert title={INSTALL_FAILED_TITLE} tone="danger">
             {INSTALL_FAILED_MESSAGE}

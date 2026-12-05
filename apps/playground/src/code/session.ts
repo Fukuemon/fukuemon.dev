@@ -14,10 +14,16 @@ import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-run
 
 import type { LoadFailed, ProjectLoad } from "../project/project";
 import { type Sample, storageScopeOf } from "../project/samples";
-import { type Workspace, type WorkspaceLoad, createWorkspace } from "../workspace/workspace";
+import {
+  type Workspace,
+  type WorkspaceLoad,
+  createWorkspace,
+  workspaceKey,
+} from "../workspace/workspace";
 import { type LogTerminal, createLogTerminal } from "./log-terminal";
 import { SQL_PANE_QUERY, projectName } from "./messages";
 import { type NodeRecord, type SaveRead, createRecordSaver, readSavedRecord } from "./record-saver";
+import { watchReloadMark } from "./reload-mark";
 import { RESTART_READ, SAVE_READ, isExcludedFromSave, filesForRestart } from "./save-rules";
 import { createStore } from "./store";
 
@@ -38,6 +44,9 @@ export type Startup =
   | { kind: "install-failed" }
   | { kind: "waiting-run" }
   | { kind: "started" };
+
+/** 読み込み直しの知らせの本文の出し分け。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
+export type ReloadNotice = "restored" | "missing";
 
 /** DB を使うプロジェクトのときだけ、訪問者のプロセスに DB の接続先を渡す。 */
 const bootOptions = (project: NodeProject, files: Readonly<Record<string, string>>): BootOptions =>
@@ -92,6 +101,11 @@ export type NodeSession = {
   versionChanged: Store<boolean>;
   /** 起動のコマンドを起動できなかったときは true である。次に実行を始めたときと、起動し直したときに false に戻る。自動の実行と、実行のボタンの両方で立つ。 */
   commandFailed: Store<boolean>;
+  /**
+   * 開く前にタブが落とされて読み込み直されたときの知らせ。restored は保存したファイルが残っていたとき、missing は残っていなかったか読めなかったときである。
+   * 読み込み直していないときと、「実行」か「実行環境を起動し直す」を押した後は undefined である（apps/playground/adr/0015-memory-reload-notice.md）。
+   */
+  reloadNotice: Store<ReloadNotice | undefined>;
   /** 起動し直すか、初期の状態に戻している間は true である。 */
   busy: Store<boolean>;
   /** 今の実行環境の起動の進み。実行のボタンは、waiting-run か started のときだけ押せる。訪問者がログで打った npm install は、この値を変えない。 */
@@ -120,6 +134,8 @@ export type NodeSessionOptions = {
   embedId?: string;
   /** 記事から開いていないページのサンプル。ヘッダの名前に使う。 */
   sample?: Sample;
+  /** 開く前に、タブが落とされて読み込み直されたか。iOS と iPadOS の外では false である。 */
+  reloaded?: boolean;
   boot?: (options: BootOptions) => Promise<NodeRuntime>;
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
   bridge?: RuntimeBridge;
@@ -151,6 +167,7 @@ export function createNodeSession({
   storage,
   embedId,
   sample,
+  reloaded = false,
   boot = bootNodeRuntime,
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
@@ -170,6 +187,10 @@ export function createNodeSession({
   // 記事から開いていないページ（デフォルトのプロジェクト）では、記事の初期ファイルが変わったとは出さない
   const versionChanged = createStore(
     record !== undefined && embedId !== undefined && record.version !== project.version,
+  );
+  // 本文は開いたときに読んだレコードで決める。hasSaved は保存のたびに変わるので使わない
+  const reloadNotice = createStore<ReloadNotice | undefined>(
+    reloaded ? (record !== undefined ? "restored" : "missing") : undefined,
   );
   const busy = createStore(false);
   const startup = createStore<Startup>({ kind: "installing", autoStart: record === undefined });
@@ -514,6 +535,7 @@ export function createNodeSession({
     }),
     hasSaved: recordSaver.hasSaved,
     versionChanged,
+    reloadNotice,
     busy,
     startup,
     commandFailed,
@@ -529,6 +551,7 @@ export function createNodeSession({
       current.requestSave();
     },
     run: async () => {
+      reloadNotice.set(undefined);
       // 起動の途中に押したときは、起動を待ってから実行する
       await runtimeStore.getSnapshot();
       const instance = current;
@@ -540,7 +563,10 @@ export function createNodeSession({
       if ((await instance.install) !== 0) return;
       await queueCommands(instance, runtime);
     },
-    restart: () => relaunch(readWorkdir, false),
+    restart: () => {
+      reloadNotice.set(undefined);
+      return relaunch(readWorkdir, false);
+    },
     reset: () => relaunch(toInitialState, true, clearSaved),
   };
 }
@@ -556,14 +582,20 @@ export function createNodeSessionOpener(
   openWorkspace: (scope: string | undefined) => Workspace<NodeRecord> = (scope) =>
     createWorkspace("node", scope),
   create: (options: NodeSessionOptions) => NodeSession = createNodeSession,
+  detectReload: (workspaceKey: string) => boolean = watchReloadMark,
 ) {
   const opened = new WeakMap<Promise<ProjectLoad<"node">>, Promise<NodeSessionLoad>>();
+  const reloadedByKey = new Map<string, boolean>();
   // 形に合わない埋め込みの ID と知らない `sample` では、プロジェクトを開けないので、IndexedDB も読まない
   const readSaved = (search: string) => {
     const target = storageScopeOf(search);
     if (target === undefined) return undefined;
     const storage = openWorkspace(target.scope);
-    return { storage, saved: storage.load() };
+    // constraint: 印は保存のキーごとに 1 度だけ読む。2 度目は、このページが置いた印を読んでしまう
+    const key = workspaceKey("node", target.scope);
+    const reloaded = reloadedByKey.get(key) ?? detectReload(key);
+    reloadedByKey.set(key, reloaded);
+    return { storage, saved: storage.load(), reloaded };
   };
   const open = async (
     load: Promise<ProjectLoad<"node">>,
@@ -581,6 +613,7 @@ export function createNodeSessionOpener(
         storage: early.storage,
         embedId: result.embedId,
         ...(result.sample && { sample: result.sample }),
+        reloaded: early.reloaded,
       }),
     };
   };

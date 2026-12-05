@@ -22,6 +22,7 @@ const fakeSession = () =>
     bootFailed: createStore(false),
     hasSaved: createStore(false),
     versionChanged: createStore(false),
+    reloadNotice: createStore(undefined),
     commandFailed: createStore(false),
     busy: createStore(false),
     startup: createStore<Startup>({ kind: "started" }),

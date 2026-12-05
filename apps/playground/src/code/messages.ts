@@ -102,6 +102,12 @@ export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 export const INSTALL_FAILED_MESSAGE =
   "ログの出力を確かめ、ファイルを直してから「実行環境を起動し直す」を押してください。";
 
+export const RELOAD_NOTICE_TITLE = "メモリが足りなくなり、ページを読み込み直しました";
+
+/** 読み込み直しの知らせの本文。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
+export const reloadNoticeMessage = (notice: "restored" | "missing") =>
+  `${notice === "restored" ? "保存したファイルを開き直しました。" : "保存したファイルは残っていませんでした。"}node_modules、ログの出力、動いていたサーバーは消えました。作ったプロジェクトのフォルダで npm install を実行し直してください。`;
+
 export const WAITING_RUN_TITLE = "実行を押すと、開発サーバーを起動します";
 
 export const WAITING_RUN_MESSAGE = "依存のインストールは終わりました。";
