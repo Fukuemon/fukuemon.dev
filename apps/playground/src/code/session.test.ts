@@ -1885,6 +1885,66 @@ describe("createNodeSessionOpener", () => {
     }).toStrictEqual({ keys: ["node:c/e", "node:d/f"], reloaded: [true, true, false] });
   });
 
+  it.each([
+    [
+      "取得",
+      () => {
+        throw new Error("SecurityError");
+      },
+    ],
+    [
+      "書き込み",
+      () =>
+        ({
+          getItem: () => "1",
+          setItem: () => {
+            throw new Error("QuotaExceededError");
+          },
+          removeItem: () => undefined,
+        }) as unknown as Storage,
+    ],
+  ] as const)(
+    "sessionStorage の%sが失敗しても、知らせを出さずに起動し、端末の入力をシェルへ送る",
+    async (_, storage) => {
+      const runtimes: Fake[] = [];
+      const boot = vi.fn(async ({ files }: BootOptions) => {
+        const fake = fakeRuntime(files, 0);
+        runtimes.push(fake);
+        return fake.runtime;
+      });
+      const open = createNodeSessionOpener(
+        () => opened("c/e"),
+        () => fakeWorkspace().workspace,
+        (options) =>
+          createNodeSession({
+            ...options,
+            boot,
+            createDatabase: fakeDatabases().createDatabase,
+            bridge: fakeBridge().bridge,
+          }),
+        (key) =>
+          watchReloadMark(key, {
+            device: () => ({
+              userAgent: "iPhone",
+              maxTouchPoints: 5,
+              vendor: "Apple Computer, Inc.",
+            }),
+            storage,
+            events: new EventTarget(),
+          }),
+      );
+      const load = await open("?project=c/e");
+      if (load.kind !== "opened") throw new Error("開けていない");
+      const { session } = load;
+      await settle(session);
+      const result = await session.runtime.getSnapshot();
+      if (result.kind !== "running") throw new Error("起動していない");
+      result.log.write("ls\r");
+      expect(session.reloadNotice.getSnapshot()).toBeUndefined();
+      expect(runtimes.at(-1)?.handles[0]?.write).toHaveBeenCalledWith("ls\r");
+    },
+  );
+
   it("sessionStorage を使えないときは、読み込み直しとせずに NodeSession を作る", async () => {
     const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
     const open = createNodeSessionOpener(

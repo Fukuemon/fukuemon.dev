@@ -58,6 +58,21 @@ describe("watchReloadMark", () => {
     expect(watchReloadMark(A, fakePage(() => storage).env)).toBe(true);
   });
 
+  it("読み込み直したページがまた pagehide を通らずに終わったときも、読み込み直しとする", () => {
+    const { storage } = fakeStorage();
+    const opened = [1, 2, 3].map(() => watchReloadMark(A, fakePage(() => storage).env));
+    expect(opened).toStrictEqual([false, true, true]);
+  });
+
+  it("2 枠のうち一方の pagehide では、その枠の印だけを消す", () => {
+    const { storage, values } = fakeStorage();
+    const pageA = fakePage(() => storage);
+    watchReloadMark(A, pageA.env);
+    watchReloadMark(B, fakePage(() => storage).env);
+    pageA.hide();
+    expect([...values.keys()]).toStrictEqual([reloadMarkName(B)]);
+  });
+
   it("訪問者が読み込み直したとき（pagehide を通ったとき）は、読み込み直しとしない", () => {
     const { storage } = fakeStorage();
     const first = fakePage(() => storage);
