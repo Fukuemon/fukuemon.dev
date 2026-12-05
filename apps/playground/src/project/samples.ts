@@ -416,10 +416,15 @@ export function App() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // 後始末の後に返った古い一覧は、画面に反映しない
+    let ignore = false;
     fetchNotes()
-      .then(setNotes)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+      .then((data) => !ignore && setNotes(data))
+      .catch((e) => !ignore && setError(e.message))
+      .finally(() => !ignore && setLoading(false));
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   async function add(text) {
@@ -445,7 +450,7 @@ export function App() {
   return (
     <main>
       <h1>メモ帳</h1>
-      <NoteForm onAdd={add} />
+      <NoteForm onAdd={add} disabled={loading} />
       {error && <p role="alert">{error}</p>}
       {loading ? <p>読み込み中…</p> : <NoteList notes={notes} onDelete={remove} />}
     </main>
@@ -455,13 +460,14 @@ export function App() {
 
 const REACT_HONO_FORM = `import { useState } from "react";
 
-export function NoteForm({ onAdd }) {
+// 一覧を読み込む間は、追加した結果が読み込んだ一覧で消えないように、disabled で追加を止める
+export function NoteForm({ onAdd, disabled }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
 
   async function submit(event) {
     event.preventDefault();
-    if (text.trim() === "") return;
+    if (disabled || sending || text.trim() === "") return;
     setSending(true);
     await onAdd(text);
     setText("");
@@ -477,7 +483,7 @@ export function NoteForm({ onAdd }) {
         placeholder="メモを書く"
         style={{ flex: 1 }}
       />
-      <button type="submit" disabled={sending}>
+      <button type="submit" disabled={disabled || sending}>
         追加
       </button>
     </form>

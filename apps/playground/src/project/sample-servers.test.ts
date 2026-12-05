@@ -74,7 +74,9 @@ describe("Hono のサンプルの本の API", () => {
     const created = await books.request("/", json({ title: " 新しい本 ", author: "田中" }));
     expect(created.status).toBe(201);
     expect(await created.json()).toStrictEqual({ id: 4, title: "新しい本", author: "田中" });
-    expect(await (await books.request("/")).json()).toHaveLength(4);
+    const all = await (await books.request("/")).json();
+    expect(all).toHaveLength(4);
+    expect(all).toContainEqual({ id: 4, title: "新しい本", author: "田中" });
   });
 
   it("title が無い POST は、400 を返して足さない", async () => {
@@ -92,13 +94,16 @@ describe("React と Hono のサンプルのメモの API", () => {
 
   it("初期の 3 件を返し、追加と削除を一覧に反映する", async () => {
     const app = await load();
-    expect(await (await app.request("/api/notes")).json()).toHaveLength(3);
+    const list = async () => (await app.request("/api/notes")).json();
+    const initial = await list();
+    expect(initial).toHaveLength(3);
     const created = await app.request("/api/notes", json({ text: "テストのメモ" }));
     expect(created.status).toBe(201);
     expect(await created.json()).toStrictEqual({ id: 4, text: "テストのメモ" });
+    expect(await list()).toStrictEqual([...initial, { id: 4, text: "テストのメモ" }]);
     const removed = await app.request("/api/notes/4", { method: "DELETE" });
     expect(removed.status).toBe(204);
-    expect(await (await app.request("/api/notes")).json()).toHaveLength(3);
+    expect(await list()).toStrictEqual(initial);
   });
 
   it("空のメモは 400、無いメモの削除は 404 を返す", async () => {
