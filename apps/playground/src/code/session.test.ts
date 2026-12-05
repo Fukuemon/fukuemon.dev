@@ -2223,6 +2223,7 @@ describe("install の前の注意", () => {
     });
     const fixture = setup({ kind: "empty" }, { installWarning });
     await settle(fixture.session);
+    expect(fixture.session.installWarning.shown.getSnapshot()).toBe(false);
     fixture.session.installWarning.read(await fixture.log(), "npm i\r");
     expect(fixture.session.installWarning.shown.getSnapshot()).toBe(true);
     return fixture.session;
