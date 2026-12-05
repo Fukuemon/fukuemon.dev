@@ -89,6 +89,9 @@
     },
     "実行環境を起動し直す": {
       "data-go": "01-booting.html"
+    },
+    "プロジェクトの名前": {
+      "data-go": "38-sample-menu.html"
     }
   },
   "04-save-help": {
@@ -327,6 +330,9 @@
     },
     "ファイルを選ぶ": {
       "data-go": "15-mobile-files.html"
+    },
+    "プロジェクトの名前": {
+      "data-go": "39-mobile-sample-menu.html"
     }
   },
   "15-mobile-files": {
@@ -891,6 +897,45 @@
     },
     "一覧のテーブルの名前": {
       "data-testid": "playground-code-table-name-{テーブルの名前}"
+    }
+  },
+  "38-sample-menu": {
+    "プロジェクトの名前": {
+      "data-go": "03-ready.html"
+    },
+    "サンプルのメニューの覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1",
+      "data-escape": ""
+    },
+    "サンプルのメニューの項目": {
+      "data-go": "40-sample-switch-confirm.html"
+    }
+  },
+  "39-mobile-sample-menu": {
+    "プロジェクトの名前": {
+      "data-go": "14-mobile-editor.html"
+    },
+    "サンプルのメニューの覆い": {
+      "data-go": "14-mobile-editor.html",
+      "tabindex": "-1",
+      "data-escape": ""
+    },
+    "サンプルのメニューの項目": {
+      "data-go": "40-sample-switch-confirm.html"
+    }
+  },
+  "40-sample-switch-confirm": {
+    "覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "03-ready.html",
+      "data-escape": ""
+    },
+    "ダイアログの切り替える": {
+      "data-go": "01-booting.html"
     }
   }
 }
