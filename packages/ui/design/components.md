@@ -463,7 +463,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 触る端末（`pointer: coarse`）だけで出す。マウスで操作する端末は、キーボードの全てのキーを打てるためである。
   - 1 行に並べ、収まらないキーは行を横に送って出す。「選択」と「貼り付け」を左端に置く。
   - キーは、枠線を引かず、`surface-pane` の行の上に `surface-pane-subtle` で塗った、角丸 `rounded-control-compact` のボタンにする。
-  - 修飾のキーを押した後は、背景を `primary-surface` にし、文字を太くし、`aria-pressed` で押した状態を伝える（`STATE-NOT-COLOR-ONLY`）。修飾のキーは重ねて押せる。
+  - 修飾のキーを押した後は、背景を `primary-surface` にし、字の下に下線を引き、`aria-pressed` で押した状態を伝える（`STATE-NOT-COLOR-ONLY`）。修飾のキーは重ねて押せる。
 - 密度: キーは高さと幅を 44px 以上、文字 13px の等幅にする（apps/playground の ADR-0009）。
 - 内容の制約: キーを押した結果の文字の列と、修飾のキーと組む文字は、呼ぶ側が決める。修飾のキーは、次の 1 つの入力と組んだら、呼ぶ側が外す。
 - キーボード: キーは Tab のキーで移り、Enter と Space で押す。押しても、フォーカスを端末の入力欄に残す。指で押したときにフォーカスが移ると、スマホのキーボードが閉じるためである。
