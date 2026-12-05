@@ -52,9 +52,8 @@ export function LogTerminalView({
 }: {
   log: LogTerminal;
   theme: VsCodeTheme;
-  /** 端末に送る全ての入力（キーボード、補助のキーの行、貼り付け）を、送る前に受ける。 */ onInput?: (
-    data: string,
-  ) => void;
+  /** 端末に送る全ての入力（キーボード、補助のキーの行、貼り付け）を、送る前に受ける。 */
+  onInput?: (data: string) => void;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
