@@ -3,12 +3,17 @@ import { describe, expect, it } from "vitest";
 
 import { nodeDefaultProject } from "../project/defaults";
 import { RESET_DIALOG_TEST_IDS } from "./messages";
-import type { NodeSession, Startup } from "./session";
+import type { NodeSession, ReloadNotice, Startup } from "./session";
 import { createStore } from "./store";
 import { Toolbar } from "./Toolbar";
 
-const fakeSession = ({ hasSaved = false, bootFailed = false } = {}) =>
+const fakeSession = ({
+  hasSaved = false,
+  bootFailed = false,
+  reloadNotice = undefined as ReloadNotice | undefined,
+} = {}) =>
   ({
+    reloadNotice: createStore(reloadNotice),
     project: nodeDefaultProject,
     projectName: "todo-app",
     canSave: true,
@@ -77,4 +82,27 @@ describe("Toolbar", () => {
     );
     expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
   });
+
+  it.each([
+    ["restored", "保存したファイルを開き直しました。"],
+    ["missing", "保存したファイルは残っていませんでした。"],
+  ] as const)(
+    "読み込み直したときは、ヘッダの下に警告の色の知らせを出す（%s）",
+    (reloadNotice, opening) => {
+      const markup = renderToStaticMarkup(
+        <Toolbar embedded={false} narrow session={fakeSession({ reloadNotice })} />,
+      );
+      expect({
+        testIds: testIds(markup).slice(-1),
+        title: markup.includes("メモリが足りなくなり、ページを読み込み直しました"),
+        message: markup.includes(opening),
+        warning: markup.includes("border-warning"),
+      }).toStrictEqual({
+        testIds: ["playground-code-reload-notice"],
+        title: true,
+        message: true,
+        warning: true,
+      });
+    },
+  );
 });
