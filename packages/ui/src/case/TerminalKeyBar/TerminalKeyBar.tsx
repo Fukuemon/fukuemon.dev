@@ -133,7 +133,9 @@ export function TerminalKeyBar({
             aria-pressed={modifiers[modifier]}
             className={clsx(
               keyClassName,
-              modifiers[modifier] ? "bg-primary-surface font-semibold" : "bg-surface-pane-subtle",
+              modifiers[modifier]
+                ? "bg-primary-surface underline decoration-2 underline-offset-4"
+                : "bg-surface-pane-subtle",
             )}
             data-testid={testIds?.[modifier]}
             key={modifier}
