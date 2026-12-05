@@ -27,6 +27,7 @@ import {
 import type { NodeRecord } from "./record-saver";
 import { SQL_PANE_QUERY } from "./messages";
 import { SAVE_LIMIT } from "./save-rules";
+import { watchReloadMark } from "./reload-mark";
 
 const project: NodeProject = {
   ...nodeDefaultProject,
@@ -192,7 +193,8 @@ function setup(
   {
     installExit = 0 as InstallExit,
     database = false,
-  }: { installExit?: InstallExit; database?: boolean } = {},
+    reloaded = false,
+  }: { installExit?: InstallExit; database?: boolean; reloaded?: boolean } = {},
 ) {
   const runtimes: Fake[] = [];
   const booted: BootOptions["files"][] = [];
@@ -213,6 +215,7 @@ function setup(
     saved,
     storage: workspace,
     embedId: "oauth/demo",
+    reloaded,
     boot,
     createDatabase: databases.createDatabase,
     bridge,
@@ -1821,9 +1824,89 @@ describe("startup", () => {
   });
 });
 
+describe("読み込み直しの知らせ", () => {
+  it("読み込み直していないときは、知らせを出さない", async () => {
+    const { session } = setup({ kind: "saved", record: savedRecord });
+    await settle(session);
+    expect(session.reloadNotice.getSnapshot()).toBeUndefined();
+  });
+
+  it.each([
+    ["保存したファイルが残っていたとき", { kind: "saved", record: savedRecord }, "restored"],
+    ["保存したファイルが何も残っていなかったとき", { kind: "empty" }, "missing"],
+    ["IndexedDB を読めなかったとき", { kind: "unavailable" }, "missing"],
+  ] as const)("読み込み直した後、%s は %s の本文にする", async (_, saved, expected) => {
+    const { session } = setup(saved, { reloaded: true });
+    await settle(session);
+    expect(session.reloadNotice.getSnapshot()).toBe(expected);
+  });
+
+  it("「初期の状態に戻す」では、知らせを消さない", async () => {
+    const { session } = setup({ kind: "saved", record: savedRecord }, { reloaded: true });
+    await settle(session);
+    await session.reset();
+    expect(session.reloadNotice.getSnapshot()).toBe("restored");
+  });
+
+  it("「実行」を押すと、知らせを消す", async () => {
+    const { session } = setup({ kind: "saved", record: savedRecord }, { reloaded: true });
+    await settle(session);
+    await session.run();
+    expect(session.reloadNotice.getSnapshot()).toBeUndefined();
+  });
+
+  it("「実行環境を起動し直す」を押すと、知らせを消す", async () => {
+    const { session } = setup({ kind: "saved", record: savedRecord }, { reloaded: true });
+    await settle(session);
+    await session.restart();
+    expect(session.reloadNotice.getSnapshot()).toBeUndefined();
+  });
+});
+
 describe("createNodeSessionOpener", () => {
   const opened = (embedId?: string) =>
     Promise.resolve<ProjectLoad<"node">>({ kind: "opened", project, embedId });
+
+  it("保存のキーごとに読み込み直しを 1 度だけ見分け、結果を NodeSession に渡す", async () => {
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const detectReload = vi.fn((key: string) => key === "node:c/e");
+    const open = createNodeSessionOpener(
+      (search) => opened(new URLSearchParams(search).get("project") ?? undefined),
+      () => fakeWorkspace().workspace,
+      create,
+      detectReload,
+    );
+    await open("?project=c/e");
+    await open("?project=c/e");
+    await open("?project=d/f");
+    expect({
+      keys: detectReload.mock.calls.map(([key]) => key),
+      reloaded: create.mock.calls.map(([options]) => options.reloaded),
+    }).toStrictEqual({ keys: ["node:c/e", "node:d/f"], reloaded: [true, true, false] });
+  });
+
+  it("sessionStorage を使えないときは、読み込み直しとせずに NodeSession を作る", async () => {
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const open = createNodeSessionOpener(
+      () => opened("c/e"),
+      () => fakeWorkspace().workspace,
+      create,
+      (key) =>
+        watchReloadMark(key, {
+          device: () => ({
+            userAgent: "iPhone",
+            maxTouchPoints: 5,
+            vendor: "Apple Computer, Inc.",
+          }),
+          storage: () => {
+            throw new Error("SecurityError");
+          },
+          events: new EventTarget(),
+        }),
+    );
+    expect((await open("?project=c/e")).kind).toBe("opened");
+    expect(create.mock.calls[0]?.[0].reloaded).toBe(false);
+  });
 
   it("埋め込みの ID の保存先を開き、同じ埋め込みの ID には同じ Promise を返す", async () => {
     const load = opened("c/e");
