@@ -34,7 +34,7 @@
 | 画面を、記事に埋め込んでいない。                                                                                                                                          |                                                               |                                                               |
 | 幅が 768px 以上で、記事に埋め込んでいない。                                                                                                                               |                                                               |                                                               |
 | `runtimes` で `sql` を選んでいる。                                                                                                                                        |                                                               |                                                               |
-| 幅 768px 以上では、`sql` だけを選んでいるか、「テーブルの一覧の開閉」で開いている。幅 768px 未満では、「SQL の切り替え」で「テーブル」を選んでいる。                      |                                                               |                                                               |
+| 幅 768px 以上では、`sql` だけを選んでいるか、「テーブルの一覧の開閉」で開いている。幅 768px 未満では、「SQL の切り替え」か「SQL のペイン」で「テーブル」を選んでいる。    |                                                               |                                                               |
 | `runtimes` で `sql` とほかの実行環境を一緒に選んでいる。                                                                                                                  |                                                               |                                                               |
 | 幅が 768px 以上である。                                                                                                                                                   |                                                               |                                                               |
 | 高さが 500px 以上である。                                                                                                                                                 | 配置（`useLayoutMode`）が `short` でない                      |                                                               |
@@ -111,6 +111,7 @@
 | 閉じる                             | `playground-code-file-drawer-close`    |
 | ターミナルの切り替え               | `playground-code-terminal-switch`      |
 | SQL の切り替え                     | `playground-code-sql-switch`           |
+| SQL のペイン                       | `playground-code-sql-tabs`             |
 | テーブルの一覧                     | `playground-code-tables`               |
 | テーブルの一覧の開閉               | `playground-code-tables-toggle`        |
 | 補助のキーの行                     | `playground-code-terminal-keys`        |

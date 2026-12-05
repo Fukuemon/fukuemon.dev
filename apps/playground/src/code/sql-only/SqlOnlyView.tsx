@@ -1,11 +1,11 @@
 import { type ActionMenuItem, Button, HelpButton, Notice, Tabs } from "@fukuemon/ui";
 import { Activity, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { ER_ICON, TABLE_ICON } from "../../layout/icons";
 import { useLayoutMode } from "../../layout/useLayoutMode";
 import type { EditorStates } from "../../code-editor/editor-states";
 import { ErDiagram } from "../../sql-console/ErDiagram";
 import { SqlConsole } from "../../sql-console/SqlConsole";
-import { SqlSwitch, type SqlSwitchItem } from "../../sql-console/SqlSwitch";
 import { TableList } from "../../sql-console/TableList";
 import { appendSelect, useOpenTables } from "../../sql-console/tables";
 import {
@@ -58,11 +58,16 @@ export function SqlOnlyView({
     session.databaseVersion.subscribe,
     session.databaseVersion.getSnapshot,
   );
-  const [switched, setSwitched] = useState<SqlSwitchItem>("result");
+  const [pane, setPane] = useState("input");
   const [panel, setPanel] = useState<"sql" | "er">("sql");
   const [openTables, toggleTable] = useOpenTables();
   const [editorStates] = useState<EditorStates>(() => new Map());
   const [resetFailed, setResetFailed] = useState(false);
+  const [seenResets, setSeenResets] = useState(resets);
+  if (resets !== seenResets) {
+    setSeenResets(resets);
+    setPane("input");
+  }
   const reset = useSqlReset({
     session,
     onReset: () => runRef.current?.focus(),
@@ -94,34 +99,14 @@ export function SqlOnlyView({
     </Button>
   );
 
-  const sqlConsole = (
-    <SqlConsole
-      actions={embedded && reset.visible && <div className="ml-auto">{resetButton(true)}</div>}
-      editorStates={editorStates}
-      shown={{ value: shown }}
-      onChange={session.setQuery}
-      onRun={session.execute}
-      progress={progressLabel(phase, running)}
-      resets={resets}
-      running={running}
-      runButtonRef={runRef}
-      fileName={session.fileName}
-      status={session.status}
-      stoppedHint={
-        nodeDatabase ? SQL_STOPPED_HINT : "次に実行すると、DB を初期の状態から作り直します。"
-      }
-      {...(nodeDatabase && { transactionHint: SQL_ONLY_TRANSACTION_HINT })}
-      value={query}
-    />
-  );
   const tableList = (
     <TableList
       heading={!narrow}
       onPick={(table) => {
         session.setQuery(appendSelect(session.query.getSnapshot(), table.identifier));
         if (!narrow) return;
-        setSwitched("result");
-        // 押したボタンは「結果」に替えると消えるので、足した文のある入力欄にフォーカスを移す
+        setPane("input");
+        // 押したボタンは「入力」に替えると隠れるので、足した文のある入力欄にフォーカスを移す
         requestAnimationFrame(() => {
           rootRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
         });
@@ -136,6 +121,44 @@ export function SqlOnlyView({
 
   const erDiagram = (
     <ErDiagram owner={session} read={session.readSchema} version={databaseVersion} />
+  );
+
+  // constraint: PaneTabs は選んでいないタブも描いたまま隠すので、テーブルの一覧と ER 図は選んだときだけ渡し、出している間だけ DB から読む
+  const sqlConsole = (
+    <SqlConsole
+      actions={embedded && reset.visible && <div className="ml-auto">{resetButton(true)}</div>}
+      editorStates={editorStates}
+      embedded={embedded}
+      shown={{ value: shown }}
+      onChange={session.setQuery}
+      onRun={session.execute}
+      panes={{
+        selected: pane,
+        onSelect: setPane,
+        extra: [
+          {
+            id: "tables",
+            label: "テーブル",
+            icon: TABLE_ICON,
+            content: pane === "tables" && (
+              <div className="flex min-h-0 flex-1 flex-col bg-surface-pane p-3">{tableList}</div>
+            ),
+          },
+          { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
+        ],
+      }}
+      progress={progressLabel(phase, running)}
+      resets={resets}
+      running={running}
+      runButtonRef={runRef}
+      fileName={session.fileName}
+      status={session.status}
+      stoppedHint={
+        nodeDatabase ? SQL_STOPPED_HINT : "次に実行すると、DB を初期の状態から作り直します。"
+      }
+      {...(nodeDatabase && { transactionHint: SQL_ONLY_TRANSACTION_HINT })}
+      value={query}
+    />
   );
 
   return (
@@ -155,7 +178,7 @@ export function SqlOnlyView({
               menuItem: {
                 id: "reset",
                 label: "初期の状態に戻す",
-                onSelect: () => reset.open(false),
+                onSelect: () => reset.open(true),
                 isDanger: true,
                 isDisabled: running,
                 testId: "playground-code-menu-reset",
@@ -188,13 +211,7 @@ export function SqlOnlyView({
         </Notice>
       )}
       {narrow ? (
-        <SqlSwitch
-          onSelect={setSwitched}
-          results={sqlConsole}
-          er={erDiagram}
-          selected={switched}
-          tables={tableList}
-        />
+        sqlConsole
       ) : (
         <div className="flex min-w-0 items-start gap-4">
           <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col bg-surface-pane p-2">
