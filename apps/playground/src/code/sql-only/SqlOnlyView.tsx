@@ -178,7 +178,7 @@ export function SqlOnlyView({
               menuItem: {
                 id: "reset",
                 label: "初期の状態に戻す",
-                onSelect: () => reset.open(false),
+                onSelect: () => reset.open(true),
                 isDanger: true,
                 isDisabled: running,
                 testId: "playground-code-menu-reset",
