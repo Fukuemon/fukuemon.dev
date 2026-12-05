@@ -784,5 +784,63 @@
     "ダイアログの移動する": {
       "data-go": "03-ready.html"
     }
+  },
+  "34-mobile-reload-notice": {
+    "下のタブのエディタ": {
+      "data-testid": "playground-code-mobile-tab-editor"
+    },
+    "下のタブのプレビュー": {
+      "data-testid": "playground-code-mobile-tab-preview",
+      "data-go": "18-mobile-preview.html"
+    },
+    "下のタブのターミナル": {
+      "data-testid": "playground-code-mobile-tab-terminal",
+      "data-go": "19-mobile-terminal.html"
+    },
+    "下のタブのSQL": {
+      "data-testid": "playground-code-mobile-tab-sql",
+      "data-go": "20-mobile-sql.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "ファイルを選ぶ": {
+      "data-go": "15-mobile-files.html"
+    }
+  },
+  "35-mobile-install-warning": {
+    "下のタブのエディタ": {
+      "data-testid": "playground-code-mobile-tab-editor",
+      "data-go": "14-mobile-editor.html"
+    },
+    "下のタブのプレビュー": {
+      "data-testid": "playground-code-mobile-tab-preview",
+      "data-go": "18-mobile-preview.html"
+    },
+    "下のタブのターミナル": {
+      "data-testid": "playground-code-mobile-tab-terminal"
+    },
+    "下のタブのSQL": {
+      "data-testid": "playground-code-mobile-tab-sql",
+      "data-go": "20-mobile-sql.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "コンソールの切り替え": {
+      "data-go": "27-mobile-console.html"
+    },
+    "ネットワークの切り替え": {
+      "data-go": "28-mobile-http.html"
+    },
+    "選択": {
+      "data-go": "30-mobile-terminal-text.html"
+    },
+    "貼り付け": {
+      "data-go": "31-mobile-terminal-paste-error.html"
+    },
+    "シェルの切り替え": {
+      "data-go": "29-mobile-terminal-keys.html"
+    }
   }
 }

@@ -41,6 +41,12 @@
 | 訪問者の端末が、指で触る端末である。                                                                                                                                      | CSS のメディア特性 `pointer: coarse` が当てはまる             | `packages/ui/src/case/TerminalKeyBar/TerminalKeyBar.test.tsx` |
 | 訪問者のブラウザが、クリップボードの文字を読める。                                                                                                                        | `navigator.clipboard.readText` がある                         | `packages/ui/src/case/TerminalKeyBar/TerminalKeyBar.test.tsx` |
 | プロジェクトのサーバーが待ち受けている。                                                                                                                                  | 実行環境の待ち受けたポートの一覧（`runtime.ports`）が空でない |                                                               |
+| 端末が iOS か iPadOS である。                                                                                                                                             | `@fukuemon/ui` の `isAppleTouchDevice` が true                |                                                               |
+| ページを開いたときに、読み込み直しを見分ける印が残っていた。                                                                                                              | sessionStorage の、訪問者のファイルの保存のキーごとの印       |                                                               |
+| ページを開いた後に、「実行」も「実行環境を起動し直す」も押していない。                                                                                                    |                                                               |                                                               |
+| このページのログの端末で、訪問者が install のコマンドの行を打って Enter を押した。                                                                                        |                                                               |                                                               |
+| このタブで、install の前の注意をまだ出していない。                                                                                                                        | sessionStorage の印。使えないときはページのメモリ             |                                                               |
+| Enter を押した後に、「実行」も「実行環境を起動し直す」も押していない。                                                                                                    |                                                               |                                                               |
 
 ## 要素の testid
 
@@ -61,6 +67,8 @@
 | パネルのタブ                       | `playground-code-panel-tabs`           |
 | 実行環境を起動し直す               | `playground-code-restart`              |
 | ログ                               | `playground-code-log`                  |
+| install の前の注意                 | `playground-code-install-warning`      |
+| 読み込み直しの知らせ               | `playground-code-reload-notice`        |
 | 再読み込み                         | `playground-code-reload`               |
 | URL の入力欄                       | `playground-code-url`                  |
 | 別のタブで開く                     | `playground-code-open-tab`             |
