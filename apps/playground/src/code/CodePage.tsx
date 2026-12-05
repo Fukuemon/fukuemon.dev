@@ -517,6 +517,7 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
             session={load.session}
             title={!embedded && (mode === "wide" ? title : srTitle)}
             projectName={load.projectName}
+            sample={load.sample}
             nodeDatabase={load.nodeDatabase}
           />
         </CodeMain>

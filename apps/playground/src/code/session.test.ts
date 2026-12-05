@@ -442,6 +442,19 @@ describe("起動", () => {
     expect(session.versionChanged.getSnapshot()).toBe(true);
   });
 
+  it("サンプルを開くと、開いたサンプルを session.sample に持つ", async () => {
+    const { workspace } = fakeWorkspace();
+    const session = createNodeSession({
+      project,
+      saved: { kind: "empty" },
+      storage: workspace,
+      sample: nodeHttpSample,
+      boot: async ({ files }) => fakeRuntime(files, 0).runtime,
+    });
+    await settle(session);
+    expect(session.sample).toBe(nodeHttpSample);
+  });
+
   it("記事から開いていないプロジェクトでは、保存したバージョンが違っても versionChanged を true にしない", async () => {
     const { workspace } = fakeWorkspace();
     const session = createNodeSession({
@@ -2199,5 +2212,144 @@ describe("ログの端末", () => {
     const sizes = (handle?: FakeHandle) => handle && vi.mocked(handle.resize).mock.calls;
     const size = [[{ cols: 80, rows: 24 }]];
     expect({ shell: sizes(shell), auth: sizes(auth) }).toStrictEqual({ shell: size, auth: size });
+  });
+});
+
+describe("保存を待つ変更", () => {
+  /** 次の保存の書き込みを止める。返す関数で終わらせる。 */
+  const holdSave = (workspace: ReturnType<typeof fakeWorkspace>["workspace"]) => {
+    let release: () => void = () => undefined;
+    workspace.save.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    return () => release();
+  };
+
+  it("訪問者が変えると立て、その変更の保存が通ると戻す", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    const changed = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({ changed, saved: session.savePending.getSnapshot() }).toStrictEqual({
+      changed: true,
+      saved: false,
+    });
+  });
+
+  it("再訪で、訪問者が操作する前に npm install が書いたファイルでは立てない", async () => {
+    const { session, saves, latest } = setup({ kind: "saved", record: savedRecord });
+    await settle(session);
+    latest().change("package-lock.json", "{}");
+    const changed = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({ changed, saves: saves.length }).toStrictEqual({ changed: false, saves: 1 });
+  });
+
+  it("書き込みの途中は立てたままにする", async () => {
+    const { session, workspace, visitor, latest } = setup();
+    await settle(session);
+    const release = holdSave(workspace);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const writing = session.savePending.getSnapshot();
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect({ writing, saved: session.savePending.getSnapshot() }).toStrictEqual({
+      writing: true,
+      saved: false,
+    });
+  });
+
+  it("同じ中身の書き込みの途中に読み直しても、その書き込みが通るまで立てたままにする", async () => {
+    const { session, workspace, visitor, latest } = setup();
+    await settle(session);
+    const release = holdSave(workspace);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    latest().change("index.js", "c");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const reread = session.savePending.getSnapshot();
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect({ reread, saved: session.savePending.getSnapshot() }).toStrictEqual({
+      reread: true,
+      saved: false,
+    });
+  });
+
+  it("読み込みの途中に来た変更は、前の読み込みの保存が通っても立てたままにする", async () => {
+    const { session, workspace, visitor, latest } = setup();
+    await settle(session);
+    const fake = latest();
+    let finishRead: () => void = () => undefined;
+    fake.readAll.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (finishRead = resolve));
+      return [{ path: "index.js", kind: "file", size: 3, text: "old" }];
+    });
+    const release = holdSave(workspace);
+    await (await visitor()).files.write("index.js", "c");
+    fake.change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    fake.change("index.js", "d");
+    finishRead();
+    await vi.advanceTimersByTimeAsync(0);
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    const firstSaved = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({ firstSaved, saved: session.savePending.getSnapshot() }).toStrictEqual({
+      firstSaved: true,
+      saved: false,
+    });
+  });
+
+  it("保存のために作業ディレクトリを読めなかったときは、立てたままにする", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    latest().readAll.mockRejectedValueOnce(new Error("読めない"));
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(session.savePending.getSnapshot()).toBe(true);
+  });
+
+  it("IndexedDB を読めないページでは、書き込みを終えても立てたままにする", async () => {
+    const { session, visitor, latest } = setup({ kind: "unavailable" });
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(session.savePending.getSnapshot()).toBe(true);
+  });
+
+  it("起動する前に替えた SQL でも立てる", async () => {
+    const { session } = setup({ kind: "empty" }, { database: true });
+    session.setSqlQuery("SELECT 2;");
+    expect(session.savePending.getSnapshot()).toBe(true);
+  });
+
+  it("保存の時が来る前に起動し直しても、起動し直す前の読み込みを保存したら戻す", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("初期の状態に戻すと戻し、戻した後の npm install のファイルでは立てない", async () => {
+    const { session, visitor, latest } = setup({ kind: "unavailable" });
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await session.reset();
+    await settle(session);
+    latest().change("package-lock.json", "{}");
+    expect(session.savePending.getSnapshot()).toBe(false);
   });
 });

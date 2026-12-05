@@ -4,9 +4,10 @@ import { fn } from "storybook/test";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
+import { ActionMenu } from "./ActionMenu";
 import * as stories from "./ActionMenu.stories";
 
-const { Closed, Compact } = composeStories(stories);
+const { Closed, Compact, TextButton } = composeStories(stories);
 
 describe("ActionMenu", () => {
   it("開くと最初の項目へフォーカスを移し、上下の矢印のキーで項目の間を回る", async () => {
@@ -103,6 +104,56 @@ describe("ActionMenu", () => {
       }
     },
   );
+  it("buttonText を渡すと、開くボタンの名前は見える文字になる", () => {
+    render(<TextButton />);
+    expect(screen.getByRole("button", { name: "Node の HTTP サーバー" })).toBeVisible();
+  });
+
+  it("buttonText を渡しても、メニューの名前は label になる", async () => {
+    render(<TextButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Node の HTTP サーバー" }));
+    expect(screen.getByRole("menu")).toHaveAccessibleName("サンプルを切り替える");
+  });
+
+  it("isChecked を渡した項目は menuitemradio になり、aria-checked が isChecked の値になる", async () => {
+    render(<TextButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Node の HTTP サーバー" }));
+    const checked = screen
+      .getAllByRole("menuitemradio")
+      .map((item) => [item.textContent, item.getAttribute("aria-checked")]);
+    expect(checked).toStrictEqual([
+      ["React（Vite）", "false"],
+      ["React と Hono", "false"],
+      ["Hono", "false"],
+      ["Node の HTTP サーバー", "true"],
+      ["PostgreSQL", "false"],
+    ]);
+  });
+
+  it("align を start にすると、メニューの左端をボタンの左端にそろえる", async () => {
+    render(<TextButton />);
+    const button = screen.getByRole("button", { name: "Node の HTTP サーバー" });
+    await userEvent.click(button);
+    expect(screen.getByRole("menu").getBoundingClientRect().left).toBe(
+      button.getBoundingClientRect().left,
+    );
+  });
+
+  it("文字のボタンは、幅が足りないと文字を省略し、ボタンを親の幅に収める", () => {
+    render(
+      <div className="flex w-32">
+        <ActionMenu
+          buttonText="Node の HTTP サーバー"
+          density="compact"
+          items={[]}
+          label="サンプルを切り替える"
+        />
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Node の HTTP サーバー" });
+    expect(button.getBoundingClientRect().width).toBeLessThanOrEqual(128);
+  });
+
   it("押せない項目は、Enter で選んでも onSelect を呼ばず、メニューを閉じない", async () => {
     const onSelect = fn();
     render(
