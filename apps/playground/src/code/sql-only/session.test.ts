@@ -448,3 +448,140 @@ describe("createSessionOpener", () => {
     );
   });
 });
+
+describe("切り替えの確認に使う印", () => {
+  /** 実行のたびに、書き込みの SQL なら次に振るトランザクション ID を進める DB。 */
+  const writableDatabase = () => {
+    let next = 10;
+    return fakeDatabase(async (sql) => {
+      if (sql.includes("pg_current_snapshot")) {
+        return { results: [{ ...emptyResult, rows: [[String(next), false]] }], ms: 0 };
+      }
+      if (/^(insert|update|delete|create|drop)/i.test(sql)) next++;
+      return response;
+    });
+  };
+  const emptyResult = {
+    fields: [],
+    fieldTypes: [],
+    rows: [],
+    affectedRows: 0,
+    totalRows: 0,
+    truncated: false,
+  };
+  const noSave: Workspace<SqlRecord> = {
+    load: async () => ({ kind: "empty" }),
+    save: async () => undefined,
+    clear: async () => undefined,
+  };
+
+  it("開いただけでは、DB を変えた印も、入力欄を保存していない印も立てない", () => {
+    const session = createSqlSession(project, writableDatabase);
+    expect([
+      session.databaseWritten.getSnapshot(),
+      session.queryUnsaved.getSnapshot(),
+    ]).toStrictEqual([false, false]);
+  });
+
+  it("SELECT だけを実行しても、DB を変えた印を立てない", async () => {
+    const session = createSqlSession(project, writableDatabase);
+    await session.execute("select 1");
+    expect(session.databaseWritten.getSnapshot()).toBe(false);
+  });
+
+  it.each(["insert into t values (1)", "update t set id = 2", "delete from t", "drop table t"])(
+    "%s を実行すると、DB を変えた印を立てる",
+    async (sql) => {
+      const session = createSqlSession(project, writableDatabase);
+      await session.execute(sql);
+      expect(session.databaseWritten.getSnapshot()).toBe(true);
+    },
+  );
+
+  it("開いているトランザクションに ID が振られていれば、DB を変えた印を立てる", async () => {
+    const session = createSqlSession(project, () =>
+      fakeDatabase(async (sql) =>
+        sql.includes("pg_current_snapshot")
+          ? { results: [{ ...emptyResult, rows: [["10", true]] }], ms: 0 }
+          : response,
+      ),
+    );
+    await session.execute("begin; insert into t values (1)");
+    expect(session.databaseWritten.getSnapshot()).toBe(true);
+  });
+
+  it("ID が振られたかを読めないときは、DB を変えた印を立てる", async () => {
+    const session = createSqlSession(project, () => fakeDatabase());
+    await session.execute("select 1");
+    expect(session.databaseWritten.getSnapshot()).toBe(true);
+  });
+
+  it("初期の状態に戻すと、DB を変えた印と入力欄を保存していない印を外す", async () => {
+    const session = createSqlSession(project, writableDatabase, {
+      saved: { kind: "unavailable" },
+      storage: noSave,
+    });
+    await session.execute("insert into t values (1)");
+    session.setQuery("select 2;");
+    await session.reset();
+    expect([
+      session.databaseWritten.getSnapshot(),
+      session.queryUnsaved.getSnapshot(),
+    ]).toStrictEqual([false, false]);
+  });
+
+  it("入力欄を変えると保存していない印を立て、その SQL の保存が通ると外す", async () => {
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: noSave,
+    });
+    session.setQuery("select 2;");
+    const during = session.queryUnsaved.getSnapshot();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([during, session.queryUnsaved.getSnapshot()]).toStrictEqual([true, false]);
+  });
+
+  it("前の保存が通っても、後の変更が保存を待っている間は、保存していない印を外さない", async () => {
+    const pending: (() => void)[] = [];
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: {
+        ...noSave,
+        save: () => new Promise<void>((resolve) => pending.push(resolve)),
+      },
+    });
+    session.setQuery("select 2;");
+    session.setQuery("select 3;");
+    pending.shift()?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const afterFirst = session.queryUnsaved.getSnapshot();
+    pending.shift()?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([afterFirst, session.queryUnsaved.getSnapshot()]).toStrictEqual([true, false]);
+  });
+
+  it("保存が失敗したときは、保存していない印を外さない", async () => {
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: {
+        ...noSave,
+        save: async () => {
+          throw new Error("容量");
+        },
+      },
+    });
+    session.setQuery("select 2;");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.queryUnsaved.getSnapshot()).toBe(true);
+  });
+
+  it("IndexedDB を読めないときは、入力欄を変えた後は保存していない印を外さない", async () => {
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "unavailable" },
+      storage: noSave,
+    });
+    session.setQuery("select 2;");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.queryUnsaved.getSnapshot()).toBe(true);
+  });
+});

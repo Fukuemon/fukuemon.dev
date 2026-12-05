@@ -68,6 +68,16 @@ export type SqlSession = {
    * 実行した SQL が DB を変えたかは見分けず、SELECT だけを実行したときも true にする。
    */
   databaseChanged: Store<boolean>;
+  /**
+   * 訪問者が変えた入力欄の SQL を、まだ保存できていないか。入力欄を変えると true に、その SQL の保存が通ると false になる。
+   * IndexedDB を読めないときは、入力欄を変えた後は初期の状態に戻すまで true のままにする。
+   */
+  queryUnsaved: Store<boolean>;
+  /**
+   * DB を変える SQL を実行したか。書き込みでトランザクション ID が振られたときに true に、初期の状態に戻すと false になる。
+   * SELECT だけの実行では変えない。振られたかを読めないときは、変えた扱いにする。
+   */
+  databaseWritten: Store<boolean>;
   /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
   reset: () => Promise<void>;
   /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
@@ -102,6 +112,13 @@ const noStorage: Workspace<SqlRecord> = {
   clear: async () => undefined,
 };
 
+/**
+ * 書き込みでトランザクション ID が振られたかを読む SQL。次に振る ID と、開いているトランザクションに ID が振られているかを返す。
+ * 実行の前後で次に振る ID が進むか、トランザクションに ID が振られていれば、DB を変えた。
+ */
+const WRITE_PROBE_SQL =
+  "select pg_snapshot_xmax(pg_current_snapshot())::text, pg_current_xact_id_if_assigned() is not null";
+
 type SqlProject = Extract<ProjectLoad<"sql">, { kind: "opened" }>["project"];
 
 export function createSqlSession(
@@ -124,10 +141,22 @@ export function createSqlSession(
   const canSave = saved.kind !== "unavailable";
   const hasSaved = createStore(record !== undefined);
   // 保存が通ったときだけ、保存した SQL がある扱いにする
+  const queryUnsaved = createStore(false);
   const saver = createSaver({
     ...storage,
-    save: (next) => storage.save(next).then(() => hasSaved.set(canSave)),
+    save: (next) =>
+      storage.save(next).then(() => {
+        hasSaved.set(canSave);
+        // 後の変更が保存を待っているときは、保存していない扱いのままにする
+        if (canSave && next.sql === query.getSnapshot()) queryUnsaved.set(false);
+      }),
   });
+  const databaseWritten = createStore(false);
+  const readWriteMark = async () => {
+    const response = await database.run(WRITE_PROBE_SQL).catch(() => undefined);
+    const row = response && "results" in response ? response.results[0]?.rows[0] : undefined;
+    return row && { next: String(row[0]), assigned: row[1] === true };
+  };
   const running = createStore(false);
   const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
@@ -147,6 +176,7 @@ export function createSqlSession(
       // 同じ値の通知を保存し直すと、戻した直後に消したレコードが作り直される
       if (resetting || sql === query.getSnapshot()) return;
       query.set(sql);
+      queryUnsaved.set(true);
       saver.save({ sql, version, savedAt: now() });
     },
     load: database.load,
@@ -154,7 +184,12 @@ export function createSqlSession(
       if (running.getSnapshot()) return { error: { message: "前の SQL を実行しています" }, ms: 0 };
       running.set(true);
       try {
+        const before = await readWriteMark();
         const response = await database.run(sql);
+        const after = await readWriteMark();
+        if (!before || !after || after.assigned || after.next !== before.next) {
+          databaseWritten.set(true);
+        }
         shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
         return response;
       } finally {
@@ -167,6 +202,8 @@ export function createSqlSession(
     saveFailed: saver.failed,
     hasSaved,
     databaseChanged,
+    queryUnsaved,
+    databaseWritten,
     shown,
     databaseVersion,
     readSchema: () => readSchema(database),
@@ -179,6 +216,8 @@ export function createSqlSession(
           version = project.version;
           hasSaved.set(false);
           databaseChanged.set(false);
+          databaseWritten.set(false);
+          queryUnsaved.set(false);
           query.set(initialQuery);
           resets.set(resets.getSnapshot() + 1);
           bumpVersion();

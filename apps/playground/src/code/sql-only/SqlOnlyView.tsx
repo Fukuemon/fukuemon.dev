@@ -60,6 +60,14 @@ export function SqlOnlyView({
     session.saveFailed.getSnapshot,
   );
   const shown = useSyncExternalStore(session.shown.subscribe, session.shown.getSnapshot);
+  const queryUnsaved = useSyncExternalStore(
+    session.queryUnsaved.subscribe,
+    session.queryUnsaved.getSnapshot,
+  );
+  const databaseWritten = useSyncExternalStore(
+    session.databaseWritten.subscribe,
+    session.databaseWritten.getSnapshot,
+  );
   const databaseVersion = useSyncExternalStore(
     session.databaseVersion.subscribe,
     session.databaseVersion.getSnapshot,
@@ -161,7 +169,8 @@ export function SqlOnlyView({
               needsConfirm: needsSwitchConfirm({
                 overLimit: false,
                 saveFailed,
-                savePending: false,
+                savePending: queryUnsaved,
+                databaseWritten,
               }),
             }
           }
