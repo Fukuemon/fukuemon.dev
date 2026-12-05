@@ -439,6 +439,19 @@ describe("起動", () => {
     expect(session.versionChanged.getSnapshot()).toBe(true);
   });
 
+  it("サンプルを開くと、開いたサンプルを session.sample に持つ", async () => {
+    const { workspace } = fakeWorkspace();
+    const session = createNodeSession({
+      project,
+      saved: { kind: "empty" },
+      storage: workspace,
+      sample: nodeHttpSample,
+      boot: async ({ files }) => fakeRuntime(files, 0).runtime,
+    });
+    await settle(session);
+    expect(session.sample).toBe(nodeHttpSample);
+  });
+
   it("記事から開いていないプロジェクトでは、保存したバージョンが違っても versionChanged を true にしない", async () => {
     const { workspace } = fakeWorkspace();
     const session = createNodeSession({

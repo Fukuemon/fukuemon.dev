@@ -68,6 +68,8 @@ const withTimeout = <T>(promise: Promise<T>, ms: number) =>
 /** Node の実行環境のページの、React の外の状態と操作。起動の Promise、保存、実行のボタン、起動し直す操作、初期の状態に戻す操作を持つ。 */
 export type NodeSession = {
   project: NodeProject;
+  /** 開いたサンプル。記事のプロジェクトでは無い。 */
+  sample?: Sample;
   /** ヘッダに出すプロジェクトの名前。 */
   projectName: string;
   /** 実行環境の起動の Promise。起動し直すと、新しい Promise に替わる。 */
@@ -493,6 +495,7 @@ export function createNodeSession({
     overLimit: recordSaver.overLimit,
     restartReadFailed,
     bootFailed,
+    ...(sample && { sample }),
     projectName: projectName({
       ...(embedId !== undefined && { embedId }),
       ...(sample && { sample }),
