@@ -14,12 +14,14 @@ export type ForeignKey = {
   name: string;
   /** 参照する側の列。複合キーでは、制約の列の順に並ぶ。 */
   columns: readonly string[];
-  /** 参照先のテーブルと列。columns と同じ順に並ぶ。 */
-  references: { table: string; columns: readonly string[] };
+  /** 参照先のテーブルと列。columns と同じ順に並ぶ。oid は参照先のテーブルの OID で、別のスキーマの同じ名前のテーブルと見分けるのに使う。 */
+  references: { table: string; oid: string; columns: readonly string[] };
 };
 
 export type SchemaTable = {
   name: string;
+  /** テーブルの OID の文。外部キーの参照先の references.oid と比べて、同じテーブルかを決める。 */
+  oid: string;
   /** SQL に書くときの名前。大文字や予約語を含む名前は、二重引用符で囲む。 */
   identifier: string;
   columns: readonly SchemaColumn[];
@@ -36,7 +38,7 @@ export type SchemaResponse = { schema: DatabaseSchema } | { error: SqlError };
  */
 const SCHEMA_SQL = `select c.relname, quote_ident(c.relname), a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
   exists (select 1 from pg_constraint p where p.conrelid = c.oid and p.contype = 'p' and a.attnum = any (p.conkey)),
-  f.conname, rc.relname, ra.attname, f.n
+  f.conname, rc.relname, ra.attname, f.n, c.oid::text, f.confrelid::text
 from pg_class c
 join pg_namespace n on n.oid = c.relnamespace
 left join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
@@ -61,12 +63,27 @@ const text = (value: unknown) => (typeof value === "string" ? value : undefined)
 function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
   type Building = {
     table: SchemaTable & { columns: SchemaColumn[]; foreignKeys: ForeignKey[] };
-    keys: Map<string, { columns: [number, string][]; table: string; refs: [number, string][] }>;
+    keys: Map<
+      string,
+      { columns: [number, string][]; table: string; oid: string; refs: [number, string][] }
+    >;
   };
   const tables = new Map<string, Building>();
   for (const row of result.rows as readonly Row[]) {
-    const [name, identifier, column, type, notNull, primaryKey, key, refTable, refColumn, order] =
-      row;
+    const [
+      name,
+      identifier,
+      column,
+      type,
+      notNull,
+      primaryKey,
+      key,
+      refTable,
+      refColumn,
+      order,
+      oid,
+      refOid,
+    ] = row;
     const tableName = text(name);
     if (tableName === undefined) continue;
     let building = tables.get(tableName);
@@ -75,6 +92,7 @@ function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
         table: {
           name: tableName,
           identifier: text(identifier) ?? tableName,
+          oid: text(oid) ?? "",
           columns: [],
           foreignKeys: [],
         },
@@ -100,7 +118,12 @@ function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
     if (keyName === undefined || referenced === undefined || referencedColumn === undefined)
       continue;
     const position = Number(order);
-    const entry = building.keys.get(keyName) ?? { columns: [], table: referenced, refs: [] };
+    const entry = building.keys.get(keyName) ?? {
+      columns: [],
+      table: referenced,
+      oid: text(refOid) ?? "",
+      refs: [],
+    };
     entry.columns.push([position, columnName]);
     entry.refs.push([position, referencedColumn]);
     building.keys.set(keyName, entry);
@@ -115,7 +138,7 @@ function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
         .map(([keyName, entry]) => ({
           name: keyName,
           columns: ordered(entry.columns),
-          references: { table: entry.table, columns: ordered(entry.refs) },
+          references: { table: entry.table, oid: entry.oid, columns: ordered(entry.refs) },
         })),
     })),
   };

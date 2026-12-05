@@ -24,6 +24,13 @@ describe("LinkCard の forced-colors: active", () => {
     expect(card.borderTopColor).not.toBe(canvas());
   });
 
+  it("技術の名前のラベルの枠を背景と違う色で引く", () => {
+    render(<Default />);
+    const label = style(screen.getByText("Vite"));
+    expect(label.borderTopWidth).toBe("1px");
+    expect(label.borderTopColor).not.toBe(canvas());
+  });
+
   it("hover を面の色だけで表さず、題に 2px の下線を引く", async () => {
     render(<Default />);
     const title = screen.getByText("React（Vite）");

@@ -5,16 +5,18 @@ import { playgroundNavLink } from "../../selectors/site-header";
 import { stubPlayground } from "../../fixtures/stub-playground";
 
 test.describe("プレイグラウンドの一覧", () => {
-  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、サンプルが説明と一緒に順に並ぶこと", async ({
+  test("ヘッダーの「プレイグラウンド」を押した場合、/playground が開き、サンプルが説明と技術の名前と一緒に順に並ぶこと", async ({
     page,
   }) => {
     // トップはヘッダーを庭の描画の後に出すので、庭に依らない記事の一覧から押す
     await page.goto("/articles");
     await playgroundNavLink(page).click();
     await expect(page).toHaveURL(/\/playground\/?$/);
-    // カードの全体が 1 つのリンクなので、リンクの文字は題と説明をつないだものになる
+    // カードの全体が 1 つのリンクなので、リンクの文字は題、説明、画面に出さない「使う技術:」、技術の名前をつないだものになる
     await expect(page.getByTestId("playground-tool-link")).toHaveText(
-      PLAYGROUND_TOOLS.map((tool) => `${tool.name}${tool.description}`),
+      PLAYGROUND_TOOLS.map(
+        (tool) => `${tool.name}${tool.description}使う技術:${tool.technologies.join("")}`,
+      ),
     );
   });
 

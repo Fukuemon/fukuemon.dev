@@ -1,8 +1,9 @@
-import { type ActionMenuItem, Button, HelpButton, Notice } from "@fukuemon/ui";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ActionMenuItem, Button, HelpButton, Notice, Tabs } from "@fukuemon/ui";
+import { Activity, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useLayoutMode } from "../../layout/useLayoutMode";
 import type { EditorStates } from "../../code-editor/editor-states";
+import { ErDiagram } from "../../sql-console/ErDiagram";
 import { SqlConsole } from "../../sql-console/SqlConsole";
 import { SqlSwitch, type SqlSwitchItem } from "../../sql-console/SqlSwitch";
 import { TableList } from "../../sql-console/TableList";
@@ -64,6 +65,7 @@ export function SqlOnlyView({
     session.databaseVersion.getSnapshot,
   );
   const [switched, setSwitched] = useState<SqlSwitchItem>("result");
+  const [panel, setPanel] = useState<"sql" | "er">("sql");
   const [openTables, toggleTable] = useOpenTables();
   const [editorStates] = useState<EditorStates>(() => new Map());
   const [resetFailed, setResetFailed] = useState(false);
@@ -138,6 +140,10 @@ export function SqlOnlyView({
     />
   );
 
+  const erDiagram = (
+    <ErDiagram owner={session} read={session.readSchema} version={databaseVersion} />
+  );
+
   return (
     <div
       className={mode === "wide" ? "flex w-full min-w-0 flex-col gap-4" : "contents"}
@@ -201,6 +207,7 @@ export function SqlOnlyView({
         <SqlSwitch
           onSelect={setSwitched}
           results={sqlConsole}
+          er={erDiagram}
           selected={switched}
           tables={tableList}
         />
@@ -209,7 +216,9 @@ export function SqlOnlyView({
           <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col bg-surface-pane p-2">
             {tableList}
           </aside>
-          <div className="min-w-0 flex-1">{sqlConsole}</div>
+          <div className="min-w-0 flex-1">
+            <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
+          </div>
         </div>
       )}
       {reset.dialog}
@@ -286,5 +295,45 @@ function SqlHeader({
         )}
       </div>
     </header>
+  );
+}
+
+/**
+ * 広い配置の SQL だけの画面の、SQL と ER 図を切り替えるタブ。
+ * SQL は Activity で隠して残し、ER 図から戻っても入力欄と結果の表を消さない。ER 図は、出している間だけ描いて DB から読む。
+ */
+function SqlPanels({
+  selected,
+  onSelect,
+  sql,
+  er,
+}: {
+  selected: "sql" | "er";
+  onSelect: (panel: "sql" | "er") => void;
+  sql: ReactNode;
+  er: ReactNode;
+}) {
+  // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
+  const content = (
+    <div className="flex min-w-0 flex-col pt-4">
+      <Activity mode={selected === "sql" ? "visible" : "hidden"}>{sql}</Activity>
+      {selected === "er" && er}
+    </div>
+  );
+  return (
+    <div data-testid="playground-code-panel-tabs">
+      <Tabs
+        band="subtle"
+        density="compact"
+        items={[
+          { id: "sql", label: "SQL", content },
+          { id: "er", label: "ER 図", content },
+        ]}
+        label="SQL、ER 図"
+        onSelect={(id) => onSelect(id === "er" ? "er" : "sql")}
+        panel="flush"
+        selectedId={selected}
+      />
+    </div>
   );
 }

@@ -27,6 +27,9 @@ beforeAll(async () => {
     create table pairs (a int, b int, primary key (a, b));
     create schema hidden;
     create table hidden.secret (id int);
+    create table hidden.parents (id int primary key);
+    create table parents (id int primary key);
+    create table orphan (parent_id int references hidden.parents (id));
     create table nodes (id int primary key, parent_id int references nodes (id), owner_id int references users (id),
       foreign key (parent_id, owner_id) references pairs (a, b));
     create table measurements (id int, at date, primary key (id, at)) partition by range (at);
@@ -42,6 +45,10 @@ afterAll(async () => {
 
 const database = { run: async (sql: string) => keepLastRows(await runSql(pg, sql)) };
 
+/** テーブルの OID の文。名前は search_path か、スキーマを付けた名前で引く。 */
+const oidOf = async (name: string) =>
+  (await pg.query<{ oid: string }>("select $1::regclass::oid::text as oid", [name])).rows[0]?.oid;
+
 describe("readSchema", () => {
   it("search_path で見えるテーブルを名前の順に、列を定義の順に返す", async () => {
     const response = await readSchema(database);
@@ -53,8 +60,10 @@ describe("readSchema", () => {
       "measurements",
       "memberships",
       "nodes",
+      "orphan",
       "pairs",
       "parent",
+      "parents",
       "readings",
       "scratch",
       "todos",
@@ -69,6 +78,7 @@ describe("readSchema", () => {
     expect(todos).toStrictEqual({
       name: "todos",
       identifier: "todos",
+      oid: await oidOf("todos"),
       columns: [
         { name: "id", type: "integer", notNull: true, primaryKey: true, foreignKey: false },
         { name: "user_id", type: "integer", notNull: false, primaryKey: false, foreignKey: true },
@@ -78,7 +88,7 @@ describe("readSchema", () => {
         {
           name: "todos_user_id_fkey",
           columns: ["user_id"],
-          references: { table: "users", columns: ["id"] },
+          references: { table: "users", oid: await oidOf("users"), columns: ["id"] },
         },
       ],
     });
@@ -112,7 +122,7 @@ describe("readSchema", () => {
       {
         name: "child_y_x_fkey",
         columns: ["y", "x"],
-        references: { table: "parent", columns: ["b", "a"] },
+        references: { table: "parent", oid: await oidOf("parent"), columns: ["b", "a"] },
       },
     ]);
   });
@@ -141,19 +151,28 @@ describe("readSchema", () => {
       {
         name: "nodes_owner_id_fkey",
         columns: ["owner_id"],
-        references: { table: "users", columns: ["id"] },
+        references: { table: "users", oid: await oidOf("users"), columns: ["id"] },
       },
       {
         name: "nodes_parent_id_fkey",
         columns: ["parent_id"],
-        references: { table: "nodes", columns: ["id"] },
+        references: { table: "nodes", oid: await oidOf("nodes"), columns: ["id"] },
       },
       {
         name: "nodes_parent_id_owner_id_fkey",
         columns: ["parent_id", "owner_id"],
-        references: { table: "pairs", columns: ["a", "b"] },
+        references: { table: "pairs", oid: await oidOf("pairs"), columns: ["a", "b"] },
       },
     ]);
+  });
+
+  it("search_path の外のテーブルを参照する外部キーは、同じ名前の見えるテーブルと違う OID を返す", async () => {
+    const response = await readSchema(database);
+    if ("error" in response) throw new Error(response.error.message);
+    const tables = response.schema.tables;
+    const reference = tables.find((table) => table.name === "orphan")?.foreignKeys[0]?.references;
+    expect(reference).toMatchObject({ table: "parents", oid: await oidOf("hidden.parents") });
+    expect(reference?.oid).not.toBe(tables.find((table) => table.name === "parents")?.oid);
   });
 
   it("パーティションを参照する外部キーは、親のテーブルへの 1 つだけを返す", async () => {

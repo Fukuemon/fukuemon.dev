@@ -9,7 +9,7 @@ import { TableList } from "./TableList";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const schema: DatabaseSchema = {
-  tables: [{ name: "todos", identifier: "todos", columns: [], foreignKeys: [] }],
+  tables: [{ name: "todos", identifier: "todos", oid: "1", columns: [], foreignKeys: [] }],
 };
 
 let container: HTMLDivElement;
@@ -61,6 +61,7 @@ describe("TableList", () => {
         {
           name: "orders",
           identifier: "orders",
+          oid: "2",
           columns: [
             { name: "id", type: "integer", notNull: true, primaryKey: true, foreignKey: false },
             { name: "user_id", type: "integer", notNull: true, primaryKey: true, foreignKey: true },

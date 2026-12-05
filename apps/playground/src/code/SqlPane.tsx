@@ -2,6 +2,7 @@ import { type SqlDatabase, type SqlResponse, readSchema } from "@fukuemon/sql-ru
 import { Button, EditorFrame } from "@fukuemon/ui";
 import { useCallback, useRef, useState, useTransition } from "react";
 
+import { ErDiagram } from "../sql-console/ErDiagram";
 import { SqlConsole } from "../sql-console/SqlConsole";
 import { SqlSwitch, type SqlSwitchItem } from "../sql-console/SqlSwitch";
 import { TableList } from "../sql-console/TableList";
@@ -37,9 +38,38 @@ export function SqlPane({ tables }: { tables: "toggle" | "switch" }) {
 }
 
 /**
+ * 広い配置の下のパネルの、ER 図のタブの中身。SQL のペインと同じ DB のスキーマを描き、DB を初期の状態に戻すたびに描き直す。
+ * SQL はほかのタブで実行するので、実行の後は、タブを出し直したときに読み直す。実行環境を起動できなかったときは、理由だけを出す。
+ */
+export function ErPane() {
+  const { reason } = useRuntime();
+  const database = useDatabase();
+  if (reason !== undefined) {
+    return (
+      <EditorFrame
+        files={[]}
+        onSelect={() => undefined}
+        state={{ kind: "error", title: "ER 図を描けません", message: bootFailureMessage(reason) }}
+        title="ER 図"
+      >
+        {() => null}
+      </EditorFrame>
+    );
+  }
+  if (!database) return null;
+  return <ErPaneDiagram database={database} />;
+}
+
+function ErPaneDiagram({ database }: { database: SqlDatabase }) {
+  const { resets } = useSqlEditorHistory();
+  const read = useCallback(() => readSchema(database), [database]);
+  return <ErDiagram owner={database} read={read} version={resets} />;
+}
+
+/**
  * 広い配置では、左端の「テーブルの一覧の開閉」でテーブルの一覧を開く。初めは畳み、開閉の状態は保存しない。
- * 狭い配置では、「SQL の切り替え」で結果とテーブルの一覧を切り替える。
- * テーブルの一覧は、出している間だけ DB から読み、SQL を実行するか初期の状態に戻すたびに読み直す。
+ * 狭い配置では、「SQL の切り替え」で結果、テーブルの一覧、ER 図を切り替える。
+ * テーブルの一覧と ER 図は、出している間だけ DB から読み、SQL を実行するか初期の状態に戻すたびに読み直す。
  */
 function SqlPaneConsole({
   database,
@@ -107,6 +137,7 @@ function SqlPaneConsole({
       <div className="contents" ref={switchRef}>
         <SqlSwitch
           onSelect={setSwitched}
+          er={<ErDiagram owner={database} read={read} version={runs + resets} />}
           results={sqlConsole}
           selected={switched}
           tables={tableList}
