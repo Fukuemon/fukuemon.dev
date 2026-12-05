@@ -9,6 +9,7 @@ const meta = {
     href: "#react-vite",
     title: "React（Vite）",
     description: "React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。",
+    technologies: ["React", "Vite"],
   },
   render: (args) => (
     <ul className="grid w-full max-w-page grid-cols-1 gap-4 md:grid-cols-2">
@@ -37,6 +38,7 @@ export const Grid: Story = {
           href="#node-http"
           title="Node の HTTP サーバー"
           description="Node.js のコードを書き、サーバーをブラウザの中で動かします。"
+          technologies={["Node.js"]}
         />
       </li>
     </ul>
