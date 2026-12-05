@@ -1,8 +1,18 @@
 import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
-import { Button, EditorFrame, HelpButton, Loading, Notice } from "@fukuemon/ui";
-import { type ReactNode, type Ref, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Button,
+  EditorFrame,
+  HelpButton,
+  Loading,
+  Notice,
+  PaneTabs,
+  type PaneTabItem,
+} from "@fukuemon/ui";
+import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from "react";
 
+import { EDITOR_ICON, RESULT_ICON } from "../layout/icons";
 import { useLayoutMode } from "../layout/useLayoutMode";
+import { usePaneFocus } from "../layout/usePaneFocus";
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { ResultView } from "./ResultView";
@@ -13,6 +23,18 @@ const SQL_HINT =
 
 /** 結果の表に出す、最後の実行の結果。id は実行ごとに増え、結果の表を作り直すのに使う。 */
 export type ShownResult = { id: number; response: SqlResponse };
+
+/** 狭い配置のタブのうち、このコンポーネントが中身を持つ「入力」と「結果」の id。 */
+export type SqlConsolePane = "input" | "result";
+
+/** 狭い配置のタブ。選んだタブを呼ぶ側が持つと、配置が替わってこのコンポーネントを作り直しても残る。 */
+export type SqlConsolePanes = {
+  /** 選んだタブの id。「入力」と「結果」のほかに、extra のタブの id を取る。 */
+  selected: string;
+  onSelect: (id: string) => void;
+  /** 「入力」「結果」の後に並べるタブ。 */
+  extra?: readonly PaneTabItem[];
+};
 
 export type SqlConsoleProps = {
   /** 入力欄の SQL。値を持ち、保存するのは呼ぶ側である。 */
@@ -37,6 +59,13 @@ export type SqlConsoleProps = {
    * 結果の欄は、渡しても渡さなくても compact の密度で描く。
    */
   dense?: boolean;
+  /** 記事に埋め込んだときは、狭い配置のタブを枠の上に置く。`dense` のときは使わない。 */
+  embedded?: boolean;
+  /**
+   * 狭い配置のタブ。渡さないときは、このコンポーネントが選んだタブを持ち、「入力」と「結果」だけを並べる。`dense` のときは使わない。
+   * どちらでも、実行したら「結果」を選ぶ。
+   */
+  panes?: SqlConsolePanes;
   /** 実行のボタンへの ref。呼ぶ側が、操作の後にフォーカスをボタンへ移すために使う。 */
   runButtonRef?: Ref<HTMLButtonElement>;
   /**
@@ -70,6 +99,8 @@ export function SqlConsole({
   fileName,
   progress,
   dense = false,
+  embedded = false,
+  panes: givenPanes,
   runButtonRef,
   editorStates: givenStates,
   resets,
@@ -83,7 +114,9 @@ export function SqlConsole({
   const [ownShown, setShown] = useState<ShownResult>();
   const shown = givenShown === undefined ? ownShown : givenShown.value;
   const mode = useLayoutMode();
-  const resultsRef = useRef<HTMLElement>(null);
+  const [ownPane, setOwnPane] = useState<string>("input");
+  const panes = givenPanes ?? { selected: ownPane, onSelect: setOwnPane };
+  const { rootRef, focusSelectedTab } = usePaneFocus();
   // 配置が替わって入力欄を作り直しても、元に戻す履歴とカーソルを残す
   const [ownStates] = useState<EditorStates>(() => new Map());
   const editorStates = givenStates ?? ownStates;
@@ -93,9 +126,8 @@ export function SqlConsole({
     const response = await onRun(value);
     if (givenShown === undefined)
       setShown((previous) => ({ id: (previous?.id ?? 0) + 1, response }));
-    // 狭い配置では入力欄の下に結果を並べるので、高さの低い画面でも結果を見失わないよう、結果まで送る
-    if (!dense && mode !== "wide")
-      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ block: "nearest" }));
+    panes.onSelect("result");
+    focusSelectedTab();
   };
 
   const focusOrigin = useEditorFocusOrigin();
@@ -147,7 +179,6 @@ export function SqlConsole({
   const results = (
     <section
       aria-label="実行の結果"
-      ref={resultsRef}
       data-testid="playground-code-sql-result"
       className={`flex min-w-0 flex-col gap-2 ${dense ? "min-h-0 flex-1 overflow-y-auto scroll-fade-pane" : ""}`}
     >
@@ -198,15 +229,43 @@ export function SqlConsole({
     );
   }
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-surface-pane p-2 scroll-fade-pane">
-      <div
-        className="grid h-40 min-h-0 shrink-0 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring short:h-32"
-        {...focusOrigin}
-      >
-        {editor}
-      </div>
-      {runRow}
-      {results}
+    <div className="min-h-0 min-w-0 flex-1" ref={rootRef}>
+      <PaneTabs
+        items={[
+          {
+            id: "input",
+            label: "入力",
+            icon: EDITOR_ICON,
+            content: (
+              <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface-pane p-2">
+                <div
+                  className="grid min-h-0 flex-1 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring"
+                  {...focusOrigin}
+                >
+                  {editor}
+                </div>
+                {runRow}
+              </div>
+            ),
+          },
+          {
+            id: "result",
+            label: "結果",
+            icon: RESULT_ICON,
+            content: (
+              <div className="min-h-0 flex-1 overflow-auto bg-surface-pane p-2 scroll-fade-pane">
+                {results}
+              </div>
+            ),
+          },
+          ...(panes.extra ?? []),
+        ]}
+        label="SQL のペイン"
+        onSelect={panes.onSelect}
+        placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
+        selectedId={panes.selected}
+        testId="playground-code-sql-tabs"
+      />
     </div>
   );
 }
