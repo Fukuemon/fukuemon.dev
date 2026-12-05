@@ -2,12 +2,21 @@ import { ConfirmDialog, FileTree, type FileTreeResult, Notice } from "@fukuemon/
 import { useState, useSyncExternalStore } from "react";
 
 import { useRuntime, useSelection } from "./context";
-import { childPath, nameErrorInRuntime, projectEntries, renamedPath, toTreeNodes } from "./tree";
+import { MOVE_DIALOG_TEST_IDS } from "./messages";
+import {
+  canMoveInto,
+  childPath,
+  nameErrorInRuntime,
+  nameOf,
+  projectEntries,
+  renamedPath,
+  toTreeNodes,
+} from "./tree";
 
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
 /**
- * ファイルのツリーのペイン。実行環境のファイルの一覧を読み、作成、名前の変更、削除を実行環境に渡す。
+ * ファイルのツリーのペイン。実行環境のファイルの一覧を読み、作成、名前の変更、移動、削除を実行環境に渡す。
  * sidebar のときは、面を地の色で塗る。PC の配置で、画面の左に並べるときに使う。
  */
 export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
@@ -52,6 +61,7 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
       <FileTree
         items={toTreeNodes(entries)}
         sidebar={sidebar}
+        testIds={MOVE_DIALOG_TEST_IDS}
         onCreate={
           files &&
           ((name, parentId) => {
@@ -82,6 +92,24 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
               await files.rename(id, to);
               dispatch({ type: "renamed", from: id, to });
             });
+          })
+        }
+        canMoveInto={canMoveInto}
+        onMove={
+          files &&
+          (async (id, parentId) => {
+            if (parentId !== undefined && !canMoveInto(parentId)) return { id };
+            const name = nameOf(id);
+            const to = childPath(parentId, name);
+            const invalid = await nameErrorInRuntime(name, to, kinds, (target) =>
+              files.exists(target),
+            );
+            if (invalid !== undefined) return { error: invalid };
+            // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、失敗は reject のまま返す
+            setFailure(undefined);
+            await files.rename(id, to);
+            dispatch({ type: "renamed", from: id, to });
+            return { id: to };
           })
         }
         onSelect={(path) =>

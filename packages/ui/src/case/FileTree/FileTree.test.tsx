@@ -1,11 +1,12 @@
 import { composeStories } from "@storybook/react-vite";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 import { useState } from "react";
 
 import type { TreeNode } from "../../base/TreeView/TreeView";
 import { FileTree } from "./FileTree";
+import { dragAndDrop, fireDrag } from "../../test/drag";
 import * as stories from "./FileTree.stories";
 
 const { Default, NoSelection, ReadOnly, Empty, Pending } = composeStories(stories);
@@ -776,4 +777,251 @@ describe("FileTree", () => {
     await userEvent.hover(row);
     await expect.poll(() => getComputedStyle(row).backgroundColor).toBe(ground);
   });
+
+  describe("移す操作", () => {
+    beforeEach(() => vi.mocked(Default.args.onMove)?.mockClear());
+
+    const openMoveDialog = async (name: string) => {
+      await userEvent.click(screen.getByRole("button", { name: `${name} の操作` }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "移動" }));
+      return within(screen.getByRole("dialog", { name: `${name} を移す` }));
+    };
+
+    it("メニューの「移動」で、ディレクトリだけの木の先頭にルートを置いたダイアログを開き、いまの親を選んでおく", async () => {
+      render(<Default />);
+      const dialog = await openMoveDialog("server.js");
+      const tree = within(dialog.getByRole("tree", { name: "移す先" }));
+      expect(tree.getAllByRole("treeitem").map((row) => row.textContent)).toStrictEqual([
+        "プロジェクトのルート",
+        "src",
+      ]);
+      expect(tree.getByRole("treeitem", { name: "src" })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("testIds を、移す先を選ぶダイアログと、移動するのボタン、やめるのボタンに付ける", async () => {
+      render(
+        <Default
+          testIds={{ moveDialog: "dialog", moveConfirm: "confirm", moveCancel: "cancel" }}
+        />,
+      );
+      const dialog = await openMoveDialog("server.js");
+      expect(screen.getByTestId("dialog")).toBe(
+        screen.getByRole("dialog", { name: "server.js を移す" }),
+      );
+      expect(screen.getByTestId("confirm")).toBe(dialog.getByRole("button", { name: "移動する" }));
+      expect(screen.getByTestId("cancel")).toBe(dialog.getByRole("button", { name: "やめる" }));
+    });
+
+    it("ダイアログで移す先を選んで「移動する」を押すと移し、ダイアログを閉じ、移した項目にフォーカスを移す", async () => {
+      render(<Default />);
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+      expect(Default.args.onMove).toHaveBeenCalledWith("src/server.js", undefined);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await expect
+        .poll(() => document.activeElement)
+        .toBe(screen.getByRole("treeitem", { name: "server.js" }));
+      expect(screen.getByRole("treeitem", { name: "server.js" })).toHaveAttribute(
+        "aria-level",
+        "1",
+      );
+    });
+
+    it("ダイアログを「やめる」で閉じると、フォーカスを操作のメニューのボタンへ戻す", async () => {
+      render(<Default />);
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await expect
+        .poll(() => document.activeElement)
+        .toBe(screen.getByRole("button", { name: "server.js の操作" }));
+    });
+
+    it("呼ぶ側が Promise で断ると、ダイアログを開いたまま理由を出し、決まるまで「移動する」を重ねて受けない", async () => {
+      const gate = createGate();
+      const onMove = vi.fn(() => gate.opened.then(() => ({ error: "移せませんでした。" })));
+      render(
+        <FileTree
+          defaultExpandedIds={["src"]}
+          items={FILE_ITEMS}
+          onMove={onMove}
+          onSelect={() => undefined}
+          selectedId="src/server.js"
+        />,
+      );
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }), { force: true });
+      gate.open();
+      expect(await dialog.findByRole("alert")).toHaveTextContent("移せませんでした。");
+      expect(onMove).toHaveBeenCalledTimes(1);
+    });
+
+    it("呼ぶ側の移す処理が失敗すると、ダイアログでは木の下に、ドラッグ＆ドロップでは一覧の下に、移せなかった理由を出す", async () => {
+      const onMove = vi.fn(() => Promise.reject(new Error("ENOENT")));
+      render(
+        <FileTree
+          defaultExpandedIds={["src"]}
+          items={FILE_ITEMS}
+          onMove={onMove}
+          onSelect={() => undefined}
+          selectedId="src/server.js"
+        />,
+      );
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+      expect(await dialog.findByRole("alert")).toHaveTextContent(
+        "移せませんでした。もう一度試してください。",
+      );
+      await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
+
+      dragAndDrop(
+        screen.getByRole("treeitem", { name: "package.json" }),
+        screen.getByRole("treeitem", { name: "src" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "移せませんでした。もう一度試してください。",
+      );
+    });
+
+    it("canMoveInto が false を返すディレクトリとその下は、ダイアログの木に出さず、ドラッグ＆ドロップの落とす先にしない", async () => {
+      const items: TreeNode[] = [
+        {
+          id: "node_modules",
+          label: "node_modules",
+          children: [{ id: "node_modules/react", label: "react", children: [] }],
+        },
+        ...FILE_ITEMS,
+      ];
+      render(
+        <Default
+          canMoveInto={(id) => id !== "node_modules"}
+          defaultExpandedIds={["src", "node_modules"]}
+          items={items}
+        />,
+      );
+      const dialog = await openMoveDialog("server.js");
+      expect(
+        within(dialog.getByRole("tree", { name: "移す先" }))
+          .getAllByRole("treeitem")
+          .map((row) => row.textContent),
+      ).toStrictEqual(["プロジェクトのルート", "src"]);
+      await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
+
+      // 述語は親の node_modules だけに false を返す。その下の react も落とす先にしない
+      for (const name of ["react", "node_modules"]) {
+        const transfer = new DataTransfer();
+        const target = screen.getByRole("treeitem", { name });
+        fireDrag("dragstart", screen.getByRole("treeitem", { name: "server.js" }), transfer);
+        fireDrag("dragover", target, transfer);
+        expect(screen.getByRole("treeitem", { name: "react" })).not.toHaveClass(
+          "bg-primary-surface",
+        );
+        expect(screen.getByRole("treeitem", { name: "node_modules" })).not.toHaveClass(
+          "bg-primary-surface",
+        );
+        expect(screen.getByRole("tree", { name: "ファイル" })).not.toHaveClass("focus-ring-inset");
+        fireDrag("drop", target, transfer);
+      }
+      expect(Default.args.onMove).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("いまの親を選んで「移動する」を押すと、onMove を呼ばずにダイアログを閉じる", async () => {
+      render(<Default />);
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+      expect(Default.args.onMove).not.toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("移す先に同じ名前があるときと、ディレクトリを自分の中へ移すときは、onMove を呼ばず、ダイアログを開いたまま理由を出す", async () => {
+      render(<Default items={[...FILE_ITEMS, { id: "server.js", label: "server.js" }]} />);
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+      expect(dialog.getByRole("alert")).toHaveTextContent(
+        "server.js は既にあります。別の名前にしてください。",
+      );
+      await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
+      expect(Default.args.onMove).not.toHaveBeenCalled();
+    });
+
+    it("ディレクトリを自分の下へ移すときは理由を出し、自分の行へ落としたときは何もしない", async () => {
+      const items: TreeNode[] = [
+        { id: "src", label: "src", children: [{ id: "src/lib", label: "lib", children: [] }] },
+      ];
+      render(<Default items={items} selectedId="src" />);
+      const dialog = await openMoveDialog("src");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "src" }));
+      await userEvent.click(dialog.getByRole("treeitem", { name: "lib" }));
+      await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+      expect(dialog.getByRole("alert")).toHaveTextContent(
+        "ディレクトリを、自分の中へは移せません。",
+      );
+      await userEvent.click(dialog.getByRole("button", { name: "やめる" }));
+
+      const src = screen.getByRole("treeitem", { name: "src" });
+      dragAndDrop(src, src);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(Default.args.onMove).not.toHaveBeenCalled();
+    });
+
+    it("ダイアログの「プロジェクトのルート」の行は、押しても木を閉じない", async () => {
+      render(<Default />);
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+      expect(dialog.getByRole("treeitem", { name: "src" })).toBeVisible();
+      expect(dialog.getByRole("treeitem", { name: "プロジェクトのルート" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    });
+
+    it("ドラッグ＆ドロップで、ディレクトリの行へ落とすとそこへ、ファイルの行へ落とすとそのファイルのディレクトリへ移す", async () => {
+      render(<Default />);
+      dragAndDrop(
+        screen.getByRole("treeitem", { name: "package.json" }),
+        screen.getByRole("treeitem", { name: "callback.js" }),
+      );
+      expect(Default.args.onMove).toHaveBeenLastCalledWith("package.json", "src");
+      await expect
+        .poll(() => document.activeElement)
+        .toBe(screen.getByRole("treeitem", { name: "package.json" }));
+      dragAndDrop(screen.getByRole("treeitem", { name: "server.js" }), screen.getByRole("tree"));
+      expect(Default.args.onMove).toHaveBeenLastCalledWith("src/server.js", undefined);
+    });
+
+    it("ドラッグ＆ドロップで断る先に落とすと、木の下に理由を出し、次に移すと消す", () => {
+      render(<Default items={[...FILE_ITEMS, { id: "server.js", label: "server.js" }]} />);
+      const tree = screen.getByRole("tree", { name: "ファイル" });
+      dragAndDrop(
+        within(tree).getAllByRole("treeitem", { name: "server.js" })[0] as HTMLElement,
+        tree,
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "server.js は既にあります。別の名前にしてください。",
+      );
+      expect(Default.args.onMove).not.toHaveBeenCalled();
+      dragAndDrop(
+        screen.getByRole("treeitem", { name: "package.json" }),
+        screen.getByRole("treeitem", { name: "src" }),
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("いまの親へ落としたときは、onMove を呼ばない", () => {
+      render(<Default />);
+      dragAndDrop(
+        screen.getByRole("treeitem", { name: "server.js" }),
+        screen.getByRole("treeitem", { name: "src" }),
+      );
+      expect(Default.args.onMove).not.toHaveBeenCalled();
+    });
+  });
 });
+
+const FILE_ITEMS = stories.default.args.items;

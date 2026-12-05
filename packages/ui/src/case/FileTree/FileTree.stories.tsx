@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { fn, within } from "storybook/test";
 
 import type { TreeNode } from "../../base/TreeView/TreeView";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
@@ -42,6 +42,21 @@ const update = (
     }
     return [n.children ? { ...n, children: update(n.children, id, change) } : n];
   });
+
+const nodeOf = (nodes: readonly TreeNode[], id: string): TreeNode | undefined => {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const found = node.children && nodeOf(node.children, id);
+    if (found) return found;
+  }
+  return undefined;
+};
+
+/** 項目と、その下の項目の id を、新しい親のパスに付け替える。 */
+const rebase = (node: TreeNode, parentId: string | undefined): TreeNode => {
+  const id = parentId === undefined ? node.label : `${parentId}/${node.label}`;
+  return { ...node, id, children: node.children?.map((child) => rebase(child, id)) };
+};
 
 const labelOf = (nodes: readonly TreeNode[], id: string): string | undefined => {
   for (const node of nodes) {
@@ -95,6 +110,24 @@ function FileTreeExample(props: Omit<FileTreeProps, "onSelect">) {
             return { id };
           })
         }
+        onMove={
+          props.onMove &&
+          ((id, parentId) => {
+            props.onMove?.(id, parentId);
+            const node = nodeOf(items, id);
+            if (!node) return { error: "移す項目が見つかりません。" };
+            const moved = rebase(node, parentId);
+            setItems(
+              insert(
+                update(items, id, () => undefined),
+                parentId,
+                moved,
+              ),
+            );
+            setSelectedId(moved.id);
+            return { id: moved.id };
+          })
+        }
         onSelect={setSelectedId}
         selectedId={selectedId}
       />
@@ -127,6 +160,7 @@ const meta = {
     onCreate: fn(),
     onCreateDirectory: fn(),
     onRename: fn(),
+    onMove: fn(),
     onDelete: fn(),
   },
   decorators: [
@@ -170,12 +204,33 @@ export const Menu: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "server.js の操作" }));
   },
 };
+export const Moving: Story = {
+  name: "移す先を選んでいる",
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "server.js の操作" }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "移動" }));
+  },
+};
+export const MoveError: Story = {
+  name: "移す先に同じ名前がある",
+  args: {
+    items: [...FILES, { id: "server.js", label: "server.js" }],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "server.js の操作" }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "移動" }));
+    const dialog = within(canvas.getByRole("dialog"));
+    await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+    await userEvent.click(dialog.getByRole("button", { name: "移動する" }));
+  },
+};
 export const ReadOnly: Story = {
   name: "操作なし",
   args: {
     onCreate: undefined,
     onCreateDirectory: undefined,
     onRename: undefined,
+    onMove: undefined,
     onDelete: undefined,
   },
 };

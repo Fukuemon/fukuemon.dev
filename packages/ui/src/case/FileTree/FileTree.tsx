@@ -2,6 +2,8 @@ import { clsx } from "clsx";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { ActionMenu, type ActionMenuItem } from "../../base/ActionMenu/ActionMenu";
+import { Button } from "../../base/Button/Button";
+import { Dialog } from "../../base/Dialog/Dialog";
 import { FileIcon } from "../../base/FileIcon/FileIcon";
 import { IconButton } from "../../base/IconButton/IconButton";
 import { type TreeEditor, type TreeNode, TreeView } from "../../base/TreeView/TreeView";
@@ -30,12 +32,25 @@ export type FileTreeProps = {
   onCreateDirectory?: (name: string, parentId: string | undefined) => FileTreeOutcome;
   /** 渡すと、選んだ項目の操作のメニューに、名前の変更を足す。名前を変えずに確定したときは呼ばない。 */
   onRename?: (id: string, name: string) => FileTreeOutcome;
+  /**
+   * 渡すと、選んだ項目の操作のメニューに「移動」を足し、マウスのドラッグ＆ドロップでも移せるようにする。parentId は移す先のディレクトリで、根は undefined である。
+   * FileTree は、いまの親へ移すときは呼ばず、ディレクトリを自分の中へ移すときと、移す先に同じ名前の項目があるときは、呼ばずに理由を出す。
+   * 受け入れたときは、移した項目の新しい id を返す。FileTree は、その項目が木に出たら、移す先を開いてフォーカスを移す。
+   */
+  onMove?: (id: string, parentId: string | undefined) => FileTreeOutcome;
+  /**
+   * 渡すと、false を返すディレクトリとその下を、移す先にしない。移す先を選ぶダイアログの木に出さず、ドラッグ＆ドロップでは落とす先にしない。
+   * 呼ぶ側が中身を一覧に出さないディレクトリ（node_modules）に使う。
+   */
+  canMoveInto?: (directoryId: string) => boolean;
   /** 渡すと、選んだ項目の操作のメニューに、削除を足し、木の項目の Delete のキーでも呼ぶ。確認は呼ぶ側が行う。 */
   onDelete?: (id: string) => void;
   /** 渡すと、木の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
   /** true のときは、面を地の色で塗り、隣のエディタと塗りで分ける。PC の配置で、画面の左に並べるときに使う。 */
   sidebar?: boolean;
+  /** 移す先を選ぶダイアログと、そのボタンに付ける `data-testid`。 */
+  testIds?: { moveDialog: string; moveConfirm: string; moveCancel: string };
 };
 
 type Editing =
@@ -51,6 +66,9 @@ const FIELD_LABEL: Record<Editing["kind"], string> = {
 
 /** 呼ぶ側の Promise が失敗したときに、欄の下に出す理由。 */
 const REJECTED_MESSAGE = "名前を確認できませんでした。もう一度試してください。";
+
+/** 呼ぶ側の移す操作の Promise が失敗したときの理由。 */
+const MOVE_REJECTED_MESSAGE = "移せませんでした。もう一度試してください。";
 
 type Found = { node: TreeNode; parent: TreeNode | undefined };
 
@@ -81,6 +99,156 @@ const problemOf = (name: string, siblings: readonly string[]): string | undefine
   if (name === "." || name === "..") return ". と .. は名前に使えません。";
   if (siblings.includes(name)) return `${name} は、この場所に既にあります。`;
   return undefined;
+};
+
+/** 移す先を選ぶダイアログの木で、根を表す項目の id。項目のパスと重ならない。 */
+const ROOT_ID = "\0root";
+
+/** ダイアログの木の根の行。閉じないよう、子を持たせず、ディレクトリと同じ段に置く。 */
+const ROOT_NODE: TreeNode = {
+  id: ROOT_ID,
+  label: "プロジェクトのルート",
+  icon: (isOpen) => <FileIcon isOpen={isOpen} kind="directory" name="" />,
+};
+
+const isWithin = (id: string, base: string) => id === base || id.startsWith(`${base}/`);
+
+const directoriesOf = (
+  nodes: readonly TreeNode[],
+  canMoveInto: (id: string) => boolean,
+): TreeNode[] =>
+  nodes
+    .filter((node) => node.children !== undefined && canMoveInto(node.id))
+    .map((node) => ({
+      id: node.id,
+      label: node.label,
+      children: directoriesOf(node.children ?? [], canMoveInto),
+    }));
+
+/**
+ * 項目を移す先の誤りの理由。いまの親へ移すときと、移す項目か移す先のディレクトリが木に無いとき（その間に消えたとき）は、何もしないので null を返す。誤りが無ければ undefined を返す。
+ * ディレクトリの id は、作業ディレクトリからのパスで、子の id は親の id で始まる。
+ */
+const moveProblemOf = (
+  items: readonly TreeNode[],
+  id: string,
+  parentId: string | undefined,
+): string | null | undefined => {
+  const found = find(items, id);
+  // ディレクトリを自分の行へ落としたときは、少し動かしただけの誤ったドラッグとみなす
+  if (!found || found.parent?.id === parentId || parentId === id) return null;
+  if (parentId !== undefined && isWithin(parentId, id))
+    return "ディレクトリを、自分の中へは移せません。";
+  const target = parentId === undefined ? undefined : find(items, parentId)?.node;
+  if (parentId !== undefined && target?.children === undefined) return null;
+  const siblings = target?.children ?? items;
+  if (siblings.some((node) => node.label === found.node.label)) {
+    const path = parentId === undefined ? found.node.label : `${parentId}/${found.node.label}`;
+    return `${path} は既にあります。別の名前にしてください。`;
+  }
+  return undefined;
+};
+
+type MoveDialogProps = {
+  item: TreeNode;
+  items: readonly TreeNode[];
+  initialParentId: string | undefined;
+  canMoveInto: (directoryId: string) => boolean;
+  /** 選んだ先へ移す。断られたときは理由の文を返す。 */
+  onMove: (parentId: string | undefined) => string | undefined | Promise<string | undefined>;
+  onClose: () => void;
+  testIds: FileTreeProps["testIds"];
+};
+
+/**
+ * 移す先のディレクトリを選ぶダイアログ。ディレクトリだけの木の先頭に、根の行を置く。初めは、項目のいまの親を選ぶ。
+ * 「移動する」を押すと移し、断られたときは、木の下に理由を出してダイアログを開いたままにする。
+ */
+function MoveDialog({
+  item,
+  items,
+  initialParentId,
+  canMoveInto,
+  onMove,
+  onClose,
+  testIds,
+}: MoveDialogProps) {
+  const [target, setTarget] = useState(initialParentId ?? ROOT_ID);
+  // 選んだディレクトリが、開いている間に木から消えたら、根を選び直す
+  if (target !== ROOT_ID && find(items, target)?.node.children === undefined) setTarget(ROOT_ID);
+  const [error, setError] = useState<string>();
+  const [isBusy, setBusy] = useState(false);
+  const errorId = useId();
+  const tree: TreeNode[] = [ROOT_NODE, ...directoriesOf(items, canMoveInto)];
+
+  const confirm = () => {
+    if (isBusy) return;
+    const outcome = onMove(target === ROOT_ID ? undefined : target);
+    if (!(outcome instanceof Promise)) return setError(outcome);
+    setBusy(true);
+    void outcome
+      .catch(() => MOVE_REJECTED_MESSAGE)
+      .then((problem) => {
+        setBusy(false);
+        setError(problem);
+      });
+  };
+
+  return (
+    <Dialog
+      footer={
+        <>
+          <Button
+            data-testid={testIds?.moveCancel}
+            disabled={isBusy}
+            onClick={onClose}
+            variant="secondary"
+          >
+            やめる
+          </Button>
+          <Button data-testid={testIds?.moveConfirm} isLoading={isBusy} onClick={confirm}>
+            移動する
+          </Button>
+        </>
+      }
+      isOpen
+      onClose={() => !isBusy && onClose()}
+      testId={testIds?.moveDialog}
+      title={`${item.label} を移す`}
+    >
+      <div
+        aria-describedby={error === undefined ? undefined : errorId}
+        className="flex flex-col gap-2"
+      >
+        <div className="max-h-72 overflow-y-auto rounded-control border border-border-field py-1">
+          <TreeView
+            defaultExpandedIds={ancestorIds(initialParentId)}
+            density="compact"
+            items={withIcons(tree)}
+            label="移す先"
+            onSelect={(id) => {
+              setTarget(id);
+              setError(undefined);
+            }}
+            selectedId={target}
+            textSize="body-compact"
+          />
+        </div>
+        {error !== undefined && (
+          <span className="text-compact text-danger" id={errorId} role="alert">
+            {error}
+          </span>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+/** ディレクトリの id と、その祖先の id。 */
+const ancestorIds = (id: string | undefined): string[] => {
+  if (id === undefined) return [];
+  const parts = id.split("/");
+  return parts.map((_, index) => parts.slice(0, index + 1).join("/"));
 };
 
 type NameFieldProps = {
@@ -232,9 +400,12 @@ export function FileTree({
   onCreate,
   onCreateDirectory,
   onRename,
+  onMove,
+  canMoveInto = () => true,
   onDelete,
   state,
   sidebar = false,
+  testIds,
 }: FileTreeProps) {
   // 欄を閉じる更新と、フォーカスを移す項目を渡す更新を、1 つの state でそろえる
   const [{ editing, focusAfterEdit }, setEdit] = useState<{
@@ -267,6 +438,60 @@ export function FileTree({
       id: "rename",
       label: "名前を変える",
       onSelect: () => startRename(selected.node.id),
+    });
+  }
+  /** 移す先にできるか。canMoveInto が false を返すディレクトリの下も、移す先にしない。根は常に移す先にできる。 */
+  const isMoveTarget = (parentId: string | undefined) =>
+    parentId === undefined || ancestorIds(parentId).every((id) => canMoveInto(id));
+  const [moving, setMoving] = useState<string>();
+  const [moveError, setMoveError] = useState<string>();
+  const [revealId, setRevealId] = useState<string>();
+  const movingItem = moving === undefined ? undefined : find(items, moving);
+  // ダイアログを開いている間に、移す項目が木から消えたら、ダイアログを閉じる
+  if (moving !== undefined && movingItem === undefined) setMoving(undefined);
+
+  /** 項目を移す。いまの親へ移すときは何もしない。断ったときは理由の文を返す。 */
+  const move = (
+    id: string,
+    parentId: string | undefined,
+  ): string | undefined | Promise<string | undefined> => {
+    if (!isMoveTarget(parentId)) return undefined;
+    const problem = moveProblemOf(items, id, parentId);
+    if (problem === null) return undefined;
+    if (problem !== undefined) return problem;
+    const settleMove = (result: FileTreeResult | undefined) => {
+      if (result !== undefined && "error" in result) return result.error;
+      if (result !== undefined) setRevealId(result.id);
+      return undefined;
+    };
+    const outcome = onMove?.(id, parentId);
+    return outcome instanceof Promise ? outcome.then(settleMove) : settleMove(outcome);
+  };
+
+  // 呼ぶ側が決めるまで、次のドロップを受けない。古い木で判定しないためである
+  const dropping = useRef(false);
+  const drop = (id: string, parentId: string | undefined) => {
+    if (dropping.current) return;
+    setMoveError(undefined);
+    const problem = move(id, parentId);
+    if (!(problem instanceof Promise)) return setMoveError(problem);
+    dropping.current = true;
+    void problem
+      .catch(() => MOVE_REJECTED_MESSAGE)
+      .then((message) => {
+        dropping.current = false;
+        setMoveError(message);
+      });
+  };
+
+  if (selected && onMove) {
+    menuItems.push({
+      id: "move",
+      label: "移動",
+      onSelect: () => {
+        setMoveError(undefined);
+        setMoving(selected.node.id);
+      },
     });
   }
   if (selected && onDelete) {
@@ -407,7 +632,7 @@ export function FileTree({
       surface={sidebar ? "sidebar" : "plain"}
       title={title}
     >
-      <div className="min-h-0 flex-1 overflow-y-auto py-1">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
         <TreeView
           defaultExpandedIds={defaultExpandedIds}
           density="compact"
@@ -416,12 +641,39 @@ export function FileTree({
           items={withIcons(items)}
           label={title}
           onRequestDelete={onDelete}
+          canDropOn={isMoveTarget}
+          onDropItem={onMove && drop}
           onRequestRename={onRename ? startRename : undefined}
           onSelect={onSelect}
+          onRevealed={() => setRevealId(undefined)}
+          revealId={revealId}
           selectedId={selectedId}
           textSize="body-compact"
         />
       </div>
+      {moveError !== undefined && (
+        <p className="border-t border-border px-2 py-1 text-compact text-danger" role="alert">
+          {moveError}
+        </p>
+      )}
+      {movingItem && (
+        <MoveDialog
+          initialParentId={movingItem.parent?.id}
+          item={movingItem.node}
+          items={items}
+          canMoveInto={canMoveInto}
+          onClose={() => setMoving(undefined)}
+          testIds={testIds}
+          onMove={(parentId) => {
+            const outcome = move(movingItem.node.id, parentId);
+            const close = (problem: string | undefined) => {
+              if (problem === undefined) setMoving(undefined);
+              return problem;
+            };
+            return outcome instanceof Promise ? outcome.then(close) : close(outcome);
+          }}
+        />
+      )}
     </ToolPane>
   );
 }

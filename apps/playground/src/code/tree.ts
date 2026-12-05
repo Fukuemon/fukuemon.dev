@@ -89,3 +89,6 @@ export async function nameErrorInRuntime(
   }
   return undefined;
 }
+
+/** node_modules とその下は、パッケージのディレクトリまでしか一覧に出さず、保存もしないので、移す先にしない。 */
+export const canMoveInto = (directory: string) => !directory.split("/").includes("node_modules");

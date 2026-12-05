@@ -67,6 +67,14 @@ Enter と Space のキーで、枝を開閉する。
 
 <Canvas of={Stories.Editing} />
 
+### 項目をドラッグしている
+
+`onDropItem` を渡すと、項目をドラッグして、枝の行か木の空いた所へ落とせる。  
+落とす先の枝の行を主の色の薄い面で塗る。  
+この story では、`README.md` を `index.ts` の行の上まで運び、`index.ts` の親の `src` を落とす先にしている。
+
+<Canvas of={Stories.Dropping} story={{ autoplay: true }} />
+
 ## props
 
 <ArgTypes of={TreeView} />

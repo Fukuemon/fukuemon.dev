@@ -71,6 +71,13 @@ export const RESET_DIALOG_TEST_IDS = {
   cancel: "playground-code-dialog-cancel",
 };
 
+/** ファイルの一覧の、移す先を選ぶダイアログの testid。やめるのボタンは、ほかの確認と同じにする。 */
+export const MOVE_DIALOG_TEST_IDS = {
+  moveDialog: "playground-code-move-dialog",
+  moveConfirm: "playground-code-move-confirm",
+  moveCancel: RESET_DIALOG_TEST_IDS.cancel,
+};
+
 // 2 つの待ちは続けて起きるので、文を替えない。替えると、スクリーンリーダーが 2 回読み上げる（packages/ui/design/components.md の PageLoading）
 /** プロジェクトの読み込みと起動の、画面を覆う待ちの文。 */
 export const BOOT_LABEL = "実行環境を起動しています";

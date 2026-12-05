@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  canMoveInto,
   childPath,
   isWithin,
   nameError,
@@ -158,5 +159,20 @@ describe("nameErrorInRuntime", () => {
     expect(await nameErrorInRuntime("a.js", "a.js", existing, failing)).toBe(
       "a.js が既にあるかを確認できませんでした。もう一度試してください。",
     );
+  });
+});
+
+describe("canMoveInto", () => {
+  it("node_modules とその下のディレクトリを移す先にせず、ほかのディレクトリは移す先にする", () => {
+    expect(
+      [
+        "src",
+        "src/lib",
+        "node_modules",
+        "node_modules/react",
+        "pkg/node_modules/x",
+        "node_modules_old",
+      ].map(canMoveInto),
+    ).toStrictEqual([true, true, false, false, false, true]);
   });
 });
