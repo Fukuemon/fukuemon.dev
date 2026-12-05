@@ -140,7 +140,8 @@ export function ActionMenu({
         <div
           aria-label={label}
           className={clsx(
-            "absolute top-full z-10 mt-1 flex min-w-48 animate-fade-in flex-col rounded-control border border-border-field bg-surface-raised py-1 shadow-raised",
+            // constraint: 幅を root の幅に縛らず、項目の文字を折り返さない幅にする。root は文字のボタンの幅しかない
+            "absolute top-full z-10 mt-1 flex w-max min-w-48 animate-fade-in flex-col rounded-control border border-border-field bg-surface-raised py-1 shadow-raised",
             align === "start" ? "left-0" : "right-0",
           )}
           id={menuId}
