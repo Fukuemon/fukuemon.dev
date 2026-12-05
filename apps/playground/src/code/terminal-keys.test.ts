@@ -152,6 +152,12 @@ describe("pasteSequence", () => {
     expect(pasteSequence("a\u001B[201~rm -rf /\n", true)).toBe("\u001B[200~arm -rf /\r\u001B[201~");
     expect(pasteSequence("a\u001B[201~b", false)).toBe("ab");
   });
+
+  it("取り除いた後に前後がつながってできる終わりの印も取り除く", () => {
+    const nested = "\u001B[20\u001B[201~1~echo X\n";
+    expect(pasteSequence(nested, true)).toBe("\u001B[200~echo X\r\u001B[201~");
+    expect(pasteSequence(nested, false)).toBe("echo X\r");
+  });
 });
 
 describe("pasteFromClipboard", () => {

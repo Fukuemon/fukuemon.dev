@@ -77,9 +77,13 @@ export function withModifiers(data: string, modifiers: TerminalModifiers): strin
 /**
  * 貼り付ける文字の列。xterm.js の貼り付けと同じく、改行を CR にし、端末が bracketed paste のモードのときだけ囲む。
  * 中の終わりの印は、囲みを抜けて残りをコマンドとして実行させないよう取り除く。
+ * 取り除いた後の前後の断片が新しい終わりの印になる入れ子もあるので、無くなるまで繰り返す。
  */
 export function pasteSequence(text: string, bracketed: boolean): string {
-  const body = text.replaceAll(`${ESC}[201~`, "").replace(/\r?\n/gu, "\r");
+  const end = `${ESC}[201~`;
+  let body = text;
+  while (body.includes(end)) body = body.replaceAll(end, "");
+  body = body.replace(/\r?\n/gu, "\r");
   return bracketed ? `${ESC}[200~${body}${ESC}[201~` : body;
 }
 
