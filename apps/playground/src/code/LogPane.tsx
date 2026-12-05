@@ -18,7 +18,7 @@ export function LogPane() {
     <div className="flex min-h-0 flex-1 flex-col" data-testid="playground-code-log">
       {installWarning.shown && log && (
         <div className="shrink-0" data-testid="playground-code-install-warning">
-          <Notice density="compact" isAlert title={INSTALL_WARNING_TITLE} tone="warning">
+          <Notice density="compact" title={INSTALL_WARNING_TITLE} tone="warning">
             {INSTALL_WARNING_MESSAGE}
           </Notice>
         </div>
