@@ -3,7 +3,7 @@ import type { SqlResponse } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { createSqlSession, type SqlSession } from "./session";
 import { SqlOnlyView } from "./SqlOnlyView";
@@ -143,5 +143,30 @@ describe("SqlOnlyView の狭い配置", () => {
     await act(async () => tab("結果")?.click());
     await act(async () => session.reset());
     expect(selectedTab()).toBe("入力");
+  });
+
+  it("「…」のメニューの「初期の状態に戻す」から確認して戻すと、「入力」に移り、「SQL を実行」にフォーカスを移す", async () => {
+    // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+    const session = createSession();
+    await mount(session);
+    await act(async () => byTestId("playground-code-sql-run")?.click());
+    expect(selectedTab()).toBe("結果");
+    await act(async () => byTestId("playground-code-menu")?.click());
+    await act(async () => byTestId("playground-code-menu-reset")?.click());
+    await act(async () => byTestId("playground-code-reset-confirm")?.click());
+    expect(selectedTab()).toBe("入力");
+    expect(document.activeElement?.getAttribute("data-testid")).toBe("playground-code-sql-run");
   });
 });

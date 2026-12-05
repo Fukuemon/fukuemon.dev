@@ -127,11 +127,7 @@ describe("SqlConsole の狭い配置のタブ", () => {
   it("SQL が失敗しても「結果」のタブに移り、失敗の知らせを出す", async () => {
     matchOnly([NARROW]);
     render({
-      onRun: async () => ({
-        results: [],
-        ms: 1,
-        error: { message: 'relation "missing" does not exist' },
-      }),
+      onRun: async () => ({ error: { message: 'relation "missing" does not exist' }, ms: 1 }),
     });
     await act(async () => runButton()?.click());
     expect(tabs().find((tab) => tab.selected)?.label).toBe("結果");
