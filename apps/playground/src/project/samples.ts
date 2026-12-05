@@ -589,6 +589,10 @@ export const SAMPLES: readonly Sample[] = [
   postgresqlSample,
 ];
 
+/** サンプルを開くページの URL。`runtimes` は、サンプルのプロジェクトの `tool` にする。 */
+export const sampleUrl = (sample: Sample): string =>
+  `/code/?runtimes=${sample.project.tool}&sample=${sample.id}`;
+
 /** `sample` の値のサンプル。知らない値では undefined を返す。 */
 export const findSample = (id: string): Sample | undefined =>
   SAMPLES.find((sample) => sample.id === id);
