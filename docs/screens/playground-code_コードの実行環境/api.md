@@ -66,6 +66,8 @@
 | パネルのタブ                       | `playground-code-panel-tabs`           |
 | 実行環境を起動し直す               | `playground-code-restart`              |
 | ログ                               | `playground-code-log`                  |
+| install の前の注意                 | `playground-code-install-warning`      |
+| 読み込み直しの知らせ               | `playground-code-reload-notice`        |
 | 再読み込み                         | `playground-code-reload`               |
 | URL の入力欄                       | `playground-code-url`                  |
 | 別のタブで開く                     | `playground-code-open-tab`             |
