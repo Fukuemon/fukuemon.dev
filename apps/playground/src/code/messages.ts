@@ -143,3 +143,8 @@ export const pasteFailedMessage = "貼り付けられませんでした";
 
 /** 文字の面の使い方の文。 */
 export const terminalTextHint = "長押しで文字を選び、コピーできます";
+
+/** iOS と iPadOS で、訪問者がログの端末で install のコマンドを打ったときに、端末の上に出す注意の題と本文。 */
+export const INSTALL_WARNING_TITLE = "iPhone と iPad では、メモリが足りなくなることがあります";
+export const INSTALL_WARNING_MESSAGE =
+  "大きなパッケージをインストールすると、ブラウザがページを読み込み直し、node_modules とログの出力が消えます。保存したファイルも残らないことがあります。パソコンのブラウザでは、メモリに余裕があります。";

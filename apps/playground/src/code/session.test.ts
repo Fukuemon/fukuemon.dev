@@ -24,6 +24,7 @@ import {
   createNodeSession,
   createNodeSessionOpener,
 } from "./session";
+import { type InstallWarning, createInstallWarning } from "./install-warning";
 import type { NodeRecord } from "./record-saver";
 import { SQL_PANE_QUERY } from "./messages";
 import { SAVE_LIMIT } from "./save-rules";
@@ -194,7 +195,13 @@ function setup(
     installExit = 0 as InstallExit,
     database = false,
     reloaded = false,
-  }: { installExit?: InstallExit; database?: boolean; reloaded?: boolean } = {},
+    installWarning,
+  }: {
+    installExit?: InstallExit;
+    database?: boolean;
+    reloaded?: boolean;
+    installWarning?: InstallWarning;
+  } = {},
 ) {
   const runtimes: Fake[] = [];
   const booted: BootOptions["files"][] = [];
@@ -220,6 +227,7 @@ function setup(
     createDatabase: databases.createDatabase,
     bridge,
     now: () => 9,
+    ...(installWarning && { installWarning }),
   });
   const visitor = async () => {
     const result = await session.runtime.getSnapshot();
@@ -2199,5 +2207,43 @@ describe("ログの端末", () => {
     const sizes = (handle?: FakeHandle) => handle && vi.mocked(handle.resize).mock.calls;
     const size = [[{ cols: 80, rows: 24 }]];
     expect({ shell: sizes(shell), auth: sizes(auth) }).toStrictEqual({ shell: size, auth: size });
+  });
+});
+
+describe("install の前の注意", () => {
+  const shownWarning = async () => {
+    const values = new Map<string, string>();
+    const installWarning = createInstallWarning({
+      device: { userAgent: "iPhone", maxTouchPoints: 5, vendor: "Apple Computer, Inc." },
+      storage: () =>
+        ({
+          getItem: (key: string) => values.get(key) ?? null,
+          setItem: (key: string, value: string) => void values.set(key, value),
+        }) as unknown as Storage,
+    });
+    const fixture = setup({ kind: "empty" }, { installWarning });
+    await settle(fixture.session);
+    expect(fixture.session.installWarning.shown.getSnapshot()).toBe(false);
+    fixture.session.installWarning.read(await fixture.log(), "npm i\r");
+    expect(fixture.session.installWarning.shown.getSnapshot()).toBe(true);
+    return fixture.session;
+  };
+
+  it("「実行」を押すと消す", async () => {
+    const session = await shownWarning();
+    await session.run();
+    expect(session.installWarning.shown.getSnapshot()).toBe(false);
+  });
+
+  it("「実行環境を起動し直す」を押すと消す", async () => {
+    const session = await shownWarning();
+    await session.restart();
+    expect(session.installWarning.shown.getSnapshot()).toBe(false);
+  });
+
+  it("「初期の状態に戻す」では消さない", async () => {
+    const session = await shownWarning();
+    await session.reset();
+    expect(session.installWarning.shown.getSnapshot()).toBe(true);
   });
 });

@@ -1,27 +1,48 @@
-import { TerminalFrame } from "@fukuemon/ui";
+import { Notice, TerminalFrame } from "@fukuemon/ui";
 import { useSyncExternalStore } from "react";
 
-import { useRuntime } from "./context";
+import { useInstallWarning, useRuntime } from "./context";
 import { LogTerminalView } from "./LogTerminalView";
-import { bootFailureMessage } from "./messages";
+import { INSTALL_WARNING_MESSAGE, INSTALL_WARNING_TITLE, bootFailureMessage } from "./messages";
 import { colorScheme } from "./terminal-theme";
 
-/** ログのペイン。起動のコマンドと npm の出力を出た順に 1 つの端末に出し、最後の行でシェルにコマンドを入力できる。 */
+/**
+ * ログのペイン。起動のコマンドと npm の出力を出た順に 1 つの端末に出し、最後の行でシェルにコマンドを入力できる。
+ * iOS と iPadOS で、訪問者が install のコマンドを打ったときは、端末の上に注意を出す。
+ */
 export function LogPane() {
   const { log, reason } = useRuntime();
+  const installWarning = useInstallWarning();
   const themeName = useSyncExternalStore(colorScheme.subscribe, colorScheme.getSnapshot);
   return (
-    <div className="flex min-h-0 flex-1 flex-col *:flex-1" data-testid="playground-code-log">
-      <TerminalFrame
-        state={
-          reason === undefined
-            ? undefined
-            : { kind: "error", title: "端末を開けません", message: bootFailureMessage(reason) }
-        }
-        themeName={themeName}
-      >
-        {(theme) => log && <LogTerminalView log={log} theme={theme} />}
-      </TerminalFrame>
+    <div className="flex min-h-0 flex-1 flex-col" data-testid="playground-code-log">
+      {installWarning.shown && log && (
+        <div className="shrink-0" data-testid="playground-code-install-warning">
+          <Notice density="compact" title={INSTALL_WARNING_TITLE} tone="warning">
+            {INSTALL_WARNING_MESSAGE}
+          </Notice>
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1 flex-col *:flex-1">
+        <TerminalFrame
+          state={
+            reason === undefined
+              ? undefined
+              : { kind: "error", title: "端末を開けません", message: bootFailureMessage(reason) }
+          }
+          themeName={themeName}
+        >
+          {(theme) =>
+            log && (
+              <LogTerminalView
+                log={log}
+                onInput={(data) => installWarning.read(log, data)}
+                theme={theme}
+              />
+            )
+          }
+        </TerminalFrame>
+      </div>
     </div>
   );
 }
