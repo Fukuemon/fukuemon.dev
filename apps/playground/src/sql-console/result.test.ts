@@ -38,7 +38,7 @@ describe("pageRange", () => {
 });
 
 describe("tablePage", () => {
-  it("1 ページの行を、結果の中の位置の key と、表に出す文字列と、数の列か NULL かの印にする", () => {
+  it("1 ページの行を、結果の中の位置の key と、結果の先頭を 1 とする行の番号と、表に出す文字列と、数の列か NULL かの印にする", () => {
     const result = {
       fields: ["a", "a"],
       fieldTypes: [23, 25],
@@ -63,6 +63,7 @@ describe("tablePage", () => {
       rows: [
         {
           key: "r2",
+          number: 3,
           cells: [
             { key: "r2c0", text: "3", isNull: false },
             { key: "r2c1", text: "NULL", isNull: true },

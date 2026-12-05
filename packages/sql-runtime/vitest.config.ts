@@ -10,6 +10,7 @@ export default defineConfig({
       include: [
         "src/index.ts",
         "src/lossless-json.ts",
+        "src/schema.ts",
         "src/worker/database.ts",
         "src/worker/handler.ts",
       ],

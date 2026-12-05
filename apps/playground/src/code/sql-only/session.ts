@@ -1,4 +1,10 @@
-import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
+import {
+  type DatabaseStatus,
+  type SchemaResponse,
+  type SqlResponse,
+  type Store,
+  readSchema,
+} from "@fukuemon/sql-runtime";
 import {
   type LoadPhase,
   type WorkerSqlDatabase,
@@ -64,6 +70,12 @@ export type SqlSession = {
   databaseChanged: Store<boolean>;
   /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
   reset: () => Promise<void>;
+  /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
+  shown: Store<{ id: number; response: SqlResponse } | undefined>;
+  /** SQL を実行し終えるか、初期の状態に戻し終えるたびに増える数。テーブルの一覧は、増えたときに DB から読み直す。 */
+  databaseVersion: Store<number>;
+  /** DB のスキーマを読む。実行中かどうかと、DB を変えたかもしれないかの印を変えない。 */
+  readSchema: () => Promise<SchemaResponse>;
 };
 
 /** IndexedDB に保存する 1 件。入力欄の SQL を、変えるたびに丸ごと置き換える。 */
@@ -119,6 +131,9 @@ export function createSqlSession(
   const running = createStore(false);
   const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
+  const databaseVersion = createStore(0);
+  const shown = createStore<{ id: number; response: SqlResponse } | undefined>(undefined);
+  const bumpVersion = () => databaseVersion.set(databaseVersion.getSnapshot() + 1);
   // 消している間は、setQuery の保存を捨て、reset を重ねて呼んでも消す操作を 1 つにする
   let resetting: Promise<void> | undefined;
   return {
@@ -139,16 +154,22 @@ export function createSqlSession(
       if (running.getSnapshot()) return { error: { message: "前の SQL を実行しています" }, ms: 0 };
       running.set(true);
       try {
-        return await database.run(sql);
+        const response = await database.run(sql);
+        shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
+        return response;
       } finally {
         running.set(false);
         databaseChanged.set(true);
+        bumpVersion();
       }
     },
     canSave,
     saveFailed: saver.failed,
     hasSaved,
     databaseChanged,
+    shown,
+    databaseVersion,
+    readSchema: () => readSchema(database),
     reset: () => {
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
       resetting ??= database
@@ -160,6 +181,7 @@ export function createSqlSession(
           databaseChanged.set(false);
           query.set(initialQuery);
           resets.set(resets.getSnapshot() + 1);
+          bumpVersion();
         })
         .finally(() => {
           resetting = undefined;

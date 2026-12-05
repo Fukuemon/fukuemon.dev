@@ -2,7 +2,11 @@ import { type ActionMenuItem, Button, HelpButton, Notice } from "@fukuemon/ui";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useLayoutMode } from "../../layout/useLayoutMode";
+import type { EditorStates } from "../../code-editor/editor-states";
 import { SqlConsole } from "../../sql-console/SqlConsole";
+import { SqlSwitch, type SqlSwitchItem } from "../../sql-console/SqlSwitch";
+import { TableList } from "../../sql-console/TableList";
+import { appendSelect, useOpenTables } from "../../sql-console/tables";
 import {
   SQL_ONLY_TRANSACTION_HINT,
   SQL_SAVE_HELP_LINES,
@@ -48,6 +52,14 @@ export function SqlOnlyView({
     session.saveFailed.subscribe,
     session.saveFailed.getSnapshot,
   );
+  const shown = useSyncExternalStore(session.shown.subscribe, session.shown.getSnapshot);
+  const databaseVersion = useSyncExternalStore(
+    session.databaseVersion.subscribe,
+    session.databaseVersion.getSnapshot,
+  );
+  const [switched, setSwitched] = useState<SqlSwitchItem>("result");
+  const [openTables, toggleTable] = useOpenTables();
+  const [editorStates] = useState<EditorStates>(() => new Map());
   const [resetFailed, setResetFailed] = useState(false);
   const reset = useSqlReset({
     session,
@@ -78,6 +90,46 @@ export function SqlOnlyView({
     >
       初期の状態に戻す
     </Button>
+  );
+
+  const sqlConsole = (
+    <SqlConsole
+      actions={embedded && reset.visible && <div className="ml-auto">{resetButton(true)}</div>}
+      editorStates={editorStates}
+      shown={{ value: shown }}
+      onChange={session.setQuery}
+      onRun={session.execute}
+      progress={progressLabel(phase, running)}
+      resets={resets}
+      running={running}
+      runButtonRef={runRef}
+      fileName={session.fileName}
+      status={session.status}
+      stoppedHint={
+        nodeDatabase ? SQL_STOPPED_HINT : "次に実行すると、DB を初期の状態から作り直します。"
+      }
+      {...(nodeDatabase && { transactionHint: SQL_ONLY_TRANSACTION_HINT })}
+      value={query}
+    />
+  );
+  const tableList = (
+    <TableList
+      heading={!narrow}
+      onPick={(table) => {
+        session.setQuery(appendSelect(session.query.getSnapshot(), table.identifier));
+        if (!narrow) return;
+        setSwitched("result");
+        // 押したボタンは「結果」に替えると消えるので、足した文のある入力欄にフォーカスを移す
+        requestAnimationFrame(() => {
+          rootRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
+        });
+      }}
+      onToggle={toggleTable}
+      open={openTables}
+      owner={session}
+      read={session.readSchema}
+      version={databaseVersion}
+    />
   );
 
   return (
@@ -129,23 +181,21 @@ export function SqlOnlyView({
           DB か保存した SQL を消せませんでした。もう一度「初期の状態に戻す」を押してください。
         </Notice>
       )}
-      <SqlConsole
-        embedded={embedded}
-        actions={embedded && reset.visible && <div className="ml-auto">{resetButton(true)}</div>}
-        onChange={session.setQuery}
-        onRun={session.execute}
-        progress={progressLabel(phase, running)}
-        resets={resets}
-        running={running}
-        runButtonRef={runRef}
-        fileName={session.fileName}
-        status={session.status}
-        stoppedHint={
-          nodeDatabase ? SQL_STOPPED_HINT : "次に実行すると、DB を初期の状態から作り直します。"
-        }
-        {...(nodeDatabase && { transactionHint: SQL_ONLY_TRANSACTION_HINT })}
-        value={query}
-      />
+      {narrow ? (
+        <SqlSwitch
+          onSelect={setSwitched}
+          results={sqlConsole}
+          selected={switched}
+          tables={tableList}
+        />
+      ) : (
+        <div className="flex min-w-0 items-start gap-4">
+          <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col bg-surface-pane p-2">
+            {tableList}
+          </aside>
+          <div className="min-w-0 flex-1">{sqlConsole}</div>
+        </div>
+      )}
       {reset.dialog}
     </div>
   );

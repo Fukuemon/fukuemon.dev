@@ -20,6 +20,7 @@
   --wf-danger: var(--fd-color-danger, #c62828);
   --wf-danger-surface: var(--fd-color-danger-surface, #fdecea);
   --wf-warning-surface: var(--fd-color-warning-surface, #fff4d6);
+  --wf-info-surface: var(--fd-color-info-surface, #e8eef8);
   --wf-overlay: var(--fd-color-overlay, rgb(0 0 0 / 0.45));
   /* コードを描く画面（エディタ、ログ）の色。シンタックスハイライトとファイルの種類の印に使う */
   --wf-code-surface: var(--fd-color-code-surface, #f5f5f5);

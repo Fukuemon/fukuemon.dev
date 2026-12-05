@@ -26,6 +26,7 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 
 - `SqlDatabase`、`WireProtocolDatabase`、`Store` と、結果とエラーの型
 - PGlite で SQL を実行し、`SqlResponse` にする関数（`runSql`）
+- `SqlDatabase` から、テーブル、列、型、主キー、外部キー、NOT NULL を読む関数（`readSchema`）
 - PGlite を Web Worker で動かす実装（`createBrowserDatabase`）と、要求のキュー
 - DB の中身の IndexedDB への保存と、初期の状態に戻す処理
 
@@ -41,7 +42,7 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 
 | エントリーポイント             | 中身                                                                                                                           |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `@fukuemon/sql-runtime`        | 型と、`runSql`。PGlite からは型だけを import し、DOM と Worker の API を使わない                                               |
+| `@fukuemon/sql-runtime`        | 型と、`runSql` と `readSchema`。PGlite からは型だけを import し、DOM と Worker の API を使わない                               |
 | `@fukuemon/sql-runtime/worker` | PGlite を Web Worker で動かす `SqlDatabase` と `WireProtocolDatabase` の実装。Web Worker のスクリプトは `src/worker/worker.ts` |
 
 型は `src/index.ts` にある。
@@ -58,6 +59,13 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 - 1 つの結果は先頭の 100,000 行までにし、`totalRows` と `truncated` で切ったことを示す。
   - apps/playground の ADR-0012: [SQL の結果を 100,000 行まで全て返し、ページ送りで見られるようにする](../../apps/playground/adr/0012-sql-result-rows.md)
 - `json` と `jsonb` のセルは、`JSON.parse` せず Postgres が返す文字列のまま持つ（`withLosslessJson`）。`JSON.parse` は、安全な整数の範囲を超える値の桁を落とすためである。
+
+`readSchema` は、次のとおりスキーマを読む。
+
+- `run` に 1 つの文を渡して読む。Web Worker で動かす実装は、最後の文の行だけを送るためである。
+- search_path で見えるテーブルを名前の順に、列を定義の順に返す。列の無いテーブルも返す。
+- 外部キーは、制約ごとに参照する側の列と、参照先のテーブルと列を返す。複合キーは制約の列の順に対応させる。
+- 読めないときも Promise を失敗させず、`error` を返す。
 
 Web Worker は、`run` と `exchange` を 1 つのキューに並べ、PGlite に 1 つずつ渡す。
 

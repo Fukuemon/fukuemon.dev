@@ -112,3 +112,38 @@ export const NumericColumn: Story = {
     ),
   },
 };
+export const Grid: Story = {
+  name: "格子",
+  args: {
+    caption: "SQL の結果",
+    density: "compact",
+    variant: "grid",
+    children: (
+      <>
+        <Table.Header>
+          <Table.Row>
+            <Table.HeaderCell align="end">#</Table.HeaderCell>
+            <Table.HeaderCell align="end">id</Table.HeaderCell>
+            <Table.HeaderCell>name</Table.HeaderCell>
+            <Table.HeaderCell align="end">price</Table.HeaderCell>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {[
+            ["1", "10", "pen", "120"],
+            ["2", "11", "notebook", "1980"],
+          ].map(([row, id, name, price]) => (
+            <Table.Row key={row}>
+              <Table.HeaderCell align="end" scope="row">
+                {row}
+              </Table.HeaderCell>
+              <Table.Cell align="end">{id}</Table.Cell>
+              <Table.Cell>{name}</Table.Cell>
+              <Table.Cell align="end">{price}</Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </>
+    ),
+  },
+};

@@ -104,3 +104,12 @@ export function toSqlError(error: unknown): SqlError {
     ...(Number.isFinite(at) && { position: at }),
   };
 }
+
+export {
+  type DatabaseSchema,
+  type ForeignKey,
+  type SchemaColumn,
+  type SchemaResponse,
+  type SchemaTable,
+  readSchema,
+} from "./schema";

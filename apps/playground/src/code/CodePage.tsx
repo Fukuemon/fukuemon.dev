@@ -219,7 +219,7 @@ function WidePanes({
                 {...(sql && {
                   sql: (
                     <Pane editorFocusRing fallback={sqlFallback}>
-                      <SqlPane />
+                      <SqlPane tables="toggle" />
                     </Pane>
                   ),
                 })}
@@ -315,7 +315,7 @@ function NarrowPanes({
                   icon: DATABASE_ICON,
                   content: (
                     <Pane editorFocusRing fallback={sqlFallback}>
-                      <SqlPane />
+                      <SqlPane tables="switch" />
                     </Pane>
                   ),
                 },

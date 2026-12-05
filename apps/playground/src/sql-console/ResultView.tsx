@@ -1,8 +1,6 @@
 import { Button, Notice, Select, Table, TreeView } from "@fukuemon/ui";
 import type { SqlResponse, SqlResult } from "@fukuemon/sql-runtime";
-import { use, useState } from "react";
-
-import { DenseContext } from "./density";
+import { useState } from "react";
 
 import { type JsonPlan, toPlanView } from "./plan";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, type PageSize, tablePage } from "./result";
@@ -10,8 +8,6 @@ import { DEFAULT_PAGE_SIZE, PAGE_SIZES, type PageSize, tablePage } from "./resul
 const ms = (value: number) => `${value.toFixed(1)} ms`;
 
 function PlanTree({ plan }: { plan: JsonPlan }) {
-  const dense = use(DenseContext);
-  const text = dense ? "text-body-compact" : "text-body-dense";
   const ids: string[] = [];
   const collect = (node: JsonPlan["root"]) => {
     ids.push(node.id);
@@ -24,40 +20,48 @@ function PlanTree({ plan }: { plan: JsonPlan }) {
         defaultExpandedIds={ids}
         items={[plan.root]}
         label="実行計画"
-        {...(dense && { density: "compact", textSize: "body-compact" })}
+        density="compact"
+        textSize="body-compact"
       />
       {plan.planningMs !== undefined && (
-        <p className={`${text} text-text-secondary`}>Planning Time: {ms(plan.planningMs)}</p>
+        <p className="text-body-compact text-text-secondary">
+          Planning Time: {ms(plan.planningMs)}
+        </p>
       )}
       {plan.executionMs !== undefined && (
-        <p className={`${text} text-text-secondary`}>Execution Time: {ms(plan.executionMs)}</p>
+        <p className="text-body-compact text-text-secondary">
+          Execution Time: {ms(plan.executionMs)}
+        </p>
       )}
     </div>
   );
 }
 
 function RowsTable({ result }: { result: SqlResult }) {
-  const dense = use(DenseContext);
-  const text = dense ? "text-body-compact" : "text-body-dense";
   const [pageSize, setPageSize] = useState<PageSize>(DEFAULT_PAGE_SIZE);
   const [page, setPage] = useState(0);
   const range = tablePage(result, pageSize, page);
 
   return (
-    <div className={`flex min-w-0 flex-col ${dense ? "gap-2" : "gap-4"}`}>
+    <div className="flex min-w-0 flex-col gap-2">
       {result.truncated && (
-        <Notice density={dense ? "compact" : "default"} title="結果の行を切りました" tone="warning">
+        <Notice density="compact" title="結果の行を切りました" tone="warning">
           全体の {result.totalRows.toLocaleString()} 行のうち、先頭の{" "}
           {result.rows.length.toLocaleString()} 行を表示しています。
         </Notice>
       )}
       <Table
-        density={dense ? "compact" : "default"}
+        density="compact"
         caption={`結果（${result.totalRows.toLocaleString()} 行）`}
         captionTestId="playground-code-sql-count"
+        variant="grid"
       >
         <Table.Header>
           <Table.Row>
+            <Table.HeaderCell align="end">
+              <span aria-hidden="true">#</span>
+              <span className="sr-only">行の番号</span>
+            </Table.HeaderCell>
             {range.columns.map((column) => (
               <Table.HeaderCell align={column.numeric ? "end" : "start"} key={column.key}>
                 {column.name}
@@ -68,6 +72,9 @@ function RowsTable({ result }: { result: SqlResult }) {
         <Table.Body>
           {range.rows.map((row) => (
             <Table.Row key={row.key}>
+              <Table.HeaderCell align="end" scope="row">
+                <span className="font-mono">{row.number.toLocaleString()}</span>
+              </Table.HeaderCell>
               {row.cells.map((cell, column) => (
                 <Table.Cell align={range.columns[column]?.numeric ? "end" : "start"} key={cell.key}>
                   <span
@@ -85,10 +92,10 @@ function RowsTable({ result }: { result: SqlResult }) {
           ))}
         </Table.Body>
       </Table>
-      <div className={`flex flex-wrap items-center ${dense ? "gap-2" : "gap-4"}`}>
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           data-testid="playground-code-sql-page-size"
-          density={dense ? "compact" : "default"}
+          density="compact"
           label="1 ページの行"
           onChange={(event) => {
             setPageSize(Number(event.target.value) as PageSize);
@@ -112,7 +119,7 @@ function RowsTable({ result }: { result: SqlResult }) {
             >
               前のページ
             </Button>
-            <span className={`${text} text-text`}>
+            <span className="text-body-compact text-text">
               {range.page + 1} / {range.pages}
             </span>
             <Button
@@ -131,7 +138,6 @@ function RowsTable({ result }: { result: SqlResult }) {
 }
 
 function ResultBody({ result }: { result: SqlResult }) {
-  const dense = use(DenseContext);
   const plan = toPlanView(result);
   if (plan?.kind === "json") return <PlanTree plan={plan.plan} />;
   if (plan?.kind === "text") {
@@ -142,17 +148,13 @@ function ResultBody({ result }: { result: SqlResult }) {
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 横に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
         tabIndex={0}
       >
-        <pre
-          className={`font-mono text-code-text ${dense ? "p-2 text-code-compact" : "p-4 text-code"}`}
-        >
-          {plan.text}
-        </pre>
+        <pre className="font-mono text-code-text p-2 text-code-compact">{plan.text}</pre>
       </section>
     );
   }
   if (result.fields.length === 0) {
     return (
-      <p className={`${dense ? "text-body-compact" : "text-body-dense"} text-text`}>
+      <p className="text-body-compact text-text">
         実行しました。{result.affectedRows.toLocaleString()} 行に影響しました。
       </p>
     );
@@ -162,22 +164,23 @@ function ResultBody({ result }: { result: SqlResult }) {
 
 export type ResultViewProps = { response: SqlResponse };
 
-/** 1 回の実行の結果。複数の文を実行したときは、最後の文の結果を出す。 */
+/**
+ * 1 回の実行の結果。複数の文を実行したときは、最後の文の結果を出す。
+ * 配置によらず compact の密度で描き、行の結果は、左に行の番号の列を置いた格子の表にする。
+ */
 export function ResultView({ response }: ResultViewProps) {
-  const dense = use(DenseContext);
-  const density = dense ? "compact" : "default";
   if ("error" in response) {
     const { message, code, position } = response.error;
     // SQLSTATE を持つのは Postgres が返したエラーだけである。読み込みの失敗と異常終了では、取り消した文は無い
     if (code === undefined) {
       return (
-        <Notice density={density} isAlert title="実行できませんでした" tone="danger">
+        <Notice density="compact" isAlert title="実行できませんでした" tone="danger">
           <span className="font-mono break-all whitespace-pre-wrap">{message}</span>
         </Notice>
       );
     }
     return (
-      <Notice density={density} isAlert title="SQL が失敗しました" tone="danger">
+      <Notice density="compact" isAlert title="SQL が失敗しました" tone="danger">
         <span className="font-mono break-all whitespace-pre-wrap">{message}</span>
         <span className="block">
           SQLSTATE {code}
@@ -189,8 +192,8 @@ export function ResultView({ response }: ResultViewProps) {
   }
   const last = response.results.at(-1);
   return (
-    <div className={`flex min-w-0 flex-col ${dense ? "gap-2" : "gap-4"}`}>
-      <p className={`${dense ? "text-compact" : "text-caption"} text-text-secondary`}>
+    <div className="flex min-w-0 flex-col gap-2">
+      <p className="text-compact text-text-secondary">
         {response.results.length} 個の文を {ms(response.ms)} で実行しました。
       </p>
       {last && <ResultBody result={last} />}
