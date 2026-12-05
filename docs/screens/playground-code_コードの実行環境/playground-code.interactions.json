@@ -892,5 +892,57 @@
     "一覧のテーブルの名前": {
       "data-testid": "playground-code-table-name-{テーブルの名前}"
     }
+  },
+  "38-mobile-sql-only": {
+    "SQL のペインの入力": {
+      "data-go": "38-mobile-sql-only.html"
+    },
+    "SQL のペインの結果": {
+      "data-go": "39-mobile-sql-only-result.html"
+    },
+    "SQL のペインのテーブル": {
+      "data-go": "40-mobile-sql-only-tables.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "SQL を実行": {
+      "data-go": "39-mobile-sql-only-result.html"
+    }
+  },
+  "39-mobile-sql-only-result": {
+    "SQL のペインの入力": {
+      "data-go": "38-mobile-sql-only.html"
+    },
+    "SQL のペインの結果": {
+      "data-go": "39-mobile-sql-only-result.html"
+    },
+    "SQL のペインのテーブル": {
+      "data-go": "40-mobile-sql-only-tables.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    }
+  },
+  "40-mobile-sql-only-tables": {
+    "SQL のペインの入力": {
+      "data-go": "38-mobile-sql-only.html"
+    },
+    "SQL のペインの結果": {
+      "data-go": "39-mobile-sql-only-result.html"
+    },
+    "SQL のペインのテーブル": {
+      "data-go": "40-mobile-sql-only-tables.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "一覧のテーブルの名前": {
+      "data-go": "38-mobile-sql-only.html",
+      "data-testid": "playground-code-table-name-{テーブルの名前}"
+    },
+    "テーブルの列の開閉": {
+      "data-testid": "playground-code-table-toggle-{テーブルの名前}"
+    }
   }
 }
