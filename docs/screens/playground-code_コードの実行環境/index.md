@@ -299,6 +299,8 @@ URL の search params で、使う実行環境を絞って開ける。
     <iframe class="mock" title="コードの実行環境のSQL だけの ER 図" src="mocks/37-sql-only-er.html"></iframe>
     <a class="mock-open" href="mocks/37-sql-only-er.html" target="_blank">別タブで開く</a>
 
+    記事に埋め込んだときはページのヘッダを出さず、「初期の状態に戻す」は SQL のタブの実行の行にだけ置くので、ER 図のタブでは出ない。
+
     | 番号 | 種別 | 要素名 | 仕様 |
     | --- | --- | --- | --- |
     | 1 | 領域 | パネルのタブ | [パネルのタブ](#パネルのタブ) |
