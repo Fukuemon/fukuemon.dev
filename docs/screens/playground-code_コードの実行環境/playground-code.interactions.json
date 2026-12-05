@@ -436,6 +436,9 @@
     },
     "テーブルの切り替え": {
       "data-go": "23-mobile-sql-tables.html"
+    },
+    "ER 図の切り替え": {
+      "data-go": "36-mobile-sql-er.html"
     }
   },
   "21-sql-only": {
@@ -444,7 +447,7 @@
     },
     "ER 図のタブ": {
       "data-testid": "playground-code-panel-tab-er",
-      "data-go": "07-er.html"
+      "data-go": "37-sql-only-er.html"
     },
     "初期の状態に戻す": {
       "data-go": "11-reset-confirm.html"
@@ -494,6 +497,9 @@
     },
     "テーブルの列の開閉": {
       "data-testid": "playground-code-table-toggle-{テーブルの名前}"
+    },
+    "ER 図の切り替え": {
+      "data-go": "36-mobile-sql-er.html"
     }
   },
   "24-console": {
@@ -841,6 +847,50 @@
     },
     "シェルの切り替え": {
       "data-go": "29-mobile-terminal-keys.html"
+    }
+  },
+  "36-mobile-sql-er": {
+    "下のタブのエディタ": {
+      "data-testid": "playground-code-mobile-tab-editor",
+      "data-go": "14-mobile-editor.html"
+    },
+    "下のタブのプレビュー": {
+      "data-testid": "playground-code-mobile-tab-preview",
+      "data-go": "18-mobile-preview.html"
+    },
+    "下のタブのターミナル": {
+      "data-testid": "playground-code-mobile-tab-terminal",
+      "data-go": "19-mobile-terminal.html"
+    },
+    "下のタブのSQL": {
+      "data-testid": "playground-code-mobile-tab-sql"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "結果の切り替え": {
+      "data-go": "20-mobile-sql.html"
+    },
+    "テーブルの切り替え": {
+      "data-go": "23-mobile-sql-tables.html"
+    }
+  },
+  "37-sql-only-er": {
+    "SQL のタブ": {
+      "data-testid": "playground-code-panel-tab-sql",
+      "data-go": "21-sql-only.html"
+    },
+    "ER 図のタブ": {
+      "data-testid": "playground-code-panel-tab-er"
+    },
+    "初期の状態に戻す": {
+      "data-go": "11-reset-confirm.html"
+    },
+    "テーブルの列の開閉": {
+      "data-testid": "playground-code-table-toggle-{テーブルの名前}"
+    },
+    "一覧のテーブルの名前": {
+      "data-testid": "playground-code-table-name-{テーブルの名前}"
     }
   }
 }
