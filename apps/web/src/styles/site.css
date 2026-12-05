@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fukuemon/ui/fonts.css";
 @import "@fukuemon/ui/theme.css";
+@import "@fukuemon/ui/pele.css";
 @import "@fukuemon/ui/sources.css";
 @source not "../../e2e";
 
@@ -70,23 +71,6 @@
   }
   .prose :where(.playground-embed-frame) {
     @apply block h-160 w-full;
-  }
-
-  /* Pele の SVG の色を、Pele の変数からトークンへ対応させる。1 枚の SVG のままライトとダークを切り替える (ADR-0003) */
-  .prose svg.pele {
-    --pele-bg: var(--color-surface);
-    --pele-fg: var(--color-text);
-    --pele-muted: var(--color-text-secondary);
-    --pele-line: var(--color-text);
-    --pele-surface: var(--color-surface-subtle);
-    --pele-surface-alt: var(--color-surface);
-    --pele-border: var(--color-border-field);
-    --pele-accent: var(--color-primary);
-    /* 角を丸めるのは操作できる要素と重なる面だけで、図の箱は罫で示す (packages/ui の ADR-0004) */
-    --pele-radius: 0;
-    @apply block;
-    /* Pele は SVG の style に max-width: 100% を書き、列に合わせて文字ごと縮める。!important でないと style に勝てない */
-    max-width: none !important;
   }
 }
 
