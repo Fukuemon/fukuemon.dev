@@ -48,7 +48,7 @@ import {
 } from "./selection";
 import type { NodeSession } from "./session";
 import { SqlOnlyView } from "./sql-only/SqlOnlyView";
-import { SqlPane } from "./SqlPane";
+import { ErPane, SqlPane } from "./SqlPane";
 import { StatusBar } from "./StatusBar";
 import { PLAYGROUND_LIST_URL, RestartButton, Toolbar } from "./Toolbar";
 
@@ -108,6 +108,11 @@ const sqlFallback = (
     {() => null}
   </EditorFrame>
 );
+const erFallback = (
+  <EditorFrame files={[]} onSelect={() => undefined} state={pendingState} title="ER 図">
+    {() => null}
+  </EditorFrame>
+);
 
 // 高さの低い画面では、題を読み上げだけに残す（apps/playground/adr/0010-narrow-layout.md）
 const title = (
@@ -160,7 +165,7 @@ function HttpPanes({ orientation = "horizontal" }: { orientation?: "horizontal" 
   );
 }
 
-/** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、SQL）を並べ、仕切りで幅と高さを変える。 */
+/** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、SQL、ER 図）を並べ、仕切りで幅と高さを変える。 */
 function WidePanes({
   session,
   sql,
@@ -220,6 +225,11 @@ function WidePanes({
                   sql: (
                     <Pane editorFocusRing fallback={sqlFallback}>
                       <SqlPane tables="toggle" />
+                    </Pane>
+                  ),
+                  er: (
+                    <Pane fallback={erFallback}>
+                      <ErPane />
                     </Pane>
                   ),
                 })}
