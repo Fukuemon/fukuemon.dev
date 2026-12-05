@@ -11,6 +11,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const table = (name: string) => ({
   name,
   identifier: name,
+  oid: name,
   columns: [{ name: "id", type: "integer", notNull: true, primaryKey: true, foreignKey: false }],
   foreignKeys: [],
 });
@@ -51,11 +52,20 @@ describe("ErDiagram", () => {
 
   it("version が変わると読み直し、新しいテーブルを描く", async () => {
     const owner = {};
-    await mount(owner, async () => ({ schema: { tables: [table("users")] } }));
-    await mount(owner, async () => ({ schema: { tables: [table("todos"), table("users")] } }), 1);
+    const read = vi
+      .fn<() => Promise<SchemaResponse>>()
+      .mockResolvedValueOnce({ schema: { tables: [table("users")] } })
+      .mockResolvedValueOnce({ schema: { tables: [table("todos"), table("users")] } })
+      .mockResolvedValueOnce({ schema: { tables: [] } });
+    await mount(owner, read);
+    expect(names()).toEqual(["users"]);
+    await mount(owner, read, 1);
     await vi.waitFor(() => {
       expect(names()).toEqual(["todos", "users"]);
     });
+    await mount(owner, read, 2);
+    expect(container.textContent).toContain("テーブルがありません");
+    expect(read).toHaveBeenCalledTimes(3);
   });
 
   it("テーブルが無いときは、図を描かずに「テーブルがありません」を出す", async () => {

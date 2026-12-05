@@ -18,12 +18,15 @@ const entityRows = (table: SchemaTable, i: number) =>
     ? [`  t${i}`]
     : [`  t${i} {`, ...table.columns.map((column, j) => `    x c${j}${keyText(column)}`), "  }"];
 
-/** 外部キーの制約ごとの線。参照先と参照元のテーブルの番号と、外部キーの列の名前を持つ。 */
+/**
+ * 外部キーの制約ごとの線。参照先と参照元のテーブルの番号と、外部キーの列の名前を持つ。
+ * 参照先は名前でなく OID で引く。別のスキーマにある同じ名前のテーブルへの外部キーを、見えるテーブルへの線にしないためである。
+ */
 const foreignKeyLines = (schema: DatabaseSchema) => {
-  const index = new Map(schema.tables.map((table, i) => [table.name, i]));
+  const index = new Map(schema.tables.map((table, i) => [table.oid, i]));
   return schema.tables.flatMap((table, child) =>
     table.foreignKeys.flatMap((foreignKey) => {
-      const parent = index.get(foreignKey.references.table);
+      const parent = index.get(foreignKey.references.oid);
       return parent === undefined ? [] : [{ parent, child, label: foreignKey.columns.join(", ") }];
     }),
   );
@@ -47,6 +50,12 @@ function placeholderSource(schema: DatabaseSchema): { source: string; labels: st
 const shapeError = () => new Error("Pele の ER 図のモデルの形が、想定と違います");
 
 /**
+ * Pele は名前の `**` や `<b>` を装飾として読むので、文字と数字と空白のほかを数値の文字参照にして、名前を文字のまま描かせる。
+ */
+const literal = (text: string) =>
+  text.replace(/[^\p{L}\p{N} ]/gu, (char) => `&#${char.codePointAt(0)};`);
+
+/**
  * DB のスキーマを、テーブルごとの箱と、外部キーの制約ごとの線の ER 図の SVG にする。線は参照先を 1、参照元を多にし、外部キーの列の名前を添える。参照先が見えるテーブルに無い（別のスキーマにある）外部キーは、線を描かない。
  * 色は Pele の CSS 変数で決まり、`@fukuemon/ui/pele.css` がトークンへ対応させる。描けないとき（出力の大きさの上限など）は例外を投げる。
  * Pele の parse が返すモデルの形が仮の名前の文と合わないとき（Pele を上げて形が変わったとき）も、例外を投げる。
@@ -58,18 +67,22 @@ export function renderErDiagram(schema: DatabaseSchema): string {
   for (const [i, table] of schema.tables.entries()) {
     const entity = model.entities.get(`t${i}`);
     if (entity?.attributes.length !== table.columns.length) throw shapeError();
-    entity.label = table.name;
+    entity.label = literal(table.name);
     for (const [j, attribute] of entity.attributes.entries()) {
       const column = table.columns[j];
       if (attribute.name !== `c${j}` || !column) throw shapeError();
-      attribute.name = column.name;
-      attribute.type = column.type;
+      attribute.name = literal(column.name);
+      attribute.type = literal(column.type);
     }
   }
+  // constraint: 書き換えた線の文字が後の仮の名前と同じになっても選び直さないよう、書き換える前に仮の名前から線を引く
+  const relationships = new Map(
+    model.relationships.map((relationship) => [relationship.roleA, relationship]),
+  );
   for (const [k, label] of labels.entries()) {
-    const relationship = model.relationships.find(({ roleA }) => roleA === `r${k}`);
+    const relationship = relationships.get(`r${k}`);
     if (!relationship) throw shapeError();
-    relationship.roleA = label;
+    relationship.roleA = literal(label);
   }
   return render(model, { fontFamily: FONT, images: false }).svg;
 }
