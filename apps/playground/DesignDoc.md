@@ -172,6 +172,12 @@ flowchart TB
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
   - 知らない `sample` は、プロジェクトが無いときと同じにエラーと一覧へのリンクを出し、値をページに出さない。
 - ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。
+- `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/code/SampleMenu.tsx`）にする。
+  - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
+  - 別のサンプルを選ぶと、`sampleUrl`（`src/project/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。WebContainers はページに 1 つしか起動できず、URL が開いているサンプルを表すためである。
+  - 切り替えた先は、再訪と同じに扱う（ADR-0006）。
+  - 開いているサンプルを選んだときは、読み直さずにメニューを閉じる。
+  - 切り替えで消える変更があるときだけ、`ConfirmDialog` で確認してから読み直す。確認を出す条件は「保存」の節にある。
 - React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。Vite+ の `vp dev` は、WebContainers で読めるネイティブの binding が無く、起動しない。
 - Hono のサンプルは、`@hono/node-server` のサーバーを `node --watch` で 3000 番に動かす。
 - React と Hono のサンプルは、Vite の開発サーバーに `@hono/vite-dev-server` を足し、5173 番の 1 つのサーバーで、`/api/` で始まるパスを Hono に、ほかを Vite に渡す。  
@@ -195,6 +201,13 @@ ADR-0008: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
 - Node の実行環境では、`src/code/` が `files.changes` の通知か入力欄の SQL の変更を受けてから 500 ms 待って `files.readAll` を呼び、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/code/record-saver.ts` が持つ。
 - 訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
+- サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/code/sample-switch.ts`）が決める。
+  - Node の実行環境では、上限を超えたとき、保存に失敗したとき、保存を待っている変更があるときに確認する。
+  - `record-saver.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。保存の途中に来た変更は、次の保存まで待つ扱いのままにする。
+  - 訪問者が操作したかの印（`session.ts` の `visitorActed`）は、ファイルの変更、ログの端末の入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
+  - SQL のパネルだけの画面では、入力欄の SQL を保存できていないとき、保存に失敗したとき、DB を変える SQL を実行した後に確認する。SELECT だけを実行した後と、開いただけでは確認しない。
+  - DB を変えたかは、トランザクション ID が振られたかで決める（`src/code/sql-only/session.ts`）。
+    実行の前後に `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読む。読めないときは変えた扱いにする。`nextval` だけを呼んだときは ID が振られないので、変えた扱いにならない。
 - 保存しないファイルの規則は `src/code/` の 1 か所に置く。どの階層でも、次のものを保存しない。
   - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` は、ソースにも使う名前なので入れない。
   - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるためである。
