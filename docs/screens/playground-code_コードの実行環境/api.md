@@ -130,6 +130,8 @@
 | 移す先を選ぶダイアログ             | `playground-code-move-dialog`            |
 | ダイアログの移動する               | `playground-code-move-confirm`           |
 
+プロジェクトの名前の `playground-sample-menu` は、サンプルを開いたときのボタンにだけ付く。記事から開いたときと記事に埋め込んだときの、文字だけの名前には付かない。
+
 ## API の操作
 
 | operationId | 使う場面 |
