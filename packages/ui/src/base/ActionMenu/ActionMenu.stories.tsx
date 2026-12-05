@@ -34,3 +34,35 @@ export const Open: Story = {
   },
 };
 export const Compact: Story = { name: "compact", args: { density: "compact" } };
+
+const startDecorator: NonNullable<Story["decorators"]> = [
+  (Story) => (
+    <div className="flex min-h-72 justify-start p-4">
+      <Story />
+    </div>
+  ),
+];
+
+const samples = [
+  { id: "react-vite", label: "React（Vite）", onSelect: fn(), isChecked: false },
+  { id: "react-hono", label: "React と Hono", onSelect: fn(), isChecked: false },
+  { id: "hono", label: "Hono", onSelect: fn(), isChecked: false },
+  { id: "node-http", label: "Node の HTTP サーバー", onSelect: fn(), isChecked: true },
+  { id: "postgresql", label: "PostgreSQL", onSelect: fn(), isChecked: false },
+];
+
+export const TextButton: Story = {
+  name: "文字のボタン",
+  args: {
+    label: "サンプルを切り替える",
+    buttonText: "Node の HTTP サーバー",
+    align: "start",
+    items: samples,
+  },
+  decorators: startDecorator,
+};
+export const TextButtonCompact: Story = {
+  name: "文字のボタンの compact",
+  args: { ...TextButton.args, density: "compact" },
+  decorators: startDecorator,
+};

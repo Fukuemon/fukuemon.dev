@@ -11,11 +11,17 @@ export type ActionMenuItem = {
   isDisabled?: boolean;
   /** 項目の `data-testid`。 */
   testId?: string;
+  /** 渡すと、項目を選ぶ項目（`menuitemradio`）にし、true の項目に印を付ける。今のものを 1 つだけ選ぶメニューに使う。 */
+  isChecked?: boolean;
 };
 
 export type ActionMenuProps = {
-  /** 開くボタンの読み上げる名前。 */
+  /** メニューの読み上げる名前。buttonText が無いときは、開くボタンの名前にも使う。 */
   label: string;
+  /** 渡すと、開くボタンを「…」でなく、この文字と下向きの矢印にする。ボタンの名前はこの文字になる。 */
+  buttonText?: string;
+  /** メニューをボタンのどちらの端にそろえて開くか。帯の左に置くボタンは start にする。 */
+  align?: "start" | "end";
   items: readonly ActionMenuItem[];
   /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。触る端末（pointer: coarse）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
   density?: "default" | "compact";
@@ -28,7 +34,16 @@ export type ActionMenuProps = {
  * 開くと最初の項目へフォーカスを移し、上下の矢印のキーで項目の間を移る。Home と End で端へ移る。
  * 項目を選ぶか、Esc のキーを押すか、メニューの外を押すと閉じる。項目を選んだときと Esc のキーでは、フォーカスをボタンに戻す。
  */
-export function ActionMenu({ label, items, density = "default", testId }: ActionMenuProps) {
+export function ActionMenu({
+  label,
+  buttonText,
+  align = "end",
+  items,
+  density = "default",
+  testId,
+}: ActionMenuProps) {
+  const hasText = buttonText !== undefined;
+  const hasChecks = items.some((item) => item.isChecked !== undefined);
   const isCompact = density === "compact";
   const menuId = useId();
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -74,34 +89,60 @@ export function ActionMenu({ label, items, density = "default", testId }: Action
   };
 
   return (
-    <span className="relative inline-flex" ref={rootRef}>
+    // constraint: 文字のボタンは帯の中で縮んで省略するので root に min-w-0 を付ける。overflow を隠すとメニューが切れるので、省略は文字の span で行う
+    <span className={clsx("relative inline-flex", hasText && "min-w-0")} ref={rootRef}>
       <button
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label={label}
+        aria-label={hasText ? undefined : label}
         data-testid={testId}
         className={clsx(
           // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/0007-inset-focus-ring.md）
-          "inline-grid cursor-pointer place-items-center text-text",
+          "cursor-pointer text-text",
+          hasText ? "inline-flex min-w-0 items-center gap-1" : "inline-grid place-items-center",
           isCompact
-            ? "relative size-7 rounded-control-compact hover:bg-pane-hover focus-visible:focus-ring-inset pointer-coarse:size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
-            : "size-11 rounded-control hover:bg-surface-subtle focus-visible:focus-ring",
+            ? "relative rounded-control-compact hover:bg-pane-hover focus-visible:focus-ring-inset pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
+            : "rounded-control hover:bg-surface-subtle focus-visible:focus-ring",
+          isCompact &&
+            (hasText
+              ? "h-7 px-2 text-body-compact pointer-coarse:h-8"
+              : "size-7 pointer-coarse:size-8"),
+          !isCompact && (hasText ? "min-h-11 px-3 text-body-dense" : "size-11"),
         )}
         onClick={() => setOpen(!isOpen)}
         ref={buttonRef}
         type="button"
       >
-        <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
-          <circle cx="4" cy="10" fill="currentColor" r="1.6" />
-          <circle cx="10" cy="10" fill="currentColor" r="1.6" />
-          <circle cx="16" cy="10" fill="currentColor" r="1.6" />
-        </svg>
+        {hasText ? (
+          <>
+            <span className="truncate">{buttonText}</span>
+            <svg aria-hidden="true" className="shrink-0" height="16" viewBox="0 0 16 16" width="16">
+              <path
+                d="M4 6l4 4 4-4"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+              />
+            </svg>
+          </>
+        ) : (
+          <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
+            <circle cx="4" cy="10" fill="currentColor" r="1.6" />
+            <circle cx="10" cy="10" fill="currentColor" r="1.6" />
+            <circle cx="16" cy="10" fill="currentColor" r="1.6" />
+          </svg>
+        )}
       </button>
       {isOpen && (
         <div
           aria-label={label}
-          className="absolute top-full right-0 z-10 mt-1 flex min-w-48 animate-fade-in flex-col rounded-control border border-border-field bg-surface-raised py-1 shadow-raised"
+          className={clsx(
+            "absolute top-full z-10 mt-1 flex min-w-48 animate-fade-in flex-col rounded-control border border-border-field bg-surface-raised py-1 shadow-raised",
+            align === "start" ? "left-0" : "right-0",
+          )}
           id={menuId}
           onKeyDown={handleMenuKeyDown}
           role="menu"
@@ -109,8 +150,10 @@ export function ActionMenu({ label, items, density = "default", testId }: Action
         >
           {ordered.map((item, index) => (
             <button
+              aria-checked={item.isChecked === undefined ? undefined : item.isChecked}
               aria-disabled={item.isDisabled || undefined}
               className={clsx(
+                hasChecks && "flex items-center gap-2",
                 "cursor-pointer text-left aria-disabled:cursor-not-allowed aria-disabled:text-text-disabled not-aria-disabled:hover:bg-surface-raised-subtle focus-visible:focus-ring",
                 isCompact
                   ? "min-h-7 px-3 text-body-compact pointer-coarse:min-h-11"
@@ -128,10 +171,30 @@ export function ActionMenu({ label, items, density = "default", testId }: Action
               ref={(node) => {
                 if (node) itemRefs.current[index] = node;
               }}
-              role="menuitem"
+              role={item.isChecked === undefined ? "menuitem" : "menuitemradio"}
               tabIndex={-1}
               type="button"
             >
+              {hasChecks && (
+                <svg
+                  aria-hidden="true"
+                  className="shrink-0"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  width="16"
+                >
+                  {item.isChecked && (
+                    <path
+                      d="M3.5 8.5l3 3 6-7"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1.75"
+                    />
+                  )}
+                </svg>
+              )}
               {item.label}
             </button>
           ))}
