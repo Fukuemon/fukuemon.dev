@@ -79,10 +79,14 @@ describe("Hono のサンプルの本の API", () => {
     expect(all).toContainEqual({ id: 4, title: "新しい本", author: "田中" });
   });
 
-  it("title が無い POST は、400 を返して足さない", async () => {
+  it.each([
+    ["title が無い", { author: "田中" }],
+    ["JSON が null の", null],
+  ])("%s POST は、400 と error の JSON を返して足さない", async (_, body) => {
     const books = await load();
-    const response = await books.request("/", json({ author: "田中" }));
+    const response = await books.request("/", json(body));
     expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({ error: "title を文字列で送ってください" });
     expect(await (await books.request("/")).json()).toHaveLength(3);
   });
 });
@@ -106,11 +110,20 @@ describe("React と Hono のサンプルのメモの API", () => {
     expect(await list()).toStrictEqual(initial);
   });
 
-  it("空のメモは 400、無いメモの削除は 404 を返す", async () => {
+  it.each([
+    ["空白だけのメモ", { text: "  " }],
+    ["JSON の null", null],
+  ])("%s の POST は、400 と error の JSON を返して足さない", async (_, body) => {
     const app = await load();
-    const empty = await app.request("/api/notes", json({ text: "  " }));
-    const missing = await app.request("/api/notes/999", { method: "DELETE" });
-    expect([empty.status, missing.status]).toStrictEqual([400, 404]);
+    const response = await app.request("/api/notes", json(body));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({ error: "メモが空です" });
+    expect(await (await app.request("/api/notes")).json()).toHaveLength(3);
+  });
+
+  it("無いメモの削除は、404 と error の JSON を返す", async () => {
+    const missing = await (await load()).request("/api/notes/999", { method: "DELETE" });
+    expect(missing.status).toBe(404);
     expect(await missing.json()).toStrictEqual({ error: "メモが見つかりません" });
   });
 });

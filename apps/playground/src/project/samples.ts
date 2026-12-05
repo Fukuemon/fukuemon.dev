@@ -274,7 +274,7 @@ books.get("/:id", (c) => {
 });
 
 books.post("/", async (c) => {
-  const body = await c.req.json().catch(() => ({}));
+  const body = (await c.req.json().catch(() => null)) ?? {};
   if (typeof body.title !== "string" || body.title.trim() === "") {
     return c.json({ error: "title を文字列で送ってください" }, 400);
   }
@@ -362,7 +362,7 @@ const app = new Hono();
 app.get("/api/notes", (c) => c.json(notes));
 
 app.post("/api/notes", async (c) => {
-  const body = await c.req.json().catch(() => ({}));
+  const body = (await c.req.json().catch(() => null)) ?? {};
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (text === "") return c.json({ error: "メモが空です" }, 400);
   const note = { id: nextId++, text };
@@ -427,13 +427,16 @@ export function App() {
     };
   }, []);
 
+  // 追加できたかを返し、フォームは成功したときだけ入力欄を空にする
   async function add(text) {
     setError("");
     try {
       const note = await createNote(text);
       setNotes((current) => [...current, note]);
+      return true;
     } catch (e) {
       setError(e.message);
+      return false;
     }
   }
 
@@ -469,8 +472,8 @@ export function NoteForm({ onAdd, disabled }) {
     event.preventDefault();
     if (disabled || sending || text.trim() === "") return;
     setSending(true);
-    await onAdd(text);
-    setText("");
+    // 失敗したときは、書いた本文を残して送り直せるようにする
+    if (await onAdd(text)) setText("");
     setSending(false);
   }
 
@@ -481,6 +484,7 @@ export function NoteForm({ onAdd, disabled }) {
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder="メモを書く"
+        disabled={disabled || sending}
         style={{ flex: 1 }}
       />
       <button type="submit" disabled={disabled || sending}>
