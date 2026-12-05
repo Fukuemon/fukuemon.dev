@@ -14,6 +14,9 @@ import {
   saveStatusLabel,
 } from "../messages";
 import { BAND_CLASS, ListBackLink, MenuWithHelp, SaveHelpLines, listMenuItem } from "../Toolbar";
+import type { Sample } from "../../project/samples";
+import { SampleMenu } from "../SampleMenu";
+import { needsSwitchConfirm } from "../sample-switch";
 import { progressLabel } from "./progress";
 import { useSqlReset } from "./SqlResetControl";
 import type { SqlSession } from "./session";
@@ -29,12 +32,15 @@ export function SqlOnlyView({
   embedded,
   title,
   projectName,
+  sample,
   nodeDatabase,
 }: {
   session: SqlSession;
   embedded: boolean;
   title?: ReactNode;
   projectName: string;
+  /** 開いたサンプル。あるときは、ヘッダの名前をサンプルを切り替えるメニューにする。 */
+  sample?: Sample;
   /**
    * DB を使う node のプロジェクトの DB を開くときに true にする。DB は IndexedDB に残るので、止まったときは開き直し、
    * 開いたままのトランザクションの案内を出す。
@@ -143,6 +149,12 @@ export function SqlOnlyView({
         <SqlHeader
           narrow={narrow}
           projectName={projectName}
+          sampleMenu={
+            sample && {
+              sample,
+              needsConfirm: needsSwitchConfirm({ overLimit: false, saveFailed }),
+            }
+          }
           reset={
             reset.visible && {
               button: resetButton(true),
@@ -208,12 +220,14 @@ export function SqlOnlyView({
 function SqlHeader({
   title,
   projectName,
+  sampleMenu,
   saveLabel,
   reset,
   narrow,
 }: {
   title?: ReactNode;
   projectName: string;
+  sampleMenu: undefined | { sample: Sample; needsConfirm: boolean };
   saveLabel: string;
   reset: false | { button: ReactNode; menuItem: ActionMenuItem };
   narrow: boolean;
@@ -230,11 +244,19 @@ function SqlHeader({
     >
       {!narrow && <ListBackLink />}
       {title}
-      <span
-        className={narrow ? band.name : "min-w-0 truncate text-body-compact text-text-secondary"}
-      >
-        {projectName}
-      </span>
+      {sampleMenu ? (
+        <SampleMenu
+          needsConfirm={sampleMenu.needsConfirm}
+          projectName={projectName}
+          sample={sampleMenu.sample}
+        />
+      ) : (
+        <span
+          className={narrow ? band.name : "min-w-0 truncate text-body-compact text-text-secondary"}
+        >
+          {projectName}
+        </span>
+      )}
       {!narrow && reset && reset.button}
       <div className={narrow ? band.actions : BAND_CLASS.wide.actions}>
         <output

@@ -2,14 +2,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { nodeDefaultProject } from "../project/defaults";
-import { RESET_DIALOG_TEST_IDS } from "./messages";
+import { nodeHttpSample } from "../project/samples";
+import { RESET_DIALOG_TEST_IDS, SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
 import type { NodeSession, Startup } from "./session";
 import { createStore } from "./store";
 import { Toolbar } from "./Toolbar";
 
-const fakeSession = ({ hasSaved = false, bootFailed = false } = {}) =>
+const fakeSession = ({ hasSaved = false, bootFailed = false, withSample = false } = {}) =>
   ({
     project: nodeDefaultProject,
+    ...(withSample && { sample: nodeHttpSample }),
     projectName: "todo-app",
     canSave: true,
     saveFailed: createStore(false),
@@ -24,7 +26,10 @@ const fakeSession = ({ hasSaved = false, bootFailed = false } = {}) =>
   }) as unknown as NodeSession;
 
 // 閉じた確認のダイアログも描くので、ヘッダの並びを見るときは、ダイアログの testid を除く
-const dialogTestIds: readonly (string | undefined)[] = Object.values(RESET_DIALOG_TEST_IDS);
+const dialogTestIds: readonly (string | undefined)[] = [
+  ...Object.values(RESET_DIALOG_TEST_IDS),
+  ...Object.values(SAMPLE_SWITCH_DIALOG_TEST_IDS),
+];
 const testIds = (markup: string) =>
   [...markup.matchAll(/data-testid="([^"]+)"/g)]
     .map(([, id]) => id)
@@ -76,5 +81,24 @@ describe("Toolbar", () => {
       <Toolbar embedded={false} narrow session={fakeSession({ bootFailed: true })} />,
     );
     expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+  });
+  it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow session={fakeSession({ withSample: true })} />,
+    );
+    expect(testIds(markup)).toStrictEqual([
+      "playground-sample-menu",
+      "playground-code-save-status",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
+    expect(markup).toContain("todo-app");
+  });
+
+  it("埋め込みでは、サンプルを開いても名前を文字のままにする", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded narrow={false} session={fakeSession({ withSample: true })} />,
+    );
+    expect(testIds(markup)).not.toContain("playground-sample-menu");
   });
 });
