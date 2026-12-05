@@ -2,6 +2,7 @@ import { ConfirmDialog, FileTree, type FileTreeResult, Notice } from "@fukuemon/
 import { useState, useSyncExternalStore } from "react";
 
 import { useRuntime, useSelection } from "./context";
+import { MOVE_DIALOG_TEST_IDS } from "./messages";
 import {
   canMoveInto,
   childPath,
@@ -60,6 +61,7 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
       <FileTree
         items={toTreeNodes(entries)}
         sidebar={sidebar}
+        testIds={MOVE_DIALOG_TEST_IDS}
         onCreate={
           files &&
           ((name, parentId) => {

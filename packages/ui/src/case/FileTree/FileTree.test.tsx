@@ -798,6 +798,20 @@ describe("FileTree", () => {
       expect(tree.getByRole("treeitem", { name: "src" })).toHaveAttribute("aria-selected", "true");
     });
 
+    it("testIds を、移す先を選ぶダイアログと、移動するのボタン、やめるのボタンに付ける", async () => {
+      render(
+        <Default
+          testIds={{ moveDialog: "dialog", moveConfirm: "confirm", moveCancel: "cancel" }}
+        />,
+      );
+      const dialog = await openMoveDialog("server.js");
+      expect(screen.getByTestId("dialog")).toBe(
+        screen.getByRole("dialog", { name: "server.js を移す" }),
+      );
+      expect(screen.getByTestId("confirm")).toBe(dialog.getByRole("button", { name: "移動する" }));
+      expect(screen.getByTestId("cancel")).toBe(dialog.getByRole("button", { name: "やめる" }));
+    });
+
     it("ダイアログで移す先を選んで「移動する」を押すと移し、ダイアログを閉じ、移した項目にフォーカスを移す", async () => {
       render(<Default />);
       const dialog = await openMoveDialog("server.js");

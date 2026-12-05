@@ -49,6 +49,8 @@ export type FileTreeProps = {
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
   /** true のときは、面を地の色で塗り、隣のエディタと塗りで分ける。PC の配置で、画面の左に並べるときに使う。 */
   sidebar?: boolean;
+  /** 移す先を選ぶダイアログと、そのボタンに付ける `data-testid`。 */
+  testIds?: { moveDialog: string; moveConfirm: string; moveCancel: string };
 };
 
 type Editing =
@@ -155,6 +157,7 @@ type MoveDialogProps = {
   /** 選んだ先へ移す。断られたときは理由の文を返す。 */
   onMove: (parentId: string | undefined) => string | undefined | Promise<string | undefined>;
   onClose: () => void;
+  testIds: FileTreeProps["testIds"];
 };
 
 /**
@@ -168,6 +171,7 @@ function MoveDialog({
   canMoveInto,
   onMove,
   onClose,
+  testIds,
 }: MoveDialogProps) {
   const [target, setTarget] = useState(initialParentId ?? ROOT_ID);
   // 選んだディレクトリが、開いている間に木から消えたら、根を選び直す
@@ -194,16 +198,22 @@ function MoveDialog({
     <Dialog
       footer={
         <>
-          <Button disabled={isBusy} onClick={onClose} variant="secondary">
+          <Button
+            data-testid={testIds?.moveCancel}
+            disabled={isBusy}
+            onClick={onClose}
+            variant="secondary"
+          >
             やめる
           </Button>
-          <Button isLoading={isBusy} onClick={confirm}>
+          <Button data-testid={testIds?.moveConfirm} isLoading={isBusy} onClick={confirm}>
             移動する
           </Button>
         </>
       }
       isOpen
       onClose={() => !isBusy && onClose()}
+      testId={testIds?.moveDialog}
       title={`${item.label} を移す`}
     >
       <div
@@ -395,6 +405,7 @@ export function FileTree({
   onDelete,
   state,
   sidebar = false,
+  testIds,
 }: FileTreeProps) {
   // 欄を閉じる更新と、フォーカスを移す項目を渡す更新を、1 つの state でそろえる
   const [{ editing, focusAfterEdit }, setEdit] = useState<{
@@ -652,6 +663,7 @@ export function FileTree({
           items={items}
           canMoveInto={canMoveInto}
           onClose={() => setMoving(undefined)}
+          testIds={testIds}
           onMove={(parentId) => {
             const outcome = move(movingItem.node.id, parentId);
             const close = (problem: string | undefined) => {
