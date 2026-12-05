@@ -16,6 +16,7 @@ const fakeSession = ({ hasSaved = false, bootFailed = false, withSample = false 
     canSave: true,
     saveFailed: createStore(false),
     overLimit: createStore(false),
+    savePending: createStore(false),
     restartReadFailed: createStore(false),
     bootFailed: createStore(bootFailed),
     hasSaved: createStore(hasSaved),

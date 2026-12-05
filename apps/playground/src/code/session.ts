@@ -80,6 +80,8 @@ export type NodeSession = {
   saveFailed: Store<boolean>;
   /** 最後に読んだ作業ディレクトリが、保存の上限を超えたときは true である。上限を下回って読めたときと、初期の状態に戻したときに false に戻る。 */
   overLimit: Store<boolean>;
+  /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページでは、変更の後は戻らない。 */
+  savePending: Store<boolean>;
   /** 最後に起動し直したときに作業ディレクトリを読めず、前に読んだときのファイルで起動したときは true である。起動し直しを始めるときと、初期の状態に戻したときに false に戻る。 */
   restartReadFailed: Store<boolean>;
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
@@ -228,11 +230,12 @@ export function createNodeSession({
       try {
         do {
           again = false;
+          const readAt = recordSaver.changeCount();
           const read = await readForSave(runtime);
           if (read && !stopped) {
             // 起動し直すときに読めなかったら、この結果で起動する。保存しないディレクトリは読んでいないので、入らない
             if (read.kind === "read") lastRead = filesForRestart(read.entries);
-            persist(read);
+            persist(read, readAt);
           } else if (!stopped) {
             rewriteIfUnsaved();
           }
@@ -256,6 +259,8 @@ export function createNodeSession({
         rewriteIfUnsaved();
         return;
       }
+      // 再訪では操作の前から保存するが、npm install が書いたファイルは、訪問者の変更に数えない
+      if (visitorActed) recordSaver.noteChange();
       schedule();
     });
     if (saveNow) void save();
@@ -273,6 +278,7 @@ export function createNodeSession({
   const forVisitor = (instance: Instance, runtime: NodeRuntime): NodeRuntime => {
     const touch = () => {
       instance.touched = true;
+      visitorActed = true;
     };
     const afterTouch =
       <A extends unknown[], R>(operation: (...args: A) => R) =>
@@ -336,6 +342,8 @@ export function createNodeSession({
 
   let current: Instance;
   let sqlChangedWhileRelaunching = false;
+  // このページを開いてから訪問者が操作したか。起動し直しでは戻さず、初期の状態に戻したときだけ戻す
+  let visitorActed = false;
 
   const launch = (
     files: Readonly<Record<string, string>>,
@@ -347,6 +355,7 @@ export function createNodeSession({
       commands: [],
       log: createLogTerminal(() => {
         instance.touched = true;
+        visitorActed = true;
       }),
       commandQueue: Promise.resolve(),
       touched,
@@ -445,11 +454,12 @@ export function createNodeSession({
     }
     // 続けて読めなかったときも、案内を出し直す
     restartReadFailed.set(false);
+    const readAt = recordSaver.changeCount();
     try {
       const entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
       const files = filesForRestart(entries);
       lastRead = files;
-      if (old.touched) persist({ kind: "read", entries });
+      if (old.touched) persist({ kind: "read", entries }, readAt);
       return { files, touched: old.touched };
     } catch (error) {
       console.error("起動し直す前に作業ディレクトリを読めない", error);
@@ -483,6 +493,7 @@ export function createNodeSession({
     sqlResets.set(sqlResets.getSnapshot() + 1);
     // 戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない
     sqlChangedWhileRelaunching = false;
+    visitorActed = false;
     return { files: project.files, touched: false };
   };
 
@@ -493,6 +504,7 @@ export function createNodeSession({
     canSave,
     saveFailed: recordSaver.saveFailed,
     overLimit: recordSaver.overLimit,
+    savePending: recordSaver.savePending,
     restartReadFailed,
     bootFailed,
     ...(sample && { sample }),
@@ -511,6 +523,8 @@ export function createNodeSession({
       if (sql === sqlQuery.getSnapshot()) return;
       sqlQuery.set(sql);
       current.touched = true;
+      visitorActed = true;
+      recordSaver.noteChange();
       if (busy.getSnapshot()) sqlChangedWhileRelaunching = true;
       current.requestSave();
     },
@@ -521,6 +535,7 @@ export function createNodeSession({
       const runtime = instance.runtime;
       if (!runtime || busy.getSnapshot()) return;
       instance.touched = true;
+      visitorActed = true;
       // constraint: 自動の npm install が失敗したときは、起動のコマンドを実行しない (ADR-0006)
       if ((await instance.install) !== 0) return;
       await queueCommands(instance, runtime);

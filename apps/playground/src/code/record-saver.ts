@@ -94,8 +94,17 @@ export type RecordSaver = {
   saveFailed: Store<boolean>;
   /** 最後に読んだ作業ディレクトリが、保存の上限を超えたときは true である。 */
   overLimit: Store<boolean>;
-  /** 読んだ作業ディレクトリを保存する。上限を超えたときは、前に保存したレコードを残し、書き直しだけを試す。 */
-  persist: (read: SaveRead) => void;
+  /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページ（canSave が false）では、変更の後は戻らない。 */
+  savePending: Store<boolean>;
+  /** 訪問者の変更を受けたことを記録する。savePending を true にする。 */
+  noteChange: () => void;
+  /** これまでに記録した変更の数。読む前に取り、persist に渡す。 */
+  changeCount: () => number;
+  /**
+   * 読んだ作業ディレクトリを保存する。上限を超えたときは、前に保存したレコードを残し、書き直しだけを試す。
+   * readAt は読む前の changeCount である。この保存が通ると、readAt までの変更を保存できた扱いにする。省くと今の changeCount を使う。
+   */
+  persist: (read: SaveRead, readAt?: number) => void;
   /** 書き直しが済んでおらず、新しい保存がキューにも無く、成功もしていなければ、除いた後のレコードを書き直す。 */
   rewriteIfUnsaved: () => void;
   /** 待っている保存を捨て、保存したレコードを消し、保存した中身とその状態を忘れる。消せなかったときは、次の保存で今の中身を書き直す扱いにしてから失敗する。待つ間は、persist と rewriteIfUnsaved を呼ばない。 */
@@ -134,12 +143,28 @@ export function createRecordSaver({
   const rewrites = new WeakSet<NodeRecord>();
   // 訪問者の変更の保存の失敗。書き直しが通っても、この失敗で出た案内は消さない (ADR-0008)
   let visitorSaveFailed = false;
+  const savePending = createStore(false);
+  let changes = 0;
+  let savedUpTo = 0;
+  // 訪問者の変更の保存ごとの、読む前の変更の数。待ちで置き換えられた保存は結果が返らないので、件数ではなく、通った保存の最大値で比べる
+  const readAts = new WeakMap<NodeRecord, number>();
+  // 頼んだ訪問者の変更の保存のうち、まだ結果が返っていないもの。中身が同じ読み込みは、この保存が通るまで保存できた扱いにしない
+  let unsettled: NodeRecord | undefined;
+  const settle = (readAt: number) => {
+    // 保存できないページでは、書いた扱いでも変更は残らない
+    if (!canSave) return;
+    savedUpTo = Math.max(savedUpTo, readAt);
+    if (savedUpTo >= changes) savePending.set(false);
+  };
   // 保存が通ったときだけ、保存したファイルがある扱いにする。失敗したときは、次の変更で同じ中身も書き直す
   const saver = createSaver<NodeRecord>({
     ...storage,
     save: (next) =>
       storage.save(next).then(
         () => {
+          if (next === unsettled) unsettled = undefined;
+          const readAt = readAts.get(next);
+          if (readAt !== undefined) settle(readAt);
           if (next === rewriting) rewriting = undefined;
           if (!rewrites.has(next)) visitorSaveFailed = false;
           if (!visitorSaveFailed) saveFailed.set(false);
@@ -148,6 +173,7 @@ export function createRecordSaver({
           hasSaved.set(canSave);
         },
         (error: unknown) => {
+          if (next === unsettled) unsettled = undefined;
           if (next === rewriting) rewriting = undefined;
           if (!rewrites.has(next)) visitorSaveFailed = true;
           saveFailed.set(true);
@@ -179,9 +205,15 @@ export function createRecordSaver({
     hasSaved,
     saveFailed,
     overLimit,
+    savePending,
+    noteChange: () => {
+      changes++;
+      savePending.set(true);
+    },
+    changeCount: () => changes,
     rewriteIfUnsaved,
     // 上限を超えたときは、前に保存したレコードを残す。保存しないパスを落としたレコードだけは書き直す (ADR-0008)
-    persist: (read) => {
+    persist: (read, readAt = changes) => {
       const saving = read.kind === "over-limit" ? read : filesToSave(read.entries);
       overLimit.set(saving.kind === "over-limit");
       if (saving.kind === "over-limit") {
@@ -190,10 +222,23 @@ export function createRecordSaver({
       }
       const { files } = saving;
       const sql = currentSql?.();
-      if (sameFiles(files, lastSaved) && sql === lastSavedSql) return;
+      if (sameFiles(files, lastSaved) && sql === lastSavedSql) {
+        // lastSaved は頼んだ時点で替わるので、同じ中身の保存が終わっていなければ、その結果を待つ
+        if (unsettled) readAts.set(unsettled, Math.max(readAts.get(unsettled) ?? 0, readAt));
+        else settle(readAt);
+        return;
+      }
       lastSaved = files;
       lastSavedSql = sql;
-      queue({ files, version, savedAt: now(), ...(sql !== undefined && { sql }) });
+      const next: NodeRecord = {
+        files,
+        version,
+        savedAt: now(),
+        ...(sql !== undefined && { sql }),
+      };
+      readAts.set(next, readAt);
+      unsettled = next;
+      queue(next);
     },
     clear: async () => {
       // 消すと待ちの書き直しも捨てるので、書き直しの印も外す
@@ -213,6 +258,9 @@ export function createRecordSaver({
       lastSavedSql = undefined;
       hasSaved.set(false);
       overLimit.set(false);
+      unsettled = undefined;
+      savedUpTo = changes;
+      savePending.set(false);
     },
   };
 }

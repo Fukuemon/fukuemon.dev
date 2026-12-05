@@ -124,6 +124,7 @@ export function Toolbar({
   const versionChanged = useStore(session.versionChanged);
   const saveFailed = useStore(session.saveFailed);
   const overLimit = useStore(session.overLimit);
+  const savePending = useStore(session.savePending);
   const commandFailed = useStore(session.commandFailed);
   const restartReadFailed = useStore(session.restartReadFailed);
   const bootFailed = useStore(session.bootFailed);
@@ -177,7 +178,7 @@ export function Toolbar({
         {title}
         {!embedded && session.sample ? (
           <SampleMenu
-            needsConfirm={needsSwitchConfirm({ overLimit, saveFailed })}
+            needsConfirm={needsSwitchConfirm({ overLimit, saveFailed, savePending })}
             projectName={session.projectName}
             sample={session.sample}
           />

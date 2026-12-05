@@ -152,7 +152,11 @@ export function SqlOnlyView({
           sampleMenu={
             sample && {
               sample,
-              needsConfirm: needsSwitchConfirm({ overLimit: false, saveFailed }),
+              needsConfirm: needsSwitchConfirm({
+                overLimit: false,
+                saveFailed,
+                savePending: false,
+              }),
             }
           }
           reset={
