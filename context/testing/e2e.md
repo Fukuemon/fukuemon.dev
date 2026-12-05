@@ -23,7 +23,7 @@ E2E は Playwright（`@playwright/test`）で書く。
 testid は、アプリのコンポーネント（`apps/web/src/features/articles/ArticleRow.astro`、`apps/web/src/pages/articles/[...slug].astro`）に付ける。
 `@fukuemon/ui` の `Link` は、渡された `data-testid` を `<a>` に付ける。
 
-プレイグラウンドの一覧の testid は、`apps/web/src/pages/playground/index.astro` に付ける。ツールのリンクは `playground-tool-link`、説明は `playground-tool-description` である。
+プレイグラウンドの一覧の testid は、`apps/web/src/pages/playground/index.astro` に付ける。サンプルのカード（`LinkCard`）のリンクは `playground-tool-link` で、題と説明はリンクの文字で確認する。
 ヘッダーのリンクは `SITE_NAV` から並べるので testid を付けず、`selectors/site-header.ts` に置いた関数が、リンクの名前で指す。
 幅が 48rem 未満のときにナビの項目を入れるメニューのボタンは `site-menu-button` で、`apps/web/src/components/SiteHeader.astro` に付ける。
 

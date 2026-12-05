@@ -18,6 +18,8 @@ export { IconButton } from "./base/IconButton/IconButton";
 export type { IconButtonProps } from "./base/IconButton/IconButton";
 export { Link } from "./base/Link/Link";
 export type { LinkProps } from "./base/Link/Link";
+export { LinkCard } from "./base/LinkCard/LinkCard";
+export type { LinkCardProps } from "./base/LinkCard/LinkCard";
 export { Loading } from "./base/Loading/Loading";
 export type { LoadingProps } from "./base/Loading/Loading";
 export { Notice } from "./base/Notice/Notice";

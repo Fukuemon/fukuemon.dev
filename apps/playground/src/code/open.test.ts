@@ -2,9 +2,10 @@ import type { PlaygroundProject } from "@fukuemon/playground-project";
 import { describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
+import { nodeHttpSample, postgresqlSample } from "../project/samples";
 import type { PlaygroundTool, ProjectLoad } from "../project/project";
 import { SQL_PANE_QUERY } from "./messages";
-import { createScreenOpener, defaultProjectFor, openNodeDatabaseSqlSession } from "./open";
+import { createScreenOpener, defaultSampleFor, openNodeDatabaseSqlSession } from "./open";
 import type { NodeSession } from "./session";
 import type { SqlRecord, SqlSession } from "./sql-only/session";
 import type { Workspace } from "../workspace/workspace";
@@ -47,14 +48,14 @@ const opened = (project: PlaygroundProject, embedId = "abc123"): ProjectLoad<Pla
   embedId,
 });
 
-describe("defaultProjectFor", () => {
+describe("defaultSampleFor", () => {
   it.each([
-    ["", nodeDefaultProject],
-    ["?runtimes=node", nodeDefaultProject],
-    ["?runtimes=go", nodeDefaultProject],
-    ["?runtimes=sql", sqlDefaultProject],
-  ])("%s では、そのデフォルトのプロジェクトを返す", (search, expected) => {
-    expect(defaultProjectFor(search)).toBe(expected);
+    ["", nodeHttpSample],
+    ["?runtimes=node", nodeHttpSample],
+    ["?runtimes=go", nodeHttpSample],
+    ["?runtimes=sql", postgresqlSample],
+  ])("%s では、そのサンプルを返す", (search, expected) => {
+    expect(defaultSampleFor(search)).toBe(expected);
   });
 });
 
@@ -76,13 +77,17 @@ describe("createScreenOpener", () => {
     });
   });
 
-  it("sql のプロジェクトを runtimes=sql で開くと、SQL のパネルだけを出し、トランザクションの案内を出さない", async () => {
-    const { open } = setup(opened(sqlDefaultProject));
-    await expect(open("?runtimes=sql&project=abc123")).resolves.toMatchObject({
+  it("PostgreSQL のサンプルを runtimes=sql で開くと、SQL のパネルだけを出し、トランザクションの案内を出さず、サンプルの名前を出す", async () => {
+    const { open } = setup({
+      kind: "opened",
+      project: sqlDefaultProject,
+      sample: postgresqlSample,
+    });
+    await expect(open("?runtimes=sql&sample=postgresql")).resolves.toMatchObject({
       kind: "sql",
       session: sqlSession,
       nodeDatabase: false,
-      projectName: "サンプル",
+      projectName: "PostgreSQL",
     });
   });
 

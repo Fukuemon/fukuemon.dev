@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../project/defaults";
 import type { ProjectLoad } from "../project/project";
+import { nodeHttpSample, reactViteSample } from "../project/samples";
 import type { Workspace, WorkspaceLoad } from "../workspace/workspace";
 import {
   type NodeProject,
@@ -1877,6 +1878,54 @@ describe("createNodeSessionOpener", () => {
     );
     await open("?project=c/e");
     expect(create.mock.calls[0]?.[0].embedId).toBe("c/e");
+  });
+
+  it("sample の無い Node と node-http は既定の保存先を、react-vite は別の保存先を開き、そのレコードを NodeSession に渡す", async () => {
+    const defaultSaved = { kind: "saved", record: savedRecord } as const;
+    const reactSaved = {
+      kind: "saved",
+      record: { ...savedRecord, files: { "src/App.jsx": "r" } },
+    } as const;
+    const savedByScope = new Map<string | undefined, WorkspaceLoad<NodeRecord>>([
+      [undefined, defaultSaved],
+      ["sample:react-vite", reactSaved],
+    ]);
+    const { workspace } = fakeWorkspace();
+    const openWorkspace = vi.fn((scope: string | undefined) => ({
+      ...workspace,
+      load: async () => savedByScope.get(scope) ?? { kind: "empty" as const },
+    }));
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const sampleOf = (search: string) => {
+      const id = new URLSearchParams(search).get("sample");
+      return id === "react-vite"
+        ? reactViteSample
+        : id === "node-http"
+          ? nodeHttpSample
+          : undefined;
+    };
+    const open = createNodeSessionOpener(
+      (search) =>
+        Promise.resolve<ProjectLoad<"node">>({
+          kind: "opened",
+          project,
+          ...(sampleOf(search) && { sample: sampleOf(search) }),
+        }),
+      openWorkspace,
+      create,
+    );
+    await open("?runtimes=node");
+    await open("?runtimes=node&sample=node-http");
+    await open("?runtimes=node&sample=react-vite");
+    expect({
+      scopes: openWorkspace.mock.calls.map(([scope]) => scope),
+      saved: create.mock.calls.map(([options]) => options.saved),
+      samples: create.mock.calls.map(([options]) => options.sample?.id),
+    }).toStrictEqual({
+      scopes: [undefined, undefined, "sample:react-vite"],
+      saved: [defaultSaved, defaultSaved, reactSaved],
+      samples: [undefined, "node-http", "react-vite"],
+    });
   });
 });
 

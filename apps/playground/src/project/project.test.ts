@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { goDefaultProject, nodeDefaultProject, sqlDefaultProject } from "./defaults";
 import { createProjectLoader, fetchProject, isEmbedId, projectUrl } from "./project";
+import { nodeHttpSample, reactViteSample, postgresqlSample } from "./samples";
 
 const sqlProject = {
   tool: "sql",
@@ -109,11 +110,42 @@ describe("fetchProject", () => {
 });
 
 describe("createProjectLoader", () => {
-  const defaultProject = { ...sqlProject, version: "default" };
+  const defaultProject = postgresqlSample;
 
-  it("project が無いときは、デフォルトのプロジェクトを開く", async () => {
+  it("project も sample も無いときは、既定のサンプルを開く", async () => {
     const load = createProjectLoader(() => defaultProject, respond(sqlProject));
-    expect(await load("")).toStrictEqual({ kind: "opened", project: defaultProject });
+    expect(await load("")).toStrictEqual({
+      kind: "opened",
+      project: postgresqlSample.project,
+      sample: postgresqlSample,
+    });
+  });
+
+  it("sample があるときは、そのサンプルを開く", async () => {
+    const load = createProjectLoader(() => defaultProject, respond(sqlProject));
+    expect(await load("?runtimes=node&sample=react-vite")).toStrictEqual({
+      kind: "opened",
+      project: reactViteSample.project,
+      sample: reactViteSample,
+    });
+  });
+
+  it("知らない sample では、既定のサンプルを開かず、値を出さない not-found を返す", async () => {
+    const load = createProjectLoader(() => defaultProject, respond(sqlProject));
+    expect(await load("?sample=unknown")).toStrictEqual({
+      kind: "failed",
+      embedId: "",
+      reason: "not-found",
+    });
+  });
+
+  it("sample と project の両方があるときは、project のプロジェクトを開く", async () => {
+    const load = createProjectLoader(() => defaultProject, respond(sqlProject));
+    expect(await load("?sample=react-vite&project=a/b")).toStrictEqual({
+      kind: "opened",
+      project: sqlProject,
+      embedId: "a/b",
+    });
   });
 
   it("project が空のときは、デフォルトのプロジェクトを開かない", async () => {
@@ -125,17 +157,18 @@ describe("createProjectLoader", () => {
     });
   });
 
-  it("project が無いときは、search からデフォルトのプロジェクトを選ぶ", async () => {
-    const other = { ...sqlProject, version: "other" };
+  it("project も sample も無いときは、search から既定のサンプルを選ぶ", async () => {
     const load = createProjectLoader(
-      (search) => (search.includes("runtimes=sql") ? defaultProject : other),
+      (search) => (search.includes("runtimes=sql") ? postgresqlSample : nodeHttpSample),
       respond(sqlProject),
     );
-    expect(await load("?runtimes=sql")).toStrictEqual({ kind: "opened", project: defaultProject });
-    expect(await load("?runtimes=node")).toStrictEqual({ kind: "opened", project: other });
+    const projects = [await load("?runtimes=sql"), await load("?runtimes=node")].map(
+      (loaded) => loaded.kind === "opened" && loaded.project,
+    );
+    expect(projects).toStrictEqual([sqlDefaultProject, nodeDefaultProject]);
   });
 
-  it("同じデフォルトのプロジェクトには、同じ Promise を返す", () => {
+  it("同じサンプルには、同じ Promise を返す", () => {
     const load = createProjectLoader(() => defaultProject, respond(sqlProject));
     expect(load("")).toBe(load("?runtimes=sql"));
   });

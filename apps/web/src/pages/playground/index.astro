@@ -1,43 +1,53 @@
 ---
-import { Link } from "@fukuemon/ui";
+import { LinkCard } from "@fukuemon/ui";
 import InkVeil from "../../components/ink-background/InkVeil.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { PLAYGROUND_ORIGIN } from "../../lib/playground/origin";
 
-// project を付けずに開くと、コードの実行環境はデフォルトのプロジェクトで開く（ルートの ADR-0019）。runtimes で出すペインを選ぶ（apps/playground の ADR-0002）
-const tools = [
+// project を付けずに開くと、コードの実行環境は sample のサンプルを開く（ルートの ADR-0019）。runtimes で出すペインを選ぶ（apps/playground の ADR-0002）
+const samples = [
   {
-    name: "Node",
-    path: "/code/?runtimes=node",
+    name: "React（Vite）",
+    path: "/code/?runtimes=node&sample=react-vite",
+    description: "React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。",
+  },
+  {
+    name: "React と Hono",
+    path: "/code/?runtimes=node&sample=react-hono",
+    description: "React の画面から Hono の API を呼び、1 つの Vite の開発サーバーで動かします。",
+  },
+  {
+    name: "Hono",
+    path: "/code/?runtimes=node&sample=hono",
+    description: "Hono で HTTP サーバーを書き、ブラウザの中の Node.js で動かします。",
+  },
+  {
+    name: "Node の HTTP サーバー",
+    path: "/code/?runtimes=node&sample=node-http",
     description: "Node.js のコードを書き、サーバーをブラウザの中で動かします。",
   },
   {
-    name: "SQL",
-    path: "/code/?runtimes=sql",
+    name: "PostgreSQL",
+    path: "/code/?runtimes=sql&sample=postgresql",
     description: "PostgreSQL で SQL を実行し、結果と実行計画を見ます。",
   },
 ];
 ---
 
-<SiteLayout title="プレイグラウンド | fukuemon.dev" description="Node と SQL の実行環境の一覧です。" inkBackground>
+<SiteLayout title="プレイグラウンド | fukuemon.dev" description="React、Hono、Node、PostgreSQL のサンプルの一覧です。" inkBackground>
   <InkVeil class="px-4 pt-8 pb-20 md:px-6">
     <div class="mx-auto flex max-w-page flex-col gap-4">
       <h1 class="font-heading text-heading-lg font-semibold">プレイグラウンド</h1>
-      <ul class="flex flex-col border-t border-border">
+      <ul class="grid grid-cols-1 gap-4 md:grid-cols-2">
         {
-          tools.map((tool) => (
-            <li class="border-b border-border py-2">
-              <Link
-                href={`${PLAYGROUND_ORIGIN}${tool.path}`}
-                isStandalone
-                isLargeTarget
+          samples.map((sample) => (
+            <li>
+              <LinkCard
+                href={`${PLAYGROUND_ORIGIN}${sample.path}`}
+                title={sample.name}
+                description={sample.description}
                 data-testid="playground-tool-link"
-              >
-                {tool.name}
-              </Link>
-              <p class="pb-2 text-text-secondary" data-testid="playground-tool-description">
-                {tool.description}
-              </p>
+              />
             </li>
           ))
         }

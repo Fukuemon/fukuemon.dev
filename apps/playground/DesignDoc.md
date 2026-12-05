@@ -155,11 +155,24 @@ flowchart TB
 - ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。fukuemon.dev の origin は `https://fukuemon.dev` に固定し、開発サーバーでだけ環境変数 `VITE_SITE_ORIGIN` で替えられる（`src/project/project.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- デフォルトのプロジェクトは、`project/` がツールごとに 1 つ持つ。
+- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルは `src/project/samples.ts` に置く。
+  - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
+  - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
+  - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
+  - 知らない `sample` は、プロジェクトが無いときと同じにエラーと一覧へのリンクを出し、値をページに出さない。
+- ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。
+- React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。Vite+ の `vp dev` は、WebContainers で読めるネイティブの binding が無く、起動しない。
+- Hono のサンプルは、`@hono/node-server` のサーバーを `node --watch` で 3000 番に動かす。
+- React と Hono のサンプルは、Vite の開発サーバーに `@hono/vite-dev-server` を足し、5173 番の 1 つのサーバーで、`/api/` で始まるパスを Hono に、ほかを Vite に渡す。  
+  プレビューのポートを 1 つにするためである。
 
 ### 保存
 
-訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に、ツールの名前と埋め込みの ID の組をキーにして保存する。デフォルトのプロジェクトは、固定のキーを使う。  
+訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に、ツールの名前と埋め込みの ID の組をキーにして保存する。サンプルのキーは次のとおり。
+
+- Node の HTTP サーバーは `node:default`、PostgreSQL は `sql:default` で、サンプルを足す前のキーと同じである。
+- React（Vite）は `node:sample:react-vite`、React と Hono は `node:sample:react-hono`、Hono は `node:sample:hono` である。
+
 ADR-0008: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](adr/0008-save-visitor-files.md)
 
 | ツール                 | レコード                                                                                     |
