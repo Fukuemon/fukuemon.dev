@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createInstallWarning } from "./install-warning";
 import type { LogTerminal } from "./log-terminal";
 import { LogTerminalView } from "./LogTerminalView";
 
@@ -56,8 +57,10 @@ let container: HTMLDivElement;
 let root: Root;
 let clipboard: { resolve: (text: string) => void; reject: () => void };
 
-const show = (log: LogTerminal) => {
-  act(() => root.render(<LogTerminalView log={log} theme={{ colors: {} } as never} />));
+const show = (log: LogTerminal, onInput?: (data: string) => void) => {
+  act(() =>
+    root.render(<LogTerminalView log={log} onInput={onInput} theme={{ colors: {} } as never} />),
+  );
 };
 const byTestId = (id: string) => container.querySelector(`[data-testid="${id}"]`);
 const click = (id: string) => {
@@ -166,4 +169,61 @@ describe("LogTerminalView の実行環境の起動し直し", () => {
     input("c");
     expect(after.write.mock.calls).toEqual([["c"]]);
   });
+});
+
+const clickKey = (label: string) => {
+  const button = [...container.querySelectorAll("button")].find((b) => b.textContent === label);
+  act(() => button?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+};
+
+describe("LogTerminalView の入力の読み取り", () => {
+  it("キーボード、補助のキーの行、貼り付けの入力を、送る前に onInput に渡す", async () => {
+    const log = fakeLog();
+    const onInput = vi.fn<(data: string) => void>();
+    show(log, onInput);
+    input("npm i");
+    clickKey("Enter");
+    click("playground-code-terminal-key-paste");
+    await act(async () => clipboard.resolve("npx create-vite\n"));
+    expect(onInput.mock.calls).toEqual([["npm i"], ["\r"], ["npx create-vite\r"]]);
+    expect(log.write.mock.calls).toEqual(onInput.mock.calls);
+  });
+
+  it("onInput が失敗しても、入力を送る", () => {
+    const log = fakeLog();
+    show(log, () => {
+      throw new Error("読めない");
+    });
+    expect(() => input("ls")).toThrow();
+    expect(log.write.mock.calls).toEqual([["ls"]]);
+  });
+
+  it.each([["取得"], ["書き込み"]])(
+    "sessionStorage の%sが失敗しても、入力したコマンドを送り、注意はそのページで 1 回だけ出す",
+    (kind) => {
+      const storage = {
+        getItem: () => null,
+        setItem: () => {
+          throw new DOMException("full", "QuotaExceededError");
+        },
+      } as unknown as Storage;
+      const warning = createInstallWarning({
+        device: { userAgent: "iPhone", maxTouchPoints: 5, vendor: "Apple Computer, Inc." },
+        storage:
+          kind === "取得"
+            ? () => {
+                throw new DOMException("denied", "SecurityError");
+              }
+            : () => storage,
+      });
+      const log = fakeLog();
+      show(log, (data) => warning.read(log, data));
+      input("npm i\r");
+      expect(warning.shown.getSnapshot()).toBe(true);
+      warning.dismiss();
+      input("pnpm add react\r");
+      expect(warning.shown.getSnapshot()).toBe(false);
+      expect(log.write.mock.calls).toEqual([["npm i\r"], ["pnpm add react\r"]]);
+    },
+  );
 });

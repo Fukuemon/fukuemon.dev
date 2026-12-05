@@ -31,16 +31,40 @@ const paneBackground = (element: Element) =>
 
 const canReadClipboard = () => typeof globalThis.navigator?.clipboard?.readText === "function";
 
+/** 入力をログの端末に送る。端末に送る全ての入力は、ここを通して onInput にも渡す。onInput が失敗しても入力は送る。 */
+const send = (log: LogTerminal, onInput: ((data: string) => void) | undefined, data: string) => {
+  try {
+    onInput?.(data);
+  } finally {
+    log.write(data);
+  }
+};
+
 /**
  * ログの端末の描画。今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをログの端末に渡す。
  * 触る端末では、下に補助のキーの行を出し、「選択」で出力を長押しで選べる文字の面に切り替える。
  * ログの端末が替わったら（実行環境を起動し直したら）、文字の面、貼り付けの失敗の知らせ、修飾のキーを初期に戻す。
  */
-export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCodeTheme }) {
+export function LogTerminalView({
+  log,
+  theme,
+  onInput,
+}: {
+  log: LogTerminal;
+  theme: VsCodeTheme;
+  /** 端末に送る全ての入力（キーボード、補助のキーの行、貼り付け）を、送る前に受ける。 */ onInput?: (
+    data: string,
+  ) => void;
+}) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
   // constraint: 端末は、ログの端末ごとに 1 度だけ作る。テーマの変化は、下の Effect で色だけを替える
   const initialTheme = useRef(theme);
+  // constraint: 端末の入力の購読は、ログの端末ごとに 1 度だけ張る。onInput が替わっても張り直さず、今の関数を読む
+  const onInputRef = useRef(onInput);
+  useLayoutEffect(() => {
+    onInputRef.current = onInput;
+  }, [onInput]);
   const [modifiers, setModifiers] = useState(noModifiers);
   const modifiersRef = useRef(noModifiers);
   const [pasteFailed, setPasteFailed] = useState(false);
@@ -86,7 +110,7 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
           setModifiers(noModifiers);
         }
         setPasteFailed(false);
-        log.write(combined ?? data);
+        send(log, onInputRef.current, combined ?? data);
       });
     });
     const unsubscribe = log.output.subscribe((chunk) => terminal.write(chunk));
@@ -146,7 +170,8 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
     const current = modifiersRef.current;
     changeModifiers(noModifiers);
     setPasteFailed(false);
-    if (terminal) log.write(keySequence(key, current, terminal.modes.applicationCursorKeysMode));
+    if (terminal)
+      send(log, onInput, keySequence(key, current, terminal.modes.applicationCursorKeysMode));
   };
 
   const paste = () => {
@@ -160,7 +185,7 @@ export function LogTerminalView({ log, theme }: { log: LogTerminal; theme: VsCod
       isCurrent: () => terminalRef.current === terminal,
       send: (clipboard) => {
         terminal.scrollToBottom();
-        log.write(pasteSequence(clipboard, terminal.modes.bracketedPasteMode));
+        send(log, onInput, pasteSequence(clipboard, terminal.modes.bracketedPasteMode));
       },
       fail: () => setPasteFailed(true),
     });
