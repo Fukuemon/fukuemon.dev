@@ -758,5 +758,31 @@
     "Esc": {
       "data-go": "29-mobile-terminal-keys.html"
     }
+  },
+  "32-move-dialog": {
+    "覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "03-ready.html",
+      "data-escape": ""
+    },
+    "ダイアログの移動する": {
+      "data-go": "03-ready.html"
+    }
+  },
+  "33-move-dialog-error": {
+    "覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "03-ready.html",
+      "data-escape": ""
+    },
+    "ダイアログの移動する": {
+      "data-go": "03-ready.html"
+    }
   }
 }
