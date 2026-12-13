@@ -1,5 +1,5 @@
 import { ActionMenu, ConfirmDialog } from "@fukuemon/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { SAMPLES, type Sample, sampleUrl } from "../project/samples";
 import { SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
@@ -19,6 +19,17 @@ export function SampleMenu({
 }) {
   const [target, setTarget] = useState<Sample>();
   const [switching, setSwitching] = useState(false);
+
+  // bfcache から戻ったとき、切り替え中の読み込み表示とダイアログが残って閉じられなくなるのを防ぐ
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setSwitching(false);
+      setTarget(undefined);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const go = (next: Sample) => {
     setSwitching(true);
