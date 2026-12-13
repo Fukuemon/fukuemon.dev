@@ -137,38 +137,107 @@ export function rewriteMarkdown(text, context) {
     .join("\n");
 }
 
-const measureIndent = (leading) => {
-  let width = 0;
-  for (const ch of leading) width += ch === "\t" ? 4 - (width % 4) : 1;
-  return width;
+function expandTabs4(line) {
+  if (!line.includes("\t")) return line;
+  let out = "";
+  let col = 0;
+  for (const ch of line) {
+    if (ch === "\t") {
+      const spaces = 4 - (col % 4);
+      out += " ".repeat(spaces);
+      col += spaces;
+    } else {
+      out += ch;
+      col += 1;
+    }
+  }
+  return out;
+}
+
+const countLeadingSpaces = (line) => {
+  let i = 0;
+  while (i < line.length && line.charCodeAt(i) === 32) i += 1;
+  return i;
 };
 
 const closeTabsAtOrAbove = (counts, minIndent) => {
   for (const indent of counts.keys()) if (indent >= minIndent) counts.delete(indent);
 };
 
-function maxTabbedGroupCount(text) {
-  let fence = null;
+function findFenceClose(lines, start, indent, fenceToken, failedFences) {
+  const key = `${indent}:${fenceToken}`;
+  const failedFrom = failedFences.get(key);
+  if (failedFrom !== undefined && start >= failedFrom) return -1;
+  const prefix = " ".repeat(indent) + fenceToken;
+  for (let j = start + 1; j < lines.length; j += 1) {
+    const candidate = lines[j];
+    if (candidate.startsWith(prefix) && /^ *$/.test(candidate.slice(prefix.length))) return j;
+  }
+  failedFences.set(key, start);
+  return -1;
+}
+
+function isQuoteLine(line) {
+  const indent = countLeadingSpaces(line);
+  return indent <= 3 && line.charCodeAt(indent) === 62;
+}
+
+function stripQuotePrefix(line) {
+  if (/^ *$/.test(line)) return "";
+  const indent = countLeadingSpaces(line);
+  const afterGt = line.slice(indent + 1);
+  return afterGt.startsWith(" ") ? afterGt.slice(1) : afterGt;
+}
+
+function maxTabsInLines(lines) {
   let max = 0;
   const counts = new Map();
-  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
-    if (fence) {
-      const close = /^[ \t]*(`{3,}|~{3,})[ \t]*$/.exec(line);
-      if (close && close[1][0] === fence.char && close[1].length >= fence.len) fence = null;
-      continue;
+  const failedFences = new Map();
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^ *$/.test(line)) continue;
+    const indent = countLeadingSpaces(line);
+    const rest = line.slice(indent);
+    if (indent % 4 === 0) {
+      const open = /^(`{3,}|~{3,})([^\n]*)$/.exec(rest);
+      if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
+        const closeIdx = findFenceClose(lines, i, indent, open[1], failedFences);
+        if (closeIdx !== -1) {
+          closeTabsAtOrAbove(counts, indent - 3);
+          i = closeIdx;
+          continue;
+        }
+      }
     }
-    const open = /^([ \t]*)(`{3,}|~{3,})(.*)$/.exec(line);
-    if (open && !(open[2][0] === "`" && open[3].includes("`"))) {
-      const indent = measureIndent(open[1]);
+    if (indent <= 3 && rest.startsWith(">")) {
       closeTabsAtOrAbove(counts, indent - 3);
-      fence = { char: open[2][0], len: open[2].length };
+      const quoted = [];
+      let end = i;
+      for (let j = i; j < lines.length; j += 1) {
+        if (isQuoteLine(lines[j])) {
+          quoted.push(stripQuotePrefix(lines[j]));
+          end = j;
+        } else if (/^ *$/.test(lines[j])) {
+          let nextNonBlank = j + 1;
+          while (nextNonBlank < lines.length && /^ *$/.test(lines[nextNonBlank])) {
+            nextNonBlank += 1;
+          }
+          if (nextNonBlank < lines.length && isQuoteLine(lines[nextNonBlank])) {
+            quoted.push("");
+            end = j;
+          } else {
+            break;
+          }
+        } else {
+          break;
+        }
+      }
+      max = Math.max(max, maxTabsInLines(quoted));
+      i = end;
       continue;
     }
-    if (/^[ \t]*$/.test(line)) continue;
-    const [, leading, rest] = /^([ \t]*)(.*)$/.exec(line);
-    const indent = measureIndent(leading);
-    const tab = /^={3}(\+|\+!|!\+|!)? +"(.*?)" *$/.exec(rest);
-    if (tab) {
+    const tab = /^={3}(\+|\+!|!\+|!)? +"([^\n]*?)" *$/.exec(rest);
+    if (tab && (indent === 0 || (indent % 4 === 0 && counts.has(indent - 4)))) {
       closeTabsAtOrAbove(counts, indent + 1);
       const next = tab[1]?.includes("!") ? 1 : (counts.get(indent) ?? 0) + 1;
       counts.set(indent, next);
@@ -178,6 +247,11 @@ function maxTabbedGroupCount(text) {
     }
   }
   return max;
+}
+
+function maxTabbedGroupCount(text) {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n").map(expandTabs4);
+  return maxTabsInLines(lines);
 }
 
 function buildTabbedExtraCss(maxTabs) {
@@ -213,13 +287,12 @@ function buildTabbedExtraCss(maxTabs) {
         `  .md-typeset .tabbed-labels > label:nth-child(${n}),\n  .md-typeset .tabbed-block:nth-child(${n}) {\n    order: ${n};\n  }`,
     )
     .join("\n");
-  return [
+  return `${[
     `${contentSelectors} {\n  display: block;\n}`,
     `@media screen {\n${labelSelectors} {\n    font-weight: 500;\n    color: var(--md-default-fg-color);\n  }\n\n${borderSelectors} {\n    border-color: var(--md-default-fg-color);\n  }\n}`,
     `${focusSelectors} {\n  color: var(--md-accent-fg-color);\n}`,
     `@media print {\n${printRules}\n}`,
-    "",
-  ].join("\n\n");
+  ].join("\n\n")}\n`;
 }
 
 function writeIfChanged(dest, content) {
