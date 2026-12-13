@@ -171,3 +171,223 @@ describe("buildSource", () => {
     assert.throws(() => read("old.md"), /ENOENT/);
   });
 });
+
+describe("buildSource のタブ用追加 CSS", () => {
+  const makeTabs = (count, prefix = "状態") =>
+    Array.from({ length: count }, (_, i) => `=== "${prefix} ${i + 1}"\n\n    中身 ${i + 1}\n`).join(
+      "\n",
+    );
+
+  const setup = () => {
+    const root = mkdtempSync(join(tmpdir(), "build-docs-source-tabs-"));
+    const write = (path, body) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), body);
+    };
+    const link = (path, target) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      symlinkSync(target, join(root, path));
+    };
+    const read = (path) => readFileSync(join(root, ".docs-source", path), "utf8");
+    return {
+      root,
+      write,
+      link,
+      read,
+      cleanup: () => rmSync(root, { recursive: true, force: true }),
+    };
+  };
+
+  test("最大のタブ数が 20 以下のときでも、stylesheets/tabbed-extra.css を書き出し 21 番目以降の規則を入れない", () => {
+    const env = setup();
+    try {
+      env.write("docs/index.md", makeTabs(20));
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.doesNotMatch(css, /nth-child\(21\)/);
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("21 個以上の連続したタブがあるとき、21 番目から最大数までの表示・選択ラベル・no-js と dialog の枠線・focus-visible・print の規則を生成する", () => {
+    const env = setup();
+    try {
+      env.write("docs/screen.md", makeTabs(22));
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      const checks = {
+        no20: !css.includes("nth-child(20)"),
+        no23: !css.includes("nth-child(23)"),
+        content21: css.includes(
+          ".md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-content > :nth-child(21)",
+        ),
+        content22: css.includes(
+          ".md-typeset .tabbed-set > input:nth-child(22):checked ~ .tabbed-content > :nth-child(22)",
+        ),
+        label21: css.includes(
+          ".md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)",
+        ),
+        label22: css.includes(
+          ".md-typeset .tabbed-set > input:nth-child(22):checked ~ .tabbed-labels > :nth-child(22)",
+        ),
+        labelFontWeight: css.includes("font-weight: 500;"),
+        labelColor: css.includes("color: var(--md-default-fg-color);"),
+        noJsInner21: css.includes(
+          ".md-typeset .no-js .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)",
+        ),
+        dialogInner21: css.includes(
+          '.md-typeset [role="dialog"] .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)',
+        ),
+        noJsOuter21: css.includes(
+          ".no-js .md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)",
+        ),
+        dialogOuter21: css.includes(
+          '[role="dialog"] .md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)',
+        ),
+        borderColor: css.includes("border-color: var(--md-default-fg-color);"),
+        focusVisible21: css.includes(
+          ".md-typeset .tabbed-set > input:nth-child(21).focus-visible ~ .tabbed-labels > :nth-child(21)",
+        ),
+        focusVisibleColor: css.includes("color: var(--md-accent-fg-color);"),
+        printLabel21: css.includes(".md-typeset .tabbed-labels > label:nth-child(21)"),
+        printBlock21: css.includes(".md-typeset .tabbed-block:nth-child(21)"),
+        printOrder22: css.includes("order: 22;"),
+      };
+      assert.deepStrictEqual(checks, Object.fromEntries(Object.keys(checks).map((k) => [k, true])));
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("複数の文書とシンボリックリンクで載せた文書のうち、最大の連続タブ数を使う", () => {
+    const env = setup();
+    try {
+      env.write("docs/small.md", makeTabs(5));
+      env.write("apps/example/DesignDoc.md", makeTabs(24));
+      env.link("docs/design/example.md", "../../apps/example/DesignDoc.md");
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has24: css.includes("nth-child(24)"),
+          has25: css.includes("nth-child(25)"),
+        },
+        { has24: true, has25: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("コードフェンスの中のタブ記法を数えない（バッククォート、チルダ、ネスト、タブ内のフェンス）", () => {
+    const env = setup();
+    try {
+      const md = [
+        "```md",
+        makeTabs(25, "バッククォート"),
+        "```",
+        "",
+        "~~~md",
+        makeTabs(25, "チルダ"),
+        "~~~",
+        "",
+        "````md",
+        "```md",
+        "```",
+        makeTabs(25, "ネスト"),
+        "````",
+        "",
+        '=== "実タブ 1"',
+        "",
+        "    ```md",
+        '    === "偽タブ 1"',
+        '    === "偽タブ 2"',
+        "    ```",
+        "",
+        '=== "実タブ 2"',
+        "",
+        "    中身 2",
+        "",
+      ].join("\n");
+      env.write("docs/fences.md", md);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.doesNotMatch(css, /nth-child\(21\)/);
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("タブの中身にコードフェンスがあっても外側のタブグループを切らず、===+ も数える", () => {
+    const env = setup();
+    try {
+      const md = [
+        '===+ "状態 1"',
+        "",
+        "    ```md",
+        '    === "偽タブ"',
+        "    ```",
+        "",
+        makeTabs(20, "続き"),
+      ].join("\n");
+      env.write("docs/tab-with-fence.md", md);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has21: css.includes("nth-child(21)"),
+          has22: css.includes("nth-child(22)"),
+        },
+        { has21: true, has22: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("途切れた別のタブグループを合算せず、強制区切りの ===! も別グループとして数える", () => {
+    const env = setup();
+    try {
+      const md = [
+        makeTabs(15, "前半"),
+        "## 区切りの見出し",
+        "",
+        makeTabs(15, "後半"),
+        '===! "強制区切り 1"',
+        "",
+        "    中身",
+        "",
+        makeTabs(10, "区切り後"),
+      ].join("\n");
+      env.write("docs/split.md", md);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.doesNotMatch(css, /nth-child\(21\)/);
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("再ビルドしても removeStale が stylesheets/tabbed-extra.css を消さず、タブ数の変化に合わせて更新する", () => {
+    const env = setup();
+    try {
+      env.write("docs/a.md", makeTabs(23));
+      buildSource(env.root);
+      const first = env.read("stylesheets/tabbed-extra.css");
+      env.write("docs/a.md", makeTabs(21));
+      buildSource(env.root);
+      const second = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          firstHas23: first.includes("nth-child(23)"),
+          secondHas21: second.includes("nth-child(21)"),
+          secondHas22: second.includes("nth-child(22)"),
+        },
+        { firstHas23: true, secondHas21: true, secondHas22: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+});
