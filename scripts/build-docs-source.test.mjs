@@ -210,51 +210,55 @@ describe("buildSource のタブ用追加 CSS", () => {
     }
   });
 
-  test("21 個以上の連続したタブがあるとき、21 番目から最大数までの表示・選択ラベル・no-js と dialog の枠線・focus-visible・print の規則を生成する", () => {
+  test("21 個以上の連続したタブがあるとき、21 番目から最大数までの表示・選択ラベル・no-js と dialog の枠線・focus-visible・print の規則を正しい組で生成する", () => {
     const env = setup();
     try {
       env.write("docs/screen.md", makeTabs(22));
       buildSource(env.root);
       const css = env.read("stylesheets/tabbed-extra.css");
-      const checks = {
-        no20: !css.includes("nth-child(20)"),
-        no23: !css.includes("nth-child(23)"),
-        content21: css.includes(
-          ".md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-content > :nth-child(21)",
-        ),
-        content22: css.includes(
-          ".md-typeset .tabbed-set > input:nth-child(22):checked ~ .tabbed-content > :nth-child(22)",
-        ),
-        label21: css.includes(
-          ".md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)",
-        ),
-        label22: css.includes(
-          ".md-typeset .tabbed-set > input:nth-child(22):checked ~ .tabbed-labels > :nth-child(22)",
-        ),
-        labelFontWeight: css.includes("font-weight: 500;"),
-        labelColor: css.includes("color: var(--md-default-fg-color);"),
-        noJsInner21: css.includes(
-          ".md-typeset .no-js .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)",
-        ),
-        dialogInner21: css.includes(
-          '.md-typeset [role="dialog"] .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)',
-        ),
-        noJsOuter21: css.includes(
-          ".no-js .md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)",
-        ),
-        dialogOuter21: css.includes(
-          '[role="dialog"] .md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21)',
-        ),
-        borderColor: css.includes("border-color: var(--md-default-fg-color);"),
-        focusVisible21: css.includes(
-          ".md-typeset .tabbed-set > input:nth-child(21).focus-visible ~ .tabbed-labels > :nth-child(21)",
-        ),
-        focusVisibleColor: css.includes("color: var(--md-accent-fg-color);"),
-        printLabel21: css.includes(".md-typeset .tabbed-labels > label:nth-child(21)"),
-        printBlock21: css.includes(".md-typeset .tabbed-block:nth-child(21)"),
-        printOrder22: css.includes("order: 22;"),
-      };
-      assert.deepStrictEqual(checks, Object.fromEntries(Object.keys(checks).map((k) => [k, true])));
+      const expected = [
+        ".md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-content > :nth-child(21),",
+        ".md-typeset .tabbed-set > input:nth-child(22):checked ~ .tabbed-content > :nth-child(22) {",
+        "  display: block;",
+        "}",
+        "",
+        "@media screen {",
+        "  .md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21),",
+        "  .md-typeset .tabbed-set > input:nth-child(22):checked ~ .tabbed-labels > :nth-child(22) {",
+        "    font-weight: 500;",
+        "    color: var(--md-default-fg-color);",
+        "  }",
+        "",
+        "  .md-typeset .no-js .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21),",
+        '  .md-typeset [role="dialog"] .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21),',
+        "  .no-js .md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21),",
+        '  [role="dialog"] .md-typeset .tabbed-set > input:nth-child(21):checked ~ .tabbed-labels > :nth-child(21),',
+        "  .md-typeset .no-js .tabbed-set > input:nth-child(22):checked ~ .tabbed-labels > :nth-child(22),",
+        '  .md-typeset [role="dialog"] .tabbed-set > input:nth-child(22):checked ~ .tabbed-labels > :nth-child(22),',
+        "  .no-js .md-typeset .tabbed-set > input:nth-child(22):checked ~ .tabbed-labels > :nth-child(22),",
+        '  [role="dialog"] .md-typeset .tabbed-set > input:nth-child(22):checked ~ .tabbed-labels > :nth-child(22) {',
+        "    border-color: var(--md-default-fg-color);",
+        "  }",
+        "}",
+        "",
+        ".md-typeset .tabbed-set > input:nth-child(21).focus-visible ~ .tabbed-labels > :nth-child(21),",
+        ".md-typeset .tabbed-set > input:nth-child(22).focus-visible ~ .tabbed-labels > :nth-child(22) {",
+        "  color: var(--md-accent-fg-color);",
+        "}",
+        "",
+        "@media print {",
+        "  .md-typeset .tabbed-labels > label:nth-child(21),",
+        "  .md-typeset .tabbed-block:nth-child(21) {",
+        "    order: 21;",
+        "  }",
+        "  .md-typeset .tabbed-labels > label:nth-child(22),",
+        "  .md-typeset .tabbed-block:nth-child(22) {",
+        "    order: 22;",
+        "  }",
+        "}",
+        "",
+      ].join("\n");
+      assert.equal(css, expected);
     } finally {
       env.cleanup();
     }
@@ -385,6 +389,105 @@ describe("buildSource のタブ用追加 CSS", () => {
           secondHas22: second.includes("nth-child(22)"),
         },
         { firstHas23: true, secondHas21: true, secondHas22: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("U+2028 と U+2029 を含む行があっても例外を出さず、21 番目以降のタブを集計する", () => {
+    const env = setup();
+    try {
+      const md = [
+        "```md\u2028info",
+        '=== "フェンス内"',
+        "```",
+        "",
+        "本文\u2028段落\u2029区切り",
+        "",
+        '=== "区切り\u2028付き\u2029タブ"',
+        "",
+        "    中身\u2028行\u2029続き",
+        "",
+        makeTabs(21, "後続"),
+      ].join("\n");
+      env.write("docs/separators.md", md);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has22: css.includes("nth-child(22)"),
+          has23: css.includes("nth-child(23)"),
+        },
+        { has22: true, has23: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("引用の中の 45 タブを 45 として集計し、引用内の閉じたコードフェンスは除外する", () => {
+    const env = setup();
+    try {
+      const quotedFence = [
+        "> ```md",
+        ...Array.from({ length: 50 }, (_, i) => `> === "偽 ${i + 1}"\n>\n>     中身\n>`),
+        "> ```",
+      ].join("\n");
+      const quotedTabs = Array.from(
+        { length: 45 },
+        (_, i) => `> === "引用 ${i + 1}"\n>\n>     中身 ${i + 1}\n>`,
+      ).join("\n");
+      env.write("docs/blockquote.md", `${quotedFence}\n\n区切り\n\n${quotedTabs}\n`);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has45: css.includes("nth-child(45)"),
+          has46: css.includes("nth-child(46)"),
+        },
+        { has45: true, has46: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("=== の直後が水平タブの 45 タブを 45 として集計する", () => {
+    const env = setup();
+    try {
+      const htabTabs = Array.from(
+        { length: 45 },
+        (_, i) => `===\t"タブ ${i + 1}"\n\n\t中身 ${i + 1}\n`,
+      ).join("\n");
+      env.write("docs/htab.md", htabTabs);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has45: css.includes("nth-child(45)"),
+          has46: css.includes("nth-child(46)"),
+        },
+        { has45: true, has46: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("直前に 4 字下げの閉じないバッククォート 3 個があっても、後続の 45 タブを 45 として集計する", () => {
+    const env = setup();
+    try {
+      const md = `    \`\`\`\n\n${makeTabs(45, "後続")}`;
+      env.write("docs/unclosed-indented-fence.md", md);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has45: css.includes("nth-child(45)"),
+          has46: css.includes("nth-child(46)"),
+        },
+        { has45: true, has46: false },
       );
     } finally {
       env.cleanup();
