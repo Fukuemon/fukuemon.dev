@@ -13,6 +13,8 @@ import {
   reactViteProject,
   reactViteSample,
   postgresqlSample,
+  SAMPLES,
+  sampleUrl,
   storageScopeOf,
 } from "./samples";
 
@@ -50,6 +52,18 @@ describe("findSample", () => {
     ["unknown", undefined],
   ])("%s では、そのサンプルを返す", (id, expected) => {
     expect(findSample(id)).toBe(expected);
+  });
+});
+
+describe("sampleUrl", () => {
+  it("一覧のページのリンクと同じ URL を、一覧と同じ順に返す", () => {
+    expect(SAMPLES.map(sampleUrl)).toStrictEqual([
+      "/code/?runtimes=node&sample=react-vite",
+      "/code/?runtimes=node&sample=react-hono",
+      "/code/?runtimes=node&sample=hono",
+      "/code/?runtimes=node&sample=node-http",
+      "/code/?runtimes=sql&sample=postgresql",
+    ]);
   });
 });
 

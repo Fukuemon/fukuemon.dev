@@ -86,6 +86,9 @@ export type RecordSaverOptions = {
   sql?: () => string;
 };
 
+/** 訪問者のファイル操作の結末。succeeded は書き込み成功、failed は書き込み失敗、cancelled は再起動などで結果を破棄したときである。 */
+export type WriteOutcome = "succeeded" | "failed" | "cancelled";
+
 /** Node のページの保存の状態と判断。どのレコードを書くか、いつ書き直すか、保存の失敗の案内をいつ出し、いつ消すかを持つ。 */
 export type RecordSaver = {
   /** IndexedDB に保存したファイルがあるか。 */
@@ -94,8 +97,26 @@ export type RecordSaver = {
   saveFailed: Store<boolean>;
   /** 最後に読んだ作業ディレクトリが、保存の上限を超えたときは true である。 */
   overLimit: Store<boolean>;
-  /** 読んだ作業ディレクトリを保存する。上限を超えたときは、前に保存したレコードを残し、書き直しだけを試す。 */
-  persist: (read: SaveRead) => void;
+  /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページ（canSave が false）では、変更の後は戻らない。 */
+  savePending: Store<boolean>;
+  /** 訪問者の変更を受けたことを記録する。savePending を true にする。 */
+  noteChange: () => void;
+  /**
+   * 訪問者のファイル操作を始めたことを記録し、savePending を true にする。返す関数を操作の終わりに呼ぶ。
+   * failedPath を渡した操作が失敗したときは、エディタに未反映の入力が残るため、そのパスへの新しい書き込みが成功するまで savePending を保つ。
+   */
+  beginWrite: (failedPath?: string) => (outcome: WriteOutcome) => void;
+  /** 削除や名前変更で消えたパスの、未反映の書き込み失敗の印を外す。 */
+  clearFailedWrite: (path: string) => void;
+  /** 実行環境の再起動でエディタを作り直すときに、未反映の書き込み失敗の印をすべて外す。 */
+  clearFailedWrites: () => void;
+  /** これまでに記録した変更の数。読む前に取り、persist に渡す。 */
+  changeCount: () => number;
+  /**
+   * 読んだ作業ディレクトリを保存する。上限を超えたときは、前に保存したレコードを残し、書き直しだけを試す。
+   * readAt は読む前の changeCount である。この保存が通ると、readAt までの変更を保存できた扱いにする。省くと今の changeCount を使う。
+   */
+  persist: (read: SaveRead, readAt?: number) => void;
   /** 書き直しが済んでおらず、新しい保存がキューにも無く、成功もしていなければ、除いた後のレコードを書き直す。 */
   rewriteIfUnsaved: () => void;
   /** 待っている保存を捨て、保存したレコードを消し、保存した中身とその状態を忘れる。消せなかったときは、次の保存で今の中身を書き直す扱いにしてから失敗する。待つ間は、persist と rewriteIfUnsaved を呼ばない。 */
@@ -134,12 +155,45 @@ export function createRecordSaver({
   const rewrites = new WeakSet<NodeRecord>();
   // 訪問者の変更の保存の失敗。書き直しが通っても、この失敗で出た案内は消さない (ADR-0008)
   let visitorSaveFailed = false;
+  const savePending = createStore(false);
+  let changes = 0;
+  let savedUpTo = 0;
+  let pendingWrites = 0;
+  let writeGeneration = 0;
+  let writeSeq = 0;
+  // ファイルごとに最後に成功した書き込みの世代、未反映のまま残る失敗の世代、削除や名前変更で失効した世代を持つ
+  const succeededWriteSeq = new Map<string, number>();
+  const failedWrites = new Map<string, number>();
+  const invalidatedUpTo = new Map<string, number>();
+  const isInvalidated = (path: string, seq: number) => {
+    for (const [targetPath, invalidatedSeq] of invalidatedUpTo) {
+      if ((path === targetPath || path.startsWith(`${targetPath}/`)) && seq <= invalidatedSeq) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const updateSavePending = () =>
+    savePending.set(pendingWrites > 0 || failedWrites.size > 0 || savedUpTo < changes);
+  // 訪問者の変更の保存ごとの、読む前の変更の数。待ちで置き換えられた保存は結果が返らないので、件数ではなく、通った保存の最大値で比べる
+  const readAts = new WeakMap<NodeRecord, number>();
+  // 頼んだ訪問者の変更の保存のうち、まだ結果が返っていないもの。中身が同じ読み込みは、この保存が通るまで保存できた扱いにしない
+  let unsettled: NodeRecord | undefined;
+  const settle = (readAt: number) => {
+    // 保存できないページでは、書いた扱いでも変更は残らない
+    if (!canSave) return;
+    savedUpTo = Math.max(savedUpTo, readAt);
+    updateSavePending();
+  };
   // 保存が通ったときだけ、保存したファイルがある扱いにする。失敗したときは、次の変更で同じ中身も書き直す
   const saver = createSaver<NodeRecord>({
     ...storage,
     save: (next) =>
       storage.save(next).then(
         () => {
+          if (next === unsettled) unsettled = undefined;
+          const readAt = readAts.get(next);
+          if (readAt !== undefined) settle(readAt);
           if (next === rewriting) rewriting = undefined;
           if (!rewrites.has(next)) visitorSaveFailed = false;
           if (!visitorSaveFailed) saveFailed.set(false);
@@ -148,6 +202,7 @@ export function createRecordSaver({
           hasSaved.set(canSave);
         },
         (error: unknown) => {
+          if (next === unsettled) unsettled = undefined;
           if (next === rewriting) rewriting = undefined;
           if (!rewrites.has(next)) visitorSaveFailed = true;
           saveFailed.set(true);
@@ -179,9 +234,62 @@ export function createRecordSaver({
     hasSaved,
     saveFailed,
     overLimit,
+    savePending,
+    noteChange: () => {
+      changes++;
+      updateSavePending();
+    },
+    beginWrite: (failedPath) => {
+      const generation = writeGeneration;
+      const seq = failedPath !== undefined ? ++writeSeq : 0;
+      pendingWrites++;
+      updateSavePending();
+      let finished = false;
+      return (outcome) => {
+        if (finished || generation !== writeGeneration) return;
+        finished = true;
+        pendingWrites = Math.max(0, pendingWrites - 1);
+        if (outcome === "succeeded") {
+          if (failedPath !== undefined) {
+            succeededWriteSeq.set(
+              failedPath,
+              Math.max(succeededWriteSeq.get(failedPath) ?? 0, seq),
+            );
+            if ((failedWrites.get(failedPath) ?? 0) <= seq) failedWrites.delete(failedPath);
+          }
+          changes++;
+        } else if (
+          outcome === "failed" &&
+          failedPath !== undefined &&
+          seq >= (succeededWriteSeq.get(failedPath) ?? 0) &&
+          !isInvalidated(failedPath, seq)
+        ) {
+          failedWrites.set(failedPath, Math.max(failedWrites.get(failedPath) ?? 0, seq));
+        }
+        updateSavePending();
+      };
+    },
+    clearFailedWrite: (targetPath) => {
+      const seq = ++writeSeq;
+      invalidatedUpTo.set(targetPath, seq);
+      const prefix = `${targetPath}/`;
+      for (const failedPath of failedWrites.keys()) {
+        if (failedPath === targetPath || failedPath.startsWith(prefix)) {
+          failedWrites.delete(failedPath);
+        }
+      }
+      updateSavePending();
+    },
+    clearFailedWrites: () => {
+      failedWrites.clear();
+      succeededWriteSeq.clear();
+      invalidatedUpTo.clear();
+      updateSavePending();
+    },
+    changeCount: () => changes,
     rewriteIfUnsaved,
     // 上限を超えたときは、前に保存したレコードを残す。保存しないパスを落としたレコードだけは書き直す (ADR-0008)
-    persist: (read) => {
+    persist: (read, readAt = changes) => {
       const saving = read.kind === "over-limit" ? read : filesToSave(read.entries);
       overLimit.set(saving.kind === "over-limit");
       if (saving.kind === "over-limit") {
@@ -190,10 +298,23 @@ export function createRecordSaver({
       }
       const { files } = saving;
       const sql = currentSql?.();
-      if (sameFiles(files, lastSaved) && sql === lastSavedSql) return;
+      if (sameFiles(files, lastSaved) && sql === lastSavedSql) {
+        // lastSaved は頼んだ時点で替わるので、同じ中身の保存が終わっていなければ、その結果を待つ
+        if (unsettled) readAts.set(unsettled, Math.max(readAts.get(unsettled) ?? 0, readAt));
+        else settle(readAt);
+        return;
+      }
       lastSaved = files;
       lastSavedSql = sql;
-      queue({ files, version, savedAt: now(), ...(sql !== undefined && { sql }) });
+      const next: NodeRecord = {
+        files,
+        version,
+        savedAt: now(),
+        ...(sql !== undefined && { sql }),
+      };
+      readAts.set(next, readAt);
+      unsettled = next;
+      queue(next);
     },
     clear: async () => {
       // 消すと待ちの書き直しも捨てるので、書き直しの印も外す
@@ -213,6 +334,14 @@ export function createRecordSaver({
       lastSavedSql = undefined;
       hasSaved.set(false);
       overLimit.set(false);
+      unsettled = undefined;
+      failedWrites.clear();
+      succeededWriteSeq.clear();
+      invalidatedUpTo.clear();
+      writeGeneration++;
+      pendingWrites = 0;
+      savedUpTo = changes;
+      updateSavePending();
     },
   };
 }

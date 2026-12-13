@@ -26,6 +26,8 @@ export type ScreenLoad =
       selection: RuntimeSelection;
       nodeDatabase: boolean;
       projectName: string;
+      /** 開いたサンプル。記事のプロジェクトでは無い。 */
+      sample?: Sample;
     }
   | LoadFailed;
 
@@ -133,9 +135,11 @@ export function createScreenOpener({
       selection,
       nodeDatabase: false,
       projectName: projectName(load),
+      ...(load.sample && { sample: load.sample }),
     } as const;
   };
 
+  // constraint: sqlOfNode は sample を持たない SQL のプロジェクトを作るので、sample は元の load から渡す
   const openNodeDatabaseScreen = async (search: string, load: Opened<"node">) => {
     const session = await openNodeDatabaseSql(sqlOfNode(load));
     return {
@@ -144,6 +148,7 @@ export function createScreenOpener({
       selection: parseRuntimes(search),
       nodeDatabase: true,
       projectName: projectName(load),
+      ...(load.sample && { sample: load.sample }),
     } as const;
   };
 

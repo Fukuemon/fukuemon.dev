@@ -25,6 +25,8 @@ import {
   createNodeSessionOpener,
 } from "./session";
 import { type InstallWarning, createInstallWarning } from "./install-warning";
+import type { EditorDocument } from "../code-editor/CodeEditor";
+import { syncFile } from "./file-sync";
 import type { NodeRecord } from "./record-saver";
 import { SQL_PANE_QUERY } from "./messages";
 import { SAVE_LIMIT } from "./save-rules";
@@ -91,6 +93,7 @@ function fakeRuntime(
           return () => listeners.delete(onChange);
         },
       },
+      read: vi.fn(async (path: string) => contents.get(path) ?? ""),
       readAll,
       write: vi.fn(async (path: string, text: string) => {
         contents.set(path, text);
@@ -234,6 +237,11 @@ function setup(
     if (result.kind !== "running") throw new Error("起動していない");
     return result.runtime;
   };
+  const editorFiles = async () => {
+    const result = await session.runtime.getSnapshot();
+    if (result.kind !== "running" || !result.editorFiles) throw new Error("起動していない");
+    return result.editorFiles;
+  };
   const log = async () => {
     const result = await session.runtime.getSnapshot();
     if (result.kind !== "running") throw new Error("起動していない");
@@ -252,6 +260,7 @@ function setup(
     booted,
     boot,
     visitor,
+    editorFiles,
     log,
     latest,
     databases,
@@ -448,6 +457,19 @@ describe("起動", () => {
     const { session } = setup({ kind: "saved", record: { ...savedRecord, version: "v0" } });
     await settle(session);
     expect(session.versionChanged.getSnapshot()).toBe(true);
+  });
+
+  it("サンプルを開くと、開いたサンプルを session.sample に持つ", async () => {
+    const { workspace } = fakeWorkspace();
+    const session = createNodeSession({
+      project,
+      saved: { kind: "empty" },
+      storage: workspace,
+      sample: nodeHttpSample,
+      boot: async ({ files }) => fakeRuntime(files, 0).runtime,
+    });
+    await settle(session);
+    expect(session.sample).toBe(nodeHttpSample);
   });
 
   it("記事から開いていないプロジェクトでは、保存したバージョンが違っても versionChanged を true にしない", async () => {
@@ -2207,6 +2229,574 @@ describe("ログの端末", () => {
     const sizes = (handle?: FakeHandle) => handle && vi.mocked(handle.resize).mock.calls;
     const size = [[{ cols: 80, rows: 24 }]];
     expect({ shell: sizes(shell), auth: sizes(auth) }).toStrictEqual({ shell: size, auth: size });
+  });
+});
+
+describe("保存を待つ変更", () => {
+  /** 次の保存の書き込みを止める。返す関数で終わらせる。 */
+  const holdSave = (workspace: ReturnType<typeof fakeWorkspace>["workspace"]) => {
+    let release: () => void = () => undefined;
+    workspace.save.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    return () => release();
+  };
+
+  it("訪問者が変えると立て、その変更の保存が通ると戻す", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    const changed = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({ changed, saved: session.savePending.getSnapshot() }).toStrictEqual({
+      changed: true,
+      saved: false,
+    });
+  });
+
+  it("再訪で、訪問者が操作する前に npm install が書いたファイルでは立てない", async () => {
+    const { session, saves, latest } = setup({ kind: "saved", record: savedRecord });
+    await settle(session);
+    latest().change("package-lock.json", "{}");
+    const changed = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({ changed, saves: saves.length }).toStrictEqual({ changed: false, saves: 1 });
+  });
+
+  it("書き込みの途中は立てたままにする", async () => {
+    const { session, workspace, visitor, latest } = setup();
+    await settle(session);
+    const release = holdSave(workspace);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const writing = session.savePending.getSnapshot();
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect({ writing, saved: session.savePending.getSnapshot() }).toStrictEqual({
+      writing: true,
+      saved: false,
+    });
+  });
+
+  it("同じ中身の書き込みの途中に読み直しても、その書き込みが通るまで立てたままにする", async () => {
+    const { session, workspace, visitor, latest } = setup();
+    await settle(session);
+    const release = holdSave(workspace);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    latest().change("index.js", "c");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const reread = session.savePending.getSnapshot();
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect({ reread, saved: session.savePending.getSnapshot() }).toStrictEqual({
+      reread: true,
+      saved: false,
+    });
+  });
+
+  it("読み込みの途中に来た変更は、前の読み込みの保存が通っても立てたままにする", async () => {
+    const { session, workspace, visitor, latest } = setup();
+    await settle(session);
+    const fake = latest();
+    let finishRead: () => void = () => undefined;
+    fake.readAll.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (finishRead = resolve));
+      return [{ path: "index.js", kind: "file", size: 3, text: "old" }];
+    });
+    const release = holdSave(workspace);
+    await (await visitor()).files.write("index.js", "c");
+    fake.change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    fake.change("index.js", "d");
+    finishRead();
+    await vi.advanceTimersByTimeAsync(0);
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    const firstSaved = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({ firstSaved, saved: session.savePending.getSnapshot() }).toStrictEqual({
+      firstSaved: true,
+      saved: false,
+    });
+  });
+
+  it("保存のために作業ディレクトリを読めなかったときは、立てたままにする", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    latest().readAll.mockRejectedValueOnce(new Error("読めない"));
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(session.savePending.getSnapshot()).toBe(true);
+  });
+
+  it("IndexedDB を読めないページでは、書き込みを終えても立てたままにする", async () => {
+    const { session, visitor, latest } = setup({ kind: "unavailable" });
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(session.savePending.getSnapshot()).toBe(true);
+  });
+
+  it("起動する前に替えた SQL でも立てる", async () => {
+    const { session } = setup({ kind: "empty" }, { database: true });
+    session.setSqlQuery("SELECT 2;");
+    expect(session.savePending.getSnapshot()).toBe(true);
+  });
+
+  it("保存の時が来る前に起動し直しても、起動し直す前の読み込みを保存したら戻す", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("初期の状態に戻すと戻し、戻した後の npm install のファイルでは立てない", async () => {
+    const { session, visitor, latest } = setup({ kind: "unavailable" });
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+    await session.reset();
+    await settle(session);
+    latest().change("package-lock.json", "{}");
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("files.write の実行中（未解決）の時点で立て、通知がなくても保存が通ると戻す", async () => {
+    const { session, saves, visitor, latest } = setup();
+    await settle(session);
+    const fake = latest();
+    let finishWrite: () => void = () => undefined;
+    vi.mocked(fake.runtime.files.write).mockImplementationOnce(async (path, text) => {
+      await new Promise<void>((resolve) => (finishWrite = resolve));
+      fake.contents.set(path, text);
+    });
+    const writing = (await visitor()).files.write("index.js", "c");
+    const whileWriting = session.savePending.getSnapshot();
+    finishWrite();
+    await writing;
+    const beforeNotify = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      whileWriting,
+      beforeNotify,
+      afterSave: session.savePending.getSnapshot(),
+      saved: saves.map((record) => record.files["index.js"]),
+    }).toStrictEqual({
+      whileWriting: true,
+      beforeNotify: true,
+      afterSave: false,
+      saved: ["c"],
+    });
+  });
+
+  it("IndexedDB を読めないページでも、files.write の実行中と通知前から立てる", async () => {
+    const { session, visitor, latest } = setup({ kind: "unavailable" });
+    await settle(session);
+    const fake = latest();
+    let finishWrite: () => void = () => undefined;
+    vi.mocked(fake.runtime.files.write).mockImplementationOnce(async (path, text) => {
+      await new Promise<void>((resolve) => (finishWrite = resolve));
+      fake.contents.set(path, text);
+    });
+    const writing = (await visitor()).files.write("index.js", "c");
+    const whileWriting = session.savePending.getSnapshot();
+    finishWrite();
+    await writing;
+    const beforeNotify = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      whileWriting,
+      beforeNotify,
+      afterDelay: session.savePending.getSnapshot(),
+    }).toStrictEqual({
+      whileWriting: true,
+      beforeNotify: true,
+      afterDelay: true,
+    });
+  });
+
+  it("files.write の完了前に先行の保存が通っても戻さず、書き込み後の保存完了で戻す", async () => {
+    const { session, saves, visitor, latest } = setup();
+    await settle(session);
+    const fake = latest();
+    const v = await visitor();
+    await v.files.write("index.js", "first");
+    let finishSecond: () => void = () => undefined;
+    vi.mocked(fake.runtime.files.write).mockImplementationOnce(async (path, text) => {
+      await new Promise<void>((resolve) => (finishSecond = resolve));
+      fake.contents.set(path, text);
+    });
+    const secondWrite = v.files.write("index.js", "second");
+    // 先行の保存は "first" を読んで通るが、2 回目の書き込みが終わるまで戻らない
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const afterFirstSave = session.savePending.getSnapshot();
+    finishSecond();
+    await secondWrite;
+    const afterSecondWrite = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      afterFirstSave,
+      afterSecondWrite,
+      afterSecondSave: session.savePending.getSnapshot(),
+      saved: saves.map((record) => record.files["index.js"]),
+    }).toStrictEqual({
+      afterFirstSave: true,
+      afterSecondWrite: true,
+      afterSecondSave: false,
+      saved: ["first", "second"],
+    });
+  });
+
+  it.each([
+    [
+      "createDirectory",
+      (
+        latest: () => ReturnType<typeof fakeRuntime>,
+        v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>,
+      ) => {
+        vi.mocked(latest().runtime.files.createDirectory).mockRejectedValueOnce(
+          new Error("作れない"),
+        );
+        return v.files.createDirectory("src");
+      },
+      "作れない",
+    ],
+    [
+      "rename",
+      (
+        latest: () => ReturnType<typeof fakeRuntime>,
+        v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>,
+      ) => {
+        vi.mocked(latest().runtime.files.rename).mockRejectedValueOnce(new Error("変えられない"));
+        return v.files.rename("index.js", "main.js");
+      },
+      "変えられない",
+    ],
+    [
+      "remove",
+      (
+        latest: () => ReturnType<typeof fakeRuntime>,
+        v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>,
+      ) => {
+        vi.mocked(latest().runtime.files.remove).mockRejectedValueOnce(new Error("消せない"));
+        return v.files.remove("index.js");
+      },
+      "消せない",
+    ],
+  ])(
+    "画面に入力が残らない %s の失敗では savePending を張り付かせない",
+    async (_label, operate, message) => {
+      const { session, visitor, latest } = setup();
+      await settle(session);
+      const v = await visitor();
+      await expect(operate(latest, v)).rejects.toThrow(message);
+      expect(session.savePending.getSnapshot()).toBe(false);
+    },
+  );
+
+  it("ツリーからの新規ファイル作成は実行中だけ savePending を立て、失敗後は戻す", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    const v = await visitor();
+    let rejectCreate: (error: Error) => void = () => undefined;
+    vi.mocked(latest().runtime.files.write).mockImplementationOnce(
+      () => new Promise<void>((_resolve, reject) => (rejectCreate = reject)),
+    );
+    const creating = v.files.write("new.js", "");
+    const whileCreating = session.savePending.getSnapshot();
+    rejectCreate(new Error("作れない"));
+    await expect(creating).rejects.toThrow("作れない");
+    expect({
+      whileCreating,
+      afterFail: session.savePending.getSnapshot(),
+      saveFailed: session.saveFailed.getSnapshot(),
+    }).toStrictEqual({
+      whileCreating: true,
+      afterFail: false,
+      saveFailed: false,
+    });
+  });
+
+  it("syncFile 経由で既存ファイルを空文字列に編集して失敗しても savePending を維持する", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { session, editorFiles, latest } = setup();
+      await settle(session);
+      const ef = await editorFiles();
+      let editorText = "a";
+      const doc: EditorDocument = {
+        read: () => editorText,
+        replace: (next) => {
+          editorText = next;
+        },
+        setEditable: () => undefined,
+      };
+      const conn = syncFile(ef, "index.js", doc);
+      await vi.advanceTimersByTimeAsync(0);
+
+      vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+      editorText = "";
+      conn.input("");
+      await vi.advanceTimersByTimeAsync(0);
+      conn.close();
+      expect(session.savePending.getSnapshot()).toBe(true);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("canSave が false でも syncFile 経由で書き込み失敗すると savePending を維持する", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { session, editorFiles, latest } = setup({ kind: "unavailable" });
+      await settle(session);
+      const ef = await editorFiles();
+      let editorText = "a";
+      const doc: EditorDocument = {
+        read: () => editorText,
+        replace: (next) => {
+          editorText = next;
+        },
+        setEditable: () => undefined,
+      };
+      const conn = syncFile(ef, "index.js", doc);
+      await vi.advanceTimersByTimeAsync(0);
+
+      vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+      editorText = "unsaved";
+      conn.input("unsaved");
+      await vi.advanceTimersByTimeAsync(0);
+      conn.close();
+      expect({
+        canSave: session.canSave,
+        savePending: session.savePending.getSnapshot(),
+      }).toStrictEqual({
+        canSave: false,
+        savePending: true,
+      });
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("syncFile 経由で editorFiles.write が失敗しても未反映の入力が残る間は savePending を維持し、別ファイルの保存では外さず、同ファイルの再入力と保存完了で外す", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { session, saves, visitor, editorFiles, latest } = setup();
+      await settle(session);
+      const v = await visitor();
+      const ef = await editorFiles();
+      let editorText = "a";
+      const doc: EditorDocument = {
+        read: () => editorText,
+        replace: (next) => {
+          editorText = next;
+        },
+        setEditable: () => undefined,
+      };
+      const conn = syncFile(ef, "index.js", doc);
+      await vi.advanceTimersByTimeAsync(0);
+
+      // index.js の書き込みを失敗させると、エディタに入力が残った状態で savePending が true のままになる
+      vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+      editorText = "unsaved";
+      conn.input("unsaved");
+      await vi.advanceTimersByTimeAsync(0);
+      const afterFail = session.savePending.getSnapshot();
+
+      // 別のファイルを編集して保存が終わっても、index.js の未反映失敗が残るので true のまま
+      await v.files.write("other.js", "ok");
+      await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+      const afterOtherSaved = session.savePending.getSnapshot();
+
+      // 同じ index.js に再入力して書き込みが成功し、保存が完了すると false に戻る
+      editorText = "fixed";
+      conn.input("fixed");
+      await vi.advanceTimersByTimeAsync(0);
+      const beforeRetrySaved = session.savePending.getSnapshot();
+      await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+      conn.close();
+      expect({
+        editorText,
+        afterFail,
+        afterOtherSaved,
+        beforeRetrySaved,
+        afterRetrySaved: session.savePending.getSnapshot(),
+        lastSavedIndex: saves.at(-1)?.files["index.js"],
+      }).toStrictEqual({
+        editorText: "fixed",
+        afterFail: true,
+        afterOtherSaved: true,
+        beforeRetrySaved: true,
+        afterRetrySaved: false,
+        lastSavedIndex: "fixed",
+      });
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("古い editorFiles.write が新しい editorFiles.write の成功後に遅延 reject しても savePending を戻さない", async () => {
+    const { session, editorFiles, latest } = setup();
+    await settle(session);
+    const ef = await editorFiles();
+    let rejectOld: (error: Error) => void = () => undefined;
+    vi.mocked(latest().runtime.files.write).mockImplementationOnce(
+      () => new Promise<void>((_resolve, reject) => (rejectOld = reject)),
+    );
+    const oldWrite = ef.write("index.js", "old");
+    await ef.write("index.js", "new");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    rejectOld(new Error("遅延失敗"));
+    await expect(oldWrite).rejects.toThrow("遅延失敗");
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("未反映の editorFiles.write 失敗は reset と remove の成功で解除される", async () => {
+    const { session, visitor, editorFiles, latest } = setup();
+    await settle(session);
+    const v = await visitor();
+    const ef = await editorFiles();
+    vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+    await expect(ef.write("index.js", "unsaved")).rejects.toThrow("書けない");
+    const afterFail = session.savePending.getSnapshot();
+
+    // remove が成功すると消えたファイルの失敗印は外れ、remove 自体の保存完了で false になる
+    await v.files.remove("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const afterRemoveSaved = session.savePending.getSnapshot();
+
+    // 再び失敗させたあと reset で解除される
+    vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+    await expect(ef.write("other.js", "unsaved")).rejects.toThrow("書けない");
+    await session.reset();
+    await settle(session);
+    expect({
+      afterFail,
+      afterRemoveSaved,
+      afterReset: session.savePending.getSnapshot(),
+    }).toStrictEqual({
+      afterFail: true,
+      afterRemoveSaved: false,
+      afterReset: false,
+    });
+  });
+
+  it.each([
+    [
+      "remove",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) => v.files.remove("dir"),
+    ],
+    [
+      "rename",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.rename("dir", "dir2"),
+    ],
+  ])(
+    "親 dir の %s 完了後に古い editorFiles.write が遅延 reject しても印を復活させず、後の同名ファイルの新規失敗は保持する",
+    async (_label, operateDir) => {
+      const { session, visitor, editorFiles, latest } = setup();
+      await settle(session);
+      const v = await visitor();
+      const ef = await editorFiles();
+      let rejectStale: (error: Error) => void = () => undefined;
+      vi.mocked(latest().runtime.files.write).mockImplementationOnce(
+        () => new Promise<void>((_resolve, reject) => (rejectStale = reject)),
+      );
+      const staleWrite = ef.write("dir/t.js", "old");
+      await operateDir(v);
+      await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+      rejectStale(new Error("遅延失敗"));
+      await expect(staleWrite).rejects.toThrow("遅延失敗");
+      const afterStaleReject = session.savePending.getSnapshot();
+
+      // 削除や名前変更の後に同名で作り直したファイルの新しい失敗は保持する
+      vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("新しい失敗"));
+      await expect(ef.write("dir/t.js", "new")).rejects.toThrow("新しい失敗");
+      const afterRecreatedReject = session.savePending.getSnapshot();
+
+      expect({ afterStaleReject, afterRecreatedReject }).toStrictEqual({
+        afterStaleReject: false,
+        afterRecreatedReject: true,
+      });
+    },
+  );
+
+  it("ほかに未保存の変更があるときの files.write 失敗では立てたままにする", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    const v = await visitor();
+    await v.files.write("index.js", "first");
+    vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+    await expect(v.files.write("index.js", "second")).rejects.toThrow("書けない");
+    expect(session.savePending.getSnapshot()).toBe(true);
+  });
+
+  it("保存しないパスへの書き込みと除外パス同士の rename では立てない", async () => {
+    const { session, visitor } = setup({ kind: "unavailable" });
+    await settle(session);
+    const v = await visitor();
+    await v.files.write(".env", "SECRET=1");
+    await v.files.write("node_modules/pkg/index.js", "x");
+    await v.files.createDirectory("dist/sub");
+    await v.files.rename(".env", ".env.local");
+    await v.files.remove("dist/sub");
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it.each([
+    [
+      "createDirectory",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.createDirectory("src"),
+    ],
+    [
+      "rename（通常）",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.rename("index.js", "main.js"),
+    ],
+    [
+      "rename（除外から通常へ）",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.rename(".env", "app.txt"),
+    ],
+    [
+      "rename（通常から除外へ）",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.rename("index.js", ".env"),
+    ],
+    [
+      "remove",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) => v.files.remove("index.js"),
+    ],
+  ])("%s でも変更通知の前に立て、保存が通ると戻す", async (_label, operate) => {
+    const { session, visitor } = setup();
+    await settle(session);
+    const v = await visitor();
+    const pending = operate(v);
+    const whileRunning = session.savePending.getSnapshot();
+    await pending;
+    const beforeNotify = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      whileRunning,
+      beforeNotify,
+      afterSave: session.savePending.getSnapshot(),
+    }).toStrictEqual({
+      whileRunning: true,
+      beforeNotify: true,
+      afterSave: false,
+    });
   });
 });
 

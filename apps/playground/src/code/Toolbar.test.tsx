@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { nodeDefaultProject } from "../project/defaults";
-import { RESET_DIALOG_TEST_IDS } from "./messages";
+import { nodeHttpSample } from "../project/samples";
+import { RESET_DIALOG_TEST_IDS, SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
 import type { NodeSession, ReloadNotice, Startup } from "./session";
 import { createStore } from "./store";
 import { Toolbar } from "./Toolbar";
@@ -10,15 +11,18 @@ import { Toolbar } from "./Toolbar";
 const fakeSession = ({
   hasSaved = false,
   bootFailed = false,
+  withSample = false,
   reloadNotice = undefined as ReloadNotice | undefined,
 } = {}) =>
   ({
     reloadNotice: createStore(reloadNotice),
     project: nodeDefaultProject,
+    ...(withSample && { sample: nodeHttpSample }),
     projectName: "todo-app",
     canSave: true,
     saveFailed: createStore(false),
     overLimit: createStore(false),
+    savePending: createStore(false),
     restartReadFailed: createStore(false),
     bootFailed: createStore(bootFailed),
     hasSaved: createStore(hasSaved),
@@ -29,7 +33,10 @@ const fakeSession = ({
   }) as unknown as NodeSession;
 
 // 閉じた確認のダイアログも描くので、ヘッダの並びを見るときは、ダイアログの testid を除く
-const dialogTestIds: readonly (string | undefined)[] = Object.values(RESET_DIALOG_TEST_IDS);
+const dialogTestIds: readonly (string | undefined)[] = [
+  ...Object.values(RESET_DIALOG_TEST_IDS),
+  ...Object.values(SAMPLE_SWITCH_DIALOG_TEST_IDS),
+];
 const testIds = (markup: string) =>
   [...markup.matchAll(/data-testid="([^"]+)"/g)]
     .map(([, id]) => id)
@@ -81,6 +88,25 @@ describe("Toolbar", () => {
       <Toolbar embedded={false} narrow session={fakeSession({ bootFailed: true })} />,
     );
     expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+  });
+  it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow session={fakeSession({ withSample: true })} />,
+    );
+    expect(testIds(markup)).toStrictEqual([
+      "playground-sample-menu",
+      "playground-code-save-status",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
+    expect(markup).toContain("todo-app");
+  });
+
+  it("埋め込みでは、サンプルを開いても名前を文字のままにする", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded narrow={false} session={fakeSession({ withSample: true })} />,
+    );
+    expect(testIds(markup)).not.toContain("playground-sample-menu");
   });
 
   it.each([

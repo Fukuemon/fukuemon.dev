@@ -580,13 +580,18 @@ export const postgresqlSample: Sample = {
   project: sqlDefaultProject,
 };
 
-const SAMPLES: readonly Sample[] = [
+/** 一覧のページと同じ順のサンプル。 */
+export const SAMPLES: readonly Sample[] = [
   reactViteSample,
   reactHonoSample,
   honoSample,
   nodeHttpSample,
   postgresqlSample,
 ];
+
+/** サンプルを開くページの URL。`runtimes` は、サンプルのプロジェクトの `tool` にする。 */
+export const sampleUrl = (sample: Sample): string =>
+  `/code/?runtimes=${sample.project.tool}&sample=${sample.id}`;
 
 /** `sample` の値のサンプル。知らない値では undefined を返す。 */
 export const findSample = (id: string): Sample | undefined =>

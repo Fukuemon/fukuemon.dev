@@ -28,6 +28,8 @@ import {
   resetConfirmMessage,
   saveStatusLabel,
 } from "./messages";
+import { SampleMenu } from "./SampleMenu";
+import { needsSwitchConfirm } from "./sample-switch";
 import type { NodeSession, Startup } from "./session";
 import { SITE_ORIGIN } from "../project/project";
 
@@ -124,6 +126,7 @@ export function Toolbar({
   const versionChanged = useStore(session.versionChanged);
   const saveFailed = useStore(session.saveFailed);
   const overLimit = useStore(session.overLimit);
+  const savePending = useStore(session.savePending);
   const commandFailed = useStore(session.commandFailed);
   const restartReadFailed = useStore(session.restartReadFailed);
   const bootFailed = useStore(session.bootFailed);
@@ -176,7 +179,15 @@ export function Toolbar({
       >
         {!embedded && !narrow && <ListBackLink />}
         {title}
-        <span className={band.name}>{session.projectName}</span>
+        {!embedded && session.sample ? (
+          <SampleMenu
+            needsConfirm={needsSwitchConfirm({ overLimit, saveFailed, savePending })}
+            projectName={session.projectName}
+            sample={session.sample}
+          />
+        ) : (
+          <span className={band.name}>{session.projectName}</span>
+        )}
         {!narrow && hasSaved && (
           <Button
             data-testid="playground-code-reset"

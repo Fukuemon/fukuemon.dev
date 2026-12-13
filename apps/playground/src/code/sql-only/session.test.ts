@@ -448,3 +448,465 @@ describe("createSessionOpener", () => {
     );
   });
 });
+
+describe("切り替えの確認に使う印", () => {
+  const answerXactStatus = (
+    sql: string,
+    statuses: ReadonlyMap<number, "committed" | "aborted">,
+  ) => {
+    const match = sql.match(/generate_series\((\d+)::bigint,\s*(\d+)::bigint\)/);
+    if (!match) return undefined;
+    const start = Number(match[1]);
+    const end = Number(match[2]);
+    let hasNonAborted = false;
+    for (let id = start; id <= end; id++) {
+      if (statuses.get(id) !== "aborted") hasNonAborted = true;
+    }
+    return { results: [{ ...emptyResult, rows: [[hasNonAborted]] }], ms: 0 };
+  };
+
+  /** 実行のたびに、書き込みの SQL なら次に振るトランザクション ID を進める DB。 */
+  const writableDatabase = () => {
+    let next = 10;
+    const statuses = new Map<number, "committed" | "aborted">();
+    return fakeDatabase(async (sql) => {
+      if (sql.includes("pg_current_snapshot")) {
+        return { results: [{ ...emptyResult, rows: [[String(next), false]] }], ms: 0 };
+      }
+      if (sql.includes("pg_xact_status")) {
+        return answerXactStatus(sql, statuses) ?? response;
+      }
+      if (/^(insert|update|delete|create|drop)/i.test(sql)) {
+        statuses.set(next, "committed");
+        next++;
+      }
+      return response;
+    });
+  };
+  const emptyResult = {
+    fields: [],
+    fieldTypes: [],
+    rows: [],
+    affectedRows: 0,
+    totalRows: 0,
+    truncated: false,
+  };
+  const noSave: Workspace<SqlRecord> = {
+    load: async () => ({ kind: "empty" }),
+    save: async () => undefined,
+    clear: async () => undefined,
+  };
+
+  it("開いただけでは、DB を変えた印も、入力欄を保存していない印も立てない", () => {
+    const session = createSqlSession(project, writableDatabase);
+    expect([
+      session.databaseWritten.getSnapshot(),
+      session.queryUnsaved.getSnapshot(),
+    ]).toStrictEqual([false, false]);
+  });
+
+  it("SELECT だけを実行しても、DB を変えた印を立てない", async () => {
+    const session = createSqlSession(project, writableDatabase);
+    await session.execute("select 1");
+    expect(session.databaseWritten.getSnapshot()).toBe(false);
+  });
+
+  it.each(["insert into t values (1)", "update t set id = 2", "delete from t", "drop table t"])(
+    "%s を実行すると、DB を変えた印を立てる",
+    async (sql) => {
+      const session = createSqlSession(project, writableDatabase);
+      await session.execute(sql);
+      expect(session.databaseWritten.getSnapshot()).toBe(true);
+    },
+  );
+
+  it("開いているトランザクションに ID が振られていれば、DB を変えた印を立てる", async () => {
+    const session = createSqlSession(project, () =>
+      fakeDatabase(async (sql) =>
+        sql.includes("pg_current_snapshot")
+          ? { results: [{ ...emptyResult, rows: [["10", true]] }], ms: 0 }
+          : response,
+      ),
+    );
+    await session.execute("begin; insert into t values (1)");
+    expect(session.databaseWritten.getSnapshot()).toBe(true);
+  });
+
+  it("ID が振られたかを読めないときは、DB を変えた印を立てる", async () => {
+    const session = createSqlSession(project, () => fakeDatabase());
+    await session.execute("select 1");
+    expect(session.databaseWritten.getSnapshot()).toBe(true);
+  });
+
+  it("初期の状態に戻すと、DB を変えた印と入力欄を保存していない印を外す", async () => {
+    const session = createSqlSession(project, writableDatabase, {
+      saved: { kind: "unavailable" },
+      storage: noSave,
+    });
+    await session.execute("insert into t values (1)");
+    session.setQuery("select 2;");
+    await session.reset();
+    expect([
+      session.databaseWritten.getSnapshot(),
+      session.queryUnsaved.getSnapshot(),
+    ]).toStrictEqual([false, false]);
+  });
+
+  it("入力欄を変えると保存していない印を立て、その SQL の保存が通ると外す", async () => {
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: noSave,
+    });
+    session.setQuery("select 2;");
+    const during = session.queryUnsaved.getSnapshot();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([during, session.queryUnsaved.getSnapshot()]).toStrictEqual([true, false]);
+  });
+
+  it("前の保存が通っても、後の変更が保存を待っている間は、保存していない印を外さない", async () => {
+    const pending: (() => void)[] = [];
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: {
+        ...noSave,
+        save: () => new Promise<void>((resolve) => pending.push(resolve)),
+      },
+    });
+    session.setQuery("select 2;");
+    session.setQuery("select 3;");
+    pending.shift()?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const afterFirst = session.queryUnsaved.getSnapshot();
+    pending.shift()?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([afterFirst, session.queryUnsaved.getSnapshot()]).toStrictEqual([true, false]);
+  });
+
+  it("保存が失敗したときは、保存していない印を外さない", async () => {
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: {
+        ...noSave,
+        save: async () => {
+          throw new Error("容量");
+        },
+      },
+    });
+    session.setQuery("select 2;");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.queryUnsaved.getSnapshot()).toBe(true);
+  });
+
+  it("IndexedDB を読めないときは、入力欄を変えた後は保存していない印を外さない", async () => {
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "unavailable" },
+      storage: noSave,
+    });
+    session.setQuery("select 2;");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.queryUnsaved.getSnapshot()).toBe(true);
+  });
+
+  /**
+   * トランザクション中の振る舞いを模した偽 DB。
+   * BEGIN の後にクエリ（probe を含む）が走ってから SET TRANSACTION が来ると PostgreSQL と同じく 25001 エラーを返し、ロールバックする。
+   * 書き込みを伴う ROLLBACK とエラーでも実際の PGlite と同じくトランザクション ID を進め、状態を aborted として記録する。
+   */
+  const transactionalDatabase = () => {
+    let next = 10;
+    let inTx = false;
+    let ranQueryInTx = false;
+    let writtenInTx = false;
+    const statuses = new Map<number, "committed" | "aborted">();
+    const finishTx = (outcome: "committed" | "aborted") => {
+      if (writtenInTx) {
+        statuses.set(next, outcome);
+        next++;
+      }
+      inTx = false;
+      ranQueryInTx = false;
+      writtenInTx = false;
+    };
+    const txResponse = (extra?: Partial<SqlResponse>): SqlResponse =>
+      inTx ? { ...response, inTransaction: true, ...extra } : { ...response, ...extra };
+    return fakeDatabase(async (sql) => {
+      const trimmed = sql.trim();
+      if (trimmed.includes("pg_current_snapshot")) {
+        if (inTx) ranQueryInTx = true;
+        return {
+          results: [{ ...emptyResult, rows: [[String(next), inTx && writtenInTx]] }],
+          ms: 0,
+          ...(inTx && { inTransaction: true }),
+        };
+      }
+      if (trimmed.includes("pg_xact_status")) {
+        return answerXactStatus(trimmed, statuses) ?? response;
+      }
+      if (/^begin\b/i.test(trimmed)) {
+        inTx = true;
+        ranQueryInTx = false;
+        writtenInTx = false;
+        return txResponse();
+      }
+      if (/^set\s+transaction\b/i.test(trimmed)) {
+        if (ranQueryInTx) {
+          finishTx("aborted");
+          return {
+            error: {
+              message: "SET TRANSACTION ISOLATION LEVEL must be called before any query",
+              code: "25001",
+            },
+            ms: 0,
+          };
+        }
+        return txResponse();
+      }
+      if (/^commit\b/i.test(trimmed)) {
+        finishTx("committed");
+        return response;
+      }
+      if (/^rollback\b/i.test(trimmed)) {
+        finishTx("aborted");
+        return response;
+      }
+      if (/^error\b/i.test(trimmed)) {
+        finishTx("aborted");
+        return { error: { message: "構文エラー", code: "42601" }, ms: 0 };
+      }
+      if (inTx) ranQueryInTx = true;
+      if (/^(insert|update|delete|create|drop)\b/i.test(trimmed)) {
+        if (inTx) writtenInTx = true;
+        else {
+          statuses.set(next, "committed");
+          next++;
+        }
+      }
+      return txResponse();
+    });
+  };
+
+  it("BEGIN と SET TRANSACTION の間に検出用の SELECT を挟まず、書き込みなしの COMMIT 後は inTransaction と databaseWritten を false にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const afterBegin = session.inTransaction.getSnapshot();
+    const setTx = await session.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;");
+    const afterSetTx = session.inTransaction.getSnapshot();
+    await session.execute("SELECT 1;");
+    const afterSelect = session.inTransaction.getSnapshot();
+    await session.execute("COMMIT;");
+    expect({
+      setTxHasError: "error" in setTx,
+      afterBegin,
+      afterSetTx,
+      afterSelect,
+      afterCommitInTx: session.inTransaction.getSnapshot(),
+      afterCommitWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      setTxHasError: false,
+      afterBegin: true,
+      afterSetTx: true,
+      afterSelect: true,
+      afterCommitInTx: false,
+      afterCommitWritten: false,
+    });
+  });
+
+  it("BEGIN の後に SET TRANSACTION と INSERT を実行して COMMIT すると、inTransaction を false、databaseWritten を true にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const setTx = await session.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;");
+    await session.execute("INSERT INTO t VALUES (1);");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.execute("COMMIT;");
+    expect({
+      setTxHasError: "error" in setTx,
+      duringTx,
+      afterCommitInTx: session.inTransaction.getSnapshot(),
+      afterCommitWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      setTxHasError: false,
+      duringTx: true,
+      afterCommitInTx: false,
+      afterCommitWritten: true,
+    });
+  });
+
+  it("BEGIN の後に書き込みなしで ROLLBACK すると、inTransaction と databaseWritten を false にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.execute("ROLLBACK;");
+    expect({
+      duringTx,
+      afterRollbackInTx: session.inTransaction.getSnapshot(),
+      afterRollbackWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      duringTx: true,
+      afterRollbackInTx: false,
+      afterRollbackWritten: false,
+    });
+  });
+
+  it("トランザクション中に SQL がエラーになり自動ロールバックされると、inTransaction を false にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.execute("ERROR;");
+    expect({
+      duringTx,
+      afterErrorInTx: session.inTransaction.getSnapshot(),
+      afterErrorWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      duringTx: true,
+      afterErrorInTx: false,
+      afterErrorWritten: false,
+    });
+  });
+
+  it("トランザクション中に reset すると、inTransaction を false に戻す", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.reset();
+    expect({
+      duringTx,
+      afterResetInTx: session.inTransaction.getSnapshot(),
+    }).toStrictEqual({
+      duringTx: true,
+      afterResetInTx: false,
+    });
+  });
+
+  it("トランザクション中に database.run が予期せず reject すると、inTransaction を false に戻し安全側に databaseWritten を true にして再 throw する", async () => {
+    let failNext = false;
+    const session = createSqlSession(project, () =>
+      fakeDatabase(async (sql) => {
+        if (sql.includes("pg_current_snapshot")) {
+          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
+        }
+        if (failNext) throw new Error("worker 停止");
+        return { ...response, inTransaction: true };
+      }),
+    );
+    await session.execute("BEGIN;");
+    expect(session.inTransaction.getSnapshot()).toBe(true);
+    failNext = true;
+    await expect(session.execute("SELECT 1;")).rejects.toThrow("worker 停止");
+    expect({
+      inTransaction: session.inTransaction.getSnapshot(),
+      databaseWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({ inTransaction: false, databaseWritten: true });
+  });
+
+  it("BEGIN の後に書き込んで ROLLBACK しても、すべて aborted なら inTransaction と databaseWritten を false にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    await session.execute("CREATE TABLE t(id int);");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.execute("ROLLBACK;");
+    expect({
+      duringTx,
+      afterRollbackInTx: session.inTransaction.getSnapshot(),
+      afterRollbackWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      duringTx: true,
+      afterRollbackInTx: false,
+      afterRollbackWritten: false,
+    });
+  });
+
+  it("BEGIN の後に書き込んでエラーで自動ロールバックされても、inTransaction と databaseWritten を false にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    await session.execute("INSERT INTO t VALUES (1);");
+    await session.execute("ERROR;");
+    expect({
+      inTransaction: session.inTransaction.getSnapshot(),
+      databaseWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      inTransaction: false,
+      databaseWritten: false,
+    });
+  });
+
+  it("先に確定した書き込みの後に書き込んで ROLLBACK しても、既存の databaseWritten を消さない", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("INSERT INTO t VALUES (1);");
+    expect(session.databaseWritten.getSnapshot()).toBe(true);
+    await session.execute("BEGIN;");
+    await session.execute("CREATE TABLE temp_t(id int);");
+    await session.execute("ROLLBACK;");
+    expect({
+      inTransaction: session.inTransaction.getSnapshot(),
+      databaseWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      inTransaction: false,
+      databaseWritten: true,
+    });
+  });
+
+  it("1 回の実行で確定と取消が混在し、範囲内に committed と aborted が両方ある場合は databaseWritten を true にする", async () => {
+    let next = 10;
+    const statuses = new Map<number, "committed" | "aborted">();
+    const session = createSqlSession(project, () =>
+      fakeDatabase(async (sql) => {
+        if (sql.includes("pg_current_snapshot")) {
+          return { results: [{ ...emptyResult, rows: [[String(next), false]] }], ms: 0 };
+        }
+        if (sql.includes("pg_xact_status")) {
+          return answerXactStatus(sql, statuses) ?? response;
+        }
+        statuses.set(next++, "committed");
+        statuses.set(next++, "aborted");
+        return response;
+      }),
+    );
+    await session.execute(
+      "CREATE TABLE t(id int); COMMIT; BEGIN; CREATE TABLE u(id int); ROLLBACK;",
+    );
+    expect(session.databaseWritten.getSnapshot()).toBe(true);
+  });
+
+  it.each([
+    ["pg_xact_status が失敗", async () => Promise.reject(new Error("probe 失敗"))],
+    [
+      "pg_xact_status が NULL を返す",
+      async () => ({ results: [{ ...emptyResult, rows: [[null]] }], ms: 0 }),
+    ],
+  ])("%s したときは、安全側に databaseWritten を true にする", async (_label, onXactStatus) => {
+    let next = 10;
+    const session = createSqlSession(project, () =>
+      fakeDatabase(async (sql) => {
+        if (sql.includes("pg_current_snapshot")) {
+          return { results: [{ ...emptyResult, rows: [[String(next), false]] }], ms: 0 };
+        }
+        if (sql.includes("pg_xact_status")) return onXactStatus();
+        next++;
+        return response;
+      }),
+    );
+    await session.execute("CREATE TABLE t(id int);");
+    expect(session.databaseWritten.getSnapshot()).toBe(true);
+  });
+
+  it.each([
+    ["XID の差分が上限を超える", "10", "1011"],
+    ["XID が数値でない", "abc", "11"],
+  ])(
+    "%s ときは、安全側に databaseWritten を true にする",
+    async (_label, beforeNext, afterNext) => {
+      let probeCount = 0;
+      const session = createSqlSession(project, () =>
+        fakeDatabase(async (sql) => {
+          if (sql.includes("pg_current_snapshot")) {
+            const next = probeCount++ === 0 ? beforeNext : afterNext;
+            return { results: [{ ...emptyResult, rows: [[next, false]] }], ms: 0 };
+          }
+          return response;
+        }),
+      );
+      await session.execute("SELECT 1;");
+      expect(session.databaseWritten.getSnapshot()).toBe(true);
+    },
+  );
+});

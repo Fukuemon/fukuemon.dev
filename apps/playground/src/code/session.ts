@@ -23,7 +23,13 @@ import {
 import { type InstallWarning, createInstallWarning } from "./install-warning";
 import { type LogTerminal, createLogTerminal } from "./log-terminal";
 import { SQL_PANE_QUERY, projectName } from "./messages";
-import { type NodeRecord, type SaveRead, createRecordSaver, readSavedRecord } from "./record-saver";
+import {
+  type NodeRecord,
+  type SaveRead,
+  type WriteOutcome,
+  createRecordSaver,
+  readSavedRecord,
+} from "./record-saver";
 import { watchReloadMark } from "./reload-mark";
 import { RESTART_READ, SAVE_READ, isExcludedFromSave, filesForRestart } from "./save-rules";
 import { createStore } from "./store";
@@ -32,7 +38,13 @@ export type NodeProject = Extract<ProjectLoad<"node">, { kind: "opened" }>["proj
 
 /** 起動した実行環境か、起動できなかった理由。 */
 export type RuntimeResult =
-  | { kind: "running"; runtime: NodeRuntime; log: LogTerminal }
+  | {
+      kind: "running";
+      runtime: NodeRuntime;
+      /** エディタからの書き込みに使うファイル操作。失敗して未反映の入力が残る間は保存待ちを保つ。 */
+      editorFiles?: NodeRuntime["files"];
+      log: LogTerminal;
+    }
   | { kind: "unavailable"; reason: BootFailureReason };
 
 /**
@@ -78,6 +90,8 @@ const withTimeout = <T>(promise: Promise<T>, ms: number) =>
 /** Node の実行環境のページの、React の外の状態と操作。起動の Promise、保存、実行のボタン、起動し直す操作、初期の状態に戻す操作を持つ。 */
 export type NodeSession = {
   project: NodeProject;
+  /** 開いたサンプル。記事のプロジェクトでは無い。 */
+  sample?: Sample;
   /** ヘッダに出すプロジェクトの名前。 */
   projectName: string;
   /** 実行環境の起動の Promise。起動し直すと、新しい Promise に替わる。 */
@@ -88,6 +102,8 @@ export type NodeSession = {
   saveFailed: Store<boolean>;
   /** 最後に読んだ作業ディレクトリが、保存の上限を超えたときは true である。上限を下回って読めたときと、初期の状態に戻したときに false に戻る。 */
   overLimit: Store<boolean>;
+  /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページでは、変更の後は戻らない。 */
+  savePending: Store<boolean>;
   /** 最後に起動し直したときに作業ディレクトリを読めず、前に読んだときのファイルで起動したときは true である。起動し直しを始めるときと、初期の状態に戻したときに false に戻る。 */
   restartReadFailed: Store<boolean>;
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
@@ -159,6 +175,8 @@ type Instance = {
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
+  /** 破棄するときに、この実行環境で実行中のファイル操作の保存待ちを外す。 */
+  cancelPendingWrites: () => void;
 };
 
 export function createNodeSession({
@@ -252,11 +270,12 @@ export function createNodeSession({
       try {
         do {
           again = false;
+          const readAt = recordSaver.changeCount();
           const read = await readForSave(runtime);
           if (read && !stopped) {
             // 起動し直すときに読めなかったら、この結果で起動する。保存しないディレクトリは読んでいないので、入らない
             if (read.kind === "read") lastRead = filesForRestart(read.entries);
-            persist(read);
+            persist(read, readAt);
           } else if (!stopped) {
             rewriteIfUnsaved();
           }
@@ -280,6 +299,8 @@ export function createNodeSession({
         rewriteIfUnsaved();
         return;
       }
+      // 再訪では操作の前から保存するが、npm install が書いたファイルは、訪問者の変更に数えない
+      if (visitorActed) recordSaver.noteChange();
       schedule();
     });
     if (saveNow) void save();
@@ -293,26 +314,91 @@ export function createNodeSession({
     };
   };
 
+  // 保存しないパス以外の操作は、呼んだ時点で保存待ちにし、終わった後に変更を数えて保存を予約する。
+  // 書き込みの完了前に先行の保存が通っても、実行中の操作が終わるまで保存待ちを戻さない。
+  const trackWrite =
+    <A extends unknown[]>(
+      scope: { instance: Instance; pending: Set<() => void>; touch: () => void },
+      operation: (...args: A) => Promise<void>,
+      pathsOf: (...args: A) => readonly string[],
+      options?: {
+        failedPathOf?: (...args: A) => string;
+        onSuccess?: (...args: A) => void;
+      },
+    ) =>
+    (...args: A) => {
+      const { instance, pending, touch } = scope;
+      touch();
+      const tracked =
+        current === instance && !instance.disposed && !pathsOf(...args).every(isExcludedFromSave);
+      if (!tracked) return operation(...args);
+      const finish = recordSaver.beginWrite(options?.failedPathOf?.(...args));
+      const settleWrite = (outcome: WriteOutcome) => {
+        pending.delete(cancel);
+        finish(outcome);
+      };
+      const cancel = () => settleWrite("cancelled");
+      pending.add(cancel);
+      let result: Promise<void>;
+      try {
+        result = operation(...args);
+      } catch (error) {
+        settleWrite("failed");
+        throw error;
+      }
+      return result.then(
+        () => {
+          const active = current === instance && !instance.disposed;
+          settleWrite(active ? "succeeded" : "cancelled");
+          if (active) {
+            options?.onSuccess?.(...args);
+            instance.requestSave();
+          }
+        },
+        (error: unknown) => {
+          const active = current === instance && !instance.disposed;
+          settleWrite(active ? "failed" : "cancelled");
+          throw error;
+        },
+      );
+    };
+
   // 画面に渡す実行環境。訪問者の操作を通る関数を包み、操作の後の変更から保存する。印は、包んだ実行環境の instance にだけ付ける
-  const forVisitor = (instance: Instance, runtime: NodeRuntime): NodeRuntime => {
+  const forVisitor = (
+    instance: Instance,
+    runtime: NodeRuntime,
+  ): { runtime: NodeRuntime; editorFiles: NodeRuntime["files"] } => {
+    const pending = new Set<() => void>();
+    instance.cancelPendingWrites = () => {
+      for (const cancel of pending) cancel();
+    };
     const touch = () => {
       instance.touched = true;
+      if (current === instance && !instance.disposed) visitorActed = true;
     };
-    const afterTouch =
-      <A extends unknown[], R>(operation: (...args: A) => R) =>
-      (...args: A) => {
-        touch();
-        return operation(...args);
-      };
+    const scope = { instance, pending, touch };
+    const visitorFiles: NodeRuntime["files"] = {
+      ...runtime.files,
+      // ツリーからの新規作成は失敗時にエディタへ開かないため、失敗を保持しない
+      write: trackWrite(scope, runtime.files.write, (path) => [path]),
+      createDirectory: trackWrite(scope, runtime.files.createDirectory, (path) => [path]),
+      rename: trackWrite(scope, runtime.files.rename, (from, to) => [from, to], {
+        onSuccess: (from) => recordSaver.clearFailedWrite(from),
+      }),
+      remove: trackWrite(scope, runtime.files.remove, (path) => [path], {
+        onSuccess: (path) => recordSaver.clearFailedWrite(path),
+      }),
+    };
+    const editorFiles: NodeRuntime["files"] = {
+      ...visitorFiles,
+      // エディタからの書き込みは失敗時に未反映の入力が画面に残るため、パス単位で失敗を保持する
+      write: trackWrite(scope, runtime.files.write, (path) => [path], {
+        failedPathOf: (path) => path,
+      }),
+    };
     return {
-      ...runtime,
-      files: {
-        ...runtime.files,
-        write: afterTouch(runtime.files.write),
-        createDirectory: afterTouch(runtime.files.createDirectory),
-        rename: afterTouch(runtime.files.rename),
-        remove: afterTouch(runtime.files.remove),
-      },
+      runtime: { ...runtime, files: visitorFiles },
+      editorFiles,
     };
   };
 
@@ -360,6 +446,8 @@ export function createNodeSession({
 
   let current: Instance;
   let sqlChangedWhileRelaunching = false;
+  // このページを開いてから訪問者が操作したか。起動し直しでは戻さず、初期の状態に戻したときだけ戻す
+  let visitorActed = false;
 
   const launch = (
     files: Readonly<Record<string, string>>,
@@ -371,12 +459,14 @@ export function createNodeSession({
       commands: [],
       log: createLogTerminal(() => {
         instance.touched = true;
+        visitorActed = true;
       }),
       commandQueue: Promise.resolve(),
       touched,
       disposed: false,
       stopSaving: () => undefined,
       requestSave: () => undefined,
+      cancelPendingWrites: () => undefined,
     };
     current = instance;
     startup.set({ kind: "installing", autoStart });
@@ -408,9 +498,11 @@ export function createNodeSession({
             if (current === instance) startup.set({ kind: "install-failed" });
             console.error("プロセスを起動できない", error);
           });
+        const { runtime: visitorRuntime, editorFiles } = forVisitor(instance, runtime);
         return {
           kind: "running",
-          runtime: forVisitor(instance, runtime),
+          runtime: visitorRuntime,
+          editorFiles,
           log: instance.log.terminal,
         };
       } catch (error) {
@@ -450,6 +542,8 @@ export function createNodeSession({
       const { files, touched } = await prepare(old);
       bootFiles = files;
       old.disposed = true;
+      old.cancelPendingWrites();
+      recordSaver.clearFailedWrites();
       await old.runtime?.dispose().catch((error: unknown) => {
         console.error("実行環境を破棄できない", error);
       });
@@ -469,11 +563,12 @@ export function createNodeSession({
     }
     // 続けて読めなかったときも、案内を出し直す
     restartReadFailed.set(false);
+    const readAt = recordSaver.changeCount();
     try {
       const entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
       const files = filesForRestart(entries);
       lastRead = files;
-      if (old.touched) persist({ kind: "read", entries });
+      if (old.touched) persist({ kind: "read", entries }, readAt);
       return { files, touched: old.touched };
     } catch (error) {
       console.error("起動し直す前に作業ディレクトリを読めない", error);
@@ -507,6 +602,7 @@ export function createNodeSession({
     sqlResets.set(sqlResets.getSnapshot() + 1);
     // 戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない
     sqlChangedWhileRelaunching = false;
+    visitorActed = false;
     return { files: project.files, touched: false };
   };
 
@@ -517,8 +613,10 @@ export function createNodeSession({
     canSave,
     saveFailed: recordSaver.saveFailed,
     overLimit: recordSaver.overLimit,
+    savePending: recordSaver.savePending,
     restartReadFailed,
     bootFailed,
+    ...(sample && { sample }),
     projectName: projectName({
       ...(embedId !== undefined && { embedId }),
       ...(sample && { sample }),
@@ -535,6 +633,8 @@ export function createNodeSession({
       if (sql === sqlQuery.getSnapshot()) return;
       sqlQuery.set(sql);
       current.touched = true;
+      visitorActed = true;
+      recordSaver.noteChange();
       if (busy.getSnapshot()) sqlChangedWhileRelaunching = true;
       current.requestSave();
     },
@@ -547,6 +647,7 @@ export function createNodeSession({
       const runtime = instance.runtime;
       if (!runtime || busy.getSnapshot()) return;
       instance.touched = true;
+      visitorActed = true;
       // constraint: 自動の npm install が失敗したときは、起動のコマンドを実行しない (ADR-0006)
       if ((await instance.install) !== 0) return;
       await queueCommands(instance, runtime);

@@ -78,6 +78,12 @@ export const MOVE_DIALOG_TEST_IDS = {
   moveCancel: RESET_DIALOG_TEST_IDS.cancel,
 };
 
+export const SAMPLE_SWITCH_DIALOG_TEST_IDS = {
+  dialog: "playground-sample-switch-dialog",
+  confirm: "playground-sample-switch-confirm",
+  cancel: RESET_DIALOG_TEST_IDS.cancel,
+};
+
 // 2 つの待ちは続けて起きるので、文を替えない。替えると、スクリーンリーダーが 2 回読み上げる（packages/ui/design/components.md の PageLoading）
 /** プロジェクトの読み込みと起動の、画面を覆う待ちの文。 */
 export const BOOT_LABEL = "実行環境を起動しています";

@@ -21,7 +21,7 @@ import * as httpExchangeList from "../case/HttpExchangeList/HttpExchangeList.sto
 import * as previewFrame from "../case/PreviewFrame/PreviewFrame.stories";
 
 const TARGETS =
-  "button, a[href], input, select, summary, [role=tab], [role=treeitem], [role=menuitem], [role=separator][tabindex]";
+  "button, a[href], input, select, summary, [role=tab], [role=treeitem], [role=menuitem], [role=menuitemradio], [role=separator][tabindex]";
 
 /** 押せる要素の中心から上下左右に 21px 離れた点を押したときに、その要素に当たるか。Chromium は点の座標を整数に丸めて当てるので、44px の端から 1px 内側を押す。見た目の外に広げた押せる領域も数える。 */
 const hitsAround = (element: Element) => {
@@ -73,6 +73,7 @@ const cases: [string, ComponentType][] = [
   ["TextField の compact", composeStories(textField).Compact],
   ["Select の compact", composeStories(select).Compact],
   ["ActionMenu の compact", composeStories(actionMenu).Compact],
+  ["ActionMenu の文字のボタンの compact", composeStories(actionMenu).TextButtonCompact],
   ["HelpButton の compact", composeStories(helpButton).Compact],
   ["Tabs の compact", composeStories(tabs).Compact],
   ["ConsoleEntryList", composeStories(consoleEntryList).Default],

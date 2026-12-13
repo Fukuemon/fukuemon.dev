@@ -56,6 +56,43 @@ describe("useRuntime", () => {
     ).toBe("<p>running</p>");
   });
 
+  it("editorFiles があればそれを返し、省略時は runtime.files を返す", () => {
+    const runtimeFiles = {} as NodeRuntime["files"];
+    const customEditorFiles = {} as NodeRuntime["files"];
+    const runtime = { files: runtimeFiles } as NodeRuntime;
+    function FilesProbe({ expected }: { expected: NodeRuntime["files"] }) {
+      const { editorFiles } = useRuntime();
+      return <p>{String(editorFiles === expected)}</p>;
+    }
+    const render = (result: RuntimeResult, expected: NodeRuntime["files"]) =>
+      renderToStaticMarkup(
+        <RuntimeContext
+          value={{
+            project: nodeDefaultProject,
+            runtime: settled(result),
+            sqlQuery: createStore(""),
+            setSqlQuery: () => undefined,
+            sqlEditorStates: new Map(),
+            sqlResets: createStore(0),
+            startup: createStore<Startup>({ kind: "started" }),
+            installWarning: { shown: createStore(false), read: () => undefined },
+          }}
+        >
+          <FilesProbe expected={expected} />
+        </RuntimeContext>,
+      );
+
+    expect(
+      render(
+        { kind: "running", runtime, editorFiles: customEditorFiles, log: {} as LogTerminal },
+        customEditorFiles,
+      ),
+    ).toBe("<p>true</p>");
+    expect(render({ kind: "running", runtime, log: {} as LogTerminal }, runtimeFiles)).toBe(
+      "<p>true</p>",
+    );
+  });
+
   it("起動できなかったときは、理由を返す", () => {
     expect(renderRuntime({ kind: "unavailable", reason: "timeout" })).toBe("<p>timeout</p>");
   });

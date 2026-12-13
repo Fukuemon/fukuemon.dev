@@ -91,6 +91,28 @@ describe("createScreenOpener", () => {
     });
   });
 
+  it("サンプルを runtimes=sql で開くと、開いたサンプルを画面に渡す", async () => {
+    const { open } = setup({
+      kind: "opened",
+      project: sqlDefaultProject,
+      sample: postgresqlSample,
+    });
+    await expect(open("?runtimes=sql&sample=postgresql")).resolves.toMatchObject({
+      sample: postgresqlSample,
+    });
+  });
+
+  it("DB を使う node のサンプルを runtimes=sql で開くと、SQL のプロジェクトに作り替えても、元のサンプルを画面に渡す", async () => {
+    const { open } = setup({
+      kind: "opened",
+      project: nodeDatabaseProject,
+      sample: nodeHttpSample,
+    });
+    await expect(open("?runtimes=sql&sample=node-http")).resolves.toMatchObject({
+      sample: nodeHttpSample,
+    });
+  });
+
   it("DB を使う node のプロジェクトを runtimes=sql で開くと、Node を起動せず、同じ DB の SQL のセッションを開く", async () => {
     const { open, openNodeDatabaseSql } = setup(opened(nodeDatabaseProject));
     await expect(open("?runtimes=sql&project=abc123")).resolves.toMatchObject({
