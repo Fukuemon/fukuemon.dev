@@ -493,4 +493,126 @@ describe("buildSource のタブ用追加 CSS", () => {
       env.cleanup();
     }
   });
+
+  test("先頭の 4 字下げバッククォート 3 個と末尾タブ内の 4 字下げ JS フェンスを誤対応させず 45 タブを集計する", () => {
+    const env = setup();
+    try {
+      const md = [
+        "    ```",
+        "",
+        makeTabs(44, "状態"),
+        '=== "状態 45"',
+        "",
+        "    ```js",
+        "    console.log(1);",
+        "    ```",
+        "",
+      ].join("\n");
+      env.write("docs/indented-code-and-tab-fence.md", md);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has45: css.includes("nth-child(45)"),
+          has46: css.includes("nth-child(46)"),
+        },
+        { has45: true, has46: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("リスト項目の中で 2 字下げした 45 タブを 45 として集計する", () => {
+    const env = setup();
+    try {
+      const indentedTabs = Array.from(
+        { length: 45 },
+        (_, i) => `  === "リスト ${i + 1}"\n\n      中身 ${i + 1}\n`,
+      ).join("\n");
+      env.write("docs/list-tabs.md", `- item\n\n${indentedTabs}`);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has45: css.includes("nth-child(45)"),
+          has46: css.includes("nth-child(46)"),
+        },
+        { has45: true, has46: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("外側のタブの中で 4 字下げした引用ブロック内の 45 タブを 45 として集計する", () => {
+    const env = setup();
+    try {
+      const quotedTabs = Array.from(
+        { length: 45 },
+        (_, i) => `    > === "内側 ${i + 1}"\n    >\n    >     中身 ${i + 1}\n    >`,
+      ).join("\n");
+      env.write("docs/tab-with-blockquote.md", `=== "外側"\n\n${quotedTabs}\n`);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has45: css.includes("nth-child(45)"),
+          has46: css.includes("nth-child(46)"),
+        },
+        { has45: true, has46: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("引用記号が 16,000 個連なる 1 行を含んでもスタック上限を超えず、後続のタブを集計する", () => {
+    const env = setup();
+    try {
+      const deepQuote = `${">".repeat(16_000)} 深い引用`;
+      env.write("docs/deep-quote.md", `${deepQuote}\n\n${makeTabs(22, "後続")}`);
+      buildSource(env.root);
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has22: css.includes("nth-child(22)"),
+          has23: css.includes("nth-child(23)"),
+        },
+        { has22: true, has23: false },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
+
+  test("引用間に多数の連続空行があっても線形時間で処理し、引用内の 25 タブを集計する", () => {
+    const env = setup();
+    try {
+      const part1 = Array.from(
+        { length: 12 },
+        (_, i) => `> === "前半 ${i + 1}"\n>\n>     中身\n>`,
+      ).join("\n");
+      const blanks = "\n".repeat(20_000);
+      const part2 = Array.from(
+        { length: 13 },
+        (_, i) => `> === "後半 ${i + 1}"\n>\n>     中身\n>`,
+      ).join("\n");
+      env.write("docs/many-blank-lines-in-quote.md", `${part1}\n${blanks}${part2}\n`);
+      const started = performance.now();
+      buildSource(env.root);
+      const elapsedMs = performance.now() - started;
+      const css = env.read("stylesheets/tabbed-extra.css");
+      assert.deepStrictEqual(
+        {
+          has25: css.includes("nth-child(25)"),
+          has26: css.includes("nth-child(26)"),
+          fast: elapsedMs < 500,
+        },
+        { has25: true, has26: false, fast: true },
+      );
+    } finally {
+      env.cleanup();
+    }
+  });
 });
