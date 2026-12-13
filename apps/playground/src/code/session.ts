@@ -38,7 +38,13 @@ export type NodeProject = Extract<ProjectLoad<"node">, { kind: "opened" }>["proj
 
 /** 起動した実行環境か、起動できなかった理由。 */
 export type RuntimeResult =
-  | { kind: "running"; runtime: NodeRuntime; log: LogTerminal }
+  | {
+      kind: "running";
+      runtime: NodeRuntime;
+      /** エディタからの書き込みに使うファイル操作。失敗して未反映の入力が残る間は保存待ちを保つ。 */
+      editorFiles?: NodeRuntime["files"];
+      log: LogTerminal;
+    }
   | { kind: "unavailable"; reason: BootFailureReason };
 
 /**
@@ -358,7 +364,10 @@ export function createNodeSession({
     };
 
   // 画面に渡す実行環境。訪問者の操作を通る関数を包み、操作の後の変更から保存する。印は、包んだ実行環境の instance にだけ付ける
-  const forVisitor = (instance: Instance, runtime: NodeRuntime): NodeRuntime => {
+  const forVisitor = (
+    instance: Instance,
+    runtime: NodeRuntime,
+  ): { runtime: NodeRuntime; editorFiles: NodeRuntime["files"] } => {
     const pending = new Set<() => void>();
     instance.cancelPendingWrites = () => {
       for (const cancel of pending) cancel();
@@ -368,22 +377,28 @@ export function createNodeSession({
       if (current === instance && !instance.disposed) visitorActed = true;
     };
     const scope = { instance, pending, touch };
+    const visitorFiles: NodeRuntime["files"] = {
+      ...runtime.files,
+      // ツリーからの新規作成は失敗時にエディタへ開かないため、失敗を保持しない
+      write: trackWrite(scope, runtime.files.write, (path) => [path]),
+      createDirectory: trackWrite(scope, runtime.files.createDirectory, (path) => [path]),
+      rename: trackWrite(scope, runtime.files.rename, (from, to) => [from, to], {
+        onSuccess: (from) => recordSaver.clearFailedWrite(from),
+      }),
+      remove: trackWrite(scope, runtime.files.remove, (path) => [path], {
+        onSuccess: (path) => recordSaver.clearFailedWrite(path),
+      }),
+    };
+    const editorFiles: NodeRuntime["files"] = {
+      ...visitorFiles,
+      // エディタからの書き込みは失敗時に未反映の入力が画面に残るため、パス単位で失敗を保持する
+      write: trackWrite(scope, runtime.files.write, (path) => [path], {
+        failedPathOf: (path) => path,
+      }),
+    };
     return {
-      ...runtime,
-      files: {
-        ...runtime.files,
-        // files.write の失敗はエディタに未反映の入力が残るため、パス単位で失敗を保持する
-        write: trackWrite(scope, runtime.files.write, (path) => [path], {
-          failedPathOf: (path) => path,
-        }),
-        createDirectory: trackWrite(scope, runtime.files.createDirectory, (path) => [path]),
-        rename: trackWrite(scope, runtime.files.rename, (from, to) => [from, to], {
-          onSuccess: (from) => recordSaver.clearFailedWrite(from),
-        }),
-        remove: trackWrite(scope, runtime.files.remove, (path) => [path], {
-          onSuccess: (path) => recordSaver.clearFailedWrite(path),
-        }),
-      },
+      runtime: { ...runtime, files: visitorFiles },
+      editorFiles,
     };
   };
 
@@ -483,9 +498,11 @@ export function createNodeSession({
             if (current === instance) startup.set({ kind: "install-failed" });
             console.error("プロセスを起動できない", error);
           });
+        const { runtime: visitorRuntime, editorFiles } = forVisitor(instance, runtime);
         return {
           kind: "running",
-          runtime: forVisitor(instance, runtime),
+          runtime: visitorRuntime,
+          editorFiles,
           log: instance.log.terminal,
         };
       } catch (error) {

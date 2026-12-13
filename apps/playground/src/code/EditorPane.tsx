@@ -17,7 +17,7 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
  * breadcrumbs を渡すと、エディタの上にファイルのパスを出す。
  */
 export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
-  const { project, runtime } = useRuntime();
+  const { project, runtime, editorFiles } = useRuntime();
   const { selection, dispatch } = useSelection();
   const status = use(EditorStatusContext);
   const tree = runtime?.files.tree ?? noTree;
@@ -54,7 +54,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
           {breadcrumbs && <Breadcrumbs path={file.id} />}
           <FileEditor
             describedBy={hintId}
-            files={runtime?.files}
+            files={editorFiles}
             initialText={
               (Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined) ?? ""
             }

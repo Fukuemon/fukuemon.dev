@@ -36,13 +36,30 @@ export const SelectionContext = createContext<SelectionValue | null>(null);
  * 起動を待つ間は、呼んだペインの Suspense の fallback を出す。
  */
 export function useRuntime():
-  | { project: NodeProject; runtime: NodeRuntime; log: LogTerminal; reason?: undefined }
-  | { project: NodeProject; runtime?: undefined; log?: undefined; reason: BootFailureReason } {
+  | {
+      project: NodeProject;
+      runtime: NodeRuntime;
+      editorFiles: NodeRuntime["files"];
+      log: LogTerminal;
+      reason?: undefined;
+    }
+  | {
+      project: NodeProject;
+      runtime?: undefined;
+      editorFiles?: undefined;
+      log?: undefined;
+      reason: BootFailureReason;
+    } {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const result = use(value.runtime);
   return result.kind === "running"
-    ? { project: value.project, runtime: result.runtime, log: result.log }
+    ? {
+        project: value.project,
+        runtime: result.runtime,
+        editorFiles: result.editorFiles ?? result.runtime.files,
+        log: result.log,
+      }
     : { project: value.project, reason: result.reason };
 }
 

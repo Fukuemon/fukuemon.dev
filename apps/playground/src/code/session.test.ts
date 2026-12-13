@@ -237,6 +237,11 @@ function setup(
     if (result.kind !== "running") throw new Error("起動していない");
     return result.runtime;
   };
+  const editorFiles = async () => {
+    const result = await session.runtime.getSnapshot();
+    if (result.kind !== "running" || !result.editorFiles) throw new Error("起動していない");
+    return result.editorFiles;
+  };
   const log = async () => {
     const result = await session.runtime.getSnapshot();
     if (result.kind !== "running") throw new Error("起動していない");
@@ -255,6 +260,7 @@ function setup(
     booted,
     boot,
     visitor,
+    editorFiles,
     log,
     latest,
     databases,
@@ -2497,12 +2503,35 @@ describe("保存を待つ変更", () => {
     },
   );
 
-  it("syncFile 経由で files.write が失敗しても未反映の入力が残る間は savePending を維持し、別ファイルの保存では外さず、同ファイルの再入力と保存完了で外す", async () => {
+  it("ツリーからの新規ファイル作成は実行中だけ savePending を立て、失敗後は戻す", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    const v = await visitor();
+    let rejectCreate: (error: Error) => void = () => undefined;
+    vi.mocked(latest().runtime.files.write).mockImplementationOnce(
+      () => new Promise<void>((_resolve, reject) => (rejectCreate = reject)),
+    );
+    const creating = v.files.write("new.js", "");
+    const whileCreating = session.savePending.getSnapshot();
+    rejectCreate(new Error("作れない"));
+    await expect(creating).rejects.toThrow("作れない");
+    expect({
+      whileCreating,
+      afterFail: session.savePending.getSnapshot(),
+      saveFailed: session.saveFailed.getSnapshot(),
+    }).toStrictEqual({
+      whileCreating: true,
+      afterFail: false,
+      saveFailed: false,
+    });
+  });
+
+  it("syncFile 経由で既存ファイルを空文字列に編集して失敗しても savePending を維持する", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
-      const { session, saves, visitor, latest } = setup();
+      const { session, editorFiles, latest } = setup();
       await settle(session);
-      const v = await visitor();
+      const ef = await editorFiles();
       let editorText = "a";
       const doc: EditorDocument = {
         read: () => editorText,
@@ -2511,7 +2540,70 @@ describe("保存を待つ変更", () => {
         },
         setEditable: () => undefined,
       };
-      const conn = syncFile(v.files, "index.js", doc);
+      const conn = syncFile(ef, "index.js", doc);
+      await vi.advanceTimersByTimeAsync(0);
+
+      vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+      editorText = "";
+      conn.input("");
+      await vi.advanceTimersByTimeAsync(0);
+      conn.close();
+      expect(session.savePending.getSnapshot()).toBe(true);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("canSave が false でも syncFile 経由で書き込み失敗すると savePending を維持する", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { session, editorFiles, latest } = setup({ kind: "unavailable" });
+      await settle(session);
+      const ef = await editorFiles();
+      let editorText = "a";
+      const doc: EditorDocument = {
+        read: () => editorText,
+        replace: (next) => {
+          editorText = next;
+        },
+        setEditable: () => undefined,
+      };
+      const conn = syncFile(ef, "index.js", doc);
+      await vi.advanceTimersByTimeAsync(0);
+
+      vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+      editorText = "unsaved";
+      conn.input("unsaved");
+      await vi.advanceTimersByTimeAsync(0);
+      conn.close();
+      expect({
+        canSave: session.canSave,
+        savePending: session.savePending.getSnapshot(),
+      }).toStrictEqual({
+        canSave: false,
+        savePending: true,
+      });
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("syncFile 経由で editorFiles.write が失敗しても未反映の入力が残る間は savePending を維持し、別ファイルの保存では外さず、同ファイルの再入力と保存完了で外す", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { session, saves, visitor, editorFiles, latest } = setup();
+      await settle(session);
+      const v = await visitor();
+      const ef = await editorFiles();
+      let editorText = "a";
+      const doc: EditorDocument = {
+        read: () => editorText,
+        replace: (next) => {
+          editorText = next;
+        },
+        setEditable: () => undefined,
+      };
+      const conn = syncFile(ef, "index.js", doc);
       await vi.advanceTimersByTimeAsync(0);
 
       // index.js の書き込みを失敗させると、エディタに入力が残った状態で savePending が true のままになる
@@ -2554,28 +2646,29 @@ describe("保存を待つ変更", () => {
     }
   });
 
-  it("古い files.write が新しい files.write の成功後に遅延 reject しても savePending を戻さない", async () => {
-    const { session, visitor, latest } = setup();
+  it("古い editorFiles.write が新しい editorFiles.write の成功後に遅延 reject しても savePending を戻さない", async () => {
+    const { session, editorFiles, latest } = setup();
     await settle(session);
-    const v = await visitor();
+    const ef = await editorFiles();
     let rejectOld: (error: Error) => void = () => undefined;
     vi.mocked(latest().runtime.files.write).mockImplementationOnce(
       () => new Promise<void>((_resolve, reject) => (rejectOld = reject)),
     );
-    const oldWrite = v.files.write("index.js", "old");
-    await v.files.write("index.js", "new");
+    const oldWrite = ef.write("index.js", "old");
+    await ef.write("index.js", "new");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
     rejectOld(new Error("遅延失敗"));
     await expect(oldWrite).rejects.toThrow("遅延失敗");
     expect(session.savePending.getSnapshot()).toBe(false);
   });
 
-  it("未反映の files.write 失敗は reset と remove の成功で解除される", async () => {
-    const { session, visitor, latest } = setup();
+  it("未反映の editorFiles.write 失敗は reset と remove の成功で解除される", async () => {
+    const { session, visitor, editorFiles, latest } = setup();
     await settle(session);
     const v = await visitor();
+    const ef = await editorFiles();
     vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
-    await expect(v.files.write("index.js", "unsaved")).rejects.toThrow("書けない");
+    await expect(ef.write("index.js", "unsaved")).rejects.toThrow("書けない");
     const afterFail = session.savePending.getSnapshot();
 
     // remove が成功すると消えたファイルの失敗印は外れ、remove 自体の保存完了で false になる
@@ -2585,7 +2678,7 @@ describe("保存を待つ変更", () => {
 
     // 再び失敗させたあと reset で解除される
     vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
-    await expect(v.files.write("other.js", "unsaved")).rejects.toThrow("書けない");
+    await expect(ef.write("other.js", "unsaved")).rejects.toThrow("書けない");
     await session.reset();
     await settle(session);
     expect({
@@ -2598,6 +2691,46 @@ describe("保存を待つ変更", () => {
       afterReset: false,
     });
   });
+
+  it.each([
+    [
+      "remove",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) => v.files.remove("dir"),
+    ],
+    [
+      "rename",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.rename("dir", "dir2"),
+    ],
+  ])(
+    "親 dir の %s 完了後に古い editorFiles.write が遅延 reject しても印を復活させず、後の同名ファイルの新規失敗は保持する",
+    async (_label, operateDir) => {
+      const { session, visitor, editorFiles, latest } = setup();
+      await settle(session);
+      const v = await visitor();
+      const ef = await editorFiles();
+      let rejectStale: (error: Error) => void = () => undefined;
+      vi.mocked(latest().runtime.files.write).mockImplementationOnce(
+        () => new Promise<void>((_resolve, reject) => (rejectStale = reject)),
+      );
+      const staleWrite = ef.write("dir/t.js", "old");
+      await operateDir(v);
+      await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+      rejectStale(new Error("遅延失敗"));
+      await expect(staleWrite).rejects.toThrow("遅延失敗");
+      const afterStaleReject = session.savePending.getSnapshot();
+
+      // 削除や名前変更の後に同名で作り直したファイルの新しい失敗は保持する
+      vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("新しい失敗"));
+      await expect(ef.write("dir/t.js", "new")).rejects.toThrow("新しい失敗");
+      const afterRecreatedReject = session.savePending.getSnapshot();
+
+      expect({ afterStaleReject, afterRecreatedReject }).toStrictEqual({
+        afterStaleReject: false,
+        afterRecreatedReject: true,
+      });
+    },
+  );
 
   it("ほかに未保存の変更があるときの files.write 失敗では立てたままにする", async () => {
     const { session, visitor, latest } = setup();
