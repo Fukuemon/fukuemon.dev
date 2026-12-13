@@ -86,4 +86,63 @@ describe("createRecordSaver", () => {
       written: storage.save.mock.calls.map(([next]) => next.files["index.js"]),
     }).toStrictEqual({ afterFirst: true, written: ["a", "c"] });
   });
+
+  it("beginWrite の実行中に先行の保存が通っても戻さず、失敗や後の保存完了で戻す", async () => {
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async () => undefined),
+      clear: vi.fn(async () => undefined),
+    } satisfies Workspace<NodeRecord>;
+    const saver = createRecordSaver({
+      storage,
+      record: undefined,
+      needsRewrite: false,
+      canSave: true,
+      projectVersion: "v1",
+      now: () => 9,
+    });
+    const read = (text: string) =>
+      ({
+        kind: "read",
+        entries: [{ path: "index.js", kind: "file", size: text.length, text }],
+      }) as const;
+    saver.noteChange();
+    const readAtFirst = saver.changeCount();
+    const finishWrite = saver.beginWrite();
+    saver.persist(read("a"), readAtFirst);
+    await vi.waitFor(() => expect(storage.save).toHaveBeenCalledTimes(1));
+    const whileWriting = saver.savePending.getSnapshot();
+    finishWrite(false);
+    const afterFailedWrite = saver.savePending.getSnapshot();
+    const finishWrite2 = saver.beginWrite();
+    finishWrite2(true);
+    const afterSucceededWrite = saver.savePending.getSnapshot();
+    saver.persist(read("b"), saver.changeCount());
+    await vi.waitFor(() => expect(saver.savePending.getSnapshot()).toBe(false));
+    expect({ whileWriting, afterFailedWrite, afterSucceededWrite }).toStrictEqual({
+      whileWriting: true,
+      afterFailedWrite: false,
+      afterSucceededWrite: true,
+    });
+  });
+
+  it("clear の前に始めた beginWrite が後から完了しても savePending を立てない", async () => {
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async () => undefined),
+      clear: vi.fn(async () => undefined),
+    } satisfies Workspace<NodeRecord>;
+    const saver = createRecordSaver({
+      storage,
+      record: undefined,
+      needsRewrite: false,
+      canSave: true,
+      projectVersion: "v1",
+      now: () => 9,
+    });
+    const finishWrite = saver.beginWrite();
+    await saver.clear();
+    finishWrite(true);
+    expect(saver.savePending.getSnapshot()).toBe(false);
+  });
 });

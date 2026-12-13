@@ -98,6 +98,8 @@ export type RecordSaver = {
   savePending: Store<boolean>;
   /** 訪問者の変更を受けたことを記録する。savePending を true にする。 */
   noteChange: () => void;
+  /** 訪問者のファイル操作を始めたことを記録し、savePending を true にする。返す関数を操作の終わりに呼び、成功したときだけ変更を数える。 */
+  beginWrite: () => (succeeded: boolean) => void;
   /** これまでに記録した変更の数。読む前に取り、persist に渡す。 */
   changeCount: () => number;
   /**
@@ -146,6 +148,9 @@ export function createRecordSaver({
   const savePending = createStore(false);
   let changes = 0;
   let savedUpTo = 0;
+  let pendingWrites = 0;
+  let writeGeneration = 0;
+  const updateSavePending = () => savePending.set(pendingWrites > 0 || savedUpTo < changes);
   // 訪問者の変更の保存ごとの、読む前の変更の数。待ちで置き換えられた保存は結果が返らないので、件数ではなく、通った保存の最大値で比べる
   const readAts = new WeakMap<NodeRecord, number>();
   // 頼んだ訪問者の変更の保存のうち、まだ結果が返っていないもの。中身が同じ読み込みは、この保存が通るまで保存できた扱いにしない
@@ -154,7 +159,7 @@ export function createRecordSaver({
     // 保存できないページでは、書いた扱いでも変更は残らない
     if (!canSave) return;
     savedUpTo = Math.max(savedUpTo, readAt);
-    if (savedUpTo >= changes) savePending.set(false);
+    updateSavePending();
   };
   // 保存が通ったときだけ、保存したファイルがある扱いにする。失敗したときは、次の変更で同じ中身も書き直す
   const saver = createSaver<NodeRecord>({
@@ -208,7 +213,20 @@ export function createRecordSaver({
     savePending,
     noteChange: () => {
       changes++;
-      savePending.set(true);
+      updateSavePending();
+    },
+    beginWrite: () => {
+      const generation = writeGeneration;
+      pendingWrites++;
+      updateSavePending();
+      let finished = false;
+      return (succeeded: boolean) => {
+        if (finished || generation !== writeGeneration) return;
+        finished = true;
+        pendingWrites = Math.max(0, pendingWrites - 1);
+        if (succeeded) changes++;
+        updateSavePending();
+      };
     },
     changeCount: () => changes,
     rewriteIfUnsaved,
@@ -259,8 +277,10 @@ export function createRecordSaver({
       hasSaved.set(false);
       overLimit.set(false);
       unsettled = undefined;
+      writeGeneration++;
+      pendingWrites = 0;
       savedUpTo = changes;
-      savePending.set(false);
+      updateSavePending();
     },
   };
 }

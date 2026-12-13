@@ -163,6 +163,8 @@ type Instance = {
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
+  /** 破棄するときに、この実行環境で実行中のファイル操作の保存待ちを外す。 */
+  cancelPendingWrites: () => void;
 };
 
 export function createNodeSession({
@@ -302,24 +304,60 @@ export function createNodeSession({
 
   // 画面に渡す実行環境。訪問者の操作を通る関数を包み、操作の後の変更から保存する。印は、包んだ実行環境の instance にだけ付ける
   const forVisitor = (instance: Instance, runtime: NodeRuntime): NodeRuntime => {
+    const pending = new Set<() => void>();
+    instance.cancelPendingWrites = () => {
+      for (const cancel of [...pending]) cancel();
+    };
     const touch = () => {
       instance.touched = true;
-      visitorActed = true;
+      if (current === instance && !instance.disposed) visitorActed = true;
     };
-    const afterTouch =
-      <A extends unknown[], R>(operation: (...args: A) => R) =>
+    // 保存しないパス以外の操作は、呼んだ時点で保存待ちにし、終わった後に変更を数えて保存を予約する。
+    // 書き込みの完了前に先行の保存が通っても、実行中の操作が終わるまで保存待ちを戻さない。
+    const trackWrite =
+      <A extends unknown[]>(
+        operation: (...args: A) => Promise<void>,
+        pathsOf: (...args: A) => readonly string[],
+      ) =>
       (...args: A) => {
         touch();
-        return operation(...args);
+        const tracked =
+          current === instance && !instance.disposed && !pathsOf(...args).every(isExcludedFromSave);
+        if (!tracked) return operation(...args);
+        const finish = recordSaver.beginWrite();
+        const settleWrite = (succeeded: boolean) => {
+          pending.delete(cancel);
+          finish(succeeded);
+        };
+        const cancel = () => settleWrite(false);
+        pending.add(cancel);
+        let result: Promise<void>;
+        try {
+          result = operation(...args);
+        } catch (error) {
+          settleWrite(false);
+          throw error;
+        }
+        return result.then(
+          () => {
+            const active = current === instance && !instance.disposed;
+            settleWrite(active);
+            if (active) instance.requestSave();
+          },
+          (error: unknown) => {
+            settleWrite(false);
+            throw error;
+          },
+        );
       };
     return {
       ...runtime,
       files: {
         ...runtime.files,
-        write: afterTouch(runtime.files.write),
-        createDirectory: afterTouch(runtime.files.createDirectory),
-        rename: afterTouch(runtime.files.rename),
-        remove: afterTouch(runtime.files.remove),
+        write: trackWrite(runtime.files.write, (path) => [path]),
+        createDirectory: trackWrite(runtime.files.createDirectory, (path) => [path]),
+        rename: trackWrite(runtime.files.rename, (from, to) => [from, to]),
+        remove: trackWrite(runtime.files.remove, (path) => [path]),
       },
     };
   };
@@ -388,6 +426,7 @@ export function createNodeSession({
       disposed: false,
       stopSaving: () => undefined,
       requestSave: () => undefined,
+      cancelPendingWrites: () => undefined,
     };
     current = instance;
     startup.set({ kind: "installing", autoStart });
@@ -461,6 +500,7 @@ export function createNodeSession({
       const { files, touched } = await prepare(old);
       bootFiles = files;
       old.disposed = true;
+      old.cancelPendingWrites();
       await old.runtime?.dispose().catch((error: unknown) => {
         console.error("実行環境を破棄できない", error);
       });

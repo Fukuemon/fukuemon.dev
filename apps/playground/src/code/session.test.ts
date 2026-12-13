@@ -2360,6 +2360,182 @@ describe("保存を待つ変更", () => {
     latest().change("package-lock.json", "{}");
     expect(session.savePending.getSnapshot()).toBe(false);
   });
+
+  it("files.write の実行中（未解決）の時点で立て、通知がなくても保存が通ると戻す", async () => {
+    const { session, saves, visitor, latest } = setup();
+    await settle(session);
+    const fake = latest();
+    let finishWrite: () => void = () => undefined;
+    vi.mocked(fake.runtime.files.write).mockImplementationOnce(async (path, text) => {
+      await new Promise<void>((resolve) => (finishWrite = resolve));
+      fake.contents.set(path, text);
+    });
+    const writing = (await visitor()).files.write("index.js", "c");
+    const whileWriting = session.savePending.getSnapshot();
+    finishWrite();
+    await writing;
+    const beforeNotify = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      whileWriting,
+      beforeNotify,
+      afterSave: session.savePending.getSnapshot(),
+      saved: saves.map((record) => record.files["index.js"]),
+    }).toStrictEqual({
+      whileWriting: true,
+      beforeNotify: true,
+      afterSave: false,
+      saved: ["c"],
+    });
+  });
+
+  it("IndexedDB を読めないページでも、files.write の実行中と通知前から立てる", async () => {
+    const { session, visitor, latest } = setup({ kind: "unavailable" });
+    await settle(session);
+    const fake = latest();
+    let finishWrite: () => void = () => undefined;
+    vi.mocked(fake.runtime.files.write).mockImplementationOnce(async (path, text) => {
+      await new Promise<void>((resolve) => (finishWrite = resolve));
+      fake.contents.set(path, text);
+    });
+    const writing = (await visitor()).files.write("index.js", "c");
+    const whileWriting = session.savePending.getSnapshot();
+    finishWrite();
+    await writing;
+    const beforeNotify = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      whileWriting,
+      beforeNotify,
+      afterDelay: session.savePending.getSnapshot(),
+    }).toStrictEqual({
+      whileWriting: true,
+      beforeNotify: true,
+      afterDelay: true,
+    });
+  });
+
+  it("files.write の完了前に先行の保存が通っても戻さず、書き込み後の保存完了で戻す", async () => {
+    const { session, saves, visitor, latest } = setup();
+    await settle(session);
+    const fake = latest();
+    const v = await visitor();
+    await v.files.write("index.js", "first");
+    let finishSecond: () => void = () => undefined;
+    vi.mocked(fake.runtime.files.write).mockImplementationOnce(async (path, text) => {
+      await new Promise<void>((resolve) => (finishSecond = resolve));
+      fake.contents.set(path, text);
+    });
+    const secondWrite = v.files.write("index.js", "second");
+    // 先行の保存は "first" を読んで通るが、2 回目の書き込みが終わるまで戻らない
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const afterFirstSave = session.savePending.getSnapshot();
+    finishSecond();
+    await secondWrite;
+    const afterSecondWrite = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      afterFirstSave,
+      afterSecondWrite,
+      afterSecondSave: session.savePending.getSnapshot(),
+      saved: saves.map((record) => record.files["index.js"]),
+    }).toStrictEqual({
+      afterFirstSave: true,
+      afterSecondWrite: true,
+      afterSecondSave: false,
+      saved: ["first", "second"],
+    });
+  });
+
+  it.each([
+    ["保存できるページ", { kind: "empty" as const }],
+    ["IndexedDB を読めないページ", { kind: "unavailable" as const }],
+  ])(
+    "%sで、ほかの未保存の変更が無いときの files.write 失敗では立てたままにしない",
+    async (_label, saved) => {
+      const { session, visitor, latest } = setup(saved);
+      await settle(session);
+      let failWrite: (error: Error) => void = () => undefined;
+      vi.mocked(latest().runtime.files.write).mockImplementationOnce(
+        () => new Promise<void>((_resolve, reject) => (failWrite = reject)),
+      );
+      const writing = (await visitor()).files.write("index.js", "c");
+      const whileWriting = session.savePending.getSnapshot();
+      failWrite(new Error("書けない"));
+      await expect(writing).rejects.toThrow("書けない");
+      expect({ whileWriting, afterFail: session.savePending.getSnapshot() }).toStrictEqual({
+        whileWriting: true,
+        afterFail: false,
+      });
+    },
+  );
+
+  it("ほかに未保存の変更があるときの files.write 失敗では立てたままにする", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    const v = await visitor();
+    await v.files.write("index.js", "first");
+    vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+    await expect(v.files.write("index.js", "second")).rejects.toThrow("書けない");
+    expect(session.savePending.getSnapshot()).toBe(true);
+  });
+
+  it("保存しないパスへの書き込みと除外パス同士の rename では立てない", async () => {
+    const { session, visitor } = setup({ kind: "unavailable" });
+    await settle(session);
+    const v = await visitor();
+    await v.files.write(".env", "SECRET=1");
+    await v.files.write("node_modules/pkg/index.js", "x");
+    await v.files.createDirectory("dist/sub");
+    await v.files.rename(".env", ".env.local");
+    await v.files.remove("dist/sub");
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it.each([
+    [
+      "createDirectory",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.createDirectory("src"),
+    ],
+    [
+      "rename（通常）",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.rename("index.js", "main.js"),
+    ],
+    [
+      "rename（除外から通常へ）",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.rename(".env", "app.txt"),
+    ],
+    [
+      "rename（通常から除外へ）",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) =>
+        v.files.rename("index.js", ".env"),
+    ],
+    [
+      "remove",
+      (v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>) => v.files.remove("index.js"),
+    ],
+  ])("%s でも変更通知の前に立て、保存が通ると戻す", async (_label, operate) => {
+    const { session, visitor } = setup();
+    await settle(session);
+    const v = await visitor();
+    const pending = operate(v);
+    const whileRunning = session.savePending.getSnapshot();
+    await pending;
+    const beforeNotify = session.savePending.getSnapshot();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      whileRunning,
+      beforeNotify,
+      afterSave: session.savePending.getSnapshot(),
+    }).toStrictEqual({
+      whileRunning: true,
+      beforeNotify: true,
+      afterSave: false,
+    });
+  });
 });
 
 describe("install の前の注意", () => {
