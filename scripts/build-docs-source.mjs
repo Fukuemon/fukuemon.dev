@@ -160,20 +160,18 @@ const countLeadingSpaces = (line) => {
   return i;
 };
 
-const closeTabsAtOrAbove = (counts, minIndent) => {
-  for (const indent of counts.keys()) if (indent >= minIndent) counts.delete(indent);
-};
+const isBlankLine = (line) => /^ *$/.test(line);
 
-function findFenceClose(lines, start, indent, fenceToken, failedFences) {
-  const key = `${indent}:${fenceToken}`;
-  const failedFrom = failedFences.get(key);
+function findFenceClose(lines, start, fenceToken, failedFences) {
+  const failedFrom = failedFences.get(fenceToken);
   if (failedFrom !== undefined && start >= failedFrom) return -1;
-  const prefix = " ".repeat(indent) + fenceToken;
   for (let j = start + 1; j < lines.length; j += 1) {
     const candidate = lines[j];
-    if (candidate.startsWith(prefix) && /^ *$/.test(candidate.slice(prefix.length))) return j;
+    if (candidate.startsWith(fenceToken) && isBlankLine(candidate.slice(fenceToken.length))) {
+      return j;
+    }
   }
-  failedFences.set(key, start);
+  failedFences.set(fenceToken, start);
   return -1;
 }
 
@@ -182,76 +180,148 @@ function isQuoteLine(line) {
   return indent <= 3 && line.charCodeAt(indent) === 62;
 }
 
-function stripQuotePrefix(line) {
-  if (/^ *$/.test(line)) return "";
-  const indent = countLeadingSpaces(line);
-  const afterGt = line.slice(indent + 1);
-  return afterGt.startsWith(" ") ? afterGt.slice(1) : afterGt;
+function countQuoteDepth(line) {
+  let depth = 0;
+  let pos = 0;
+  while (pos < line.length) {
+    let spaces = 0;
+    while (spaces < 3 && pos + spaces < line.length && line.charCodeAt(pos + spaces) === 32) {
+      spaces += 1;
+    }
+    if (pos + spaces >= line.length || line.charCodeAt(pos + spaces) !== 62) break;
+    pos += spaces + 1;
+    if (pos < line.length && line.charCodeAt(pos) === 32) pos += 1;
+    depth += 1;
+  }
+  return depth;
 }
 
-function maxTabsInLines(lines) {
-  let max = 0;
-  const counts = new Map();
-  const failedFences = new Map();
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (/^ *$/.test(line)) continue;
-    const indent = countLeadingSpaces(line);
-    const rest = line.slice(indent);
-    if (indent % 4 === 0) {
-      const open = /^(`{3,}|~{3,})([^\n]*)$/.exec(rest);
-      if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
-        const closeIdx = findFenceClose(lines, i, indent, open[1], failedFences);
-        if (closeIdx !== -1) {
-          closeTabsAtOrAbove(counts, indent - 3);
-          i = closeIdx;
-          continue;
-        }
-      }
+function stripQuoteLevels(line, levels) {
+  let pos = 0;
+  for (let d = 0; d < levels; d += 1) {
+    let spaces = 0;
+    while (spaces < 3 && pos + spaces < line.length && line.charCodeAt(pos + spaces) === 32) {
+      spaces += 1;
     }
-    if (indent <= 3 && rest.startsWith(">")) {
-      closeTabsAtOrAbove(counts, indent - 3);
-      const quoted = [];
-      let end = i;
-      for (let j = i; j < lines.length; j += 1) {
-        if (isQuoteLine(lines[j])) {
-          quoted.push(stripQuotePrefix(lines[j]));
-          end = j;
-        } else if (/^ *$/.test(lines[j])) {
-          let nextNonBlank = j + 1;
-          while (nextNonBlank < lines.length && /^ *$/.test(lines[nextNonBlank])) {
-            nextNonBlank += 1;
-          }
-          if (nextNonBlank < lines.length && isQuoteLine(lines[nextNonBlank])) {
-            quoted.push("");
-            end = j;
-          } else {
-            break;
-          }
-        } else {
-          break;
-        }
+    pos += spaces + 1;
+    if (pos < line.length && line.charCodeAt(pos) === 32) pos += 1;
+  }
+  return line.slice(pos);
+}
+
+const LIST_MARKER = /^ {0,3}(?:[-*+]|\d+\.) +([^\n]*)$/;
+
+function collectIndentedBlock(lines, start, minIndent, stopPredicate) {
+  const body = [];
+  let j = start;
+  while (j < lines.length) {
+    if (isBlankLine(lines[j])) {
+      let next = j + 1;
+      while (next < lines.length && isBlankLine(lines[next])) next += 1;
+      if (
+        next < lines.length &&
+        countLeadingSpaces(lines[next]) >= minIndent &&
+        !stopPredicate(lines[next])
+      ) {
+        body.push("");
+        j = next;
+        continue;
       }
-      max = Math.max(max, maxTabsInLines(quoted));
-      i = end;
+      return { body, end: next - 1 };
+    }
+    if (countLeadingSpaces(lines[j]) >= minIndent && !stopPredicate(lines[j])) {
+      body.push(lines[j].slice(minIndent));
+      j += 1;
       continue;
     }
-    const tab = /^={3}(\+|\+!|!\+|!)? +"([^\n]*?)" *$/.exec(rest);
-    if (tab && (indent === 0 || (indent % 4 === 0 && counts.has(indent - 4)))) {
-      closeTabsAtOrAbove(counts, indent + 1);
-      const next = tab[1]?.includes("!") ? 1 : (counts.get(indent) ?? 0) + 1;
-      counts.set(indent, next);
-      if (next > max) max = next;
-    } else {
-      closeTabsAtOrAbove(counts, indent - 3);
-    }
+    return { body, end: j - 1 };
   }
-  return max;
+  return { body, end: lines.length - 1 };
 }
 
 function maxTabbedGroupCount(text) {
-  const lines = text.replace(/\r\n?/g, "\n").split("\n").map(expandTabs4);
-  return maxTabsInLines(lines);
+  let max = 0;
+  const worklist = [text.replace(/\r\n?/g, "\n").split("\n").map(expandTabs4)];
+  while (worklist.length > 0) {
+    const lines = worklist.pop();
+    const failedFences = new Map();
+    let currentTabs = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (isBlankLine(line)) continue;
+      const indent = countLeadingSpaces(line);
+      if (indent === 0) {
+        const open = /^(`{3,}|~{3,})([^\n]*)$/.exec(line);
+        if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
+          const closeIdx = findFenceClose(lines, i, open[1], failedFences);
+          if (closeIdx !== -1) {
+            currentTabs = 0;
+            i = closeIdx;
+            continue;
+          }
+        }
+      }
+      if (indent <= 3 && line.charCodeAt(indent) === 62) {
+        currentTabs = 0;
+        const rawQuoted = [];
+        let minDepth = Infinity;
+        let j = i;
+        while (j < lines.length) {
+          if (isQuoteLine(lines[j])) {
+            rawQuoted.push(lines[j]);
+            const depth = countQuoteDepth(lines[j]);
+            if (depth < minDepth) minDepth = depth;
+            j += 1;
+            continue;
+          }
+          if (isBlankLine(lines[j])) {
+            let next = j + 1;
+            while (next < lines.length && isBlankLine(lines[next])) next += 1;
+            if (next < lines.length && isQuoteLine(lines[next])) {
+              rawQuoted.push("");
+              j = next;
+              continue;
+            }
+            j = next;
+            break;
+          }
+          break;
+        }
+        const stripped = rawQuoted.map((q) =>
+          isBlankLine(q) ? "" : stripQuoteLevels(q, minDepth),
+        );
+        worklist.push(stripped);
+        i = j - 1;
+        continue;
+      }
+      if (indent === 0) {
+        const tab = /^={3}(\+|\+!|!\+|!)? +"([^\n]*?)" *$/.exec(line);
+        if (tab) {
+          currentTabs = tab[1]?.includes("!") ? 1 : currentTabs + 1;
+          if (currentTabs > max) max = currentTabs;
+          const { body, end } = collectIndentedBlock(lines, i + 1, 4, () => false);
+          if (body.length > 0) worklist.push(body);
+          i = end;
+          continue;
+        }
+      }
+      const listMatch = LIST_MARKER.exec(line);
+      if (listMatch) {
+        currentTabs = 0;
+        const { body, end } = collectIndentedBlock(
+          lines,
+          i + 1,
+          2,
+          (candidate) => countLeadingSpaces(candidate) <= indent && LIST_MARKER.test(candidate),
+        );
+        worklist.push([listMatch[1], ...body]);
+        i = end;
+        continue;
+      }
+      currentTabs = 0;
+    }
+  }
+  return max;
 }
 
 function buildTabbedExtraCss(maxTabs) {
