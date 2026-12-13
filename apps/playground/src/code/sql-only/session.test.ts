@@ -861,7 +861,9 @@ describe("切り替えの確認に使う印", () => {
         return response;
       }),
     );
-    await session.execute("CREATE TABLE t(id int); BEGIN; CREATE TABLE u(id int); ROLLBACK;");
+    await session.execute(
+      "CREATE TABLE t(id int); COMMIT; BEGIN; CREATE TABLE u(id int); ROLLBACK;",
+    );
     expect(session.databaseWritten.getSnapshot()).toBe(true);
   });
 
