@@ -86,6 +86,9 @@ export type RecordSaverOptions = {
   sql?: () => string;
 };
 
+/** 訪問者のファイル操作の結末。succeeded は書き込み成功、failed は書き込み失敗、cancelled は再起動などで結果を破棄したときである。 */
+export type WriteOutcome = "succeeded" | "failed" | "cancelled";
+
 /** Node のページの保存の状態と判断。どのレコードを書くか、いつ書き直すか、保存の失敗の案内をいつ出し、いつ消すかを持つ。 */
 export type RecordSaver = {
   /** IndexedDB に保存したファイルがあるか。 */
@@ -98,8 +101,15 @@ export type RecordSaver = {
   savePending: Store<boolean>;
   /** 訪問者の変更を受けたことを記録する。savePending を true にする。 */
   noteChange: () => void;
-  /** 訪問者のファイル操作を始めたことを記録し、savePending を true にする。返す関数を操作の終わりに呼び、成功したときだけ変更を数える。 */
-  beginWrite: () => (succeeded: boolean) => void;
+  /**
+   * 訪問者のファイル操作を始めたことを記録し、savePending を true にする。返す関数を操作の終わりに呼ぶ。
+   * failedPath を渡した操作が失敗したときは、エディタに未反映の入力が残るため、そのパスへの新しい書き込みが成功するまで savePending を保つ。
+   */
+  beginWrite: (failedPath?: string) => (outcome: WriteOutcome) => void;
+  /** 削除や名前変更で消えたパスの、未反映の書き込み失敗の印を外す。 */
+  clearFailedWrite: (path: string) => void;
+  /** 実行環境の再起動でエディタを作り直すときに、未反映の書き込み失敗の印をすべて外す。 */
+  clearFailedWrites: () => void;
   /** これまでに記録した変更の数。読む前に取り、persist に渡す。 */
   changeCount: () => number;
   /**
@@ -150,7 +160,12 @@ export function createRecordSaver({
   let savedUpTo = 0;
   let pendingWrites = 0;
   let writeGeneration = 0;
-  const updateSavePending = () => savePending.set(pendingWrites > 0 || savedUpTo < changes);
+  let writeSeq = 0;
+  // ファイルごとに最後に成功した書き込みの世代と、未反映のまま残る失敗の世代を持つ
+  const succeededWriteSeq = new Map<string, number>();
+  const failedWrites = new Map<string, number>();
+  const updateSavePending = () =>
+    savePending.set(pendingWrites > 0 || failedWrites.size > 0 || savedUpTo < changes);
   // 訪問者の変更の保存ごとの、読む前の変更の数。待ちで置き換えられた保存は結果が返らないので、件数ではなく、通った保存の最大値で比べる
   const readAts = new WeakMap<NodeRecord, number>();
   // 頼んだ訪問者の変更の保存のうち、まだ結果が返っていないもの。中身が同じ読み込みは、この保存が通るまで保存できた扱いにしない
@@ -215,18 +230,46 @@ export function createRecordSaver({
       changes++;
       updateSavePending();
     },
-    beginWrite: () => {
+    beginWrite: (failedPath) => {
       const generation = writeGeneration;
+      const seq = failedPath !== undefined ? ++writeSeq : 0;
       pendingWrites++;
       updateSavePending();
       let finished = false;
-      return (succeeded: boolean) => {
+      return (outcome) => {
         if (finished || generation !== writeGeneration) return;
         finished = true;
         pendingWrites = Math.max(0, pendingWrites - 1);
-        if (succeeded) changes++;
+        if (outcome === "succeeded") {
+          if (failedPath !== undefined) {
+            succeededWriteSeq.set(
+              failedPath,
+              Math.max(succeededWriteSeq.get(failedPath) ?? 0, seq),
+            );
+            if ((failedWrites.get(failedPath) ?? 0) <= seq) failedWrites.delete(failedPath);
+          }
+          changes++;
+        } else if (
+          outcome === "failed" &&
+          failedPath !== undefined &&
+          seq >= (succeededWriteSeq.get(failedPath) ?? 0)
+        ) {
+          failedWrites.set(failedPath, Math.max(failedWrites.get(failedPath) ?? 0, seq));
+        }
         updateSavePending();
       };
+    },
+    clearFailedWrite: (path) => {
+      const prefix = `${path}/`;
+      for (const failedPath of failedWrites.keys()) {
+        if (failedPath === path || failedPath.startsWith(prefix)) failedWrites.delete(failedPath);
+      }
+      updateSavePending();
+    },
+    clearFailedWrites: () => {
+      failedWrites.clear();
+      succeededWriteSeq.clear();
+      updateSavePending();
     },
     changeCount: () => changes,
     rewriteIfUnsaved,
@@ -277,6 +320,8 @@ export function createRecordSaver({
       hasSaved.set(false);
       overLimit.set(false);
       unsettled = undefined;
+      failedWrites.clear();
+      succeededWriteSeq.clear();
       writeGeneration++;
       pendingWrites = 0;
       savedUpTo = changes;

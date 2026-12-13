@@ -25,6 +25,8 @@ import {
   createNodeSessionOpener,
 } from "./session";
 import { type InstallWarning, createInstallWarning } from "./install-warning";
+import type { EditorDocument } from "../code-editor/CodeEditor";
+import { syncFile } from "./file-sync";
 import type { NodeRecord } from "./record-saver";
 import { SQL_PANE_QUERY } from "./messages";
 import { SAVE_LIMIT } from "./save-rules";
@@ -91,6 +93,7 @@ function fakeRuntime(
           return () => listeners.delete(onChange);
         },
       },
+      read: vi.fn(async (path: string) => contents.get(path) ?? ""),
       readAll,
       write: vi.fn(async (path: string, text: string) => {
         contents.set(path, text);
@@ -2448,27 +2451,153 @@ describe("保存を待つ変更", () => {
   });
 
   it.each([
-    ["保存できるページ", { kind: "empty" as const }],
-    ["IndexedDB を読めないページ", { kind: "unavailable" as const }],
+    [
+      "createDirectory",
+      (
+        latest: () => ReturnType<typeof fakeRuntime>,
+        v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>,
+      ) => {
+        vi.mocked(latest().runtime.files.createDirectory).mockRejectedValueOnce(
+          new Error("作れない"),
+        );
+        return v.files.createDirectory("src");
+      },
+      "作れない",
+    ],
+    [
+      "rename",
+      (
+        latest: () => ReturnType<typeof fakeRuntime>,
+        v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>,
+      ) => {
+        vi.mocked(latest().runtime.files.rename).mockRejectedValueOnce(new Error("変えられない"));
+        return v.files.rename("index.js", "main.js");
+      },
+      "変えられない",
+    ],
+    [
+      "remove",
+      (
+        latest: () => ReturnType<typeof fakeRuntime>,
+        v: Awaited<ReturnType<ReturnType<typeof setup>["visitor"]>>,
+      ) => {
+        vi.mocked(latest().runtime.files.remove).mockRejectedValueOnce(new Error("消せない"));
+        return v.files.remove("index.js");
+      },
+      "消せない",
+    ],
   ])(
-    "%sで、ほかの未保存の変更が無いときの files.write 失敗では立てたままにしない",
-    async (_label, saved) => {
-      const { session, visitor, latest } = setup(saved);
+    "画面に入力が残らない %s の失敗では savePending を張り付かせない",
+    async (_label, operate, message) => {
+      const { session, visitor, latest } = setup();
       await settle(session);
-      let failWrite: (error: Error) => void = () => undefined;
-      vi.mocked(latest().runtime.files.write).mockImplementationOnce(
-        () => new Promise<void>((_resolve, reject) => (failWrite = reject)),
-      );
-      const writing = (await visitor()).files.write("index.js", "c");
-      const whileWriting = session.savePending.getSnapshot();
-      failWrite(new Error("書けない"));
-      await expect(writing).rejects.toThrow("書けない");
-      expect({ whileWriting, afterFail: session.savePending.getSnapshot() }).toStrictEqual({
-        whileWriting: true,
-        afterFail: false,
-      });
+      const v = await visitor();
+      await expect(operate(latest, v)).rejects.toThrow(message);
+      expect(session.savePending.getSnapshot()).toBe(false);
     },
   );
+
+  it("syncFile 経由で files.write が失敗しても未反映の入力が残る間は savePending を維持し、別ファイルの保存では外さず、同ファイルの再入力と保存完了で外す", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { session, saves, visitor, latest } = setup();
+      await settle(session);
+      const v = await visitor();
+      let editorText = "a";
+      const doc: EditorDocument = {
+        read: () => editorText,
+        replace: (next) => {
+          editorText = next;
+        },
+        setEditable: () => undefined,
+      };
+      const conn = syncFile(v.files, "index.js", doc);
+      await vi.advanceTimersByTimeAsync(0);
+
+      // index.js の書き込みを失敗させると、エディタに入力が残った状態で savePending が true のままになる
+      vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+      editorText = "unsaved";
+      conn.input("unsaved");
+      await vi.advanceTimersByTimeAsync(0);
+      const afterFail = session.savePending.getSnapshot();
+
+      // 別のファイルを編集して保存が終わっても、index.js の未反映失敗が残るので true のまま
+      await v.files.write("other.js", "ok");
+      await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+      const afterOtherSaved = session.savePending.getSnapshot();
+
+      // 同じ index.js に再入力して書き込みが成功し、保存が完了すると false に戻る
+      editorText = "fixed";
+      conn.input("fixed");
+      await vi.advanceTimersByTimeAsync(0);
+      const beforeRetrySaved = session.savePending.getSnapshot();
+      await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+      conn.close();
+      expect({
+        editorText,
+        afterFail,
+        afterOtherSaved,
+        beforeRetrySaved,
+        afterRetrySaved: session.savePending.getSnapshot(),
+        lastSavedIndex: saves.at(-1)?.files["index.js"],
+      }).toStrictEqual({
+        editorText: "fixed",
+        afterFail: true,
+        afterOtherSaved: true,
+        beforeRetrySaved: true,
+        afterRetrySaved: false,
+        lastSavedIndex: "fixed",
+      });
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("古い files.write が新しい files.write の成功後に遅延 reject しても savePending を戻さない", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    const v = await visitor();
+    let rejectOld: (error: Error) => void = () => undefined;
+    vi.mocked(latest().runtime.files.write).mockImplementationOnce(
+      () => new Promise<void>((_resolve, reject) => (rejectOld = reject)),
+    );
+    const oldWrite = v.files.write("index.js", "old");
+    await v.files.write("index.js", "new");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    rejectOld(new Error("遅延失敗"));
+    await expect(oldWrite).rejects.toThrow("遅延失敗");
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("未反映の files.write 失敗は reset と remove の成功で解除される", async () => {
+    const { session, visitor, latest } = setup();
+    await settle(session);
+    const v = await visitor();
+    vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+    await expect(v.files.write("index.js", "unsaved")).rejects.toThrow("書けない");
+    const afterFail = session.savePending.getSnapshot();
+
+    // remove が成功すると消えたファイルの失敗印は外れ、remove 自体の保存完了で false になる
+    await v.files.remove("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    const afterRemoveSaved = session.savePending.getSnapshot();
+
+    // 再び失敗させたあと reset で解除される
+    vi.mocked(latest().runtime.files.write).mockRejectedValueOnce(new Error("書けない"));
+    await expect(v.files.write("other.js", "unsaved")).rejects.toThrow("書けない");
+    await session.reset();
+    await settle(session);
+    expect({
+      afterFail,
+      afterRemoveSaved,
+      afterReset: session.savePending.getSnapshot(),
+    }).toStrictEqual({
+      afterFail: true,
+      afterRemoveSaved: false,
+      afterReset: false,
+    });
+  });
 
   it("ほかに未保存の変更があるときの files.write 失敗では立てたままにする", async () => {
     const { session, visitor, latest } = setup();

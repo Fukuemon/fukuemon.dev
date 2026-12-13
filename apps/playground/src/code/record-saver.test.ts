@@ -112,10 +112,10 @@ describe("createRecordSaver", () => {
     saver.persist(read("a"), readAtFirst);
     await vi.waitFor(() => expect(storage.save).toHaveBeenCalledTimes(1));
     const whileWriting = saver.savePending.getSnapshot();
-    finishWrite(false);
+    finishWrite("failed");
     const afterFailedWrite = saver.savePending.getSnapshot();
     const finishWrite2 = saver.beginWrite();
-    finishWrite2(true);
+    finishWrite2("succeeded");
     const afterSucceededWrite = saver.savePending.getSnapshot();
     saver.persist(read("b"), saver.changeCount());
     await vi.waitFor(() => expect(saver.savePending.getSnapshot()).toBe(false));
@@ -140,9 +140,141 @@ describe("createRecordSaver", () => {
       projectVersion: "v1",
       now: () => 9,
     });
-    const finishWrite = saver.beginWrite();
+    const finishWrite = saver.beginWrite("index.js");
     await saver.clear();
-    finishWrite(true);
+    finishWrite("succeeded");
     expect(saver.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("failedPath 付き書き込みの失敗は別ファイルの保存では外さず、同ファイルの再成功と保存完了で外す", async () => {
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async () => undefined),
+      clear: vi.fn(async () => undefined),
+    } satisfies Workspace<NodeRecord>;
+    const saver = createRecordSaver({
+      storage,
+      record: undefined,
+      needsRewrite: false,
+      canSave: true,
+      projectVersion: "v1",
+      now: () => 9,
+    });
+    const read = (entries: Record<string, string>) =>
+      ({
+        kind: "read",
+        entries: Object.entries(entries).map(([path, text]) => ({
+          path,
+          kind: "file" as const,
+          size: text.length,
+          text,
+        })),
+      }) as const;
+
+    const failIndex = saver.beginWrite("index.js");
+    failIndex("failed");
+    const afterFail = saver.savePending.getSnapshot();
+
+    // 別のファイルが成功して保存が終わっても、index.js の未反映失敗が残る
+    const writeOther = saver.beginWrite("other.js");
+    writeOther("succeeded");
+    saver.persist(read({ "other.js": "x" }), saver.changeCount());
+    await vi.waitFor(() => expect(storage.save).toHaveBeenCalledTimes(1));
+    const afterOtherSaved = saver.savePending.getSnapshot();
+
+    // 同じ index.js の書き込みが成功し、保存が完了すると戻る
+    const retryIndex = saver.beginWrite("index.js");
+    retryIndex("succeeded");
+    const beforeRetrySaved = saver.savePending.getSnapshot();
+    saver.persist(read({ "index.js": "ok", "other.js": "x" }), saver.changeCount());
+    await vi.waitFor(() => expect(saver.savePending.getSnapshot()).toBe(false));
+
+    expect({ afterFail, afterOtherSaved, beforeRetrySaved }).toStrictEqual({
+      afterFail: true,
+      afterOtherSaved: true,
+      beforeRetrySaved: true,
+    });
+  });
+
+  it("古い書き込みの遅延失敗で新しい成功を上書きせず、古い成功で新しい失敗を消さない", async () => {
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async () => undefined),
+      clear: vi.fn(async () => undefined),
+    } satisfies Workspace<NodeRecord>;
+    const saver = createRecordSaver({
+      storage,
+      record: undefined,
+      needsRewrite: false,
+      canSave: true,
+      projectVersion: "v1",
+      now: () => 9,
+    });
+    const read = (text: string) =>
+      ({
+        kind: "read",
+        entries: [{ path: "index.js", kind: "file", size: text.length, text }],
+      }) as const;
+
+    const oldWrite = saver.beginWrite("index.js");
+    const newWrite = saver.beginWrite("index.js");
+    newWrite("succeeded");
+    saver.persist(read("new"), saver.changeCount());
+    await vi.waitFor(() => expect(storage.save).toHaveBeenCalledTimes(1));
+    oldWrite("failed");
+    const afterLateOldFail = saver.savePending.getSnapshot();
+
+    // 新しい書き込みが失敗した後に古い書き込みが成功しても失敗を残す
+    const olderPending = saver.beginWrite("index.js");
+    const newerFailed = saver.beginWrite("index.js");
+    newerFailed("failed");
+    olderPending("succeeded");
+    saver.persist(read("older"), saver.changeCount());
+    await vi.waitFor(() => expect(storage.save).toHaveBeenCalledTimes(2));
+    const afterLateOldSuccess = saver.savePending.getSnapshot();
+
+    expect({ afterLateOldFail, afterLateOldSuccess }).toStrictEqual({
+      afterLateOldFail: false,
+      afterLateOldSuccess: true,
+    });
+  });
+
+  it("cancelled、clearFailedWrite、clearFailedWrites、clear で未反映失敗を外す", async () => {
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async () => undefined),
+      clear: vi.fn(async () => undefined),
+    } satisfies Workspace<NodeRecord>;
+    const saver = createRecordSaver({
+      storage,
+      record: undefined,
+      needsRewrite: false,
+      canSave: true,
+      projectVersion: "v1",
+      now: () => 9,
+    });
+
+    const cancelled = saver.beginWrite("index.js");
+    cancelled("cancelled");
+    const afterCancel = saver.savePending.getSnapshot();
+
+    saver.beginWrite("src/a.js")("failed");
+    saver.clearFailedWrite("src");
+    const afterClearDir = saver.savePending.getSnapshot();
+
+    saver.beginWrite("index.js")("failed");
+    saver.clearFailedWrites();
+    const afterClearAll = saver.savePending.getSnapshot();
+
+    saver.beginWrite("index.js")("failed");
+    await saver.clear();
+    const afterReset = saver.savePending.getSnapshot();
+
+    expect({ afterCancel, afterClearDir, afterClearAll, afterReset }).toStrictEqual({
+      afterCancel: false,
+      afterClearDir: false,
+      afterClearAll: false,
+      afterReset: false,
+    });
   });
 });

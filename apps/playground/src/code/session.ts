@@ -23,7 +23,13 @@ import {
 import { type InstallWarning, createInstallWarning } from "./install-warning";
 import { type LogTerminal, createLogTerminal } from "./log-terminal";
 import { SQL_PANE_QUERY, projectName } from "./messages";
-import { type NodeRecord, type SaveRead, createRecordSaver, readSavedRecord } from "./record-saver";
+import {
+  type NodeRecord,
+  type SaveRead,
+  type WriteOutcome,
+  createRecordSaver,
+  readSavedRecord,
+} from "./record-saver";
 import { watchReloadMark } from "./reload-mark";
 import { RESTART_READ, SAVE_READ, isExcludedFromSave, filesForRestart } from "./save-rules";
 import { createStore } from "./store";
@@ -309,6 +315,10 @@ export function createNodeSession({
       scope: { instance: Instance; pending: Set<() => void>; touch: () => void },
       operation: (...args: A) => Promise<void>,
       pathsOf: (...args: A) => readonly string[],
+      options?: {
+        failedPathOf?: (...args: A) => string;
+        onSuccess?: (...args: A) => void;
+      },
     ) =>
     (...args: A) => {
       const { instance, pending, touch } = scope;
@@ -316,28 +326,32 @@ export function createNodeSession({
       const tracked =
         current === instance && !instance.disposed && !pathsOf(...args).every(isExcludedFromSave);
       if (!tracked) return operation(...args);
-      const finish = recordSaver.beginWrite();
-      const settleWrite = (succeeded: boolean) => {
+      const finish = recordSaver.beginWrite(options?.failedPathOf?.(...args));
+      const settleWrite = (outcome: WriteOutcome) => {
         pending.delete(cancel);
-        finish(succeeded);
+        finish(outcome);
       };
-      const cancel = () => settleWrite(false);
+      const cancel = () => settleWrite("cancelled");
       pending.add(cancel);
       let result: Promise<void>;
       try {
         result = operation(...args);
       } catch (error) {
-        settleWrite(false);
+        settleWrite("failed");
         throw error;
       }
       return result.then(
         () => {
           const active = current === instance && !instance.disposed;
-          settleWrite(active);
-          if (active) instance.requestSave();
+          settleWrite(active ? "succeeded" : "cancelled");
+          if (active) {
+            options?.onSuccess?.(...args);
+            instance.requestSave();
+          }
         },
         (error: unknown) => {
-          settleWrite(false);
+          const active = current === instance && !instance.disposed;
+          settleWrite(active ? "failed" : "cancelled");
           throw error;
         },
       );
@@ -347,7 +361,7 @@ export function createNodeSession({
   const forVisitor = (instance: Instance, runtime: NodeRuntime): NodeRuntime => {
     const pending = new Set<() => void>();
     instance.cancelPendingWrites = () => {
-      for (const cancel of [...pending]) cancel();
+      for (const cancel of pending) cancel();
     };
     const touch = () => {
       instance.touched = true;
@@ -358,10 +372,17 @@ export function createNodeSession({
       ...runtime,
       files: {
         ...runtime.files,
-        write: trackWrite(scope, runtime.files.write, (path) => [path]),
+        // files.write の失敗はエディタに未反映の入力が残るため、パス単位で失敗を保持する
+        write: trackWrite(scope, runtime.files.write, (path) => [path], {
+          failedPathOf: (path) => path,
+        }),
         createDirectory: trackWrite(scope, runtime.files.createDirectory, (path) => [path]),
-        rename: trackWrite(scope, runtime.files.rename, (from, to) => [from, to]),
-        remove: trackWrite(scope, runtime.files.remove, (path) => [path]),
+        rename: trackWrite(scope, runtime.files.rename, (from, to) => [from, to], {
+          onSuccess: (from) => recordSaver.clearFailedWrite(from),
+        }),
+        remove: trackWrite(scope, runtime.files.remove, (path) => [path], {
+          onSuccess: (path) => recordSaver.clearFailedWrite(path),
+        }),
       },
     };
   };
@@ -505,6 +526,7 @@ export function createNodeSession({
       bootFiles = files;
       old.disposed = true;
       old.cancelPendingWrites();
+      recordSaver.clearFailedWrites();
       await old.runtime?.dispose().catch((error: unknown) => {
         console.error("実行環境を破棄できない", error);
       });
