@@ -74,8 +74,8 @@ export type SqlSession = {
    */
   queryUnsaved: Store<boolean>;
   /**
-   * DB を変える SQL を実行したか。書き込みでトランザクション ID が振られたときに true に、初期の状態に戻すと false になる。
-   * SELECT だけの実行では変えない。振られたかを読めないときは、変えた扱いにする。
+   * DB を変える SQL を実行したか。書き込みでトランザクション ID が振られ、取り消されずに確定したときに true に、初期の状態に戻すと false になる。
+   * SELECT だけの実行や、ROLLBACK とエラーで取り消された書き込みでは変えない。振られたかや状態を読めないときは、変えた扱いにする。
    */
   databaseWritten: Store<boolean>;
   /**
@@ -118,10 +118,16 @@ const noStorage: Workspace<SqlRecord> = {
 
 /**
  * 書き込みでトランザクション ID が振られたかを読む SQL。次に振る ID と、開いているトランザクションに ID が振られているかを返す。
- * 実行の前後で次に振る ID が進むか、トランザクションに ID が振られていれば、DB を変えた。
+ * 実行の前後で次に振る ID が進んだときは、その範囲に aborted でない ID があるかを確認して確定した変更かを見分ける。
  */
 const WRITE_PROBE_SQL =
   "select pg_snapshot_xmax(pg_current_snapshot())::text, pg_current_xact_id_if_assigned() is not null";
+
+/** pg_xact_status で 1 度に走査するトランザクション ID の上限。超えるときは安全側に確定した変更ありとみなす。 */
+const MAX_XID_SCAN = 1000n;
+
+const xactCommittedSql = (startId: bigint, endId: bigint) =>
+  `select exists (select 1 from generate_series(${startId}::bigint, ${endId}::bigint) as x where pg_xact_status(x::text::xid8) is distinct from 'aborted')`;
 
 type SqlProject = Extract<ProjectLoad<"sql">, { kind: "opened" }>["project"];
 
@@ -163,6 +169,23 @@ export function createSqlSession(
     const row = response && "results" in response ? response.results[0]?.rows[0] : undefined;
     return row && { next: String(row[0]), assigned: row[1] === true };
   };
+  /** 進んだトランザクション ID の範囲に、aborted 以外のものがあるか。判定できないときは安全側に true を返す。 */
+  const hasCommittedWrite = async (startNext: string, afterNext: string): Promise<boolean> => {
+    let startId: bigint;
+    let afterId: bigint;
+    try {
+      startId = BigInt(startNext);
+      afterId = BigInt(afterNext);
+    } catch {
+      return true;
+    }
+    if (startId < 0n || afterId <= startId || afterId - startId > MAX_XID_SCAN) return true;
+    const response = await database
+      .run(xactCommittedSql(startId, afterId - 1n))
+      .catch(() => undefined);
+    const value = response && "results" in response ? response.results[0]?.rows[0]?.[0] : undefined;
+    return typeof value === "boolean" ? value : true;
+  };
   const running = createStore(false);
   const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
@@ -199,6 +222,7 @@ export function createSqlSession(
         } catch (error) {
           txStartMark = undefined;
           inTransaction.set(false);
+          databaseWritten.set(true);
           throw error;
         }
         const nowInTransaction = response.inTransaction === true;
@@ -210,7 +234,13 @@ export function createSqlSession(
           txStartMark = undefined;
           inTransaction.set(false);
           const after = await readWriteMark();
-          if (!startMark || !after || after.assigned || after.next !== startMark.next) {
+          if (!startMark || !after || after.assigned) {
+            databaseWritten.set(true);
+          } else if (
+            after.next !== startMark.next &&
+            !databaseWritten.getSnapshot() &&
+            (await hasCommittedWrite(startMark.next, after.next))
+          ) {
             databaseWritten.set(true);
           }
         }
