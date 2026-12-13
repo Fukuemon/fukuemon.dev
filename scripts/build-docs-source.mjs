@@ -19,6 +19,10 @@ export const OUT_DIR = ".docs-source";
 export const GITHUB_REPO = "https://github.com/Fukuemon/fukuemon.dev";
 export const GITHUB_REF = "develop";
 
+const TABBED_EXTRA_CSS = "stylesheets/tabbed-extra.css";
+// constraint: Zensical のテーマ CSS はタブ 20 番目までしか規則を持たないため、21 番目以降の不足分を生成する(2026-12-13 に zensical 0.1.1 と 0.1.6 のビルド出力で確認)
+const THEME_TABBED_LIMIT = 20;
+
 const toPosix = (p) => p.split(sep).join("/");
 
 /**
@@ -133,7 +137,98 @@ export function rewriteMarkdown(text, context) {
     .join("\n");
 }
 
-/** root の SOURCE_DIR を、リンクを書き換えた写しとして outDir に書き、写したファイルの数と、たどった実体のディレクトリを返す。 */
+const measureIndent = (leading) => {
+  let width = 0;
+  for (const ch of leading) width += ch === "\t" ? 4 - (width % 4) : 1;
+  return width;
+};
+
+const closeTabsAtOrAbove = (counts, minIndent) => {
+  for (const indent of counts.keys()) if (indent >= minIndent) counts.delete(indent);
+};
+
+function maxTabbedGroupCount(text) {
+  let fence = null;
+  let max = 0;
+  const counts = new Map();
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+    if (fence) {
+      const close = /^[ \t]*(`{3,}|~{3,})[ \t]*$/.exec(line);
+      if (close && close[1][0] === fence.char && close[1].length >= fence.len) fence = null;
+      continue;
+    }
+    const open = /^([ \t]*)(`{3,}|~{3,})(.*)$/.exec(line);
+    if (open && !(open[2][0] === "`" && open[3].includes("`"))) {
+      const indent = measureIndent(open[1]);
+      closeTabsAtOrAbove(counts, indent - 3);
+      fence = { char: open[2][0], len: open[2].length };
+      continue;
+    }
+    if (/^[ \t]*$/.test(line)) continue;
+    const [, leading, rest] = /^([ \t]*)(.*)$/.exec(line);
+    const indent = measureIndent(leading);
+    const tab = /^={3}(\+|\+!|!\+|!)? +"(.*?)" *$/.exec(rest);
+    if (tab) {
+      closeTabsAtOrAbove(counts, indent + 1);
+      const next = tab[1]?.includes("!") ? 1 : (counts.get(indent) ?? 0) + 1;
+      counts.set(indent, next);
+      if (next > max) max = next;
+    } else {
+      closeTabsAtOrAbove(counts, indent - 3);
+    }
+  }
+  return max;
+}
+
+function buildTabbedExtraCss(maxTabs) {
+  if (maxTabs <= THEME_TABBED_LIMIT) {
+    return "/* Zensical のテーマ CSS の 20 個上限を超えるタブがないため空 */\n";
+  }
+  const indices = Array.from(
+    { length: maxTabs - THEME_TABBED_LIMIT },
+    (_, i) => THEME_TABBED_LIMIT + 1 + i,
+  );
+  const joinSelectors = (fn) => indices.flatMap(fn).join(",\n");
+  const contentSelectors = joinSelectors(
+    (n) =>
+      `.md-typeset .tabbed-set > input:nth-child(${n}):checked ~ .tabbed-content > :nth-child(${n})`,
+  );
+  const labelSelectors = joinSelectors(
+    (n) =>
+      `  .md-typeset .tabbed-set > input:nth-child(${n}):checked ~ .tabbed-labels > :nth-child(${n})`,
+  );
+  const borderSelectors = joinSelectors((n) => [
+    `  .md-typeset .no-js .tabbed-set > input:nth-child(${n}):checked ~ .tabbed-labels > :nth-child(${n})`,
+    `  .md-typeset [role="dialog"] .tabbed-set > input:nth-child(${n}):checked ~ .tabbed-labels > :nth-child(${n})`,
+    `  .no-js .md-typeset .tabbed-set > input:nth-child(${n}):checked ~ .tabbed-labels > :nth-child(${n})`,
+    `  [role="dialog"] .md-typeset .tabbed-set > input:nth-child(${n}):checked ~ .tabbed-labels > :nth-child(${n})`,
+  ]);
+  const focusSelectors = joinSelectors(
+    (n) =>
+      `.md-typeset .tabbed-set > input:nth-child(${n}).focus-visible ~ .tabbed-labels > :nth-child(${n})`,
+  );
+  const printRules = indices
+    .map(
+      (n) =>
+        `  .md-typeset .tabbed-labels > label:nth-child(${n}),\n  .md-typeset .tabbed-block:nth-child(${n}) {\n    order: ${n};\n  }`,
+    )
+    .join("\n");
+  return [
+    `${contentSelectors} {\n  display: block;\n}`,
+    `@media screen {\n${labelSelectors} {\n    font-weight: 500;\n    color: var(--md-default-fg-color);\n  }\n\n${borderSelectors} {\n    border-color: var(--md-default-fg-color);\n  }\n}`,
+    `${focusSelectors} {\n  color: var(--md-accent-fg-color);\n}`,
+    `@media print {\n${printRules}\n}`,
+    "",
+  ].join("\n\n");
+}
+
+function writeIfChanged(dest, content) {
+  if (existsSync(dest) && readFileSync(dest).equals(content)) return;
+  mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, content);
+}
+
+/** root の SOURCE_DIR を、リンクを書き換えた写しとして outDir に書き、21 番目以降のタブ用 CSS も生成して、写したファイルの数と、たどった実体のディレクトリを返す。 */
 export function buildSource(
   root,
   { sourceDir = SOURCE_DIR, outDir = OUT_DIR, repo = GITHUB_REPO, ref = GITHUB_REF } = {},
@@ -147,26 +242,31 @@ export function buildSource(
   };
   const out = join(root, outDir);
   const wanted = new Set();
+  let maxTabs = 0;
   for (const { placed, real } of collected.files) {
     const dest = join(out, placed);
     wanted.add(dest);
     const body = readFileSync(join(root, real));
-    const next = placed.endsWith(".md")
-      ? Buffer.from(
-          rewriteMarkdown(body.toString("utf8"), {
-            from: real,
-            page: placed,
-            index,
-            kindOf,
-            repo,
-            ref,
-          }),
-        )
-      : body;
-    if (existsSync(dest) && readFileSync(dest).equals(next)) continue;
-    mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, next);
+    let next = body;
+    if (placed.endsWith(".md")) {
+      const text = body.toString("utf8");
+      maxTabs = Math.max(maxTabs, maxTabbedGroupCount(text));
+      next = Buffer.from(
+        rewriteMarkdown(text, {
+          from: real,
+          page: placed,
+          index,
+          kindOf,
+          repo,
+          ref,
+        }),
+      );
+    }
+    writeIfChanged(dest, next);
   }
+  const tabbedCssDest = join(out, TABBED_EXTRA_CSS);
+  wanted.add(tabbedCssDest);
+  writeIfChanged(tabbedCssDest, Buffer.from(buildTabbedExtraCss(maxTabs)));
   if (existsSync(out)) removeStale(out, wanted);
   const realDirs = [
     ...new Set(
