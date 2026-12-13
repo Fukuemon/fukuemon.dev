@@ -2,11 +2,12 @@
 
 この文書は、fukuemon.dev の画面とコンポーネントのコードを書く人が、書く前に読む規則である。  
 値は fukuemon.dev が決め、アクセシビリティ、タイポグラフィ、配色、レイアウトの指標と参考に、デジタル庁デザインシステム（DADS）を使う。  
-構成の判断は [Design Doc](DesignDoc.md) と、ADR-0001、ADR-0002、ADR-0003、ADR-0004、apps/playground の ADR-0009、ルートの ADR-0025 にある。
+構成の判断は [Design Doc](DesignDoc.md) と、ADR-0001、ADR-0002、ADR-0003、ADR-0004、ADR-0011、apps/playground の ADR-0009、ルートの ADR-0025 にある。
 
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
 - ADR-0001: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/0001-components-and-catalog.md)
 - ADR-0002: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](adr/0002-tokens-of-fukuemon-dev.md)
+- ADR-0011: [操作の結果と一時的な注意は操作帯の下に浮く手動閉じの Toast にし、継続する知らせは該当する要素のバッジと浮く詳細にする](adr/0011-floating-toast-and-anchored-notice.md)
 - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
 
 カタログは https://docs.fukuemon.dev/catalog/ で開ける。  
