@@ -302,6 +302,47 @@ export function createNodeSession({
     };
   };
 
+  // 保存しないパス以外の操作は、呼んだ時点で保存待ちにし、終わった後に変更を数えて保存を予約する。
+  // 書き込みの完了前に先行の保存が通っても、実行中の操作が終わるまで保存待ちを戻さない。
+  const trackWrite =
+    <A extends unknown[]>(
+      scope: { instance: Instance; pending: Set<() => void>; touch: () => void },
+      operation: (...args: A) => Promise<void>,
+      pathsOf: (...args: A) => readonly string[],
+    ) =>
+    (...args: A) => {
+      const { instance, pending, touch } = scope;
+      touch();
+      const tracked =
+        current === instance && !instance.disposed && !pathsOf(...args).every(isExcludedFromSave);
+      if (!tracked) return operation(...args);
+      const finish = recordSaver.beginWrite();
+      const settleWrite = (succeeded: boolean) => {
+        pending.delete(cancel);
+        finish(succeeded);
+      };
+      const cancel = () => settleWrite(false);
+      pending.add(cancel);
+      let result: Promise<void>;
+      try {
+        result = operation(...args);
+      } catch (error) {
+        settleWrite(false);
+        throw error;
+      }
+      return result.then(
+        () => {
+          const active = current === instance && !instance.disposed;
+          settleWrite(active);
+          if (active) instance.requestSave();
+        },
+        (error: unknown) => {
+          settleWrite(false);
+          throw error;
+        },
+      );
+    };
+
   // 画面に渡す実行環境。訪問者の操作を通る関数を包み、操作の後の変更から保存する。印は、包んだ実行環境の instance にだけ付ける
   const forVisitor = (instance: Instance, runtime: NodeRuntime): NodeRuntime => {
     const pending = new Set<() => void>();
@@ -312,52 +353,15 @@ export function createNodeSession({
       instance.touched = true;
       if (current === instance && !instance.disposed) visitorActed = true;
     };
-    // 保存しないパス以外の操作は、呼んだ時点で保存待ちにし、終わった後に変更を数えて保存を予約する。
-    // 書き込みの完了前に先行の保存が通っても、実行中の操作が終わるまで保存待ちを戻さない。
-    const trackWrite =
-      <A extends unknown[]>(
-        operation: (...args: A) => Promise<void>,
-        pathsOf: (...args: A) => readonly string[],
-      ) =>
-      (...args: A) => {
-        touch();
-        const tracked =
-          current === instance && !instance.disposed && !pathsOf(...args).every(isExcludedFromSave);
-        if (!tracked) return operation(...args);
-        const finish = recordSaver.beginWrite();
-        const settleWrite = (succeeded: boolean) => {
-          pending.delete(cancel);
-          finish(succeeded);
-        };
-        const cancel = () => settleWrite(false);
-        pending.add(cancel);
-        let result: Promise<void>;
-        try {
-          result = operation(...args);
-        } catch (error) {
-          settleWrite(false);
-          throw error;
-        }
-        return result.then(
-          () => {
-            const active = current === instance && !instance.disposed;
-            settleWrite(active);
-            if (active) instance.requestSave();
-          },
-          (error: unknown) => {
-            settleWrite(false);
-            throw error;
-          },
-        );
-      };
+    const scope = { instance, pending, touch };
     return {
       ...runtime,
       files: {
         ...runtime.files,
-        write: trackWrite(runtime.files.write, (path) => [path]),
-        createDirectory: trackWrite(runtime.files.createDirectory, (path) => [path]),
-        rename: trackWrite(runtime.files.rename, (from, to) => [from, to]),
-        remove: trackWrite(runtime.files.remove, (path) => [path]),
+        write: trackWrite(scope, runtime.files.write, (path) => [path]),
+        createDirectory: trackWrite(scope, runtime.files.createDirectory, (path) => [path]),
+        rename: trackWrite(scope, runtime.files.rename, (from, to) => [from, to]),
+        remove: trackWrite(scope, runtime.files.remove, (path) => [path]),
       },
     };
   };
