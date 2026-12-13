@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { postgresqlSample } from "../../project/samples";
 import { createSqlSession, type SqlSession } from "./session";
 import { SqlOnlyView } from "./SqlOnlyView";
 
@@ -32,8 +33,8 @@ const fakeDatabase = (): WorkerSqlDatabase => ({
   clear: async () => undefined,
 });
 
-const createSession = (): SqlSession => ({
-  ...createSqlSession(project, fakeDatabase, undefined, { register: () => () => undefined }),
+const createSession = (database: () => WorkerSqlDatabase = fakeDatabase): SqlSession => ({
+  ...createSqlSession(project, database, undefined, { register: () => () => undefined }),
   readSchema: async () => ({
     schema: {
       tables: [{ name: "todos", identifier: "todos", oid: "1", columns: [], foreignKeys: [] }],
@@ -79,10 +80,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const mount = async (session: SqlSession) => {
+const mount = async (session: SqlSession, sample?: typeof postgresqlSample) => {
   await act(async () => {
     root.render(
-      <SqlOnlyView embedded={false} nodeDatabase={false} projectName="SQL" session={session} />,
+      <SqlOnlyView
+        embedded={false}
+        nodeDatabase={false}
+        projectName="SQL"
+        sample={sample}
+        session={session}
+      />,
     );
   });
 };
@@ -168,5 +175,122 @@ describe("SqlOnlyView の狭い配置", () => {
     await act(async () => byTestId("playground-code-reset-confirm")?.click());
     expect(selectedTab()).toBe("入力");
     expect(document.activeElement?.getAttribute("data-testid")).toBe("playground-code-sql-run");
+  });
+});
+
+describe("SqlOnlyView のサンプル切り替え確認", () => {
+  const emptyResult = {
+    fields: [],
+    fieldTypes: [],
+    rows: [],
+    affectedRows: 0,
+    totalRows: 0,
+    truncated: false,
+  };
+
+  const stubDialog = () => {
+    // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+  };
+
+  const selectHonoSample = async () => {
+    await act(async () => {
+      document.querySelector<HTMLElement>('[data-testid="playground-sample-menu"]')?.click();
+    });
+    await act(async () => {
+      document.querySelector<HTMLElement>('[data-testid="playground-sample-menu-hono"]')?.click();
+    });
+  };
+
+  const switchDialog = () =>
+    document.querySelector<HTMLDialogElement>('[data-testid="playground-sample-switch-dialog"]');
+
+  it("SQL を実行している間に別サンプルを選ぶと、即座に確認ダイアログを出す", async () => {
+    stubDialog();
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    let finishQuery: ((value: SqlResponse) => void) | undefined;
+    const session = createSession(() => ({
+      ...fakeDatabase(),
+      run: async (sql) => {
+        if (sql.includes("pg_current_snapshot")) {
+          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
+        }
+        return new Promise<SqlResponse>((resolve) => {
+          finishQuery = resolve;
+        });
+      },
+    }));
+    await mount(session, postgresqlSample);
+
+    let execution: Promise<SqlResponse> | undefined;
+    await act(async () => {
+      execution = session.execute("SELECT 1;");
+      await Promise.resolve();
+    });
+    expect(session.running.getSnapshot()).toBe(true);
+
+    await selectHonoSample();
+    expect(switchDialog()?.hasAttribute("open")).toBe(true);
+    expect(assign).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finishQuery?.(response);
+      await execution;
+    });
+  });
+
+  it("トランザクションが開いている間は確認ダイアログを出し、書き込みなしの COMMIT 後には確認ダイアログを出さない", async () => {
+    stubDialog();
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const session = createSession(() => ({
+      ...fakeDatabase(),
+      run: async (sql) => {
+        if (sql.includes("pg_current_snapshot")) {
+          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
+        }
+        if (/^begin\b/i.test(sql.trim())) {
+          return { ...response, inTransaction: true };
+        }
+        return response;
+      },
+    }));
+    await mount(session, postgresqlSample);
+
+    await act(async () => {
+      await session.execute("BEGIN;");
+    });
+    expect(session.inTransaction.getSnapshot()).toBe(true);
+
+    await selectHonoSample();
+    expect(switchDialog()?.hasAttribute("open")).toBe(true);
+    expect(assign).not.toHaveBeenCalled();
+
+    await act(async () => {
+      document.querySelector<HTMLElement>('[data-testid="playground-code-dialog-cancel"]')?.click();
+    });
+    expect(switchDialog()?.hasAttribute("open")).toBe(false);
+
+    await act(async () => {
+      await session.execute("COMMIT;");
+    });
+    expect(session.inTransaction.getSnapshot()).toBe(false);
+    expect(session.databaseWritten.getSnapshot()).toBe(false);
+
+    await selectHonoSample();
+    expect(switchDialog()?.hasAttribute("open") ?? false).toBe(false);
+    expect(assign).toHaveBeenCalledWith("/code/?runtimes=node&sample=hono");
   });
 });

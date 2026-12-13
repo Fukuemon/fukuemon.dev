@@ -584,4 +584,184 @@ describe("切り替えの確認に使う印", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(session.queryUnsaved.getSnapshot()).toBe(true);
   });
+
+  /**
+   * トランザクション中の振る舞いを模した偽 DB。
+   * BEGIN の後にクエリ（probe を含む）が走ってから SET TRANSACTION が来ると PostgreSQL と同じく 25001 エラーを返し、ロールバックする。
+   */
+  const transactionalDatabase = () => {
+    let next = 10;
+    let inTx = false;
+    let ranQueryInTx = false;
+    let writtenInTx = false;
+    const txResponse = (extra?: Partial<SqlResponse>): SqlResponse =>
+      inTx ? { ...response, inTransaction: true, ...extra } : { ...response, ...extra };
+    return fakeDatabase(async (sql) => {
+      const trimmed = sql.trim();
+      if (trimmed.includes("pg_current_snapshot")) {
+        if (inTx) ranQueryInTx = true;
+        return {
+          results: [{ ...emptyResult, rows: [[String(next), inTx && writtenInTx]] }],
+          ms: 0,
+          ...(inTx && { inTransaction: true }),
+        };
+      }
+      if (/^begin\b/i.test(trimmed)) {
+        inTx = true;
+        ranQueryInTx = false;
+        writtenInTx = false;
+        return txResponse();
+      }
+      if (/^set\s+transaction\b/i.test(trimmed)) {
+        if (ranQueryInTx) {
+          inTx = false;
+          ranQueryInTx = false;
+          writtenInTx = false;
+          return {
+            error: {
+              message: "SET TRANSACTION ISOLATION LEVEL must be called before any query",
+              code: "25001",
+            },
+            ms: 0,
+          };
+        }
+        return txResponse();
+      }
+      if (/^commit\b/i.test(trimmed)) {
+        if (writtenInTx) next++;
+        inTx = false;
+        ranQueryInTx = false;
+        writtenInTx = false;
+        return response;
+      }
+      if (/^rollback\b/i.test(trimmed)) {
+        inTx = false;
+        ranQueryInTx = false;
+        writtenInTx = false;
+        return response;
+      }
+      if (/^error\b/i.test(trimmed)) {
+        inTx = false;
+        ranQueryInTx = false;
+        writtenInTx = false;
+        return { error: { message: "構文エラー", code: "42601" }, ms: 0 };
+      }
+      if (inTx) ranQueryInTx = true;
+      if (/^(insert|update|delete|create|drop)\b/i.test(trimmed)) {
+        if (inTx) writtenInTx = true;
+        else next++;
+      }
+      return txResponse();
+    });
+  };
+
+  it("BEGIN と SET TRANSACTION の間に検出用の SELECT を挟まず、書き込みなしの COMMIT 後は inTransaction と databaseWritten を false にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const afterBegin = session.inTransaction.getSnapshot();
+    const setTx = await session.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;");
+    const afterSetTx = session.inTransaction.getSnapshot();
+    await session.execute("SELECT 1;");
+    const afterSelect = session.inTransaction.getSnapshot();
+    await session.execute("COMMIT;");
+    expect({
+      setTxHasError: "error" in setTx,
+      afterBegin,
+      afterSetTx,
+      afterSelect,
+      afterCommitInTx: session.inTransaction.getSnapshot(),
+      afterCommitWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      setTxHasError: false,
+      afterBegin: true,
+      afterSetTx: true,
+      afterSelect: true,
+      afterCommitInTx: false,
+      afterCommitWritten: false,
+    });
+  });
+
+  it("BEGIN の後に SET TRANSACTION と INSERT を実行して COMMIT すると、inTransaction を false、databaseWritten を true にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const setTx = await session.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;");
+    await session.execute("INSERT INTO t VALUES (1);");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.execute("COMMIT;");
+    expect({
+      setTxHasError: "error" in setTx,
+      duringTx,
+      afterCommitInTx: session.inTransaction.getSnapshot(),
+      afterCommitWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      setTxHasError: false,
+      duringTx: true,
+      afterCommitInTx: false,
+      afterCommitWritten: true,
+    });
+  });
+
+  it("BEGIN の後に書き込みなしで ROLLBACK すると、inTransaction と databaseWritten を false にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.execute("ROLLBACK;");
+    expect({
+      duringTx,
+      afterRollbackInTx: session.inTransaction.getSnapshot(),
+      afterRollbackWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      duringTx: true,
+      afterRollbackInTx: false,
+      afterRollbackWritten: false,
+    });
+  });
+
+  it("トランザクション中に SQL がエラーになり自動ロールバックされると、inTransaction を false にする", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.execute("ERROR;");
+    expect({
+      duringTx,
+      afterErrorInTx: session.inTransaction.getSnapshot(),
+      afterErrorWritten: session.databaseWritten.getSnapshot(),
+    }).toStrictEqual({
+      duringTx: true,
+      afterErrorInTx: false,
+      afterErrorWritten: false,
+    });
+  });
+
+  it("トランザクション中に reset すると、inTransaction を false に戻す", async () => {
+    const session = createSqlSession(project, transactionalDatabase);
+    await session.execute("BEGIN;");
+    const duringTx = session.inTransaction.getSnapshot();
+    await session.reset();
+    expect({
+      duringTx,
+      afterResetInTx: session.inTransaction.getSnapshot(),
+    }).toStrictEqual({
+      duringTx: true,
+      afterResetInTx: false,
+    });
+  });
+
+  it("トランザクション中に database.run が予期せず reject すると、inTransaction を false に戻して再 throw する", async () => {
+    let failNext = false;
+    const session = createSqlSession(project, () =>
+      fakeDatabase(async (sql) => {
+        if (sql.includes("pg_current_snapshot")) {
+          return { results: [{ ...emptyResult, rows: [["10", false]] }], ms: 0 };
+        }
+        if (failNext) throw new Error("worker 停止");
+        return { ...response, inTransaction: true };
+      }),
+    );
+    await session.execute("BEGIN;");
+    expect(session.inTransaction.getSnapshot()).toBe(true);
+    failNext = true;
+    await expect(session.execute("SELECT 1;")).rejects.toThrow("worker 停止");
+    expect(session.inTransaction.getSnapshot()).toBe(false);
+  });
 });

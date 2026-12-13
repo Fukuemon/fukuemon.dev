@@ -78,6 +78,10 @@ export type SqlSession = {
    * SELECT だけの実行では変えない。振られたかを読めないときは、変えた扱いにする。
    */
   databaseWritten: Store<boolean>;
+  /**
+   * トランザクションを開いたままにしているか。開いている間は true に、COMMIT、ROLLBACK、エラー時の自動ロールバック、初期の状態に戻す操作で false になる。
+   */
+  inTransaction: Store<boolean>;
   /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
   reset: () => Promise<void>;
   /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
@@ -152,6 +156,8 @@ export function createSqlSession(
       }),
   });
   const databaseWritten = createStore(false);
+  const inTransaction = createStore(false);
+  let txStartMark: { next: string; assigned: boolean } | undefined;
   const readWriteMark = async () => {
     const response = await database.run(WRITE_PROBE_SQL).catch(() => undefined);
     const row = response && "results" in response ? response.results[0]?.rows[0] : undefined;
@@ -184,11 +190,29 @@ export function createSqlSession(
       if (running.getSnapshot()) return { error: { message: "前の SQL を実行しています" }, ms: 0 };
       running.set(true);
       try {
-        const before = await readWriteMark();
-        const response = await database.run(sql);
-        const after = await readWriteMark();
-        if (!before || !after || after.assigned || after.next !== before.next) {
-          databaseWritten.set(true);
+        const wasInTransaction = inTransaction.getSnapshot();
+        // トランザクションが開いている間は検出用の SQL を実行しない。BEGIN の直後の SET TRANSACTION は最初のクエリより前に呼ぶ必要があり、SELECT を挟むと 25001 で失敗するため
+        const before = wasInTransaction ? undefined : await readWriteMark();
+        let response: SqlResponse;
+        try {
+          response = await database.run(sql);
+        } catch (error) {
+          txStartMark = undefined;
+          inTransaction.set(false);
+          throw error;
+        }
+        const nowInTransaction = response.inTransaction === true;
+        if (nowInTransaction) {
+          if (!wasInTransaction) txStartMark = before;
+          inTransaction.set(true);
+        } else {
+          const startMark = wasInTransaction ? txStartMark : before;
+          txStartMark = undefined;
+          inTransaction.set(false);
+          const after = await readWriteMark();
+          if (!startMark || !after || after.assigned || after.next !== startMark.next) {
+            databaseWritten.set(true);
+          }
         }
         shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
         return response;
@@ -204,6 +228,7 @@ export function createSqlSession(
     databaseChanged,
     queryUnsaved,
     databaseWritten,
+    inTransaction,
     shown,
     databaseVersion,
     readSchema: () => readSchema(database),
@@ -217,6 +242,8 @@ export function createSqlSession(
           hasSaved.set(false);
           databaseChanged.set(false);
           databaseWritten.set(false);
+          txStartMark = undefined;
+          inTransaction.set(false);
           queryUnsaved.set(false);
           query.set(initialQuery);
           resets.set(resets.getSnapshot() + 1);

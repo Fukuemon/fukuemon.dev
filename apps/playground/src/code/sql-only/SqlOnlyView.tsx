@@ -68,6 +68,10 @@ export function SqlOnlyView({
     session.databaseWritten.subscribe,
     session.databaseWritten.getSnapshot,
   );
+  const inTransaction = useSyncExternalStore(
+    session.inTransaction.subscribe,
+    session.inTransaction.getSnapshot,
+  );
   const databaseVersion = useSyncExternalStore(
     session.databaseVersion.subscribe,
     session.databaseVersion.getSnapshot,
@@ -194,6 +198,8 @@ export function SqlOnlyView({
                 saveFailed,
                 savePending: queryUnsaved,
                 databaseWritten,
+                running,
+                inTransaction,
               }),
             }
           }
