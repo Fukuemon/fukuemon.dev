@@ -277,4 +277,35 @@ describe("createRecordSaver", () => {
       afterReset: false,
     });
   });
+
+  it("clearFailedWrite の前に始めた書き込みが遅延失敗しても印を復活させず、後の同名ファイルの新規失敗は保持する", () => {
+    const storage = {
+      load: async () => ({ kind: "empty" }) as const,
+      save: vi.fn(async () => undefined),
+      clear: vi.fn(async () => undefined),
+    } satisfies Workspace<NodeRecord>;
+    const saver = createRecordSaver({
+      storage,
+      record: undefined,
+      needsRewrite: false,
+      canSave: true,
+      projectVersion: "v1",
+      now: () => 9,
+    });
+
+    const staleWrite = saver.beginWrite("dir/t.js");
+    saver.clearFailedWrite("dir");
+    staleWrite("failed");
+    const afterStaleFail = saver.savePending.getSnapshot();
+
+    // 削除や名前変更の後に同名で作り直したファイルの新しい書き込みが失敗した場合は保持する
+    const recreatedWrite = saver.beginWrite("dir/t.js");
+    recreatedWrite("failed");
+    const afterRecreatedFail = saver.savePending.getSnapshot();
+
+    expect({ afterStaleFail, afterRecreatedFail }).toStrictEqual({
+      afterStaleFail: false,
+      afterRecreatedFail: true,
+    });
+  });
 });

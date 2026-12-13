@@ -161,9 +161,18 @@ export function createRecordSaver({
   let pendingWrites = 0;
   let writeGeneration = 0;
   let writeSeq = 0;
-  // ファイルごとに最後に成功した書き込みの世代と、未反映のまま残る失敗の世代を持つ
+  // ファイルごとに最後に成功した書き込みの世代、未反映のまま残る失敗の世代、削除や名前変更で失効した世代を持つ
   const succeededWriteSeq = new Map<string, number>();
   const failedWrites = new Map<string, number>();
+  const invalidatedUpTo = new Map<string, number>();
+  const isInvalidated = (path: string, seq: number) => {
+    for (const [targetPath, invalidatedSeq] of invalidatedUpTo) {
+      if ((path === targetPath || path.startsWith(`${targetPath}/`)) && seq <= invalidatedSeq) {
+        return true;
+      }
+    }
+    return false;
+  };
   const updateSavePending = () =>
     savePending.set(pendingWrites > 0 || failedWrites.size > 0 || savedUpTo < changes);
   // 訪問者の変更の保存ごとの、読む前の変更の数。待ちで置き換えられた保存は結果が返らないので、件数ではなく、通った保存の最大値で比べる
@@ -252,23 +261,29 @@ export function createRecordSaver({
         } else if (
           outcome === "failed" &&
           failedPath !== undefined &&
-          seq >= (succeededWriteSeq.get(failedPath) ?? 0)
+          seq >= (succeededWriteSeq.get(failedPath) ?? 0) &&
+          !isInvalidated(failedPath, seq)
         ) {
           failedWrites.set(failedPath, Math.max(failedWrites.get(failedPath) ?? 0, seq));
         }
         updateSavePending();
       };
     },
-    clearFailedWrite: (path) => {
-      const prefix = `${path}/`;
+    clearFailedWrite: (targetPath) => {
+      const seq = ++writeSeq;
+      invalidatedUpTo.set(targetPath, seq);
+      const prefix = `${targetPath}/`;
       for (const failedPath of failedWrites.keys()) {
-        if (failedPath === path || failedPath.startsWith(prefix)) failedWrites.delete(failedPath);
+        if (failedPath === targetPath || failedPath.startsWith(prefix)) {
+          failedWrites.delete(failedPath);
+        }
       }
       updateSavePending();
     },
     clearFailedWrites: () => {
       failedWrites.clear();
       succeededWriteSeq.clear();
+      invalidatedUpTo.clear();
       updateSavePending();
     },
     changeCount: () => changes,
@@ -322,6 +337,7 @@ export function createRecordSaver({
       unsettled = undefined;
       failedWrites.clear();
       succeededWriteSeq.clear();
+      invalidatedUpTo.clear();
       writeGeneration++;
       pendingWrites = 0;
       savedUpTo = changes;
