@@ -89,9 +89,6 @@
     },
     "実行環境を起動し直す": {
       "data-go": "01-booting.html"
-    },
-    "プロジェクトの名前": {
-      "data-go": "38-sample-menu.html"
     }
   },
   "04-save-help": {
@@ -330,9 +327,6 @@
     },
     "ファイルを選ぶ": {
       "data-go": "15-mobile-files.html"
-    },
-    "プロジェクトの名前": {
-      "data-go": "39-mobile-sample-menu.html"
     }
   },
   "15-mobile-files": {
@@ -899,43 +893,79 @@
       "data-testid": "playground-code-table-name-{テーブルの名前}"
     }
   },
-  "38-sample-menu": {
-    "プロジェクトの名前": {
-      "data-go": "03-ready.html"
+  "38-mobile-sql-only": {
+    "SQL のペインの入力": {
+      "data-go": "38-mobile-sql-only.html"
     },
-    "サンプルのメニューの覆い": {
-      "data-go": "03-ready.html",
-      "tabindex": "-1",
-      "data-escape": ""
+    "SQL のペインの結果": {
+      "data-go": "39-mobile-sql-only-result.html"
     },
-    "サンプルのメニューの項目": {
-      "data-go": "40-sample-switch-confirm.html"
+    "SQL のペインのテーブル": {
+      "data-go": "40-mobile-sql-only-tables.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "SQL を実行": {
+      "data-go": "39-mobile-sql-only-result.html"
+    },
+    "SQL のペインのER 図": {
+      "data-go": "41-mobile-sql-only-er.html"
     }
   },
-  "39-mobile-sample-menu": {
-    "プロジェクトの名前": {
-      "data-go": "14-mobile-editor.html"
+  "39-mobile-sql-only-result": {
+    "SQL のペインの入力": {
+      "data-go": "38-mobile-sql-only.html"
     },
-    "サンプルのメニューの覆い": {
-      "data-go": "14-mobile-editor.html",
-      "tabindex": "-1",
-      "data-escape": ""
+    "SQL のペインの結果": {
+      "data-go": "39-mobile-sql-only-result.html"
     },
-    "サンプルのメニューの項目": {
-      "data-go": "40-sample-switch-confirm.html"
+    "SQL のペインのテーブル": {
+      "data-go": "40-mobile-sql-only-tables.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "SQL のペインのER 図": {
+      "data-go": "41-mobile-sql-only-er.html"
     }
   },
-  "40-sample-switch-confirm": {
-    "覆い": {
-      "data-go": "03-ready.html",
-      "tabindex": "-1"
+  "40-mobile-sql-only-tables": {
+    "SQL のペインの入力": {
+      "data-go": "38-mobile-sql-only.html"
     },
-    "キャンセル": {
-      "data-go": "03-ready.html",
-      "data-escape": ""
+    "SQL のペインの結果": {
+      "data-go": "39-mobile-sql-only-result.html"
     },
-    "ダイアログの切り替える": {
-      "data-go": "01-booting.html"
+    "SQL のペインのテーブル": {
+      "data-go": "40-mobile-sql-only-tables.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
+    },
+    "一覧のテーブルの名前": {
+      "data-go": "38-mobile-sql-only.html",
+      "data-testid": "playground-code-table-name-{テーブルの名前}"
+    },
+    "テーブルの列の開閉": {
+      "data-testid": "playground-code-table-toggle-{テーブルの名前}"
+    },
+    "SQL のペインのER 図": {
+      "data-go": "41-mobile-sql-only-er.html"
+    }
+  },
+  "41-mobile-sql-only-er": {
+    "SQL のペインの入力": {
+      "data-go": "38-mobile-sql-only.html"
+    },
+    "SQL のペインの結果": {
+      "data-go": "39-mobile-sql-only-result.html"
+    },
+    "SQL のペインのテーブル": {
+      "data-go": "40-mobile-sql-only-tables.html"
+    },
+    "メニュー": {
+      "data-go": "16-mobile-menu.html"
     }
   }
 }

@@ -42,6 +42,7 @@ const renderRuntime = (result: RuntimeResult) =>
         sqlEditorStates: new Map(),
         sqlResets: createStore(0),
         startup: createStore<Startup>({ kind: "started" }),
+        installWarning: { shown: createStore(false), read: () => undefined },
       }}
     >
       <RuntimeProbe />
@@ -85,6 +86,7 @@ describe("useDatabase", () => {
           sqlEditorStates: new Map(),
           sqlResets: createStore(0),
           startup: createStore<Startup>({ kind: "started" }),
+          installWarning: { shown: createStore(false), read: () => undefined },
           ...(given && { database: given }),
         }}
       >
@@ -122,6 +124,7 @@ describe("useSqlQuery", () => {
           sqlEditorStates: new Map(),
           sqlResets: createStore(0),
           startup: createStore<Startup>({ kind: "started" }),
+          installWarning: { shown: createStore(false), read: () => undefined },
         }}
       >
         <QueryProbe />
@@ -153,6 +156,7 @@ describe("useSqlEditorHistory", () => {
           sqlEditorStates: states,
           sqlResets: createStore(2),
           startup: createStore<Startup>({ kind: "started" }),
+          installWarning: { shown: createStore(false), read: () => undefined },
         }}
       >
         <StatesProbe />

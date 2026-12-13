@@ -401,6 +401,7 @@ function NodeLayout({
         sqlEditorStates,
         sqlResets: session.sqlResets,
         startup: session.startup,
+        installWarning: session.installWarning,
         ...(session.database && { database: session.database }),
       }}
     >

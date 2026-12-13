@@ -5,7 +5,7 @@ import { type ActionDispatch, createContext, use, useSyncExternalStore } from "r
 import type { EditorStates } from "../code-editor/editor-states";
 import type { Selection, SelectionAction } from "./selection";
 import type { LogTerminal } from "./log-terminal";
-import type { NodeProject, RuntimeResult, Startup } from "./session";
+import type { NodeProject, NodeSession, RuntimeResult, Startup } from "./session";
 
 /** 開いたプロジェクト、実行環境の起動の Promise、SQL のペインの入力欄の SQL と、その元に戻す履歴の入れ物、ページの PGlite。値が変わるのは、実行環境を起動し直すときだけである。 */
 export type RuntimeValue = {
@@ -21,6 +21,8 @@ export type RuntimeValue = {
   database?: SqlDatabase;
   /** 今の実行環境の起動の進み。 */
   startup: Store<Startup>;
+  /** install の前の注意。ログのペインが、出しているかを読み、端末への入力を渡す。 */
+  installWarning: NodeSession["installWarning"];
 };
 
 export const RuntimeContext = createContext<RuntimeValue | null>(null);
@@ -84,6 +86,20 @@ export function useStartup(): Startup {
     value.startup.getSnapshot,
     value.startup.getSnapshot,
   );
+}
+
+/** install の前の注意を出しているかと、ログの端末への入力を読む関数。起動を待たずに読める。 */
+export function useInstallWarning(): {
+  shown: boolean;
+  read: NodeSession["installWarning"]["read"];
+} {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const { shown, read } = value.installWarning;
+  return {
+    shown: useSyncExternalStore(shown.subscribe, shown.getSnapshot, shown.getSnapshot),
+    read,
+  };
 }
 
 export function useSelection(): SelectionValue {

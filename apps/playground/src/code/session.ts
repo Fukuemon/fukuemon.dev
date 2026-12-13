@@ -20,6 +20,7 @@ import {
   createWorkspace,
   workspaceKey,
 } from "../workspace/workspace";
+import { type InstallWarning, createInstallWarning } from "./install-warning";
 import { type LogTerminal, createLogTerminal } from "./log-terminal";
 import { SQL_PANE_QUERY, projectName } from "./messages";
 import { type NodeRecord, type SaveRead, createRecordSaver, readSavedRecord } from "./record-saver";
@@ -124,6 +125,8 @@ export type NodeSession = {
   restart: () => Promise<void>;
   /** 保存したファイルを消し、初期ファイルで起動し直す。初めて開いたときと同じく、起動のコマンドも実行する。消せないときは失敗し、起動し直さない。 */
   reset: () => Promise<void>;
+  /** iOS と iPadOS で、訪問者がログの端末で install のコマンドを打ったときの注意。「実行」と「実行環境を起動し直す」で消す。 */
+  installWarning: Pick<InstallWarning, "shown" | "read">;
 };
 
 export type NodeSessionOptions = {
@@ -140,6 +143,7 @@ export type NodeSessionOptions = {
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
   bridge?: RuntimeBridge;
   now?: () => number;
+  installWarning?: InstallWarning;
 };
 
 /** 起動した 1 つの実行環境と、その上で起動したもの。 */
@@ -172,6 +176,7 @@ export function createNodeSession({
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
   now = Date.now,
+  installWarning = createInstallWarning(),
 }: NodeSessionOptions): NodeSession {
   const storageName = databaseStorageName(embedId);
   const database =
@@ -552,6 +557,7 @@ export function createNodeSession({
     },
     run: async () => {
       reloadNotice.set(undefined);
+      installWarning.dismiss();
       // 起動の途中に押したときは、起動を待ってから実行する
       await runtimeStore.getSnapshot();
       const instance = current;
@@ -565,9 +571,11 @@ export function createNodeSession({
     },
     restart: () => {
       reloadNotice.set(undefined);
+      installWarning.dismiss();
       return relaunch(readWorkdir, false);
     },
     reset: () => relaunch(toInitialState, true, clearSaved),
+    installWarning: { shown: installWarning.shown, read: installWarning.read },
   };
 }
 
