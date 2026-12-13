@@ -89,6 +89,9 @@
     },
     "実行環境を起動し直す": {
       "data-go": "01-booting.html"
+    },
+    "プロジェクトの名前": {
+      "data-go": "42-sample-menu.html"
     }
   },
   "04-save-help": {
@@ -327,6 +330,9 @@
     },
     "ファイルを選ぶ": {
       "data-go": "15-mobile-files.html"
+    },
+    "プロジェクトの名前": {
+      "data-go": "43-mobile-sample-menu.html"
     }
   },
   "15-mobile-files": {
@@ -460,6 +466,9 @@
     },
     "一覧のテーブルの名前": {
       "data-testid": "playground-code-table-name-{テーブルの名前}"
+    },
+    "プロジェクトの名前": {
+      "data-go": "42-sample-menu.html"
     }
   },
   "22-mobile-save-help": {
@@ -894,6 +903,9 @@
     }
   },
   "38-mobile-sql-only": {
+    "プロジェクトの名前": {
+      "data-go": "43-mobile-sample-menu.html"
+    },
     "SQL のペインの入力": {
       "data-go": "38-mobile-sql-only.html"
     },
@@ -914,6 +926,9 @@
     }
   },
   "39-mobile-sql-only-result": {
+    "プロジェクトの名前": {
+      "data-go": "43-mobile-sample-menu.html"
+    },
     "SQL のペインの入力": {
       "data-go": "38-mobile-sql-only.html"
     },
@@ -931,6 +946,9 @@
     }
   },
   "40-mobile-sql-only-tables": {
+    "プロジェクトの名前": {
+      "data-go": "43-mobile-sample-menu.html"
+    },
     "SQL のペインの入力": {
       "data-go": "38-mobile-sql-only.html"
     },
@@ -955,6 +973,9 @@
     }
   },
   "41-mobile-sql-only-er": {
+    "プロジェクトの名前": {
+      "data-go": "43-mobile-sample-menu.html"
+    },
     "SQL のペインの入力": {
       "data-go": "38-mobile-sql-only.html"
     },
@@ -966,6 +987,45 @@
     },
     "メニュー": {
       "data-go": "16-mobile-menu.html"
+    }
+  },
+  "42-sample-menu": {
+    "プロジェクトの名前": {
+      "data-go": "03-ready.html"
+    },
+    "サンプルのメニューの覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1",
+      "data-escape": ""
+    },
+    "サンプルのメニューの項目": {
+      "data-go": "44-sample-switch-confirm.html"
+    }
+  },
+  "43-mobile-sample-menu": {
+    "プロジェクトの名前": {
+      "data-go": "14-mobile-editor.html"
+    },
+    "サンプルのメニューの覆い": {
+      "data-go": "14-mobile-editor.html",
+      "tabindex": "-1",
+      "data-escape": ""
+    },
+    "サンプルのメニューの項目": {
+      "data-go": "44-sample-switch-confirm.html"
+    }
+  },
+  "44-sample-switch-confirm": {
+    "覆い": {
+      "data-go": "03-ready.html",
+      "tabindex": "-1"
+    },
+    "キャンセル": {
+      "data-go": "03-ready.html",
+      "data-escape": ""
+    },
+    "ダイアログの切り替える": {
+      "data-go": "01-booting.html"
     }
   }
 }
