@@ -32,12 +32,21 @@ E2E は Playwright（`@playwright/test`）で書く。
 
 ## Test IDs
 
-- 記事一覧リンクは `article-link`、記事見出しは `article-title` である。付与先は `ArticleRow.astro` と `articles/[...slug].astro` で、`@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
-- プレイグラウンド一覧のサンプルカードリンクは `playground-tool-link`（`apps/web/src/pages/playground/index.astro`）とし、題・説明・技術名はリンク文字で確認する。
-- ヘッダーのリンクは `SITE_NAV` から並べるため testid を付けず `selectors/site-header.ts` の関数で指す。幅 48rem 未満のメニューボタンは `site-menu-button`（`apps/web/src/components/SiteHeader.astro`）である。
+- testid は `<画面 ID>-<領域>-<役割>` の形にそろえる。画面ごとの一覧は画面仕様書（`docs/screens/<機能>/<画面 ID>.md`）の `## 構成要素` の表が正で、付け方は [画面仕様書の規約](../../docs/screens/rules.md#要素-id-の付け方) にある。
+- 画面をまたぐ部品は画面 ID を前に付けない。薄墨の背景は `ink-background` である。
+  - ヘッダーは `site-header`・`site-header-logo`・`site-header-menu` で、リンクは `site-header-nav-<id>`・`site-header-drawer-<id>` である。
+  - 付与先は `apps/web/src/components/SiteHeader.astro` である。
+  - ヘッダーの「記事」と「プレイグラウンド」は、リンクの役割と表示名も確認するため `selectors/site-header.ts` の関数で指す。
+- 記事の行は `ArticleRow.astro` が受け取った画面 ID から testid を作り、記事一覧とシリーズの詳細が同じ部品を使う。
+  - 行は `<画面 ID>-row-<contentId>`、題のリンクは `<画面 ID>-open-<contentId>`、シリーズは `<画面 ID>-series-<contentId>` である。
+  - `@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
+- 記事本文の実行環境の埋め込みは、`rehype-playground.ts`（`apps/web/src/lib/playground/`）が付ける。
+  - 枠は `article-detail-embed-<name>`、起動のボタンは `article-detail-playground-open-<name>` である。
 - 表示設定の testid は `apps/web/src/features/top-garden/` の `SiteSettingsButton.tsx` と `SiteSettingsPopover.astro` に付ける。
-  - 歯車ボタンは `site-settings-open`、設定面は `site-settings`、スイッチとボタンは `setting-motion`・`setting-garden`・`intro-again` である。
-  - 季節と時間帯の帯は `setting-season` と `setting-time`、帯内のボタンは `setting-season-<値>` と `setting-time-<値>`（`auto` または季節・時間帯の区分）である。
+  - 開くボタンは `top-garden-settings-open`、設定面は `site-settings-dialog` である。
+  - スイッチとボタンは `site-settings-dialog-motion`・`site-settings-dialog-garden`・`site-settings-dialog-intro-again` である。
+  - 季節と時間帯の帯は `site-settings-dialog-season` と `site-settings-dialog-time` である。
+  - 帯内のボタンは `site-settings-dialog-season-<値>` と `site-settings-dialog-time-<値>`（`auto` または季節・時間帯の区分）である。
   - 開く前に設定を保存した状態にするときは `tests/widgets/actions/preset-settings.ts` の `presetSettings` を使う。
 - トップの庭の testid は [トップの庭の E2E](e2e-garden.md#庭の-test-ids) にある。
 - testid を付けられない要素（Markdown 変換が作る表・図・コードブロックや、複数要素の集合、OGP メタなど）は `apps/web/e2e/tests/selectors/` にまとめる。
