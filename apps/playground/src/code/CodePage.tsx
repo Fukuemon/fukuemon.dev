@@ -41,7 +41,8 @@ import { HttpDetailPane, HttpListPane } from "../features/node-workspace/HttpPan
 import { LogPane } from "../features/node-workspace/LogPane";
 import { BOOT_LABEL } from "./messages";
 import { type ScreenLoad, createScreenOpener } from "./open";
-import { PreviewPane, PreviewPending } from "../features/node-workspace/PreviewPane";
+import { PreviewPane } from "../features/node-workspace/PreviewPane";
+import { PreviewPending } from "../features/node-workspace/PreviewPending";
 import type { Panes, RuntimeSelection } from "../domain/runtime/runtimes";
 import {
   type BottomTab,

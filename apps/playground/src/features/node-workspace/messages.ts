@@ -69,3 +69,10 @@ export const terminalTextHint = "長押しで文字を選び、コピーでき�
 export const INSTALL_WARNING_TITLE = "iPhone と iPad では、メモリが足りなくなることがあります";
 export const INSTALL_WARNING_MESSAGE =
   "大きなパッケージをインストールすると、ブラウザがページを読み込み直し、node_modules とログの出力が消えます。保存したファイルも残らないことがあります。パソコンのブラウザでは、メモリに余裕があります。";
+
+/** プレビューのペインの、上の帯の testid。起動を待つ間のペインと同じにする。 */
+export const PREVIEW_BAR_TEST_IDS = {
+  reload: "playground-code-reload",
+  url: "playground-code-url",
+  openTab: "playground-code-open-tab",
+};
