@@ -7,8 +7,8 @@ import {
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
 import { fromHtml } from "hast-util-from-html";
 import { PLAYGROUND_LANG, embedId, embedUrl, projectDir, readProject } from "./project";
-import { replaceFences } from "../rehype-fence";
-import { PLAYGROUND_ORIGIN } from "./origin";
+import { replaceFences } from "../../shared/rehype/rehype-fence";
+import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 
 // 本文は React を配らないので、Button と同じクラスを素の <button> に付ける
 const OPEN_BUTTON_CLASS = buttonClassName({ variant: "secondary", size: "M" }).split(" ");

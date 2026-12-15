@@ -4,7 +4,7 @@
 import { startGarden, type Garden } from "./garden";
 import { INK_END } from "../intro-timing";
 import { STATIONS } from "../layout";
-import { SETTINGS_CHANGE, type SettingsChange } from "../../../components/site-settings/settings";
+import { SETTINGS_CHANGE, type SettingsChange } from "../../../shared/site-settings/settings";
 import type { Season, TimeOfDay } from "../stage/season";
 
 const root = document.documentElement;

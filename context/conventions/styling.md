@@ -7,7 +7,7 @@ governs:
   - apps/web/src/styles/site.css
   - packages/ui/DESIGN.md
   - scripts/check-raw-values.mts
-verified_commit: 35949378
+verified_commit: 7516b94f
 ---
 
 # スタイリングの規約
@@ -23,7 +23,7 @@ verified_commit: 35949378
   - ADR: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../../docs/adr/tailwind-and-theme-from-ui.md)
 - 記事本文の要素スタイリングは `site.css` の `@layer components` 内で `.prose :where(...)` に書く。
   - Markdown から出る要素には class が付かないため要素セレクタで指定し、`:where()` で詳細度を 0 に抑えてユーティリティの上書きを妨げない。
-- 本文の表と図は `apps/web/src/lib/rehype-scroll-box.ts` が横スクロール可能なフォーカスできる枠で包む。縮めて本文幅に収めると表の列が潰れ、図の文字が 14px より小さくなるため。
+- 本文の表と図は `apps/web/src/shared/rehype/rehype-scroll-box.ts` が横スクロール可能なフォーカスできる枠で包む。縮めて本文幅に収めると表の列が潰れ、図の文字が 14px より小さくなるため。
   - Markdown の表には `caption` を書けないため、`packages/ui` の `Table` と異なり題を持たない。
   - 枠には右端を背景色で薄くする `packages/ui` のユーティリティ `scroll-fade-end` を付ける。動きは `site.css` に書かず `packages/ui` の `theme.css` に置く（`MOTION-TOKEN`）。
 - コードブロックは Expressive Code が描く `pre` を横スクロールさせる。`.prose .expressive-code pre` に `scroll-fade-end` と `scroll-fade-code`（背景 `code-surface` 用）を付ける。

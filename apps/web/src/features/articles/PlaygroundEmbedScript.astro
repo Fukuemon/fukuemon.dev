@@ -5,7 +5,7 @@
 
 <script>
   import { limitIosInputZoom } from "@fukuemon/ui/ios-viewport";
-  import { PLAYGROUND_ORIGIN } from "../../lib/playground/origin";
+  import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
 
   // iframe の中の viewport の指定は記事のページの拡大を変えないので、埋め込みのある記事のページにも足す（docs/adr/no-input-zoom-on-ios.md）
   if (document.querySelector("[data-playground-embed]")) limitIosInputZoom();

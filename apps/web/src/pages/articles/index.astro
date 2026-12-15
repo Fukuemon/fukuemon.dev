@@ -1,8 +1,8 @@
 ---
 import ArticleRow from "../../features/articles/ArticleRow.astro";
-import InkVeil from "../../components/ink-background/InkVeil.astro";
+import InkVeil from "../../shared/ink-background/InkVeil.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import { getArticleList } from "../../lib/content/articles";
+import { getArticleList } from "../../data/articles";
 
 const items = await getArticleList();
 ---

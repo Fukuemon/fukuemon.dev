@@ -25,6 +25,6 @@
 
 - [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md)
 - [プレイグラウンドのコードの実行環境の Design Doc](../design/features/playground-code/DesignDoc.md)
-- [apps/web/src/lib/playground/project.ts](../../apps/web/src/lib/playground/project.ts)
+- [apps/web/src/features/playground-catalog/project.ts](../../apps/web/src/features/playground-catalog/project.ts)
 - [playground-projects-as-json](playground-projects-as-json.md)
 - [shared-pglite](shared-pglite.md)
