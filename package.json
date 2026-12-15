@@ -81,7 +81,7 @@
     "workspaces": {
       ".": {
         "entry": [
-          "scripts/check-contrast.mjs",
+          "scripts/check-contrast.mts",
           "scripts/build-docs-site.mts",
           "scripts/check-docs-site-protection.mts"
         ]
