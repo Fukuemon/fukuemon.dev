@@ -13,7 +13,7 @@
 
 ## 捨てた案とトレードオフ
 
-- **不採用案:** 1 つの package で始めて後から workspace にする案は、Astro の依存が常に解決でき、Content Model を Astro なしでテストできるか確認できないので採らない。
+- **不採用案:** 1 つの package で始めて後から workspace にする案は、同じ package では Astro の依存が常に解決でき、Content Model を Astro なしでテストできるか確認できないので採らない。
 - **不採用案:** package を切り出す条件を 2 つ以上の消費者が実在することだけにする案は、消費者が 1 つの `packages/content-model` と実行環境の package が条件に合わない。
 - **受け入れた制約:** package.json が package の数だけ増え、作り始めの手数が増える。
 

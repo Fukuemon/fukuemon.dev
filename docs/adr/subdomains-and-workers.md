@@ -14,7 +14,7 @@
 
 ## 捨てた案とトレードオフ
 
-- **不採用案:** サイトの全てを `fukuemon.dev` の下のパスに置く案は、訪問者のコードがサイトと同じ origin で動き、cross-origin isolation のヘッダをパスごとに書き分けることになるので採らない。
+- **不採用案:** サイトの全てを `fukuemon.dev` の下のパスに置く案は、訪問者のコードがサイトと同じ origin で動き、cross-origin isolation のヘッダをサイトのパスごとに書き分けることになるので採らない。
 - **受け入れた制約:** アプリを足すたびに、Worker、ホスト名、Terraform の custom domain が増える。
 
 ## 見直す条件
