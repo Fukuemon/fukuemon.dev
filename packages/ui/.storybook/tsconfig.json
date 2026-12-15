@@ -1,7 +1,7 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    // Storybook は manager の JSX を React.createElement に変換する
+    // constraint: Storybook は manager の JSX を React.createElement に変換する
     "jsx": "react"
   },
   "include": ["manager.tsx", "screens-panel/**/*", "playwright/**/*"]
