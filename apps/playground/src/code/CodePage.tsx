@@ -468,7 +468,7 @@ function LoadError({ embedded, reason }: { embedded: boolean; reason: LoadFailed
 
 function ListLink() {
   return (
-    <Link data-testid="playground-code-list-link" href={PLAYGROUND_LIST_URL}>
+    <Link data-testid="playground-code-error-list" href={PLAYGROUND_LIST_URL}>
       プレイグラウンドの一覧へ
     </Link>
   );

@@ -104,7 +104,7 @@ describe("SqlConsole の狭い配置のタブ", () => {
     expect(panel("入力")?.hidden).toBe(false);
     expect(panel("入力")?.contains(runButton())).toBe(true);
     expect(
-      panel("入力")?.querySelector('[data-testid="playground-code-sql-input"]'),
+      panel("入力")?.querySelector('[data-testid="playground-code-sql-query"]'),
     ).not.toBeNull();
     expect(
       panel("結果")?.querySelector('[data-testid="playground-code-sql-result"]'),

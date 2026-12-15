@@ -41,7 +41,7 @@ export function ListBackLink() {
     <span className="flex shrink-0 items-center gap-3 text-body-compact text-text-secondary">
       {/* Link の下の 4px の padding は hover の罫の場所なので外さず、包む span で打ち消して文字を帯の中央にそろえる（apps/playground の ADR-0011） */}
       <span className="-mb-1 flex">
-        <Link data-testid="playground-code-back-link" href={PLAYGROUND_LIST_URL} isStandalone>
+        <Link data-testid="playground-code-header-list" href={PLAYGROUND_LIST_URL} isStandalone>
           プレイグラウンド
         </Link>
       </span>
