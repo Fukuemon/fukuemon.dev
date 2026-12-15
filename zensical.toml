@@ -11,8 +11,8 @@ exclude_docs = """
 adr/template.md
 screens/_template/
 """
-# table-labels.js は、表の列の名前をセルの data-label 属性に入れる。screens/_common/embed-mock.js は、画面仕様書に埋め込んだモックの iframe の高さを中身に合わせる
-extra_javascript = ["javascripts/table-labels.js", "screens/_common/embed-mock.js"]
+# table-labels.js は、表の列の名前をセルの data-label 属性に入れる
+extra_javascript = ["javascripts/table-labels.js"]
 # tables.css は、狭い幅で表を縦の並びにする。tokens.gen.css と extra.css は、サイトの色をデザインシステムのトークンに当てる。
 # tokens.gen.css は、docs/ から packages/ui/src/tokens/tokens.gen.css を指すシンボリックリンクにし、写しには実体を置く。
 # constraint: tabbed-extra.css は docs/ に置かず scripts/build-docs-source.mjs が生成する(Zensical のテーマ CSS は 20 番目までしかタブ規則を持たないため、2026-12-13 に zensical 0.1.6 で確認)

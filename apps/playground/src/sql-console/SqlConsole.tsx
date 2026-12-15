@@ -139,7 +139,7 @@ export function SqlConsole({
         </HelpButton>
       }
       selectedId={file.id}
-      bodyTestId="playground-code-sql-input"
+      bodyTestId="playground-code-sql-query"
       title="SQL"
     >
       {() => (

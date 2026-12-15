@@ -172,7 +172,7 @@ describe("SqlOnlyView の狭い配置", () => {
     expect(selectedTab()).toBe("結果");
     await act(async () => byTestId("playground-code-menu")?.click());
     await act(async () => byTestId("playground-code-menu-reset")?.click());
-    await act(async () => byTestId("playground-code-reset-confirm")?.click());
+    await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
     expect(selectedTab()).toBe("入力");
     expect(document.activeElement?.getAttribute("data-testid")).toBe("playground-code-sql-run");
   });
@@ -206,15 +206,19 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
 
   const selectHonoSample = async () => {
     await act(async () => {
-      document.querySelector<HTMLElement>('[data-testid="playground-sample-menu"]')?.click();
+      document.querySelector<HTMLElement>('[data-testid="playground-code-sample-menu"]')?.click();
     });
     await act(async () => {
-      document.querySelector<HTMLElement>('[data-testid="playground-sample-menu-hono"]')?.click();
+      document
+        .querySelector<HTMLElement>('[data-testid="playground-code-sample-item-hono"]')
+        ?.click();
     });
   };
 
   const switchDialog = () =>
-    document.querySelector<HTMLDialogElement>('[data-testid="playground-sample-switch-dialog"]');
+    document.querySelector<HTMLDialogElement>(
+      '[data-testid="playground-code-sample-switch-dialog"]',
+    );
 
   it("SQL を実行している間に別サンプルを選ぶと、即座に確認ダイアログを出す", async () => {
     stubDialog();
@@ -279,7 +283,9 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     expect(assign).not.toHaveBeenCalled();
 
     await act(async () => {
-      document.querySelector<HTMLElement>('[data-testid="playground-code-dialog-cancel"]')?.click();
+      document
+        .querySelector<HTMLElement>('[data-testid="playground-code-sample-switch-dialog-cancel"]')
+        ?.click();
     });
     expect(switchDialog()?.hasAttribute("open")).toBe(false);
 

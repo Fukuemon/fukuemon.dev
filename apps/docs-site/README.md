@@ -14,8 +14,7 @@ pnpm --filter @fukuemon/docs-site run build
   Zensical は、`scripts/build-docs-source.mjs` が `docs/` のリンクを書き換えて `.docs-source/` に書いた写しをビルドする。
   - 写しと Zensical の出力はリポジトリのルートの `.docs-source/` と `site/` に、Storybook の出力は `packages/ui/storybook-static/` に出る。どれも Git で追跡しない。
   - カタログのパスのヘッダも、`apps/docs-site/public/_headers` が返す。
-- ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。画面仕様書のモックが、トークンの CSS をリポジトリのルートからのパスで読むためである。
-  - `run dev` のプレビューは、トークンの CSS をコピーしない。プレビューのモックは、トークンの色でなく、`_common/wireframe.css` のフォールバックの色で描かれる。
+- ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。
 - 文書を手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。このプレビューでは、`catalog/` のカタログは開けない。
   - `run dev` は、`docs/` とシンボリックリンクの先のディレクトリの変更を見て、写しを作り直す。
 - 並べた出力を手元で開くときは、ビルドの後に `apps/docs-site/` で `pnpm exec wrangler dev --local` を実行する。`_headers` のヘッダも返る。
