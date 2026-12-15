@@ -1,5 +1,7 @@
-// 実行環境の中の Node が --require で読む preload。HTTP のサーバーが受けたリクエストとレスポンスを、1 件を 1 行の JSON にして標準出力に書く。
-// 行の形は src/http-records.ts が読む。訪問者のプログラムを止めないよう、記録の処理の失敗は握りつぶす (docs/adr/record-http-and-console.md)
+/**
+ * 実行環境の中の Node が --require で読む preload。HTTP のサーバーが受けたリクエストとレスポンスを、1 件を 1 行の JSON にして標準出力に書く。
+ * 行の形は src/http-records.ts が読む。訪問者のプログラムを止めないよう、記録の処理の失敗は握りつぶす (docs/adr/record-http-and-console.md)。
+ */
 "use strict";
 
 const http = require("node:http");
