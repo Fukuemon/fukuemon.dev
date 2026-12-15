@@ -2,7 +2,7 @@
 
 設計の文書（PRD、Design Doc、ADR）を Zensical でビルドし、`packages/ui` の Storybook のカタログを `catalog/` に、画面仕様書の 3 ペインビューアーを `screens/` に並べる。
 並べた出力を、`docs.fukuemon.dev` の Worker（`fukuemon-dev-docs`）から配信する。
-画面一覧・遷移フロー・Desktop/Mobile 切替を俯瞰する `/screens/` の独立ビューアーと、Story を操作しながら要素単位の仕様確認と手元編集を行う `/catalog/`（Storybook）の仕様パネルで役割を分ける。
+画面一覧・遷移フロー・Desktop/Mobile 切替を俯瞰する `/screens/` の独立ビューアーと、Story 上で要素単位の仕様を確認できる `/catalog/` の仕様パネル（公開版は閲覧専用、手元のみ編集できる）で役割を分ける。
 構成と制約は [Design Doc](DesignDoc.md) にある。
 
 ## ビルドする
