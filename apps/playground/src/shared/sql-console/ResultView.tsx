@@ -13,7 +13,7 @@ export type ResultViewProps = { response: SqlResponse };
 export function ResultView({ response }: ResultViewProps) {
   if ("error" in response) {
     const { message, code, position } = response.error;
-    // SQLSTATE を持つのは Postgres が返したエラーだけである。読み込みの失敗と異常終了では、取り消した文は無い
+    // constraint: SQLSTATE を持つのは Postgres が返したエラーだけである。読み込みの失敗と異常終了では、取り消した文は無い
     if (code === undefined) {
       return (
         <Notice density="compact" isAlert title="実行できませんでした" tone="danger">
