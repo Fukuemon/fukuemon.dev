@@ -12,7 +12,11 @@ const config: StorybookConfig = {
     "storybook-addon-pseudo-states",
   ],
   framework: "@storybook/react-vite",
-  staticDirs: [{ from: "../.screens-panel", to: "/screens-panel" }],
+  // constraint: 生成先の index.html（3 ペインのビューアー）は原典の行を持つので、仕様パネルが読む panel.json と画像だけを配る
+  staticDirs: [
+    { from: "../.screens-panel/panel.json", to: "/screens-panel/panel.json" },
+    { from: "../.screens-panel/snapshots", to: "/screens-panel/snapshots" },
+  ],
   features: {
     // Show code の source を、描画のたびに作らずビルドのときに作る。Docs の最初の描画の途中でテーマを切り替えると、
     // 描画のたびに作る source が消え、Show code が story の定義（args）を出すためである
