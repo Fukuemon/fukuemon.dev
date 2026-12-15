@@ -115,4 +115,4 @@ DB を消去し初期のデータを入れ直す確定ボタンである。
 
 ## 未確認事項
 
-- このダイアログ本体と要素 ID `playground-code-db-reset-dialog` は旧仕様書から引き継いだコード側未実装の先行仕様である（追跡: `#351` 等の後続実装）。確定とやめるの `playground-code-db-reset-dialog-submit` と `playground-code-db-reset-dialog-cancel` も未実装である。
+- このダイアログ本体と要素 ID `playground-code-db-reset-dialog` は旧仕様書から引き継いだコード側未実装の先行仕様である（判断者: オーナー、期限目安: `#395`）。確定とやめるの `playground-code-db-reset-dialog-submit` と `playground-code-db-reset-dialog-cancel` も未実装である。

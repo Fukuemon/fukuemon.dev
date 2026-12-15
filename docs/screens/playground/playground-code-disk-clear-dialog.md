@@ -115,4 +115,4 @@ viewports: [desktop, mobile]
 
 ## 未確認事項
 
-- このダイアログ本体と要素 ID `playground-code-disk-clear-dialog` は旧仕様書から引き継いだコード側未実装の先行仕様である（追跡: `#351`）。確定とやめるの `playground-code-disk-clear-dialog-submit` と `playground-code-disk-clear-dialog-cancel` も未実装である。
+- このダイアログ本体と要素 ID `playground-code-disk-clear-dialog` は旧仕様書から引き継いだコード側未実装の先行仕様である（判断者: オーナー、期限目安: `#351`）。確定とやめるの `playground-code-disk-clear-dialog-submit` と `playground-code-disk-clear-dialog-cancel` も未実装である。
