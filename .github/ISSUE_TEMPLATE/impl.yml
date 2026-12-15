@@ -1,20 +1,18 @@
 name: 実装のタスク
-description: 要求を分解した、コードを変えるタスクを起票する。親の要求の sub-issue にする
+description: コードを変えるタスクを起票する。要求を分解したタスクは、親の要求の sub-issue にする
 labels: [type:impl]
 body:
   - type: input
     id: parent
     attributes:
       label: 親の要求
-      description: 分解した元の要求の issue 番号
+      description: 分解した元の要求の Issue の番号。親の要求を持たないタスクでは空にする
       placeholder: "#12"
-    validations:
-      required: true
   - type: textarea
     id: background
     attributes:
       label: 背景
-      description: なぜこのタスクが要るか。親の要求のどの部分を担い、何ができるようになるか
+      description: なぜこのタスクが要るか。何ができるようになるか。親の要求を持つタスクは、親のどの部分を担うかも書く
     validations:
       required: true
   - type: textarea
@@ -49,7 +47,7 @@ body:
     id: verification
     attributes:
       label: 検証の観点
-      description: マージの前に確認する動作を、条件と期待結果の表で書く。pull request の「検証とエビデンス」の表の同じ列に写す。動作を確認しないタスクでは空にする
+      description: マージの前に確認する動作を、条件と期待結果の表で書く。pull request の「検証とエビデンス」の表の同じ列に転記する。動作を確認しないタスクでは空にする
       placeholder: |
         | # | 条件（WHEN / IF） | 期待結果（SHALL） |
         | --- | --- | --- |

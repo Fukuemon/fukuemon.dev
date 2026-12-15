@@ -1,20 +1,18 @@
 name: 設計のタスク
-description: 要求を分解した、設計を決めて Design Doc、ADR、spec に書くタスクを起票する。親の要求の sub-issue にする
+description: 設計を決めて Design Doc、ADR、spec に書くタスクを起票する。要求を分解したタスクは、親の要求の sub-issue にする
 labels: [type:design]
 body:
   - type: input
     id: parent
     attributes:
       label: 親の要求
-      description: 分解した元の要求の issue 番号
+      description: 分解した元の要求の Issue の番号。親の要求を持たないタスクでは空にする
       placeholder: "#12"
-    validations:
-      required: true
   - type: textarea
     id: background
     attributes:
       label: 背景
-      description: なぜこのタスクが要るか。親の要求のどの部分を担い、何ができるようになるか
+      description: なぜこのタスクが要るか。何ができるようになるか。親の要求を持つタスクは、親のどの部分を担うかも書く
     validations:
       required: true
   - type: textarea
