@@ -2,7 +2,7 @@ import type { BootFailureReason, NodeRuntime, Store } from "@fukuemon/node-runti
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type ActionDispatch, createContext, use, useSyncExternalStore } from "react";
 
-import type { EditorStates } from "../shared/code-editor/editor-states";
+import type { EditorStates } from "../../shared/code-editor/editor-states";
 import type { Selection, SelectionAction } from "./selection";
 import type { LogTerminal } from "./log-terminal";
 import type { NodeProject, NodeSession, RuntimeResult, Startup } from "./session";

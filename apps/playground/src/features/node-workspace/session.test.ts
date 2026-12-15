@@ -10,10 +10,10 @@ import {
 } from "@fukuemon/node-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nodeDefaultProject } from "../data/project/defaults";
-import type { ProjectLoad } from "../data/project/project";
-import { nodeHttpSample, reactViteSample } from "../data/samples/samples";
-import type { Workspace, WorkspaceLoad } from "../data/persistence/workspace";
+import { nodeDefaultProject } from "../../data/project/defaults";
+import type { ProjectLoad } from "../../data/project/project";
+import { nodeHttpSample, reactViteSample } from "../../data/samples/samples";
+import type { Workspace, WorkspaceLoad } from "../../data/persistence/workspace";
 import {
   type NodeProject,
   type NodeSession,
@@ -25,7 +25,7 @@ import {
   createNodeSessionOpener,
 } from "./session";
 import { type InstallWarning, createInstallWarning } from "./install-warning";
-import type { EditorDocument } from "../shared/code-editor/CodeEditor";
+import type { EditorDocument } from "../../shared/code-editor/CodeEditor";
 import { syncFile } from "./file-sync";
 import type { NodeRecord } from "./record-saver";
 import { SQL_PANE_QUERY } from "./messages";

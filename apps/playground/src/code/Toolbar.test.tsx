@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { nodeDefaultProject } from "../data/project/defaults";
 import { nodeHttpSample } from "../data/samples/samples";
 import { RESET_DIALOG_TEST_IDS, SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
-import type { NodeSession, ReloadNotice, Startup } from "./session";
+import type { NodeSession, ReloadNotice, Startup } from "../features/node-workspace/session";
 import { createStore } from "../shared/store/store";
 import { Toolbar } from "./Toolbar";
 

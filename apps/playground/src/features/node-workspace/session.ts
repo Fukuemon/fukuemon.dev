@@ -12,17 +12,18 @@ import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridg
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
-import type { LoadFailed, ProjectLoad } from "../data/project/project";
-import { type Sample, storageScopeOf } from "../data/samples/samples";
+import type { LoadFailed, ProjectLoad } from "../../data/project/project";
+import { type Sample, storageScopeOf } from "../../data/samples/samples";
 import {
   type Workspace,
   type WorkspaceLoad,
   createWorkspace,
   workspaceKey,
-} from "../data/persistence/workspace";
+} from "../../data/persistence/workspace";
 import { type InstallWarning, createInstallWarning } from "./install-warning";
 import { type LogTerminal, createLogTerminal } from "./log-terminal";
-import { SQL_PANE_QUERY, projectName } from "./messages";
+import { projectName } from "../../code/messages";
+import { SQL_PANE_QUERY } from "./messages";
 import {
   type NodeRecord,
   type SaveRead,
@@ -32,7 +33,7 @@ import {
 } from "./record-saver";
 import { watchReloadMark } from "./reload-mark";
 import { RESTART_READ, SAVE_READ, isExcludedFromSave, filesForRestart } from "./save-rules";
-import { createStore } from "../shared/store/store";
+import { createStore } from "../../shared/store/store";
 
 export type NodeProject = Extract<ProjectLoad<"node">, { kind: "opened" }>["project"];
 

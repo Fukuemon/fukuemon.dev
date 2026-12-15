@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { nodeDefaultProject } from "../data/project/defaults";
-import type { NodeSession, Startup } from "./session";
+import type { NodeSession, Startup } from "../features/node-workspace/session";
 import { createStore } from "../shared/store/store";
 import { Toolbar } from "./Toolbar";
 

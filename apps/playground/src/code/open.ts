@@ -6,7 +6,8 @@ import {
 } from "../data/project/project";
 import { type Sample, nodeHttpSample, postgresqlSample } from "../data/samples/samples";
 import { createWorkspace } from "../data/persistence/workspace";
-import { SQL_PANE_QUERY, projectName } from "./messages";
+import { projectName } from "./messages";
+import { SQL_PANE_QUERY } from "../features/node-workspace/messages";
 import {
   type Panes,
   type RuntimeSelection,
@@ -14,7 +15,11 @@ import {
   parseRuntimes,
   usesNode,
 } from "../domain/runtime/runtimes";
-import { type NodeSession, createNodeSessionOpener, databaseStorageName } from "./session";
+import {
+  type NodeSession,
+  createNodeSessionOpener,
+  databaseStorageName,
+} from "../features/node-workspace/session";
 import {
   type SqlSession,
   createSessionOpener,
