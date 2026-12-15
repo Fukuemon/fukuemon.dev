@@ -70,8 +70,10 @@ Bun と Biome は使わない。ツールを足すときは同梱ツールとの
   - `vite-plus` 更新時は `packages/ui/package.json` の `vitest` も同梱バージョンに合わせる。
 - `mise.toml` の Go を上げるときは `$(go env GOROOT)/lib/wasm/wasm_exec.js` を `packages/go-runtime/src/worker/vendor/` へコピーする。
   - その後 `@fukuemon/go-runtime` のビルドが通ることを確認する。
-- それ以外のパッケージとツールを更新するときは、`pnpm run check` と `pnpm run test:e2e` が通ることを確認する。
-  - 変更する領域に既存の点検コマンドがあれば、それも実行する。Terraform と provider なら `pnpm run infra:check` を実行する。点検コマンドの一覧は [共有設定とチェックの規約](conventions/checks.md) にある。
+- 上の 2 項目以外のパッケージとツールを更新するときは、`pnpm run check` と `pnpm run test:e2e` が通ることを確認する。
+  - 変更する領域に既存の点検コマンドがあれば、それも実行する。
+    - Terraform と provider なら `pnpm run infra:check` を実行する。
+  - 点検コマンドの一覧は [共有設定とチェックの規約](conventions/checks.md) にある。
 
 ## Scaffolding
 

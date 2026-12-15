@@ -66,13 +66,13 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 - アクセス解析が要るときは Cloudflare Web Analytics を使い、自前のログ収集エンドポイントを作らない。
 - 外部監視サービスは使わない。
-  - 動的な API を足すときに、外部監視サービスを入れるかを見直す。
+  - 動的な API を足すときは、外部監視サービスを入れるかを見直す。
 
 正常かどうかは、次の観測点で判断する。
 
 - `fukuemon.dev`、`play.fukuemon.dev`、`docs.fukuemon.dev` が HTTP 200 を返す。
-- 3 つのサイトの主な表示が成り立つ。
-- deploy workflow（`deploy.yml`、`deploy-playground.yml`、`deploy-docs.yml`）が成功している。
+- 3 つのサイトの主なページが表示される。
+- 直近の deploy workflow（`deploy.yml`、`deploy-playground.yml`、`deploy-docs.yml`）が成功している。
 
 ## Rollback
 
@@ -81,8 +81,8 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 Worker の deploy は、次の 2 段で戻す。
 
-1. 緊急時は、対象の app のディレクトリで `wrangler rollback` を実行し、前の version へ戻す。
+1. 緊急時は、対象のアプリのディレクトリ（`apps/web`、`apps/playground`、`apps/docs-site`）で `wrangler rollback` を実行し、直前のバージョンへ戻す。
 2. 恒久対応として、原因のコミットを `git revert` で取り消し、deploy workflow で配信し直す。
-   - 次に Check workflow が `develop` で成功すると、deploy workflow が `develop` の内容を配信し直す。`git revert` を入れる前にこの配信が起きると、`wrangler rollback` で戻した状態が上書きされる。
+   - `git revert` を入れる前に Check workflow が `develop` で成功すると、deploy workflow が `develop` の内容を配信し直し、`wrangler rollback` で戻した状態が上書きされる。
 
 状態を変える変更（データベースの移行、アセットの削除など）は、後方互換を保つ 2 段の移行で行い、適用の前にバックアップを取る。
