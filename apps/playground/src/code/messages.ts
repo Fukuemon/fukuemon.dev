@@ -67,21 +67,21 @@ export const SQL_ONLY_RESET_MESSAGE =
 /** 「初期の状態に戻す」の確認の testid。コードを動かす画面と、SQL のパネルだけの画面で同じにする。 */
 export const RESET_DIALOG_TEST_IDS = {
   dialog: "playground-code-reset-dialog",
-  confirm: "playground-code-reset-confirm",
-  cancel: "playground-code-dialog-cancel",
+  confirm: "playground-code-reset-dialog-submit",
+  cancel: "playground-code-reset-dialog-cancel",
 };
 
-/** ファイルの一覧の、移す先を選ぶダイアログの testid。やめるのボタンは、ほかの確認と同じにする。 */
+/** ファイルの一覧の、移す先を選ぶダイアログの testid。 */
 export const MOVE_DIALOG_TEST_IDS = {
-  moveDialog: "playground-code-move-dialog",
-  moveConfirm: "playground-code-move-confirm",
-  moveCancel: RESET_DIALOG_TEST_IDS.cancel,
+  moveDialog: "playground-code-file-move-dialog",
+  moveConfirm: "playground-code-file-move-dialog-submit",
+  moveCancel: "playground-code-file-move-dialog-cancel",
 };
 
 export const SAMPLE_SWITCH_DIALOG_TEST_IDS = {
-  dialog: "playground-sample-switch-dialog",
-  confirm: "playground-sample-switch-confirm",
-  cancel: RESET_DIALOG_TEST_IDS.cancel,
+  dialog: "playground-code-sample-switch-dialog",
+  confirm: "playground-code-sample-switch-dialog-submit",
+  cancel: "playground-code-sample-switch-dialog-cancel",
 };
 
 // 2 つの待ちは続けて起きるので、文を替えない。替えると、スクリーンリーダーが 2 回読み上げる（packages/ui/design/components.md の PageLoading）

@@ -13,6 +13,7 @@ const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
       class="inline-flex min-h-11 items-center text-text focus-visible:focus-ring"
       href="/"
       data-site-logo
+      data-testid="site-header-logo"
       aria-label="Fukuemon"
       aria-current={ariaCurrent(pathname, "/")}
     >
@@ -21,11 +22,12 @@ const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
     <nav aria-label="サイトの中の移動">
       <ul class="hidden gap-6 md:flex">
         {
-          SITE_NAV.map(({ label, href }) => (
+          SITE_NAV.map(({ id, label, href }) => (
             <li>
               <a
                 class="brush-hover brush-current inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-text focus-visible:focus-ring"
                 href={href}
+                data-testid={`site-header-nav-${id}`}
                 aria-current={ariaCurrent(pathname, href)}
               >
                 {label}
@@ -38,7 +40,7 @@ const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
         <summary
           class="flex size-11 cursor-pointer list-none items-center justify-center rounded-control text-text hover:bg-surface-subtle focus-visible:focus-ring [&::-webkit-details-marker]:hidden"
           aria-label="メニュー"
-          data-testid="site-menu-button"
+          data-testid="site-header-menu"
         >
           <svg
             aria-hidden="true"
@@ -57,11 +59,12 @@ const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
           class="absolute top-full right-0 z-10 mt-1 min-w-48 rounded-control border border-border-field bg-surface-raised py-1 shadow-raised"
         >
           {
-            SITE_NAV.map(({ label, href }) => (
+            SITE_NAV.map(({ id, label, href }) => (
               <li>
                 <a
                   class="flex min-h-11 items-center px-4 whitespace-nowrap text-text hover:bg-surface-raised-subtle focus-visible:focus-ring"
                   href={href}
+                  data-testid={`site-header-drawer-${id}`}
                   aria-current={ariaCurrent(pathname, href)}
                 >
                   {label}

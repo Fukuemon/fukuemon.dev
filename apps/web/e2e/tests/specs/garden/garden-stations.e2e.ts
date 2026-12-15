@@ -47,7 +47,7 @@ const openGarden = async (page: Page, { paused = false } = {}) => {
 /** 文のセクションの id。apps/web の layout.ts の STATIONS と同じ順にする */
 const CARD_IDS = ["profile", "career", "portfolio"] as const;
 
-const card = (page: Page, id: string) => page.getByTestId(`garden-card-${id}`);
+const card = (page: Page, id: string) => page.getByTestId(`top-garden-${id}`);
 
 /** 庭の中のボタンのうち、いちばん上のボタンの上端の y */
 const navTop = async (page: Page) =>
@@ -77,10 +77,13 @@ test.describe("トップの庭", () => {
       page,
     }) => {
       await openGarden(page);
-      await page.getByTestId("garden-station-1").click();
+      await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
-      await expect(page.getByTestId("garden-station-1")).toHaveAttribute("aria-current", "true");
-      await expect(page.getByTestId("garden-live")).toHaveText("経歴");
+      await expect(page.getByTestId("top-garden-station-1")).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+      await expect(page.getByTestId("top-garden-live")).toHaveText("経歴");
     });
 
     test("右の矢印キーを押した場合、次の文へ移ること", async ({ page }) => {
@@ -101,23 +104,26 @@ test.describe("トップの庭", () => {
       page,
     }) => {
       await openGarden(page, { paused: true });
-      await page.getByTestId("garden-title").focus();
+      await page.getByTestId("top-garden-title").focus();
       await page.keyboard.press("ArrowRight");
       await expectAt(page, "career");
-      await expect(page.getByTestId("garden-station-1")).toBeFocused();
+      await expect(page.getByTestId("top-garden-station-1")).toBeFocused();
     });
 
     test("表示の設定で庭の表示をオフにした場合、ふつうのページが出て、フォーカスが設定に残り、セクションにインラインのスタイルが残らないこと", async ({
       page,
     }) => {
       await openGarden(page);
-      await page.getByTestId("garden-station-1").click();
-      await page.getByTestId("site-settings-open").click();
-      await page.getByTestId("setting-garden").click();
-      await expect(page.getByTestId("garden-stage")).toBeHidden();
-      await expect(page.getByTestId("garden-nav")).toBeHidden();
-      await expect(page.getByTestId("setting-garden")).toBeFocused();
-      await expect(page.getByTestId("setting-garden")).toHaveAttribute("aria-checked", "false");
+      await page.getByTestId("top-garden-station-1").click();
+      await page.getByTestId("top-garden-settings-open").click();
+      await page.getByTestId("site-settings-dialog-garden").click();
+      await expect(page.getByTestId("top-garden-stage")).toBeHidden();
+      await expect(page.getByTestId("top-garden-stations")).toBeHidden();
+      await expect(page.getByTestId("site-settings-dialog-garden")).toBeFocused();
+      await expect(page.getByTestId("site-settings-dialog-garden")).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
       await expect(mainCards(page)).toHaveCount(3);
       await expect(styledCards(page)).toHaveCount(0);
       await expect(currentCards(page)).toHaveCount(0);
@@ -130,7 +136,7 @@ test.describe("トップの庭", () => {
       page,
     }) => {
       await openGarden(page, { paused: true });
-      await page.getByTestId("garden-station-1").click();
+      await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
       const before = (await card(page, "career").boundingBox())!.y;
       const scrolled = await cardsLayer(page).evaluate((el) => {
@@ -153,7 +159,7 @@ test.describe("トップの庭", () => {
       page,
     }) => {
       await openGarden(page, { paused: true });
-      await page.getByTestId("garden-station-1").click();
+      await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
       const closed = (await card(page, "career").boundingBox())!.height;
       await careerSummaries(page).first().click();
@@ -171,7 +177,7 @@ test.describe("トップの庭", () => {
     }) => {
       await openGarden(page, { paused: true });
       for (const [i, id] of CARD_IDS.entries()) {
-        await page.getByTestId(`garden-station-${i}`).click();
+        await page.getByTestId(`top-garden-station-${i}`).click();
         await expectAt(page, id);
         const paper = (await card(page, id).boundingBox())!;
         expect(paper.x).toBeGreaterThanOrEqual(0);
@@ -185,7 +191,7 @@ test.describe("トップの庭", () => {
       page,
     }) => {
       await openGarden(page, { paused: true });
-      await page.getByTestId("garden-station-1").click();
+      await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
       await expect(careerSummaries(page)).toHaveCount(4);
       const rows = [];
@@ -255,7 +261,7 @@ test.describe("トップの庭", () => {
         width: box.width + 240,
         height: 140,
       };
-      const widened = await canvasPng(page.getByTestId("garden-canvas"), clip);
+      const widened = await canvasPng(page.getByTestId("top-garden-scene"), clip);
       const fresh = await browser.newPage({
         viewport: { width: 1000, height: 700 },
         colorScheme: "light",
@@ -264,7 +270,7 @@ test.describe("トップの庭", () => {
         await keepWebglFrame(fresh);
         await openGarden(fresh, { paused: true });
         await expectAt(fresh, "profile");
-        const opened = await canvasPng(fresh.getByTestId("garden-canvas"), clip);
+        const opened = await canvasPng(fresh.getByTestId("top-garden-scene"), clip);
         const blank = [await isSingleColor(page, widened), await isSingleColor(page, opened)];
         expect(blank).toStrictEqual([false, false]);
         expect(await meanDiff(page, widened, opened)).toBeLessThan(3);
@@ -318,13 +324,13 @@ test.describe("トップの庭", () => {
           return { left: b.left, right: b.right, width: b.width, height: b.height };
         }),
       );
-      const activities = await page.getByTestId("profile-activity-link").evaluateAll((els) =>
+      const activities = await page.getByTestId(/^top-garden-activity-\d+$/).evaluateAll((els) =>
         els.map((el) => {
           const b = el.getBoundingClientRect();
           return { top: b.top, bottom: b.bottom, height: b.height };
         }),
       );
-      await page.getByTestId("garden-station-1").click();
+      await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
       // 開いた行は和紙が伸びてカメラが引くので、閉じたときと開いたときの両方の高さを測る
       const summaries: number[] = [];
@@ -373,11 +379,11 @@ test.describe("トップの庭", () => {
       };
       const small: string[] = [];
       for (const [i, id] of CARD_IDS.entries()) {
-        await page.getByTestId(`garden-station-${i}`).click();
+        await page.getByTestId(`top-garden-station-${i}`).click();
         await expectAt(page, id);
         if ((await shown(id)) < 14) small.push(id);
       }
-      await page.getByTestId("garden-station-1").click();
+      await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
       for (let i = 0; i < 4; i++) {
         const summary = careerSummaries(page).nth(i);
@@ -421,7 +427,7 @@ test.describe("トップの庭", () => {
       await openGarden(page, { paused: true });
       const overlap: Record<string, boolean> = {};
       for (const [i, id] of CARD_IDS.entries()) {
-        await page.getByTestId(`garden-station-${i}`).click();
+        await page.getByTestId(`top-garden-station-${i}`).click();
         await expectAt(page, id);
         const tops = await stations(page).evaluateAll((els) =>
           els.map((el) => el.getBoundingClientRect().top),
@@ -446,7 +452,7 @@ test.describe("トップの庭", () => {
     }) => {
       await openGarden(page);
       const title = await page
-        .getByTestId("garden-title")
+        .getByTestId("top-garden-title")
         .evaluate((el) => getComputedStyle(el).color);
       const links = await profileLinks(page).evaluateAll((els) =>
         els.map((el) => getComputedStyle(el).color),
@@ -460,7 +466,7 @@ test.describe("トップの庭", () => {
 
   /** ふつうのページに戻ったかを、庭の要素が見えるか、main の中のセクションの数、インラインのスタイルが残るセクションの数で返す */
   const plainPage = async (page: Page) => ({
-    stage: await page.getByTestId("garden-stage").isVisible(),
+    stage: await page.getByTestId("top-garden-stage").isVisible(),
     cards: await mainCards(page).count(),
     styled: await styledCards(page).count(),
   });
@@ -501,7 +507,7 @@ test.describe("トップの庭", () => {
       page,
     }) => {
       await openGarden(page, { paused: true });
-      await page.getByTestId("garden-station-1").click();
+      await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
       await page.evaluate(() => {
         Object.defineProperty(HTMLElement.prototype, "offsetHeight", {

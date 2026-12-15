@@ -59,11 +59,11 @@ describe("SampleMenu", () => {
     );
     const openDialog = () => {
       const trigger = container.querySelector<HTMLButtonElement>(
-        "[data-testid=playground-sample-menu]",
+        "[data-testid=playground-code-sample-menu]",
       );
       act(() => trigger?.click());
       const item = document.querySelector<HTMLButtonElement>(
-        "[data-testid=playground-sample-menu-hono]",
+        "[data-testid=playground-code-sample-item-hono]",
       );
       act(() => item?.click());
     };

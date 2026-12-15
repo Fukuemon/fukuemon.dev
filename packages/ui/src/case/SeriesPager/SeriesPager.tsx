@@ -16,6 +16,8 @@ export type SeriesPagerProps = {
   prev?: SeriesPagerLink;
   /** 次の記事。無ければ次の側を描かない。 */
   next?: SeriesPagerLink;
+  /** ナビゲーション全体、位置表示、前の記事、次の記事の `data-testid`。 */
+  testIds?: { root?: string; progress?: string; prev?: string; next?: string };
 };
 
 const linkClassName =
@@ -25,17 +27,21 @@ const linkClassName =
  * シリーズの中の位置と、前と次の記事へのリンク。hover で、記事の題の下に 2px の罫を行ごとに引く。罫は題の下線に重なるので、下線が太くなる形に見える。
  * 広い画面では前を左、次を右に並べ、前が無くても次は右に置く。
  */
-export function SeriesPager({ series, position, total, prev, next }: SeriesPagerProps) {
+export function SeriesPager({ series, position, total, prev, next, testIds }: SeriesPagerProps) {
   return (
-    <nav aria-label={`シリーズ ${series}`} className="flex flex-col gap-4">
-      <p className="text-caption text-text-secondary">
+    <nav
+      aria-label={`シリーズ ${series}`}
+      className="flex flex-col gap-4"
+      data-testid={testIds?.root}
+    >
+      <p className="text-caption text-text-secondary" data-testid={testIds?.progress}>
         シリーズ「{series}」 <span aria-hidden="true">{`${position} / ${total}`}</span>
         <span className="sr-only">{`${total} 本のうち ${position} 本目`}</span>
       </p>
       {(prev || next) && (
         <div className="grid gap-4 md:grid-cols-2">
           {prev && (
-            <a className={linkClassName} href={prev.href} rel="prev">
+            <a className={linkClassName} data-testid={testIds?.prev} href={prev.href} rel="prev">
               <span className="text-caption text-text-secondary">前の記事</span>
               <span className="text-body-dense text-link underline underline-offset-4">
                 <span className="link-rule">{prev.title}</span>
@@ -45,6 +51,7 @@ export function SeriesPager({ series, position, total, prev, next }: SeriesPager
           {next && (
             <a
               className={clsx(linkClassName, "text-right md:col-start-2")}
+              data-testid={testIds?.next}
               href={next.href}
               rel="next"
             >

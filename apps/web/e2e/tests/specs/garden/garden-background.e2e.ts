@@ -94,7 +94,7 @@ test.describe("薄墨の背景の絵", () => {
     const responses = inkResponses(page);
     await seenBefore(page);
     await page.goto("/");
-    await expect(page.getByTestId("garden-stage")).toBeVisible();
+    await expect(page.getByTestId("top-garden-stage")).toBeVisible();
     await page.waitForLoadState("load");
     await expect(background(page)).toBeHidden();
     expect(responses).toStrictEqual([]);

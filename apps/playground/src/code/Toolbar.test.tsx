@@ -75,7 +75,7 @@ describe("Toolbar", () => {
       <Toolbar embedded={false} narrow={false} session={fakeSession()} />,
     );
     expect(testIds(markup)).toStrictEqual([
-      "playground-code-back-link",
+      "playground-code-header-list",
       "playground-code-save-status",
       "playground-code-help",
       "playground-code-run",
@@ -94,7 +94,7 @@ describe("Toolbar", () => {
       <Toolbar embedded={false} narrow session={fakeSession({ withSample: true })} />,
     );
     expect(testIds(markup)).toStrictEqual([
-      "playground-sample-menu",
+      "playground-code-sample-menu",
       "playground-code-save-status",
       "playground-code-run",
       "playground-code-menu",
@@ -106,7 +106,7 @@ describe("Toolbar", () => {
     const markup = renderToStaticMarkup(
       <Toolbar embedded narrow={false} session={fakeSession({ withSample: true })} />,
     );
-    expect(testIds(markup)).not.toContain("playground-sample-menu");
+    expect(testIds(markup)).not.toContain("playground-code-sample-menu");
   });
 
   it.each([

@@ -29,7 +29,7 @@ const openGarden = async (
 /** 舞う物が動けば変わる、canvas の 2 枚の絵の差。SwiftShader は同じ場面から同じ画素を描くので、止まっていれば 0 になる */
 const diffAfterFrames = async (page: Page): Promise<number> => {
   // constraint: SwiftShader の chromium では、要素のスクリーンショットの canvas の部分が場面の背景の色だけになることがあるため、canvas から読む(2026-11-29 に CI の job 141201064939 の trace で確認)
-  const canvas = page.getByTestId("garden-canvas");
+  const canvas = page.getByTestId("top-garden-scene");
   const before = await canvasPng(canvas);
   await waitForPresentedFrames(page, 10);
   return meanDiff(page, before, await canvasPng(canvas));
@@ -40,8 +40,8 @@ const diffAfterFrames = async (page: Page): Promise<number> => {
  * このファイルのテストでは、ポインタを動かさない。動かすと、アニメーションがオンの間、カメラがポインタの位置へ寄り、舞う物が止まっていても庭の絵が変わる。
  */
 const toggleMotion = async (page: Page, to: "on" | "off"): Promise<void> => {
-  await page.getByTestId("site-settings-open").press("Enter");
-  await page.getByTestId("setting-motion").press("Space");
+  await page.getByTestId("top-garden-settings-open").press("Enter");
+  await page.getByTestId("site-settings-dialog-motion").press("Space");
   await expect(htmlElement(page)).toHaveAttribute("data-motion", to);
   await page.keyboard.press("Escape");
   await waitForPresentedFrames(page, 3);

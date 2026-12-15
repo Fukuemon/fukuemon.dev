@@ -51,10 +51,10 @@ export function SampleMenu({
             if (needsConfirm) setTarget(item);
             else go(item);
           },
-          testId: `playground-sample-menu-${item.id}`,
+          testId: `playground-code-sample-item-${item.id}`,
         }))}
         label="サンプルを切り替える"
-        testId="playground-sample-menu"
+        testId="playground-code-sample-menu"
       />
       <ConfirmDialog
         confirmLabel="切り替える"

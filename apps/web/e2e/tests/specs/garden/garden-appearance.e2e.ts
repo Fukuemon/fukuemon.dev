@@ -27,7 +27,7 @@ test.describe("トップの庭", () => {
           await page.goto("/");
           await waitForGardenCanvasWidth(page, 1440);
           await waitForPresentedFrames(page);
-          await expect(page.getByTestId("garden-stage")).toHaveScreenshot(
+          await expect(page.getByTestId("top-garden-stage")).toHaveScreenshot(
             `garden-${season}-${time}.png`,
             { maxDiffPixelRatio: 0.01 },
           );

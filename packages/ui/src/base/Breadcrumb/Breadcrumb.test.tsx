@@ -44,4 +44,21 @@ describe("Breadcrumb", () => {
     await userEvent.hover(target);
     await expect.poll(() => brush().clipPath).toBe("inset(0px)");
   });
+
+  it("testId を渡すと、パンくず全体と各項目の要素に data-testid を付ける", () => {
+    render(
+      <Default
+        items={[
+          { label: "記事", href: "/articles", testId: "breadcrumb-articles" },
+          { label: "OAuth を手で追う", href: "/series/oauth", testId: "breadcrumb-current" },
+        ]}
+        testId="breadcrumb-root"
+      />,
+    );
+    expect(screen.getByTestId("breadcrumb-root")).toBe(
+      screen.getByRole("navigation", { name: "パンくずリスト" }),
+    );
+    expect(screen.getByTestId("breadcrumb-articles")).toHaveAttribute("href", "/articles");
+    expect(screen.getByTestId("breadcrumb-current")).toHaveAttribute("aria-current", "page");
+  });
 });

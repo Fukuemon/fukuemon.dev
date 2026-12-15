@@ -53,7 +53,7 @@ function transform(
   replaceFences(tree, PLAYGROUND_LANG, (source) => {
     const embed = resolveEmbed(file, source.trim(), embeds, read);
     embeds.push(embed);
-    return embedElement(embed.project.tool, embedUrl(origin, embed.project, embed.id));
+    return embedElement(embed.project.tool, embedUrl(origin, embed.project, embed.id), embed.name);
   });
   if (embeds.length > 0) assertIsolatable(tree, file.path);
 }
@@ -76,7 +76,7 @@ function resolveEmbed(
   return { name, project: read(projectDir(file.path, name)), id: embedId(contentId, name) };
 }
 
-function embedElement(tool: PlaygroundTool, src: string): Element {
+function embedElement(tool: PlaygroundTool, src: string, name: string): Element {
   const title = TOOL_NAME[tool];
   return {
     type: "element",
@@ -87,12 +87,17 @@ function embedElement(tool: PlaygroundTool, src: string): Element {
       dataPlaygroundTool: tool,
       dataPlaygroundSrc: src,
       dataPlaygroundTitle: title,
+      dataTestid: `article-detail-embed-${name}`,
     },
     children: [
       {
         type: "element",
         tagName: "button",
-        properties: { type: "button", className: [...OPEN_BUTTON_CLASS, "playground-embed-open"] },
+        properties: {
+          type: "button",
+          className: [...OPEN_BUTTON_CLASS, "playground-embed-open"],
+          dataTestid: `article-detail-playground-open-${name}`,
+        },
         children: [{ type: "text", value: `${title}を開きます` }],
       },
     ],

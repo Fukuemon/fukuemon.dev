@@ -40,7 +40,7 @@ verified_commit: unverified
 - 実行環境ごとの型、store、記録の形。上の 5 つの package が持つ。
 - AI のエージェントからの操作の名前、許可、確認、記録。[AI からの操作の Design Doc](../../docs/design/features/ai-operations/DesignDoc.md) が持つ。
 - キャンバスとスライドのエディタの中の構成。ディレクトリを並べる位置だけを書く。
-- 画面の配置と見た目。[画面仕様書](../../docs/screens/playground-code_コードの実行環境/index.md)と [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) が持つ。
+- 画面の配置と見た目。[画面仕様書](../../docs/screens/playground/playground-code.md)と [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) が持つ。
 
 ## Structure and Flow
 
@@ -260,7 +260,7 @@ sequenceDiagram
 ```
 
 - `bootNodeRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/code/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
-- 起動に失敗したときは、ファイルのツリーとエディタに初期ファイルを読み取り専用で出し、端末、プレビュー、コンソール、SQL のペインと HTTP の一覧に、理由と対応するブラウザ（デスクトップの Chrome か Edge の最新版）を出す。
+- 起動に失敗したときは、ファイルのツリーとエディタに初期ファイルを読み取り専用で出す。端末、プレビュー、コンソール、ネットワーク、SQL、ER 図のペインには、理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）を出す。
 - シェル、`npm install`、起動のコマンドは別々のプロセスで起動し、出力を出た順に 1 つのログの端末に並べる。ログの端末の入力は、シェルに送る。
   - 1 つの端末に出すので、画面を消す出力（`vite` や `tsc --watch` の画面の消去）は、ほかのプロセスの出力も消す。デフォルトのプロジェクトと記事のプロジェクトの起動のコマンドは、画面を消さない。
   - 訪問者がシェルを終了したときは、同じ実行環境でシェルを起動し直し、最後の行で入力を続けられるようにする。

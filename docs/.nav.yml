@@ -32,7 +32,12 @@ nav:
       - カタログ: /catalog/
   - 画面仕様書:
       - 規約: screens/rules.md
-      - コードの実行環境: screens/playground-code_コードの実行環境/index.md
-      - コードの実行環境の API との対応: screens/playground-code_コードの実行環境/api.md
+      - プレイグラウンド:
+          - コードの実行環境: screens/playground/playground-code.md
+          - 初期の状態に戻す確認: screens/playground/playground-code-reset-dialog.md
+          - DB を初期の状態に戻す確認: screens/playground/playground-code-db-reset-dialog.md
+          - 持続ディスクを消す確認: screens/playground/playground-code-disk-clear-dialog.md
+          - サンプルの切り替えの確認: screens/playground/playground-code-sample-switch-dialog.md
+          - 移す先を選ぶダイアログ: screens/playground/playground-code-file-move-dialog.md
   - ADR: adr
   - "*"

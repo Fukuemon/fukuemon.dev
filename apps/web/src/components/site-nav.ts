@@ -1,6 +1,6 @@
 export const SITE_NAV = [
-  { label: "記事", href: "/articles" },
-  { label: "プレイグラウンド", href: "/playground" },
+  { id: "articles", label: "記事", href: "/articles" },
+  { id: "playground", label: "プレイグラウンド", href: "/playground" },
 ] as const;
 
 /**
