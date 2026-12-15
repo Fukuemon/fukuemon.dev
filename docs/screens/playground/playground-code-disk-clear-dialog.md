@@ -57,6 +57,8 @@ viewports: [desktop, mobile]
 
 - 確認中に Escape キーを押したとき、または背景を押したとき、何も変えずにダイアログを閉じる。
   - ダイアログを閉じる
+- 確認中に Dialog 標準の「閉じる」ボタン（`aria-label="閉じる"`、`data-testid` なし）を押したとき、何も変えずにダイアログを閉じて元の画面へ戻る。
+  - ダイアログを閉じる
 
 ### ダイアログ見出し
 
@@ -110,3 +112,7 @@ viewports: [desktop, mobile]
   - 状態 `clearing` を表示する
 - 消去が終わったとき、ダイアログを閉じてターミナルの表示へ戻る。
   - ダイアログを閉じる
+
+## 未確認事項
+
+- このダイアログ本体と要素 ID `playground-code-disk-clear-dialog` は旧仕様書から引き継いだコード側未実装の先行仕様である（追跡: `#351`）。確定とやめるの `playground-code-disk-clear-dialog-submit` と `playground-code-disk-clear-dialog-cancel` も未実装である。

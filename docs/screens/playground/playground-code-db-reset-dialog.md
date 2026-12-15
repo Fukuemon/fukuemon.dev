@@ -57,6 +57,8 @@ viewports: [desktop, mobile]
 
 - 確認中に Escape キーを押したとき、または背景を押したとき、何も変えずにダイアログを閉じる。
   - ダイアログを閉じる
+- 確認中に Dialog 標準の「閉じる」ボタン（`aria-label="閉じる"`、`data-testid` なし）を押したとき、何も変えずにダイアログを閉じて元の画面へ戻る。
+  - ダイアログを閉じる
 
 ### ダイアログ見出し
 
@@ -110,3 +112,7 @@ DB を消去し初期のデータを入れ直す確定ボタンである。
   - 状態 `resetting` を表示する
 - 初期化が終わったとき、ダイアログを閉じて SQL パネルの表示を更新する。
   - ダイアログを閉じる
+
+## 未確認事項
+
+- このダイアログ本体と要素 ID `playground-code-db-reset-dialog` は旧仕様書から引き継いだコード側未実装の先行仕様である（追跡: `#351` 等の後続実装）。確定とやめるの `playground-code-db-reset-dialog-submit` と `playground-code-db-reset-dialog-cancel` も未実装である。
