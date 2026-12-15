@@ -29,7 +29,8 @@ import {
 import { INSTALL_FAILED_MESSAGE, INSTALL_FAILED_TITLE } from "../features/node-workspace/messages";
 import { SampleMenu } from "./SampleMenu";
 import { needsSwitchConfirm } from "./sample-switch";
-import type { NodeSession, Startup } from "../features/node-workspace/session";
+import type { NodeSession } from "../features/node-workspace/session";
+import type { Startup } from "../features/node-workspace/session-state";
 import { SITE_ORIGIN } from "../data/project/project";
 
 export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;

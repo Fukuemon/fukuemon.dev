@@ -16,7 +16,7 @@ import {
 import { initialSelection } from "./selection";
 import { createStore } from "../../shared/store/store";
 import type { LogTerminal } from "./log-terminal";
-import type { RuntimeResult, Startup } from "./session";
+import type { RuntimeResult, Startup } from "./session-state";
 
 // React の use は、status が fulfilled の Promise を、待たずに読む
 const settled = (result: RuntimeResult) =>

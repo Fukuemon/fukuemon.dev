@@ -15,11 +15,8 @@ import {
   parseRuntimes,
   usesNode,
 } from "../domain/runtime/runtimes";
-import {
-  type NodeSession,
-  createNodeSessionOpener,
-  databaseStorageName,
-} from "../features/node-workspace/session";
+import { type NodeSession, createNodeSessionOpener } from "../features/node-workspace/session";
+import { databaseStorageName } from "../features/node-workspace/session-database";
 import {
   type SqlSession,
   createSessionOpener,

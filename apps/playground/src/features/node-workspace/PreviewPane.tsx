@@ -15,7 +15,7 @@ import {
   bootFailureMessage,
   bootingMessage,
 } from "./messages";
-import type { Startup } from "./session";
+import type { Startup } from "./session-state";
 import { watchPreviewLoad } from "./preview-timeout";
 import {
   formatPreviewUrl,

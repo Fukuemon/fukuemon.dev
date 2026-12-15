@@ -5,7 +5,8 @@ import { type ActionDispatch, createContext, use, useSyncExternalStore } from "r
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import type { Selection, SelectionAction } from "./selection";
 import type { LogTerminal } from "./log-terminal";
-import type { NodeProject, NodeSession, RuntimeResult, Startup } from "./session";
+import type { NodeSession } from "./session";
+import type { NodeProject, RuntimeResult, Startup } from "./session-state";
 
 /** 開いたプロジェクト、実行環境の起動の Promise、SQL のペインの入力欄の SQL と、その元に戻す履歴の入れ物、ページの PGlite。値が変わるのは、実行環境を起動し直すときだけである。 */
 export type RuntimeValue = {

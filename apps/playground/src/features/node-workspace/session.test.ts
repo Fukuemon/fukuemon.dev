@@ -15,15 +15,13 @@ import type { ProjectLoad } from "../../data/project/project";
 import { nodeHttpSample, reactViteSample } from "../../data/samples/samples";
 import type { Workspace, WorkspaceLoad } from "../../data/persistence/workspace";
 import {
-  type NodeProject,
   type NodeSession,
   type NodeSessionOptions,
-  READ_TIMEOUT_MS,
-  SAVE_DELAY_MS,
-  SAVE_MAX_DELAY_MS,
   createNodeSession,
   createNodeSessionOpener,
 } from "./session";
+import { READ_TIMEOUT_MS, SAVE_DELAY_MS, SAVE_MAX_DELAY_MS } from "./save-watch";
+import type { NodeProject } from "./session-state";
 import { type InstallWarning, createInstallWarning } from "./install-warning";
 import type { EditorDocument } from "../../shared/code-editor/CodeEditor";
 import { syncFile } from "./file-sync";
