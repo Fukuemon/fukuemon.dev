@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 
 import { IconButton } from "../IconButton/IconButton";
+import { usePopoverDismiss } from "../popover/usePopoverDismiss";
 
 export type HelpButtonProps = {
   /** ボタンの読み上げる名前。 */
@@ -29,33 +30,12 @@ export function HelpButton({
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setOpen] = useState(false);
-  const openAtPress = useRef<boolean | undefined>(undefined);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!isOpen || !root) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!root.contains(event.target as Node)) setOpen(false);
-    };
-    // constraint: Escape は、フォーカスがボタンか説明の中にあるときだけ扱う。エディタの「Esc の後の Tab」や、補完と検索を閉じる Esc を横取りしない
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing) return;
-      setOpen(false);
-      buttonRef.current?.focus();
-    };
-    // constraint: フォーカスがボタンと説明の外へ出たら閉じる。説明が、移った先の要素（エディタの行）に重なり続けないようにする
-    const onFocusOut = (event: FocusEvent) => {
-      if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    root.addEventListener("keydown", onKeyDown);
-    root.addEventListener("focusout", onFocusOut);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      root.removeEventListener("keydown", onKeyDown);
-      root.removeEventListener("focusout", onFocusOut);
-    };
-  }, [isOpen]);
+  const { onTriggerClick, onTriggerPointerDown } = usePopoverDismiss({
+    isOpen,
+    setOpen,
+    rootRef,
+    triggerRef: buttonRef,
+  });
 
   return (
     <div className="relative inline-flex" ref={rootRef}>
@@ -77,15 +57,8 @@ export function HelpButton({
           </svg>
         }
         label={label}
-        // constraint: WebKit は押したボタンにフォーカスを移さない。説明にフォーカスがあるときにボタンを押すと、focusout で閉じた後の click で開き直すので、ポインターの click は押した時点の開閉で切り替える
-        // constraint: click にならなかった押下（外で離す、右クリック）の控えが残るので、ポインターでない click（キーボード、detail が 0）は控えを使わない
-        onClick={(event) => {
-          setOpen(!(event.detail > 0 ? (openAtPress.current ?? isOpen) : isOpen));
-          openAtPress.current = undefined;
-        }}
-        onPointerDown={() => {
-          openAtPress.current = isOpen;
-        }}
+        onClick={onTriggerClick}
+        onPointerDown={onTriggerPointerDown}
         ref={buttonRef}
       />
       {isOpen && (

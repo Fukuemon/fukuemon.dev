@@ -1,0 +1,52 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { ToastProvider } from "./ToastProvider";
+import * as Stories from "./ToastProvider.stories";
+
+<Meta of={Stories} />
+
+# ToastProvider
+
+`Toast` を 1 件だけ持ち、読み上げの `LiveRegion` を常に置く入れ物。  
+`useToast` で知らせを出し、`ToastViewport` を置いた場所に重ねて出す。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「ToastProvider」
+- 出し分け、読み上げ、同時に出す数、詳細との排他: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
+
+## 状態
+
+### 知らせが無い
+
+<Canvas of={Stories.Empty} />
+
+### 知らせを出している
+
+入れ物が広いときは、右に寄せて 24rem の幅にする。
+
+<Canvas of={Stories.Shown} story={{ autoplay: true }} />
+
+### 記事に埋め込んだ 640px の枠
+
+画面の幅ではなく入れ物の幅で決めるので、640px の枠でも右に寄せる。
+
+<Canvas of={Stories.Embedded} story={{ autoplay: true }} />
+
+### 320px の幅
+
+入れ物が狭いときは、左右に 8px を空けた全幅にする。
+
+<Canvas of={Stories.Narrow} story={{ autoplay: true }} />
+
+### 詳細を開いている間は隠す
+
+状態のバッジの詳細を開いている間は、知らせを隠し、閉じると出し直す。
+
+<Canvas of={Stories.DetailOpen} story={{ autoplay: true }} />
+
+## props
+
+<ArgTypes of={ToastProvider} />
