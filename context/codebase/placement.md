@@ -8,7 +8,7 @@ governs:
   - apps/playground/src/
   - packages/
   - infra/
-verified_commit: 512cf5af
+verified_commit: 7516b94f
 ---
 
 # 配置規則と URL 規約
