@@ -52,7 +52,8 @@ import {
 } from "../features/node-workspace/selection";
 import type { NodeSession } from "../features/node-workspace/session";
 import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView";
-import { ErPane, SqlPane } from "../features/node-workspace/SqlPane";
+import { ErPane } from "../features/node-workspace/ErPane";
+import { SqlPane } from "../features/node-workspace/SqlPane";
 import { StatusBar } from "../features/node-workspace/StatusBar";
 import { PLAYGROUND_LIST_URL, RestartButton, Toolbar } from "./Toolbar";
 
