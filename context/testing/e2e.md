@@ -59,7 +59,7 @@ E2E は Playwright（`@playwright/test`）で書く。
 
 規則本体は `packages/e2e/lint/e2e-authoring-rule.mjs` にあり、`oxlint-plugin.mjs` が Oxlint プラグインとして包む。  
 どちらもスキル `setup-e2e-lint` 由来である。  
-Oxlint 設定は、サイト、ドキュメントサイト、共有層の各 `oxlint.e2e.json`（`apps/web/e2e/`、`apps/docs-site/e2e/`、`packages/e2e/`）で、`tests/**/*.ts` だけに当てる。
+Oxlint の設定は、サイト、ドキュメントサイト、共有層の `oxlint.e2e.json`（`apps/web/e2e/`、`apps/docs-site/e2e/`、`packages/e2e/`）にある。それぞれ `tests/**/*.ts` だけに当てる。
 
 - 設定ファイル名を `.oxlintrc.json` にしない。ルートの Oxlint が入れ子設定として読み込み、E2E ファイルへルート `oxlint.config.ts` の規則が当たらなくなるため。
 - 規則へ渡すオプションは `testsDir` と `fixedWaitAllowedFiles` である。
@@ -95,7 +95,7 @@ pnpm --filter @fukuemon/web e2e
   ```
 
 - カタログの E2E の config は project `chromium` と `acceptance` を持つ。`pnpm --filter @fukuemon/ui e2e` は `chromium` だけを実行し、`specs/acceptance/` の受け入れの spec を実行しない。
-- ドキュメントサイトの E2E は受け入れの spec（project `acceptance`）だけを持ち、CI では流さない。組み立てた `apps/docs-site/dist/` を `wrangler dev --local` で配信して実行する。撮り方は [エビデンス](evidence.md#verification-scenarios) にある。
+- ドキュメントサイトの E2E は受け入れの spec（project `acceptance`）だけを持ち、CI では流さない。流すときは、組み立てた `apps/docs-site/dist/` を `wrangler dev --local` で配信する。撮り方は [エビデンス](evidence.md#verification-scenarios) にある。
 
   ```sh
   pnpm --filter @fukuemon/docs-site run build

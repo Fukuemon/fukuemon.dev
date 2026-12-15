@@ -54,7 +54,7 @@ verified_commit: a5f74b50
 - カタログは `packages/ui/e2e/playwright.config.ts` が Storybook を静的にビルドし、`vp preview` でポート 6126 へ配信してから実行する。
 - サイトはビルド済みの `apps/web/dist/` を `astro preview` で空きポート（または `PREVIEW_PORT`）へ配信してから実行する。
 - ドキュメントサイトは、組み立てた `apps/docs-site/dist/` を `wrangler dev --local` で空きポートへ配信してから実行する。組み立ては撮る前に `pnpm --filter @fukuemon/docs-site run build` で行う。
-  - `dist/_headers` が返るので、`/catalog/` を iframe で開くための `frame-ancestors 'self'` も本番と同じになる。
+  - `dist/_headers` のヘッダが返るので、`/catalog/` を iframe で開くための `frame-ancestors 'self'` も本番と同じになる。
 - どれも環境変数 `BASE_URL` を渡すと配信を立てずにその URL を撮影する。改修前と比較するときは別 worktree でビルド・別ポート配信し、`BASE_URL` と `VARIANT=改修前` を渡して撮る。
 
 ## Login and Test Data
@@ -74,7 +74,7 @@ pull request への動画添付、スレッド作成、本文更新、撮り直�
 - 受け入れの spec は、シナリオで最初に開くアプリの `<テストのディレクトリ>/specs/acceptance/<要求の Issue の番号>/<アクター>-<観点>.e2e.ts` に置く。
   - テストのディレクトリは、サイトが `apps/web/e2e/tests`、カタログが `packages/ui/e2e`、ドキュメントサイトが `apps/docs-site/e2e/tests` である。
   - カタログの E2E の config は、project `chromium` で `acceptance/` を除き、project `acceptance` だけが受け入れの spec を流す。`pnpm --filter @fukuemon/ui e2e` と CI の E2E は受け入れの spec を流さない。
-  - 値とセレクタのファイルを足すと、spec を消すときに使われないファイルが残る。足すのは E2E の lint が spec に書くことを止める要素（testid の無い要素の `selectors/`）だけにする。
+  - 値とセレクタのファイルを足すと、spec を消すときに使われないファイルが残る。足すのは、E2E の lint が spec に直接書くことを禁じるセレクタ（testid の無い要素を指す `selectors/` のファイル）だけにする。
 - 撮るコマンドは、撮影の config に `--project acceptance --workers=1` を渡す。撮った後に `collect.mts` でエビデンスをまとめる。
 
   ```sh
@@ -85,6 +85,6 @@ pull request への動画添付、スレッド作成、本文更新、撮り直�
 - エビデンスのフォルダの名前は、テストの名前 `S<番号> <シナリオ名>` から作る。ファイルの名前はスキル `run-verification-scenarios` に従う。
 - 格納先は検証の pull request の会話のコメントで、載せ方は [pull request へのエビデンス添付](evidence-pr.md) に従う。HTML report は上げない。
 - 実施の結果（担当者、実施日、OK か NG か）は、検証の設計の文書の「実施の結果」の表に人が書く。
-- 要求を閉じた後に、2 つの pull request で受け入れの spec を消す。検証の設計の文書は残す。
+- 要求の Issue を閉じた後に、2 つの pull request で受け入れの spec を消す。検証の設計の文書は残す。
   1. `specs/acceptance/<要求の Issue の番号>/` だけを消す。テストのファイルだけの差分なので、`check:weakened-verification` を通る。
   2. spec を消して使われなくなった `selectors/` のファイルを消す。同じ pull request で消すと、テスト以外のファイルを変える差分になり、`check:weakened-verification` が spec の削除を失敗にする。
