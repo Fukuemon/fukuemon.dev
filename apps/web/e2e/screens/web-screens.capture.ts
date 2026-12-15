@@ -1,0 +1,295 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Page } from "@playwright/test";
+import { captureScreenSnapshot } from "@fukuemon/e2e/screens";
+
+import { AUTUMN_NOON } from "../tests/fixtures/garden-time";
+import { stubPlayground } from "../tests/fixtures/stub-playground";
+import { htmlElement } from "../tests/selectors/garden";
+import { presetSettings } from "../tests/widgets/actions/preset-settings";
+import { seenBefore } from "../tests/widgets/actions/seen-before";
+
+/** 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。 */
+
+const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+
+type ViewportName = "desktop" | "mobile";
+
+type Viewport = { name: ViewportName; width: number; height: number };
+
+const harness = JSON.parse(readFileSync(`${ROOT}agent-harness.json`, "utf8")) as {
+  screens: {
+    snapshots_dir: string;
+    viewports: Record<ViewportName, { width: number; height: number }>;
+  };
+};
+
+const SNAPSHOTS_DIR = `${ROOT}${harness.screens.snapshots_dir}`;
+
+const VIEWPORTS: Viewport[] = (["desktop", "mobile"] as const).map((name) => ({
+  name,
+  ...harness.screens.viewports[name],
+}));
+
+type Target = {
+  screenId: string;
+  stateId: string;
+  markdown: string;
+  /** 撮る幅。省くと全ての幅で撮る。 */
+  only?: ViewportName;
+  /** 縦にスクロールするページは、ページの高さまで画面を伸ばして撮る。 */
+  fullPage: boolean;
+  open: (page: Page) => Promise<void>;
+  absent: (viewport: ViewportName) => string[];
+};
+
+const DESKTOP_NAV = ["ヘッダーナビ「記事」", "ヘッダーナビ「プレイグラウンド」"];
+const MOBILE_NAV = ["モバイルメニューボタン"];
+const DRAWER = ["モバイルメニュー「記事」", "モバイルメニュー「プレイグラウンド」"];
+
+/** 幅ごとに出ないヘッダーの要素。メニューを開いていない状態のもの。 */
+const closedHeader = (viewport: ViewportName) => [
+  ...(viewport === "desktop" ? MOBILE_NAV : DESKTOP_NAV),
+  ...DRAWER,
+];
+
+const openMobileMenu = async (page: Page) => {
+  await page.getByTestId("site-header-menu").click();
+  await expect(page.getByTestId("site-header-drawer-articles")).toBeVisible();
+};
+
+const SERIES_ARTICLE = "/articles/article-elements/body-and-figure";
+const EMBED_ARTICLE = "/articles/article-elements/playground-sql";
+
+/** 2 回目以降の訪問として、秋の昼の庭を開く。アニメーションは、渡さなければ止め、カメラを 1 フレームで行き先に着かせる。 */
+const openGarden = async (
+  page: Page,
+  settings: { garden: "on" | "off"; motion?: "on" | "off" },
+) => {
+  await seenBefore(page);
+  await presetSettings(page, { motion: "off", ...settings });
+  await page.clock.setFixedTime(AUTUMN_NOON);
+  await page.goto("/");
+};
+
+/** 歯車から表示の設定を開き、開くときのフェードを終えるまで待つ。 */
+const openSettings = async (page: Page) => {
+  await page.getByTestId("top-garden-settings-open").click();
+  const dialog = page.getByTestId("site-settings-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+};
+
+const GARDEN_ONLY = [
+  "立体の庭ステージ",
+  "立体の庭の描画領域",
+  "「スキップ」ボタン",
+  "庭の中の移動帯",
+  "庭の中の移動ボタン",
+];
+
+const TARGETS: Target[] = [
+  {
+    screenId: "not-found",
+    stateId: "initial",
+    markdown: "docs/screens/site/not-found.md",
+    fullPage: true,
+    open: async (page) => {
+      await page.goto("/404");
+    },
+    absent: () => [],
+  },
+  {
+    screenId: "article-list",
+    stateId: "initial",
+    markdown: "docs/screens/articles/article-list.md",
+    fullPage: true,
+    open: async (page) => {
+      await page.goto("/articles");
+    },
+    absent: () => ["空表示の案内"],
+  },
+  {
+    screenId: "series-detail",
+    stateId: "initial",
+    markdown: "docs/screens/articles/series-detail.md",
+    fullPage: true,
+    open: async (page) => {
+      await page.goto("/series/article-elements");
+    },
+    absent: () => [],
+  },
+  {
+    screenId: "article-detail",
+    stateId: "initial",
+    markdown: "docs/screens/articles/article-detail.md",
+    fullPage: true,
+    open: async (page) => {
+      await page.goto(SERIES_ARTICLE);
+    },
+    absent: () => ["実行環境の埋め込み枠", "実行環境を開く操作", "「前の記事」リンク"],
+  },
+  {
+    screenId: "article-detail",
+    stateId: "embed-ready",
+    markdown: "docs/screens/articles/article-detail.md",
+    fullPage: true,
+    open: async (page) => {
+      await page.goto(EMBED_ARTICLE);
+    },
+    absent: () => ["「次の記事」リンク"],
+  },
+  {
+    screenId: "article-detail",
+    stateId: "embed-opened",
+    markdown: "docs/screens/articles/article-detail.md",
+    fullPage: true,
+    open: async (page) => {
+      await stubPlayground(page);
+      await page.goto(EMBED_ARTICLE);
+      await page.locator('[data-testid^="article-detail-playground-open-"]').click();
+      await expect(page.locator(".playground-embed-frame")).toBeVisible();
+    },
+    absent: () => ["実行環境を開く操作", "「次の記事」リンク"],
+  },
+  {
+    screenId: "playground-list",
+    stateId: "initial",
+    markdown: "docs/screens/site/playground-list.md",
+    fullPage: true,
+    open: async (page) => {
+      await page.goto("/playground");
+    },
+    absent: closedHeader,
+  },
+  {
+    screenId: "playground-list",
+    stateId: "mobile-menu",
+    markdown: "docs/screens/site/playground-list.md",
+    only: "mobile",
+    fullPage: false,
+    open: async (page) => {
+      await page.goto("/playground");
+      await openMobileMenu(page);
+    },
+    absent: () => DESKTOP_NAV,
+  },
+  {
+    screenId: "top-garden",
+    stateId: "garden",
+    markdown: "docs/screens/site/top-garden.md",
+    fullPage: false,
+    open: async (page) => {
+      await openGarden(page, { garden: "on" });
+      await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+    },
+    absent: (viewport) => [...closedHeader(viewport), "薄墨の背景", "「スキップ」ボタン"],
+  },
+  {
+    screenId: "top-garden",
+    stateId: "intro",
+    markdown: "docs/screens/site/top-garden.md",
+    fullPage: false,
+    open: async (page) => {
+      await presetSettings(page, { motion: "on", garden: "on" });
+      await page.clock.setFixedTime(AUTUMN_NOON);
+      await page.goto("/");
+      await expect(page.getByTestId("top-garden-skip")).toBeVisible();
+    },
+    absent: () => [
+      "サイトヘッダー",
+      "サイトロゴ",
+      ...DESKTOP_NAV,
+      ...MOBILE_NAV,
+      ...DRAWER,
+      "薄墨の背景",
+      "活動リンク",
+      "外部アカウントリンク",
+      "経歴項目",
+      "庭の中の移動帯",
+      "庭の中の移動ボタン",
+      "トップフッター",
+      "「表示の設定」ボタン",
+    ],
+  },
+  {
+    screenId: "top-garden",
+    stateId: "plain",
+    markdown: "docs/screens/site/top-garden.md",
+    fullPage: true,
+    open: async (page) => {
+      await openGarden(page, { garden: "off" });
+    },
+    absent: (viewport) => [...closedHeader(viewport), ...GARDEN_ONLY],
+  },
+  {
+    screenId: "top-garden",
+    stateId: "mobile-menu",
+    markdown: "docs/screens/site/top-garden.md",
+    only: "mobile",
+    fullPage: false,
+    open: async (page) => {
+      await openGarden(page, { garden: "off" });
+      await openMobileMenu(page);
+    },
+    absent: () => [...DESKTOP_NAV, ...GARDEN_ONLY],
+  },
+  {
+    screenId: "site-settings-dialog",
+    stateId: "open",
+    markdown: "docs/screens/site/site-settings-dialog.md",
+    fullPage: false,
+    open: async (page) => {
+      await openGarden(page, { garden: "on", motion: "on" });
+      await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+      await openSettings(page);
+    },
+    absent: () => [],
+  },
+  {
+    screenId: "site-settings-dialog",
+    stateId: "intro-disabled",
+    markdown: "docs/screens/site/site-settings-dialog.md",
+    fullPage: false,
+    open: async (page) => {
+      await openGarden(page, { garden: "off" });
+      await openSettings(page);
+      await expect(page.getByTestId("site-settings-dialog-intro-again")).toBeDisabled();
+    },
+    absent: () => [],
+  },
+];
+
+// constraint: 庭は WebGL で描くので、E2E の project garden と同じく、GPU に依らない SwiftShader で描かせる
+test.use({
+  colorScheme: "light",
+  launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+});
+
+test.beforeEach(() => test.slow());
+
+for (const target of TARGETS) {
+  for (const viewport of VIEWPORTS.filter(
+    (v) => target.only === undefined || v.name === target.only,
+  )) {
+    test(`${target.screenId} の ${target.stateId}（${viewport.name}）`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await target.open(page);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const height = target.fullPage
+        ? Math.max(
+            viewport.height,
+            await page.evaluate(() => document.documentElement.scrollHeight),
+          )
+        : viewport.height;
+      await captureScreenSnapshot(page, {
+        screenId: target.screenId,
+        stateId: target.stateId,
+        viewport: { ...viewport, height },
+        snapshotsDir: SNAPSHOTS_DIR,
+        markdownPath: `${ROOT}${target.markdown}`,
+        absent: target.absent(viewport.name),
+      });
+    });
+  }
+}
