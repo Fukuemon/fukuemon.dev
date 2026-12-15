@@ -52,16 +52,21 @@ apps/web/src/
     articles/            記事の一覧、詳細、シリーズ、埋め込み
     playground-catalog/  /playground の一覧、記事に埋め込むプロジェクトの JSON、_headers の規則
     og-image/            OG 画像
-    top-garden/          トップの水墨の門と立体の庭、表示の設定の面
+    ink-gate/            水墨の門と署名の SVG、背景の薄墨の絵の生成
+    garden-scene/        three で庭を描く場面のバンドルと和紙の制御
+    garden-stage/        トップの head で季節、時間帯、庭とイントロの表示を決める処理
+    profile/             プロフィールの HTML
+    site-settings/       トップの表示の設定の面と歯車のボタン
   data/                  書いている人の情報、記事とシリーズの取得
-  domain/                記事の一覧とつながりの計算、庭の座標、季節と時刻の判定
-  shared/                2 つ以上の機能が使う、業務の知識を持たない部品
+  domain/                記事の一覧とつながりの計算、庭の座標、イントロの時刻、季節と時間帯の判定
+  shared/                2 つ以上の機能かレイアウトが使う、業務の知識を持たない部品と処理
 ```
 
-- `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示の設定の値の読み書きのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットも、同じ基準で置く。
-- プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うので、`shared/` に置く。
-- 業務の知識を持たない乱数は `shared/lib/` に置き、domain から使う。
+- `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示設定の読み書きと全ページ `head` のスクリプトのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットも、同じ基準で置く。
+- プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うため、`shared/` に置く。
+- 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能と `domain/` から使う。
 - `pages/` と `layouts/` には業務の処理を置かず、データの取得には `data/` を、計算には `domain/` と機能をそれぞれ呼び出す。
+- `pages/index.astro`（組み立ての場所）は、`ink-gate`・`garden-scene`・`garden-stage`・`profile`・`site-settings` の 5 機能を組み合わせる。`garden-scene` と `ink-gate` の `?worker&url` も `pages/index.astro` から `garden-stage` へ渡す。E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
 - `astro:content` に触れるのは、`content.config.ts` と、記事とシリーズを取得する `data/` だけにする。
 
 - ADR: [データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない](adr/content-loader-and-lib-content.md)

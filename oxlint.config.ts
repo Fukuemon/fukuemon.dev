@@ -203,11 +203,12 @@ function fvsaRules(compositionRoot: string[]): OxlintOverride["rules"] {
   const options = { roots: FVSA_ROOTS, aliases: FVSA_ALIASES, compositionRoot };
   return {
     "fvsa/layer-dependencies": ["error", options],
+    // limit: 組み直し中は既定の役割ファイル名を求めない。直す条件: #486 で 2 アプリの組み直し完了後に true へ切り替える
     "fvsa/role-files": ["error", { ...options, requireRoles: false }],
   };
 }
 
-// limit: fvsa の層へ組み直していないディレクトリを、fvsa の検査から外す。直す条件: 組み直したタスクで、そのディレクトリの行を消す
+// limit: fvsa の層へ組み直していないディレクトリを検査から外し、top-garden は #510 で 5 機能（ink-gate・garden-scene・garden-stage・profile・site-settings）へ解体する。直す条件: 組み直したタスクで行を消し、#510 完了時に topGardenSubdirs も撤去する
 const FVSA_PENDING = [
   "apps/web/src/components",
   "apps/web/src/lib",
