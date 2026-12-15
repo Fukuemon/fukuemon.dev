@@ -59,7 +59,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 - 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。重なりが空のときは、プロジェクトが見つからないことと、プレイグラウンドの一覧へのリンクを出す。
 - 埋め込みかどうかは `window.self !== window.top` で判定する。埋め込みのときは、ページのヘッダの見出しを出さない。
   - ADR: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/same-url-for-embed-and-top-level.md)
-- ペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` が、ページの幅と高さで決める。
+- ペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` がページの幅と高さで決める。
   - ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/narrow-layout.md)
 - エントリーポイントは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。
   - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
@@ -69,8 +69,9 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 ### ディレクトリ
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-`features/` の層は未実装であり、2 つの機能の画面、セッション、保存の制御は `code/` にある。  
-`app/main.tsx` は、`code/CodePage.tsx` を描く。  
+`features/` の層と `shared/store/` は未実装であり、2 つの機能の画面、セッション、保存の制御と `createStore` は `code/` にある。  
+`shared/store/` は #511 と #485 で移す。  
+`app/main.tsx` は `code/CodePage.tsx` を描画する。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
 ```text
@@ -189,7 +190,7 @@ flowchart TB
 - ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。fukuemon.dev の origin は `https://fukuemon.dev` に固定し、開発サーバーでだけ環境変数 `VITE_SITE_ORIGIN` で替えられる（`src/data/project/project.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/data/samples/` にサンプルごとのファイルで置く。
+- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/data/samples/` にサンプルごとのファイルとして置く。
   - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
