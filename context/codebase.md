@@ -22,18 +22,16 @@ verified_commit: 35949378
 
 ## Module Boundaries
 
-- `apps/` には 1 つの Worker に deploy するアプリ（`apps/web`、`apps/playground`、`apps/docs-site`）を 1 つずつ置く。
-  - ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../docs/adr/0013-subdomains-and-workers.md)
-- `infra/` はどこからも import されないため、workspace の package にしない。
-- ドキュメントサイトの `zensical.toml` と Python の依存（`pyproject.toml`、`uv.lock`）は、Zensical が設定ファイル外の `docs/` を読まない制約に合わせてルートに置く。
-- 共有設定の置き場、`packages/ui` のコンポーネント分類、実行環境パッケージの所有境界は [コードベースの境界と依存規約](codebase/boundaries.md) にある。
+`apps/`（1 Worker 1 アプリ）、workspace 外の `infra/`、ルート配置の `zensical.toml` と Python 依存は [コードベースの境界と依存規約](codebase/boundaries.md#module-boundaries) にある。  
+共有設定、`packages/ui` のコンポーネント分類、実行環境パッケージの所有境界も同文書にまとめる。
 
 ## Dependency Rules
 
 依存規約は 5 つあり、描画レイヤの差し替えとデータソースの移行を成り立たせる。  
 規約 1・3・4・5 はルートの `oxlint.config.ts` の `no-restricted-imports` で、規約 2 は package の依存宣言と knip で機械検査する。
 
-- 各規約の内容、package ごとの許可する依存先、island の framework 方針は [コードベースの境界と依存規約](codebase/boundaries.md#dependency-rules) にある。
+- 各規約の内容と package ごとの許可する依存先は [コードベースの境界と依存規約](codebase/boundaries.md#dependency-rules) にある。
+- island の framework 方針と `.astro` の islands 規約は [配置規則と URL 規約](codebase/placement.md#astro-の-islands-規約) にある。
 
 ## State Ownership
 

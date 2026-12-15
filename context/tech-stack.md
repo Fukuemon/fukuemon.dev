@@ -49,6 +49,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
 - pnpm は workspace の package manager として使う。Vite+ の利用範囲とキャッシュ規約は [Vite+ の取り決め](tech-stack/vite-plus.md) にある。
 - Oxlint は `--type-aware`（tsgo は `oxlint-tsgolint` 経由）で lint に使い、`jsPlugins` で `eslint-plugin-better-tailwindcss` を読む。Oxfmt は format に使う。
   - 組み込みの `plugins` を書くときはデフォルト 4 種（`eslint`・`typescript`・`unicorn`・`oxc`）も並べる。
+  - `react-doctor` は差分だけを見るため、全ファイルに掛ける React の規則は Oxlint が持つ。
 - 型チェックは `apps/web` が `astro check`、そのほかは `tsc` を使う。未使用検出に knip、unit test に Vitest、ブラウザテストと計測に Playwright を使う。
 - textlint は文章チェック、commitlint はコミットメッセージ形式チェック、react-doctor・similarity-ts・Lefthook は品質チェックに使う（実行点は [共有設定とチェックの規約](conventions/checks.md#shared-configuration) にある）。
 - Terraform と `cloudflare/cloudflare` provider は基盤管理、Wrangler は Worker の deploy（`apps/web`・`apps/playground`・`apps/docs-site`）に使う。
@@ -70,7 +71,7 @@ Bun と Biome は使わない。ツールを足すときは同梱ツールとの
 - `mise.toml` の Go を上げるときは `$(go env GOROOT)/lib/wasm/wasm_exec.js` を `packages/go-runtime/src/worker/vendor/` へコピーする。
   - その後 `@fukuemon/go-runtime` のビルドが通ることを確認する。
 - `mise.toml` の OpenPencil CLI を上げるときは `write-screen-spec` の `OPENPENCIL_VERSION` とそろえ、`generate-mocks.mjs --check` で差分がないことを確認する。
-- そのほかの依存とツールを更新したときは、`mise exec -- pnpm run check` とドキュメントサイトのビルド確認で回帰がないことを確認する。
+- それ以外のツールの更新確認方法は未定である。
 
 ## Scaffolding
 

@@ -63,7 +63,7 @@ package を切り出すのは、次のどちらかが成り立つときにする
 - トークンの 3 層は `packages/ui/src/tokens/` の `primitive.css`、`semantic.css`、`semantic-dark.css`、`theme.css` に置く。
 - 使う側の Tailwind CSS にクラスを走査させる `@source` は `packages/ui/src/sources.css` に置く。
 - コンポーネントは Base を `packages/ui/src/base/<名前>/` に、Case を `packages/ui/src/case/<名前>/` に置き、story とテストを同じディレクトリに置く。
-- React に依存しないブラウザ判定と設定の関数は `packages/ui/src/platform/` に置き、サブパス export で配る。
+- React に依存しないブラウザ判定と設定の関数は `packages/ui/src/platform/` に置き、サブパス export で配る。ページ読み込み初期のスクリプトが React コンポーネントを読まずに呼べるようにするため。
 - カタログはドキュメントサイトの `catalog/` に並べ、Worker 設定とレスポンスヘッダは `apps/docs-site/` に置く。
 
 ## apps/playground

@@ -22,6 +22,7 @@ verified_commit: 35949378
 - `infra/` はどこからも import されないため、`packages/` に入れず workspace の package にもしない。
 - `apps/` には 1 つの Worker に deploy するアプリを 1 つずつ置く（`apps/web`、`apps/playground`、`apps/docs-site`）。
   - ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../../docs/adr/0013-subdomains-and-workers.md)
+- ドキュメントサイトの `zensical.toml` と Python の依存（`pyproject.toml`、`uv.lock`）はルートに置く。Zensical が設定ファイル外の `docs/` を読まないため。
 - ルートの `scripts/` が使い、テストで検証する処理は、`src/` の外の `apps/web/scripts/` に置く（`lighthouse-judge.ts`）。ルートの `scripts/` には Vitest がないため。
 
 ## Dependency Rules
@@ -42,12 +43,15 @@ Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` �
   - `pages/` は `layouts/`・`features/`・`components/`・`lib/` を、`layouts/` は `features/`・`components/`・`lib/` を参照してよい。
   - `features/` は `components/`・`lib/`・自 feature 内を、`components/` は `lib/` を参照してよい。
   - `pages/`・`layouts/`・`features/`・`components/` は `data/` を参照してよく、`data/` は同ディレクトリの `./` 相対 import 以外をすべて Oxlint で禁止する。
-  - `lib/` は `packages/` だけを参照し、`data/` への参照を禁止する。`features/` のものを使うときは引数で受ける（`lib/` から `pages/`・`layouts/` への参照は Oxlint では止めない）。
+  - `lib/` は `packages/` だけを参照し、`data/` への参照を禁止する。`lib/` から `pages/`・`layouts/` への参照は Oxlint では止めない。
+  - `lib/` が `features/` のものを使うときは引数で受ける。パスを文字列で持つと、ディレクトリ移動時に typecheck も lint も追従しない。
   - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。2 つ以上の feature が使うコンポーネントは `components/` へ移す。
 
 tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除き、package ごとに許可する依存先は次のとおり。
 
-- `@fukuemon/config`、`@fukuemon/ui`、`@fukuemon/playground-project`、`@fukuemon/e2e` は workspace の他 package に依存しない。`apps/docs-site` と `infra/` も同様。
+- `@fukuemon/config`、`@fukuemon/ui`、`@fukuemon/playground-project`、`infra/` は workspace の他 package に依存しない。
+- `@fukuemon/e2e` は workspace の他 package に依存しない。アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数を持つ。
+- `apps/docs-site` は workspace の他 package に依存しない。ビルドは `docs/` と、`docs/design/`・`docs/adr/` のシンボリックリンクが指す文書だけを読む。
 - `@fukuemon/content-model` は `zod` だけに依存する。
 - `apps/web` は `@fukuemon/ui`、`@fukuemon/content-model`、`@fukuemon/playground-project` に依存し、開発依存で `@fukuemon/e2e` を持つ。
   - tsconfig は `astro/tsconfigs/strict` を `extends` し、`e2e/` は外して `e2e/tsconfig.json` で検査する。
@@ -57,9 +61,10 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 
 ## packages/ui と実行環境の所有境界
 
-- `packages/ui` は Base コンポーネント（`src/base/`）と Case コンポーネント（`src/case/`）だけを持つ。
+- `packages/ui` のコンポーネントは Base（`src/base/`）と Case（`src/case/`）だけを持つ。
   - Domain のコンポーネントは `packages/ui` に置かず、`apps/web/src/features/<機能>/` または `apps/playground/src/` の関心ごとのディレクトリに置く。
-  - ブラウザ判定と設定の非 React 関数は `src/platform/` に置き、サブパス export で配る。カタログの Worker 設定とヘッダは `apps/docs-site/` が持つ。
+  - ブラウザ判定と設定の非 React 関数は `src/platform/` に置き、サブパス export で配る。ページ読み込み初期のスクリプトが React コンポーネントを読まずに呼べるようにするため。
+  - カタログの Worker 設定とヘッダは `apps/docs-site/` が持つ。
 - `@fukuemon/node-runtime`、`@fukuemon/sql-runtime`、`@fukuemon/go-runtime` は、workspace の他 package にも React にも依存しない。
   - `@fukuemon/runtime-bridge` は `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存し、React には依存しない。
 - `node-runtime`: `@webcontainer/api` に依存するのは `@fukuemon/node-runtime` だけにする。
@@ -67,7 +72,8 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - Go 単一 WASM: `@fukuemon/go-runtime` は訪問者の Go コードを動かす単一の WASM ビルドを `packages/go-runtime/go/` に閉じる。
   - Cloudflare Workers の 1 ファイル上限（25 MiB）のため配信時は 2 ファイルに分けて結合コンパイルする。`wasm_exec.js` は `mise.toml` の Go と一致させる。
 - SQL / PGlite: `@fukuemon/sql-runtime` はページの Web Worker に PGlite を 1 つだけ動かす。
-  - SQL ペインと Node 実行環境が `@fukuemon/runtime-bridge` を介して共有する。WebKit の COEP 要件のため、Worker 出力はチャンク分割せず単一ファイル（`pglite-worker-<hash>.js`）にする。
+  - SQL ペインと Go 実行環境は `SqlDatabase` 経由で直接共有し、Node 実行環境は `@fukuemon/runtime-bridge` の Unix ドメインソケット経由で共有する。
+  - WebKit の COEP 要件のため、Worker 出力はチャンク分割せず単一ファイル（`pglite-worker-<hash>.js`）にする。
   - ADR-0020: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/0020-shared-pglite.md)
 
 ## State Ownership
