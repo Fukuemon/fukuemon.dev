@@ -69,8 +69,8 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 ### ディレクトリ
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-この構成への組み直しは未実装で、今のコードは `code/`、`sql-console/`、`layout/`、`code-editor/`、`project/`、`workspace/` にある。  
-実装の種類のディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
+この構成への組み直しは未実装であり、現在のコードは `code/`、`sql-console/`、`layout/`、`code-editor/`、`project/`、`workspace/` にある。  
+実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
 ```text
 apps/playground/
@@ -93,16 +93,16 @@ apps/playground/
       store/           2 つの機能が使う store の作成（createStore）
 ```
 
-- 2 つの機能は互いに import しない。2 つの機能を並べるのは `app/` だけである。
+- 2 つの機能は互いに import せず、両者を並べるのは `app/` だけとする。
 - 2 つの機能が使う store の作成（`createStore`）は、`shared/store/` に置く。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
 - `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql-console/` が共有し、`documents/` を import しない。
-- `shared/layout/` は、React のほかに何も import しない。
+- `shared/layout/` は、React 以外を import しない。
 - 実行環境の処理は実行環境ごとの 3 つの package に、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置き、4 つの package は型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
   - ルートの ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/runtime-packages-and-bridge.md)
 
-次の図は、`src/` の層と package の間で許す import の向きを示す。  
-矢印の無い組は、import しない。
+次の図は、`src/` の各層と package の間で許可する import の向きを示す。  
+矢印がない組み合わせでは import しない。
 
 ```mermaid
 flowchart TB
@@ -145,8 +145,8 @@ flowchart TB
   domain --> pp
 ```
 
-- `shared/sql-console/` が `@fukuemon/sql-runtime` から、`data/persistence/` が `data/project/` から import するのは、型だけである。機能は、`@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値で import する。
-- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `data/persistence/` を import せず、入力欄の値を props で受ける。
+- `shared/sql-console/` が `@fukuemon/sql-runtime` から import するものと、`data/persistence/` が `data/project/` から import するものは、型だけである。一方、機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
+- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `data/persistence/` を import せず、入力欄の値を props で受け取る。
 - `apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
 
 ### React のツリーと状態
@@ -311,21 +311,21 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 - 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
 
-組み直すタスクで、次の 13 件のファイルを次の単位に分ける。  
-行数は今のファイルのものである。
+組み直しのタスクでは、次の 13 件のファイルを以下の単位に分割する。  
+行数は現在のファイルのものである。
 
-| ファイル                            | 行数 | タスク                                                      | 分ける単位                                                                                                                                                          |
-| ----------------------------------- | ---- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/code/session.ts`               | 717  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 実行環境の起動と起動のコマンド、SQL の共有の接続、ファイルの監視と同期、保存の調整、再起動とリセットの操作                                                          |
-| `src/project/samples.ts`            | 612  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定                                                                                         |
-| `src/code/CodePage.tsx`             | 560  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | `app/` の URL の読み取りと画面の切り替え、読み込みの失敗の表示、`features/node-workspace/` の広い幅と狭い幅の配置と HTTP の分割、使うペインの近くの読み込み中の表示 |
-| `src/code/Toolbar.tsx`              | 421  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | 一覧へ戻るリンクと帯の見た目、自動保存の説明、実行とリセットと知らせの状態のフックと表示の部品、`features/node-workspace/` の `RestartButton`                       |
-| `src/code/sql-only/SqlOnlyView.tsx` | 370  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | store を購読するフック、`SqlHeader`、`SqlPanels`、3 件の知らせの部品。リセットの制御は `useSqlReset` に寄せる                                                       |
-| `src/code/record-saver.ts`          | 347  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 保存するレコードの検査と上限の判定、書き込みを遅らせて束ねる制御                                                                                                    |
-| `src/code/sql-only/session.ts`      | 320  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | `shared/store/` の `createStore`、保存するレコードの検査、書き込みの確認とトランザクションの検査の SQL、セッションの作成                                            |
-| `src/sql-console/SqlConsole.tsx`    | 270  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | 実行の状態とキーボードとフォーカスの戻しのフック、結果と実行計画、狭い幅のタブ、2 件の知らせの部品                                                                  |
-| `src/code/LogTerminalView.tsx`      | 257  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 端末をつなぐフック（xterm の初期化、テーマの追従、貼り付け、キーのバー）と表示の部品                                                                                |
-| `src/code/PreviewPane.tsx`          | 207  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | `PortFrame`、`StartupMessage`、`PreviewPane`、`PreviewPending`、ポートの切り替え、待ち時間の超過の処理                                                              |
-| `src/sql-console/ResultView.tsx`    | 202  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | `PlanTree`、`RowsTable`、`ResultBody`、`ResultView` の部品ごと                                                                                                      |
-| `src/code/SqlPane.tsx`              | 169  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | SQL の実行のペイン（`SqlPane`、`SqlPaneConsole`）と ER 図のペイン（`ErPane`、`ErPaneDiagram`）                                                                      |
-| `src/code/FilesPane.tsx`            | 146  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | ファイルのツリーの描画と、名前の変更、移動、削除のダイアログの状態                                                                                                  |
+| ファイル                            | 行数 | タスク                                                      | 分ける単位                                                                                                                                                        |
+| ----------------------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/code/session.ts`               | 717  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 実行環境の起動と起動のコマンド、SQL の共有接続、ファイルの監視と同期、保存の調整、再起動とリセットの操作                                                          |
+| `src/project/samples.ts`            | 612  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定                                                                                       |
+| `src/code/CodePage.tsx`             | 560  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | `app/` の URL 読み取りと画面切り替え、読み込み失敗時の表示、`features/node-workspace/` の広い幅と狭い幅の配置および HTTP の分割、使うペインの近くの読み込み中表示 |
+| `src/code/Toolbar.tsx`              | 421  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | 一覧へ戻るリンクと帯の見た目、自動保存の説明、実行・リセット・知らせの状態のフックと表示の部品、`features/node-workspace/` の `RestartButton`                     |
+| `src/code/sql-only/SqlOnlyView.tsx` | 370  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | store を購読するフック、`SqlHeader`、`SqlPanels`、3 件の知らせの部品。リセットの制御は `useSqlReset` に寄せる                                                     |
+| `src/code/record-saver.ts`          | 347  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 保存するレコードの検査と上限の判定、書き込みを遅らせて束ねる制御                                                                                                  |
+| `src/code/sql-only/session.ts`      | 320  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | `shared/store/` の `createStore`、保存するレコードの検査、書き込みの確認とトランザクションの検査の SQL、セッションの作成                                          |
+| `src/sql-console/SqlConsole.tsx`    | 270  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | 実行の状態・キーボード・フォーカス復帰のフック、結果と実行計画、狭い幅のタブ、2 件の知らせの部品                                                                  |
+| `src/code/LogTerminalView.tsx`      | 257  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 端末をつなぐフック（xterm の初期化、テーマの追従、貼り付け、キーのバー）と表示の部品                                                                              |
+| `src/code/PreviewPane.tsx`          | 207  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | `PortFrame`、`StartupMessage`、`PreviewPane`、`PreviewPending`、ポートの切り替え、待ち時間超過の処理                                                              |
+| `src/sql-console/ResultView.tsx`    | 202  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | `PlanTree`、`RowsTable`、`ResultBody`、`ResultView` の各部品                                                                                                      |
+| `src/code/SqlPane.tsx`              | 169  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | SQL 実行のペイン（`SqlPane`、`SqlPaneConsole`）と ER 図のペイン（`ErPane`、`ErPaneDiagram`）                                                                      |
+| `src/code/FilesPane.tsx`            | 146  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | ファイルのツリーの描画と、名前の変更、移動、削除のダイアログの状態                                                                                                |

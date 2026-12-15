@@ -30,7 +30,7 @@ verified_commit: 35949378
 
 依存規約は 5 つあり、描画レイヤの差し替えとデータソースの移行を成り立たせる。  
 規約 1・3・4・5 はルートの `oxlint.config.ts` の `no-restricted-imports` で、規約 2 は package の依存宣言と knip で機械検査する。  
-2 つのアプリの層と依存の向きは、同じ設定の `fvsa-rule.mjs` でも検査する。  
+2 つのアプリの層と依存の向きは、同じ設定ファイルで読み込む `fvsa-rule.mjs` でも検査する。  
 層と向きは [層と置き場](codebase/fvsa.md) にある。
 
 - 各規約の内容と package ごとの許可する依存先は [コードベースの境界と依存規約](codebase/boundaries.md#dependency-rules) にある。

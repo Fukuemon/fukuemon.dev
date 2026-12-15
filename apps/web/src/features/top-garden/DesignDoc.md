@@ -38,16 +38,16 @@ verified_commit: unverified
 
 ## Structure and Flow
 
-コードは、動く場所と制約の違う 3 つの子のディレクトリ（`ink/`、`scene/`、`stage/`）に分け、`fvsa` の機能の規則（[層と置き場](../../../../../context/codebase/fvsa.md#layers)）に従わせる。  
-この構成への組み直しは未実装で、今のコードには、子から親の直下と兄弟の子への import が残っている。
+コードは、動く場所と制約が異なる 3 つの子ディレクトリ（`ink/`、`scene/`、`stage/`）に分け、`fvsa` の機能の規則（[層と置き場](../../../../../context/codebase/fvsa.md#layers)）に従わせる。  
+この構成への組み直しは未実装であり、現在のコードには、子から親の直下や兄弟の子への import が残っている。
 
-- 子は、親の直下のファイルと兄弟の子を import しない。兄弟の子のファイルの URL（`?worker&url`）と、子が使う値は、親の直下のファイルが import して渡す。
-- 墨の絵と場面の両方が使う、業務の知識を持つ配置、季節、時刻の判定は `apps/web/src/domain/` に、業務の知識を持たない乱数は `apps/web/src/shared/lib/` に置く。
+- 子は、親の直下のファイルと兄弟の子を import しない。兄弟の子のファイルの URL（`?worker&url`）と子が使う値は、親の直下のファイルが import して渡す。
+- 墨の絵と場面の両方が使い、業務の知識を持つ配置・季節・時刻の判定は `apps/web/src/domain/` に置き、業務の知識を持たない乱数は `apps/web/src/shared/lib/` に置く。
   - トップの庭だけが使うが、子から親の直下を参照できないため、この 2 つの層に置き、降格の候補に出ても機能へ戻さない（[層と置き場の Promotion](../../../../../context/codebase/fvsa.md#promotion)）。
-- `scene/` が `stage/` から読む季節と時間帯の型は、`apps/web/src/domain/` の型の定義へ移し、`scene/` と `stage/` の両方が `domain/` から読む。
+- `scene/` が `stage/` から読む季節と時間帯の型は、`apps/web/src/domain/` の型定義へ移し、`scene/` と `stage/` の両方が `domain/` から読むようにする。
 - 署名と表示の設定の値の読み書きは、`apps/web/src/shared/` から import する。
 
-次の図は、子が動く場所と、許す import の向きと、場面がプロフィールを和紙に置く操作を示す。
+次の図は、子が動く場所と、許可する import の向きと、場面がプロフィールを和紙に置く操作を示す。
 
 ```mermaid
 flowchart TD
@@ -138,7 +138,7 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 - ディレクトリの間の import は、`scene/` から `stage/` への型と、`stage/` から `ink/` と `scene/` へのファイルの URL（`?worker&url`）だけを許す。`ink/` は `stage/` と `scene/` を import せず、`scene/` は `ink/` を import しない。`oxlint.config.ts` の `no-restricted-imports` が止める。
   - `import { type X }` の形は Oxlint が通すので、`import type` で書く。
   - `../stage/../scene` のように途中で戻るパスと、直下のファイルを通った間接の import は、lint が止めないので、レビューで見る。
-  - 組み直した後は、`fvsa-rule.mjs` が子の間と子から親の直下への import を止め、この 3 つの例外は無くなる（[Structure and Flow](#structure-and-flow)）。
+  - 組み直した後は、`fvsa-rule.mjs` が子の間および子から親の直下への import を防ぐため、この 3 つの例外はなくなる（[Structure and Flow](#structure-and-flow)）。
 - `stage/` の関数は文字列にして `head` に埋め込むので、関数の外の名前を参照できない。
 - 同じシードから同じ線と同じ SVG ができる。乱数を使う順は筆の呼び出しの順で決まり、線を足すか消すか並べ替えると、それより後の線が全て変わる。木の線は墨の絵の線より後に乱数を使い、墨の絵の線を変えない。
 - 墨の絵と署名の SVG はトップの HTML に入れず、イントロを出すときだけ読み込む。SVG と場面のバンドルの gzip のサイズには上限を置く。
@@ -152,17 +152,17 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 - 未実装: [Structure and Flow](#structure-and-flow) の子と層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
 
-組み直すタスクで、次の 9 件のファイルを次の単位に分ける。  
-行数は今のファイルのものである。
+組み直しのタスクでは、次の 9 件のファイルを以下の単位に分割する。  
+行数は現在のファイルのものである。
 
-| ファイル                    | 行数 | タスク                                                      | 分ける単位                                                                                                                    |
-| --------------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `scene/garden.ts`           | 410  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | WebGL2 と CSS3DRenderer の初期化、カメラの補間、フレームのループ、破棄                                                        |
-| `scene/scene.ts`            | 356  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | 空と太陽と月、山並み、砂紋と苔、門と塀、石と池の組み立てを、地形、構造物、自然物に分ける                                      |
-| `ink/ink-art.ts`            | 292  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | 水墨の絵の座標のデータと、描く手順                                                                                            |
-| `ink/brush.ts`              | 287  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | 曲線の補間と筆圧のサンプリングの計算と、墨の筆の描画                                                                          |
-| `scene/GardenStage.astro`   | 261  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | `<style>` を、舞台の配置と各場面の見た目の単位に分ける                                                                        |
-| `scene/garden-entry.ts`     | 254  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | イントロの遷移の制御と、追従するナビゲーションの配線                                                                          |
-| `Profile.astro`             | 182  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | プロフィール、経歴、ポートフォリオの和紙のセクションごとの部品                                                                |
-| `SiteSettingsPopover.astro` | 165  | [#483](https://github.com/Fukuemon/fukuemon.dev/issues/483) | `<script>` の設定の値の同期、ポップオーバーの位置の計算、スイッチと選択のイベントの配線。トップだけが使うので、この機能に残す |
-| `ink/InkGate.astro`         | 135  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | `<style>` の整理と、イントロの時刻を親から受け取る形                                                                          |
+| ファイル                    | 行数 | タスク                                                      | 分ける単位                                                                                                                  |
+| --------------------------- | ---- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `scene/garden.ts`           | 410  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | WebGL2 と CSS3DRenderer の初期化、カメラの補間、フレームのループ、破棄                                                      |
+| `scene/scene.ts`            | 356  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | 空と太陽と月、山並み、砂紋と苔、門と塀、石と池の組み立てを、地形、構造物、自然物に分ける                                    |
+| `ink/ink-art.ts`            | 292  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | 水墨の絵の座標データと、描く手順                                                                                            |
+| `ink/brush.ts`              | 287  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | 曲線の補間および筆圧サンプリングの計算と、墨の筆の描画                                                                      |
+| `scene/GardenStage.astro`   | 261  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | `<style>` を、舞台の配置と各場面の見た目の単位に分ける                                                                      |
+| `scene/garden-entry.ts`     | 254  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | イントロの遷移の制御と、追従するナビゲーションの配線                                                                        |
+| `Profile.astro`             | 182  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | プロフィール、経歴、ポートフォリオの和紙のセクションごとの部品                                                              |
+| `SiteSettingsPopover.astro` | 165  | [#483](https://github.com/Fukuemon/fukuemon.dev/issues/483) | `<script>` による設定値の同期、ポップオーバーの位置計算、スイッチと選択のイベント配線。トップだけが使うので、この機能に残す |
+| `ink/InkGate.astro`         | 135  | [#510](https://github.com/Fukuemon/fukuemon.dev/issues/510) | `<style>` の整理と、イントロの時刻を親から受け取る構成                                                                      |
