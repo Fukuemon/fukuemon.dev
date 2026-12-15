@@ -1,0 +1,87 @@
+---
+type: context
+title: デプロイ・apply 条件とシークレット
+description: deploy と apply の条件、deploy-docs.yml の保護確認差分、check-infra.sh、credential の 2 系統と権限
+status: stable
+governs:
+  - .github/workflows/deploy.yml
+  - .github/workflows/deploy-playground.yml
+  - .github/workflows/deploy-docs.yml
+  - .github/workflows/apply.yml
+  - scripts/check-infra.sh
+  - infra/cloudflare/vars.tf
+verified_commit: a41698a2
+---
+
+# デプロイ・apply 条件とシークレット
+
+基盤と運用の全体方針は [基盤と運用](../operations.md) にある。
+
+## Deployment Conditions
+
+- サイト・プレイグラウンド・ドキュメントサイトの 3 Worker は、`develop` への push で Check workflow が成功すると各 deploy workflow が配信する。対象は `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` である。
+  - 初回の配信と出し直しは、運用者が各 deploy workflow を `workflow_dispatch` で `develop` から手で起動する。
+  - custom domain の `play.<zone>` と `docs.<zone>` は、初回の deploy で Worker ができてから Terraform で apply する。
+- 記事が 0 本のとき、記事一覧は準備中の文を出し、RSS は item の無いチャンネルを返す。
+- カタログはドキュメントサイトの `catalog/` に並べ、`deploy-docs.yml` で一括配信する。カタログだけを出す workflow は無い。
+  - apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/0001-zensical-with-catalog.md)
+  - 初めて公開する手順は [apps/docs-site/README.md](../../apps/docs-site/README.md#初めて公開する) にある。
+- `workflow_dispatch` で起動した deploy workflow は Check workflow の結果を条件にしないため、配信の直前に URL 閉鎖検査を実行する。
+  - `deploy.yml` と `deploy-playground.yml` は `pnpm run check:closed-workers-dev` を実行する。
+  - `deploy-docs.yml` はビルド後に `pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers` を実行する。
+- `.github/workflows/deploy-docs.yml` は、配布テンプレートにある Access 保護確認ステップ（`scripts/check-docs-site-protection.mts`）を省いている。
+  - `docs.fukuemon.dev` は認証なしで一般公開するサイトであるため（[apps/docs-site/DesignDoc.md](../../apps/docs-site/DesignDoc.md)）。
+  - 将来 Cloudflare Access を導入するときは、`deploy-docs.yml` へ `scripts/check-docs-site-protection.mts` の実行ステップを戻す。
+- `infra/` の書式と構文の検査は `pnpm run infra:check`（`scripts/check-infra.sh`）で行う。
+  - `terraform fmt -check` と `init -backend=false`・`validate` を credential なしで実行する。CI の `Check` ワークフローが毎回実行する。
+- Terraform の apply は、運用者が `.github/workflows/apply.yml` を `workflow_dispatch` で手で起動したときだけ行う。
+  - 起動には `infra` environment の protection rules の承認が要る。
+  - 差分は `mode=plan` で起動して確認し、納得してから `mode=apply` で起動し直す。
+  - plan と apply は 1 つの job に置き、plan file を artifact に上げない。public リポジトリの artifact から account ID と zone ID が漏れるため。
+  - zone の plan に `account.id` を sensitive として扱う差分だけが出るなら想定どおりとして apply してよい。`name` や `type` など実体が変わる差分が出たら `zone.tf` を実設定に合わせて直す。
+  - 初めて基盤を作るときは [infra/README.md](../../infra/README.md#初めて基盤を作る) の順に進める。
+
+## Secrets
+
+credential は deploy workflow 用と apply workflow 用の 2 系統に分け、`CODEOWNERS` を置かない。
+
+- ADR-0012: [runtime の secret を Terraform の state に載せず、credential を deploy と apply の 2 系統に分ける](../../docs/adr/0012-secrets-and-credentials.md)
+
+apply 用の credential は `infra` environment だけに置く。  
+deploy workflow は environment を指定しないので、apply 用の credential に届かない。
+
+| 名前                      | 置き場                          | 使う場面                                                                          |
+| ------------------------- | ------------------------------- | --------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`    | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow                 |
+| `CLOUDFLARE_ACCOUNT_ID`   | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、apply workflow |
+| `TF_CLOUDFLARE_API_TOKEN` | `infra` environment の secret   | apply workflow                                                                    |
+| `R2_ACCESS_KEY_ID`        | `infra` environment の secret   | apply workflow の state backend                                                   |
+| `R2_SECRET_ACCESS_KEY`    | `infra` environment の secret   | apply workflow の state backend                                                   |
+| `R2_STATE_BUCKET`         | `infra` environment の secret   | apply workflow の state backend                                                   |
+| `CLOUDFLARE_ZONE_ID`      | repository secret               | apply workflow（zone の import）                                                  |
+| `ZONE_NAME`               | `infra` environment の variable | apply workflow                                                                    |
+
+token の権限は、スコープ、権限グループ、アクセスレベルの 3 段で指定する。
+
+| token                     | 使う場面                                                          | 権限                                                 |
+| ------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`    | deploy workflow、deploy-playground workflow、deploy-docs workflow | Account / Workers Scripts / Edit                     |
+| `TF_CLOUDFLARE_API_TOKEN` | apply workflow                                                    | Account / Workers Scripts / Edit、Zone / Zone / Edit |
+| bootstrap 用（手元だけ）  | `infra/bootstrap/` の apply                                       | Account / Workers R2 Storage / Edit                  |
+| R2 の S3 互換キー         | state backend                                                     | Object Read & Write（state バケット限定）            |
+
+- apply workflow の token に R2 の権限を与えない。CI は state backend へ S3 互換キーで接続する。bootstrap 用の token も CI へ渡さない。
+- deploy 用 token に Zone の権限、`Account Settings / Read`、DNS の権限は要らない。custom domain は Terraform の管轄であり、custom domain が作るレコード（apex・`play`・`docs`）は `Workers Scripts` の配下にある。
+- `Zone / Zone / Edit` の Zone Resources は対象の zone だけに限る。
+- R2 の S3 互換キーは R2 の画面から発行したものだけを使う。エラー詳細と使う値は [infra/README.md](../../infra/README.md#prerequisites) にある。
+- GitHub Actions から使う token に Client IP Address Filtering を掛けない。runner の IP は多数の CIDR に散らばり、GitHub 側で変わるため。
+  - 手元から使う bootstrap 用の token は固定 IP 回線なら絞ってよいが、動的 IP なら掛けない。IPv6 対応と件数上限は手元用 token 作成時に確認する。
+
+secret を Terraform の state に載せない。
+
+- runtime secret の値は `wrangler secret put` で入れ、日常の deploy workflow からは入れない。Terraform は secret の名前だけを変数として扱い、値を扱わない。
+- 認証情報（R2 の access key など）は Terraform の外で発行し、GitHub Actions の secret に登録する。
+- Terraform の変数 `account_id` と `zone_id` には `sensitive = true` を付ける。付けないと public リポジトリの Actions ログに実値が出る。
+
+文書とコミットにはシークレット・認証情報・トークンの実値、個人 PC の絶対パス（`$(ghq root)` 等で動的解決する）、Cloudflare の account ID と zone ID の実値を書かない。  
+private リポジトリ由来の値のうち、`apm.lock.yaml` の agent-harness コミット SHA・配置スキルパス・ファイルハッシュは、スキルの本文を含まないため書いてよい。

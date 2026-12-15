@@ -91,7 +91,7 @@ URL の一覧は [docs/design/DesignDoc.md](../../docs/design/DesignDoc.md#url-�
 
 - `/docs/` の配下に入れず、描画の実装詳細を URL に出さない。
 - 古いサイトの URL（`/blog`、`/labs/<path>` など）は転送せず、`apps/web/public/_redirects` を置かない。
-  - `play.fukuemon.dev` の `/` のリダイレクトは [operations.md](../operations.md#レスポンスヘッダ) にある。
+  - `play.fukuemon.dev` の `/` のリダイレクトは [operations/headers.md](../operations/headers.md) にある。
 - `/playground` はプレイグラウンドの一覧に使い、ツールは `play.fukuemon.dev` に置く。cross-origin isolation のヘッダは Node 実行環境のパスとそれを埋め込む記事の URL にだけ返す。
   - ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../../docs/adr/0013-subdomains-and-workers.md)
   - ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/0016-cross-origin-isolation-scope.md)
