@@ -1,0 +1,816 @@
+/**
+ * capture-screen-snapshots.mts の単体テスト。Playwright の代わりに、セレクターごとに矩形を返す偽の Page を使う。
+ *
+ * 実行: pnpm --filter @fukuemon/e2e test
+ */
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import {
+  buildCandidateLocators,
+  captureScreenSnapshot,
+  type CaptureScreenSnapshotOptions,
+  parseElementsFromScreenMarkdown,
+  isScreenSnapshotError,
+  type ScreenKind,
+  type ScreenSnapshotError,
+  toTestIdSelector,
+  type SnapshotBoundingBox,
+  type SnapshotLocator,
+  type SnapshotPage,
+  type SnapshotScope,
+} from "./capture-screen-snapshots.ts";
+
+type FakeTarget = { box: SnapshotBoundingBox | null; visible?: boolean; throws?: boolean };
+
+type FakeTargets = Record<string, FakeTarget | FakeTarget[]>;
+
+type FakePage = SnapshotPage & { queries: string[]; screenshots: string[] };
+
+const DIALOG = 'locator:[role="dialog"], [role="alertdialog"], dialog[open]';
+
+/** `prefix` の下で探す Scope を作る。キーは `<prefix> > <探し方>` で、`prefix` が空なら `<探し方>` だけにする。 */
+function fakeScope(prefix: string, query: (key: string) => SnapshotLocator): SnapshotScope {
+  const key = (part: string): string => (prefix.length === 0 ? part : `${prefix} > ${part}`);
+  return {
+    locator: (selector) => query(key(`locator:${selector}`)),
+    getByRole: (role, options) => query(key(`role:${role}:${options?.name ?? ""}`)),
+    getByLabel: (text) => query(key(`label:${text}`)),
+    getByPlaceholder: (text) => query(key(`placeholder:${text}`)),
+    getByText: (text) => query(key(`text:${text}`)),
+  };
+}
+
+function createFakePage(targets: FakeTargets): FakePage {
+  const queries: string[] = [];
+  const screenshots: string[] = [];
+  const item = (key: string, target: FakeTarget | undefined): SnapshotLocator => ({
+    ...fakeScope(key, query),
+    count: () => Promise.resolve(target === undefined ? 0 : 1),
+    nth: () => item(key, target),
+    isVisible: () => {
+      if (target?.throws === true) return Promise.reject(new Error("detached"));
+      return Promise.resolve(target !== undefined && target.visible !== false);
+    },
+    boundingBox: () => Promise.resolve(target?.box ?? null),
+  });
+  function query(key: string): SnapshotLocator {
+    queries.push(key);
+    const entry = targets[key];
+    const items = entry === undefined ? [] : Array.isArray(entry) ? entry : [entry];
+    return {
+      ...item(key, items[0]),
+      count: () => Promise.resolve(items.length),
+      nth: (index) => item(key, items[index]),
+    };
+  }
+  return {
+    ...fakeScope("", query),
+    queries,
+    screenshots,
+    setViewportSize: () => Promise.resolve(),
+    screenshot: (options) => {
+      screenshots.push(options.path);
+      writeFileSync(options.path, "png");
+      return Promise.resolve();
+    },
+  };
+}
+
+const VIEWPORT = { name: "xl", width: 1440, height: 900 };
+
+function withTempDir(run: (dir: string) => Promise<void>): () => Promise<void> {
+  return async () => {
+    const dir = mkdtempSync(join(tmpdir(), "capture-screen-"));
+    try {
+      await run(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+/** `snapshotsDir` を除いた撮影の options。合併型の枝ごとに除き、`markdownPath` と `screenKind` の組み合わせの制約を残す。 */
+type OptionsWithoutDir = CaptureScreenSnapshotOptions extends infer T
+  ? T extends CaptureScreenSnapshotOptions
+    ? Omit<T, "snapshotsDir">
+    : never
+  : never;
+
+/** 撮影を止め、PNG も `.bounds.json` も書かなかったことを確かめ、投げた誤りを返す。 */
+async function assertStopped(
+  page: FakePage,
+  dir: string,
+  options: OptionsWithoutDir,
+): Promise<ScreenSnapshotError> {
+  let thrown: unknown;
+  await assert.rejects(
+    captureScreenSnapshot(page, { ...options, snapshotsDir: dir }),
+    (error: unknown) => {
+      thrown = error;
+      return isScreenSnapshotError(error);
+    },
+  );
+  assert.deepEqual(page.screenshots, []);
+  assert.equal(existsSync(join(dir, options.screenId)), false);
+  assert.ok(isScreenSnapshotError(thrown));
+  return thrown;
+}
+
+test("parseElementsFromScreenMarkdown は構成要素の表の行を読み、testid のバッククォートを外す", () => {
+  const markdown = [
+    "## 構成要素",
+    "",
+    "<!-- screens:elements:start（生成） -->",
+    "| 構成要素 | 種別 | 要素 ID（data-testid） |",
+    "| --- | --- | --- |",
+    "| 画面見出し | 表示 | |",
+    "| 検索欄 | 入力 | `list-search` |",
+    "<!-- screens:elements:end -->",
+    "",
+    "## 未確認事項",
+    "",
+    "| a | b | c | d |",
+    "| --- | --- | --- | --- |",
+    "| 外 | 表示 | | |",
+  ].join("\n");
+
+  assert.deepEqual(parseElementsFromScreenMarkdown(markdown), [
+    { name: "画面見出し", kind: "表示" },
+    { name: "検索欄", kind: "入力", testid: "list-search" },
+  ]);
+});
+
+test("buildCandidateLocators は testid がある要素を testid だけで探し、ロールと文言には落とさない", () => {
+  const page = createFakePage({});
+  const locators = buildCandidateLocators(page, {
+    name: "「新規作成」ボタン",
+    kind: "操作",
+    testid: "list-create",
+  });
+
+  assert.equal(locators.length, 1);
+  assert.deepEqual(page.queries, ['locator:[data-testid="list-create"]']);
+});
+
+test("buildCandidateLocators は data-element を先に探し、名前を付けない見出しの探し方を使わない", () => {
+  const page = createFakePage({});
+  buildCandidateLocators(page, { name: "画面見出し", kind: "表示" });
+  buildCandidateLocators(page, { name: "「保存しました」", kind: "表示" });
+
+  assert.deepEqual(page.queries, [
+    'locator:[data-element="画面見出し"]',
+    "role:heading:画面見出し",
+    'locator:[data-element="「保存しました」"]',
+    "text:保存しました",
+  ]);
+});
+
+test("toTestIdSelector は動的な部分を前後の固定の部分の一致に置き換える", () => {
+  assert.equal(toTestIdSelector('a"b'), '[data-testid="a\\"b"]');
+  assert.equal(toTestIdSelector("user-row-{id}"), '[data-testid^="user-row-"]');
+  assert.equal(toTestIdSelector("{id}-row"), '[data-testid$="-row"]');
+  assert.equal(
+    toTestIdSelector("row-{id}-cell-{col}-x"),
+    '[data-testid^="row-"][data-testid*="-cell-"][data-testid$="-x"]',
+  );
+  assert.equal(toTestIdSelector("{id}"), "[data-testid]");
+});
+
+test(
+  "captureScreenSnapshot は見つかった要素の座標を書き出し、absent の要素で見つからないものを missing で返す",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-testid="list-search"]': {
+        box: { x: 10.4, y: 20.6, width: 300.2, height: 40 },
+      },
+      "role:heading:画面見出し": { box: { x: 0, y: 0, width: 200, height: 32 } },
+      'locator:[data-testid="list-hidden"]': {
+        box: { x: 0, y: 0, width: 10, height: 10 },
+        visible: false,
+      },
+      'locator:[data-testid="list-zero"]': { box: { x: 0, y: 0, width: 0, height: 10 } },
+      "role:button:削除": { box: { x: 1, y: 1, width: 1, height: 1 } },
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "sample-list",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      screenKind: "screen",
+      snapshotsDir: dir,
+      elements: [
+        { name: "画面見出し", kind: "表示" },
+        { name: "検索欄", kind: "入力", testid: "list-search" },
+        { name: "隠れた欄", kind: "入力", testid: "list-hidden" },
+        { name: "幅の無い欄", kind: "入力", testid: "list-zero" },
+        { name: "「削除」ボタン", kind: "操作", testid: "list-delete" },
+      ],
+      absent: ["隠れた欄", "幅の無い欄", "「削除」ボタン"],
+    });
+
+    assert.deepEqual(result.bounds, { 画面見出し: [0, 0, 200, 32], 検索欄: [10, 21, 300, 40] });
+    assert.deepEqual(result.missing, ["隠れた欄", "幅の無い欄", "「削除」ボタン"]);
+    assert.equal(result.pngPath, join(dir, "sample-list", "initial.xl.png"));
+    assert.deepEqual(page.screenshots, [result.pngPath]);
+
+    const written: unknown = JSON.parse(readFileSync(result.boundsPath, "utf8"));
+    assert.deepEqual(written, { viewport: VIEWPORT, bounds: result.bounds });
+  }),
+);
+
+const LIST_HEADING = { box: { x: 16, y: 24, width: 120, height: 24 } };
+const DIALOG_HEADING = { box: { x: 32, y: 136, width: 140, height: 20 } };
+const DIALOG_BOX = { box: { x: 24, y: 120, width: 320, height: 240 } };
+const DIALOG_SCREEN_KIND: ScreenKind = "dialog";
+const DIALOG_ELEMENTS = [{ name: "ダイアログ見出し", kind: "表示" }];
+const DIALOG_OPTIONS = {
+  screenId: "user-create-dialog",
+  stateId: "form",
+  viewport: VIEWPORT,
+  elements: DIALOG_ELEMENTS,
+  screenKind: DIALOG_SCREEN_KIND,
+  absent: [],
+};
+
+test(
+  "captureScreenSnapshot はダイアログに h2 が無いとき、背後の一覧の見出しを採らずに撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      "role:heading:ダイアログ見出し": LIST_HEADING,
+    });
+
+    const error = await assertStopped(page, dir, DIALOG_OPTIONS);
+
+    assert.deepEqual(error.problems, [{ name: "ダイアログ見出し", count: 0, reason: "missing" }]);
+    assert.match(error.message, /user-create-dialog の状態 form（xl）/);
+    assert.ok(page.queries.includes(`${DIALOG} > role:heading:ダイアログ見出し`));
+    assert.ok(!page.queries.includes("role:heading:ダイアログ見出し"));
+  }),
+);
+
+for (const kindLine of ['kind: "dialog"', "kind: 'dialog'", "kind : dialog"]) {
+  test(
+    `captureScreenSnapshot は screenKind を省くと、frontmatter の「${kindLine}」を仕様の解析と同じく dialog と読み、ダイアログの中だけで探す`,
+    withTempDir(async (dir) => {
+      const markdownPath = join(dir, "user-create-dialog.md");
+      writeFileSync(
+        markdownPath,
+        ["---", "id: user-create-dialog", kindLine, "---", "", "# 利用者の登録", ""].join("\n"),
+      );
+      const page = createFakePage({
+        [DIALOG]: DIALOG_BOX,
+        "role:heading:ダイアログ見出し": LIST_HEADING,
+      });
+      const { screenKind: _omitted, ...withoutKind } = DIALOG_OPTIONS;
+
+      const error = await assertStopped(page, dir, { ...withoutKind, markdownPath });
+
+      assert.deepEqual(error.problems, [{ name: "ダイアログ見出し", count: 0, reason: "missing" }]);
+      assert.ok(page.queries.includes(`${DIALOG} > role:heading:ダイアログ見出し`));
+      assert.ok(!page.queries.includes("role:heading:ダイアログ見出し"));
+    }),
+  );
+}
+
+const KIND_CASES = [
+  {
+    title: "frontmatter に kind の行が無い",
+    frontmatter: ["id: user-create-dialog"],
+    detail: "frontmatter の kind を読めない",
+  },
+  { title: "kind の値が空", frontmatter: ["kind:"], detail: "frontmatter の kind を読めない" },
+  {
+    title: "frontmatter の終わりの行が無い",
+    frontmatter: ["kind: dialog", "# 利用者の登録"],
+    close: false,
+    detail: "frontmatter の kind を読めない",
+  },
+  {
+    title: "kind が screen と dialog 以外の値",
+    frontmatter: ["kind: modal"],
+    detail: "kind の値「modal」は screen でも dialog でもない",
+  },
+];
+
+for (const kindCase of KIND_CASES) {
+  test(
+    `captureScreenSnapshot は screenKind を省き、${kindCase.title}とき、screen として探さずに撮影を止める`,
+    withTempDir(async (dir) => {
+      const markdownPath = join(dir, "user-create-dialog.md");
+      const closing = kindCase.close === false ? [] : ["---"];
+      writeFileSync(
+        markdownPath,
+        ["---", ...kindCase.frontmatter, ...closing, "", "# 利用者の登録", ""].join("\n"),
+      );
+      const page = createFakePage({ "role:heading:ダイアログ見出し": LIST_HEADING });
+      const { screenKind: _omitted, ...withoutKind } = DIALOG_OPTIONS;
+
+      const error = await assertStopped(page, dir, { ...withoutKind, markdownPath });
+
+      assert.deepEqual(error.problems, [
+        { name: "kind", count: 0, reason: "kind", detail: kindCase.detail },
+      ]);
+      assert.match(error.message, /kind: 画面の種別を決められない/);
+      assert.deepEqual(page.queries, []);
+    }),
+  );
+}
+
+/** 型を外れた JavaScript の呼び出しを再現するため、型を確かめずに options として扱う。 */
+function isUncheckedOptions(value: object): value is OptionsWithoutDir {
+  return "screenId" in value;
+}
+
+test(
+  "captureScreenSnapshot は型を外れて markdownPath も screenKind も渡されないと、screen として探さずに撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({ "role:heading:ダイアログ見出し": LIST_HEADING });
+    const { screenKind: _omitted, ...untyped } = DIALOG_OPTIONS;
+    assert.ok(isUncheckedOptions(untyped));
+
+    const error = await assertStopped(page, dir, untyped);
+
+    assert.deepEqual(error.problems, [
+      {
+        name: "kind",
+        count: 0,
+        reason: "kind",
+        detail: "markdownPath も screenKind も渡していない",
+      },
+    ]);
+    assert.deepEqual(page.queries, []);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は型を外れた screenKind の値を渡されると、撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({ "role:heading:ダイアログ見出し": LIST_HEADING });
+    const untyped = { ...DIALOG_OPTIONS, screenKind: "modal" };
+    assert.ok(isUncheckedOptions(untyped));
+
+    const error = await assertStopped(page, dir, untyped);
+
+    assert.deepEqual(error.problems, [
+      {
+        name: "kind",
+        count: 0,
+        reason: "kind",
+        detail: "screenKind の値「modal」は screen でも dialog でもない",
+      },
+    ]);
+  }),
+);
+
+const KIND_WITH_SCREEN_KIND_CASES = [
+  {
+    title: "kind の行が無い",
+    frontmatter: ["id: user-create-dialog"],
+    detail: "frontmatter の kind を読めない",
+  },
+  {
+    title: "kind が不正な値",
+    frontmatter: ["kind: modal"],
+    detail: "kind の値「modal」は screen でも dialog でもない",
+  },
+  {
+    title: "kind が dialog",
+    frontmatter: ["kind: dialog"],
+    detail: "screenKind「screen」が frontmatter の kind「dialog」と違う",
+  },
+];
+
+for (const kindCase of KIND_WITH_SCREEN_KIND_CASES) {
+  test(
+    `captureScreenSnapshot は markdownPath と screenKind の screen を両方渡しても、${kindCase.title}なら探さずに撮影を止める`,
+    withTempDir(async (dir) => {
+      const markdownPath = join(dir, "user-create-dialog.md");
+      writeFileSync(
+        markdownPath,
+        ["---", ...kindCase.frontmatter, "---", "", "# 利用者の登録", ""].join("\n"),
+      );
+      const page = createFakePage({ "role:heading:ダイアログ見出し": LIST_HEADING });
+
+      const error = await assertStopped(page, dir, {
+        ...DIALOG_OPTIONS,
+        screenKind: "screen",
+        markdownPath,
+      });
+
+      assert.deepEqual(error.problems, [
+        { name: "kind", count: 0, reason: "kind", detail: kindCase.detail },
+      ]);
+      assert.deepEqual(page.queries, []);
+    }),
+  );
+}
+
+test(
+  "captureScreenSnapshot は data-element が DOM にあって隠れているとき、見えている別の見出しが 1 件でも採らずに撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="ダイアログ見出し"]': { ...DIALOG_HEADING, visible: false },
+      "role:heading:ダイアログ見出し": LIST_HEADING,
+      "role:heading:": LIST_HEADING,
+    });
+
+    const error = await assertStopped(page, dir, { ...DIALOG_OPTIONS, screenKind: "screen" });
+
+    assert.deepEqual(error.problems, [{ name: "ダイアログ見出し", count: 0, reason: "missing" }]);
+    assert.ok(!page.queries.some((key) => key.includes("role:heading")));
+  }),
+);
+
+test(
+  "captureScreenSnapshot は正しい見出しと同じ矩形の別の要素しか無いとき、矩形が一致しても採らずに撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      "role:heading:": DIALOG_HEADING,
+      "role:heading:ダイアログ見出し": DIALOG_HEADING,
+      [`${DIALOG} > text:ダイアログ見出し`]: DIALOG_HEADING,
+    });
+
+    const error = await assertStopped(page, dir, DIALOG_OPTIONS);
+
+    assert.deepEqual(error.problems, [{ name: "ダイアログ見出し", count: 0, reason: "missing" }]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は data-element を付けた見出しを、ロールで探す前に 1 件で選ぶ",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      [`${DIALOG} > locator:[data-element="ダイアログ見出し"]`]: DIALOG_HEADING,
+      "role:heading:": [LIST_HEADING, DIALOG_HEADING],
+    });
+
+    const result = await captureScreenSnapshot(page, { ...DIALOG_OPTIONS, snapshotsDir: dir });
+
+    assert.deepEqual(result.bounds, { ダイアログ見出し: [32, 136, 140, 20] });
+  }),
+);
+
+test(
+  "captureScreenSnapshot は見えているダイアログが 2 つあると、どこで探すかを決められないので撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({ [DIALOG]: [DIALOG_BOX, DIALOG_BOX] });
+
+    const error = await assertStopped(page, dir, DIALOG_OPTIONS);
+
+    assert.equal(error.problems[0]?.reason, "scope");
+    assert.match(error.message, /見えているダイアログが 2 件ある/);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は kind が dialog の画面でダイアログが見えていないと、画面全体を探さずに撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [`locator:[data-element="ダイアログ見出し"]`]: LIST_HEADING,
+      "role:heading:": [LIST_HEADING],
+    });
+
+    const error = await assertStopped(page, dir, DIALOG_OPTIONS);
+
+    assert.deepEqual(error.problems, [
+      { name: "ダイアログ", count: 0, reason: "scope", detail: "見えているダイアログが無い" },
+    ]);
+    assert.match(
+      error.message,
+      new RegExp(`${DIALOG_OPTIONS.screenId} の状態 ${DIALOG_OPTIONS.stateId}`),
+    );
+    assert.match(error.message, /ダイアログ: 探す範囲を決められない（見えているダイアログが無い）/);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は構成要素が 0 件でも、見えているダイアログが 2 つあれば撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({ [DIALOG]: [DIALOG_BOX, DIALOG_BOX] });
+
+    const error = await assertStopped(page, dir, { ...DIALOG_OPTIONS, elements: [] });
+
+    assert.deepEqual(error.problems, [
+      { name: "ダイアログ", count: 0, reason: "scope", detail: "見えているダイアログが 2 件ある" },
+    ]);
+    assert.match(
+      error.message,
+      /ダイアログ: 探す範囲を決められない（見えているダイアログが 2 件ある）/,
+    );
+  }),
+);
+
+test(
+  "captureScreenSnapshot はダイアログが見えているとき、外側だけにある data-element を採らずに撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      'locator:[data-element="ダイアログ見出し"]': LIST_HEADING,
+    });
+
+    const error = await assertStopped(page, dir, DIALOG_OPTIONS);
+
+    assert.deepEqual(error.problems, [{ name: "ダイアログ見出し", count: 0, reason: "missing" }]);
+    assert.ok(page.queries.includes(`${DIALOG} > locator:[data-element="ダイアログ見出し"]`));
+    assert.ok(!page.queries.includes('locator:[data-element="ダイアログ見出し"]'));
+  }),
+);
+
+test(
+  "captureScreenSnapshot はダイアログが見えているとき、外側だけにある testid を採らずに撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      'locator:[data-testid="dialog-title"]': LIST_HEADING,
+    });
+
+    const error = await assertStopped(page, dir, {
+      ...DIALOG_OPTIONS,
+      elements: [{ name: "ダイアログ見出し", kind: "表示", testid: "dialog-title" }],
+    });
+
+    assert.deepEqual(error.problems, [{ name: "ダイアログ見出し", count: 0, reason: "missing" }]);
+    assert.ok(page.queries.includes(`${DIALOG} > locator:[data-testid="dialog-title"]`));
+    assert.ok(!page.queries.includes('locator:[data-testid="dialog-title"]'));
+  }),
+);
+
+const ROW_ELEMENTS = [
+  { name: "「利用者を登録」ボタン", kind: "操作", testid: "list-create" },
+  { name: "利用者の行", kind: "表示", testid: "user-row-{id}" },
+];
+
+test(
+  "captureScreenSnapshot は見えている候補だけを数え、動的な要素 ID が 2 件以上なら DOM の順で先頭の要素を撮る",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-testid="list-create"]': [
+        { box: { x: 1, y: 1, width: 9, height: 9 }, visible: false },
+        { box: { x: 5, y: 6, width: 7, height: 8 } },
+      ],
+      'locator:[data-testid^="user-row-"]': [
+        { box: { x: 0, y: 10, width: 50, height: 10 }, visible: false },
+        { box: { x: 0, y: 20, width: 50, height: 10 } },
+        { box: { x: 0, y: 30, width: 50, height: 10 } },
+      ],
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "user-list",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      screenKind: "screen",
+      snapshotsDir: dir,
+      elements: ROW_ELEMENTS,
+      absent: [],
+    });
+
+    assert.deepEqual(result.bounds, {
+      "「利用者を登録」ボタン": [5, 6, 7, 8],
+      利用者の行: [0, 20, 50, 10],
+    });
+  }),
+);
+
+test(
+  "captureScreenSnapshot は動的でない要素 ID が 2 件以上あると撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-testid="list-create"]': [
+        { box: { x: 1, y: 1, width: 9, height: 9 } },
+        { box: { x: 5, y: 6, width: 7, height: 8 } },
+      ],
+      'locator:[data-testid^="user-row-"]': { box: { x: 0, y: 20, width: 50, height: 10 } },
+    });
+
+    const error = await assertStopped(page, dir, {
+      screenId: "user-list",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      screenKind: "screen",
+      elements: ROW_ELEMENTS,
+      absent: [],
+    });
+
+    assert.deepEqual(error.problems, [
+      { name: "「利用者を登録」ボタン", count: 2, reason: "ambiguous" },
+    ]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は kind が screen の画面では、ダイアログが開いていても探す範囲を限らない",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [DIALOG]: [DIALOG_BOX, DIALOG_BOX],
+      "role:heading:ダイアログ見出し": LIST_HEADING,
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      ...DIALOG_OPTIONS,
+      screenKind: "screen",
+      snapshotsDir: dir,
+    });
+
+    assert.deepEqual(result.bounds, { ダイアログ見出し: [16, 24, 120, 24] });
+    assert.ok(!page.queries.includes(DIALOG));
+  }),
+);
+
+test(
+  "captureScreenSnapshot は 0 件の要素、出ないはずなのに出た要素、表に無い absent の名前で撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-testid="list-table"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+
+    const error = await assertStopped(page, dir, {
+      screenId: "user-list",
+      stateId: "empty",
+      viewport: VIEWPORT,
+      screenKind: "screen",
+      elements: [
+        { name: "利用者テーブル", kind: "表示", testid: "list-table" },
+        { name: "空状態メッセージ", kind: "表示", testid: "list-empty" },
+      ],
+      absent: ["利用者テーブル", "空の表"],
+    });
+
+    assert.deepEqual(error.problems, [
+      { name: "空の表", count: 0, reason: "unknown-absent" },
+      { name: "利用者テーブル", count: 1, reason: "unexpected" },
+      { name: "空状態メッセージ", count: 0, reason: "missing" },
+    ]);
+    assert.match(error.message, /空の表: absent に渡した名前が構成要素の表に無い/);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は要素を探す途中の例外を握りつぶさず、状態と要素名を付けて撮影を止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-testid="list-search"]': { box: { x: 1, y: 2, width: 3, height: 4 } },
+      'locator:[data-testid="list-broken"]': [
+        { box: { x: 0, y: 0, width: 5, height: 5 } },
+        { box: null, throws: true },
+      ],
+    });
+
+    const error = await assertStopped(page, dir, {
+      screenId: "sample-list",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      screenKind: "screen",
+      elements: [
+        { name: "検索欄", kind: "入力", testid: "list-search" },
+        { name: "外れた欄", kind: "入力", testid: "list-broken" },
+      ],
+      absent: [],
+    });
+
+    assert.deepEqual(error.problems, [
+      { name: "外れた欄", count: 0, reason: "error", detail: "detached" },
+    ]);
+    assert.match(error.message, /sample-list の状態 initial（xl）/);
+    assert.match(error.message, /外れた欄: 要素を探す途中で例外が出た（detached）/);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は elements を省くと markdownPath の表から構成要素を読む",
+  withTempDir(async (dir) => {
+    const markdownPath = join(dir, "sample-list.md");
+    writeFileSync(
+      markdownPath,
+      "---\nkind: screen\n---\n\n## 構成要素\n\n| 構成要素 | 種別 | testid | 備考 |\n| --- | --- | --- | --- |\n| 検索欄 | 入力 | `list-search` | |\n",
+    );
+    const page = createFakePage({
+      'locator:[data-testid="list-search"]': { box: { x: 1, y: 2, width: 3, height: 4 } },
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "sample-list",
+      stateId: "empty",
+      viewport: VIEWPORT,
+      snapshotsDir: dir,
+      markdownPath,
+      absent: [],
+    });
+
+    assert.deepEqual(result.bounds, { 検索欄: [1, 2, 3, 4] });
+    assert.deepEqual(result.missing, []);
+  }),
+);
+
+test(
+  "captureScreenSnapshot はダイアログの根に付いた要素 ID を、:scope で根の要素自身と照らす",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      [`${DIALOG} > locator::scope[data-testid="user-create-dialog"]`]: DIALOG_BOX,
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      ...DIALOG_OPTIONS,
+      elements: [{ name: "ダイアログ本体", kind: "表示", testid: "user-create-dialog" }],
+      snapshotsDir: dir,
+    });
+
+    assert.deepEqual(result.bounds, { ダイアログ本体: [24, 120, 320, 240] });
+  }),
+);
+
+test(
+  "captureScreenSnapshot は引用符と逆スラッシュを含む要素 ID も、エスケープしたセレクターで根の要素と照らす",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      [`${DIALOG} > locator::scope[data-testid="a\\"b\\\\c"]`]: DIALOG_BOX,
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      ...DIALOG_OPTIONS,
+      elements: [{ name: "ダイアログ本体", kind: "表示", testid: 'a"b\\c' }],
+      snapshotsDir: dir,
+    });
+
+    assert.deepEqual(result.bounds, { ダイアログ本体: [24, 120, 320, 240] });
+  }),
+);
+
+test(
+  "captureScreenSnapshot は画面の種別が screen のとき、根の要素自身とは照らさない",
+  withTempDir(async (dir) => {
+    const page = createFakePage({});
+
+    await assertStopped(page, dir, {
+      ...DIALOG_OPTIONS,
+      screenKind: "screen",
+      elements: [{ name: "ダイアログ本体", kind: "表示", testid: "user-create-dialog" }],
+    });
+
+    assert.ok(!page.queries.some((query) => query.includes(":scope")));
+  }),
+);
+
+const FRAME = { name: "sm", width: 400, height: 300 };
+
+test(
+  "captureScreenSnapshot は要素の矩形を撮る画像の範囲に切り詰める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-testid="left"]': { box: { x: -20, y: 10, width: 100, height: 40 } },
+      'locator:[data-testid="bottom"]': { box: { x: 300, y: 280, width: 200, height: 50 } },
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "user-list",
+      stateId: "initial",
+      viewport: FRAME,
+      screenKind: "screen",
+      elements: [
+        { name: "左にはみ出す要素", kind: "表示", testid: "left" },
+        { name: "右下にはみ出す要素", kind: "表示", testid: "bottom" },
+      ],
+      absent: [],
+      snapshotsDir: dir,
+    });
+
+    assert.deepEqual(result.bounds, {
+      左にはみ出す要素: [0, 10, 80, 40],
+      右下にはみ出す要素: [300, 280, 100, 20],
+    });
+  }),
+);
+
+test(
+  "captureScreenSnapshot は画像の外の要素と、幅か高さが 1px 以下の要素を見えない要素として扱う",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-testid="outside"]': { box: { x: 410, y: 10, width: 50, height: 40 } },
+      'locator:[data-testid="sr-only"]': { box: { x: -1, y: 100, width: 1, height: 1 } },
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "user-list",
+      stateId: "initial",
+      viewport: FRAME,
+      screenKind: "screen",
+      elements: [
+        { name: "画面の外の要素", kind: "表示", testid: "outside" },
+        { name: "読み上げ専用の要素", kind: "表示", testid: "sr-only" },
+      ],
+      absent: ["画面の外の要素", "読み上げ専用の要素"],
+      snapshotsDir: dir,
+    });
+
+    assert.deepEqual(result.bounds, {});
+    assert.deepEqual(result.missing, ["画面の外の要素", "読み上げ専用の要素"]);
+  }),
+);

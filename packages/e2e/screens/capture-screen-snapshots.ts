@@ -34,8 +34,9 @@ import {
   type SnapshotScope,
   isDynamicTestId,
   toDataElementSelector,
-} from "./element-locators";
-import { readFrontmatterKind } from "./screen-frontmatter";
+  toTestIdSelector,
+} from "./element-locators.ts";
+import { readFrontmatterKind } from "./screen-frontmatter.ts";
 
 export {
   DIALOG_SELECTOR,
@@ -47,7 +48,7 @@ export {
   type SnapshotLocator,
   type SnapshotRole,
   type SnapshotScope,
-} from "./element-locators";
+} from "./element-locators.ts";
 
 /** 撮るビューポートの名前と寸法。 */
 export type SnapshotViewportOption = {
@@ -428,10 +429,10 @@ async function resolveElementBounds(
       const match = matchRects(await visibleRects(locator, frame), firstInDomOrder);
       if (match.kind !== "missing") return match;
     }
-    // constraint: locator はダイアログの子孫だけを探すので、ダイアログの根に付いた要素 ID（例: ダイアログ本体）は、根の要素自身と照らす
-    if (inDialog && hasTestId && !firstInDomOrder) {
+    // constraint: locator はダイアログの子孫だけを探すので、ダイアログの根に付いた要素 ID（例: ダイアログ本体）は、:scope で根の要素自身と照らす
+    if (inDialog && element.testid !== undefined && hasTestId && !firstInDomOrder) {
       return matchRects(
-        await visibleRects(scope.locator(`xpath=self::*[@data-testid="${element.testid}"]`), frame),
+        await visibleRects(scope.locator(`:scope${toTestIdSelector(element.testid)}`), frame),
       );
     }
     return { kind: "missing" };
@@ -462,10 +463,12 @@ async function visibleRects(
     if (!(await item.isVisible())) continue;
     const box = await item.boundingBox();
     if (box === null) continue;
-    const left = Math.max(0, Math.round(box.x));
-    const top = Math.max(0, Math.round(box.y));
-    const width = Math.min(frame.width, Math.round(box.x + box.width)) - left;
-    const height = Math.min(frame.height, Math.round(box.y + box.height)) - top;
+    const x = Math.round(box.x);
+    const y = Math.round(box.y);
+    const left = Math.max(0, x);
+    const top = Math.max(0, y);
+    const width = Math.min(frame.width, x + Math.round(box.width)) - left;
+    const height = Math.min(frame.height, y + Math.round(box.height)) - top;
     if (width <= 1 || height <= 1) continue;
     rects.push([left, top, width, height]);
   }
