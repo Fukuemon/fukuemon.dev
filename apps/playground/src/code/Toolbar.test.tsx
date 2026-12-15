@@ -5,7 +5,7 @@ import { nodeDefaultProject } from "../data/project/defaults";
 import { nodeHttpSample } from "../data/samples/samples";
 import { RESET_DIALOG_TEST_IDS, SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
 import type { NodeSession, ReloadNotice, Startup } from "./session";
-import { createStore } from "./store";
+import { createStore } from "../shared/store/store";
 import { Toolbar } from "./Toolbar";
 
 const fakeSession = ({

@@ -14,7 +14,7 @@ import {
   useSqlQuery,
 } from "./context";
 import { initialSelection } from "./selection";
-import { createStore } from "./store";
+import { createStore } from "../shared/store/store";
 import type { LogTerminal } from "./log-terminal";
 import type { RuntimeResult, Startup } from "./session";
 

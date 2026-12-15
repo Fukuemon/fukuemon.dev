@@ -8,7 +8,7 @@ import {
   createSaver,
 } from "../data/persistence/workspace";
 import { BYTES_PER_MB, filesToSave, withoutExcludedFromSave } from "./save-rules";
-import { createStore } from "./store";
+import { createStore } from "../shared/store/store";
 
 /** IndexedDB に保存する 1 件。作業ディレクトリのファイルの一式を、丸ごと置き換える。DB を使うプロジェクトでは、SQL のペインの入力欄の SQL も持つ。 */
 export type NodeRecord = RecordStamp & { files: Record<string, string>; sql?: string };
