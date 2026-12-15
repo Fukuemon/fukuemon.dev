@@ -22,6 +22,8 @@ verified_commit: unverified
 サイトは誰でも開ける。  
 ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/zensical-with-catalog.md)
 
+画面一覧・遷移フロー・Desktop/Mobile 切替を俯瞰する `/screens/` の独立ビューアーと、Story を操作しながら要素単位の仕様確認と手元編集を行う `/catalog/`（Storybook）の仕様パネルで役割を分ける。
+
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。  
 ビルドと初めて公開する手順は [README](README.md) にある。
 
