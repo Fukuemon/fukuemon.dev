@@ -192,7 +192,7 @@ ADR-0008: [コンテンツの種別を記事の 1 つにし、構成を記事の
 | `/rss.xml`                                               | RSS                                                                              |
 
 描画の実装の詳細を URL に含めない。  
-URL の規約は [context/codebase.md](../../context/codebase.md#url) にある。
+URL の規約は [context/codebase/placement.md](../../context/codebase/placement.md#url) にある。
 
 ### 運営者が書くファイル
 

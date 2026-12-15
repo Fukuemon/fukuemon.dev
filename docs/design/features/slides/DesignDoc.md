@@ -107,7 +107,7 @@ flowchart TB
 
 - `@marp-team/marp-core` に依存するのは、`@fukuemon/slides` だけである。`apps/playground` と `apps/web` の `package.json` には、`@marp-team/marp-core` を依存として書かない。
 - `@fukuemon/slides` は、React、`@fukuemon/ui`、workspace のほかの package に依存しない。
-- `src/slides/` は、ツールのページのディレクトリである。ツールのページの間の import の規則は、[context/codebase.md](../../../../context/codebase.md#appsplayground) にある。
+- `src/slides/` は、ツールのページのディレクトリである。ツールのページの間の import の規則は、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
 - `documents/` は、`@fukuemon/slides` を import しない。スライドの中身は、文字列として受け取る。
 - `documents/` は、ツールの種類に依らない処理を、React の外のモジュールとして持つ。持つ処理の一覧は、[キャンバスの Design Doc の「ディレクトリ」](../canvas/DesignDoc.md#ディレクトリ) にある。
 - `src/slides/` は、エディタとのやり取り、中身が変わったかの比較、ファイルの形式の処理を持つ。`documents/` に Markdown を渡す時点（500 ミリ秒の待ち）も、`src/slides/` が持つ。開いているスライド、書き込み、書き込みの結果は、持たない。
@@ -547,7 +547,7 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が、次の
 
 ### 動くチェック
 
-- ツールのページのディレクトリの間の import を止めるチェックは、[context/codebase.md](../../../../context/codebase.md#appsplayground) にある。
+- ツールのページのディレクトリの間の import を止めるチェックは、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
 - package の依存の宣言と knip: 次の 2 つを確認する。
   - `@fukuemon/slides` が、React、`@fukuemon/ui`、workspace のほかの package に依存しないこと
   - `apps/playground` と `apps/web` が、`@marp-team/marp-core` を直接は import しないこと
@@ -573,7 +573,7 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が、次の
 - 全画面の表示と、スワイプでの操作は、作っていない。
 - Node 24.21.0 で、`marp.markdown.parse()` の結果の、スライドの始まりのトークン（`marpit_slide_open`）は、始まりの行の番号を持っていた。コードブロックの中の `---` は、区切りにならなかった。
 - Node 24.21.0 で、`themeSet.clear()` の後に 2 つのテーマを登録し、`themeSet.default` を `fd-plain` にした。`theme: gaia` と、無い名前の `theme:` は、`fd-plain` の CSS で描かれた。
-- `COEP: require-corp` を返す記事に、スライドの iframe を埋め込めるかは、未確認である。埋め込めないときの扱いは、決めていない（#120）。
+- `COEP: require-corp` を返す記事に、スライドの iframe を埋め込めるかは、未確認である。埋め込めないときの扱いは、決めていない。
 - 新しい `apps/web` が、書体の CSS を、固定の URL で配るかは、未確認である。
 - 数式のライブラリを、エディタの JavaScript から外せるかは、未確認である。
 - 訪問者が、印刷のダイアログから PDF に保存する操作と、WebKit と Firefox の印刷は、未確認である。
