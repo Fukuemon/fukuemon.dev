@@ -1,1 +1,0 @@
-../../../../packages/ui/adr/0007-inset-focus-ring.md

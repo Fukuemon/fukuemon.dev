@@ -24,12 +24,12 @@ describe("buildSource", () => {
     root = mkdtempSync(join(tmpdir(), "build-docs-source-"));
     write("context/testing.md", "# testing\n");
     write("context/domain/a.md", "# a\n");
-    write("apps/web/adr/0006-gate.md", "# ADR-0006\n\n[ルートの ADR](../../../docs/adr/root.md)\n");
+    write("apps/web/adr/gate.md", "# 門の決定\n\n[ルートの ADR](../../../docs/adr/root.md)\n");
     write(
       "apps/web/DesignDoc.md",
       [
         "# web",
-        "[ADR-0006](adr/0006-gate.md#決定)",
+        "[gate](adr/gate.md#決定)",
         "[テスト](../../context/testing.md)",
         "[領域](../../context/domain/)",
         "[コード](src/index.ts#L3)",
@@ -37,12 +37,12 @@ describe("buildSource", () => {
         "[外](https://example.com/a.md)",
         "[見出し](#見出し)",
         "[`e2e/` の置き場](../../docs/adr/root.md)",
-        "`[コードスパン](adr/0006-gate.md)`",
+        "`[コードスパン](adr/gate.md)`",
         "```md",
-        "[フェンス](adr/0006-gate.md)",
+        "[フェンス](adr/gate.md)",
         "```",
-        "[参照]: adr/0006-gate.md",
-        "[属性付きリンク](adr/0006-gate.md){ .external }",
+        "[参照]: adr/gate.md",
+        "[属性付きリンク](adr/gate.md){ .external }",
         "",
       ].join("\n"),
     );
@@ -52,7 +52,7 @@ describe("buildSource", () => {
     write(
       "docs/PRD.md",
       [
-        "[apps/web の ADR-0006](../apps/web/adr/0006-gate.md)",
+        "[apps/web の gate](../apps/web/adr/gate.md)",
         "[全体](design/DesignDoc.md)",
         "[設計の文書](design/)",
         "[テスト](<../context/testing.md>)",
@@ -61,18 +61,18 @@ describe("buildSource", () => {
         "",
       ].join("\n"),
     );
-    write("docs/adr/index.md", "[apps/web の ADR-0006](apps/web/0006-gate.md)\n");
+    write("docs/adr/index.md", "[apps/web の gate](apps/web/gate.md)\n");
     write("docs/design/DesignDoc.md", "[web の Design Doc](../../apps/web/DesignDoc.md#構成)\n");
     write("docs/.nav.yml", "nav: []\n");
     link("docs/design/apps/web.md", "../../../apps/web/DesignDoc.md");
-    link("docs/adr/apps/web/0006-gate.md", "../../../../apps/web/adr/0006-gate.md");
+    link("docs/adr/apps/web/gate.md", "../../../../apps/web/adr/gate.md");
     buildSource(root);
   });
 
   after(() => rmSync(root, { recursive: true, force: true }));
 
   test("docs/ の文書から単位の ADR の実体へのリンクを、載せた位置へ書き換える", () => {
-    assert.match(read("PRD.md"), /\]\(adr\/apps\/web\/0006-gate\.md\)/);
+    assert.match(read("PRD.md"), /\]\(adr\/apps\/web\/gate\.md\)/);
   });
 
   test("docs/ の中の文書どうしのリンクは変えない", () => {
@@ -80,7 +80,7 @@ describe("buildSource", () => {
   });
 
   test("docs/ の下のシンボリックリンクのパスを指すリンクは変えない", () => {
-    assert.match(read("adr/index.md"), /\]\(apps\/web\/0006-gate\.md\)/);
+    assert.match(read("adr/index.md"), /\]\(apps\/web\/gate\.md\)/);
   });
 
   test("載せたディレクトリへのリンクは、載せた位置の相対パスにする", () => {
@@ -105,7 +105,7 @@ describe("buildSource", () => {
     test("単位の ADR へのリンクを、載せた位置へ書き換える", () => {
       assert.match(
         read("design/apps/web.md"),
-        /\[ADR-0006\]\(\.\.\/\.\.\/adr\/apps\/web\/0006-gate\.md#決定\)/,
+        /\[gate\]\(\.\.\/\.\.\/adr\/apps\/web\/gate\.md#決定\)/,
       );
     });
 
@@ -114,20 +114,17 @@ describe("buildSource", () => {
     });
 
     test("参照の定義を書き換える", () => {
-      assert.match(
-        read("design/apps/web.md"),
-        /^\[参照\]: \.\.\/\.\.\/adr\/apps\/web\/0006-gate\.md$/m,
-      );
+      assert.match(read("design/apps/web.md"), /^\[参照\]: \.\.\/\.\.\/adr\/apps\/web\/gate\.md$/m);
     });
 
     test("載せた単位の ADR からルートの ADR へのリンクを書き換える", () => {
-      assert.match(read("adr/apps/web/0006-gate.md"), /\]\(\.\.\/\.\.\/root\.md\)/);
+      assert.match(read("adr/apps/web/gate.md"), /\]\(\.\.\/\.\.\/root\.md\)/);
     });
 
     test("attr_list の属性を残したままリンク先を書き換える", () => {
       assert.match(
         read("design/apps/web.md"),
-        /\[属性付きリンク\]\(\.\.\/\.\.\/adr\/apps\/web\/0006-gate\.md\)\{ \.external \}/,
+        /\[属性付きリンク\]\(\.\.\/\.\.\/adr\/apps\/web\/gate\.md\)\{ \.external \}/,
       );
     });
   });
@@ -157,8 +154,8 @@ describe("buildSource", () => {
 
   test("コードスパンとコードのブロックの中は変えない", () => {
     const body = read("design/apps/web.md");
-    assert.ok(body.includes("`[コードスパン](adr/0006-gate.md)`"));
-    assert.ok(body.includes("[フェンス](adr/0006-gate.md)"));
+    assert.ok(body.includes("`[コードスパン](adr/gate.md)`"));
+    assert.ok(body.includes("[フェンス](adr/gate.md)"));
   });
 
   test("Markdown でないファイルとドットで始まるファイルも写す", () => {

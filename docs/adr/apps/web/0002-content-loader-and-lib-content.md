@@ -1,1 +1,0 @@
-../../../../apps/web/adr/0002-content-loader-and-lib-content.md

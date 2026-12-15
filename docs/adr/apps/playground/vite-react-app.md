@@ -1,0 +1,1 @@
+../../../../apps/playground/adr/vite-react-app.md

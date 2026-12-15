@@ -49,7 +49,7 @@ export type RuntimeResult =
 
 /**
  * 起動の進み。installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
- * waiting-run は npm install が成功して実行を待つ間、started は起動のコマンドを実行した後である（ADR-0006）。
+ * waiting-run は npm install が成功して実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
  */
 export type Startup =
@@ -116,7 +116,7 @@ export type NodeSession = {
   commandFailed: Store<boolean>;
   /**
    * 開く前にタブが落とされて読み込み直されたときの知らせ。restored は保存したファイルが残っていたとき、missing は残っていなかったか読めなかったときである。
-   * 読み込み直していないときと、「実行」か「実行環境を起動し直す」を押した後は undefined である（apps/playground/adr/0015-memory-reload-notice.md）。
+   * 読み込み直していないときと、「実行」か「実行環境を起動し直す」を押した後は undefined である（apps/playground/adr/memory-reload-notice.md）。
    */
   reloadNotice: Store<ReloadNotice | undefined>;
   /** 起動し直すか、初期の状態に戻している間は true である。 */
@@ -517,7 +517,7 @@ export function createNodeSession({
     })();
   };
 
-  // 保存したファイルがあるとき（再訪）は、起動のコマンドを、訪問者が実行のボタンを押してから実行する (ADR-0006)
+  /** 保存したファイルがあるとき（再訪）は、起動のコマンドを、訪問者が実行のボタンを押してから実行する (apps/playground/adr/node-runtime-boot.md)。 */
   const runtimeStore = createStore(
     launch(bootFiles, { autoStart: record === undefined, touched: record !== undefined }),
   );
@@ -648,7 +648,7 @@ export function createNodeSession({
       if (!runtime || busy.getSnapshot()) return;
       instance.touched = true;
       visitorActed = true;
-      // constraint: 自動の npm install が失敗したときは、起動のコマンドを実行しない (ADR-0006)
+      // constraint: 自動の npm install が失敗したときは、起動のコマンドを実行しない (apps/playground/adr/node-runtime-boot.md)
       if ((await instance.install) !== 0) return;
       await queueCommands(instance, runtime);
     },

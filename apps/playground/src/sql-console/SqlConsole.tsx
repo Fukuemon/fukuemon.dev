@@ -83,7 +83,12 @@ export type SqlConsoleProps = {
   transactionHint?: string;
 };
 
-/** SQL の入力欄、実行のボタン、結果の表と実行計画。 */
+/**
+ * SQL の入力欄、実行のボタン、結果の表と実行計画。
+ * dense のときは、入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（apps/playground/adr/flush-panes.md）。
+ * dense のときは、入力欄を面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
+ * dense のときの入力欄のフォーカスの輪は、呼ぶ側のペインの包みが ::after で内側に引く。入力欄の要素や包み自身に内側の輪を引くと、エディタの背景が輪を塗るためである（packages/ui/adr/inset-focus-ring.md）。
+ */
 export function SqlConsole({
   value,
   onChange,
@@ -195,9 +200,6 @@ export function SqlConsole({
   );
 
   if (dense) {
-    // 入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（apps/playground/adr/0011-flush-panes.md）。
-    // 入力欄は面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
-    // 入力欄のフォーカスの輪は、呼ぶ側のペインの包みが ::after で内側に引く。入力欄の要素や包み自身に内側の輪を引くと、エディタの背景が輪を塗るためである（packages/ui/adr/0007-inset-focus-ring.md）。
     return (
       <div className="flex h-full min-h-0 min-w-0 flex-col bg-surface-pane">
         <div className="grid h-40 min-h-0 shrink-0 short:h-32">{editor}</div>
@@ -218,7 +220,7 @@ export function SqlConsole({
           {editor}
         </div>
         {runRow}
-        {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（apps/playground/adr/0011-flush-panes.md） */}
+        {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（apps/playground/adr/flush-panes.md） */}
         {(progress !== undefined || database.kind === "stopped" || shown !== undefined) && (
           <div className="min-w-0 bg-surface-pane p-3">{results}</div>
         )}

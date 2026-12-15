@@ -39,7 +39,7 @@ export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;
 export function ListBackLink() {
   return (
     <span className="flex shrink-0 items-center gap-3 text-body-compact text-text-secondary">
-      {/* Link の下の 4px の padding は hover の罫の場所なので外さず、包む span で打ち消して文字を帯の中央にそろえる（apps/playground の ADR-0011） */}
+      {/* Link の下の 4px の padding は hover の罫の場所なので外さず、包む span で打ち消して文字を帯の中央にそろえる（apps/playground/adr/flush-panes.md） */}
       <span className="-mb-1 flex">
         <Link data-testid="playground-code-header-list" href={PLAYGROUND_LIST_URL} isStandalone>
           プレイグラウンド
@@ -50,7 +50,7 @@ export function ListBackLink() {
   );
 }
 
-/** 狭い配置の「…」のメニューの、一覧を開く項目。ヘッダを 1 段に保つため、リンクをヘッダに置かずにメニューに入れる（apps/playground/adr/0010-narrow-layout.md）。 */
+/** 狭い配置の「…」のメニューの、一覧を開く項目。ヘッダを 1 段に保つため、リンクをヘッダに置かずにメニューに入れる（apps/playground/adr/narrow-layout.md）。 */
 export const listMenuItem: ActionMenuItem = {
   id: "list",
   label: "プレイグラウンドの一覧",
@@ -64,7 +64,7 @@ const useStore = <T,>(store: Store<T>) =>
 /**
  * ヘッダと知らせの並びのクラス。狭い配置では、ページのヘッダを地の上に置き、面と罫を付けず、1 段に収める。
  * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（apps/playground/DesignDoc.md）。
- * 横に並ぶボタンは、触る端末で押せる領域が重ならないよう、見た目の間を 12px 空ける（apps/playground/adr/0009-dense-text-and-targets.md）。
+ * 横に並ぶボタンは、触る端末で押せる領域が重ならないよう、見た目の間を 12px 空ける（apps/playground/adr/dense-text-and-targets.md）。
  */
 export const BAND_CLASS = {
   narrow: {
@@ -99,7 +99,7 @@ export function SaveHelpLines({ lines = SAVE_HELP_LINES }: { lines?: readonly st
   );
 }
 
-/** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (ADR-0006)。 */
+/** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (apps/playground/adr/node-runtime-boot.md)。 */
 const canRun = (startup: Startup) => startup.kind === "waiting-run" || startup.kind === "started";
 
 /**

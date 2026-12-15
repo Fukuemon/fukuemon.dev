@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// packages/ui のコードの色のセマンティックトークンを、テーマごとに色の値まで解決し、code-theme.gen.json に書き出す（packages/ui/adr/0003-code-colors-from-tokens.md）。
-// CSS の変数を読まないエンジン（Expressive Code、エディタ、端末）のテーマは、この JSON から作る。
-// 使い方: node scripts/build-code-theme.mjs [--check]
-//   --check は書き出さず、書き出すはずの中身と今のファイルを比べる。CI で生成物のずれを見つけるのに使う
-// 終了コード: 0 は書き出した（--check では一致した）、1 は --check で食い違うかファイルがない、2 は色に解決できないトークンがある
+/**
+ * packages/ui のコードの色のセマンティックトークンを、テーマごとに色の値まで解決し、code-theme.gen.json に書き出す（packages/ui/adr/code-colors-from-tokens.md）。
+ * CSS の変数を読まないエンジン（Expressive Code、エディタ、端末）のテーマは、この JSON から作る。
+ * 使い方: node scripts/build-code-theme.mjs [--check]
+ *   --check は書き出さず、書き出すはずの中身と今のファイルを比べる。CI で生成物のずれを見つけるのに使う
+ * 終了コード: 0 は書き出した（--check では一致した）、1 は --check で食い違うかファイルがない、2 は色に解決できないトークンがある。
+ */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const TOKENS = "packages/ui/src/tokens";

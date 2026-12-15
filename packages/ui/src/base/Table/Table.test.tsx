@@ -70,7 +70,7 @@ describe("Table", () => {
     });
   });
 
-  it("density を compact にすると、セルの余白は上下 2px と左右 8px、文字は 13 px になる（apps/playground の ADR-0009）", () => {
+  it("density を compact にすると、セルの余白は上下 2px と左右 8px、文字は 13 px になる（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<Compact />);
     for (const cell of document.querySelectorAll("th, td")) {
       const style = getComputedStyle(cell);

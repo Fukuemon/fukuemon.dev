@@ -49,14 +49,14 @@ status: draft
 | ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                             |
 | シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                                   |
 
-- Node と npm の実行は WebContainers で行う（[packages/node-runtime の ADR-0001](../../../../packages/node-runtime/adr/0001-webcontainers.md)）。
+- Node と npm の実行は WebContainers で行う（[packages/node-runtime の webcontainers](../../../../packages/node-runtime/adr/webcontainers.md)）。
 - SQL は PGlite で動かす（[shared-pglite](../../../adr/shared-pglite.md)）。
-- Go のコードは、Go のコンパイラとリンカの WASM でビルドし、sandbox の iframe の中の Web Worker で動かす（[packages/go-runtime の ADR-0001](../../../../packages/go-runtime/adr/0001-go-compiler-wasm.md)）。
+- Go のコードは、Go のコンパイラとリンカの WASM でビルドし、sandbox の iframe の中の Web Worker で動かす（[packages/go-runtime の go-compiler-wasm](../../../../packages/go-runtime/adr/go-compiler-wasm.md)）。
 - シェルは unkernel の Alpine で動かす（[shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)）。
 
 ### 使う実行環境の選び方
 
-ページは、search params の `runtimes` で選んだ実行環境が使うペインだけを出し、開いたときに選んだ実行環境を起動する（[apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)）。
+ページは、search params の `runtimes` で選んだ実行環境が使うペインだけを出し、開いたときに選んだ実行環境を起動する（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
 `runtimes` が無いときは、4 つ全てを選んだことにする。
 PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB に接続したときに読み込む。
 `go` を選んだときは、Go のサーバーのプレビューのために `node` も起動する。
@@ -84,14 +84,14 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ![コードの実行環境の origin と配信](diagrams/origins.drawio.svg)
 
-| ホスト名                  | 配るもの                                                                                                | レスポンスヘッダ                                                                                 | ADR                                                                                                                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `play.fukuemon.dev`       | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                         | `/code/*` に COOP、COEP、CORP。DB の Web Worker のスクリプトの `/assets/pglite-worker-*` に COEP | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)、[apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md) |
-| `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                | CSP（`default-src 'none'`）、COEP、CORP                                                          | [go-sandbox-origin](../../../adr/go-sandbox-origin.md)                                                                                                                        |
-| `shell.fukuemon.dev`      | `/images/` で distro のイメージ（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                                             | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                                          |
-| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                                              | [packages/node-runtime の ADR-0001](../../../../packages/node-runtime/adr/0001-webcontainers.md)                                                                              |
+| ホスト名                  | 配るもの                                                                                                | レスポンスヘッダ                                                                                 | ADR                                                                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `play.fukuemon.dev`       | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                         | `/code/*` に COOP、COEP、CORP。DB の Web Worker のスクリプトの `/assets/pglite-worker-*` に COEP | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)、[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md) |
+| `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                | CSP（`default-src 'none'`）、COEP、CORP                                                          | [go-sandbox-origin](../../../adr/go-sandbox-origin.md)                                                                                                                                   |
+| `shell.fukuemon.dev`      | `/images/` で distro のイメージ（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                                             | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                                                     |
+| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                                              | [packages/node-runtime の webcontainers](../../../../packages/node-runtime/adr/webcontainers.md)                                                                                         |
 
-- `/node/`、`/sql/`、`/go/` のパスは置かず、`/code/` へ転送しない（[apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)）。
+- `/node/`、`/sql/`、`/go/` のパスは置かず、`/code/` へ転送しない（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
 - ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
   - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org` は、直接取りに行く。
   - `dl-cdn.alpinelinux.org` は、`shell.fukuemon.dev` の `/fetch/` を通す。
@@ -118,7 +118,7 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 
 ### 起動と読み込みの順
 
-ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。SQL のパネルだけを出すときは、PGlite を読み込み、テーブルの一覧を読む（[apps/playground の ADR-0013](../../../../apps/playground/adr/0013-pglite-load-timing.md)）。
+ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。SQL のパネルだけを出すときは、PGlite を読み込み、テーブルの一覧を読む（[apps/playground の pglite-load-timing](../../../../apps/playground/adr/pglite-load-timing.md)）。
 Go のコンパイラ、シェルの実行環境と、Node の実行環境と一緒のときの PGlite は、それぞれを初めて使うときに読み込む。
 記事の埋め込みでは、訪問者がボタンを押して iframe を作ったときが、ページを開いたときに当たる（[cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)）。
 
@@ -165,20 +165,22 @@ sequenceDiagram
   P->>U: /mnt/ide を 9p で mount
 ```
 
-- ページを開いたときに Node の実行環境を起動すること、起動のコマンド、起動し直す形は、[apps/playground の ADR-0006](../../../../apps/playground/adr/0006-node-runtime-boot.md) と [apps/playground の ADR-0014](../../../../apps/playground/adr/0014-restart-with-current-files.md) が決めている。
-- `node_modules` は保存しないので、再訪のたびに npm install を実行する（[apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)）。
-- Node の実行環境を起動できないときは、初期ファイルを読み取り専用で表示する。動かせない理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）は、端末、プレビュー、コンソール、ネットワーク、SQL、ER 図の各ペインに表示する（[apps/playground の ADR-0007](../../../../apps/playground/adr/0007-unrestricted-shell.md)、[画面仕様書](../../../screens/playground/playground-code.md)）。
+- ページを開いたときに Node の実行環境を起動することと起動のコマンドは、[apps/playground の node-runtime-boot](../../../../apps/playground/adr/node-runtime-boot.md) が決めている。起動し直す形は、[apps/playground の restart-with-current-files](../../../../apps/playground/adr/restart-with-current-files.md) が決めている。
+- `node_modules` は保存しないので、再訪のたびに npm install を実行する（[apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)）。
+- Node の実行環境を起動できないときは、初期ファイルを読み取り専用で表示する。
+  - 動かせない理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）は、端末、プレビュー、コンソール、ネットワーク、SQL、ER 図の各ペインに表示する。
+  - 根拠は [apps/playground の unrestricted-shell](../../../../apps/playground/adr/unrestricted-shell.md) と [画面仕様書](../../../screens/playground/playground-code.md) にある。
 
 ### 状態の置き場
 
 コードの実行環境は、訪問者のブラウザの IndexedDB に 3 つの状態を保存し、iOS と iPadOS では sessionStorage に読み込み直しを見分ける印を置く。
 
-| 状態                     | 置き場                                           | 書く処理                                                                                                                                                                                                                       | ADR                                                                                         |
-| ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| 訪問者のファイル         | 埋め込みの ID ごとの DB                          | ファイルを変えたときの自動保存（保存ボタンは置かない）                                                                                                                                                                         | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)   |
-| DB                       | 埋め込みの ID ごとの PGlite の `idb://` の DB    | SQL のペイン、Go の `database/sql`、Node の `pg`。SQL のペインの操作で DB だけを、ページのヘッダの「初期の状態に戻す」でファイルと一緒に、初期の状態に戻す                                                                     | [shared-pglite](../../../adr/shared-pglite.md)                                              |
-| VM の持続ディスク        | unkernel のデータディスク                        | ゲストの書き込み。シェルのペインのボタンで消す                                                                                                                                                                                 | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                        |
-| 読み込み直しを見分ける印 | タブごとの sessionStorage の、保存のキーごとの値 | Node の実行環境を起動する画面が、iOS と iPadOS のときだけ、動いている間に置き、`pagehide` で消して `pageshow` で置き直す。開いたときに残っていれば読み込み直しの知らせを出し、読んだ後すぐにこのページの印を同じキーに置き直す | [apps/playground の ADR-0015](../../../../apps/playground/adr/0015-memory-reload-notice.md) |
+| 状態                     | 置き場                                           | 書く処理                                                                                                                                                                                                                       | ADR                                                                                                |
+| ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| 訪問者のファイル         | 埋め込みの ID ごとの DB                          | ファイルを変えたときの自動保存（保存ボタンは置かない）                                                                                                                                                                         | [apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)     |
+| DB                       | 埋め込みの ID ごとの PGlite の `idb://` の DB    | SQL のペイン、Go の `database/sql`、Node の `pg`。SQL のペインの操作で DB だけを、ページのヘッダの「初期の状態に戻す」でファイルと一緒に、初期の状態に戻す                                                                     | [shared-pglite](../../../adr/shared-pglite.md)                                                     |
+| VM の持続ディスク        | unkernel のデータディスク                        | ゲストの書き込み。シェルのペインのボタンで消す                                                                                                                                                                                 | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                               |
+| 読み込み直しを見分ける印 | タブごとの sessionStorage の、保存のキーごとの値 | Node の実行環境を起動する画面が、iOS と iPadOS のときだけ、動いている間に置き、`pagehide` で消して `pageshow` で置き直す。開いたときに残っていれば読み込み直しの知らせを出し、読んだ後すぐにこのページの印を同じキーに置き直す | [apps/playground の memory-reload-notice](../../../../apps/playground/adr/memory-reload-notice.md) |
 
 - Go のプログラムの Web Worker は、sandbox の opaque な origin で動くので、どの DB も開けない。DB には、ページの PGlite を通して届く。
 - 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[playground-origin-boundary](../../../adr/playground-origin-boundary.md)）。
@@ -206,19 +208,19 @@ sequenceDiagram
 
 コードの実行環境の判断を決めている ADR は次のとおり。
 
-| 関心                                                          | ADR                                                                                                                                                     |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| サブドメインと Worker の割り当て                              | [subdomains-and-workers](../../../adr/subdomains-and-workers.md)                                                                                        |
-| Node と npm の実行環境                                        | [packages/node-runtime の ADR-0001](../../../../packages/node-runtime/adr/0001-webcontainers.md)                                                        |
-| cross-origin isolation のヘッダを返すパスと、記事への埋め込み | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)                                                                            |
-| 画面の構成、URL                                               | [apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)                                                         |
-| 実行環境のインターフェースと、実行環境の間のつなぎ            | [runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md)                                                                              |
-| SQL の実行環境                                                | [shared-pglite](../../../adr/shared-pglite.md)                                                                                                          |
-| Node の実行環境で動かせるかの判定とシェルの利用               | [apps/playground の ADR-0007](../../../../apps/playground/adr/0007-unrestricted-shell.md)                                                               |
-| 訪問者のファイルの保存                                        | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)                                                               |
-| iOS と iPadOS の、タブが落とされた後の読み込み直しの知らせ    | [apps/playground の ADR-0015](../../../../apps/playground/adr/0015-memory-reload-notice.md)                                                             |
-| Go のビルドと、動かすコードの隔離                             | [packages/go-runtime の ADR-0001](../../../../packages/go-runtime/adr/0001-go-compiler-wasm.md)、[go-sandbox-origin](../../../adr/go-sandbox-origin.md) |
-| シェルのペインと、外へのネットワーク                          | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                    |
+| 関心                                                          | ADR                                                                                                                                                        |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| サブドメインと Worker の割り当て                              | [subdomains-and-workers](../../../adr/subdomains-and-workers.md)                                                                                           |
+| Node と npm の実行環境                                        | [packages/node-runtime の webcontainers](../../../../packages/node-runtime/adr/webcontainers.md)                                                           |
+| cross-origin isolation のヘッダを返すパスと、記事への埋め込み | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)                                                                               |
+| 画面の構成、URL                                               | [apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)                                                 |
+| 実行環境のインターフェースと、実行環境の間のつなぎ            | [runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md)                                                                                 |
+| SQL の実行環境                                                | [shared-pglite](../../../adr/shared-pglite.md)                                                                                                             |
+| Node の実行環境で動かせるかの判定とシェルの利用               | [apps/playground の unrestricted-shell](../../../../apps/playground/adr/unrestricted-shell.md)                                                             |
+| 訪問者のファイルの保存                                        | [apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)                                                             |
+| iOS と iPadOS の、タブが落とされた後の読み込み直しの知らせ    | [apps/playground の memory-reload-notice](../../../../apps/playground/adr/memory-reload-notice.md)                                                         |
+| Go のビルドと、動かすコードの隔離                             | [packages/go-runtime の go-compiler-wasm](../../../../packages/go-runtime/adr/go-compiler-wasm.md)、[go-sandbox-origin](../../../adr/go-sandbox-origin.md) |
+| シェルのペインと、外へのネットワーク                          | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                       |
 
 ## Interface
 

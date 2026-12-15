@@ -37,7 +37,7 @@ const isolationHeaders: Plugin = {
 };
 
 export default defineConfig({
-  // React Compiler は apps/playground にだけ入れる。外すときは babel の plugin を消す (ADR-0005)
+  /** React Compiler は apps/playground にだけ入れる。外すときは babel の plugin を消す (apps/playground/adr/react-compiler.md)。 */
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),

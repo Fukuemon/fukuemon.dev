@@ -22,7 +22,7 @@ export const reloadMarkName = (workspaceKey: string) =>
 
 /**
  * iOS と iPadOS のときだけ、前のページが `pagehide` を通らずに終わったかを返し、このページが動いている間の印を置く。
- * 印は `pagehide` で消し、`pageshow` で置き直す。sessionStorage を取得できないか、読み書きが例外を投げたときは false を返し、例外を外へ出さない（apps/playground/adr/0015-memory-reload-notice.md）。
+ * 印は `pagehide` で消し、`pageshow` で置き直す。sessionStorage を取得できないか、読み書きが例外を投げたときは false を返し、例外を外へ出さない（apps/playground/adr/memory-reload-notice.md）。
  * 読む、置く、受け取りを足す、を続けて行う。間を空けると、最初の `pageshow` で置いた自分の印を読んでしまうためである。
  */
 export function watchReloadMark(workspaceKey: string, env: ReloadMarkEnv = browserEnv()): boolean {
@@ -42,7 +42,7 @@ export function watchReloadMark(workspaceKey: string, env: ReloadMarkEnv = brows
     try {
       write();
     } catch {
-      // constraint: 印を書けなくても、起動と端末への入力を止めない（apps/playground/adr/0015-memory-reload-notice.md）
+      // constraint: 印を書けなくても、起動と端末への入力を止めない（apps/playground/adr/memory-reload-notice.md）
     }
   };
   env.events.addEventListener(

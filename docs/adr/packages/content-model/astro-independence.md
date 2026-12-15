@@ -1,0 +1,1 @@
+../../../../packages/content-model/adr/astro-independence.md

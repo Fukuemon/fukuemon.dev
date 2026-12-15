@@ -55,4 +55,4 @@ Worker がまだ無いときは、deploy-docs workflow を `workflow_dispatch` �
   node scripts/check-docs-site-protection.mts <サイトの URL> <保護した中身にだけある文字列> <認証の画面のホスト>
   ```
 
-- ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/0001-zensical-with-catalog.md)
+- ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/zensical-with-catalog.md)

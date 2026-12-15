@@ -47,7 +47,7 @@ verified_commit: unverified
 ### アプリとパス
 
 `apps/playground` は、Vite の React のアプリである。HTML のエントリーポイントは `code/index.html` の 1 つで、1 つの React のツリーになる。  
-ADR-0002: [コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](adr/0002-code-screen-and-runtimes.md)
+ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](adr/code-screen-and-runtimes.md)
 
 | パス     | 中身                                                    |
 | -------- | ------------------------------------------------------- |
@@ -58,13 +58,13 @@ ADR-0002: [コードを動かすツールを /code/ の 1 つの画面にまと�
 - `runtimes` は、`node`、`go`、`sql`、`shell` をカンマで並べる。無いときと、知らない値だけのときは、4 つを選んだものとする。`go` は Node の実行環境も起動する。`shell` だけのときは、`node` と `sql` を選んだものとする。
 - 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。重なりが空のときは、プロジェクトが見つからないことと、プレイグラウンドの一覧へのリンクを出す。
 - 埋め込みかどうかは `window.self !== window.top` で判定する。埋め込みのときは、ページのヘッダの見出しを出さない。
-  - ADR-0003: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/0003-same-url-for-embed-and-top-level.md)
+  - ADR: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/same-url-for-embed-and-top-level.md)
 - ペインの配置（`wide`、`narrow`、`short`）は、`layout/` の `useLayoutMode` が、ページの幅と高さで決める。
-  - ADR-0010: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/0010-narrow-layout.md)
+  - ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/narrow-layout.md)
 - エントリーポイントは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。
   - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
 - React Compiler を入れ、`memo`、`useMemo`、`useCallback` は計測して遅いと分かったときだけ書く。
-  - ADR-0005: [React Compiler を apps/playground にだけ入れる](adr/0005-react-compiler.md)
+  - ADR: [React Compiler を apps/playground にだけ入れる](adr/react-compiler.md)
 
 ### ディレクトリ
 
@@ -134,7 +134,7 @@ flowchart TB
 - Context は `src/code/` に 2 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
   - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。値が変わるのは、実行環境を起動し直すときだけである。
   - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
-  - ADR-0004: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/0004-screen-state-with-context.md)
+  - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
 - ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `sql-console/` に素の値の props を渡す。Case と `sql-console/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
 - `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `project/` が、起動の Promise は `src/code/` が持つ。
@@ -153,13 +153,13 @@ flowchart TB
     - 別のプロジェクトを 2 枠で開き、一方だけを読み込み直す。他方の印で知らせを出さず、他方の印を消さない。
     - sessionStorage の取得と書き込みを、それぞれ失敗させる。知らせを出さず、起動を続け、入力したコマンドを送る。install の前の注意は、そのページで 1 回だけ出す。
     - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を出す。
-  - ADR-0015: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/0015-memory-reload-notice.md)
+  - ADR: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/memory-reload-notice.md)
 - CodeMirror 6 の拡張の組み立ては `src/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。
 - 広い配置のページのヘッダは、ペインと同じ面の高さ 40px（触る端末では 44px）の帯にし、下に 1px の罫を引く。ボタンは `Button` の `size="XS"` にする。
 - 狭い配置のページのヘッダは、地の上に 1 段で置き、プロジェクトの名前、保存の状態、実行、「…」のメニューを並べる。ページの題は読み上げだけに残す。
 - 埋め込まないページのヘッダには、プレイグラウンドの一覧へ戻る導線を置く。広い配置では題の左に「プレイグラウンド」のリンクを置き、狭い配置ではヘッダを 1 段に保つため「…」のメニューに「プレイグラウンドの一覧」の項目を置く。
-  - ADR-0011: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/0011-flush-panes.md)
-  - ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/0009-dense-text-and-targets.md)
+  - ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/flush-panes.md)
+  - ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/dense-text-and-targets.md)
 
 ### プロジェクト
 
@@ -177,7 +177,7 @@ flowchart TB
 - `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/code/SampleMenu.tsx`）にする。
   - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
   - 別のサンプルを選ぶと、`sampleUrl`（`src/project/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。WebContainers はページに 1 つしか起動できず、URL が開いているサンプルを表すためである。
-  - 切り替えた先は、再訪と同じに扱う（ADR-0006）。
+  - 切り替えた先は、再訪と同じに扱う（[node-runtime-boot](adr/node-runtime-boot.md)）。
   - 開いているサンプルを選んだときは、読み直さずにメニューを閉じる。
   - 切り替えで消える変更があるときだけ、`ConfirmDialog` で確認してから読み直す。確認を出す条件は「保存」の節にある。
 - React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。Vite+ の `vp dev` は、WebContainers で読めるネイティブの binding が無く、起動しない。
@@ -192,7 +192,7 @@ flowchart TB
 - Node の HTTP サーバーは `node:default`、PostgreSQL は `sql:default` で、サンプルを足す前のキーと同じである。
 - React（Vite）は `node:sample:react-vite`、React と Hono は `node:sample:react-hono`、Hono は `node:sample:hono` である。
 
-ADR-0008: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](adr/0008-save-visitor-files.md)
+ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](adr/save-visitor-files.md)
 
 | ツール                 | レコード                                                                                     |
 | ---------------------- | -------------------------------------------------------------------------------------------- |
@@ -221,11 +221,11 @@ ADR-0008: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に
 - 「初期の状態に戻す」は、`ConfirmDialog` で確認してから、DB と保存したファイルを消し、初期ファイルで起動し直す。消せないときは起動し直さず、戻せなかったことを出す。
 - DB を使うプロジェクトの DB は、埋め込みの ID ごとに `idb://node/<埋め込みの ID>` に保存する。デフォルトのプロジェクトと `sql` のプロジェクトは保存しない。保存の印と消し方は [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md#constraints) にある。
 - PGlite は、SQL のパネルだけの画面では開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む。
-  - ADR-0013: [PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む](adr/0013-pglite-load-timing.md)
+  - ADR: [PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む](adr/pglite-load-timing.md)
 
 ### 起動から実行まで
 
-ADR-0006: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/0006-node-runtime-boot.md)
+ADR: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
 
 ```mermaid
 sequenceDiagram
@@ -268,9 +268,9 @@ sequenceDiagram
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
 - 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。自動の実行とボタンの実行は 1 つのキューに並べる。
 - 「実行環境を起動し直す」は、いつでも使える。古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。読めないときは 5 秒で諦め、最後に読めた結果か、前に起動したときのファイルで起動する。
-  - ADR-0014: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/0014-restart-with-current-files.md)
+  - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
 - 訪問者は、ログの端末で WebContainers のシェルを制限なしで使う。
-  - ADR-0007: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/0007-unrestricted-shell.md)
+  - ADR: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
 
 SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/code/sql-only/` のモジュールが、埋め込みの ID ごとに 1 つの `SqlSession` を作り、`SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
 DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境と同じ IndexedDB の DB に SQL を送る。

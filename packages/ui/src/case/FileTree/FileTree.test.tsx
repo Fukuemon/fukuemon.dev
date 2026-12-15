@@ -473,7 +473,7 @@ describe("FileTree", () => {
     expect(Empty.args.onCreate).toHaveBeenCalledWith("main.go", undefined);
   });
 
-  it("題の右の操作は 28 px 四方、木の項目は 24 px の高さと 13 px の文字で押せる（apps/playground の ADR-0009）", () => {
+  it("題の右の操作は 28 px 四方、木の項目は 24 px の高さと 13 px の文字で押せる（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<Default />);
     const targets = [
       screen.getByRole("button", { name: "新しいファイル" }),

@@ -73,7 +73,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - E2E の tsconfig（`packages/e2e`、`packages/ui/e2e`、`apps/web/e2e`）では `noUncheckedIndexedAccess` を外す。スキル由来の `caption.ts` が添字参照の値をそのまま使うため。
 - 画面仕様書（`docs/screens/`）の textlint: 「」内の丁寧体 UI 文言が常体本文と混在判定される。`.textlintignore` で外し、`.textlintrc.screens.json`（`textlint-filter-rule-allowlist` で「」内を除外）で別実行する。
   - 「」の中は文体のほか、`prh` と `ai-words-ja` の点検からも外れる。ルートの規則か `allows` を変えたら画面仕様書用設定もそろえる。
-- textlint の `ai-words-ja` の `allows` に `門` を許可: トップの庭の腕木門を指す実体語であり、apps/web の ADR-0006 と PRD に使うため。比喩の `門` はレビューで防ぐ。
+- textlint の `ai-words-ja` の `allows` に `門` を許可: トップの庭の腕木門を指す実体語であり、[apps/web の sumi-gate-and-garden](../../apps/web/adr/sumi-gate-and-garden.md) と PRD に使うため。比喩の `門` はレビューで防ぐ。
 - react-doctor: `--scope changed` で基点ブランチとの差分だけを見る。既存指摘が残っているため新規増加分だけを止める。
   - `react-doctor rules disable` は設定ファイルを書き換えるが理由を残さないため、Design System と衝突して無効化した規則は下の表に記録する。
 - Oxlint の `packages/ui/.storybook/**` は `react/rules-of-hooks` と `react/exhaustive-deps` を無効にする。

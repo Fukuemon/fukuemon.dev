@@ -43,7 +43,7 @@ describe("EditorFrame", () => {
     expect(screen.queryByRole("region", { name: "server.js のコード" })).toBeNull();
   });
 
-  it("タブは 32 px の高さと 13 px の文字で押せ、閉じられるタブは Delete のキーで閉じる（apps/playground の ADR-0009 の 28 px 以上）", async () => {
+  it("タブは 32 px の高さと 13 px の文字で押せ、閉じられるタブは Delete のキーで閉じる（apps/playground/adr/dense-text-and-targets.md の 28 px 以上）", async () => {
     render(<Closable />);
     const tab = screen.getByRole("tab", { name: "server.js" });
     expect(tab.getBoundingClientRect().height).toBe(32);
@@ -99,7 +99,7 @@ describe("EditorFrame", () => {
     expect(screen.getByTestId("file-tabs")).toHaveAttribute("role", "tablist");
   });
 
-  it("エンジンを置く枠のフォーカスの輪は、枠の内側に引く（ADR-0007）", () => {
+  it("エンジンを置く枠のフォーカスの輪は、枠の内側に引く（packages/ui/adr/inset-focus-ring.md）", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "server.js のコード" });
     const frame = engine.parentElement as HTMLElement;

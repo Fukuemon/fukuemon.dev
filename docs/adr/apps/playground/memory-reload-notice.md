@@ -1,0 +1,1 @@
+../../../../apps/playground/adr/memory-reload-notice.md

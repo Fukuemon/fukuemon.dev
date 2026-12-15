@@ -1,1 +1,0 @@
-../../../../packages/ui/adr/0001-components-and-catalog.md

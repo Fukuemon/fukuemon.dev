@@ -64,7 +64,7 @@ verified_commit: 35949378
 - 図は `mermaid` のコードフェンスで書き、`style` や `classDef` で色を指定しない（暗い背景で読めなくなる）。
   - ビルド時に Pele が SVG に変換するため、Pele 非対応の記法を書くとビルドが失敗する。
   - 図の中に外部画像（`img`）を描かない。図の中のリンク（`click`）は使ってよい。
-  - apps/web の ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/0003-mermaid-with-pele.md)
+  - apps/web の ADR: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/mermaid-with-pele.md)
 - コードは言語名を付けたコードフェンスで書き、ファイル名を出すときは `title="<ファイルの名前>"` を付ける。
 - 段落は 1 文を 1 行に書く。
   - 行末が和文の約物（`。`、`、` など）のときと、改行の前後がどちらも和文のときは、ビルド時に `apps/web/src/lib/rehype-ja-linebreak.ts` が改行を消す。

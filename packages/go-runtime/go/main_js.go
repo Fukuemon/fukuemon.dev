@@ -1,7 +1,7 @@
 //go:build js && wasm
 
 // Web Worker の中の WASM の入口。Worker は、globalThis.goRunnerInput に Input の JSON を置いてから起動する。
-// 1 つのインスタンスで 1 回だけ実行し、os.Exit で終わる。testing.Main が os.Exit で終わるためである (ADR-0001)。
+// 1 つのインスタンスで 1 回だけ実行し、os.Exit で終わる。testing.Main が os.Exit で終わるためである (packages/go-runtime/adr/go-compiler-wasm.md)。
 package main
 
 import (

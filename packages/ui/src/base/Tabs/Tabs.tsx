@@ -25,8 +25,8 @@ export type TabsProps = {
    */
   panel?: "padded" | "flush";
   /**
-   * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。触る端末（pointer: coarse）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。
-   * コードを動かす画面のエディタのタブに使う（apps/playground/adr/0009-dense-text-and-targets.md）。
+   * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。触る端末（pointer: coarse）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（apps/playground/adr/dense-text-and-targets.md）。
+   * コードを動かす画面のエディタのタブに使う（apps/playground/adr/dense-text-and-targets.md）。
    */
   density?: "default" | "compact";
   /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */

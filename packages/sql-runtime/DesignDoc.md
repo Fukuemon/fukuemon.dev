@@ -16,7 +16,7 @@ verified_commit: unverified
 SQL のパネルと、訪問者の Node のコードは、ページに 1 つの PGlite を共有する。  
 ツールのページのメインスレッドでは SQL を実行せず、PGlite を Web Worker で動かす。
 
-- packages/sql-runtime の ADR-0001: [DB の記事の SQL を、ブラウザの中で動く PGlite で実行する](adr/0001-pglite.md)
+- packages/sql-runtime の ADR: [DB の記事の SQL を、ブラウザの中で動く PGlite で実行する](adr/pglite.md)
 
 - ルートの ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
 
@@ -57,7 +57,7 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 - 複数の文を渡したときは、文ごとの結果を返す。Web Worker で動かす実装は、最後の文のほかの結果の `rows` を空にしてから送る。
 - 1 つの文が失敗したときは、`ROLLBACK` を流して全部を取り消す。SQL の中の `BEGIN` が失敗したまま残ると、次の SQL が全て失敗するためである。`ROLLBACK` も失敗したときは、元のエラーを返す。
 - 1 つの結果は先頭の 100,000 行までにし、`totalRows` と `truncated` で切ったことを示す。
-  - apps/playground の ADR-0012: [SQL の結果を 100,000 行まで全て返し、ページ送りで見られるようにする](../../apps/playground/adr/0012-sql-result-rows.md)
+  - apps/playground の ADR: [SQL の結果を 100,000 行まで全て返し、ページ送りで見られるようにする](../../apps/playground/adr/sql-result-rows.md)
 - `json` と `jsonb` のセルは、`JSON.parse` せず Postgres が返す文字列のまま持つ（`withLosslessJson`）。`JSON.parse` は、安全な整数の範囲を超える値の桁を落とすためである。
 
 `readSchema` は、次のとおりスキーマを読む。

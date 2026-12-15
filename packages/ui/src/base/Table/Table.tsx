@@ -5,7 +5,7 @@ export type TableProps = {
   /** 表の題。`<caption>` に出し、横に送る枠の名前にもする。 */
   caption: string;
   children: ReactNode;
-  /** compact は、セルの余白を上下 2px、左右 8px、文字を 13px にする。コードを動かす画面に使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
+  /** compact は、セルの余白を上下 2px、左右 8px、文字を 13px にする。コードを動かす画面に使う（apps/playground/adr/dense-text-and-targets.md）。 */
   density?: "default" | "compact";
   /**
    * grid は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。

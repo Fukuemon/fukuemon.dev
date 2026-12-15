@@ -1,1 +1,0 @@
-../../../../apps/playground/adr/0005-react-compiler.md

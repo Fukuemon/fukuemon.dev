@@ -1,0 +1,1 @@
+../../../../apps/playground/adr/same-url-for-embed-and-top-level.md

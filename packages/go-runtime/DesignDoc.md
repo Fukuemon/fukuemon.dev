@@ -15,7 +15,7 @@ verified_commit: unverified
 `@fukuemon/go-runtime` は、訪問者の Go のコードを、ブラウザの Web Worker の中で実行し、テストする。  
 今の実装は、Yaegi のインタプリタを WASM にしたもので動かす（`go/go.mod`）。
 
-- packages/go-runtime の ADR-0001: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](adr/0001-go-compiler-wasm.md)
+- packages/go-runtime の ADR: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](adr/go-compiler-wasm.md)
 
 - ルートの ADR: [AI のエージェントの SQL の操作は入力欄の SQL と結果の表を変えず、Go の操作は今のファイルを実行する](../../docs/adr/ai-operations-for-sql-and-go.md)
 
@@ -67,6 +67,6 @@ packages/go-runtime/
 
 ## Open Questions
 
-- ADR-0001 はコンパイラとリンカの WASM でビルドすると決めているが、今の実装は Yaegi で動く。実装を ADR に合わせる作業は、まだ決まっていない。
+- [go-compiler-wasm](adr/go-compiler-wasm.md) はコンパイラとリンカの WASM でビルドすると決めているが、今の実装は Yaegi で動く。実装を ADR に合わせる作業は、まだ決まっていない。
 - 同じ origin への `fetch` だけを通す今の実装は、下のルートの ADR とも食い違う。
   - ルートの ADR: [訪問者の Go のプログラムを、別の origin の sandbox の iframe の中の Web Worker で動かし、外への HTTP を送らない](../../docs/adr/go-sandbox-origin.md)

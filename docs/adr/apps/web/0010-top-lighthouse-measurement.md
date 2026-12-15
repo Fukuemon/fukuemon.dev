@@ -1,1 +1,0 @@
-../../../../apps/web/adr/0010-top-lighthouse-measurement.md

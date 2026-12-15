@@ -30,7 +30,7 @@ verified_commit: 35949378
 依存規約は 5 つあり、規約 1 と規約 2 が描画レイヤの差し替えとデータソースの移行を成り立たせ、規約 3 から規約 5 がその境界を保つ。  
 Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` に置く。entry を足すときの注意は [共有設定とチェックの規約](../conventions/checks.md#shared-configuration) にある。
 
-- packages/content-model の ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../../packages/content-model/adr/0003-astro-independence.md)
+- packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../../packages/content-model/adr/astro-independence.md)
 
 - 規約 1: `apps/web/src/` の `pages/`、`features/`、`components/`、`layouts/` は `astro:content` を直接 import しない。
   - コンテンツは `apps/web/src/lib/content/` が export する関数を通して参照し、Oxlint が検査する。

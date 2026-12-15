@@ -22,7 +22,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
-- ADR-0001: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/0001-components-and-catalog.md)
+- ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/components-and-catalog.md)
 
 ## Scope
 
@@ -66,7 +66,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 | セマンティックトークン | `src/tokens/semantic.css`、`src/tokens/semantic-dark.css` | 役割の名前。プリミティブトークンを参照し、テーマごとに参照先を替える                                           |
 | テーマ変数             | `src/tokens/theme.css`                                    | Tailwind CSS のユーティリティの名前。Tailwind のデフォルトの色、文字の大きさ、角丸、影、ブレークポイントを消す |
 
-- ADR-0002: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](adr/0002-tokens-of-fukuemon-dev.md)
+- ADR: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](adr/tokens-of-fukuemon-dev.md)
 
 ライトとダークのテーマは、セマンティックトークンの参照先を替えて作る。  
 ダークの値を `semantic-dark.css` に分けるのは、コントラストのチェックが、ライトの値だけのファイルと、ダークのブロックを分けて読むためである。
@@ -75,7 +75,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 `src/tokens/code-theme.ts` の `toVsCodeTheme` が、この JSON から VS Code の形式のテーマを作り、Expressive Code と Shiki が読む。  
 CSS の変数を読める描画（CodeMirror のクラスで当てる色）は、CSS の変数を直に使う。
 
-- ADR-0003: [コードの色を、セマンティックトークンから生成したテーマで、コードブロック、エディタ、端末に配る](adr/0003-code-colors-from-tokens.md)
+- ADR: [コードの色を、セマンティックトークンから生成したテーマで、コードブロック、エディタ、端末に配る](adr/code-colors-from-tokens.md)
 
 ### コンポーネントの分類と置き場
 
@@ -101,7 +101,7 @@ DADS にない `Switch`、`TreeView`、`SplitPane` は、WAI-ARIA Authoring Prac
 
 カタログは `packages/ui` の Storybook にし、ドキュメントサイトの `catalog/` に並べて `docs.fukuemon.dev/catalog/` で公開する。
 
-- apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/0001-zensical-with-catalog.md)
+- apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
 
 ページの構成と載せてよいものは [カタログの文書](design/catalog.md) にある。  
 MDX のページと、ページに iframe で埋めた story は、ツールバーで選んだテーマで描く。  
@@ -119,7 +119,7 @@ Storybook の Docs のページは固定の色で描かれ、iframe の story �
 - 状態の色のライトの値は、どれも生成りの地の上で選ぶ。
 - 重なる面の影は、ぼかさずに右下へ 4px ずらす。ぼかした影は、ダークの面の上でほぼ見えないためである。
   - 影は重なる面だけに付け、ボタンと入力欄には付けない。影が、重なりだけを表すためである。
-  - ADR-0004: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](adr/0004-radius-shadow-and-stitch.md)
+  - ADR: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](adr/radius-shadow-and-stitch.md)
 - ヘッダーと本文の外枠は、旧サイトの一覧の幅にそろえる。ヘッダーのロゴの左端と本文の左端は、余白を外枠の外側に置いてそろえる。
 - 押せる領域を 44px に広げたリンク（`isLargeTarget`）は、下線と罫を中の文字の `<span>` に引く。高さ 44px の箱に罫を描くと、罫が下線から離れて箱の下端に出るためである。
 - `Button` の読み込み中は、罫ではなく 3 つの点で示す。罫は、ボタンの中では「—」に見えるためである。
@@ -136,7 +136,7 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 運営者が、黄と黒は和の感じに合わないので、墨の輪にすると決めた。  
 1 重の輪は、輪と明るさの近い面の上では見えにくい。
 
-- ADR-0006: [フォーカスの表示を、要素から 2px 離した墨の 2px の 1 重の輪にする](adr/0006-sumi-focus-ring.md)
+- ADR: [フォーカスの表示を、要素から 2px 離した墨の 2px の 1 重の輪にする](adr/sumi-focus-ring.md)
 
 コードを動かす画面の詰めたペインの中の行と `FileTree` の名前の欄は、同じ輪を要素の内側に 2px 入れて引く（`focus-ring-inset`）。  
 隙間なく並べた 24px の行では、外へ広がる輪が隣の行に掛かるためである。  
@@ -144,7 +144,7 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 領域自身の輪は、中の行や帯の背景に隠れて欠け、領域の端で切れるためである。
 
 - コンソールは、行の領域をフォーカスできなくし、輪を行の `focus-ring-inset` で引く。
-- ADR-0007: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/0007-inset-focus-ring.md)
+- ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/inset-focus-ring.md)
 
 検索の欄（`TextField` の `appearance="underline"`）は、標準の輪を出さず、フォーカスすると緑（`primary`）の筆の線を左から 1 回引く。  
 墨の下罫だけで組んだ欄を輪で囲むと、罫の版面が崩れるためで、運営者が検索の欄の和の感じを罫で出すと決めた。  
@@ -161,7 +161,7 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 
 - 操作に応える動き（色、濃度、山形の回転）は、150ms 以下にする。
 - 罫と筆の線を引く動きは、320ms 以下で 1 回にする。
-  - ADR-0005: [罫を引く動きを筆の線にする](adr/0005-brush-line-motion.md)
+  - ADR: [罫を引く動きを筆の線にする](adr/brush-line-motion.md)
 - 墨のにじみは、480ms 以下で消す。押した結果を待たせない飾りなので、操作に応える動きの長さの外に置く。
 - 繰り返す動きは、処理中の印（`Button` の読み込み中、`Loading`、`PageLoading`）だけにする。
 - スクロールに合わせた動き（`scroll-fade-end`）は、スクロールの位置で濃さが決まり、時間は持たない。

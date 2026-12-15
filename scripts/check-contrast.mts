@@ -28,7 +28,7 @@ const PREFIX = "--fd-color-";
 
 type Pair = readonly [foreground: string, background: string];
 
-/** surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（apps/playground/adr/0011-flush-panes.md） */
+/** surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（apps/playground/adr/flush-panes.md） */
 const SURFACES = [
   "surface",
   "surface-subtle",

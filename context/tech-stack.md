@@ -29,22 +29,22 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
 ツールごとの役割と使い方の取り決めは次のとおり。
 
 - Astro は全画面を描画する framework として使う。Starlight は使わない。
-  - apps/web の ADR-0001: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../apps/web/adr/0001-astro-without-starlight.md)
+  - apps/web の ADR: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../apps/web/adr/astro-without-starlight.md)
 - React は `packages/ui` のコンポーネントと `apps/web` の island に使い、`@astrojs/react` は `packages/ui` を `client:*` なしで描くのにも使う。
 - `apps/playground` は Vite の React アプリで、React Compiler（`babel-plugin-react-compiler`）を `apps/playground` のビルドにだけ入れる。
-  - apps/playground の ADR-0001: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/0001-vite-react-app.md)
-  - apps/playground の ADR-0005: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/0005-react-compiler.md)
+  - apps/playground の ADR: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/vite-react-app.md)
+  - apps/playground の ADR: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/react-compiler.md)
 - `@webcontainer/api` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#ディレクトリ) に閉じる。
 - Tailwind CSS v4 と `@tailwindcss/vite` をスタイリングの基盤に使う。サイト共通 CSS は preflight を読み、`@theme static` は使わない。`packages/ui` は `@theme inline` のテーマ変数に置き、デフォルト値を消す（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
   - ADR: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/tailwind-and-theme-from-ui.md)
 - Storybook は `packages/ui` のカタログに使い、a11y・docs・vitest・themes アドオンと `storybook-addon-pseudo-states` を入れる。story は Vitest のブラウザモード（Playwright Chromium）でテストする。
-  - packages/ui の ADR-0001: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/0001-components-and-catalog.md)
+  - packages/ui の ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/components-and-catalog.md)
 - `@electric-sql/pglite` は `@fukuemon/sql-runtime` がページの Web Worker で動かす。Go と Yaegi は `@fukuemon/go-runtime` の WASM ビルドに使い、`wasm_exec.js` は `mise.toml` の Go と一致させる。`@fukuemon/runtime-bridge` のゲスト向けバンドルには rolldown を使う。
-  - packages/go-runtime の ADR-0001: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../packages/go-runtime/adr/0001-go-compiler-wasm.md)
+  - packages/go-runtime の ADR: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../packages/go-runtime/adr/go-compiler-wasm.md)
 - CodeMirror 6 はプレイグラウンドのエディタ（色は `packages/ui` のテーマ変数）に、xterm.js は端末表示に使う。
 - Zensical は `apps/docs-site` のドキュメントサイトビルドに使い、Python と依存は uv が用意する。
-  - apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../apps/docs-site/adr/0001-zensical-with-catalog.md)
-- Expressive Code（`astro-expressive-code`）はコードブロック描画に、Pele は mermaid 図のビルド時 SVG 変換（apps/web の ADR-0003）に使う。
+  - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../apps/docs-site/adr/zensical-with-catalog.md)
+- Expressive Code（`astro-expressive-code`）はコードブロック描画に、Pele は mermaid 図のビルド時 SVG 変換（[apps/web の mermaid-with-pele](../apps/web/adr/mermaid-with-pele.md)）に使う。
   - subset-font は見出し書体のサブセット生成、satori と `@resvg/resvg-js` は画像生成、three はトップの立体の庭の場面バンドルにだけ使う。
 - pnpm は workspace の package manager として使う。Vite+ の利用範囲とキャッシュ規約は [Vite+ の取り決め](tech-stack/vite-plus.md) にある。
 - Oxlint は `--type-aware`（tsgo は `oxlint-tsgolint` 経由）で lint に使い、`jsPlugins` で `eslint-plugin-better-tailwindcss` を読む。Oxfmt は format に使う。

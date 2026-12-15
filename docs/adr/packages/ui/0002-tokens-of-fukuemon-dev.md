@@ -1,1 +1,0 @@
-../../../../packages/ui/adr/0002-tokens-of-fukuemon-dev.md

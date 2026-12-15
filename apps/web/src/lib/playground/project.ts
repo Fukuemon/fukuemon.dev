@@ -24,7 +24,7 @@ export const PLAYGROUND_LANG = "playground";
 const embedRuntimes = (project: PlaygroundProject): string =>
   project.tool === "node" && project.database === true ? "node,sql" : project.tool;
 
-/** 記事の iframe の URL (apps/playground の ADR-0002、docs/adr/playground-projects-as-json.md、docs/adr/embed-runtimes-for-database-node.md) */
+/** 記事の iframe の URL (apps/playground/adr/code-screen-and-runtimes.md、docs/adr/playground-projects-as-json.md、docs/adr/embed-runtimes-for-database-node.md) */
 export const embedUrl = (origin: string, project: PlaygroundProject, id: string) =>
   `${origin}/code/?runtimes=${embedRuntimes(project)}&project=${id}`;
 

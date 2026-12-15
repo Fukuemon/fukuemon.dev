@@ -60,7 +60,7 @@ verified_commit: a41698a2
 - 画面仕様書のモック（`/screens/:screen/mocks/*`）とカタログ（`/catalog/*`）以外のパスには `Content-Security-Policy: frame-ancestors 'none'` を返す。埋め込みを許すページは無いので自 origin にも埋め込ませない。
 - 画面仕様書のモックとカタログには `Content-Security-Policy: frame-ancestors 'self'` を返す。仕様書のページがモックを、カタログが `iframe.html` を iframe で埋め込むため。
   - `/*` のヘッダを `! Content-Security-Policy` で外してから足す。外さないと 2 つのヘッダが返り、ブラウザが `'none'` で埋め込みを止める。
-  - apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/0001-zensical-with-catalog.md)
+  - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
 - Mermaid の図と画像の拡大表示は、実行時に `unpkg.com` から読み込む。SRI は付かず、CSP でスクリプトの読み込み元を絞らない。
   - Zensical のテーマが `https://unpkg.com/mermaid@12/dist/mermaid.min.js` を実行時に読んで Mermaid を描く。
   - `zensical.toml` で `[project.plugins.glightbox]` を有効にしており、実行時に `unpkg.com` の `glightbox@3` から JavaScript と CSS を読む。

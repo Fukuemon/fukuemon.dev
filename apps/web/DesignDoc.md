@@ -15,7 +15,7 @@ verified_commit: unverified
 `fukuemon.dev` のトップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページを、ビルドのときに静的な HTML にする。  
 全体の構成、ホスト名、URL の構成は [全体の Design Doc](../../docs/design/DesignDoc.md) にある。
 
-- ADR-0001: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](adr/0001-astro-without-starlight.md)
+- ADR: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](adr/astro-without-starlight.md)
 
 ## Scope
 
@@ -39,7 +39,7 @@ verified_commit: unverified
 `src/` は、ページの `pages/`、レイアウトの `layouts/`、全ページが使うコンポーネントの `components/`、ページの機能ごとの `features/`、原稿を読む処理と rehype のプラグインの `lib/` に分ける。  
 `astro:content` に触れるのは、collection を結ぶ設定と、`lib/content/` の正規化のレイヤだけにする。
 
-- ADR-0002: [content loader で原稿を読み、lib/content で ContentRef に正規化する](adr/0002-content-loader-and-lib-content.md)
+- ADR: [データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない](adr/content-loader-and-lib-content.md)
 
 ### ビルドの出力
 
@@ -47,7 +47,7 @@ rehype のプラグインのうち、次の 2 つは Expressive Code より前�
 
 - `playground` のフェンスを、押すと iframe を作るボタンに置き換える。
 - Mermaid の記法で書いた図を、Pele で SVG にする。
-  - ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](adr/0003-mermaid-with-pele.md)
+  - ADR: [mermaid の図を、ビルドでも島でも Pele で SVG にする](adr/mermaid-with-pele.md)
 
 ビルドは、記事に埋め込む実行環境のプロジェクトの JSON を `/playground-projects/<contentId>/<埋め込みの名前>.json` に出力する。  
 コードの実行環境を埋め込むページの URL を出力の HTML から集め、cross-origin isolation のヘッダを返す規則を、出力の `_headers` に足す。  
@@ -58,7 +58,7 @@ rehype のプラグインのうち、次の 2 つは Expressive Code より前�
 ヘッダーは、署名のロゴと、ナビの「記事」「プレイグラウンド」を並べる。  
 幅が 48rem 未満のときは、ナビの項目を `<details>` のメニューに入れ、3 本線のボタンで開く。
 
-- ADR-0005: [全てのページに、イントロの署名をロゴにしたヘッダーを置き、ナビに記事とプレイグラウンドを並べる](adr/0005-site-header-with-sign-logo.md)
+- ADR: [全てのページに、イントロの署名をロゴにしたヘッダーを置き、ナビに記事とプレイグラウンドを並べる](adr/site-header-with-sign-logo.md)
 
 ### /playground の一覧
 
@@ -87,7 +87,7 @@ island は、読むことに要らない機能にだけ使う。
 記事の一覧は `/articles` の 1 ページにし、今は絞り込みを持たない。  
 分類（`postgres` など）は、今は絞り込まず、一覧に表示するだけにする。
 
-- ADR-0006: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](adr/0006-sumi-gate-and-garden.md)
+- ADR: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](adr/sumi-gate-and-garden.md)
 
 ### 表示の設定
 
@@ -105,7 +105,7 @@ island は、読むことに要らない機能にだけ使う。
 - 値は `on` か `off` である。
   全てのページの `head` の inline script が、描く前に `localStorage` を読み、`html` の属性に書く。
 - 保存していない設定は、OS で動きを減らす設定（`prefers-reduced-motion: reduce`）のときに `off`、ほかは `on` にする。
-  - 動きを減らす設定の訪問者に、初めから庭を出さないためである（ADR-0006）。
+  - 動きを減らす設定の訪問者に、初めから庭を出さないためである（[sumi-gate-and-garden](adr/sumi-gate-and-garden.md)）。
 - 保存した値は、OS の設定より先に使う。
   アニメーションを `on` にした訪問者には、OS で動きを減らす設定でも動きを出す。
 - `localStorage` を読めない端末では、OS の設定から決め、切り替えた値は開いているページにだけ当てる。
@@ -142,7 +142,7 @@ island は、読むことに要らない機能にだけ使う。
 イントロは、画面の全体を使ってほかの内容と並ばず、「スキップ」のボタンで止められるためである。  
 パーティクルは、表示の設定で止められるためである。
 
-ADR-0006: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](adr/0006-sumi-gate-and-garden.md)
+ADR: [トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く](adr/sumi-gate-and-garden.md)
 
 **庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧の背景の霞は、位置を動かさない規則と、5 秒以内に止める規則の例外にする**。
 
@@ -151,7 +151,7 @@ ADR-0006: [トップの最初の訪問で水墨の門を描き、門をくぐっ
 - `html` の `data-motion` が `on` のときだけ動かす。表示の設定でアニメーションをオフにしたとき、表示の設定を保存せずに OS で動きを減らす設定にしているとき、JavaScript が動かない環境では、止まった絵になる。
 - 止める手段は、トップの庭のパーティクルと同じく、表示の設定のアニメーションのスイッチにする。背景に止めるボタンは足さない。
 
-ADR-0009: [庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](adr/0009-ink-background-as-css-mask.md)  
+ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](adr/ink-background-as-css-mask.md)  
 背景の要素と配信は [トップの庭の Design Doc の「庭を出さないときの背景」](src/features/top-garden/DesignDoc.md#庭を出さないときの背景) にある。
 
 ## Open Questions

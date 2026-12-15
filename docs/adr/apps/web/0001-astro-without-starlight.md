@@ -1,1 +1,0 @@
-../../../../apps/web/adr/0001-astro-without-starlight.md
