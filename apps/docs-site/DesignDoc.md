@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: ドキュメントサイト（apps/docs-site）
-description: 設計の文書とカタログと画面仕様書の 3 ペインビューアーを 1 つのサイトに並べて docs.fukuemon.dev から配信するアプリの目的、範囲、ビルドから配信までの流れ、Zensical と配信の制約
+description: 設計の文書、カタログ、画面仕様書の 3 ペインビューアーを 1 つのサイトに並べて docs.fukuemon.dev から配信するアプリの目的、範囲、ビルドから配信までの流れ、Zensical と配信の制約
 status: stable
 governs:
   - apps/docs-site/
@@ -17,7 +17,7 @@ verified_commit: unverified
 ## Purpose
 
 ドキュメントサイトは、設計の文書（PRD、Design Doc、ADR）、`packages/ui` のカタログ、画面仕様書の 3 ペインビューアーを 1 つのサイトに並べる。  
-並べたサイトは `docs.fukuemon.dev` から配信する。  
+並べたサイトを `docs.fukuemon.dev` から配信する。  
 運営者が、設計の文書とカタログを、ビルドしたサイトとして読めるようにするためである（[PRD の Goals](../../docs/PRD.md#goals)）。  
 サイトは誰でも開ける。  
 ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/zensical-with-catalog.md)
@@ -29,7 +29,7 @@ ADR: [ドキュメントサイトを Zensical でビルドし、カタログを�
 
 持つもの。
 
-- `docs/` の写しを作ってリンクを書き換え、Zensical でビルドし、Storybook の出力と 3 ペインビューアーと並べて 1 つの出力にする手順
+- `docs/` の写しを作ってリンクを書き換え、Zensical でビルドし、Storybook の出力と 3 ペインビューアーを並べて 1 つの出力にする手順
 - 出力を配信する Worker の設定（`wrangler.jsonc`）とレスポンスヘッダ（`public/_headers`）
 - Worker を custom domain だけで開けることを確認するスクリプト（`scripts/check-closed-urls.sh`）
 
@@ -67,11 +67,11 @@ flowchart LR
 `scripts/build-docs-source.mjs` は、シンボリックリンクをたどって `docs/` を `.docs-source/` に写し、写した Markdown の相対リンクを書き換える。  
 サイトに載せた文書へのリンクは、載せた位置からの相対パスに、載せていないファイルへのリンクは、develop の GitHub の URL にする。  
 Zensical は `.docs-source/` をビルドする。  
-`build-screen-spec.mts` は、画面仕様書から 3 ペインビューアーの `index.html` を作り、`apps/docs-site/.screens-viewer/` に書く。  
-スナップショットの画像は、同じディレクトリの `snapshots/` に写す。  
-`scripts/build-docs-site.mts` は、Zensical の出力の `site/` をルートに、Storybook の出力を `catalog/` に、3 ペインビューアーを `screens/` に並べる。  
+`build-screen-spec.mts` は、画面仕様書から 3 ペインビューアーの `index.html` を生成し、`apps/docs-site/.screens-viewer/` に出力する。  
+スナップショットの画像は、同じディレクトリの `snapshots/` にコピーする。  
+`scripts/build-docs-site.mts` は、Zensical が出力した `site/` をルートに、Storybook の出力を `catalog/` に、3 ペインビューアーを `screens/` に並べる。  
 `screens/` には、Zensical の画面仕様書のページとビューアーが並ぶ。  
-ファイルの名前がぶつかると、組み立ては失敗する。  
+ファイル名が衝突すると、組み立ては失敗する。  
 並べ方は `agent-harness.json` の `docs_site` にある。  
 deploy-docs workflow は、develop で check が通ったときに出力を配信する。
 
@@ -96,9 +96,9 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - パッケージ docs-site からコピーした 3 本のスクリプトは整形しない。整形すると、パッケージを更新するときの差分を読めない。
   - 対象は `scripts/build-docs-site.mts`、`scripts/read-docs-site-config.mts`、`scripts/check-docs-site-protection.mts` である。
-  - `scripts/build-docs-site.mts` の `copyParts` が呼ぶ `mergeCopy` は、配布元と違い、既にあるディレクトリへ降りてエントリごとに写す。  
-    Linux の `cpSync` は、既にあるディレクトリを宛先にすると、ぶつかるファイルが無くても EEXIST で失敗する。  
-    Zensical の出力の `screens/` に 3 ペインビューアーを並べるため、この差を持つ。
+  - `scripts/build-docs-site.mts` の `copyParts` が呼ぶ `mergeCopy` は、配布元と異なり、既存のディレクトリ内をたどってエントリごとにコピーする。  
+    Linux の `cpSync` は、既存のディレクトリをコピー先にすると、ファイル名が衝突しなくても EEXIST で失敗する。  
+    Zensical が出力した `screens/` に 3 ペインビューアーを並べるため、この違いがある。
 
 ## Open Questions
 

@@ -10,11 +10,11 @@
 pnpm --filter @fukuemon/docs-site run build
 ```
 
-- ビルドは、Zensical と Storybook と 3 ペインビューアーをビルドし、`scripts/build-docs-site.mts` で 3 つの出力を `apps/docs-site/dist/` に並べる。  
+- このコマンドでは、Zensical、Storybook、3 ペインビューアーをビルドし、`scripts/build-docs-site.mts` で 3 つの出力を `apps/docs-site/dist/` に並べる。  
   Zensical は、`scripts/build-docs-source.mjs` が `docs/` のリンクを書き換えて `.docs-source/` に書いた写しをビルドする。
-  - 写しと Zensical の出力はリポジトリのルートの `.docs-source/` と `site/` に、Storybook の出力は `packages/ui/storybook-static/` に出る。
-  - 3 ペインビューアーは `apps/docs-site/.screens-viewer/` に出る。ここまでの出力は、どれも Git で追跡しない。
-  - 3 ペインビューアーは、スキル write-screen-spec の `build-screen-spec.mts` が書く。スキルは apm が配置するので、ビルドの前に `apm install` を実行する。
+  - 写しと Zensical の出力はリポジトリのルートの `.docs-source/` と `site/` に、Storybook の出力は `packages/ui/storybook-static/` に書き出される。
+  - 3 ペインビューアーは `apps/docs-site/.screens-viewer/` に出力される。これらの出力は、いずれも Git で追跡しない。
+  - 3 ペインビューアーは、スキル write-screen-spec の `build-screen-spec.mts` が生成する。スキルは apm が配置するため、ビルドの前に `apm install` を実行する。
   - カタログと 3 ペインビューアーのパスのヘッダも、`apps/docs-site/public/_headers` が返す。
 - ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。
 - 文書を手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。このプレビューでは、`catalog/` のカタログと `screens/` の 3 ペインビューアーは開けない。
