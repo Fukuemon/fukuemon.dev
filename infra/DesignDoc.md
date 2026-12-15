@@ -32,7 +32,7 @@ verified_commit: unverified
 持たないもの。
 
 - Worker の script と静的なアセットの deploy。Wrangler が持つ。
-- Terraform と Wrangler の管轄、deploy と apply の条件、credential の置き場。[context/operations.md](../context/operations.md) が持つ。
+- Terraform と Wrangler の管轄は [context/operations.md](../context/operations.md) が、deploy と apply の条件と credential の置き場は [context/operations/deploy.md](../context/operations/deploy.md) が持つ。
 - 手元で apply する手順。[infra/README.md](README.md) が持つ。
 - `.tf` のファイル名とディレクトリの規則。[context/codebase/placement.md](../context/codebase/placement.md#infra) が持つ。
 

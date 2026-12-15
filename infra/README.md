@@ -8,9 +8,9 @@ Cloudflare の基盤を Terraform で作り、変える手順。
 - Terraform 1.11 以上。
   `backend "s3"` の `use_lockfile` を使うため。
 - apply 用の API token。
-  権限は [context/operations.md](../context/operations.md#secrets) の token の権限の表に従う。
+  権限は [context/operations/deploy.md](../context/operations/deploy.md#secrets) の token の権限の表に従う。
 - R2 の S3 互換 access key。
-  発行元の決まりは [context/operations.md](../context/operations.md#secrets) にある。
+  発行元の決まりは [context/operations/deploy.md](../context/operations/deploy.md#secrets) にある。
   secret access key は作成直後にしか表示されない。
   - 通常の API Tokens の画面で作った token では、`SignatureDoesNotMatch` の 403 になる。
   - 発行時に出る 3 つの値のうち、`Access Key ID` と `Secret Access Key` を使い、`Token value` は使わない。
@@ -78,7 +78,7 @@ pnpm run infra:apply
 zone ID は Cloudflare の Overview 画面の右側にある。
 `terraform.tfvars` と、CI 用の repository secret `CLOUDFLARE_ZONE_ID` の両方に要る。
 
-apply の前に、plan が出す zone の差分を [context/operations.md](../context/operations.md#deployment-conditions) の条件と照らす。
+apply の前に、plan が出す zone の差分を [context/operations/deploy.md](../context/operations/deploy.md#deployment-conditions) の条件と照らす。
 
 `terraform.tfvars` に書く値は次のとおり。
 
@@ -94,4 +94,4 @@ zone_name  = "fukuemon.dev"
 
 1. Actions の **Terraform Apply** を、`mode` を `plan` にして `workflow_dispatch` で起動する。
 2. `infra` environment の承認を通し、plan の結果を読む。
-3. 差分が [context/operations.md](../context/operations.md#deployment-conditions) の条件を満たせば、`mode` を `apply` にして起動し直し、もう一度承認を通す。
+3. 差分が [context/operations/deploy.md](../context/operations/deploy.md#deployment-conditions) の条件を満たせば、`mode` を `apply` にして起動し直し、もう一度承認を通す。

@@ -5,9 +5,9 @@
 - [コードベースの構造](codebase.md) — package とディレクトリの境界、依存規約 1〜5、状態の所有、配置規則と URL 規約の要約と下位文書へのポインタ
 - [コードと文書の規約](conventions.md) — コンポーネントの命名とコメント原則、React の書き方、記事・スタイリング・チェック・ADR の各下位文書へのポインタ
 - [業務の知識](domain.md) — コンテンツ、記事、形式、シリーズ、contentId、関連などの用語と、コードの識別子との対応。状態と不変条件は概念ごとに domain/ に置く
-- [基盤と運用](operations.md) — 本番だけの環境、Terraform と Wrangler の管轄、deploy と apply の条件、レスポンスヘッダ、観測点、state を失ったときの戻し方、credential の 2 系統と置き場（draft）
+- [基盤と運用](operations.md) — 本番だけの環境、Terraform と Wrangler の管轄、観測点、戻し方と下位文書へのポインタ
 - [技術スタック](tech-stack.md) — 採用ツールの役割とバージョンの所在、不採用ツール、バージョン更新時の確認、新しい package の作り始め
-- [テスト](testing.md) — テストの種類ごとに保証すること、カバレッジを求める対象、E2E と見た目の回帰の範囲、トップの性能の測り方、実行に要る環境、テストの書き方と変更ごとに足すテスト（draft）
+- [テスト](testing.md) — テスト種別ごとの責務、環境条件別テストの副接尾辞と実行ランナー、カバレッジ方針、モックとテストデータの方針
 
 ### codebase/
 
@@ -25,14 +25,22 @@
 
 - [コンテンツ](domain/content.md) — 記事の公開の状態の遷移、contentId と関連とシリーズの不変条件、著者がしてはいけないこと
 
+### operations/
+
+- [デプロイ・apply 条件とシークレット](operations/deploy.md) — deploy と apply の条件、deploy-docs.yml の保護確認差分、check-infra.sh、credential の 2 系統と権限
+- [レスポンスヘッダ](operations/headers.md) — 3 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
+
 ### tech-stack/
 
 - [Vite+ の取り決め](tech-stack/vite-plus.md) — vite-plus の利用範囲、タスクキャッシュ、同梱ツールの扱い、packages/ui の Vitest バージョン固定と更新時の確認
 
 ### testing/
 
-- [E2E のテスト](testing/e2e.md) — E2E のテストのツールでの書き方、testid の名前、lint の規則に渡す値、流すコマンドと環境、テストデータ、待つ時間の決め方（draft）
-- [エビデンス](testing/evidence.md) — エビデンスを付ける変更、元のファイルの置き場と公開の範囲、撮影の手段、撮る環境、ログインとテストデータ、pull request への添付とスレッドと本文の更新の仕方、検証のシナリオの置き場（draft）
+- [トップの庭の E2E](testing/e2e-garden.md) — トップの庭の testid、SwiftShader での直列実行とタイムアウト特例、Linux 基準スナップショットの再生成手順
+- [E2E のテスト](testing/e2e.md) — Playwright の書き方、agent-harness.json 参照、testid、E2E lint と重複モック検査、実行コマンド、テストデータと待ち時間
+- [pull request へのエビデンス添付](testing/evidence-pr.md) — gh --attach を使った pull request のスレッド投稿、本文表への反映、撮り直し、添付確認と移行手順
+- [エビデンス](testing/evidence.md) — エビデンスを付ける範囲、agent-harness.json の保存先と公開範囲、capture-evidence による撮影ツール・環境、ログインとテストデータ
+- [トップ性能計測・環境条件・必須テスト](testing/performance.md) — トップページの Lighthouse とイントロ計測、テスト実行環境条件、vitest --since-last-run の制約、必須テストとテストの書き方
 
 ## Design Doc
 

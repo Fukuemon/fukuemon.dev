@@ -51,7 +51,7 @@ pnpm run build:tokens
 ## Deployment
 
 カタログは、ドキュメントサイトの `catalog/` に並べて配信する。カタログだけを配信する手順は無い。
-ビルドと配信の手順は [apps/docs-site/README.md](../../apps/docs-site/README.md) に、配信する条件は [context/operations.md](../../context/operations.md#deployment-conditions) にある。
+ビルドと配信の手順は [apps/docs-site/README.md](../../apps/docs-site/README.md) に、配信する条件は [context/operations/deploy.md](../../context/operations/deploy.md#deployment-conditions) にある。
 
 ## Documentation
 

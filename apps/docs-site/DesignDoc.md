@@ -83,7 +83,7 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
   - ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/0001-zensical-with-catalog.md)
 - 検索の結果に載せない。全てのパスに noindex を返す。
   - PRD の読み手は運営者で、draft の文書を検索に出さないためである。
-- 返すレスポンスヘッダと、その理由は [context/operations.md のレスポンスヘッダ](../../context/operations.md#レスポンスヘッダ) にある。
+- 返すレスポンスヘッダと、その理由は [context/operations/headers.md](../../context/operations/headers.md) にある。
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - パッケージ docs-site からコピーした 3 本のスクリプトは整形しない。整形すると、パッケージを更新するときの差分を読めない。
   - 対象は `scripts/build-docs-site.mts`、`scripts/read-docs-site-config.mts`、`scripts/check-docs-site-protection.mts` である。

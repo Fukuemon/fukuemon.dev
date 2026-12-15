@@ -111,7 +111,7 @@ GitHub Actions で次の主なワークフローを実行する。
   - 例: `fix/pnpm-run-args`、`docs/fix-doc-facts`、`chore/add-agent-playbooks`
 - `develop` へは pull request を通してマージし、直接はコミットしない。
   - lefthook のフックが、`develop` への直接のコミットと push を止める。
-- `develop` にマージしたときに本番へ配信するかは、[context/operations.md](context/operations.md#deployment-conditions) の条件で決まる。
+- `develop` にマージしたときに本番へ配信するかは、[context/operations/deploy.md](context/operations/deploy.md#deployment-conditions) の条件で決まる。
 - バージョンとタグは付けない。
 
 作業用のブランチは、pull request を通して `develop` にマージする。
@@ -160,4 +160,4 @@ gitGraph
 - [apps/docs-site/README.md](apps/docs-site/README.md): ドキュメントサイトとカタログのビルドと、初めて公開する手順
 - [packages/ui/README.md](packages/ui/README.md): Storybook の起動、デザインシステムのチェック、トークンの生成
 
-配信してよい条件と、credential の置き場は、[context/operations.md](context/operations.md) にある。
+配信してよい条件と、credential の置き場は、[context/operations/deploy.md](context/operations/deploy.md) にある。
