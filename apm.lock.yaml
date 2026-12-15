@@ -156,9 +156,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: coding
   host: github.com
-  resolved_commit: 1f51f6b328c8fb74feeec80ac57bc3781e840aef
-  resolved_ref: coding-v0.1.4
-  version: 0.1.4
+  resolved_commit: d3c4085fb2e58971b6eb9017c3e49a872835ea6d
+  resolved_ref: coding-v0.1.5
+  version: 0.1.5
   virtual_path: packages/coding
   is_virtual: true
   package_type: marketplace_plugin
@@ -195,10 +195,10 @@ dependencies:
   - .codex/hooks/coding/hooks/hooks.test.mts
   deployed_file_hashes:
     .agents/skills/write-code/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/write-code/SKILL.md: sha256:16f6c30831afa1117c005509649c2d02ed199308c575cc1830b93885571c73c8
+    .agents/skills/write-code/SKILL.md: sha256:96e37a6b1e07a2a5fccd557612cc74069e9331d8e1c14bafdc07c88f46765ce5
     .agents/skills/write-code/references/api-names.md: sha256:10bc102262309b069b7913ace5129e24fa02c602d9cbe0b194ea2a3ec85d0191
     .agents/skills/write-code/references/cohesion.md: sha256:b1ec5b6165ef0a2565209bc92c123f31b6c87360a8ea72baaa6dd2d9ab236d09
-    .agents/skills/write-code/references/component-names.md: sha256:81b866771ca5f084791c8db6b2ba71abfe0d7bcede66ac031025d60e32a64a5f
+    .agents/skills/write-code/references/component-names.md: sha256:59e1ec2a2a9a38eca5b50ba78c325ffabaf83eb6d9f61af16a8d53e72bbf1918
     .agents/skills/write-comments/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .agents/skills/write-comments/SKILL.md: sha256:f8498a7fb3033fdf3836aab1e70fb35b7b24e8242514f4c7d48dbbe27869a49d
     .agents/skills/write-comments/references/lint-tools.md: sha256:8b395f36d6a0f41418863a8e45ff220730cdcb5f22a2fa1be0ff7ee80d506876
@@ -208,10 +208,10 @@ dependencies:
     .claude/hooks/coding/hooks/check-comments.test.mts: sha256:730b693a6d33ec18f6f7a4dbbf912a370af9c287a13b9c63c137bc5f444cf9a2
     .claude/hooks/coding/hooks/hooks.test.mts: sha256:f470ee344c356af32396198837042ffa38277ba4f33621be2b20ee7da6b2883f
     .claude/skills/write-code/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/write-code/SKILL.md: sha256:16f6c30831afa1117c005509649c2d02ed199308c575cc1830b93885571c73c8
+    .claude/skills/write-code/SKILL.md: sha256:96e37a6b1e07a2a5fccd557612cc74069e9331d8e1c14bafdc07c88f46765ce5
     .claude/skills/write-code/references/api-names.md: sha256:10bc102262309b069b7913ace5129e24fa02c602d9cbe0b194ea2a3ec85d0191
     .claude/skills/write-code/references/cohesion.md: sha256:b1ec5b6165ef0a2565209bc92c123f31b6c87360a8ea72baaa6dd2d9ab236d09
-    .claude/skills/write-code/references/component-names.md: sha256:81b866771ca5f084791c8db6b2ba71abfe0d7bcede66ac031025d60e32a64a5f
+    .claude/skills/write-code/references/component-names.md: sha256:59e1ec2a2a9a38eca5b50ba78c325ffabaf83eb6d9f61af16a8d53e72bbf1918
     .claude/skills/write-comments/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .claude/skills/write-comments/SKILL.md: sha256:f8498a7fb3033fdf3836aab1e70fb35b7b24e8242514f4c7d48dbbe27869a49d
     .claude/skills/write-comments/references/lint-tools.md: sha256:8b395f36d6a0f41418863a8e45ff220730cdcb5f22a2fa1be0ff7ee80d506876
@@ -220,7 +220,7 @@ dependencies:
     .codex/hooks/coding/hooks/check-comments.mts: sha256:714b68409864a4111b65401dbe71b94a63f1409b7ae02f415f1dec1852ceef8e
     .codex/hooks/coding/hooks/check-comments.test.mts: sha256:730b693a6d33ec18f6f7a4dbbf912a370af9c287a13b9c63c137bc5f444cf9a2
     .codex/hooks/coding/hooks/hooks.test.mts: sha256:f470ee344c356af32396198837042ffa38277ba4f33621be2b20ee7da6b2883f
-  content_hash: sha256:eaff704985c241defb0d80cc68e682bd3121496f8b5a6e92ddc1633dd0242c98
+  content_hash: sha256:44b0e10cefdb728d425843e4f0e8fb9233c9659cc5a9751bce801b8a6f9fc674
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/write-code/LICENSE
@@ -1252,9 +1252,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: fvsa
   host: github.com
-  resolved_commit: 6c42bc9817571caa2f36a3cbe8b59404f5432a43
-  resolved_ref: fvsa-v0.1.0
-  version: 0.1.0
+  resolved_commit: d3c4085fb2e58971b6eb9017c3e49a872835ea6d
+  resolved_ref: fvsa-v0.1.1
+  version: 0.1.1
   virtual_path: packages/fvsa
   is_virtual: true
   package_type: marketplace_plugin
@@ -1302,9 +1302,9 @@ dependencies:
   deployed_file_hashes:
     .agents/skills/place-fvsa-code/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .agents/skills/place-fvsa-code/SKILL.md: sha256:b7151a627deaa1f01a25d78d3e0b17d872679fdff64227d37c43b81e247f0d11
-    .agents/skills/place-fvsa-code/assets/context/codebase/fvsa.md: sha256:333dc1b9e79b0461654b590e3cc852cf28effa1dc87dc1d0be534aa6f8dfa695
+    .agents/skills/place-fvsa-code/assets/context/codebase/fvsa.md: sha256:73a429ccd57e3829ea6cf39827bd87084d1620f18361a75db211470b1607fbcd
     .agents/skills/place-fvsa-code/references/go.md: sha256:32bebe22cb7482e4c99cc26c1116043dd94e6abcc0743a936d893090698fb353
-    .agents/skills/place-fvsa-code/references/typescript.md: sha256:e8e418a9999cb55182027a508204db6c66020c7acdf149014852569852e17f43
+    .agents/skills/place-fvsa-code/references/typescript.md: sha256:4489bacf6d6e14df2091059600a73775d49466417f682cfc28865a62a8d3ed42
     .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.mts: sha256:951c51277c9e7ba405d0c9ee68ee5fae9868923bd53ceec2d4969608199d594c
     .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.test.mts: sha256:e150cf63498fc8c2566c5b40b17ac2bc06b2b2bfe7984a812e5edb4e55448a63
     .agents/skills/place-fvsa-code/scripts/import-graph.mts: sha256:0682880e7f710f25827c1d0a8769316df27a71b84a1db0fe1b20e62f3f765941
@@ -1320,9 +1320,9 @@ dependencies:
     .agents/skills/setup-fvsa-lint/references/monorepo.md: sha256:cee3bd82ef64538f7e6385bd6e30f236c9b90bda1cf77b8b803ede921386bddc
     .claude/skills/place-fvsa-code/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .claude/skills/place-fvsa-code/SKILL.md: sha256:b7151a627deaa1f01a25d78d3e0b17d872679fdff64227d37c43b81e247f0d11
-    .claude/skills/place-fvsa-code/assets/context/codebase/fvsa.md: sha256:333dc1b9e79b0461654b590e3cc852cf28effa1dc87dc1d0be534aa6f8dfa695
+    .claude/skills/place-fvsa-code/assets/context/codebase/fvsa.md: sha256:73a429ccd57e3829ea6cf39827bd87084d1620f18361a75db211470b1607fbcd
     .claude/skills/place-fvsa-code/references/go.md: sha256:32bebe22cb7482e4c99cc26c1116043dd94e6abcc0743a936d893090698fb353
-    .claude/skills/place-fvsa-code/references/typescript.md: sha256:e8e418a9999cb55182027a508204db6c66020c7acdf149014852569852e17f43
+    .claude/skills/place-fvsa-code/references/typescript.md: sha256:4489bacf6d6e14df2091059600a73775d49466417f682cfc28865a62a8d3ed42
     .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.mts: sha256:951c51277c9e7ba405d0c9ee68ee5fae9868923bd53ceec2d4969608199d594c
     .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.test.mts: sha256:e150cf63498fc8c2566c5b40b17ac2bc06b2b2bfe7984a812e5edb4e55448a63
     .claude/skills/place-fvsa-code/scripts/import-graph.mts: sha256:0682880e7f710f25827c1d0a8769316df27a71b84a1db0fe1b20e62f3f765941
@@ -1336,7 +1336,7 @@ dependencies:
     .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts: sha256:38b0056bc911644491133fc7e7dd064f223278a488c167fa48d66387f3e3e428
     .claude/skills/setup-fvsa-lint/assets/oxlint-plugin.mjs: sha256:29e15fc0e0f1bdc891be6fba9a3947ba8fa591adf103094bf0d64e08f0f35049
     .claude/skills/setup-fvsa-lint/references/monorepo.md: sha256:cee3bd82ef64538f7e6385bd6e30f236c9b90bda1cf77b8b803ede921386bddc
-  content_hash: sha256:316f8e2cb2508dd2dbbc65a0b107cf28e1ff9bc0f5e606476e5e2c8f8b4129c5
+  content_hash: sha256:3b5f65e1ecd0f402568ff6fcaa9ddda604cddaa595a2d7988be62b032522ca7a
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/place-fvsa-code/LICENSE
@@ -1804,9 +1804,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: typescript
   host: github.com
-  resolved_commit: 6c42bc9817571caa2f36a3cbe8b59404f5432a43
-  resolved_ref: typescript-v0.1.2
-  version: 0.1.2
+  resolved_commit: d3c4085fb2e58971b6eb9017c3e49a872835ea6d
+  resolved_ref: typescript-v0.1.3
+  version: 0.1.3
   virtual_path: packages/typescript
   is_virtual: true
   package_type: marketplace_plugin
@@ -1814,75 +1814,89 @@ dependencies:
   - .agents/skills/setup-typescript
   - .agents/skills/setup-typescript/LICENSE
   - .agents/skills/setup-typescript/SKILL.md
-  - .agents/skills/setup-typescript/references/component-naming.config.mjs
-  - .agents/skills/setup-typescript/references/component-naming.test.mts
-  - .agents/skills/setup-typescript/references/eslint.config.mjs
-  - .agents/skills/setup-typescript/references/package.json
-  - .agents/skills/setup-typescript/references/samples/allowed/as-const.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/component-doc-comment.tsx
-  - .agents/skills/setup-typescript/references/samples/allowed/disable-with-reason.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/exhaustive-switch.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/full-doc-comment.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/function-expression-doc-comment.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/import-with-extension.mts
-  - .agents/skills/setup-typescript/references/samples/allowed/named-constant.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/named-re-export.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/private-helper-doc.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/result-type.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/satisfies-operator.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/separate-export-doc-comment.ts
-  - .agents/skills/setup-typescript/references/samples/allowed/shallow-nesting.ts
-  - .agents/skills/setup-typescript/references/samples/component-naming/allowed/order-cancel-button.tsx
-  - .agents/skills/setup-typescript/references/samples/component-naming/eslint.config.mjs
-  - .agents/skills/setup-typescript/references/samples/component-naming/violations/lower-case-component.tsx
-  - .agents/skills/setup-typescript/references/samples/component-naming/violations/use-prefix-without-capital.tsx
-  - .agents/skills/setup-typescript/references/samples/jsx.d.ts
-  - .agents/skills/setup-typescript/references/samples/unreached/function-expression-missing-doc-comment.ts
-  - .agents/skills/setup-typescript/references/samples/unreached/function-expression-missing-tags.ts
-  - .agents/skills/setup-typescript/references/samples/unreached/separate-export-missing-tags.ts
-  - .agents/skills/setup-typescript/references/samples/violations/angle-bracket-assertion.ts
-  - .agents/skills/setup-typescript/references/samples/violations/as-assertion.ts
-  - .agents/skills/setup-typescript/references/samples/violations/camelCaseName.ts
-  - .agents/skills/setup-typescript/references/samples/violations/class-declaration.ts
-  - .agents/skills/setup-typescript/references/samples/violations/class-expression.ts
-  - .agents/skills/setup-typescript/references/samples/violations/component-missing-doc-comment.tsx
-  - .agents/skills/setup-typescript/references/samples/violations/component-missing-tags.tsx
-  - .agents/skills/setup-typescript/references/samples/violations/cycle-a.ts
-  - .agents/skills/setup-typescript/references/samples/violations/cycle-b.ts
-  - .agents/skills/setup-typescript/references/samples/violations/deep-nesting.ts
-  - .agents/skills/setup-typescript/references/samples/violations/default-export.ts
-  - .agents/skills/setup-typescript/references/samples/violations/disable-without-reason.ts
-  - .agents/skills/setup-typescript/references/samples/violations/enum-declaration.ts
-  - .agents/skills/setup-typescript/references/samples/violations/eqeqeq.ts
-  - .agents/skills/setup-typescript/references/samples/violations/explicit-any.ts
-  - .agents/skills/setup-typescript/references/samples/violations/floating-promise.ts
-  - .agents/skills/setup-typescript/references/samples/violations/interface-declaration.ts
-  - .agents/skills/setup-typescript/references/samples/violations/magic-number.ts
-  - .agents/skills/setup-typescript/references/samples/violations/missing-doc-comment.ts
-  - .agents/skills/setup-typescript/references/samples/violations/missing-example.ts
-  - .agents/skills/setup-typescript/references/samples/violations/missing-param.ts
-  - .agents/skills/setup-typescript/references/samples/violations/missing-returns.ts
-  - .agents/skills/setup-typescript/references/samples/violations/misused-promise.ts
-  - .agents/skills/setup-typescript/references/samples/violations/mutable-export.ts
-  - .agents/skills/setup-typescript/references/samples/violations/namespace-declaration.ts
-  - .agents/skills/setup-typescript/references/samples/violations/non-exhaustive-switch.ts
-  - .agents/skills/setup-typescript/references/samples/violations/non-null-assertion.ts
-  - .agents/skills/setup-typescript/references/samples/violations/only-throw-error.ts
-  - .agents/skills/setup-typescript/references/samples/violations/param-reassign.ts
-  - .agents/skills/setup-typescript/references/samples/violations/parameter-property.ts
-  - .agents/skills/setup-typescript/references/samples/violations/re-export-all.ts
-  - .agents/skills/setup-typescript/references/samples/violations/separate-export-missing-doc-comment.ts
-  - .agents/skills/setup-typescript/references/samples/violations/ts-comment-without-reason.ts
-  - .agents/skills/setup-typescript/references/samples/violations/type-import-without-type.ts
-  - .agents/skills/setup-typescript/references/samples/violations/unlimited-disable.ts
-  - .agents/skills/setup-typescript/references/samples/violations/unsafe-argument.ts
-  - .agents/skills/setup-typescript/references/samples/violations/unsafe-assignment.ts
-  - .agents/skills/setup-typescript/references/samples/violations/unsafe-call.ts
-  - .agents/skills/setup-typescript/references/samples/violations/unsafe-member-access.ts
-  - .agents/skills/setup-typescript/references/samples/violations/unsafe-return.ts
-  - .agents/skills/setup-typescript/references/samples/violations/unused-disable.ts
-  - .agents/skills/setup-typescript/references/templates.test.mts
-  - .agents/skills/setup-typescript/references/tsconfig.json
+  - .agents/skills/setup-typescript/assets/component-naming.config.mjs
+  - .agents/skills/setup-typescript/assets/component-naming.test.mts
+  - .agents/skills/setup-typescript/assets/eslint.config.mjs
+  - .agents/skills/setup-typescript/assets/package.json
+  - .agents/skills/setup-typescript/assets/samples/allowed/ComponentDocComment.tsx
+  - .agents/skills/setup-typescript/assets/samples/allowed/OrderCard.stories.tsx
+  - .agents/skills/setup-typescript/assets/samples/allowed/OrderCard.test.tsx
+  - .agents/skills/setup-typescript/assets/samples/allowed/as-const.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/context.test.tsx
+  - .agents/skills/setup-typescript/assets/samples/allowed/disable-with-reason.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/exhaustive-switch.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/fixtures.tsx
+  - .agents/skills/setup-typescript/assets/samples/allowed/full-doc-comment.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/function-expression-doc-comment.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/import-with-extension.mts
+  - .agents/skills/setup-typescript/assets/samples/allowed/main.tsx
+  - .agents/skills/setup-typescript/assets/samples/allowed/named-constant.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/named-re-export.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/order-summary.coarse.test.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/order.fixtures.tsx
+  - .agents/skills/setup-typescript/assets/samples/allowed/private-helper-doc.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/result-type.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/satisfies-operator.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/separate-export-doc-comment.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/shallow-nesting.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/touch-targets.coarse.test.tsx
+  - .agents/skills/setup-typescript/assets/samples/allowed/useOrder.test.ts
+  - .agents/skills/setup-typescript/assets/samples/allowed/useOrder.ts
+  - .agents/skills/setup-typescript/assets/samples/bundler-allowed/import-without-extension.ts
+  - .agents/skills/setup-typescript/assets/samples/component-naming/allowed/OrderCancelButton.tsx
+  - .agents/skills/setup-typescript/assets/samples/component-naming/allowed/fixtures.tsx
+  - .agents/skills/setup-typescript/assets/samples/component-naming/eslint.config.mjs
+  - .agents/skills/setup-typescript/assets/samples/component-naming/violations/LowerCaseComponent.tsx
+  - .agents/skills/setup-typescript/assets/samples/component-naming/violations/UsePrefixWithoutCapital.tsx
+  - .agents/skills/setup-typescript/assets/samples/jsx.d.ts
+  - .agents/skills/setup-typescript/assets/samples/unreached/function-expression-missing-doc-comment.ts
+  - .agents/skills/setup-typescript/assets/samples/unreached/function-expression-missing-tags.ts
+  - .agents/skills/setup-typescript/assets/samples/unreached/separate-export-missing-tags.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/ComponentMissingDocComment.tsx
+  - .agents/skills/setup-typescript/assets/samples/violations/ComponentMissingTags.tsx
+  - .agents/skills/setup-typescript/assets/samples/violations/angle-bracket-assertion.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/as-assertion.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/camelCaseName.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/class-declaration.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/class-expression.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/cycle-a.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/cycle-b.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/deep-nesting.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/default-export.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/disable-without-reason.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/enum-declaration.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/eqeqeq.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/explicit-any.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/floating-promise.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/interface-declaration.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/kebab-case-component.tsx
+  - .agents/skills/setup-typescript/assets/samples/violations/magic-number.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/missing-doc-comment.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/missing-example.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/missing-param.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/missing-returns.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/misused-promise.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/mutable-export.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/namespace-declaration.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/non-exhaustive-switch.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/non-null-assertion.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/only-throw-error.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/param-reassign.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/parameter-property.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/re-export-all.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/separate-export-missing-doc-comment.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/ts-comment-without-reason.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/type-import-without-type.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/unlimited-disable.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/unsafe-argument.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/unsafe-assignment.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/unsafe-call.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/unsafe-member-access.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/unsafe-return.ts
+  - .agents/skills/setup-typescript/assets/samples/violations/unused-disable.ts
+  - .agents/skills/setup-typescript/assets/templates.test.mts
+  - .agents/skills/setup-typescript/assets/tsconfig.bundler.json
+  - .agents/skills/setup-typescript/assets/tsconfig.json
   - .agents/skills/write-typescript
   - .agents/skills/write-typescript/LICENSE
   - .agents/skills/write-typescript/SKILL.md
@@ -1891,75 +1905,89 @@ dependencies:
   - .claude/skills/setup-typescript
   - .claude/skills/setup-typescript/LICENSE
   - .claude/skills/setup-typescript/SKILL.md
-  - .claude/skills/setup-typescript/references/component-naming.config.mjs
-  - .claude/skills/setup-typescript/references/component-naming.test.mts
-  - .claude/skills/setup-typescript/references/eslint.config.mjs
-  - .claude/skills/setup-typescript/references/package.json
-  - .claude/skills/setup-typescript/references/samples/allowed/as-const.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/component-doc-comment.tsx
-  - .claude/skills/setup-typescript/references/samples/allowed/disable-with-reason.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/exhaustive-switch.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/full-doc-comment.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/function-expression-doc-comment.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/import-with-extension.mts
-  - .claude/skills/setup-typescript/references/samples/allowed/named-constant.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/named-re-export.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/private-helper-doc.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/result-type.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/satisfies-operator.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/separate-export-doc-comment.ts
-  - .claude/skills/setup-typescript/references/samples/allowed/shallow-nesting.ts
-  - .claude/skills/setup-typescript/references/samples/component-naming/allowed/order-cancel-button.tsx
-  - .claude/skills/setup-typescript/references/samples/component-naming/eslint.config.mjs
-  - .claude/skills/setup-typescript/references/samples/component-naming/violations/lower-case-component.tsx
-  - .claude/skills/setup-typescript/references/samples/component-naming/violations/use-prefix-without-capital.tsx
-  - .claude/skills/setup-typescript/references/samples/jsx.d.ts
-  - .claude/skills/setup-typescript/references/samples/unreached/function-expression-missing-doc-comment.ts
-  - .claude/skills/setup-typescript/references/samples/unreached/function-expression-missing-tags.ts
-  - .claude/skills/setup-typescript/references/samples/unreached/separate-export-missing-tags.ts
-  - .claude/skills/setup-typescript/references/samples/violations/angle-bracket-assertion.ts
-  - .claude/skills/setup-typescript/references/samples/violations/as-assertion.ts
-  - .claude/skills/setup-typescript/references/samples/violations/camelCaseName.ts
-  - .claude/skills/setup-typescript/references/samples/violations/class-declaration.ts
-  - .claude/skills/setup-typescript/references/samples/violations/class-expression.ts
-  - .claude/skills/setup-typescript/references/samples/violations/component-missing-doc-comment.tsx
-  - .claude/skills/setup-typescript/references/samples/violations/component-missing-tags.tsx
-  - .claude/skills/setup-typescript/references/samples/violations/cycle-a.ts
-  - .claude/skills/setup-typescript/references/samples/violations/cycle-b.ts
-  - .claude/skills/setup-typescript/references/samples/violations/deep-nesting.ts
-  - .claude/skills/setup-typescript/references/samples/violations/default-export.ts
-  - .claude/skills/setup-typescript/references/samples/violations/disable-without-reason.ts
-  - .claude/skills/setup-typescript/references/samples/violations/enum-declaration.ts
-  - .claude/skills/setup-typescript/references/samples/violations/eqeqeq.ts
-  - .claude/skills/setup-typescript/references/samples/violations/explicit-any.ts
-  - .claude/skills/setup-typescript/references/samples/violations/floating-promise.ts
-  - .claude/skills/setup-typescript/references/samples/violations/interface-declaration.ts
-  - .claude/skills/setup-typescript/references/samples/violations/magic-number.ts
-  - .claude/skills/setup-typescript/references/samples/violations/missing-doc-comment.ts
-  - .claude/skills/setup-typescript/references/samples/violations/missing-example.ts
-  - .claude/skills/setup-typescript/references/samples/violations/missing-param.ts
-  - .claude/skills/setup-typescript/references/samples/violations/missing-returns.ts
-  - .claude/skills/setup-typescript/references/samples/violations/misused-promise.ts
-  - .claude/skills/setup-typescript/references/samples/violations/mutable-export.ts
-  - .claude/skills/setup-typescript/references/samples/violations/namespace-declaration.ts
-  - .claude/skills/setup-typescript/references/samples/violations/non-exhaustive-switch.ts
-  - .claude/skills/setup-typescript/references/samples/violations/non-null-assertion.ts
-  - .claude/skills/setup-typescript/references/samples/violations/only-throw-error.ts
-  - .claude/skills/setup-typescript/references/samples/violations/param-reassign.ts
-  - .claude/skills/setup-typescript/references/samples/violations/parameter-property.ts
-  - .claude/skills/setup-typescript/references/samples/violations/re-export-all.ts
-  - .claude/skills/setup-typescript/references/samples/violations/separate-export-missing-doc-comment.ts
-  - .claude/skills/setup-typescript/references/samples/violations/ts-comment-without-reason.ts
-  - .claude/skills/setup-typescript/references/samples/violations/type-import-without-type.ts
-  - .claude/skills/setup-typescript/references/samples/violations/unlimited-disable.ts
-  - .claude/skills/setup-typescript/references/samples/violations/unsafe-argument.ts
-  - .claude/skills/setup-typescript/references/samples/violations/unsafe-assignment.ts
-  - .claude/skills/setup-typescript/references/samples/violations/unsafe-call.ts
-  - .claude/skills/setup-typescript/references/samples/violations/unsafe-member-access.ts
-  - .claude/skills/setup-typescript/references/samples/violations/unsafe-return.ts
-  - .claude/skills/setup-typescript/references/samples/violations/unused-disable.ts
-  - .claude/skills/setup-typescript/references/templates.test.mts
-  - .claude/skills/setup-typescript/references/tsconfig.json
+  - .claude/skills/setup-typescript/assets/component-naming.config.mjs
+  - .claude/skills/setup-typescript/assets/component-naming.test.mts
+  - .claude/skills/setup-typescript/assets/eslint.config.mjs
+  - .claude/skills/setup-typescript/assets/package.json
+  - .claude/skills/setup-typescript/assets/samples/allowed/ComponentDocComment.tsx
+  - .claude/skills/setup-typescript/assets/samples/allowed/OrderCard.stories.tsx
+  - .claude/skills/setup-typescript/assets/samples/allowed/OrderCard.test.tsx
+  - .claude/skills/setup-typescript/assets/samples/allowed/as-const.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/context.test.tsx
+  - .claude/skills/setup-typescript/assets/samples/allowed/disable-with-reason.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/exhaustive-switch.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/fixtures.tsx
+  - .claude/skills/setup-typescript/assets/samples/allowed/full-doc-comment.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/function-expression-doc-comment.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/import-with-extension.mts
+  - .claude/skills/setup-typescript/assets/samples/allowed/main.tsx
+  - .claude/skills/setup-typescript/assets/samples/allowed/named-constant.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/named-re-export.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/order-summary.coarse.test.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/order.fixtures.tsx
+  - .claude/skills/setup-typescript/assets/samples/allowed/private-helper-doc.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/result-type.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/satisfies-operator.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/separate-export-doc-comment.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/shallow-nesting.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/touch-targets.coarse.test.tsx
+  - .claude/skills/setup-typescript/assets/samples/allowed/useOrder.test.ts
+  - .claude/skills/setup-typescript/assets/samples/allowed/useOrder.ts
+  - .claude/skills/setup-typescript/assets/samples/bundler-allowed/import-without-extension.ts
+  - .claude/skills/setup-typescript/assets/samples/component-naming/allowed/OrderCancelButton.tsx
+  - .claude/skills/setup-typescript/assets/samples/component-naming/allowed/fixtures.tsx
+  - .claude/skills/setup-typescript/assets/samples/component-naming/eslint.config.mjs
+  - .claude/skills/setup-typescript/assets/samples/component-naming/violations/LowerCaseComponent.tsx
+  - .claude/skills/setup-typescript/assets/samples/component-naming/violations/UsePrefixWithoutCapital.tsx
+  - .claude/skills/setup-typescript/assets/samples/jsx.d.ts
+  - .claude/skills/setup-typescript/assets/samples/unreached/function-expression-missing-doc-comment.ts
+  - .claude/skills/setup-typescript/assets/samples/unreached/function-expression-missing-tags.ts
+  - .claude/skills/setup-typescript/assets/samples/unreached/separate-export-missing-tags.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/ComponentMissingDocComment.tsx
+  - .claude/skills/setup-typescript/assets/samples/violations/ComponentMissingTags.tsx
+  - .claude/skills/setup-typescript/assets/samples/violations/angle-bracket-assertion.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/as-assertion.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/camelCaseName.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/class-declaration.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/class-expression.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/cycle-a.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/cycle-b.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/deep-nesting.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/default-export.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/disable-without-reason.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/enum-declaration.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/eqeqeq.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/explicit-any.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/floating-promise.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/interface-declaration.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/kebab-case-component.tsx
+  - .claude/skills/setup-typescript/assets/samples/violations/magic-number.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/missing-doc-comment.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/missing-example.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/missing-param.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/missing-returns.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/misused-promise.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/mutable-export.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/namespace-declaration.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/non-exhaustive-switch.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/non-null-assertion.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/only-throw-error.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/param-reassign.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/parameter-property.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/re-export-all.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/separate-export-missing-doc-comment.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/ts-comment-without-reason.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/type-import-without-type.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/unlimited-disable.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/unsafe-argument.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/unsafe-assignment.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/unsafe-call.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/unsafe-member-access.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/unsafe-return.ts
+  - .claude/skills/setup-typescript/assets/samples/violations/unused-disable.ts
+  - .claude/skills/setup-typescript/assets/templates.test.mts
+  - .claude/skills/setup-typescript/assets/tsconfig.bundler.json
+  - .claude/skills/setup-typescript/assets/tsconfig.json
   - .claude/skills/write-typescript
   - .claude/skills/write-typescript/LICENSE
   - .claude/skills/write-typescript/SKILL.md
@@ -1967,156 +1995,184 @@ dependencies:
   - .claude/skills/write-typescript/references/rule-map.md
   deployed_file_hashes:
     .agents/skills/setup-typescript/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/setup-typescript/SKILL.md: sha256:f815b49d658e4f2ec07e1fcb98c3043851630d50aed70bea4c891ff688c71daa
-    .agents/skills/setup-typescript/references/component-naming.config.mjs: sha256:1a527a917a3bc05f17a4888956d4ef2609b97b9790f7b4ad348113209dc52416
-    .agents/skills/setup-typescript/references/component-naming.test.mts: sha256:c0475385cd34b8cab47baa53cb94bf8bd2a1d144b9b9f0d28406871eee2c9625
-    .agents/skills/setup-typescript/references/eslint.config.mjs: sha256:dff5968fe70d9616337a0a0c17728c80539f03fc1b07779cb86d43003fcdd9e8
-    .agents/skills/setup-typescript/references/package.json: sha256:ad91c9ac9136396f5249a45e093bab863e9a23646620d911af827986f6180283
-    .agents/skills/setup-typescript/references/samples/allowed/as-const.ts: sha256:2c8e65cd2a5ee4f00edc4e9c62fa8a3ed9bd7a4ccb74459a1ad200a8fd36c7e8
-    .agents/skills/setup-typescript/references/samples/allowed/component-doc-comment.tsx: sha256:52b33a7a40cb6c3408329e24f4053cee9b2a93369460a84969456beb90f546b2
-    .agents/skills/setup-typescript/references/samples/allowed/disable-with-reason.ts: sha256:ad5f1849f02896195adea0c1e17298a8e01dad8f7a0687a242d562225d96969e
-    .agents/skills/setup-typescript/references/samples/allowed/exhaustive-switch.ts: sha256:b12c27128bc0ba84746046426576bd33904e03f878613c971fd5c04913fdc3cc
-    .agents/skills/setup-typescript/references/samples/allowed/full-doc-comment.ts: sha256:9c9158037efad3962fc21b38975d42f7088f95bdd71a1ed5fd741b27ac837a71
-    .agents/skills/setup-typescript/references/samples/allowed/function-expression-doc-comment.ts: sha256:9106da1aae9b754037518033e22b7a259fceaabf737ea5e3f77b9d62442318ae
-    .agents/skills/setup-typescript/references/samples/allowed/import-with-extension.mts: sha256:2d7acf0fbdf67d31d86c29435fb3a8a564dec781d6cb798ed3460ec4d21f28c1
-    .agents/skills/setup-typescript/references/samples/allowed/named-constant.ts: sha256:904afc0e94fdffc7f0444217b44f3138c24ad0acf5efa5e40852984bb55b8694
-    .agents/skills/setup-typescript/references/samples/allowed/named-re-export.ts: sha256:3d867cd6f2f8446b2d498418a4fe180099b538560d973898b6b9354f4a04808b
-    .agents/skills/setup-typescript/references/samples/allowed/private-helper-doc.ts: sha256:289254797c3ea2023f3ec920e485f6dc665cd25528417f4b5e5cd3335dee2b4b
-    .agents/skills/setup-typescript/references/samples/allowed/result-type.ts: sha256:18c729b33f1cce07afabf4627c70e0842ba69981d12f2921760c6969d223af72
-    .agents/skills/setup-typescript/references/samples/allowed/satisfies-operator.ts: sha256:e6a0d6dc07286b7a29145ac60e8268be01820649be0e86092b0b6d5f2a5ea902
-    .agents/skills/setup-typescript/references/samples/allowed/separate-export-doc-comment.ts: sha256:3eb0d779889546371281ebb170631081072ab165350efcaa38ff58060816c505
-    .agents/skills/setup-typescript/references/samples/allowed/shallow-nesting.ts: sha256:c3f586c7714f09dbe734bbc43dbd7fb850617e0b2a871f800a4e280ad6ca182f
-    .agents/skills/setup-typescript/references/samples/component-naming/allowed/order-cancel-button.tsx: sha256:03728232aa9ce8e2a9d79a7043c03992ff50671ba7e63a9618ed2ab36aefc9ac
-    .agents/skills/setup-typescript/references/samples/component-naming/eslint.config.mjs: sha256:2a79fea0440cf3ce4ec25d2938844e3e665370f6cb235d6cefe74b8515c9211b
-    .agents/skills/setup-typescript/references/samples/component-naming/violations/lower-case-component.tsx: sha256:92947b03a97bf97373be55dcfa3c135070963dd5e93484a230f3543d67182e75
-    .agents/skills/setup-typescript/references/samples/component-naming/violations/use-prefix-without-capital.tsx: sha256:83898ef7ac03c61e6414ea8dd0a7890fbb857d9521e1a4e62912ad08a258b1dd
-    .agents/skills/setup-typescript/references/samples/jsx.d.ts: sha256:f461337faea49a92995477e30906b3338efc5293f47f89435954c5dddf86f847
-    .agents/skills/setup-typescript/references/samples/unreached/function-expression-missing-doc-comment.ts: sha256:69d44604e457d2f832f1ecbfee6566026e9cd0caeda6cd1e46f3577f508336b9
-    .agents/skills/setup-typescript/references/samples/unreached/function-expression-missing-tags.ts: sha256:f3cf8cd78251051790cf1a2c7961f837c4704b7257d30c4e4efdbf4da0d97c44
-    .agents/skills/setup-typescript/references/samples/unreached/separate-export-missing-tags.ts: sha256:01ba2407e4d05314499add2bf114e991cfd8d3a429411a79b9c680d9f36ac957
-    .agents/skills/setup-typescript/references/samples/violations/angle-bracket-assertion.ts: sha256:e1ea1be3761132f46b7ff13b98fd145db7878a249dc47e03a1de274e05bc31d8
-    .agents/skills/setup-typescript/references/samples/violations/as-assertion.ts: sha256:444e03b6ee5d07302f520d253162fba0a76c3ef1dab758eeda0ad5739e03f85c
-    .agents/skills/setup-typescript/references/samples/violations/camelCaseName.ts: sha256:d0f034738a7298621b8d6c50fbfa69249ae384e4919ec53ee5d702883250cb95
-    .agents/skills/setup-typescript/references/samples/violations/class-declaration.ts: sha256:52d44cffec027e7ad8b4c262bce8a7c0040d074df7e6ac06206b44d83679aa06
-    .agents/skills/setup-typescript/references/samples/violations/class-expression.ts: sha256:1195f1c56e080a569581e5309566c31dd90ac40be05769138a6b016c030517d0
-    .agents/skills/setup-typescript/references/samples/violations/component-missing-doc-comment.tsx: sha256:52dea62b78146df7892bb5275cb3297110f8786701427544244feb1d0f09fcd4
-    .agents/skills/setup-typescript/references/samples/violations/component-missing-tags.tsx: sha256:984479b229c35af1342c679150c5905de6f876002caf8d96f2e23774d296f110
-    .agents/skills/setup-typescript/references/samples/violations/cycle-a.ts: sha256:dc899b7523cdde94c64136894a58850591c0c2234fd36ab7a9ee1dbab5b2642d
-    .agents/skills/setup-typescript/references/samples/violations/cycle-b.ts: sha256:a17974a42e644d618427c26988e09f93407a4b933e0a75d17dd17fb0de47a758
-    .agents/skills/setup-typescript/references/samples/violations/deep-nesting.ts: sha256:cbe075279f70d85db1d0a9b90310ce1378588528183de72bece369cc5ad260f4
-    .agents/skills/setup-typescript/references/samples/violations/default-export.ts: sha256:37916d9ff9ac7bda970086b86684f09368eb6dc75a4c2a3608a0d6da6d946312
-    .agents/skills/setup-typescript/references/samples/violations/disable-without-reason.ts: sha256:71d80527304830cb85a741b2e5204df4e0ff9d8c160358bb4d11bea84a69215c
-    .agents/skills/setup-typescript/references/samples/violations/enum-declaration.ts: sha256:807a7db00727a79e29aaea6afa8106fff2f37b19ad09e2522709e3b06e772c65
-    .agents/skills/setup-typescript/references/samples/violations/eqeqeq.ts: sha256:d280ddda60ff761a4f34d16b7e9ca9019840445be5779da9c29b6341fbb5b8f6
-    .agents/skills/setup-typescript/references/samples/violations/explicit-any.ts: sha256:908ceec40f27179c72276fec692de76c287ff6908b1b29acf646712127a14831
-    .agents/skills/setup-typescript/references/samples/violations/floating-promise.ts: sha256:b2a61f39c19cc6eb237d07234abf50a9560a72a56ecca399a92b313a7aab6a74
-    .agents/skills/setup-typescript/references/samples/violations/interface-declaration.ts: sha256:67cadee25543791724d5bcdfe3ec31bd99a55d018ab3e8e9276cde40bd2db0dc
-    .agents/skills/setup-typescript/references/samples/violations/magic-number.ts: sha256:0daf011d8f570163df75617971b8d72383231d70b1fda7ba83108db91986e642
-    .agents/skills/setup-typescript/references/samples/violations/missing-doc-comment.ts: sha256:2c8ef694cee195f28971371f9cbcf8583072f1166a5dc0411e805f68776b9396
-    .agents/skills/setup-typescript/references/samples/violations/missing-example.ts: sha256:b9c3f55fa22d82f55da7bd226f776400cc21fe789ca59b7b1439d5258fb7fed6
-    .agents/skills/setup-typescript/references/samples/violations/missing-param.ts: sha256:7e14f81ac3314f1deb9b2223f3131435feb7c1b8f5cd861fb053ae71792b0d5f
-    .agents/skills/setup-typescript/references/samples/violations/missing-returns.ts: sha256:30c8a9fc116920d8b5ab0ddc440765f3d913fc195fb8e5132fee6eb9eb0a82b7
-    .agents/skills/setup-typescript/references/samples/violations/misused-promise.ts: sha256:19ffbca9d7832353472f4629a970924b770bf2dcadb808931a8e79c3f888280d
-    .agents/skills/setup-typescript/references/samples/violations/mutable-export.ts: sha256:aabc0eb9565a9b7f2f81fea9697f88aa496b790a0e4f00e66e3a234b623c476e
-    .agents/skills/setup-typescript/references/samples/violations/namespace-declaration.ts: sha256:f9705258499ec04387d9fe864796f62f3038d8bbdf004567b80f318bbdcb12c4
-    .agents/skills/setup-typescript/references/samples/violations/non-exhaustive-switch.ts: sha256:321668eb72b79b1c403e4e89e30e6615131a2bdd091df657f771ccd49431dc42
-    .agents/skills/setup-typescript/references/samples/violations/non-null-assertion.ts: sha256:c3cc7347d69054ef594181816a42102881948e9ceb650d6e01e716df20807581
-    .agents/skills/setup-typescript/references/samples/violations/only-throw-error.ts: sha256:a449a152ec36b852be867310f95c40fa9bbe9b572bc23749333b8039606b0147
-    .agents/skills/setup-typescript/references/samples/violations/param-reassign.ts: sha256:b08a85aca7dc0898a809dff397b7cb72499743cf78d4be66438ce5a91c058168
-    .agents/skills/setup-typescript/references/samples/violations/parameter-property.ts: sha256:0970be746692428c8ecddb165ebd9a130c1b43a97df2c4758cbbef9fd2b86aed
-    .agents/skills/setup-typescript/references/samples/violations/re-export-all.ts: sha256:5dd7ed374c6f2c5e0c5b4c10d5fadaf4dcc16e16ae747904217d46d7453e99a3
-    .agents/skills/setup-typescript/references/samples/violations/separate-export-missing-doc-comment.ts: sha256:1b4499c3f5028c845f8633acff29bf8555e9e03b74586d4aafb84d6fa861c393
-    .agents/skills/setup-typescript/references/samples/violations/ts-comment-without-reason.ts: sha256:7a3ad33043e08cfbcef7fed820cb76c7390961b0a5a625840fbb8a326fe682a4
-    .agents/skills/setup-typescript/references/samples/violations/type-import-without-type.ts: sha256:55e8d00ef64a0e7809bdeb3b857d5139ea17bab53afdadcf8aa2c3e81fbb1996
-    .agents/skills/setup-typescript/references/samples/violations/unlimited-disable.ts: sha256:aa0e62b9c47ce5e66016f18769c37be4e6b2dcaad4d278f67e19f746f3603f44
-    .agents/skills/setup-typescript/references/samples/violations/unsafe-argument.ts: sha256:30d34e563aa1a43bcde958b83718a72a60981776524c0677670b44b8007c864e
-    .agents/skills/setup-typescript/references/samples/violations/unsafe-assignment.ts: sha256:a28aa11f1e2d03bb40f316c23695777dd236168b8b7aac91f094c0f0988eadc7
-    .agents/skills/setup-typescript/references/samples/violations/unsafe-call.ts: sha256:f2c8c3f41aa4de64cbff4a8e9649e7ec53735b8887741576f2a616ed0e0bb45c
-    .agents/skills/setup-typescript/references/samples/violations/unsafe-member-access.ts: sha256:0dee78593879ffcc3eae2fb555a89803f63f570f4c70bcd432935b8c61342b36
-    .agents/skills/setup-typescript/references/samples/violations/unsafe-return.ts: sha256:eebf450a8cac3bb01b78f2e76e1be05c61d431e55fc7eaf0d69d98b8749ba638
-    .agents/skills/setup-typescript/references/samples/violations/unused-disable.ts: sha256:5bbd8f5c7ac922e49b933c139039eab8b53c7fdd2069810fa8f1000ceabcf9ca
-    .agents/skills/setup-typescript/references/templates.test.mts: sha256:650d8a158913f392c87fbf4655dd44832c197d36ea5a0355874c8aa426c85e25
-    .agents/skills/setup-typescript/references/tsconfig.json: sha256:e047df6a540376d8603afa59f34aa5982086687f643e8aa2067c4d3670346516
+    .agents/skills/setup-typescript/SKILL.md: sha256:0b93093cdd8e4886a0131afeecca492835fc245672a679d30d4b00246ba9b698
+    .agents/skills/setup-typescript/assets/component-naming.config.mjs: sha256:0c54ea11d3c9622a232f8c3495fc271016421d2bca6c57006d6eee1cecd612df
+    .agents/skills/setup-typescript/assets/component-naming.test.mts: sha256:4bb9b66c3d561d460e9ae21b36ef620c31926b8844b40f5987dd0df1a5200eec
+    .agents/skills/setup-typescript/assets/eslint.config.mjs: sha256:2ba2000ea45438eca7e7d5b3ef4a4ad3885df9ba86251cd029946a307a2d5e07
+    .agents/skills/setup-typescript/assets/package.json: sha256:ad91c9ac9136396f5249a45e093bab863e9a23646620d911af827986f6180283
+    .agents/skills/setup-typescript/assets/samples/allowed/ComponentDocComment.tsx: sha256:52b33a7a40cb6c3408329e24f4053cee9b2a93369460a84969456beb90f546b2
+    .agents/skills/setup-typescript/assets/samples/allowed/OrderCard.stories.tsx: sha256:0a8a6adaf69ffbb907ce122e54ac0a0cc2adc366a0632e746359541777d1d396
+    .agents/skills/setup-typescript/assets/samples/allowed/OrderCard.test.tsx: sha256:34f92db0185b112dfb0afc5d5750c2beb70184e6ed8c384bbfe3f41ae956831f
+    .agents/skills/setup-typescript/assets/samples/allowed/as-const.ts: sha256:2c8e65cd2a5ee4f00edc4e9c62fa8a3ed9bd7a4ccb74459a1ad200a8fd36c7e8
+    .agents/skills/setup-typescript/assets/samples/allowed/context.test.tsx: sha256:abbe0a382c133faaa24a6a37dbd3077f3e6a53f19ef060e4cf6df90608db77da
+    .agents/skills/setup-typescript/assets/samples/allowed/disable-with-reason.ts: sha256:ad5f1849f02896195adea0c1e17298a8e01dad8f7a0687a242d562225d96969e
+    .agents/skills/setup-typescript/assets/samples/allowed/exhaustive-switch.ts: sha256:b12c27128bc0ba84746046426576bd33904e03f878613c971fd5c04913fdc3cc
+    .agents/skills/setup-typescript/assets/samples/allowed/fixtures.tsx: sha256:3e5fe32785116286b8ddb5609f6e422057830260af344a8c8e11ff32f5ea802b
+    .agents/skills/setup-typescript/assets/samples/allowed/full-doc-comment.ts: sha256:9c9158037efad3962fc21b38975d42f7088f95bdd71a1ed5fd741b27ac837a71
+    .agents/skills/setup-typescript/assets/samples/allowed/function-expression-doc-comment.ts: sha256:9106da1aae9b754037518033e22b7a259fceaabf737ea5e3f77b9d62442318ae
+    .agents/skills/setup-typescript/assets/samples/allowed/import-with-extension.mts: sha256:2d7acf0fbdf67d31d86c29435fb3a8a564dec781d6cb798ed3460ec4d21f28c1
+    .agents/skills/setup-typescript/assets/samples/allowed/main.tsx: sha256:82e0bb31b0c40ab6fcb97216c76fa000d0006afdfea49907a4b44cdb939a4693
+    .agents/skills/setup-typescript/assets/samples/allowed/named-constant.ts: sha256:904afc0e94fdffc7f0444217b44f3138c24ad0acf5efa5e40852984bb55b8694
+    .agents/skills/setup-typescript/assets/samples/allowed/named-re-export.ts: sha256:3d867cd6f2f8446b2d498418a4fe180099b538560d973898b6b9354f4a04808b
+    .agents/skills/setup-typescript/assets/samples/allowed/order-summary.coarse.test.ts: sha256:45cb1b2c8b15e4121ff95024abebfacdb9c148792ccfa673785e39c376d56271
+    .agents/skills/setup-typescript/assets/samples/allowed/order.fixtures.tsx: sha256:699a00b74113fd29844d4d93de8a270a53fafc1a76eac480e45f82e0c65d3a87
+    .agents/skills/setup-typescript/assets/samples/allowed/private-helper-doc.ts: sha256:289254797c3ea2023f3ec920e485f6dc665cd25528417f4b5e5cd3335dee2b4b
+    .agents/skills/setup-typescript/assets/samples/allowed/result-type.ts: sha256:18c729b33f1cce07afabf4627c70e0842ba69981d12f2921760c6969d223af72
+    .agents/skills/setup-typescript/assets/samples/allowed/satisfies-operator.ts: sha256:e6a0d6dc07286b7a29145ac60e8268be01820649be0e86092b0b6d5f2a5ea902
+    .agents/skills/setup-typescript/assets/samples/allowed/separate-export-doc-comment.ts: sha256:3eb0d779889546371281ebb170631081072ab165350efcaa38ff58060816c505
+    .agents/skills/setup-typescript/assets/samples/allowed/shallow-nesting.ts: sha256:c3f586c7714f09dbe734bbc43dbd7fb850617e0b2a871f800a4e280ad6ca182f
+    .agents/skills/setup-typescript/assets/samples/allowed/touch-targets.coarse.test.tsx: sha256:f639135153b066f6ef380c4069b1f1dcd67a6ce1efc3cda6a5d6afe33723c320
+    .agents/skills/setup-typescript/assets/samples/allowed/useOrder.test.ts: sha256:5452f83ec4e259414f6a6a8fc00eb38ad757b39ecf6cd1f145a6c248d01aa8a4
+    .agents/skills/setup-typescript/assets/samples/allowed/useOrder.ts: sha256:42a1463363984ba99ee74a46cbdf08601ba70bf0cb8cd1965962405cc48fad4c
+    .agents/skills/setup-typescript/assets/samples/bundler-allowed/import-without-extension.ts: sha256:84c0abae47ca6ebb72c2bd2b15e3b0bd1458f0c18e90cc45197a426477a00bc6
+    .agents/skills/setup-typescript/assets/samples/component-naming/allowed/OrderCancelButton.tsx: sha256:03728232aa9ce8e2a9d79a7043c03992ff50671ba7e63a9618ed2ab36aefc9ac
+    .agents/skills/setup-typescript/assets/samples/component-naming/allowed/fixtures.tsx: sha256:3e5fe32785116286b8ddb5609f6e422057830260af344a8c8e11ff32f5ea802b
+    .agents/skills/setup-typescript/assets/samples/component-naming/eslint.config.mjs: sha256:2a79fea0440cf3ce4ec25d2938844e3e665370f6cb235d6cefe74b8515c9211b
+    .agents/skills/setup-typescript/assets/samples/component-naming/violations/LowerCaseComponent.tsx: sha256:92947b03a97bf97373be55dcfa3c135070963dd5e93484a230f3543d67182e75
+    .agents/skills/setup-typescript/assets/samples/component-naming/violations/UsePrefixWithoutCapital.tsx: sha256:83898ef7ac03c61e6414ea8dd0a7890fbb857d9521e1a4e62912ad08a258b1dd
+    .agents/skills/setup-typescript/assets/samples/jsx.d.ts: sha256:f461337faea49a92995477e30906b3338efc5293f47f89435954c5dddf86f847
+    .agents/skills/setup-typescript/assets/samples/unreached/function-expression-missing-doc-comment.ts: sha256:69d44604e457d2f832f1ecbfee6566026e9cd0caeda6cd1e46f3577f508336b9
+    .agents/skills/setup-typescript/assets/samples/unreached/function-expression-missing-tags.ts: sha256:f3cf8cd78251051790cf1a2c7961f837c4704b7257d30c4e4efdbf4da0d97c44
+    .agents/skills/setup-typescript/assets/samples/unreached/separate-export-missing-tags.ts: sha256:01ba2407e4d05314499add2bf114e991cfd8d3a429411a79b9c680d9f36ac957
+    .agents/skills/setup-typescript/assets/samples/violations/ComponentMissingDocComment.tsx: sha256:52dea62b78146df7892bb5275cb3297110f8786701427544244feb1d0f09fcd4
+    .agents/skills/setup-typescript/assets/samples/violations/ComponentMissingTags.tsx: sha256:984479b229c35af1342c679150c5905de6f876002caf8d96f2e23774d296f110
+    .agents/skills/setup-typescript/assets/samples/violations/angle-bracket-assertion.ts: sha256:e1ea1be3761132f46b7ff13b98fd145db7878a249dc47e03a1de274e05bc31d8
+    .agents/skills/setup-typescript/assets/samples/violations/as-assertion.ts: sha256:444e03b6ee5d07302f520d253162fba0a76c3ef1dab758eeda0ad5739e03f85c
+    .agents/skills/setup-typescript/assets/samples/violations/camelCaseName.ts: sha256:d0f034738a7298621b8d6c50fbfa69249ae384e4919ec53ee5d702883250cb95
+    .agents/skills/setup-typescript/assets/samples/violations/class-declaration.ts: sha256:52d44cffec027e7ad8b4c262bce8a7c0040d074df7e6ac06206b44d83679aa06
+    .agents/skills/setup-typescript/assets/samples/violations/class-expression.ts: sha256:1195f1c56e080a569581e5309566c31dd90ac40be05769138a6b016c030517d0
+    .agents/skills/setup-typescript/assets/samples/violations/cycle-a.ts: sha256:dc899b7523cdde94c64136894a58850591c0c2234fd36ab7a9ee1dbab5b2642d
+    .agents/skills/setup-typescript/assets/samples/violations/cycle-b.ts: sha256:a17974a42e644d618427c26988e09f93407a4b933e0a75d17dd17fb0de47a758
+    .agents/skills/setup-typescript/assets/samples/violations/deep-nesting.ts: sha256:cbe075279f70d85db1d0a9b90310ce1378588528183de72bece369cc5ad260f4
+    .agents/skills/setup-typescript/assets/samples/violations/default-export.ts: sha256:37916d9ff9ac7bda970086b86684f09368eb6dc75a4c2a3608a0d6da6d946312
+    .agents/skills/setup-typescript/assets/samples/violations/disable-without-reason.ts: sha256:71d80527304830cb85a741b2e5204df4e0ff9d8c160358bb4d11bea84a69215c
+    .agents/skills/setup-typescript/assets/samples/violations/enum-declaration.ts: sha256:807a7db00727a79e29aaea6afa8106fff2f37b19ad09e2522709e3b06e772c65
+    .agents/skills/setup-typescript/assets/samples/violations/eqeqeq.ts: sha256:d280ddda60ff761a4f34d16b7e9ca9019840445be5779da9c29b6341fbb5b8f6
+    .agents/skills/setup-typescript/assets/samples/violations/explicit-any.ts: sha256:908ceec40f27179c72276fec692de76c287ff6908b1b29acf646712127a14831
+    .agents/skills/setup-typescript/assets/samples/violations/floating-promise.ts: sha256:b2a61f39c19cc6eb237d07234abf50a9560a72a56ecca399a92b313a7aab6a74
+    .agents/skills/setup-typescript/assets/samples/violations/interface-declaration.ts: sha256:67cadee25543791724d5bcdfe3ec31bd99a55d018ab3e8e9276cde40bd2db0dc
+    .agents/skills/setup-typescript/assets/samples/violations/kebab-case-component.tsx: sha256:a3b6c72b42b68fd4c22349bbc37603f01198744f7947f81d9efeed39b6a83b87
+    .agents/skills/setup-typescript/assets/samples/violations/magic-number.ts: sha256:0daf011d8f570163df75617971b8d72383231d70b1fda7ba83108db91986e642
+    .agents/skills/setup-typescript/assets/samples/violations/missing-doc-comment.ts: sha256:2c8ef694cee195f28971371f9cbcf8583072f1166a5dc0411e805f68776b9396
+    .agents/skills/setup-typescript/assets/samples/violations/missing-example.ts: sha256:b9c3f55fa22d82f55da7bd226f776400cc21fe789ca59b7b1439d5258fb7fed6
+    .agents/skills/setup-typescript/assets/samples/violations/missing-param.ts: sha256:7e14f81ac3314f1deb9b2223f3131435feb7c1b8f5cd861fb053ae71792b0d5f
+    .agents/skills/setup-typescript/assets/samples/violations/missing-returns.ts: sha256:30c8a9fc116920d8b5ab0ddc440765f3d913fc195fb8e5132fee6eb9eb0a82b7
+    .agents/skills/setup-typescript/assets/samples/violations/misused-promise.ts: sha256:19ffbca9d7832353472f4629a970924b770bf2dcadb808931a8e79c3f888280d
+    .agents/skills/setup-typescript/assets/samples/violations/mutable-export.ts: sha256:aabc0eb9565a9b7f2f81fea9697f88aa496b790a0e4f00e66e3a234b623c476e
+    .agents/skills/setup-typescript/assets/samples/violations/namespace-declaration.ts: sha256:f9705258499ec04387d9fe864796f62f3038d8bbdf004567b80f318bbdcb12c4
+    .agents/skills/setup-typescript/assets/samples/violations/non-exhaustive-switch.ts: sha256:321668eb72b79b1c403e4e89e30e6615131a2bdd091df657f771ccd49431dc42
+    .agents/skills/setup-typescript/assets/samples/violations/non-null-assertion.ts: sha256:c3cc7347d69054ef594181816a42102881948e9ceb650d6e01e716df20807581
+    .agents/skills/setup-typescript/assets/samples/violations/only-throw-error.ts: sha256:a449a152ec36b852be867310f95c40fa9bbe9b572bc23749333b8039606b0147
+    .agents/skills/setup-typescript/assets/samples/violations/param-reassign.ts: sha256:b08a85aca7dc0898a809dff397b7cb72499743cf78d4be66438ce5a91c058168
+    .agents/skills/setup-typescript/assets/samples/violations/parameter-property.ts: sha256:0970be746692428c8ecddb165ebd9a130c1b43a97df2c4758cbbef9fd2b86aed
+    .agents/skills/setup-typescript/assets/samples/violations/re-export-all.ts: sha256:5dd7ed374c6f2c5e0c5b4c10d5fadaf4dcc16e16ae747904217d46d7453e99a3
+    .agents/skills/setup-typescript/assets/samples/violations/separate-export-missing-doc-comment.ts: sha256:1b4499c3f5028c845f8633acff29bf8555e9e03b74586d4aafb84d6fa861c393
+    .agents/skills/setup-typescript/assets/samples/violations/ts-comment-without-reason.ts: sha256:7a3ad33043e08cfbcef7fed820cb76c7390961b0a5a625840fbb8a326fe682a4
+    .agents/skills/setup-typescript/assets/samples/violations/type-import-without-type.ts: sha256:55e8d00ef64a0e7809bdeb3b857d5139ea17bab53afdadcf8aa2c3e81fbb1996
+    .agents/skills/setup-typescript/assets/samples/violations/unlimited-disable.ts: sha256:aa0e62b9c47ce5e66016f18769c37be4e6b2dcaad4d278f67e19f746f3603f44
+    .agents/skills/setup-typescript/assets/samples/violations/unsafe-argument.ts: sha256:30d34e563aa1a43bcde958b83718a72a60981776524c0677670b44b8007c864e
+    .agents/skills/setup-typescript/assets/samples/violations/unsafe-assignment.ts: sha256:a28aa11f1e2d03bb40f316c23695777dd236168b8b7aac91f094c0f0988eadc7
+    .agents/skills/setup-typescript/assets/samples/violations/unsafe-call.ts: sha256:f2c8c3f41aa4de64cbff4a8e9649e7ec53735b8887741576f2a616ed0e0bb45c
+    .agents/skills/setup-typescript/assets/samples/violations/unsafe-member-access.ts: sha256:0dee78593879ffcc3eae2fb555a89803f63f570f4c70bcd432935b8c61342b36
+    .agents/skills/setup-typescript/assets/samples/violations/unsafe-return.ts: sha256:eebf450a8cac3bb01b78f2e76e1be05c61d431e55fc7eaf0d69d98b8749ba638
+    .agents/skills/setup-typescript/assets/samples/violations/unused-disable.ts: sha256:5bbd8f5c7ac922e49b933c139039eab8b53c7fdd2069810fa8f1000ceabcf9ca
+    .agents/skills/setup-typescript/assets/templates.test.mts: sha256:1b01f8f7901e706095586f10890a88cfe6bf774b08c52e7b3d7874cec0f7d2de
+    .agents/skills/setup-typescript/assets/tsconfig.bundler.json: sha256:7ecf160ba5f2ab8a9d07cc199a4d91cb64d7b2ba01bc3d0dceb6791bb7713585
+    .agents/skills/setup-typescript/assets/tsconfig.json: sha256:e047df6a540376d8603afa59f34aa5982086687f643e8aa2067c4d3670346516
     .agents/skills/write-typescript/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .agents/skills/write-typescript/SKILL.md: sha256:44930da795b8a032cd7285fd54d4c68db71ddc3c57640a72aab0b98ed1ed553e
-    .agents/skills/write-typescript/references/oxlint.md: sha256:02066ce55a25a22d3237edfe2549c055fbc460978ea3d421029b4738366f77d3
-    .agents/skills/write-typescript/references/rule-map.md: sha256:8f5316cd7dc375587e976f344555c7d0fc5c60df44576256934b9f013a9ccb01
+    .agents/skills/write-typescript/references/oxlint.md: sha256:3b8c8e1d63df34ba11260fdd7b4374bb365ee96148deb97483ce50df67951b17
+    .agents/skills/write-typescript/references/rule-map.md: sha256:ed806d65d8ae6c664e83a9211b9d66a694ebd0b4c32e0145d4a0c17853c958bb
     .claude/skills/setup-typescript/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/setup-typescript/SKILL.md: sha256:f815b49d658e4f2ec07e1fcb98c3043851630d50aed70bea4c891ff688c71daa
-    .claude/skills/setup-typescript/references/component-naming.config.mjs: sha256:1a527a917a3bc05f17a4888956d4ef2609b97b9790f7b4ad348113209dc52416
-    .claude/skills/setup-typescript/references/component-naming.test.mts: sha256:c0475385cd34b8cab47baa53cb94bf8bd2a1d144b9b9f0d28406871eee2c9625
-    .claude/skills/setup-typescript/references/eslint.config.mjs: sha256:dff5968fe70d9616337a0a0c17728c80539f03fc1b07779cb86d43003fcdd9e8
-    .claude/skills/setup-typescript/references/package.json: sha256:ad91c9ac9136396f5249a45e093bab863e9a23646620d911af827986f6180283
-    .claude/skills/setup-typescript/references/samples/allowed/as-const.ts: sha256:2c8e65cd2a5ee4f00edc4e9c62fa8a3ed9bd7a4ccb74459a1ad200a8fd36c7e8
-    .claude/skills/setup-typescript/references/samples/allowed/component-doc-comment.tsx: sha256:52b33a7a40cb6c3408329e24f4053cee9b2a93369460a84969456beb90f546b2
-    .claude/skills/setup-typescript/references/samples/allowed/disable-with-reason.ts: sha256:ad5f1849f02896195adea0c1e17298a8e01dad8f7a0687a242d562225d96969e
-    .claude/skills/setup-typescript/references/samples/allowed/exhaustive-switch.ts: sha256:b12c27128bc0ba84746046426576bd33904e03f878613c971fd5c04913fdc3cc
-    .claude/skills/setup-typescript/references/samples/allowed/full-doc-comment.ts: sha256:9c9158037efad3962fc21b38975d42f7088f95bdd71a1ed5fd741b27ac837a71
-    .claude/skills/setup-typescript/references/samples/allowed/function-expression-doc-comment.ts: sha256:9106da1aae9b754037518033e22b7a259fceaabf737ea5e3f77b9d62442318ae
-    .claude/skills/setup-typescript/references/samples/allowed/import-with-extension.mts: sha256:2d7acf0fbdf67d31d86c29435fb3a8a564dec781d6cb798ed3460ec4d21f28c1
-    .claude/skills/setup-typescript/references/samples/allowed/named-constant.ts: sha256:904afc0e94fdffc7f0444217b44f3138c24ad0acf5efa5e40852984bb55b8694
-    .claude/skills/setup-typescript/references/samples/allowed/named-re-export.ts: sha256:3d867cd6f2f8446b2d498418a4fe180099b538560d973898b6b9354f4a04808b
-    .claude/skills/setup-typescript/references/samples/allowed/private-helper-doc.ts: sha256:289254797c3ea2023f3ec920e485f6dc665cd25528417f4b5e5cd3335dee2b4b
-    .claude/skills/setup-typescript/references/samples/allowed/result-type.ts: sha256:18c729b33f1cce07afabf4627c70e0842ba69981d12f2921760c6969d223af72
-    .claude/skills/setup-typescript/references/samples/allowed/satisfies-operator.ts: sha256:e6a0d6dc07286b7a29145ac60e8268be01820649be0e86092b0b6d5f2a5ea902
-    .claude/skills/setup-typescript/references/samples/allowed/separate-export-doc-comment.ts: sha256:3eb0d779889546371281ebb170631081072ab165350efcaa38ff58060816c505
-    .claude/skills/setup-typescript/references/samples/allowed/shallow-nesting.ts: sha256:c3f586c7714f09dbe734bbc43dbd7fb850617e0b2a871f800a4e280ad6ca182f
-    .claude/skills/setup-typescript/references/samples/component-naming/allowed/order-cancel-button.tsx: sha256:03728232aa9ce8e2a9d79a7043c03992ff50671ba7e63a9618ed2ab36aefc9ac
-    .claude/skills/setup-typescript/references/samples/component-naming/eslint.config.mjs: sha256:2a79fea0440cf3ce4ec25d2938844e3e665370f6cb235d6cefe74b8515c9211b
-    .claude/skills/setup-typescript/references/samples/component-naming/violations/lower-case-component.tsx: sha256:92947b03a97bf97373be55dcfa3c135070963dd5e93484a230f3543d67182e75
-    .claude/skills/setup-typescript/references/samples/component-naming/violations/use-prefix-without-capital.tsx: sha256:83898ef7ac03c61e6414ea8dd0a7890fbb857d9521e1a4e62912ad08a258b1dd
-    .claude/skills/setup-typescript/references/samples/jsx.d.ts: sha256:f461337faea49a92995477e30906b3338efc5293f47f89435954c5dddf86f847
-    .claude/skills/setup-typescript/references/samples/unreached/function-expression-missing-doc-comment.ts: sha256:69d44604e457d2f832f1ecbfee6566026e9cd0caeda6cd1e46f3577f508336b9
-    .claude/skills/setup-typescript/references/samples/unreached/function-expression-missing-tags.ts: sha256:f3cf8cd78251051790cf1a2c7961f837c4704b7257d30c4e4efdbf4da0d97c44
-    .claude/skills/setup-typescript/references/samples/unreached/separate-export-missing-tags.ts: sha256:01ba2407e4d05314499add2bf114e991cfd8d3a429411a79b9c680d9f36ac957
-    .claude/skills/setup-typescript/references/samples/violations/angle-bracket-assertion.ts: sha256:e1ea1be3761132f46b7ff13b98fd145db7878a249dc47e03a1de274e05bc31d8
-    .claude/skills/setup-typescript/references/samples/violations/as-assertion.ts: sha256:444e03b6ee5d07302f520d253162fba0a76c3ef1dab758eeda0ad5739e03f85c
-    .claude/skills/setup-typescript/references/samples/violations/camelCaseName.ts: sha256:d0f034738a7298621b8d6c50fbfa69249ae384e4919ec53ee5d702883250cb95
-    .claude/skills/setup-typescript/references/samples/violations/class-declaration.ts: sha256:52d44cffec027e7ad8b4c262bce8a7c0040d074df7e6ac06206b44d83679aa06
-    .claude/skills/setup-typescript/references/samples/violations/class-expression.ts: sha256:1195f1c56e080a569581e5309566c31dd90ac40be05769138a6b016c030517d0
-    .claude/skills/setup-typescript/references/samples/violations/component-missing-doc-comment.tsx: sha256:52dea62b78146df7892bb5275cb3297110f8786701427544244feb1d0f09fcd4
-    .claude/skills/setup-typescript/references/samples/violations/component-missing-tags.tsx: sha256:984479b229c35af1342c679150c5905de6f876002caf8d96f2e23774d296f110
-    .claude/skills/setup-typescript/references/samples/violations/cycle-a.ts: sha256:dc899b7523cdde94c64136894a58850591c0c2234fd36ab7a9ee1dbab5b2642d
-    .claude/skills/setup-typescript/references/samples/violations/cycle-b.ts: sha256:a17974a42e644d618427c26988e09f93407a4b933e0a75d17dd17fb0de47a758
-    .claude/skills/setup-typescript/references/samples/violations/deep-nesting.ts: sha256:cbe075279f70d85db1d0a9b90310ce1378588528183de72bece369cc5ad260f4
-    .claude/skills/setup-typescript/references/samples/violations/default-export.ts: sha256:37916d9ff9ac7bda970086b86684f09368eb6dc75a4c2a3608a0d6da6d946312
-    .claude/skills/setup-typescript/references/samples/violations/disable-without-reason.ts: sha256:71d80527304830cb85a741b2e5204df4e0ff9d8c160358bb4d11bea84a69215c
-    .claude/skills/setup-typescript/references/samples/violations/enum-declaration.ts: sha256:807a7db00727a79e29aaea6afa8106fff2f37b19ad09e2522709e3b06e772c65
-    .claude/skills/setup-typescript/references/samples/violations/eqeqeq.ts: sha256:d280ddda60ff761a4f34d16b7e9ca9019840445be5779da9c29b6341fbb5b8f6
-    .claude/skills/setup-typescript/references/samples/violations/explicit-any.ts: sha256:908ceec40f27179c72276fec692de76c287ff6908b1b29acf646712127a14831
-    .claude/skills/setup-typescript/references/samples/violations/floating-promise.ts: sha256:b2a61f39c19cc6eb237d07234abf50a9560a72a56ecca399a92b313a7aab6a74
-    .claude/skills/setup-typescript/references/samples/violations/interface-declaration.ts: sha256:67cadee25543791724d5bcdfe3ec31bd99a55d018ab3e8e9276cde40bd2db0dc
-    .claude/skills/setup-typescript/references/samples/violations/magic-number.ts: sha256:0daf011d8f570163df75617971b8d72383231d70b1fda7ba83108db91986e642
-    .claude/skills/setup-typescript/references/samples/violations/missing-doc-comment.ts: sha256:2c8ef694cee195f28971371f9cbcf8583072f1166a5dc0411e805f68776b9396
-    .claude/skills/setup-typescript/references/samples/violations/missing-example.ts: sha256:b9c3f55fa22d82f55da7bd226f776400cc21fe789ca59b7b1439d5258fb7fed6
-    .claude/skills/setup-typescript/references/samples/violations/missing-param.ts: sha256:7e14f81ac3314f1deb9b2223f3131435feb7c1b8f5cd861fb053ae71792b0d5f
-    .claude/skills/setup-typescript/references/samples/violations/missing-returns.ts: sha256:30c8a9fc116920d8b5ab0ddc440765f3d913fc195fb8e5132fee6eb9eb0a82b7
-    .claude/skills/setup-typescript/references/samples/violations/misused-promise.ts: sha256:19ffbca9d7832353472f4629a970924b770bf2dcadb808931a8e79c3f888280d
-    .claude/skills/setup-typescript/references/samples/violations/mutable-export.ts: sha256:aabc0eb9565a9b7f2f81fea9697f88aa496b790a0e4f00e66e3a234b623c476e
-    .claude/skills/setup-typescript/references/samples/violations/namespace-declaration.ts: sha256:f9705258499ec04387d9fe864796f62f3038d8bbdf004567b80f318bbdcb12c4
-    .claude/skills/setup-typescript/references/samples/violations/non-exhaustive-switch.ts: sha256:321668eb72b79b1c403e4e89e30e6615131a2bdd091df657f771ccd49431dc42
-    .claude/skills/setup-typescript/references/samples/violations/non-null-assertion.ts: sha256:c3cc7347d69054ef594181816a42102881948e9ceb650d6e01e716df20807581
-    .claude/skills/setup-typescript/references/samples/violations/only-throw-error.ts: sha256:a449a152ec36b852be867310f95c40fa9bbe9b572bc23749333b8039606b0147
-    .claude/skills/setup-typescript/references/samples/violations/param-reassign.ts: sha256:b08a85aca7dc0898a809dff397b7cb72499743cf78d4be66438ce5a91c058168
-    .claude/skills/setup-typescript/references/samples/violations/parameter-property.ts: sha256:0970be746692428c8ecddb165ebd9a130c1b43a97df2c4758cbbef9fd2b86aed
-    .claude/skills/setup-typescript/references/samples/violations/re-export-all.ts: sha256:5dd7ed374c6f2c5e0c5b4c10d5fadaf4dcc16e16ae747904217d46d7453e99a3
-    .claude/skills/setup-typescript/references/samples/violations/separate-export-missing-doc-comment.ts: sha256:1b4499c3f5028c845f8633acff29bf8555e9e03b74586d4aafb84d6fa861c393
-    .claude/skills/setup-typescript/references/samples/violations/ts-comment-without-reason.ts: sha256:7a3ad33043e08cfbcef7fed820cb76c7390961b0a5a625840fbb8a326fe682a4
-    .claude/skills/setup-typescript/references/samples/violations/type-import-without-type.ts: sha256:55e8d00ef64a0e7809bdeb3b857d5139ea17bab53afdadcf8aa2c3e81fbb1996
-    .claude/skills/setup-typescript/references/samples/violations/unlimited-disable.ts: sha256:aa0e62b9c47ce5e66016f18769c37be4e6b2dcaad4d278f67e19f746f3603f44
-    .claude/skills/setup-typescript/references/samples/violations/unsafe-argument.ts: sha256:30d34e563aa1a43bcde958b83718a72a60981776524c0677670b44b8007c864e
-    .claude/skills/setup-typescript/references/samples/violations/unsafe-assignment.ts: sha256:a28aa11f1e2d03bb40f316c23695777dd236168b8b7aac91f094c0f0988eadc7
-    .claude/skills/setup-typescript/references/samples/violations/unsafe-call.ts: sha256:f2c8c3f41aa4de64cbff4a8e9649e7ec53735b8887741576f2a616ed0e0bb45c
-    .claude/skills/setup-typescript/references/samples/violations/unsafe-member-access.ts: sha256:0dee78593879ffcc3eae2fb555a89803f63f570f4c70bcd432935b8c61342b36
-    .claude/skills/setup-typescript/references/samples/violations/unsafe-return.ts: sha256:eebf450a8cac3bb01b78f2e76e1be05c61d431e55fc7eaf0d69d98b8749ba638
-    .claude/skills/setup-typescript/references/samples/violations/unused-disable.ts: sha256:5bbd8f5c7ac922e49b933c139039eab8b53c7fdd2069810fa8f1000ceabcf9ca
-    .claude/skills/setup-typescript/references/templates.test.mts: sha256:650d8a158913f392c87fbf4655dd44832c197d36ea5a0355874c8aa426c85e25
-    .claude/skills/setup-typescript/references/tsconfig.json: sha256:e047df6a540376d8603afa59f34aa5982086687f643e8aa2067c4d3670346516
+    .claude/skills/setup-typescript/SKILL.md: sha256:0b93093cdd8e4886a0131afeecca492835fc245672a679d30d4b00246ba9b698
+    .claude/skills/setup-typescript/assets/component-naming.config.mjs: sha256:0c54ea11d3c9622a232f8c3495fc271016421d2bca6c57006d6eee1cecd612df
+    .claude/skills/setup-typescript/assets/component-naming.test.mts: sha256:4bb9b66c3d561d460e9ae21b36ef620c31926b8844b40f5987dd0df1a5200eec
+    .claude/skills/setup-typescript/assets/eslint.config.mjs: sha256:2ba2000ea45438eca7e7d5b3ef4a4ad3885df9ba86251cd029946a307a2d5e07
+    .claude/skills/setup-typescript/assets/package.json: sha256:ad91c9ac9136396f5249a45e093bab863e9a23646620d911af827986f6180283
+    .claude/skills/setup-typescript/assets/samples/allowed/ComponentDocComment.tsx: sha256:52b33a7a40cb6c3408329e24f4053cee9b2a93369460a84969456beb90f546b2
+    .claude/skills/setup-typescript/assets/samples/allowed/OrderCard.stories.tsx: sha256:0a8a6adaf69ffbb907ce122e54ac0a0cc2adc366a0632e746359541777d1d396
+    .claude/skills/setup-typescript/assets/samples/allowed/OrderCard.test.tsx: sha256:34f92db0185b112dfb0afc5d5750c2beb70184e6ed8c384bbfe3f41ae956831f
+    .claude/skills/setup-typescript/assets/samples/allowed/as-const.ts: sha256:2c8e65cd2a5ee4f00edc4e9c62fa8a3ed9bd7a4ccb74459a1ad200a8fd36c7e8
+    .claude/skills/setup-typescript/assets/samples/allowed/context.test.tsx: sha256:abbe0a382c133faaa24a6a37dbd3077f3e6a53f19ef060e4cf6df90608db77da
+    .claude/skills/setup-typescript/assets/samples/allowed/disable-with-reason.ts: sha256:ad5f1849f02896195adea0c1e17298a8e01dad8f7a0687a242d562225d96969e
+    .claude/skills/setup-typescript/assets/samples/allowed/exhaustive-switch.ts: sha256:b12c27128bc0ba84746046426576bd33904e03f878613c971fd5c04913fdc3cc
+    .claude/skills/setup-typescript/assets/samples/allowed/fixtures.tsx: sha256:3e5fe32785116286b8ddb5609f6e422057830260af344a8c8e11ff32f5ea802b
+    .claude/skills/setup-typescript/assets/samples/allowed/full-doc-comment.ts: sha256:9c9158037efad3962fc21b38975d42f7088f95bdd71a1ed5fd741b27ac837a71
+    .claude/skills/setup-typescript/assets/samples/allowed/function-expression-doc-comment.ts: sha256:9106da1aae9b754037518033e22b7a259fceaabf737ea5e3f77b9d62442318ae
+    .claude/skills/setup-typescript/assets/samples/allowed/import-with-extension.mts: sha256:2d7acf0fbdf67d31d86c29435fb3a8a564dec781d6cb798ed3460ec4d21f28c1
+    .claude/skills/setup-typescript/assets/samples/allowed/main.tsx: sha256:82e0bb31b0c40ab6fcb97216c76fa000d0006afdfea49907a4b44cdb939a4693
+    .claude/skills/setup-typescript/assets/samples/allowed/named-constant.ts: sha256:904afc0e94fdffc7f0444217b44f3138c24ad0acf5efa5e40852984bb55b8694
+    .claude/skills/setup-typescript/assets/samples/allowed/named-re-export.ts: sha256:3d867cd6f2f8446b2d498418a4fe180099b538560d973898b6b9354f4a04808b
+    .claude/skills/setup-typescript/assets/samples/allowed/order-summary.coarse.test.ts: sha256:45cb1b2c8b15e4121ff95024abebfacdb9c148792ccfa673785e39c376d56271
+    .claude/skills/setup-typescript/assets/samples/allowed/order.fixtures.tsx: sha256:699a00b74113fd29844d4d93de8a270a53fafc1a76eac480e45f82e0c65d3a87
+    .claude/skills/setup-typescript/assets/samples/allowed/private-helper-doc.ts: sha256:289254797c3ea2023f3ec920e485f6dc665cd25528417f4b5e5cd3335dee2b4b
+    .claude/skills/setup-typescript/assets/samples/allowed/result-type.ts: sha256:18c729b33f1cce07afabf4627c70e0842ba69981d12f2921760c6969d223af72
+    .claude/skills/setup-typescript/assets/samples/allowed/satisfies-operator.ts: sha256:e6a0d6dc07286b7a29145ac60e8268be01820649be0e86092b0b6d5f2a5ea902
+    .claude/skills/setup-typescript/assets/samples/allowed/separate-export-doc-comment.ts: sha256:3eb0d779889546371281ebb170631081072ab165350efcaa38ff58060816c505
+    .claude/skills/setup-typescript/assets/samples/allowed/shallow-nesting.ts: sha256:c3f586c7714f09dbe734bbc43dbd7fb850617e0b2a871f800a4e280ad6ca182f
+    .claude/skills/setup-typescript/assets/samples/allowed/touch-targets.coarse.test.tsx: sha256:f639135153b066f6ef380c4069b1f1dcd67a6ce1efc3cda6a5d6afe33723c320
+    .claude/skills/setup-typescript/assets/samples/allowed/useOrder.test.ts: sha256:5452f83ec4e259414f6a6a8fc00eb38ad757b39ecf6cd1f145a6c248d01aa8a4
+    .claude/skills/setup-typescript/assets/samples/allowed/useOrder.ts: sha256:42a1463363984ba99ee74a46cbdf08601ba70bf0cb8cd1965962405cc48fad4c
+    .claude/skills/setup-typescript/assets/samples/bundler-allowed/import-without-extension.ts: sha256:84c0abae47ca6ebb72c2bd2b15e3b0bd1458f0c18e90cc45197a426477a00bc6
+    .claude/skills/setup-typescript/assets/samples/component-naming/allowed/OrderCancelButton.tsx: sha256:03728232aa9ce8e2a9d79a7043c03992ff50671ba7e63a9618ed2ab36aefc9ac
+    .claude/skills/setup-typescript/assets/samples/component-naming/allowed/fixtures.tsx: sha256:3e5fe32785116286b8ddb5609f6e422057830260af344a8c8e11ff32f5ea802b
+    .claude/skills/setup-typescript/assets/samples/component-naming/eslint.config.mjs: sha256:2a79fea0440cf3ce4ec25d2938844e3e665370f6cb235d6cefe74b8515c9211b
+    .claude/skills/setup-typescript/assets/samples/component-naming/violations/LowerCaseComponent.tsx: sha256:92947b03a97bf97373be55dcfa3c135070963dd5e93484a230f3543d67182e75
+    .claude/skills/setup-typescript/assets/samples/component-naming/violations/UsePrefixWithoutCapital.tsx: sha256:83898ef7ac03c61e6414ea8dd0a7890fbb857d9521e1a4e62912ad08a258b1dd
+    .claude/skills/setup-typescript/assets/samples/jsx.d.ts: sha256:f461337faea49a92995477e30906b3338efc5293f47f89435954c5dddf86f847
+    .claude/skills/setup-typescript/assets/samples/unreached/function-expression-missing-doc-comment.ts: sha256:69d44604e457d2f832f1ecbfee6566026e9cd0caeda6cd1e46f3577f508336b9
+    .claude/skills/setup-typescript/assets/samples/unreached/function-expression-missing-tags.ts: sha256:f3cf8cd78251051790cf1a2c7961f837c4704b7257d30c4e4efdbf4da0d97c44
+    .claude/skills/setup-typescript/assets/samples/unreached/separate-export-missing-tags.ts: sha256:01ba2407e4d05314499add2bf114e991cfd8d3a429411a79b9c680d9f36ac957
+    .claude/skills/setup-typescript/assets/samples/violations/ComponentMissingDocComment.tsx: sha256:52dea62b78146df7892bb5275cb3297110f8786701427544244feb1d0f09fcd4
+    .claude/skills/setup-typescript/assets/samples/violations/ComponentMissingTags.tsx: sha256:984479b229c35af1342c679150c5905de6f876002caf8d96f2e23774d296f110
+    .claude/skills/setup-typescript/assets/samples/violations/angle-bracket-assertion.ts: sha256:e1ea1be3761132f46b7ff13b98fd145db7878a249dc47e03a1de274e05bc31d8
+    .claude/skills/setup-typescript/assets/samples/violations/as-assertion.ts: sha256:444e03b6ee5d07302f520d253162fba0a76c3ef1dab758eeda0ad5739e03f85c
+    .claude/skills/setup-typescript/assets/samples/violations/camelCaseName.ts: sha256:d0f034738a7298621b8d6c50fbfa69249ae384e4919ec53ee5d702883250cb95
+    .claude/skills/setup-typescript/assets/samples/violations/class-declaration.ts: sha256:52d44cffec027e7ad8b4c262bce8a7c0040d074df7e6ac06206b44d83679aa06
+    .claude/skills/setup-typescript/assets/samples/violations/class-expression.ts: sha256:1195f1c56e080a569581e5309566c31dd90ac40be05769138a6b016c030517d0
+    .claude/skills/setup-typescript/assets/samples/violations/cycle-a.ts: sha256:dc899b7523cdde94c64136894a58850591c0c2234fd36ab7a9ee1dbab5b2642d
+    .claude/skills/setup-typescript/assets/samples/violations/cycle-b.ts: sha256:a17974a42e644d618427c26988e09f93407a4b933e0a75d17dd17fb0de47a758
+    .claude/skills/setup-typescript/assets/samples/violations/deep-nesting.ts: sha256:cbe075279f70d85db1d0a9b90310ce1378588528183de72bece369cc5ad260f4
+    .claude/skills/setup-typescript/assets/samples/violations/default-export.ts: sha256:37916d9ff9ac7bda970086b86684f09368eb6dc75a4c2a3608a0d6da6d946312
+    .claude/skills/setup-typescript/assets/samples/violations/disable-without-reason.ts: sha256:71d80527304830cb85a741b2e5204df4e0ff9d8c160358bb4d11bea84a69215c
+    .claude/skills/setup-typescript/assets/samples/violations/enum-declaration.ts: sha256:807a7db00727a79e29aaea6afa8106fff2f37b19ad09e2522709e3b06e772c65
+    .claude/skills/setup-typescript/assets/samples/violations/eqeqeq.ts: sha256:d280ddda60ff761a4f34d16b7e9ca9019840445be5779da9c29b6341fbb5b8f6
+    .claude/skills/setup-typescript/assets/samples/violations/explicit-any.ts: sha256:908ceec40f27179c72276fec692de76c287ff6908b1b29acf646712127a14831
+    .claude/skills/setup-typescript/assets/samples/violations/floating-promise.ts: sha256:b2a61f39c19cc6eb237d07234abf50a9560a72a56ecca399a92b313a7aab6a74
+    .claude/skills/setup-typescript/assets/samples/violations/interface-declaration.ts: sha256:67cadee25543791724d5bcdfe3ec31bd99a55d018ab3e8e9276cde40bd2db0dc
+    .claude/skills/setup-typescript/assets/samples/violations/kebab-case-component.tsx: sha256:a3b6c72b42b68fd4c22349bbc37603f01198744f7947f81d9efeed39b6a83b87
+    .claude/skills/setup-typescript/assets/samples/violations/magic-number.ts: sha256:0daf011d8f570163df75617971b8d72383231d70b1fda7ba83108db91986e642
+    .claude/skills/setup-typescript/assets/samples/violations/missing-doc-comment.ts: sha256:2c8ef694cee195f28971371f9cbcf8583072f1166a5dc0411e805f68776b9396
+    .claude/skills/setup-typescript/assets/samples/violations/missing-example.ts: sha256:b9c3f55fa22d82f55da7bd226f776400cc21fe789ca59b7b1439d5258fb7fed6
+    .claude/skills/setup-typescript/assets/samples/violations/missing-param.ts: sha256:7e14f81ac3314f1deb9b2223f3131435feb7c1b8f5cd861fb053ae71792b0d5f
+    .claude/skills/setup-typescript/assets/samples/violations/missing-returns.ts: sha256:30c8a9fc116920d8b5ab0ddc440765f3d913fc195fb8e5132fee6eb9eb0a82b7
+    .claude/skills/setup-typescript/assets/samples/violations/misused-promise.ts: sha256:19ffbca9d7832353472f4629a970924b770bf2dcadb808931a8e79c3f888280d
+    .claude/skills/setup-typescript/assets/samples/violations/mutable-export.ts: sha256:aabc0eb9565a9b7f2f81fea9697f88aa496b790a0e4f00e66e3a234b623c476e
+    .claude/skills/setup-typescript/assets/samples/violations/namespace-declaration.ts: sha256:f9705258499ec04387d9fe864796f62f3038d8bbdf004567b80f318bbdcb12c4
+    .claude/skills/setup-typescript/assets/samples/violations/non-exhaustive-switch.ts: sha256:321668eb72b79b1c403e4e89e30e6615131a2bdd091df657f771ccd49431dc42
+    .claude/skills/setup-typescript/assets/samples/violations/non-null-assertion.ts: sha256:c3cc7347d69054ef594181816a42102881948e9ceb650d6e01e716df20807581
+    .claude/skills/setup-typescript/assets/samples/violations/only-throw-error.ts: sha256:a449a152ec36b852be867310f95c40fa9bbe9b572bc23749333b8039606b0147
+    .claude/skills/setup-typescript/assets/samples/violations/param-reassign.ts: sha256:b08a85aca7dc0898a809dff397b7cb72499743cf78d4be66438ce5a91c058168
+    .claude/skills/setup-typescript/assets/samples/violations/parameter-property.ts: sha256:0970be746692428c8ecddb165ebd9a130c1b43a97df2c4758cbbef9fd2b86aed
+    .claude/skills/setup-typescript/assets/samples/violations/re-export-all.ts: sha256:5dd7ed374c6f2c5e0c5b4c10d5fadaf4dcc16e16ae747904217d46d7453e99a3
+    .claude/skills/setup-typescript/assets/samples/violations/separate-export-missing-doc-comment.ts: sha256:1b4499c3f5028c845f8633acff29bf8555e9e03b74586d4aafb84d6fa861c393
+    .claude/skills/setup-typescript/assets/samples/violations/ts-comment-without-reason.ts: sha256:7a3ad33043e08cfbcef7fed820cb76c7390961b0a5a625840fbb8a326fe682a4
+    .claude/skills/setup-typescript/assets/samples/violations/type-import-without-type.ts: sha256:55e8d00ef64a0e7809bdeb3b857d5139ea17bab53afdadcf8aa2c3e81fbb1996
+    .claude/skills/setup-typescript/assets/samples/violations/unlimited-disable.ts: sha256:aa0e62b9c47ce5e66016f18769c37be4e6b2dcaad4d278f67e19f746f3603f44
+    .claude/skills/setup-typescript/assets/samples/violations/unsafe-argument.ts: sha256:30d34e563aa1a43bcde958b83718a72a60981776524c0677670b44b8007c864e
+    .claude/skills/setup-typescript/assets/samples/violations/unsafe-assignment.ts: sha256:a28aa11f1e2d03bb40f316c23695777dd236168b8b7aac91f094c0f0988eadc7
+    .claude/skills/setup-typescript/assets/samples/violations/unsafe-call.ts: sha256:f2c8c3f41aa4de64cbff4a8e9649e7ec53735b8887741576f2a616ed0e0bb45c
+    .claude/skills/setup-typescript/assets/samples/violations/unsafe-member-access.ts: sha256:0dee78593879ffcc3eae2fb555a89803f63f570f4c70bcd432935b8c61342b36
+    .claude/skills/setup-typescript/assets/samples/violations/unsafe-return.ts: sha256:eebf450a8cac3bb01b78f2e76e1be05c61d431e55fc7eaf0d69d98b8749ba638
+    .claude/skills/setup-typescript/assets/samples/violations/unused-disable.ts: sha256:5bbd8f5c7ac922e49b933c139039eab8b53c7fdd2069810fa8f1000ceabcf9ca
+    .claude/skills/setup-typescript/assets/templates.test.mts: sha256:1b01f8f7901e706095586f10890a88cfe6bf774b08c52e7b3d7874cec0f7d2de
+    .claude/skills/setup-typescript/assets/tsconfig.bundler.json: sha256:7ecf160ba5f2ab8a9d07cc199a4d91cb64d7b2ba01bc3d0dceb6791bb7713585
+    .claude/skills/setup-typescript/assets/tsconfig.json: sha256:e047df6a540376d8603afa59f34aa5982086687f643e8aa2067c4d3670346516
     .claude/skills/write-typescript/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .claude/skills/write-typescript/SKILL.md: sha256:44930da795b8a032cd7285fd54d4c68db71ddc3c57640a72aab0b98ed1ed553e
-    .claude/skills/write-typescript/references/oxlint.md: sha256:02066ce55a25a22d3237edfe2549c055fbc460978ea3d421029b4738366f77d3
-    .claude/skills/write-typescript/references/rule-map.md: sha256:8f5316cd7dc375587e976f344555c7d0fc5c60df44576256934b9f013a9ccb01
-  content_hash: sha256:c253c74d6bb47fa235c0934d96f7ba2ae4fa6eb19189048e5088be4a0e1c39b8
+    .claude/skills/write-typescript/references/oxlint.md: sha256:3b8c8e1d63df34ba11260fdd7b4374bb365ee96148deb97483ce50df67951b17
+    .claude/skills/write-typescript/references/rule-map.md: sha256:ed806d65d8ae6c664e83a9211b9d66a694ebd0b4c32e0145d4a0c17853c958bb
+  content_hash: sha256:f65366c98ca178ff4ad18c543859b9eef189a276f6c9b68542d0e1243ba54ffc
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/setup-typescript/LICENSE
@@ -3047,7 +3103,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:333dc1b9e79b0461654b590e3cc852cf28effa1dc87dc1d0be534aa6f8dfa695
+  content_hash: sha256:73a429ccd57e3829ea6cf39827bd87084d1620f18361a75db211470b1607fbcd
 - kind: project-relative
   target: claude
   value: .claude/skills/place-fvsa-code/references/go.md
@@ -3065,7 +3121,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:e8e418a9999cb55182027a508204db6c66020c7acdf149014852569852e17f43
+  content_hash: sha256:4489bacf6d6e14df2091059600a73775d49466417f682cfc28865a62a8d3ed42
 - kind: project-relative
   target: claude
   value: .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.mts
@@ -4343,37 +4399,37 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:f815b49d658e4f2ec07e1fcb98c3043851630d50aed70bea4c891ff688c71daa
+  content_hash: sha256:0b93093cdd8e4886a0131afeecca492835fc245672a679d30d4b00246ba9b698
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/component-naming.config.mjs
+  value: .claude/skills/setup-typescript/assets/component-naming.config.mjs
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:1a527a917a3bc05f17a4888956d4ef2609b97b9790f7b4ad348113209dc52416
+  content_hash: sha256:0c54ea11d3c9622a232f8c3495fc271016421d2bca6c57006d6eee1cecd612df
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/component-naming.test.mts
+  value: .claude/skills/setup-typescript/assets/component-naming.test.mts
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:c0475385cd34b8cab47baa53cb94bf8bd2a1d144b9b9f0d28406871eee2c9625
+  content_hash: sha256:4bb9b66c3d561d460e9ae21b36ef620c31926b8844b40f5987dd0df1a5200eec
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/eslint.config.mjs
+  value: .claude/skills/setup-typescript/assets/eslint.config.mjs
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:dff5968fe70d9616337a0a0c17728c80539f03fc1b07779cb86d43003fcdd9e8
+  content_hash: sha256:2ba2000ea45438eca7e7d5b3ef4a4ad3885df9ba86251cd029946a307a2d5e07
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/package.json
+  value: .claude/skills/setup-typescript/assets/package.json
   runtime: null
   scope: project
   owners:
@@ -4382,16 +4438,7 @@ deployments:
   content_hash: sha256:ad91c9ac9136396f5249a45e093bab863e9a23646620d911af827986f6180283
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/as-const.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:2c8e65cd2a5ee4f00edc4e9c62fa8a3ed9bd7a4ccb74459a1ad200a8fd36c7e8
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/component-doc-comment.tsx
+  value: .claude/skills/setup-typescript/assets/samples/allowed/ComponentDocComment.tsx
   runtime: null
   scope: project
   owners:
@@ -4400,7 +4447,43 @@ deployments:
   content_hash: sha256:52b33a7a40cb6c3408329e24f4053cee9b2a93369460a84969456beb90f546b2
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/disable-with-reason.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/OrderCard.stories.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:0a8a6adaf69ffbb907ce122e54ac0a0cc2adc366a0632e746359541777d1d396
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/OrderCard.test.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:34f92db0185b112dfb0afc5d5750c2beb70184e6ed8c384bbfe3f41ae956831f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/as-const.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:2c8e65cd2a5ee4f00edc4e9c62fa8a3ed9bd7a4ccb74459a1ad200a8fd36c7e8
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/context.test.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:abbe0a382c133faaa24a6a37dbd3077f3e6a53f19ef060e4cf6df90608db77da
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/disable-with-reason.ts
   runtime: null
   scope: project
   owners:
@@ -4409,7 +4492,7 @@ deployments:
   content_hash: sha256:ad5f1849f02896195adea0c1e17298a8e01dad8f7a0687a242d562225d96969e
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/exhaustive-switch.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/exhaustive-switch.ts
   runtime: null
   scope: project
   owners:
@@ -4418,7 +4501,16 @@ deployments:
   content_hash: sha256:b12c27128bc0ba84746046426576bd33904e03f878613c971fd5c04913fdc3cc
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/full-doc-comment.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/fixtures.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:3e5fe32785116286b8ddb5609f6e422057830260af344a8c8e11ff32f5ea802b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/full-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -4427,7 +4519,7 @@ deployments:
   content_hash: sha256:9c9158037efad3962fc21b38975d42f7088f95bdd71a1ed5fd741b27ac837a71
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/function-expression-doc-comment.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/function-expression-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -4436,7 +4528,7 @@ deployments:
   content_hash: sha256:9106da1aae9b754037518033e22b7a259fceaabf737ea5e3f77b9d62442318ae
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/import-with-extension.mts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/import-with-extension.mts
   runtime: null
   scope: project
   owners:
@@ -4445,7 +4537,16 @@ deployments:
   content_hash: sha256:2d7acf0fbdf67d31d86c29435fb3a8a564dec781d6cb798ed3460ec4d21f28c1
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/named-constant.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/main.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:82e0bb31b0c40ab6fcb97216c76fa000d0006afdfea49907a4b44cdb939a4693
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/named-constant.ts
   runtime: null
   scope: project
   owners:
@@ -4454,7 +4555,7 @@ deployments:
   content_hash: sha256:904afc0e94fdffc7f0444217b44f3138c24ad0acf5efa5e40852984bb55b8694
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/named-re-export.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/named-re-export.ts
   runtime: null
   scope: project
   owners:
@@ -4463,7 +4564,25 @@ deployments:
   content_hash: sha256:3d867cd6f2f8446b2d498418a4fe180099b538560d973898b6b9354f4a04808b
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/private-helper-doc.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/order-summary.coarse.test.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:45cb1b2c8b15e4121ff95024abebfacdb9c148792ccfa673785e39c376d56271
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/order.fixtures.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:699a00b74113fd29844d4d93de8a270a53fafc1a76eac480e45f82e0c65d3a87
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/private-helper-doc.ts
   runtime: null
   scope: project
   owners:
@@ -4472,7 +4591,7 @@ deployments:
   content_hash: sha256:289254797c3ea2023f3ec920e485f6dc665cd25528417f4b5e5cd3335dee2b4b
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/result-type.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/result-type.ts
   runtime: null
   scope: project
   owners:
@@ -4481,7 +4600,7 @@ deployments:
   content_hash: sha256:18c729b33f1cce07afabf4627c70e0842ba69981d12f2921760c6969d223af72
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/satisfies-operator.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/satisfies-operator.ts
   runtime: null
   scope: project
   owners:
@@ -4490,7 +4609,7 @@ deployments:
   content_hash: sha256:e6a0d6dc07286b7a29145ac60e8268be01820649be0e86092b0b6d5f2a5ea902
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/separate-export-doc-comment.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/separate-export-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -4499,7 +4618,7 @@ deployments:
   content_hash: sha256:3eb0d779889546371281ebb170631081072ab165350efcaa38ff58060816c505
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/allowed/shallow-nesting.ts
+  value: .claude/skills/setup-typescript/assets/samples/allowed/shallow-nesting.ts
   runtime: null
   scope: project
   owners:
@@ -4508,7 +4627,43 @@ deployments:
   content_hash: sha256:c3f586c7714f09dbe734bbc43dbd7fb850617e0b2a871f800a4e280ad6ca182f
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/component-naming/allowed/order-cancel-button.tsx
+  value: .claude/skills/setup-typescript/assets/samples/allowed/touch-targets.coarse.test.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:f639135153b066f6ef380c4069b1f1dcd67a6ce1efc3cda6a5d6afe33723c320
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/useOrder.test.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:5452f83ec4e259414f6a6a8fc00eb38ad757b39ecf6cd1f145a6c248d01aa8a4
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/allowed/useOrder.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:42a1463363984ba99ee74a46cbdf08601ba70bf0cb8cd1965962405cc48fad4c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/bundler-allowed/import-without-extension.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:84c0abae47ca6ebb72c2bd2b15e3b0bd1458f0c18e90cc45197a426477a00bc6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/component-naming/allowed/OrderCancelButton.tsx
   runtime: null
   scope: project
   owners:
@@ -4517,7 +4672,16 @@ deployments:
   content_hash: sha256:03728232aa9ce8e2a9d79a7043c03992ff50671ba7e63a9618ed2ab36aefc9ac
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/component-naming/eslint.config.mjs
+  value: .claude/skills/setup-typescript/assets/samples/component-naming/allowed/fixtures.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:3e5fe32785116286b8ddb5609f6e422057830260af344a8c8e11ff32f5ea802b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/component-naming/eslint.config.mjs
   runtime: null
   scope: project
   owners:
@@ -4526,7 +4690,7 @@ deployments:
   content_hash: sha256:2a79fea0440cf3ce4ec25d2938844e3e665370f6cb235d6cefe74b8515c9211b
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/component-naming/violations/lower-case-component.tsx
+  value: .claude/skills/setup-typescript/assets/samples/component-naming/violations/LowerCaseComponent.tsx
   runtime: null
   scope: project
   owners:
@@ -4535,7 +4699,7 @@ deployments:
   content_hash: sha256:92947b03a97bf97373be55dcfa3c135070963dd5e93484a230f3543d67182e75
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/component-naming/violations/use-prefix-without-capital.tsx
+  value: .claude/skills/setup-typescript/assets/samples/component-naming/violations/UsePrefixWithoutCapital.tsx
   runtime: null
   scope: project
   owners:
@@ -4544,7 +4708,7 @@ deployments:
   content_hash: sha256:83898ef7ac03c61e6414ea8dd0a7890fbb857d9521e1a4e62912ad08a258b1dd
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/jsx.d.ts
+  value: .claude/skills/setup-typescript/assets/samples/jsx.d.ts
   runtime: null
   scope: project
   owners:
@@ -4553,7 +4717,7 @@ deployments:
   content_hash: sha256:f461337faea49a92995477e30906b3338efc5293f47f89435954c5dddf86f847
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/unreached/function-expression-missing-doc-comment.ts
+  value: .claude/skills/setup-typescript/assets/samples/unreached/function-expression-missing-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -4562,7 +4726,7 @@ deployments:
   content_hash: sha256:69d44604e457d2f832f1ecbfee6566026e9cd0caeda6cd1e46f3577f508336b9
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/unreached/function-expression-missing-tags.ts
+  value: .claude/skills/setup-typescript/assets/samples/unreached/function-expression-missing-tags.ts
   runtime: null
   scope: project
   owners:
@@ -4571,7 +4735,7 @@ deployments:
   content_hash: sha256:f3cf8cd78251051790cf1a2c7961f837c4704b7257d30c4e4efdbf4da0d97c44
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/unreached/separate-export-missing-tags.ts
+  value: .claude/skills/setup-typescript/assets/samples/unreached/separate-export-missing-tags.ts
   runtime: null
   scope: project
   owners:
@@ -4580,52 +4744,7 @@ deployments:
   content_hash: sha256:01ba2407e4d05314499add2bf114e991cfd8d3a429411a79b9c680d9f36ac957
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/angle-bracket-assertion.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:e1ea1be3761132f46b7ff13b98fd145db7878a249dc47e03a1de274e05bc31d8
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/as-assertion.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:444e03b6ee5d07302f520d253162fba0a76c3ef1dab758eeda0ad5739e03f85c
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/camelCaseName.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:d0f034738a7298621b8d6c50fbfa69249ae384e4919ec53ee5d702883250cb95
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/class-declaration.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:52d44cffec027e7ad8b4c262bce8a7c0040d074df7e6ac06206b44d83679aa06
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/class-expression.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:1195f1c56e080a569581e5309566c31dd90ac40be05769138a6b016c030517d0
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/component-missing-doc-comment.tsx
+  value: .claude/skills/setup-typescript/assets/samples/violations/ComponentMissingDocComment.tsx
   runtime: null
   scope: project
   owners:
@@ -4634,7 +4753,7 @@ deployments:
   content_hash: sha256:52dea62b78146df7892bb5275cb3297110f8786701427544244feb1d0f09fcd4
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/component-missing-tags.tsx
+  value: .claude/skills/setup-typescript/assets/samples/violations/ComponentMissingTags.tsx
   runtime: null
   scope: project
   owners:
@@ -4643,7 +4762,52 @@ deployments:
   content_hash: sha256:984479b229c35af1342c679150c5905de6f876002caf8d96f2e23774d296f110
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/cycle-a.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/angle-bracket-assertion.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:e1ea1be3761132f46b7ff13b98fd145db7878a249dc47e03a1de274e05bc31d8
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/violations/as-assertion.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:444e03b6ee5d07302f520d253162fba0a76c3ef1dab758eeda0ad5739e03f85c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/violations/camelCaseName.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:d0f034738a7298621b8d6c50fbfa69249ae384e4919ec53ee5d702883250cb95
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/violations/class-declaration.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:52d44cffec027e7ad8b4c262bce8a7c0040d074df7e6ac06206b44d83679aa06
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/violations/class-expression.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:1195f1c56e080a569581e5309566c31dd90ac40be05769138a6b016c030517d0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/violations/cycle-a.ts
   runtime: null
   scope: project
   owners:
@@ -4652,7 +4816,7 @@ deployments:
   content_hash: sha256:dc899b7523cdde94c64136894a58850591c0c2234fd36ab7a9ee1dbab5b2642d
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/cycle-b.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/cycle-b.ts
   runtime: null
   scope: project
   owners:
@@ -4661,7 +4825,7 @@ deployments:
   content_hash: sha256:a17974a42e644d618427c26988e09f93407a4b933e0a75d17dd17fb0de47a758
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/deep-nesting.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/deep-nesting.ts
   runtime: null
   scope: project
   owners:
@@ -4670,7 +4834,7 @@ deployments:
   content_hash: sha256:cbe075279f70d85db1d0a9b90310ce1378588528183de72bece369cc5ad260f4
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/default-export.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/default-export.ts
   runtime: null
   scope: project
   owners:
@@ -4679,7 +4843,7 @@ deployments:
   content_hash: sha256:37916d9ff9ac7bda970086b86684f09368eb6dc75a4c2a3608a0d6da6d946312
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/disable-without-reason.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/disable-without-reason.ts
   runtime: null
   scope: project
   owners:
@@ -4688,7 +4852,7 @@ deployments:
   content_hash: sha256:71d80527304830cb85a741b2e5204df4e0ff9d8c160358bb4d11bea84a69215c
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/enum-declaration.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/enum-declaration.ts
   runtime: null
   scope: project
   owners:
@@ -4697,7 +4861,7 @@ deployments:
   content_hash: sha256:807a7db00727a79e29aaea6afa8106fff2f37b19ad09e2522709e3b06e772c65
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/eqeqeq.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/eqeqeq.ts
   runtime: null
   scope: project
   owners:
@@ -4706,7 +4870,7 @@ deployments:
   content_hash: sha256:d280ddda60ff761a4f34d16b7e9ca9019840445be5779da9c29b6341fbb5b8f6
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/explicit-any.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/explicit-any.ts
   runtime: null
   scope: project
   owners:
@@ -4715,7 +4879,7 @@ deployments:
   content_hash: sha256:908ceec40f27179c72276fec692de76c287ff6908b1b29acf646712127a14831
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/floating-promise.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/floating-promise.ts
   runtime: null
   scope: project
   owners:
@@ -4724,7 +4888,7 @@ deployments:
   content_hash: sha256:b2a61f39c19cc6eb237d07234abf50a9560a72a56ecca399a92b313a7aab6a74
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/interface-declaration.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/interface-declaration.ts
   runtime: null
   scope: project
   owners:
@@ -4733,7 +4897,16 @@ deployments:
   content_hash: sha256:67cadee25543791724d5bcdfe3ec31bd99a55d018ab3e8e9276cde40bd2db0dc
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/magic-number.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/kebab-case-component.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:a3b6c72b42b68fd4c22349bbc37603f01198744f7947f81d9efeed39b6a83b87
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/samples/violations/magic-number.ts
   runtime: null
   scope: project
   owners:
@@ -4742,7 +4915,7 @@ deployments:
   content_hash: sha256:0daf011d8f570163df75617971b8d72383231d70b1fda7ba83108db91986e642
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/missing-doc-comment.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/missing-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -4751,7 +4924,7 @@ deployments:
   content_hash: sha256:2c8ef694cee195f28971371f9cbcf8583072f1166a5dc0411e805f68776b9396
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/missing-example.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/missing-example.ts
   runtime: null
   scope: project
   owners:
@@ -4760,7 +4933,7 @@ deployments:
   content_hash: sha256:b9c3f55fa22d82f55da7bd226f776400cc21fe789ca59b7b1439d5258fb7fed6
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/missing-param.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/missing-param.ts
   runtime: null
   scope: project
   owners:
@@ -4769,7 +4942,7 @@ deployments:
   content_hash: sha256:7e14f81ac3314f1deb9b2223f3131435feb7c1b8f5cd861fb053ae71792b0d5f
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/missing-returns.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/missing-returns.ts
   runtime: null
   scope: project
   owners:
@@ -4778,7 +4951,7 @@ deployments:
   content_hash: sha256:30c8a9fc116920d8b5ab0ddc440765f3d913fc195fb8e5132fee6eb9eb0a82b7
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/misused-promise.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/misused-promise.ts
   runtime: null
   scope: project
   owners:
@@ -4787,7 +4960,7 @@ deployments:
   content_hash: sha256:19ffbca9d7832353472f4629a970924b770bf2dcadb808931a8e79c3f888280d
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/mutable-export.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/mutable-export.ts
   runtime: null
   scope: project
   owners:
@@ -4796,7 +4969,7 @@ deployments:
   content_hash: sha256:aabc0eb9565a9b7f2f81fea9697f88aa496b790a0e4f00e66e3a234b623c476e
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/namespace-declaration.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/namespace-declaration.ts
   runtime: null
   scope: project
   owners:
@@ -4805,7 +4978,7 @@ deployments:
   content_hash: sha256:f9705258499ec04387d9fe864796f62f3038d8bbdf004567b80f318bbdcb12c4
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/non-exhaustive-switch.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/non-exhaustive-switch.ts
   runtime: null
   scope: project
   owners:
@@ -4814,7 +4987,7 @@ deployments:
   content_hash: sha256:321668eb72b79b1c403e4e89e30e6615131a2bdd091df657f771ccd49431dc42
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/non-null-assertion.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/non-null-assertion.ts
   runtime: null
   scope: project
   owners:
@@ -4823,7 +4996,7 @@ deployments:
   content_hash: sha256:c3cc7347d69054ef594181816a42102881948e9ceb650d6e01e716df20807581
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/only-throw-error.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/only-throw-error.ts
   runtime: null
   scope: project
   owners:
@@ -4832,7 +5005,7 @@ deployments:
   content_hash: sha256:a449a152ec36b852be867310f95c40fa9bbe9b572bc23749333b8039606b0147
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/param-reassign.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/param-reassign.ts
   runtime: null
   scope: project
   owners:
@@ -4841,7 +5014,7 @@ deployments:
   content_hash: sha256:b08a85aca7dc0898a809dff397b7cb72499743cf78d4be66438ce5a91c058168
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/parameter-property.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/parameter-property.ts
   runtime: null
   scope: project
   owners:
@@ -4850,7 +5023,7 @@ deployments:
   content_hash: sha256:0970be746692428c8ecddb165ebd9a130c1b43a97df2c4758cbbef9fd2b86aed
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/re-export-all.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/re-export-all.ts
   runtime: null
   scope: project
   owners:
@@ -4859,7 +5032,7 @@ deployments:
   content_hash: sha256:5dd7ed374c6f2c5e0c5b4c10d5fadaf4dcc16e16ae747904217d46d7453e99a3
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/separate-export-missing-doc-comment.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/separate-export-missing-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -4868,7 +5041,7 @@ deployments:
   content_hash: sha256:1b4499c3f5028c845f8633acff29bf8555e9e03b74586d4aafb84d6fa861c393
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/ts-comment-without-reason.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/ts-comment-without-reason.ts
   runtime: null
   scope: project
   owners:
@@ -4877,7 +5050,7 @@ deployments:
   content_hash: sha256:7a3ad33043e08cfbcef7fed820cb76c7390961b0a5a625840fbb8a326fe682a4
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/type-import-without-type.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/type-import-without-type.ts
   runtime: null
   scope: project
   owners:
@@ -4886,7 +5059,7 @@ deployments:
   content_hash: sha256:55e8d00ef64a0e7809bdeb3b857d5139ea17bab53afdadcf8aa2c3e81fbb1996
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/unlimited-disable.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/unlimited-disable.ts
   runtime: null
   scope: project
   owners:
@@ -4895,7 +5068,7 @@ deployments:
   content_hash: sha256:aa0e62b9c47ce5e66016f18769c37be4e6b2dcaad4d278f67e19f746f3603f44
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/unsafe-argument.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/unsafe-argument.ts
   runtime: null
   scope: project
   owners:
@@ -4904,7 +5077,7 @@ deployments:
   content_hash: sha256:30d34e563aa1a43bcde958b83718a72a60981776524c0677670b44b8007c864e
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/unsafe-assignment.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/unsafe-assignment.ts
   runtime: null
   scope: project
   owners:
@@ -4913,7 +5086,7 @@ deployments:
   content_hash: sha256:a28aa11f1e2d03bb40f316c23695777dd236168b8b7aac91f094c0f0988eadc7
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/unsafe-call.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/unsafe-call.ts
   runtime: null
   scope: project
   owners:
@@ -4922,7 +5095,7 @@ deployments:
   content_hash: sha256:f2c8c3f41aa4de64cbff4a8e9649e7ec53735b8887741576f2a616ed0e0bb45c
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/unsafe-member-access.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/unsafe-member-access.ts
   runtime: null
   scope: project
   owners:
@@ -4931,7 +5104,7 @@ deployments:
   content_hash: sha256:0dee78593879ffcc3eae2fb555a89803f63f570f4c70bcd432935b8c61342b36
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/unsafe-return.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/unsafe-return.ts
   runtime: null
   scope: project
   owners:
@@ -4940,7 +5113,7 @@ deployments:
   content_hash: sha256:eebf450a8cac3bb01b78f2e76e1be05c61d431e55fc7eaf0d69d98b8749ba638
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/samples/violations/unused-disable.ts
+  value: .claude/skills/setup-typescript/assets/samples/violations/unused-disable.ts
   runtime: null
   scope: project
   owners:
@@ -4949,16 +5122,25 @@ deployments:
   content_hash: sha256:5bbd8f5c7ac922e49b933c139039eab8b53c7fdd2069810fa8f1000ceabcf9ca
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/templates.test.mts
+  value: .claude/skills/setup-typescript/assets/templates.test.mts
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:650d8a158913f392c87fbf4655dd44832c197d36ea5a0355874c8aa426c85e25
+  content_hash: sha256:1b01f8f7901e706095586f10890a88cfe6bf774b08c52e7b3d7874cec0f7d2de
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup-typescript/references/tsconfig.json
+  value: .claude/skills/setup-typescript/assets/tsconfig.bundler.json
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:7ecf160ba5f2ab8a9d07cc199a4d91cb64d7b2ba01bc3d0dceb6791bb7713585
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-typescript/assets/tsconfig.json
   runtime: null
   scope: project
   owners:
@@ -5045,7 +5227,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/coding
   active_owner: fukuemon/agent-harness/packages/coding
-  content_hash: sha256:16f6c30831afa1117c005509649c2d02ed199308c575cc1830b93885571c73c8
+  content_hash: sha256:96e37a6b1e07a2a5fccd557612cc74069e9331d8e1c14bafdc07c88f46765ce5
 - kind: project-relative
   target: claude
   value: .claude/skills/write-code/references/api-names.md
@@ -5072,7 +5254,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/coding
   active_owner: fukuemon/agent-harness/packages/coding
-  content_hash: sha256:81b866771ca5f084791c8db6b2ba71abfe0d7bcede66ac031025d60e32a64a5f
+  content_hash: sha256:59e1ec2a2a9a38eca5b50ba78c325ffabaf83eb6d9f61af16a8d53e72bbf1918
 - kind: project-relative
   target: claude
   value: .claude/skills/write-comments
@@ -6458,7 +6640,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:02066ce55a25a22d3237edfe2549c055fbc460978ea3d421029b4738366f77d3
+  content_hash: sha256:3b8c8e1d63df34ba11260fdd7b4374bb365ee96148deb97483ce50df67951b17
 - kind: project-relative
   target: claude
   value: .claude/skills/write-typescript/references/rule-map.md
@@ -6467,7 +6649,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:8f5316cd7dc375587e976f344555c7d0fc5c60df44576256934b9f013a9ccb01
+  content_hash: sha256:ed806d65d8ae6c664e83a9211b9d66a694ebd0b4c32e0145d4a0c17853c958bb
 - kind: project-relative
   target: claude
   value: .claude/skills/write-verification-spec
@@ -7142,7 +7324,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:333dc1b9e79b0461654b590e3cc852cf28effa1dc87dc1d0be534aa6f8dfa695
+  content_hash: sha256:73a429ccd57e3829ea6cf39827bd87084d1620f18361a75db211470b1607fbcd
 - kind: project-relative
   target: codex
   value: .agents/skills/place-fvsa-code/references/go.md
@@ -7160,7 +7342,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:e8e418a9999cb55182027a508204db6c66020c7acdf149014852569852e17f43
+  content_hash: sha256:4489bacf6d6e14df2091059600a73775d49466417f682cfc28865a62a8d3ed42
 - kind: project-relative
   target: codex
   value: .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.mts
@@ -8438,37 +8620,37 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:f815b49d658e4f2ec07e1fcb98c3043851630d50aed70bea4c891ff688c71daa
+  content_hash: sha256:0b93093cdd8e4886a0131afeecca492835fc245672a679d30d4b00246ba9b698
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/component-naming.config.mjs
+  value: .agents/skills/setup-typescript/assets/component-naming.config.mjs
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:1a527a917a3bc05f17a4888956d4ef2609b97b9790f7b4ad348113209dc52416
+  content_hash: sha256:0c54ea11d3c9622a232f8c3495fc271016421d2bca6c57006d6eee1cecd612df
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/component-naming.test.mts
+  value: .agents/skills/setup-typescript/assets/component-naming.test.mts
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:c0475385cd34b8cab47baa53cb94bf8bd2a1d144b9b9f0d28406871eee2c9625
+  content_hash: sha256:4bb9b66c3d561d460e9ae21b36ef620c31926b8844b40f5987dd0df1a5200eec
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/eslint.config.mjs
+  value: .agents/skills/setup-typescript/assets/eslint.config.mjs
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:dff5968fe70d9616337a0a0c17728c80539f03fc1b07779cb86d43003fcdd9e8
+  content_hash: sha256:2ba2000ea45438eca7e7d5b3ef4a4ad3885df9ba86251cd029946a307a2d5e07
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/package.json
+  value: .agents/skills/setup-typescript/assets/package.json
   runtime: null
   scope: project
   owners:
@@ -8477,16 +8659,7 @@ deployments:
   content_hash: sha256:ad91c9ac9136396f5249a45e093bab863e9a23646620d911af827986f6180283
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/as-const.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:2c8e65cd2a5ee4f00edc4e9c62fa8a3ed9bd7a4ccb74459a1ad200a8fd36c7e8
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/component-doc-comment.tsx
+  value: .agents/skills/setup-typescript/assets/samples/allowed/ComponentDocComment.tsx
   runtime: null
   scope: project
   owners:
@@ -8495,7 +8668,43 @@ deployments:
   content_hash: sha256:52b33a7a40cb6c3408329e24f4053cee9b2a93369460a84969456beb90f546b2
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/disable-with-reason.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/OrderCard.stories.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:0a8a6adaf69ffbb907ce122e54ac0a0cc2adc366a0632e746359541777d1d396
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/OrderCard.test.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:34f92db0185b112dfb0afc5d5750c2beb70184e6ed8c384bbfe3f41ae956831f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/as-const.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:2c8e65cd2a5ee4f00edc4e9c62fa8a3ed9bd7a4ccb74459a1ad200a8fd36c7e8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/context.test.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:abbe0a382c133faaa24a6a37dbd3077f3e6a53f19ef060e4cf6df90608db77da
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/disable-with-reason.ts
   runtime: null
   scope: project
   owners:
@@ -8504,7 +8713,7 @@ deployments:
   content_hash: sha256:ad5f1849f02896195adea0c1e17298a8e01dad8f7a0687a242d562225d96969e
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/exhaustive-switch.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/exhaustive-switch.ts
   runtime: null
   scope: project
   owners:
@@ -8513,7 +8722,16 @@ deployments:
   content_hash: sha256:b12c27128bc0ba84746046426576bd33904e03f878613c971fd5c04913fdc3cc
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/full-doc-comment.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/fixtures.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:3e5fe32785116286b8ddb5609f6e422057830260af344a8c8e11ff32f5ea802b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/full-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -8522,7 +8740,7 @@ deployments:
   content_hash: sha256:9c9158037efad3962fc21b38975d42f7088f95bdd71a1ed5fd741b27ac837a71
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/function-expression-doc-comment.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/function-expression-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -8531,7 +8749,7 @@ deployments:
   content_hash: sha256:9106da1aae9b754037518033e22b7a259fceaabf737ea5e3f77b9d62442318ae
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/import-with-extension.mts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/import-with-extension.mts
   runtime: null
   scope: project
   owners:
@@ -8540,7 +8758,16 @@ deployments:
   content_hash: sha256:2d7acf0fbdf67d31d86c29435fb3a8a564dec781d6cb798ed3460ec4d21f28c1
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/named-constant.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/main.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:82e0bb31b0c40ab6fcb97216c76fa000d0006afdfea49907a4b44cdb939a4693
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/named-constant.ts
   runtime: null
   scope: project
   owners:
@@ -8549,7 +8776,7 @@ deployments:
   content_hash: sha256:904afc0e94fdffc7f0444217b44f3138c24ad0acf5efa5e40852984bb55b8694
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/named-re-export.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/named-re-export.ts
   runtime: null
   scope: project
   owners:
@@ -8558,7 +8785,25 @@ deployments:
   content_hash: sha256:3d867cd6f2f8446b2d498418a4fe180099b538560d973898b6b9354f4a04808b
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/private-helper-doc.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/order-summary.coarse.test.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:45cb1b2c8b15e4121ff95024abebfacdb9c148792ccfa673785e39c376d56271
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/order.fixtures.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:699a00b74113fd29844d4d93de8a270a53fafc1a76eac480e45f82e0c65d3a87
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/private-helper-doc.ts
   runtime: null
   scope: project
   owners:
@@ -8567,7 +8812,7 @@ deployments:
   content_hash: sha256:289254797c3ea2023f3ec920e485f6dc665cd25528417f4b5e5cd3335dee2b4b
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/result-type.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/result-type.ts
   runtime: null
   scope: project
   owners:
@@ -8576,7 +8821,7 @@ deployments:
   content_hash: sha256:18c729b33f1cce07afabf4627c70e0842ba69981d12f2921760c6969d223af72
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/satisfies-operator.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/satisfies-operator.ts
   runtime: null
   scope: project
   owners:
@@ -8585,7 +8830,7 @@ deployments:
   content_hash: sha256:e6a0d6dc07286b7a29145ac60e8268be01820649be0e86092b0b6d5f2a5ea902
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/separate-export-doc-comment.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/separate-export-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -8594,7 +8839,7 @@ deployments:
   content_hash: sha256:3eb0d779889546371281ebb170631081072ab165350efcaa38ff58060816c505
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/allowed/shallow-nesting.ts
+  value: .agents/skills/setup-typescript/assets/samples/allowed/shallow-nesting.ts
   runtime: null
   scope: project
   owners:
@@ -8603,7 +8848,43 @@ deployments:
   content_hash: sha256:c3f586c7714f09dbe734bbc43dbd7fb850617e0b2a871f800a4e280ad6ca182f
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/component-naming/allowed/order-cancel-button.tsx
+  value: .agents/skills/setup-typescript/assets/samples/allowed/touch-targets.coarse.test.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:f639135153b066f6ef380c4069b1f1dcd67a6ce1efc3cda6a5d6afe33723c320
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/useOrder.test.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:5452f83ec4e259414f6a6a8fc00eb38ad757b39ecf6cd1f145a6c248d01aa8a4
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/allowed/useOrder.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:42a1463363984ba99ee74a46cbdf08601ba70bf0cb8cd1965962405cc48fad4c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/bundler-allowed/import-without-extension.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:84c0abae47ca6ebb72c2bd2b15e3b0bd1458f0c18e90cc45197a426477a00bc6
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/component-naming/allowed/OrderCancelButton.tsx
   runtime: null
   scope: project
   owners:
@@ -8612,7 +8893,16 @@ deployments:
   content_hash: sha256:03728232aa9ce8e2a9d79a7043c03992ff50671ba7e63a9618ed2ab36aefc9ac
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/component-naming/eslint.config.mjs
+  value: .agents/skills/setup-typescript/assets/samples/component-naming/allowed/fixtures.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:3e5fe32785116286b8ddb5609f6e422057830260af344a8c8e11ff32f5ea802b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/component-naming/eslint.config.mjs
   runtime: null
   scope: project
   owners:
@@ -8621,7 +8911,7 @@ deployments:
   content_hash: sha256:2a79fea0440cf3ce4ec25d2938844e3e665370f6cb235d6cefe74b8515c9211b
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/component-naming/violations/lower-case-component.tsx
+  value: .agents/skills/setup-typescript/assets/samples/component-naming/violations/LowerCaseComponent.tsx
   runtime: null
   scope: project
   owners:
@@ -8630,7 +8920,7 @@ deployments:
   content_hash: sha256:92947b03a97bf97373be55dcfa3c135070963dd5e93484a230f3543d67182e75
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/component-naming/violations/use-prefix-without-capital.tsx
+  value: .agents/skills/setup-typescript/assets/samples/component-naming/violations/UsePrefixWithoutCapital.tsx
   runtime: null
   scope: project
   owners:
@@ -8639,7 +8929,7 @@ deployments:
   content_hash: sha256:83898ef7ac03c61e6414ea8dd0a7890fbb857d9521e1a4e62912ad08a258b1dd
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/jsx.d.ts
+  value: .agents/skills/setup-typescript/assets/samples/jsx.d.ts
   runtime: null
   scope: project
   owners:
@@ -8648,7 +8938,7 @@ deployments:
   content_hash: sha256:f461337faea49a92995477e30906b3338efc5293f47f89435954c5dddf86f847
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/unreached/function-expression-missing-doc-comment.ts
+  value: .agents/skills/setup-typescript/assets/samples/unreached/function-expression-missing-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -8657,7 +8947,7 @@ deployments:
   content_hash: sha256:69d44604e457d2f832f1ecbfee6566026e9cd0caeda6cd1e46f3577f508336b9
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/unreached/function-expression-missing-tags.ts
+  value: .agents/skills/setup-typescript/assets/samples/unreached/function-expression-missing-tags.ts
   runtime: null
   scope: project
   owners:
@@ -8666,7 +8956,7 @@ deployments:
   content_hash: sha256:f3cf8cd78251051790cf1a2c7961f837c4704b7257d30c4e4efdbf4da0d97c44
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/unreached/separate-export-missing-tags.ts
+  value: .agents/skills/setup-typescript/assets/samples/unreached/separate-export-missing-tags.ts
   runtime: null
   scope: project
   owners:
@@ -8675,52 +8965,7 @@ deployments:
   content_hash: sha256:01ba2407e4d05314499add2bf114e991cfd8d3a429411a79b9c680d9f36ac957
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/angle-bracket-assertion.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:e1ea1be3761132f46b7ff13b98fd145db7878a249dc47e03a1de274e05bc31d8
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/as-assertion.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:444e03b6ee5d07302f520d253162fba0a76c3ef1dab758eeda0ad5739e03f85c
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/camelCaseName.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:d0f034738a7298621b8d6c50fbfa69249ae384e4919ec53ee5d702883250cb95
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/class-declaration.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:52d44cffec027e7ad8b4c262bce8a7c0040d074df7e6ac06206b44d83679aa06
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/class-expression.ts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/typescript
-  active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:1195f1c56e080a569581e5309566c31dd90ac40be05769138a6b016c030517d0
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/component-missing-doc-comment.tsx
+  value: .agents/skills/setup-typescript/assets/samples/violations/ComponentMissingDocComment.tsx
   runtime: null
   scope: project
   owners:
@@ -8729,7 +8974,7 @@ deployments:
   content_hash: sha256:52dea62b78146df7892bb5275cb3297110f8786701427544244feb1d0f09fcd4
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/component-missing-tags.tsx
+  value: .agents/skills/setup-typescript/assets/samples/violations/ComponentMissingTags.tsx
   runtime: null
   scope: project
   owners:
@@ -8738,7 +8983,52 @@ deployments:
   content_hash: sha256:984479b229c35af1342c679150c5905de6f876002caf8d96f2e23774d296f110
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/cycle-a.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/angle-bracket-assertion.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:e1ea1be3761132f46b7ff13b98fd145db7878a249dc47e03a1de274e05bc31d8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/violations/as-assertion.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:444e03b6ee5d07302f520d253162fba0a76c3ef1dab758eeda0ad5739e03f85c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/violations/camelCaseName.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:d0f034738a7298621b8d6c50fbfa69249ae384e4919ec53ee5d702883250cb95
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/violations/class-declaration.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:52d44cffec027e7ad8b4c262bce8a7c0040d074df7e6ac06206b44d83679aa06
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/violations/class-expression.ts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:1195f1c56e080a569581e5309566c31dd90ac40be05769138a6b016c030517d0
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/violations/cycle-a.ts
   runtime: null
   scope: project
   owners:
@@ -8747,7 +9037,7 @@ deployments:
   content_hash: sha256:dc899b7523cdde94c64136894a58850591c0c2234fd36ab7a9ee1dbab5b2642d
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/cycle-b.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/cycle-b.ts
   runtime: null
   scope: project
   owners:
@@ -8756,7 +9046,7 @@ deployments:
   content_hash: sha256:a17974a42e644d618427c26988e09f93407a4b933e0a75d17dd17fb0de47a758
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/deep-nesting.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/deep-nesting.ts
   runtime: null
   scope: project
   owners:
@@ -8765,7 +9055,7 @@ deployments:
   content_hash: sha256:cbe075279f70d85db1d0a9b90310ce1378588528183de72bece369cc5ad260f4
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/default-export.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/default-export.ts
   runtime: null
   scope: project
   owners:
@@ -8774,7 +9064,7 @@ deployments:
   content_hash: sha256:37916d9ff9ac7bda970086b86684f09368eb6dc75a4c2a3608a0d6da6d946312
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/disable-without-reason.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/disable-without-reason.ts
   runtime: null
   scope: project
   owners:
@@ -8783,7 +9073,7 @@ deployments:
   content_hash: sha256:71d80527304830cb85a741b2e5204df4e0ff9d8c160358bb4d11bea84a69215c
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/enum-declaration.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/enum-declaration.ts
   runtime: null
   scope: project
   owners:
@@ -8792,7 +9082,7 @@ deployments:
   content_hash: sha256:807a7db00727a79e29aaea6afa8106fff2f37b19ad09e2522709e3b06e772c65
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/eqeqeq.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/eqeqeq.ts
   runtime: null
   scope: project
   owners:
@@ -8801,7 +9091,7 @@ deployments:
   content_hash: sha256:d280ddda60ff761a4f34d16b7e9ca9019840445be5779da9c29b6341fbb5b8f6
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/explicit-any.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/explicit-any.ts
   runtime: null
   scope: project
   owners:
@@ -8810,7 +9100,7 @@ deployments:
   content_hash: sha256:908ceec40f27179c72276fec692de76c287ff6908b1b29acf646712127a14831
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/floating-promise.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/floating-promise.ts
   runtime: null
   scope: project
   owners:
@@ -8819,7 +9109,7 @@ deployments:
   content_hash: sha256:b2a61f39c19cc6eb237d07234abf50a9560a72a56ecca399a92b313a7aab6a74
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/interface-declaration.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/interface-declaration.ts
   runtime: null
   scope: project
   owners:
@@ -8828,7 +9118,16 @@ deployments:
   content_hash: sha256:67cadee25543791724d5bcdfe3ec31bd99a55d018ab3e8e9276cde40bd2db0dc
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/magic-number.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/kebab-case-component.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:a3b6c72b42b68fd4c22349bbc37603f01198744f7947f81d9efeed39b6a83b87
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/samples/violations/magic-number.ts
   runtime: null
   scope: project
   owners:
@@ -8837,7 +9136,7 @@ deployments:
   content_hash: sha256:0daf011d8f570163df75617971b8d72383231d70b1fda7ba83108db91986e642
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/missing-doc-comment.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/missing-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -8846,7 +9145,7 @@ deployments:
   content_hash: sha256:2c8ef694cee195f28971371f9cbcf8583072f1166a5dc0411e805f68776b9396
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/missing-example.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/missing-example.ts
   runtime: null
   scope: project
   owners:
@@ -8855,7 +9154,7 @@ deployments:
   content_hash: sha256:b9c3f55fa22d82f55da7bd226f776400cc21fe789ca59b7b1439d5258fb7fed6
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/missing-param.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/missing-param.ts
   runtime: null
   scope: project
   owners:
@@ -8864,7 +9163,7 @@ deployments:
   content_hash: sha256:7e14f81ac3314f1deb9b2223f3131435feb7c1b8f5cd861fb053ae71792b0d5f
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/missing-returns.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/missing-returns.ts
   runtime: null
   scope: project
   owners:
@@ -8873,7 +9172,7 @@ deployments:
   content_hash: sha256:30c8a9fc116920d8b5ab0ddc440765f3d913fc195fb8e5132fee6eb9eb0a82b7
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/misused-promise.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/misused-promise.ts
   runtime: null
   scope: project
   owners:
@@ -8882,7 +9181,7 @@ deployments:
   content_hash: sha256:19ffbca9d7832353472f4629a970924b770bf2dcadb808931a8e79c3f888280d
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/mutable-export.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/mutable-export.ts
   runtime: null
   scope: project
   owners:
@@ -8891,7 +9190,7 @@ deployments:
   content_hash: sha256:aabc0eb9565a9b7f2f81fea9697f88aa496b790a0e4f00e66e3a234b623c476e
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/namespace-declaration.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/namespace-declaration.ts
   runtime: null
   scope: project
   owners:
@@ -8900,7 +9199,7 @@ deployments:
   content_hash: sha256:f9705258499ec04387d9fe864796f62f3038d8bbdf004567b80f318bbdcb12c4
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/non-exhaustive-switch.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/non-exhaustive-switch.ts
   runtime: null
   scope: project
   owners:
@@ -8909,7 +9208,7 @@ deployments:
   content_hash: sha256:321668eb72b79b1c403e4e89e30e6615131a2bdd091df657f771ccd49431dc42
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/non-null-assertion.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/non-null-assertion.ts
   runtime: null
   scope: project
   owners:
@@ -8918,7 +9217,7 @@ deployments:
   content_hash: sha256:c3cc7347d69054ef594181816a42102881948e9ceb650d6e01e716df20807581
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/only-throw-error.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/only-throw-error.ts
   runtime: null
   scope: project
   owners:
@@ -8927,7 +9226,7 @@ deployments:
   content_hash: sha256:a449a152ec36b852be867310f95c40fa9bbe9b572bc23749333b8039606b0147
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/param-reassign.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/param-reassign.ts
   runtime: null
   scope: project
   owners:
@@ -8936,7 +9235,7 @@ deployments:
   content_hash: sha256:b08a85aca7dc0898a809dff397b7cb72499743cf78d4be66438ce5a91c058168
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/parameter-property.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/parameter-property.ts
   runtime: null
   scope: project
   owners:
@@ -8945,7 +9244,7 @@ deployments:
   content_hash: sha256:0970be746692428c8ecddb165ebd9a130c1b43a97df2c4758cbbef9fd2b86aed
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/re-export-all.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/re-export-all.ts
   runtime: null
   scope: project
   owners:
@@ -8954,7 +9253,7 @@ deployments:
   content_hash: sha256:5dd7ed374c6f2c5e0c5b4c10d5fadaf4dcc16e16ae747904217d46d7453e99a3
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/separate-export-missing-doc-comment.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/separate-export-missing-doc-comment.ts
   runtime: null
   scope: project
   owners:
@@ -8963,7 +9262,7 @@ deployments:
   content_hash: sha256:1b4499c3f5028c845f8633acff29bf8555e9e03b74586d4aafb84d6fa861c393
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/ts-comment-without-reason.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/ts-comment-without-reason.ts
   runtime: null
   scope: project
   owners:
@@ -8972,7 +9271,7 @@ deployments:
   content_hash: sha256:7a3ad33043e08cfbcef7fed820cb76c7390961b0a5a625840fbb8a326fe682a4
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/type-import-without-type.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/type-import-without-type.ts
   runtime: null
   scope: project
   owners:
@@ -8981,7 +9280,7 @@ deployments:
   content_hash: sha256:55e8d00ef64a0e7809bdeb3b857d5139ea17bab53afdadcf8aa2c3e81fbb1996
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/unlimited-disable.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/unlimited-disable.ts
   runtime: null
   scope: project
   owners:
@@ -8990,7 +9289,7 @@ deployments:
   content_hash: sha256:aa0e62b9c47ce5e66016f18769c37be4e6b2dcaad4d278f67e19f746f3603f44
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/unsafe-argument.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/unsafe-argument.ts
   runtime: null
   scope: project
   owners:
@@ -8999,7 +9298,7 @@ deployments:
   content_hash: sha256:30d34e563aa1a43bcde958b83718a72a60981776524c0677670b44b8007c864e
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/unsafe-assignment.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/unsafe-assignment.ts
   runtime: null
   scope: project
   owners:
@@ -9008,7 +9307,7 @@ deployments:
   content_hash: sha256:a28aa11f1e2d03bb40f316c23695777dd236168b8b7aac91f094c0f0988eadc7
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/unsafe-call.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/unsafe-call.ts
   runtime: null
   scope: project
   owners:
@@ -9017,7 +9316,7 @@ deployments:
   content_hash: sha256:f2c8c3f41aa4de64cbff4a8e9649e7ec53735b8887741576f2a616ed0e0bb45c
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/unsafe-member-access.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/unsafe-member-access.ts
   runtime: null
   scope: project
   owners:
@@ -9026,7 +9325,7 @@ deployments:
   content_hash: sha256:0dee78593879ffcc3eae2fb555a89803f63f570f4c70bcd432935b8c61342b36
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/unsafe-return.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/unsafe-return.ts
   runtime: null
   scope: project
   owners:
@@ -9035,7 +9334,7 @@ deployments:
   content_hash: sha256:eebf450a8cac3bb01b78f2e76e1be05c61d431e55fc7eaf0d69d98b8749ba638
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/samples/violations/unused-disable.ts
+  value: .agents/skills/setup-typescript/assets/samples/violations/unused-disable.ts
   runtime: null
   scope: project
   owners:
@@ -9044,16 +9343,25 @@ deployments:
   content_hash: sha256:5bbd8f5c7ac922e49b933c139039eab8b53c7fdd2069810fa8f1000ceabcf9ca
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/templates.test.mts
+  value: .agents/skills/setup-typescript/assets/templates.test.mts
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:650d8a158913f392c87fbf4655dd44832c197d36ea5a0355874c8aa426c85e25
+  content_hash: sha256:1b01f8f7901e706095586f10890a88cfe6bf774b08c52e7b3d7874cec0f7d2de
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup-typescript/references/tsconfig.json
+  value: .agents/skills/setup-typescript/assets/tsconfig.bundler.json
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/typescript
+  active_owner: fukuemon/agent-harness/packages/typescript
+  content_hash: sha256:7ecf160ba5f2ab8a9d07cc199a4d91cb64d7b2ba01bc3d0dceb6791bb7713585
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-typescript/assets/tsconfig.json
   runtime: null
   scope: project
   owners:
@@ -9140,7 +9448,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/coding
   active_owner: fukuemon/agent-harness/packages/coding
-  content_hash: sha256:16f6c30831afa1117c005509649c2d02ed199308c575cc1830b93885571c73c8
+  content_hash: sha256:96e37a6b1e07a2a5fccd557612cc74069e9331d8e1c14bafdc07c88f46765ce5
 - kind: project-relative
   target: codex
   value: .agents/skills/write-code/references/api-names.md
@@ -9167,7 +9475,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/coding
   active_owner: fukuemon/agent-harness/packages/coding
-  content_hash: sha256:81b866771ca5f084791c8db6b2ba71abfe0d7bcede66ac031025d60e32a64a5f
+  content_hash: sha256:59e1ec2a2a9a38eca5b50ba78c325ffabaf83eb6d9f61af16a8d53e72bbf1918
 - kind: project-relative
   target: codex
   value: .agents/skills/write-comments
@@ -10553,7 +10861,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:02066ce55a25a22d3237edfe2549c055fbc460978ea3d421029b4738366f77d3
+  content_hash: sha256:3b8c8e1d63df34ba11260fdd7b4374bb365ee96148deb97483ce50df67951b17
 - kind: project-relative
   target: codex
   value: .agents/skills/write-typescript/references/rule-map.md
@@ -10562,7 +10870,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/typescript
   active_owner: fukuemon/agent-harness/packages/typescript
-  content_hash: sha256:8f5316cd7dc375587e976f344555c7d0fc5c60df44576256934b9f013a9ccb01
+  content_hash: sha256:ed806d65d8ae6c664e83a9211b9d66a694ebd0b4c32e0145d4a0c17853c958bb
 - kind: project-relative
   target: codex
   value: .agents/skills/write-verification-spec
