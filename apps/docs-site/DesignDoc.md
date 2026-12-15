@@ -96,6 +96,9 @@ deploy-docs workflow は、develop で check が通ったときに出力を配�
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - パッケージ docs-site からコピーした 3 本のスクリプトは整形しない。整形すると、パッケージを更新するときの差分を読めない。
   - 対象は `scripts/build-docs-site.mts`、`scripts/read-docs-site-config.mts`、`scripts/check-docs-site-protection.mts` である。
+  - `scripts/build-docs-site.mts` の `copyParts` は、配布元と違い、既にあるディレクトリへ降りてエントリごとに写す。  
+    Linux の `cpSync` は、既にあるディレクトリを宛先にすると、ぶつかるファイルが無くても EEXIST で失敗する。  
+    Zensical の出力の `screens/` に 3 ペインビューアーを並べるため、この差を持つ。
 
 ## Open Questions
 
