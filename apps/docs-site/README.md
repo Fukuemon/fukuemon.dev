@@ -10,7 +10,7 @@
 pnpm --filter @fukuemon/docs-site run build
 ```
 
-- ビルドは、Zensical と Storybook をビルドし、`scripts/build-docs-site.mjs` で 2 つの出力を `apps/docs-site/dist/` に並べる。  
+- ビルドは、Zensical と Storybook をビルドし、`scripts/build-docs-site.mts` で 2 つの出力を `apps/docs-site/dist/` に並べる。  
   Zensical は、`scripts/build-docs-source.mjs` が `docs/` のリンクを書き換えて `.docs-source/` に書いた写しをビルドする。
   - 写しと Zensical の出力はリポジトリのルートの `.docs-source/` と `site/` に、Storybook の出力は `packages/ui/storybook-static/` に出る。どれも Git で追跡しない。
   - カタログのパスのヘッダも、`apps/docs-site/public/_headers` が返す。
@@ -49,5 +49,11 @@ Worker がまだ無いときは、deploy-docs workflow を `workflow_dispatch` �
 1. `https://docs.fukuemon.dev` を開き、PRD、Design Doc、ADR のページと Mermaid の図が出ることを確認する。`https://docs.fukuemon.dev/catalog/` を開き、カタログの story が出ることを確認する。
 2. `curl -sI https://fukuemon-dev-docs.<アカウントの workers.dev のサブドメイン>.workers.dev` を実行し、ドキュメントサイトの HTML が返らないことを確認する。返るステータスコードは未確認である。
 3. バージョンごとの URL（`https://<バージョンの ID の先頭 8 文字>-fukuemon-dev-docs.<サブドメイン>.workers.dev`）にも、`curl -sI` を実行する。バージョンの ID は `wrangler deployments list` で出る。
+
+- `docs.fukuemon.dev` は認証なしで公開するため、deploy-docs workflow では `scripts/check-docs-site-protection.mts` を実行しない。Access による保護を掛けるときは、次のコマンドで保護を確認する。
+
+  ```sh
+  node scripts/check-docs-site-protection.mts <サイトの URL> <保護した中身にだけある文字列> <認証の画面のホスト>
+  ```
 
 - ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/0001-zensical-with-catalog.md)
