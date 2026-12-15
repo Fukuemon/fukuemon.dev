@@ -39,7 +39,7 @@ verified_commit: unverified
 `src/` は、ページの `pages/`、レイアウトの `layouts/`、全ページが使うコンポーネントの `components/`、ページの機能ごとの `features/`、原稿を読む処理と rehype のプラグインの `lib/` に分ける。  
 `astro:content` に触れるのは、collection を結ぶ設定と、`lib/content/` の正規化のレイヤだけにする。
 
-- ADR: [content loader で原稿を読み、lib/content で ContentRef に正規化する](adr/content-loader-and-lib-content.md)
+- ADR: [データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない](adr/content-loader-and-lib-content.md)
 
 ### ビルドの出力
 

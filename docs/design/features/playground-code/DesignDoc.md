@@ -167,7 +167,9 @@ sequenceDiagram
 
 - ページを開いたときに Node の実行環境を起動することと起動のコマンドは、[apps/playground の node-runtime-boot](../../../../apps/playground/adr/node-runtime-boot.md) が決めている。起動し直す形は、[apps/playground の restart-with-current-files](../../../../apps/playground/adr/restart-with-current-files.md) が決めている。
 - `node_modules` は保存しないので、再訪のたびに npm install を実行する（[apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)）。
-- Node の実行環境を起動できないときは、初期ファイルを読み取り専用で表示する（[apps/playground の unrestricted-shell](../../../../apps/playground/adr/unrestricted-shell.md)）。動かせない理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）は、端末、プレビュー、コンソール、ネットワーク、SQL、ER 図の各ペインに表示する（[画面仕様書](../../../screens/playground/playground-code.md)）。
+- Node の実行環境を起動できないときは、初期ファイルを読み取り専用で表示する。
+  - 動かせない理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）は、端末、プレビュー、コンソール、ネットワーク、SQL、ER 図の各ペインに表示する。
+  - 根拠は [apps/playground の unrestricted-shell](../../../../apps/playground/adr/unrestricted-shell.md) と [画面仕様書](../../../screens/playground/playground-code.md) にある。
 
 ### 状態の置き場
 
