@@ -1,3 +1,6 @@
+/**
+ * 触る端末（pointer: coarse）で、コードを動かす画面の押せる要素が全て 44×44 CSS px 以上であることを確かめる（apps/playground/adr/dense-text-and-targets.md）。
+ */
 import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
@@ -85,7 +88,6 @@ const cases: [string, ComponentType][] = [
   ["SplitPane の上下の仕切り", composeStories(splitPane).Vertical],
 ];
 
-// 触る端末（pointer: coarse）では、コードを動かす画面の押せる要素を全て 44×44 CSS px 以上にする（apps/playground/adr/dense-text-and-targets.md）
 describe("触る端末の押せる領域", () => {
   it("この project は pointer: coarse で描く", () => {
     expect(matchMedia("(pointer: coarse)").matches).toBe(true);

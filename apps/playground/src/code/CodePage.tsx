@@ -114,7 +114,7 @@ const erFallback = (
   </EditorFrame>
 );
 
-// 高さの低い画面では、題を読み上げだけに残す（apps/playground/adr/narrow-layout.md）
+/** 高さの低い画面では、題を読み上げだけに残す（apps/playground/adr/narrow-layout.md）。 */
 const title = (
   <h1 className="font-heading text-heading-sm font-semibold text-text short:sr-only">
     コードの実行環境

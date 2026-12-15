@@ -145,7 +145,7 @@ export function createRecordSaver({
   let lastSaved = record?.files;
   // 保存したレコードがあるときは、入力欄の最初の SQL を保存済みとみなす。SQL の無いレコードを、訪問者が何も変えないうちに書き直さないためである
   let lastSavedSql = record !== undefined ? currentSql?.() : undefined;
-  // 保存しないパスを落としたレコードのうち、まだ書けていないもの。書けるまで、上限を超えていても書き直す (apps/playground/adr/save-visitor-files.md)
+  /** 保存しないパスを落としたレコードのうち、まだ書けていないもの。書けるまで、上限を超えていても書き直す (apps/playground/adr/save-visitor-files.md)。 */
   let pendingRewrite = needsRewrite ? record : undefined;
   // 最後に保存を頼んだレコード。中身が同じ保存が後から待ちに入っても、失敗した保存と見分ける
   let lastQueued: NodeRecord | undefined;
@@ -153,7 +153,7 @@ export function createRecordSaver({
   let rewriting: NodeRecord | undefined;
   // 書き直しのレコード。後の通常の保存で rewriting が外れた後も、結果が返ったときに書き直しと見分ける
   const rewrites = new WeakSet<NodeRecord>();
-  // 訪問者の変更の保存の失敗。書き直しが通っても、この失敗で出た案内は消さない (apps/playground/adr/save-visitor-files.md)
+  /** 訪問者の変更の保存の失敗。書き直しが通っても、この失敗で出た案内は消さない (apps/playground/adr/save-visitor-files.md)。 */
   let visitorSaveFailed = false;
   const savePending = createStore(false);
   let changes = 0;
@@ -225,7 +225,7 @@ export function createRecordSaver({
     queue(next);
   };
   rewrite();
-  // 新しい保存がキューにあるか成功したときは、古いレコードで置き換えない。失敗すれば lastSaved が undefined に戻る (apps/playground/adr/save-visitor-files.md)
+  /** 新しい保存がキューにあるか成功したときは、古いレコードで置き換えない。失敗すれば lastSaved が undefined に戻る (apps/playground/adr/save-visitor-files.md)。 */
   const rewriteIfUnsaved = () => {
     if (lastSaved === undefined) rewrite();
   };
@@ -288,7 +288,7 @@ export function createRecordSaver({
     },
     changeCount: () => changes,
     rewriteIfUnsaved,
-    // 上限を超えたときは、前に保存したレコードを残す。保存しないパスを落としたレコードだけは書き直す (apps/playground/adr/save-visitor-files.md)
+    /** 上限を超えたときは、前に保存したレコードを残す。保存しないパスを落としたレコードだけは書き直す (apps/playground/adr/save-visitor-files.md)。 */
     persist: (read, readAt = changes) => {
       const saving = read.kind === "over-limit" ? read : filesToSave(read.entries);
       overLimit.set(saving.kind === "over-limit");

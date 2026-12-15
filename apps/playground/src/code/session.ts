@@ -517,7 +517,7 @@ export function createNodeSession({
     })();
   };
 
-  // 保存したファイルがあるとき（再訪）は、起動のコマンドを、訪問者が実行のボタンを押してから実行する (apps/playground/adr/node-runtime-boot.md)
+  /** 保存したファイルがあるとき（再訪）は、起動のコマンドを、訪問者が実行のボタンを押してから実行する (apps/playground/adr/node-runtime-boot.md)。 */
   const runtimeStore = createStore(
     launch(bootFiles, { autoStart: record === undefined, touched: record !== undefined }),
   );

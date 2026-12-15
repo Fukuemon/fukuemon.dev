@@ -261,6 +261,7 @@ export function SqlOnlyView({
 /**
  * 埋め込まない SQL だけの画面のページのヘッダ。広い配置では、題、プロジェクトの名前、「初期の状態に戻す」、保存の状態、保存の状態のヘルプを並べる。
  * 狭い配置では 1 段に収め、「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
+ * 左右の余白は band.header の px-3 でなく 6px にする。ページの p-1.5 と重なって画面の端から 18px になるのを避け、12px にそろえるためである（apps/playground/adr/flush-panes.md）。
  */
 function SqlHeader({
   title,
@@ -281,7 +282,6 @@ function SqlHeader({
   return (
     <header
       className={
-        // band.header の px-3 を使わないのは、ページの p-1.5 と重なって画面の端から 18px になるため。6px にして 12px にそろえる（apps/playground/adr/flush-panes.md）
         narrow
           ? "flex min-h-11 items-center gap-2 px-1.5"
           : "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-1.5"

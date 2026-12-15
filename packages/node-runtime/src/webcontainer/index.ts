@@ -17,7 +17,7 @@ import { toBackendError } from "./errors";
 import { portOfOrigin } from "./preview-origin";
 import { toTree } from "./tree";
 
-// 実行環境が追加するファイルは、訪問者の作業ディレクトリの外に置く (packages/node-runtime/adr/runtime-files-outside-workdir.md)
+/** 実行環境が追加するファイルは、訪問者の作業ディレクトリの外に置く (packages/node-runtime/adr/runtime-files-outside-workdir.md)。 */
 const RUNTIME_DIRECTORY = "/tmp/fukuemon-playground";
 const PORTS_FILE = `${RUNTIME_DIRECTORY}/ports.json`;
 const HTTP_TRACE_FILE = `${RUNTIME_DIRECTORY}/http-trace.cjs`;

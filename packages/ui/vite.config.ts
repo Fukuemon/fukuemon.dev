@@ -1,3 +1,7 @@
+/**
+ * packages/ui の Vitest の設定。
+ * component-coarse の project は、触る端末の押せる領域を、Chromium のタッチのエミュレーションで pointer: coarse にして確かめる（apps/playground/adr/dense-text-and-targets.md）。
+ */
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import viteReact from "@vitejs/plugin-react";
@@ -30,7 +34,6 @@ export default defineConfig({
         },
       },
       {
-        // 触る端末の押せる領域は、Chromium のタッチのエミュレーションで pointer: coarse にして確かめる（apps/playground/adr/dense-text-and-targets.md）
         extends: true,
         test: {
           name: "component-coarse",

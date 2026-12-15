@@ -1,24 +1,26 @@
 #!/usr/bin/env node
-// トップ（--path で、ほかのページ）を Lighthouse で測る。既定は、2 回目以降の訪問（localStorage に fd-top-seen がある状態）で 5 回測り、中央値を出す。
-// ビルドした apps/web/dist/ を配るので、pnpm run build の後に、リポジトリの直下で流す。
-//
-//   node scripts/measure-top-lighthouse.mjs [--visit second|first|reduced-motion] [--path /] [--runs 5] [--gpu metal|swiftshader] [--throttling simulate|devtools] [--out lighthouse-results]
-//
-// --path は開くページのパスで、既定はトップ（/）である。記事の一覧とプレイグラウンドの一覧も、同じ条件で測る（apps/web/adr/ink-background-as-css-mask.md）。
-//
-// --gpu の既定の metal は macOS の Metal で WebGL を描き、macOS でだけ動く。swiftshader は GPU を使わずに CPU で描く。
-//
-// 条件は、Lighthouse の既定の mobile（Moto G Power の画面と、Slow 4G と CPU 4 倍の遅さ）である。
-// 既定の --throttling simulate は、スロットリングを掛けずに読み込んだ記録から遅い端末の値を推定する。devtools は、通信と CPU にスロットリングを掛けて読み込む。
-// 実行ごとに新しいプロファイルで Chrome を起動し、前の実行のシェーダとディスクのキャッシュを持ち越さない。
-// 配信は Cache-Control: no-store にする。fd-top-seen を残すために Lighthouse のストレージの消去を止めるので、代わりに HTTP のキャッシュを使わせない。
-// テキストのファイル（HTML、CSS、JavaScript、JSON、XML、SVG）は gzip で送る。本番の配信が圧縮して返すためである。
-// 配信は TLS の無い HTTP/1.1 である。本番の配信の HTTP/2 と Brotli とは、通信の値が違う。
-// 庭の最初の 1 枚が、ページの最初の描画に入った回は、LCP が FCP と同じ値になる。その回は lcpIsFcp を true にする。
-// summary の median は全ての回の中央値で、judged は lcpIsFcp の回を除いた中央値である（apps/web/scripts/lighthouse-judge.ts）。
-// judged を合否に使うのは、apps/web/adr/top-lighthouse-measurement.md の条件で測ったときだけである。
-//
-// 終了コードは、全ての回を測れたら 0、途中の回が失敗したら 1、引数と前提が不正なら 2 である。
+/**
+ * トップ（--path で、ほかのページ）を Lighthouse で測る。既定は、2 回目以降の訪問（localStorage に fd-top-seen がある状態）で 5 回測り、中央値を出す。
+ * ビルドした apps/web/dist/ を配るので、pnpm run build の後に、リポジトリの直下で流す。
+ *
+ *   node scripts/measure-top-lighthouse.mjs [--visit second|first|reduced-motion] [--path /] [--runs 5] [--gpu metal|swiftshader] [--throttling simulate|devtools] [--out lighthouse-results]
+ *
+ * --path は開くページのパスで、既定はトップ（/）である。記事の一覧とプレイグラウンドの一覧も、同じ条件で測る（apps/web/adr/ink-background-as-css-mask.md）。
+ *
+ * --gpu の既定の metal は macOS の Metal で WebGL を描き、macOS でだけ動く。swiftshader は GPU を使わずに CPU で描く。
+ *
+ * 条件は、Lighthouse の既定の mobile（Moto G Power の画面と、Slow 4G と CPU 4 倍の遅さ）である。
+ * 既定の --throttling simulate は、スロットリングを掛けずに読み込んだ記録から遅い端末の値を推定する。devtools は、通信と CPU にスロットリングを掛けて読み込む。
+ * 実行ごとに新しいプロファイルで Chrome を起動し、前の実行のシェーダとディスクのキャッシュを持ち越さない。
+ * 配信は Cache-Control: no-store にする。fd-top-seen を残すために Lighthouse のストレージの消去を止めるので、代わりに HTTP のキャッシュを使わせない。
+ * テキストのファイル（HTML、CSS、JavaScript、JSON、XML、SVG）は gzip で送る。本番の配信が圧縮して返すためである。
+ * 配信は TLS の無い HTTP/1.1 である。本番の配信の HTTP/2 と Brotli とは、通信の値が違う。
+ * 庭の最初の 1 枚が、ページの最初の描画に入った回は、LCP が FCP と同じ値になる。その回は lcpIsFcp を true にする。
+ * summary の median は全ての回の中央値で、judged は lcpIsFcp の回を除いた中央値である（apps/web/scripts/lighthouse-judge.ts）。
+ * judged を合否に使うのは、apps/web/adr/top-lighthouse-measurement.md の条件で測ったときだけである。
+ *
+ * 終了コードは、全ての回を測れたら 0、途中の回が失敗したら 1、引数と前提が不正なら 2 である。
+ */
 import { execFile } from "node:child_process";
 import {
   existsSync,

@@ -267,6 +267,7 @@ type NameFieldProps = {
  * Enter のキーで確定し、名前に誤りがあるか、呼ぶ側が名前を断ったときは、欄を開いたまま、欄の下に理由を出す。Esc のキーでやめる。
  * 欄からフォーカスが外れたときは、誤りの無い名前なら確定し、空か誤りがあるか、呼ぶ側が断ったときはやめる。ほかのウィンドウへ移って外れたときは、確定もやめるもしない。
  * 名前を変えずに確定したときは、やめたときと同じにする。
+ * 触る端末では、行の上下の余白に欄を広げ、行の高さを 44px のまま欄を 44px で押せるようにする（apps/playground/adr/dense-text-and-targets.md）。
  */
 function NameField({
   label,
@@ -352,7 +353,6 @@ function NameField({
         className={clsx(
           // 欄の行には輪を引かないので、欄が自分の輪を持つ。輪は枠に重ねて内側に引き、枠と二重にしない
           "h-5 w-full min-w-0 rounded-control border bg-surface px-1 text-body-compact text-text focus-visible:focus-ring-inset",
-          // 触る端末では、行の上下の余白に欄を広げ、行の高さを 44px のまま欄を 44px で押せるようにする（apps/playground/adr/dense-text-and-targets.md）
           "pointer-coarse:-my-3 pointer-coarse:h-11",
           error === undefined ? "border-border-field" : "border-danger",
         )}
