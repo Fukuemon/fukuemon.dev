@@ -130,11 +130,13 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
     [storyId, selecting, screenKind, elements],
   );
 
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- Story を切り替えたら、前の Story の選択の結果を消す (context/conventions/checks.md)
+  // constraint: Story を切り替えたら、前の Story の選択の結果を消す。effect で消すと、前の結果で 1 度描いてから描き直す
+  const [shownStoryId, setShownStoryId] = useState(storyId);
+  if (shownStoryId !== storyId) {
+    setShownStoryId(storyId);
     setResult(undefined);
     setPicked(undefined);
-  }, [storyId]);
+  }
 
   /** 行の一覧から選ぶ。前のクリックの結果（候補、あいまい、当たらない）は、選んだ行のものではないので消す。 */
   const pickRow = (name: string): void => {

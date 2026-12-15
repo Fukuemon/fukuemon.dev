@@ -20,6 +20,7 @@ import {
   saveEdits,
   settleReload,
   settleSave,
+  type DiffLine,
   type EditorSession,
   type LoadedMarkdown,
   type MarkdownFile,
@@ -376,16 +377,25 @@ function Diff({ before, after, label }: { before: string; after: string; label: 
       <pre className="spe-diff" data-screens-panel-diff="">
         {changed.length === 0
           ? "（差は無い）"
-          : changed.map((line, index) => (
-              // constraint: 同じ文字の行が差に何度も出るので、並びの番号を鍵に使う
-              // oxlint-disable-next-line react/no-array-index-key -- 同じ文字の行が差に何度も出る (context/conventions/checks.md)
-              <span key={String(index)} className={line.kind === "added" ? "spe-diff-added" : "spe-diff-removed"}>
+          : withOccurrenceKeys(changed).map(({ line, key }) => (
+              <span key={key} className={line.kind === "added" ? "spe-diff-added" : "spe-diff-removed"}>
                 {`${line.kind === "added" ? "+" : "-"} ${line.text}`}
               </span>
             ))}
       </pre>
     </figure>
   );
+}
+
+/** constraint: 同じ文字の行が差に何度も出るので、種類と文字に、それまでに出た回数を足して鍵にする */
+function withOccurrenceKeys(lines: readonly DiffLine[]): { line: DiffLine; key: string }[] {
+  const seen = new Map<string, number>();
+  return lines.map((line) => {
+    const base = `${line.kind}:${line.text}`;
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    return { line, key: `${base}#${String(count)}` };
+  });
 }
 
 function describeEdit(edit: BehaviorEdit): string {
