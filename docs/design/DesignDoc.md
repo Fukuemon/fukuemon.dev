@@ -255,7 +255,7 @@ packages/ui の ADR-0004: [操作できる要素と重なる面の角を 4px で
 
 ### 配信
 
-deploy と apply の条件は [context/operations.md](../../context/operations.md#deployment-conditions) にある。  
+deploy と apply の条件は [context/operations/deploy.md](../../context/operations/deploy.md#deployment-conditions) にある。  
 ドキュメントサイトの deploy の条件は、[apps/docs-site の ADR-0001](../../apps/docs-site/adr/0001-zensical-with-catalog.md) にある。
 
 ### 検証
