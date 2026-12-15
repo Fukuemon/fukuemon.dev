@@ -18,7 +18,7 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 
 - packages/sql-runtime の ADR-0001: [DB の記事の SQL を、ブラウザの中で動く PGlite で実行する](adr/0001-pglite.md)
 
-- ルートの ADR-0020: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/0020-shared-pglite.md)
+- ルートの ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
 
 ## Scope
 

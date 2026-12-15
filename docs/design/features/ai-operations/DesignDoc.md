@@ -15,8 +15,8 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
 アプリの構成とツールのページは [プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md) にある。  
 方式と、許可と確認の形は、次の ADR が決めている。
 
-- ADR-0035: [AI のエージェントからの操作を WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする](../../../adr/0035-ai-operations-with-webmcp.md)
-- ADR-0036: [AI のエージェントからの操作を、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す](../../../adr/0036-ai-operations-permission.md)
+- ADR: [AI のエージェントからの操作を WebMCP の API で登録し、MCP-B の polyfill と relay でも呼べるようにする](../../../adr/ai-operations-with-webmcp.md)
+- ADR: [AI のエージェントからの操作を、ツールごとに 7 日のあいだ保存するスイッチで許可し、消す操作と全体を置き換える操作はページが確認を出す](../../../adr/ai-operations-permission.md)
 
 ## Scope
 
@@ -44,7 +44,7 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
 操作を公開するツールは、Node の実行環境、SQL だけを動かすツール、Go を動かすツール、スライドのエディタ、Excalidraw のツール、draw.io のツールの 6 つである。  
 この文書では、6 つを `node`、`sql`、`go`、`slides`、`excalidraw`、`drawio` と呼ぶ。
 
-- 操作を登録するのは、トップレベルで開いたページだけである（ADR-0036）。
+- 操作を登録するのは、トップレベルで開いたページだけである（[ai-operations-permission](../../../adr/ai-operations-permission.md)）。
   - 埋め込みかどうかは、`ai-operations/` の React の外のモジュールが、`window.self !== window.top` で判定する。判定は、この 1 か所に置く。
   - 埋め込みのときは、保存してあるスイッチの状態を読まず、スクリプトの読み込みと登録を行わない。ページはヘッダを出さないので、スイッチも出ない。
   - 記事に埋め込む iframe には、`allow="tools"` を付けない。
@@ -164,7 +164,7 @@ relay を通すと、開いている全てのタブの操作が、MCP のクラ�
   - relay（`@mcp-b/webmcp-local-relay` 6.2.0）は、名前を `[a-zA-Z0-9_]` に直して、MCP のクライアントに見せる。
 - 操作の注釈は、上の表の注釈の列にある。  
   「読み取りだけ」は `readOnlyHint`、「信頼できない内容」は `untrustedContentHint`、「重大な操作」は `consequentialHint` を指す。
-- ページが確認を出す操作は、ADR-0036 にある。
+- ページが確認を出す操作は、[ai-operations-permission](../../../adr/ai-operations-permission.md) にある。
 
 ### 結果の形
 
@@ -343,7 +343,7 @@ type NewElement = {
 - `sql_read_query` は、入力欄の今の SQL を返す。
 - `sql_run_query` は、入力の `sql` を、`src/code/sql-only/` のモジュールの SQL を実行する関数に渡す。SQL を実行する関数は、画面の実行のボタンが呼ぶのと同じ、`SqlDatabase` の `run` を呼ぶ。
   - 確認を出さない。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB は訪問者のブラウザの中だけにあり、SQL のペインの操作で初期の状態に戻せるためである。
-  - DB を保存する形と、時間の上限の後に DB を開き直す形は、ADR-0020 が決めた設計である。今の実装は、DB を保存しない。
+  - DB を保存する形と、時間の上限の後に DB を開き直す形は、[shared-pglite](../../../adr/shared-pglite.md) が決めた設計である。今の実装は、DB を保存しない。
   - 結果は、操作の記録の欄にだけ出す。SQL の画面の結果の表は、変えない。利用者が見ている結果が、利用者の操作なしに変わらないようにするためである。
   - PGlite を読み込んでいないときは、読み込んでから実行する。失敗を返すと、利用者が先に実行のボタンを押すことになるためである。読み込みの時間は、`timeoutMs` に含めない。読み込めないときは、`failed` を返す。読み込みの間に来た呼び出しにも、実行中に来た呼び出しと同じく、`not_ready` を返す。
   - 複数の文を渡したときは、`results` に、文ごとの結果を入れる。
@@ -381,17 +381,17 @@ type NewElement = {
   - コンパイルのエラーと、テストの失敗は、`ok` を `true` にし、`exitCode` を 1 にして、`output` にエラーを入れる。コードが `os.Exit` を呼んだときは、渡した値を `exitCode` にする。panic で終わったときは、`exitCode` を 2 にする。`go_test` は、出力（`=== RUN`、`--- PASS`、`--- FAIL`）をそのまま返し、テストごとの結果に分けない。
   - `output` は、末尾の 100,000 文字である。切り詰めたときは、`truncated` を `true` にする。切り詰める処理は、`src/go/` の操作の定義が持つ。
   - 実行中に、もう 1 つの `go_run` か `go_test` が呼ばれたときは、後の呼び出しに `not_ready` を返す。利用者がボタンで実行している間も、同じである。エージェントの操作で実行している間は、画面の実行のボタンとテストのボタンを、実行中の表示にする。
-- `go_run` と `go_test` は、確認を出さない（ADR-0040）。確認を出さない前提は、`GoRunner` が Yaegi に渡す symbol を絞り、Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。
+- `go_run` と `go_test` は、確認を出さない（[ai-operations-without-confirmation](../../../adr/ai-operations-without-confirmation.md)）。確認を出さない前提は、`GoRunner` が Yaegi に渡す symbol を絞り、Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。
   - Yaegi に渡す symbol を `stdlib.Symbols` だけにすると、Yaegi で動かすコードは、`syscall/js`、`syscall`、`unsafe` を import できない。
   - `GoRunner` は、Yaegi を Web Worker の中で動かす。
-  - Yaegi で動かすコードは、`net/http` を import できる。リクエストの扱いは、ADR-0022 が決めている。
+  - Yaegi で動かすコードは、`net/http` を import できる。リクエストの扱いは、[go-sandbox-origin](../../../adr/go-sandbox-origin.md) が決めている。
 
 ### 許可のスイッチ
 
 スイッチは、ツールのページのヘッダの右端に置く。
 
 - コンポーネントは、`@fukuemon/ui` の `Switch` を使う。ラベルは「AI からの操作」である。
-- スイッチのほかに、オンかオフかを示す文言を、画面に足さない。操作の記録の欄は、ADR-0036 が決めた欄で、状態を示す文言に当たらない。
+- スイッチのほかに、オンかオフかを示す文言を、画面に足さない。操作の記録の欄は、[ai-operations-permission](../../../adr/ai-operations-permission.md) が決めた欄で、状態を示す文言に当たらない。
 - デフォルトはオフである。
 - オンにすると、polyfill と、relay につなぐスクリプトを読み込み、操作を登録し、操作の記録の欄を出す。
 - オフに戻すと、登録を解除し、出ている確認の画面を閉じ、操作の記録の欄を隠す。
@@ -448,7 +448,7 @@ sequenceDiagram
 - 呼び出しが届いたときに、スイッチの期限を過ぎていれば、スイッチをオフにし、`declined` を返す。バックグラウンドのタブでは、タイマーが遅れることがあるためである。
 - 記録の store に 1 件を足すのは、結果が決まったときである。失敗と `declined` で終わった呼び出しも足す。実行中の呼び出しと、確認を待っている呼び出しは、欄に出さない。
 - React のコンポーネントは、Effect の中で、スクリプトの読み込みと登録を行わない。`ai-operations/` の、React の外のモジュールが進め、コンポーネントは、状態を `useSyncExternalStore` で読む。
-- polyfill は、ブラウザが `document.modelContext` を持つときも読み込む（ADR-0035）。
+- polyfill は、ブラウザが `document.modelContext` を持つときも読み込む（[ai-operations-with-webmcp](../../../adr/ai-operations-with-webmcp.md)）。
 
 ### 確認の画面
 

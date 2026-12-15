@@ -20,7 +20,7 @@ verified_commit: unverified
 
 - packages/node-runtime の ADR-0002: [実行環境が足すファイルを訪問者の作業ディレクトリの外に置き、preload を NODE_OPTIONS で渡す](adr/0002-runtime-files-outside-workdir.md)
 
-- ルートの ADR-0021: [HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない](../../docs/adr/0021-record-http-and-console.md)
+- ルートの ADR: [HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない](../../docs/adr/record-http-and-console.md)
 
 ## Scope
 
@@ -84,7 +84,7 @@ packages/node-runtime/src/
 
 ### 記録
 
-- preload は、記録の行の頭にプレフィックス（HTTP は `@@fd:http `、コンソールは `@@fd:console `）を付けて標準出力に書く。直下の `record-lines.ts` が、プロセスの出力からその行を抜き出して store に入れ、残りを端末に渡す。
+- preload は、記録の行の先頭にプレフィックス（HTTP は `@@fd:http `、コンソールは `@@fd:console `）を付けて標準出力に書く。直下の `record-lines.ts` が、プロセスの出力からその行を抜き出して store に入れ、残りを端末に渡す。
 - 行が途中で切れて届いたときは、改行がそろうまで端末に渡さない。チャンクの末尾がプレフィックスの先頭の数文字のときは 50 ms 待つ。プレフィックスから 4 MB を超えても改行が来ないときは、記録の行でないとみなす。
 - コンソールの記録（`guest/console-trace.cjs`、`guest/preview-console.cjs`）は、`console.debug` から `console.error` までの 5 つを包み、引数を値の木に写す。
   - getter、`toJSON`、Proxy のトラップは実行しない。訪問者のコードを、記録のために実行しないためである。例外と上限の値は `guest/console-value.cjs` にある。

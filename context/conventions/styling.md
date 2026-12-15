@@ -13,14 +13,14 @@ verified_commit: 35949378
 # スタイリングの規約
 
 `packages/ui` のコンポーネントと、`packages/ui` で組む画面は [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) とそこから指す 3 文書に従う。  
-この文書には `apps/web` のスタイリング規則と除外理由を置く。トークンの層は [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md#トークンの層) に、層の順は [ADR-0024](../../docs/adr/0024-tailwind-and-theme-from-ui.md) にある。
+この文書には `apps/web` のスタイリング規則と除外理由を置く。トークンの層は [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md#トークンの層) に、層の順は [tailwind-and-theme-from-ui](../../docs/adr/tailwind-and-theme-from-ui.md) にある。
 
 ## サイトの共通の CSS
 
 - サイトの共通 CSS は `apps/web/src/styles/site.css` に置き、`layouts/SiteLayout.astro` が読み込む。
 - `site.css` は `@import "tailwindcss"` で preflight を読み、`@fukuemon/ui` の `fonts.css`、`theme.css`、`pele.css`、`sources.css` を読む。読み込み順は `sources.css` を除きカタログの `preview.css` とそろえる。
   - `@source not "../../e2e"` で E2E テストコードをクラス走査から外す。
-  - ADR-0024: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../../docs/adr/0024-tailwind-and-theme-from-ui.md)
+  - ADR: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../../docs/adr/tailwind-and-theme-from-ui.md)
 - 記事本文の要素スタイリングは `site.css` の `@layer components` 内で `.prose :where(...)` に書く。
   - Markdown から出る要素には class が付かないため要素セレクタで指定し、`:where()` で詳細度を 0 に抑えてユーティリティの上書きを妨げない。
 - 本文の表と図は `apps/web/src/lib/rehype-scroll-box.ts` が横スクロール可能なフォーカスできる枠で包む。縮めて本文幅に収めると表の列が潰れ、図の文字が 14px より小さくなるため。

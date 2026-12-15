@@ -87,7 +87,7 @@ flowchart TD
 - グラフから下書きを除かない。下書きを指す `related` が、解決できない参照として扱われるためである。
 - `tags` を 1 つ以上必須にする。一覧の分類の列に、必ず値が入る状態を保つためである。
 - schema は、実装した形式の値だけを受け付ける。実装していない形式を受け付けると、ビルドを通った記事が表示のときに崩れるためである。
-  - ルートの ADR-0008: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../../docs/adr/0008-single-content-type.md)
+  - ルートの ADR: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../../docs/adr/single-content-type.md)
 - 記事とシリーズは、別の collection にする。1 つの schema にまとめると、記事の必須の項目が欠けた原稿がシリーズの schema で通るためである。
 - このパッケージは Astro に依存しない。チェックは [context/codebase.md](../../context/codebase.md#dependency-rules) の規約 2 にある。
 

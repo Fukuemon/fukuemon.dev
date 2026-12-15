@@ -19,12 +19,12 @@ verified_commit: 35949378
 
 ## Scope
 
-Vite+（`vite-plus`）は、次の 3 つだけに使う。撤退手順（Turborepo への切り替えを含む）は ADR-0006 にある。
+Vite+（`vite-plus`）は、次の 3 つだけに使う。撤退手順（Turborepo への切り替えを含む）は下の ADR にある。
 
 - `apps/web` の build を `vp run` でキャッシュする。
 - `apps/playground` の dev・build・preview を `vp` で実行する。
 - `packages/ui` のテストを `vp test` で実行する。
-- ADR-0006: [Vite+ を、apps/web の build のキャッシュ、apps/playground の実行、packages/ui のテストに限って使う](../../docs/adr/0006-vite-plus-scope.md)
+- ADR: [Vite+ を、apps/web の build のキャッシュ、apps/playground の実行、packages/ui のテストに限って使う](../../docs/adr/vite-plus-scope.md)
 
 `vp lint`、`vp fmt`、`vp check`、`vp install`、`vp env` は使わない。`vp test` は `packages/ui` だけが使う。
 
