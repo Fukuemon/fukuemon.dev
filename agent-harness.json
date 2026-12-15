@@ -78,7 +78,25 @@
   },
   "screens": {
     "dir": "docs/screens",
+    "snapshots_dir": "docs/screens/_snapshots",
     "tokens_css": "packages/ui/src/tokens/tokens.gen.css",
-    "catalog_url": "https://docs.fukuemon.dev/catalog/"
+    "catalog_url": "https://docs.fukuemon.dev/catalog/",
+    "groups": {
+      "site": "サイト",
+      "articles": "記事",
+      "playground": "プレイグラウンド"
+    },
+    "viewports": {
+      "desktop": {
+        "width": 1280,
+        "height": 800,
+        "frame": "browser"
+      },
+      "mobile": {
+        "width": 375,
+        "height": 812,
+        "frame": "mobile"
+      }
+    }
   }
 }

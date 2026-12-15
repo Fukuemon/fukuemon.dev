@@ -44,6 +44,10 @@
     "check:garden-bundle": "node scripts/check-garden-bundle.mjs",
     "check:worker-imports": "node scripts/check-worker-imports.mjs",
     "check:unit-adr-links": "node scripts/check-unit-adr-links.mjs",
+    "check:screens": "node .agents/skills/write-screen-spec/scripts/check-screens.mts",
+    "check:screens:snapshots": "node .agents/skills/write-screen-spec/scripts/generate-screen-snapshots.mts --check",
+    "build:screens": "node .agents/skills/write-screen-spec/scripts/build-screen-spec.mts --no-open",
+    "build:screens:snapshots": "node .agents/skills/write-screen-spec/scripts/generate-screen-snapshots.mts",
     "measure:top": "node scripts/measure-top-lighthouse.mjs",
     "measure:top-intro": "node scripts/measure-top-intro.mjs"
   },

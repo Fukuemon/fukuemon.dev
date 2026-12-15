@@ -31,7 +31,6 @@ nav:
       # constraint: カタログは組み立ての出力にだけあり、zensical serve のプレビューでは開けない
       - カタログ: /catalog/
   - 画面仕様書:
-      - 目次: screens/index.md
       - 規約: screens/rules.md
       - コードの実行環境: screens/playground-code_コードの実行環境/index.md
       - コードの実行環境の API との対応: screens/playground-code_コードの実行環境/api.md
