@@ -1,6 +1,4 @@
-// 3 つの和紙のセクションが共有する、ふつうのページでの見た目のクラス。庭に置いたときの見た目は Profile.astro の CSS が決める。
-
-/** セクションの枠。2 つ目からは上に罫を引く */
+/** セクションの枠。2 つ目からは上に罫を引く。このファイルのクラスはふつうのページでの見た目で、庭に置いたときの見た目は Profile.astro の CSS が決める */
 export const SECTION = "max-w-body border-t border-border py-8 first:border-t-0 first:pt-0";
 
 /** セクションの見出し */

@@ -54,7 +54,6 @@ function islandFiles(dir: string): string[] {
 // そのため entry ごとに、そのファイル群に要る禁止を全て書く (context/conventions.md)
 function featureOverrides(): OxlintOverride[] {
   // 実行したディレクトリによらず、設定ファイルの隣から読む。
-  // features/ が無い間は、設定の読み込みを失敗させない。
   // features/ の親が無いときは、パスがずれたとみなして失敗させ、禁止が消えたまま通らないようにする
   const root = join(import.meta.dirname, FEATURES_DIR);
   if (!existsSync(dirname(root)))

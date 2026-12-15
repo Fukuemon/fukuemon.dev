@@ -1,4 +1,3 @@
-// カメラの位置、画角、補間の割合を、画面の大きさと時刻から決める。three と DOM に触れない。
 import { INTRO } from "../../domain/intro-timing";
 import { DESIGN } from "../../domain/layout";
 

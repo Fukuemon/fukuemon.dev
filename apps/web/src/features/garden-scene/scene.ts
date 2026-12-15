@@ -1,5 +1,3 @@
-// 門の内側の立体の庭を組み立てる。光と霞を置き、地形（scene-terrain.ts）、構造物（scene-structures.ts）、自然物（scene-nature.ts）の順に置く。
-// 墨の絵と共有する配置は domain/layout.ts から、色は scene-colors.ts から読む。
 import { Color, DirectionalLight, Fog, HemisphereLight, Scene, type Vector3 } from "three";
 import { rng } from "../../shared/lib/rng";
 import type { ScenePalette } from "./scene-colors";
@@ -9,6 +7,8 @@ import { farRange, ground, plain, sky } from "./scene-terrain";
 
 /**
  * 庭の場面を組み立てる。同じ色からは同じ場面ができる。
+ * 光と霞を置き、地形、構造物、自然物の順に置く。
+ * 石、池、木は、1 本の乱数の列をこの順に使う。呼ぶ順を変えると、それより後の石と木の形が変わる。
  * @param anisotropy 地面のテクスチャの異方性フィルタの値。renderer の上限を渡す
  * @returns 場面と、和紙を掛ける 3 本の木の、枝を伸ばし始める点。STATIONS の順に並ぶ
  */
@@ -17,7 +17,7 @@ export function buildGarden(
   anisotropy: number,
 ): { scene: Scene; boughFrom: Vector3[] } {
   const scene = new Scene();
-  scene.background = new Color(C.sky); // design-system-allow: three の Color のコンストラクタで、色の値ではない
+  scene.background = new Color(C.sky); // limit: scripts/check-raw-values.mts は three の Color の呼び出しを色の値と判定するので、design-system-allow で外す。直す条件: check-raw-values が Color の呼び出しを見分けるようになったとき
   scene.fog = new Fog(C.mist, 9, 46);
   scene.add(new HemisphereLight(C.hemiSky, C.hemiGround, C.hemiI));
   const sun = new DirectionalLight(C.sun, C.sunI);
@@ -40,7 +40,6 @@ export function buildGarden(
   scene.add(sky(C), farRange(C), ground(C, anisotropy), plain(C));
 
   addGateAndWalls(scene, C);
-  // 石、池、木は、この 1 本の乱数の列をこの順に使う
   const R = rng(13);
   addStones(scene, C, R);
   addPond(scene, C, R);

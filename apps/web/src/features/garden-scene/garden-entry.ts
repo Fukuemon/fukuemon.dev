@@ -1,6 +1,3 @@
-// 場面のバンドルで最初に動くファイル。トップの head の inline script が、庭を出すときだけ読み込む。
-// 庭を描けないときは、バンドルの読み込みに失敗したときと同じく、ふつうのページに戻す。
-// 描く途中で例外が出たときも、ページが canvas に覆われたままにならないよう、ふつうのページに戻す。
 import { startGarden, type Garden } from "./garden";
 import { runIntro } from "./garden-intro";
 import { wireNav } from "./garden-nav";
@@ -28,6 +25,7 @@ function reveal(garden: Garden, cards: readonly HTMLElement[]): void {
 /**
  * 表示の設定に合わせる。アニメーションがオフの間は、カメラを動かさずに切り替え、ポインタに合わせて揺らさない。
  * 庭の表示をオフにしたら、ふつうのページに戻す。フォーカスは設定の面に残す。
+ * 季節と時間帯の変更は受けない。head の inline script がページを読み込み直して当てる。
  */
 function follow(garden: Garden, cards: readonly HTMLElement[]): void {
   garden.pause(root.dataset.motion === "off");
@@ -35,7 +33,6 @@ function follow(garden: Garden, cards: readonly HTMLElement[]): void {
     SETTINGS_CHANGE,
     (e) => {
       const change = (e as CustomEvent<SettingsChange>).detail;
-      // 季節と時間帯の変更は、head の inline script が読み込み直して当てる。
       if (!("on" in change)) return;
       if (change.name === "motion") {
         garden.pause(!change.on);
@@ -54,21 +51,29 @@ function follow(garden: Garden, cards: readonly HTMLElement[]): void {
   );
 }
 
+/** 和紙に置くセクションを、和紙を掛ける木の順（STATIONS）に、文書の順でなく id で引く */
+function cardsInStationOrder(): HTMLElement[] {
+  return STATIONS.map(({ id }) =>
+    document.querySelector<HTMLElement>(`[data-garden-card][aria-labelledby="${id}"]`),
+  ).filter((el) => el !== null);
+}
+
+/**
+ * 場面のバンドルの起点。トップの head の inline script が、庭を出すときだけこのバンドルを読み込む。
+ * 次のときは、場面を組み立てずに、バンドルの読み込みに失敗したときと同じくふつうのページに戻す。
+ * バンドルを読み込む間に表示の設定で庭の表示をオフにしたとき、墨の絵と署名が届かなかったとき（class ink-failed）、庭を描けないとき。
+ * 描く途中で例外が出たときも、ページが canvas に覆われたままにならないよう、ふつうのページに戻す。
+ * data-season と data-time は、head の inline script が、表示の設定の applySettings が決めた値のどれかを必ず書いている前提で読む。
+ */
 function boot(): void {
   if (!root.classList.contains("stage-on")) return;
-  // バンドルを読み込む間に、表示の設定で庭の表示をオフにしていたら、庭を立ち上げずにふつうのページに戻す。
   if (root.dataset.garden === "off") {
     leave([]);
     return;
   }
   const stage = document.querySelector<HTMLElement>("[data-garden-stage]");
-  // 和紙を掛ける木は STATIONS の順なので、セクションを文書の順でなく id で引く。
-  const cards = STATIONS.map(({ id }) =>
-    document.querySelector<HTMLElement>(`[data-garden-card][aria-labelledby="${id}"]`),
-  ).filter((el) => el !== null);
-  // data-season と data-time は、head の inline script が、決めた値のどれかを必ず書いている。選んだ値は、表示の設定の applySettings が決めた値に絞っている。
+  const cards = cardsInStationOrder();
   const intro = root.classList.contains("intro");
-  // 墨の絵と署名が届かなかったときは、場面を組み立てずに、ふつうのページに戻す。
   if (intro && root.classList.contains("ink-failed")) {
     leave(cards);
     return;
@@ -102,6 +107,10 @@ function boot(): void {
   else reveal(garden, cards);
 }
 
-// 紙と墨の色は、スタイルシートのトークンから読む。バンドルはスタイルシートより先に動くことがあるので、load を待つ。
-if (document.readyState === "complete") boot();
-else addEventListener("load", boot, { once: true });
+/** ページの load の後に `start` を呼ぶ。場面は紙と墨の色をスタイルシートのトークンから読み、バンドルはスタイルシートより先に動くことがある */
+function afterLoad(start: () => void): void {
+  if (document.readyState === "complete") start();
+  else addEventListener("load", start, { once: true });
+}
+
+afterLoad(boot);

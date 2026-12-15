@@ -1,4 +1,3 @@
-// 庭を描く WebGL2 の renderer と、和紙の文を描く CSS3DRenderer を作り、使い終えたら捨てる。
 import { PCFSoftShadowMap, WebGLRenderer } from "three";
 import { CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js";
 import { pixelRatio } from "./garden-camera";
@@ -43,9 +42,11 @@ export interface CardHome {
   readonly next: ChildNode | null;
 }
 
-/** セクションを、和紙に置く前にあった場所へ戻し、CSS3DRenderer が書いた属性を消す */
+/**
+ * セクションを、和紙に置く前にあった場所へ戻し、CSS3DRenderer が書いた属性を消す。
+ * 後ろのセクションから戻し、`homes` の次の兄弟が、まだ戻していないセクションを指さないようにする。
+ */
 export function restoreCards(cards: readonly HTMLElement[], homes: readonly CardHome[]): void {
-  // 後ろのセクションから戻す。次の兄弟が、まだ戻していないセクションを指さないようにするためである。
   for (let i = cards.length - 1; i >= 0; i--) {
     const el = cards[i]!;
     el.removeAttribute("style");

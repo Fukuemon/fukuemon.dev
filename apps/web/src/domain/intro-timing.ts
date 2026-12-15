@@ -1,4 +1,3 @@
-// 最初の訪問のイントロの時刻。墨の絵の CSS（features/ink-gate/InkGate.astro）と、場面のバンドル（features/garden-scene/）の両方が読む。
 // INK_END のほかは試作の値である。
 
 /** 墨の絵を挿入してから、墨の線を描き始めるまで（ms）。この間に署名を書き始める */

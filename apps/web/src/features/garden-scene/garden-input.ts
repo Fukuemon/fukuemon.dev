@@ -1,5 +1,3 @@
-// 場面のバンドルが受けるキー、ポインタ、遷移の値から、庭の操作を決める。DOM に触れない。
-
 /** キーの押下のうち、操作を決めるのに読む値 */
 export interface KeyPress {
   readonly key: string;

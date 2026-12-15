@@ -1,5 +1,3 @@
-// 庭の自然物を組み立てる。飛び石と石、池と池の縁の石、木。
-// 乱数は石、池、木の順に、場面で 1 本の列を使う。呼ぶ順を変えると、それより後の石と木の形が変わる。
 import { MeshBasicMaterial, Mesh, Shape, ShapeGeometry, type Scene, type Vector3 } from "three";
 import { OTHER_TREES, POND, STATIONS, STEP_R, STEPS } from "../../domain/layout";
 import { mixHex, type ScenePalette } from "./scene-colors";

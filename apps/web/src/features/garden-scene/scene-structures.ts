@@ -1,4 +1,3 @@
-// 庭の構造物を組み立てる。門、塀、灯籠。箱の位置と大きさは gateAndWallBoxes が決め、メッシュはここで作る。
 import { BoxGeometry, Mesh, MeshLambertMaterial, type Scene } from "three";
 import { GATE, GATE_Z, WALL } from "../../domain/layout";
 import type { ScenePalette } from "./scene-colors";

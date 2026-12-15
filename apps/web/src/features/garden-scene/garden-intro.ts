@@ -1,4 +1,3 @@
-// 最初の訪問のイントロの段を進める。墨の絵を描き終えるのを待ち、色を差して門をくぐる。
 import { INK_END } from "../../domain/intro-timing";
 import type { Garden } from "./garden";
 import { drawsInk, inkWaitMs, skipsIntro } from "./garden-input";
@@ -18,6 +17,8 @@ export interface IntroContext {
  * 墨の絵を描き終えるのを待ち、色を差して門をくぐる。
  * 「スキップ」のボタン、Esc、Tab では、動かさずに最後の状態にする。
  * Tab は既定の動きを止めず、最後の状態でそのまま次の要素へフォーカスを移す。
+ * 最後の状態にするときは、文とヘッダーの不透明度の遷移も class no-anim で止めて 1 度に出し、値が落ち着いた 2 フレーム後に外す。
+ * 最後の状態を描く途中で描けなくなったときは、ctx.leave がふつうのページに戻しているので、class を付け直さない。
  */
 export function runIntro(garden: Garden, cards: readonly HTMLElement[], ctx: IntroContext): void {
   const { root } = ctx;
@@ -36,10 +37,8 @@ export function runIntro(garden: Garden, cards: readonly HTMLElement[], ctx: Int
     performance.mark("garden-intro-done");
   };
   const jump = (focusHeading: boolean) => {
-    // 文とヘッダーの不透明度の遷移も止め、最後の状態を 1 度に出す。値が落ち着いた後に外す。
     root.classList.add("no-anim");
     garden.skip();
-    // 最後の状態を描く途中で描けなくなると、leave がふつうのページに戻している。class を付け直さない。
     if (ctx.signal.aborted) return;
     show();
     finish();
@@ -56,23 +55,30 @@ export function runIntro(garden: Garden, cards: readonly HTMLElement[], ctx: Int
     },
     introOn,
   );
-  // 墨の線と署名の遷移は、墨の絵と署名のファイルを挿入した時点（ink-ready）から動くので、ファイルが遅く届くとその分だけ後ろにずれる。届いてから、遷移が終わるのを待つ。遷移を取れない場合に備え、ink-ready からの時刻（INK_END）も下限として待つ。
-  // 松の円の不透明度の遷移は線より後に終わるので待たない。色が差した後も、松の円は現れ続けてよい。
   afterInk(garden, ctx, introWiring.signal, (inkReadyAt) => {
-    const drawing = (
-      document.querySelector("[data-garden-stage] .ink-gate")?.getAnimations({ subtree: true }) ??
-      []
-    ).filter((a) => a instanceof CSSTransition && drawsInk(a.transitionProperty));
-    const floor = new Promise((r) =>
-      setTimeout(r, inkWaitMs(inkReadyAt, INK_END, performance.now())),
-    );
-    void Promise.allSettled([floor, ...drawing.map((a) => a.finished)]).then(() => {
+    void inkDrawn(inkReadyAt).then(() => {
       if (introWiring.signal.aborted) return;
       root.classList.add("enter");
       performance.mark("garden-enter");
       garden.enter({ cards: show, done: finish });
     });
   });
+}
+
+/**
+ * 墨の線と署名を描き終えたら解決する。
+ * 墨の線と署名の遷移は、墨の絵と署名のファイルを挿入した時点（ink-ready）から動くので、ファイルが遅く届くとその分だけ後ろにずれる。
+ * そのため、挿入した後の遷移が終わるのを待ち、遷移を取れない場合に備えて ink-ready からの時刻（INK_END）も下限として待つ。
+ * 松の円の不透明度の遷移は線より後に終わるので待たない。色が差した後も、松の円は現れ続けてよい。
+ */
+function inkDrawn(inkReadyAt: number): Promise<unknown> {
+  const drawing = (
+    document.querySelector("[data-garden-stage] .ink-gate")?.getAnimations({ subtree: true }) ?? []
+  ).filter((a) => a instanceof CSSTransition && drawsInk(a.transitionProperty));
+  const floor = new Promise((r) =>
+    setTimeout(r, inkWaitMs(inkReadyAt, INK_END, performance.now())),
+  );
+  return Promise.allSettled([floor, ...drawing.map((a) => a.finished)]);
 }
 
 /**

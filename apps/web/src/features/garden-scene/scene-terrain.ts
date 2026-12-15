@@ -1,4 +1,3 @@
-// 庭の地形を組み立てる。空、日と月、山並みの遠景、白砂と苔の地面、地面の外の平地。
 import { Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry } from "three";
 import { CAM0, DESIGN, FAR_Z, GATE_Z, MOUNTAINS, ridgeY } from "../../domain/layout";
 import { rng } from "../../shared/lib/rng";
