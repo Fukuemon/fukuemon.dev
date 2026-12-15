@@ -41,8 +41,11 @@ test.describe("OGP", () => {
     request,
   }) => {
     await page.goto("/articles");
-    await page.getByTestId("article-link").first().click();
-    await expect(page.getByTestId("article-title")).toHaveText(/\S/);
+    await page
+      .getByTestId(/^article-list-open-/)
+      .first()
+      .click();
+    await expect(page.getByTestId("article-detail-title")).toHaveText(/\S/);
     const slug = new URL(page.url()).pathname.replace(/^\/articles\/|\/$/g, "");
 
     await check(page, "ならば OGP の meta が揃い、画像は記事の id の PNG を指す", async () => {

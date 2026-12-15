@@ -10,8 +10,10 @@ test.describe("記事の一覧", () => {
     await page.goto("/articles");
     await intro(page, "記事の一覧から、1 本目の記事を開く");
 
-    const firstLink = page.getByTestId("article-link").first();
+    const firstLink = page.getByTestId(/^article-list-open-/).first();
     await step(page, "前提 記事の一覧に、記事のページへのリンクがある", async () => {
+      await expect(page.getByTestId("article-list-heading")).toHaveText("記事");
+      await expect(page.getByTestId("article-list-results")).toBeVisible();
       await expect(firstLink).toHaveAttribute("href", /^\/articles\/.+/);
     });
     await step(page, "もし 1 本目の記事の題を押す", async () => {
@@ -19,7 +21,9 @@ test.describe("記事の一覧", () => {
     });
     await check(page, "ならば 記事のページが開き、題の見出しが出る", async () => {
       await expect(page).toHaveURL(/\/articles\/.+/);
-      await expect(page.getByTestId("article-title")).toHaveText(/\S/);
+      await expect(page.getByTestId("article-detail-title")).toHaveText(/\S/);
+      await expect(page.getByTestId("article-detail-dates")).toBeVisible();
+      await expect(page.getByTestId("article-detail-body")).toBeVisible();
     });
   });
 
@@ -29,5 +33,50 @@ test.describe("記事の一覧", () => {
       await expect(mainLandmark(page)).toHaveCount(1);
       await expect(pageHeadings(page)).toHaveCount(1);
     });
+  });
+
+  test("シリーズ詳細から記事詳細と記事一覧へ移動できること", async ({ page }) => {
+    await page.goto("/articles");
+    const firstSeries = page.getByTestId(/^article-list-series-/).first();
+    await expect(firstSeries).toHaveAttribute("href", /^\/series\/.+/);
+    await firstSeries.click();
+
+    await expect(page).toHaveURL(/\/series\/.+/);
+    await expect(page.getByTestId("series-detail-breadcrumb")).toBeVisible();
+    await expect(page.getByTestId("series-detail-title")).toHaveText(/\S/);
+    await expect(page.getByTestId("series-detail-description")).toHaveText(/\S/);
+    await expect(page.getByTestId("series-detail-results")).toBeVisible();
+
+    await page
+      .getByTestId(/^series-detail-open-/)
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/articles\/.+/);
+    await expect(page.getByTestId("article-detail-title")).toHaveText(/\S/);
+
+    await page.goBack();
+    await page.getByTestId("series-detail-breadcrumb-articles").click();
+    await expect(page).toHaveURL(/\/articles\/?$/);
+  });
+
+  test("実行環境の埋め込みとシリーズを持つ記事詳細で、見出し・本文・埋め込み起動ボタン・前後記事のリンクが表示されること", async ({
+    page,
+  }) => {
+    await page.goto("/articles/article-elements/playground-node/");
+    await expect(page.getByTestId("article-detail-title")).toHaveText(/\S/);
+    await expect(page.getByTestId("article-detail-dates")).toBeVisible();
+    await expect(page.getByTestId("article-detail-body")).toBeVisible();
+    await expect(page.getByTestId("article-detail-embed-node-server")).toBeVisible();
+    await expect(page.getByTestId("article-detail-playground-open-node-server")).toBeVisible();
+    await expect(page.getByTestId("article-detail-series")).toBeVisible();
+    await expect(page.getByTestId("article-detail-series-progress")).toBeVisible();
+    await expect(page.getByTestId("article-detail-series-prev")).toHaveAttribute(
+      "href",
+      /^\/articles\/.+/,
+    );
+    await expect(page.getByTestId("article-detail-series-next")).toHaveAttribute(
+      "href",
+      /^\/articles\/.+/,
+    );
   });
 });
