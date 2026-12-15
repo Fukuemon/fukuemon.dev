@@ -26,6 +26,7 @@ export default defineConfig({
         "src/domain/layout.ts",
         "src/shared/lib/rng.ts",
         "src/features/garden-scene/scene-colors.ts",
+        "src/features/garden-scene/garden-input.ts",
         "src/domain/season.ts",
         "src/shared/sign/sign.ts",
         "src/features/garden-stage/stage.ts",
