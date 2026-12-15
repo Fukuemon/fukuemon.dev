@@ -7,7 +7,7 @@ README の一覧は [ディレクトリごとの手順](#ディレクトリご�
 ## Prerequisites
 
 必要なツールは mise、pnpm、python3 である。
-Node.js、uv、apm、similarity-ts、OpenPencil の CLI は `mise.toml` にバージョンが書いてあり、`mise install` が入れる。
+Node.js、Go、uv、apm、similarity-ts は `mise.toml` にバージョンが書いてあり、`mise install` が入れる。
 pnpm のバージョンは `package.json` の `packageManager` にある。
 python3 は、lefthook の `protected-branch` のフックが使う。
 
@@ -52,15 +52,21 @@ node .claude/hooks/docs/hooks/check-links.mts --exclude apps/web/src/content/
 
 - 既存の文書には textlint の指摘が残っている。直した文書だけに掛け、CI も pull request で変えた Markdown だけを見る。
 
-画面仕様書（`docs/screens/`）を直したら、規約の点検と、`.fig` から生成したモックの確認を流す。手順はスキル write-screen-spec にある。
+画面仕様書（`docs/screens/`）を直したら、規約の点検とスナップショット区画の確認を実行する。  
+レイアウトや遷移を確認するときは、3 ペイン HTML ビューアーも生成する。  
+手順はスキル write-screen-spec にある。
 
 ```sh
-node .claude/skills/write-screen-spec/scripts/check-screens.mjs docs/screens/<画面のディレクトリ>
-node .claude/skills/write-screen-spec/scripts/generate-mocks.mjs --check
+pnpm run check:screens [docs/screens/<機能のディレクトリ>]
+pnpm run check:screens:snapshots
+pnpm run build:screens
 ```
 
-- 点検には、画面のディレクトリを渡す。引数を省くと E2E のテストの testid をモックと照らし、画面仕様書の無い画面の testid が違反になる。
-- CI は、`generate-mocks.mjs --check` だけを流す。
+- `check:screens` は `check-screens.mts` を実行する。対象の画面仕様書だけを点検するときは、ファイルまたはディレクトリを渡す。
+- `check:screens:snapshots` は `generate-screen-snapshots.mts --check` を実行する。
+- `build:screens` は `build-screen-spec.mts --no-open` を実行し、3 ペイン HTML ビューアーと `flow.md` を出力する。出力先を指定するときは `--out <出力ディレクトリ>` を渡す。
+- スクリプトの本体は `.agents/skills/write-screen-spec/scripts/` にある。
+- 規約とテンプレートの差分は、`node .agents/skills/write-screen-spec/scripts/copy-screen-templates.mts --diff` で確認する。
 
 `verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mts` で一覧する。実装と読み比べてから `verified_commit` を進める。
 
@@ -92,7 +98,8 @@ GitHub Actions で次の主なワークフローを実行する。
 - `issue-tree`（`.github/workflows/issue-tree.yml`）: 毎週月曜と手動実行で、`check-issue-tree.mts --check-specs` を実行する。
   - Issue ツリー構造と spec 残存を総合点検する。
 - `Spec closeout`（`.github/workflows/spec-closeout.yml`）: 閉じた Issue に残った spec を削除する pull request を自動で作成する。
-- `Deploy` 系（`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`apply.yml`）: `develop` への反映と手動実行で各アプリの配信と基盤の apply を行う。
+- `Deploy` 系（`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`）: `develop` で `Check` が成功したときの `workflow_run` と手動実行で各アプリを配信する。
+- `Terraform Apply`（`.github/workflows/apply.yml`）: `workflow_dispatch` の手動実行だけで起動し、基盤の plan と apply を行う。
 
 ## Branches and Releases
 
