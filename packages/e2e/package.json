@@ -6,7 +6,8 @@
   "exports": {
     "./caption": "./tests/fixtures/caption.ts",
     "./config": "./config.ts",
-    "./lint/oxlint-plugin.mjs": "./lint/oxlint-plugin.mjs"
+    "./lint/oxlint-plugin.mjs": "./lint/oxlint-plugin.mjs",
+    "./screens": "./screens/capture-screen-snapshots.ts"
   },
   "scripts": {
     "lint": "oxlint -c oxlint.e2e.json",

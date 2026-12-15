@@ -11,6 +11,7 @@
 - `@fukuemon/e2e/config`: アプリの `playwright.config.ts` が配信のポートを `previewPort` で決め、エビデンスを撮る config が `captureConfig` で録画の設定を足す。
 - `@fukuemon/e2e/caption`: spec が字幕を `intro`、`step`、`check` で出す。
 - `@fukuemon/e2e/lint/oxlint-plugin.mjs`: アプリの E2E の `oxlint.e2e.json` が `jsPlugins` に書く。
+- `@fukuemon/e2e/screens`: 画面仕様のスナップショットを撮る spec が `captureScreenSnapshot` で PNG と座標を書く。
 
 ```ts
 import { previewPort } from "@fukuemon/e2e/config";

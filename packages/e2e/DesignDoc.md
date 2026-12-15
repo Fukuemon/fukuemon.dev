@@ -26,6 +26,7 @@ E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。
 - アプリを配信するポートを決める関数と、エビデンスを撮る config を作る関数（`config.ts`）
 - spec の字幕の関数（`tests/fixtures/caption.ts`）
 - E2E のテストのコードの書き方を止める lint の規則と、それを包む Oxlint の plugin（`lint/`）
+- 画面仕様のスナップショット（PNG と座標の `.bounds.json`）を Playwright の Page から撮るヘルパー（`screens/`）
 
 持たないもの。
 
@@ -58,6 +59,8 @@ flowchart LR
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - 字幕の関数と lint の規則は、スキル playwright-capture と setup-e2e-lint の写しである。
   - `caption.ts` は、カタログの `packages/ui/e2e/fixtures/caption.ts` と同じ写しで、直したときは両方を直す。
+- `screens/` は、スキル write-screen-spec の `assets/adapters/playwright/` の写しである。
+  - 写したときに、ダイアログの根の要素に付いた要素 ID を、根の要素自身と照らす処理を足した。
 - lint の規則に渡す値と、Oxlint の設定のファイルの名前の制約は、[E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
 
 ## Open Questions
