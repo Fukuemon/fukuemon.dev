@@ -25,7 +25,7 @@
 ## 関連
 
 - [サイト（apps/web）](../DesignDoc.md)
-- [トップの水墨の門と立体の庭](../src/features/top-garden/DesignDoc.md)
+- [トップの水墨の門と立体の庭](../../../docs/design/features/top-garden/DesignDoc.md)
 - [デザインシステム（packages/ui）の規則](../../../packages/ui/DESIGN.md)
 - [sumi-gate-and-garden](sumi-gate-and-garden.md)
 - [ink-gate-svg-on-first-visit](ink-gate-svg-on-first-visit.md)

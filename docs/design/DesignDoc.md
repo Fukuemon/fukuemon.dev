@@ -136,7 +136,7 @@ ADR: [実行環境ごとの package と、実行環境の間をつなぐ package
 単位と機能ごとの設計は次の文書にある。
 
 - [サイト（apps/web）](../../apps/web/DesignDoc.md): ページとビルドの出力、表示の設定、動きの規則の例外
-- [トップの庭](../../apps/web/src/features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯、表示の設定の面
+- [トップの庭](features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯、表示の設定の面
 - [プレイグラウンド](../../apps/playground/DesignDoc.md): パスと runtimes、ディレクトリ、React のツリーと状態、プロジェクトの読み込み、保存、起動の流れ
 - [Node の実行環境](../../packages/node-runtime/DesignDoc.md): `NodeRuntime`、WebContainers に閉じる処理、HTTP とコンソールの記録
 - [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md): `SqlDatabase`、Web Worker の PGlite、要求のキュー、DB の保存

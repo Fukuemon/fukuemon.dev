@@ -24,7 +24,7 @@
 ## 関連
 
 - [サイト（apps/web）](../DesignDoc.md)
-- [トップの水墨の門と立体の庭](../src/features/top-garden/DesignDoc.md)
+- [トップの水墨の門と立体の庭](../../../docs/design/features/top-garden/DesignDoc.md)
 - [garden-by-season-and-time](garden-by-season-and-time.md)
 - [ink-gate-svg-on-first-visit](ink-gate-svg-on-first-visit.md)
 - [ink-background-as-css-mask](ink-background-as-css-mask.md)

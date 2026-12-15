@@ -22,8 +22,8 @@ E2E 全体の規約、lint、一般コマンドは [E2E のテスト](e2e.md) �
 - 活動のリンクは `top-garden-activity-<index>` である。団体名と URL は `apps/web/e2e/tests/fixtures/profile.ts` に置き、リンク先リクエストには同じファイルの `stubActivityPages` が空ページを返す。
 - 庭を描く canvas は `top-garden-scene`（舞う物・テーマ変更・幅変更の E2E が画素取得に使う）、薄墨の背景は `ink-background` である。
 - testid の付与先は次のファイルである。
-  - `apps/web/src/features/top-garden/Profile.astro`
-  - `apps/web/src/features/top-garden/scene/GardenStage.astro`
+  - `apps/web/src/features/profile/`（`ProfileSection.astro`、`CareerSection.astro`、`PortfolioSection.astro`、`activities.ts`）
+  - `apps/web/src/features/garden-scene/`（`GardenStage.astro`、`GardenNav.astro`、`GardenSkip.astro`）
   - `apps/web/src/shared/ink-background/InkBackground.astro`
   - `apps/web/src/shared/site-header/SiteHeader.astro`
   - `apps/web/src/pages/index.astro`
