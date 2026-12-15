@@ -36,8 +36,31 @@ verified_commit: unverified
 
 ## Structure and Flow
 
-`src/` は、ページの `pages/`、レイアウトの `layouts/`、全ページが使うコンポーネントの `components/`、ページの機能ごとの `features/`、原稿を読む処理と rehype のプラグインの `lib/` に分ける。  
-`astro:content` に触れるのは、collection を結ぶ設定と、`lib/content/` の正規化のレイヤだけにする。
+### ディレクトリ
+
+`src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。この構成への組み直しは未実装で、今のコードは `components/` と `lib/` にもある。
+
+```text
+apps/web/src/
+  pages/                 組み立ての場所。URL ごとのページ
+  layouts/               組み立ての場所。ページの外枠
+  content.config.ts      組み立ての場所。collection と loader の定義
+  content/               記事とシリーズの原稿。層に入れない
+  styles/                サイト全体の CSS
+  features/
+    articles/            記事の一覧、詳細、シリーズ、埋め込み
+    playground-catalog/  /playground の一覧、記事に埋め込むプロジェクトの JSON、_headers の規則
+    og-image/            OG 画像
+    top-garden/          トップの水墨の門と立体の庭、表示の設定の面
+  data/                  書いている人の情報、記事とシリーズの取得
+  domain/                記事の一覧とつながりの計算、庭の座標、季節と時刻の判定
+  shared/                2 つ以上の機能が使う、業務の知識を持たない部品
+```
+
+- `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示の設定の値の読み書きのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットも、同じ基準で置く。
+- 業務の知識を持たない乱数は `shared/lib/` に置き、domain から使う。
+- `pages/` と `layouts/` には業務の処理を置かず、データの取得は `data/` を、計算は `domain/` と機能を呼ぶ。
+- `astro:content` に触れるのは、`content.config.ts` と、記事とシリーズを取得する `data/` だけにする。
 
 - ADR: [データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない](adr/content-loader-and-lib-content.md)
 
@@ -156,4 +179,10 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 ## Open Questions
 
-なし
+- 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
+
+組み直すタスクで、次のファイルを次の単位に分ける。行数は今のファイルのものである。トップの庭の下のファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。
+
+| ファイル                  | 行数 | タスク                                                      | 分ける単位                                                        |
+| ------------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| `src/lib/subset-fonts.ts` | 353  | [#483](https://github.com/Fukuemon/fukuemon.dev/issues/483) | フォントの規則の解析、HTML で使う文字の走査、サブセットの書き出し |
