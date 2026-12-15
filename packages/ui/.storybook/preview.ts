@@ -4,6 +4,7 @@ import { GLOBALS_UPDATED, SET_GLOBALS } from "storybook/internal/core-events";
 import { addons, useEffect } from "storybook/preview-api";
 
 import "./preview.css";
+import { installScreensPanel, screensPanelDecorator } from "./screens-panel/preview.ts";
 
 const THEMES: Record<string, string> = { "OS の設定": "system", ライト: "light", ダーク: "dark" };
 
@@ -32,6 +33,7 @@ if (addons.hasChannel() && window.parent === window.top) {
   addons.getChannel().on(SET_GLOBALS, applyThemeGlobal);
   addons.getChannel().on(GLOBALS_UPDATED, applyThemeGlobal);
 }
+installScreensPanel();
 
 /**
  * Docs のページに iframe で埋めた story（Canvas の inline: false）は、ツールバーのテーマを受け取らない。
@@ -69,6 +71,7 @@ const preview: Preview = {
       attributeName: "data-theme",
     }),
     followDocsTheme,
+    screensPanelDecorator,
   ],
   parameters: {
     // a11y のアドオンの違反を、Vitest で動かす story のテストの失敗にする
