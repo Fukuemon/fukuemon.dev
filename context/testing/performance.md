@@ -7,7 +7,7 @@ governs:
   - scripts/measure-top-lighthouse.mjs
   - scripts/measure-top-intro.mjs
   - apps/web/scripts/lighthouse-judge.ts
-verified_commit: a41698a2
+verified_commit: 8bf366de
 ---
 
 # トップ性能計測・環境条件・必須テスト
@@ -49,7 +49,11 @@ PRD の性能要求の合否は、[apps/web の top-lighthouse-measurement](../.
   - テストが `fs` で読むファイル（`_headers`、`sign.svg`、書体ファイル等）の変更、新規ファイル（`.env` や `__mocks__`）の追加、古い mtime での置き換えは検出しない。疑わしいときはフラグなしで全件流す。
   - CI と E2E では使わない。CI の checkout には前回記録が無く毎回全件実行になる。
 - E2E はビルド済みの `dist/` を静的に配信して実行し、dev server を対象にしない。Astro の dev と build で出力が違う場合があり本番側を検査するため。
-- 見た目の回帰の配信ポートと環境変数は [E2E のテスト](e2e.md) にある。外部の視覚回帰サービスは、未定。
+- 見た目の回帰の配信ポートと環境変数は [E2E のテスト](e2e.md) にある。
+- 外部の視覚回帰サービスは使わない。
+  - 見た目の回帰は Playwright のスナップショット比較（`toHaveScreenshot`）で確認する。
+    - トップの庭の基準スナップショットと再生成の手順は [トップの庭の E2E](e2e-garden.md#基準スナップショットと再生成) にある。
+  - 画面仕様のスナップショットと仕様書の整合は `pnpm run check:screens:snapshots` で確認する。
 
 ## Required Tests
 
