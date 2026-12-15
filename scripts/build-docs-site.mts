@@ -155,7 +155,7 @@ function copyParts(root: string, outArg: string, parts: readonly DocsSitePart[])
 /**
  * source を dest へ写す。dest にディレクトリが既にあれば、中へ降りてエントリごとに混ぜる。名前が exclude にあるエントリは写さない。
  *
- * @throws 同じ名前のファイルが既にあるか、ファイルとディレクトリの種別がぶつかるとき
+ * @throws 同じ名前のファイルが既にあるか、ファイルとディレクトリの種別がぶつかるか、どちらかがシンボリックリンクのとき
  */
 function mergeCopy(source: string, dest: string, exclude: readonly string[]): void {
   // constraint: Linux の cpSync は、既にあるディレクトリを宛先にすると、中にぶつかるファイルが無くても EEXIST で失敗する（Node 24、macOS では通る）
@@ -169,9 +169,10 @@ function mergeCopy(source: string, dest: string, exclude: readonly string[]): vo
     });
     return;
   }
-  const sourceIsDir = lstatSync(source).isDirectory();
-  if (!sourceIsDir || !destStat.isDirectory()) {
-    throw new Error(sourceIsDir || destStat.isDirectory() ? `ファイルとディレクトリがぶつかる: ${dest}` : `同じ名前のファイルがある: ${dest}`);
+  const sourceStat = lstatSync(source);
+  if (sourceStat.isSymbolicLink() || destStat.isSymbolicLink()) throw new Error(`シンボリックリンクがぶつかる: ${dest}`);
+  if (!sourceStat.isDirectory() || !destStat.isDirectory()) {
+    throw new Error(sourceStat.isDirectory() || destStat.isDirectory() ? `ファイルとディレクトリがぶつかる: ${dest}` : `同じ名前のファイルがある: ${dest}`);
   }
   for (const name of readdirSync(source)) {
     if (!exclude.includes(name)) mergeCopy(join(source, name), join(dest, name), exclude);
