@@ -14,7 +14,7 @@
 ## 捨てた案とトレードオフ
 
 - **不採用案:** 全てを Terraform で管理する案（`cloudflare_workers_script` を使う）は、apply の権限が日常の CI に降り、state が機密になるので採らない。
-- **不採用案:** 全てを Wrangler と Dashboard で管理する案は、DNS と custom domain がコードで管理されず、変更の履歴と再現性を失うので採らない。
+- **不採用案:** 全てを Wrangler と Dashboard で管理する案は、DNS と custom domain をコードで管理できず、変更の履歴と再現性を失うので採らない。
 - **受け入れた制約:** 管理するツールが 2 つになり、新しいリソースのたびにどちらの管轄かを決める。
 - **受け入れた制約:** Worker の設定は Terraform の差分に出ないので、`wrangler.jsonc` をレビューの対象として扱う。
 

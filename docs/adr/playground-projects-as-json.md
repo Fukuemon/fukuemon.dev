@@ -3,7 +3,7 @@
 ## 決定
 
 - 運営者は、埋め込みのプロジェクトを記事の隣の `playground/<埋め込みの名前>/` に置き、設定を `playground.json` に書く。
-- `apps/web` のビルドがプロジェクトごとに 1 つの JSON にし、`fukuemon.dev` は JSON のパスに `play.fukuemon.dev` を許す CORS のヘッダを返す。
+- `apps/web` のビルドが埋め込みプロジェクトをプロジェクトごとに 1 つの JSON にし、`fukuemon.dev` は JSON のパスに `play.fukuemon.dev` を許す CORS ヘッダを返す。
 - プレイグラウンドは埋め込みの ID だけを受け取り、JSON の URL を組み立てて読む。
 - JSON と設定の型と schema は、`@fukuemon/playground-project` に置く。
 
@@ -19,7 +19,7 @@
 - **不採用案:** `apps/playground` のビルドが記事の初期ファイルを読む案は、記事を直すたびにプレイグラウンドも deploy することになるので採らない。
 - **不採用案:** 記事のページから `postMessage` で渡す案は、トップレベルで開いたページが初期ファイルを受け取れないので採らない。
 - **不採用案:** `apps/playground` が `@fukuemon/content-model` に依存する案は、記事とシリーズの schema にも依存することになるので採らない。
-- **受け入れた制約:** プレイグラウンドは `fukuemon.dev` の JSON のパスの形を知っているので、パスを変えるときは 2 つのアプリを直す。
+- **受け入れた制約:** プレイグラウンドが `fukuemon.dev` の JSON のパスを組み立てるので、パスを変えるときは 2 つのアプリを直す。
 
 ## 見直す条件
 

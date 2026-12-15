@@ -7,9 +7,9 @@
 
 ## 理由（Why）
 
-- Pages は、`wrangler pages deploy` が project を作らず、非対話の deploy では初回に失敗する。
-- Terraform の Pages の project の設定が secret と binding を持ち、Wrangler の secret の投入と衝突する。
-- `wrangler deploy` は Worker を作るので、運営者が手で事前に作る手順が要らない。
+- Pages の `wrangler pages deploy` は project を作らず、非対話の deploy では初回に失敗する。
+- Terraform の Pages project 設定が secret と binding を持ち、Wrangler の secret 投入と衝突する。
+- `wrangler deploy` は Worker を作るので、運営者が事前に手で作る手順が要らない。
 
 ## 捨てた案とトレードオフ
 

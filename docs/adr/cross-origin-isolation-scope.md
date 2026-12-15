@@ -4,11 +4,11 @@
 
 - `play.fukuemon.dev` は、`/code/*` に COOP、COEP、CORP を返し、そのページが作る Web Worker のスクリプトに COEP を返す。
 - `fukuemon.dev` は、コードの実行環境を埋め込む記事の URL にだけ COOP と COEP を返し、`apps/web` のビルドがその URL を `_headers` に書く。
-- 記事の iframe には `allow="cross-origin-isolated"` を付け、訪問者がボタンを押してから作る。
+- 記事の iframe は訪問者がボタンを押してから作り、`allow="cross-origin-isolated"` を付ける。
 
 ## 理由（Why）
 
-- 全てのページに返すと、CORP を返さない外部のリソースがブロックされ、別の origin のページを iframe で読み込むツールが動かない。
+- ヘッダを全てのページに返すと、CORP を返さない外部のリソースがブロックされ、別の origin のページを iframe で読み込むツールが動かない。
 - 親の記事のページがヘッダを返さないと、iframe の中の WebContainers が起動しない。
 - COEP が `require-corp` のページは、COEP を返さない Web Worker のスクリプトを読まず、Web Worker を起動しない。
 - ボタンを押すまで iframe を作らなければ、実行環境の読み込みが記事の最初の表示を遅らせない。

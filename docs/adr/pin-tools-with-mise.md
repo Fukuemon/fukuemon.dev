@@ -2,12 +2,12 @@
 
 ## 決定
 
-- apm、Node.js、Go、uv、similarity-ts のバージョンを `mise.toml` で固定し、CI と手元は同じ `mise.toml` からツールを入れる。
+- apm、Node.js、Go、uv、similarity-ts のバージョンを `mise.toml` で固定し、CI も手元も同じ `mise.toml` からツールを入れる。
 - Node.js のバージョンは Vite+ の `vp env` で固定しない。
 
 ## 理由（Why）
 
-- apm が配置するスキルとフックを CI の文書のチェックも使うので、apm のバージョンが CI と手元で違うと配置されるファイルが食い違う。
+- CI の文書チェックも apm が配置するスキルとフックを使うので、apm のバージョンが CI と手元で違うと配置されるファイルが食い違う。
 - ほかのリポジトリと、ツールを入れる手順をそろえる。
 
 ## 捨てた案とトレードオフ

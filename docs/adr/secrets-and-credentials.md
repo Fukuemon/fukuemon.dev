@@ -2,7 +2,7 @@
 
 ## 決定
 
-- runtime の secret は `wrangler secret put` で入れ、手で起動する特権の workflow か運営者の手元からだけ入れる。
+- runtime の secret は、手で起動する特権の workflow か運営者の手元からだけ `wrangler secret put` で入れる。
 - Terraform は runtime の secret の値を扱わず、state に載せない。
 - check の成功で動く deploy の workflow は、deploy の範囲の token だけを持つ。
 - apply の token は、手で起動して GitHub の environment の承認を挟む workflow だけが使う。
@@ -10,7 +10,7 @@
 ## 理由（Why）
 
 - state と自動の workflow から、権限の大きい値が漏れないようにする。
-- 運営者が 1 名でレビューによる職務の分離が成り立たないので、apply を手で起動する操作と、通常の CI が apply の credential を持たないことで分ける。
+- 運営者が 1 名でレビューによる職務の分離が成り立たないので、apply を手で起動することと、通常の CI が apply の credential を持たないことで分ける。
 
 ## 捨てた案とトレードオフ
 

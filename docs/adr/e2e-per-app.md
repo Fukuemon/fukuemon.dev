@@ -3,7 +3,7 @@
 ## 決定
 
 - E2E は、開くアプリの `apps/<アプリ>/e2e` に置く。
-- `packages/e2e` には、字幕の関数、E2E の lint の規則、Playwright の設定の共通の関数だけを置く。
+- `packages/e2e` には、字幕の関数、E2E の lint の規則、Playwright 設定の共通関数だけを置く。
 - アプリをまたぐテストは最初に開くアプリの E2E に置き、カタログの E2E は `packages/ui/e2e` に置く。
 
 ## 理由（Why）
@@ -14,7 +14,7 @@
 ## 捨てた案とトレードオフ
 
 - **不採用案:** 全てのアプリの E2E を `packages/e2e` に置く案は、1 つの package の設定がサイトとプレイグラウンドの 2 つの配信を扱うので採らない。
-- **不採用案:** 全てを `apps/web/e2e` に移して `packages/e2e` を消す案は、ほかのアプリの E2E を足すときに字幕の関数と lint の規則をもう一度動かすので採らない。
+- **不採用案:** 全てを `apps/web/e2e` に移して `packages/e2e` を消す案は、ほかのアプリの E2E を足すときに字幕の関数と lint の規則を移し直すことになるので採らない。
 - **不採用案:** `apps/<アプリ>/e2e` をそれぞれ workspace の package にする案は、アプリの Tailwind と `astro check` がディレクトリを走査するので、E2E を外す設定が結局要る。
 - **受け入れた制約:** アプリの tsconfig、Tailwind の走査、knip、lint の設定に、E2E の扱いを足す。
 
