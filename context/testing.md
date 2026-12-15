@@ -15,7 +15,7 @@ governs:
   - packages/runtime-bridge/vitest.config.ts
   - packages/playground-project/vitest.config.ts
   - scripts/build-docs-source.test.mjs
-verified_commit: a41698a2
+verified_commit: 61421913
 ---
 
 # テスト
