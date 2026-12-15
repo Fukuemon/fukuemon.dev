@@ -1,4 +1,5 @@
-import { brush, type Stroke, type Tint } from "./brush";
+import { brush } from "./brush";
+import type { Stroke, Tint } from "./stroke";
 import { addTrees } from "./ink-trees";
 import {
   CAM0,

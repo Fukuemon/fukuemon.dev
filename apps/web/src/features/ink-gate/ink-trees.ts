@@ -1,4 +1,5 @@
-import { sample, type Brush } from "./brush";
+import type { Brush } from "./brush";
+import { sample } from "./curve";
 import {
   GATE,
   GATE_Z,

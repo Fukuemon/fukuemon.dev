@@ -15,6 +15,8 @@ export default defineConfig({
         "src/shared/fonts/used-chars.ts",
         "src/shared/fonts/subset-fonts.ts",
         "src/features/ink-gate/brush.ts",
+        "src/features/ink-gate/curve.ts",
+        "src/features/ink-gate/stroke.ts",
         "src/features/ink-gate/ink-art.ts",
         "src/features/ink-gate/ink-background.ts",
         "src/features/ink-gate/ink-gate-fragment.ts",

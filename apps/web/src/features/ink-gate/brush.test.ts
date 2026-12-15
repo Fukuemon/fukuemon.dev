@@ -1,41 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { brush, sample } from "./brush";
+import { brush } from "./brush";
+import { toStroke } from "./stroke";
 
-describe("sample", () => {
-  it("始めの点と終わりの点を通り、間を step ほどの間隔で埋める", () => {
-    const p = sample(
-      [
-        [0, 0],
-        [30, 0],
-      ],
-      3,
-    );
-    expect({ first: p[0], last: p.at(-1), length: p.length }).toStrictEqual({
-      first: [0, 0],
-      last: [30, 0],
-      length: 11,
-    });
-  });
-});
+const line = [
+  [0, 0],
+  [10, 0],
+] as const;
 
 describe("brush", () => {
-  it("add は、省いた値に既定の値を入れる", () => {
+  it("add は、toStroke で作った線を溜める", () => {
     const B = brush(1);
-    B.add(
-      "mid",
-      [
-        [0, 0],
-        [10, 0],
-      ],
-      { w: 3, a: 0.5, t0: 0, dur: 100 },
-    );
-    const { layer, dry, tin, tout, lw } = B.strokes[0]!;
-    expect({ layer, dry, tin, tout, lw }).toStrictEqual({
-      layer: "mid",
-      dry: 0.4,
-      tin: 0.12,
-      tout: 0.3,
-      lw: 1.7,
-    });
+    B.add("mid", line, { w: 3, a: 0.5, t0: 0, dur: 100 });
+    expect(B.strokes).toStrictEqual([toStroke("mid", line, { w: 3, a: 0.5, t0: 0, dur: 100 })]);
+  });
+
+  it("add は筆の太さに応じて乱数を進め、後の線の位置を変える", () => {
+    const needlesAfter = (w: number) => {
+      const B = brush(1);
+      B.add("mid", line, { w, a: 0.5, t0: 0, dur: 100 });
+      B.needles(0, 0, 10, 0);
+      return B.strokes.slice(1);
+    };
+    expect(needlesAfter(3)).not.toStrictEqual(needlesAfter(30));
   });
 });

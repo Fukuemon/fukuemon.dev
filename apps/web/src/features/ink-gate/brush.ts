@@ -1,66 +1,14 @@
 import { ridgeY, type Peak, type Vec2 } from "../../domain/layout";
 import { rng } from "../../shared/lib/rng";
-
-export type Layer = "far" | "mid" | "near";
-
-interface StrokeOptions {
-  /** 筆の太さ（px） */
-  readonly w: number;
-  /** 墨の濃さ（0〜1） */
-  readonly a: number;
-  /** かすれ（0〜1） */
-  readonly dry?: number;
-  /** 描き始める時刻（ms） */
-  readonly t0: number;
-  /** 描く時間（ms） */
-  readonly dur: number;
-  /** 入りの長さ（線の長さに対する割合） */
-  readonly tin?: number;
-  /** 抜きの長さ（線の長さに対する割合） */
-  readonly tout?: number;
-  /** 線の太さに足す幅（px） */
-  readonly lw?: number;
-}
-
-/** 筆の線 1 本。p は 3 px ごとに取った中心線の点の列である。 */
-export interface Stroke extends Required<StrokeOptions> {
-  readonly layer: Layer;
-  readonly p: readonly Vec2[];
-}
-
-/** 松の葉の下に敷く、淡い円 */
-export interface Tint {
-  readonly layer: Layer;
-  readonly x: number;
-  readonly y: number;
-  readonly r: number;
-}
-
-/** 一様な Catmull-Rom の曲線の、b と c の間の位置 t（0〜1）の値。a と d は前後の制御点 */
-function catmullRom(a: number, b: number, c: number, d: number, t: number): number {
-  const t2 = t * t,
-    t3 = t2 * t;
-  return (
-    0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3)
-  );
-}
-
-/** 点の列を Catmull-Rom の曲線でつなぎ、step（px）ほどの間隔で取り直す。 */
-export function sample(pts: readonly Vec2[], step: number): Vec2[] {
-  const out: Vec2[] = [];
-  const at = (i: number) => pts[Math.min(pts.length - 1, Math.max(0, i))]!;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = at(i - 1),
-      b = at(i),
-      c = at(i + 1),
-      d = at(i + 2);
-    const n = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / step));
-    const f = (j: 0 | 1, t: number) => catmullRom(a[j], b[j], c[j], d[j], t);
-    for (let k = 0; k < n; k++) out.push([f(0, k / n), f(1, k / n)]);
-  }
-  out.push(at(pts.length - 1));
-  return out;
-}
+import { sample } from "./curve";
+import {
+  hairCount,
+  toStroke,
+  type Layer,
+  type Stroke,
+  type StrokeOptions,
+  type Tint,
+} from "./stroke";
 
 /** 松の葉の線の置き方。既定は、近景の層に置き、下に淡い円を敷き、葉の線を切らない */
 interface NeedleOptions {
@@ -98,27 +46,14 @@ export function brush(seed: number): Brush {
   const tints: Tint[] = [];
 
   function add(layer: Layer, pts: readonly Vec2[], o: StrokeOptions): void {
-    const p = sample(pts, 3);
-    // 試作の Canvas 版は毛ごとに乱数を 4 つ使う。SVG では使わないが、後の線を同じにするため同じ数だけ進める。
-    const n = Math.max(1, Math.round(o.w / 1.5));
-    for (let b = 0; b < n; b++) {
+    const stroke = toStroke(layer, pts, o);
+    for (let b = hairCount(o.w); b > 0; b--) {
       R();
       R();
       R();
       R();
     }
-    strokes.push({
-      layer,
-      p,
-      w: o.w,
-      a: o.a,
-      dry: o.dry ?? 0.4,
-      t0: o.t0,
-      dur: o.dur,
-      tin: o.tin ?? 0.12,
-      tout: o.tout ?? 0.3,
-      lw: o.lw ?? 1.7,
-    });
+    strokes.push(stroke);
   }
 
   function mountain(

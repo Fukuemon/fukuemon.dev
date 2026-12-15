@@ -1,4 +1,4 @@
-import type { Layer, Stroke, Tint } from "./brush";
+import type { Layer, Stroke, Tint } from "./stroke";
 import { rng } from "../../shared/lib/rng";
 import { inkArt, type InkArt } from "./ink-art";
 import { DESIGN } from "../../domain/layout";
