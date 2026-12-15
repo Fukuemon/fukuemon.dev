@@ -31,7 +31,7 @@ verified_commit: a41698a2
 
 - `no-restricted-imports` の依存規約はルートの `oxlint.config.ts` だけに置く。
 - `fvsa` の層と依存の向きは、スキル setup-fvsa-lint から写した `lint/fvsa-rule.mjs` を `jsPlugins` で読んで検査する。置き場と渡す値は [層と置き場](../codebase/fvsa.md#lint-rule-options) にある。
-  - 写した 2 ファイルは Oxfmt で整形しており、配布元との差は整形だけである。規則を取り込み直すときは、配布元を整形してから比べる。
+  - 写した 2 ファイルは、Oxfmt で整形し、先頭の説明を文書コメントの形にした。配布元との差はこの 2 つだけで、規則を取り込み直すときは、配布元を同じ形にしてから比べる。
 - package ごとに変わるコマンドは各 package の `package.json` に置き、ルートは `pnpm -r` で束ねる。例外の `apps/web` の build は [Vite+ の取り決め](../tech-stack/vite-plus.md) にある。
 - ルートの script へ引数を渡すときに `--` を挟まない。pnpm が `--` を取り除かず渡すため、`pnpm run infra:init -- -input=false` は引数過多で失敗する。
 

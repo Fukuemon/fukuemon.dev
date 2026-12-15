@@ -1,5 +1,7 @@
-// 層と依存の向きと置き場を止める ESLint の規則。スキル setup-fvsa-lint が、利用者のリポジトリにコピーする。
-// 依存は ESLint と Node.js の標準のモジュールだけにする。options の意味は meta.schema にある
+/**
+ * 層と依存の向きと置き場を止める ESLint の規則。スキル setup-fvsa-lint が、利用者のリポジトリにコピーする。
+ * 依存は ESLint と Node.js の標準のモジュールだけにする。options の意味は meta.schema にある
+ */
 import { statSync } from "node:fs";
 import path from "node:path";
 
