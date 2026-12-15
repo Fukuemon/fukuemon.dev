@@ -40,7 +40,7 @@ verified_commit: unverified
 
 `src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
 `ink-gate`、`garden-scene`、`garden-stage`、`profile` の 4 つの機能への組み直しは未実装であり、現在のコードは `features/top-garden/` にある。  
-`domain/` に置く庭の座標、イントロの時刻、季節と時間帯の判定と、`shared/lib/` に置く乱数も未実装であり、`features/top-garden/` にある。
+`domain/` に置く庭の座標・イントロの時刻・季節と時間帯の判定、および `shared/lib/` に置く乱数も未実装であり、現在のコードは `features/top-garden/` にある。
 
 ```text
 apps/web/src/
@@ -187,4 +187,4 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 ## Open Questions
 
-- 未実装: [ディレクトリ](#ディレクトリ) のトップの庭の 4 つの機能への組み直し（[#510](https://github.com/Fukuemon/fukuemon.dev/issues/510)）。分割するファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。
+- 未実装: [ディレクトリ](#ディレクトリ) のうち、トップの庭を 4 つの機能へ組み直すこと（[#510](https://github.com/Fukuemon/fukuemon.dev/issues/510)）。分割するファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。

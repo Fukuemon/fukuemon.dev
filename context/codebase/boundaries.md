@@ -33,7 +33,7 @@ Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` �
 - packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../../packages/content-model/adr/astro-independence.md)
 
 - 規約 1: `apps/web/src/` で `astro:content` を import するのは、`content.config.ts` と `data/` だけにする。
-  - `pages/`、`layouts/`、`features/` は、コンテンツを `apps/web/src/data/articles.ts` が export する関数を通して参照し、Oxlint が検査する。`domain/` と `shared/` は、要る値を引数で受ける。
+  - `pages/`、`layouts/`、`features/` は、コンテンツを `apps/web/src/data/articles.ts` が export する関数を通して参照する。Oxlint が検査する。`domain/` と `shared/` は、要る値を引数で受ける。
 - 規約 2: `@fukuemon/content-model` は Astro に依存しない。
   - `astro` と `astro:content` を依存に入れず、取得済みエントリを引数で受ける。依存宣言と knip が検査する。
 - 規約 3: island（`apps/web/src/{features,shared}/**/*.{tsx,jsx}`）は `astro`、`astro:content`、`.astro` を参照しない。
@@ -43,7 +43,7 @@ Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` �
   - 層と参照してよい向きは [層と置き場](fvsa.md#layers) にあり、`fvsa/layer-dependencies` が検査する。
     `features/` は `data/`・`domain/`・`shared/` を、`data/` は `domain/`・`shared/` を、`domain/` は `shared/lib/` を、`shared/` は `shared/` だけを参照してよい。
   - 組み立ての場所の `pages/` は `layouts/`・`features/`・`data/`・`domain/`・`shared/` を、`layouts/` は `features/`・`data/`・`domain/`・`shared/` を参照してよい。
-  - `no-restricted-imports` でも、`features/` と `data/`・`domain/`・`shared/` から `pages/`・`layouts/` への参照を止める。
+  - `no-restricted-imports` でも、`features/`・`data/`・`domain/`・`shared/` から `pages/`・`layouts/` への参照を止める。
     `data/`・`domain/`・`shared/` から `features/` への参照も止める。
   - `shared/` と `domain/` が機能のものを使うときは引数で受ける。パスを文字列で持つと、ディレクトリ移動時に typecheck も lint も追従しない。
   - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。2 つ以上の feature が使うものは、`data/`、`domain/`、`shared/` のどれかへ移す。
