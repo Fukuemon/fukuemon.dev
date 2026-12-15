@@ -16,7 +16,7 @@ governs:
   - .github/workflows/docs.yml
   - apps/docs-site/e2e/oxlint.e2e.json
   - apps/docs-site/package.json
-verified_commit: a41698a2
+verified_commit: 09c269c8
 ---
 
 # E2E のテスト

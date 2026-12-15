@@ -11,7 +11,7 @@ governs:
   - packages/e2e/config.ts
   - apps/docs-site/e2e/playwright.config.ts
   - apps/docs-site/e2e/playwright.capture.config.ts
-verified_commit: a41698a2
+verified_commit: 09c269c8
 ---
 
 # エビデンス
