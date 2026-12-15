@@ -1,10 +1,13 @@
-import type { PickName, SettingName, SettingsChange } from "../../shared/site-settings/settings";
+import {
+  PICK_NAMES,
+  type PickName,
+  SETTING_NAMES,
+  type SettingName,
+  type SettingsChange,
+} from "../../shared/site-settings/settings";
 
 /** `html` の `dataset`。設定の値は、全てのページの `head` の inline script が書く */
 type SettingsDataset = Readonly<Record<string, string | undefined>>;
-
-const SETTING_NAMES: readonly SettingName[] = ["motion", "garden"];
-const PICK_NAMES: readonly PickName[] = ["season", "time"];
 
 /** スイッチの `data-setting` を、オンとオフの設定の名前にする。名前でなければ `undefined` を返す */
 export const settingNameOf = (value: string | undefined): SettingName | undefined =>

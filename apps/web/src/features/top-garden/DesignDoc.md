@@ -158,7 +158,7 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 ## Open Questions
 
-- 未実装: [Structure and Flow](#structure-and-flow) の 5 つの兄弟機能と層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
+- 未実装: [Structure and Flow](#structure-and-flow) の 4 つの兄弟機能と層への組み直し（[#510](https://github.com/Fukuemon/fukuemon.dev/issues/510)）
 
 組み直しのタスクでは、次の 8 件のファイルを以下の単位で分割および移設する。  
 行数は現在のファイルのものである。

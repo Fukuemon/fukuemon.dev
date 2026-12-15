@@ -70,7 +70,7 @@ export async function getSeriesPaths() {
   }));
 }
 
-/** 実行環境を埋め込むかを調べる、ページを書き出す記事の id、原稿のパス、contentId、本文 */
+/** ページを書き出す記事の id、原稿のパス、contentId、本文を返す */
 export async function getPublicArticleBodies() {
   const { articles } = await loadArticlesAndSeries();
   const dev = import.meta.env.DEV;

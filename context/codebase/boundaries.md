@@ -40,9 +40,11 @@ Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` �
   - 必要な値は props で受ける。Oxlint が `paths` と `patterns` で禁止する。
 - 規約 4: `packages/` は `apps/` を参照しない。Oxlint が検査する。
 - 規約 5: `apps/web/src/` の層をまたぐ参照を 1 方向にする。
-  - 層と参照してよい向きは [層と置き場](fvsa.md#layers) にあり、`fvsa/layer-dependencies` が検査する。`data/` は `domain/`・`shared/` を、`domain/` は `shared/lib/` を、`shared/` は `shared/` だけを参照してよい。
+  - 層と参照してよい向きは [層と置き場](fvsa.md#layers) にあり、`fvsa/layer-dependencies` が検査する。
+    `features/` は `data/`・`domain/`・`shared/` を、`data/` は `domain/`・`shared/` を、`domain/` は `shared/lib/` を、`shared/` は `shared/` だけを参照してよい。
   - 組み立ての場所の `pages/` は `layouts/`・`features/`・`data/`・`domain/`・`shared/` を、`layouts/` は `features/`・`data/`・`domain/`・`shared/` を参照してよい。
-  - `no-restricted-imports` でも、`features/` と層から `pages/`・`layouts/` への参照と、層から `features/` への参照を止める。
+  - `no-restricted-imports` でも、`features/` と `data/`・`domain/`・`shared/` から `pages/`・`layouts/` への参照を止める。
+    `data/`・`domain/`・`shared/` から `features/` への参照も止める。
   - `shared/` と `domain/` が機能のものを使うときは引数で受ける。パスを文字列で持つと、ディレクトリ移動時に typecheck も lint も追従しない。
   - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。2 つ以上の feature が使うものは、`data/`、`domain/`、`shared/` のどれかへ移す。
 

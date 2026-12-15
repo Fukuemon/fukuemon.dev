@@ -39,7 +39,8 @@ verified_commit: unverified
 ### ディレクトリ
 
 `src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-`ink-gate`、`garden-scene`、`garden-stage`、`profile` の 4 つの機能への組み直しは未実装であり、現在のコードは `features/top-garden/` にある。
+`ink-gate`、`garden-scene`、`garden-stage`、`profile` の 4 つの機能への組み直しは未実装であり、現在のコードは `features/top-garden/` にある。  
+`domain/` に置く庭の座標、イントロの時刻、季節と時間帯の判定と、`shared/lib/` に置く乱数も未実装であり、`features/top-garden/` にある。
 
 ```text
 apps/web/src/

@@ -27,7 +27,8 @@ const noAstroFileInIsland: Restriction[] = [
 const noPagesLayouts: Restriction[] = [
   {
     group: ["**/pages/**", "~/pages/**", "**/layouts/**", "~/layouts/**"],
-    message: "features と層は pages / layouts を参照しない (context/codebase.md 規約 5)",
+    message:
+      "features と data / domain / shared は pages / layouts を参照しない (context/codebase.md 規約 5)",
   },
 ];
 
