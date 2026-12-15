@@ -8,7 +8,7 @@ governs:
   - apps/web/src/
   - lefthook.yml
   - .oxfmtrc.jsonc
-verified_commit: 35949378
+verified_commit: 512cf5af
 ---
 
 # 記事と .astro の規約

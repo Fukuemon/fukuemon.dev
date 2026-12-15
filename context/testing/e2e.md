@@ -14,7 +14,7 @@ governs:
   - packages/e2e/config.ts
   - .github/workflows/e2e.yml
   - .github/workflows/docs.yml
-verified_commit: a41698a2
+verified_commit: 512cf5af
 ---
 
 # E2E のテスト
