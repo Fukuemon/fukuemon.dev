@@ -10,7 +10,7 @@ body:
     id: parent
     attributes:
       label: 親の要求
-      description: 受け入れ条件を確認する要求の issue 番号
+      description: 受け入れ条件を確認する要求の Issue の番号
       placeholder: "#12"
     validations:
       required: true
@@ -18,7 +18,7 @@ body:
     id: acceptance
     attributes:
       label: 確認する受け入れ条件
-      description: 親の要求の受け入れ条件のうち、このタスクで確認するものを写す
+      description: 親の要求の受け入れ条件のうち、このタスクで確認するものを転記する
       placeholder: |
         - ...
     validations:

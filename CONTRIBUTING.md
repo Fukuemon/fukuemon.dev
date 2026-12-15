@@ -38,11 +38,12 @@ apm lifecycle trust
 
 ```sh
 pnpm exec textlint <直した Markdown>
-node .claude/hooks/docs/hooks/check-history.mjs
-node .claude/hooks/docs/hooks/check-links.mjs --exclude apps/web/src/content/
+node .claude/hooks/docs/hooks/check-history.mts
+node .claude/hooks/docs/hooks/check-links.mts --exclude apps/web/src/content/
 ```
 
-- リンクのチェックは、原稿を対象にしない。原稿はサイト内の URL でリンクするためである。
+- プロジェクトの用語と見出しの語が指摘されたときは、言い換えずに、`.textlintrc.json` の `allows` に足すかをメンテナーと決める。
+- `check-links.mts` は、リポジトリ内の相対リンクとアンカーだけをオフライン点検する。原稿はサイト内の URL でリンクするため、`--exclude apps/web/src/content/` で対象から外す。
 - 画面仕様書（`docs/screens/`）は、画面の文言を「」で引くので、「」の中を点検から外す設定で見る。
 
   ```sh
@@ -61,7 +62,7 @@ node .claude/skills/write-screen-spec/scripts/generate-mocks.mjs --check
 - 点検には、画面のディレクトリを渡す。引数を省くと E2E のテストの testid をモックと照らし、画面仕様書の無い画面の testid が違反になる。
 - CI は、`generate-mocks.mjs --check` だけを流す。
 
-`verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mjs` で一覧する。実装と読み比べてから `verified_commit` を進める。
+`verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mts` で一覧する。実装と読み比べてから `verified_commit` を進める。
 
 ## Commits
 
@@ -71,11 +72,27 @@ node .claude/skills/write-screen-spec/scripts/generate-mocks.mjs --check
 - ステージしたファイルに Oxfmt を掛け、整形した結果をステージし直す。
   - Oxfmt の設定は `.oxfmtrc.jsonc` にある。
 - ステージした Markdown に textlint を掛ける。
-- commit-msg のフックで、`ticket-number` が issue 番号をメッセージに足す。
-  - ブランチの名前が `feature/<issue 番号>` で、1 行目に `#<issue 番号>` がないときに、1 行目の末尾へ足す。
+- commit-msg のフックで、`ticket-number` が Issue の番号をメッセージに足す。
+  - ブランチの名前が `feature/<Issue の番号>` で、1 行目に `#<Issue の番号>` がないときに、1 行目の末尾へ足す。
 - commit-msg のフックで、commitlint がメッセージの形式を確認する。規則は `commitlint.config.mjs` にある。
 
 - 変更の分け方とメッセージの書き方は、スキル write-commit に従う。
+
+## CI
+
+GitHub Actions で次の主なワークフローを実行する。
+
+- `Check`（`.github/workflows/check.yml`）: `pnpm run infra:check` と `pnpm run check` を実行する。
+  - pull request では、`commitlint`、`check-weakened-verification`、`check-comment-openings` も実行する。
+- `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
+  - `check:unit-adr-links` とドキュメントサイトのビルド確認も行う。
+- `E2E`（`.github/workflows/e2e.yml`）: pull request でサイトとカタログの E2E テストを実行する。
+- `Spec residue check`（`.github/workflows/spec-residue.yml`）: `develop` への `push` 時と毎週月曜に実行する。
+  - `check-specs-residue.sh` で完了済み Issue に残った spec を点検する。
+- `issue-tree`（`.github/workflows/issue-tree.yml`）: 毎週月曜と手動実行で、`check-issue-tree.mts --check-specs` を実行する。
+  - Issue ツリー構造と spec 残存を総合点検する。
+- `Spec closeout`（`.github/workflows/spec-closeout.yml`）: 閉じた Issue に残った spec を削除する pull request を自動で作成する。
+- `Deploy` 系（`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`apply.yml`）: `develop` への反映と手動実行で各アプリの配信と基盤の apply を行う。
 
 ## Branches and Releases
 
@@ -109,9 +126,9 @@ gitGraph
 
 ## Issues and Pull Requests
 
-- 作業は issue から始める。pull request は 1 つの issue に対応させる。
-  - issue は、issue テンプレートの要求、調査、不具合と、設計、実装、検証、文書の 4 つのタスクから選ぶ。
-  - 要求と調査は、テンプレートの「種別」で、`agent-harness.json` の `workflow.presets` の種別を 1 つ選ぶ。種別で、子のタスクの種類とレビューの範囲が決まる。
+- 作業は Issue から始める。pull request は 1 つの Issue に対応させる。
+  - Issue は、Issue テンプレートの要求、調査、不具合と、設計、実装、検証、文書の 4 つのタスクから選ぶ。
+  - 要求と調査は、テンプレートの「種別」で、`agent-harness.json` の `workflow.presets` の種別を 1 つ選ぶ。種別で、子のタスクの種類と承認ポイントが決まる。
 - 種類のラベルは、テンプレートが付ける。
 
   | 種類         | ラベル              |
@@ -124,8 +141,8 @@ gitGraph
   | 検証のタスク | `type:verify`       |
   | 文書のタスク | `type:docs`         |
 
-- 題と本文の書き方は、スキル write-issue-pr に従う。
-- 人の承認は、issue と pull request に、承認のコメントか pull request の承認の機能で残す。コメントの形と書く場面は、スキル write-issue-pr に従う。1 人で作業するプロダクトなので、役割を決めずに、作業を依頼した人が承認する。
+- タイトルと本文の書き方は、スキル write-issue-pr に従う。
+- 人の承認は、Issue と pull request に、承認のコメントか pull request の承認の機能で残す。コメントの形と書く場面は、スキル write-issue-pr に従う。1 人で作業するプロダクトなので、役割を決めずに、作業を依頼した人が承認する。
 
 ## ディレクトリごとの手順
 

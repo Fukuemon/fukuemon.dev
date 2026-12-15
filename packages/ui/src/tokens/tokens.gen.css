@@ -1,6 +1,6 @@
 /*
  * 生成物。手で直さない。次のコマンドで作り直す。
- * node scripts/build-static-tokens.mjs --out packages/ui/src/tokens/tokens.gen.css ./packages/ui/src/tokens/primitive.css ./packages/ui/src/tokens/semantic.css ./packages/ui/src/tokens/semantic-dark.css
+ * node scripts/build-static-tokens.mts --out packages/ui/src/tokens/tokens.gen.css ./packages/ui/src/tokens/primitive.css ./packages/ui/src/tokens/semantic.css ./packages/ui/src/tokens/semantic-dark.css
  */
 
 /*

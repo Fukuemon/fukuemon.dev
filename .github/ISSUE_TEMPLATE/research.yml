@@ -1,12 +1,12 @@
 name: 調査の起票
-description: 調査の issue を起票する。調べること、確認することを書く。作るものは、結果を見てから要求として起票する
+description: 調査の Issue を起票する。調べること、確認することを書く。作るものは、結果を見てから要求として起票する
 labels: [type:research]
 body:
   - type: dropdown
     id: kind
     attributes:
       label: 種別
-      description: 調査の種別。agent-harness.json の workflow.presets の種別で、子のタスクの種類とレビューの範囲が決まる
+      description: 調査の種別。agent-harness.json の workflow.presets の種別で、承認ポイントが決まる
       options:
         - investigation
         - prototype
@@ -38,9 +38,9 @@ body:
     id: time-limit
     attributes:
       label: 時間の上限
-      description: 1 回分にかける時間。確認の手段を用意する調査の issue では書かない
+      description: 1 回分にかける時間。確認の手段を用意する調査の Issue では書かない
   - type: textarea
     id: out-of-scope
     attributes:
       label: 範囲外
-      description: この調査の issue でやらないこと
+      description: この調査の Issue でやらないこと

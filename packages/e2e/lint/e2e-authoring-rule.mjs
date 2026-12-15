@@ -1,5 +1,7 @@
-// E2E のテストのコードの書き方を止める ESLint の規則。スキル setup-e2e-lint が、利用者のリポジトリに写す。
-// 依存は ESLint と、TypeScript を読むための @typescript-eslint/parser だけにする。options の意味は meta.schema にある
+/**
+ * E2E のテストのコードの書き方を止める ESLint の規則。スキル setup-e2e-lint が、利用者のリポジトリにコピーする。
+ * 依存は ESLint と、TypeScript を読むための @typescript-eslint/parser だけにする。options の意味は meta.schema にある。
+ */
 import path from "node:path";
 
 // setTimeout は、test.setTimeout のようなテストの時間の設定と区別するため、グローバルの呼び出しだけを止める
@@ -32,7 +34,7 @@ const VALUE_READERS = [
 ];
 // widgets の待ちが属性を見るのは比較ではないので、spec だけで止める
 const SPEC_ONLY_VALUE_READERS = ["getAttribute"];
-// specs/<dir>/ の値のファイルに操作を書かせないため、ブラウザを操作する型の引数を止める
+/** specs/<dir>/ のテストデータのファイルに操作を書かせないため、ブラウザを操作する型の引数を止める */
 const OPERATION_TYPE = /\b(Page|Locator|BrowserContext|Browser)\b/;
 
 const isSpec = (filePath) => filePath.endsWith(".e2e.ts");
@@ -170,7 +172,9 @@ export const rule = {
         ? p.slice(specs.length).match(/^(acceptance\/[^/]+|(?!acceptance\/)[^/]+)\//)?.[1]
         : undefined;
     const inExternalDomDir = isUnder("selectors");
-    const isValueFile = !isSpec(filePath) && specDirOf(filePath) !== undefined;
+    const specDir = specDirOf(filePath);
+    const inStepsFile = specDir !== undefined && filePath === `${specs}${specDir}/steps.ts`;
+    const isValueFile = !isSpec(filePath) && specDir !== undefined && !inStepsFile;
     // ディレクトリそのものを指す import も、その中のファイルと同じに判定するため、末尾に / を足しても比べる
     const matches = (p, globs) =>
       globs.some((g) => path.posix.matchesGlob(p, g) || path.posix.matchesGlob(`${p}/`, g));
@@ -182,7 +186,7 @@ export const rule = {
         options.mockImports ?? [],
       );
 
-    // import してよいのは、同じ specs/<dir>/ の値のファイルだけ。spec と、specs/ を指すパッケージ名の import は止める
+    /** import してよいのは、同じ specs/<dir>/ のテストデータのファイルと手順のファイルだけ。spec と、specs/ を指すパッケージ名の import は止める */
     const importsOtherSpecs = (source) => {
       if (!source.startsWith(".")) return /(^|\/)specs\//.test(source);
       // 末尾の / を足し、ディレクトリそのもの(`.`)も、その中のファイルと同じに判定する
@@ -200,7 +204,7 @@ export const rule = {
       if (importsOtherSpecs(source)) {
         report(
           node,
-          "spec を import しない。specs/<dir>/ から import できるのは、同じ specs/<dir>/ の値のファイルだけ。共有する操作は screens/ か widgets/ に出す",
+          "spec を import しない。specs/<dir>/ から import できるのは、同じ specs/<dir>/ のテストデータのファイルと steps.ts だけ。ほかの dir と共有する操作は screens/ か widgets/ に出す",
         );
       }
       if (isRealBackend && importsMock(source)) {
@@ -213,7 +217,7 @@ export const rule = {
           (node.specifiers ?? []).every((x) => x.importKind === "type" || x.exportKind === "type"));
       if (
         node.type !== "ImportExpression" &&
-        isValueFile &&
+        (isValueFile || inStepsFile) &&
         source === "@playwright/test" &&
         !typeOnly
       ) {
@@ -241,7 +245,7 @@ export const rule = {
       if (operates)
         report(
           node,
-          "specs/<dir>/ の spec 以外のファイルには、値だけを置く。画面の操作は screens/ か widgets/ に出す",
+          "specs/<dir>/ のテストデータのファイルには、値だけを置く。同じ dir の 2 本以上の spec が書く操作は specs/<dir>/steps.ts に、開き終えたことが画面から分からない待ちは screens/ か widgets/ に出す",
         );
     };
 
@@ -277,19 +281,26 @@ export const rule = {
             node,
             "screens/ と widgets/ で expect を書かない。結果の確認は spec か setup に置く",
           );
+        } else if (name === "expect" && inStepsFile) {
+          report(
+            node,
+            "specs/<dir>/steps.ts で expect を書かない。steps.ts は操作だけを持ち、確認は呼ぶ側の spec に書く",
+          );
         } else if (isRealBackend && mockCalls.includes(name)) {
           report(node, `結合 E2E の spec で ${name} を使わない。モックの応答を確認することになる`);
         } else if (name === "route" && isScreenOrWidget) {
           report(node, "screens/ と widgets/ で route を張らない");
+        } else if (inStepsFile && mockCalls.includes(name)) {
+          report(node, `specs/<dir>/steps.ts で ${name} を呼ばない。モックは spec で張る`);
         } else if ([...CSS_LOCATORS, ...TEXT_LOCATORS].includes(name) && !inExternalDomDir) {
           report(
             node,
-            `${name} で要素を拾わない。data-testid で拾う(testid の無い要素は selectors/ にまとめる)`,
+            `${name} で要素を取得しない。data-testid で取得する(testid の無い要素は selectors/ にまとめる)`,
           );
         } else if (passesSelector(node, name) && !inExternalDomDir) {
           report(
             node,
-            `${name} にセレクタの文字列を渡さない。data-testid で拾った locator を操作する(testid の無い要素は selectors/ にまとめる)`,
+            `${name} にセレクタの文字列を渡さない。data-testid で取得した locator を操作する(testid の無い要素は selectors/ にまとめる)`,
           );
         } else if (
           VALUE_READERS.includes(name) ||
