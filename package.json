@@ -8,7 +8,7 @@
     "build": "pnpm -r --sequential run build",
     "preview": "pnpm --filter @fukuemon/web exec astro preview --port 4321",
     "lint": "oxlint --type-aware",
-    "lint:e2e": "pnpm --filter @fukuemon/web lint:e2e && pnpm --filter @fukuemon/e2e lint",
+    "lint:e2e": "pnpm --filter @fukuemon/web lint:e2e && pnpm --filter @fukuemon/docs-site lint:e2e && pnpm --filter @fukuemon/e2e lint",
     "test:e2e": "pnpm --filter @fukuemon/web e2e && pnpm --filter @fukuemon/ui e2e",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
@@ -99,6 +99,11 @@
           "@codemirror/lang-go",
           "@fukuemon/go-runtime",
           "hono"
+        ]
+      },
+      "apps/docs-site": {
+        "entry": [
+          "e2e/**/*.ts"
         ]
       },
       "packages/ui": {

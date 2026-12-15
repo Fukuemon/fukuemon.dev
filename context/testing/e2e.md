@@ -14,7 +14,9 @@ governs:
   - packages/e2e/config.ts
   - .github/workflows/e2e.yml
   - .github/workflows/docs.yml
-verified_commit: 7516b94f
+  - apps/docs-site/e2e/oxlint.e2e.json
+  - apps/docs-site/package.json
+verified_commit: a5f74b50
 ---
 
 # E2E のテスト
@@ -57,11 +59,12 @@ E2E は Playwright（`@playwright/test`）で書く。
 
 規則本体は `packages/e2e/lint/e2e-authoring-rule.mjs` にあり、`oxlint-plugin.mjs` が Oxlint プラグインとして包む。  
 どちらもスキル `setup-e2e-lint` 由来である。  
-Oxlint 設定はサイトの E2E が `apps/web/e2e/oxlint.e2e.json`、共有層が `packages/e2e/oxlint.e2e.json` で、それぞれの `tests/**/*.ts` だけに当てる。
+Oxlint の設定は、サイト、ドキュメントサイト、共有層の `oxlint.e2e.json`（`apps/web/e2e/`、`apps/docs-site/e2e/`、`packages/e2e/`）にある。それぞれ `tests/**/*.ts` だけに当てる。
 
 - 設定ファイル名を `.oxlintrc.json` にしない。ルートの Oxlint が入れ子設定として読み込み、E2E ファイルへルート `oxlint.config.ts` の規則が当たらなくなるため。
 - 規則へ渡すオプションは `testsDir` と `fixedWaitAllowedFiles` である。
   - `apps/web`: `testsDir` は `"e2e/tests"`、`fixedWaitAllowedFiles` は `["e2e/tests/fixtures/delay-response.ts"]`。
+  - `apps/docs-site`: `testsDir` は `"e2e/tests"`。
   - `packages/e2e`: `testsDir` は `"tests"`、`fixedWaitAllowedFiles` は `["tests/fixtures/caption.ts"]`。
 - 規則は `*.e2e.ts` のファイル名で spec を判別するため、spec はこの名前にそろえる。
 - 複数 spec 間の重複モック関数は `packages/e2e/lint/find-duplicate-mocks.ts` で検出する。`apps/web/package.json` の `lint:e2e` では `--mock-function` に次の 3 件を渡す。
@@ -89,6 +92,14 @@ pnpm --filter @fukuemon/web e2e
   ```sh
   pnpm --filter @fukuemon/web capture
   node .agents/skills/capture-evidence/scripts/collect.mts apps/web/e2e/tests/evidence/.playwright/改修後.json apps/web/e2e/tests/evidence
+  ```
+
+- カタログの E2E の config は project `chromium` と `acceptance` を持つ。`pnpm --filter @fukuemon/ui e2e` は `chromium` だけを実行し、`specs/acceptance/` の受け入れの spec を実行しない。
+- ドキュメントサイトの E2E は受け入れの spec（project `acceptance`）だけを持ち、CI では流さない。流すときは、組み立てた `apps/docs-site/dist/` を `wrangler dev --local` で配信する。撮り方は [エビデンス](evidence.md#verification-scenarios) にある。
+
+  ```sh
+  pnpm --filter @fukuemon/docs-site run build
+  pnpm --filter @fukuemon/docs-site e2e
   ```
 
 - 画面仕様のスナップショットは `apps/web/e2e/playwright.screens.config.ts` と `apps/web/e2e/screens/web-screens.capture.ts` で撮る。

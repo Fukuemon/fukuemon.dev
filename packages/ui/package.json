@@ -20,8 +20,9 @@
     "storybook": "pnpm run screens-panel --panel local && storybook dev -p 6106",
     "build-storybook": "pnpm run screens-panel --panel shared && storybook build",
     "screens-panel": "cd ../.. && node .agents/skills/write-screen-spec/scripts/build-screen-spec.mts --no-open --out packages/ui/.screens-panel --copy-images",
-    "e2e": "playwright test -c e2e/playwright.config.ts",
-    "capture": "playwright test -c e2e/playwright.capture.config.ts --workers=1"
+    "e2e": "playwright test -c e2e/playwright.config.ts --project chromium",
+    "capture": "playwright test -c e2e/playwright.capture.config.ts --project chromium --workers=1",
+    "capture:acceptance": "playwright test -c e2e/playwright.capture.config.ts --project acceptance --workers=1"
   },
   "dependencies": {
     "@fontsource/biz-udgothic": "5.3.0",

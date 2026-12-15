@@ -15,7 +15,15 @@ export default defineConfig({
     baseURL: process.env.BASE_URL ?? `http://localhost:${PORT}`,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", testIgnore: "**/acceptance/**", use: { ...devices["Desktop Chrome"] } },
+    // constraint: 受け入れの spec（specs/acceptance/<要求の Issue の番号>/）は、撮るときだけ --project acceptance で流し、CI の E2E では流さない（context/testing/evidence.md）
+    {
+      name: "acceptance",
+      testMatch: "acceptance/**/*.e2e.ts",
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: process.env.BASE_URL
     ? undefined
     : {

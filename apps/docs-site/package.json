@@ -7,9 +7,18 @@
     "build": "cd ../.. && node scripts/build-docs-site.mts --out apps/docs-site/dist --build && cp apps/docs-site/public/_headers apps/docs-site/dist/_headers && mkdir -p apps/docs-site/dist/packages/ui/src/tokens && cp packages/ui/src/tokens/tokens.gen.css apps/docs-site/dist/packages/ui/src/tokens/tokens.gen.css",
     "dev": "node ../../scripts/build-docs-source.mjs --serve",
     "deploy": "wrangler deploy",
-    "check:closed-urls": "bash scripts/check-closed-urls.sh"
+    "check:closed-urls": "bash scripts/check-closed-urls.sh",
+    "typecheck": "tsc -p e2e/tsconfig.json",
+    "e2e": "playwright test -c e2e/playwright.config.ts --project acceptance",
+    "capture:acceptance": "playwright test -c e2e/playwright.capture.config.ts --project acceptance --workers=1",
+    "lint:e2e": "oxlint -c e2e/oxlint.e2e.json e2e"
   },
   "devDependencies": {
+    "@fukuemon/config": "workspace:*",
+    "@fukuemon/e2e": "workspace:*",
+    "@playwright/test": "1.64.1",
+    "@types/node": "^26.6.5",
+    "typescript": "6.0.2",
     "wrangler": "^4.127.1"
   }
 }
