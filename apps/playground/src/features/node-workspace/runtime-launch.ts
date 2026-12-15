@@ -90,7 +90,7 @@ export const launch = (
       instance.runtime = runtime;
       state.bridge.register("node", runtime);
       const watcher = attachSaveWatch(state, instance, runtime);
-      // 起動し直す間に替えた SQL は、前の実行環境の保存が止まっていて保存できていないので、起動した後に保存する
+      // constraint: 起動し直す間に替えた SQL は、前の実行環境の保存を止めていて保存できていない。起動した後に保存する
       if (state.sqlChangedWhileRelaunching) {
         state.sqlChangedWhileRelaunching = false;
         instance.touched = true;

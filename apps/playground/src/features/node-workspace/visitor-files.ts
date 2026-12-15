@@ -79,7 +79,7 @@ export const forVisitor = (
   const scope = { state, instance, pending, touch };
   const visitorFiles: NodeRuntime["files"] = {
     ...runtime.files,
-    // ツリーからの新規作成は失敗時にエディタへ開かないため、失敗を保持しない
+    // constraint: ツリーからの新規作成は、失敗したときにエディタへ開かないので、失敗を保持しない
     write: trackWrite(scope, runtime.files.write, (path) => [path]),
     createDirectory: trackWrite(scope, runtime.files.createDirectory, (path) => [path]),
     rename: trackWrite(scope, runtime.files.rename, (from, to) => [from, to], {
@@ -91,7 +91,7 @@ export const forVisitor = (
   };
   const editorFiles: NodeRuntime["files"] = {
     ...visitorFiles,
-    // エディタからの書き込みは失敗時に未反映の入力が画面に残るため、パス単位で失敗を保持する
+    // constraint: エディタからの書き込みは、失敗したときに未反映の入力が画面に残るので、パスごとに失敗を保持する
     write: trackWrite(scope, runtime.files.write, (path) => [path], {
       failedPathOf: (path) => path,
     }),

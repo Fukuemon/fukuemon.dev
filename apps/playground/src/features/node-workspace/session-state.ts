@@ -80,7 +80,7 @@ export type SessionState = {
   current: Instance;
   /** 次に起動するときに渡すファイル。起動し直すたびに替わる。 */
   bootFiles: Readonly<Record<string, string>>;
-  /** 最後に読めた作業ディレクトリ。起動し直すときに読めなかったら、このファイルで起動する。 */
+  /** 最後に読めた作業ディレクトリ。起動し直すときに読めなかったら、このファイルで起動する。保存のために読んだときは、保存しないディレクトリを含まない。 */
   lastRead: Record<string, string> | undefined;
   /** このページを開いてから訪問者が操作したか。起動し直しでは戻さず、初期の状態に戻したときだけ戻す。 */
   visitorActed: boolean;

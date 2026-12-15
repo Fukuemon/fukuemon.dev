@@ -14,10 +14,9 @@ export const SAVE_MAX_DELAY_MS = 2_000;
 /** 保存のためと起動し直すときに、作業ディレクトリを読み終えるのを待つ上限（ms）。 */
 export const READ_TIMEOUT_MS = 5_000;
 
-/** 保存のために作業ディレクトリを読む。読めなかったときは undefined を返す。 */
+/** 保存のために作業ディレクトリを読む。読めなかったときは undefined を返す。読み込みが終わらないと次の保存が始まらないので、READ_TIMEOUT_MS で諦める。 */
 const readForSave = async (runtime: NodeRuntime): Promise<SaveRead | undefined> => {
   try {
-    // 読み込みが終わらないと、次の保存が始まらないので、上限で諦める
     const entries = await withTimeout(runtime.files.readAll(SAVE_READ), READ_TIMEOUT_MS);
     return { kind: "read", entries };
   } catch (error) {
@@ -30,6 +29,8 @@ const readForSave = async (runtime: NodeRuntime): Promise<SaveRead | undefined> 
 /**
  * 変更の通知を受けて作業ディレクトリを読み、保存する。返す stop で止める。saveNow のときは、通知を待たずに 1 回読む。
  * 止めた後（起動し直す途中）に終わった読み込みは捨てる。起動し直す前に読んだファイルや、戻した初期の状態を、古い中身で書き換えないためである。
+ * 結果を使う読み込みは 1 本ずつにする。古い読み込みが後に終わって、古い中身で保存し直さないためである。上限で諦めた読み込みは止まらずに動くが、結果は捨てる。
+ * 通知が続いても、最初の通知から SAVE_MAX_DELAY_MS のうちに保存する。
  */
 export const watchForSave = (
   state: SessionState,
@@ -43,7 +44,6 @@ export const watchForSave = (
   let firstChange: number | undefined;
   let reading = false;
   let again = false;
-  // 結果を使う読み込みは 1 本ずつにする。古い読み込みが後に終わって、古い中身で保存し直さないためである。上限で諦めた読み込みは止まらずに動くが、結果は捨てる
   const save = async () => {
     timer = undefined;
     firstChange = undefined;
@@ -58,7 +58,6 @@ export const watchForSave = (
         const readAt = recordSaver.changeCount();
         const read = await readForSave(runtime);
         if (read && !stopped) {
-          // 起動し直すときに読めなかったら、この結果で起動する。保存しないディレクトリは読んでいないので、入らない
           if (read.kind === "read") state.lastRead = filesForRestart(read.entries);
           recordSaver.persist(read, readAt);
         } else if (!stopped) {
@@ -69,7 +68,6 @@ export const watchForSave = (
       reading = false;
     }
   };
-  // 書き込みが続いても、最初の通知から SAVE_MAX_DELAY_MS のうちに保存する
   const schedule = () => {
     if (stopped || !instance.touched) return;
     const at = Date.now();
@@ -84,7 +82,7 @@ export const watchForSave = (
       recordSaver.rewriteIfUnsaved();
       return;
     }
-    // 再訪では操作の前から保存するが、npm install が書いたファイルは、訪問者の変更に数えない
+    // constraint: 再訪では操作の前から保存するが、npm install が書いたファイルは訪問者の変更に数えない。数えると、訪問者が何も変えていないのに保存待ちになる
     if (state.visitorActed) recordSaver.noteChange();
     schedule();
   });

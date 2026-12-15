@@ -42,7 +42,7 @@ export function PreviewPane() {
             ? { kind: "loading", label: "サーバーが待ち受けるのを待っています" }
             : undefined
       }
-      // 起動中と実行待ちの案内には、プレビューの testid を付けない。モックでも、待ち受けた後だけプレビューがある
+      // constraint: 起動中と実行待ちの案内には、プレビューの testid を付けない。E2E のモックでも、待ち受けた後だけプレビューがある
       testIds={{
         ...PREVIEW_BAR_TEST_IDS,
         frame: active === undefined ? undefined : "playground-code-preview",

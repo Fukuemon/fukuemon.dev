@@ -58,7 +58,7 @@ export type NodeSession = {
   bootFailed: Store<boolean>;
   /** IndexedDB に保存したファイルがあるか。 */
   hasSaved: Store<boolean>;
-  /** 保存したファイルの初期ファイルのバージョンが、プロジェクトのものと違うか。 */
+  /** 保存したファイルの初期ファイルのバージョンが、プロジェクトのものと違うか。記事から開いていないページ（デフォルトのプロジェクトとサンプル）では、いつも false である。 */
   versionChanged: Store<boolean>;
   /** 起動のコマンドを起動できなかったときは true である。次に実行を始めたときと、起動し直したときに false に戻る。自動の実行と、実行のボタンの両方で立つ。 */
   commandFailed: Store<boolean>;
@@ -79,7 +79,7 @@ export type NodeSession = {
   setSqlQuery: (sql: string) => void;
   /** 初期の状態に戻した回数。SQL のペインは、増えたときに入力欄の元に戻す履歴を消す。 */
   sqlResets: Store<number>;
-  /** npm install の後に、起動のコマンドを実行する。前に実行した起動のコマンドが動いていれば、止めてから実行する。自動の npm install が失敗したときは、実行しない。 */
+  /** npm install の後に、起動のコマンドを実行する。前に実行した起動のコマンドが動いていれば、止めてから実行する。自動の npm install が失敗したときは、実行しない。起動の途中に呼んだときは、起動を待ってから実行する。 */
   run: () => Promise<void>;
   /** 作業ディレクトリのファイルを読んでから、実行環境を起動し直す。起動のコマンドは実行しない。 */
   restart: () => Promise<void>;
@@ -122,7 +122,7 @@ export function createNodeSession({
   const database = createSessionDatabase({ project, embedId, createDatabase, bridge });
   const { record, needsRewrite } = readSavedRecord(saved);
   const canSave = saved.kind !== "unavailable";
-  // 本文は開いたときに読んだレコードで決める。hasSaved は保存のたびに変わるので使わない
+  // constraint: 本文は開いたときに読んだレコードで決める。hasSaved は保存のたびに変わるので使わない
   const reloadNotice = createStore<ReloadNotice | undefined>(
     reloaded ? (record !== undefined ? "restored" : "missing") : undefined,
   );
@@ -146,7 +146,6 @@ export function createNodeSession({
     commandFailed: createStore(false),
     bootFailed: createStore(false),
     restartReadFailed: createStore(false),
-    // 記事から開いていないページ（デフォルトのプロジェクト）では、記事の初期ファイルが変わったとは出さない
     versionChanged: createStore(
       record !== undefined && embedId !== undefined && record.version !== project.version,
     ),
@@ -209,7 +208,6 @@ export function createNodeSession({
     run: async () => {
       reloadNotice.set(undefined);
       installWarning.dismiss();
-      // 起動の途中に押したときは、起動を待ってから実行する
       await runtimeStore.getSnapshot();
       const instance = current;
       const runtime = instance.runtime;
@@ -234,7 +232,7 @@ export type NodeSessionLoad = { kind: "opened"; session: NodeSession } | LoadFai
 
 /**
  * ページの URL のクエリから、プロジェクトと保存したファイルを並べて読み、NodeSession を返す。埋め込みの ID ごとに 1 つの NodeSession を作る。
- * React の use に渡すので、同じ埋め込みの ID には、同じ Promise を返す。
+ * React の use に渡すので、同じ埋め込みの ID には、同じ Promise を返す。プロジェクトを開けないときは、読み込みの failed をそのまま返す。
  */
 export function createNodeSessionOpener(
   loadProject: (search: string) => Promise<ProjectLoad<"node">>,
@@ -245,7 +243,7 @@ export function createNodeSessionOpener(
 ) {
   const opened = new WeakMap<Promise<ProjectLoad<"node">>, Promise<NodeSessionLoad>>();
   const reloadedByKey = new Map<string, boolean>();
-  // 形に合わない埋め込みの ID と知らない `sample` では、プロジェクトを開けないので、IndexedDB も読まない
+  // constraint: 形に合わない埋め込みの ID と知らない `sample` ではプロジェクトを開けないので、IndexedDB を読まない
   const readSaved = (search: string) => {
     const target = storageScopeOf(search);
     if (target === undefined) return undefined;
@@ -261,7 +259,6 @@ export function createNodeSessionOpener(
     early: ReturnType<typeof readSaved>,
   ): Promise<NodeSessionLoad> => {
     const result = await load;
-    // 形に合わない埋め込みの ID では、project/ もプロジェクトを開けずに failed を返す
     if (result.kind === "failed") return result;
     if (!early) return { kind: "failed", embedId: result.embedId ?? "", reason: "not-found" };
     return {

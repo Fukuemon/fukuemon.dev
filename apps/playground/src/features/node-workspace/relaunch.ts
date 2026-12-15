@@ -26,7 +26,7 @@ const relaunch = async (
   if (busy.getSnapshot()) return;
   busy.set(true);
   try {
-    // 起動の途中で破棄すると、後から起動した実行環境が残るので、起動を待ってから破棄する
+    // constraint: 起動の途中で破棄すると、後から起動した実行環境が残る。起動を待ってから破棄する
     await runtimeStore.getSnapshot();
     const old = state.current;
     old.stopSaving();
@@ -48,14 +48,16 @@ const relaunch = async (
   }
 };
 
-/** 起動し直す直前の変更も残すため、作業ディレクトリを読んで保存してから、読んだファイルを返す。読めないときは、最後に読めたファイルか前に起動したときのファイルを返す。 */
+/**
+ * 起動し直す直前の変更も残すため、作業ディレクトリを読んで保存してから、読んだファイルを返す。読めないときは、最後に読めたファイルか前に起動したときのファイルを返す。
+ * 読めなかった案内は読み始めるときに消し、続けて読めなかったときも出し直す。
+ */
 const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared> => {
   const { recordSaver, restartReadFailed } = state;
   if (!old.runtime) {
     recordSaver.rewriteIfUnsaved();
     return { files: state.bootFiles, touched: old.touched };
   }
-  // 続けて読めなかったときも、案内を出し直す
   restartReadFailed.set(false);
   const readAt = recordSaver.changeCount();
   try {
@@ -72,7 +74,10 @@ const readWorkdir = async (state: SessionState, old: Instance): Promise<Prepared
   }
 };
 
-/** DB と保存したファイルを消す。消せなかったときは、前の実行環境で保存を続けてから失敗する。 */
+/**
+ * DB と保存したファイルを消す。消せなかったときは、待っていた保存を捨てたので、前の実行環境で今の中身の保存を始めてから失敗する。
+ * 保存のための読み込みは待たない。待つと、読み込みが終わるまで busy が戻らない。
+ */
 const clearSaved = async (
   state: SessionState,
   database: WorkerSqlDatabase | undefined,
@@ -82,14 +87,12 @@ const clearSaved = async (
     await database?.clear();
     await state.recordSaver.clear();
   } catch (error) {
-    // 消せなかったときは、前の実行環境で保存を続ける。待っていた保存は捨てたので、今の中身を書き直す
-    // 読み込みを待たずに失敗を返す。待つと、読み込みが終わるまで busy が戻らない
     if (old.runtime) attachSaveWatch(state, old, old.runtime, { saveNow: old.touched });
     throw error;
   }
 };
 
-/** 画面の状態を初期に戻し、初期ファイルを返す。 */
+/** 画面の状態を初期に戻し、初期ファイルを返す。戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない。 */
 const toInitialState = async (state: SessionState): Promise<Prepared> => {
   const { versionChanged, restartReadFailed, sqlQuery, sqlResets } = state;
   state.lastRead = undefined;
@@ -97,7 +100,6 @@ const toInitialState = async (state: SessionState): Promise<Prepared> => {
   restartReadFailed.set(false);
   sqlQuery.set(SQL_PANE_QUERY);
   sqlResets.set(sqlResets.getSnapshot() + 1);
-  // 戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない
   state.sqlChangedWhileRelaunching = false;
   state.visitorActed = false;
   return { files: state.project.files, touched: false };
