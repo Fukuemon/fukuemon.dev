@@ -2,13 +2,14 @@
 
 この文書は、fukuemon.dev の画面とコンポーネントのコードを書く人が、書く前に読む規則である。  
 値は fukuemon.dev が決め、アクセシビリティ、タイポグラフィ、配色、レイアウトの指標と参考に、デジタル庁デザインシステム（DADS）を使う。  
-構成の判断は [Design Doc](DesignDoc.md) と、ADR-0001、ADR-0002、ADR-0003、ADR-0004、ADR-0011、apps/playground の ADR-0009 にある。書体の方針は [ルートの system-font-for-body](../../docs/adr/system-font-for-body.md) にある。
+構成の判断は [Design Doc](DesignDoc.md) と、[components-and-catalog](adr/components-and-catalog.md)、[tokens-of-fukuemon-dev](adr/tokens-of-fukuemon-dev.md)、[code-colors-from-tokens](adr/code-colors-from-tokens.md) にある。  
+[radius-shadow-and-stitch](adr/radius-shadow-and-stitch.md)、[floating-toast-and-anchored-notice](adr/floating-toast-and-anchored-notice.md)、[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md) にもある。書体の方針は [ルートの system-font-for-body](../../docs/adr/system-font-for-body.md) にある。
 
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
-- ADR-0001: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/0001-components-and-catalog.md)
-- ADR-0002: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](adr/0002-tokens-of-fukuemon-dev.md)
-- ADR-0011: [操作の結果と一時的な注意は操作帯の下に浮く手動閉じの Toast にし、継続する知らせは該当する要素のバッジと浮く詳細にする](adr/0011-floating-toast-and-anchored-notice.md)
-- apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
+- ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/components-and-catalog.md)
+- ADR: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](adr/tokens-of-fukuemon-dev.md)
+- ADR: [操作の結果と一時的な注意は操作帯の下に浮く手動閉じの Toast にし、継続する知らせは該当する要素のバッジと浮く詳細にする](adr/floating-toast-and-anchored-notice.md)
+- apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
 
 カタログは https://docs.fukuemon.dev/catalog/ で開ける。  
 ローカルでは、リポジトリのルートで `pnpm --filter @fukuemon/ui storybook` を流し、`http://localhost:6106` を開く。
@@ -52,31 +53,31 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 
 ### 個性として残すもの
 
-運営者は、旧サイトの和の感じを残すと決めた（ADR-0010、ADR-0004、apps/web の ADR-0006、[ルートの system-font-for-body](../../docs/adr/system-font-for-body.md)）。  
+運営者は、旧サイトの和の感じを残すと決めた（[token-values](adr/token-values.md)、[radius-shadow-and-stitch](adr/radius-shadow-and-stitch.md)、[apps/web の sumi-gate-and-garden](../../apps/web/adr/sumi-gate-and-garden.md)、[ルートの system-font-for-body](../../docs/adr/system-font-for-body.md)）。  
 規則の本文は、右の列の文書にある。  
 残すものと使う場所は次のとおり。
 
-| 残すもの                           | 使う場所                                                                                                                                                                                  | 規則の場所                                                                                                       |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 生成りの地、墨の文字、温かい灰の罫 | 全ての画面                                                                                                                                                                                | [トークン](design/tokens.md)の「色」                                                                             |
-| くすんだ緑、藍、錆の差し色         | 緑は主の色と内部のリンク、藍は外部のリンクと情報、錆は目次の現在地、ヘッダーのナビの今いるページ、注意                                                                                    | [トークン](design/tokens.md)の「色」                                                                             |
-| 記事の題と見出しの明朝             | 記事の題、見出し、小見出し、ダイアログの題                                                                                                                                                | [トークン](design/tokens.md)の「文字」                                                                           |
-| 罫線の版面                         | 全ての画面。区切りは罫線と余白で示す。角は操作できる要素と重なる面だけを 4px で丸め、影は重なる面だけに付ける                                                                             | [トークン](design/tokens.md)の「レイアウト、区切り、重なり、動き」                                               |
-| 版画風の挿絵                       | カタログだけ。サイトのページには置かない（apps/web の ADR-0009）。トップは水墨の門の絵と立体の庭にし、庭の上端と下端に霞（`garden-mist-day`、夜は `garden-mist-night`）を敷いて字を載せる | [挿絵の Design Doc](src/art/DesignDoc.md)、`ArtBand`、`apps/web/src/features/top-garden/scene/GardenStage.astro` |
-| 筆の線を引く動きと、墨のにじみ     | 選んだタブの下、検索の欄のフォーカス、ダイアログの上端、ヘッダーのナビ、パンくずリスト、押したボタン、画面を覆った面の中央に出す待ちの印（`PageLoading`）                                 | [Design Doc の「動き」](DesignDoc.md#動き)                                                                       |
+| 残すもの                           | 使う場所                                                                                                                                                                                                                                                        | 規則の場所                                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 生成りの地、墨の文字、温かい灰の罫 | 全ての画面                                                                                                                                                                                                                                                      | [トークン](design/tokens.md)の「色」                                                                             |
+| くすんだ緑、藍、錆の差し色         | 緑は主の色と内部のリンク、藍は外部のリンクと情報、錆は目次の現在地、ヘッダーのナビの今いるページ、注意                                                                                                                                                          | [トークン](design/tokens.md)の「色」                                                                             |
+| 記事の題と見出しの明朝             | 記事の題、見出し、小見出し、ダイアログの題                                                                                                                                                                                                                      | [トークン](design/tokens.md)の「文字」                                                                           |
+| 罫線の版面                         | 全ての画面。区切りは罫線と余白で示す。角は操作できる要素と重なる面だけを 4px で丸め、影は重なる面だけに付ける                                                                                                                                                   | [トークン](design/tokens.md)の「レイアウト、区切り、重なり、動き」                                               |
+| 版画風の挿絵                       | カタログだけ。サイトのページには置かない（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。トップは水墨の門の絵と立体の庭にし、庭の上端と下端に霞（`garden-mist-day`、夜は `garden-mist-night`）を敷いて字を載せる | [挿絵の Design Doc](src/art/DesignDoc.md)、`ArtBand`、`apps/web/src/features/top-garden/scene/GardenStage.astro` |
+| 筆の線を引く動きと、墨のにじみ     | 選んだタブの下、検索の欄のフォーカス、ダイアログの上端、ヘッダーのナビ、パンくずリスト、押したボタン、画面を覆った面の中央に出す待ちの印（`PageLoading`）                                                                                                       | [Design Doc の「動き」](DesignDoc.md#動き)                                                                       |
 
 ## 画面を作るときの原則
 
 - `COLOR-TOKEN`: 色、文字、動きは、テーマ変数のユーティリティだけで書く。色の値とプリミティブトークンの名前を、画面のコードに直に書かない。
   - 確認: 色の値とプリミティブトークンの名前は、チェック（`pnpm run check:raw-values`）で見る。文字、動きの時間と遅れの値は、レビューで見る。アニメーションと緩急の任意値は、`MOTION-TOKEN` のチェックで見る。
-  - 例外: 薄墨の背景（`InkBackground.astro`）の濃さと霞の `animation`、一覧の本文の後ろの紙の色（`InkVeil.astro`）の 60% と 42% は、`<style>` に直に書く。値はこの背景だけのもので、ほかの画面では使わないためである（apps/web の ADR-0009）。
+  - 例外: 薄墨の背景（`InkBackground.astro`）の濃さと霞の `animation`、一覧の本文の後ろの紙の色（`InkVeil.astro`）の 60% と 42% は、`<style>` に直に書く。値はこの背景だけのもので、ほかの画面では使わないためである（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。
   - 例外: トップの墨の絵と署名の色と長さは、`InkGate.astro` の `<style>` に直に書く。ビルドのときに作った SVG を文字列で挿入するので、SVG の中の `path` にユーティリティを付けられないためである。
 - `STATE-NOT-COLOR-ONLY`: 状態を色だけで伝えない。エラーと注意には、文と印を色と一緒に出す。
   - 確認: レビューで、色を見分けられない人がエラーの場所と内容を読み取れるかを見る。
 - `TEXT-MIN-SIZE`: 14px より小さい文字を使わない。本文と操作の文字は 16px にし、14px は補足だけに使う。
-  - 例外: コードを動かす画面のコンポーネントは、コンソールの値と補足を 12px まで小さくしてよい。コードと操作のラベル、ファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文は 13px まで小さくしてよい。SQL の結果の文（影響した行の数、ページの番号、実行計画のツリーと時間）も 13px まで小さくしてよい。DevTools とコードエディタに近い密度で、多くの行を見渡すためである（apps/playground の ADR-0009）。
+  - 例外: コードを動かす画面のコンポーネントは、コンソールの値と補足を 12px まで小さくしてよい。コードと操作のラベル、ファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文は 13px まで小さくしてよい。SQL の結果の文（影響した行の数、ページの番号、実行計画のツリーと時間）も 13px まで小さくしてよい。DevTools とコードエディタに近い密度で、多くの行を見渡すためである（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。
     - 使うトークンは、`text-compact`、`text-label-compact`、`text-body-compact`、`text-code-compact` の 4 つである。
-    - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
+    - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
   - 確認: `pnpm run check:utilities`。4 つのトークンをコードを動かす画面の外で使っていないかは、レビューで見る。
 - `PRIMARY-ACTION-ONE`: 主のボタンは、1 つの画面かダイアログに 1 つまでにする。
   - 確認: レビューで、画面の主の操作が 1 つに決まるかを見る。
@@ -84,18 +85,18 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 例外: 検索の欄（`TextField` の `appearance="underline"`）の緑の罫。
   - 例外: コードを動かす画面の詰めたペインの中の行と、`FileTree` の名前の欄の、内側に引く輪（`focus-ring-inset`）。
   - 例外: ペインの全体を占めるスクロールする領域の、外側の要素の `::after` に引く内側の輪（`focus-ring-frame`）。
-    - ADR-0007: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/0007-inset-focus-ring.md)
+    - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/inset-focus-ring.md)
   - DADS は、黄色の輪と黒の枠の 2 重の表示を求める。墨の輪にする理由は、DesignDoc の「フォーカスの表示」にある。
   - 確認: `pnpm run check:utilities`。`focus-ring-inset` と `focus-ring-frame` を詰めたペインの外で使っていないかは、レビューで見る。
 - `TARGET-SIZE`: 押せる領域は 44×44 CSS px 以上にする。WCAG 2.2 の AA（2.5.8）の 24×24 より厳しい、AAA（2.5.5）の値を選んでいる。見た目を小さくするときは、見た目の外に押せる領域を広げる。
   - 例外: `Link` は対象にせず、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。本文の中の文字のリンクを 44×44 CSS px にすると、行の高さが崩れるためである。
     - 文中に置かないリンクのうち、行の中身がリンクの文字だけの一覧のリンクは、`isLargeTarget` で 44×44 CSS px 以上にする。
-  - 例外: コードを動かす画面のコンポーネントは、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。木の行と開閉の要約（`Disclosure`）は 24px、ボタン、入力欄、タブは 28〜32px にする（apps/playground の ADR-0009）。
-    - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
+  - 例外: コードを動かす画面のコンポーネントは、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。木の行と開閉の要約（`Disclosure`）は 24px、ボタン、入力欄、タブは 28〜32px にする（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）。
+    - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
     - 触る端末（`pointer: coarse`）では、コードを動かす画面のコンポーネントも 44×44 CSS px 以上を押せるようにする。ボタン、アイコンボタン、タブの閉じるボタンは、見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる。
   - 例外: `FileIcon` の拡張子の印の文字は約 9px にする。印は読み上げから外した図で、ファイルの名前を同じ行に 13px の文字で並べる。
   - 例外: マウスで押す端末の `SplitPane` の仕切りは、押せる幅を 8px にする。キーボードの矢印のキーで同じ操作ができる。
-    - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/0009-dense-text-and-targets.md)
+    - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
   - 確認: `pnpm run test:ui` の component の project で、コンポーネントごとの、名前に「44 px」を含むテストが見る。コードを動かす画面の例外のコンポーネントでは、名前に「24 px」か「28 px」、仕切りでは「8 px」を含むテストが見る。例は、`src/base/Button/Button.test.tsx` の「S のボタンは、見た目の外まで 44×44 px 以上を押せる」である。カタログのアクセシビリティの自動チェックは、押せる領域の大きさを確認しない。
 - `SPACING-SCALE`: 余白は、トークンの文書の「レイアウト、区切り、重なり、動き」の表の余白の段のユーティリティだけで書く。任意値（`p-[13px]` のような書き方）を書かない。
   - 確認: `pnpm run check:utilities`
@@ -109,19 +110,19 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 確認: ページの全体の幅は、`pnpm run test:ui` の `src/screens/Playground.test.tsx` の、名前に `LAYOUT-OVERFLOW` を含むテストで見る。320px、767px、768px、1280px の幅を見る。内側の領域で切れた文字とボタンは、撮った画像をレビューで見る。
 - `MOTION-TOKEN`: アニメーションと緩急は、トークンの文書の「レイアウト、区切り、重なり、動き」の表の動きのユーティリティだけで書く。任意値（`animate-[ping_1s_infinite]` のような書き方）を書かない。アニメーションの任意値はテーマ変数を通らないので、`MOTION-REDUCE` の止め方では止まらない。
   - 確認: `pnpm run check:utilities`
-  - 例外: 薄墨の背景の霞の 48 秒と 64 秒の往復は、`InkBackground.astro` の `<style>` に直に書く（apps/web の ADR-0009）。
+  - 例外: 薄墨の背景の霞の 48 秒と 64 秒の往復は、`InkBackground.astro` の `<style>` に直に書く（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。
   - 例外: トップのイントロの遷移とアニメーションの時間とイージングは、`InkGate.astro` と `GardenStage.astro` の `<style>` に直に書く。値は `intro-timing.ts` の時刻に合わせたイントロだけのもので、ほかの画面では使わないためである。
 - `MOTION-REDUCE`: 利用者が OS で動きを減らす設定（`prefers-reduced-motion: reduce`）にしたときは、位置、大きさ、回転を動かすアニメーションと遷移、スクロールに合わせた動きを止める。残すのは、状態の変化を伝える短い透明度の変化と、機能に欠かせない動きだけにする。今の止め方は、透明度の変化を含めて、時間で進むアニメーションと遷移を全て止める。WCAG 2.2 の AA に無い、AAA（2.3.3）の基準を選んでいる。止め方はテーマ変数のファイル（`src/tokens/theme.css`）の末尾の 1 か所に置き、画面のコードに設定ごとの条件を書かない。
   - 使う側は、`html` の `data-motion` に `on` か `off` を書いて、訪問者の表示の設定を渡せる。`off` のときは OS の設定に依らず同じ止め方を当て、`on` のときは OS の設定に依らず動きを出す。属性が無いときは、OS の設定に従う。
-  - 例外: 薄墨の背景の霞は、止め方を 1 か所に置き、画面のコードに設定ごとの条件を書かない規則の例外にする。霞は `html[data-motion="on"]` のセレクタの中でだけ動かす。JavaScript が動かないときに霞を止めるには、`data-motion` が付かないことを条件にする必要があるためである。表示の設定でアニメーションをオフにしたときは、テーマ変数のファイルの止め方でも止まる（apps/web の ADR-0009）。
+  - 例外: 薄墨の背景の霞は、止め方を 1 か所に置き、画面のコードに設定ごとの条件を書かない規則の例外にする。霞は `html[data-motion="on"]` のセレクタの中でだけ動かす。JavaScript が動かないときに霞を止めるには、`data-motion` が付かないことを条件にする必要があるためである。表示の設定でアニメーションをオフにしたときは、テーマ変数のファイルの止め方でも止まる（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。
   - 例外: スクロールに合わせた動きのうち、`scroll-fade-end` だけは残す。`scroll-fade-end` は右に続きがあることを知らせる印で、途中の濃さを出さず、右端まで送ったときに一度に消える。
   - 確認: レビューで、テーマ変数のファイルの止め方を見る。
   - 確認: 動きを減らす設定で描画した画面を調べるテストは、`apps/web/e2e/tests/specs/` の次の 2 つ。
     - `articles/scroll-box-fade.e2e.ts`。記事 `article-elements/body-and-figure` を開くので、本文を変えるときは、spec が見る語を残す。
     - `settings/site-settings.e2e.ts`
 - `PLAYGROUND-ONLY`: コードを動かす画面だけの面、角丸、高さの条件を、コードを動かす画面と、そのコンポーネントの外で使わない。対象は、`surface-ground`、`surface-pane`、`surface-pane-subtle`、`rounded-control-compact`、`short:` である。`packages/ui` の Base では、`density="compact"` か `size="XS"` のときだけ使う。例外として、コードを動かす画面だけで使う `PageLoading` は、`density` と `size` によらず、覆いの面に `surface-pane` を使う。同じく、コードを動かす画面だけで使う `Select` は、`density` によらず、欄の面に `surface-pane` を使う。
-  - apps/playground の ADR-0010: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../apps/playground/adr/0010-narrow-layout.md)
-  - apps/playground の ADR-0011: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../apps/playground/adr/0011-flush-panes.md)
+  - apps/playground の ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../apps/playground/adr/flush-panes.md)
   - 確認: `pnpm run check:utilities`。使ってよい置き場は、チェックのスクリプトの `PLAYGROUND_PATHS` に列挙する。Base の中で compact の分岐の外に書いていないかは、レビューで見る。
 
 ### 原則と確認の方法の対応
@@ -193,16 +194,16 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 
 ## アクセシビリティ
 
-| 項目                         | 基準                                                                                                                                                                                                                                                                                                  | 確認の方法                                                                                                                       |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 文字のコントラスト           | 4.5:1 以上                                                                                                                                                                                                                                                                                            | `pnpm run check:contrast`                                                                                                        |
-| 文字でないもののコントラスト | 入力欄と押せる枠の境界、フォーカスの表示が 3:1 以上                                                                                                                                                                                                                                                   | `pnpm run check:contrast`（`border-field`、フォーカスの表示の組）                                                                |
-| フォーカスの見え方           | 全ての操作できる要素で、フォーカスの表示を出す                                                                                                                                                                                                                                                        | `pnpm run check:utilities`（`FOCUS-ONE`）と、レビュー                                                                            |
-| ターゲットの大きさ           | 44×44 CSS px 以上。AA の 2.5.8 の 24×24 より厳しい、このプロダクトの選択（AAA の 2.5.5）。コードを動かす画面は例外で、マウスで押す端末は 24×24 以上（apps/playground の ADR-0009）、`SplitPane` の仕切りは幅 8px（apps/playground の ADR-0009）、触る端末は 44×44 以上（apps/playground の ADR-0009） | `pnpm run test:ui`（`TARGET-SIZE`）                                                                                              |
-| キーボードの操作             | コンポーネントの文書のとおりに動く                                                                                                                                                                                                                                                                    | `pnpm run test:ui` のコンポーネントのテスト                                                                                      |
-| 入力の誤りの伝え方           | 欄ごとの誤りの文は `aria-describedby` で欄に結び付け、`role="alert"` を付けない。送った後は最初の誤りの欄へフォーカスを移す。送れなかったときの文だけを `role="alert"` で読み上げる                                                                                                                   | `pnpm run test:ui` の `TextField` のテスト（欄ごとの誤りの文）。送った後のフォーカスの移り方と、送れなかったときの文は、レビュー |
-| 動きを減らす設定             | 設定が `reduce` のとき、位置、大きさ、回転を動かすアニメーションと遷移、スクロールに合わせた動きを止める。このプロダクトの選択（AAA の 2.3.3）                                                                                                                                                        | レビュー（`MOTION-REDUCE`）                                                                                                      |
-| ハイコントラスト             | `forced-colors: active` で、状態を枠と塗りの違いで見分けられる。背景の色と `ring` だけで状態を表さない                                                                                                                                                                                                | `pnpm run test:ui`（`*.forced-colors.test.tsx`）と、レビュー                                                                     |
+| 項目                         | 基準                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 確認の方法                                                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 文字のコントラスト           | 4.5:1 以上                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `pnpm run check:contrast`                                                                                                        |
+| 文字でないもののコントラスト | 入力欄と押せる枠の境界、フォーカスの表示が 3:1 以上                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `pnpm run check:contrast`（`border-field`、フォーカスの表示の組）                                                                |
+| フォーカスの見え方           | 全ての操作できる要素で、フォーカスの表示を出す                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `pnpm run check:utilities`（`FOCUS-ONE`）と、レビュー                                                                            |
+| ターゲットの大きさ           | 44×44 CSS px 以上。AA の 2.5.8 の 24×24 より厳しい、このプロダクトの選択（AAA の 2.5.5）。コードを動かす画面は例外で、マウスで押す端末は 24×24 以上（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）、`SplitPane` の仕切りは幅 8px（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)）、触る端末は 44×44 以上（[apps/playground の dense-text-and-targets](../../apps/playground/adr/dense-text-and-targets.md)） | `pnpm run test:ui`（`TARGET-SIZE`）                                                                                              |
+| キーボードの操作             | コンポーネントの文書のとおりに動く                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `pnpm run test:ui` のコンポーネントのテスト                                                                                      |
+| 入力の誤りの伝え方           | 欄ごとの誤りの文は `aria-describedby` で欄に結び付け、`role="alert"` を付けない。送った後は最初の誤りの欄へフォーカスを移す。送れなかったときの文だけを `role="alert"` で読み上げる                                                                                                                                                                                                                                                                                                                                  | `pnpm run test:ui` の `TextField` のテスト（欄ごとの誤りの文）。送った後のフォーカスの移り方と、送れなかったときの文は、レビュー |
+| 動きを減らす設定             | 設定が `reduce` のとき、位置、大きさ、回転を動かすアニメーションと遷移、スクロールに合わせた動きを止める。このプロダクトの選択（AAA の 2.3.3）                                                                                                                                                                                                                                                                                                                                                                       | レビュー（`MOTION-REDUCE`）                                                                                                      |
+| ハイコントラスト             | `forced-colors: active` で、状態を枠と塗りの違いで見分けられる。背景の色と `ring` だけで状態を表さない                                                                                                                                                                                                                                                                                                                                                                                                               | `pnpm run test:ui`（`*.forced-colors.test.tsx`）と、レビュー                                                                     |
 
 ## ハイコントラスト
 

@@ -24,7 +24,7 @@ verified_commit: a41698a2
   - custom domain の `play.<zone>` と `docs.<zone>` は、初回の deploy で Worker ができてから Terraform で apply する。
 - 記事が 0 本のとき、記事一覧は準備中の文を出し、RSS は item の無いチャンネルを返す。
 - カタログはドキュメントサイトの `catalog/` に並べ、`deploy-docs.yml` で一括配信する。カタログだけを出す workflow は無い。
-  - apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/0001-zensical-with-catalog.md)
+  - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
   - 初めて公開する手順は [apps/docs-site/README.md](../../apps/docs-site/README.md#初めて公開する) にある。
 - `workflow_dispatch` で起動した deploy workflow は Check workflow の結果を条件にしないため、配信の直前に URL 閉鎖検査を実行する。
   - `deploy.yml` と `deploy-playground.yml` は `pnpm run check:closed-workers-dev` を実行する。

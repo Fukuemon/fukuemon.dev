@@ -16,9 +16,9 @@ verified_commit: unverified
 画面には、記録を store で、操作を関数で公開し、WebContainers の API を見せない。  
 実行の方式を差し替えるときに、直すのを `src/webcontainer/` だけにするためである。
 
-- packages/node-runtime の ADR-0001: [Node と npm の実行に WebContainers を使い、API を呼ぶコードを 1 つのモジュールに閉じる](adr/0001-webcontainers.md)
+- packages/node-runtime の ADR: [Node と npm の実行に WebContainers を使い、API を呼ぶコードを 1 つのモジュールに閉じる](adr/webcontainers.md)
 
-- packages/node-runtime の ADR-0002: [実行環境が足すファイルを訪問者の作業ディレクトリの外に置き、preload を NODE_OPTIONS で渡す](adr/0002-runtime-files-outside-workdir.md)
+- packages/node-runtime の ADR: [実行環境が足すファイルを訪問者の作業ディレクトリの外に置き、preload を NODE_OPTIONS で渡す](adr/runtime-files-outside-workdir.md)
 
 - ルートの ADR: [HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない](../../docs/adr/record-http-and-console.md)
 

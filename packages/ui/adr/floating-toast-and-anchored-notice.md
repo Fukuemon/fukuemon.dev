@@ -4,8 +4,8 @@
 見た目は `surface-raised`、`border-border-field`、`rounded-control`、`shadow-raised` にし、閉じるボタンの hover は `surface-raised-subtle` を使う。  
 新規のセマンティックトークンは足さない。
 
-- ADR-0004: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](0004-radius-shadow-and-stitch.md)
-- ADR-0009: [重なる面の上の hover の面に、セマンティックトークン surface-raised-subtle を足す](0009-hover-surface-on-raised.md)
+- ADR: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](radius-shadow-and-stitch.md)
+- ADR: [重なる面の上の hover の面に、セマンティックトークン surface-raised-subtle を足す](hover-surface-on-raised.md)
 
 Toast は、全画面モード（広い幅、狭い縦幅、低い横幅、SQL の記事埋め込み）で各ペイン上端の操作帯より下に重ねて浮かせる。  
 広い幅と低い横幅と SQL の記事埋め込みでは右寄せにし、狭い縦幅では左右に余白を取った全幅にする。  

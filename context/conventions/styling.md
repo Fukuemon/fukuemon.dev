@@ -29,7 +29,7 @@ verified_commit: 35949378
 - コードブロックは Expressive Code が描く `pre` を横スクロールさせる。`.prose .expressive-code pre` に `scroll-fade-end` と `scroll-fade-code`（背景 `code-surface` 用）を付ける。
   - Expressive Code の CSS は層の外にあるため、上書きする規則は `@layer components` の外に置いて `.prose` で詳細度を上げる。
 - Pele の図の色は `@fukuemon/ui/pele.css` が Pele の CSS 変数（`--pele-fg` など）にトークンを割り当てて決める。
-  - apps/web の ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/0003-mermaid-with-pele.md)
+  - apps/web の ADR: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/mermaid-with-pele.md)
 - `@theme static` を書かない。トークンの値は `packages/ui` の `primitive.css` と `semantic.css` が `:root` のカスタムプロパティとして出力する。
 - `packages/ui` のクラスは `@fukuemon/ui/sources.css` の `@source` で Tailwind CSS の走査対象に足す（`node_modules` 配下は走査されないため）。story・文書・テストは外す。
 - 本文は `SiteLayout.astro` の `<main>` に置く。スキップリンクは置かず `<main>` と `<h1>` で WCAG 2.4.1 を満たす。

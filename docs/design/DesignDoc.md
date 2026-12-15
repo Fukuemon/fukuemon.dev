@@ -25,7 +25,7 @@ E2E は、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E
 ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../adr/e2e-per-app.md)
 
 記事は静的なページとして配信し、React は island として局所に使う。  
-apps/web の ADR-0001: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../../apps/web/adr/0001-astro-without-starlight.md)
+apps/web の ADR: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../../apps/web/adr/astro-without-starlight.md)
 
 配信は Cloudflare Workers Static Assets で行い、基盤のリソースを Terraform が、deploy を Wrangler が管理する。  
 ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../adr/terraform-wrangler-boundary.md)
@@ -172,7 +172,7 @@ ADR: [cross-origin isolation のヘッダを、コードの実行環境のパス
 | `docs.fukuemon.dev` | ドキュメントサイトと、`catalog/` のカタログ    | 誰でも。検索エンジンにインデックスさせない |
 
 ドキュメントサイトのビルドの方法と、公開する URL は、次の ADR にある。  
-apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/0001-zensical-with-catalog.md)
+apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
 
 ### URL の構成
 
@@ -209,16 +209,16 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 変えるときは ADR を書く。  
 この 8 点のほかに、将来のための先行投資をしない。
 
-| #   | 不変量                                                                                                                                                                               | 何を可能にするか                                                                  | 根拠                                                                                                                                                           |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `contentId` の不変。[context/domain/content.md](../../context/domain/content.md#prohibitions) の取り決め                                                                             | URL を改名しても関係が切れない。将来の主キーになる                                | [packages/content-model の ADR-0001](../../packages/content-model/adr/0001-content-id.md)                                                                      |
-| 2   | 関連の片方向の辺。[context/domain/content.md](../../context/domain/content.md#invariants) の取り決め                                                                                 | 書き忘れによる不整合が起きない。関係のテーブルへそのまま写せる                    | [packages/content-model の ADR-0002](../../packages/content-model/adr/0002-related-as-one-way-edges.md)                                                        |
-| 3   | 依存規約 1。ページとコンポーネントは `astro:content` を直接参照しない                                                                                                                | ページの実装がデータソースに依存しない                                            | [apps/web の ADR-0002](../../apps/web/adr/0002-content-loader-and-lib-content.md)                                                                              |
-| 4   | 依存規約 2。`@fukuemon/content-model` は Astro に依存しない                                                                                                                          | Astro なしで単体テストできる。別の消費者から再利用できる                          | [packages/content-model の ADR-0003](../../packages/content-model/adr/0003-astro-independence.md)                                                              |
-| 5   | 画面の色、字、余白は、`@fukuemon/ui` のトークンから取る。画面のコードに値を直接書かない。例外は、薄墨の背景の濃さ（16%）と、一覧の本文の後ろの紙の色（ライト 60%、ダーク 42%）である | 配色と版面を、トークンの変更だけで変えられる                                      | [packages/ui の ADR-0002](../../packages/ui/adr/0002-tokens-of-fukuemon-dev.md)、[apps/web の ADR-0009](../../apps/web/adr/0009-ink-background-as-css-mask.md) |
-| 6   | 1 つの Cloudflare のリソースを、Terraform と Wrangler の両方から管理しない                                                                                                           | 二重の管理で差分が互いに打ち消されることがない                                    | [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)                                                                                           |
-| 7   | `fukuemon.dev` の全体には、cross-origin isolation のヘッダを返さない。返すのは、isolation を求める実行環境を埋め込む記事の URL だけにする                                            | 全体に適用すると外部の埋め込みが一律に動かなくなる。影響を局所に閉じる            | [cross-origin-isolation-scope](../adr/cross-origin-isolation-scope.md)                                                                                         |
-| 8   | 種別を増やさない。構成は記事の形式で、分類での絞り込みは URL パラメータで表す                                                                                                        | 一覧と URL が種別の数に応じて増えない。分類の組み合わせをページとして書き出さない | [single-content-type](../adr/single-content-type.md)                                                                                                           |
+| #   | 不変量                                                                                                                                                                               | 何を可能にするか                                                                  | 根拠                                                                                                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `contentId` の不変。[context/domain/content.md](../../context/domain/content.md#prohibitions) の取り決め                                                                             | URL を改名しても関係が切れない。将来の主キーになる                                | [packages/content-model の content-id](../../packages/content-model/adr/content-id.md)                                                                                               |
+| 2   | 関連の片方向の辺。[context/domain/content.md](../../context/domain/content.md#invariants) の取り決め                                                                                 | 書き忘れによる不整合が起きない。関係のテーブルへそのまま写せる                    | [packages/content-model の related-as-one-way-edges](../../packages/content-model/adr/related-as-one-way-edges.md)                                                                   |
+| 3   | 依存規約 1。ページとコンポーネントは `astro:content` を直接参照しない                                                                                                                | ページの実装がデータソースに依存しない                                            | [apps/web の content-loader-and-lib-content](../../apps/web/adr/content-loader-and-lib-content.md)                                                                                   |
+| 4   | 依存規約 2。`@fukuemon/content-model` は Astro に依存しない                                                                                                                          | Astro なしで単体テストできる。別の消費者から再利用できる                          | [packages/content-model の astro-independence](../../packages/content-model/adr/astro-independence.md)                                                                               |
+| 5   | 画面の色、字、余白は、`@fukuemon/ui` のトークンから取る。画面のコードに値を直接書かない。例外は、薄墨の背景の濃さ（16%）と、一覧の本文の後ろの紙の色（ライト 60%、ダーク 42%）である | 配色と版面を、トークンの変更だけで変えられる                                      | [packages/ui の tokens-of-fukuemon-dev](../../packages/ui/adr/tokens-of-fukuemon-dev.md)、[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md) |
+| 6   | 1 つの Cloudflare のリソースを、Terraform と Wrangler の両方から管理しない                                                                                                           | 二重の管理で差分が互いに打ち消されることがない                                    | [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)                                                                                                                 |
+| 7   | `fukuemon.dev` の全体には、cross-origin isolation のヘッダを返さない。返すのは、isolation を求める実行環境を埋め込む記事の URL だけにする                                            | 全体に適用すると外部の埋め込みが一律に動かなくなる。影響を局所に閉じる            | [cross-origin-isolation-scope](../adr/cross-origin-isolation-scope.md)                                                                                                               |
+| 8   | 種別を増やさない。構成は記事の形式で、分類での絞り込みは URL パラメータで表す                                                                                                        | 一覧と URL が種別の数に応じて増えない。分類の組み合わせをページとして書き出さない | [single-content-type](../adr/single-content-type.md)                                                                                                                                 |
 
 ### 判断の優先順位
 
@@ -248,7 +248,7 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 
 位置を動かさない規則の例外の範囲と止める手段は、[サイト（apps/web）の Design Doc の「動きの規則の例外」](../../apps/web/DesignDoc.md#動きの規則の例外) にある。
 
-packages/ui の ADR-0004: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](../../packages/ui/adr/0004-radius-shadow-and-stitch.md)
+packages/ui の ADR: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](../../packages/ui/adr/radius-shadow-and-stitch.md)
 
 動きの長さと付けない所は [デザインシステム（packages/ui）の Design Doc の「動き」](../../packages/ui/DesignDoc.md#動き) にある。  
 動きを付ける操作、動きの時間と緩急のユーティリティ、OS で動きを減らす設定にした訪問者への止め方は [デザインシステムのトークンの文書](../../packages/ui/design/tokens.md#レイアウト区切り重なり動き) にある。
@@ -256,7 +256,7 @@ packages/ui の ADR-0004: [操作できる要素と重なる面の角を 4px で
 ### 配信
 
 deploy と apply の条件は [context/operations/deploy.md](../../context/operations/deploy.md#deployment-conditions) にある。  
-ドキュメントサイトの deploy の条件は、[apps/docs-site の ADR-0001](../../apps/docs-site/adr/0001-zensical-with-catalog.md) にある。
+ドキュメントサイトの deploy の条件は、[apps/docs-site の zensical-with-catalog](../../apps/docs-site/adr/zensical-with-catalog.md) にある。
 
 ### 検証
 

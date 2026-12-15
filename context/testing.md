@@ -71,7 +71,7 @@ verified_commit: a41698a2
 - 明示列挙方式は `content-model`・`playground-project`（100%）と `apps/web`・`sql-runtime`・`go-runtime`（90%）である。列挙し忘れたファイルは検査されない。
 - `src/**/*.ts` の glob で対象を取る package は、`apps/playground`（90%）、`packages/node-runtime`（90%）、`packages/runtime-bridge`（90%）である。対象外は `coverage.exclude` に書く。
 - `packages/content-model` の 3 ファイルに 100% を求める理由は、未解決や両方向の `related`・逆参照・`contentId` 重複の誤りが目視で見抜けないため。
-  - packages/content-model の ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../packages/content-model/adr/0003-astro-independence.md)
+  - packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../packages/content-model/adr/astro-independence.md)
 - Node.js 上で動かない起動ファイルと `apps/playground` の `.tsx` はカバレッジ対象から外し、ロジックを別ファイルへ分けてテストする。
   - 対象外は `sql-runtime`・`go-runtime` の `src/worker/{index,worker}.ts` である。`node-runtime` の `src/webcontainer/index.ts`・`src/index.ts`、`runtime-bridge` の `src/relay/main.ts` も外す。
 - `packages/go-runtime` の `test` は Vitest の後に `go test` を実行するため `mise.toml` の Go が要る。`packages/sql-runtime` は CI で PGlite 初期化に時間が掛かるため `vitest.config.ts` のタイムアウトを 20 秒に設定している。

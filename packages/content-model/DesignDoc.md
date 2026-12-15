@@ -17,7 +17,7 @@ Content Model は、記事を同じ一覧に載せ、シリーズにまとめ、
 全体の構成は [Design Doc](../../docs/design/DesignDoc.md#components) にある。
 
 パッケージを `apps/web` から分けるのは、Astro を起動せずに単体テストでき、データソースを差し替えても使い続けられるようにするためである。  
-ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](adr/0003-astro-independence.md)
+ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](adr/astro-independence.md)
 
 ## Scope
 
@@ -81,7 +81,7 @@ flowchart TD
 
 - `contentId` は発行した後に変えない。ファイルを改名すると URL は変わり、`contentId` は変わらない。不変条件は [context/domain/content.md](../../context/domain/content.md) にある。
 - 記事の関係は片方向だけを書き、逆方向はグラフが導く。
-  - ADR-0003: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](adr/0003-astro-independence.md)
+  - ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](adr/astro-independence.md)
 - 記事の集まりを読む関数を足すときは、グラフを組む関数を通す。通さないと、そのページだけを書き出すビルドでグラフのチェックが抜ける。
 - 解決できない参照は、警告でなく失敗にする。静的なサイトでは「関連が表示されない」形で、目視で気づけずに誤るためである。
 - グラフから下書きを除かない。下書きを指す `related` が、解決できない参照として扱われるためである。
