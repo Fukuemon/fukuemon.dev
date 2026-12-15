@@ -40,14 +40,14 @@ status: draft
 
 ペインごとに、動く環境、origin、保存先は次のとおり。
 
-| ペイン        | 動く環境                                                                                        | origin                                                                             | 保存先                                                                |
-| ------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| エディタ      | ページ                                                                                          | `play.fukuemon.dev`                                                                | WebContainers の fs。保存の操作で、IndexedDB の訪問者のファイルに書く |
-| Node と React | WebContainers                                                                                   | `webcontainer-api.io` のサブドメイン                                               | WebContainers の fs                                                   |
-| Go            | ビルドはページのコンパイラの Web Worker、実行は sandbox の iframe の中のプログラムの Web Worker | ビルドは `play.fukuemon.dev`、実行は `go-sandbox.fukuemon.dev` の opaque な origin | メモリだけ。保存のたびにビルドし直す                                  |
-| SQL           | ページの Web Worker の PGlite。Go と Node のコードと共有する                                    | `play.fukuemon.dev`                                                                | IndexedDB の PGlite の DB                                             |
-| ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                  |
-| シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                        |
+| ペイン        | 動く環境                                                                                        | origin                                                                             | 保存先                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| エディタ      | ページ                                                                                          | `play.fukuemon.dev`                                                                | WebContainers の fs。ファイルを変えると自動で IndexedDB の訪問者のファイルに書く |
+| Node と React | WebContainers                                                                                   | `webcontainer-api.io` のサブドメイン                                               | WebContainers の fs                                                              |
+| Go            | ビルドはページのコンパイラの Web Worker、実行は sandbox の iframe の中のプログラムの Web Worker | ビルドは `play.fukuemon.dev`、実行は `go-sandbox.fukuemon.dev` の opaque な origin | メモリだけ。ファイルを変えるたびに自動でビルドし直す                             |
+| SQL           | ページの Web Worker の PGlite。Go と Node のコードと共有する                                    | `play.fukuemon.dev`                                                                | IndexedDB の PGlite の DB                                                        |
+| ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                             |
+| シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                                   |
 
 - Node と npm の実行は WebContainers で行う（[packages/node-runtime の ADR-0001](../../../../packages/node-runtime/adr/0001-webcontainers.md)）。
 - SQL は PGlite で動かす（[ADR-0020](../../../adr/0020-shared-pglite.md)）。
@@ -141,7 +141,7 @@ sequenceDiagram
     WC-->>P: server-ready
     P-->>V: 最初のプレビュー
   end
-  V->>P: Go を実行するか、Go のファイルを保存する
+  V->>P: Go を実行するか、Go のファイルを変える
   opt 初めて Go を動かす
     P->>C: init（コンパイラ、リンカ、標準ライブラリの束）
   end
@@ -167,6 +167,7 @@ sequenceDiagram
 
 - ページを開いたときに Node の実行環境を起動すること、起動のコマンド、起動し直す形は、[apps/playground の ADR-0006](../../../../apps/playground/adr/0006-node-runtime-boot.md) と [apps/playground の ADR-0014](../../../../apps/playground/adr/0014-restart-with-current-files.md) が決めている。
 - `node_modules` は保存しないので、再訪のたびに npm install を実行する（[apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)）。
+- Node の実行環境を起動できないときは、初期ファイルを読み取り専用で表示する。動かせない理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）は、端末、プレビュー、コンソール、ネットワーク、SQL、ER 図の各ペインに表示する（[apps/playground の ADR-0007](../../../../apps/playground/adr/0007-unrestricted-shell.md)、[画面仕様書](../../../screens/playground/playground-code.md)）。
 
 ### 状態の置き場
 
@@ -174,7 +175,7 @@ sequenceDiagram
 
 | 状態                     | 置き場                                           | 書く処理                                                                                                                                                                                                                       | ADR                                                                                         |
 | ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| 訪問者のファイル         | 埋め込みの ID ごとの DB                          | 保存の操作                                                                                                                                                                                                                     | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)   |
+| 訪問者のファイル         | 埋め込みの ID ごとの DB                          | ファイルを変えたときの自動保存（保存ボタンは置かない）                                                                                                                                                                         | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)   |
 | DB                       | 埋め込みの ID ごとの PGlite の `idb://` の DB    | SQL のペイン、Go の `database/sql`、Node の `pg`。SQL のペインの操作で DB だけを、ページのヘッダの「初期の状態に戻す」でファイルと一緒に、初期の状態に戻す                                                                     | [ADR-0020](../../../adr/0020-shared-pglite.md)                                              |
 | VM の持続ディスク        | unkernel のデータディスク                        | ゲストの書き込み。シェルのペインのボタンで消す                                                                                                                                                                                 | [ADR-0023](../../../adr/0023-shell-pane-with-unkernel.md)                                   |
 | 読み込み直しを見分ける印 | タブごとの sessionStorage の、保存のキーごとの値 | Node の実行環境を起動する画面が、iOS と iPadOS のときだけ、動いている間に置き、`pagehide` で消して `pageshow` で置き直す。開いたときに残っていれば読み込み直しの知らせを出し、読んだ後すぐにこのページの印を同じキーに置き直す | [apps/playground の ADR-0015](../../../../apps/playground/adr/0015-memory-reload-notice.md) |
@@ -213,6 +214,7 @@ sequenceDiagram
 | 画面の構成、URL                                               | [apps/playground の ADR-0002](../../../../apps/playground/adr/0002-code-screen-and-runtimes.md)                                                     |
 | 実行環境のインターフェースと、実行環境の間のつなぎ            | [ADR-0018](../../../adr/0018-runtime-packages-and-bridge.md)                                                                                        |
 | SQL の実行環境                                                | [ADR-0020](../../../adr/0020-shared-pglite.md)                                                                                                      |
+| Node の実行環境で動かせるかの判定とシェルの利用               | [apps/playground の ADR-0007](../../../../apps/playground/adr/0007-unrestricted-shell.md)                                                           |
 | 訪問者のファイルの保存                                        | [apps/playground の ADR-0008](../../../../apps/playground/adr/0008-save-visitor-files.md)                                                           |
 | iOS と iPadOS の、タブが落とされた後の読み込み直しの知らせ    | [apps/playground の ADR-0015](../../../../apps/playground/adr/0015-memory-reload-notice.md)                                                         |
 | Go のビルドと、動かすコードの隔離                             | [packages/go-runtime の ADR-0001](../../../../packages/go-runtime/adr/0001-go-compiler-wasm.md)、[ADR-0022](../../../adr/0022-go-sandbox-origin.md) |
