@@ -52,6 +52,13 @@ jobs:
       # terraform は pnpm の外にあるため check とは別に回す
       - run: pnpm run infra:check
 
+      # PR のコミットメッセージ形式を確認する（commitlint.config.mjs）
+      - name: commitlint
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm exec commitlint --from "origin/$BASE_REF" --to HEAD
+
       # packages/ui のテストは、Vitest のブラウザのモードで chromium を使う
       - run: pnpm --filter @fukuemon/ui exec playwright install --with-deps chromium
 
@@ -66,3 +73,74 @@ jobs:
           path: apps/web/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # review-by-viewpoints の規定どおり、ジョブ名を check-weakened-verification に固定する
+  check-weakened-verification:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      # agent-harness は private なので、GitHub App のトークンで取得する
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        id: app
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agent-harness
+
+      - run: apm install --frozen
+        env:
+          GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
+
+      - name: 検証を弱める変更をチェックする
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: >-
+          node .claude/skills/review-by-viewpoints/scripts/check-weakened-verification.mts
+          --base "refs/remotes/origin/$BASE_REF"
+          --test '**/*.test.*'
+          --test '**/*.e2e.*'
+          --config 'oxlint.config.ts'
+          --config '**/oxlint.e2e.json'
+          --config '**/tsconfig.json'
+          --config 'packages/config/tsconfig/*.json'
+          --config 'commitlint.config.mjs'
+          --config '.textlintrc.json'
+          --config '.textlintrc.screens.json'
+          --config 'prh.yml'
+
+  check-comment-openings:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      # agent-harness は private なので、GitHub App のトークンで取得する
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        id: app
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agent-harness
+
+      - run: apm install --frozen
+        env:
+          GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
+
+      - name: コメントの書き出しをチェックする
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: >-
+          node .claude/skills/write-comments/scripts/check-comment-openings.mts
+          --base "refs/remotes/origin/$BASE_REF"
