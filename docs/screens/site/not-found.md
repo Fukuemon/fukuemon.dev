@@ -24,7 +24,13 @@ viewports: [desktop, mobile]
 
 === "初期表示"
 
-    未撮影
+    === "desktop"
+
+        ![初期表示（desktop）](../_snapshots/not-found/initial.desktop.png)
+
+    === "mobile"
+
+        ![初期表示（mobile）](../_snapshots/not-found/initial.mobile.png)
 
 <!-- screens:snapshots:end -->
 
@@ -77,3 +83,4 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、トップページへ移動する。
+  - 遷移: `top-garden`

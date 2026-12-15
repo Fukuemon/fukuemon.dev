@@ -26,19 +26,43 @@ viewports: [desktop, mobile]
 
 === "立体の庭表示"
 
-    未撮影
+    === "desktop"
+
+        ![立体の庭表示（desktop）](../_snapshots/top-garden/garden.desktop.png)
+
+    === "mobile"
+
+        ![立体の庭表示（mobile）](../_snapshots/top-garden/garden.mobile.png)
 
 === "初回イントロ表示"
 
-    未撮影
+    === "desktop"
+
+        ![初回イントロ表示（desktop）](../_snapshots/top-garden/intro.desktop.png)
+
+    === "mobile"
+
+        ![初回イントロ表示（mobile）](../_snapshots/top-garden/intro.mobile.png)
 
 === "通常ページ表示"
 
-    未撮影
+    === "desktop"
+
+        ![通常ページ表示（desktop）](../_snapshots/top-garden/plain.desktop.png)
+
+    === "mobile"
+
+        ![通常ページ表示（mobile）](../_snapshots/top-garden/plain.mobile.png)
 
 === "モバイルメニュー展開"
 
-    未撮影
+    === "desktop"
+
+        未撮影
+
+    === "mobile"
+
+        ![モバイルメニュー展開（mobile）](../_snapshots/top-garden/mobile-menu.mobile.png)
 
 <!-- screens:snapshots:end -->
 
@@ -122,6 +146,7 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、記事一覧（`/articles`）を開く。
+  - 遷移: `article-list`
 
 ### ヘッダーナビ「プレイグラウンド」
 
@@ -170,6 +195,7 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、記事一覧（`/articles`）を開く。
+  - 遷移: `article-list`
 
 ### モバイルメニュー「プレイグラウンド」
 

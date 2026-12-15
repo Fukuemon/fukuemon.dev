@@ -57,7 +57,7 @@
 - [基盤](../infra/DesignDoc.md) — Cloudflare の基盤を Terraform で持つ単位の目的、範囲、bootstrap と本体の分け方、deploy と apply の流れ、state backend の制約
 - [共有の設定（packages/config）](../packages/config/DesignDoc.md) — workspace の package が extends する tsconfig を 1 か所に置くパッケージの目的、範囲、使う側との関係、制約
 - [Content Model](../packages/content-model/DesignDoc.md) — 記事とシリーズの schema、安定した識別子 contentId、シリーズの構造のチェック、相互参照のグラフ、ContentRef を持つパッケージの目的、範囲、構成、制約
-- [E2E の共有の層（packages/e2e）](../packages/e2e/DesignDoc.md) — アプリの E2E が共有する Playwright の設定の関数、字幕の関数、E2E の lint の規則を持つパッケージの目的、範囲、使う側との関係、制約
+- [E2E の共有の層（packages/e2e）](../packages/e2e/DesignDoc.md) — アプリの E2E が共有する Playwright の設定、字幕、E2E の lint の規則、画面仕様の撮影のヘルパーを持つパッケージの目的、範囲、使う側との関係、制約
 - [Go の実行環境](../packages/go-runtime/DesignDoc.md) — 訪問者の Go のコードを WASM で Web Worker の中で実行し、テストする GoRunner と、WASM のビルドと配信の目的、範囲、構成、制約（draft）
 - [Node の実行環境](../packages/node-runtime/DesignDoc.md) — WebContainers で訪問者の Node と npm を動かし、ファイル、プロセス、ポート、HTTP とコンソールの記録を store と関数で公開するパッケージの目的、範囲、構成、制約（draft）
 - [プレイグラウンドのプロジェクト](../packages/playground-project/DesignDoc.md) — 記事に埋め込むプロジェクトの JSON と playground.json の型と schema、埋め込みの ID、ファイルのパスの規則を持つパッケージの目的、範囲、構成、制約（draft）

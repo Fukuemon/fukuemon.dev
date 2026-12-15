@@ -24,7 +24,13 @@ viewports: [desktop, mobile]
 
 === "初期表示"
 
-    未撮影
+    === "desktop"
+
+        ![初期表示（desktop）](../_snapshots/series-detail/initial.desktop.png)
+
+    === "mobile"
+
+        ![初期表示（mobile）](../_snapshots/series-detail/initial.mobile.png)
 
 <!-- screens:snapshots:end -->
 

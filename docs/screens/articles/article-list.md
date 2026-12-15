@@ -26,7 +26,13 @@ viewports: [desktop, mobile]
 
 === "初期表示"
 
-    未撮影
+    === "desktop"
+
+        ![初期表示（desktop）](../_snapshots/article-list/initial.desktop.png)
+
+    === "mobile"
+
+        ![初期表示（mobile）](../_snapshots/article-list/initial.mobile.png)
 
 === "空表示"
 

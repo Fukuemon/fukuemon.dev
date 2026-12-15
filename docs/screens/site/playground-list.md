@@ -24,11 +24,23 @@ viewports: [desktop, mobile]
 
 === "初期表示"
 
-    未撮影
+    === "desktop"
+
+        ![初期表示（desktop）](../_snapshots/playground-list/initial.desktop.png)
+
+    === "mobile"
+
+        ![初期表示（mobile）](../_snapshots/playground-list/initial.mobile.png)
 
 === "モバイルメニュー展開"
 
-    未撮影
+    === "desktop"
+
+        未撮影
+
+    === "mobile"
+
+        ![モバイルメニュー展開（mobile）](../_snapshots/playground-list/mobile-menu.mobile.png)
 
 <!-- screens:snapshots:end -->
 
@@ -89,6 +101,7 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、記事一覧（`/articles`）を開く。
+  - 遷移: `article-list`
 
 ### ヘッダーナビ「プレイグラウンド」
 
@@ -140,6 +153,7 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、記事一覧（`/articles`）を開く。
+  - 遷移: `article-list`
 
 ### モバイルメニュー「プレイグラウンド」
 
@@ -186,3 +200,4 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、`project` クエリを付けず `runtimes` と `sample` クエリを付けた URL でプレイグラウンドのコード実行画面を同じタブで開く。
+  - 遷移: `playground-code`

@@ -7,11 +7,13 @@ governs:
   - agent-harness.json
   - apps/web/e2e/playwright.config.ts
   - apps/web/e2e/playwright.capture.config.ts
+  - apps/web/e2e/playwright.screens.config.ts
   - apps/web/e2e/oxlint.e2e.json
   - apps/web/package.json
   - packages/e2e/oxlint.e2e.json
   - packages/e2e/config.ts
   - .github/workflows/e2e.yml
+  - .github/workflows/docs.yml
 verified_commit: a41698a2
 ---
 
@@ -32,12 +34,21 @@ E2E は Playwright（`@playwright/test`）で書く。
 
 ## Test IDs
 
-- 記事一覧リンクは `article-link`、記事見出しは `article-title` である。付与先は `ArticleRow.astro` と `articles/[...slug].astro` で、`@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
-- プレイグラウンド一覧のサンプルカードリンクは `playground-tool-link`（`apps/web/src/pages/playground/index.astro`）とし、題・説明・技術名はリンク文字で確認する。
-- ヘッダーのリンクは `SITE_NAV` から並べるため testid を付けず `selectors/site-header.ts` の関数で指す。幅 48rem 未満のメニューボタンは `site-menu-button`（`apps/web/src/components/SiteHeader.astro`）である。
+- testid は `<画面 ID>-<領域>-<役割>` の形にそろえる。画面ごとの一覧は画面仕様書（`docs/screens/<機能>/<画面 ID>.md`）の `## 構成要素` の表が正で、付け方は [画面仕様書の規約](../../docs/screens/rules.md#要素-id-の付け方) にある。
+- 画面をまたぐ部品は画面 ID を前に付けない。薄墨の背景は `ink-background` である。
+  - ヘッダーは `site-header`・`site-header-logo`・`site-header-menu` で、リンクは `site-header-nav-<id>`・`site-header-drawer-<id>` である。
+  - 付与先は `apps/web/src/components/SiteHeader.astro` である。
+  - ヘッダーの「記事」と「プレイグラウンド」は、リンクの役割と表示名も確認するため `selectors/site-header.ts` の関数で指す。
+- 記事の行は `ArticleRow.astro` が受け取った画面 ID から testid を作り、記事一覧とシリーズの詳細が同じ部品を使う。
+  - 行は `<画面 ID>-row-<contentId>`、題のリンクは `<画面 ID>-open-<contentId>`、シリーズは `<画面 ID>-series-<contentId>` である。
+  - `@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
+- 記事本文の実行環境の埋め込みは、`rehype-playground.ts`（`apps/web/src/lib/playground/`）が付ける。
+  - 枠は `article-detail-embed-<name>`、起動のボタンは `article-detail-playground-open-<name>` である。
 - 表示設定の testid は `apps/web/src/features/top-garden/` の `SiteSettingsButton.tsx` と `SiteSettingsPopover.astro` に付ける。
-  - 歯車ボタンは `site-settings-open`、設定面は `site-settings`、スイッチとボタンは `setting-motion`・`setting-garden`・`intro-again` である。
-  - 季節と時間帯の帯は `setting-season` と `setting-time`、帯内のボタンは `setting-season-<値>` と `setting-time-<値>`（`auto` または季節・時間帯の区分）である。
+  - 開くボタンは `top-garden-settings-open`、設定面は `site-settings-dialog` である。
+  - スイッチとボタンは `site-settings-dialog-motion`・`site-settings-dialog-garden`・`site-settings-dialog-intro-again` である。
+  - 季節と時間帯の帯は `site-settings-dialog-season` と `site-settings-dialog-time` である。
+  - 帯内のボタンは `site-settings-dialog-season-<値>` と `site-settings-dialog-time-<値>`（`auto` または季節・時間帯の区分）である。
   - 開く前に設定を保存した状態にするときは `tests/widgets/actions/preset-settings.ts` の `presetSettings` を使う。
 - トップの庭の testid は [トップの庭の E2E](e2e-garden.md#庭の-test-ids) にある。
 - testid を付けられない要素（Markdown 変換が作る表・図・コードブロックや、複数要素の集合、OGP メタなど）は `apps/web/e2e/tests/selectors/` にまとめる。
@@ -79,6 +90,11 @@ pnpm --filter @fukuemon/web e2e
   pnpm --filter @fukuemon/web capture
   node .agents/skills/capture-evidence/scripts/collect.mts apps/web/e2e/tests/evidence/.playwright/改修後.json apps/web/e2e/tests/evidence
   ```
+
+- 画面仕様のスナップショットは `apps/web/e2e/playwright.screens.config.ts` と `apps/web/e2e/screens/web-screens.capture.ts` で撮る。
+  - 撮る状態と、状態ごとに出ない構成要素は spec の `TARGETS` に並べる。仕様書に状態を足したときは、ここにも足す。
+  - `pnpm run capture:screens` がサイトをビルドして撮り、画面仕様書の `## 画面` を生成し直す。撮った PNG と生成し直した仕様書を一緒にコミットする。
+  - CI は撮り直さず、`.github/workflows/docs.yml` が `check:screens:snapshots` と `check:screens` で整合だけを見る。
 
 ## Test Data and Login
 

@@ -28,15 +28,33 @@ viewports: [desktop, mobile]
 
 === "初期表示"
 
-    未撮影
+    === "desktop"
+
+        ![初期表示（desktop）](../_snapshots/article-detail/initial.desktop.png)
+
+    === "mobile"
+
+        ![初期表示（mobile）](../_snapshots/article-detail/initial.mobile.png)
 
 === "埋め込み待機"
 
-    未撮影
+    === "desktop"
+
+        ![埋め込み待機（desktop）](../_snapshots/article-detail/embed-ready.desktop.png)
+
+    === "mobile"
+
+        ![埋め込み待機（mobile）](../_snapshots/article-detail/embed-ready.mobile.png)
 
 === "埋め込み起動後"
 
-    未撮影
+    === "desktop"
+
+        ![埋め込み起動後（desktop）](../_snapshots/article-detail/embed-opened.desktop.png)
+
+    === "mobile"
+
+        ![埋め込み起動後（mobile）](../_snapshots/article-detail/embed-opened.mobile.png)
 
 === "単発記事"
 

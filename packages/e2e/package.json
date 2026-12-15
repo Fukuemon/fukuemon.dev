@@ -6,11 +6,15 @@
   "exports": {
     "./caption": "./tests/fixtures/caption.ts",
     "./config": "./config.ts",
-    "./lint/oxlint-plugin.mjs": "./lint/oxlint-plugin.mjs"
+    "./lint/oxlint-plugin.mjs": "./lint/oxlint-plugin.mjs",
+    "./screens": "./screens/capture-screen-snapshots.ts",
+    "./screens/stories": "./screens/capture-stories.ts"
   },
   "scripts": {
     "lint": "oxlint -c oxlint.e2e.json",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test screens/*.test.ts",
+    "test:cov": "node --test --experimental-test-coverage screens/*.test.ts"
   },
   "devDependencies": {
     "@fukuemon/config": "workspace:*",

@@ -15,11 +15,12 @@ E2E 全体の規約、lint、一般コマンドは [E2E のテスト](e2e.md) �
 
 ## 庭の Test IDs
 
-- 庭の舞台は `garden-stage`、庭内の移動帯は `garden-nav`、ヘッダーは `site-header`、トップのフッターは `top-footer` である。
-- 3 つの文へ移るボタンは `garden-station-0`〜`garden-station-2`、イントロの「スキップ」は `garden-skip`、読み上げ通知は `garden-live` である。
-- 文のセクションは `garden-card-profile`・`garden-card-career`・`garden-card-portfolio`、プロフィール見出しは `garden-title` である。
-- 活動のリンクは `profile-activity-link` である。団体名と URL は `apps/web/e2e/tests/fixtures/profile.ts` に置き、リンク先リクエストには同じファイルの `stubActivityPages` が空ページを返す。
-- 庭を描く canvas は `garden-canvas`（舞う物・テーマ変更・幅変更の E2E が画素取得に使う）、薄墨の背景は `ink-background` である。
+- 庭の testid の一覧は画面仕様書 [top-garden](../../docs/screens/site/top-garden.md) の `## 構成要素` の表が正である。
+- 庭の舞台は `top-garden-stage`、庭内の移動帯は `top-garden-stations`、ヘッダーは `site-header`、トップのフッターは `top-garden-footer` である。
+- 3 つの文へ移るボタンは `top-garden-station-0`〜`top-garden-station-2`、イントロの「スキップ」は `top-garden-skip`、読み上げ通知は `top-garden-live` である。
+- 文のセクションは `top-garden-profile`・`top-garden-career`・`top-garden-portfolio`、プロフィール見出しは `top-garden-title` である。
+- 活動のリンクは `top-garden-activity-<index>` である。団体名と URL は `apps/web/e2e/tests/fixtures/profile.ts` に置き、リンク先リクエストには同じファイルの `stubActivityPages` が空ページを返す。
+- 庭を描く canvas は `top-garden-scene`（舞う物・テーマ変更・幅変更の E2E が画素取得に使う）、薄墨の背景は `ink-background` である。
 - testid の付与先は次のファイルである。
   - `apps/web/src/features/top-garden/Profile.astro`
   - `apps/web/src/features/top-garden/scene/GardenStage.astro`
