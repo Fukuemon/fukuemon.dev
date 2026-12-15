@@ -28,6 +28,7 @@ export default defineConfig({
         "src/features/garden-scene/scene-colors.ts",
         "src/features/garden-scene/garden-input.ts",
         "src/features/garden-scene/garden-camera.ts",
+        "src/features/profile/activities.ts",
         "src/domain/season.ts",
         "src/shared/sign/sign.ts",
         "src/features/garden-stage/stage.ts",

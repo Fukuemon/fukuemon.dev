@@ -1,0 +1,54 @@
+---
+// 1 つ目の和紙。肩書き、活動のリンク、好み、外部のサービスへのリンクを置く
+import { likes, links, roles } from "../../data/profile";
+import { numberActivities } from "./activities";
+import avatar from "./avatar.webp";
+import { HEADING, SECTION } from "./paper-classes";
+---
+
+<section class={SECTION} data-garden-card data-testid="top-garden-profile" aria-labelledby="profile">
+  <h1 id="profile" data-testid="top-garden-title" tabindex="-1" class:list={[HEADING, "text-heading-lg"]}>プロフィール</h1>
+  <div class="flex items-start gap-4">
+    <img src={avatar.src} alt="Fukuemon のアイコン" width="64" height="64" class="size-16 flex-none rounded-full" />
+    <div class="min-w-0">
+      <ul class="mb-4 space-y-1 text-text-secondary [html.stage-on_&]:text-inherit">
+        {
+          numberActivities(roles).map(({ text, href, activityIndex }) =>
+            href ? (
+              <li>
+                <a
+                  class="inline-flex min-h-11 items-center text-link-external focus-visible:focus-ring [html.stage-on_&]:-my-2 [html.stage-on_&]:min-h-15 [html.stage-on_&]:text-inherit"
+                  href={href}
+                  data-testid={`top-garden-activity-${activityIndex}`}
+                >
+                  <span class="link-rule link-rule-below-underline underline underline-offset-4">{text}</span>
+                </a>
+              </li>
+            ) : (
+              <li>{text}</li>
+            ),
+          )
+        }
+      </ul>
+      <p>好み：{likes.join("、")}</p>
+    </div>
+  </div>
+  {/* -ms-2.5 は、押せる範囲の中央に置いた 24px のアイコンの左端を、文の左端に揃える量である。ふつうのページは (44 - 24) / 2、庭は (60 - 24) / 2 - 8 で、どちらも 10px になる。庭は、和紙に縮んで映っても幅 320px の画面で 44px 以上で映るよう、押せる範囲を 60px にし、並びの中で占める大きさを -8px の margin で 44px に戻す */}
+  <div class="-ms-2.5 mt-4 flex gap-2 [html.stage-on_&]:gap-4">
+    {
+      // 記事の本文の外部のリンクと同じく同じタブで開くので、target を付けず、新しいタブで開く packages/ui の Link の外部の変種を使わない
+      links.map(({ id, label, href, path }) => (
+        <a
+          class="inline-flex min-h-11 min-w-11 items-center justify-center text-text focus-visible:focus-ring [html.stage-on_&]:-m-2 [html.stage-on_&]:min-h-15 [html.stage-on_&]:min-w-15 [html.stage-on_&]:text-inherit"
+          href={href}
+          aria-label={label}
+          data-testid={`top-garden-social-${id}`}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d={path} />
+          </svg>
+        </a>
+      ))
+    }
+  </div>
+</section>
