@@ -64,7 +64,8 @@ pnpm run build:screens
 
 - `check:screens` は `check-screens.mts` を実行する。対象の画面仕様書だけを点検するときは、ファイルまたはディレクトリを渡す。
 - `check:screens:snapshots` は `generate-screen-snapshots.mts --check` を実行する。
-- `build:screens` は `build-screen-spec.mts --no-open` を実行し、3 ペイン HTML ビューアーと `flow.md` を出力する。出力先を指定するときは `--out <出力ディレクトリ>` を渡す。
+- `build:screens` は `build-screen-spec.mts --no-open` を実行し、3 ペイン HTML ビューアーと `flow.md` を出力する。
+  - 出力先を指定するときは、`--` を付けず `pnpm run build:screens --out <出力ディレクトリ>` の形で渡す。pnpm は `--` を取り除かず渡すため、`--` を挟むとエラーになる。
 - スクリプトの本体は `.agents/skills/write-screen-spec/scripts/` にある。
 - 規約とテンプレートの差分は、`node .agents/skills/write-screen-spec/scripts/copy-screen-templates.mts --diff` で確認する。
 
