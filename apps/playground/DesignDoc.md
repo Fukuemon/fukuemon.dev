@@ -70,7 +70,6 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
 `features/` の層と `shared/store/` は未実装であり、2 つの機能の画面、セッション、保存の制御と `createStore` は `code/` にある。  
-`shared/store/` は #511 と #485 で移す。  
 `app/main.tsx` は `code/CodePage.tsx` を描画する。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
