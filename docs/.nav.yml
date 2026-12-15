@@ -32,4 +32,5 @@ nav:
       - カタログ: /catalog/
   - 画面仕様書: screens
   - ADR: adr
+  - 検証: verification
   - "*"
