@@ -116,6 +116,8 @@ function Playground({
               files={openFiles}
               onSelect={setFileId}
               selectedId={fileId}
+              bodyTestId="playground-code-editor"
+              tabsTestId="playground-code-file-tabs"
               status={
                 <>
                   <span>JavaScript</span>
@@ -143,6 +145,12 @@ function Playground({
             onOpenTab={() => {}}
             onReload={() => {}}
             openTabDescription="このブラウザの別のタブでだけ開けます"
+            testIds={{
+              reload: "playground-code-reload",
+              url: "playground-code-url",
+              openTab: "playground-code-open-tab",
+              frame: "playground-code-preview",
+            }}
             url="localhost:3000/"
           >
             <DummyPreview />
@@ -156,7 +164,13 @@ function Playground({
           <HttpExchangeDetail actors={ACTORS} exchange={exchange} />
           {/* コンソールの高さ（h-80）は仮の値で、画面の設計で決め直す */}
           <div className="flex h-80 shrink-0 flex-col">
-            <ConsoleEntryList entries={consoleEntries} />
+            <ConsoleEntryList
+              entries={consoleEntries}
+              testIds={{
+                levels: "playground-code-console-levels",
+                body: "playground-code-console",
+              }}
+            />
           </div>
         </div>
       </main>
@@ -166,11 +180,13 @@ function Playground({
 
 export const Default: Story = {
   name: "コードを動かす画面",
+  parameters: { screens: { screenId: "playground-code", stateId: "ready" } },
   render: () => <Playground consoleEntries={ENTRIES} exchanges={EXCHANGES} />,
 };
 
 export const LongData: Story = {
   name: "長い URL とヘッダ",
+  parameters: { screens: { screenId: "playground-code", stateId: "ready" } },
   render: () => (
     <Playground
       consoleEntries={[...ENTRIES, LONG_ENTRY]}

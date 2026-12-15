@@ -15,6 +15,8 @@
     // 画面仕様書のパッケージ screens から写した規約とテンプレート。整形すると、パッケージの更新の差分を読めない
     "docs/screens/_template/",
     "docs/screens/rules.md",
+    "packages/ui/.storybook/screens-panel/",
+    "packages/ui/.storybook/playwright/",
     // 撮影のヘルパーが書き出すスナップショットの座標。整形すると、撮り直したときに差分が出る
     "docs/screens/_snapshots/",
     // ドキュメントサイトのパッケージ docs-site から写したスクリプト。整形すると、パッケージの更新の差分を読めない

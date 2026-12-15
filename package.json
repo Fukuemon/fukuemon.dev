@@ -107,6 +107,16 @@
         ]
       }
     },
+    "ignoreIssues": {
+      "packages/ui/.storybook/screens-panel/*": [
+        "exports",
+        "types"
+      ],
+      "packages/ui/.storybook/playwright/*": [
+        "exports",
+        "types"
+      ]
+    },
     "ignoreBinaries": [
       "terraform",
       "similarity-ts",

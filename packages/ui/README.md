@@ -12,6 +12,21 @@ Storybook は、リポジトリのルートで次を実行して、`http://local
 pnpm --filter @fukuemon/ui storybook
 ```
 
+起動の前に、`screens-panel` の script が画面仕様書から仕様パネルの `panel.json` と画像を `packages/ui/.screens-panel/` に書く。
+生成のスクリプトは apm の配置先にあるので、先に `apm install --frozen` を実行しておく。
+
+### 仕様パネル
+
+画面の Story では、アドオンの「画面仕様」のパネルに、押した要素の構成要素の行、同じ状態の画像、条件、操作を出す。
+Story の `parameters.screens` の `screenId` と `stateId` が、`docs/screens/` の画面仕様書の `id` と状態に当たる。
+
+1. 画面の Story を開き、仕様パネルの「選択」を押す。
+2. 試作の要素を押すと、仕様パネルがその要素の構成要素の行を出す。行の一覧から選んでもよい。
+
+`storybook` は `--panel local` で書くので、振る舞いの文を編集し、画面仕様書の Markdown に保存できる。
+`build-storybook` は `--panel shared` で書くので、公開するカタログの仕様パネルは閲覧だけにする。
+編集と保存の手順は、スキル write-screen-spec の `references/spec-panel.md` にある。
+
 ## Tests and Checks
 
 トークンとコンポーネントを直したら、リポジトリのルートで次を実行する。

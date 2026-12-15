@@ -64,6 +64,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - knip の `ignoreDependencies`（textlint 規則群）: `.textlintrc.json` が名前で読み込み import されないため。
 - knip の `ignore`: 次の 4 パスを外す。
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。
+- knip の `ignoreIssues`: `packages/ui/.storybook/screens-panel/` と `packages/ui/.storybook/playwright/` の未使用の export と型を外す。
+  - `write-screen-spec` から写した仕様パネルのファイルで、配布元のテストと撮影のヘルパーのための export を残すため。
+  - 写した 7 ファイルのうち 3 ファイルは配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`preview.ts` は `Decorator` の型を `@storybook/react-vite` から読む。
 - Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の 4 系統を外す。
   - apm 配置ファイル: 次回 `apm install` で差分が出る。
   - トークン生成物（`tokens.gen.*` と `docs/stylesheets/tokens.gen.css`）: 生成の `--check` と食い違う。

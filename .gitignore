@@ -90,6 +90,8 @@ apm_modules/
 /.claude/skills/publish-docs-site/
 packages/go-runtime/wasm/
 apps/web/e2e/tests/evidence/
+# packages/ui の screens-panel の script が書く、Storybook の仕様パネルの panel.json と画像
+packages/ui/.screens-panel/
 
 # scripts/measure-top-lighthouse.mjs の結果
 lighthouse-results/

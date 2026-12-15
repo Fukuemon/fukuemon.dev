@@ -45,14 +45,20 @@ const ARTICLES = [
 // 挿絵は記事の一覧の冒頭にだけ置き、記事の本文には置かない
 export const List: Story = {
   name: "記事の一覧",
+  parameters: { screens: { screenId: "article-list", stateId: "initial" } },
   render: () => (
     <div className="min-h-screen bg-surface text-text">
       <SiteHeader />
       <main className="px-6 py-8">
         <div className="mx-auto flex max-w-page flex-col gap-4">
-          <h1 className="font-heading text-heading-lg font-semibold">記事</h1>
+          <h1
+            className="font-heading text-heading-lg font-semibold"
+            data-testid="article-list-heading"
+          >
+            記事
+          </h1>
           <ArtBand layout="band" motif="seigaiha" />
-          <ul className="flex flex-col">
+          <ul className="flex flex-col" data-testid="article-list-results">
             {ARTICLES.map((article) => (
               <li
                 className="flex items-baseline justify-between gap-4 border-b border-border py-3"
@@ -127,6 +133,7 @@ function Section({ item }: { item: TableOfContentsItem }) {
 
 export const Article: Story = {
   name: "記事",
+  parameters: { screens: { screenId: "article-detail", stateId: "initial" } },
   render: () => (
     <div className="min-h-screen bg-surface text-text">
       <SiteHeader />
@@ -140,7 +147,10 @@ export const Article: Story = {
                 { label: "認可コードフローを手で追う", href: "#article" },
               ]}
             />
-            <h1 className="font-heading text-heading-lg font-semibold">
+            <h1
+              className="font-heading text-heading-lg font-semibold"
+              data-testid="article-detail-title"
+            >
               認可コードフローを手で追う
             </h1>
             {HEADINGS.map((item) => (
@@ -151,6 +161,12 @@ export const Article: Story = {
               position={2}
               prev={{ title: "OAuth の登場人物", href: "#prev" }}
               series="OAuth を手で追う"
+              testIds={{
+                root: "article-detail-series",
+                progress: "article-detail-series-progress",
+                prev: "article-detail-series-prev",
+                next: "article-detail-series-next",
+              }}
               total={5}
             />
           </article>
