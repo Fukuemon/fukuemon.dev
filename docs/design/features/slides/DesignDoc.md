@@ -573,7 +573,7 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が、次の
 - 全画面の表示と、スワイプでの操作は、作っていない。
 - Node 24.21.0 で、`marp.markdown.parse()` の結果の、スライドの始まりのトークン（`marpit_slide_open`）は、始まりの行の番号を持っていた。コードブロックの中の `---` は、区切りにならなかった。
 - Node 24.21.0 で、`themeSet.clear()` の後に 2 つのテーマを登録し、`themeSet.default` を `fd-plain` にした。`theme: gaia` と、無い名前の `theme:` は、`fd-plain` の CSS で描かれた。
-- `COEP: require-corp` を返す記事に、スライドの iframe を埋め込めるかは、未確認である。埋め込めないときの扱いは、決めていない（#120）。
+- `COEP: require-corp` を返す記事に、スライドの iframe を埋め込めるかは、未確認である。埋め込めないときの扱いは、決めていない。
 - 新しい `apps/web` が、書体の CSS を、固定の URL で配るかは、未確認である。
 - 数式のライブラリを、エディタの JavaScript から外せるかは、未確認である。
 - 訪問者が、印刷のダイアログから PDF に保存する操作と、WebKit と Firefox の印刷は、未確認である。
