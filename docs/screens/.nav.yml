@@ -1,5 +1,8 @@
 nav:
   - 規約: rules.md
+  # constraint: 3 ペインビューアーは組み立ての出力にだけあり、zensical serve のプレビューでは開けない
+  # constraint: /screens/ と書くと、awesome-nav がこのディレクトリの再帰の参照と読んでビルドが失敗するので、index.html まで書く
+  - ビューアー: /screens/index.html
   - サイト:
       - トップの庭: site/top-garden.md
       - 表示の設定ダイアログ: site/site-settings-dialog.md

@@ -49,7 +49,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: agent-harness
 
-      # packages/ui の build-storybook が、apm の配置先の build-screen-spec.mts で仕様パネルの panel.json を書く
+      # packages/ui の build-storybook と docs_site.parts の /screens/ が、apm の配置先の build-screen-spec.mts で仕様パネルの panel.json と 3 ペインビューアーを書く
       - run: apm install --frozen
         env:
           GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
