@@ -4,7 +4,7 @@ import type { ScenePalette } from "./scene-colors";
 import { lantern } from "./scene-parts";
 
 /** [中心 x, y, z, 幅, 高さ, 奥行き]（m） */
-export type BoxSpec = readonly [number, number, number, number, number, number];
+type BoxSpec = readonly [number, number, number, number, number, number];
 
 /** 構造物の箱 1 つ。tilt は x 軸まわりの傾き（rad） */
 export interface StructureBox {
