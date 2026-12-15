@@ -1,6 +1,6 @@
 import type { BootOptions, OpenPort, ScriptProcess, TerminalSize } from "./types";
 
-/** 訪問者のプロセスが DB に接続する Unix ドメインソケット。訪問者のプロセスには、PGHOST でディレクトリを渡す (ルートの ADR-0020)。 */
+/** 訪問者のプロセスが DB に接続する Unix ドメインソケット。訪問者のプロセスには、PGHOST でディレクトリを渡す (docs/adr/shared-pglite.md)。 */
 export const DATABASE_SOCKET_PATH = "/tmp/.s.PGSQL.5432";
 
 type BackendBootOptions = Pick<BootOptions, "files"> & {

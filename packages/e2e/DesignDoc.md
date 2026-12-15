@@ -15,7 +15,7 @@ verified_commit: unverified
 `@fukuemon/e2e` は、どのアプリの E2E も使うものだけを持つ。  
 E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。  
 共有するものをここに残すのは、プレイグラウンドの E2E を足すときに、字幕の関数と lint の規則を動かさずに済むためである。  
-ルートの ADR-0003: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../../docs/adr/0003-e2e-per-app.md)
+ルートの ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../../docs/adr/e2e-per-app.md)
 
 全体の構成は [全体の Design Doc](../../docs/design/DesignDoc.md#components) にある。
 

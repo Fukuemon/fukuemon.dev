@@ -24,7 +24,7 @@ npm パッケージのバージョンは各 package の `package.json`（`vite` 
 Node.js・Go・uv・apm・similarity-ts のバージョンは `mise.toml` にある。  
 Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバージョンはルート `package.json` の `packageManager` にある。
 
-- ADR-0005: [ツールのバージョンを mise で固定する](../docs/adr/0005-pin-tools-with-mise.md)
+- ADR: [ツールのバージョンを mise で固定する](../docs/adr/pin-tools-with-mise.md)
 
 ツールごとの役割と使い方の取り決めは次のとおり。
 
@@ -36,7 +36,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
   - apps/playground の ADR-0005: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/0005-react-compiler.md)
 - `@webcontainer/api` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#ディレクトリ) に閉じる。
 - Tailwind CSS v4 と `@tailwindcss/vite` をスタイリングの基盤に使う。サイト共通 CSS は preflight を読み、`@theme static` は使わない。`packages/ui` は `@theme inline` のテーマ変数に置き、デフォルト値を消す（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
-  - ADR-0024: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/0024-tailwind-and-theme-from-ui.md)
+  - ADR: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/tailwind-and-theme-from-ui.md)
 - Storybook は `packages/ui` のカタログに使い、a11y・docs・vitest・themes アドオンと `storybook-addon-pseudo-states` を入れる。story は Vitest のブラウザモード（Playwright Chromium）でテストする。
   - packages/ui の ADR-0001: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/0001-components-and-catalog.md)
 - `@electric-sql/pglite` は `@fukuemon/sql-runtime` がページの Web Worker で動かす。Go と Yaegi は `@fukuemon/go-runtime` の WASM ビルドに使い、`wasm_exec.js` は `mise.toml` の Go と一致させる。`@fukuemon/runtime-bridge` のゲスト向けバンドルには rolldown を使う。
@@ -62,7 +62,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
 
 Bun と Biome は使わない。ツールを足すときは同梱ツールとの重複を避け、バージョン管理手段を 1 つにし、beta ツールには撤退手段を残す。
 
-- ADR-0004: [品質のチェックに react-doctor、knip、similarity-ts を採り、Bun と Biome を採らない](../docs/adr/0004-quality-tools.md)
+- ADR: [品質のチェックに react-doctor、knip、similarity-ts を採り、Bun と Biome を採らない](../docs/adr/quality-tools.md)
 
 ## Upgrade Checks
 

@@ -62,7 +62,7 @@ ADR-0002: [コードを動かすツールを /code/ の 1 つの画面にまと�
 - ペインの配置（`wide`、`narrow`、`short`）は、`layout/` の `useLayoutMode` が、ページの幅と高さで決める。
   - ADR-0010: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/0010-narrow-layout.md)
 - エントリーポイントは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。
-  - ルートの ADR-0043: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/0043-no-input-zoom-on-ios.md)
+  - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
 - React Compiler を入れ、`memo`、`useMemo`、`useCallback` は計測して遅いと分かったときだけ書く。
   - ADR-0005: [React Compiler を apps/playground にだけ入れる](adr/0005-react-compiler.md)
 
@@ -87,7 +87,7 @@ apps/playground/
 - `code-editor/` は、`src/code/`、スライドのエディタ、`sql-console/` が共有し、ツールのページのディレクトリと `documents/` を import しない。
 - `layout/` は、`src/code/` と `sql-console/` が共有し、React のほかに何も import しない。
 - 実行環境の処理は実行環境ごとの 3 つの package に、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置き、4 つの package は型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
-  - ルートの ADR-0018: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0018-runtime-packages-and-bridge.md)
+  - ルートの ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/runtime-packages-and-bridge.md)
 
 次の図は、`src/` のディレクトリと package の間で許す import の向きを示す。矢印の無い組は、import しない。
 
@@ -279,7 +279,7 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 - 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を起動し直す」で起動し直す。
 - `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
-  - ルートの ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/0016-cross-origin-isolation-scope.md)
+  - ルートの ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/` のページは、COEP を返さない Web Worker のスクリプトを読まない。
 - Oxlint の `no-restricted-imports` が、`packages/node-runtime/src/webcontainer/` のほかからの `@webcontainer/api` の import を止める。
 - 実行環境の package が React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しないことは、package の依存の宣言と knip が確認する。

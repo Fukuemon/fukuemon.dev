@@ -16,9 +16,9 @@ verified_commit: unverified
 今つなぐのは、訪問者の Node のコード（`pg`）と、ページの Web Worker の PGlite である。  
 実行環境ごとの package は互いに依存せず、つなぎだけがこの package に集まる。
 
-- ルートの ADR-0018: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/0018-runtime-packages-and-bridge.md)
+- ルートの ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/runtime-packages-and-bridge.md)
 
-- ルートの ADR-0020: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/0020-shared-pglite.md)
+- ルートの ADR: [ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する](../../docs/adr/shared-pglite.md)
 
 ## Scope
 

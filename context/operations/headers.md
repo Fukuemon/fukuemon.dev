@@ -29,9 +29,9 @@ verified_commit: a41698a2
   - 全体に返すと、CORP を返さない第三者のリソースが一律にブロックされる。
   - `apps/web` のビルドが出力 HTML から Node 実行環境を埋め込むページを集め、`COOP: same-origin` と `COEP: require-corp` の規則を出力 `_headers` の末尾へ足す。`apps/web/public/_headers` には書かない。
   - ビルドは末尾のスラッシュがある URL と無い URL の両方に規則を足す。
-  - ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/0016-cross-origin-isolation-scope.md)
+  - ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
 - `/playground-projects/*` には `Access-Control-Allow-Origin: https://play.fukuemon.dev` を返す。`play.fukuemon.dev` のツールページがプロジェクト JSON を読むため。
-  - ADR-0019: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/0019-playground-projects-as-json.md)
+  - ADR: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/playground-projects-as-json.md)
 - HTML に `Cache-Control` を書かない。Workers Static Assets のデフォルト値に任せる。
 - `/_astro/*` には `immutable` を書く。ファイル名にハッシュが入るため。
 - 全パスに `X-Content-Type-Options: nosniff`、`Referrer-Policy`、`Permissions-Policy`、HSTS（`includeSubDomains` 付き）を返す。CSP は `frame-ancestors 'self'` とする。
@@ -41,7 +41,7 @@ verified_commit: a41698a2
 
 - cross-origin isolation のヘッダ（`COOP: same-origin`・`COEP: require-corp`・`CORP: cross-origin`）はコード実行環境のパス（`/code/*`）にだけ返す。
   - ほかのパスに返すと、別の origin のページを iframe で埋め込むツールが動かない。
-  - ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/0016-cross-origin-isolation-scope.md)
+  - ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には `Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/*` のページは COEP を返さない Web Worker のスクリプトを読まないため。
 - すべてのパスに `fukuemon.dev` と同じ `X-Content-Type-Options`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
   - `Strict-Transport-Security` は `play.fukuemon.dev` を直接開いた訪問者にも届くように返す。apex の `includeSubDomains` は先に `fukuemon.dev` を開いた訪問者にしか届かない。

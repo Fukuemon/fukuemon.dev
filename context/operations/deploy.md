@@ -45,7 +45,7 @@ verified_commit: a41698a2
 
 credential は deploy workflow 用と apply workflow 用の 2 系統に分け、`CODEOWNERS` を置かない。
 
-- ADR-0012: [runtime の secret を Terraform の state に載せず、credential を deploy と apply の 2 系統に分ける](../../docs/adr/0012-secrets-and-credentials.md)
+- ADR: [runtime の secret を Terraform の state に載せず、credential を deploy と apply の 2 系統に分ける](../../docs/adr/secrets-and-credentials.md)
 
 apply 用の credential は `infra` environment だけに置く。  
 deploy workflow は environment を指定しないので、apply 用の credential に届かない。

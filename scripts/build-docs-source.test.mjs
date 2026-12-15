@@ -24,10 +24,7 @@ describe("buildSource", () => {
     root = mkdtempSync(join(tmpdir(), "build-docs-source-"));
     write("context/testing.md", "# testing\n");
     write("context/domain/a.md", "# a\n");
-    write(
-      "apps/web/adr/0006-gate.md",
-      "# ADR-0006\n\n[ルートの ADR-0001](../../../docs/adr/0001-root.md)\n",
-    );
+    write("apps/web/adr/0006-gate.md", "# ADR-0006\n\n[ルートの ADR](../../../docs/adr/root.md)\n");
     write(
       "apps/web/DesignDoc.md",
       [
@@ -39,7 +36,7 @@ describe("buildSource", () => {
         "[無い](missing.md)",
         "[外](https://example.com/a.md)",
         "[見出し](#見出し)",
-        "[`e2e/` の置き場](../../docs/adr/0001-root.md)",
+        "[`e2e/` の置き場](../../docs/adr/root.md)",
         "`[コードスパン](adr/0006-gate.md)`",
         "```md",
         "[フェンス](adr/0006-gate.md)",
@@ -50,7 +47,7 @@ describe("buildSource", () => {
       ].join("\n"),
     );
     write("apps/web/src/index.ts", "export {};\n");
-    write("docs/adr/0001-root.md", "# ADR-0001\n");
+    write("docs/adr/root.md", "# ルートの決定\n");
     write("context/a b.md", "# a b\n");
     write(
       "docs/PRD.md",
@@ -113,10 +110,7 @@ describe("buildSource", () => {
     });
 
     test("リンクの文字にコードスパンがあっても書き換える", () => {
-      assert.match(
-        read("design/apps/web.md"),
-        /\[`e2e\/` の置き場\]\(\.\.\/\.\.\/adr\/0001-root\.md\)/,
-      );
+      assert.match(read("design/apps/web.md"), /\[`e2e\/` の置き場\]\(\.\.\/\.\.\/adr\/root\.md\)/);
     });
 
     test("参照の定義を書き換える", () => {
@@ -127,7 +121,7 @@ describe("buildSource", () => {
     });
 
     test("載せた単位の ADR からルートの ADR へのリンクを書き換える", () => {
-      assert.match(read("adr/apps/web/0006-gate.md"), /\]\(\.\.\/\.\.\/0001-root\.md\)/);
+      assert.match(read("adr/apps/web/0006-gate.md"), /\]\(\.\.\/\.\.\/root\.md\)/);
     });
 
     test("attr_list の属性を残したままリンク先を書き換える", () => {

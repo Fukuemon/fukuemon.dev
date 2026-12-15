@@ -20,11 +20,11 @@ export const projectDir = (articlePath: string, name: string) =>
 /** 実行環境を埋め込むコードフェンスの言語 */
 export const PLAYGROUND_LANG = "playground";
 
-/** 記事の iframe の `runtimes`。埋め込みの設定の tool を写し、DB を使う node のプロジェクトには sql を足す (ルートの ADR-0038) */
+/** 記事の iframe の `runtimes`。埋め込みの設定の tool を写し、DB を使う node のプロジェクトには sql を足す (docs/adr/embed-runtimes-for-database-node.md) */
 const embedRuntimes = (project: PlaygroundProject): string =>
   project.tool === "node" && project.database === true ? "node,sql" : project.tool;
 
-/** 記事の iframe の URL (apps/playground の ADR-0002、ルートの ADR-0019、ルートの ADR-0038) */
+/** 記事の iframe の URL (apps/playground の ADR-0002、docs/adr/playground-projects-as-json.md、docs/adr/embed-runtimes-for-database-node.md) */
 export const embedUrl = (origin: string, project: PlaygroundProject, id: string) =>
   `${origin}/code/?runtimes=${embedRuntimes(project)}&project=${id}`;
 

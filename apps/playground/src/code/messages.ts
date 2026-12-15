@@ -126,7 +126,7 @@ export const commandFailedLine = (command: string, code: number) =>
 /** SQL のペインの入力欄の、最初の SQL。 */
 export const SQL_PANE_QUERY = "-- Node のコードと同じ DB に、SQL を実行します\nselect now();\n";
 
-/** SQL のパネルがトランザクションを開いたままのときに出す案内。Node のコードの接続は、上限なしで待つ (ルートの ADR-0020)。 */
+/** SQL のパネルがトランザクションを開いたままのときに出す案内。Node のコードの接続は、上限なしで待つ (docs/adr/shared-pglite.md)。 */
 export const SQL_TRANSACTION_HINT =
   "COMMIT か ROLLBACK を実行するまで、Node のコードの DB の接続は待ちます。";
 

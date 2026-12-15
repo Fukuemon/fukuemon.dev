@@ -48,8 +48,8 @@ verified_commit: a41698a2
 - `apps/web` の Astro コンポーネントの単体テストは書かない。静的 HTML を出すだけであり、分岐は `ContentRef` を組む側にある。
 - `packages/ui` の React コンポーネントは Browser Mode でテストし、story の `play` は状態作成だけにとどめ、検証は `composeStories` を使う `*.test.tsx` に書く。
 - E2E を足すのは、ビルドは通るが表示の意味が誤るケースに限る。[PRD](../docs/PRD.md#success-metrics) の成功条件に対応しない E2E は書かない。
-  - E2E の配置と共有境界は ADR-0003 に従う。
-  - ADR-0003: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../docs/adr/0003-e2e-per-app.md)
+  - E2E の配置と共有境界は次の ADR に従う。
+  - ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../docs/adr/e2e-per-app.md)
   - カタログの Show code E2E は `.github/workflows/e2e.yml` でサイトの E2E と並べて実行し、`pnpm run check` には含めない。
   - `scroll-box-fade.e2e.ts`・`code-copy-feedback.e2e.ts`・`garden-background.e2e.ts` は記事 `article-elements/body-and-figure` に依存する。本文改訂時は参照語を残す。
   - `top-garden/ink/` の線を変えたら背景 SVG を書き出し直す。コマンドは `pnpm --filter @fukuemon/web exec vitest run src/features/top-garden -u` である。

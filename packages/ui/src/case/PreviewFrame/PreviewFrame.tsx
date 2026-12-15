@@ -29,7 +29,7 @@ export type PreviewFrameProps = {
 
 /**
  * プレビューの URL の欄と、iframe を置く枠。帯には、再読み込み、URL の欄、別のタブで開くの順に並べる。
- * iframe は呼ぶ側が作る。sandbox の属性と、cross-origin isolation の下で読めるかは、プレビューを出す実行環境ごとに違うためである（docs/adr/0016-cross-origin-isolation-scope.md）。
+ * iframe は呼ぶ側が作る。sandbox の属性と、cross-origin isolation の下で読めるかは、プレビューを出す実行環境ごとに違うためである（docs/adr/cross-origin-isolation-scope.md）。
  */
 export function PreviewFrame({
   title = "プレビュー",

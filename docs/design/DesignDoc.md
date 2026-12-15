@@ -20,15 +20,15 @@ fukuemon.dev は、訪問者がコードを書いて動かしながら、技術�
 誰のどの課題を解くかは [PRD](../PRD.md) にある。
 
 実装は pnpm workspace の monorepo にし、Astro のサイト、ドキュメントサイト、UI、Content Model を package に分ける。  
-ADR-0002: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/0002-docs-and-symlinks.md)  
+ADR: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/docs-and-symlinks.md)  
 E2E は、開くアプリの `apps/<アプリ>/e2e` に置き、アプリの E2E が共有するものだけを `@fukuemon/e2e` に置く。  
-ADR-0003: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../adr/0003-e2e-per-app.md)
+ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../adr/e2e-per-app.md)
 
 記事は静的なページとして配信し、React は island として局所に使う。  
 apps/web の ADR-0001: [Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う](../../apps/web/adr/0001-astro-without-starlight.md)
 
 配信は Cloudflare Workers Static Assets で行い、基盤のリソースを Terraform が、deploy を Wrangler が管理する。  
-ADR-0011: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../adr/0011-terraform-wrangler-boundary.md)
+ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../adr/terraform-wrangler-boundary.md)
 
 ## Goals and Non-Goals
 
@@ -129,7 +129,7 @@ flowchart TD
     web -. "サイトの E2E（apps/web/e2e）が共有の関数を使う" .-> e2e["@fukuemon/e2e"]
 ```
 
-ADR-0018: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../adr/0018-runtime-packages-and-bridge.md)
+ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../adr/runtime-packages-and-bridge.md)
 
 依存してよい向き、禁止する依存、チェックの手段は [context/codebase.md](../../context/codebase.md#dependency-rules) にある。
 
@@ -158,11 +158,11 @@ ADR-0018: [実行環境ごとの package と、実行環境の間をつなぐ pa
 ### ホスト名
 
 1 つのアプリを、1 つの Worker と 1 つのホスト名に割り当てる。  
-ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/0013-subdomains-and-workers.md)
+ADR: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/subdomains-and-workers.md)
 
 プレイグラウンドは 1 つのアプリ（`apps/playground`）で、全てのツールを `play.fukuemon.dev` に置く。  
 cross-origin isolation のヘッダは、コードの実行環境のパス（`/code/*`）にだけ返す。  
-ADR-0016: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../adr/0016-cross-origin-isolation-scope.md)  
+ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../adr/cross-origin-isolation-scope.md)  
 ツールのパスは、[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#アプリとパス) にある。
 
 | ホスト名            | 置くもの                                       | アクセスできる人                           |
@@ -177,7 +177,7 @@ apps/docs-site の ADR-0001: [ドキュメントサイトを Zensical でビル�
 ### URL の構成
 
 `fukuemon.dev` の URL は次のとおり。  
-ADR-0008: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../adr/0008-single-content-type.md)
+ADR: [コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す](../adr/single-content-type.md)
 
 | URL                                                      | 中身                                                                             |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -216,9 +216,9 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 | 3   | 依存規約 1。ページとコンポーネントは `astro:content` を直接参照しない                                                                                                                | ページの実装がデータソースに依存しない                                            | [apps/web の ADR-0002](../../apps/web/adr/0002-content-loader-and-lib-content.md)                                                                              |
 | 4   | 依存規約 2。`@fukuemon/content-model` は Astro に依存しない                                                                                                                          | Astro なしで単体テストできる。別の消費者から再利用できる                          | [packages/content-model の ADR-0003](../../packages/content-model/adr/0003-astro-independence.md)                                                              |
 | 5   | 画面の色、字、余白は、`@fukuemon/ui` のトークンから取る。画面のコードに値を直接書かない。例外は、薄墨の背景の濃さ（16%）と、一覧の本文の後ろの紙の色（ライト 60%、ダーク 42%）である | 配色と版面を、トークンの変更だけで変えられる                                      | [packages/ui の ADR-0002](../../packages/ui/adr/0002-tokens-of-fukuemon-dev.md)、[apps/web の ADR-0009](../../apps/web/adr/0009-ink-background-as-css-mask.md) |
-| 6   | 1 つの Cloudflare のリソースを、Terraform と Wrangler の両方から管理しない                                                                                                           | 二重の管理で差分が互いに打ち消されることがない                                    | [ADR-0011](../adr/0011-terraform-wrangler-boundary.md)                                                                                                         |
-| 7   | `fukuemon.dev` の全体には、cross-origin isolation のヘッダを返さない。返すのは、isolation を求める実行環境を埋め込む記事の URL だけにする                                            | 全体に適用すると外部の埋め込みが一律に動かなくなる。影響を局所に閉じる            | [ADR-0016](../adr/0016-cross-origin-isolation-scope.md)                                                                                                        |
-| 8   | 種別を増やさない。構成は記事の形式で、分類での絞り込みは URL パラメータで表す                                                                                                        | 一覧と URL が種別の数に応じて増えない。分類の組み合わせをページとして書き出さない | [ADR-0008](../adr/0008-single-content-type.md)                                                                                                                 |
+| 6   | 1 つの Cloudflare のリソースを、Terraform と Wrangler の両方から管理しない                                                                                                           | 二重の管理で差分が互いに打ち消されることがない                                    | [terraform-wrangler-boundary](../adr/terraform-wrangler-boundary.md)                                                                                           |
+| 7   | `fukuemon.dev` の全体には、cross-origin isolation のヘッダを返さない。返すのは、isolation を求める実行環境を埋め込む記事の URL だけにする                                            | 全体に適用すると外部の埋め込みが一律に動かなくなる。影響を局所に閉じる            | [cross-origin-isolation-scope](../adr/cross-origin-isolation-scope.md)                                                                                         |
+| 8   | 種別を増やさない。構成は記事の形式で、分類での絞り込みは URL パラメータで表す                                                                                                        | 一覧と URL が種別の数に応じて増えない。分類の組み合わせをページとして書き出さない | [single-content-type](../adr/single-content-type.md)                                                                                                           |
 
 ### 判断の優先順位
 
@@ -271,7 +271,7 @@ deploy と apply の条件は [context/operations/deploy.md](../../context/opera
 - 手順の形式の記事は、記事の形式の値を追加して作る。種別と URL を増やさない。
 - キャンバスの図とスライドは、種別を増やさずに追加する。
 - キャンバスとスライドのエディタは、プレイグラウンドのツールとして、`play.fukuemon.dev` に追加する。Worker とホスト名を増やさない。
-  - ADR-0013: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/0013-subdomains-and-workers.md)
+  - ADR: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../adr/subdomains-and-workers.md)
 - 記事のあいだの関連の表示は、Content Model の関係グラフから生成する。
 - 分類での絞り込みは、URL パラメータで絞り込む island にする。ページと索引のページは増やさない。
 - 本文の検索は、ビルドのときに作る索引と、クライアントの検索にする。
@@ -280,7 +280,7 @@ deploy と apply の条件は [context/operations/deploy.md](../../context/opera
   - データを保持するリソースが Terraform の管轄に加わる。
   - Terraform から Wrangler へ値を渡す方法は、[context/operations.md](../../context/operations.md#terraform-と-wrangler-の管轄) の条件のとおりに定める。
 
-ADR-0007: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../adr/0007-no-reader-identity.md)
+ADR: [読者の identity を前提とする機能を作らず、バックエンドを持たない](../adr/no-reader-identity.md)
 
 ## Repository Layout
 
@@ -310,4 +310,4 @@ ADR-0007: [読者の identity を前提とする機能を作らず、バック�
 
 package とディレクトリの境界は [context/codebase.md の Module Boundaries](../../context/codebase.md#module-boundaries) に、新しいコードの置き場は [Placement Rules](../../context/codebase.md#placement-rules) にある。  
 機能ごとの Design Doc を指すシンボリックリンクの置き場は、次の ADR にある。  
-ADR-0002: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/0002-docs-and-symlinks.md)
+ADR: [文書を `docs/` に置き、コードの隣の文書をシンボリックリンクで指す](../adr/docs-and-symlinks.md)

@@ -63,7 +63,7 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
 セマンティックトークンがプリミティブトークンを参照しない例外は、次の 2 つ。
 
 - 挿絵の層の濃さ（`--fd-art-*`）は、色ではなく不透明度の値を直に持つ。挿絵は `text` と `surface` の色だけで塗り、濃さをこの値で決めるためである。コントラストのチェックは読まない。
-- 見出しの明朝のウェイト（テーマ変数の `--font-weight-semibold`）は、600 を直に持つ。明朝は 600 の 1 つだけを読み込むためである（ルートの ADR-0025）。
+- 見出しの明朝のウェイト（テーマ変数の `--font-weight-semibold`）は、600 を直に持つ。明朝は 600 の 1 つだけを読み込むためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
 
 ADR-0002: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](../adr/0002-tokens-of-fukuemon-dev.md)
 
@@ -101,17 +101,17 @@ fukuemon.dev はダークを持つ。
 | `text-body-compact`  | 13px のスタイル        | コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文、保存の状態のラベル、SQL のペインの影響した行の数とページの番号と実行計画のツリーと時間の文 |
 | `text-code-compact`  | 等幅の 13px のスタイル | コードを動かす画面のエディタ、端末、HTTP のメソッドと URL とヘッダと本文、SQL のペインのテキストの実行計画                                                                                                                       |
 
-- 記事の題と見出しは、`font-heading` と `font-semibold` を `text-heading-*` に重ね、Zen Old Mincho の 600 で描く。DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたためである（ルートの ADR-0025）。大きさと行高は DADS のスタイルのまま使う。
-- 本文はシステムフォント（`font-sans`）で描く。DADS の本文の書体は Noto Sans JP だが、本文の Web フォントの取得をなくすためである（ルートの ADR-0025）。
+- 記事の題と見出しは、`font-heading` と `font-semibold` を `text-heading-*` に重ね、Zen Old Mincho の 600 で描く。DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。大きさと行高は DADS のスタイルのまま使う。
+- 本文はシステムフォント（`font-sans`）で描く。DADS の本文の書体は Noto Sans JP だが、本文の Web フォントの取得をなくすためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
 - 等幅は Noto Sans Mono で描き、等幅の和文は BIZ UDGothic で受ける。
-- プリミティブトークンは、書体では本文の `font-family` だけを持つ。テーマ変数の `font-heading` と `font-mono` は、見出しと等幅の Web フォントの名前を直に持つ（ルートの ADR-0025）。
+- プリミティブトークンは、書体では本文の `font-family` だけを持つ。テーマ変数の `font-heading` と `font-mono` は、見出しと等幅の Web フォントの名前を直に持つ（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
 - 14px の文字は、`text-caption` と `text-code-dense` だけにする。`text-code-dense` は本文でない 14px の文字である（`TEXT-MIN-SIZE`）。
 - 名前に `dense` が付くスタイルは 14px 以上で行高を詰め、`compact` が付くスタイルは 14px より小さい例外にする。
 - 12px と 13px の文字は、コードを動かす画面のコンポーネントだけに使う（`text-compact`、`text-label-compact`、`text-body-compact`、`text-code-compact`）。
   14px より小さい文字を使わない原則（`TEXT-MIN-SIZE`）の例外で、DevTools のコンソールに近い密度で行を並べ、隣の 13px の題とタブに文字の大きさをそろえるためである。
   - apps/playground の ADR-0009: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/0009-dense-text-and-targets.md)
 
-ルートの ADR-0025: [本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする](../../../docs/adr/0025-system-font-for-body.md)
+ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
 
 ## レイアウト、区切り、重なり、動き
 

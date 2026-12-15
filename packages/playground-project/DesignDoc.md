@@ -14,7 +14,7 @@ verified_commit: unverified
 
 1 つの埋め込みが持つ初期ファイルの一式と設定を、プロジェクトと呼ぶ。  
 このパッケージは、プロジェクトの形を、書く側（`apps/web` のビルド）と読む側（`apps/playground`）で 1 つの schema にそろえる。  
-ルートの ADR-0019: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/0019-playground-projects-as-json.md)
+ルートの ADR: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/playground-projects-as-json.md)
 
 ## Scope
 

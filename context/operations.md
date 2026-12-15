@@ -32,7 +32,7 @@ verified_commit: a41698a2
 
 基盤の設定は Terraform が、アプリの deploy と runtime の設定は Wrangler が管理する。  
 1 つのリソースを両方から管理しない。  
-ADR-0011: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/0011-terraform-wrangler-boundary.md)  
+ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/terraform-wrangler-boundary.md)  
 管轄はこの表で決め、リソースが増減したら表を直す。
 
 | リソース                                                                   | 管轄                                                                                                                                        | 使うか   |
