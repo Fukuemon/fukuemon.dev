@@ -1,0 +1,72 @@
+---
+type: context
+title: スタイリングの規約
+description: apps/web のサイト共通 CSS、`:where()` と `data-*` の状態記述、44×44px の当たり判定、DESIGN.md と `check:raw-values` の除外理由
+status: stable
+governs:
+  - apps/web/src/styles/site.css
+  - packages/ui/DESIGN.md
+  - scripts/check-raw-values.mts
+verified_commit: 35949378
+---
+
+# スタイリングの規約
+
+`packages/ui` のコンポーネントと、`packages/ui` で組む画面は [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) とそこから指す 3 文書に従う。  
+この文書には `apps/web` のスタイリング規則と除外理由を置く。トークンの層は [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md#トークンの層) に、層の順は [ADR-0024](../../docs/adr/0024-tailwind-and-theme-from-ui.md) にある。
+
+## サイトの共通の CSS
+
+- サイトの共通 CSS は `apps/web/src/styles/site.css` に置き、`layouts/SiteLayout.astro` が読み込む。
+- `site.css` は `@import "tailwindcss"` で preflight を読み、`@fukuemon/ui` の `fonts.css`、`theme.css`、`pele.css`、`sources.css` を読む。読み込み順は `sources.css` を除きカタログの `preview.css` とそろえる。
+  - `@source not "../../e2e"` で E2E テストコードをクラス走査から外す。
+  - ADR-0024: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../../docs/adr/0024-tailwind-and-theme-from-ui.md)
+- 記事本文の要素スタイリングは `site.css` の `@layer components` 内で `.prose :where(...)` に書く。
+  - Markdown から出る要素には class が付かないため要素セレクタで指定し、`:where()` で詳細度を 0 に抑えてユーティリティの上書きを妨げない。
+- 本文の表と図は `apps/web/src/lib/rehype-scroll-box.ts` が横スクロール可能なフォーカスできる枠で包む。縮めて本文幅に収めると表の列が潰れ、図の文字が 14px より小さくなるため。
+  - Markdown の表には `caption` を書けないため、`packages/ui` の `Table` と異なり題を持たない。
+  - 枠には右端を背景色で薄くする `packages/ui` のユーティリティ `scroll-fade-end` を付ける。動きは `site.css` に書かず `packages/ui` の `theme.css` に置く（`MOTION-TOKEN`）。
+- コードブロックは Expressive Code が描く `pre` を横スクロールさせる。`.prose .expressive-code pre` に `scroll-fade-end` と `scroll-fade-code`（背景 `code-surface` 用）を付ける。
+  - Expressive Code の CSS は層の外にあるため、上書きする規則は `@layer components` の外に置いて `.prose` で詳細度を上げる。
+- Pele の図の色は `@fukuemon/ui/pele.css` が Pele の CSS 変数（`--pele-fg` など）にトークンを割り当てて決める。
+  - apps/web の ADR-0003: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/0003-mermaid-with-pele.md)
+- `@theme static` を書かない。トークンの値は `packages/ui` の `primitive.css` と `semantic.css` が `:root` のカスタムプロパティとして出力する。
+- `packages/ui` のクラスは `@fukuemon/ui/sources.css` の `@source` で Tailwind CSS の走査対象に足す（`node_modules` 配下は走査されないため）。story・文書・テストは外す。
+- 本文は `SiteLayout.astro` の `<main>` に置く。スキップリンクは置かず `<main>` と `<h1>` で WCAG 2.4.1 を満たす。
+- 検索エンジンに載せないページ（404 など）は `SiteLayout.astro` に `noindex` を渡し、canonical を出さず `<meta name="robots" content="noindex">` を出す。
+- `scroll-padding-block-start` は画面上部に固定ヘッダを置くときにヘッダの高さに合わせて決める。
+
+## 状態の書き方
+
+**基準値と状態の上書きは同じ層に置く**。基準値だけを markup へ移すと、utility が層の上で状態の規則に勝つ。  
+状態は markup では次のバリアントで書く。
+
+| 状態の出どころ                        | CSS の選択子の例                          | markup                                     |
+| ------------------------------------- | ----------------------------------------- | ------------------------------------------ |
+| 要素自身の `data-*` 属性              | `.steps__mark[data-state="done"]`         | `data-[state=done]:...`                    |
+| 要素自身の `aria-current`             | `.steps__link[aria-current]`              | `aria-[current]:...`                       |
+| 親の状態                              | `.steps__link[aria-current] .steps__text` | 親に `group`、子に `group-aria-[current]:` |
+| 離れた祖先の `data-*` 属性            | `[data-open="false"]` の子孫              | `[[data-open=false]_&]:...`                |
+| `<dialog>` と `<details>` の `[open]` | `.sheet[open]`                            | `open:...`                                 |
+| ページの中のほかの要素の有無          | `body:has([data-side]) .foot`             | `[body:has([data-side])_&]:...`            |
+
+- `aria-current` の有無で当てるときは `aria-[current]:` を使う。組み込みの `aria-current:` は `[aria-current="true"]` に当たり、手順の現在地 `aria-current="step"` に当たらない。
+- `<dialog>` に `display` を当てるときは `[open]` に限定する。限定しないと UA のデフォルトの `dialog:not([open]) { display: none }` に勝ち、閉じた窓が出る。
+
+## 当たり判定
+
+押せる領域は 44×44 CSS px 以上（WCAG 2.2 AAA 2.5.5）を基準とする。  
+例外（`Link`、コードを動かす画面のマウス操作など）とテスト方法は [packages/ui/DESIGN.md の「アクセシビリティ」](../../packages/ui/DESIGN.md#アクセシビリティ) にある。
+
+- 触る端末だけで寸法を変えるときは `pointer-coarse:` を使う。
+- 押せる範囲を疑似要素で広げるユーティリティはサイト共通 CSS に持たず、`packages/ui` のコンポーネントが持つ。
+
+## DESIGN.md と check:raw-values の除外理由
+
+`DESIGN.md` の原則 `COLOR-TOKEN` は `pnpm run check:raw-values`（`scripts/check-raw-values.mts`）で検査し、次だけを除外する。
+
+- `EXCLUDES` の `packages/ui/src/tokens`: トークン定義そのものを置く場所であるため。
+- `EXCLUDES` の `apps/web/src/features/top-garden/scene/scene-colors.ts` とそのテスト: トップの庭の場面の色はトークン対象外である。
+  - 対象外の範囲は `packages/ui/DesignDoc.md` の Scope にあり、テストも混色式を色の値で確認するため除外する。
+- 行ごとの `design-system-allow`（トップの庭の場面コードの three の `new Color(` 3 行）: 色の関数 `color(` と同形に見えるが three のコンストラクタであり、色の値を直書きしていないため。
+- `<style>` への直書き例外（`InkBackground.astro`、`InkVeil.astro`、`InkGate.astro`）の根拠は [packages/ui/DESIGN.md の「画面を作るときの原則」](../../packages/ui/DESIGN.md#画面を作るときの原則) にある。
