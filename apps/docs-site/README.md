@@ -1,6 +1,6 @@
 # apps/docs-site
 
-設計の文書（PRD、Design Doc、ADR）を Zensical でビルドし、`packages/ui` の Storybook のカタログを `catalog/` に並べる。
+設計の文書（PRD、Design Doc、ADR）を Zensical でビルドし、`packages/ui` の Storybook のカタログを `catalog/` に、画面仕様書の 3 ペインビューアーを `screens/` に並べる。
 並べた出力を、`docs.fukuemon.dev` の Worker（`fukuemon-dev-docs`）から配信する。
 構成と制約は [Design Doc](DesignDoc.md) にある。
 
@@ -10,12 +10,14 @@
 pnpm --filter @fukuemon/docs-site run build
 ```
 
-- ビルドは、Zensical と Storybook をビルドし、`scripts/build-docs-site.mts` で 2 つの出力を `apps/docs-site/dist/` に並べる。  
+- ビルドは、Zensical と Storybook と 3 ペインビューアーをビルドし、`scripts/build-docs-site.mts` で 3 つの出力を `apps/docs-site/dist/` に並べる。  
   Zensical は、`scripts/build-docs-source.mjs` が `docs/` のリンクを書き換えて `.docs-source/` に書いた写しをビルドする。
-  - 写しと Zensical の出力はリポジトリのルートの `.docs-source/` と `site/` に、Storybook の出力は `packages/ui/storybook-static/` に出る。どれも Git で追跡しない。
-  - カタログのパスのヘッダも、`apps/docs-site/public/_headers` が返す。
+  - 写しと Zensical の出力はリポジトリのルートの `.docs-source/` と `site/` に、Storybook の出力は `packages/ui/storybook-static/` に出る。
+  - 3 ペインビューアーは `apps/docs-site/.screens-viewer/` に出る。ここまでの出力は、どれも Git で追跡しない。
+  - 3 ペインビューアーは、スキル write-screen-spec の `build-screen-spec.mts` が書く。スキルは apm が配置するので、ビルドの前に `apm install` を実行する。
+  - カタログと 3 ペインビューアーのパスのヘッダも、`apps/docs-site/public/_headers` が返す。
 - ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。
-- 文書を手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。このプレビューでは、`catalog/` のカタログは開けない。
+- 文書を手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。このプレビューでは、`catalog/` のカタログと `screens/` の 3 ペインビューアーは開けない。
   - `run dev` は、`docs/` とシンボリックリンクの先のディレクトリの変更を見て、写しを作り直す。
 - 並べた出力を手元で開くときは、ビルドの後に `apps/docs-site/` で `pnpm exec wrangler dev --local` を実行する。`_headers` のヘッダも返る。
 - サイトで開けないリンクがあると、Zensical は警告を出す。デプロイのビルドは警告でも終了コード 0 になるが、docs workflow は `--strict` で組んで失敗にする。手元では次のコマンドで同じ確認をする。
@@ -45,7 +47,7 @@ Worker がまだ無いときは、deploy-docs workflow を `workflow_dispatch` �
 
 ### 3. 公開の範囲を確認する
 
-1. `https://docs.fukuemon.dev` を開き、PRD、Design Doc、ADR のページと Mermaid の図が出ることを確認する。`https://docs.fukuemon.dev/catalog/` を開き、カタログの story が出ることを確認する。
+1. `https://docs.fukuemon.dev` を開き、PRD、Design Doc、ADR のページと Mermaid の図が出ることを確認する。`https://docs.fukuemon.dev/catalog/` を開き、カタログの story が出ることを確認する。`https://docs.fukuemon.dev/screens/` を開き、3 ペインビューアーに画面の一覧とスナップショットが出ることを確認する。
 2. `curl -sI https://fukuemon-dev-docs.<アカウントの workers.dev のサブドメイン>.workers.dev` を実行し、ドキュメントサイトの HTML が返らないことを確認する。返るステータスコードは未確認である。
 3. バージョンごとの URL（`https://<バージョンの ID の先頭 8 文字>-fukuemon-dev-docs.<サブドメイン>.workers.dev`）にも、`curl -sI` を実行する。バージョンの ID は `wrangler deployments list` で出る。
 

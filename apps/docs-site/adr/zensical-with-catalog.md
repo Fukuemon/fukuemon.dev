@@ -16,7 +16,7 @@
 
 - **不採用案:** カタログを `design.fukuemon.dev` の別の Worker に置く案は、パッケージ docs-site の組み立てを使えず、deploy の workflow を 2 つ保つので採らない。
 - **不採用案:** Astro の Starlight でビルドする案は、buddy と違う仕組みを保守し、同じリポジトリに Astro のビルドの方法が 2 つ並ぶので採らない。
-- **受け入れた制約:** Python と uv の依存が加わり、`/catalog/*` と `/screens/:screen/mocks/*` にだけ `frame-ancestors 'self'` のレスポンスヘッダを書き分ける。
+- **受け入れた制約:** Python と uv の依存が加わり、`/catalog/*` にだけ `frame-ancestors 'self'` のレスポンスヘッダを書き分ける。
 
 ## 見直す条件
 

@@ -16,7 +16,8 @@ verified_commit: unverified
 
 ## Purpose
 
-ドキュメントサイトは、設計の文書（PRD、Design Doc、ADR）と、`packages/ui` の Storybook のカタログを 1 つのサイトに並べ、`docs.fukuemon.dev` から配信する。  
+ドキュメントサイトは、設計の文書（PRD、Design Doc、ADR）、`packages/ui` のカタログ、画面仕様書の 3 ペインビューアーを 1 つのサイトに並べる。  
+並べたサイトは `docs.fukuemon.dev` から配信する。  
 運営者が、設計の文書とカタログを、ビルドしたサイトとして読めるようにするためである（[PRD の Goals](../../docs/PRD.md#goals)）。  
 サイトは誰でも開ける。  
 ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](adr/zensical-with-catalog.md)
@@ -28,7 +29,7 @@ ADR: [ドキュメントサイトを Zensical でビルドし、カタログを�
 
 持つもの。
 
-- `docs/` の写しを作ってリンクを書き換え、Zensical でビルドし、Storybook の出力と並べて 1 つの出力にする手順
+- `docs/` の写しを作ってリンクを書き換え、Zensical でビルドし、Storybook の出力と 3 ペインビューアーと並べて 1 つの出力にする手順
 - 出力を配信する Worker の設定（`wrangler.jsonc`）とレスポンスヘッダ（`public/_headers`）
 - Worker を custom domain だけで開けることを確認するスクリプト（`scripts/check-closed-urls.sh`）
 
@@ -36,6 +37,7 @@ ADR: [ドキュメントサイトを Zensical でビルドし、カタログを�
 
 - 載せる文書の中身。`docs/` と、`docs/design/` と `docs/adr/` のシンボリックリンクが指す Design Doc、デザインシステムの文書、単位の ADR が持つ。
 - カタログの中身。[デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md) が持つ。
+- 3 ペインビューアーの中身と描き方。`docs/screens/` の画面仕様書と、スキル write-screen-spec の `build-screen-spec.mts` が持つ。
 - custom domain の `docs.<zone>`。[基盤の Design Doc](../../infra/DesignDoc.md) が持つ。
 
 ## Structure and Flow
@@ -48,13 +50,16 @@ flowchart LR
     source["scripts/build-docs-source.mjs<br/>.docs-source/"]
     zensical["Zensical<br/>（zensical.toml）"]
     storybook["packages/ui の Storybook"]
+    viewer["build-screen-spec.mts<br/>（スキル write-screen-spec）"]
     build["scripts/build-docs-site.mts<br/>（agent-harness.json の docs_site）"]
-    dist["apps/docs-site/dist/<br/>ルートに文書、catalog/ にカタログ"]
+    dist["apps/docs-site/dist/<br/>ルートに文書、catalog/ にカタログ、<br/>screens/ に 3 ペインビューアー"]
     worker["Worker fukuemon-dev-docs<br/>docs.fukuemon.dev"]
     docs -->|"Markdown"| source
     source -->|"リンクを書き換えた写し"| zensical
+    docs -->|"docs/screens/ の画面仕様書"| viewer
     zensical -->|"site/"| build
     storybook -->|"storybook-static/"| build
+    viewer -->|".screens-viewer/"| build
     build -->|"並べた出力"| dist
     dist -->|"deploy-docs workflow"| worker
 ```
@@ -62,7 +67,11 @@ flowchart LR
 `scripts/build-docs-source.mjs` は、シンボリックリンクをたどって `docs/` を `.docs-source/` に写し、写した Markdown の相対リンクを書き換える。  
 サイトに載せた文書へのリンクは、載せた位置からの相対パスに、載せていないファイルへのリンクは、develop の GitHub の URL にする。  
 Zensical は `.docs-source/` をビルドする。  
-`scripts/build-docs-site.mts` は、Zensical の出力の `site/` をルートに、Storybook の出力を `catalog/` に並べる。  
+`build-screen-spec.mts` は、画面仕様書から 3 ペインビューアーの `index.html` を作り、`apps/docs-site/.screens-viewer/` に書く。  
+スナップショットの画像は、同じディレクトリの `snapshots/` に写す。  
+`scripts/build-docs-site.mts` は、Zensical の出力の `site/` をルートに、Storybook の出力を `catalog/` に、3 ペインビューアーを `screens/` に並べる。  
+`screens/` には、Zensical の画面仕様書のページとビューアーが並ぶ。  
+ファイルの名前がぶつかると、組み立ては失敗する。  
 並べ方は `agent-harness.json` の `docs_site` にある。  
 deploy-docs workflow は、develop で check が通ったときに出力を配信する。
 

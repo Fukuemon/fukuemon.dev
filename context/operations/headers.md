@@ -57,8 +57,9 @@ verified_commit: a41698a2
 
 - すべてのパスに `X-Robots-Tag: noindex` と、`fukuemon.dev` と同じ `X-Content-Type-Options`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
   - noindex はドキュメントサイトを検索結果に載せないために返す。理由は [ドキュメントサイトの Design Doc の Constraints](../../apps/docs-site/DesignDoc.md#constraints) にある。
-- 画面仕様書のモック（`/screens/:screen/mocks/*`）とカタログ（`/catalog/*`）以外のパスには `Content-Security-Policy: frame-ancestors 'none'` を返す。埋め込みを許すページは無いので自 origin にも埋め込ませない。
-- 画面仕様書のモックとカタログには `Content-Security-Policy: frame-ancestors 'self'` を返す。仕様書のページがモックを、カタログが `iframe.html` を iframe で埋め込むため。
+- カタログ（`/catalog/*`）以外のパスには `Content-Security-Policy: frame-ancestors 'none'` を返す。埋め込みを許すページは無いので自 origin にも埋め込ませない。
+  - 画面仕様書の 3 ペインビューアー（`/screens/`）も `'none'` を受ける。ビューアーは画像をページの中に描き、iframe で埋め込まれないため。
+- カタログには `Content-Security-Policy: frame-ancestors 'self'` を返す。カタログが `iframe.html` を iframe で埋め込むため。
   - `/*` のヘッダを `! Content-Security-Policy` で外してから足す。外さないと 2 つのヘッダが返り、ブラウザが `'none'` で埋め込みを止める。
   - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
 - Mermaid の図と画像の拡大表示は、実行時に `unpkg.com` から読み込む。SRI は付かず、CSP でスクリプトの読み込み元を絞らない。
