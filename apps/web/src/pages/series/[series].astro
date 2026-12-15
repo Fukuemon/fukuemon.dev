@@ -2,8 +2,8 @@
 import { Breadcrumb } from "@fukuemon/ui";
 import ArticleRow from "../../features/articles/ArticleRow.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import type { SeriesPage } from "../../lib/content/article-list";
-import { getSeriesPaths } from "../../lib/content/articles";
+import type { SeriesPage } from "../../domain/article-list";
+import { getSeriesPaths } from "../../data/articles";
 
 export const getStaticPaths = getSeriesPaths;
 

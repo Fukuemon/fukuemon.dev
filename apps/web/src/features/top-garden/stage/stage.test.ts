@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seasonOf, timeOfDayOf } from "./season";
 import { applyStage, readOverride, stageScript, type StageEnv } from "./stage";
 import { takeFirstVisit } from "./visit";
-import { SETTINGS_CHANGE, type SettingsChange } from "../../../components/site-settings/settings";
+import { SETTINGS_CHANGE, type SettingsChange } from "../../../shared/site-settings/settings";
 
 const fns = { seasonOf, timeOfDayOf, takeFirstVisit };
 const NOV_13_20H = new Date(2026, 10, 13, 20);
