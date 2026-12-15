@@ -64,11 +64,11 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 ## Health and Monitoring
 
-- 外部監視サービスとアラートは設けていない。
-- アクセス解析が必要なときは Cloudflare Web Analytics を使い、自前のログ収集エンドポイントを作らない。
+- アクセス解析が要るときは Cloudflare Web Analytics を使い、自前のログ収集エンドポイントを作らない。
+- 外部監視は未導入であり、正常と判断する観測点は、未定。
 
 ## Rollback
 
 - Terraform の state を失ったときは `terraform import` で戻す。
   - provider の `cloudflare_r2_bucket` に versioning の引数がないため、state バケットのバージョニングは設定しない。
-- 各 Worker は静的アセットだけを配信し、データ保持リソースを持たない。設定や配信物に不備があるときは `develop` を直して該当の deploy workflow で出し直す。
+- Worker の deploy を戻す手順と、戻せない変更の扱いは、未定。

@@ -27,7 +27,8 @@ E2E は Playwright（`@playwright/test`）で書く。
 カタログの E2E は `packages/ui/e2e/` に置き、E2E lint は当てないが spec 名は同じく `*.e2e.ts` にする。
 
 - 要素は testid（`getByTestId`）で拾い、確認は `expect(locator)` の自動待ちに任せる。
-- 画面の文字を比べるときは `apps/web/e2e/tests/fixtures/` の定数（記事は `articles.ts`、プレイグラウンドは `playground.ts`）を確認の両側に渡し、DOM から値を読んで比べない。
+- 画面の文字を定数で比べるときは `apps/web/e2e/tests/fixtures/` の定数（プレイグラウンドは `playground.ts`、活動は `profile.ts`）を確認の両側に渡し、DOM から値を読んで比べない。
+  - 記事一覧から記事を開く `open-article.e2e.ts` は定数を使わず、`toHaveText(/\S/)` などで見出しの存在を確認する。
 
 ## Test IDs
 
@@ -83,7 +84,7 @@ pnpm --filter @fukuemon/web e2e
 
 公開静的サイトのためログイン機能はない。  
 画面検証の定数と外部 URL スタブは `apps/web/e2e/tests/fixtures/` に集約する。  
-記事は `articles.ts`、プレイグラウンドは `playground.ts`・`stub-playground.ts`、活動は `profile.ts`、遅延は `delay-response.ts` に置く。
+プレイグラウンドは `playground.ts`・`stub-playground.ts`、活動は `profile.ts`、庭の時刻は `garden-time.ts`、遅延は `delay-response.ts` に置く。
 
 ## Timeouts
 

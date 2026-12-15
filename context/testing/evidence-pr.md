@@ -3,6 +3,10 @@ type: context
 title: pull request へのエビデンス添付
 description: gh --attach を使った pull request のスレッド投稿、本文表への反映、撮り直し、添付確認と移行手順
 status: stable
+governs:
+  - .github/pull_request_template.md
+  - agent-harness.json
+verified_commit: a41698a2
 ---
 
 # pull request へのエビデンス添付
@@ -53,6 +57,7 @@ status: stable
 - 一部のファイルが上がらなかったときは再投稿せず、スレッドへ足すコメントで上げる。
 - `<video src="./.ai-out/...">` のまま投稿したときも再投稿しない。各 URL の `curl -sL <URL> | wc -c` と元動画の `wc -c` を照合して `src` を書き換える。
 - 本文は `gh pr view <番号> --json body -q .body` で `.ai-out/evidence/prs/<番号>/pr-body.orig.md` へ取得する。「検証とエビデンス」の表だけを直し、`gh pr edit <番号> -F <本文>`（`--attach` なし）で書き戻す。
+  - スレッドの下書きから本文を作り直さない。画面で直した本文が消える。
   - 表のセルでは URL 単体行や `![<名前>](<URL>)` は再生できないため `<video>` タグを使う。本文が文字数上限を超えたら表を本文に残し、`<details>` の中身はスレッドだけに置く。
 
 ## 撮り直し・確認・移行
@@ -60,7 +65,8 @@ status: stable
 - 一部観点だけの撮り直しは、スレッドに足すコメントで動画と理由を投稿し、利用者確認後に本文表の該当 `<video>` の `src` だけを書き換える。
 - 見た目や構造を大きく見直したときは、一時コメントに `--attach` で上げて取得した URL で元のコメント（動画・判定値・spec・出力・撮ったコミット）を書き換える。
   - 元コメントで再生確認後に一時コメントを 1 件ずつ削除し、未ログイン状態で元コメントと本文表の URL を取得できることを確認する（取得できなければ上げ直す）。その後、撮り直し通知の短いコメントを 1 件足す。
-- 添付確認はコメントと本文それぞれで `user-attachments/assets/` の数と `./.ai-out/` 残存数（0 件）を照合し、ログイン画面で `<details>` 展開再生を確認する。
+- 添付確認はコメントと本文それぞれで `user-attachments/assets/` の数と `./.ai-out/` 残存数（0 件）を照合する。
+  - pull request の画面にログインして開き、閉じた `<details>` が出て開くと再生できることを確認する。ログインしていない画面では動画はリンクで出る。
 
 ```sh
 gh api repos/Fukuemon/fukuemon.dev/issues/comments/<ID> --jq .body | grep -o 'github.com/user-attachments/assets/' | wc -l

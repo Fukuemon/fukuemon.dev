@@ -30,7 +30,7 @@ verified_commit: a41698a2
   - `deploy.yml` と `deploy-playground.yml` は `pnpm run check:closed-workers-dev` を実行する。
   - `deploy-docs.yml` はビルド後に `pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers` を実行する。
 - `.github/workflows/deploy-docs.yml` は、配布テンプレートにある Access 保護確認ステップ（`scripts/check-docs-site-protection.mts`）を省いている。
-  - `docs.fukuemon.dev` は認証なしで一般公開するサイトであるため（[apps/docs-site/DesignDoc.md](../../apps/docs-site/DesignDoc.md)）。
+  - `docs.fukuemon.dev` は認証なしで一般公開するサイトであるため（[apps/docs-site/README.md](../../apps/docs-site/README.md#3-公開の範囲を確認する)）。
   - 将来 Cloudflare Access を導入するときは、`deploy-docs.yml` へ `scripts/check-docs-site-protection.mts` の実行ステップを戻す。
 - `infra/` の書式と構文の検査は `pnpm run infra:check`（`scripts/check-infra.sh`）で行う。
   - `terraform fmt -check` と `init -backend=false`・`validate` を credential なしで実行する。CI の `Check` ワークフローが毎回実行する。
@@ -71,7 +71,8 @@ token の権限は、スコープ、権限グループ、アクセスレベル�
 | R2 の S3 互換キー         | state backend                                                     | Object Read & Write（state バケット限定）            |
 
 - apply workflow の token に R2 の権限を与えない。CI は state backend へ S3 互換キーで接続する。bootstrap 用の token も CI へ渡さない。
-- deploy 用 token に Zone の権限、`Account Settings / Read`、DNS の権限は要らない。custom domain は Terraform の管轄であり、custom domain が作るレコード（apex・`play`・`docs`）は `Workers Scripts` の配下にある。
+- deploy 用 token に、Zone の権限と `Account Settings / Read` は要らない。custom domain は Terraform の管轄であり、deploy の 3 workflow は custom domain を触らない。
+- DNS の権限は要らない。custom domain が作るレコード（サイトの apex、プレイグラウンドの `play`、ドキュメントサイトの `docs`）は `Workers Scripts` の配下にある。
 - `Zone / Zone / Edit` の Zone Resources は対象の zone だけに限る。
 - R2 の S3 互換キーは R2 の画面から発行したものだけを使う。エラー詳細と使う値は [infra/README.md](../../infra/README.md#prerequisites) にある。
 - GitHub Actions から使う token に Client IP Address Filtering を掛けない。runner の IP は多数の CIDR に散らばり、GitHub 側で変わるため。

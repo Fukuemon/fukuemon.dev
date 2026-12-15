@@ -1,7 +1,7 @@
 ---
 type: context
 title: レスポンスヘッダ
-description: 3 つの Worker の _headers と _redirects、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
+description: 3 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
 status: stable
 governs:
   - apps/web/public/_headers
@@ -46,7 +46,8 @@ verified_commit: a41698a2
 - すべてのパスに `fukuemon.dev` と同じ `X-Content-Type-Options`、`Referrer-Policy`、`Strict-Transport-Security` を返す。
   - `Strict-Transport-Security` は `play.fukuemon.dev` を直接開いた訪問者にも届くように返す。apex の `includeSubDomains` は先に `fukuemon.dev` を開いた訪問者にしか届かない。
 - すべてのパスに `Content-Security-Policy: frame-ancestors 'self' https://fukuemon.dev` を返す。ほかのサイトがツールページを iframe で埋め込めないようにするため。
-  - `fukuemon.dev` と同じ `frame-ancestors 'self'` だけにすると記事からの iframe 埋め込みが動かず、手元の記事からは本番の `play.fukuemon.dev` を埋め込めない。
+  - `fukuemon.dev` と同じ `frame-ancestors 'self'` だけにすると、記事の iframe 埋め込みが動かない。
+  - 手元の記事からは、本番の `play.fukuemon.dev` を埋め込めない。
 - ツールページはプロジェクト JSON を `https://fukuemon.dev/playground-projects/` から読む。
   - 記事から開く流れを手元で確認するときは、2 つのアプリを `wrangler dev` で配信し、Playwright の `context.route` で両 origin を手元へ転送する。CORS と `frame-ancestors` が本番と同じ origin で働く。
   - JSON を読む origin は `apps/playground` の開発サーバー（`vp dev`）だけで環境変数 `VITE_SITE_ORIGIN` により替えられる。本番ビルドは読まない。

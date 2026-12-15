@@ -70,7 +70,7 @@ Bun と Biome は使わない。ツールを足すときは同梱ツールとの
   - `vite-plus` 更新時は `packages/ui/package.json` の `vitest` も同梱バージョンに合わせる。
 - `mise.toml` の Go を上げるときは `$(go env GOROOT)/lib/wasm/wasm_exec.js` を `packages/go-runtime/src/worker/vendor/` へコピーする。
   - その後 `@fukuemon/go-runtime` のビルドが通ることを確認する。
-- 上記以外のツール更新は `pnpm run check` と CI の通過で確認する。
+- それ以外のツールの更新確認方法は未定である。
 
 ## Scaffolding
 

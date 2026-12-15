@@ -51,7 +51,7 @@ verified_commit: a41698a2
   - E2E の配置と共有境界は ADR-0003 に従う。
   - ADR-0003: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../docs/adr/0003-e2e-per-app.md)
   - カタログの Show code E2E は `.github/workflows/e2e.yml` でサイトの E2E と並べて実行し、`pnpm run check` には含めない。
-  - 記事系 2 件と `garden-background.e2e.ts` は記事 `article-elements/body-and-figure` に依存する。本文改訂時は参照語を残す。
+  - `scroll-box-fade.e2e.ts`・`code-copy-feedback.e2e.ts`・`garden-background.e2e.ts` は記事 `article-elements/body-and-figure` に依存する。本文改訂時は参照語を残す。
   - `top-garden/ink/` の線を変えたら背景 SVG を書き出し直す。コマンドは `pnpm --filter @fukuemon/web exec vitest run src/features/top-garden -u` である。
 
 ### 環境条件別テストの副接尾辞と実行ランナー
