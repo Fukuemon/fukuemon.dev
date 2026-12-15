@@ -2,7 +2,7 @@
 
 ## 決定
 
-- runtime の secret は `wrangler secret put` で入れ、手で起動する特権の workflow か運用者の手元からだけ入れる。
+- runtime の secret は `wrangler secret put` で入れ、手で起動する特権の workflow か運営者の手元からだけ入れる。
 - Terraform は runtime の secret の値を扱わず、state に載せない。
 - check の成功で動く deploy の workflow は、deploy の範囲の token だけを持つ。
 - apply の token は、手で起動して GitHub の environment の承認を挟む workflow だけが使う。

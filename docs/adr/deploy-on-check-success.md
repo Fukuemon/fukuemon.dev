@@ -3,7 +3,7 @@
 ## 決定
 
 - 全ての Worker を、`develop` への push で check の workflow が通ったときに deploy する。
-- 出し直しは、運用者が deploy の workflow を `workflow_dispatch` で手で起動する。
+- 出し直しは、運営者が deploy の workflow を `workflow_dispatch` で `develop` から手で起動する。
 - プレビューの Worker を置かず、開発中のサイトは手元のビルドと E2E で確認する。
 - どの Worker も `workers_dev` と `preview_urls` を閉じ、custom domain だけで公開する。
 
