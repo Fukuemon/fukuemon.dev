@@ -70,7 +70,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
 `code/` は、層へ移す前のディレクトリである。2 つの機能を組み立てる画面（`CodePage.tsx`、`open.ts`）と、ページのヘッダ（`Toolbar.tsx`）を持つ。サンプルを切り替えるメニュー（`SampleMenu.tsx`、`sample-switch.ts`）と、2 つの機能が共有する文言（`messages.ts`）も持つ。  
-2 つの機能は、互いと共有する部品、判定、文言を `code/` から import する。  
+`features/sql-workspace/` はサンプルのメニュー、切り替えの判定、文言を、`features/node-workspace/` は文言だけを、`code/` から import する。  
 `app/main.tsx` は `code/CodePage.tsx` を描画する。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
@@ -79,7 +79,7 @@ apps/playground/
   code/index.html      コードの実行環境のエントリーポイント
   src/
     app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、2 つの機能を並べる配置
-    code/              層へ移す前の、画面の組み立て、ページのヘッダ、サンプルのメニュー、2 つの機能が共有する文言
+    code/              層へ移す前のディレクトリ。画面の組み立て、ページのヘッダ、サンプルのメニュー、2 つの機能が共有する文言
     features/
       node-workspace/  Node の実行環境の画面。ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
       sql-workspace/   SQL のパネルだけの画面と、その状態
@@ -225,7 +225,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 
 - `src/data/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
-- Node の実行環境では、`src/features/node-workspace/` が `files.changes` の通知か入力欄の SQL の変更を受ける。受けてから 500 ms 待って `files.readAll` を呼び、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/features/node-workspace/record-saver.ts` が持つ。
+- Node の実行環境では、`src/features/node-workspace/` が `files.changes` の通知か入力欄の SQL の変更を受けると、500 ms 待ってから `files.readAll` を呼ぶ。読んだファイルと入力欄の SQL で、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/features/node-workspace/record-saver.ts` が持つ。
 - 訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
 - サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/code/sample-switch.ts`）が決める。
   - Node の実行環境では、上限を超えたとき、保存に失敗したとき、保存を待っている変更があるときに確認する。
@@ -316,10 +316,10 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 - 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
 
-組み直しのタスクでは、次のファイルを以下の単位に分割する。  
+組み直しのタスクでは、次の表のファイルを、表の単位に分ける。  
 行数は現在のファイルのものである。
 
 | ファイル                | 行数 | タスク                                                      | 分ける単位                                                                                                                                                        |
 | ----------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/code/CodePage.tsx` | 560  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | `app/` の URL 読み取りと画面切り替え、読み込み失敗時の表示、`features/node-workspace/` の広い幅と狭い幅の配置および HTTP の分割、使うペインの近くの読み込み中表示 |
+| `src/code/CodePage.tsx` | 565  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | `app/` の URL 読み取りと画面切り替え、読み込み失敗時の表示、`features/node-workspace/` の広い幅と狭い幅の配置および HTTP の分割、使うペインの近くの読み込み中表示 |
 | `src/code/Toolbar.tsx`  | 421  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | 一覧へ戻るリンクと帯の見た目、自動保存の説明、実行・リセット・知らせの状態のフックと表示の部品、`features/node-workspace/` の `RestartButton`                     |
