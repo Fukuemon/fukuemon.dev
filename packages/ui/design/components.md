@@ -220,7 +220,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### ToastProvider
 
-- 使う場面: コードを動かす画面の全体を囲み、`Toast` を 1 件だけ持ち、`LiveRegion` を常に置く。`ToastViewport` を、ペインの操作帯のすぐ下から始まる、位置の基準の入れ物（`relative`）の中に置く。
+- 使う場面: コードを動かす画面の全体を囲み、`Toast` を 1 件だけ持ち、`LiveRegion` を常に置く。`ToastViewport` を、ペインの操作帯のすぐ下から始まる、位置の基準の入れ物（`relative`）の中に 1 つだけ置く。2 つ置くと、同じ知らせを 2 か所に出す。
 - 使わない場面と、代わりに使うもの: 記事の本文の注意は `Notice`。
 - 変種: なし。`useToast` が、知らせを出す `show`、消す `dismiss`、出さずに読み上げる `announce` を返す。
 - 状態: 知らせが無い、知らせを出している、`AnchoredStatusBadge` の詳細を開いていて知らせを隠している。

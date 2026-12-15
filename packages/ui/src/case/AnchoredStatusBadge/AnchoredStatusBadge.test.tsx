@@ -1,7 +1,7 @@
 import { composeStories } from "@storybook/react-vite";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser/context";
+import { page, userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./AnchoredStatusBadge.stories";
 
@@ -112,15 +112,20 @@ describe("AnchoredStatusBadge", () => {
     expect(panel()).toBeNull();
   });
 
-  it("詳細が表示の領域の左からはみ出すときは、左の 8px の内側まで寄せる", async () => {
-    render(<AtLeftEdge />);
-    await userEvent.click(badge());
-    const rect = (panel() as HTMLElement).getBoundingClientRect();
-    expect({
-      left: Math.round(rect.left),
-      inside: rect.right <= document.documentElement.clientWidth - 8,
-    }).toStrictEqual({ left: 8, inside: true });
-  });
+  it.each([414, 320])(
+    "%i px の幅で、詳細が表示の領域の左からはみ出すときは、左の 8px の内側まで寄せる",
+    async (width) => {
+      await page.viewport(width, 800);
+      render(<AtLeftEdge />);
+      await userEvent.click(badge());
+      const rect = (panel() as HTMLElement).getBoundingClientRect();
+      expect({
+        left: Math.round(rect.left),
+        inside: rect.right <= document.documentElement.clientWidth - 8,
+        pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }).toStrictEqual({ left: 8, inside: true, pageOverflow: false });
+    },
+  );
 
   it("バッジは、マウスで押す端末で、帯のボタンと同じ 28 px の高さにする", () => {
     render(<Danger />);
