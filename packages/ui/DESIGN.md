@@ -111,7 +111,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 - `MOTION-TOKEN`: アニメーションと緩急は、トークンの文書の「レイアウト、区切り、重なり、動き」の表の動きのユーティリティだけで書く。任意値（`animate-[ping_1s_infinite]` のような書き方）を書かない。アニメーションの任意値はテーマ変数を通らないので、`MOTION-REDUCE` の止め方では止まらない。
   - 確認: `pnpm run check:utilities`
   - 例外: 薄墨の背景の霞の 48 秒と 64 秒の往復は、`InkBackground.astro` の `<style>` に直に書く（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。
-  - 例外: トップのイントロの遷移とアニメーションの時間とイージングは、`InkGate.astro` と `GardenStage.astro` の `<style>` に直に書く。値は `intro-timing.ts` の時刻に合わせたイントロだけのもので、ほかの画面では使わないためである。
+  - 例外: トップのイントロの遷移とアニメーションの時間とイージングは、次の `<style>` に直に書く。対象は `InkGate.astro` と、`garden-scene` の `GardenStage.astro`、`GardenMist.astro`、`GardenNav.astro` である。値は `intro-timing.ts` の時刻に合わせたイントロだけのもので、ほかの画面では使わないためである。
 - `MOTION-REDUCE`: 利用者が OS で動きを減らす設定（`prefers-reduced-motion: reduce`）にしたときは、位置、大きさ、回転を動かすアニメーションと遷移、スクロールに合わせた動きを止める。残すのは、状態の変化を伝える短い透明度の変化と、機能に欠かせない動きだけにする。今の止め方は、透明度の変化を含めて、時間で進むアニメーションと遷移を全て止める。WCAG 2.2 の AA に無い、AAA（2.3.3）の基準を選んでいる。止め方はテーマ変数のファイル（`src/tokens/theme.css`）の末尾の 1 か所に置き、画面のコードに設定ごとの条件を書かない。
   - 使う側は、`html` の `data-motion` に `on` か `off` を書いて、訪問者の表示の設定を渡せる。`off` のときは OS の設定に依らず同じ止め方を当て、`on` のときは OS の設定に依らず動きを出す。属性が無いときは、OS の設定に従う。
   - 例外: 薄墨の背景の霞は、止め方を 1 か所に置き、画面のコードに設定ごとの条件を書かない規則の例外にする。霞は `html[data-motion="on"]` のセレクタの中でだけ動かす。JavaScript が動かないときに霞を止めるには、`data-motion` が付かないことを条件にする必要があるためである。表示の設定でアニメーションをオフにしたときは、テーマ変数のファイルの止め方でも止まる（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。

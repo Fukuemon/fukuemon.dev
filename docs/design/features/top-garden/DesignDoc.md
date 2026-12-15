@@ -8,6 +8,7 @@ governs:
   - apps/web/src/features/garden-scene/
   - apps/web/src/features/garden-stage/
   - apps/web/src/features/profile/
+  - apps/web/src/features/site-settings/
 verified_commit: unverified
 ---
 
@@ -30,21 +31,22 @@ verified_commit: unverified
 - 墨の絵と署名の SVG を作るコード
 - トップの `head` で、季節、時間帯、庭とイントロを出すかを決めるスクリプト
 - three で庭を描く場面のバンドル
-- プロフィールの HTML と、トップの表示の設定の面と歯車のボタン（`SiteSettingsPopover.astro`、`SiteSettingsButton.tsx`）
+- プロフィールの HTML
+- トップの表示の設定の面と歯車のボタン（`SiteSettingsPopover.astro`、`SiteSettingsButton.tsx`）
 
 持たないもの。
 
-- 背景の薄墨の絵の表示。`apps/web/src/shared/ink-background/` が持つ。生成のコードは `ink-gate` の `ink-background.ts` に置く。
+- 背景の薄墨の絵の表示。`apps/web/src/shared/ink-background/` が持つ。絵を作るコード（`ink-gate` の `ink-background.ts`）は、この文書が持つ。
 - 版画風の図柄と、それを描く `ArtBand`。[挿絵の Design Doc](../../../../packages/ui/src/art/DesignDoc.md) が持つ。
 - 紙と墨の色のトークン。[デザインシステム（packages/ui）の Design Doc](../../../../packages/ui/DesignDoc.md) が持つ。
 - プロフィールの値。`apps/web/src/data/profile.ts` が持つ。
 
 ## Structure and Flow
 
-トップの水墨の門と立体の庭は、子ディレクトリを持たない 5 つの兄弟機能（`ink-gate/`、`garden-scene/`、`garden-stage/`、`profile/`、`site-settings/`）に分ける。
+トップの水墨の門と立体の庭のコードは、子ディレクトリを持たない 5 つの兄弟機能（`ink-gate/`、`garden-scene/`、`garden-stage/`、`profile/`、`site-settings/`）に分ける。
 
 - 組み立ての場所である `pages/index.astro` が 5 つの機能を組み合わせ、`garden-scene` と `ink-gate` の `?worker&url` を `garden-stage` へ props で渡す。機能どうしの参照は 0 件にする。
-- 2 つ以上の機能が使う座標（`layout.ts`）、イントロの時刻（`intro-timing.ts`）、季節と時間帯の判定（`season.ts` 等）は、例外なしで `apps/web/src/domain/` に置く。
+- 2 つ以上の機能が使う座標（`layout.ts`）、イントロの時刻（`intro-timing.ts`）、季節と時間帯の判定（`season.ts`）は、例外なく `apps/web/src/domain/` に置く。
 - 2 つ以上の機能が使い、業務の知識を持たない乱数（`rng.ts`）は `apps/web/src/shared/lib/` に置く。
 - 署名と表示の設定の値の読み書きは、`apps/web/src/shared/` から import する。
 
@@ -53,7 +55,7 @@ verified_commit: unverified
 ```mermaid
 flowchart TD
     index["pages/index.astro（組み立ての場所）"]
-    subgraph build ["ビルドのとき（Node）。墨の絵と署名のファイルだけはブラウザ"]
+    subgraph build ["ビルドのとき（Node）。墨の絵と署名のファイルだけはブラウザで動く"]
         ink["features/ink-gate/<br/>墨の絵と署名の SVG を作るコード、墨の絵と署名のファイル"]
     end
     subgraph head ["トップの head（ブラウザ）"]
@@ -89,7 +91,8 @@ flowchart TD
 
 ### head のスクリプト
 
-全てのページの `head` が表示の設定を `html` の属性に書いた後に、トップの `head` のスクリプトが季節と時間帯を属性に、庭とイントロを出すかを class に書く。  
+全てのページの `head` が表示の設定を `html` の属性に書いた後に、トップの `head` のスクリプトが動く。  
+このスクリプトは、季節と時間帯を属性に書き、庭とイントロを出すかを class に書く。  
 庭を出すときだけ場面のバンドルを読み込み、イントロを出すときだけ墨の絵と署名のファイルを並べて読み込む。  
 バンドルの読み込みに失敗したときと、6 秒たっても場面が準備できないときは、このスクリプトが `stage-on` と `intro` を外し、ふつうのページに戻す。
 
@@ -146,7 +149,7 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 ## Constraints
 
-- 5 つの兄弟機能は互いを import しない。`fvsa-rule.mjs` が止める。
+- 5 つの兄弟機能は互いを import しない。`fvsa-rule.mjs` の検査が止める。
   - `garden-scene` と `ink-gate` のバンドルの URL は、組み立ての場所の `pages/index.astro` が `?worker&url` で読み、`garden-stage` へ props で渡す。
 - `garden-stage` の `stage.ts` の関数は文字列にして `head` に埋め込むため、関数の外の名前を参照できない。
 - 同じシードから同じ線と同じ SVG ができる。乱数を使う順は筆の呼び出しの順で決まり、線を足すか消すか並べ替えると、それより後の線が全て変わる。木の線は墨の絵の線より後に乱数を使い、墨の絵の線を変えない。

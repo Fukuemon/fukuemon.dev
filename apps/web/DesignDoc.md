@@ -26,7 +26,7 @@ verified_commit: unverified
 - Markdown を HTML にする rehype のプラグイン
 - 記事に埋め込む実行環境のプロジェクトの JSON と、`_headers` の出力
 - 表示の設定の値の型と、読み書きの関数
-- トップの水墨の門と立体の庭。[トップの庭の Design Doc](../../docs/design/features/top-garden/DesignDoc.md) にある。
+- トップの水墨の門と立体の庭。詳細は [トップの庭の Design Doc](../../docs/design/features/top-garden/DesignDoc.md) にある。
 
 持たないもの。
 
@@ -63,9 +63,10 @@ apps/web/src/
 
 - `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示設定の読み書きと全ページ `head` のスクリプトのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットも、同じ基準で置く。
 - プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うため、`shared/` に置く。
-- 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能と `domain/` から使う。
+- 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能から使う。`domain/` からも使ってよい。
 - `pages/` と `layouts/` には業務の処理を置かず、データの取得には `data/` を、計算には `domain/` と機能をそれぞれ呼び出す。
-- `pages/index.astro`（組み立ての場所）は、`ink-gate`・`garden-scene`・`garden-stage`・`profile`・`site-settings` の 5 機能を組み合わせる。`garden-scene` と `ink-gate` の `?worker&url` も `pages/index.astro` から `garden-stage` へ渡す。E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
+- `pages/index.astro`（組み立ての場所）は、`ink-gate`、`garden-scene`、`garden-stage`、`profile`、`site-settings` の 5 つの機能を組み合わせる。`garden-scene` と `ink-gate` の `?worker&url` も `pages/index.astro` から `garden-stage` へ渡す。
+- E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
 - `astro:content` に触れるのは、`content.config.ts` と、記事とシリーズを取得する `data/` だけにする。
 
 - ADR: [データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない](adr/content-loader-and-lib-content.md)
