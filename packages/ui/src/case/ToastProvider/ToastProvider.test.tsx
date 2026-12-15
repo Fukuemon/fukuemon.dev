@@ -1,5 +1,5 @@
 import { composeStories } from "@storybook/react-vite";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { type ReactElement, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
@@ -78,11 +78,13 @@ describe("ToastProvider", () => {
     expect({
       alert: screen.getByRole("alert").textContent,
       status: screen.getByRole("status").textContent,
-      toastRole: screen.getByRole("region").getAttribute("role"),
+      toastAlert: within(screen.getByRole("region")).queryByRole("alert"),
+      toastStatus: within(screen.getByRole("region")).queryByRole("status"),
     }).toStrictEqual({
       alert: "",
       status: "読み込み直します 保存していない変更は消えます。",
-      toastRole: null,
+      toastAlert: null,
+      toastStatus: null,
     });
   });
 
@@ -91,7 +93,9 @@ describe("ToastProvider", () => {
     try {
       const api = renderHarness();
       act(() => api().show(FAILURE));
-      act(() => vi.advanceTimersByTime(10 * 60 * 1000));
+      act(() => {
+        vi.advanceTimersByTime(10 * 60 * 1000);
+      });
       expect(toastTitles()).toStrictEqual(["初期状態に戻せませんでした"]);
       fireEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }));
       expect(toastTitles()).toStrictEqual([]);
@@ -140,6 +144,76 @@ describe("ToastProvider", () => {
     await userEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }));
     expect(document.activeElement).not.toBe(origin);
   });
+
+  it("閉じるボタンにフォーカスがあるときに知らせを差し替えても、新しい知らせの閉じるボタンにフォーカスを残す", async () => {
+    const api = renderHarness();
+    await userEvent.click(screen.getByRole("button", { name: "戻す" }));
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toHaveFocus();
+    act(() => api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" }));
+    expect({
+      titles: toastTitles(),
+      focused: document.activeElement === screen.getByRole("button", { name: "知らせを閉じる" }),
+    }).toStrictEqual({ titles: ["初期状態に戻しました"], focused: true });
+  });
+
+  it("閉じるボタンにフォーカスがあるときに dismiss を呼ぶと、知らせを出した操作のボタンへフォーカスを戻す", async () => {
+    const api = renderHarness();
+    const origin = screen.getByRole("button", { name: "戻す" });
+    await userEvent.click(origin);
+    await userEvent.tab();
+    act(() => api().dismiss());
+    expect({ toasts: toastTitles(), focused: document.activeElement === origin }).toStrictEqual({
+      toasts: [],
+      focused: true,
+    });
+  });
+
+  it("ほかの要素にフォーカスがあるときに dismiss を呼んでも、フォーカスを移さない", async () => {
+    const api = renderHarness(1);
+    await userEvent.click(screen.getByRole("button", { name: "戻す" }));
+    const other = screen.getByRole("button", { name: "状態 1" });
+    other.focus();
+    act(() => api().dismiss());
+    expect(document.activeElement).toBe(other);
+  });
+
+  it.each([
+    ["画面から消えていた", (target: HTMLElement) => target.remove()],
+    [
+      "aria-disabled が true だった",
+      (target: HTMLElement) => target.setAttribute("aria-disabled", "true"),
+    ],
+  ])(
+    "知らせを出した操作の要素が%sときは、閉じても dismiss でもフォーカスを移さない",
+    async (_, change) => {
+      const api = renderHarness();
+      const target = document.createElement("button");
+      target.textContent = "外の操作";
+      document.body.append(target);
+      try {
+        const focus = vi.spyOn(target, "focus");
+        const calls: number[] = [];
+        for (const close of [
+          () => fireEvent.click(screen.getByRole("button", { name: "知らせを閉じる" })),
+          () => act(() => api().dismiss()),
+        ]) {
+          if (!target.isConnected) document.body.append(target);
+          target.removeAttribute("aria-disabled");
+          target.focus();
+          act(() => api().show(FAILURE));
+          screen.getByRole("button", { name: "知らせを閉じる" }).focus();
+          focus.mockClear();
+          change(target);
+          close();
+          calls.push(focus.mock.calls.length);
+        }
+        expect(calls).toStrictEqual([0, 0]);
+      } finally {
+        target.remove();
+      }
+    },
+  );
 
   it("dismiss で知らせを消す", () => {
     const api = renderHarness();

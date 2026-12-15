@@ -3,9 +3,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
+import { AnchoredStatusBadge } from "./AnchoredStatusBadge";
 import * as stories from "./AnchoredStatusBadge.stories";
 
-const { AtLeftEdge, Danger } = composeStories(stories);
+const { AtLeftEdge, AtRightEdge, Danger } = composeStories(stories);
 
 const DETAIL = "npm run dev が終了コード 1 で終わりました。端末の出力を確かめてください。";
 
@@ -126,6 +127,49 @@ describe("AnchoredStatusBadge", () => {
       }).toStrictEqual({ left: 8, inside: true, pageOverflow: false });
     },
   );
+
+  it("詳細が表示の領域の右からはみ出すときは、右の 8px の内側まで寄せる", async () => {
+    await page.viewport(414, 800);
+    render(<AtRightEdge />);
+    await userEvent.click(badge());
+    const rect = (panel() as HTMLElement).getBoundingClientRect();
+    const clientWidth = document.documentElement.clientWidth;
+    expect({
+      right: Math.round(clientWidth - rect.right),
+      leftOfBadge: rect.left < badge().getBoundingClientRect().left,
+      pageOverflow: document.documentElement.scrollWidth > clientWidth,
+    }).toStrictEqual({ right: 8, leftOfBadge: true, pageOverflow: false });
+  });
+
+  it("開いている間に画面の幅が変わると、寄せる量を測り直す", async () => {
+    await page.viewport(1280, 800);
+    render(
+      <div className="pl-80">
+        <AnchoredStatusBadge
+          align="start"
+          label="起動に失敗"
+          title="起動のコマンドが失敗しました"
+          tone="danger"
+        >
+          {DETAIL}
+        </AnchoredStatusBadge>
+      </div>,
+    );
+    await userEvent.click(badge());
+    const wide = (panel() as HTMLElement).style.translate;
+    await page.viewport(414, 800);
+    await expect
+      .poll(() =>
+        Math.round(
+          document.documentElement.clientWidth -
+            (panel() as HTMLElement).getBoundingClientRect().right,
+        ),
+      )
+      .toBe(8);
+    await page.viewport(1280, 800);
+    await expect.poll(() => (panel() as HTMLElement).style.translate).toBe(wide);
+    expect(wide).toBe("");
+  });
 
   it("バッジは、マウスで押す端末で、帯のボタンと同じ 28 px の高さにする", () => {
     render(<Danger />);

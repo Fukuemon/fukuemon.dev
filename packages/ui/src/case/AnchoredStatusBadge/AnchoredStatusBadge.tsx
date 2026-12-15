@@ -1,15 +1,8 @@
 import { clsx } from "clsx";
-import {
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactElement, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 
-import { CloseButton } from "../../base/Toast/CloseButton";
+import { CloseButton } from "../../base/CloseButton/CloseButton";
+import { usePopoverDismiss } from "../../base/popover/usePopoverDismiss";
 import { useToastRetreat } from "../ToastProvider/ToastProvider";
 
 /** 状態の種類。色と印のほかに、バッジの文字で種類を伝える。 */
@@ -24,9 +17,9 @@ export type AnchoredStatusBadgeProps = {
   /** 詳細の本文。復帰の操作を 1 つだけ置いてよい。 */
   children: ReactNode;
   /** 詳細をバッジのどちらの端にそろえて開くか。帯の左に置くバッジは start にする。 */
-  align?: "start" | "end";
+  align?: "start" | "end" | undefined;
   /** 詳細の閉じるボタンの読み上げる名前。 */
-  closeLabel?: string;
+  closeLabel?: string | undefined;
   /** バッジと開いた詳細の `data-testid`。 */
   testIds?: { badge: string; panel: string } | undefined;
 };
@@ -43,7 +36,7 @@ const VIEWPORT_MARGIN = 8;
 /**
  * 続いている状態を、帯の中の押せるバッジで示し、押すとバッジの下に詳細を重ねて開く（packages/ui/adr/floating-toast-and-anchored-notice.md）。
  * 状態が出ても詳細を自分では開かない。バッジは帯のボタンにそろえて 28px の高さにし、触る端末では見た目を 32px、押せる領域を 44×44px にする。
- * 詳細は、はみ出す側を表示の領域の左右 8px の内側まで寄せる。`ToastProvider` の中では、開いている間 `Toast` を隠す。
+ * 詳細は、はみ出す側を表示の領域の左右 8px の内側まで寄せ、開いている間に画面の幅が変わったら寄せ直す。`ToastProvider` の中では、開いている間 `Toast` を隠す。
  * Escape キーか詳細の閉じるボタンで閉じるとバッジへフォーカスを戻す。詳細の外を押すか、フォーカスが外へ出ても閉じる。
  */
 export function AnchoredStatusBadge({
@@ -62,13 +55,13 @@ export function AnchoredStatusBadge({
   const panelRef = useRef<HTMLElement>(null);
   const [isOpen, setOpen] = useState(false);
   const [shift, setShift] = useState(0);
-  const openAtPress = useRef<boolean | undefined>(undefined);
   const retreat = useToastRetreat();
-
-  const closeAndFocusBadge = () => {
-    setOpen(false);
-    badgeRef.current?.focus();
-  };
+  const { onTriggerClick, onTriggerPointerDown, closeAndFocusTrigger } = usePopoverDismiss({
+    isOpen,
+    setOpen,
+    rootRef,
+    triggerRef: badgeRef,
+  });
 
   useLayoutEffect(() => {
     if (!isOpen || retreat === undefined) return;
@@ -76,40 +69,24 @@ export function AnchoredStatusBadge({
   }, [isOpen, retreat]);
 
   useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!isOpen || !panel) {
-      setShift(0);
-      return;
-    }
-    const { left, right } = panel.getBoundingClientRect();
-    const viewportWidth = document.documentElement.clientWidth;
-    if (left < VIEWPORT_MARGIN) setShift(VIEWPORT_MARGIN - left);
-    else if (right > viewportWidth - VIEWPORT_MARGIN)
-      setShift(viewportWidth - VIEWPORT_MARGIN - right);
-  }, [isOpen]);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!isOpen || !root) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!root.contains(event.target as Node)) setOpen(false);
+    if (!isOpen) return;
+    const measure = () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const { left, right } = panel.getBoundingClientRect();
+      const viewportWidth = document.documentElement.clientWidth;
+      setShift((current) => {
+        const baseLeft = left - current;
+        const baseRight = right - current;
+        if (baseLeft < VIEWPORT_MARGIN) return VIEWPORT_MARGIN - baseLeft;
+        if (baseRight > viewportWidth - VIEWPORT_MARGIN)
+          return viewportWidth - VIEWPORT_MARGIN - baseRight;
+        return 0;
+      });
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing) return;
-      setOpen(false);
-      badgeRef.current?.focus();
-    };
-    const onFocusOut = (event: FocusEvent) => {
-      if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    root.addEventListener("keydown", onKeyDown);
-    root.addEventListener("focusout", onFocusOut);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      root.removeEventListener("keydown", onKeyDown);
-      root.removeEventListener("focusout", onFocusOut);
-    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
   }, [isOpen]);
 
   return (
@@ -123,14 +100,8 @@ export function AnchoredStatusBadge({
           toneClassName[tone],
         )}
         data-testid={testIds?.badge}
-        // constraint: WebKit は押したボタンにフォーカスを移さず、詳細の focusout で閉じた後の click で開き直すので、ポインターの click は押した時点の開閉で切り替える（HelpButton と同じ。2026-12-15 に HelpButton.test.tsx の WebKit の順の再現で確認）
-        onClick={(event) => {
-          setOpen(!(event.detail > 0 ? (openAtPress.current ?? isOpen) : isOpen));
-          openAtPress.current = undefined;
-        }}
-        onPointerDown={() => {
-          openAtPress.current = isOpen;
-        }}
+        onClick={onTriggerClick}
+        onPointerDown={onTriggerPointerDown}
         ref={badgeRef}
         type="button"
       >
@@ -172,7 +143,7 @@ export function AnchoredStatusBadge({
             </p>
             <div className="text-body-compact break-words">{children}</div>
           </div>
-          <CloseButton label={closeLabel} onClick={closeAndFocusBadge} />
+          <CloseButton label={closeLabel} onClick={closeAndFocusTrigger} />
         </section>
       )}
     </span>

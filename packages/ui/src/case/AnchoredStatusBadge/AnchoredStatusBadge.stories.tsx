@@ -87,3 +87,8 @@ export const AtLeftEdge: Story = {
   ],
   play: openBadge,
 };
+export const AtRightEdge: Story = {
+  name: "右端のバッジから左端にそろえて開いている",
+  args: { align: "start" },
+  play: openBadge,
+};

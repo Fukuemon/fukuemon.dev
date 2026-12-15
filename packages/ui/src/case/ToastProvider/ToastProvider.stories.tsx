@@ -69,7 +69,7 @@ const meta = {
   render: (_args, { parameters }) => (
     <ToastProvider>
       <div className="p-4">
-        <Pane width={(parameters.paneWidth as PaneProps["width"] | undefined) ?? "wide"} />
+        <Pane width={(parameters["paneWidth"] as PaneProps["width"] | undefined) ?? "wide"} />
       </div>
     </ToastProvider>
   ),

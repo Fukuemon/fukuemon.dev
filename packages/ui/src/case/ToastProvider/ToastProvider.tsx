@@ -28,7 +28,11 @@ export type ToastOptions = {
 export type ToastApi = {
   /** 知らせを出して読み上げる。既に出ている知らせは、新しい知らせに差し替える。フォーカスは移さない。 */
   show: (options: ToastOptions) => void;
-  /** 出ている知らせを消す。次の操作が確定して、知らせが要らなくなったときに呼ぶ。 */
+  /**
+   * 出ている知らせを消す。次の操作が確定して、知らせが要らなくなったときに呼ぶ。
+   * フォーカスが知らせの中にあったときだけ、知らせを出したときにフォーカスがあった要素へ戻す。
+   * 読み上げの文言は消さない。`announce` で読み上げた状態のバッジの文言を、知らせを消すときに一緒に消さないためである。
+   */
   dismiss: () => void;
   /** 知らせを出さずに読み上げだけを行う。状態のバッジが変わったときに使う。 */
   announce: (text: string, urgency: LiveUrgency) => void;
@@ -48,6 +52,18 @@ type ToastState = {
 };
 
 const ControlContext = createContext<ToastControl | undefined>(undefined);
+/** 戻す先の要素が画面にあり、押せるときだけフォーカスを移す。 */
+const focusIfAvailable = (target: HTMLElement | null) => {
+  if (
+    target !== null &&
+    target.isConnected &&
+    target !== document.body &&
+    !target.matches(":disabled, [aria-disabled='true']")
+  ) {
+    target.focus();
+  }
+};
+
 const StateContext = createContext<ToastState | undefined>(undefined);
 
 export type ToastProviderProps = {
@@ -59,6 +75,8 @@ export type ToastProviderProps = {
  * 知らせは、閉じるボタンか `dismiss` で消すまで残し、時間では消さない。
  * `AnchoredStatusBadge` の詳細が開いている間は、知らせを隠して残し、全ての詳細が閉じたら出し直す。
  * 閉じるボタンで消したときは、知らせを出したときにフォーカスがあった要素へ、まだ画面にあって押せればフォーカスを戻す。
+ * 知らせを差し替えても枠を作り直さないので、閉じるボタンにあったフォーカスは新しい知らせの閉じるボタンに残る。
+ * 知らせを消しても読み上げの文言は残し、次の読み上げで差し替える。
  */
 export function ToastProvider({ children }: ToastProviderProps): ReactElement {
   const [toast, setToast] = useState<ShownToast | undefined>(undefined);
@@ -89,21 +107,19 @@ export function ToastProvider({ children }: ToastProviderProps): ReactElement {
   );
 
   const dismiss = useCallback(() => {
+    const active = document.activeElement;
+    const hasFocusInToast =
+      active instanceof HTMLElement && active.closest("[data-toast-viewport]") !== null;
+    const target = origin.current;
     setToast(undefined);
     origin.current = null;
+    if (hasFocusInToast) focusIfAvailable(target);
   }, []);
 
   const closeByUser = useCallback(() => {
     const target = origin.current;
     dismiss();
-    if (
-      target !== null &&
-      target.isConnected &&
-      target !== document.body &&
-      !target.matches(":disabled, [aria-disabled='true']")
-    ) {
-      target.focus();
-    }
+    focusIfAvailable(target);
   }, [dismiss]);
 
   const retreat = useCallback(() => {
@@ -170,7 +186,6 @@ export function ToastViewport({ testIds }: ToastViewportProps): ReactElement | n
     >
       <div className="w-full @xl:w-96">
         <Toast
-          key={toast.id}
           message={toast.options.message}
           onClose={closeByUser}
           testIds={testIds}
