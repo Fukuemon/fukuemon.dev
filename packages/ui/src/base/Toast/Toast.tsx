@@ -63,7 +63,7 @@ export function Toast({
         <path d={ICON_PATH[tone]} fill="none" stroke="currentColor" strokeWidth="1.5" />
       </svg>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
-        <p className="text-label-compact break-words" id={titleId}>
+        <p className="text-body-compact font-bold break-words" id={titleId}>
           {title}
         </p>
         {message !== undefined && <p className="text-body-compact break-words">{message}</p>}

@@ -70,7 +70,7 @@ export function AnchoredStatusBadge({
     badgeRef.current?.focus();
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen || retreat === undefined) return;
     return retreat();
   }, [isOpen, retreat]);
@@ -167,7 +167,7 @@ export function AnchoredStatusBadge({
           tabIndex={-1}
         >
           <div className="flex min-w-0 flex-1 flex-col gap-1 py-1.5">
-            <p className="text-label-compact break-words" id={titleId}>
+            <p className="text-body-compact font-bold break-words" id={titleId}>
               {title}
             </p>
             <div className="text-body-compact break-words">{children}</div>
