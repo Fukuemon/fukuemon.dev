@@ -7,11 +7,13 @@ governs:
   - agent-harness.json
   - apps/web/e2e/playwright.config.ts
   - apps/web/e2e/playwright.capture.config.ts
+  - apps/web/e2e/playwright.screens.config.ts
   - apps/web/e2e/oxlint.e2e.json
   - apps/web/package.json
   - packages/e2e/oxlint.e2e.json
   - packages/e2e/config.ts
   - .github/workflows/e2e.yml
+  - .github/workflows/docs.yml
 verified_commit: a41698a2
 ---
 
@@ -88,6 +90,11 @@ pnpm --filter @fukuemon/web e2e
   pnpm --filter @fukuemon/web capture
   node .agents/skills/capture-evidence/scripts/collect.mts apps/web/e2e/tests/evidence/.playwright/改修後.json apps/web/e2e/tests/evidence
   ```
+
+- 画面仕様のスナップショットは `apps/web/e2e/playwright.screens.config.ts` と `apps/web/e2e/screens/web-screens.capture.ts` で撮る。
+  - 撮る状態と、状態ごとに出ない構成要素は spec の `TARGETS` に並べる。仕様書に状態を足したときは、ここにも足す。
+  - `pnpm run capture:screens` がサイトをビルドして撮り、画面仕様書の `## 画面` を生成し直す。撮った PNG と生成し直した仕様書を一緒にコミットする。
+  - CI は撮り直さず、`.github/workflows/docs.yml` が `check:screens:snapshots` と `check:screens` で整合だけを見る。
 
 ## Test Data and Login
 
