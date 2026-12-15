@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import { type ReactElement, useId } from "react";
 
-import { CloseButton } from "./CloseButton";
+import { CloseButton } from "../CloseButton/CloseButton";
 
 /** 知らせの種類。色と印のほかに、題の文で種類を伝える。 */
 export type ToastTone = "info" | "success" | "warning" | "danger";
@@ -14,7 +14,7 @@ export type ToastProps = {
   /** 閉じるボタンを押したときに呼ぶ。時間がたっても自分では閉じないので、呼ぶ側が消す。 */
   onClose: () => void;
   /** 閉じるボタンの読み上げる名前。 */
-  closeLabel?: string;
+  closeLabel?: string | undefined;
   /** 知らせの枠と閉じるボタンの `data-testid`。 */
   testIds?: { toast: string; close: string } | undefined;
 };
