@@ -7,7 +7,7 @@
 
 ## 理由（Why）
 
-- Astro 6 では `id` をファイルパスから導出するため、ファイル改名やシリーズ移動に伴う URL 変更に耐える安定した識別子を別に持つ必要がある。
+- Astro が `id` をファイルパスから導出して占有するため、ファイル改名やシリーズ移動に伴う URL 変更に耐える識別子を別に持つ必要がある。
 - 将来 Markdown 以外のデータソースへ移行する際も、ファイルパスに依存しない主キーとして `contentId` をそのまま引き継げる。
 
 ## 捨てた案とトレードオフ
@@ -25,4 +25,3 @@
 - [コンテンツ](../../../context/domain/content.md)
 - [astro-independence](astro-independence.md)
 - [related-as-one-way-edges](related-as-one-way-edges.md)
-- 出典: [Astro 6.0](https://astro.build/blog/astro-6/)

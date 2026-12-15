@@ -3,8 +3,8 @@
 ## 決定
 
 - テーマ変数に `focus-ring-inset`（`outline-offset: -2px`）と `focus-ring-frame`（外側の `::after` に輪を描く）を足し、`FOCUS-ONE` の例外とする。
-- 適用先は `compact` の `TreeView` と `Tabs`、`FileTree` の名前の欄、`PaneTabs`、`FileDrawer` に限る。
-- `HttpExchangeList` と `ConsoleEntryList` の行、`SplitPane` の仕切り、`TerminalKeyBar` にも内側の輪を適用する。
+- 適用先はコードを動かす画面の詰めたペインの行、`FileTree` の名前の欄、`SplitPane` の仕切りに限る。
+- 具体例として `compact` の `TreeView` と `Tabs`、`IconButton`、`ActionMenu`、`HttpExchangeList`、コンソール行などに適用する。
 - `FileTree` の名前の欄では欄自身に `focus-ring-inset` を引き、欄を描く親の行には輪を引かず、名前の誤りは欄の下の印と `aria-invalid` で示す。
 - ペイン全体を占めるスクロール領域では、`focus-ring-frame` やエディタ包みの `::after` で内側の輪を描き、コンソールの行領域自体は Tab 順に入れず行だけに輪を引く。
 

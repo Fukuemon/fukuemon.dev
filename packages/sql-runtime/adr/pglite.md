@@ -3,7 +3,7 @@
 ## 決定
 
 - DB 関連の記事と SQL パネルの実行エンジンに、ブラウザ内で動く Postgres WASM である PGlite（`@electric-sql/pglite`）を採用する。
-- PGlite はページの Web Worker 内で動かし、SQL の解析と実行計画の取得は `@fukuemon/sql-runtime` 経由で行う。
+- PGlite はページの Web Worker 内で動かし、SQL の実行と実行計画の取得は `@fukuemon/sql-runtime` 経由で行う。
 
 ## 理由（Why）
 

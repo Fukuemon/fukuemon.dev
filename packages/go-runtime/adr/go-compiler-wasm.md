@@ -3,7 +3,7 @@
 ## 決定
 
 - 訪問者の Go のコードは、`cmd/compile` と `cmd/link` を js/wasm にした WASM でブラウザの中でコンパイルとリンクする。
-- ビルドしたプログラムの WASM は Web Worker で動かし、`@fukuemon/go-runtime` の現行実装である Yaegi からの移行対象とする。
+- ビルドしたプログラムの WASM は Web Worker で動かす。
 - 外部のモジュール（`go get`）は対象にせず、標準ライブラリのみを扱う。
 
 ## 理由（Why）
@@ -17,6 +17,7 @@
 - **不採用案:** Yaegi のインタプリタの WASM で動かす案は、初期取得が小さい一方、`iter` や一部のジェネリック関数が動かないため採らない。
 - **不採用案:** TinyGo のサーバーコンパイルを使う案は、出力 WASM が小さい一方、訪問者のコードをサーバーへ送らない条件に反するため採らない。
 - **受け入れた制約:** コンパイラとリンカおよび標準ライブラリの取得量が増え、保存から再実行までのビルド時間が生じ、`syscall/js` 対策の隔離も必要になる。
+- **受け入れた制約:** 現行実装は Yaegi で動いており、コンパイラとリンカの WASM へ合わせる作業は未定である。
 
 ## 見直す条件
 
@@ -31,4 +32,3 @@
 - [go-sandbox-origin](../../../docs/adr/go-sandbox-origin.md)
 - [no-reader-identity](../../../docs/adr/no-reader-identity.md)
 - [shared-pglite](../../../docs/adr/shared-pglite.md)
-- 出典: [net/net_fake.go](https://github.com/golang/go/blob/go1.26.4/src/net/net_fake.go)

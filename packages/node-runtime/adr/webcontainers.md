@@ -4,7 +4,7 @@
 
 - ブラウザ内で Node と npm を動かす実行環境として WebContainers（`@webcontainer/api`）を採用する。
 - `@webcontainer/api` の import と操作は `packages/node-runtime/src/webcontainer/` に閉じ、Oxlint で他所からの直接参照を禁止する。
-- 画面や他パッケージへは `RuntimeBackend` を介したシリアライズ可能なストアと関数のみを公開し、`@webcontainer/api` の型を出さない。
+- 画面へは `NodeRuntime` のシリアライズできる store と関数だけを公開し、`@webcontainer/api` の型を出さない。
 
 ## 理由（Why）
 
