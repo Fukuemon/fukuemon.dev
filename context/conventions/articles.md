@@ -17,7 +17,7 @@ verified_commit: 35949378
 
 ## .astro の命名と制約
 
-- コンポーネントとレイアウト（`apps/web/src/components/`、`features/`、`layouts/`）の `.astro` ファイルは PascalCase にする。例は `SiteHeader.astro`、`SiteLayout.astro`、`ArticleRow.astro`。
+- コンポーネントとレイアウト（`apps/web/src/shared/`、`features/`、`layouts/`）の `.astro` ファイルは PascalCase にする。例は `SiteHeader.astro`、`SiteLayout.astro`、`ArticleRow.astro`。
 - ページ（`apps/web/src/pages/`）の `.astro` ファイルは URL パスに対応する小文字、`index.astro`、または動的ルート（`[...slug].astro`、`[series].astro`）にする。
 - `.astro` の `<script>` は 1 ファイルに 1 つだけにする。
   - knip は最初の `<script>` しか読まず、2 つ目の import を追跡しない。
@@ -67,7 +67,7 @@ verified_commit: 35949378
   - apps/web の ADR: [mermaid の図を、ビルドでも島でも Pele で SVG にする](../../apps/web/adr/mermaid-with-pele.md)
 - コードは言語名を付けたコードフェンスで書き、ファイル名を出すときは `title="<ファイルの名前>"` を付ける。
 - 段落は 1 文を 1 行に書く。
-  - 行末が和文の約物（`。`、`、` など）のときと、改行の前後がどちらも和文のときは、ビルド時に `apps/web/src/lib/rehype-ja-linebreak.ts` が改行を消す。
+  - 行末が和文の約物（`。`、`、` など）のときと、改行の前後がどちらも和文のときは、ビルド時に `apps/web/src/shared/rehype/rehype-ja-linebreak.ts` が改行を消す。
   - 約物で終わらない行の和文と欧文の間の改行は空白として残る。
 
 書いた記事は `pnpm --filter @fukuemon/web dev` で確認する。

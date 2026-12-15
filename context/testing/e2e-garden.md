@@ -24,8 +24,8 @@ E2E 全体の規約、lint、一般コマンドは [E2E のテスト](e2e.md) �
 - testid の付与先は次のファイルである。
   - `apps/web/src/features/top-garden/Profile.astro`
   - `apps/web/src/features/top-garden/scene/GardenStage.astro`
-  - `apps/web/src/components/ink-background/InkBackground.astro`
-  - `apps/web/src/components/SiteHeader.astro`
+  - `apps/web/src/shared/ink-background/InkBackground.astro`
+  - `apps/web/src/shared/site-header/SiteHeader.astro`
   - `apps/web/src/pages/index.astro`
 
 ## 実行と SwiftShader の特例
