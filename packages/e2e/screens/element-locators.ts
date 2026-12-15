@@ -46,6 +46,8 @@ export type SnapshotLocator = {
   nth(index: number): SnapshotLocator;
   isVisible(): Promise<boolean>;
   boundingBox(): Promise<SnapshotBoundingBox | null>;
+  /** 要素の上でブラウザーの関数を実行する。Playwright の Locator が持つ。無ければ、不透明度を確かめない。 */
+  evaluate?(pageFunction: (element: Element) => number): Promise<number>;
 } & SnapshotScope;
 
 /** 表示されているダイアログを探すセレクター。`kind` が `dialog` の画面では、この中だけで構成要素を探す。 */

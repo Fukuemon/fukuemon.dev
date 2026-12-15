@@ -448,9 +448,18 @@ function matchRects(rects: readonly SnapshotRect[], firstInDomOrder = false): El
   return { kind: "found", rect: first };
 }
 
+/** 要素と祖先の不透明度を掛け合わせた値。ブラウザーの中で実行するので、外の変数を使わない。 */
+function effectiveOpacity(element: Element): number {
+  let opacity = 1;
+  for (let node: Element | null = element; node !== null; node = node.parentElement) {
+    opacity *= Number(getComputedStyle(node).opacity);
+  }
+  return opacity;
+}
+
 /**
  * 見えている要素の矩形を、撮る画像の範囲に切り詰めて返す。
- * 画像の外にある要素と、幅か高さが 1px 以下の要素（読み上げ専用の要素など）は、見えていない要素として扱う。
+ * 画像の外にある要素、幅か高さが 1px 以下の要素（読み上げ専用の要素など）、祖先を含めた不透明度が 0 の要素は、見えていない要素として扱う。
  */
 async function visibleRects(
   locator: SnapshotLocator,
@@ -461,6 +470,7 @@ async function visibleRects(
   for (let index = 0; index < count; index += 1) {
     const item = locator.nth(index);
     if (!(await item.isVisible())) continue;
+    if (item.evaluate !== undefined && (await item.evaluate(effectiveOpacity)) === 0) continue;
     const box = await item.boundingBox();
     if (box === null) continue;
     const x = Math.round(box.x);

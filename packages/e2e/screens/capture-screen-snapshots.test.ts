@@ -23,7 +23,12 @@ import {
   type SnapshotScope,
 } from "./capture-screen-snapshots.ts";
 
-type FakeTarget = { box: SnapshotBoundingBox | null; visible?: boolean; throws?: boolean };
+type FakeTarget = {
+  box: SnapshotBoundingBox | null;
+  visible?: boolean;
+  throws?: boolean;
+  opacity?: number;
+};
 
 type FakeTargets = Record<string, FakeTarget | FakeTarget[]>;
 
@@ -55,6 +60,7 @@ function createFakePage(targets: FakeTargets): FakePage {
       return Promise.resolve(target !== undefined && target.visible !== false);
     },
     boundingBox: () => Promise.resolve(target?.box ?? null),
+    evaluate: () => Promise.resolve(target?.opacity ?? 1),
   });
   function query(key: string): SnapshotLocator {
     queries.push(key);
@@ -812,5 +818,29 @@ test(
 
     assert.deepEqual(result.bounds, {});
     assert.deepEqual(result.missing, ["画面の外の要素", "読み上げ専用の要素"]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は祖先を含めた不透明度が 0 の要素を見えない要素として扱う",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-testid="hidden"]': {
+        box: { x: 10, y: 10, width: 50, height: 40 },
+        opacity: 0,
+      },
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "user-list",
+      stateId: "initial",
+      viewport: FRAME,
+      screenKind: "screen",
+      elements: [{ name: "透明な要素", kind: "表示", testid: "hidden" }],
+      absent: ["透明な要素"],
+      snapshotsDir: dir,
+    });
+
+    assert.deepEqual(result.missing, ["透明な要素"]);
   }),
 );
