@@ -17,7 +17,7 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", testIgnore: "**/acceptance/**", use: { ...devices["Desktop Chrome"] } },
-    // 受け入れの spec（specs/acceptance/<要求の Issue の番号>/）。撮るときだけ --project acceptance で流し、CI の E2E では流さない（context/testing/evidence.md）
+    // constraint: 受け入れの spec（specs/acceptance/<要求の Issue の番号>/）は、撮るときだけ --project acceptance で流し、CI の E2E では流さない（context/testing/evidence.md）
     {
       name: "acceptance",
       testMatch: "acceptance/**/*.e2e.ts",

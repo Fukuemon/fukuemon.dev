@@ -1,4 +1,4 @@
-// S1 画面仕様書タブとナビの階層（docs/verification/459/index.md）
+// constraint: 字幕はシナリオ S1「画面仕様書タブとナビの階層」の文と同じにし、直すときは docs/verification/459/index.md も直す
 import { expect, test } from "@playwright/test";
 import { check, intro, step } from "@fukuemon/e2e/caption";
 

@@ -1,4 +1,4 @@
-// S2 apps/web の画面仕様書の画像（docs/verification/459/index.md）
+// constraint: 字幕はシナリオ S2「apps/web の画面仕様書の画像」の文と同じにし、直すときは docs/verification/459/index.md も直す
 import { expect, test } from "@playwright/test";
 import { check, intro, step } from "@fukuemon/e2e/caption";
 

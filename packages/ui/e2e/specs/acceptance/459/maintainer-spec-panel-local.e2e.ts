@@ -1,4 +1,4 @@
-// S6 手元の仕様パネルの編集欄（docs/verification/459/index.md）
+// constraint: 字幕はシナリオ S6「手元の仕様パネルの編集欄」の文と同じにし、直すときは docs/verification/459/index.md も直す
 // constraint: 配信の違いは BASE_URL で渡し、/catalog/ を含む BASE_URL でも開けるよう、goto には / で始めない相対のパスを渡す
 import { expect, test, type Page } from "@playwright/test";
 
@@ -57,7 +57,7 @@ test("S6 手元の仕様パネルの編集欄", async ({ page }) => {
     },
   );
   await check(page, "かつ 振る舞いの文の編集欄が出る", async () => {
-    // 編集欄には書き込まず、ファイルも選ばない。仕様書の Markdown を変えない
+    // constraint: 仕様書の Markdown を変えないため、編集欄に書き込まず、ファイルも選ばない
     await panel(page).locator("[data-screens-panel-editor]").scrollIntoViewIfNeeded();
     await expect(panel(page).locator("[data-screens-panel-editor]")).toBeVisible();
     await expect(panel(page).getByRole("heading", { name: "振る舞いの文の編集" })).toBeVisible();

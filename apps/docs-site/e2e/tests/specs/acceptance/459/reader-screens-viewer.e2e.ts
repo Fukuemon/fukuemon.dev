@@ -1,10 +1,10 @@
-// S3 ナビからビューアーを開き 3 ペインを連動させる（docs/verification/459/index.md）
+// constraint: 字幕はシナリオ S3「ナビからビューアーを開き 3 ペインを連動させる」の文と同じにし、直すときは docs/verification/459/index.md も直す
 import { expect, test } from "@playwright/test";
 import { check, intro, step } from "@fukuemon/e2e/caption";
 
 import { viewerLink } from "../../../selectors/zensical";
 
-// ビューアーは上端に状態と幅の操作欄を持つので、字幕を下に出す
+// constraint: ビューアーは上端に状態と幅の操作欄を持つので、字幕を下に出す
 const BOTTOM = { position: "bottom" } as const;
 
 test("S3 ナビからビューアーを開き 3 ペインを連動させる", async ({ page }) => {

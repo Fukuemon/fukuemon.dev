@@ -1,4 +1,4 @@
-// S5 公開のビルドの仕様パネル（docs/verification/459/index.md）
+// constraint: 字幕はシナリオ S5「公開のビルドの仕様パネル」の文と同じにし、直すときは docs/verification/459/index.md も直す
 // constraint: 配信の違いは BASE_URL で渡し、/catalog/ を含む BASE_URL でも開けるよう、goto には / で始めない相対のパスを渡す
 import { expect, test, type Page } from "@playwright/test";
 
