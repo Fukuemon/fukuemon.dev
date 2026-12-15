@@ -36,8 +36,38 @@ verified_commit: unverified
 
 ## Structure and Flow
 
-`src/` は、ページの `pages/`、レイアウトの `layouts/`、全ページが使うコンポーネントの `components/`、ページの機能ごとの `features/`、原稿を読む処理と rehype のプラグインの `lib/` に分ける。  
-`astro:content` に触れるのは、collection を結ぶ設定と、`lib/content/` の正規化のレイヤだけにする。
+### ディレクトリ
+
+`src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
+この構成への組み直しは未実装であり、現在のコードは `components/` と `lib/` にもある。
+
+```text
+apps/web/src/
+  pages/                 組み立ての場所。URL ごとのページ
+  layouts/               組み立ての場所。ページの外枠
+  content.config.ts      組み立ての場所。collection と loader の定義
+  content/               記事とシリーズの原稿。層に入れない
+  styles/                サイト全体の CSS
+  features/
+    articles/            記事の一覧、詳細、シリーズ、埋め込み
+    playground-catalog/  /playground の一覧、記事に埋め込むプロジェクトの JSON、_headers の規則
+    og-image/            OG 画像
+    ink-gate/            水墨の門と署名の SVG、背景の薄墨の絵の生成
+    garden-scene/        three で庭を描く場面のバンドルと和紙の制御
+    garden-stage/        トップの head で季節、時間帯、庭とイントロの表示を決める処理
+    profile/             プロフィールの HTML
+    site-settings/       トップの表示の設定の面と歯車のボタン
+  data/                  書いている人の情報、記事とシリーズの取得
+  domain/                記事の一覧とつながりの計算、庭の座標、イントロの時刻、季節と時間帯の判定
+  shared/                2 つ以上の機能かレイアウトが使う、業務の知識を持たない部品と処理
+```
+
+- `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示設定の読み書きと全ページ `head` のスクリプトのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットも、同じ基準で置く。
+- プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うため、`shared/` に置く。
+- 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能と `domain/` から使う。
+- `pages/` と `layouts/` には業務の処理を置かず、データの取得には `data/` を、計算には `domain/` と機能をそれぞれ呼び出す。
+- `pages/index.astro`（組み立ての場所）は、`ink-gate`・`garden-scene`・`garden-stage`・`profile`・`site-settings` の 5 機能を組み合わせる。`garden-scene` と `ink-gate` の `?worker&url` も `pages/index.astro` から `garden-stage` へ渡す。E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
+- `astro:content` に触れるのは、`content.config.ts` と、記事とシリーズを取得する `data/` だけにする。
 
 - ADR: [データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない](adr/content-loader-and-lib-content.md)
 
@@ -156,4 +186,12 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 ## Open Questions
 
-なし
+- 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
+
+組み直しのタスクでは、次のファイルを以下の単位に分割する。  
+行数は現在のファイルのものである。  
+トップの庭の配下にあるファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。
+
+| ファイル                  | 行数 | タスク                                                      | 分ける単位                                                        |
+| ------------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| `src/lib/subset-fonts.ts` | 353  | [#483](https://github.com/Fukuemon/fukuemon.dev/issues/483) | フォントの規則の解析、HTML で使う文字の走査、サブセットの書き出し |

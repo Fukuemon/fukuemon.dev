@@ -196,6 +196,32 @@ const noAppCodeFromE2e: Restriction[] = [
   },
 ];
 
+const FVSA_ROOTS = ["apps/web/src", "apps/playground/src"];
+const FVSA_ALIASES = { "~/": "apps/web/src/" };
+
+function fvsaRules(compositionRoot: string[]): OxlintOverride["rules"] {
+  const options = { roots: FVSA_ROOTS, aliases: FVSA_ALIASES, compositionRoot };
+  return {
+    "fvsa/layer-dependencies": ["error", options],
+    // limit: 組み直し中は既定の役割ファイル名を求めない。直す条件: #486 で 2 アプリの組み直し完了後に true へ切り替える
+    "fvsa/role-files": ["error", { ...options, requireRoles: false }],
+  };
+}
+
+// limit: fvsa の層へ組み直していないディレクトリを検査から外し、top-garden は #510 で 5 機能（ink-gate・garden-scene・garden-stage・profile・site-settings）へ解体する。直す条件: 組み直したタスクで行を消し、#510 完了時に topGardenSubdirs も撤去する
+const FVSA_PENDING = [
+  "apps/web/src/components",
+  "apps/web/src/lib",
+  "apps/web/src/features/top-garden",
+  "apps/playground/src/code",
+  "apps/playground/src/code-editor",
+  "apps/playground/src/layout",
+  "apps/playground/src/project",
+  "apps/playground/src/sql-console",
+  "apps/playground/src/workspace",
+];
+const ARTICLE_SOURCES = "apps/web/src/content";
+
 // jsx-a11y の規則は、既定では警告で、lint を失敗させない。全てエラーにする (context/conventions.md の Check Exclusions)
 const JSX_A11Y_RULES = [
   "jsx-a11y/alt-text",
@@ -320,6 +346,18 @@ export default defineConfig({
     },
     ...featureOverrides(),
     {
+      files: ["apps/web/src/**"],
+      rules: fvsaRules(["pages", "layouts", "content.config.ts"]),
+    },
+    {
+      files: ["apps/playground/src/**"],
+      rules: fvsaRules(["app"]),
+    },
+    {
+      files: [...FVSA_PENDING, ARTICLE_SOURCES].map((dir) => `${dir}/**`),
+      rules: { "fvsa/layer-dependencies": "off", "fvsa/role-files": "off" },
+    },
+    {
       files: ["packages/**"],
       rules: restrict([], noPackagesToApps),
     },
@@ -370,7 +408,7 @@ export default defineConfig({
       },
     },
   ],
-  jsPlugins: ["eslint-plugin-better-tailwindcss"],
+  jsPlugins: ["eslint-plugin-better-tailwindcss", "./lint/oxlint-plugin.mjs"],
   settings: {
     "better-tailwindcss": {
       entryPoint: "packages/ui/.storybook/preview.css",

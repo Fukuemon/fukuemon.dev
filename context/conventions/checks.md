@@ -29,7 +29,9 @@ verified_commit: a41698a2
 | format            | ルートの `.oxfmtrc.jsonc`                    | ルートからリポジトリ全体に 1 回掛ける          |
 | vitest            | 各 package の `vitest.config.ts`             | 対象の列挙が package ごとに違うので共有しない  |
 
-- `no-restricted-imports` の依存規約はルートの `oxlint.config.ts` だけに置き、独自の oxlint プラグインは層が増えて列挙が読めなくなるまで作らない。
+- `no-restricted-imports` の依存規約はルートの `oxlint.config.ts` だけに置く。
+- `fvsa` の層と依存の向きは、スキル setup-fvsa-lint からコピーした `lint/fvsa-rule.mjs` を `jsPlugins` で読み込んで検査する。置き場と渡す値は [層と置き場](../codebase/fvsa.md#lint-rule-options) にある。
+  - コピーした `lint/fvsa-rule.mjs` と `lint/oxlint-plugin.mjs` の 2 ファイルは、Oxfmt で整形し、先頭の説明を文書コメントの形にした。配布元との差はこの 2 つだけであり、規則を取り込み直すときは、配布元を同じ形にしてから比べる。
 - package ごとに変わるコマンドは各 package の `package.json` に置き、ルートは `pnpm -r` で束ねる。例外の `apps/web` の build は [Vite+ の取り決め](../tech-stack/vite-plus.md) にある。
 - ルートの script へ引数を渡すときに `--` を挟まない。pnpm が `--` を取り除かず渡すため、`pnpm run infra:init -- -input=false` は引数過多で失敗する。
 
@@ -67,6 +69,10 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - knip の `ignoreIssues`: `packages/ui/.storybook/screens-panel/` と `packages/ui/.storybook/playwright/` の未使用の export と型を外す。
   - `write-screen-spec` から写した仕様パネルのファイルで、配布元のテストと撮影のヘルパーのための export を残すため。
   - 写した 7 ファイルのうち 3 ファイルは配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`preview.ts` は `Decorator` の型を `@storybook/react-vite` から読む。
+- knip の `ignoreIssues`: `lint/fvsa-rule.mjs` の未使用の export と、JSDoc の型だけで参照する `eslint` を外す。配布元のテストが参照する export を残しつつ、Oxlint では `eslint` を導入せずに規則を動かすため。
+- Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `FVSA_PENDING` と `ARTICLE_SOURCES` に含まれるディレクトリで無効にする。
+  - `FVSA_PENDING`: まだ `fvsa` の層へ組み直していないディレクトリ。組み直したタスクで該当行を削除する。
+  - `ARTICLE_SOURCES`（`apps/web/src/content/`）: 記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
 - Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の 4 系統を外す。
   - apm 配置ファイル: 次回 `apm install` で差分が出る。
   - トークン生成物（`tokens.gen.*` と `docs/stylesheets/tokens.gen.css`）: 生成の `--check` と食い違う。
