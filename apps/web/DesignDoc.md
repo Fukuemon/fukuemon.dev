@@ -38,7 +38,8 @@ verified_commit: unverified
 
 ### ディレクトリ
 
-`src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。この構成への組み直しは未実装で、今のコードは `components/` と `lib/` にもある。
+`src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
+この構成への組み直しは未実装で、今のコードは `components/` と `lib/` にもある。
 
 ```text
 apps/web/src/
@@ -58,6 +59,7 @@ apps/web/src/
 ```
 
 - `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示の設定の値の読み書きのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットも、同じ基準で置く。
+- プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うので、`shared/` に置く。
 - 業務の知識を持たない乱数は `shared/lib/` に置き、domain から使う。
 - `pages/` と `layouts/` には業務の処理を置かず、データの取得は `data/` を、計算は `domain/` と機能を呼ぶ。
 - `astro:content` に触れるのは、`content.config.ts` と、記事とシリーズを取得する `data/` だけにする。
@@ -181,7 +183,9 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 - 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
 
-組み直すタスクで、次のファイルを次の単位に分ける。行数は今のファイルのものである。トップの庭の下のファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。
+組み直すタスクで、次のファイルを次の単位に分ける。  
+行数は今のファイルのものである。  
+トップの庭の下のファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。
 
 | ファイル                  | 行数 | タスク                                                      | 分ける単位                                                        |
 | ------------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------- |

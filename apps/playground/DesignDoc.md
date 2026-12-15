@@ -68,7 +68,8 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 ### ディレクトリ
 
-`apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。この構成への組み直しは未実装で、今のコードは `code/`、`sql-console/`、`layout/`、`code-editor/`、`project/`、`workspace/` にある。  
+`apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
+この構成への組み直しは未実装で、今のコードは `code/`、`sql-console/`、`layout/`、`code-editor/`、`project/`、`workspace/` にある。  
 実装の種類のディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
 ```text
@@ -99,7 +100,8 @@ apps/playground/
 - 実行環境の処理は実行環境ごとの 3 つの package に、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置き、4 つの package は型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
   - ルートの ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/runtime-packages-and-bridge.md)
 
-次の図は、`src/` の層と package の間で許す import の向きを示す。矢印の無い組は、import しない。
+次の図は、`src/` の層と package の間で許す import の向きを示す。  
+矢印の無い組は、import しない。
 
 ```mermaid
 flowchart TB
@@ -117,6 +119,10 @@ flowchart TB
 
   app --> node
   app --> sql
+  app --> data
+  app --> domain
+  app --> shared
+  app --> ui
   node --> data
   node --> domain
   node --> shared
@@ -135,6 +141,7 @@ flowchart TB
   bridge --> runtime
   bridge --> database
   data --> pp
+  domain --> pp
 ```
 
 - `shared/sql-console/` が `@fukuemon/sql-runtime` から、`data/persistence/` が `data/project/` から import するのは、型だけである。機能は、`@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値で import する。
@@ -303,7 +310,8 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 - 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
 
-組み直すタスクで、次の 13 件のファイルを次の単位に分ける。行数は今のファイルのものである。
+組み直すタスクで、次の 13 件のファイルを次の単位に分ける。  
+行数は今のファイルのものである。
 
 | ファイル                            | 行数 | タスク                                                      | 分ける単位                                                                                                                                                          |
 | ----------------------------------- | ---- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
