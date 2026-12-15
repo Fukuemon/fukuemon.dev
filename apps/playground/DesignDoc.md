@@ -70,7 +70,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
 `features/` の層のうち `node-workspace/` は未実装であり、Node の実行環境の画面、セッション、保存の制御は `code/` にある。  
-`features/sql-workspace/` は、Node の実行環境と共有するヘッダの部品と文言を `code/` から import する。  
+`features/sql-workspace/` は、Node の実行環境と共有する部品、判定、文言を `code/` から import する。  
 `app/main.tsx` は `code/CodePage.tsx` を描画する。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
@@ -295,7 +295,8 @@ sequenceDiagram
 - 訪問者は、ログの端末で WebContainers のシェルを制限なしで使う。
   - ADR: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
 
-SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/` が、埋め込みの ID ごとに 1 つの `SqlSession` を作り、`SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
+SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
+作成時に `SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
 DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境と同じ IndexedDB の DB に SQL を送る。
 
 ## Constraints
