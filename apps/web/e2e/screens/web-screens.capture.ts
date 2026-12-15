@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { captureScreenSnapshot } from "@fukuemon/e2e/screens";
 
-import { INK_END } from "../../src/features/top-garden/intro-timing";
 import { AUTUMN_NOON } from "../tests/fixtures/garden-time";
 import { stubPlayground } from "../tests/fixtures/stub-playground";
 import { htmlElement } from "../tests/selectors/garden";
@@ -11,6 +10,12 @@ import { presetSettings } from "../tests/widgets/actions/preset-settings";
 import { seenBefore } from "../tests/widgets/actions/seen-before";
 
 /** 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。 */
+
+/**
+ * イントロを撮る時刻（ms）。apps/web の intro-timing.ts の INK_END（5600）の 100ms 前で、墨の絵と署名を描き終えた時点である。
+ * この時点で、desktop は庭の canvas を出す前で、mobile は出した後である
+ */
+const INTRO_CAPTURE_AT = 5_500;
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -206,8 +211,7 @@ const TARGETS: Target[] = [
       await page.clock.install({ time: AUTUMN_NOON });
       await page.goto("/");
       await expect(page.getByTestId("top-garden-skip")).toBeVisible();
-      // 墨の絵と署名を描き終えた時点で止めて撮る。この時点で、desktop は庭の canvas を出す前で、mobile は出した後である
-      await page.clock.runFor(INK_END - 100);
+      await page.clock.runFor(INTRO_CAPTURE_AT);
       await page
         .locator(".garden-ink")
         .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
