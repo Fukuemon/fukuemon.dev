@@ -80,7 +80,8 @@
       ".": {
         "entry": [
           "scripts/check-contrast.mjs",
-          "scripts/build-docs-site.mjs"
+          "scripts/build-docs-site.mts",
+          "scripts/check-docs-site-protection.mts"
         ]
       },
       "apps/playground": {
