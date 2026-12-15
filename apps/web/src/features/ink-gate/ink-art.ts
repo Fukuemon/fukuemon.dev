@@ -187,14 +187,19 @@ function gateRoof(B: Brush): void {
   }
 }
 
+/** 開いた扉の 4 つの角を、画面に投影する。n は門の側、f は奥の側、0 は上端、1 は下端。s は左（-1）か右（1） */
+function doorCorners(s: -1 | 1) {
+  const d = GATE.door;
+  const x = s * d.x;
+  const near = GATE_Z - 0.08;
+  const far = near - d.len;
+  return { n0: P(x, d.h, near), f0: P(x, d.h, far), f1: P(x, 0, far), n1: P(x, 0, near) };
+}
+
 /** 開いた門の扉 */
 function gateDoors(B: Brush): void {
   ([-1, 1] as const).forEach((s, i) => {
-    const d = GATE.door,
-      n0 = P(s * d.x, d.h, GATE_Z - 0.08),
-      f0 = P(s * d.x, d.h, GATE_Z - 0.08 - d.len),
-      f1 = P(s * d.x, 0, GATE_Z - 0.08 - d.len),
-      n1 = P(s * d.x, 0, GATE_Z - 0.08);
+    const { n0, f0, f1, n1 } = doorCorners(s);
     B.add(
       "mid",
       [

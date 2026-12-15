@@ -72,14 +72,22 @@ export function plantTrees(scene: Scene, C: ScenePalette, R: () => number): Vect
     shape: "fan",
     colors: [C.pine, C.pineLight, mixHex(C.pine, C.pineLight, 0.5)],
   };
-  const plant = (x: number, z: number, s: number, dir: 1 | -1, leaf: TreeLeaf | null) => {
-    const { group, boughFrom } = tree(R, C.bark, s, dir, leaf);
-    group.position.set(x, 0, z);
-    scene.add(group);
-    return group.position.clone().add(boughFrom);
-  };
-  for (const t of OTHER_TREES) plant(t.at[0], t.at[1], t.s, t.dir, pineLeaf);
+  for (const t of OTHER_TREES) plantTree(scene, R, C.bark, t, pineLeaf);
   return STATIONS.map(({ tree: t }) =>
-    plant(t.at[0], t.at[1], t.s, t.dir, t.leaf === "pine" ? pineLeaf : C.leaf),
+    plantTree(scene, R, C.bark, t, t.leaf === "pine" ? pineLeaf : C.leaf),
   );
+}
+
+/** 木を 1 本植え、枝を伸ばし始める点を返す */
+function plantTree(
+  scene: Scene,
+  R: () => number,
+  bark: string,
+  t: { readonly at: readonly [number, number]; readonly s: number; readonly dir: 1 | -1 },
+  leaf: TreeLeaf | null,
+): Vector3 {
+  const { group, boughFrom } = tree(R, bark, t.s, t.dir, leaf);
+  group.position.set(t.at[0], 0, t.at[1]);
+  scene.add(group);
+  return group.position.clone().add(boughFrom);
 }
