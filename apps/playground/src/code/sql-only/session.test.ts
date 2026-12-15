@@ -2,8 +2,8 @@ import type { SqlResponse } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ProjectLoad } from "../../project/project";
-import type { Workspace } from "../../workspace/workspace";
+import type { ProjectLoad } from "../../data/project/project";
+import type { Workspace } from "../../data/persistence/workspace";
 import {
   type SqlPersistence,
   type SqlRecord,

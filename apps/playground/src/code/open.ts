@@ -3,11 +3,17 @@ import {
   type PlaygroundTool,
   type ProjectLoad,
   createProjectLoader,
-} from "../project/project";
-import { type Sample, nodeHttpSample, postgresqlSample } from "../project/samples";
-import { createWorkspace } from "../workspace/workspace";
+} from "../data/project/project";
+import { type Sample, nodeHttpSample, postgresqlSample } from "../data/samples/samples";
+import { createWorkspace } from "../data/persistence/workspace";
 import { SQL_PANE_QUERY, projectName } from "./messages";
-import { type Panes, type RuntimeSelection, panesFor, parseRuntimes, usesNode } from "./runtimes";
+import {
+  type Panes,
+  type RuntimeSelection,
+  panesFor,
+  parseRuntimes,
+  usesNode,
+} from "../domain/runtime/runtimes";
 import { type NodeSession, createNodeSessionOpener, databaseStorageName } from "./session";
 import {
   type SqlRecord,

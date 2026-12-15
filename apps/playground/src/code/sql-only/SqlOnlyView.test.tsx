@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { postgresqlSample } from "../../project/samples";
+import { postgresqlSample } from "../../data/samples/samples";
 import { createSqlSession, type SqlSession } from "./session";
 import { SqlOnlyView } from "./SqlOnlyView";
 

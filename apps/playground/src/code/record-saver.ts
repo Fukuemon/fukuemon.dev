@@ -1,12 +1,12 @@
 import type { FileContents, Store } from "@fukuemon/node-runtime";
 
-import { isSafeFilePath } from "../project/project";
+import { isSafeFilePath } from "../data/project/project";
 import {
   type RecordStamp,
   type Workspace,
   type WorkspaceLoad,
   createSaver,
-} from "../workspace/workspace";
+} from "../data/persistence/workspace";
 import { BYTES_PER_MB, filesToSave, withoutExcludedFromSave } from "./save-rules";
 import { createStore } from "./store";
 

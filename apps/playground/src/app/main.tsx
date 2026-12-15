@@ -3,7 +3,7 @@ import "../playground.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { CodePage } from "./CodePage";
+import { CodePage } from "../code/CodePage";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root が無い");

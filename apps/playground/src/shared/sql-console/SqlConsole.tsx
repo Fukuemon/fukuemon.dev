@@ -10,7 +10,7 @@ import {
 } from "@fukuemon/ui";
 import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from "react";
 
-import { EDITOR_ICON, RESULT_ICON } from "../layout/icons";
+import { EDITOR_ICON, RESULT_ICON } from "../layout/Icons";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import { usePaneFocus } from "../layout/usePaneFocus";
 import type { EditorStates } from "../code-editor/editor-states";

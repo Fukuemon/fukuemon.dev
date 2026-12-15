@@ -1,6 +1,6 @@
 import { type PlaygroundProject, isEmbedId } from "@fukuemon/playground-project";
 
-import { nodeDefaultProject, sqlDefaultProject } from "./defaults";
+import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
 
 const REACT_PACKAGE = {
   name: "playground-react",

@@ -1,13 +1,13 @@
 import { type ActionMenuItem, Button, HelpButton, Notice, Tabs } from "@fukuemon/ui";
 import { Activity, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { ER_ICON, TABLE_ICON } from "../../layout/icons";
-import { useLayoutMode } from "../../layout/useLayoutMode";
-import type { EditorStates } from "../../code-editor/editor-states";
-import { ErDiagram } from "../../sql-console/ErDiagram";
-import { SqlConsole } from "../../sql-console/SqlConsole";
-import { TableList } from "../../sql-console/TableList";
-import { appendSelect, useOpenTables } from "../../sql-console/tables";
+import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
+import { useLayoutMode } from "../../shared/layout/useLayoutMode";
+import type { EditorStates } from "../../shared/code-editor/editor-states";
+import { ErDiagram } from "../../shared/sql-console/ErDiagram";
+import { SqlConsole } from "../../shared/sql-console/SqlConsole";
+import { TableList } from "../../shared/sql-console/TableList";
+import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
 import {
   SQL_ONLY_TRANSACTION_HINT,
   SQL_SAVE_HELP_LINES,
@@ -15,7 +15,7 @@ import {
   saveStatusLabel,
 } from "../messages";
 import { BAND_CLASS, ListBackLink, MenuWithHelp, SaveHelpLines, listMenuItem } from "../Toolbar";
-import type { Sample } from "../../project/samples";
+import type { Sample } from "../../data/samples/samples";
 import { SampleMenu } from "../SampleMenu";
 import { needsSwitchConfirm } from "../sample-switch";
 import { progressLabel } from "./progress";

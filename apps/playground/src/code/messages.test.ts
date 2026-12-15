@@ -10,7 +10,7 @@ import {
   commandFailedLine,
   projectName,
 } from "./messages";
-import { reactViteSample } from "../project/samples";
+import { reactViteSample } from "../data/samples/samples";
 
 describe("projectName", () => {
   it("記事のプロジェクトでは、埋め込みの ID の 2 つ目の区切りを出す", () => {

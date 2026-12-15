@@ -6,7 +6,7 @@ import {
   playgroundProjectSchema,
 } from "@fukuemon/playground-project";
 
-import { type Sample, findSample } from "./samples";
+import { type Sample, findSample } from "../samples/samples";
 
 export type { PlaygroundTool };
 export { isSafeFilePath };
