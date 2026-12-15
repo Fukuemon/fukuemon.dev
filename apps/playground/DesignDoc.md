@@ -69,8 +69,8 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 ### ディレクトリ
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-`features/` の層のうち `node-workspace/` は未実装であり、Node の実行環境の画面、セッション、保存の制御は `code/` にある。  
-`features/sql-workspace/` は、Node の実行環境と共有する部品、判定、文言を `code/` から import する。  
+`code/` は、層へ移す前のディレクトリである。2 つの機能を組み立てる画面（`CodePage.tsx`、`open.ts`）と、ページのヘッダ（`Toolbar.tsx`）を持つ。サンプルを切り替えるメニュー（`SampleMenu.tsx`、`sample-switch.ts`）と、2 つの機能が共有する文言（`messages.ts`）も持つ。  
+`features/sql-workspace/` はサンプルのメニュー、切り替えの判定、文言を、`features/node-workspace/` は文言だけを、`code/` から import する。  
 `app/main.tsx` は `code/CodePage.tsx` を描画する。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
@@ -79,6 +79,7 @@ apps/playground/
   code/index.html      コードの実行環境のエントリーポイント
   src/
     app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、2 つの機能を並べる配置
+    code/              層へ移す前のディレクトリ。画面の組み立て、ページのヘッダ、サンプルのメニュー、2 つの機能が共有する文言
     features/
       node-workspace/  Node の実行環境の画面。ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
       sql-workspace/   SQL のパネルだけの画面と、その状態
@@ -154,17 +155,17 @@ flowchart TB
 
 ### React のツリーと状態
 
-- Context は `src/code/` に 2 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
+- Context は `src/features/node-workspace/` に 2 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
   - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。値が変わるのは、実行環境を起動し直すときだけである。
   - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
   - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
 - ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
-- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/data/project/` が、起動の Promise は `src/code/` が持つ。
+- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/data/project/` が、起動の Promise は `src/features/node-workspace/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
 - タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログのタブに戻したときに作り直し、出力を書き直す。
 - 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-workspace/` のモジュールの store で持つ。
-- 読み込み直しを見分ける印は、`src/code/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
+- 読み込み直しを見分ける印は、`src/features/node-workspace/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
   - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。同じタブの記事の 2 つの枠が、互いの印を読んだり消したりしないためである。
   - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
   - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダの下の知らせの帯が読む。「実行」と「実行環境を起動し直す」で store から消す。
@@ -224,18 +225,18 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 
 - `src/data/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
-- Node の実行環境では、`src/code/` が `files.changes` の通知か入力欄の SQL の変更を受けてから 500 ms 待って `files.readAll` を呼び、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/code/record-saver.ts` が持つ。
+- Node の実行環境では、`src/features/node-workspace/` が `files.changes` の通知か入力欄の SQL の変更を受けると、500 ms 待ってから `files.readAll` を呼ぶ。読んだファイルと入力欄の SQL で、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/features/node-workspace/record-saver.ts` が持つ。
 - 訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
 - サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/code/sample-switch.ts`）が決める。
   - Node の実行環境では、上限を超えたとき、保存に失敗したとき、保存を待っている変更があるときに確認する。
   - `record-saver.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
   - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。
-  - 訪問者が操作したかの印（`session.ts` の `visitorActed`）は、ファイルの変更、ログの端末の入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
+  - 訪問者が操作したかの印（`session-state.ts` の `visitorActed`）は、ファイルの変更、ログの端末の入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
   - SQL のパネルだけの画面では、入力欄の SQL を保存できていないとき、保存に失敗したとき、DB を変える SQL を実行した後に確認する。SQL を実行している間（実行中の SELECT を含む）と、トランザクションを開いたままにしている間も確認する。SELECT だけを実行し終えた後、`COMMIT` か `ROLLBACK` で閉じた後に DB を変えていないとき、開いただけでは確認しない。
   - DB を変えたかは、トランザクション ID が振られたかと、その ID の状態で決める（`src/features/sql-workspace/write-probe.ts`）。
     トランザクションの外で実行の前後に `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読む。進んだ ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。`nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
   - トランザクションが開いている間は検出用の SQL を実行せず、`COMMIT` か `ROLLBACK` などで閉じた後にトランザクション ID の変化と `pg_xact_status` で判定する。`BEGIN` の直後に検出用の `SELECT` を挟むと `SET TRANSACTION` がエラーになるためである。
-- 保存しないファイルの規則は `src/code/` の 1 か所に置く。どの階層でも、次のものを保存しない。
+- 保存しないファイルの規則は `src/features/node-workspace/save-rules.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
   - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` は、ソースにも使う名前なので入れない。
   - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるためである。
   - シンボリックリンク、`isSafeFilePath` に合わないパス、1 MB を超えるファイル、テキストとして読めないファイル。
@@ -282,7 +283,7 @@ sequenceDiagram
   end
 ```
 
-- `bootNodeRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/code/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
+- `bootNodeRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/node-workspace/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
 - 起動に失敗したときは、ファイルのツリーとエディタに初期ファイルを読み取り専用で出す。端末、プレビュー、コンソール、ネットワーク、SQL、ER 図のペインには、理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）を出す。
 - シェル、`npm install`、起動のコマンドは別々のプロセスで起動し、出力を出た順に 1 つのログの端末に並べる。ログの端末の入力は、シェルに送る。
   - 1 つの端末に出すので、画面を消す出力（`vite` や `tsc --watch` の画面の消去）は、ほかのプロセスの出力も消す。デフォルトのプロジェクトと記事のプロジェクトの起動のコマンドは、画面を消さない。
@@ -315,16 +316,10 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 - 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
 
-組み直しのタスクでは、次のファイルを以下の単位に分割する。  
+組み直しのタスクでは、次の表のファイルを、表の単位に分ける。  
 行数は現在のファイルのものである。
 
-| ファイル                       | 行数 | タスク                                                      | 分ける単位                                                                                                                                                        |
-| ------------------------------ | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/code/session.ts`          | 717  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 実行環境の起動と起動のコマンド、SQL の共有接続、ファイルの監視と同期、保存の調整、再起動とリセットの操作                                                          |
-| `src/code/CodePage.tsx`        | 560  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | `app/` の URL 読み取りと画面切り替え、読み込み失敗時の表示、`features/node-workspace/` の広い幅と狭い幅の配置および HTTP の分割、使うペインの近くの読み込み中表示 |
-| `src/code/Toolbar.tsx`         | 421  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | 一覧へ戻るリンクと帯の見た目、自動保存の説明、実行・リセット・知らせの状態のフックと表示の部品、`features/node-workspace/` の `RestartButton`                     |
-| `src/code/record-saver.ts`     | 347  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 保存するレコードの検査と上限の判定、書き込みを遅らせて束ねる制御                                                                                                  |
-| `src/code/LogTerminalView.tsx` | 257  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 端末をつなぐフック（xterm の初期化、テーマの追従、貼り付け、キーのバー）と表示の部品                                                                              |
-| `src/code/PreviewPane.tsx`     | 207  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | `PortFrame`、`StartupMessage`、`PreviewPane`、`PreviewPending`、ポートの切り替え、待ち時間超過の処理                                                              |
-| `src/code/SqlPane.tsx`         | 169  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | SQL 実行のペイン（`SqlPane`、`SqlPaneConsole`）と ER 図のペイン（`ErPane`、`ErPaneDiagram`）                                                                      |
-| `src/code/FilesPane.tsx`       | 146  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | ファイルのツリーの描画と、名前の変更、移動、削除のダイアログの状態                                                                                                |
+| ファイル                | 行数 | タスク                                                      | 分ける単位                                                                                                                                                        |
+| ----------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/code/CodePage.tsx` | 565  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | `app/` の URL 読み取りと画面切り替え、読み込み失敗時の表示、`features/node-workspace/` の広い幅と狭い幅の配置および HTTP の分割、使うペインの近くの読み込み中表示 |
+| `src/code/Toolbar.tsx`  | 421  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | 一覧へ戻るリンクと帯の見た目、自動保存の説明、実行・リセット・知らせの状態のフックと表示の部品、`features/node-workspace/` の `RestartButton`                     |

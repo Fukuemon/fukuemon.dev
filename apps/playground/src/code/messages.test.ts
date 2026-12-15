@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  SUPPORTED_BROWSERS,
-  bootFailureMessage,
-  httpTabLabel,
-  SAVE_HELP_LINES,
-  saveStatusLabel,
-  resetConfirmMessage,
-  commandFailedLine,
-  projectName,
-} from "./messages";
+import { SAVE_HELP_LINES, projectName, resetConfirmMessage, saveStatusLabel } from "./messages";
 import { reactViteSample } from "../data/samples/samples";
 
 describe("projectName", () => {
@@ -61,29 +52,5 @@ describe("resetConfirmMessage", () => {
     [true, "保存したファイルと DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。"],
   ])("DB を使うかが %s のときの本文", (database, message) => {
     expect(resetConfirmMessage(database)).toBe(message);
-  });
-});
-
-describe("bootFailureMessage", () => {
-  it.each(["not-isolated", "timeout", "failed"] as const)(
-    "%s のときも、対応するブラウザを添える",
-    (reason) => {
-      expect(bootFailureMessage(reason).endsWith(SUPPORTED_BROWSERS)).toBe(true);
-    },
-  );
-});
-
-describe("commandFailedLine", () => {
-  it("コマンドと終了コードを入れる", () => {
-    expect(commandFailedLine("npm install", 1)).toBe("npm install が終了コード 1 で終わりました。");
-  });
-});
-
-describe("httpTabLabel", () => {
-  it.each([
-    ["記録が無いときは、件数を添えない", 0, "ネットワーク"],
-    ["記録があるときは、件数を添える", 8, "ネットワーク（8）"],
-  ])("%s", (_, count, expected) => {
-    expect(httpTabLabel(count)).toBe(expected);
   });
 });

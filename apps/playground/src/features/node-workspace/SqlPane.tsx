@@ -2,13 +2,14 @@ import { type SqlDatabase, type SqlResponse, readSchema } from "@fukuemon/sql-ru
 import { Button, EditorFrame } from "@fukuemon/ui";
 import { useCallback, useRef, useState, useTransition } from "react";
 
-import { ErDiagram } from "../shared/sql-console/ErDiagram";
-import { SqlConsole } from "../shared/sql-console/SqlConsole";
-import { SqlSwitch, type SqlSwitchItem } from "../shared/sql-console/SqlSwitch";
-import { TableList } from "../shared/sql-console/TableList";
-import { appendSelect, useOpenTables } from "../shared/sql-console/tables";
+import { ErDiagram } from "../../shared/sql-console/ErDiagram";
+import { SqlConsole } from "../../shared/sql-console/SqlConsole";
+import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql-console/SqlSwitch";
+import { TableList } from "../../shared/sql-console/TableList";
+import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
 import { useDatabase, useRuntime, useSqlEditorHistory, useSqlQuery } from "./context";
-import { SQL_STOPPED_HINT, SQL_TRANSACTION_HINT, bootFailureMessage } from "./messages";
+import { SQL_STOPPED_HINT } from "../../code/messages";
+import { SQL_TRANSACTION_HINT, bootFailureMessage } from "./messages";
 
 /**
  * DB を使うプロジェクトの、SQL のペイン。Node のコードと同じ DB（ページの Web Worker の PGlite）に SQL を送る。
@@ -35,35 +36,6 @@ export function SqlPane({ tables }: { tables: "toggle" | "switch" }) {
   }
   if (!database) return null;
   return <SqlPaneConsole database={database} tables={tables} />;
-}
-
-/**
- * 広い配置の下のパネルの、ER 図のタブの中身。SQL のペインと同じ DB のスキーマを描き、DB を初期の状態に戻すたびに描き直す。
- * SQL はほかのタブで実行するので、実行の後は、タブを出し直したときに読み直す。実行環境を起動できなかったときは、理由だけを出す。
- */
-export function ErPane() {
-  const { reason } = useRuntime();
-  const database = useDatabase();
-  if (reason !== undefined) {
-    return (
-      <EditorFrame
-        files={[]}
-        onSelect={() => undefined}
-        state={{ kind: "error", title: "ER 図を描けません", message: bootFailureMessage(reason) }}
-        title="ER 図"
-      >
-        {() => null}
-      </EditorFrame>
-    );
-  }
-  if (!database) return null;
-  return <ErPaneDiagram database={database} />;
-}
-
-function ErPaneDiagram({ database }: { database: SqlDatabase }) {
-  const { resets } = useSqlEditorHistory();
-  const read = useCallback(() => readSchema(database), [database]);
-  return <ErDiagram owner={database} read={read} version={resets} />;
 }
 
 /**

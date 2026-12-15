@@ -1,6 +1,6 @@
 import { type DeviceInfo, isAppleTouchDevice } from "@fukuemon/ui/ios-viewport";
 
-import { createStore } from "../shared/store/store";
+import { createStore } from "../../shared/store/store";
 import type { Store } from "@fukuemon/node-runtime";
 
 const ESC = "\u001B";

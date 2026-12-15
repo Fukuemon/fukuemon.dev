@@ -28,28 +28,33 @@ import { type LayoutMode, useLayoutMode } from "../shared/layout/useLayoutMode";
 import { type EditorStates, EditorStatesContext } from "../shared/code-editor/editor-states";
 import { useEditorFocusOrigin } from "../shared/code-editor/useEditorFocusOrigin";
 import type { LoadFailed } from "../data/project/project";
-import { BottomTabs } from "./BottomTabs";
-import { ConsolePane } from "./ConsolePane";
-import { RuntimeContext, SelectionContext, useSelection } from "./context";
-import { createEditorStatusStore, EditorStatusContext } from "./editor-status";
-import { EditorPane } from "./EditorPane";
-import { FilesPane } from "./FilesPane";
-import { HttpDetailPane, HttpListPane } from "./HttpPane";
-import { LogPane } from "./LogPane";
+import { BottomTabs } from "../features/node-workspace/BottomTabs";
+import { ConsolePane } from "../features/node-workspace/ConsolePane";
+import { RuntimeContext, SelectionContext, useSelection } from "../features/node-workspace/context";
+import {
+  createEditorStatusStore,
+  EditorStatusContext,
+} from "../features/node-workspace/editor-status";
+import { EditorPane } from "../features/node-workspace/EditorPane";
+import { FilesPane } from "../features/node-workspace/FilesPane";
+import { HttpDetailPane, HttpListPane } from "../features/node-workspace/HttpPane";
+import { LogPane } from "../features/node-workspace/LogPane";
 import { BOOT_LABEL } from "./messages";
 import { type ScreenLoad, createScreenOpener } from "./open";
-import { PreviewPane, PreviewPending } from "./PreviewPane";
+import { PreviewPane } from "../features/node-workspace/PreviewPane";
+import { PreviewPending } from "../features/node-workspace/PreviewPending";
 import type { Panes, RuntimeSelection } from "../domain/runtime/runtimes";
 import {
   type BottomTab,
   type SelectionAction,
   initialSelection,
   selectionReducer,
-} from "./selection";
-import type { NodeSession } from "./session";
+} from "../features/node-workspace/selection";
+import type { NodeSession } from "../features/node-workspace/session";
 import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView";
-import { ErPane, SqlPane } from "./SqlPane";
-import { StatusBar } from "./StatusBar";
+import { ErPane } from "../features/node-workspace/ErPane";
+import { SqlPane } from "../features/node-workspace/SqlPane";
+import { StatusBar } from "../features/node-workspace/StatusBar";
 import { PLAYGROUND_LIST_URL, RestartButton, Toolbar } from "./Toolbar";
 
 const openScreen = createScreenOpener();

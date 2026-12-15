@@ -4,7 +4,7 @@ import type { Extension } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 
-import { CodeEditor } from "../shared/code-editor/CodeEditor";
+import { CodeEditor } from "../../shared/code-editor/CodeEditor";
 import { syncFile } from "./file-sync";
 import { languageOf } from "./language";
 

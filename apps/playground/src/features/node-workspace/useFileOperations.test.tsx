@@ -1,0 +1,213 @@
+// @vitest-environment jsdom
+import type { NodeRuntime } from "@fukuemon/node-runtime";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { SelectionAction } from "./selection";
+import { useFileOperations } from "./useFileOperations";
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+type Hook = ReturnType<typeof useFileOperations>;
+
+const fakeFiles = () => ({
+  write: vi.fn(async (_path: string, _text: string) => undefined),
+  createDirectory: vi.fn(async (_path: string) => undefined),
+  rename: vi.fn(async (_from: string, _to: string) => undefined),
+  remove: vi.fn(async (_path: string) => undefined),
+  exists: vi.fn(async (_path: string) => false),
+});
+
+let container: HTMLDivElement;
+let root: Root;
+let hook: Hook;
+let dispatch: ReturnType<typeof vi.fn<(action: SelectionAction) => void>>;
+
+const kinds = new Map<string, "file" | "directory">([
+  ["src", "directory"],
+  ["src/a.js", "file"],
+  ["b.js", "file"],
+]);
+
+function Probe({ files }: { files: ReturnType<typeof fakeFiles> | undefined }) {
+  hook = useFileOperations({
+    files: files as unknown as NodeRuntime["files"] | undefined,
+    kinds,
+    dispatch,
+  });
+  return null;
+}
+
+const show = async (files: ReturnType<typeof fakeFiles> | undefined) => {
+  await act(async () => root.render(<Probe files={files} />));
+};
+
+const flush = () => act(async () => undefined);
+
+beforeEach(() => {
+  container = document.createElement("div");
+  root = createRoot(container);
+  dispatch = vi.fn<(action: SelectionAction) => void>();
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+});
+
+describe("useFileOperations", () => {
+  it("実行環境を起動できなかったときは、操作の関数を返さない", async () => {
+    await show(undefined);
+    expect(hook.operations).toBeUndefined();
+  });
+
+  it("新しいファイルを作り、作ったファイルを選ぶ", async () => {
+    const files = fakeFiles();
+    await show(files);
+    let result: unknown;
+    await act(async () => {
+      result = await hook.operations?.create("c.js", "src");
+    });
+    expect(result).toEqual({ id: "src/c.js" });
+    expect(files.write).toHaveBeenCalledWith("src/c.js", "");
+    expect(dispatch).toHaveBeenCalledWith({ type: "select-item", path: "src/c.js", isFile: true });
+  });
+
+  it("新しいディレクトリを作り、作ったディレクトリを選ぶ", async () => {
+    const files = fakeFiles();
+    await show(files);
+    await act(async () => {
+      await hook.operations?.createDirectory("lib", undefined);
+    });
+    expect(files.createDirectory).toHaveBeenCalledWith("lib");
+    expect(dispatch).toHaveBeenCalledWith({ type: "select-item", path: "lib", isFile: false });
+  });
+
+  it("ツリーにある名前では作らず、理由を返す", async () => {
+    const files = fakeFiles();
+    await show(files);
+    let result: unknown;
+    await act(async () => {
+      result = await hook.operations?.create("b.js", undefined);
+    });
+    expect(result).toEqual({ error: "b.js は既にあります。別の名前にしてください。" });
+    expect(files.write).not.toHaveBeenCalled();
+  });
+
+  it("名前を変えないときは、何もせずに同じパスを返す", async () => {
+    const files = fakeFiles();
+    await show(files);
+    expect(hook.operations?.rename("src/a.js", "a.js")).toEqual({ id: "src/a.js" });
+    expect(files.rename).not.toHaveBeenCalled();
+  });
+
+  it("名前を変え、選んでいる項目のパスを替える", async () => {
+    const files = fakeFiles();
+    await show(files);
+    let result: unknown;
+    await act(async () => {
+      result = await hook.operations?.rename("src/a.js", "c.js");
+    });
+    expect(result).toEqual({ id: "src/c.js" });
+    expect(files.rename).toHaveBeenCalledWith("src/a.js", "src/c.js");
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
+  });
+
+  it("操作が失敗したときは、理由を知らせ、次の操作で消す", async () => {
+    const files = fakeFiles();
+    files.write.mockRejectedValueOnce(new Error("EACCES"));
+    await show(files);
+    await act(async () => {
+      await hook.operations?.create("c.js", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe("EACCES");
+    await act(async () => {
+      await hook.operations?.create("d.js", undefined);
+    });
+    expect(hook.failure).toBeUndefined();
+  });
+
+  it("Error でない失敗も、文字にして知らせる", async () => {
+    const files = fakeFiles();
+    files.createDirectory.mockRejectedValueOnce("denied");
+    await show(files);
+    await act(async () => {
+      await hook.operations?.createDirectory("lib", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe("denied");
+  });
+
+  it("移す先が node_modules の下のときは、移さずに元のパスを返す", async () => {
+    const files = fakeFiles();
+    await show(files);
+    let result: unknown;
+    await act(async () => {
+      result = await hook.operations?.move("b.js", "node_modules/x");
+    });
+    expect(result).toEqual({ id: "b.js" });
+    expect(files.rename).not.toHaveBeenCalled();
+  });
+
+  it("ディレクトリへ移し、移した先のパスを返す", async () => {
+    const files = fakeFiles();
+    await show(files);
+    let result: unknown;
+    await act(async () => {
+      result = await hook.operations?.move("b.js", "src");
+    });
+    expect(result).toEqual({ id: "src/b.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
+  });
+
+  it("移す先に同じ名前があるときは、移さずに理由を返す", async () => {
+    const files = fakeFiles();
+    files.exists.mockResolvedValueOnce(true);
+    await show(files);
+    let result: unknown;
+    await act(async () => {
+      result = await hook.operations?.move("b.js", undefined);
+    });
+    expect(result).toEqual({ error: "b.js は既にあります。別の名前にしてください。" });
+    expect(files.rename).not.toHaveBeenCalled();
+  });
+
+  it("移せなかったときは、失敗を返す", async () => {
+    const files = fakeFiles();
+    files.rename.mockRejectedValueOnce(new Error("EBUSY"));
+    await show(files);
+    await act(async () => {
+      await expect(hook.operations?.move("b.js", "src")).rejects.toThrow("EBUSY");
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("削除は、確かめてから実行し、選んでいる項目から外す", async () => {
+    const files = fakeFiles();
+    await show(files);
+    await act(async () => hook.operations?.askRemove("b.js"));
+    expect(hook.removing).toBe("b.js");
+    await act(async () => hook.confirmRemove());
+    await flush();
+    expect(hook.removing).toBeUndefined();
+    expect(files.remove).toHaveBeenCalledWith("b.js");
+    expect(dispatch).toHaveBeenCalledWith({ type: "removed", path: "b.js" });
+  });
+
+  it("削除をやめたときは、削除しない", async () => {
+    const files = fakeFiles();
+    await show(files);
+    await act(async () => hook.operations?.askRemove("b.js"));
+    await act(async () => hook.cancelRemove());
+    expect(hook.removing).toBeUndefined();
+    expect(files.remove).not.toHaveBeenCalled();
+  });
+
+  it("確かめている項目が無いときは、削除しない", async () => {
+    const files = fakeFiles();
+    await show(files);
+    await act(async () => hook.confirmRemove());
+    expect(files.remove).not.toHaveBeenCalled();
+  });
+});

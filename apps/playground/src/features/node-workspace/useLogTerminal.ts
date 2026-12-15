@@ -1,18 +1,9 @@
-import "@xterm/xterm/css/xterm.css";
-
-import {
-  Button,
-  type TerminalKey,
-  TerminalKeyBar,
-  type TerminalModifiers,
-  type VsCodeTheme,
-} from "@fukuemon/ui";
+import type { TerminalKey, TerminalModifiers, VsCodeTheme } from "@fukuemon/ui";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { LogTerminal } from "./log-terminal";
-import { pasteFailedMessage, terminalTextHint } from "./messages";
 import {
   bufferText,
   hasModifiers,
@@ -29,8 +20,6 @@ import { toXtermTheme } from "./terminal-theme";
 const paneBackground = (element: Element) =>
   getComputedStyle(element).getPropertyValue("--fd-color-surface-pane").trim() || undefined;
 
-const canReadClipboard = () => typeof globalThis.navigator?.clipboard?.readText === "function";
-
 /** 入力をログの端末に送る。端末に送る全ての入力は、ここを通して onInput にも渡す。onInput が失敗しても入力は送る。 */
 const send = (log: LogTerminal, onInput: ((data: string) => void) | undefined, data: string) => {
   try {
@@ -41,19 +30,18 @@ const send = (log: LogTerminal, onInput: ((data: string) => void) | undefined, d
 };
 
 /**
- * ログの端末の描画。今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをログの端末に渡す。
- * 触る端末では、下に補助のキーの行を出し、「選択」で出力を長押しで選べる文字の面に切り替える。
+ * ログの端末を xterm.js の端末につなぐ。parentRef の要素に端末を作り、今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをログの端末に渡す。
+ * テーマが替わったら端末の色を替え、補助のキーの行、貼り付け、文字の面への切り替えの状態と操作を返す。
  * ログの端末が替わったら（実行環境を起動し直したら）、文字の面、貼り付けの失敗の知らせ、修飾のキーを初期に戻す。
  */
-export function LogTerminalView({
+export function useLogTerminal({
   log,
   theme,
   onInput,
 }: {
   log: LogTerminal;
   theme: VsCodeTheme;
-  /** 端末に送る全ての入力（キーボード、補助のキーの行、貼り付け）を、送る前に受ける。 */
-  onInput?: (data: string) => void;
+  onInput: ((data: string) => void) | undefined;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
@@ -198,60 +186,20 @@ export function LogTerminalView({
     setText(bufferText(terminal.buffer.active));
   };
 
-  const closeText = () => setText(undefined);
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        className={text === undefined ? "min-h-0 flex-1 overflow-hidden p-2" : "hidden"}
-        ref={parentRef}
-      />
-      {text === undefined ? (
-        <TerminalKeyBar
-          message={pasteFailed ? pasteFailedMessage : undefined}
-          modifiers={modifiers}
-          onKey={sendKey}
-          onModifiersChange={(next) => {
-            changeModifiers(next);
-            setPasteFailed(false);
-          }}
-          onPaste={canReadClipboard() ? paste : undefined}
-          onSelect={openText}
-          testIds={{
-            bar: "playground-code-terminal-keys",
-            select: "playground-code-terminal-key-select",
-            paste: "playground-code-terminal-key-paste",
-            ctrl: "playground-code-terminal-key-ctrl",
-            alt: "playground-code-terminal-key-alt",
-            shift: "playground-code-terminal-key-shift",
-            message: "playground-code-terminal-paste-error",
-          }}
-        />
-      ) : (
-        <>
-          <pre
-            aria-label="端末の出力の文字"
-            className="min-h-0 flex-1 overflow-auto p-2 break-all whitespace-pre-wrap select-text"
-            data-testid="playground-code-terminal-text"
-            ref={textRef}
-          >
-            {text}
-          </pre>
-          <div className="flex shrink-0 items-center gap-2 border-t border-border bg-surface-pane-subtle px-3 py-1">
-            <p className="min-w-0 flex-1 font-sans text-label-compact text-text-secondary">
-              {terminalTextHint}
-            </p>
-            <Button
-              data-testid="playground-code-terminal-text-close"
-              onClick={closeText}
-              size="XS"
-              variant="secondary"
-            >
-              端末に戻る
-            </Button>
-          </div>
-        </>
-      )}
-    </div>
-  );
+  return {
+    parentRef,
+    textRef,
+    /** 文字の面に出す、端末の出力の文字。文字の面を閉じているときは undefined である。 */
+    text,
+    modifiers,
+    pasteFailed,
+    sendKey,
+    paste,
+    openText,
+    closeText: () => setText(undefined),
+    changeModifiers: (next: TerminalModifiers) => {
+      changeModifiers(next);
+      setPasteFailed(false);
+    },
+  };
 }

@@ -19,8 +19,6 @@ import {
 import type { Store } from "@fukuemon/node-runtime";
 
 import {
-  INSTALL_FAILED_MESSAGE,
-  INSTALL_FAILED_TITLE,
   RELOAD_NOTICE_TITLE,
   RESET_DIALOG_TEST_IDS,
   SAVE_HELP_LINES,
@@ -28,9 +26,11 @@ import {
   resetConfirmMessage,
   saveStatusLabel,
 } from "./messages";
+import { INSTALL_FAILED_MESSAGE, INSTALL_FAILED_TITLE } from "../features/node-workspace/messages";
 import { SampleMenu } from "./SampleMenu";
 import { needsSwitchConfirm } from "./sample-switch";
-import type { NodeSession, Startup } from "./session";
+import type { NodeSession } from "../features/node-workspace/session";
+import type { Startup } from "../features/node-workspace/session-state";
 import { SITE_ORIGIN } from "../data/project/project";
 
 export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;
