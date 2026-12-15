@@ -2,14 +2,14 @@ import { isEmbedId, playgroundProjectSchema } from "@fukuemon/playground-project
 import { describe, expect, it } from "vitest";
 
 import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
+import { honoProject } from "./hono";
+import { reactHonoProject } from "./react-hono";
+import { reactViteProject } from "./react-vite";
 import {
   findSample,
-  honoProject,
   honoSample,
   nodeHttpSample,
-  reactHonoProject,
   reactHonoSample,
-  reactViteProject,
   reactViteSample,
   postgresqlSample,
   SAMPLES,

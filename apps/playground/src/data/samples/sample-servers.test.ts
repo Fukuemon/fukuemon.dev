@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { honoProject, reactHonoProject } from "./samples";
+import { honoProject } from "./hono";
+import { reactHonoProject } from "./react-hono";
 
 type FetchApp = { request: (path: string, init?: RequestInit) => Promise<Response> };
 
