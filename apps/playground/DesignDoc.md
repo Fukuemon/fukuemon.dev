@@ -59,7 +59,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 - 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。重なりが空のときは、プロジェクトが見つからないことと、プレイグラウンドの一覧へのリンクを出す。
 - 埋め込みかどうかは `window.self !== window.top` で判定する。埋め込みのときは、ページのヘッダの見出しを出さない。
   - ADR: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/same-url-for-embed-and-top-level.md)
-- ペインの配置（`wide`、`narrow`、`short`）は、`layout/` の `useLayoutMode` が、ページの幅と高さで決める。
+- ペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` が、ページの幅と高さで決める。
   - ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/narrow-layout.md)
 - エントリーポイントは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。
   - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
@@ -69,7 +69,8 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 ### ディレクトリ
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-この構成への組み直しは未実装であり、現在のコードは `code/`、`sql-console/`、`layout/`、`code-editor/`、`project/`、`workspace/` にある。  
+`features/` の層は未実装であり、2 つの機能の画面、セッション、保存の制御は `code/` にある。  
+`app/main.tsx` は、`code/CodePage.tsx` を描く。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
 ```text
@@ -82,14 +83,14 @@ apps/playground/
       sql-workspace/   SQL のパネルだけの画面と、その状態
     data/
       project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
-      samples/         サンプルのファイルの定義と、サンプルの一覧、URL、保存の範囲の判定
+      samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
       persistence/     訪問者のファイルの保存
     domain/
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
     shared/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタのコンポーネント
       layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
-      sql-console/     SQL の入力欄、結果の表、実行計画のツリー
+      sql-console/     SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
       store/           2 つの機能が使う store の作成（createStore）
 ```
 
@@ -155,9 +156,9 @@ flowchart TB
   - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。値が変わるのは、実行環境を起動し直すときだけである。
   - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
   - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
-- ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `sql-console/` に素の値の props を渡す。Case と `sql-console/` は、`NodeRuntime` の型を import しない。
+- ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
-- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `project/` が、起動の Promise は `src/code/` が持つ。
+- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/data/project/` が、起動の Promise は `src/code/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
 - タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログのタブに戻したときに作り直し、出力を書き直す。
 - 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/code/sql-only/` のモジュールの store で持つ。
@@ -174,7 +175,7 @@ flowchart TB
     - sessionStorage の取得と書き込みを、それぞれ失敗させる。知らせを出さず、起動を続け、入力したコマンドを送る。install の前の注意は、そのページで 1 回だけ出す。
     - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を出す。
   - ADR: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/memory-reload-notice.md)
-- CodeMirror 6 の拡張の組み立ては `src/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。
+- CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。
 - 広い配置のページのヘッダは、ペインと同じ面の高さ 40px（触る端末では 44px）の帯にし、下に 1px の罫を引く。ボタンは `Button` の `size="XS"` にする。
 - 狭い配置のページのヘッダは、地の上に 1 段で置き、プロジェクトの名前、保存の状態、実行、「…」のメニューを並べる。ページの題は読み上げだけに残す。
 - 埋め込まないページのヘッダには、プレイグラウンドの一覧へ戻る導線を置く。広い配置では題の左に「プレイグラウンド」のリンクを置き、狭い配置ではヘッダを 1 段に保つため「…」のメニューに「プレイグラウンドの一覧」の項目を置く。
@@ -185,10 +186,10 @@ flowchart TB
 
 プロジェクトの形と schema は [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md) にある。
 
-- ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。fukuemon.dev の origin は `https://fukuemon.dev` に固定し、開発サーバーでだけ環境変数 `VITE_SITE_ORIGIN` で替えられる（`src/project/project.ts`）。
+- ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。fukuemon.dev の origin は `https://fukuemon.dev` に固定し、開発サーバーでだけ環境変数 `VITE_SITE_ORIGIN` で替えられる（`src/data/project/project.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルは `src/project/samples.ts` に置く。
+- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/data/samples/` にサンプルごとのファイルで置く。
   - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
@@ -196,7 +197,7 @@ flowchart TB
 - ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。
 - `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/code/SampleMenu.tsx`）にする。
   - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
-  - 別のサンプルを選ぶと、`sampleUrl`（`src/project/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。WebContainers はページに 1 つしか起動できず、URL が開いているサンプルを表すためである。
+  - 別のサンプルを選ぶと、`sampleUrl`（`src/data/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。WebContainers はページに 1 つしか起動できず、URL が開いているサンプルを表すためである。
   - 切り替えた先は、再訪と同じに扱う（[node-runtime-boot](adr/node-runtime-boot.md)）。
   - 開いているサンプルを選んだときは、読み直さずにメニューを閉じる。
   - 切り替えで消える変更があるときだけ、`ConfirmDialog` で確認してから読み直す。確認を出す条件は「保存」の節にある。
@@ -219,7 +220,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 | Node の実行環境        | ファイルのパスと中身、保存した時刻、初期ファイルのバージョン。DB を使うときは入力欄の SQL も |
 | SQL のパネルだけの画面 | 入力欄の SQL、保存した時刻、初期ファイルのバージョン                                         |
 
-- `workspace/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
+- `src/data/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
 - Node の実行環境では、`src/code/` が `files.changes` の通知か入力欄の SQL の変更を受けてから 500 ms 待って `files.readAll` を呼び、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/code/record-saver.ts` が持つ。
 - 訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
@@ -252,7 +253,7 @@ sequenceDiagram
   participant V as 訪問者
   participant P as CodePage
   participant W as fukuemon.dev
-  participant S as workspace（IndexedDB）
+  participant S as persistence（IndexedDB）
   participant R as node-runtime
 
   V->>P: ページを開く
@@ -311,21 +312,18 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 - 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
 
-組み直しのタスクでは、次の 13 件のファイルを以下の単位に分割する。  
+組み直しのタスクでは、次のファイルを以下の単位に分割する。  
 行数は現在のファイルのものである。
 
 | ファイル                            | 行数 | タスク                                                      | 分ける単位                                                                                                                                                        |
 | ----------------------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/code/session.ts`               | 717  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 実行環境の起動と起動のコマンド、SQL の共有接続、ファイルの監視と同期、保存の調整、再起動とリセットの操作                                                          |
-| `src/project/samples.ts`            | 612  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定                                                                                       |
 | `src/code/CodePage.tsx`             | 560  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | `app/` の URL 読み取りと画面切り替え、読み込み失敗時の表示、`features/node-workspace/` の広い幅と狭い幅の配置および HTTP の分割、使うペインの近くの読み込み中表示 |
 | `src/code/Toolbar.tsx`              | 421  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | 一覧へ戻るリンクと帯の見た目、自動保存の説明、実行・リセット・知らせの状態のフックと表示の部品、`features/node-workspace/` の `RestartButton`                     |
 | `src/code/sql-only/SqlOnlyView.tsx` | 370  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | store を購読するフック、`SqlHeader`、`SqlPanels`、3 件の知らせの部品。リセットの制御は `useSqlReset` に寄せる                                                     |
 | `src/code/record-saver.ts`          | 347  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 保存するレコードの検査と上限の判定、書き込みを遅らせて束ねる制御                                                                                                  |
 | `src/code/sql-only/session.ts`      | 320  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | `shared/store/` の `createStore`、保存するレコードの検査、書き込みの確認とトランザクションの検査の SQL、セッションの作成                                          |
-| `src/sql-console/SqlConsole.tsx`    | 270  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | 実行の状態・キーボード・フォーカス復帰のフック、結果と実行計画、狭い幅のタブ、2 件の知らせの部品                                                                  |
 | `src/code/LogTerminalView.tsx`      | 257  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 端末をつなぐフック（xterm の初期化、テーマの追従、貼り付け、キーのバー）と表示の部品                                                                              |
 | `src/code/PreviewPane.tsx`          | 207  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | `PortFrame`、`StartupMessage`、`PreviewPane`、`PreviewPending`、ポートの切り替え、待ち時間超過の処理                                                              |
-| `src/sql-console/ResultView.tsx`    | 202  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | `PlanTree`、`RowsTable`、`ResultBody`、`ResultView` の各部品                                                                                                      |
 | `src/code/SqlPane.tsx`              | 169  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | SQL 実行のペイン（`SqlPane`、`SqlPaneConsole`）と ER 図のペイン（`ErPane`、`ErPaneDiagram`）                                                                      |
 | `src/code/FilesPane.tsx`            | 146  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | ファイルのツリーの描画と、名前の変更、移動、削除のダイアログの状態                                                                                                |
