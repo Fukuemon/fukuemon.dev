@@ -14,7 +14,7 @@
     "e2e": "playwright test -c e2e/playwright.config.ts --project chromium",
     "e2e:garden": "playwright test -c e2e/playwright.config.ts --project garden",
     "capture": "playwright test -c e2e/playwright.capture.config.ts --project chromium --workers=1",
-    "lint:e2e": "oxlint -c e2e/oxlint.e2e.json e2e"
+    "lint:e2e": "oxlint -c e2e/oxlint.e2e.json e2e && node ../../packages/e2e/lint/find-duplicate-mocks.ts --tests-dir e2e/tests"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.5",
