@@ -90,10 +90,11 @@ apps/playground/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタのコンポーネント
       layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
       sql-console/     SQL の入力欄、結果の表、実行計画のツリー
+      store/           2 つの機能が使う store の作成（createStore）
 ```
 
 - 2 つの機能は互いに import しない。2 つの機能を並べるのは `app/` だけである。
-- 2 つの機能が使う store の作成（`createStore`）は、`shared/` に置く。
+- 2 つの機能が使う store の作成（`createStore`）は、`shared/store/` に置く。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
 - `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql-console/` が共有し、`documents/` を import しない。
 - `shared/layout/` は、React のほかに何も import しない。
@@ -110,7 +111,7 @@ flowchart TB
   sql["features/sql-workspace"]
   data["data/project、samples、persistence"]
   domain["domain/runtime"]
-  shared["shared/code-editor、layout、sql-console"]
+  shared["shared/code-editor、layout、sql-console、store"]
   runtime["@fukuemon/node-runtime"]
   database["@fukuemon/sql-runtime"]
   bridge["@fukuemon/runtime-bridge"]
@@ -321,7 +322,7 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 | `src/code/Toolbar.tsx`              | 421  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | 一覧へ戻るリンクと帯の見た目、自動保存の説明、実行とリセットと知らせの状態のフックと表示の部品、`features/node-workspace/` の `RestartButton`                       |
 | `src/code/sql-only/SqlOnlyView.tsx` | 370  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | store を購読するフック、`SqlHeader`、`SqlPanels`、3 件の知らせの部品。リセットの制御は `useSqlReset` に寄せる                                                       |
 | `src/code/record-saver.ts`          | 347  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 保存するレコードの検査と上限の判定、書き込みを遅らせて束ねる制御                                                                                                    |
-| `src/code/sql-only/session.ts`      | 320  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | `shared/` の `createStore`、保存するレコードの検査、書き込みの確認とトランザクションの検査の SQL、セッションの作成                                                  |
+| `src/code/sql-only/session.ts`      | 320  | [#511](https://github.com/Fukuemon/fukuemon.dev/issues/511) | `shared/store/` の `createStore`、保存するレコードの検査、書き込みの確認とトランザクションの検査の SQL、セッションの作成                                            |
 | `src/sql-console/SqlConsole.tsx`    | 270  | [#484](https://github.com/Fukuemon/fukuemon.dev/issues/484) | 実行の状態とキーボードとフォーカスの戻しのフック、結果と実行計画、狭い幅のタブ、2 件の知らせの部品                                                                  |
 | `src/code/LogTerminalView.tsx`      | 257  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | 端末をつなぐフック（xterm の初期化、テーマの追従、貼り付け、キーのバー）と表示の部品                                                                                |
 | `src/code/PreviewPane.tsx`          | 207  | [#485](https://github.com/Fukuemon/fukuemon.dev/issues/485) | `PortFrame`、`StartupMessage`、`PreviewPane`、`PreviewPending`、ポートの切り替え、待ち時間の超過の処理                                                              |

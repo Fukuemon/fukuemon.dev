@@ -43,6 +43,8 @@ verified_commit: unverified
 
 - 子は、親の直下のファイルと兄弟の子を import しない。兄弟の子のファイルの URL（`?worker&url`）と、子が使う値は、親の直下のファイルが import して渡す。
 - 墨の絵と場面の両方が使う、業務の知識を持つ配置、季節、時刻の判定は `apps/web/src/domain/` に、業務の知識を持たない乱数は `apps/web/src/shared/lib/` に置く。
+  - トップの庭だけが使うが、子から親の直下を参照できないため、この 2 つの層に置き、降格の候補に出ても機能へ戻さない（[層と置き場の Promotion](../../../../../context/codebase/fvsa.md#promotion)）。
+- `scene/` が `stage/` から読む季節と時間帯の型は、`apps/web/src/domain/` の型の定義へ移し、`scene/` と `stage/` の両方が `domain/` から読む。
 - 署名と表示の設定の値の読み書きは、`apps/web/src/shared/` から import する。
 
 次の図は、子が動く場所と、許す import の向きと、場面がプロフィールを和紙に置く操作を示す。
