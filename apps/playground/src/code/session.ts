@@ -32,7 +32,7 @@ import {
 } from "./record-saver";
 import { watchReloadMark } from "./reload-mark";
 import { RESTART_READ, SAVE_READ, isExcludedFromSave, filesForRestart } from "./save-rules";
-import { createStore } from "./store";
+import { createStore } from "../shared/store/store";
 
 export type NodeProject = Extract<ProjectLoad<"node">, { kind: "opened" }>["project"];
 

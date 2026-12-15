@@ -1,4 +1,4 @@
-import type { Store } from "@fukuemon/node-runtime";
+import type { Store } from "@fukuemon/sql-runtime";
 
 export type WritableStore<T> = Store<T> & { set: (value: T) => void };
 

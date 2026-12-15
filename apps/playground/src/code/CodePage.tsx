@@ -47,7 +47,7 @@ import {
   selectionReducer,
 } from "./selection";
 import type { NodeSession } from "./session";
-import { SqlOnlyView } from "./sql-only/SqlOnlyView";
+import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView";
 import { ErPane, SqlPane } from "./SqlPane";
 import { StatusBar } from "./StatusBar";
 import { PLAYGROUND_LIST_URL, RestartButton, Toolbar } from "./Toolbar";

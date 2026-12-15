@@ -7,7 +7,8 @@ import type { PlaygroundTool, ProjectLoad } from "../data/project/project";
 import { SQL_PANE_QUERY } from "./messages";
 import { createScreenOpener, defaultSampleFor, openNodeDatabaseSqlSession } from "./open";
 import type { NodeSession } from "./session";
-import type { SqlRecord, SqlSession } from "./sql-only/session";
+import type { SqlRecord } from "../features/sql-workspace/sql-record";
+import type { SqlSession } from "../features/sql-workspace/session";
 import type { Workspace } from "../data/persistence/workspace";
 import type { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 

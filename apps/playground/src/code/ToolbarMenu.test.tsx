@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { nodeDefaultProject } from "../data/project/defaults";
 import type { NodeSession, Startup } from "./session";
-import { createStore } from "./store";
+import { createStore } from "../shared/store/store";
 import { Toolbar } from "./Toolbar";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

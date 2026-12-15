@@ -48,21 +48,11 @@ export const SAVE_HELP_LINES = [
   `「保存していません」: ファイルが ${SAVE_LIMIT.files} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えました。`,
 ] as const;
 
-/** SQL だけの画面の、保存の状態のヘルプの説明。SQL には保存の上限が無いので、上限の行を出さない。 */
-export const SQL_SAVE_HELP_LINES = [
-  "SQL を変えると、このブラウザに自動で保存します。",
-  "「保存できません」: このブラウザでは保存できないか、保存に失敗しました。SQL を変えると、もう一度保存します。",
-] as const;
-
 /** 「初期の状態に戻す」の確認の文。DB を使うプロジェクトでは、DB と SQL の入力欄も戻ることを書く。 */
 export const resetConfirmMessage = (database: boolean) =>
   database
     ? "保存したファイルと DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。"
     : "保存したファイルを消し、記事の初期の状態に戻します。";
-
-/** SQL のパネルだけを出すときの、「初期の状態に戻す」の確認の文。 */
-export const SQL_ONLY_RESET_MESSAGE =
-  "DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。";
 
 /** 「初期の状態に戻す」の確認の testid。コードを動かす画面と、SQL のパネルだけの画面で同じにする。 */
 export const RESET_DIALOG_TEST_IDS = {
@@ -129,13 +119,6 @@ export const SQL_PANE_QUERY = "-- Node のコードと同じ DB に、SQL を実
 /** SQL のパネルがトランザクションを開いたままのときに出す案内。Node のコードの接続は、上限なしで待つ (docs/adr/shared-pglite.md)。 */
 export const SQL_TRANSACTION_HINT =
   "COMMIT か ROLLBACK を実行するまで、Node のコードの DB の接続は待ちます。";
-
-/**
- * DB を使う node のプロジェクトを `runtimes=sql` で開いた画面で、トランザクションを開いたままのときに出す案内。
- * Node の実行環境は動いていないので、待つ接続は無い。
- */
-export const SQL_ONLY_TRANSACTION_HINT =
-  "COMMIT を実行するまで、変更は DB に書き込まれません。ページを閉じると、COMMIT していない変更は消えます。";
 
 /** DB が止まったときに、SQL のペインに出す復帰の案内。 */
 export const SQL_STOPPED_HINT = "次に実行すると、DB を開き直します。";

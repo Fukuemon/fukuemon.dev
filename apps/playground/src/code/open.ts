@@ -16,11 +16,11 @@ import {
 } from "../domain/runtime/runtimes";
 import { type NodeSession, createNodeSessionOpener, databaseStorageName } from "./session";
 import {
-  type SqlRecord,
   type SqlSession,
   createSessionOpener,
   createSqlSession,
-} from "./sql-only/session";
+} from "../features/sql-workspace/session";
+import type { SqlRecord } from "../features/sql-workspace/sql-record";
 import { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
 /** 画面を開いた結果。node は Node の実行環境のペインを、sql は SQL のパネルだけを出す。 */
