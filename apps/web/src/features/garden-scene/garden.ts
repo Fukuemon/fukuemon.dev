@@ -12,12 +12,12 @@ import {
 import { CSS3DObject, CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js";
 import { createFalling } from "./falling";
 import { createInkPass } from "./ink-pass";
-import { INTRO } from "../intro-timing";
-import { CAM0, DESIGN, PAPER_PAD, PX, STATIONS } from "../layout";
+import { INTRO } from "../../domain/intro-timing";
+import { CAM0, DESIGN, PAPER_PAD, PX, STATIONS } from "../../domain/layout";
 import { hangPaper } from "./paper";
 import { scenePalette } from "./scene-colors";
 import { buildGarden } from "./scene";
-import type { SeasonTime } from "../stage/season";
+import type { SeasonTime } from "../../domain/season";
 
 /** 庭を描き始めた後に、ページの側から操作する口 */
 export interface Garden {

@@ -2,7 +2,7 @@
 // 庭を描く canvas と、庭の中のボタンと、画面の上端と下端の霞を置く。html に class stage-on が付いたときだけ、画面の全体に出す。
 // 和紙に置いたセクションは、場面のバンドルがこの中へ移すので、外側の要素は読み上げから隠さない。
 // 最初の訪問のイントロの墨の絵と署名は、slot に受け取り、html に class intro が付いている間だけ出す。
-import { STATIONS } from "../layout";
+import { STATIONS } from "../../domain/layout";
 
 // 色は surface、text、border-field、focus で書き、庭の範囲で時間帯の霞の色に差し替える
 const mist = "garden-mist from-surface to-transparent";
@@ -209,7 +209,7 @@ const skip =
     }
   }
 
-  /* 最初の訪問のイントロの間だけ、墨の絵を出す。筆の順に描く動きは、ink/InkGate.astro の CSS が付ける */
+  /* 最初の訪問のイントロの間だけ、墨の絵を出す。筆の順に描く動きは、ink-gate の InkGate.astro の CSS が付ける */
   :global(html.stage-on.intro) .garden-ink {
     position: absolute;
     inset: 0;

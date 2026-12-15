@@ -1,8 +1,14 @@
 ---
-import { INTRO, SIGN_LEAD } from "../intro-timing";
+interface Props {
+  /** 墨の絵を挿入してから、墨の線を描き始めるまで（ms）。組み立ての場所が domain/intro-timing.ts の SIGN_LEAD を渡す */
+  readonly inkStart: number;
+  /** 色を差し始めてから、カメラが動き始めるまで（ms）。組み立ての場所が domain/intro-timing.ts の INTRO.move0 を渡す */
+  readonly moveStart: number;
+}
 
-// 墨の線を描き始める時刻と、カメラが動き始める時刻。イントロの CSS の遅延が読む
-const timing = `--ink0: ${SIGN_LEAD}ms; --move0: ${INTRO.move0}ms`;
+const { inkStart, moveStart } = Astro.props;
+// イントロの CSS の遅延が読む
+const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
 ---
 
 <!-- 墨の絵と署名は、イントロを出すときだけ ink-gate-entry.ts が挿入する -->
@@ -75,7 +81,7 @@ const timing = `--ink0: ${SIGN_LEAD}ms; --move0: ${INTRO.move0}ms`;
     pointer-events: none;
   }
 
-  /* 最初の訪問のイントロ（html の class intro と enter）。--ink0 と --move0 は intro-timing.ts の値 */
+  /* 最初の訪問のイントロ（html の class intro と enter）。--ink0 と --move0 は 組み立ての場所が props で渡す domain/intro-timing.ts の値 */
   :global(html.intro) .ink-gate :global(.ink-svg path) {
     stroke-dasharray: 1 2;
     stroke-dashoffset: 0;

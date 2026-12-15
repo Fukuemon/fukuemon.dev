@@ -12,7 +12,7 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
-import type { Station } from "../layout";
+import type { Station } from "../../domain/layout";
 import type { ScenePalette } from "./scene-colors";
 
 /** 紐の長さ（m） */

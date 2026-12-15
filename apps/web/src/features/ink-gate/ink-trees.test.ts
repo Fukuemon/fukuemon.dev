@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { along, visible } from "./ink-trees";
-import { GATE, GATE_Z, TRUNK, WALL, project } from "../layout";
+import { GATE, GATE_Z, TRUNK, WALL, project } from "../../domain/layout";
 
 const center = project([0, 0, GATE_Z])[0];
 const wallTop = project([0, WALL.roofY, GATE_Z])[1];

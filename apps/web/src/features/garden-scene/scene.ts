@@ -1,4 +1,4 @@
-// 門の内側の立体の庭を組み立てる。墨の絵と共有する配置は layout.ts から、色は scene-colors.ts から読む。
+// 門の内側の立体の庭を組み立てる。墨の絵と共有する配置は domain/layout.ts から、色は scene-colors.ts から読む。
 // 苔、石、灯籠、奥と左右の塀の配置は、場面だけが使うので、このファイルに置く。
 import {
   BoxGeometry,
@@ -29,9 +29,9 @@ import {
   STEPS,
   WALL,
   ridgeY,
-} from "../layout";
+} from "../../domain/layout";
 import { CLEAR, mixHex, type ScenePalette } from "./scene-colors";
-import { rng } from "../rng";
+import { rng } from "../../shared/lib/rng";
 import { canvasTexture, lantern, rock, tree, type TreeLeaf } from "./scene-parts";
 
 type BoxSpec = readonly [number, number, number, number, number, number];

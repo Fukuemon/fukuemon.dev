@@ -1,9 +1,13 @@
 import { runInNewContext } from "node:vm";
-import { describe, expect, it } from "vitest";
-import { seasonOf, timeOfDayOf } from "./season";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { seasonOf, timeOfDayOf, type Season, type TimeOfDay } from "../../domain/season";
 import { applyStage, readOverride, stageScript, type StageEnv } from "./stage";
 import { takeFirstVisit } from "./visit";
-import { SETTINGS_CHANGE, type SettingsChange } from "../../../shared/site-settings/settings";
+import {
+  SETTINGS_CHANGE,
+  type PickValue,
+  type SettingsChange,
+} from "../../shared/site-settings/settings";
 
 const fns = { seasonOf, timeOfDayOf, takeFirstVisit };
 const NOV_13_20H = new Date(2026, 10, 13, 20);
@@ -568,5 +572,12 @@ describe("inline script に埋め込む形", () => {
       URLSearchParams,
     }) as typeof readOverride;
     expect({ ...read("?season=summer") }).toStrictEqual({ season: "summer" });
+  });
+});
+
+describe("Season と TimeOfDay", () => {
+  it("表示の設定で選べる値から auto を除いたものと一致する", () => {
+    expectTypeOf<Season>().toEqualTypeOf<Exclude<PickValue<"season">, "auto">>();
+    expectTypeOf<TimeOfDay>().toEqualTypeOf<Exclude<PickValue<"time">, "auto">>();
   });
 });

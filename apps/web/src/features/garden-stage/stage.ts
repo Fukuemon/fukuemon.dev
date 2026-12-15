@@ -1,6 +1,12 @@
-import { seasonOf, timeOfDayOf, type Season, type SeasonTime, type TimeOfDay } from "./season";
+import {
+  seasonOf,
+  timeOfDayOf,
+  type Season,
+  type SeasonTime,
+  type TimeOfDay,
+} from "../../domain/season";
 import { takeFirstVisit, type SeenStore } from "./visit";
-import { INTRO_PARAM, SETTINGS_CHANGE } from "../../../shared/site-settings/settings";
+import { INTRO_PARAM, SETTINGS_CHANGE } from "../../shared/site-settings/settings";
 
 interface StageRoot {
   readonly dataset: DOMStringMap;

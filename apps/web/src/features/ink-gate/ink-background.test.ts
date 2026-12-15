@@ -6,7 +6,7 @@ describe("inkBackgroundSvg", () => {
   const svg = inkBackgroundSvg();
 
   it("生成した SVG が、コミットした shared/ink-background/ink-background.svg と同じである", async () => {
-    await expect(svg).toMatchFileSnapshot("../../../shared/ink-background/ink-background.svg");
+    await expect(svg).toMatchFileSnapshot("../../shared/ink-background/ink-background.svg");
   });
 
   it("画像として単独で読めるよう、SVG の名前空間を持つ", () => {

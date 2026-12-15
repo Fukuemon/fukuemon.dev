@@ -16,7 +16,7 @@ pluginFramesTexts.overrideTexts(undefined, {
   copyButtonCopied: "コピーしました",
 });
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
-import { inkGateVirtualModule } from "./src/features/top-garden/ink/ink-gate-fragment";
+import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment";
 
 export default defineConfig({
   site: "https://fukuemon.dev",

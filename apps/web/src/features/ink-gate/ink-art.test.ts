@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { inkArt } from "./ink-art";
 import { TIME_SCALE } from "./ink-svg";
-import { INK_END, SIGN_LEAD } from "../intro-timing";
-import { GATE, GATE_Z, WALL, project } from "../layout";
+import { INK_END, SIGN_LEAD } from "../../domain/intro-timing";
+import { GATE, GATE_Z, WALL, project } from "../../domain/layout";
 
 describe("inkArt", () => {
   it("同じ種からは同じ線のデータができる", () => {

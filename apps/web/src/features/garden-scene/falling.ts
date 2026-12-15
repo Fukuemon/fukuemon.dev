@@ -11,7 +11,7 @@ import {
   Object3D,
   PlaneGeometry,
 } from "three";
-import { rng } from "../rng";
+import { rng } from "../../shared/lib/rng";
 import type { ScenePaletteFall } from "./scene-colors";
 import { shapeTexture } from "./scene-parts";
 

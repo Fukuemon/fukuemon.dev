@@ -20,7 +20,7 @@ import {
   TubeGeometry,
   Vector3,
 } from "three";
-import { TREE_PADS, TRUNK } from "../layout";
+import { TREE_PADS, TRUNK } from "../../domain/layout";
 import { GLOW_STOPS, SHAPE_FILL, type FallShape, type LeafShape } from "./scene-colors";
 
 /**

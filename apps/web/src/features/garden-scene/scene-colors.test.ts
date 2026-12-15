@@ -1,7 +1,7 @@
 import { Color } from "three";
 import { describe, expect, it } from "vitest";
 import { SEASON_FALLS, SEASON_LEAVES, TIME_PALETTES, mixHex, scenePalette } from "./scene-colors";
-import type { TimeOfDay } from "../stage/season";
+import type { TimeOfDay } from "../../domain/season";
 
 /** WCAG 2.2 の相対輝度。three の Color は、16 進数を sRGB から線形に直して持つ */
 const luminance = (hex: string) => {

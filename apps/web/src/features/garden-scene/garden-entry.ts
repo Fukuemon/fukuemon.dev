@@ -2,10 +2,10 @@
 // 庭を描けないときは、バンドルの読み込みに失敗したときと同じく、ふつうのページに戻す。
 // 描く途中で例外が出たときも、ページが canvas に覆われたままにならないよう、ふつうのページに戻す。
 import { startGarden, type Garden } from "./garden";
-import { INK_END } from "../intro-timing";
-import { STATIONS } from "../layout";
-import { SETTINGS_CHANGE, type SettingsChange } from "../../../shared/site-settings/settings";
-import type { Season, TimeOfDay } from "../stage/season";
+import { INK_END } from "../../domain/intro-timing";
+import { STATIONS } from "../../domain/layout";
+import { SETTINGS_CHANGE, type SettingsChange } from "../../shared/site-settings/settings";
+import type { Season, TimeOfDay } from "../../domain/season";
 
 const root = document.documentElement;
 const wiring = new AbortController();
