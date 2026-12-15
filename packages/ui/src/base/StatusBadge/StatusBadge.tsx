@@ -12,12 +12,17 @@ export type StatusBadgeProps = {
 };
 
 const toneClassName: Record<StatusBadgeTone, string> = {
-  neutral: "border-border bg-surface-subtle",
+  neutral: "border-border",
   info: "border-info bg-info-surface",
   success: "border-success bg-success-surface",
   warning: "border-warning bg-warning-surface",
   danger: "border-danger bg-danger-surface",
 };
+
+const neutralSurfaceClassName = {
+  default: "bg-surface-subtle",
+  compact: "bg-surface-pane-subtle",
+} as const;
 
 /** 状態を文字と色で示す印。DADS のラベルを元にする。押せない。 */
 export function StatusBadge({ tone = "neutral", label, density = "default" }: StatusBadgeProps) {
@@ -27,6 +32,7 @@ export function StatusBadge({ tone = "neutral", label, density = "default" }: St
         "inline-flex items-center border whitespace-nowrap text-text",
         density === "compact" ? "px-1.5 text-compact" : "px-2 text-caption",
         toneClassName[tone],
+        tone === "neutral" && neutralSurfaceClassName[density],
       )}
     >
       {label}

@@ -27,3 +27,14 @@ export const Compact: Story = {
   name: "compact",
   args: { tone: "success", label: "200", density: "compact" },
 };
+export const CompactNeutral: Story = {
+  name: "compact の成否なし",
+  args: { tone: "neutral", label: "101", density: "compact" },
+  decorators: [
+    (Story) => (
+      <div className="bg-surface-pane p-4">
+        <Story />
+      </div>
+    ),
+  ],
+};
