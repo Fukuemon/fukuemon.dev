@@ -136,6 +136,7 @@ flowchart TB
   node --> runtime
   node --> bridge
   node --> database
+  sql --> bridge
   sql --> database
   shared --> database
   shared --> ui
