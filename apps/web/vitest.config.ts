@@ -18,6 +18,7 @@ export default defineConfig({
         "src/features/ink-gate/curve.ts",
         "src/features/ink-gate/stroke.ts",
         "src/features/ink-gate/ink-art.ts",
+        "src/features/ink-gate/ink-art-data.ts",
         "src/features/ink-gate/ink-background.ts",
         "src/features/ink-gate/ink-gate-fragment.ts",
         "src/features/ink-gate/ink-svg.ts",

@@ -1,6 +1,14 @@
-import { brush } from "./brush";
-import type { Stroke, Tint } from "./stroke";
+import { brush, type Brush } from "./brush";
+import {
+  INK_SEED,
+  INK_STONES,
+  PINE_BRANCHES,
+  PINE_TRUNK,
+  STEP_FOCAL,
+  TREES_T0,
+} from "./ink-art-data";
 import { addTrees } from "./ink-trees";
+import type { Stroke, Tint } from "./stroke";
 import {
   CAM0,
   DESIGN,
@@ -19,19 +27,11 @@ export interface InkArt {
   readonly tints: readonly Tint[];
 }
 
-const INK_SEED = 7;
-// 飛び石の楕円の縦横の比に使う、最初のカメラの焦点距離（px）の丸めた値。計算した値（約 1060.1）に替えると出力が変わる
-const STEP_FOCAL = 1060;
+/** 立体の配置を、最初のカメラで設計の画面に投影する */
+const P = (x: number, y: number, z: number) => project([x, y, z]);
 
-/**
- * 墨の絵の線を、山並み、塀、門、飛び石、石、近景の松、塀の向こうと門の奥の木の順に作る。
- * 門と塀と飛び石は、立体の配置を最初のカメラで投影した位置に置く。
- */
-export function inkArt(seed = INK_SEED): InkArt {
-  const B = brush(seed);
-  const P = (x: number, y: number, z: number) => project([x, y, z]);
-  for (const m of MOUNTAINS) B.mountain(m.peaks, m.base, m.x0, m.x1, m.n, m.alpha, m.t0);
-
+/** 門の左右の塀の、屋根、屋根の下の線、地際、柱の線 */
+function walls(B: Brush): void {
   ([-1, 1] as const).forEach((s, i) => {
     const a = P(s * WALL.x0, WALL.roofY, GATE_Z),
       b = P(s * WALL.x1, WALL.roofY, GATE_Z),
@@ -77,7 +77,10 @@ export function inkArt(seed = INK_SEED): InkArt {
       );
     }
   });
+}
 
+/** 門の柱と貫 */
+function gatePosts(B: Brush): void {
   GATE.posts.forEach(([x, y, z, w, h], i) => {
     const top = P(x, y + h / 2, z),
       bot = P(x, 0, z);
@@ -112,8 +115,10 @@ export function inkArt(seed = INK_SEED): InkArt {
       { w: h * a[2] * 0.9, a: 0.85, dry: 0.5, t0: 1620, dur: 380, tin: 0.04, tout: 0.2 },
     );
   });
+}
 
-  // 屋根。鳥居に見えないよう、棟、軒、両端の破風を太い線で囲み、間に瓦の線を引いて、屋根の面を台形に見せる。
+/** 門の屋根。鳥居に見えないよう、棟、軒、両端の破風を太い線で囲み、間に瓦の線を引いて、屋根の面を台形に見せる */
+function gateRoof(B: Brush): void {
   const rf = GATE.roof;
   const rl = P(-rf.halfW, rf.ridgeY + 0.08, GATE_Z),
     rr = P(rf.halfW, rf.ridgeY + 0.08, GATE_Z);
@@ -180,7 +185,10 @@ export function inkArt(seed = INK_SEED): InkArt {
       { w: 2.6, a: 0.5, dry: 0.6, t0: 2360 + k * 14, dur: 150 },
     );
   }
+}
 
+/** 開いた門の扉 */
+function gateDoors(B: Brush): void {
   ([-1, 1] as const).forEach((s, i) => {
     const d = GATE.door,
       n0 = P(s * d.x, d.h, GATE_Z - 0.08),
@@ -217,7 +225,10 @@ export function inkArt(seed = INK_SEED): InkArt {
       B.add("mid", line, { w: 2, a: 0.35, dry: 0.75, t0: 2660 + i * 70, dur: 160 });
     }
   });
+}
 
+/** 飛び石。最初のカメラから見える石だけを描く */
+function steppingStones(B: Brush): void {
   STEPS.forEach(([x, z], i) => {
     const c = P(x, 0, z);
     if (c[1] > DESIGN.h + 40) return;
@@ -236,58 +247,24 @@ export function inkArt(seed = INK_SEED): InkArt {
       dur: 260,
     });
   });
-  B.stone(330, 729, 190, 112, 1350);
-  B.stone(213, 731, 80, 42, 1560);
+}
 
-  B.add(
-    "near",
-    [
-      [1690, 520],
-      [1612, 430],
-      [1560, 330],
-      [1522, 240],
-      [1500, 150],
-    ],
-    { w: 30, a: 0.8, dry: 0.5, t0: 2500, dur: 520, tin: 0.02 },
-  );
-  B.add(
-    "near",
-    [
-      [1700, 500],
-      [1626, 420],
-      [1576, 322],
-      [1538, 236],
-    ],
-    { w: 9, a: 0.85, dry: 0.35, t0: 2620, dur: 460, tin: 0.02 },
-  );
-  B.branch(
-    [
-      [1508, 160],
-      [1400, 104],
-      [1262, 72],
-      [1120, 70],
-      [1000, 96],
-    ],
-    11,
-    2850,
-    480,
-    6,
-    50,
-  );
-  B.branch(
-    [
-      [1548, 322],
-      [1470, 312],
-      [1392, 328],
-      [1330, 362],
-    ],
-    7,
-    3120,
-    380,
-    3,
-    44,
-  );
+/**
+ * 墨の絵の線を、山並み、塀、門、飛び石、石、近景の松、塀の向こうと門の奥の木の順に作る。
+ * 門と塀と飛び石は、立体の配置を最初のカメラで投影した位置に置く。
+ */
+export function inkArt(seed = INK_SEED): InkArt {
+  const B = brush(seed);
+  for (const m of MOUNTAINS) B.mountain(m.peaks, m.base, m.x0, m.x1, m.n, m.alpha, m.t0);
+  walls(B);
+  gatePosts(B);
+  gateRoof(B);
+  gateDoors(B);
+  steppingStones(B);
+  for (const [cx, by, w, h, t0] of INK_STONES) B.stone(cx, by, w, h, t0);
+  for (const { pts, o } of PINE_TRUNK) B.add("near", pts, o);
+  for (const [pts, w, t0, dur, n, r] of PINE_BRANCHES) B.branch(pts, w, t0, dur, n, r);
   // 塀の向こうと門の奥の木は、近景の松を描いた後に描く。描き終えてから色を差す
-  addTrees(B, 3500);
+  addTrees(B, TREES_T0);
   return { strokes: B.strokes, tints: B.tints };
 }
