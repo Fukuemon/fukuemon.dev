@@ -3,7 +3,7 @@
  * セマンティックトークンの組が、WCAG 2.2 のコントラスト比の基準に届くかを確認する。
  * コピーした後に、SOURCES、PREFIX、TEXT_PAIRS、NON_TEXT_PAIRS を、自分のトークンに合わせて書き換える。
  *
- * 使い方: node check-contrast.mjs [--root <ブロック>]... [--resolve-from <ディレクトリ>] [CSS のファイルかパッケージのパス]...
+ * 使い方: node check-contrast.mts [--root <ブロック>]... [--resolve-from <ディレクトリ>] [CSS のファイルかパッケージのパス]...
  * - --root は、:root のほかに画面に効く値として読むブロックを、報告に出た形（`[data-theme=dark]`、`@media (prefers-color-scheme: dark) :root`）で渡す。
  *   ダークモードのように条件ごとの値があるときは、条件ごとに --root を替えて実行する。--root を渡すと、ほかの条件つきのブロックのセマンティックトークンの宣言は読み飛ばして数を出す
  * - 引数を省くと SOURCES を読む。リポジトリの中のファイルは ./ で始める。
@@ -26,6 +26,8 @@ const SOURCES = ["./packages/ui/src/tokens/primitive.css", "./packages/ui/src/to
 /** セマンティックトークンの接頭辞。組の名前に付けて CSS の変数の名前にする */
 const PREFIX = "--fd-color-";
 
+type Pair = readonly [foreground: string, background: string];
+
 /** surface-ground、surface-pane、surface-pane-subtle は、コードを動かす画面だけの面（apps/playground/adr/0011-flush-panes.md） */
 const SURFACES = [
   "surface",
@@ -35,8 +37,8 @@ const SURFACES = [
   "surface-ground",
   "surface-pane",
   "surface-pane-subtle",
-];
-const STATES = ["danger", "warning", "success", "info"];
+] as const;
+const STATES = ["danger", "warning", "success", "info"] as const;
 
 /**
  * 文字と、その下の面の組。4.5:1 以上が要る。
@@ -46,12 +48,12 @@ const STATES = ["danger", "warning", "success", "info"];
  * - コードの字句と端末の色は、コードの面およびエディタ・パネル・ファイル一覧・端末の面の上で本文と同じ基準にする
  * - HTTP の流れの者の名前は、区別の色の文字で面に載る
  */
-const TEXT_PAIRS = [
-  ...[...SURFACES, "primary-surface"].flatMap((bg) => [
+const TEXT_PAIRS: readonly Pair[] = [
+  ...[...SURFACES, "primary-surface"].flatMap((bg): Pair[] => [
     ["text", bg],
     ["text-secondary", bg],
   ]),
-  ...SURFACES.flatMap((bg) => [
+  ...SURFACES.flatMap((bg): Pair[] => [
     ["primary", bg],
     ["primary-hover", bg],
     ["link", bg],
@@ -60,7 +62,7 @@ const TEXT_PAIRS = [
     ["current-page", bg],
   ]),
   ["primary", "primary-surface"],
-  ...["day", "night"].flatMap((t) => [
+  ...["day", "night"].flatMap((t): Pair[] => [
     [`garden-ink-${t}`, `garden-mist-${t}`],
     [`garden-mist-${t}`, `garden-ink-${t}`],
   ]),
@@ -68,8 +70,8 @@ const TEXT_PAIRS = [
   ["text-inverse", "primary-hover"],
   ["text-inverse", "danger"],
   ["text-inverse", "danger-hover"],
-  ...STATES.flatMap((state) => [
-    ...SURFACES.map((bg) => [state, bg]),
+  ...STATES.flatMap((state): Pair[] => [
+    ...SURFACES.map((bg): Pair => [state, bg]),
     [state, `${state}-surface`],
     ["text", `${state}-surface`],
   ]),
@@ -85,19 +87,21 @@ const TEXT_PAIRS = [
     "surface-ground",
     "surface-pane",
     "surface-pane-subtle",
-  ].flatMap((bg) =>
-    ["text", "comment", "keyword", "string", "number", "function", "type"].map((t) => [
-      `code-${t}`,
-      bg,
-    ]),
+  ].flatMap((bg): Pair[] =>
+    ["text", "comment", "keyword", "string", "number", "function", "type"].map(
+      (t): Pair => [`code-${t}`, bg],
+    ),
   ),
-  ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap((colorName) =>
-    ["code-surface", "surface-pane"].flatMap((bg) => [
-      [`code-ansi-${colorName}`, bg],
-      [`code-ansi-bright-${colorName}`, bg],
-    ]),
+  ...["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"].flatMap(
+    (colorName): Pair[] =>
+      ["code-surface", "surface-pane"].flatMap((bg): Pair[] => [
+        [`code-ansi-${colorName}`, bg],
+        [`code-ansi-bright-${colorName}`, bg],
+      ]),
   ),
-  ...[1, 2, 3, 4, 5, 6].flatMap((n) => SURFACES.map((bg) => [`categorical-${n}`, bg])),
+  ...[1, 2, 3, 4, 5, 6].flatMap((n): Pair[] =>
+    SURFACES.map((bg): Pair => [`categorical-${n}`, bg]),
+  ),
 ];
 
 /**
@@ -105,15 +109,15 @@ const TEXT_PAIRS = [
  * - トップの庭の霞の上のボタンの枠と、フォーカスの輪（輪は字の色で引く）
  * - フォーカスの表示は、墨の輪が、輪の乗る面（選んだ行、コードの面、コンソールの warn と error の行を含む）に対して 3:1 以上を保つ
  */
-const NON_TEXT_PAIRS = [
-  ...["day", "night"].map((t) => [`garden-edge-${t}`, `garden-mist-${t}`]),
-  ...SURFACES.flatMap((bg) => [
+const NON_TEXT_PAIRS: readonly Pair[] = [
+  ...["day", "night"].map((t): Pair => [`garden-edge-${t}`, `garden-mist-${t}`]),
+  ...SURFACES.flatMap((bg): Pair[] => [
     ["border-field", bg],
     ["primary", bg],
     ["danger", bg],
   ]),
   ...[...SURFACES, "primary-surface", "code-surface", "warning-surface", "danger-surface"].map(
-    (bg) => ["focus", bg],
+    (bg): Pair => ["focus", bg],
   ),
 ];
 
@@ -140,31 +144,39 @@ const SRGB = {
   greenWeight: 0.7152,
   blueWeight: 0.0722,
   contrastOffset: 0.05,
-};
+} as const;
 /** #rrggbb の赤、緑、青の 2 桁が始まる位置 */
-const CHANNEL_OFFSETS = { red: 1, green: 3, blue: 5 };
+const CHANNEL_OFFSETS = { red: 1, green: 3, blue: 5 } as const;
 const CHANNEL_DIGITS = 2;
 const HEX_RADIX = 16;
 
-const roots = [];
+type Declaration = Readonly<{
+  name: string;
+  value: string;
+  layer: string;
+  important: boolean;
+  selected: boolean;
+}>;
+
+const roots: string[] = [];
 let resolveFrom = ".";
-const properties = new Map();
-const conditional = [];
+const properties = new Map<string, string>();
+const conditional: string[] = [];
 let skipped = 0;
 let otherConditions = 0;
 /** :root の宣言を、現れた順に並べる。全部を読んでから、カスケードの順で値を決める */
-const declarations = [];
+const declarations: Declaration[] = [];
 /** 名前のある @layer を、最初に現れた順に並べる。後の layer ほど通常の宣言で勝つ */
-const layers = [];
+const layers: string[] = [];
 let anonymous = 0;
-const matchedRoots = new Set();
+const matchedRoots = new Set<string>();
 
 /**
  * CLI の起点。CSS を読んで画面に効く値を決め、全部の組のコントラスト比を確かめる。
  * 報告と失敗は標準エラーに出し、終了コードで終わる。
  */
-function main() {
-  const args = [];
+function main(): void {
+  const args: string[] = [];
   for (let i = ARGV_START; i < process.argv.length; i++) {
     const arg = process.argv[i] ?? "";
     if (arg === "--root") roots.push(process.argv[++i] ?? "");
@@ -180,7 +192,7 @@ function main() {
   }
   const sources = args.length ? args : SOURCES;
   for (const source of sources) {
-    let css;
+    let css: string;
     try {
       css = readFileSync(locate(source), "utf8");
     } catch (error) {
@@ -230,7 +242,7 @@ function main() {
  * @param css - CSS の中身
  * @returns コメントを外した CSS
  */
-function withoutComments(css) {
+function withoutComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
@@ -238,8 +250,8 @@ function withoutComments(css) {
  * :root の宣言から、変数ごとに画面に効く値を決めて properties に入れる。
  * 優先度が大きいほど勝ち、同じなら後の宣言が勝つ。--root で渡したブロックは、:root より詳細度が高いものとして扱う。セレクタの詳細度は計算しない。
  */
-function resolveCascade() {
-  const ranks = new Map();
+function resolveCascade(): void {
+  const ranks = new Map<string, number>();
   for (const d of declarations) {
     const rank = cascadeRank(d.layer, d.important) * SELECTED_RANK_SCALE + (d.selected ? 1 : 0);
     if (rank >= (ranks.get(d.name) ?? -Infinity)) {
@@ -256,8 +268,8 @@ function resolveCascade() {
  * @param minimum - 要るコントラスト比の下限
  * @returns 基準に届かない組と、色に解決できないトークンの報告の文
  */
-function pairFailures(pairs, minimum) {
-  const failures = [];
+function pairFailures(pairs: readonly Pair[], minimum: number): string[] {
+  const failures: string[] = [];
   for (const [fg, bg] of pairs) {
     try {
       const ratio = contrast(color(fg), color(bg));
@@ -280,22 +292,22 @@ function pairFailures(pairs, minimum) {
  * @param css - コメントを外した CSS
  * @param source - 報告に出す CSS のパス
  */
-function readDeclarations(css, source) {
-  const blocks = [];
+function readDeclarations(css: string, source: string): void {
+  const blocks: string[] = [];
   let text = "";
-  const isLayer = (b) => /^@layer\b/.test(b);
-  const key = () => blocks.filter((b) => !isLayer(b)).join(" ");
-  const isPlainRoot = () =>
+  const isLayer = (b: string): boolean => /^@layer\b/.test(b);
+  const key = (): string => blocks.filter((b) => !isLayer(b)).join(" ");
+  const isPlainRoot = (): boolean =>
     blocks.slice(0, -1).every(isLayer) &&
     (blocks.at(-1) ?? "").split(",").some((s) => s.trim() === ":root");
-  const isRoot = () => {
+  const isRoot = (): boolean => {
     if (isPlainRoot()) return true;
     if (!roots.includes(key())) return false;
     matchedRoots.add(key());
     return true;
   };
-  const layerName = () => blocks.filter(isLayer).map(nameOf).join(".");
-  const flush = () => {
+  const layerName = (): string => blocks.filter(isLayer).map(nameOf).join(".");
+  const flush = (): void => {
     const statement = /^@layer\s+([^{]+)$/.exec(text.trim());
     if (statement)
       for (const n of (statement[1] ?? "").split(","))
@@ -328,11 +340,11 @@ function readDeclarations(css, source) {
   }
 }
 
-function nameOf(block) {
+function nameOf(block: string): string {
   return block.replace(/^@layer\s*/, "").trim();
 }
 
-function order(name) {
+function order(name: string): void {
   if (name && !layers.includes(name)) layers.push(name);
 }
 
@@ -346,13 +358,13 @@ function order(name) {
  * @param important - !important が付いているか
  * @returns 大きいほど勝つ順
  */
-function cascadeRank(layer, important) {
+function cascadeRank(layer: string, important: boolean): number {
   const base = layers.length + 1;
   const position = layer ? layers.indexOf(layer) : base;
   return important ? IMPORTANT_RANK_SCALE * base + (layer ? base - position : 0) : position;
 }
 
-function locate(source) {
+function locate(source: string): string {
   if (isAbsolute(source) || source.startsWith(".")) return resolve(source);
   return createRequire(join(resolve(resolveFrom), "package.json")).resolve(source);
 }
@@ -364,9 +376,9 @@ function locate(source) {
  * @returns #rrggbb の色
  * @throws 参照が循環するか MAX_DEPTH 段を超えるとき、参照の先もフォールバックもないとき、16 進の色にならないとき
  */
-function color(token) {
+function color(token: string): string {
   let value = `var(${PREFIX}${token})`;
-  const seen = new Set();
+  const seen = new Set<string>();
   for (;;) {
     const ref = /^var\(\s*(--[\w-]+)\s*(?:,\s*([\s\S]+?))?\s*\)$/.exec(value);
     if (!ref) break;
@@ -388,7 +400,7 @@ function color(token) {
   return value;
 }
 
-function luminance(hex) {
+function luminance(hex: string): number {
   const [r = 0, g = 0, b = 0] = [
     CHANNEL_OFFSETS.red,
     CHANNEL_OFFSETS.green,
@@ -402,12 +414,12 @@ function luminance(hex) {
   return SRGB.redWeight * r + SRGB.greenWeight * g + SRGB.blueWeight * b;
 }
 
-function contrast(a, b) {
+function contrast(a: string, b: string): number {
   const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + SRGB.contrastOffset) / (lo + SRGB.contrastOffset);
 }
 
-function errorMessage(error) {
+function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
