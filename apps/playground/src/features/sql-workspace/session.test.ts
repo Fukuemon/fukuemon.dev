@@ -4,12 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ProjectLoad } from "../../data/project/project";
 import type { Workspace } from "../../data/persistence/workspace";
-import {
-  type SqlPersistence,
-  type SqlRecord,
-  createSessionOpener,
-  createSqlSession,
-} from "./session";
+import { type SqlPersistence, createSessionOpener, createSqlSession } from "./session";
+import type { SqlRecord } from "./sql-record";
 
 const response: SqlResponse = { results: [], ms: 1 };
 

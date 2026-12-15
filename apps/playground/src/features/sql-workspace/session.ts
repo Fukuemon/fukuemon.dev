@@ -14,30 +14,20 @@ import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridg
 
 import type { LoadFailed, ProjectLoad } from "../../data/project/project";
 import {
-  type RecordStamp,
   type Workspace,
   type WorkspaceLoad,
   createSaver,
   createWorkspace,
 } from "../../data/persistence/workspace";
-
-type WritableStore<T> = Store<T> & { set: (value: T) => void };
-
-function createStore<T>(initial: T): WritableStore<T> {
-  let value = initial;
-  const listeners = new Set<() => void>();
-  return {
-    subscribe: (onChange) => {
-      listeners.add(onChange);
-      return () => listeners.delete(onChange);
-    },
-    getSnapshot: () => value,
-    set: (next) => {
-      value = next;
-      for (const listener of listeners) listener();
-    },
-  };
-}
+import { createStore } from "../../shared/store/store";
+import { type SqlRecord, isSqlRecord } from "./sql-record";
+import {
+  type WriteMark,
+  WRITE_PROBE_SQL,
+  checkWrite,
+  parseCommitted,
+  parseWriteMark,
+} from "./write-probe";
 
 /**
  * SQL だけを動かすツールの、React の外の状態と操作。入力欄の SQL、実行中かどうか、DB を持つ。
@@ -92,16 +82,6 @@ export type SqlSession = {
   readSchema: () => Promise<SchemaResponse>;
 };
 
-/** IndexedDB に保存する 1 件。入力欄の SQL を、変えるたびに丸ごと置き換える。 */
-export type SqlRecord = RecordStamp & { sql: string };
-
-/** IndexedDB から読んだ値が、保存のレコードの形か。形でない値は、保存した SQL が無いときと同じに扱う。 */
-function isSqlRecord(value: unknown): value is SqlRecord {
-  if (typeof value !== "object" || value === null) return false;
-  const { sql, version } = value as Partial<Record<keyof SqlRecord, unknown>>;
-  return typeof sql === "string" && typeof version === "string";
-}
-
 export type SqlPersistence = {
   saved: WorkspaceLoad<SqlRecord>;
   storage: Workspace<SqlRecord>;
@@ -115,19 +95,6 @@ const noStorage: Workspace<SqlRecord> = {
   save: async () => undefined,
   clear: async () => undefined,
 };
-
-/**
- * 書き込みでトランザクション ID が振られたかを読む SQL。次に振る ID と、開いているトランザクションに ID が振られているかを返す。
- * 実行の前後で次に振る ID が進んだときは、その範囲に aborted でない ID があるかを確認して確定した変更かを見分ける。
- */
-const WRITE_PROBE_SQL =
-  "select pg_snapshot_xmax(pg_current_snapshot())::text, pg_current_xact_id_if_assigned() is not null";
-
-/** pg_xact_status で 1 度に走査するトランザクション ID の上限。超えるときは安全側に確定した変更ありとみなす。 */
-const MAX_XID_SCAN = 1000n;
-
-const xactCommittedSql = (startId: bigint, endId: bigint) =>
-  `select exists (select 1 from generate_series(${startId}::bigint, ${endId}::bigint) as x where pg_xact_status(x::text::xid8) is distinct from 'aborted')`;
 
 type SqlProject = Extract<ProjectLoad<"sql">, { kind: "opened" }>["project"];
 
@@ -163,29 +130,9 @@ export function createSqlSession(
   });
   const databaseWritten = createStore(false);
   const inTransaction = createStore(false);
-  let txStartMark: { next: string; assigned: boolean } | undefined;
-  const readWriteMark = async () => {
-    const response = await database.run(WRITE_PROBE_SQL).catch(() => undefined);
-    const row = response && "results" in response ? response.results[0]?.rows[0] : undefined;
-    return row && { next: String(row[0]), assigned: row[1] === true };
-  };
-  /** 進んだトランザクション ID の範囲に、aborted 以外のものがあるか。判定できないときは安全側に true を返す。 */
-  const hasCommittedWrite = async (startNext: string, afterNext: string): Promise<boolean> => {
-    let startId: bigint;
-    let afterId: bigint;
-    try {
-      startId = BigInt(startNext);
-      afterId = BigInt(afterNext);
-    } catch {
-      return true;
-    }
-    if (startId < 0n || afterId <= startId || afterId - startId > MAX_XID_SCAN) return true;
-    const response = await database
-      .run(xactCommittedSql(startId, afterId - 1n))
-      .catch(() => undefined);
-    const value = response && "results" in response ? response.results[0]?.rows[0]?.[0] : undefined;
-    return typeof value === "boolean" ? value : true;
-  };
+  let txStartMark: WriteMark | undefined;
+  const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
+  const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
   const running = createStore(false);
   const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
@@ -234,12 +181,10 @@ export function createSqlSession(
           txStartMark = undefined;
           inTransaction.set(false);
           const after = await readWriteMark();
-          if (!startMark || !after || after.assigned) {
-            databaseWritten.set(true);
-          } else if (
-            after.next !== startMark.next &&
-            !databaseWritten.getSnapshot() &&
-            (await hasCommittedWrite(startMark.next, after.next))
+          const check = checkWrite(startMark, after, databaseWritten.getSnapshot());
+          if (
+            check.kind === "written" ||
+            (check.kind === "scan" && parseCommitted(await runOrUndefined(check.sql)))
           ) {
             databaseWritten.set(true);
           }
