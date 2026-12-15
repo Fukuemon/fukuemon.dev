@@ -45,6 +45,7 @@ const ARTICLES = [
 // 挿絵は記事の一覧の冒頭にだけ置き、記事の本文には置かない
 export const List: Story = {
   name: "記事の一覧",
+  parameters: { screens: { screenId: "article-list", stateId: "initial" } },
   render: () => (
     <div className="min-h-screen bg-surface text-text">
       <SiteHeader />
@@ -127,6 +128,7 @@ function Section({ item }: { item: TableOfContentsItem }) {
 
 export const Article: Story = {
   name: "記事",
+  parameters: { screens: { screenId: "article-detail", stateId: "initial" } },
   render: () => (
     <div className="min-h-screen bg-surface text-text">
       <SiteHeader />

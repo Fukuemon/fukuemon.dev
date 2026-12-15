@@ -166,11 +166,13 @@ function Playground({
 
 export const Default: Story = {
   name: "コードを動かす画面",
+  parameters: { screens: { screenId: "playground-code", stateId: "ready" } },
   render: () => <Playground consoleEntries={ENTRIES} exchanges={EXCHANGES} />,
 };
 
 export const LongData: Story = {
   name: "長い URL とヘッダ",
+  parameters: { screens: { screenId: "playground-code", stateId: "network" } },
   render: () => (
     <Playground
       consoleEntries={[...ENTRIES, LONG_ENTRY]}
