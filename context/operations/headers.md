@@ -9,7 +9,7 @@ governs:
   - apps/playground/public/_redirects
   - apps/docs-site/public/_headers
   - zensical.toml
-verified_commit: a41698a2
+verified_commit: b1b712a3
 ---
 
 # レスポンスヘッダ
