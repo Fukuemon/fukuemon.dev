@@ -9,6 +9,8 @@ export default defineConfig({
       include: [
         "src/shared/site-header/site-nav.ts",
         "src/shared/site-settings/settings.ts",
+        "src/features/site-settings/panel-placement.ts",
+        "src/features/site-settings/panel-state.ts",
         "src/shared/fonts/subset-fonts.ts",
         "src/features/top-garden/ink/brush.ts",
         "src/features/top-garden/ink/ink-art.ts",
