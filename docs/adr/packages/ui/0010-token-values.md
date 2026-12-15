@@ -1,1 +1,0 @@
-../../../../packages/ui/adr/0010-token-values.md

@@ -1,1 +1,0 @@
-../../../../packages/ui/adr/0011-floating-toast-and-anchored-notice.md

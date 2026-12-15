@@ -1,1 +1,0 @@
-../../../../apps/playground/adr/0010-narrow-layout.md

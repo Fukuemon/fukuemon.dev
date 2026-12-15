@@ -1,1 +1,0 @@
-../../../../apps/playground/adr/0006-node-runtime-boot.md
