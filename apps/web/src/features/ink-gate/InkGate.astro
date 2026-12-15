@@ -70,6 +70,12 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     opacity: 0.2;
   }
 
+  /* 近景の松の枝は、右上の角を軸に頭上へ抜く */
+  .ink-gate :global(.ink-svg .near) {
+    transform-origin: 100% 0;
+    transform-box: view-box;
+  }
+
   .ink-gate :global(.sign) {
     position: absolute;
     inset-inline-start: 5cqw;
@@ -81,7 +87,13 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     pointer-events: none;
   }
 
-  /* 最初の訪問のイントロ（html の class intro と enter）。--ink0 と --move0 は 組み立ての場所が props で渡す domain/intro-timing.ts の値 */
+  /* 最初の訪問のイントロ（html の class intro と enter）。--ink0 と --move0 は、組み立ての場所が props で渡す domain/intro-timing.ts の値。--sign-w は署名を左から書く位置で、transition で動かすため型を登録する */
+  @property --sign-w {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 135%;
+  }
+
   :global(html.intro) .ink-gate :global(.ink-svg path) {
     stroke-dasharray: 1 2;
     stroke-dashoffset: 0;
@@ -92,12 +104,6 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
 
   :global(html.intro) .ink-gate :global(.ink-svg .pine) {
     transition: opacity 700ms ease calc(2700ms + var(--ink0));
-  }
-
-  @property --sign-w {
-    syntax: "<percentage>";
-    inherits: false;
-    initial-value: 135%;
   }
 
   :global(html.intro) .ink-gate :global(.sign) {
@@ -124,11 +130,6 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
   :global(html.enter) .ink-gate :global(:is(.ink-svg .far, .ink-svg .mid, .sign)) {
     opacity: 0;
     transition: opacity 500ms linear 1150ms;
-  }
-
-  .ink-gate :global(.ink-svg .near) {
-    transform-origin: 100% 0;
-    transform-box: view-box;
   }
 
   :global(html.enter) .ink-gate :global(.ink-svg .near) {
