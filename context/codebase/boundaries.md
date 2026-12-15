@@ -33,7 +33,7 @@ Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` �
 - packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../../packages/content-model/adr/astro-independence.md)
 
 - 規約 1: `apps/web/src/` で `astro:content` を import するのは、`content.config.ts` と `data/` だけにする。
-  - `pages/`、`layouts/`、`features/`、`domain/`、`shared/` は、コンテンツを `apps/web/src/data/articles.ts` が export する関数を通して参照し、Oxlint が検査する。
+  - `pages/`、`layouts/`、`features/` は、コンテンツを `apps/web/src/data/articles.ts` が export する関数を通して参照し、Oxlint が検査する。`domain/` と `shared/` は、要る値を引数で受ける。
 - 規約 2: `@fukuemon/content-model` は Astro に依存しない。
   - `astro` と `astro:content` を依存に入れず、取得済みエントリを引数で受ける。依存宣言と knip が検査する。
 - 規約 3: island（`apps/web/src/{features,shared}/**/*.{tsx,jsx}`）は `astro`、`astro:content`、`.astro` を参照しない。
