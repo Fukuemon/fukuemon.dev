@@ -12,7 +12,7 @@
 ### codebase/
 
 - [コードベースの境界と依存規約](codebase/boundaries.md) — 依存規約 1〜5、`packages/*` の依存方向、`packages/ui` の分類、`node-runtime`・Go 単一 WASM・SQL/PGlite の所有境界、状態の所有
-- [層と置き場](codebase/fvsa.md) — apps/web と apps/playground の置き場、組み立ての場所、層の責務と参照してよい向き、役割の名前の形、fvsa-rule.mjs に渡す値と段階指定、共有の層へ移す基準（draft）
+- [層と置き場](codebase/fvsa.md) — apps/web と apps/playground の置き場、組み立ての場所、層の責務と参照してよい向き、役割の名前の形、fvsa-rule.mjs に渡す値と規則を外す置き場、共有の層へ移す基準（draft）
 - [配置規則と URL 規約](codebase/placement.md) — apps/web のディレクトリ分割と .astro の islands 規約、packages 切り出し基準、packages/ui・apps/playground・infra の配置、URL 規約
 
 ### conventions/

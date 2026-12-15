@@ -19,7 +19,7 @@ verified_commit: 35949378
 
 - [コードベースの境界と依存規約](codebase/boundaries.md): 依存規約 1〜5、`packages/*` の依存方向、`packages/ui` の分類、実行環境パッケージの所有境界、状態の所有
 - [配置規則と URL 規約](codebase/placement.md): `apps/web` のディレクトリ分割と islands の規約、`packages` 切り出し基準、`apps/playground` と `infra` の配置、URL 規約
-- [層と置き場](codebase/fvsa.md): `apps/web/src` と `apps/playground/src` の `fvsa` の層、組み立ての場所、参照してよい向き、`fvsa-rule.mjs` に渡す値と段階指定
+- [層と置き場](codebase/fvsa.md): `apps/web/src` と `apps/playground/src` の `fvsa` の層、組み立ての場所、参照してよい向き、`fvsa-rule.mjs` に渡す値と規則を外す置き場
 
 ## Module Boundaries
 

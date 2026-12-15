@@ -1,7 +1,7 @@
 ---
 type: context
 title: 層と置き場
-description: apps/web と apps/playground の置き場、組み立ての場所、層の責務と参照してよい向き、役割の名前の形、fvsa-rule.mjs に渡す値と段階指定、共有の層へ移す基準
+description: apps/web と apps/playground の置き場、組み立ての場所、層の責務と参照してよい向き、役割の名前の形、fvsa-rule.mjs に渡す値と規則を外す置き場、共有の層へ移す基準
 status: draft
 governs:
   - apps/web/src/
@@ -93,8 +93,7 @@ verified_commit: 3179802f
   | `compositionRoot` | アプリごとの override で、Composition Root セクションに示した値を渡す                                                                      |
   | `requireRoles`    | `false`。組み直し中は維持し、2 アプリの組み直し完了後（[#486](https://github.com/Fukuemon/fukuemon.dev/issues/486)）に `true` へ切り替える |
 
-- `oxlint.config.ts` の `FVSA_PENDING` に列挙したディレクトリでは、`fvsa` の層へ組み直すまで規則を無効にする（段階指定）。組み直したタスクで行を削除し、すべて削除した段階で 2 アプリ全体の必須検査にする（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）。
-- `apps/web/src/content/` は、段階指定とは別に、規則を無効のまま維持する（`ARTICLE_SOURCES`）。
+- 2 アプリの置き場の全体に規則を当てる。`apps/web/src/content/` だけは、規則を無効にする（`oxlint.config.ts` の `ARTICLE_SOURCES`）。
 
 ## Promotion
 

@@ -69,35 +69,37 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 ### ディレクトリ
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-`code/` は、層へ移す前のディレクトリである。2 つの機能を組み立てる画面（`CodePage.tsx`、`open.ts`）と、ページのヘッダ（`Toolbar.tsx`）を持つ。サンプルを切り替えるメニュー（`SampleMenu.tsx`、`sample-switch.ts`）と、2 つの機能が共有する文言（`messages.ts`）も持つ。  
-`features/sql-workspace/` はサンプルのメニュー、切り替えの判定、文言を、`features/node-workspace/` は文言だけを、`code/` から import する。  
-`app/main.tsx` は `code/CodePage.tsx` を描画する。  
+`app/main.tsx` は `app/CodePage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
+2 つの機能のページのヘッダが共有する部品（一覧へ戻るリンク、帯のクラス、保存の状態のヘルプ、「…」のメニュー、サンプルを切り替えるメニュー）は `shared/page-header/` に置く。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
 ```text
 apps/playground/
   code/index.html      コードの実行環境のエントリーポイント
   src/
-    app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、2 つの機能を並べる配置
-    code/              層へ移す前のディレクトリ。画面の組み立て、ページのヘッダ、サンプルのメニュー、2 つの機能が共有する文言
+    app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、読み込みの失敗の表示、ページの地と題
     features/
-      node-workspace/  Node の実行環境の画面。ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
+      node-workspace/  Node の実行環境の画面。ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
       sql-workspace/   SQL のパネルだけの画面と、その状態
     data/
       project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
       persistence/     訪問者のファイルの保存
     domain/
+      project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
     shared/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタのコンポーネント
       layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
+      lib/             fukuemon.dev の origin（SITE_ORIGIN）
+      page-header/     2 つの機能のページのヘッダが共有する部品と、確認のダイアログの testid
       sql-console/     SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
-      store/           2 つの機能が使う store の作成（createStore）
+      store/           2 つの機能が使う store の作成（createStore）と、store を React で読むフック（useStore）
 ```
 
 - 2 つの機能は互いに import せず、両者を並べるのは `app/` だけとする。
-- 2 つの機能が使う store の作成（`createStore`）は、`shared/store/` に置く。
+- 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
+- `shared/page-header/` は、`data/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `data/samples/` から読んで props で渡す。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
 - `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql-console/` が共有し、`documents/` を import しない。
 - `shared/layout/` は、React 以外を import しない。
@@ -113,8 +115,8 @@ flowchart TB
   node["features/node-workspace"]
   sql["features/sql-workspace"]
   data["data/project、samples、persistence"]
-  domain["domain/runtime"]
-  shared["shared/code-editor、layout、sql-console、store"]
+  domain["domain/project、runtime"]
+  shared["shared/code-editor、layout、lib、page-header、sql-console、store"]
   runtime["@fukuemon/node-runtime"]
   database["@fukuemon/sql-runtime"]
   bridge["@fukuemon/runtime-bridge"]
@@ -134,6 +136,7 @@ flowchart TB
   sql --> domain
   sql --> shared
   data --> domain
+  data --> shared
   node --> runtime
   node --> bridge
   node --> database
@@ -198,7 +201,7 @@ flowchart TB
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
   - 知らない `sample` は、プロジェクトが無いときと同じにエラーと一覧へのリンクを出し、値をページに出さない。
 - ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。
-- `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/code/SampleMenu.tsx`）にする。
+- `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/shared/page-header/SampleMenu.tsx`）にする。
   - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
   - 別のサンプルを選ぶと、`sampleUrl`（`src/data/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。WebContainers はページに 1 つしか起動できず、URL が開いているサンプルを表すためである。
   - 切り替えた先は、再訪と同じに扱う（[node-runtime-boot](adr/node-runtime-boot.md)）。
@@ -227,7 +230,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
 - Node の実行環境では、`src/features/node-workspace/` が `files.changes` の通知か入力欄の SQL の変更を受けると、500 ms 待ってから `files.readAll` を呼ぶ。読んだファイルと入力欄の SQL で、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/features/node-workspace/record-saver.ts` が持つ。
 - 訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
-- サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/code/sample-switch.ts`）が決める。
+- サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/domain/project/sample-switch.ts`）が決める。
   - Node の実行環境では、上限を超えたとき、保存に失敗したとき、保存を待っている変更があるときに確認する。
   - `record-saver.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
   - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。
@@ -314,12 +317,4 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 ## Open Questions
 
-- 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
-
-組み直しのタスクでは、次の表のファイルを、表の単位に分ける。  
-行数は現在のファイルのものである。
-
-| ファイル                | 行数 | タスク                                                      | 分ける単位                                                                                                                                                        |
-| ----------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/code/CodePage.tsx` | 565  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | `app/` の URL 読み取りと画面切り替え、読み込み失敗時の表示、`features/node-workspace/` の広い幅と狭い幅の配置および HTTP の分割、使うペインの近くの読み込み中表示 |
-| `src/code/Toolbar.tsx`  | 421  | [#512](https://github.com/Fukuemon/fukuemon.dev/issues/512) | 一覧へ戻るリンクと帯の見た目、自動保存の説明、実行・リセット・知らせの状態のフックと表示の部品、`features/node-workspace/` の `RestartButton`                     |
+- 未実装: 機能の全ファイルに役割の名前の形を求める設定（`requireRoles`）の切り替え（[層と置き場](../../context/codebase/fvsa.md#role-files)）
