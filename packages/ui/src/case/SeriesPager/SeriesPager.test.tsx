@@ -56,4 +56,23 @@ describe("SeriesPager", () => {
     await userEvent.hover(target);
     await expect.poll(() => getComputedStyle(title).backgroundSize).toBe("100% 2px");
   });
+
+  it("testIds を渡すと、全体・位置表示・前後の記事リンクに data-testid を付ける", () => {
+    render(
+      <Middle
+        testIds={{
+          root: "series-root",
+          progress: "series-progress",
+          prev: "series-prev",
+          next: "series-next",
+        }}
+      />,
+    );
+    expect(screen.getByTestId("series-root")).toBe(
+      screen.getByRole("navigation", { name: "シリーズ OAuth を手で追う" }),
+    );
+    expect(screen.getByTestId("series-progress")).toHaveTextContent("3 / 5");
+    expect(screen.getByTestId("series-prev")).toHaveAttribute("href", "#authorize");
+    expect(screen.getByTestId("series-next")).toHaveAttribute("href", "#refresh-token");
+  });
 });
