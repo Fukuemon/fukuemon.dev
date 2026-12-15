@@ -7,7 +7,7 @@ governs:
   - apps/web/src/styles/site.css
   - packages/ui/DESIGN.md
   - scripts/check-raw-values.mts
-verified_commit: 61421913
+verified_commit: 59bbee52
 ---
 
 # スタイリングの規約
