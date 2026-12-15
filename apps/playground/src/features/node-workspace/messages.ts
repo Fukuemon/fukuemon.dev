@@ -1,5 +1,7 @@
 import type { BootFailureReason } from "@fukuemon/node-runtime";
 
+import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules";
+
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
 
 const REASONS: Record<BootFailureReason, string> = {
@@ -76,3 +78,22 @@ export const PREVIEW_BAR_TEST_IDS = {
   url: "playground-code-url",
   openTab: "playground-code-open-tab",
 };
+
+/** 保存の状態のヘルプの説明に、1 項目ずつ出す文。 */
+export const SAVE_HELP_LINES = [
+  "ファイルを変えると、このブラウザに自動で保存します。",
+  "「保存できません」: このブラウザでは保存できないか、保存に失敗しました。ファイルを変えると、もう一度保存します。",
+  `「保存していません」: ファイルが ${SAVE_LIMIT.files} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えました。`,
+] as const;
+
+/** 「初期の状態に戻す」の確認の文。DB を使うプロジェクトでは、DB と SQL の入力欄も戻ることを書く。 */
+export const resetConfirmMessage = (database: boolean) =>
+  database
+    ? "保存したファイルと DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。"
+    : "保存したファイルを消し、記事の初期の状態に戻します。";
+
+export const RELOAD_NOTICE_TITLE = "メモリが足りなくなり、ページを読み込み直しました";
+
+/** 読み込み直しの知らせの本文。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
+export const reloadNoticeMessage = (notice: "restored" | "missing") =>
+  `${notice === "restored" ? "保存したファイルを開き直しました。" : "保存したファイルは残っていませんでした。"}node_modules、ログの出力、動いていたサーバーは消えました。作ったプロジェクトのフォルダで npm install を実行し直してください。`;

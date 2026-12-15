@@ -1,26 +1,30 @@
 import { ActionMenu, ConfirmDialog } from "@fukuemon/ui";
 import { useEffect, useState } from "react";
 
-import { SAMPLES, type Sample, sampleUrl } from "../data/samples/samples";
-import { SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
+import { SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./test-ids";
+
+/** メニューに並べるサンプル。url は、そのサンプルを開くページの URL である。 */
+export type SampleOption = { id: string; name: string; url: string };
 
 /**
- * ヘッダのプロジェクトの名前を兼ねる、サンプルを切り替えるメニュー。選んだサンプルのページを読み込み直して開く。
- * 今のサンプルを選んだときは何もしない。needsConfirm のときは、保存していない変更が消えることを確かめてから切り替える。
+ * ヘッダのプロジェクトの名前を兼ねる、サンプルを切り替えるメニュー。options を渡された順に並べ、選んだサンプルの url を読み込み直して開く。
+ * 今のサンプル（currentId）を選んだときは何もしない。needsConfirm のときは、保存していない変更が消えることを確かめてから切り替える。
  */
 export function SampleMenu({
-  sample,
+  options,
+  currentId,
   projectName,
   needsConfirm,
 }: {
-  sample: Sample;
+  options: readonly SampleOption[];
+  currentId: string;
   projectName: string;
   needsConfirm: boolean;
 }) {
-  const [target, setTarget] = useState<Sample>();
+  const [target, setTarget] = useState<SampleOption>();
   const [switching, setSwitching] = useState(false);
 
-  // bfcache から戻ったとき、切り替え中の読み込み表示とダイアログが残って閉じられなくなるのを防ぐ
+  // constraint: bfcache から戻ったとき、切り替え中の読み込み表示とダイアログが残って閉じられなくなるのを防ぐ
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -31,9 +35,9 @@ export function SampleMenu({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  const go = (next: Sample) => {
+  const go = (next: SampleOption) => {
     setSwitching(true);
-    window.location.assign(sampleUrl(next));
+    window.location.assign(next.url);
   };
 
   return (
@@ -42,12 +46,12 @@ export function SampleMenu({
         align="start"
         buttonText={projectName}
         density="compact"
-        items={SAMPLES.map((item) => ({
+        items={options.map((item) => ({
           id: item.id,
           label: item.name,
-          isChecked: item.id === sample.id,
+          isChecked: item.id === currentId,
           onSelect: () => {
-            if (item.id === sample.id) return;
+            if (item.id === currentId) return;
             if (needsConfirm) setTarget(item);
             else go(item);
           },

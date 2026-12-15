@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState, useTransition } from "react";
+
+import { useStore } from "../../shared/store/useStore";
+import type { NodeSession } from "./session";
+import type { Startup } from "./session-state";
+
+/** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (apps/playground/adr/node-runtime-boot.md)。 */
+export const canRun = (startup: Startup) =>
+  startup.kind === "waiting-run" || startup.kind === "started";
+
+/**
+ * ページのヘッダが出す、実行、初期の状態に戻す、知らせの状態と操作。
+ * run は起動のコマンドを実行し、実行の間は running を true にする。失敗は session の commandFailed で出す。
+ * reset は、確認のダイアログを開いたまま初期の状態に戻し、終えてから閉じる。戻せなかったときは resetFailed を true にする。
+ * 広い配置（narrow が false）で戻せたときは、ダイアログが閉じた後に、フォーカスを runRef の実行のボタンへ移す。
+ */
+export function useToolbar(session: NodeSession, narrow: boolean) {
+  const busy = useStore(session.busy);
+  const startup = useStore(session.startup);
+  const [running, startRunning] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetFailed, setResetFailed] = useState(false);
+  const focusAfterReset = useRef(false);
+  const runRef = useRef<HTMLButtonElement>(null);
+
+  // constraint: 広い配置では、戻すと「初期の状態に戻す」が消え、閉じた <dialog> はフォーカスを body に落とすので、<dialog> が閉じた後の描画で移す。狭い配置では、ダイアログを開いた「…」が残るので、<dialog> が「…」へ戻すままにする
+  useEffect(() => {
+    if (!focusAfterReset.current || confirming) return;
+    focusAfterReset.current = false;
+    if (!narrow) runRef.current?.focus();
+  }, [confirming, narrow]);
+
+  const run = () => {
+    startRunning(() => session.run().catch(() => undefined));
+  };
+
+  // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元（「初期の状態に戻す」か「…」）へ戻す
+  const reset = () => {
+    setResetting(true);
+    setResetFailed(false);
+    session
+      .reset()
+      .then(() => {
+        focusAfterReset.current = true;
+      })
+      .catch((error: unknown) => {
+        console.error("初期の状態に戻せない", error);
+        setResetFailed(true);
+      })
+      .finally(() => {
+        setResetting(false);
+        setConfirming(false);
+      });
+  };
+
+  return {
+    busy,
+    startup,
+    canRun: canRun(startup),
+    hasSaved: useStore(session.hasSaved),
+    versionChanged: useStore(session.versionChanged),
+    saveFailed: useStore(session.saveFailed),
+    overLimit: useStore(session.overLimit),
+    savePending: useStore(session.savePending),
+    commandFailed: useStore(session.commandFailed),
+    restartReadFailed: useStore(session.restartReadFailed),
+    bootFailed: useStore(session.bootFailed),
+    reloadNotice: useStore(session.reloadNotice),
+    running,
+    run,
+    runRef,
+    confirming,
+    openConfirm: () => setConfirming(true),
+    cancelConfirm: () => setConfirming(false),
+    resetting,
+    resetFailed,
+    reset,
+  };
+}

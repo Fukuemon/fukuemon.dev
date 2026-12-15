@@ -129,8 +129,6 @@ function fvsaRules(compositionRoot: string[]): OxlintOverride["rules"] {
   };
 }
 
-// limit: fvsa の層へ組み直していないディレクトリを検査から外す。直す条件: 組み直したタスクで行を消す
-const FVSA_PENDING = ["apps/playground/src/code"];
 const ARTICLE_SOURCES = "apps/web/src/content";
 
 // jsx-a11y の規則は、既定では警告で、lint を失敗させない。全てエラーにする (context/conventions.md の Check Exclusions)
@@ -243,7 +241,7 @@ export default defineConfig({
       rules: fvsaRules(["app"]),
     },
     {
-      files: [...FVSA_PENDING, ARTICLE_SOURCES].map((dir) => `${dir}/**`),
+      files: [`${ARTICLE_SOURCES}/**`],
       rules: { "fvsa/layer-dependencies": "off", "fvsa/role-files": "off" },
     },
     {

@@ -1,12 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { nodeDefaultProject } from "../data/project/defaults";
-import { nodeHttpSample } from "../data/samples/samples";
-import { RESET_DIALOG_TEST_IDS, SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
-import type { NodeSession } from "../features/node-workspace/session";
-import type { ReloadNotice, Startup } from "../features/node-workspace/session-state";
-import { createStore } from "../shared/store/store";
+import { nodeDefaultProject } from "../../data/project/defaults";
+import { nodeHttpSample } from "../../data/samples/samples";
+import {
+  RESET_DIALOG_TEST_IDS,
+  SAMPLE_SWITCH_DIALOG_TEST_IDS,
+} from "../../shared/page-header/test-ids";
+import type { NodeSession } from "./session";
+import type { ReloadNotice, Startup } from "./session-state";
+import { createStore } from "../../shared/store/store";
 import { Toolbar } from "./Toolbar";
 
 const fakeSession = ({

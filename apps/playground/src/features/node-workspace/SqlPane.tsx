@@ -8,8 +8,15 @@ import { SqlSwitch, type SqlSwitchItem } from "../../shared/sql-console/SqlSwitc
 import { TableList } from "../../shared/sql-console/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
 import { useDatabase, useRuntime, useSqlEditorHistory, useSqlQuery } from "./context";
-import { SQL_STOPPED_HINT } from "../../code/messages";
+import { SQL_STOPPED_HINT } from "../../shared/sql-console/sql-hint";
 import { SQL_TRANSACTION_HINT, bootFailureMessage } from "./messages";
+
+/** 読み込みを待つ間の、SQL のペイン。 */
+export const sqlFallback = (
+  <EditorFrame files={[]} onSelect={() => undefined} state={{ kind: "pending" }} title="SQL">
+    {() => null}
+  </EditorFrame>
+);
 
 /**
  * DB を使うプロジェクトの、SQL のペイン。Node のコードと同じ DB（ページの Web Worker の PGlite）に SQL を送る。

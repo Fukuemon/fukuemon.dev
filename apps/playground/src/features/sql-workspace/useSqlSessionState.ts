@@ -1,9 +1,5 @@
-import type { Store } from "@fukuemon/sql-runtime";
-import { useSyncExternalStore } from "react";
-
+import { useStore } from "../../shared/store/useStore";
 import type { SqlSession } from "./session";
-
-const useStore = <T>(store: Store<T>) => useSyncExternalStore(store.subscribe, store.getSnapshot);
 
 /** SQL だけの画面が出す、SqlSession の store の今の値。どれかの値が変わると描き直す。 */
 export function useSqlSessionState(session: SqlSession) {

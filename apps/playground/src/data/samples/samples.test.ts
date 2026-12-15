@@ -13,6 +13,7 @@ import {
   reactViteSample,
   postgresqlSample,
   SAMPLES,
+  SAMPLE_OPTIONS,
   sampleUrl,
   storageScopeOf,
 } from "./samples";
@@ -62,6 +63,22 @@ describe("sampleUrl", () => {
       "/code/?runtimes=node&sample=hono",
       "/code/?runtimes=node&sample=node-http",
       "/code/?runtimes=sql&sample=postgresql",
+    ]);
+  });
+});
+
+describe("SAMPLE_OPTIONS", () => {
+  it("一覧のページと同じ順に、ID、表示の名前、開くページの URL を並べる", () => {
+    expect(SAMPLE_OPTIONS).toStrictEqual([
+      { id: "react-vite", name: "React（Vite）", url: "/code/?runtimes=node&sample=react-vite" },
+      { id: "react-hono", name: "React と Hono", url: "/code/?runtimes=node&sample=react-hono" },
+      { id: "hono", name: "Hono", url: "/code/?runtimes=node&sample=hono" },
+      {
+        id: "node-http",
+        name: "Node の HTTP サーバー",
+        url: "/code/?runtimes=node&sample=node-http",
+      },
+      { id: "postgresql", name: "PostgreSQL", url: "/code/?runtimes=sql&sample=postgresql" },
     ]);
   });
 });

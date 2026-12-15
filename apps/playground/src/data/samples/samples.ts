@@ -63,6 +63,13 @@ export const SAMPLES: readonly Sample[] = [
 export const sampleUrl = (sample: Sample): string =>
   `/code/?runtimes=${sample.project.tool}&sample=${sample.id}`;
 
+/** サンプルを切り替えるメニューに並べる、一覧のページと同じ順のサンプルの ID、表示の名前、開くページの URL。 */
+export const SAMPLE_OPTIONS = SAMPLES.map((sample) => ({
+  id: sample.id,
+  name: sample.name,
+  url: sampleUrl(sample),
+}));
+
 /** `sample` の値のサンプル。知らない値では undefined を返す。 */
 export const findSample = (id: string): Sample | undefined =>
   SAMPLES.find((sample) => sample.id === id);
