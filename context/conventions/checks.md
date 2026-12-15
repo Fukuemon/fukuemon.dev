@@ -94,7 +94,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `prefer-tag-over-role`: `pre` の `role="region"`（構造を変えると見た目が変わる）、`SplitPane` の `role="separator"`（`hr` は子を持てない）。`SearchBox` の `combobox`/`listbox`/`option`（APG Combobox）も同様。
   - `click-events-have-key-events`・`no-noninteractive-element-interactions`: `Dialog` 背景と `FileDrawer` 外面のクリック（代替は Esc と閉じるボタン）。`ConsoleEntryList` の `li` の矢印キー操作も対象。
 - Oxlint の `import/default` は 2 か所を行抑制する。
-  - 対象は `TopStageScript.astro` の `?worker&url` と `packages/runtime-bridge/src/index.ts` の `?bundle` である。
+  - 対象は `apps/web/src/pages/index.astro` の `?worker&url` と `packages/runtime-bridge/src/index.ts` の `?bundle` である。
   - Vite と独自 plugin が default で文字列を返すが、Oxlint が接尾辞を解決できない。
 - Oxlint の `typescript/triple-slash-reference` は `packages/runtime-bridge/src/index.ts` の 1 行だけを抑制する。`?bundle` の型宣言を `apps/playground` の tsc に読ませるため。
 - Oxlint の `typescript/unbound-method`（`packages/node-runtime/src/guest/*.cjs`）: preload で Node 関数をラップして `this` 指定で呼ぶ箇所が対象。`console-value.cjs` で組み込み getter を `call` する箇所も抑制する。

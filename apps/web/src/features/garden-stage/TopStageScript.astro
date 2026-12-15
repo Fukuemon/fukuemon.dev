@@ -1,0 +1,15 @@
+---
+import { stageScript } from "./stage";
+
+interface Props {
+  /** 場面のバンドルの URL。組み立ての場所が、garden-scene の garden-entry.ts を ?worker&url で読んで渡す */
+  readonly bundle: string;
+  /** 墨の絵と署名のファイルの URL。組み立ての場所が、ink-gate の ink-gate-entry.ts を ?worker&url で読んで渡す */
+  readonly ink: string;
+}
+
+const { bundle, ink } = Astro.props;
+const script = stageScript({ dev: import.meta.env.DEV, bundle, ink });
+---
+
+<script is:inline set:html={script} />
