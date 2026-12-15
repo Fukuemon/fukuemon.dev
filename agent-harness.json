@@ -69,6 +69,12 @@
         "path": "packages/ui/storybook-static",
         "subpath": "catalog",
         "build": "pnpm --filter @fukuemon/ui run build-storybook"
+      },
+      {
+        "path": "apps/docs-site/.screens-viewer",
+        "subpath": "screens",
+        "build": "node .agents/skills/write-screen-spec/scripts/build-screen-spec.mts --no-open --out apps/docs-site/.screens-viewer --copy-images",
+        "exclude": ["flow.md"]
       }
     ],
     "tokens_css": "packages/ui/src/tokens/tokens.gen.css"

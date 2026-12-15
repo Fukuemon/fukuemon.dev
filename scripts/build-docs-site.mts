@@ -9,7 +9,7 @@
  *
  * 終了コード: 0 は並べた、1 は並べるものがないかほかの part の出力とぶつかる、2 は引数か --out か値の誤り、設定ファイル（agent-harness.json）が読めないか読めない形、Git のリポジトリのルートでない、build のコマンドが失敗した
  */
-import { cpSync, existsSync, lstatSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { execFileSync, execSync } from "node:child_process";
 import { isRelativePath, nested, readDocsSiteConfig, validateDocsSite } from "./read-docs-site-config.mts";
@@ -143,19 +143,40 @@ function copyParts(root: string, outArg: string, parts: readonly DocsSitePart[])
   const out = join(root, outArg);
   rmSync(out, { recursive: true, force: true });
   for (const { path, subpath, exclude = [] } of parts) {
-    const source = join(root, path);
     try {
-      cpSync(source, join(out, subpath), {
-        recursive: true,
-        force: false,
-        errorOnExist: true,
-        filter: (src) => src === source || !exclude.includes(basename(src)),
-      });
+      mergeCopy(join(root, path), join(out, subpath), exclude);
     } catch (error) {
       return failure(EXIT_REPORTED, `${path} を /${subpath} にコピーできない。ほかの part の出力とファイルがぶつかる: ${errorMessage(error)}`);
     }
   }
   return { ok: true, value: undefined };
+}
+
+/**
+ * source を dest へ写す。dest にディレクトリが既にあれば、中へ降りてエントリごとに混ぜる。名前が exclude にあるエントリは写さない。
+ *
+ * @throws 同じ名前のファイルが既にあるか、ファイルとディレクトリの種別がぶつかるか、どちらかがシンボリックリンクのとき
+ */
+function mergeCopy(source: string, dest: string, exclude: readonly string[]): void {
+  // constraint: Linux の cpSync は、既にあるディレクトリを宛先にすると、中にぶつかるファイルが無くても EEXIST で失敗する（Node 24、macOS では通る）
+  const destStat = lstatSync(dest, { throwIfNoEntry: false });
+  if (destStat === undefined) {
+    cpSync(source, dest, {
+      recursive: true,
+      force: false,
+      errorOnExist: true,
+      filter: (src) => src === source || !exclude.includes(basename(src)),
+    });
+    return;
+  }
+  const sourceStat = lstatSync(source);
+  if (sourceStat.isSymbolicLink() || destStat.isSymbolicLink()) throw new Error(`シンボリックリンクがぶつかる: ${dest}`);
+  if (!sourceStat.isDirectory() || !destStat.isDirectory()) {
+    throw new Error(sourceStat.isDirectory() || destStat.isDirectory() ? `ファイルとディレクトリがぶつかる: ${dest}` : `同じ名前のファイルがある: ${dest}`);
+  }
+  for (const name of readdirSync(source)) {
+    if (!exclude.includes(name)) mergeCopy(join(source, name), join(dest, name), exclude);
+  }
 }
 
 process.exitCode = main();

@@ -8,15 +8,15 @@
 
 ## 理由（Why）
 
-- buddy とパッケージ docs-site と設定、手順、スキルを共有でき、カタログを配信する Worker と deploy の workflow を 1 つに減らせる。
+- buddy およびパッケージ docs-site と、設定、手順、スキルを共有でき、カタログを配信する Worker と deploy の workflow を 1 つに減らせる。
 - Zensical とパッケージ docs-site の構成をそのまま使うと、Terraform の custom domain の設定を変えずに配信できる。
 - PRD の読み手は運営者であり、draft の設計文書を検索結果に出さない必要がある。
 
 ## 捨てた案とトレードオフ
 
-- **不採用案:** カタログを `design.fukuemon.dev` の別の Worker に置く案は、パッケージ docs-site の組み立てを使えず、deploy の workflow を 2 つ保つので採らない。
-- **不採用案:** Astro の Starlight でビルドする案は、buddy と違う仕組みを保守し、同じリポジトリに Astro のビルドの方法が 2 つ並ぶので採らない。
-- **受け入れた制約:** Python と uv の依存が加わり、`/catalog/*` と `/screens/:screen/mocks/*` にだけ `frame-ancestors 'self'` のレスポンスヘッダを書き分ける。
+- **不採用案:** カタログを `design.fukuemon.dev` の別の Worker に置く案は、パッケージ docs-site の組み立てを使えず、deploy の workflow を 2 つ維持することになるため採らない。
+- **不採用案:** Astro の Starlight でビルドする案は、buddy とは別の仕組みを保守することになり、同じリポジトリに Astro のビルド方法が 2 つ並ぶため採らない。
+- **受け入れた制約:** Python と uv への依存が加わり、`/catalog/*` にだけ `frame-ancestors 'self'` のレスポンスヘッダを書き分ける。
 
 ## 見直す条件
 

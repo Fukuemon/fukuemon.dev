@@ -92,6 +92,8 @@ packages/go-runtime/wasm/
 apps/web/e2e/tests/evidence/
 # packages/ui の screens-panel の script が書く、Storybook の仕様パネルの panel.json と画像
 packages/ui/.screens-panel/
+# 画面仕様書の 3 ペインビューアーの index.html と画像。scripts/build-docs-site.mts が apps/docs-site/dist/screens/ に並べる
+apps/docs-site/.screens-viewer/
 
 # scripts/measure-top-lighthouse.mjs の結果
 lighthouse-results/
