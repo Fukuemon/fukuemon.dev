@@ -1,12 +1,12 @@
 ---
 id: playground-code-file-move-dialog
-title: 移す先を選ぶダイアログ
+title: ファイル移動先選択ダイアログ
 kind: dialog
 roles: [訪問者]
 viewports: [desktop, mobile]
 ---
 
-# playground-code-file-move-dialog 移す先を選ぶダイアログ
+# playground-code-file-move-dialog ファイル移動先選択ダイアログ
 
 ## 概要
 
