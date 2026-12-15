@@ -1,19 +1,30 @@
 // 庭を canvas に描き、プロフィールの 3 つのセクションを、木の枝に掛けた和紙に置く。
 // カメラが動く間、ポインタに合わせて揺れる間、季節の舞う物が舞う間だけ、フレームごとに描く。どれも無い間は描かない。
-import {
-  FramebufferTexture,
-  PCFSoftShadowMap,
-  PerspectiveCamera,
-  Scene,
-  Vector2,
-  Vector3,
-  WebGLRenderer,
-} from "three";
+import { FramebufferTexture, PerspectiveCamera, Scene, Vector2, Vector3 } from "three";
 import { CSS3DObject, CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js";
 import { createFalling } from "./falling";
+import { createFrameLoop } from "./frame-loop";
+import {
+  enterProgress,
+  entering,
+  followRate,
+  frameDelta,
+  introFov,
+  skipsFrame,
+  stationDistance,
+  stationFov,
+  wrapStation,
+} from "./garden-camera";
+import {
+  createRenderer,
+  mountCssRenderer,
+  releaseRenderer,
+  restoreCards,
+  setUpRenderer,
+} from "./garden-renderer";
 import { createInkPass } from "./ink-pass";
 import { INTRO } from "../../domain/intro-timing";
-import { CAM0, DESIGN, PAPER_PAD, PX, STATIONS } from "../../domain/layout";
+import { CAM0, PAPER_PAD, PX, STATIONS } from "../../domain/layout";
 import { hangPaper } from "./paper";
 import { scenePalette } from "./scene-colors";
 import { buildGarden } from "./scene";
@@ -41,14 +52,6 @@ export interface Garden {
   stop(): void;
 }
 
-/** 舞う物だけが動く間の、フレームの最小の間隔（ms）。60 fps のフレームの間隔より少し短くし、60Hz の画面でフレームを飛ばさない */
-const MIN_FRAME_MS = 15;
-
-const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-
-const webglAvailable = () => document.createElement("canvas").getContext("webgl2") !== null;
-
 /**
  * 庭を `stage` の中の canvas に描き、`cards` を STATIONS の順に和紙に置く。
  * @param cards プロフィールの 3 つのセクション。STATIONS と同じ順に並べる
@@ -66,45 +69,38 @@ export function startGarden(
   onBroken: () => void,
 ): Garden | null {
   const canvas = stage.querySelector("canvas");
-  if (!canvas || !webglAvailable()) return null;
+  if (!canvas) return null;
+  const renderer = createRenderer(canvas);
+  if (!renderer) return null;
   const portrait = () => stage.clientWidth < stage.clientHeight;
-  let renderer: WebGLRenderer;
-  try {
-    renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
-  } catch (e) {
-    console.warn(e);
-    return null;
-  }
 
   const vars = document.documentElement.style;
   const sceneVars = new Map<string, string>();
   const homes = cards.map((el) => ({ parent: el.parentNode, next: el.nextSibling }));
   const cssRenderer = new CSS3DRenderer();
-  let raf = 0;
   let stopped = false;
   /** イントロの文を出す時刻と終える時刻のタイマー */
   const timers: ReturnType<typeof setTimeout>[] = [];
   const listeners = new AbortController();
+  /** 描くフレーム。場面を組み立てた後に、中身を入れる */
+  let run: (now: number) => void = () => {};
+  const loop = createFrameLoop(
+    (now) => run(now),
+    () => stopped,
+  );
+  const kick = () => loop.kick();
 
   /** 和紙に置く前の状態に戻す。何度呼んでもよい */
-  function cleanup(): void {
+  const cleanup = (): void => {
     stopped = true;
-    cancelAnimationFrame(raf);
+    loop.cancel();
     listeners.abort();
     for (const id of timers) clearTimeout(id);
-    // 後ろのセクションから戻す。次の兄弟が、まだ戻していないセクションを指さないようにするためである。
-    for (let i = cards.length - 1; i >= 0; i--) {
-      const el = cards[i]!;
-      el.removeAttribute("style");
-      el.removeAttribute("draggable");
-      homes[i]!.parent?.insertBefore(el, homes[i]!.next);
-    }
+    restoreCards(cards, homes);
     cssRenderer.domElement.remove();
     for (const k of sceneVars.keys()) vars.removeProperty(k);
-    // 場面のテクスチャと絵の GPU のメモリを、ページを閉じるまで残さないよう、コンテキストごと捨てる。
-    renderer.dispose();
-    renderer.forceContextLoss();
-  }
+    releaseRenderer(renderer);
+  };
   const broken = (e: unknown) => {
     if (stopped) return;
     console.error(e);
@@ -113,9 +109,7 @@ export function startGarden(
   };
 
   try {
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, portrait() ? 1.25 : 1.5));
-    renderer.shadowMap.enabled = !portrait();
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    setUpRenderer(renderer, portrait());
 
     const C = scenePalette(opts.time, opts.season);
     const { scene, boughFrom } = buildGarden(C, renderer.capabilities.getMaxAnisotropy());
@@ -141,8 +135,7 @@ export function startGarden(
       .set("--scene-pad-y", `${(PAPER_PAD.h / 2) * PX}px`);
     for (const [k, v] of sceneVars) vars.setProperty(k, v);
 
-    cssRenderer.domElement.classList.add("garden-cards");
-    stage.appendChild(cssRenderer.domElement);
+    mountCssRenderer(stage, cssRenderer);
     const cssScene = new Scene();
     const slots = cards.map((el, i) => {
       const st = STATIONS[i]!;
@@ -170,18 +163,15 @@ export function startGarden(
       // 光と影を落とす物は掛け直すまで動かないので、影は掛けた後の最初のフレームで 1 回だけ描く。
       renderer.shadowMap.needsUpdate = true;
     };
-    renderer.shadowMap.autoUpdate = false;
     hang();
     // セクションの幅は、このブレークポイントをまたいだときだけ変わる
     const wide = matchMedia("(min-width: 48rem)");
 
-    const fov = () => (portrait() ? 62 : 46);
+    const fov = () => stationFov(portrait());
     /** `i` 番目の和紙を、画面に収まる距離から正面に見るカメラの位置 */
     const pose = (i: number): { pos: Vector3; look: Vector3 } => {
       const p = slots[i]!;
-      const t2 = 2 * Math.tan((fov() * Math.PI) / 360);
-      const aspect = stage.clientWidth / stage.clientHeight;
-      const d = Math.max(2.1, p.w / (portrait() ? 0.88 : 0.46) / (t2 * aspect), p.h / 0.65 / t2);
+      const d = stationDistance(p, stage.clientWidth / stage.clientHeight, fov(), portrait());
       return {
         pos: p.c
           .clone()
@@ -191,15 +181,8 @@ export function startGarden(
       };
     };
 
-    const tanDesign = Math.tan((DESIGN.fov * Math.PI) / 360);
     /** 墨の絵の SVG と同じ切り取り方になる、最初のカメラの縦の画角 */
-    const fov0 = (): number => {
-      const w = stage.clientWidth;
-      const h = stage.clientHeight;
-      const a = w / h;
-      const svgW = a >= 16 / 9 ? w : a > 1 ? (h * 16) / 9 : w * 1.25;
-      return (Math.atan((tanDesign * h) / ((svgW * 9) / 16)) * 360) / Math.PI;
-    };
+    const fov0 = (): number => introFov(stage.clientWidth, stage.clientHeight);
     const start = { pos: new Vector3(...CAM0.pos), look: new Vector3(...CAM0.look) };
 
     /** sec は舞う物を動かした秒数で、止めている間と墨だけの絵で待つ間は進めない */
@@ -225,14 +208,13 @@ export function startGarden(
 
     /** 門をくぐる間のカメラと淡彩を、色を差し始めてからの時刻で決める。@returns カメラの縦の画角 */
     const drawEnter = (now: number): number => {
-      const t = now - enteredAt;
-      const m = easeInOut(clamp01((t - INTRO.move0) / INTRO.move));
+      const { move, tint } = enterProgress(now - enteredAt);
       const end = pose(0);
       const f0 = fov0();
-      pass.setTint(clamp01((t - INTRO.tint0) / INTRO.tint));
-      cur.pos.lerpVectors(start.pos, end.pos, m);
-      cur.look.lerpVectors(start.look, end.look, m);
-      return f0 + (fov() - f0) * m;
+      pass.setTint(tint);
+      cur.pos.lerpVectors(start.pos, end.pos, move);
+      cur.look.lerpVectors(start.look, end.look, move);
+      return f0 + (fov() - f0) * move;
     };
     /** イントロを終え、和紙の間を移る動きに切り替える。フレームが遅れても、カメラはそこから 1 つ目の和紙へ寄る */
     const toGarden = (): void => {
@@ -242,7 +224,7 @@ export function startGarden(
     };
 
     const draw = (now: number): void => {
-      const dt = state.last ? Math.min(100, now - state.last) : 16;
+      const dt = frameDelta(now, state.last);
       state.last = now;
       if (!state.paused && phase !== "wait") state.sec += dt / 1000;
       if (phase !== "garden") {
@@ -252,8 +234,7 @@ export function startGarden(
         camera.updateProjectionMatrix();
         render();
         // 淡彩とカメラが変わる間と、舞う物が舞う間だけ、次のフレームを描く。終わりのタイマーが、最後の 1 枚を描かせる
-        const t = now - enteredAt;
-        if (phase === "enter" && (t < INTRO.move0 + INTRO.move || (fall && !state.paused))) kick();
+        if (phase === "enter" && (entering(now - enteredAt) || (fall && !state.paused))) kick();
         else state.last = 0;
         return;
       }
@@ -263,7 +244,7 @@ export function startGarden(
         tgt.pos.x += state.px * 0.25;
         tgt.pos.y -= state.py * 0.08;
       }
-      const k = state.paused ? 1 : 1 - Math.exp(-dt / 260);
+      const k = followRate(dt, state.paused);
       cur.pos.lerp(tgt.pos, k);
       cur.look.lerp(tgt.look, k);
       camera.fov = fov();
@@ -277,11 +258,9 @@ export function startGarden(
       else state.last = 0;
     };
     // requestAnimationFrame の中の例外は startGarden の呼び出し元に届かないので、ここで受けて元に戻す。
-    const frame = (now: number): void => {
-      raf = 0;
-      if (stopped || !target) return;
-      // 舞う物だけが動く間は、60 fps を上限にする。リフレッシュレートの高い画面で、見た目を変えずに描く回数を減らすためである
-      if (state.onlyFall && now - state.last < MIN_FRAME_MS) {
+    run = (now) => {
+      if (!target) return;
+      if (skipsFrame(state.onlyFall, now, state.last)) {
         kick();
         return;
       }
@@ -290,9 +269,6 @@ export function startGarden(
       } catch (e) {
         broken(e);
       }
-    };
-    const kick = (): void => {
-      if (!raf && !stopped) raf = requestAnimationFrame(frame);
     };
 
     let size = { w: 0, h: 0 };
@@ -352,14 +328,12 @@ export function startGarden(
     canvas.addEventListener("webglcontextlost", () => broken("WebGL のコンテキストを失った"), on);
     resize();
     // 最初の 1 枚は、load の後にすぐ出す。次のフレームを待つと、canvas が空のまま 1 フレーム見える。
-    cancelAnimationFrame(raf);
-    raf = 0;
+    loop.cancel();
     draw(performance.now());
 
     return {
       go(i) {
-        const n = slots.length;
-        const next = ((i % n) + n) % n;
+        const next = wrapStation(i, slots.length);
         if (next === state.current) return next;
         state.current = next;
         kick();
@@ -397,9 +371,7 @@ export function startGarden(
         cur.pos.copy(p.pos);
         cur.look.copy(p.look);
         // 次のフレームを待たずに、最後の状態を描く。
-        cancelAnimationFrame(raf);
-        raf = 0;
-        frame(performance.now());
+        loop.runNow(performance.now());
       },
       stop: cleanup,
     };
