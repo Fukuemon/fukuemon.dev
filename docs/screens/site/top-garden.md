@@ -122,6 +122,7 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、記事一覧（`/articles`）を開く。
+  - 遷移: `article-list`
 
 ### ヘッダーナビ「プレイグラウンド」
 
@@ -170,6 +171,7 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、記事一覧（`/articles`）を開く。
+  - 遷移: `article-list`
 
 ### モバイルメニュー「プレイグラウンド」
 

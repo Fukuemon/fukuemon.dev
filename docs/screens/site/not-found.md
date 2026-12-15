@@ -77,3 +77,4 @@ viewports: [desktop, mobile]
 #### 操作
 
 - 押したとき、トップページへ移動する。
+  - 遷移: `top-garden`
