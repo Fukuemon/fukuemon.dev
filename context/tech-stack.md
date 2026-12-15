@@ -11,7 +11,7 @@ governs:
   - apps/playground/package.json
   - packages/ui/package.json
   - .github/workflows/
-verified_commit: a41698a2
+verified_commit: 8bf366de
 ---
 
 # 技術スタック

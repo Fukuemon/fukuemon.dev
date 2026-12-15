@@ -7,7 +7,7 @@ governs:
   - scripts/measure-top-lighthouse.mjs
   - scripts/measure-top-intro.mjs
   - apps/web/scripts/lighthouse-judge.ts
-verified_commit: a41698a2
+verified_commit: 8bf366de
 ---
 
 # トップ性能計測・環境条件・必須テスト
