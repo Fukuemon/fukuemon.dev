@@ -45,6 +45,7 @@ describe("buildSource", () => {
         "[フェンス](adr/0006-gate.md)",
         "```",
         "[参照]: adr/0006-gate.md",
+        "[属性付きリンク](adr/0006-gate.md){ .external }",
         "",
       ].join("\n"),
     );
@@ -127,6 +128,13 @@ describe("buildSource", () => {
 
     test("載せた単位の ADR からルートの ADR へのリンクを書き換える", () => {
       assert.match(read("adr/apps/web/0006-gate.md"), /\]\(\.\.\/\.\.\/0001-root\.md\)/);
+    });
+
+    test("attr_list の属性を残したままリンク先を書き換える", () => {
+      assert.match(
+        read("design/apps/web.md"),
+        /\[属性付きリンク\]\(\.\.\/\.\.\/adr\/apps\/web\/0006-gate\.md\)\{ \.external \}/,
+      );
     });
   });
 

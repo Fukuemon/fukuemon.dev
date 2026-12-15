@@ -40,10 +40,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Zensical と Storybook をビルドし、agent-harness.json の docs_site.parts のとおりに dist/ に並べる
+      # Zensical と Storybook をビルドし、scripts/build-docs-site.mts が agent-harness.json の docs_site.parts のとおりに dist/ に並べる
       - run: pnpm --filter @fukuemon/docs-site run build
 
-      # workflow_dispatch で起動したときは check workflow の結果を条件にしないので、配信の前にも確認する
+      # workflow_dispatch で起動したときは check workflow の結果を条件にしないので、配信の前にも確認する。
+      # docs.fukuemon.dev は認証なしで一般公開するため（apps/docs-site/DesignDoc.md）、Access 保護の確認（scripts/check-docs-site-protection.mts）は実行せず、custom domain 限定配信と noindex を確認する
       - name: custom domain 以外の URL が閉じていることを確認する
         run: pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers
 
