@@ -1,0 +1,48 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { Toast } from "./Toast";
+import * as Stories from "./Toast.stories";
+
+<Meta of={Stories} />
+
+# Toast
+
+操作の結果と一時的な注意を、ペインの操作帯の下に重ねて出す、手で閉じる知らせ。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Toast」
+- 出し分け、読み上げ、同時に出す数、詳細との排他: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
+- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+  - `STATE-NOT-COLOR-ONLY`
+  - `TARGET-SIZE`
+
+## 状態
+
+### 注意
+
+<Canvas of={Stories.Warning} />
+
+### エラー
+
+<Canvas of={Stories.Danger} />
+
+### 情報
+
+<Canvas of={Stories.Info} />
+
+### 成功
+
+<Canvas of={Stories.Success} />
+
+### 320px の幅
+
+長い題と本文は折り返し、枠の外へはみ出さない。
+
+<Canvas of={Stories.Narrow} />
+
+## props
+
+<ArgTypes of={Toast} />

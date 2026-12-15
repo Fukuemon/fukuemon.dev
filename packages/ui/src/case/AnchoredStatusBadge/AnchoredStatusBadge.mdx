@@ -1,0 +1,56 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { AnchoredStatusBadge } from "./AnchoredStatusBadge";
+import * as Stories from "./AnchoredStatusBadge.stories";
+
+<Meta of={Stories} />
+
+# AnchoredStatusBadge
+
+続いている状態を帯の中の押せるバッジで示し、押すとバッジの下に詳細を重ねて開く。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「AnchoredStatusBadge」
+- 出し分け、読み上げ、同時に出す数、Toast との排他: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
+- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+  - `STATE-NOT-COLOR-ONLY`
+  - `TARGET-SIZE`
+
+## 状態
+
+### エラー
+
+<Canvas of={Stories.Danger} />
+
+### 注意
+
+<Canvas of={Stories.Warning} />
+
+### 情報
+
+<Canvas of={Stories.Info} />
+
+### 成功
+
+<Canvas of={Stories.Success} />
+
+### 開いている
+
+<Canvas of={Stories.Open} story={{ autoplay: true }} />
+
+### 復帰の操作を置いて開いている
+
+<Canvas of={Stories.WithAction} story={{ autoplay: true }} />
+
+### 左端のバッジから右端にそろえて開いている
+
+詳細が表示の領域の左からはみ出すときは、左右 8px の内側まで寄せる。
+
+<Canvas of={Stories.AtLeftEdge} story={{ autoplay: true }} />
+
+## props
+
+<ArgTypes of={AnchoredStatusBadge} />

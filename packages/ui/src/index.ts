@@ -20,6 +20,8 @@ export { Link } from "./base/Link/Link";
 export type { LinkProps } from "./base/Link/Link";
 export { LinkCard } from "./base/LinkCard/LinkCard";
 export type { LinkCardProps } from "./base/LinkCard/LinkCard";
+export { LiveRegion } from "./base/LiveRegion/LiveRegion";
+export type { LiveAnnouncement, LiveRegionProps, LiveUrgency } from "./base/LiveRegion/LiveRegion";
 export { Loading } from "./base/Loading/Loading";
 export type { LoadingProps } from "./base/Loading/Loading";
 export { Notice } from "./base/Notice/Notice";
@@ -45,8 +47,15 @@ export { Tabs } from "./base/Tabs/Tabs";
 export type { TabItem, TabsProps } from "./base/Tabs/Tabs";
 export { TextField } from "./base/TextField/TextField";
 export type { TextFieldProps } from "./base/TextField/TextField";
+export { Toast } from "./base/Toast/Toast";
+export type { ToastProps, ToastTone } from "./base/Toast/Toast";
 export { TreeView } from "./base/TreeView/TreeView";
 export type { TreeEditor, TreeNode, TreeViewProps } from "./base/TreeView/TreeView";
+export { AnchoredStatusBadge } from "./case/AnchoredStatusBadge/AnchoredStatusBadge";
+export type {
+  AnchoredStatusBadgeProps,
+  AnchoredStatusTone,
+} from "./case/AnchoredStatusBadge/AnchoredStatusBadge";
 export { ConfirmDialog } from "./case/ConfirmDialog/ConfirmDialog";
 export type { ConfirmDialogProps } from "./case/ConfirmDialog/ConfirmDialog";
 export { ConsoleEntryList } from "./case/ConsoleEntryList/ConsoleEntryList";
@@ -98,5 +107,12 @@ export type {
   TableOfContentsItem,
   TableOfContentsProps,
 } from "./case/TableOfContents/TableOfContents";
+export { ToastProvider, ToastViewport, useToast } from "./case/ToastProvider/ToastProvider";
+export type {
+  ToastApi,
+  ToastOptions,
+  ToastProviderProps,
+  ToastViewportProps,
+} from "./case/ToastProvider/ToastProvider";
 export { toVsCodeTheme } from "./tokens/code-theme";
 export type { CodeThemeName, VsCodeTheme } from "./tokens/code-theme";

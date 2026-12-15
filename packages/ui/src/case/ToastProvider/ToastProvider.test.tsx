@@ -1,0 +1,263 @@
+import { composeStories } from "@storybook/react-vite";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { type ReactElement, useState } from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser/context";
+
+import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
+import { type ToastApi, ToastProvider, ToastViewport, useToast } from "./ToastProvider";
+import * as stories from "./ToastProvider.stories";
+
+const { Embedded, Narrow, Shown } = composeStories(stories);
+
+const FAILURE = { tone: "danger", title: "初期状態に戻せませんでした", urgency: "alert" } as const;
+
+/** 知らせを出すボタンと、知らせの置き場を並べる。テストから useToast の操作を受け取る。 */
+function Harness({
+  onApi,
+  badges = 0,
+}: {
+  onApi: (api: ToastApi) => void;
+  badges?: number;
+}): ReactElement {
+  const api = useToast();
+  onApi(api);
+  return (
+    <div>
+      <button onClick={() => api.show(FAILURE)} type="button">
+        戻す
+      </button>
+      {Array.from({ length: badges }, (_, index) => (
+        <AnchoredStatusBadge
+          key={index}
+          label={`状態 ${index + 1}`}
+          title={`状態 ${index + 1} の詳細`}
+          tone="warning"
+        >
+          詳細
+        </AnchoredStatusBadge>
+      ))}
+      <div className="relative h-60 w-160">
+        <ToastViewport />
+      </div>
+    </div>
+  );
+}
+
+const renderHarness = (badges = 0) => {
+  let api: ToastApi | undefined;
+  render(
+    <ToastProvider>
+      <Harness
+        badges={badges}
+        onApi={(value) => {
+          api = value;
+        }}
+      />
+    </ToastProvider>,
+  );
+  return () => api as ToastApi;
+};
+
+const toastTitles = () =>
+  screen.queryAllByRole("region").map((region) => region.querySelector("p")?.textContent);
+
+describe("ToastProvider", () => {
+  it("alert の知らせは alert の要素で、status の知らせは status の要素で読み上げ、知らせの枠には role を付けない", async () => {
+    const api = renderHarness();
+    act(() => api().show(FAILURE));
+    expect(screen.getByRole("alert")).toHaveTextContent("初期状態に戻せませんでした");
+    act(() =>
+      api().show({
+        tone: "warning",
+        title: "読み込み直します",
+        message: "保存していない変更は消えます。",
+        urgency: "status",
+      }),
+    );
+    expect({
+      alert: screen.getByRole("alert").textContent,
+      status: screen.getByRole("status").textContent,
+      toastRole: screen.getByRole("region").getAttribute("role"),
+    }).toStrictEqual({
+      alert: "",
+      status: "読み込み直します 保存していない変更は消えます。",
+      toastRole: null,
+    });
+  });
+
+  it("時間がたっても消さず、閉じるボタンで消す", () => {
+    vi.useFakeTimers();
+    try {
+      const api = renderHarness();
+      act(() => api().show(FAILURE));
+      act(() => vi.advanceTimersByTime(10 * 60 * 1000));
+      expect(toastTitles()).toStrictEqual(["初期状態に戻せませんでした"]);
+      fireEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }));
+      expect(toastTitles()).toStrictEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("知らせを出している間に次の知らせを出すと、1 件のまま新しい知らせに差し替える", () => {
+    const api = renderHarness();
+    act(() => api().show(FAILURE));
+    act(() => api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" }));
+    expect(toastTitles()).toStrictEqual(["初期状態に戻しました"]);
+  });
+
+  it("同じ文言の知らせを続けて出しても、読み上げの文言を入れ直す", () => {
+    const api = renderHarness();
+    act(() => api().show(FAILURE));
+    const first = screen.getByRole("alert").firstElementChild;
+    act(() => api().show(FAILURE));
+    expect({
+      replaced: screen.getByRole("alert").firstElementChild !== first,
+      text: screen.getByRole("alert").textContent,
+    }).toStrictEqual({ replaced: true, text: "初期状態に戻せませんでした" });
+  });
+
+  it("知らせを出してもフォーカスを移さず、閉じるボタンで消すと、知らせを出した操作のボタンへフォーカスを戻す", async () => {
+    renderHarness();
+    const origin = screen.getByRole("button", { name: "戻す" });
+    await userEvent.click(origin);
+    expect(origin).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect({ toasts: toastTitles(), focused: document.activeElement === origin }).toStrictEqual({
+      toasts: [],
+      focused: true,
+    });
+  });
+
+  it("知らせを出した操作のボタンが押せなくなっていたら、フォーカスを戻さない", async () => {
+    renderHarness();
+    const origin = screen.getByRole("button", { name: "戻す" });
+    await userEvent.click(origin);
+    origin.setAttribute("disabled", "");
+    await userEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }));
+    expect(document.activeElement).not.toBe(origin);
+  });
+
+  it("dismiss で知らせを消す", () => {
+    const api = renderHarness();
+    act(() => api().show(FAILURE));
+    act(() => api().dismiss());
+    expect(toastTitles()).toStrictEqual([]);
+  });
+
+  it("announce は知らせを出さずに読み上げだけを行う", () => {
+    const api = renderHarness();
+    act(() => api().announce("DB が止まりました", "alert"));
+    expect({ alert: screen.getByRole("alert").textContent, toasts: toastTitles() }).toStrictEqual({
+      alert: "DB が止まりました",
+      toasts: [],
+    });
+  });
+
+  it("状態のバッジの詳細を開いている間は知らせを隠し、閉じると出し直す", async () => {
+    const api = renderHarness(1);
+    act(() => api().show(FAILURE));
+    await userEvent.click(screen.getByRole("button", { name: "状態 1" }));
+    expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "詳細を閉じる" }));
+    expect(toastTitles()).toStrictEqual(["初期状態に戻せませんでした"]);
+  });
+
+  it("詳細を開いている間に出した知らせは、読み上げだけを先に行い、詳細を閉じてから出す", async () => {
+    const api = renderHarness(1);
+    await userEvent.click(screen.getByRole("button", { name: "状態 1" }));
+    act(() => api().show(FAILURE));
+    expect({
+      alert: screen.getByRole("alert").textContent,
+      toast: screen.queryByRole("button", { name: "知らせを閉じる" }),
+      detailOpen: screen.getByRole("button", { name: "状態 1" }).getAttribute("aria-expanded"),
+    }).toStrictEqual({ alert: "初期状態に戻せませんでした", toast: null, detailOpen: "true" });
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toBeInTheDocument();
+  });
+
+  it("詳細を開いたまま、そのバッジが画面から消えても、知らせを出し直す", () => {
+    function Removable(): ReactElement {
+      const [hasBadge, setBadge] = useState(true);
+      const api = useToast();
+      return (
+        <div>
+          <button onClick={() => api.show(FAILURE)} type="button">
+            戻す
+          </button>
+          <button onClick={() => setBadge(false)} type="button">
+            解消
+          </button>
+          {hasBadge && (
+            <AnchoredStatusBadge label="状態" title="状態の詳細" tone="danger">
+              詳細
+            </AnchoredStatusBadge>
+          )}
+          <div className="relative h-60 w-160">
+            <ToastViewport />
+          </div>
+        </div>
+      );
+    }
+    render(
+      <ToastProvider>
+        <Removable />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "戻す" }));
+    fireEvent.click(screen.getByRole("button", { name: "状態" }));
+    expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "解消" }));
+    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toBeInTheDocument();
+  });
+
+  it("2 つのバッジの詳細を続けて開いて閉じても、全て閉じるまで知らせを隠す", async () => {
+    const api = renderHarness(2);
+    act(() => api().show(FAILURE));
+    const first = screen.getByRole("button", { name: "状態 1" });
+    const second = screen.getByRole("button", { name: "状態 2" });
+    fireEvent.click(first, { detail: 0 });
+    fireEvent.click(second, { detail: 0 });
+    expect({
+      open: [first, second].map((badge) => badge.getAttribute("aria-expanded")),
+      toast: screen.queryByRole("button", { name: "知らせを閉じる" }),
+    }).toStrictEqual({ open: ["true", "true"], toast: null });
+    fireEvent.click(first, { detail: 0 });
+    expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
+    fireEvent.click(second, { detail: 0 });
+    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["広い入れ物", Shown, "end", 1280],
+    ["記事に埋め込んだ 640px の枠", Embedded, "end", 1280],
+    ["320px の幅", Narrow, "full", 320],
+  ] as const)(
+    "%s では、知らせを右に寄せるか全幅にし、入れ物からはみ出さない",
+    async (_, Story, placement, width) => {
+      await page.viewport(width, 900);
+      render(<Story />);
+      await userEvent.click(screen.getByRole("button", { name: "失敗を出す" }));
+      const toast = screen.getByTestId("toast").getBoundingClientRect();
+      const pane = screen.getByRole("region", { name: "ログ" }).getBoundingClientRect();
+      const right = Math.round(pane.right - toast.right);
+      const left = Math.round(toast.left - pane.left);
+      expect({
+        placement: left === right ? "full" : "end",
+        right,
+        inside: toast.left >= pane.left && toast.right <= pane.right,
+        width: placement === "end" ? Math.round(toast.width) : "全幅",
+        pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }).toStrictEqual({
+        placement,
+        right: 9,
+        inside: true,
+        width: placement === "end" ? 384 : "全幅",
+        pageOverflow: false,
+      });
+    },
+  );
+});
