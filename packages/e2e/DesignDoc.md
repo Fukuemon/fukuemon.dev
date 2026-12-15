@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: E2E の共有の層（packages/e2e）
-description: アプリの E2E が共有する Playwright の設定の関数、字幕の関数、E2E の lint の規則を持つパッケージの目的、範囲、使う側との関係、制約
+description: アプリの E2E が共有する Playwright の設定、字幕、E2E の lint の規則、画面仕様の撮影のヘルパーを持つパッケージの目的、範囲、使う側との関係、制約
 status: stable
 governs:
   - packages/e2e/
@@ -43,15 +43,18 @@ flowchart LR
         config["config.ts<br/>previewPort、captureConfig"]
         caption["tests/fixtures/caption.ts<br/>字幕"]
         lint["lint/<br/>規則と Oxlint の plugin"]
+        screens["screens/<br/>captureScreenSnapshot、captureStory"]
     end
     subgraph web ["apps/web/e2e"]
         pw["playwright.config.ts と<br/>playwright.capture.config.ts"]
         specs["tests/specs/"]
         oxlint["oxlint.e2e.json"]
+        capture["screens/<br/>画面仕様の撮影の spec"]
     end
     pw -->|"配信のポート、録画の設定"| config
     specs -->|"字幕の表示"| caption
     oxlint -->|"jsPlugins"| lint
+    capture -->|"PNG と座標の書き出し"| screens
 ```
 
 ## Constraints
@@ -59,9 +62,11 @@ flowchart LR
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
 - 字幕の関数と lint の規則は、スキル playwright-capture と setup-e2e-lint の写しである。
   - `caption.ts` は、カタログの `packages/ui/e2e/fixtures/caption.ts` と同じ写しで、直したときは両方を直す。
-- `screens/` は、スキル write-screen-spec の `assets/adapters/playwright/` の写しである。
-  - 写したときに、ダイアログの根の要素に付いた要素 ID を、根の要素自身と照らす処理を足した。
-  - 写したときに、要素の矩形を撮る画像の範囲に切り詰め、画像の外の要素と幅か高さが 1px 以下の要素を見えない要素として扱う処理を足した。
+- `screens/` は、スキル write-screen-spec の `assets/adapters/playwright/` の写しで、次の 3 点だけがスキルと違う。
+  - 画面の種別がダイアログのとき、ダイアログの根の要素に付いた要素 ID を、`:scope` のセレクターで根の要素自身とも照らす。
+  - 要素の矩形を撮る画像の範囲に切り詰め、画像の外の要素と、幅か高さが 1px 以下の要素を見えない要素として扱う。
+  - 祖先を含めた不透明度が 0 の要素を見えない要素として扱う。
+  - 単体テストは `pnpm --filter @fukuemon/e2e test` で流し、ルートの `pnpm run test` にも含まれる。
 - lint の規則に渡す値と、Oxlint の設定のファイルの名前の制約は、[E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
 
 ## Open Questions
