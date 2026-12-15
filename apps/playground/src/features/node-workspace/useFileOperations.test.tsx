@@ -30,18 +30,12 @@ const kinds = new Map<string, "file" | "directory">([
   ["b.js", "file"],
 ]);
 
-const capture = (value: Hook) => {
-  hook = value;
-};
-
 function Probe({ files }: { files: ReturnType<typeof fakeFiles> | undefined }) {
-  capture(
-    useFileOperations({
-      files: files as unknown as NodeRuntime["files"] | undefined,
-      kinds,
-      dispatch,
-    }),
-  );
+  hook = useFileOperations({
+    files: files as unknown as NodeRuntime["files"] | undefined,
+    kinds,
+    dispatch,
+  });
   return null;
 }
 
