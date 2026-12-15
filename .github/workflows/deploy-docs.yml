@@ -40,7 +40,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Zensical と Storybook をビルドし、context/project.yml の docs_site.parts のとおりに dist/ に並べる
+      # Zensical と Storybook をビルドし、agent-harness.json の docs_site.parts のとおりに dist/ に並べる
       - run: pnpm --filter @fukuemon/docs-site run build
 
       # workflow_dispatch で起動したときは check workflow の結果を条件にしないので、配信の前にも確認する

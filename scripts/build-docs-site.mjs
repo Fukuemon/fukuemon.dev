@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// context/project.yml の docs_site.parts に並べたもの（文書のサイト、カタログ、図のビルドの出力）を、1 つの出力のディレクトリのサブパスに並べる。
+// agent-harness.json の docs_site.parts に並べたもの（文書のサイト、カタログ、図のビルドの出力）を、1 つの出力のディレクトリのサブパスに並べる。
 // リポジトリのルートで実行する。出力のディレクトリは、Git で追跡しない、組み立ての出力だけのディレクトリにする。並べる前に消す。
-// 使い方: node scripts/build-docs-site.mjs --out <出力のディレクトリ> [--build] [--project <project.yml>]
+// 使い方: node scripts/build-docs-site.mjs --out <出力のディレクトリ> [--build] [--project <agent-harness.json>]
 //   --build を付けると、並べる前に各 part の build のコマンドをリポジトリのルートで実行する。
 // 終了コード: 0 は並べた、1 は値か --out の誤りか並べるものがない、2 は値のファイルが読めないか読めない形か build のコマンドが失敗した
 import { cpSync, existsSync, lstatSync, readFileSync, rmSync } from "node:fs";
@@ -19,7 +19,7 @@ const option = (name) => {
 };
 const root = process.cwd();
 const outArg = option("--out");
-const projectPath = resolve(root, option("--project") ?? "context/project.yml");
+const projectPath = resolve(root, option("--project") ?? "agent-harness.json");
 
 if (!outArg) fail(1, "--out に出力のディレクトリを渡す");
 if (!isRelativePath(outArg) || outArg.split("/").includes(".git")) fail(1, `--out はリポジトリの中の相対パスで書き、.git を含めない: ${outArg}`);

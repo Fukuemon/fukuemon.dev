@@ -1,5 +1,5 @@
-# ドキュメントサイトの設定 (apps/docs-site の ADR-0001)。文書の置き場は context/project.yml の docs とそろえる
-# 出力の site/ は、context/project.yml の docs_site.parts の 1 つとして、scripts/build-docs-site.mjs が apps/docs-site/dist/ に並べる
+# ドキュメントサイトの設定 (apps/docs-site の ADR-0001)。文書の置き場は agent-harness.json の docs とそろえる
+# 出力の site/ は、agent-harness.json の docs_site.parts の 1 つとして、scripts/build-docs-site.mjs が apps/docs-site/dist/ に並べる
 [project]
 site_name = "fukuemon.dev の設計の文書"
 # docs/ はそのまま組まない。scripts/build-docs-source.mjs が、シンボリックリンクをたどり、リンクを載せた先の位置へ書き換えた写しを .docs-source/ に書く

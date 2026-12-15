@@ -9,13 +9,19 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROJECT_YML="$ROOT/context/project.yml"
+CONFIG_JSON="$ROOT/agent-harness.json"
 
 # docs.spec (例: `specs`) を取り出す
 resolve_specs_dir() {
   local value=""
-  if [ -f "$PROJECT_YML" ]; then
-    value="$(sed -n '/^docs:/,/^[^[:space:]#]/s/^[[:space:]]*spec:[[:space:]]*\([^#]*\).*/\1/p' "$PROJECT_YML" | head -1)"
+  if [ -f "$CONFIG_JSON" ]; then
+    if command -v jq >/dev/null 2>&1; then
+      value="$(jq -r '(.docs.spec // empty) | strings' "$CONFIG_JSON")"
+    elif command -v node >/dev/null 2>&1; then
+      value="$(node -e 'const d = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); const v = d?.docs?.spec; if (typeof v === "string") process.stdout.write(v);' "$CONFIG_JSON")"
+    elif command -v python3 >/dev/null 2>&1; then
+      value="$(python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); v = (d.get("docs") or {}).get("spec") if isinstance(d, dict) else None; sys.stdout.write(v if isinstance(v, str) else "")' "$CONFIG_JSON")"
+    fi
     value="${value%%<*}"                                  # <issue-id> 以降を取り除く
     value="$(printf '%s' "$value" | tr -d '"'"'"' ' | sed 's:/*$::')"
   fi

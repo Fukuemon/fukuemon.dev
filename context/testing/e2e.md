@@ -10,7 +10,7 @@ status: draft
 ## Test Tool
 
 E2E は Playwright（`@playwright/test`）で書く。
-`context/project.yml` の `e2e.dir` は `apps/web/e2e` である。
+`agent-harness.json` の `e2e.dir` は `apps/web/e2e` である。
 層のディレクトリ（`specs/`、`selectors/`、`widgets/`、`fixtures/`）は、`apps/web/e2e/tests/` の下に置く。
 カタログの E2E は `packages/ui/e2e/` に置く。lint の規則は当てないが、spec の名前は同じく `*.e2e.ts` にする。
 要素は testid（`getByTestId`）で拾い、確認は `expect(locator)` の自動の待ちに任せる。

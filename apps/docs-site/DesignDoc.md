@@ -47,7 +47,7 @@ flowchart LR
     source["scripts/build-docs-source.mjs<br/>.docs-source/"]
     zensical["Zensical<br/>（zensical.toml）"]
     storybook["packages/ui の Storybook"]
-    build["scripts/build-docs-site.mjs<br/>（context/project.yml の docs_site）"]
+    build["scripts/build-docs-site.mjs<br/>（agent-harness.json の docs_site）"]
     dist["apps/docs-site/dist/<br/>ルートに文書、catalog/ にカタログ"]
     worker["Worker fukuemon-dev-docs<br/>docs.fukuemon.dev"]
     docs -->|"Markdown"| source
@@ -62,7 +62,7 @@ flowchart LR
 サイトに載せた文書へのリンクは、載せた位置からの相対パスに、載せていないファイルへのリンクは、develop の GitHub の URL にする。  
 Zensical は `.docs-source/` をビルドする。  
 `scripts/build-docs-site.mjs` は、Zensical の出力の `site/` をルートに、Storybook の出力を `catalog/` に並べる。  
-並べ方は `context/project.yml` の `docs_site` にある。  
+並べ方は `agent-harness.json` の `docs_site` にある。  
 deploy-docs workflow は、develop で check が通ったときに出力を配信する。
 
 ## Constraints
