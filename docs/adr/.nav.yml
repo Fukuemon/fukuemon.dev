@@ -1,7 +1,7 @@
 nav:
   - 索引: index.md
   - ルート:
-      - "0*.md"
+      - "*.md"
   - apps/web:
       - 索引: apps/web/index.md
       - "apps/web/0*.md"
