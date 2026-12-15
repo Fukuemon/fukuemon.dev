@@ -23,6 +23,6 @@
 ## 関連
 
 - [サイト（apps/web）](../DesignDoc.md)
-- [トップの水墨の門と立体の庭](../src/features/top-garden/DesignDoc.md)
+- [トップの水墨の門と立体の庭](../../../docs/design/features/top-garden/DesignDoc.md)
 - [sumi-gate-and-garden](sumi-gate-and-garden.md)
 - [no-reader-identity](../../../docs/adr/no-reader-identity.md)

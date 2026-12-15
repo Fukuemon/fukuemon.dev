@@ -26,7 +26,7 @@ verified_commit: unverified
 - Markdown を HTML にする rehype のプラグイン
 - 記事に埋め込む実行環境のプロジェクトの JSON と、`_headers` の出力
 - 表示の設定の値の型と、読み書きの関数
-- トップの水墨の門と立体の庭。[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md) にある。
+- トップの水墨の門と立体の庭。詳細は [トップの庭の Design Doc](../../docs/design/features/top-garden/DesignDoc.md) にある。
 
 持たないもの。
 
@@ -38,9 +38,7 @@ verified_commit: unverified
 
 ### ディレクトリ
 
-`src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-`ink-gate`、`garden-scene`、`garden-stage`、`profile` の 4 つの機能への組み直しは未実装であり、現在のコードは `features/top-garden/` にある。  
-`domain/` に置く庭の座標・イントロの時刻・季節と時間帯の判定、および `shared/lib/` に置く乱数も未実装であり、現在のコードは `features/top-garden/` にある。
+`src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。
 
 ```text
 apps/web/src/
@@ -65,9 +63,10 @@ apps/web/src/
 
 - `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示設定の読み書きと全ページ `head` のスクリプトのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットも、同じ基準で置く。
 - プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うため、`shared/` に置く。
-- 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能と `domain/` から使う。
+- 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能から使う。`domain/` からも使ってよい。
 - `pages/` と `layouts/` には業務の処理を置かず、データの取得には `data/` を、計算には `domain/` と機能をそれぞれ呼び出す。
-- `pages/index.astro`（組み立ての場所）は、`ink-gate`・`garden-scene`・`garden-stage`・`profile`・`site-settings` の 5 機能を組み合わせる。`garden-scene` と `ink-gate` の `?worker&url` も `pages/index.astro` から `garden-stage` へ渡す。E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
+- `pages/index.astro`（組み立ての場所）は、`ink-gate`、`garden-scene`、`garden-stage`、`profile`、`site-settings` の 5 つの機能を組み合わせる。`garden-scene` と `ink-gate` の `?worker&url` も `pages/index.astro` から `garden-stage` へ渡す。
+- E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
 - `astro:content` に触れるのは、`content.config.ts` と、記事とシリーズを取得する `data/` だけにする。
 
 - ADR: [データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない](adr/content-loader-and-lib-content.md)
@@ -126,7 +125,7 @@ island は、読むことに要らない機能にだけ使う。
 設定の面はトップにだけ置き、ほかのページのヘッダーには置かない。  
 設定はトップでしか使わないためである。  
 選んだ設定はサイトの全てのページに当て、訪問者のブラウザの `localStorage` に保存する。  
-面と歯車の置き方は、[トップの庭の Design Doc の「表示の設定の面」](src/features/top-garden/DesignDoc.md#表示の設定の面) にある。
+面と歯車の置き方は、[トップの庭の Design Doc の「表示の設定の面」](../../docs/design/features/top-garden/DesignDoc.md#表示の設定の面) にある。
 
 | 設定             | オフのとき                                                         | `localStorage` | `html` の属性 |
 | ---------------- | ------------------------------------------------------------------ | -------------- | ------------- |
@@ -183,8 +182,8 @@ ADR: [トップの最初の訪問で水墨の門を描き、門をくぐった�
 - 止める手段は、トップの庭のパーティクルと同じく、表示の設定のアニメーションのスイッチにする。背景に止めるボタンは足さない。
 
 ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く](adr/ink-background-as-css-mask.md)  
-背景の要素と配信は [トップの庭の Design Doc の「庭を出さないときの背景」](src/features/top-garden/DesignDoc.md#庭を出さないときの背景) にある。
+背景の要素と配信は [トップの庭の Design Doc の「庭を出さないときの背景」](../../docs/design/features/top-garden/DesignDoc.md#庭を出さないときの背景) にある。
 
 ## Open Questions
 
-- 未実装: [ディレクトリ](#ディレクトリ) のうち、トップの庭を 4 つの機能へ組み直すこと（[#510](https://github.com/Fukuemon/fukuemon.dev/issues/510)）。分割するファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。
+なし
