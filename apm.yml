@@ -3,26 +3,26 @@ version: 0.1.0
 targets: [claude, codex]
 dependencies:
   apm:
-    - Fukuemon/agent-harness/packages/context#context-v0.2.1
-    - Fukuemon/agent-harness/packages/contributing#contributing-v0.1.2
-    - Fukuemon/agent-harness/packages/coding#coding-v0.1.1
-    - Fukuemon/agent-harness/packages/apm-sync#apm-sync-v0.1.2
-    - Fukuemon/agent-harness/packages/prose#prose-v0.1.1
-    - Fukuemon/agent-harness/packages/docs#docs-v0.5.0
-    - Fukuemon/agent-harness/packages/design-system#design-system-v0.4.2
-    - Fukuemon/agent-harness/packages/verification#verification-v0.4.4
-    - Fukuemon/agent-harness/packages/e2e#e2e-v0.3.4
-    - Fukuemon/agent-harness/packages/capture#capture-v0.2.2
-    - Fukuemon/agent-harness/packages/playbooks#playbooks-v0.5.0
-    - Fukuemon/agent-harness/packages/review#review-v0.1.4
-    - Fukuemon/agent-harness/packages/principles#principles-v0.1.1
-    - Fukuemon/agent-harness/packages/process#process-v0.2.0
-    - Fukuemon/agent-harness/packages/diagrams#diagrams-v0.1.0
-    - Fukuemon/agent-harness/packages/screens#screens-v0.3.1
-    - Fukuemon/agent-harness/packages/docs-site#docs-site-v0.2.3
+    - Fukuemon/agent-harness/packages/apm-sync#apm-sync-v0.1.5
+    - Fukuemon/agent-harness/packages/capture#capture-v0.3.1
+    - Fukuemon/agent-harness/packages/coding#coding-v0.1.4
+    - Fukuemon/agent-harness/packages/context#context-v0.3.2
+    - Fukuemon/agent-harness/packages/contributing#contributing-v0.2.1
+    - Fukuemon/agent-harness/packages/design-system#design-system-v0.5.1
+    - Fukuemon/agent-harness/packages/diagrams#diagrams-v0.1.2
+    - Fukuemon/agent-harness/packages/docs-site#docs-site-v0.3.2
+    - Fukuemon/agent-harness/packages/docs#docs-v0.6.3
+    - Fukuemon/agent-harness/packages/e2e#e2e-v0.4.2
+    - Fukuemon/agent-harness/packages/fvsa#fvsa-v0.1.0
+    - Fukuemon/agent-harness/packages/prose#prose-v0.2.1
+    - Fukuemon/agent-harness/packages/review#review-v0.2.3
+    - Fukuemon/agent-harness/packages/screens#screens-v0.4.1
+    - Fukuemon/agent-harness/packages/typescript#typescript-v0.1.2
+    - Fukuemon/agent-harness/packages/verification#verification-v0.4.6
+    - Fukuemon/agent-harness/packages/workflow#workflow-v0.1.2
 lifecycle:
   post-install:
     - type: command
       description: apm の配置先を .gitignore にそろえる（apm-sync）
-      command: 'd=$(ls -d .claude/skills/setup-apm-sync .agents/skills/setup-apm-sync 2>/dev/null | head -1); [ -z "$d" ] || node "$d/scripts/setup.mjs" --sync'
+      command: 'd=$(ls -d .claude/skills/setup-apm-sync .agents/skills/setup-apm-sync 2>/dev/null | head -1); [ -z "$d" ] || node "$d/scripts/setup.mts" --sync'
       timeoutSec: 30

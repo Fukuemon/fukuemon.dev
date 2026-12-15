@@ -6,7 +6,7 @@ body:
     id: kind
     attributes:
       label: 種別
-      description: 調査の種別。context/project.yml の process.presets の種別で、行うプロセスとレビューの範囲が決まる
+      description: 調査の種別。agent-harness.json の workflow.presets の種別で、子のタスクの種類とレビューの範囲が決まる
       options:
         - investigation
         - prototype

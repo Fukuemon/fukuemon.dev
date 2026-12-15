@@ -13,7 +13,7 @@ status: draft
 
 ## Storage and Visibility
 
-<!-- 撮った元のファイルを、入れ終えた後に消すか。置き場を既定の .ai-out/evidence から変えるときは、context/project.yml の evidence.dir に書く。pull request の動作確認の下書きの根を、既定の <evidence.dir>/prs から変えるときは、その根。上げた動画を見られる人の範囲と、写してよいデータ。ログインの値とトークンの扱い -->
+<!-- 撮った元のファイルを、入れ終えた後に消すか。置き場を既定の .ai-out/evidence から変えるときは、agent-harness.json の evidence.dir に書く。pull request の動作確認の下書きの根を、既定の <evidence.dir>/prs から変えるときは、その根。上げた動画を見られる人の範囲と、写してよいデータ。ログインの値とトークンの扱い -->
 
 ## Capture Tools
 

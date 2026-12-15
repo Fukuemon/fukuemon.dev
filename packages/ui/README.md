@@ -40,7 +40,7 @@ pnpm run test:ui
 pnpm run build:tokens
 ```
 
-- `packages/ui/src/tokens/tokens.gen.css`: 静的なファイルが読むトークンの CSS。`context/project.yml` の `design_system.tokens_css`
+- `packages/ui/src/tokens/tokens.gen.css`: 静的なファイルが読むトークンの CSS。`agent-harness.json` の `design_system.tokens_css`
 - `packages/ui/src/tokens/code-theme.gen.json`: テーマごとに色の値まで解決したコードの色。Expressive Code、エディタ、端末のテーマの元
 
 プリミティブトークンの値は fukuemon.dev が決める。
