@@ -38,10 +38,18 @@ function Harness({ session, narrow }: { session: NodeSession; narrow: boolean })
     useToolbar(session, narrow);
   return (
     <>
-      <button data-testid="run" onClick={run} ref={runRef} type="button" />
-      <button data-testid="open" onClick={openConfirm} type="button" />
-      <button data-testid="cancel" onClick={cancelConfirm} type="button" />
-      <button data-testid="reset" onClick={reset} type="button" />
+      <button data-testid="run" onClick={run} ref={runRef} type="button">
+        実行
+      </button>
+      <button data-testid="open" onClick={openConfirm} type="button">
+        開く
+      </button>
+      <button data-testid="cancel" onClick={cancelConfirm} type="button">
+        取り消す
+      </button>
+      <button data-testid="reset" onClick={reset} type="button">
+        戻す
+      </button>
       <output data-testid="state">{JSON.stringify({ confirming, resetting, resetFailed })}</output>
     </>
   );
