@@ -301,7 +301,12 @@ export async function captureScreenSnapshot(
   }
   const searchScope = scope.kind === "scope" ? scope.scope : page;
   for (const element of scope.kind === "error" ? [] : elements) {
-    const match = await resolveElementBounds(searchScope, element, screenKind === "dialog");
+    const match = await resolveElementBounds(
+      searchScope,
+      element,
+      screenKind === "dialog",
+      viewport,
+    );
     const expectedAbsent = absent.has(element.name);
     if (match.kind === "error") {
       problems.push({ name: element.name, count: 0, reason: "error", detail: match.detail });
@@ -410,22 +415,23 @@ async function resolveElementBounds(
   scope: SnapshotScope,
   element: ScreenElementSelectorSpec,
   inDialog: boolean,
+  frame: SnapshotViewportOption,
 ): Promise<ElementMatch> {
   try {
     const hasTestId = element.testid !== undefined && element.testid.length > 0;
     const firstInDomOrder = element.testid !== undefined && isDynamicTestId(element.testid);
     const dataElement = scope.locator(toDataElementSelector(element.name));
     if (!hasTestId && (await dataElement.count()) > 0) {
-      return matchRects(await visibleRects(dataElement));
+      return matchRects(await visibleRects(dataElement, frame));
     }
     for (const locator of buildCandidateLocators(scope, element)) {
-      const match = matchRects(await visibleRects(locator), firstInDomOrder);
+      const match = matchRects(await visibleRects(locator, frame), firstInDomOrder);
       if (match.kind !== "missing") return match;
     }
     // constraint: locator はダイアログの子孫だけを探すので、ダイアログの根に付いた要素 ID（例: ダイアログ本体）は、根の要素自身と照らす
     if (inDialog && hasTestId && !firstInDomOrder) {
       return matchRects(
-        await visibleRects(scope.locator(`xpath=self::*[@data-testid="${element.testid}"]`)),
+        await visibleRects(scope.locator(`xpath=self::*[@data-testid="${element.testid}"]`), frame),
       );
     }
     return { kind: "missing" };
@@ -441,7 +447,14 @@ function matchRects(rects: readonly SnapshotRect[], firstInDomOrder = false): El
   return { kind: "found", rect: first };
 }
 
-async function visibleRects(locator: SnapshotLocator): Promise<SnapshotRect[]> {
+/**
+ * 見えている要素の矩形を、撮る画像の範囲に切り詰めて返す。
+ * 画像の外にある要素と、幅か高さが 1px 以下の要素（読み上げ専用の要素など）は、見えていない要素として扱う。
+ */
+async function visibleRects(
+  locator: SnapshotLocator,
+  frame: SnapshotViewportOption,
+): Promise<SnapshotRect[]> {
   const rects: SnapshotRect[] = [];
   const count = await locator.count();
   for (let index = 0; index < count; index += 1) {
@@ -449,10 +462,12 @@ async function visibleRects(locator: SnapshotLocator): Promise<SnapshotRect[]> {
     if (!(await item.isVisible())) continue;
     const box = await item.boundingBox();
     if (box === null) continue;
-    const width = Math.round(box.width);
-    const height = Math.round(box.height);
-    if (width <= 0 || height <= 0) continue;
-    rects.push([Math.round(box.x), Math.round(box.y), width, height]);
+    const left = Math.max(0, Math.round(box.x));
+    const top = Math.max(0, Math.round(box.y));
+    const width = Math.min(frame.width, Math.round(box.x + box.width)) - left;
+    const height = Math.min(frame.height, Math.round(box.y + box.height)) - top;
+    if (width <= 1 || height <= 1) continue;
+    rects.push([left, top, width, height]);
   }
   return rects;
 }

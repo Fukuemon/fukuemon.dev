@@ -61,6 +61,7 @@ flowchart LR
   - `caption.ts` は、カタログの `packages/ui/e2e/fixtures/caption.ts` と同じ写しで、直したときは両方を直す。
 - `screens/` は、スキル write-screen-spec の `assets/adapters/playwright/` の写しである。
   - 写したときに、ダイアログの根の要素に付いた要素 ID を、根の要素自身と照らす処理を足した。
+  - 写したときに、要素の矩形を撮る画像の範囲に切り詰め、画像の外の要素と幅か高さが 1px 以下の要素を見えない要素として扱う処理を足した。
 - lint の規則に渡す値と、Oxlint の設定のファイルの名前の制約は、[E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
 
 ## Open Questions
