@@ -22,7 +22,7 @@
 
 ## 見直す条件
 
-- WebMCP がブラウザに出荷されたときは、polyfill と relay を配るかを決め直す。
+- WebMCP がブラウザに出荷されたときは、origin trial のトークンを入れない判断と登録のコードを確認し直す。
 - MCP-B の polyfill か relay が使えなくなったときは、WebMCP の無いブラウザから呼ぶ手段を決め直す。
 
 ## 関連
