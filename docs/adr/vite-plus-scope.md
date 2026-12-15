@@ -15,7 +15,6 @@
 
 ## 捨てた案とトレードオフ
 
-- **不採用案:** Turborepo は、Node.js と package manager の管理と同梱のツールが得られないので採らず、キャッシュの誤ヒットが分かったときの移り先として残す。
 - **不採用案:** lint、format、test を Vite+ の同梱のツールに寄せる案は、Oxlint と Oxfmt の設定を `vite.config.ts` に移し、lefthook と CI も変えることになる。
 - **不採用案:** CI で `setup-vp` を使ってキャッシュを持ち越す案は、`setup-vp` が Node.js を入れて mise と重なり、持ち越しの手順が experimental なので採らない。
 - **受け入れた制約:** `vp` がない環境では、`apps/web` の `pnpm run build` が動かない。

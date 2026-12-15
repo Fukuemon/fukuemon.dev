@@ -14,7 +14,6 @@
 ## 捨てた案とトレードオフ
 
 - **不採用案:** Cloudflare Pages は、ハンドラを足すときに Pages Functions という別の仕組みを経ることになるので採らない。
-- **受け入れた制約:** Workers の custom domain は Worker があることを前提にするので、初回は Wrangler の deploy を Terraform の apply より先に行う。
 
 ## 見直す条件
 
