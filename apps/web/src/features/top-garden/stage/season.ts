@@ -2,9 +2,9 @@
 // 文字列にして運ぶので、関数の外の名前を参照しない。
 // 場面と island は関数を呼び直さず、`html` の `data-season` と `data-time` を読む。
 
-import type { PickValue } from "../../../components/site-settings/settings";
+import type { PickValue } from "../../../shared/site-settings/settings";
 
-/** 季節。値の一覧は、表示の設定（`components/site-settings/settings.ts`）が持つ */
+/** 季節。値の一覧は、表示の設定（`shared/site-settings/settings.ts`）が持つ */
 export type Season = Exclude<PickValue<"season">, "auto">;
 /** 時間帯。値の一覧は、表示の設定が持つ */
 export type TimeOfDay = Exclude<PickValue<"time">, "auto">;

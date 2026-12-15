@@ -1,8 +1,14 @@
+/** オンとオフで切り替える設定の名前の一覧 */
+export const SETTING_NAMES = ["motion", "garden"] as const;
+
 /** オンとオフで切り替える設定の名前。`html` の `data-<名前>` と、`localStorage` の `fd-<名前>` に書く */
-export type SettingName = "motion" | "garden";
+export type SettingName = (typeof SETTING_NAMES)[number];
+
+/** 値を 1 つ選ぶ設定の名前の一覧 */
+export const PICK_NAMES = ["season", "time"] as const;
 
 /** 値を 1 つ選ぶ設定の名前。`html` の `data-<名前>-setting` と、`localStorage` の `fd-<名前>` に書く */
-export type PickName = "season" | "time";
+export type PickName = (typeof PICK_NAMES)[number];
 
 /** 選ぶ設定ごとの、選べる値と画面の名前。並びは画面の帯の順である */
 export const PICK_CHOICES = {

@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import { signSvg } from "../../../components/sign/sign";
+import { signSvg } from "../../../shared/sign/sign";
 import { inkSvg } from "./ink-svg";
 
 const ID = "virtual:ink-gate";
 const RESOLVED = `\0${ID}`;
-const SIGN_PATH = new URL("../../../components/sign/sign.svg", import.meta.url);
+const SIGN_PATH = new URL("../../../shared/sign/sign.svg", import.meta.url);
 
 /** イントロの墨の絵と署名の SVG を、`.ink-gate` に挿入する HTML の文字列にする */
 export function inkGateFragment(sign: string = readFileSync(SIGN_PATH, "utf8")): string {

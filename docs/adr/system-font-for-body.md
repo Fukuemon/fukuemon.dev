@@ -29,6 +29,6 @@
 - [fukuemon.dev PRD](../PRD.md)
 - [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md)
 - [packages/ui/src/tokens/fonts.css](../../packages/ui/src/tokens/fonts.css)
-- [apps/web/src/lib/subset-fonts.ts](../../apps/web/src/lib/subset-fonts.ts)
+- [apps/web/src/shared/fonts/subset-fonts.ts](../../apps/web/src/shared/fonts/subset-fonts.ts)
 - [cross-origin-isolation-scope](cross-origin-isolation-scope.md)
 - 出典: [DADS のタイポグラフィ](https://design.digital.go.jp/dads/foundations/typography/)

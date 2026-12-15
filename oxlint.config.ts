@@ -15,7 +15,7 @@ type Restriction = {
 
 type SubdirRestriction = { name: string; patterns: Restriction[] };
 
-const RULE_1 = "コンテンツの参照は lib/content/ の公開関数を通す (context/codebase.md 規約 1)";
+const RULE_1 = "コンテンツの参照は data/ の公開関数を通す (context/codebase.md 規約 1)";
 const RULE_3 =
   "island は Astro を import しない。素の props だけを受ける (context/codebase.md 規約 3)";
 
@@ -24,11 +24,11 @@ const noAstroInIsland: Restriction[] = [{ name: "astro", message: RULE_3 }];
 const noAstroFileInIsland: Restriction[] = [
   { group: ["*.astro", "**/*.astro", "astro:*", "astro:*/**", "astro/**"], message: RULE_3 },
 ];
-const DATA_RULE = "data はどこも参照しない (context/codebase.md 規約 5)";
 const noPagesLayouts: Restriction[] = [
   {
     group: ["**/pages/**", "~/pages/**", "**/layouts/**", "~/layouts/**"],
-    message: "features / components は pages / layouts を参照しない (context/codebase.md 規約 5)",
+    message:
+      "features と data / domain / shared は pages / layouts を参照しない (context/codebase.md 規約 5)",
   },
 ];
 
@@ -135,7 +135,7 @@ function featureOverrides(): OxlintOverride[] {
     const otherFeatures: Restriction[] = others.map((other) => ({
       regex: `^(~/features/|(\\.\\./)+(features/)?)${escapeRegex(other)}(/|$)`,
       message:
-        "feature どうしは参照しない。2 つ以上の feature が使うものは components/ へ移す (context/codebase.md 規約 5)",
+        "feature どうしは参照しない。2 つ以上の feature が使うものは shared/ へ移す (context/codebase.md 規約 5)",
     }));
     const dir = `${FEATURES_DIR}/${feature}`;
     const base = [...noPagesLayouts, ...otherFeatures];
@@ -165,11 +165,10 @@ function featureOverrides(): OxlintOverride[] {
   });
 }
 
-const noFeaturesFromComponents: Restriction[] = [
+const noFeaturesFromLayers: Restriction[] = [
   {
     group: ["**/features/**", "~/features/**"],
-    message:
-      "components はセクションをまたぐ素の部品。features を参照しない (context/codebase.md 規約 5)",
+    message: "data、domain、shared は features を参照しない (context/codebase.md 規約 5)",
   },
 ];
 
@@ -209,12 +208,7 @@ function fvsaRules(compositionRoot: string[]): OxlintOverride["rules"] {
 }
 
 // limit: fvsa の層へ組み直していないディレクトリを検査から外し、top-garden は #510 で 5 機能（ink-gate・garden-scene・garden-stage・profile・site-settings）へ解体する。直す条件: 組み直したタスクで行を消し、#510 完了時に topGardenSubdirs も撤去する
-const FVSA_PENDING = [
-  "apps/web/src/components",
-  "apps/web/src/lib",
-  "apps/web/src/features/top-garden",
-  "apps/playground/src/code",
-];
+const FVSA_PENDING = ["apps/web/src/features/top-garden", "apps/playground/src/code"];
 const ARTICLE_SOURCES = "apps/web/src/content";
 
 // jsx-a11y の規則は、既定では警告で、lint を失敗させない。全てエラーにする (context/conventions.md の Check Exclusions)
@@ -291,40 +285,18 @@ export default defineConfig({
       ]),
     },
     {
-      files: ["apps/web/src/lib/**"],
-      rules: restrict(
-        [],
-        [
-          {
-            group: ["**/features/**", "~/features/**", "**/components/**", "~/components/**"],
-            message:
-              "lib は features / components を知らない。必要なら引数で受ける (context/codebase.md 規約 5)",
-          },
-          {
-            group: ["**/data", "**/data/**", "~/data", "~/data/**"],
-            message:
-              "lib は data を参照しない。packages/ だけを参照する (context/codebase.md 規約 5)",
-          },
-        ],
-      ),
+      files: ["apps/web/src/data/**"],
+      rules: restrict([], [...noFeaturesFromLayers, ...noPagesLayouts]),
     },
     {
-      files: ["apps/web/src/components/**"],
-      rules: restrict(noAstroContent, [...noFeaturesFromComponents, ...noPagesLayouts]),
+      files: ["apps/web/src/domain/**", "apps/web/src/shared/**"],
+      rules: restrict(noAstroContent, [...noFeaturesFromLayers, ...noPagesLayouts]),
     },
     {
-      files: islandFiles("apps/web/src/components"),
+      files: islandFiles("apps/web/src/shared"),
       rules: restrict(
         [...noAstroContent, ...noAstroInIsland],
-        [...noAstroFileInIsland, ...noFeaturesFromComponents, ...noPagesLayouts],
-      ),
-    },
-    {
-      files: ["apps/web/src/data/**"],
-      // data/ の同じディレクトリのファイルの相対の import だけを通す
-      rules: restrict(
-        [{ name: "astro:content", message: DATA_RULE }],
-        [{ group: ["*", "!./*"], message: DATA_RULE }],
+        [...noAstroFileInIsland, ...noFeaturesFromLayers, ...noPagesLayouts],
       ),
     },
     // feature のディレクトリの外にある features/ の直下のファイルにも、規約 1、3、5 を当てる

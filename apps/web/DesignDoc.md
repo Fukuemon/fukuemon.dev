@@ -39,7 +39,8 @@ verified_commit: unverified
 ### ディレクトリ
 
 `src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-この構成への組み直しは未実装であり、現在のコードは `components/` と `lib/` にもある。
+`ink-gate`、`garden-scene`、`garden-stage`、`profile` の 4 つの機能への組み直しは未実装であり、現在のコードは `features/top-garden/` にある。  
+`domain/` に置く庭の座標・イントロの時刻・季節と時間帯の判定、および `shared/lib/` に置く乱数も未実装であり、現在のコードは `features/top-garden/` にある。
 
 ```text
 apps/web/src/
@@ -81,7 +82,7 @@ rehype のプラグインのうち、次の 2 つは Expressive Code より前�
 
 ビルドは、記事に埋め込む実行環境のプロジェクトの JSON を `/playground-projects/<contentId>/<埋め込みの名前>.json` に出力する。  
 コードの実行環境を埋め込むページの URL を出力の HTML から集め、cross-origin isolation のヘッダを返す規則を、出力の `_headers` に足す。  
-規則を作る関数は `src/lib/playground/isolation-headers.ts` にある。
+規則を作る関数は `src/features/playground-catalog/isolation-headers.ts` にある。
 
 ### サイトのヘッダー
 
@@ -186,12 +187,4 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 ## Open Questions
 
-- 未実装: [ディレクトリ](#ディレクトリ) の層への組み直し（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）
-
-組み直しのタスクでは、次のファイルを以下の単位に分割する。  
-行数は現在のファイルのものである。  
-トップの庭の配下にあるファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。
-
-| ファイル                  | 行数 | タスク                                                      | 分ける単位                                                        |
-| ------------------------- | ---- | ----------------------------------------------------------- | ----------------------------------------------------------------- |
-| `src/lib/subset-fonts.ts` | 353  | [#483](https://github.com/Fukuemon/fukuemon.dev/issues/483) | フォントの規則の解析、HTML で使う文字の走査、サブセットの書き出し |
+- 未実装: [ディレクトリ](#ディレクトリ) のうち、トップの庭を 4 つの機能へ組み直すこと（[#510](https://github.com/Fukuemon/fukuemon.dev/issues/510)）。分割するファイルは、[トップの庭の Design Doc](src/features/top-garden/DesignDoc.md#open-questions) にある。

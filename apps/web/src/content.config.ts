@@ -1,7 +1,7 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { articleSchema, seriesSchema } from "@fukuemon/content-model";
-import { ARTICLES_DIR, articlesLoader } from "./lib/content/articles-loader";
+import { ARTICLES_DIR, articlesLoader } from "./data/articles-loader";
 
 // データソースを差し替える点。schema は Content Model が持つ
 export const collections = {

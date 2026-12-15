@@ -9,7 +9,7 @@ governs:
   - apps/playground/src/
   - packages/
   - oxlint.config.ts
-verified_commit: 35949378
+verified_commit: 3179802f
 ---
 
 # コードベースの境界と依存規約
@@ -32,20 +32,21 @@ Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` �
 
 - packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../../packages/content-model/adr/astro-independence.md)
 
-- 規約 1: `apps/web/src/` の `pages/`、`features/`、`components/`、`layouts/` は `astro:content` を直接 import しない。
-  - コンテンツは `apps/web/src/lib/content/` が export する関数を通して参照し、Oxlint が検査する。
+- 規約 1: `apps/web/src/` で `astro:content` を import するのは、`content.config.ts` と `data/` だけにする。
+  - `pages/`、`layouts/`、`features/` は、コンテンツを `apps/web/src/data/articles.ts` が export する関数を通して参照する。Oxlint が検査する。`domain/` と `shared/` は、要る値を引数で受ける。
 - 規約 2: `@fukuemon/content-model` は Astro に依存しない。
   - `astro` と `astro:content` を依存に入れず、取得済みエントリを引数で受ける。依存宣言と knip が検査する。
-- 規約 3: island（`apps/web/src/{features,components}/**/*.{tsx,jsx}`）は `astro`、`astro:content`、`.astro` を参照しない。
+- 規約 3: island（`apps/web/src/{features,shared}/**/*.{tsx,jsx}`）は `astro`、`astro:content`、`.astro` を参照しない。
   - 必要な値は props で受ける。Oxlint が `paths` と `patterns` で禁止する。
 - 規約 4: `packages/` は `apps/` を参照しない。Oxlint が検査する。
 - 規約 5: `apps/web/src/` の層をまたぐ参照を 1 方向にする。
-  - `pages/` は `layouts/`・`features/`・`components/`・`lib/` を、`layouts/` は `features/`・`components/`・`lib/` を参照してよい。
-  - `features/` は `components/`・`lib/`・自 feature 内を、`components/` は `lib/` を参照してよい。
-  - `pages/`・`layouts/`・`features/`・`components/` は `data/` を参照してよく、`data/` は同ディレクトリの `./` 相対 import 以外をすべて Oxlint で禁止する。
-  - `lib/` は `packages/` だけを参照し、`data/` への参照を禁止する。`lib/` から `pages/`・`layouts/` への参照は Oxlint では止めない。
-  - `lib/` が `features/` のものを使うときは引数で受ける。パスを文字列で持つと、ディレクトリ移動時に typecheck も lint も追従しない。
-  - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。2 つ以上の feature が使うコンポーネントは `components/` へ移す。
+  - 層と参照してよい向きは [層と置き場](fvsa.md#layers) にあり、`fvsa/layer-dependencies` が検査する。
+    `features/` は `data/`・`domain/`・`shared/` を、`data/` は `domain/`・`shared/` を、`domain/` は `shared/lib/` を、`shared/` は `shared/` だけを参照してよい。
+  - 組み立ての場所の `pages/` は `layouts/`・`features/`・`data/`・`domain/`・`shared/` を、`layouts/` は `features/`・`data/`・`domain/`・`shared/` を参照してよい。
+  - `no-restricted-imports` でも、`features/`・`data/`・`domain/`・`shared/` から `pages/`・`layouts/` への参照を止める。
+    `data/`・`domain/`・`shared/` から `features/` への参照も止める。
+  - `shared/` と `domain/` が機能のものを使うときは引数で受ける。パスを文字列で持つと、ディレクトリ移動時に typecheck も lint も追従しない。
+  - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。2 つ以上の feature が使うものは、`data/`、`domain/`、`shared/` のどれかへ移す。
 
 tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除き、package ごとに許可する依存先は次のとおり。
 
@@ -84,7 +85,7 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - クライアント側の状態は訪問者のブラウザにだけ置く。プレイグラウンドのファイルは IndexedDB に保存する（形は [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#保存) にある）。
 - サイトの表示設定は `localStorage` の `fd-motion`、`fd-garden`、`fd-season`、`fd-time` に記録する（仕様は [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md#表示の設定) にある）。
   - 読むのは全ページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に反映する。画面とトップの場面は `html` の属性を読む。
-  - 書くのは `apps/web/src/features/top-garden/SiteSettingsPopover.astro` だけにする。型と読み書き関数は `apps/web/src/components/site-settings/settings.ts` に置く。例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
+  - 書くのは `apps/web/src/features/site-settings/SiteSettingsPopover.astro` だけにする。型と読み書き関数は `apps/web/src/shared/site-settings/settings.ts` に置く。例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
 - トップ（`/`）の初回訪問判定は `localStorage` の `fd-top-seen` に記録し、`head` の inline script だけが読み書きする。場面は `html` の class `intro` を読む。
   - 例外は `scripts/measure-top-lighthouse.mjs` と `apps/web/e2e/tests/widgets/actions/` だけ。意味と属性は `apps/web/src/features/top-garden/stage/`（`visit.ts`、`stage.ts`）にある。
 - 訪問済みの表示は CSS の `:visited` に任せ、一覧の分類の絞り込みは URL パラメータで表す（[設計不変量 8](../../docs/design/DesignDoc.md#設計不変量)）。

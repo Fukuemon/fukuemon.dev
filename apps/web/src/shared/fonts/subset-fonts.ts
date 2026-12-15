@@ -3,8 +3,18 @@ import { readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
-import { parse, type DefaultTreeAdapterMap } from "parse5";
 import subsetFont from "subset-font";
+import {
+  escapeRegExp,
+  type Face,
+  FONT_URL,
+  type FontRules,
+  inRange,
+  parseFaces,
+  parseFontRules,
+  woff2Of,
+} from "./font-rules";
+import { styleTexts, usedChars } from "./used-chars";
 
 /**
  * 和文の書体の分割を、その書体を当てる要素の字だけに作り直し、使う字の無い分割の @font-face を CSS から削除する。
@@ -127,87 +137,8 @@ function removeFaces(css: string, urls: ReadonlySet<string>, removed: Set<string
   });
 }
 
-/** url() の中身。引用符で囲んでも囲まなくてもよい */
-const FONT_URL = /url\(["']?([^)"']+)["']?\)/g;
-
-const woff2Of = (body: string): string | undefined =>
-  [...body.matchAll(FONT_URL)].map((m) => m[1]!).find((u) => u.endsWith(".woff2"));
-
-interface Face {
-  url: string;
-  ranges: [number, number][];
-}
-
 /** Vite の付けた hash を含む woff2 の名前の末尾 */
 const HASHED = /\.[\w-]{8}\.woff2$/;
-
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** CSS の @font-face から、指定の書体の woff2 と unicode-range を取り出す */
-export function parseFaces(css: string, family: string): Face[] {
-  const out: Face[] = [];
-  const named = new RegExp(`font-family:\\s*["']?${escapeRegExp(family)}["']?\\s*;`, "i");
-  for (const [, body] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
-    if (!named.test(body)) continue;
-    const url = woff2Of(body);
-    const range = /unicode-range:([^;}]*)/.exec(body)?.[1];
-    if (url === undefined || range === undefined) continue;
-    out.push({ url, ranges: parseRanges(range) });
-  }
-  return out;
-}
-
-/** unicode-range を、字の範囲に直す。`U+1F??` のワイルドカードは、`?` を下端で 0、上端で F にして読む */
-export function parseRanges(range: string): [number, number][] {
-  return range.split(",").map((r) => {
-    const [lo, hi] = r.trim().replace(/^U\+/i, "").split("-");
-    const parsed: [number, number] = [
-      parseInt(lo.replaceAll("?", "0"), 16),
-      parseInt(hi ?? lo.replaceAll("?", "F"), 16),
-    ];
-    if (parsed.some(Number.isNaN)) throw new Error(`unicode-range を読めない: ${r.trim()}`);
-    return parsed;
-  });
-}
-
-const inRange = (cp: number, ranges: [number, number][]): boolean =>
-  ranges.some(([lo, hi]) => cp >= lo && cp <= hi);
-
-interface FontRules {
-  /** 書体を当てるクラスの名前 */
-  classes: Set<string>;
-  /** クラス 1 つでは表せず、要素を特定できないセレクタ */
-  unresolved: string[];
-}
-
-/**
- * CSS の規則から、書体を持つ規則のセレクタを集める。
- * font-family の先頭に書体を書いたクラスのセレクタだけを、クラスとして読む。
- * 変数やショートハンドで書体を参照する規則は、要素を特定できないものとして返す
- */
-export function parseFontRules(css: string, family: string): FontRules {
-  const classes = new Set<string>();
-  const unresolved: string[] = [];
-  const props = new Set<string>();
-  const mentions = new RegExp(escapeRegExp(family), "i");
-  const direct = new RegExp(`font-family:\\s*["']?${escapeRegExp(family)}`, "i");
-  for (const [, head, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const selectors = head.slice(head.lastIndexOf(";") + 1).trim();
-    if (selectors.startsWith("@") || !mentions.test(body)) continue;
-    for (const [, prop, value] of body.matchAll(/(--[\w-]+)\s*:([^;]*)/g))
-      if (mentions.test(value)) props.add(prop);
-    if (!direct.test(body) && !mentions.test(body.replace(/--[\w-]+\s*:[^;]*;?/g, ""))) continue;
-    for (const selector of selectors.split(",").map((s) => s.trim())) {
-      const name = direct.test(body)
-        ? /^\.((?:\\.|[\w-])+)(?:::?[\w-]+)?$/.exec(selector)?.[1]
-        : undefined;
-      if (name === undefined) unresolved.push(selector);
-      else classes.add(name.replace(/\\(.)/g, "$1"));
-    }
-  }
-  for (const prop of props) if (css.includes(`var(${prop}`)) unresolved.push(`var(${prop})`);
-  return { classes, unresolved };
-}
 
 /** .css と、HTML に埋め込まれた style の規則から、書体を持つ規則を集める */
 async function collectFontRules(files: string[], family: string): Promise<FontRules> {
@@ -218,99 +149,6 @@ async function collectFontRules(files: string[], family: string): Promise<FontRu
     if (f.endsWith(".html")) for (const t of styleTexts(await readFile(f, "utf8"))) texts.add(t);
   }
   return parseFontRules([...texts].join("\n"), family);
-}
-
-type HtmlNode = DefaultTreeAdapterMap["node"];
-
-/** 子の要素と、template の中身を返す */
-const childrenOf = (node: HtmlNode): HtmlNode[] => [
-  ...("childNodes" in node ? node.childNodes : []),
-  ...("content" in node ? node.content.childNodes : []),
-];
-
-/** HTML の style 要素の中身を返す */
-export function styleTexts(html: string): string[] {
-  const out: string[] = [];
-  const walk = (node: HtmlNode): void => {
-    if ("tagName" in node && node.tagName === "style") {
-      for (const child of node.childNodes) if ("value" in child) out.push(child.value);
-    }
-    for (const child of childrenOf(node)) walk(child);
-  };
-  walk(parse(html));
-  return out;
-}
-
-/**
- * HTML の字を集める。クラスを持つ要素の子孫は font-family を継ぐので、子孫の字も集める。
- * every が true のときは、全ての要素の字を集める。
- * script の字は、JS と同じく U+2000 から上だけを集める。
- * 描く文言を持つ island の script は、見出しの字を描くことがある
- */
-export function htmlChars(
-  html: string,
-  { classes, family, every = false }: { classes: Set<string>; family: string; every?: boolean },
-): Set<string> {
-  const out = new Set<string>();
-  const add = (text: string | undefined, min = 0) => {
-    for (const c of text ?? "") if (c.codePointAt(0)! >= min) out.add(c);
-  };
-  const walk = (node: HtmlNode, applied: boolean): void => {
-    if ("tagName" in node) {
-      const attr = (name: string) => node.attrs.find((a) => a.name === name)?.value;
-      if (node.tagName === "script") {
-        for (const child of node.childNodes) if ("value" in child) add(child.value, 0x2000);
-        return;
-      }
-      if (node.tagName === "style") return;
-      const here =
-        applied ||
-        attr("style")?.includes(family) === true ||
-        (attr("class")
-          ?.split(/\s+/)
-          .some((c) => classes.has(c)) ??
-          false);
-      if (here) for (const name of ["placeholder", "value", "alt"]) add(attr(name));
-      for (const child of childrenOf(node)) walk(child, here);
-    } else if ("value" in node) {
-      if (applied) add(node.value);
-    } else {
-      for (const child of childrenOf(node)) walk(child, applied);
-    }
-  };
-  walk(parse(html), every);
-  return out;
-}
-
-/** CSS の content に書いた文字列の字を集める。擬似要素が描く字は、書体を当てる要素のものと区別できない */
-const cssContentChars = (css: string): string =>
-  [...css.matchAll(/content:\s*"([^"]*)"/g)].map((m) => m[1]).join("");
-
-/**
- * 字を集める。HTML は、書体を当てる要素の字だけを集める。
- * 要素を特定できないセレクタがあるときは、全ての要素の字を集める。
- * JS の字は U+2000 から上だけを集める。
- * JS は island が描く文言を持つが、ライブラリの欧文の表まで拾うと Latin の分割が減らない
- */
-async function usedChars(
-  files: string[],
-  css: string[],
-  rules: FontRules,
-  family: string,
-): Promise<Set<string>> {
-  const used = new Set<string>();
-  const every = rules.unresolved.length > 0;
-  for (const f of css) for (const c of cssContentChars(await readFile(f, "utf8"))) used.add(c);
-  for (const f of files) {
-    if (f.endsWith(".html")) {
-      const html = await readFile(f, "utf8");
-      for (const c of htmlChars(html, { classes: rules.classes, family, every })) used.add(c);
-      for (const style of styleTexts(html)) for (const c of cssContentChars(style)) used.add(c);
-    } else if (f.endsWith(".js")) {
-      for (const c of await readFile(f, "utf8")) if (c.codePointAt(0)! >= 0x2000) used.add(c);
-    }
-  }
-  return used;
 }
 
 /** CSS から取り出した URL を、root の中のパスにする。外を指すときはビルドを止める */

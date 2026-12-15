@@ -1,8 +1,7 @@
 import { getCollection, getEntry, render } from "astro:content";
-import { assertContentGraph } from "./article-graph";
-import { listArticles, planSeriesPages, type SeriesSource } from "./article-list";
-import { type ArticleSeries, isPublic, planArticlePages } from "./article-pages";
-import { planProjectPages } from "../playground/project-pages";
+import { assertContentGraph } from "../domain/article-graph";
+import { listArticles, planSeriesPages, type SeriesSource } from "../domain/article-list";
+import { type ArticleSeries, isPublic, planArticlePages } from "../domain/article-pages";
 
 /** 記事のページが描く値。Astro のエントリの形をページに出さない (packages/content-model/adr/astro-independence.md) */
 export type ArticlePageProps = {
@@ -71,13 +70,11 @@ export async function getSeriesPaths() {
   }));
 }
 
-/** プロジェクトの JSON のページの `getStaticPaths` が返す、ページを書き出す記事が埋め込むプロジェクト (docs/adr/playground-projects-as-json.md) */
-export async function getPlaygroundProjectPaths() {
+/** ページを書き出す記事の id、原稿のパス、contentId、本文を返す */
+export async function getPublicArticleBodies() {
   const { articles } = await loadArticlesAndSeries();
   const dev = import.meta.env.DEV;
-  return planProjectPages(
-    articles
-      .filter((a) => isPublic(a.data, dev))
-      .map((a) => ({ id: a.id, filePath: a.filePath, contentId: a.data.contentId, body: a.body })),
-  );
+  return articles
+    .filter((a) => isPublic(a.data, dev))
+    .map((a) => ({ id: a.id, filePath: a.filePath, contentId: a.data.contentId, body: a.body }));
 }

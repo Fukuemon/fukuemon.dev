@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import fontCss from "@fontsource/zen-old-mincho/600.css?raw";
 import tokensCss from "@fukuemon/ui/tokens.gen.css?raw";
-import inkSvg from "../../components/ink-background/ink-background.svg?raw";
+import inkSvg from "../../shared/ink-background/ink-background.svg?raw";
 import { ogText, parseFontSlices, renderOgImage, resolveColors, slicesFor } from "./og-image";
 
 const fontDir = dirname(

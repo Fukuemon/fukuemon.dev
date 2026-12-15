@@ -4,7 +4,7 @@
 // フッターの外に置く。トップの庭がフッターに掛ける霞の色を、面に引き継がないためである。
 import { Switch } from "@fukuemon/ui";
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
-import { PICK_CHOICES, SITE_SETTINGS_ID } from "../../components/site-settings/settings";
+import { PICK_CHOICES, SITE_SETTINGS_ID } from "../../shared/site-settings/settings";
 
 // 季節と時間帯の帯は、トップの庭の中の移動のボタンと同じく band のボタングループにする。枠線、ステッチ、押したボタンの反転は band が描く。
 // 5 つを同じ幅（flex-1）で並べ、幅 320px で面にスクロールバーが出ても 1 行に収める
@@ -91,7 +91,9 @@ const picks = [
 </style>
 
 <script>
-  import { changeSetting, INTRO_PARAM, pickChangeOf, type PickName, type SettingName } from "../../components/site-settings/settings";
+  import { changeSetting, INTRO_PARAM, pickChangeOf } from "../../shared/site-settings/settings";
+  import { panelPlacement } from "./panel-placement";
+  import { canReplayIntro, isPicked, isSwitchOn, pickNameOf, settingNameOf, switchChangeOf } from "./panel-state";
 
   const root = document.documentElement;
   const panel = document.querySelector<HTMLElement>("[data-site-settings]");
@@ -102,16 +104,17 @@ const picks = [
   // 静的に描いた Switch と帯のボタンは、保存した値を知らずに出るので、面を開くたびと切り替えるたびに、html の属性へ合わせる。
   const sync = () => {
     for (const g of groups) {
-      const picked = root.dataset[`${g.dataset.pick as PickName}Setting`] ?? "auto";
+      const name = pickNameOf(g.dataset.pick);
+      if (name === undefined) continue;
       for (const b of g.querySelectorAll<HTMLButtonElement>("[data-value]")) {
-        b.setAttribute("aria-pressed", String(b.dataset.value === picked));
+        b.setAttribute("aria-pressed", String(isPicked(root.dataset, name, b.dataset.value)));
       }
     }
     for (const b of switches) {
-      b.setAttribute("aria-checked", String(root.dataset[b.dataset.setting as SettingName] !== "off"));
+      const name = settingNameOf(b.dataset.setting);
+      if (name !== undefined) b.setAttribute("aria-checked", String(isSwitchOn(root.dataset, name)));
     }
-    const ready = root.dataset.motion !== "off" && root.dataset.garden !== "off";
-    if (ready) introAgain?.removeAttribute("aria-disabled");
+    if (canReplayIntro(root.dataset)) introAgain?.removeAttribute("aria-disabled");
     else introAgain?.setAttribute("aria-disabled", "true");
   };
 
@@ -119,17 +122,12 @@ const picks = [
   // 面の位置は、スクロールの位置と歯車の位置に依るので、開くたびと画面の大きさが変わるたびに、歯車から決める。
   const place = () => {
     if (!panel || !opener) return;
-    const gap = 8;
-    const edge = 16;
-    const r = opener.getBoundingClientRect();
-    panel.style.bottom = `${innerHeight - r.top + gap}px`;
-    // 面の幅は w-80（20rem）で、狭い画面では左右に edge を残して縮める。左端が画面の外に出ないよう、右端の位置を抑える。
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const width = Math.min(20 * rem, innerWidth - 2 * edge);
-    const right = Math.min(Math.max(edge, innerWidth - r.right), innerWidth - edge - width);
-    panel.style.right = `${right}px`;
-    panel.style.maxInlineSize = `${innerWidth - 2 * edge}px`;
-    panel.style.maxBlockSize = `${r.top - gap - edge}px`;
+    const rem = parseFloat(getComputedStyle(root).fontSize);
+    const p = panelPlacement(opener.getBoundingClientRect(), { width: innerWidth, height: innerHeight }, rem);
+    panel.style.bottom = `${p.bottom}px`;
+    panel.style.right = `${p.right}px`;
+    panel.style.maxInlineSize = `${p.maxInlineSize}px`;
+    panel.style.maxBlockSize = `${p.maxBlockSize}px`;
   };
 
   panel?.addEventListener("beforetoggle", (e) => {
@@ -140,7 +138,8 @@ const picks = [
     if (panel?.matches(":popover-open")) place();
   });
   for (const g of groups) {
-    const name = g.dataset.pick as PickName;
+    const name = pickNameOf(g.dataset.pick);
+    if (name === undefined) continue;
     for (const b of g.querySelectorAll<HTMLButtonElement>("[data-value]")) {
       b.addEventListener("click", () => {
         const change = pickChangeOf(root, name, b.dataset.value);
@@ -151,9 +150,10 @@ const picks = [
     }
   }
   for (const b of switches) {
+    const name = settingNameOf(b.dataset.setting);
+    if (name === undefined) continue;
     b.addEventListener("click", () => {
-      const name = b.dataset.setting as SettingName;
-      changeSetting(root, () => localStorage, { name, on: root.dataset[name] === "off" });
+      changeSetting(root, () => localStorage, switchChangeOf(root.dataset, name));
       sync();
     });
   }

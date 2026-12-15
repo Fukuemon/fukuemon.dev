@@ -1,6 +1,6 @@
 import { seasonOf, timeOfDayOf, type Season, type SeasonTime, type TimeOfDay } from "./season";
 import { takeFirstVisit, type SeenStore } from "./visit";
-import { INTRO_PARAM, SETTINGS_CHANGE } from "../../../components/site-settings/settings";
+import { INTRO_PARAM, SETTINGS_CHANGE } from "../../../shared/site-settings/settings";
 
 interface StageRoot {
   readonly dataset: DOMStringMap;
@@ -38,7 +38,7 @@ interface StageFns {
  * 庭の表示の設定（`data-garden`）が `off` のときと、場面のバンドルが無いときは、庭を出さない。記録は、庭を出すかに関わらず書く。
  * 庭を出すときは class `stage-on` を付けて、場面のバンドルを読み込む。
  * 最初の訪問か、「イントロをもう一度見る」から開いたときは、アニメーションの設定（`data-motion`）が `off` でなければ class `intro` も付け、墨の絵と署名のファイルを読み込む。墨の絵と署名のファイルが無いときは、`intro` を付けない。
- * 設定の属性は、全てのページの `head` の inline script（`components/site-settings/settings.ts`）が先に書いている。
+ * 設定の属性は、全てのページの `head` の inline script（`shared/site-settings/settings.ts`）が先に書いている。
  * 場面のバンドルの読み込みに失敗したときと、6 秒の後に場面の準備（class `scene-ready`）ができていないときは、2 つの class を外し、ふつうのページに戻す。記録は戻さない。
  * 墨の絵と署名のファイルの読み込みの失敗が、class `intro` があるうちに届いたときと、6 秒の後に場面の準備ができていて墨の絵が届いていない（class `ink-ready` が無い）ときは、class `ink-failed` を付ける。場面のバンドルが、この class を読み、庭を止めて、ふつうのページに戻す。
  * 通信が応答を返さずに止まると、読み込みの失敗が届かないので、6 秒で打ち切る。

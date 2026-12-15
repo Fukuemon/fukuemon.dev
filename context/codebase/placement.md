@@ -8,7 +8,7 @@ governs:
   - apps/playground/src/
   - packages/
   - infra/
-verified_commit: 35949378
+verified_commit: 3179802f
 ---
 
 # 配置規則と URL 規約
@@ -24,10 +24,10 @@ verified_commit: 35949378
 - `pages/`: この URL が何か。画面が増えたら 1 ファイル増える。
 - `layouts/`: このページの外枠が何か。セクションが増えたときだけ増える。
 - `features/`: このセクションが何をする所か。セクションが増えたときだけ増える。
-- `components/`: セクションをまたぐ素のコンポーネントが何か。1 つの feature でしか使わなくなったら、その feature へ移す。最初から分類せず、目で追えなくなったら分ける。
-- `data/`: 書いている人の情報がどこにあるか。値だけを持ち分岐がないため、テストを置かず `vitest` の import も Oxlint が禁止する。
+- `shared/`: 2 つ以上の機能かレイアウトが使い、業務の知識を持たない部品と処理は何か。1 つの feature でしか使わなくなったら、その feature へ移す。ビルド後に出力を加工する Astro の integration（`fonts/subset-fonts.ts`）と rehype のプラグインも置く。
+- `data/`: 書いている人の情報と、記事とシリーズがどこから来るか。`astro:content` に触れるのは、`data/` と `content.config.ts` だけにする。
+- `domain/`: 記事の一覧、ページ、つながりをどう計算するか。I/O を持たない。
 - `content/`: 記事とシリーズの原稿がどこにあるか。原稿の書き方は [記事と .astro の規約](../conventions/articles.md#記事の本文) にある。
-- `lib/`: このデータがどこから来るか。ビルド後に出力を加工する Astro の integration（`subset-fonts.ts`）も置く。
 - `styles/`: サイト全体に掛かるスタイリングが何か。
 
 `features/` の中も同じ軸で分ける。
@@ -36,7 +36,7 @@ verified_commit: 35949378
 - hook は使うコンポーネントの隣か、同じ関心ごとのモジュールの隣に置く。
 - feature 内のディレクトリに他 feature と同じ名前を付けない。Oxlint は `../<他 feature 名>/` の import を feature 間参照として止める。
 - feature とディレクトリごとの re-export 用 `index.ts` を作らず、ファイルを直接 import する。package のエントリーポイント（`packages/*/src/index.ts`）は残す。
-- 表示設定の型と読み書き関数は `layouts/` と `features/top-garden/` の両方が読むため、`components/site-settings/settings.ts` に置く。トップ固有の設定 UI は `features/top-garden/` に置く。
+- 表示設定の型と読み書き関数は `layouts/` と 2 つ以上の機能が読むため、`shared/site-settings/settings.ts` に置く。トップの設定の面と歯車のボタンは `features/site-settings/` に置く。
 
 ### .astro の islands 規約
 

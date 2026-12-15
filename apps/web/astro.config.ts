@@ -4,18 +4,18 @@ import react from "@astrojs/react";
 import { unified } from "@astrojs/markdown-remark";
 import expressiveCode, { ExpressiveCodeTheme, pluginFramesTexts } from "astro-expressive-code";
 import { toVsCodeTheme } from "@fukuemon/ui/code-theme";
-import { rehypeJaLinebreak } from "./src/lib/rehype-ja-linebreak";
-import { rehypeMermaid } from "./src/lib/rehype-mermaid";
-import { playgroundIsolationHeaders } from "./src/lib/playground/isolation-headers";
-import { rehypePlayground } from "./src/lib/playground/rehype-playground";
-import { rehypeScrollBox } from "./src/lib/rehype-scroll-box";
+import { rehypeJaLinebreak } from "./src/shared/rehype/rehype-ja-linebreak";
+import { rehypeMermaid } from "./src/shared/rehype/rehype-mermaid";
+import { playgroundIsolationHeaders } from "./src/features/playground-catalog/isolation-headers";
+import { rehypePlayground } from "./src/features/playground-catalog/rehype-playground";
+import { rehypeScrollBox } from "./src/shared/rehype/rehype-scroll-box";
 
 // サイトの UI の文言は、ですます調の日本語にする (context/conventions.md)
 pluginFramesTexts.overrideTexts(undefined, {
   copyButtonTooltip: "クリップボードにコピーします",
   copyButtonCopied: "コピーしました",
 });
-import { subsetFonts } from "./src/lib/subset-fonts";
+import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/top-garden/ink/ink-gate-fragment";
 
 export default defineConfig({
