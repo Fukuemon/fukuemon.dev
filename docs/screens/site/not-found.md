@@ -1,13 +1,13 @@
 ---
 id: not-found
-title: ページが見つかりません
+title: 404 エラー画面
 kind: screen
 url: /404
 roles: [訪問者]
 viewports: [desktop, mobile]
 ---
 
-# not-found ページが見つかりません
+# not-found 404 エラー画面
 
 ## 概要
 

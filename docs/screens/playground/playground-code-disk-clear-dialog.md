@@ -1,12 +1,12 @@
 ---
 id: playground-code-disk-clear-dialog
-title: 持続ディスクを消す確認
+title: 持続ディスクを消す確認ダイアログ
 kind: dialog
 roles: [訪問者]
 viewports: [desktop, mobile]
 ---
 
-# playground-code-disk-clear-dialog 持続ディスクを消す確認
+# playground-code-disk-clear-dialog 持続ディスクを消す確認ダイアログ
 
 ## 概要
 

@@ -5,18 +5,20 @@ nav:
   - ビューアー: /screens/index.html
   - サイト:
       - トップの庭: site/top-garden.md
-      - 表示の設定ダイアログ: site/site-settings-dialog.md
       - プレイグラウンド一覧: site/playground-list.md
-      - ページが見つかりません: site/not-found.md
+      - 404 エラー画面: site/not-found.md
+      - ダイアログ:
+          - 表示の設定ダイアログ: site/site-settings-dialog.md
   - 記事:
       - 記事の一覧: articles/article-list.md
       - 記事の詳細: articles/article-detail.md
       - シリーズの詳細: articles/series-detail.md
   - プレイグラウンド:
       - コードの実行環境: playground/playground-code.md
-      - 初期の状態に戻す確認: playground/playground-code-reset-dialog.md
-      - DB を初期の状態に戻す確認: playground/playground-code-db-reset-dialog.md
-      - 持続ディスクを消す確認: playground/playground-code-disk-clear-dialog.md
-      - サンプルの切り替えの確認: playground/playground-code-sample-switch-dialog.md
-      - 移す先を選ぶダイアログ: playground/playground-code-file-move-dialog.md
+      - ダイアログ:
+          - 初期の状態に戻す確認ダイアログ: playground/playground-code-reset-dialog.md
+          - DB を初期の状態に戻す確認ダイアログ: playground/playground-code-db-reset-dialog.md
+          - 持続ディスクを消す確認ダイアログ: playground/playground-code-disk-clear-dialog.md
+          - サンプル切り替え確認ダイアログ: playground/playground-code-sample-switch-dialog.md
+          - ファイル移動先選択ダイアログ: playground/playground-code-file-move-dialog.md
   - "*"

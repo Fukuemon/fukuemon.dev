@@ -1,12 +1,12 @@
 ---
 id: playground-code-reset-dialog
-title: 初期の状態に戻す確認
+title: 初期の状態に戻す確認ダイアログ
 kind: dialog
 roles: [訪問者]
 viewports: [desktop, mobile]
 ---
 
-# playground-code-reset-dialog 初期の状態に戻す確認
+# playground-code-reset-dialog 初期の状態に戻す確認ダイアログ
 
 ## 概要
 

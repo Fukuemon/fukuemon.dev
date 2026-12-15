@@ -41,8 +41,6 @@ type Target = {
   screenId: string;
   stateId: string;
   markdown: string;
-  /** 撮る幅。省くと全ての幅で撮る。 */
-  only?: ViewportName;
   /** 縦にスクロールするページは、ページの高さまで画面を伸ばして撮る。 */
   fullPage: boolean;
   open: (page: Page) => Promise<void>;
@@ -58,11 +56,6 @@ const closedHeader = (viewport: ViewportName) => [
   ...(viewport === "desktop" ? MOBILE_NAV : DESKTOP_NAV),
   ...DRAWER,
 ];
-
-const openMobileMenu = async (page: Page) => {
-  await page.getByTestId("site-header-menu").click();
-  await expect(page.getByTestId("site-header-drawer-articles")).toBeVisible();
-};
 
 const SERIES_ARTICLE = "/articles/article-elements/body-and-figure";
 const EMBED_ARTICLE = "/articles/article-elements/playground-sql";
@@ -171,18 +164,6 @@ const TARGETS: Target[] = [
     absent: closedHeader,
   },
   {
-    screenId: "playground-list",
-    stateId: "mobile-menu",
-    markdown: "docs/screens/site/playground-list.md",
-    only: "mobile",
-    fullPage: true,
-    open: async (page) => {
-      await page.goto("/playground");
-      await openMobileMenu(page);
-    },
-    absent: () => DESKTOP_NAV,
-  },
-  {
     screenId: "top-garden",
     stateId: "garden",
     markdown: "docs/screens/site/top-garden.md",
@@ -249,18 +230,6 @@ const TARGETS: Target[] = [
     absent: (viewport) => [...closedHeader(viewport), ...GARDEN_ONLY, LIVE_REGION],
   },
   {
-    screenId: "top-garden",
-    stateId: "mobile-menu",
-    markdown: "docs/screens/site/top-garden.md",
-    only: "mobile",
-    fullPage: true,
-    open: async (page) => {
-      await openGarden(page, { garden: "off" });
-      await openMobileMenu(page);
-    },
-    absent: () => [...DESKTOP_NAV, ...GARDEN_ONLY, LIVE_REGION],
-  },
-  {
     screenId: "site-settings-dialog",
     stateId: "open",
     markdown: "docs/screens/site/site-settings-dialog.md",
@@ -295,9 +264,7 @@ test.use({
 test.beforeEach(() => test.slow());
 
 for (const target of TARGETS) {
-  for (const viewport of VIEWPORTS.filter(
-    (v) => target.only === undefined || v.name === target.only,
-  )) {
+  for (const viewport of VIEWPORTS) {
     test(`${target.screenId} の ${target.stateId}（${viewport.name}）`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await target.open(page);

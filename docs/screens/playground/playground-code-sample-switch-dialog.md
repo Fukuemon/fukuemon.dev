@@ -1,12 +1,12 @@
 ---
 id: playground-code-sample-switch-dialog
-title: サンプルの切り替えの確認
+title: サンプル切り替え確認ダイアログ
 kind: dialog
 roles: [訪問者]
 viewports: [desktop, mobile]
 ---
 
-# playground-code-sample-switch-dialog サンプルの切り替えの確認
+# playground-code-sample-switch-dialog サンプル切り替え確認ダイアログ
 
 ## 概要
 

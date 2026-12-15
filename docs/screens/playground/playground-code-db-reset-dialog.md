@@ -1,12 +1,12 @@
 ---
 id: playground-code-db-reset-dialog
-title: DB を初期の状態に戻す確認
+title: DB を初期の状態に戻す確認ダイアログ
 kind: dialog
 roles: [訪問者]
 viewports: [desktop, mobile]
 ---
 
-# playground-code-db-reset-dialog DB を初期の状態に戻す確認
+# playground-code-db-reset-dialog DB を初期の状態に戻す確認ダイアログ
 
 ## 概要
 
