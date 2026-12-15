@@ -80,14 +80,19 @@ node .claude/skills/write-screen-spec/scripts/generate-mocks.mjs --check
 
 ## CI
 
-GitHub Actions で次のワークフローを実行する。
+GitHub Actions で次の主なワークフローを実行する。
 
 - `Check`（`.github/workflows/check.yml`）: `pnpm run infra:check` と `pnpm run check` を実行する。
   - pull request では、`commitlint`、`check-weakened-verification`、`check-comment-openings` も実行する。
 - `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
   - `check:unit-adr-links` とドキュメントサイトのビルド確認も行う。
 - `E2E`（`.github/workflows/e2e.yml`）: pull request でサイトとカタログの E2E テストを実行する。
-- `issue-tree`（`.github/workflows/issue-tree.yml`）: 毎週月曜の定期実行と手動実行で、`check-issue-tree.mts --check-specs` を実行する。
+- `Spec residue check`（`.github/workflows/spec-residue.yml`）: `develop` への `push` 時と毎週月曜に実行する。
+  - `check-specs-residue.sh` で完了済み Issue に残った spec を点検する。
+- `issue-tree`（`.github/workflows/issue-tree.yml`）: 毎週月曜と手動実行で、`check-issue-tree.mts --check-specs` を実行する。
+  - Issue ツリー構造と spec 残存を総合点検する。
+- `Spec closeout`（`.github/workflows/spec-closeout.yml`）: 閉じた Issue に残った spec を削除する pull request を自動で作成する。
+- `Deploy` 系（`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`apply.yml`）: `develop` への反映と手動実行で各アプリの配信と基盤の apply を行う。
 
 ## Branches and Releases
 
