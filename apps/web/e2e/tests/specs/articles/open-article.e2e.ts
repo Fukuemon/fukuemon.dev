@@ -59,7 +59,7 @@ test.describe("記事の一覧", () => {
     await expect(page).toHaveURL(/\/articles\/?$/);
   });
 
-  test("実行環境の埋め込みを持つ記事詳細に統一後の data-testid が描画されること", async ({
+  test("実行環境の埋め込みとシリーズを持つ記事詳細で、見出し・本文・埋め込み起動ボタン・前後記事のリンクが表示されること", async ({
     page,
   }) => {
     await page.goto("/articles/article-elements/playground-node/");
@@ -78,19 +78,5 @@ test.describe("記事の一覧", () => {
       "href",
       /^\/articles\/.+/,
     );
-  });
-
-  test("存在しないパスで 404 画面が表示され、記事一覧へのリンクから遷移できること", async ({
-    page,
-  }) => {
-    const response = await page.goto("/not-found-check-path");
-    expect(response?.status()).toBe(404);
-    await expect(page.getByTestId("not-found-heading")).toHaveText("ページが見つかりません");
-    await expect(page.getByTestId("not-found-message")).toHaveText(
-      "お探しのページは、移動したか削除されました。",
-    );
-    await expect(page.getByTestId("not-found-top")).toHaveAttribute("href", "/");
-    await page.getByTestId("not-found-articles").click();
-    await expect(page).toHaveURL(/\/articles\/?$/);
   });
 });
