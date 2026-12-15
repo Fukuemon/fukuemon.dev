@@ -1,4 +1,29 @@
 # データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない
 
-データソースを差し替える場所は `src/content.config.ts` の loader だけにし、`pages/` と `components/` は `lib/content/` の公開関数だけを通して記事を読む。  
-描画のレイヤとデータソースを差し替えるときに直す場所が、1〜2 か所で済むためである。
+## 決定
+
+- データソースを差し替える場所は `src/content.config.ts` の loader の 1 か所にする。
+- ページやコンポーネントやレイアウトは `astro:content` を直接 import せず、`lib/content/` の公開関数を通して正規化されたデータを読む。
+
+## 理由（Why）
+
+- 記事の取得元をローカルの Markdown から別のデータソースへ差し替えるときに、変更範囲を loader と正規化の層だけに閉じ込められる。
+- ページやコンポーネントが Astro のコレクションの型に依存せず、描画の仕組みを変えやすくなる。
+- Oxlint の `no-restricted-imports` によって `astro:content` への直接の依存を機械的に止められる。
+
+## 捨てた案とトレードオフ
+
+- **不採用案:** ページやコンポーネントから `astro:content` の `getCollection` などを直接呼ぶ案は、データソースや描画の仕組みを替えるたびに全画面のコードを直すことになるので採らない。
+- **受け入れた制約:** ページで新しい属性が必要になるたびに、`lib/content/` の公開関数と正規化の型へ項目を足す手間が掛かる。
+
+## 見直す条件
+
+- Astro のデータ取得層を廃止して、サイト全体の構成を別のフレームワークへ全面的に移すとき。
+
+## 関連
+
+- [サイト（apps/web）](../DesignDoc.md)
+- [fukuemon.dev Design Doc](../../../docs/design/DesignDoc.md)
+- [コードベースの境界と依存規約](../../../context/codebase/boundaries.md)
+- [Content Model](../../../packages/content-model/DesignDoc.md)
+- [astro-independence](../../../packages/content-model/adr/astro-independence.md)
