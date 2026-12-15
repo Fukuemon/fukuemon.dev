@@ -32,7 +32,7 @@ const readForSave = async (runtime: NodeRuntime): Promise<SaveRead | undefined> 
  * 結果を使う読み込みは 1 本ずつにする。古い読み込みが後に終わって、古い中身で保存し直さないためである。上限で諦めた読み込みは止まらずに動くが、結果は捨てる。
  * 通知が続いても、最初の通知から SAVE_MAX_DELAY_MS のうちに保存する。
  */
-export const watchForSave = (
+const watchForSave = (
   state: SessionState,
   instance: Instance,
   runtime: NodeRuntime,

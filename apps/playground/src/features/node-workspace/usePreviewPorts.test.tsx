@@ -29,8 +29,12 @@ let ports: WritableStore<readonly OpenPort[]>;
 const settled = (result: RuntimeResult) =>
   Object.assign(Promise.resolve(result), { status: "fulfilled", value: result });
 
+const capture = (value: ReturnType<typeof usePreviewPorts>) => {
+  hook = value;
+};
+
 function Probe() {
-  hook = usePreviewPorts();
+  capture(usePreviewPorts());
   return null;
 }
 
