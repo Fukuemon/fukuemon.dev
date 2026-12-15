@@ -1,0 +1,46 @@
+import { Button } from "@fukuemon/ui";
+import type { ReactNode, Ref } from "react";
+
+import { SQL_HINT } from "./sql-hint";
+
+type SqlRunRowProps = {
+  running: boolean;
+  onRun: () => void;
+  runButtonRef: Ref<HTMLButtonElement> | undefined;
+  runLabel: string;
+  runVariant: "primary" | "secondary";
+  /** 読み上げの説明を置く要素の id。入力欄が、この id で説明を参照する。 */
+  hintId: string;
+  actions: ReactNode;
+};
+
+/** 実行のボタンの行。右端に actions を置き、入力欄のキーの操作の説明を読み上げだけに置く。 */
+export function SqlRunRow({
+  running,
+  onRun,
+  runButtonRef,
+  runLabel,
+  runVariant,
+  hintId,
+  actions,
+}: SqlRunRowProps) {
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-3">
+      <Button
+        data-testid="playground-code-sql-run"
+        isLoading={running}
+        onClick={onRun}
+        ref={runButtonRef}
+        size="XS"
+        variant={runVariant}
+      >
+        {runLabel}
+      </Button>
+      {/* 操作の説明は画面に常に出さず、入力欄のタブの帯の ? で開く。読み上げでは、入力欄の説明として常に伝える */}
+      <span className="sr-only" id={hintId}>
+        {SQL_HINT}
+      </span>
+      {actions}
+    </div>
+  );
+}
