@@ -16,3 +16,4 @@ nav:
       - 持続ディスクを消す確認: playground/playground-code-disk-clear-dialog.md
       - サンプルの切り替えの確認: playground/playground-code-sample-switch-dialog.md
       - 移す先を選ぶダイアログ: playground/playground-code-file-move-dialog.md
+  - "*"
