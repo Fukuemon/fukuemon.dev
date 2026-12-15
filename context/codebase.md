@@ -30,7 +30,8 @@ verified_commit: 35949378
 
 依存規約は 5 つあり、描画レイヤの差し替えとデータソースの移行を成り立たせる。  
 規約 1・3・4・5 はルートの `oxlint.config.ts` の `no-restricted-imports` で、規約 2 は package の依存宣言と knip で機械検査する。  
-2 つのアプリの層と依存の向きは、同じ設定の `fvsa-rule.mjs` でも検査する。層と向きは [層と置き場](codebase/fvsa.md) にある。
+2 つのアプリの層と依存の向きは、同じ設定の `fvsa-rule.mjs` でも検査する。  
+層と向きは [層と置き場](codebase/fvsa.md) にある。
 
 - 各規約の内容と package ごとの許可する依存先は [コードベースの境界と依存規約](codebase/boundaries.md#dependency-rules) にある。
 - island の framework 方針と `.astro` の islands 規約は [配置規則と URL 規約](codebase/placement.md#astro-の-islands-規約) にある。
@@ -42,8 +43,8 @@ verified_commit: 35949378
 
 ## Placement Rules
 
-`apps/web/src/` と `apps/playground/src/` は `fvsa` の層へ組み直す途中である。組み直した後の層と組み立ての場所は [層と置き場](codebase/fvsa.md#layers) にある。  
-組み直していない `apps/web/src/` のディレクトリは共有の度合いで分けず、そのディレクトリが答える問いで分ける。  
+`apps/web/src/` と `apps/playground/src/` の `fvsa` の層と組み立ての場所は [層と置き場](codebase/fvsa.md#layers) にある。  
+`apps/web/src/` のディレクトリは共有の度合いで分けず、そのディレクトリが答える問いで分ける。  
 `features/` 内は関心ごとのディレクトリで分け、実装種別のディレクトリと re-export 用の `index.ts` を作らない。
 
 - `apps/web` のディレクトリ分割と `.astro` の islands 規約、`packages` 切り出し基準、`apps/playground`、`infra`、URL 規約は [配置規則と URL 規約](codebase/placement.md) にある。
