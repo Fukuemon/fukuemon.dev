@@ -13,7 +13,6 @@
     // Go の lib/wasm/wasm_exec.js の写し。Go のものと同じかを、ビルドのスクリプトが比べる
     "packages/go-runtime/src/worker/vendor/wasm_exec.js",
     // 画面仕様書のパッケージ screens から写した規約とテンプレート。整形すると、パッケージの更新の差分を読めない
-    "docs/screens/_common/",
     "docs/screens/_template/",
     "docs/screens/rules.md",
     // ドキュメントサイトのパッケージ docs-site から写したスクリプト。整形すると、パッケージの更新の差分を読めない
@@ -21,7 +20,5 @@
     "scripts/read-docs-site-config.mts",
     "scripts/check-docs-site-protection.mts",
     "docs/javascripts/table-labels.js",
-    // .fig から生成したモック。整形すると、生成の --check が食い違う
-    "docs/screens/*/mocks/*.html",
   ],
 }
