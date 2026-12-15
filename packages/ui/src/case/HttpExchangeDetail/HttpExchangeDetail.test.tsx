@@ -107,7 +107,7 @@ describe("HttpExchangeDetail", () => {
     });
   });
 
-  it("開閉の要約は 24 px の高さで押せ、表のセルの上下の余白は 2px、文字は 13 px にする（apps/playground の ADR-0009）", () => {
+  it("開閉の要約は 24 px の高さで押せ、表のセルの上下の余白は 2px、文字は 13 px にする（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<Default />);
     for (const summary of document.querySelectorAll("summary")) {
       expect(summary.getBoundingClientRect().height).toBe(24);

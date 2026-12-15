@@ -1,6 +1,6 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 
-/** search params の `runtimes` に書ける実行環境（ADR-0002）。 */
+/** search params の `runtimes` に書ける実行環境（apps/playground/adr/code-screen-and-runtimes.md）。 */
 const RUNTIMES = ["node", "go", "sql", "shell"] as const;
 type Runtime = (typeof RUNTIMES)[number];
 

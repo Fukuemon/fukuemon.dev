@@ -11,7 +11,7 @@ export type ArtMotif = "kasumi" | "seigaiha" | "moonPine";
 export type ArtBandLayout = "fill" | "band";
 
 export type ArtBandProps = {
-  /** 図柄。サイトのページには置かず、カタログで見せる（apps/web の ADR-0009）。トップは水墨の門の絵と立体の庭で、ArtBand を使わない（apps/web の ADR-0006）。 */
+  /** 図柄。サイトのページには置かず、カタログで見せる（apps/web/adr/ink-background-as-css-mask.md）。トップは水墨の門の絵と立体の庭で、ArtBand を使わない（apps/web/adr/sumi-gate-and-garden.md）。 */
   motif: ArtMotif;
   /**
    * `fill` は、`relative` を持つ親の全体に広げる。

@@ -22,7 +22,7 @@ describe("Notice", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("実行に失敗しました");
   });
 
-  it("density を compact にすると、題を 13 px、余白を 8 px にする（apps/playground の ADR-0009）", () => {
+  it("density を compact にすると、題を 13 px、余白を 8 px にする（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<Compact />);
     const title = screen.getByText(/./, { selector: "p" });
     expect(getComputedStyle(title).fontSize).toBe("13px");

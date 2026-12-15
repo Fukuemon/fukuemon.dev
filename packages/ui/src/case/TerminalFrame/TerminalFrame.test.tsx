@@ -38,7 +38,7 @@ describe("TerminalFrame", () => {
     expect(screen.getByRole("button", { name: "端末を消す" })).toBeInTheDocument();
   });
 
-  it("エンジンを置く枠のフォーカスの輪は、枠の内側に引く（ADR-0007）", () => {
+  it("エンジンを置く枠のフォーカスの輪は、枠の内側に引く（packages/ui/adr/inset-focus-ring.md）", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "端末の出力" });
     engine.focus();

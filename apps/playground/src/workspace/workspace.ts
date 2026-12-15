@@ -47,7 +47,7 @@ const openDatabase = (factory: IDBFactory) => {
 };
 
 /**
- * 訪問者のファイルを、ツールの名前と、埋め込みの ID かサンプルの storageScope の組のキーで、play.fukuemon.dev の IndexedDB に保存する (ADR-0008)。
+ * 訪問者のファイルを、ツールの名前と、埋め込みの ID かサンプルの storageScope の組のキーで、play.fukuemon.dev の IndexedDB に保存する (apps/playground/adr/save-visitor-files.md)。
  * IndexedDB を読めないことは、ページを開いている間だけ持ち、その間は書き込まない。
  */
 export function createWorkspace<T>(

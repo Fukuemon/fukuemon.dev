@@ -58,8 +58,8 @@ const pendingState = { kind: "pending" } as const;
 
 /**
  * SplitPane の領域を、ペインで埋める。ToolPane は高さを持たないので、縦の flex で広げる。
- * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（apps/playground/adr/0011-flush-panes.md）。
- * 輪は包みの ::after に引く。CodeMirror のエディタは位置を指定した要素に背景を塗るので、包み自身の outline はその面に隠れる（packages/ui/adr/0007-inset-focus-ring.md）。
+ * ペインの間は空けないので、フォーカスの輪はペインの内側に引く（apps/playground/adr/flush-panes.md）。
+ * 輪は包みの ::after に引く。CodeMirror のエディタは位置を指定した要素に背景を塗るので、包み自身の outline はその面に隠れる（packages/ui/adr/inset-focus-ring.md）。
  * エディタの輪は、キーの操作でエディタに入ったときだけ引く。押して入ったときは、カーソルと今の行の面で示す（apps/playground/DesignDoc.md）。
  */
 function Pane({
@@ -114,7 +114,7 @@ const erFallback = (
   </EditorFrame>
 );
 
-// 高さの低い画面では、題を読み上げだけに残す（apps/playground/adr/0010-narrow-layout.md）
+// 高さの低い画面では、題を読み上げだけに残す（apps/playground/adr/narrow-layout.md）
 const title = (
   <h1 className="font-heading text-heading-sm font-semibold text-text short:sr-only">
     コードの実行環境
@@ -475,7 +475,7 @@ function ListLink() {
 }
 
 /**
- * ページの地。ペインを並べる画面は、画面の高さに収め、ペインを間を空けずに並べる（apps/playground/adr/0011-flush-panes.md）。
+ * ページの地。ペインを並べる画面は、画面の高さに収め、ペインを間を空けずに並べる（apps/playground/adr/flush-panes.md）。
  * PC の配置では、ヘッダの帯とペインで画面を埋める。狭い配置のツールのページでは、ヘッダを地の上に置く。
  * SQL のパネルだけの画面と案内の画面は、PC の配置では地の上に記事と同じ幅の列を置き、ページを縦に送る。狭い配置では、題と知らせを縁から離すために、地に余白を取る。
  * 記事に埋め込んだ狭い配置では、地を出さず、ペインの面を枠いっぱいに置く。
@@ -542,7 +542,7 @@ function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
 }
 
 /**
- * コードの実行環境のページ。search params の `runtimes` で、出すペインと起動する実行環境を選ぶ（ADR-0002）。
+ * コードの実行環境のページ。search params の `runtimes` で、出すペインと起動する実行環境を選ぶ（apps/playground/adr/code-screen-and-runtimes.md）。
  * 埋め込みのときは、ページのヘッダの代わりにツールバーを出す。高さの低い画面では、題を出さない。
  */
 export function CodePage({ search, embedded }: { search: string; embedded: boolean }) {

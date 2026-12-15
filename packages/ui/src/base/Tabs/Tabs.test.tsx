@@ -96,7 +96,7 @@ describe("Tabs", () => {
     expect(screen.queryByRole("tab", { name: "server.ts" })).toBeNull();
   });
 
-  it("density を compact にすると、タブは 32 px、閉じるボタンは 28 px で押せ、筆の線は 3px になる（apps/playground の ADR-0009）", () => {
+  it("density を compact にすると、タブは 32 px、閉じるボタンは 28 px で押せ、筆の線は 3px になる（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<Compact />);
     const tab = screen.getAllByRole("tab")[0] as HTMLElement;
     expect(tab.getBoundingClientRect().height).toBe(32);
@@ -107,7 +107,7 @@ describe("Tabs", () => {
     expect(stroke?.getBoundingClientRect().height).toBe(3);
   });
 
-  it("density を compact にすると、タブのフォーカスの輪をタブの内側に引く（ADR-0007）", async () => {
+  it("density を compact にすると、タブのフォーカスの輪をタブの内側に引く（packages/ui/adr/inset-focus-ring.md）", async () => {
     render(<Compact />);
     await userEvent.tab();
     const focused = document.activeElement as Element;

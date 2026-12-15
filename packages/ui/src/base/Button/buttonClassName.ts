@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 export type ButtonVariant = "primary" | "secondary" | "danger";
 /**
  * ボタンの高さ。S は 40px で、見た目の外まで 44px を押せる。M は 48px である。
- * XS は 28px で、文字を 13px にする。触る端末（pointer: coarse）では見た目を 32px にし、見た目の外まで 44px を押せる（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯だけに使う（apps/playground/adr/0009-dense-text-and-targets.md）。
+ * XS は 28px で、文字を 13px にする。触る端末（pointer: coarse）では見た目を 32px にし、見た目の外まで 44px を押せる（apps/playground/adr/dense-text-and-targets.md）。コードを動かす画面の帯だけに使う（apps/playground/adr/dense-text-and-targets.md）。
  * ほかの Base の density="compact" と違い、Button は高さを size で選ぶので、同じ軸に XS を足している。
  */
 export type ButtonSize = "XS" | "S" | "M";

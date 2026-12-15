@@ -98,7 +98,7 @@ const SPACING = "-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])";
  *   緩急の任意値は止め方に関わらないが、色の値と同じく、トークンを通らない値として見る。
  *   duration-* と delay-* は、テーマ変数の名前空間が無く、トークンを任意値の var() で指すほかないので見ない。
  *   transition-[...] は、遷移の対象を選ぶ書き方で、止め方が transition-property を透明度に絞るので見ない。
- * - `PLAYGROUND-ONLY`: apps/playground の ADR-0010 と ADR-0011 で、コードを動かす画面だけに置いた名前。packages/ui の Base は density が compact のときだけ使う。
+ * - `PLAYGROUND-ONLY`: apps/playground/adr/narrow-layout.md と apps/playground/adr/flush-panes.md で、コードを動かす画面だけに置いた名前。packages/ui の Base は density が compact のときだけ使う。
  * - `BODY-WIDTH`: Tailwind の max-w-prose はテーマ変数を読まず、65ch に固定されている。
  */
 const RULES: readonly Rule[] = [

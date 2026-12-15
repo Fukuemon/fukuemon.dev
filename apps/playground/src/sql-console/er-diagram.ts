@@ -4,7 +4,7 @@ import er from "pele/diagrams/er";
 
 register(er);
 
-/** 記事の図と同じく、Pele が箱の幅を測る Arial と同じ字幅の書体にする（apps/web の ADR-0003）。 */
+/** 記事の図と同じく、Pele が箱の幅を測る Arial と同じ字幅の書体にする（apps/web/adr/mermaid-with-pele.md）。 */
 const FONT = "Arial, Helvetica, sans-serif";
 
 const keyText = (column: SchemaColumn) => {

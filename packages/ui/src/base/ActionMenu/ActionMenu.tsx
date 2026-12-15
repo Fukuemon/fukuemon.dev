@@ -23,7 +23,7 @@ export type ActionMenuProps = {
   /** メニューをボタンのどちらの端にそろえて開くか。帯の左に置くボタンは start にする。 */
   align?: "start" | "end";
   items: readonly ActionMenuItem[];
-  /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。触る端末（pointer: coarse）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（apps/playground/adr/0009-dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/0009-dense-text-and-targets.md）。 */
+  /** compact はボタンと項目を 28px の高さ、項目の文字を 13px にする。触る端末（pointer: coarse）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（apps/playground/adr/dense-text-and-targets.md）。コードを動かす画面の帯に置くメニューに使う（apps/playground/adr/dense-text-and-targets.md）。 */
   density?: "default" | "compact";
   /** 開くボタンの `data-testid`。 */
   testId?: string;
@@ -98,7 +98,7 @@ export function ActionMenu({
         aria-label={hasText ? undefined : label}
         data-testid={testId}
         className={clsx(
-          // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/0007-inset-focus-ring.md）
+          // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/inset-focus-ring.md）
           "cursor-pointer text-text",
           hasText ? "inline-flex min-w-0 items-center gap-1" : "inline-grid place-items-center",
           isCompact

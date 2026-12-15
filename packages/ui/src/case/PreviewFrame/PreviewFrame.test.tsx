@@ -142,7 +142,7 @@ describe("PreviewFrame", () => {
     }
   });
 
-  it("URL の欄は 28 px の高さと 13 px の文字、再読み込みのボタンは 28 px 四方で押せ、押すと onReload を呼ぶ（apps/playground の ADR-0009）", async () => {
+  it("URL の欄は 28 px の高さと 13 px の文字、再読み込みのボタンは 28 px 四方で押せ、押すと onReload を呼ぶ（apps/playground/adr/dense-text-and-targets.md）", async () => {
     render(<Default />);
     const button = screen.getByRole("button", { name: "再読み込み" });
     const rect = button.getBoundingClientRect();
