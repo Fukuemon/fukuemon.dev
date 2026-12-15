@@ -1,0 +1,82 @@
+import { type PlaygroundProject, isEmbedId } from "@fukuemon/playground-project";
+
+import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
+import { honoProject } from "./hono";
+import { reactHonoProject } from "./react-hono";
+import { reactViteProject } from "./react-vite";
+
+/**
+ * `project` を付けずに開くプロジェクト。ページのクエリの `sample` で選ぶ。
+ * storageScope は保存のキーの後ろの部分で、無いものは、サンプルを足す前と同じ固定のキーに保存する。
+ */
+export type Sample = {
+  id: string;
+  name: string;
+  project: PlaygroundProject;
+  storageScope?: string;
+};
+
+export const reactViteSample: Sample = {
+  id: "react-vite",
+  name: "React（Vite）",
+  project: reactViteProject,
+  // constraint: 埋め込みの ID の形（`a/b`）と重ならない値にする。記事のプロジェクトの保存と同じキーにならないためである
+  storageScope: "sample:react-vite",
+};
+
+export const reactHonoSample: Sample = {
+  id: "react-hono",
+  name: "React と Hono",
+  project: reactHonoProject,
+  storageScope: "sample:react-hono",
+};
+
+export const honoSample: Sample = {
+  id: "hono",
+  name: "Hono",
+  project: honoProject,
+  storageScope: "sample:hono",
+};
+
+export const nodeHttpSample: Sample = {
+  id: "node-http",
+  name: "Node の HTTP サーバー",
+  project: nodeDefaultProject,
+};
+
+export const postgresqlSample: Sample = {
+  id: "postgresql",
+  name: "PostgreSQL",
+  project: sqlDefaultProject,
+};
+
+/** 一覧のページと同じ順のサンプル。 */
+export const SAMPLES: readonly Sample[] = [
+  reactViteSample,
+  reactHonoSample,
+  honoSample,
+  nodeHttpSample,
+  postgresqlSample,
+];
+
+/** サンプルを開くページの URL。`runtimes` は、サンプルのプロジェクトの `tool` にする。 */
+export const sampleUrl = (sample: Sample): string =>
+  `/code/?runtimes=${sample.project.tool}&sample=${sample.id}`;
+
+/** `sample` の値のサンプル。知らない値では undefined を返す。 */
+export const findSample = (id: string): Sample | undefined =>
+  SAMPLES.find((sample) => sample.id === id);
+
+/**
+ * ページの URL のクエリから、保存のキーの後ろの部分を決める。`project` があれば埋め込みの ID に、無ければ `sample` のサンプルのものにする。
+ * 形に合わない埋め込みの ID と知らない `sample` では、プロジェクトを開けないので undefined を返す。
+ */
+export function storageScopeOf(search: string): { scope: string | undefined } | undefined {
+  const params = new URLSearchParams(search);
+  const embedId = params.get("project");
+  if (embedId !== null) return isEmbedId(embedId) ? { scope: embedId } : undefined;
+  const id = params.get("sample");
+  if (id === null) return { scope: undefined };
+  const sample = findSample(id);
+  return sample && { scope: sample.storageScope };
+}

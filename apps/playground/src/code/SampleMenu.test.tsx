@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { nodeHttpSample } from "../project/samples";
+import { nodeHttpSample } from "../data/samples/samples";
 import { SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
 import { SampleMenu } from "./SampleMenu";
 

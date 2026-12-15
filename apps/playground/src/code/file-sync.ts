@@ -1,6 +1,6 @@
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 
-import type { EditorConnection, EditorDocument } from "../code-editor/CodeEditor";
+import type { EditorConnection, EditorDocument } from "../shared/code-editor/CodeEditor";
 
 /**
  * エディタと、実行環境の 1 つのファイルをつなぐ。開いたときにファイルを読み、コマンドがファイルを書き換えたら読み直す。

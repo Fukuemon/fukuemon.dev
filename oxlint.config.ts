@@ -214,11 +214,6 @@ const FVSA_PENDING = [
   "apps/web/src/lib",
   "apps/web/src/features/top-garden",
   "apps/playground/src/code",
-  "apps/playground/src/code-editor",
-  "apps/playground/src/layout",
-  "apps/playground/src/project",
-  "apps/playground/src/sql-console",
-  "apps/playground/src/workspace",
 ];
 const ARTICLE_SOURCES = "apps/web/src/content";
 

@@ -1,16 +1,15 @@
 import { isEmbedId, playgroundProjectSchema } from "@fukuemon/playground-project";
 import { describe, expect, it } from "vitest";
 
-import { workspaceKey } from "../workspace/workspace";
-import { nodeDefaultProject, sqlDefaultProject } from "./defaults";
+import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
+import { honoProject } from "./hono";
+import { reactHonoProject } from "./react-hono";
+import { reactViteProject } from "./react-vite";
 import {
   findSample,
-  honoProject,
   honoSample,
   nodeHttpSample,
-  reactHonoProject,
   reactHonoSample,
-  reactViteProject,
   reactViteSample,
   postgresqlSample,
   SAMPLES,
@@ -67,25 +66,7 @@ describe("sampleUrl", () => {
   });
 });
 
-describe("storageScopeOf と workspaceKey", () => {
-  const keyOf = (tool: "node" | "sql", search: string) => {
-    const target = storageScopeOf(search);
-    return target && workspaceKey(tool, target.scope);
-  };
-
-  it.each([
-    ["node", "?runtimes=node", "node:default"],
-    ["sql", "?runtimes=sql", "sql:default"],
-    ["node", "?runtimes=node&sample=node-http", "node:default"],
-    ["sql", "?runtimes=sql&sample=postgresql", "sql:default"],
-    ["node", "?runtimes=node&sample=react-vite", "node:sample:react-vite"],
-    ["node", "?runtimes=node&sample=react-hono", "node:sample:react-hono"],
-    ["node", "?runtimes=node&sample=hono", "node:sample:hono"],
-    ["node", "?sample=react-vite&project=intro/todo-app", "node:intro/todo-app"],
-  ] as const)("%s のツールを %s で開くと、%s に保存する", (tool, search, expected) => {
-    expect(keyOf(tool, search)).toBe(expected);
-  });
-
+describe("storageScopeOf", () => {
   it.each([["?sample=unknown"], ["?project=a/b?x=1"]])(
     "%s では、プロジェクトを開けないので、保存のキーを決めない",
     (search) => {

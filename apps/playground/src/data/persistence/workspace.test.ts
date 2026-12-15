@@ -1,6 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 
+import { storageScopeOf } from "../samples/samples";
 import { type Workspace, createSaver, createWorkspace, workspaceKey } from "./workspace";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -9,6 +10,20 @@ describe("workspaceKey", () => {
   it("ツールの名前と埋め込みの ID の組にし、デフォルトのプロジェクトは default にする", () => {
     expect(workspaceKey("go", "abc/demo")).toBe("go:abc/demo");
     expect(workspaceKey("go", undefined)).toBe("go:default");
+  });
+
+  it.each([
+    ["node", "?runtimes=node", "node:default"],
+    ["sql", "?runtimes=sql", "sql:default"],
+    ["node", "?runtimes=node&sample=node-http", "node:default"],
+    ["sql", "?runtimes=sql&sample=postgresql", "sql:default"],
+    ["node", "?runtimes=node&sample=react-vite", "node:sample:react-vite"],
+    ["node", "?runtimes=node&sample=react-hono", "node:sample:react-hono"],
+    ["node", "?runtimes=node&sample=hono", "node:sample:hono"],
+    ["node", "?sample=react-vite&project=intro/todo-app", "node:intro/todo-app"],
+  ] as const)("%s のツールを %s で開くと、%s に保存する", (tool, search, expected) => {
+    const target = storageScopeOf(search);
+    expect(target && workspaceKey(tool, target.scope)).toBe(expected);
   });
 });
 

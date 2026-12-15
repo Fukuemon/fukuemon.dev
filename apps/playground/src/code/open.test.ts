@@ -1,14 +1,14 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 import { describe, expect, it, vi } from "vitest";
 
-import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
-import { nodeHttpSample, postgresqlSample } from "../project/samples";
-import type { PlaygroundTool, ProjectLoad } from "../project/project";
+import { nodeDefaultProject, sqlDefaultProject } from "../data/project/defaults";
+import { nodeHttpSample, postgresqlSample } from "../data/samples/samples";
+import type { PlaygroundTool, ProjectLoad } from "../data/project/project";
 import { SQL_PANE_QUERY } from "./messages";
 import { createScreenOpener, defaultSampleFor, openNodeDatabaseSqlSession } from "./open";
 import type { NodeSession } from "./session";
 import type { SqlRecord, SqlSession } from "./sql-only/session";
-import type { Workspace } from "../workspace/workspace";
+import type { Workspace } from "../data/persistence/workspace";
 import type { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
 const nodeSession = { kind: "node-session" } as unknown as NodeSession;

@@ -12,14 +12,14 @@ import {
 } from "@fukuemon/sql-runtime/worker";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 
-import type { LoadFailed, ProjectLoad } from "../../project/project";
+import type { LoadFailed, ProjectLoad } from "../../data/project/project";
 import {
   type RecordStamp,
   type Workspace,
   type WorkspaceLoad,
   createSaver,
   createWorkspace,
-} from "../../workspace/workspace";
+} from "../../data/persistence/workspace";
 
 type WritableStore<T> = Store<T> & { set: (value: T) => void };
 

@@ -21,13 +21,13 @@ import {
   FOLDER_ICON,
   PREVIEW_ICON,
   TERMINAL_ICON,
-} from "../layout/icons";
-import { usePaneFocus } from "../layout/usePaneFocus";
-import { type LayoutMode, useLayoutMode } from "../layout/useLayoutMode";
+} from "../shared/layout/Icons";
+import { usePaneFocus } from "../shared/layout/usePaneFocus";
+import { type LayoutMode, useLayoutMode } from "../shared/layout/useLayoutMode";
 
-import { type EditorStates, EditorStatesContext } from "../code-editor/editor-states";
-import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
-import type { LoadFailed } from "../project/project";
+import { type EditorStates, EditorStatesContext } from "../shared/code-editor/editor-states";
+import { useEditorFocusOrigin } from "../shared/code-editor/useEditorFocusOrigin";
+import type { LoadFailed } from "../data/project/project";
 import { BottomTabs } from "./BottomTabs";
 import { ConsolePane } from "./ConsolePane";
 import { RuntimeContext, SelectionContext, useSelection } from "./context";
@@ -39,7 +39,7 @@ import { LogPane } from "./LogPane";
 import { BOOT_LABEL } from "./messages";
 import { type ScreenLoad, createScreenOpener } from "./open";
 import { PreviewPane, PreviewPending } from "./PreviewPane";
-import type { Panes, RuntimeSelection } from "./runtimes";
+import type { Panes, RuntimeSelection } from "../domain/runtime/runtimes";
 import {
   type BottomTab,
   type SelectionAction,

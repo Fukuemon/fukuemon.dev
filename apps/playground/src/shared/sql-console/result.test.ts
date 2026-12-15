@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCell, pageRange, tablePage } from "./result";
+import { formatCell, formatMs, pageRange, tablePage } from "./result";
+
+describe("formatMs", () => {
+  it("小数第 1 位までのミリ秒にする", () => {
+    expect(formatMs(12.345)).toBe("12.3 ms");
+    expect(formatMs(0)).toBe("0.0 ms");
+  });
+});
 
 describe("formatCell", () => {
   it.each([

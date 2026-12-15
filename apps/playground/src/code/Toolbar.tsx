@@ -31,7 +31,7 @@ import {
 import { SampleMenu } from "./SampleMenu";
 import { needsSwitchConfirm } from "./sample-switch";
 import type { NodeSession, Startup } from "./session";
-import { SITE_ORIGIN } from "../project/project";
+import { SITE_ORIGIN } from "../data/project/project";
 
 export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;
 

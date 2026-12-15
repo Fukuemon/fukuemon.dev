@@ -1,6 +1,6 @@
 import { type FileContents, type ReadAllOptions, isExcludedPath } from "@fukuemon/node-runtime";
 
-import { isSafeFilePath } from "../project/project";
+import { isSafeFilePath } from "../data/project/project";
 
 export const BYTES_PER_MB = 1_048_576;
 

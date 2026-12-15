@@ -1,6 +1,6 @@
 import type { BootFailureReason } from "@fukuemon/node-runtime";
 
-import type { Sample } from "../project/samples";
+import type { Sample } from "../data/samples/samples";
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules";
 
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";

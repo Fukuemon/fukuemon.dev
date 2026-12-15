@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { goDefaultProject, nodeDefaultProject, sqlDefaultProject } from "./defaults";
 import { createProjectLoader, fetchProject, isEmbedId, projectUrl } from "./project";
-import { nodeHttpSample, reactViteSample, postgresqlSample } from "./samples";
+import { nodeHttpSample, reactViteSample, postgresqlSample } from "../samples/samples";
 
 const sqlProject = {
   tool: "sql",

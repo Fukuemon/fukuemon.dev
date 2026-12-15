@@ -5,11 +5,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { honoProject, reactHonoProject } from "./samples";
+import { honoProject } from "./hono";
+import { reactHonoProject } from "./react-hono";
 
 type FetchApp = { request: (path: string, init?: RequestInit) => Promise<Response> };
 
-const appDir = fileURLToPath(new URL("../..", import.meta.url));
+const appDir = fileURLToPath(new URL("../../..", import.meta.url));
 const created: string[] = [];
 
 // constraint: サンプルのファイルは apps/playground の node_modules の下に書く。サンプルの `import "hono"` を、devDependencies の hono で解決するためである

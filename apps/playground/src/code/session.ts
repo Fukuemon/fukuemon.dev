@@ -12,14 +12,14 @@ import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridg
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
-import type { LoadFailed, ProjectLoad } from "../project/project";
-import { type Sample, storageScopeOf } from "../project/samples";
+import type { LoadFailed, ProjectLoad } from "../data/project/project";
+import { type Sample, storageScopeOf } from "../data/samples/samples";
 import {
   type Workspace,
   type WorkspaceLoad,
   createWorkspace,
   workspaceKey,
-} from "../workspace/workspace";
+} from "../data/persistence/workspace";
 import { type InstallWarning, createInstallWarning } from "./install-warning";
 import { type LogTerminal, createLogTerminal } from "./log-terminal";
 import { SQL_PANE_QUERY, projectName } from "./messages";

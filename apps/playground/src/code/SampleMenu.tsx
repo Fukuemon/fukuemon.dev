@@ -1,7 +1,7 @@
 import { ActionMenu, ConfirmDialog } from "@fukuemon/ui";
 import { useEffect, useState } from "react";
 
-import { SAMPLES, type Sample, sampleUrl } from "../project/samples";
+import { SAMPLES, type Sample, sampleUrl } from "../data/samples/samples";
 import { SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
 
 /**

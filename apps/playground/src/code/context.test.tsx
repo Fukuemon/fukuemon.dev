@@ -3,7 +3,7 @@ import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { nodeDefaultProject } from "../project/defaults";
+import { nodeDefaultProject } from "../data/project/defaults";
 import {
   RuntimeContext,
   SelectionContext,
