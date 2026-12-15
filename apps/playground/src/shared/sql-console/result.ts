@@ -4,6 +4,9 @@ export const PAGE_SIZES = [10, 50, 100, 500] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 100;
 
+/** かかった時間のミリ秒を、小数第 1 位までの表示にする。 */
+export const formatMs = (value: number) => `${value.toFixed(1)} ms`;
+
 /** 右にそろえる数の型の OID。int2、int4、int8、numeric、real、double precision である。 */
 const NUMERIC_TYPES = new Set([21, 23, 20, 1700, 700, 701]);
 
