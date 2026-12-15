@@ -13,7 +13,7 @@
 ## 捨てた案とトレードオフ
 
 - **不採用案:** React Compiler を入れない案は、更新の多いペインで再描画を抑えるたびに手でメモ化を書くことになるので採らない。
-- **不採用案:** `apps/web` と `packages/ui` にも入れる案は、`apps/web` での効果が小さく、`packages/ui` の Storybook とテストにまで Babel の変換を広げるので採らない。
+- **不採用案:** `apps/web` と `packages/ui` にも入れる案は、`apps/web` は island が少なく効果が小さく、`@astrojs/react` の `compiler` が試験的なので採らない。
 - **受け入れた制約:** `apps/playground` のビルドに Babel の変換が加わり、カタログとプレイグラウンドの間で `@fukuemon/ui` の再描画の回数が異なる。
 
 ## 見直す条件

@@ -12,7 +12,7 @@
 
 ## 捨てた案とトレードオフ
 
-- **不採用案:** Astro のページにツールごとの island を置く案は、画面全体が JavaScript で動くため静的配信の利点が無く、island へ渡す値が直列化できるものに限られるので採らない。
+- **不採用案:** Astro のページにツールごとの island を置く案は、画面の全体が island なので JavaScript を配らない利点が無く、island に渡す値も直列化できるものに限られるので採らない。
 - **不採用案:** Astro のページにペインごとの island を置く案は、ペインの間の状態を Context で渡せず、共有の store が別に要るので採らない。
 - **受け入れた制約:** ビルドの仕組みが `apps/web` の Astro と `apps/playground` の Vite の 2 つに分かれ、HTML の `head` を自分で書く。
 

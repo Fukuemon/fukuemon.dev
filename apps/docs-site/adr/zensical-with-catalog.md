@@ -29,4 +29,3 @@
 - [レスポンスヘッダ](../../../context/operations/headers.md)
 - [docs-and-symlinks](../../../docs/adr/docs-and-symlinks.md)
 - [subdomains-and-workers](../../../docs/adr/subdomains-and-workers.md)
-- 出典: [buddy](https://github.com/Fukuemon/buddy)
