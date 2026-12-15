@@ -24,11 +24,23 @@ viewports: [desktop, mobile]
 
 === "初期表示"
 
-    未撮影
+    === "desktop"
+
+        ![初期表示（desktop）](../_snapshots/playground-list/initial.desktop.png)
+
+    === "mobile"
+
+        ![初期表示（mobile）](../_snapshots/playground-list/initial.mobile.png)
 
 === "モバイルメニュー展開"
 
-    未撮影
+    === "desktop"
+
+        未撮影
+
+    === "mobile"
+
+        ![モバイルメニュー展開（mobile）](../_snapshots/playground-list/mobile-menu.mobile.png)
 
 <!-- screens:snapshots:end -->
 

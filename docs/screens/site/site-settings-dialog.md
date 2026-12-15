@@ -23,11 +23,23 @@ viewports: [desktop, mobile]
 
 === "展開表示"
 
-    未撮影
+    === "desktop"
+
+        ![展開表示（desktop）](../_snapshots/site-settings-dialog/open.desktop.png)
+
+    === "mobile"
+
+        ![展開表示（mobile）](../_snapshots/site-settings-dialog/open.mobile.png)
 
 === "イントロ再生不可"
 
-    未撮影
+    === "desktop"
+
+        ![イントロ再生不可（desktop）](../_snapshots/site-settings-dialog/intro-disabled.desktop.png)
+
+    === "mobile"
+
+        ![イントロ再生不可（mobile）](../_snapshots/site-settings-dialog/intro-disabled.mobile.png)
 
 <!-- screens:snapshots:end -->
 
