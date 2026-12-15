@@ -26,9 +26,8 @@ export const cardsLayer = (page: Page) => page.locator(".garden-cards");
 export const profileHeading = (page: Page) =>
   page.getByRole("heading", { level: 1, name: "プロフィール" });
 
-/** 経歴の行の、詳細を開閉する summary。行ごとに testid を足さず、経歴の和紙の中の summary を順に拾う */
-export const careerSummaries = (page: Page) =>
-  page.getByTestId("top-garden-career").locator("summary");
+/** 経歴の行の、詳細を開閉する summary。行ごとの testid で順に拾う */
+export const careerSummaries = (page: Page) => page.getByTestId(/^top-garden-career-item-\d+$/);
 
 /** プロフィールの和紙の GitHub と X のリンク。アイコンだけのリンクに名前が付いていることも確かめるので、役割と名前で拾う */
 export const profileLinks = (page: Page) =>

@@ -5,6 +5,11 @@ import avatar from "./avatar.webp";
 const section = "max-w-body border-t border-border py-8 first:border-t-0 first:pt-0";
 const heading = "mb-2 font-heading font-semibold";
 const row = "border-t border-border py-2";
+let nextActivityIndex = 0;
+const roleItems = roles.map((role) => ({
+  ...role,
+  activityIndex: role.href ? nextActivityIndex++ : undefined,
+}));
 ---
 
 <div class="px-4 pt-10 pb-24 md:px-6">
@@ -16,13 +21,13 @@ const row = "border-t border-border py-2";
         <div class="min-w-0">
           <ul class="mb-4 space-y-1 text-text-secondary [html.stage-on_&]:text-inherit">
             {
-              roles.map(({ text, href }, index) =>
+              roleItems.map(({ text, href, activityIndex }) =>
                 href ? (
                   <li>
                     <a
                       class="inline-flex min-h-11 items-center text-link-external focus-visible:focus-ring [html.stage-on_&]:-my-2 [html.stage-on_&]:min-h-15 [html.stage-on_&]:text-inherit"
                       href={href}
-                      data-testid={`top-garden-activity-${roles.slice(0, index).filter((role) => role.href).length}`}
+                      data-testid={`top-garden-activity-${activityIndex}`}
                     >
                       <span class="link-rule link-rule-below-underline underline underline-offset-4">{text}</span>
                     </a>
@@ -40,12 +45,12 @@ const row = "border-t border-border py-2";
       <div class="-ms-2.5 mt-4 flex gap-2 [html.stage-on_&]:gap-4">
         {
           // 記事の本文の外部のリンクと同じく同じタブで開くので、target を付けず、新しいタブで開く packages/ui の Link の外部の変種を使わない
-          links.map(({ label, href, path }) => (
+          links.map(({ id, label, href, path }) => (
             <a
               class="inline-flex min-h-11 min-w-11 items-center justify-center text-text focus-visible:focus-ring [html.stage-on_&]:-m-2 [html.stage-on_&]:min-h-15 [html.stage-on_&]:min-w-15 [html.stage-on_&]:text-inherit"
               href={href}
               aria-label={label}
-              data-testid={`top-garden-social-${label.toLowerCase()}`}
+              data-testid={`top-garden-social-${id}`}
             >
               <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
                 <path d={path} />
