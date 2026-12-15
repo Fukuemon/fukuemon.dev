@@ -93,7 +93,7 @@ export function SqlOnlyView({
         session.setQuery(appendSelect(session.query.getSnapshot(), table.identifier));
         if (!narrow) return;
         setPane("input");
-        // 押したボタンは「入力」に替えると隠れるので、足した文のある入力欄にフォーカスを移す
+        // constraint: 押したボタンは「入力」に替えると隠れるので、足した文のある入力欄にフォーカスを移す
         requestAnimationFrame(() => {
           rootRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
         });
