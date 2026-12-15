@@ -108,6 +108,10 @@
       }
     },
     "ignoreIssues": {
+      "lint/fvsa-rule.mjs": [
+        "exports",
+        "unlisted"
+      ],
       "packages/ui/.storybook/screens-panel/*": [
         "exports",
         "types"
