@@ -24,13 +24,8 @@ import { type InstallWarning, createInstallWarning } from "./install-warning";
 import { type LogTerminal, createLogTerminal } from "./log-terminal";
 import { projectName } from "../../code/messages";
 import { SQL_PANE_QUERY } from "./messages";
-import {
-  type NodeRecord,
-  type SaveRead,
-  type WriteOutcome,
-  createRecordSaver,
-  readSavedRecord,
-} from "./record-saver";
+import { type SaveRead, type WriteOutcome, createRecordSaver } from "./record-saver";
+import { type NodeRecord, readSavedRecord } from "./node-record";
 import { watchReloadMark } from "./reload-mark";
 import { RESTART_READ, SAVE_READ, isExcludedFromSave, filesForRestart } from "./save-rules";
 import { createStore } from "../../shared/store/store";

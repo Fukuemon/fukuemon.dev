@@ -27,7 +27,7 @@ import {
 import { type InstallWarning, createInstallWarning } from "./install-warning";
 import type { EditorDocument } from "../../shared/code-editor/CodeEditor";
 import { syncFile } from "./file-sync";
-import type { NodeRecord } from "./record-saver";
+import type { NodeRecord } from "./node-record";
 import { SQL_PANE_QUERY } from "./messages";
 import { SAVE_LIMIT } from "./save-rules";
 import { watchReloadMark } from "./reload-mark";
