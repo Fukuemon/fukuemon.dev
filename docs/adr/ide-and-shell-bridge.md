@@ -2,7 +2,7 @@
 
 ## 決定
 
-- IDE のファイルは WebContainers の fs を正とし、変わったファイルだけを双方向に同期し、両方で変わったときは WebContainers の内容を採り、`node_modules` とドットで始まるパスは同期しない。
+- IDE のファイルは WebContainers の fs を正とし、変わったファイルだけを両方の向きに写し、両方で変わったときは WebContainers の内容を採り、`node_modules` とドットで始まるパスは写さない。
 - WebContainers とシェルの間で中継するのは HTTP の要求だけにし、vite の HMR の WebSocket は対象にしない。
 - ゲストで IDE のファイルを watch することは対象にしない。
 
