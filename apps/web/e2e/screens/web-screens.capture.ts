@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { captureScreenSnapshot } from "@fukuemon/e2e/screens";
 
+import { INK_END } from "../../src/features/top-garden/intro-timing";
 import { AUTUMN_NOON } from "../tests/fixtures/garden-time";
 import { stubPlayground } from "../tests/fixtures/stub-playground";
 import { htmlElement } from "../tests/selectors/garden";
@@ -190,8 +191,9 @@ const TARGETS: Target[] = [
       "薄墨の背景",
       "「スキップ」ボタン",
       LIVE_REGION,
-      // constraint: 狭い幅では、選んでいない 3 つ目の和紙が画面の右の外に掛かる
-      ...(viewport === "mobile" ? ["ポートフォリオセクション"] : []),
+      "経歴セクション",
+      "経歴項目",
+      "ポートフォリオセクション",
     ],
   },
   {
@@ -201,11 +203,16 @@ const TARGETS: Target[] = [
     fullPage: false,
     open: async (page) => {
       await presetSettings(page, { motion: "on", garden: "on" });
-      await page.clock.setFixedTime(AUTUMN_NOON);
+      await page.clock.install({ time: AUTUMN_NOON });
       await page.goto("/");
       await expect(page.getByTestId("top-garden-skip")).toBeVisible();
+      // 墨の絵と署名を描き終えた時点で止めて撮る。この時点で、desktop は庭の canvas を出す前で、mobile は出した後である
+      await page.clock.runFor(INK_END - 100);
+      await page
+        .locator(".garden-ink")
+        .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     },
-    absent: () => [
+    absent: (viewport) => [
       "サイトヘッダー",
       "サイトロゴ",
       ...DESKTOP_NAV,
@@ -220,6 +227,11 @@ const TARGETS: Target[] = [
       "トップフッター",
       "「表示の設定」ボタン",
       LIVE_REGION,
+      ...(viewport === "desktop" ? ["立体の庭の描画領域"] : []),
+      "プロフィールセクション",
+      "プロフィール見出し",
+      "経歴セクション",
+      "ポートフォリオセクション",
     ],
   },
   {
