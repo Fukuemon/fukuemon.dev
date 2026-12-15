@@ -5,24 +5,29 @@ import avatar from "./avatar.webp";
 const section = "max-w-body border-t border-border py-8 first:border-t-0 first:pt-0";
 const heading = "mb-2 font-heading font-semibold";
 const row = "border-t border-border py-2";
+let nextActivityIndex = 0;
+const roleItems = roles.map((role) => ({
+  ...role,
+  activityIndex: role.href ? nextActivityIndex++ : undefined,
+}));
 ---
 
 <div class="px-4 pt-10 pb-24 md:px-6">
   <div class="mx-auto max-w-page">
-    <section class={section} data-garden-card data-testid="garden-card-profile" aria-labelledby="profile">
-      <h1 id="profile" data-testid="garden-title" tabindex="-1" class:list={[heading, "text-heading-lg"]}>プロフィール</h1>
+    <section class={section} data-garden-card data-testid="top-garden-profile" aria-labelledby="profile">
+      <h1 id="profile" data-testid="top-garden-title" tabindex="-1" class:list={[heading, "text-heading-lg"]}>プロフィール</h1>
       <div class="flex items-start gap-4">
         <img src={avatar.src} alt="Fukuemon のアイコン" width="64" height="64" class="size-16 flex-none rounded-full" />
         <div class="min-w-0">
           <ul class="mb-4 space-y-1 text-text-secondary [html.stage-on_&]:text-inherit">
             {
-              roles.map(({ text, href }) =>
+              roleItems.map(({ text, href, activityIndex }) =>
                 href ? (
                   <li>
                     <a
                       class="inline-flex min-h-11 items-center text-link-external focus-visible:focus-ring [html.stage-on_&]:-my-2 [html.stage-on_&]:min-h-15 [html.stage-on_&]:text-inherit"
                       href={href}
-                      data-testid="profile-activity-link"
+                      data-testid={`top-garden-activity-${activityIndex}`}
                     >
                       <span class="link-rule link-rule-below-underline underline underline-offset-4">{text}</span>
                     </a>
@@ -40,11 +45,12 @@ const row = "border-t border-border py-2";
       <div class="-ms-2.5 mt-4 flex gap-2 [html.stage-on_&]:gap-4">
         {
           // 記事の本文の外部のリンクと同じく同じタブで開くので、target を付けず、新しいタブで開く packages/ui の Link の外部の変種を使わない
-          links.map(({ label, href, path }) => (
+          links.map(({ id, label, href, path }) => (
             <a
               class="inline-flex min-h-11 min-w-11 items-center justify-center text-text focus-visible:focus-ring [html.stage-on_&]:-m-2 [html.stage-on_&]:min-h-15 [html.stage-on_&]:min-w-15 [html.stage-on_&]:text-inherit"
               href={href}
               aria-label={label}
+              data-testid={`top-garden-social-${id}`}
             >
               <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
                 <path d={path} />
@@ -54,14 +60,17 @@ const row = "border-t border-border py-2";
         }
       </div>
     </section>
-    <section class={section} data-garden-card data-testid="garden-card-career" aria-labelledby="career">
+    <section class={section} data-garden-card data-testid="top-garden-career" aria-labelledby="career">
       <h2 id="career" class:list={[heading, "text-heading-md"]}>経歴</h2>
       <ul>
         {
-          career.map(({ year, title, detail }) => (
+          career.map(({ year, title, detail }, index) => (
             <li class={row}>
               <details name="career">
-                <summary class="cursor-pointer focus-visible:focus-ring [html.stage-on_&]:-my-1 [html.stage-on_&]:py-1">
+                <summary
+                  class="cursor-pointer focus-visible:focus-ring [html.stage-on_&]:-my-1 [html.stage-on_&]:py-1"
+                  data-testid={`top-garden-career-item-${index}`}
+                >
                   <span class="text-caption text-text-secondary tabular-nums">{year}</span>
                   <span class="block [html.stage-on_&]:font-bold">{title}</span>
                 </summary>
@@ -76,7 +85,7 @@ const row = "border-t border-border py-2";
         }
       </ul>
     </section>
-    <section class={section} data-garden-card data-testid="garden-card-portfolio" aria-labelledby="portfolio">
+    <section class={section} data-garden-card data-testid="top-garden-portfolio" aria-labelledby="portfolio">
       <h2 id="portfolio" class:list={[heading, "text-heading-md"]}>ポートフォリオ</h2>
       <p>整備中です。公開まで、しばらくお待ちください。</p>
     </section>

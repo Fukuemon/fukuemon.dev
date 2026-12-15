@@ -2,9 +2,9 @@ import type { Page } from "@playwright/test";
 
 export const htmlElement = (page: Page) => page.locator("html");
 
-export const stations = (page: Page) => page.getByTestId(/^garden-station-\d+$/);
+export const stations = (page: Page) => page.getByTestId(/^top-garden-station-\d+$/);
 
-export const navButtons = (page: Page) => page.getByTestId("garden-nav").locator("button");
+export const navButtons = (page: Page) => page.getByTestId("top-garden-stations").locator("button");
 
 export const mainCards = (page: Page) => page.locator("main [data-garden-card]");
 
@@ -26,13 +26,12 @@ export const cardsLayer = (page: Page) => page.locator(".garden-cards");
 export const profileHeading = (page: Page) =>
   page.getByRole("heading", { level: 1, name: "プロフィール" });
 
-/** 経歴の行の、詳細を開閉する summary。行ごとに testid を足さず、経歴の和紙の中の summary を順に拾う */
-export const careerSummaries = (page: Page) =>
-  page.getByTestId("garden-card-career").locator("summary");
+/** 経歴の行の、詳細を開閉する summary。行ごとの testid で順に拾う */
+export const careerSummaries = (page: Page) => page.getByTestId(/^top-garden-career-item-\d+$/);
 
 /** プロフィールの和紙の GitHub と X のリンク。アイコンだけのリンクに名前が付いていることも確かめるので、役割と名前で拾う */
 export const profileLinks = (page: Page) =>
-  page.getByTestId("garden-card-profile").getByRole("link", { name: /^(GitHub|X)$/ });
+  page.getByTestId("top-garden-profile").getByRole("link", { name: /^(GitHub|X)$/ });
 
 /** ページの本文のランドマーク。WCAG 2.4.1 をランドマークと見出しで満たすことを確かめるので、役割で拾う */
 export const mainLandmark = (page: Page) => page.getByRole("main");

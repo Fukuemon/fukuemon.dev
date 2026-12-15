@@ -27,10 +27,10 @@ const INK_FLOOR = 5590;
 const AFTER_INTRO = 5_000;
 
 const html = htmlElement;
-const profile = (page: Page) => page.getByTestId("garden-card-profile");
-const heading = (page: Page) => page.getByTestId("garden-title");
-const skipButton = (page: Page) => page.getByTestId("garden-skip");
-const stage = (page: Page) => page.getByTestId("garden-stage");
+const profile = (page: Page) => page.getByTestId("top-garden-profile");
+const heading = (page: Page) => page.getByTestId("top-garden-title");
+const skipButton = (page: Page) => page.getByTestId("top-garden-skip");
+const stage = (page: Page) => page.getByTestId("top-garden-stage");
 /** 場面のバンドル */
 const BUNDLE = "**/_astro/garden-entry-*.js";
 /** 墨の絵と署名のファイル */
@@ -67,7 +67,7 @@ const expectGardenEnd = async (page: Page) => {
   await expect(html(page)).not.toHaveClass(/\bintro\b/);
   await expect(currentCards(page)).toHaveAttribute("aria-labelledby", "profile");
   await expect(skipButton(page)).toBeHidden();
-  await expect(page.getByTestId("garden-station-0")).toBeVisible();
+  await expect(page.getByTestId("top-garden-station-0")).toBeVisible();
   await expect
     .poll(async () => {
       const x = await settledCenterX(profile(page));
@@ -292,7 +292,7 @@ test.describe("「スキップ」の色と位置", () => {
       await expectGardenEnd(page);
       const skip = await page.evaluate(() => (window as SkipLog).__skip);
       // 今いる場所のボタンは色を反転するので、今いない「経歴」と比べる
-      const station = await page.getByTestId("garden-station-1").evaluate((el) => {
+      const station = await page.getByTestId("top-garden-station-1").evaluate((el) => {
         const s = getComputedStyle(el);
         return { bg: s.backgroundColor, border: s.borderTopColor, text: s.color };
       });

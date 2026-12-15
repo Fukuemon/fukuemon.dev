@@ -23,7 +23,7 @@ const openGarden = async (browser: Browser, colorScheme: "light" | "dark") => {
   return page;
 };
 
-const shoot = (page: Page) => canvasPng(page.getByTestId("garden-canvas"));
+const shoot = (page: Page) => canvasPng(page.getByTestId("top-garden-scene"));
 
 test.describe("トップの庭", () => {
   test.describe("テーマの変更", () => {

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mainLandmark } from "../../selectors/garden";
 import { articlesNavLink, playgroundNavLink } from "../../selectors/site-header";
 
-const menuButton = (page: Page) => page.getByTestId("site-menu-button");
+const menuButton = (page: Page) => page.getByTestId("site-header-menu");
 
 // limit: Playwright の Chromium と WebKit は、戻るでページを復元しない（pageshow の persisted が false になる）。復元を、persisted が true の pageshow を送って模す
 const restoreFromHistory = async (page: Page) => {

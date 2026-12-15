@@ -9,7 +9,7 @@ test.describe("トップの庭", () => {
   test.describe("WebGL が使えない場合", () => {
     test("トップを開いた場合、庭を出さずにふつうのページを出すこと", async ({ page }) => {
       await page.goto("/");
-      await expect(page.getByTestId("garden-stage")).toBeHidden();
+      await expect(page.getByTestId("top-garden-stage")).toBeHidden();
     });
 
     test("トップを開いた場合、技術スタックの文と活動の役職を出さず、活動を団体の名前のリンクで出すこと", async ({
@@ -19,7 +19,7 @@ test.describe("トップの庭", () => {
       await expect(mainCards(page)).toHaveCount(3);
       await expect(mainLandmark(page)).not.toContainText("技術スタック");
       await expect(mainLandmark(page)).not.toContainText(/organizer|HackBar|\bTA\b/);
-      await expect(page.getByTestId("profile-activity-link")).toHaveText(
+      await expect(page.getByTestId(/^top-garden-activity-\d+$/)).toHaveText(
         PROFILE_ACTIVITIES.map(({ name }) => name),
       );
     });
@@ -30,7 +30,7 @@ test.describe("トップの庭", () => {
       }) => {
         await stubActivityPages(page);
         await page.goto("/");
-        const link = page.getByTestId("profile-activity-link").nth(index);
+        const link = page.getByTestId(/^top-garden-activity-\d+$/).nth(index);
         await expect(link).not.toHaveAttribute("target");
         await link.click();
         await expect(page).toHaveURL(activity.url);

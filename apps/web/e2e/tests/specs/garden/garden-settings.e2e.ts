@@ -25,8 +25,8 @@ test.describe("表示の設定とトップの庭", () => {
     await page.goto("/");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
-    await page.getByTestId("site-settings-open").click();
-    await page.getByTestId("intro-again").click();
+    await page.getByTestId("top-garden-settings-open").click();
+    await page.getByTestId("site-settings-dialog-intro-again").click();
     await expect(htmlElement(page)).toHaveClass(/\bintro\b/);
     await expect(inkSvg(page)).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
@@ -40,13 +40,13 @@ test.describe("表示の設定とトップの庭", () => {
     await presetSettings(page, { season: "summer", time: "day" });
     await page.goto("/");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-    await page.getByTestId("site-settings-open").click();
-    await page.getByTestId("setting-motion").click();
+    await page.getByTestId("top-garden-settings-open").click();
+    await page.getByTestId("site-settings-dialog-motion").click();
     await page.keyboard.press("Escape");
-    await page.getByTestId("garden-station-1").click();
+    await page.getByTestId("top-garden-station-1").click();
     // 止めたカメラは、押した後の 1 フレームで行き先に着く。和紙の位置が書き変わるまでの数フレームを待ってから測る。動かしたままなら数秒かけて寄るので、その後の 10 フレームの間に和紙の位置が変わり null になる
     await waitForPresentedFrames(page, 6);
-    const x = await settledCenterX(page.getByTestId("garden-card-career"));
+    const x = await settledCenterX(page.getByTestId("top-garden-career"));
     expect(x !== null && x > 0.4 && x < 0.6).toBe(true);
   });
 
@@ -62,7 +62,7 @@ test.describe("表示の設定とトップの庭", () => {
     );
     await page.waitForLoadState("load");
     await expect(htmlElement(page)).not.toHaveClass(/stage-on|scene-ready/);
-    await expect(page.getByTestId("garden-stage")).toBeHidden();
+    await expect(page.getByTestId("top-garden-stage")).toBeHidden();
   });
 
   test("ふつうのページのトップで庭の表示をオンにした場合、読み込み直して庭を出すこと", async ({
@@ -71,8 +71,8 @@ test.describe("表示の設定とトップの庭", () => {
     await seenBefore(page);
     await presetSettings(page, { garden: "off" });
     await page.goto("/");
-    await page.getByTestId("site-settings-open").click();
-    await page.getByTestId("setting-garden").click();
+    await page.getByTestId("top-garden-settings-open").click();
+    await page.getByTestId("site-settings-dialog-garden").click();
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
   });
 
@@ -85,25 +85,28 @@ test.describe("表示の設定とトップの庭", () => {
     await page.clock.setFixedTime(AUTUMN_NOON);
     await page.goto("/");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-    await page.getByTestId("site-settings-open").click();
-    await page.getByTestId("setting-season-winter").click();
+    await page.getByTestId("top-garden-settings-open").click();
+    await page.getByTestId("site-settings-dialog-season-winter").click();
     await expect(htmlElement(page)).toHaveAttribute("data-season", "winter");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-    await page.getByTestId("site-settings-open").click();
-    await page.getByTestId("setting-time-night").click();
+    await page.getByTestId("top-garden-settings-open").click();
+    await page.getByTestId("site-settings-dialog-time-night").click();
     await expect(htmlElement(page)).toHaveAttribute("data-time", "night");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     await page.reload();
     await expect(htmlElement(page)).toHaveAttribute("data-season", "winter");
     await expect(htmlElement(page)).toHaveAttribute("data-time", "night");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-    await page.getByTestId("site-settings-open").click();
-    await expect(page.getByTestId("setting-season-winter")).toHaveAttribute("aria-pressed", "true");
-    await page.getByTestId("setting-season-auto").click();
+    await page.getByTestId("top-garden-settings-open").click();
+    await expect(page.getByTestId("site-settings-dialog-season-winter")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByTestId("site-settings-dialog-season-auto").click();
     await expect(htmlElement(page)).toHaveAttribute("data-season", "autumn");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-    await page.getByTestId("site-settings-open").click();
-    await page.getByTestId("setting-time-auto").click();
+    await page.getByTestId("top-garden-settings-open").click();
+    await page.getByTestId("site-settings-dialog-time-auto").click();
     await expect(htmlElement(page)).toHaveAttribute("data-time", "day");
   });
 });
@@ -120,15 +123,15 @@ for (const width of [320, 430]) {
       await presetSettings(page, { season: "summer", time: "day" });
       await page.goto("/");
       await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-      const first = await page.getByTestId("garden-station-0").boundingBox();
-      const last = await page.getByTestId("garden-station-2").boundingBox();
-      const gear = await page.getByTestId("site-settings-open").boundingBox();
+      const first = await page.getByTestId("top-garden-station-0").boundingBox();
+      const last = await page.getByTestId("top-garden-station-2").boundingBox();
+      const gear = await page.getByTestId("top-garden-settings-open").boundingBox();
       expect(first?.y).toBe(gear?.y);
       expect(last?.y).toBe(gear?.y);
       expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(gear?.x ?? 0);
       expect((gear?.x ?? 0) + (gear?.width ?? 0)).toBeLessThanOrEqual(width);
-      await page.getByTestId("site-settings-open").click();
-      await expect(page.getByTestId("site-settings")).toBeVisible();
+      await page.getByTestId("top-garden-settings-open").click();
+      await expect(page.getByTestId("site-settings-dialog")).toBeVisible();
     });
   });
 }
