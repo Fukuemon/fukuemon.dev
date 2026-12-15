@@ -86,6 +86,7 @@ const PLAYGROUND_PATHS = [
     "SplitPane",
     "PageLoading",
     "Select",
+    "StatusBadge",
   ].map((c) => `./packages/ui/src/base/${c}`),
 ].map((p) => resolve(p));
 
