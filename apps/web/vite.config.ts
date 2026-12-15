@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 
-// vp run のタスクだけを置く。Astro の build を vp build で置き換えない (ルートの ADR-0006)。
+// vp run のタスクだけを置く。Astro の build を vp build で置き換えない (docs/adr/vite-plus-scope.md)。
 // 入口は package.json の build で、vp を外すときはそこへコマンドを戻す
 export default defineConfig({
   run: {

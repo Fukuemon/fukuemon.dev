@@ -57,7 +57,7 @@ fi
 
 code="$(grep -vE '^[[:space:]]*//' "$WRANGLER")"
 
-# route と routes は、apply を通らずにホスト名を作るおそれがある。custom domain は Terraform の管轄 (ルートの ADR-0011)
+# route と routes は、apply を通らずにホスト名を作るおそれがある。custom domain は Terraform の管轄 (docs/adr/terraform-wrangler-boundary.md)
 for key in route routes; do
   if grep -qE "\"$key\"[[:space:]]*:" <<<"$code"; then
     echo "wrangler.jsonc に $key があります（env の中も含む）。ホスト名は Terraform で作る。" >&2

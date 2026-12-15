@@ -17,7 +17,7 @@ export function pagePath(htmlPath: string): string {
   return path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path;
 }
 
-/** コードの実行環境を埋め込むページのパスごとに、cross-origin isolation のヘッダの規則を返す (ルートの ADR-0016) */
+/** コードの実行環境を埋め込むページのパスごとに、cross-origin isolation のヘッダの規則を返す (docs/adr/cross-origin-isolation-scope.md) */
 export function isolationHeaders(paths: readonly string[]): string {
   return paths
     .flatMap((path) => {

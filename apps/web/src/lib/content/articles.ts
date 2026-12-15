@@ -71,7 +71,7 @@ export async function getSeriesPaths() {
   }));
 }
 
-/** プロジェクトの JSON のページの `getStaticPaths` が返す、ページを書き出す記事が埋め込むプロジェクト (ルートの ADR-0019) */
+/** プロジェクトの JSON のページの `getStaticPaths` が返す、ページを書き出す記事が埋め込むプロジェクト (docs/adr/playground-projects-as-json.md) */
 export async function getPlaygroundProjectPaths() {
   const { articles } = await loadArticlesAndSeries();
   const dev = import.meta.env.DEV;
