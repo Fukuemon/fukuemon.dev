@@ -2,7 +2,7 @@
 
 ## 決定
 
-- 構成図は `embed.diagrams.net` を iframe で読み込む draw.io で、手描きの図はバンドルして自分のページから配る Excalidraw で描き、2 つを `play.fukuemon.dev` の別のパスに置く。
+- 構成図は `embed.diagrams.net` を iframe で読み込む draw.io、手描きの図はバンドルして自分のページから配る Excalidraw で描き、2 つを `play.fukuemon.dev` の別のパスに置く。
 - どちらのパスにも cross-origin isolation のヘッダを返さない。
 - クラウドのアイコンは draw.io の内蔵のライブラリ（`libs=aws4;gcp2`）を使い、Excalidraw には配らない。
 
@@ -10,7 +10,7 @@
 
 - 運営者は、AWS と Google Cloud のアイコンを使う構成図と、手描きの図の両方を描く。
 - draw.io の Embed Mode は、isolation のヘッダを返すパスで初期化のメッセージを返さず、公式は `embed.diagrams.net` での埋め込みだけをサポートする。
-- クラウドのアイコンを自分で再配布する条件を、確認できていない。
+- クラウドのアイコンを自分で再配布する条件を確認できていない。
 
 ## 捨てた案とトレードオフ
 

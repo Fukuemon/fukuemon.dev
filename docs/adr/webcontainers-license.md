@@ -8,7 +8,7 @@
 ## 理由（Why）
 
 - WebContainers の Personal の「Non-commercial usage with attribution」と「Up to 25,000 API sessions per month」の条件に当たるようにするため。
-- Commercial Usage のページは、ライセンスを「commercial, for-profit」の production の利用に求めており、運営者が収益を得ないことをこれに当たらない根拠にする。
+- Commercial Usage のページは、ライセンスを「commercial, for-profit」の production の利用に求めており、運営者が収益を得ないことをこれに当たらない根拠にするため。
 
 ## 捨てた案とトレードオフ
 

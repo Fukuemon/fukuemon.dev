@@ -3,7 +3,7 @@
 ## 決定
 
 - スタイルは Tailwind CSS v4 の utility で書く。
-- `apps/web` の共通の CSS は `@import "tailwindcss"` で preflight を読み、`packages/ui` の `theme.css` をそのまま読んで、`@theme static` を書かない。
+- `apps/web` の共通の CSS は `@import "tailwindcss"` で preflight を読み、`packages/ui` の `theme.css` をそのまま読み、`@theme static` を書かない。
 
 ## 理由（Why）
 
