@@ -13,7 +13,7 @@ test.describe("プレイグラウンドの一覧", () => {
     await playgroundNavLink(page).click();
     await expect(page).toHaveURL(/\/playground\/?$/);
     // カードの全体が 1 つのリンクなので、リンクの文字は題、説明、画面に出さない「使う技術:」、技術の名前をつないだものになる
-    await expect(page.getByTestId("playground-tool-link")).toHaveText(
+    await expect(page.getByTestId(/^playground-list-sample-/)).toHaveText(
       PLAYGROUND_TOOLS.map(
         (tool) => `${tool.name}${tool.description}使う技術:${tool.technologies.join("")}`,
       ),
@@ -26,7 +26,7 @@ test.describe("プレイグラウンドの一覧", () => {
     }) => {
       await stubPlayground(page);
       await page.goto("/playground");
-      const link = page.getByTestId("playground-tool-link").nth(index);
+      const link = page.getByTestId(/^playground-list-sample-/).nth(index);
       await expect(link).not.toHaveAttribute("target");
       await link.click();
       await expect(page).toHaveURL(tool.url);
@@ -38,7 +38,7 @@ test.describe("プレイグラウンドの一覧", () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/playground");
-    const links = page.getByTestId("playground-tool-link");
+    const links = page.getByTestId(/^playground-list-sample-/);
     await expect(links).toHaveCount(PLAYGROUND_TOOLS.length);
     const fits = await links.evaluateAll((elements) =>
       elements.map((element) => {
@@ -59,7 +59,7 @@ test.describe("プレイグラウンドの一覧", () => {
 
   test("キーボードだけで操作した場合、Tab でサンプルのリンクに順に移れること", async ({ page }) => {
     await page.goto("/playground");
-    const links = page.getByTestId("playground-tool-link");
+    const links = page.getByTestId(/^playground-list-sample-/);
     // ヘッダーの最後の要素が「プレイグラウンド」のリンクで、その次が一覧のリンクである前提で、ヘッダーから Tab で続くことを見る
     await playgroundNavLink(page).focus();
     for (const index of PLAYGROUND_TOOLS.keys()) {

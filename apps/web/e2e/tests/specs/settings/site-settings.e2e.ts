@@ -5,11 +5,11 @@ import { articlesNavLink } from "../../selectors/site-header";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { AUTUMN_NOON } from "../../fixtures/garden-time";
 
-const openButton = (page: Page) => page.getByTestId("site-settings-open");
-const panel = (page: Page) => page.getByTestId("site-settings");
-const motion = (page: Page) => page.getByTestId("setting-motion");
-const garden = (page: Page) => page.getByTestId("setting-garden");
-const introAgain = (page: Page) => page.getByTestId("intro-again");
+const openButton = (page: Page) => page.getByTestId("top-garden-settings-open");
+const panel = (page: Page) => page.getByTestId("site-settings-dialog");
+const motion = (page: Page) => page.getByTestId("site-settings-dialog-motion");
+const garden = (page: Page) => page.getByTestId("site-settings-dialog-garden");
+const introAgain = (page: Page) => page.getByTestId("site-settings-dialog-intro-again");
 
 const brushDuration = (page: Page) =>
   articlesNavLink(page).evaluate((el) => getComputedStyle(el, "::after").transitionDuration);
@@ -56,12 +56,24 @@ test.describe("表示の設定", () => {
     await page.clock.setFixedTime(AUTUMN_NOON);
     await openTop(page);
     await openButton(page).click();
-    await expect(page.getByTestId("setting-season-auto")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("setting-time-auto")).toHaveAttribute("aria-pressed", "true");
-    await page.getByTestId("setting-season-summer").click();
-    await page.getByTestId("setting-time-evening").click();
-    await expect(page.getByTestId("setting-season-summer")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("setting-season-auto")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("site-settings-dialog-season-auto")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByTestId("site-settings-dialog-time-auto")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByTestId("site-settings-dialog-season-summer").click();
+    await page.getByTestId("site-settings-dialog-time-evening").click();
+    await expect(page.getByTestId("site-settings-dialog-season-summer")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByTestId("site-settings-dialog-season-auto")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     await page.reload();
     await expect(htmlElement(page)).toHaveAttribute("data-season", "summer");
     await expect(htmlElement(page)).toHaveAttribute("data-time", "evening");
@@ -87,7 +99,7 @@ test.describe("表示の設定", () => {
     await expect(htmlElement(page)).toHaveAttribute("data-garden", "off");
     await expect.poll(() => brushDuration(page)).toBe("1e-05s");
     await page.goto("/");
-    await expect(page.getByTestId("garden-stage")).toBeHidden();
+    await expect(page.getByTestId("top-garden-stage")).toBeHidden();
     await page.reload();
     await openButton(page).click();
     await expect(motion(page)).toHaveAttribute("aria-checked", "false");
@@ -121,7 +133,7 @@ test.describe("表示の設定", () => {
       }) => {
         await openTop(page);
         await openButton(page).click();
-        const winter = page.getByTestId("setting-season-winter");
+        const winter = page.getByTestId("site-settings-dialog-season-winter");
         await winter.click();
         await expect(winter).toHaveAttribute("aria-pressed", "true");
         // システムの色の実際の値はブラウザと OS で変わるので、同じページで同じ指定の要素を描かせて期待の値にする
@@ -137,7 +149,7 @@ test.describe("表示の設定", () => {
         });
         await expect(winter).toHaveCSS("background-color", expected.background);
         await expect(winter).toHaveCSS("color", expected.text);
-        await expect(page.getByTestId("setting-season-auto")).not.toHaveCSS(
+        await expect(page.getByTestId("site-settings-dialog-season-auto")).not.toHaveCSS(
           "background-color",
           expected.background,
         );
@@ -159,22 +171,25 @@ test.describe("表示の設定", () => {
     await page.keyboard.press("Tab");
     await expect(garden(page)).toBeFocused();
     for (const id of [
-      "setting-season-auto",
-      "setting-season-spring",
-      "setting-season-summer",
-      "setting-season-autumn",
-      "setting-season-winter",
-      "setting-time-auto",
-      "setting-time-morning",
-      "setting-time-day",
-      "setting-time-evening",
-      "setting-time-night",
+      "site-settings-dialog-season-auto",
+      "site-settings-dialog-season-spring",
+      "site-settings-dialog-season-summer",
+      "site-settings-dialog-season-autumn",
+      "site-settings-dialog-season-winter",
+      "site-settings-dialog-time-auto",
+      "site-settings-dialog-time-morning",
+      "site-settings-dialog-time-day",
+      "site-settings-dialog-time-evening",
+      "site-settings-dialog-time-night",
     ]) {
       await page.keyboard.press("Tab");
       await expect(page.getByTestId(id)).toBeFocused();
     }
     await page.keyboard.press("Enter");
-    await expect(page.getByTestId("setting-time-night")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("site-settings-dialog-time-night")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await page.keyboard.press("Tab");
     await expect(introAgain(page)).toBeFocused();
     await page.keyboard.press("Escape");

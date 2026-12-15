@@ -5,7 +5,7 @@ import { SITE_SETTINGS_ID } from "../../components/site-settings/settings";
 export function SiteSettingsButton() {
   return (
     <IconButton
-      data-testid="site-settings-open"
+      data-testid="top-garden-settings-open"
       icon={
         <svg
           aria-hidden="true"
