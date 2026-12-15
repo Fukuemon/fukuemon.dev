@@ -80,6 +80,8 @@ const openSettings = async (page: Page) => {
   await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
 };
 
+const LIVE_REGION = "読み上げ通知領域";
+
 const GARDEN_ONLY = [
   "立体の庭ステージ",
   "立体の庭の描画領域",
@@ -167,7 +169,7 @@ const TARGETS: Target[] = [
     stateId: "mobile-menu",
     markdown: "docs/screens/site/playground-list.md",
     only: "mobile",
-    fullPage: false,
+    fullPage: true,
     open: async (page) => {
       await page.goto("/playground");
       await openMobileMenu(page);
@@ -183,7 +185,14 @@ const TARGETS: Target[] = [
       await openGarden(page, { garden: "on" });
       await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     },
-    absent: (viewport) => [...closedHeader(viewport), "薄墨の背景", "「スキップ」ボタン"],
+    absent: (viewport) => [
+      ...closedHeader(viewport),
+      "薄墨の背景",
+      "「スキップ」ボタン",
+      LIVE_REGION,
+      // constraint: 狭い幅では、選んでいない 3 つ目の和紙が画面の右の外に掛かる
+      ...(viewport === "mobile" ? ["ポートフォリオセクション"] : []),
+    ],
   },
   {
     screenId: "top-garden",
@@ -210,6 +219,7 @@ const TARGETS: Target[] = [
       "庭の中の移動ボタン",
       "トップフッター",
       "「表示の設定」ボタン",
+      LIVE_REGION,
     ],
   },
   {
@@ -220,19 +230,19 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await openGarden(page, { garden: "off" });
     },
-    absent: (viewport) => [...closedHeader(viewport), ...GARDEN_ONLY],
+    absent: (viewport) => [...closedHeader(viewport), ...GARDEN_ONLY, LIVE_REGION],
   },
   {
     screenId: "top-garden",
     stateId: "mobile-menu",
     markdown: "docs/screens/site/top-garden.md",
     only: "mobile",
-    fullPage: false,
+    fullPage: true,
     open: async (page) => {
       await openGarden(page, { garden: "off" });
       await openMobileMenu(page);
     },
-    absent: () => [...DESKTOP_NAV, ...GARDEN_ONLY],
+    absent: () => [...DESKTOP_NAV, ...GARDEN_ONLY, LIVE_REGION],
   },
   {
     screenId: "site-settings-dialog",
