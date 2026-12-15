@@ -11,7 +11,7 @@ governs:
   - apps/playground/package.json
   - packages/ui/package.json
   - .github/workflows/
-verified_commit: 35949378
+verified_commit: a41698a2
 ---
 
 # 技術スタック
@@ -21,7 +21,7 @@ verified_commit: 35949378
 ## Toolchain
 
 npm パッケージのバージョンは各 package の `package.json`（`vite` と `vite-plus` は `pnpm-workspace.yaml` の `catalog`）にある。  
-Node.js・Go・uv・apm・similarity-ts・OpenPencil の CLI のバージョンは `mise.toml` にある。  
+Node.js・Go・uv・apm・similarity-ts のバージョンは `mise.toml` にある。  
 Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバージョンはルート `package.json` の `packageManager` にある。
 
 - ADR-0005: [ツールのバージョンを mise で固定する](../docs/adr/0005-pin-tools-with-mise.md)
@@ -58,7 +58,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
 
 - Terraform の CLI は `.github/workflows/check.yml` と `apply.yml` の `terraform_version` に固定する。provider は `infra/*/.terraform.lock.hcl` に固定する。
 - react-doctor は依存に入れず、`check:doctor` の `npx` でバージョンを固定する。Lighthouse はルート `package.json` の `devDependencies` に固定する。
-- similarity-ts は mise の `github` backend で、OpenPencil の CLI（`openpencil`）は mise の `npm` backend で入れる。
+- similarity-ts は mise の `github` backend で入れる。
 
 Bun と Biome は使わない。ツールを足すときは同梱ツールとの重複を避け、バージョン管理手段を 1 つにし、beta ツールには撤退手段を残す。
 
@@ -70,8 +70,7 @@ Bun と Biome は使わない。ツールを足すときは同梱ツールとの
   - `vite-plus` 更新時は `packages/ui/package.json` の `vitest` も同梱バージョンに合わせる。
 - `mise.toml` の Go を上げるときは `$(go env GOROOT)/lib/wasm/wasm_exec.js` を `packages/go-runtime/src/worker/vendor/` へコピーする。
   - その後 `@fukuemon/go-runtime` のビルドが通ることを確認する。
-- `mise.toml` の OpenPencil CLI を上げるときは `write-screen-spec` の `OPENPENCIL_VERSION` とそろえ、`generate-mocks.mjs --check` で差分がないことを確認する。
-- それ以外のツールの更新確認方法は未定である。
+- 上記以外のツール更新は `pnpm run check` と CI の通過で確認する。
 
 ## Scaffolding
 

@@ -9,7 +9,7 @@ governs:
   - oxlint.config.ts
   - .oxfmtrc.jsonc
   - packages/config/
-verified_commit: 35949378
+verified_commit: a41698a2
 ---
 
 # 共有設定とチェックの規約
@@ -39,6 +39,7 @@ verified_commit: 35949378
 - pre-commit（`lefthook.yml`）は保護ブランチ検査、Oxfmt、textlint だけを実行する。lint・typecheck・test は `pnpm run check` と CI が担う。`.astro` の制約は [記事と .astro の規約](articles.md#astro-の命名と制約) にある。
 - `oxlint.config.ts` の `overrides` は同じ規則名を後勝ちで上書きして合流しないため、各 entry がそのファイル群に要る禁止をすべて持つ。entry を足したら違反ファイルを置いて `pnpm run lint` の失敗を確認する。
 - 配色チェックは `pnpm run check:contrast` がライト・OS ダーク・Storybook ダークの 3 条件で実行し、色に解決できないトークンと存在しない `--root` ブロックを失敗にする。
+- 画面仕様書（`docs/screens/`）は `pnpm run check:screens` と `pnpm run check:screens:snapshots` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリ不在を失敗にする。
 
 ## 既存シェルスクリプトの位置付け
@@ -48,7 +49,7 @@ verified_commit: 35949378
 
 - `apps/docs-site/scripts/check-closed-urls.sh`: ドキュメントサイトの `workers.dev`・preview URL 閉鎖と `noindex` を確認する。実行コマンドは `pnpm run check:closed-urls`。
 - `scripts/check-closed-workers-dev.sh`: `apps/web` と `apps/playground` の `wrangler.jsonc` で `workers_dev: false` を確認する。実行コマンドは `pnpm run check:closed-workers-dev`。
-- `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mjs` をライト・OS ダーク・Storybook ダークの 3 条件で実行する。実行コマンドは `pnpm run check:contrast`。
+- `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mts` をライト・OS ダーク・Storybook ダークの 3 条件で実行する。実行コマンドは `pnpm run check:contrast`。
 - `scripts/check-infra.sh`: `infra/` の `terraform fmt -check` と `terraform validate` を実行する（`pnpm run infra:check`）。
 - `scripts/check-specs-residue.sh`: 閉じた Issue に残った `specs/` を検出する（`Spec residue check` ワークフロー）。
 - `scripts/check-worker-name.sh`: `wrangler.jsonc` と `infra/cloudflare/vars.tf` の Worker 名の一致を確認する（`pnpm run check:worker-name`）。
@@ -65,9 +66,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。
 - Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の 4 系統を外す。
   - apm 配置ファイル: 次回 `apm install` で差分が出る。
-  - トークン生成物とモック HTML: `--check` と食い違う。
+  - トークン生成物とモック HTML（旧形式 `playground-code` 用に一時維持）: `--check` と食い違う。
   - `wasm_exec.js`: Go 本体の写しと比較する。
-  - screens・docs-site パッケージからコピーした規約とスクリプト: 更新時の差分が読めなくなる。
+  - `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。`docs/screens/_common/` は旧形式モック表示用に一時維持する。
 - E2E の tsconfig（`packages/e2e`、`packages/ui/e2e`、`apps/web/e2e`）では `noUncheckedIndexedAccess` を外す。スキル由来の `caption.ts` が添字参照の値をそのまま使うため。
 - 画面仕様書（`docs/screens/`）の textlint: 「」内の丁寧体 UI 文言が常体本文と混在判定される。`.textlintignore` で外し、`.textlintrc.screens.json`（`textlint-filter-rule-allowlist` で「」内を除外）で別実行する。
   - 「」の中は文体のほか、`prh` と `ai-words-ja` の点検からも外れる。ルートの規則か `allows` を変えたら画面仕様書用設定もそろえる。
