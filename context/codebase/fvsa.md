@@ -8,7 +8,7 @@ governs:
   - apps/playground/src/
   - oxlint.config.ts
   - lint/
-verified_commit: ee4586e7
+verified_commit: a6bdea75
 ---
 
 # 層と置き場
@@ -43,12 +43,12 @@ verified_commit: ee4586e7
 
 アプリごとの機能は次のとおり。
 
-| 置き場                | 機能                                                       |
-| --------------------- | ---------------------------------------------------------- |
-| `apps/web/src`        | `articles`、`playground-catalog`、`og-image`、`top-garden` |
-| `apps/playground/src` | `node-workspace`、`sql-workspace`                          |
+| 置き場                | 機能                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/src`        | `articles`、`playground-catalog`、`og-image`、`ink-gate`、`garden-scene`、`garden-stage`、`profile`、`site-settings` |
+| `apps/playground/src` | `node-workspace`、`sql-workspace`                                                                                    |
 
-- 機能の配下は 1 段までにし、子から親の直下と兄弟の子を参照しない。トップの庭の `ink/`、`scene/`、`stage/` もこの規則に従う。
+- 機能の配下は 1 段までにし、子から親の直下と兄弟の子を参照しない。
 - 型だけの import も、層の向きで判定する。
 - `?worker&url` や `?raw` の接尾辞を付けた import も、ほかの import と同じく、参照先のディレクトリで判定する。
 
@@ -67,7 +67,7 @@ verified_commit: ee4586e7
 ## Role Files
 
 役割ファイルには、規則のデフォルトである 4 つの名前の形を採用する。  
-機能の全ファイルにこの形を求める設定（`requireRoles`）は有効にしない。
+組み直し中は、機能の全ファイルにこの形を求める設定（`requireRoles`）を `false` に保ち、2 アプリの組み直し完了後（[#486](https://github.com/Fukuemon/fukuemon.dev/issues/486)）に `true` へ切り替える。
 
 | 役割      | 名前の形                                 | 参照しないもの                                     |
 | --------- | ---------------------------------------- | -------------------------------------------------- |
@@ -86,12 +86,12 @@ verified_commit: ee4586e7
 - `pnpm run lint` で動作し、`pnpm run check` と CI の `Check` が実行する。
 - `fvsa/layer-dependencies` と `fvsa/role-files` に渡す値は次のとおり。`layers` と `roles` はデフォルト値を使う。
 
-  | option            | 値                                                                                                                |
-  | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-  | `roots`           | `apps/web/src`、`apps/playground/src`。別のアプリの置き場への相対 import を防ぐため、どちらのアプリにも両方を渡す |
-  | `aliases`         | `~/` を `apps/web/src/` に割り当てる                                                                              |
-  | `compositionRoot` | アプリごとの override で、Composition Root セクションに示した値を渡す                                             |
-  | `requireRoles`    | `false`                                                                                                           |
+  | option            | 値                                                                                                                                         |
+  | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `roots`           | `apps/web/src`、`apps/playground/src`。別のアプリの置き場への相対 import を防ぐため、どちらのアプリにも両方を渡す                          |
+  | `aliases`         | `~/` を `apps/web/src/` に割り当てる                                                                                                       |
+  | `compositionRoot` | アプリごとの override で、Composition Root セクションに示した値を渡す                                                                      |
+  | `requireRoles`    | `false`。組み直し中は維持し、2 アプリの組み直し完了後（[#486](https://github.com/Fukuemon/fukuemon.dev/issues/486)）に `true` へ切り替える |
 
 - `oxlint.config.ts` の `FVSA_PENDING` に列挙したディレクトリでは、`fvsa` の層へ組み直すまで規則を無効にする（段階指定）。組み直したタスクで行を削除し、すべて削除した段階で 2 アプリ全体の必須検査にする（[#460](https://github.com/Fukuemon/fukuemon.dev/issues/460)）。
 - `apps/web/src/content/` は、段階指定とは別に、規則を無効のまま維持する（`ARTICLE_SOURCES`）。
@@ -100,5 +100,3 @@ verified_commit: ee4586e7
 
 デフォルトの方針どおり、2 つ目の機能が同じコードを使うことになった時点で、共有の層へ移す。  
 機能を削除するか、共有の層の使い手が減ったら、スキル place-fvsa-code の `find-demotion-candidates.mts` に 2 つの置き場を `--root` で渡し、1 つの機能だけが使うものを機能へ戻す。
-
-1 つの機能内にある複数の子（トップの庭の `ink/`、`scene/`、`stage/`）が共有する計算と型は、子から親の直下を参照できないため `domain/` か `shared/lib/` に置き、降格の候補に出ても機能へ戻さない。
