@@ -10,14 +10,16 @@ const items = await getArticleList();
 <SiteLayout title="記事 | fukuemon.dev" description="fukuemon.dev で公開した記事の一覧です。" inkBackground>
   <InkVeil class="px-4 pt-8 pb-20 md:px-6">
     <div class="mx-auto flex max-w-page flex-col gap-4">
-      <h1 class="font-heading text-heading-lg font-semibold">記事</h1>
+      <h1 class="font-heading text-heading-lg font-semibold" data-testid="article-list-heading">記事</h1>
       {
         items.length === 0 ? (
-          <p class="text-body">記事は準備中です。公開したら、ここに並べます。</p>
+          <p class="text-body" data-testid="article-list-empty">
+            記事は準備中です。公開したら、ここに並べます。
+          </p>
         ) : (
-          <ul class="flex flex-col border-t border-border">
+          <ul class="flex flex-col border-t border-border" data-testid="article-list-results">
             {items.map(({ ref, series }) => (
-              <ArticleRow article={ref} series={series} />
+              <ArticleRow article={ref} screenId="article-list" series={series} />
             ))}
           </ul>
         )

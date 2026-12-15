@@ -50,6 +50,7 @@ const embed = (tool: PlaygroundTool, title: string, name: string): Element => ({
     dataPlaygroundTool: tool,
     dataPlaygroundSrc: `${ORIGIN}/code/?runtimes=${tool}&project=intro/${name}`,
     dataPlaygroundTitle: title,
+    dataTestid: `article-detail-embed-${name}`,
   },
   children: [
     {
@@ -61,6 +62,7 @@ const embed = (tool: PlaygroundTool, title: string, name: string): Element => ({
           ...buttonClassName({ variant: "secondary", size: "M" }).split(" "),
           "playground-embed-open",
         ],
+        dataTestid: `article-detail-playground-open-${name}`,
       },
       children: [{ type: "text", value: `${title}を開きます` }],
     },
