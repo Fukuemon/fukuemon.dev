@@ -6,6 +6,14 @@ import { MOVE_DIALOG_TEST_IDS } from "./messages";
 import { canMoveInto, projectEntries, toTreeNodes } from "./tree";
 import { useFileOperations } from "./useFileOperations";
 
+/** 読み込みを待つ間の、ファイルの木。sidebar は広い配置の左の列に置くときのものである。 */
+export const filesFallback = (
+  <FileTree items={[]} onSelect={() => undefined} state={{ kind: "pending" }} />
+);
+export const sidebarFilesFallback = (
+  <FileTree items={[]} onSelect={() => undefined} sidebar state={{ kind: "pending" }} />
+);
+
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
 /**

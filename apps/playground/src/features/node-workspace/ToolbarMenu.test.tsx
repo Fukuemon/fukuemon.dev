@@ -3,10 +3,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { nodeDefaultProject } from "../data/project/defaults";
-import type { NodeSession } from "../features/node-workspace/session";
-import type { Startup } from "../features/node-workspace/session-state";
-import { createStore } from "../shared/store/store";
+import { nodeDefaultProject } from "../../data/project/defaults";
+import type { NodeSession } from "./session";
+import type { Startup } from "./session-state";
+import { createStore } from "../../shared/store/store";
 import { Toolbar } from "./Toolbar";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

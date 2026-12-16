@@ -8,6 +8,13 @@ import { FileEditor } from "./FileEditor";
 import { shownFiles } from "./selection";
 import { nameOf } from "./tree";
 
+/** 読み込みを待つ間の、エディタ。 */
+export const editorFallback = (
+  <EditorFrame files={[]} onSelect={() => undefined} state={{ kind: "pending" }}>
+    {() => null}
+  </EditorFrame>
+);
+
 const EDITOR_HINT = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
 
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };

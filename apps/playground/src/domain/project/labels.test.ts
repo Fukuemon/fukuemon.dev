@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SAVE_HELP_LINES, projectName, resetConfirmMessage, saveStatusLabel } from "./messages";
-import { reactViteSample } from "../data/samples/samples";
+import { projectName, saveStatusLabel } from "./labels";
 
 describe("projectName", () => {
   it("記事のプロジェクトでは、埋め込みの ID の 2 つ目の区切りを出す", () => {
@@ -9,7 +8,7 @@ describe("projectName", () => {
   });
 
   it("サンプルでは、サンプルの表示の名前を出す", () => {
-    expect(projectName({ sample: reactViteSample })).toBe("React（Vite）");
+    expect(projectName({ sample: { name: "React（Vite）" } })).toBe("React（Vite）");
   });
 });
 
@@ -35,22 +34,5 @@ describe("saveStatusLabel", () => {
     ["上限を超えて失敗も残る", { ...ok, overLimit: true, saveFailed: true }, "保存していません"],
   ])("%s ときのラベル", (_, state, label) => {
     expect(saveStatusLabel(state)).toBe(label);
-  });
-});
-
-describe("SAVE_HELP_LINES", () => {
-  it("上限の数を、保存の上限からとる", () => {
-    expect(SAVE_HELP_LINES[2]).toBe(
-      "「保存していません」: ファイルが 1000 個か 10 MB を超えました。",
-    );
-  });
-});
-
-describe("resetConfirmMessage", () => {
-  it.each([
-    [false, "保存したファイルを消し、記事の初期の状態に戻します。"],
-    [true, "保存したファイルと DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。"],
-  ])("DB を使うかが %s のときの本文", (database, message) => {
-    expect(resetConfirmMessage(database)).toBe(message);
   });
 });

@@ -1,15 +1,12 @@
 import { type ActionMenuItem, HelpButton } from "@fukuemon/ui";
 import type { ReactNode } from "react";
 
-import type { Sample } from "../../data/samples/samples";
-import { SampleMenu } from "../../code/SampleMenu";
-import {
-  BAND_CLASS,
-  ListBackLink,
-  MenuWithHelp,
-  SaveHelpLines,
-  listMenuItem,
-} from "../../code/Toolbar";
+import { SAMPLE_OPTIONS, type Sample } from "../../data/samples/samples";
+import { BAND_CLASS } from "../../shared/page-header/band";
+import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLink";
+import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
+import { SampleMenu } from "../../shared/page-header/SampleMenu";
+import { SaveHelpLines } from "../../shared/page-header/SaveHelpLines";
 import { SQL_SAVE_HELP_LINES } from "./messages";
 
 /**
@@ -44,9 +41,10 @@ export function SqlHeader({
       {title}
       {sampleMenu ? (
         <SampleMenu
+          currentId={sampleMenu.sample.id}
           needsConfirm={sampleMenu.needsConfirm}
+          options={SAMPLE_OPTIONS}
           projectName={projectName}
-          sample={sampleMenu.sample}
         />
       ) : (
         <span

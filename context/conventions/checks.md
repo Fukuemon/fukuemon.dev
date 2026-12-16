@@ -9,7 +9,7 @@ governs:
   - oxlint.config.ts
   - .oxfmtrc.jsonc
   - packages/config/
-verified_commit: a41698a2
+verified_commit: 87308b16
 ---
 
 # 共有設定とチェックの規約
@@ -70,9 +70,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `write-screen-spec` から写した仕様パネルのファイルで、配布元のテストと撮影のヘルパーのための export を残すため。
   - 写した 7 ファイルのうち 3 ファイルは配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`preview.ts` は `Decorator` の型を `@storybook/react-vite` から読む。
 - knip の `ignoreIssues`: `lint/fvsa-rule.mjs` の未使用の export と、JSDoc の型だけで参照する `eslint` を外す。配布元のテストが参照する export を残しつつ、Oxlint では `eslint` を導入せずに規則を動かすため。
-- Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `FVSA_PENDING` と `ARTICLE_SOURCES` に含まれるディレクトリで無効にする。
-  - `FVSA_PENDING`: まだ `fvsa` の層へ組み直していないディレクトリ。組み直したタスクで該当行を削除する。
-  - `ARTICLE_SOURCES`（`apps/web/src/content/`）: 記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
+- Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `ARTICLE_SOURCES`（`apps/web/src/content/`）でだけ無効にする。記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
 - Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の 4 系統を外す。
   - apm 配置ファイル: 次回 `apm install` で差分が出る。
   - トークン生成物（`tokens.gen.*` と `docs/stylesheets/tokens.gen.css`）: 生成の `--check` と食い違う。

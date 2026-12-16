@@ -16,7 +16,7 @@ import {
   createWorkspace,
   workspaceKey,
 } from "../../data/persistence/workspace";
-import { projectName } from "../../code/messages";
+import { projectName } from "../../domain/project/labels";
 import { type InstallWarning, createInstallWarning } from "./install-warning";
 import { SQL_PANE_QUERY } from "./messages";
 import { type NodeRecord, readSavedRecord } from "./node-record";

@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createStore } from "../../shared/store/store";
+import type { NodeSession } from "./session";
+import type { Startup } from "./session-state";
+import { canRun, useToolbar } from "./useToolbar";
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const fakeSession = ({
+  run = vi.fn(async () => undefined),
+  reset = vi.fn(async () => undefined),
+}: {
+  run?: () => Promise<void>;
+  reset?: () => Promise<void>;
+} = {}) =>
+  ({
+    run,
+    reset,
+    busy: createStore(false),
+    startup: createStore<Startup>({ kind: "started" }),
+    hasSaved: createStore(true),
+    versionChanged: createStore(false),
+    saveFailed: createStore(false),
+    overLimit: createStore(false),
+    savePending: createStore(false),
+    commandFailed: createStore(false),
+    restartReadFailed: createStore(false),
+    bootFailed: createStore(false),
+    reloadNotice: createStore(undefined),
+  }) as unknown as NodeSession;
+
+function Harness({ session, narrow }: { session: NodeSession; narrow: boolean }) {
+  const { run, runRef, openConfirm, cancelConfirm, reset, confirming, resetting, resetFailed } =
+    useToolbar(session, narrow);
+  return (
+    <>
+      <button data-testid="run" onClick={run} ref={runRef} type="button">
+        実行
+      </button>
+      <button data-testid="open" onClick={openConfirm} type="button">
+        開く
+      </button>
+      <button data-testid="cancel" onClick={cancelConfirm} type="button">
+        取り消す
+      </button>
+      <button data-testid="reset" onClick={reset} type="button">
+        戻す
+      </button>
+      <output data-testid="state">{JSON.stringify({ confirming, resetting, resetFailed })}</output>
+    </>
+  );
+}
+
+describe("useToolbar", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  const press = (testId: string) =>
+    act(() => {
+      const button = container.querySelector<HTMLButtonElement>(`[data-testid=${testId}]`);
+      button?.focus();
+      button?.click();
+    });
+  const state = () =>
+    JSON.parse(container.querySelector("[data-testid=state]")?.textContent ?? "{}") as Record<
+      string,
+      boolean
+    >;
+  const render = (session: NodeSession, narrow: boolean) =>
+    act(() => root.render(<Harness narrow={narrow} session={session} />));
+
+  it("実行を押すと起動のコマンドを実行し、失敗しても例外を外へ投げない", async () => {
+    const run = vi.fn(async () => {
+      throw new Error("failed");
+    });
+    render(fakeSession({ run }), false);
+    await act(async () => {
+      press("run");
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("確認を開いて取り消すと、確認を閉じる", () => {
+    render(fakeSession(), false);
+    press("open");
+    const opened = state().confirming;
+    press("cancel");
+    expect({ opened, closed: state().confirming }).toStrictEqual({ opened: true, closed: false });
+  });
+
+  it("広い配置で戻せたときは、確認を閉じた後に実行のボタンへフォーカスを移す", async () => {
+    const reset = vi.fn(async () => undefined);
+    render(fakeSession({ reset }), false);
+    press("open");
+    await act(async () => {
+      press("reset");
+    });
+    expect({
+      reset: reset.mock.calls.length,
+      state: state(),
+      focused: document.activeElement?.getAttribute("data-testid"),
+    }).toStrictEqual({
+      reset: 1,
+      state: { confirming: false, resetting: false, resetFailed: false },
+      focused: "run",
+    });
+  });
+
+  it("狭い配置で戻せたときは、フォーカスを移さない", async () => {
+    render(fakeSession(), true);
+    press("open");
+    await act(async () => {
+      press("reset");
+    });
+    expect({
+      state: state(),
+      focused: document.activeElement?.getAttribute("data-testid") ?? null,
+    }).toStrictEqual({
+      state: { confirming: false, resetting: false, resetFailed: false },
+      focused: "reset",
+    });
+  });
+
+  it("戻している間は resetting を true にし、戻せなかったときは resetFailed を true にして確認を閉じる", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let fail: (reason: unknown) => void = () => undefined;
+    const reset = vi.fn(
+      () =>
+        new Promise<void>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    render(fakeSession({ reset }), false);
+    press("open");
+    press("reset");
+    const during = state();
+    await act(async () => {
+      fail(new Error("cannot clear"));
+    });
+    expect({
+      during,
+      after: state(),
+      focused: document.activeElement?.getAttribute("data-testid") ?? null,
+      logged: error.mock.calls[0]?.[0],
+    }).toStrictEqual({
+      during: { confirming: true, resetting: true, resetFailed: false },
+      after: { confirming: false, resetting: false, resetFailed: true },
+      focused: "reset",
+      logged: "初期の状態に戻せない",
+    });
+  });
+});
+
+describe("canRun", () => {
+  it.each([
+    [{ kind: "waiting-run" }, true],
+    [{ kind: "started" }, true],
+    [{ kind: "installing" }, false],
+    [{ kind: "install-failed" }, false],
+  ] as const)("%o では %s を返す", (startup, expected) => {
+    expect(canRun(startup as Startup)).toBe(expected);
+  });
+});

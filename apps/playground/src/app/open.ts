@@ -6,7 +6,7 @@ import {
 } from "../data/project/project";
 import { type Sample, nodeHttpSample, postgresqlSample } from "../data/samples/samples";
 import { createWorkspace } from "../data/persistence/workspace";
-import { projectName } from "./messages";
+import { projectName } from "../domain/project/labels";
 import { SQL_PANE_QUERY } from "../features/node-workspace/messages";
 import {
   type Panes,

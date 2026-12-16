@@ -3,11 +3,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { nodeHttpSample } from "../data/samples/samples";
-import { SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./messages";
-import { SampleMenu } from "./SampleMenu";
+import { type SampleOption, SampleMenu } from "./SampleMenu";
+import { SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./test-ids";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const options: readonly SampleOption[] = [
+  { id: "node-http", name: "Node の HTTP サーバー", url: "/code/?runtimes=node&sample=node-http" },
+  { id: "hono", name: "Hono", url: "/code/?runtimes=node&sample=hono" },
+];
 
 describe("SampleMenu", () => {
   let container: HTMLDivElement;
@@ -54,7 +58,12 @@ describe("SampleMenu", () => {
     vi.stubGlobal("location", { assign });
     act(() =>
       root.render(
-        <SampleMenu needsConfirm projectName={nodeHttpSample.name} sample={nodeHttpSample} />,
+        <SampleMenu
+          currentId="node-http"
+          needsConfirm
+          options={options}
+          projectName="Node の HTTP サーバー"
+        />,
       ),
     );
     const openDialog = () => {

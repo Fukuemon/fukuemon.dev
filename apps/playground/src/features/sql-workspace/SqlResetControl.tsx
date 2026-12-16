@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { RESET_DIALOG_TEST_IDS } from "../../code/messages";
+import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SQL_ONLY_RESET_MESSAGE } from "./messages";
 import type { SqlSession } from "./session";
 

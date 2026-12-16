@@ -6,6 +6,9 @@ import { toEntry } from "./console-view";
 import { useRuntime } from "./context";
 import { bootFailureMessage } from "./messages";
 
+/** 読み込みを待つ間の、コンソール。 */
+export const consoleFallback = <ConsoleEntryList entries={[]} state={{ kind: "pending" }} />;
+
 const NO_RECORDS: readonly ConsoleRecord[] = [];
 const noRecords = { subscribe: () => () => undefined, getSnapshot: () => NO_RECORDS };
 

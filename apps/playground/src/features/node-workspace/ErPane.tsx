@@ -6,6 +6,13 @@ import { ErDiagram } from "../../shared/sql-console/ErDiagram";
 import { useDatabase, useRuntime, useSqlEditorHistory } from "./context";
 import { bootFailureMessage } from "./messages";
 
+/** 読み込みを待つ間の、ER 図のペイン。 */
+export const erFallback = (
+  <EditorFrame files={[]} onSelect={() => undefined} state={{ kind: "pending" }} title="ER 図">
+    {() => null}
+  </EditorFrame>
+);
+
 /**
  * 広い配置の下のパネルの、ER 図のタブの中身。SQL のペインと同じ DB のスキーマを描き、DB を初期の状態に戻すたびに描き直す。
  * SQL はほかのタブで実行するので、実行の後は、タブを出し直したときに読み直す。実行環境を起動できなかったときは、理由だけを出す。
