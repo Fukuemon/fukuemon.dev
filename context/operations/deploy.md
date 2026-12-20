@@ -10,7 +10,7 @@ governs:
   - .github/workflows/apply.yml
   - scripts/check-infra.sh
   - infra/cloudflare/vars.tf
-verified_commit: a41698a2
+verified_commit: 5c0ade3e
 ---
 
 # デプロイ・apply 条件とシークレット
@@ -23,17 +23,17 @@ verified_commit: a41698a2
   - ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../../docs/adr/two-environments-dev-and-prod.md)
   - `develop` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `dev` の 3 Worker を配信する。
   - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
-  - `prod` の 3 Worker は、運用者が各 deploy workflow を `main` から `workflow_dispatch` で手で起動したときだけ、`deploy`（`wrangler deploy`）で配信する。
-  - Check workflow の job は既定ブランチ（`develop`）への push でだけ動くので、`main` への push では Check の結果が出ない。`main` からの deploy workflow は、同じ commit の Check が成功していることを配信の前に確認し、成功していなければ止まる。
-  - `prod` へ出すときは、`main` を `develop` の確認済みの commit へ fast-forward してから起動する。
+  - `main` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `prod` の 3 Worker を配信する。
+  - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
+  - `prod` へ出すときは、`dev` で確認済みの `develop` の commit へ `main` を fast-forward する。
   - 初回の配信と出し直しは、運用者が各 deploy workflow を対象のブランチから `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
-    | アプリ             | prod の Worker      | prod のホスト名 | dev の Worker               | dev のホスト名    |
-    | ------------------ | ------------------- | --------------- | --------------------------- | ----------------- |
-    | サイト             | `fukuemon-dev`      | `<zone>`        | `fukuemon-dev-staging`      | `dev.<zone>`      |
-    | プレイグラウンド   | `fukuemon-dev-play` | `play.<zone>`   | `fukuemon-dev-play-staging` | `dev-play.<zone>` |
-    | ドキュメントサイト | `fukuemon-dev-docs` | `docs.<zone>`   | `fukuemon-dev-docs-staging` | `dev-docs.<zone>` |
+    | アプリ             | prod の Worker      | prod のホスト名 | dev の Worker           | dev のホスト名    |
+    | ------------------ | ------------------- | --------------- | ----------------------- | ----------------- |
+    | サイト             | `fukuemon-dev`      | `<zone>`        | `fukuemon-dev-dev`      | `dev.<zone>`      |
+    | プレイグラウンド   | `fukuemon-dev-play` | `play.<zone>`   | `fukuemon-dev-play-dev` | `dev-play.<zone>` |
+    | ドキュメントサイト | `fukuemon-dev-docs` | `docs.<zone>`   | `fukuemon-dev-docs-dev` | `dev-docs.<zone>` |
 
   - `dev` のホスト名は 1 階層のサブドメインにする。無料の SSL ユニバーサル証明書は `*.<zone>` の 1 階層だけを覆うため、`dev.play.<zone>` は使えない。
   - `dev` の公開範囲は、認証なしの公開に `noindex` を付けた形である。Cloudflare Access は使わない。
@@ -108,6 +108,8 @@ secret を Terraform の state に載せない。
 
 - runtime secret の値は `wrangler secret put` で入れ、日常の deploy workflow からは入れない。Terraform は secret の名前だけを変数として扱い、値を扱わない。
 - 認証情報（R2 の access key など）は Terraform の外で発行し、GitHub Actions の secret に登録する。
+- 手元で `wrangler rollback` を実行するときは、長期の API トークンを置かずに都度 `wrangler login` で対話ログインし、作業後に `wrangler logout` する。
+  - 実行前後の確認手順は [Rollback](../operations.md#rollback) にある。
 - Terraform の変数 `account_id` と `zone_id` には `sensitive = true` を付ける。付けないと public リポジトリの Actions ログに実値が出る。
 
 文書とコミットにはシークレット・認証情報・トークンの実値、個人 PC の絶対パス（`$(ghq root)` 等で動的解決する）、Cloudflare の account ID と zone ID の実値を書かない。  

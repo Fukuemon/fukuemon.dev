@@ -42,8 +42,8 @@ verified_commit: unverified
 
 ```mermaid
 flowchart TD
-    check["develop の check の成功"] --> deploy["deploy の workflow（3 つの Worker）"]
-    main["main からの手動の起動"] --> deploy
+    check["develop か main の check の成功"] --> deploy["deploy の workflow（3 つの Worker）"]
+    dispatch["初回と出し直しの手動の起動"] --> deploy
     deploy -->|"deploy 用の token"| wd["wrangler deploy（develop は dev、main は prod）"]
     wd --> workers["Worker script と静的なアセット"]
     manual["運用者が手で起動（plan、次に apply）"] --> env["environment の承認"]
@@ -64,7 +64,7 @@ CI は `infra:check` で、fmt の確認、backend なしの init、validate だ
 
 deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動のテストに頼る。  
 deploy の workflow は Worker ごとに 1 本、合わせて 3 本あり、手でも起動できる。  
-`develop` の check の成功で `dev` 環境へ、`main` からの手動の起動で `prod` 環境へ配信する。  
+`develop` の check の成功で `dev` 環境へ、`main` の check の成功で `prod` 環境へ配信する。  
 `dev` と `prod` の custom domain は、同じ state の同じ Terraform で持つ。  
 apply の workflow は、plan と apply を分けて手で起動し、environment の承認を挟む。
 

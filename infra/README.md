@@ -48,7 +48,7 @@ state_bucket_name = "<バケット名>"
 `wrangler deploy` が Worker script と静的アセットを作る。
 事前に Worker を手で作る必要はない。
 
-deploy workflow は、`develop`（`dev` 環境）か `main`（`prod` 環境）から手で起動したときと、`develop` の check の成功のときに実行する。
+deploy workflow は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check の成功のときと、各ブランチからの手動起動のときに実行する。
 手元から実行する場合は次のとおり。`dev` は `deploy:dev` を使う。
 
 ```sh
