@@ -1,6 +1,7 @@
 name: 検証のタスク
 description: 要求の受け入れ条件を、子の実装の pull request がマージされた後に確認するタスクを起票する。親の要求の sub-issue にする
 labels: [type:verify]
+title: "【検証】"
 body:
   - type: markdown
     attributes:
