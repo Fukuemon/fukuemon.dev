@@ -16,7 +16,7 @@ verified_commit: unverified
 画面には、記録を store で、操作を関数で公開し、WebContainers の API を見せない。  
 実行の方式を差し替えるときに、直すのを `src/webcontainer/` だけにするためである。
 
-- packages/node-runtime の ADR: [Node と npm の実行に WebContainers を使い、API を呼ぶコードを 1 つのモジュールに閉じる](adr/webcontainers.md)
+- packages/node-runtime の ADR: [Node と npm の実行環境を unkernel（v0.3 系）へ寄せて最適化する](adr/node-runtime-with-unkernel.md)
 
 - packages/node-runtime の ADR: [実行環境が足すファイルを訪問者の作業ディレクトリの外に置き、preload を NODE_OPTIONS で渡す](adr/runtime-files-outside-workdir.md)
 

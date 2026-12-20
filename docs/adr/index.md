@@ -59,7 +59,7 @@
 | [shell-pane-with-unkernel](shell-pane-with-unkernel.md)                 | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す |
 | [embed-runtimes-for-database-node](embed-runtimes-for-database-node.md) | 記事の iframe の runtimes に埋め込みの設定の tool を写し、DB を使う Node のプロジェクトには sql を足す                       |
 | [ide-and-shell-bridge](ide-and-shell-bridge.md)                         | IDE のファイルとシェルの同期は WebContainers の fs を正とし、WebContainers とシェルの間は HTTP の要求だけを中継する          |
-| [webcontainers-license](webcontainers-license.md)                       | 広告とスポンサーを入れず、StackBlitz に問い合わせずに WebContainers を使う                                                   |
+| [webcontainers-license](webcontainers-license.md)                       | 広告とスポンサーを入れず、StackBlitz に問い合わせずに、unkernel へ移行するまで WebContainers を使う                          |
 | [no-input-zoom-on-ios](no-input-zoom-on-ios.md)                         | iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める                                 |
 
 ## キャンバスとスライド

@@ -49,7 +49,7 @@ status: draft
 | ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                             |
 | シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                                   |
 
-- Node と npm の実行は WebContainers で行う（[packages/node-runtime の webcontainers](../../../../packages/node-runtime/adr/webcontainers.md)）。
+- Node と npm の実行は、現行は WebContainers で行い、unkernel へ移行する（[packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)）。
 - SQL は PGlite で動かす（[shared-pglite](../../../adr/shared-pglite.md)）。
 - Go のコードは、Go のコンパイラとリンカの WASM でビルドし、sandbox の iframe の中の Web Worker で動かす（[packages/go-runtime の go-compiler-wasm](../../../../packages/go-runtime/adr/go-compiler-wasm.md)）。
 - シェルは unkernel の Alpine で動かす（[shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)）。
@@ -89,7 +89,7 @@ distro のイメージと許したホストの応答は、`shell.fukuemon.dev` �
 | `play.fukuemon.dev`       | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                         | `/code/*` に COOP、COEP、CORP。DB の Web Worker のスクリプトの `/assets/pglite-worker-*` に COEP | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)、[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md) |
 | `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                | CSP（`default-src 'none'`）、COEP、CORP                                                          | [go-sandbox-origin](../../../adr/go-sandbox-origin.md)                                                                                                                                   |
 | `shell.fukuemon.dev`      | `/images/` で distro のイメージ（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                                             | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                                                     |
-| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                                              | [packages/node-runtime の webcontainers](../../../../packages/node-runtime/adr/webcontainers.md)                                                                                         |
+| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                                              | [packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)                                                               |
 
 - `/node/`、`/sql/`、`/go/` のパスは置かず、`/code/` へ転送しない（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
 - ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
@@ -211,7 +211,7 @@ sequenceDiagram
 | 関心                                                          | ADR                                                                                                                                                        |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | サブドメインと Worker の割り当て                              | [subdomains-and-workers](../../../adr/subdomains-and-workers.md)                                                                                           |
-| Node と npm の実行環境                                        | [packages/node-runtime の webcontainers](../../../../packages/node-runtime/adr/webcontainers.md)                                                           |
+| Node と npm の実行環境                                        | [packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)                                 |
 | cross-origin isolation のヘッダを返すパスと、記事への埋め込み | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)                                                                               |
 | 画面の構成、URL                                               | [apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)                                                 |
 | 実行環境のインターフェースと、実行環境の間のつなぎ            | [runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md)                                                                                 |
