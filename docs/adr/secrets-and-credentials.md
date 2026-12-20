@@ -27,5 +27,5 @@
 - [デプロイ・apply 条件とシークレット](../../context/operations/deploy.md)
 - [基盤](../../infra/DesignDoc.md)
 - [terraform-wrangler-boundary](terraform-wrangler-boundary.md)
-- [deploy-on-check-success](deploy-on-check-success.md)
+- [two-environments-dev-and-prod](two-environments-dev-and-prod.md)
 - [.github/workflows/apply.yml](../../.github/workflows/apply.yml)

@@ -9,7 +9,7 @@
     "not_found_handling": "404-page",
   },
   // 公開先は Terraform の custom domain の fukuemon.dev だけにする。workers_dev の既定は true で、
-  // 書かないと *.workers.dev でも開ける (docs/adr/deploy-on-check-success.md)
+  // 書かないと *.workers.dev でも開ける (docs/adr/two-environments-dev-and-prod.md)
   "workers_dev": false,
   "preview_urls": false,
 }
