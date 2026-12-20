@@ -32,7 +32,7 @@ export function MoveDialog({
   testIds,
 }: MoveDialogProps) {
   const [target, setTarget] = useState(initialParentId ?? ROOT_ID);
-  // 選んだディレクトリが、開いている間に木から消えたら、根を選び直す
+  // constraint: 選んだディレクトリが、開いている間に木から消えたら、根を選び直す
   if (target !== ROOT_ID && find(items, target)?.node.children === undefined) setTarget(ROOT_ID);
   const [error, setError] = useState<string>();
   const [isBusy, setBusy] = useState(false);

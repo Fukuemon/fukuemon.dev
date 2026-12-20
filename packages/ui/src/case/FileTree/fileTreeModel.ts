@@ -61,7 +61,7 @@ export const moveProblemOf = (
   parentId: string | undefined,
 ): string | null | undefined => {
   const found = find(items, id);
-  // ディレクトリを自分の行へ落としたときは、少し動かしただけの誤ったドラッグとみなす
+  // constraint: ディレクトリを自分の行へ落としたときは、少し動かしただけの誤ったドラッグとみなす
   if (!found || found.parent?.id === parentId || parentId === id) return null;
   if (parentId !== undefined && isWithin(parentId, id))
     return "ディレクトリを、自分の中へは移せません。";

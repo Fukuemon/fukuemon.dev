@@ -33,21 +33,21 @@ export function useFileTreeEditing({
   onCreateDirectory,
   onRename,
 }: UseFileTreeEditingOptions) {
-  // 欄を閉じる更新と、フォーカスを移す項目を渡す更新を、1 つの state でそろえる
+  // constraint: 欄を閉じる更新と、フォーカスを移す項目を渡す更新を、1 つの state でそろえる
   const [{ editing, focusAfterEdit }, setEdit] = useState<{
     editing?: Editing;
     focusAfterEdit?: string;
   }>({});
-  // 空の木で作成を確定した後、最初の項目が木に出るまでの間。木を外さずに描き、出た項目へフォーカスを移せるようにする
+  // constraint: 空の木で作成を確定した後、最初の項目が木に出るまでの間。木を外さずに描き、出た項目へフォーカスを移せるようにする
   const [isAwaitingFirst, setAwaitingFirst] = useState(false);
   if (isAwaitingFirst && items.length > 0) setAwaitingFirst(false);
   const createButtons = useRef(new Map<"file" | "directory", HTMLButtonElement>());
   const editingTargetId = editing?.kind === "rename" ? editing.id : editing?.parentId;
   const editingTarget = editingTargetId === undefined ? undefined : find(items, editingTargetId);
-  // 欄を開いている間に、名前を変える項目か作る場所が木から消えたら、欄を閉じる
+  // constraint: 欄を開いている間に、名前を変える項目か作る場所が木から消えたら、欄を閉じる
   if (editingTargetId !== undefined && editingTarget === undefined) setEdit({});
 
-  // 呼ぶ側が決めるまでは、別の欄を開かない。決まった後の更新が、後から開いた欄を閉じるのを防ぐ
+  // constraint: 呼ぶ側が決めるまでは、別の欄を開かない。決まった後の更新が、後から開いた欄を閉じるのを防ぐ
   const [isDeciding, setDeciding] = useState(false);
   const startRename = (id: string) => !isDeciding && setEdit({ editing: { kind: "rename", id } });
   const startCreate = (kind: "file" | "directory") => {
@@ -83,7 +83,7 @@ export function useFileTreeEditing({
   const cancel = () => {
     const kind = editing?.kind;
     setEdit({});
-    // 空の木で作成をやめると木が外れ、フォーカスの戻り先が無くなるので、作成を始めたボタンへ戻す
+    // constraint: 空の木で作成をやめると木が外れ、フォーカスの戻り先が無くなるので、作成を始めたボタンへ戻す
     if (items.length > 0 || kind === undefined || kind === "rename") return;
     window.setTimeout(() => {
       const active = document.activeElement;
@@ -103,7 +103,7 @@ export function useFileTreeEditing({
     const content = (
       <NameField
         initialValue={initialValue}
-        // 名前を変える項目と、新しく作る種類が変わったら、欄を作り直して値と誤りを消す
+        // constraint: 名前を変える項目と、新しく作る種類が変わったら、欄を作り直して値と誤りを消す
         key={isRename ? `rename:${editing.id}` : `${editing.kind}:${editing.parentId ?? ""}`}
         label={FIELD_LABEL[editing.kind]}
         onCancel={cancel}

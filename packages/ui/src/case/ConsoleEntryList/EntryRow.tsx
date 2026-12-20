@@ -35,7 +35,7 @@ type EntryRowProps = {
  */
 export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
   const element = useRef<HTMLLIElement>(null);
-  // ツリーの項目は文字の上に余白を持つので、値がツリーで始まる行は、印と時刻をその 1 行目にそろえる
+  // constraint: ツリーの項目は文字の上に余白を持つので、値がツリーで始まる行は、印と時刻をその 1 行目にそろえる
   const startsWithTree = entry.args[0] !== undefined && isExpandable(entry.args[0]);
   const treesInRow = () => [...(element.current?.querySelectorAll('[role="tree"]') ?? [])];
   const enterTree = (tree: Element | undefined, at: "first" | "last") => {
@@ -54,7 +54,6 @@ export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
     if (target instanceof HTMLElement) target.focus();
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
-    // 木の項目から上がってきたキーは、木が扱う
     if (event.target !== event.currentTarget) return;
     const keys: Record<string, () => void> = {
       ArrowUp: () => moveFocus("previous"),
@@ -72,7 +71,7 @@ export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
   // constraint: React Compiler 1.0.0 は、描画の中で木の番号を `++` で数えると行をコンパイルせず、木ごとに関数を作ると値の木をメモ化しないので、端に着いた木はフォーカスのある項目から DOM で探す(2026-11-15 に #98 で React Compiler 1.0.0 のビルドの出力を見て確認)
   const handleEdge = (key: "ArrowUp" | "ArrowDown" | "ArrowLeft") => {
     const trees = treesInRow();
-    // TreeView は、キーを押した項目にフォーカスがあるうちに onEdge を呼ぶ
+    // constraint: TreeView は、キーを押した項目にフォーカスがあるうちに onEdge を呼ぶ
     const treeIndex = trees.findIndex((tree) => tree.contains(document.activeElement));
     if (key === "ArrowDown") {
       if (trees[treeIndex + 1]) enterTree(trees[treeIndex + 1], "first");

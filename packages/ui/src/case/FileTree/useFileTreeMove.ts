@@ -15,7 +15,7 @@ export function useFileTreeMove({ items, canMoveInto, onMove }: UseFileTreeMoveO
   const [moveError, setMoveError] = useState<string>();
   const [revealId, setRevealId] = useState<string>();
   const movingItem = moving === undefined ? undefined : find(items, moving);
-  // ダイアログを開いている間に、移す項目が木から消えたら、ダイアログを閉じる
+  // constraint: ダイアログを開いている間に、移す項目が木から消えたら、ダイアログを閉じる
   if (moving !== undefined && movingItem === undefined) setMoving(undefined);
 
   /** 移す先にできるか。canMoveInto が false を返すディレクトリの下も、移す先にしない。根は常に移す先にできる。 */
@@ -40,7 +40,7 @@ export function useFileTreeMove({ items, canMoveInto, onMove }: UseFileTreeMoveO
     return outcome instanceof Promise ? outcome.then(settleMove) : settleMove(outcome);
   };
 
-  // 呼ぶ側が決めるまで、次のドロップを受けない。古い木で判定しないためである
+  // constraint: 呼ぶ側が決めるまで、次のドロップを受けない。古い木で判定しないためである
   const dropping = useRef(false);
   const drop = (id: string, parentId: string | undefined) => {
     if (dropping.current) return;

@@ -37,7 +37,7 @@ export function useTreeDrag({ onDropItem, canDropOn, expanded, setOpen }: UseTre
   const dragOver = (event: DragEvent, target: DropTarget, branchToOpen?: string) => {
     if (!onDropItem || !isTreeDrag(event)) return;
     if (canDropOn?.(target.id) === false) {
-      // 根の dragover へ伝えず、落とせない印のままにする
+      // constraint: 根の dragover へ伝えず、落とせない印のままにする
       event.stopPropagation();
       clearOpenTimer();
       if (dropTarget !== undefined) setDropTarget(undefined);

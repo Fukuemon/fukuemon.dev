@@ -13,7 +13,6 @@ type TreeDensity = { isCompact: boolean; isBodyCompact: boolean };
 
 const rowClassNameOf = ({ isCompact, isBodyCompact }: TreeDensity) =>
   clsx(
-    // 折り返した項目でも、印を 1 行目にそろえ、項目の間を空ける
     "flex items-start gap-1 pr-2 transition-colors",
     isBodyCompact
       ? "min-h-6 py-0.5 pointer-coarse:min-h-11 pointer-coarse:py-3"
@@ -24,7 +23,7 @@ const rowClassNameOf = ({ isCompact, isBodyCompact }: TreeDensity) =>
     isBodyCompact && "border-l-2 border-transparent forced-edge-hidden",
   );
 
-// 階層の深さは決まった段を持たないので、字下げの幅は style で渡す
+// constraint: 階層の深さは決まった段を持たないので、字下げの幅は style で渡す
 const indentOf = (level: number, isCompact: boolean) => ({
   paddingInlineStart: `${(level - 1) * 1.5 + (isCompact ? 0 : 0.5)}rem`,
 });

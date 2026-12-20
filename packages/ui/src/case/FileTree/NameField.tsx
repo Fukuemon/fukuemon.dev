@@ -35,7 +35,7 @@ export function NameField({
   const [value, setValue] = useState(initialValue);
   const [error, setError] = useState<string | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Enter か Esc で終えた後に、欄が外れて blur が届いても、2 度目の確定ややめるを呼ばない
+  // constraint: Enter か Esc で終えた後に、欄が外れて blur が届いても、2 度目の確定ややめるを呼ばない
   const isDone = useRef(false);
   const isBusyRef = useRef(false);
   const blurredWhileBusy = useRef(false);
@@ -48,7 +48,7 @@ export function NameField({
   }, [selectionEnd]);
 
   const cancel = () => {
-    // 呼ぶ側が決める前にやめると、決まった後の操作だけが実行される。決まるまでは、やめるを受けない
+    // constraint: 呼ぶ側が決める前にやめると、決まった後の操作だけが実行される。決まるまでは、やめるを受けない
     if (isDone.current || isBusyRef.current) return;
     isDone.current = true;
     onCancel();
@@ -71,7 +71,7 @@ export function NameField({
     if (invalid !== undefined) return finish(invalid, isBlur);
     const outcome = onCommit(name);
     if (!(outcome instanceof Promise)) return finish(outcome, isBlur);
-    // 呼ぶ側が決めるまで、確定を重ねて受けない。待つ間にフォーカスが外れたときは、断られたらやめる
+    // constraint: 呼ぶ側が決めるまで、確定を重ねて受けない。待つ間にフォーカスが外れたときは、断られたらやめる
     isBusyRef.current = true;
     blurredWhileBusy.current = false;
     setBusy(true);
@@ -85,7 +85,7 @@ export function NameField({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // IME の変換を確定する Enter では、名前を確定しない。Safari は変換を確定する Enter を、isComposing を外し keyCode を 229 にして送る
+    // constraint: IME の変換を確定する Enter では、名前を確定しない。Safari は変換を確定する Enter を、isComposing を外し keyCode を 229 にして送る
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === "Enter") {
       event.preventDefault();
@@ -97,7 +97,7 @@ export function NameField({
   };
 
   return (
-    // 欄の枠と余白の分だけ左へ寄せ、欄の中の名前を、ふだんの行の名前と同じ位置に描く
+    // constraint: 欄の枠と余白の分だけ左へ寄せ、欄の中の名前を、ふだんの行の名前と同じ位置に描く
     <span className="-ml-1 flex flex-col">
       <input
         aria-busy={isBusy || undefined}
@@ -106,13 +106,13 @@ export function NameField({
         aria-label={label}
         autoComplete="off"
         className={clsx(
-          // 欄の行には輪を引かないので、欄が自分の輪を持つ。輪は枠に重ねて内側に引き、枠と二重にしない
+          // constraint: 欄の行には輪を引かないので、欄が自分の輪を持つ。輪は枠に重ねて内側に引き、枠と二重にしない
           "h-5 w-full min-w-0 rounded-control border bg-surface px-1 text-body-compact text-text focus-visible:focus-ring-inset",
           "pointer-coarse:-my-3 pointer-coarse:h-11",
           error === undefined ? "border-border-field" : "border-danger",
         )}
         onBlur={() => {
-          // ほかのウィンドウへ移ったときは、戻ると欄にフォーカスが戻るので、確定もやめるもしない
+          // constraint: ほかのウィンドウへ移ったときは、戻ると欄にフォーカスが戻るので、確定もやめるもしない
           if (!document.hasFocus()) return;
           if (isBusyRef.current) blurredWhileBusy.current = true;
           else submit(true);
