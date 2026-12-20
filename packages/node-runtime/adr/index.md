@@ -4,5 +4,5 @@
 
 | ADR                                                               | 決定                                                                                       |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| [webcontainers](webcontainers.md)                                 | Node と npm の実行に WebContainers を使い、API を呼ぶコードを 1 つのモジュールに閉じる     |
+| [node-runtime-with-unkernel](node-runtime-with-unkernel.md)       | Node と npm の実行環境を unkernel（v0.3 系）へ寄せて最適化する                             |
 | [runtime-files-outside-workdir](runtime-files-outside-workdir.md) | 実行環境が足すファイルを訪問者の作業ディレクトリの外に置き、preload を NODE_OPTIONS で渡す |
