@@ -43,7 +43,8 @@ verified_commit: unverified
 ```mermaid
 flowchart TD
     check["develop の check の成功"] --> deploy["deploy の workflow（3 つの Worker）"]
-    deploy -->|"deploy 用の token"| wd["wrangler deploy"]
+    main["main からの手動の起動"] --> deploy
+    deploy -->|"deploy 用の token"| wd["wrangler deploy（develop は dev、main は prod）"]
     wd --> workers["Worker script と静的なアセット"]
     manual["運用者が手で起動（plan、次に apply）"] --> env["environment の承認"]
     env -->|"apply 用の token"| tf["terraform plan と apply"]
@@ -63,20 +64,23 @@ CI は `infra:check` で、fmt の確認、backend なしの init、validate だ
 
 deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動のテストに頼る。  
 deploy の workflow は Worker ごとに 1 本、合わせて 3 本あり、手でも起動できる。  
+`develop` の check の成功で `dev` 環境へ、`main` からの手動の起動で `prod` 環境へ配信する。  
+`dev` と `prod` の custom domain は、同じ state の同じ Terraform で持つ。  
 apply の workflow は、plan と apply を分けて手で起動し、environment の承認を挟む。
 
 ## Constraints
 
 - `infra/bootstrap/` を CI から apply しない。state を手元に置く前提が成り立たなくなる。
 - zone は Terraform で作らず、Cloudflare Registrar が作った zone を `import` で取り込み、`prevent_destroy` を付ける。
-- custom domain の Terraform のリソースがサイト、`play`、`docs` のレコードを管理するので、DNS のレコードを書かない。
+- custom domain の Terraform のリソースがサイト、`play`、`docs` と、`dev` 環境の `dev`、`dev-play`、`dev-docs` のレコードを管理するので、DNS のレコードを書かない。
+- `dev` 環境のホスト名は 1 階層のサブドメインにする。無料の SSL ユニバーサル証明書は `*.<zone>` の 1 階層だけを覆うためである。
 - R2 は S3 と互換だが AWS ではないので、`s3` backend の STS、IAM、リージョン、チェックサムの確認を切る。
 - バケットの名前と endpoint は account ID を含むので、commit しない。`-backend-config` と `AWS_ENDPOINT_URL_S3` で渡す。
 - state の key に scope を含める。後から兄弟の state を足すときに、既存の state の名前を変えずに済む。
 - deploy 用の token は Workers Scripts の権限を持ち、custom domain の apex のレコードにも届きうる。deploy の workflow がそれを触らないのは、`wrangler deploy` の振る舞いによる。
 - `develop` に branch protection を掛けていないので、pull request を通すのは慣行で、仕組みでは強制しない。どの Worker もハンドラを持たないので、誤った変更が及ぶ範囲は静的なアセットの誤った配信に限られる。
 - Wrangler の設定ファイルは `wrangler.jsonc` にする。一部の新しい機能は JSON の形式でしか使えないためである。
-- 3 つの Worker の名前は、`wrangler.jsonc` と `vars.tf` で一致させる。`pnpm run check:worker-name` が確認する。
+- 3 つの Worker の `prod` と `dev` の名前は、`wrangler.jsonc`（トップレベルと `env.dev`）と `vars.tf` で一致させる。`pnpm run check:worker-name` が確認する。
 
 ## Open Questions
 

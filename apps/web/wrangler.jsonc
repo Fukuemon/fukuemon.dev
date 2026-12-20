@@ -12,4 +12,13 @@
   // 書かないと *.workers.dev でも開ける (docs/adr/two-environments-dev-and-prod.md)
   "workers_dev": false,
   "preview_urls": false,
+  // dev 環境。名前は Terraform の dev 用の変数と一致させる。公開先は Terraform の custom domain だけにする。
+  // workers_dev と preview_urls は env でも false を明示する (docs/adr/two-environments-dev-and-prod.md)
+  "env": {
+    "dev": {
+      "name": "fukuemon-dev-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+    },
+  },
 }

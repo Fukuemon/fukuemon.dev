@@ -41,8 +41,13 @@ if [ "$deploy" != "wrangler deploy" ]; then
   status=1
 fi
 
+if [ "$(jq -r '.scripts["deploy:dev"] // ""' "$APP/package.json")" != "wrangler deploy --env dev" ]; then
+  echo "package.json の deploy:dev が wrangler deploy --env dev ではありません。引数を足さない。" >&2
+  status=1
+fi
+
 # predeploy と postdeploy は、pnpm の設定によって pnpm run deploy の前後に、deploy の token を持った step の中で動く
-for hook in predeploy postdeploy; do
+for hook in predeploy postdeploy predeploy:dev postdeploy:dev; do
   if [ "$(jq -r --arg k "$hook" '.scripts | has($k)' "$APP/package.json")" = "true" ]; then
     echo "package.json に $hook があります。deploy の前後にスクリプトを足さない。" >&2
     status=1
@@ -71,6 +76,11 @@ for key in workers_dev preview_urls; do
     status=1
   elif ! grep -qE "^  \"$key\"[[:space:]]*:[[:space:]]*false" <<<"$code"; then
     echo "wrangler.jsonc のトップレベルに $key: false の行がありません。" >&2
+    status=1
+  fi
+  # env.dev の中（インデント 6）にも false を書く
+  if ! grep -qE "^      \"$key\"[[:space:]]*:[[:space:]]*false" <<<"$code"; then
+    echo "wrangler.jsonc の env.dev に $key: false の行がありません。" >&2
     status=1
   fi
 done

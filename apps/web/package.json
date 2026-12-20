@@ -8,6 +8,8 @@
     "build": "vp run build:site",
     "preview": "astro preview",
     "deploy": "wrangler deploy",
+    "deploy:dev": "wrangler deploy --env dev",
+    "check:deploy:dev": "wrangler deploy --env dev --dry-run",
     "typecheck": "astro check && tsc -p e2e/tsconfig.json",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
