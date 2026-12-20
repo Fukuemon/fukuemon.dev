@@ -35,8 +35,8 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
   - apps/playground の ADR: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/vite-react-app.md)
   - apps/playground の ADR: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/react-compiler.md)
 - `@webcontainer/api` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#ディレクトリ) に閉じる。
-- Tailwind CSS v4 と `@tailwindcss/vite` をスタイリングの基盤に使う。サイト共通 CSS は preflight を読み、`@theme static` は使わない。`packages/ui` は `@theme inline` のテーマ変数に置き、デフォルト値を消す（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
-  - ADR: [Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う](../docs/adr/tailwind-and-theme-from-ui.md)
+- 現状は Tailwind CSS v4 と `@tailwindcss/vite` をスタイリングの基盤に使い、CSS Modules への移行の完了まで併存させる。サイト共通 CSS は preflight を読み、`@theme static` は使わない。`packages/ui` は `@theme inline` のテーマ変数に置き、デフォルト値を消す（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
+  - ADR: [スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する](../docs/adr/css-modules-and-stylelint.md)
 - Storybook は `packages/ui` のカタログに使い、a11y・docs・vitest・themes アドオンと `storybook-addon-pseudo-states` を入れる。story は Vitest のブラウザモード（Playwright Chromium）でテストする。
   - packages/ui の ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/components-and-catalog.md)
 - `@electric-sql/pglite` は `@fukuemon/sql-runtime` がページの Web Worker で動かす。Go と Yaegi は `@fukuemon/go-runtime` の WASM ビルドに使い、`wasm_exec.js` は `mise.toml` の Go と一致させる。`@fukuemon/runtime-bridge` のゲスト向けバンドルには rolldown を使う。

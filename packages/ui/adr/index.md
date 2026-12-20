@@ -2,13 +2,13 @@
 
 ## コンポーネントとトークン
 
-| ADR                                                                         | 決定                                                                                                                        |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [components-and-catalog](components-and-catalog.md)                         | packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする                      |
-| [tokens-of-fukuemon-dev](tokens-of-fukuemon-dev.md)                         | トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める |
-| [token-values](token-values.md)                                             | プリミティブトークンの地と罫と差し色を旧サイトの値に、書体の太さと文字の大きさと行高を DADS の値にする                      |
-| [code-colors-from-tokens](code-colors-from-tokens.md)                       | コードの色を、セマンティックトークンから生成したテーマで、コードブロック、エディタ、端末に配る                              |
-| [floating-toast-and-anchored-notice](floating-toast-and-anchored-notice.md) | 操作の結果と一時的な注意は操作帯の下に浮く手動閉じの Toast にし、継続する知らせは該当する要素のバッジと浮く詳細にする       |
+| ADR                                                                         | 決定                                                                                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [components-and-catalog](components-and-catalog.md)                         | packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする                     |
+| [tokens-of-fukuemon-dev](tokens-of-fukuemon-dev.md)                         | トークンを、プリミティブとセマンティックの 2 層の CSS カスタムプロパティにし、stylelint と check-raw-values で原則を止める |
+| [token-values](token-values.md)                                             | プリミティブトークンの地と罫と差し色を旧サイトの値に、書体の太さと文字の大きさと行高を DADS の値にする                     |
+| [code-colors-from-tokens](code-colors-from-tokens.md)                       | コードの色を、セマンティックトークンから生成したテーマで、コードブロック、エディタ、端末に配る                             |
+| [floating-toast-and-anchored-notice](floating-toast-and-anchored-notice.md) | 操作の結果と一時的な注意は操作帯の下に浮く手動閉じの Toast にし、継続する知らせは該当する要素のバッジと浮く詳細にする      |
 
 ## 形と動き
 
