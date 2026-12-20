@@ -1,6 +1,7 @@
 name: 不具合
 description: 期待と違う動作を報告する
 labels: [type:bug]
+title: "【不具合】"
 body:
   - type: textarea
     id: actual

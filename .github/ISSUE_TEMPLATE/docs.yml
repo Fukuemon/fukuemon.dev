@@ -1,6 +1,7 @@
-name: 文書のタスク
+name: ドキュメントのタスク
 description: 設計を決めずコードも変えずに文書だけを直すタスクを起票する。要求を分解したタスクは、親の要求の sub-issue にする
 labels: [type:docs]
+title: "【ドキュメント】"
 body:
   - type: input
     id: parent

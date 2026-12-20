@@ -1,6 +1,7 @@
 name: 設計のタスク
 description: 設計を決めて Design Doc、ADR、spec に書くタスクを起票する。要求を分解したタスクは、親の要求の sub-issue にする
 labels: [type:design]
+title: "【設計】"
 body:
   - type: input
     id: parent

@@ -1,6 +1,7 @@
 name: 実装のタスク
 description: コードを変えるタスクを起票する。要求を分解したタスクは、親の要求の sub-issue にする
 labels: [type:impl]
+title: "【実装】"
 body:
   - type: input
     id: parent

@@ -1,6 +1,7 @@
 name: 調査の起票
 description: 調査の Issue を起票する。調べること、確認することを書く。作るものは、結果を見てから要求として起票する
 labels: [type:research]
+title: "【調査/検討】"
 body:
   - type: dropdown
     id: kind

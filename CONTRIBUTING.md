@@ -109,12 +109,20 @@ GitHub Actions で次の主なワークフローを実行する。
 - `develop` は GitHub のデフォルトのブランチである。
 - 作業用のブランチは `develop` から切る。名前は `<種別>/<内容>` にする。
   - 例: `fix/pnpm-run-args`、`docs/fix-doc-facts`、`chore/add-agent-playbooks`
+- プロトタイプのブランチは `prototype/<Issue の番号>` にする。
+  - `develop` にも `main` にも要求ブランチにもマージしない。
+  - 残すときは、別の `feature/<番号>` に cherry-pick する。
+  - 捨てるときは、結果を Issue のコメントに書いて Issue を閉じ、ブランチを削除する。
 - `develop` へは pull request を通してマージし、直接はコミットしない。
   - lefthook のフックが、`develop` への直接のコミットと push を止める。
 - `develop` にマージしたときに本番へ配信するかは、[context/operations/deploy.md](context/operations/deploy.md#deployment-conditions) の条件で決まる。
 - バージョンとタグは付けない。
 
 作業用のブランチは、pull request を通して `develop` にマージする。
+マージしたブランチは、GitHub の `delete_branch_on_merge` の設定で自動的に削除される。
+
+新しい要求は、要求ブランチと統合 PR で進められる。
+進行中の要求 #460 から #462 は、これまでのブランチの運用のまま進める。
 
 ```mermaid
 %%{init: {"gitGraph": {"mainBranchName": "develop"}}}%%
@@ -135,19 +143,24 @@ gitGraph
 ## Issues and Pull Requests
 
 - 作業は Issue から始める。pull request は 1 つの Issue に対応させる。
-  - Issue は、Issue テンプレートの要求、調査、不具合と、設計、実装、検証、文書の 4 つのタスクから選ぶ。
+  - Issue は、Issue テンプレートの要求、調査、不具合と、設計、プロトタイプ、実装、検証、ドキュメントの 5 つのタスクから選ぶ。
   - 要求と調査は、テンプレートの「種別」で、`agent-harness.json` の `workflow.presets` の種別を 1 つ選ぶ。種別で、子のタスクの種類と承認ポイントが決まる。
 - 種類のラベルは、テンプレートが付ける。
 
-  | 種類         | ラベル              |
-  | ------------ | ------------------- |
-  | 要求         | `type:requirements` |
-  | 調査         | `type:research`     |
-  | 不具合       | `type:bug`          |
-  | 設計のタスク | `type:design`       |
-  | 実装のタスク | `type:impl`         |
-  | 検証のタスク | `type:verify`       |
-  | 文書のタスク | `type:docs`         |
+  | 種類                 | ラベル              |
+  | -------------------- | ------------------- |
+  | 要求                 | `type:requirements` |
+  | 調査                 | `type:research`     |
+  | 不具合               | `type:bug`          |
+  | 設計のタスク         | `type:design`       |
+  | プロトタイプのタスク | `type:prototype`    |
+  | 実装のタスク         | `type:impl`         |
+  | 検証のタスク         | `type:verify`       |
+  | ドキュメントのタスク | `type:docs`         |
+
+- タイトルの接頭辞は、テンプレートが付ける。
+  - 接頭辞は、`【要求】`、`【調査/検討】`、`【設計】`、`【プロトタイプ】`、`【実装】`、`【ドキュメント】`、`【検証】`、`【不具合】` の 8 種類である。
+  - 既存の Issue のタイトルは変えない。新しい Issue から使う。
 
 - タイトルと本文の書き方は、スキル write-issue-pr に従う。
 - 人の承認は、Issue と pull request に、承認のコメントか pull request の承認の機能で残す。コメントの形と書く場面は、スキル write-issue-pr に従う。1 人で作業するプロダクトなので、役割を決めずに、作業を依頼した人が承認する。
