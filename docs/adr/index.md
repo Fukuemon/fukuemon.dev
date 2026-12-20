@@ -26,13 +26,13 @@
 
 ## サイトとコンテンツ
 
-| ADR                                                         | 決定                                                                                                                  |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [no-reader-identity](no-reader-identity.md)                 | 読者の identity を前提とする機能を作らず、バックエンドを持たない                                                      |
-| [single-content-type](single-content-type.md)               | コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す                                                             |
-| [series-as-directory](series-as-directory.md)               | シリーズを、記事の原稿のディレクトリで表す                                                                            |
-| [tailwind-and-theme-from-ui](tailwind-and-theme-from-ui.md) | Tailwind CSS v4 でスタイルを書き、サイトの共通の CSS で preflight を読み、トークンを packages/ui のテーマ変数から使う |
-| [system-font-for-body](system-font-for-body.md)             | 本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする                                    |
+| ADR                                                       | 決定                                                                                           |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [no-reader-identity](no-reader-identity.md)               | 読者の identity を前提とする機能を作らず、バックエンドを持たない                               |
+| [single-content-type](single-content-type.md)             | コンテンツの種別を記事の 1 つにし、構成を記事の形式で表す                                      |
+| [series-as-directory](series-as-directory.md)             | シリーズを、記事の原稿のディレクトリで表す                                                     |
+| [css-modules-and-stylelint](css-modules-and-stylelint.md) | スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する |
+| [system-font-for-body](system-font-for-body.md)           | 本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする             |
 
 ## 配信の基盤
 
