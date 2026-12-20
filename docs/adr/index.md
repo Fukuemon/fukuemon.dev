@@ -42,7 +42,7 @@
 | [terraform-wrangler-boundary](terraform-wrangler-boundary.md)           | 基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない                                                       |
 | [secrets-and-credentials](secrets-and-credentials.md)                   | runtime の secret を Terraform の state に載せず、credential を deploy と apply の 2 系統に分ける                                                                          |
 | [subdomains-and-workers](subdomains-and-workers.md)                     | 訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる |
-| [deploy-on-check-success](deploy-on-check-success.md)                   | 本番の Worker を develop の check の成功で deploy し、プレビューの Worker を置かない                                                                                       |
+| [two-environments-dev-and-prod](two-environments-dev-and-prod.md)       | 配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする                                                                                                   |
 
 ## プレイグラウンドの origin と実行環境
 
