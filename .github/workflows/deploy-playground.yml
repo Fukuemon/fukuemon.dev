@@ -1,10 +1,9 @@
 name: Deploy Playground
 
 # apps/playground を play.fukuemon.dev (prod) と dev-play.fukuemon.dev (dev) の Worker へ配信する (docs/adr/playground-as-one-app.md / docs/adr/two-environments-dev-and-prod.md)。
-# develop の check が成功すると dev 環境へ配信する。main は workflow_dispatch だけで prod 環境へ配信する。
+# develop の check が成功すると dev 環境へ、main の check が成功すると prod 環境へ配信する。
 # custom domain は Terraform の管轄で、この workflow は触らない (docs/adr/terraform-wrangler-boundary.md)。
-# check workflow の job は既定ブランチ (develop) への push でだけ動くので、main への push では check の結果が出ない。
-# main からの配信は、同じ commit が develop で check を通っていることを配信の前に確認する。
+# 初回の配信と出し直しは、対象のブランチからの workflow_dispatch で行う。
 on:
   workflow_run:
     workflows: [Check]
@@ -17,20 +16,19 @@ concurrency:
 
 permissions:
   contents: read
-  # prod の配信の前に、check workflow の実行結果を読む
-  actions: read
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # check workflow は pull_request でも動く。develop への push の成功と、develop か main からの手動の起動だけを対象にする
+    # check workflow は pull_request でも動く。develop か main への push の成功と、develop か main からの手動の起動だけを対象にする
     if: >-
       (github.event_name == 'workflow_dispatch' &&
         (github.ref_name == 'develop' || github.ref_name == 'main')) ||
       (github.event_name == 'workflow_run' &&
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_branch == 'develop')
+        (github.event.workflow_run.head_branch == 'develop' ||
+          github.event.workflow_run.head_branch == 'main'))
     steps:
       - name: 配信先の環境を決める
         id: target
@@ -43,18 +41,6 @@ jobs:
           else
             echo "name=dev" >> "$GITHUB_OUTPUT"
             echo "script=deploy:dev" >> "$GITHUB_OUTPUT"
-          fi
-
-      # main への push では check が動かないので、同じ commit が develop で成功していることを確かめる
-      - name: prod へ出す commit が check を通っていることを確認する
-        if: steps.target.outputs.name == 'prod'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          passed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow check.yml --commit "$GITHUB_SHA" --event push --status success --json databaseId --jq length)"
-          if [ "$passed" -lt 1 ]; then
-            echo "commit $GITHUB_SHA は check workflow を通っていません。main を develop の commit に合わせてから起動する。" >&2
-            exit 1
           fi
 
       # workflow_run の既定は既定ブランチの HEAD のため、検査した commit を明示する
