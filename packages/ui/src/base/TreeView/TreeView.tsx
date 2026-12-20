@@ -1,13 +1,10 @@
 import { clsx } from "clsx";
-import {
-  type DragEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+
+import { EditorRow, TreeRow } from "./TreeRow";
+import { ancestorsOf, branchesToOpen, flatten } from "./treeNodes";
+import { useTreeDrag } from "./useTreeDrag";
+import { useTreeKeyboard } from "./useTreeKeyboard";
 
 /** 木の 1 つの項目。children を持つ項目は枝で、開閉できる。 */
 export type TreeNode = {
@@ -107,57 +104,6 @@ export type TreeViewProps = {
   onRevealed?: (id: string) => void;
 };
 
-/** ドラッグの間に、閉じた枝の上で止まってから開くまでの間。 */
-const DRAG_OPEN_MS = 500;
-
-/** 木の外からのドラッグ（OS のファイル）と見分けるための、DataTransfer の型。 */
-const DRAG_TYPE = "application/x-fukuemon-tree-item";
-
-type DropTarget = { id: string | undefined };
-
-/** 文字を続けて打つ間の区切り。この間が空くと、打った文字を忘れる。 */
-const TYPEAHEAD_RESET_MS = 500;
-
-type VisibleNode = {
-  node: TreeNode;
-  level: number;
-  parentId: string | undefined;
-  setSize: number;
-  posInSet: number;
-};
-
-const flatten = (
-  nodes: readonly TreeNode[],
-  expanded: ReadonlySet<string>,
-  level = 1,
-  parentId?: string,
-): VisibleNode[] =>
-  nodes.flatMap((node, index) => [
-    { node, level, parentId, setSize: nodes.length, posInSet: index + 1 },
-    ...(node.children && expanded.has(node.id)
-      ? flatten(node.children, expanded, level + 1, node.id)
-      : []),
-  ]);
-
-/** id の項目の祖先の枝の id を、根から順に返す。id が木に無いときは undefined を返す。 */
-const ancestorsOf = (nodes: readonly TreeNode[], id: string): string[] | undefined => {
-  for (const node of nodes) {
-    if (node.id === id) return [];
-    const below = node.children && ancestorsOf(node.children, id);
-    if (below) return [node.id, ...below];
-  }
-  return undefined;
-};
-
-/** 欄を描くために開いておく枝。rename はその項目の祖先、insert は親とその祖先である。 */
-const branchesToOpen = (nodes: readonly TreeNode[], editor: TreeEditor | undefined): string[] => {
-  if (editor === undefined) return [];
-  const target = editor.kind === "rename" ? editor.id : editor.parentId;
-  if (target === undefined) return [];
-  const ancestors = ancestorsOf(nodes, target) ?? [];
-  return editor.kind === "rename" ? ancestors : [...ancestors, target];
-};
-
 /**
  * 項目を階層で並べる木。WAI-ARIA APG の Tree View のキーボードの操作に従う。
  * 上下の矢印のキーで見えている項目の間を移り、Home と End で端へ移る。
@@ -212,31 +158,14 @@ export function TreeView({
     : (visible.find((v) => v.node.id === selectedId) ?? visible[0])?.node.id;
   const itemRefs = useRef(new Map<string, HTMLLIElement>());
   const editorRef = useRef<HTMLSpanElement>(null);
-  const typed = useRef({ text: "", timer: 0 });
   const isMounted = useRef(false);
 
   useEffect(() => {
-    const current = typed.current;
     isMounted.current = true;
     return () => {
-      window.clearTimeout(current.timer);
       isMounted.current = false;
     };
   }, []);
-
-  const typeAhead = (char: string, index: number) => {
-    const state = typed.current;
-    window.clearTimeout(state.timer);
-    state.text += char.toLowerCase();
-    state.timer = window.setTimeout(() => {
-      state.text = "";
-    }, TYPEAHEAD_RESET_MS);
-    const isRepeat = [...state.text].every((c) => c === state.text[0]);
-    const query = isRepeat ? state.text.slice(0, 1) : state.text;
-    const start = isRepeat ? index + 1 : index;
-    const ordered = [...visible.slice(start), ...visible.slice(0, start)];
-    focus(ordered.find((v) => v.node.label.toLowerCase().startsWith(query))?.node.id);
-  };
 
   const focus = (id: string | undefined) => {
     if (id === undefined) return;
@@ -319,176 +248,47 @@ export function TreeView({
     });
   };
 
-  const [dropTarget, setDropTarget] = useState<DropTarget>();
-  const dragging = useRef<string | undefined>(undefined);
-  const openTimer = useRef<{ id: string; timer: number } | undefined>(undefined);
-  const clearOpenTimer = () => {
-    if (openTimer.current) window.clearTimeout(openTimer.current.timer);
-    openTimer.current = undefined;
-  };
-  const endDrag = () => {
-    dragging.current = undefined;
-    clearOpenTimer();
-    setDropTarget(undefined);
-  };
-  useEffect(() => clearOpenTimer, []);
-
-  const isTreeDrag = (event: DragEvent) => event.dataTransfer.types.includes(DRAG_TYPE);
-
-  /** 行か木の空いた所の上でドラッグしているときの、落とす先を決める。閉じた枝の上で止まったら、開くまでの時を測る。 */
-  const dragOver = (event: DragEvent, target: DropTarget, branchToOpen?: string) => {
-    if (!onDropItem || !isTreeDrag(event)) return;
-    if (canDropOn?.(target.id) === false) {
-      // 根の dragover へ伝えず、落とせない印のままにする
-      event.stopPropagation();
-      clearOpenTimer();
-      if (dropTarget !== undefined) setDropTarget(undefined);
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    event.dataTransfer.dropEffect = "move";
-    if (dropTarget?.id !== target.id || dropTarget === undefined) setDropTarget(target);
-    if (openTimer.current?.id === branchToOpen) return;
-    clearOpenTimer();
-    if (branchToOpen === undefined || expanded.has(branchToOpen)) return;
-    openTimer.current = {
-      id: branchToOpen,
-      timer: window.setTimeout(() => {
-        openTimer.current = undefined;
-        setOpen(branchToOpen, true);
-      }, DRAG_OPEN_MS),
-    };
-  };
-
-  const drop = (event: DragEvent, targetId: string | undefined) => {
-    if (!onDropItem || !isTreeDrag(event)) return;
-    if (canDropOn?.(targetId) === false) {
-      event.stopPropagation();
-      endDrag();
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    const id = dragging.current ?? event.dataTransfer.getData(DRAG_TYPE);
-    endDrag();
-    if (!id) return;
-    if (targetId !== undefined) setOpen(targetId, true);
-    onDropItem(id, targetId);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
-    if (isFromEditor(event)) return;
-    follow.current = undefined;
-    const current = visible[index];
-    if (!current) return;
-    const { node } = current;
-    const isBranch = node.children !== undefined;
-    const isOpen = expanded.has(node.id);
-    const toggle = () => {
-      if (isBranch) setOpen(node.id, !isOpen);
-    };
-    const keys: Record<string, () => void> = {
-      ArrowDown: () =>
-        index === visible.length - 1 ? onEdge?.("ArrowDown") : focus(visible[index + 1]?.node.id),
-      ArrowUp: () => (index === 0 ? onEdge?.("ArrowUp") : focus(visible[index - 1]?.node.id)),
-      Home: () => focus(visible[0]?.node.id),
-      End: () => focus(visible.at(-1)?.node.id),
-      ArrowRight: () => {
-        if (!isBranch) return;
-        if (isOpen) focus(node.children?.[0]?.id);
-        else setOpen(node.id, true);
-      },
-      ArrowLeft: () => {
-        if (isBranch && isOpen) setOpen(node.id, false);
-        else if (current.parentId === undefined) onEdge?.("ArrowLeft");
-        else focus(current.parentId);
-      },
-      Enter: () => (onSelect ? onSelect(node.id) : toggle()),
-      ...(!onSelect && { " ": toggle }),
-      F2: () => onRequestRename?.(node.id),
-      Delete: () => onRequestDelete?.(node.id),
-    };
-    const isChar = event.key.length === 1 && event.key !== " ";
-    if (isChar && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      event.preventDefault();
-      typeAhead(event.key, index);
-      return;
-    }
-    typed.current.text = "";
-    if (event.key === "F2" && !onRequestRename) return;
-    if (event.key === "Delete" && !onRequestDelete) return;
-    const action = keys[event.key];
-    if (!action) return;
-    event.preventDefault();
-    action();
-  };
+  const { dropTarget, dragOver, drop, dragStart, dragLeave, endDrag } = useTreeDrag({
+    onDropItem,
+    canDropOn,
+    expanded,
+    setOpen,
+  });
+  const handleKeyDown = useTreeKeyboard({
+    visible,
+    expanded,
+    onSelect,
+    onRequestRename,
+    onRequestDelete,
+    onEdge,
+    focus,
+    setOpen,
+    isFromEditor,
+    onKeyActivity: () => {
+      follow.current = undefined;
+    },
+  });
 
   const shortcuts =
     [onRequestRename && "F2", onRequestDelete && "Delete"].filter(Boolean).join(" ") || undefined;
-
-  const rowClassName = clsx(
-    // 折り返した項目でも、印を 1 行目にそろえ、項目の間を空ける
-    "flex items-start gap-1 pr-2 transition-colors",
-    isBodyCompact
-      ? "min-h-6 py-0.5 pointer-coarse:min-h-11 pointer-coarse:py-3"
-      : isCompact
-        ? "min-h-6 py-1 pointer-coarse:min-h-11 pointer-coarse:py-3"
-        : "min-h-11 py-3",
-    isCompact ? "rounded-control-compact" : "rounded-control",
-    isBodyCompact && "border-l-2 border-transparent forced-edge-hidden",
-  );
-  // 階層の深さは決まった段を持たないので、字下げの幅は style で渡す
-  const indent = (level: number) => ({
-    paddingInlineStart: `${(level - 1) * 1.5 + (isCompact ? 0 : 0.5)}rem`,
-  });
-  const markClassName = clsx("flex shrink-0 items-center", isCompact ? "h-4" : "h-5");
-  const chevron = (isBranch: boolean, isOpen: boolean) => (
-    <span className={markClassName}>
-      <svg
-        aria-hidden="true"
-        className={clsx("transition-transform", isOpen && "rotate-90", !isBranch && "invisible")}
-        height="16"
-        viewBox="0 0 16 16"
-        width="16"
-      >
-        <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
-    </span>
-  );
-  const editorSlot = (content: ReactNode) => (
-    <span className="min-w-0 flex-1" ref={editorRef}>
-      {content}
-    </span>
-  );
+  const look = { isCompact, isBodyCompact };
 
   const rows = visible.map(({ node, level, parentId, setSize, posInSet }, index) => {
     const isBranch = node.children !== undefined;
     const isOpen = expanded.has(node.id);
-    const isRenaming = editor?.kind === "rename" && editor.id === node.id;
     const dropId = isBranch ? node.id : parentId;
-    const isDropTarget = isBranch && dropTarget !== undefined && dropTarget.id === node.id;
     return (
-      <li
-        aria-expanded={isBranch ? isOpen : undefined}
-        aria-keyshortcuts={shortcuts}
-        aria-level={level}
-        aria-posinset={posInSet}
-        aria-selected={onSelect ? node.id === selectedId : undefined}
-        aria-setsize={setSize}
-        className={clsx(
-          rowClassName,
-          isCompact ? "focus-visible:focus-ring-inset" : "focus-visible:focus-ring",
-          "aria-selected:bg-primary-surface aria-selected:forced-on-row",
-          isBodyCompact ? "aria-selected:border-primary" : "aria-selected:font-bold",
-          (isBranch || onSelect) &&
-            (isCompact
-              ? "cursor-pointer hover:bg-pane-hover"
-              : "cursor-pointer hover:bg-surface-subtle"),
-          isDropTarget && "bg-primary-surface forced-on-row",
-        )}
-        draggable={onDropItem !== undefined && !isEditing ? true : undefined}
+      <TreeRow
+        {...look}
+        editorSlotRef={editorRef}
+        isClickable={isBranch || onSelect !== undefined}
+        isDraggable={onDropItem !== undefined && !isEditing}
+        isDropTarget={isBranch && dropTarget !== undefined && dropTarget.id === node.id}
+        isOpen={isOpen}
+        isSelected={onSelect ? node.id === selectedId : undefined}
         key={node.id}
+        level={level}
+        node={node}
         onClick={(event) => {
           if (isFromEditor(event)) return;
           follow.current = undefined;
@@ -504,29 +304,22 @@ export function TreeView({
           onDropItem &&
           ((event) => {
             if (isFromEditor(event)) return;
-            dragging.current = node.id;
-            event.dataTransfer.effectAllowed = "move";
-            event.dataTransfer.setData(DRAG_TYPE, node.id);
-            event.dataTransfer.setData("text/plain", node.label);
+            dragStart(event, node.id, node.label);
           })
         }
         onDrop={onDropItem && ((event) => drop(event, dropId))}
-        onFocus={(event) => {
-          if (event.target === event.currentTarget) setFocusedId(node.id);
-        }}
+        onFocus={setFocusedId}
         onKeyDown={(event) => handleKeyDown(event, index)}
-        ref={(element) => {
+        posInSet={posInSet}
+        renaming={editor?.kind === "rename" && editor.id === node.id ? editor : undefined}
+        rowRef={(element) => {
           if (element) itemRefs.current.set(node.id, element);
           else itemRefs.current.delete(node.id);
         }}
-        role="treeitem"
-        style={indent(level)}
+        setSize={setSize}
+        shortcuts={shortcuts}
         tabIndex={isTabStop && node.id === tabStopId ? 0 : -1}
-      >
-        {chevron(isBranch, isOpen)}
-        {node.icon && <span className={markClassName}>{node.icon(isOpen)}</span>}
-        {isRenaming ? editorSlot(editor.content) : (node.content ?? node.label)}
-      </li>
+      />
     );
   });
 
@@ -538,19 +331,16 @@ export function TreeView({
       rows.splice(
         parentIndex + 1,
         0,
-        // 欄の行は、木の項目と同じ字下げと印で描く。項目ではないので、選択とキーの操作を持たない
-        <li
-          aria-level={parent ? parent.level + 1 : 1}
-          className={rowClassName}
+        <EditorRow
+          {...look}
+          content={editor.content}
+          editorSlotRef={editorRef}
+          icon={editor.icon}
+          isBranch={editor.isBranch}
           // 項目の id と重ならない key にする
           key={"\0editor"}
-          role="treeitem"
-          style={indent(parent ? parent.level + 1 : 1)}
-        >
-          {chevron(editor.isBranch, false)}
-          {editor.icon && <span className={markClassName}>{editor.icon}</span>}
-          {editorSlot(editor.content)}
-        </li>,
+          level={parent ? parent.level + 1 : 1}
+        />,
       );
     }
   }
@@ -565,18 +355,7 @@ export function TreeView({
         onDropItem && "flex-1",
         dropTarget !== undefined && dropTarget.id === undefined && "focus-ring-inset",
       )}
-      onDragLeave={
-        onDropItem &&
-        ((event) => {
-          if (
-            event.relatedTarget instanceof Node &&
-            event.currentTarget.contains(event.relatedTarget)
-          )
-            return;
-          clearOpenTimer();
-          setDropTarget(undefined);
-        })
-      }
+      onDragLeave={onDropItem && dragLeave}
       onDragOver={onDropItem && ((event) => dragOver(event, { id: undefined }))}
       onDrop={onDropItem && ((event) => drop(event, undefined))}
       role="tree"

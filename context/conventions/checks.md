@@ -9,7 +9,7 @@ governs:
   - oxlint.config.ts
   - .oxfmtrc.jsonc
   - packages/config/
-verified_commit: 87308b16
+verified_commit: 96e6bd9f
 ---
 
 # 共有設定とチェックの規約
@@ -86,7 +86,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - Oxlint の `packages/ui/.storybook/**` は `react/rules-of-hooks` と `react/exhaustive-deps` を無効にする。
   - decorator 内の `useEffect` は `storybook/preview-api` の hook であり、小文字名のため React の規則が誤検出する。
 - Oxlint の `react/no-array-index-key` は 3 か所を行抑制する。
-  - 対象は `HttpExchangeDetail.tsx` のヘッダ行、`ToolPane/fixtures.tsx` のコード行、`ConsoleEntryList.tsx` の引数並びである。同値が並び描画後に順序が変わらない。
+  - 対象は `HttpExchangeDetail.tsx` のヘッダ行、`ToolPane/fixtures.tsx` のコード行、`ConsoleEntryList/EntryRow.tsx` の引数並びである。同値が並び描画後に順序が変わらない。
 - Oxlint の `jsx-a11y`（全規則エラー、次の 3 種類のみ理由付き抑制）:
   - `no-noninteractive-tabindex`: キーボードスクロール用 `tabIndex={0}`（WCAG 2.1.1）。`role="region"`・`log` は設定の `roles` で許可する。`role` なしの `section`（`Table`、`ResultView`）、`SplitPane` story の `ol`、ロービング tabindex を使う `ConsoleEntryList` の `li` は行ごとに抑制する。
   - `prefer-tag-over-role`: `pre` の `role="region"`（構造を変えると見た目が変わる）、`SplitPane` の `role="separator"`（`hr` は子を持てない）。`SearchBox` の `combobox`/`listbox`/`option`（APG Combobox）も同様。
