@@ -37,7 +37,7 @@ const EXCLUDES = [
   "./apps/web/src/features/garden-scene/scene-colors.test.ts",
 ];
 /** プリミティブトークンの変数の名前の接頭辞 */
-const BASE_PREFIXES = ["--fd-primitive-"];
+const BASE_PREFIXES = ["--fd-primitive-", "--base-", "--app-dark-"];
 const EXTENSIONS = [
   ".css",
   ".scss",

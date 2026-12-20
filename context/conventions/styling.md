@@ -36,6 +36,19 @@ verified_commit: 50766d47
 - 検索エンジンに載せないページ（404 など）は `SiteLayout.astro` に `noindex` を渡し、canonical を出さず `<meta name="robots" content="noindex">` を出す。
 - `scroll-padding-block-start` は画面上部に固定ヘッダを置くときにヘッダの高さに合わせて決める。
 
+## CSS Modules の基盤
+
+CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリーに併存する。
+
+- トークンは `packages/ui/src/tokens/` の DTCG の JSON（`base.tokens.json`、`app.tokens.json`、`app-dark.tokens.json`）を置く。
+  - `pnpm run build:tokens-css` が `app.gen.css` を作る。
+  - 画面のコードはセマンティックトークンを `var(--app-…)` で書く。`--base-…` と `--app-dark-…` は `check:raw-values` の `BASE_PREFIXES` が止める。
+  - ダークの切り替えは `app-dark.css` が `--app-…` に `--app-dark-…` を割り当てて行う。
+- 共有の `packages/ui/src/base.css` は初期化、フォーカスの表示、動きを減らす設定を `@layer base` に 1 か所で持つ。
+  - Tailwind CSS で書く画面は読み込まない。読み込むのは `*.module.css` で書く画面のエントリーだけである。
+  - `@layer base` は Tailwind CSS v4 の preflight と同じ層なので、併存しても `*.module.css` とユーティリティを上書きしない。
+- `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`requireRoles` は `false` のままである。
+
 ## 状態の書き方
 
 **基準値と状態の上書きは同じ層に置く**。基準値だけを markup へ移すと、utility が層の上で状態の規則に勝つ。  

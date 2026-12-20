@@ -1,0 +1,165 @@
+/*
+ * セマンティックトークンのダークの値を、画面に効かせる切り替え。
+ * ダークの値は app-dark.tokens.json にあり、app.gen.css の :root に --app-dark-… として出る。
+ * build-tokens-css.mts は :root 以外のブロックを作らないので、--app-… への割り当てをここに手で書く。
+ * OS の設定がダークのときと、Storybook のツールバーでダークにしたとき（[data-theme="dark"]）に効く。Storybook のツールバーでライトにしたとき（[data-theme="light"]）は、OS の設定がダークでもライトの値にする。2 つのブロックの割り当ては同じにする。
+ * --app-dark-… と同じ名前の --app-… が全て割り当てられていることは、check:contrast が確かめる。
+ */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --app-art-far: var(--app-dark-art-far);
+    --app-art-mid: var(--app-dark-art-mid);
+    --app-art-near: var(--app-dark-art-near);
+    --app-art-moon: var(--app-dark-art-moon);
+    --app-color-surface: var(--app-dark-color-surface);
+    --app-color-surface-subtle: var(--app-dark-color-surface-subtle);
+    --app-color-surface-disabled: var(--app-dark-color-surface-disabled);
+    --app-color-surface-raised: var(--app-dark-color-surface-raised);
+    --app-color-surface-raised-subtle: var(--app-dark-color-surface-raised-subtle);
+    --app-color-surface-ground: var(--app-dark-color-surface-ground);
+    --app-color-surface-pane: var(--app-dark-color-surface-pane);
+    --app-color-surface-pane-subtle: var(--app-dark-color-surface-pane-subtle);
+    --app-color-overlay: var(--app-dark-color-overlay);
+    --app-color-text: var(--app-dark-color-text);
+    --app-color-text-secondary: var(--app-dark-color-text-secondary);
+    --app-color-text-disabled: var(--app-dark-color-text-disabled);
+    --app-color-text-inverse: var(--app-dark-color-text-inverse);
+    --app-color-border: var(--app-dark-color-border);
+    --app-color-border-field: var(--app-dark-color-border-field);
+    --app-color-primary: var(--app-dark-color-primary);
+    --app-color-primary-hover: var(--app-dark-color-primary-hover);
+    --app-color-primary-surface: var(--app-dark-color-primary-surface);
+    --app-color-link: var(--app-dark-color-link);
+    --app-color-link-visited: var(--app-dark-color-link-visited);
+    --app-color-link-external: var(--app-dark-color-link-external);
+    --app-color-current-page: var(--app-dark-color-current-page);
+    --app-color-focus: var(--app-dark-color-focus);
+    --app-color-danger: var(--app-dark-color-danger);
+    --app-color-danger-hover: var(--app-dark-color-danger-hover);
+    --app-color-danger-surface: var(--app-dark-color-danger-surface);
+    --app-color-warning: var(--app-dark-color-warning);
+    --app-color-warning-surface: var(--app-dark-color-warning-surface);
+    --app-color-success: var(--app-dark-color-success);
+    --app-color-success-surface: var(--app-dark-color-success-surface);
+    --app-color-info: var(--app-dark-color-info);
+    --app-color-info-surface: var(--app-dark-color-info-surface);
+    --app-color-categorical-1: var(--app-dark-color-categorical-1);
+    --app-color-categorical-2: var(--app-dark-color-categorical-2);
+    --app-color-categorical-3: var(--app-dark-color-categorical-3);
+    --app-color-categorical-4: var(--app-dark-color-categorical-4);
+    --app-color-categorical-5: var(--app-dark-color-categorical-5);
+    --app-color-categorical-6: var(--app-dark-color-categorical-6);
+    --app-color-code-surface: var(--app-dark-color-code-surface);
+    --app-color-code-text: var(--app-dark-color-code-text);
+    --app-color-code-comment: var(--app-dark-color-code-comment);
+    --app-color-code-keyword: var(--app-dark-color-code-keyword);
+    --app-color-code-string: var(--app-dark-color-code-string);
+    --app-color-code-number: var(--app-dark-color-code-number);
+    --app-color-code-function: var(--app-dark-color-code-function);
+    --app-color-code-type: var(--app-dark-color-code-type);
+    --app-color-code-ansi-black: var(--app-dark-color-code-ansi-black);
+    --app-color-code-ansi-red: var(--app-dark-color-code-ansi-red);
+    --app-color-code-ansi-green: var(--app-dark-color-code-ansi-green);
+    --app-color-code-ansi-yellow: var(--app-dark-color-code-ansi-yellow);
+    --app-color-code-ansi-blue: var(--app-dark-color-code-ansi-blue);
+    --app-color-code-ansi-magenta: var(--app-dark-color-code-ansi-magenta);
+    --app-color-code-ansi-cyan: var(--app-dark-color-code-ansi-cyan);
+    --app-color-code-ansi-white: var(--app-dark-color-code-ansi-white);
+    --app-color-code-ansi-bright-black: var(--app-dark-color-code-ansi-bright-black);
+    --app-color-code-ansi-bright-red: var(--app-dark-color-code-ansi-bright-red);
+    --app-color-code-ansi-bright-green: var(--app-dark-color-code-ansi-bright-green);
+    --app-color-code-ansi-bright-yellow: var(--app-dark-color-code-ansi-bright-yellow);
+    --app-color-code-ansi-bright-blue: var(--app-dark-color-code-ansi-bright-blue);
+    --app-color-code-ansi-bright-magenta: var(--app-dark-color-code-ansi-bright-magenta);
+    --app-color-code-ansi-bright-cyan: var(--app-dark-color-code-ansi-bright-cyan);
+    --app-color-code-ansi-bright-white: var(--app-dark-color-code-ansi-bright-white);
+    --app-color-shadow-raised: var(--app-dark-color-shadow-raised);
+    --app-color-garden-mist-day: var(--app-dark-color-garden-mist-day);
+    --app-color-garden-ink-day: var(--app-dark-color-garden-ink-day);
+    --app-color-garden-edge-day: var(--app-dark-color-garden-edge-day);
+    --app-color-garden-mist-night: var(--app-dark-color-garden-mist-night);
+    --app-color-garden-ink-night: var(--app-dark-color-garden-ink-night);
+    --app-color-garden-edge-night: var(--app-dark-color-garden-edge-night);
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --app-art-far: var(--app-dark-art-far);
+  --app-art-mid: var(--app-dark-art-mid);
+  --app-art-near: var(--app-dark-art-near);
+  --app-art-moon: var(--app-dark-art-moon);
+  --app-color-surface: var(--app-dark-color-surface);
+  --app-color-surface-subtle: var(--app-dark-color-surface-subtle);
+  --app-color-surface-disabled: var(--app-dark-color-surface-disabled);
+  --app-color-surface-raised: var(--app-dark-color-surface-raised);
+  --app-color-surface-raised-subtle: var(--app-dark-color-surface-raised-subtle);
+  --app-color-surface-ground: var(--app-dark-color-surface-ground);
+  --app-color-surface-pane: var(--app-dark-color-surface-pane);
+  --app-color-surface-pane-subtle: var(--app-dark-color-surface-pane-subtle);
+  --app-color-overlay: var(--app-dark-color-overlay);
+  --app-color-text: var(--app-dark-color-text);
+  --app-color-text-secondary: var(--app-dark-color-text-secondary);
+  --app-color-text-disabled: var(--app-dark-color-text-disabled);
+  --app-color-text-inverse: var(--app-dark-color-text-inverse);
+  --app-color-border: var(--app-dark-color-border);
+  --app-color-border-field: var(--app-dark-color-border-field);
+  --app-color-primary: var(--app-dark-color-primary);
+  --app-color-primary-hover: var(--app-dark-color-primary-hover);
+  --app-color-primary-surface: var(--app-dark-color-primary-surface);
+  --app-color-link: var(--app-dark-color-link);
+  --app-color-link-visited: var(--app-dark-color-link-visited);
+  --app-color-link-external: var(--app-dark-color-link-external);
+  --app-color-current-page: var(--app-dark-color-current-page);
+  --app-color-focus: var(--app-dark-color-focus);
+  --app-color-danger: var(--app-dark-color-danger);
+  --app-color-danger-hover: var(--app-dark-color-danger-hover);
+  --app-color-danger-surface: var(--app-dark-color-danger-surface);
+  --app-color-warning: var(--app-dark-color-warning);
+  --app-color-warning-surface: var(--app-dark-color-warning-surface);
+  --app-color-success: var(--app-dark-color-success);
+  --app-color-success-surface: var(--app-dark-color-success-surface);
+  --app-color-info: var(--app-dark-color-info);
+  --app-color-info-surface: var(--app-dark-color-info-surface);
+  --app-color-categorical-1: var(--app-dark-color-categorical-1);
+  --app-color-categorical-2: var(--app-dark-color-categorical-2);
+  --app-color-categorical-3: var(--app-dark-color-categorical-3);
+  --app-color-categorical-4: var(--app-dark-color-categorical-4);
+  --app-color-categorical-5: var(--app-dark-color-categorical-5);
+  --app-color-categorical-6: var(--app-dark-color-categorical-6);
+  --app-color-code-surface: var(--app-dark-color-code-surface);
+  --app-color-code-text: var(--app-dark-color-code-text);
+  --app-color-code-comment: var(--app-dark-color-code-comment);
+  --app-color-code-keyword: var(--app-dark-color-code-keyword);
+  --app-color-code-string: var(--app-dark-color-code-string);
+  --app-color-code-number: var(--app-dark-color-code-number);
+  --app-color-code-function: var(--app-dark-color-code-function);
+  --app-color-code-type: var(--app-dark-color-code-type);
+  --app-color-code-ansi-black: var(--app-dark-color-code-ansi-black);
+  --app-color-code-ansi-red: var(--app-dark-color-code-ansi-red);
+  --app-color-code-ansi-green: var(--app-dark-color-code-ansi-green);
+  --app-color-code-ansi-yellow: var(--app-dark-color-code-ansi-yellow);
+  --app-color-code-ansi-blue: var(--app-dark-color-code-ansi-blue);
+  --app-color-code-ansi-magenta: var(--app-dark-color-code-ansi-magenta);
+  --app-color-code-ansi-cyan: var(--app-dark-color-code-ansi-cyan);
+  --app-color-code-ansi-white: var(--app-dark-color-code-ansi-white);
+  --app-color-code-ansi-bright-black: var(--app-dark-color-code-ansi-bright-black);
+  --app-color-code-ansi-bright-red: var(--app-dark-color-code-ansi-bright-red);
+  --app-color-code-ansi-bright-green: var(--app-dark-color-code-ansi-bright-green);
+  --app-color-code-ansi-bright-yellow: var(--app-dark-color-code-ansi-bright-yellow);
+  --app-color-code-ansi-bright-blue: var(--app-dark-color-code-ansi-bright-blue);
+  --app-color-code-ansi-bright-magenta: var(--app-dark-color-code-ansi-bright-magenta);
+  --app-color-code-ansi-bright-cyan: var(--app-dark-color-code-ansi-bright-cyan);
+  --app-color-code-ansi-bright-white: var(--app-dark-color-code-ansi-bright-white);
+  --app-color-shadow-raised: var(--app-dark-color-shadow-raised);
+  --app-color-garden-mist-day: var(--app-dark-color-garden-mist-day);
+  --app-color-garden-ink-day: var(--app-dark-color-garden-ink-day);
+  --app-color-garden-edge-day: var(--app-dark-color-garden-edge-day);
+  --app-color-garden-mist-night: var(--app-dark-color-garden-mist-night);
+  --app-color-garden-ink-night: var(--app-dark-color-garden-ink-night);
+  --app-color-garden-edge-night: var(--app-dark-color-garden-edge-night);
+}

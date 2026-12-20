@@ -29,15 +29,18 @@
 
 デザインシステムの文書には、使い方の規則だけを書き、値と振る舞いはコードを参照先にする。
 
-| 知りたいこと                                                         | 参照先                                                                                                |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 色、文字、動きの時間と緩急の値                                       | `src/tokens/primitive.css`                                                                            |
-| セマンティックトークンの名前と、プリミティブトークンのどの値を指すか | `src/tokens/semantic.css`（ライト）と `src/tokens/semantic-dark.css`（ダーク）                        |
-| 画面のコードで書くユーティリティの名前                               | `src/tokens/theme.css`                                                                                |
-| 静的なファイルが読むトークンの CSS                                   | `src/tokens/tokens.gen.css`（生成物）                                                                 |
-| エンジンに渡すコードの色                                             | `src/tokens/code-theme.gen.json`（生成物）と、VS Code の形式のテーマを作る `src/tokens/code-theme.ts` |
-| コンポーネントの props と振る舞い                                    | `src/base/`、`src/case/` のコードと、カタログのコンポーネントのページの「props」と「状態」            |
-| 構成の判断と、却下した案                                             | `docs/adr/`                                                                                           |
+| 知りたいこと                                                                                                                | 参照先                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 色、文字、動きの時間と緩急の値                                                                                              | `src/tokens/primitive.css`                                                                            |
+| セマンティックトークンの名前と、プリミティブトークンのどの値を指すか                                                        | `src/tokens/semantic.css`（ライト）と `src/tokens/semantic-dark.css`（ダーク）                        |
+| JSON で持つトークン（DTCG）。`base` がプリミティブトークン、`app` がライトのセマンティックトークン、`app-dark` がダークの値 | `src/tokens/base.tokens.json`、`src/tokens/app.tokens.json`、`src/tokens/app-dark.tokens.json`        |
+| JSON から作った CSS（`--base-…`、`--app-…`、`--app-dark-…`）と、ダークの割り当て                                            | `src/tokens/app.gen.css`（生成物）、`src/tokens/app-dark.css`                                         |
+| 初期化とフォーカスの表示を 1 か所で持つ CSS                                                                                 | `src/base.css`（`@layer base`）                                                                       |
+| 画面のコードで書くユーティリティの名前                                                                                      | `src/tokens/theme.css`                                                                                |
+| 静的なファイルが読むトークンの CSS                                                                                          | `src/tokens/tokens.gen.css`（生成物）                                                                 |
+| エンジンに渡すコードの色                                                                                                    | `src/tokens/code-theme.gen.json`（生成物）と、VS Code の形式のテーマを作る `src/tokens/code-theme.ts` |
+| コンポーネントの props と振る舞い                                                                                           | `src/base/`、`src/case/` のコードと、カタログのコンポーネントのページの「props」と「状態」            |
+| 構成の判断と、却下した案                                                                                                    | `docs/adr/`                                                                                           |
 
 ## 元にしたデザインシステムとの関係
 
@@ -88,6 +91,9 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
     - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/inset-focus-ring.md)
   - DADS は、黄色の輪と黒の枠の 2 重の表示を求める。墨の輪にする理由は、DesignDoc の「フォーカスの表示」にある。
   - 確認: `pnpm run check:utilities`。`focus-ring-inset` と `focus-ring-frame` を詰めたペインの外で使っていないかは、レビューで見る。
+- `FOCUS-VISIBLE`: フォーカスの表示を消さない。`outline: none` と `outline: 0` を書かない。
+  - 確認: `pnpm run check:css-modules`。共有の `src/base.css` は `*.module.css` ではないので、チェックの対象に入らない。`src/base.css` の読み方はレビューで見る。
+  - 同じ要素で別のセレクタが表示を戻すかどうかと、`outline: transparent` は、チェックが見ない。
 - `TARGET-SIZE`: 押せる領域は 44×44 CSS px 以上にする。WCAG 2.2 の AA（2.5.8）の 24×24 より厳しい、AAA（2.5.5）の値を選んでいる。見た目を小さくするときは、見た目の外に押せる領域を広げる。
   - 例外: `Link` は対象にせず、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。本文の中の文字のリンクを 44×44 CSS px にすると、行の高さが崩れるためである。
     - 文中に置かないリンクのうち、行の中身がリンクの文字だけの一覧のリンクは、`isLargeTarget` で 44×44 CSS px 以上にする。
@@ -134,6 +140,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 | `TEXT-MIN-SIZE`        | `pnpm run check:utilities`                                                                                                                                                                                                                                    | compact の 4 つの文字のトークンを、コードを動かす画面の外で使った書き方。クラスの名前を文字列の連結で組み立てた書き方                                                      |
 | `PRIMARY-ACTION-ONE`   | レビュー                                                                                                                                                                                                                                                      |                                                                                                                                                                            |
 | `FOCUS-ONE`            | `pnpm run check:utilities`                                                                                                                                                                                                                                    | フォーカスの変種に ring、outline、border、shadow を直に書いた書き方。クラスの名前を文字列の連結で組み立てた書き方                                                          |
+| `FOCUS-VISIBLE`        | `pnpm run check:css-modules`                                                                                                                                                                                                                                  | 同じ要素で別のセレクタが表示を戻すかどうか。`outline: transparent`                                                                                                         |
 | `TARGET-SIZE`          | `pnpm run test:ui`（名前に「44 px」、例外は「24 px」か「28 px」、仕切りは「8 px」を含むテスト。触る端末の大きさは、`*.coarse.test.tsx` をタッチのエミュレーションで流し、要素の中心から上下左右に 21px の点を押して、見た目の外に広げた押せる領域も確認する） | `Link` の 24×24 CSS px と、画面のコードで組んだ押せる要素                                                                                                                  |
 | `SPACING-SCALE`        | `pnpm run check:utilities`                                                                                                                                                                                                                                    | 任意値でない段の選び方。入力欄と近くの文字の間の段                                                                                                                         |
 | `BODY-WIDTH`           | `pnpm run check:utilities`                                                                                                                                                                                                                                    | `max-w-body` でない段（`max-w-xl` など）と `ch` の任意値（`max-w-[65ch]`）で抑えた文字の列。スタイルに直に書いた `max-width`。クラスの名前を文字列の連結で組み立てた書き方 |
@@ -158,14 +165,15 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 
 ### 流すコマンド
 
-| コマンド                    | 見るもの                                                                                                                       | 原則の ID                                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `pnpm run check:tokens`     | 2 つの生成物が、トークンと合っているか                                                                                         |                                                                                                |
-| `pnpm run check:contrast`   | セマンティックトークンの組のコントラスト比                                                                                     |                                                                                                |
-| `pnpm run check:raw-values` | 画面のコードの色の値とプリミティブトークンの名前                                                                               | `COLOR-TOKEN`                                                                                  |
-| `pnpm run check:utilities`  | 画面のコードの、原則に反するユーティリティ。規則の ID がこの文書にあるか                                                       | `TEXT-MIN-SIZE`、`FOCUS-ONE`、`SPACING-SCALE`、`MOTION-TOKEN`、`BODY-WIDTH`、`PLAYGROUND-ONLY` |
-| `pnpm run lint`             | テーマ変数にないクラスと、任意の値のクラス                                                                                     | `COLOR-TOKEN`                                                                                  |
-| `pnpm run test:ui`          | コンポーネントの状態、押せる領域の大きさ、コードを動かす画面の幅ごとのページの横方向のオーバーフロー、story のアクセシビリティ | `TARGET-SIZE`、`LAYOUT-OVERFLOW`                                                               |
+| コマンド                     | 見るもの                                                                                                                       | 原則の ID                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `pnpm run check:tokens`      | 3 つの生成物が、トークンと合っているか                                                                                         |                                                                                                |
+| `pnpm run check:css-modules` | `*.module.css` の、原則に反する書き方。原則の ID がこの文書にあるか                                                            | `SPACING-SCALE`、`TEXT-MIN-SIZE`、`MOTION-TOKEN`、`FOCUS-ONE`、`FOCUS-VISIBLE`                 |
+| `pnpm run check:contrast`    | セマンティックトークンの組のコントラスト比                                                                                     |                                                                                                |
+| `pnpm run check:raw-values`  | 画面のコードの色の値とプリミティブトークンの名前                                                                               | `COLOR-TOKEN`                                                                                  |
+| `pnpm run check:utilities`   | 画面のコードの、原則に反するユーティリティ。規則の ID がこの文書にあるか                                                       | `TEXT-MIN-SIZE`、`FOCUS-ONE`、`SPACING-SCALE`、`MOTION-TOKEN`、`BODY-WIDTH`、`PLAYGROUND-ONLY` |
+| `pnpm run lint`              | テーマ変数にないクラスと、任意の値のクラス                                                                                     | `COLOR-TOKEN`                                                                                  |
+| `pnpm run test:ui`           | コンポーネントの状態、押せる領域の大きさ、コードを動かす画面の幅ごとのページの横方向のオーバーフロー、story のアクセシビリティ | `TARGET-SIZE`、`LAYOUT-OVERFLOW`                                                               |
 
 ### 受け入れ条件
 

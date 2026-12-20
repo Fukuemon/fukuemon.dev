@@ -1,6 +1,6 @@
 # ツールの版。pnpm の版は package.json の packageManager にある
 [tools]
-node = "24"
+node = "24.21.0"
 go = "1.26.4"
 uv = "0.12"
 "pipx:apm-cli" = "0.37.0"
