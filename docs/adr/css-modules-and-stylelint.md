@@ -4,6 +4,7 @@
 
 - スタイルは CSS Modules（`*.module.css`）で書く。
 - design-system-v0.5.2 の CSS Modules 向け stylelint（`check-css-modules.mts`）と `check-raw-values.mts` で、デザインシステムの原則を検査する。
+- トークンは DTCG 形式の JSON をリポジトリに置き、`build-tokens-css.mts`（Style Dictionary）で CSS を生成する。
 - 既存のファイルは段階的に CSS Modules へ移し、移行が終わるまで Tailwind CSS v4、`better-tailwindcss`、`check:utilities` を一時的に併存させる。
 
 ## 理由（Why）
@@ -19,6 +20,7 @@
 - **受け入れた制約:** 既存のファイルを段階的に移すあいだ、Tailwind CSS v4、`better-tailwindcss`、`check:utilities` と共存する。
 - **受け入れた制約:** stylelint 18.2.0 の要件により、Node.js は `>=24.15.0`（または `^22.22.2 || >=26.0.0`）を保つ。
 - **受け入れた制約:** 初期化とフォーカス表示を、共有の `base.css` で管理する。
+- **受け入れた制約:** トークンの変更時に `build-tokens-css.mts` で CSS を再生成し、生成物をコミットする手間が残る。
 
 ## 見直す条件
 
@@ -30,4 +32,4 @@
 - [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md)
 - [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md)
 - [スタイリングの規約](../../context/conventions/styling.md)
-- [トークンを 2 層の CSS カスタムプロパティにし、stylelint で原則を止める](packages/ui/tokens-of-fukuemon-dev.md)
+- [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成する](packages/ui/tokens-of-fukuemon-dev.md)
