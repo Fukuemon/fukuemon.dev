@@ -1,5 +1,7 @@
 import { clsx } from "clsx";
 
+import styles from "./FileIcon.module.css";
+
 /** ファイルの系統。印の `data-icon` に書く。 */
 export type FileKind = "code" | "document" | "data" | "other";
 
@@ -29,20 +31,20 @@ export function fileKindOf(name: string): FileKind {
 }
 
 /** 拡張子ごとの印の文字と色。画面仕様書の .fig の印に合わせる（packages/ui/design/components.md）。 */
-const BADGES: Record<string, { label: string; color: string }> = {
-  ts: { label: "TS", color: "text-code-function" },
-  tsx: { label: "TS", color: "text-code-function" },
-  js: { label: "JS", color: "text-code-function" },
-  jsx: { label: "JS", color: "text-code-function" },
-  mjs: { label: "JS", color: "text-code-function" },
-  cjs: { label: "JS", color: "text-code-function" },
-  html: { label: "<>", color: "text-code-keyword" },
-  css: { label: "#", color: "text-code-type" },
-  json: { label: "{}", color: "text-code-number" },
-  go: { label: "GO", color: "text-code-type" },
-  mod: { label: "M", color: "text-code-comment" },
-  sql: { label: "DB", color: "text-code-number" },
-  md: { label: "MD", color: "text-code-comment" },
+const BADGES: Record<string, { label: string; color: string | undefined }> = {
+  ts: { label: "TS", color: styles.function },
+  tsx: { label: "TS", color: styles.function },
+  js: { label: "JS", color: styles.function },
+  jsx: { label: "JS", color: styles.function },
+  mjs: { label: "JS", color: styles.function },
+  cjs: { label: "JS", color: styles.function },
+  html: { label: "<>", color: styles.keyword },
+  css: { label: "#", color: styles.type },
+  json: { label: "{}", color: styles.number },
+  go: { label: "GO", color: styles.type },
+  mod: { label: "M", color: styles.comment },
+  sql: { label: "DB", color: styles.number },
+  md: { label: "MD", color: styles.comment },
 };
 
 const badgeOf = (name: string) => {
@@ -50,7 +52,7 @@ const badgeOf = (name: string) => {
   return (
     BADGES[extension] ?? {
       label: extension.slice(0, 2).toUpperCase(),
-      color: "text-code-comment",
+      color: styles.comment,
     }
   );
 };
@@ -74,7 +76,7 @@ export function FileIcon({ kind, name = "", isOpen = false }: FileIconProps) {
     return (
       <svg
         aria-hidden="true"
-        className={clsx("shrink-0 select-none", badge.color)}
+        className={clsx(styles.icon, badge.color)}
         data-icon={fileKindOf(name)}
         height="20"
         viewBox="0 0 16 16"
@@ -83,7 +85,7 @@ export function FileIcon({ kind, name = "", isOpen = false }: FileIconProps) {
         <text
           dominantBaseline="central"
           fill="currentColor"
-          fontFamily="var(--font-mono)"
+          className={styles.label}
           fontSize="7"
           fontWeight="700"
           textAnchor="middle"
@@ -98,7 +100,7 @@ export function FileIcon({ kind, name = "", isOpen = false }: FileIconProps) {
   return (
     <svg
       aria-hidden="true"
-      className="shrink-0 text-text-secondary"
+      className={clsx(styles.icon, styles.directory)}
       data-icon={isOpen ? "directory-open" : "directory"}
       fill="none"
       height="20"

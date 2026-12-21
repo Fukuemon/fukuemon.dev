@@ -1,3 +1,5 @@
+import styles from "./Breadcrumb.module.css";
+
 export type BreadcrumbItem = {
   label: string;
   href: string;
@@ -19,23 +21,20 @@ export type BreadcrumbProps = {
 export function Breadcrumb({ items, testId }: BreadcrumbProps) {
   return (
     <nav aria-label="パンくずリスト" data-testid={testId}>
-      <ol className="flex flex-wrap items-center text-body-dense text-text">
+      <ol className={styles.list}>
         {items.map((item, index) => {
           const isCurrent = index === items.length - 1;
           return (
-            <li className="flex items-center" key={item.href}>
+            <li className={styles.item} key={item.href}>
               {isCurrent ? (
-                <span
-                  aria-current="page"
-                  className="inline-flex min-h-11 items-center"
-                  data-testid={item.testId}
-                >
+                <span aria-current="page" className={styles.current} data-testid={item.testId}>
                   {item.label}
                 </span>
               ) : (
                 <>
                   <a
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center text-link underline underline-offset-4 brush-hover visited:text-link-visited focus-visible:focus-ring"
+                    className={styles.link}
+                    data-focus-ring="outer"
                     data-testid={item.testId}
                     href={item.href}
                   >
@@ -43,7 +42,7 @@ export function Breadcrumb({ items, testId }: BreadcrumbProps) {
                   </a>
                   <svg
                     aria-hidden="true"
-                    className="mx-1 shrink-0 text-text-secondary"
+                    className={styles.separator}
                     height="16"
                     viewBox="0 0 16 16"
                     width="16"

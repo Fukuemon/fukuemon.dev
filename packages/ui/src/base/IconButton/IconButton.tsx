@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import type { ComponentPropsWithRef } from "react";
 
+import styles from "./IconButton.module.css";
+
 export type IconButtonProps = Omit<
   ComponentPropsWithRef<"button">,
   "aria-label" | "children" | "className" | "style"
@@ -28,13 +30,9 @@ export function IconButton({
     <button
       {...props}
       aria-label={label}
-      className={clsx(
-        // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/inset-focus-ring.md）
-        "inline-grid cursor-pointer place-items-center text-text",
-        density === "compact"
-          ? "relative size-7 rounded-control-compact hover:bg-pane-hover focus-visible:focus-ring-inset pointer-coarse:size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
-          : "size-11 rounded-control hover:bg-surface-subtle focus-visible:focus-ring",
-      )}
+      className={clsx(styles.root, density === "compact" && styles.compact)}
+      // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/inset-focus-ring.md）
+      data-focus-ring={density === "compact" ? "inset" : "outer"}
       type={type}
     >
       {icon}

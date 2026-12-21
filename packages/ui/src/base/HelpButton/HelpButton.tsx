@@ -1,7 +1,9 @@
+import { clsx } from "clsx";
 import { type ReactNode, useId, useRef, useState } from "react";
 
 import { IconButton } from "../IconButton/IconButton";
 import { usePopoverDismiss } from "../popover/usePopoverDismiss";
+import styles from "./HelpButton.module.css";
 
 export type HelpButtonProps = {
   /** ボタンの読み上げる名前。 */
@@ -38,7 +40,7 @@ export function HelpButton({
   });
 
   return (
-    <div className="relative inline-flex" ref={rootRef}>
+    <div className={styles.root} ref={rootRef}>
       <IconButton
         aria-controls={isOpen ? panelId : undefined}
         aria-expanded={isOpen}
@@ -63,11 +65,8 @@ export function HelpButton({
       />
       {isOpen && (
         <div
-          className={
-            density === "compact"
-              ? "absolute top-full right-0 z-20 mt-1 w-72 animate-fade-in rounded-control border border-border-field bg-surface-raised px-3 py-2 text-body-compact text-text shadow-raised focus-visible:focus-ring-inset"
-              : "absolute top-full right-0 z-20 mt-1 w-80 animate-fade-in rounded-control border border-border-field bg-surface-raised p-4 text-body text-text shadow-raised focus-visible:focus-ring"
-          }
+          className={clsx(styles.panel, density === "compact" && styles.compact)}
+          data-focus-ring={density === "compact" ? "inset" : "outer"}
           data-testid={testIds?.panel}
           id={panelId}
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない

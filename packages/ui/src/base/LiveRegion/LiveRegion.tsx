@@ -1,4 +1,7 @@
+import { clsx } from "clsx";
 import type { ReactElement } from "react";
+
+import styles from "./LiveRegion.module.css";
 
 /** 読み上げの緊急度。alert は出た時点で読み上げを割り込ませ、status は今の読み上げの後に読む。 */
 export type LiveUrgency = "alert" | "status";
@@ -26,7 +29,7 @@ export function LiveRegion({ announcement }: LiveRegionProps): ReactElement {
       <span key={announcement.id}>{announcement.text}</span>
     ) : null;
   return (
-    <div className="sr-only">
+    <div className={clsx("sr-only", styles.root)}>
       <div aria-atomic="true" role="alert">
         {textOf("alert")}
       </div>

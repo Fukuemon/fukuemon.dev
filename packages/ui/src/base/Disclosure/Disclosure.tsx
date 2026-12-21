@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import styles from "./Disclosure.module.css";
+
 export type DisclosureProps = {
   /** 閉じていても読める要約。 */
   summary: string;
@@ -22,18 +24,11 @@ export function Disclosure({
 }: DisclosureProps) {
   const isCompact = density === "compact";
   return (
-    <details className="group border-y border-border" open={defaultOpen}>
-      <summary
-        className={clsx(
-          "flex cursor-pointer list-none items-center text-text focus-visible:focus-ring",
-          isCompact
-            ? "rounded-control-compact hover:bg-surface-pane-subtle min-h-6 gap-1 px-1 py-0.5 text-label-compact pointer-coarse:min-h-11"
-            : "min-h-11 gap-2 rounded-control px-2 py-2 text-body-dense font-bold hover:bg-surface-subtle",
-        )}
-      >
+    <details className={clsx(styles.root, isCompact && styles.compact)} open={defaultOpen}>
+      <summary className={styles.summary} data-focus-ring="outer">
         <svg
           aria-hidden="true"
-          className="shrink-0 transition-transform group-open:rotate-90"
+          className={styles.chevron}
           height="16"
           viewBox="0 0 16 16"
           width="16"
@@ -42,14 +37,7 @@ export function Disclosure({
         </svg>
         {summary}
       </summary>
-      <div
-        className={clsx(
-          "text-text",
-          isCompact ? "px-1 pt-1 pb-2 pl-6 text-body-compact" : "px-2 pt-2 pb-4 pl-8 text-body",
-        )}
-      >
-        {children}
-      </div>
+      <div className={styles.body}>{children}</div>
     </details>
   );
 }

@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import type { ComponentPropsWithRef, MouseEvent } from "react";
-import { type ButtonStyleOptions, buttonClassName } from "./buttonClassName";
+import styles from "./Button.module.css";
+import type { ButtonSize, ButtonStyleOptions, ButtonVariant } from "./buttonClassName";
 
 export type { ButtonSize, ButtonVariant } from "./buttonClassName";
 
@@ -10,13 +11,25 @@ export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "className" | "s
     isLoading?: boolean;
   };
 
+const VARIANT_CLASS: Record<ButtonVariant, string | undefined> = {
+  primary: styles.primary,
+  secondary: styles.secondary,
+  danger: styles.danger,
+};
+
+const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
+  XS: styles.xs,
+  S: styles.s,
+  M: styles.m,
+};
+
 /**
  * 操作のボタン。type のデフォルトは button である。
  * disabled は `aria-disabled` で表し、フォーカスを受けたまま、クリックと送信を止める。押せない理由を、近くの文で伝えられるようにするためである。
  */
 export function Button({
-  variant,
-  size,
+  variant = "primary",
+  size = "M",
   isLoading = false,
   children,
   onClick,
@@ -37,13 +50,19 @@ export function Button({
       {...props}
       aria-busy={isLoading || undefined}
       aria-disabled={disabled || undefined}
-      className={buttonClassName({ variant, size })}
+      className={clsx(
+        styles.root,
+        size !== "XS" && styles.stitched,
+        VARIANT_CLASS[variant],
+        SIZE_CLASS[size],
+      )}
+      data-focus-ring="outer"
       onClick={handleClick}
       type={type}
     >
-      <span className={clsx(isLoading && "opacity-0")}>{children}</span>
+      <span className={clsx(isLoading && styles.hidden)}>{children}</span>
       {isLoading && (
-        <span aria-hidden className="absolute loading-dots">
+        <span aria-hidden className={styles.dots}>
           <span />
           <span />
           <span />

@@ -1,0 +1,38 @@
+.root {
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+}
+
+.band {
+  position: relative;
+  height: 7.5rem;
+  mask-image: linear-gradient(to top, black 50%, transparent);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.motion {
+  transition-property: opacity;
+  transition-timing-function: var(--app-motion-ease-out);
+}
+
+.kasumi {
+  transition-duration: var(--app-motion-duration-art-kasumi);
+}
+
+.moonPine {
+  transition-duration: var(--app-motion-duration-art-moon-pine);
+}
+
+@starting-style {
+  .motion {
+    opacity: 0;
+  }
+}

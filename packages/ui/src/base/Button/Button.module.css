@@ -1,0 +1,208 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-space-sm);
+  border-radius: var(--app-radius-control);
+  cursor: pointer;
+}
+
+/* ボタンを押すと、文字の色の墨がにじんで消える。押している間は遷移を切り、離すと広がって薄れる */
+.root::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, currentColor 34%, transparent) 0%,
+      color-mix(in srgb, currentColor 18%, transparent) 45%,
+      transparent 70%
+    )
+    center / 320% 320% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    background-size var(--app-motion-duration-ink-spread) var(--app-motion-ease-out),
+    opacity var(--app-motion-duration-ink-fade) var(--app-motion-ease-out);
+}
+
+.root:not([aria-disabled], [aria-busy]):active::before {
+  background-size: 0% 0%;
+  opacity: 1;
+  transition: none;
+}
+
+.root:not([aria-disabled], [aria-busy]):active {
+  filter: brightness(0.9);
+}
+
+/* 枠線の 3px 内側に、長さ 3px の線と 3px の間隔を繰り返す 1px の破線を引く。背景の画像で描く。破線は飾りなので、ハイコントラストでは消す */
+.stitched {
+  --stitch-dash: var(--stitch-color, var(--app-color-border-field)) 0 3px, transparent 3px 6px;
+
+  background-image:
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash));
+  background-origin: border-box;
+  background-position:
+    left 3px top 3px,
+    left 3px bottom 3px,
+    left 3px top 3px,
+    right 3px top 3px;
+  background-size:
+    calc(100% - 6px) 1px,
+    calc(100% - 6px) 1px,
+    1px calc(100% - 6px),
+    1px calc(100% - 6px);
+  background-repeat: no-repeat;
+}
+
+.primary {
+  background-color: var(--app-color-primary);
+  color: var(--app-color-text-inverse);
+}
+
+.primary:not([aria-disabled], [aria-busy]):hover {
+  background-color: var(--app-color-primary-hover);
+}
+
+.danger {
+  background-color: var(--app-color-danger);
+  color: var(--app-color-text-inverse);
+}
+
+.danger:not([aria-disabled], [aria-busy]):hover {
+  background-color: var(--app-color-danger-hover);
+}
+
+.secondary {
+  background-color: var(--app-color-surface);
+  box-shadow: inset 0 0 0 1px var(--app-color-border-field);
+  color: var(--app-color-primary);
+}
+
+/* 背景を塗ったボタンと、押せないボタンのステッチは、文字の色にする */
+.stitched.primary,
+.stitched.danger,
+.stitched[aria-disabled="true"] {
+  --stitch-color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.root[aria-disabled="true"] {
+  background-color: var(--app-color-surface-disabled);
+  box-shadow: none;
+  color: var(--app-color-text-disabled);
+  cursor: not-allowed;
+}
+
+.hidden {
+  opacity: 0;
+}
+
+.xs {
+  height: 1.75rem;
+  min-width: 1.75rem;
+  padding-inline: var(--app-space-md);
+  border-radius: var(--app-radius-control-compact);
+  font-size: var(--app-text-label-compact-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-compact-line-height);
+}
+
+.s {
+  height: 2.5rem;
+  min-width: 2.75rem;
+  padding-inline: var(--app-space-lg);
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+}
+
+.s::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+  inset-block: calc(-1 * var(--app-space-2xs));
+}
+
+.m {
+  height: 3rem;
+  min-width: 2.75rem;
+  padding-inline: var(--app-space-lg-xl);
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+}
+
+@media (pointer: coarse) {
+  .xs {
+    height: 2rem;
+    min-width: 2rem;
+  }
+
+  .xs::after {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-xs-sm));
+  }
+}
+
+.dots {
+  position: absolute;
+  display: inline-flex;
+  gap: var(--app-space-xs-sm);
+}
+
+.dots > * {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: var(--app-motion-animation-dot);
+}
+
+.dots > :nth-child(2) {
+  animation-delay: var(--app-motion-duration-dot-step);
+}
+
+.dots > :nth-child(3) {
+  animation-delay: calc(2 * var(--app-motion-duration-dot-step));
+}
+
+/* ハイコントラストでは、ブラウザが背景の色と影を消す。システムの色で枠と塗りを引く。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .stitched {
+    background-image: none;
+  }
+
+  .root {
+    border: 1px solid CanvasText !important;
+  }
+
+  .root[aria-disabled="true"] {
+    border-color: GrayText !important;
+    color: GrayText !important;
+  }
+
+  .s::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset-block: calc(-1.5 * var(--app-space-2xs));
+  }
+
+  .dots > * {
+    background-color: CanvasText !important;
+  }
+}
+
+@media (pointer: coarse) and (forced-colors: active) {
+  .xs::after {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ハイコントラストの枠の太さの分だけ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * (var(--app-space-xs-sm) + var(--app-space-2xs) / 2));
+  }
+}

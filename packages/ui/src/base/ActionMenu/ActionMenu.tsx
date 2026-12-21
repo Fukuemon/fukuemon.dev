@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
+import styles from "./ActionMenu.module.css";
+
 /** メニューの項目。isDanger の項目はデータを失う操作で、赤くし、最後に置く。 */
 export type ActionMenuItem = {
   id: string;
@@ -90,7 +92,7 @@ export function ActionMenu({
 
   return (
     // constraint: 文字のボタンは帯の中で縮んで省略するので root に min-w-0 を付ける。overflow を隠すとメニューが切れるので、省略は文字の span で行う
-    <span className={clsx("relative inline-flex", hasText && "min-w-0")} ref={rootRef}>
+    <span className={clsx(styles.root, hasText && styles.rootText)} ref={rootRef}>
       <button
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
@@ -98,26 +100,26 @@ export function ActionMenu({
         aria-label={hasText ? undefined : label}
         data-testid={testId}
         className={clsx(
-          // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/inset-focus-ring.md）
-          "cursor-pointer text-text",
-          hasText ? "inline-flex min-w-0 items-center gap-1" : "inline-grid place-items-center",
-          isCompact
-            ? "relative rounded-control-compact hover:bg-pane-hover focus-visible:focus-ring-inset pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
-            : "rounded-control hover:bg-surface-subtle focus-visible:focus-ring",
-          isCompact &&
-            (hasText
-              ? "h-7 px-2 text-body-compact pointer-coarse:h-8"
-              : "size-7 pointer-coarse:size-8"),
-          !isCompact && (hasText ? "min-h-11 px-3 text-body-dense" : "size-11"),
+          styles.trigger,
+          hasText ? styles.triggerText : styles.triggerIcon,
+          isCompact && styles.triggerCompact,
         )}
+        // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/inset-focus-ring.md）
+        data-focus-ring={isCompact ? "inset" : "outer"}
         onClick={() => setOpen(!isOpen)}
         ref={buttonRef}
         type="button"
       >
         {hasText ? (
           <>
-            <span className="truncate">{buttonText}</span>
-            <svg aria-hidden="true" className="shrink-0" height="16" viewBox="0 0 16 16" width="16">
+            <span className={styles.text}>{buttonText}</span>
+            <svg
+              aria-hidden="true"
+              className={styles.icon}
+              height="16"
+              viewBox="0 0 16 16"
+              width="16"
+            >
               <path
                 d="M4 6l4 4 4-4"
                 fill="none"
@@ -140,9 +142,9 @@ export function ActionMenu({
         <div
           aria-label={label}
           className={clsx(
-            // constraint: 幅を root の幅に縛らず、項目の文字を折り返さない幅にする。root は文字のボタンの幅しかない
-            "absolute top-full z-10 mt-1 flex w-max min-w-48 animate-fade-in flex-col rounded-control border border-border-field bg-surface-raised py-1 shadow-raised",
-            align === "start" ? "left-0" : "right-0",
+            styles.menu,
+            align === "start" ? styles.alignStart : styles.alignEnd,
+            isCompact && styles.menuCompact,
           )}
           id={menuId}
           onKeyDown={handleMenuKeyDown}
@@ -154,14 +156,12 @@ export function ActionMenu({
               aria-checked={item.isChecked === undefined ? undefined : item.isChecked}
               aria-disabled={item.isDisabled || undefined}
               className={clsx(
-                hasChecks && "flex items-center gap-2",
-                "cursor-pointer text-left aria-disabled:cursor-not-allowed aria-disabled:text-text-disabled not-aria-disabled:hover:bg-surface-raised-subtle focus-visible:focus-ring",
-                isCompact
-                  ? "min-h-7 px-3 text-body-compact pointer-coarse:min-h-11"
-                  : "min-h-11 px-4 text-body-dense",
-                !item.isDisabled && (item.isDanger ? "text-danger" : "text-text"),
-                item.isDanger && index > 0 && "border-t border-border",
+                styles.item,
+                hasChecks && styles.itemChecks,
+                !item.isDisabled && item.isDanger && styles.itemDanger,
+                item.isDanger && index > 0 && styles.itemSeparated,
               )}
+              data-focus-ring="outer"
               data-testid={item.testId}
               key={item.id}
               onClick={() => {
@@ -179,7 +179,7 @@ export function ActionMenu({
               {hasChecks && (
                 <svg
                   aria-hidden="true"
-                  className="shrink-0"
+                  className={styles.icon}
                   height="16"
                   viewBox="0 0 16 16"
                   width="16"

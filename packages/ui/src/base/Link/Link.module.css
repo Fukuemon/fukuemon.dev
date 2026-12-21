@@ -1,0 +1,50 @@
+.root {
+  margin-inline: var(--app-space-xs-sm);
+}
+
+.standalone {
+  margin-inline: 0;
+}
+
+.internal {
+  color: var(--app-color-link);
+}
+
+.internal:visited {
+  color: var(--app-color-link-visited);
+}
+
+.external {
+  color: var(--app-color-link-external);
+}
+
+.largeTarget {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+.rule {
+  padding-block-end: var(--app-space-xs);
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
+  text-decoration-line: underline;
+  text-underline-offset: var(--app-space-xs);
+  transition: background-size var(--app-motion-duration-brush) var(--app-motion-ease-standard);
+}
+
+.root:hover .rule,
+.rule:hover {
+  background-size: 100% 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
