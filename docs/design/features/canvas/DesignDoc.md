@@ -421,7 +421,7 @@ sequenceDiagram
 ### 置くファイル
 
 - `apps/playground/drawio/`、`apps/playground/excalidraw/`: ツールのエントリーポイント。
-- `apps/playground/src/drawio/`、`src/excalidraw/`、`src/documents/`、`src/figures/`: キャンバスのコード。
+- `apps/playground/src/features/drawio/`、`src/features/excalidraw/`、`src/shared/documents/`、`src/shared/figures/`: キャンバスのコード。
 - `packages/figures/`: 図の名前の規則と、ファイルの名前と URL のパスの形。
 - `apps/web/src/content/figures/<名前>.drawio.svg`、`<名前>.excalidraw.svg`: 運営者が置く、記事の図。
 - `apps/web/src/features/articles/`: 記事の図を指す画像を置き換えるプラグインと、図を `/figures/` に出力する処理。
@@ -437,7 +437,7 @@ sequenceDiagram
 ### 動くチェック
 
 - ツールのページのディレクトリの間の import を止めるチェックは、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
-- Oxlint の `no-restricted-imports`: `apps/playground/src/excalidraw/` のほかからの、`@excalidraw/excalidraw` の import を止める。
-- Oxlint の `no-restricted-imports`: `apps/playground` の中の、`src/figures/` のほかからの、`@fukuemon/figures` の import を止める。
-- Oxlint の `no-restricted-imports`: `apps/playground/src/` の、`documents/` と `figures/` の間の import を止める。
+- Oxlint の `no-restricted-imports`: `apps/playground/src/features/excalidraw/` のほかからの、`@excalidraw/excalidraw` の import を止める。
+- Oxlint の `no-restricted-imports`: `apps/playground` の中の、`src/shared/figures/` のほかからの、`@fukuemon/figures` の import を止める。
+- Oxlint の `no-restricted-imports`: `apps/playground/src/shared/` の、`documents/` と `figures/` の間の import を止める。
 - `apps/web` のビルド: 図を指す画像の代替テキスト、ファイルの有無、ファイルの名前、拡張子と元データの一致を確認する。
