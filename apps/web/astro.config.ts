@@ -9,6 +9,8 @@ import { rehypeMermaid } from "./src/shared/rehype/rehype-mermaid";
 import { playgroundIsolationHeaders } from "./src/features/playground-catalog/isolation-headers";
 import { rehypePlayground } from "./src/features/playground-catalog/rehype-playground";
 import { rehypeScrollBox } from "./src/shared/rehype/rehype-scroll-box";
+import { headersOrigins, siteOriginCss } from "./src/shared/build-origins";
+import { resolveOrigins } from "./src/shared/origins";
 
 // サイトの UI の文言は、ですます調の日本語にする (context/conventions.md)
 pluginFramesTexts.overrideTexts(undefined, {
@@ -18,11 +20,13 @@ pluginFramesTexts.overrideTexts(undefined, {
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment";
 
+const origins = resolveOrigins(process.env);
+
 export default defineConfig({
-  site: "https://fukuemon.dev",
+  site: origins.site,
   vite: {
     // 墨の絵と署名のファイルは、ビルドでは worker の形でバンドルし、開発のサーバーでは通常の module として配る。仮想モジュールは、どちらのプラグインにも渡す
-    plugins: [tailwindcss(), inkGateVirtualModule()],
+    plugins: [siteOriginCss(origins), tailwindcss(), inkGateVirtualModule()],
     worker: { plugins: () => [inkGateVirtualModule()] },
     // 小さいフォントのスライスを base64 で CSS に埋めさせない。
     // 埋めると、そのページで使わないスライスまで、描画を止める CSS と一緒に配ることになる
@@ -32,7 +36,12 @@ export default defineConfig({
     // デフォルトの Sätteri は rehype のプラグインを動かさないので、unified の処理に替える。
     // rehypePlayground と rehypeMermaid は Expressive Code より前に動き、素の <pre><code> のままフェンスを拾う
     processor: unified({
-      rehypePlugins: [rehypePlayground, rehypeMermaid, rehypeScrollBox, rehypeJaLinebreak],
+      rehypePlugins: [
+        [rehypePlayground, { origin: origins.playground }],
+        rehypeMermaid,
+        rehypeScrollBox,
+        rehypeJaLinebreak,
+      ],
     }),
   },
   integrations: [
@@ -40,6 +49,7 @@ export default defineConfig({
     // 等幅の和文は分割を作り直さず、使う字の無い分割の @font-face だけを削除する（packages/ui/DesignDoc.md の「書体、色、影、コンポーネントの形」）
     subsetFonts("BIZ UDGothic", { rebuild: false }),
     playgroundIsolationHeaders(),
+    headersOrigins(origins),
     react(),
     expressiveCode({
       themes: [

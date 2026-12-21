@@ -5,6 +5,8 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { type Connect, type Plugin, defineConfig } from "vite";
+import { deployOrigins } from "./deploy-origins";
+import { resolveSiteOrigin } from "./src/shared/lib/origin";
 
 // ツールは、index.html を持つディレクトリから読む
 const tools = readdirSync(import.meta.dirname, { withFileTypes: true })
@@ -36,6 +38,12 @@ const isolationHeaders: Plugin = {
   configurePreviewServer: isolate,
 };
 
+// constraint: src/shared/lib/site-origin.ts の SITE_ORIGIN と同じ条件で環境変数を採る。dev のビルドだけ替える
+const siteOrigin = resolveSiteOrigin(
+  process.env.VITE_SITE_ORIGIN,
+  process.env.VITE_DEPLOY_TARGET === "dev",
+);
+
 export default defineConfig({
   /** React Compiler は apps/playground にだけ入れる。外すときは babel の plugin を消す (apps/playground/adr/react-compiler.md)。 */
   plugins: [
@@ -44,6 +52,7 @@ export default defineConfig({
     tailwindcss(),
     isolationHeaders,
     runtimeScripts(),
+    deployOrigins(siteOrigin),
   ],
   // PGlite は .wasm と .data を import.meta.url から相対で読むので、事前のバンドルから外す
   optimizeDeps: { exclude: ["@electric-sql/pglite"] },

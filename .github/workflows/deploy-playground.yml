@@ -55,7 +55,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @fukuemon/playground run build
+      # dev のビルドだけ、サイトの dev の origin を渡す。prod は未指定にして本番の値にする
+      - name: ビルドする
+        run: pnpm --filter @fukuemon/playground run build
+        env:
+          VITE_DEPLOY_TARGET: ${{ steps.target.outputs.name == 'dev' && 'dev' || '' }}
+          VITE_SITE_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev.fukuemon.dev' || '' }}
 
       # dev 環境は検索の結果に載せない。prod の出力には noindex を入れない
       - name: 環境ごとの noindex を確認する
@@ -68,6 +73,25 @@ jobs:
             grep -qx '  X-Robots-Tag: noindex' "$headers"
           elif grep -qi 'X-Robots-Tag' "$headers"; then
             echo "prod の出力に X-Robots-Tag があります。" >&2
+            exit 1
+          fi
+
+      # dev のビルドだけ dev の origin を渡す。prod の出力には dev の origin を入れない
+      - name: 環境ごとの origin を確認する
+        env:
+          TARGET: ${{ steps.target.outputs.name }}
+        run: |
+          dist=apps/playground/dist
+          if [ "$TARGET" = dev ]; then
+            grep -Fxq "  Content-Security-Policy: frame-ancestors 'self' https://dev.fukuemon.dev" "$dist/_headers"
+            grep -Fxq '/ https://dev.fukuemon.dev/playground 302' "$dist/_redirects"
+            grep -rFq 'https://dev.fukuemon.dev' "$dist/assets"
+            if grep -Fq 'https://fukuemon.dev' "$dist/_headers" "$dist/_redirects"; then
+              echo "dev の出力に prod の origin が残っています。" >&2
+              exit 1
+            fi
+          elif grep -rFIl -e 'dev.fukuemon.dev' -e 'dev-play.fukuemon.dev' "$dist"; then
+            echo "prod の出力に dev の origin があります。" >&2
             exit 1
           fi
 

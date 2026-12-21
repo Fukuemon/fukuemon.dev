@@ -54,7 +54,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @fukuemon/web run build
+      # dev のビルドだけ、サイトとプレイグラウンドの dev の origin を渡す。prod は未指定にして本番の値にする
+      - name: ビルドする
+        run: pnpm --filter @fukuemon/web run build
+        env:
+          PUBLIC_SITE_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev.fukuemon.dev' || '' }}
+          PUBLIC_PLAYGROUND_ORIGIN: ${{ steps.target.outputs.name == 'dev' && 'https://dev-play.fukuemon.dev' || '' }}
 
       # dev 環境は検索の結果に載せない。prod の出力には noindex を入れない
       - name: 環境ごとの noindex を確認する
@@ -67,6 +72,28 @@ jobs:
             grep -qx '  X-Robots-Tag: noindex' "$headers"
           elif grep -qi 'X-Robots-Tag' "$headers"; then
             echo "prod の出力に X-Robots-Tag があります。" >&2
+            exit 1
+          fi
+
+      # dev のビルドだけ dev の origin を渡す。prod の出力には dev の origin を入れない
+      - name: 環境ごとの origin を確認する
+        env:
+          TARGET: ${{ steps.target.outputs.name }}
+        run: |
+          dist=apps/web/dist
+          if [ "$TARGET" = dev ]; then
+            grep -Fxq '  Access-Control-Allow-Origin: https://dev-play.fukuemon.dev' "$dist/_headers"
+            grep -Fq 'https://dev.fukuemon.dev/' "$dist/index.html"
+            grep -Fq 'https://dev.fukuemon.dev/' "$dist/rss.xml"
+            grep -Fq 'https://dev-play.fukuemon.dev/' "$dist/playground/index.html"
+            grep -rFq 'data-playground-src="https://dev-play.fukuemon.dev/' "$dist/articles"
+            grep -qE 'href\^="?https://dev\.fukuemon\.dev' "$dist"/_astro/*.css
+            if grep -rFIq -e 'https://play.fukuemon.dev' -e 'https://fukuemon.dev' "$dist/_headers" "$dist/index.html" "$dist/rss.xml" "$dist/playground/index.html" "$dist"/_astro/*.css; then
+              echo "dev の出力に prod の origin が残っています。" >&2
+              exit 1
+            fi
+          elif grep -rFIl -e 'dev.fukuemon.dev' -e 'dev-play.fukuemon.dev' "$dist"; then
+            echo "prod の出力に dev の origin があります。" >&2
             exit 1
           fi
 
