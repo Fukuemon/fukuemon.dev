@@ -3,7 +3,7 @@ import { type NodeRuntime, ReadLimitError } from "@fukuemon/node-runtime";
 import type { SaveRead } from "./record-saver.adapter";
 import { SAVE_READ, filesForRestart, isExcludedFromSave } from "./save-rules.logic";
 import type { Instance, SessionState } from "./session-state.logic";
-import { withTimeout } from "./with-timeout.logic";
+import { withTimeout } from "./with-timeout.adapter";
 
 /** 変更の通知を受けてから、作業ディレクトリを読むまでの時間（ms）。待つ間に来た通知は、1 回の保存にまとめる。 */
 export const SAVE_DELAY_MS = 500;

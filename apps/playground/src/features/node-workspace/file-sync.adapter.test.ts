@@ -1,7 +1,7 @@
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { syncFile } from "./file-sync.logic";
+import { syncFile } from "./file-sync.adapter";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 

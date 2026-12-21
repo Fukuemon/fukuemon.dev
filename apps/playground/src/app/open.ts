@@ -19,7 +19,7 @@ import {
   type NodeSession,
   createNodeSessionOpener,
 } from "../features/node-workspace/session.adapter";
-import { databaseStorageName } from "../features/node-workspace/session-database.logic";
+import { databaseStorageName } from "../features/node-workspace/session-database.adapter";
 import {
   type SqlSession,
   createSessionOpener,

@@ -7,7 +7,7 @@ import { toVsCodeTheme } from "@fukuemon/ui/code-theme";
 import { rehypeJaLinebreak } from "./src/shared/rehype/rehype-ja-linebreak";
 import { rehypeMermaid } from "./src/shared/rehype/rehype-mermaid";
 import { playgroundIsolationHeaders } from "./src/features/playground-catalog/isolation-headers.adapter";
-import { rehypePlayground } from "./src/features/playground-catalog/rehype-playground.logic";
+import { rehypePlayground } from "./src/features/playground-catalog/rehype-playground.adapter";
 import { rehypeScrollBox } from "./src/shared/rehype/rehype-scroll-box";
 import { headersOrigins, siteOriginCss } from "./src/shared/build-origins";
 import { resolveOrigins } from "./src/shared/origins";

@@ -5,7 +5,7 @@ import remarkRehype from "remark-rehype";
 import type { Element, Root } from "hast";
 import type { PlaygroundProject, PlaygroundTool } from "@fukuemon/playground-project";
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
-import { isCodeEmbed, rehypePlayground } from "./rehype-playground.logic";
+import { isCodeEmbed, rehypePlayground } from "./rehype-playground.adapter";
 
 const ORIGIN = "https://play.example";
 const ARTICLE = "/site/articles/series-a/intro.md";

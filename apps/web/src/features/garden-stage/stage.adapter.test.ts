@@ -2,7 +2,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { seasonOf, timeOfDayOf, type Season, type TimeOfDay } from "../../domain/season";
 import { applyStage, readOverride, stageScript, type StageEnv } from "./stage.adapter";
-import { takeFirstVisit } from "./visit.logic";
+import { takeFirstVisit } from "./visit.adapter";
 import {
   SETTINGS_CHANGE,
   type PickValue,

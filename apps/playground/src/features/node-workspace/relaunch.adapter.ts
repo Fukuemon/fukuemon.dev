@@ -1,12 +1,12 @@
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
 import { SQL_PANE_QUERY } from "./messages.logic";
-import { launch } from "./runtime-launch.logic";
+import { launch } from "./runtime-launch.adapter";
 import { RESTART_READ, filesForRestart } from "./save-rules.logic";
 import { READ_TIMEOUT_MS, attachSaveWatch } from "./save-watch.adapter";
 import type { Instance, RuntimeResult, SessionState } from "./session-state.logic";
 
-import { withTimeout } from "./with-timeout.logic";
+import { withTimeout } from "./with-timeout.adapter";
 import type { WritableStore } from "../../shared/store/store";
 
 type Prepared = { files: Readonly<Record<string, string>>; touched: boolean };

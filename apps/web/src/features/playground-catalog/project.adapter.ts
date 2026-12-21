@@ -17,9 +17,6 @@ export const embedId = (contentId: string, name: string) => `${contentId}/${name
 export const projectDir = (articlePath: string, name: string) =>
   join(dirname(articlePath), "playground", name);
 
-/** 実行環境を埋め込むコードフェンスの言語 */
-export const PLAYGROUND_LANG = "playground";
-
 /** 記事の iframe の `runtimes`。埋め込みの設定の tool を写し、DB を使う node のプロジェクトには sql を足す (docs/adr/embed-runtimes-for-database-node.md) */
 const embedRuntimes = (project: PlaygroundProject): string =>
   project.tool === "node" && project.database === true ? "node,sql" : project.tool;

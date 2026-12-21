@@ -5,7 +5,7 @@ import {
   type SeasonTime,
   type TimeOfDay,
 } from "../../domain/season";
-import { takeFirstVisit, type SeenStore } from "./visit.logic";
+import { takeFirstVisit, type SeenStore } from "./visit.adapter";
 import { INTRO_PARAM, SETTINGS_CHANGE } from "../../shared/site-settings/settings";
 
 interface StageRoot {

@@ -1,10 +1,10 @@
 import { BootError, type BootOptions, type NodeRuntime } from "@fukuemon/node-runtime";
 
-import { createLogTerminal } from "./log-terminal.logic";
+import { createLogTerminal } from "./log-terminal.adapter";
 import { attachSaveWatch } from "./save-watch.adapter";
 import type { Instance, NodeProject, RuntimeResult, SessionState } from "./session-state.logic";
-import { forVisitor } from "./visitor-files.logic";
-import { withTimeout } from "./with-timeout.logic";
+import { forVisitor } from "./visitor-files.adapter";
+import { withTimeout } from "./with-timeout.adapter";
 
 /** 実行のボタンで、前の起動のコマンドの終了を待つ上限（ms）。ポートが空くのを待つためである。 */
 const STOP_TIMEOUT_MS = 2_000;

@@ -2,7 +2,7 @@ import type { OpenPort } from "@fukuemon/node-runtime";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { PREVIEW_TIMEOUT_MS } from "./messages.logic";
-import { watchPreviewLoad } from "./preview-timeout.logic";
+import { watchPreviewLoad } from "./preview-timeout.adapter";
 import { toAssignedUrl } from "./preview-url.logic";
 
 type PortFrameProps = {

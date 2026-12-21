@@ -164,7 +164,7 @@ function drawTree(B: Brush, R: () => number, tree: InkTree, start: number): void
 
 /**
  * 立体の庭の木を、最初のカメラで投影した位置に、奥の木から順に、幹、枝、葉の順で描く。
- * 形は、立体の木（garden-scene の scene-parts.ts の tree）と同じ幹の点と枝の位置から作る。
+ * 形は、立体の木（garden-scene の scene-parts.adapter.ts の tree）と同じ幹の点と枝の位置から作る。
  * @param t0 最初の木を描き始める時刻（ms、試作の時刻の尺度）
  */
 export function addTrees(B: Brush, t0: number): void {

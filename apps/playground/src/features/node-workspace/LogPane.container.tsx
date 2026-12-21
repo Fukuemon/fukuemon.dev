@@ -8,7 +8,7 @@ import {
   INSTALL_WARNING_TITLE,
   bootFailureMessage,
 } from "./messages.logic";
-import { colorScheme } from "./terminal-theme.logic";
+import { colorScheme } from "./color-scheme.adapter";
 
 /** 読み込みを待つ間の、ログの端末。 */
 export const terminalFallback = (

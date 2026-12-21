@@ -1,7 +1,7 @@
 import { type ProcessHandle, createOutputLog } from "@fukuemon/node-runtime";
 import { describe, expect, it, vi } from "vitest";
 
-import { createLogTerminal } from "./log-terminal.logic";
+import { createLogTerminal } from "./log-terminal.adapter";
 
 const DIM = "\u001B[2m";
 const RED = "\u001B[31m";

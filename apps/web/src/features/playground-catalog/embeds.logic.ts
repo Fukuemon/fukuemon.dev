@@ -1,7 +1,9 @@
 import type { Code, Root, RootContent } from "mdast";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { PLAYGROUND_LANG } from "./project.adapter";
+
+/** 実行環境を埋め込むコードフェンスの言語 */
+export const PLAYGROUND_LANG = "playground";
 
 function codeBlocks(node: Root | RootContent): Code[] {
   if (node.type === "code") return [node];

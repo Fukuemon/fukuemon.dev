@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { watchPreviewLoad } from "./preview-timeout.logic";
+import { watchPreviewLoad } from "./preview-timeout.adapter";
 
 const TIMEOUT = 30_000;
 

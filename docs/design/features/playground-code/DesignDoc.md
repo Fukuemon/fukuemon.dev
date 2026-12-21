@@ -185,7 +185,8 @@ sequenceDiagram
 - Go のプログラムの Web Worker は、sandbox の opaque な origin で動くので、どの DB も開けない。DB には、ページの PGlite を通して届く。
 - 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[playground-origin-boundary](../../../adr/playground-origin-boundary.md)）。
 - sessionStorage の印はタブごとにあり、タブを閉じると消える。同じ画面をほかのタブで開いても、印は分かれる。
-- 同じタブの記事の枠は sessionStorage を共有するので、印は訪問者のファイルの保存のキーごとに分ける。同じ記事に同じプロジェクトを 2 枠置くことは、記事のビルド（`apps/web/src/features/playground-catalog/rehype-playground.logic.ts` の `resolveEmbed`）が止める。
+- 同じタブの記事の枠は sessionStorage を共有するので、印は訪問者のファイルの保存のキーごとに分ける。
+  同じ記事に同じプロジェクトを 2 枠置くことは、ビルド（`apps/web/src/features/playground-catalog/rehype-playground.adapter.ts` の `resolveEmbed`）が止める。
 - sessionStorage を取得できないか書き込めないときは、読み込み直しと判定せず、起動と端末への入力を続ける。
 
 ### コードの置き場

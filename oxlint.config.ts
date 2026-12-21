@@ -121,7 +121,9 @@ const noAppCodeFromE2e: Restriction[] = [
 const FVSA_ROOTS = ["apps/web/src", "apps/playground/src"];
 const FVSA_ALIASES = { "~/": "apps/web/src/" };
 const FVSA_ROLES = [
-  ...DEFAULT_ROLES,
+  ...DEFAULT_ROLES.map((role) =>
+    role.name === "logic" ? { ...role, forbidRoles: [...role.forbidRoles, "adapter"] } : role,
+  ),
   {
     name: "adapter",
     pattern: "*.adapter.ts",

@@ -7,7 +7,7 @@ import type {
 import type { RuntimeBridge } from "@fukuemon/runtime-bridge";
 
 import type { ProjectLoad } from "../../data/project/project";
-import type { LogTerminal, createLogTerminal } from "./log-terminal.logic";
+import type { LogTerminal, createLogTerminal } from "./log-terminal.adapter";
 import type { RecordSaver } from "./record-saver.adapter";
 import type { WritableStore } from "../../shared/store/store";
 

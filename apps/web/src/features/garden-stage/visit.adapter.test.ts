@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { takeFirstVisit } from "./visit.logic";
+import { takeFirstVisit } from "./visit.adapter";
 
 function memory() {
   const items = new Map<string, string>();

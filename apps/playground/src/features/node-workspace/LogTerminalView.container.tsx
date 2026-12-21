@@ -2,7 +2,7 @@ import "@xterm/xterm/css/xterm.css";
 
 import { Button, TerminalKeyBar, type VsCodeTheme } from "@fukuemon/ui";
 
-import type { LogTerminal } from "./log-terminal.logic";
+import type { LogTerminal } from "./log-terminal.adapter";
 import { pasteFailedMessage, terminalTextHint } from "./messages.logic";
 import { useLogTerminal } from "./useLogTerminal";
 

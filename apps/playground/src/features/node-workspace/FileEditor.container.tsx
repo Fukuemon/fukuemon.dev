@@ -5,7 +5,7 @@ import { keymap } from "@codemirror/view";
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 
 import { CodeEditor } from "./CodeEditor.container";
-import { syncFile } from "./file-sync.logic";
+import { syncFile } from "./file-sync.adapter";
 import { languageOf } from "./language.logic";
 
 // 入力のたびに書き込むので、Ctrl か ⌘ と S のキーは何もしない。ブラウザがページを保存するのを止める

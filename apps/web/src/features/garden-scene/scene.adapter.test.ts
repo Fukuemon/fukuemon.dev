@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { POND_RIM_STONES, pondRimPoint } from "./scene-nature.logic";
-import { gateAndWallBoxes } from "./scene-structures.logic";
-import { groundScale } from "./scene-terrain.logic";
+import { POND_RIM_STONES, pondRimPoint } from "./scene-nature.adapter";
+import { gateAndWallBoxes } from "./scene-structures.adapter";
+import { groundScale } from "./scene-terrain.adapter";
 import { GATE, POND } from "../../domain/layout";
 
 describe("groundScale", () => {

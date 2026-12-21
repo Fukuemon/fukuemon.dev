@@ -15,7 +15,7 @@ import {
 } from "./useRuntimeContext";
 import { initialSelection } from "./selection.logic";
 import { createStore } from "../../shared/store/store";
-import type { LogTerminal } from "./log-terminal.logic";
+import type { LogTerminal } from "./log-terminal.adapter";
 import type { RuntimeResult, Startup } from "./session-state.logic";
 
 // React の use は、status が fulfilled の Promise を、待たずに読む

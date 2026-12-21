@@ -74,7 +74,7 @@ verified_commit: 9294aab6
 
 | 役割      | 名前の形                                 | 参照しないもの                                     |
 | --------- | ---------------------------------------- | -------------------------------------------------- |
-| logic     | `*.logic.ts`                             | React、data の層、view、container、hook            |
+| logic     | `*.logic.ts`                             | React、data の層、view、container、hook、adapter   |
 | view      | `*.view.tsx`                             | data の層、container、hook。型だけの import は許す |
 | hook      | `use[A-Z]*.ts`（例: `useLayoutMode.ts`） | view、container                                    |
 | container | `*.container.tsx`                        | 禁止しない                                         |
@@ -85,6 +85,7 @@ verified_commit: 9294aab6
 - `.astro` は、1 つのファイルで表示と、`data/` から値を読む処理を持つ。
 - 既存の `use` で始まる hook のファイルは、この hook の形に該当する。
 - 組み立ての場所から、機能の view を直接 import しない。
+  組み立ての場所が読む表示だけの部品は、container の形にする。
 - ファイル名は、コンポーネントの `.tsx` を PascalCase、hook を camelCase、それ以外の `.ts` を kebab-case にする。
 
 ## Lint Rule Options
@@ -99,7 +100,7 @@ verified_commit: 9294aab6
   | `aliases`         | `~/` を `apps/web/src/` に割り当てる                                                                              |
   | `compositionRoot` | アプリごとの override で、Composition Root セクションに示した値を渡す                                             |
   | `requireRoles`    | `true`。テストのファイル、`index.ts`、`index.tsx` は形を求めない                                                  |
-  | `roles`           | デフォルトの 4 つに、Role Files の `adapter` と `astro` を足す                                                    |
+  | `roles`           | デフォルトの 4 つに、Role Files の `adapter` と `astro` を足す。`logic` は `adapter` も参照しない                 |
 
 - 2 アプリの置き場の全体に規則を当てる。`apps/web/src/content/` だけは、規則を無効にする（`oxlint.config.ts` の `ARTICLE_SOURCES`）。
 

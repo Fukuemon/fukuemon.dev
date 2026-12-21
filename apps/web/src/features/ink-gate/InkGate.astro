@@ -11,7 +11,7 @@ const { inkStart, moveStart } = Astro.props;
 const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
 ---
 
-<!-- 墨の絵と署名は、イントロを出すときだけ ink-gate-entry.ts が挿入する -->
+<!-- 墨の絵と署名は、イントロを出すときだけ ink-gate-entry.adapter.ts が挿入する -->
 <div class="ink-gate" style={timing}></div>
 
 <style>

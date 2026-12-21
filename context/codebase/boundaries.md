@@ -88,5 +88,5 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - 読むのは全ページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に反映する。画面とトップの場面は `html` の属性を読む。
   - 書くのは `apps/web/src/features/site-settings/SiteSettingsPopover.astro` だけにする。型と読み書き関数は `apps/web/src/shared/site-settings/settings.ts` に置く。例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
 - トップ（`/`）の初回訪問判定は `localStorage` の `fd-top-seen` に記録し、`head` の inline script だけが読み書きする。場面は `html` の class `intro` を読む。
-  - 例外は `scripts/measure-top-lighthouse.mjs` と `apps/web/e2e/tests/widgets/actions/` だけである。キーの意味と書く属性は `apps/web/src/features/garden-stage/`（`visit.logic.ts`、`stage.adapter.ts`）にある。
+  - 例外は `scripts/measure-top-lighthouse.mjs` と `apps/web/e2e/tests/widgets/actions/` だけである。キーの意味と書く属性は `apps/web/src/features/garden-stage/`（`visit.adapter.ts`、`stage.adapter.ts`）にある。
 - 訪問済みの表示は CSS の `:visited` に任せ、一覧の分類の絞り込みは URL パラメータで表す（[設計不変量 8](../../docs/design/DesignDoc.md#設計不変量)）。

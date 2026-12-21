@@ -4,7 +4,7 @@ import { type ActionDispatch, createContext, use, useSyncExternalStore } from "r
 
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import type { Selection, SelectionAction } from "./selection.logic";
-import type { LogTerminal } from "./log-terminal.logic";
+import type { LogTerminal } from "./log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";
 import type { NodeProject, RuntimeResult, Startup } from "./session-state.logic";
 
@@ -83,7 +83,7 @@ export function useDatabase(): SqlDatabase | undefined {
   return value.database;
 }
 
-/** SQL のペインの入力欄の SQL と、替える関数。値は session.ts のモジュールが持ち、保存する。 */
+/** SQL のペインの入力欄の SQL と、替える関数。値は session.adapter.ts のモジュールが持ち、保存する。 */
 export function useSqlQuery(): [string, (sql: string) => void] {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");

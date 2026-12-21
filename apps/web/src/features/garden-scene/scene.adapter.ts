@@ -1,9 +1,9 @@
 import { Color, DirectionalLight, Fog, HemisphereLight, Scene, type Vector3 } from "three";
 import { rng } from "../../shared/lib/rng";
 import type { ScenePalette } from "./scene-colors.logic";
-import { addPond, addStones, plantTrees } from "./scene-nature.logic";
-import { addGateAndWalls, addLantern } from "./scene-structures.logic";
-import { farRange, ground, plain, sky } from "./scene-terrain.logic";
+import { addPond, addStones, plantTrees } from "./scene-nature.adapter";
+import { addGateAndWalls, addLantern } from "./scene-structures.adapter";
+import { farRange, ground, plain, sky } from "./scene-terrain.adapter";
 
 /**
  * 庭の場面を組み立てる。同じ色からは同じ場面ができる。

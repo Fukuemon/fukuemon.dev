@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlaygroundProject } from "@fukuemon/playground-project";
-import { planProjectPages } from "./project-pages.logic";
+import { planProjectPages } from "./project-pages.adapter";
 
 const read = (dir: string): PlaygroundProject => ({
   tool: "go",

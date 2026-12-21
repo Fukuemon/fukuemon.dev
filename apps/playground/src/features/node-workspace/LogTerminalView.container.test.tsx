@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createInstallWarning } from "./install-warning.adapter";
-import type { LogTerminal } from "./log-terminal.logic";
+import type { LogTerminal } from "./log-terminal.adapter";
 import { LogTerminalView } from "./LogTerminalView.container";
 
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}));

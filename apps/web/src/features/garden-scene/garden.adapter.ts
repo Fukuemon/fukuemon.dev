@@ -2,7 +2,7 @@
 // カメラが動く間、ポインタに合わせて揺れる間、季節の舞う物が舞う間だけ、フレームごとに描く。どれも無い間は描かない。
 import { FramebufferTexture, PerspectiveCamera, Scene, Vector2, Vector3 } from "three";
 import { CSS3DObject, CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js";
-import { createFalling } from "./falling.logic";
+import { createFalling } from "./falling.adapter";
 import { createFrameLoop } from "./frame-loop.adapter";
 import {
   enterProgress,
@@ -22,12 +22,12 @@ import {
   restoreCards,
   setUpRenderer,
 } from "./garden-renderer.adapter";
-import { createInkPass } from "./ink-pass.logic";
+import { createInkPass } from "./ink-pass.adapter";
 import { INTRO } from "../../domain/intro-timing";
 import { CAM0, PAPER_PAD, PX, STATIONS } from "../../domain/layout";
-import { hangPaper } from "./paper.logic";
+import { hangPaper } from "./paper.adapter";
 import { scenePalette } from "./scene-colors.logic";
-import { buildGarden } from "./scene.logic";
+import { buildGarden } from "./scene.adapter";
 import type { SeasonTime } from "../../domain/season";
 
 /** 庭を描き始めた後に、ページの側から操作する口 */

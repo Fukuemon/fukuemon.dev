@@ -24,7 +24,7 @@ import { READ_TIMEOUT_MS, SAVE_DELAY_MS, SAVE_MAX_DELAY_MS } from "./save-watch.
 import type { NodeProject } from "./session-state.logic";
 import { type InstallWarning, createInstallWarning } from "./install-warning.adapter";
 import type { EditorDocument } from "./CodeEditor.container";
-import { syncFile } from "./file-sync.logic";
+import { syncFile } from "./file-sync.adapter";
 import type { NodeRecord } from "./node-record.logic";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { SAVE_LIMIT } from "./save-rules.logic";

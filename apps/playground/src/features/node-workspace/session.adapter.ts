@@ -21,10 +21,10 @@ import { type InstallWarning, createInstallWarning } from "./install-warning.ada
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { type NodeRecord, readSavedRecord } from "./node-record.logic";
 import { createRecordSaver } from "./record-saver.adapter";
-import { resetToInitial, restartWithWorkdir } from "./relaunch.logic";
+import { resetToInitial, restartWithWorkdir } from "./relaunch.adapter";
 import { watchReloadMark } from "./reload-mark.adapter";
-import { launch, queueCommands } from "./runtime-launch.logic";
-import { createSessionDatabase } from "./session-database.logic";
+import { launch, queueCommands } from "./runtime-launch.adapter";
+import { createSessionDatabase } from "./session-database.adapter";
 import type {
   Instance,
   NodeProject,

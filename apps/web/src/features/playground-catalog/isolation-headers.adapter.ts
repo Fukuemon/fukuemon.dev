@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import type { Root, RootContent } from "hast";
 import { fromHtml } from "hast-util-from-html";
-import { isCodeEmbed } from "./rehype-playground.logic";
+import { isCodeEmbed } from "./rehype-playground.adapter";
 
 function hasCodeEmbed(node: Root | RootContent): boolean {
   if (node.type === "element" && isCodeEmbed(node)) return true;
