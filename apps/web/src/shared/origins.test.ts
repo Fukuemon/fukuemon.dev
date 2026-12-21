@@ -26,6 +26,30 @@ describe("resolveOrigins", () => {
       }),
     ).toStrictEqual(DEV);
   });
+
+  it("http://localhost:4321 を受け入れる", () => {
+    expect(
+      resolveOrigins({
+        PUBLIC_SITE_ORIGIN: "http://localhost:4321",
+        PUBLIC_PLAYGROUND_ORIGIN: "http://localhost:4321",
+      }),
+    ).toStrictEqual({
+      site: "http://localhost:4321",
+      playground: "http://localhost:4321",
+    });
+  });
+
+  it.each([
+    "https://dev.fukuemon.dev/",
+    "https://dev.fukuemon.dev/a",
+    "https://dev.fukuemon.dev\nX-Test: 1",
+    " https://dev.fukuemon.dev",
+    "not-a-url",
+    "javascript:alert(1)",
+  ])("不正な origin %j を拒否する", (invalid) => {
+    expect(() => resolveOrigins({ PUBLIC_SITE_ORIGIN: invalid })).toThrow();
+    expect(() => resolveOrigins({ PUBLIC_PLAYGROUND_ORIGIN: invalid })).toThrow();
+  });
 });
 
 describe("applyOrigins", () => {

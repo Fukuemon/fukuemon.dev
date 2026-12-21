@@ -82,16 +82,17 @@ jobs:
         run: |
           dist=apps/web/dist
           if [ "$TARGET" = dev ]; then
-            grep -qx '  Access-Control-Allow-Origin: https://dev-play.fukuemon.dev' "$dist/_headers"
-            grep -q 'https://dev.fukuemon.dev/' "$dist/index.html"
-            grep -q 'https://dev.fukuemon.dev/' "$dist/rss.xml"
-            grep -q 'data-playground-src="https://dev-play.fukuemon.dev/' "$dist"/articles/*/playground-node/index.html
+            grep -Fxq '  Access-Control-Allow-Origin: https://dev-play.fukuemon.dev' "$dist/_headers"
+            grep -Fq 'https://dev.fukuemon.dev/' "$dist/index.html"
+            grep -Fq 'https://dev.fukuemon.dev/' "$dist/rss.xml"
+            grep -Fq 'https://dev-play.fukuemon.dev/' "$dist/playground/index.html"
+            grep -rFq 'data-playground-src="https://dev-play.fukuemon.dev/' "$dist/articles"
             grep -qE 'href\^="?https://dev\.fukuemon\.dev' "$dist"/_astro/*.css
-            if grep -rIq -e 'https://play.fukuemon.dev' "$dist/_headers" "$dist/index.html" "$dist/rss.xml" "$dist"/_astro/*.css; then
+            if grep -rFIq -e 'https://play.fukuemon.dev' -e 'https://fukuemon.dev' "$dist/_headers" "$dist/index.html" "$dist/rss.xml" "$dist/playground/index.html" "$dist"/_astro/*.css; then
               echo "dev の出力に prod の origin が残っています。" >&2
               exit 1
             fi
-          elif grep -rIl -e 'dev.fukuemon.dev' -e 'dev-play.fukuemon.dev' "$dist"; then
+          elif grep -rFIl -e 'dev.fukuemon.dev' -e 'dev-play.fukuemon.dev' "$dist"; then
             echo "prod の出力に dev の origin があります。" >&2
             exit 1
           fi

@@ -83,14 +83,14 @@ jobs:
         run: |
           dist=apps/playground/dist
           if [ "$TARGET" = dev ]; then
-            grep -qx "  Content-Security-Policy: frame-ancestors 'self' https://dev.fukuemon.dev" "$dist/_headers"
-            grep -qx '/ https://dev.fukuemon.dev/playground 302' "$dist/_redirects"
-            grep -rlq 'https://dev.fukuemon.dev' "$dist/assets"
-            if grep -q 'https://fukuemon.dev' "$dist/_headers" "$dist/_redirects"; then
+            grep -Fxq "  Content-Security-Policy: frame-ancestors 'self' https://dev.fukuemon.dev" "$dist/_headers"
+            grep -Fxq '/ https://dev.fukuemon.dev/playground 302' "$dist/_redirects"
+            grep -rFq 'https://dev.fukuemon.dev' "$dist/assets"
+            if grep -Fq 'https://fukuemon.dev' "$dist/_headers" "$dist/_redirects"; then
               echo "dev の出力に prod の origin が残っています。" >&2
               exit 1
             fi
-          elif grep -rIl -e 'dev.fukuemon.dev' -e 'dev-play.fukuemon.dev' "$dist"; then
+          elif grep -rFIl -e 'dev.fukuemon.dev' -e 'dev-play.fukuemon.dev' "$dist"; then
             echo "prod の出力に dev の origin があります。" >&2
             exit 1
           fi

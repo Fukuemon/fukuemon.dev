@@ -5,6 +5,7 @@ import { PROD_SITE_ORIGIN, applySiteOrigin } from "./src/shared/lib/origin";
 /** Vite のプラグインのうち、出力の置き換えが使う部分 */
 interface DeployOriginsPlugin {
   readonly name: string;
+  readonly apply: "build";
   configResolved(config: { root: string; build: { outDir: string } }): void;
   closeBundle(): void;
 }
@@ -17,6 +18,7 @@ export function deployOrigins(siteOrigin: string): DeployOriginsPlugin {
   let outDir = "";
   return {
     name: "deploy-origins",
+    apply: "build",
     configResolved: (config) => {
       outDir = resolve(config.root, config.build.outDir);
     },

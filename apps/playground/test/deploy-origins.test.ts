@@ -24,6 +24,21 @@ describe("resolveSiteOrigin", () => {
   it("替えてはいけないとき、環境変数があっても本番の origin にする", () => {
     expect(resolveSiteOrigin(DEV, false)).toBe(PROD_SITE_ORIGIN);
   });
+
+  it("替えてよいとき、http://localhost:4321 を受け入れる", () => {
+    expect(resolveSiteOrigin("http://localhost:4321", true)).toBe("http://localhost:4321");
+  });
+
+  it.each([
+    "https://dev.fukuemon.dev/",
+    "https://dev.fukuemon.dev/a",
+    "https://dev.fukuemon.dev\nX-Test: 1",
+    "not-a-url",
+    "javascript:alert(1)",
+  ])("不正な origin %j は替えてよいときに拒否し、替えてはいけないときに無視する", (invalid) => {
+    expect(() => resolveSiteOrigin(invalid, true)).toThrow();
+    expect(resolveSiteOrigin(invalid, false)).toBe(PROD_SITE_ORIGIN);
+  });
 });
 
 describe("applySiteOrigin", () => {
@@ -58,6 +73,10 @@ describe("deployOrigins", () => {
       writeFileSync(join(root, "dist", name), readPublic(name));
     }
   };
+
+  it("build のときだけ適用される", () => {
+    expect(deployOrigins(DEV).apply).toBe("build");
+  });
 
   it("dev のビルドでは、出力の 2 つのファイルを dev の origin にする", () => {
     seed();
