@@ -1,0 +1,23 @@
+{
+  "name": "@fukuemon/shell",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "deploy:dev": "wrangler deploy --env dev",
+    "check:deploy:dev": "wrangler deploy --env dev --dry-run",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@fukuemon/config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.2",
+    "vite": "catalog:",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.127.1"
+  }
+}

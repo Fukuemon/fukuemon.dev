@@ -8,6 +8,7 @@ governs:
   - apps/web/wrangler.jsonc
   - apps/playground/wrangler.jsonc
   - apps/docs-site/wrangler.jsonc
+  - apps/shell/wrangler.jsonc
 verified_commit: unverified
 ---
 
@@ -15,7 +16,7 @@ verified_commit: unverified
 
 ## Purpose
 
-基盤は、Cloudflare の zone、Workers の custom domain、Terraform の state を置く R2 のバケットを、Terraform のコードで持つ。  
+基盤は、Cloudflare の zone、Workers の custom domain、Terraform の state を置く R2 のバケット、シェルのイメージを置く R2 のバケットを、Terraform のコードで持つ。  
 全体の構成は [Design Doc](../docs/design/DesignDoc.md#components) にある。
 
 `infra/` をアプリから分けるのは、どこからも import されず、アプリの deploy と別の credential と承認で apply するためである。  
@@ -42,7 +43,7 @@ verified_commit: unverified
 
 ```mermaid
 flowchart TD
-    check["develop か main の check の成功"] --> deploy["deploy の workflow（3 つの Worker）"]
+    check["develop か main の check の成功"] --> deploy["deploy の workflow（4 つの Worker）"]
     dispatch["初回と出し直しの手動の起動"] --> deploy
     deploy -->|"deploy 用の token"| wd["wrangler deploy（develop は dev、main は prod）"]
     wd --> workers["Worker script と静的なアセット"]
@@ -57,13 +58,14 @@ flowchart TD
 ### bootstrap と本体
 
 `infra/bootstrap/` は state を置く R2 のバケットを作り、その state は運用者の手元に置いて commit しない。  
-`infra/cloudflare/` は zone と custom domain を持ち、state を bootstrap が作ったバケットに置く。  
+`infra/cloudflare/` は zone、custom domain、シェルのイメージのバケット（`r2_shell_images.tf`）を持ち、state を bootstrap が作ったバケットに置く。  
+シェルのイメージのバケットの中身は、Terraform が持たない。  
 CI は `infra:check` で、fmt の確認、backend なしの init、validate だけを実行する。
 
 ### deploy と apply
 
 deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動のテストに頼る。  
-deploy の workflow は Worker ごとに 1 本、合わせて 3 本あり、手でも起動できる。  
+deploy の workflow は Worker ごとに 1 本、合わせて 4 本あり、手でも起動できる。  
 `develop` の check の成功で `dev` 環境へ、`main` の check の成功で `prod` 環境へ配信する。  
 `dev` と `prod` の custom domain は、同じ state の同じ Terraform で持つ。  
 apply の workflow は、plan と apply を分けて手で起動し、environment の承認を挟む。
@@ -72,15 +74,18 @@ apply の workflow は、plan と apply を分けて手で起動し、environmen
 
 - `infra/bootstrap/` を CI から apply しない。state を手元に置く前提が成り立たなくなる。
 - zone は Terraform で作らず、Cloudflare Registrar が作った zone を `import` で取り込み、`prevent_destroy` を付ける。
-- custom domain の Terraform のリソースがサイト、`play`、`docs` と、`dev` 環境の `dev`、`dev-play`、`dev-docs` のレコードを管理するので、DNS のレコードを書かない。
+- custom domain の Terraform のリソースが、サイト、`play`、`docs`、`shell` のレコードを管理する。
+  - `dev` 環境の `dev`、`dev-play`、`dev-docs`、`dev-shell` のレコードも同じリソースが管理するので、DNS のレコードを書かない。
 - `dev` 環境のホスト名は 1 階層のサブドメインにする。無料の SSL ユニバーサル証明書は `*.<zone>` の 1 階層だけを覆うためである。
 - R2 は S3 と互換だが AWS ではないので、`s3` backend の STS、IAM、リージョン、チェックサムの確認を切る。
 - バケットの名前と endpoint は account ID を含むので、commit しない。`-backend-config` と `AWS_ENDPOINT_URL_S3` で渡す。
 - state の key に scope を含める。後から兄弟の state を足すときに、既存の state の名前を変えずに済む。
 - deploy 用の token は Workers Scripts の権限を持ち、custom domain の apex のレコードにも届きうる。deploy の workflow がそれを触らないのは、`wrangler deploy` の振る舞いによる。
-- `develop` に branch protection を掛けていないので、pull request を通すのは慣行で、仕組みでは強制しない。どの Worker もハンドラを持たないので、誤った変更が及ぶ範囲は静的なアセットの誤った配信に限られる。
+- `develop` に branch protection を掛けていないので、pull request を通すのは慣行で、仕組みでは強制しない。サイト、プレイグラウンド、ドキュメントサイトの Worker はハンドラを持たないので、誤った変更が及ぶ範囲は静的なアセットの誤った配信に限られる。シェルのイメージの Worker はハンドラを持ち、R2 のバケットの読み取りだけを行う。
 - Wrangler の設定ファイルは `wrangler.jsonc` にする。一部の新しい機能は JSON の形式でしか使えないためである。
-- 3 つの Worker の `prod` と `dev` の名前は、`wrangler.jsonc`（トップレベルと `env.dev`）と `vars.tf` で一致させる。`pnpm run check:worker-name` が確認する。
+- 4 つの Worker の `prod` と `dev` の名前は、`wrangler.jsonc`（トップレベルと `env.dev`）と `vars.tf` で一致させる。`pnpm run check:worker-name` が確認する。
+- シェルのイメージのバケットの名前は、`apps/shell/wrangler.jsonc` の `bucket_name` と `vars.tf` で一致させる。一致の機械的な確認は無い。
+- シェルのイメージのバケットには `prevent_destroy` を付ける。実際の Cloudflare での apply は未確認である。
 
 ## Open Questions
 
