@@ -4,7 +4,7 @@
 @import "@fukuemon/ui/base.css";
 @import "@fukuemon/ui/pele.css";
 
-/* ページの地。高さの下限と面の色は、画面を埋める main が決めるので、ここでは文字の初期値だけを置く */
+/* ページの地。旧 code/index.html の body のクラスを引き継ぎ、高さの下限、背景色、文字の初期値を置く */
 body {
   min-block-size: 100dvh;
   background-color: var(--app-color-surface);

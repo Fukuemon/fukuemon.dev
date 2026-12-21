@@ -6,7 +6,6 @@ status: stable
 governs:
   - apps/web/src/styles/site.css
   - apps/playground/src/playground.css
-  - apps/playground/src/shared/page-header/band.module.css
   - apps/web/src/features/articles/Prose.module.css
   - apps/web/src/features/garden-scene/garden-shared.css
   - apps/web/src/layouts/Page.module.css
@@ -78,12 +77,14 @@ CSS Modules の基盤は、`apps/web` と `apps/playground` が使い、Tailwind
   - 移行済みの部品の中に Tailwind CSS で書く画面を置くときは、色の変数の優先順に注意する。Tailwind CSS のユーティリティは `--fd-color-…` を読み、`*.module.css` は `--app-color-…` を読むので、片方の接頭辞だけを上書きすると、もう片方の部品の色は変わらない。祖先で色を差し替えるときは、両方の接頭辞を同じ値にそろえる。
 - 共有の `packages/ui/src/base.css` は初期化と、`focus.css` と `effects.css` の読み込みと、フォーカスの表示を `@layer base` に持つ。
   - Tailwind CSS で書く画面は読み込まない。`h1`〜`h6` に `font-family` を指定するため、Tailwind の見出しと混在するページでも読み込まない。読み込むのは `*.module.css` で書く画面のエントリー（`apps/web` の `site.css` と `apps/playground` の `playground.css`）だけである。
-  - Tailwind CSS の preflight が担っていた初期化のうち、次の 5 つは、ここで受ける。
+  - Tailwind CSS の preflight が担っていた初期化のうち、次の 7 つは、ここで受ける。
     - リンクの `text-decoration: inherit`
     - `img` と `video` の `height: auto`
     - `iframe` の `border: 0`
     - `[hidden]` の非表示
     - `input`、`select`、`textarea` の枠、余白、背景と、`option`、`fieldset`、`legend` の余白
+    - `html` の `tab-size: 4` と `-webkit-tap-highlight-color: transparent`
+    - `button`、`input`、`select`、`optgroup`、`textarea` の `opacity: 1`
   - `hr` の初期化は、`apps/web` と `apps/playground` が `hr` を使わないので持たない。
   - `pre` の `margin` と、`border` のデフォルトの `solid` は持たない。`<pre>` と枠線を引く規則は、使う `*.module.css` が `margin: 0` と線の種類を書く。
   - 動きを減らす設定（`data-motion` と `::backdrop` を含む `!important`）は、層の中で優先順が逆転するのを避けるため、層の外（末尾）に持つ。
@@ -95,7 +96,7 @@ CSS Modules の基盤は、`apps/web` と `apps/playground` が使い、Tailwind
   - `Shape.stories.tsx` と `余白と区切りと重なり.mdx` の `band` と `stitch` は、`theme.css` の描画を見せる見本なので Tailwind のユーティリティのまま残す。段階 5 で `theme.css` と一緒に見本を替える。
 - CodeMirror のエディタは、押して入っても `:focus-visible` が真になるので、`useEditorFocusOrigin` が付ける `data-editor-focus` がキーの操作のときだけ輪を引く。
   - 輪は、エディタを囲む要素の `data-focus-ring="editor"` と、ペインの包みの `data-focus-ring="editor-inset"`（`::after` の内側の輪）で受ける。
-  - 輪を引くのは `apps/playground/src/playground.css` で、共有の輪と同じ形にする。
+  - 輪を引くのは `apps/playground/src/playground.css` で、共有の輪と同じ形にする。FOCUS-ONE の輪の置き場としては、`base.css` と `focus.css` に続く 3 つ目である。
   - CodeMirror の検索パネルなどが書く要素には `data-focus-ring` を付けられない。
   - そのため、`extensions.ts` の `EditorView.theme` が `--app-color-focus` で同じ形を書く。
 - `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`requireRoles` は `false` のままである。

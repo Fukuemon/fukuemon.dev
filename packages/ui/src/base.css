@@ -4,7 +4,7 @@
  * 動きを減らす設定（!important）は、層の中で優先順が逆転するのを避けるため、層の外（ファイル末尾）に置く。
  * 読み込むのは、CSS Modules で書く画面のエントリーだけである。h1〜h6 に font-family を指定するため、Tailwind の見出しと混在するページでは読み込まない。
  * 色、余白、文字、動きは、tokens/app.gen.css の --app-… だけを参照する。
- * フォーカスの表示（FOCUS-ONE、FOCUS-VISIBLE）は、ここと tokens/focus.css だけに書き、*.module.css は書かない。*.module.css は要素に data-focus-ring を付けて輪を受ける。
+ * フォーカスの表示（FOCUS-ONE、FOCUS-VISIBLE）は、ここと tokens/focus.css と、apps/playground/src/playground.css（CodeMirror を囲む要素の editor と editor-inset）だけに書き、*.module.css は書かない。*.module.css は要素に data-focus-ring を付けて輪を受ける。
  */
 
 @import "./tokens/focus.css";
@@ -19,6 +19,8 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    tab-size: 4;
     background-color: var(--app-color-surface);
     color: var(--app-color-text);
     font-family: var(--app-text-font-sans);
@@ -86,10 +88,12 @@
   button,
   input,
   select,
+  optgroup,
   textarea {
     margin: 0;
     color: inherit;
     font: inherit;
+    opacity: 1;
   }
 
   button {

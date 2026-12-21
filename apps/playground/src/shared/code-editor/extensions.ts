@@ -122,6 +122,7 @@ const theme = EditorView.theme({
     borderRadius: "var(--app-radius-control)",
   },
   // constraint: 行へ移動のパネルは CodeMirror が組み、クラスを付けられない。検索パネルも同じクラスを使うので、共有の輪と同じ値を書く。packages/ui/src/tokens/focus.css の輪を変えたら、ここも直す
+  ".cm-textfield::placeholder": { color: "var(--app-color-text-secondary)" },
   ".cm-textfield:focus-visible, .cm-button:focus-visible": {
     outline: "2px solid var(--app-color-focus)",
     outlineOffset: "2px",
