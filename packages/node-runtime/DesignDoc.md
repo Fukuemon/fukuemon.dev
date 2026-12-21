@@ -90,7 +90,9 @@ packages/node-runtime/src/
   - getter、`toJSON`、Proxy のトラップは実行しない。訪問者のコードを、記録のために実行しないためである。例外と上限の値は `guest/console-value.cjs` にある。
   - 書式指定子（`%s`、`%o`）は解釈せず、引数をそのまま記録する。プレビューの捕捉されなかった例外と、処理されなかった Promise の拒否は記録しない。
   - preload は、標準出力が端末のときだけ記録の行を書く。パイプやファイルに書くプログラムの出力に、記録の JSON を混ぜないためである。
-  - プレビューのスクリプトは、ツールのページの origin を宛先にして `window.parent` へ送る。
+  - unkernel のプレビューのスクリプト（`preview-console.cjs`）は、`window.top` を使わない。`apps/playground` が記事の iframe に埋め込まれることがあるためである。
+  - 送る経路は、プレビューの iframe から `window.parent`（中継のページ）、中継のページから、その `window.parent`（ツールのページ）の 2 段にする。
+  - プレビューの iframe は、中継のページと同じ origin なので、宛先を自分の origin にして送る。中継のページは、送り元がプレビューの iframe の `contentWindow` であることを確認してから、確認済みのツールの origin を宛先にして転送する。
 - HTTP の記録（`guest/http-trace.cjs`）は、`http.Server` の `emit` を包み、リクエストとレスポンスを 1 行に書く。本文は先頭の 64 KB だけを記録する。
   - 実行環境の中のサーバーへの `fetch` に、送信元を示すヘッダ `x-playground-from` を足す。外のサーバーへの `fetch` と、origin が変わるリダイレクトの先には送らない。
 - 記録の行は訪問者のプログラムも出せるので、読む側は形と大きさを確認し、合わないものを捨てる。
@@ -111,9 +113,9 @@ packages/node-runtime/src/
 
 - 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、`cacheTurns: true` にする。
 - ディスクは、読み取り専用の OS `pruned.erofs` と、教材ごとの読み取り専用の `nm-pb.erofs`、書き込みを受ける OPFS の永続ディスクの 3 つにする。
-- `/work` は tmpfs にし、起動のたびに IndexedDB のファイルを書く。訪問者のファイルのうち IndexedDB に保存しないもの（`.env` などのシークレット、ビルドの出力、上限を超えたファイル）を、永続ディスクに残さないためである。
+- `/work` は tmpfs にし、起動のたびに `bootNodeRuntime` が受けたファイルを書く。訪問者のファイルのうち IndexedDB に保存しないもの（`.env` などのシークレット、ビルドの出力、上限を超えたファイル）を、永続ディスクに残さないためである。
   - ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](../../apps/playground/adr/save-visitor-files.md)
-- `nm-pb.erofs` は、`/work/node_modules` に `redirect_dir=on` の overlay で載せる。upper と work は永続ディスクの `/data/nm-upper` と `/data/nm-work` に置く。
+- `nm-pb.erofs` は、`/work/node_modules` に `redirect_dir=on` の overlay で載せる。upper と work は永続ディスクの `/data/nm-upper` と `/data/nm-work` に置く。ディスクを付けずに起動したときは、tmpfs の `/run/nm-upper` と `/run/nm-work` に置く。
 - 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で流す。
 - `npm install` は `--ignore-scripts` を付けて流し、registry の応答は Edge でキャッシュする。
 - イメージに含めた `package-lock.json` と作業ディレクトリのものが同じときは、自動の `npm install` を省ける。省く条件は `apps/playground` が決める。
@@ -162,18 +164,18 @@ sequenceDiagram
   participant U as unkernel
 
   T->>S: ① 最後に使ったディスクの name と version を読む
-  T->>T: ② node/<material-id>.json から version（os-id と nm-id）を決める
+  T->>T: ② node/{material-id}.json から version（os-id と nm-id）を決める
   T->>L: ③ material-id のロックを ifAvailable で取る
   alt ロックを取れない（別のタブが使っている）
     T->>U: ディスクを付けずに起動する
     T-->>T: node_modules への書き込みが保存されない旨を画面に出す
   else ロックを取れた
-    T->>U: ④ version が同じなら記録のディスクを、違うか記録が無いなら新しい世代のディスクを開く
+    T->>U: ④ 同じページの再起動と、version が違うか記録が無いときは、新しい世代のディスクを開く。それ以外は記録のディスクを開く
     U-->>T: 起動した
     T->>S: ⑤ 開いたディスクを記録する
     opt 古いディスクが残っている
       T->>U: ⑥ resetDataDisk で古いディスクを消す
-      T-->>T: 版が変わったので追加のパッケージを入れ直す旨を 1 回出す
+      T-->>T: version が変わったときだけ、追加のパッケージを入れ直す旨を 1 回出す
     end
   end
 ```
@@ -182,14 +184,17 @@ sequenceDiagram
 
 - ディスクの `name` は `node-<material-id>~<世代>`、`version` は `<os-id>.<nm-id>` にする。世代は 1 から始め、同じページでの再起動と版の変更で 1 つ進める。
 - ロックは、ツールのページが起動から終了まで持つ。別のタブが持っているときは、ディスクを付けずに起動する。OPFS のディスクには、スナップショットのモードが無いためである。
+- ディスクを付けないタブは、`node_modules` の overlay の upper と work を tmpfs に置く。追加で入れたパッケージは、そのタブを閉じると消える。
 - 古いディスクは、新しいディスクの起動に成功してから消す。消せなくても起動は続け、次の起動で消し直す。
 - 版が変わったときは、`/data/nm-upper` だけを残さず、ディスクごと消す。lower を変えた overlay の upper は、動作が保証されないためである。
   - 出典: [Linux kernel: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html)
 - 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに IndexedDB から書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
-- 同じページでは、同じ名前のディスクを開き直さない。`vm.sync()`、`vm.stop()`、`exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、`DiskInUseError` になるためである。
-  - 同じページで名前を変えて開き直すと、`DiskInUseError` は出なかった。
+- 同じページでは、同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、`DiskInUseError` になるためである。
   - ハンドルを持ち続ける理由は未確認である。
-- ページを離れる前に、`vm.sync()`（13〜14 ms）を呼ぶ。編集の最後から 2 秒後、`visibilitychange` で隠れたとき、`pagehide` のときに呼ぶ。呼ばないと、直前の書き込みが失われ、中身が欠けたファイルを読むことがある。
+- 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。通知は、version が変わったときだけ出す。
+- ページを離れる前に、`vm.sync()`（13〜14 ms）を呼ぶ。呼ばないと、直前の書き込みが失われ、中身が欠けたファイルを読むことがある。
+  - 呼ぶのは `src/unkernel/` で、`NodeRuntime` と `RuntimeBackend` の型に同期の操作は足さない。`apps/playground` は同期を意識しない。
+  - `files.writeFile` の後は、最後の書き込みから 2 秒（デバウンス）で呼ぶ。`visibilitychange` で隠れたとき、`pagehide` のとき、`teardown` では、すぐに呼ぶ。
 
 #### DB の橋渡し
 
@@ -198,8 +203,6 @@ sequenceDiagram
 
 - `pg` は、終了時に `Terminate` を送ってから接続を閉じる。応答を待つ要求が無い状態で閉じるので、半クローズで応答が失われる恐れは小さい。実際の `pg` での終了時と同時接続の確認は未実施で、実装の前に確認する。
 - 同時の接続は、中継のスクリプトが接続の ID で分けている。
-- vsock（`kwbox vsock connect` と `vm.vsock.listen`）とホストコマンドは、接続ごとにプロセスを 1 つ起動し、中継の Node も要る。標準入出力で足りないと分かったときの代案にする。
-  - 往復は約 1 ms、転送は 46〜75 MB/s だった。
 
 #### プレビューの origin
 
@@ -236,38 +239,52 @@ sequenceDiagram
 ※ 丸数字は、毎回通る順を表す。
 
 - Service Worker は、ゲストの応答に `Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を足す。ツールのページが cross-origin isolated なので、iframe の文書にも COEP が要る。
+- Service Worker が動く前の中継のページの文書にも、Worker が同じ 2 つのヘッダを返す。
 - Service Worker は、HTML の応答に、WebSocket を `postMessage` に差し替えるスクリプトを足す。
-- ツールのページへ渡す `OpenPort` の `url` は、中継のページの URL にする。ポートと、ツールのページの origin は、その URL のクエリで渡す。
-- ポートは origin では見分けられないので、中継のページごとの `contentWindow` で見分ける。`previewMessages` は、メッセージの送り元の `contentWindow` から `port` を決める。
-- 中継のページが受けるメッセージは、ツールのページの origin のものだけにする。ツールのページが受けるメッセージは、開いた中継のページの `contentWindow` からのものだけにする。
+- ツールのページへ渡す `OpenPort` の `url` は、`https://<プレビューの origin>/__uk/<port>/` にする。ポートはクエリでなくパスに入れ、ツールのページの origin はクエリで渡さない。
+  - 中継のページは `/__uk/<port>/__relay`、Service Worker は `/__uk/` をスコープにする。中継のページの中のプレビューの iframe は、`/__uk/<port>/<path>` を開く。
+  - `apps/playground` の `toAssignedUrl` は、`port.url` のパスの接頭辞 `/__uk/<port>/` を残し、欄のパスを接頭辞の後ろにつなぐ。`initialPath` は、接頭辞を除いたパスとクエリを欄に出す。
+  - `PortFrame` の iframe は中継のページを開く。`onLoad` と `PREVIEW_TIMEOUT_MS` の判定は、プレビューの iframe の読み込みの完了を中継のページが `postMessage` で知らせたときに切り替える。
+- ポートは origin では見分けられないので、中継のページごとの `contentWindow` で見分ける。
+- 中継のページは、ツールのページの origin をクエリから受けない。固定の一覧（本番 `https://play.fukuemon.dev`、開発 `https://dev-play.fukuemon.dev`）に含まれる origin から最初のメッセージを受けたときに、その origin を確認済みとして使う。
+- Worker は、中継のページに `Content-Security-Policy: frame-ancestors` を返し、同じ一覧のページだけに埋め込ませる。
+- 中継のページが受けるメッセージは、確認済みのツールのページの `window.parent` からのものと、中継のページの中のプレビューの iframe の `contentWindow` からのものだけにする。ツールのページが受けるメッセージは、開いた中継のページの `contentWindow` からのものだけにする。
 - プレビューの origin に置くのは、Service Worker と中継のページだけで、シークレットは置かない。
 - `isPreviewUrl` が https と別の origin を確認する条件は、変えない。
-- 実際の PoC は、1 つのポート、`http://127.0.0.1` の別 origin、HTTP、HMR の WebSocket、DOM の通知で確認した。複数のポートの振り分け、https、サブリソースの絶対パス（`/@vite/client` など）と、プレビューの中のページの遷移は未確認である。
+- 確認済みの範囲は、1 つのポート、`http://127.0.0.1` の別 origin、HTTP、HMR の WebSocket、DOM の通知である。複数のポートの振り分け、https、サブリソースの絶対パス（`/@vite/client` など）と、プレビューの中のページの遷移は未確認である。
+  - 絶対パスのサブリソースは、パスの接頭辞でなく、要求したクライアントの `clientId` からポートを決める想定で、未確認である。
 
 #### Vite の起動と `vite build`
 
 Vite のサーバーが応答するまでは、事前バンドルがあっても約 7.4〜7.9 秒（無制限）かかる。  
 受け入れる値として扱い、起動中の段階（ディスクの取得、カーネルの起動、Vite の起動）を画面に出す。
 
-- 事前バンドルが省くのは、依存の走査と最適化の約 1.0〜1.6 秒で、応答までの約 7.4 秒の大半は残る。
+- 事前バンドルは、Vite の起動から描画までを約 1.0〜1.6 秒縮め、応答までの約 7.4 秒の大半は残る。
 - 残る時間の内訳は未確認である。短縮の候補は、ゲストの Node の CPU プロファイル（`--cpu-prof`）と `NODE_COMPILE_CACHE` による読み込みの確認で、採るかは実測で決める。
 - `vite build` が 2 ディスクの構成で動くかは未確認である。ディレクトリの `rename(2)` は `redirect_dir=on` で通る。
 
 #### RuntimeBackend の差分と移行
 
-`RuntimeBackend` は、次の 3 つを変える。
+`RuntimeBackend` は、次の 6 つを変える。
 
 | 項目              | 今                           | unkernel                                                                                                                    |
 | ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `isSupported`     | 同期で `crossOriginIsolated` | `checkSupport()` が非同期なので、`Promise` を返す。JSPI が無いときの理由 `unsupported-engine` を `BootFailureReason` に足す |
 | `ports.subscribe` | WebContainers が通知する     | ホストへの通知 API が無い。`/proc/net/tcp` を 250 ms ごとに読んで差分を通知する。検出は、HTTP の応答より約 0.7〜1.0 秒早い  |
 | `teardown`        | WebContainers の `teardown`  | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、ディスクのロックを放す                                                       |
+| `ports` の `url`  | WebContainers が返す URL     | 中継のページの接頭辞 `https://<プレビューの origin>/__uk/<port>/`。[プレビューの origin](#プレビューの-origin)              |
+| `previewMessages` | ポートの origin で見分ける   | 中継のページの `contentWindow` で見分ける。`attachPreview(port, contentWindow)` を足し、登録した窓からのものだけを返す      |
+| 同期              | 無い                         | 型に足さない。`src/unkernel/` が `files.writeFile` の後、`visibilitychange`、`pagehide`、`teardown` で `vm.sync()` を呼ぶ   |
 
 - `files.list` は、BusyBox の `find` の `-exec echo` で、種別と名前を 1 行ずつ `vm.exec` から読む。
   - BusyBox の `find` に `-printf` が無いためである。
   - 改行を含む名前は扱わない。
 - `@fukuemon/runtime-bridge` は、中継のスクリプトも `startScript` も変えない。
 - `apps/playground` は、`BootFailureReason` の新しい理由の文言と、ライセンスのページへのリンクを足す。
+- `apps/playground` は、中継のページの構成に合わせて、次の 3 つを変える。
+  - プレビューの URL の組み立て（`toAssignedUrl`、`initialPath`）。
+  - 読み込みの判定（`PortFrame` の `onLoad`、`PREVIEW_TIMEOUT_MS`）。
+  - iframe を作る処理。`attachPreview` で `contentWindow` を backend に渡す。
 
 移行の順序には、次の制約がある。
 
@@ -299,7 +316,14 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - `/work` を tmpfs にして `node_modules` の overlay を載せる構成で、Vite の事前バンドルが再利用され、HMR が動くかは未確認。[unkernel の実装](#unkernel-の実装)
 - `vite build` の可否と、Vite の応答までの約 7.4 秒の内訳は未確認。[Vite の起動と `vite build`](#vite-の起動と-vite-build)
 - headless でない Chrome、Safari、Firefox と、ワーカー内の JSPI が無い環境での挙動は未確認。
+- 自動の `npm install` を省く条件と、[node-runtime-boot](../../apps/playground/adr/node-runtime-boot.md) の改訂。
+- 20 Mbps で Vite の応答が 11〜12 秒に延びる理由は未確認。
+- 30 秒の起動の上限（`BootError` の `timeout`）に、ディスクの取得を含めるかは未決定。
+- Service Worker が作る応答の `Set-Cookie` は、Fetch の仕様で禁止されたレスポンスヘッダなので、ブラウザに適用されず、`document.cookie` だけが使える。
+  - Cookie を含む認可コードフローを、プレビューでどう扱うかは未決定である。
 
 未実装
 
 - `src/unkernel/`、イメージを作るスクリプト、R2 の配信、プレビューの origin。[unkernel の実装](#unkernel-の実装)
+- [playground-code の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) の origin の一覧に、プレビューの origin と、`shell.fukuemon.dev` が返す Node のイメージとカーネルを足す。`registry.npmjs.org` を直接取りに行くという記述は、registry の応答を Edge でキャッシュする設計に合わせる。
+- [cross-origin-isolation-scope](../../docs/adr/cross-origin-isolation-scope.md) の対象に、プレビューの origin を足す。

@@ -9,7 +9,7 @@
 - イメージのファイルは、シェルと Node で分け、OS のイメージを共有しない。
 - ゲストの外への通信は、unkernel の `fetchRoutes` で平文の HTTP の `GET` と `HEAD` だけをページの `fetch()` に渡す。
 - CORS のヘッダを返さないホストへは、許したホストだけを取りに行く `shell.fukuemon.dev` の Worker を通す。
-- 文字列ルートは `Accept` を落として完全版の packument を取るので、Worker で `Accept: application/vnd.npm.install-v1+json` を補い、キャッシュする（効果は実測で確認する）。
+- 文字列ルートは `Accept` を落として完全版の packument を取るので、Worker で `Accept: application/vnd.npm.install-v1+json` を補い、キャッシュする。lock の無いシェルのペインで、Edge キャッシュの有無による差は未確認で、実測で確認する。
 
 ## 理由（Why）
 

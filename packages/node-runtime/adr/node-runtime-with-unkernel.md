@@ -43,7 +43,8 @@
 - **受け入れた制約:** カーネルとゲスト部品は GPL-2.0-only のため、自己配信時のライセンス帰属を整備する。
 - **受け入れた制約:** 依存の更新と脆弱性の修正のたびに、教材ごとにイメージを作り直して配信する。
 - **受け入れた制約:** イメージの版が変わると、訪問者の OPFS のディスクに入れた追加のパッケージは破棄され、起動時の `npm install` で入れ直す。
-- **受け入れた制約:** Vite のサーバーが応答するまでの約 7.4〜7.9 秒は、どの構成でも残る。
+- **受け入れた制約:** 同じページの再起動でも、古い世代のディスクを消すので、追加で入れたパッケージは再起動のたびに入れ直す。
+- **受け入れた制約:** Vite のサーバーが応答するまでの約 7.4〜7.9 秒（無制限）は、どの構成でも残る。
 
 ## 見直す条件
 
@@ -62,3 +63,5 @@
 - [webcontainers-license](../../../docs/adr/webcontainers-license.md)
 - [cross-origin-isolation-scope](../../../docs/adr/cross-origin-isolation-scope.md)
 - [runtime-packages-and-bridge](../../../docs/adr/runtime-packages-and-bridge.md)
+- [node-runtime-boot](../../../apps/playground/adr/node-runtime-boot.md)
+- [save-visitor-files](../../../apps/playground/adr/save-visitor-files.md)

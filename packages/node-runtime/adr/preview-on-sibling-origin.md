@@ -6,6 +6,8 @@
 - 兄弟のサブドメインは、1 つの専用の Worker に割り当て、ポートごとには分けない。
 - プレビューの origin は、Service Worker と中継のページだけを配り、プレビューの HTTP を Service Worker が受けて、ツールのページの `vm.fetch` へ中継する。
 - ツールのページは、中継のページの iframe の `contentWindow` を、メッセージの送り元の確認に使う。
+- 中継のページは、ツールの origin を固定の一覧と照合する。一覧は、本番が `https://play.fukuemon.dev`、開発が `https://dev-play.fukuemon.dev` である。
+- Worker は、中継のページに同じ一覧を `Content-Security-Policy: frame-ancestors` で返す。
 - プレビューの origin は、シークレットと訪問者のデータを保存しない。
 
 ## 理由（Why）
@@ -21,6 +23,8 @@
 - **不採用案:** ポートごとにサブドメインを分ける案は、ワイルドカードの証明書と Worker のルートが要るので採らない。
 - **受け入れた制約:** 同じ origin に開いた複数のポートのプレビューは、互いの保存領域に届く。
 - **受け入れた制約:** プレビューの origin のレスポンスには、ツールのページの COEP（`require-corp`）を満たすヘッダを Service Worker が足し、CORP を返さない外部のリソースはプレビューで読めない。
+- **受け入れた制約:** プレビューのスクリプトは、`fukuemon.dev` のサブドメインに Cookie を書け、同じサイトの要求を送れる（SameSite の制限を受けない）。
+- **受け入れた制約:** Service Worker が作る応答の `Set-Cookie` は、Fetch の仕様で禁止されたレスポンスヘッダなので、ブラウザに適用されない。プレビューで使える Cookie は `document.cookie` だけである。サーバーが設定する Cookie に頼る認可コードフローは、動かない恐れがある。
 - **受け入れた制約:** 開発環境と本番環境のそれぞれに、プレビュー用のホスト名と Worker が増える。
 
 ## 見直す条件
@@ -28,6 +32,8 @@
 - プレビューの origin に、シークレットか訪問者のデータを保存する機能を足すとき。
 - ブラウザが、同じサイトの iframe の Service Worker に制限を掛けたとき。
 - https の別 origin で、Service Worker の中継と WebSocket の中継が動かないと分かったとき。
+- `fukuemon.dev` のどこかで、Cookie の認証を使い始めるとき。
+- プレビューで、サーバーが設定する Cookie を含む認可コードフローを動かす必要が出たとき。
 - 訪問者がポートごとの保存領域の分離を求めるようになったとき。
 
 ## 関連
