@@ -196,13 +196,18 @@ export function stringifyJson(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
+/** 文字列をコードポイントの順で比べる。ロケールに依存しない。 */
+function compareCodePoint(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /** 部品を、種類、名前、版の順に並べる。 */
 function sortComponents(components: readonly Component[]): Component[] {
   return [...components].sort(
     (a, b) =>
-      a.origin.localeCompare(b.origin) ||
-      a.name.localeCompare(b.name) ||
-      a.version.localeCompare(b.version),
+      compareCodePoint(a.origin, b.origin) ||
+      compareCodePoint(a.name, b.name) ||
+      compareCodePoint(a.version, b.version),
   );
 }
 
@@ -215,7 +220,7 @@ export function normalizeLicense(license: string): string {
     .replace(/\s+/g, " ");
 }
 
-/** 部品の欠落を調べる。名前、版、ライセンス、ソースの入手先のどれかが空なら失敗にする。 */
+/** 部品の欠落を調べる。名前、版、ライセンス、ソースの入手先のどれかが空か、purl が重複していれば失敗にする。 */
 export function validateComponents(
   components: readonly Component[],
   required: readonly string[] = [],
@@ -227,6 +232,11 @@ export function validateComponents(
     if (c.version === "") problems.push(`${id}: 版が空`);
     if (c.license === "") problems.push(`${id}: ライセンスが空`);
     if (c.sources.length === 0) problems.push(`${id}: ソースの入手先が空`);
+  }
+  const seen = new Set<string>();
+  for (const c of components) {
+    if (seen.has(c.purl)) problems.push(`${c.origin}:${c.name}: purl が重複している: ${c.purl}`);
+    seen.add(c.purl);
   }
   const names = new Set(components.map((c) => c.name));
   for (const name of required) {
@@ -291,14 +301,156 @@ export function renderNotice(subject: NoticeSubject, components: readonly Compon
   return lines.join("\n");
 }
 
-/** CycloneDX の license の項目。式は expression、単一の識別子は id にする。 */
-function cdxLicense(license: string): Record<string, unknown> {
-  return /[\s()]/.test(license) ? { expression: license } : { license: { id: license } };
+/** SPDX のライセンス識別子のうち、この配布物で現れうるもの。未知の値は SPDX として扱わず name に入れる。 */
+const SPDX_IDS: ReadonlySet<string> = new Set([
+  "0BSD",
+  "AFL-2.1",
+  "AFL-3.0",
+  "AGPL-3.0-only",
+  "AGPL-3.0-or-later",
+  "Apache-1.1",
+  "Apache-2.0",
+  "Artistic-1.0",
+  "Artistic-2.0",
+  "Beerware",
+  "BlueOak-1.0.0",
+  "BSD-1-Clause",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSD-4-Clause",
+  "BSL-1.0",
+  "bzip2-1.0.6",
+  "CC0-1.0",
+  "CC-BY-3.0",
+  "CC-BY-4.0",
+  "CC-BY-SA-4.0",
+  "CDDL-1.0",
+  "CDDL-1.1",
+  "curl",
+  "EPL-1.0",
+  "EPL-2.0",
+  "EUPL-1.1",
+  "EUPL-1.2",
+  "FSFAP",
+  "FTL",
+  "GPL-1.0-only",
+  "GPL-1.0-or-later",
+  "GPL-2.0-only",
+  "GPL-2.0-or-later",
+  "GPL-3.0-only",
+  "GPL-3.0-or-later",
+  "HPND",
+  "ICU",
+  "IJG",
+  "ISC",
+  "LGPL-2.0-only",
+  "LGPL-2.0-or-later",
+  "LGPL-2.1-only",
+  "LGPL-2.1-or-later",
+  "LGPL-3.0-only",
+  "LGPL-3.0-or-later",
+  "Libpng",
+  "MIT",
+  "MIT-0",
+  "MIT-advertising",
+  "MIT-CMU",
+  "MPL-1.1",
+  "MPL-2.0",
+  "NCSA",
+  "OFL-1.1",
+  "OpenSSL",
+  "PostgreSQL",
+  "Python-2.0",
+  "Qhull",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Unlicense",
+  "UPL-1.0",
+  "Vim",
+  "W3C",
+  "WTFPL",
+  "X11",
+  "Zlib",
+  "ZPL-2.1",
+]);
+
+/** SPDX の例外の識別子（`WITH` の右側）のうち、この配布物で現れうるもの。 */
+const SPDX_EXCEPTIONS: ReadonlySet<string> = new Set([
+  "Autoconf-exception-3.0",
+  "Bison-exception-2.2",
+  "Classpath-exception-2.0",
+  "GCC-exception-3.1",
+  "LLVM-exception",
+  "Linux-syscall-note",
+  "OpenSSL-exception",
+]);
+
+/** ライセンスの式を、`( ) AND OR WITH` と識別子の語に分ける。 */
+function tokenizeLicense(text: string): string[] {
+  return text
+    .replace(/([()])/g, " $1 ")
+    .split(/\s+/)
+    .filter((token) => token !== "");
 }
 
-/** 部品の入手先の種類。 */
-const sourceReferenceType = (url: string): string =>
-  url.includes("/aports/") || url.includes("kernel.org") ? "source-distribution" : "website";
+/** 識別子の語が既知の SPDX の識別子か。末尾の `+` は許す。 */
+function isKnownId(token: string): boolean {
+  return SPDX_IDS.has(token.endsWith("+") ? token.slice(0, -1) : token);
+}
+
+/**
+ * ライセンスが SPDX のライセンス式として妥当か。識別子と例外は既知の集合に限る。
+ *
+ * 文法は `expr = term { (AND|OR) term }`、`term = id [WITH exception] | "(" expr ")"`。
+ */
+export function isSpdxExpression(license: string): boolean {
+  const tokens = tokenizeLicense(license);
+  let at = 0;
+  const parseTerm = (): boolean => {
+    const token = tokens[at];
+    if (token === undefined) return false;
+    if (token === "(") {
+      at += 1;
+      if (!parseExpr() || tokens[at] !== ")") return false;
+      at += 1;
+      return true;
+    }
+    if (!isKnownId(token)) return false;
+    at += 1;
+    if (tokens[at] === "WITH") {
+      const exception = tokens[at + 1];
+      if (exception === undefined || !SPDX_EXCEPTIONS.has(exception)) return false;
+      at += 2;
+    }
+    return true;
+  };
+  const parseExpr = (): boolean => {
+    if (!parseTerm()) return false;
+    while (tokens[at] === "AND" || tokens[at] === "OR") {
+      at += 1;
+      if (!parseTerm()) return false;
+    }
+    return true;
+  };
+  return tokens.length > 0 && parseExpr() && at === tokens.length;
+}
+
+/** CycloneDX の license の項目。単一の識別子は id、複合式は expression、SPDX でない値は name にする。 */
+function cdxLicense(license: string): Record<string, unknown> {
+  if (!isSpdxExpression(license)) return { license: { name: license } };
+  return /[\s()+]/.test(license) ? { expression: license } : { license: { id: license } };
+}
+
+/** CycloneDX 1.5 の `externalReferences[].type` の許可列挙のうち、このファイルが使う値。 */
+export const CDX_REFERENCE_TYPES: readonly string[] = ["vcs", "distribution", "website"];
+
+/** 部品の入手先の種類。リポジトリとタグは vcs、配布物の tarball は distribution、それ以外は website。 */
+const sourceReferenceType = (url: string): string => {
+  if (/\.(?:tgz|tar\.gz|tar\.xz|tar\.bz2|zip)$/.test(url)) return "distribution";
+  return /^https:\/\/(?:github\.com|gitlab\.alpinelinux\.org|git\.kernel\.org)\//.test(url)
+    ? "vcs"
+    : "website";
+};
 
 /** CycloneDX 1.5 の sbom.json の中身を作る。時刻と乱数を使わず、同じ入力から同じ中身ができる。 */
 export function buildSbom(
@@ -356,7 +508,7 @@ export function parseApkInstalled(
     const arch = fields.get("A");
     const aports = commit
       ? `https://gitlab.alpinelinux.org/alpine/aports/-/commit/${commit}`
-      : `https://pkgs.alpinelinux.org/packages?name=${name}&branch=v${release}`;
+      : `https://pkgs.alpinelinux.org/packages?name=${encodeURIComponent(name)}&branch=v${release}`;
     components.push({
       origin: "alpine",
       name,
@@ -375,6 +527,7 @@ type LockPackage = Readonly<{
   license?: unknown;
   resolved?: unknown;
   link?: unknown;
+  name?: unknown;
 }>;
 
 /** 値が、キーを持つオブジェクトか。 */
@@ -398,6 +551,8 @@ export type InstalledFilter = (key: string) => boolean;
 /**
  * package-lock.json の本文から、`node_modules` の依存を部品に直す。
  *
+ * 同じ名前と版が複数の階層に入っていても 1 件にまとめ、入手先は和集合にする。`name` を持つ項目（npm の別名）は、その名前を実体として扱う。
+ *
  * @param lockText package-lock.json の全文
  * @param options installed はイメージにある依存だけに絞る（任意の依存で入らないものを除く）。fallback は lock にライセンスが無いときの代わり
  */
@@ -414,29 +569,38 @@ export function parseNpmLock(
   const packages = isRecord(data) ? data["packages"] : undefined;
   if (!isRecord(packages))
     return fail("package-lock.json に packages がない（lockfileVersion 2 以上が必要）");
-  const components: Component[] = [];
+  const byPurl = new Map<string, Component>();
   for (const [key, raw] of Object.entries(packages)) {
-    const name = lockKeyName(key);
-    if (name === null || !isRecord(raw)) continue;
+    const keyName = lockKeyName(key);
+    if (keyName === null || !isRecord(raw)) continue;
     const pkg: LockPackage = raw;
     if (pkg.link === true) continue;
     if (options.installed && !options.installed(key)) continue;
+    const name = typeof pkg.name === "string" && pkg.name !== "" ? pkg.name : keyName;
     const version = typeof pkg.version === "string" ? pkg.version : "";
     const fromLock = typeof pkg.license === "string" ? pkg.license : null;
     const license = normalizeLicense(fromLock ?? options.fallback?.(key) ?? "");
     const resolved = typeof pkg.resolved === "string" ? pkg.resolved : "";
-    components.push({
-      origin: "npm",
-      name,
-      version,
-      license,
-      sources: [
-        ...(resolved ? [resolved] : []),
-        `https://www.npmjs.com/package/${name}/v/${version}`,
-      ],
-      purl: npmPurl(name, version),
-    });
+    const sources = [
+      ...(resolved ? [resolved] : []),
+      `https://www.npmjs.com/package/${name}/v/${version}`,
+    ];
+    const purl = npmPurl(name, version);
+    const existing = byPurl.get(purl);
+    if (existing === undefined) {
+      byPurl.set(purl, { origin: "npm", name, version, license, sources, purl });
+    } else {
+      byPurl.set(purl, {
+        ...existing,
+        license: existing.license || license,
+        sources: [...new Set([...existing.sources, ...sources])],
+      });
+    }
   }
+  const components = [...byPurl.values()].map((c) => ({
+    ...c,
+    sources: [...c.sources].sort(compareCodePoint),
+  }));
   return components.length === 0 ? fail("package-lock.json に依存がない") : ok(components);
 }
 
@@ -450,10 +614,12 @@ const BULLET = /^- \*\*([^*]+)\*\*,?\s*(\d[\w.+-]*)?,?\s*([^(:]*?)(?:\s*\(|:|\.\
  *
  * @param text THIRD-PARTY.md の全文
  * @param unkernelVersion unkernel の版（リリースのタグから `v` を除いたもの）
+ * @param alpineRelease BusyBox のソースを探す Alpine のリリース（例: `3.24`）
  */
 export function parseUnkernelThirdParty(
   text: string,
   unkernelVersion: string,
+  alpineRelease: string,
 ): Result<readonly Component[]> {
   const lines = text.split("\n");
   const start = lines.findIndex((line) => /^##\s+The kernel bundle/i.test(line));
@@ -476,11 +642,16 @@ export function parseUnkernelThirdParty(
     const upstream = /<(https?:\/\/[^>\s]+)>/.exec(entry)?.[1];
     const sources =
       name === "Linux"
-        ? ["https://www.kernel.org/", tag]
+        ? [
+            "https://www.kernel.org/",
+            `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tag/?h=v${version}`,
+            tag,
+          ]
         : name === "BusyBox"
           ? [
               "https://busybox.net",
-              "https://gitlab.alpinelinux.org/alpine/aports/-/tree/master/main/busybox",
+              `${tag}/guest/base/pins.sh`,
+              `https://gitlab.alpinelinux.org/alpine/aports/-/tree/${alpineRelease}-stable/main/busybox`,
             ]
           : [...(upstream ? [upstream] : []), tag];
     components.push({

@@ -7,7 +7,10 @@
  *
  * 使い方: node scripts/build-unkernel-images.mts --out <出力先> --material-id <教材の ID> --unkernel-version <版> \
  *   --pruned <pruned.erofs> --nm-pb <nm-pb.erofs> --kernel-wasm <unkernel-smp.wasm> --package-lock <package-lock.json> \
- *   --apk-installed <apk の installed> --third-party <THIRD-PARTY.md> --alpine-release <3.24> [--node-modules <dir>] [--require-nm <名前,名前>]
+ *   --apk-installed <apk の installed> --third-party <THIRD-PARTY.md> --alpine-release <3.24> --node-modules <dir> [--require-nm <名前,名前>]
+ *
+ * --package-lock と --node-modules は、build-nm-pb.sh が出力先に置いた package-lock.json と node_modules を渡す。
+ * 教材のソースにある package-lock.json ではなく、イメージに焼いたときのものを使うことで、別の版の取り違えを防ぐ。
  *
  * 終了コード: 0 は成功、1 は入力の誤りかライセンス情報の欠落
  */
@@ -15,7 +18,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { brotliCompressSync, constants } from "node:zlib";
+import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import {
   buildManifest,
   buildSbom,
@@ -49,6 +52,7 @@ const REQUIRED_OPTIONS = [
   "apk-installed",
   "third-party",
   "alpine-release",
+  "node-modules",
 ] as const;
 const OS_REQUIRED = ["busybox", "nodejs", "npm"];
 const KERNEL_REQUIRED = ["Linux", "BusyBox"];
@@ -58,6 +62,16 @@ function writeOut(root: string, relative: string, data: string | Uint8Array): vo
   const target = join(root, relative);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, data);
+}
+
+/** 不変パスへ書く。既に別の内容があるときは、上書きせずに失敗する。同じ内容なら何もしない。 */
+function writeImmutable(root: string, relative: string, data: Uint8Array): void {
+  const target = join(root, relative);
+  if (existsSync(target) && sha256Hex(readFileSync(target)) !== sha256Hex(data))
+    throw new Error(
+      `不変パスに別の内容のファイルがある。版を上げるか、出力先を空にする: ${relative}`,
+    );
+  writeOut(root, relative, data);
 }
 
 /** 失敗なら例外を投げ、成功なら値を返す。CLI の入力の誤りを 1 か所で扱うための関数。 */
@@ -123,34 +137,27 @@ function run(argv: readonly string[]): void {
     "配信のパス",
   );
 
-  const modulesDir = values["node-modules"];
+  const modulesDir = opt("node-modules");
+  const manifestOf = (key: string): string =>
+    join(modulesDir, key.replace(/^node_modules\//, ""), "package.json");
   const npmComponents = unwrap(
     parseNpmLock(lockBytes.toString("utf8"), {
-      ...(modulesDir
-        ? {
-            installed: (key: string) =>
-              existsSync(join(modulesDir, key.replace(/^node_modules\//, ""), "package.json")),
-          }
-        : {}),
-      ...(modulesDir
-        ? {
-            fallback: (key: string) => {
-              const file = join(modulesDir, key.replace(/^node_modules\//, ""), "package.json");
-              if (!existsSync(file)) return null;
-              const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-              const license =
-                typeof parsed === "object" && parsed !== null && "license" in parsed
-                  ? parsed.license
-                  : null;
-              return typeof license === "string" ? license : null;
-            },
-          }
-        : {}),
+      installed: (key) => existsSync(manifestOf(key)),
+      fallback: (key) => {
+        const file = manifestOf(key);
+        if (!existsSync(file)) return null;
+        const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+        const license =
+          typeof parsed === "object" && parsed !== null && "license" in parsed
+            ? parsed.license
+            : null;
+        return typeof license === "string" ? license : null;
+      },
     }),
     "package-lock.json",
   );
   const kernelComponents = unwrap(
-    parseUnkernelThirdParty(thirdParty, unkernelVersion),
+    parseUnkernelThirdParty(thirdParty, unkernelVersion, opt("alpine-release")),
     "THIRD-PARTY.md",
   );
 
@@ -158,16 +165,24 @@ function run(argv: readonly string[]): void {
   unwrap(validateComponents(osComponents, OS_REQUIRED), "OS のライセンス情報の欠落");
   unwrap(validateComponents(npmComponents, requireNm), "node_modules のライセンス情報の欠落");
   unwrap(validateComponents(kernelComponents, KERNEL_REQUIRED), "カーネルのライセンス情報の欠落");
-  if (!hasGpl2Only([...osComponents, ...kernelComponents]))
-    throw new Error("GPL-2.0-only の部品が 1 件もない。入力のライセンス情報を確認する");
+  if (!hasGpl2Only(kernelComponents))
+    throw new Error("カーネルの部品に GPL-2.0-only が 1 件もない。入力のライセンス情報を確認する");
 
-  const brotli = brotliCompressSync(wasmBytes, {
+  const out = opt("out");
+  const compressed = brotliCompressSync(wasmBytes, {
     params: {
       [constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY,
       [constants.BROTLI_PARAM_LGWIN]: BROTLI_LGWIN,
       [constants.BROTLI_PARAM_SIZE_HINT]: wasmBytes.byteLength,
     },
   });
+  // Brotli の出力は Node の版で変わりうるので、同じ版の既存ファイルは展開した内容で比べる
+  const kernelTarget = join(out, `images/${paths.kernel}`);
+  const brotli =
+    existsSync(kernelTarget) &&
+    sha256Hex(brotliDecompressSync(readFileSync(kernelTarget))) === sha256Hex(wasmBytes)
+      ? readFileSync(kernelTarget)
+      : compressed;
   const raw = describeFile(paths.kernel, wasmBytes);
   const kernel: KernelEntry = {
     ...describeFile(paths.kernel, brotli),
@@ -177,10 +192,9 @@ function run(argv: readonly string[]): void {
     rawSha256: raw.sha256,
   };
 
-  const out = opt("out");
-  writeOut(out, `images/${paths.os}`, prunedBytes);
-  writeOut(out, `images/${paths.nm}`, nmBytes);
-  writeOut(out, `images/${paths.kernel}`, brotli);
+  writeImmutable(out, `images/${paths.os}`, prunedBytes);
+  writeImmutable(out, `images/${paths.nm}`, nmBytes);
+  writeImmutable(out, `images/${paths.kernel}`, brotli);
   writeLicenseInfo(
     out,
     { notice: paths.notice.os, sbom: paths.sbom.os },

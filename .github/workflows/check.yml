@@ -77,6 +77,9 @@ jobs:
       # packages/ui のテストは、Vitest のブラウザのモードで chromium を使う
       - run: pnpm --filter @fukuemon/ui exec playwright install --with-deps chromium
 
+      # unkernel のイメージ作成と NOTICE.md・sbom.json の生成のテスト。pnpm の check には含まれない
+      - run: node --test scripts/unkernel-images.test.mjs
+
       # knip は check に含む。無指摘の状態から始めるので、増えたら落とす
       - run: pnpm run check
 
