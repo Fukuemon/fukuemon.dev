@@ -1,7 +1,6 @@
 ---
 import { LinkCard } from "@fukuemon/ui";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
-import page from "../../layouts/Page.module.css";
 import styles from "./PlaygroundList.module.css";
 
 // project を付けずに開くと、コードの実行環境は sample のサンプルを開く（docs/adr/playground-projects-as-json.md）。runtimes で出すペインを選ぶ（apps/playground/adr/code-screen-and-runtimes.md）
@@ -44,8 +43,8 @@ const samples = [
 ];
 ---
 
-<div class={page.stack}>
-  <h1 class={page.title} data-testid="playground-list-title">プレイグラウンド</h1>
+<div class={styles.stack}>
+  <h1 class={styles.title} data-testid="playground-list-title">プレイグラウンド</h1>
   <ul class={styles.grid} data-testid="playground-list-samples">
     {
       samples.map((sample) => (

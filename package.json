@@ -98,6 +98,12 @@
           "scripts/check-docs-site-protection.mts"
         ]
       },
+      "apps/web": {
+        "ignoreDependencies": [
+          "@tailwindcss/vite",
+          "tailwindcss"
+        ]
+      },
       "apps/playground": {
         "entry": [
           "src/*/main.tsx"

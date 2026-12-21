@@ -92,7 +92,6 @@ function embedElement(tool: PlaygroundTool, src: string, name: string): Element 
         tagName: "button",
         properties: {
           type: "button",
-          // このプラグインは Node で動き、CSS Modules を読めない。見た目は features/articles/Prose.module.css が、この class に当てる
           className: ["playground-embed-open"],
           dataTestid: `article-detail-playground-open-${name}`,
         },
