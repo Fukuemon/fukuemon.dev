@@ -65,7 +65,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 枠は `border-field` の 1px、角は `--app-radius-control`、面は `--app-color-surface`、内側の余白は `--app-space-lg`、題と説明の間は `--app-space-sm` にする。影とステッチは付けない。
   - 題は `--app-text-body-size` の太字で `link` の色、説明は `text-secondary` にする。
   - 技術の名前は `StatusBadge` の `neutral` で、間を `--app-space-xs` にして折り返して並べ、カードの下端にそろえる。並びの前に、画面に出さない「使う技術:」を置く。ブランドのロゴは出さない。React と Node.js の商標の方針は、許可なしに名前だけを使うことを認めるためである。
-  - 並べるときは、狭い画面は 1 列、`md:` から 2 列にする。カードの高さは行の中でそろう。
+  - 並べるときは、狭い画面は 1 列、幅 48rem から 2 列にする。カードの高さは行の中でそろう。
 - 状態: デフォルト、hover、フォーカス。
   - hover で、面を `surface-subtle` にし、題の文字の下に `Link` と同じ 2px の罫を左端から伸ばす。
   - フォーカスの表示は、カードの箱に `data-focus-ring` で引く。

@@ -35,6 +35,7 @@ html.stage-on.enter [data-garden-skip] {
   --app-color-text: var(--app-color-garden-ink-day);
   --app-color-border-field: var(--app-color-garden-edge-day);
   --app-color-focus: var(--app-color-garden-ink-day);
+  --app-color-shadow-raised: color-mix(in srgb, var(--app-color-garden-ink-day) 24%, transparent);
 }
 
 html.stage-on.garden-ready[data-time="night"]
@@ -47,4 +48,5 @@ html.stage-on.enter[data-time="night"] [data-garden-skip] {
   --app-color-text: var(--app-color-garden-ink-night);
   --app-color-border-field: var(--app-color-garden-edge-night);
   --app-color-focus: var(--app-color-garden-ink-night);
+  --app-color-shadow-raised: color-mix(in srgb, var(--app-color-garden-ink-night) 24%, transparent);
 }

@@ -21,7 +21,7 @@ export function articleOgImage(id: string): string {
 }
 
 /**
- * tokens.gen.css から、ライトのテーマの面と文字の色を、var() を辿って色の値まで解決する。
+ * app.gen.css から、ライトのテーマの面と文字の色を、var() を辿って色の値まで解決する。
  * ダークの宣言は後ろの media と属性のセレクタの中にあるので、名前ごとに最初の宣言だけを読む。
  */
 export function resolveColors(css: string): OgColors {
@@ -30,15 +30,15 @@ export function resolveColors(css: string): OgColors {
     if (!decls.has(m[1]!)) decls.set(m[1]!, m[2]!.trim());
   const resolve = (name: string, seen: Set<string>): string => {
     const value = decls.get(name);
-    if (value === undefined) throw new Error(`${name} が tokens.gen.css に無い`);
+    if (value === undefined) throw new Error(`${name} が app.gen.css に無い`);
     if (seen.has(name)) throw new Error(`${name} の参照が循環している`);
     seen.add(name);
     const ref = /^var\((--[\w-]+)\)$/.exec(value);
     return ref ? resolve(ref[1]!, seen) : value;
   };
   return {
-    surface: resolve("--fd-color-surface", new Set()),
-    text: resolve("--fd-color-text", new Set()),
+    surface: resolve("--app-color-surface", new Set()),
+    text: resolve("--app-color-text", new Set()),
   };
 }
 

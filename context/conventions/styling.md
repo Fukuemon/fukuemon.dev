@@ -75,7 +75,9 @@ CSS Modules の基盤は、`apps/web` が使い、Tailwind CSS v4 で書く画�
   - 移行済みの部品の中に Tailwind CSS で書く画面を置くときは、色の変数の優先順に注意する。Tailwind CSS のユーティリティは `--fd-color-…` を読み、`*.module.css` は `--app-color-…` を読むので、片方の接頭辞だけを上書きすると、もう片方の部品の色は変わらない。祖先で色を差し替えるときは、両方の接頭辞を同じ値にそろえる。
 - 共有の `packages/ui/src/base.css` は初期化と、`focus.css` と `effects.css` の読み込みと、フォーカスの表示を `@layer base` に持つ。
   - Tailwind CSS で書く画面は読み込まない。`h1`〜`h6` に `font-family` を指定するため、Tailwind の見出しと混在するページでも読み込まない。読み込むのは `*.module.css` で書く画面のエントリー（`apps/web` の `site.css`）だけである。
-  - Tailwind CSS の preflight が担っていたリンクの `text-decoration: inherit` は、ここで受ける。
+  - Tailwind CSS の preflight が担っていた初期化のうち、次の 4 つは、ここで受ける。
+  - リンクの `text-decoration: inherit`、`img` と `video` の `height: auto`、`iframe` の `border: 0`、`[hidden]` の非表示。
+  - `hr` の初期化は、`apps/web` が `hr` を使わないので持たない。
   - 動きを減らす設定（`data-motion` と `::backdrop` を含む `!important`）は、層の中で優先順が逆転するのを避けるため、層の外（末尾）に持つ。
   - `@layer base` は Tailwind CSS v4 の preflight と同じ層なので、`*.module.css` とユーティリティを上書きしない。
 - Storybook の `packages/ui/.storybook/preview.css` は、`@import "tailwindcss"`、`fonts.css`、`theme.css` を読み、自分の規則は `--app-…` で書く。`base.css` は読まない。
@@ -88,7 +90,8 @@ CSS Modules の基盤は、`apps/web` が使い、Tailwind CSS v4 で書く画�
 ## 状態の書き方
 
 **基準値と状態の上書きは同じ層に置く**。基準値だけを markup へ移すと、utility が層の上で状態の規則に勝つ。  
-状態は markup では次のバリアントで書く。
+`apps/web` は CSS Modules の選択子で書く。
+次の表の markup のバリアントは、Tailwind CSS で書く `apps/playground` と Storybook に限り、段階 5 までの書き方である。
 
 | 状態の出どころ                        | CSS の選択子の例                          | markup                                     |
 | ------------------------------------- | ----------------------------------------- | ------------------------------------------ |
@@ -107,7 +110,7 @@ CSS Modules の基盤は、`apps/web` が使い、Tailwind CSS v4 で書く画�
 押せる領域は 44×44 CSS px 以上（WCAG 2.2 AAA 2.5.5）を基準とする。  
 例外（`Link`、コードを動かす画面のマウス操作など）とテスト方法は [packages/ui/DESIGN.md の「アクセシビリティ」](../../packages/ui/DESIGN.md#アクセシビリティ) にある。
 
-- 触る端末だけで寸法を変えるときは `pointer-coarse:` を使う。
+- 触る端末だけで寸法を変えるときは、`apps/web` では `@media (pointer: coarse)` で書く。`pointer-coarse:` は、段階 5 までの `apps/playground` と Storybook に限る。
 - 押せる範囲を疑似要素で広げるユーティリティはサイト共通 CSS に持たず、`packages/ui` のコンポーネントが持つ。
 
 ## DESIGN.md と check:raw-values の除外理由

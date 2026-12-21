@@ -61,7 +61,7 @@ export default defineConfig({
         borderColor: "var(--app-color-border)",
         borderWidth: "1px",
         borderRadius: "0",
-        // text-code（16px、行高 170%）と text-caption（14px）に合わせる。テーマ変数はこの設定の CSS に届かない
+        // constraint: 文字の大きさのトークンは複合の値なので、この設定には数値で書く。値は text-code（16px、行高 170%）と text-caption（14px）に合わせる
         codeFontFamily: "var(--app-text-font-mono)",
         codeFontSize: "1rem",
         codeLineHeight: "1.7",

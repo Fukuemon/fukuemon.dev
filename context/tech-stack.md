@@ -35,7 +35,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
   - apps/playground の ADR: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/vite-react-app.md)
   - apps/playground の ADR: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/react-compiler.md)
 - `@webcontainer/api` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#ディレクトリ) に閉じる。
-- 現状は Tailwind CSS v4 と `@tailwindcss/vite` をスタイリングの基盤に使い、CSS Modules への移行の完了まで併存させる。サイト共通 CSS は preflight を読み、`@theme static` は使わない。`packages/ui` は `@theme inline` のテーマ変数に置き、デフォルト値を消す（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
+- `apps/web` と `packages/ui` は CSS Modules で書く。Tailwind CSS v4 と `@tailwindcss/vite` は、`apps/playground` と Storybook が段階 5 まで使うので、それまで併存させる。`apps/web` のサイト共通 CSS は Tailwind CSS を読まない。`packages/ui` の Tailwind 向けのテーマ変数は `@theme inline` に置き、デフォルト値を消す（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
   - ADR: [スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する](../docs/adr/css-modules-and-stylelint.md)
 - Storybook は `packages/ui` のカタログに使い、a11y・docs・vitest・themes アドオンと `storybook-addon-pseudo-states` を入れる。story は Vitest のブラウザモード（Playwright Chromium）でテストする。
   - packages/ui の ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/components-and-catalog.md)

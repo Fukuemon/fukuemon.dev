@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 import { check, intro, step } from "@fukuemon/e2e/caption";
+import { playgroundEmbedFrame } from "../../selectors/article-body";
+import { stubPlayground } from "../../fixtures/stub-playground";
 import { mainLandmark, pageHeadings } from "../../selectors/garden";
 
 test.describe("記事の一覧", () => {
@@ -78,5 +80,17 @@ test.describe("記事の一覧", () => {
       "href",
       /^\/articles\/.+/,
     );
+  });
+
+  test("実行環境の埋め込みを開いた場合、埋め込みの枠にブラウザの既定の枠線が出ないこと", async ({
+    page,
+  }) => {
+    await stubPlayground(page);
+    await page.goto("/articles/article-elements/playground-node/");
+    await page.getByTestId("article-detail-playground-open-node-server").click();
+
+    const frame = playgroundEmbedFrame(page);
+    await expect(frame).toBeVisible();
+    await expect(frame).toHaveCSS("border-top-width", "0px");
   });
 });
