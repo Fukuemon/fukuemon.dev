@@ -2,15 +2,11 @@ import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
+import { tokenColor } from "../../test/token-color";
 
 import * as stories from "./LinkCard.stories";
 
 const { Default, Grid } = composeStories(stories);
-
-const colorOf = (className: string) => {
-  render(<span className={className} data-testid={className} />);
-  return getComputedStyle(screen.getByTestId(className)).color;
-};
 
 const card = () => screen.getByRole("link", { name: /^React（Vite）/ });
 
@@ -74,14 +70,13 @@ describe("LinkCard", () => {
     render(<Default />);
     const style = getComputedStyle(card());
     expect(style.borderTopWidth).toBe("1px");
-    const border = colorOf("text-border-field");
+    const border = tokenColor("border-field");
     expect(style.borderTopColor).toBe(border);
-    expect(getComputedStyle(screen.getByText("React（Vite）")).color).toBe(colorOf("text-link"));
+    expect(getComputedStyle(screen.getByText("React（Vite）")).color).toBe(tokenColor("link"));
   });
 
   it("hover すると面を surface-subtle にし、題の文字の幅で 2px の罫を引く", async () => {
-    render(<span className="bg-surface-subtle" data-testid="subtle" />);
-    const subtle = getComputedStyle(screen.getByTestId("subtle")).backgroundColor;
+    const subtle = tokenColor("surface-subtle");
     render(<Default />);
     const link = card();
     const title = screen.getByText("React（Vite）");

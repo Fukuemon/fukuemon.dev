@@ -2,6 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
+import { tokenColor } from "../../test/token-color";
 
 import * as stories from "./TextField.stories";
 
@@ -14,11 +15,6 @@ const {
   Underline,
   Compact,
 } = composeStories(stories);
-
-const colorOf = (className: string) => {
-  render(<span className={className} data-testid={className} />);
-  return getComputedStyle(screen.getByTestId(className)).color;
-};
 
 /** boxed の欄の後ろに重ねた、面と下罫の要素。 */
 const faceOf = (input: HTMLElement) => input.nextElementSibling as HTMLElement;
@@ -42,8 +38,8 @@ describe("TextField", () => {
     expect(style.borderLeftWidth).toBe("0px");
     expect(style.borderRightWidth).toBe("0px");
     expect(style.borderBottomWidth).toBe("1px");
-    expect(style.borderBottomColor).toBe(colorOf("text-border-field"));
-    expect(style.backgroundColor).toBe(colorOf("text-surface-subtle"));
+    expect(style.borderBottomColor).toBe(tokenColor("border-field"));
+    expect(style.backgroundColor).toBe(tokenColor("surface-subtle"));
     expect(getComputedStyle(input).boxShadow).toBe("none");
   });
 
@@ -67,7 +63,7 @@ describe("TextField", () => {
     expect(style.outlineStyle).toBe("solid");
     expect(style.outlineWidth).toBe("2px");
     expect(style.outlineOffset).toBe("2px");
-    expect(style.outlineColor).toBe(colorOf("text-text"));
+    expect(style.outlineColor).toBe(tokenColor("text"));
   });
 
   it("boxed の欄は、誤りがあると下罫を赤の 2 px にする", () => {
@@ -76,7 +72,7 @@ describe("TextField", () => {
       faceOf(screen.getByRole("textbox", { name: "リダイレクト先の URL" })),
     );
     expect(style.borderBottomWidth).toBe("2px");
-    expect(style.borderBottomColor).toBe(colorOf("text-danger"));
+    expect(style.borderBottomColor).toBe(tokenColor("danger"));
   });
 
   it("boxed の欄は、無効のときに面を無効の色にし、下罫を飾りの罫の色に替える", () => {
@@ -84,11 +80,8 @@ describe("TextField", () => {
     const style = getComputedStyle(
       faceOf(screen.getByRole("textbox", { name: "リダイレクト先の URL" })),
     );
-    render(<span className="bg-surface-disabled" data-testid="disabled" />);
-    expect(style.backgroundColor).toBe(
-      getComputedStyle(screen.getByTestId("disabled")).backgroundColor,
-    );
-    expect(style.borderBottomColor).toBe(colorOf("text-border"));
+    expect(style.backgroundColor).toBe(tokenColor("surface-disabled"));
+    expect(style.borderBottomColor).toBe(tokenColor("border"));
   });
 
   it("boxed の欄は、無効と誤りが重なると、下罫を飾りの罫の色の 1 px にする", () => {
@@ -97,7 +90,7 @@ describe("TextField", () => {
       faceOf(screen.getByRole("textbox", { name: "リダイレクト先の URL" })),
     );
     expect(style.borderBottomWidth).toBe("1px");
-    expect(style.borderBottomColor).toBe(colorOf("text-border"));
+    expect(style.borderBottomColor).toBe(tokenColor("border"));
   });
 
   it("誤りがあれば欄を aria-invalid にし、誤りの文を説明に結ぶ。role=alert は付けない", () => {
@@ -148,10 +141,7 @@ describe("TextField", () => {
     expect(style.visibility).toBe("visible");
     expect(style.animationName).toBe("fd-draw-stroke");
     expect(style.maskImage).not.toBe("none");
-    const primary = document.body.appendChild(document.createElement("span"));
-    primary.className = "bg-primary";
-    expect(style.backgroundColor).toBe(getComputedStyle(primary).backgroundColor);
-    primary.remove();
+    expect(style.backgroundColor).toBe(tokenColor("primary"));
     expect(stroke.getBoundingClientRect().height).toBe(4);
     expect(getComputedStyle(input).outlineStyle).toBe("none");
     expect(getComputedStyle(input).boxShadow).toBe("none");

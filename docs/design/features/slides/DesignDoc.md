@@ -341,7 +341,7 @@ sequenceDiagram
 | 単独の HTML | `buildSlidesPage` の結果を、`.html` のファイルにする。`fontsHref` は渡さない               |
 | PDF         | `buildSlidesPage` の結果を、画面に出さない iframe に入れ、ブラウザの印刷のダイアログを開く |
 
-- トークンの CSS は、`features/slides/` が、`@fukuemon/ui` のトークンの CSS を文字列として読み込み、`tokensCss` に渡す。`@fukuemon/ui` の `exports` に、トークンの CSS（`src/tokens/tokens.gen.css`）のサブパスを足す。
+- トークンの CSS は、`features/slides/` が、`@fukuemon/ui` のトークンの CSS を文字列として読み込み、`tokensCss` に渡す。`@fukuemon/ui` の `exports` に、トークンの CSS（`src/tokens/app.gen.css`）のサブパスを足す。
 - 単独の HTML は、自分のファイルのほかを読み込まない。書体は埋め込まず、訪問者の端末の書体で出す。
 - 印刷のときは、全てのスライドを 1 ページに 1 枚ずつ出し、ページ送りの帯を出さない。用紙の大きさは、スライドと同じ 1280×720 px にする。
 
@@ -465,35 +465,35 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が、次の
 
 #### 静的なページが使う CSS 変数
 
-静的なページは、Tailwind のユーティリティを使えないので、次の値を、CSS 変数で読む。
-変数は、挿絵の濃さ（`--fd-art-*`）と同じく、色でない値の例外として、セマンティックトークンのファイルに置く。トークンの CSS（`tokens.gen.css`）は、この変数を含めて生成する。
-`theme.css` の `--radius-control`、`--animate-*`、`focus-ring`、`link-rule`、`ink-press` は、この表の変数を `var()` で参照する。値を 2 か所に書かないためである。
+静的なページは、`*.module.css` を読めないので、次の値を、CSS 変数で読む。
+変数は、挿絵の濃さ（`--app-art-*`）と同じく、色でない値の例外として、トークンの JSON に置く。トークンの CSS（`app.gen.css`）は、この変数を含めて生成する。
+`src/tokens/effects.css` と `focus.css` の変数は、この表の変数を `var()` で参照する。値を 2 か所に書かないためである。
 
-| 名前                       | 値                             | 使う場面                                                |
-| -------------------------- | ------------------------------ | ------------------------------------------------------- |
-| `--fd-focus-ring-width`    | `2px`                          | フォーカスの輪の太さ                                    |
-| `--fd-focus-ring-offset`   | `2px`                          | フォーカスの輪と、要素の間                              |
-| `--fd-radius-control`      | `4px`                          | 操作できる要素と、重なる面の角                          |
-| `--fd-duration-feedback`   | `150ms`                        | 操作に応える動き（色、濃度）                            |
-| `--fd-duration-rule-hover` | `240ms`                        | リンクの hover で、罫を左から 1 回引く動き              |
-| `--fd-duration-stroke`     | `320ms`                        | 選んだタブと、ダイアログの上端で、筆の線を 1 回引く動き |
-| `--fd-duration-ink-spread` | `360ms`                        | ボタンを離した後に、墨が広がる動き                      |
-| `--fd-duration-ink-fade`   | `480ms`                        | ボタンを離した後に、墨が消える動き                      |
-| `--fd-ease-stroke`         | `cubic-bezier(0.4, 0, 0.2, 1)` | 罫と筆の線を引く動きの緩急                              |
-| `--fd-ease-out`            | `ease-out`                     | 濃度の変化と、墨のにじみの緩急                          |
+| 名前                        | 値                             | 使う場面                                                |
+| --------------------------- | ------------------------------ | ------------------------------------------------------- |
+| `--app-focus-ring-width`    | `2px`                          | フォーカスの輪の太さ                                    |
+| `--app-focus-ring-offset`   | `2px`                          | フォーカスの輪と、要素の間                              |
+| `--app-radius-control`      | `4px`                          | 操作できる要素と、重なる面の角                          |
+| `--app-duration-feedback`   | `150ms`                        | 操作に応える動き（色、濃度）                            |
+| `--app-duration-rule-hover` | `240ms`                        | リンクの hover で、罫を左から 1 回引く動き              |
+| `--app-duration-stroke`     | `320ms`                        | 選んだタブと、ダイアログの上端で、筆の線を 1 回引く動き |
+| `--app-duration-ink-spread` | `360ms`                        | ボタンを離した後に、墨が広がる動き                      |
+| `--app-duration-ink-fade`   | `480ms`                        | ボタンを離した後に、墨が消える動き                      |
+| `--app-ease-stroke`         | `cubic-bezier(0.4, 0, 0.2, 1)` | 罫と筆の線を引く動きの緩急                              |
+| `--app-ease-out`            | `ease-out`                     | 濃度の変化と、墨のにじみの緩急                          |
 
-- フォーカスの輪の色は、今ある `--fd-color-focus-outline` を使う。色の変数は足さない。
+- フォーカスの輪の色は、今ある `--app-color-focus` を使う。色の変数は足さない。
 - フォーカスの輪の太さと色は、全てのコンポーネントのフォーカスの表示と同じ、墨の 2px の 1 重の輪である。
-- 時間の値は、`theme.css` が今持つ値と同じである。
+- 時間の値は、`--app-motion-duration-…` が今持つ値と同じである。
 
 #### スライド用のセマンティックトークン
 
 色の種類に「スライド」を足し、`fd-accent` が使う緑を置く。
 
-| 名前                              | ライト      | ダーク      | 使う場面                                 |
-| --------------------------------- | ----------- | ----------- | ---------------------------------------- |
-| `--fd-color-slide-accent`         | `green-700` | `green-300` | `fd-accent` の見出しの文字と、左の端の罫 |
-| `--fd-color-slide-accent-surface` | `green-100` | `green-900` | `fd-accent` の表紙の背景                 |
+| 名前                               | ライト      | ダーク      | 使う場面                                 |
+| ---------------------------------- | ----------- | ----------- | ---------------------------------------- |
+| `--app-color-slide-accent`         | `green-700` | `green-300` | `fd-accent` の見出しの文字と、左の端の罫 |
+| `--app-color-slide-accent-surface` | `green-100` | `green-900` | `fd-accent` の表紙の背景                 |
 
 - 値は、`primary` と `primary-surface` と同じプリミティブトークンを指す。
 - `primary` と分ける理由は、主のボタンの色を変えたときに、スライドの色が一緒に変わらないようにするためである。

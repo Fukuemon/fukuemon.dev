@@ -10,11 +10,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const TOKENS = "packages/ui/src/tokens";
 const OUT = `${TOKENS}/code-theme.gen.json`;
-const PREFIX = "--fd-color-code-";
+const LIGHT_PREFIX = "--app-color-code-";
+const DARK_PREFIX = "--app-dark-color-code-";
 const SYNTAX = ["surface", "text", "comment", "keyword", "string", "number", "function", "type"];
 const ANSI = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
-// ダークの値は、Storybook のダークのブロックから読む。OS の設定のダークのブロックと同じ値を持つ
-const DARK_BLOCK = '[data-theme="dark"]';
 
 const read = (name) => readFileSync(`${TOKENS}/${name}`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -34,8 +33,7 @@ function declarations(css, selector) {
   return map;
 }
 
-function resolver(...maps) {
-  const all = new Map(maps.flatMap((m) => [...m]));
+function resolver(all, prefix) {
   const resolve = (value, depth = 0) => {
     const ref = /^var\((--[\w-]+)\)$/.exec(value);
     if (ref && depth < 10) {
@@ -45,7 +43,7 @@ function resolver(...maps) {
     if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`色に解決できない: ${value}`);
     return value.toLowerCase();
   };
-  return (name) => resolve(`var(${PREFIX}${name})`);
+  return (name) => resolve(`var(${prefix}${name})`);
 }
 
 const camel = (s) => s.replace(/-(\w)/g, (_, c) => c.toUpperCase());
@@ -64,14 +62,12 @@ function theme(color) {
 
 let content;
 try {
-  const primitive = declarations(read("primitive.css"), ":root");
-  const light = declarations(read("semantic.css"), ":root");
-  const dark = declarations(read("semantic-dark.css"), DARK_BLOCK);
+  const tokens = declarations(read("app.gen.css"), ":root");
   content = `${JSON.stringify(
     {
       $comment: "生成物。node scripts/build-code-theme.mjs で作り直す。手で直さない",
-      light: theme(resolver(primitive, light)),
-      dark: theme(resolver(primitive, light, dark)),
+      light: theme(resolver(tokens, LIGHT_PREFIX)),
+      dark: theme(resolver(tokens, DARK_PREFIX)),
     },
     null,
     2,

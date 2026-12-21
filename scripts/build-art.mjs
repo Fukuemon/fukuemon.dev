@@ -3,7 +3,6 @@
 // 使い方: node scripts/build-art.mjs [--check]
 //   --check は書き出さず、書き出すはずの中身と今のファイルを比べる。CI で生成物のずれを見つけるのに使う
 // 終了コード: 0 は書き出した（--check では一致した）、1 は --check で食い違うかファイルがない
-// 色は --fd-color-text と --fd-color-surface だけで塗り、生の色の値を書かない。濃さは --fd-art-* の不透明度で決める。青海波だけは段ごとの不透明度を数値で書く
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,9 +11,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "packages/ui/src/art");
 const W = 1200;
 const H = 400;
-const INK = "var(--fd-color-text)";
-const PAPER = "var(--fd-color-surface)";
-const tone = (name) => `style="opacity:var(--fd-art-${name})"`;
+const INK = "var(--app-color-text)";
+const PAPER = "var(--app-color-surface)";
+const tone = (name) => `style="opacity:var(--app-art-${name})"`;
 
 // 生成し直しても同じ SVG になるよう、乱数の種を固定する
 function rng(seed) {
@@ -233,7 +232,6 @@ function moonPine() {
   return plate(id, inner, { rough: 4, mistTop: 0.6 }, sky);
 }
 
-// 月: 地の色で空を抜き、その上に --fd-art-moon の濃さの墨を重ねる。ライトでは紙の白、ダークでは明るい月になる
 function moonPineMotion() {
   return [
     open(),

@@ -42,13 +42,13 @@ verified_commit: b0c043c8
 - pre-commit（`lefthook.yml`）は保護ブランチ検査、Oxfmt、`*.module.css` の `check:css-modules`、textlint だけを実行する。lint・typecheck・test は `pnpm run check` と CI が担う。`.astro` の制約は [記事と .astro の規約](articles.md#astro-の命名と制約) にある。
 - `oxlint.config.ts` の `overrides` は同じ規則名を後勝ちで上書きして合流しないため、各 entry がそのファイル群に要る禁止をすべて持つ。entry を足したら違反ファイルを置いて `pnpm run lint` の失敗を確認する。
 - 配色チェックは `pnpm run check:contrast` がライト・OS ダーク・Storybook ダークの 3 条件で実行し、色に解決できないトークンと存在しない `--root` ブロックを失敗にする。
-  - 手書きの `--fd-color-…` と、JSON から生成した `--app-color-…`（`--prefix` で渡す）の 2 系統を同じ条件で読む。
+  - JSON から生成した `--app-color-…` を、同じ 3 条件で読む。ダークの値は `app.gen.css` の `--app-dark-…` と `app-dark.css` の割り当てである。
   - `app-dark.css` の 2 つのダークブロックそれぞれで、`--app-dark-…` の全てを同じ名前の `--app-…` に割り当てているかも先に見る。`build-tokens-css.mts` が `:root` 以外のブロックを作らないためである。
 - CSS Modules の原則は `pnpm run check:css-modules`（`scripts/check-css-modules.mts`）が stylelint で検査する。
   - 対象は `packages/ui/src`、`apps/web/src`、`apps/playground/src` の `*.module.css` である。
   - 対象が 0 件のときは終了コード 2 で止まる（`allowEmptyInput` は `false`）。検査が何も見ないまま通るのを防ぐためである。
 - ルートの `scripts/*.mts` は、`pnpm run typecheck:scripts`（`scripts/tsconfig.json`）が型を検査する。`pnpm run typecheck` が最初に実行し、`pnpm run check` と CI の `Check` に含まれる。
-- トークンの生成物は `pnpm run check:tokens` が、手書き CSS の `tokens.gen.css` とコードのテーマに加えて、JSON から生成した `app.gen.css` の再生成差分も見る。
+- トークンの生成物は `pnpm run check:tokens` が、コードのテーマ（`code-theme.gen.json`）と、JSON から生成した `app.gen.css` の再生成差分を見る。
 - 画面仕様書（`docs/screens/`）は `pnpm run check:screens` と `pnpm run check:screens:snapshots` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリ不在を失敗にする。
 
@@ -59,7 +59,7 @@ verified_commit: b0c043c8
 
 - `apps/docs-site/scripts/check-closed-urls.sh`: ドキュメントサイトの `workers.dev`・preview URL 閉鎖と `noindex` を確認する。実行コマンドは `pnpm run check:closed-urls`。
 - `scripts/check-closed-workers-dev.sh`: `apps/web` と `apps/playground` の `wrangler.jsonc` で `workers_dev: false` を確認する。実行コマンドは `pnpm run check:closed-workers-dev`。
-- `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mts` を、ライト・OS ダーク・Storybook ダークの 3 条件で実行する。手書きのトークンと JSON から生成したトークンの 2 系統を読む。実行コマンドは `pnpm run check:contrast`。
+- `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mts` を、ライト・OS ダーク・Storybook ダークの 3 条件で実行する。JSON から生成したトークン（`--app-color-…`）を読む。実行コマンドは `pnpm run check:contrast`。
 - `scripts/check-infra.sh`: `infra/` の `terraform fmt -check` と `terraform validate` を実行する（`pnpm run infra:check`）。
 - `scripts/check-specs-residue.sh`: 閉じた Issue に残った `specs/` を検出する（`Spec residue check` ワークフロー）。
 - `scripts/check-worker-name.sh`: `wrangler.jsonc` と `infra/cloudflare/vars.tf` の Worker 名の一致を確認する（`pnpm run check:worker-name`）。
@@ -82,7 +82,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `ARTICLE_SOURCES`（`apps/web/src/content/`）でだけ無効にする。記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
 - Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の 4 系統を外す。
   - apm 配置ファイル: 次回 `apm install` で差分が出る。
-  - トークン生成物（`tokens.gen.*` と `docs/stylesheets/tokens.gen.css`）: 生成の `--check` と食い違う。
+  - トークン生成物（`packages/ui/src/tokens/*.gen.*` と、`docs/stylesheets/` の `app.gen.css` と `app-dark.css` のシンボリックリンク）: 生成の `--check` と食い違う。
   - モック HTML（`docs/screens/*/mocks/*.html`）: 旧形式の画面仕様書を削除するまで、モック表示用に一時維持している。
   - `wasm_exec.js`: Go 本体の写しと比較する。
   - `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。`docs/screens/_common/` は旧形式の画面仕様書を削除するまでモック表示用に一時維持する。

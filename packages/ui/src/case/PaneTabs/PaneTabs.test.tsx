@@ -27,7 +27,7 @@ describe("PaneTabs", () => {
   it("下の帯に 5 つのタブを並べても、幅 360 px ではどのラベルも 1 行に収める", () => {
     const labels = ["エディタ", "端末", "プレビュー", "SQL", "通信"];
     render(
-      <div className="h-96 w-90">
+      <div style={{ height: "24rem", width: "22.5rem" }}>
         <PaneTabs
           items={labels.map((label) => ({
             id: label,
@@ -36,7 +36,13 @@ describe("PaneTabs", () => {
             content: <p>{label}</p>,
           }))}
           label="ペイン"
-          leading={<button aria-label="ファイル" className="size-11" type="button" />}
+          leading={
+            <button
+              aria-label="ファイル"
+              style={{ width: "2.75rem", height: "2.75rem" }}
+              type="button"
+            />
+          }
           onSelect={() => undefined}
           placement="bottom"
           selectedId="プレビュー"
@@ -58,7 +64,7 @@ describe("PaneTabs", () => {
     const renderNarrow = (count: number) => {
       const labels = allLabels.slice(0, count);
       render(
-        <div className="h-96 w-80">
+        <div style={{ height: "24rem", width: "20rem" }}>
           <PaneTabs
             items={labels.map((label) => ({
               id: label,
@@ -67,7 +73,13 @@ describe("PaneTabs", () => {
               content: <p>{label}</p>,
             }))}
             label="ペイン"
-            leading={<button aria-label="ファイル" className="size-11" type="button" />}
+            leading={
+              <button
+                aria-label="ファイル"
+                style={{ width: "2.75rem", height: "2.75rem" }}
+                type="button"
+              />
+            }
             onSelect={() => undefined}
             placement="bottom"
             selectedId="エディタ"

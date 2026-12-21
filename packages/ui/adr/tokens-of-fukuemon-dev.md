@@ -7,8 +7,7 @@
 - 画面のコードはセマンティックトークンを `var(--app-…)` で参照し、文字、角丸、影、動きも同層に用途名で持つ（文字は合成トークンにしない）。
 - `check-raw-values.mts` が `COLOR-TOKEN` とプリミティブ接頭辞（`BASE_PREFIXES`）の参照を止める。
 - `check-css-modules.mts` が `SPACING-SCALE`、`TEXT-MIN-SIZE`、`MOTION-TOKEN`、`FOCUS-ONE`、`FOCUS-VISIBLE` を止める。
-- 移行の完了まで、手書きの既存トークン CSS、Tailwind CSS v4、`better-tailwindcss`、`check:utilities` を併存させる。
-- `@theme inline` のテーマ変数の層は、移行の完了後に廃止する。
+- 画面とコンポーネントは `*.module.css` だけで書き、Tailwind CSS を使わない。
 - ライトとダークの切り替えはセマンティックトークンの参照先変更で行い、画面やコンポーネントのコードに `dark:` などの条件を書かない。
 
 ## 理由（Why）
@@ -26,7 +25,7 @@
 - **不採用案:** テーマごとにプリミティブトークンのファイルを分ける案は、同じ色階調を二重に記述することになり管理とコントラスト確認の元が増えるため採らない。
 - **受け入れた制約:** トークンを変更するたびに `build-tokens-css.mts` で CSS を再生成し、生成物を同じコミットに含める手間が残る。
 - **受け入れた制約:** `build-tokens-css.mts` はダークモードの `:root` 以外のブロックを生成しないため、ダークテーマ切替の CSS の扱いとコントラスト検査の条件別実行を別に整える必要がある。
-- **受け入れた制約:** 移行の完了まで、`theme.css` の変数と `better-tailwindcss`、`check:utilities`、`check:contrast` の設定を同期させ、クラス名を文字列連結で組まない注意が要る。
+- **受け入れた制約:** `check:contrast` の対象を、生成した `app.gen.css` と `app-dark.css` に同期させる手間が残る。
 
 ## 見直す条件
 

@@ -144,7 +144,7 @@ describe("AnchoredStatusBadge", () => {
   it("開いている間に画面の幅が変わると、寄せる量を測り直す", async () => {
     await page.viewport(1280, 800);
     render(
-      <div className="pl-80">
+      <div style={{ paddingLeft: "20rem" }}>
         <AnchoredStatusBadge
           align="start"
           label="起動に失敗"

@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import * as stories from "./Loading.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Compact, Default } = composeStories(stories);
 
@@ -18,16 +19,13 @@ describe("Loading", () => {
     render(
       <>
         <Default />
-        <span className="bg-primary" data-testid="primary" />
       </>,
     );
     const mark = screen.getByRole("status").querySelector("[aria-hidden]")!;
     const stroke = getComputedStyle(mark, "::after");
     expect(stroke.animationName).toBe("fd-loading-stroke");
     expect(stroke.animationFillMode).toBe("none");
-    expect(stroke.backgroundColor).toBe(
-      getComputedStyle(screen.getByTestId("primary")).backgroundColor,
-    );
+    expect(stroke.backgroundColor).toBe(tokenColor("primary"));
     expect(mark.getBoundingClientRect().height).toBe(2);
   });
 

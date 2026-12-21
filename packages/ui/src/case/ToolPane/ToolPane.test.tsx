@@ -22,7 +22,7 @@ describe("ToolPane", () => {
 
   it("領域は位置を指定せず、操作を中身の上の行に置く", () => {
     render(
-      <div className="flex h-40 *:flex-1">
+      <div style={{ display: "flex", height: "10rem" }}>
         <ToolPane actions={<button type="button">開く</button>} title="エディタ">
           <p>中身</p>
         </ToolPane>

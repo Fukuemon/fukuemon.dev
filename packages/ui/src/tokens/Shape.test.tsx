@@ -37,8 +37,8 @@ describe("band", () => {
         inverted:
           picked?.backgroundColor === plain?.color && picked?.color === plain?.backgroundColor,
         stitchColor: [
-          plain?.getPropertyValue("--fd-stitch") === "",
-          picked?.getPropertyValue("--fd-stitch") !== "",
+          plain?.getPropertyValue("--stitch-color") === "",
+          picked?.getPropertyValue("--stitch-color") !== "",
         ],
         zIndex: picked?.zIndex,
       }).toStrictEqual({

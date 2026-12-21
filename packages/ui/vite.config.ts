@@ -3,7 +3,6 @@
  * component-coarse の project は、触る端末の押せる領域を、Chromium のタッチのエミュレーションで pointer: coarse にして確かめる（apps/playground/adr/dense-text-and-targets.md）。
  */
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
-import tailwindcss from "@tailwindcss/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
@@ -17,7 +16,7 @@ const browser = (contextOptions?: { hasTouch: boolean }) => ({
 });
 
 export default defineConfig({
-  plugins: [tailwindcss(), viteReact()],
+  plugins: [viteReact()],
   // テストの途中で最適化すると Vite がテストを読み直し、CI の初回の実行が失敗する
   optimizeDeps: { include: ["react-dom/server"] },
   test: {

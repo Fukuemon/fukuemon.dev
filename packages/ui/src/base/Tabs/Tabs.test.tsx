@@ -2,6 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
+import { tokenColor } from "../../test/token-color";
 
 import { IconButton } from "../IconButton/IconButton";
 import { Tabs } from "./Tabs";
@@ -11,9 +12,9 @@ const { Closable, Fixed, Flush, Compact } = composeStories(stories);
 
 const face = (element: HTMLElement) => getComputedStyle(element).backgroundColor;
 
-const colorOf = (className: string) => {
+/** 何も塗らない要素の背景の色。選択していないタブの面は、塗らずに下の面を見せる */
+const unpainted = () => {
   const probe = document.createElement("div");
-  probe.className = className;
   document.body.append(probe);
   const color = face(probe);
   probe.remove();
@@ -157,11 +158,11 @@ describe("Tabs", () => {
       selected: face(selected!.parentElement as HTMLElement),
       other: face(other!.parentElement as HTMLElement),
     }).toStrictEqual({
-      band: colorOf("bg-surface-pane-subtle"),
-      selected: colorOf("bg-surface-pane"),
-      other: colorOf(""),
+      band: tokenColor("surface-pane-subtle"),
+      selected: tokenColor("surface-pane"),
+      other: unpainted(),
     });
-    expect(colorOf("bg-surface-pane-subtle")).not.toBe(colorOf("bg-surface-pane"));
+    expect(tokenColor("surface-pane-subtle")).not.toBe(tokenColor("surface-pane"));
   });
 
   it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗り、compact の操作の hover の面を 1 段濃い surface-ground にする", async () => {
@@ -180,8 +181,8 @@ describe("Tabs", () => {
       />,
     );
     const band = screen.getByRole("tablist").parentElement as HTMLElement;
-    const ground = colorOf("bg-surface-ground");
-    expect(face(band)).toBe(colorOf("bg-surface-pane-subtle"));
+    const ground = tokenColor("surface-ground");
+    expect(face(band)).toBe(tokenColor("surface-pane-subtle"));
     expect(ground).not.toBe(face(band));
     const help = screen.getByRole("button", { name: "ヘルプ" });
     await userEvent.hover(help);

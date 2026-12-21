@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./Dialog.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Closed } = composeStories(stories);
 
@@ -57,11 +58,10 @@ describe("Dialog", () => {
       try {
         render(
           <>
-            <span className="bg-surface-raised-subtle" data-testid="expected" />
             <Closed />
           </>,
         );
-        const expected = getComputedStyle(screen.getByTestId("expected")).backgroundColor;
+        const expected = tokenColor("surface-raised-subtle");
         await userEvent.click(screen.getByRole("button", { name: "記録を消す" }));
         const surface = getComputedStyle(screen.getByRole("dialog")).backgroundColor;
         const close = screen.getByRole("button", { name: "閉じる" });
