@@ -1,6 +1,8 @@
 import { Tabs } from "@fukuemon/ui";
 import { Activity, type ReactNode } from "react";
 
+import styles from "./SqlSwitch.module.css";
+
 export type SqlSwitchItem = "result" | "tables" | "er";
 
 /**
@@ -22,17 +24,14 @@ export function SqlSwitch({
 }) {
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
-    <div className="flex min-h-0 flex-1 flex-col *:min-h-0 *:flex-1">
+    <div className={styles.content}>
       <Activity mode={selected === "result" ? "visible" : "hidden"}>{results}</Activity>
-      {selected === "tables" && <div className="flex flex-col bg-surface-pane p-3">{tables}</div>}
+      {selected === "tables" && <div className={styles.tables}>{tables}</div>}
       {selected === "er" && er}
     </div>
   );
   return (
-    <div
-      className="relative flex size-full min-h-0 flex-col bg-surface-pane [&>div>div>[role=tablist]]:px-1"
-      data-testid="playground-code-sql-switch"
-    >
+    <div className={styles.root} data-testid="playground-code-sql-switch">
       <Tabs
         band="subtle"
         density="compact"

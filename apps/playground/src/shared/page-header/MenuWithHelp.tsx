@@ -2,10 +2,7 @@ import { ActionMenu, type ActionMenuItem } from "@fukuemon/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { SaveHelpLines } from "./SaveHelpLines";
-
-/** ヘルプの説明の面。HelpButton の compact の説明と同じ見た目にする。 */
-const HELP_PANEL_CLASS =
-  "absolute top-full right-0 z-20 mt-1 w-72 animate-fade-in rounded-control border border-border-field bg-surface-raised px-3 py-2 text-body-compact text-text shadow-raised focus-visible:focus-ring-inset";
+import styles from "./MenuWithHelp.module.css";
 
 /**
  * 狭い配置の「…」のメニュー。hasHelp のときは「保存の状態について」の項目を足し、選ぶと保存の状態のヘルプの説明（helpLines）を「…」の下に開く。
@@ -64,7 +61,7 @@ export function MenuWithHelp({
     testId: "playground-code-menu-help",
   };
   return (
-    <span className="relative inline-flex" ref={rootRef}>
+    <span className={styles.root} ref={rootRef}>
       <ActionMenu
         density="compact"
         items={hasHelp ? [...items, help] : items}
@@ -73,7 +70,8 @@ export function MenuWithHelp({
       />
       {isHelpOpen && hasHelp && (
         <div
-          className={HELP_PANEL_CLASS}
+          className={styles.help}
+          data-focus-ring="inset"
           data-testid="playground-code-help-text"
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
           tabIndex={-1}

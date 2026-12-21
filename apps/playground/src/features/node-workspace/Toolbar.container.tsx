@@ -5,6 +5,7 @@ import { SAMPLE_OPTIONS } from "../../data/samples/samples";
 import { saveStatusLabel } from "../../domain/project/labels";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
 import { BAND_CLASS } from "../../shared/page-header/band";
+import bandStyles from "../../shared/page-header/band.module.css";
 import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLink";
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
@@ -93,11 +94,8 @@ export function Toolbar({
         )}
         <div className={band.actions}>
           {!bootFailed && (
-            <span className="flex items-center gap-3">
-              <output
-                className="text-body-compact whitespace-nowrap text-text-secondary"
-                data-testid="playground-code-save-status"
-              >
+            <span className={bandStyles.saveGroup}>
+              <output className={bandStyles.saveStatus} data-testid="playground-code-save-status">
                 {saveStatusLabel({
                   canSave: session.canSave,
                   installing: startup.kind === "installing",
@@ -174,9 +172,9 @@ export function Toolbar({
         testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"
       >
-        <span className="flex flex-col gap-2">
+        <span className={bandStyles.dialogBody}>
           <span>{resetConfirmMessage(session.project.database === true)}</span>
-          <span className="text-danger">この操作は取り消せません。</span>
+          <span className={bandStyles.danger}>この操作は取り消せません。</span>
         </span>
       </ConfirmDialog>
     </div>

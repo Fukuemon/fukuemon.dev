@@ -3,6 +3,7 @@ import type { SqlResponse } from "@fukuemon/sql-runtime";
 
 import { ResultBody } from "./ResultBody";
 import { formatMs } from "./result";
+import styles from "./ResultView.module.css";
 
 export type ResultViewProps = { response: SqlResponse };
 
@@ -17,25 +18,25 @@ export function ResultView({ response }: ResultViewProps) {
     if (code === undefined) {
       return (
         <Notice density="compact" isAlert title="実行できませんでした" tone="danger">
-          <span className="font-mono break-all whitespace-pre-wrap">{message}</span>
+          <span className={styles.message}>{message}</span>
         </Notice>
       );
     }
     return (
       <Notice density="compact" isAlert title="SQL が失敗しました" tone="danger">
-        <span className="font-mono break-all whitespace-pre-wrap">{message}</span>
-        <span className="block">
+        <span className={styles.message}>{message}</span>
+        <span className={styles.block}>
           SQLSTATE {code}
           {position !== undefined && `、${position} 文字目`}
         </span>
-        <span className="block">この実行の文は、全て取り消しました。</span>
+        <span className={styles.block}>この実行の文は、全て取り消しました。</span>
       </Notice>
     );
   }
   const last = response.results.at(-1);
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <p className="text-compact text-text-secondary">
+    <div className={styles.root}>
+      <p className={styles.summary}>
         {response.results.length} 個の文を {formatMs(response.ms)} で実行しました。
       </p>
       {last && <ResultBody result={last} />}

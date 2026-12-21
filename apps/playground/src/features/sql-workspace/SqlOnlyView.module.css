@@ -1,0 +1,48 @@
+.wide {
+  display: flex;
+  inline-size: 100%;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--app-space-lg);
+}
+
+.contents {
+  display: contents;
+}
+
+.resetAction {
+  margin-inline-start: auto;
+}
+
+.tablesPane {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+  background-color: var(--app-color-surface-pane);
+  padding: var(--app-space-md);
+}
+
+.layout {
+  display: flex;
+  min-inline-size: 0;
+  align-items: flex-start;
+  gap: var(--app-space-lg);
+}
+
+.aside {
+  position: sticky;
+  inset-block-start: var(--app-space-lg);
+  display: flex;
+  inline-size: 16rem;
+  max-block-size: calc(100dvh - 2rem);
+  flex-shrink: 0;
+  flex-direction: column;
+  background-color: var(--app-color-surface-pane);
+  padding: var(--app-space-sm);
+}
+
+.main {
+  min-inline-size: 0;
+  flex: 1;
+}

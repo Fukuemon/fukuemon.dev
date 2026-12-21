@@ -1,0 +1,50 @@
+/* 横に送る枠で、右に続きがある間だけ、右端を背景の色で薄くする。薄い色は code-surface の色にする */
+.plan {
+  display: grid;
+  overflow-x: auto;
+  background-color: var(--app-color-code-surface);
+  --app-scroll-fade-bg: var(--app-color-code-surface);
+}
+
+.plan > * {
+  grid-area: 1 / 1;
+}
+
+@supports (animation-timeline: scroll()) {
+  .plan::after {
+    content: "";
+    grid-area: 1 / 1;
+    justify-self: end;
+    position: sticky;
+    inset-inline-end: 0;
+    width: 3rem;
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      var(--app-scroll-fade-bg, var(--app-color-surface))
+    );
+    opacity: 0;
+    pointer-events: none;
+
+    /* shorthand で書くと、ビルドが animation-timeline まで shorthand にまとめ、ブラウザが宣言ごと捨てる */
+    animation-name: var(--app-motion-animation-name-scroll-fade-end);
+    animation-timing-function: var(--app-scroll-fade-ease);
+    animation-fill-mode: both;
+    animation-timeline: scroll(nearest inline);
+  }
+}
+
+.planText {
+  margin: 0;
+  padding: var(--app-space-sm);
+  color: var(--app-color-code-text);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-compact-size);
+  line-height: var(--app-text-code-compact-line-height);
+}
+
+.affected {
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}

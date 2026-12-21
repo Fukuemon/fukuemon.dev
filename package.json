@@ -111,7 +111,9 @@
         "ignoreDependencies": [
           "@codemirror/lang-go",
           "@fukuemon/go-runtime",
-          "hono"
+          "@tailwindcss/vite",
+          "hono",
+          "tailwindcss"
         ]
       },
       "apps/docs-site": {

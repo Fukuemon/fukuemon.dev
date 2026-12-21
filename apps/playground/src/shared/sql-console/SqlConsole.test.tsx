@@ -69,7 +69,7 @@ describe("SqlConsole", () => {
     expect(table).toContain("_tableCompact_");
     expect(table).toContain("_tableGrid_");
     expect(table).toContain("行の番号");
-    expect(table).toMatch(/<th [^>]*scope="row"[^>]*><span class="font-mono">2<\/span><\/th>/);
+    expect(table).toMatch(/<th [^>]*scope="row"[^>]*><span class="_mono_[^"]*">2<\/span><\/th>/);
   });
 
   it("結果を渡さず、まだ実行していないときは、結果の表を出さない", () => {

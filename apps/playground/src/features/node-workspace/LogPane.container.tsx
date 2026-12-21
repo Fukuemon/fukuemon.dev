@@ -9,6 +9,7 @@ import {
   bootFailureMessage,
 } from "./messages.logic";
 import { colorScheme } from "./color-scheme.adapter";
+import styles from "./LogPane.module.css";
 
 /** 読み込みを待つ間の、ログの端末。 */
 export const terminalFallback = (
@@ -24,15 +25,15 @@ export function LogPane() {
   const installWarning = useInstallWarning();
   const themeName = useSyncExternalStore(colorScheme.subscribe, colorScheme.getSnapshot);
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-testid="playground-code-log">
+    <div className={styles.root} data-testid="playground-code-log">
       {installWarning.shown && log && (
-        <div className="shrink-0" data-testid="playground-code-install-warning">
+        <div className={styles.notice} data-testid="playground-code-install-warning">
           <Notice density="compact" title={INSTALL_WARNING_TITLE} tone="warning">
             {INSTALL_WARNING_MESSAGE}
           </Notice>
         </div>
       )}
-      <div className="flex min-h-0 flex-1 flex-col *:flex-1">
+      <div className={styles.terminal}>
         <TerminalFrame
           state={
             reason === undefined

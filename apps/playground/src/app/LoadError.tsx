@@ -2,6 +2,7 @@ import { Button, Link } from "@fukuemon/ui";
 
 import type { LoadFailed } from "../data/project/project";
 import { PLAYGROUND_LIST_URL } from "../shared/page-header/ListBackLink";
+import styles from "./LoadError.module.css";
 import { title } from "./titles";
 
 /**
@@ -16,14 +17,11 @@ export function LoadError({
   reason: LoadFailed["reason"];
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-page min-w-0 flex-col gap-4">
+    <div className={styles.root}>
       {!embedded && title}
       {reason === "unavailable" ? (
-        <div
-          className="flex flex-col items-start gap-3 p-3"
-          data-testid="playground-code-load-failed"
-        >
-          <p className="text-body text-text">プロジェクトを読み込めませんでした。</p>
+        <div className={styles.failed} data-testid="playground-code-load-failed">
+          <p className={styles.text}>プロジェクトを読み込めませんでした。</p>
           <Button
             data-testid="playground-code-load-retry"
             onClick={() => window.location.reload()}
@@ -34,8 +32,8 @@ export function LoadError({
           <ListLink />
         </div>
       ) : (
-        <div className="flex flex-col gap-2 p-3" data-testid="playground-code-not-found">
-          <p className="text-body text-text">
+        <div className={styles.notFound} data-testid="playground-code-not-found">
+          <p className={styles.text}>
             プロジェクトが見つかりません。プレイグラウンドの一覧から開き直してください。
           </p>
           <ListLink />

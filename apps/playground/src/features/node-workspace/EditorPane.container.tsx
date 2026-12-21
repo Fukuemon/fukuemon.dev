@@ -7,6 +7,7 @@ import { useEditorStatus } from "./useEditorStatus";
 import { FileEditor } from "./FileEditor.container";
 import { shownFiles } from "./selection.logic";
 import { nameOf } from "./tree.logic";
+import styles from "./EditorPane.module.css";
 
 /** 読み込みを待つ間の、エディタ。 */
 export const editorFallback = (
@@ -45,7 +46,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
         runtime && (
           <>
             {/* 操作の説明は画面に常に出さず、? で開く。読み上げでは、エディタの説明として常に伝える */}
-            <span className="sr-only" id={hintId}>
+            <span className={styles.srOnly} id={hintId}>
               {EDITOR_HINT}
             </span>
             <HelpButton density="compact" label="エディタの操作のヘルプ">

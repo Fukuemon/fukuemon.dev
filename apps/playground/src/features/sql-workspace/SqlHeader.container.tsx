@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { SAMPLE_OPTIONS, type Sample } from "../../data/samples/samples";
 import { BAND_CLASS } from "../../shared/page-header/band";
+import bandStyles from "../../shared/page-header/band.module.css";
 import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLink";
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
@@ -30,13 +31,7 @@ export function SqlHeader({
 }) {
   const band = BAND_CLASS.narrow;
   return (
-    <header
-      className={
-        narrow
-          ? "flex min-h-11 items-center gap-2 px-1.5"
-          : "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-1.5"
-      }
-    >
+    <header className={narrow ? bandStyles.sqlNarrowHeader : bandStyles.sqlWideHeader}>
       {!narrow && <ListBackLink />}
       {title}
       {sampleMenu ? (
@@ -47,18 +42,11 @@ export function SqlHeader({
           projectName={projectName}
         />
       ) : (
-        <span
-          className={narrow ? band.name : "min-w-0 truncate text-body-compact text-text-secondary"}
-        >
-          {projectName}
-        </span>
+        <span className={narrow ? band.name : bandStyles.sqlWideName}>{projectName}</span>
       )}
       {!narrow && reset && reset.button}
       <div className={narrow ? band.actions : BAND_CLASS.wide.actions}>
-        <output
-          className="text-body-compact whitespace-nowrap text-text-secondary"
-          data-testid="playground-code-save-status"
-        >
+        <output className={bandStyles.saveStatus} data-testid="playground-code-save-status">
           {saveLabel}
         </output>
         {narrow ? (

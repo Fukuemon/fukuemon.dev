@@ -1,0 +1,11 @@
+.root {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.root > section {
+  flex: 1;
+}

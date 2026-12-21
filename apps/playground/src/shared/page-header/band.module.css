@@ -1,0 +1,144 @@
+/*
+ * ヘッダと知らせの並び。狭い配置では、ページのヘッダを地の上に置き、面と罫を付けず、1 段に収める。
+ * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（apps/playground/DesignDoc.md）。
+ * 横に並ぶボタンは、触る端末で押せる領域が重ならないよう、見た目の間を 12px 空ける（apps/playground/adr/dense-text-and-targets.md）。
+ */
+
+.narrowRoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.narrowHeader {
+  display: flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding-inline: var(--app-space-md);
+}
+
+.narrowName {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--app-color-text);
+  font-size: var(--app-text-label-compact-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-label-compact-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.narrowActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--app-space-sm);
+  margin-inline-start: auto;
+}
+
+.narrowNotices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  padding-inline: var(--app-space-xs);
+}
+
+.wideRoot {
+  display: flex;
+  flex-direction: column;
+}
+
+.wideHeader {
+  display: flex;
+  min-block-size: 2.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--app-space-md);
+  row-gap: var(--app-space-sm);
+  border-bottom: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface-pane);
+  padding-inline: var(--app-space-md);
+  padding-block: var(--app-space-xs);
+}
+
+@media (pointer: coarse) {
+  .wideHeader {
+    min-block-size: 2.75rem;
+  }
+}
+
+.wideName,
+.sqlWideName {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wideActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--app-space-md);
+  margin-inline-start: auto;
+}
+
+.wideNotices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  border-bottom: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface-pane);
+  padding-inline: var(--app-space-md);
+  padding-block: var(--app-space-sm);
+}
+
+.narrowNotices:empty,
+.wideNotices:empty {
+  display: none;
+}
+
+.sqlNarrowHeader,
+.sqlWideHeader {
+  display: flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  padding-inline: var(--app-space-xs-sm);
+}
+
+.sqlNarrowHeader {
+  gap: var(--app-space-sm);
+}
+
+.sqlWideHeader {
+  flex-wrap: wrap;
+  column-gap: var(--app-space-md);
+  row-gap: var(--app-space-sm);
+}
+
+.saveGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-md);
+}
+
+.saveStatus {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+  white-space: nowrap;
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.danger {
+  color: var(--app-color-danger);
+}

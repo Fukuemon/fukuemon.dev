@@ -1,9 +1,9 @@
 /*
  * *.module.css で書くコンポーネントのフォーカスの表示と、ハイコントラスト（forced-colors）の色の変数。
- * FOCUS-ONE の「1 か所」はここと base.css である。*.module.css はフォーカスの表示を書かず、要素に data-focus-ring を付けて、ここの輪を受ける。
+ * FOCUS-ONE の「1 か所」はここと base.css である。CodeMirror を囲む要素の editor と editor-inset だけは、apps/playground/src/playground.css に置く（3 つ目の置き場）。*.module.css はフォーカスの表示を書かず、要素に data-focus-ring を付けて、ここの輪を受ける。
  * theme.css（Tailwind CSS で書く画面）と base.css（*.module.css で書く画面）が読む。素の :focus-visible は書かないので、data-focus-ring の無い要素の表示は変わらない。
  * 輪は @layer base に置く。Tailwind CSS のユーティリティ（focus-ring-inset など）より下の層なので、未移行のコンポーネントの輪を上書きしない。
- * data-focus-ring の値: 無しと outer（要素から 2px 離した外側の輪）、inset（要素の内側の輪）、frame（直下のフォーカスできる領域の輪を、外側の要素の内側に引く）、peer（直前の兄弟がフォーカスされたとき、この要素に輪を引く）。
+ * data-focus-ring の値: 無しと outer（要素から 2px 離した外側の輪）、inset（要素の内側の輪）、frame（直下のフォーカスできる領域の輪を、外側の要素の内側に引く）、peer（直前の兄弟がフォーカスされたとき、この要素に輪を引く）。editor と editor-inset はここに無く、apps/playground/src/playground.css が持つ。editor-inset は ::after の内側の輪の例外である。
  */
 
 @layer base {

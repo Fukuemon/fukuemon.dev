@@ -22,6 +22,7 @@ import { PreviewPane } from "./PreviewPane.container";
 import { PreviewPending } from "./PreviewPending.container";
 import type { SelectionAction } from "./selection.logic";
 import { SqlPane, sqlFallback } from "./SqlPane.container";
+import styles from "./NarrowPanes.module.css";
 
 const NARROW_PANES = ["editor", "preview", "terminal", "sql"] as const;
 type NarrowPane = (typeof NARROW_PANES)[number];
@@ -53,7 +54,7 @@ export function NarrowPanes({
     }
   };
   return (
-    <div className="min-h-0 flex-1" ref={rootRef}>
+    <div className={styles.root} ref={rootRef}>
       <PaneTabs
         items={[
           {

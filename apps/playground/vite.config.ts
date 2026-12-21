@@ -2,7 +2,6 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeScripts } from "@fukuemon/runtime-bridge/vite";
 import babel from "@rolldown/plugin-babel";
-import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { type Connect, type Plugin, defineConfig } from "vite";
 import { deployOrigins } from "./deploy-origins";
@@ -49,7 +48,6 @@ export default defineConfig({
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
-    tailwindcss(),
     isolationHeaders,
     runtimeScripts(),
     deployOrigins(siteOrigin),

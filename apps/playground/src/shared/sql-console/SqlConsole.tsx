@@ -10,6 +10,7 @@ import { SqlResults } from "./SqlResults";
 import { SqlRunRow } from "./SqlRunRow";
 import { type SqlConsolePanes, useSqlPanes } from "./useSqlPanes";
 import { type ShownResult, useSqlRun } from "./useSqlRun";
+import styles from "./SqlConsole.module.css";
 
 export type SqlConsoleProps = {
   /** 入力欄の SQL。値を持ち、保存するのは呼ぶ側である。 */
@@ -140,9 +141,9 @@ export function SqlConsole({
 
   if (dense) {
     return (
-      <div className="flex h-full min-h-0 min-w-0 flex-col bg-surface-pane">
-        <div className="grid h-40 min-h-0 shrink-0 short:h-32">{editor}</div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 px-3 py-2">
+      <div className={styles.dense}>
+        <div className={styles.denseEditor}>{editor}</div>
+        <div className={styles.denseBody}>
           {runRow}
           {results}
         </div>
@@ -151,17 +152,14 @@ export function SqlConsole({
   }
   if (mode === "wide") {
     return (
-      <div className="flex min-w-0 flex-col gap-4">
-        <div
-          className="grid h-96 min-h-0 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring"
-          {...focusOrigin}
-        >
+      <div className={styles.wide}>
+        <div className={styles.wideEditor} data-focus-ring="editor" {...focusOrigin}>
           {editor}
         </div>
         {runRow}
         {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（apps/playground/adr/flush-panes.md） */}
         {(progress !== undefined || database.kind === "stopped" || shown !== undefined) && (
-          <div className="min-w-0 bg-surface-pane p-3">{results}</div>
+          <div className={styles.results}>{results}</div>
         )}
       </div>
     );
@@ -170,10 +168,7 @@ export function SqlConsole({
     <SqlConsoleTabs
       input={
         <>
-          <div
-            className="grid min-h-0 flex-1 data-[editor-focus=keyboard]:has-[.cm-focused]:focus-ring"
-            {...focusOrigin}
-          >
+          <div className={styles.narrowEditor} data-focus-ring="editor" {...focusOrigin}>
             {editor}
           </div>
           {runRow}

@@ -1,0 +1,24 @@
+.root {
+  min-block-size: 0;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.input {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--app-space-md);
+  background-color: var(--app-color-surface-pane);
+  padding: var(--app-space-sm);
+}
+
+.result {
+  min-block-size: 0;
+  flex: 1;
+  overflow: auto;
+  background-color: var(--app-color-surface-pane);
+  padding: var(--app-space-sm);
+  --app-scroll-fade-bg: var(--app-color-surface-pane);
+}

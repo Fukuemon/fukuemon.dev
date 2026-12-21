@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import bandStyles from "../../shared/page-header/band.module.css";
 import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SQL_ONLY_RESET_MESSAGE } from "./messages.logic";
 import type { SqlSession } from "./session.adapter";
@@ -103,9 +104,9 @@ export function useSqlReset({
         testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"
       >
-        <span className="flex flex-col gap-2">
+        <span className={bandStyles.dialogBody}>
           <span>{SQL_ONLY_RESET_MESSAGE}</span>
-          <span className="text-danger">この操作は取り消せません。</span>
+          <span className={bandStyles.danger}>この操作は取り消せません。</span>
         </span>
       </ConfirmDialog>
     ),

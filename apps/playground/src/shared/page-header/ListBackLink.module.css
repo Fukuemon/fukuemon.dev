@@ -1,0 +1,16 @@
+.root {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--app-space-md);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.link {
+  display: flex;
+
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- Link の下の 4px の padding を打ち消す負の値で、段のトークンに負の値が無い */
+  margin-bottom: -0.25rem;
+}

@@ -1,6 +1,8 @@
 import { Tabs } from "@fukuemon/ui";
 import { Activity, type ReactNode } from "react";
 
+import styles from "./SqlPanels.module.css";
+
 /**
  * 広い配置の SQL だけの画面の、SQL と ER 図を切り替えるタブ。
  * SQL は Activity で隠して残し、ER 図から戻っても入力欄と結果の表を消さない。ER 図は、出している間だけ描いて DB から読む。
@@ -18,7 +20,7 @@ export function SqlPanels({
 }) {
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
-    <div className="flex min-w-0 flex-col pt-4">
+    <div className={styles.content}>
       <Activity mode={selected === "sql" ? "visible" : "hidden"}>{sql}</Activity>
       {selected === "er" && er}
     </div>

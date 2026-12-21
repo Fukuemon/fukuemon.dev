@@ -20,6 +20,7 @@ import { SqlPanels } from "./SqlPanels.view";
 import { useSqlReset } from "./SqlResetControl.container";
 import type { SqlSession } from "./session.adapter";
 import { useSqlSessionState } from "./useSqlSessionState";
+import styles from "./SqlOnlyView.module.css";
 
 /**
  * Node の実行環境を起動しないときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
@@ -114,7 +115,9 @@ export function SqlOnlyView({
   // constraint: PaneTabs は選んでいないタブも描いたまま隠すので、テーブルの一覧と ER 図は選んだときだけ渡し、出している間だけ DB から読む
   const sqlConsole = (
     <SqlConsole
-      actions={embedded && reset.visible && <div className="ml-auto">{reset.button}</div>}
+      actions={
+        embedded && reset.visible && <div className={styles.resetAction}>{reset.button}</div>
+      }
       editorStates={editorStates}
       embedded={embedded}
       shown={{ value: shown }}
@@ -128,9 +131,7 @@ export function SqlOnlyView({
             id: "tables",
             label: "テーブル",
             icon: TABLE_ICON,
-            content: pane === "tables" && (
-              <div className="flex min-h-0 flex-1 flex-col bg-surface-pane p-3">{tableList}</div>
-            ),
+            content: pane === "tables" && <div className={styles.tablesPane}>{tableList}</div>,
           },
           { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
         ],
@@ -150,10 +151,7 @@ export function SqlOnlyView({
   );
 
   return (
-    <div
-      className={mode === "wide" ? "flex w-full min-w-0 flex-col gap-4" : "contents"}
-      ref={rootRef}
-    >
+    <div className={mode === "wide" ? styles.wide : styles.contents} ref={rootRef}>
       {embedded ? (
         title
       ) : (
@@ -194,11 +192,9 @@ export function SqlOnlyView({
       {narrow ? (
         sqlConsole
       ) : (
-        <div className="flex min-w-0 items-start gap-4">
-          <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col bg-surface-pane p-2">
-            {tableList}
-          </aside>
-          <div className="min-w-0 flex-1">
+        <div className={styles.layout}>
+          <aside className={styles.aside}>{tableList}</aside>
+          <div className={styles.main}>
             <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
           </div>
         </div>

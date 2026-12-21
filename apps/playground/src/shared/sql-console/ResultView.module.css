@@ -1,0 +1,22 @@
+.root {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.summary {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.message {
+  font-family: var(--app-text-font-mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.block {
+  display: block;
+}

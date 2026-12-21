@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { type EditorStates, keepState, restoreState } from "../code-editor/editor-states";
 import { codeEditorExtensions } from "../code-editor/extensions";
+import styles from "./SqlEditor.module.css";
 
 const STATE_KEY = "query";
 
@@ -91,5 +92,5 @@ export function SqlEditor({
     statesRef.current?.set(STATE_KEY, view.state);
   }, [value, resets]);
 
-  return <div className="min-h-0 flex-1 overflow-hidden" ref={parentRef} />;
+  return <div className={styles.root} ref={parentRef} />;
 }
