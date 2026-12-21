@@ -1,9 +1,9 @@
 ---
 // 1 つ目の和紙。肩書き、活動のリンク、好み、外部のサービスへのリンクを置く
-import { likes, links, roles } from "../../data/profile";
-import { numberActivities } from "./activities";
+import { likes, links, roles } from "./profile.logic";
+import { numberActivities } from "./activities.logic";
 import avatar from "./avatar.webp";
-import { HEADING, SECTION } from "./paper-classes";
+import { HEADING, SECTION } from "./paper-classes.logic";
 ---
 
 <section class={SECTION} data-garden-card data-testid="top-garden-profile" aria-labelledby="profile">

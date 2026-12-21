@@ -32,14 +32,14 @@ verified_commit: unverified
 - トップの `head` で、季節、時間帯、庭とイントロを出すかを決めるスクリプト
 - three で庭を描く場面のバンドル
 - プロフィールの HTML
-- トップの表示の設定の面と歯車のボタン（`SiteSettingsPopover.astro`、`SiteSettingsButton.tsx`）
+- トップの表示の設定の面と歯車のボタン（`SiteSettingsPopover.astro`、`SiteSettingsButton.container.tsx`）
 
 持たないもの。
 
-- 背景の薄墨の絵の表示。`apps/web/src/shared/ink-background/` が持つ。絵を作るコード（`ink-gate` の `ink-background.ts`）は、この文書が持つ。
+- 背景の薄墨の絵の表示。`apps/web/src/shared/ink-background/` が持つ。絵を作るコード（`ink-gate` の `ink-background.logic.ts`）は、この文書が持つ。
 - 版画風の図柄と、それを描く `ArtBand`。[挿絵の Design Doc](../../../../packages/ui/src/art/DesignDoc.md) が持つ。
 - 紙と墨の色のトークン。[デザインシステム（packages/ui）の Design Doc](../../../../packages/ui/DesignDoc.md) が持つ。
-- プロフィールの値。`apps/web/src/data/profile.ts` が持つ。
+- プロフィールの値。`apps/web/src/features/profile/profile.logic.ts` が持つ。
 
 ## Structure and Flow
 
@@ -110,7 +110,7 @@ WebGL を使えない端末、描く途中の例外、WebGL のコンテキス�
 
 ### 庭を出さないときの背景
 
-`ink-gate` の `ink-background.ts` は、イントロの墨の絵の SVG から、色を持たない背景の SVG を作る。  
+`ink-gate` の `ink-background.logic.ts` は、イントロの墨の絵の SVG から、色を持たない背景の SVG を作る。  
 庭を出さないときのトップと、記事の一覧とプレイグラウンドの一覧は、`shared/ink-background/` の表示のコンポーネントで、この SVG を CSS の mask として画面全体に敷く。  
 ハイコントラスト（`forced-colors: active`）では、背景を出さない。  
 背景の絵は装飾であるためである。  
@@ -151,14 +151,14 @@ ADR: [庭を出さないトップと一覧の画面全体に、霞が流れる�
 
 - 5 つの兄弟機能は互いを import しない。`fvsa-rule.mjs` の検査が止める。
   - `garden-scene` と `ink-gate` のバンドルの URL は、組み立ての場所の `pages/index.astro` が `?worker&url` で読み、`garden-stage` へ props で渡す。
-- `garden-stage` の `stage.ts` の関数は文字列にして `head` に埋め込むため、関数の外の名前を参照できない。
+- `garden-stage` の `stage.adapter.ts` の関数は文字列にして `head` に埋め込むため、関数の外の名前を参照できない。
 - 同じシードから同じ線と同じ SVG ができる。乱数を使う順は筆の呼び出しの順で決まり、線を足すか消すか並べ替えると、それより後の線が全て変わる。木の線は墨の絵の線より後に乱数を使い、墨の絵の線を変えない。
 - 墨の絵と署名の SVG はトップの HTML に入れず、イントロを出すときだけ読み込む。SVG と場面のバンドルの gzip のサイズには上限を置く。
   - ADR: [墨の絵と署名の SVG を、トップの HTML に入れず、最初の訪問のときだけ読み込む](../../../../apps/web/adr/ink-gate-svg-on-first-visit.md)
 - `localStorage` を読めないか書けない端末では、最初の訪問かを判定できないので、イントロを出さずに庭だけを出す。
 - 場面の組み立ては同期の処理でメインスレッドを占め、その間はタイマーが動かない。6 秒の判定は、組み立てを終えてから行う。
 - 庭を出すかは描く前の `head` のスクリプトが決めるので、庭を出していないトップで庭の表示をオンにしたときは、ページを読み込み直す。
-- 場面の色の値は `garden-scene` の `scene-colors.ts` の 1 か所にだけ書く。
+- 場面の色の値は `garden-scene` の `scene-colors.logic.ts` の 1 か所にだけ書く。
 - E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
 
 ## Open Questions

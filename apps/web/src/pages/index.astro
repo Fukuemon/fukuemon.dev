@@ -1,5 +1,5 @@
 ---
-import { SiteSettingsButton } from "../features/site-settings/SiteSettingsButton";
+import { SiteSettingsButton } from "../features/site-settings/SiteSettingsButton.container";
 import SiteSettingsPopover from "../features/site-settings/SiteSettingsPopover.astro";
 import InkGate from "../features/ink-gate/InkGate.astro";
 import GardenStage from "../features/garden-scene/GardenStage.astro";
@@ -8,9 +8,9 @@ import TopStageScript from "../features/garden-stage/TopStageScript.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { INTRO, SIGN_LEAD } from "../domain/intro-timing";
 // oxlint-disable-next-line import/default -- Vite の ?worker&url は、バンドルの URL の文字列を default で返す。oxlint はこの接尾辞を解決できない
-import gardenBundle from "../features/garden-scene/garden-entry.ts?worker&url";
+import gardenBundle from "../features/garden-scene/garden-entry.adapter.ts?worker&url";
 // oxlint-disable-next-line import/default -- 同上
-import inkBundle from "../features/ink-gate/ink-gate-entry.ts?worker&url";
+import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url";
 
 // 場面のバンドルと、墨の絵と署名のファイルは、Vite が worker の形で IIFE の 1 ファイルにまとめ、ハッシュを付けて _astro/ に置く。
 ---

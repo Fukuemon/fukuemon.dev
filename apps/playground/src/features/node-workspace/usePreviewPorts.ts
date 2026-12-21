@@ -1,8 +1,8 @@
 import type { OpenPort } from "@fukuemon/node-runtime";
 import { useState, useSyncExternalStore } from "react";
 
-import { useRuntime, useSelection } from "./context";
-import { initialPath, keepOpenPorts, portKey, resolveNavigation } from "./preview-url";
+import { useRuntime, useSelection } from "./useRuntimeContext";
+import { initialPath, keepOpenPorts, portKey, resolveNavigation } from "./preview-url.logic";
 
 const NO_PORTS: readonly OpenPort[] = [];
 const noPorts = { subscribe: () => () => undefined, getSnapshot: () => NO_PORTS };

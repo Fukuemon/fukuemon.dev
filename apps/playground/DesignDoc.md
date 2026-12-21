@@ -79,7 +79,7 @@ apps/playground/
   src/
     app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、読み込みの失敗の表示、ページの地と題
     features/
-      node-workspace/  Node の実行環境の画面。ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
+      node-workspace/  Node の実行環境の画面。コードのエディタのコンポーネント、SQL の表示の切り替え、ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
       sql-workspace/   SQL のパネルだけの画面と、その状態
     data/
       project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
@@ -89,7 +89,7 @@ apps/playground/
       project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
     shared/
-      code-editor/     CodeMirror 6 の拡張の組み立てと、エディタのコンポーネント
+      code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
       layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
       lib/             fukuemon.dev の origin（SITE_ORIGIN）
       page-header/     2 つの機能のページのヘッダが共有する部品と、確認のダイアログの testid
@@ -230,18 +230,18 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 
 - `src/data/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
-- Node の実行環境では、`src/features/node-workspace/` が `files.changes` の通知か入力欄の SQL の変更を受けると、500 ms 待ってから `files.readAll` を呼ぶ。読んだファイルと入力欄の SQL で、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/features/node-workspace/record-saver.ts` が持つ。
+- Node の実行環境では、`src/features/node-workspace/` が `files.changes` の通知か入力欄の SQL の変更を受けると、500 ms 待ってから `files.readAll` を呼ぶ。読んだファイルと入力欄の SQL で、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/features/node-workspace/record-saver.adapter.ts` が持つ。
 - 訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
 - サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/domain/project/sample-switch.ts`）が決める。
   - Node の実行環境では、上限を超えたとき、保存に失敗したとき、保存を待っている変更があるときに確認する。
-  - `record-saver.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
+  - `record-saver.adapter.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
   - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。
-  - 訪問者が操作したかの印（`session-state.ts` の `visitorActed`）は、ファイルの変更、ログの端末の入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
+  - 訪問者が操作したかの印（`session-state.logic.ts` の `visitorActed`）は、ファイルの変更、ログの端末の入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
   - SQL のパネルだけの画面では、入力欄の SQL を保存できていないとき、保存に失敗したとき、DB を変える SQL を実行した後に確認する。SQL を実行している間（実行中の SELECT を含む）と、トランザクションを開いたままにしている間も確認する。SELECT だけを実行し終えた後、`COMMIT` か `ROLLBACK` で閉じた後に DB を変えていないとき、開いただけでは確認しない。
-  - DB を変えたかは、トランザクション ID が振られたかと、その ID の状態で決める（`src/features/sql-workspace/write-probe.ts`）。
+  - DB を変えたかは、トランザクション ID が振られたかと、その ID の状態で決める（`src/features/sql-workspace/write-probe.logic.ts`）。
     トランザクションの外で実行の前後に `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読む。進んだ ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。`nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
   - トランザクションが開いている間は検出用の SQL を実行せず、`COMMIT` か `ROLLBACK` などで閉じた後にトランザクション ID の変化と `pg_xact_status` で判定する。`BEGIN` の直後に検出用の `SELECT` を挟むと `SET TRANSACTION` がエラーになるためである。
-- 保存しないファイルの規則は `src/features/node-workspace/save-rules.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
+- 保存しないファイルの規則は `src/features/node-workspace/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
   - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` は、ソースにも使う名前なので入れない。
   - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるためである。
   - シンボリックリンク、`isSafeFilePath` に合わないパス、1 MB を超えるファイル、テキストとして読めないファイル。
@@ -301,7 +301,7 @@ sequenceDiagram
 - 訪問者は、ログの端末で WebContainers のシェルを制限なしで使う。
   - ADR: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
 
-SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
+SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
 作成時に `SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
 DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境と同じ IndexedDB の DB に SQL を送る。
 

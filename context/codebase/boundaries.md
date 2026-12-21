@@ -72,6 +72,7 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - import は `packages/node-runtime/src/webcontainer/` のみに限り、他所の import は Oxlint が禁止する。`guest/` はブラウザ側のコードから切り離す。
 - Go 単一 WASM: `@fukuemon/go-runtime` は訪問者の Go コードを動かす単一の WASM ビルドを `packages/go-runtime/go/` に閉じる。
   - Cloudflare Workers の 1 ファイル上限（25 MiB）のため配信時は 2 ファイルに分けて結合コンパイルする。`wasm_exec.js` は `mise.toml` の Go と一致させる。
+  - `packages/*` と `packages/go-runtime/go/` は、`fvsa` の層（[層と置き場](fvsa.md#roots)）の対象にしない。Go の単一 WASM は `package main` であり、層の検査を当てない。
 - SQL / PGlite: `@fukuemon/sql-runtime` はページの Web Worker に PGlite を 1 つだけ動かす。
   - SQL ペインと Go 実行環境は `SqlDatabase` 経由で直接共有し、Node 実行環境は `@fukuemon/runtime-bridge` の Unix ドメインソケット経由で共有する。
   - WebKit の COEP 要件のため、Worker 出力はチャンク分割せず単一ファイル（`pglite-worker-<hash>.js`）にする。
@@ -87,5 +88,5 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - 読むのは全ページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に反映する。画面とトップの場面は `html` の属性を読む。
   - 書くのは `apps/web/src/features/site-settings/SiteSettingsPopover.astro` だけにする。型と読み書き関数は `apps/web/src/shared/site-settings/settings.ts` に置く。例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
 - トップ（`/`）の初回訪問判定は `localStorage` の `fd-top-seen` に記録し、`head` の inline script だけが読み書きする。場面は `html` の class `intro` を読む。
-  - 例外は `scripts/measure-top-lighthouse.mjs` と `apps/web/e2e/tests/widgets/actions/` だけである。キーの意味と書く属性は `apps/web/src/features/garden-stage/`（`visit.ts`、`stage.ts`）にある。
+  - 例外は `scripts/measure-top-lighthouse.mjs` と `apps/web/e2e/tests/widgets/actions/` だけである。キーの意味と書く属性は `apps/web/src/features/garden-stage/`（`visit.logic.ts`、`stage.adapter.ts`）にある。
 - 訪問済みの表示は CSS の `:visited` に任せ、一覧の分類の絞り込みは URL パラメータで表す（[設計不変量 8](../../docs/design/DesignDoc.md#設計不変量)）。

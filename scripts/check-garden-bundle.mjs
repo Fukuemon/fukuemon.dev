@@ -9,7 +9,7 @@ import { gzipSync } from "node:zlib";
 const DIR = "apps/web/dist/_astro";
 const LIMIT = 160_000;
 
-const files = readdirSync(DIR).filter((f) => /^garden-entry-.*\.js$/.test(f));
+const files = readdirSync(DIR).filter((f) => /^garden-entry\.adapter-.*\.js$/.test(f));
 if (files.length !== 1) {
   console.error(`${DIR} に場面のバンドルが 1 つだけあるはずが、${files.length} 個あった`);
   process.exit(2);

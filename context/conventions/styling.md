@@ -91,7 +91,7 @@ CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリ�
 `DESIGN.md` の原則 `COLOR-TOKEN` は `pnpm run check:raw-values`（`scripts/check-raw-values.mts`）で検査し、次だけを除外する。
 
 - `EXCLUDES` の `packages/ui/src/tokens`: トークン定義そのものを置く場所であるため。
-- `EXCLUDES` の `apps/web/src/features/garden-scene/scene-colors.ts` とそのテスト: トップの庭の場面の色はトークン対象外である。
+- `EXCLUDES` の `apps/web/src/features/garden-scene/scene-colors.logic.ts` とそのテスト: トップの庭の場面の色はトークン対象外である。
   - 対象外の範囲は `packages/ui/DesignDoc.md` の Scope にあり、テストも混色式を色の値で確認するため除外する。
 - 行ごとの `design-system-allow`（トップの庭の場面のコードで three の `new Color(` を呼ぶ 3 行）: 色の関数 `color(` と同形に見えるが three のコンストラクタである。色の値を直書きしていないため除外する。
 - `<style>` への直書き例外（`InkBackground.astro`、`InkVeil.astro`、`InkGate.astro`）の根拠は [packages/ui/DESIGN.md の「画面を作るときの原則」](../../packages/ui/DESIGN.md#画面を作るときの原則) にある。

@@ -1,8 +1,8 @@
 import { PageLoading } from "@fukuemon/ui";
 import { Suspense, use } from "react";
 
-import { NodeLayout } from "../features/node-workspace/NodeLayout";
-import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView";
+import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
+import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
 import { useLayoutMode } from "../shared/layout/useLayoutMode";
 import { CodeMain } from "./CodeMain";
 import { LoadError } from "./LoadError";

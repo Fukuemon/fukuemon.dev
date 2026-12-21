@@ -92,8 +92,8 @@ const picks = [
 
 <script>
   import { changeSetting, INTRO_PARAM, pickChangeOf } from "../../shared/site-settings/settings";
-  import { panelPlacement } from "./panel-placement";
-  import { canReplayIntro, isPicked, isSwitchOn, pickNameOf, settingNameOf, switchChangeOf } from "./panel-state";
+  import { panelPlacement } from "./panel-placement.logic";
+  import { canReplayIntro, isPicked, isSwitchOn, pickNameOf, settingNameOf, switchChangeOf } from "./panel-state.logic";
 
   const root = document.documentElement;
   const panel = document.querySelector<HTMLElement>("[data-site-settings]");

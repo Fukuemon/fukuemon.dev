@@ -2,7 +2,7 @@
 // 文字列にして運ぶので、関数の外の名前を参照しない。
 // 場面と island は関数を呼び直さず、`html` の `data-season` と `data-time` を読む。
 
-/** 季節。表示の設定（`shared/site-settings/settings.ts`）の選べる値から `auto` を除いたものと一致させる（`features/garden-stage/stage.test.ts` が型で確かめる） */
+/** 季節。表示の設定（`shared/site-settings/settings.ts`）の選べる値から `auto` を除いたものと一致させる（`features/garden-stage/stage.adapter.test.ts` が型で確かめる） */
 export type Season = "spring" | "summer" | "autumn" | "winter";
 /** 時間帯。表示の設定の選べる値から `auto` を除いたものと一致させる */
 export type TimeOfDay = "morning" | "day" | "evening" | "night";

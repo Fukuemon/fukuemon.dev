@@ -44,9 +44,9 @@ E2E は Playwright（`@playwright/test`）で書く。
 - 記事の行は `ArticleRow.astro` が受け取った画面 ID から testid を作り、記事一覧とシリーズの詳細が同じ部品を使う。
   - 行は `<画面 ID>-row-<contentId>`、題のリンクは `<画面 ID>-open-<contentId>`、シリーズは `<画面 ID>-series-<contentId>` である。
   - `@fukuemon/ui` の `Link` は `data-testid` を `<a>` へ透過する。
-- 記事本文の実行環境の埋め込みは、`rehype-playground.ts`（`apps/web/src/features/playground-catalog/`）が付ける。
+- 記事本文の実行環境の埋め込みは、`rehype-playground.logic.ts`（`apps/web/src/features/playground-catalog/`）が付ける。
   - 枠は `article-detail-embed-<name>`、起動のボタンは `article-detail-playground-open-<name>` である。
-- 表示設定の testid は `apps/web/src/features/site-settings/` の `SiteSettingsButton.tsx` と `SiteSettingsPopover.astro` に付ける。
+- 表示設定の testid は `apps/web/src/features/site-settings/` の `SiteSettingsButton.container.tsx` と `SiteSettingsPopover.astro` に付ける。
   - 開くボタンは `top-garden-settings-open`、設定面は `site-settings-dialog` である。
   - スイッチとボタンは `site-settings-dialog-motion`・`site-settings-dialog-garden`・`site-settings-dialog-intro-again` である。
   - 季節と時間帯の帯は `site-settings-dialog-season` と `site-settings-dialog-time` である。

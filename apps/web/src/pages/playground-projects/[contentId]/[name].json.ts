@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import type { PlaygroundProject } from "@fukuemon/playground-project";
-import { getPlaygroundProjectPaths } from "../../../features/playground-catalog/project-paths";
+import { getPlaygroundProjectPaths } from "../../../features/playground-catalog/project-paths.adapter";
 
 export const getStaticPaths = getPlaygroundProjectPaths;
 

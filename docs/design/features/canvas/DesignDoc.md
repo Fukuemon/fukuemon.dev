@@ -348,7 +348,7 @@ apps/web/src/content/figures/
 - 画像のパスは、記事のファイルからの相対パスで書く。ビルドは、記事のファイルの場所からパスを解決し、解決した先が `content/figures/` の直下のファイルのときに、記事の図として扱う。
 
 `apps/web` のビルドは、記事の図を指す画像を、次のとおり置き換える。  
-置き換える処理は、Markdown を HTML にする処理のプラグインとして、`apps/web/src/lib/` に置く。
+置き換える処理は、Markdown を HTML にする処理のプラグインとして、`apps/web/src/features/articles/` に置く。
 
 - 画像を、`<figure>` に置き換える。中に、インラインの SVG、キャプション、「キャンバスで開く」のリンクを、この順に置く。
 - 代替テキストは、SVG の読み上げの名前にする。画像の記法のタイトルは、キャプションにする。タイトルが無いときは、キャプションを出さない。
@@ -424,7 +424,7 @@ sequenceDiagram
 - `apps/playground/src/drawio/`、`src/excalidraw/`、`src/documents/`、`src/figures/`: キャンバスのコード。
 - `packages/figures/`: 図の名前の規則と、ファイルの名前と URL のパスの形。
 - `apps/web/src/content/figures/<名前>.drawio.svg`、`<名前>.excalidraw.svg`: 運営者が置く、記事の図。
-- `apps/web/src/lib/`: 記事の図を指す画像を置き換えるプラグインと、図を `/figures/` に出力する処理。
+- `apps/web/src/features/articles/`: 記事の図を指す画像を置き換えるプラグインと、図を `/figures/` に出力する処理。
 - `apps/web/public/_headers`: `/figures/*` に返す `Access-Control-Allow-Origin`。
 
 ### 読む値

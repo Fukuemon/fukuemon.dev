@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getArticleList } from "../data/articles";
-import { buildRss } from "../features/articles/rss";
+import { buildRss } from "../features/articles/rss.logic";
 
 export const GET: APIRoute = async ({ site }) => {
   if (site === undefined) throw new Error("astro.config.ts に site が無い");

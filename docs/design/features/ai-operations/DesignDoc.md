@@ -45,41 +45,41 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
 この文書では、6 つを `node`、`sql`、`go`、`slides`、`excalidraw`、`drawio` と呼ぶ。
 
 - 操作を登録するのは、トップレベルで開いたページだけである（[ai-operations-permission](../../../adr/ai-operations-permission.md)）。
-  - 埋め込みかどうかは、`ai-operations/` の React の外のモジュールが、`window.self !== window.top` で判定する。判定は、この 1 か所に置く。
+  - 埋め込みかどうかは、`shared/ai-operations/` の React の外のモジュールが、`window.self !== window.top` で判定する。判定は、この 1 か所に置く。
   - 埋め込みのときは、保存してあるスイッチの状態を読まず、スクリプトの読み込みと登録を行わない。ページはヘッダを出さないので、スイッチも出ない。
   - 記事に埋め込む iframe には、`allow="tools"` を付けない。
 - Node の実行環境が、DB を使うプロジェクトで持つ DB には、SQL の操作を公開しない。エージェントは、`node_write_file` と `node_run_command` で、`pg` を使うコードを書いて実行する。
 
 ### コードの置き場
 
-ツールに共通の処理は、`apps/playground/src/ai-operations/` に置く。  
+ツールに共通の処理は、`apps/playground/src/shared/ai-operations/` に置く。  
 操作の定義は、ツールのディレクトリに、ツールごとに 1 つのファイルで置く。
 
-| 置き場                                        | 持つもの                                                                                                                                                                                                                      |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/playground/src/ai-operations/`          | スイッチの状態と `localStorage`、polyfill と relay のスクリプトの読み込み、登録と解除、入力の検証、ファイルの 4 つの操作に共通の、入力の schema、相対パスの検証、書くときの大きさの上限、確認の順番と時間の上限、記録の store |
-| `apps/playground/src/ai-operations/` の React | スイッチ、確認の画面、操作の記録の欄のコンポーネント                                                                                                                                                                          |
-| `apps/playground/src/<ツール>/`               | そのツールの操作の定義（名前、説明、入力の schema、注釈、確認の前の検証、確認に出す内容、`execute`）                                                                                                                          |
-| `@fukuemon/ui`                                | `Switch`、`Checkbox`、`Dialog`、`Disclosure`、`StatusBadge`、`Notice`、`Button`                                                                                                                                               |
+| 置き場                                               | 持つもの                                                                                                                                                                                                                      |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/playground/src/shared/ai-operations/`          | スイッチの状態と `localStorage`、polyfill と relay のスクリプトの読み込み、登録と解除、入力の検証、ファイルの 4 つの操作に共通の、入力の schema、相対パスの検証、書くときの大きさの上限、確認の順番と時間の上限、記録の store |
+| `apps/playground/src/shared/ai-operations/` の React | スイッチ、確認の画面、操作の記録の欄のコンポーネント                                                                                                                                                                          |
+| `apps/playground/src/features/<ツール>/`             | そのツールの操作の定義（名前、説明、入力の schema、注釈、確認の前の検証、確認に出す内容、`execute`）                                                                                                                          |
+| `@fukuemon/ui`                                       | `Switch`、`Checkbox`、`Dialog`、`Disclosure`、`StatusBadge`、`Notice`、`Button`                                                                                                                                               |
 
-- ツールのディレクトリが、`ai-operations/` を import する。`ai-operations/` は、ツールのディレクトリを import しない。
-- `ai-operations/` は、実行環境の package と、`workspace/`、`project/` を import しない。
-- ツールのディレクトリの、React の外のモジュールが、モジュールの初期化で、操作の定義の一覧とツールの名前を、`ai-operations/` に渡す。React のコンポーネントは、渡さない。
-  - Node の実行環境では、起動の Promise を持つ `src/code/` のモジュールが渡す。
-  - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/code/sql-only/` のモジュールが渡す。
-  - Go を動かすツールでは、ファイルを持つ `src/go/` のモジュールが渡す。
-  - `ai-operations/` は、定義を受け取ったときに、保存してあるスイッチの状態を読み、オンなら登録する。
-- `sql-console/` は、`src/code/sql-only/` を import しない。SQL を実行する関数と、実行中かどうかの値を、props で受ける。
+- ツールのディレクトリが、`shared/ai-operations/` を import する。`shared/ai-operations/` は、ツールのディレクトリを import しない。
+- `shared/ai-operations/` は、実行環境の package と、`data/persistence/`、`data/project/` を import しない。
+- ツールのディレクトリの、React の外のモジュールが、モジュールの初期化で、操作の定義の一覧とツールの名前を、`shared/ai-operations/` に渡す。React のコンポーネントは、渡さない。
+  - Node の実行環境では、起動の Promise を持つ `src/features/node-workspace/` のモジュールが渡す。
+  - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/features/sql-workspace/` のモジュールが渡す。
+  - Go を動かすツールでは、ファイルを持つ `src/features/go-workspace/` のモジュールが渡す。
+  - `shared/ai-operations/` は、定義を受け取ったときに、保存してあるスイッチの状態を読み、オンなら登録する。
+- `shared/sql-console/` は、`src/features/sql-workspace/` を import しない。SQL を実行する関数と、実行中かどうかの値を、props で受ける。
 - `@fukuemon/sql-runtime` の、Web Worker で動かす実装は、実行を止める手段を持つ。止めるときは、Web Worker を作り直す。
   - 止める手段は、Web Worker の実装を作る関数が返す値にだけ持たせ、`SqlDatabase` の型には足さない。`SqlDatabase` の型は、`node-runtime/` の標準入出力の実装と共有していて、その実装は止める手段を使わないためである。
 - 操作の定義のファイルは、状態を持つモジュールを import しない。2 つのファイルが互いを import しないようにするためである。
   - 操作の定義のファイルは、定義の一覧を返す関数を export する。この関数は、今の状態を読む関数と、SQL や Go を実行する関数を、引数で受け取る。
-  - 状態を持つモジュールが、定義の一覧を返す関数を呼び、返った一覧を `ai-operations/` に渡す。
+  - 状態を持つモジュールが、定義の一覧を返す関数を呼び、返った一覧を `shared/ai-operations/` に渡す。
 - 操作の定義の `check` と `execute` は、呼ばれるたびに、React の外の値から、ツールの今の状態を読む。Context から読まない。
   - Node の実行環境では、起動の Promise を持つモジュールから、今の `NodeRuntime` のインスタンスを読む。実行環境を起動し直した後も、新しいインスタンスを使うためである。
-  - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/code/sql-only/` のモジュールから、今の SQL を読み、同じモジュールの SQL を実行する関数を呼ぶ。
-  - Go を動かすツールでは、ファイルを持つ `src/go/` のモジュールから、今のファイルを読む。
-- polyfill（`@mcp-b/global`）と、relay につなぐスクリプト（`@mcp-b/webmcp-local-relay` が配るもの）は、`apps/playground` の依存に、範囲ではなく 1 つのバージョンで書く。読み込むのは、`ai-operations/` だけである。
+  - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/features/sql-workspace/` のモジュールから、今の SQL を読み、同じモジュールの SQL を実行する関数を呼ぶ。
+  - Go を動かすツールでは、ファイルを持つ `src/features/go-workspace/` のモジュールから、今のファイルを読む。
+- polyfill（`@mcp-b/global`）と、relay につなぐスクリプト（`@mcp-b/webmcp-local-relay` が配るもの）は、`apps/playground` の依存に、範囲ではなく 1 つのバージョンで書く。読み込むのは、`shared/ai-operations/` だけである。
   - 2 つは、ツールのページのスクリプトと別のファイルにして、`play.fukuemon.dev` から配る。
 
 操作の定義は、次の型で書く。
@@ -176,20 +176,20 @@ relay を通すと、開いている全てのタブの操作が、MCP のクラ�
 
 `code` は、次の 7 つ。
 
-| `code`          | 返すとき                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `invalid_input` | 入力が schema に合わない。パスが作業ディレクトリの外を指す。XML を読めない。識別子が重なる                         |
-| `not_found`     | 指したファイルか要素が無い                                                                                         |
-| `too_large`     | 入力か、読むファイルが、上限を超える                                                                               |
-| `not_ready`     | 実行環境が起動していない。ツールの読み込みが終わっていない。開いている図かスライドが無い。SQL か Go の実行中である |
-| `declined`      | 利用者が、確認の画面で断った。確認を待つ時間の上限を過ぎた。確認を待つ間に、スイッチがオフになった                 |
-| `timeout`       | コマンド、SQL、Go の実行が、時間の上限までに終わらなかった                                                         |
-| `failed`        | そのほかの失敗。SQL の失敗を含む。`check` と `execute` が投げた例外は、`ai-operations/` が受けて、この値にする     |
+| `code`          | 返すとき                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `invalid_input` | 入力が schema に合わない。パスが作業ディレクトリの外を指す。XML を読めない。識別子が重なる                            |
+| `not_found`     | 指したファイルか要素が無い                                                                                            |
+| `too_large`     | 入力か、読むファイルが、上限を超える                                                                                  |
+| `not_ready`     | 実行環境が起動していない。ツールの読み込みが終わっていない。開いている図かスライドが無い。SQL か Go の実行中である    |
+| `declined`      | 利用者が、確認の画面で断った。確認を待つ時間の上限を過ぎた。確認を待つ間に、スイッチがオフになった                    |
+| `timeout`       | コマンド、SQL、Go の実行が、時間の上限までに終わらなかった                                                            |
+| `failed`        | そのほかの失敗。SQL の失敗を含む。`check` と `execute` が投げた例外は、`shared/ai-operations/` が受けて、この値にする |
 
 ### 入力と結果
 
 入力の schema は、操作の定義の `inputSchema` に 1 つだけ書く。  
-`ai-operations/` が、`inputSchema` で入力を検証してから、`check` と `execute` を呼ぶ。  
+`shared/ai-operations/` が、`inputSchema` で入力を検証してから、`check` と `execute` を呼ぶ。  
 ブラウザの `executeTool` が、schema に合わない値をそのまま渡すためである。
 
 入力は、次の型に当たる schema にする。  
@@ -341,13 +341,13 @@ type NewElement = {
 
 - プロジェクトと、保存した SQL の、どちらかを読み終えていないときは、`sql_read_query` と `sql_run_query` は `not_ready` を返す。
 - `sql_read_query` は、入力欄の今の SQL を返す。
-- `sql_run_query` は、入力の `sql` を、`src/code/sql-only/` のモジュールの SQL を実行する関数に渡す。SQL を実行する関数は、画面の実行のボタンが呼ぶのと同じ、`SqlDatabase` の `run` を呼ぶ。
+- `sql_run_query` は、入力の `sql` を、`src/features/sql-workspace/` のモジュールの SQL を実行する関数に渡す。SQL を実行する関数は、画面の実行のボタンが呼ぶのと同じ、`SqlDatabase` の `run` を呼ぶ。
   - 確認を出さない。`DROP` と `DELETE` を含む SQL も、確認なしで実行する。DB は訪問者のブラウザの中だけにあり、SQL のペインの操作で初期の状態に戻せるためである。
   - DB を保存する形と、時間の上限の後に DB を開き直す形は、[shared-pglite](../../../adr/shared-pglite.md) が決めた設計である。今の実装は、DB を保存しない。
   - 結果は、操作の記録の欄にだけ出す。SQL の画面の結果の表は、変えない。利用者が見ている結果が、利用者の操作なしに変わらないようにするためである。
   - PGlite を読み込んでいないときは、読み込んでから実行する。失敗を返すと、利用者が先に実行のボタンを押すことになるためである。読み込みの時間は、`timeoutMs` に含めない。読み込めないときは、`failed` を返す。読み込みの間に来た呼び出しにも、実行中に来た呼び出しと同じく、`not_ready` を返す。
   - 複数の文を渡したときは、`results` に、文ごとの結果を入れる。
-  - `rows` は、エージェントのコンテキストを使い切らないよう、文ごとに、先頭の 200 行までにする。`totalRows` に全体の行の数を入れ、切り詰めたときは `truncated` を `true` にする。200 行に切り詰める処理は、`src/code/sql-only/` の操作の定義が持つ。
+  - `rows` は、エージェントのコンテキストを使い切らないよう、文ごとに、先頭の 200 行までにする。`totalRows` に全体の行の数を入れ、切り詰めたときは `truncated` を `true` にする。200 行に切り詰める処理は、`src/features/sql-workspace/` の操作の定義が持つ。
   - SQL が失敗したときは、`failed` を返す。このときの結果は、`error` のほかに、Postgres のエラーコードの `sqlState` と、エラーの位置の `position` を持つ。2 つは、`error` の外に置く。どちらも、`SqlResponse` の `error` に無いときは、持たない。例は、`{"ok":false,"error":{"code":"failed","message":"…"},"sqlState":"42P01","position":15}` である。
   - 複数の文のうち 1 つが失敗したときは、全ての文の変更を取り消す。
   - `timeoutMs` は、1,000 から 120,000 までの整数で、デフォルトは 30,000 である。上限までに終わらないときは、Web Worker を作り直して、`timeout` を返す。作り直した Web Worker は、IndexedDB の DB を開き直す。SQL の画面は、AI からの操作で Web Worker を作り直したことを出す。操作の説明の文に、時間の上限を過ぎると Web Worker を作り直すことを書く。60 秒を超える値の扱いは、`node_run_command` と同じである。
@@ -358,20 +358,20 @@ type NewElement = {
 
 `go` の操作は、Go を動かすツールのファイルと、`GoRunner` を使う。  
 ファイルの 4 つの操作の入力と結果は、`node` の同じ名前の操作と同じである。  
-ファイルの 4 つの操作の入力の schema、相対パスの検証、書くときの `contents` の 1 MB の上限は、`ai-operations/` に置き、`src/code/` と `src/go/` の操作の定義が使う。  
-読むときの、大きさの判定と、テキストとして読めるかの判定、パスが無いことの判定、ディレクトリかどうかの判定は、ツールの側（`NodeRuntime` と `src/go/`）に置く。
+ファイルの 4 つの操作の入力の schema、相対パスの検証、書くときの `contents` の 1 MB の上限は、`shared/ai-operations/` に置く。`src/features/node-workspace/` と `src/features/go-workspace/` の操作の定義が、これを使う。  
+読むときの、大きさの判定と、テキストとして読めるかの判定、パスが無いことの判定、ディレクトリかどうかの判定は、ツールの側（`NodeRuntime` と `src/features/go-workspace/`）に置く。
 
-- `go_list_files`、`go_read_file`、`go_write_file`、`go_delete_file` は、`src/go/` の React の外のモジュールが持つファイルを読み書きする。エディタの表示と IndexedDB への保存は、利用者が書き換えたときと同じように更新される。
+- `go_list_files`、`go_read_file`、`go_write_file`、`go_delete_file` は、`src/features/go-workspace/` の React の外のモジュールが持つファイルを読み書きする。エディタの表示と IndexedDB への保存は、利用者が書き換えたときと同じように更新される。
 - パスは、相対パスだけを受け付ける。`..` で外へ出るパスと絶対パスは、`invalid_input` を返す。ファイルは、UTF-8 で 1 MB までのテキストである。保存しないファイルの規則の `exclude` は、使わない。
 - Go を動かすツールは、ファイルをディレクトリに分けて持つ。ディレクトリを含むパスは、`node` の操作と同じに扱う。
   - `go_list_files` は、`path` の下の全ての階層を返す。1,000 件までにし、切り詰めたときは `truncated` を `true` にする。
   - `go_write_file` は、親のディレクトリが無ければ作る。
   - `go_delete_file` は、ファイルだけを消す。ディレクトリを指したときは `invalid_input` を、無いパスを指したときは `not_found` を返す。
-  - `src/go/` のモジュールは、空のディレクトリも保存する。`go_list_files` は、空のディレクトリも `entries` に入れる。
+  - `src/features/go-workspace/` のモジュールは、空のディレクトリも保存する。`go_list_files` は、空のディレクトリも `entries` に入れる。
 - プロジェクトと、保存したファイルの、どちらかを読み終えていないときは、`go_` で始まるどの操作も `not_ready` を返す。
 - `go_write_file` は、ファイルがあれば上書きし、無ければ作る。上書きの前に、確認を出さない。
 - `go_delete_file` は、確認を出す。
-- `go_run` は、`src/go/` のモジュールが持つ今のファイルを実行する。`go_test` は、同じファイルのテストを実行する。画面の実行のボタンとテストのボタンと、同じ関数を呼ぶ。
+- `go_run` は、`src/features/go-workspace/` のモジュールが持つ今のファイルを実行する。`go_test` は、同じファイルのテストを実行する。画面の実行のボタンとテストのボタンと、同じ関数を呼ぶ。
   - `go_run` は、ルートのディレクトリの直下にある `main` の package を実行する。`go_test` は、全ての package のテストを実行する。
   - 入力でコードを受け取らない。エージェントは、先に `go_write_file` で書く。
   - Yaegi の WASM を読み込んでいないときは、読み込んでから実行する。読み込みの時間は、`timeoutMs` に含めない。読み込めないときは、`failed` を返す。読み込みの間に来た呼び出しにも、実行中に来た呼び出しと同じく、`not_ready` を返す。
@@ -379,7 +379,7 @@ type NewElement = {
   - 出力は、出力のペインにも出す。利用者がボタンを押したときと、同じ表示にする。
   - `timeoutMs` は、1,000 から 120,000 までの整数で、デフォルトは 30,000 である。上限までに終わらないときは、`GoRunner` の実行を止める手段で止めて、`timeout` を返す。このときの結果は、`error` のほかに、それまでの `output` と `truncated` を持つ。60 秒を超える値の扱いは、`node_run_command` と同じである。
   - コンパイルのエラーと、テストの失敗は、`ok` を `true` にし、`exitCode` を 1 にして、`output` にエラーを入れる。コードが `os.Exit` を呼んだときは、渡した値を `exitCode` にする。panic で終わったときは、`exitCode` を 2 にする。`go_test` は、出力（`=== RUN`、`--- PASS`、`--- FAIL`）をそのまま返し、テストごとの結果に分けない。
-  - `output` は、末尾の 100,000 文字である。切り詰めたときは、`truncated` を `true` にする。切り詰める処理は、`src/go/` の操作の定義が持つ。
+  - `output` は、末尾の 100,000 文字である。切り詰めたときは、`truncated` を `true` にする。切り詰める処理は、`src/features/go-workspace/` の操作の定義が持つ。
   - 実行中に、もう 1 つの `go_run` か `go_test` が呼ばれたときは、後の呼び出しに `not_ready` を返す。利用者がボタンで実行している間も、同じである。エージェントの操作で実行している間は、画面の実行のボタンとテストのボタンを、実行中の表示にする。
 - `go_run` と `go_test` は、確認を出さない（[ai-operations-without-confirmation](../../../adr/ai-operations-without-confirmation.md)）。確認を出さない前提は、`GoRunner` が Yaegi に渡す symbol を絞り、Yaegi で動かすコードが、ページの `localStorage` と IndexedDB を読み書きできないことである。
   - Yaegi に渡す symbol を `stdlib.Symbols` だけにすると、Yaegi で動かすコードは、`syscall/js`、`syscall`、`unsafe` を import できない。
@@ -447,7 +447,7 @@ sequenceDiagram
 - スイッチのオンを保存してあるページでは、ツールのモジュールが定義を渡したときに、同じ流れで登録する。
 - 呼び出しが届いたときに、スイッチの期限を過ぎていれば、スイッチをオフにし、`declined` を返す。バックグラウンドのタブでは、タイマーが遅れることがあるためである。
 - 記録の store に 1 件を足すのは、結果が決まったときである。失敗と `declined` で終わった呼び出しも足す。実行中の呼び出しと、確認を待っている呼び出しは、欄に出さない。
-- React のコンポーネントは、Effect の中で、スクリプトの読み込みと登録を行わない。`ai-operations/` の、React の外のモジュールが進め、コンポーネントは、状態を `useSyncExternalStore` で読む。
+- React のコンポーネントは、Effect の中で、スクリプトの読み込みと登録を行わない。`shared/ai-operations/` の、React の外のモジュールが進め、コンポーネントは、状態を `useSyncExternalStore` で読む。
 - polyfill は、ブラウザが `document.modelContext` を持つときも読み込む（[ai-operations-with-webmcp](../../../adr/ai-operations-with-webmcp.md)）。
 
 ### 確認の画面
@@ -502,7 +502,7 @@ sequenceDiagram
 - 引数と結果は、文字として出す。HTML として描かない。JSON の文字列の中の Markdown と XML は、エスケープを解除して出す。
 - 欄は、`role="log"` を持つ。
 
-記録は、`ai-operations/` の store が、メモリにだけ持つ。
+記録は、`shared/ai-operations/` の store が、メモリにだけ持つ。
 
 - 200 件までを持ち、超えた古い記録を消す。
 - `localStorage` と IndexedDB に書かない。引数と結果が、ファイルの中身を含むためである。
@@ -547,8 +547,8 @@ type StoredPermission = {
 
 ### 置くファイル
 
-- `apps/playground/src/ai-operations/`: ツールに共通の処理と、スイッチ、確認の画面、操作の記録の欄のコンポーネント。
-- `apps/playground/src/<ツール>/`: ツールごとの操作の定義のファイル。
+- `apps/playground/src/shared/ai-operations/`: ツールに共通の処理と、スイッチ、確認の画面、操作の記録の欄のコンポーネント。
+- `apps/playground/src/features/<ツール>/`: ツールごとの操作の定義のファイル。
 - polyfill と、relay につなぐスクリプト: `play.fukuemon.dev` から配る。スイッチがオンのときにだけ読み込む。
 
 ### 読む値
@@ -563,4 +563,4 @@ type StoredPermission = {
 
 ### 動くチェック
 
-- Oxlint の `no-restricted-imports`: `apps/playground/src/ai-operations/` からの、ツールのディレクトリの import を止める。対象は、`node/`、`slides/`、`excalidraw/`、`drawio/`、`sql/`、`go/` である。
+- Oxlint の `no-restricted-imports`: `apps/playground/src/shared/ai-operations/` からの、ツールのディレクトリの import を止める。対象は、`node/`、`slides/`、`excalidraw/`、`drawio/`、`sql/`、`go/` である。

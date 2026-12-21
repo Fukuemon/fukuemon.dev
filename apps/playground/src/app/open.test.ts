@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { nodeDefaultProject, sqlDefaultProject } from "../data/project/defaults";
 import { nodeHttpSample, postgresqlSample } from "../data/samples/samples";
 import type { PlaygroundTool, ProjectLoad } from "../data/project/project";
-import { SQL_PANE_QUERY } from "../features/node-workspace/messages";
+import { SQL_PANE_QUERY } from "../features/node-workspace/messages.logic";
 import { createScreenOpener, defaultSampleFor, openNodeDatabaseSqlSession } from "./open";
-import type { NodeSession } from "../features/node-workspace/session";
-import type { SqlRecord } from "../features/sql-workspace/sql-record";
-import type { SqlSession } from "../features/sql-workspace/session";
+import type { NodeSession } from "../features/node-workspace/session.adapter";
+import type { SqlRecord } from "../features/sql-workspace/sql-record.logic";
+import type { SqlSession } from "../features/sql-workspace/session.adapter";
 import type { Workspace } from "../data/persistence/workspace";
 import type { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 

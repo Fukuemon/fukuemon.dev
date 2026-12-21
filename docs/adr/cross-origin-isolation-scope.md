@@ -30,6 +30,6 @@
 - [レスポンスヘッダ](../../context/operations/headers.md)
 - [プレイグラウンドのコードの実行環境](../design/features/playground-code/DesignDoc.md)
 - [apps/playground/public/\_headers](../../apps/playground/public/_headers)
-- [apps/web/src/features/playground-catalog/isolation-headers.ts](../../apps/web/src/features/playground-catalog/isolation-headers.ts)
+- [apps/web/src/features/playground-catalog/isolation-headers.adapter.ts](../../apps/web/src/features/playground-catalog/isolation-headers.adapter.ts)
 - [playground-as-one-app](playground-as-one-app.md)
 - 出典: [WebContainers: Configuring Headers](https://webcontainers.io/guides/configuring-headers)

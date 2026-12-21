@@ -1,0 +1,76 @@
+import { EditorFrame, HelpButton } from "@fukuemon/ui";
+import { use, useId, useSyncExternalStore } from "react";
+
+import { Breadcrumbs } from "./Breadcrumbs.view";
+import { runtimeKey, useRuntime, useSelection } from "./useRuntimeContext";
+import { EditorStatusContext } from "./useEditorStatus";
+import { FileEditor } from "./FileEditor.container";
+import { shownFiles } from "./selection.logic";
+import { nameOf } from "./tree.logic";
+
+/** 読み込みを待つ間の、エディタ。 */
+export const editorFallback = (
+  <EditorFrame files={[]} onSelect={() => undefined} state={{ kind: "pending" }}>
+    {() => null}
+  </EditorFrame>
+);
+
+const EDITOR_HINT = "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
+
+const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
+
+/**
+ * エディタのペイン。開いたファイルをタブで並べ、選んだファイルを実行環境から読んで編集させる。
+ * breadcrumbs を渡すと、エディタの上にファイルのパスを出す。
+ */
+export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
+  const { project, runtime, editorFiles } = useRuntime();
+  const { selection, dispatch } = useSelection();
+  const status = use(EditorStatusContext);
+  const tree = runtime?.files.tree ?? noTree;
+  const entries = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
+  const { openFiles, activeFile } = shownFiles(selection, entries);
+  const hintId = useId();
+
+  return (
+    <EditorFrame
+      files={openFiles.map((path) => ({ id: path, label: nameOf(path) }))}
+      onClose={(path) => dispatch({ type: "close-tab", path })}
+      onSelect={(path) => dispatch({ type: "select-tab", path })}
+      selectedId={activeFile}
+      emptyMessage="ファイルの一覧からファイルを開いてください。"
+      tabsTestId="playground-code-file-tabs"
+      bodyTestId="playground-code-editor"
+      actions={
+        runtime && (
+          <>
+            {/* 操作の説明は画面に常に出さず、? で開く。読み上げでは、エディタの説明として常に伝える */}
+            <span className="sr-only" id={hintId}>
+              {EDITOR_HINT}
+            </span>
+            <HelpButton density="compact" label="エディタの操作のヘルプ">
+              {EDITOR_HINT}
+            </HelpButton>
+          </>
+        )
+      }
+      status={runtime ? undefined : <span id={hintId}>読み取り専用</span>}
+    >
+      {(_, file) => (
+        <>
+          {breadcrumbs && <Breadcrumbs path={file.id} />}
+          <FileEditor
+            describedBy={hintId}
+            files={editorFiles}
+            initialText={
+              (Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined) ?? ""
+            }
+            key={`${runtimeKey(runtime)}:${file.id}`}
+            path={file.id}
+            reporter={status?.reporter(file.id, runtimeKey(runtime))}
+          />
+        </>
+      )}
+    </EditorFrame>
+  );
+}
