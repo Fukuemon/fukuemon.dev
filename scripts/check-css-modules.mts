@@ -30,8 +30,7 @@ const TARGETS = [
   "apps/web/src/**/*.module.css",
   "apps/playground/src/**/*.module.css",
 ];
-// limit: 段階 1 では *.module.css が 0 件なので、対象が 0 個でも終了コード 0 にする。*.module.css が 1 件以上見つかったら終了コード 2 で止め、false への切り替えを強制する
-const ALLOW_EMPTY_TARGETS = true;
+const ALLOW_EMPTY_TARGETS = false;
 /** デザインシステムの文書の原則の ID。stylelint.config.mjs の message の先頭の語と、SPACING_RULE を通して決まる ID に合わせる */
 const RULE_IDS = [
   "SPACING-SCALE",

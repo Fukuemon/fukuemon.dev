@@ -80,6 +80,7 @@
   --base-color-shadow-dark: rgba(244, 241, 234, 0.24);
   --base-font-family-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif;
   --base-font-weight-400: 400;
+  --base-font-weight-600: 600;
   --base-font-weight-700: 700;
   --base-font-size-12: 0.75rem;
   --base-font-size-13: 0.8125rem;
@@ -98,10 +99,13 @@
   --app-art-mid: 0.32;
   --app-art-near: 0.55;
   --app-art-moon: 0;
+  --app-space-2xs: 0.125rem;
   --app-space-xs: 0.25rem;
+  --app-space-xs-sm: 0.375rem;
   --app-space-sm: 0.5rem;
   --app-space-md: 0.75rem;
   --app-space-lg: 1rem;
+  --app-space-lg-xl: 1.25rem;
   --app-space-xl: 1.5rem;
   --app-space-2xl: 2rem;
   --app-space-3xl: 3rem;
@@ -112,8 +116,16 @@
   --app-motion-duration-fade-in: 0.15s;
   --app-motion-duration-stroke: 0.32s;
   --app-motion-duration-loading: 1.6s;
+  --app-motion-duration-brush: 0.24s;
+  --app-motion-duration-ink-spread: 0.36s;
+  --app-motion-duration-ink-fade: 0.48s;
+  --app-motion-duration-dot: 1.2s;
+  --app-motion-duration-dot-step: 0.2s;
+  --app-motion-duration-art-moon-pine: 3s;
+  --app-motion-duration-art-kasumi: 4s;
   --app-motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --app-motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
+  --app-motion-ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
   --app-dark-art-far: 0.32;
   --app-dark-art-mid: 0.2;
   --app-dark-art-near: 0.1;
@@ -214,6 +226,7 @@
   --app-text-code-compact-size: var(--base-font-size-13);
   --app-text-code-compact-line-height: var(--base-font-line-height-154);
   --app-text-label-weight: var(--base-font-weight-700);
+  --app-text-heading-weight: var(--base-font-weight-600);
   --app-text-body-weight: var(--base-font-weight-400);
   --app-text-font-sans: var(--base-font-family-sans);
   --app-dark-color-surface: var(--base-color-sumi-950);
