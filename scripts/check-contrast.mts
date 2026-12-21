@@ -183,7 +183,7 @@ function main(): void {
     if (arg === "--root") roots.push(process.argv[++i] ?? "");
     else if (arg === "--prefix") {
       PREFIX = process.argv[++i] ?? "";
-      if (!PREFIX.startsWith("--")) {
+      if (!/^--[a-z0-9-]+-$/.test(PREFIX)) {
         console.error(
           `--prefix の次にはセマンティックトークンの接頭辞（--app-color- の形）を書く: ${PREFIX}`,
         );

@@ -235,11 +235,17 @@
       "$extensions": {
         "agent-harness.design-system": {
           "source": "@digital-go-jp/design-tokens@2.1.0（https://github.com/digital-go-jp/design-tokens）",
-          "license": "MIT License, Copyright (c) 2023 デジタル庁"
+          "license": "MIT License\n\nCopyright (c) 2023 デジタル庁\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
         }
       },
       "family": {
         "$type": "fontFamily",
+        "$extensions": {
+          "agent-harness.design-system": {
+            "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）",
+            "license": "fukuemon.dev のリポジトリのライセンスに従う"
+          }
+        },
         "sans": {
           "$value": [
             "Hiragino Sans",
@@ -265,7 +271,7 @@
           "$value": "0.75rem",
           "$extensions": {
             "agent-harness.design-system": {
-              "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）。DADS に無い",
+              "source": "fukuemon.dev が決めた値（apps/playground/adr/dense-text-and-targets.md）。DADS に無い",
               "license": "fukuemon.dev のリポジトリのライセンスに従う"
             }
           }
@@ -274,7 +280,7 @@
           "$value": "0.8125rem",
           "$extensions": {
             "agent-harness.design-system": {
-              "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）。DADS に無い",
+              "source": "fukuemon.dev が決めた値（apps/playground/adr/dense-text-and-targets.md）。DADS に無い",
               "license": "fukuemon.dev のリポジトリのライセンスに従う"
             }
           }

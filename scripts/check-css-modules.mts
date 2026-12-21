@@ -30,7 +30,7 @@ const TARGETS = [
   "apps/web/src/**/*.module.css",
   "apps/playground/src/**/*.module.css",
 ];
-// limit: 段階 1 では *.module.css が 0 件なので、対象が 0 個でも終了コード 0 にする。直す条件: 段階 2 で最初の *.module.css を置くときに false へ切り替える
+// limit: 段階 1 では *.module.css が 0 件なので、対象が 0 個でも終了コード 0 にする。*.module.css が 1 件以上見つかったら終了コード 2 で止め、false への切り替えを強制する
 const ALLOW_EMPTY_TARGETS = true;
 /** デザインシステムの文書の原則の ID。stylelint.config.mjs の message の先頭の語と、SPACING_RULE を通して決まる ID に合わせる */
 const RULE_IDS = [
@@ -84,6 +84,13 @@ async function main(): Promise<void> {
   if (optionErrors.length) {
     console.error(optionErrors.join("\n"));
     console.error("stylelint.config.mjs の規則の option が正しくない。規則は動いていない");
+    return process.exit(EXIT_ERROR);
+  }
+
+  if (paths.length === 0 && ALLOW_EMPTY_TARGETS && result.results.length > 0) {
+    console.error(
+      `ALLOW_EMPTY_TARGETS が true のまま ${result.results.length} 個の *.module.css がある。scripts/check-css-modules.mts の ALLOW_EMPTY_TARGETS を false に戻す`,
+    );
     return process.exit(EXIT_ERROR);
   }
 

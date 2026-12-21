@@ -42,10 +42,10 @@ verified_commit: 96e6bd9f
 - `oxlint.config.ts` の `overrides` は同じ規則名を後勝ちで上書きして合流しないため、各 entry がそのファイル群に要る禁止をすべて持つ。entry を足したら違反ファイルを置いて `pnpm run lint` の失敗を確認する。
 - 配色チェックは `pnpm run check:contrast` がライト・OS ダーク・Storybook ダークの 3 条件で実行し、色に解決できないトークンと存在しない `--root` ブロックを失敗にする。
   - 手書きの `--fd-color-…` と、JSON から生成した `--app-color-…`（`--prefix` で渡す）の 2 系統を同じ条件で読む。
-  - `app-dark.css` が `--app-dark-…` の全てを `--app-…` に割り当てているかも先に見る。`build-tokens-css.mts` が `:root` 以外のブロックを作らないためである。
+  - `app-dark.css` の 2 つのダークブロックそれぞれで、`--app-dark-…` の全てを同じ名前の `--app-…` に割り当てているかも先に見る。`build-tokens-css.mts` が `:root` 以外のブロックを作らないためである。
 - CSS Modules の原則は `pnpm run check:css-modules`（`scripts/check-css-modules.mts`）が stylelint で検査する。
   - 対象は `packages/ui/src`、`apps/web/src`、`apps/playground/src` の `*.module.css` である。
-  - `*.module.css` が 0 件の間は終了コード 0 で終わる（`ALLOW_EMPTY_TARGETS`）。
+  - `*.module.css` が 0 件の間は終了コード 0 で終わる（`ALLOW_EMPTY_TARGETS`）。1 件以上見つかったら終了コード 2 で止まり、`false` への切り替えを強制する。
 - トークンの生成物は `pnpm run check:tokens` が、手書き CSS の `tokens.gen.css` とコードのテーマに加えて、JSON から生成した `app.gen.css` の再生成差分も見る。
 - 画面仕様書（`docs/screens/`）は `pnpm run check:screens` と `pnpm run check:screens:snapshots` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリ不在を失敗にする。

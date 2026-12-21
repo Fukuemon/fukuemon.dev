@@ -44,9 +44,10 @@ CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリ�
   - `pnpm run build:tokens-css` が `app.gen.css` を作る。
   - 画面のコードはセマンティックトークンを `var(--app-…)` で書く。`--base-…` と `--app-dark-…` は `check:raw-values` の `BASE_PREFIXES` が止める。
   - ダークの切り替えは `app-dark.css` が `--app-…` に `--app-dark-…` を割り当てて行う。
-- 共有の `packages/ui/src/base.css` は初期化、フォーカスの表示、動きを減らす設定を `@layer base` に 1 か所で持つ。
-  - Tailwind CSS で書く画面は読み込まない。読み込むのは `*.module.css` で書く画面のエントリーだけである。
-  - `@layer base` は Tailwind CSS v4 の preflight と同じ層なので、併存しても `*.module.css` とユーティリティを上書きしない。
+- 共有の `packages/ui/src/base.css` は初期化とフォーカスの表示を `@layer base` に持つ。
+  - Tailwind CSS で書く画面は読み込まない。`h1`〜`h6` に `font-family` を指定するため、Tailwind の見出しと混在するページでも読み込まない。読み込むのは `*.module.css` で書く画面のエントリーだけである。
+  - 動きを減らす設定（`data-motion` と `::backdrop` を含む `!important`）は、層の中で優先順が逆転するのを避けるため、層の外（末尾）に持つ。
+  - `@layer base` は Tailwind CSS v4 の preflight と同じ層なので、`*.module.css` とユーティリティを上書きしない。
 - `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`requireRoles` は `false` のままである。
 
 ## 状態の書き方
