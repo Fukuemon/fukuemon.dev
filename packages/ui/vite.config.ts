@@ -10,7 +10,7 @@ import { playwright } from "vite-plus/test/browser-playwright";
 // Vitest が project ごとに設定を書き換えるので、project ごとに新しく作る
 const browser = (contextOptions?: { hasTouch: boolean }) => ({
   enabled: true,
-  provider: playwright({ contextOptions }),
+  provider: playwright(contextOptions ? { contextOptions } : {}),
   headless: true,
   instances: [{ browser: "chromium" as const }],
 });

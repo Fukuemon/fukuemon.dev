@@ -8,12 +8,12 @@ const meta = {
   component: SplitPane,
   args: {
     label: "エディタとプレビューの境界",
-    primary: <p className={styles.text}>エディタ</p>,
-    secondary: <p className={styles.text}>プレビュー</p>,
+    primary: <p className={styles["text"]}>エディタ</p>,
+    secondary: <p className={styles["text"]}>プレビュー</p>,
   },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),
@@ -31,7 +31,7 @@ export const Vertical: Story = {
     label: "エディタと端末の境界",
     orientation: "vertical",
     defaultSize: 70,
-    secondary: <p className={styles.text}>端末</p>,
+    secondary: <p className={styles["text"]}>端末</p>,
   },
 };
 export const Pixels: Story = {
@@ -40,7 +40,7 @@ export const Pixels: Story = {
     label: "ファイルのツリーの幅",
     unit: "px",
     defaultSize: 220,
-    primary: <p className={styles.text}>ファイル</p>,
+    primary: <p className={styles["text"]}>ファイル</p>,
   },
 };
 export const Focus: Story = { name: "フォーカス", parameters: { pseudo: { focusVisible: true } } };
@@ -49,7 +49,7 @@ const LINES = Array.from({ length: 60 }, (_, i) => `${i + 1} 行目`);
 const Lines = ({ name }: { name: string }) => (
   // エディタと端末のように、送る領域の中身はフォーカスを受ける
   // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
-  <ol aria-label={name} className={styles.lines} data-focus-ring="outer" tabIndex={0}>
+  <ol aria-label={name} className={styles["lines"]} data-focus-ring="outer" tabIndex={0}>
     {LINES.map((line) => (
       <li key={line}>{line}</li>
     ))}

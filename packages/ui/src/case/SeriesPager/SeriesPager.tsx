@@ -15,11 +15,11 @@ export type SeriesPagerProps = {
   position: number;
   total: number;
   /** 前の記事。無ければ前の側を描かない。 */
-  prev?: SeriesPagerLink;
+  prev?: SeriesPagerLink | undefined;
   /** 次の記事。無ければ次の側を描かない。 */
-  next?: SeriesPagerLink;
+  next?: SeriesPagerLink | undefined;
   /** ナビゲーション全体、位置表示、前の記事、次の記事の `data-testid`。 */
-  testIds?: { root?: string; progress?: string; prev?: string; next?: string };
+  testIds?: { root?: string; progress?: string; prev?: string; next?: string } | undefined;
 };
 
 /**
@@ -28,38 +28,38 @@ export type SeriesPagerProps = {
  */
 export function SeriesPager({ series, position, total, prev, next, testIds }: SeriesPagerProps) {
   return (
-    <nav aria-label={`シリーズ ${series}`} className={styles.root} data-testid={testIds?.root}>
-      <p className={styles.progress} data-testid={testIds?.progress}>
+    <nav aria-label={`シリーズ ${series}`} className={styles["root"]} data-testid={testIds?.root}>
+      <p className={styles["progress"]} data-testid={testIds?.progress}>
         シリーズ「{series}」 <span aria-hidden="true">{`${position} / ${total}`}</span>
-        <span className={styles.srOnly}>{`${total} 本のうち ${position} 本目`}</span>
+        <span className={styles["srOnly"]}>{`${total} 本のうち ${position} 本目`}</span>
       </p>
       {(prev || next) && (
-        <div className={styles.links}>
+        <div className={styles["links"]}>
           {prev && (
             <a
-              className={styles.link}
+              className={styles["link"]}
               data-focus-ring="outer"
               data-testid={testIds?.prev}
               href={prev.href}
               rel="prev"
             >
-              <span className={styles.caption}>前の記事</span>
-              <span className={styles.title}>
-                <span className={styles.titleText}>{prev.title}</span>
+              <span className={styles["caption"]}>前の記事</span>
+              <span className={styles["title"]}>
+                <span className={styles["titleText"]}>{prev.title}</span>
               </span>
             </a>
           )}
           {next && (
             <a
-              className={clsx(styles.link, styles.next)}
+              className={clsx(styles["link"], styles["next"])}
               data-focus-ring="outer"
               data-testid={testIds?.next}
               href={next.href}
               rel="next"
             >
-              <span className={styles.caption}>次の記事</span>
-              <span className={styles.title}>
-                <span className={styles.titleText}>{next.title}</span>
+              <span className={styles["caption"]}>次の記事</span>
+              <span className={styles["title"]}>
+                <span className={styles["titleText"]}>{next.title}</span>
               </span>
             </a>
           )}

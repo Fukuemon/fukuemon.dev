@@ -24,9 +24,9 @@ function applyThemeGlobal() {
   const userGlobals = (
     window as PreviewWindow
   ).__STORYBOOK_PREVIEW__?.storyStoreValue?.userGlobals?.get();
-  const selected = userGlobals?.theme;
+  const selected = userGlobals?.["theme"];
   const theme = THEMES[typeof selected === "string" && selected !== "" ? selected : "OS の設定"];
-  if (theme) document.documentElement.dataset.theme = theme;
+  if (theme) document.documentElement.dataset["theme"] = theme;
 }
 // iframe で埋めた story の中では、followDocsTheme が埋めた側のページに合わせる
 if (addons.hasChannel() && window.parent === window.top) {
@@ -44,11 +44,11 @@ const followDocsTheme: Decorator = (Story, context) => {
   useEffect(() => {
     const embedder = window.frameElement?.ownerDocument;
     // manager の直下の iframe と、テストのブラウザでは、ツールバーの globals のほうに従う
-    if (!embedder || window.parent === window.top || context.storyGlobals?.theme) return;
+    if (!embedder || window.parent === window.top || context["storyGlobals"]?.theme) return;
     const sync = () => {
-      const theme = embedder.documentElement.dataset.theme;
-      if (theme && document.documentElement.dataset.theme !== theme) {
-        document.documentElement.dataset.theme = theme;
+      const theme = embedder.documentElement.dataset["theme"];
+      if (theme && document.documentElement.dataset["theme"] !== theme) {
+        document.documentElement.dataset["theme"] = theme;
       }
     };
     sync();

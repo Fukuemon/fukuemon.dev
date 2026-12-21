@@ -30,7 +30,7 @@ const MOTIFS: Record<
     plate: kasumi,
     motion: {
       svg: kasumiMotion,
-      className: styles.kasumi,
+      className: styles["kasumi"],
     },
   },
   seigaiha: { plate: seigaiha },
@@ -38,7 +38,7 @@ const MOTIFS: Record<
     plate: moonPine,
     motion: {
       svg: moonPineMotion,
-      className: styles.moonPine,
+      className: styles["moonPine"],
     },
   },
 };
@@ -53,14 +53,14 @@ export function ArtBand({ motif, layout = "band" }: ArtBandProps) {
   return (
     <div
       aria-hidden="true"
-      className={clsx(styles.root, layout === "fill" ? styles.fill : styles.band)}
+      className={clsx(styles["root"], layout === "fill" ? styles["fill"] : styles["band"])}
       data-motif={motif}
     >
       {/* SVG は生成器が書いたリポジトリの中のファイルで、外から渡る値を含まない */}
-      <div className={styles.layer} dangerouslySetInnerHTML={{ __html: plate }} />
+      <div className={styles["layer"]} dangerouslySetInnerHTML={{ __html: plate }} />
       {motion && (
         <div
-          className={clsx(styles.layer, styles.motion, motion.className)}
+          className={clsx(styles["layer"], styles["motion"], motion.className)}
           dangerouslySetInnerHTML={{ __html: motion.svg }}
         />
       )}

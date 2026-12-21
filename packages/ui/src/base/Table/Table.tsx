@@ -27,10 +27,10 @@ export type TableCellAlign = "start" | "end";
 
 const cellClassName = ({ density, variant }: TableStyle, align: TableCellAlign) =>
   clsx(
-    styles.cell,
-    density === "compact" && styles.cellCompact,
-    variant === "grid" && styles.cellGrid,
-    align === "end" && styles.cellEnd,
+    styles["cell"],
+    density === "compact" && styles["cellCompact"],
+    variant === "grid" && styles["cellGrid"],
+    align === "end" && styles["cellEnd"],
   );
 
 /**
@@ -48,20 +48,20 @@ export function Table({
   return (
     <section
       aria-labelledby={captionId}
-      className={styles.frame}
+      className={styles["frame"]}
       data-focus-ring="outer"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 横に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
       tabIndex={0}
     >
       <table
         className={clsx(
-          styles.table,
-          variant === "grid" && styles.tableGrid,
-          density === "compact" && styles.tableCompact,
+          styles["table"],
+          variant === "grid" && styles["tableGrid"],
+          density === "compact" && styles["tableCompact"],
         )}
       >
         <caption
-          className={clsx(styles.caption, density === "compact" && styles.captionCompact)}
+          className={clsx(styles["caption"], density === "compact" && styles["captionCompact"])}
           data-testid={captionTestId}
           id={captionId}
         >
@@ -75,17 +75,19 @@ export function Table({
 
 function TableHeader({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
-  return <thead className={variant === "grid" ? undefined : styles.headDefault}>{children}</thead>;
+  return (
+    <thead className={variant === "grid" ? undefined : styles["headDefault"]}>{children}</thead>
+  );
 }
 
 function TableBody({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
-  return <tbody className={variant === "grid" ? styles.bodyGrid : undefined}>{children}</tbody>;
+  return <tbody className={variant === "grid" ? styles["bodyGrid"] : undefined}>{children}</tbody>;
 }
 
 function TableRow({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
-  return <tr className={variant === "grid" ? undefined : styles.rowDefault}>{children}</tr>;
+  return <tr className={variant === "grid" ? undefined : styles["rowDefault"]}>{children}</tr>;
 }
 
 export type TableHeaderCellProps = {
@@ -102,10 +104,10 @@ function TableHeaderCell({ children, scope = "col", align = "start" }: TableHead
     <th
       className={clsx(
         cellClassName(style, align),
-        styles.headerCell,
-        grid && styles.headerCellGrid,
-        grid && scope === "row" && styles.headerCellGridRow,
-        grid && scope === "col" && styles.headerCellGridCol,
+        styles["headerCell"],
+        grid && styles["headerCellGrid"],
+        grid && scope === "row" && styles["headerCellGridRow"],
+        grid && scope === "col" && styles["headerCellGridCol"],
       )}
       scope={scope}
     >

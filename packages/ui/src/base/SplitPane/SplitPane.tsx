@@ -81,9 +81,9 @@ export function SplitPane({
   };
 
   return (
-    <div className={clsx(styles.root, !isHorizontal && styles.vertical)} ref={rootRef}>
+    <div className={clsx(styles["root"], !isHorizontal && styles["vertical"])} ref={rootRef}>
       <div
-        className={clsx(styles.primary, unit === "px" && styles.primaryPx)}
+        className={clsx(styles["primary"], unit === "px" && styles["primaryPx"])}
         id={primaryId}
         // 大きさは決まった段を持たないので、style で渡す
         style={{ flexBasis: unit === "px" ? `${size}px` : `${size}%` }}
@@ -98,8 +98,8 @@ export function SplitPane({
         aria-valuemin={range.min}
         aria-valuenow={size}
         className={clsx(
-          styles.separator,
-          isHorizontal ? styles.separatorHorizontal : styles.separatorVertical,
+          styles["separator"],
+          isHorizontal ? styles["separatorHorizontal"] : styles["separatorVertical"],
         )}
         data-focus-ring="inset"
         onKeyDown={handleKeyDown}
@@ -120,10 +120,13 @@ export function SplitPane({
       >
         <span
           aria-hidden="true"
-          className={clsx(styles.line, isHorizontal ? styles.lineHorizontal : styles.lineVertical)}
+          className={clsx(
+            styles["line"],
+            isHorizontal ? styles["lineHorizontal"] : styles["lineVertical"],
+          )}
         />
       </div>
-      <div className={styles.secondary}>{secondary}</div>
+      <div className={styles["secondary"]}>{secondary}</div>
     </div>
   );
 }

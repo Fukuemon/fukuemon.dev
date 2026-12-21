@@ -15,7 +15,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),

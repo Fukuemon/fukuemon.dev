@@ -81,8 +81,11 @@ export function MoveDialog({
       testId={testIds?.moveDialog}
       title={`${item.label} を移す`}
     >
-      <div aria-describedby={error === undefined ? undefined : errorId} className={styles.moveForm}>
-        <div className={styles.moveTree}>
+      <div
+        aria-describedby={error === undefined ? undefined : errorId}
+        className={styles["moveForm"]}
+      >
+        <div className={styles["moveTree"]}>
           <TreeView
             defaultExpandedIds={ancestorIds(initialParentId)}
             density="compact"
@@ -97,7 +100,7 @@ export function MoveDialog({
           />
         </div>
         {error !== undefined && (
-          <span className={styles.moveFieldError} id={errorId} role="alert">
+          <span className={styles["moveFieldError"]} id={errorId} role="alert">
             {error}
           </span>
         )}

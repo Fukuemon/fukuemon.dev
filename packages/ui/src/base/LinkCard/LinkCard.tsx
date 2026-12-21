@@ -13,7 +13,7 @@ export type LinkCardProps = Omit<
   /** 題の下に置く 1〜2 文の説明。 */
   description: string;
   /** カードの下端に並べる技術の名前。ロゴは出さない。 */
-  technologies?: readonly string[];
+  technologies?: readonly string[] | undefined;
 };
 
 /**
@@ -24,14 +24,14 @@ export type LinkCardProps = Omit<
  */
 export function LinkCard({ title, description, technologies = [], ...props }: LinkCardProps) {
   return (
-    <a {...props} className={styles.root} data-focus-ring="outer">
-      <span className={styles.title}>
-        <span className={styles.titleText}>{title}</span>
+    <a {...props} className={styles["root"]} data-focus-ring="outer">
+      <span className={styles["title"]}>
+        <span className={styles["titleText"]}>{title}</span>
       </span>
-      <span className={styles.description}>{description}</span>
+      <span className={styles["description"]}>{description}</span>
       {technologies.length > 0 && (
-        <span className={styles.technologies}>
-          <span className={styles.srOnly}>使う技術:</span>
+        <span className={styles["technologies"]}>
+          <span className={styles["srOnly"]}>使う技術:</span>
           {technologies.map((technology) => (
             <StatusBadge key={technology} label={technology} />
           ))}

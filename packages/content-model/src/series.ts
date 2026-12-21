@@ -1,44 +1,58 @@
 export class NestedSeriesError extends Error {
-  constructor(readonly path: string) {
+  readonly path: string;
+
+  constructor(path: string) {
     super(`シリーズのディレクトリの下に、さらにディレクトリがあります: ${path}`);
     this.name = "NestedSeriesError";
+    this.path = path;
   }
 }
 
 export class MissingSeriesIndexError extends Error {
-  constructor(
-    readonly series: string,
-    readonly paths: readonly string[],
-  ) {
+  readonly series: string;
+  readonly paths: readonly string[];
+
+  constructor(series: string, paths: readonly string[]) {
     super(
       `シリーズ ${series} に index.md がありません。タイトルと説明を書いてください: ${paths.join(", ")}`,
     );
     this.name = "MissingSeriesIndexError";
+    this.series = series;
+    this.paths = paths;
   }
 }
 
 export class StandaloneOrderError extends Error {
-  constructor(readonly path: string) {
+  readonly path: string;
+
+  constructor(path: string) {
     super(`シリーズに入れない記事に order を書いています。消してください: ${path}`);
     this.name = "StandaloneOrderError";
+    this.path = path;
   }
 }
 
 export class MissingOrderError extends Error {
-  constructor(readonly path: string) {
+  readonly path: string;
+
+  constructor(path: string) {
     super(`シリーズの中の記事に order がありません: ${path}`);
     this.name = "MissingOrderError";
+    this.path = path;
   }
 }
 
 export class DuplicateOrderError extends Error {
-  constructor(
-    readonly series: string,
-    readonly order: number,
-    readonly paths: readonly string[],
-  ) {
+  readonly series: string;
+  readonly order: number;
+  readonly paths: readonly string[];
+
+  constructor(series: string, order: number, paths: readonly string[]) {
     super(`シリーズ ${series} で order ${order} が重複しています: ${paths.join(", ")}`);
     this.name = "DuplicateOrderError";
+    this.series = series;
+    this.order = order;
+    this.paths = paths;
   }
 }
 

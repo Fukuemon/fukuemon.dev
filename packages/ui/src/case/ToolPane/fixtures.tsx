@@ -10,12 +10,12 @@ const KEYWORDS = new Set(["import", "from", "const", "async", "await", "new", "r
 const CONSTANTS = new Set(["null", "true", "false", "undefined"]);
 
 const TOKEN_CLASS: Record<TokenKind, string | undefined> = {
-  comment: styles.comment,
-  keyword: styles.keyword,
-  string: styles.string,
-  number: styles.number,
-  function: styles.function,
-  type: styles.type,
+  comment: styles["comment"],
+  keyword: styles["keyword"],
+  string: styles["string"],
+  number: styles["number"],
+  function: styles["function"],
+  type: styles["type"],
 };
 
 const TOKEN = /(\/\/.*$)|("[^"]*"|'[^']*')|(\b\d+\b)|(\b[A-Za-z_$][\w$]*\b)/g;
@@ -106,7 +106,7 @@ export function DummyEngine({
     for (const col of marks) {
       parts.push(...highlight(line.slice(last, col)));
       parts.push(
-        <span className={styles.bracket} data-bracket key={`b${col}`}>
+        <span className={styles["bracket"]} data-bracket key={`b${col}`}>
           {line[col]}
         </span>,
       );
@@ -116,10 +116,10 @@ export function DummyEngine({
     return parts;
   };
   return (
-    <div className={styles.frame} data-focus-ring="frame">
+    <div className={styles["frame"]} data-focus-ring="frame">
       <pre
         aria-label={label}
-        className={clsx(styles.pre, isSource ? styles.preSource : styles.prePlain)}
+        className={clsx(styles["pre"], isSource ? styles["preSource"] : styles["prePlain"])}
         data-code-theme={theme.name}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- pre は section に替えられない。包むと余白と背景を外の要素へ移し、見た目が変わる
         role="region"
@@ -127,10 +127,13 @@ export function DummyEngine({
       >
         {isSource ? (
           <>
-            <span aria-hidden="true" className={styles.gutter}>
+            <span aria-hidden="true" className={styles["gutter"]}>
               {lines.map((_, row) => (
                 <span
-                  className={clsx(styles.gutterRow, row === activeLine && styles.gutterRowActive)}
+                  className={clsx(
+                    styles["gutterRow"],
+                    row === activeLine && styles["gutterRowActive"],
+                  )}
                   // oxlint-disable-next-line react/no-array-index-key -- 行番号は並びそのもので、並びも変わらない (context/conventions.md)
                   key={row}
                 >
@@ -138,10 +141,10 @@ export function DummyEngine({
                 </span>
               ))}
             </span>
-            <code className={styles.code}>
+            <code className={styles["code"]}>
               {lines.map((line, row) => (
                 <span
-                  className={clsx(styles.line, row === activeLine && styles.lineActive)}
+                  className={clsx(styles["line"], row === activeLine && styles["lineActive"])}
                   data-active-line={row === activeLine || undefined}
                   // oxlint-disable-next-line react/no-array-index-key -- 同じ中身の行が並ぶことがあり、並びも変わらない (context/conventions.md)
                   key={row}
@@ -149,7 +152,7 @@ export function DummyEngine({
                   {Array.from({ length: indentLevels(line) }, (_, level) => (
                     <span
                       aria-hidden="true"
-                      className={styles.guide}
+                      className={styles["guide"]}
                       data-indent-guide
                       key={level}
                       // 段の位置は文字の幅で決まり、決まった段を持たないので style で渡す

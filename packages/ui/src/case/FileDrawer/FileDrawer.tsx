@@ -50,7 +50,7 @@ export function FileDrawer({
     <dialog
       aria-labelledby={titleId}
       data-testid={testIds?.drawer}
-      className={styles.drawer}
+      className={styles["drawer"]}
       // Esc のキーでは、ブラウザが自分で閉じるのを止め、閉じるかを呼び出す側の isOpen に任せる
       onCancel={(event) => {
         event.preventDefault();
@@ -62,18 +62,18 @@ export function FileDrawer({
       }}
       ref={ref}
     >
-      <span aria-hidden="true" className={styles.stroke} />
-      <div className={styles.header}>
-        <div className={styles.heading}>
-          <h2 className={styles.title} id={titleId}>
+      <span aria-hidden="true" className={styles["stroke"]} />
+      <div className={styles["header"]}>
+        <div className={styles["heading"]}>
+          <h2 className={styles["title"]} id={titleId}>
             {title}
           </h2>
-          {description !== undefined && <p className={styles.description}>{description}</p>}
+          {description !== undefined && <p className={styles["description"]}>{description}</p>}
         </div>
         <button
           aria-label="閉じる"
           data-testid={testIds?.close}
-          className={styles.close}
+          className={styles["close"]}
           data-focus-ring="inset"
           onClick={onClose}
           type="button"
@@ -83,7 +83,7 @@ export function FileDrawer({
           </svg>
         </button>
       </div>
-      <div className={styles.body}>{children}</div>
+      <div className={styles["body"]}>{children}</div>
     </dialog>
   );
 }

@@ -15,7 +15,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className={styles.wide}>
+      <div className={styles["wide"]}>
         <Story />
       </div>
     ),
@@ -47,7 +47,7 @@ export const Narrow: Story = {
   name: "320px の幅",
   decorators: [
     (Story) => (
-      <div className={styles.inset}>
+      <div className={styles["inset"]}>
         <Story />
       </div>
     ),

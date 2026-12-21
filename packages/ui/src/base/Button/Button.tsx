@@ -42,9 +42,9 @@ export function Button({
       onClick={handleClick}
       type={type}
     >
-      <span className={isLoading ? styles.hidden : undefined}>{children}</span>
+      <span className={isLoading ? styles["hidden"] : undefined}>{children}</span>
       {isLoading && (
-        <span aria-hidden className={styles.dots}>
+        <span aria-hidden className={styles["dots"]}>
           <span />
           <span />
           <span />

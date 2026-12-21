@@ -13,12 +13,12 @@ const KINDS: Record<string, Kind> = {
 };
 // 「かつ」「しかし」は同じテストの前の文の種類を引き継ぐ。頭の語が無い文(PR/MR の観点の文など)は、step なら操作、check なら判定にする
 const CONTINUES = ["かつ", "しかし"];
-let last = { testId: "", kind: KINDS.前提 };
+let last = { testId: "", kind: KINDS["前提"] };
 
 // 字幕の上の行に出す、どのテストをどのバージョンで撮ったか。バージョンは撮影の config の metadata.variant で、無ければ project の名前にする
 const subject = () => {
   const { title, project, config } = test.info();
-  return `${title} / ${config.metadata.variant ?? project.name}`;
+  return `${title} / ${config.metadata["variant"] ?? project.name}`;
 };
 
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -47,7 +47,7 @@ const captioned = (
   body: () => Promise<void>,
 ) =>
   test.step(text, async () => {
-    if (!test.info().config.metadata.capture) return body();
+    if (!test.info().config.metadata["capture"]) return body();
     const overlay = await page.screencast.showOverlay(banner(text, position, fallback));
     try {
       await body();
@@ -64,7 +64,7 @@ const captioned = (
  * カードの左上の 16px の印(#f0f)は、collect.mjs がカードの出ている間を見つけるためのもの。消すと、切り落とさずに mp4 にする
  */
 export const intro = async (page: Page, text: string, ms = 1_000) => {
-  if (!test.info().config.metadata.capture) return;
+  if (!test.info().config.metadata["capture"]) return;
   const overlay = await page.screencast
     .showOverlay(`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(32,33,36,.45);backdrop-filter:blur(4px);font-family:sans-serif">
   <div style="position:absolute;left:0;top:0;width:16px;height:16px;background:#f0f"></div>
@@ -84,7 +84,7 @@ export const step = (
   text: string,
   body: () => Promise<void>,
   { position = "top" }: { position?: Position } = {},
-) => captioned(page, text, position, KINDS.もし, body);
+) => captioned(page, text, position, KINDS["もし"], body);
 
 /**
  * 判定の文。assert が通った後、撮るときだけ字幕を読めるだけ止めて、静止画を「判定: <文>」の名前で report に添付する。
@@ -98,10 +98,10 @@ export const check = (
   assert: () => Promise<void>,
   { position = "top" }: { position?: Position } = {},
 ) =>
-  captioned(page, text, position, KINDS.ならば, async () => {
+  captioned(page, text, position, KINDS["ならば"], async () => {
     await assert();
     const info = test.info();
-    if (!info.config.metadata.capture) return;
+    if (!info.config.metadata["capture"]) return;
     await page.waitForTimeout(1_500);
     const body = await page.screenshot();
     await info.attach(`判定: ${text}`, { body, contentType: "image/png" });

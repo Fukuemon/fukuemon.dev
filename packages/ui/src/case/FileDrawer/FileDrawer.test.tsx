@@ -64,7 +64,7 @@ describe("FileDrawer", () => {
   it.each(["light", "dark"])(
     "%s で閉じるボタンに hover すると、背景がドロワーの面と違う surface-raised-subtle の色になる",
     async (theme) => {
-      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset["theme"] = theme;
       try {
         render(
           <>
@@ -85,7 +85,7 @@ describe("FileDrawer", () => {
           })
           .toStrictEqual({ isToken: true, differsFromSurface: true });
       } finally {
-        delete document.documentElement.dataset.theme;
+        delete document.documentElement.dataset["theme"];
       }
     },
   );

@@ -146,7 +146,7 @@ describe("SearchBox", () => {
   it.each(["light", "dark"])(
     "%s で候補に hover すると、背景が候補の面と違う surface-raised-subtle の色になる",
     async (theme) => {
-      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset["theme"] = theme;
       try {
         render(
           <>
@@ -165,7 +165,7 @@ describe("SearchBox", () => {
           })
           .toStrictEqual({ isToken: true, differsFromSurface: true });
       } finally {
-        delete document.documentElement.dataset.theme;
+        delete document.documentElement.dataset["theme"];
       }
     },
   );

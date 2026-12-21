@@ -17,7 +17,7 @@ const meta = {
   args: { actors: ACTORS, exchanges: EXCHANGES },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),

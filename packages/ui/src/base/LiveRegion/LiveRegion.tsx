@@ -28,7 +28,7 @@ export function LiveRegion({ announcement }: LiveRegionProps): ReactElement {
       <span key={announcement.id}>{announcement.text}</span>
     ) : null;
   return (
-    <div className={styles.root}>
+    <div className={styles["root"]}>
       <div aria-atomic="true" role="alert">
         {textOf("alert")}
       </div>

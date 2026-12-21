@@ -33,7 +33,7 @@ export const CompactNeutral: Story = {
   args: { tone: "neutral", label: "101", density: "compact" },
   decorators: [
     (Story) => (
-      <div className={styles.pane}>
+      <div className={styles["pane"]}>
         <Story />
       </div>
     ),

@@ -21,20 +21,20 @@ export type ToolPaneProps = {
   /** 領域の読み上げる名前。画面には出さない。 */
   title: string;
   /** 中身の上に、右に寄せて 1 行で置く操作。 */
-  actions?: ReactNode;
+  actions?: ReactNode | undefined;
   /** 中身の上に置く帯（ファイルのタブ、URL の欄）。 */
-  toolbar?: ReactNode;
+  toolbar?: ReactNode | undefined;
   /** 中身の下に置く 1 行の帯（カーソルの位置、言語）。ready のときだけ出す。 */
-  footer?: ReactNode;
-  state?: ToolPaneState;
+  footer?: ReactNode | undefined;
+  state?: ToolPaneState | undefined;
   /**
    * code はペインの面と等幅の文字で中身を描く。エディタと端末のエンジンを置く領域に使う。
    * sidebar は面を `surface-pane-subtle` で塗り、隣のペインと塗りで分ける。PC の配置のファイルの一覧に使う。
    */
-  surface?: "plain" | "code" | "sidebar";
+  surface?: "plain" | "code" | "sidebar" | undefined;
   /** 中身の領域に付ける `data-testid`。空、読み込み中、エラーの知らせも、この領域に出す。 */
-  bodyTestId?: string;
-  children?: ReactNode;
+  bodyTestId?: string | undefined;
+  children?: ReactNode | undefined;
 };
 
 /**
@@ -62,30 +62,30 @@ export function ToolPane({
   return (
     <section
       aria-labelledby={titleId}
-      className={clsx(styles.root, surface === "sidebar" && styles.rootSidebar)}
+      className={clsx(styles["root"], surface === "sidebar" && styles["rootSidebar"])}
     >
-      <h2 className={styles.srOnly} id={titleId}>
+      <h2 className={styles["srOnly"]} id={titleId}>
         {title}
       </h2>
-      {hasActions && <div className={styles.actions}>{actions}</div>}
+      {hasActions && <div className={styles["actions"]}>{actions}</div>}
       {state.kind !== "pending" && toolbar}
       <div
         className={clsx(
-          styles.body,
-          surface === "code" && state.kind === "ready" && styles.bodyCode,
-          surface === "sidebar" && styles.bodySidebar,
+          styles["body"],
+          surface === "code" && state.kind === "ready" && styles["bodyCode"],
+          surface === "sidebar" && styles["bodySidebar"],
         )}
         data-testid={bodyTestId}
       >
         {state.kind === "ready" && children}
-        {state.kind === "empty" && <p className={styles.empty}>{state.message}</p>}
+        {state.kind === "empty" && <p className={styles["empty"]}>{state.message}</p>}
         {state.kind === "loading" && (
-          <div className={styles.notice}>
+          <div className={styles["notice"]}>
             <Loading density="compact" label={state.label} />
           </div>
         )}
         {state.kind === "error" && (
-          <div className={styles.notice}>
+          <div className={styles["notice"]}>
             <Notice density="compact" isAlert title={state.title} tone="danger">
               {state.message}
             </Notice>
@@ -93,7 +93,7 @@ export function ToolPane({
         )}
       </div>
       {state.kind === "ready" && footer !== undefined && (
-        <div className={styles.footer}>{footer}</div>
+        <div className={styles["footer"]}>{footer}</div>
       )}
     </section>
   );

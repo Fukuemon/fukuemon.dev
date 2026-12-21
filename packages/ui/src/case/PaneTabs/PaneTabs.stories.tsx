@@ -21,7 +21,7 @@ function PaneTabsExample({
 }) {
   const [selected, setSelected] = useState("editor");
   return (
-    <div className={narrow ? styles.frameNarrow : styles.frame}>
+    <div className={narrow ? styles["frameNarrow"] : styles["frame"]}>
       <PaneTabs
         items={[
           {
@@ -29,9 +29,9 @@ function PaneTabsExample({
             label: "エディタ",
             icon: icon("M7.5 6L3.5 10l4 4M12.5 6l4 4-4 4"),
             content: (
-              <label className={styles.field}>
+              <label className={styles["field"]}>
                 エディタの中身
-                <input className={styles.input} defaultValue="" />
+                <input className={styles["input"]} defaultValue="" />
               </label>
             ),
           },
@@ -39,13 +39,13 @@ function PaneTabsExample({
             id: "terminal",
             label: "端末",
             icon: icon("M3.5 6l4 4-4 4M9.5 14.5h7"),
-            content: <p className={styles.text}>~/project</p>,
+            content: <p className={styles["text"]}>~/project</p>,
           },
           {
             id: "preview",
             label: "プレビュー",
             icon: icon("M2.75 3.75h14.5v12.5H2.75zM2.75 7.25h14.5"),
-            content: <p className={styles.text}>Hello from Node</p>,
+            content: <p className={styles["text"]}>Hello from Node</p>,
           },
           ...(narrow
             ? [
@@ -53,19 +53,19 @@ function PaneTabsExample({
                   id: "console",
                   label: "コンソール",
                   icon: icon("M3.5 6l4 4-4 4M9.5 14.5h7"),
-                  content: <p className={styles.text}>console.log</p>,
+                  content: <p className={styles["text"]}>console.log</p>,
                 },
                 {
                   id: "network",
                   label: "通信",
                   icon: icon("M3 10h14M12 5l5 5-5 5"),
-                  content: <p className={styles.text}>GET /</p>,
+                  content: <p className={styles["text"]}>GET /</p>,
                 },
                 {
                   id: "sql",
                   label: "SQL",
                   icon: icon("M3.5 5.5h13v9h-13z"),
-                  content: <p className={styles.text}>SELECT 1</p>,
+                  content: <p className={styles["text"]}>SELECT 1</p>,
                 },
               ]
             : []),
@@ -74,7 +74,7 @@ function PaneTabsExample({
         leading={
           <button
             aria-label="ファイル"
-            className={styles.leading}
+            className={styles["leading"]}
             data-focus-ring="outer"
             type="button"
           >

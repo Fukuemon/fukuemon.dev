@@ -15,7 +15,7 @@ const meta = {
   args: { label: "1 ページの行", defaultValue: 50, children: options },
   decorators: [
     (Story) => (
-      <div className={styles.pane}>
+      <div className={styles["pane"]}>
         <Story />
       </div>
     ),

@@ -8,7 +8,7 @@ const meta = {
   component: Link,
   args: { href: "#article", children: "認可コードフローの記事" },
   render: (args) => (
-    <p className={styles.text}>
+    <p className={styles["text"]}>
       詳しくは <Link {...args} />
       {" を読む。"}
     </p>
@@ -26,7 +26,7 @@ export const Wrapped: Story = {
   args: { children: "認可コードフローで、認可サーバーがクライアントにコードを返すまでの記事" },
   parameters: { pseudo: { hover: true } },
   render: (args) => (
-    <p className={styles.textNarrow}>
+    <p className={styles["textNarrow"]}>
       詳しくは <Link {...args} /> を読む。
     </p>
   ),
@@ -34,10 +34,10 @@ export const Wrapped: Story = {
 export const Standalone: Story = {
   args: { isStandalone: true },
   render: (args) => (
-    <ul className={styles.listWide}>
-      <li className={styles.item}>
+    <ul className={styles["listWide"]}>
+      <li className={styles["item"]}>
         <Link {...args} />
-        <span className={styles.date}>2026-11-13</span>
+        <span className={styles["date"]}>2026-11-13</span>
       </li>
     </ul>
   ),
@@ -49,10 +49,10 @@ export const StandaloneWrapped: Story = {
   },
   parameters: { pseudo: { hover: true } },
   render: (args) => (
-    <ul className={styles.listNarrow}>
-      <li className={styles.item}>
+    <ul className={styles["listNarrow"]}>
+      <li className={styles["item"]}>
         <Link {...args} />
-        <span className={styles.dateFixed}>2026-11-13</span>
+        <span className={styles["dateFixed"]}>2026-11-13</span>
       </li>
     </ul>
   ),
@@ -60,8 +60,8 @@ export const StandaloneWrapped: Story = {
 export const LargeTarget: Story = {
   args: { isStandalone: true, isLargeTarget: true, children: "Go" },
   render: (args) => (
-    <ul className={styles.listRuled}>
-      <li className={styles.itemLarge}>
+    <ul className={styles["listRuled"]}>
+      <li className={styles["itemLarge"]}>
         <Link {...args} />
       </li>
     </ul>

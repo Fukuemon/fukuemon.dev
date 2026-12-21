@@ -40,7 +40,7 @@ export function HelpButton({
   });
 
   return (
-    <div className={styles.root} ref={rootRef}>
+    <div className={styles["root"]} ref={rootRef}>
       <IconButton
         aria-controls={isOpen ? panelId : undefined}
         aria-expanded={isOpen}
@@ -65,7 +65,7 @@ export function HelpButton({
       />
       {isOpen && (
         <div
-          className={clsx(styles.panel, density === "compact" && styles.compact)}
+          className={clsx(styles["panel"], density === "compact" && styles["compact"])}
           data-focus-ring={density === "compact" ? "inset" : "outer"}
           data-testid={testIds?.panel}
           id={panelId}

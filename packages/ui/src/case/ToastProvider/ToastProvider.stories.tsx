@@ -10,16 +10,16 @@ import styles from "./ToastProvider.stories.module.css";
 type PaneProps = { width: "wide" | "embed" | "narrow" };
 
 const widthClassName: Record<PaneProps["width"], string | undefined> = {
-  wide: styles.wide,
-  embed: styles.embed,
-  narrow: styles.narrow,
+  wide: styles["wide"],
+  embed: styles["embed"],
+  narrow: styles["narrow"],
 };
 
 function Pane({ width }: PaneProps): ReactElement {
   const toast = useToast();
   return (
-    <section aria-label="ログ" className={clsx(styles.pane, widthClassName[width])}>
-      <div className={styles.actions}>
+    <section aria-label="ログ" className={clsx(styles["pane"], widthClassName[width])}>
+      <div className={styles["actions"]}>
         <AnchoredStatusBadge label="保存できません" title="SQL を保存できません" tone="warning">
           ブラウザの保存の領域が足りません。不要なタブを閉じてください。
         </AnchoredStatusBadge>
@@ -52,7 +52,7 @@ function Pane({ width }: PaneProps): ReactElement {
           失敗を出す
         </Button>
       </div>
-      <div className={styles.output}>
+      <div className={styles["output"]}>
         <p>$ npm run dev</p>
         <ToastViewport testIds={{ toast: "toast", close: "toast-close" }} />
       </div>
@@ -66,7 +66,7 @@ const meta = {
   args: { children: null },
   render: (_args, { parameters }) => (
     <ToastProvider>
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Pane width={(parameters["paneWidth"] as PaneProps["width"] | undefined) ?? "wide"} />
       </div>
     </ToastProvider>

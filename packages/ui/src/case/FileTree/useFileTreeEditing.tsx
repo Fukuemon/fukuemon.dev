@@ -36,7 +36,7 @@ export function useFileTreeEditing({
   // constraint: 欄を閉じる更新と、フォーカスを移す項目を渡す更新を、1 つの state でそろえる
   const [{ editing, focusAfterEdit }, setEdit] = useState<{
     editing?: Editing;
-    focusAfterEdit?: string;
+    focusAfterEdit?: string | undefined;
   }>({});
   // constraint: 空の木で作成を確定した後、最初の項目が木に出るまでの間。木を外さずに描き、出た項目へフォーカスを移せるようにする
   const [isAwaitingFirst, setAwaitingFirst] = useState(false);

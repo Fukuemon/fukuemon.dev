@@ -20,23 +20,23 @@ export type TabsProps = {
   selectedId: string;
   onSelect: (id: string) => void;
   /** 閉じるボタンか、選んだタブで Delete のキーを押したときに呼ぶ。 */
-  onClose?: (id: string) => void;
+  onClose?: ((id: string) => void) | undefined;
   /**
    * パネルの形。`padded` は 16px の余白を取り、パネル自身を Tab のキーの順に入れる。
    * `flush` は余白とフォーカスを持たず、中身が自分でフォーカスを受けるときに使う（エディタのエンジン）。
    */
-  panel?: "padded" | "flush";
+  panel?: "padded" | "flush" | undefined;
   /**
    * compact は、タブを 32px の高さと 13px の文字、閉じるボタンを 28px、選んだタブの筆の線を 3px にする。触る端末（pointer: coarse）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（apps/playground/adr/dense-text-and-targets.md）。
    * コードを動かす画面のエディタのタブに使う（apps/playground/adr/dense-text-and-targets.md）。
    */
-  density?: "default" | "compact";
+  density?: "default" | "compact" | undefined;
   /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
-  end?: ReactNode;
+  end?: ReactNode | undefined;
   /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（packages/ui/design/components.md）。 */
-  band?: "plain" | "subtle";
+  band?: "plain" | "subtle" | undefined;
   /** タブの並び（`tablist`）に付ける `data-testid`。 */
-  testId?: string;
+  testId?: string | undefined;
 };
 
 /**
@@ -89,12 +89,12 @@ export function Tabs({
 
   // 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
   const hasEnd = end !== undefined && end !== null && end !== false;
-  const bordered = clsx(styles.bordered, isCompact && styles.borderedCompact);
-  const bandColor = band === "subtle" && styles.bandSubtle;
+  const bordered = clsx(styles["bordered"], isCompact && styles["borderedCompact"]);
+  const bandColor = band === "subtle" && styles["bandSubtle"];
   const tabList = (
     <div
       aria-label={label}
-      className={clsx(styles.list, hasEnd ? styles.listWithEnd : [bordered, bandColor])}
+      className={clsx(styles["list"], hasEnd ? styles["listWithEnd"] : [bordered, bandColor])}
       data-testid={testId}
       role="tablist"
     >
@@ -103,22 +103,22 @@ export function Tabs({
         return (
           <div
             className={clsx(
-              styles.tab,
-              band === "subtle" && isSelected && styles.tabSelectedSubtle,
+              styles["tab"],
+              band === "subtle" && isSelected && styles["tabSelectedSubtle"],
             )}
             key={item.id}
           >
             {isSelected && (
               <span
                 aria-hidden="true"
-                className={clsx(styles.indicator, isCompact && styles.indicatorCompact)}
+                className={clsx(styles["indicator"], isCompact && styles["indicatorCompact"])}
               />
             )}
             <button
               aria-controls={`${baseId}-panel-${item.id}`}
               aria-keyshortcuts={item.closable ? "Delete" : undefined}
               aria-selected={isSelected}
-              className={clsx(styles.trigger, isCompact && styles.triggerCompact)}
+              className={clsx(styles["trigger"], isCompact && styles["triggerCompact"])}
               data-focus-ring={isCompact ? "inset" : "outer"}
               id={`${baseId}-tab-${item.id}`}
               onAuxClick={(event) => {
@@ -147,7 +147,7 @@ export function Tabs({
               <button
                 aria-hidden="true"
                 aria-label={`${item.label} を閉じる`}
-                className={clsx(styles.close, isCompact && styles.closeCompact)}
+                className={clsx(styles["close"], isCompact && styles["closeCompact"])}
                 data-focus-ring={isCompact ? "inset" : "outer"}
                 onClick={() => onClose?.(item.id)}
                 tabIndex={-1}
@@ -170,21 +170,21 @@ export function Tabs({
   );
 
   return (
-    <div className={clsx(styles.root, panel === "flush" && styles.rootFlush)}>
+    <div className={clsx(styles["root"], panel === "flush" && styles["rootFlush"])}>
       {!hasEnd ? (
         tabList
       ) : (
         // 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く
-        <div className={clsx(styles.bar, bordered, bandColor)}>
+        <div className={clsx(styles["bar"], bordered, bandColor)}>
           {tabList}
-          <div className={styles.end}>{end}</div>
+          <div className={styles["end"]}>{end}</div>
         </div>
       )}
       {/* パネルに key を付けない。どのタブにも同じ中身を渡す呼び出し側（apps/playground の BottomTabs）が、タブを替えても中身の状態を残せるようにするためである */}
       {selected && (
         <div
           aria-labelledby={`${baseId}-tab-${selected.id}`}
-          className={panel === "padded" ? styles.panelPadded : styles.panelFlush}
+          className={panel === "padded" ? styles["panelPadded"] : styles["panelFlush"]}
           data-focus-ring={panel === "padded" ? "outer" : undefined}
           id={`${baseId}-panel-${selected.id}`}
           role="tabpanel"

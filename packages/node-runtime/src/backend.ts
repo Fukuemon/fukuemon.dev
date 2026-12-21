@@ -11,7 +11,7 @@ type BackendBootOptions = Pick<BootOptions, "files"> & {
 };
 
 /** 実行環境が自分で起動するプロセス（internal）には、preload と接続先を渡さず、端末も付けない。 */
-export type SpawnOptions = { terminal?: TerminalSize; internal?: boolean };
+export type SpawnOptions = { terminal?: TerminalSize | undefined; internal?: boolean };
 
 /** other は、ファイルでもディレクトリでもないもの（シンボリックリンクなど）である。 */
 export type DirectoryItem = { name: string; kind: "file" | "directory" | "other" };
@@ -45,7 +45,7 @@ export type BackendInstance = {
     args: readonly string[],
     options?: SpawnOptions,
   ) => Promise<BackendProcess>;
-  spawnShell: (options?: { terminal?: TerminalSize }) => Promise<BackendProcess>;
+  spawnShell: (options?: { terminal?: TerminalSize | undefined }) => Promise<BackendProcess>;
   /** 待ち受けているポートの全体を、変わるたびに知らせる。 */
   ports: { subscribe: (onChange: (ports: readonly OpenPort[]) => void) => () => void };
   /** プレビューのページが `postMessage` で送ったメッセージを知らせる。待ち受けているポートの origin から届いたものだけを、そのポートと一緒に渡す。 */

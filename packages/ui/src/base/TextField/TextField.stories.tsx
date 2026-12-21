@@ -9,7 +9,7 @@ const meta = {
   args: { label: "リダイレクト先の URL", name: "redirect_uri" },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),

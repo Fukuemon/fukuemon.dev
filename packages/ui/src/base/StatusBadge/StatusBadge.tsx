@@ -14,18 +14,22 @@ export type StatusBadgeProps = {
 };
 
 const toneClassName: Record<StatusBadgeTone, string | undefined> = {
-  neutral: styles.neutral,
-  info: styles.info,
-  success: styles.success,
-  warning: styles.warning,
-  danger: styles.danger,
+  neutral: styles["neutral"],
+  info: styles["info"],
+  success: styles["success"],
+  warning: styles["warning"],
+  danger: styles["danger"],
 };
 
 /** 状態を文字と色で示す印。DADS のラベルを元にする。押せない。 */
 export function StatusBadge({ tone = "neutral", label, density = "default" }: StatusBadgeProps) {
   return (
     <span
-      className={clsx(styles.root, density === "compact" && styles.compact, toneClassName[tone])}
+      className={clsx(
+        styles["root"],
+        density === "compact" && styles["compact"],
+        toneClassName[tone],
+      )}
     >
       {label}
     </span>

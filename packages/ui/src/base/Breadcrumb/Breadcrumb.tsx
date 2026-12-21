@@ -21,19 +21,19 @@ export type BreadcrumbProps = {
 export function Breadcrumb({ items, testId }: BreadcrumbProps) {
   return (
     <nav aria-label="パンくずリスト" data-testid={testId}>
-      <ol className={styles.list}>
+      <ol className={styles["list"]}>
         {items.map((item, index) => {
           const isCurrent = index === items.length - 1;
           return (
-            <li className={styles.item} key={item.href}>
+            <li className={styles["item"]} key={item.href}>
               {isCurrent ? (
-                <span aria-current="page" className={styles.current} data-testid={item.testId}>
+                <span aria-current="page" className={styles["current"]} data-testid={item.testId}>
                   {item.label}
                 </span>
               ) : (
                 <>
                   <a
-                    className={styles.link}
+                    className={styles["link"]}
                     data-focus-ring="outer"
                     data-testid={item.testId}
                     href={item.href}
@@ -42,7 +42,7 @@ export function Breadcrumb({ items, testId }: BreadcrumbProps) {
                   </a>
                   <svg
                     aria-hidden="true"
-                    className={styles.separator}
+                    className={styles["separator"]}
                     height="16"
                     viewBox="0 0 16 16"
                     width="16"

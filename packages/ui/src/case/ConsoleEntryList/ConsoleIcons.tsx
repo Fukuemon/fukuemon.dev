@@ -4,11 +4,11 @@ import type { ConsoleLevel } from "./ConsoleEntryList";
 import styles from "./ConsoleEntryList.module.css";
 
 const ICON_CLASS_NAME: Record<ConsoleLevel, string | undefined> = {
-  debug: styles.iconDebug,
-  log: styles.iconLog,
-  info: styles.iconInfo,
-  warn: styles.iconWarn,
-  error: styles.iconError,
+  debug: styles["iconDebug"],
+  log: styles["iconLog"],
+  info: styles["iconInfo"],
+  warn: styles["iconWarn"],
+  error: styles["iconError"],
 };
 
 /** ログレベルの印。色を見分けられなくても区別できるように、形を変える。log は印を描かず、幅だけを空ける。 */
@@ -16,7 +16,7 @@ export function LevelIcon({ level }: { level: ConsoleLevel }) {
   return (
     <svg
       aria-hidden="true"
-      className={clsx(styles.icon, ICON_CLASS_NAME[level])}
+      className={clsx(styles["icon"], ICON_CLASS_NAME[level])}
       fill="none"
       height="14"
       stroke="currentColor"
@@ -53,7 +53,7 @@ export function CheckIcon({ isChecked }: { isChecked: boolean }) {
   return (
     <svg
       aria-hidden="true"
-      className={styles.icon}
+      className={styles["icon"]}
       fill="none"
       height="14"
       stroke="currentColor"

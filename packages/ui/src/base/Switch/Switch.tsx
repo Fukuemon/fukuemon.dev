@@ -48,13 +48,13 @@ export function Switch({
   const isChecked = checked ?? innerChecked;
 
   return (
-    <label className={styles.root}>
+    <label className={styles["root"]}>
       <button
         {...props}
         aria-checked={isChecked}
         aria-disabled={disabled || undefined}
         aria-labelledby={labelId}
-        className={styles.track}
+        className={styles["track"]}
         data-focus-ring="outer"
         onClick={(event) => {
           if (disabled) {
@@ -68,8 +68,8 @@ export function Switch({
         role="switch"
         type="button"
       >
-        <span aria-hidden className={styles.thumb}>
-          <svg className={styles.mark} height="14" viewBox="0 0 14 14" width="14">
+        <span aria-hidden className={styles["thumb"]}>
+          <svg className={styles["mark"]} height="14" viewBox="0 0 14 14" width="14">
             <path d="M3 7.5l2.8 2.8L11 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" />
           </svg>
         </span>
