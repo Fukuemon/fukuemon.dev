@@ -41,7 +41,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
   - packages/ui の ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/components-and-catalog.md)
 - `@electric-sql/pglite` は `@fukuemon/sql-runtime` がページの Web Worker で動かす。Go と Yaegi は `@fukuemon/go-runtime` の WASM ビルドに使い、`wasm_exec.js` は `mise.toml` の Go と一致させる。`@fukuemon/runtime-bridge` のゲスト向けバンドルには rolldown を使う。
   - packages/go-runtime の ADR: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../packages/go-runtime/adr/go-compiler-wasm.md)
-- CodeMirror 6 はプレイグラウンドのエディタ（色は `packages/ui` のテーマ変数）に、xterm.js は端末表示に使う。
+- CodeMirror 6 はプレイグラウンドのエディタ（色は `packages/ui` のセマンティックトークン）に、xterm.js は端末表示に使う。
 - Zensical は `apps/docs-site` のドキュメントサイトビルドに使い、Python と依存は uv が用意する。
   - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../apps/docs-site/adr/zensical-with-catalog.md)
 - Expressive Code（`astro-expressive-code`）はコードブロック描画に、Pele は mermaid 図のビルド時 SVG 変換（[apps/web の mermaid-with-pele](../apps/web/adr/mermaid-with-pele.md)）に使う。

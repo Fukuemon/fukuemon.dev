@@ -62,7 +62,7 @@ describe("PageLoading", () => {
     });
   });
 
-  it("印は、主の色の筆の線を animate-loading で動かす", () => {
+  it("印は、主の色の筆の線を loading の動きで動かす", () => {
     render(
       <>
         <Default />

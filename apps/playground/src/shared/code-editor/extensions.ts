@@ -31,7 +31,7 @@ import { createSearchPanel } from "./search-panel";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 
 /**
- * 色は packages/ui のテーマ変数を読み、ライトとダークをトークンの側で切り替える (packages/ui/adr/code-colors-from-tokens.md)。
+ * 色は packages/ui のセマンティックトークンを読み、ライトとダークをトークンの側で切り替える (packages/ui/adr/code-colors-from-tokens.md)。
  * 背景はペインの面（surface-pane）にし、ペインと同じ色にする（apps/playground/adr/flush-panes.md）。
  * アクティブ行はペインの面の上の hover の面（surface-pane-subtle）、選択の範囲は状態の薄い面（primary-surface）にする (packages/ui/DesignDoc.md のコードの色)。
  * 補完の一覧は、トークンの文書の「重なり」の組にする。CodeMirror の既定の色を残すと、ダークで読めない。

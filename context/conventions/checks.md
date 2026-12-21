@@ -72,6 +72,8 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 
 - knip の `ignoreBinaries`（`terraform`、`similarity-ts`、`go`、`uv`）: pnpm 外で入れるバイナリであるため。
 - knip の `ignoreDependencies`（textlint 規則群）: `.textlintrc.json` が名前で読み込み import されないため。
+- knip の `ignoreDependencies`（`@fontsource/*` の `biz-udgothic`、`noto-sans-mono`、`zen-old-mincho`）: フォントの CSS が読むため。
+  - `packages/ui/src/tokens/fonts.css` が CSS の `@import` で読み、knip が CSS をたどらないためである。
 - knip の `ignoreDependencies`（`stylelint-declaration-strict-value`）: `scripts/stylelint.config.mjs` が `plugins` に名前で渡すため。
 - knip の `ignore`: 次の 4 パスを外す。
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。

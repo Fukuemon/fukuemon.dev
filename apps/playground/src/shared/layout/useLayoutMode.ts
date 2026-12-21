@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
  */
 export type LayoutMode = "wide" | "narrow" | "short";
 
-// テーマ変数の md（48rem）と、custom variant の short（高さ 500px 未満）にそろえる
+// constraint: 幅の境は 48rem、高さの境は 500px 未満にそろえる
 const SHORT_QUERY = "(max-height: 499.98px)";
 const NARROW_QUERY = "(max-width: 47.98rem)";
 

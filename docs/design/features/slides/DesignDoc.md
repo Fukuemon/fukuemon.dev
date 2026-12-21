@@ -469,22 +469,15 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が、次の
 変数は、挿絵の濃さ（`--app-art-*`）と同じく、色でない値の例外として、トークンの JSON に置く。トークンの CSS（`app.gen.css`）は、この変数を含めて生成する。
 `src/tokens/effects.css` と `focus.css` の変数は、この表の変数を `var()` で参照する。値を 2 か所に書かないためである。
 
-| 名前                        | 値                             | 使う場面                                                |
-| --------------------------- | ------------------------------ | ------------------------------------------------------- |
-| `--app-focus-ring-width`    | `2px`                          | フォーカスの輪の太さ                                    |
-| `--app-focus-ring-offset`   | `2px`                          | フォーカスの輪と、要素の間                              |
-| `--app-radius-control`      | `4px`                          | 操作できる要素と、重なる面の角                          |
-| `--app-duration-feedback`   | `150ms`                        | 操作に応える動き（色、濃度）                            |
-| `--app-duration-rule-hover` | `240ms`                        | リンクの hover で、罫を左から 1 回引く動き              |
-| `--app-duration-stroke`     | `320ms`                        | 選んだタブと、ダイアログの上端で、筆の線を 1 回引く動き |
-| `--app-duration-ink-spread` | `360ms`                        | ボタンを離した後に、墨が広がる動き                      |
-| `--app-duration-ink-fade`   | `480ms`                        | ボタンを離した後に、墨が消える動き                      |
-| `--app-ease-stroke`         | `cubic-bezier(0.4, 0, 0.2, 1)` | 罫と筆の線を引く動きの緩急                              |
-| `--app-ease-out`            | `ease-out`                     | 濃度の変化と、墨のにじみの緩急                          |
+| 名前                      | 値    | 使う場面                   |
+| ------------------------- | ----- | -------------------------- |
+| `--app-focus-ring-width`  | `2px` | フォーカスの輪の太さ       |
+| `--app-focus-ring-offset` | `2px` | フォーカスの輪と、要素の間 |
 
+- 角の丸めは、今ある `--app-radius-control` を使う。
+- 動きの時間と緩急は、今ある `--app-motion-duration-*`（`transition`、`brush`、`stroke`、`ink-spread`、`ink-fade`）と `--app-motion-ease-*` を使う。変数は足さない。
 - フォーカスの輪の色は、今ある `--app-color-focus` を使う。色の変数は足さない。
 - フォーカスの輪の太さと色は、全てのコンポーネントのフォーカスの表示と同じ、墨の 2px の 1 重の輪である。
-- 時間の値は、`--app-motion-duration-…` が今持つ値と同じである。
 
 #### スライド用のセマンティックトークン
 

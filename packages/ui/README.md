@@ -1,7 +1,7 @@
 # @fukuemon/ui
 
 fukuemon.dev のデザインシステム。
-プリミティブトークン、セマンティックトークン、テーマ変数と、Base と Case の React のコンポーネントを持つ。
+プリミティブトークン、セマンティックトークンと、Base と Case の React のコンポーネントを持つ。
 Storybook をカタログにして、https://docs.fukuemon.dev/catalog/ で公開する。
 
 ## Running

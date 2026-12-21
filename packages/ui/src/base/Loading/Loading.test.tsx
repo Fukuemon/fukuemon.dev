@@ -15,7 +15,7 @@ describe("Loading", () => {
     expect(status.querySelector("[aria-hidden]")).not.toBeNull();
   });
 
-  it("印は、border の色の罫の上で、主の色の罫を animate-loading で動かす", () => {
+  it("印は、border の色の罫の上で、主の色の罫を loading の動きで動かす", () => {
     render(
       <>
         <Default />

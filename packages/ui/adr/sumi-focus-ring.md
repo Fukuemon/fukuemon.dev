@@ -2,7 +2,7 @@
 
 ## 決定
 
-- フォーカスの表示はセマンティックトークン `focus`（ライトは `sumi-900`、ダークは `sumi-25`）を用い、要素から 2px 離した 2px の 1 重の輪（`focus-ring`）にする。
+- フォーカスの表示はセマンティックトークン `focus`（ライトは `sumi-900`、ダークは `sumi-25`）を用い、要素から 2px 離した 2px の 1 重の輪（`data-focus-ring`）にする。
 - 墨の下罫だけで組む検索欄（`TextField` の `appearance="underline"`）だけは輪で囲まず、`primary` の緑の筆の線を左から 1 回引く。
 - フォーカスの色と各背景面（`surface`、`surface-subtle`、`surface-raised`、`primary-surface`、`code-surface` など）の組をコントラストチェックで検証する。
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * CSS Modules（*.module.css）が、デザインシステムの原則に反する書き方をしていないかを、stylelint で確認する。
- * 規則は stylelint.config.mjs にある。このスクリプトは、違反の出力の形と終了コードを check-raw-values.mts と check-utilities.mts に揃える。
+ * 規則は stylelint.config.mjs にある。このスクリプトは、違反の出力の形と終了コードを check-raw-values.mts に揃える。
  * stylelint と stylelint-declaration-strict-value を devDependencies に入れて使う。
  *
  * 使い方: node check-css-modules.mts [--doc <デザインシステムの DESIGN.md>] [ファイルかディレクトリかグロブ]...

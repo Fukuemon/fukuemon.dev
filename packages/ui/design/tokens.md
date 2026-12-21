@@ -63,9 +63,9 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
 セマンティックトークンがプリミティブトークンを参照しない例外は、次の 2 つ。
 
 - 挿絵の層の濃さ（`--app-art-*`）は、色ではなく不透明度の値を直に持つ。挿絵は `text` と `surface` の色だけで塗り、濃さをこの値で決めるためである。コントラストのチェックは読まない。
-- 見出しの明朝のウェイト（テーマ変数の `--font-weight-semibold`）は、600 を直に持つ。明朝は 600 の 1 つだけを読み込むためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
+- 見出しの明朝のウェイト（`--app-text-heading-weight`）は、600 を直に持つ。明朝は 600 の 1 つだけを読み込むためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
 
-ADR: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](../adr/tokens-of-fukuemon-dev.md)
+ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](../adr/tokens-of-fukuemon-dev.md)
 
 ## テーマ
 

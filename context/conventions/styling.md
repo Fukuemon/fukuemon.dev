@@ -119,7 +119,7 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
 例外（`Link`、コードを動かす画面のマウス操作など）とテスト方法は [packages/ui/DESIGN.md の「アクセシビリティ」](../../packages/ui/DESIGN.md#アクセシビリティ) にある。
 
 - 触る端末だけで寸法を変えるときは、`apps/web` と `apps/playground` では `@media (pointer: coarse)` で書く。
-- 押せる範囲を疑似要素で広げるユーティリティはサイト共通 CSS に持たず、`packages/ui` のコンポーネントが持つ。
+- 押せる範囲を疑似要素で広げる CSS はサイト共通 CSS に持たず、`packages/ui` のコンポーネントが持つ。
 
 ## DESIGN.md と check:raw-values の除外理由
 

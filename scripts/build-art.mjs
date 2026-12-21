@@ -3,6 +3,7 @@
 // 使い方: node scripts/build-art.mjs [--check]
 //   --check は書き出さず、書き出すはずの中身と今のファイルを比べる。CI で生成物のずれを見つけるのに使う
 // 終了コード: 0 は書き出した（--check では一致した）、1 は --check で食い違うかファイルがない
+// constraint: 色は --app-color-text と --app-color-surface だけで塗り、生の色の値を書かない。濃さは --app-art-* の不透明度で決める。青海波だけは段ごとの不透明度を数値で書く
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
