@@ -2,8 +2,8 @@
 # Docker の中で pruned.erofs と nm-pb.erofs を作り、build-unkernel-images.mts へ渡す入力を出力先に置く。
 #
 # 使い方: sh scripts/build-unkernel-erofs.sh <alpine.erofs> <教材のディレクトリ> <出力先> <Alpine のリリース>
-# 環境変数: IMAGE（既定 unkernel-erofs:latest）、VOLUME（既定 unkernel-rootfs）、PROBE_PATH（Vite の事前バンドルを起こす URL のパス）、KEEP（1 なら終了時にイメージとボリュームを残す）
-# 出力先に pruned.erofs、nm-pb.erofs、apk-installed、node_modules ができる。
+# 環境変数: IMAGE（既定 unkernel-erofs:latest）、VOLUME（既定 unkernel-rootfs-<PID>）、DOCKER_PLATFORM（既定 linux/arm64。unkernel のゲストは aarch64 固定）、PROBE_PATH（Vite の事前バンドルを起こす URL のパス）、KEEP（1 なら終了時にイメージとボリュームを残す）
+# 出力先に pruned.erofs、nm-pb.erofs、apk-installed、node_modules、package-lock.json ができる。package-lock.json と node_modules は焼いたときのもので、build-unkernel-images.mts へそのまま渡す。
 set -eu
 [ "$#" -eq 4 ] || { echo "使い方: sh scripts/build-unkernel-erofs.sh <alpine.erofs> <教材のディレクトリ> <出力先> <Alpine のリリース>" >&2; exit 2; }
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -13,7 +13,8 @@ mkdir -p "$3"
 OUT=$(cd "$3" && pwd)
 RELEASE=$4
 IMAGE=${IMAGE:-unkernel-erofs:latest}
-VOLUME=${VOLUME:-unkernel-rootfs}
+VOLUME=${VOLUME:-unkernel-rootfs-$$}
+PLATFORM=${DOCKER_PLATFORM:-linux/arm64}
 
 cleanup() {
   [ "${KEEP:-0}" = 1 ] && return 0
@@ -22,7 +23,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-docker build -q -f "$HERE/unkernel-erofs/Dockerfile" -t "$IMAGE" "$HERE/unkernel-erofs" >/dev/null
+docker build -q --platform "$PLATFORM" -f "$HERE/unkernel-erofs/Dockerfile" -t "$IMAGE" "$HERE/unkernel-erofs" >/dev/null
 docker volume create "$VOLUME" >/dev/null
-docker run --rm -e ALPINE_RELEASE="$RELEASE" -v "$HERE/unkernel-erofs:/s:ro" -v "$ALPINE:/in/alpine.erofs:ro" -v "$OUT:/out" -v "$VOLUME:/store" "$IMAGE" sh /s/build-pruned.sh
-docker run --rm -e PROBE_PATH="${PROBE_PATH:-/src/main.jsx}" -v "$HERE/unkernel-erofs:/s:ro" -v "$MATERIAL:/in/material:ro" -v "$OUT:/out" -v "$VOLUME:/store" "$IMAGE" sh /s/build-nm-pb.sh
+docker run --rm --platform "$PLATFORM" -e ALPINE_RELEASE="$RELEASE" -v "$HERE/unkernel-erofs:/s:ro" -v "$ALPINE:/in/alpine.erofs:ro" -v "$OUT:/out" -v "$VOLUME:/store" "$IMAGE" sh /s/build-pruned.sh
+docker run --rm --platform "$PLATFORM" -e PROBE_PATH="${PROBE_PATH:-/src/main.jsx}" -v "$HERE/unkernel-erofs:/s:ro" -v "$MATERIAL:/in/material:ro" -v "$OUT:/out" -v "$VOLUME:/store" "$IMAGE" sh /s/build-nm-pb.sh
