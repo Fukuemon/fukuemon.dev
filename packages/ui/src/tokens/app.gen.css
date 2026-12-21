@@ -114,6 +114,7 @@
   --app-radius-control: 4px;
   --app-radius-control-compact: 6px;
   --app-motion-duration-fade-in: 0.15s;
+  --app-motion-duration-transition: 0.15s;
   --app-motion-duration-stroke: 0.32s;
   --app-motion-duration-loading: 1.6s;
   --app-motion-duration-brush: 0.24s;
@@ -125,6 +126,7 @@
   --app-motion-duration-art-kasumi: 4s;
   --app-motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --app-motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
+  --app-motion-ease-out-strong: cubic-bezier(0, 0, 0.2, 1);
   --app-motion-ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
   --app-dark-art-far: 0.32;
   --app-dark-art-mid: 0.2;

@@ -32,9 +32,11 @@
   cursor: pointer;
 }
 
-.root:hover .input:not(:disabled, :checked) {
-  background-color: var(--app-color-surface-subtle);
-  box-shadow: inset 0 0 0 1px var(--app-color-text);
+@media (hover: hover) {
+  .root:hover .input:not(:disabled, :checked) {
+    background-color: var(--app-color-surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--app-color-text);
+  }
 }
 
 .input:checked {
@@ -42,8 +44,10 @@
   box-shadow: inset 0 0 0 1px var(--app-color-primary);
 }
 
-.root:hover .input:checked:not(:disabled) {
-  background-color: var(--app-color-primary-hover);
+@media (hover: hover) {
+  .root:hover .input:checked:not(:disabled) {
+    background-color: var(--app-color-primary-hover);
+  }
 }
 
 .input:disabled {

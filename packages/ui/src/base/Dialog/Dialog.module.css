@@ -60,8 +60,10 @@
   cursor: pointer;
 }
 
-.close:hover {
-  background-color: var(--app-color-surface-raised-subtle);
+@media (hover: hover) {
+  .close:hover {
+    background-color: var(--app-color-surface-raised-subtle);
+  }
 }
 
 .body {

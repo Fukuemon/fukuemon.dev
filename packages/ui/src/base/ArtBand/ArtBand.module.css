@@ -20,7 +20,7 @@
 
 .motion {
   transition-property: opacity;
-  transition-timing-function: var(--app-motion-ease-out);
+  transition-timing-function: var(--app-motion-ease-out-strong);
 }
 
 .kasumi {

@@ -10,8 +10,10 @@
   cursor: pointer;
 }
 
-.root:hover {
-  background-color: var(--app-color-surface-raised-subtle);
+@media (hover: hover) {
+  .root:hover {
+    background-color: var(--app-color-surface-raised-subtle);
+  }
 }
 
 @media (pointer: coarse) {

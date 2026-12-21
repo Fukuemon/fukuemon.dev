@@ -18,13 +18,15 @@
   list-style: none;
 }
 
-.summary:hover {
-  background-color: var(--app-color-surface-subtle);
+@media (hover: hover) {
+  .summary:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
 }
 
 .chevron {
   flex-shrink: 0;
-  transition: transform var(--app-motion-duration-fade-in) var(--app-motion-ease-standard);
+  transition: transform var(--app-motion-duration-transition) var(--app-motion-ease-standard);
 }
 
 .root[open] .chevron {
@@ -38,7 +40,7 @@
   line-height: var(--app-text-body-line-height);
 }
 
-.compact .summary {
+.compact > .summary {
   min-height: 1.5rem;
   gap: var(--app-space-xs);
   padding-block: var(--app-space-2xs);
@@ -48,18 +50,20 @@
   line-height: var(--app-text-label-compact-line-height);
 }
 
-.compact .summary:hover {
-  background-color: var(--app-color-surface-pane-subtle);
+@media (hover: hover) {
+  .compact > .summary:hover {
+    background-color: var(--app-color-surface-pane-subtle);
+  }
 }
 
-.compact .body {
+.compact > .body {
   padding: var(--app-space-xs) var(--app-space-xs) var(--app-space-sm) var(--app-space-xl);
   font-size: var(--app-text-body-compact-size);
   line-height: var(--app-text-body-compact-line-height);
 }
 
 @media (pointer: coarse) {
-  .compact .summary {
+  .compact > .summary {
     min-height: 2.75rem;
   }
 }

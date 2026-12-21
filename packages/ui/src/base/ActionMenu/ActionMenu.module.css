@@ -13,8 +13,10 @@
   border-radius: var(--app-radius-control);
 }
 
-.trigger:hover {
-  background-color: var(--app-color-surface-subtle);
+@media (hover: hover) {
+  .trigger:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
 }
 
 .triggerText {
@@ -40,8 +42,10 @@
   border-radius: var(--app-radius-control-compact);
 }
 
-.triggerCompact:hover {
-  background-color: var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle));
+@media (hover: hover) {
+  .triggerCompact:hover {
+    background-color: var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle));
+  }
 }
 
 .triggerCompact.triggerText {
@@ -120,8 +124,10 @@
   text-align: left;
 }
 
-.item:hover {
-  background-color: var(--app-color-surface-raised-subtle);
+@media (hover: hover) {
+  .item:hover {
+    background-color: var(--app-color-surface-raised-subtle);
+  }
 }
 
 .itemChecks {

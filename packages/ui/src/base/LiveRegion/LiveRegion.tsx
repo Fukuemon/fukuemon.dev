@@ -1,4 +1,3 @@
-import { clsx } from "clsx";
 import type { ReactElement } from "react";
 
 import styles from "./LiveRegion.module.css";
@@ -29,7 +28,7 @@ export function LiveRegion({ announcement }: LiveRegionProps): ReactElement {
       <span key={announcement.id}>{announcement.text}</span>
     ) : null;
   return (
-    <div className={clsx("sr-only", styles.root)}>
+    <div className={styles.root}>
       <div aria-atomic="true" role="alert">
         {textOf("alert")}
       </div>

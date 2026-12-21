@@ -30,7 +30,6 @@ const TARGETS = [
   "apps/web/src/**/*.module.css",
   "apps/playground/src/**/*.module.css",
 ];
-const ALLOW_EMPTY_TARGETS = false;
 /** デザインシステムの文書の原則の ID。stylelint.config.mjs の message の先頭の語と、SPACING_RULE を通して決まる ID に合わせる */
 const RULE_IDS = [
   "SPACING-SCALE",
@@ -68,7 +67,7 @@ async function main(): Promise<void> {
     const options = {
       files: paths.length ? paths : TARGETS,
       configFile: CONFIG_FILE,
-      allowEmptyInput: paths.length === 0 && ALLOW_EMPTY_TARGETS,
+      allowEmptyInput: false,
     };
     result = await stylelint.lint({ ...options, reportDescriptionlessDisables: true });
     unfiltered = await stylelint.lint({ ...options, ignoreDisables: true });
@@ -83,13 +82,6 @@ async function main(): Promise<void> {
   if (optionErrors.length) {
     console.error(optionErrors.join("\n"));
     console.error("stylelint.config.mjs の規則の option が正しくない。規則は動いていない");
-    return process.exit(EXIT_ERROR);
-  }
-
-  if (paths.length === 0 && ALLOW_EMPTY_TARGETS && result.results.length > 0) {
-    console.error(
-      `ALLOW_EMPTY_TARGETS が true のまま ${result.results.length} 個の *.module.css がある。scripts/check-css-modules.mts の ALLOW_EMPTY_TARGETS を false に戻す`,
-    );
     return process.exit(EXIT_ERROR);
   }
 

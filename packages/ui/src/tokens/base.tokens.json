@@ -262,7 +262,13 @@
           "$value": 400
         },
         "600": {
-          "$value": 600
+          "$value": 600,
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（docs/adr/system-font-for-body.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
         },
         "700": {
           "$value": 700

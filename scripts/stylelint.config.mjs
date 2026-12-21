@@ -4,7 +4,7 @@
  * 余白と文字の大きさは 1 つの規則（strict-value）で見るので、check-css-modules.mts がプロパティで SPACING-SCALE と TEXT-MIN-SIZE に分ける。
  * 色の値とプリミティブトークンの名前（COLOR-TOKEN）は、check-raw-values.mts が見るので、ここには書かない。
  * 動きを減らす設定（MOTION-REDUCE）は、合う規則がないので見ない。共有の CSS の止め方をレビューで読む。
- * 焦点の規則（FOCUS-ONE、FOCUS-VISIBLE）は、共有の CSS（base.css）に焦点の表示を 1 か所だけ書く構成を前提にする。
+ * 焦点の規則（FOCUS-ONE、FOCUS-VISIBLE）は、共有の CSS（base.css と tokens/focus.css）に焦点の表示を 1 か所だけ書く構成を前提にする。
  * 共有の CSS は *.module.css ではないので、check-css-modules.mts の対象に入らない。
  */
 

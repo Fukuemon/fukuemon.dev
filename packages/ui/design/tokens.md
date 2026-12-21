@@ -161,7 +161,7 @@ fukuemon.dev はダークを持つ。
   - `shadow-raised` は、重なる面だけに付ける。ボタンと入力欄には付けない。
 - 動きの時間と緩急は、表のユーティリティだけで書く。テーマ変数で止められない時間の値（`duration-[…]` の任意値）を書かない（`MOTION-TOKEN`）。
 - 動きを付ける操作、長さ、付けない所は、[Design Doc の「動き」](../DesignDoc.md#動き) にある。フォーカスの表示、入力した文字、誤りの文には、動きを付けない。
-- 筆の線の形は、テーマ変数のファイルの `--fd-mask-brush`（`:root` に置く SVG）にあり、`stroke-brush` と `brush-hover` だけが読む。
+- 筆の線の形の SVG は、`src/tokens/effects.css` の `--app-mask-brush` の 1 か所にある。テーマ変数のファイルの `--fd-mask-brush` はそれを参照し、`stroke-brush` と `brush-hover` だけが読む。
 - 動きを減らす設定での止め方は、テーマ変数のファイル（`src/tokens/theme.css`）の末尾の 1 か所にある（`MOTION-REDUCE`）。罫と筆の線を引く動きは、止めると全長の線が最初から出る。`Button` の読み込み中の印は、濃い 3 つの点で止まる。`scroll-fade-end` の右端の薄い色は、途中の濃さを出さず、右端まで送ったときに一度に消える。
 
 ADR: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](../adr/radius-shadow-and-stitch.md)

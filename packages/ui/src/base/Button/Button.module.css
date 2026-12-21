@@ -66,8 +66,10 @@
   color: var(--app-color-text-inverse);
 }
 
-.primary:not([aria-disabled], [aria-busy]):hover {
-  background-color: var(--app-color-primary-hover);
+@media (hover: hover) {
+  .primary:not([aria-disabled], [aria-busy]):hover {
+    background-color: var(--app-color-primary-hover);
+  }
 }
 
 .danger {
@@ -75,8 +77,10 @@
   color: var(--app-color-text-inverse);
 }
 
-.danger:not([aria-disabled], [aria-busy]):hover {
-  background-color: var(--app-color-danger-hover);
+@media (hover: hover) {
+  .danger:not([aria-disabled], [aria-busy]):hover {
+    background-color: var(--app-color-danger-hover);
+  }
 }
 
 .secondary {

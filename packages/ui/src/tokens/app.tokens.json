@@ -411,6 +411,9 @@
         "fade-in": {
           "$value": "150ms"
         },
+        "transition": {
+          "$value": "150ms"
+        },
         "stroke": {
           "$value": "320ms"
         },
@@ -446,6 +449,9 @@
         },
         "out": {
           "$value": [0, 0, 0.58, 1]
+        },
+        "out-strong": {
+          "$value": [0, 0, 0.2, 1]
         },
         "in-out": {
           "$value": [0.42, 0, 0.58, 1]

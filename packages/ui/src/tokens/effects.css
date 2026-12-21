@@ -1,5 +1,5 @@
 /*
- * *.module.css とユーティリティが共有する @keyframes と、筆の線のマスク。@keyframes の名前は fd- で始め、CSS Modules からは :global() で参照する。
+ * *.module.css とユーティリティが共有する @keyframes と、筆の線のマスク。@keyframes の名前は fd- で始め、CSS Modules からは --app-motion-animation-… の変数で参照する。
  * *.module.css に @keyframes を書くと名前が書き換わり、check-css-modules.mts の MOTION-TOKEN も止めるので、ここに置く。
  * theme.css（Tailwind CSS で書く画面）と base.css（*.module.css で書く画面）が読む。
  */

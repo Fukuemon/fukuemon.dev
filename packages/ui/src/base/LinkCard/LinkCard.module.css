@@ -13,12 +13,14 @@
   font-size: var(--app-text-body-size);
   line-height: var(--app-text-body-line-height);
   transition-property: color, background-color, border-color;
-  transition-duration: var(--app-motion-duration-fade-in);
+  transition-duration: var(--app-motion-duration-transition);
   transition-timing-function: var(--app-motion-ease-standard);
 }
 
-.root:hover {
-  background-color: var(--app-color-surface-subtle);
+@media (hover: hover) {
+  .root:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
 }
 
 .title {
@@ -65,9 +67,11 @@
     border: 1px solid CanvasText !important;
   }
 
-  .root:hover .titleText {
-    text-decoration-line: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: var(--app-space-xs);
+  @media (hover: hover) {
+    .root:hover .titleText {
+      text-decoration-line: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: var(--app-space-xs);
+    }
   }
 }

@@ -8,8 +8,10 @@
   cursor: pointer;
 }
 
-.root:hover {
-  background-color: var(--app-color-surface-subtle);
+@media (hover: hover) {
+  .root:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
 }
 
 .compact {
@@ -19,8 +21,10 @@
   border-radius: var(--app-radius-control-compact);
 }
 
-.compact:hover {
-  background-color: var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle));
+@media (hover: hover) {
+  .compact:hover {
+    background-color: var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle));
+  }
 }
 
 @media (pointer: coarse) {
