@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 
+import styles from "./PageLoading.module.css";
+
 export type PageLoadingProps = {
   /** 待っていることを表す文。印が止まっていても伝わるよう、必ず渡して画面に出す。 */
   label: string;
@@ -41,13 +43,10 @@ export function PageLoading({ label }: PageLoadingProps) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-surface-pane" ref={ref}>
-      <output className="flex flex-col items-center gap-2 text-body-compact text-text">
+    <div className={styles.root} ref={ref}>
+      <output className={styles.status}>
         {label}
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-28 animate-loading bg-primary stroke-brush forced-fill-on"
-        />
+        <span aria-hidden="true" className={styles.mark} />
       </output>
     </div>
   );

@@ -49,7 +49,7 @@ describe("StatusBadge", () => {
     document.documentElement.dataset.theme = "dark";
     try {
       const { badge, background, pane, paneSubtle } = renderNeutralOnPane("compact");
-      expect(badge).toHaveClass("bg-surface-pane-subtle");
+      expect(getComputedStyle(badge).backgroundColor).toBe(paneSubtle);
       expect({
         isToken: background === paneSubtle,
         differsFromPane: background !== pane,
@@ -71,8 +71,8 @@ describe("StatusBadge", () => {
     ({ theme, density, surfaceClass }) => {
       document.documentElement.dataset.theme = theme;
       try {
-        const { badge, background, subtle } = renderNeutralOnPane(density);
-        expect(badge).toHaveClass(surfaceClass);
+        const { background, paneSubtle, subtle } = renderNeutralOnPane(density);
+        expect(background).toBe(surfaceClass === "bg-surface-pane-subtle" ? paneSubtle : subtle);
         expect(background).toBe(subtle);
       } finally {
         delete document.documentElement.dataset.theme;

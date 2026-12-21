@@ -1,0 +1,42 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-md);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.compact {
+  gap: var(--app-space-sm);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.mark {
+  position: relative;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 0.125rem;
+  overflow: hidden;
+  background-color: var(--app-color-border);
+}
+
+.mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--app-color-primary);
+  animation: var(--app-motion-animation-loading);
+}
+
+/* ハイコントラストでは背景の色が消えるので、システムの色で罫を引く。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .mark {
+    background-color: CanvasText !important;
+  }
+
+  .mark::after {
+    background-color: var(--app-forced-on) !important;
+  }
+}

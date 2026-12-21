@@ -1,0 +1,6 @@
+.note {
+  padding: var(--app-space-lg);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}

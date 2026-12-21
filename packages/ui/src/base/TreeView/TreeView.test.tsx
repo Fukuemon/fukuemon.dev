@@ -14,6 +14,18 @@ const EDGE_ITEMS = [{ id: "a", label: "a", children: [{ id: "a/b", label: "b" }]
 
 const item = (name: string) => screen.getByRole("treeitem", { name });
 
+const surfaceOf = (className: string) => {
+  const probe = document.createElement("div");
+  probe.className = className;
+  document.body.append(probe);
+  const color = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return color;
+};
+const isFilled = (element: HTMLElement) =>
+  getComputedStyle(element).backgroundColor === surfaceOf("bg-primary-surface");
+const outlineOf = (element: HTMLElement) => getComputedStyle(element).outlineStyle;
+
 describe("TreeView", () => {
   it("閉じた枝の子の children は、開くまで読まない", async () => {
     const reads: string[] = [];
@@ -155,7 +167,10 @@ describe("TreeView", () => {
 
   it("content を渡すと、label の代わりに content を描き、タイプアヘッドは label で探す", async () => {
     render(<WithContent />);
-    expect(item("user: {id: 42}").querySelector(".font-bold")).toHaveTextContent("user:");
+    const bold = Array.from(item("user: {id: 42}").querySelectorAll("span")).find(
+      (span) => getComputedStyle(span).fontWeight === "700",
+    );
+    expect(bold).toHaveTextContent("user:");
     await userEvent.tab();
     await userEvent.keyboard("n");
     expect(item("名前の項目")).toHaveFocus();
@@ -213,7 +228,7 @@ describe("TreeView", () => {
       ]);
     });
 
-    it("ドラッグの間は、落とす先の枝の行を primary-surface で塗り、根へ落とすときは木の全体に内側の輪を引く", () => {
+    it("ドラッグの間は、落とす先の枝の行を primary-surface で塗り、根へ落とすときは木の全体に内側の輪を引く", async () => {
       render(
         <TreeView
           defaultExpandedIds={["src"]}
@@ -225,13 +240,13 @@ describe("TreeView", () => {
       const transfer = new DataTransfer();
       fireDrag("dragstart", item("README.md"), transfer);
       fireDrag("dragover", item("index.ts"), transfer);
-      expect(item("src")).toHaveClass("bg-primary-surface");
-      expect(screen.getByRole("tree")).not.toHaveClass("focus-ring-inset");
+      await expect.poll(() => isFilled(item("src"))).toBe(true);
+      expect(outlineOf(screen.getByRole("tree"))).toBe("none");
       fireDrag("dragover", screen.getByRole("tree"), transfer);
-      expect(item("src")).not.toHaveClass("bg-primary-surface");
-      expect(screen.getByRole("tree")).toHaveClass("focus-ring-inset");
+      await expect.poll(() => isFilled(item("src"))).toBe(false);
+      expect(outlineOf(screen.getByRole("tree"))).toBe("solid");
       fireDrag("dragend", item("README.md"), transfer);
-      expect(screen.getByRole("tree")).not.toHaveClass("focus-ring-inset");
+      expect(outlineOf(screen.getByRole("tree"))).toBe("none");
     });
 
     it("閉じた枝の上で 500 ms 止まると、その枝を開く", async () => {
@@ -264,7 +279,7 @@ describe("TreeView", () => {
       const transfer = new DataTransfer();
       transfer.items.add(new File(["x"], "x.txt"));
       fireDrag("dragover", item("src"), transfer);
-      expect(item("src")).not.toHaveClass("bg-primary-surface");
+      expect(isFilled(item("src"))).toBe(false);
       fireDrag("drop", item("src"), transfer);
       expect(onDropItem).not.toHaveBeenCalled();
     });

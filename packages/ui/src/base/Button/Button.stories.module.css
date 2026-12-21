@@ -1,0 +1,7 @@
+.pane {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding: var(--app-space-lg);
+  background-color: var(--app-color-surface-pane);
+}

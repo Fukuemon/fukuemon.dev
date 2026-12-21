@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { type ComponentPropsWithRef, type ReactNode, useId } from "react";
 
+import styles from "./TextField.module.css";
+
 export type TextFieldProps = Omit<ComponentPropsWithRef<"input">, "id" | "className" | "style"> & {
   /** 欄の見出し。`<label>` で欄に結ぶ。 */
   label: string;
@@ -47,68 +49,43 @@ export function TextField({
   const describedBy = [descriptionId, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={clsx("flex flex-col", "gap-2")}>
+    <div className={clsx(styles.root, isCompact && styles.compact)}>
       <label
         className={clsx(
-          isCompact ? "text-label-compact" : "text-label",
-          "text-text",
-          isLabelHidden && "sr-only",
+          styles.label,
+          isCompact && styles.labelCompact,
+          isLabelHidden && styles.labelHidden,
         )}
         htmlFor={id}
       >
         {label}
-        {required && (
-          <span className={clsx("ml-2 text-danger", isCompact ? "text-compact" : "text-caption")}>
-            必須
-          </span>
-        )}
+        {required && <span className={styles.required}>必須</span>}
       </label>
       {description !== undefined && (
-        <p
-          className={clsx(isCompact ? "text-compact" : "text-caption", "text-text-secondary")}
-          id={descriptionId}
-        >
+        <p className={styles.description} id={descriptionId}>
           {description}
         </p>
       )}
       {appearance === "boxed" ? (
-        // 押せる範囲を見た目の外へ広げるため、欄は 44px で透明にし、40px の面と下罫を後ろに重ねて描く。
-        // input は疑似要素を持てないので、面は兄弟の要素にし、欄の状態を peer で受ける
-        <div className={clsx("relative isolate", !isCompact && "-my-0.5")}>
+        <div className={styles.field}>
           <input
             {...props}
             aria-describedby={describedBy}
             aria-invalid={error === undefined ? undefined : true}
-            className={clsx(
-              "peer relative z-10 w-full bg-transparent text-text outline-none disabled:text-text-disabled",
-              isCompact
-                ? "h-7 px-2 text-body-compact pointer-coarse:h-11"
-                : "h-11 px-3 text-body-dense",
-            )}
+            className={styles.input}
             id={id}
             required={required}
           />
           <span
             aria-hidden
-            className={clsx(
-              "absolute inset-x-0 border-b border-border-field",
-              isCompact
-                ? "inset-y-0 rounded-control-compact bg-surface-pane-subtle"
-                : "inset-y-0.5 rounded-control bg-surface-subtle stitch",
-              "peer-focus-visible:focus-ring peer-aria-invalid:border-b-2 peer-aria-invalid:border-danger",
-              // bg-none は、押せない欄の stitch の破線を消す
-              "peer-disabled:border-border peer-disabled:bg-surface-disabled peer-disabled:bg-none",
-              "peer-disabled:peer-aria-invalid:border-b peer-disabled:peer-aria-invalid:border-border",
-            )}
+            className={clsx(styles.face, !isCompact && styles.stitched)}
+            data-focus-ring="peer"
           />
         </div>
       ) : (
-        <div className="group relative flex items-center gap-2">
+        <div className={styles.underline}>
           {leading !== undefined && (
-            <span
-              aria-hidden
-              className="flex shrink-0 pl-1 text-text-secondary group-focus-within:text-primary"
-            >
+            <span aria-hidden className={styles.leading}>
               {leading}
             </span>
           )}
@@ -116,32 +93,16 @@ export function TextField({
             {...props}
             aria-describedby={describedBy}
             aria-invalid={error === undefined ? undefined : true}
-            className={clsx(
-              "peer h-12 min-w-0 flex-1 bg-surface px-1 text-body-dense text-text outline-none",
-              "placeholder:font-heading placeholder:font-semibold placeholder:text-text-secondary",
-              "disabled:bg-surface-disabled disabled:text-text-disabled",
-            )}
+            className={styles.underlineInput}
             id={id}
             required={required}
           />
-          <span
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-px bg-text forced-fill group-hover:h-0.5 peer-aria-invalid:h-0.5 peer-aria-invalid:bg-danger"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none invisible absolute inset-x-0 bottom-0 h-1 bg-primary forced-fill-on stroke-brush peer-focus:visible peer-focus:animate-stroke"
-          />
+          <span aria-hidden className={styles.rule} />
+          <span aria-hidden className={styles.focusLine} />
         </div>
       )}
       {error !== undefined && (
-        <p
-          className={clsx(
-            "flex items-center gap-1 text-danger",
-            isCompact ? "text-compact" : "text-caption",
-          )}
-          id={errorId}
-        >
+        <p className={styles.error} id={errorId}>
           <svg aria-hidden="true" height="16" viewBox="0 0 16 16" width="16">
             <circle cx="8" cy="8" fill="none" r="7" stroke="currentColor" strokeWidth="1.5" />
             <path d="M8 4v5M8 11v1" stroke="currentColor" strokeWidth="1.5" />

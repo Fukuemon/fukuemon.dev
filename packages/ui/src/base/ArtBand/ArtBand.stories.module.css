@@ -1,0 +1,23 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  padding: var(--app-space-lg);
+  background-color: var(--app-color-surface);
+}
+
+.title {
+  color: var(--app-color-text);
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-lg-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-lg-line-height);
+}
+
+.items {
+  padding-left: var(--app-space-xl);
+  list-style: disc;
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}

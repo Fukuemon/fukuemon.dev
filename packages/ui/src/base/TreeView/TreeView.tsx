@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "rea
 import { EditorRow, TreeRow } from "./TreeRow";
 import { ancestorsOf, branchesToOpen, flatten } from "./treeNodes";
 import { useTreeDrag } from "./useTreeDrag";
+import styles from "./TreeView.module.css";
 import { useTreeKeyboard } from "./useTreeKeyboard";
 
 /** 木の 1 つの項目。children を持つ項目は枝で、開閉できる。 */
@@ -349,11 +350,10 @@ export function TreeView({
     <ul
       aria-label={label}
       className={clsx(
-        "flex flex-col text-text",
-        isBodyCompact ? "text-body-compact" : isCompact ? "text-compact" : "text-body-dense",
-        // 根へ落とせるよう、木の下の空いた所まで広げる
-        onDropItem && "flex-1",
-        dropTarget !== undefined && dropTarget.id === undefined && "focus-ring-inset",
+        styles.tree,
+        isBodyCompact ? styles.treeBodyCompact : isCompact && styles.treeCompact,
+        onDropItem && styles.treeGrow,
+        dropTarget !== undefined && dropTarget.id === undefined && styles.treeDropRoot,
       )}
       onDragLeave={onDropItem && dragLeave}
       onDragOver={onDropItem && ((event) => dragOver(event, { id: undefined }))}

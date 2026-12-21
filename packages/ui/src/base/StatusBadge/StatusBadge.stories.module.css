@@ -1,0 +1,4 @@
+.pane {
+  padding: var(--app-space-lg);
+  background-color: var(--app-color-surface-pane);
+}

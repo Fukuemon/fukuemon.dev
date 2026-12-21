@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { LinkCard } from "./LinkCard";
+import styles from "./LinkCard.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/LinkCard",
@@ -12,7 +13,7 @@ const meta = {
     technologies: ["React", "Vite"],
   },
   render: (args) => (
-    <ul className="grid w-full max-w-page grid-cols-1 gap-4 md:grid-cols-2">
+    <ul className={styles.list}>
       <li>
         <LinkCard {...args} />
       </li>
@@ -29,7 +30,7 @@ export const Hover: Story = { parameters: { pseudo: { hover: true } } };
 export const Focus: Story = { parameters: { pseudo: { focusVisible: true } } };
 export const Grid: Story = {
   render: (args) => (
-    <ul className="grid w-full max-w-page grid-cols-1 gap-4 md:grid-cols-2">
+    <ul className={styles.list}>
       <li>
         <LinkCard {...args} />
       </li>

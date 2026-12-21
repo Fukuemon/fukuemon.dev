@@ -25,7 +25,7 @@ describe("Tabs", () => {
     render(<Flush />);
     const panel = screen.getByRole("tabpanel");
     expect(panel).not.toHaveAttribute("tabindex");
-    expect(panel).not.toHaveClass("p-4");
+    expect(getComputedStyle(panel).paddingTop).toBe("0px");
     await userEvent.click(screen.getByRole("tab", { name: "index.ts" }));
     await userEvent.tab();
     expect(screen.getByRole("textbox", { name: "index.ts の中身" })).toHaveFocus();

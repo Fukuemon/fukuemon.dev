@@ -10,6 +10,15 @@ const { Default, Empty, Loading, Error } = composeStories(stories);
 
 const rows = () => screen.getAllByRole("button");
 
+const borderColorOf = (className: string) => {
+  const probe = document.createElement("span");
+  probe.className = `border ${className}`;
+  document.body.append(probe);
+  const color = getComputedStyle(probe).borderTopColor;
+  probe.remove();
+  return color;
+};
+
 describe("HttpExchangeList", () => {
   it("2xx、3xx、4xx、5xx と届かなかった行に、状態コードの文字と状態の色を出す", () => {
     render(<Default />);
@@ -23,7 +32,7 @@ describe("HttpExchangeList", () => {
     rows().forEach((row, index) => {
       const [label, className] = expected[index] ?? [];
       const badge = within(row).getByText(label ?? "");
-      expect(badge).toHaveClass(className ?? "");
+      expect(getComputedStyle(badge).borderTopColor).toBe(borderColorOf(className ?? ""));
     });
   });
 
@@ -59,7 +68,9 @@ describe("HttpExchangeList", () => {
         onSelect={() => {}}
       />,
     );
-    expect(screen.getByText("101")).toHaveClass("border-border");
+    expect(getComputedStyle(screen.getByText("101")).borderTopColor).toBe(
+      borderColorOf("border-border"),
+    );
     expect(screen.getByText("worker")).toHaveClass("text-categorical-1");
   });
 

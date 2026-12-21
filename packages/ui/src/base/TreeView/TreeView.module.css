@@ -1,0 +1,129 @@
+.tree {
+  display: flex;
+  flex-direction: column;
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.treeCompact {
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.treeBodyCompact {
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+/* 根へ落とせるよう、木の下の空いた所まで広げる */
+.treeGrow {
+  flex: 1;
+}
+
+/* 根へ落とすときに、木の全体の内側へ引く輪。フォーカスの輪ではなく、落とす先の印である */
+.treeDropRoot {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: -2px;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-space-xs);
+  min-height: 2.75rem;
+  padding-block: var(--app-space-md);
+  padding-right: var(--app-space-sm);
+  border-radius: var(--app-radius-control);
+  transition:
+    background-color var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+    color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+.rowCompact {
+  min-height: 1.5rem;
+  padding-block: var(--app-space-xs);
+  border-radius: var(--app-radius-control-compact);
+}
+
+.rowBodyCompact {
+  padding-block: var(--app-space-2xs);
+  border-left: 2px solid transparent;
+}
+
+@media (pointer: coarse) {
+  .rowCompact {
+    min-height: 2.75rem;
+    padding-block: var(--app-space-md);
+  }
+}
+
+.rowClickable {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .rowClickable:not([aria-selected="true"], .rowDropTarget):hover {
+    background-color: var(--app-color-surface-subtle);
+  }
+
+  .rowCompact.rowClickable:not([aria-selected="true"], .rowDropTarget):hover {
+    background-color: var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle));
+  }
+}
+
+.row[aria-selected="true"],
+.rowDropTarget {
+  background-color: var(--app-color-primary-surface);
+}
+
+.row[aria-selected="true"] {
+  font-weight: var(--app-text-label-weight);
+}
+
+.rowBodyCompact[aria-selected="true"] {
+  border-color: var(--app-color-primary);
+  font-weight: var(--app-text-body-weight);
+}
+
+.mark {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 1.25rem;
+}
+
+.markCompact {
+  height: 1rem;
+}
+
+.chevron {
+  transition: rotate var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+.chevronOpen {
+  rotate: 90deg;
+}
+
+.chevronHidden {
+  visibility: hidden;
+}
+
+.editorSlot {
+  min-width: 0;
+  flex: 1;
+}
+
+/* 文字を持つ行の選択は、文字を CanvasText のまま、塗りと枠だけを選択の色にする。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .rowBodyCompact {
+    border-left-color: Canvas !important;
+  }
+
+  .row[aria-selected="true"],
+  .rowDropTarget {
+    border-color: var(--app-forced-on) !important;
+    background-color: var(--app-forced-on) !important;
+    color: CanvasText !important;
+  }
+}
