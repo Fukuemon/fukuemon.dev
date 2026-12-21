@@ -1,0 +1,103 @@
+.sample {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-xl);
+  padding: var(--app-space-xl);
+  border: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+}
+
+.sampleTight {
+  gap: var(--app-space-md);
+}
+
+.sampleSubtle {
+  background-color: var(--app-color-surface-subtle);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-xs);
+}
+
+.rowCenter {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-lg);
+}
+
+.note {
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-dense-size);
+  line-height: var(--app-text-code-dense-line-height);
+}
+
+.label {
+  width: 12rem;
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-dense-size);
+  line-height: var(--app-text-code-dense-line-height);
+}
+
+.bar {
+  height: 1rem;
+  background-color: var(--app-color-primary);
+}
+
+.ruleStrong {
+  width: 16rem;
+  height: 0;
+  border-top: 2px solid var(--app-color-text);
+}
+
+.rule {
+  width: 16rem;
+  height: 0;
+  border-top: 1px solid var(--app-color-border);
+}
+
+.raised {
+  width: 4rem;
+  height: 4rem;
+  border: 1px solid var(--app-color-border-field);
+  background-color: var(--app-color-surface-raised);
+}
+
+.bandItem {
+  display: flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--app-space-md);
+  font-size: var(--app-text-label-size);
+  line-height: var(--app-text-label-line-height);
+  font-weight: var(--app-text-label-weight);
+}
+
+.focusButton {
+  width: fit-content;
+  padding-block: var(--app-space-md);
+  padding-inline: var(--app-space-lg);
+  background-color: var(--app-color-primary);
+  color: var(--app-color-text-inverse);
+  font-size: var(--app-text-label-size);
+  line-height: var(--app-text-label-line-height);
+  font-weight: var(--app-text-label-weight);
+}
+
+.scroller {
+  width: 16rem;
+  overflow-x: auto;
+}
+
+.scrollerText {
+  width: 32rem;
+  padding-block: var(--app-space-sm);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+  white-space: nowrap;
+}

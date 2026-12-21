@@ -1,0 +1,138 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2xl);
+  padding: var(--app-space-xl);
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-md);
+}
+
+.title {
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-md-size);
+  line-height: var(--app-text-heading-md-line-height);
+  font-weight: var(--app-text-heading-weight);
+}
+
+.name {
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-dense-size);
+  line-height: var(--app-text-code-dense-line-height);
+}
+
+.colorSwitch {
+  width: fit-content;
+  padding-block: var(--app-space-sm);
+  padding-inline: var(--app-space-lg);
+  border: 1px solid var(--app-color-border);
+  font-size: var(--app-text-label-size);
+  line-height: var(--app-text-label-line-height);
+  font-weight: var(--app-text-label-weight);
+  transition: background-color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+@media (hover: hover) {
+  .colorSwitch:hover {
+    background-color: var(--app-color-primary-surface);
+  }
+}
+
+.stroke {
+  display: block;
+  width: 16rem;
+  height: 0.25rem;
+  background-color: var(--app-color-primary);
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  animation: var(--app-motion-animation-stroke);
+}
+
+.link {
+  width: fit-content;
+}
+
+/* 折り返すリンクの文字の hover で、2px の罫を左から引く */
+.linkRule {
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
+  transition: background-size var(--app-motion-duration-brush) var(--app-motion-ease-standard);
+}
+
+.link:hover .linkRule {
+  background-size: 100% 2px;
+}
+
+/* 箱のリンクの hover で、箱の下端に筆の線を左から引く */
+.brush {
+  position: relative;
+  width: fit-content;
+  padding-bottom: var(--app-space-xs);
+}
+
+.brush::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 4px;
+  background: currentColor;
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--app-motion-duration-brush) var(--app-motion-ease-standard);
+  pointer-events: none;
+}
+
+.brush:hover::after {
+  clip-path: inset(0);
+}
+
+.fadeIn {
+  width: 16rem;
+  padding: var(--app-space-lg);
+  border: 1px solid var(--app-color-border-field);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  animation: var(--app-motion-animation-fade-in);
+}
+
+.loading {
+  position: relative;
+  width: 6rem;
+  height: 0.125rem;
+  overflow: hidden;
+  background-color: var(--app-color-border);
+}
+
+.loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--app-color-primary);
+  animation: var(--app-motion-animation-loading);
+}
+
+.dots {
+  display: inline-flex;
+  gap: var(--app-space-xs-sm);
+  color: var(--app-color-text);
+}
+
+.dots > * {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: var(--app-motion-animation-dot);
+}
+
+.dots > :nth-child(2) {
+  animation-delay: var(--app-motion-duration-dot-step);
+}
+
+.dots > :nth-child(3) {
+  animation-delay: calc(2 * var(--app-motion-duration-dot-step));
+}

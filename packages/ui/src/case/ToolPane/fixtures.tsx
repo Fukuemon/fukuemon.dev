@@ -2,19 +2,20 @@ import { clsx } from "clsx";
 import { type ReactNode, useEffect, useState } from "react";
 
 import type { VsCodeTheme } from "../../tokens/code-theme";
+import styles from "./fixtures.module.css";
 
 type TokenKind = "comment" | "keyword" | "string" | "number" | "function" | "type";
 
 const KEYWORDS = new Set(["import", "from", "const", "async", "await", "new", "return"]);
 const CONSTANTS = new Set(["null", "true", "false", "undefined"]);
 
-const TOKEN_CLASS: Record<TokenKind, string> = {
-  comment: "text-code-comment italic",
-  keyword: "text-code-keyword font-bold",
-  string: "text-code-string",
-  number: "text-code-number",
-  function: "text-code-function",
-  type: "text-code-type",
+const TOKEN_CLASS: Record<TokenKind, string | undefined> = {
+  comment: styles.comment,
+  keyword: styles.keyword,
+  string: styles.string,
+  number: styles.number,
+  function: styles.function,
+  type: styles.type,
 };
 
 const TOKEN = /(\/\/.*$)|("[^"]*"|'[^']*')|(\b\d+\b)|(\b[A-Za-z_$][\w$]*\b)/g;
@@ -105,7 +106,7 @@ export function DummyEngine({
     for (const col of marks) {
       parts.push(...highlight(line.slice(last, col)));
       parts.push(
-        <span className="outline outline-1 outline-border-field" data-bracket key={`b${col}`}>
+        <span className={styles.bracket} data-bracket key={`b${col}`}>
           {line[col]}
         </span>,
       );
@@ -115,10 +116,10 @@ export function DummyEngine({
     return parts;
   };
   return (
-    <div className="flex min-h-48 flex-1 flex-col focus-ring-frame">
+    <div className={styles.frame} data-focus-ring="frame">
       <pre
         aria-label={label}
-        className={clsx("min-h-0 flex-1 overflow-auto", isSource ? "flex py-1" : "px-3 py-2")}
+        className={clsx(styles.pre, isSource ? styles.preSource : styles.prePlain)}
         data-code-theme={theme.name}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- pre は section に替えられない。包むと余白と背景を外の要素へ移し、見た目が変わる
         role="region"
@@ -126,16 +127,10 @@ export function DummyEngine({
       >
         {isSource ? (
           <>
-            <span
-              aria-hidden="true"
-              className="sticky left-0 z-10 shrink-0 select-none bg-surface-pane text-right text-code-comment"
-            >
+            <span aria-hidden="true" className={styles.gutter}>
               {lines.map((_, row) => (
                 <span
-                  className={clsx(
-                    "block pr-2 pl-4",
-                    row === activeLine && "bg-surface text-code-text",
-                  )}
+                  className={clsx(styles.gutterRow, row === activeLine && styles.gutterRowActive)}
                   // oxlint-disable-next-line react/no-array-index-key -- 行番号は並びそのもので、並びも変わらない (context/conventions.md)
                   key={row}
                 >
@@ -143,10 +138,10 @@ export function DummyEngine({
                 </span>
               ))}
             </span>
-            <code className="min-w-max flex-1">
+            <code className={styles.code}>
               {lines.map((line, row) => (
                 <span
-                  className={clsx("relative block pr-4 pl-2", row === activeLine && "bg-surface")}
+                  className={clsx(styles.line, row === activeLine && styles.lineActive)}
                   data-active-line={row === activeLine || undefined}
                   // oxlint-disable-next-line react/no-array-index-key -- 同じ中身の行が並ぶことがあり、並びも変わらない (context/conventions.md)
                   key={row}
@@ -154,7 +149,7 @@ export function DummyEngine({
                   {Array.from({ length: indentLevels(line) }, (_, level) => (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-y-0 border-l border-border"
+                      className={styles.guide}
                       data-indent-guide
                       key={level}
                       // 段の位置は文字の幅で決まり、決まった段を持たないので style で渡す

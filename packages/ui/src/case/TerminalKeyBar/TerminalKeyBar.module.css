@@ -1,0 +1,76 @@
+.bar {
+  flex-shrink: 0;
+  flex-direction: column;
+  border-top: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface-pane);
+}
+
+/* 触る端末（pointer: coarse）だけに出す */
+.barTouchOnly {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .barTouchOnly {
+    display: flex;
+  }
+}
+
+.barAlways {
+  display: flex;
+}
+
+.message {
+  padding-block: var(--app-space-xs-sm);
+  padding-inline: var(--app-space-md);
+  color: var(--app-color-danger);
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+  font-weight: var(--app-text-label-weight);
+}
+
+.keys {
+  display: flex;
+  min-width: 0;
+  gap: var(--app-space-xs-sm);
+  overflow-x: auto;
+  padding-block: var(--app-space-xs-sm);
+  padding-inline: var(--app-space-sm);
+  border: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.key {
+  display: flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--app-space-md);
+  border-radius: var(--app-radius-control-compact);
+  background-color: var(--app-color-surface-pane-subtle);
+  color: var(--app-color-text);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+  font-weight: var(--app-text-label-weight);
+  cursor: pointer;
+}
+
+.key[aria-pressed="true"] {
+  background-color: var(--app-color-primary-surface);
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}

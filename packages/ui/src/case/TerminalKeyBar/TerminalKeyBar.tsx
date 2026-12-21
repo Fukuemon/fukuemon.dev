@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import type { ReactNode, SyntheticEvent } from "react";
 
+import styles from "./TerminalKeyBar.module.css";
+
 /** 補助のキーの行で、端末に送るキー。修飾のキー、「選択」、「貼り付け」は別の操作なので含めない。 */
 export type TerminalKey =
   | "Enter"
@@ -71,9 +73,6 @@ export type TerminalKeyBarProps = {
 const preventDefault = (event: SyntheticEvent) => event.preventDefault();
 const keepFocus = { onMouseDown: preventDefault, onPointerDown: preventDefault };
 
-const keyClassName =
-  "flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-control-compact px-3 font-mono text-label-compact text-text focus-visible:focus-ring-inset";
-
 /**
  * 端末の下に置く、スマホのキーボードに無いキーの行。触る端末（pointer: coarse）だけに出す。
  * 収まらないキーは、行を横に送って出す。キーを押した結果の文字の列は、呼ぶ側が決める。
@@ -90,26 +89,20 @@ export function TerminalKeyBar({
 }: TerminalKeyBarProps) {
   return (
     <div
-      className={clsx(
-        "shrink-0 flex-col border-t border-border bg-surface-pane",
-        touchOnly ? "hidden pointer-coarse:flex" : "flex",
-      )}
+      className={clsx(styles.bar, touchOnly ? styles.barTouchOnly : styles.barAlways)}
       data-testid={testIds?.bar}
     >
       {message !== undefined && (
-        <p
-          className="px-3 py-1.5 text-label-compact text-danger"
-          data-testid={testIds?.message}
-          role="alert"
-        >
+        <p className={styles.message} data-testid={testIds?.message} role="alert">
           {message}
         </p>
       )}
-      <fieldset className="flex min-w-0 gap-1.5 overflow-x-auto px-2 py-1.5">
-        <legend className="sr-only">補助のキー</legend>
+      <fieldset className={styles.keys}>
+        <legend className={styles.srOnly}>補助のキー</legend>
         <button
           {...keepFocus}
-          className={clsx(keyClassName, "bg-surface-pane-subtle")}
+          className={styles.key}
+          data-focus-ring="inset"
           data-testid={testIds?.select}
           onClick={onSelect}
           type="button"
@@ -119,7 +112,8 @@ export function TerminalKeyBar({
         {onPaste && (
           <button
             {...keepFocus}
-            className={clsx(keyClassName, "bg-surface-pane-subtle")}
+            className={styles.key}
+            data-focus-ring="inset"
             data-testid={testIds?.paste}
             onClick={onPaste}
             type="button"
@@ -131,12 +125,8 @@ export function TerminalKeyBar({
           <button
             {...keepFocus}
             aria-pressed={modifiers[modifier]}
-            className={clsx(
-              keyClassName,
-              modifiers[modifier]
-                ? "bg-primary-surface underline decoration-2 underline-offset-4"
-                : "bg-surface-pane-subtle",
-            )}
+            className={styles.key}
+            data-focus-ring="inset"
             data-testid={testIds?.[modifier]}
             key={modifier}
             onClick={() => onModifiersChange({ ...modifiers, [modifier]: !modifiers[modifier] })}
@@ -149,7 +139,8 @@ export function TerminalKeyBar({
           <button
             {...keepFocus}
             aria-label={item.name}
-            className={clsx(keyClassName, "bg-surface-pane-subtle")}
+            className={styles.key}
+            data-focus-ring="inset"
             key={item.key}
             onClick={() => onKey(item.key)}
             type="button"

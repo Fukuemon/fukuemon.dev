@@ -1,0 +1,120 @@
+.list {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.item {
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.row {
+  display: flex;
+  width: 100%;
+  min-height: 1.5rem;
+  flex-direction: column;
+  padding-block: var(--app-space-xs);
+  padding-right: var(--app-space-md);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 左の罫 2px と合わせて 12px にそろえる値で、段のトークンに 10px が無い */
+  padding-left: 0.625rem;
+  border-left: 2px solid transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowSelected {
+  border-left-color: var(--app-color-primary);
+  background-color: var(--app-color-primary-surface);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background-color: var(--app-color-surface-pane-subtle);
+  }
+}
+
+@media (pointer: coarse) {
+  .row {
+    min-height: 2.75rem;
+    justify-content: center;
+  }
+}
+
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--app-space-xs-sm);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.arrow {
+  color: var(--app-color-text-secondary);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.request {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--app-space-sm);
+}
+
+.method {
+  flex-shrink: 0;
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-compact-size);
+  line-height: var(--app-text-code-compact-line-height);
+  font-weight: var(--app-text-label-weight);
+}
+
+.url {
+  min-width: 0;
+  flex: 1;
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-compact-size);
+  line-height: var(--app-text-code-compact-line-height);
+  word-break: break-all;
+}
+
+.actor {
+  font-weight: var(--app-text-label-weight);
+}
+
+.actor0 {
+  color: var(--app-color-categorical-1);
+}
+
+.actor1 {
+  color: var(--app-color-categorical-2);
+}
+
+.actor2 {
+  color: var(--app-color-categorical-3);
+}
+
+.actor3 {
+  color: var(--app-color-categorical-4);
+}
+
+.actor4 {
+  color: var(--app-color-categorical-5);
+}
+
+.actor5 {
+  color: var(--app-color-categorical-6);
+}

@@ -68,7 +68,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 並べるときは、狭い画面は 1 列、`md:` から 2 列にする。カードの高さは行の中でそろう。
 - 状態: デフォルト、hover、フォーカス。
   - hover で、面を `surface-subtle` にし、題の文字の下に `Link` と同じ 2px の罫を左端から伸ばす。
-  - フォーカスの表示は、カードの箱に `focus-ring` で引く。
+  - フォーカスの表示は、カードの箱に `data-focus-ring` で引く。
   - ハイコントラストでは面の色と背景で描く罫が消えるので、枠を `CanvasText` にし、hover は題の 2px の下線で表す。
 - 内容の制約: `href`、`title`、`description` を必ず渡す。説明は 1〜2 文にする。
 - キーボード: Enter で移る。
@@ -163,7 +163,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 罫の `variant` の `default` と `grid`。`default` は横の罫だけを引き、表を親の幅まで伸ばす。記事の表と HTTP のヘッダに使う。
   - `grid` は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。行の番号は行の見出しのセルに置き、太字にせず薄い文字で描く。
-- 状態: デフォルトと、幅に収まらない表の枠のフォーカス。幅に収まらない表は、右に続きがある間、枠の右端を `surface` の色で薄くする（`scroll-fade-end`）。`Table` は `surface` の面の上に置く。
+- 状態: デフォルトと、幅に収まらない表の枠のフォーカス。幅に収まらない表は、右に続きがある間、枠の右端を `surface` の色で薄くする（`Table.module.css` の `.frame::after`。色は `--app-scroll-fade-bg`）。`Table` は `surface` の面の上に置く。
 - 内容の制約: `caption` を必ず渡す。表の題になり、横に送る枠の名前にもなる。
 - キーボード: 幅に収まらない表は、Tab のキーで枠にフォーカスし、左右の矢印のキーで横に送る。
 
@@ -310,7 +310,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 待ちの間は、まだ操作できない画面を見せない。画面の隅に小さな印だけを出すと、狭い配置で下のタブの帯に重なり、まだ操作できない画面を操作できるように見えるためである。
   - メニューと候補の一覧（`z-10`）より上の `z-20` に重ねる。覆いはぼかさず、ペインの面で塗りつぶす。
   - 覆っている間は、覆いの外の要素を `inert` にし、フォーカスを覆いの外に出さない。覆いが消えたら `inert` を外し、覆う前にフォーカスがあった要素へフォーカスを戻す。
-  - ハイコントラストでは、覆いは `Canvas` の色になる。筆の線は、選択の色で塗る（`forced-fill-on`）。`forced-solid` は付けず、筆の線の形のまま出す。全幅の帯にするのは、`Tabs` の選んだタブの下の帯だけにする（[solid-tab-indicator-in-forced-colors](../adr/solid-tab-indicator-in-forced-colors.md)）。
+  - ハイコントラストでは、覆いは `Canvas` の色になる。筆の線は、選択の色（`--app-forced-on`）で塗る。`mask` は外さず、筆の線の形のまま出す。全幅の帯にするのは、`Tabs` の選んだタブの下の帯だけにする（[solid-tab-indicator-in-forced-colors](../adr/solid-tab-indicator-in-forced-colors.md)）。
 - 内容の制約
   - `label` を必ず渡し、何を待っているかを画面に出す。
   - 画面に出すのは 1 つだけにする。
@@ -324,7 +324,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: シリーズの前と次の記事へ移るなら `SeriesPager`。
 - 変種: なし。
 - 状態: リンクの hover とフォーカス。最後の項目は今のページで、リンクにしない。
-  - hover で、リンクの箱の下に筆の線を左から 1 回引く（`brush-hover`）。線は箱に付けるので、ラベルが折り返しても 1 本で崩れない。
+  - hover で、リンクの箱の下に筆の線を左から 1 回引く（箱の `::after` の `clip-path`）。線は箱に付けるので、ラベルが折り返しても 1 本で崩れない。
 - 内容の制約: 最後の項目に、今のページの題を渡す。
 - キーボード: リンクの標準の操作だけを持つ。
 
@@ -337,7 +337,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 押せる領域を 44×44 CSS px 以上にする原則（`TARGET-SIZE`）の例外にする。WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 触る端末（`pointer: coarse`）では、行の高さを 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。24px の行に 44px の押せる領域を重ねると、隣の行の押せる領域と重なるためである。
   - `compact` の文字は、`textSize` で 12px（コンソールの値の木）か 13px（ファイルの木）にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - `compact` の行の hover の面は `bg-pane-hover` で塗る。`hover-on-pane-subtle` を付けた面の中では、`surface-ground` になる。
+  - `compact` の行の hover の面は `var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle))` で塗る。`--app-pane-hover-bg` に `surface-ground` を渡した面の中では、`surface-ground` になる。
   - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す。
   - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
 - 状態: 枝の開閉、選択、hover、フォーカス、名前の欄を開いている。
@@ -354,7 +354,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `revealId` に項目の id を渡すと、`TreeView` は、その項目の祖先の枝を開き、その項目が木に出たらフォーカスを移す。欄を使わない操作（項目を移す操作）の後に、移した項目へ移るためである。同じ値では 1 度だけ移す。移した後に `onRevealed` を呼ぶので、呼ぶ側は `revealId` を `undefined` に戻す。
 - ドラッグ＆ドロップ: `onDropItem` を渡すと、マウスで項目をドラッグし、枝の行か木の空いた所（根）へ落とせる。
   - 葉の行へ落としたときは、その葉の親の枝を落とす先にする。
-  - ドラッグの間は、落とす先の枝の行を `primary-surface` で塗る。根へ落とすときは、塗る行が無いので、木の全体に内側の輪（`focus-ring-inset`）を引く。
+  - ドラッグの間は、落とす先の枝の行を `primary-surface` で塗る。根へ落とすときは、塗る行が無いので、木の全体に内側の輪（`.treeDropRoot` の `outline-offset: -2px`）を引く。
   - 閉じた枝の上で 500ms 止まると、その枝を開く。ドラッグをやめずに、深い枝へ落とすためである。
   - 落とす先が項目のいまの親でも、`onDropItem` を呼ぶ。断るかは呼ぶ側が決める。
   - 木の外からのドラッグ（OS のファイル）は受けない。
@@ -386,7 +386,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 8px は、`TARGET-SIZE` の例外である。マウスで押す配置だけで使い、キーボードの矢印のキーで同じ操作ができる。
   - 触る端末（`pointer: coarse`）では、押せる幅を 44px にし、ペインに重ねずに、ペインの間に 44px の場所を取る。ペインの縁の操作（ファイルの一覧のメニュー、タブの閉じるボタン）を、指で押せるまま残すためである（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 境の 1px の罫（`border`）はいつも出し、マウスを載せたときに `border-field` の 2px の線にする。
-  - フォーカスの輪は、仕切りの内側に引く（`focus-ring-inset`）。8px の外に輪を引くと、両側のペインの面に重なるためである。
+  - フォーカスの輪は、仕切りの内側に引く（`data-focus-ring="inset"`）。8px の外に輪を引くと、両側のペインの面に重なるためである。
 - キーボード: APG の Window Splitter に従う。左右（`vertical` では上下）の矢印のキーで仕切りを動かし、Home と End で端まで動かす。
 
 ### FileIcon
@@ -428,7 +428,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: 記事をまたぐ位置は `Breadcrumb`。
 - 変種: 見出しの段の `2` と `3`。`3` の見出しは、直前の `2` の見出しの下に入る。
 - 状態: リンクの hover とフォーカス、読んでいる見出し。読んでいる見出しは錆（`current-page`）の色と太字と左の罫で示し、JavaScript が動くときだけ出す。
-  - hover で、見出しの文字のすぐ下に 2px の罫を左から 1 回引く（`link-rule`）。長い見出しは折り返すので、筆の線ではなく罫にする。
+  - hover で、見出しの文字のすぐ下に 2px の罫を左から 1 回引く（背景の罫の `background-size` の切り替え）。長い見出しは折り返すので、筆の線ではなく罫にする。
   - 罫は、行高 130% で折り返しても、次の行の文字に接しない。
 - 内容の制約: 見出しを記事の順に渡す。
 - キーボード: リンクの標準の操作だけを持つ。
@@ -439,7 +439,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: シリーズでない記事どうしのリンクは、本文の `Link`。
 - 変種: なし。前か次の記事が無い側は描かない。
 - 状態: リンクの hover とフォーカス。
-  - hover で、面の色を替え、記事の題のすぐ下に 2px の罫を左から 1 回引く（`link-rule`）。題は折り返すので、筆の線ではなく罫にする。
+  - hover で、面の色を替え、記事の題のすぐ下に 2px の罫を左から 1 回引く（背景の罫の `background-size` の切り替え）。題は折り返すので、筆の線ではなく罫にする。
   - 罫は、行高 130% で折り返しても、次の行の文字に接しない。
   - 題には下線を引くので、罫は下線に重なり、hover で下線が太くなる形に見える。
 - 内容の制約: シリーズの名前、何本目か、全体の本数を渡す。
@@ -458,7 +458,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 欄の行は 24px（触る端末では 44px）の高さで、欄の枠は `border-field`、誤りのときは `danger` の 1px の罫にする。
     - 欄にフォーカスがある間は、輪が `danger` の罫に重なる。そのため、`danger` の罫は、ほかのウィンドウへ移って欄からフォーカスが外れたときだけ見える。
     - `TextField` の面と下罫でなく、4 辺の枠にする。24px の行の中で、薄い面と下罫だけでは欄の範囲が分かりにくいためである。
-  - 欄にフォーカスがある間は、欄の枠に重ねて、内側の輪（`focus-ring-inset`）を引く。欄の行には輪を引かない。
+  - 欄にフォーカスがある間は、欄の枠に重ねて、内側の輪（`data-focus-ring="inset"`）を引く。欄の行には輪を引かない。
     - 誤りのときも、輪は墨のままにする（`FOCUS-ONE`）。誤りは、欄の下の印と理由と、`aria-invalid` で示す。
     - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](../adr/inset-focus-ring.md)
   - 欄の中の名前は、欄を開いていない行の名前とほぼ同じ位置に描く。名前の変更を始めたときに、名前が横へ動かないためである。
@@ -500,7 +500,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `bottom` と `start` は、20px の印の下に 12px のラベルを置く。`top` は、印の右に 13px の太字のラベルを置く。
   - ラベルは折り返さない。
   - `bottom` のタブは、幅をラベルの長さ以上にする。並べた幅が帯を超えるときは、帯を横にスクロールさせる。
-  - `bottom` の帯は、右に隠れたタブがある間、右端を `surface-pane` の色で薄くする（`scroll-fade-end`、`scroll-fade-pane`、`scroll-fade-narrow`）。
+  - `bottom` の帯は、右に隠れたタブがある間、右端を `surface-pane` の色で薄くする（`PaneTabs.module.css` の `.scroller::after`）。
+    色は `--app-scroll-fade-bg` の `surface-pane` で、幅は 24px である。
   - `bottom` のラベルは、隣のラベルと重ならない。
   - 選んだタブが帯の外にあっても、帯は自動では送らない。
   - 帯の先頭に、タブの並びの外の操作を 1 つ置ける（`leading`）。ファイルのドロワーを開くボタンに使う。タブの並び（`role="tablist"`）の中に、タブ以外の操作を置けないためである。
@@ -593,7 +594,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: 行き来の一覧は `HttpExchangeList`。
 - 変種: なし。
 - 状態: 中身あり、行き来を選んでいない空、起動を待つ空（`pending`）、読み込み中、エラー。届かなかったリクエストは、レスポンスの節を出さない。Cookie の節は、Cookie があるときだけ出す。
-- 内容の制約: 長い URL とヘッダの値は折り返し、本文はその枠の中だけで横に送る。本文が横に続く間は、枠の右端を `code-surface` の色で薄くする（`scroll-fade-end`、`scroll-fade-code`）。
+- 内容の制約: 長い URL とヘッダの値は折り返し、本文はその枠の中だけで横に送る。
+  本文が横に続く間は、枠の右端を `code-surface` の色で薄くする。
+  実装は `HttpExchangeDetail.module.css` の `.body::after` で、色は `--app-scroll-fade-bg` の `code-surface` である。
 - キーボード: 開閉の要約は `Disclosure` のとおり。本文の枠は Tab のキーでフォーカスし、矢印のキーで送る。
 
 ### ConsoleEntryList

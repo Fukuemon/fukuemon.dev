@@ -1,33 +1,35 @@
 import { Canvas, Meta, Unstyled } from "@storybook/addon-docs/blocks";
 
+import docs from "./Docs.module.css";
 import * as Stories from "./Shape.stories";
+import shape from "./Shape.stories.module.css";
 
 <Meta of={Stories} />
 
 # 余白と区切りと重なり
 
-画面のコードが余白、区切りの罫、重なる面、フォーカスの表示を書くときのユーティリティを、見本と使う場面で並べる。
+画面のコードが余白、区切りの罫、重なる面、フォーカスの表示を書くときの変数と属性を、見本と使う場面で並べる。
 
 - 使う場面と規則: `packages/ui/design/tokens.md` の「レイアウト、区切り、重なり、動き」
 - 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `SPACING-SCALE`、`FOCUS-ONE`
-- 値: `src/tokens/theme.css`
+- 値: `src/tokens/app.gen.css`、`src/tokens/focus.css`
 
 ## 余白
 
-Tailwind のデフォルトの段（`p-2`、`gap-4` など。1 段 4px）: 全ての余白。ブロックの間は 8px の倍数（偶数の段）にする
+`--app-space-<段>` の段: 全ての余白。ブロックの間は 8px の倍数（`sm`、`lg`、`xl`、`2xl`）にする
 
 <Unstyled>
-  <div className="fd-sample flex flex-col gap-3 border border-border bg-surface p-6 text-text">
+  <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
     {[
-      ["gap-2", "h-4 w-2 bg-primary", "8px"],
-      ["gap-4", "h-4 w-4 bg-primary", "16px"],
-      ["gap-6", "h-4 w-6 bg-primary", "24px"],
-      ["gap-8", "h-4 w-8 bg-primary", "32px"],
-    ].map(([name, cls, px]) => (
-      <div key={name} className="flex items-center gap-4">
-        <span className="w-16 font-mono text-code-dense">{name}</span>
-        <span aria-hidden="true" className={cls} />
-        <span className="font-mono text-code-dense text-text-secondary">{px}</span>
+      ["--app-space-sm", "8px"],
+      ["--app-space-lg", "16px"],
+      ["--app-space-xl", "24px"],
+      ["--app-space-2xl", "32px"],
+    ].map(([name, px]) => (
+      <div key={name} className={docs.rowCenter}>
+        <span className={docs.label}>{name}</span>
+        <span aria-hidden="true" className={docs.bar} style={{ width: `var(${name})` }} />
+        <span className={docs.note}>{px}</span>
       </div>
     ))}
   </div>
@@ -36,17 +38,15 @@ Tailwind のデフォルトの段（`p-2`、`gap-4` など。1 段 4px）: 全�
 ## 区切り
 
 <Unstyled>
-  <div className="fd-sample flex flex-col gap-6 border border-border bg-surface p-6 text-text">
-    <div className="flex flex-col gap-2">
-      <span aria-hidden="true" className="h-0 w-64 border-t-2 border-text" />
-      <p className="font-mono text-code-dense text-text-secondary">
-        border-b-2 border-text、border-t-2 border-text: ヘッダーの下と表の頭の上の墨の罫
-      </p>
+  <div className={`fd-sample ${docs.sample}`}>
+    <div className={docs.row}>
+      <span aria-hidden="true" className={docs.ruleStrong} />
+      <p className={docs.note}>2px solid var(--app-color-text): ヘッダーの下と表の頭の上の墨の罫</p>
     </div>
-    <div className="flex flex-col gap-2">
-      <span aria-hidden="true" className="h-0 w-64 border-t border-border" />
-      <p className="font-mono text-code-dense text-text-secondary">
-        border-b border-border（向きは場所に合わせる）: ほかの区切りの罫
+    <div className={docs.row}>
+      <span aria-hidden="true" className={docs.rule} />
+      <p className={docs.note}>
+        1px solid var(--app-color-border)（向きは場所に合わせる）: ほかの区切りの罫
       </p>
     </div>
   </div>
@@ -55,30 +55,27 @@ Tailwind のデフォルトの段（`p-2`、`gap-4` など。1 段 4px）: 全�
 ## 重なり
 
 <Unstyled>
-  <div className="fd-sample flex flex-col gap-3 border border-border bg-surface-subtle p-6 text-text">
-    <span aria-hidden="true" className="size-16 border border-border-field bg-surface-raised" />
-    <p className="font-mono text-code-dense text-text-secondary">
-      bg-surface-raised border border-border-field: ダイアログ、メニュー、候補の一覧
+  <div className={`fd-sample ${docs.sample} ${docs.sampleTight} ${docs.sampleSubtle}`}>
+    <span aria-hidden="true" className={docs.raised} />
+    <p className={docs.note}>
+      var(--app-color-surface-raised) と 1px solid var(--app-color-border-field):
+      ダイアログ、メニュー、候補の一覧
     </p>
   </div>
 </Unstyled>
 
 ## 角とステッチ
 
+ステッチ（`stitch`、`stitch-current`）とボタングループ（`band`）は、Tailwind CSS のユーティリティとして `theme.css` が持つ。`apps/web` がまだ使うため、`theme.css` の撤去（段階 5）まで残る。見本は、このユーティリティを当てた要素を描く。
+
 <Unstyled>
-  <div className="fd-sample flex flex-col gap-3 border border-border bg-surface p-6 text-text">
-    <span
-      aria-hidden="true"
-      className="h-12 w-32 rounded-control bg-surface stitch ring-1 ring-border-field ring-inset"
-    />
-    <p className="font-mono text-code-dense text-text-secondary">
-      rounded-control stitch: Button の S と M、boxed の入力欄。角は 4px、破線は線の 3px 内側
+  <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
+    <span aria-hidden="true" className={`${shape.corner} stitch`} />
+    <p className={docs.note}>
+      stitch: Button の S と M、boxed の入力欄。角は 4px、破線は線の 3px 内側
     </p>
-    <span
-      aria-hidden="true"
-      className="h-12 w-32 rounded-control bg-primary stitch stitch-current text-text-inverse"
-    />
-    <p className="font-mono text-code-dense text-text-secondary">
+    <span aria-hidden="true" className={`${shape.cornerPrimary} stitch stitch-current`} />
+    <p className={docs.note}>
       stitch stitch-current: 主のボタン、danger
       のボタン、選択中のボタン、押せないボタン。破線は文字の色の濃度 70%
     </p>
@@ -87,13 +84,13 @@ Tailwind のデフォルトの段（`p-2`、`gap-4` など。1 段 4px）: 全�
         <span
           key={label}
           aria-current={label === "秋" ? "true" : undefined}
-          className="flex min-h-11 min-w-11 items-center justify-center px-3 text-label"
+          className={docs.bandItem}
         >
           {label}
         </span>
       ))}
     </div>
-    <p className="font-mono text-code-dense text-text-secondary">
+    <p className={docs.note}>
       band: ボタングループの親要素。子要素をつなぎ、最初の子要素の左の 2 つの角と最後の子要素の右の
       2 つの角だけを丸める。子要素の枠線、ステッチ、選択中の反転も band が描く
     </p>
@@ -102,23 +99,23 @@ Tailwind のデフォルトの段（`p-2`、`gap-4` など。1 段 4px）: 全�
 
 ## フォーカス
 
+要素に `data-focus-ring` を付けると、`focus.css` が `:focus-visible` のときに輪を引く。見本は、Tab のキーでフォーカスを移すと輪が出る。
+
 <Unstyled>
-  <div className="fd-sample flex flex-col gap-3 border border-border bg-surface p-6 text-text">
-    <span className="focus-ring w-fit bg-primary px-4 py-3 text-label text-text-inverse">
+  <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
+    <button className={docs.focusButton} data-focus-ring="outer" type="button">
       フォーカスの表示
-    </span>
-    <p className="font-mono text-code-dense text-text-secondary">
-      focus-visible:focus-ring: 操作できる要素のフォーカスの表示（FOCUS-ONE）
+    </button>
+    <p className={docs.note}>
+      data-focus-ring="outer"（属性の値を省いた形も同じ）:
+      操作できる要素のフォーカスの表示（FOCUS-ONE）
     </p>
-    <span className="focus-ring-inset w-64 bg-primary-surface px-2 py-0.5 text-body-compact">
-      詰めたペインの行
-    </span>
-    <p className="font-mono text-code-dense text-text-secondary">
-      focus-visible:focus-ring-inset: コードを動かす画面の詰めたペインの中の行（FOCUS-ONE
+    <p className={docs.note}>
+      data-focus-ring="inset": コードを動かす画面の詰めたペインの中の行（FOCUS-ONE
       の例外、packages/ui/adr/inset-focus-ring.md）
     </p>
-    <p className="font-mono text-code-dense text-text-secondary">
-      focus-ring-frame:
+    <p className={docs.note}>
+      data-focus-ring="frame":
       ペインの全体を占める、フォーカスできるスクロールする領域を直下に置く要素。内側の輪を外側の
       ::after に引く（FOCUS-ONE の例外、packages/ui/adr/inset-focus-ring.md）
     </p>

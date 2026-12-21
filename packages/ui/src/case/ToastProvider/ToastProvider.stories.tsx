@@ -5,23 +5,21 @@ import type { ReactElement } from "react";
 import { Button } from "../../base/Button/Button";
 import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
 import { ToastProvider, ToastViewport, useToast } from "./ToastProvider";
+import styles from "./ToastProvider.stories.module.css";
 
 type PaneProps = { width: "wide" | "embed" | "narrow" };
 
-const widthClassName: Record<PaneProps["width"], string> = {
-  wide: "w-full max-w-4xl",
-  embed: "w-160",
-  narrow: "w-full max-w-80",
+const widthClassName: Record<PaneProps["width"], string | undefined> = {
+  wide: styles.wide,
+  embed: styles.embed,
+  narrow: styles.narrow,
 };
 
 function Pane({ width }: PaneProps): ReactElement {
   const toast = useToast();
   return (
-    <section
-      aria-label="ログ"
-      className={clsx("flex h-80 flex-col border border-border bg-surface", widthClassName[width])}
-    >
-      <div className="flex min-h-7 flex-wrap items-center justify-end gap-3 px-2 py-1">
+    <section aria-label="ログ" className={clsx(styles.pane, widthClassName[width])}>
+      <div className={styles.actions}>
         <AnchoredStatusBadge label="保存できません" title="SQL を保存できません" tone="warning">
           ブラウザの保存の領域が足りません。不要なタブを閉じてください。
         </AnchoredStatusBadge>
@@ -54,7 +52,7 @@ function Pane({ width }: PaneProps): ReactElement {
           失敗を出す
         </Button>
       </div>
-      <div className="relative min-h-0 flex-1 p-2 text-body-compact text-text">
+      <div className={styles.output}>
         <p>$ npm run dev</p>
         <ToastViewport testIds={{ toast: "toast", close: "toast-close" }} />
       </div>
@@ -68,7 +66,7 @@ const meta = {
   args: { children: null },
   render: (_args, { parameters }) => (
     <ToastProvider>
-      <div className="p-4">
+      <div className={styles.frame}>
         <Pane width={(parameters["paneWidth"] as PaneProps["width"] | undefined) ?? "wide"} />
       </div>
     </ToastProvider>

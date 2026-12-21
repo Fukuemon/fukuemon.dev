@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { ACTORS, EXCHANGES, LONG_EXCHANGE } from "./fixtures";
 import { HttpExchangeList, type HttpExchangeListProps } from "./HttpExchangeList";
+import styles from "./HttpExchangeList.stories.module.css";
 
 /** 選んだ行を state で持つ例。 */
 function HttpExchangeListExample(props: Omit<HttpExchangeListProps, "onSelect">) {
@@ -16,7 +17,7 @@ const meta = {
   args: { actors: ACTORS, exchanges: EXCHANGES },
   decorators: [
     (Story) => (
-      <div className="max-w-body p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

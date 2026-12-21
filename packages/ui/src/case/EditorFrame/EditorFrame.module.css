@@ -1,0 +1,17 @@
+.body {
+  display: flex;
+  min-width: 0;
+  min-height: 12rem;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--app-color-surface-pane);
+  color: var(--app-color-code-text);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-compact-size);
+  line-height: var(--app-text-code-compact-line-height);
+}
+
+.bodyShort {
+  min-height: 0;
+}

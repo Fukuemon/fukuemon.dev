@@ -3,9 +3,9 @@
 @import "../src/tokens/theme.css";
 
 body {
-  background-color: var(--fd-color-surface);
-  color: var(--fd-color-text);
-  font-family: var(--font-sans);
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-family: var(--app-text-font-sans);
 }
 
 /*
@@ -16,9 +16,9 @@ body {
 .sbdocs.sbdocs-wrapper,
 .sbdocs.sbdocs-preview,
 .docblock-argstable.docblock-argstable :is(thead, tbody) > tr > :is(td, th) {
-  background-color: var(--fd-color-surface);
-  border-color: var(--fd-color-border);
-  color: var(--fd-color-text);
+  background-color: var(--app-color-surface);
+  border-color: var(--app-color-border);
+  color: var(--app-color-text);
 }
 
 .sbdocs-content
@@ -30,17 +30,17 @@ body {
     :has(pre),
     pre *
   ) {
-  border-color: var(--fd-color-border);
-  color: var(--fd-color-text);
+  border-color: var(--app-color-border);
+  color: var(--app-color-text);
 }
 
 .docblock-argstable.docblock-argstable :is(td, th) :is(span, div, p) {
-  color: var(--fd-color-text);
+  color: var(--app-color-text);
 }
 
 .sbdocs-content code:not(.docs-story *, .fd-sample *),
 .docblock-argstable.docblock-argstable code {
-  background-color: var(--fd-color-surface-subtle);
-  border-color: var(--fd-color-border);
-  color: var(--fd-color-text);
+  background-color: var(--app-color-surface-subtle);
+  border-color: var(--app-color-border);
+  color: var(--app-color-text);
 }

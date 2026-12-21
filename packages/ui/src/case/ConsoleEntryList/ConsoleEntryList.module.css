@@ -1,0 +1,249 @@
+.toolbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--app-space-xs);
+  padding-block: var(--app-space-xs);
+  padding-inline: var(--app-space-sm);
+  border: 0;
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.levelButton {
+  position: relative;
+  display: flex;
+  min-height: 1.75rem;
+  align-items: center;
+  gap: var(--app-space-xs-sm);
+  padding-inline: var(--app-space-sm);
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+  font-weight: var(--app-text-label-weight);
+  cursor: pointer;
+  transition:
+    background-color var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+    color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+.levelButton[aria-pressed="true"] {
+  color: var(--app-color-text);
+}
+
+.levelButton:focus-visible {
+  z-index: 10;
+}
+
+/* ボタンを押すと、文字の色の墨がにじんで消える。押している間は遷移を切り、離すと広がって薄れる */
+.levelButton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, currentColor 34%, transparent) 0%,
+      color-mix(in srgb, currentColor 18%, transparent) 45%,
+      transparent 70%
+    )
+    center / 320% 320% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    background-size var(--app-motion-duration-ink-spread) var(--app-motion-ease-out),
+    opacity var(--app-motion-duration-ink-fade) var(--app-motion-ease-out);
+}
+
+.levelButton:not([aria-disabled], [aria-busy]):active::before {
+  background-size: 0% 0%;
+  opacity: 1;
+  transition: none;
+}
+
+@media (hover: hover) {
+  .levelButton:hover {
+    background-color: var(--app-color-surface-pane-subtle);
+  }
+}
+
+@media (pointer: coarse) {
+  .levelButton {
+    min-height: 2.75rem;
+  }
+}
+
+.count {
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.iconDebug,
+.iconLog {
+  color: var(--app-color-text-secondary);
+}
+
+.iconInfo {
+  color: var(--app-color-info);
+}
+
+.iconWarn {
+  color: var(--app-color-warning);
+}
+
+.iconError {
+  color: var(--app-color-danger);
+}
+
+.body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.rows {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.none {
+  padding: var(--app-space-md);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  gap: var(--app-space-sm);
+  padding-block: var(--app-space-2xs);
+  padding-right: var(--app-space-lg);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 左の罫 2px と合わせて 16px にそろえる値で、段のトークンに 14px が無い */
+  padding-left: 0.875rem;
+  border-bottom: 1px solid var(--app-color-border);
+  border-left: 2px solid transparent;
+}
+
+.row:last-child {
+  border-bottom-width: 0;
+}
+
+.rowWarn {
+  border-left-color: var(--app-color-warning);
+  background-color: var(--app-color-warning-surface);
+}
+
+.rowError {
+  border-left-color: var(--app-color-danger);
+  background-color: var(--app-color-danger-surface);
+}
+
+.mark {
+  display: flex;
+  height: 1rem;
+  align-items: center;
+}
+
+.time {
+  display: flex;
+  height: 1rem;
+  min-width: 5.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.source {
+  display: flex;
+  height: 1rem;
+  flex-shrink: 0;
+  align-items: center;
+  margin-left: auto;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+/* ツリーの項目は文字の上に余白を持つので、値がツリーで始まる行は、印と時刻と出力元をその 1 行目にそろえる */
+.alignToTree {
+  margin-top: var(--app-space-xs);
+}
+
+.main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  column-gap: var(--app-space-lg);
+}
+
+.values {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 12rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--app-space-sm);
+  row-gap: var(--app-space-xs);
+  color: var(--app-color-text);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.treeBox {
+  width: 100%;
+}
+
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.value {
+  font-family: var(--app-text-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.stackLine {
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.key {
+  font-weight: var(--app-text-label-weight);
+}
+
+/* 文字を持つ行の左の罫は、ハイコントラストでは背景の色にして消す。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .row:not(.rowWarn, .rowError) {
+    border-left-color: Canvas !important;
+  }
+}

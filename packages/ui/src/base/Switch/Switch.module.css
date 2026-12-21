@@ -89,7 +89,7 @@
   display: none;
 }
 
-.track[aria-checked="true"] .mark {
+.track[aria-checked="true"] > .thumb > .mark {
   display: block;
 }
 

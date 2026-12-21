@@ -1,0 +1,81 @@
+.page {
+  min-height: 100vh;
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+}
+
+.header {
+  position: relative;
+  z-index: 10;
+  padding-inline: var(--app-space-xl);
+  border-bottom: 2px solid var(--app-color-text);
+}
+
+.headerInner {
+  display: flex;
+  min-height: 4rem;
+  align-items: center;
+}
+
+.title {
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-md-size);
+  line-height: var(--app-text-heading-md-line-height);
+  font-weight: var(--app-text-heading-weight);
+}
+
+/* 領域の間は 1px の隙間にし、地の色を仕切りとして見せる */
+.main {
+  display: flex;
+  flex-direction: column;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 領域の仕切りの 1px で、段のトークンに 1px が無い */
+  gap: 1px;
+  background-color: var(--app-color-surface-ground);
+}
+
+/* 左の 2 列は、右の列の高さに伸びず、自分の中身の高さで止める。伸ばすと、エディタが伸びて端末が最初の画面の外へ出る */
+.left {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 領域の仕切りの 1px で、段のトークンに 1px が無い */
+  gap: 1px;
+}
+
+.files {
+  display: grid;
+}
+
+.column {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 領域の仕切りの 1px で、段のトークンに 1px が無い */
+  gap: 1px;
+}
+
+/* コンソールの高さは仮の値で、画面の設計で決め直す */
+.console {
+  display: flex;
+  height: 20rem;
+  flex-shrink: 0;
+  flex-direction: column;
+}
+
+@media (min-width: 48rem) {
+  .main {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .left {
+    flex: 2;
+    flex-direction: row;
+  }
+
+  .files {
+    width: 16rem;
+    flex-shrink: 0;
+  }
+}

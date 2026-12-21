@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 
 import { SearchBox } from "./SearchBox";
+import styles from "./SearchBox.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Case/SearchBox",
@@ -14,7 +15,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="min-h-64 max-w-96 p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

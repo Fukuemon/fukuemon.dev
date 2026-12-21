@@ -53,7 +53,9 @@ CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリ�
   - ハイコントラストの選択色は `--app-forced-on` で、`@keyframes` と筆の線のマスクも `effects.css` にある。
   - 読み込み中の罫の動き（`--app-motion-animation-loading`）と、横に送る枠の右端の薄い色の `@keyframes` も `effects.css` に置く。
   - 薄い色の背景は `--app-scroll-fade-bg` で渡し、未設定なら `surface` になる。緩急は `--app-scroll-fade-ease` で、動きを減らす設定では `step-end` になる。
-  - 画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は共有せず、使う `*.module.css` が持つ（`LiveRegion`、`TextField`）。
+  - 画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は共有しない。
+    使う `*.module.css` が持つ。
+    持つ部品は、`LiveRegion`、`TextField`、`Link`、`LinkCard`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
   - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。`@keyframes` の名前は CSS Modules が書き換えるので、`--app-motion-animation-…` の変数で参照する。
   - `theme.css` が `app.gen.css`、`app-dark.css`、`focus.css`、`effects.css` を読む。
@@ -62,6 +64,11 @@ CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリ�
   - Tailwind CSS で書く画面は読み込まない。`h1`〜`h6` に `font-family` を指定するため、Tailwind の見出しと混在するページでも読み込まない。読み込むのは `*.module.css` で書く画面のエントリーだけである。
   - 動きを減らす設定（`data-motion` と `::backdrop` を含む `!important`）は、層の中で優先順が逆転するのを避けるため、層の外（末尾）に持つ。
   - `@layer base` は Tailwind CSS v4 の preflight と同じ層なので、`*.module.css` とユーティリティを上書きしない。
+- Storybook の `packages/ui/.storybook/preview.css` は、`@import "tailwindcss"`、`fonts.css`、`theme.css` を読み、自分の規則は `--app-…` で書く。`base.css` は読まない。
+  - `theme.css` が `app.gen.css`、`app-dark.css`、`focus.css`、`effects.css` を読むので、`*.module.css` で書く story と MDX は `--app-…` と輪をそのまま使える。
+  - `Shape.test.tsx` と `Shape.forced-colors.test.tsx` は、`theme.css` の `band` と `stitch` の描画を確認する。`apps/web` も段階 3 まで使うので、`theme.css` は段階 5 まで残り、`preview.css` は `tailwindcss` と `theme.css` を外さない。
+  - `base.css` は `h1`〜`h6` に `font-family` を指定するので、Tailwind の preflight と混在する Docs のページでは読まない。初期化は preflight が担う。
+  - `Shape.stories.tsx` と `余白と区切りと重なり.mdx` の `band` と `stitch` は、`theme.css` の描画を見せる見本なので Tailwind のユーティリティのまま残す。段階 5 で `theme.css` と一緒に見本を替える。
 - `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`requireRoles` は `false` のままである。
 
 ## 状態の書き方

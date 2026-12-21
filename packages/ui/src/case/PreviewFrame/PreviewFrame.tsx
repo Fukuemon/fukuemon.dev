@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { IconButton } from "../../base/IconButton/IconButton";
 import { TextField } from "../../base/TextField/TextField";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
+import styles from "./PreviewFrame.module.css";
 
 export type PreviewFrameProps = {
   title?: string;
@@ -54,7 +55,7 @@ export function PreviewFrame({
       state={state ?? { kind: "ready" }}
       title={title}
       toolbar={
-        <div className="flex items-center gap-2 bg-surface-pane-subtle p-1 hover-on-pane-subtle pointer-coarse:gap-3 pointer-coarse:px-1.5">
+        <div className={styles.toolbar}>
           {onReload !== undefined && (
             <IconButton
               data-testid={testIds?.reload}
@@ -73,7 +74,7 @@ export function PreviewFrame({
               onClick={onReload}
             />
           )}
-          <div className="min-w-0 flex-1">
+          <div className={styles.url}>
             <TextField
               data-testid={testIds?.url}
               density="compact"
@@ -116,10 +117,7 @@ export function PreviewFrame({
         </div>
       }
     >
-      <div
-        className="flex min-h-48 min-w-0 flex-1 flex-col *:min-h-48 *:w-full *:flex-1"
-        data-testid={testIds?.frame}
-      >
+      <div className={styles.frame} data-testid={testIds?.frame}>
         {children}
       </div>
     </ToolPane>

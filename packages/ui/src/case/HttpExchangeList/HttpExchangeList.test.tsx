@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import { HttpExchangeList } from "./HttpExchangeList";
+import { tokenColor } from "../../test/token-color";
 import * as stories from "./HttpExchangeList.stories";
 
 const { Default, Empty, Loading, Error } = composeStories(stories);
@@ -50,7 +51,9 @@ describe("HttpExchangeList", () => {
       expect(getComputedStyle(row).paddingTop).toBe("4px");
     }
     const first = rows()[0] as HTMLElement;
-    expect(getComputedStyle(first.querySelector(".font-mono") as Element).fontSize).toBe("13px");
+    expect(getComputedStyle(first.querySelector('[class*="method"]') as Element).fontSize).toBe(
+      "13px",
+    );
     expect(getComputedStyle(first.firstElementChild as Element).fontSize).toBe("12px");
     expect(rows()[2]).toHaveAttribute("aria-current", "true");
     await userEvent.click(rows()[0] as HTMLElement);
@@ -71,7 +74,7 @@ describe("HttpExchangeList", () => {
     expect(getComputedStyle(screen.getByText("101")).borderTopColor).toBe(
       borderColorOf("border-border"),
     );
-    expect(screen.getByText("worker")).toHaveClass("text-categorical-1");
+    expect(getComputedStyle(screen.getByText("worker")).color).toBe(tokenColor("categorical-1"));
   });
 
   it("空、読み込み中、エラーでは、行の代わりに文を出す", () => {

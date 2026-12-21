@@ -37,7 +37,8 @@
   border-radius: var(--app-radius-control);
   transition:
     background-color var(--app-motion-duration-transition) var(--app-motion-ease-standard),
-    color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+    color var(--app-motion-duration-transition) var(--app-motion-ease-standard),
+    border-color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
 }
 
 .rowCompact {

@@ -3,6 +3,7 @@ import { IconButton } from "../../base/IconButton/IconButton";
 import { type TreeNode, TreeView } from "../../base/TreeView/TreeView";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import { withIcons } from "./fileTreeIcons";
+import styles from "./FileTree.module.css";
 import { find } from "./fileTreeModel";
 import { MoveDialog } from "./MoveDialog";
 import { useFileTreeEditing } from "./useFileTreeEditing";
@@ -182,7 +183,7 @@ export function FileTree({
       surface={sidebar ? "sidebar" : "plain"}
       title={title}
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
+      <div className={styles.scroller}>
         <TreeView
           defaultExpandedIds={defaultExpandedIds}
           density="compact"
@@ -202,7 +203,7 @@ export function FileTree({
         />
       </div>
       {moveError !== undefined && (
-        <p className="border-t border-border px-2 py-1 text-compact text-danger" role="alert">
+        <p className={styles.moveError} role="alert">
           {moveError}
         </p>
       )}

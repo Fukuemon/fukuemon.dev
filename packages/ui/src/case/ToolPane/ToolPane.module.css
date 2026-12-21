@@ -1,0 +1,95 @@
+.root {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--app-color-surface-pane);
+  color: var(--app-color-text);
+  --app-scroll-fade-bg: var(--app-color-surface-pane);
+}
+
+/* surface-pane-subtle で塗った面の中で、行の hover の面を surface-ground にし、置いた面と同じ色になるのを防ぐ */
+.rootSidebar {
+  background-color: var(--app-color-surface-pane-subtle);
+  --app-scroll-fade-bg: var(--app-color-surface-pane-subtle);
+  --app-pane-hover-bg: var(--app-color-surface-ground);
+}
+
+/* 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る */
+@media (forced-colors: active) {
+  .root {
+    border: 1px solid;
+  }
+}
+
+/* 画面に出さず、読み上げにだけ渡す */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  min-height: 1.75rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: var(--app-space-xs);
+}
+
+@media (pointer: coarse) {
+  .actions {
+    min-height: 2.75rem;
+    gap: var(--app-space-md);
+    padding-right: var(--app-space-xs-sm);
+  }
+}
+
+.body {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background-color: var(--app-color-surface-pane);
+}
+
+.bodyCode {
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-compact-size);
+  line-height: var(--app-text-code-compact-line-height);
+  color: var(--app-color-code-text);
+}
+
+.bodySidebar {
+  background-color: var(--app-color-surface-pane-subtle);
+}
+
+.empty {
+  padding: var(--app-space-md);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.notice {
+  padding: var(--app-space-md);
+}
+
+.footer {
+  display: flex;
+  min-height: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-lg);
+  padding-inline: var(--app-space-md);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
