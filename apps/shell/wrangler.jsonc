@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fukuemon-dev-shell",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-30",
+  // 公開先は Terraform の custom domain の shell.<zone> だけにする。workers_dev の既定は true で、
+  // 書かないと apply の前から *.workers.dev でイメージが開ける (docs/adr/two-environments-dev-and-prod.md)
+  "workers_dev": false,
+  "preview_urls": false,
+  // バケットは infra/bootstrap/ の Terraform が作る。名前は infra/bootstrap/vars.tf の shell_images_bucket_name と一致させる（check:worker-name が照合する）
+  "r2_buckets": [
+    {
+      "binding": "IMAGES",
+      "bucket_name": "fukuemon-dev-shell-images",
+    },
+  ],
+  "vars": {
+    "ALLOWED_ORIGIN": "https://play.fukuemon.dev",
+  },
+  // dev 環境。名前は Terraform の dev 用の変数と一致させる。公開先は Terraform の custom domain だけにする。
+  // workers_dev と preview_urls は env でも false を明示する (docs/adr/two-environments-dev-and-prod.md)。
+  // r2_buckets と vars は env に継承されないので、dev の値を書く
+  "env": {
+    "dev": {
+      "name": "fukuemon-dev-shell-dev",
+      "workers_dev": false,
+      "preview_urls": false,
+      "r2_buckets": [
+        {
+          "binding": "IMAGES",
+          "bucket_name": "fukuemon-dev-shell-images-dev",
+        },
+      ],
+      "vars": {
+        "ALLOWED_ORIGIN": "https://dev-play.fukuemon.dev",
+      },
+    },
+  },
+}

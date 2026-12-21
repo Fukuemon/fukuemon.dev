@@ -30,7 +30,7 @@
 ### operations/
 
 - [デプロイ・apply 条件とシークレット](operations/deploy.md) — deploy と apply の条件、deploy-docs.yml の保護確認差分、check-infra.sh、credential の 2 系統と権限
-- [レスポンスヘッダ](operations/headers.md) — 3 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
+- [レスポンスヘッダ](operations/headers.md) — 4 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
 
 ### tech-stack/
 

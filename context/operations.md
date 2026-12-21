@@ -8,7 +8,8 @@ governs:
   - apps/web/wrangler.jsonc
   - apps/playground/wrangler.jsonc
   - apps/docs-site/wrangler.jsonc
-verified_commit: 0c79480b
+  - apps/shell/wrangler.jsonc
+verified_commit: 67ab5d74
 ---
 
 # 基盤と運用
@@ -36,18 +37,18 @@ ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main 
 ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../docs/adr/terraform-wrangler-boundary.md)  
 管轄はこの表で決め、リソースが増減したら表を直す。
 
-| リソース                                                                   | 管轄                                                                                                                                        | 使うか   |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Zone、DNS レコード、TLS                                                    | Terraform                                                                                                                                   | 使う     |
-| Workers custom domain（`cloudflare_workers_custom_domain`）                | Terraform                                                                                                                                   | 使う     |
-| Terraform の state 用の R2 バケット                                        | Terraform（`infra/bootstrap/`）                                                                                                             | 使う     |
-| workers.dev とバージョンごとの URL の公開（`workers_dev`、`preview_urls`） | Wrangler（`wrangler.jsonc`）。サイトとプレイグラウンドは `check:closed-workers-dev` が、ドキュメントサイトは `check:closed-urls` が確認する | 使う     |
-| Worker script と静的アセット                                               | Wrangler                                                                                                                                    | 使う     |
-| deployment                                                                 | Wrangler                                                                                                                                    | 使う     |
-| レスポンスヘッダ（`_headers`）                                             | Wrangler（配信物の一部）                                                                                                                    | 使う     |
-| runtime secret                                                             | Wrangler                                                                                                                                    | 該当なし |
-| binding（D1、KV、R2）                                                      | Wrangler（`wrangler.jsonc`）                                                                                                                | 該当なし |
-| D1、KV、R2 のデータ本体                                                    | Terraform                                                                                                                                   | 該当なし |
+| リソース                                                                   | 管轄                                                                                                                                                          | 使うか          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Zone、DNS レコード、TLS                                                    | Terraform                                                                                                                                                     | 使う            |
+| Workers custom domain（`cloudflare_workers_custom_domain`）                | Terraform                                                                                                                                                     | 使う            |
+| Terraform の state 用の R2 バケット                                        | Terraform（`infra/bootstrap/`）                                                                                                                               | 使う            |
+| workers.dev とバージョンごとの URL の公開（`workers_dev`、`preview_urls`） | Wrangler（`wrangler.jsonc`）。サイトとプレイグラウンドとシェルのイメージは `check:closed-workers-dev` が、ドキュメントサイトは `check:closed-urls` が確認する | 使う            |
+| Worker script と静的アセット                                               | Wrangler                                                                                                                                                      | 使う            |
+| deployment                                                                 | Wrangler                                                                                                                                                      | 使う            |
+| レスポンスヘッダ（`_headers`）                                             | Wrangler（配信物の一部）                                                                                                                                      | 使う            |
+| runtime secret                                                             | Wrangler                                                                                                                                                      | 該当なし        |
+| binding（D1、KV、R2）                                                      | Wrangler（`wrangler.jsonc`）。R2 のバインディングはシェルのイメージの Worker が使う                                                                           | 使う（R2 のみ） |
+| D1、KV、R2 のデータ本体                                                    | Terraform。R2 のバケットは `infra/bootstrap/` で作る（シェルのイメージの 2 バケットと state のバケット）。バケットの中身は Terraform も deploy も扱わない     | 使う（R2 のみ） |
 
 管轄が決まらない新しいリソースは、次の順に判定する。
 
@@ -57,7 +58,11 @@ ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設�
 4. どれにも当たらなければ、Terraform にする。変更の履歴とレビューを残せる。
 
 - `cloudflare_workers_script` で静的アセットを配らない。deploy が Terraform を経由し、apply の権限が日常の CI へ降りる。
-- Terraform が作ったリソースの識別子（R2 のバケット名、D1 の database id など）を Wrangler へ渡す方法は、データを保持するリソースが 2 つ目になる前にこの節に定める。
+- Terraform が作ったリソースの識別子を Wrangler へ渡す方法は、次のとおりにする。
+  - R2 のバケット名は、`infra/bootstrap/vars.tf` の `shell_images_bucket_name` と `dev_shell_images_bucket_name` の `default` を正とする。
+  - `apps/shell/wrangler.jsonc` の `bucket_name`（トップレベルが prod、`env.dev` が dev）は、その `default` と同じ値を書く。
+  - `scripts/check-worker-name.sh`（`pnpm run check:worker-name`）が、2 つの値の一致と、dev が `-dev` で終わること、prod と dev が重複しないことを確認する。
+  - D1 の database id など、名前以外の識別子を渡すときは、この節に方法を足してから使う。
 
 ## Deployment Conditions
 

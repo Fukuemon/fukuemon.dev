@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 status=0
 
-for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc; do
+for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/shell/wrangler.jsonc; do
   file="$ROOT/$wrangler"
   if [ ! -r "$file" ]; then
     echo "$wrangler を読めません。" >&2
@@ -33,15 +33,20 @@ for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc; do
     fi
   done
   # deploy と deploy:dev の引数を固定する。--domain や --routes はホスト名を作る
+  # shell は R2 のバケットをバインドするので、wrangler にバケットを自動で作らせないフラグを付ける（バケットは Terraform の管轄）
   pkg="$(dirname "$file")/package.json"
-  if [ "$(jq -r '.scripts.deploy // ""' "$pkg")" != "wrangler deploy" ] ||
-    [ "$(jq -r '.scripts["deploy:dev"] // ""' "$pkg")" != "wrangler deploy --env dev" ]; then
-    echo "$(dirname "$wrangler")/package.json の deploy と deploy:dev は、wrangler deploy と wrangler deploy --env dev のままにする。" >&2
+  extra=""
+  if [ "$wrangler" = apps/shell/wrangler.jsonc ]; then
+    extra=" --experimental-provision=false"
+  fi
+  if [ "$(jq -r '.scripts.deploy // ""' "$pkg")" != "wrangler deploy$extra" ] ||
+    [ "$(jq -r '.scripts["deploy:dev"] // ""' "$pkg")" != "wrangler deploy --env dev$extra" ]; then
+    echo "$(dirname "$wrangler")/package.json の deploy と deploy:dev は、wrangler deploy$extra と wrangler deploy --env dev$extra のままにする。" >&2
     status=1
   fi
 done
 
 if [ "$status" -eq 0 ]; then
-  echo "サイトとプレイグラウンドの Worker の workers.dev とバージョンごとの URL は閉じています"
+  echo "サイトとプレイグラウンドと shell の Worker の workers.dev とバージョンごとの URL は閉じています"
 fi
 exit "$status"
