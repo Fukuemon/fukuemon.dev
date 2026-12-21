@@ -1,0 +1,120 @@
+/* 横に送る枠で、右に続きがある間だけ、右端を背景の色で薄くする。中身と ::after を grid の同じセルに重ねる。枠に mask を当てると、外へ広がるフォーカスの輪も切れるためである */
+.frame {
+  display: grid;
+  overflow-x: auto;
+}
+
+.frame > .table {
+  grid-area: 1 / 1;
+}
+
+@supports (animation-timeline: scroll()) {
+  .frame::after {
+    content: "";
+    grid-area: 1 / 1;
+    justify-self: end;
+    position: sticky;
+    inset-inline-end: 0;
+    width: 3rem;
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      var(--app-scroll-fade-bg, var(--app-color-surface))
+    );
+    opacity: 0;
+    pointer-events: none;
+
+    /* shorthand で書くと、ビルドが animation-timeline まで shorthand にまとめ、ブラウザが宣言ごと捨てる */
+    animation-name: var(--app-motion-animation-name-scroll-fade-end);
+    animation-timing-function: var(--app-scroll-fade-ease);
+    animation-fill-mode: both;
+    animation-timeline: scroll(nearest inline);
+  }
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.tableCompact {
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.tableGrid {
+  width: max-content;
+  border-top: 1px solid var(--app-color-border);
+  border-left: 1px solid var(--app-color-border);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.caption {
+  padding-bottom: var(--app-space-sm);
+  font-weight: var(--app-text-label-weight);
+  text-align: left;
+}
+
+.captionCompact {
+  padding-bottom: var(--app-space-xs);
+}
+
+.headDefault {
+  border-top: 2px solid var(--app-color-text);
+}
+
+.headDefault > .rowDefault {
+  border-color: var(--app-color-text);
+}
+
+@media (hover: hover) {
+  .bodyGrid > *:hover > * {
+    background-color: var(--app-color-surface-subtle);
+  }
+}
+
+.rowDefault {
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.cell {
+  padding-block: var(--app-space-sm);
+  padding-inline: var(--app-space-lg);
+  text-align: left;
+  vertical-align: top;
+}
+
+.cellCompact {
+  padding-block: var(--app-space-2xs);
+  padding-inline: var(--app-space-sm);
+}
+
+.cellGrid {
+  border-right: 1px solid var(--app-color-border);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.cellEnd {
+  text-align: right;
+}
+
+.headerCell {
+  font-weight: var(--app-text-label-weight);
+}
+
+.headerCellGrid {
+  background-color: var(--app-color-surface-subtle);
+}
+
+.headerCellGridRow {
+  color: var(--app-color-text-secondary);
+  font-weight: var(--app-text-body-weight);
+}
+
+.headerCellGridCol {
+  border-bottom-color: var(--app-color-text);
+}

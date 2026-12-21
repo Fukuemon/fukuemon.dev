@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
+import styles from "./Tabs.module.css";
+
 /** タブの 1 つ。closable のタブには閉じるボタンを付ける。 */
 export type TabItem = {
   id: string;
@@ -87,15 +89,12 @@ export function Tabs({
 
   // 条件で出す操作は false か null で渡るので、描くものが無いときは包みを作らない
   const hasEnd = end !== undefined && end !== null && end !== false;
-  const borderColor = isCompact ? "border-border/60" : "border-border";
-  const bandColor = band === "subtle" && "bg-surface-pane-subtle hover-on-pane-subtle";
+  const bordered = clsx(styles.bordered, isCompact && styles.borderedCompact);
+  const bandColor = band === "subtle" && styles.bandSubtle;
   const tabList = (
     <div
       aria-label={label}
-      className={clsx(
-        "flex overflow-x-auto",
-        hasEnd ? "min-w-0 flex-1" : ["border-b", borderColor, bandColor],
-      )}
+      className={clsx(styles.list, hasEnd ? styles.listWithEnd : [bordered, bandColor])}
       data-testid={testId}
       role="tablist"
     >
@@ -104,32 +103,23 @@ export function Tabs({
         return (
           <div
             className={clsx(
-              "relative flex shrink-0 items-center",
-              band === "subtle" && isSelected && "bg-surface-pane",
+              styles.tab,
+              band === "subtle" && isSelected && styles.tabSelectedSubtle,
             )}
             key={item.id}
           >
             {isSelected && (
               <span
                 aria-hidden="true"
-                className={clsx(
-                  "pointer-events-none absolute inset-x-0 bottom-0 animate-stroke bg-primary stroke-brush forced-fill forced-solid",
-                  isCompact ? "h-0.75" : "h-1",
-                )}
+                className={clsx(styles.indicator, isCompact && styles.indicatorCompact)}
               />
             )}
             <button
               aria-controls={`${baseId}-panel-${item.id}`}
               aria-keyshortcuts={item.closable ? "Delete" : undefined}
               aria-selected={isSelected}
-              className={clsx(
-                "flex cursor-pointer items-center transition-colors",
-                isCompact ? "focus-visible:focus-ring-inset" : "focus-visible:focus-ring",
-                isCompact
-                  ? "h-8 gap-1.5 px-3 text-label-compact pointer-coarse:h-11"
-                  : "h-11 gap-2 px-4 text-label",
-                isSelected ? "text-text" : "text-text-secondary hover:text-text",
-              )}
+              className={clsx(styles.trigger, isCompact && styles.triggerCompact)}
+              data-focus-ring={isCompact ? "inset" : "outer"}
               id={`${baseId}-tab-${item.id}`}
               onAuxClick={(event) => {
                 if (event.button !== 1 || !item.closable) return;
@@ -157,13 +147,8 @@ export function Tabs({
               <button
                 aria-hidden="true"
                 aria-label={`${item.label} を閉じる`}
-                className={clsx(
-                  "inline-grid cursor-pointer place-items-center text-text-secondary transition-colors hover:text-text",
-                  isCompact ? "focus-visible:focus-ring-inset" : "focus-visible:focus-ring",
-                  isCompact
-                    ? "relative size-7 rounded-control-compact pointer-coarse:mx-1.5 pointer-coarse:size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
-                    : "size-11 rounded-control",
-                )}
+                className={clsx(styles.close, isCompact && styles.closeCompact)}
+                data-focus-ring={isCompact ? "inset" : "outer"}
                 onClick={() => onClose?.(item.id)}
                 tabIndex={-1}
                 type="button"
@@ -185,23 +170,22 @@ export function Tabs({
   );
 
   return (
-    <div className={clsx("flex flex-col", panel === "flush" && "min-h-0 flex-1")}>
+    <div className={clsx(styles.root, panel === "flush" && styles.rootFlush)}>
       {!hasEnd ? (
         tabList
       ) : (
         // 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く
-        <div className={clsx("flex border-b", borderColor, bandColor)}>
+        <div className={clsx(styles.bar, bordered, bandColor)}>
           {tabList}
-          <div className="flex shrink-0 items-center pr-1 pointer-coarse:pr-1.5">{end}</div>
+          <div className={styles.end}>{end}</div>
         </div>
       )}
       {/* パネルに key を付けない。どのタブにも同じ中身を渡す呼び出し側（apps/playground の BottomTabs）が、タブを替えても中身の状態を残せるようにするためである */}
       {selected && (
         <div
           aria-labelledby={`${baseId}-tab-${selected.id}`}
-          className={
-            panel === "padded" ? "p-4 focus-visible:focus-ring" : "flex min-h-0 flex-1 flex-col"
-          }
+          className={panel === "padded" ? styles.panelPadded : styles.panelFlush}
+          data-focus-ring={panel === "padded" ? "outer" : undefined}
           id={`${baseId}-panel-${selected.id}`}
           role="tabpanel"
           tabIndex={panel === "padded" ? 0 : undefined}

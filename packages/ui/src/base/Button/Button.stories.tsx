@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { IconButton } from "../IconButton/IconButton";
 import { Button } from "./Button";
+import styles from "./Button.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/Button",
@@ -51,7 +52,7 @@ export const CompactHoverAndDisabledOnPane: Story = {
   globals: { theme: "ダーク" },
   parameters: { pseudo: { hover: ["#compact-hover"] } },
   render: () => (
-    <div className="flex items-center gap-2 bg-surface-pane p-4">
+    <div className={styles.pane}>
       <IconButton density="compact" icon={closeIcon} label="消す" />
       <IconButton density="compact" icon={closeIcon} id="compact-hover" label="閉じる" />
       <Button size="XS" variant="secondary">

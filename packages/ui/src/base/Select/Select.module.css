@@ -1,0 +1,45 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.label {
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.compact > .label {
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.select {
+  height: 3rem;
+  padding-inline: var(--app-space-sm);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-pane);
+  box-shadow: inset 0 0 0 1px var(--app-color-border-field);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.select:disabled {
+  background-color: var(--app-color-surface-disabled);
+  color: var(--app-color-text-disabled);
+}
+
+.compact > .select {
+  height: 1.75rem;
+  border-radius: var(--app-radius-control-compact);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+@media (pointer: coarse) {
+  .compact > .select {
+    height: 2.75rem;
+  }
+}

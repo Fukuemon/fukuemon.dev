@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Breadcrumb } from "./Breadcrumb";
+import styles from "./Breadcrumb.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/Breadcrumb",
@@ -33,7 +34,7 @@ export const LongLabel: Story = {
   parameters: { pseudo: { hover: true } },
   decorators: [
     (Story) => (
-      <div className="w-64">
+      <div className={styles.narrow}>
         <Story />
       </div>
     ),

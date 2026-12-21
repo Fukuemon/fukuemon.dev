@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { StatusBadge } from "./StatusBadge";
+import styles from "./StatusBadge.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/StatusBadge",
@@ -32,7 +33,7 @@ export const CompactNeutral: Story = {
   args: { tone: "neutral", label: "101", density: "compact" },
   decorators: [
     (Story) => (
-      <div className="bg-surface-pane p-4">
+      <div className={styles.pane}>
         <Story />
       </div>
     ),

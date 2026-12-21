@@ -1,0 +1,18 @@
+.bold {
+  font-weight: var(--app-text-label-weight);
+}
+
+.nameField {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 行の字下げに合わせて欄を左へ寄せる負の値で、段のトークンに負の値が無い */
+  margin-left: calc(-1 * var(--app-space-xs));
+  width: 100%;
+  min-width: 0;
+  height: 1.25rem;
+  padding-inline: var(--app-space-xs);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}

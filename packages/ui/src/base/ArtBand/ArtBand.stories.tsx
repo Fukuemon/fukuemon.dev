@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ArtBand, type ArtMotif } from "./ArtBand";
+import styles from "./ArtBand.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/ArtBand",
@@ -15,10 +16,10 @@ type Story = StoryObj<typeof meta>;
 /** 版画風の挿絵は、記事の一覧の冒頭だけに置く（apps/web/adr/sumi-gate-and-garden.md）。 */
 function ListHead({ motif, title }: { motif: ArtMotif; title: string }) {
   return (
-    <div className="flex flex-col gap-2 bg-surface p-4">
-      <h1 className="font-heading text-heading-lg font-semibold text-text">{title}</h1>
+    <div className={styles.head}>
+      <h1 className={styles.title}>{title}</h1>
       <ArtBand layout="band" motif={motif} />
-      <ul className="list-disc pl-6 text-body text-text">
+      <ul className={styles.items}>
         <li>記事の題 1</li>
         <li>記事の題 2</li>
       </ul>

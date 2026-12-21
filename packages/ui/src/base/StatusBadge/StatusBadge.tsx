@@ -1,5 +1,7 @@
 import { clsx } from "clsx";
 
+import styles from "./StatusBadge.module.css";
+
 /** 印の種類。neutral は成否を持たない状態（記事の種別など）に使う。 */
 export type StatusBadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
 
@@ -11,29 +13,19 @@ export type StatusBadgeProps = {
   density?: "default" | "compact";
 };
 
-const toneClassName: Record<StatusBadgeTone, string> = {
-  neutral: "border-border",
-  info: "border-info bg-info-surface",
-  success: "border-success bg-success-surface",
-  warning: "border-warning bg-warning-surface",
-  danger: "border-danger bg-danger-surface",
+const toneClassName: Record<StatusBadgeTone, string | undefined> = {
+  neutral: styles.neutral,
+  info: styles.info,
+  success: styles.success,
+  warning: styles.warning,
+  danger: styles.danger,
 };
-
-const neutralSurfaceClassName = {
-  default: "bg-surface-subtle",
-  compact: "bg-surface-pane-subtle",
-} as const;
 
 /** 状態を文字と色で示す印。DADS のラベルを元にする。押せない。 */
 export function StatusBadge({ tone = "neutral", label, density = "default" }: StatusBadgeProps) {
   return (
     <span
-      className={clsx(
-        "inline-flex items-center border whitespace-nowrap text-text",
-        density === "compact" ? "px-1.5 text-compact" : "px-2 text-caption",
-        toneClassName[tone],
-        tone === "neutral" && neutralSurfaceClassName[density],
-      )}
+      className={clsx(styles.root, density === "compact" && styles.compact, toneClassName[tone])}
     >
       {label}
     </span>

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Select } from "./Select";
+import styles from "./Select.stories.module.css";
 
 const options = [10, 50, 100].map((size) => (
   <option key={size} value={size}>
@@ -14,7 +15,7 @@ const meta = {
   args: { label: "1 ページの行", defaultValue: 50, children: options },
   decorators: [
     (Story) => (
-      <div className="bg-surface-pane p-4">
+      <div className={styles.pane}>
         <Story />
       </div>
     ),

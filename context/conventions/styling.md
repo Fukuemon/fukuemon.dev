@@ -51,6 +51,9 @@ CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリ�
 - 輪の変種と選択色と動きの共有物は、`packages/ui/src/tokens/focus.css` と `effects.css` に置く。
   - 輪の変種は `data-focus-ring` の値（無し、`outer`、`inset`、`frame`、`peer`）で選ぶ。
   - ハイコントラストの選択色は `--app-forced-on` で、`@keyframes` と筆の線のマスクも `effects.css` にある。
+  - 読み込み中の罫の動き（`--app-motion-animation-loading`）と、横に送る枠の右端の薄い色の `@keyframes` も `effects.css` に置く。
+  - 薄い色の背景は `--app-scroll-fade-bg` で渡し、未設定なら `surface` になる。緩急は `--app-scroll-fade-ease` で、動きを減らす設定では `step-end` になる。
+  - 画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は共有せず、使う `*.module.css` が持つ（`LiveRegion`、`TextField`）。
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
   - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。`@keyframes` の名前は CSS Modules が書き換えるので、`--app-motion-animation-…` の変数で参照する。
   - `theme.css` が `app.gen.css`、`app-dark.css`、`focus.css`、`effects.css` を読む。

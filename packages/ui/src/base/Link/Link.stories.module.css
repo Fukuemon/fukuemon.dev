@@ -1,0 +1,61 @@
+.text {
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.textNarrow {
+  width: 16rem;
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.listWide {
+  width: 24rem;
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.listNarrow {
+  width: 20rem;
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.listRuled {
+  width: 24rem;
+  border-top: 1px solid var(--app-color-border);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--app-space-lg);
+  padding-block: var(--app-space-md);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.itemLarge {
+  padding-block: var(--app-space-sm);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.date {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+.dateFixed {
+  flex-shrink: 0;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}

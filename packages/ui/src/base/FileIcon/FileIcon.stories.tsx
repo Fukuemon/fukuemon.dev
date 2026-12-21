@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { FileIcon } from "./FileIcon";
+import styles from "./FileIcon.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/FileIcon",
@@ -25,7 +26,7 @@ export const DirectoryOpen: Story = {
 export const All: Story = {
   name: "一覧",
   render: () => (
-    <ul className="flex flex-col gap-2 p-4 text-body-dense text-text">
+    <ul className={styles.list}>
       {[
         ["directory", "", false],
         ["directory", "", true],
@@ -34,7 +35,7 @@ export const All: Story = {
         ["file", "package.json", false],
         ["file", "LICENSE", false],
       ].map(([kind, name, isOpen]) => (
-        <li className="flex items-center gap-2" key={`${kind}-${name}-${isOpen}`}>
+        <li className={styles.item} key={`${kind}-${name}-${isOpen}`}>
           <FileIcon
             isOpen={isOpen === true}
             kind={kind as "file" | "directory"}

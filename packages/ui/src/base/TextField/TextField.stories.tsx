@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { TextField } from "./TextField";
+import styles from "./TextField.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/TextField",
@@ -8,7 +9,7 @@ const meta = {
   args: { label: "リダイレクト先の URL", name: "redirect_uri" },
   decorators: [
     (Story) => (
-      <div className="max-w-96 p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

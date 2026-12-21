@@ -1,0 +1,174 @@
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+.rootFlush {
+  min-height: 0;
+  flex: 1;
+}
+
+.list {
+  display: flex;
+  overflow-x: auto;
+}
+
+.listWithEnd {
+  min-width: 0;
+  flex: 1;
+}
+
+.bordered {
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.borderedCompact {
+  border-bottom-color: color-mix(in oklab, var(--app-color-border) 60%, transparent);
+}
+
+/* surface-pane-subtle で塗った帯の中の、compact の操作と行の hover の面を 1 段濃い surface-ground にする。hover の面が、置いた面と同じ色になるのを防ぐ */
+.bandSubtle {
+  --app-pane-hover-bg: var(--app-color-surface-ground);
+
+  background-color: var(--app-color-surface-pane-subtle);
+}
+
+/* 右の操作は、タブの並びと一緒に横に送らない。罫は並びと操作の下に通して引く */
+.bar {
+  display: flex;
+}
+
+.end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding-right: var(--app-space-xs);
+}
+
+@media (pointer: coarse) {
+  .end {
+    padding-right: var(--app-space-xs-sm);
+  }
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.tabSelectedSubtle {
+  background-color: var(--app-color-surface-pane);
+}
+
+.indicator {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 0.25rem;
+  background-color: var(--app-color-primary);
+  animation: var(--app-motion-animation-stroke);
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.indicatorCompact {
+  height: 0.1875rem;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  height: 2.75rem;
+  padding-inline: var(--app-space-lg);
+  color: var(--app-color-text-secondary);
+  cursor: pointer;
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+  transition: color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+.triggerCompact {
+  gap: var(--app-space-xs-sm);
+  height: 2rem;
+  padding-inline: var(--app-space-md);
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+}
+
+@media (pointer: coarse) {
+  .triggerCompact {
+    height: 2.75rem;
+  }
+}
+
+@media (hover: hover) {
+  .trigger:hover {
+    color: var(--app-color-text);
+  }
+}
+
+.trigger[aria-selected="true"] {
+  color: var(--app-color-text);
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text-secondary);
+  cursor: pointer;
+  transition: color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+.closeCompact {
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--app-radius-control-compact);
+}
+
+@media (pointer: coarse) {
+  .closeCompact {
+    width: 2rem;
+    height: 2rem;
+    margin-inline: var(--app-space-xs-sm);
+  }
+
+  .closeCompact::after {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-xs-sm));
+  }
+}
+
+@media (hover: hover) {
+  .close:hover {
+    color: var(--app-color-text);
+  }
+}
+
+.panelPadded {
+  padding: var(--app-space-lg);
+}
+
+.panelFlush {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* 背景の色をブラウザが消すので、システムの色で選んだタブの帯を塗り、筆の線の形を外して全幅の帯にする。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .indicator {
+    background-color: CanvasText !important;
+    mask: none !important;
+  }
+}

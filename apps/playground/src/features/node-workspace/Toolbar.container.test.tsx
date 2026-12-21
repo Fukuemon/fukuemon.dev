@@ -126,7 +126,7 @@ describe("Toolbar", () => {
         testIds: testIds(markup).slice(-1),
         title: markup.includes("メモリが足りなくなり、ページを読み込み直しました"),
         message: markup.includes(opening),
-        warning: markup.includes("border-warning"),
+        warning: markup.includes("_warning_"),
       }).toStrictEqual({
         testIds: ["playground-code-reload-notice"],
         title: true,

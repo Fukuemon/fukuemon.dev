@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { type ReactNode, createContext, use, useId } from "react";
 
+import styles from "./Table.module.css";
+
 export type TableProps = {
   /** 表の題。`<caption>` に出し、横に送る枠の名前にもする。 */
   caption: string;
@@ -25,10 +27,10 @@ export type TableCellAlign = "start" | "end";
 
 const cellClassName = ({ density, variant }: TableStyle, align: TableCellAlign) =>
   clsx(
-    align === "end" ? "text-right" : "text-left",
-    "align-top",
-    density === "compact" ? "px-2 py-0.5" : "px-4 py-2",
-    variant === "grid" && "border-r border-b border-border",
+    styles.cell,
+    density === "compact" && styles.cellCompact,
+    variant === "grid" && styles.cellGrid,
+    align === "end" && styles.cellEnd,
   );
 
 /**
@@ -46,21 +48,20 @@ export function Table({
   return (
     <section
       aria-labelledby={captionId}
-      className="scroll-fade-end overflow-x-auto focus-visible:focus-ring"
+      className={styles.frame}
+      data-focus-ring="outer"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 横に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
       tabIndex={0}
     >
       <table
         className={clsx(
-          "text-text",
-          variant === "grid"
-            ? "w-max border-separate border-spacing-0 border-t border-l border-border"
-            : "w-full border-collapse",
-          density === "compact" ? "text-body-compact" : "text-body-dense",
+          styles.table,
+          variant === "grid" && styles.tableGrid,
+          density === "compact" && styles.tableCompact,
         )}
       >
         <caption
-          className={clsx("text-left font-bold", density === "compact" ? "pb-1" : "pb-2")}
+          className={clsx(styles.caption, density === "compact" && styles.captionCompact)}
           data-testid={captionTestId}
           id={captionId}
         >
@@ -74,25 +75,17 @@ export function Table({
 
 function TableHeader({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
-  return (
-    <thead className={variant === "grid" ? undefined : "border-t-2 border-text *:border-text"}>
-      {children}
-    </thead>
-  );
+  return <thead className={variant === "grid" ? undefined : styles.headDefault}>{children}</thead>;
 }
 
 function TableBody({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
-  return (
-    <tbody className={variant === "grid" ? "*:hover:*:bg-surface-subtle" : undefined}>
-      {children}
-    </tbody>
-  );
+  return <tbody className={variant === "grid" ? styles.bodyGrid : undefined}>{children}</tbody>;
 }
 
 function TableRow({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
-  return <tr className={variant === "grid" ? undefined : "border-b border-border"}>{children}</tr>;
+  return <tr className={variant === "grid" ? undefined : styles.rowDefault}>{children}</tr>;
 }
 
 export type TableHeaderCellProps = {
@@ -109,9 +102,10 @@ function TableHeaderCell({ children, scope = "col", align = "start" }: TableHead
     <th
       className={clsx(
         cellClassName(style, align),
-        grid && "bg-surface-subtle",
-        grid && scope === "row" ? "font-normal text-text-secondary" : "font-bold",
-        grid && scope === "col" && "border-b-text",
+        styles.headerCell,
+        grid && styles.headerCellGrid,
+        grid && scope === "row" && styles.headerCellGridRow,
+        grid && scope === "col" && styles.headerCellGridCol,
       )}
       scope={scope}
     >

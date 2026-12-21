@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 
 import { ActionMenu } from "./ActionMenu";
+import styles from "./ActionMenu.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/ActionMenu",
@@ -16,7 +17,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="flex min-h-64 justify-end p-4">
+      <div className={styles.frameEnd}>
         <Story />
       </div>
     ),
@@ -37,7 +38,7 @@ export const Compact: Story = { name: "compact", args: { density: "compact" } };
 
 const startDecorator: NonNullable<Story["decorators"]> = [
   (Story) => (
-    <div className="flex min-h-72 justify-start p-4">
+    <div className={styles.frameStart}>
       <Story />
     </div>
   ),

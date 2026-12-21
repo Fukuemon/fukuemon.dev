@@ -8,28 +8,19 @@ import type {
 } from "react";
 
 import type { TreeNode } from "./TreeView";
+import styles from "./TreeView.module.css";
 
 type TreeDensity = { isCompact: boolean; isBodyCompact: boolean };
 
 const rowClassNameOf = ({ isCompact, isBodyCompact }: TreeDensity) =>
-  clsx(
-    "flex items-start gap-1 pr-2 transition-colors",
-    isBodyCompact
-      ? "min-h-6 py-0.5 pointer-coarse:min-h-11 pointer-coarse:py-3"
-      : isCompact
-        ? "min-h-6 py-1 pointer-coarse:min-h-11 pointer-coarse:py-3"
-        : "min-h-11 py-3",
-    isCompact ? "rounded-control-compact" : "rounded-control",
-    isBodyCompact && "border-l-2 border-transparent forced-edge-hidden",
-  );
+  clsx(styles.row, isCompact && styles.rowCompact, isBodyCompact && styles.rowBodyCompact);
 
 // constraint: 階層の深さは決まった段を持たないので、字下げの幅は style で渡す
 const indentOf = (level: number, isCompact: boolean) => ({
   paddingInlineStart: `${(level - 1) * 1.5 + (isCompact ? 0 : 0.5)}rem`,
 });
 
-const markClassNameOf = (isCompact: boolean) =>
-  clsx("flex shrink-0 items-center", isCompact ? "h-4" : "h-5");
+const markClassNameOf = (isCompact: boolean) => clsx(styles.mark, isCompact && styles.markCompact);
 
 function Chevron({
   isBranch,
@@ -44,7 +35,11 @@ function Chevron({
     <span className={markClassNameOf(isCompact)}>
       <svg
         aria-hidden="true"
-        className={clsx("transition-transform", isOpen && "rotate-90", !isBranch && "invisible")}
+        className={clsx(
+          styles.chevron,
+          isOpen && styles.chevronOpen,
+          !isBranch && styles.chevronHidden,
+        )}
         height="16"
         viewBox="0 0 16 16"
         width="16"
@@ -57,7 +52,7 @@ function Chevron({
 
 function EditorSlot({ content, slotRef }: { content: ReactNode; slotRef?: Ref<HTMLSpanElement> }) {
   return (
-    <span className="min-w-0 flex-1" ref={slotRef}>
+    <span className={styles.editorSlot} ref={slotRef}>
       {content}
     </span>
   );
@@ -126,15 +121,10 @@ export function TreeRow({
       aria-setsize={setSize}
       className={clsx(
         rowClassNameOf({ isCompact, isBodyCompact }),
-        isCompact ? "focus-visible:focus-ring-inset" : "focus-visible:focus-ring",
-        "aria-selected:bg-primary-surface aria-selected:forced-on-row",
-        isBodyCompact ? "aria-selected:border-primary" : "aria-selected:font-bold",
-        isClickable &&
-          (isCompact
-            ? "cursor-pointer hover:bg-pane-hover"
-            : "cursor-pointer hover:bg-surface-subtle"),
-        isDropTarget && "bg-primary-surface forced-on-row",
+        isClickable && styles.rowClickable,
+        isDropTarget && styles.rowDropTarget,
       )}
+      data-focus-ring={isCompact ? "inset" : "outer"}
       draggable={isDraggable ? true : undefined}
       onClick={onClick}
       onDragEnd={onDragEnd}

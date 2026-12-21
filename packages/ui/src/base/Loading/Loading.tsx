@@ -1,5 +1,7 @@
 import { clsx } from "clsx";
 
+import styles from "./Loading.module.css";
+
 export type LoadingProps = {
   /** 待っていることを表す文。印が止まっていても伝わるよう、必ず渡して画面に出す。 */
   label: string;
@@ -13,16 +15,8 @@ export type LoadingProps = {
  */
 export function Loading({ label, density = "default" }: LoadingProps) {
   return (
-    <output
-      className={clsx(
-        "inline-flex items-center text-text",
-        density === "compact" ? "gap-2 text-body-compact" : "gap-3 text-body-dense",
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className="relative h-0.5 w-6 shrink-0 overflow-hidden bg-border forced-fill after:absolute after:inset-0 after:animate-loading after:bg-primary after:forced-fill-on"
-      />
+    <output className={clsx(styles.root, density === "compact" && styles.compact)}>
+      <span aria-hidden="true" className={styles.mark} />
       {label}
     </output>
   );

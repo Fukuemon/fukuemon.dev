@@ -1,0 +1,45 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--app-space-sm);
+  border: 1px solid;
+  color: var(--app-color-text);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+  white-space: nowrap;
+}
+
+.compact {
+  padding-inline: var(--app-space-xs-sm);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.neutral {
+  border-color: var(--app-color-border);
+  background-color: var(--app-color-surface-subtle);
+}
+
+.compact.neutral {
+  background-color: var(--app-color-surface-pane-subtle);
+}
+
+.info {
+  border-color: var(--app-color-info);
+  background-color: var(--app-color-info-surface);
+}
+
+.success {
+  border-color: var(--app-color-success);
+  background-color: var(--app-color-success-surface);
+}
+
+.warning {
+  border-color: var(--app-color-warning);
+  background-color: var(--app-color-warning-surface);
+}
+
+.danger {
+  border-color: var(--app-color-danger);
+  background-color: var(--app-color-danger-surface);
+}
