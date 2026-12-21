@@ -3,7 +3,7 @@ name: Deploy Shell
 # apps/shell を shell.fukuemon.dev (prod) と dev-shell.fukuemon.dev (dev) の Worker へ配信する (docs/adr/shell-pane-with-unkernel.md / docs/adr/two-environments-dev-and-prod.md)。
 # develop の check が成功すると dev 環境へ、main の check が成功すると prod 環境へ配信する。
 # custom domain と R2 のバケットは Terraform の管轄で、この workflow は触らない (docs/adr/terraform-wrangler-boundary.md)。
-# バケットが無いと deploy は失敗するので、初回の配信の前に Terraform で apply する。
+# バケットが無いと deploy は失敗する見込み（未確認）なので、初回の配信の前に Terraform で apply する。
 # 初回の配信と出し直しは、対象のブランチからの workflow_dispatch で行う。
 on:
   workflow_run:

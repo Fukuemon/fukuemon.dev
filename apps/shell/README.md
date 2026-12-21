@@ -27,12 +27,16 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 | `node/<material-id>.json`                     | `application/json; charset=utf-8` | 付けない           | `no-cache`                            |
 
 - `GET`、`HEAD`、`OPTIONS` だけを受ける。ほかの method は 405 にする。
-- `%`、`\`、`..`、空のセグメントを含むパスは 400 にする。対象外のパスは 404 にする。
+- `%`、`..`、空のセグメントを含むパスは 400 にする。対象外のパスは 404 にする。
+  - `\` と `%2e%2e` は、`Request` が解析のときに `/` とドットのセグメントへ正規化することがある。正規化後のキーが許可するパターンに一致したときだけ、そのキーを返す。
+  - 別のキーを読むことはない。キーは許可するパターンに一致した文字列だけである。
 - Worker は、R2 の `head` で大きさと `httpEtag` と `uploaded` を読み、`If-None-Match`、`Range`、`If-Range` を自分で判定する。
   - `If-None-Match` が一致すると 304 を返す。
   - 正しい `Range` は 206 と `Content-Range` で返し、範囲外は 416 と `Content-Range: bytes */<size>` で返す。
   - `If-Range` は、強い `ETag` の完全一致か `Last-Modified` と同じ時刻のときだけ範囲を返す。一致しないときは 200 で全体を返す。
-  - R2 の `get` には、決めた範囲だけを渡す。
+  - R2 の `get` には、決めた範囲と、`head` で読んだ ETag の `onlyIf` を渡す。
+  - `onlyIf` に合わず本文が返らないとき（`head` の後にオブジェクトが入れ替わったとき）は、503 を返す。
+- カーネルは Brotli で圧縮済みなので、`Response` に `encodeBody: "manual"` を渡し、Workers が二重に圧縮しないようにする。
 - `ETag` は強い形で返し、`Last-Modified` と `Accept-Ranges: bytes` を付ける。
 - `Origin` が `ALLOWED_ORIGIN` と完全に一致したときだけ、`Access-Control-Allow-Origin` と `Access-Control-Expose-Headers` を返す。`Vary: Origin` は常に返す。
 - preflight は 204 を返す。許可する origin には、`Access-Control-Allow-Methods`、`Access-Control-Allow-Headers`、`Access-Control-Max-Age` を付ける。
@@ -57,4 +61,12 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
    - `<origin>` には、`https://dev-play.fukuemon.dev` と別の値の両方を入れる。
 6. `CF-Cache-Status` が `HIT` になっても、`Vary: Origin` により origin ごとにキャッシュが分かれる。
 7. 本物のブラウザで、`dev-play.fukuemon.dev` から unkernel の起動が、初回と再訪の両方で成功する。
-8. Terraform の apply の token に、R2 のバケットを作る権限があるか。
+8. R2 の `get` の `onlyIf.etagMatches` が、引用符を外した ETag を取り、合わないと本文を返さない。
+   - ローカルのエミュレーター（`wrangler dev --local`）では確認した。実際の R2 は未確認である。
+9. `encodeBody: "manual"` で、実際のエッジがカーネルを展開も再圧縮もしない。
+   - ローカルのエミュレーターでは、本文が R2 のバイト列と一致し、`Range` の長さが圧縮後の位置になることを確認した。
+10. `%2e%2e` と `\` を含む URL が、実際のエッジでどう届くか。
+
+- `curl --path-as-is` で確認する。
+
+11. Terraform の apply の token に、R2 のバケットを作る権限があるか。

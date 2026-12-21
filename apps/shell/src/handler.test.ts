@@ -9,6 +9,7 @@ const PLAY = "https://play.fukuemon.dev";
 const UPLOADED = new Date("2026-12-01T00:00:00.789Z");
 const LAST_MODIFIED = "Tue, 01 Dec 2026 00:00:00 GMT";
 const ETAG = '"0123456789abcdef"';
+const ETAG_BARE = "0123456789abcdef";
 const IMMUTABLE = "public, max-age=31536000, immutable";
 
 const EROFS = "/images/os/node/os01/pruned.erofs";
@@ -120,7 +121,11 @@ describe("Range", () => {
     expect(response.headers.get("ETag")).toBe(ETAG);
     expect(await body(response)).toEqual(bytes.slice(start, end + 1));
     expect(bucket.getCalls).toEqual([
-      { key: EROFS.slice(1), range: { offset: start, length: end - start + 1 } },
+      {
+        key: EROFS.slice(1),
+        range: { offset: start, length: end - start + 1 },
+        etagMatches: ETAG_BARE,
+      },
     ]);
   });
 
@@ -301,6 +306,12 @@ describe("パスと method", () => {
     expect(bucket.headCalls).toHaveLength(0);
   });
 
+  it("\\ は URL の解析で / になるので、許可するパターンに一致したキーだけを読む", async () => {
+    const response = await call("/images/os/node/os01\\pruned.erofs");
+    expect(response.status).toBe(200);
+    expect(bucket.headCalls).toEqual([EROFS.slice(1)]);
+  });
+
   it("生の URL の %2e%2e と空のセグメントと \\ は 400 を返す", () => {
     for (const path of [
       "/images/%2e%2e/x",
@@ -349,6 +360,17 @@ describe("R2 の読み取りの失敗", () => {
 
   it("head の後にオブジェクトが入れ替わったときは 503 を返す", async () => {
     bucket.getEtagOverride = '"replaced"';
+    expect((await call(EROFS)).status).toBe(503);
+  });
+
+  it("get には、引用符を外した ETag を onlyIf で渡す", async () => {
+    await call(EROFS);
+    expect(bucket.getCalls).toEqual([{ key: EROFS.slice(1), etagMatches: ETAG_BARE }]);
+  });
+
+  it("onlyIf に合わず R2 が本文を返さないときは 503 を返す", async () => {
+    bucket.put(EROFS.slice(1), bytes, ETAG, UPLOADED);
+    bucket.beforeGet = () => bucket.put(EROFS.slice(1), bytes, '"swapped"', UPLOADED);
     expect((await call(EROFS)).status).toBe(503);
   });
 

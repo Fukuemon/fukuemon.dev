@@ -64,18 +64,30 @@ async function serveObject(
   if (partial) headers.set("Content-Range", `bytes ${range.start}-${range.end}/${head.size}`);
   const status = partial ? 206 : 200;
 
-  if (request.method === "HEAD") return new Response(null, { status, headers });
+  if (request.method === "HEAD") return new Response(null, init(status, headers));
 
-  const object = await env.IMAGES.get(
-    route.key,
-    partial ? { range: { offset: range.start, length } } : undefined,
-  );
+  const object = await env.IMAGES.get(route.key, {
+    ...(partial ? { range: { offset: range.start, length } } : {}),
+    onlyIf: { etagMatches: etag.replaceAll('"', "") },
+  });
   if (object === null) return new Response(null, { status: 404, headers: cors });
-  // constraint: head と get の間にオブジェクトが入れ替わると、ETag と本文が食い違う。食い違った応答を返さず、取り直させる
+  // constraint: head と get の間にオブジェクトが入れ替わると、ETag と本文が食い違う。onlyIf が合わないと R2 は本文を返さないので、食い違った応答を返さず、取り直させる。etagMatches は引用符を外した値を取る
   if (object.body === undefined || toStrongEtag(object.httpEtag) !== etag) {
     return new Response(null, { status: 503, headers: cors });
   }
-  return new Response(object.body, { status, headers });
+  return new Response(object.body, init(status, headers));
+}
+
+/**
+ * Workers の `Response` の初期値を作る。
+ *
+ * constraint: Workers は `Content-Encoding` を付けた応答の本文を、既定（automatic）で未圧縮として扱い、もう一度圧縮する。
+ * R2 のカーネルは Brotli で圧縮済みなので、`Content-Encoding` があるときは manual を渡し、本文をそのまま返す。
+ */
+function init(status: number, headers: Headers): ResponseInit & { encodeBody?: "manual" } {
+  return headers.has("Content-Encoding")
+    ? { status, headers, encodeBody: "manual" }
+    : { status, headers };
 }
 
 function objectHeaders(route: Route, head: R2ObjectMeta, etag: string, cors: Headers): Headers {

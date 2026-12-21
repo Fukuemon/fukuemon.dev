@@ -49,7 +49,7 @@ verified_commit: 9904d418
   - サイト以外の custom domain と `dev` の 3 つは、初回の deploy で Worker ができてから Terraform で apply する。
     - 対象は `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>`・`shell.<zone>`・`dev-shell.<zone>` である。
   - シェルのイメージの Worker は R2 のバケットをバインドする。バケットは `infra/cloudflare/r2_shell_images.tf` が作る。
-    - バケットが無いと `wrangler deploy` が失敗するので、初回の deploy の前にバケットだけを Terraform で apply する。
+    - バケットが無いと `wrangler deploy` が失敗する見込みで、初回の deploy の前に Terraform で apply する。失敗するかと、バケットだけを apply する手段があるかは未確認である。
     - バケットは `prod` が `fukuemon-dev-shell-images`、`dev` が `fukuemon-dev-shell-images-dev` である。
     - バケット名は、`wrangler.jsonc` の `bucket_name` と `vars.tf` で一致させる。
     - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。

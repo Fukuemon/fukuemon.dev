@@ -62,9 +62,10 @@ const PATTERNS: readonly Pattern[] = [
  * パスは許可するパターンだけに一致させる。
  * `%` と `\` を含む、`..` や空のセグメントを含む URL は、別のキーを指しうるので 400 にする。
  * パターンに一致しない URL は 404 にする。
+ * `Request` は `%2e%2e` と `\` を解析のときに正規化することがあり、その URL は許可するパターンに一致したときだけ、その正規化後のキーを返す。
  */
 export function resolveRoute(url: string): RouteResult {
-  // constraint: URL の解析は %2e%2e と \ を正規化して消す。生の文字列で先に確認する
+  // constraint: URL の解析は %2e%2e と \ を正規化して消す。受け取った文字列で先に確認し、正規化済みの URL は許可するパターンだけで絞る
   const pathname = rawPathname(url);
   if (pathname === "/") return { kind: "none" };
   if (pathname.includes("%") || pathname.includes("\\")) return { kind: "bad" };
