@@ -1,9 +1,9 @@
 import { EditorFrame, HelpButton } from "@fukuemon/ui";
-import { use, useId, useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 
 import { Breadcrumbs } from "./Breadcrumbs.view";
 import { runtimeKey, useRuntime, useSelection } from "./useRuntimeContext";
-import { EditorStatusContext } from "./useEditorStatus";
+import { useEditorStatus } from "./useEditorStatus";
 import { FileEditor } from "./FileEditor.container";
 import { shownFiles } from "./selection.logic";
 import { nameOf } from "./tree.logic";
@@ -26,7 +26,7 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
 export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
   const { project, runtime, editorFiles } = useRuntime();
   const { selection, dispatch } = useSelection();
-  const status = use(EditorStatusContext);
+  const status = useEditorStatus();
   const tree = runtime?.files.tree ?? noTree;
   const entries = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
   const { openFiles, activeFile } = shownFiles(selection, entries);

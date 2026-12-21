@@ -1,7 +1,7 @@
-import { use, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 import { useSelection } from "./useRuntimeContext";
-import { EditorStatusContext, type EditorStatusStore } from "./useEditorStatus";
+import { type EditorStatusStore, useEditorStatus } from "./useEditorStatus";
 import { languageNameOf } from "./language.logic";
 
 const noStatus: Pick<EditorStatusStore, "subscribe" | "getSnapshot"> = {
@@ -14,7 +14,7 @@ const noStatus: Pick<EditorStatusStore, "subscribe" | "getSnapshot"> = {
  * 実行環境の起動を待たない。起動の間も、エディタが作られる前も、開くファイルの言語の名前を出す。
  */
 export function StatusBar() {
-  const store = use(EditorStatusContext) ?? noStatus;
+  const store = useEditorStatus() ?? noStatus;
   const status = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const { selection } = useSelection();
   const path = status?.path ?? selection.activeFile;

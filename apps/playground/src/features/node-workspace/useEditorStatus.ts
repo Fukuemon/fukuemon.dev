@@ -1,7 +1,7 @@
 import { indentUnit } from "@codemirror/language";
 import type { EditorState, Extension } from "@codemirror/state";
 import { ViewPlugin } from "@codemirror/view";
-import { createContext } from "react";
+import { createContext, use } from "react";
 
 /** ステータスバーに出す、エディタで開いているファイルの状態。 */
 export type EditorStatus = { path: string; line: number; column: number; indent: string };
@@ -10,6 +10,11 @@ export type EditorStatus = { path: string; line: number; column: number; indent:
 export type EditorStatusStore = ReturnType<typeof createEditorStatusStore>;
 
 export const EditorStatusContext = createContext<EditorStatusStore | undefined>(undefined);
+
+/** ステータスバーとエディタが、画面の入れ物を読む。入れ物の外では undefined になる。 */
+export function useEditorStatus(): EditorStatusStore | undefined {
+  return use(EditorStatusContext);
+}
 
 function indentLabel(unit: string): string {
   return unit.startsWith("\t") ? "タブ" : `スペース: ${unit.length}`;
