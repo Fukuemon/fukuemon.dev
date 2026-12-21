@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./Button.stories";
+import { tokenColor } from "../../test/token-color";
 
 const {
   Primary,
@@ -36,8 +37,7 @@ describe("Button", () => {
     expect(style.outlineStyle).toBe("solid");
     expect(style.outlineWidth).toBe("2px");
     expect(style.outlineOffset).toBe("2px");
-    render(<span className="text-text" data-testid="text" />);
-    expect(style.outlineColor).toBe(getComputedStyle(screen.getByTestId("text")).color);
+    expect(style.outlineColor).toBe(tokenColor("text"));
     expect(style.boxShadow).toBe("none");
   });
 
@@ -107,7 +107,7 @@ describe("Button", () => {
 
   it("S のボタンは、見た目の外まで 44×44 px 以上を押せる", () => {
     render(
-      <div className="p-4">
+      <div style={{ padding: "1rem" }}>
         <Small />
       </div>,
     );

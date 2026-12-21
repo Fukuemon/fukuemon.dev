@@ -4,9 +4,9 @@ import { clsx } from "clsx";
 import styles from "./Shape.stories.module.css";
 
 /**
- * 区切りと重なりとフォーカスの表示を、見本で並べる。余白は Tailwind のデフォルトの段（1 段 4px）を使う。
- * 区切りは罫線と余白で示す。操作できる要素と重なる面の角は rounded-control で丸め、重なる面は 1px の枠と shadow-raised の影で示す。
- * ボタン、枠のある入力欄、ボタングループのボタンは、枠線の内側に stitch でステッチ（破線）を引く。
+ * 区切りと重なりとフォーカスの表示を、見本で並べる。余白は `--app-space-*` の段を使う。
+ * 区切りは罫線と余白で示す。操作できる要素と重なる面の角は `--app-radius-control` で丸め、重なる面は 1px の枠と `--app-shadow-raised` の影で示す。
+ * ボタン、枠のある入力欄、ボタングループのボタンは、枠線の内側にステッチ（破線）を引く。
  */
 function ShapeTokens() {
   return (
@@ -16,11 +16,11 @@ function ShapeTokens() {
         <ul className={styles.dividers}>
           <li className={styles.item}>
             <span aria-hidden="true" className={styles.rule} />
-            <code className={styles.name}>border-border</code>
+            <code className={styles.name}>border-top: 1px solid var(--app-color-border)</code>
           </li>
           <li className={styles.item}>
             <span aria-hidden="true" className={styles.ruleStrong} />
-            <code className={styles.name}>border-t-2 border-text</code>
+            <code className={styles.name}>border-top: 2px solid var(--app-color-text)</code>
           </li>
         </ul>
       </section>
@@ -30,7 +30,7 @@ function ShapeTokens() {
           <li className={styles.itemCenter}>
             <span aria-hidden="true" className={styles.raised} />
             <code className={styles.name}>
-              rounded-control border-border-field bg-surface-raised shadow-raised
+              border: 1px solid var(--app-color-border-field); box-shadow: var(--app-shadow-raised)
             </code>
           </li>
         </ul>
@@ -40,16 +40,16 @@ function ShapeTokens() {
         <ul className={styles.corners}>
           <li className={styles.itemCenter}>
             <span aria-hidden="true" className={styles.corner} />
-            <code className={styles.name}>rounded-control</code>
+            <code className={styles.name}>border-radius: var(--app-radius-control)</code>
           </li>
           <li className={styles.itemCenter}>
-            <span aria-hidden="true" className={clsx(styles.corner, "stitch")} />
-            <code className={styles.name}>rounded-control stitch</code>
+            <span aria-hidden="true" className={clsx(styles.corner, styles.stitch)} />
+            <code className={styles.name}>stitch</code>
           </li>
           <li className={styles.itemCenter}>
             <span
               aria-hidden="true"
-              className={clsx(styles.cornerPrimary, "stitch stitch-current")}
+              className={clsx(styles.cornerPrimary, styles.stitch, styles.stitchCurrent)}
             />
             <code className={styles.name}>stitch stitch-current</code>
           </li>
@@ -58,7 +58,7 @@ function ShapeTokens() {
       <section className={styles.section}>
         <h2 className={styles.title}>ボタングループ</h2>
         <div className={styles.bandGroup}>
-          <div className="band">
+          <div className={styles.band}>
             {["自動", "春", "夏", "秋", "冬"].map((label) => (
               <button
                 aria-pressed={label === "秋"}
@@ -80,7 +80,7 @@ function ShapeTokens() {
         <h2 className={styles.title}>フォーカス</h2>
         <button
           type="button"
-          className={clsx(styles.focusDemo, "stitch stitch-current")}
+          className={clsx(styles.focusDemo, styles.stitch, styles.stitchCurrent)}
           data-focus-ring="outer"
           id="focus-demo"
         >
@@ -109,7 +109,7 @@ export const BandCurrent: StoryObj<typeof meta> = {
   name: "ボタングループ（aria-current）",
   render: () => (
     <div className={styles.frame}>
-      <div className="band">
+      <div className={styles.band}>
         {["自動", "朝", "昼"].map((label) => (
           <button
             aria-current={label === "昼" ? "true" : "false"}

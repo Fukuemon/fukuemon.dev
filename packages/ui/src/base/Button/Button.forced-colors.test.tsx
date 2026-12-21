@@ -42,7 +42,7 @@ describe("Button の forced-colors: active", () => {
 
   it("S は、枠が増えても、見た目の上下の 2px 外まで押せる", () => {
     render(
-      <div className="p-4">
+      <div style={{ padding: "1rem" }}>
         <Small />
       </div>,
     );

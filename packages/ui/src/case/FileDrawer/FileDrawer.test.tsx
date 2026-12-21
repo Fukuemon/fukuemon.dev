@@ -5,6 +5,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import { FileDrawer } from "./FileDrawer";
 import * as stories from "./FileDrawer.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Closed } = composeStories(stories);
 
@@ -67,11 +68,10 @@ describe("FileDrawer", () => {
       try {
         render(
           <>
-            <span className="bg-surface-raised-subtle" data-testid="expected" />
             <Closed />
           </>,
         );
-        const expected = getComputedStyle(screen.getByTestId("expected")).backgroundColor;
+        const expected = tokenColor("surface-raised-subtle");
         await userEvent.click(screen.getByRole("button", { name: "ファイルを開く" }));
         const drawer = screen.getByRole("dialog");
         await waitFor(() => expect(drawer).toBeVisible());

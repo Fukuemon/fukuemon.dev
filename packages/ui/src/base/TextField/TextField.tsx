@@ -15,7 +15,7 @@ export type TextFieldProps = Omit<ComponentPropsWithRef<"input">, "id" | "classN
   /**
    * 欄の形。`underline` は墨の下罫だけを引き、ヘッダーのように面の上に溶け込ませる欄に使う。
    * 案内の文（placeholder）は明朝になる。hover で罫が 2px になり、フォーカスすると緑の筆の線が左から引かれる。
-   * フォーカスの表示は、標準の `focus-ring` の代わりにこの緑の罫が担う（DesignDoc の「フォーカスの表示」の例外）。
+   * フォーカスの表示は、標準の `data-focus-ring` の代わりにこの緑の罫が担う（DesignDoc の「フォーカスの表示」の例外）。
    */
   appearance?: "boxed" | "underline";
   /** `underline` の欄の左に置く印。装飾なので読み上げから外す。 */

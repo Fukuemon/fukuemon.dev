@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./SearchBox.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Empty, WithSuggestions, NoSuggestions } = composeStories(stories);
 
@@ -149,11 +150,10 @@ describe("SearchBox", () => {
       try {
         render(
           <>
-            <span className="bg-surface-raised-subtle" data-testid="expected" />
             <WithSuggestions />
           </>,
         );
-        const expected = getComputedStyle(screen.getByTestId("expected")).backgroundColor;
+        const expected = tokenColor("surface-raised-subtle");
         await userEvent.click(screen.getByRole("combobox"));
         const surface = getComputedStyle(screen.getByRole("listbox")).backgroundColor;
         const target = option("PKCE の code_verifier を作る");

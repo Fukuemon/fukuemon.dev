@@ -10,7 +10,7 @@ governs:
   - apps/playground/package.json
   - packages/ui/package.json
   - packages/ui/vite.config.ts
-verified_commit: 38b26ff3
+verified_commit: 3d6b66bf
 ---
 
 # Vite+ の取り決め

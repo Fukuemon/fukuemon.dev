@@ -6,6 +6,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 import { type TreeNode, TreeView } from "./TreeView";
 import { dragAndDrop, fireDrag } from "../../test/drag";
 import * as stories from "./TreeView.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Collapsed, Compact, Expanded, WithContent, CompactBody, WithoutSelect } =
   composeStories(stories);
@@ -14,16 +15,8 @@ const EDGE_ITEMS = [{ id: "a", label: "a", children: [{ id: "a/b", label: "b" }]
 
 const item = (name: string) => screen.getByRole("treeitem", { name });
 
-const surfaceOf = (className: string) => {
-  const probe = document.createElement("div");
-  probe.className = className;
-  document.body.append(probe);
-  const color = getComputedStyle(probe).backgroundColor;
-  probe.remove();
-  return color;
-};
 const isFilled = (element: HTMLElement) =>
-  getComputedStyle(element).backgroundColor === surfaceOf("bg-primary-surface");
+  getComputedStyle(element).backgroundColor === tokenColor("primary-surface");
 const outlineOf = (element: HTMLElement) => getComputedStyle(element).outlineStyle;
 
 describe("TreeView", () => {

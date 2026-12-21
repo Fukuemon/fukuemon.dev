@@ -3,7 +3,7 @@
 ## 決定
 
 - 一過性の操作結果と読み終えたら閉じられる注意は、各ペイン上端の操作帯の下に重ねて浮かせる手動閉じの Toast にする。
-- Toast の見た目は `surface-raised`、`border-border-field`、`rounded-control`、`shadow-raised` とする。
+- Toast の見た目は `surface-raised`、`border-field`、`radius-control`、`shadow-raised` とする。
 - Toast の閉じるボタンの hover には `surface-raised-subtle` を使い、新規のセマンティックトークンは追加しない。
 - Toast の配置は広い幅・低い横幅・SQL 埋め込みで右寄せ、狭い縦幅で左右余白付きの全幅にする。
 - Toast の同時表示は最大 1 件にし、時間による自動消去を設けず手動で閉じる操作か次の確定まで表示を保つ。

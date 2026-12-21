@@ -35,7 +35,7 @@ apps/web の ADR: [庭を出さないトップと一覧の画面全体に、霞�
 持たないもの。
 
 - 水墨の門の絵と立体の庭と、薄墨の絵を作るコード。[トップの水墨の門と立体の庭の Design Doc](../../../../docs/design/features/top-garden/DesignDoc.md) が持つ。
-- 挿絵の濃さのトークンの値。`packages/ui/src/tokens/semantic.css` と `semantic-dark.css` が持つ。
+- 挿絵の濃さのトークンの値。`packages/ui/src/tokens/app.tokens.json` と `app-dark.tokens.json` が持つ。
 - 動きの規則は [全体の Design Doc の「動き」](../../../../docs/design/DesignDoc.md#動き) が、トップの庭と背景の霞の例外は [サイト（apps/web）の Design Doc の「動きの規則の例外」](../../../../apps/web/DesignDoc.md#動きの規則の例外) が持つ。
 
 ## Structure and Flow
@@ -61,9 +61,9 @@ flowchart LR
 
 ## Constraints
 
-- 版画風の図柄は、文字の色（`--fd-color-text`）と面の色（`--fd-color-surface`）の 2 色だけで塗り、SVG に色の値を書かない。
+- 版画風の図柄は、文字の色（`--app-color-text`）と面の色（`--app-color-surface`）の 2 色だけで塗り、SVG に色の値を書かない。
   - テーマを替えると、色が一緒に替わる。
-  - 霞の山並みと月と松の版の層の濃さは、層ごとの不透明度のトークン（`--fd-art-*`）で決め、テーマごとに替わる。
+  - 霞の山並みと月と松の版の層の濃さは、層ごとの不透明度のトークン（`--app-art-*`）で決め、テーマごとに替わる。
   - 青海波の濃さは、段ごとの不透明度を SVG に数値で書き、テーマで替わらない。
 - SVG を手で直さず、生成器を直して書き出し、一緒にコミットする。
   - `pnpm run check` の中の `pnpm run check:art` が、生成器の出力と食い違う SVG を止める。

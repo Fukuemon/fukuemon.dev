@@ -28,7 +28,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 
 持つもの。
 
-- プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層と、ライトとダークのテーマ
+- プリミティブトークンとセマンティックトークンの 2 層と、ライトとダークのテーマ
 - コードの色（記事のコードブロック、エディタ、端末）と、HTTP の流れとコンソールのログレベルへの色の当て方
 - ドメインを持たない Base と Case のコンポーネント
 - Storybook のカタログと、デザインシステムの文書（`DESIGN.md` と `design/` の 3 つの文書）
@@ -51,25 +51,25 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 | `src/base/`、`src/case/`、`src/patterns/` | コンポーネントと story とテスト。`src/patterns/` は、パターンを置くときに作る                          |
 | `src/platform/`                           | React に依存しない、ブラウザの判定と設定の関数。サブパスの export（`@fukuemon/ui/ios-viewport`）で配る |
 | `.storybook/`                             | Storybook の設定                                                                                       |
-| `scripts/`（ルート）                      | トークンの CSS とコードのテーマの生成、コントラスト、色の値、ユーティリティのチェック                  |
+| `scripts/`（ルート）                      | トークンの CSS とコードのテーマの生成、コントラスト、色の値、CSS Modules のチェック                    |
 
 `apps/web` と `apps/playground` は `@fukuemon/ui` を `workspace:*` で読み、ビルドせずに TypeScript のまま使う。  
 チェックのコマンドは [README](README.md#tests-and-checks) にある。
 
 ### トークンの層
 
-画面とコンポーネントは、テーマ変数のユーティリティだけを書く。
+画面とコンポーネントは、セマンティックトークン（`var(--app-…)`）だけを書く。
 
-| 層                     | ファイル                                                  | 持つもの                                                                                                       |
-| ---------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| プリミティブトークン   | `src/tokens/primitive.css`                                | fukuemon.dev の値。色の階調、書体、文字の大きさ、行高                                                          |
-| セマンティックトークン | `src/tokens/semantic.css`、`src/tokens/semantic-dark.css` | 役割の名前。プリミティブトークンを参照し、テーマごとに参照先を替える                                           |
-| テーマ変数             | `src/tokens/theme.css`                                    | Tailwind CSS のユーティリティの名前。Tailwind のデフォルトの色、文字の大きさ、角丸、影、ブレークポイントを消す |
+| 層                     | ファイル                                                                          | 持つもの                                                             |
+| ---------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| プリミティブトークン   | `src/tokens/base.tokens.json`                                                     | fukuemon.dev の値。色の階調、書体、文字の大きさ、行高                |
+| セマンティックトークン | `src/tokens/app.tokens.json`、`src/tokens/app-dark.tokens.json`                   | 役割の名前。プリミティブトークンを参照し、テーマごとに参照先を替える |
+| 生成した CSS           | `src/tokens/app.gen.css`（生成物）、`src/tokens/app-dark.css`（手書きの割り当て） | `--base-…`、`--app-…`、`--app-dark-…` の変数と、ダークの切り替え     |
 
-- ADR: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](adr/tokens-of-fukuemon-dev.md)
+- ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
 
 ライトとダークのテーマは、セマンティックトークンの参照先を替えて作る。  
-ダークの値を `semantic-dark.css` に分けるのは、コントラストのチェックが、ライトの値だけのファイルと、ダークのブロックを分けて読むためである。
+`app-dark.css` が、OS の設定がダークのときと `[data-theme="dark"]` のときに、`--app-…` へ `--app-dark-…` を割り当てる。コントラストのチェックは、このブロックごとに読む。
 
 コードの色は、生成のスクリプト（`scripts/build-code-theme.mjs`）が、セマンティックトークンをテーマごとに色の値まで解決し、`src/tokens/code-theme.gen.json` に書き出す。  
 `src/tokens/code-theme.ts` の `toVsCodeTheme` が、この JSON から VS Code の形式のテーマを作り、Expressive Code と Shiki が読む。  
@@ -130,7 +130,7 @@ Storybook の Docs のページは固定の色で描かれ、iframe の story �
 
 ### フォーカスの表示
 
-フォーカスの表示は、要素から 2px 離して引く、墨（`focus`）の 2px の 1 重の輪にし、テーマ変数のファイルの `focus-ring` の 1 つのユーティリティに置く。  
+フォーカスの表示は、要素から 2px 離して引く、墨（`focus`）の 2px の 1 重の輪にし、`src/tokens/focus.css` の `data-focus-ring` の 1 つの仕組みに置く。  
 輪は要素の後ろの面の上に出るので、`focus` と面の組をコントラストのチェックに入れる。  
 DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の表示を求める。  
 運営者が、黄と黒は和の感じに合わないので、墨の輪にすると決めた。  
@@ -138,12 +138,12 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 
 - ADR: [フォーカスの表示を、要素から 2px 離した墨の 2px の 1 重の輪にする](adr/sumi-focus-ring.md)
 
-コードを動かす画面の詰めたペインの中の行と `FileTree` の名前の欄は、同じ輪を要素の内側に 2px 入れて引く（`focus-ring-inset`）。  
+コードを動かす画面の詰めたペインの中の行と `FileTree` の名前の欄は、同じ輪を要素の内側に 2px 入れて引く（`data-focus-ring="inset"`）。  
 隙間なく並べた 24px の行では、外へ広がる輪が隣の行に掛かるためである。  
-ペインの全体を占めるスクロールする領域は、領域を 1 つだけ直下に置く外側の要素に `focus-ring-frame` を付け、その `::after` に同じ輪を重ねて引く。  
+ペインの全体を占めるスクロールする領域は、領域を 1 つだけ直下に置く外側の要素に `data-focus-ring="frame"` を付け、その `::after` に同じ輪を重ねて引く。  
 領域自身の輪は、中の行や帯の背景に隠れて欠け、領域の端で切れるためである。
 
-- コンソールは、行の領域をフォーカスできなくし、輪を行の `focus-ring-inset` で引く。
+- コンソールは、行の領域をフォーカスできなくし、輪を行の `data-focus-ring="inset"` で引く。
 - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/inset-focus-ring.md)
 
 検索の欄（`TextField` の `appearance="underline"`）は、標準の輪を出さず、フォーカスすると緑（`primary`）の筆の線を左から 1 回引く。  

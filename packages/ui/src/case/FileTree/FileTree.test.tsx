@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { TreeNode } from "../../base/TreeView/TreeView";
 import { FileTree } from "./FileTree";
 import { dragAndDrop, fireDrag } from "../../test/drag";
+import { tokenColor } from "../../test/token-color";
 import * as stories from "./FileTree.stories";
 
 const { Default, NoSelection, ReadOnly, Empty, Pending } = composeStories(stories);
@@ -756,18 +757,10 @@ describe("FileTree", () => {
 
   it("sidebar では、一覧の面を surface-pane-subtle で塗り、操作のボタンと行の hover の面を 1 段濃い surface-ground にする", async () => {
     render(<Default sidebar />);
-    const colorOf = (className: string) => {
-      const probe = document.createElement("div");
-      probe.className = className;
-      document.body.append(probe);
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return color;
-    };
     const pane = screen.getByRole("region", { name: "ファイル" });
-    expect(getComputedStyle(pane).backgroundColor).toBe(colorOf("bg-surface-pane-subtle"));
-    const ground = colorOf("bg-surface-ground");
-    expect(ground).not.toBe(colorOf("bg-surface-pane-subtle"));
+    expect(getComputedStyle(pane).backgroundColor).toBe(tokenColor("surface-pane-subtle"));
+    const ground = tokenColor("surface-ground");
+    expect(ground).not.toBe(tokenColor("surface-pane-subtle"));
     const button = screen.getAllByRole("button")[0] as HTMLElement;
     await userEvent.hover(button);
     await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(ground);
@@ -917,13 +910,14 @@ describe("FileTree", () => {
         const target = screen.getByRole("treeitem", { name });
         fireDrag("dragstart", screen.getByRole("treeitem", { name: "server.js" }), transfer);
         fireDrag("dragover", target, transfer);
-        expect(screen.getByRole("treeitem", { name: "react" })).not.toHaveClass(
-          "bg-primary-surface",
-        );
-        expect(screen.getByRole("treeitem", { name: "node_modules" })).not.toHaveClass(
-          "bg-primary-surface",
-        );
-        expect(screen.getByRole("tree", { name: "ファイル" })).not.toHaveClass("focus-ring-inset");
+        for (const dropped of ["react", "node_modules"]) {
+          expect(
+            getComputedStyle(screen.getByRole("treeitem", { name: dropped })).backgroundColor,
+          ).not.toBe(tokenColor("primary-surface"));
+        }
+        expect(
+          getComputedStyle(screen.getByRole("tree", { name: "ファイル" })).outlineStyle,
+        ).not.toBe("solid");
         fireDrag("drop", target, transfer);
       }
       expect(Default.args.onMove).not.toHaveBeenCalled();
