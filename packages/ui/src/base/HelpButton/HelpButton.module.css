@@ -1,0 +1,29 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  width: 20rem;
+  margin-top: var(--app-space-xs);
+  padding: var(--app-space-lg);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+  animation: var(--app-motion-animation-fade-in);
+}
+
+.compact {
+  width: 18rem;
+  padding: var(--app-space-sm) var(--app-space-md);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}

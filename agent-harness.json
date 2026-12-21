@@ -1,0 +1,108 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Fukuemon/agent-harness/main/schemas/agent-harness.schema.json",
+  "ports": {
+    "issues": "github",
+    "change_requests": "github",
+    "ci": "github"
+  },
+  "docs": {
+    "design": "docs/design",
+    "adr": "docs/adr",
+    "spec": "specs"
+  },
+  "workflow": {
+    "presets": {
+      "feature": {
+        "tasks": ["design", "impl", "verify", "docs"],
+        "review": ["requirements", "design", "integration", "task-integration"]
+      },
+      "screen": {
+        "tasks": ["design", "impl", "verify"],
+        "review": ["requirements", "design", "integration", "task-integration"]
+      },
+      "design-system": {
+        "tasks": ["design", "impl", "docs"],
+        "review": ["requirements", "design", "integration", "task-integration"]
+      },
+      "bug": {
+        "tasks": [],
+        "review": ["integration", "task-integration"]
+      },
+      "refactoring": {
+        "tasks": ["impl"],
+        "review": ["design", "integration", "task-integration"]
+      },
+      "maintenance": {
+        "tasks": [],
+        "review": ["integration", "task-integration"]
+      },
+      "docs": {
+        "tasks": [],
+        "review": ["integration", "task-integration"]
+      },
+      "investigation": {
+        "tasks": [],
+        "review": ["design", "task-integration"]
+      },
+      "prototype": {
+        "tasks": [],
+        "review": ["design", "task-integration"]
+      },
+      "verification-setup": {
+        "tasks": [],
+        "review": ["integration", "task-integration"]
+      }
+    }
+  },
+  "design_system": {
+    "tokens_css": "packages/ui/src/tokens/tokens.gen.css",
+    "catalog_url": "https://docs.fukuemon.dev/catalog/"
+  },
+  "docs_site": {
+    "parts": [
+      {
+        "path": "site",
+        "subpath": "",
+        "build": "node scripts/build-docs-source.mjs && uv run --frozen zensical build --clean"
+      },
+      {
+        "path": "packages/ui/storybook-static",
+        "subpath": "catalog",
+        "build": "pnpm --filter @fukuemon/ui run build-storybook"
+      },
+      {
+        "path": "apps/docs-site/.screens-viewer",
+        "subpath": "screens",
+        "build": "node .agents/skills/write-screen-spec/scripts/build-screen-spec.mts --no-open --out apps/docs-site/.screens-viewer --copy-images",
+        "exclude": ["flow.md"]
+      }
+    ],
+    "tokens_css": "packages/ui/src/tokens/tokens.gen.css"
+  },
+  "e2e": {
+    "dir": "apps/web/e2e"
+  },
+  "screens": {
+    "dir": "docs/screens",
+    "snapshots_dir": "docs/screens/_snapshots",
+    "tokens_css": "packages/ui/src/tokens/tokens.gen.css",
+    "catalog_url": "https://docs.fukuemon.dev/catalog/",
+    "groups": {
+      "site": "サイト",
+      "articles": "記事",
+      "playground": "プレイグラウンド"
+    },
+    "viewports": {
+      "desktop": {
+        "width": 1280,
+        "height": 800,
+        "frame": "browser"
+      },
+      "mobile": {
+        "width": 375,
+        "height": 812,
+        "frame": "mobile"
+      }
+    }
+  }
+}

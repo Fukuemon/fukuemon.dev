@@ -1,0 +1,138 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { nodeDefaultProject } from "../../data/project/defaults";
+import { nodeHttpSample } from "../../data/samples/samples";
+import {
+  RESET_DIALOG_TEST_IDS,
+  SAMPLE_SWITCH_DIALOG_TEST_IDS,
+} from "../../shared/page-header/test-ids";
+import type { NodeSession } from "./session";
+import type { ReloadNotice, Startup } from "./session-state";
+import { createStore } from "../../shared/store/store";
+import { Toolbar } from "./Toolbar";
+
+const fakeSession = ({
+  hasSaved = false,
+  bootFailed = false,
+  withSample = false,
+  reloadNotice = undefined as ReloadNotice | undefined,
+} = {}) =>
+  ({
+    reloadNotice: createStore(reloadNotice),
+    project: nodeDefaultProject,
+    ...(withSample && { sample: nodeHttpSample }),
+    projectName: "todo-app",
+    canSave: true,
+    saveFailed: createStore(false),
+    overLimit: createStore(false),
+    savePending: createStore(false),
+    restartReadFailed: createStore(false),
+    bootFailed: createStore(bootFailed),
+    hasSaved: createStore(hasSaved),
+    versionChanged: createStore(false),
+    commandFailed: createStore(false),
+    busy: createStore(false),
+    startup: createStore<Startup>({ kind: "started" }),
+  }) as unknown as NodeSession;
+
+// 閉じた確認のダイアログも描くので、ヘッダの並びを見るときは、ダイアログの testid を除く
+const dialogTestIds: readonly (string | undefined)[] = [
+  ...Object.values(RESET_DIALOG_TEST_IDS),
+  ...Object.values(SAMPLE_SWITCH_DIALOG_TEST_IDS),
+];
+const testIds = (markup: string) =>
+  [...markup.matchAll(/data-testid="([^"]+)"/g)]
+    .map(([, id]) => id)
+    .filter((id) => !dialogTestIds.includes(id));
+
+describe("Toolbar", () => {
+  it("狭い配置では、名前、保存の状態、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow session={fakeSession({ hasSaved: true })} />,
+    );
+    expect(markup).toContain("todo-app");
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-save-status",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
+    expect(markup).not.toContain("flex-wrap");
+  });
+
+  it("広い配置では、名前、初期の状態に戻す、保存の状態、保存の状態のヘルプ、実行の順に並べる", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded narrow={false} session={fakeSession({ hasSaved: true })} />,
+    );
+    expect(markup).toContain("todo-app");
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-toolbar",
+      "playground-code-reset",
+      "playground-code-save-status",
+      "playground-code-help",
+      "playground-code-run",
+    ]);
+  });
+
+  it("埋め込まない広い配置では、名前の前に一覧へ戻るリンクを置く", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow={false} session={fakeSession()} />,
+    );
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-header-list",
+      "playground-code-save-status",
+      "playground-code-help",
+      "playground-code-run",
+    ]);
+    expect(markup).toContain('href="https://fukuemon.dev/playground"');
+  });
+
+  it("起動できなかったときは、保存の状態を出さず、メニューを残す", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow session={fakeSession({ bootFailed: true })} />,
+    );
+    expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+  });
+  it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow session={fakeSession({ withSample: true })} />,
+    );
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-sample-menu",
+      "playground-code-save-status",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
+    expect(markup).toContain("todo-app");
+  });
+
+  it("埋め込みでは、サンプルを開いても名前を文字のままにする", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded narrow={false} session={fakeSession({ withSample: true })} />,
+    );
+    expect(testIds(markup)).not.toContain("playground-code-sample-menu");
+  });
+
+  it.each([
+    ["restored", "保存したファイルを開き直しました。"],
+    ["missing", "保存したファイルは残っていませんでした。"],
+  ] as const)(
+    "読み込み直したときは、ヘッダの下に警告の色の知らせを出す（%s）",
+    (reloadNotice, opening) => {
+      const markup = renderToStaticMarkup(
+        <Toolbar embedded={false} narrow session={fakeSession({ reloadNotice })} />,
+      );
+      expect({
+        testIds: testIds(markup).slice(-1),
+        title: markup.includes("メモリが足りなくなり、ページを読み込み直しました"),
+        message: markup.includes(opening),
+        warning: markup.includes("border-warning"),
+      }).toStrictEqual({
+        testIds: ["playground-code-reload-notice"],
+        title: true,
+        message: true,
+        warning: true,
+      });
+    },
+  );
+});

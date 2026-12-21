@@ -1,0 +1,35 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { LiveRegion } from "./LiveRegion";
+import * as Stories from "./LiveRegion.stories";
+
+<Meta of={Stories} />
+
+# LiveRegion
+
+画面に出さず、知らせの文言を読み上げるだけの領域。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「LiveRegion」
+- 読み上げの規則: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
+
+## 状態
+
+### 空
+
+<Canvas of={Stories.Empty} />
+
+### status で読み上げる
+
+<Canvas of={Stories.Status} />
+
+### alert で読み上げる
+
+<Canvas of={Stories.Alert} />
+
+## props
+
+<ArgTypes of={LiveRegion} />

@@ -1,0 +1,62 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { fn } from "storybook/test";
+
+import { TerminalKeyBar } from "./TerminalKeyBar";
+
+const meta = {
+  title: "コンポーネント/Case/TerminalKeyBar",
+  component: TerminalKeyBar,
+  args: {
+    modifiers: { ctrl: false, alt: false, shift: false },
+    onModifiersChange: fn(),
+    onKey: fn(),
+    onPaste: fn(),
+    onSelect: fn(),
+    touchOnly: false,
+  },
+  decorators: [
+    (Story) => (
+      <div className="max-w-sm p-4">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof TerminalKeyBar>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  name: "キーの行",
+  render: function Render(args) {
+    const [modifiers, setModifiers] = useState(args.modifiers);
+    return (
+      <TerminalKeyBar
+        {...args}
+        modifiers={modifiers}
+        onModifiersChange={(next) => {
+          setModifiers(next);
+          args.onModifiersChange(next);
+        }}
+      />
+    );
+  },
+};
+export const Modifiers: Story = {
+  name: "修飾のキーを押した後",
+  args: { modifiers: { ctrl: true, alt: true, shift: false } },
+};
+export const PasteFailed: Story = {
+  name: "貼り付けの失敗",
+  args: { message: "貼り付けられませんでした" },
+};
+export const WithoutPaste: Story = {
+  name: "クリップボードを読めないブラウザ",
+  args: { onPaste: undefined },
+};
+export const TouchOnly: Story = {
+  name: "マウスで操作する端末",
+  args: { touchOnly: true },
+};

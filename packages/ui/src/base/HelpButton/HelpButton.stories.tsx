@@ -1,0 +1,32 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+
+import { HelpButton } from "./HelpButton";
+
+const meta = {
+  title: "コンポーネント/Base/HelpButton",
+  component: HelpButton,
+  args: {
+    label: "エディタの操作のヘルプ",
+    children: "Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。",
+  },
+  decorators: [
+    (Story) => (
+      <div className="flex min-h-48 justify-end p-4">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof HelpButton>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Closed: Story = { name: "閉じている" };
+export const Open: Story = {
+  name: "開いている",
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "エディタの操作のヘルプ" }));
+  },
+};
+export const Compact: Story = { name: "compact", args: { density: "compact" } };

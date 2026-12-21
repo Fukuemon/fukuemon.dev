@@ -1,0 +1,68 @@
+{
+  "name": "@fukuemon/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme.css": "./src/tokens/theme.css",
+    "./fonts.css": "./src/tokens/fonts.css",
+    "./pele.css": "./src/tokens/pele.css",
+    "./tokens.gen.css": "./src/tokens/tokens.gen.css",
+    "./sources.css": "./src/sources.css",
+    "./app.gen.css": "./src/tokens/app.gen.css",
+    "./app-dark.css": "./src/tokens/app-dark.css",
+    "./base.css": "./src/base.css",
+    "./button-class-name": "./src/base/Button/buttonClassName.ts",
+    "./ios-viewport": "./src/platform/iosViewport.ts",
+    "./code-theme": "./src/tokens/code-theme.ts",
+    "./code-theme.json": "./src/tokens/code-theme.gen.json"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc --noEmit && tsc -p e2e/tsconfig.json && tsc -p .storybook/tsconfig.json",
+    "storybook": "pnpm run screens-panel --panel local && storybook dev -p 6106",
+    "build-storybook": "pnpm run screens-panel --panel shared && storybook build",
+    "screens-panel": "cd ../.. && node .agents/skills/write-screen-spec/scripts/build-screen-spec.mts --no-open --out packages/ui/.screens-panel --copy-images",
+    "e2e": "playwright test -c e2e/playwright.config.ts --project chromium",
+    "capture": "playwright test -c e2e/playwright.capture.config.ts --project chromium --workers=1",
+    "capture:acceptance": "playwright test -c e2e/playwright.capture.config.ts --project acceptance --workers=1"
+  },
+  "dependencies": {
+    "@fontsource/biz-udgothic": "5.3.0",
+    "@fontsource/noto-sans-mono": "5.3.0",
+    "@fontsource/zen-old-mincho": "5.3.1",
+    "clsx": "^2.1.1"
+  },
+  "devDependencies": {
+    "@fukuemon/config": "workspace:*",
+    "@playwright/test": "1.64.1",
+    "@storybook/addon-a11y": "10.6.3",
+    "@storybook/addon-docs": "10.6.3",
+    "@storybook/addon-themes": "10.6.3",
+    "@storybook/addon-vitest": "10.6.3",
+    "@storybook/react-vite": "10.6.3",
+    "@tailwindcss/vite": "^4.3.3",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "@vitejs/plugin-react": "^6.0.1",
+    "@vitest/browser-playwright": "5.0.5",
+    "expressive-code": "0.44.1",
+    "hast-util-to-html": "9.0.5",
+    "playwright": "1.64.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "storybook": "10.6.3",
+    "storybook-addon-pseudo-states": "10.6.3",
+    "tailwindcss": "^4.3.3",
+    "typescript": "6.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "5.0.5"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  }
+}

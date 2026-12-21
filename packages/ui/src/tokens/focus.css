@@ -1,0 +1,63 @@
+/*
+ * *.module.css で書くコンポーネントのフォーカスの表示と、ハイコントラスト（forced-colors）の色の変数。
+ * FOCUS-ONE の「1 か所」はここと base.css である。*.module.css はフォーカスの表示を書かず、要素に data-focus-ring を付けて、ここの輪を受ける。
+ * theme.css（Tailwind CSS で書く画面）と base.css（*.module.css で書く画面）が読む。素の :focus-visible は書かないので、data-focus-ring の無い要素の表示は変わらない。
+ * 輪は @layer base に置く。Tailwind CSS のユーティリティ（focus-ring-inset など）より下の層なので、未移行のコンポーネントの輪を上書きしない。
+ * data-focus-ring の値: 無しと outer（要素から 2px 離した外側の輪）、inset（要素の内側の輪）、frame（直下のフォーカスできる領域の輪を、外側の要素の内側に引く）、peer（直前の兄弟がフォーカスされたとき、この要素に輪を引く）。
+ */
+
+@layer base {
+  [data-focus-ring]:focus-visible {
+    outline: 2px solid var(--app-color-focus);
+    outline-offset: 2px;
+  }
+
+  [data-focus-ring="inset"]:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* 領域自身の輪は中の行や帯の背景に隠れて欠けるので、外側の ::after に引く。isolation は、領域の中の z-index が輪を覆わないようにする（packages/ui/adr/inset-focus-ring.md） */
+  [data-focus-ring="frame"] {
+    position: relative;
+  }
+
+  [data-focus-ring="frame"] > * {
+    isolation: isolate;
+  }
+
+  [data-focus-ring="frame"] > :focus-visible {
+    outline: none;
+  }
+
+  [data-focus-ring="frame"]:has(> :focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    outline: 2px solid var(--app-color-focus);
+    outline-offset: -2px;
+  }
+
+  :focus-visible + [data-focus-ring="peer"] {
+    outline: 2px solid var(--app-color-focus);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * 選択とオンの色。Chromium の forced-colors の強制では Highlight が半透明で、文字の下に Canvas の板が敷かれ、HighlightText の文字が見えなくなる。SelectedItem は不透明である。
+ * システムの色は、トークンを通さずここに書く（DESIGN.md の「ハイコントラスト」）。
+ */
+@media (forced-colors: active) {
+  :root {
+    --app-forced-on: Highlight;
+    --app-forced-on-text: HighlightText;
+  }
+
+  @supports (color: SelectedItem) {
+    :root {
+      --app-forced-on: SelectedItem;
+      --app-forced-on-text: SelectedItemText;
+    }
+  }
+}

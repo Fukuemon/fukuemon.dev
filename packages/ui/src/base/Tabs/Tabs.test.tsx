@@ -1,0 +1,190 @@
+import { composeStories } from "@storybook/react-vite";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser/context";
+
+import { IconButton } from "../IconButton/IconButton";
+import { Tabs } from "./Tabs";
+import * as stories from "./Tabs.stories";
+
+const { Closable, Fixed, Flush, Compact } = composeStories(stories);
+
+const face = (element: HTMLElement) => getComputedStyle(element).backgroundColor;
+
+const colorOf = (className: string) => {
+  const probe = document.createElement("div");
+  probe.className = className;
+  document.body.append(probe);
+  const color = face(probe);
+  probe.remove();
+  return color;
+};
+
+describe("Tabs", () => {
+  it("flush のパネルは Tab のキーの順に入らず、タブの次に中身へ移る", async () => {
+    render(<Flush />);
+    const panel = screen.getByRole("tabpanel");
+    expect(panel).not.toHaveAttribute("tabindex");
+    expect(panel).not.toHaveClass("p-4");
+    await userEvent.click(screen.getByRole("tab", { name: "index.ts" }));
+    await userEvent.tab();
+    expect(screen.getByRole("textbox", { name: "index.ts の中身" })).toHaveFocus();
+  });
+
+  it("padded のパネルは Tab のキーの順に入る", async () => {
+    render(<Fixed />);
+    await userEvent.click(screen.getByRole("tab", { name: "ヘッダ" }));
+    await userEvent.tab();
+    expect(screen.getByRole("tabpanel")).toHaveFocus();
+  });
+
+  it("左右の矢印のキーで隣のタブへ移って選び、端から反対の端へ回る", async () => {
+    render(<Fixed />);
+    await userEvent.click(screen.getByRole("tab", { name: "ヘッダ" }));
+    await userEvent.keyboard("{ArrowRight}");
+    const body = screen.getByRole("tab", { name: "本文" });
+    expect(body).toHaveFocus();
+    expect(body).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("本文");
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "Cookie" })).toHaveFocus();
+  });
+
+  it("Home と End で端のタブへ移る。選んでいないタブは Tab のキーの順に入らない", async () => {
+    render(<Fixed />);
+    await userEvent.click(screen.getByRole("tab", { name: "ヘッダ" }));
+    await userEvent.keyboard("{End}");
+    expect(screen.getByRole("tab", { name: "Cookie" })).toHaveFocus();
+    await userEvent.keyboard("{Home}");
+    expect(screen.getByRole("tab", { name: "ヘッダ" })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "本文" })).toHaveAttribute("tabindex", "-1");
+    await userEvent.tab();
+    expect(screen.getByRole("tabpanel")).toHaveFocus();
+  });
+
+  it("閉じられるタブは、Delete のキーで閉じ、隣のタブを選ぶ", async () => {
+    render(<Closable />);
+    const first = screen.getByRole("tab", { name: "index.ts" });
+    expect(first).toHaveAttribute("aria-keyshortcuts", "Delete");
+    await userEvent.click(first);
+    await userEvent.keyboard("{Delete}");
+    expect(screen.queryByRole("tab", { name: "index.ts" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "server.ts" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("閉じられるタブは、中ボタンのクリックで閉じ、閉じられないタブは閉じない", async () => {
+    const { unmount } = render(<Closable />);
+    await userEvent.click(screen.getByRole("tab", { name: "index.ts" }), { button: "middle" });
+    expect(screen.queryByRole("tab", { name: "index.ts" })).toBeNull();
+    unmount();
+    render(<Fixed />);
+    const [first] = screen.getAllByRole("tab");
+    await userEvent.click(first!, { button: "middle" });
+    expect(screen.getAllByRole("tab").length).toBeGreaterThan(0);
+  });
+
+  it("閉じるボタンを押すとタブを閉じる。タブと閉じるボタンは 44 px の高さで押せる", async () => {
+    const { container } = render(<Closable />);
+    const tab = screen.getByRole("tab", { name: "server.ts" });
+    const close = container.querySelector<HTMLButtonElement>('[aria-label="server.ts を閉じる"]');
+    expect(close).not.toBeNull();
+    expect(tab.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    const rect = close!.getBoundingClientRect();
+    expect(rect.width).toBeGreaterThanOrEqual(44);
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    await userEvent.click(close!);
+    expect(screen.queryByRole("tab", { name: "server.ts" })).toBeNull();
+  });
+
+  it("density を compact にすると、タブは 32 px、閉じるボタンは 28 px で押せ、筆の線は 3px になる（apps/playground/adr/dense-text-and-targets.md）", () => {
+    render(<Compact />);
+    const tab = screen.getAllByRole("tab")[0] as HTMLElement;
+    expect(tab.getBoundingClientRect().height).toBe(32);
+    expect(getComputedStyle(tab).fontSize).toBe("13px");
+    const close = tab.parentElement?.querySelector("button[aria-hidden]");
+    expect(close?.getBoundingClientRect().height).toBe(28);
+    const stroke = tab.parentElement?.querySelector("span[aria-hidden]");
+    expect(stroke?.getBoundingClientRect().height).toBe(3);
+  });
+
+  it("density を compact にすると、タブのフォーカスの輪をタブの内側に引く（packages/ui/adr/inset-focus-ring.md）", async () => {
+    render(<Compact />);
+    await userEvent.tab();
+    const focused = document.activeElement as Element;
+    expect(focused).toHaveAttribute("role", "tab");
+    expect(getComputedStyle(focused).outlineOffset).toBe("-2px");
+  });
+
+  it("end の操作は、タブの並びの外の右に置き、並びと操作の下に罫を通す", () => {
+    const items = Compact.args.items ?? [];
+    render(
+      <Tabs
+        density="compact"
+        end={<button type="button">ヘルプ</button>}
+        items={items}
+        label="開いたファイル"
+        onSelect={() => {}}
+        selectedId={items[0]?.id ?? ""}
+      />,
+    );
+    const tablist = screen.getByRole("tablist");
+    const help = screen.getByRole("button", { name: "ヘルプ" });
+    expect(tablist.contains(help)).toBe(false);
+    const band = tablist.parentElement as HTMLElement;
+    expect(band.contains(help)).toBe(true);
+    expect(getComputedStyle(band).borderBottomWidth).toBe("1px");
+    expect(getComputedStyle(tablist).borderBottomWidth).toBe("0px");
+    expect(help.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      tablist.getBoundingClientRect().right,
+    );
+  });
+
+  it("band が subtle のときは、タブの帯を薄い面で塗り、選んだタブだけをペインの面にする", () => {
+    const items = Compact.args.items ?? [];
+    render(
+      <Tabs
+        band="subtle"
+        density="compact"
+        items={items}
+        label="開いたファイル"
+        onSelect={() => {}}
+        selectedId={items[0]?.id ?? ""}
+      />,
+    );
+    const [selected, other] = screen.getAllByRole("tab") as HTMLElement[];
+    expect({
+      band: face(screen.getByRole("tablist")),
+      selected: face(selected!.parentElement as HTMLElement),
+      other: face(other!.parentElement as HTMLElement),
+    }).toStrictEqual({
+      band: colorOf("bg-surface-pane-subtle"),
+      selected: colorOf("bg-surface-pane"),
+      other: colorOf(""),
+    });
+    expect(colorOf("bg-surface-pane-subtle")).not.toBe(colorOf("bg-surface-pane"));
+  });
+
+  it("band が subtle で end を渡したときは、タブの並びと操作を包む帯を薄い面で塗り、compact の操作の hover の面を 1 段濃い surface-ground にする", async () => {
+    const items = Compact.args.items ?? [];
+    render(
+      <Tabs
+        band="subtle"
+        density="compact"
+        end={
+          <IconButton density="compact" icon={<span aria-hidden="true">?</span>} label="ヘルプ" />
+        }
+        items={items}
+        label="開いたファイル"
+        onSelect={() => {}}
+        selectedId={items[0]?.id ?? ""}
+      />,
+    );
+    const band = screen.getByRole("tablist").parentElement as HTMLElement;
+    const ground = colorOf("bg-surface-ground");
+    expect(face(band)).toBe(colorOf("bg-surface-pane-subtle"));
+    expect(ground).not.toBe(face(band));
+    const help = screen.getByRole("button", { name: "ヘルプ" });
+    await userEvent.hover(help);
+    await expect.poll(() => face(help)).toBe(ground);
+  });
+});

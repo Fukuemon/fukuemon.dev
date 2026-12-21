@@ -1,0 +1,56 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
+
+import { LiveRegion } from "./LiveRegion";
+
+function hiddenStyle(element: Element | null | undefined) {
+  if (!element) return undefined;
+  const { position, width, height, overflow } = getComputedStyle(element);
+  return { position, width, height, overflow };
+}
+
+describe("LiveRegion", () => {
+  it("文言が無いときも、alert と status の要素を画面に出さずに置く", () => {
+    render(<LiveRegion />);
+    const alert = screen.getByRole("alert");
+    const status = screen.getByRole("status");
+    expect({
+      alert: alert.textContent,
+      status: status.textContent,
+      hidden: hiddenStyle(alert.parentElement),
+    }).toStrictEqual({
+      alert: "",
+      status: "",
+      hidden: { position: "absolute", width: "1px", height: "1px", overflow: "hidden" },
+    });
+  });
+
+  it("緊急度が alert の文言は alert の要素に、status の文言は status の要素に入れる", () => {
+    const { rerender } = render(
+      <LiveRegion announcement={{ id: 1, text: "戻せませんでした", urgency: "alert" }} />,
+    );
+    expect([
+      screen.getByRole("alert").textContent,
+      screen.getByRole("status").textContent,
+    ]).toStrictEqual(["戻せませんでした", ""]);
+    rerender(<LiveRegion announcement={{ id: 2, text: "読み込み直します", urgency: "status" }} />);
+    expect([
+      screen.getByRole("alert").textContent,
+      screen.getByRole("status").textContent,
+    ]).toStrictEqual(["", "読み込み直します"]);
+  });
+
+  it("同じ文言でも id が変われば、文言の要素を入れ直す", () => {
+    const { rerender } = render(
+      <LiveRegion announcement={{ id: 1, text: "戻せませんでした", urgency: "alert" }} />,
+    );
+    const region = screen.getByRole("alert");
+    const before = region.firstElementChild;
+    rerender(<LiveRegion announcement={{ id: 2, text: "戻せませんでした", urgency: "alert" }} />);
+    expect({
+      sameRegion: screen.getByRole("alert") === region,
+      replaced: region.firstElementChild !== before,
+      text: region.textContent,
+    }).toStrictEqual({ sameRegion: true, replaced: true, text: "戻せませんでした" });
+  });
+});

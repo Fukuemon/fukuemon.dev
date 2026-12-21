@@ -1,0 +1,1 @@
+../../../../apps/web/adr/content-loader-and-lib-content.md

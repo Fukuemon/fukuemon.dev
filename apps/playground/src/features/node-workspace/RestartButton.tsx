@@ -1,0 +1,21 @@
+import { Button } from "@fukuemon/ui";
+
+import { useStore } from "../../shared/store/useStore";
+import type { NodeSession } from "./session";
+
+/** Node の実行環境を起動し直すボタン。起動し直すと、今のファイルで npm install をやり直す。 */
+export function RestartButton({ session }: { session: NodeSession }) {
+  const busy = useStore(session.busy);
+  return (
+    <Button
+      data-testid="playground-code-restart"
+      disabled={busy}
+      isLoading={busy}
+      onClick={() => void session.restart()}
+      size="XS"
+      variant="secondary"
+    >
+      実行環境を起動し直す
+    </Button>
+  );
+}

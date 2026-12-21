@@ -1,0 +1,18 @@
+/* サイトの色を、tokens.gen.css のセマンティックトークンに当てる。
+   テーマは配色ごとの値を [data-md-color-scheme][data-md-color-primary] に書くので、同じ詳細度で後から上書きする */
+:root,
+[data-md-color-scheme][data-md-color-primary] {
+  --md-primary-fg-color: var(--fd-color-primary);
+  --md-primary-fg-color--light: var(--fd-color-primary);
+  --md-primary-fg-color--dark: var(--fd-color-primary-hover);
+  --md-accent-fg-color: var(--fd-color-primary-hover);
+  --md-accent-fg-color--transparent: var(--fd-color-primary-surface);
+  --md-typeset-a-color: var(--fd-color-link);
+  --md-default-fg-color: var(--fd-color-text);
+  --md-default-bg-color: var(--fd-color-surface);
+}
+
+/* 本文の幅を広げ、表と画面仕様書を広く見せる */
+.md-grid {
+  max-width: 80rem;
+}

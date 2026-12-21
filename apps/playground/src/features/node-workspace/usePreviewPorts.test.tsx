@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+import type { NodeRuntime, OpenPort } from "@fukuemon/node-runtime";
+import { act, useReducer } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { nodeDefaultProject } from "../../data/project/defaults";
+import { createStore, type WritableStore } from "../../shared/store/store";
+import { RuntimeContext, SelectionContext } from "./context";
+import type { LogTerminal } from "./log-terminal";
+import { initialSelection, selectionReducer } from "./selection";
+import type { RuntimeResult, Startup } from "./session-state";
+import { usePreviewPorts } from "./usePreviewPorts";
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const portOf = (port: number, host = "abc"): OpenPort => ({
+  port,
+  url: `https://${host}-${port}.webcontainer-api.io/`,
+  sandbox: "",
+  allow: "",
+});
+
+let container: HTMLDivElement;
+let root: Root;
+let hook: ReturnType<typeof usePreviewPorts>;
+let ports: WritableStore<readonly OpenPort[]>;
+
+const settled = (result: RuntimeResult) =>
+  Object.assign(Promise.resolve(result), { status: "fulfilled", value: result });
+
+function Probe() {
+  hook = usePreviewPorts();
+  return null;
+}
+
+function Providers() {
+  const [selection, dispatch] = useReducer(selectionReducer, initialSelection("index.js"));
+  const runtime = { ports } as unknown as NodeRuntime;
+  return (
+    <RuntimeContext
+      value={{
+        project: nodeDefaultProject,
+        runtime: settled({ kind: "running", runtime, log: {} as LogTerminal }),
+        sqlQuery: createStore(""),
+        setSqlQuery: () => undefined,
+        sqlEditorStates: new Map(),
+        sqlResets: createStore(0),
+        startup: createStore<Startup>({ kind: "started" }),
+        installWarning: { shown: createStore(false), read: () => undefined },
+      }}
+    >
+      <SelectionContext value={{ selection, dispatch }}>
+        <Probe />
+      </SelectionContext>
+    </RuntimeContext>
+  );
+}
+
+beforeEach(async () => {
+  container = document.createElement("div");
+  root = createRoot(container);
+  ports = createStore<readonly OpenPort[]>([portOf(5173), portOf(3000)]);
+  await act(async () => root.render(<Providers />));
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+});
+
+describe("usePreviewPorts", () => {
+  it("初めは最初のポートの、割り当ての URL のパスを出す", () => {
+    expect(hook.active?.port).toBe(5173);
+    expect(hook.viewOf(portOf(5173))).toEqual({ path: "/", generation: 0 });
+    expect(hook.activeTimedOut).toBe(false);
+  });
+
+  it("欄に別のポートの URL を入れると、そのポートに切り替えてパスを開く", async () => {
+    await act(async () => hook.navigate("localhost:3000/api"));
+    expect(hook.active?.port).toBe(3000);
+    expect(hook.viewOf(portOf(3000))).toEqual({ path: "/api", generation: 1 });
+  });
+
+  it("待ち受けていないポートでは、何も開かない", async () => {
+    await act(async () => hook.navigate("localhost:9999/"));
+    expect(hook.active?.port).toBe(5173);
+    expect(hook.viewOf(portOf(5173)).generation).toBe(0);
+  });
+
+  it("読み込まれなかった印は、そのポートを開き直すと外れる", async () => {
+    await act(async () => hook.onTimeout(portOf(5173)));
+    expect(hook.activeTimedOut).toBe(true);
+    await act(async () => hook.open(portOf(5173), "/"));
+    expect(hook.activeTimedOut).toBe(false);
+    expect(hook.viewOf(portOf(5173)).generation).toBe(1);
+  });
+
+  it("ポートが一覧から消えると、そのポートの印とパスを消す", async () => {
+    await act(async () => {
+      hook.onTimeout(portOf(5173));
+      hook.open(portOf(5173), "/a");
+    });
+    await act(async () => hook.onTimeout(portOf(5173)));
+    await act(async () => ports.set([portOf(3000)]));
+    await act(async () => ports.set([portOf(5173), portOf(3000)]));
+    expect(hook.activeTimedOut).toBe(false);
+    expect(hook.viewOf(portOf(5173))).toEqual({ path: "/", generation: 0 });
+  });
+});

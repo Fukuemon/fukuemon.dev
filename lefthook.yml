@@ -1,0 +1,37 @@
+# git hooks。有効化: pnpm install (prepare が lefthook install を実行する)
+
+pre-commit:
+  commands:
+    protected-branch:
+      run: python3 hooks/protected-branch/git_hook.py pre-commit
+    # .astro は oxfmt が扱わない。ignorePatterns で全て外れたときに失敗させないため --no-error-on-unmatched-pattern を付ける
+    format:
+      glob: "*.{js,cjs,mjs,jsx,ts,tsx,mts,cts,json,jsonc,yml,yaml,toml,css,md,mdx}"
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    # CSS Modules の原則 (packages/ui/DESIGN.md)。*.module.css が無い間は何も見ない
+    css-modules:
+      glob: "*.module.css"
+      run: node scripts/check-css-modules.mts --doc packages/ui/DESIGN.md
+    # 文章の規則 (context/conventions.md)。経緯の混入とリンクは編集後のフックと CI が見る
+    textlint:
+      glob: "*.md"
+      run: pnpm exec textlint {staged_files}
+    # 画面仕様書は、画面の文言を「」で引くので、「」の中を外す設定で見る (context/conventions.md)
+    textlint-screens:
+      glob: ["docs/screens/*.md", "docs/screens/**/*.md"]
+      run: pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens {staged_files}
+
+pre-push:
+  commands:
+    protected-branch:
+      run: python3 hooks/protected-branch/git_hook.py pre-push
+
+commit-msg:
+  commands:
+    ticket-number:
+      glob: "**/*"
+      run: hooks/commit-msg/check_ticket_number.sh {1}
+    # 形式と AI の帰属表示の禁止は commitlint.config.mjs が持つ
+    commitlint:
+      run: pnpm exec commitlint --edit {1}

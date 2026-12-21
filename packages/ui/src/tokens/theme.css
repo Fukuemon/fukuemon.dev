@@ -1,0 +1,666 @@
+/*
+ * fukuemon.dev のテーマ変数。Tailwind CSS のユーティリティの名前を、セマンティックトークンとプリミティブトークンに結ぶ。
+ * Tailwind のデフォルトの色、文字の大きさ、角丸、影、ブレークポイントを消し、ここに置いた名前だけをユーティリティにする（packages/ui/adr/tokens-of-fukuemon-dev.md）。
+ * 影は 1 つだけ置く（packages/ui/adr/radius-shadow-and-stitch.md）。角丸は rounded-control のほかに、コードを動かす画面だけで使う rounded-control-compact を置く（apps/playground/adr/flush-panes.md）。
+ * 余白と動きの時間と緩急は、Tailwind のデフォルトの段をそのまま使う。デフォルトで組めない動きだけを、ここに animation として足す。
+ */
+
+@import "./semantic.css";
+@import "./semantic-dark.css";
+/* CSS Modules へ移行したコンポーネントが、この画面に埋め込まれても --app-…（ライトとダーク）とフォーカスの表示と @keyframes を使えるようにする。base.css は h1〜h6 に font-family を指定するので読まない */
+@import "./app.gen.css";
+@import "./app-dark.css";
+@import "./focus.css";
+@import "./effects.css";
+
+@theme inline {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --breakpoint-*: initial;
+  --font-*: initial;
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-surface: var(--fd-color-surface);
+  --color-surface-subtle: var(--fd-color-surface-subtle);
+  --color-surface-disabled: var(--fd-color-surface-disabled);
+  --color-surface-raised: var(--fd-color-surface-raised);
+  --color-surface-raised-subtle: var(--fd-color-surface-raised-subtle);
+  --color-surface-ground: var(--fd-color-surface-ground);
+  --color-surface-pane: var(--fd-color-surface-pane);
+  --color-surface-pane-subtle: var(--fd-color-surface-pane-subtle);
+  --color-overlay: var(--fd-color-overlay);
+
+  --color-text: var(--fd-color-text);
+  --color-text-secondary: var(--fd-color-text-secondary);
+  --color-text-disabled: var(--fd-color-text-disabled);
+  --color-text-inverse: var(--fd-color-text-inverse);
+
+  --color-border: var(--fd-color-border);
+  --color-border-field: var(--fd-color-border-field);
+
+  --color-primary: var(--fd-color-primary);
+  --color-primary-hover: var(--fd-color-primary-hover);
+  --color-primary-surface: var(--fd-color-primary-surface);
+  --color-link: var(--fd-color-link);
+  --color-link-visited: var(--fd-color-link-visited);
+  --color-link-external: var(--fd-color-link-external);
+  --color-current-page: var(--fd-color-current-page);
+
+  --color-focus: var(--fd-color-focus);
+
+  --color-danger: var(--fd-color-danger);
+  --color-danger-hover: var(--fd-color-danger-hover);
+  --color-danger-surface: var(--fd-color-danger-surface);
+  --color-warning: var(--fd-color-warning);
+  --color-warning-surface: var(--fd-color-warning-surface);
+  --color-success: var(--fd-color-success);
+  --color-success-surface: var(--fd-color-success-surface);
+  --color-info: var(--fd-color-info);
+  --color-info-surface: var(--fd-color-info-surface);
+
+  --color-categorical-1: var(--fd-color-categorical-1);
+  --color-categorical-2: var(--fd-color-categorical-2);
+  --color-categorical-3: var(--fd-color-categorical-3);
+  --color-categorical-4: var(--fd-color-categorical-4);
+  --color-categorical-5: var(--fd-color-categorical-5);
+  --color-categorical-6: var(--fd-color-categorical-6);
+
+  /* コード: 記事のコードブロック、エディタ、端末。エンジンに渡すテーマは code-theme.gen.json から作る */
+  --color-code-surface: var(--fd-color-code-surface);
+  --color-code-text: var(--fd-color-code-text);
+  --color-code-comment: var(--fd-color-code-comment);
+  --color-code-keyword: var(--fd-color-code-keyword);
+  --color-code-string: var(--fd-color-code-string);
+  --color-code-number: var(--fd-color-code-number);
+  --color-code-function: var(--fd-color-code-function);
+  --color-code-type: var(--fd-color-code-type);
+  --color-code-ansi-black: var(--fd-color-code-ansi-black);
+  --color-code-ansi-bright-black: var(--fd-color-code-ansi-bright-black);
+  --color-code-ansi-red: var(--fd-color-code-ansi-red);
+  --color-code-ansi-bright-red: var(--fd-color-code-ansi-bright-red);
+  --color-code-ansi-green: var(--fd-color-code-ansi-green);
+  --color-code-ansi-bright-green: var(--fd-color-code-ansi-bright-green);
+  --color-code-ansi-yellow: var(--fd-color-code-ansi-yellow);
+  --color-code-ansi-bright-yellow: var(--fd-color-code-ansi-bright-yellow);
+  --color-code-ansi-blue: var(--fd-color-code-ansi-blue);
+  --color-code-ansi-bright-blue: var(--fd-color-code-ansi-bright-blue);
+  --color-code-ansi-magenta: var(--fd-color-code-ansi-magenta);
+  --color-code-ansi-bright-magenta: var(--fd-color-code-ansi-bright-magenta);
+  --color-code-ansi-cyan: var(--fd-color-code-ansi-cyan);
+  --color-code-ansi-bright-cyan: var(--fd-color-code-ansi-bright-cyan);
+  --color-code-ansi-white: var(--fd-color-code-ansi-white);
+  --color-code-ansi-bright-white: var(--fd-color-code-ansi-bright-white);
+
+  /* 書体: 本文はシステムフォント、記事の題と見出しは明朝、コードは等幅（docs/adr/system-font-for-body.md） */
+  --font-sans: var(--fd-primitive-font-family-sans);
+  --font-heading: "Zen Old Mincho", var(--fd-primitive-font-family-sans);
+  /* 等幅の和文の字は BIZ UDGothic で受ける */
+  --font-mono: "Noto Sans Mono", "BIZ UDGothic", monospace;
+
+  /* 文字: 用途の名前で置く。14px より小さい文字は、下の compact の 4 つだけにする */
+  --text-caption: var(--fd-primitive-font-size-14);
+  --text-caption--line-height: var(--fd-primitive-line-height-130);
+  --text-body-dense: var(--fd-primitive-font-size-16);
+  --text-body-dense--line-height: var(--fd-primitive-line-height-130);
+  --text-body: var(--fd-primitive-font-size-16);
+  --text-body--line-height: var(--fd-primitive-line-height-170);
+  --text-label: var(--fd-primitive-font-size-16);
+  --text-label--line-height: var(--fd-primitive-line-height-100);
+  --text-label--font-weight: var(--fd-primitive-font-weight-700);
+  --text-heading-sm: var(--fd-primitive-font-size-18);
+  --text-heading-sm--line-height: var(--fd-primitive-line-height-160);
+  --text-heading-md: var(--fd-primitive-font-size-20);
+  --text-heading-md--line-height: var(--fd-primitive-line-height-150);
+  --text-heading-lg: var(--fd-primitive-font-size-28);
+  --text-heading-lg--line-height: var(--fd-primitive-line-height-150);
+  /* 等幅: 同じ大きさの本文のスタイルの行高を使う */
+  --text-code: var(--fd-primitive-font-size-16);
+  --text-code--line-height: var(--fd-primitive-line-height-170);
+  --text-code-dense: var(--fd-primitive-font-size-14);
+  --text-code-dense--line-height: var(--fd-primitive-line-height-130);
+  /* compact: コードを動かす画面のコンポーネントだけに使う 12px と 13px。code-compact は等幅の 13px で、約 20px の行にする（apps/playground/adr/dense-text-and-targets.md） */
+  --text-compact: var(--fd-primitive-font-size-12);
+  --text-compact--line-height: var(--fd-primitive-line-height-130);
+  --text-label-compact: var(--fd-primitive-font-size-13);
+  --text-label-compact--line-height: var(--fd-primitive-line-height-100);
+  --text-label-compact--font-weight: var(--fd-primitive-font-weight-700);
+  --text-body-compact: var(--fd-primitive-font-size-13);
+  --text-body-compact--line-height: var(--fd-primitive-line-height-130);
+  --text-code-compact: var(--fd-primitive-font-size-13);
+  --text-code-compact--line-height: var(--fd-primitive-line-height-154);
+
+  --font-weight-normal: var(--fd-primitive-font-weight-400);
+  --font-weight-bold: var(--fd-primitive-font-weight-700);
+  /* 見出しの明朝は 600 の 1 つだけを読み込む */
+  --font-weight-semibold: 600;
+
+  --breakpoint-md: 48rem;
+
+  /* 文字の列の幅。和文の全角の字の幅は書体によらず 1em なので、16px の本文で 40 字ぶんの幅になる */
+  --container-body: 40rem;
+  /* ヘッダーと本文の外枠の幅。一覧と記事の列はこの中に置き、文字の列は --container-body に抑える */
+  --container-page: 68rem;
+
+  /* 操作できる要素と、重なる面の角 */
+  --radius-control: 4px;
+  /* コードを動かす画面だけで使う。density が compact の操作できる要素（apps/playground/adr/flush-panes.md） */
+  --radius-control-compact: 6px;
+  /* 重なる面の影。ぼかさずに右下へずらし、ライトとダークの両方で見えるようにする */
+  --shadow-raised: 4px 4px 0 color-mix(in srgb, var(--fd-color-text) 24%, transparent);
+
+  /* 読み込み中の印。罫が左から伸びて右へ抜ける。1 周 1600ms */
+  --animate-loading: fd-loading-stroke 1600ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  /* 罫を左から 1 回引く。選んだタブ、検索の欄のフォーカス、ダイアログの上端、ヘッダーのナビの今いるページで使う */
+  --animate-stroke: fd-draw-stroke 320ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* 重なる面が、濃度を上げて出る */
+  --animate-fade-in: fd-fade-in 150ms ease-out;
+}
+
+/* 高さが 500px 未満の画面。コードを動かす画面の配置にだけ、md と並べて使う（apps/playground/adr/narrow-layout.md） */
+@custom-variant short (@media (max-height: 499.98px));
+
+/* 止めた後は元のスタイルの全長の罫に戻す。fill-mode を forwards にすると、動きを減らす設定で罫が消える */
+@keyframes fd-loading-stroke {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  50% {
+    clip-path: inset(0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+/* 動きを減らす設定では、--fd-scroll-fade-ease が step-end になる。薄い色は、右端の手前まで濃さを保ち、右端まで送ったときに一度に消える */
+@keyframes fd-scroll-fade-end {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* フォーカスの表示は、このユーティリティだけで書く。要素から 2px 離して、墨の 2px の輪を 1 重に引く */
+@utility focus-ring {
+  outline: 2px solid var(--fd-color-focus);
+  outline-offset: 2px;
+}
+
+/* 詰めたペインの中の行と、ペインの全体を占めるスクロールする領域に使う。隣の行や領域の端で輪が欠けないよう、要素の内側に引く（packages/ui/adr/inset-focus-ring.md） */
+@utility focus-ring-inset {
+  outline: 2px solid var(--fd-color-focus);
+  outline-offset: -2px;
+}
+
+/* フォーカスできるスクロールする領域 1 つを直下に置く外側の要素に付ける。領域自身の輪は、中の行や帯の背景に隠れて欠けるので、外側の ::after に引く。isolation は、領域の中の z-index が輪を覆わないようにする（packages/ui/adr/inset-focus-ring.md） */
+@utility focus-ring-frame {
+  position: relative;
+  & > * {
+    isolation: isolate;
+  }
+  & > :focus-visible {
+    outline: none;
+  }
+  &:has(> :focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    outline: 2px solid var(--fd-color-focus);
+    outline-offset: -2px;
+  }
+}
+
+/*
+ * Windows のハイコントラスト（forced-colors: active）では、ブラウザが背景の色と影を消し、色をシステムの色に置き換える。
+ * 背景の色と ring だけで境界と状態を表す要素は、見分けられなくなる。次のユーティリティが、システムの色で枠と塗りを引く。
+ * 通常の表示には何も足さない。システムの色は、トークンを通さずここに書く（DESIGN.md の「ハイコントラスト」）。
+ * !important は、bg-primary のような通常の色の指定に勝たせるために付ける。ブラウザはシステムの色以外の値を置き換えるので、通常の指定が勝つと塗りが消える。
+ */
+/* 選択とオンの色。Chromium の forced-colors の強制では Highlight が半透明で、文字の下に Canvas の板が敷かれ、HighlightText の文字が見えなくなる。SelectedItem は不透明である */
+@media (forced-colors: active) {
+  :root {
+    --fd-forced-on: Highlight;
+    --fd-forced-on-text: HighlightText;
+  }
+
+  @supports (color: SelectedItem) {
+    :root {
+      --fd-forced-on: SelectedItem;
+      --fd-forced-on-text: SelectedItemText;
+    }
+  }
+}
+
+@utility forced-frame {
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText !important;
+  }
+}
+
+@utility forced-on {
+  @media (forced-colors: active) {
+    background-color: var(--fd-forced-on) !important;
+    border-color: var(--fd-forced-on) !important;
+    color: var(--fd-forced-on-text) !important;
+  }
+}
+
+/* 文字を持つ要素の選択。Chromium は文字の下に Canvas の板を敷くので、文字は CanvasText のまま、塗りと枠だけを選択の色にする */
+@utility forced-on-row {
+  @media (forced-colors: active) {
+    background-color: var(--fd-forced-on) !important;
+    border-color: var(--fd-forced-on) !important;
+    color: CanvasText !important;
+  }
+}
+
+@utility forced-off-disabled {
+  @media (forced-colors: active) {
+    border-color: GrayText !important;
+    color: GrayText !important;
+  }
+}
+
+@utility forced-on-disabled {
+  @media (forced-colors: active) {
+    background-color: GrayText !important;
+    border-color: GrayText !important;
+    color: Canvas !important;
+  }
+}
+
+@utility forced-fill {
+  @media (forced-colors: active) {
+    background-color: CanvasText !important;
+  }
+}
+
+/* 筆の形の罫を、全幅の帯にする。ハイコントラストでは先が細ると見えにくい（packages/ui/adr/solid-tab-indicator-in-forced-colors.md） */
+@utility forced-solid {
+  @media (forced-colors: active) {
+    mask: none !important;
+  }
+}
+
+@utility forced-fill-on {
+  @media (forced-colors: active) {
+    background-color: var(--fd-forced-on) !important;
+  }
+}
+
+@utility forced-edge-hidden {
+  @media (forced-colors: active) {
+    border-left-color: Canvas !important;
+  }
+}
+
+@utility forced-mark {
+  @media (forced-colors: active) {
+    color: var(--fd-forced-on-text) !important;
+  }
+}
+
+@utility forced-mark-disabled {
+  @media (forced-colors: active) {
+    color: Canvas !important;
+  }
+}
+
+@utility forced-thumb-off {
+  @media (forced-colors: active) {
+    background-color: CanvasText !important;
+    color: Canvas !important;
+  }
+}
+
+@utility forced-thumb-on {
+  @media (forced-colors: active) {
+    background-color: var(--fd-forced-on-text) !important;
+    color: var(--fd-forced-on) !important;
+  }
+}
+
+@utility forced-thumb-off-disabled {
+  @media (forced-colors: active) {
+    background-color: GrayText !important;
+    color: Canvas !important;
+  }
+}
+
+@utility forced-thumb-on-disabled {
+  @media (forced-colors: active) {
+    background-color: Canvas !important;
+    color: GrayText !important;
+  }
+}
+
+/* 筆の線の形。stroke-brush と brush-hover が使う。入りを太くし、終わりを払う */
+:root {
+  --fd-mask-brush: var(--app-mask-brush);
+}
+
+/* 罫を筆の線の形にする。入りを太くし、終わりを払う。罫を引く動き（animate-stroke）と重ねて使う */
+@utility stroke-brush {
+  mask: var(--fd-mask-brush) center / 100% 100% no-repeat;
+}
+
+/*
+ * 折り返すリンクの文字の hover で、2px の罫を左から引く。
+ * 疑似要素の筆の線は折り返すと最後の行にしか出ないので、背景で描く。背景は行をつないだ 1 本の帯として伸び、1 行目から順に罫が出る。
+ * 罫が行ごとに出るのは、インラインの要素に付けたときだけである。flex の子のようにブロックの箱になった要素では、罫は最後の行の下にだけ、箱の幅で出る。
+ * box-decoration-break を clone にすると、左右の余白が行ごとに付いて 2 行目の頭が下がるので、既定の slice のままにする。
+ * 箱のリンクの中の文字の span に付けたときは、外のリンクの hover で伸ばす。
+ * 罫は文字のすぐ下に引き、行高 130% の折り返しでも次の行の文字に接しないようにする。下線を引くリンクでは link-rule-below-underline で下線の下へ離す。
+ * SeriesPager の題のように、下線を引く要素の中の span に付けたときは、罫が下線に重なり、hover で下線が太くなる形に見える。
+ */
+@utility link-rule {
+  padding-block-end: var(--fd-link-rule-gap, 0px);
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
+  transition: background-size 240ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover,
+  a:hover & {
+    background-size: 100% 2px;
+  }
+}
+
+/* link-rule の罫を 4px 下げ、underline-offset-4 の下線の下に置く。1px と 2px では、罫が下線に重なる */
+@utility link-rule-below-underline {
+  --fd-link-rule-gap: 4px;
+}
+
+/* 箱のリンクの hover で、箱の下端に筆の線を左から引く。箱に付けるので、中の文字が折り返しても線は 1 本で崩れない */
+@utility brush-hover {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 4px;
+    background: currentColor;
+    mask: var(--fd-mask-brush) center / 100% 100% no-repeat;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 240ms cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+  }
+
+  &:hover::after {
+    clip-path: inset(0);
+  }
+}
+
+/* brush-hover の線を、aria-current が page か true の要素では錆の色で常に出し、ページを開いたときに左から 1 回引く。サイトのヘッダーのナビが、今いるページとその下のページで使う */
+@utility brush-current {
+  &:is([aria-current="page"], [aria-current="true"])::after {
+    background: var(--fd-color-current-page);
+    clip-path: inset(0);
+    animation: var(--animate-stroke);
+  }
+}
+
+/*
+ * ステッチ。枠線の 3px 内側に、長さ 3px の線と 3px の間隔を繰り返す 1px の破線を引く（packages/ui/adr/radius-shadow-and-stitch.md）。
+ * 背景の画像で描く。outline は focus-ring が、::before は ink-press が、::after は Button の S の押せる範囲が使うためである。
+ * 破線は飾りなので、ハイコントラストでは消す。
+ */
+@property --fd-stitch {
+  syntax: "*";
+  inherits: false;
+}
+
+@utility stitch {
+  --fd-stitch-dash: var(--fd-stitch, var(--fd-color-border-field)) 0 3px, transparent 3px 6px;
+  background-image:
+    repeating-linear-gradient(to right, var(--fd-stitch-dash)),
+    repeating-linear-gradient(to right, var(--fd-stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--fd-stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--fd-stitch-dash));
+  background-origin: border-box;
+  background-position:
+    left 3px top 3px,
+    left 3px bottom 3px,
+    left 3px top 3px,
+    right 3px top 3px;
+  background-size:
+    calc(100% - 6px) 1px,
+    calc(100% - 6px) 1px,
+    1px calc(100% - 6px),
+    1px calc(100% - 6px);
+  background-repeat: no-repeat;
+
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+}
+
+/* 背景を塗った要素（主のボタン、選択中のボタン）と押せないボタンのステッチ。破線を文字の色の濃度 70% にし、背景と対比する色で見せる */
+@utility stitch-current {
+  --fd-stitch: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+/*
+ * ボタングループ。子要素のボタンを、境の線を 1 本にしてつなぎ、幅が足りなければ折り返す。最初の子要素の左の 2 つの角と、最後の子要素の右の 2 つの角を、rounded-control と同じ値で丸める。
+ * 折り返したときも、丸めるのはこの 4 つの角だけである。CSS では行の端の子を選べないためである。
+ * 子要素の枠線、面、ステッチと、選択中（aria-current か aria-pressed が true）の子要素の反転も、ここで描く。子要素には大きさ、余白、文字の大きさ、フォーカスの表示だけを付け、margin と、枠線、面、文字の色を付けない。色を付けると、選択していないときだけ上書きされる。
+ * 選択中の子要素は、濃い線を隣の線の上に出し、フォーカスした子要素は、その上に出して輪を隣の面に隠さない。
+ */
+@utility band {
+  display: flex;
+  isolation: isolate;
+  flex-wrap: wrap;
+  padding-inline-start: 1px;
+  padding-block-start: 1px;
+
+  & > * {
+    @apply stitch;
+    margin-inline-start: -1px;
+    margin-block-start: -1px;
+    border: 1px solid var(--fd-color-border-field);
+    background-color: var(--fd-color-surface);
+    color: var(--fd-color-text);
+  }
+  & > :is([aria-current="true"], [aria-pressed="true"]) {
+    @apply stitch-current forced-on-row;
+    z-index: 10;
+    border-color: var(--fd-color-text);
+    background-color: var(--fd-color-text);
+    color: var(--fd-color-surface);
+  }
+  & > :focus-visible {
+    z-index: 20;
+  }
+  & > :first-child {
+    border-start-start-radius: --theme(--radius-control);
+    border-end-start-radius: --theme(--radius-control);
+  }
+  & > :last-child {
+    border-start-end-radius: --theme(--radius-control);
+    border-end-end-radius: --theme(--radius-control);
+  }
+}
+
+/*
+ * コードを動かす画面の、広い配置のヘッダの帯の高さ。触る端末では、32px の見た目のボタンの押せる領域 44px が帯に収まる高さにする（apps/playground/adr/dense-text-and-targets.md）。
+ * 画面のコードに pointer-coarse: を書かないために、ユーティリティにしている。
+ */
+@utility min-h-pane-band {
+  min-height: --spacing(10);
+
+  @media (pointer: coarse) {
+    min-height: --spacing(11);
+  }
+}
+
+/* ボタンを押すと、文字の色の墨がにじんで消える。押している間は遷移を切り、離すと広がって薄れる */
+@utility ink-press {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, currentColor 34%, transparent) 0%,
+        color-mix(in srgb, currentColor 18%, transparent) 45%,
+        transparent 70%
+      )
+      center / 320% 320% no-repeat;
+    opacity: 0;
+    transition:
+      background-size 360ms ease-out,
+      opacity 480ms ease-out;
+  }
+
+  &:not([aria-disabled], [aria-busy]):active::before {
+    background-size: 0% 0%;
+    opacity: 1;
+    transition: none;
+  }
+}
+
+/* ボタンの中の読み込み中の印。3 つの点が左から順に薄くなる。止まっても「…」と読める */
+@utility loading-dots {
+  display: inline-flex;
+  gap: 6px;
+
+  & > * {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: fd-loading-dot 1200ms ease-in-out infinite;
+  }
+
+  @media (forced-colors: active) {
+    & > * {
+      background-color: CanvasText !important;
+    }
+  }
+
+  & > :nth-child(2) {
+    animation-delay: 200ms;
+  }
+
+  & > :nth-child(3) {
+    animation-delay: 400ms;
+  }
+}
+
+/*
+ * 横に送る枠で、右に続きがある間だけ、右端を背景の色で薄くする。薄い色は、右端まで送る手前から消え始め、送りきったときに消えきる。
+ * 中身と ::after を grid の同じセルに重ねる。枠に mask を当てると、外へ広がるフォーカスの輪も切れるためである。
+ * あふれない枠ではスクロールの timeline が働かず、opacity: 0 のままになる。
+ * 要素の子を 1 つだけ持つ枠に付ける。枠の display は grid になる。余白は枠ではなく子に持たせる。枠が持つと、薄い色が余白の内側で止まる。
+ * 薄い色は surface の色で、枠が別の面の上にあるときは、--fd-scroll-fade-bg にその面の色を渡す。code-surface の上では scroll-fade-code を並べて付ける。
+ */
+@utility scroll-fade-end {
+  display: grid;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    &::after {
+      content: "";
+      grid-area: 1 / 1;
+      justify-self: end;
+      position: sticky;
+      inset-inline-end: 0;
+      width: var(--fd-scroll-fade-width, calc(var(--spacing) * 12));
+      background-image: linear-gradient(
+        to right,
+        transparent,
+        var(--fd-scroll-fade-bg, var(--fd-color-surface))
+      );
+      opacity: 0;
+      pointer-events: none;
+      /* shorthand で書くと、ビルドが animation-timeline まで shorthand にまとめ、ブラウザが宣言ごと捨てる */
+      animation-name: fd-scroll-fade-end;
+      animation-timing-function: var(--fd-scroll-fade-ease, linear);
+      animation-fill-mode: both;
+      animation-timeline: scroll(nearest inline);
+    }
+  }
+}
+
+/* 薄い色の幅を 48px から 24px に狭める。幅の狭いタブの帯で、右端に見えているラベルを読めるようにする */
+@utility scroll-fade-narrow {
+  --fd-scroll-fade-width: calc(var(--spacing) * 6);
+}
+
+@utility scroll-fade-code {
+  --fd-scroll-fade-bg: var(--fd-color-code-surface);
+}
+
+/* コードを動かす画面のペインの面（surface-pane）の上で、scroll-fade-end の薄い色を面の色にする（packages/ui/design/tokens.md）。中の枠に継がせるため、ペインの側に付ける */
+@utility scroll-fade-pane {
+  --fd-scroll-fade-bg: var(--fd-color-surface-pane);
+}
+
+/* compact の操作と行の hover の面。デフォルトは surface-pane-subtle で、hover-on-pane-subtle を付けた面の中では 1 段濃い surface-ground にする（packages/ui/design/tokens.md） */
+@utility bg-pane-hover {
+  background-color: var(--fd-pane-hover-bg, var(--fd-color-surface-pane-subtle));
+}
+
+/* surface-pane-subtle で塗った面（PC の配置のファイルの一覧、タブの帯、URL の帯）に付け、中の bg-pane-hover を surface-ground にする。hover の面が、置いた面と同じ色になるのを防ぐ */
+@utility hover-on-pane-subtle {
+  --fd-pane-hover-bg: var(--fd-color-surface-ground);
+  --app-pane-hover-bg: var(--app-color-surface-ground);
+}
+
+/* surface-pane-subtle で塗ったファイルの一覧の上で、scroll-fade-end の薄い色を一覧の面の色にする */
+@utility scroll-fade-pane-subtle {
+  --fd-scroll-fade-bg: var(--fd-color-surface-pane-subtle);
+}
+
+/*
+ * OS で動きを減らす設定にした訪問者と、サイトの設定でアニメーションをオフにした訪問者には、位置、大きさ、回転を動かす動きを出さない。
+ * サイトの設定は、html の data-motion に on か off で書く。on の訪問者には、OS の設定に依らず動きを出す。属性の無いページ（カタログ、プレイグラウンド）は、OS の設定に従う。
+ * scroll-fade-end の右端の薄い色は、途中の濃さを出さず、右端まで送ったときに一度に消える。
+ * step-end がほかのスクロールに合わせた動きに及ばないよう、緩急は変数で scroll-fade-end にだけ渡す。
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) {
+    --fd-scroll-fade-ease: step-end;
+  }
+
+  :root:not([data-motion="on"]) *,
+  :root:not([data-motion="on"]) *::before,
+  :root:not([data-motion="on"]) *::after,
+  :root:not([data-motion="on"]) *::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+:root[data-motion="off"] {
+  --fd-scroll-fade-ease: step-end;
+}
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after,
+:root[data-motion="off"] *::backdrop {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}

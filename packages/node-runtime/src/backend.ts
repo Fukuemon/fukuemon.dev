@@ -1,0 +1,64 @@
+import type { BootOptions, OpenPort, ScriptProcess, TerminalSize } from "./types";
+
+/** 訪問者のプロセスが DB に接続する Unix ドメインソケット。訪問者のプロセスには、PGHOST でディレクトリを渡す (docs/adr/shared-pglite.md)。 */
+export const DATABASE_SOCKET_PATH = "/tmp/.s.PGSQL.5432";
+
+type BackendBootOptions = Pick<BootOptions, "files"> & {
+  /** プレビューのページに入れるスクリプトの中身。 */
+  previewScript: string;
+  /** true のときに、訪問者のプロセスに DB の接続先と、終了させない preload を渡す。 */
+  database: boolean;
+};
+
+/** 実行環境が自分で起動するプロセス（internal）には、preload と接続先を渡さず、端末も付けない。 */
+export type SpawnOptions = { terminal?: TerminalSize; internal?: boolean };
+
+/** other は、ファイルでもディレクトリでもないもの（シンボリックリンクなど）である。 */
+export type DirectoryItem = { name: string; kind: "file" | "directory" | "other" };
+
+/** list と readFile が、パスが無いときに投げる失敗。 */
+export class PathNotFoundError extends Error {
+  override name = "PathNotFoundError";
+}
+
+/**
+ * 作業ディレクトリのファイルの操作。パスは作業ディレクトリからの相対パスで、`""` は作業ディレクトリそのものである。
+ * list と readFile は、パスが無いときに PathNotFoundError で失敗する。
+ */
+export type BackendFiles = {
+  list: (directory: string) => Promise<readonly DirectoryItem[]>;
+  readFile: (path: string) => Promise<Uint8Array>;
+  writeFile: (path: string, contents: string) => Promise<void>;
+  mkdir: (path: string) => Promise<void>;
+  rename: (from: string, to: string) => Promise<void>;
+  remove: (path: string) => Promise<void>;
+  /** 作業ディレクトリの下の、作成、削除、名前の変更、中身の変更を知らせる。paths は、変わったパスである。 */
+  watch: (onChange: (paths: readonly string[]) => void) => () => void;
+};
+
+export type BackendProcess = ScriptProcess & { resize: (size: TerminalSize) => void };
+
+export type BackendInstance = {
+  files: BackendFiles;
+  spawn: (
+    command: string,
+    args: readonly string[],
+    options?: SpawnOptions,
+  ) => Promise<BackendProcess>;
+  spawnShell: (options?: { terminal?: TerminalSize }) => Promise<BackendProcess>;
+  /** 待ち受けているポートの全体を、変わるたびに知らせる。 */
+  ports: { subscribe: (onChange: (ports: readonly OpenPort[]) => void) => () => void };
+  /** プレビューのページが `postMessage` で送ったメッセージを知らせる。待ち受けているポートの origin から届いたものだけを、そのポートと一緒に渡す。 */
+  previewMessages: {
+    subscribe: (onMessage: (message: unknown, port: number) => void) => () => void;
+  };
+  /** 作業ディレクトリの外の、実行環境のディレクトリに name でファイルを書き、絶対パスを返す。 */
+  writeScript: (name: string, contents: string) => Promise<string>;
+  teardown: () => Promise<void>;
+};
+
+/** Node の実行環境の実装。node-runtime の直下は、この型だけを通して実装を使う。 */
+export type RuntimeBackend = {
+  isSupported: () => boolean;
+  boot: (options: BackendBootOptions) => Promise<BackendInstance>;
+};

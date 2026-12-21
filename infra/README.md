@@ -1,0 +1,98 @@
+# infra
+
+Cloudflare の基盤を Terraform で作り、変える手順。  
+構成は [infra/DesignDoc.md](DesignDoc.md) に、管轄と apply の条件と credential の置き場は [context/operations.md](../context/operations.md) にある。判断の理由は [ルートの ADR（terraform-wrangler-boundary）](../docs/adr/terraform-wrangler-boundary.md) にある。
+
+## Prerequisites
+
+- Terraform 1.11 以上。
+  `backend "s3"` の `use_lockfile` を使うため。
+- apply 用の API token。
+  権限は [context/operations/deploy.md](../context/operations/deploy.md#secrets) の token の権限の表に従う。
+- R2 の S3 互換 access key。
+  発行元の決まりは [context/operations/deploy.md](../context/operations/deploy.md#secrets) にある。
+  secret access key は作成直後にしか表示されない。
+  - 通常の API Tokens の画面で作った token では、`SignatureDoesNotMatch` の 403 になる。
+  - 発行時に出る 3 つの値のうち、`Access Key ID` と `Secret Access Key` を使い、`Token value` は使わない。
+
+変数の値は各ディレクトリの `terraform.tfvars` に置く。
+`.gitignore` が `*.tfvars` を無視するため commit されない。
+
+## 初めて基盤を作る
+
+`cloudflare_workers_custom_domain` は Worker の存在を前提とする。
+**次の 1 から 3 の順を誤ると 3 が失敗する**。
+
+### 1. state 用の R2 バケットを作る
+
+初回に 1 回だけ、ローカル環境で実行する。
+state を失ったときの戻し方は [context/operations.md](../context/operations.md#rollback) にある。
+
+実行は repo root から root script で行う。
+
+```sh
+export CLOUDFLARE_API_TOKEN=<bootstrap 用の token>
+pnpm run infra:bootstrap:init
+pnpm run infra:bootstrap:apply
+```
+
+`terraform.tfvars` に書く値は次のとおり。
+
+```hcl
+account_id        = "<Cloudflare の account ID>"
+state_bucket_name = "<バケット名>"
+```
+
+### 2. Worker を作る
+
+`wrangler deploy` が Worker script と静的アセットを作る。
+事前に Worker を手で作る必要はない。
+
+deploy workflow は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check の成功のときと、各ブランチからの手動起動のときに実行する。
+`dev` 環境の `X-Robots-Tag: noindex` は deploy workflow が `dist/_headers` に付与する。そのため、`dev` は手元から `deploy:dev` を実行せず deploy workflow で配信する。
+`prod` を手元から実行する場合は次のとおり。
+
+```sh
+pnpm --filter @fukuemon/web run build
+pnpm --filter @fukuemon/web run deploy
+```
+
+カタログを並べるドキュメントサイトの Worker も、3 の前に作る。
+作り方は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
+
+### 3. zone を取り込み、custom domain を作る
+
+`zone.tf` の `import` ブロックが zone を state へ取り込むので、手で `terraform import` を実行しない。
+ネームサーバは既に Cloudflare を向いているため、レジストラ側の設定は要らない。
+backend の値の渡し方の理由は [infra/DesignDoc.md の Constraints](DesignDoc.md#constraints) にある。
+
+```sh
+export CLOUDFLARE_API_TOKEN=<apply 用の token>
+export AWS_ACCESS_KEY_ID=<R2 の access key id>
+export AWS_SECRET_ACCESS_KEY=<R2 の secret access key>
+export AWS_ENDPOINT_URL_S3=https://<Cloudflare の account ID>.r2.cloudflarestorage.com
+pnpm run infra:init -backend-config="bucket=<1 で作ったバケット名>"
+pnpm run infra:plan
+pnpm run infra:apply
+```
+
+zone ID は Cloudflare の Overview 画面の右側にある。
+`terraform.tfvars` と、CI 用の repository secret `CLOUDFLARE_ZONE_ID` の両方に要る。
+
+apply の前に、plan が出す zone の差分を [context/operations/deploy.md](../context/operations/deploy.md#deployment-conditions) の条件と照らす。
+
+`terraform.tfvars` に書く値は次のとおり。
+
+```hcl
+account_id = "<Cloudflare の account ID>"
+zone_id    = "<zone ID>"
+zone_name  = "fukuemon.dev"
+```
+
+ドキュメントサイトを初めて公開する手順は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
+
+## CI から apply する
+
+1. Actions の **Terraform Apply** を、`mode` を `plan` にして `workflow_dispatch` で起動する。
+2. `infra` environment の承認を通し、plan の結果を読む。
+3. 差分が [context/operations/deploy.md](../context/operations/deploy.md#deployment-conditions) の条件を満たせば、`mode` を `apply` にして起動し直し、もう一度承認を通す。

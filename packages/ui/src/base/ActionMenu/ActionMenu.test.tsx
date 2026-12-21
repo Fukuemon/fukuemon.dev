@@ -1,0 +1,175 @@
+import { composeStories } from "@storybook/react-vite";
+import { render, screen } from "@testing-library/react";
+import { fn } from "storybook/test";
+import { describe, expect, it } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser/context";
+
+import { ActionMenu } from "./ActionMenu";
+import * as stories from "./ActionMenu.stories";
+
+const { Closed, Compact, TextButton } = composeStories(stories);
+
+describe("ActionMenu", () => {
+  it("開くと最初の項目へフォーカスを移し、上下の矢印のキーで項目の間を回る", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "記録の操作" });
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const items = screen.getAllByRole("menuitem");
+    expect(items[0]).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(items[1]).toHaveFocus();
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    expect(items[2]).toHaveFocus();
+    await userEvent.keyboard("{Home}");
+    expect(items[0]).toHaveFocus();
+    await userEvent.keyboard("{End}");
+    expect(items[2]).toHaveFocus();
+  });
+
+  it("Esc のキーで閉じ、開くボタンにフォーカスを戻す", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "記録の操作" });
+    await userEvent.click(button);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("項目を Enter で選ぶと onSelect を呼んで閉じる。メニューの外を押しても閉じる", async () => {
+    const onSelect = fn();
+    render(<Closed items={[{ id: "copy", label: "コピーする", onSelect }]} />);
+    const button = screen.getByRole("button", { name: "記録の操作" });
+    await userEvent.click(button);
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+    await userEvent.click(button);
+    await userEvent.click(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("開くボタンと項目は 44 px 以上の大きさで押せる", async () => {
+    render(<Closed />);
+    const button = screen.getByRole("button", { name: "記録の操作" });
+    const rect = button.getBoundingClientRect();
+    expect(rect.width).toBeGreaterThanOrEqual(44);
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    await userEvent.click(button);
+    for (const item of screen.getAllByRole("menuitem")) {
+      expect(item.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("density を compact にすると、ボタンと項目を 28 px、項目の文字を 13 px にする（apps/playground/adr/dense-text-and-targets.md）", async () => {
+    render(<Compact />);
+    const button = screen.getByRole("button");
+    expect(button.getBoundingClientRect().height).toBe(28);
+    await userEvent.click(button);
+    for (const item of screen.getAllByRole("menuitem")) {
+      expect(item.getBoundingClientRect().height).toBeGreaterThanOrEqual(28);
+      expect(getComputedStyle(item).fontSize).toBe("13px");
+    }
+  });
+
+  it.each([
+    ["light", "default"],
+    ["dark", "default"],
+    ["light", "compact"],
+    ["dark", "compact"],
+  ] as const)(
+    "%s の %s で項目に hover すると、背景がメニューの面と違う surface-raised-subtle の色になる",
+    async (theme, density) => {
+      document.documentElement.dataset.theme = theme;
+      try {
+        render(
+          <>
+            <span className="bg-surface-raised-subtle" data-testid="expected" />
+            <Closed density={density} />
+          </>,
+        );
+        const expected = getComputedStyle(screen.getByTestId("expected")).backgroundColor;
+        await userEvent.click(screen.getByRole("button", { name: "記録の操作" }));
+        const surface = getComputedStyle(screen.getByRole("menu")).backgroundColor;
+        const item = screen.getAllByRole("menuitem")[1] as HTMLElement;
+        await userEvent.hover(item);
+        await expect
+          .poll(() => {
+            const hovered = getComputedStyle(item).backgroundColor;
+            return { isToken: hovered === expected, differsFromSurface: hovered !== surface };
+          })
+          .toStrictEqual({ isToken: true, differsFromSurface: true });
+      } finally {
+        delete document.documentElement.dataset.theme;
+      }
+    },
+  );
+  it("buttonText を渡すと、開くボタンの名前は見える文字になる", () => {
+    render(<TextButton />);
+    expect(screen.getByRole("button", { name: "Node の HTTP サーバー" })).toBeVisible();
+  });
+
+  it("buttonText を渡しても、メニューの名前は label になる", async () => {
+    render(<TextButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Node の HTTP サーバー" }));
+    expect(screen.getByRole("menu")).toHaveAccessibleName("サンプルを切り替える");
+  });
+
+  it("isChecked を渡した項目は menuitemradio になり、aria-checked が isChecked の値になる", async () => {
+    render(<TextButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Node の HTTP サーバー" }));
+    const checked = screen
+      .getAllByRole("menuitemradio")
+      .map((item) => [item.textContent, item.getAttribute("aria-checked")]);
+    expect(checked).toStrictEqual([
+      ["React（Vite）", "false"],
+      ["React と Hono", "false"],
+      ["Hono", "false"],
+      ["Node の HTTP サーバー", "true"],
+      ["PostgreSQL", "false"],
+    ]);
+  });
+
+  it("align を start にすると、メニューの左端をボタンの左端にそろえる", async () => {
+    render(<TextButton />);
+    const button = screen.getByRole("button", { name: "Node の HTTP サーバー" });
+    await userEvent.click(button);
+    expect(screen.getByRole("menu").getBoundingClientRect().left).toBe(
+      button.getBoundingClientRect().left,
+    );
+  });
+
+  it("文字のボタンは、幅が足りないと文字を省略し、ボタンを親の幅に収める", () => {
+    render(
+      <div className="flex w-32">
+        <ActionMenu
+          buttonText="Node の HTTP サーバー"
+          density="compact"
+          items={[]}
+          label="サンプルを切り替える"
+        />
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Node の HTTP サーバー" });
+    expect(button.getBoundingClientRect().width).toBeLessThanOrEqual(128);
+  });
+
+  it("押せない項目は、Enter で選んでも onSelect を呼ばず、メニューを閉じない", async () => {
+    const onSelect = fn();
+    render(
+      <Closed
+        items={[
+          { id: "restart", label: "起動し直す", onSelect, isDisabled: true, testId: "restart" },
+        ]}
+        testId="menu"
+      />,
+    );
+    await userEvent.click(screen.getByTestId("menu"));
+    const item = screen.getByTestId("restart");
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu")).toBeVisible();
+  });
+});

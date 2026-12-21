@@ -1,0 +1,46 @@
+name: 不具合
+description: 期待と違う動作を報告する
+labels: [type:bug]
+title: "【不具合】"
+body:
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作
+      description: 出力やエラーの文をそのまま貼る
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 再現の手順
+      description: コマンド、入力、順序。同じ結果になる最短の手順
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した動作
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 影響
+      description: 何がどう困るか。放置すると何が起きるか
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: 検証の観点
+      description: 直した後に確認する動作を、条件と期待結果の表で書く。pull request の「検証とエビデンス」の表の同じ列に転記する
+      placeholder: |
+        | # | 条件（WHEN / IF） | 期待結果（SHALL） |
+        | --- | --- | --- |
+        | 1 | <〇〇のとき、〇〇ならば> | <外から観測できる結果> |
+  - type: textarea
+    id: environment
+    attributes:
+      label: 環境
+      description: 再現したコミット、実行したコマンド、コーディングエージェントとそのバージョン、OS

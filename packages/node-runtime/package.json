@@ -1,0 +1,25 @@
+{
+  "name": "@fukuemon/node-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@webcontainer/api": "1.6.4"
+  },
+  "devDependencies": {
+    "@fukuemon/config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "6.0.2",
+    "vite": "catalog:",
+    "vitest": "^5.1.2"
+  }
+}

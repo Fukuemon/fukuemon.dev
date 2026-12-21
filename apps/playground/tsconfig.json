@@ -1,0 +1,9 @@
+{
+  "extends": "@fukuemon/config/tsconfig/base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"]
+  },
+  "include": ["src/**/*", "test/**/*", "vite.config.ts", "deploy-origins.ts", "vitest.config.ts"]
+}

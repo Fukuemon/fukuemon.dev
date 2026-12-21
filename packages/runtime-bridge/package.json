@@ -1,0 +1,28 @@
+{
+  "name": "@fukuemon/runtime-bridge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./vite.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@fukuemon/node-runtime": "workspace:*",
+    "@fukuemon/sql-runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@fukuemon/config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "rolldown": "1.2.19",
+    "typescript": "6.0.2",
+    "vite": "catalog:",
+    "vitest": "^5.1.2"
+  }
+}

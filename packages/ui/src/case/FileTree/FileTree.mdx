@@ -1,0 +1,83 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { FileTree } from "./FileTree";
+import * as Stories from "./FileTree.stories";
+
+<Meta of={Stories} />
+
+# FileTree
+
+ファイルとディレクトリの一覧と、作成、名前の変更、移動、削除の操作。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「FileTree」
+
+## 状態
+
+### 選んでいる
+
+<Canvas of={Stories.Default} />
+
+### 選んでいない
+
+<Canvas of={Stories.NoSelection} />
+
+### 新しいファイルの名前を入れている
+
+<Canvas of={Stories.Creating} story={{ autoplay: true }} />
+
+### 名前を変えている
+
+<Canvas of={Stories.Renaming} story={{ autoplay: true }} />
+
+### 名前に誤りがある
+
+<Canvas of={Stories.NameError} story={{ autoplay: true }} />
+
+### 操作のメニューを開いている
+
+<Canvas of={Stories.Menu} story={{ autoplay: true }} />
+
+### 移す先を選んでいる
+
+メニューの「移動」で開くダイアログ。
+ディレクトリだけの木の先頭に「プロジェクトのルート」の行を置き、初めは項目のいまの親を選ぶ。
+
+<Canvas of={Stories.Moving} story={{ autoplay: true }} />
+
+### 移す先に同じ名前がある
+
+ダイアログを開いたまま、木の下に理由を出す。
+
+<Canvas of={Stories.MoveError} story={{ autoplay: true }} />
+
+### 操作なし
+
+<Canvas of={Stories.ReadOnly} />
+
+### 空
+
+<Canvas of={Stories.Empty} />
+
+### 起動を待つ空
+
+`state` に `pending` を渡すと、題だけを出し、操作のボタン、名前を入力する欄、ファイルの木を出さない。  
+画面の全ての領域が同じ処理を待つ間に使う。  
+待ちの印は、画面を覆う `PageLoading` が出す。
+
+<Canvas of={Stories.Pending} />
+
+### 読み込み中
+
+<Canvas of={Stories.Loading} />
+
+### エラー
+
+<Canvas of={Stories.Error} />
+
+## props
+
+<ArgTypes of={FileTree} />

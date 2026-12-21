@@ -1,0 +1,132 @@
+/*
+ * CSS Modules（*.module.css）で書く画面とコンポーネントが共有する、初期化とフォーカスの表示と動きを減らす設定。
+ * 初期化とフォーカスの表示は @layer base に置く。Tailwind CSS v4 の preflight も同じ層なので、ユーティリティと *.module.css を上書きしない。
+ * 動きを減らす設定（!important）は、層の中で優先順が逆転するのを避けるため、層の外（ファイル末尾）に置く。
+ * 読み込むのは、CSS Modules で書く画面のエントリーだけである。h1〜h6 に font-family を指定するため、Tailwind の見出しと混在するページでは読み込まない。
+ * 色、余白、文字、動きは、tokens/app.gen.css の --app-… だけを参照する。
+ * フォーカスの表示（FOCUS-ONE、FOCUS-VISIBLE）は、ここと tokens/focus.css だけに書き、*.module.css は書かない。*.module.css は要素に data-focus-ring を付けて輪を受ける。
+ */
+
+@import "./tokens/focus.css";
+@import "./tokens/effects.css";
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    background-color: var(--app-color-surface);
+    color: var(--app-color-text);
+    font-family: var(--app-text-font-sans);
+    font-size: var(--app-text-body-size);
+    line-height: var(--app-text-body-line-height);
+  }
+
+  body {
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  figure,
+  blockquote,
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--app-text-font-heading);
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  img,
+  svg,
+  video,
+  canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+  }
+
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--app-text-font-mono);
+  }
+
+  /* フォーカスの表示。墨の 2px の 1 重の輪を、文字を操作する要素の外へ引く */
+  :focus-visible {
+    outline: 2px solid var(--app-color-focus);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * 動きを減らす設定のとき、時間で進むアニメーションと遷移を止める。
+ * html の data-motion（on / off）を OS の設定より優先し、::backdrop も対象にする（theme.css と同じ条件）。
+ * !important は @layer の中で優先順が逆転するため、層の外に置く。
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) *,
+  :root:not([data-motion="on"]) *::before,
+  :root:not([data-motion="on"]) *::after,
+  :root:not([data-motion="on"]) *::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after,
+:root[data-motion="off"] *::backdrop {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}

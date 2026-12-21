@@ -1,0 +1,176 @@
+# Contributing
+
+変更をマージするまでの手順を書く。
+基盤の apply、ドキュメントサイトとカタログの公開、Storybook の起動、トークンの生成は、それぞれのディレクトリの `README.md` にある。
+README の一覧は [ディレクトリごとの手順](#ディレクトリごとの手順) にある。
+
+## Prerequisites
+
+必要なツールは mise、pnpm、python3 である。
+Node.js、Go、uv、apm、similarity-ts は `mise.toml` にバージョンが書いてあり、`mise install` が入れる。
+pnpm のバージョンは `package.json` の `packageManager` にある。
+python3 は、lefthook の `protected-branch` のフックが使う。
+
+## Setup
+
+```sh
+mise install
+pnpm install
+```
+
+`pnpm install` は、`prepare` で lefthook の Git のフックを入れる。
+
+スキルとフックは apm で配置し、Git で追跡しない。clone した後の最初のセッションで、セッションの開始のフックが配置する。手で配置するときは次を実行する。
+
+```sh
+apm install --frozen
+```
+
+`apm install` の後に配置先を `.gitignore` に足す post-install は、マシンごとに 1 度信頼させる。
+
+```sh
+apm lifecycle trust
+```
+
+## Editing Documents
+
+文章の規則は textlint で、変更の経緯が書かれていないかとリンク切れは docs のスクリプトで確認する。指摘された語は言い換え、`--fix` は使わない。
+
+```sh
+pnpm exec textlint <直した Markdown>
+node .claude/hooks/docs/hooks/check-history.mts
+node .claude/hooks/docs/hooks/check-links.mts --exclude apps/web/src/content/
+```
+
+- プロジェクトの用語と見出しの語が指摘されたときは、言い換えずに、`.textlintrc.json` の `allows` に足すかをメンテナーと決める。
+- `check-links.mts` は、リポジトリ内の相対リンクとアンカーだけをオフライン点検する。原稿はサイト内の URL でリンクするため、`--exclude apps/web/src/content/` で対象から外す。
+- 画面仕様書（`docs/screens/`）は、画面の文言を「」で引くので、「」の中を点検から外す設定で見る。
+
+  ```sh
+  pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens <直した画面仕様書の Markdown>
+  ```
+
+- 既存の文書には textlint の指摘が残っている。直した文書だけに掛け、CI も pull request で変えた Markdown だけを見る。
+
+画面仕様書（`docs/screens/`）を直したら、規約の点検とスナップショット区画の確認を実行する。  
+レイアウトや遷移を確認するときは、3 ペイン HTML ビューアーも生成する。  
+手順はスキル write-screen-spec にある。
+
+```sh
+pnpm run check:screens [docs/screens/<機能のディレクトリ>]
+pnpm run check:screens:snapshots
+pnpm run build:screens
+```
+
+- `check:screens` は `check-screens.mts` を実行する。対象の画面仕様書だけを点検するときは、ファイルまたはディレクトリを渡す。
+- `check:screens:snapshots` は `generate-screen-snapshots.mts --check` を実行する。
+- `build:screens` は `build-screen-spec.mts --no-open` を実行し、3 ペイン HTML ビューアーと `flow.md` を出力する。
+  - 出力先を指定するときは、`--` を付けず `pnpm run build:screens --out <出力ディレクトリ>` の形で渡す。pnpm は `--` を取り除かず渡すため、`--` を挟むとエラーになる。
+- スクリプトの本体は `.agents/skills/write-screen-spec/scripts/` にある。
+- 規約とテンプレートの差分は、`node .agents/skills/write-screen-spec/scripts/copy-screen-templates.mts --diff` で確認する。
+
+`verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mts` で一覧する。実装と読み比べてから `verified_commit` を進める。
+
+## Commits
+
+コミットと push の前に、lefthook が次を実行する。設定は `lefthook.yml` にある。
+
+- 保護するブランチへの直接のコミットと push を止める。
+- ステージしたファイルに Oxfmt を掛け、整形した結果をステージし直す。
+  - Oxfmt の設定は `.oxfmtrc.jsonc` にある。
+- ステージした Markdown に textlint を掛ける。
+- commit-msg のフックで、`ticket-number` が Issue の番号をメッセージに足す。
+  - ブランチの名前が `feature/<Issue の番号>` で、1 行目に `#<Issue の番号>` がないときに、1 行目の末尾へ足す。
+- commit-msg のフックで、commitlint がメッセージの形式を確認する。規則は `commitlint.config.mjs` にある。
+
+- 変更の分け方とメッセージの書き方は、スキル write-commit に従う。
+
+## CI
+
+GitHub Actions で次の主なワークフローを実行する。
+
+- `Check`（`.github/workflows/check.yml`）: `pnpm run infra:check` と `pnpm run check` を実行する。
+  - pull request では、`commitlint`、`check-weakened-verification`、`check-comment-openings` も実行する。
+- `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
+  - `check:unit-adr-links` とドキュメントサイトのビルド確認も行う。
+- `E2E`（`.github/workflows/e2e.yml`）: pull request でサイトとカタログの E2E テストを実行する。
+- `Spec residue check`（`.github/workflows/spec-residue.yml`）: `develop` への `push` 時と毎週月曜に実行する。
+  - `check-specs-residue.sh` で完了済み Issue に残った spec を点検する。
+- `issue-tree`（`.github/workflows/issue-tree.yml`）: 毎週月曜と手動実行で、`check-issue-tree.mts --check-specs` を実行する。
+  - Issue ツリー構造と spec 残存を総合点検する。
+- `Spec closeout`（`.github/workflows/spec-closeout.yml`）: 閉じた Issue に残った spec を削除する pull request を自動で作成する。
+- `Deploy` 系（`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`）: `develop` で `Check` が成功したときの `workflow_run` と手動実行で各アプリを配信する。
+- `Terraform Apply`（`.github/workflows/apply.yml`）: `workflow_dispatch` の手動実行だけで起動し、基盤の plan と apply を行う。
+
+## Branches and Releases
+
+ブランチは、`develop` と作業用のブランチにする。
+
+- `develop` は GitHub のデフォルトのブランチである。
+- 作業用のブランチは `develop` から切る。名前は `<種別>/<内容>` にする。
+  - 例: `fix/pnpm-run-args`、`docs/fix-doc-facts`、`chore/add-agent-playbooks`
+- プロトタイプのブランチは `prototype/<Issue の番号>` にする。
+  - `develop` にも `main` にも要求ブランチにもマージしない。
+  - 残すときは、別の `feature/<番号>` に cherry-pick する。
+  - 捨てるときは、結果を Issue のコメントに書いて Issue を閉じ、ブランチを削除する。
+- `develop` へは pull request を通してマージし、直接はコミットしない。
+  - lefthook のフックが、`develop` への直接のコミットと push を止める。
+- `develop` にマージしたときに本番へ配信するかは、[context/operations/deploy.md](context/operations/deploy.md#deployment-conditions) の条件で決まる。
+- バージョンとタグは付けない。
+
+作業用のブランチは、pull request を通して `develop` にマージする。
+マージしたブランチは、GitHub の `delete_branch_on_merge` の設定で自動的に削除される。
+
+新しい要求は、要求ブランチと統合 PR で進められる。
+進行中の要求 #460 から #462 は、これまでのブランチの運用のまま進める。
+
+```mermaid
+%%{init: {"gitGraph": {"mainBranchName": "develop"}}}%%
+gitGraph
+    commit id: "develop"
+    branch "fix/pnpm-run-args"
+    checkout "fix/pnpm-run-args"
+    commit id: "fix-1"
+    checkout develop
+    branch "docs/fix-doc-facts"
+    checkout "docs/fix-doc-facts"
+    commit id: "docs-1"
+    checkout develop
+    merge "fix/pnpm-run-args" id: "PR をマージ 1"
+    merge "docs/fix-doc-facts" id: "PR をマージ 2"
+```
+
+## Issues and Pull Requests
+
+- 作業は Issue から始める。pull request は 1 つの Issue に対応させる。
+  - Issue は、Issue テンプレートの要求、調査、不具合と、設計、プロトタイプ、実装、検証、ドキュメントの 5 つのタスクから選ぶ。
+  - 要求と調査は、テンプレートの「種別」で、`agent-harness.json` の `workflow.presets` の種別を 1 つ選ぶ。種別で、子のタスクの種類と承認ポイントが決まる。
+- 種類のラベルは、テンプレートが付ける。
+
+  | 種類                 | ラベル              |
+  | -------------------- | ------------------- |
+  | 要求                 | `type:requirements` |
+  | 調査                 | `type:research`     |
+  | 不具合               | `type:bug`          |
+  | 設計のタスク         | `type:design`       |
+  | プロトタイプのタスク | `type:prototype`    |
+  | 実装のタスク         | `type:impl`         |
+  | 検証のタスク         | `type:verify`       |
+  | ドキュメントのタスク | `type:docs`         |
+
+- タイトルの接頭辞は、テンプレートが付ける。
+  - 接頭辞は、`【要求】`、`【調査/検討】`、`【設計】`、`【プロトタイプ】`、`【実装】`、`【ドキュメント】`、`【検証】`、`【不具合】` の 8 種類である。
+  - 既存の Issue のタイトルは変えない。新しい Issue から使う。
+
+- タイトルと本文の書き方は、スキル write-issue-pr に従う。
+- 人の承認は、Issue と pull request に、承認のコメントか pull request の承認の機能で残す。コメントの形と書く場面は、スキル write-issue-pr に従う。1 人で作業するプロダクトなので、役割を決めずに、作業を依頼した人が承認する。
+
+## ディレクトリごとの手順
+
+ディレクトリの中のコードを直す手順と、そのディレクトリのものを配信する手順は、ディレクトリの `README.md` にある。
+
+- [infra/README.md](infra/README.md): Terraform で Cloudflare の基盤を作る手順と、apply の手順
+- [apps/docs-site/README.md](apps/docs-site/README.md): ドキュメントサイトとカタログのビルドと、初めて公開する手順
+- [packages/ui/README.md](packages/ui/README.md): Storybook の起動、デザインシステムのチェック、トークンの生成
+
+配信してよい条件と、credential の置き場は、[context/operations/deploy.md](context/operations/deploy.md) にある。

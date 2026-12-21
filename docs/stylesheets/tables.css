@@ -1,0 +1,42 @@
+/* 狭い幅では、表の行を縦の並びにし、セルの前に列の名前を出す。列の名前は table-labels.js がセルの data-label に写す */
+@media (max-width: 649px) {
+  .md-typeset .md-typeset__table,
+  .md-typeset table:not([class]),
+  .md-typeset table:not([class]) tbody,
+  .md-typeset table:not([class]) tr,
+  .md-typeset table:not([class]) td {
+    display: block;
+  }
+
+  .md-typeset table:not([class]) {
+    width: 100%;
+  }
+
+  .md-typeset table:not([class]) thead {
+    display: none;
+  }
+
+  .md-typeset table:not([class]) tbody tr + tr {
+    border-top: 0.05rem solid var(--md-typeset-table-color);
+  }
+
+  .md-typeset table:not([class]) td {
+    padding: 0.4em 0.8em;
+    border-top: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .md-typeset table:not([class]) tr > td:first-child {
+    padding-top: 0.8em;
+  }
+
+  .md-typeset table:not([class]) tr > td:last-child {
+    padding-bottom: 0.8em;
+  }
+
+  .md-typeset table:not([class]) td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 700;
+  }
+}

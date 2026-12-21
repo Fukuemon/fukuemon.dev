@@ -1,0 +1,150 @@
+import { type ProcessHandle, createOutputLog } from "@fukuemon/node-runtime";
+import { describe, expect, it, vi } from "vitest";
+
+import { createLogTerminal } from "./log-terminal";
+
+const DIM = "\u001B[2m";
+const RED = "\u001B[31m";
+const RESET = "\u001B[0m";
+
+/** 出力を足せて、終了コードを決められる偽のプロセス。 */
+function fakeProcess() {
+  let finish: (code: number) => void = () => undefined;
+  const output = createOutputLog();
+  const handle = {
+    id: "p",
+    output,
+    write: vi.fn(),
+    resize: vi.fn(),
+    kill: vi.fn(() => finish(130)),
+    exit: new Promise<number>((resolve) => (finish = resolve)),
+  } satisfies ProcessHandle;
+  return {
+    handle,
+    output,
+    finish: async (code: number) => {
+      finish(code);
+      await Promise.resolve();
+      await Promise.resolve();
+    },
+  };
+}
+
+describe("createLogTerminal", () => {
+  it("起動のコマンドが自分で 0 でない終了コードで終わると、赤い行を足す", async () => {
+    const log = createLogTerminal();
+    const server = fakeProcess();
+    log.attach(server.handle, "node server.js");
+    server.output.append("boom");
+    await server.finish(1);
+    expect(log.terminal.output.read()).toBe(
+      `${DIM}$ node server.js${RESET}\r\nboom\r\n${RED}node server.js が終了コード 1 で終わりました。${RESET}\r\n`,
+    );
+  });
+
+  it("止めたプロセスは、後から終わっても赤い行を足さない", async () => {
+    const log = createLogTerminal();
+    const server = fakeProcess();
+    server.handle.kill.mockImplementation(() => undefined);
+    log.attach(server.handle, "node server.js");
+    log.stop(server.handle);
+    await server.finish(137);
+    expect(log.terminal.output.read()).not.toContain(RED);
+  });
+
+  it("シェルの出力は、初めて入力したときに、それまでの分を行頭からまとめて足す", () => {
+    const log = createLogTerminal();
+    const shell = fakeProcess();
+    const server = fakeProcess();
+    log.attachShell(shell.handle);
+    shell.output.append("prompt> ");
+    log.attach(server.handle, "node server.js");
+    server.output.append("loading...");
+    log.terminal.write("l");
+    expect({
+      text: log.terminal.output.read(),
+      sent: shell.handle.write.mock.calls,
+    }).toStrictEqual({
+      text: `${DIM}$ node server.js${RESET}\r\nloading...\r\nprompt> `,
+      sent: [["l"]],
+    });
+  });
+
+  it("端末の自動の応答は、入力として数えず、シェルの出力も出さない", () => {
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput);
+    const shell = fakeProcess();
+    log.attachShell(shell.handle);
+    shell.output.append("prompt> ");
+    log.terminal.write("\u001B[12;1R");
+    expect({
+      onInput: onInput.mock.calls.length,
+      sent: shell.handle.write.mock.calls,
+      text: log.terminal.output.read(),
+    }).toStrictEqual({ onInput: 0, sent: [], text: "" });
+  });
+
+  it("シェルが終了すると、起動し直したシェルに入力を送る", async () => {
+    const log = createLogTerminal();
+    const first = fakeProcess();
+    const second = fakeProcess();
+    log.attachShell(first.handle, async () => second.handle);
+    log.terminal.write("exit\r");
+    await first.finish(0);
+    await Promise.resolve();
+    second.output.append("prompt> ");
+    log.terminal.write("ls\r");
+    expect({
+      first: first.handle.write.mock.calls,
+      second: second.handle.write.mock.calls,
+      text: log.terminal.output.read(),
+    }).toStrictEqual({ first: [["exit\r"]], second: [["ls\r"]], text: "prompt> " });
+  });
+
+  it("シェルを起動し直せないときは、終了したシェルを動いている一覧から外す", async () => {
+    const log = createLogTerminal();
+    const shell = fakeProcess();
+    log.attachShell(shell.handle, () => Promise.reject(new Error("破棄した")));
+    await shell.finish(0);
+    log.terminal.resize({ cols: 80, rows: 24 });
+    expect(shell.handle.resize).not.toHaveBeenCalled();
+  });
+
+  it("入力を受けずに終了したシェルは、起動し直さない", async () => {
+    const log = createLogTerminal();
+    const shell = fakeProcess();
+    const restart = vi.fn(async () => fakeProcess().handle);
+    log.attachShell(shell.handle, restart);
+    await shell.finish(1);
+    expect(restart).not.toHaveBeenCalled();
+  });
+
+  it("シェルを起動し直す間の入力をためて、新しいシェルに送る", async () => {
+    const log = createLogTerminal();
+    const first = fakeProcess();
+    const second = fakeProcess();
+    let started: (handle: ProcessHandle) => void = () => undefined;
+    log.attachShell(first.handle, () => new Promise((resolve) => (started = resolve)));
+    log.terminal.write("exit\r");
+    await first.finish(0);
+    log.terminal.write("ls\r");
+    started(second.handle);
+    await Promise.resolve();
+    expect(second.handle.write.mock.calls).toStrictEqual([["ls\r"]]);
+  });
+
+  it.each([
+    ["カーソルの位置", "\u001B[12;1R", true],
+    ["端末の種類", "\u001B[?1;2c", true],
+    ["2 つ目の端末の種類", "\u001B[>0;276;0c", true],
+    ["状態", "\u001B[0n", true],
+    ["連結した応答", "\u001B[12;1R\u001B[?1;2c", true],
+    ["矢印のキー", "\u001B[A", false],
+    ["単独の ESC", "\u001B", false],
+  ])("%s は、応答か: %s", (_, data, reply) => {
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput);
+    log.terminal.write(data);
+    expect(onInput.mock.calls.length === 0).toBe(reply);
+  });
+});

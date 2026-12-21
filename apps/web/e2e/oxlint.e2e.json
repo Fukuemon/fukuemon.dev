@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../node_modules/oxlint/configuration_schema.json",
+  "plugins": [],
+  "categories": {
+    "correctness": "off"
+  },
+  "jsPlugins": ["@fukuemon/e2e/lint/oxlint-plugin.mjs"],
+  "ignorePatterns": ["tests/evidence/**"],
+  "overrides": [
+    {
+      "files": ["tests/**/*.ts"],
+      "rules": {
+        "e2e/e2e-authoring-rule": [
+          "error",
+          {
+            "testsDir": "e2e/tests",
+            "fixedWaitAllowedFiles": ["e2e/tests/fixtures/delay-response.ts"]
+          }
+        ]
+      }
+    }
+  ]
+}

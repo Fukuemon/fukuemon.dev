@@ -1,0 +1,63 @@
+---
+import { SeriesPager } from "@fukuemon/ui";
+import PlaygroundEmbedScript from "../../features/articles/PlaygroundEmbedScript.astro";
+import { articleOgImage } from "../../features/og-image/og-image";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getArticlePaths, renderArticle, type ArticlePageProps } from "../../data/articles";
+
+export const getStaticPaths = getArticlePaths;
+
+type Props = ArticlePageProps;
+const { id, title, description, publishedAt, updatedAt, series } = Astro.props;
+const Content = await renderArticle(id);
+
+const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<SiteLayout
+  title={`${title} | fukuemon.dev`}
+  description={description}
+  ogImage={articleOgImage(id)}
+  ogType="article"
+>
+  <div class="mx-auto max-w-page px-4 py-8 md:px-6">
+    <article class="flex max-w-body flex-col gap-8">
+      <header class="flex flex-col gap-2">
+        <h1 class="font-heading text-heading-lg font-semibold" data-testid="article-detail-title">
+          {title}
+        </h1>
+        <p class="text-caption text-text-secondary" data-testid="article-detail-dates">
+          <time datetime={toIsoDate(publishedAt)}>{toIsoDate(publishedAt)}</time>
+          {
+            updatedAt && (
+              <>
+                {" "}（更新 <time datetime={toIsoDate(updatedAt)}>{toIsoDate(updatedAt)}</time>）
+              </>
+            )
+          }
+        </p>
+      </header>
+      <div class="prose" data-testid="article-detail-body">
+        <Content />
+      </div>
+      <PlaygroundEmbedScript />
+      {
+        series && (
+          <SeriesPager
+            series={series.title}
+            position={series.position}
+            total={series.total}
+            prev={series.prev}
+            next={series.next}
+            testIds={{
+              root: "article-detail-series",
+              progress: "article-detail-series-progress",
+              prev: "article-detail-series-prev",
+              next: "article-detail-series-next",
+            }}
+          />
+        )
+      }
+    </article>
+  </div>
+</SiteLayout>

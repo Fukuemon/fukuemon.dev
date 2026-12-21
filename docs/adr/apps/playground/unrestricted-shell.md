@@ -1,0 +1,1 @@
+../../../../apps/playground/adr/unrestricted-shell.md

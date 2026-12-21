@@ -1,0 +1,26 @@
+{
+  "rules": {
+    "preset-ai-words-ja": {
+      "no-ai-words": {
+        "allows": ["検査", "照合", "部品", "経路", "漏れ", "死活", "実測", "門"]
+      },
+      "no-short-topic-comma": false
+    },
+    "prh": {
+      "rulePaths": ["./prh.yml"]
+    },
+    "no-mix-dearu-desumasu": {
+      "preferInBody": "である",
+      "preferInList": "である",
+      "strict": true
+    },
+    "sentence-length": {
+      "max": 120
+    }
+  },
+  "filters": {
+    "allowlist": {
+      "allow": ["/「(?:[^「」\\n]|「[^「」\\n]*」)*」/"]
+    }
+  }
+}

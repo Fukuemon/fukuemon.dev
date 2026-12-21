@@ -1,0 +1,163 @@
+name: Check
+
+# 品質ゲート (docs/adr/quality-tools.md)。pnpm の check を 1 本で通す。中身は package.json の check にある。
+#
+# build は apps/web の build の script が devDependency の vp で `vp run` を呼ぶ。setup-vp は使わず、
+# タスクのキャッシュを run をまたいで持ち越さない (docs/adr/vite-plus-scope.md)。
+#
+# branches は "**" で受けて job 側で絞る (on ではブランチ名を動的に解決できない)。
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+# push と pull_request で別の group にする。同じにすると、PR のある枝への push で
+# 片方が他方を打ち消し、PR の check が「実行されなかった」まま残る
+concurrency:
+  group: check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# 依存と build script は第三者のコードを実行する。既定の書き込み権限を渡さない
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # PR のある枝では push と pull_request が二重に走る。
+    # PR か、develop・main への push だけを対象にする
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.ref_name == 'develop' ||
+      github.ref_name == 'main'
+    steps:
+      # react-doctor が基点のブランチとの差分を読む
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      # Node.js の版は mise.toml にある。ここに数字を書くと二重管理になる
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      - run: pnpm install --frozen-lockfile
+
+      # agent-harness は private なので、GitHub App のトークンで取得する
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        id: app
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agent-harness
+
+      # packages/ui の build-storybook が、apm の配置先の build-screen-spec.mts で仕様パネルの panel.json を書く
+      - run: apm install --frozen
+        env:
+          GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
+
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          # provider の版は infra/*/.terraform.lock.hcl にある。CLI の版はこの行で固定する (context/tech-stack.md)
+          terraform_version: 1.14.3
+          terraform_wrapper: false
+
+      # terraform は pnpm の外にあるため check とは別に回す
+      - run: pnpm run infra:check
+
+      # PR のコミットメッセージ形式を確認する（commitlint.config.mjs）
+      - name: commitlint
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm exec commitlint --from "origin/$BASE_REF" --to HEAD
+
+      # packages/ui のテストは、Vitest のブラウザのモードで chromium を使う
+      - run: pnpm --filter @fukuemon/ui exec playwright install --with-deps chromium
+
+      # knip は check に含む。無指摘の状態から始めるので、増えたら落とす
+      - run: pnpm run check
+
+      # トップの庭の見た目の回帰が落ちたときに、CI で描いた絵と差分を取り出せるようにする（context/testing/e2e-garden.md）
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: garden-test-results
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # review-by-viewpoints の規定どおり、ジョブ名を check-weakened-verification に固定する
+  check-weakened-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      # agent-harness は private なので、GitHub App のトークンで取得する
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        id: app
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agent-harness
+
+      - run: apm install --frozen
+        env:
+          GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
+
+      - name: 検証を弱める変更をチェックする
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: >-
+          node .claude/skills/review-by-viewpoints/scripts/check-weakened-verification.mts
+          --base "refs/remotes/origin/$BASE_REF"
+          --test '**/*.test.*'
+          --test '**/*.e2e.*'
+          --config 'oxlint.config.ts'
+          --config '**/oxlint.e2e.json'
+          --config '**/tsconfig.json'
+          --config 'packages/config/tsconfig/*.json'
+          --config 'commitlint.config.mjs'
+          --config '.textlintrc.json'
+          --config '.textlintrc.screens.json'
+          --config 'prh.yml'
+
+  check-comment-openings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      # agent-harness は private なので、GitHub App のトークンで取得する
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        id: app
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agent-harness
+
+      - run: apm install --frozen
+        env:
+          GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
+
+      - name: コメントの書き出しをチェックする
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: >-
+          node .claude/skills/write-comments/scripts/check-comment-openings.mts
+          --base "refs/remotes/origin/$BASE_REF"

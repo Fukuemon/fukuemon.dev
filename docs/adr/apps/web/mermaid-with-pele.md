@@ -1,0 +1,1 @@
+../../../../apps/web/adr/mermaid-with-pele.md

@@ -1,0 +1,9 @@
+{
+  "extends": "@fukuemon/config/tsconfig/base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "vitest.config.ts"],
+  "exclude": ["src/relay/server.ts", "src/relay/server.test.ts", "src/relay/main.ts"]
+}

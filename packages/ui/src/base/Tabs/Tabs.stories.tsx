@@ -1,0 +1,72 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+
+import { TextField } from "../TextField/TextField";
+import { type TabItem, Tabs, type TabsProps } from "./Tabs";
+
+const FILES: TabItem[] = [
+  { id: "index", label: "index.ts", content: "index.ts の中身", closable: true },
+  { id: "server", label: "server.ts", content: "server.ts の中身", closable: true },
+  { id: "client", label: "client.ts", content: "client.ts の中身", closable: true },
+];
+
+/** 選んだタブと開いているタブを state で持つ例。 */
+function TabsExample({
+  items,
+  panel,
+  density,
+}: {
+  items: TabItem[];
+  panel?: TabsProps["panel"];
+  density?: TabsProps["density"];
+}) {
+  const [open, setOpen] = useState(items);
+  const [selectedId, setSelectedId] = useState(items[0]?.id ?? "");
+  return (
+    <Tabs
+      density={density}
+      items={open}
+      label="開いているファイル"
+      onClose={(id) => {
+        const rest = open.filter((item) => item.id !== id);
+        setOpen(rest);
+        if (id === selectedId) setSelectedId(rest[0]?.id ?? "");
+      }}
+      onSelect={setSelectedId}
+      panel={panel}
+      selectedId={selectedId}
+    />
+  );
+}
+
+const meta = {
+  title: "コンポーネント/Base/Tabs",
+  component: TabsExample,
+  args: { items: FILES },
+} satisfies Meta<typeof TabsExample>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Closable: Story = {};
+export const Fixed: Story = {
+  args: {
+    items: [
+      { id: "headers", label: "ヘッダ", content: "ヘッダの一覧" },
+      { id: "body", label: "本文", content: "本文" },
+      { id: "cookies", label: "Cookie", content: "Cookie の一覧" },
+    ],
+  },
+};
+export const Flush: Story = {
+  name: "余白とフォーカスを持たないパネル",
+  args: {
+    panel: "flush",
+    items: FILES.map((item) => ({
+      ...item,
+      content: <TextField label={`${item.label} の中身`} />,
+    })),
+  },
+};
+export const Compact: Story = { name: "compact", args: { density: "compact" } };

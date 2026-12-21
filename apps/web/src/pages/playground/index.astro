@@ -1,0 +1,11 @@
+---
+import PlaygroundList from "../../features/playground-catalog/PlaygroundList.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import InkVeil from "../../shared/ink-background/InkVeil.astro";
+---
+
+<SiteLayout title="プレイグラウンド | fukuemon.dev" description="React、Hono、Node、PostgreSQL のサンプルの一覧です。" inkBackground>
+  <InkVeil class="px-4 pt-8 pb-20 md:px-6">
+    <PlaygroundList />
+  </InkVeil>
+</SiteLayout>

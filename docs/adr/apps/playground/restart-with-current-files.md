@@ -1,0 +1,1 @@
+../../../../apps/playground/adr/restart-with-current-files.md

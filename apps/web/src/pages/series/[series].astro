@@ -1,0 +1,37 @@
+---
+import { Breadcrumb } from "@fukuemon/ui";
+import ArticleRow from "../../features/articles/ArticleRow.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import type { SeriesPage } from "../../domain/article-list";
+import { getSeriesPaths } from "../../data/articles";
+
+export const getStaticPaths = getSeriesPaths;
+
+type Props = SeriesPage;
+const { href, title, description, articles } = Astro.props;
+---
+
+<SiteLayout title={`${title} | fukuemon.dev`} description={description}>
+  <div class="px-4 py-8 md:px-6">
+    <div class="mx-auto flex max-w-page flex-col gap-4">
+      <Breadcrumb
+        items={[
+          { label: "記事", href: "/articles", testId: "series-detail-breadcrumb-articles" },
+          { label: title, href },
+        ]}
+        testId="series-detail-breadcrumb"
+      />
+      <h1 class="font-heading text-heading-lg font-semibold" data-testid="series-detail-title">
+        {title}
+      </h1>
+      <p class="max-w-body text-body" data-testid="series-detail-description">{description}</p>
+      <ol class="flex flex-col" data-testid="series-detail-results">
+        {
+          articles.map((article, i) => (
+            <ArticleRow article={article} position={i + 1} screenId="series-detail" />
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</SiteLayout>

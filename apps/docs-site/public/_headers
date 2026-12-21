@@ -1,0 +1,12 @@
+# noindex は、検索の結果に載せないために返す。理由は apps/docs-site/DesignDoc.md の Constraints にある。frame-ancestors は、カタログのほかのページを埋め込ませないために返す
+/*
+  X-Robots-Tag: noindex
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: frame-ancestors 'none'
+
+# カタログの Storybook は、自分の iframe.html を iframe で読み込む。/* の frame-ancestors 'none' を外してから、同じ origin だけを許す (apps/docs-site/adr/zensical-with-catalog.md)
+/catalog/*
+  ! Content-Security-Policy
+  Content-Security-Policy: frame-ancestors 'self'

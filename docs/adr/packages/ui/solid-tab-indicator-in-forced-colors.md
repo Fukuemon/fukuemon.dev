@@ -1,0 +1,1 @@
+../../../../packages/ui/adr/solid-tab-indicator-in-forced-colors.md

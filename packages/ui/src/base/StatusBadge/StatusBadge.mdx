@@ -1,0 +1,57 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { StatusBadge } from "./StatusBadge";
+import * as Stories from "./StatusBadge.stories";
+
+<Meta of={Stories} />
+
+# StatusBadge
+
+HTTP の状態コードや記事の種別を示すラベル。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「StatusBadge」
+- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+  - `STATE-NOT-COLOR-ONLY`
+
+## 状態
+
+### 成否なし
+
+<Canvas of={Stories.Neutral} />
+
+### 情報
+
+<Canvas of={Stories.Info} />
+
+### 成功
+
+<Canvas of={Stories.Success} />
+
+### 注意
+
+<Canvas of={Stories.Warning} />
+
+### エラー
+
+<Canvas of={Stories.Danger} />
+
+### compact
+
+コードを動かす画面の HTTP の流れに使う（apps/playground/adr/dense-text-and-targets.md）。  
+文字は 12px である。
+
+<Canvas of={Stories.Compact} />
+
+### compact の成否なし
+
+面は、ペインの面（`surface-pane`）と分けるため、`surface-pane-subtle` にする（packages/ui/design/tokens.md）。
+
+<Canvas of={Stories.CompactNeutral} />
+
+## props
+
+<ArgTypes of={StatusBadge} />

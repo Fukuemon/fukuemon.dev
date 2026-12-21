@@ -1,0 +1,63 @@
+# 要求とタスクの親子不整合、および閉じた Issue に残った spec を定期実行と手動実行で点検する。
+# agent-harness.json を読み、check-issue-tree.mts --check-specs を実行する。
+
+name: issue-tree
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+# constraint: 同じグループの待ちの実行は、cancel-in-progress が false でも新しい実行に取り消されるので、グループをブランチで分ける(出典: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+concurrency:
+  group: issue-tree-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      # Node.js と apm の版は mise.toml にある
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      # agent-harness は private なので、GitHub App のトークンで取得する
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        id: app
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agent-harness
+
+      - name: APM でスキルを配置する
+        env:
+          GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
+        run: apm install --frozen
+
+      - name: 要求とタスクの親子と消し忘れ spec を点検する
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          script=""
+          for candidate in \
+            .claude/skills/run-session/scripts/check-issue-tree.mts \
+            .agents/skills/run-session/scripts/check-issue-tree.mts; do
+            if [ -f "$candidate" ]; then
+              script="$candidate"
+              break
+            fi
+          done
+          if [ -z "$script" ]; then
+            echo "check-issue-tree.mts が配置先に無い。apm.yml に workflow パッケージがあるか確認する" >&2
+            exit 2
+          fi
+          node "$script" --repo "$GITHUB_REPOSITORY" --check-specs

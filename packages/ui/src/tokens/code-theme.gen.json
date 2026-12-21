@@ -1,0 +1,59 @@
+{
+  "$comment": "生成物。node scripts/build-code-theme.mjs で作り直す。手で直さない",
+  "light": {
+    "surface": "#f1eee6",
+    "text": "#1a1714",
+    "comment": "#57534b",
+    "keyword": "#5e1b33",
+    "string": "#3d4b2b",
+    "number": "#7a4a12",
+    "function": "#2c4a6e",
+    "type": "#1f6670",
+    "ansi": {
+      "black": "#1a1714",
+      "brightBlack": "#3a352d",
+      "red": "#a81f3d",
+      "brightRed": "#861830",
+      "green": "#2e6a46",
+      "brightGreen": "#22533a",
+      "yellow": "#6e5a10",
+      "brightYellow": "#5a4a0c",
+      "blue": "#2c4a6e",
+      "brightBlue": "#1f3858",
+      "magenta": "#8a2f6e",
+      "brightMagenta": "#6e2558",
+      "cyan": "#1f6670",
+      "brightCyan": "#184f57",
+      "white": "#57534b",
+      "brightWhite": "#2e2921"
+    }
+  },
+  "dark": {
+    "surface": "#0d0b08",
+    "text": "#f4f1ea",
+    "comment": "#9a948a",
+    "keyword": "#e48fa8",
+    "string": "#b4c4a0",
+    "number": "#e8c08a",
+    "function": "#8fb0d6",
+    "type": "#7fc7cf",
+    "ansi": {
+      "black": "#938d80",
+      "brightBlack": "#b9b4a8",
+      "red": "#f08aa0",
+      "brightRed": "#f5aabb",
+      "green": "#8cc6a0",
+      "brightGreen": "#aed8bb",
+      "yellow": "#e0bb62",
+      "brightYellow": "#ecd08f",
+      "blue": "#8fb0d6",
+      "brightBlue": "#b2c9e6",
+      "magenta": "#e59ccc",
+      "brightMagenta": "#efbde0",
+      "cyan": "#7fc7cf",
+      "brightCyan": "#a6dbe1",
+      "white": "#d9d4c8",
+      "brightWhite": "#fcfbf8"
+    }
+  }
+}

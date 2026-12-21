@@ -1,0 +1,24 @@
+nav:
+  - 規約: rules.md
+  # constraint: 3 ペインビューアーは組み立ての出力にだけあり、zensical serve のプレビューでは開けない
+  # constraint: /screens/ と書くと、awesome-nav がこのディレクトリの再帰の参照と読んでビルドが失敗するので、index.html まで書く
+  - ビューアー: /screens/index.html
+  - サイト:
+      - トップの庭: site/top-garden.md
+      - プレイグラウンド一覧: site/playground-list.md
+      - 404 エラー画面: site/not-found.md
+      - ダイアログ:
+          - 表示の設定ダイアログ: site/site-settings-dialog.md
+  - 記事:
+      - 記事の一覧: articles/article-list.md
+      - 記事の詳細: articles/article-detail.md
+      - シリーズの詳細: articles/series-detail.md
+  - プレイグラウンド:
+      - コードの実行環境: playground/playground-code.md
+      - ダイアログ:
+          - 初期の状態に戻す確認ダイアログ: playground/playground-code-reset-dialog.md
+          - DB を初期の状態に戻す確認ダイアログ: playground/playground-code-db-reset-dialog.md
+          - 持続ディスクを消す確認ダイアログ: playground/playground-code-disk-clear-dialog.md
+          - サンプル切り替え確認ダイアログ: playground/playground-code-sample-switch-dialog.md
+          - ファイル移動先選択ダイアログ: playground/playground-code-file-move-dialog.md
+  - "*"

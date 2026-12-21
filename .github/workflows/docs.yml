@@ -1,0 +1,74 @@
+name: Docs
+
+# 文書のチェック (CONTRIBUTING.md の Editing Documents)。
+# branches は "**" で受けて job 側で絞る (on ではブランチ名を動的に解決できない)。
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+concurrency:
+  group: docs-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.ref_name == github.event.repository.default_branch
+    steps:
+      # list-drift.mts が Git の履歴を全部読む
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      # Node.js、apm、uv の版は mise.toml にある
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+
+      - run: pnpm install --frozen-lockfile
+
+      # agent-harness は private なので、GitHub App のトークンで取得する
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        id: app
+        with:
+          client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agent-harness
+
+      # docs のチェックは apm の配置先にあり、Git で追跡しない
+      - run: apm install --frozen
+        env:
+          GITHUB_APM_PAT: ${{ steps.app.outputs.token }}
+
+      # 既存の文書の指摘は残っている。pull request で変えた Markdown だけを見る
+      - name: textlint
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git -c core.quotepath=false diff -z --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- '*.md' > changed.txt
+          if [ -s changed.txt ]; then xargs -0 pnpm exec textlint < changed.txt; fi
+          # 画面仕様書は、「」の中を外す設定で見る。ルートの設定は .textlintignore で docs/screens を外している
+          grep -z '^docs/screens/' changed.txt > changed-screens.txt || true
+          if [ -s changed-screens.txt ]; then xargs -0 pnpm exec textlint --config .textlintrc.screens.json --ignore-path .textlintignore.screens < changed-screens.txt; fi
+      - run: node .claude/hooks/docs/hooks/check-history.mts
+      # サイトの原稿はサイト内の URL を持ち、ファイルのリンクではない
+      - run: node .claude/hooks/docs/hooks/check-links.mts --exclude apps/web/src/content/
+      - run: node --test scripts/build-docs-source.test.mjs
+      - run: pnpm check:unit-adr-links
+      - run: pnpm check:screens:snapshots
+      - run: pnpm check:screens
+      # 載せた文書の中のリンクが、サイトで並べた先のページを開くかを見る。警告で失敗させる
+      - run: node scripts/build-docs-source.mjs && uv run --frozen zensical build --strict
+
+      # 実装が変わった文書の一覧。失敗にはしない
+      - run: node .claude/hooks/docs/hooks/list-drift.mts
+        continue-on-error: true

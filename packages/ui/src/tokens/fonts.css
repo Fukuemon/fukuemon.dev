@@ -1,0 +1,11 @@
+/*
+ * fukuemon.dev の Web フォント。本文はシステムフォントで描き、ここでは読み込まない（docs/adr/system-font-for-body.md）。
+ * Fontsource の unicode-range の分割を self-host で配り、外部の CDN から読まない。和文の可変の書体は分割が重いので、静的なウェイトだけを読み込む。
+ * Fontsource の CSS は font-display: swap を持つ。
+ */
+
+@import "@fontsource/zen-old-mincho/600.css";
+@import "@fontsource/noto-sans-mono/400.css";
+@import "@fontsource/noto-sans-mono/700.css";
+@import "@fontsource/biz-udgothic/400.css";
+@import "@fontsource/biz-udgothic/700.css";

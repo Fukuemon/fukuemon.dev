@@ -1,0 +1,36 @@
+# 最後の "*" は、ここに書いていない文書を並べる。消すと、書いていない文書がリンクからしか開けなくなる
+nav:
+  - トップ: index.md
+  - PRD: PRD.md
+  - Design Doc:
+      - 全体: design/DesignDoc.md
+      - 基盤: design/infra.md
+      - プレイグラウンド: design/apps/playground.md
+      - Node の実行環境: design/packages/node-runtime.md
+      - SQL の実行環境: design/packages/sql-runtime.md
+      - Go の実行環境: design/packages/go-runtime.md
+      - 実行環境のつなぎ: design/packages/runtime-bridge.md
+      - プレイグラウンドのプロジェクト: design/packages/playground-project.md
+      - Content Model: design/packages/content-model.md
+      - ドキュメントサイト: design/apps/docs-site.md
+      - 共有の設定: design/packages/config.md
+      - E2E の共有の層: design/packages/e2e.md
+      - キャンバス: design/features/canvas/DesignDoc.md
+      - スライド: design/features/slides/DesignDoc.md
+      - AI からの操作: design/features/ai-operations/DesignDoc.md
+      - プレイグラウンドのコードの実行環境: design/features/playground-code/DesignDoc.md
+      - サイト（apps/web）: design/apps/web.md
+      - トップの水墨の門と立体の庭: design/features/top-garden/DesignDoc.md
+  - デザインシステム:
+      - packages/ui: design/packages/ui.md
+      - 使う側の規則: design/packages/ui-design/DESIGN.md
+      - トークン: design/packages/ui-design/design/tokens.md
+      - コンポーネントとパターン: design/packages/ui-design/design/components.md
+      - カタログの書き方: design/packages/ui-design/design/catalog.md
+      - 挿絵: design/packages/ui-art.md
+      # constraint: カタログは組み立ての出力にだけあり、zensical serve のプレビューでは開けない
+      - カタログ: /catalog/
+  - 画面仕様書: screens
+  - ADR: adr
+  - 検証: verification
+  - "*"

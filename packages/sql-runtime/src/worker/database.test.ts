@@ -1,0 +1,338 @@
+import { PGlite } from "@electric-sql/pglite";
+import { describe, expect, it, vi } from "vitest";
+
+import { type WorkerLike, type WorkerSqlDatabase, createWorkerDatabase } from "./database";
+import { type FromWorker, type ToWorker, createHandler } from "./handler";
+
+type Create = (
+  dataDir?: string,
+) => Promise<Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction">>;
+
+/** メッセージを、同じスレッドの handler に渡す偽物の Web Worker。terminate の後も、crash でイベントを送れる。 */
+class FakeWorker extends EventTarget implements WorkerLike {
+  terminated = false;
+  readonly received: ToWorker[] = [];
+  private readonly handle: (message: ToWorker) => Promise<void>;
+
+  constructor(create: Create) {
+    super();
+    this.handle = createHandler(create, (message: FromWorker) => {
+      if (!this.terminated) this.dispatchEvent(new MessageEvent("message", { data: message }));
+    });
+  }
+
+  postMessage(message: ToWorker) {
+    this.received.push(message);
+    void this.handle(message);
+  }
+
+  terminate() {
+    this.terminated = true;
+  }
+
+  crash(message?: string) {
+    const event = new Event("error") as Event & { message?: string };
+    event.message = message;
+    this.dispatchEvent(event);
+  }
+}
+
+const setup = (
+  options: {
+    initialSql?: string;
+    create?: Create;
+    storageName?: string;
+    deleteStorage?: (name: string) => Promise<void>;
+  } = {},
+) => {
+  const workers: FakeWorker[] = [];
+  const database = createWorkerDatabase({
+    initialSql: options.initialSql,
+    ...(options.storageName !== undefined && { storageName: options.storageName }),
+    ...(options.deleteStorage && { deleteStorage: options.deleteStorage }),
+    createWorker: () => {
+      const worker = new FakeWorker(options.create ?? (() => PGlite.create()));
+      workers.push(worker);
+      return worker;
+    },
+  });
+  return { database, workers };
+};
+
+const lastRows = async (response: Promise<import("../index").SqlResponse>) => {
+  const value = await response;
+  return "error" in value ? value.error : value.results.at(-1)?.rows;
+};
+
+const stopped = "DB の Web Worker が止まりました";
+
+describe("createWorkerDatabase", () => {
+  it("load か run を呼ぶまで、Web Worker を作らない", () => {
+    const { database, workers } = setup();
+    expect({ workers: workers.length, phase: database.phase.getSnapshot() }).toStrictEqual({
+      workers: 0,
+      phase: { kind: "idle" },
+    });
+  });
+
+  it("初期データの SQL を入れてから、SQL を実行する", async () => {
+    const { database } = setup({
+      initialSql: "create table t (id int); insert into t values (7);",
+    });
+    expect(await lastRows(database.run("select id from t"))).toStrictEqual([[7]]);
+  });
+
+  it("読み込みの段階を、loading、seeding、ready の順に知らせる", async () => {
+    const { database } = setup({ initialSql: "select 1" });
+    const phases: string[] = [];
+    database.phase.subscribe(() => phases.push(database.phase.getSnapshot().kind));
+    await database.load();
+    expect(phases).toStrictEqual(["loading", "seeding", "ready"]);
+  });
+
+  it("何度 load を呼んでも、Web Worker を 1 つだけ作る", async () => {
+    const { database, workers } = setup();
+    await Promise.all([database.load(), database.load(), database.run("select 1")]);
+    expect(workers).toHaveLength(1);
+  });
+
+  it("初期データの SQL が失敗したときは、error を返し、段階を failed にし、Web Worker を捨てる", async () => {
+    const { database, workers } = setup({ initialSql: "select * from missing" });
+    const response = await database.run("select 1");
+    const message = '初期データの SQL が失敗しました: relation "missing" does not exist';
+    const error = { message, code: "42P01", position: 15 };
+    expect({
+      response,
+      phase: database.phase.getSnapshot(),
+      terminated: workers[0]?.terminated,
+    }).toStrictEqual({
+      response: { error, ms: 0 },
+      phase: { kind: "failed", error },
+      terminated: true,
+    });
+  });
+
+  it("読み込みが失敗した後の run は、Web Worker を作り直す", async () => {
+    const { database, workers } = setup({ initialSql: "select * from missing" });
+    await database.run("select 1");
+    await database.run("select 1");
+    expect(workers).toHaveLength(2);
+  });
+
+  it("PGlite を読み込めないときは、error を返し、段階を failed にする", async () => {
+    const { database } = setup({ create: () => Promise.reject(new Error("fetch failed")) });
+    const response = await database.run("select 1");
+    expect({ response, phase: database.phase.getSnapshot() }).toStrictEqual({
+      response: { error: { message: "fetch failed" }, ms: 0 },
+      phase: { kind: "failed", error: { message: "fetch failed" } },
+    });
+  });
+
+  it("Web Worker を作れないときは、run が失敗せずに error を返す", async () => {
+    const database = createWorkerDatabase({
+      createWorker: () => {
+        throw new Error("blocked by CSP");
+      },
+    });
+    expect(await database.run("select 1")).toStrictEqual({
+      error: { message: "blocked by CSP" },
+      ms: 0,
+    });
+  });
+
+  it("Web Worker が異常終了したときは、stopped にし、待っている run に error を返す", async () => {
+    let release: () => void = () => {};
+    const slow: Create = async () => {
+      const pg = await PGlite.create();
+      return {
+        exec: async (...args: Parameters<PGlite["exec"]>) => {
+          await new Promise<void>((resolve) => (release = resolve));
+          return pg.exec(...args);
+        },
+        execProtocolRaw: (message: Uint8Array) => pg.execProtocolRaw(message),
+        isInTransaction: () => pg.isInTransaction(),
+      };
+    };
+    const { database, workers } = setup({ create: slow });
+    await database.load();
+    const waiting = database.run("select 1");
+    await vi.waitFor(() => expect(workers[0]?.received).toHaveLength(2));
+    workers[0]?.crash("out of memory");
+    const reason = `${stopped}: out of memory`;
+    expect({ response: await waiting, status: database.status.getSnapshot() }).toStrictEqual({
+      response: { error: { message: reason }, ms: 0 },
+      status: { kind: "stopped", reason },
+    });
+    release();
+  });
+
+  it("異常終了の後の run は、Web Worker を作り直し、初期の状態の DB で実行して ready に戻す", async () => {
+    const { database, workers } = setup({ initialSql: "create table t (id int);" });
+    await database.run("insert into t values (1)");
+    workers[0]?.crash();
+    const rows = await lastRows(database.run("select count(*)::int from t"));
+    expect({ rows, workers: workers.length, status: database.status.getSnapshot() }).toStrictEqual({
+      rows: [[0]],
+      workers: 2,
+      status: { kind: "ready" },
+    });
+  });
+
+  it("捨てた Web Worker から遅れて届いた error では、作り直した Web Worker を捨てない", async () => {
+    const { database, workers } = setup();
+    await database.load();
+    workers[0]?.crash();
+    await database.load();
+    workers[0]?.crash("late");
+    expect(await lastRows(database.run("select 1"))).toStrictEqual([[1]]);
+  });
+
+  it("読み込みの途中で異常終了したときは、待っている run に error を返す", async () => {
+    const { database, workers } = setup({ create: () => new Promise(() => {}) });
+    const waiting = database.run("select 1");
+    workers[0]?.crash("boom");
+    expect(await waiting).toStrictEqual({ error: { message: `${stopped}: boom` }, ms: 0 });
+  });
+
+  it("読み込んだ直後に、run の前に異常終了したときは、error を返す", async () => {
+    const { database, workers } = setup();
+    await database.load();
+    const waiting = database.run("select 1");
+    workers[0]?.crash();
+    expect(await waiting).toStrictEqual({ error: { message: stopped }, ms: 0 });
+  });
+
+  it("購読を外すと、変化を知らせない", async () => {
+    const { database } = setup();
+    const onChange = vi.fn();
+    database.phase.subscribe(onChange)();
+    await database.load();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+const QUERY_SELECT_7 = new Uint8Array([
+  0x51,
+  0,
+  0,
+  0,
+  13,
+  ...new TextEncoder().encode("select 7\0"),
+]);
+const QUERY_BEGIN = new Uint8Array([0x51, 0, 0, 0, 10, ...new TextEncoder().encode("begin\0")]);
+
+const lastStatus = async (response: ReturnType<WorkerSqlDatabase["exchange"]>) => {
+  const value = await response;
+  return "error" in value ? value.error : String.fromCharCode(value.message.at(-1) ?? 0);
+};
+
+describe("createWorkerDatabase のワイヤプロトコル", () => {
+  it("exchange は、PGlite の応答のバイト列を返す", async () => {
+    const { database } = setup();
+    const response = await database.exchange("1", QUERY_SELECT_7);
+    const text = "message" in response ? new TextDecoder().decode(response.message) : "";
+    expect(text).toContain("7");
+  });
+
+  it("close で、切れた接続のトランザクションを取り消し、run を通す", async () => {
+    const { database } = setup();
+    expect(await lastStatus(database.exchange("1", QUERY_BEGIN))).toBe("T");
+    database.close("1");
+    expect(await lastRows(database.run("select 1"))).toStrictEqual([[1]]);
+  });
+
+  it.each([
+    ["読み込みの途中", false],
+    ["読み込んだ後", true],
+  ])("%s に exchange の直後に close を呼んでも、exchange を先に送る", async (_, loaded) => {
+    const { database, workers } = setup();
+    if (loaded) await database.load();
+    const response = database.exchange("1", QUERY_BEGIN);
+    database.close("1");
+    await response;
+    await vi.waitFor(() => expect(workers[0]?.received.at(-1)?.type).toBe("close"));
+    expect(workers[0]?.received.map((message) => message.type)).toStrictEqual([
+      "init",
+      "exchange",
+      "close",
+    ]);
+    expect(await lastRows(database.run("select 1"))).toStrictEqual([[1]]);
+  });
+
+  it("Web Worker を作る前の close は、何もしない", () => {
+    const { database, workers } = setup();
+    database.close("1");
+    expect(workers).toHaveLength(0);
+  });
+
+  it("読み込みが失敗したときは、exchange が error を返す", async () => {
+    const { database } = setup({ create: () => Promise.reject(new Error("fetch failed")) });
+    expect(await database.exchange("1", QUERY_SELECT_7)).toStrictEqual({
+      error: { message: "fetch failed" },
+    });
+  });
+
+  it("Web Worker が異常終了したときは、待っている exchange に error を返す", async () => {
+    const { database, workers } = setup({ create: () => new Promise(() => {}) });
+    const waiting = database.exchange("1", QUERY_SELECT_7);
+    workers[0]?.crash();
+    expect(await waiting).toStrictEqual({ error: { message: stopped } });
+  });
+
+  it("読み込んだ直後に、exchange の前に異常終了したときは、error を返す", async () => {
+    const { database, workers } = setup();
+    await database.load();
+    const waiting = database.exchange("1", QUERY_SELECT_7);
+    workers[0]?.crash();
+    expect(await waiting).toStrictEqual({ error: { message: stopped } });
+  });
+});
+
+describe("createWorkerDatabase の保存", () => {
+  it("storageName を、init で Web Worker に渡す", async () => {
+    const { database, workers } = setup({ storageName: "node/abc" });
+    await database.load();
+    expect(workers[0]?.received[0]).toStrictEqual({ type: "init", dataDir: "node/abc" });
+  });
+
+  it("clear は、Web Worker を終了し、保存した DB を消し、次の run で作り直す", async () => {
+    const deleteStorage = vi.fn(async () => undefined);
+    const { database, workers } = setup({
+      storageName: "node/abc",
+      deleteStorage,
+      initialSql: "create table t (id int);",
+    });
+    await database.run("insert into t values (1)");
+    await database.clear();
+    const cleared = {
+      terminated: workers[0]?.terminated,
+      phase: database.phase.getSnapshot(),
+      deleted: deleteStorage.mock.calls,
+    };
+    const rows = await lastRows(database.run("select count(*)::int from t"));
+    expect({ ...cleared, rows, workers: workers.length }).toStrictEqual({
+      terminated: true,
+      phase: { kind: "idle" },
+      deleted: [["node/abc"]],
+      rows: [[0]],
+      workers: 2,
+    });
+  });
+
+  it("clear は、読み込みを待っている run に error を返す", async () => {
+    const { database } = setup({ create: () => new Promise(() => {}) });
+    const waiting = database.run("select 1");
+    await database.clear();
+    expect(await waiting).toStrictEqual({
+      error: { message: "DB を初期の状態に戻しました" },
+      ms: 0,
+    });
+  });
+
+  it("storageName が無いときの clear は、消す処理を呼ばない", async () => {
+    const deleteStorage = vi.fn(async () => undefined);
+    const { database } = setup({ deleteStorage });
+    await database.clear();
+    expect(deleteStorage).not.toHaveBeenCalled();
+  });
+});

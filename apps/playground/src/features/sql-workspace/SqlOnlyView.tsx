@@ -1,0 +1,209 @@
+import { type ReactNode, useEffect, useRef, useState } from "react";
+
+import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
+import { useLayoutMode } from "../../shared/layout/useLayoutMode";
+import type { EditorStates } from "../../shared/code-editor/editor-states";
+import { ErDiagram } from "../../shared/sql-console/ErDiagram";
+import { SqlConsole } from "../../shared/sql-console/SqlConsole";
+import { TableList } from "../../shared/sql-console/TableList";
+import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
+import { SQL_STOPPED_HINT } from "../../shared/sql-console/sql-hint";
+import { saveStatusLabel } from "../../domain/project/labels";
+import type { Sample } from "../../data/samples/samples";
+import { needsSwitchConfirm } from "../../domain/project/sample-switch";
+import { SQL_ONLY_TRANSACTION_HINT } from "./messages";
+import { sqlOnlyNoticeKinds } from "./notice-kinds";
+import { progressLabel } from "./progress";
+import { SqlHeader } from "./SqlHeader";
+import { SqlOnlyNotices } from "./SqlOnlyNotices";
+import { SqlPanels } from "./SqlPanels";
+import { useSqlReset } from "./SqlResetControl";
+import type { SqlSession } from "./session";
+import { useSqlSessionState } from "./useSqlSessionState";
+
+/**
+ * Node の実行環境を起動しないときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
+ * 開いた直後は、SQL の入力欄にフォーカスを置く。
+ * 埋め込まないときは、ページのヘッダにプロジェクトの名前、「初期の状態に戻す」、保存の状態を置き、狭い配置では「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
+ * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置き、保存できないことを SQL の入力欄の上の知らせで出す。
+ */
+export function SqlOnlyView({
+  session,
+  embedded,
+  title,
+  projectName,
+  sample,
+  nodeDatabase,
+}: {
+  session: SqlSession;
+  embedded: boolean;
+  title?: ReactNode;
+  projectName: string;
+  /** 開いたサンプル。あるときは、ヘッダの名前をサンプルを切り替えるメニューにする。 */
+  sample?: Sample;
+  /**
+   * DB を使う node のプロジェクトの DB を開くときに true にする。DB は IndexedDB に残るので、止まったときは開き直し、
+   * 開いたままのトランザクションの案内を出す。
+   */
+  nodeDatabase: boolean;
+}) {
+  const runRef = useRef<HTMLButtonElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const mode = useLayoutMode();
+  const {
+    query,
+    resets,
+    running,
+    phase,
+    saveFailed,
+    shown,
+    queryUnsaved,
+    databaseWritten,
+    inTransaction,
+    databaseVersion,
+  } = useSqlSessionState(session);
+  const [pane, setPane] = useState("input");
+  const [panel, setPanel] = useState<"sql" | "er">("sql");
+  const [openTables, toggleTable] = useOpenTables();
+  const [editorStates] = useState<EditorStates>(() => new Map());
+  const [seenResets, setSeenResets] = useState(resets);
+  if (resets !== seenResets) {
+    setSeenResets(resets);
+    setPane("input");
+  }
+  const reset = useSqlReset({ session, running, onReset: () => runRef.current?.focus() });
+
+  useEffect(() => {
+    void session.load();
+  }, [session]);
+
+  // constraint: CodeMirror は描いた後に contenteditable を作るので、描画の後のフレームで探す
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      rootRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const narrow = mode !== "wide";
+
+  const tableList = (
+    <TableList
+      heading={!narrow}
+      onPick={(table) => {
+        session.setQuery(appendSelect(session.query.getSnapshot(), table.identifier));
+        if (!narrow) return;
+        setPane("input");
+        // constraint: 押したボタンは「入力」に替えると隠れるので、足した文のある入力欄にフォーカスを移す
+        requestAnimationFrame(() => {
+          rootRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
+        });
+      }}
+      onToggle={toggleTable}
+      open={openTables}
+      owner={session}
+      read={session.readSchema}
+      version={databaseVersion}
+    />
+  );
+
+  const erDiagram = (
+    <ErDiagram owner={session} read={session.readSchema} version={databaseVersion} />
+  );
+
+  // constraint: PaneTabs は選んでいないタブも描いたまま隠すので、テーブルの一覧と ER 図は選んだときだけ渡し、出している間だけ DB から読む
+  const sqlConsole = (
+    <SqlConsole
+      actions={embedded && reset.visible && <div className="ml-auto">{reset.button}</div>}
+      editorStates={editorStates}
+      embedded={embedded}
+      shown={{ value: shown }}
+      onChange={session.setQuery}
+      onRun={session.execute}
+      panes={{
+        selected: pane,
+        onSelect: setPane,
+        extra: [
+          {
+            id: "tables",
+            label: "テーブル",
+            icon: TABLE_ICON,
+            content: pane === "tables" && (
+              <div className="flex min-h-0 flex-1 flex-col bg-surface-pane p-3">{tableList}</div>
+            ),
+          },
+          { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
+        ],
+      }}
+      progress={progressLabel(phase, running)}
+      resets={resets}
+      running={running}
+      runButtonRef={runRef}
+      fileName={session.fileName}
+      status={session.status}
+      stoppedHint={
+        nodeDatabase ? SQL_STOPPED_HINT : "次に実行すると、DB を初期の状態から作り直します。"
+      }
+      {...(nodeDatabase && { transactionHint: SQL_ONLY_TRANSACTION_HINT })}
+      value={query}
+    />
+  );
+
+  return (
+    <div
+      className={mode === "wide" ? "flex w-full min-w-0 flex-col gap-4" : "contents"}
+      ref={rootRef}
+    >
+      {embedded ? (
+        title
+      ) : (
+        <SqlHeader
+          narrow={narrow}
+          projectName={projectName}
+          sampleMenu={
+            sample && {
+              sample,
+              needsConfirm: needsSwitchConfirm({
+                overLimit: false,
+                saveFailed,
+                savePending: queryUnsaved,
+                databaseWritten,
+                running,
+                inTransaction,
+              }),
+            }
+          }
+          reset={reset.visible && { button: reset.button, menuItem: reset.menuItem }}
+          saveLabel={saveStatusLabel({
+            canSave: session.canSave,
+            installing: false,
+            overLimit: false,
+            saveFailed,
+          })}
+          title={title}
+        />
+      )}
+      <SqlOnlyNotices
+        kinds={sqlOnlyNoticeKinds({
+          embedded,
+          canSave: session.canSave,
+          saveFailed,
+          resetFailed: reset.failed,
+        })}
+      />
+      {narrow ? (
+        sqlConsole
+      ) : (
+        <div className="flex min-w-0 items-start gap-4">
+          <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] w-64 shrink-0 flex-col bg-surface-pane p-2">
+            {tableList}
+          </aside>
+          <div className="min-w-0 flex-1">
+            <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
+          </div>
+        </div>
+      )}
+      {reset.dialog}
+    </div>
+  );
+}

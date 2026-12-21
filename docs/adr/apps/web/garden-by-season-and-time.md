@@ -1,0 +1,1 @@
+../../../../apps/web/adr/garden-by-season-and-time.md

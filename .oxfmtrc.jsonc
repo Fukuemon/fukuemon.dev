@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  // apm が配置し、書き換えるファイル。整形すると次の apm install で差分が出る
+  "ignorePatterns": [
+    ".agents/",
+    ".claude/",
+    ".codex/",
+    "apm.lock.yaml",
+    // スクリプトが書き出す生成物。整形すると生成の --check が食い違う
+    "packages/ui/src/tokens/*.gen.*",
+    // packages/ui/src/tokens/tokens.gen.css を指すシンボリックリンク。整形すると、リンクの先の生成物を書き換える
+    "docs/stylesheets/tokens.gen.css",
+    // Go の lib/wasm/wasm_exec.js の写し。Go のものと同じかを、ビルドのスクリプトが比べる
+    "packages/go-runtime/src/worker/vendor/wasm_exec.js",
+    // 画面仕様書のパッケージ screens から写した規約とテンプレート。整形すると、パッケージの更新の差分を読めない
+    "docs/screens/_template/",
+    "docs/screens/rules.md",
+    "packages/ui/.storybook/screens-panel/",
+    "packages/ui/.storybook/playwright/",
+    // 撮影のヘルパーが書き出すスナップショットの座標。整形すると、撮り直したときに差分が出る
+    "docs/screens/_snapshots/",
+    // ドキュメントサイトのパッケージ docs-site から写したスクリプト。整形すると、パッケージの更新の差分を読めない
+    "scripts/build-docs-site.mts",
+    "scripts/read-docs-site-config.mts",
+    "scripts/check-docs-site-protection.mts",
+    "docs/javascripts/table-labels.js",
+  ],
+}

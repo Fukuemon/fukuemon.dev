@@ -1,0 +1,32 @@
+.icon {
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.directory {
+  color: var(--app-color-text-secondary);
+}
+
+.label {
+  font-family: var(--app-text-font-mono);
+}
+
+.function {
+  color: var(--app-color-code-function);
+}
+
+.keyword {
+  color: var(--app-color-code-keyword);
+}
+
+.type {
+  color: var(--app-color-code-type);
+}
+
+.number {
+  color: var(--app-color-code-number);
+}
+
+.comment {
+  color: var(--app-color-code-comment);
+}

@@ -1,0 +1,127 @@
+node_modules/
+dist/
+# git-wt が作る worktree の置き場 (~/.gitconfig の wt.basedir)
+.wt/
+.astro/
+.wrangler/
+.turbo/
+coverage/
+test-results/
+playwright-report/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Python (hooks、ドキュメントサイトの Zensical)
+.venv/
+__pycache__/
+*.pyc
+# Zensical の出力。scripts/build-docs-site.mts が apps/docs-site/dist/ に並べる
+/site/
+# scripts/build-docs-source.mjs が書く、Zensical が組む docs/ の写し
+/.docs-source/
+
+# OS / editor
+.DS_Store
+*.local
+
+.ai-out/
+
+# デザインの検討用モック (実装の正本ではない)
+.design-mock/
+
+
+# APM dependencies
+apm_modules/
+/.agents/skills/setup-design-docs/
+/.agents/skills/write-comments/
+/.agents/skills/write-commit/
+/.agents/skills/write-context/
+/.agents/skills/write-design-docs/
+/.agents/skills/write-issue-pr/
+/.agents/skills/write-prose/
+/.agents/skills/write-skill/
+/.claude/hooks/docs/
+/.claude/skills/setup-design-docs/
+/.claude/skills/write-comments/
+/.claude/skills/write-commit/
+/.claude/skills/write-context/
+/.claude/skills/write-design-docs/
+/.claude/skills/write-issue-pr/
+/.claude/skills/write-prose/
+/.claude/skills/write-skill/
+/.codex/hooks/docs/
+/.agents/skills/review-by-viewpoints/
+/.agents/skills/run-session/
+/.claude/skills/review-by-viewpoints/
+/.claude/skills/run-session/
+/.agents/skills/setup-design-system/
+/.agents/skills/write-design-system/
+/.claude/skills/setup-design-system/
+/.claude/skills/write-design-system/
+/.agents/skills/design-test-cases/
+/.agents/skills/run-verification-scenarios/
+/.agents/skills/setup-e2e-lint/
+/.agents/skills/write-e2e-test/
+/.agents/skills/write-verification-spec/
+/.claude/skills/design-test-cases/
+/.claude/skills/run-verification-scenarios/
+/.claude/skills/setup-e2e-lint/
+/.claude/skills/write-e2e-test/
+/.claude/skills/write-verification-spec/
+/.agents/skills/setup-apm-sync/
+/.agents/skills/setup-contributing/
+/.agents/skills/setup-e2e-ci/
+/.agents/skills/setup-prose/
+/.claude/hooks/coding/
+/.claude/skills/setup-apm-sync/
+/.claude/skills/setup-contributing/
+/.claude/skills/setup-e2e-ci/
+/.claude/skills/setup-prose/
+/.codex/hooks/coding/
+/.agents/skills/draw-architecture-diagram/
+/.claude/skills/draw-architecture-diagram/
+/.agents/skills/write-screen-spec/
+/.claude/skills/write-screen-spec/
+/.agents/skills/publish-docs-site/
+/.claude/skills/publish-docs-site/
+packages/go-runtime/wasm/
+apps/web/e2e/tests/evidence/
+apps/docs-site/e2e/tests/evidence/
+# packages/ui の screens-panel の script が書く、Storybook の仕様パネルの panel.json と画像
+packages/ui/.screens-panel/
+# 画面仕様書の 3 ペインビューアーの index.html と画像。scripts/build-docs-site.mts が apps/docs-site/dist/screens/ に並べる
+apps/docs-site/.screens-viewer/
+
+# scripts/measure-top-lighthouse.mjs の結果
+lighthouse-results/
+intro-results/
+/.agents/skills/audit-product-security/
+/.agents/skills/capture-evidence/
+/.agents/skills/improve-performance/
+/.agents/skills/place-fvsa-code/
+/.agents/skills/review-changes/
+/.agents/skills/setup-context/
+/.agents/skills/setup-fvsa-lint/
+/.agents/skills/setup-typescript/
+/.agents/skills/setup-workflow/
+/.agents/skills/write-code/
+/.agents/skills/write-module-design/
+/.agents/skills/write-survey-result/
+/.agents/skills/write-typescript/
+/.claude/skills/audit-product-security/
+/.claude/skills/capture-evidence/
+/.claude/skills/improve-performance/
+/.claude/skills/place-fvsa-code/
+/.claude/skills/review-changes/
+/.claude/skills/setup-context/
+/.claude/skills/setup-fvsa-lint/
+/.claude/skills/setup-typescript/
+/.claude/skills/setup-workflow/
+/.claude/skills/write-code/
+/.claude/skills/write-module-design/
+/.claude/skills/write-survey-result/
+/.claude/skills/write-typescript/

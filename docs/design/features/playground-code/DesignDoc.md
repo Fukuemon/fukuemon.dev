@@ -1,0 +1,233 @@
+---
+type: feature-design
+title: プレイグラウンドのコードの実行環境
+description: コードの実行環境の画面の、ペインと実行環境の対応、origin と配信、ペインの間の要求の流れ、起動と読み込みの順、状態の置き場、コードの置き場、ADR の対応
+status: draft
+---
+
+# プレイグラウンドのコードの実行環境
+
+## Overview
+
+コードの実行環境は、`play.fukuemon.dev` の 1 つの画面に、エディタ、Node と React、Go、SQL、ブラウザ、シェルのペインを並べる。
+訪問者のコードは、訪問者のブラウザの中で、WebContainers、PGlite、Go のコンパイラと sandbox、unkernel の 4 つの実行環境が動かす。
+この文書は、実行環境の並べ方と、実行環境の間のつなぎの全体を書く。
+
+- 全体の構成とホスト名は、[fukuemon.dev Design Doc](../../DesignDoc.md) にある。
+
+- ツールのページの設計（ディレクトリ、状態、保存、起動の流れ）は [プレイグラウンドの Design Doc](../../../../apps/playground/DesignDoc.md) に、実行環境ごとの型と store は [Node](../../../../packages/node-runtime/DesignDoc.md)、[SQL](../../../../packages/sql-runtime/DesignDoc.md)、[Go](../../../../packages/go-runtime/DesignDoc.md) の実行環境の Design Doc にある。
+
+## Scope
+
+持つもの
+
+- ペインと、ペインが動く実行環境と origin の対応
+- origin ごとの配信と、レスポンスヘッダ
+- ペインの間の要求の流れ
+- ページを開いてから最初のプレビューまでと、Go、SQL、シェルを初めて使うときの読み込みの順
+- 訪問者のブラウザに保存する状態の置き場
+- 画面と実行環境のコードの置き場
+
+持たないもの
+
+- 実行環境ごとのインターフェースの型と store。実行環境ごとの package の Design Doc（[Node](../../../../packages/node-runtime/DesignDoc.md#noderuntime)、[SQL](../../../../packages/sql-runtime/DesignDoc.md)、[Go](../../../../packages/go-runtime/DesignDoc.md)）が持つ。
+- 記事の Markdown からプロジェクトを作る形。[playground-projects-as-json](../../../adr/playground-projects-as-json.md) が持つ。
+- AI のエージェントからの操作。[ai-operations-with-webmcp](../../../adr/ai-operations-with-webmcp.md)、[ai-operations-permission](../../../adr/ai-operations-permission.md)、[ai-operations-for-sql-and-go](../../../adr/ai-operations-for-sql-and-go.md) が持つ。
+
+## Design
+
+### ペインと実行環境
+
+ペインごとに、動く環境、origin、保存先は次のとおり。
+
+| ペイン        | 動く環境                                                                                        | origin                                                                             | 保存先                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| エディタ      | ページ                                                                                          | `play.fukuemon.dev`                                                                | WebContainers の fs。ファイルを変えると自動で IndexedDB の訪問者のファイルに書く |
+| Node と React | WebContainers                                                                                   | `webcontainer-api.io` のサブドメイン                                               | WebContainers の fs                                                              |
+| Go            | ビルドはページのコンパイラの Web Worker、実行は sandbox の iframe の中のプログラムの Web Worker | ビルドは `play.fukuemon.dev`、実行は `go-sandbox.fukuemon.dev` の opaque な origin | メモリだけ。ファイルを変えるたびに自動でビルドし直す                             |
+| SQL           | ページの Web Worker の PGlite。Go と Node のコードと共有する                                    | `play.fukuemon.dev`                                                                | IndexedDB の PGlite の DB                                                        |
+| ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                             |
+| シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                                   |
+
+- Node と npm の実行は、現行は WebContainers で行い、unkernel へ移行する（[packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)）。
+- SQL は PGlite で動かす（[shared-pglite](../../../adr/shared-pglite.md)）。
+- Go のコードは、Go のコンパイラとリンカの WASM でビルドし、sandbox の iframe の中の Web Worker で動かす（[packages/go-runtime の go-compiler-wasm](../../../../packages/go-runtime/adr/go-compiler-wasm.md)）。
+- シェルは unkernel の Alpine で動かす（[shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)）。
+
+### 使う実行環境の選び方
+
+ページは、search params の `runtimes` で選んだ実行環境が使うペインだけを出し、開いたときに選んだ実行環境を起動する（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
+`runtimes` が無いときは、4 つ全てを選んだことにする。
+PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB に接続したときに読み込む。
+`go` を選んだときは、Go のサーバーのプレビューのために `node` も起動する。
+
+| 出すもの                            | 出す条件                    |
+| ----------------------------------- | --------------------------- |
+| ファイルの一覧、エディタ            | `node` か `go` を選んだとき |
+| プレビュー、実行、ログ              | `node` か `go` を選んだとき |
+| コンソール、ネットワーク            | `node` か `go` を選んだとき |
+| SQL のパネル、ER 図、テーブルの一覧 | `sql` を選んだとき          |
+| ターミナル                          | `shell` を選んだとき        |
+
+- `sql` だけを選んだときは、ページのヘッダ、テーブルの一覧、SQL のパネル、ER 図だけを出す。テーブルの一覧は、ほかのときのファイルの一覧の場所に置く。
+- `sql` とほかの実行環境を一緒に選んだときは、テーブルの一覧を、SQL のパネルの左に畳んで置く。
+- テーブルの一覧と ER 図は、ページの PGlite の `information_schema` を、`SqlDatabase` で読む。読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後である。
+- 最初に前に出すペインは、`runtimes` の先頭の値で決める。
+- エディタを出さないときは、幅 768px 未満で、出している下のタブの先頭を開く。下のタブが 1 つだけのときは、下のタブを出さない。
+- `node` も `go` も選ばないときは、幅 768px 以上で、下のパネルを画面の高さまで伸ばす。
+
+### origin と配信
+
+コードの実行環境は、`play.fukuemon.dev`、`go-sandbox.fukuemon.dev`、`webcontainer-api.io` の 3 つの origin で動く。
+distro のイメージと許したホストの応答は、`shell.fukuemon.dev` の Worker から受ける。
+次の図は、origin ごとに何を配り、ゲストの外への HTTP がどこを通るかを示す。
+
+![コードの実行環境の origin と配信](diagrams/origins.drawio.svg)
+
+| ホスト名                  | 配るもの                                                                                                | レスポンスヘッダ                                                                                 | ADR                                                                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `play.fukuemon.dev`       | コードの実行環境のページ、JS、WASM（Worker `fukuemon-dev-play` の静的アセット）                         | `/code/*` に COOP、COEP、CORP。DB の Web Worker のスクリプトの `/assets/pglite-worker-*` に COEP | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)、[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md) |
+| `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                | CSP（`default-src 'none'`）、COEP、CORP                                                          | [go-sandbox-origin](../../../adr/go-sandbox-origin.md)                                                                                                                                   |
+| `shell.fukuemon.dev`      | `/images/` で distro のイメージ（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                                             | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                                                     |
+| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                           | StackBlitz が決める                                                                              | [packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)                                                               |
+
+- `/node/`、`/sql/`、`/go/` のパスは置かず、`/code/` へ転送しない（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
+- ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
+  - `registry.npmjs.org`、`proxy.golang.org`、`sum.golang.org` は、直接取りに行く。
+  - `dl-cdn.alpinelinux.org` は、`shell.fukuemon.dev` の `/fetch/` を通す。
+  - ほかのホスト、`https://` の URL、`POST` は断る。
+
+### 要求の流れ
+
+ペインの間の要求は、全てページの `@fukuemon/runtime-bridge` が中継し、実行環境どうしは直接つながらない。
+次の図は、つなぎごとに、何をどの形で渡すかを示す。
+
+![コードの実行環境のペインの間の要求の流れ](diagrams/request-paths.drawio.svg)
+
+| つなぎ                             | 中継の形                                                                                                                                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ブラウザのペインから Go のサーバー | ブラウザのペインの HTTP のリクエストを、WebContainers の bridge が受けて 1 行にし、ページが `GoRunner` の HTTP の操作でプログラムの Web Worker の `playhost` に渡す                                                           |
+| Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが PGlite で実行する                                                                                                                                               |
+| Node から PGlite                   | Node のコードの `pg` が Unix ドメインソケットで DB の中継のプロセスにつなぎ、中継のプロセスがワイヤプロトコルのメッセージを 1 行にしてページに渡す。ページが `@fukuemon/sql-runtime` のワイヤプロトコルを受ける操作で実行する |
+| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが内容の変わったファイルを両方の向きに写す。ゲストの `/mnt/ide` には、`MemoryFs` を 9p で mount する                                                                                      |
+| シェルから WebContainers           | ゲストの HTTP の接続を TCP のまま vsock でページに渡し、WebContainers の relay がポートにつなぐ                                                                                                                               |
+| WebContainers からシェル           | WebContainers の vmbridge が HTTP のリクエストを 1 行にし、ページが `vm.fetch` でゲストに送る                                                                                                                                 |
+
+- SQL のペイン、Go、Node のコードから PGlite への要求は、ページの 1 つのキューに通し、1 つずつ渡す。トランザクションの途中は、同じ接続の要求だけを通す（[shared-pglite](../../../adr/shared-pglite.md)）。
+- つなぎの決定は、[runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md) にある。
+
+### 起動と読み込みの順
+
+ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。SQL のパネルだけを出すときは、PGlite を読み込み、テーブルの一覧を読む（[apps/playground の pglite-load-timing](../../../../apps/playground/adr/pglite-load-timing.md)）。
+Go のコンパイラ、シェルの実行環境と、Node の実行環境と一緒のときの PGlite は、それぞれを初めて使うときに読み込む。
+記事の埋め込みでは、訪問者がボタンを押して iframe を作ったときが、ページを開いたときに当たる（[cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)）。
+
+```mermaid
+sequenceDiagram
+  actor V as 訪問者
+  participant P as ページ
+  participant WC as WebContainers
+  participant C as コンパイラの Web Worker
+  participant S as sandbox の iframe
+  participant PG as PGlite
+  participant U as unkernel
+  V->>P: ページを開く
+  opt SQL のパネルだけを出す
+    P->>PG: PGlite を読み込む。sql のプロジェクトは保存しない DB を作り、DB を使う Node のプロジェクトは IndexedDB の DB を開く。DB を作ったときは、初期データの SQL を実行する
+    P->>PG: information_schema を読む（テーブルの一覧と ER 図）
+  end
+  opt node か go を選んだ
+    P->>WC: boot、mount、npm install
+    WC-->>P: server-ready
+    P-->>V: 最初のプレビュー
+  end
+  V->>P: Go を実行するか、Go のファイルを変える
+  opt 初めて Go を動かす
+    P->>C: init（コンパイラ、リンカ、標準ライブラリの束）
+  end
+  P->>C: build（package main と playhost）
+  alt ビルドに成功した
+    C-->>P: WASM
+    P->>S: 前の Web Worker を終了し、新しい Web Worker で start（WASM を transfer）
+  else ビルドに失敗した
+    C-->>P: コンパイルのエラー
+    P-->>V: ログにエラーを出す。前のプログラムは動かしたまま
+  end
+  V->>P: SQL を実行する（Go か Node のコードが初めて DB に接続したときも同じ）
+  opt 初めて DB を使う
+    P->>PG: PGlite を読み込み、IndexedDB の DB を開く。無ければ作り、初期データの SQL を実行する
+  end
+  P->>PG: SQL
+  PG-->>P: 結果
+  V->>P: シェルのペインを開く
+  P->>U: SDK、kernel、distro のイメージを読み込み、createKernel
+  U-->>P: Alpine が使える
+  P->>U: /mnt/ide を 9p で mount
+```
+
+- ページを開いたときに Node の実行環境を起動することと起動のコマンドは、[apps/playground の node-runtime-boot](../../../../apps/playground/adr/node-runtime-boot.md) が決めている。起動し直す形は、[apps/playground の restart-with-current-files](../../../../apps/playground/adr/restart-with-current-files.md) が決めている。
+- `node_modules` は保存しないので、再訪のたびに npm install を実行する（[apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)）。
+- Node の実行環境を起動できないときは、初期ファイルを読み取り専用で表示する。
+  - 動かせない理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）は、端末、プレビュー、コンソール、ネットワーク、SQL、ER 図の各ペインに表示する。
+  - 根拠は [apps/playground の unrestricted-shell](../../../../apps/playground/adr/unrestricted-shell.md) と [画面仕様書](../../../screens/playground/playground-code.md) にある。
+
+### 状態の置き場
+
+コードの実行環境は、訪問者のブラウザの IndexedDB に 3 つの状態を保存し、iOS と iPadOS では sessionStorage に読み込み直しを見分ける印を置く。
+
+| 状態                     | 置き場                                           | 書く処理                                                                                                                                                                                                                       | ADR                                                                                                |
+| ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| 訪問者のファイル         | 埋め込みの ID ごとの DB                          | ファイルを変えたときの自動保存（保存ボタンは置かない）                                                                                                                                                                         | [apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)     |
+| DB                       | 埋め込みの ID ごとの PGlite の `idb://` の DB    | SQL のペイン、Go の `database/sql`、Node の `pg`。SQL のペインの操作で DB だけを、ページのヘッダの「初期の状態に戻す」でファイルと一緒に、初期の状態に戻す                                                                     | [shared-pglite](../../../adr/shared-pglite.md)                                                     |
+| VM の持続ディスク        | unkernel のデータディスク                        | ゲストの書き込み。シェルのペインのボタンで消す                                                                                                                                                                                 | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                               |
+| 読み込み直しを見分ける印 | タブごとの sessionStorage の、保存のキーごとの値 | Node の実行環境を起動する画面が、iOS と iPadOS のときだけ、動いている間に置き、`pagehide` で消して `pageshow` で置き直す。開いたときに残っていれば読み込み直しの知らせを出し、読んだ後すぐにこのページの印を同じキーに置き直す | [apps/playground の memory-reload-notice](../../../../apps/playground/adr/memory-reload-notice.md) |
+
+- Go のプログラムの Web Worker は、sandbox の opaque な origin で動くので、どの DB も開けない。DB には、ページの PGlite を通して届く。
+- 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[playground-origin-boundary](../../../adr/playground-origin-boundary.md)）。
+- sessionStorage の印はタブごとにあり、タブを閉じると消える。同じ画面をほかのタブで開いても、印は分かれる。
+- 同じタブの記事の枠は sessionStorage を共有するので、印は訪問者のファイルの保存のキーごとに分ける。同じ記事に同じプロジェクトを 2 枠置くことは、記事のビルド（`apps/web/src/lib/playground/rehype-playground.ts` の `resolveEmbed`）が止める。
+- sessionStorage を取得できないか書き込めないときは、読み込み直しと判定せず、起動と端末への入力を続ける。
+
+### コードの置き場
+
+この画面のコードは、エントリーポイント、画面、実行環境、つなぎの 4 つの層に置く。
+
+| 層                 | 置き場                                                                                               | 持つもの                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| エントリーポイント | `apps/playground/code/index.html`                                                                    | Vite のページのエントリーポイント。`src/app/main.tsx` を読むだけである                                            |
+| 画面               | `apps/playground/src/`（`app/`、`features/`、`data/`、`domain/`、`shared/`）                         | ペインの React のツリー、画面の状態、起動の Promise                                                               |
+| つなぎ             | `packages/runtime-bridge/`                                                                           | 実行環境を登録する口、実行環境の間のつなぎと、WebContainers に置く bridge、relay、vmbridge、DB の中継のスクリプト |
+| 実行環境           | `packages/node-runtime/`、`packages/sql-runtime/`、`packages/go-runtime/`、`packages/shell-runtime/` | 実行環境ごとの型、store、関数                                                                                     |
+
+- 画面は、つなぎと実行環境の package を読む。つなぎは、実行環境の package のインターフェースの型を読む。実行環境の package は、つなぎと画面を読まない。
+- つなぎと実行環境の package は、React、`@fukuemon/ui`、`@fukuemon/playground-project`、`apps/playground` に依存しない。
+- `@webcontainer/api` を import できるのは、`packages/node-runtime/src/webcontainer/` だけである。
+- エントリーポイントと画面の置き場は [プレイグラウンドの Design Doc の「ディレクトリ」](../../../../apps/playground/DesignDoc.md#ディレクトリ)、package の置き場は [runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md) にある。
+
+### ADR の対応
+
+コードの実行環境の判断を決めている ADR は次のとおり。
+
+| 関心                                                          | ADR                                                                                                                                                        |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| サブドメインと Worker の割り当て                              | [subdomains-and-workers](../../../adr/subdomains-and-workers.md)                                                                                           |
+| Node と npm の実行環境                                        | [packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)                                 |
+| cross-origin isolation のヘッダを返すパスと、記事への埋め込み | [cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)                                                                               |
+| 画面の構成、URL                                               | [apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)                                                 |
+| 実行環境のインターフェースと、実行環境の間のつなぎ            | [runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md)                                                                                 |
+| SQL の実行環境                                                | [shared-pglite](../../../adr/shared-pglite.md)                                                                                                             |
+| Node の実行環境で動かせるかの判定とシェルの利用               | [apps/playground の unrestricted-shell](../../../../apps/playground/adr/unrestricted-shell.md)                                                             |
+| 訪問者のファイルの保存                                        | [apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)                                                             |
+| iOS と iPadOS の、タブが落とされた後の読み込み直しの知らせ    | [apps/playground の memory-reload-notice](../../../../apps/playground/adr/memory-reload-notice.md)                                                         |
+| Go のビルドと、動かすコードの隔離                             | [packages/go-runtime の go-compiler-wasm](../../../../packages/go-runtime/adr/go-compiler-wasm.md)、[go-sandbox-origin](../../../adr/go-sandbox-origin.md) |
+| シェルのペインと、外へのネットワーク                          | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                       |
+
+## Interface
+
+### 置くファイル
+
+- この文書だけを置く。
+
+### 動くチェック
+
+- `pnpm exec textlint` と、docs のフックの `check-links.mjs` が、この文書を見る。

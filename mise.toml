@@ -1,0 +1,8 @@
+# ツールの版。pnpm の版は package.json の packageManager にある
+[tools]
+node = "24.21.0"
+go = "1.26.4"
+uv = "0.12"
+"pipx:apm-cli" = "0.37.0"
+# similarity-ts は npm になく、GitHub のリリースの prebuilt を使う
+"github:mizchi/similarity" = "0.5.0"

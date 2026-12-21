@@ -1,0 +1,1 @@
+../../../../apps/web/adr/article-urls.md

@@ -1,0 +1,322 @@
+---
+type: feature-design
+title: プレイグラウンド
+description: apps/playground の目的、範囲、パスと runtimes、ディレクトリと import の向き、React のツリーと状態の置き場、プロジェクトの読み込み、保存、起動から実行までの流れ、制約
+status: draft
+governs:
+  - apps/playground/
+verified_commit: unverified
+---
+
+# プレイグラウンド
+
+## Purpose
+
+プレイグラウンドは、訪問者がブラウザの中でコードと SQL を動かすツールを、`play.fukuemon.dev` で提供するアプリである。  
+使う実行環境は、search params の `runtimes` で選ぶ。  
+記事は、ツールのページを iframe で埋め込み、訪問者は同じページをトップレベルでも開ける。
+
+全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) に、実行環境の並べ方とつなぎは [プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。  
+実行環境ごとの処理は、次の package が持つ。
+
+- [@fukuemon/node-runtime](../../packages/node-runtime/DesignDoc.md): WebContainers で動く Node と、記録の store
+- [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md): Web Worker の PGlite
+- [@fukuemon/go-runtime](../../packages/go-runtime/DesignDoc.md): Go のコードの実行とテスト
+- [@fukuemon/runtime-bridge](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口と、Node のコードと PGlite のつなぎ
+- [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON の型と schema
+
+## Scope
+
+持つもの。
+
+- アプリのパス、ディレクトリと import の向き
+- ツールのページの React のツリーと、状態の置き場
+- プロジェクトの読み込みと、読めないときの表示
+- 訪問者のファイルの保存
+- 起動から実行までの流れと、動かせないブラウザでの表示
+
+持たないもの。
+
+- 実行環境ごとの型、store、記録の形。上の 5 つの package が持つ。
+- AI のエージェントからの操作の名前、許可、確認、記録。[AI からの操作の Design Doc](../../docs/design/features/ai-operations/DesignDoc.md) が持つ。
+- キャンバスとスライドのエディタの中の構成。ディレクトリを並べる位置だけを書く。
+- 画面の配置と見た目。[画面仕様書](../../docs/screens/playground/playground-code.md)と [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) が持つ。
+
+## Structure and Flow
+
+### アプリとパス
+
+`apps/playground` は、Vite の React のアプリである。HTML のエントリーポイントは `code/index.html` の 1 つで、1 つの React のツリーになる。  
+ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](adr/code-screen-and-runtimes.md)
+
+| パス     | 中身                                                    |
+| -------- | ------------------------------------------------------- |
+| `/code/` | コードの実行環境。cross-origin isolation のヘッダを返す |
+| `/`      | `https://fukuemon.dev/playground` へリダイレクトする    |
+
+- 開くプロジェクトは、クエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。無いときは、Node の実行環境を起動するなら Node の、ほかは SQL のデフォルトのプロジェクトを開く。
+- `runtimes` は、`node`、`go`、`sql`、`shell` をカンマで並べる。無いときと、知らない値だけのときは、4 つを選んだものとする。`go` は Node の実行環境も起動する。`shell` だけのときは、`node` と `sql` を選んだものとする。
+- 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。重なりが空のときは、プロジェクトが見つからないことと、プレイグラウンドの一覧へのリンクを出す。
+- 埋め込みかどうかは `window.self !== window.top` で判定する。埋め込みのときは、ページのヘッダの見出しを出さない。
+  - ADR: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/same-url-for-embed-and-top-level.md)
+- ペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` がページの幅と高さで決める。
+  - ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/narrow-layout.md)
+- エントリーポイントは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。
+  - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
+- React Compiler を入れ、`memo`、`useMemo`、`useCallback` は計測して遅いと分かったときだけ書く。
+  - ADR: [React Compiler を apps/playground にだけ入れる](adr/react-compiler.md)
+
+### ディレクトリ
+
+`apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
+`app/main.tsx` は `app/CodePage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
+2 つの機能のページのヘッダが共有する部品（一覧へ戻るリンク、帯のクラス、保存の状態のヘルプ、「…」のメニュー、サンプルを切り替えるメニュー）は `shared/page-header/` に置く。  
+実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
+
+```text
+apps/playground/
+  code/index.html      コードの実行環境のエントリーポイント
+  src/
+    app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、読み込みの失敗の表示、ページの地と題
+    features/
+      node-workspace/  Node の実行環境の画面。ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
+      sql-workspace/   SQL のパネルだけの画面と、その状態
+    data/
+      project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
+      samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
+      persistence/     訪問者のファイルの保存
+    domain/
+      project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定
+      runtime/         実行環境の選択の判定のうち、I/O を持たない計算
+    shared/
+      code-editor/     CodeMirror 6 の拡張の組み立てと、エディタのコンポーネント
+      layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
+      lib/             fukuemon.dev の origin（SITE_ORIGIN）
+      page-header/     2 つの機能のページのヘッダが共有する部品と、確認のダイアログの testid
+      sql-console/     SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
+      store/           2 つの機能が使う store の作成（createStore）と、store を React で読むフック（useStore）
+```
+
+- 2 つの機能は互いに import せず、両者を並べるのは `app/` だけとする。
+- 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
+- `shared/page-header/` は、`data/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `data/samples/` から読んで props で渡す。
+- キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
+- `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql-console/` が共有し、`documents/` を import しない。
+- `shared/layout/` は、React 以外を import しない。
+- 実行環境の処理は実行環境ごとの 3 つの package に、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置き、4 つの package は型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
+  - ルートの ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/runtime-packages-and-bridge.md)
+
+次の図は、`src/` の各層と package の間で許可する import の向きを示す。  
+矢印がない組み合わせでは import しない。
+
+```mermaid
+flowchart TB
+  app["app/"]
+  node["features/node-workspace"]
+  sql["features/sql-workspace"]
+  data["data/project、samples、persistence"]
+  domain["domain/project、runtime"]
+  shared["shared/code-editor、layout、lib、page-header、sql-console、store"]
+  runtime["@fukuemon/node-runtime"]
+  database["@fukuemon/sql-runtime"]
+  bridge["@fukuemon/runtime-bridge"]
+  ui["@fukuemon/ui"]
+  pp["@fukuemon/playground-project"]
+
+  app --> node
+  app --> sql
+  app --> data
+  app --> domain
+  app --> shared
+  app --> ui
+  node --> data
+  node --> domain
+  node --> shared
+  sql --> data
+  sql --> domain
+  sql --> shared
+  data --> domain
+  data --> shared
+  node --> runtime
+  node --> bridge
+  node --> database
+  sql --> bridge
+  sql --> database
+  shared --> database
+  shared --> ui
+  node --> ui
+  sql --> ui
+  bridge --> runtime
+  bridge --> database
+  data --> pp
+  domain --> pp
+```
+
+- `shared/sql-console/` が `@fukuemon/sql-runtime` から import するものと、`data/persistence/` が `data/project/` から import するものは、型だけである。一方、機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
+- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `data/persistence/` を import せず、入力欄の値を props で受け取る。
+- `apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
+
+### React のツリーと状態
+
+- Context は `src/features/node-workspace/` に 2 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
+  - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。値が変わるのは、実行環境を起動し直すときだけである。
+  - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
+  - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
+- ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
+- store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
+- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/data/project/` が、起動の Promise は `src/features/node-workspace/` が持つ。
+- `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
+- タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログのタブに戻したときに作り直し、出力を書き直す。
+- 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-workspace/` のモジュールの store で持つ。
+- 読み込み直しを見分ける印は、`src/features/node-workspace/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
+  - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。同じタブの記事の 2 つの枠が、互いの印を読んだり消したりしないためである。
+  - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
+  - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダの下の知らせの帯が読む。「実行」と「実行環境を起動し直す」で store から消す。
+  - install の前の注意は、ログの端末への入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。1 つのタブで 1 回だけ出すため、出したことを sessionStorage に置く。sessionStorage を使えないときは、出したことをページのメモリで覚え、そのページで 1 回だけ出す。
+    - 行の組み立ては、左右の矢印、Home、End でカーソルの位置を追い、Ctrl+C と Ctrl+U で行を空にする。
+    - 上下の矢印、Tab、Alt と組んだキーのような、シェルの行を知れない入力の後は、その行を Enter まで当てない。履歴と補完で入れた行と同じく、組み立てた行が正しいと言えないときは注意を出さない。
+  - 判定は単体テストで確認し、次の場面を含める。
+    - 同じタブの記事で、別のプロジェクトを順に開く。先の枠の印で、後の枠に知らせを出さない。
+    - 別のプロジェクトを 2 枠で開き、一方だけを読み込み直す。他方の印で知らせを出さず、他方の印を消さない。
+    - sessionStorage の取得と書き込みを、それぞれ失敗させる。知らせを出さず、起動を続け、入力したコマンドを送る。install の前の注意は、そのページで 1 回だけ出す。
+    - IndexedDB を読めないときは、印の失敗と別の場面として、「残っていませんでした」の本文を出す。
+  - ADR: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/memory-reload-notice.md)
+- CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。
+- 広い配置のページのヘッダは、ペインと同じ面の高さ 40px（触る端末では 44px）の帯にし、下に 1px の罫を引く。ボタンは `Button` の `size="XS"` にする。
+- 狭い配置のページのヘッダは、地の上に 1 段で置き、プロジェクトの名前、保存の状態、実行、「…」のメニューを並べる。ページの題は読み上げだけに残す。
+- 埋め込まないページのヘッダには、プレイグラウンドの一覧へ戻る導線を置く。広い配置では題の左に「プレイグラウンド」のリンクを置き、狭い配置ではヘッダを 1 段に保つため「…」のメニューに「プレイグラウンドの一覧」の項目を置く。
+  - ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/flush-panes.md)
+  - ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/dense-text-and-targets.md)
+
+### プロジェクト
+
+プロジェクトの形と schema は [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md) にある。
+
+- ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。
+  - fukuemon.dev の origin は `https://fukuemon.dev` に固定する。
+  - 環境変数 `VITE_SITE_ORIGIN` は、開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルドだけが読む（`src/shared/lib/site-origin.ts`）。
+- JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
+- 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
+- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/data/samples/` にサンプルごとのファイルとして置く。
+  - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
+  - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
+  - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
+  - 知らない `sample` は、プロジェクトが無いときと同じにエラーと一覧へのリンクを出し、値をページに出さない。
+- ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。
+- `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/shared/page-header/SampleMenu.tsx`）にする。
+  - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
+  - 別のサンプルを選ぶと、`sampleUrl`（`src/data/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。WebContainers はページに 1 つしか起動できず、URL が開いているサンプルを表すためである。
+  - 切り替えた先は、再訪と同じに扱う（[node-runtime-boot](adr/node-runtime-boot.md)）。
+  - 開いているサンプルを選んだときは、読み直さずにメニューを閉じる。
+  - 切り替えで消える変更があるときだけ、`ConfirmDialog` で確認してから読み直す。確認を出す条件は「保存」の節にある。
+- React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。Vite+ の `vp dev` は、WebContainers で読めるネイティブの binding が無く、起動しない。
+- Hono のサンプルは、`@hono/node-server` のサーバーを `node --watch` で 3000 番に動かす。
+- React と Hono のサンプルは、Vite の開発サーバーに `@hono/vite-dev-server` を足し、5173 番の 1 つのサーバーで、`/api/` で始まるパスを Hono に、ほかを Vite に渡す。  
+  プレビューのポートを 1 つにするためである。
+
+### 保存
+
+訪問者のファイルは、`play.fukuemon.dev` の IndexedDB に、ツールの名前と埋め込みの ID の組をキーにして保存する。サンプルのキーは次のとおり。
+
+- Node の HTTP サーバーは `node:default`、PostgreSQL は `sql:default` で、サンプルを足す前のキーと同じである。
+- React（Vite）は `node:sample:react-vite`、React と Hono は `node:sample:react-hono`、Hono は `node:sample:hono` である。
+
+ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](adr/save-visitor-files.md)
+
+| ツール                 | レコード                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| Node の実行環境        | ファイルのパスと中身、保存した時刻、初期ファイルのバージョン。DB を使うときは入力欄の SQL も |
+| SQL のパネルだけの画面 | 入力欄の SQL、保存した時刻、初期ファイルのバージョン                                         |
+
+- `src/data/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
+- 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
+- Node の実行環境では、`src/features/node-workspace/` が `files.changes` の通知か入力欄の SQL の変更を受けると、500 ms 待ってから `files.readAll` を呼ぶ。読んだファイルと入力欄の SQL で、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/features/node-workspace/record-saver.ts` が持つ。
+- 訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
+- サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/domain/project/sample-switch.ts`）が決める。
+  - Node の実行環境では、上限を超えたとき、保存に失敗したとき、保存を待っている変更があるときに確認する。
+  - `record-saver.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
+  - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。
+  - 訪問者が操作したかの印（`session-state.ts` の `visitorActed`）は、ファイルの変更、ログの端末の入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
+  - SQL のパネルだけの画面では、入力欄の SQL を保存できていないとき、保存に失敗したとき、DB を変える SQL を実行した後に確認する。SQL を実行している間（実行中の SELECT を含む）と、トランザクションを開いたままにしている間も確認する。SELECT だけを実行し終えた後、`COMMIT` か `ROLLBACK` で閉じた後に DB を変えていないとき、開いただけでは確認しない。
+  - DB を変えたかは、トランザクション ID が振られたかと、その ID の状態で決める（`src/features/sql-workspace/write-probe.ts`）。
+    トランザクションの外で実行の前後に `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読む。進んだ ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。`nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
+  - トランザクションが開いている間は検出用の SQL を実行せず、`COMMIT` か `ROLLBACK` などで閉じた後にトランザクション ID の変化と `pg_xact_status` で判定する。`BEGIN` の直後に検出用の `SELECT` を挟むと `SET TRANSACTION` がエラーになるためである。
+- 保存しないファイルの規則は `src/features/node-workspace/save-rules.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
+  - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` は、ソースにも使う名前なので入れない。
+  - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるためである。
+  - シンボリックリンク、`isSafeFilePath` に合わないパス、1 MB を超えるファイル、テキストとして読めないファイル。
+- 保存しないディレクトリの外のファイルが 1000 個か合計 10 MB を超えたら保存せず、前のレコードを残して案内を出す。
+- 保存したファイルがあるときは、ページのヘッダに「初期の状態に戻す」を出す。保存したバージョンとプロジェクトのバージョンが違うときは、保存したファイルを開き、初期ファイルが変わったことの案内も出す。
+- 「初期の状態に戻す」は、`ConfirmDialog` で確認してから、DB と保存したファイルを消し、初期ファイルで起動し直す。消せないときは起動し直さず、戻せなかったことを出す。
+- DB を使うプロジェクトの DB は、埋め込みの ID ごとに `idb://node/<埋め込みの ID>` に保存する。デフォルトのプロジェクトと `sql` のプロジェクトは保存しない。保存の印と消し方は [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md#constraints) にある。
+- PGlite は、SQL のパネルだけの画面では開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む。
+  - ADR: [PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む](adr/pglite-load-timing.md)
+
+### 起動から実行まで
+
+ADR: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
+
+```mermaid
+sequenceDiagram
+  participant V as 訪問者
+  participant P as CodePage
+  participant W as fukuemon.dev
+  participant S as persistence（IndexedDB）
+  participant R as node-runtime
+
+  V->>P: ページを開く
+  par
+    P->>W: プロジェクトの JSON を fetch する
+  and
+    P->>S: 保存したファイルを読む
+  end
+  alt JSON を読めない
+    P-->>V: エラーと、一覧へのリンクを表示する
+  else 読めた
+    P->>R: bootNodeRuntime
+    alt 起動が失敗する
+      P-->>V: 初期ファイルを読み取り専用で出し、理由を表示する
+    else 起動する
+      P->>R: npm install を実行する
+      alt 保存したファイルが無い
+        P->>R: 起動のコマンドを実行する
+      else 保存したファイルがある
+        V->>P: 実行のボタンを押す
+        P->>R: 起動のコマンドを実行する
+      end
+    end
+  end
+```
+
+- `bootNodeRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/node-workspace/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
+- 起動に失敗したときは、ファイルのツリーとエディタに初期ファイルを読み取り専用で出す。端末、プレビュー、コンソール、ネットワーク、SQL、ER 図のペインには、理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）を出す。
+- シェル、`npm install`、起動のコマンドは別々のプロセスで起動し、出力を出た順に 1 つのログの端末に並べる。ログの端末の入力は、シェルに送る。
+  - 1 つの端末に出すので、画面を消す出力（`vite` や `tsc --watch` の画面の消去）は、ほかのプロセスの出力も消す。デフォルトのプロジェクトと記事のプロジェクトの起動のコマンドは、画面を消さない。
+  - 訪問者がシェルを終了したときは、同じ実行環境でシェルを起動し直し、最後の行で入力を続けられるようにする。
+- `npm install` が 0 でない終了コードで終わったときは、起動のコマンドを実行しない。起動のコマンドは `start` の順に起動し、前のコマンドの終了を待たない。
+- 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
+- 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。自動の実行とボタンの実行は 1 つのキューに並べる。
+- 「実行環境を起動し直す」は、いつでも使える。古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。読めないときは 5 秒で諦め、最後に読めた結果か、前に起動したときのファイルで起動する。
+  - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
+- 訪問者は、ログの端末で WebContainers のシェルを制限なしで使う。
+  - ADR: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
+
+SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
+作成時に `SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
+DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境と同じ IndexedDB の DB に SQL を送る。
+
+## Constraints
+
+- 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を起動し直す」で起動し直す。
+- `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
+  - ルートの ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
+- DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/` のページは、COEP を返さない Web Worker のスクリプトを読まない。
+- Oxlint の `no-restricted-imports` が、`packages/node-runtime/src/webcontainer/` のほかからの `@webcontainer/api` の import を止める。
+- 実行環境の package が React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しないことは、package の依存の宣言と knip が確認する。
+- `apps/playground` が `@webcontainer/api` を import しないことも、package の依存の宣言と knip が確認する。
+- プレビューの iframe が 30 秒で読み込まれないときは、プレビューのペインにだけ、動かせない理由を出す。この上限は、プレビューのページそのものが読み込まれないときだけ働く。
+  - 応答しないサーバーの判定は、プレビューに入れるスクリプトが送るメッセージで行う形に替える。まだ実装していない。
+
+## Open Questions
+
+- 未実装: 機能の全ファイルに役割の名前の形を求める設定（`requireRoles`）の切り替え（[層と置き場](../../context/codebase/fvsa.md#role-files)）

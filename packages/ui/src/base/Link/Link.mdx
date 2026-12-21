@@ -1,0 +1,65 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { Link } from "./Link";
+import * as Stories from "./Link.stories";
+
+<Meta of={Stories} />
+
+# Link
+
+本文の内部と外部のリンクと、文中に置かないリンク。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Link」
+- 押せる領域の大きさ: `packages/ui/DESIGN.md` の `TARGET-SIZE` の、`Link` の例外
+
+## 状態
+
+### 内部のリンク
+
+<Canvas of={Stories.Default} />
+
+### hover
+
+<Canvas of={Stories.Hover} />
+
+### 折り返したリンクの hover
+
+<Canvas of={Stories.Wrapped} />
+
+### フォーカス
+
+<Canvas of={Stories.Focus} />
+
+### 文中に置かないリンク
+
+<Canvas of={Stories.Standalone} />
+
+### 文中に置かないリンクが折り返したときの hover
+
+<Canvas of={Stories.StandaloneWrapped} />
+
+### 押せる領域を広げた、文中に置かないリンク
+
+<Canvas of={Stories.LargeTarget} />
+
+### 押せる領域を広げたリンクの hover
+
+<Canvas of={Stories.LargeTargetHover} />
+
+### 押せる領域を広げたリンクのフォーカス
+
+フォーカスの表示は、押せる領域の箱に引く。
+
+<Canvas of={Stories.LargeTargetFocus} />
+
+### 外部のリンク
+
+<Canvas of={Stories.External} />
+
+## props
+
+<ArgTypes of={Link} />
