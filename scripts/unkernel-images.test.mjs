@@ -1,0 +1,717 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, test } from "node:test";
+import { brotliDecompressSync } from "node:zlib";
+import {
+  buildSbom,
+  CDX_REFERENCE_TYPES,
+  computeNmId,
+  computeOsId,
+  hasGpl2Only,
+  isCopyleft,
+  isSpdxExpression,
+  normalizeLicense,
+  parseApkInstalled,
+  parseNpmLock,
+  parseUnkernelThirdParty,
+  renderNotice,
+  resolveImagePaths,
+  validateComponents,
+} from "./unkernel-images.mts";
+
+const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+const APK = [
+  "C:Q1abc",
+  "P:busybox",
+  "V:1.37.0-r20",
+  "A:aarch64",
+  "L:GPL-2.0-only",
+  "U:https://busybox.net/",
+  "o:busybox",
+  "c:deadbeef",
+  "",
+  "P:nodejs",
+  "V:24.13.0-r0",
+  "L:MIT",
+  "U:https://nodejs.org/",
+  "o:nodejs",
+  "",
+  "P:npm",
+  "V:11.6.2-r0",
+  "L:Artistic-2.0",
+  "o:nodejs",
+  "",
+].join("\n");
+
+const LOCK = JSON.stringify({
+  lockfileVersion: 3,
+  packages: {
+    "": { name: "app", version: "1.0.0" },
+    "node_modules/vite": {
+      version: "8.4.1",
+      license: "MIT",
+      resolved: "https://registry.npmjs.org/vite/-/vite-8.4.1.tgz",
+    },
+    "node_modules/@scope/pkg": {
+      version: "2.0.0",
+      license: "Apache-2.0",
+      resolved: "https://registry.npmjs.org/@scope/pkg/-/pkg-2.0.0.tgz",
+    },
+    "node_modules/vite/node_modules/nested": { version: "0.1.0", license: "ISC" },
+    "node_modules/@esbuild/darwin-arm64": { version: "0.25.0", license: "MIT", optional: true },
+  },
+});
+
+const THIRD_PARTY = [
+  "# Third-party software",
+  "",
+  "## The kernel bundle (`unkernel.wasm`)",
+  "",
+  "- **Linux** 7.3, GPL-2.0 ([LICENSE](LICENSE) has the text). The source is",
+  "  the stable tag from kernel.org.",
+  "- **BusyBox** 1.37.0, GPL-2.0: Alpine Linux's `busybox-static` package",
+  "  in the base initramfs.",
+  "",
+  "## The guest GL renderer",
+  "",
+  "- **virglrenderer**, MIT, much of it derived from Mesa.",
+  "",
+].join("\n");
+
+void describe("ID とパス", () => {
+  const hash = "a".repeat(8) + "b".repeat(56);
+
+  void test("os-id は版と SHA-256 の先頭 8 桁になる", () => {
+    assert.deepEqual(computeOsId("node-24.13.0-r0", hash), {
+      ok: true,
+      value: "node-24.13.0-r0-aaaaaaaa",
+    });
+  });
+
+  void test("同じ入力から同じ ID ができ、内容が変わると ID が変わる", () => {
+    const again = computeNmId(sha("lock"), sha("image"));
+    assert.deepEqual(computeNmId(sha("lock"), sha("image")), again);
+    assert.notDeepEqual(computeNmId(sha("lock"), sha("image2")), again);
+    assert.equal(again.ok && again.value, `${sha("lock").slice(0, 8)}-${sha("image").slice(0, 8)}`);
+  });
+
+  void test("SHA-256 の形でない値と使えない版を断る", () => {
+    assert.equal(computeOsId("node-1", "zz").ok, false);
+    assert.equal(computeOsId("///", hash).ok, false);
+    assert.equal(computeNmId(hash, "short").ok, false);
+  });
+
+  void test("不変パスを DesignDoc の配置どおりに解決する", () => {
+    const result = resolveImagePaths({
+      materialId: "node-pg",
+      osId: "node-1-aaaaaaaa",
+      nmId: "11111111-22222222",
+      unkernelVersion: "0.3.0-261211-8c60aa6",
+    });
+    assert.ok(result.ok);
+    const p = result.value;
+    assert.equal(p.os, "os/node/node-1-aaaaaaaa/pruned.erofs");
+    assert.equal(p.nm, "nm/node-pg/11111111-22222222/nm-pb.erofs");
+    assert.equal(p.kernel, "kernel/0.3.0-261211-8c60aa6/unkernel-smp.wasm");
+    assert.equal(p.manifest, "node/node-pg.json");
+    assert.equal(p.notice.os, "os/node/node-1-aaaaaaaa/NOTICE.md");
+    assert.equal(p.sbom.nm, "nm/node-pg/11111111-22222222/sbom.json");
+  });
+
+  void test("パスの区間にできない値を断る", () => {
+    const base = { materialId: "m", osId: "o", nmId: "n", unkernelVersion: "v" };
+    assert.equal(resolveImagePaths({ ...base, materialId: "../x" }).ok, false);
+    assert.equal(resolveImagePaths({ ...base, osId: "a/b" }).ok, false);
+    assert.equal(resolveImagePaths({ ...base, unkernelVersion: "" }).ok, false);
+  });
+});
+
+void describe("部品の取り出し", () => {
+  void test("apk のデータベースから名前、版、ライセンス、ソースを取る", () => {
+    const result = parseApkInstalled(APK, "3.24");
+    assert.ok(result.ok);
+    const busybox = result.value.find((c) => c.name === "busybox");
+    assert.equal(busybox?.license, "GPL-2.0-only");
+    assert.deepEqual(busybox?.sources, [
+      "https://busybox.net/",
+      "https://gitlab.alpinelinux.org/alpine/aports/-/commit/deadbeef",
+    ]);
+    assert.equal(busybox?.purl, "pkg:apk/alpine/busybox@1.37.0-r20?arch=aarch64");
+    assert.equal(result.value.length, 3);
+  });
+
+  void test("lock から依存を取り、ルートと別名の入れ子を扱う", () => {
+    const result = parseNpmLock(LOCK);
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.map((c) => c.name),
+      ["vite", "@scope/pkg", "nested", "@esbuild/darwin-arm64"],
+    );
+    assert.equal(result.value[1]?.purl, "pkg:npm/%40scope/pkg@2.0.0");
+  });
+
+  void test("installed で入っていない依存を除く", () => {
+    const result = parseNpmLock(LOCK, { installed: (key) => !key.includes("darwin") });
+    assert.ok(result.ok);
+    assert.equal(
+      result.value.some((c) => c.name.includes("darwin")),
+      false,
+    );
+  });
+
+  void test("lock にライセンスが無いとき fallback の値を使い、無ければ欠落として検知する", () => {
+    const lock = JSON.stringify({
+      lockfileVersion: 3,
+      packages: { "node_modules/a": { version: "1.0.0" }, "node_modules/b": { version: "1.0.0" } },
+    });
+    const parsed = parseNpmLock(lock, { fallback: (key) => (key.endsWith("/a") ? "MIT" : null) });
+    assert.ok(parsed.ok);
+    assert.equal(parsed.value[0]?.license, "MIT");
+    const checked = validateComponents(parsed.value);
+    assert.equal(checked.ok, false);
+    assert.match(checked.ok ? "" : checked.error, /npm:b: ライセンスが空/);
+  });
+
+  void test("壊れた lock を断る", () => {
+    assert.equal(parseNpmLock("{").ok, false);
+    assert.equal(parseNpmLock("{}").ok, false);
+  });
+
+  void test("同じ名前と版が複数の階層に入る lock は 1 件にまとめ、入手先を和集合にする", () => {
+    const lock = JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        "node_modules/dup": { version: "1.0.0", license: "MIT", resolved: "https://r/dup-1.tgz" },
+        "node_modules/a/node_modules/dup": {
+          version: "1.0.0",
+          license: "MIT",
+          resolved: "https://r/dup-1b.tgz",
+        },
+        "node_modules/b/node_modules/dup": { version: "2.0.0", license: "MIT" },
+      },
+    });
+    const result = parseNpmLock(lock);
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.map((c) => c.purl),
+      ["pkg:npm/dup@1.0.0", "pkg:npm/dup@2.0.0"],
+    );
+    assert.deepEqual(result.value[0]?.sources, [
+      "https://r/dup-1.tgz",
+      "https://r/dup-1b.tgz",
+      "https://www.npmjs.com/package/dup/v/1.0.0",
+    ]);
+    assert.equal(validateComponents(result.value).ok, true);
+    const sbom = buildSbom({ name: "n", version: "v" }, result.value);
+    const refs = sbom.components.map((c) => c["bom-ref"]);
+    assert.equal(new Set(refs).size, refs.length);
+    const notice = renderNotice({ title: "t", id: "i", sourceNotes: [] }, result.value);
+    assert.equal(notice.split("\n").filter((line) => line.startsWith("| dup | 1.0.0 |")).length, 1);
+  });
+
+  void test("purl が重複した部品を欠落として検知する", () => {
+    const c = { origin: "npm", name: "x", version: "1", license: "MIT", sources: ["u"], purl: "p" };
+    const checked = validateComponents([c, c]);
+    assert.match(checked.ok ? "" : checked.error, /purl が重複している/);
+  });
+
+  void test("npm の別名は lock の name を実体の名前として使う", () => {
+    const lock = JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        "node_modules/alias": { name: "real-pkg", version: "3.0.0", license: "MIT" },
+        "node_modules/@s/alias2": { name: "@s/real2", version: "1.0.0", license: "MIT" },
+      },
+    });
+    const result = parseNpmLock(lock);
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.map((c) => [c.name, c.purl]),
+      [
+        ["real-pkg", "pkg:npm/real-pkg@3.0.0"],
+        ["@s/real2", "pkg:npm/%40s/real2@1.0.0"],
+      ],
+    );
+    assert.ok(result.value[0]?.sources.includes("https://www.npmjs.com/package/real-pkg/v/3.0.0"));
+  });
+
+  void test("THIRD-PARTY.md のカーネルの節から Linux と BusyBox を取り、GPL-2.0 を GPL-2.0-only にそろえる", () => {
+    const result = parseUnkernelThirdParty(THIRD_PARTY, "0.3.0-261211-8c60aa6", "3.24");
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.map((c) => [c.name, c.version, c.license]),
+      [
+        ["Linux", "7.3", "GPL-2.0-only"],
+        ["BusyBox", "1.37.0", "GPL-2.0-only"],
+        ["unkernel", "0.3.0-261211-8c60aa6", "GPL-2.0-or-later"],
+      ],
+    );
+    assert.equal(hasGpl2Only(result.value), true);
+  });
+
+  void test("Linux と BusyBox の入手先に版のタグと Alpine のブランチを含める", () => {
+    const result = parseUnkernelThirdParty(THIRD_PARTY, "0.3.0-x", "3.24");
+    assert.ok(result.ok);
+    const linux = result.value.find((c) => c.name === "Linux");
+    const busybox = result.value.find((c) => c.name === "BusyBox");
+    assert.ok(
+      linux?.sources.includes(
+        "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tag/?h=v7.3",
+      ),
+    );
+    assert.ok(
+      busybox?.sources.includes(
+        "https://github.com/pithings/unkernel/tree/v0.3.0-x/guest/base/pins.sh",
+      ),
+    );
+    assert.ok(
+      busybox?.sources.includes(
+        "https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main/busybox",
+      ),
+    );
+  });
+
+  void test("版が無い項目は欠落として検知する", () => {
+    const text = THIRD_PARTY.replace("- **Linux** 7.3, GPL-2.0", "- **Linux**, GPL-2.0");
+    const result = parseUnkernelThirdParty(text, "1", "3.24");
+    assert.ok(result.ok);
+    assert.equal(result.value.find((c) => c.name === "Linux")?.version, "");
+    const checked = validateComponents(result.value);
+    assert.match(checked.ok ? "" : checked.error, /kernel:Linux: 版が空/);
+  });
+
+  void test("apk のデータベースが空のとき断り、L: が無いパッケージは欠落として検知する", () => {
+    assert.equal(parseApkInstalled("", "3.24").ok, false);
+    assert.equal(parseApkInstalled("\n\n", "3.24").ok, false);
+    const result = parseApkInstalled("P:nolicense\nV:1-r0\n", "3.24");
+    assert.ok(result.ok);
+    const checked = validateComponents(result.value);
+    assert.match(checked.ok ? "" : checked.error, /alpine:nolicense: ライセンスが空/);
+  });
+
+  void test("Alpine の検索 URL はパッケージ名をエンコードする", () => {
+    const result = parseApkInstalled("P:a&b\nV:1\nL:MIT\n", "3.24");
+    assert.ok(result.ok);
+    assert.ok(result.value[0]?.sources.some((u) => u.includes("name=a%26b&branch=v3.24")));
+  });
+
+  void test("カーネルの節が無い THIRD-PARTY.md を断る", () => {
+    assert.equal(parseUnkernelThirdParty("# x\n", "1", "3.24").ok, false);
+  });
+
+  void test("ライセンスの正規化とコピーレフトの判定", () => {
+    assert.equal(normalizeLicense("GPL-2.0"), "GPL-2.0-only");
+    assert.equal(normalizeLicense("GPL-2.0+ AND MIT"), "GPL-2.0-or-later AND MIT");
+    assert.equal(normalizeLicense("LGPL-2.1-or-later"), "LGPL-2.1-or-later");
+    assert.equal(isCopyleft("MIT AND GPL-2.0-only"), true);
+    assert.equal(isCopyleft("MIT"), false);
+  });
+});
+
+void describe("欠落の検知", () => {
+  void test("名前、版、ライセンス、ソースのどれが欠けても失敗し、必須の部品が無いときも失敗する", () => {
+    const base = {
+      origin: "npm",
+      name: "x",
+      version: "1",
+      license: "MIT",
+      sources: ["u"],
+      purl: "p",
+    };
+    assert.equal(validateComponents([base]).ok, true);
+    for (const patch of [{ name: "" }, { version: "" }, { license: "" }, { sources: [] }]) {
+      assert.equal(validateComponents([{ ...base, ...patch }]).ok, false);
+    }
+    const missing = validateComponents([base], ["vite"]);
+    assert.match(missing.ok ? "" : missing.error, /必須の部品がない: vite/);
+  });
+
+  void test("コードポイント順で並べ、ロケールに依存しない", () => {
+    const make = (name) => ({
+      origin: "npm",
+      name,
+      version: "1",
+      license: "MIT",
+      sources: ["u"],
+      purl: `pkg:npm/${name}@1`,
+    });
+    const notice = renderNotice({ title: "t", id: "i", sourceNotes: [] }, [
+      make("b"),
+      make("B"),
+      make("a"),
+    ]);
+    const names = notice
+      .split("\n")
+      .filter((line) => line.startsWith("| ") && !line.includes("名前") && !line.includes("---"))
+      .map((line) => line.split(" | ")[0]);
+    assert.deepEqual(names.slice(0, 3), ["| B", "| a", "| b"]);
+  });
+
+  void test("GPL-2.0-only の有無を判定する", () => {
+    assert.equal(hasGpl2Only([{ license: "MIT" }]), false);
+    assert.equal(hasGpl2Only([{ license: "GPL-2.0-or-later" }]), false);
+    assert.equal(hasGpl2Only([{ license: "MIT AND GPL-2.0-only" }]), true);
+  });
+});
+
+void describe("NOTICE.md と sbom.json", () => {
+  const apk = parseApkInstalled(APK, "3.24");
+  const components = apk.ok ? apk.value : [];
+  const subject = { title: "OS", id: "node-1-aaaaaaaa", sourceNotes: ["補足"] };
+
+  void test("NOTICE.md はコピーレフトの部品を先に載せ、全部品を並べ、同じ入力で同じ文字列になる", () => {
+    const notice = renderNotice(subject, components);
+    assert.equal(notice, renderNotice(subject, [...components].reverse()));
+    assert.match(notice, /コピーレフトのライセンスを含むものは 1 件/);
+    assert.match(notice, /\| busybox \| 1\.37\.0-r20 \| GPL-2\.0-only \|/);
+    assert.ok(
+      notice.indexOf("## コピーレフトのライセンスを含む部品") < notice.indexOf("## すべての部品"),
+    );
+    for (const c of components) assert.ok(notice.includes(`| ${c.name} |`));
+  });
+
+  void test("sbom.json は CycloneDX の形で、全部品のライセンスとソースを持ち、決定的である", () => {
+    const sbom = buildSbom({ name: "pruned.erofs", version: "node-1-aaaaaaaa" }, components);
+    assert.equal(sbom.bomFormat, "CycloneDX");
+    assert.equal(sbom.specVersion, "1.5");
+    assert.deepEqual(
+      sbom,
+      buildSbom({ name: "pruned.erofs", version: "node-1-aaaaaaaa" }, [...components].reverse()),
+    );
+    const list = sbom.components;
+    assert.equal(list.length, components.length);
+    const busybox = list.find((c) => c.name === "busybox");
+    assert.deepEqual(busybox.licenses, [{ license: { id: "GPL-2.0-only" } }]);
+    assert.equal(busybox.externalReferences.length, 2);
+    assert.match(sbom.serialNumber, /^urn:uuid:[0-9a-f-]{36}$/);
+  });
+
+  void test("sbom.json の externalReferences.type は CycloneDX 1.5 の許可列挙に収まる", () => {
+    const allowed = new Set([
+      "vcs",
+      "issue-tracker",
+      "website",
+      "advisories",
+      "bom",
+      "mailing-list",
+      "social",
+      "chat",
+      "documentation",
+      "support",
+      "distribution",
+      "license",
+      "build-meta",
+      "build-system",
+      "other",
+    ]);
+    const kernel = parseUnkernelThirdParty(THIRD_PARTY, "0.3.0-x", "3.24");
+    const npm = parseNpmLock(LOCK);
+    assert.ok(kernel.ok && npm.ok);
+    const sbom = buildSbom({ name: "n", version: "v" }, [
+      ...components,
+      ...kernel.value,
+      ...npm.value,
+    ]);
+    const types = sbom.components.flatMap((c) => c.externalReferences.map((r) => r.type));
+    assert.ok(types.length > 0);
+    for (const type of types) assert.ok(allowed.has(type), type);
+    for (const type of new Set(types)) assert.ok(CDX_REFERENCE_TYPES.includes(type), type);
+    assert.ok(types.includes("vcs") && types.includes("distribution") && types.includes("website"));
+  });
+
+  void test("SPDX でないライセンスは license.name に入れ、SPDX の複合式は expression にする", () => {
+    const make = (license) => ({
+      origin: "npm",
+      name: "x",
+      version: "1",
+      license,
+      sources: ["u"],
+      purl: "p",
+    });
+    const lic = (license) =>
+      buildSbom({ name: "n", version: "v" }, [make(license)]).components[0].licenses;
+    assert.deepEqual(lic("Public-Domain"), [{ license: { name: "Public-Domain" } }]);
+    assert.deepEqual(lic("SEE LICENSE IN LICENSE.txt"), [
+      { license: { name: "SEE LICENSE IN LICENSE.txt" } },
+    ]);
+    assert.deepEqual(lic("MIT AND Public-Domain"), [
+      { license: { name: "MIT AND Public-Domain" } },
+    ]);
+    assert.deepEqual(lic("MIT"), [{ license: { id: "MIT" } }]);
+    assert.deepEqual(lic("(MIT OR Apache-2.0)"), [{ expression: "(MIT OR Apache-2.0)" }]);
+    assert.deepEqual(lic("GPL-2.0-only WITH Classpath-exception-2.0"), [
+      { expression: "GPL-2.0-only WITH Classpath-exception-2.0" },
+    ]);
+    assert.equal(isSpdxExpression("MIT AND"), false);
+    assert.equal(isSpdxExpression("(MIT"), false);
+    assert.equal(isSpdxExpression(""), false);
+  });
+
+  void test("式のライセンスは expression にする", () => {
+    const sbom = buildSbom({ name: "n", version: "v" }, [
+      {
+        origin: "npm",
+        name: "x",
+        version: "1",
+        license: "MIT OR Apache-2.0",
+        sources: ["u"],
+        purl: "pkg:npm/x@1",
+      },
+    ]);
+    assert.deepEqual(sbom.components[0].licenses, [{ expression: "MIT OR Apache-2.0" }]);
+  });
+});
+
+void describe("CLI（モックの入力で全体を実行する）", () => {
+  let dir;
+  const run = (extra = [], outDir = "out") =>
+    execFileSync(
+      process.execPath,
+      [
+        join(import.meta.dirname, "build-unkernel-images.mts"),
+        "--out",
+        join(dir, outDir),
+        "--material-id",
+        "node-demo",
+        "--unkernel-version",
+        "0.3.0-test",
+        "--pruned",
+        join(dir, "pruned.erofs"),
+        "--nm-pb",
+        join(dir, "nm-pb.erofs"),
+        "--kernel-wasm",
+        join(dir, "k.wasm"),
+        "--package-lock",
+        join(dir, "package-lock.json"),
+        "--apk-installed",
+        join(dir, "apk-installed"),
+        "--third-party",
+        join(dir, "THIRD-PARTY.md"),
+        "--alpine-release",
+        "3.24",
+        "--node-modules",
+        join(dir, "node_modules"),
+        ...extra,
+      ],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    );
+  const read = (path) => readFileSync(join(dir, "out/images", path));
+
+  before(() => {
+    dir = mkdtempSync(join(tmpdir(), "unkernel-images-"));
+    writeFileSync(join(dir, "pruned.erofs"), Buffer.from("pruned-image".repeat(100)));
+    writeFileSync(join(dir, "nm-pb.erofs"), Buffer.from("nm-image".repeat(100)));
+    writeFileSync(join(dir, "k.wasm"), Buffer.from("\0asm-kernel".repeat(500)));
+    writeFileSync(join(dir, "package-lock.json"), LOCK);
+    writeFileSync(join(dir, "apk-installed"), APK);
+    writeFileSync(join(dir, "THIRD-PARTY.md"), THIRD_PARTY);
+    mkdirSync(join(dir, "out"));
+    for (const name of ["vite", "@scope/pkg", "vite/node_modules/nested", "@esbuild/darwin-arm64"])
+      installModule(name, {});
+  });
+  const installModule = (name, manifest) => {
+    mkdirSync(join(dir, "node_modules", name), { recursive: true });
+    writeFileSync(
+      join(dir, "node_modules", name, "package.json"),
+      JSON.stringify({ name, ...manifest }),
+    );
+  };
+  const withLock = (mutate) => {
+    const lock = JSON.parse(LOCK);
+    mutate(lock.packages);
+    writeFileSync(join(dir, "package-lock.json"), JSON.stringify(lock));
+  };
+  const failure = (fn) => {
+    try {
+      fn();
+    } catch (error) {
+      return error;
+    }
+    assert.fail("失敗するはずの実行が成功した");
+  };
+  after(() => rmSync(dir, { recursive: true, force: true }));
+
+  void test("規定のパスに出力し、起点 JSON のサイズと SHA-256 が実ファイルと一致する", () => {
+    const manifest = JSON.parse(run());
+    assert.deepEqual(JSON.parse(read("node/node-demo.json").toString()), manifest);
+    for (const entry of [manifest.os, manifest.nm, manifest.kernel]) {
+      const bytes = read(entry.path);
+      assert.equal(entry.size, bytes.byteLength);
+      assert.equal(entry.sha256, sha(bytes));
+    }
+    assert.equal(manifest.os.path, `os/node/${manifest.osId}/pruned.erofs`);
+    assert.equal(manifest.nm.path, `nm/node-demo/${manifest.nmId}/nm-pb.erofs`);
+    assert.equal(manifest.kernel.path, "kernel/0.3.0-test/unkernel-smp.wasm");
+    assert.equal(manifest.kernel.contentEncoding, "br");
+    const wasm = brotliDecompressSync(read(manifest.kernel.path));
+    assert.equal(sha(wasm), manifest.kernel.rawSha256);
+    assert.equal(wasm.byteLength, manifest.kernel.rawSize);
+    assert.match(manifest.osId, /^node-24\.13\.0-r0-[0-9a-f]{8}$/);
+    for (const key of ["os", "nm", "kernel"]) {
+      assert.ok(read(manifest.notice[key]).length > 0);
+      assert.ok(JSON.parse(read(manifest.sbom[key]).toString()).components.length > 0);
+    }
+    assert.match(read(manifest.notice.os).toString(), /busybox/);
+    assert.match(read(manifest.notice.nm).toString(), /@scope\/pkg/);
+    assert.match(read(manifest.notice.kernel).toString(), /Linux \| 7\.3 \| GPL-2\.0-only/);
+  });
+
+  void test("同じ入力で 2 回流すと同じ ID と同じ出力になる", () => {
+    const first = run();
+    const second = run();
+    assert.equal(first, second);
+  });
+
+  void test("必須の依存が lock に無いときは失敗する", () => {
+    assert.throws(() => run(["--require-nm", "react"]), /必須の部品がない: react/);
+  });
+
+  void test("ライセンスが欠けた lock では失敗する", () => {
+    const broken = JSON.parse(LOCK);
+    delete broken.packages["node_modules/vite"].license;
+    writeFileSync(join(dir, "package-lock.json"), JSON.stringify(broken));
+    assert.throws(() => run(), /npm:vite: ライセンスが空/);
+    writeFileSync(join(dir, "package-lock.json"), LOCK);
+  });
+
+  void test("同じ版のカーネルで内容が違うとき、上書きせず終了コード 1 で失敗する", () => {
+    run([], "out-immutable");
+    const kernelPath = "out-immutable/images/kernel/0.3.0-test/unkernel-smp.wasm";
+    const before = readFileSync(join(dir, kernelPath));
+    writeFileSync(join(dir, "k.wasm"), Buffer.from("\0asm-other-kernel".repeat(500)));
+    try {
+      const error = failure(() => run([], "out-immutable"));
+      assert.equal(error.status, 1);
+      assert.match(error.stderr, /不変パスに別の内容のファイルがある/);
+      assert.deepEqual(readFileSync(join(dir, kernelPath)), before);
+      writeFileSync(join(dir, "k.wasm"), Buffer.from("\0asm-kernel".repeat(500)));
+      assert.doesNotThrow(() => run([], "out-immutable"));
+    } finally {
+      writeFileSync(join(dir, "k.wasm"), Buffer.from("\0asm-kernel".repeat(500)));
+    }
+  });
+
+  void test("--node-modules が無いとき、終了コード 1 で失敗する", () => {
+    const argv = [
+      "--out",
+      join(dir, "out-nonm"),
+      "--material-id",
+      "m",
+      "--unkernel-version",
+      "1",
+      "--pruned",
+      join(dir, "pruned.erofs"),
+      "--nm-pb",
+      join(dir, "nm-pb.erofs"),
+      "--kernel-wasm",
+      join(dir, "k.wasm"),
+      "--package-lock",
+      join(dir, "package-lock.json"),
+      "--apk-installed",
+      join(dir, "apk-installed"),
+      "--third-party",
+      join(dir, "THIRD-PARTY.md"),
+      "--alpine-release",
+      "3.24",
+    ];
+    const error = failure(() =>
+      execFileSync(
+        process.execPath,
+        [join(import.meta.dirname, "build-unkernel-images.mts"), ...argv],
+        {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        },
+      ),
+    );
+    assert.equal(error.status, 1);
+    assert.match(error.stderr, /必須の引数がない: --node-modules/);
+  });
+
+  void test("--node-modules を渡すと、入っていない依存を除き、lock にないライセンスを package.json から補う", () => {
+    withLock((packages) => {
+      packages["node_modules/ghost"] = { version: "1.0.0" };
+      packages["node_modules/nolic"] = { version: "1.0.0" };
+    });
+    try {
+      installModule("nolic", { license: "BSD-2-Clause" });
+      const manifest = JSON.parse(run([], "out-nm"));
+      const notice = readFileSync(join(dir, "out-nm/images", manifest.notice.nm)).toString();
+      assert.doesNotMatch(notice, /ghost/);
+      assert.match(notice, /\| nolic \| 1\.0\.0 \| BSD-2-Clause \|/);
+    } finally {
+      writeFileSync(join(dir, "package-lock.json"), LOCK);
+    }
+  });
+
+  void test("package.json にもライセンスが無い依存は失敗する", () => {
+    withLock((packages) => {
+      packages["node_modules/nolic2"] = { version: "1.0.0" };
+    });
+    try {
+      installModule("nolic2", {});
+      assert.throws(() => run([], "out-nm2"), /npm:nolic2: ライセンスが空/);
+    } finally {
+      writeFileSync(join(dir, "package-lock.json"), LOCK);
+    }
+  });
+
+  void test("GPL-2.0-only の部品がカーネルに無いとき失敗する", () => {
+    writeFileSync(join(dir, "THIRD-PARTY.md"), THIRD_PARTY.replaceAll("GPL-2.0", "MIT"));
+    try {
+      assert.throws(() => run([], "out-nogpl"), /GPL-2\.0-only が 1 件もない/);
+    } finally {
+      writeFileSync(join(dir, "THIRD-PARTY.md"), THIRD_PARTY);
+    }
+  });
+
+  void test("apk のデータベースが空のときと、版の無いカーネルの項目は失敗する", () => {
+    writeFileSync(join(dir, "apk-installed"), "");
+    try {
+      assert.throws(() => run([], "out-emptyapk"), /apk のデータベースにパッケージがない/);
+    } finally {
+      writeFileSync(join(dir, "apk-installed"), APK);
+    }
+    writeFileSync(
+      join(dir, "THIRD-PARTY.md"),
+      THIRD_PARTY.replace("- **Linux** 7.3,", "- **Linux**,"),
+    );
+    try {
+      assert.throws(() => run([], "out-nover"), /kernel:Linux: 版が空/);
+    } finally {
+      writeFileSync(join(dir, "THIRD-PARTY.md"), THIRD_PARTY);
+    }
+  });
+
+  void test("別名と入れ子の重複がある lock でも、bom-ref が一意で NOTICE.md に重複行が出ない", () => {
+    withLock((packages) => {
+      packages["node_modules/alias"] = { name: "real-pkg", version: "3.0.0", license: "MIT" };
+      packages["node_modules/vite/node_modules/dup"] = { version: "1.0.0", license: "MIT" };
+      packages["node_modules/dup"] = { version: "1.0.0", license: "MIT" };
+    });
+    try {
+      installModule("alias", {});
+      installModule("dup", {});
+      installModule("vite/node_modules/dup", {});
+      const manifest = JSON.parse(run([], "out-dup"));
+      const sbom = JSON.parse(
+        readFileSync(join(dir, "out-dup/images", manifest.sbom.nm)).toString(),
+      );
+      const refs = sbom.components.map((c) => c["bom-ref"]);
+      assert.equal(new Set(refs).size, refs.length);
+      assert.ok(refs.includes("pkg:npm/real-pkg@3.0.0"));
+      const notice = readFileSync(join(dir, "out-dup/images", manifest.notice.nm)).toString();
+      assert.equal(
+        notice.split("\n").filter((line) => line.startsWith("| dup | 1.0.0 |")).length,
+        1,
+      );
+    } finally {
+      writeFileSync(join(dir, "package-lock.json"), LOCK);
+    }
+  });
+});

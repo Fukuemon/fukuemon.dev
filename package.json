@@ -95,7 +95,8 @@
         "entry": [
           "scripts/check-contrast.mts",
           "scripts/build-docs-site.mts",
-          "scripts/check-docs-site-protection.mts"
+          "scripts/check-docs-site-protection.mts",
+          "scripts/build-unkernel-images.mts"
         ]
       },
       "apps/web": {
