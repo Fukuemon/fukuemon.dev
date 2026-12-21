@@ -2,7 +2,6 @@ import {
   type PlaygroundProject,
   type PlaygroundTool,
   isEmbedId,
-  isSafeFilePath,
   playgroundProjectSchema,
 } from "@fukuemon/playground-project";
 
@@ -10,7 +9,6 @@ import { SITE_ORIGIN } from "../../shared/lib/site-origin";
 import { type Sample, findSample } from "../samples/samples";
 
 export type { PlaygroundTool };
-export { isSafeFilePath };
 
 /** 開いたプロジェクトと、記事のプロジェクトの埋め込みの ID か、`project` を付けずに開いたサンプルのどちらか。 */
 type OpenedProject<T extends PlaygroundTool> = {

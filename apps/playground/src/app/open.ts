@@ -7,7 +7,7 @@ import {
 import { type Sample, nodeHttpSample, postgresqlSample } from "../data/samples/samples";
 import { createWorkspace } from "../data/persistence/workspace";
 import { projectName } from "../domain/project/labels";
-import { SQL_PANE_QUERY } from "../features/node-workspace/messages";
+import { SQL_PANE_QUERY } from "../features/node-workspace/messages.logic";
 import {
   type Panes,
   type RuntimeSelection,
@@ -15,14 +15,17 @@ import {
   parseRuntimes,
   usesNode,
 } from "../domain/runtime/runtimes";
-import { type NodeSession, createNodeSessionOpener } from "../features/node-workspace/session";
-import { databaseStorageName } from "../features/node-workspace/session-database";
+import {
+  type NodeSession,
+  createNodeSessionOpener,
+} from "../features/node-workspace/session.adapter";
+import { databaseStorageName } from "../features/node-workspace/session-database.adapter";
 import {
   type SqlSession,
   createSessionOpener,
   createSqlSession,
-} from "../features/sql-workspace/session";
-import type { SqlRecord } from "../features/sql-workspace/sql-record";
+} from "../features/sql-workspace/session.adapter";
+import type { SqlRecord } from "../features/sql-workspace/sql-record.logic";
 import { createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
 /** 画面を開いた結果。node は Node の実行環境のペインを、sql は SQL のパネルだけを出す。 */

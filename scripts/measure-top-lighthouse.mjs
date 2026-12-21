@@ -134,7 +134,7 @@ const server = createServer((req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname);
     if (path === SEED_PATH) {
-      // limit: キーと値は、apps/web/src/features/garden-stage/visit.ts の takeFirstVisit が書くものを import せずに写している。直す条件: takeFirstVisit が書くキーか値を変えたとき
+      // limit: キーと値は、apps/web/src/features/garden-stage/visit.adapter.ts の takeFirstVisit が書くものを import せずに写している。直す条件: takeFirstVisit が書くキーか値を変えたとき
       // --visit first では、値を書かずにプロファイルを 1 回開く。訪問の種類の差を localStorage の値だけにする。
       const write = new URL(req.url ?? "/", "http://localhost").searchParams.get("write") === "1";
       res.writeHead(200, { "content-type": TYPES[".html"], "cache-control": "no-store" });

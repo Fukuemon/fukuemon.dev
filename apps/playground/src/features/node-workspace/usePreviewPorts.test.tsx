@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { nodeDefaultProject } from "../../data/project/defaults";
 import { createStore, type WritableStore } from "../../shared/store/store";
-import { RuntimeContext, SelectionContext } from "./context";
-import type { LogTerminal } from "./log-terminal";
-import { initialSelection, selectionReducer } from "./selection";
-import type { RuntimeResult, Startup } from "./session-state";
+import { RuntimeContext, SelectionContext } from "./useRuntimeContext";
+import type { LogTerminal } from "./log-terminal.adapter";
+import { initialSelection, selectionReducer } from "./selection.logic";
+import type { RuntimeResult, Startup } from "./session-state.logic";
 import { usePreviewPorts } from "./usePreviewPorts";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

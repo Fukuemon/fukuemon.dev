@@ -25,7 +25,7 @@ verified_commit: 3179802f
 - `layouts/`: このページの外枠が何か。セクションが増えたときだけ増える。
 - `features/`: このセクションが何をする所か。セクションが増えたときだけ増える。
 - `shared/`: 2 つ以上の機能かレイアウトが使い、業務の知識を持たない部品と処理は何か。1 つの feature でしか使わなくなったら、その feature へ移す。ビルド後に出力を加工する Astro の integration（`fonts/subset-fonts.ts`）と rehype のプラグインも置く。
-- `data/`: 書いている人の情報と、記事とシリーズがどこから来るか。`astro:content` に触れるのは、`data/` と `content.config.ts` だけにする。
+- `data/`: 記事とシリーズがどこから来るか。`astro:content` に触れるのは、`data/` と `content.config.ts` だけにする。
 - `domain/`: 記事の一覧、ページ、つながりをどう計算するか。I/O を持たない。
 - `content/`: 記事とシリーズの原稿がどこにあるか。原稿の書き方は [記事と .astro の規約](../conventions/articles.md#記事の本文) にある。
 - `styles/`: サイト全体に掛かるスタイリングが何か。

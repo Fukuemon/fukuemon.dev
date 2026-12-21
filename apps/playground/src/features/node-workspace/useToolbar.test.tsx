@@ -4,8 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStore } from "../../shared/store/store";
-import type { NodeSession } from "./session";
-import type { Startup } from "./session-state";
+import type { NodeSession } from "./session.adapter";
+import type { Startup } from "./session-state.logic";
 import { canRun, useToolbar } from "./useToolbar";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

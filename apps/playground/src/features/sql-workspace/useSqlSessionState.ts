@@ -1,5 +1,5 @@
 import { useStore } from "../../shared/store/useStore";
-import type { SqlSession } from "./session";
+import type { SqlSession } from "./session.adapter";
 
 /** SQL だけの画面が出す、SqlSession の store の今の値。どれかの値が変わると描き直す。 */
 export function useSqlSessionState(session: SqlSession) {

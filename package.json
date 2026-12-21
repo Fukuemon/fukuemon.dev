@@ -12,7 +12,8 @@
     "test:e2e": "pnpm --filter @fukuemon/web e2e && pnpm --filter @fukuemon/ui e2e",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "typecheck": "pnpm -r --sequential run typecheck",
+    "typecheck": "pnpm run typecheck:scripts && pnpm -r --sequential run typecheck",
+    "typecheck:scripts": "tsc --noEmit -p scripts/tsconfig.json",
     "test": "pnpm -r --sequential run test:cov",
     "test:ui": "pnpm --filter @fukuemon/ui test",
     "knip": "knip",
@@ -57,6 +58,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
+    "@types/node": "^26.6.5",
     "eslint-plugin-better-tailwindcss": "4.11.0",
     "knip": "^6.32.2",
     "lefthook": "^2.2.1",

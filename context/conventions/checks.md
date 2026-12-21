@@ -9,6 +9,7 @@ governs:
   - oxlint.config.ts
   - .oxfmtrc.jsonc
   - packages/config/
+  - scripts/tsconfig.json
 verified_commit: b0c043c8
 ---
 
@@ -46,6 +47,7 @@ verified_commit: b0c043c8
 - CSS Modules の原則は `pnpm run check:css-modules`（`scripts/check-css-modules.mts`）が stylelint で検査する。
   - 対象は `packages/ui/src`、`apps/web/src`、`apps/playground/src` の `*.module.css` である。
   - 対象が 0 件のときは終了コード 2 で止まる（`allowEmptyInput` は `false`）。検査が何も見ないまま通るのを防ぐためである。
+- ルートの `scripts/*.mts` は、`pnpm run typecheck:scripts`（`scripts/tsconfig.json`）が型を検査する。`pnpm run typecheck` が最初に実行し、`pnpm run check` と CI の `Check` に含まれる。
 - トークンの生成物は `pnpm run check:tokens` が、手書き CSS の `tokens.gen.css` とコードのテーマに加えて、JSON から生成した `app.gen.css` の再生成差分も見る。
 - 画面仕様書（`docs/screens/`）は `pnpm run check:screens` と `pnpm run check:screens:snapshots` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリ不在を失敗にする。

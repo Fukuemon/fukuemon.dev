@@ -54,14 +54,14 @@ apps/web/src/
     ink-gate/            水墨の門と署名の SVG、背景の薄墨の絵の生成
     garden-scene/        three で庭を描く場面のバンドルと和紙の制御
     garden-stage/        トップの head で季節、時間帯、庭とイントロの表示を決める処理
-    profile/             プロフィールの HTML
+    profile/             プロフィールの HTML と、書いている人の情報
     site-settings/       トップの表示の設定の面と歯車のボタン
-  data/                  書いている人の情報、記事とシリーズの取得
+  data/                  記事とシリーズの取得
   domain/                記事の一覧とつながりの計算、庭の座標、イントロの時刻、季節と時間帯の判定
   shared/                2 つ以上の機能かレイアウトが使う、業務の知識を持たない部品と処理
 ```
 
-- `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示設定の読み書きと全ページ `head` のスクリプトのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットも、同じ基準で置く。
+- `shared/` には、サイトのヘッダー、背景の薄墨の絵、署名、表示設定の読み書きと全ページ `head` のスクリプトのうち、2 つ以上の機能かレイアウトが使うものを置く。rehype のプラグインとフォントのサブセットは、`astro.config.ts` が使うので、`shared/` に置く。
 - プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うため、`shared/` に置く。
 - 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能から使う。`domain/` からも使ってよい。
 - `pages/` と `layouts/` には業務の処理を置かず、データの取得には `data/` を、計算には `domain/` と機能をそれぞれ呼び出す。
@@ -81,7 +81,7 @@ rehype のプラグインのうち、次の 2 つは Expressive Code より前�
 
 ビルドは、記事に埋め込む実行環境のプロジェクトの JSON を `/playground-projects/<contentId>/<埋め込みの名前>.json` に出力する。  
 コードの実行環境を埋め込むページの URL を出力の HTML から集め、cross-origin isolation のヘッダを返す規則を、出力の `_headers` に足す。  
-規則を作る関数は `src/features/playground-catalog/isolation-headers.ts` にある。
+規則を作る関数は `src/features/playground-catalog/isolation-headers.adapter.ts` にある。
 
 ### サイトのヘッダー
 

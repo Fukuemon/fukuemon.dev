@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useStore } from "../../shared/store/useStore";
-import type { NodeSession } from "./session";
-import type { Startup } from "./session-state";
+import type { NodeSession } from "./session.adapter";
+import type { Startup } from "./session-state.logic";
 
 /** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (apps/playground/adr/node-runtime-boot.md)。 */
 export const canRun = (startup: Startup) =>

@@ -3,14 +3,14 @@
 ## 決定
 
 - 記事とシリーズの schema、`ContentRef` 型、シリーズ検証、相互参照グラフの構築は、`zod` だけに依存する純粋な関数として `@fukuemon/content-model` に置く。
-- `astro:content` から取得したエントリの変換は `apps/web/src/lib/content/` に閉じ、`@fukuemon/content-model` にはプレーンなデータだけを渡す。
+- `astro:content` から取得したエントリの変換は `apps/web/src/data/` に閉じ、`@fukuemon/content-model` にはプレーンなデータだけを渡す。
 - `apps/web` の `pages/`、`layouts/`、`features/`、`components/` から `astro:content` を直接 import する記述は Oxlint で禁止する。
 
 ## 理由（Why）
 
 - Astro を起動せずに Vitest で単体テストを実行でき、関係グラフの分岐テストなどを高速に回せる。
 - データソースを Markdown から別形式へ移しても `content.config.ts` の loader だけを差し替えて使い続けられる。
-- Astro のメジャーアップデートや描画レイヤの切り替え時に、変更範囲を `apps/web/src/lib/content/` に限定できる。
+- Astro のメジャーアップデートや描画レイヤの切り替え時に、変更範囲を `apps/web/src/data/` に限定できる。
 
 ## 捨てた案とトレードオフ
 

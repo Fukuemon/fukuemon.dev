@@ -40,7 +40,7 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 - 記事の Markdown の描画と、Mermaid の図の SVG への変換。`apps/web` が持つ。
 - 縦組み。
 - トップの立体の庭の場面の色。
-  - 時間帯ごとに 20 個を超える色を使い、場面のほかでは使わないので、トークンにしない。値は `apps/web/src/features/garden-scene/scene-colors.ts` だけに書く。
+  - 時間帯ごとに 20 個を超える色を使い、場面のほかでは使わないので、トークンにしない。値は `apps/web/src/features/garden-scene/scene-colors.logic.ts` だけに書く。
   - 例外は、場面の上端と下端に敷く霞、霞の上の字、庭の中のボタンの枠の色である。ヘッダーと庭の中のボタンを霞の上に置くので、`garden-` で始まる 6 つのトークンにし、コントラストのチェックで確認する。
 
 ## Structure and Flow

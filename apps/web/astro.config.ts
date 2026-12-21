@@ -6,8 +6,8 @@ import expressiveCode, { ExpressiveCodeTheme, pluginFramesTexts } from "astro-ex
 import { toVsCodeTheme } from "@fukuemon/ui/code-theme";
 import { rehypeJaLinebreak } from "./src/shared/rehype/rehype-ja-linebreak";
 import { rehypeMermaid } from "./src/shared/rehype/rehype-mermaid";
-import { playgroundIsolationHeaders } from "./src/features/playground-catalog/isolation-headers";
-import { rehypePlayground } from "./src/features/playground-catalog/rehype-playground";
+import { playgroundIsolationHeaders } from "./src/features/playground-catalog/isolation-headers.adapter";
+import { rehypePlayground } from "./src/features/playground-catalog/rehype-playground.adapter";
 import { rehypeScrollBox } from "./src/shared/rehype/rehype-scroll-box";
 import { headersOrigins, siteOriginCss } from "./src/shared/build-origins";
 import { resolveOrigins } from "./src/shared/origins";
@@ -18,7 +18,7 @@ pluginFramesTexts.overrideTexts(undefined, {
   copyButtonCopied: "コピーしました",
 });
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
-import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment";
+import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
 
 const origins = resolveOrigins(process.env);
 

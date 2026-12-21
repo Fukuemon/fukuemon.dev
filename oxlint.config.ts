@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { defineConfig, type OxlintOverride } from "oxlint";
+import { DEFAULT_ROLES } from "./lint/fvsa-rule.mjs";
 
 const FEATURES_DIR = "apps/web/src/features";
 const ISLAND_EXT = ["tsx", "jsx"];
@@ -119,13 +120,25 @@ const noAppCodeFromE2e: Restriction[] = [
 
 const FVSA_ROOTS = ["apps/web/src", "apps/playground/src"];
 const FVSA_ALIASES = { "~/": "apps/web/src/" };
+const FVSA_ROLES = [
+  ...DEFAULT_ROLES.map((role) =>
+    role.name === "logic" ? { ...role, forbidRoles: [...role.forbidRoles, "adapter"] } : role,
+  ),
+  {
+    name: "adapter",
+    pattern: "*.adapter.ts",
+    forbidRoles: ["view", "container", "hook"],
+    forbidLayers: [],
+    forbidPackages: ["react", "react-dom"],
+  },
+  { name: "astro", pattern: "*.astro", forbidRoles: [], forbidLayers: [], forbidPackages: [] },
+];
 
 function fvsaRules(compositionRoot: string[]): OxlintOverride["rules"] {
   const options = { roots: FVSA_ROOTS, aliases: FVSA_ALIASES, compositionRoot };
   return {
     "fvsa/layer-dependencies": ["error", options],
-    // limit: 組み直し中は既定の役割ファイル名を求めない。直す条件: #486 で 2 アプリの組み直し完了後に true へ切り替える
-    "fvsa/role-files": ["error", { ...options, requireRoles: false }],
+    "fvsa/role-files": ["error", { ...options, roles: FVSA_ROLES, requireRoles: true }],
   };
 }
 

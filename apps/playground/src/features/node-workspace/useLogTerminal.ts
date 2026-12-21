@@ -3,7 +3,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import type { LogTerminal } from "./log-terminal";
+import type { LogTerminal } from "./log-terminal.adapter";
 import {
   bufferText,
   hasModifiers,
@@ -13,8 +13,10 @@ import {
   pasteFromClipboard,
   pasteSequence,
   withModifiers,
-} from "./terminal-keys";
-import { toXtermTheme } from "./terminal-theme";
+} from "./terminal-keys.logic";
+import { toXtermTheme } from "./terminal-theme.logic";
+
+const isMac = /Mac/.test(globalThis.navigator?.platform ?? "");
 
 /** ペインの面の色。xterm.js は CSS の変数を読まないので、計算した値を色の値で渡す。テーマの切り替えでは、CSS の側が先に替わっている。 */
 const paneBackground = (element: Element) =>
@@ -105,7 +107,7 @@ export function useLogTerminal({
     let tabMovesFocus = false;
     terminal.attachCustomKeyEventHandler((event) => {
       if (event.type !== "keydown") return true;
-      if (isTabFocusToggle(event)) {
+      if (isTabFocusToggle(event, isMac)) {
         tabMovesFocus = !tabMovesFocus;
         event.preventDefault();
         return false;

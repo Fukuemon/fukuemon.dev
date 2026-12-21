@@ -32,9 +32,9 @@ const heading = (page: Page) => page.getByTestId("top-garden-title");
 const skipButton = (page: Page) => page.getByTestId("top-garden-skip");
 const stage = (page: Page) => page.getByTestId("top-garden-stage");
 /** 場面のバンドル */
-const BUNDLE = "**/_astro/garden-entry-*.js";
+const BUNDLE = "**/_astro/garden-entry.adapter-*.js";
 /** 墨の絵と署名のファイル */
-const INK = "**/_astro/ink-gate-entry-*.js";
+const INK = "**/_astro/ink-gate-entry.adapter-*.js";
 
 interface ClassLog {
   __classes: string[];

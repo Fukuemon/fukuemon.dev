@@ -52,7 +52,7 @@ flowchart TD
     subgraph web ["apps/web"]
         config["content.config.ts<br/>collection と loader の結線"]
         loader["記事の loader"]
-        lib["lib/content<br/>ページが使う読み出しの関数"]
+        lib["data<br/>ページが使う読み出しの関数"]
         pages["ページ"]
     end
     ac["astro:content"]

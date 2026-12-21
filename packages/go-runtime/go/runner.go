@@ -45,7 +45,7 @@ func newInterpreter(in Input, stdout, stderr io.Writer) (*interp.Interpreter, er
 	if err := i.Use(stdlib.Symbols); err != nil {
 		return nil, err
 	}
-	// fmt/fmt を含まない Use では、Yaegi は os.Exit を制限した版に戻さない
+	// constraint: fmt/fmt を含まない Use では、Yaegi は os.Exit を制限した版に戻さない
 	if err := i.Use(interp.Exports{"os/os": {"Exit": reflect.ValueOf(requestExit)}}); err != nil {
 		return nil, err
 	}

@@ -130,8 +130,8 @@ flowchart TB
 - `@fukuemon/figures` を import するのは、`apps/playground` では `figures/` だけである。`documents/` は、import しない。
 - `documents/` と `figures/` は、`project/` と、実行環境の package を import しない。`Store` の型は、`documents/` が、`@fukuemon/sql-runtime` の `Store` と同じ形で定義する。形を変えるときは、両方を直す。
 - `documents/` のコンポーネントは、画面に出す語（「図」か「スライド」）と、新しく作るものの名前の付け方を、props で受ける。
-- `@excalidraw/excalidraw` を import するのは、`src/excalidraw/` だけである。
-- `src/drawio/` と `src/excalidraw/` は、ツールのページのディレクトリである。ツールのページの間の import の規則は、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
+- `@excalidraw/excalidraw` を import するのは、`features/excalidraw/` だけである。
+- `features/drawio/` と `features/excalidraw/` は、ツールのページのディレクトリである。ツールのページの間の import の規則は、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
 
 ### ページの構成
 
@@ -348,7 +348,7 @@ apps/web/src/content/figures/
 - 画像のパスは、記事のファイルからの相対パスで書く。ビルドは、記事のファイルの場所からパスを解決し、解決した先が `content/figures/` の直下のファイルのときに、記事の図として扱う。
 
 `apps/web` のビルドは、記事の図を指す画像を、次のとおり置き換える。  
-置き換える処理は、Markdown を HTML にする処理のプラグインとして、`apps/web/src/lib/` に置く。
+置き換える処理は、Markdown を HTML にする処理のプラグインとして、`apps/web/src/features/articles/` に置く。
 
 - 画像を、`<figure>` に置き換える。中に、インラインの SVG、キャプション、「キャンバスで開く」のリンクを、この順に置く。
 - 代替テキストは、SVG の読み上げの名前にする。画像の記法のタイトルは、キャプションにする。タイトルが無いときは、キャプションを出さない。
@@ -421,10 +421,10 @@ sequenceDiagram
 ### 置くファイル
 
 - `apps/playground/drawio/`、`apps/playground/excalidraw/`: ツールのエントリーポイント。
-- `apps/playground/src/drawio/`、`src/excalidraw/`、`src/documents/`、`src/figures/`: キャンバスのコード。
+- `apps/playground/src/features/drawio/`、`src/features/excalidraw/`、`src/shared/documents/`、`src/shared/figures/`: キャンバスのコード。
 - `packages/figures/`: 図の名前の規則と、ファイルの名前と URL のパスの形。
 - `apps/web/src/content/figures/<名前>.drawio.svg`、`<名前>.excalidraw.svg`: 運営者が置く、記事の図。
-- `apps/web/src/lib/`: 記事の図を指す画像を置き換えるプラグインと、図を `/figures/` に出力する処理。
+- `apps/web/src/features/articles/`: 記事の図を指す画像を置き換えるプラグインと、図を `/figures/` に出力する処理。
 - `apps/web/public/_headers`: `/figures/*` に返す `Access-Control-Allow-Origin`。
 
 ### 読む値
@@ -437,7 +437,7 @@ sequenceDiagram
 ### 動くチェック
 
 - ツールのページのディレクトリの間の import を止めるチェックは、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
-- Oxlint の `no-restricted-imports`: `apps/playground/src/excalidraw/` のほかからの、`@excalidraw/excalidraw` の import を止める。
-- Oxlint の `no-restricted-imports`: `apps/playground` の中の、`src/figures/` のほかからの、`@fukuemon/figures` の import を止める。
-- Oxlint の `no-restricted-imports`: `apps/playground/src/` の、`documents/` と `figures/` の間の import を止める。
+- Oxlint の `no-restricted-imports`: `apps/playground/src/features/excalidraw/` のほかからの、`@excalidraw/excalidraw` の import を止める。
+- Oxlint の `no-restricted-imports`: `apps/playground` の中の、`src/shared/figures/` のほかからの、`@fukuemon/figures` の import を止める。
+- Oxlint の `no-restricted-imports`: `apps/playground/src/shared/` の、`documents/` と `figures/` の間の import を止める。
 - `apps/web` のビルド: 図を指す画像の代替テキスト、ファイルの有無、ファイルの名前、拡張子と元データの一致を確認する。

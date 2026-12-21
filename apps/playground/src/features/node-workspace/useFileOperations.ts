@@ -2,8 +2,8 @@ import type { NodeRuntime } from "@fukuemon/node-runtime";
 import type { FileTreeResult } from "@fukuemon/ui";
 import { useState } from "react";
 
-import type { SelectionValue } from "./context";
-import { canMoveInto, childPath, nameErrorInRuntime, nameOf, renamedPath } from "./tree";
+import type { SelectionValue } from "./useRuntimeContext";
+import { canMoveInto, childPath, nameErrorInRuntime, nameOf, renamedPath } from "./tree.logic";
 
 type EntryKind = "file" | "directory";
 
