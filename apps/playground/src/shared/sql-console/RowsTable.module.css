@@ -1,0 +1,50 @@
+.root {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--app-text-font-mono);
+}
+
+.cell {
+  font-family: var(--app-text-font-mono);
+  white-space: pre;
+}
+
+.null {
+  color: var(--app-color-text-secondary);
+  font-style: italic;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.pageNumber {
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}

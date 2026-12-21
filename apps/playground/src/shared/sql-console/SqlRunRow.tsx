@@ -2,6 +2,7 @@ import { Button } from "@fukuemon/ui";
 import type { ReactNode, Ref } from "react";
 
 import { SQL_HINT } from "./sql-hint";
+import styles from "./SqlRunRow.module.css";
 
 type SqlRunRowProps = {
   running: boolean;
@@ -25,7 +26,7 @@ export function SqlRunRow({
   actions,
 }: SqlRunRowProps) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-3">
+    <div className={styles.root}>
       <Button
         data-testid="playground-code-sql-run"
         isLoading={running}
@@ -37,7 +38,7 @@ export function SqlRunRow({
         {runLabel}
       </Button>
       {/* 操作の説明は画面に常に出さず、入力欄のタブの帯の ? で開く。読み上げでは、入力欄の説明として常に伝える */}
-      <span className="sr-only" id={hintId}>
+      <span className={styles.srOnly} id={hintId}>
         {SQL_HINT}
       </span>
       {actions}

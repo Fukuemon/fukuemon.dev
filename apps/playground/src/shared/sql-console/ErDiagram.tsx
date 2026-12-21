@@ -3,6 +3,7 @@ import { Loading } from "@fukuemon/ui";
 import { useEffect, useState } from "react";
 
 import { useSchema } from "./tables";
+import styles from "./ErDiagram.module.css";
 
 type Drawing =
   | { kind: "drawing" }
@@ -57,7 +58,8 @@ export function ErDiagram({
   return (
     <section
       aria-label="ER 図"
-      className="flex size-full min-h-0 min-w-0 flex-col gap-2 overflow-auto bg-surface-pane p-3 text-body-compact focus-visible:focus-ring-inset"
+      className={styles.root}
+      data-focus-ring="inset"
       data-testid="playground-code-er"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 縦と横に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
       tabIndex={0}
@@ -65,15 +67,15 @@ export function ErDiagram({
       {(state.kind === "loading" || (!empty && drawing?.kind === "drawing")) && (
         <Loading density="compact" label="ER 図を読み込んでいます" />
       )}
-      {state.kind === "failed" && <p className="text-text-secondary">ER 図を読めませんでした</p>}
-      {empty && <p className="text-text-secondary">テーブルがありません</p>}
+      {state.kind === "failed" && <p className={styles.muted}>ER 図を読めませんでした</p>}
+      {empty && <p className={styles.muted}>テーブルがありません</p>}
       {!empty && drawing?.kind === "failed" && (
-        <p className="text-text-secondary">ER 図を描けませんでした</p>
+        <p className={styles.muted}>ER 図を描けませんでした</p>
       )}
       {!empty && svg !== "" && (
         // constraint: Pele は名前と型を SVG の文字として escape して書き出すので、HTML として差し込んでも要素は増えない
         // constraint: SVG の文字は既定で前後と続く空白を詰めるので、名前の空白を残すよう pre にする
-        <div className="w-max [&_text]:whitespace-pre" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className={styles.drawing} dangerouslySetInnerHTML={{ __html: svg }} />
       )}
     </section>
   );

@@ -39,61 +39,61 @@ import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 const theme = EditorView.theme({
   "&": {
     height: "100%",
-    backgroundColor: "var(--color-surface-pane)",
-    color: "var(--color-code-text)",
-    fontSize: "var(--text-code-compact)",
+    backgroundColor: "var(--app-color-surface-pane)",
+    color: "var(--app-color-code-text)",
+    fontSize: "var(--app-text-code-compact-size)",
   },
   ".cm-scroller": {
-    fontFamily: "var(--font-mono)",
-    lineHeight: "var(--text-code-compact--line-height)",
+    fontFamily: "var(--app-text-font-mono)",
+    lineHeight: "var(--app-text-code-compact-line-height)",
   },
   ".cm-gutters": {
-    backgroundColor: "var(--color-surface-pane)",
-    color: "var(--color-code-comment)",
+    backgroundColor: "var(--app-color-surface-pane)",
+    color: "var(--app-color-code-comment)",
     border: "none",
   },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 8px 0 12px" },
   "&.cm-focused": { outline: "none" },
   // 選択があるときは、アクティブ行のハイライトを消す。ハイライトは選択の層より上に描かれ、選択の範囲を隠すため
-  ".cm-activeLine": { backgroundColor: "var(--color-surface-pane-subtle)" },
+  ".cm-activeLine": { backgroundColor: "var(--app-color-surface-pane-subtle)" },
   "&:has(.cm-selectionBackground) .cm-activeLine": { backgroundColor: "transparent" },
-  ".cm-activeLineGutter": { backgroundColor: "var(--color-surface-pane-subtle)" },
-  ".cm-specialChar": { color: "var(--color-danger)" },
-  ".cm-dropCursor": { borderLeftColor: "var(--color-code-text)" },
+  ".cm-activeLineGutter": { backgroundColor: "var(--app-color-surface-pane-subtle)" },
+  ".cm-specialChar": { color: "var(--app-color-danger)" },
+  ".cm-dropCursor": { borderLeftColor: "var(--app-color-code-text)" },
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
-    { backgroundColor: "var(--color-primary-surface)" },
+    { backgroundColor: "var(--app-color-primary-surface)" },
   ".cm-tooltip": {
-    backgroundColor: "var(--color-surface-raised)",
-    color: "var(--color-text)",
-    border: "1px solid var(--color-border-field)",
-    borderRadius: "var(--radius-control)",
-    boxShadow: "var(--shadow-raised)",
+    backgroundColor: "var(--app-color-surface-raised)",
+    color: "var(--app-color-text)",
+    border: "1px solid var(--app-color-border-field)",
+    borderRadius: "var(--app-radius-control)",
+    boxShadow: "var(--app-shadow-raised)",
   },
   // 補完と検索の base theme は、クラスを 1 つ多く重ねたセレクタで書かれている。同じ重ね方にして上書きする
   ".cm-tooltip.cm-tooltip-autocomplete > ul": {
-    fontFamily: "var(--font-mono)",
+    fontFamily: "var(--app-text-font-mono)",
     maxHeight: "264px",
   },
-  ".cm-searchMatch": { backgroundColor: "var(--color-info-surface)" },
-  ".cm-searchMatch-selected": { outline: "2px solid var(--color-primary)" },
+  ".cm-searchMatch": { backgroundColor: "var(--app-color-info-surface)" },
+  ".cm-searchMatch-selected": { outline: "2px solid var(--app-color-primary)" },
   // constraint: CodeMirror の既定の z-index（300）のままだと、ペインの包みの輪（z-10）と ? の説明（z-20）を覆う。行（.cm-scroller、z-index 0）よりは上に置く
   ".cm-panels": {
     zIndex: 1,
-    backgroundColor: "var(--color-surface)",
-    color: "var(--color-text)",
-    fontFamily: "var(--font-sans)",
+    backgroundColor: "var(--app-color-surface)",
+    color: "var(--app-color-text)",
+    fontFamily: "var(--app-text-font-sans)",
   },
-  ".cm-panels-top": { borderBottom: "1px solid var(--color-border)" },
-  ".cm-panel.cm-search": { padding: "8px", fontSize: "var(--text-body-dense)" },
+  ".cm-panels-top": { borderBottom: "1px solid var(--app-color-border)" },
+  ".cm-panel.cm-search": { padding: "8px", fontSize: "var(--app-text-body-dense-size)" },
   ".cm-panel.cm-search input, .cm-panel.cm-search button": { margin: 0 },
   ".cm-search-row": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" },
   ".cm-search-row + .cm-search-row": { marginTop: "8px" },
   ".cm-search-row .cm-textfield": { flex: "1 1 8rem", minWidth: 0 },
   // 押された状態は、面の色に下罫を重ね、色だけで伝えない
   ".cm-button[aria-pressed=true]": {
-    backgroundColor: "var(--color-primary-surface)",
-    color: "var(--color-text)",
-    boxShadow: "inset 0 -2px 0 var(--color-primary)",
+    backgroundColor: "var(--app-color-primary-surface)",
+    color: "var(--app-color-text)",
+    boxShadow: "inset 0 -2px 0 var(--app-color-primary)",
   },
   // 入力欄は、packages/ui の TextField の boxed と同じ、薄い面と下罫にする
   ".cm-textfield": {
@@ -101,11 +101,11 @@ const theme = EditorView.theme({
     margin: 0,
     padding: "0 8px",
     fontSize: "inherit",
-    fontFamily: "var(--font-mono)",
-    color: "var(--color-text)",
-    backgroundColor: "var(--color-surface-subtle)",
+    fontFamily: "var(--app-text-font-mono)",
+    color: "var(--app-color-text)",
+    backgroundColor: "var(--app-color-surface-subtle)",
     border: "none",
-    borderBottom: "1px solid var(--color-border-field)",
+    borderBottom: "1px solid var(--app-color-border-field)",
     borderRadius: 0,
   },
   ".cm-button": {
@@ -115,25 +115,28 @@ const theme = EditorView.theme({
     padding: "0 12px",
     fontSize: "inherit",
     fontFamily: "inherit",
-    color: "var(--color-primary)",
-    backgroundColor: "var(--color-surface)",
+    color: "var(--app-color-primary)",
+    backgroundColor: "var(--app-color-surface)",
     backgroundImage: "none",
-    border: "1px solid var(--color-border-field)",
-    borderRadius: "var(--radius-control)",
+    border: "1px solid var(--app-color-border-field)",
+    borderRadius: "var(--app-radius-control)",
   },
-  // 行へ移動のパネルは CodeMirror が組み、クラスを付けられない。検索パネルも同じクラスを使うので、focus-ring のユーティリティと同じ値を書く。packages/ui/src/tokens/theme.css の focus-ring を変えたら、ここも直す
+  // constraint: 行へ移動のパネルは CodeMirror が組み、クラスを付けられない。検索パネルも同じクラスを使うので、共有の輪と同じ値を書く。packages/ui/src/tokens/focus.css の輪を変えたら、ここも直す
   ".cm-textfield:focus-visible, .cm-button:focus-visible": {
-    outline: "2px solid var(--fd-color-focus)",
+    outline: "2px solid var(--app-color-focus)",
     outlineOffset: "2px",
   },
-  ".cm-button:active": { backgroundImage: "none", backgroundColor: "var(--color-surface-subtle)" },
+  ".cm-button:active": {
+    backgroundImage: "none",
+    backgroundColor: "var(--app-color-surface-subtle)",
+  },
   // CodeMirror の既定は、閉じるボタンを右上に重ね、枠と余白を消す。ほかのボタンと同じ形に戻す
   ".cm-panel.cm-search [name=close]": {
     position: "static",
     minWidth: "44px",
     padding: "0 12px",
-    color: "var(--color-text)",
-    border: "1px solid var(--color-border-field)",
+    color: "var(--app-color-text)",
+    border: "1px solid var(--app-color-border-field)",
   },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
     minHeight: "44px",
@@ -141,26 +144,26 @@ const theme = EditorView.theme({
     padding: "0 12px",
   },
   ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
-    backgroundColor: "var(--color-primary-surface)",
-    color: "var(--color-text)",
+    backgroundColor: "var(--app-color-primary-surface)",
+    color: "var(--app-color-text)",
   },
-  ".cm-cursor": { borderLeftColor: "var(--color-code-text)" },
+  ".cm-cursor": { borderLeftColor: "var(--app-color-code-text)" },
   ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
     backgroundColor: "transparent",
-    outline: "1px solid var(--color-border-field)",
+    outline: "1px solid var(--app-color-border-field)",
   },
 });
 
 const highlight = HighlightStyle.define([
-  { tag: tags.keyword, color: "var(--color-code-keyword)", fontWeight: "bold" },
-  { tag: [tags.string, tags.special(tags.string)], color: "var(--color-code-string)" },
-  { tag: [tags.number, tags.bool, tags.null], color: "var(--color-code-number)" },
-  { tag: tags.comment, color: "var(--color-code-comment)", fontStyle: "italic" },
-  { tag: [tags.typeName, tags.standard(tags.name)], color: "var(--color-code-type)" },
-  { tag: tags.function(tags.variableName), color: "var(--color-code-function)" },
+  { tag: tags.keyword, color: "var(--app-color-code-keyword)", fontWeight: "bold" },
+  { tag: [tags.string, tags.special(tags.string)], color: "var(--app-color-code-string)" },
+  { tag: [tags.number, tags.bool, tags.null], color: "var(--app-color-code-number)" },
+  { tag: tags.comment, color: "var(--app-color-code-comment)", fontStyle: "italic" },
+  { tag: [tags.typeName, tags.standard(tags.name)], color: "var(--app-color-code-type)" },
+  { tag: tags.function(tags.variableName), color: "var(--app-color-code-function)" },
 ]);
 
-const guide = "var(--color-border)";
+const guide = "var(--app-color-border)";
 
 // 置換と行への移動の読み上げ、行へ移動のパネルの文言
 const phrases = EditorState.phrases.of({
@@ -186,7 +189,7 @@ export type CodeEditorOptions = {
  * 行番号、アクティブ行のハイライト、インデントガイド、対応する括弧のハイライトを出し、折りたたみのガターは出さない。
  * Tab キーでインデントする。Esc の後 2 秒の間の Tab で、エディタの外へ移る（CodeMirror の tab focus mode）。
  * 検索と置換のパネルは、Ctrl か ⌘ と F で上端に出す。パネルは search-panel.ts が組む。
- * フォーカスの表示は持たない。呼ぶ側が、入力欄を囲む要素に `has-[.cm-focused]:focus-ring` を付けるか、ペインの包みの ::after に内側の輪を引く。輪をキーの操作で入ったときだけ引くときは、`useEditorFocusOrigin` を使う。
+ * フォーカスの表示は持たない。呼ぶ側が、入力欄を囲む要素に `data-focus-ring="editor"` を付けるか、ペインの包みに `data-focus-ring="editor-inset"` を付けて ::after に内側の輪を引く。輪をキーの操作で入ったときだけ引くときは、`useEditorFocusOrigin` を使う。
  */
 export function codeEditorExtensions({
   label,

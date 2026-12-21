@@ -14,6 +14,7 @@ import { RestartButton } from "./RestartButton.container";
 import type { BottomTab } from "./selection.logic";
 import type { NodeSession } from "./session.adapter";
 import { SqlPane, sqlFallback } from "./SqlPane.container";
+import styles from "./WidePanes.module.css";
 
 /** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、SQL、ER 図）を並べ、仕切りで幅と高さを変える。 */
 export function WidePanes({
@@ -26,7 +27,7 @@ export function WidePanes({
   initialBottom: BottomTab;
 }) {
   return (
-    <div className="min-h-0 flex-1">
+    <div className={styles.root}>
       <SplitPane
         defaultSize={220}
         label="ファイルのツリーの幅"

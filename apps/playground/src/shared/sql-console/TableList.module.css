@@ -1,0 +1,164 @@
+.root {
+  display: flex;
+  min-block-size: 0;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  overflow-y: auto;
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+  --app-scroll-fade-bg: var(--app-color-surface-pane);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.heading {
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-sans);
+  font-size: var(--app-text-label-compact-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-label-compact-line-height);
+}
+
+.muted {
+  color: var(--app-color-text-secondary);
+}
+
+.tables {
+  display: flex;
+  flex-direction: column;
+}
+
+.head {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+}
+
+.toggle {
+  display: flex;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.name {
+  min-block-size: 1.5rem;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--app-color-text);
+  font-weight: var(--app-text-heading-weight);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .toggle:hover {
+    color: var(--app-color-text);
+  }
+
+  .name:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (pointer: coarse) {
+  .toggle {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .name {
+    min-block-size: 2.75rem;
+  }
+}
+
+.count {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding-inline-start: var(--app-space-sm);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: max-content max-content 1fr;
+  column-gap: var(--app-space-xs-sm);
+  overflow-x: auto;
+  padding-block-end: var(--app-space-xs);
+
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 展開ボタンの幅（1.5rem）に列の左端をそろえる寸法で、段のトークンに無い */
+  padding-inline-start: 1.75rem;
+}
+
+@media (pointer: coarse) {
+  .columns {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 展開ボタンの幅（触る端末では 2.75rem）に列の左端をそろえる寸法で、段のトークンに無い */
+    padding-inline-start: 2.75rem;
+  }
+}
+
+.column {
+  display: grid;
+  min-block-size: 1.375rem;
+  grid-column: span 3;
+  grid-template-columns: subgrid;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.columnName {
+  color: var(--app-color-text);
+}
+
+.type {
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.marks {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-xs);
+}
+
+.notNull {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.key {
+  padding-inline: var(--app-space-xs);
+  color: var(--app-color-text);
+  font-size: var(--app-text-compact-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: 1rem;
+}
+
+.keyPk {
+  background-color: var(--app-color-primary-surface);
+}
+
+.keyFk {
+  background-color: var(--app-color-info-surface);
+}

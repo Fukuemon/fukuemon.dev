@@ -7,6 +7,7 @@ import { useSelection } from "./useRuntimeContext";
 import { useHttpRecords } from "./HttpPane.container";
 import { httpTabLabel } from "./messages.logic";
 import type { BottomTab } from "./selection.logic";
+import styles from "./BottomTabs.module.css";
 
 type Panes = {
   log: ReactNode;
@@ -74,7 +75,7 @@ function BottomTabsView({
   const selected = panes.some(({ id }) => id === chosen) ? chosen : "log";
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
-    <div className="flex min-h-0 flex-1 flex-col *:min-h-0 *:flex-1">
+    <div className={styles.content}>
       {panes.map(({ id, node }) => (
         <Activity key={id} mode={selected === id ? "visible" : "hidden"}>
           {node}
@@ -84,8 +85,7 @@ function BottomTabsView({
   );
   return (
     <div
-      // タブの帯は、画面仕様書の .fig のとおり、ペインの面の上の薄い面にする。上の罫は仕切り、下の罫はタブの並びが引く
-      className="relative flex size-full min-h-0 flex-col bg-surface-pane [&>div>div>[role=tablist]]:px-1"
+      className={styles.root}
       data-testid={
         variant === "switch" ? "playground-code-terminal-switch" : "playground-code-panel-tabs"
       }

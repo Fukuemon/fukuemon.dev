@@ -1,0 +1,15 @@
+.root {
+  display: flex;
+  block-size: 1.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--app-space-lg);
+  border-top: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface-pane-subtle);
+  padding-inline: var(--app-space-md);
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-sans);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}

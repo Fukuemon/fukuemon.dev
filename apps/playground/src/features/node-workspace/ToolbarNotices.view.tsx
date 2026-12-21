@@ -10,7 +10,7 @@ import type { ReloadNotice } from "./session-state.logic";
 
 /**
  * ページのヘッダの下に並べる知らせ。読み込み直し、npm install の失敗、初期ファイルの変更、作業ディレクトリを読めなかったこと、
- * 起動のコマンドの失敗、初期の状態に戻せなかったことを、この順に出す。知らせが無いときは、並びを className の empty:hidden で隠す。
+ * 起動のコマンドの失敗、初期の状態に戻せなかったことを、この順に出す。知らせが無いときは、並びを className の :empty で隠す。
  */
 export function ToolbarNotices({
   className,
@@ -21,7 +21,7 @@ export function ToolbarNotices({
   commandFailed,
   resetFailed,
 }: {
-  className: string;
+  className: string | undefined;
   reloadNotice: ReloadNotice | undefined;
   /** npm install の失敗を出すか。狭い配置でだけ、エディタの上にも出す。 */
   installFailed: boolean;

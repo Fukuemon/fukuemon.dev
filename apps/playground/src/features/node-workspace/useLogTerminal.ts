@@ -20,7 +20,7 @@ const isMac = /Mac/.test(globalThis.navigator?.platform ?? "");
 
 /** ペインの面の色。xterm.js は CSS の変数を読まないので、計算した値を色の値で渡す。テーマの切り替えでは、CSS の側が先に替わっている。 */
 const paneBackground = (element: Element) =>
-  getComputedStyle(element).getPropertyValue("--fd-color-surface-pane").trim() || undefined;
+  getComputedStyle(element).getPropertyValue("--app-color-surface-pane").trim() || undefined;
 
 /** 入力をログの端末に送る。端末に送る全ての入力は、ここを通して onInput にも渡す。onInput が失敗しても入力は送る。 */
 const send = (log: LogTerminal, onInput: ((data: string) => void) | undefined, data: string) => {

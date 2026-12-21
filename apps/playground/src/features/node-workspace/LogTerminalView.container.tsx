@@ -5,6 +5,7 @@ import { Button, TerminalKeyBar, type VsCodeTheme } from "@fukuemon/ui";
 import type { LogTerminal } from "./log-terminal.adapter";
 import { pasteFailedMessage, terminalTextHint } from "./messages.logic";
 import { useLogTerminal } from "./useLogTerminal";
+import styles from "./LogTerminalView.module.css";
 
 const canReadClipboard = () => typeof globalThis.navigator?.clipboard?.readText === "function";
 
@@ -36,11 +37,8 @@ export function LogTerminalView({
   } = useLogTerminal({ log, theme, onInput });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        className={text === undefined ? "min-h-0 flex-1 overflow-hidden p-2" : "hidden"}
-        ref={parentRef}
-      />
+    <div className={styles.root}>
+      <div className={text === undefined ? styles.terminal : styles.hidden} ref={parentRef} />
       {text === undefined ? (
         <TerminalKeyBar
           message={pasteFailed ? pasteFailedMessage : undefined}
@@ -63,16 +61,14 @@ export function LogTerminalView({
         <>
           <pre
             aria-label="端末の出力の文字"
-            className="min-h-0 flex-1 overflow-auto p-2 break-all whitespace-pre-wrap select-text"
+            className={styles.text}
             data-testid="playground-code-terminal-text"
             ref={textRef}
           >
             {text}
           </pre>
-          <div className="flex shrink-0 items-center gap-2 border-t border-border bg-surface-pane-subtle px-3 py-1">
-            <p className="min-w-0 flex-1 font-sans text-label-compact text-text-secondary">
-              {terminalTextHint}
-            </p>
+          <div className={styles.textBar}>
+            <p className={styles.hint}>{terminalTextHint}</p>
             <Button
               data-testid="playground-code-terminal-text-close"
               onClick={closeText}

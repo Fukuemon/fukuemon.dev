@@ -10,6 +10,7 @@ import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
 import { useDatabase, useRuntime, useSqlEditorHistory, useSqlQuery } from "./useRuntimeContext";
 import { SQL_STOPPED_HINT } from "../../shared/sql-console/sql-hint";
 import { SQL_TRANSACTION_HINT, bootFailureMessage } from "./messages.logic";
+import styles from "./SqlPane.module.css";
 
 /** 読み込みを待つ間の、SQL のペイン。 */
 export const sqlFallback = (
@@ -113,7 +114,7 @@ function SqlPaneConsole({
 
   if (tables === "switch") {
     return (
-      <div className="contents" ref={switchRef}>
+      <div className={styles.contents} ref={switchRef}>
         <SqlSwitch
           onSelect={setSwitched}
           er={<ErDiagram owner={database} read={read} version={runs + resets} />}
@@ -125,11 +126,9 @@ function SqlPaneConsole({
     );
   }
   return (
-    <div className="flex size-full min-h-0 min-w-0">
-      <div
-        className={`flex min-h-0 shrink-0 flex-col gap-2 border-r border-border p-2 ${isOpen ? "w-64" : ""}`}
-      >
-        <div className="self-start">
+    <div className={styles.toggleRoot}>
+      <div className={isOpen ? `${styles.side} ${styles.sideOpen}` : styles.side}>
+        <div className={styles.toggle}>
           <Button
             aria-expanded={isOpen}
             data-testid="playground-code-tables-toggle"
@@ -142,7 +141,7 @@ function SqlPaneConsole({
         </div>
         {isOpen && tableList}
       </div>
-      <div className="min-h-0 min-w-0 flex-1">{sqlConsole}</div>
+      <div className={styles.main}>{sqlConsole}</div>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { PortFrame } from "./PortFrame.container";
 import { formatPreviewUrl, toAssignedUrl } from "./preview-url.logic";
 import { StartupMessage } from "./StartupMessage.view";
 import { usePreviewPorts } from "./usePreviewPorts";
+import styles from "./PreviewPane.module.css";
 
 /**
  * プレビューのペイン。選んだポートのページを iframe で出し、欄に `localhost:<ポート><パス>` の形で URL を出す。
@@ -51,7 +52,7 @@ export function PreviewPane() {
     >
       {waiting && <StartupMessage startup={startup} />}
       {activeTimedOut && (
-        <div className="p-4">
+        <div className={styles.timeout}>
           <Notice isAlert title="プレビューを開けません" tone="danger">
             {PREVIEW_TIMEOUT_MESSAGE}
           </Notice>

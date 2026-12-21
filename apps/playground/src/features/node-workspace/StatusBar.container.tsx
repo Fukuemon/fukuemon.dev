@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { useSelection } from "./useRuntimeContext";
 import { type EditorStatusStore, useEditorStatus } from "./useEditorStatus";
 import { languageNameOf } from "./language.logic";
+import styles from "./StatusBar.module.css";
 
 const noStatus: Pick<EditorStatusStore, "subscribe" | "getSnapshot"> = {
   subscribe: () => () => undefined,
@@ -20,10 +21,7 @@ export function StatusBar() {
   const path = status?.path ?? selection.activeFile;
   if (path === undefined) return null;
   return (
-    <div
-      className="flex h-6 shrink-0 items-center justify-end gap-4 border-t border-border bg-surface-pane-subtle px-3 font-sans text-compact text-text-secondary"
-      data-testid="playground-code-status-bar"
-    >
+    <div className={styles.root} data-testid="playground-code-status-bar">
       {status && (
         <>
           <span>

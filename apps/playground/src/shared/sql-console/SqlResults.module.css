@@ -1,0 +1,13 @@
+.root {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.dense {
+  min-block-size: 0;
+  flex: 1;
+  overflow-y: auto;
+  --app-scroll-fade-bg: var(--app-color-surface-pane);
+}

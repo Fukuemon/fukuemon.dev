@@ -3,6 +3,7 @@ import type { SqlResult } from "@fukuemon/sql-runtime";
 import { useState } from "react";
 
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, type PageSize, tablePage } from "./result";
+import styles from "./RowsTable.module.css";
 
 /** 行の結果を、左に行の番号の列を置いた格子の表にし、1 ページの行の数とページ送りを添える。 */
 export function RowsTable({ result }: { result: SqlResult }) {
@@ -11,7 +12,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
   const range = tablePage(result, pageSize, page);
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className={styles.root}>
       {result.truncated && (
         <Notice density="compact" title="結果の行を切りました" tone="warning">
           全体の {result.totalRows.toLocaleString()} 行のうち、先頭の{" "}
@@ -28,7 +29,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           <Table.Row>
             <Table.HeaderCell align="end">
               <span aria-hidden="true">#</span>
-              <span className="sr-only">行の番号</span>
+              <span className={styles.srOnly}>行の番号</span>
             </Table.HeaderCell>
             {range.columns.map((column) => (
               <Table.HeaderCell align={column.numeric ? "end" : "start"} key={column.key}>
@@ -41,17 +42,11 @@ export function RowsTable({ result }: { result: SqlResult }) {
           {range.rows.map((row) => (
             <Table.Row key={row.key}>
               <Table.HeaderCell align="end" scope="row">
-                <span className="font-mono">{row.number.toLocaleString()}</span>
+                <span className={styles.mono}>{row.number.toLocaleString()}</span>
               </Table.HeaderCell>
               {row.cells.map((cell, column) => (
                 <Table.Cell align={range.columns[column]?.numeric ? "end" : "start"} key={cell.key}>
-                  <span
-                    className={
-                      cell.isNull
-                        ? "font-mono whitespace-pre text-text-secondary italic"
-                        : "font-mono whitespace-pre"
-                    }
-                  >
+                  <span className={cell.isNull ? `${styles.cell} ${styles.null}` : styles.cell}>
                     {cell.text}
                   </span>
                 </Table.Cell>
@@ -60,7 +55,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           ))}
         </Table.Body>
       </Table>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={styles.footer}>
         <Select
           data-testid="playground-code-sql-page-size"
           density="compact"
@@ -78,7 +73,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           ))}
         </Select>
         {range.pages > 1 && (
-          <div className="flex items-center gap-2" data-testid="playground-code-sql-pager">
+          <div className={styles.pager} data-testid="playground-code-sql-pager">
             <Button
               disabled={range.page === 0}
               onClick={() => setPage(range.page - 1)}
@@ -87,7 +82,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
             >
               前のページ
             </Button>
-            <span className="text-body-compact text-text">
+            <span className={styles.pageNumber}>
               {range.page + 1} / {range.pages}
             </span>
             <Button

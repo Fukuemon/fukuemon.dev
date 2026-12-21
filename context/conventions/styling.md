@@ -1,10 +1,12 @@
 ---
 type: context
 title: スタイリングの規約
-description: apps/web のサイト共通 CSS、`:where()` と `data-*` の状態記述、44×44px の当たり判定、DESIGN.md と `check:raw-values` の除外理由
+description: apps/web と apps/playground のサイト共通 CSS、`:where()` と `data-*` の状態記述、44×44px の当たり判定、DESIGN.md と `check:raw-values` の除外理由
 status: stable
 governs:
   - apps/web/src/styles/site.css
+  - apps/playground/src/playground.css
+  - apps/playground/src/shared/page-header/band.module.css
   - apps/web/src/features/articles/Prose.module.css
   - apps/web/src/features/garden-scene/garden-shared.css
   - apps/web/src/layouts/Page.module.css
@@ -21,8 +23,8 @@ verified_commit: 7c97e68f
 # スタイリングの規約
 
 `packages/ui` のコンポーネントと、`packages/ui` で組む画面は [packages/ui/DESIGN.md](../../packages/ui/DESIGN.md) とそこから指す 3 文書に従う。  
-この文書には `apps/web` のスタイリング規則と除外理由を置く。トークンの層は [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md#トークンの層) に、層の順と、CSS Modules への移行方針は [css-modules-and-stylelint](../../docs/adr/css-modules-and-stylelint.md) にある。
-`apps/web` は CSS Modules で書く。`apps/playground` と Storybook は、移行が終わるまで Tailwind CSS v4 で書く。
+この文書には `apps/web` と `apps/playground` のスタイリング規則と除外理由を置く。トークンの層は [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md#トークンの層) に、層の順と、CSS Modules への移行方針は [css-modules-and-stylelint](../../docs/adr/css-modules-and-stylelint.md) にある。
+`apps/web` と `apps/playground` は CSS Modules で書く。Storybook は、移行が終わるまで Tailwind CSS v4 で書く。
 
 ## サイトの共通の CSS
 
@@ -53,7 +55,7 @@ verified_commit: 7c97e68f
 
 ## CSS Modules の基盤
 
-CSS Modules の基盤は、`apps/web` が使い、Tailwind CSS v4 で書く画面（`apps/playground`、Storybook）と同じツリーに併存する。
+CSS Modules の基盤は、`apps/web` と `apps/playground` が使い、Tailwind CSS v4 で書く Storybook と同じツリーに併存する。
 
 - トークンは `packages/ui/src/tokens/` の DTCG の JSON（`base.tokens.json`、`app.tokens.json`、`app-dark.tokens.json`）を置く。
   - `pnpm run build:tokens-css` が `app.gen.css` を作る。
@@ -67,31 +69,42 @@ CSS Modules の基盤は、`apps/web` が使い、Tailwind CSS v4 で書く画�
   - 画面に出さず読み上げにだけ渡す規則（`sr-only` 相当）は共有しない。
     使う `*.module.css` が持つ。
     持つ部品は、`LiveRegion`、`TextField`、`Link`、`LinkCard`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
+    `apps/playground` では、`titles`、`EditorPane`、`RowsTable`、`SqlRunRow`、`TableList` が持つ。
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
     例外として、下線と筆の線を引く hover の装飾は囲まない。対象は `Link`、`Breadcrumb`、`SeriesPager`、`TableOfContents`、`LinkCard` の題の下線と、`apps/web` のヘッダーのナビの筆の線、記事本文と庭のプロフィールのリンクの罫である。タップした後に線が残っても、リンクの操作を妨げないためである。
   - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。`@keyframes` の名前は CSS Modules が書き換えるので、`--app-motion-animation-…` の変数で参照する。
   - `theme.css` が `app.gen.css`、`app-dark.css`、`focus.css`、`effects.css` を読む。
-  - そのため、移行したコンポーネントは Tailwind CSS で書く画面（`apps/playground`、Storybook）に埋め込んでも `--app-…` と輪を使える。
+  - そのため、移行したコンポーネントは Tailwind CSS で書く Storybook に埋め込んでも `--app-…` と輪を使える。
   - 移行済みの部品の中に Tailwind CSS で書く画面を置くときは、色の変数の優先順に注意する。Tailwind CSS のユーティリティは `--fd-color-…` を読み、`*.module.css` は `--app-color-…` を読むので、片方の接頭辞だけを上書きすると、もう片方の部品の色は変わらない。祖先で色を差し替えるときは、両方の接頭辞を同じ値にそろえる。
 - 共有の `packages/ui/src/base.css` は初期化と、`focus.css` と `effects.css` の読み込みと、フォーカスの表示を `@layer base` に持つ。
-  - Tailwind CSS で書く画面は読み込まない。`h1`〜`h6` に `font-family` を指定するため、Tailwind の見出しと混在するページでも読み込まない。読み込むのは `*.module.css` で書く画面のエントリー（`apps/web` の `site.css`）だけである。
-  - Tailwind CSS の preflight が担っていた初期化のうち、次の 4 つは、ここで受ける。
-  - リンクの `text-decoration: inherit`、`img` と `video` の `height: auto`、`iframe` の `border: 0`、`[hidden]` の非表示。
-  - `hr` の初期化は、`apps/web` が `hr` を使わないので持たない。
+  - Tailwind CSS で書く画面は読み込まない。`h1`〜`h6` に `font-family` を指定するため、Tailwind の見出しと混在するページでも読み込まない。読み込むのは `*.module.css` で書く画面のエントリー（`apps/web` の `site.css` と `apps/playground` の `playground.css`）だけである。
+  - Tailwind CSS の preflight が担っていた初期化のうち、次の 5 つは、ここで受ける。
+    - リンクの `text-decoration: inherit`
+    - `img` と `video` の `height: auto`
+    - `iframe` の `border: 0`
+    - `[hidden]` の非表示
+    - `input`、`select`、`textarea` の枠、余白、背景と、`option`、`fieldset`、`legend` の余白
+  - `hr` の初期化は、`apps/web` と `apps/playground` が `hr` を使わないので持たない。
+  - `pre` の `margin` と、`border` のデフォルトの `solid` は持たない。`<pre>` と枠線を引く規則は、使う `*.module.css` が `margin: 0` と線の種類を書く。
   - 動きを減らす設定（`data-motion` と `::backdrop` を含む `!important`）は、層の中で優先順が逆転するのを避けるため、層の外（末尾）に持つ。
   - `@layer base` は Tailwind CSS v4 の preflight と同じ層なので、`*.module.css` とユーティリティを上書きしない。
 - Storybook の `packages/ui/.storybook/preview.css` は、`@import "tailwindcss"`、`fonts.css`、`theme.css` を読み、自分の規則は `--app-…` で書く。`base.css` は読まない。
   - `theme.css` が `app.gen.css`、`app-dark.css`、`focus.css`、`effects.css` を読むので、`*.module.css` で書く story と MDX は `--app-…` と輪をそのまま使える。
-  - `Shape.test.tsx` と `Shape.forced-colors.test.tsx` は、`theme.css` の `band` と `stitch` の描画を確認する。`apps/playground` も段階 4 まで使うので、`theme.css` は段階 5 まで残り、`preview.css` は `tailwindcss` と `theme.css` を外さない。
+  - `Shape.test.tsx` と `Shape.forced-colors.test.tsx` は、`theme.css` の `band` と `stitch` の描画を確認する。Storybook が使うので、`theme.css` は段階 5 まで残り、`preview.css` は `tailwindcss` と `theme.css` を外さない。
   - `base.css` は `h1`〜`h6` に `font-family` を指定するので、Tailwind の preflight と混在する Docs のページでは読まない。初期化は preflight が担う。
   - `Shape.stories.tsx` と `余白と区切りと重なり.mdx` の `band` と `stitch` は、`theme.css` の描画を見せる見本なので Tailwind のユーティリティのまま残す。段階 5 で `theme.css` と一緒に見本を替える。
+- CodeMirror のエディタは、押して入っても `:focus-visible` が真になるので、`useEditorFocusOrigin` が付ける `data-editor-focus` がキーの操作のときだけ輪を引く。
+  - 輪は、エディタを囲む要素の `data-focus-ring="editor"` と、ペインの包みの `data-focus-ring="editor-inset"`（`::after` の内側の輪）で受ける。
+  - 輪を引くのは `apps/playground/src/playground.css` で、共有の輪と同じ形にする。
+  - CodeMirror の検索パネルなどが書く要素には `data-focus-ring` を付けられない。
+  - そのため、`extensions.ts` の `EditorView.theme` が `--app-color-focus` で同じ形を書く。
 - `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`requireRoles` は `false` のままである。
 
 ## 状態の書き方
 
 **基準値と状態の上書きは同じ層に置く**。基準値だけを markup へ移すと、utility が層の上で状態の規則に勝つ。  
-`apps/web` は CSS Modules の選択子で書く。
-次の表の markup のバリアントは、Tailwind CSS で書く `apps/playground` と Storybook に限り、段階 5 までの書き方である。
+`apps/web` と `apps/playground` は CSS Modules の選択子で書く。
+次の表の markup のバリアントは、Tailwind CSS で書く Storybook に限り、段階 5 までの書き方である。
 
 | 状態の出どころ                        | CSS の選択子の例                          | markup                                     |
 | ------------------------------------- | ----------------------------------------- | ------------------------------------------ |
@@ -110,7 +123,7 @@ CSS Modules の基盤は、`apps/web` が使い、Tailwind CSS v4 で書く画�
 押せる領域は 44×44 CSS px 以上（WCAG 2.2 AAA 2.5.5）を基準とする。  
 例外（`Link`、コードを動かす画面のマウス操作など）とテスト方法は [packages/ui/DESIGN.md の「アクセシビリティ」](../../packages/ui/DESIGN.md#アクセシビリティ) にある。
 
-- 触る端末だけで寸法を変えるときは、`apps/web` では `@media (pointer: coarse)` で書く。`pointer-coarse:` は、段階 5 までの `apps/playground` と Storybook に限る。
+- 触る端末だけで寸法を変えるときは、`apps/web` と `apps/playground` では `@media (pointer: coarse)` で書く。`pointer-coarse:` は、段階 5 までの Storybook に限る。
 - 押せる範囲を疑似要素で広げるユーティリティはサイト共通 CSS に持たず、`packages/ui` のコンポーネントが持つ。
 
 ## DESIGN.md と check:raw-values の除外理由

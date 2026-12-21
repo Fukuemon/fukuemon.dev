@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { useLayoutMode } from "../shared/layout/useLayoutMode";
+import styles from "./CodeMain.module.css";
 
 /**
  * ページの地。ペインを並べる画面は、画面の高さに収め、ペインを間を空けずに並べる（apps/playground/adr/flush-panes.md）。
@@ -20,11 +21,11 @@ export function CodeMain({
   const mode = useLayoutMode();
   const className =
     column && mode === "wide"
-      ? "min-h-dvh min-w-0 bg-surface-ground p-1.5"
+      ? styles.column
       : column && !embedded
-        ? "flex h-dvh min-w-0 flex-col gap-1.5 bg-surface-ground p-1.5"
+        ? styles.stack
         : mode === "wide" || embedded
-          ? "flex h-dvh min-w-0 flex-col bg-surface-pane"
-          : "flex h-dvh min-w-0 flex-col bg-surface-ground";
+          ? styles.panes
+          : styles.ground;
   return <main className={className}>{children}</main>;
 }

@@ -1,0 +1,15 @@
+.root,
+.terminal {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.terminal > * {
+  flex: 1;
+}
+
+.notice {
+  flex-shrink: 0;
+}

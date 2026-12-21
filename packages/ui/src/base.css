@@ -99,6 +99,31 @@
     cursor: pointer;
   }
 
+  /* Tailwind CSS の preflight が消していた、フォームの部品のブラウザ既定の枠、余白、背景を消す */
+  input,
+  select,
+  textarea {
+    padding: 0;
+    border: 0 solid;
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  option {
+    padding: 0;
+  }
+
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  legend {
+    padding: 0;
+  }
+
   a {
     color: inherit;
     text-decoration: inherit;

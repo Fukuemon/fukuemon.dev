@@ -1,0 +1,32 @@
+.root {
+  position: relative;
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  flex-direction: column;
+  background-color: var(--app-color-surface-pane);
+}
+
+.root > div > div > [role="tablist"] {
+  padding-inline: var(--app-space-xs);
+}
+
+.content {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.content > * {
+  min-block-size: 0;
+  flex: 1;
+}
+
+.tables {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--app-color-surface-pane);
+  padding: var(--app-space-md);
+}

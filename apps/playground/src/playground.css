@@ -1,5 +1,36 @@
-@import "tailwindcss";
 @import "@fukuemon/ui/fonts.css";
-@import "@fukuemon/ui/theme.css";
+@import "@fukuemon/ui/app.gen.css";
+@import "@fukuemon/ui/app-dark.css";
+@import "@fukuemon/ui/base.css";
 @import "@fukuemon/ui/pele.css";
-@import "@fukuemon/ui/sources.css";
+
+/* ページの地。高さの下限と面の色は、画面を埋める main が決めるので、ここでは文字の初期値だけを置く */
+body {
+  min-block-size: 100dvh;
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-family: var(--app-text-font-sans);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+/*
+ * CodeMirror のエディタを囲む要素の輪。エディタ（contenteditable）は押して入っても :focus-visible が真になるので、
+ * useEditorFocusOrigin が付ける data-editor-focus がキーの操作のときだけ、囲む要素に共有の輪（packages/ui/src/tokens/focus.css）と同じ形を引く。
+ * editor は囲む要素の外側に、editor-inset はペインの包みの ::after の内側に引く。CodeMirror が位置を指定した要素に背景を塗るので、包み自身の outline は面に隠れる（packages/ui/adr/inset-focus-ring.md）。
+ * 囲む要素に data-focus-ring を付けるので、*.module.css は輪を書かない。
+ */
+[data-focus-ring="editor"][data-editor-focus="keyboard"]:has(.cm-focused) {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: 2px;
+}
+
+[data-focus-ring="editor-inset"][data-editor-focus="keyboard"]:has(.cm-focused)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: -2px;
+}

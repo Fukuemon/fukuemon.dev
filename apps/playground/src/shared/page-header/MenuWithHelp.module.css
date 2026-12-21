@@ -1,0 +1,26 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+/* HelpButton の compact の説明と同じ見た目にする */
+.help {
+  position: absolute;
+
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 「…」の下端に説明の上端を合わせる割合で、段のトークンに無い */
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 20;
+  inline-size: 18rem;
+  margin-block-start: var(--app-space-xs);
+  animation: var(--app-motion-animation-fade-in);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  padding-inline: var(--app-space-md);
+  padding-block: var(--app-space-sm);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}

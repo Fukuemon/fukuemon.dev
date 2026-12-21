@@ -4,6 +4,7 @@ import type { ReactNode, Ref } from "react";
 import { EDITOR_ICON, RESULT_ICON } from "../layout/Icons";
 import type { LayoutMode } from "../layout/useLayoutMode";
 import type { SqlConsolePanes } from "./useSqlPanes";
+import styles from "./SqlConsoleTabs.module.css";
 
 type SqlConsoleTabsProps = {
   /** 「入力」のタブの中身。 */
@@ -29,26 +30,20 @@ export function SqlConsoleTabs({
   rootRef,
 }: SqlConsoleTabsProps) {
   return (
-    <div className="min-h-0 min-w-0 flex-1" ref={rootRef}>
+    <div className={styles.root} ref={rootRef}>
       <PaneTabs
         items={[
           {
             id: "input",
             label: "入力",
             icon: EDITOR_ICON,
-            content: (
-              <div className="flex min-h-0 flex-1 flex-col gap-3 bg-surface-pane p-2">{input}</div>
-            ),
+            content: <div className={styles.input}>{input}</div>,
           },
           {
             id: "result",
             label: "結果",
             icon: RESULT_ICON,
-            content: (
-              <div className="min-h-0 flex-1 overflow-auto bg-surface-pane p-2 scroll-fade-pane">
-                {results}
-              </div>
-            ),
+            content: <div className={styles.result}>{results}</div>,
           },
           ...(panes.extra ?? []),
         ]}

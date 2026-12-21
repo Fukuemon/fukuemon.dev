@@ -3,16 +3,13 @@ import { Loading } from "@fukuemon/ui";
 import { useId } from "react";
 
 import { useSchema } from "./tables";
+import styles from "./TableList.module.css";
 
-const KEY_SURFACE = { PK: "bg-primary-surface", FK: "bg-info-surface" } as const;
+const KEY_SURFACE = { PK: styles.keyPk, FK: styles.keyFk } as const;
 
 /** 列の主キーと外部キーの印。色の面に加えて、文字の PK と FK で意味を伝える（STATE-NOT-COLOR-ONLY）。 */
 function KeyMark({ kind }: { kind: keyof typeof KEY_SURFACE }) {
-  return (
-    <span className={`px-1 text-compact leading-4 font-bold text-text ${KEY_SURFACE[kind]}`}>
-      {kind}
-    </span>
-  );
+  return <span className={`${styles.key} ${KEY_SURFACE[kind]}`}>{kind}</span>;
 }
 
 /**
@@ -49,31 +46,30 @@ export function TableList({
   return (
     <section
       aria-label="テーブルの一覧"
-      className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto text-body-compact scroll-fade-pane"
+      className={styles.root}
       data-testid="playground-code-tables"
     >
-      <span className="sr-only" id={hintId}>
+      <span className={styles.srOnly} id={hintId}>
         押すと、このテーブルの行を選ぶ SQL を入力欄に足します
       </span>
-      {heading && (
-        <h2 className="text-label-compact font-semibold text-text-secondary">テーブル</h2>
-      )}
+      {heading && <h2 className={styles.heading}>テーブル</h2>}
       {state.kind === "loading" && <Loading density="compact" label="テーブルを読み込んでいます" />}
-      {state.kind === "failed" && <p className="text-text-secondary">テーブルを読めませんでした</p>}
+      {state.kind === "failed" && <p className={styles.muted}>テーブルを読めませんでした</p>}
       {state.kind === "loaded" && state.schema.tables.length === 0 && (
-        <p className="text-text-secondary">テーブルがありません</p>
+        <p className={styles.muted}>テーブルがありません</p>
       )}
       {state.kind === "loaded" && state.schema.tables.length > 0 && (
-        <ul className="flex flex-col">
+        <ul className={styles.tables}>
           {state.schema.tables.map((table) => {
             const isOpen = open.has(table.name);
             return (
               <li key={table.name}>
-                <div className="flex min-w-0 items-center">
+                <div className={styles.head}>
                   <button
                     aria-expanded={isOpen}
                     aria-label={`${table.name} の列を開く`}
-                    className="flex size-6 shrink-0 pointer-coarse:size-11 items-center justify-center text-compact text-text-secondary hover:text-text focus-visible:focus-ring"
+                    className={styles.toggle}
+                    data-focus-ring="outer"
                     data-testid={`playground-code-table-toggle-${table.name}`}
                     onClick={() => onToggle(table.name)}
                     type="button"
@@ -81,7 +77,8 @@ export function TableList({
                     {isOpen ? "▼" : "▶"}
                   </button>
                   <button
-                    className="min-h-6 min-w-0 truncate pointer-coarse:min-h-11 text-left font-semibold text-text hover:underline focus-visible:focus-ring"
+                    className={styles.name}
+                    data-focus-ring="outer"
                     data-testid={`playground-code-table-name-${table.name}`}
                     onClick={() => onPick(table)}
                     aria-describedby={hintId}
@@ -89,30 +86,18 @@ export function TableList({
                   >
                     {table.name}
                   </button>
-                  <span className="ml-auto shrink-0 pl-2 text-compact text-text-secondary">
-                    {table.columns.length} 列
-                  </span>
+                  <span className={styles.count}>{table.columns.length} 列</span>
                 </div>
                 {isOpen && (
-                  <ul
-                    aria-label={`${table.name} の列`}
-                    className="grid grid-cols-[max-content_max-content_1fr] gap-x-1.5 overflow-x-auto pb-1 pl-7 pointer-coarse:pl-11"
-                  >
+                  <ul aria-label={`${table.name} の列`} className={styles.columns}>
                     {table.columns.map((column) => (
-                      <li
-                        className="col-span-3 grid min-h-5.5 grid-cols-subgrid items-center whitespace-nowrap"
-                        key={column.name}
-                      >
-                        <span className="text-text">{column.name}</span>
-                        <span className="font-mono text-compact text-text-secondary">
-                          {column.type}
-                        </span>
-                        <span className="flex items-center gap-1">
+                      <li className={styles.column} key={column.name}>
+                        <span className={styles.columnName}>{column.name}</span>
+                        <span className={styles.type}>{column.type}</span>
+                        <span className={styles.marks}>
                           {column.primaryKey && <KeyMark kind="PK" />}
                           {column.foreignKey && <KeyMark kind="FK" />}
-                          {column.notNull && (
-                            <span className="text-compact text-text-secondary">NOT NULL</span>
-                          )}
+                          {column.notNull && <span className={styles.notNull}>NOT NULL</span>}
                         </span>
                       </li>
                     ))}
