@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { StatusBadge } from "./StatusBadge";
 import * as stories from "./StatusBadge.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Compact, Danger, Success } = composeStories(stories);
 
@@ -26,22 +27,14 @@ describe("StatusBadge", () => {
   });
 
   const renderNeutralOnPane = (density: "default" | "compact") => {
-    render(
-      <div className="bg-surface-pane" data-testid="pane">
-        <span className="bg-surface-pane-subtle" data-testid="pane-subtle" />
-        <span className="bg-surface-subtle" data-testid="subtle" />
-        <StatusBadge tone="neutral" label="101" density={density} />
-      </div>,
-    );
-    const backgroundOf = (testId: string) =>
-      getComputedStyle(screen.getByTestId(testId)).backgroundColor;
+    render(<StatusBadge tone="neutral" label="101" density={density} />);
     const badge = screen.getByText("101");
     return {
       badge,
       background: getComputedStyle(badge).backgroundColor,
-      pane: backgroundOf("pane"),
-      paneSubtle: backgroundOf("pane-subtle"),
-      subtle: backgroundOf("subtle"),
+      pane: tokenColor("surface-pane"),
+      paneSubtle: tokenColor("surface-pane-subtle"),
+      subtle: tokenColor("surface-subtle"),
     };
   };
 

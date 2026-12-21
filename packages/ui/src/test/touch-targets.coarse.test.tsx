@@ -99,7 +99,7 @@ describe("触る端末の押せる領域", () => {
 
   it.each(cases)("%s の押せる要素は 44×44 px 以上で押せる", (_, Story) => {
     const { container } = render(
-      <div className="p-4">
+      <div style={{ padding: "1rem" }}>
         <Story />
       </div>,
     );
@@ -136,7 +136,7 @@ describe("触る端末の押せる領域", () => {
   it("AnchoredStatusBadge の 1 文字のバッジと、詳細の閉じるボタンは 44×44 px 以上で押せる", async () => {
     const { Danger } = composeStories(anchoredStatusBadge);
     render(
-      <div className="p-4">
+      <div style={{ padding: "1rem" }}>
         <Danger label="!" />
       </div>,
     );

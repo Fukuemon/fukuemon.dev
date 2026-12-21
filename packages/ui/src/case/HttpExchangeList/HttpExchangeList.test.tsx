@@ -11,15 +11,6 @@ const { Default, Empty, Loading, Error } = composeStories(stories);
 
 const rows = () => screen.getAllByRole("button");
 
-const borderColorOf = (className: string) => {
-  const probe = document.createElement("span");
-  probe.className = `border ${className}`;
-  document.body.append(probe);
-  const color = getComputedStyle(probe).borderTopColor;
-  probe.remove();
-  return color;
-};
-
 describe("HttpExchangeList", () => {
   it("2xx、3xx、4xx、5xx と届かなかった行に、状態コードの文字と状態の色を出す", () => {
     render(<Default />);
@@ -33,7 +24,9 @@ describe("HttpExchangeList", () => {
     rows().forEach((row, index) => {
       const [label, className] = expected[index] ?? [];
       const badge = within(row).getByText(label ?? "");
-      expect(getComputedStyle(badge).borderTopColor).toBe(borderColorOf(className ?? ""));
+      expect(getComputedStyle(badge).borderTopColor).toBe(
+        tokenColor((className ?? "").replace("border-", "")),
+      );
     });
   });
 
@@ -71,9 +64,7 @@ describe("HttpExchangeList", () => {
         onSelect={() => {}}
       />,
     );
-    expect(getComputedStyle(screen.getByText("101")).borderTopColor).toBe(
-      borderColorOf("border-border"),
-    );
+    expect(getComputedStyle(screen.getByText("101")).borderTopColor).toBe(tokenColor("border"));
     expect(getComputedStyle(screen.getByText("worker")).color).toBe(tokenColor("categorical-1"));
   });
 
@@ -95,12 +86,11 @@ describe("HttpExchangeList", () => {
       document.documentElement.dataset.theme = theme;
       try {
         render(
-          <div className="bg-surface-pane">
-            <span className="bg-surface-pane-subtle" data-testid="expected" />
+          <div style={{ backgroundColor: "var(--app-color-surface-pane)" }}>
             <Default />
           </div>,
         );
-        const expected = getComputedStyle(screen.getByTestId("expected")).backgroundColor;
+        const expected = tokenColor("surface-pane-subtle");
         const row = rows()[0] as HTMLElement;
         await userEvent.hover(row);
         await expect.poll(() => getComputedStyle(row).backgroundColor).toBe(expected);

@@ -11,7 +11,7 @@ governs:
   - apps/playground/package.json
   - packages/ui/package.json
   - .github/workflows/
-verified_commit: 8bf366de
+verified_commit: d1ef8411
 ---
 
 # 技術スタック
@@ -35,19 +35,19 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
   - apps/playground の ADR: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/vite-react-app.md)
   - apps/playground の ADR: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/react-compiler.md)
 - `@webcontainer/api` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#ディレクトリ) に閉じる。
-- `apps/web`、`apps/playground`、`packages/ui` は CSS Modules で書く。Tailwind CSS v4 と `@tailwindcss/vite` は、Storybook が段階 5 まで使うので、それまで併存させる。`apps/web` と `apps/playground` のサイト共通 CSS は Tailwind CSS を読まない。`packages/ui` の Tailwind 向けのテーマ変数は `@theme inline` に置き、デフォルト値を消す（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
+- `apps/web`、`apps/playground`、`packages/ui`（Storybook を含む）は CSS Modules で書き、Tailwind CSS は使わない。トークンは DTCG の JSON から Style Dictionary で CSS にし、stylelint が `*.module.css` の原則を検査する（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
   - ADR: [スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する](../docs/adr/css-modules-and-stylelint.md)
 - Storybook は `packages/ui` のカタログに使い、a11y・docs・vitest・themes アドオンと `storybook-addon-pseudo-states` を入れる。story は Vitest のブラウザモード（Playwright Chromium）でテストする。
   - packages/ui の ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](../packages/ui/adr/components-and-catalog.md)
 - `@electric-sql/pglite` は `@fukuemon/sql-runtime` がページの Web Worker で動かす。Go と Yaegi は `@fukuemon/go-runtime` の WASM ビルドに使い、`wasm_exec.js` は `mise.toml` の Go と一致させる。`@fukuemon/runtime-bridge` のゲスト向けバンドルには rolldown を使う。
   - packages/go-runtime の ADR: [Go のコードを、Go のコンパイラとリンカの WASM でブラウザの中でビルドする](../packages/go-runtime/adr/go-compiler-wasm.md)
-- CodeMirror 6 はプレイグラウンドのエディタ（色は `packages/ui` のテーマ変数）に、xterm.js は端末表示に使う。
+- CodeMirror 6 はプレイグラウンドのエディタ（色は `packages/ui` のセマンティックトークン）に、xterm.js は端末表示に使う。
 - Zensical は `apps/docs-site` のドキュメントサイトビルドに使い、Python と依存は uv が用意する。
   - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../apps/docs-site/adr/zensical-with-catalog.md)
 - Expressive Code（`astro-expressive-code`）はコードブロック描画に、Pele は mermaid 図のビルド時 SVG 変換（[apps/web の mermaid-with-pele](../apps/web/adr/mermaid-with-pele.md)）に使う。
   - subset-font は見出し書体のサブセット生成、satori と `@resvg/resvg-js` は画像生成、three はトップの立体の庭の場面バンドルにだけ使う。
 - pnpm は workspace の package manager として使う。Vite+ の利用範囲とキャッシュ規約は [Vite+ の取り決め](tech-stack/vite-plus.md) にある。
-- Oxlint は `--type-aware`（tsgo は `oxlint-tsgolint` 経由）で lint に使い、`jsPlugins` で `eslint-plugin-better-tailwindcss` を読む。Oxfmt は format に使う。
+- Oxlint は `--type-aware`（tsgo は `oxlint-tsgolint` 経由）で lint に使い、`jsPlugins` で `lint/oxlint-plugin.mjs` を読む。Oxfmt は format に使う。
   - 組み込みの `plugins` を書くときはデフォルト 4 種（`eslint`・`typescript`・`unicorn`・`oxc`）も並べる。
   - `react-doctor` は差分だけを見るため、全ファイルに掛ける React の規則は Oxlint が持つ。
 - 型チェックは `apps/web` が `astro check`、そのほかは `tsc` を使う。未使用検出に knip、unit test に Vitest、ブラウザテストと計測に Playwright を使う。

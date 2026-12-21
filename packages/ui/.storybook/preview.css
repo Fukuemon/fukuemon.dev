@@ -1,6 +1,7 @@
-@import "tailwindcss";
 @import "../src/tokens/fonts.css";
-@import "../src/tokens/theme.css";
+@import "../src/tokens/app.gen.css";
+@import "../src/tokens/app-dark.css";
+@import "../src/base.css";
 
 body {
   background-color: var(--app-color-surface);

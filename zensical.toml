@@ -13,12 +13,13 @@ screens/_template/
 """
 # table-labels.js は、表の列の名前をセルの data-label 属性に入れる
 extra_javascript = ["javascripts/table-labels.js"]
-# tables.css は、狭い幅で表を縦の並びにする。tokens.gen.css と extra.css は、サイトの色をデザインシステムのトークンに当てる。
-# tokens.gen.css は、docs/ から packages/ui/src/tokens/tokens.gen.css を指すシンボリックリンクにし、写しには実体を置く。
+# tables.css は、狭い幅で表を縦の並びにする。app.gen.css、app-dark.css、extra.css は、サイトの色をデザインシステムのトークンに当てる。
+# app.gen.css と app-dark.css は、docs/ から packages/ui/src/tokens/ の同じ名前のファイルを指すシンボリックリンクにし、写しには実体を置く。
 # constraint: tabbed-extra.css は docs/ に置かず scripts/build-docs-source.mjs が生成する(Zensical のテーマ CSS は 20 番目までしかタブ規則を持たないため、2026-12-13 に zensical 0.1.6 で確認)
 extra_css = [
   "stylesheets/tables.css",
-  "stylesheets/tokens.gen.css",
+  "stylesheets/app.gen.css",
+  "stylesheets/app-dark.css",
   "stylesheets/extra.css",
   "stylesheets/tabbed-extra.css",
 ]
@@ -39,7 +40,7 @@ features = [
   "search.highlight",
 ]
 
-# tokens.gen.css は OS の配色の設定で暗い値に替わる。テーマの配色も OS の設定に合わせ、暗いときの見出しの帯やコードの地を明るいままにしない
+# app-dark.css は OS の配色の設定で暗い値に替える。テーマの配色も OS の設定に合わせ、暗いときの見出しの帯やコードの地を明るいままにしない
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"

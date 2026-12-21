@@ -9,8 +9,8 @@
 <rect width="1" height="1" fill="url(#fd-art-kasumi-motion-edge)"/>
 </mask>
 </defs>
-<rect x="-160" y="180" width="520" height="34" fill="var(--fd-color-surface)" mask="url(#fd-art-kasumi-motion-mask)"/>
-<rect x="540" y="200" width="560" height="34" fill="var(--fd-color-surface)" mask="url(#fd-art-kasumi-motion-mask)"/>
-<rect x="60" y="246" width="480" height="34" fill="var(--fd-color-surface)" mask="url(#fd-art-kasumi-motion-mask)"/>
-<rect x="680" y="256" width="520" height="34" fill="var(--fd-color-surface)" mask="url(#fd-art-kasumi-motion-mask)"/>
+<rect x="-160" y="180" width="520" height="34" fill="var(--app-color-surface)" mask="url(#fd-art-kasumi-motion-mask)"/>
+<rect x="540" y="200" width="560" height="34" fill="var(--app-color-surface)" mask="url(#fd-art-kasumi-motion-mask)"/>
+<rect x="60" y="246" width="480" height="34" fill="var(--app-color-surface)" mask="url(#fd-art-kasumi-motion-mask)"/>
+<rect x="680" y="256" width="520" height="34" fill="var(--app-color-surface)" mask="url(#fd-art-kasumi-motion-mask)"/>
 </svg>

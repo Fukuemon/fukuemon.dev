@@ -4,7 +4,7 @@ import styles from "./Text.stories.module.css";
 
 const SAMPLE = "記事を読み、コードを動かす。Read the article.";
 
-/** テーマ変数の文字のスタイルを、用途の名前と見本で並べる。 */
+/** 文字のセマンティックトークンを、用途の名前と見本で並べる。 */
 function TextTokens() {
   return (
     <div className={styles.root}>

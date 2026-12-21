@@ -1,7 +1,7 @@
 # @fukuemon/ui
 
 fukuemon.dev のデザインシステム。
-プリミティブトークン、セマンティックトークン、テーマ変数と、Base と Case の React のコンポーネントを持つ。
+プリミティブトークン、セマンティックトークンと、Base と Case の React のコンポーネントを持つ。
 Storybook をカタログにして、https://docs.fukuemon.dev/catalog/ で公開する。
 
 ## Running
@@ -35,7 +35,7 @@ Story の `parameters.screens` の `screenId` と `stateId` が、`docs/screens/
 ```sh
 pnpm run check:contrast
 pnpm run check:raw-values
-pnpm run check:utilities
+pnpm run check:css-modules
 pnpm run check:tokens
 pnpm run lint
 pnpm run test:ui
@@ -43,9 +43,9 @@ pnpm run test:ui
 
 - `check:contrast` は、セマンティックトークンの組のコントラスト比を、ライト、OS の設定のダーク、Storybook のダークの 3 つの条件で確認する。
 - `check:raw-values` は、`packages/ui/src` に色の値とプリミティブトークンの名前がないかを確認する。
-- `check:utilities` は、`packages/ui/DESIGN.md` の原則に反するユーティリティ（14px より小さい文字、余白の任意値など）がないかを確認する。
-- `check:tokens` は、2 つの生成物がトークンと一致するかを確認する。生成物は [Code Generation](#code-generation) にある。
-- `lint` は、`packages/ui/src` のテーマ変数にないクラスと、任意の値のクラス（`bg-[#fff]` など）をエラーにする。
+- `check:css-modules` は、`*.module.css` に、`packages/ui/DESIGN.md` の原則に反する書き方（14px より小さい文字、段にない余白など）がないかを確認する。
+- `check:tokens` は、生成物がトークンと一致するかを確認する。生成物は [Code Generation](#code-generation) にある。
+- `lint` は、`packages/ui/src` の型と Oxlint の規則の違反をエラーにする。
 
 ## Code Generation
 
@@ -55,13 +55,14 @@ pnpm run test:ui
 pnpm run build:tokens
 ```
 
-- `packages/ui/src/tokens/tokens.gen.css`: 静的なファイルが読むトークンの CSS。`agent-harness.json` の `design_system.tokens_css`
+- `packages/ui/src/tokens/app.gen.css`: トークンの CSS。静的なファイルも読む。`agent-harness.json` の `design_system.tokens_css`
 - `packages/ui/src/tokens/code-theme.gen.json`: テーマごとに色の値まで解決したコードの色。Expressive Code、エディタ、端末のテーマの元
 
 プリミティブトークンの値は fukuemon.dev が決める。
-値を足すときは、`packages/ui/src/tokens/primitive.css` の冒頭の規則の名前で足し、`pnpm run check:contrast` で組み合わせを確認する。
+値を足すときは、`packages/ui/src/tokens/base.tokens.json` の規則の名前で足す。
+`pnpm run build:tokens-css` で CSS を作り直し、`pnpm run check:contrast` で組み合わせを確認する。
 
-- ADR: [トークンを、プリミティブトークン、セマンティックトークン、テーマ変数の 3 つの層にし、テーマ変数にないクラスを lint で止める](adr/tokens-of-fukuemon-dev.md)
+- ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
 
 ## Deployment
 

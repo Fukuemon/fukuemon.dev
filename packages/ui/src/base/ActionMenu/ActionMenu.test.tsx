@@ -6,6 +6,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import { ActionMenu } from "./ActionMenu";
 import * as stories from "./ActionMenu.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Closed, Compact, TextButton } = composeStories(stories);
 
@@ -84,11 +85,10 @@ describe("ActionMenu", () => {
       try {
         render(
           <>
-            <span className="bg-surface-raised-subtle" data-testid="expected" />
             <Closed density={density} />
           </>,
         );
-        const expected = getComputedStyle(screen.getByTestId("expected")).backgroundColor;
+        const expected = tokenColor("surface-raised-subtle");
         await userEvent.click(screen.getByRole("button", { name: "記録の操作" }));
         const surface = getComputedStyle(screen.getByRole("menu")).backgroundColor;
         const item = screen.getAllByRole("menuitem")[1] as HTMLElement;
@@ -141,7 +141,7 @@ describe("ActionMenu", () => {
 
   it("文字のボタンは、幅が足りないと文字を省略し、ボタンを親の幅に収める", () => {
     render(
-      <div className="flex w-32">
+      <div style={{ display: "flex", width: "8rem" }}>
         <ActionMenu
           buttonText="Node の HTTP サーバー"
           density="compact"

@@ -66,20 +66,23 @@ import shape from "./Shape.stories.module.css";
 
 ## 角とステッチ
 
-ステッチ（`stitch`、`stitch-current`）とボタングループ（`band`）は、Tailwind CSS のユーティリティとして `theme.css` が持つ。`apps/web` がまだ使うため、`theme.css` の撤去（段階 5）まで残る。見本は、このユーティリティを当てた要素を描く。
+ステッチ（`stitch`、`stitch-current`）とボタングループ（`band`）の見本は、`Shape.stories.module.css` のクラスを当てた要素を描く。実装は `Button.module.css` と `apps/web` の `band.module.css` にある。
 
 <Unstyled>
   <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
-    <span aria-hidden="true" className={`${shape.corner} stitch`} />
+    <span aria-hidden="true" className={`${shape.corner} ${shape.stitch}`} />
     <p className={docs.note}>
       stitch: Button の S と M、boxed の入力欄。角は 4px、破線は線の 3px 内側
     </p>
-    <span aria-hidden="true" className={`${shape.cornerPrimary} stitch stitch-current`} />
+    <span
+      aria-hidden="true"
+      className={`${shape.cornerPrimary} ${shape.stitch} ${shape.stitchCurrent}`}
+    />
     <p className={docs.note}>
       stitch stitch-current: 主のボタン、danger
       のボタン、選択中のボタン、押せないボタン。破線は文字の色の濃度 70%
     </p>
-    <div aria-hidden="true" className="band">
+    <div aria-hidden="true" className={shape.band}>
       {["自動", "春", "夏", "秋", "冬"].map((label) => (
         <span
           key={label}

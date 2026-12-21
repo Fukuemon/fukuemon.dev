@@ -62,10 +62,8 @@ const followDocsTheme: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
-  // ツールバーでテーマを切り替える。ダークは semantic-dark.css の [data-theme="dark"] のブロックが効く
   decorators: [
     withThemeByDataAttribute({
-      // デフォルトは OS の設定に従う。data-theme が light でも dark でもないとき、semantic-dark.css の @media のブロックが効く
       themes: THEMES,
       defaultTheme: "OS の設定",
       attributeName: "data-theme",

@@ -17,7 +17,7 @@ pnpm --filter @fukuemon/docs-site run build
   - 3 ペインビューアーは `apps/docs-site/.screens-viewer/` に出力される。これらの出力は、いずれも Git で追跡しない。
   - 3 ペインビューアーは、スキル write-screen-spec の `build-screen-spec.mts` が生成する。スキルは apm が配置するため、ビルドの前に `apm install` を実行する。
   - カタログと 3 ペインビューアーのパスのヘッダも、`apps/docs-site/public/_headers` が返す。
-- ビルドは、`packages/ui/src/tokens/tokens.gen.css` を、出力の同じパスにコピーする。
+- ビルドは、`packages/ui/src/tokens/app.gen.css` と `app-dark.css` を、出力の同じパスにコピーする。
 - 文書を手元で開くときは `pnpm --filter @fukuemon/docs-site run dev` を実行する。このプレビューでは、`catalog/` のカタログと `screens/` の 3 ペインビューアーは開けない。
   - `run dev` は、`docs/` とシンボリックリンクの先のディレクトリの変更を見て、写しを作り直す。
 - 並べた出力を手元で開くときは、ビルドの後に `apps/docs-site/` で `pnpm exec wrangler dev --local` を実行する。`_headers` のヘッダも返る。

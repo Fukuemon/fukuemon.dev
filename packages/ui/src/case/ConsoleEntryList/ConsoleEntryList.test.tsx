@@ -125,12 +125,11 @@ describe("ConsoleEntryList", () => {
       document.documentElement.dataset.theme = theme;
       try {
         render(
-          <div className="bg-surface-pane">
-            <span className="bg-surface-pane-subtle" data-testid="expected" />
+          <div style={{ backgroundColor: "var(--app-color-surface-pane)" }}>
             <Default />
           </div>,
         );
-        const expected = getComputedStyle(screen.getByTestId("expected")).backgroundColor;
+        const expected = tokenColor("surface-pane-subtle");
         const button = levelButton(/^error/i);
         await userEvent.hover(button);
         await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(expected);
@@ -367,7 +366,7 @@ describe("ConsoleEntryList", () => {
   it("値の行は 1 行 21 px と 12 px の文字、ログレベルのボタンは 28 px と 13 px の文字に詰める", () => {
     // 狭い幅では出力元が値の下へ折り返すので、1 行に収まる幅で描く
     render(
-      <div className="w-150">
+      <div style={{ width: "37.5rem" }}>
         <Default />
       </div>,
     );
@@ -405,7 +404,7 @@ describe("ConsoleEntryList", () => {
 
     it("高さを持つ grid の親", () => {
       render(
-        <div className="grid h-96">
+        <div style={{ display: "grid", height: "24rem" }}>
           <ConsoleEntryList entries={MANY_ENTRIES} />
         </div>,
       );
@@ -414,13 +413,13 @@ describe("ConsoleEntryList", () => {
 
     it("SplitPane の領域で、flex h-full flex-col の要素で包んだとき", () => {
       render(
-        <div className="h-96">
+        <div style={{ height: "24rem" }}>
           <SplitPane
             label="仕切り"
             orientation="vertical"
             primary={<p>上の領域</p>}
             secondary={
-              <div className="flex h-full flex-col">
+              <div style={{ display: "flex", height: "100%", flexDirection: "column" }}>
                 <ConsoleEntryList entries={MANY_ENTRIES} />
               </div>
             }
@@ -440,7 +439,7 @@ describe("ConsoleEntryList", () => {
         args: [{ kind: "number", value: index }],
       }));
     const frame = (length: number, state?: ConsoleEntryListProps["state"]) => (
-      <div className="flex h-80 flex-col">
+      <div style={{ display: "flex", height: "20rem", flexDirection: "column" }}>
         <ConsoleEntryList entries={entriesOf(length)} state={state} />
       </div>
     );

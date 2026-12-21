@@ -129,3 +129,108 @@
   background-color: var(--app-color-surface);
   color: var(--app-color-text);
 }
+
+/* 枠線の 3px 内側に、長さ 3px の線と 3px の間隔を繰り返す 1px の破線を引く。背景の画像で描く。破線は飾りなので、ハイコントラストでは消す */
+.stitch {
+  --stitch-dash: var(--stitch-color, var(--app-color-border-field)) 0 3px, transparent 3px 6px;
+
+  background-image:
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash));
+  background-origin: border-box;
+  background-position:
+    left 3px top 3px,
+    left 3px bottom 3px,
+    left 3px top 3px,
+    right 3px top 3px;
+  background-size:
+    calc(100% - 6px) 1px,
+    calc(100% - 6px) 1px,
+    1px calc(100% - 6px),
+    1px calc(100% - 6px);
+  background-repeat: no-repeat;
+}
+
+/* 背景を塗った要素のステッチ。破線を文字の色の濃度 70% にし、背景と対比する色で見せる */
+.stitchCurrent {
+  --stitch-color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+/* ボタングループ。子要素のボタンを、境の線を 1 本にしてつなぎ、幅が足りなければ折り返す。見本の写しで、実装は apps/web の band.module.css にある */
+.band {
+  display: flex;
+  isolation: isolate;
+  flex-wrap: wrap;
+  /* stylelint-disable scale-unlimited/declaration-strict-value -- 隣の子要素と 1px の枠線を重ねる補正で、段のトークンに 1px が無い */
+  padding-inline-start: 1px;
+  padding-block-start: 1px;
+  /* stylelint-enable scale-unlimited/declaration-strict-value */
+}
+
+.band > * {
+  --stitch-dash: var(--stitch-color, var(--app-color-border-field)) 0 3px, transparent 3px 6px;
+
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 隣の子要素と 1px の枠線を重ねる負の値で、段のトークンに負の値が無い */
+  margin-inline-start: -1px;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 折り返した行と 1px の枠線を重ねる負の値で、段のトークンに負の値が無い */
+  margin-block-start: -1px;
+  border: 1px solid var(--app-color-border-field);
+  background-color: var(--app-color-surface);
+  background-image:
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash));
+  background-origin: border-box;
+  background-position:
+    left 3px top 3px,
+    left 3px bottom 3px,
+    left 3px top 3px,
+    right 3px top 3px;
+  background-size:
+    calc(100% - 6px) 1px,
+    calc(100% - 6px) 1px,
+    1px calc(100% - 6px),
+    1px calc(100% - 6px);
+  background-repeat: no-repeat;
+  color: var(--app-color-text);
+}
+
+.band > :is([aria-current="true"], [aria-pressed="true"]) {
+  --stitch-color: color-mix(in srgb, currentColor 70%, transparent);
+
+  z-index: 10;
+  border-color: var(--app-color-text);
+  background-color: var(--app-color-text);
+  color: var(--app-color-surface);
+}
+
+.band > :focus-visible {
+  z-index: 20;
+}
+
+.band > :first-child {
+  border-start-start-radius: var(--app-radius-control);
+  border-end-start-radius: var(--app-radius-control);
+}
+
+.band > :last-child {
+  border-start-end-radius: var(--app-radius-control);
+  border-end-end-radius: var(--app-radius-control);
+}
+
+/* ハイコントラストでは、破線を消し、選択中の子要素は選択の色で塗る。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .stitch,
+  .band > * {
+    background-image: none;
+  }
+
+  .band > :is([aria-current="true"], [aria-pressed="true"]) {
+    border-color: var(--app-forced-on) !important;
+    background-color: var(--app-forced-on) !important;
+    color: CanvasText !important;
+  }
+}

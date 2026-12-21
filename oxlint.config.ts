@@ -289,29 +289,6 @@ export default defineConfig({
       files: ["packages/ui/.storybook/**"],
       rules: { "react/rules-of-hooks": "off", "react/exhaustive-deps": "off" },
     },
-    {
-      files: ["packages/ui/src/**/*.tsx", "packages/ui/src/**/*.ts"],
-      rules: {
-        "better-tailwindcss/no-unknown-classes": "error",
-        "better-tailwindcss/no-restricted-classes": [
-          "error",
-          {
-            restrict: [
-              {
-                pattern: "[\\[(]",
-                message:
-                  "任意の値のクラスを書かない。テーマ変数のユーティリティを使う（packages/ui/adr/tokens-of-fukuemon-dev.md）",
-              },
-            ],
-          },
-        ],
-      },
-    },
   ],
-  jsPlugins: ["eslint-plugin-better-tailwindcss", "./lint/oxlint-plugin.mjs"],
-  settings: {
-    "better-tailwindcss": {
-      entryPoint: "packages/ui/.storybook/preview.css",
-    },
-  },
+  jsPlugins: ["./lint/oxlint-plugin.mjs"],
 });

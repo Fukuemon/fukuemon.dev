@@ -37,7 +37,7 @@ function Harness({
           詳細
         </AnchoredStatusBadge>
       ))}
-      <div className="relative h-60 w-160">
+      <div style={{ position: "relative", height: "15rem", width: "40rem" }}>
         <ToastViewport />
       </div>
     </div>
@@ -270,7 +270,7 @@ describe("ToastProvider", () => {
               詳細
             </AnchoredStatusBadge>
           )}
-          <div className="relative h-60 w-160">
+          <div style={{ position: "relative", height: "15rem", width: "40rem" }}>
             <ToastViewport />
           </div>
         </div>

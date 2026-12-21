@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./TableOfContents.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Default, Reading, ReadToEnd, LongHeading } = composeStories(stories);
 
@@ -59,14 +60,13 @@ describe("TableOfContents", () => {
     render(
       <>
         <Reading />
-        <span className="text-current-page" data-testid="current-page" />
       </>,
     );
     await userEvent.click(link("トークンと引き換える"));
     await expect
       .poll(() => link("トークンと引き換える").getAttribute("aria-current"))
       .toBe("location");
-    const expected = getComputedStyle(screen.getByTestId("current-page")).color;
+    const expected = tokenColor("current-page");
     const current = getComputedStyle(link("トークンと引き換える"));
     expect(current.color).toBe(expected);
     expect(current.borderLeftColor).toBe(expected);

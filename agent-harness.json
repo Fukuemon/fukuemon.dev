@@ -55,7 +55,7 @@
     }
   },
   "design_system": {
-    "tokens_css": "packages/ui/src/tokens/tokens.gen.css",
+    "tokens_css": "packages/ui/src/tokens/app.gen.css",
     "catalog_url": "https://docs.fukuemon.dev/catalog/"
   },
   "docs_site": {
@@ -77,7 +77,7 @@
         "exclude": ["flow.md"]
       }
     ],
-    "tokens_css": "packages/ui/src/tokens/tokens.gen.css"
+    "tokens_css": "packages/ui/src/tokens/app.gen.css"
   },
   "e2e": {
     "dir": "apps/web/e2e"
@@ -85,7 +85,7 @@
   "screens": {
     "dir": "docs/screens",
     "snapshots_dir": "docs/screens/_snapshots",
-    "tokens_css": "packages/ui/src/tokens/tokens.gen.css",
+    "tokens_css": "packages/ui/src/tokens/app.gen.css",
     "catalog_url": "https://docs.fukuemon.dev/catalog/",
     "groups": {
       "site": "サイト",

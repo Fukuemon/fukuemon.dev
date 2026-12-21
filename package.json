@@ -25,10 +25,9 @@
     "check:contrast": "bash scripts/check-contrast-themes.sh",
     "check:raw-values": "node scripts/check-raw-values.mts",
     "check:css-modules": "node scripts/check-css-modules.mts --doc packages/ui/DESIGN.md",
-    "check:utilities": "node scripts/check-utilities.mts --doc packages/ui/DESIGN.md",
     "build:tokens-css": "node scripts/build-tokens-css.mts --out ./packages/ui/src/tokens/app.gen.css ./packages/ui/src/tokens/base.tokens.json ./packages/ui/src/tokens/app.tokens.json ./packages/ui/src/tokens/app-dark.tokens.json",
-    "build:tokens": "node scripts/build-static-tokens.mts --out ./packages/ui/src/tokens/tokens.gen.css ./packages/ui/src/tokens/primitive.css ./packages/ui/src/tokens/semantic.css ./packages/ui/src/tokens/semantic-dark.css && node scripts/build-code-theme.mjs",
-    "check:tokens": "node scripts/build-static-tokens.mts --check --out ./packages/ui/src/tokens/tokens.gen.css ./packages/ui/src/tokens/primitive.css ./packages/ui/src/tokens/semantic.css ./packages/ui/src/tokens/semantic-dark.css && node scripts/build-code-theme.mjs --check && node scripts/build-tokens-css.mts --check --out ./packages/ui/src/tokens/app.gen.css ./packages/ui/src/tokens/base.tokens.json ./packages/ui/src/tokens/app.tokens.json ./packages/ui/src/tokens/app-dark.tokens.json",
+    "build:tokens": "node scripts/build-code-theme.mjs",
+    "check:tokens": "node scripts/build-code-theme.mjs --check && node scripts/build-tokens-css.mts --check --out ./packages/ui/src/tokens/app.gen.css ./packages/ui/src/tokens/base.tokens.json ./packages/ui/src/tokens/app.tokens.json ./packages/ui/src/tokens/app-dark.tokens.json",
     "build:art": "node scripts/build-art.mjs",
     "check:art": "node scripts/build-art.mjs --check",
     "check:worker-name": "bash scripts/check-worker-name.sh",
@@ -36,7 +35,7 @@
     "check:closed-workers-dev": "bash scripts/check-closed-workers-dev.sh",
     "check:deploy": "pnpm --filter @fukuemon/web exec wrangler deploy --dry-run && pnpm --filter @fukuemon/playground exec wrangler deploy --dry-run && pnpm --filter @fukuemon/docs-site exec wrangler deploy --dry-run",
     "build:storybook": "pnpm --filter @fukuemon/ui build-storybook",
-    "check": "pnpm run lint && pnpm run lint:e2e && pnpm run typecheck && pnpm run knip && pnpm run check:doctor && pnpm run check:similarity && pnpm run check:contrast && pnpm run check:raw-values && pnpm run check:css-modules && pnpm run check:utilities && pnpm run check:tokens && pnpm run check:art && pnpm run check:worker-name && pnpm run check:closed-urls && pnpm run check:closed-workers-dev && pnpm run test && pnpm run test:ui && pnpm run build && pnpm run check:garden-bundle && pnpm run check:worker-imports && pnpm run test:garden && pnpm run check:deploy",
+    "check": "pnpm run lint && pnpm run lint:e2e && pnpm run typecheck && pnpm run knip && pnpm run check:doctor && pnpm run check:similarity && pnpm run check:contrast && pnpm run check:raw-values && pnpm run check:css-modules && pnpm run check:tokens && pnpm run check:art && pnpm run check:worker-name && pnpm run check:closed-urls && pnpm run check:closed-workers-dev && pnpm run test && pnpm run test:ui && pnpm run build && pnpm run check:garden-bundle && pnpm run check:worker-imports && pnpm run test:garden && pnpm run check:deploy",
     "infra:init": "terraform -chdir=infra/cloudflare init",
     "infra:plan": "terraform -chdir=infra/cloudflare plan",
     "infra:apply": "terraform -chdir=infra/cloudflare apply",
@@ -59,7 +58,6 @@
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
     "@types/node": "^26.6.5",
-    "eslint-plugin-better-tailwindcss": "4.11.0",
     "knip": "^6.32.2",
     "lefthook": "^2.2.1",
     "lighthouse": "13.6.0",
@@ -70,7 +68,6 @@
     "style-dictionary": "5.8.1",
     "stylelint": "18.2.0",
     "stylelint-declaration-strict-value": "1.13.0",
-    "tailwindcss": "^4.3.3",
     "textlint": "^15.8.0",
     "textlint-filter-rule-allowlist": "^4.0.0",
     "textlint-rule-no-mix-dearu-desumasu": "^6.0.4",
@@ -99,12 +96,6 @@
           "scripts/build-unkernel-images.mts"
         ]
       },
-      "apps/web": {
-        "ignoreDependencies": [
-          "@tailwindcss/vite",
-          "tailwindcss"
-        ]
-      },
       "apps/playground": {
         "entry": [
           "src/*/main.tsx"
@@ -112,9 +103,7 @@
         "ignoreDependencies": [
           "@codemirror/lang-go",
           "@fukuemon/go-runtime",
-          "@tailwindcss/vite",
-          "hono",
-          "tailwindcss"
+          "hono"
         ]
       },
       "apps/docs-site": {
@@ -125,6 +114,11 @@
       "packages/ui": {
         "entry": [
           "e2e/**/*.ts"
+        ],
+        "ignoreDependencies": [
+          "@fontsource/biz-udgothic",
+          "@fontsource/noto-sans-mono",
+          "@fontsource/zen-old-mincho"
         ]
       }
     },

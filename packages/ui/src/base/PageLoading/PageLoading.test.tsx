@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { PageLoading } from "./PageLoading";
 import * as stories from "./PageLoading.stories";
+import { tokenColor } from "../../test/token-color";
 
 const { Default } = composeStories(stories);
 
@@ -41,7 +42,6 @@ describe("PageLoading", () => {
     render(
       <>
         <Default />
-        <span className="bg-surface-pane" data-testid="pane" />
       </>,
     );
     const status = screen.getByRole("status");
@@ -56,17 +56,16 @@ describe("PageLoading", () => {
     }).toStrictEqual({
       position: "fixed",
       inset: ["0px", "0px", "0px", "0px"],
-      background: getComputedStyle(screen.getByTestId("pane")).backgroundColor,
+      background: tokenColor("surface-pane"),
       fontSize: "13px",
       centered: true,
     });
   });
 
-  it("印は、主の色の筆の線を animate-loading で動かす", () => {
+  it("印は、主の色の筆の線を loading の動きで動かす", () => {
     render(
       <>
         <Default />
-        <span className="bg-primary" data-testid="primary" />
       </>,
     );
     const mark = screen.getByRole("status").querySelector<HTMLElement>("[aria-hidden]")!;
@@ -74,9 +73,7 @@ describe("PageLoading", () => {
     expect(style.animationName).toBe("fd-loading-stroke");
     expect(style.animationFillMode).toBe("none");
     expect(style.maskImage).toContain("svg");
-    expect(style.backgroundColor).toBe(
-      getComputedStyle(screen.getByTestId("primary")).backgroundColor,
-    );
+    expect(style.backgroundColor).toBe(tokenColor("primary"));
   });
 
   it("覆っている間は、覆いの外の要素を inert にし、消えたら戻す", () => {
