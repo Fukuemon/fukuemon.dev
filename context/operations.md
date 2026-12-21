@@ -83,6 +83,7 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 Worker の deploy は、次の 2 段で戻す。
 
 1. 緊急時は、対象のアプリのディレクトリ（`apps/web`、`apps/playground`、`apps/docs-site`）で手元から `wrangler rollback` を実行する。
+   - `dev` 環境を戻すときは `--env dev` を付ける（`wrangler deployments list --env dev` と `wrangler rollback --env dev`）。
    - 認証は長期トークンを置かず、都度 `wrangler login` でログインし、作業直後に `wrangler logout` する（`operations/deploy.md#secrets`）。
    - 実行前に `wrangler deployments list` で戻し先のバージョンを確認し、実行後に HTTP 200 と主な表示を確認する。
 2. 恒久対応として、原因のコミットを `git revert` で取り消し、対象のブランチから deploy workflow で配信し直す。

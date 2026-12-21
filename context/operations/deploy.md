@@ -24,9 +24,10 @@ verified_commit: 5c0ade3e
   - `develop` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `dev` の 3 Worker を配信する。
   - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
   - `main` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `prod` の 3 Worker を配信する。
+  - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
   - `prod` へ出すときは、`dev` で確認済みの `develop` の commit へ `main` を fast-forward する。
-  - 初回の配信と出し直しは、運用者が各 deploy workflow を対象のブランチから `workflow_dispatch` で手で起動する。
+  - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
     | アプリ             | prod の Worker      | prod のホスト名 | dev の Worker           | dev のホスト名    |
@@ -43,7 +44,7 @@ verified_commit: 5c0ade3e
   - `dev` の Worker 名は、初回の `dev` の deploy の前なら変えられる。deploy の後に変えると、Worker が別に増える。
   - サイト以外の custom domain と `dev` の 3 つは、初回の deploy で Worker ができてから Terraform で apply する。
     - 対象は `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>` である。
-  - サイトの `site`、プレイグラウンドの origin、CORS の許可元は `fukuemon.dev` を直接書いている。`dev` の出力は、canonical、RSS、OG、記事への埋め込みの許可元が `prod` を指す。環境ごとの切り替えは未実装である。
+  - サイトの `site`、プレイグラウンドの origin、CORS の許可元は `fukuemon.dev` を直接書いている。`dev` の出力は、canonical、RSS、OG、記事への埋め込みの許可元が `prod` を指す。環境ごとの切り替えは後続の `#558` で対応する。
 
 - 記事が 0 本のとき、記事一覧は準備中の文を出し、RSS は item の無いチャンネルを返す。
 - カタログはドキュメントサイトの `catalog/` に並べ、`deploy-docs.yml` で一括配信する。カタログだけを出す workflow は無い。

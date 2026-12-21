@@ -7,6 +7,8 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 VARS="$ROOT/infra/cloudflare/vars.tf"
 
+all_names=()
+
 # 引数: wrangler.jsonc の repo root からのパス、環境（prod か dev）、vars.tf の変数名
 check() {
   local wrangler="$ROOT/$1" env="$2" var="$3" names w t
@@ -35,6 +37,20 @@ check() {
     return 1
   fi
 
+  if [ "$env" = dev ]; then
+    local prod_w
+    prod_w=$(printf '%s\n' "$names" | sed -n 1p)
+    if [ "$w" = "$prod_w" ]; then
+      echo "dev の Worker 名が prod と同じです ($1: $w)" >&2
+      return 1
+    fi
+    if [[ "$w" != *-dev ]]; then
+      echo "dev の Worker 名は -dev で終わる必要があります ($1: $w)" >&2
+      return 1
+    fi
+  fi
+
+  all_names+=("$w")
   echo "Worker 名は一致しています ($env: $w)"
 }
 
@@ -45,4 +61,9 @@ check apps/playground/wrangler.jsonc prod playground_worker_name || status=1
 check apps/playground/wrangler.jsonc dev dev_playground_worker_name || status=1
 check apps/docs-site/wrangler.jsonc prod docs_worker_name || status=1
 check apps/docs-site/wrangler.jsonc dev dev_docs_worker_name || status=1
+
+if [ "$status" -eq 0 ] && [ "$(printf '%s\n' "${all_names[@]}" | sort -u | wc -l | tr -d ' ')" -ne "${#all_names[@]}" ]; then
+  echo "Worker 名に重複があります: ${all_names[*]}" >&2
+  status=1
+fi
 exit "$status"
