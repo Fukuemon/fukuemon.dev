@@ -64,6 +64,7 @@ packages/node-runtime/src/
 - `startScript` は、スクリプトを作業ディレクトリの外に書き、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が中継のスクリプトを起動するのに使う。
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
 - ツリーの store は、`node_modules` の下を、パッケージのディレクトリまでにする。中身まで出すと、項目が数千になるためである。
+- `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。`createNodeRuntime` が backend へ委譲し、`src/webcontainer/` では何もしない。
 
 ### RuntimeBackend
 
@@ -90,6 +91,8 @@ packages/node-runtime/src/
   - getter、`toJSON`、Proxy のトラップは実行しない。訪問者のコードを、記録のために実行しないためである。例外と上限の値は `guest/console-value.cjs` にある。
   - 書式指定子（`%s`、`%o`）は解釈せず、引数をそのまま記録する。プレビューの捕捉されなかった例外と、処理されなかった Promise の拒否は記録しない。
   - preload は、標準出力が端末のときだけ記録の行を書く。パイプやファイルに書くプログラムの出力に、記録の JSON を混ぜないためである。
+  - WebContainers のプレビューのスクリプトは、ツールのページの origin を宛先にして `window.parent` へ送る。
+  - `previewConsoleScript` に渡す宛先の origin は、backend ごとに決める。WebContainers はツールのページの origin、unkernel はプレビューの origin である。
   - unkernel のプレビューのスクリプト（`preview-console.cjs`）は、`window.top` を使わない。`apps/playground` が記事の iframe に埋め込まれることがあるためである。
   - 送る経路は、プレビューの iframe から `window.parent`（中継のページ）、中継のページから、その `window.parent`（ツールのページ）の 2 段にする。
   - プレビューの iframe は、中継のページと同じ origin なので、宛先を自分の origin にして送る。中継のページは、送り元がプレビューの iframe の `contentWindow` であることを確認してから、確認済みのツールの origin を宛先にして転送する。
@@ -188,7 +191,7 @@ sequenceDiagram
 - 古いディスクは、新しいディスクの起動に成功してから消す。消せなくても起動は続け、次の起動で消し直す。
 - 版が変わったときは、`/data/nm-upper` だけを残さず、ディスクごと消す。lower を変えた overlay の upper は、動作が保証されないためである。
   - 出典: [Linux kernel: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html)
-- 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに IndexedDB から書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
+- 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに `bootNodeRuntime` が受けたファイルを書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
 - 同じページでは、同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、`DiskInUseError` になるためである。
   - ハンドルを持ち続ける理由は未確認である。
 - 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。通知は、version が変わったときだけ出す。
@@ -242,9 +245,10 @@ sequenceDiagram
 - Service Worker が動く前の中継のページの文書にも、Worker が同じ 2 つのヘッダを返す。
 - Service Worker は、HTML の応答に、WebSocket を `postMessage` に差し替えるスクリプトを足す。
 - ツールのページへ渡す `OpenPort` の `url` は、`https://<プレビューの origin>/__uk/<port>/` にする。ポートはクエリでなくパスに入れ、ツールのページの origin はクエリで渡さない。
-  - 中継のページは `/__uk/<port>/__relay`、Service Worker は `/__uk/` をスコープにする。中継のページの中のプレビューの iframe は、`/__uk/<port>/<path>` を開く。
-  - `apps/playground` の `toAssignedUrl` は、`port.url` のパスの接頭辞 `/__uk/<port>/` を残し、欄のパスを接頭辞の後ろにつなぐ。`initialPath` は、接頭辞を除いたパスとクエリを欄に出す。
-  - `PortFrame` の iframe は中継のページを開く。`onLoad` と `PREVIEW_TIMEOUT_MS` の判定は、プレビューの iframe の読み込みの完了を中継のページが `postMessage` で知らせたときに切り替える。
+  - 中継のページは、Service Worker のスコープの外にある `/__relay/<port>` に置く。Service Worker は `/__uk/` をスコープにし、中継のページの中のプレビューの iframe は `/__uk/<port>/<path>` を開く。
+  - `apps/playground` の `toAssignedUrl` は、`port.url` のパスの接頭辞 `/__uk/<port>/` を残し、欄のパスを接頭辞の後ろにつないだ URL を返す。`initialPath` は、接頭辞を除いたパスとクエリを欄に出す。
+  - `PortFrame` の iframe は中継のページ `/__relay/<port>` を開き、`toAssignedUrl` が返した URL を中継のページへ `postMessage` で渡す。中継のページは、その URL を内側のプレビューの iframe の `src` に設定する。
+  - `onLoad` と `PREVIEW_TIMEOUT_MS` の判定は、内側のプレビューの iframe の読み込みの完了を中継のページが `postMessage` で知らせたときに切り替える。
 - ポートは origin では見分けられないので、中継のページごとの `contentWindow` で見分ける。
 - 中継のページは、ツールのページの origin をクエリから受けない。固定の一覧（本番 `https://play.fukuemon.dev`、開発 `https://dev-play.fukuemon.dev`）に含まれる origin から最初のメッセージを受けたときに、その origin を確認済みとして使う。
 - Worker は、中継のページに `Content-Security-Policy: frame-ancestors` を返し、同じ一覧のページだけに埋め込ませる。
@@ -267,14 +271,14 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 
 `RuntimeBackend` は、次の 6 つを変える。
 
-| 項目              | 今                           | unkernel                                                                                                                    |
-| ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `isSupported`     | 同期で `crossOriginIsolated` | `checkSupport()` が非同期なので、`Promise` を返す。JSPI が無いときの理由 `unsupported-engine` を `BootFailureReason` に足す |
-| `ports.subscribe` | WebContainers が通知する     | ホストへの通知 API が無い。`/proc/net/tcp` を 250 ms ごとに読んで差分を通知する。検出は、HTTP の応答より約 0.7〜1.0 秒早い  |
-| `teardown`        | WebContainers の `teardown`  | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、ディスクのロックを放す                                                       |
-| `ports` の `url`  | WebContainers が返す URL     | 中継のページの接頭辞 `https://<プレビューの origin>/__uk/<port>/`。[プレビューの origin](#プレビューの-origin)              |
-| `previewMessages` | ポートの origin で見分ける   | 中継のページの `contentWindow` で見分ける。`attachPreview(port, contentWindow)` を足し、登録した窓からのものだけを返す      |
-| 同期              | 無い                         | 型に足さない。`src/unkernel/` が `files.writeFile` の後、`visibilitychange`、`pagehide`、`teardown` で `vm.sync()` を呼ぶ   |
+| 項目              | 今                           | unkernel                                                                                                                                         |
+| ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `isSupported`     | 同期で `crossOriginIsolated` | `checkSupport()` が非同期なので、`Promise` を返す。JSPI が無いときの理由 `unsupported-engine` を `BootFailureReason` に足す                      |
+| `ports.subscribe` | WebContainers が通知する     | ホストへの通知 API が無い。`/proc/net/tcp` を 250 ms ごとに読んで差分を通知する。検出は、HTTP の応答より約 0.7〜1.0 秒早い                       |
+| `teardown`        | WebContainers の `teardown`  | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、ディスクのロックを放す                                                                            |
+| `ports` の `url`  | WebContainers が返す URL     | 中継のページの接頭辞 `https://<プレビューの origin>/__uk/<port>/`。[プレビューの origin](#プレビューの-origin)                                   |
+| `previewMessages` | ポートの origin で見分ける   | 中継のページの `contentWindow` で見分ける。`attachPreview(port, contentWindow)` を `NodeRuntime` と backend に足す（WebContainers は何もしない） |
+| 同期              | 無い                         | 型に足さない。`src/unkernel/` が `files.writeFile` の後、`visibilitychange`、`pagehide`、`teardown` で `vm.sync()` を呼ぶ                        |
 
 - `files.list` は、BusyBox の `find` の `-exec echo` で、種別と名前を 1 行ずつ `vm.exec` から読む。
   - BusyBox の `find` に `-printf` が無いためである。
@@ -284,7 +288,7 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - `apps/playground` は、中継のページの構成に合わせて、次の 3 つを変える。
   - プレビューの URL の組み立て（`toAssignedUrl`、`initialPath`）。
   - 読み込みの判定（`PortFrame` の `onLoad`、`PREVIEW_TIMEOUT_MS`）。
-  - iframe を作る処理。`attachPreview` で `contentWindow` を backend に渡す。
+  - iframe を作る処理。`NodeRuntime` の `ports.attachPreview` で `contentWindow` を渡す（WebContainers では何もしない）。
 
 移行の順序には、次の制約がある。
 
