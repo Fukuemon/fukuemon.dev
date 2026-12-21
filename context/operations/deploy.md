@@ -26,12 +26,12 @@ verified_commit: d7537cb5
     - 4 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml` である。
     - `deploy-shell.yml` だけは、バケットを作るまで `workflow_dispatch` だけで起動する。マージだけでは配信されない。
   - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
-  - `main` への push で Check workflow が成功すると、4 つの deploy workflow が、`prod` の Worker を配信する。
+  - `main` への push で Check workflow が成功すると、`deploy-shell.yml` を除く 3 つの deploy workflow が、`prod` の Worker を配信する。
   - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
   - `prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作って取り込む。
     - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
-  - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
+  - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される（`deploy-shell.yml` を除く）。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
     | アプリ             | prod の Worker       | prod のホスト名 | dev の Worker            | dev のホスト名     |

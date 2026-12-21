@@ -30,6 +30,10 @@ Cloudflare の基盤を Terraform で作り、変える手順。
 シェルの Worker の deploy（手順 2）は、バケットが無いと失敗する。
 state を失ったときの戻し方は [context/operations.md](../context/operations.md#rollback) にある。
 
+構築済みの環境では、手元の bootstrap の state で `pnpm run infra:bootstrap:apply` を実行し直す。
+plan の差分がシェルのイメージの 2 つのバケットの追加だけであることを確認してから適用する。
+手元に state が無いときは、apply の前に `terraform -chdir=infra/bootstrap import` で既存の state 用バケットを `cloudflare_r2_bucket.state` に取り込む。
+
 実行は repo root から root script で行う。
 
 ```sh
