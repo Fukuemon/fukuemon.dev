@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TreeEditor, TreeNode } from "./TreeView";
-import { ancestorsOf, branchesToOpen, findTypeAheadMatch, flatten } from "./treeNodes";
+import { ancestorsOf, branchesToOpen, findTypeAheadMatch, flatten } from "./tree-nodes";
 
 const items: TreeNode[] = [
   {

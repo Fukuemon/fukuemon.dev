@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
 import type { TreeViewProps } from "./TreeView";
-import { findTypeAheadMatch, type VisibleNode } from "./treeNodes";
+import { findTypeAheadMatch, type VisibleNode } from "./tree-nodes";
 
 /** 文字を続けて打つ間の区切り。この間が空くと、打った文字を忘れる。 */
 const TYPEAHEAD_RESET_MS = 500;

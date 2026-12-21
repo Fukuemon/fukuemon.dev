@@ -9,8 +9,8 @@
     "./app.gen.css": "./src/tokens/app.gen.css",
     "./app-dark.css": "./src/tokens/app-dark.css",
     "./base.css": "./src/base.css",
-    "./button-class-name": "./src/base/Button/buttonClassName.ts",
-    "./ios-viewport": "./src/platform/iosViewport.ts",
+    "./button-class-name": "./src/base/Button/button-class-name.ts",
+    "./ios-viewport": "./src/platform/ios-viewport.ts",
     "./code-theme": "./src/tokens/code-theme.ts",
     "./code-theme.json": "./src/tokens/code-theme.gen.json"
   },

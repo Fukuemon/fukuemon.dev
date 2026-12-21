@@ -2,9 +2,9 @@ import { ActionMenu, type ActionMenuItem } from "../../base/ActionMenu/ActionMen
 import { IconButton } from "../../base/IconButton/IconButton";
 import { type TreeNode, TreeView } from "../../base/TreeView/TreeView";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
-import { withIcons } from "./fileTreeIcons";
+import { withIcons } from "./FileTreeIcons";
 import styles from "./FileTree.module.css";
-import { find } from "./fileTreeModel";
+import { find } from "./file-tree-model";
 import { MoveDialog } from "./MoveDialog";
 import { useFileTreeEditing } from "./useFileTreeEditing";
 import { useFileTreeMove } from "./useFileTreeMove";

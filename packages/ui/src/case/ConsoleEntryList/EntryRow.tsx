@@ -5,7 +5,7 @@ import { TreeView } from "../../base/TreeView/TreeView";
 import type { ConsoleEntry, ConsoleLevel } from "./ConsoleEntryList";
 import { LevelIcon } from "./ConsoleIcons";
 import styles from "./ConsoleEntryList.module.css";
-import { isExpandable, preview, toTreeNode } from "./consoleValue";
+import { isExpandable, preview, toTreeNode } from "./ConsoleValue";
 
 const ROW_CLASS_NAME: Record<ConsoleLevel, string | undefined> = {
   debug: undefined,

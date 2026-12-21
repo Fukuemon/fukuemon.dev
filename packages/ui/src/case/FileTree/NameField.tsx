@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import styles from "./FileTree.module.css";
-import { problemOf } from "./fileTreeModel";
+import { problemOf } from "./file-tree-model";
 
 /** 呼ぶ側の Promise が失敗したときに、欄の下に出す理由。 */
 const REJECTED_MESSAGE = "名前を確認できませんでした。もう一度試してください。";

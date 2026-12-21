@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import { CheckIcon } from "./ConsoleIcons";
-import { filterEntries, LEVELS, resolveTabStopId, toggleLevel } from "./consoleFilter";
-import { type ConsoleValue } from "./consoleValue";
+import { filterEntries, LEVELS, resolveTabStopId, toggleLevel } from "./console-filter";
+import { type ConsoleValue } from "./ConsoleValue";
 import styles from "./ConsoleEntryList.module.css";
 import { EntryRow } from "./EntryRow";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ConsoleEntry, ConsoleLevel } from "./ConsoleEntryList";
-import { filterEntries, LEVELS, resolveTabStopId, toggleLevel } from "./consoleFilter";
+import { filterEntries, LEVELS, resolveTabStopId, toggleLevel } from "./console-filter";
 
 const entry = (id: string, level: ConsoleLevel): ConsoleEntry => ({
   id,

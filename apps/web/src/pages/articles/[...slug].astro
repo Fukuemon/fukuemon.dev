@@ -6,9 +6,9 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import page from "../../layouts/Page.module.css";
 import styles from "../../features/articles/Article.module.css";
 import prose from "../../features/articles/Prose.module.css";
-import { getArticlePaths, renderArticle, type ArticlePageProps } from "../../data/articles";
+import { listArticlePaths, renderArticle, type ArticlePageProps } from "../../data/articles";
 
-export const getStaticPaths = getArticlePaths;
+export const getStaticPaths = listArticlePaths;
 
 type Props = ArticlePageProps;
 const { id, title, description, publishedAt, updatedAt, series } = Astro.props;

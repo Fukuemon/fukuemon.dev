@@ -25,6 +25,6 @@
 
 - [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md)
 - [デザインシステム（packages/ui）の Design Doc](../../packages/ui/DesignDoc.md)
-- [packages/ui/src/platform/iosViewport.ts](../../packages/ui/src/platform/iosViewport.ts)
+- [packages/ui/src/platform/ios-viewport.ts](../../packages/ui/src/platform/ios-viewport.ts)
 - [cross-origin-isolation-scope](cross-origin-isolation-scope.md)
 - 出典: [Preventing iOS Textbox Auto Zooming and ViewPort Sizing（Rick Strahl's Weblog）](https://weblog.west-wind.com/posts/2023/Apr/17/Preventing-iOS-Textbox-Auto-Zooming-and-ViewPort-Sizing)

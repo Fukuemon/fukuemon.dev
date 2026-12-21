@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { EditorRow, TreeRow } from "./TreeRow";
-import { ancestorsOf, branchesToOpen, flatten } from "./treeNodes";
+import { ancestorsOf, branchesToOpen, flatten } from "./tree-nodes";
 import { useTreeDrag } from "./useTreeDrag";
 import styles from "./TreeView.module.css";
 import { useTreeKeyboard } from "./useTreeKeyboard";
