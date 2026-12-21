@@ -1,0 +1,72 @@
+/* ページの外枠。ヘッダーと本文の外枠の幅をそろえ、文字の列は中で抑える */
+
+.page {
+  padding-block: var(--app-space-2xl);
+  padding-inline: var(--app-space-lg);
+}
+
+/* 一覧のページは、下に墨の絵を薄める余白を取る */
+.veil {
+  padding-block: var(--app-space-2xl);
+  padding-inline: var(--app-space-lg);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 一覧の下の境目が絵の柱の上で横の帯に見えない長さで、段のトークンに無い */
+  padding-block-end: 5rem;
+}
+
+.column {
+  max-inline-size: 68rem;
+  margin-inline: auto;
+}
+
+.stack {
+  composes: column;
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-lg);
+}
+
+.title {
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-lg-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-lg-line-height);
+}
+
+.text {
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.lead {
+  composes: text;
+  max-inline-size: 40rem;
+}
+
+.links {
+  composes: text;
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+@media (min-width: 48rem) {
+  .page,
+  .veil {
+    padding-inline: var(--app-space-xl);
+  }
+}
+
+.below {
+  margin-block-start: var(--app-space-lg);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  border-block-start: 1px solid var(--app-color-border);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}

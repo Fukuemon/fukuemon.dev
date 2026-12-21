@@ -3,6 +3,9 @@ import { SeriesPager } from "@fukuemon/ui";
 import PlaygroundEmbedScript from "../../features/articles/PlaygroundEmbedScript.astro";
 import { articleOgImage } from "../../features/og-image/og-image.logic";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import page from "../../layouts/Page.module.css";
+import styles from "../../features/articles/Article.module.css";
+import prose from "../../features/articles/Prose.module.css";
 import { getArticlePaths, renderArticle, type ArticlePageProps } from "../../data/articles";
 
 export const getStaticPaths = getArticlePaths;
@@ -20,13 +23,13 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
   ogImage={articleOgImage(id)}
   ogType="article"
 >
-  <div class="mx-auto max-w-page px-4 py-8 md:px-6">
-    <article class="flex max-w-body flex-col gap-8">
-      <header class="flex flex-col gap-2">
-        <h1 class="font-heading text-heading-lg font-semibold" data-testid="article-detail-title">
+  <div class:list={[page.page, page.column]}>
+    <article class={styles.article}>
+      <header class={styles.header}>
+        <h1 class={page.title} data-testid="article-detail-title">
           {title}
         </h1>
-        <p class="text-caption text-text-secondary" data-testid="article-detail-dates">
+        <p class={styles.dates} data-testid="article-detail-dates">
           <time datetime={toIsoDate(publishedAt)}>{toIsoDate(publishedAt)}</time>
           {
             updatedAt && (
@@ -37,7 +40,7 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
           }
         </p>
       </header>
-      <div class="prose" data-testid="article-detail-body">
+      <div class={prose.prose} data-prose data-testid="article-detail-body">
         <Content />
       </div>
       <PlaygroundEmbedScript />

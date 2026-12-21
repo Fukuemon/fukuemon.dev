@@ -1,86 +1,26 @@
 ---
 // 和紙の 3 つの文へ移るボタンの帯。庭を描いた後に、画面の下端の中央に出す。
+// 色は text と focus で書き、庭の範囲で時間帯の霞の色に差し替える（garden-shared.css）
 import { STATIONS } from "../../domain/layout";
-
-// 色は text と focus で書き、庭の範囲で時間帯の霞の色に差し替える
-const stop =
-  "min-h-11 min-w-11 cursor-pointer px-2 text-label focus-visible:focus-ring md:px-4";
+import band from "../../shared/band/band.module.css";
+import styles from "./GardenNav.module.css";
 ---
 
-<nav class="garden-nav" data-garden-nav data-testid="top-garden-stations" aria-label="庭の中の移動">
-  <div class="band justify-center">
+<nav class={styles.nav} data-garden-nav data-testid="top-garden-stations" aria-label="庭の中の移動">
+  <div class:list={[band.band, styles.band]}>
     {
       STATIONS.map(({ label }, i) => (
-        <button type="button" class={stop} data-station={i} data-testid={`top-garden-station-${i}`} aria-current={i === 0 ? "true" : "false"}>
+        <button
+          type="button"
+          class={styles.stop}
+          data-focus-ring="outer"
+          data-station={i}
+          data-testid={`top-garden-station-${i}`}
+          aria-current={i === 0 ? "true" : "false"}
+        >
           {label}
         </button>
       ))
     }
   </div>
 </nav>
-
-<style>
-  .garden-nav {
-    display: none;
-  }
-
-  /* 帯の色は、霞と同じく時間帯で決め、テーマに依らない */
-  :global(html.stage-on.garden-ready) .garden-nav {
-    --fd-color-surface: var(--fd-color-garden-mist-day);
-    --fd-color-surface-subtle: var(--fd-color-garden-mist-day);
-    --fd-color-surface-raised: var(--fd-color-garden-mist-day);
-    --fd-color-surface-raised-subtle: var(--fd-color-garden-mist-day);
-    --fd-color-text: var(--fd-color-garden-ink-day);
-    --fd-color-border-field: var(--fd-color-garden-edge-day);
-    --fd-color-focus: var(--fd-color-garden-ink-day);
-  }
-
-  :global(html.stage-on.garden-ready[data-time="night"]) .garden-nav {
-    --fd-color-surface: var(--fd-color-garden-mist-night);
-    --fd-color-surface-subtle: var(--fd-color-garden-mist-night);
-    --fd-color-surface-raised: var(--fd-color-garden-mist-night);
-    --fd-color-surface-raised-subtle: var(--fd-color-garden-mist-night);
-    --fd-color-text: var(--fd-color-garden-ink-night);
-    --fd-color-border-field: var(--fd-color-garden-edge-night);
-    --fd-color-focus: var(--fd-color-garden-ink-night);
-  }
-
-  /* 狭い画面では、右下の歯車と重ならないよう、歯車の幅と間を右に空ける */
-  :global(html.stage-on.garden-ready) .garden-nav {
-    position: fixed;
-    inset: auto 0.5rem 0.5rem;
-    z-index: 30;
-    display: flex;
-    justify-content: center;
-    padding-inline-end: 3.25rem;
-    pointer-events: none;
-  }
-
-  .garden-nav > * {
-    pointer-events: auto;
-  }
-
-  /* 幅 360px 未満では、帯と歯車を 1 列に収めるよう、帯のボタンの左右の余白と画面の端との間を詰める */
-  @media not (min-width: 22.5rem) {
-    :global(html.stage-on.garden-ready) .garden-nav {
-      inset-inline: 0.25rem;
-      padding-inline-end: 3rem;
-    }
-
-    .garden-nav button {
-      padding-inline: 0.125rem;
-    }
-  }
-
-  @media (min-width: 48rem) {
-    :global(html.stage-on.garden-ready) .garden-nav {
-      inset: auto 1.25rem 1.25rem;
-      padding-inline-end: 0;
-    }
-  }
-
-  /* garden-appear は GardenStage.astro が定める */
-  :global(html.intro.garden-ready) .garden-nav {
-    animation: garden-appear 600ms ease both;
-  }
-</style>

@@ -1,0 +1,21 @@
+.footer {
+  padding-inline: var(--app-space-lg);
+  border-block-start: 2px solid var(--app-color-text);
+  background-color: var(--app-color-surface);
+}
+
+.inner {
+  display: flex;
+  min-block-size: 4rem;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  align-items: center;
+  justify-content: flex-end;
+  padding-block: var(--app-space-sm);
+}
+
+@media (min-width: 48rem) {
+  .footer {
+    padding-inline: var(--app-space-xl);
+  }
+}

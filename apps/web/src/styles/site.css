@@ -1,114 +1,23 @@
-@import "tailwindcss";
 @import "@fukuemon/ui/fonts.css";
-@import "@fukuemon/ui/theme.css";
+@import "@fukuemon/ui/app.gen.css";
+@import "@fukuemon/ui/app-dark.css";
+@import "@fukuemon/ui/base.css";
 @import "@fukuemon/ui/pele.css";
-@import "@fukuemon/ui/sources.css";
-@source not "../../e2e";
 
-/* 記事の本文。Markdown から出る要素には class が付かないので、要素で当てる */
-@layer components {
-  .prose {
-    @apply flex flex-col gap-4 text-body;
-  }
-  .prose :where(h2) {
-    @apply mt-8 border-b border-border pb-2 font-heading text-heading-md font-semibold;
-  }
-  .prose :where(h3) {
-    @apply mt-4 font-heading text-heading-sm font-semibold;
-  }
-  .prose :where(ul) {
-    @apply list-disc ps-6;
-  }
-  .prose :where(ol) {
-    @apply list-decimal ps-6;
-  }
-  .prose :where(li > ul, li > ol) {
-    @apply mt-2;
-  }
-  .prose :where(blockquote) {
-    @apply border-s-2 border-border-field ps-4 text-text-secondary;
-  }
-  /* packages/ui の Link と Table の文中の形と同じにする。フォーカスの輪が外へ 4px 広がるので、左右を 6px 空ける */
-  .prose :where(a) {
-    @apply mx-1.5 text-link underline underline-offset-4 link-rule link-rule-below-underline visited:text-link-visited focus-visible:focus-ring;
-  }
-  .prose :where(a[href^="http"]:not([href^="https://fukuemon.dev"])) {
-    @apply text-link-external visited:text-link-external;
-  }
-  .prose :where(:not(pre) > code) {
-    @apply bg-code-surface px-1 font-mono text-code text-code-text;
-  }
-  .prose :where(table) {
-    @apply w-full border-collapse text-body-dense;
-  }
-  .prose :where(thead) {
-    @apply border-t-2 border-text;
-  }
-  .prose :where(th, td) {
-    @apply border-b border-border px-4 py-2 text-start align-top;
-  }
-  .prose :where(th) {
-    @apply font-bold;
-  }
-  .prose :where(thead th) {
-    @apply border-text;
-  }
-  /* rehype-scroll-box が表と図を包む枠。縮めずに横に送り、右に続きがある間は右端を薄くする */
-  .prose :where(.scroll-box) {
-    @apply scroll-fade-end overflow-x-auto focus-visible:focus-ring;
-  }
-  /* w-full のままだと、表は送られずに列を潰して収まる */
-  .prose :where(.scroll-box > table) {
-    @apply w-max min-w-full;
-  }
-
-  /* rehype-playground が書く実行環境の埋め込み。押す前はボタンだけを罫の枠に置き、押した後は枠を iframe で埋める */
-  .prose :where(.playground-embed) {
-    @apply flex items-center justify-center border border-border p-4 md:p-6;
-  }
-  .prose :where(.playground-embed:has(> iframe)) {
-    @apply block p-0;
-  }
-  .prose :where(.playground-embed-frame) {
-    @apply block h-160 w-full;
-  }
+/*
+ * 記事の本文の外部のリンクの色。判定に使う本番の origin は、build-origins.ts の siteOriginCss がこのファイルの中で、ビルドの origin に置き換える。
+ * 置き換えがこのファイルのパスだけを見るので、*.module.css ではなく、ここに置く。本文の他の規則は features/articles/Prose.module.css にある。
+ */
+[data-prose] a[href^="http"]:not([href^="https://fukuemon.dev"]),
+[data-prose] a[href^="http"]:not([href^="https://fukuemon.dev"]):visited {
+  color: var(--app-color-link-external);
 }
 
 /*
- * 横に送るコードブロックの右端を薄くする。pre の背景は code-surface なので、薄い色もその色にする。
- * Expressive Code の display: flex に勝って grid にするため、層の外に置き、.prose で詳細度を上げる。
+ * Expressive Code が描くコピーのボタンとコードブロックのフォーカスの輪を、共有の輪（packages/ui/src/tokens/focus.css）と同じ形にする。
+ * 要素に data-focus-ring を付けられず、Expressive Code の CSS が層の外で outline を書くので、層の外のここで上書きする。
  */
-.prose .expressive-code pre {
-  @apply scroll-fade-end scroll-fade-code;
-}
-
-/*
- * Expressive Code のコピーのボタン、吹き出し、フォーカスを、packages/ui の角丸、押せる範囲、動きの長さ、フォーカスの輪にそろえる。
- * 吹き出しは下から上へ動かして出すので、位置を動かさず、濃さだけで出す (docs/design/DesignDoc.md の「動き」)。
- * Expressive Code の CSS は層の外にあり、後から読まれるので、層の外に置き、.prose で詳細度を上げる。
- */
-.prose .expressive-code .copy .feedback {
-  @apply rounded-control duration-150;
-  transform: none;
-  transition-property: opacity;
-  /* コードの 1 行目の字に重ならないよう、ボタンの上に出す。ファイル名の帯のない枠では、枠の上の外に出る。矢印はボタンの向きを指せないので外す */
-  position: absolute;
-  inset-block-end: calc(100% + 0.25rem);
-  inset-inline-end: 0;
-  margin-inline-end: 0;
-  white-space: nowrap;
-}
-/* 帯のない枠では、枠の上の外に出る量が、ブロックの間 (16px) を超えると、直前の段落や見出しの罫に触れる。ボタンの左の上に寄せ、外に出る量を 16px 未満にする */
-.prose .expressive-code .frame:not(.has-title, .is-terminal) .copy .feedback {
-  inset-block-end: calc(100% - 0.35rem);
-  inset-inline-end: calc(100% + 0.25rem);
-}
-.prose .expressive-code .copy .feedback::after {
-  display: none;
-}
-.prose .expressive-code .copy button {
-  @apply size-11 rounded-control duration-150;
-}
-.prose .expressive-code :is(pre, .copy button):focus-visible {
-  @apply focus-ring;
+[data-prose] .expressive-code :is(pre, .copy button):focus-visible {
+  outline: 2px solid var(--app-color-focus);
+  outline-offset: 2px;
 }

@@ -1,0 +1,17 @@
+.page {
+  padding-inline: var(--app-space-lg);
+  /* stylelint-disable scale-unlimited/declaration-strict-value -- トップの余白は、段のトークンの間の値 */
+  padding-block: 2.5rem 6rem;
+  /* stylelint-enable scale-unlimited/declaration-strict-value */
+}
+
+.inner {
+  max-inline-size: 68rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 48rem) {
+  .page {
+    padding-inline: var(--app-space-xl);
+  }
+}

@@ -1,0 +1,57 @@
+.skip {
+  display: none;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding-inline: var(--app-space-lg);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface);
+  background-image:
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash));
+  background-origin: border-box;
+  background-position:
+    left 3px top 3px,
+    left 3px bottom 3px,
+    left 3px top 3px,
+    right 3px top 3px;
+  background-size:
+    calc(100% - 6px) 1px,
+    calc(100% - 6px) 1px,
+    1px calc(100% - 6px),
+    1px calc(100% - 6px);
+  background-repeat: no-repeat;
+  color: var(--app-color-text);
+  cursor: pointer;
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--app-motion-duration-transition);
+  transition-timing-function: var(--app-motion-ease-standard);
+}
+
+.skip {
+  --stitch-dash: var(--app-color-border-field) 0 3px, transparent 3px 6px;
+}
+
+:global(html.stage-on.intro.scene-ready:not(.garden-ready)) .skip {
+  position: fixed;
+  inset: auto var(--app-space-sm) var(--app-space-sm) auto;
+  z-index: 30;
+  display: block;
+}
+
+@media (min-width: 48rem) {
+  :global(html.stage-on.intro.scene-ready:not(.garden-ready)) .skip {
+    inset: auto var(--app-space-lg-xl) var(--app-space-lg-xl) auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .skip {
+    background-image: none;
+  }
+}

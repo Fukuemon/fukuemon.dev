@@ -4,15 +4,11 @@ import {
   type PlaygroundTool,
   isEmbedName,
 } from "@fukuemon/playground-project";
-import { buttonClassName } from "@fukuemon/ui/button-class-name";
 import { fromHtml } from "hast-util-from-html";
 import { PLAYGROUND_LANG } from "./embeds.logic";
 import { embedId, embedUrl, projectDir, readProject } from "./project.adapter";
 import { replaceFences } from "../../shared/rehype/rehype-fence";
 import { PLAYGROUND_ORIGIN } from "../../shared/playground-origin";
-
-// 本文は React を配らないので、Button と同じクラスを素の <button> に付ける
-const OPEN_BUTTON_CLASS = buttonClassName({ variant: "secondary", size: "M" }).split(" ");
 
 const TOOL_NAME: Record<PlaygroundTool, string> = {
   node: "Node の実行環境",
@@ -96,7 +92,8 @@ function embedElement(tool: PlaygroundTool, src: string, name: string): Element 
         tagName: "button",
         properties: {
           type: "button",
-          className: [...OPEN_BUTTON_CLASS, "playground-embed-open"],
+          // このプラグインは Node で動き、CSS Modules を読めない。見た目は features/articles/Prose.module.css が、この class に当てる
+          className: ["playground-embed-open"],
           dataTestid: `article-detail-playground-open-${name}`,
         },
         children: [{ type: "text", value: `${title}を開きます` }],

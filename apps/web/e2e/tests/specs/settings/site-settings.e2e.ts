@@ -139,7 +139,7 @@ test.describe("表示の設定", () => {
         // システムの色の実際の値はブラウザと OS で変わるので、同じページで同じ指定の要素を描かせて期待の値にする
         const expected = await page.evaluate(() => {
           const probe = document.createElement("div");
-          probe.style.backgroundColor = "var(--fd-forced-on)";
+          probe.style.backgroundColor = "var(--app-forced-on)";
           probe.style.color = "CanvasText";
           document.body.append(probe);
           const style = getComputedStyle(probe);

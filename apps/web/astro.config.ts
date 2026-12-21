@@ -1,5 +1,4 @@
 import { defineConfig } from "astro/config";
-import tailwindcss from "@tailwindcss/vite";
 import react from "@astrojs/react";
 import { unified } from "@astrojs/markdown-remark";
 import expressiveCode, { ExpressiveCodeTheme, pluginFramesTexts } from "astro-expressive-code";
@@ -26,7 +25,7 @@ export default defineConfig({
   site: origins.site,
   vite: {
     // 墨の絵と署名のファイルは、ビルドでは worker の形でバンドルし、開発のサーバーでは通常の module として配る。仮想モジュールは、どちらのプラグインにも渡す
-    plugins: [siteOriginCss(origins), tailwindcss(), inkGateVirtualModule()],
+    plugins: [siteOriginCss(origins), inkGateVirtualModule()],
     worker: { plugins: () => [inkGateVirtualModule()] },
     // 小さいフォントのスライスを base64 で CSS に埋めさせない。
     // 埋めると、そのページで使わないスライスまで、描画を止める CSS と一緒に配ることになる
@@ -59,39 +58,39 @@ export default defineConfig({
       // トークンの側で全ての色が 4.5:1 を満たすので、自動の補正で色を変えさせない
       minSyntaxHighlightingColorContrast: 0,
       styleOverrides: {
-        borderColor: "var(--color-border)",
+        borderColor: "var(--app-color-border)",
         borderWidth: "1px",
         borderRadius: "0",
         // text-code（16px、行高 170%）と text-caption（14px）に合わせる。テーマ変数はこの設定の CSS に届かない
-        codeFontFamily: "var(--font-mono)",
+        codeFontFamily: "var(--app-text-font-mono)",
         codeFontSize: "1rem",
         codeLineHeight: "1.7",
-        uiFontFamily: "var(--font-sans)",
+        uiFontFamily: "var(--app-text-font-sans)",
         uiFontSize: "0.875rem",
-        focusBorder: "var(--color-focus)",
+        focusBorder: "var(--app-color-focus)",
         frames: {
           frameBoxShadowCssValue: "none",
-          editorTabBarBackground: "var(--color-code-surface)",
-          editorTabBarBorderBottomColor: "var(--color-border)",
-          editorActiveTabBackground: "var(--color-code-surface)",
-          editorActiveTabForeground: "var(--color-code-text)",
-          editorActiveTabBorderColor: "var(--color-border)",
-          editorActiveTabIndicatorTopColor: "var(--color-primary)",
+          editorTabBarBackground: "var(--app-color-code-surface)",
+          editorTabBarBorderBottomColor: "var(--app-color-border)",
+          editorActiveTabBackground: "var(--app-color-code-surface)",
+          editorActiveTabForeground: "var(--app-color-code-text)",
+          editorActiveTabBorderColor: "var(--app-color-border)",
+          editorActiveTabIndicatorTopColor: "var(--app-color-primary)",
           editorActiveTabIndicatorHeight: "2px",
-          terminalTitlebarBackground: "var(--color-code-surface)",
-          terminalTitlebarBorderBottomColor: "var(--color-border)",
-          terminalTitlebarForeground: "var(--color-code-text)",
-          terminalTitlebarDotsForeground: "var(--color-border-field)",
+          terminalTitlebarBackground: "var(--app-color-code-surface)",
+          terminalTitlebarBorderBottomColor: "var(--app-color-border)",
+          terminalTitlebarForeground: "var(--app-color-code-text)",
+          terminalTitlebarDotsForeground: "var(--app-color-border-field)",
           terminalTitlebarDotsOpacity: "1",
           // packages/ui の IconButton と同じく、面と枠を持たず、hover とフォーカスのときだけ面を付ける
-          inlineButtonBackground: "var(--color-surface-subtle)",
+          inlineButtonBackground: "var(--app-color-surface-subtle)",
           inlineButtonBackgroundIdleOpacity: "0",
           inlineButtonBackgroundHoverOrFocusOpacity: "1",
           inlineButtonBackgroundActiveOpacity: "1",
           inlineButtonBorderOpacity: "0",
-          inlineButtonForeground: "var(--color-text)",
-          tooltipSuccessBackground: "var(--color-success-surface)",
-          tooltipSuccessForeground: "var(--color-text)",
+          inlineButtonForeground: "var(--app-color-text)",
+          tooltipSuccessBackground: "var(--app-color-success-surface)",
+          tooltipSuccessForeground: "var(--app-color-text)",
         },
       },
     }),

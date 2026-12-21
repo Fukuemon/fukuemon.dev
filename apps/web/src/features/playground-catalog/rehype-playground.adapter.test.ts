@@ -4,7 +4,6 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import type { Element, Root } from "hast";
 import type { PlaygroundProject, PlaygroundTool } from "@fukuemon/playground-project";
-import { buttonClassName } from "@fukuemon/ui/button-class-name";
 import { isCodeEmbed, rehypePlayground } from "./rehype-playground.adapter";
 
 const ORIGIN = "https://play.example";
@@ -58,10 +57,7 @@ const embed = (tool: PlaygroundTool, title: string, name: string): Element => ({
       tagName: "button",
       properties: {
         type: "button",
-        className: [
-          ...buttonClassName({ variant: "secondary", size: "M" }).split(" "),
-          "playground-embed-open",
-        ],
+        className: ["playground-embed-open"],
         dataTestid: `article-detail-playground-open-${name}`,
       },
       children: [{ type: "text", value: `${title}を開きます` }],

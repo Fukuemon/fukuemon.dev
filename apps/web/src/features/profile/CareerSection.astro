@@ -1,24 +1,21 @@
 ---
 // 2 つ目の和紙。経歴を年ごとの詳細の開閉で並べる
 import { career } from "./profile.logic";
-import { HEADING, ROW, SECTION } from "./paper-classes.logic";
+import styles from "./paper.module.css";
 ---
 
-<section class={SECTION} data-garden-card data-testid="top-garden-career" aria-labelledby="career">
-  <h2 id="career" class:list={[HEADING, "text-heading-md"]}>経歴</h2>
+<section class={styles.section} data-garden-card data-testid="top-garden-career" aria-labelledby="career">
+  <h2 id="career" class={styles.headingMd}>経歴</h2>
   <ul>
     {
       career.map(({ year, title, detail }, index) => (
-        <li class={ROW}>
+        <li class={styles.row}>
           <details name="career">
-            <summary
-              class="cursor-pointer focus-visible:focus-ring [html.stage-on_&]:-my-1 [html.stage-on_&]:py-1"
-              data-testid={`top-garden-career-item-${index}`}
-            >
-              <span class="text-caption text-text-secondary tabular-nums">{year}</span>
-              <span class="block [html.stage-on_&]:font-bold">{title}</span>
+            <summary class={styles.summary} data-focus-ring="outer" data-testid={`top-garden-career-item-${index}`}>
+              <span class={styles.year}>{year}</span>
+              <span class={styles.title}>{title}</span>
             </summary>
-            <div class="space-y-2 pt-2">
+            <div class={styles.detail}>
               {detail.map((line) => (
                 <p>{line.map(({ text, s }) => (s ? <s>{text}</s> : text))}</p>
               ))}

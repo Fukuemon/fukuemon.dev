@@ -1,0 +1,153 @@
+.header {
+  padding-inline: var(--app-space-sm);
+  border-block-end: 2px solid var(--app-color-text);
+}
+
+.inner {
+  display: flex;
+  min-block-size: 4rem;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--app-space-sm);
+  row-gap: var(--app-space-sm);
+  padding-block: var(--app-space-sm);
+}
+
+.logo {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  color: var(--app-color-text);
+}
+
+.sign {
+  inline-size: auto;
+  block-size: 2rem;
+  fill: currentColor;
+}
+
+.nav {
+  display: none;
+  gap: var(--app-space-xl);
+}
+
+.link {
+  position: relative;
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-color-text);
+  white-space: nowrap;
+}
+
+/* 箱のリンクの hover で、箱の下端に筆の線を左から引く。箱に付けるので、中の文字が折り返しても線は 1 本で崩れない */
+.link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 4px;
+  background: currentColor;
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+  transition: clip-path var(--app-motion-duration-brush) var(--app-motion-ease-standard);
+}
+
+.link:hover::after {
+  clip-path: inset(0);
+}
+
+/* 今いるページは、錆の色の線を常に出し、ページを開いたときに左から 1 回引く */
+.link:is([aria-current="page"], [aria-current="true"])::after {
+  background: var(--app-color-current-page);
+  clip-path: inset(0);
+  animation: var(--app-motion-animation-stroke);
+}
+
+@media (forced-colors: active) {
+  .link::after {
+    background: CanvasText;
+  }
+}
+
+.menu {
+  position: relative;
+}
+
+.summary {
+  display: flex;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.drawer {
+  position: absolute;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- メニューの面を summary の直下に置く */
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 10;
+  min-inline-size: 12rem;
+  margin-block-start: var(--app-space-xs);
+  padding-block: var(--app-space-xs);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: 4px 4px 0 var(--app-color-shadow-raised);
+}
+
+.drawerLink {
+  display: flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  padding-inline: var(--app-space-lg);
+  color: var(--app-color-text);
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .summary:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
+
+  .drawerLink:hover {
+    background-color: var(--app-color-surface-raised-subtle);
+  }
+}
+
+@media (min-width: 48rem) {
+  .header {
+    padding-inline: var(--app-space-xl);
+  }
+
+  .inner {
+    column-gap: var(--app-space-xl);
+  }
+
+  .sign {
+    block-size: 2.5rem;
+  }
+
+  .nav {
+    display: flex;
+  }
+
+  .menu {
+    display: none;
+  }
+}

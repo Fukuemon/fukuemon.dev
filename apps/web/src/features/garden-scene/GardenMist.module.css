@@ -1,0 +1,41 @@
+.mist {
+  display: none;
+}
+
+/* 霞は、ヘッダーと庭の中の字のボタンの後ろに敷き、字の後ろを霞の色で埋める。面を持たない字は、霞の色で塗りつぶす範囲に収める */
+:global(html.stage-on.garden-ready) .mist {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 25;
+  display: block;
+  background-image: linear-gradient(
+    to var(--mist-direction) in oklab,
+    var(--app-color-surface) 65%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.top {
+  --mist-direction: bottom;
+
+  inset-block-start: 0;
+  block-size: 6.5rem;
+}
+
+.bottom {
+  --mist-direction: top;
+
+  inset-block-end: 0;
+  block-size: 8.5rem;
+}
+
+@media (min-width: 48rem) {
+  .bottom {
+    block-size: 6.5rem;
+  }
+}
+
+:global(html.intro.garden-ready) .mist {
+  animation: var(--garden-animation-appear);
+}

@@ -2,15 +2,17 @@
 import { signSvg } from "../sign/sign";
 import signSource from "../sign/sign.svg?raw";
 import { SITE_NAV, ariaCurrent } from "./site-nav";
+import styles from "./SiteHeader.module.css";
 
 const { pathname } = Astro.url;
-const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
+const sign = signSvg(signSource, styles.sign);
 ---
 
-<header class="border-b-2 border-text px-2 md:px-6" data-site-header data-testid="site-header">
-  <div class="mx-auto flex min-h-16 max-w-page flex-wrap items-center justify-between gap-x-2 gap-y-2 py-2 md:gap-x-6">
+<header class={styles.header} data-site-header data-testid="site-header">
+  <div class={styles.inner}>
     <a
-      class="inline-flex min-h-11 items-center text-text focus-visible:focus-ring"
+      class={styles.logo}
+      data-focus-ring="outer"
       href="/"
       data-site-logo
       data-testid="site-header-logo"
@@ -20,12 +22,13 @@ const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
       <Fragment set:html={sign} />
     </a>
     <nav aria-label="サイトの中の移動">
-      <ul class="hidden gap-6 md:flex">
+      <ul class={styles.nav}>
         {
           SITE_NAV.map(({ id, label, href }) => (
             <li>
               <a
-                class="brush-hover brush-current inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-text focus-visible:focus-ring"
+                class={styles.link}
+                data-focus-ring="outer"
                 href={href}
                 data-testid={`site-header-nav-${id}`}
                 aria-current={ariaCurrent(pathname, href)}
@@ -36,9 +39,10 @@ const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
           ))
         }
       </ul>
-      <details class="relative md:hidden" data-site-menu>
+      <details class={styles.menu} data-site-menu>
         <summary
-          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-control text-text hover:bg-surface-subtle focus-visible:focus-ring [&::-webkit-details-marker]:hidden"
+          class={styles.summary}
+          data-focus-ring="outer"
           aria-label="メニュー"
           data-testid="site-header-menu"
         >
@@ -55,14 +59,13 @@ const sign = signSvg(signSource, "h-8 w-auto fill-current md:h-10");
             <path d="M3 5h14M3 10h14M3 15h14"></path>
           </svg>
         </summary>
-        <ul
-          class="absolute top-full right-0 z-10 mt-1 min-w-48 rounded-control border border-border-field bg-surface-raised py-1 shadow-raised"
-        >
+        <ul class={styles.drawer}>
           {
             SITE_NAV.map(({ id, label, href }) => (
               <li>
                 <a
-                  class="flex min-h-11 items-center px-4 whitespace-nowrap text-text hover:bg-surface-raised-subtle focus-visible:focus-ring"
+                  class={styles.drawerLink}
+                  data-focus-ring="outer"
                   href={href}
                   data-testid={`site-header-drawer-${id}`}
                   aria-current={ariaCurrent(pathname, href)}

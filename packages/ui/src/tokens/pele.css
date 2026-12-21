@@ -4,14 +4,14 @@
  */
 @layer components {
   svg.pele {
-    --pele-bg: var(--color-surface);
-    --pele-fg: var(--color-text);
-    --pele-muted: var(--color-text-secondary);
-    --pele-line: var(--color-text);
-    --pele-surface: var(--color-surface-subtle);
-    --pele-surface-alt: var(--color-surface);
-    --pele-border: var(--color-border-field);
-    --pele-accent: var(--color-primary);
+    --pele-bg: var(--app-color-surface);
+    --pele-fg: var(--app-color-text);
+    --pele-muted: var(--app-color-text-secondary);
+    --pele-line: var(--app-color-text);
+    --pele-surface: var(--app-color-surface-subtle);
+    --pele-surface-alt: var(--app-color-surface);
+    --pele-border: var(--app-color-border-field);
+    --pele-accent: var(--app-color-primary);
     /* 角を丸めるのは操作できる要素と重なる面だけで、図の箱は罫で示す (packages/ui/adr/radius-shadow-and-stitch.md) */
     --pele-radius: 0;
     display: block;
