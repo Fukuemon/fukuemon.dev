@@ -1,5 +1,5 @@
 import { type PlaygroundProject, isEmbedName } from "@fukuemon/playground-project";
-import { findEmbedNames } from "./embeds.logic";
+import { listEmbedNames } from "./embeds.logic";
 import { projectDir, readProject } from "./project.adapter";
 
 type EmbeddingArticle = { id: string; filePath?: string; contentId: string; body?: string };
@@ -10,7 +10,7 @@ type Embedding = { articleId: string; contentId: string; name: string; dir: stri
 function embeddingsOf(article: EmbeddingArticle): Embedding[] {
   const { id, filePath, contentId } = article;
   if (filePath === undefined) throw new Error(`記事のパスが分からない: ${id}`);
-  return findEmbedNames(article.body ?? "").map((name) => {
+  return listEmbedNames(article.body ?? "").map((name) => {
     if (!isEmbedName(name)) throw new Error(`${filePath}: 埋め込みの名前の形が違う: ${name}`);
     return { articleId: id, contentId, name, dir: projectDir(filePath, name) };
   });

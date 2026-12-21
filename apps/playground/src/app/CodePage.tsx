@@ -7,7 +7,7 @@ import { useLayoutMode } from "../shared/layout/useLayoutMode";
 import { CodeMain } from "./CodeMain";
 import { LoadError } from "./LoadError";
 import { type ScreenLoad, createScreenOpener } from "./open";
-import { bandTitle, srTitle, title } from "./titles";
+import { bandTitle, srTitle, title } from "./Titles";
 
 const openScreen = createScreenOpener();
 

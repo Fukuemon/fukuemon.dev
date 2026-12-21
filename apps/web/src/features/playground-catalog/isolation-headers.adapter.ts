@@ -33,7 +33,7 @@ export function isolationHeaders(paths: readonly string[]): string {
 }
 
 /** 出力のディレクトリの HTML のうち、コードの実行環境を埋め込むページのパス */
-export function findCodeEmbedPages(distDir: string): string[] {
+export function listCodeEmbedPages(distDir: string): string[] {
   return readdirSync(distDir, { recursive: true, encoding: "utf8" })
     .filter((file) => file.endsWith(".html"))
     .filter((file) => {
@@ -52,7 +52,7 @@ export function playgroundIsolationHeaders(): AstroIntegration {
     hooks: {
       "astro:build:done": ({ dir, logger }) => {
         const distDir = fileURLToPath(dir);
-        const pages = findCodeEmbedPages(distDir);
+        const pages = listCodeEmbedPages(distDir);
         if (pages.length === 0) return;
         const headersPath = join(distDir, "_headers");
         const current = existsSync(headersPath) ? readFileSync(headersPath, "utf8") : "";

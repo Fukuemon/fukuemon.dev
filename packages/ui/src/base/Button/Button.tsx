@@ -1,8 +1,8 @@
 import type { ComponentPropsWithRef, MouseEvent } from "react";
 import styles from "./Button.module.css";
-import { buttonClassName, type ButtonStyleOptions } from "./buttonClassName";
+import { buttonClassName, type ButtonStyleOptions } from "./button-class-name";
 
-export type { ButtonSize, ButtonVariant } from "./buttonClassName";
+export type { ButtonSize, ButtonVariant } from "./button-class-name";
 
 export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "className" | "style"> &
   ButtonStyleOptions & {

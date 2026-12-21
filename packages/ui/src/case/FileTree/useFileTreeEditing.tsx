@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { FileIcon } from "../../base/FileIcon/FileIcon";
 import type { TreeEditor, TreeNode } from "../../base/TreeView/TreeView";
 import type { FileTreeProps, FileTreeResult } from "./FileTree";
-import { type Found, find } from "./fileTreeModel";
+import { type Found, find } from "./file-tree-model";
 import { NameField } from "./NameField";
 
 type Editing =

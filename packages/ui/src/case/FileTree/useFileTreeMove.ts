@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 
 import type { TreeNode } from "../../base/TreeView/TreeView";
 import type { FileTreeProps, FileTreeResult } from "./FileTree";
-import { ancestorIds, find, MOVE_REJECTED_MESSAGE, moveProblemOf } from "./fileTreeModel";
+import { ancestorIds, find, MOVE_REJECTED_MESSAGE, moveProblemOf } from "./file-tree-model";
 
 type UseFileTreeMoveOptions = Pick<FileTreeProps, "onMove"> & {
   items: readonly TreeNode[];

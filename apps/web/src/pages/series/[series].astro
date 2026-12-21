@@ -4,9 +4,9 @@ import ArticleRow from "../../features/articles/ArticleRow.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import styles from "../../layouts/Page.module.css";
 import type { SeriesPage } from "../../domain/article-list";
-import { getSeriesPaths } from "../../data/articles";
+import { listSeriesPaths } from "../../data/articles";
 
-export const getStaticPaths = getSeriesPaths;
+export const getStaticPaths = listSeriesPaths;
 
 type Props = SeriesPage;
 const { href, title, description, articles } = Astro.props;

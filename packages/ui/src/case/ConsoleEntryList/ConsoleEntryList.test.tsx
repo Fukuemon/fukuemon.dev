@@ -11,7 +11,7 @@ import {
 } from "./ConsoleEntryList";
 import { tokenColor } from "../../test/token-color";
 import * as stories from "./ConsoleEntryList.stories";
-import { type ConsoleValue, preview } from "./consoleValue";
+import { type ConsoleValue, preview } from "./ConsoleValue";
 import { MANY_ENTRIES } from "./fixtures";
 
 const { Default, ErrorOnly, FixedHeight, Empty, Loading, Pending, Error } = composeStories(stories);

@@ -8,7 +8,7 @@ import {
   isWithin,
   moveProblemOf,
   problemOf,
-} from "./fileTreeModel";
+} from "./file-tree-model";
 
 const items: TreeNode[] = [
   {

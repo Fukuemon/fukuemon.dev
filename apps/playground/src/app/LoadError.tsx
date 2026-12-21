@@ -3,7 +3,7 @@ import { Button, Link } from "@fukuemon/ui";
 import type { LoadFailed } from "../data/project/project";
 import { PLAYGROUND_LIST_URL } from "../shared/page-header/ListBackLink";
 import styles from "./LoadError.module.css";
-import { title } from "./titles";
+import { title } from "./Titles";
 
 /**
  * プロジェクトを開けなかったときの案内。見つからないか、`runtimes` で選んだ実行環境で動かせないときは、一覧から開き直す案内を出す。

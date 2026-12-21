@@ -5,8 +5,14 @@ import { Dialog } from "../../base/Dialog/Dialog";
 import { type TreeNode, TreeView } from "../../base/TreeView/TreeView";
 import type { FileTreeProps } from "./FileTree";
 import styles from "./FileTree.module.css";
-import { ROOT_NODE, withIcons } from "./fileTreeIcons";
-import { ancestorIds, directoriesOf, find, MOVE_REJECTED_MESSAGE, ROOT_ID } from "./fileTreeModel";
+import { ROOT_NODE, withIcons } from "./FileTreeIcons";
+import {
+  ancestorIds,
+  directoriesOf,
+  find,
+  MOVE_REJECTED_MESSAGE,
+  ROOT_ID,
+} from "./file-tree-model";
 
 type MoveDialogProps = {
   item: TreeNode;

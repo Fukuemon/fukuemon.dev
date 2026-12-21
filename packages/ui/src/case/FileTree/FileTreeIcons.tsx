@@ -1,6 +1,6 @@
 import { FileIcon } from "../../base/FileIcon/FileIcon";
 import type { TreeNode } from "../../base/TreeView/TreeView";
-import { ROOT_ID } from "./fileTreeModel";
+import { ROOT_ID } from "./file-tree-model";
 
 /** 項目に、icon が無ければファイルの種類の印を足した木を返す。 */
 export const withIcons = (nodes: readonly TreeNode[]): TreeNode[] =>
