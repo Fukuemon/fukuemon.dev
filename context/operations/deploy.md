@@ -7,10 +7,11 @@ governs:
   - .github/workflows/deploy.yml
   - .github/workflows/deploy-playground.yml
   - .github/workflows/deploy-docs.yml
+  - .github/workflows/deploy-shell.yml
   - .github/workflows/apply.yml
   - scripts/check-infra.sh
   - infra/cloudflare/vars.tf
-verified_commit: 38b26ff3
+verified_commit: d7537cb5
 ---
 
 # デプロイ・apply 条件とシークレット
@@ -21,21 +22,24 @@ verified_commit: 38b26ff3
 
 - 配信環境は `dev` と `prod` の 2 つで、ブランチは `develop`（`dev` 向け）と `main`（`prod` 向け）の 2 つである。
   - ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../../docs/adr/two-environments-dev-and-prod.md)
-  - `develop` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `dev` の 3 Worker を配信する。
+  - `develop` への push で Check workflow が成功すると、4 つの deploy workflow が、`dev` の Worker を配信する。
+    - 4 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml` である。
+    - `deploy-shell.yml` だけは、バケットを作るまで `workflow_dispatch` だけで起動する。マージだけでは配信されない。
   - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
-  - `main` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `prod` の 3 Worker を配信する。
+  - `main` への push で Check workflow が成功すると、`deploy-shell.yml` を除く 3 つの deploy workflow が、`prod` の Worker を配信する。
   - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
   - `prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作って取り込む。
     - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
-  - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
+  - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される（`deploy-shell.yml` を除く）。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
-    | アプリ             | prod の Worker      | prod のホスト名 | dev の Worker           | dev のホスト名    |
-    | ------------------ | ------------------- | --------------- | ----------------------- | ----------------- |
-    | サイト             | `fukuemon-dev`      | `<zone>`        | `fukuemon-dev-dev`      | `dev.<zone>`      |
-    | プレイグラウンド   | `fukuemon-dev-play` | `play.<zone>`   | `fukuemon-dev-play-dev` | `dev-play.<zone>` |
-    | ドキュメントサイト | `fukuemon-dev-docs` | `docs.<zone>`   | `fukuemon-dev-docs-dev` | `dev-docs.<zone>` |
+    | アプリ             | prod の Worker       | prod のホスト名 | dev の Worker            | dev のホスト名     |
+    | ------------------ | -------------------- | --------------- | ------------------------ | ------------------ |
+    | サイト             | `fukuemon-dev`       | `<zone>`        | `fukuemon-dev-dev`       | `dev.<zone>`       |
+    | プレイグラウンド   | `fukuemon-dev-play`  | `play.<zone>`   | `fukuemon-dev-play-dev`  | `dev-play.<zone>`  |
+    | ドキュメントサイト | `fukuemon-dev-docs`  | `docs.<zone>`   | `fukuemon-dev-docs-dev`  | `dev-docs.<zone>`  |
+    | シェルのイメージ   | `fukuemon-dev-shell` | `shell.<zone>`  | `fukuemon-dev-shell-dev` | `dev-shell.<zone>` |
 
   - `dev` のホスト名は 1 階層のサブドメインにする。無料の SSL ユニバーサル証明書は `*.<zone>` の 1 階層だけを覆うため、`dev.play.<zone>` は使えない。
   - `dev` の公開範囲は、認証なしの公開に `noindex` を付けた形である。Cloudflare Access は使わない。
@@ -43,8 +47,19 @@ verified_commit: 38b26ff3
     - `prod` の deploy workflow は、出力に `X-Robots-Tag` が無いことを確認する。
     - ドキュメントサイトは、`public/_headers` が両環境に `noindex` を返す。
   - `dev` の Worker 名は、初回の `dev` の deploy の前なら変えられる。deploy の後に変えると、Worker が別に増える。
-  - サイト以外の custom domain と `dev` の 3 つは、初回の deploy で Worker ができてから Terraform で apply する。
-    - 対象は `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>` である。
+  - サイトの本番以外の 7 つの custom domain は、初回の deploy で Worker ができてから Terraform で apply する。
+    - 対象は `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>`・`shell.<zone>`・`dev-shell.<zone>` である。
+  - シェルのイメージの Worker は R2 のバケットをバインドする。バケットは `infra/bootstrap/r2_shell_images.tf` が作る。
+    - バケットは、初回の deploy の前に、手元で `infra/bootstrap/` を apply して作る（[infra/README.md](../../infra/README.md) の手順 1）。apply workflow の token に R2 の権限を与えないので、`infra/cloudflare/` には置かない。
+    - `deploy` と `deploy:dev` は `--experimental-provision=false` を付け、Wrangler にバケットを自動で作らせない。`scripts/check-closed-workers-dev.sh` が、この引数のままであることを確認する。
+    - `--experimental-provision` は隠しの実験のフラグである。wrangler を更新するときは、`wrangler deploy --dry-run --experimental-provision=false` が通ることを確認する。未知のフラグは wrangler が拒否するので、消えていれば失敗する。消えていたら、deploy で R2 のバケットが作られないかを確認し直す。
+    - バケットを作るまで、`deploy-shell.yml` は `workflow_dispatch` だけで起動する。バケットを作ったら、`workflow_run` のトリガーを戻す。
+    - バケットは `prod` が `fukuemon-dev-shell-images`、`dev` が `fukuemon-dev-shell-images-dev` である。
+    - バケット名は、`wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
+    - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
+    - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
+    - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
+    - 実際の Cloudflare での動作は未確認である。確認項目は [apps/shell/README.md](../../apps/shell/README.md) にある。
   - 環境ごとの origin は、ビルド時の環境変数で切り替える。未指定のビルドは `prod` の origin（`https://fukuemon.dev`・`https://play.fukuemon.dev`）になる。
     - `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
       - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
@@ -64,7 +79,7 @@ verified_commit: 38b26ff3
   - `deploy-docs.yml` はビルド後に `pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers` を実行する。
   - `check:closed-workers-dev` と `check:closed-urls` は、`env.dev` の `workers_dev` と `preview_urls` が `false` であることも確認する。
   - 同じ 2 つの検査は、`deploy` と `deploy:dev` に引数を足していないことも確認する。
-- `dev` の `wrangler deploy --dry-run` は、3 アプリの `check:deploy:dev` で実行する。ルートの `check:deploy` には、まだ含めていない。
+- `dev` の `wrangler deploy --dry-run` は、4 アプリの `check:deploy:dev` で実行する。ルートの `check:deploy` には、まだ含めていない。
 - `.github/workflows/deploy-docs.yml` は、配布テンプレートにある Access 保護確認ステップ（`scripts/check-docs-site-protection.mts`）を省いている。
   - `docs.fukuemon.dev` と `dev-docs.fukuemon.dev` は認証なしで一般公開するサイトであるため（[apps/docs-site/README.md](../../apps/docs-site/README.md#3-公開の範囲を確認する)）。
   - 将来 Cloudflare Access を導入するときは、`deploy-docs.yml` へ `scripts/check-docs-site-protection.mts` の実行ステップを戻す。
@@ -86,29 +101,30 @@ credential は deploy workflow 用と apply workflow 用の 2 系統に分け、
 apply 用の credential は `infra` environment だけに置く。  
 deploy workflow は environment を指定しないので、apply 用の credential に届かない。
 
-| 名前                      | 置き場                          | 使う場面                                                                          |
-| ------------------------- | ------------------------------- | --------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`    | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow                 |
-| `CLOUDFLARE_ACCOUNT_ID`   | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、apply workflow |
-| `TF_CLOUDFLARE_API_TOKEN` | `infra` environment の secret   | apply workflow                                                                    |
-| `R2_ACCESS_KEY_ID`        | `infra` environment の secret   | apply workflow の state backend                                                   |
-| `R2_SECRET_ACCESS_KEY`    | `infra` environment の secret   | apply workflow の state backend                                                   |
-| `R2_STATE_BUCKET`         | `infra` environment の secret   | apply workflow の state backend                                                   |
-| `CLOUDFLARE_ZONE_ID`      | repository secret               | apply workflow（zone の import）                                                  |
-| `ZONE_NAME`               | `infra` environment の variable | apply workflow                                                                    |
+| 名前                      | 置き場                          | 使う場面                                                                                                 |
+| ------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`    | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-shell workflow                 |
+| `CLOUDFLARE_ACCOUNT_ID`   | repository secret               | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-shell workflow、apply workflow |
+| `TF_CLOUDFLARE_API_TOKEN` | `infra` environment の secret   | apply workflow                                                                                           |
+| `R2_ACCESS_KEY_ID`        | `infra` environment の secret   | apply workflow の state backend                                                                          |
+| `R2_SECRET_ACCESS_KEY`    | `infra` environment の secret   | apply workflow の state backend                                                                          |
+| `R2_STATE_BUCKET`         | `infra` environment の secret   | apply workflow の state backend                                                                          |
+| `CLOUDFLARE_ZONE_ID`      | repository secret               | apply workflow（zone の import）                                                                         |
+| `ZONE_NAME`               | `infra` environment の variable | apply workflow                                                                                           |
 
 token の権限は、スコープ、権限グループ、アクセスレベルの 3 段で指定する。
 
-| token                     | 使う場面                                                          | 権限                                                 |
-| ------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`    | deploy workflow、deploy-playground workflow、deploy-docs workflow | Account / Workers Scripts / Edit                     |
-| `TF_CLOUDFLARE_API_TOKEN` | apply workflow                                                    | Account / Workers Scripts / Edit、Zone / Zone / Edit |
-| bootstrap 用（手元だけ）  | `infra/bootstrap/` の apply                                       | Account / Workers R2 Storage / Edit                  |
-| R2 の S3 互換キー         | state backend                                                     | Object Read & Write（state バケット限定）            |
+| token                     | 使う場面                                                                                 | 権限                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`    | deploy workflow、deploy-playground workflow、deploy-docs workflow、deploy-shell workflow | Account / Workers Scripts / Edit                     |
+| `TF_CLOUDFLARE_API_TOKEN` | apply workflow                                                                           | Account / Workers Scripts / Edit、Zone / Zone / Edit |
+| bootstrap 用（手元だけ）  | `infra/bootstrap/` の apply                                                              | Account / Workers R2 Storage / Edit                  |
+| R2 の S3 互換キー         | state backend                                                                            | Object Read & Write（state バケット限定）            |
 
 - apply workflow の token に R2 の権限を与えない。CI は state backend へ S3 互換キーで接続する。bootstrap 用の token も CI へ渡さない。
-- deploy 用 token に、Zone の権限と `Account Settings / Read` は要らない。custom domain は Terraform の管轄であり、deploy の 3 workflow は custom domain を触らない。
-- DNS の権限は要らない。custom domain が作るレコード（サイトの apex、プレイグラウンドの `play`、ドキュメントサイトの `docs`）は `Workers Scripts` の配下にある。
+  - シェルのイメージのバケットは、state のバケットと同じく bootstrap 用の token で作る。
+- deploy 用 token に、Zone の権限と `Account Settings / Read` は要らない。custom domain は Terraform の管轄であり、deploy の 4 workflow は custom domain を触らない。
+- DNS の権限は要らない。custom domain が作るレコード（サイトの apex、プレイグラウンドの `play`、ドキュメントサイトの `docs`、シェルのイメージの `shell`）は `Workers Scripts` の配下にある。
 - `Zone / Zone / Edit` の Zone Resources は対象の zone だけに限る。
 - R2 の S3 互換キーは R2 の画面から発行したものだけを使う。エラー詳細と使う値は [infra/README.md](../../infra/README.md#prerequisites) にある。
 - GitHub Actions から使う token に Client IP Address Filtering を掛けない。runner の IP は多数の CIDR に散らばり、GitHub 側で変わるため。

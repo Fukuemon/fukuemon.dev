@@ -1,13 +1,15 @@
 ---
 type: context
 title: レスポンスヘッダ
-description: 3 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
+description: 4 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
 status: stable
 governs:
   - apps/web/public/_headers
   - apps/playground/public/_headers
   - apps/playground/public/_redirects
   - apps/docs-site/public/_headers
+  - apps/shell/src/cors.ts
+  - apps/shell/src/route.ts
   - apps/web/astro.config.ts
   - apps/web/src/shared/origins.ts
   - apps/web/src/shared/build-origins.ts
@@ -16,7 +18,7 @@ governs:
   - apps/playground/src/shared/lib/origin.ts
   - apps/playground/src/shared/lib/site-origin.ts
   - zensical.toml
-verified_commit: 38b26ff3
+verified_commit: fd82c3c8
 ---
 
 # レスポンスヘッダ
@@ -29,6 +31,17 @@ verified_commit: 38b26ff3
 | サイト             | `fukuemon.dev`      | `apps/web/public/_headers`        |
 | プレイグラウンド   | `play.fukuemon.dev` | `apps/playground/public/_headers` |
 | ドキュメントサイト | `docs.fukuemon.dev` | `apps/docs-site/public/_headers`  |
+
+## shell.fukuemon.dev
+
+シェルのイメージの Worker は、`_headers` を持たず、Worker のコード（`apps/shell/src/`）が R2 のオブジェクトごとにヘッダを返す。
+返すパスとヘッダの一覧は [apps/shell/README.md](../../apps/shell/README.md) にある。
+
+- イメージは `Cache-Control: public, max-age=31536000, immutable`、`node/<material-id>.json` は `no-cache` で返す。
+- `.erofs` には `Content-Encoding` を付けない。カーネルだけ `Content-Encoding: br` を付ける。
+- `Access-Control-Allow-Origin` は、`Origin` が環境変数 `ALLOWED_ORIGIN` と完全に一致したときだけ返す。`Vary: Origin` は常に返す。
+  - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
+- エッジのキャッシュと圧縮、R2 を挟んだときのヘッダが、実際の Cloudflare で README の想定どおりになるかは未確認である。
 
 ## 環境ごとの origin
 

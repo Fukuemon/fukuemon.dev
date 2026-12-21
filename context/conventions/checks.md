@@ -10,7 +10,7 @@ governs:
   - .oxfmtrc.jsonc
   - packages/config/
   - scripts/tsconfig.json
-verified_commit: d1ef8411
+verified_commit: fd82c3c8
 ---
 
 # 共有設定とチェックの規約
@@ -58,11 +58,13 @@ verified_commit: d1ef8411
 外部 CLI（`terraform`、`gh`）の呼び出しや軽量な行検査を行う既存の `.sh` 6 件はそのまま維持する。
 
 - `apps/docs-site/scripts/check-closed-urls.sh`: ドキュメントサイトの `workers.dev`・preview URL 閉鎖と `noindex` を確認する。実行コマンドは `pnpm run check:closed-urls`。
-- `scripts/check-closed-workers-dev.sh`: `apps/web` と `apps/playground` の `wrangler.jsonc` で `workers_dev: false` を確認する。実行コマンドは `pnpm run check:closed-workers-dev`。
+- `scripts/check-closed-workers-dev.sh`: `wrangler.jsonc` の `workers_dev` と `preview_urls` が `false` であることを確認する。実行コマンドは `pnpm run check:closed-workers-dev`。
+  - 対象は `apps/web`、`apps/playground`、`apps/shell` である。
+  - 各 `package.json` の `deploy` と `deploy:dev` が固定の引数のままであることも確認する。`apps/shell` は `--experimental-provision=false` を含めて固定する。
 - `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mts` を、ライト・OS ダーク・Storybook ダークの 3 条件で実行する。JSON から生成したトークン（`--app-color-…`）を読む。実行コマンドは `pnpm run check:contrast`。
 - `scripts/check-infra.sh`: `infra/` の `terraform fmt -check` と `terraform validate` を実行する（`pnpm run infra:check`）。
 - `scripts/check-specs-residue.sh`: 閉じた Issue に残った `specs/` を検出する（`Spec residue check` ワークフロー）。
-- `scripts/check-worker-name.sh`: `wrangler.jsonc` と `infra/cloudflare/vars.tf` の Worker 名の一致を確認する（`pnpm run check:worker-name`）。
+- `scripts/check-worker-name.sh`: `wrangler.jsonc` と `infra/cloudflare/vars.tf` の Worker 名の一致を確認する。`apps/shell/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` の一致も確認する（`pnpm run check:worker-name`）。
 
 Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` の `commit-msg` から呼ぶコミットメッセージ補助スクリプトである。
 

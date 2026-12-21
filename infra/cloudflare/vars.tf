@@ -51,3 +51,15 @@ variable "dev_docs_worker_name" {
   type        = string
   default     = "fukuemon-dev-docs-dev"
 }
+
+variable "shell_worker_name" {
+  description = "シェルのイメージを配信する Worker の名前 (apps/shell/wrangler.jsonc の name と一致させる)"
+  type        = string
+  default     = "fukuemon-dev-shell"
+}
+
+variable "dev_shell_worker_name" {
+  description = "dev 環境のシェルのイメージを配信する Worker の名前 (apps/shell/wrangler.jsonc の env.dev.name と一致させる)"
+  type        = string
+  default     = "fukuemon-dev-shell-dev"
+}

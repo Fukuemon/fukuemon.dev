@@ -23,10 +23,16 @@ Cloudflare の基盤を Terraform で作り、変える手順。
 `cloudflare_workers_custom_domain` は Worker の存在を前提とする。
 **次の 1 から 3 の順を誤ると 3 が失敗する**。
 
-### 1. state 用の R2 バケットを作る
+### 1. state 用とシェルのイメージ用の R2 バケットを作る
 
 初回に 1 回だけ、ローカル環境で実行する。
+シェルのイメージのバケット（`prod` と `dev` の 2 つ）も、ここで作る。
+シェルの Worker の deploy（手順 2）は、バケットが無いと失敗する。
 state を失ったときの戻し方は [context/operations.md](../context/operations.md#rollback) にある。
+
+構築済みの環境では、手元の bootstrap の state で `pnpm run infra:bootstrap:apply` を実行し直す。
+plan の差分がシェルのイメージの 2 つのバケットの追加だけであることを確認してから適用する。
+手元に state が無いときは、apply の前に `terraform -chdir=infra/bootstrap import` で既存の state 用バケットを `cloudflare_r2_bucket.state` に取り込む。
 
 実行は repo root から root script で行う。
 
@@ -43,12 +49,16 @@ account_id        = "<Cloudflare の account ID>"
 state_bucket_name = "<バケット名>"
 ```
 
+シェルのイメージのバケットの名前は、`vars.tf` の `default` を使う。
+`apps/shell/wrangler.jsonc` の `bucket_name` と一致させる。
+`pnpm run check:worker-name` が一致を確認する。
+
 ### 2. Worker を作る
 
 `wrangler deploy` が Worker script と静的アセットを作る。
 事前に Worker を手で作る必要はない。
 
-deploy workflow は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check の成功のときと、各ブランチからの手動起動のときに実行する。
+deploy workflow（shell 用を除く）は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check の成功のときと、各ブランチからの手動起動のときに実行する。
 `dev` 環境の `X-Robots-Tag: noindex` は deploy workflow が `dist/_headers` に付与する。そのため、`dev` は手元から `deploy:dev` を実行せず deploy workflow で配信する。
 `prod` を手元から実行する場合は次のとおり。
 
@@ -57,6 +67,7 @@ pnpm --filter @fukuemon/web run build
 pnpm --filter @fukuemon/web run deploy
 ```
 
+シェルのイメージの Worker の deploy は、バケットを作った後に、`deploy-shell.yml` を `workflow_dispatch` で起動して行う。
 カタログを並べるドキュメントサイトの Worker も、3 の前に作る。
 作り方は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
 

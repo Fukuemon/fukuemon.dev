@@ -41,3 +41,17 @@ resource "cloudflare_workers_custom_domain" "dev_docs" {
   service    = var.dev_docs_worker_name
   zone_id    = cloudflare_zone.site.id
 }
+
+resource "cloudflare_workers_custom_domain" "shell" {
+  account_id = var.account_id
+  hostname   = "shell.${var.zone_name}"
+  service    = var.shell_worker_name
+  zone_id    = cloudflare_zone.site.id
+}
+
+resource "cloudflare_workers_custom_domain" "dev_shell" {
+  account_id = var.account_id
+  hostname   = "dev-shell.${var.zone_name}"
+  service    = var.dev_shell_worker_name
+  zone_id    = cloudflare_zone.site.id
+}
