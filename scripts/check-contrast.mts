@@ -3,11 +3,12 @@
  * セマンティックトークンの組が、WCAG 2.2 のコントラスト比の基準に届くかを確認する。
  * コピーした後に、SOURCES、PREFIX、TEXT_PAIRS、NON_TEXT_PAIRS を、自分のトークンに合わせて書き換える。
  *
- * 使い方: node check-contrast.mts [--root <ブロック>]... [--resolve-from <ディレクトリ>] [CSS のファイルかパッケージのパス]...
+ * 使い方: node check-contrast.mts [--prefix <セマンティックトークンの接頭辞>] [--root <ブロック>]... [--resolve-from <ディレクトリ>] [CSS のファイルかパッケージのパス]...
  * - --root は、:root のほかに画面に効く値として読むブロックを、報告に出た形（`[data-theme=dark]`、`@media (prefers-color-scheme: dark) :root`）で渡す。
  *   ダークモードのように条件ごとの値があるときは、条件ごとに --root を替えて実行する。--root を渡すと、ほかの条件つきのブロックのセマンティックトークンの宣言は読み飛ばして数を出す
  * - 引数を省くと SOURCES を読む。リポジトリの中のファイルは ./ で始める。
  *   パッケージのパス（`@scope/name/dist/tokens.css` の形）は、カレントディレクトリの package.json から解決する
+ * - --prefix は、PREFIX の代わりに読むセマンティックトークンの接頭辞。同じ組を、別の名前のトークン（JSON から作った --app-color-…）で確かめるときに渡す
  * - --resolve-from は、パッケージのパスを解決する package.json のディレクトリ。モノレポで、パッケージが下の階層のワークスペース（`packages/ui` など）の依存にだけあるときに渡す
  *
  * 読む値: :root のブロック（`:root, :host` のようなセレクタの並びと、@layer の中を含む）の変数の宣言だけを、画面に効く値として読む。
@@ -24,7 +25,7 @@ import { isAbsolute, join, resolve } from "node:path";
 /** プリミティブトークンの CSS を先に、セマンティックトークンの CSS を後に並べる。同じ名前は後の値が勝つ */
 const SOURCES = ["./packages/ui/src/tokens/primitive.css", "./packages/ui/src/tokens/semantic.css"];
 /** セマンティックトークンの接頭辞。組の名前に付けて CSS の変数の名前にする */
-const PREFIX = "--fd-color-";
+let PREFIX = "--fd-color-";
 
 type Pair = readonly [foreground: string, background: string];
 
@@ -180,7 +181,15 @@ function main(): void {
   for (let i = ARGV_START; i < process.argv.length; i++) {
     const arg = process.argv[i] ?? "";
     if (arg === "--root") roots.push(process.argv[++i] ?? "");
-    else if (arg === "--resolve-from") {
+    else if (arg === "--prefix") {
+      PREFIX = process.argv[++i] ?? "";
+      if (!/^--[a-z0-9-]+-$/.test(PREFIX)) {
+        console.error(
+          `--prefix の次にはセマンティックトークンの接頭辞（--app-color- の形）を書く: ${PREFIX}`,
+        );
+        process.exit(EXIT_ERROR);
+      }
+    } else if (arg === "--resolve-from") {
       resolveFrom = process.argv[++i] ?? "";
       if (!resolveFrom || resolveFrom.startsWith("--")) {
         console.error(

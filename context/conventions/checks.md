@@ -9,7 +9,7 @@ governs:
   - oxlint.config.ts
   - .oxfmtrc.jsonc
   - packages/config/
-verified_commit: 96e6bd9f
+verified_commit: 551bd651
 ---
 
 # 共有設定とチェックの規約
@@ -38,9 +38,15 @@ verified_commit: 96e6bd9f
 ## チェックの実行点とツールに合わせる書き方
 
 - `pnpm run check` が品質チェックをつなぎ、CI も `check` を実行する（順序はルート `package.json` の `check` にある）。`vp run` のキャッシュを使うのは build だけで、ほかは毎回実行する。
-- pre-commit（`lefthook.yml`）は保護ブランチ検査、Oxfmt、textlint だけを実行する。lint・typecheck・test は `pnpm run check` と CI が担う。`.astro` の制約は [記事と .astro の規約](articles.md#astro-の命名と制約) にある。
+- pre-commit（`lefthook.yml`）は保護ブランチ検査、Oxfmt、`*.module.css` の `check:css-modules`、textlint だけを実行する。lint・typecheck・test は `pnpm run check` と CI が担う。`.astro` の制約は [記事と .astro の規約](articles.md#astro-の命名と制約) にある。
 - `oxlint.config.ts` の `overrides` は同じ規則名を後勝ちで上書きして合流しないため、各 entry がそのファイル群に要る禁止をすべて持つ。entry を足したら違反ファイルを置いて `pnpm run lint` の失敗を確認する。
 - 配色チェックは `pnpm run check:contrast` がライト・OS ダーク・Storybook ダークの 3 条件で実行し、色に解決できないトークンと存在しない `--root` ブロックを失敗にする。
+  - 手書きの `--fd-color-…` と、JSON から生成した `--app-color-…`（`--prefix` で渡す）の 2 系統を同じ条件で読む。
+  - `app-dark.css` の 2 つのダークブロックそれぞれで、`--app-dark-…` の全てを同じ名前の `--app-…` に割り当てているかも先に見る。`build-tokens-css.mts` が `:root` 以外のブロックを作らないためである。
+- CSS Modules の原則は `pnpm run check:css-modules`（`scripts/check-css-modules.mts`）が stylelint で検査する。
+  - 対象は `packages/ui/src`、`apps/web/src`、`apps/playground/src` の `*.module.css` である。
+  - `*.module.css` が 0 件の間は終了コード 0 で終わる（`ALLOW_EMPTY_TARGETS`）。1 件以上見つかったら終了コード 2 で止まり、`false` への切り替えを強制する。
+- トークンの生成物は `pnpm run check:tokens` が、手書き CSS の `tokens.gen.css` とコードのテーマに加えて、JSON から生成した `app.gen.css` の再生成差分も見る。
 - 画面仕様書（`docs/screens/`）は `pnpm run check:screens` と `pnpm run check:screens:snapshots` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリ不在を失敗にする。
 
@@ -51,7 +57,7 @@ verified_commit: 96e6bd9f
 
 - `apps/docs-site/scripts/check-closed-urls.sh`: ドキュメントサイトの `workers.dev`・preview URL 閉鎖と `noindex` を確認する。実行コマンドは `pnpm run check:closed-urls`。
 - `scripts/check-closed-workers-dev.sh`: `apps/web` と `apps/playground` の `wrangler.jsonc` で `workers_dev: false` を確認する。実行コマンドは `pnpm run check:closed-workers-dev`。
-- `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mts` をライト・OS ダーク・Storybook ダークの 3 条件で実行する。実行コマンドは `pnpm run check:contrast`。
+- `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mts` を、ライト・OS ダーク・Storybook ダークの 3 条件で実行する。手書きのトークンと JSON から生成したトークンの 2 系統を読む。実行コマンドは `pnpm run check:contrast`。
 - `scripts/check-infra.sh`: `infra/` の `terraform fmt -check` と `terraform validate` を実行する（`pnpm run infra:check`）。
 - `scripts/check-specs-residue.sh`: 閉じた Issue に残った `specs/` を検出する（`Spec residue check` ワークフロー）。
 - `scripts/check-worker-name.sh`: `wrangler.jsonc` と `infra/cloudflare/vars.tf` の Worker 名の一致を確認する（`pnpm run check:worker-name`）。
@@ -64,6 +70,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 
 - knip の `ignoreBinaries`（`terraform`、`similarity-ts`、`go`、`uv`）: pnpm 外で入れるバイナリであるため。
 - knip の `ignoreDependencies`（textlint 規則群）: `.textlintrc.json` が名前で読み込み import されないため。
+- knip の `ignoreDependencies`（`stylelint-declaration-strict-value`）: `scripts/stylelint.config.mjs` が `plugins` に名前で渡すため。
 - knip の `ignore`: 次の 4 パスを外す。
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。
 - knip の `ignoreIssues`: `packages/ui/.storybook/screens-panel/` と `packages/ui/.storybook/playwright/` の未使用の export と型を外す。

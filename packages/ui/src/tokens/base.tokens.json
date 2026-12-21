@@ -1,0 +1,334 @@
+{
+  "base": {
+    "color": {
+      "$type": "color",
+      "$extensions": {
+        "agent-harness.design-system": {
+          "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）",
+          "license": "fukuemon.dev のリポジトリのライセンスに従う"
+        }
+      },
+      "sumi-0": {
+        "$value": "#fcfbf8"
+      },
+      "sumi-25": {
+        "$value": "#f4f1ea"
+      },
+      "sumi-50": {
+        "$value": "#f4f2ec"
+      },
+      "sumi-75": {
+        "$value": "#f1eee6"
+      },
+      "sumi-100": {
+        "$value": "#e8e4da"
+      },
+      "sumi-200": {
+        "$value": "#d9d4c8"
+      },
+      "sumi-300": {
+        "$value": "#b9b4a8"
+      },
+      "sumi-350": {
+        "$value": "#9a948a"
+      },
+      "sumi-400": {
+        "$value": "#938d80"
+      },
+      "sumi-450": {
+        "$value": "#8a8375"
+      },
+      "sumi-500": {
+        "$value": "#78726a"
+      },
+      "sumi-550": {
+        "$value": "#6f695e"
+      },
+      "sumi-600": {
+        "$value": "#6a6459"
+      },
+      "sumi-650": {
+        "$value": "#57534b"
+      },
+      "sumi-700": {
+        "$value": "#3a352d"
+      },
+      "sumi-750": {
+        "$value": "#2e2921"
+      },
+      "sumi-800": {
+        "$value": "#211d17"
+      },
+      "sumi-900": {
+        "$value": "#1a1714"
+      },
+      "sumi-950": {
+        "$value": "#17140f"
+      },
+      "sumi-1000": {
+        "$value": "#0d0b08"
+      },
+      "scrim-light": {
+        "$value": "rgba(26, 23, 20, 0.45)"
+      },
+      "scrim-dark": {
+        "$value": "rgba(0, 0, 0, 0.65)"
+      },
+      "green-100": {
+        "$value": "#dfe4d3"
+      },
+      "green-200": {
+        "$value": "#b4c4a0"
+      },
+      "green-300": {
+        "$value": "#9db086"
+      },
+      "green-700": {
+        "$value": "#4f6138"
+      },
+      "green-800": {
+        "$value": "#3d4b2b"
+      },
+      "green-900": {
+        "$value": "#262e1d"
+      },
+      "indigo-100": {
+        "$value": "#d9e1ea"
+      },
+      "indigo-200": {
+        "$value": "#b2c9e6"
+      },
+      "indigo-300": {
+        "$value": "#8fb0d6"
+      },
+      "indigo-700": {
+        "$value": "#2c4a6e"
+      },
+      "indigo-800": {
+        "$value": "#1f3858"
+      },
+      "indigo-900": {
+        "$value": "#1e2833"
+      },
+      "rust-100": {
+        "$value": "#f0dcd2"
+      },
+      "rust-300": {
+        "$value": "#e08a6c"
+      },
+      "rust-700": {
+        "$value": "#9e3a26"
+      },
+      "rust-900": {
+        "$value": "#33211a"
+      },
+      "crimson-100": {
+        "$value": "#f5dde0"
+      },
+      "crimson-200": {
+        "$value": "#f5aabb"
+      },
+      "crimson-300": {
+        "$value": "#f08aa0"
+      },
+      "crimson-700": {
+        "$value": "#a81f3d"
+      },
+      "crimson-800": {
+        "$value": "#861830"
+      },
+      "crimson-900": {
+        "$value": "#3a1a20"
+      },
+      "jade-100": {
+        "$value": "#dcebe0"
+      },
+      "jade-200": {
+        "$value": "#aed8bb"
+      },
+      "jade-300": {
+        "$value": "#8cc6a0"
+      },
+      "jade-700": {
+        "$value": "#2e6a46"
+      },
+      "jade-800": {
+        "$value": "#22533a"
+      },
+      "jade-900": {
+        "$value": "#1b2e22"
+      },
+      "purple-300": {
+        "$value": "#c3a6e8"
+      },
+      "purple-700": {
+        "$value": "#5b3a8c"
+      },
+      "teal-200": {
+        "$value": "#a6dbe1"
+      },
+      "teal-300": {
+        "$value": "#7fc7cf"
+      },
+      "teal-700": {
+        "$value": "#1f6670"
+      },
+      "teal-800": {
+        "$value": "#184f57"
+      },
+      "plum-200": {
+        "$value": "#efbde0"
+      },
+      "plum-300": {
+        "$value": "#e59ccc"
+      },
+      "plum-700": {
+        "$value": "#8a2f6e"
+      },
+      "plum-800": {
+        "$value": "#6e2558"
+      },
+      "wine-300": {
+        "$value": "#e48fa8"
+      },
+      "wine-800": {
+        "$value": "#5e1b33"
+      },
+      "olive-300": {
+        "$value": "#c9c46a"
+      },
+      "olive-700": {
+        "$value": "#5f5a14"
+      },
+      "ochre-200": {
+        "$value": "#ecd08f"
+      },
+      "ochre-300": {
+        "$value": "#e0bb62"
+      },
+      "ochre-700": {
+        "$value": "#6e5a10"
+      },
+      "ochre-800": {
+        "$value": "#5a4a0c"
+      },
+      "brown-200": {
+        "$value": "#e8c08a"
+      },
+      "brown-700": {
+        "$value": "#7a4a12"
+      },
+      "blue-300": {
+        "$value": "#9fb4e8"
+      },
+      "blue-700": {
+        "$value": "#34508f"
+      },
+      "shadow-light": {
+        "$value": "rgba(26, 23, 20, 0.24)"
+      },
+      "shadow-dark": {
+        "$value": "rgba(244, 241, 234, 0.24)"
+      }
+    },
+    "font": {
+      "$extensions": {
+        "agent-harness.design-system": {
+          "source": "@digital-go-jp/design-tokens@2.1.0（https://github.com/digital-go-jp/design-tokens）",
+          "license": "MIT License\n\nCopyright (c) 2023 デジタル庁\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+        }
+      },
+      "family": {
+        "$type": "fontFamily",
+        "$extensions": {
+          "agent-harness.design-system": {
+            "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）",
+            "license": "fukuemon.dev のリポジトリのライセンスに従う"
+          }
+        },
+        "sans": {
+          "$value": [
+            "Hiragino Sans",
+            "Hiragino Kaku Gothic ProN",
+            "Yu Gothic",
+            "Meiryo",
+            "Noto Sans CJK JP",
+            "sans-serif"
+          ]
+        }
+      },
+      "weight": {
+        "400": {
+          "$value": 400
+        },
+        "700": {
+          "$value": 700
+        },
+        "$type": "fontWeight"
+      },
+      "size": {
+        "12": {
+          "$value": "0.75rem",
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（apps/playground/adr/dense-text-and-targets.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
+        "13": {
+          "$value": "0.8125rem",
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（apps/playground/adr/dense-text-and-targets.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
+        "14": {
+          "$value": "0.875rem"
+        },
+        "16": {
+          "$value": "1rem"
+        },
+        "18": {
+          "$value": "1.125rem"
+        },
+        "20": {
+          "$value": "1.25rem"
+        },
+        "28": {
+          "$value": "1.75rem"
+        },
+        "$type": "dimension"
+      },
+      "line-height": {
+        "100": {
+          "$value": 1
+        },
+        "130": {
+          "$value": 1.3
+        },
+        "150": {
+          "$value": 1.5
+        },
+        "154": {
+          "$value": 1.54,
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
+        "160": {
+          "$value": 1.6
+        },
+        "170": {
+          "$value": 1.7
+        },
+        "$type": "number"
+      }
+    }
+  }
+}

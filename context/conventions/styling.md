@@ -7,7 +7,7 @@ governs:
   - apps/web/src/styles/site.css
   - packages/ui/DESIGN.md
   - scripts/check-raw-values.mts
-verified_commit: 50766d47
+verified_commit: 551bd651
 ---
 
 # スタイリングの規約
@@ -35,6 +35,20 @@ verified_commit: 50766d47
 - 本文は `SiteLayout.astro` の `<main>` に置く。スキップリンクは置かず `<main>` と `<h1>` で WCAG 2.4.1 を満たす。
 - 検索エンジンに載せないページ（404 など）は `SiteLayout.astro` に `noindex` を渡し、canonical を出さず `<meta name="robots" content="noindex">` を出す。
 - `scroll-padding-block-start` は画面上部に固定ヘッダを置くときにヘッダの高さに合わせて決める。
+
+## CSS Modules の基盤
+
+CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリーに併存する。
+
+- トークンは `packages/ui/src/tokens/` の DTCG の JSON（`base.tokens.json`、`app.tokens.json`、`app-dark.tokens.json`）を置く。
+  - `pnpm run build:tokens-css` が `app.gen.css` を作る。
+  - 画面のコードはセマンティックトークンを `var(--app-…)` で書く。`--base-…` と `--app-dark-…` は `check:raw-values` の `BASE_PREFIXES` が止める。
+  - ダークの切り替えは `app-dark.css` が `--app-…` に `--app-dark-…` を割り当てて行う。
+- 共有の `packages/ui/src/base.css` は初期化とフォーカスの表示を `@layer base` に持つ。
+  - Tailwind CSS で書く画面は読み込まない。`h1`〜`h6` に `font-family` を指定するため、Tailwind の見出しと混在するページでも読み込まない。読み込むのは `*.module.css` で書く画面のエントリーだけである。
+  - 動きを減らす設定（`data-motion` と `::backdrop` を含む `!important`）は、層の中で優先順が逆転するのを避けるため、層の外（末尾）に持つ。
+  - `@layer base` は Tailwind CSS v4 の preflight と同じ層なので、`*.module.css` とユーティリティを上書きしない。
+- `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`requireRoles` は `false` のままである。
 
 ## 状態の書き方
 

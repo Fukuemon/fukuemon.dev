@@ -9,6 +9,10 @@ pre-commit:
       glob: "*.{js,cjs,mjs,jsx,ts,tsx,mts,cts,json,jsonc,yml,yaml,toml,css,md,mdx}"
       run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+    # CSS Modules の原則 (packages/ui/DESIGN.md)。*.module.css が無い間は何も見ない
+    css-modules:
+      glob: "*.module.css"
+      run: node scripts/check-css-modules.mts --doc packages/ui/DESIGN.md
     # 文章の規則 (context/conventions.md)。経緯の混入とリンクは編集後のフックと CI が見る
     textlint:
       glob: "*.md"
