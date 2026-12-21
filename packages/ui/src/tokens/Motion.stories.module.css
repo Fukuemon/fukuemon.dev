@@ -1,0 +1,120 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2xl);
+  padding: var(--app-space-xl);
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-md);
+}
+
+.title {
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-md-size);
+  line-height: var(--app-text-heading-md-line-height);
+  font-weight: var(--app-text-heading-weight);
+}
+
+.name {
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-dense-size);
+  line-height: var(--app-text-code-dense-line-height);
+}
+
+.colorSwitch {
+  width: fit-content;
+  padding-block: var(--app-space-sm);
+  padding-inline: var(--app-space-lg);
+  border: 1px solid var(--app-color-border);
+  font-size: var(--app-text-label-size);
+  line-height: var(--app-text-label-line-height);
+  font-weight: var(--app-text-label-weight);
+  transition: background-color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+@media (hover: hover) {
+  .colorSwitch:hover {
+    background-color: var(--app-color-primary-surface);
+  }
+}
+
+.stroke {
+  display: block;
+  width: 16rem;
+  height: 0.25rem;
+  background-color: var(--app-color-primary);
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  animation: var(--app-motion-animation-stroke);
+}
+
+.rotateGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-md);
+}
+
+.chevron {
+  display: inline-block;
+  width: fit-content;
+  transition: transform var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+@media (hover: hover) {
+  .rotateGroup:hover .chevron {
+    transform: rotate(90deg);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-space-md);
+}
+
+/* 今いるページのリンクの箱の下に、錆の筆の線を常に出し、ページを開いたときに左から 1 回引く。サイトのヘッダーのナビが使う */
+.brushCurrent {
+  position: relative;
+  width: fit-content;
+  padding-bottom: var(--app-space-xs);
+}
+
+.brushCurrent::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--app-color-current-page);
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  animation: var(--app-motion-animation-stroke);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .brushCurrent::after {
+    background: CanvasText;
+  }
+}
+
+.scrollBox {
+  width: 16rem;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.fadeIn {
+  width: 16rem;
+  padding: var(--app-space-lg);
+  border: 1px solid var(--app-color-border-field);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  animation: var(--app-motion-animation-fade-in);
+}

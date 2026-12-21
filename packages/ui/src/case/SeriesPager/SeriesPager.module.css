@@ -1,0 +1,81 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-lg);
+}
+
+.progress {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.links {
+  display: grid;
+  gap: var(--app-space-lg);
+}
+
+@media (min-width: 48rem) {
+  .links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .next {
+    grid-column-start: 2;
+  }
+}
+
+.link {
+  display: flex;
+  min-height: 2.75rem;
+  flex-direction: column;
+  gap: var(--app-space-xs);
+  padding-block: var(--app-space-lg);
+  padding-inline: var(--app-space-sm);
+  border-top: 1px solid var(--app-color-border);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
+}
+
+.next {
+  text-align: right;
+}
+
+.caption {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+.title {
+  color: var(--app-color-link);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+}
+
+/* 題の下線に重なる 2px の罫を、hover で左から引く。罫は行ごとに出て、下線が太くなる形に見える */
+.titleText {
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
+  transition: background-size var(--app-motion-duration-brush) var(--app-motion-ease-standard);
+}
+
+.link:hover .titleText {
+  background-size: 100% 2px;
+}

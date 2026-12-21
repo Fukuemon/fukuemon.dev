@@ -2,6 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
+import { backgroundOf, tokenColor } from "../../test/token-color";
 import * as stories from "./TerminalFrame.stories";
 
 const { Default, Loading, Pending, WithActions } = composeStories(stories);
@@ -21,16 +22,16 @@ describe("TerminalFrame", () => {
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("端末を起動しています");
     expect(screen.queryByRole("region", { name: "端末の出力" })).toBeNull();
-    expect(status.closest(".bg-surface-pane")).not.toBeNull();
-    expect(status.closest(".font-mono")).toBeNull();
+    expect(backgroundOf(status)).toBe(tokenColor("surface-pane"));
+    expect(getComputedStyle(status).fontFamily).not.toContain("Mono");
   });
 
   it("動いているときは、エンジンをペインの面に等幅の文字で描く", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "端末の出力" });
-    const body = engine.closest(".font-mono");
-    expect(body).toHaveClass("bg-surface-pane");
-    expect(engine.closest(".bg-code-surface")).toBeNull();
+    expect(getComputedStyle(engine).fontFamily).toContain("Mono");
+    expect(backgroundOf(engine)).toBe(tokenColor("surface-pane"));
+    expect(backgroundOf(engine)).not.toBe(tokenColor("code-surface"));
   });
 
   it("actions を中身の上の行に出す", () => {

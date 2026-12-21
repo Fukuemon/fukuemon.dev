@@ -4,14 +4,15 @@ import { type KeyboardEvent, useRef } from "react";
 import { TreeView } from "../../base/TreeView/TreeView";
 import type { ConsoleEntry, ConsoleLevel } from "./ConsoleEntryList";
 import { LevelIcon } from "./ConsoleIcons";
+import styles from "./ConsoleEntryList.module.css";
 import { isExpandable, preview, toTreeNode } from "./consoleValue";
 
-const ROW_CLASS_NAME: Record<ConsoleLevel, string> = {
-  debug: "border-transparent forced-edge-hidden",
-  log: "border-transparent forced-edge-hidden",
-  info: "border-transparent forced-edge-hidden",
-  warn: "border-warning bg-warning-surface",
-  error: "border-danger bg-danger-surface",
+const ROW_CLASS_NAME: Record<ConsoleLevel, string | undefined> = {
+  debug: undefined,
+  log: undefined,
+  info: undefined,
+  warn: styles.rowWarn,
+  error: styles.rowError,
 };
 
 type RowMove = "previous" | "next" | "first" | "last";
@@ -85,38 +86,31 @@ export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 行を移る一覧の行は、矢印のキーで前後の行と行の中の木へ移る (context/conventions.md)
     <li
-      className={clsx(
-        "flex gap-2 border-b border-l-2 border-b-border py-0.5 pr-4 pl-3.5 last:border-b-0 focus-visible:focus-ring-inset",
-        ROW_CLASS_NAME[entry.level],
-      )}
+      className={clsx(styles.row, ROW_CLASS_NAME[entry.level])}
+      data-focus-ring="inset"
       onFocus={() => onFocusRow(entry.id)}
       onKeyDown={handleKeyDown}
       ref={element}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 行を移る一覧は、1 つの行だけを Tab のキーの順に入れる (context/conventions.md)
       tabIndex={isTabStop ? 0 : -1}
     >
-      <span className={clsx("flex h-4 items-center", startsWithTree && "mt-1")}>
+      <span className={clsx(styles.mark, startsWithTree && styles.alignToTree)}>
         <LevelIcon level={entry.level} />
       </span>
-      <span className="sr-only">{entry.level}</span>
+      <span className={styles.srOnly}>{entry.level}</span>
       {/* 時刻は印の右の固定幅の列に置き、行をまたいで縦にそろえる。HH:MM:SS.mmm の 12 字が収まる幅にし、長い書式では列を広げる */}
       {entry.time !== undefined && (
-        <span
-          className={clsx(
-            "flex h-4 min-w-22 shrink-0 items-center text-compact text-text-secondary tabular-nums",
-            startsWithTree && "mt-1",
-          )}
-        >
+        <span className={clsx(styles.time, startsWithTree && styles.alignToTree)}>
           {entry.time}
         </span>
       )}
       {/* 狭い幅では、出力元を値の下へ折り返し、値の幅を空ける */}
-      <div className="flex min-w-0 flex-1 flex-wrap gap-x-4">
-        <div className="flex min-w-0 flex-1 basis-48 flex-wrap items-start gap-x-2 gap-y-1 font-mono text-compact text-text">
+      <div className={styles.main}>
+        <div className={styles.values}>
           {entry.args.map((arg, index) =>
             isExpandable(arg) ? (
               // oxlint-disable-next-line react/no-array-index-key -- 同じ値の引数が並ぶことがあり、並びも変わらない (context/conventions.md)
-              <div className="w-full" key={index}>
+              <div className={styles.treeBox} key={index}>
                 <TreeView
                   density="compact"
                   items={[toTreeNode(arg, `${entry.id}/${index}`)]}
@@ -127,18 +121,13 @@ export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
               </div>
             ) : (
               // oxlint-disable-next-line react/no-array-index-key -- 同じ値の引数が並ぶことがあり、並びも変わらない (context/conventions.md)
-              <span className="wrap-anywhere whitespace-pre-wrap" key={index}>
+              <span className={styles.text} key={index}>
                 {preview(arg)}
               </span>
             ),
           )}
         </div>
-        <span
-          className={clsx(
-            "ml-auto flex h-4 shrink-0 items-center text-compact text-text-secondary",
-            startsWithTree && "mt-1",
-          )}
-        >
+        <span className={clsx(styles.source, startsWithTree && styles.alignToTree)}>
           {entry.source}
         </span>
       </div>

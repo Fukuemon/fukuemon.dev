@@ -1,0 +1,46 @@
+.pane {
+  display: flex;
+  height: 20rem;
+  flex-direction: column;
+  border: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface);
+}
+
+.wide {
+  width: 100%;
+  max-width: 56rem;
+}
+
+.embed {
+  width: 40rem;
+}
+
+.narrow {
+  width: 100%;
+  max-width: 20rem;
+}
+
+.actions {
+  display: flex;
+  min-height: 1.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--app-space-md);
+  padding-block: var(--app-space-xs);
+  padding-inline: var(--app-space-sm);
+}
+
+.output {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  padding: var(--app-space-sm);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.frame {
+  padding: var(--app-space-lg);
+}

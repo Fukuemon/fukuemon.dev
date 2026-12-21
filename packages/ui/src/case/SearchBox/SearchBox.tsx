@@ -2,6 +2,7 @@ import { clsx } from "clsx";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 
 import { TextField } from "../../base/TextField/TextField";
+import styles from "./SearchBox.module.css";
 
 /** 検索の候補の 1 件。選ぶと url へ移る。Pagefind の結果の title と url の名前に合わせる。 */
 export type SearchSuggestion = {
@@ -95,7 +96,7 @@ export function SearchBox({
   return (
     <search>
       <form action={action} method="get">
-        <div className="relative min-w-0">
+        <div className={styles.root}>
           <TextField
             aria-activedescendant={isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined}
             aria-autocomplete="list"
@@ -145,7 +146,7 @@ export function SearchBox({
           {isOpen && (
             <div
               aria-label={`${label}の候補`}
-              className="absolute inset-x-0 top-full z-10 mt-1 flex animate-fade-in flex-col rounded-control border border-border-field bg-surface-raised py-1 shadow-raised"
+              className={clsx(styles.popup, styles.listbox)}
               id={listboxId}
               // 候補を押す間に欄からフォーカスが外れると、blur で候補が閉じて押せなくなる
               onMouseDown={(event) => event.preventDefault()}
@@ -156,10 +157,7 @@ export function SearchBox({
               {suggestions.map((suggestion, index) => (
                 <a
                   aria-selected={index === activeIndex}
-                  className={clsx(
-                    "flex min-h-11 items-center px-4 text-body-dense text-text hover:bg-surface-raised-subtle",
-                    "border-l-2 border-transparent aria-selected:border-primary aria-selected:bg-primary-surface aria-selected:font-bold",
-                  )}
+                  className={styles.option}
                   href={suggestion.url}
                   id={optionId(index)}
                   key={suggestion.url}
@@ -176,10 +174,7 @@ export function SearchBox({
             </div>
           )}
           {/* 中身を変える前から置いておかないと、読み上げの道具が変化を拾わない */}
-          <p
-            aria-live="polite"
-            className="absolute inset-x-0 top-full z-10 mt-1 animate-fade-in rounded-control border border-border-field bg-surface-raised px-4 py-3 text-body-dense text-text-secondary shadow-raised empty:hidden"
-          >
+          <p aria-live="polite" className={clsx(styles.popup, styles.message)}>
             {isEmpty ? emptyMessage : undefined}
           </p>
         </div>

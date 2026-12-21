@@ -1,70 +1,64 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import styles from "./Text.stories.module.css";
+
 const SAMPLE = "記事を読み、コードを動かす。Read the article.";
 
 /** テーマ変数の文字のスタイルを、用途の名前と見本で並べる。 */
 function TextTokens() {
   return (
-    <div className="flex flex-col gap-6 bg-surface p-6 text-text">
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">heading-lg（明朝）</code>
-        <p className="font-heading text-heading-lg font-semibold">{SAMPLE}</p>
+    <div className={styles.root}>
+      <section className={styles.item}>
+        <code className={styles.name}>heading-lg（明朝）</code>
+        <p className={styles.headingLg}>{SAMPLE}</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">heading-md（明朝）</code>
-        <p className="font-heading text-heading-md font-semibold">{SAMPLE}</p>
+      <section className={styles.item}>
+        <code className={styles.name}>heading-md（明朝）</code>
+        <p className={styles.headingMd}>{SAMPLE}</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">heading-sm（明朝）</code>
-        <p className="font-heading text-heading-sm font-semibold">{SAMPLE}</p>
+      <section className={styles.item}>
+        <code className={styles.name}>heading-sm（明朝）</code>
+        <p className={styles.headingSm}>{SAMPLE}</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">body</code>
-        <p className="font-sans text-body">{SAMPLE}</p>
+      <section className={styles.item}>
+        <code className={styles.name}>body</code>
+        <p className={styles.body}>{SAMPLE}</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">body-dense</code>
-        <p className="font-sans text-body-dense">{SAMPLE}</p>
+      <section className={styles.item}>
+        <code className={styles.name}>body-dense</code>
+        <p className={styles.bodyDense}>{SAMPLE}</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">label</code>
-        <p className="font-sans text-label">{SAMPLE}</p>
+      <section className={styles.item}>
+        <code className={styles.name}>label</code>
+        <p className={styles.label}>{SAMPLE}</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">caption</code>
-        <p className="font-sans text-caption">{SAMPLE}</p>
+      <section className={styles.item}>
+        <code className={styles.name}>caption</code>
+        <p className={styles.caption}>{SAMPLE}</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">code（等幅）</code>
-        <p className="font-mono text-code">const 値 = fetch("/api");</p>
+      <section className={styles.item}>
+        <code className={styles.name}>code（等幅）</code>
+        <p className={styles.code}>const 値 = fetch("/api");</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">code-dense（等幅）</code>
-        <p className="font-mono text-code-dense">content-type: application/json</p>
+      <section className={styles.item}>
+        <code className={styles.name}>code-dense（等幅）</code>
+        <p className={styles.codeDense}>content-type: application/json</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">
-          compact（コードを動かす画面だけ）
-        </code>
-        <p className="font-mono text-compact">10:00:00.120 server.js</p>
+      <section className={styles.item}>
+        <code className={styles.name}>compact（コードを動かす画面だけ）</code>
+        <p className={styles.compact}>10:00:00.120 server.js</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">
-          label-compact（コードを動かす画面だけ）
-        </code>
-        <p className="text-label-compact">error 1</p>
+      <section className={styles.item}>
+        <code className={styles.name}>label-compact（コードを動かす画面だけ）</code>
+        <p className={styles.labelCompact}>error 1</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">
-          body-compact（コードを動かす画面だけ）
-        </code>
-        <p className="font-sans text-body-compact">server.js</p>
+      <section className={styles.item}>
+        <code className={styles.name}>body-compact（コードを動かす画面だけ）</code>
+        <p className={styles.bodyCompact}>server.js</p>
       </section>
-      <section className="flex flex-col gap-2">
-        <code className="font-mono text-code-dense text-text-secondary">
-          code-compact（等幅、コードを動かす画面だけ）
-        </code>
-        <p className="font-mono text-code-compact">const 値 = fetch("/api");</p>
+      <section className={styles.item}>
+        <code className={styles.name}>code-compact（等幅、コードを動かす画面だけ）</code>
+        <p className={styles.codeCompact}>const 値 = fetch("/api");</p>
       </section>
     </div>
   );

@@ -1,10 +1,10 @@
-import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import { CheckIcon } from "./ConsoleIcons";
 import { filterEntries, LEVELS, resolveTabStopId, toggleLevel } from "./consoleFilter";
 import { type ConsoleValue } from "./consoleValue";
+import styles from "./ConsoleEntryList.module.css";
 import { EntryRow } from "./EntryRow";
 
 export type ConsoleLevel = "debug" | "log" | "info" | "warn" | "error";
@@ -82,26 +82,24 @@ export function ConsoleEntryList({
     <fieldset
       aria-label="表示するログレベル"
       data-testid={testIds?.levels}
-      className="flex min-w-0 flex-wrap gap-1 border-b border-border px-2 py-1"
+      className={styles.toolbar}
     >
       {LEVELS.map((level) => {
         const isOn = levels.has(level);
         return (
           <button
             aria-pressed={isOn}
-            className={clsx(
-              "flex min-h-7 cursor-pointer items-center gap-1.5 rounded-control pointer-coarse:min-h-11 px-2 text-label-compact ink-press transition-colors hover:bg-surface-pane-subtle focus-visible:z-10 focus-visible:focus-ring",
-              isOn ? "text-text" : "text-text-secondary",
-            )}
+            className={styles.levelButton}
+            data-focus-ring="outer"
             key={level}
             onClick={() => toggle(level)}
             type="button"
           >
             <CheckIcon isChecked={isOn} />
             {level}
-            <span className="text-compact">
+            <span className={styles.count}>
               {counts[level]}
-              <span className="sr-only"> 件</span>
+              <span className={styles.srOnly}> 件</span>
             </span>
           </button>
         );
@@ -111,19 +109,17 @@ export function ConsoleEntryList({
   return (
     <ToolPane bodyTestId={testIds?.body} state={paneState} title={title} toolbar={toolbar}>
       {/* 高さを呼ぶ側が決めたときは、題とボタンを残して、行の領域だけをスクロールさせる */}
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className={styles.body}>
         <section
           aria-label="ログの行"
-          className="min-h-0 flex-1 overflow-y-auto"
+          className={styles.rows}
           onScroll={handleScroll}
           ref={rowsRef}
         >
           {visible.length === 0 ? (
-            <p className="p-3 text-body-compact text-text-secondary">
-              選んだログレベルの行はありません。
-            </p>
+            <p className={styles.none}>選んだログレベルの行はありません。</p>
           ) : (
-            <ol className="flex flex-col">
+            <ol className={styles.list}>
               {visible.map((entry) => (
                 <EntryRow
                   entry={entry}

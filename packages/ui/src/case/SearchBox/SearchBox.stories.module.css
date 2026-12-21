@@ -1,0 +1,5 @@
+.frame {
+  min-height: 16rem;
+  max-width: 24rem;
+  padding: var(--app-space-lg);
+}

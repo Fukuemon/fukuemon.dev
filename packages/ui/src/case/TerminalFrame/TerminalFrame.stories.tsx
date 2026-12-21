@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { IconButton } from "../../base/IconButton/IconButton";
 import { DummyEngine, TERMINAL_LINES } from "../ToolPane/fixtures";
 import { TerminalFrame } from "./TerminalFrame";
+import styles from "./TerminalFrame.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Case/TerminalFrame",
@@ -12,7 +13,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-body p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { clsx } from "clsx";
 
 import { type TableOfContentsItem, TableOfContents } from "./TableOfContents";
+import styles from "./TableOfContents.stories.module.css";
 
 const ITEMS: TableOfContentsItem[] = [
   { id: "overview", label: "認可コードフローの流れ", level: 2 },
@@ -24,23 +25,23 @@ function ArticleExample({
   isLastShort?: boolean;
 }) {
   return (
-    <div className="flex gap-8 p-4">
-      <div className="sticky top-0 w-64 shrink-0 self-start">
+    <div className={styles.layout}>
+      <div className={styles.side}>
         <TableOfContents headings={items} />
       </div>
-      <article className={clsx("flex-1", !isLastShort && "pb-96")}>
+      <article className={clsx(styles.article, !isLastShort && styles.articleTall)}>
         {items.map((item, index) => {
           const Heading = item.level === 2 ? "h2" : "h3";
           const isShort = isLastShort && index === items.length - 1;
           return (
-            <section className={clsx(!isShort && "min-h-screen")} key={item.id}>
+            <section className={clsx(!isShort && styles.section)} key={item.id}>
               <Heading
-                className={item.level === 2 ? "text-heading-md" : "text-heading-sm"}
+                className={item.level === 2 ? styles.heading2 : styles.heading3}
                 id={item.id}
               >
                 {item.label}
               </Heading>
-              <p className="text-body">ダミーの本文。</p>
+              <p className={styles.paragraph}>ダミーの本文。</p>
             </section>
           );
         })}
@@ -90,7 +91,7 @@ export const LongHeading: Story = {
   parameters: { pseudo: { hover: true } },
   decorators: [
     (Story) => (
-      <div className="w-64">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

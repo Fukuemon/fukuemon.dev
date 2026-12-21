@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { DummyEngine, SOURCE_LINES } from "../ToolPane/fixtures";
 import { type EditorFile, EditorFrame, type EditorFrameProps } from "./EditorFrame";
+import styles from "./EditorFrame.stories.module.css";
 
 const FILES: EditorFile[] = [
   { id: "server.js", label: "server.js" },
@@ -55,7 +56,7 @@ const meta = {
   args: { files: FILES },
   decorators: [
     (Story) => (
-      <div className="max-w-body p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),
@@ -74,7 +75,7 @@ export const Short: Story = {
   args: { minBodyHeight: "none" },
   decorators: [
     (Story) => (
-      <div className="grid h-40">
+      <div className={styles.short}>
         <Story />
       </div>
     ),

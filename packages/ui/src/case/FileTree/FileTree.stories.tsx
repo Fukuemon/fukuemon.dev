@@ -5,6 +5,7 @@ import { fn, within } from "storybook/test";
 import type { TreeNode } from "../../base/TreeView/TreeView";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { FileTree, type FileTreeProps } from "./FileTree";
+import styles from "./FileTree.stories.module.css";
 
 const FILES: TreeNode[] = [
   {
@@ -165,7 +166,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="min-h-96 max-w-96 p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

@@ -63,16 +63,15 @@ describe("StatusBadge", () => {
   });
 
   it.each([
-    { theme: "light", density: "compact", surfaceClass: "bg-surface-pane-subtle" },
-    { theme: "dark", density: "default", surfaceClass: "bg-surface-subtle" },
-    { theme: "light", density: "default", surfaceClass: "bg-surface-subtle" },
+    { theme: "light", density: "compact" },
+    { theme: "dark", density: "default" },
+    { theme: "light", density: "default" },
   ] as const)(
-    "$theme で $density の neutral の面は $surfaceClass で、直す前と同じ surface-subtle の色にする",
-    ({ theme, density, surfaceClass }) => {
+    "$theme で $density の neutral の面は、直す前と同じ surface-subtle の色にする",
+    ({ theme, density }) => {
       document.documentElement.dataset.theme = theme;
       try {
-        const { background, paneSubtle, subtle } = renderNeutralOnPane(density);
-        expect(background).toBe(surfaceClass === "bg-surface-pane-subtle" ? paneSubtle : subtle);
+        const { background, subtle } = renderNeutralOnPane(density);
         expect(background).toBe(subtle);
       } finally {
         delete document.documentElement.dataset.theme;

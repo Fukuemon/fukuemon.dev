@@ -1,0 +1,46 @@
+.layout {
+  display: flex;
+  gap: var(--app-space-2xl);
+  padding: var(--app-space-lg);
+}
+
+.side {
+  position: sticky;
+  top: 0;
+  width: 16rem;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.article {
+  flex: 1;
+}
+
+.articleTall::after {
+  content: "";
+  display: block;
+  height: 24rem;
+}
+
+.section {
+  min-height: 100vh;
+}
+
+.heading2 {
+  font-size: var(--app-text-heading-md-size);
+  line-height: var(--app-text-heading-md-line-height);
+}
+
+.heading3 {
+  font-size: var(--app-text-heading-sm-size);
+  line-height: var(--app-text-heading-sm-line-height);
+}
+
+.paragraph {
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.frame {
+  width: 16rem;
+}

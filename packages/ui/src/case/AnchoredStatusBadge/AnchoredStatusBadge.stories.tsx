@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Button } from "../../base/Button/Button";
 import { AnchoredStatusBadge } from "./AnchoredStatusBadge";
+import styles from "./AnchoredStatusBadge.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Case/AnchoredStatusBadge",
@@ -14,7 +15,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="flex min-h-56 items-start justify-end gap-3 p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),
@@ -64,7 +65,7 @@ export const WithAction: Story = {
     label: "DB 停止",
     title: "DB が止まりました",
     children: (
-      <div className="flex flex-col items-start gap-2">
+      <div className={styles.action}>
         <p>ページの PGlite が応答しません。</p>
         <Button size="XS" variant="secondary">
           起動し直す
@@ -80,7 +81,7 @@ export const AtLeftEdge: Story = {
   name: "左端のバッジから右端にそろえて開いている",
   decorators: [
     (Story) => (
-      <div className="flex w-full justify-start">
+      <div className={styles.atStart}>
         <Story />
       </div>
     ),

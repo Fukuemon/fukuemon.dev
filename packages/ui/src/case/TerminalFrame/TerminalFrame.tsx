@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { type CodeThemeName, type VsCodeTheme, toVsCodeTheme } from "../../tokens/code-theme";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
+import styles from "./TerminalFrame.module.css";
 
 export type TerminalFrameProps = {
   /** 端末の領域の読み上げる名前。動かしているコマンドやシェルの名前を書く。画面には出さない。 */
@@ -29,9 +30,7 @@ export function TerminalFrame({
 }: TerminalFrameProps) {
   return (
     <ToolPane actions={actions} state={state ?? { kind: "ready" }} surface="code" title={title}>
-      <div className="flex min-h-48 min-w-0 flex-1 flex-col overflow-hidden">
-        {children(toVsCodeTheme(themeName))}
-      </div>
+      <div className={styles.body}>{children(toVsCodeTheme(themeName))}</div>
     </ToolPane>
   );
 }

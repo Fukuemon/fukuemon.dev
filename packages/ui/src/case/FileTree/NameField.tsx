@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
+import styles from "./FileTree.module.css";
 import { problemOf } from "./fileTreeModel";
 
 /** 呼ぶ側の Promise が失敗したときに、欄の下に出す理由。 */
@@ -98,19 +99,16 @@ export function NameField({
 
   return (
     // constraint: 欄の枠と余白の分だけ左へ寄せ、欄の中の名前を、ふだんの行の名前と同じ位置に描く
-    <span className="-ml-1 flex flex-col">
+    <span className={styles.field}>
       <input
         aria-busy={isBusy || undefined}
         aria-describedby={error === undefined ? undefined : errorId}
         aria-invalid={error === undefined ? undefined : true}
         aria-label={label}
         autoComplete="off"
-        className={clsx(
-          // constraint: 欄の行には輪を引かないので、欄が自分の輪を持つ。輪は枠に重ねて内側に引き、枠と二重にしない
-          "h-5 w-full min-w-0 rounded-control border bg-surface px-1 text-body-compact text-text focus-visible:focus-ring-inset",
-          "pointer-coarse:-my-3 pointer-coarse:h-11",
-          error === undefined ? "border-border-field" : "border-danger",
-        )}
+        // constraint: 欄の行には輪を引かないので、欄が自分の輪を持つ。輪は枠に重ねて内側に引き、枠と二重にしない
+        className={clsx(styles.input, error !== undefined && styles.inputInvalid)}
+        data-focus-ring="inset"
         onBlur={() => {
           // constraint: ほかのウィンドウへ移ったときは、戻ると欄にフォーカスが戻るので、確定もやめるもしない
           if (!document.hasFocus()) return;
@@ -127,8 +125,14 @@ export function NameField({
         value={value}
       />
       {error !== undefined && (
-        <span className="flex items-center gap-1 pt-2 text-compact text-danger" id={errorId}>
-          <svg aria-hidden="true" className="shrink-0" height="16" viewBox="0 0 16 16" width="16">
+        <span className={styles.fieldError} id={errorId}>
+          <svg
+            aria-hidden="true"
+            className={styles.fieldErrorIcon}
+            height="16"
+            viewBox="0 0 16 16"
+            width="16"
+          >
             <circle cx="8" cy="8" fill="none" r="7" stroke="currentColor" strokeWidth="1.5" />
             <path d="M8 4v5M8 11v1" stroke="currentColor" strokeWidth="1.5" />
           </svg>

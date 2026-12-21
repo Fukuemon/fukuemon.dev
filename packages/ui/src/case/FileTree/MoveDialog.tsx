@@ -4,6 +4,7 @@ import { Button } from "../../base/Button/Button";
 import { Dialog } from "../../base/Dialog/Dialog";
 import { type TreeNode, TreeView } from "../../base/TreeView/TreeView";
 import type { FileTreeProps } from "./FileTree";
+import styles from "./FileTree.module.css";
 import { ROOT_NODE, withIcons } from "./fileTreeIcons";
 import { ancestorIds, directoriesOf, find, MOVE_REJECTED_MESSAGE, ROOT_ID } from "./fileTreeModel";
 
@@ -74,11 +75,8 @@ export function MoveDialog({
       testId={testIds?.moveDialog}
       title={`${item.label} を移す`}
     >
-      <div
-        aria-describedby={error === undefined ? undefined : errorId}
-        className="flex flex-col gap-2"
-      >
-        <div className="max-h-72 overflow-y-auto rounded-control border border-border-field py-1">
+      <div aria-describedby={error === undefined ? undefined : errorId} className={styles.moveForm}>
+        <div className={styles.moveTree}>
           <TreeView
             defaultExpandedIds={ancestorIds(initialParentId)}
             density="compact"
@@ -93,7 +91,7 @@ export function MoveDialog({
           />
         </div>
         {error !== undefined && (
-          <span className="text-compact text-danger" id={errorId} role="alert">
+          <span className={styles.moveFieldError} id={errorId} role="alert">
             {error}
           </span>
         )}

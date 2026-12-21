@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
+import { tokenColor } from "../../test/token-color";
 import { ToolPane } from "./ToolPane";
 
 describe("ToolPane", () => {
@@ -29,7 +30,10 @@ describe("ToolPane", () => {
     );
     const section = screen.getByRole("region", { name: "エディタ" });
     expect(getComputedStyle(section).position).toBe("static");
-    expect(screen.getByRole("button", { name: "開く" }).parentElement).toHaveClass("min-h-7");
+    expect(
+      getComputedStyle(screen.getByRole("button", { name: "開く" }).parentElement as Element)
+        .minHeight,
+    ).toBe("28px");
   });
 
   it("sidebar の面は、ペインの面の上の薄い面で塗る", () => {
@@ -38,6 +42,8 @@ describe("ToolPane", () => {
         <p>中身</p>
       </ToolPane>,
     );
-    expect(screen.getByRole("region", { name: "ファイル" })).toHaveClass("bg-surface-pane-subtle");
+    expect(getComputedStyle(screen.getByRole("region", { name: "ファイル" })).backgroundColor).toBe(
+      tokenColor("surface-pane-subtle"),
+    );
   });
 });

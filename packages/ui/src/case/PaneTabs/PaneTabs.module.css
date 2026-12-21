@@ -1,0 +1,212 @@
+.root {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.placeBottom {
+  flex-direction: column-reverse;
+}
+
+.placeTop {
+  flex-direction: column;
+}
+
+.placeStart {
+  flex-direction: row;
+}
+
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  background-color: var(--app-color-surface-pane);
+}
+
+.barBottom {
+  border-top: 1px solid var(--app-color-border);
+}
+
+.barStart {
+  flex-direction: column;
+  border-right: 1px solid var(--app-color-border);
+}
+
+.barTop {
+  align-items: center;
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.leading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--app-space-xs);
+}
+
+.leadingStart {
+  padding-block: var(--app-space-xs);
+  padding-inline: 0;
+}
+
+/* 横に送る枠で、右に続きがある間だけ、右端を背景の色で薄くする。幅の狭い帯で、右端に見えているラベルを読めるよう、薄い色は 24px にする */
+.scroller {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+  --app-scroll-fade-bg: var(--app-color-surface-pane);
+}
+
+.scroller > * {
+  grid-area: 1 / 1;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroller::after {
+    content: "";
+    grid-area: 1 / 1;
+    justify-self: end;
+    position: sticky;
+    inset-inline-end: 0;
+    width: 1.5rem;
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      var(--app-scroll-fade-bg, var(--app-color-surface))
+    );
+    opacity: 0;
+    pointer-events: none;
+
+    /* shorthand で書くと、ビルドが animation-timeline まで shorthand にまとめ、ブラウザが宣言ごと捨てる */
+    animation-name: var(--app-motion-animation-name-scroll-fade-end);
+    animation-timing-function: var(--app-scroll-fade-ease);
+    animation-fill-mode: both;
+    animation-timeline: scroll(nearest inline);
+  }
+}
+
+.tabList {
+  display: flex;
+  min-width: 0;
+}
+
+.tabListVertical {
+  flex-direction: column;
+}
+
+.tabListTop {
+  flex: 1;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-color-text-secondary);
+  cursor: pointer;
+  transition: color var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--app-color-text);
+}
+
+@media (hover: hover) {
+  .tab[aria-selected="false"]:hover {
+    color: var(--app-color-text);
+  }
+}
+
+.tabTop {
+  height: 2.75rem;
+  gap: var(--app-space-xs-sm);
+  padding-inline: var(--app-space-md);
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+  font-weight: var(--app-text-label-weight);
+}
+
+.tabSide {
+  min-width: 3.25rem;
+  min-height: 3.25rem;
+  flex-direction: column;
+  gap: var(--app-space-2xs);
+  padding-block: var(--app-space-xs);
+  padding-inline: var(--app-space-sm);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.tabBottom {
+  flex: auto;
+  flex-shrink: 0;
+}
+
+.indicator {
+  position: absolute;
+  background-color: var(--app-color-primary);
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  animation: var(--app-motion-animation-stroke);
+  pointer-events: none;
+}
+
+.indicatorBottom {
+  inset-inline: var(--app-space-md);
+  top: 0;
+  height: 0.1875rem;
+}
+
+.indicatorTop {
+  inset-inline: 0;
+  bottom: 0;
+  height: 0.1875rem;
+}
+
+.indicatorStart {
+  inset-block: var(--app-space-sm);
+  right: 0;
+  width: 0.1875rem;
+}
+
+.icon {
+  position: relative;
+  display: flex;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.tab[aria-selected="true"] > .label {
+  font-weight: var(--app-text-heading-weight);
+}
+
+.panels {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+/* ハイコントラストでは、筆の形の罫を全幅の帯にして、文字の色で塗る。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .indicator {
+    background-color: CanvasText !important;
+    mask: none !important;
+  }
+}

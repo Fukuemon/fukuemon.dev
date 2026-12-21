@@ -1,8 +1,10 @@
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
 import { type TabItem, Tabs } from "../../base/Tabs/Tabs";
 import { type CodeThemeName, type VsCodeTheme, toVsCodeTheme } from "../../tokens/code-theme";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
+import styles from "./EditorFrame.module.css";
 
 /** 開いたファイルの 1 つ。 */
 export type EditorFile = Pick<TabItem, "id" | "label">;
@@ -75,7 +77,7 @@ export function EditorFrame({
               // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
               <div
                 data-testid={bodyTestId}
-                className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-surface-pane font-mono text-code-compact text-code-text ${minBodyHeight === "none" ? "min-h-0" : "min-h-48"}`}
+                className={clsx(styles.body, minBodyHeight === "none" && styles.bodyShort)}
               >
                 {file.id === selected.id && children(theme, file)}
               </div>

@@ -169,7 +169,16 @@ describe("PaneTabs", () => {
     );
     const pane = screen.getByRole("region", { name: "出力" });
     expect(getComputedStyle(pane).borderTopLeftRadius).toBe("0px");
-    expect(screen.getByRole("heading", { name: "出力" })).toHaveClass("sr-only");
+    const heading = getComputedStyle(screen.getByRole("heading", { name: "出力" }));
+    expect({
+      position: heading.position,
+      width: heading.width,
+      height: heading.height,
+    }).toStrictEqual({
+      position: "absolute",
+      width: "1px",
+      height: "1px",
+    });
   });
 
   it("描くものの無い操作を渡すと、操作の行を出さない", () => {

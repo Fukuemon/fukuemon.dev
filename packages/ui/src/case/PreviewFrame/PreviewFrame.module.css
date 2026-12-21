@@ -1,0 +1,35 @@
+/* surface-pane-subtle で塗った帯の中で、操作の hover の面を surface-ground にし、置いた面と同じ色になるのを防ぐ */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding: var(--app-space-xs);
+  background-color: var(--app-color-surface-pane-subtle);
+  --app-pane-hover-bg: var(--app-color-surface-ground);
+}
+
+@media (pointer: coarse) {
+  .toolbar {
+    gap: var(--app-space-md);
+    padding-inline: var(--app-space-xs-sm);
+  }
+}
+
+.url {
+  min-width: 0;
+  flex: 1;
+}
+
+.frame {
+  display: flex;
+  min-width: 0;
+  min-height: 12rem;
+  flex: 1;
+  flex-direction: column;
+}
+
+.frame > * {
+  width: 100%;
+  min-height: 12rem;
+  flex: 1;
+}

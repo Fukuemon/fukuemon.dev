@@ -10,6 +10,7 @@ import {
   type HttpMessage,
 } from "../HttpExchangeList/HttpExchangeList";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
+import styles from "./HttpExchangeDetail.module.css";
 
 export type HttpExchangeDetailProps = {
   title?: string;
@@ -38,10 +39,10 @@ function HeaderTable({ caption, headers }: { caption: string; headers: readonly 
           // oxlint-disable-next-line react/no-array-index-key -- 同じ名前のヘッダが並ぶことがあり、並びも変わらない (context/conventions.md)
           <Table.Row key={`${header.name}-${index}`}>
             <Table.HeaderCell scope="row">
-              <span className="font-mono text-code-compact break-words">{header.name}</span>
+              <span className={styles.headerName}>{header.name}</span>
             </Table.HeaderCell>
             <Table.Cell>
-              <span className="font-mono text-code-compact break-all">{header.value}</span>
+              <span className={styles.headerValue}>{header.value}</span>
             </Table.Cell>
           </Table.Row>
         ))}
@@ -53,18 +54,19 @@ function HeaderTable({ caption, headers }: { caption: string; headers: readonly 
 function MessageBody({ label, body }: { label: string; body: string }) {
   const labelId = useId();
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-label-compact" id={labelId}>
+    <div className={styles.message}>
+      <p className={styles.label} id={labelId}>
         {label}
       </p>
       <pre
         aria-labelledby={labelId}
-        className="scroll-fade-end scroll-fade-code overflow-x-auto bg-code-surface font-mono text-code-compact text-code-text focus-visible:focus-ring"
+        className={styles.body}
+        data-focus-ring="outer"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- pre は section に替えられない。包むと余白と背景を外の要素へ移し、見た目が変わる
         role="region"
         tabIndex={0}
       >
-        <code className="p-2">{body}</code>
+        <code className={styles.bodyCode}>{body}</code>
       </pre>
     </div>
   );
@@ -80,11 +82,11 @@ function MessageSection({
   const headers = message?.headers.filter((header) => !isCookie(header)) ?? [];
   return (
     <Disclosure defaultOpen density="compact" summary={side}>
-      <div className="flex flex-col gap-2">
+      <div className={styles.section}>
         {headers.length > 0 ? (
           <HeaderTable caption={`${side}のヘッダ`} headers={headers} />
         ) : (
-          <p className="text-body-compact text-text-secondary">ヘッダはありません。</p>
+          <p className={styles.none}>ヘッダはありません。</p>
         )}
         {message?.body !== undefined && <MessageBody body={message.body} label={`${side}の本文`} />}
       </div>
@@ -115,8 +117,8 @@ export function HttpExchangeDetail({
   return (
     <ToolPane state={paneState} title={title}>
       {exchange !== undefined && (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2">
-          <p className="flex flex-col">
+        <div className={styles.detail}>
+          <p className={styles.summary}>
             <HttpExchangeSummary actors={actors} exchange={exchange} />
           </p>
           <MessageSection message={exchange.request} side="リクエスト" />

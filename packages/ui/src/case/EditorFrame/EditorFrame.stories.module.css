@@ -1,0 +1,9 @@
+.frame {
+  max-width: 40rem;
+  padding: var(--app-space-lg);
+}
+
+.short {
+  display: grid;
+  height: 10rem;
+}

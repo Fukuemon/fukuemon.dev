@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { SeriesPager } from "./SeriesPager";
+import styles from "./SeriesPager.stories.module.css";
 
 const PREV = { title: "認可のリクエストを組み立てる", href: "#authorize" };
 const NEXT = { title: "リフレッシュトークンを回す", href: "#refresh-token" };
@@ -11,7 +12,7 @@ const meta = {
   args: { series: "OAuth を手で追う", position: 3, total: 5, prev: PREV, next: NEXT },
   decorators: [
     (Story) => (
-      <div className="max-w-body p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Button } from "../../base/Button/Button";
 import { FileDrawer } from "./FileDrawer";
+import styles from "./FileDrawer.stories.module.css";
 
 /** 開くボタンとドロワーの組。閉じた後のフォーカスの戻り先を確かめるのに使う。 */
 function FileDrawerExample({ initialOpen = false }: { initialOpen?: boolean }) {
@@ -19,12 +20,13 @@ function FileDrawerExample({ initialOpen = false }: { initialOpen?: boolean }) {
         onClose={() => setOpen(false)}
         title="Node の実行環境"
       >
-        <ul className="flex flex-col p-1 text-body-compact">
+        <ul className={styles.list}>
           {["index.js", "package.json"].map((name) => (
             <li key={name}>
               <button
                 aria-current={name === "package.json" ? "true" : undefined}
-                className="h-11 w-full px-3 text-left focus-visible:focus-ring"
+                className={styles.item}
+                data-focus-ring="outer"
                 onClick={() => setOpen(false)}
                 type="button"
               >

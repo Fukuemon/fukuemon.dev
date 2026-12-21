@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 
 import { TerminalKeyBar } from "./TerminalKeyBar";
+import styles from "./TerminalKeyBar.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Case/TerminalKeyBar",
@@ -17,7 +18,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-sm p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),
