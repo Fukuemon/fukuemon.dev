@@ -16,7 +16,7 @@ governs:
   - packages/ui/src/tokens/effects.css
   - packages/ui/.storybook/preview.css
   - scripts/check-raw-values.mts
-verified_commit: d82dce32
+verified_commit: 3d6b66bf
 ---
 
 # スタイリングの規約
