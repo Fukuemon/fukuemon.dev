@@ -4,8 +4,13 @@
  *
  * @param token - `--app-color-` に続く名前（例: `surface`）
  * @returns `getComputedStyle` が返す色の文字列
+ * @throws トークンが解決できないとき。未定義の名前は、無効な色として黙って既定の色になるので、先に止める
  */
 export function tokenColor(token: string): string {
+  const defined = getComputedStyle(document.documentElement)
+    .getPropertyValue(`--app-color-${token}`)
+    .trim();
+  if (defined === "") throw new Error(`--app-color-${token} が定義されていない`);
   const probe = document.createElement("span");
   probe.style.color = `var(--app-color-${token})`;
   document.body.append(probe);

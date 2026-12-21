@@ -10,7 +10,7 @@ body {
 
 /*
  * addon-docs は Docs のページの背景と文字を固定の色で描くので、ツールバーのテーマに合わせて上書きする。
- * story の中（.docs-story の子孫）と、MDX に書いたトークンの見本（.fd-sample の子孫）はユーティリティのクラスのまま、
+ * story の中（.docs-story の子孫）は上書きせず、MDX に書いたトークンの見本は、見本の色を上書きしないよう .fd-sample の子孫を除く。
  * Show code のソース（pre とその親）は addon-docs の色のままにする。
  */
 .sbdocs.sbdocs-wrapper,

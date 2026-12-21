@@ -57,6 +57,7 @@ CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリ�
     使う `*.module.css` が持つ。
     持つ部品は、`LiveRegion`、`TextField`、`Link`、`LinkCard`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
+    例外として、下線と筆の線を引く hover の装飾は囲まない。対象は `Link`、`Breadcrumb`、`SeriesPager`、`TableOfContents`、`LinkCard` の題の下線である。タップした後に線が残っても、リンクの操作を妨げないためである。
   - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。`@keyframes` の名前は CSS Modules が書き換えるので、`--app-motion-animation-…` の変数で参照する。
   - `theme.css` が `app.gen.css`、`app-dark.css`、`focus.css`、`effects.css` を読む。
   - そのため、移行したコンポーネントは Tailwind CSS で書く画面（`apps/web`、`apps/playground`、Storybook）に埋め込んでも `--app-…` と輪を使える。

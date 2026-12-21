@@ -1,5 +1,10 @@
 import { Canvas, Meta, Unstyled } from "@storybook/addon-docs/blocks";
 
+import { Breadcrumb } from "../base/Breadcrumb/Breadcrumb";
+import { Button } from "../base/Button/Button";
+import { Link } from "../base/Link/Link";
+import { Loading } from "../base/Loading/Loading";
+import { Table } from "../base/Table/Table";
 import docs from "./Docs.module.css";
 import motion from "./Motion.stories.module.css";
 import * as Stories from "./Motion.stories";
@@ -13,22 +18,30 @@ import * as Stories from "./Motion.stories";
 見本の動きは、hover、押す操作、横に送る操作をするか、ページを開くと見える。
 処理中の印だけは繰り返す。
 ページを開いたときに 1 回だけ動く見本は、ページを読み込み直すと、もう一度動く。
+罫と筆の線、押す操作、処理中の印、横に送る枠の右端は、実際の部品で見せる。
 
 - 使う場面と規則: `packages/ui/design/tokens.md` の「レイアウト、区切り、重なり、動き」
 - 動きの長さと付けない所: `packages/ui/DesignDoc.md` の「動き」
 - 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `MOTION-TOKEN`、`MOTION-REDUCE`
 - 値: `src/tokens/app.gen.css`、`src/tokens/effects.css`
 
-## 色の切り替え
+## 色と回転の切り替え
 
 <Unstyled>
-  <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
+  <div className={`fd-sample ${docs.sample} ${docs.sampleTight} ${motion.rotateGroup}`}>
     <button className={motion.colorSwitch} data-focus-ring="outer" type="button">
       hover で色が替わる
     </button>
     <p className={docs.note}>
       transition に --app-motion-duration-transition と --app-motion-ease-standard:
       木の行、タブ、タブの閉じるボタンの色の切り替え（150ms）
+    </p>
+    <span aria-hidden="true" className={motion.chevron}>
+      ▶
+    </span>
+    <p className={docs.note}>
+      transition: transform と rotate(90deg): ファイルの木と Disclosure の山形の開閉、Switch
+      のつまみの移動（150ms）。見本は、この枠に hover すると回る
     </p>
   </div>
 </Unstyled>
@@ -47,19 +60,47 @@ import * as Stories from "./Motion.stories";
       mask に --app-mask-brush: 罫を筆の線の形にする。--app-motion-animation-loading
       と重ねて、PageLoading の筆の線にも使う
     </p>
-    <a className={motion.link} data-focus-ring="outer" href="#">
-      <span className={motion.linkRule}>hover で罫が引かれるリンク</span>
-    </a>
+    <div className={motion.stack}>
+      <Link href="#" isStandalone>
+        hover で罫が引かれるリンク
+      </Link>
+    </div>
     <p className={docs.note}>
-      background-size の切り替え: Link、目次の見出し、前後の記事の題の hover で、2px の罫を左から 1
-      回引く
+      Link: background-size の切り替えで、hover のとき 2px の罫を左から 1
+      回引く。罫は下線の下に置く。目次の見出しと前後の記事の題も同じ引き方をする
     </p>
-    <a className={motion.brush} data-focus-ring="outer" href="#">
-      hover で筆の線が引かれるリンク
+    <div className={motion.stack}>
+      <Breadcrumb
+        items={[
+          { label: "記事", href: "#articles" },
+          { label: "今いるページ", href: "#current" },
+        ]}
+      />
+    </div>
+    <p className={docs.note}>
+      Breadcrumb: clip-path の切り替えで、hover のとき、リンクの箱の下に筆の線を左から 1
+      回引く。サイトのヘッダーのナビも同じ引き方をする
+    </p>
+    <a aria-current="page" className={motion.brushCurrent} data-focus-ring="outer" href="#">
+      今いるページのリンク
     </a>
     <p className={docs.note}>
-      clip-path の切り替え: パンくずリストのリンクとサイトのヘッダーのナビの hover
-      で、リンクの箱の下に筆の線を左から 1 回引く
+      今いるページのリンクの箱の下に、錆の筆の線を常に出し、ページを開いたときに左から 1
+      回引く。サイトのヘッダーのナビが、今いるページとその下のページで使う
+    </p>
+  </div>
+</Unstyled>
+
+## 押す
+
+<Unstyled>
+  <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
+    <div className={motion.stack}>
+      <Button>押して離す</Button>
+    </div>
+    <p className={docs.note}>
+      Button を押して離すと、文字の色の墨がにじんで消える。transition に
+      --app-motion-duration-ink-spread と --app-motion-duration-ink-fade
     </p>
   </div>
 </Unstyled>
@@ -80,28 +121,49 @@ import * as Stories from "./Motion.stories";
 
 <Unstyled>
   <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
-    <span aria-hidden="true" className={motion.loading} />
+    <Loading label="読み込み中" />
     <p className={docs.note}>
       animation に --app-motion-animation-loading: Loading の読み込み中の印の罫と、PageLoading
-      の筆の線
+      の筆の線。ハイコントラストでは、罫と動く線をシステムの色で引く
     </p>
-    <span aria-hidden="true" className={motion.dots}>
-      <span />
-      <span />
-      <span />
-    </span>
+    <div className={motion.stack}>
+      <Button isLoading>保存する</Button>
+    </div>
     <p className={docs.note}>
-      animation に --app-motion-animation-dot: Button の読み込み中の、3 つの点の印
+      animation に --app-motion-animation-dot: Button の読み込み中の、3
+      つの点の印。ハイコントラストでは、点をシステムの色で塗る
     </p>
   </div>
 </Unstyled>
 
 ## 横に送る枠の右端
 
-横に送る枠の右端の薄い色は、`effects.css` の `--app-motion-animation-name-scroll-fade-end` と `--app-scroll-fade-ease` で動かす。
-薄い色は `--app-scroll-fade-bg` で渡し、未設定なら `surface` の色になる。
-動きを減らす設定では、緩急が `step-end` になり、右端まで送ったときに一度に消える。
-実装は `Table` の `*.module.css`（`.frame::after`）にある。
+<Unstyled>
+  <div className={`fd-sample ${docs.sample} ${docs.sampleTight}`}>
+    <div className={motion.scrollBox}>
+      <Table caption="横に送る枠の見本">
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>
+              <span className={motion.nowrap}>
+                右に続きがある間だけ、右端が薄くなる。右端まで送ると、薄い色が消える。
+              </span>
+            </Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table>
+    </div>
+    <p className={docs.note}>
+      横に送る枠の右端の薄い色は、effects.css の --app-motion-animation-name-scroll-fade-end と
+      --app-scroll-fade-ease で動かす。薄い色は --app-scroll-fade-bg で渡し、未設定なら surface
+      の色になる
+    </p>
+    <p className={docs.note}>
+      動きを減らす設定では、緩急が step-end になり、右端まで送ったときに一度に消える。実装は Table
+      の *.module.css（.frame::after）にある
+    </p>
+  </div>
+</Unstyled>
 
 ## story の見本
 

@@ -177,7 +177,7 @@ fukuemon.dev はダークを持つ。
 - 動きの時間と緩急は、表のユーティリティだけで書く。テーマ変数で止められない時間の値（`duration-[…]` の任意値）を書かない（`MOTION-TOKEN`）。
 - 動きを付ける操作、長さ、付けない所は、[Design Doc の「動き」](../DesignDoc.md#動き) にある。フォーカスの表示、入力した文字、誤りの文には、動きを付けない。
 - 筆の線の形の SVG は、`src/tokens/effects.css` の `--app-mask-brush` の 1 か所にある。テーマ変数のファイルの `--fd-mask-brush` はそれを参照し、`stroke-brush` と `brush-hover` だけが読む。
-- 動きを減らす設定での止め方は、テーマ変数のファイル（`src/tokens/theme.css`）の末尾の 1 か所にある（`MOTION-REDUCE`）。罫と筆の線を引く動きは、止めると全長の線が最初から出る。`Button` の読み込み中の印は、濃い 3 つの点で止まる。横に送る枠の右端の薄い色は、途中の濃さを出さず、右端まで送ったときに一度に消える。
+- 動きを減らす設定での止め方は、Tailwind の画面では `src/tokens/theme.css` の末尾、CSS Modules の画面では `src/base.css` の末尾の 2 か所にある（`MOTION-REDUCE`）。罫と筆の線を引く動きは、止めると全長の線が最初から出る。`Button` の読み込み中の印は、濃い 3 つの点で止まる。横に送る枠の右端の薄い色は、途中の濃さを出さず、右端まで送ったときに一度に消える。
   CSS Modules の画面では、`src/tokens/effects.css` が `--app-scroll-fade-ease` を `step-end` に切り替える（動きを減らす設定と `data-motion="off"`）。
   Tailwind の画面では、`theme.css` が `--fd-scroll-fade-ease` を切り替える。
 

@@ -62,9 +62,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: 一覧から別の画面を開くリンクに、題と 1〜2 文の説明を添えて並べるとき。使う技術の名前を添えてもよい。プレイグラウンドの一覧のサンプルが当たる。
 - 使わない場面と、代わりに使うもの: 説明の無い一覧と記事の一覧の題は `Link`。画面の中で何かを起こす操作は `Button`。
 - 構造: カードの全体を 1 つのリンクにし、中に題と説明を置く。技術の名前（`technologies`）を渡すと、説明の下に並べる。読み上げの名前は、題、説明、技術の名前の順につながる。
-  - 枠は `border-field` の 1px、角は `rounded-control`、面は `bg-surface`、内側の余白は `p-4`、題と説明の間は `gap-2` にする。影とステッチは付けない。
-  - 題は `text-body` の太字で `link` の色、説明は `text-secondary` にする。
-  - 技術の名前は `StatusBadge` の `neutral` で、間を `gap-1` にして折り返して並べ、カードの下端にそろえる。並びの前に、画面に出さない「使う技術:」を置く。ブランドのロゴは出さない。React と Node.js の商標の方針は、許可なしに名前だけを使うことを認めるためである。
+  - 枠は `border-field` の 1px、角は `--app-radius-control`、面は `bg-surface`、内側の余白は `--app-space-lg`、題と説明の間は `--app-space-sm` にする。影とステッチは付けない。
+  - 題は `--app-text-body-size` の太字で `link` の色、説明は `text-secondary` にする。
+  - 技術の名前は `StatusBadge` の `neutral` で、間を `--app-space-xs` にして折り返して並べ、カードの下端にそろえる。並びの前に、画面に出さない「使う技術:」を置く。ブランドのロゴは出さない。React と Node.js の商標の方針は、許可なしに名前だけを使うことを認めるためである。
   - 並べるときは、狭い画面は 1 列、`md:` から 2 列にする。カードの高さは行の中でそろう。
 - 状態: デフォルト、hover、フォーカス。
   - hover で、面を `surface-subtle` にし、題の文字の下に `Link` と同じ 2px の罫を左端から伸ばす。
@@ -199,7 +199,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: 状態が解消するまで続く知らせは `AnchoredStatusBadge`。ペインや結果の本文を置き換える知らせと、記事の注意書きは `Notice`。
 - 変種: `info`、`success`、`warning`、`danger`。種類は印の色と題の文で示し、枠の色は変えない。
 - 状態: 出ている、閉じるボタンの hover とフォーカス。時間がたっても消えない。
-  - `surface-raised` の面、1px の `border-field` の枠、`rounded-control` の角、`shadow-raised` の影で示す。閉じるボタンの hover は `surface-raised-subtle` にする（[hover-surface-on-raised](../adr/hover-surface-on-raised.md)）。
+  - `surface-raised` の面、1px の `border-field` の枠、`--app-radius-control` の角、`--app-shadow-raised` の影で示す。閉じるボタンの hover は `surface-raised-subtle` にする（[hover-surface-on-raised](../adr/hover-surface-on-raised.md)）。
   - 閉じるボタンは 28px にし、触る端末（`pointer: coarse`）では見た目を 32px、押せる領域を 44px にする（`TARGET-SIZE`）。
   - ハイコントラストでは影が消えるので、枠で境界を示す。
 - 内容の制約: `title` を必ず渡す。本文（`message`）は 1〜2 文にする。操作のボタンは置かない。
@@ -560,7 +560,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 状態: キーの行、修飾のキー（Ctrl、Alt、Shift）を押した後、行の上の失敗の文（`message`）。
   - 触る端末（`pointer: coarse`）だけで出す。マウスで操作する端末は、キーボードの全てのキーを打てるためである。
   - 1 行に並べ、収まらないキーは行を横に送って出す。「選択」と「貼り付け」を左端に置く。
-  - キーは、枠線を引かず、`surface-pane` の行の上に `surface-pane-subtle` で塗った、角丸 `rounded-control-compact` のボタンにする。
+  - キーは、枠線を引かず、`surface-pane` の行の上に `surface-pane-subtle` で塗った、角丸 `--app-radius-control-compact` のボタンにする。
   - 修飾のキーを押した後は、背景を `primary-surface` にし、字の下に下線を引き、`aria-pressed` で押した状態を伝える（`STATE-NOT-COLOR-ONLY`）。修飾のキーは重ねて押せる。
 - 密度: キーは高さと幅を 44px 以上、文字 13px の等幅にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 内容の制約: キーを押した結果の文字の列と、修飾のキーと組む文字は、呼ぶ側が決める。修飾のキーは、次の 1 つの入力と組んだら、呼ぶ側が外す。
@@ -616,7 +616,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - ログレベルを外して戻すと、その行の値の木は閉じた状態で出る。読み込み中とエラーを挟んだときも同じである。
 - 密度: `TEXT-MIN-SIZE` と `TARGET-SIZE` の例外である（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
-  - 値の行は高さ 21px 以上で文字 12px（`text-compact`）、ログレベルのボタンは高さ 28px 以上で文字 13px（`text-label-compact`）にする。ログレベルのボタンは、触る端末（`pointer: coarse`）では 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - 値の行は高さ 21px 以上で文字 12px（`--app-text-compact-size`）、ログレベルのボタンは高さ 28px 以上で文字 13px（`--app-text-label-compact-size`）にする。ログレベルのボタンは、触る端末（`pointer: coarse`）では 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 値の木は `TreeView` の `compact`（24px）にする。
 - 内容の制約: 値は、記録の形から `ConsoleValue` に変換して渡す。行の数の上限と、上限を超えたときの古い行の扱いは、呼ぶ側が決める。
   - `time` は、全ての行に渡すか、全ての行で渡さない。時刻の列は `time` のある行にだけ出るので、混ぜると値の左端がそろわない。
