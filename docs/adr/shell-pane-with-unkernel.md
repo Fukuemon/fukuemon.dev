@@ -5,10 +5,11 @@
 - シェルのペインは、サイトが作って配る Alpine（`nodejs`、`npm`、`go`、`curl` 入り）のイメージを unkernel で動かし、ペインを開いたときだけ読み込む。
 - イメージ（Node 入りで約 49 MB）は、Cloudflare Workers Static Assets ではなく Cloudflare R2 の Range 配信で配る。
 - JSPI 非対応ブラウザ（約 20%）では、`checkSupport()` で案内を出す。
-- Node のペインの unkernel 化と、イメージ、R2 の配信、プロキシを共有する。
+- Node のペインの unkernel 化と、R2 のバケットと配信の Worker、イメージの URL の規則、`unkernel-smp.wasm`、ライセンスの表示、プロキシを共有する。
+- イメージのファイルは、シェルと Node で分け、OS のイメージを共有しない。
 - ゲストの外への通信は、unkernel の `fetchRoutes` で平文の HTTP の `GET` と `HEAD` だけをページの `fetch()` に渡す。
 - CORS のヘッダを返さないホストへは、許したホストだけを取りに行く `shell.fukuemon.dev` の Worker を通す。
-- 文字列ルートは `Accept` を落として完全版の packument を取るので、Worker で `Accept: application/vnd.npm.install-v1+json` を補い、キャッシュする（効果は実測で確認する）。
+- 文字列ルートは `Accept` を落として完全版の packument を取るので、Worker で `Accept: application/vnd.npm.install-v1+json` を補い、キャッシュする。lock の無いシェルのペインで、Edge キャッシュの有無による差は未確認で、実測で確認する。
 
 ## 理由（Why）
 
@@ -16,6 +17,7 @@
 - ペインを開かない訪問者に、unkernel の読み込みの時間と転送量を掛けないため。
 - Workers Static Assets は単一のファイルが 25 MiB までで、Range の要求に 200 を返すので、大きなイメージを部分取得できないため。
 - 外への通信を平文の HTTP に限っても、よく使うコマンドをイメージに入れて最初から使えるようにするため。
+- シェルのイメージは Go と curl を含み、Node の OS のイメージと中身が違うため、イメージのファイルを分けるため。
 
 ## 捨てた案とトレードオフ
 
