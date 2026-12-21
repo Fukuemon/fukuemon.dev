@@ -37,7 +37,7 @@ verified_commit: unverified
 flowchart LR
     base["packages/config/<br/>tsconfig/base.json"]
     pkgs["packages/ の package と<br/>apps/playground"]
-    e2e["apps/web/e2e"]
+    e2e["apps/web/e2e と<br/>apps/docs-site/e2e"]
     web["apps/web"]
     astro["astro/tsconfigs/strict"]
     pkgs -->|"extends"| base
@@ -48,7 +48,7 @@ flowchart LR
 ## Constraints
 
 - 依存の向きは [context/codebase.md の Dependency Rules](../../context/codebase.md#dependency-rules) にある。
-- E2E の tsconfig が `noUncheckedIndexedAccess` を外す対象と理由は、[context/conventions.md の Check Exclusions](../../context/conventions.md#check-exclusions) にある。
+- 共有の厳格フラグを外す対象と理由は、[context/conventions/checks.md の Check Exclusions](../../context/conventions/checks.md#check-exclusions) にある。
 
 ## Open Questions
 

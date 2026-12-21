@@ -90,7 +90,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - モック HTML（`docs/screens/*/mocks/*.html`）: 旧形式の画面仕様書を削除するまで、モック表示用に一時維持している。
   - `wasm_exec.js`: Go 本体の写しと比較する。
   - `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。`docs/screens/_common/` は旧形式の画面仕様書を削除するまでモック表示用に一時維持する。
-- E2E の tsconfig（`packages/e2e`、`packages/ui/e2e`、`apps/web/e2e`）では `noUncheckedIndexedAccess` を外す。スキル由来の `caption.ts` が添字参照の値をそのまま使うため。
+- E2E の tsconfig（`packages/e2e`、`packages/ui/e2e`、`apps/web/e2e`、`apps/docs-site/e2e`）では `noUncheckedIndexedAccess` を外す。
+  - スキル由来の `caption.ts` が添字参照の値をそのまま使うためである。
+  - `caption.ts` を持たない `apps/docs-site/e2e` は、有効にしても型エラーが 0 件である。
 - `apps/playground`、`apps/web/e2e`、`apps/docs-site/e2e` の tsconfig では、`packages/config/tsconfig/base.json` の厳格フラグの一部を外す。型エラーが残るためで、直して外す作業は #489 が持つ。
   - `exactOptionalPropertyTypes` と `noPropertyAccessFromIndexSignature` は 3 つとも外し、`noImplicitReturns` は `apps/playground` だけが外す。
 - 画面仕様書（`docs/screens/`）の textlint: 「」内の丁寧体 UI 文言が常体本文と混在判定される。`.textlintignore` で外し、`.textlintrc.screens.json`（`textlint-filter-rule-allowlist` で「」内を除外）で別実行する。
