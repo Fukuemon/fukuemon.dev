@@ -176,7 +176,7 @@ function run(argv: readonly string[]): void {
       [constants.BROTLI_PARAM_SIZE_HINT]: wasmBytes.byteLength,
     },
   });
-  // Brotli の出力は Node の版で変わりうるので、同じ版の既存ファイルは展開した内容で比べる
+  // constraint: Brotli の出力は Node の版で変わりうるので、既存のカーネルは展開した内容で比べる
   const kernelTarget = join(out, `images/${paths.kernel}`);
   const brotli =
     existsSync(kernelTarget) &&
