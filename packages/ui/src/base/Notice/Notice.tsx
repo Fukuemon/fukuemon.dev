@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import styles from "./Notice.module.css";
+
 /** 知らせの種類。色と印のほかに、題の文で種類を伝える。 */
 export type NoticeTone = "info" | "success" | "warning" | "danger";
 
@@ -14,18 +16,11 @@ export type NoticeProps = {
   density?: "default" | "compact";
 };
 
-const toneClassName: Record<NoticeTone, string> = {
-  info: "border-info bg-info-surface",
-  success: "border-success bg-success-surface",
-  warning: "border-warning bg-warning-surface",
-  danger: "border-danger bg-danger-surface",
-};
-
-const iconClassName: Record<NoticeTone, string> = {
-  info: "text-info",
-  success: "text-success",
-  warning: "text-warning",
-  danger: "text-danger",
+const toneClassName: Record<NoticeTone, string | undefined> = {
+  info: styles.info,
+  success: styles.success,
+  warning: styles.warning,
+  danger: styles.danger,
 };
 
 const ICON_PATH: Record<NoticeTone, string> = {
@@ -49,16 +44,12 @@ export function Notice({
   const isCompact = density === "compact";
   return (
     <div
-      className={clsx(
-        "flex border-l-2 text-text",
-        isCompact ? "gap-2 p-2" : "gap-3 p-4",
-        toneClassName[tone],
-      )}
+      className={clsx(styles.root, isCompact && styles.compact, toneClassName[tone])}
       role={isAlert ? "alert" : undefined}
     >
       <svg
         aria-hidden="true"
-        className={clsx("shrink-0", iconClassName[tone])}
+        className={styles.icon}
         height={isCompact ? 16 : 20}
         viewBox="0 0 20 20"
         width={isCompact ? 16 : 20}
@@ -66,11 +57,9 @@ export function Notice({
         <circle cx="10" cy="10" fill="none" r="8.5" stroke="currentColor" strokeWidth="1.5" />
         <path d={ICON_PATH[tone]} fill="none" stroke="currentColor" strokeWidth="1.5" />
       </svg>
-      <div className={clsx("flex flex-col", isCompact ? "gap-0.5" : "gap-1")}>
-        <p className={isCompact ? "text-label-compact" : "text-body-dense font-bold"}>{title}</p>
-        {children !== undefined && (
-          <div className={isCompact ? "text-body-compact" : "text-body"}>{children}</div>
-        )}
+      <div className={styles.text}>
+        <p className={styles.title}>{title}</p>
+        {children !== undefined && <div className={styles.body}>{children}</div>}
       </div>
     </div>
   );

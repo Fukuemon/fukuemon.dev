@@ -43,3 +43,48 @@
     clip-path: inset(0 100% 0 0);
   }
 }
+
+/* 止めた後は元のスタイルの全長の罫に戻す。fill-mode を forwards にすると、動きを減らす設定で罫が消える */
+@keyframes fd-loading-stroke {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  50% {
+    clip-path: inset(0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+/* 動きを減らす設定では、--app-scroll-fade-ease と --fd-scroll-fade-ease が step-end になる。薄い色は、右端の手前まで濃さを保ち、右端まで送ったときに一度に消える */
+@keyframes fd-scroll-fade-end {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/*
+ * スクロールに合わせて動かす animation は、timeline を shorthand に含められないので、名前と緩急を longhand で渡す。
+ * 名前は @keyframes の名前を値に持つ変数にして、CSS Modules に書き換えさせない。
+ */
+:root {
+  --app-motion-animation-loading: fd-loading-stroke var(--app-motion-duration-loading)
+    var(--app-motion-ease-standard) infinite;
+  --app-motion-animation-name-scroll-fade-end: fd-scroll-fade-end;
+  --app-scroll-fade-ease: linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) {
+    --app-scroll-fade-ease: step-end;
+  }
+}
+
+:root[data-motion="off"] {
+  --app-scroll-fade-ease: step-end;
+}

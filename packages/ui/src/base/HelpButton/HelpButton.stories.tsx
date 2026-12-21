@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { HelpButton } from "./HelpButton";
+import styles from "./HelpButton.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/HelpButton",
@@ -11,7 +12,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="flex min-h-48 justify-end p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

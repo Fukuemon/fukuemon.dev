@@ -1,0 +1,9 @@
+.wide {
+  max-width: 24rem;
+  padding: var(--app-space-lg);
+}
+
+.inset {
+  width: 20rem;
+  padding: var(--app-space-sm);
+}

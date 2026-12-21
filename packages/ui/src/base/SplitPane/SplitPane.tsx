@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 
+import styles from "./SplitPane.module.css";
+
 /** horizontal は 2 つの領域を左右に、vertical は上下に並べる。 */
 export type SplitPaneOrientation = "horizontal" | "vertical";
 
@@ -79,9 +81,9 @@ export function SplitPane({
   };
 
   return (
-    <div className={clsx("flex size-full", !isHorizontal && "flex-col")} ref={rootRef}>
+    <div className={clsx(styles.root, !isHorizontal && styles.vertical)} ref={rootRef}>
       <div
-        className={clsx("min-h-0 min-w-0 overflow-auto", unit === "px" && "shrink-0")}
+        className={clsx(styles.primary, unit === "px" && styles.primaryPx)}
         id={primaryId}
         // 大きさは決まった段を持たないので、style で渡す
         style={{ flexBasis: unit === "px" ? `${size}px` : `${size}%` }}
@@ -96,12 +98,10 @@ export function SplitPane({
         aria-valuemin={range.min}
         aria-valuenow={size}
         className={clsx(
-          // マウスで押す端末では、仕切りは場所を取らず、押せる幅を両側の領域に重ね、罫を境の上に引く。触る端末では、44px の押せる幅を領域に重ねず、場所に取る（packages/ui/design/components.md）
-          "group relative z-10 flex shrink-0 touch-none justify-center focus-visible:focus-ring-inset",
-          isHorizontal
-            ? "-mx-1 w-2 cursor-col-resize pointer-coarse:mx-0 pointer-coarse:w-11"
-            : "-my-1 h-2 cursor-row-resize flex-col pointer-coarse:my-0 pointer-coarse:h-11",
+          styles.separator,
+          isHorizontal ? styles.separatorHorizontal : styles.separatorVertical,
         )}
+        data-focus-ring="inset"
         onKeyDown={handleKeyDown}
         onPointerDown={(event) => {
           isDraggingRef.current = true;
@@ -120,13 +120,10 @@ export function SplitPane({
       >
         <span
           aria-hidden="true"
-          className={clsx(
-            "bg-border transition-colors group-hover:bg-border-field forced-fill",
-            isHorizontal ? "w-px group-hover:w-0.5" : "h-px group-hover:h-0.5",
-          )}
+          className={clsx(styles.line, isHorizontal ? styles.lineHorizontal : styles.lineVertical)}
         />
       </div>
-      <div className="min-h-0 min-w-0 flex-1 overflow-auto">{secondary}</div>
+      <div className={styles.secondary}>{secondary}</div>
     </div>
   );
 }

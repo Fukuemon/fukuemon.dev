@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { type ComponentPropsWithRef, useId } from "react";
 
+import styles from "./Select.module.css";
+
 export type SelectProps = Omit<ComponentPropsWithRef<"select">, "id" | "className" | "style"> & {
   /** 欄の見出し。欄の左に置き、`<label>` で欄に結ぶ。 */
   label: string;
@@ -19,24 +21,11 @@ export function Select({ label, density = "default", children, ...props }: Selec
   const isCompact = density === "compact";
   const id = useId();
   return (
-    <div className="flex items-center gap-2">
-      <label
-        className={clsx(isCompact ? "text-body-compact" : "text-body-dense", "text-text")}
-        htmlFor={id}
-      >
+    <div className={clsx(styles.root, isCompact && styles.compact)}>
+      <label className={styles.label} htmlFor={id}>
         {label}
       </label>
-      <select
-        {...props}
-        className={clsx(
-          "bg-surface-pane px-2 text-text ring-1 ring-border-field ring-inset focus-visible:focus-ring",
-          "disabled:bg-surface-disabled disabled:text-text-disabled",
-          isCompact
-            ? "h-7 rounded-control-compact text-body-compact pointer-coarse:h-11"
-            : "h-12 rounded-control text-body-dense",
-        )}
-        id={id}
-      >
+      <select {...props} className={styles.select} data-focus-ring="outer" id={id}>
         {children}
       </select>
     </div>

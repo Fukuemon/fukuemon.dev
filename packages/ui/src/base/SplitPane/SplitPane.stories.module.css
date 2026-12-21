@@ -1,0 +1,19 @@
+.text {
+  padding: var(--app-space-lg);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.frame {
+  width: 100%;
+  height: 20rem;
+  border: 1px solid var(--app-color-border);
+}
+
+.lines {
+  padding: var(--app-space-lg);
+  color: var(--app-color-text);
+  font-size: var(--app-text-code-size);
+  line-height: var(--app-text-code-line-height);
+}

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Table } from "./Table";
+import styles from "./Table.stories.module.css";
 
 const HEADERS = [
   ["content-type", "application/json; charset=utf-8"],
@@ -74,7 +75,7 @@ export const Wide: Story = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-80">
+      <div className={styles.narrow}>
         <Story />
       </div>
     ),

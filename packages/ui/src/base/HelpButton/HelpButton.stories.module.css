@@ -1,0 +1,6 @@
+.frame {
+  display: flex;
+  min-height: 12rem;
+  justify-content: flex-end;
+  padding: var(--app-space-lg);
+}

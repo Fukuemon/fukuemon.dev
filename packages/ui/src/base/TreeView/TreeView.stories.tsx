@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 
 import { type TreeEditor, type TreeNode, TreeView } from "./TreeView";
+import styles from "./TreeView.stories.module.css";
 
 const FILES: TreeNode[] = [
   {
@@ -98,7 +99,7 @@ export const WithContent: Story = {
         label: "user: {id: 42}",
         content: (
           <span>
-            <span className="font-bold">user:</span> {"{id: 42}"}
+            <span className={styles.bold}>user:</span> {"{id: 42}"}
           </span>
         ),
         children: [
@@ -107,7 +108,7 @@ export const WithContent: Story = {
             label: "id: 42",
             content: (
               <span>
-                <span className="font-bold">id:</span> 42
+                <span className={styles.bold}>id:</span> 42
               </span>
             ),
           },
@@ -140,7 +141,8 @@ export const Editing: Story = {
       content: (
         <input
           aria-label="新しいファイルの名前"
-          className="-ml-1 h-5 w-full min-w-0 rounded-control border border-border-field bg-surface px-1 text-body-compact text-text focus-visible:focus-ring-inset"
+          className={styles.nameField}
+          data-focus-ring="inset"
           defaultValue="client.ts"
         />
       ),

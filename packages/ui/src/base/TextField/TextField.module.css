@@ -1,0 +1,248 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.label {
+  color: var(--app-color-text);
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+}
+
+.labelCompact {
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+}
+
+/* 見出しを画面に出さず、読み上げにだけ渡す */
+.labelHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.required {
+  margin-left: var(--app-space-sm);
+  color: var(--app-color-danger);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+.description {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-xs);
+  color: var(--app-color-danger);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+.compact > .label > .required,
+.compact > .description,
+.compact > .error {
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+/* 押せる範囲を見た目の外へ広げるため、欄は 44px で透明にし、40px の面と下罫を後ろに重ねて描く。input は疑似要素を持てないので、面は兄弟の要素にする */
+.field {
+  position: relative;
+  isolation: isolate;
+
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+  margin-block: calc(-1 * var(--app-space-2xs));
+}
+
+.compact > .field {
+  margin-block: 0;
+}
+
+.input {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 2.75rem;
+  padding-inline: var(--app-space-md);
+
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- 欄の輪は、兄弟の面に data-focus-ring="peer" で引く */
+  outline: none;
+  background-color: transparent;
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.input:disabled {
+  color: var(--app-color-text-disabled);
+}
+
+.compact > .field > .input {
+  height: 1.75rem;
+  padding-inline: var(--app-space-sm);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+@media (pointer: coarse) {
+  .compact > .field > .input {
+    height: 2.75rem;
+  }
+}
+
+.face {
+  position: absolute;
+  inset-block: var(--app-space-2xs);
+  inset-inline: 0;
+  border-bottom: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-subtle);
+}
+
+/* 枠線の 3px 内側に、長さ 3px の線と 3px の間隔を繰り返す 1px の破線を引く。背景の画像で描く。破線は飾りなので、ハイコントラストでは消す */
+.stitched {
+  --stitch-dash: var(--app-color-border-field) 0 3px, transparent 3px 6px;
+
+  background-image:
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash));
+  background-origin: border-box;
+  background-position:
+    left 3px top 3px,
+    left 3px bottom 3px,
+    left 3px top 3px,
+    right 3px top 3px;
+  background-size:
+    calc(100% - 6px) 1px,
+    calc(100% - 6px) 1px,
+    1px calc(100% - 6px),
+    1px calc(100% - 6px);
+  background-repeat: no-repeat;
+}
+
+.compact > .field > .face {
+  inset-block: 0;
+  border-radius: var(--app-radius-control-compact);
+  background-color: var(--app-color-surface-pane-subtle);
+}
+
+.input[aria-invalid="true"] + .face {
+  border-bottom: 2px solid var(--app-color-danger);
+}
+
+.input:disabled + .face {
+  border-color: var(--app-color-border);
+  background-color: var(--app-color-surface-disabled);
+  background-image: none;
+}
+
+.input:disabled[aria-invalid="true"] + .face {
+  border-bottom-width: 1px;
+}
+
+.underline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.leading {
+  display: flex;
+  flex-shrink: 0;
+  padding-left: var(--app-space-xs);
+  color: var(--app-color-text-secondary);
+}
+
+.underline:focus-within > .leading {
+  color: var(--app-color-primary);
+}
+
+.underlineInput {
+  min-width: 0;
+  height: 3rem;
+  flex: 1;
+  padding-inline: var(--app-space-xs);
+
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- 標準の輪の代わりに、下の緑の筆の線がフォーカスを示す（DesignDoc の「フォーカスの表示」の例外） */
+  outline: none;
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.underlineInput::placeholder {
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-heading);
+  font-weight: var(--app-text-heading-weight);
+}
+
+.underlineInput:disabled {
+  background-color: var(--app-color-surface-disabled);
+  color: var(--app-color-text-disabled);
+}
+
+.rule {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: var(--app-color-text);
+}
+
+@media (hover: hover) {
+  .underline:hover > .rule {
+    height: 2px;
+  }
+}
+
+.underlineInput[aria-invalid="true"] ~ .rule {
+  height: 2px;
+  background-color: var(--app-color-danger);
+}
+
+.focusLine {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 0.25rem;
+  background-color: var(--app-color-primary);
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.underlineInput:focus ~ .focusLine {
+  animation: var(--app-motion-animation-stroke);
+  visibility: visible;
+}
+
+/* ハイコントラストでは背景の色が消えるので、システムの色で下罫と筆の線を塗り、面のステッチを消す。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .stitched {
+    background-image: none;
+  }
+
+  .rule {
+    background-color: CanvasText !important;
+  }
+
+  .focusLine {
+    background-color: var(--app-forced-on) !important;
+  }
+}

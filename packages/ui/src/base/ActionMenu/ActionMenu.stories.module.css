@@ -1,0 +1,13 @@
+.frameEnd {
+  display: flex;
+  min-height: 16rem;
+  justify-content: flex-end;
+  padding: var(--app-space-lg);
+}
+
+.frameStart {
+  display: flex;
+  min-height: 18rem;
+  justify-content: flex-start;
+  padding: var(--app-space-lg);
+}

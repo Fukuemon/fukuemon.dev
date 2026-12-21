@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 
 import { Toast } from "./Toast";
+import styles from "./Toast.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Base/Toast",
@@ -14,7 +15,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-96 p-4">
+      <div className={styles.wide}>
         <Story />
       </div>
     ),
@@ -46,7 +47,7 @@ export const Narrow: Story = {
   name: "320px の幅",
   decorators: [
     (Story) => (
-      <div className="w-80 p-2">
+      <div className={styles.inset}>
         <Story />
       </div>
     ),
