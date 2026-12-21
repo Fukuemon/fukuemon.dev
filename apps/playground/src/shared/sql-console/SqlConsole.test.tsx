@@ -66,8 +66,8 @@ describe("SqlConsole", () => {
       },
     });
     const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
-    expect(table).toContain("text-body-compact");
-    expect(table).toContain("w-max");
+    expect(table).toContain("_tableCompact_");
+    expect(table).toContain("_tableGrid_");
     expect(table).toContain("行の番号");
     expect(table).toMatch(/<th [^>]*scope="row"[^>]*><span class="font-mono">2<\/span><\/th>/);
   });
