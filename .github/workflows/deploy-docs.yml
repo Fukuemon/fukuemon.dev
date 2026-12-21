@@ -1,8 +1,9 @@
 name: Deploy Docs
 
-# docs/ の Zensical の出力、packages/ui の Storybook のカタログ、画面仕様書の 3 ペインビューアーを 1 つの出力に並べ、docs.fukuemon.dev の Worker へ配信する (apps/docs-site/adr/zensical-with-catalog.md)。
-# develop で check workflow が通るたびに出す。手動の起動は、初回の配信と出し直しに使う。
+# docs/ の Zensical の出力、packages/ui の Storybook のカタログ、画面仕様書の 3 ペインビューアーを 1 つの出力に並べ、docs.fukuemon.dev (prod) と dev-docs.fukuemon.dev (dev) の Worker へ配信する (apps/docs-site/adr/zensical-with-catalog.md / docs/adr/two-environments-dev-and-prod.md)。
+# develop の check が成功すると dev 環境へ、main の check が成功すると prod 環境へ配信する。
 # custom domain は Terraform の管轄で、この workflow は触らない (docs/adr/terraform-wrangler-boundary.md)。
+# 初回の配信と出し直しは、対象のブランチからの workflow_dispatch で行う。
 on:
   workflow_run:
     workflows: [Check]
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-docs
+  group: deploy-docs-${{ github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -19,15 +20,29 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # check workflow は pull_request でも動く。既定ブランチへの push の成功だけを対象にする
+    # check workflow は pull_request でも動く。develop か main への push の成功と、develop か main からの手動の起動だけを対象にする
     if: >-
       (github.event_name == 'workflow_dispatch' &&
-        github.ref_name == github.event.repository.default_branch) ||
+        (github.ref_name == 'develop' || github.ref_name == 'main')) ||
       (github.event_name == 'workflow_run' &&
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_branch == github.event.repository.default_branch)
+        (github.event.workflow_run.head_branch == 'develop' ||
+          github.event.workflow_run.head_branch == 'main'))
     steps:
+      - name: 配信先の環境を決める
+        id: target
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+        run: |
+          if [ "$BRANCH" = main ]; then
+            echo "name=prod" >> "$GITHUB_OUTPUT"
+            echo "script=deploy" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=dev" >> "$GITHUB_OUTPUT"
+            echo "script=deploy:dev" >> "$GITHUB_OUTPUT"
+          fi
+
       # workflow_run の既定は既定ブランチの HEAD のため、検査した commit を明示する
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -63,7 +78,8 @@ jobs:
         run: pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers
 
       - name: Cloudflare へ配信する
-        run: pnpm --filter @fukuemon/docs-site run deploy
+        run: pnpm --filter @fukuemon/docs-site run "$DEPLOY_SCRIPT"
         env:
+          DEPLOY_SCRIPT: ${{ steps.target.outputs.script }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

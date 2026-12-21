@@ -26,10 +26,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # PR のある枝では push と pull_request が二重に走る。
-    # PR か、既定ブランチへの push だけを対象にする
+    # PR か、develop・main への push だけを対象にする
     if: >-
       github.event_name == 'pull_request' ||
-      github.ref_name == github.event.repository.default_branch
+      github.ref_name == 'develop' ||
+      github.ref_name == 'main'
     steps:
       # react-doctor が基点のブランチとの差分を読む
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

@@ -48,8 +48,9 @@ state_bucket_name = "<バケット名>"
 `wrangler deploy` が Worker script と静的アセットを作る。
 事前に Worker を手で作る必要はない。
 
-deploy workflow は、運用者がデフォルトのブランチから手で起動したときだけ実行する。
-手元から実行する場合は次のとおり。
+deploy workflow は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check の成功のときと、各ブランチからの手動起動のときに実行する。
+`dev` 環境の `X-Robots-Tag: noindex` は deploy workflow が `dist/_headers` に付与する。そのため、`dev` は手元から `deploy:dev` を実行せず deploy workflow で配信する。
+`prod` を手元から実行する場合は次のとおり。
 
 ```sh
 pnpm --filter @fukuemon/web run build

@@ -8,6 +8,8 @@
     "build": "pnpm --filter @fukuemon/go-runtime run build && vp build",
     "preview": "vp preview",
     "deploy": "wrangler deploy",
+    "deploy:dev": "wrangler deploy --env dev",
+    "check:deploy:dev": "wrangler deploy --env dev --dry-run",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:cov": "vitest run --coverage"

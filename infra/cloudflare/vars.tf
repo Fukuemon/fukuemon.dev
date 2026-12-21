@@ -33,3 +33,21 @@ variable "docs_worker_name" {
   type        = string
   default     = "fukuemon-dev-docs"
 }
+
+variable "dev_worker_name" {
+  description = "dev 環境のサイトを配信する Worker の名前 (apps/web/wrangler.jsonc の env.dev.name と一致させる)"
+  type        = string
+  default     = "fukuemon-dev-dev"
+}
+
+variable "dev_playground_worker_name" {
+  description = "dev 環境のプレイグラウンドを配信する Worker の名前 (apps/playground/wrangler.jsonc の env.dev.name と一致させる)"
+  type        = string
+  default     = "fukuemon-dev-play-dev"
+}
+
+variable "dev_docs_worker_name" {
+  description = "dev 環境のドキュメントサイトを配信する Worker の名前 (apps/docs-site/wrangler.jsonc の env.dev.name と一致させる)"
+  type        = string
+  default     = "fukuemon-dev-docs-dev"
+}

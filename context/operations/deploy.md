@@ -10,7 +10,7 @@ governs:
   - .github/workflows/apply.yml
   - scripts/check-infra.sh
   - infra/cloudflare/vars.tf
-verified_commit: a41698a2
+verified_commit: 0c79480b
 ---
 
 # デプロイ・apply 条件とシークレット
@@ -19,9 +19,33 @@ verified_commit: a41698a2
 
 ## Deployment Conditions
 
-- サイト・プレイグラウンド・ドキュメントサイトの 3 Worker は、`develop` への push で Check workflow が成功すると各 deploy workflow が配信する。対象は `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` である。
-  - 初回の配信と出し直しは、運用者が各 deploy workflow を `workflow_dispatch` で `develop` から手で起動する。
-  - custom domain の `play.<zone>` と `docs.<zone>` は、初回の deploy で Worker ができてから Terraform で apply する。
+- 配信環境は `dev` と `prod` の 2 つで、ブランチは `develop`（`dev` 向け）と `main`（`prod` 向け）の 2 つである。
+  - ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../../docs/adr/two-environments-dev-and-prod.md)
+  - `develop` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `dev` の 3 Worker を配信する。
+  - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
+  - `main` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `prod` の 3 Worker を配信する。
+  - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
+  - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
+  - `prod` へ出すときは、`dev` で確認済みの `develop` の commit へ `main` を fast-forward する。
+  - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
+  - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
+
+    | アプリ             | prod の Worker      | prod のホスト名 | dev の Worker           | dev のホスト名    |
+    | ------------------ | ------------------- | --------------- | ----------------------- | ----------------- |
+    | サイト             | `fukuemon-dev`      | `<zone>`        | `fukuemon-dev-dev`      | `dev.<zone>`      |
+    | プレイグラウンド   | `fukuemon-dev-play` | `play.<zone>`   | `fukuemon-dev-play-dev` | `dev-play.<zone>` |
+    | ドキュメントサイト | `fukuemon-dev-docs` | `docs.<zone>`   | `fukuemon-dev-docs-dev` | `dev-docs.<zone>` |
+
+  - `dev` のホスト名は 1 階層のサブドメインにする。無料の SSL ユニバーサル証明書は `*.<zone>` の 1 階層だけを覆うため、`dev.play.<zone>` は使えない。
+  - `dev` の公開範囲は、認証なしの公開に `noindex` を付けた形である。Cloudflare Access は使わない。
+    - サイトとプレイグラウンドの `dev` の deploy workflow は、`dist/_headers` の `/*` ブロックに `X-Robots-Tag: noindex` を足す。
+    - `prod` の deploy workflow は、出力に `X-Robots-Tag` が無いことを確認する。
+    - ドキュメントサイトは、`public/_headers` が両環境に `noindex` を返す。
+  - `dev` の Worker 名は、初回の `dev` の deploy の前なら変えられる。deploy の後に変えると、Worker が別に増える。
+  - サイト以外の custom domain と `dev` の 3 つは、初回の deploy で Worker ができてから Terraform で apply する。
+    - 対象は `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>` である。
+  - サイトの `site`、プレイグラウンドの origin、CORS の許可元は `fukuemon.dev` を直接書いている。`dev` の出力は、canonical、RSS、OG、記事への埋め込みの許可元が `prod` を指す。環境ごとの切り替えは後続の `#558` で対応する。
+
 - 記事が 0 本のとき、記事一覧は準備中の文を出し、RSS は item の無いチャンネルを返す。
 - カタログはドキュメントサイトの `catalog/` に並べ、`deploy-docs.yml` で一括配信する。カタログだけを出す workflow は無い。
   - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
@@ -29,8 +53,11 @@ verified_commit: a41698a2
 - `workflow_dispatch` で起動した deploy workflow は Check workflow の結果を条件にしないため、配信の直前に URL 閉鎖検査を実行する。
   - `deploy.yml` と `deploy-playground.yml` は `pnpm run check:closed-workers-dev` を実行する。
   - `deploy-docs.yml` はビルド後に `pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers` を実行する。
+  - `check:closed-workers-dev` と `check:closed-urls` は、`env.dev` の `workers_dev` と `preview_urls` が `false` であることも確認する。
+  - 同じ 2 つの検査は、`deploy` と `deploy:dev` に引数を足していないことも確認する。
+- `dev` の `wrangler deploy --dry-run` は、3 アプリの `check:deploy:dev` で実行する。ルートの `check:deploy` には、まだ含めていない。
 - `.github/workflows/deploy-docs.yml` は、配布テンプレートにある Access 保護確認ステップ（`scripts/check-docs-site-protection.mts`）を省いている。
-  - `docs.fukuemon.dev` は認証なしで一般公開するサイトであるため（[apps/docs-site/README.md](../../apps/docs-site/README.md#3-公開の範囲を確認する)）。
+  - `docs.fukuemon.dev` と `dev-docs.fukuemon.dev` は認証なしで一般公開するサイトであるため（[apps/docs-site/README.md](../../apps/docs-site/README.md#3-公開の範囲を確認する)）。
   - 将来 Cloudflare Access を導入するときは、`deploy-docs.yml` へ `scripts/check-docs-site-protection.mts` の実行ステップを戻す。
 - `infra/` の書式と構文の検査は `pnpm run infra:check`（`scripts/check-infra.sh`）で行う。
   - `terraform fmt -check` と `init -backend=false`・`validate` を credential なしで実行する。CI の `Check` ワークフローが毎回実行する。
@@ -82,6 +109,8 @@ secret を Terraform の state に載せない。
 
 - runtime secret の値は `wrangler secret put` で入れ、日常の deploy workflow からは入れない。Terraform は secret の名前だけを変数として扱い、値を扱わない。
 - 認証情報（R2 の access key など）は Terraform の外で発行し、GitHub Actions の secret に登録する。
+- 手元で `wrangler rollback` を実行するときは、長期の API トークンを置かずに都度 `wrangler login` で対話ログインし、作業後に `wrangler logout` する。
+  - 実行前後の確認手順は [Rollback](../operations.md#rollback) にある。
 - Terraform の変数 `account_id` と `zone_id` には `sensitive = true` を付ける。付けないと public リポジトリの Actions ログに実値が出る。
 
 文書とコミットにはシークレット・認証情報・トークンの実値、個人 PC の絶対パス（`$(ghq root)` 等で動的解決する）、Cloudflare の account ID と zone ID の実値を書かない。  

@@ -26,7 +26,19 @@ for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc; do
       echo "$wrangler のトップレベルに $key: false の行がありません。" >&2
       status=1
     fi
+    # env.dev の中（インデント 6）にも false を書く。env の既定に頼らない
+    if ! grep -qE "^      \"$key\"[[:space:]]*:[[:space:]]*false" <<<"$code"; then
+      echo "$wrangler の env.dev に $key: false の行がありません。" >&2
+      status=1
+    fi
   done
+  # deploy と deploy:dev の引数を固定する。--domain や --routes はホスト名を作る
+  pkg="$(dirname "$file")/package.json"
+  if [ "$(jq -r '.scripts.deploy // ""' "$pkg")" != "wrangler deploy" ] ||
+    [ "$(jq -r '.scripts["deploy:dev"] // ""' "$pkg")" != "wrangler deploy --env dev" ]; then
+    echo "$(dirname "$wrangler")/package.json の deploy と deploy:dev は、wrangler deploy と wrangler deploy --env dev のままにする。" >&2
+    status=1
+  fi
 done
 
 if [ "$status" -eq 0 ]; then
