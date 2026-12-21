@@ -9,7 +9,7 @@ governs:
   - oxlint.config.ts
   - .oxfmtrc.jsonc
   - packages/config/
-verified_commit: 551bd651
+verified_commit: 3e9862ae
 ---
 
 # 共有設定とチェックの規約
