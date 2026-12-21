@@ -192,7 +192,9 @@ flowchart TB
 
 プロジェクトの形と schema は [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md) にある。
 
-- ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。fukuemon.dev の origin は `https://fukuemon.dev` に固定し、開発サーバーでだけ環境変数 `VITE_SITE_ORIGIN` で替えられる（`src/data/project/project.ts`）。
+- ツールのページは、埋め込みの ID から JSON の URL（`<fukuemon.dev の origin>/playground-projects/<埋め込みの ID>.json`）を組み立てて `fetch` する。
+  - fukuemon.dev の origin は `https://fukuemon.dev` に固定する。
+  - 環境変数 `VITE_SITE_ORIGIN` は、開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルドだけが読む（`src/shared/lib/site-origin.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
 - `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/data/samples/` にサンプルごとのファイルとして置く。

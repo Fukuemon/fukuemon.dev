@@ -26,7 +26,8 @@ verified_commit: 0c79480b
   - `main` への push で Check workflow が成功すると、`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml` が `prod` の 3 Worker を配信する。
   - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
-  - `prod` へ出すときは、`dev` で確認済みの `develop` の commit へ `main` を fast-forward する。
+  - `prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作って取り込む。
+    - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
   - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
@@ -44,7 +45,15 @@ verified_commit: 0c79480b
   - `dev` の Worker 名は、初回の `dev` の deploy の前なら変えられる。deploy の後に変えると、Worker が別に増える。
   - サイト以外の custom domain と `dev` の 3 つは、初回の deploy で Worker ができてから Terraform で apply する。
     - 対象は `dev.<zone>`・`dev-play.<zone>`・`dev-docs.<zone>`・`play.<zone>`・`docs.<zone>` である。
-  - サイトの `site`、プレイグラウンドの origin、CORS の許可元は `fukuemon.dev` を直接書いている。`dev` の出力は、canonical、RSS、OG、記事への埋め込みの許可元が `prod` を指す。環境ごとの切り替えは後続の `#558` で対応する。
+  - 環境ごとの origin は、ビルド時の環境変数で切り替える。未指定のビルドは `prod` の origin（`https://fukuemon.dev`・`https://play.fukuemon.dev`）になる。
+    - `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
+      - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
+      - `PUBLIC_PLAYGROUND_ORIGIN=https://dev-play.fukuemon.dev`
+    - `deploy-playground.yml` は、`dev` のビルドだけ `VITE_DEPLOY_TARGET=dev` と `VITE_SITE_ORIGIN=https://dev.fukuemon.dev` を渡す。
+    - 両 workflow は、ビルドの後、配信の前に `dist/` を検査する。
+      - `prod` は、`dev.fukuemon.dev` と `dev-play.fukuemon.dev` が 0 件であることを確認する。
+      - `dev` は、`_headers`・`_redirects`・ビルドの出力に `dev` の origin が入り、`prod` の origin が残っていないことを確認する。
+    - 切り替わる 7 か所と仕組みは [レスポンスヘッダ](headers.md#環境ごとの-origin) にある。
 
 - 記事が 0 本のとき、記事一覧は準備中の文を出し、RSS は item の無いチャンネルを返す。
 - カタログはドキュメントサイトの `catalog/` に並べ、`deploy-docs.yml` で一括配信する。カタログだけを出す workflow は無い。
