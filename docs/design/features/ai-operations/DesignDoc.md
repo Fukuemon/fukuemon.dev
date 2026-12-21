@@ -36,6 +36,7 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
 - ツールのページのヘッダと、ペインの並べ方。ツールごとの Design Doc が持つ。この文書は、スイッチと操作の記録の欄を置く位置だけを決める。
 - `Switch` と `Checkbox` の見た目とキーボードの操作。[packages/ui/DESIGN.md](../../../../packages/ui/DESIGN.md) が持つ。
 - 図とスライドを保存するデータの形。キャンバスの Design Doc が持つ。
+- アプリ側からモデルを呼び出す共通の層（LLM Proxy 経由と直接の連携、プロバイダーを切り替えるインターフェース、特定の配信事業者の機能に依存しない、React に依存しない）。`packages/` 配下の独立したパッケージ（名前は未決）が持つ。
 
 ## Design
 
@@ -52,15 +53,19 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
 
 ### コードの置き場
 
-ツールに共通の処理は、`apps/playground/src/shared/ai-operations/` に置く。  
-操作の定義は、ツールのディレクトリに、ツールごとに 1 つのファイルで置く。
+モデルの呼び出しの層と、外部のエージェントに操作を公開する層を分ける。  
+モデルの呼び出しの層は、`packages/` の独立したパッケージ（名前は未決）に置く。  
+操作を公開する共通の仕組みは、当面 `apps/playground/src/shared/ai-operations/` に置く。  
+操作の定義は、ツールのディレクトリに、ツールごとに 1 つのファイルで置く。  
+許可の画面（スイッチと確認の画面）と操作の記録の欄を `shared/ai-operations/` に置くか、別の層へ分けるかの最終的な分担は未決である。
 
-| 置き場                                               | 持つもの                                                                                                                                                                                                                      |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/playground/src/shared/ai-operations/`          | スイッチの状態と `localStorage`、polyfill と relay のスクリプトの読み込み、登録と解除、入力の検証、ファイルの 4 つの操作に共通の、入力の schema、相対パスの検証、書くときの大きさの上限、確認の順番と時間の上限、記録の store |
-| `apps/playground/src/shared/ai-operations/` の React | スイッチ、確認の画面、操作の記録の欄のコンポーネント                                                                                                                                                                          |
-| `apps/playground/src/features/<ツール>/`             | そのツールの操作の定義（名前、説明、入力の schema、注釈、確認の前の検証、確認に出す内容、`execute`）                                                                                                                          |
-| `@fukuemon/ui`                                       | `Switch`、`Checkbox`、`Dialog`、`Disclosure`、`StatusBadge`、`Notice`、`Button`                                                                                                                                               |
+| 置き場                                               | 持つもの                                                                                                                                                                                                                                |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/` の独立パッケージ（名前は未決）           | アプリ側からモデルを呼び出す共通の層。LLM Proxy 経由と直接の連携の両対応、プロバイダーを切り替えるインターフェースを持ち、特定の配信事業者の機能にも React にも依存しない                                                               |
+| `apps/playground/src/shared/ai-operations/`          | 外部のエージェントへ操作を公開する共通の仕組み。スイッチの状態と `localStorage`、polyfill と relay のスクリプトの読み込み、登録と解除、入力の検証、ファイルの 4 操作の schema・相対パス検証・上限、確認の順番と時間の上限、記録の store |
+| `apps/playground/src/shared/ai-operations/` の React | スイッチ、確認の画面、操作の記録の欄のコンポーネント（最終的な分担は未決）                                                                                                                                                              |
+| `apps/playground/src/features/<ツール>/`             | そのツールの操作の定義（名前、説明、入力の schema、注釈、確認の前の検証、確認に出す内容、`execute`）                                                                                                                                    |
+| `@fukuemon/ui`                                       | `Switch`、`Checkbox`、`Dialog`、`Disclosure`、`StatusBadge`、`Notice`、`Button`                                                                                                                                                         |
 
 - ツールのディレクトリが、`shared/ai-operations/` を import する。`shared/ai-operations/` は、ツールのディレクトリを import しない。
 - `shared/ai-operations/` は、実行環境の package と、`data/persistence/`、`data/project/` を import しない。
@@ -539,7 +544,7 @@ type StoredPermission = {
 
 - ツールのページは、ヘッダの右端に、スイッチを置く場所を持つ。
 - SQL だけを動かすツール、Go を動かすツール、スライドのエディタ、Excalidraw のツール、draw.io のツールのページは、下端に、操作の記録の欄を置く場所を持つ。
-- Node の実行環境のページは、下のペインのタブの並びに、`ai-operations/` のコンポーネントを置ける。選択の状態の、下のペインのタブの値に、「AI からの操作」のタブを持つ。
+- Node の実行環境のページは、下のペインのタブの並びに、`shared/ai-operations/` のコンポーネントを置ける。選択の状態の、下のペインのタブの値に、「AI からの操作」のタブを持つ。
 - ツールのページは、タイトル（`<title>`）に、開いているものの名前を入れる。図とスライドは、その名前である。Node の実行環境、SQL だけを動かすツール、Go を動かすツールは、埋め込みの ID である。
 - ツールのディレクトリの名前は、`node`、`sql`、`go`、`slides`、`excalidraw`、`drawio` である。
 
@@ -547,7 +552,8 @@ type StoredPermission = {
 
 ### 置くファイル
 
-- `apps/playground/src/shared/ai-operations/`: ツールに共通の処理と、スイッチ、確認の画面、操作の記録の欄のコンポーネント。
+- `packages/` の独立パッケージ（名前は未決）: モデルを呼び出す共通の層（LLM Proxy 経由と直接の連携、プロバイダー切替、特定の配信事業者の機能に非依存、React に非依存）。
+- `apps/playground/src/shared/ai-operations/`: 外部のエージェントへ操作を公開する共通の処理（当面ここに置く）。スイッチ、確認の画面、操作の記録の欄の最終的な分担は未決である。
 - `apps/playground/src/features/<ツール>/`: ツールごとの操作の定義のファイル。
 - polyfill と、relay につなぐスクリプト: `play.fukuemon.dev` から配る。スイッチがオンのときにだけ読み込む。
 
@@ -563,4 +569,5 @@ type StoredPermission = {
 
 ### 動くチェック
 
-- Oxlint の `no-restricted-imports`: `apps/playground/src/shared/ai-operations/` からの、ツールのディレクトリの import を止める。対象は、`node/`、`slides/`、`excalidraw/`、`drawio/`、`sql/`、`go/` である。
+- `fvsa/layer-dependencies` と `no-restricted-imports`: `shared/ai-operations/` から各ツールの feature への import を止める。
+- 対象は、`node`、`slides`、`excalidraw`、`drawio`、`sql`、`go` である。
