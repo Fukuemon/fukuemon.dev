@@ -141,7 +141,10 @@ packages/node-runtime/src/
 
 - `<os-id>` と `<nm-id>` は、元の版と SHA-256 の先頭 8 桁から作る。ファイルは書き換えず、更新は新しいパスに置く。
 - 起動の起点は `node/<material-id>.json` だけにする。ファイルのパスは、この JSON から決める。
-- Worker は、R2 の `get` に `Range` と条件のヘッダを渡し、`httpEtag` を `ETag`、`uploaded` を `Last-Modified` として返す。`Range` には 206 と `Content-Range` で答える。
+- Worker は、R2 の `head` で大きさと `httpEtag` と `uploaded` を読み、`If-None-Match`、`Range`、`If-Range` を自分で判定する。`httpEtag` を `ETag`、`uploaded` を `Last-Modified` として返し、`Range` には 206 と `Content-Range` で答える。
+  - 本文は、決めた範囲と `onlyIf.etagMatches`（`head` で読んだ ETag）を付けた R2 の `get` で読む。
+  - `head` と `get` の間にオブジェクトが入れ替わって `get` が本文を返さないときは、`head` から 1 回だけやり直す。
+  - やり直しでも入れ替わっていたときは、`Retry-After: 1` と `Cache-Control: no-store` を付けた 503 を返す。
 - `.erofs` は zstd で圧縮済みなので、`application/octet-stream` で返し、`Content-Encoding` を付けない。付けると `ETag` が弱くなるか、`Range` のバイト位置が圧縮後の位置になる。
   - 出典: [Cloudflare: Using ETag Headers with Cloudflare](https://developers.cloudflare.com/cache/reference/etag-headers/)
 - カーネルは、Brotli 済みのファイルを `Content-Type: application/wasm` と `Content-Encoding: br` で返す。

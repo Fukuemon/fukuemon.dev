@@ -1,18 +1,17 @@
 name: Deploy Shell
 
 # apps/shell を shell.fukuemon.dev (prod) と dev-shell.fukuemon.dev (dev) の Worker へ配信する (docs/adr/shell-pane-with-unkernel.md / docs/adr/two-environments-dev-and-prod.md)。
-# develop の check が成功すると dev 環境へ、main の check が成功すると prod 環境へ配信する。
+# develop からの起動は dev 環境へ、main からの起動は prod 環境へ配信する。workflow_run を戻した後は、check の成功でも起動する。
 # custom domain と R2 のバケットは Terraform の管轄で、この workflow は触らない (docs/adr/terraform-wrangler-boundary.md)。
-# バケットが無いと deploy は失敗する見込み（未確認）なので、初回の配信の前に Terraform で apply する。
-# 初回の配信と出し直しは、対象のブランチからの workflow_dispatch で行う。
+# バケットは infra/bootstrap/ を手元で apply して作る (infra/README.md の手順 1)。バケットが無い間に自動で配信すると失敗するので、
+# バケットを作るまでは workflow_run を外し、workflow_dispatch だけで起動する。バケットを作ったら workflow_run のトリガーと、concurrency の group の head_branch の指定を戻す。
+# if と BRANCH と checkout の ref にある workflow_run の分岐は、戻すために残す。
+# 配信は、対象のブランチからの workflow_dispatch で行う。
 on:
-  workflow_run:
-    workflows: [Check]
-    types: [completed]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-shell-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  group: deploy-shell-${{ github.ref_name }}
   cancel-in-progress: false
 
 permissions:

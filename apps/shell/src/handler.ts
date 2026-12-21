@@ -5,6 +5,7 @@ import {
   matchesIfRange,
   resolveRange,
   toStrongEtag,
+  type RangeResult,
 } from "./http";
 import type { Env, R2ObjectMeta } from "./r2";
 import { resolveRoute, type Route } from "./route";
@@ -43,7 +44,23 @@ async function serveObject(
 ): Promise<Response> {
   const head = await env.IMAGES.head(route.key);
   if (head === null) return new Response(null, { status: 404, headers: cors });
+  return respondFrom(request, env, route, cors, head, true);
+}
 
+/**
+ * `head` の結果から応答を作る。`get` が `head` と食い違ったら、`head` から 1 回だけやり直す。
+ *
+ * constraint: head と get の間にオブジェクトが入れ替わると、ETag と本文が食い違う。onlyIf が合わないと R2 は本文を返さないので、食い違った応答を返さない。
+ * 入れ替わりは `no-cache` の JSON だけに起きるので 1 回の取り直しで足り、2 回続けて衝突したら 503 で取り直させる。
+ */
+async function respondFrom(
+  request: Request,
+  env: Env,
+  route: Route,
+  cors: Headers,
+  head: R2ObjectMeta,
+  canRetry: boolean,
+): Promise<Response> {
   const etag = toStrongEtag(head.httpEtag);
   const headers = objectHeaders(route, head, etag, cors);
 
@@ -71,11 +88,23 @@ async function serveObject(
     onlyIf: { etagMatches: etag.replaceAll('"', "") },
   });
   if (object === null) return new Response(null, { status: 404, headers: cors });
-  // constraint: head と get の間にオブジェクトが入れ替わると、ETag と本文が食い違う。onlyIf が合わないと R2 は本文を返さないので、食い違った応答を返さず、取り直させる。etagMatches は引用符を外した値を取る
   if (object.body === undefined || toStrongEtag(object.httpEtag) !== etag) {
-    return new Response(null, { status: 503, headers: cors });
+    if (canRetry) {
+      const retried = await env.IMAGES.head(route.key);
+      if (retried === null) return new Response(null, { status: 404, headers: cors });
+      return respondFrom(request, env, route, cors, retried, false);
+    }
+    return unavailable(cors);
   }
   return new Response(object.body, init(status, headers));
+}
+
+/** 入れ替わりが続いたときの 503。`cors` を複製し、`Vary: Origin` と CORS のヘッダを保つ。 */
+function unavailable(cors: Headers): Response {
+  const headers = new Headers(cors);
+  headers.set("Retry-After", "1");
+  headers.set("Cache-Control", "no-store");
+  return new Response(null, { status: 503, headers });
 }
 
 /**
@@ -84,7 +113,7 @@ async function serveObject(
  * constraint: Workers は `Content-Encoding` を付けた応答の本文を、既定（automatic）で未圧縮として扱い、もう一度圧縮する。
  * R2 のカーネルは Brotli で圧縮済みなので、`Content-Encoding` があるときは manual を渡し、本文をそのまま返す。
  */
-function init(status: number, headers: Headers): ResponseInit & { encodeBody?: "manual" } {
+export function init(status: number, headers: Headers): ResponseInit & { encodeBody?: "manual" } {
   return headers.has("Content-Encoding")
     ? { status, headers, encodeBody: "manual" }
     : { status, headers };
@@ -102,12 +131,12 @@ function objectHeaders(route: Route, head: R2ObjectMeta, etag: string, cors: Hea
   return headers;
 }
 
-function decideRange(request: Request, head: R2ObjectMeta, etag: string) {
+function decideRange(request: Request, head: R2ObjectMeta, etag: string): RangeResult {
   const header = request.headers.get("Range");
-  if (header === null) return { kind: "ignore" } as const;
+  if (header === null) return { kind: "ignore" };
   const ifRange = request.headers.get("If-Range");
   if (ifRange !== null && !matchesIfRange(ifRange, etag, head.uploaded)) {
-    return { kind: "ignore" } as const;
+    return { kind: "ignore" };
   }
   return resolveRange(header, head.size);
 }

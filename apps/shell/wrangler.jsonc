@@ -7,7 +7,7 @@
   // 書かないと apply の前から *.workers.dev でイメージが開ける (docs/adr/two-environments-dev-and-prod.md)
   "workers_dev": false,
   "preview_urls": false,
-  // バケットは Terraform が作る。名前は infra/cloudflare/vars.tf の shell_images_bucket_name と一致させる
+  // バケットは infra/bootstrap/ の Terraform が作る。名前は infra/bootstrap/vars.tf の shell_images_bucket_name と一致させる（check:worker-name が照合する）
   "r2_buckets": [
     {
       "binding": "IMAGES",

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { FakeBucket } from "../test/fake-r2";
-import { handleRequest } from "./handler";
+import { handleRequest, init } from "./handler";
 import type { Env } from "./r2";
 import { resolveRoute } from "./route";
 
@@ -293,18 +293,21 @@ describe("CORS", () => {
 
 describe("パスと method", () => {
   it.each([
-    "/images/%2e%2e/os/node/os01/pruned.erofs",
-    "/images/os/node/%2e%2e/pruned.erofs",
-    "/images/os/node/os01%2fx/pruned.erofs",
-    "/images/os/node/os..01/pruned.erofs",
-    "/images/os//node/os01/pruned.erofs",
-    "/images/os/node/os01/",
-    "/images/%252e%252e/x",
-  ])("危険なパス（%s）は 400 か 404 を返し、R2 を読まない", async (path) => {
-    const response = await call(path);
-    expect([400, 404]).toContain(response.status);
-    expect(bucket.headCalls).toHaveLength(0);
-  });
+    ["/images/%2e%2e/os/node/os01/pruned.erofs", 404],
+    ["/images/os/node/%2e%2e/pruned.erofs", 404],
+    ["/images/os/node/os01%2fx/pruned.erofs", 400],
+    ["/images/os/node/os..01/pruned.erofs", 400],
+    ["/images/os//node/os01/pruned.erofs", 400],
+    ["/images/os/node/os01/", 400],
+    ["/images/%252e%252e/x", 400],
+  ])(
+    "正規化後に危険（400）か対象外（404）になるパス（%s）は %i を返し、R2 を読まない",
+    async (path, status) => {
+      const response = await call(path);
+      expect(response.status).toBe(status);
+      expect(bucket.headCalls).toHaveLength(0);
+    },
+  );
 
   it("\\ は URL の解析で / になるので、許可するパターンに一致したキーだけを読む", async () => {
     const response = await call("/images/os/node/os01\\pruned.erofs");
@@ -358,9 +361,40 @@ describe("R2 の読み取りの失敗", () => {
     expect((await call(EROFS)).status).toBe(404);
   });
 
-  it("head の後にオブジェクトが入れ替わったときは 503 を返す", async () => {
+  it("2 回続けて入れ替わったときは 503 と Retry-After と no-store と CORS を返す", async () => {
     bucket.getEtagOverride = '"replaced"';
-    expect((await call(EROFS)).status).toBe(503);
+    const response = await call(EROFS, { headers: { Origin: PLAY } });
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Retry-After")).toBe("1");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(PLAY);
+    expect(response.headers.get("Vary")).toBe("Origin");
+    expect(bucket.headCalls).toHaveLength(2);
+    expect(bucket.getCalls).toHaveLength(2);
+  });
+
+  it("1 回目の get で入れ替わっても、head からやり直して 2 回目で成功する", async () => {
+    let swaps = 0;
+    bucket.beforeGet = () => {
+      if (swaps++ === 0) bucket.put(EROFS.slice(1), bytes, '"swapped"', UPLOADED);
+    };
+    const response = await call(EROFS);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("ETag")).toBe('"swapped"');
+    expect(await body(response)).toEqual(bytes);
+    expect(bucket.headCalls).toHaveLength(2);
+    expect(bucket.getCalls).toEqual([
+      { key: EROFS.slice(1), etagMatches: ETAG_BARE },
+      { key: EROFS.slice(1), etagMatches: "swapped" },
+    ]);
+  });
+
+  it("やり直しの head でオブジェクトが消えていたら 404 を返す", async () => {
+    bucket.beforeGet = () => {
+      bucket.put(EROFS.slice(1), bytes, '"swapped"', UPLOADED);
+      bucket.objects.delete(EROFS.slice(1));
+    };
+    expect((await call(EROFS)).status).toBe(404);
   });
 
   it("get には、引用符を外した ETag を onlyIf で渡す", async () => {
@@ -368,14 +402,26 @@ describe("R2 の読み取りの失敗", () => {
     expect(bucket.getCalls).toEqual([{ key: EROFS.slice(1), etagMatches: ETAG_BARE }]);
   });
 
-  it("onlyIf に合わず R2 が本文を返さないときは 503 を返す", async () => {
-    bucket.put(EROFS.slice(1), bytes, ETAG, UPLOADED);
-    bucket.beforeGet = () => bucket.put(EROFS.slice(1), bytes, '"swapped"', UPLOADED);
+  it("onlyIf に合わず R2 が本文を返さない状態が続くと 503 を返す", async () => {
+    let swaps = 0;
+    bucket.beforeGet = () => bucket.put(EROFS.slice(1), bytes, `"swapped-${swaps++}"`, UPLOADED);
     expect((await call(EROFS)).status).toBe(503);
   });
 
-  it("get が本文を返さないときは 503 を返す", async () => {
+  it("get が本文を返さない状態が続くと 503 を返す", async () => {
     bucket.getWithoutBody = true;
     expect((await call(EROFS)).status).toBe(503);
+  });
+});
+
+describe("Response の初期値", () => {
+  it("Content-Encoding があるときは encodeBody を manual にする", () => {
+    const headers = new Headers({ "Content-Encoding": "br" });
+    expect(init(200, headers)).toEqual({ status: 200, headers, encodeBody: "manual" });
+  });
+
+  it("Content-Encoding が無いときは encodeBody を付けない", () => {
+    const headers = new Headers();
+    expect(init(206, headers)).toEqual({ status: 206, headers });
   });
 });

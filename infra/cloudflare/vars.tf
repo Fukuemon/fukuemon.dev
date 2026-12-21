@@ -63,15 +63,3 @@ variable "dev_shell_worker_name" {
   type        = string
   default     = "fukuemon-dev-shell-dev"
 }
-
-variable "shell_images_bucket_name" {
-  description = "シェルのイメージを置く R2 のバケットの名前 (apps/shell/wrangler.jsonc の r2_buckets の bucket_name と一致させる)"
-  type        = string
-  default     = "fukuemon-dev-shell-images"
-}
-
-variable "dev_shell_images_bucket_name" {
-  description = "dev 環境のシェルのイメージを置く R2 のバケットの名前 (apps/shell/wrangler.jsonc の env.dev の r2_buckets の bucket_name と一致させる)"
-  type        = string
-  default     = "fukuemon-dev-shell-images-dev"
-}

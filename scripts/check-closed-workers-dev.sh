@@ -33,10 +33,15 @@ for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/shel
     fi
   done
   # deploy と deploy:dev の引数を固定する。--domain や --routes はホスト名を作る
+  # shell は R2 のバケットをバインドするので、wrangler にバケットを自動で作らせないフラグを付ける（バケットは Terraform の管轄）
   pkg="$(dirname "$file")/package.json"
-  if [ "$(jq -r '.scripts.deploy // ""' "$pkg")" != "wrangler deploy" ] ||
-    [ "$(jq -r '.scripts["deploy:dev"] // ""' "$pkg")" != "wrangler deploy --env dev" ]; then
-    echo "$(dirname "$wrangler")/package.json の deploy と deploy:dev は、wrangler deploy と wrangler deploy --env dev のままにする。" >&2
+  extra=""
+  if [ "$wrangler" = apps/shell/wrangler.jsonc ]; then
+    extra=" --experimental-provision=false"
+  fi
+  if [ "$(jq -r '.scripts.deploy // ""' "$pkg")" != "wrangler deploy$extra" ] ||
+    [ "$(jq -r '.scripts["deploy:dev"] // ""' "$pkg")" != "wrangler deploy --env dev$extra" ]; then
+    echo "$(dirname "$wrangler")/package.json の deploy と deploy:dev は、wrangler deploy$extra と wrangler deploy --env dev$extra のままにする。" >&2
     status=1
   fi
 done

@@ -16,9 +16,9 @@ export type R2BucketLike = {
   head(key: string): Promise<R2ObjectMeta | null>;
   get(
     key: string,
-    options?: {
+    options: {
       readonly range?: { readonly offset: number; readonly length: number };
-      readonly onlyIf?: { readonly etagMatches: string };
+      readonly onlyIf: { readonly etagMatches: string };
     },
   ): Promise<R2ObjectResult | null>;
 };

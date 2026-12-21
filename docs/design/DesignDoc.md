@@ -109,7 +109,7 @@ flowchart TD
 | `@fukuemon/runtime-bridge`     | 実行環境の間の要求のつなぎ                                                                                                             | 画面と、React への依存                                    |
 | `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                  | 無い                                                      |
 | `@fukuemon/e2e`                | アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数                                                         | E2E のテストと、アプリのコードへの依存                    |
-| `infra/`                       | Zone、Workers の custom domain、Terraform の state を置く R2 のバケット                                                                | Worker の script と静的なアセット                         |
+| `infra/`                       | Zone、Workers の custom domain、Terraform の state とシェルのイメージを置く R2 のバケット                                              | Worker の script と静的なアセット                         |
 
 次の図は、package の間の依存の向きを示す。
 
