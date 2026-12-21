@@ -8,7 +8,7 @@ governs:
   - apps/web/wrangler.jsonc
   - apps/playground/wrangler.jsonc
   - apps/docs-site/wrangler.jsonc
-verified_commit: 5c0ade3e
+verified_commit: 0c79480b
 ---
 
 # 基盤と運用

@@ -10,7 +10,7 @@ governs:
   - .github/workflows/apply.yml
   - scripts/check-infra.sh
   - infra/cloudflare/vars.tf
-verified_commit: 5c0ade3e
+verified_commit: 0c79480b
 ---
 
 # デプロイ・apply 条件とシークレット
