@@ -8,7 +8,7 @@ governs:
   - apps/playground/src/
   - oxlint.config.ts
   - lint/
-verified_commit: f4d17538
+verified_commit: 9294aab6
 ---
 
 # 層と置き場

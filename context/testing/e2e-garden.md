@@ -6,7 +6,7 @@ status: stable
 governs:
   - apps/web/e2e/playwright.config.ts
   - apps/web/e2e/tests/specs/garden/
-verified_commit: 59bbee52
+verified_commit: 9294aab6
 ---
 
 # トップの庭の E2E

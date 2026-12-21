@@ -16,7 +16,7 @@ governs:
   - apps/playground/src/shared/lib/origin.ts
   - apps/playground/src/shared/lib/site-origin.ts
   - zensical.toml
-verified_commit: 38b26ff3
+verified_commit: 9294aab6
 ---
 
 # レスポンスヘッダ
