@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { fn } from "storybook/test";
 import { describe, expect, it } from "vite-plus/test";
 
+import { tokenColor } from "../../test/token-color";
 import * as stories from "./TerminalKeyBar.stories";
 
 const { Default, Modifiers, PasteFailed, WithoutPaste, TouchOnly } = composeStories(stories);
@@ -62,9 +63,11 @@ describe("TerminalKeyBar", () => {
 
   it("押した修飾のキーは、背景を主の色の薄い面にする", () => {
     render(<Modifiers />);
-    expect(screen.getByRole("button", { name: "Ctrl" })).toHaveClass("bg-primary-surface");
-    expect(screen.getByRole("button", { name: "Alt" })).toHaveClass("bg-primary-surface");
-    expect(screen.getByRole("button", { name: "Shift" })).not.toHaveClass("bg-primary-surface");
+    const background = (name: string) =>
+      getComputedStyle(screen.getByRole("button", { name })).backgroundColor;
+    expect(background("Ctrl")).toBe(tokenColor("primary-surface"));
+    expect(background("Alt")).toBe(tokenColor("primary-surface"));
+    expect(background("Shift")).not.toBe(tokenColor("primary-surface"));
   });
 
   it("押したときの既定の動きを止め、フォーカスを端末に残す", () => {

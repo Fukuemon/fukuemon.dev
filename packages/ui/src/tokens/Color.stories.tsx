@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import styles from "./Color.stories.module.css";
+
 const GROUPS: { title: string; tokens: string[] }[] = [
   {
     title: "面",
@@ -49,19 +51,19 @@ const GROUPS: { title: string; tokens: string[] }[] = [
 /** セマンティックトークンの色を、種類ごとに見本と名前で並べる。 */
 function ColorTokens() {
   return (
-    <div className="flex flex-col gap-8 bg-surface p-6 text-text">
+    <div className={styles.root}>
       {GROUPS.map((group) => (
-        <section key={group.title} className="flex flex-col gap-3">
-          <h2 className="font-heading text-heading-md font-semibold">{group.title}</h2>
-          <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <section key={group.title} className={styles.group}>
+          <h2 className={styles.title}>{group.title}</h2>
+          <ul className={styles.tokens}>
             {group.tokens.map((token) => (
-              <li key={token} className="flex items-center gap-3">
+              <li key={token} className={styles.token}>
                 <span
                   aria-hidden="true"
-                  className="size-10 shrink-0 border border-border-field"
-                  style={{ backgroundColor: `var(--fd-color-${token})` }}
+                  className={styles.swatch}
+                  style={{ backgroundColor: `var(--app-color-${token})` }}
                 />
-                <code className="font-mono text-code-dense">{token}</code>
+                <code className={styles.name}>{token}</code>
               </li>
             ))}
           </ul>

@@ -1,0 +1,132 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.badge {
+  position: relative;
+  display: inline-flex;
+  height: 1.75rem;
+  align-items: center;
+  gap: var(--app-space-xs);
+  padding-inline: var(--app-space-xs-sm);
+  border: 1px solid;
+  color: var(--app-color-text);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .badge:hover {
+    text-decoration-line: underline;
+  }
+}
+
+@media (pointer: coarse) {
+  .badge {
+    height: 2rem;
+    min-width: 2rem;
+  }
+
+  .badge::after {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-sm));
+  }
+}
+
+.info {
+  border-color: var(--app-color-info);
+  background-color: var(--app-color-info-surface);
+}
+
+.success {
+  border-color: var(--app-color-success);
+  background-color: var(--app-color-success-surface);
+}
+
+.warning {
+  border-color: var(--app-color-warning);
+  background-color: var(--app-color-warning-surface);
+}
+
+.danger {
+  border-color: var(--app-color-danger);
+  background-color: var(--app-color-danger-surface);
+}
+
+.chevron {
+  flex-shrink: 0;
+}
+
+.chevronOpen {
+  rotate: 180deg;
+}
+
+.panel {
+  position: absolute;
+  top: 100%;
+  z-index: 20;
+  display: flex;
+  width: 18rem;
+  align-items: flex-start;
+  gap: var(--app-space-sm);
+  margin-top: var(--app-space-xs);
+  padding-block: var(--app-space-xs-sm);
+  padding-right: var(--app-space-xs-sm);
+  padding-left: var(--app-space-md);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text);
+  animation: var(--app-motion-animation-fade-in);
+}
+
+@media (pointer: coarse) {
+  .panel {
+    margin-top: var(--app-space-sm);
+  }
+}
+
+.alignStart {
+  left: 0;
+}
+
+.alignEnd {
+  right: 0;
+}
+
+.body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--app-space-xs);
+  padding-block: var(--app-space-xs-sm);
+}
+
+.title {
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+  font-weight: var(--app-text-label-weight);
+  overflow-wrap: break-word;
+}
+
+.content {
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+  overflow-wrap: break-word;
+}
+
+/* 文字を持つ要素の選択は、文字を CanvasText のまま、塗りと枠だけを選択の色にする。!important は、通常の色の指定に勝たせるために付ける */
+@media (forced-colors: active) {
+  .badge[aria-expanded="true"] {
+    border-color: var(--app-forced-on) !important;
+    background-color: var(--app-forced-on) !important;
+    color: CanvasText !important;
+  }
+}

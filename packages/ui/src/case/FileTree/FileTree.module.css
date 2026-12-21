@@ -1,0 +1,83 @@
+.scroller {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  padding-block: var(--app-space-xs);
+}
+
+.moveError {
+  padding-block: var(--app-space-xs);
+  padding-inline: var(--app-space-sm);
+  border-top: 1px solid var(--app-color-border);
+  color: var(--app-color-danger);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.moveForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.moveTree {
+  max-height: 18rem;
+  overflow-y: auto;
+  padding-block: var(--app-space-xs);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+}
+
+.moveFieldError {
+  color: var(--app-color-danger);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 欄の枠と余白の分だけ左へ寄せる負の値で、段のトークンに負の値が無い */
+  margin-left: calc(-1 * var(--app-space-xs));
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 1.25rem;
+  padding-inline: var(--app-space-xs);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.inputInvalid {
+  border-color: var(--app-color-danger);
+}
+
+@media (pointer: coarse) {
+  .input {
+    height: 2.75rem;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 欄を高くしても行の高さを変えないよう、上下を引く負の値で、段のトークンに負の値が無い */
+    margin-block: calc(-1 * var(--app-space-md));
+  }
+}
+
+.fieldError {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-xs);
+  padding-top: var(--app-space-sm);
+  color: var(--app-color-danger);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.fieldErrorIcon {
+  flex-shrink: 0;
+}

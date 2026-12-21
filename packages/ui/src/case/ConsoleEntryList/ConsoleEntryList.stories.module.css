@@ -1,0 +1,10 @@
+.frame {
+  max-width: 40rem;
+  padding: var(--app-space-lg);
+}
+
+.fixedHeight {
+  display: flex;
+  height: 24rem;
+  flex-direction: column;
+}

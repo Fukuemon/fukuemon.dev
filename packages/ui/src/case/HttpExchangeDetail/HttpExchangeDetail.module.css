@@ -1,0 +1,97 @@
+.headerName {
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-compact-size);
+  line-height: var(--app-text-code-compact-line-height);
+  overflow-wrap: break-word;
+}
+
+.headerValue {
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-compact-size);
+  line-height: var(--app-text-code-compact-line-height);
+  word-break: break-all;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-xs);
+}
+
+.label {
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+  font-weight: var(--app-text-label-weight);
+}
+
+/* 横に送る枠で、右に続きがある間だけ、右端を背景の色で薄くする。中身と ::after を grid の同じセルに重ねる。枠に mask を当てると、外へ広がるフォーカスの輪も切れるためである */
+.body {
+  display: grid;
+  overflow-x: auto;
+  background-color: var(--app-color-code-surface);
+  color: var(--app-color-code-text);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-compact-size);
+  line-height: var(--app-text-code-compact-line-height);
+  --app-scroll-fade-bg: var(--app-color-code-surface);
+}
+
+.body > * {
+  grid-area: 1 / 1;
+}
+
+@supports (animation-timeline: scroll()) {
+  .body::after {
+    content: "";
+    grid-area: 1 / 1;
+    justify-self: end;
+    position: sticky;
+    inset-inline-end: 0;
+    width: 3rem;
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      var(--app-scroll-fade-bg, var(--app-color-surface))
+    );
+    opacity: 0;
+    pointer-events: none;
+
+    /* shorthand で書くと、ビルドが animation-timeline まで shorthand にまとめ、ブラウザが宣言ごと捨てる */
+    animation-name: var(--app-motion-animation-name-scroll-fade-end);
+    animation-timing-function: var(--app-scroll-fade-ease);
+    animation-fill-mode: both;
+    animation-timeline: scroll(nearest inline);
+  }
+}
+
+.bodyCode {
+  padding: var(--app-space-sm);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.none {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.detail {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  overflow-y: auto;
+  padding-block: var(--app-space-sm);
+  padding-inline: var(--app-space-md);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+}

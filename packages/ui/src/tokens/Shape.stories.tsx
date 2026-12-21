@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { clsx } from "clsx";
+
+import styles from "./Shape.stories.module.css";
 
 /**
  * 区切りと重なりとフォーカスの表示を、見本で並べる。余白は Tailwind のデフォルトの段（1 段 4px）を使う。
@@ -7,68 +10,60 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
  */
 function ShapeTokens() {
   return (
-    <div className="flex flex-col gap-8 bg-surface p-6 text-text">
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-heading-md font-semibold">区切り</h2>
-        <ul className="flex flex-col gap-6">
-          <li className="flex flex-col gap-2">
-            <span aria-hidden="true" className="h-0 w-64 border-t border-border" />
-            <code className="font-mono text-code-dense">border-border</code>
+    <div className={styles.root}>
+      <section className={styles.section}>
+        <h2 className={styles.title}>区切り</h2>
+        <ul className={styles.dividers}>
+          <li className={styles.item}>
+            <span aria-hidden="true" className={styles.rule} />
+            <code className={styles.name}>border-border</code>
           </li>
-          <li className="flex flex-col gap-2">
-            <span aria-hidden="true" className="h-0 w-64 border-t-2 border-text" />
-            <code className="font-mono text-code-dense">border-t-2 border-text</code>
+          <li className={styles.item}>
+            <span aria-hidden="true" className={styles.ruleStrong} />
+            <code className={styles.name}>border-t-2 border-text</code>
           </li>
         </ul>
       </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-heading-md font-semibold">重なり</h2>
-        <ul className="flex flex-wrap gap-8 bg-surface-subtle p-6">
-          <li className="flex flex-col items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="size-16 rounded-control border border-border-field bg-surface-raised shadow-raised"
-            />
-            <code className="font-mono text-code-dense">
+      <section className={styles.section}>
+        <h2 className={styles.title}>重なり</h2>
+        <ul className={styles.layers}>
+          <li className={styles.itemCenter}>
+            <span aria-hidden="true" className={styles.raised} />
+            <code className={styles.name}>
               rounded-control border-border-field bg-surface-raised shadow-raised
             </code>
           </li>
         </ul>
       </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-heading-md font-semibold">角</h2>
-        <ul className="flex flex-wrap gap-8">
-          <li className="flex flex-col items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="h-12 w-32 rounded-control bg-surface ring-1 ring-border-field ring-inset"
-            />
-            <code className="font-mono text-code-dense">rounded-control</code>
+      <section className={styles.section}>
+        <h2 className={styles.title}>角</h2>
+        <ul className={styles.corners}>
+          <li className={styles.itemCenter}>
+            <span aria-hidden="true" className={styles.corner} />
+            <code className={styles.name}>rounded-control</code>
           </li>
-          <li className="flex flex-col items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="h-12 w-32 rounded-control bg-surface stitch ring-1 ring-border-field ring-inset"
-            />
-            <code className="font-mono text-code-dense">rounded-control stitch</code>
+          <li className={styles.itemCenter}>
+            <span aria-hidden="true" className={clsx(styles.corner, "stitch")} />
+            <code className={styles.name}>rounded-control stitch</code>
           </li>
-          <li className="flex flex-col items-center gap-3">
+          <li className={styles.itemCenter}>
             <span
               aria-hidden="true"
-              className="h-12 w-32 rounded-control bg-primary stitch stitch-current text-text-inverse"
+              className={clsx(styles.cornerPrimary, "stitch stitch-current")}
             />
-            <code className="font-mono text-code-dense">stitch stitch-current</code>
+            <code className={styles.name}>stitch stitch-current</code>
           </li>
         </ul>
       </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-heading-md font-semibold">ボタングループ</h2>
-        <div className="flex flex-col gap-3">
+      <section className={styles.section}>
+        <h2 className={styles.title}>ボタングループ</h2>
+        <div className={styles.bandGroup}>
           <div className="band">
             {["自動", "春", "夏", "秋", "冬"].map((label) => (
               <button
                 aria-pressed={label === "秋"}
-                className="min-h-11 min-w-11 cursor-pointer px-3 text-label focus-visible:focus-ring"
+                className={styles.bandButton}
+                data-focus-ring="outer"
                 key={label}
                 type="button"
               >
@@ -76,16 +71,18 @@ function ShapeTokens() {
               </button>
             ))}
           </div>
-          <code className="font-mono text-code-dense">
+          <code className={styles.name}>
             band は親要素に付け、子要素の枠線、ステッチ、選択中の反転を描く
           </code>
         </div>
       </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-heading-md font-semibold">フォーカス</h2>
+      <section className={styles.section}>
+        <h2 className={styles.title}>フォーカス</h2>
         <button
           type="button"
-          className="focus-ring w-fit rounded-control bg-primary stitch stitch-current px-4 py-3 text-label text-text-inverse"
+          className={clsx(styles.focusDemo, "stitch stitch-current")}
+          data-focus-ring="outer"
+          id="focus-demo"
         >
           フォーカスの表示
         </button>
@@ -102,18 +99,22 @@ const meta = {
 
 export default meta;
 
-export const Overview: StoryObj<typeof meta> = { name: "一覧" };
+export const Overview: StoryObj<typeof meta> = {
+  name: "一覧",
+  parameters: { pseudo: { focusVisible: ["#focus-demo"] } },
+};
 
 /** 選択中を aria-current で示すボタングループ。トップの庭の中の移動のボタンと同じ属性である。 */
 export const BandCurrent: StoryObj<typeof meta> = {
   name: "ボタングループ（aria-current）",
   render: () => (
-    <div className="bg-surface p-6 text-text">
+    <div className={styles.frame}>
       <div className="band">
         {["自動", "朝", "昼"].map((label) => (
           <button
             aria-current={label === "昼" ? "true" : "false"}
-            className="min-h-11 min-w-11 cursor-pointer px-3 text-label focus-visible:focus-ring"
+            className={styles.bandButton}
+            data-focus-ring="outer"
             key={label}
             type="button"
           >

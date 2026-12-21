@@ -1,4 +1,5 @@
 import type { TreeNode } from "../../base/TreeView/TreeView";
+import styles from "./ConsoleEntryList.module.css";
 
 /**
  * コンソールに出す 1 つの値。記録の形には依らず、描き方を変える区別だけを持つ。
@@ -129,11 +130,7 @@ const stackNodes = (id: string, stack: readonly string[]): TreeNode[] =>
   stack.map((line, index) => ({
     id: `${id}/stack/${index}`,
     label: line,
-    content: (
-      <span className="font-mono wrap-anywhere whitespace-pre-wrap text-text-secondary">
-        {line}
-      </span>
-    ),
+    content: <span className={styles.stackLine}>{line}</span>,
   }));
 
 /**
@@ -149,9 +146,9 @@ export function toTreeNode(
   const text = preview(value, key !== undefined && !isExpandable(value));
   const label = key === undefined ? text : `${key}${separator} ${text}`;
   const content = (
-    <span className="font-mono wrap-anywhere">
+    <span className={styles.value}>
       {key !== undefined && (
-        <span className="font-bold">
+        <span className={styles.key}>
           {key}
           {separator}
         </span>

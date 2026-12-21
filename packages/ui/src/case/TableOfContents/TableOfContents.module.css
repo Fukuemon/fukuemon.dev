@@ -1,0 +1,37 @@
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.link {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-block: var(--app-space-sm);
+  padding-right: var(--app-space-sm);
+  padding-left: var(--app-space-lg);
+  border-left: 2px solid var(--app-color-border);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.linkNested {
+  padding-left: var(--app-space-2xl);
+}
+
+.link[aria-current="location"] {
+  border-color: var(--app-color-current-page);
+  color: var(--app-color-current-page);
+  font-weight: var(--app-text-label-weight);
+}
+
+/* hover で、見出しの文字の下に 2px の罫を行ごとに引く */
+.label {
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
+  transition: background-size var(--app-motion-duration-brush) var(--app-motion-ease-standard);
+}
+
+.link:hover .label {
+  background-size: 100% 2px;
+}

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ACTORS, EXCHANGES, LONG_EXCHANGE } from "../HttpExchangeList/fixtures";
 import { HttpExchangeDetail } from "./HttpExchangeDetail";
+import styles from "./HttpExchangeDetail.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Case/HttpExchangeDetail",
@@ -9,7 +10,7 @@ const meta = {
   args: { actors: ACTORS, exchange: EXCHANGES[2] },
   decorators: [
     (Story) => (
-      <div className="max-w-body p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

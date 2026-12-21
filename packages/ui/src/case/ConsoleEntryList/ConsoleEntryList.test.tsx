@@ -9,6 +9,7 @@ import {
   ConsoleEntryList,
   type ConsoleEntryListProps,
 } from "./ConsoleEntryList";
+import { tokenColor } from "../../test/token-color";
 import * as stories from "./ConsoleEntryList.stories";
 import { type ConsoleValue, preview } from "./consoleValue";
 import { MANY_ENTRIES } from "./fixtures";
@@ -52,11 +53,17 @@ describe("ConsoleEntryList", () => {
 
   it("行ごとに、ログレベルの名前と印を出し、warn と error の行には状態の色を当てる", () => {
     render(<Default />);
-    const levels = rows().map((item) => item.querySelector(".sr-only")?.textContent);
+    const levels = rows().map((item) => item.querySelector('[class*="srOnly"]')?.textContent);
     expect(levels).toStrictEqual(["debug", "log", "info", "warn", "error", "log", "log"]);
-    expect(row(3)).toHaveClass("border-warning", "bg-warning-surface");
-    expect(row(4)).toHaveClass("border-danger", "bg-danger-surface");
-    expect(row(4).querySelector("svg")).toHaveClass("text-danger");
+    expect({
+      warn: [getComputedStyle(row(3)).borderLeftColor, getComputedStyle(row(3)).backgroundColor],
+      error: [getComputedStyle(row(4)).borderLeftColor, getComputedStyle(row(4)).backgroundColor],
+      errorIcon: getComputedStyle(row(4).querySelector("svg") as Element).color,
+    }).toStrictEqual({
+      warn: [tokenColor("warning"), tokenColor("warning-surface")],
+      error: [tokenColor("danger"), tokenColor("danger-surface")],
+      errorIcon: tokenColor("danger"),
+    });
   });
 
   it("行に、印、時刻があれば時刻、値、出力元の順に出す", () => {
@@ -93,7 +100,7 @@ describe("ConsoleEntryList", () => {
     const box = (text: string) => screen.getByText(text).getBoundingClientRect();
     const [first, second] = [box("10:00:00.120"), box("10:00:01")];
     const valueLeft = (index: number) =>
-      (row(index).querySelector(".font-mono") as Element).getBoundingClientRect().left;
+      (row(index).querySelector('[class*="values"]') as Element).getBoundingClientRect().left;
     expect({
       left: second.left - first.left,
       width: second.width - first.width,
@@ -367,7 +374,9 @@ describe("ConsoleEntryList", () => {
     const height = row(1).getBoundingClientRect().height;
     expect(height).toBeGreaterThanOrEqual(21);
     expect(height).toBeLessThan(22);
-    expect(getComputedStyle(row(1).querySelector(".font-mono") as Element).fontSize).toBe("12px");
+    expect(getComputedStyle(row(1).querySelector('[class*="values"]') as Element).fontSize).toBe(
+      "12px",
+    );
     const button = levelButton(/^debug/);
     expect(button.getBoundingClientRect().height).toBeLessThan(32);
     expect(getComputedStyle(button).fontSize).toBe("13px");

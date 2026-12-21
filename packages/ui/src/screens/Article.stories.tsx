@@ -8,6 +8,7 @@ import { Table } from "../base/Table/Table";
 import { SearchBox } from "../case/SearchBox/SearchBox";
 import { SeriesPager } from "../case/SeriesPager/SeriesPager";
 import { type TableOfContentsItem, TableOfContents } from "../case/TableOfContents/TableOfContents";
+import styles from "./Article.stories.module.css";
 
 const meta = {
   title: "画面/記事",
@@ -25,10 +26,10 @@ const SUGGESTIONS = [
 
 function SiteHeader() {
   return (
-    <header className="border-b-2 border-text px-6">
-      <div className="mx-auto flex min-h-16 max-w-page flex-wrap items-center justify-between gap-4">
-        <p className="font-heading text-heading-md font-semibold text-text">fukuemon.dev</p>
-        <div className="w-96">
+    <header className={styles.header}>
+      <div className={styles.headerInner}>
+        <p className={styles.brand}>fukuemon.dev</p>
+        <div className={styles.search}>
           <SearchBox action="#search" label="記事を検索" suggestions={SUGGESTIONS} />
         </div>
       </div>
@@ -47,27 +48,21 @@ export const List: Story = {
   name: "記事の一覧",
   parameters: { screens: { screenId: "article-list", stateId: "initial" } },
   render: () => (
-    <div className="min-h-screen bg-surface text-text">
+    <div className={styles.page}>
       <SiteHeader />
-      <main className="px-6 py-8">
-        <div className="mx-auto flex max-w-page flex-col gap-4">
-          <h1
-            className="font-heading text-heading-lg font-semibold"
-            data-testid="article-list-heading"
-          >
+      <main className={styles.main}>
+        <div className={styles.listColumn}>
+          <h1 className={styles.title} data-testid="article-list-heading">
             記事
           </h1>
           <ArtBand layout="band" motif="seigaiha" />
-          <ul className="flex flex-col" data-testid="article-list-results">
+          <ul className={styles.articles} data-testid="article-list-results">
             {ARTICLES.map((article) => (
-              <li
-                className="flex items-baseline justify-between gap-4 border-b border-border py-3"
-                key={article.title}
-              >
+              <li className={styles.articleRow} key={article.title}>
                 <Link href="#article" isStandalone>
                   {article.title}
                 </Link>
-                <span className="text-caption text-text-secondary">{article.date}</span>
+                <span className={styles.date}>{article.date}</span>
               </li>
             ))}
           </ul>
@@ -88,18 +83,11 @@ const HEADINGS: TableOfContentsItem[] = [
 function Section({ item }: { item: TableOfContentsItem }) {
   const Heading = item.level === 2 ? "h2" : "h3";
   return (
-    <section className="flex min-h-96 flex-col gap-4">
-      <Heading
-        className={
-          item.level === 2
-            ? "font-heading text-heading-md font-semibold"
-            : "font-heading text-heading-sm font-semibold"
-        }
-        id={item.id}
-      >
+    <section className={styles.section}>
+      <Heading className={item.level === 2 ? styles.heading2 : styles.heading3} id={item.id}>
         {item.label}
       </Heading>
-      <p className="text-body">
+      <p className={styles.paragraph}>
         ダミーの本文。クライアントは、利用者をサーバーの認可のページへ送り、戻ってきた認可コードをトークンと引き換える。
       </p>
       {item.id === "authorize" && (
@@ -135,11 +123,11 @@ export const Article: Story = {
   name: "記事",
   parameters: { screens: { screenId: "article-detail", stateId: "initial" } },
   render: () => (
-    <div className="min-h-screen bg-surface text-text">
+    <div className={styles.page}>
       <SiteHeader />
-      <div className="px-6 py-8">
-        <div className="mx-auto flex max-w-page justify-between gap-8">
-          <article className="flex max-w-body min-w-0 flex-1 flex-col gap-8">
+      <div className={styles.main}>
+        <div className={styles.layout}>
+          <article className={styles.article}>
             <Breadcrumb
               items={[
                 { label: "記事", href: "#articles" },
@@ -147,10 +135,7 @@ export const Article: Story = {
                 { label: "認可コードフローを手で追う", href: "#article" },
               ]}
             />
-            <h1
-              className="font-heading text-heading-lg font-semibold"
-              data-testid="article-detail-title"
-            >
+            <h1 className={styles.title} data-testid="article-detail-title">
               認可コードフローを手で追う
             </h1>
             {HEADINGS.map((item) => (
@@ -170,7 +155,7 @@ export const Article: Story = {
               total={5}
             />
           </article>
-          <aside className="sticky top-0 hidden w-64 shrink-0 self-start md:block">
+          <aside className={styles.aside}>
             <TableOfContents headings={HEADINGS} />
           </aside>
         </div>

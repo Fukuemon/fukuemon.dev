@@ -161,9 +161,9 @@ describe("SqlConsole の狭い配置のタブ", () => {
   it("記事に埋め込んだ幅の狭い画面では、タブを上に置く", () => {
     matchOnly([NARROW]);
     render({ embedded: true });
-    const bar = tabList()?.closest(".flex.size-full");
-    expect(bar?.classList.contains("flex-col")).toBe(true);
-    expect(bar?.classList.contains("flex-col-reverse")).toBe(false);
+    const root = tabList()?.closest('[class*="placeTop"], [class*="placeBottom"]');
+    expect(root?.className).toContain("placeTop");
+    expect(root?.className).not.toContain("placeBottom");
   });
 
   it("高さの低い画面では、埋め込んでもタブを左に縦に並べる", () => {

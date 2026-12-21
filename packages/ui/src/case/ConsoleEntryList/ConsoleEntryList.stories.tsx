@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ConsoleEntryList } from "./ConsoleEntryList";
+import styles from "./ConsoleEntryList.stories.module.css";
 import { ENTRIES, LONG_ENTRY, MANY_ENTRIES } from "./fixtures";
 
 const meta = {
@@ -9,7 +10,7 @@ const meta = {
   args: { entries: ENTRIES },
   decorators: [
     (Story) => (
-      <div className="max-w-body p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),
@@ -39,7 +40,7 @@ export const FixedHeight: Story = {
   args: { entries: MANY_ENTRIES },
   decorators: [
     (Story) => (
-      <div className="flex h-96 flex-col">
+      <div className={styles.fixedHeight}>
         <Story />
       </div>
     ),

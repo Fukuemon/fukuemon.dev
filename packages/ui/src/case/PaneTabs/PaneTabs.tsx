@@ -2,6 +2,7 @@ import { clsx } from "clsx";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
 import type { TabItem } from "../../base/Tabs/Tabs";
+import styles from "./PaneTabs.module.css";
 
 /** 切り替えるペインの 1 つ。ペインは閉じないので、`Tabs` のタブと違い閉じるボタンを持たず、印を必ず持つ。 */
 export type PaneTabItem = Omit<TabItem, "closable" | "icon"> & {
@@ -74,7 +75,11 @@ export function PaneTabs({
     <div
       aria-label={label}
       aria-orientation={isVertical ? "vertical" : "horizontal"}
-      className={clsx("flex min-w-0", isVertical && "flex-col", placement === "top" && "flex-1")}
+      className={clsx(
+        styles.tabList,
+        isVertical && styles.tabListVertical,
+        placement === "top" && styles.tabListTop,
+      )}
       data-testid={testId}
       role="tablist"
     >
@@ -85,13 +90,11 @@ export function PaneTabs({
             aria-controls={`${baseId}-panel-${item.id}`}
             aria-selected={isSelected}
             className={clsx(
-              "relative flex cursor-pointer items-center justify-center transition-colors focus-visible:focus-ring-inset",
-              placement === "top"
-                ? "h-11 gap-1.5 px-3 text-label-compact"
-                : "min-h-13 min-w-13 flex-col gap-0.5 px-2 py-1 text-compact",
-              placement === "bottom" && "flex-auto shrink-0",
-              isSelected ? "text-text" : "text-text-secondary hover:text-text",
+              styles.tab,
+              placement === "top" ? styles.tabTop : styles.tabSide,
+              placement === "bottom" && styles.tabBottom,
             )}
+            data-focus-ring="inset"
             id={`${baseId}-tab-${item.id}`}
             key={item.id}
             onClick={() => onSelect(item.id)}
@@ -108,19 +111,17 @@ export function PaneTabs({
               <span
                 aria-hidden="true"
                 className={clsx(
-                  "pointer-events-none absolute animate-stroke bg-primary stroke-brush forced-fill forced-solid",
-                  placement === "bottom" && "inset-x-3 top-0 h-0.75",
-                  placement === "top" && "inset-x-0 bottom-0 h-0.75",
-                  placement === "start" && "inset-y-2 right-0 w-0.75",
+                  styles.indicator,
+                  placement === "bottom" && styles.indicatorBottom,
+                  placement === "top" && styles.indicatorTop,
+                  placement === "start" && styles.indicatorStart,
                 )}
               />
             )}
-            <span aria-hidden="true" className="relative flex">
+            <span aria-hidden="true" className={styles.icon}>
               {item.icon}
             </span>
-            <span className={clsx("whitespace-nowrap", isSelected && "font-semibold")}>
-              {item.label}
-            </span>
+            <span className={styles.label}>{item.label}</span>
           </button>
         );
       })}
@@ -130,47 +131,36 @@ export function PaneTabs({
   const bar = (
     <div
       className={clsx(
-        "flex shrink-0 bg-surface-pane",
-        placement === "bottom" && "border-t border-border",
-        placement === "start" && "flex-col border-r border-border",
-        placement === "top" && "items-center border-b border-border",
+        styles.bar,
+        placement === "bottom" && styles.barBottom,
+        placement === "start" && styles.barStart,
+        placement === "top" && styles.barTop,
       )}
     >
       {leading !== undefined && (
-        <div
-          className={clsx(
-            "flex shrink-0 items-center justify-center",
-            placement === "start" ? "py-1" : "px-1",
-          )}
-        >
+        <div className={clsx(styles.leading, placement === "start" && styles.leadingStart)}>
           {leading}
         </div>
       )}
-      {placement === "bottom" ? (
-        <div className="min-w-0 flex-1 overflow-x-auto scroll-fade-end scroll-fade-narrow scroll-fade-pane">
-          {tabList}
-        </div>
-      ) : (
-        tabList
-      )}
+      {placement === "bottom" ? <div className={styles.scroller}>{tabList}</div> : tabList}
     </div>
   );
 
   return (
     <div
       className={clsx(
-        "flex size-full min-h-0 min-w-0",
-        placement === "bottom" && "flex-col-reverse",
-        placement === "top" && "flex-col",
-        placement === "start" && "flex-row",
+        styles.root,
+        placement === "bottom" && styles.placeBottom,
+        placement === "top" && styles.placeTop,
+        placement === "start" && styles.placeStart,
       )}
     >
       {bar}
-      <div className="relative min-h-0 min-w-0 flex-1">
+      <div className={styles.panels}>
         {items.map((item) => (
           <div
             aria-labelledby={`${baseId}-tab-${item.id}`}
-            className="absolute inset-0 flex flex-col"
+            className={styles.panel}
             hidden={item.id !== selected?.id}
             id={`${baseId}-panel-${item.id}`}
             key={item.id}

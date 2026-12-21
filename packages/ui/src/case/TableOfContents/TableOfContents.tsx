@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 
+import styles from "./TableOfContents.module.css";
+
 /** 目次の 1 項目。id はページの見出しの要素の id で、リンクは `#id` を指す。 */
 export type TableOfContentsItem = {
   id: string;
@@ -98,18 +100,13 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
     return (
       <a
         aria-current={isCurrent ? "location" : undefined}
-        className={clsx(
-          "flex min-h-11 items-center border-l-2 py-2 pr-2 text-body-dense focus-visible:focus-ring",
-          item.level === 3 ? "pl-8" : "pl-4",
-          isCurrent
-            ? "border-current-page font-bold text-current-page"
-            : "border-border text-text-secondary",
-        )}
+        className={clsx(styles.link, item.level === 3 && styles.linkNested)}
+        data-focus-ring="outer"
         href={`#${item.id}`}
       >
         {/* a は flex で、直下の子はブロックになり罫が行ごとに出ないので、内側の span に罫を付ける */}
         <span>
-          <span className="link-rule">{item.label}</span>
+          <span className={styles.label}>{item.label}</span>
         </span>
       </a>
     );
@@ -117,12 +114,12 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
 
   return (
     <nav aria-label="目次">
-      <ol className="flex flex-col">
+      <ol className={styles.list}>
         {toSections(headings).map(({ item, children }) => (
           <li key={item.id}>
             {renderLink(item)}
             {children.length > 0 && (
-              <ol className="flex flex-col">
+              <ol className={styles.list}>
                 {children.map((child) => (
                   <li key={child.id}>{renderLink(child)}</li>
                 ))}

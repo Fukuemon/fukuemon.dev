@@ -3,6 +3,7 @@ import { fn } from "storybook/test";
 
 import { DummyPreview } from "../ToolPane/fixtures";
 import { PreviewFrame } from "./PreviewFrame";
+import styles from "./PreviewFrame.stories.module.css";
 
 const meta = {
   title: "コンポーネント/Case/PreviewFrame",
@@ -17,7 +18,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-body p-4">
+      <div className={styles.frame}>
         <Story />
       </div>
     ),

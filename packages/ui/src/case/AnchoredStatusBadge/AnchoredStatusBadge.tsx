@@ -4,6 +4,7 @@ import { type ReactElement, type ReactNode, useId, useLayoutEffect, useRef, useS
 import { CloseButton } from "../../base/CloseButton/CloseButton";
 import { usePopoverDismiss } from "../../base/popover/usePopoverDismiss";
 import { useToastRetreat } from "../ToastProvider/ToastProvider";
+import styles from "./AnchoredStatusBadge.module.css";
 
 /** 状態の種類。色と印のほかに、バッジの文字で種類を伝える。 */
 export type AnchoredStatusTone = "info" | "success" | "warning" | "danger";
@@ -24,11 +25,11 @@ export type AnchoredStatusBadgeProps = {
   testIds?: { badge: string; panel: string } | undefined;
 };
 
-const toneClassName: Record<AnchoredStatusTone, string> = {
-  info: "border-info bg-info-surface",
-  success: "border-success bg-success-surface",
-  warning: "border-warning bg-warning-surface",
-  danger: "border-danger bg-danger-surface",
+const toneClassName: Record<AnchoredStatusTone, string | undefined> = {
+  info: styles.info,
+  success: styles.success,
+  warning: styles.warning,
+  danger: styles.danger,
 };
 
 const VIEWPORT_MARGIN = 8;
@@ -90,15 +91,12 @@ export function AnchoredStatusBadge({
   }, [isOpen]);
 
   return (
-    <span className="relative inline-flex" ref={rootRef}>
+    <span className={styles.root} ref={rootRef}>
       <button
         aria-controls={isOpen ? panelId : undefined}
         aria-expanded={isOpen}
-        className={clsx(
-          "relative inline-flex h-7 cursor-pointer items-center gap-1 border px-1.5 text-compact whitespace-nowrap text-text hover:underline focus-visible:focus-ring-inset aria-expanded:forced-on-row",
-          "pointer-coarse:h-8 pointer-coarse:min-w-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-2",
-          toneClassName[tone],
-        )}
+        className={clsx(styles.badge, toneClassName[tone])}
+        data-focus-ring="inset"
         data-testid={testIds?.badge}
         onClick={onTriggerClick}
         onPointerDown={onTriggerPointerDown}
@@ -108,7 +106,7 @@ export function AnchoredStatusBadge({
         {label}
         <svg
           aria-hidden="true"
-          className={clsx("shrink-0", isOpen && "rotate-180")}
+          className={clsx(styles.chevron, isOpen && styles.chevronOpen)}
           height="12"
           viewBox="0 0 16 16"
           width="12"
@@ -126,10 +124,8 @@ export function AnchoredStatusBadge({
       {isOpen && (
         <section
           aria-labelledby={titleId}
-          className={clsx(
-            "absolute top-full z-20 mt-1 flex w-72 pointer-coarse:mt-2 animate-fade-in items-start gap-2 rounded-control border border-border-field bg-surface-raised py-1.5 pr-1.5 pl-3 text-text shadow-raised focus-visible:focus-ring",
-            align === "start" ? "left-0" : "right-0",
-          )}
+          className={clsx(styles.panel, align === "start" ? styles.alignStart : styles.alignEnd)}
+          data-focus-ring="outer"
           data-testid={testIds?.panel}
           id={panelId}
           ref={panelRef}
@@ -137,11 +133,11 @@ export function AnchoredStatusBadge({
           // constraint: 詳細の文字を押したときに、フォーカスを詳細へ移す。移らないと、フォーカスが body へ移り、focusout で詳細が閉じ、Escape キーも届かない（2026-12-15 に AnchoredStatusBadge.test.tsx の詳細の中を押した後の Escape で確認）
           tabIndex={-1}
         >
-          <div className="flex min-w-0 flex-1 flex-col gap-1 py-1.5">
-            <p className="text-body-compact font-bold break-words" id={titleId}>
+          <div className={styles.body}>
+            <p className={styles.title} id={titleId}>
               {title}
             </p>
-            <div className="text-body-compact break-words">{children}</div>
+            <div className={styles.content}>{children}</div>
           </div>
           <CloseButton label={closeLabel} onClick={closeAndFocusTrigger} />
         </section>

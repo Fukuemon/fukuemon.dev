@@ -1,5 +1,6 @@
-import { clsx } from "clsx";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+
+import styles from "./FileDrawer.module.css";
 
 export type FileDrawerProps = {
   /** true の間、`showModal` で開く。 */
@@ -49,10 +50,7 @@ export function FileDrawer({
     <dialog
       aria-labelledby={titleId}
       data-testid={testIds?.drawer}
-      className={clsx(
-        "m-0 h-dvh max-h-none w-5/6 max-w-80 border-r border-border-field bg-surface-raised p-0 text-text",
-        "open:flex open:animate-fade-in open:flex-col backdrop:animate-fade-in backdrop:bg-overlay",
-      )}
+      className={styles.drawer}
       // Esc のキーでは、ブラウザが自分で閉じるのを止め、閉じるかを呼び出す側の isOpen に任せる
       onCancel={(event) => {
         event.preventDefault();
@@ -64,20 +62,19 @@ export function FileDrawer({
       }}
       ref={ref}
     >
-      <span aria-hidden="true" className="block h-1 shrink-0 animate-stroke bg-text stroke-brush" />
-      <div className="flex shrink-0 items-start justify-between gap-2 py-1 pr-1 pl-3">
-        <div className="min-w-0 py-2">
-          <h2 className="truncate text-label-compact text-text" id={titleId}>
+      <span aria-hidden="true" className={styles.stroke} />
+      <div className={styles.header}>
+        <div className={styles.heading}>
+          <h2 className={styles.title} id={titleId}>
             {title}
           </h2>
-          {description !== undefined && (
-            <p className="text-compact text-text-secondary">{description}</p>
-          )}
+          {description !== undefined && <p className={styles.description}>{description}</p>}
         </div>
         <button
           aria-label="閉じる"
           data-testid={testIds?.close}
-          className="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-control-compact hover:bg-surface-raised-subtle focus-visible:focus-ring-inset"
+          className={styles.close}
+          data-focus-ring="inset"
           onClick={onClose}
           type="button"
         >
@@ -86,7 +83,7 @@ export function FileDrawer({
           </svg>
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className={styles.body}>{children}</div>
     </dialog>
   );
 }

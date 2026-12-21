@@ -15,6 +15,7 @@ import {
   type LiveUrgency,
 } from "../../base/LiveRegion/LiveRegion";
 import { Toast, type ToastTone } from "../../base/Toast/Toast";
+import styles from "./ToastProvider.module.css";
 
 /** `show` に渡す知らせ。urgency は読み上げの緊急度で、失敗は alert、それ以外は status にする。 */
 export type ToastOptions = {
@@ -180,11 +181,8 @@ export function ToastViewport({ testIds }: ToastViewportProps): ReactElement | n
   const { toast, isRetreated, closeByUser } = state;
   if (toast === undefined || isRetreated) return null;
   return (
-    <div
-      className="pointer-events-none absolute inset-x-2 top-2 z-20 flex justify-end @container"
-      data-toast-viewport=""
-    >
-      <div className="w-full @xl:w-96">
+    <div className={styles.viewport} data-toast-viewport="">
+      <div className={styles.toast}>
         <Toast
           message={toast.options.message}
           onClose={closeByUser}

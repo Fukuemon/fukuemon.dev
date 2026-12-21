@@ -13,6 +13,7 @@ import { ACTORS, EXCHANGES, LONG_EXCHANGE } from "../case/HttpExchangeList/fixtu
 import { PreviewFrame } from "../case/PreviewFrame/PreviewFrame";
 import { TerminalFrame } from "../case/TerminalFrame/TerminalFrame";
 import { DummyEngine, DummyPreview, SOURCE_LINES, TERMINAL_LINES } from "../case/ToolPane/fixtures";
+import styles from "./Playground.stories.module.css";
 
 const meta = {
   title: "画面/コードを動かす画面",
@@ -73,16 +74,16 @@ function Playground({
   const [exchangeId, setExchangeId] = useState(exchanges.at(-1)?.id);
   const exchange = exchanges.find((e) => e.id === exchangeId);
   return (
-    <div className="min-h-screen bg-surface text-text">
-      <header className="relative z-10 border-b-2 border-text px-6">
-        <div className="flex min-h-16 items-center">
-          <h1 className="font-heading text-heading-md font-semibold">認可コードを受け取る</h1>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <h1 className={styles.title}>認可コードを受け取る</h1>
         </div>
       </header>
-      <main className="flex flex-col gap-px bg-surface-ground md:flex-row md:items-start">
+      <main className={styles.main}>
         {/* 左の 2 列は、右の列の高さに伸びず、自分の中身の高さで止める。伸ばすと、エディタが伸びて端末が最初の画面の外へ出る */}
-        <div className="flex min-w-0 flex-col gap-px md:flex-2 md:flex-row">
-          <div className="grid md:w-64 md:shrink-0">
+        <div className={styles.left}>
+          <div className={styles.files}>
             <FileTree
               defaultExpandedIds={["src"]}
               items={files}
@@ -111,7 +112,7 @@ function Playground({
               削除したファイルは戻せない。
             </ConfirmDialog>
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-px">
+          <div className={styles.column}>
             <EditorFrame
               files={openFiles}
               onSelect={setFileId}
@@ -139,7 +140,7 @@ function Playground({
             </TerminalFrame>
           </div>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-px">
+        <div className={styles.column}>
           <PreviewFrame
             onNavigate={() => {}}
             onOpenTab={() => {}}
@@ -162,8 +163,7 @@ function Playground({
             selectedId={exchangeId}
           />
           <HttpExchangeDetail actors={ACTORS} exchange={exchange} />
-          {/* コンソールの高さ（h-80）は仮の値で、画面の設計で決め直す */}
-          <div className="flex h-80 shrink-0 flex-col">
+          <div className={styles.console}>
             <ConsoleEntryList
               entries={consoleEntries}
               testIds={{

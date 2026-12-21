@@ -3,6 +3,7 @@ import { type ReactNode, useId } from "react";
 
 import { Loading } from "../../base/Loading/Loading";
 import { Notice } from "../../base/Notice/Notice";
+import styles from "./ToolPane.module.css";
 
 /**
  * 領域の中身の状態。loading と error の間は、中身の代わりに待ちの印か誤りの知らせを出す。
@@ -41,8 +42,8 @@ export type ToolPaneProps = {
  * 中身の空、読み込み中、エラーの状態を、どの領域でも同じ形で出す。
  * 文字と帯は、コードを動かす画面の密度にする（操作の行 28px、下の帯 24px と 12px。apps/playground/adr/dense-text-and-targets.md）。
  * ToolPane は高さを指定しない。中身だけをスクロールさせるときは、親を高さの決まった縦方向の flex か grid にする。
- * スクロールさせる要素は、中身として渡す側が `min-h-0 flex-1 overflow-y-auto` を付けて用意する。
- * フォーカスできるスクロールさせる要素は、`focus-ring-frame` を付けた要素の直下に 1 つだけ置く（packages/ui/adr/inset-focus-ring.md）。
+ * スクロールさせる要素は、中身として渡す側が `min-height: 0`、`flex: 1`、`overflow-y: auto` を指定して用意する。
+ * フォーカスできるスクロールさせる要素は、`data-focus-ring="frame"` を付けた要素の直下に 1 つだけ置く（packages/ui/adr/inset-focus-ring.md）。
  */
 export function ToolPane({
   title,
@@ -61,46 +62,30 @@ export function ToolPane({
   return (
     <section
       aria-labelledby={titleId}
-      className={clsx(
-        "flex min-h-0 min-w-0 flex-col overflow-hidden text-text",
-        surface === "sidebar"
-          ? "bg-surface-pane-subtle scroll-fade-pane-subtle hover-on-pane-subtle"
-          : "bg-surface-pane scroll-fade-pane",
-        // 面の塗りが消えるハイコントラストのときだけ、枠でペインを区切る（packages/ui/design/components.md）
-        "forced-colors:border",
-      )}
+      className={clsx(styles.root, surface === "sidebar" && styles.rootSidebar)}
     >
-      <h2 className="sr-only" id={titleId}>
+      <h2 className={styles.srOnly} id={titleId}>
         {title}
       </h2>
-      {hasActions && (
-        <div className="flex min-h-7 items-center justify-end pr-1 pointer-coarse:min-h-11 pointer-coarse:gap-3 pointer-coarse:pr-1.5">
-          {actions}
-        </div>
-      )}
+      {hasActions && <div className={styles.actions}>{actions}</div>}
       {state.kind !== "pending" && toolbar}
       <div
         className={clsx(
-          "flex min-h-0 min-w-0 flex-1 flex-col",
-          surface === "code" && state.kind === "ready"
-            ? "bg-surface-pane font-mono text-code-compact text-code-text"
-            : surface === "sidebar"
-              ? "bg-surface-pane-subtle"
-              : "bg-surface-pane",
+          styles.body,
+          surface === "code" && state.kind === "ready" && styles.bodyCode,
+          surface === "sidebar" && styles.bodySidebar,
         )}
         data-testid={bodyTestId}
       >
         {state.kind === "ready" && children}
-        {state.kind === "empty" && (
-          <p className="p-3 text-body-compact text-text-secondary">{state.message}</p>
-        )}
+        {state.kind === "empty" && <p className={styles.empty}>{state.message}</p>}
         {state.kind === "loading" && (
-          <div className="p-3">
+          <div className={styles.notice}>
             <Loading density="compact" label={state.label} />
           </div>
         )}
         {state.kind === "error" && (
-          <div className="p-3">
+          <div className={styles.notice}>
             <Notice density="compact" isAlert title={state.title} tone="danger">
               {state.message}
             </Notice>
@@ -108,9 +93,7 @@ export function ToolPane({
         )}
       </div>
       {state.kind === "ready" && footer !== undefined && (
-        <div className="flex min-h-6 items-center justify-between gap-4 px-3 text-compact text-text-secondary">
-          {footer}
-        </div>
+        <div className={styles.footer}>{footer}</div>
       )}
     </section>
   );

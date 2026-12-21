@@ -562,7 +562,7 @@
       background-image: linear-gradient(
         to right,
         transparent,
-        var(--fd-scroll-fade-bg, var(--fd-color-surface))
+        var(--fd-scroll-fade-bg, var(--app-scroll-fade-bg, var(--fd-color-surface)))
       );
       opacity: 0;
       pointer-events: none;
@@ -593,7 +593,10 @@
 
 /* compact の操作と行の hover の面。デフォルトは surface-pane-subtle で、hover-on-pane-subtle を付けた面の中では 1 段濃い surface-ground にする（packages/ui/design/tokens.md） */
 @utility bg-pane-hover {
-  background-color: var(--fd-pane-hover-bg, var(--fd-color-surface-pane-subtle));
+  background-color: var(
+    --fd-pane-hover-bg,
+    var(--app-pane-hover-bg, var(--fd-color-surface-pane-subtle))
+  );
 }
 
 /* surface-pane-subtle で塗った面（PC の配置のファイルの一覧、タブの帯、URL の帯）に付け、中の bg-pane-hover を surface-ground にする。hover の面が、置いた面と同じ色になるのを防ぐ */

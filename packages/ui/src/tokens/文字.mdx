@@ -1,33 +1,32 @@
 import { Canvas, Meta, Unstyled } from "@storybook/addon-docs/blocks";
 
+import docs from "./Docs.module.css";
 import * as Stories from "./Text.stories";
+import text from "./Text.stories.module.css";
 
 <Meta of={Stories} />
 
 # 文字
 
-画面のコードが文字を書くときの、テーマ変数の文字のユーティリティを、1 段ずつ見本と使う場面で並べる。
+画面のコードが文字を書くときの、`--app-text-…` の変数を、1 段ずつ見本と使う場面で並べる。
+各段は `--app-text-<段>-size` と `--app-text-<段>-line-height` を持ち、見出しとラベルは `--app-text-heading-weight` と `--app-text-label-weight` も持つ。
 
 - 使う場面と規則、DADS のスタイルとの対応: `packages/ui/design/tokens.md` の「文字」
 - 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `TEXT-MIN-SIZE`、`COLOR-TOKEN`
-- 値: `src/tokens/primitive.css` と `src/tokens/theme.css`
+- 値: `src/tokens/app.gen.css`
 
 ## 見出し
 
 <Unstyled>
-  <div className="fd-sample flex flex-col gap-6 border border-border bg-surface p-6 text-text">
+  <div className={`fd-sample ${docs.sample}`}>
     {[
-      ["text-heading-lg", "font-heading font-semibold text-heading-lg", "記事の題"],
-      ["text-heading-md", "font-heading font-semibold text-heading-md", "記事の見出し"],
-      [
-        "text-heading-sm",
-        "font-heading font-semibold text-heading-sm",
-        "記事の小見出し、ダイアログの題",
-      ],
+      ["heading-lg", text.headingLg, "記事の題"],
+      ["heading-md", text.headingMd, "記事の見出し"],
+      ["heading-sm", text.headingSm, "記事の小見出し、ダイアログの題"],
     ].map(([name, cls, use]) => (
-      <div key={name} className="flex flex-col gap-1">
+      <div key={name} className={docs.row}>
         <p className={cls}>記事を読み、コードを動かす。Read the article.</p>
-        <p className="font-mono text-code-dense text-text-secondary">
+        <p className={docs.note}>
           {name}: {use}
         </p>
       </div>
@@ -38,26 +37,26 @@ import * as Stories from "./Text.stories";
 ## 本文とラベル
 
 <Unstyled>
-  <div className="fd-sample flex flex-col gap-6 border border-border bg-surface p-6 text-text">
+  <div className={`fd-sample ${docs.sample}`}>
     {[
-      ["text-body", "font-sans text-body", "記事の本文"],
-      ["text-body-dense", "font-sans text-body-dense", "表のセル、入力欄の値、木の行"],
-      ["text-label", "font-sans text-label", "ボタン、タブ"],
+      ["body", text.body, "記事の本文"],
+      ["body-dense", text.bodyDense, "表のセル、入力欄の値、木の行"],
+      ["label", text.label, "ボタン、タブ"],
       [
-        "text-label-compact",
-        "font-sans text-label-compact",
+        "label-compact",
+        text.labelCompact,
         "コードを動かす画面の領域の題、タブ、ボタン、開閉の要約、入力欄の見出し、HTTP の本文の見出し（apps/playground/adr/dense-text-and-targets.md）",
       ],
       [
-        "text-body-compact",
-        "font-sans text-body-compact",
+        "body-compact",
+        text.bodyCompact,
         "コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文（apps/playground/adr/dense-text-and-targets.md）",
       ],
-      ["text-caption", "font-sans text-caption", "補足、図の説明、時刻"],
+      ["caption", text.caption, "補足、図の説明、時刻"],
     ].map(([name, cls, use]) => (
-      <div key={name} className="flex flex-col gap-1">
+      <div key={name} className={docs.row}>
         <p className={cls}>記事を読み、コードを動かす。Read the article.</p>
-        <p className="font-mono text-code-dense text-text-secondary">
+        <p className={docs.note}>
           {name}: {use}
         </p>
       </div>
@@ -68,31 +67,31 @@ import * as Stories from "./Text.stories";
 ## 等幅
 
 <Unstyled>
-  <div className="fd-sample flex flex-col gap-6 border border-border bg-surface p-6 text-text">
+  <div className={`fd-sample ${docs.sample}`}>
     {[
-      ["text-code", "font-mono text-code", "コードブロック", 'const 値 = fetch("/api");'],
+      ["code", text.code, "コードブロック", 'const 値 = fetch("/api");'],
       [
-        "text-code-dense",
-        "font-mono text-code-dense",
+        "code-dense",
+        text.codeDense,
         "プレイグラウンドの SQL の実行計画の文字",
         "content-type: application/json",
       ],
       [
-        "text-compact",
-        "font-mono text-compact",
+        "compact",
+        text.compact,
         "コードを動かす画面のコンソールの値、時刻、出力元、行の数、下の状態の帯、HTTP の流れの通信する者と状態コード、入力欄の補足と誤りの文（apps/playground/adr/dense-text-and-targets.md）",
         "10:00:00.120 server.js",
       ],
       [
-        "text-code-compact",
-        "font-mono text-code-compact",
+        "code-compact",
+        text.codeCompact,
         "コードを動かす画面のエディタ、端末、HTTP のメソッドと URL とヘッダと本文（apps/playground/adr/dense-text-and-targets.md）",
         'const 値 = fetch("/api");',
       ],
     ].map(([name, cls, use, sample]) => (
-      <div key={name} className="flex flex-col gap-1">
+      <div key={name} className={docs.row}>
         <p className={cls}>{sample}</p>
-        <p className="font-mono text-code-dense text-text-secondary">
+        <p className={docs.note}>
           {name}: {use}
         </p>
       </div>

@@ -3,22 +3,22 @@
 @import "../src/tokens/theme.css";
 
 body {
-  background-color: var(--fd-color-surface);
-  color: var(--fd-color-text);
-  font-family: var(--font-sans);
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-family: var(--app-text-font-sans);
 }
 
 /*
  * addon-docs は Docs のページの背景と文字を固定の色で描くので、ツールバーのテーマに合わせて上書きする。
- * story の中（.docs-story の子孫）と、MDX に書いたトークンの見本（.fd-sample の子孫）はユーティリティのクラスのまま、
+ * story の中（.docs-story の子孫）は上書きせず、MDX に書いたトークンの見本は、見本の色を上書きしないよう .fd-sample の子孫を除く。
  * Show code のソース（pre とその親）は addon-docs の色のままにする。
  */
 .sbdocs.sbdocs-wrapper,
 .sbdocs.sbdocs-preview,
 .docblock-argstable.docblock-argstable :is(thead, tbody) > tr > :is(td, th) {
-  background-color: var(--fd-color-surface);
-  border-color: var(--fd-color-border);
-  color: var(--fd-color-text);
+  background-color: var(--app-color-surface);
+  border-color: var(--app-color-border);
+  color: var(--app-color-text);
 }
 
 .sbdocs-content
@@ -30,17 +30,17 @@ body {
     :has(pre),
     pre *
   ) {
-  border-color: var(--fd-color-border);
-  color: var(--fd-color-text);
+  border-color: var(--app-color-border);
+  color: var(--app-color-text);
 }
 
 .docblock-argstable.docblock-argstable :is(td, th) :is(span, div, p) {
-  color: var(--fd-color-text);
+  color: var(--app-color-text);
 }
 
 .sbdocs-content code:not(.docs-story *, .fd-sample *),
 .docblock-argstable.docblock-argstable code {
-  background-color: var(--fd-color-surface-subtle);
-  border-color: var(--fd-color-border);
-  color: var(--fd-color-text);
+  background-color: var(--app-color-surface-subtle);
+  border-color: var(--app-color-border);
+  color: var(--app-color-text);
 }
