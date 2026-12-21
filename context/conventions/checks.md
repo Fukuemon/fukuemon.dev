@@ -10,7 +10,7 @@ governs:
   - .oxfmtrc.jsonc
   - packages/config/
   - scripts/tsconfig.json
-verified_commit: d1ef8411
+verified_commit: 0e260b5b
 ---
 
 # 共有設定とチェックの規約
@@ -89,6 +89,8 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `wasm_exec.js`: Go 本体の写しと比較する。
   - `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。`docs/screens/_common/` は旧形式の画面仕様書を削除するまでモック表示用に一時維持する。
 - E2E の tsconfig（`packages/e2e`、`packages/ui/e2e`、`apps/web/e2e`）では `noUncheckedIndexedAccess` を外す。スキル由来の `caption.ts` が添字参照の値をそのまま使うため。
+- `apps/playground`、`apps/web/e2e`、`apps/docs-site/e2e` の tsconfig では、`packages/config/tsconfig/base.json` の厳格フラグの一部を外す。型エラーが残るためで、直して外す作業は #489 が持つ。
+  - `exactOptionalPropertyTypes` と `noPropertyAccessFromIndexSignature` は 3 つとも外し、`noImplicitReturns` は `apps/playground` だけが外す。
 - 画面仕様書（`docs/screens/`）の textlint: 「」内の丁寧体 UI 文言が常体本文と混在判定される。`.textlintignore` で外し、`.textlintrc.screens.json`（`textlint-filter-rule-allowlist` で「」内を除外）で別実行する。
   - 「」の中は文体のほか、`prh` と `ai-words-ja` の点検からも外れる。ルートの規則か `allows` を変えたら画面仕様書用設定もそろえる。
 - textlint の `ai-words-ja` の `allows` に `門` を許可: トップの庭の腕木門を指す実体語であり、[apps/web の sumi-gate-and-garden](../../apps/web/adr/sumi-gate-and-garden.md) と PRD に使うため。比喩の `門` はレビューで防ぐ。
