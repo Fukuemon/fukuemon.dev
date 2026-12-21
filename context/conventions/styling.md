@@ -15,7 +15,7 @@ governs:
   - packages/ui/src/tokens/effects.css
   - packages/ui/src/tokens/theme.css
   - scripts/check-raw-values.mts
-verified_commit: 84353119
+verified_commit: 26220afa
 ---
 
 # スタイリングの規約
