@@ -6,8 +6,12 @@ status: stable
 governs:
   - apps/web/src/styles/site.css
   - packages/ui/DESIGN.md
+  - packages/ui/src/base.css
+  - packages/ui/src/tokens/focus.css
+  - packages/ui/src/tokens/effects.css
+  - packages/ui/src/tokens/theme.css
   - scripts/check-raw-values.mts
-verified_commit: 551bd651
+verified_commit: b0c043c8
 ---
 
 # スタイリングの規約
@@ -44,7 +48,14 @@ CSS Modules への移行の基盤は、Tailwind CSS v4 の実装と同じツリ�
   - `pnpm run build:tokens-css` が `app.gen.css` を作る。
   - 画面のコードはセマンティックトークンを `var(--app-…)` で書く。`--base-…` と `--app-dark-…` は `check:raw-values` の `BASE_PREFIXES` が止める。
   - ダークの切り替えは `app-dark.css` が `--app-…` に `--app-dark-…` を割り当てて行う。
-- 共有の `packages/ui/src/base.css` は初期化とフォーカスの表示を `@layer base` に持つ。
+- 輪の変種と選択色と動きの共有物は、`packages/ui/src/tokens/focus.css` と `effects.css` に置く。
+  - 輪の変種は `data-focus-ring` の値（無し、`outer`、`inset`、`frame`、`peer`）で選ぶ。
+  - ハイコントラストの選択色は `--app-forced-on` で、`@keyframes` と筆の線のマスクも `effects.css` にある。
+  - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
+  - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。`@keyframes` の名前は CSS Modules が書き換えるので、`--app-motion-animation-…` の変数で参照する。
+  - `theme.css` が `app.gen.css`、`app-dark.css`、`focus.css`、`effects.css` を読む。
+  - そのため、移行したコンポーネントは Tailwind CSS で書く画面（`apps/web`、`apps/playground`、Storybook）に埋め込んでも `--app-…` と輪を使える。
+- 共有の `packages/ui/src/base.css` は初期化と、`focus.css` と `effects.css` の読み込みと、フォーカスの表示を `@layer base` に持つ。
   - Tailwind CSS で書く画面は読み込まない。`h1`〜`h6` に `font-family` を指定するため、Tailwind の見出しと混在するページでも読み込まない。読み込むのは `*.module.css` で書く画面のエントリーだけである。
   - 動きを減らす設定（`data-motion` と `::backdrop` を含む `!important`）は、層の中で優先順が逆転するのを避けるため、層の外（末尾）に持つ。
   - `@layer base` は Tailwind CSS v4 の preflight と同じ層なので、`*.module.css` とユーティリティを上書きしない。

@@ -3,6 +3,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { LiveRegion } from "./LiveRegion";
 
+function hiddenStyle(element: Element | null | undefined) {
+  if (!element) return undefined;
+  const { position, width, height, overflow } = getComputedStyle(element);
+  return { position, width, height, overflow };
+}
+
 describe("LiveRegion", () => {
   it("文言が無いときも、alert と status の要素を画面に出さずに置く", () => {
     render(<LiveRegion />);
@@ -11,8 +17,12 @@ describe("LiveRegion", () => {
     expect({
       alert: alert.textContent,
       status: status.textContent,
-      hidden: alert.parentElement?.classList.contains("sr-only"),
-    }).toStrictEqual({ alert: "", status: "", hidden: true });
+      hidden: hiddenStyle(alert.parentElement),
+    }).toStrictEqual({
+      alert: "",
+      status: "",
+      hidden: { position: "absolute", width: "1px", height: "1px", overflow: "hidden" },
+    });
   });
 
   it("緊急度が alert の文言は alert の要素に、status の文言は status の要素に入れる", () => {

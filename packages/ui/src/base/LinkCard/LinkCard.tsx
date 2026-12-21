@@ -1,6 +1,7 @@
 import type { ComponentPropsWithRef } from "react";
 
 import { StatusBadge } from "../StatusBadge/StatusBadge";
+import styles from "./LinkCard.module.css";
 
 export type LinkCardProps = Omit<
   ComponentPropsWithRef<"a">,
@@ -23,19 +24,14 @@ export type LinkCardProps = Omit<
  */
 export function LinkCard({ title, description, technologies = [], ...props }: LinkCardProps) {
   return (
-    <a
-      {...props}
-      className="group flex h-full min-h-11 min-w-0 flex-col gap-2 rounded-control border border-border-field bg-surface p-4 text-body text-text transition-colors hover:bg-surface-subtle focus-visible:focus-ring forced-frame"
-    >
-      <span className="block font-bold text-link">
-        <span className="link-rule forced-colors:group-hover:underline forced-colors:decoration-2 forced-colors:underline-offset-4">
-          {title}
-        </span>
+    <a {...props} className={styles.root} data-focus-ring="outer">
+      <span className={styles.title}>
+        <span className={styles.titleText}>{title}</span>
       </span>
-      <span className="block text-text-secondary">{description}</span>
+      <span className={styles.description}>{description}</span>
       {technologies.length > 0 && (
-        <span className="mt-auto flex flex-wrap gap-1">
-          <span className="sr-only">使う技術:</span>
+        <span className={styles.technologies}>
+          <span className={styles.srOnly}>使う技術:</span>
           {technologies.map((technology) => (
             <StatusBadge key={technology} label={technology} />
           ))}

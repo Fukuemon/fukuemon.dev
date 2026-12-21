@@ -1,0 +1,69 @@
+.root {
+  border-block: 1px solid var(--app-color-border);
+}
+
+.summary {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding-block: var(--app-space-sm);
+  padding-inline: var(--app-space-sm);
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text);
+  cursor: pointer;
+  font-size: var(--app-text-body-dense-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-body-dense-line-height);
+  list-style: none;
+}
+
+@media (hover: hover) {
+  .summary:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
+}
+
+.chevron {
+  flex-shrink: 0;
+  transition: transform var(--app-motion-duration-transition) var(--app-motion-ease-standard);
+}
+
+.root[open] .chevron {
+  transform: rotate(90deg);
+}
+
+.body {
+  padding: var(--app-space-sm) var(--app-space-sm) var(--app-space-lg) var(--app-space-2xl);
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.compact > .summary {
+  min-height: 1.5rem;
+  gap: var(--app-space-xs);
+  padding-block: var(--app-space-2xs);
+  padding-inline: var(--app-space-xs);
+  border-radius: var(--app-radius-control-compact);
+  font-size: var(--app-text-label-compact-size);
+  line-height: var(--app-text-label-compact-line-height);
+}
+
+@media (hover: hover) {
+  .compact > .summary:hover {
+    background-color: var(--app-color-surface-pane-subtle);
+  }
+}
+
+.compact > .body {
+  padding: var(--app-space-xs) var(--app-space-xs) var(--app-space-sm) var(--app-space-xl);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+@media (pointer: coarse) {
+  .compact > .summary {
+    min-height: 2.75rem;
+  }
+}

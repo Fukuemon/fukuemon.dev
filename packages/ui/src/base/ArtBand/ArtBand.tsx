@@ -5,6 +5,7 @@ import kasumiMotion from "../../art/kasumi-motion.svg?raw";
 import moonPine from "../../art/moon-pine.svg?raw";
 import moonPineMotion from "../../art/moon-pine-motion.svg?raw";
 import seigaiha from "../../art/seigaiha.svg?raw";
+import styles from "./ArtBand.module.css";
 
 export type ArtMotif = "kasumi" | "seigaiha" | "moonPine";
 
@@ -21,12 +22,15 @@ export type ArtBandProps = {
 };
 
 // 動きの層は、読み込んだ直後の 1 回だけ濃度を上げて出る。位置は動かさず、WCAG 2.2.2 の 5 秒より短くする
-const MOTIFS: Record<ArtMotif, { plate: string; motion?: { svg: string; className: string } }> = {
+const MOTIFS: Record<
+  ArtMotif,
+  { plate: string; motion?: { svg: string; className: string | undefined } }
+> = {
   kasumi: {
     plate: kasumi,
     motion: {
       svg: kasumiMotion,
-      className: "transition-opacity duration-4000 ease-out starting:opacity-0",
+      className: styles.kasumi,
     },
   },
   seigaiha: { plate: seigaiha },
@@ -34,7 +38,7 @@ const MOTIFS: Record<ArtMotif, { plate: string; motion?: { svg: string; classNam
     plate: moonPine,
     motion: {
       svg: moonPineMotion,
-      className: "transition-opacity duration-3000 ease-out starting:opacity-0",
+      className: styles.moonPine,
     },
   },
 };
@@ -49,17 +53,14 @@ export function ArtBand({ motif, layout = "band" }: ArtBandProps) {
   return (
     <div
       aria-hidden="true"
-      className={clsx(
-        "overflow-hidden",
-        layout === "fill" ? "absolute inset-0" : "relative h-30 mask-t-from-50%",
-      )}
+      className={clsx(styles.root, layout === "fill" ? styles.fill : styles.band)}
       data-motif={motif}
     >
       {/* SVG は生成器が書いたリポジトリの中のファイルで、外から渡る値を含まない */}
-      <div className="absolute inset-0" dangerouslySetInnerHTML={{ __html: plate }} />
+      <div className={styles.layer} dangerouslySetInnerHTML={{ __html: plate }} />
       {motion && (
         <div
-          className={clsx("absolute inset-0", motion.className)}
+          className={clsx(styles.layer, styles.motion, motion.className)}
           dangerouslySetInnerHTML={{ __html: motion.svg }}
         />
       )}

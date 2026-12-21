@@ -7,6 +7,11 @@
 
 @import "./semantic.css";
 @import "./semantic-dark.css";
+/* CSS Modules へ移行したコンポーネントが、この画面に埋め込まれても --app-…（ライトとダーク）とフォーカスの表示と @keyframes を使えるようにする。base.css は h1〜h6 に font-family を指定するので読まない */
+@import "./app.gen.css";
+@import "./app-dark.css";
+@import "./focus.css";
+@import "./effects.css";
 
 @theme inline {
   --color-*: initial;
@@ -159,31 +164,6 @@
 
 /* 高さが 500px 未満の画面。コードを動かす画面の配置にだけ、md と並べて使う（apps/playground/adr/narrow-layout.md） */
 @custom-variant short (@media (max-height: 499.98px));
-
-@keyframes fd-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* 止めた後は元のスタイルの濃い点に戻す。動きを減らす設定では、3 つの点が濃いまま並ぶ */
-@keyframes fd-loading-dot {
-  0%,
-  60%,
-  100% {
-    opacity: 1;
-  }
-  30% {
-    opacity: 0.25;
-  }
-}
-
-/* 終わりの形を書かず、要素の元のスタイル（全長の罫）で止める。動きを減らす設定でも、罫は全長で残る */
-@keyframes fd-draw-stroke {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-}
 
 /* 止めた後は元のスタイルの全長の罫に戻す。fill-mode を forwards にすると、動きを減らす設定で罫が消える */
 @keyframes fd-loading-stroke {
@@ -366,7 +346,7 @@
 
 /* 筆の線の形。stroke-brush と brush-hover が使う。入りを太くし、終わりを払う */
 :root {
-  --fd-mask-brush: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 6%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M0,1.2 C8,0.2 30,0.6 60,1.4 C80,1.9 92,2.6 100,3.4 C90,4.4 70,5.2 40,5.6 C20,5.8 6,5.6 0,5 Z%27/%3E%3C/svg%3E");
+  --fd-mask-brush: var(--app-mask-brush);
 }
 
 /* 罫を筆の線の形にする。入りを太くし、終わりを払う。罫を引く動き（animate-stroke）と重ねて使う */
@@ -641,6 +621,7 @@
 /* surface-pane-subtle で塗った面（PC の配置のファイルの一覧、タブの帯、URL の帯）に付け、中の bg-pane-hover を surface-ground にする。hover の面が、置いた面と同じ色になるのを防ぐ */
 @utility hover-on-pane-subtle {
   --fd-pane-hover-bg: var(--fd-color-surface-ground);
+  --app-pane-hover-bg: var(--app-color-surface-ground);
 }
 
 /* surface-pane-subtle で塗ったファイルの一覧の上で、scroll-fade-end の薄い色を一覧の面の色にする */

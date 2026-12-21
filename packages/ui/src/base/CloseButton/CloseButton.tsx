@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
 
+import styles from "./CloseButton.module.css";
+
 type CloseButtonProps = {
   label: string;
   onClick: () => void;
@@ -14,7 +16,8 @@ export function CloseButton({ label, onClick, testId }: CloseButtonProps): React
   return (
     <button
       aria-label={label}
-      className="relative inline-grid size-7 shrink-0 cursor-pointer place-items-center rounded-control text-text hover:bg-surface-raised-subtle focus-visible:focus-ring pointer-coarse:size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
+      className={styles.root}
+      data-focus-ring="outer"
       data-testid={testId}
       onClick={onClick}
       type="button"

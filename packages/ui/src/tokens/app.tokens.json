@@ -227,8 +227,14 @@
     },
     "space": {
       "$type": "dimension",
+      "2xs": {
+        "$value": "0.125rem"
+      },
       "xs": {
         "$value": "0.25rem"
+      },
+      "xs-sm": {
+        "$value": "0.375rem"
       },
       "sm": {
         "$value": "0.5rem"
@@ -238,6 +244,9 @@
       },
       "lg": {
         "$value": "1rem"
+      },
+      "lg-xl": {
+        "$value": "1.25rem"
       },
       "xl": {
         "$value": "1.5rem"
@@ -346,6 +355,10 @@
         "$type": "fontWeight",
         "$value": "{base.font.weight.700}"
       },
+      "heading-weight": {
+        "$type": "fontWeight",
+        "$value": "{base.font.weight.600}"
+      },
       "body-weight": {
         "$type": "fontWeight",
         "$value": "{base.font.weight.400}"
@@ -398,11 +411,35 @@
         "fade-in": {
           "$value": "150ms"
         },
+        "transition": {
+          "$value": "150ms"
+        },
         "stroke": {
           "$value": "320ms"
         },
         "loading": {
           "$value": "1600ms"
+        },
+        "brush": {
+          "$value": "240ms"
+        },
+        "ink-spread": {
+          "$value": "360ms"
+        },
+        "ink-fade": {
+          "$value": "480ms"
+        },
+        "dot": {
+          "$value": "1200ms"
+        },
+        "dot-step": {
+          "$value": "200ms"
+        },
+        "art-moon-pine": {
+          "$value": "3000ms"
+        },
+        "art-kasumi": {
+          "$value": "4000ms"
         }
       },
       "ease": {
@@ -412,6 +449,12 @@
         },
         "out": {
           "$value": [0, 0, 0.58, 1]
+        },
+        "out-strong": {
+          "$value": [0, 0, 0.2, 1]
+        },
+        "in-out": {
+          "$value": [0.42, 0, 0.58, 1]
         }
       }
     }

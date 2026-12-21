@@ -88,11 +88,12 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
   - 例外: 検索の欄（`TextField` の `appearance="underline"`）の緑の罫。
   - 例外: コードを動かす画面の詰めたペインの中の行と、`FileTree` の名前の欄の、内側に引く輪（`focus-ring-inset`）。
   - 例外: ペインの全体を占めるスクロールする領域の、外側の要素の `::after` に引く内側の輪（`focus-ring-frame`）。
+  - 例外: `*.module.css` のコンポーネントが `data-focus-ring="inset"` と `"frame"` で受ける、上の 2 つと同じ内側の輪。
     - ADR: [コードを動かす画面の詰めたペイン、木の行の中の名前の欄、SplitPane の仕切りで、フォーカスの輪を要素の内側に引く](adr/inset-focus-ring.md)
   - DADS は、黄色の輪と黒の枠の 2 重の表示を求める。墨の輪にする理由は、DesignDoc の「フォーカスの表示」にある。
-  - 確認: `pnpm run check:utilities`。`focus-ring-inset` と `focus-ring-frame` を詰めたペインの外で使っていないかは、レビューで見る。
+  - 確認: `pnpm run check:utilities`。`focus-ring-inset` と `focus-ring-frame`、`data-focus-ring="inset"` と `"frame"` を詰めたペインの外で使っていないかは、レビューで見る。
 - `FOCUS-VISIBLE`: フォーカスの表示を消さない。`outline: none` と `outline: 0` を書かない。
-  - 確認: `pnpm run check:css-modules`。共有の `src/base.css` は `*.module.css` ではないので、チェックの対象に入らない。`src/base.css` の読み方はレビューで見る。
+  - 確認: `pnpm run check:css-modules`。共有の `src/base.css` と `src/tokens/focus.css` は `*.module.css` ではないので、チェックの対象に入らない。この 2 つの読み方はレビューで見る。
   - 同じ要素で別のセレクタが表示を戻すかどうかと、`outline: transparent` は、チェックが見ない。
 - `TARGET-SIZE`: 押せる領域は 44×44 CSS px 以上にする。WCAG 2.2 の AA（2.5.8）の 24×24 より厳しい、AAA（2.5.5）の値を選んでいる。見た目を小さくするときは、見た目の外に押せる領域を広げる。
   - 例外: `Link` は対象にせず、WCAG 2.2 の AA（2.5.8）の 24×24 CSS px 以上にする。本文の中の文字のリンクを 44×44 CSS px にすると、行の高さが崩れるためである。

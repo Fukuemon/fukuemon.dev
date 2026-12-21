@@ -1,5 +1,6 @@
-import { clsx } from "clsx";
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+
+import styles from "./Dialog.module.css";
 
 export type DialogProps = {
   /** true の間、`showModal` で開く。 */
@@ -43,10 +44,7 @@ export function Dialog({ isOpen, onClose, title, children, footer, testId }: Dia
     <dialog
       aria-labelledby={titleId}
       data-testid={testId}
-      className={clsx(
-        "m-auto w-full max-w-lg rounded-control border border-border-field bg-surface-raised p-0 text-text shadow-raised",
-        "open:animate-fade-in backdrop:animate-fade-in backdrop:bg-overlay",
-      )}
+      className={styles.dialog}
       // Esc のキーでは、ブラウザが自分で閉じるのを止め、閉じるかを呼び出す側の isOpen に任せる
       onCancel={(event) => {
         event.preventDefault();
@@ -58,15 +56,16 @@ export function Dialog({ isOpen, onClose, title, children, footer, testId }: Dia
       }}
       ref={ref}
     >
-      <span aria-hidden="true" className="block h-1 animate-stroke bg-text stroke-brush" />
-      <div className="flex flex-col gap-4 p-6">
-        <div className="flex items-start justify-between gap-4">
-          <h2 className="font-heading text-heading-sm font-semibold" id={titleId}>
+      <span aria-hidden="true" className={styles.stroke} />
+      <div className={styles.content}>
+        <div className={styles.header}>
+          <h2 className={styles.title} id={titleId}>
             {title}
           </h2>
           <button
             aria-label="閉じる"
-            className="-m-2 inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-control hover:bg-surface-raised-subtle focus-visible:focus-ring"
+            className={styles.close}
+            data-focus-ring="outer"
             onClick={onClose}
             type="button"
           >
@@ -75,8 +74,8 @@ export function Dialog({ isOpen, onClose, title, children, footer, testId }: Dia
             </svg>
           </button>
         </div>
-        <div className="text-body">{children}</div>
-        {footer !== undefined && <div className="flex justify-end gap-3">{footer}</div>}
+        <div className={styles.body}>{children}</div>
+        {footer !== undefined && <div className={styles.footer}>{footer}</div>}
       </div>
     </dialog>
   );

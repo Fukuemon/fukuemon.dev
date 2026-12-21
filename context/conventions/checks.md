@@ -9,7 +9,7 @@ governs:
   - oxlint.config.ts
   - .oxfmtrc.jsonc
   - packages/config/
-verified_commit: 551bd651
+verified_commit: b0c043c8
 ---
 
 # 共有設定とチェックの規約
@@ -45,7 +45,7 @@ verified_commit: 551bd651
   - `app-dark.css` の 2 つのダークブロックそれぞれで、`--app-dark-…` の全てを同じ名前の `--app-…` に割り当てているかも先に見る。`build-tokens-css.mts` が `:root` 以外のブロックを作らないためである。
 - CSS Modules の原則は `pnpm run check:css-modules`（`scripts/check-css-modules.mts`）が stylelint で検査する。
   - 対象は `packages/ui/src`、`apps/web/src`、`apps/playground/src` の `*.module.css` である。
-  - `*.module.css` が 0 件の間は終了コード 0 で終わる（`ALLOW_EMPTY_TARGETS`）。1 件以上見つかったら終了コード 2 で止まり、`false` への切り替えを強制する。
+  - 対象が 0 件のときは終了コード 2 で止まる（`allowEmptyInput` は `false`）。検査が何も見ないまま通るのを防ぐためである。
 - トークンの生成物は `pnpm run check:tokens` が、手書き CSS の `tokens.gen.css` とコードのテーマに加えて、JSON から生成した `app.gen.css` の再生成差分も見る。
 - 画面仕様書（`docs/screens/`）は `pnpm run check:screens` と `pnpm run check:screens:snapshots` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリ不在を失敗にする。

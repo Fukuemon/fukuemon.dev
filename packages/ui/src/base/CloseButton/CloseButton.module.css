@@ -1,0 +1,31 @@
+.root {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: var(--app-radius-control);
+  color: var(--app-color-text);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .root:hover {
+    background-color: var(--app-color-surface-raised-subtle);
+  }
+}
+
+@media (pointer: coarse) {
+  .root {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .root::after {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-xs-sm));
+  }
+}

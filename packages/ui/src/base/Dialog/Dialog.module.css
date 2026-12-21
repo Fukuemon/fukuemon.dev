@@ -1,0 +1,78 @@
+.dialog {
+  width: 100%;
+  max-width: 32rem;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text);
+}
+
+.dialog[open] {
+  animation: var(--app-motion-animation-fade-in);
+}
+
+.dialog::backdrop {
+  background-color: var(--app-color-overlay);
+  animation: var(--app-motion-animation-fade-in);
+}
+
+.stroke {
+  display: block;
+  height: 0.25rem;
+  background-color: var(--app-color-text);
+  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
+  animation: var(--app-motion-animation-stroke);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-lg);
+  padding: var(--app-space-xl);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--app-space-lg);
+}
+
+.title {
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-sm-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-sm-line-height);
+}
+
+.close {
+  display: inline-grid;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 閉じるボタンの余白を打ち消し、見た目を角に寄せる負の値で、段のトークンに負の値が無い */
+  margin: calc(-1 * var(--app-space-sm));
+  place-items: center;
+  border-radius: var(--app-radius-control);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .close:hover {
+    background-color: var(--app-color-surface-raised-subtle);
+  }
+}
+
+.body {
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--app-space-md);
+}

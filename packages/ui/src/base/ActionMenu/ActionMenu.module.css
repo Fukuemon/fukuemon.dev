@@ -1,0 +1,164 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.rootText {
+  min-width: 0;
+}
+
+.trigger {
+  color: var(--app-color-text);
+  cursor: pointer;
+  border-radius: var(--app-radius-control);
+}
+
+@media (hover: hover) {
+  .trigger:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
+}
+
+.triggerText {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--app-space-xs);
+  padding-inline: var(--app-space-md);
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.triggerIcon {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+}
+
+.triggerCompact {
+  position: relative;
+  border-radius: var(--app-radius-control-compact);
+}
+
+@media (hover: hover) {
+  .triggerCompact:hover {
+    background-color: var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle));
+  }
+}
+
+.triggerCompact.triggerText {
+  height: 1.75rem;
+  min-height: 0;
+  padding-inline: var(--app-space-sm);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+.triggerCompact.triggerIcon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+@media (pointer: coarse) {
+  .triggerCompact.triggerText {
+    height: 2rem;
+  }
+
+  .triggerCompact.triggerIcon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .triggerCompact::after {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
+    inset: calc(-1 * var(--app-space-xs-sm));
+  }
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  z-index: 10;
+  display: flex;
+  width: max-content;
+  min-width: 12rem;
+  flex-direction: column;
+  margin-top: var(--app-space-xs);
+  padding-block: var(--app-space-xs);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  animation: var(--app-motion-animation-fade-in);
+}
+
+.alignStart {
+  left: 0;
+}
+
+.alignEnd {
+  right: 0;
+}
+
+.item {
+  min-height: 2.75rem;
+  padding-inline: var(--app-space-lg);
+  color: var(--app-color-text);
+  cursor: pointer;
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .item:hover {
+    background-color: var(--app-color-surface-raised-subtle);
+  }
+}
+
+.itemChecks {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.itemDanger {
+  color: var(--app-color-danger);
+}
+
+.itemSeparated {
+  border-top: 1px solid var(--app-color-border);
+}
+
+.item[aria-disabled="true"] {
+  background-color: transparent;
+  color: var(--app-color-text-disabled);
+  cursor: not-allowed;
+}
+
+.menuCompact .item {
+  min-height: 1.75rem;
+  padding-inline: var(--app-space-md);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}
+
+@media (pointer: coarse) {
+  .menuCompact .item {
+    min-height: 2.75rem;
+  }
+}
