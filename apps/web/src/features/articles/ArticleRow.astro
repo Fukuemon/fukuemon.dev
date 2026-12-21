@@ -2,6 +2,7 @@
 import type { ContentRef } from "@fukuemon/content-model";
 import { Link } from "@fukuemon/ui";
 import type { SeriesLink } from "../../domain/article-list";
+import styles from "./ArticleRow.module.css";
 
 interface Props {
   article: ContentRef;
@@ -17,14 +18,14 @@ const date = article.date.toISOString().slice(0, 10);
 ---
 
 <li
-  class="flex items-baseline justify-between gap-4 border-b border-border py-3"
+  class={styles.row}
   data-testid={`${screenId}-row-${article.contentId}`}
 >
-  <div class="flex min-w-0 flex-col items-start gap-2">
-    <div class="flex items-baseline gap-3">
+  <div class={styles.main}>
+    <div class={styles.head}>
       {
         position !== undefined && (
-          <span class="shrink-0 text-caption text-text-secondary">{position} 本目</span>
+          <span class={styles.caption}>{position} 本目</span>
         )
       }
       <Link
@@ -35,7 +36,7 @@ const date = article.date.toISOString().slice(0, 10);
         {article.title}
       </Link>
     </div>
-    <p class="flex flex-wrap gap-x-4 text-caption text-text-secondary">
+    <p class={styles.meta}>
       {
         series && (
           <span>
@@ -49,5 +50,5 @@ const date = article.date.toISOString().slice(0, 10);
       <span>{article.tags.join("、")}</span>
     </p>
   </div>
-  <time class="shrink-0 text-caption text-text-secondary" datetime={date}>{date}</time>
+  <time class={styles.date} datetime={date}>{date}</time>
 </li>

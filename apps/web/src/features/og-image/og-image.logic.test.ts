@@ -13,17 +13,19 @@ import {
 
 describe("resolveColors", () => {
   it("var() を辿り、ライトのテーマの最初の宣言の値を返す", () => {
-    const css = `:root { --p-a: navy; --p-b: ivory; --fd-color-text: var(--p-a); --fd-color-surface: var(--p-b); }
-      @media (prefers-color-scheme: dark) { :root { --fd-color-text: var(--p-b); } }`;
+    const css = `:root { --p-a: navy; --p-b: ivory; --app-color-text: var(--p-a); --app-color-surface: var(--p-b); }
+      @media (prefers-color-scheme: dark) { :root { --app-color-text: var(--p-b); } }`;
     expect(resolveColors(css)).toEqual({ surface: "ivory", text: "navy" });
   });
 
   it("宣言が無いとき、名前を添えて失敗する", () => {
-    expect(() => resolveColors(":root { --fd-color-text: black; }")).toThrow("--fd-color-surface");
+    expect(() => resolveColors(":root { --app-color-text: black; }")).toThrow(
+      "--app-color-surface",
+    );
   });
 
   it("参照が循環しているとき、失敗する", () => {
-    const css = ":root { --fd-color-surface: var(--fd-color-surface); --fd-color-text: black; }";
+    const css = ":root { --app-color-surface: var(--app-color-surface); --app-color-text: black; }";
     expect(() => resolveColors(css)).toThrow("循環");
   });
 });

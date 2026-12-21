@@ -1,0 +1,52 @@
+/*
+ * トップの庭の部品が共有する、*.module.css に書けない CSS。
+ * @keyframes は check-css-modules.mts が止めるので、ここに置き、各部品は --garden-… の変数で参照する。
+ * 霞の色の組も、部品ごとに同じ宣言を並べないよう、ここで 1 回だけ宣言する。
+ * 庭の場面の時間と色は、トークンの対象外である（packages/ui/DesignDoc.md の Scope）。
+ */
+
+@keyframes garden-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+:root {
+  /* イントロの終わりに、ヘッダー、霞、庭の中のボタンを 0.6 秒で出す */
+  --garden-animation-appear: garden-appear 600ms ease both;
+  /* 和紙の文が、庭の中の移動で現れて消える */
+  --garden-transition-card: opacity 700ms ease;
+  /* 庭の canvas が、イントロの間に現れる */
+  --garden-transition-canvas: opacity 500ms linear;
+}
+
+/*
+ * 霞の上のヘッダー、フッター、移動の帯、霞は、和紙と同じく時間帯で色を決め、テーマに依らない。
+ * hover の面とメニューの面も霞の色にし、テーマの面の色を霞の上に出さない。
+ * スキップのボタンは、色が差した後（enter）から、場面と明るさをそろえる。
+ */
+html.stage-on.garden-ready
+  :is([data-site-header], [data-top-footer], [data-garden-nav], [data-garden-mist]),
+html.stage-on.enter [data-garden-skip] {
+  --app-color-surface: var(--app-color-garden-mist-day);
+  --app-color-surface-subtle: var(--app-color-garden-mist-day);
+  --app-color-surface-raised: var(--app-color-garden-mist-day);
+  --app-color-surface-raised-subtle: var(--app-color-garden-mist-day);
+  --app-color-text: var(--app-color-garden-ink-day);
+  --app-color-border-field: var(--app-color-garden-edge-day);
+  --app-color-focus: var(--app-color-garden-ink-day);
+  --app-color-shadow-raised: color-mix(in srgb, var(--app-color-garden-ink-day) 24%, transparent);
+}
+
+html.stage-on.garden-ready[data-time="night"]
+  :is([data-site-header], [data-top-footer], [data-garden-nav], [data-garden-mist]),
+html.stage-on.enter[data-time="night"] [data-garden-skip] {
+  --app-color-surface: var(--app-color-garden-mist-night);
+  --app-color-surface-subtle: var(--app-color-garden-mist-night);
+  --app-color-surface-raised: var(--app-color-garden-mist-night);
+  --app-color-surface-raised-subtle: var(--app-color-garden-mist-night);
+  --app-color-text: var(--app-color-garden-ink-night);
+  --app-color-border-field: var(--app-color-garden-edge-night);
+  --app-color-focus: var(--app-color-garden-ink-night);
+  --app-color-shadow-raised: color-mix(in srgb, var(--app-color-garden-ink-night) 24%, transparent);
+}

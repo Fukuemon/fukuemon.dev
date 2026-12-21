@@ -1,0 +1,311 @@
+/*
+ * 記事の本文。Markdown から出る要素には class が付かないので、要素で当てる。
+ * 要素の規則は :where() で詳細度を 0 に抑える。rehype のプラグインが書く class（scroll-box、playground-embed）と、
+ * Expressive Code の class は、CSS Modules に書き換えさせないよう :global で書く。
+ */
+
+.prose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-lg);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.prose :where(h2) {
+  margin-block-start: var(--app-space-2xl);
+  padding-block-end: var(--app-space-sm);
+  border-block-end: 1px solid var(--app-color-border);
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-md-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-md-line-height);
+}
+
+.prose :where(h3) {
+  margin-block-start: var(--app-space-lg);
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-sm-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-sm-line-height);
+}
+
+.prose :where(ul) {
+  padding-inline-start: var(--app-space-xl);
+  list-style: disc;
+}
+
+.prose :where(ol) {
+  padding-inline-start: var(--app-space-xl);
+  list-style: decimal;
+}
+
+.prose :where(li > ul, li > ol) {
+  margin-block-start: var(--app-space-sm);
+}
+
+.prose :where(blockquote) {
+  padding-inline-start: var(--app-space-lg);
+  border-inline-start: 2px solid var(--app-color-border-field);
+  color: var(--app-color-text-secondary);
+}
+
+/* packages/ui の Link と Table の文中の形と同じにする。フォーカスの輪が外へ 4px 広がるので、左右を 6px 空ける。罫は下線の下へ 4px 離す */
+.prose :where(a) {
+  margin-inline: var(--app-space-xs-sm);
+  padding-block-end: var(--app-space-xs);
+  background: linear-gradient(currentColor, currentColor) left bottom / 0% 2px no-repeat;
+  color: var(--app-color-link);
+  text-decoration-line: underline;
+  text-underline-offset: var(--app-space-xs);
+  transition: background-size var(--app-motion-duration-brush) var(--app-motion-ease-standard);
+}
+
+.prose :where(a:hover) {
+  background-size: 100% 2px;
+}
+
+.prose :where(a:visited) {
+  color: var(--app-color-link-visited);
+}
+
+.prose :where(:not(pre) > code) {
+  padding-inline: var(--app-space-xs);
+  background-color: var(--app-color-code-surface);
+  color: var(--app-color-code-text);
+  font-family: var(--app-text-font-mono);
+  font-size: var(--app-text-code-size);
+  line-height: var(--app-text-code-line-height);
+}
+
+.prose :where(table) {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--app-text-body-dense-size);
+  line-height: var(--app-text-body-dense-line-height);
+}
+
+.prose :where(thead) {
+  border-block-start: 2px solid var(--app-color-text);
+}
+
+.prose :where(th, td) {
+  padding-block: var(--app-space-sm);
+  padding-inline: var(--app-space-lg);
+  border-block-end: 1px solid var(--app-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.prose :where(th) {
+  font-weight: var(--app-text-label-weight);
+}
+
+.prose :where(thead th) {
+  border-color: var(--app-color-text);
+}
+
+/* rehype-scroll-box が表と図を包む枠。縮めずに横に送り、右に続きがある間は右端を薄くする。枠はフォーカスでき、輪は共有の CSS が引く */
+.prose :where(:global(.scroll-box)) {
+  display: grid;
+  overflow-x: auto;
+}
+
+.prose :where(:global(.scroll-box) > *) {
+  grid-area: 1 / 1;
+}
+
+/* inline-size: 100% のままだと、表は送られずに列を潰して収まる */
+.prose :where(:global(.scroll-box) > table) {
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
+/*
+ * 横に送る枠と、横に送るコードブロックの右端を薄くする。pre の背景は code-surface なので、薄い色もその色にする。
+ * 中身と ::after を grid の同じセルに重ねる。枠に mask を当てると、外へ広がるフォーカスの輪も切れるためである。
+ * Expressive Code の display: flex に勝って grid にするため、.prose で詳細度を上げる。
+ */
+@supports (animation-timeline: scroll()) {
+  .prose :global(.scroll-box)::after,
+  .prose :global(.expressive-code) pre::after {
+    content: "";
+    grid-area: 1 / 1;
+    justify-self: end;
+    position: sticky;
+    inset-inline-end: 0;
+    inline-size: 3rem;
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      var(--app-scroll-fade-bg, var(--app-color-surface))
+    );
+    opacity: 0;
+    pointer-events: none;
+
+    /* shorthand で書くと、ビルドが animation-timeline まで shorthand にまとめ、ブラウザが宣言ごと捨てる */
+    animation-name: var(--app-motion-animation-name-scroll-fade-end);
+    animation-timing-function: var(--app-scroll-fade-ease);
+    animation-fill-mode: both;
+    animation-timeline: scroll(nearest inline);
+  }
+}
+
+.prose :global(.expressive-code) pre {
+  --app-scroll-fade-bg: var(--app-color-code-surface);
+
+  display: grid;
+}
+
+.prose :global(.expressive-code) pre > * {
+  grid-area: 1 / 1;
+}
+
+/*
+ * Expressive Code のコピーのボタン、吹き出しを、packages/ui の角丸、押せる範囲、動きの長さにそろえる。
+ * 吹き出しは下から上へ動かして出すので、位置を動かさず、濃さだけで出す (docs/design/DesignDoc.md の「動き」)。
+ * Expressive Code の CSS は後から読まれるので、.prose で詳細度を上げる。
+ */
+.prose :global(.expressive-code .copy .feedback) {
+  border-radius: var(--app-radius-control);
+  transform: none;
+  transition-property: opacity;
+  transition-duration: var(--app-motion-duration-transition);
+
+  /* コードの 1 行目の字に重ならないよう、ボタンの上に出す。ファイル名の帯のない枠では、枠の上の外に出る。矢印はボタンの向きを指せないので外す */
+  position: absolute;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ボタンの上の端から段のトークン分だけ上に出す位置の指定 */
+  inset-block-end: calc(100% + var(--app-space-xs));
+  inset-inline-end: 0;
+  margin-inline-end: 0;
+  white-space: nowrap;
+}
+
+/* 帯のない枠では、枠の上の外に出る量が、ブロックの間 (16px) を超えると、直前の段落や見出しの罫に触れる。ボタンの左の上に寄せ、外に出る量を 16px 未満にする */
+.prose :global(.expressive-code .frame:not(.has-title, .is-terminal) .copy .feedback) {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 吹き出しの外へ出る量を 16px 未満にする調整値で、段のトークンに無い */
+  inset-block-end: calc(100% - 0.35rem);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ボタンの左の端から段のトークン分だけ左に出す位置の指定 */
+  inset-inline-end: calc(100% + var(--app-space-xs));
+}
+
+.prose :global(.expressive-code .copy .feedback)::after {
+  display: none;
+}
+
+.prose :global(.expressive-code .copy button) {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: var(--app-radius-control);
+  transition-duration: var(--app-motion-duration-transition);
+}
+
+/*
+ * rehype-playground が書く実行環境の埋め込み。押す前はボタンだけを罫の枠に置き、押した後は枠を iframe で埋める。
+ * 開くボタンは Node で動く rehype が書く素の button なので、CSS Modules の class を渡せない。
+ * packages/ui の Button（secondary、M）と同じ見た目を、ここで描く。
+ */
+.prose :global(.playground-embed) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--app-space-lg);
+  border: 1px solid var(--app-color-border);
+}
+
+.prose :global(.playground-embed:has(> iframe)) {
+  display: block;
+  padding: 0;
+}
+
+.prose :global(.playground-embed-frame) {
+  display: block;
+  border: 0;
+  inline-size: 100%;
+  block-size: 40rem;
+}
+
+.prose :global(.playground-embed-open) {
+  --stitch-dash: var(--app-color-border-field) 0 3px, transparent 3px 6px;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-space-sm);
+  block-size: 3rem;
+  min-inline-size: 2.75rem;
+  padding-inline: var(--app-space-lg-xl);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface);
+  background-image:
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to right, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash)),
+    repeating-linear-gradient(to bottom, var(--stitch-dash));
+  background-origin: border-box;
+  background-position:
+    left 3px top 3px,
+    left 3px bottom 3px,
+    left 3px top 3px,
+    right 3px top 3px;
+  background-size:
+    calc(100% - 6px) 1px,
+    calc(100% - 6px) 1px,
+    1px calc(100% - 6px),
+    1px calc(100% - 6px);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px var(--app-color-border-field);
+  color: var(--app-color-primary);
+  cursor: pointer;
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+}
+
+/* ボタンを押すと、文字の色の墨がにじんで消える。押している間は遷移を切り、離すと広がって薄れる */
+.prose :global(.playground-embed-open)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, currentColor 34%, transparent) 0%,
+      color-mix(in srgb, currentColor 18%, transparent) 45%,
+      transparent 70%
+    )
+    center / 320% 320% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    background-size var(--app-motion-duration-ink-spread) var(--app-motion-ease-out),
+    opacity var(--app-motion-duration-ink-fade) var(--app-motion-ease-out);
+}
+
+.prose :global(.playground-embed-open):active::before {
+  background-size: 0% 0%;
+  opacity: 1;
+  transition: none;
+}
+
+.prose :global(.playground-embed-open):active {
+  filter: brightness(0.9);
+}
+
+@media (forced-colors: active) {
+  .prose :global(.playground-embed-open) {
+    background-image: none;
+    border: 1px solid CanvasText !important;
+  }
+}
+
+@media (min-width: 48rem) {
+  .prose :global(.playground-embed) {
+    padding: var(--app-space-xl);
+  }
+
+  .prose :global(.playground-embed:has(> iframe)) {
+    padding: 0;
+  }
+}

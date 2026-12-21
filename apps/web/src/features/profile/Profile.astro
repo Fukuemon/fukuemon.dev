@@ -3,101 +3,13 @@
 import CareerSection from "./CareerSection.astro";
 import PortfolioSection from "./PortfolioSection.astro";
 import ProfileSection from "./ProfileSection.astro";
+import styles from "./Profile.module.css";
 ---
 
-<div class="px-4 pt-10 pb-24 md:px-6">
-  <div class="mx-auto max-w-page">
+<div class={styles.page}>
+  <div class={styles.inner}>
     <ProfileSection />
     <CareerSection />
     <PortfolioSection />
   </div>
 </div>
-
-<style>
-  /* 庭を出すときは、セクションを和紙に置く。色は時間帯の場面の色で、テーマに依らない。セクションは別の部品にあるので、:global で当てる */
-  :global(html.stage-on [data-garden-card]) {
-    box-sizing: content-box;
-    inline-size: 17.5rem;
-    max-inline-size: none;
-    padding: var(--scene-pad-y) var(--scene-pad-x);
-    border: 0;
-    background: var(--scene-paper);
-    color: var(--scene-text);
-    font-size: 1rem;
-    line-height: 1.8;
-    opacity: 0;
-    transition: opacity 700ms ease;
-  }
-
-  :global(html.stage-on.garden-ready [data-garden-card].is-current) {
-    opacity: 1;
-  }
-
-  :global(html.stage-on [data-garden-card] :is(h1, h2)) {
-    margin-block-end: 1rem;
-    padding-block-end: 0.625rem;
-    border-block-end: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-    font-size: 1.5rem;
-  }
-
-  :global(html.stage-on [data-garden-card] p) {
-    margin-block-end: 1rem;
-    color: inherit;
-  }
-
-  /* 狭い画面で、語の途中で折れないようにする。長い段落は行の終わりが不揃いになるので、短い文だけに当てる */
-  :global(html.stage-on [data-garden-card] :is(p, summary, ul:not(:has(details)) > li):not(details p)) {
-    word-break: auto-phrase;
-  }
-
-  /* 庭の活動のリンクは押せる範囲が 60px あるので、リンクどうしの間だけを 1rem あけて範囲を重ねない */
-  :global(html.stage-on [data-garden-card] li:has(> a) + li:has(> a)) {
-    margin-block-start: 1rem;
-  }
-
-  :global(html.stage-on [data-garden-card] details p) {
-    margin-block-end: 0.5rem;
-  }
-
-  /* 詳細の中の段落は、最後の段落でも下の 0.5rem の余白を保つ */
-  :global(html.stage-on [data-garden-card] p:last-child:not(details p)) {
-    margin-block-end: 0;
-  }
-
-  :global(html.stage-on [data-garden-card] li:has(> details)) {
-    padding-block: 0.625rem;
-    border-color: color-mix(in srgb, currentColor 25%, transparent);
-  }
-
-  :global(html.stage-on [data-garden-card] li:has(> details):first-child) {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-
-  /* 詳細を開いた行のほかは隠す。和紙が伸びると、カメラが和紙を画面に収めようと引き、字が 14px より小さく映るためである */
-  :global(html.stage-on [data-garden-card] ul:has(details[open]) > li:not(:has(details[open]))) {
-    display: none;
-  }
-
-  :global(html.stage-on [data-garden-card] ul:has(details[open]) > li) {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-
-  /* 和紙は縮んで映るので、14px の字は 14px より小さく映る。年も本文と同じ大きさにし、色の濃さで分ける */
-  :global(html.stage-on [data-garden-card] summary > span:first-child) {
-    font-size: 1rem;
-    color: color-mix(in srgb, currentColor 70%, transparent);
-  }
-
-  :global(html.stage-on [data-garden-card] :focus-visible) {
-    outline-color: currentColor;
-  }
-
-  @media (min-width: 48rem) {
-    :global(html.stage-on [data-garden-card]) {
-      inline-size: 25rem;
-      line-height: 1.9;
-    }
-  }
-</style>

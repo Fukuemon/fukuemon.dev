@@ -1,0 +1,26 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-lg);
+}
+
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-lg);
+  max-inline-size: 68rem;
+  margin-inline: auto;
+}
+
+.title {
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-lg-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-lg-line-height);
+}

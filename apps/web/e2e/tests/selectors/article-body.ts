@@ -27,3 +27,6 @@ export const copyButton = (frame: Locator): Locator =>
   frame.getByRole("button", { name: "クリップボードにコピーします" });
 
 export const copyFeedback = (frame: Locator): Locator => frame.locator(".feedback");
+
+export const playgroundEmbedFrame = (page: Page): Locator =>
+  page.locator(".playground-embed-frame");

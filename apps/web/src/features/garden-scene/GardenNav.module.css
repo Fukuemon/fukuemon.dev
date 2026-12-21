@@ -1,0 +1,60 @@
+.nav {
+  display: none;
+}
+
+/* 狭い画面では、右下の歯車と重ならないよう、歯車の幅と間を右に空ける */
+:global(html.stage-on.garden-ready) .nav {
+  position: fixed;
+  inset: auto var(--app-space-sm) var(--app-space-sm);
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.5rem を足した値で、段のトークンに無い */
+  padding-inline-end: 3.25rem;
+  pointer-events: none;
+}
+
+.nav > * {
+  pointer-events: auto;
+}
+
+.band {
+  justify-content: center;
+}
+
+.stop {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding-inline: var(--app-space-sm);
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+}
+
+/* 幅 360px 未満では、帯と歯車を 1 列に収めるよう、帯のボタンの左右の余白と画面の端との間を詰める */
+@media not (min-width: 22.5rem) {
+  :global(html.stage-on.garden-ready) .nav {
+    inset-inline: var(--app-space-xs);
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.25rem を足した値で、段のトークンに無い */
+    padding-inline-end: 3rem;
+  }
+
+  .stop {
+    padding-inline: var(--app-space-2xs);
+  }
+}
+
+@media (min-width: 48rem) {
+  :global(html.stage-on.garden-ready) .nav {
+    inset: auto var(--app-space-lg-xl) var(--app-space-lg-xl);
+    padding-inline-end: 0;
+  }
+
+  .stop {
+    padding-inline: var(--app-space-lg);
+  }
+}
+
+:global(html.intro.garden-ready) .nav {
+  animation: var(--garden-animation-appear);
+}

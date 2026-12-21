@@ -5,10 +5,10 @@
 import { Switch } from "@fukuemon/ui";
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
 import { PICK_CHOICES, SITE_SETTINGS_ID } from "../../shared/site-settings/settings";
+import band from "../../shared/band/band.module.css";
+import styles from "./SiteSettingsPopover.module.css";
 
 // 季節と時間帯の帯は、トップの庭の中の移動のボタンと同じく band のボタングループにする。枠線、ステッチ、押したボタンの反転は band が描く。
-// 5 つを同じ幅（flex-1）で並べ、幅 320px で面にスクロールバーが出ても 1 行に収める
-const pickClass = "min-h-11 min-w-11 flex-1 cursor-pointer px-1 text-label whitespace-nowrap focus-visible:focus-ring";
 const picks = [
   { name: "season", label: "季節", choices: PICK_CHOICES.season },
   { name: "time", label: "時間帯", choices: PICK_CHOICES.time },
@@ -18,33 +18,33 @@ const picks = [
 <div
   id={SITE_SETTINGS_ID}
   popover
-  class="site-settings m-0 w-80 animate-fade-in rounded-control border border-border-field bg-surface-raised p-6 text-text shadow-raised"
+  class={styles.panel}
   role="dialog"
   aria-labelledby="site-settings-title"
   data-site-settings
   data-testid="site-settings-dialog"
 >
-  <h2 class="font-heading text-heading-sm font-semibold" id="site-settings-title" data-testid="site-settings-dialog-title">表示の設定</h2>
-  <div class="mt-4 flex flex-col gap-4">
+  <h2 class={styles.title} id="site-settings-title" data-testid="site-settings-dialog-title">表示の設定</h2>
+  <div class={styles.stack}>
     <div>
       <Switch label="アニメーション" data-setting="motion" data-testid="site-settings-dialog-motion" aria-describedby="setting-motion-note" />
-      <p class="text-caption text-text-secondary" id="setting-motion-note">オフにすると、サイト全体で動きを止めます。</p>
+      <p class={styles.note} id="setting-motion-note">オフにすると、サイト全体で動きを止めます。</p>
     </div>
     <div>
       <Switch label="3D 表示（WebGL）" data-setting="garden" data-testid="site-settings-dialog-garden" aria-describedby="setting-garden-note" />
-      <p class="text-caption text-text-secondary" id="setting-garden-note">
+      <p class={styles.note} id="setting-garden-note">
         オフにすると、トップを通常のページとして表示します。トップを開いているときにオンにすると、ページを読み込み直します。
       </p>
     </div>
-    <div class="flex flex-col gap-4 border-t border-border pt-4">
+    <div class={styles.section}>
       {
         picks.map(({ name, label, choices }) => (
           <div>
-            <p class="text-body-dense text-text" id={`setting-${name}-label`}>
+            <p class={styles.label} id={`setting-${name}-label`}>
               {label}
             </p>
             <div
-              class="band mt-2"
+              class:list={[band.band, styles.band]}
               role="group"
               aria-labelledby={`setting-${name}-label`}
               aria-describedby="setting-scene-note"
@@ -52,7 +52,7 @@ const picks = [
               data-testid={`site-settings-dialog-${name}`}
             >
               {choices.map(({ value, label: text }) => (
-                <button type="button" class={pickClass} aria-pressed="false" data-value={value} data-testid={`site-settings-dialog-${name}-${value}`}>
+                <button type="button" class={styles.pick} data-focus-ring="outer" aria-pressed="false" data-value={value} data-testid={`site-settings-dialog-${name}-${value}`}>
                   {text}
                 </button>
               ))}
@@ -60,35 +60,27 @@ const picks = [
           </div>
         ))
       }
-      <p class="text-caption text-text-secondary" id="setting-scene-note">
+      <p class={styles.note} id="setting-scene-note">
         トップの庭の場面を選びます。自動にすると、端末の日付と時刻で決めます。庭を開いているときに選ぶと、ページを読み込み直します。
       </p>
     </div>
-    <div class="border-t border-border pt-4">
+    <div class={styles.divided}>
       <button
         type="button"
         class={buttonClassName({ variant: "secondary", size: "S" })}
+        data-focus-ring="outer"
         aria-describedby="intro-again-note"
         data-intro-again
         data-testid="site-settings-dialog-intro-again"
       >
         イントロをもう一度見る
       </button>
-      <p class="mt-2 text-caption text-text-secondary" id="intro-again-note">
+      <p class={styles.noteBelow} id="intro-again-note">
         トップをもう一度開き、初めての訪問と同じイントロを流します。アニメーションと 3D 表示（WebGL）がオンのときに使えます。
       </p>
     </div>
   </div>
 </div>
-
-<style>
-  /* 面は、歯車の上に、右端を歯車にそろえて出す。位置と大きさの上限は、開くときに script が歯車から決める。popover は top layer に出るので、庭とフッターの重なりの順に依らない。背の低い画面では、面の中を縦に送る */
-  .site-settings:popover-open {
-    position: fixed;
-    inset: auto;
-    overflow-y: auto;
-  }
-</style>
 
 <script>
   import { changeSetting, INTRO_PARAM, pickChangeOf } from "../../shared/site-settings/settings";

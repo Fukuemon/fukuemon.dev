@@ -2,14 +2,14 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import fontCss from "@fontsource/zen-old-mincho/600.css?raw";
-import tokensCss from "@fukuemon/ui/tokens.gen.css?raw";
+import appCss from "@fukuemon/ui/app.gen.css?raw";
 import inkSvg from "../../shared/ink-background/ink-background.svg?raw";
 import { ogText, parseFontSlices, renderOgImage, resolveColors, slicesFor } from "./og-image.logic";
 
 const fontDir = dirname(
   createRequire(import.meta.url).resolve("@fontsource/zen-old-mincho/600.css"),
 );
-const colors = resolveColors(tokensCss);
+const colors = resolveColors(appCss);
 const slices = parseFontSlices(fontCss);
 
 /** ページの OGP の画像の PNG を、ビルドのときに描いて Response で返す */

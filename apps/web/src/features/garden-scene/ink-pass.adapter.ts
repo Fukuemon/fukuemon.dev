@@ -44,9 +44,9 @@ void main() {
 }`;
 
 export interface InkPassColors {
-  /** テーマの紙の色（`--fd-color-surface`） */
+  /** テーマの紙の色（`--app-color-surface`） */
   readonly paper: string;
-  /** テーマの墨の色（`--fd-color-text`） */
+  /** テーマの墨の色（`--app-color-text`） */
   readonly ink: string;
   /** 端の余白の色 */
   readonly edge: string;

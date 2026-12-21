@@ -70,6 +70,19 @@
     max-width: 100%;
   }
 
+  img,
+  video {
+    height: auto;
+  }
+
+  iframe {
+    border: 0;
+  }
+
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+
   button,
   input,
   select,
@@ -88,6 +101,7 @@
 
   a {
     color: inherit;
+    text-decoration: inherit;
   }
 
   code,

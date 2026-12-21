@@ -4,6 +4,7 @@ import SiteHeader from "../shared/site-header/SiteHeader.astro";
 import { settingsScript } from "../shared/site-settings/settings";
 import { DEFAULT_OG_IMAGE } from "../features/og-image/og-image.logic";
 import "../styles/site.css";
+import styles from "./SiteLayout.module.css";
 
 interface Props {
   title: string;
@@ -49,26 +50,10 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <script is:inline set:html={settingsScript()} />
     <slot name="head" />
   </head>
-  <body class="min-h-dvh bg-surface font-sans text-body text-text">
+  <body class={styles.body}>
     {inkBackground && <InkBackground />}
     <SiteHeader />
     <main id="main"><slot /></main>
     <slot name="footer" />
   </body>
 </html>
-
-<style is:global>
-  /* 背景の絵を body の背景に隠させず本文の後ろに出すため、ページの背景の色を html に移す */
-  html[data-ink-background]:not(.stage-on) {
-    background: var(--fd-color-surface);
-  }
-
-  html[data-ink-background]:not(.stage-on) body {
-    background: transparent;
-  }
-
-  /* 絵がロゴと下の罫に重ならないよう、ヘッダーに紙の色を敷き、絵を罫で切る。ヘッダーが折り返して高くなっても、ヘッダーの高さのまま隠れる */
-  html[data-ink-background]:not(.stage-on) [data-site-header] {
-    background: var(--fd-color-surface);
-  }
-</style>

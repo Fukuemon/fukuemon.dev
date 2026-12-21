@@ -118,8 +118,8 @@ export function startGarden(
     /** 紙と墨の色を、今のテーマのトークンから読む */
     const inkColors = () => {
       const cs = getComputedStyle(document.documentElement);
-      const paper = cs.getPropertyValue("--fd-color-surface").trim();
-      const ink = cs.getPropertyValue("--fd-color-text").trim();
+      const paper = cs.getPropertyValue("--app-color-surface").trim();
+      const ink = cs.getPropertyValue("--app-color-text").trim();
       return { paper, ink, sky: C.sky, edge: opts.time === "night" ? C.mist : paper };
     };
     const pass = createInkPass(inkColors());

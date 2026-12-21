@@ -1,4 +1,5 @@
 import { clsx } from "clsx";
+import styles from "./Button.module.css";
 
 /** ボタンの見た目の種類。primary は画面の主の操作で、1 つの画面に 1 つまでにする。danger はデータを失う操作を確定するボタンである。 */
 export type ButtonVariant = "primary" | "secondary" | "danger";
@@ -15,32 +16,22 @@ export type ButtonStyleOptions = {
   size?: ButtonSize;
 };
 
-const variantClassName: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-text-inverse not-aria-disabled:not-aria-busy:hover:bg-primary-hover",
-  secondary: "bg-surface text-primary ring-1 ring-border-field ring-inset",
-  danger: "bg-danger text-text-inverse not-aria-disabled:not-aria-busy:hover:bg-danger-hover",
+const VARIANT_CLASS: Record<ButtonVariant, string | undefined> = {
+  primary: styles.primary,
+  secondary: styles.secondary,
+  danger: styles.danger,
 };
 
-const sizeClassName: Record<ButtonSize, string> = {
-  XS: "h-7 min-w-7 px-3 text-label-compact pointer-coarse:h-8 pointer-coarse:min-w-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:forced-colors:after:-inset-1.75",
-  S: "h-10 min-w-11 px-4 text-label after:absolute after:inset-x-0 after:-inset-y-0.5 forced-colors:after:-inset-y-0.75",
-  M: "h-12 min-w-11 px-5 text-label",
+const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
+  XS: styles.xs,
+  S: styles.s,
+  M: styles.m,
 };
 
 /**
- * Button と同じ見た目のクラス。React を配らない HTML（記事の本文など）に素の `<button>` を置くときに使う。
- * 使う側の CSS は、`@fukuemon/ui/sources.css` を読み込み、このファイルのクラスを Tailwind CSS の走査に入れる。
+ * Button と同じ見た目のクラス。React を配らない Astro のページに素の `<button>` を置くときに使う。
+ * 輪は要素に `data-focus-ring="outer"` を付けて受ける。
+ * Node で動くコード（astro.config.ts から読む rehype のプラグインなど）は、CSS Modules を読めないので、この関数を import しない。
  */
 export const buttonClassName = ({ variant = "primary", size = "M" }: ButtonStyleOptions = {}) =>
-  clsx(
-    "relative inline-flex cursor-pointer items-center justify-center gap-2 ink-press",
-    size === "XS" ? "rounded-control-compact" : "rounded-control stitch",
-    // 背景を塗ったボタンと、押せないボタンのステッチは、文字の色にする
-    size !== "XS" && (variant === "secondary" ? "aria-disabled:stitch-current" : "stitch-current"),
-    "not-aria-disabled:not-aria-busy:active:brightness-90",
-    "focus-visible:focus-ring",
-    "forced-frame aria-disabled:forced-off-disabled",
-    "aria-disabled:cursor-not-allowed aria-disabled:bg-surface-disabled aria-disabled:text-text-disabled aria-disabled:ring-0",
-    variantClassName[variant],
-    sizeClassName[size],
-  );
+  clsx(styles.root, size !== "XS" && styles.stitched, VARIANT_CLASS[variant], SIZE_CLASS[size]);

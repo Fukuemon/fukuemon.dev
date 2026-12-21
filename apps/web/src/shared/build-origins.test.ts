@@ -8,7 +8,7 @@ import { PROD_PLAYGROUND_ORIGIN, PROD_SITE_ORIGIN } from "./origins";
 
 const PROD = { site: PROD_SITE_ORIGIN, playground: PROD_PLAYGROUND_ORIGIN };
 const DEV = { site: "https://dev.fukuemon.dev", playground: "https://dev-play.fukuemon.dev" };
-const CSS = `.prose :where(a[href^="http"]:not([href^="${PROD_SITE_ORIGIN}"])) {}`;
+const CSS = `[data-prose] a[href^="http"]:not([href^="${PROD_SITE_ORIGIN}"]) {}`;
 const HEADERS = `/playground-projects/*\n  Access-Control-Allow-Origin: ${PROD_PLAYGROUND_ORIGIN}\n`;
 
 describe("siteOriginCss", () => {

@@ -1,18 +1,19 @@
 ---
 import { Link } from "@fukuemon/ui";
 import SiteLayout from "../layouts/SiteLayout.astro";
+import styles from "../layouts/Page.module.css";
 ---
 
 <SiteLayout title="ページが見つかりません | fukuemon.dev" description="お探しのページは見つかりませんでした。" noindex>
-  <div class="px-4 py-8 md:px-6">
-    <div class="mx-auto max-w-page">
-      <h1 class="font-heading text-heading-lg font-semibold" data-testid="not-found-heading">
+  <div class={styles.page}>
+    <div class={styles.column}>
+      <h1 class={styles.title} data-testid="not-found-heading">
         ページが見つかりません
       </h1>
-      <p class="mt-4 text-body" data-testid="not-found-message">
+      <p class:list={[styles.text, styles.below]} data-testid="not-found-message">
         お探しのページは、移動したか削除されました。
       </p>
-      <ul class="mt-4 flex flex-col gap-2 text-body">
+      <ul class:list={[styles.links, styles.below]}>
         <li><Link href="/articles" isStandalone data-testid="not-found-articles">記事の一覧へ</Link></li>
         <li><Link href="/" isStandalone data-testid="not-found-top">トップへ戻る</Link></li>
       </ul>

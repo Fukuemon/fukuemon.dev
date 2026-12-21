@@ -1,9 +1,9 @@
 ---
 // 3 つ目の和紙。ポートフォリオ
-import { HEADING, SECTION } from "./paper-classes.logic";
+import styles from "./paper.module.css";
 ---
 
-<section class={SECTION} data-garden-card data-testid="top-garden-portfolio" aria-labelledby="portfolio">
-  <h2 id="portfolio" class:list={[HEADING, "text-heading-md"]}>ポートフォリオ</h2>
+<section class={styles.section} data-garden-card data-testid="top-garden-portfolio" aria-labelledby="portfolio">
+  <h2 id="portfolio" class={styles.headingMd}>ポートフォリオ</h2>
   <p>整備中です。公開まで、しばらくお待ちください。</p>
 </section>
