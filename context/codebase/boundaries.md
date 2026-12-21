@@ -9,7 +9,7 @@ governs:
   - apps/playground/src/
   - packages/
   - oxlint.config.ts
-verified_commit: b0e32ff2
+verified_commit: 1c6ea902
 ---
 
 # コードベースの境界と依存規約

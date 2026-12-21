@@ -107,10 +107,10 @@ flowchart TB
 
 - `@marp-team/marp-core` に依存するのは、`@fukuemon/slides` だけである。`apps/playground` と `apps/web` の `package.json` には、`@marp-team/marp-core` を依存として書かない。
 - `@fukuemon/slides` は、React、`@fukuemon/ui`、workspace のほかの package に依存しない。
-- `src/slides/` は、ツールのページのディレクトリである。ツールのページの間の import の規則は、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
+- `features/slides/` は、ツールのページのディレクトリである。ツールのページの間の import の規則は、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
 - `documents/` は、`@fukuemon/slides` を import しない。スライドの中身は、文字列として受け取る。
 - `documents/` は、ツールの種類に依らない処理を、React の外のモジュールとして持つ。持つ処理の一覧は、[キャンバスの Design Doc の「ディレクトリ」](../canvas/DesignDoc.md#ディレクトリ) にある。
-- `src/slides/` は、エディタとのやり取り、中身が変わったかの比較、ファイルの形式の処理を持つ。`documents/` に Markdown を渡す時点（500 ミリ秒の待ち）も、`src/slides/` が持つ。開いているスライド、書き込み、書き込みの結果は、持たない。
+- `features/slides/` は、エディタとのやり取り、中身が変わったかの比較、ファイルの形式の処理を持つ。`documents/` に Markdown を渡す時点（500 ミリ秒の待ち）も、`features/slides/` が持つ。開いているスライド、書き込み、書き込みの結果は、持たない。
 - `code-editor/` は、ツールのページのディレクトリと `sql-console/` から import される。`code-editor/` は、ツールのページのディレクトリと、`documents/` を import しない。
 - `packages/slides/src/page/` のスクリプトは、ブラウザで動く。tsconfig と lint の対象を、package のほかのコードと分ける。package のほかのコードは、`page/` のファイルを、文字列として読み込む。
 
@@ -273,7 +273,7 @@ flowchart TB
   - 開くスライドが無いときは、Promise は `undefined` で解決し、`SlidesEditor` は `starterMarkdown` を初期値にする。
   - テーマは、状態に持たない。`readTheme` で、Markdown から求める。
   - 状態管理のライブラリと、ツリーをまたぐ通知は使わない。
-- `use` に渡す Promise（開くスライドの読み込み）は、`documents/` のモジュールから受け取る。`src/slides/` は、記事の図を読み込む関数を、`documents/` に渡さない。
+- `use` に渡す Promise（開くスライドの読み込み）は、`documents/` のモジュールから受け取る。`features/slides/` は、記事の図を読み込む関数を、`documents/` に渡さない。
 - テーマを選ぶ操作と、テンプレートを足す操作は、`themeEdit` と `insertAfterSlideEdit` の編集を、エディタのエンジンに渡す。訪問者は、元に戻す操作で取り消せる。
 
 ### 保存
@@ -286,8 +286,8 @@ ADR: [図とスライドを、一覧に出す値と中身の 2 つの object sto
 
 - ツールの種類は、`slides` である。
 - 中身（`DocumentContent` の `data`）は、Markdown の全文である。テーマは、Markdown の `theme:` に入っている。`DocumentContent` に、スライドだけの値を足さない。
-- `src/slides/` は、入力が 500 ミリ秒止まったときに、Markdown を `documents/` に渡す。
-- `src/slides/` は、まだ渡していない Markdown を返す関数を、`documents/` に登録する。`documents/` は、スライドを切り替える前と、ページを閉じるとき（`pagehide`）に、この関数を呼び、返った Markdown を先に書く。
+- `features/slides/` は、入力が 500 ミリ秒止まったときに、Markdown を `documents/` に渡す。
+- `features/slides/` は、まだ渡していない Markdown を返す関数を、`documents/` に登録する。`documents/` は、スライドを切り替える前と、ページを閉じるとき（`pagehide`）に、この関数を呼び、返った Markdown を先に書く。
   - `documents/` は、受け取った Markdown を、編集したときに開いていたスライドの識別子に保存する。まだ保存していないスライドのときは、新しいスライドとして保存する。
 - ひな形を開いただけでは、保存しない。「新しいスライド」を押したときも同じである。最初に編集したときか、名前を変えたときに、`documents/` が、新しいスライドとして保存する。
 - 「ファイルを開く」は、`.md` のファイルを、新しいスライドとして保存して開く。開いていたスライドは変えない。
@@ -341,7 +341,7 @@ sequenceDiagram
 | 単独の HTML | `buildSlidesPage` の結果を、`.html` のファイルにする。`fontsHref` は渡さない               |
 | PDF         | `buildSlidesPage` の結果を、画面に出さない iframe に入れ、ブラウザの印刷のダイアログを開く |
 
-- トークンの CSS は、`src/slides/` が、`@fukuemon/ui` のトークンの CSS を文字列として読み込み、`tokensCss` に渡す。`@fukuemon/ui` の `exports` に、トークンの CSS（`src/tokens/tokens.gen.css`）のサブパスを足す。
+- トークンの CSS は、`features/slides/` が、`@fukuemon/ui` のトークンの CSS を文字列として読み込み、`tokensCss` に渡す。`@fukuemon/ui` の `exports` に、トークンの CSS（`src/tokens/tokens.gen.css`）のサブパスを足す。
 - 単独の HTML は、自分のファイルのほかを読み込まない。書体は埋め込まず、訪問者の端末の書体で出す。
 - 印刷のときは、全てのスライドを 1 ページに 1 枚ずつ出し、ページ送りの帯を出さない。用紙の大きさは、スライドと同じ 1280×720 px にする。
 

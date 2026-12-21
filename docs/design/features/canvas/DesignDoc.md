@@ -130,8 +130,8 @@ flowchart TB
 - `@fukuemon/figures` を import するのは、`apps/playground` では `figures/` だけである。`documents/` は、import しない。
 - `documents/` と `figures/` は、`project/` と、実行環境の package を import しない。`Store` の型は、`documents/` が、`@fukuemon/sql-runtime` の `Store` と同じ形で定義する。形を変えるときは、両方を直す。
 - `documents/` のコンポーネントは、画面に出す語（「図」か「スライド」）と、新しく作るものの名前の付け方を、props で受ける。
-- `@excalidraw/excalidraw` を import するのは、`src/excalidraw/` だけである。
-- `src/drawio/` と `src/excalidraw/` は、ツールのページのディレクトリである。ツールのページの間の import の規則は、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
+- `@excalidraw/excalidraw` を import するのは、`features/excalidraw/` だけである。
+- `features/drawio/` と `features/excalidraw/` は、ツールのページのディレクトリである。ツールのページの間の import の規則は、[context/codebase/placement.md](../../../../context/codebase/placement.md#appsplayground) にある。
 
 ### ページの構成
 
