@@ -38,7 +38,7 @@ const isolationHeaders: Plugin = {
   configurePreviewServer: isolate,
 };
 
-// dev のビルドだけ、環境変数で替える。src/shared/lib/site-origin.ts の SITE_ORIGIN と同じ条件にする
+// constraint: src/shared/lib/site-origin.ts の SITE_ORIGIN と同じ条件で環境変数を採る。dev のビルドだけ替える
 const siteOrigin = resolveSiteOrigin(
   process.env.VITE_SITE_ORIGIN,
   process.env.VITE_DEPLOY_TARGET === "dev",

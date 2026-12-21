@@ -20,7 +20,6 @@ pluginFramesTexts.overrideTexts(undefined, {
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment";
 
-// 環境変数が無いビルドは本番と同じ出力にする (context/operations/headers.md)
 const origins = resolveOrigins(process.env);
 
 export default defineConfig({
