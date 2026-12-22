@@ -139,3 +139,71 @@ describe("差し替えた WebSocket", () => {
     expect(events).toStrictEqual(["error", 1006]);
   });
 });
+
+describe("送る順序", () => {
+  const open = async () => {
+    const connection = connect();
+    connection.fromTool({ type: "open", protocol: "" });
+    await settle();
+    return connection;
+  };
+
+  it("Blob の変換を待つ間の send と close も、呼んだ順に送る", async () => {
+    const { socket, posted } = await open();
+    const view = new Uint8Array([1]);
+    socket.send(new Blob(["blob"]));
+    socket.send("after-blob");
+    socket.send(view);
+    socket.send("last");
+    view[0] = 2;
+    expect(socket.bufferedAmount).toBe(19);
+    socket.close(1000);
+    await settle();
+    expect(posted).toMatchObject([
+      { type: "send" },
+      { type: "send", data: "after-blob" },
+      { type: "send" },
+      { type: "send", data: "last" },
+      { type: "close", code: 1000 },
+    ]);
+    const third: unknown = Reflect.get(Object(posted[2]), "data");
+    expect(Object.prototype.toString.call(third)).toBe("[object ArrayBuffer]");
+    expect(socket.bufferedAmount).toBe(0);
+  });
+
+  it("読めない Blob があっても、後の send と close を送る", async () => {
+    const { socket, posted } = await open();
+    const broken = new Blob(["x"]);
+    broken.arrayBuffer = () => Promise.reject(new Error("読めない"));
+    socket.send(broken);
+    socket.send("next");
+    socket.close(1000);
+    await settle();
+    expect(posted).toMatchObject([{ type: "send", data: "next" }, { type: "close" }]);
+    expect(socket.bufferedAmount).toBe(0);
+  });
+
+  it("閉じ始めた後の send は、送らずに bufferedAmount に足す", async () => {
+    const { socket, posted } = await open();
+    socket.close(1000);
+    socket.send("late");
+    await settle();
+    expect(posted).toHaveLength(1);
+    expect(socket.bufferedAmount).toBe(4);
+  });
+});
+
+describe("WebSocket との互換", () => {
+  it("定数を持ち、instanceof に当たる", async () => {
+    const { Patched, socket, fromTool } = connect();
+    expect([socket.CONNECTING, socket.OPEN, socket.CLOSING, socket.CLOSED]).toStrictEqual([
+      0, 1, 2, 3,
+    ]);
+    fromTool({ type: "open", protocol: "" });
+    await settle();
+    expect(socket.readyState).toBe(socket.OPEN);
+    expect(socket instanceof Patched).toBe(true);
+    expect(new NativeSocket("wss://a.test/") instanceof Patched).toBe(true);
+    expect({} instanceof Patched).toBe(false);
+  });
+});

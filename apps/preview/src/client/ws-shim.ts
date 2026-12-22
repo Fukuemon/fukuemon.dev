@@ -12,17 +12,25 @@ export type ShimDeps = {
   };
 };
 
+/** `send` に渡せるデータ。 */
+type Data = string | ArrayBuffer | ArrayBufferView | Blob;
+
 /** 差し替えた WebSocket。 */
 export type RelayedSocket = EventTarget & {
   readonly url: string;
   readyState: number;
   protocol: string;
   binaryType: BinaryType;
+  readonly bufferedAmount: number;
+  readonly CONNECTING: number;
+  readonly OPEN: number;
+  readonly CLOSING: number;
+  readonly CLOSED: number;
   onopen: ((event: Event) => void) | null;
   onmessage: ((event: Event) => void) | null;
   onerror: ((event: Event) => void) | null;
   onclose: ((event: Event) => void) | null;
-  send: (data: string | ArrayBuffer | ArrayBufferView | Blob) => void;
+  send: (data: Data) => void;
   close: (code?: number, reason?: string) => void;
 };
 
@@ -71,7 +79,8 @@ function createRelayedSocket(
 ): RelayedSocket {
   const { port1, port2 } = new MessageChannel();
   const target = new EventTarget();
-  const socket: RelayedSocket = Object.assign(target, {
+  const outbox = createOutbox((message) => port1.postMessage(message));
+  const fields = Object.assign(target, {
     url,
     readyState: CONNECTING,
     protocol: "",
@@ -80,18 +89,26 @@ function createRelayedSocket(
     onmessage: null,
     onerror: null,
     onclose: null,
-    send: (data: string | ArrayBuffer | ArrayBufferView | Blob) => {
+    CONNECTING,
+    OPEN,
+    CLOSING,
+    CLOSED,
+    bufferedAmount: 0,
+    send: (data: Data) => {
       if (socket.readyState === CONNECTING) {
         throw new DOMException("接続の前には送れない", "InvalidStateError");
       }
-      if (socket.readyState !== OPEN) return;
-      void toPayload(data).then((payload) => port1.postMessage({ type: "send", data: payload }));
+      if (socket.readyState === OPEN) outbox.send(data);
+      else outbox.discard(data);
     },
     close: (code?: number, reason?: string) => {
       if (socket.readyState === CLOSING || socket.readyState === CLOSED) return;
       socket.readyState = CLOSING;
-      port1.postMessage({ type: "close", code, reason });
+      outbox.close(code, reason);
     },
+  });
+  const socket: RelayedSocket = Object.defineProperties(fields, {
+    bufferedAmount: { get: outbox.bufferedAmount, enumerable: true },
   });
 
   const emit = (event: Event, handler: ((event: Event) => void) | null) => {
@@ -139,12 +156,64 @@ function incoming(message: unknown, socket: RelayedSocket): unknown {
 const isArrayBuffer = (value: unknown): value is ArrayBuffer =>
   Object.prototype.toString.call(value) === "[object ArrayBuffer]";
 
-async function toPayload(
-  data: string | ArrayBuffer | ArrayBufferView | Blob,
-): Promise<string | ArrayBuffer> {
-  if (typeof data === "string" || data instanceof ArrayBuffer) return data;
-  if (data instanceof Blob) return data.arrayBuffer();
+/** 呼び出しの後で呼び出し側が書き換えても送る内容が変わらないように、その場で複製する。 */
+function snapshot(data: Exclude<Data, Blob>): string | ArrayBuffer {
+  if (typeof data === "string") return data;
+  if (data instanceof ArrayBuffer) return data.slice(0);
   return new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice().buffer;
+}
+
+function byteLength(data: Data): number {
+  if (typeof data === "string") return new TextEncoder().encode(data).byteLength;
+  return data instanceof Blob ? data.size : data.byteLength;
+}
+
+/** `send` と `close` を呼んだ順に送る。`Blob` の変換を待つ間だけ、後の呼び出しを列に並べる。 */
+function createOutbox(post: (message: unknown) => void) {
+  let pending: Promise<void> | undefined;
+  let buffered = 0;
+
+  const enqueue = (task: () => Promise<void> | void) => {
+    const next: Promise<void> = (pending ?? Promise.resolve())
+      .then(task)
+      .catch(() => undefined)
+      .then(() => {
+        if (pending === next) pending = undefined;
+      });
+    pending = next;
+  };
+
+  return {
+    send: (data: Data) => {
+      if (pending === undefined && !(data instanceof Blob)) {
+        post({ type: "send", data: snapshot(data) });
+        return;
+      }
+      const size = byteLength(data);
+      const payload = data instanceof Blob ? data : snapshot(data);
+      buffered += size;
+      enqueue(async () => {
+        try {
+          post({
+            type: "send",
+            data: payload instanceof Blob ? await payload.arrayBuffer() : payload,
+          });
+        } finally {
+          buffered -= size;
+        }
+      });
+    },
+    close: (code: number | undefined, reason: string | undefined) => {
+      const task = () => post({ type: "close", code, reason });
+      if (pending === undefined) task();
+      else enqueue(task);
+    },
+    /** 閉じ始めた後の `send` は送らず、`bufferedAmount` にだけ足す。 */
+    discard: (data: Data) => {
+      buffered += byteLength(data);
+    },
+    bufferedAmount: () => buffered,
+  };
 }
 
 /**
@@ -152,7 +221,7 @@ async function toPayload(
  *
  * @param native ページの WebSocket
  * @param deps ページの origin と URL、中継のページの窓
- * @returns 差し替えた WebSocket のコンストラクタ。定数は元のものを引き継ぐ
+ * @returns 差し替えた WebSocket のコンストラクタ。定数は元のものを引き継ぎ、差し替えたソケットも `instanceof` に当たる
  * @example
  * window.WebSocket = patchWebSocket(window.WebSocket, deps);
  */
@@ -160,7 +229,16 @@ export function patchWebSocket<T extends new (...args: never[]) => object>(
   native: T,
   deps: ShimDeps,
 ): T {
+  const relayed = new WeakSet<object>();
   return new Proxy(native, {
+    // constraint: WebSocket のアクセサは本物のインスタンス以外で例外になるので、prototype をつながずに instanceof を答える(出典: https://webidl.spec.whatwg.org/#dfn-attribute-getter)
+    get(target, property, receiver): unknown {
+      if (property !== Symbol.hasInstance) return Reflect.get(target, property, receiver);
+      return (value: unknown) =>
+        typeof value === "object" &&
+        value !== null &&
+        (relayed.has(value) || Function.prototype[Symbol.hasInstance].call(target, value));
+    },
     construct(target, args: unknown[], newTarget): object {
       const [first, second] = args;
       const url = String(first);
@@ -169,7 +247,9 @@ export function patchWebSocket<T extends new (...args: never[]) => object>(
       const protocols = (Array.isArray(second) ? second : [second]).filter(
         (value) => typeof value === "string",
       );
-      return createRelayedSocket(url, path, protocols, deps);
+      const socket = createRelayedSocket(url, path, protocols, deps);
+      relayed.add(socket);
+      return socket;
     },
   });
 }
