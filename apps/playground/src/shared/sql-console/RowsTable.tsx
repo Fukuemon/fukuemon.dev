@@ -63,7 +63,8 @@ export function RowsTable({ result }: { result: SqlResult }) {
           density="compact"
           label="1 ページの行"
           onChange={(event) => {
-            setPageSize(Number(event.target.value) as PageSize);
+            const value = Number(event.target.value);
+            setPageSize(PAGE_SIZES.find((size) => size === value) ?? DEFAULT_PAGE_SIZE);
             setPage(0);
           }}
           value={pageSize}

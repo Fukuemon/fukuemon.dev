@@ -26,7 +26,7 @@ export function MenuWithHelp({
     const close = () => setHelpOpen(false);
     const onPointerDown = (event: PointerEvent) => {
       const panel = root.querySelector("[data-testid=playground-code-help-text]");
-      if (!panel?.contains(event.target as Node)) close();
+      if (!(event.target instanceof Node && panel?.contains(event.target))) close();
     };
     // constraint: Escape は、フォーカスが「…」か説明の中にあるときだけ扱う。エディタの補完と検索を閉じる Esc を横取りしない
     const onKeyDown = (event: KeyboardEvent) => {
@@ -37,10 +37,11 @@ export function MenuWithHelp({
     // constraint: キーボードで「…」を押してメニューを開くときも閉じる。開いたメニューが説明の下に隠れないようにする
     const onClick = (event: MouseEvent) => {
       const menuButton = root.querySelector("[data-testid=playground-code-menu]");
-      if (menuButton?.contains(event.target as Node)) close();
+      if (event.target instanceof Node && menuButton?.contains(event.target)) close();
     };
     const onFocusOut = (event: FocusEvent) => {
-      if (!root.contains(event.relatedTarget as Node | null)) close();
+      const next = event.relatedTarget;
+      if (!(next instanceof Node && root.contains(next))) close();
     };
     document.addEventListener("pointerdown", onPointerDown);
     root.addEventListener("keydown", onKeyDown);

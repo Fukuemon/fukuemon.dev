@@ -83,7 +83,7 @@ export type SqlSession = {
 };
 
 export type SqlPersistence = {
-  saved: WorkspaceLoad<SqlRecord>;
+  saved: WorkspaceLoad<unknown>;
   storage: Workspace<SqlRecord>;
   now?: () => number;
   /** DB を IndexedDB に残すときは true にする。前に開いたときに DB を変えたかを知れないので、開いたときから変えた扱いにする。 */
@@ -121,7 +121,7 @@ export function createSqlSession(
   const queryUnsaved = createStore(false);
   const saver = createSaver({
     ...storage,
-    save: (next) =>
+    save: (next: SqlRecord) =>
       storage.save(next).then(() => {
         hasSaved.set(canSave);
         // 後の変更が保存を待っているときは、保存していない扱いのままにする

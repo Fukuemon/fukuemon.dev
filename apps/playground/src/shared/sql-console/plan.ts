@@ -73,7 +73,7 @@ function parseJson(value: unknown): JsonPlan | undefined {
       return undefined;
     }
   }
-  const top = Array.isArray(parsed) ? parsed[0] : undefined;
+  const top: unknown = Array.isArray(parsed) ? parsed[0] : undefined;
   if (!isRecord(top) || !isRecord(top["Plan"])) return undefined;
   const planningMs = num(top["Planning Time"]);
   const executionMs = num(top["Execution Time"]);

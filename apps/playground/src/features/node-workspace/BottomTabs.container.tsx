@@ -105,7 +105,10 @@ function BottomTabsView({
                 ...(er === undefined ? [] : ["ER 図"]),
               ].join("、")
         }
-        onSelect={(id) => dispatch({ type: "select-bottom", tab: id as BottomTab })}
+        onSelect={(id) => {
+          const tab = panes.find((pane) => pane.id === id)?.id;
+          if (tab !== undefined) dispatch({ type: "select-bottom", tab });
+        }}
         end={actions}
         panel="flush"
         selectedId={selected}

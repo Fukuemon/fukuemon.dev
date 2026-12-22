@@ -94,7 +94,7 @@ export type NodeSession = {
 
 export type NodeSessionOptions = {
   project: NodeProject;
-  saved: WorkspaceLoad<NodeRecord>;
+  saved: WorkspaceLoad<unknown>;
   storage: Workspace<NodeRecord>;
   /** 記事の埋め込みの ID。サンプル（記事から開いていないページ）では無い。 */
   embedId?: string | undefined;
