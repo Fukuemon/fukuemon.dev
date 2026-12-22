@@ -27,7 +27,7 @@ Cloudflare の基盤を Terraform で作り、変える手順。
 
 初回に 1 回だけ、ローカル環境で実行する。
 シェルのイメージのバケット（`prod` と `dev` の 2 つ）も、ここで作る。
-シェルの Worker の deploy（手順 2）は、バケットが無いと失敗する。
+シェルの Worker の deploy（手順 2）は、バケットが無いと失敗する見込みである（未確認）。
 state を失ったときの戻し方は [context/operations.md](../context/operations.md#rollback) にある。
 
 構築済みの環境では、手元の bootstrap の state で `pnpm run infra:bootstrap:apply` を実行し直す。
@@ -58,7 +58,7 @@ state_bucket_name = "<バケット名>"
 `wrangler deploy` が Worker script と静的アセットを作る。
 事前に Worker を手で作る必要はない。
 
-deploy workflow（shell 用を除く）は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check の成功のときと、各ブランチからの手動起動のときに実行する。
+deploy workflow は、`develop`（`dev` 環境）か `main`（`prod` 環境）の check の成功のときと、各ブランチからの手動起動のときに実行する。
 `dev` 環境の `X-Robots-Tag: noindex` は deploy workflow が `dist/_headers` に付与する。そのため、`dev` は手元から `deploy:dev` を実行せず deploy workflow で配信する。
 `prod` を手元から実行する場合は次のとおり。
 
@@ -67,7 +67,7 @@ pnpm --filter @fukuemon/web run build
 pnpm --filter @fukuemon/web run deploy
 ```
 
-シェルのイメージの Worker の deploy は、バケットを作った後に、`deploy-shell.yml` を `workflow_dispatch` で起動して行う。
+シェルのイメージの Worker はバケットをバインドするので、1 でバケットを作った後に deploy する。
 カタログを並べるドキュメントサイトの Worker も、3 の前に作る。
 作り方は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
 

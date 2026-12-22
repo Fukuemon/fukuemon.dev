@@ -11,7 +11,7 @@ governs:
   - .github/workflows/apply.yml
   - scripts/check-infra.sh
   - infra/cloudflare/vars.tf
-verified_commit: d7537cb5
+verified_commit: e1a8028a
 ---
 
 # デプロイ・apply 条件とシークレット
@@ -24,14 +24,17 @@ verified_commit: d7537cb5
   - ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../../docs/adr/two-environments-dev-and-prod.md)
   - `develop` への push で Check workflow が成功すると、4 つの deploy workflow が、`dev` の Worker を配信する。
     - 4 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml` である。
-    - `deploy-shell.yml` だけは、バケットを作るまで `workflow_dispatch` だけで起動する。マージだけでは配信されない。
   - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
-  - `main` への push で Check workflow が成功すると、`deploy-shell.yml` を除く 3 つの deploy workflow が、`prod` の Worker を配信する。
+  - `main` への push で Check workflow が成功すると、4 つの deploy workflow が、`prod` の Worker を配信する。
   - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
   - `prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作って取り込む。
     - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
-  - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される（`deploy-shell.yml` を除く）。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
+    - `shell.<zone>` の custom domain は、昇格で `deploy-shell.yml` が `prod` の Worker `fukuemon-dev-shell` を配信した後に、初回だけ次の順で作る。
+      1. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
+      2. plan が `cloudflare_workers_custom_domain.shell` の作成 1 件だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
+      3. `mode=apply` で起動し直し、`https://shell.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。`/` は配信対象外のパスなので、404 が正常である。
+  - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
     | アプリ             | prod の Worker       | prod のホスト名 | dev の Worker            | dev のホスト名     |
@@ -53,13 +56,13 @@ verified_commit: d7537cb5
     - バケットは、初回の deploy の前に、手元で `infra/bootstrap/` を apply して作る（[infra/README.md](../../infra/README.md) の手順 1）。apply workflow の token に R2 の権限を与えないので、`infra/cloudflare/` には置かない。
     - `deploy` と `deploy:dev` は `--experimental-provision=false` を付け、Wrangler にバケットを自動で作らせない。`scripts/check-closed-workers-dev.sh` が、この引数のままであることを確認する。
     - `--experimental-provision` は隠しの実験のフラグである。wrangler を更新するときは、`wrangler deploy --dry-run --experimental-provision=false` が通ることを確認する。未知のフラグは wrangler が拒否するので、消えていれば失敗する。消えていたら、deploy で R2 のバケットが作られないかを確認し直す。
-    - バケットを作るまで、`deploy-shell.yml` は `workflow_dispatch` だけで起動する。バケットを作ったら、`workflow_run` のトリガーを戻す。
     - バケットは `prod` が `fukuemon-dev-shell-images`、`dev` が `fukuemon-dev-shell-images-dev` である。
     - バケット名は、`wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
     - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
     - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
     - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
-    - 実際の Cloudflare での動作は未確認である。確認項目は [apps/shell/README.md](../../apps/shell/README.md) にある。
+    - 実際の Cloudflare で確認済みなのは、2 環境の R2 バケットの作成、`dev` の初回の配信、`dev-shell.<zone>` への到達である。
+    - R2 にイメージを置いた後の疎通、`prod` の初回の配信、`shell.<zone>` の作成は未確認である。確認項目は [apps/shell/README.md](../../apps/shell/README.md) にある。
   - 環境ごとの origin は、ビルド時の環境変数で切り替える。未指定のビルドは `prod` の origin（`https://fukuemon.dev`・`https://play.fukuemon.dev`）になる。
     - `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
       - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
@@ -75,7 +78,7 @@ verified_commit: d7537cb5
   - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
   - 初めて公開する手順は [apps/docs-site/README.md](../../apps/docs-site/README.md#初めて公開する) にある。
 - `workflow_dispatch` で起動した deploy workflow は Check workflow の結果を条件にしないため、配信の直前に URL 閉鎖検査を実行する。
-  - `deploy.yml` と `deploy-playground.yml` は `pnpm run check:closed-workers-dev` を実行する。
+  - `deploy.yml`・`deploy-playground.yml`・`deploy-shell.yml` は `pnpm run check:closed-workers-dev` を実行する。
   - `deploy-docs.yml` はビルド後に `pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers` を実行する。
   - `check:closed-workers-dev` と `check:closed-urls` は、`env.dev` の `workers_dev` と `preview_urls` が `false` であることも確認する。
   - 同じ 2 つの検査は、`deploy` と `deploy:dev` に引数を足していないことも確認する。
