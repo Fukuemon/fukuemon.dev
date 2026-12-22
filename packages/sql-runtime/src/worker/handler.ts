@@ -16,7 +16,7 @@ export type FromWorker =
   | { type: "exchanged"; id: number; message: Uint8Array }
   | { type: "exchange-failed"; id: number; error: SqlError };
 
-// PGliteInterface の型は isInTransaction を持たず、any になる。PGlite の型から取る
+// constraint: PGliteInterface の型は isInTransaction を持たず any になるので、PGlite の型から取る(2026-12-23 に oxlint の診断で確認)
 type Database = Pick<PGliteInterface, "exec" | "execProtocolRaw"> & Pick<PGlite, "isInTransaction">;
 
 /** run の要求の接続の ID。ワイヤプロトコルの接続の ID は、ページのつなぎが振るので、この値と重ならない。 */

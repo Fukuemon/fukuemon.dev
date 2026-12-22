@@ -9,9 +9,3 @@ export function htmlElement(value: unknown): HTMLElement {
   if (!(value instanceof HTMLElement)) throw new Error("HTML の要素でない");
   return value;
 }
-
-/** value が SVG の要素でなければ投げる。 */
-export function svgElement(value: unknown): SVGElement {
-  if (!(value instanceof SVGElement)) throw new Error("SVG の要素でない");
-  return value;
-}

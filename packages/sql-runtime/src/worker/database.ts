@@ -19,7 +19,6 @@ export type LoadPhase =
   | { kind: "failed"; error: SqlError };
 
 /** createWorkerDatabase が使う Web Worker の操作。テストでは、同じ形の偽物を渡す。 */
-// Web Worker の message のイベントは、handler.ts が post する FromWorker だけを持つ
 const isFromWorker = (event: Event): event is MessageEvent<FromWorker> =>
   event instanceof MessageEvent;
 

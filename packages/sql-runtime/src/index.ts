@@ -65,7 +65,6 @@ export async function runSql(
     return {
       results: results.map((result) => {
         const all: unknown[] = result.rows;
-        // rowMode が array のとき、行は配列である
         const rows = all.filter(isArrayRow);
         return {
           fields: result.fields.map((field) => field.name),

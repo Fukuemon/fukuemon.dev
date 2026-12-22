@@ -35,7 +35,6 @@ function fakeWorker(): FakeWorker {
   return worker;
 }
 
-// 空の WASM。マジックとバージョンだけを持つ
 const module = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
 const files = {
   "go.mod": "module example.com/app\n",
