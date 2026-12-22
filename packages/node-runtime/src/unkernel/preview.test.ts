@@ -1,6 +1,5 @@
 import { assert, describe, expect, it, vi } from "vitest";
 
-import { fakeOf } from "../test/fake-of";
 import { bytes, createFakeVm } from "../test/fake-vm";
 import { createPreviewRelay, injectScript } from "./preview";
 import type { Vm } from "./vm";
@@ -10,7 +9,7 @@ const origin = "https://preview.example";
 
 function setup(vm: Partial<Vm> = {}) {
   const target = new EventTarget();
-  const frame = fakeOf<Window>({});
+  const frame = new MessageChannel().port1;
   const relay = createPreviewRelay({
     vm: { ...createFakeVm().vm, ...vm },
     previewOrigin: origin,

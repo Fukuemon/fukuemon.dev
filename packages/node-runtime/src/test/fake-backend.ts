@@ -184,7 +184,7 @@ function createFakeFiles(initial: Readonly<Record<string, string>>) {
 function createFakePorts() {
   const listeners = new Set<(ports: readonly OpenPort[]) => void>();
   /** attachPreview で登録して、解除していない窓。 */
-  const attached = new Map<Window, number>();
+  const attached = new Map<MessageEventSource, number>();
   const api: BackendInstance["ports"] = {
     subscribe: (onChange) => {
       listeners.add(onChange);

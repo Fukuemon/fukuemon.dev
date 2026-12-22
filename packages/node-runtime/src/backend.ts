@@ -58,7 +58,7 @@ export type BackendInstance = {
     /** 待ち受けているポートの全体を、変わるたびに知らせる。 */
     subscribe: (onChange: (ports: readonly OpenPort[]) => void) => () => void;
     /** port のプレビューを開いた iframe の窓を登録し、登録を解除する関数を返す。窓でメッセージの送り元を見分けない実装は、何もしない。 */
-    attachPreview: (port: number, contentWindow: Window) => () => void;
+    attachPreview: (port: number, contentWindow: MessageEventSource) => () => void;
   };
   /** プレビューのページが `postMessage` で送ったメッセージを知らせる。待ち受けているポートの origin から届いたものだけを、そのポートと一緒に渡す。 */
   previewMessages: {

@@ -1,9 +1,15 @@
 /** unkernel のカーネルを起動し、unkernel の型を Vm に合わせる。unkernel を import するのは、このファイルと index.ts である。 */
-import { createKernel, resetDataDisk } from "unkernel";
+import {
+  createKernel,
+  type CreateKernelOptions,
+  type Pty,
+  resetDataDisk,
+  type Subprocess,
+} from "unkernel";
 
 import type { LaunchOptions } from "./backend";
 import type { DiskId } from "./disk";
-import type { Vm } from "./vm";
+import type { Vm, VmDataDisk, VmProcessOptions } from "./vm";
 
 const DATA_DISK_INDEX = 1;
 
@@ -14,12 +20,35 @@ const httpDisk = (url: string) => ({
   cacheTurns: true,
 });
 
+/** 起動したカーネルの、使うメンバー。 */
+export type StartedKernel = Pick<Vm, "connect" | "fetch" | "sync" | "stop" | "exited"> & {
+  disks: readonly (VmDataDisk & { index: number })[];
+  exec: (
+    file: string,
+    args: readonly string[],
+    options: NonNullable<Parameters<Vm["exec"]>[2]> & { encoding: "buffer" },
+  ) => ReturnType<Vm["exec"]>;
+  spawn: {
+    (
+      file: string,
+      args: readonly string[],
+      options: VmProcessOptions & { pty: false },
+    ): Promise<Pick<Subprocess, "stdin" | "stdout" | "stderr" | "kill" | "ended">>;
+    (
+      file: string,
+      args: readonly string[],
+      options: VmProcessOptions & { pty: true; cols: number; rows: number },
+    ): Promise<Pick<Pty, "output" | "write" | "resize" | "kill" | "ended">>;
+  };
+};
+
 export async function launchKernel(
   imagesBaseUrl: string,
   { manifest, disk }: LaunchOptions,
+  start: (options: CreateKernelOptions & { worker: true }) => Promise<StartedKernel> = createKernel,
 ): Promise<Vm> {
   const url = (path: string) => new URL(path, `${imagesBaseUrl.replace(/\/$/, "")}/`).href;
-  const kernel = await createKernel({
+  const kernel = await start({
     worker: true,
     cpus: 4,
     memoryMiB: 1536,

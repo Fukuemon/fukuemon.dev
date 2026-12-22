@@ -1,5 +1,5 @@
 import type { Vm, VmPipes, VmPty } from "../unkernel/vm";
-import { fakeOf } from "./fake-of";
+import type { Locks } from "../unkernel/disk";
 
 const encoder = new TextEncoder();
 
@@ -122,21 +122,18 @@ export function createFakePage() {
   return { target, document };
 }
 
-type LockCallback = (lock: object | null) => unknown;
-
-/** held にある名前を、取れないロックとして扱う LockManager の request。 */
-const requestFrom = (held: Set<string>, calls: string[]) =>
-  fakeOf<LockManager["request"]>(async (name: string, _: unknown, callback: LockCallback) => {
-    if (held.has(name)) return callback(null);
-    held.add(name);
-    await callback({});
-    held.delete(name);
-    calls.push("released");
-    return undefined;
-  });
-
-/** 名前ごとに 1 つだけ取れる Web Locks。 */
+/** 名前ごとに 1 つだけ取れる Web Locks。held にある名前は、取れないロックになる。 */
 export function createFakeLocks(calls: string[] = []) {
   const held = new Set<string>();
-  return { held, locks: { request: requestFrom(held, calls) } };
+  const locks: Locks = {
+    request: async (name, _, callback) => {
+      if (held.has(name)) return callback(null);
+      held.add(name);
+      await callback({});
+      held.delete(name);
+      calls.push("released");
+      return undefined;
+    },
+  };
+  return { held, locks };
 }

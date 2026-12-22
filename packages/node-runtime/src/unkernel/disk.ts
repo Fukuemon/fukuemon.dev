@@ -124,8 +124,14 @@ export async function openWithRetry<T extends OpenedKernel>(
 
 type RetryOptions = { signal?: AbortSignal | undefined; log?: (message: string) => void };
 
-/** Web Locks の使う範囲。 */
-export type Locks = Pick<LockManager, "request">;
+/** Web Locks の使う範囲。`navigator.locks` を渡せる。 */
+export type Locks = {
+  request: (
+    name: string,
+    options: { ifAvailable: boolean },
+    callback: (lock: object | null) => Promise<void> | undefined,
+  ) => Promise<unknown>;
+};
 
 /**
  * 教材のディスクのロックを、待たずに取る。取れたら放す関数を返し、別のタブが持っていれば undefined を返す。
@@ -150,7 +156,33 @@ export function acquireDiskLock(
 const DATABASE = "fukuemon-node-disks";
 const STORE = "disks";
 
-const settled = <T>(request: IDBRequest<T>) =>
+/** IndexedDB の要求の、使う範囲。 */
+type DiskRequest<T> = {
+  readonly result: T;
+  readonly error: DOMException | null;
+  addEventListener: (type: "success" | "error" | "upgradeneeded", listener: () => void) => void;
+};
+
+type DiskObjectStore = {
+  get: (key: string) => DiskRequest<unknown>;
+  put: (value: DiskRecord, key: string) => DiskRequest<unknown>;
+};
+
+type DiskDatabase = {
+  createObjectStore: (name: string) => unknown;
+  transaction: (
+    name: string,
+    mode: IDBTransactionMode,
+  ) => { objectStore: (name: string) => DiskObjectStore };
+  close: () => void;
+};
+
+/** IndexedDB の使う範囲。`indexedDB` を渡せる。 */
+export type DiskDatabaseFactory = {
+  open: (name: string, version: number) => DiskRequest<DiskDatabase>;
+};
+
+const settled = <T>(request: DiskRequest<T>) =>
   new Promise<T>((resolve, reject) => {
     request.addEventListener("success", () => resolve(request.result));
     request.addEventListener("error", () => reject(request.error ?? new Error("IndexedDB")));
@@ -168,9 +200,9 @@ const isDiskRecord = (value: unknown): value is DiskRecord =>
   isDiskId(value) && "stale" in value && Array.isArray(value.stale) && value.stale.every(isDiskId);
 
 async function runInStore<T>(
-  factory: IDBFactory,
+  factory: DiskDatabaseFactory,
   mode: IDBTransactionMode,
-  operate: (store: IDBObjectStore) => IDBRequest<T>,
+  operate: (store: DiskObjectStore) => DiskRequest<T>,
 ) {
   const opening = factory.open(DATABASE, 1);
   opening.addEventListener("upgradeneeded", () => opening.result.createObjectStore(STORE));
@@ -183,7 +215,7 @@ async function runInStore<T>(
 }
 
 /** IndexedDB に記録を置く。形の違う記録は、無いものとして扱う。 */
-export function createDiskStore(factory: IDBFactory): DiskStore {
+export function createDiskStore(factory: DiskDatabaseFactory): DiskStore {
   return {
     read: async (materialId) => {
       const value: unknown = await runInStore(factory, "readonly", (store) =>

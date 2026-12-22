@@ -28,7 +28,7 @@ export type VmSocket = {
   close: () => Promise<void>;
 };
 
-type VmProcessOptions = { cwd: string; env?: Record<string, string> };
+export type VmProcessOptions = { cwd: string; env?: Record<string, string> };
 
 /** データディスクの状態。persistent が false のときは、書いた内容がタブと一緒に消え、notice がその理由である。 */
 export type VmDataDisk = { persistent: boolean; notice?: string | undefined };

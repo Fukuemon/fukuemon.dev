@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fakeOf } from "../test/fake-of";
 import { mountScript } from "./backend";
-import { acquireDiskLock, commitDisk, type DiskRecord, isDiskInUseNotice, planDisk } from "./disk";
+import {
+  acquireDiskLock,
+  commitDisk,
+  type DiskRecord,
+  isDiskInUseNotice,
+  type Locks,
+  planDisk,
+} from "./disk";
 import { parseFind } from "./files";
 import { listeningPorts, watchPorts } from "./ports";
 import { fromPty } from "./processes";
@@ -57,10 +63,8 @@ describe("使用中の notice", () => {
 });
 
 describe("Web Locks", () => {
-  const locks = (lock: object | null) => ({
-    request: fakeOf<LockManager["request"]>(
-      async (_: string, __: unknown, callback: (value: object | null) => unknown) => callback(lock),
-    ),
+  const locks = (lock: object | null): Locks => ({
+    request: async (_, __, callback) => callback(lock),
   });
 
   it("別のタブが持つときは undefined、取れたときは放す関数を返す", async () => {

@@ -154,7 +154,11 @@ async function bridgeSocket(vm: Vm, frame: Frame, data: object, channel: Message
 }
 
 /** 窓を登録し、接続を閉じて登録を解除する関数を返す。 */
-function register(frames: Map<Window, Frame>, port: number, contentWindow: Window) {
+function register(
+  frames: Map<MessageEventSource, Frame>,
+  port: number,
+  contentWindow: MessageEventSource,
+) {
   const frame = frames.get(contentWindow) ?? { port, loads: 0, connections: new Set() };
   frame.port = port;
   frames.set(contentWindow, frame);
@@ -218,12 +222,13 @@ export function createPreviewRelay(options: {
   target?: Pick<EventTarget, "addEventListener" | "removeEventListener">;
 }) {
   const { vm, previewOrigin, consoleScript, target = globalThis } = options;
-  const frames = new Map<Window, Frame>();
+  const frames = new Map<MessageEventSource, Frame>();
   const listeners = new Set<(message: unknown, port: number) => void>();
   const receive = createReceiver({ vm, previewOrigin, consoleScript, frames, listeners });
   target.addEventListener("message", receive);
   return {
-    attachPreview: (port: number, contentWindow: Window) => register(frames, port, contentWindow),
+    attachPreview: (port: number, contentWindow: MessageEventSource) =>
+      register(frames, port, contentWindow),
     subscribe: (onMessage: (message: unknown, port: number) => void) => {
       listeners.add(onMessage);
       return () => void listeners.delete(onMessage);
