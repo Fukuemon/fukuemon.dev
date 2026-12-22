@@ -1,16 +1,17 @@
 name: Deploy Preview
 
 # apps/preview を preview.fukuemon.dev (prod) と dev-preview.fukuemon.dev (dev) の Worker へ配信する (packages/node-runtime/adr/preview-on-sibling-origin.md / docs/adr/two-environments-dev-and-prod.md)。
-# develop からの起動は dev 環境へ、main からの起動は prod 環境へ配信する。workflow_run を足した後は、check の成功でも起動する。
+# develop の check が成功すると dev 環境へ、main の check が成功すると prod 環境へ配信する。
 # custom domain は Terraform の管轄で、この workflow は触らない (docs/adr/terraform-wrangler-boundary.md)。
-# 2 環境の初回の配信と custom domain の作成が終わるまで (infra/README.md)、workflow_run を置かずに workflow_dispatch だけで起動する。
-# 終わったら、workflow_run のトリガーと、concurrency の group の head_branch の指定を足す (deploy-shell.yml の形)。
-# if と BRANCH と checkout の ref にある workflow_run の分岐は、そのために残す。
+# 出し直しは、対象のブランチからの workflow_dispatch で行う。
 on:
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-preview-${{ github.ref_name }}
+  group: deploy-preview-${{ github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
