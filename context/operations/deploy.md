@@ -30,6 +30,10 @@ verified_commit: e1a8028a
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
   - `prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作って取り込む。
     - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
+    - `shell.<zone>` の custom domain は、昇格で `deploy-shell.yml` が `prod` の Worker `fukuemon-dev-shell` を配信した後に、初回だけ次の順で作る。
+      1. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
+      2. plan が `cloudflare_workers_custom_domain.shell` の作成 1 件だけであることを確認する。ほかの作成・変更・削除・置き換えがあれば、承認せずに止める。
+      3. `mode=apply` で起動し直し、`https://shell.fukuemon.dev/` の応答を確認する。
   - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
@@ -57,7 +61,8 @@ verified_commit: e1a8028a
     - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
     - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
     - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
-    - 実際の Cloudflare での動作は未確認である。確認項目は [apps/shell/README.md](../../apps/shell/README.md) にある。
+    - 実際の Cloudflare で確認済みなのは、2 環境の R2 バケットの作成、`dev` の初回の配信、`dev-shell.<zone>` への到達である。
+    - R2 にイメージを置いた後の疎通、`prod` の初回の配信、`shell.<zone>` の作成は未確認である。確認項目は [apps/shell/README.md](../../apps/shell/README.md) にある。
   - 環境ごとの origin は、ビルド時の環境変数で切り替える。未指定のビルドは `prod` の origin（`https://fukuemon.dev`・`https://play.fukuemon.dev`）になる。
     - `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
       - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
