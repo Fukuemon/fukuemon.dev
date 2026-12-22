@@ -101,6 +101,8 @@ check apps/docs-site/wrangler.jsonc prod docs_worker_name || status=1
 check apps/docs-site/wrangler.jsonc dev dev_docs_worker_name || status=1
 check apps/shell/wrangler.jsonc prod shell_worker_name || status=1
 check apps/shell/wrangler.jsonc dev dev_shell_worker_name || status=1
+check apps/preview/wrangler.jsonc prod preview_worker_name || status=1
+check apps/preview/wrangler.jsonc dev dev_preview_worker_name || status=1
 
 if [ "$status" -eq 0 ] && [ "$(printf '%s\n' "${all_names[@]}" | sort -u | wc -l | tr -d ' ')" -ne "${#all_names[@]}" ]; then
   echo "Worker 名に重複があります: ${all_names[*]}" >&2

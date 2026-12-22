@@ -55,3 +55,17 @@ resource "cloudflare_workers_custom_domain" "dev_shell" {
   service    = var.dev_shell_worker_name
   zone_id    = cloudflare_zone.site.id
 }
+
+resource "cloudflare_workers_custom_domain" "preview" {
+  account_id = var.account_id
+  hostname   = "preview.${var.zone_name}"
+  service    = var.preview_worker_name
+  zone_id    = cloudflare_zone.site.id
+}
+
+resource "cloudflare_workers_custom_domain" "dev_preview" {
+  account_id = var.account_id
+  hostname   = "dev-preview.${var.zone_name}"
+  service    = var.dev_preview_worker_name
+  zone_id    = cloudflare_zone.site.id
+}

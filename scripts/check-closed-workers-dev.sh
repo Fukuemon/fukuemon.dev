@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 status=0
 
-for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/shell/wrangler.jsonc; do
+for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/shell/wrangler.jsonc apps/preview/wrangler.jsonc; do
   file="$ROOT/$wrangler"
   if [ ! -r "$file" ]; then
     echo "$wrangler を読めません。" >&2
@@ -47,6 +47,6 @@ for wrangler in apps/web/wrangler.jsonc apps/playground/wrangler.jsonc apps/shel
 done
 
 if [ "$status" -eq 0 ]; then
-  echo "サイトとプレイグラウンドと shell の Worker の workers.dev とバージョンごとの URL は閉じています"
+  echo "サイトとプレイグラウンドと shell と preview の Worker の workers.dev とバージョンごとの URL は閉じています"
 fi
 exit "$status"
