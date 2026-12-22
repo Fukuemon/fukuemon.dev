@@ -273,6 +273,18 @@ describe("ファイルの操作", () => {
       files({ exitCode: 1, stderr: "Permission denied" }).api.readFile("a"),
     ).rejects.toThrow("Permission denied");
   });
+
+  it("一覧の途中でディレクトリが消えたときは、PathNotFoundError にする", async () => {
+    const fake = createFakeVm({
+      reply: (file) =>
+        file === "find"
+          ? { exitCode: 1, stderr: "find: /work/d: No such file or directory" }
+          : undefined,
+    });
+    await expect(createFiles(fake.vm, () => undefined).list("d")).rejects.toBeInstanceOf(
+      PathNotFoundError,
+    );
+  });
 });
 
 describe("プロセスの口", () => {

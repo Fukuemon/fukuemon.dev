@@ -27,12 +27,8 @@ const FIND_ARGS = [
   ["-o", "-exec", "echo", "o", "{}", ";"],
 ].flat();
 
-const run = async (vm: Vm, script: string, path: string, input?: string) => {
-  const result = await vm.exec(
-    "sh",
-    ["-c", script, "sh", path],
-    input === undefined ? undefined : { input },
-  );
+/** path を操作したコマンドの標準出力。パスが無い失敗は PathNotFoundError にする。 */
+const outputOf = (result: Awaited<ReturnType<Vm["exec"]>>, path: string) => {
   if (result.exitCode === 0) return result.stdout;
   const message = new TextDecoder().decode(result.stderr);
   if (/No such file or directory|nonexistent directory/i.test(message)) {
@@ -40,6 +36,12 @@ const run = async (vm: Vm, script: string, path: string, input?: string) => {
   }
   throw new Error(message);
 };
+
+const run = async (vm: Vm, script: string, path: string, input?: string) =>
+  outputOf(
+    await vm.exec("sh", ["-c", script, "sh", path], input === undefined ? undefined : { input }),
+    path,
+  );
 
 /** 仮想マシンの /work を、コマンドで操作する。onWrite は、書き込みの後に呼ぶ。watch は別のファイルが持つ。 */
 export function createFiles(vm: Vm, onWrite: () => void): Omit<BackendFiles, "watch"> {
@@ -52,7 +54,7 @@ export function createFiles(vm: Vm, onWrite: () => void): Omit<BackendFiles, "wa
     list: async (directory) => {
       const path = absolute(directory);
       await run(vm, 'test -d "$1" || { echo "No such file or directory" >&2; exit 1; }', path);
-      const stdout = await execChecked(vm, "find", [path, ...FIND_ARGS]);
+      const stdout = outputOf(await vm.exec("find", [path, ...FIND_ARGS]), path);
       return parseFind(new TextDecoder().decode(stdout), path);
     },
     readFile: (path) => run(vm, 'cat -- "$1"', absolute(path)),
