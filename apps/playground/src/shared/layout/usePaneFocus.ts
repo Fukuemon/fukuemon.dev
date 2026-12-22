@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Target = "tab" | "editor";
 
-// 実行のボタンのように、見えたままの要素にあるフォーカスは動かさない
+// constraint: 実行のボタンのように、見えたままの要素にあるフォーカスは動かさない
 function focusTabIfHidden(root: HTMLElement) {
   const active = document.activeElement;
   if (active !== null && active !== document.body && active.closest("[hidden]") === null) return;
@@ -26,7 +26,7 @@ export function usePaneFocus() {
       focusTabIfHidden(root);
       return undefined;
     }
-    // 開いたファイルのエディタは、同じ描画の Effect で作り直すので、次のフレームで探す
+    // constraint: 開いたファイルのエディタは、同じ描画の Effect で作り直すので、次のフレームで探す
     const frame = requestAnimationFrame(() =>
       root.querySelector<HTMLElement>(".cm-content")?.focus(),
     );

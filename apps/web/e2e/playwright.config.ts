@@ -37,7 +37,7 @@ export default defineConfig({
   ],
   ...(!process.env["BASE_URL"] && {
     webServer: {
-      // Astro はコーディングエージェントの中で preview を裏に回して終わるので、Playwright が配信の終了とみなす。--ignore-lock で前に置いたままにする
+      // constraint: Astro はコーディングエージェントの中で preview を裏に回して終わるので、Playwright が配信の終了とみなす。--ignore-lock で前に置いたままにする
       command: `pnpm exec astro preview --port ${PORT} --strictPort --ignore-lock`,
       cwd: "..",
       url: `http://localhost:${PORT}`,
