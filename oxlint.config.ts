@@ -183,10 +183,42 @@ const JSX_A11Y_RULES = [
   "jsx-a11y/tabindex-no-positive",
 ];
 
+const NO_UNSAFE_RULES = [
+  "typescript/no-unsafe-argument",
+  "typescript/no-unsafe-assignment",
+  "typescript/no-unsafe-call",
+  "typescript/no-unsafe-member-access",
+  "typescript/no-unsafe-return",
+];
+
+const TYPE_STYLE_RULES = [
+  "typescript/no-non-null-assertion",
+  "typescript/consistent-type-assertions",
+  "typescript/no-floating-promises",
+  "typescript/switch-exhaustiveness-check",
+  "typescript/consistent-type-imports",
+  "typescript/only-throw-error",
+];
+
 export default defineConfig({
   plugins: ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y", "import"],
   ignorePatterns: ["packages/go-runtime/src/worker/vendor/wasm_exec.js"],
   rules: {
+    "typescript/no-non-null-assertion": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/only-throw-error": "error",
+    // テストも型アサーションを使わず、型の注釈、satisfies、型述語で型を決める
+    "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
+    // node:test の describe と it が返す Promise は、テストランナーが待つ
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        allowForKnownSafeCalls: [
+          { from: "package", package: "node:test", name: ["describe", "it", "test"] },
+        ],
+      },
+    ],
     "import/no-cycle": "error",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
@@ -204,6 +236,16 @@ export default defineConfig({
     "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["tabpanel", "region", "log"] }],
   },
   overrides: [
+    {
+      // 型の情報で any を追う規則は、型注釈を持つファイルに当てる (context/conventions/checks.md)
+      files: ["**/*.{ts,mts,tsx,astro}"],
+      rules: Object.fromEntries(NO_UNSAFE_RULES.map((rule) => [rule, "error"])),
+    },
+    {
+      // 記事のサンプルは、読者が読むコードなので、型の書き方の規則を当てない (context/conventions/checks.md)
+      files: [`${ARTICLE_SOURCES}/articles/**/playground/**`],
+      rules: Object.fromEntries(TYPE_STYLE_RULES.map((rule) => [rule, "off"])),
+    },
     {
       files: ["apps/web/src/pages/**"],
       rules: restrict(noAstroContent, []),
