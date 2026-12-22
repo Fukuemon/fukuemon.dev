@@ -1,14 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mountScript } from "./backend";
-import {
-  acquireDiskLock,
-  commitDisk,
-  type DiskRecord,
-  isDiskInUseNotice,
-  openWithRetry,
-  planDisk,
-} from "./disk";
+import { acquireDiskLock, commitDisk, type DiskRecord, isDiskInUseNotice, planDisk } from "./disk";
 import { parseFind } from "./files";
 import { listeningPorts, watchPorts } from "./ports";
 import { fromPty } from "./processes";
