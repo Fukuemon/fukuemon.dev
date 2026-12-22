@@ -65,7 +65,8 @@ packages/node-runtime/src/
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
 - ツリーの store は、`node_modules` の下を、パッケージのディレクトリまでにする。中身まで出すと、項目が数千になるためである。
 - `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。`createNodeRuntime` が backend へ委譲し、`src/webcontainer/` では何もしない。
-- 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice`（`packages-reset`、`not-persisted`）を持つ。呼ぶのは `src/unkernel/` だけである。
+- 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice`（`packages-reset`、`not-persisted`、`not-persisted-browser`）を持つ。呼ぶのは `src/unkernel/` だけである。
+  - `packages-reset` は版の変更で追加のパッケージが消えたことを知らせる。残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
 - `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend で起動する。2 つの関数は、subpath export `./unkernel` が公開する。`apps/playground` はこの subpath を import しない。
 
 ### RuntimeBackend
@@ -129,7 +130,8 @@ unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮�
 - `/work` は tmpfs にし、起動のたびに `bootNodeRuntime` が受けたファイルを書く。訪問者のファイルのうち IndexedDB に保存しないもの（`.env` などのシークレット、ビルドの出力、上限を超えたファイル）を、永続ディスクに残さないためである。
   - ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](../../apps/playground/adr/save-visitor-files.md)
 - `nm-pb.erofs` は、`/work/node_modules` に `redirect_dir=on` の overlay で載せる。upper と work は永続ディスクの `/data/nm-upper` と `/data/nm-work` に置く。ディスクを付けずに起動したときは、tmpfs の `/run/nm-upper` と `/run/nm-work` に置く。
-- 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で流す。
+- 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で流す。マウントだけを `root` で実行し、最後に `/work` と `/work/node_modules` の持ち主を標準の `user`（uid 1000）にする。
+- 訪問者のプロセス、ファイルの操作、実行環境が足すファイルの書き込みは、`user` を指定せず、標準の `user` で実行する。
 - `npm install` は `--ignore-scripts` を付けて流し、registry の応答は Edge でキャッシュする。
 - イメージに含めた `package-lock.json` と作業ディレクトリのものが同じときは、自動の `npm install` を省ける。省く条件は `apps/playground` が決める。
   - ADR: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](../../apps/playground/adr/node-runtime-boot.md)
@@ -199,14 +201,17 @@ sequenceDiagram
 ※ 丸数字は、ロックを取れたときに通る順を表す。
 
 - ディスクの `name` は `node-<material-id>~<世代>`、`version` は `<os-id>.<nm-id>` にする。世代は 1 から始め、同じページでの再起動と版の変更で 1 つ進める。起動に失敗した後の起動も、同じページでの再起動に数え、失敗した起動で開いたディスクは、次に成功した起動の後に消す。
-- `DiskInUseError` で起動できないときは、250 ms ごとに 20 回まで起動し直し、前の `vm.stop()` と `exited` の時間、待った時間をコンソールに記録する。
+- unkernel は、OPFS のディスクを開けないときも起動し、`kernel.disks` の該当ディスクを `persistent: false` にして、理由を `notice` に入れる。`src/unkernel/` は、この値で保存できるかを判定する。
+- `notice` が使用中を示すときは、カーネルを止めて `exited` を待ってから、同じディスクで起動し直す。起動し直しは 2 回までで、直前の起動と同じ時間がかかると最初の起動から 15 秒を超えるときは始めない。使用中の起動は 1 回に約 5 秒かかり、30 秒の起動の上限に残りを残すためである。
+- 使用中だったときは、起動し直しが成功しても失敗しても、前の `vm.stop()` と `exited` の時間、かかった時間、起動し直した回数をコンソールに記録する。
+- ディスクが永続でないまま起動するときは、ディスクを記録せず、古いディスクも消さず、overlay の upper と work を tmpfs に置いて知らせる。
 - ロックは、ツールのページが起動から終了まで持つ。別のタブが持っているときは、ディスクを付けずに起動する。OPFS のディスクには、スナップショットのモードが無いためである。
 - ディスクを付けないタブは、`node_modules` の overlay の upper と work を tmpfs に置く。追加で入れたパッケージは、そのタブを閉じると消える。
 - 古いディスクは、新しいディスクの起動に成功してから消す。消せなくても起動は続け、次の起動で消し直す。
 - 版が変わったときは、`/data/nm-upper` だけを残さず、ディスクごと消す。lower を変えた overlay の upper は、動作が保証されないためである。
   - 出典: [Linux kernel: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html)
 - 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに `bootNodeRuntime` が受けたファイルを書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
-- 同じページでは、同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、`DiskInUseError` になるためである。
+- 同じページでは、同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、使用中になるためである。
   - ハンドルを持ち続ける理由は未確認である。
 - 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。通知は、version が変わったときだけ出す。
 - ページを離れる前に、`vm.sync()`（13〜14 ms）を呼ぶ。呼ばないと、直前の書き込みが失われ、中身が欠けたファイルを読むことがある。
@@ -260,6 +265,7 @@ sequenceDiagram
 - Service Worker は、ゲストの応答に `Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を足す。ツールのページが cross-origin isolated なので、iframe の文書にも COEP が要る。
 - Service Worker が動く前の中継のページの文書にも、Worker が同じ 2 つのヘッダを返す。
 - Service Worker は、遷移の応答が UTF-8 か `charset` の指定が無い HTML のときに、WebSocket を `postMessage` に差し替えるスクリプトを足す。コンソールの記録のスクリプトは足さず、ツールのページの側（`src/unkernel/`）が HTML に入れる。
+- ゲストが `http://127.0.0.1:<port>/x` の形の絶対 URL を `Location` に返すと、プレビューは origin の外へ移動する。
 - Worker、Service Worker、中継のページは、`apps/preview` にある。
 - ツールのページへ渡す `OpenPort` の `url` は、`https://<プレビューの origin>/__uk/<port>/` にする。ポートはクエリでなくパスに入れ、ツールのページの origin はクエリで渡さない。
   - 中継のページは、Service Worker のスコープの外にある `/__relay/<port>` に置く。Service Worker は `/__uk/` をスコープにし、中継のページの中のプレビューの iframe は `/__uk/<port>/<path>` を開く。
@@ -332,16 +338,18 @@ WebKit で停止させた後の動きは未確認である。
 
 中継のページとツールのページの間のメッセージは、`apps/preview/src/protocol.ts` の型に合わせる。ツールのページは、送り元の中継のページの `contentWindow` でポートを見分ける。
 
-| 向き          | メッセージ                                                 | 添える MessagePort で流すもの                                       |
-| ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| ツール → 中継 | `{ type: "preview:open", url }`                            | なし                                                                |
-| 中継 → ツール | `{ type: "preview:loaded" }`                               | なし                                                                |
-| 中継 → ツール | `{ type: "preview:request", method, path, headers, body }` | ツールが返す `{ status, statusText, headers, body }` か `{ error }` |
-| 中継 → ツール | `{ type: "preview:ws-open", path, protocols }`             | 下の WebSocket のメッセージ                                         |
-| 中継 → ツール | `{ type: "fukuemon:console", ... }`                        | なし                                                                |
+| 向き          | メッセージ                                                            | 添える MessagePort で流すもの                                       |
+| ------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| ツール → 中継 | `{ type: "preview:open", url }`                                       | なし                                                                |
+| 中継 → ツール | `{ type: "preview:loaded" }`                                          | なし                                                                |
+| 中継 → ツール | `{ type: "preview:request", method, path, headers, body, navigate? }` | ツールが返す `{ status, statusText, headers, body }` か `{ error }` |
+| 中継 → ツール | `{ type: "preview:ws-open", path, protocols }`                        | 下の WebSocket のメッセージ                                         |
+| 中継 → ツール | `{ type: "fukuemon:console", ... }`                                   | なし                                                                |
 
 - `path` は、`/__uk/<port>` を除いた、`/` で始まるゲストのパスとクエリである（例: `/src/main.tsx?t=123`）。
 - `headers` は `[string, string][]`、`body` は `ArrayBuffer` か `null` である。`body` は Transferable として渡す。
+- `navigate` は、画面の遷移の要求であることを示す。ツールのページは、`navigate` が `true` で、応答が UTF-8 か `charset` の指定が無い `text/html` のときだけ、コンソールの記録のスクリプトを入れる。`navigate` が無いか `false` のときは、応答を書き換えない。
+  - 入れる位置は、`<head>` の直後、無ければ doctype の直後、どちらも無ければ先頭である。コメントの中の `<head>` と doctype は数えない。
 - 本文はまとめて 1 回で送り、ストリーミングしない。Server-Sent Events のように終わらない応答は扱えない。
 - 中継のページが無いか、30 秒で応答が無いときは、Service Worker が 504 を返す。`{ error }` と形の違う返事には 502 を返す。
 - WebSocket の MessagePort で流すメッセージは、次のとおり。
@@ -409,7 +417,7 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - R2 と Worker が、強い `ETag`、`Last-Modified`、`Range`、CORS を実際のヘッダで満たすかは未確認。[イメージの配信](#イメージの配信)
 - 実際の `pg` での終了時と同時接続、数 MB の行が `startScript` の標準入出力を通るかは未確認。[DB の橋渡し](#db-の橋渡し)
 - プレビューの中継が、実際の証明書の別 origin、記事の埋め込み、製品版の Safari と Firefox で動くかは未確認。[プレビューの origin](#プレビューの-origin)
-- 負荷の後に `DiskInUseError` が残る理由は未確認。[OPFS ディスクの識別と破棄](#opfs-ディスクの識別と破棄)
+- 負荷の後にディスクの使用中が残る理由は未確認。[OPFS ディスクの識別と破棄](#opfs-ディスクの識別と破棄)
 - `/work` を tmpfs にして `node_modules` の overlay を載せる構成で、Vite の事前バンドルが再利用され、HMR が動くかは未確認。[unkernel の実装](#unkernel-の実装)
 - `vite build` の可否と、Vite の応答までの約 7.4 秒の内訳は未確認。[Vite の起動と `vite build`](#vite-の起動と-vite-build)
 - headless でない Chrome、Safari、Firefox と、ワーカー内の JSPI が無い環境での挙動は未確認。
