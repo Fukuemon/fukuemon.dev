@@ -11,3 +11,6 @@ export function portOfOrigin(
   }
   return undefined;
 }
+
+/** WebContainers の attachPreview。プレビューのメッセージは origin で見分けるので、iframe の窓には触れず、何もしない解除の関数を返す。 */
+export const ignorePreviewFrame = (_port: number, _contentWindow: Window) => () => undefined;

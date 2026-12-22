@@ -6,6 +6,7 @@ export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最�
 
 const REASONS: Record<BootFailureReason, string> = {
   "not-isolated": "このブラウザでは、Node の実行環境を動かせません。",
+  "unsupported-engine": "このブラウザは、Node の実行環境に必要な機能（JSPI）に対応していません。",
   timeout: "実行環境の起動が 30 秒で終わりませんでした。",
   failed: "実行環境を起動できませんでした。",
 };

@@ -1,4 +1,10 @@
-import type { BootOptions, OpenPort, ScriptProcess, TerminalSize } from "./types";
+import type {
+  BootFailureReason,
+  BootOptions,
+  OpenPort,
+  ScriptProcess,
+  TerminalSize,
+} from "./types";
 
 /** 訪問者のプロセスが DB に接続する Unix ドメインソケット。訪問者のプロセスには、PGHOST でディレクトリを渡す (docs/adr/shared-pglite.md)。 */
 export const DATABASE_SOCKET_PATH = "/tmp/.s.PGSQL.5432";
@@ -46,8 +52,12 @@ export type BackendInstance = {
     options?: SpawnOptions,
   ) => Promise<BackendProcess>;
   spawnShell: (options?: { terminal?: TerminalSize | undefined }) => Promise<BackendProcess>;
-  /** 待ち受けているポートの全体を、変わるたびに知らせる。 */
-  ports: { subscribe: (onChange: (ports: readonly OpenPort[]) => void) => () => void };
+  ports: {
+    /** 待ち受けているポートの全体を、変わるたびに知らせる。 */
+    subscribe: (onChange: (ports: readonly OpenPort[]) => void) => () => void;
+    /** port のプレビューを開いた iframe の窓を登録し、登録を解除する関数を返す。窓でメッセージの送り元を見分けない実装は、何もしない。 */
+    attachPreview: (port: number, contentWindow: Window) => () => void;
+  };
   /** プレビューのページが `postMessage` で送ったメッセージを知らせる。待ち受けているポートの origin から届いたものだけを、そのポートと一緒に渡す。 */
   previewMessages: {
     subscribe: (onMessage: (message: unknown, port: number) => void) => () => void;
@@ -57,8 +67,13 @@ export type BackendInstance = {
   teardown: () => Promise<void>;
 };
 
+/** このブラウザで実装を起動できるか。起動できないときは、理由を持つ。 */
+type BackendSupport =
+  | { supported: true }
+  | { supported: false; reason: Extract<BootFailureReason, "not-isolated" | "unsupported-engine"> };
+
 /** Node の実行環境の実装。node-runtime の直下は、この型だけを通して実装を使う。 */
 export type RuntimeBackend = {
-  isSupported: () => boolean;
+  isSupported: () => Promise<BackendSupport>;
   boot: (options: BackendBootOptions) => Promise<BackendInstance>;
 };

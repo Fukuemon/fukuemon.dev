@@ -50,16 +50,31 @@ describe("bootWithBackend", () => {
     });
   });
 
-  it("cross-origin isolation が無いときは、not-isolated の BootError で失敗する", async () => {
-    const fake = createFakeBackend({ supported: false });
+  it.each(["not-isolated", "unsupported-engine"] as const)(
+    "実装を起動できないブラウザでは、%s の BootError で失敗し、起動しない",
+    async (reason) => {
+      const fake = createFakeBackend({ unsupported: reason });
+      const error = await failure(bootWithBackend(fake.backend, { files: initialFiles }));
+      expect(error).toStrictEqual(new BootError(reason));
+      expect(fake.instances).toHaveLength(0);
+    },
+  );
+
+  it("起動できるかの確認の失敗は、failed の BootError にする", async () => {
+    const fake = createFakeBackend();
+    const cause = new Error("support");
+    fake.backend.isSupported = () => Promise.reject(cause);
     const error = await failure(bootWithBackend(fake.backend, { files: initialFiles }));
-    expect(error).toStrictEqual(new BootError("not-isolated"));
+    expect(error).toStrictEqual(new BootError("failed", { cause }));
   });
 
-  it("cross-origin isolation が無いときは、実装を起動しない", async () => {
-    const fake = createFakeBackend({ supported: false });
-    await failure(bootWithBackend(fake.backend, { files: initialFiles }));
-    expect(fake.instances).toHaveLength(0);
+  it("起動できるかの確認が上限までに終わらないときは、timeout の BootError で失敗する", async () => {
+    vi.useFakeTimers();
+    const fake = createFakeBackend();
+    fake.backend.isSupported = () => new Promise(() => undefined);
+    const booting = failure(bootWithBackend(fake.backend, { files: initialFiles }, 1000));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await booting).toStrictEqual(new BootError("timeout"));
   });
 
   it("実装の起動の失敗は、元の誤りを cause に持つ failed の BootError にする", async () => {
@@ -113,6 +128,40 @@ describe("ports", () => {
     const port = { port: 3000, url: "https://a", sandbox: "allow-scripts", allow: "" };
     created.emitPorts([port]);
     expect(runtime.ports.getSnapshot()).toStrictEqual([port]);
+    expect(runtime.ports.getSnapshot()[0]).not.toHaveProperty("relayUrl");
+  });
+
+  it("url と同じ origin の relayUrl を持つポートは、relayUrl を付けたまま返す", async () => {
+    const { runtime, created } = await bootFake();
+    const port = {
+      port: 3000,
+      url: "https://preview.example.test/__uk/3000/",
+      relayUrl: "https://preview.example.test/__relay/3000",
+      sandbox: "",
+      allow: "",
+    };
+    created.emitPorts([port]);
+    expect(runtime.ports.getSnapshot()).toStrictEqual([port]);
+  });
+
+  it.each([
+    ["url と違う origin", "https://other.example.test/__relay/3000"],
+    ["http: ", "http://preview.example.test/__relay/3000"],
+    ["URL でない", "not a url"],
+  ])("relayUrl が %s のポートは、一覧に出さない", async (_, relayUrl) => {
+    const { runtime, created } = await bootFake();
+    const url = "https://preview.example.test/__uk/3000/";
+    created.emitPorts([{ port: 3000, url, relayUrl, sandbox: "", allow: "" }]);
+    expect(runtime.ports.getSnapshot()).toStrictEqual([]);
+  });
+
+  it("attachPreview は窓を実装に登録し、返した関数で解除する", async () => {
+    const { runtime, created } = await bootFake();
+    const frameWindow = {} as Window;
+    const detach = runtime.ports.attachPreview(3000, frameWindow);
+    expect([...created.attached]).toStrictEqual([[frameWindow, 3000]]);
+    detach();
+    expect(created.attached.size).toBe(0);
   });
 
   it.each([
