@@ -13,7 +13,7 @@ const handle = createPreviewFetch({
   responseTimeoutMs: RESPONSE_TIMEOUT_MS,
 });
 
-// 新しい版を、開いているプレビューを閉じるのを待たずに有効にする
+// constraint: skipWaiting が無いと、新しい版はプレビューを全て閉じるまで waiting に留まる(出典: https://www.w3.org/TR/service-workers/#dom-serviceworkerglobalscope-skipwaiting)
 self.addEventListener("install", () => void self.skipWaiting());
 
 self.addEventListener("fetch", (event) => {
