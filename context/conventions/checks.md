@@ -10,7 +10,7 @@ governs:
   - .oxfmtrc.jsonc
   - packages/config/
   - scripts/tsconfig.json
-verified_commit: 66ab2c5f
+verified_commit: eb9a4be5
 ---
 
 # 共有設定とチェックの規約
