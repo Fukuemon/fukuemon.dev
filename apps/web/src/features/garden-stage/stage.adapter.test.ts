@@ -8,6 +8,7 @@ import {
   type PickValue,
   type SettingsChange,
 } from "../../shared/site-settings/settings";
+import { present } from "../../shared/lib/present.logic";
 
 const fns = { seasonOf, timeOfDayOf, takeFirstVisit };
 const NOV_13_20H = new Date(2026, 10, 13, 20);
@@ -147,7 +148,7 @@ describe("applyStage", () => {
 
   it("場面のバンドルの読み込みに失敗すると、2 つの class を外し、記録は残す", () => {
     const r = run();
-    r.loads[0]!();
+    present(r.loads[0])();
     expect({ classes: [...r.root.classes], seen: r.store.items.get("fd-top-seen") }).toStrictEqual({
       classes: [],
       seen: "1",
@@ -156,7 +157,7 @@ describe("applyStage", () => {
 
   it("6 秒の後に場面の準備ができていないと、2 つの class を外し、記録は残す", () => {
     const r = run();
-    r.timers[0]!.fn();
+    present(r.timers[0]).fn();
     expect({
       ms: r.timers.map((t) => t.ms),
       classes: [...r.root.classes],
@@ -167,7 +168,7 @@ describe("applyStage", () => {
   it("6 秒の後に場面の準備ができていれば、庭を出したままにする", () => {
     const r = run({ seen: true });
     r.root.classList.add("scene-ready");
-    r.timers[0]!.fn();
+    present(r.timers[0]).fn();
     expect([...r.root.classes].sort()).toStrictEqual(["scene-ready", "stage-on"]);
   });
 
@@ -193,28 +194,28 @@ describe("applyStage", () => {
 
   it("墨の絵と署名のファイルの読み込みに失敗すると、ink-failed を付け、庭を出す class は外さない", () => {
     const r = run();
-    r.inks[0]!();
+    present(r.inks[0])();
     expect([...r.root.classes].sort()).toStrictEqual(["ink-failed", "intro", "stage-on"]);
   });
 
   it("場面のバンドルの読み込みに失敗した後に、墨の絵と署名のファイルの失敗が届いても、ink-failed を付けない", () => {
     const r = run();
-    r.loads[0]!();
-    r.inks[0]!();
+    present(r.loads[0])();
+    present(r.inks[0])();
     expect([...r.root.classes]).toStrictEqual([]);
   });
 
   it("イントロが外れた後（飛ばした後など）に、墨の絵と署名のファイルの失敗が届いても、ink-failed を付けない", () => {
     const r = run();
     r.root.classList.remove("intro");
-    r.inks[0]!();
+    present(r.inks[0])();
     expect([...r.root.classes]).toStrictEqual(["stage-on"]);
   });
 
   it("6 秒の後に場面の準備ができていて墨の絵が届いていないと、ink-failed を付ける", () => {
     const r = run();
     r.root.classList.add("scene-ready");
-    r.timers[0]!.fn();
+    present(r.timers[0]).fn();
     expect([...r.root.classes].sort()).toStrictEqual([
       "ink-failed",
       "intro",
@@ -226,7 +227,7 @@ describe("applyStage", () => {
   it("6 秒の後に場面の準備と墨の絵がそろっていれば、庭を出したままにする", () => {
     const r = run();
     r.root.classList.add("scene-ready", "ink-ready");
-    r.timers[0]!.fn();
+    present(r.timers[0]).fn();
     expect([...r.root.classes].sort()).toStrictEqual([
       "ink-ready",
       "intro",
@@ -239,7 +240,7 @@ describe("applyStage", () => {
     const r = run();
     r.root.classList.add("scene-ready");
     r.root.classList.remove("intro");
-    r.timers[0]!.fn();
+    present(r.timers[0]).fn();
     expect([...r.root.classes].sort()).toStrictEqual(["scene-ready", "stage-on"]);
   });
 
@@ -525,7 +526,7 @@ describe("stageScript の場面のバンドルの読み込みの失敗", () => {
       stageScript({ dev: false, bundle: "/_astro/scene.js", ink: "/_astro/ink.js" }),
       globals,
     );
-    timers[0]!.fn();
+    present(timers[0]).fn();
     expect({ ms: timers.map((t) => t.ms), classes: [...b.root.classes] }).toStrictEqual({
       ms: [6000],
       classes: [],

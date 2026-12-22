@@ -4,6 +4,7 @@ import { INK_STONES, PINE_BRANCHES, PINE_TRUNK, TREES_T0 } from "./ink-art-data.
 import { TIME_SCALE } from "./ink-svg.logic";
 import { INK_END, SIGN_LEAD } from "../../domain/intro-timing";
 import { GATE, GATE_Z, WALL, project } from "../../domain/layout";
+import { present } from "../../shared/lib/present.logic";
 
 describe("inkArt", () => {
   it("同じ種からは同じ線のデータができる", () => {
@@ -31,7 +32,11 @@ describe("inkArt", () => {
 
   it("木の線は、塀の上か門の柱の間にだけあり、塀の面に重ならない", () => {
     const wallTop = project([0, WALL.roofY, GATE_Z])[1];
-    const inner = project([GATE.posts[1]![0] - GATE.posts[1]![3] / 2, 0, GATE_Z])[0];
+    const inner = project([
+      present(GATE.posts[1])[0] - present(GATE.posts[1])[3] / 2,
+      0,
+      GATE_Z,
+    ])[0];
     const center = project([0, 0, GATE_Z])[0];
     const half = inner - center;
     const onWall = inkArt()

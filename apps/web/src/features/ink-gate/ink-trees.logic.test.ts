@@ -2,15 +2,16 @@ import { CatmullRomCurve3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { along, visible } from "./ink-trees.logic";
 import { GATE, GATE_Z, TRUNK, WALL, project } from "../../domain/layout";
+import { present } from "../../shared/lib/present.logic";
 
 const center = project([0, 0, GATE_Z])[0];
 const wallTop = project([0, WALL.roofY, GATE_Z])[1];
-const beam = GATE.beams[0]!;
+const beam = present(GATE.beams[0]);
 const beamBottom = project([0, beam[1] - beam[4] / 2, GATE_Z])[1];
 const ridge = project([0, GATE.roof.ridgeY, GATE_Z])[1];
 const roofLeft = project([-GATE.roof.halfW, GATE.roof.eaveY, GATE_Z + GATE.roof.depth])[0];
 const roofRight = project([GATE.roof.halfW, GATE.roof.eaveY, GATE_Z + GATE.roof.depth])[0];
-const post = GATE.posts[1]!;
+const post = present(GATE.posts[1]);
 const postInner = project([post[0] - post[3] / 2, 0, GATE_Z])[0];
 
 describe("visible", () => {

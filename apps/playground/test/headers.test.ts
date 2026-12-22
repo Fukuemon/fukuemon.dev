@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { present } from "../src/shared/lib/present.logic";
 
 type Rule = { pattern: RegExp; headers: Map<string, string> };
 
@@ -23,7 +24,7 @@ function parseHeaders(text: string): Rule[] {
     const rule = rules.at(-1);
     if (!rule) throw new Error(`パスの無いヘッダ: ${line}`);
     const [name, ...value] = line.trim().split(":");
-    rule.headers.set(name!.toLowerCase(), value.join(":").trim());
+    rule.headers.set(present(name).toLowerCase(), value.join(":").trim());
   }
   return rules;
 }

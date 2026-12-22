@@ -29,6 +29,7 @@ import type { NodeRecord } from "./node-record.logic";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { SAVE_LIMIT } from "./save-rules.logic";
 import { watchReloadMark } from "./reload-mark.adapter";
+import { present } from "../../shared/lib/present.logic";
 
 const project: NodeProject = {
   ...nodeDefaultProject,
@@ -671,7 +672,7 @@ describe("SQL のペインの入力欄の保存", () => {
     );
     await settle(session);
     let release: () => void = () => undefined;
-    vi.mocked(runtimes[0]!.runtime.dispose).mockReturnValueOnce(
+    vi.mocked(present(runtimes[0]).runtime.dispose).mockReturnValueOnce(
       new Promise<void>((resolve) => (release = resolve)),
     );
     const restarting = session.restart();

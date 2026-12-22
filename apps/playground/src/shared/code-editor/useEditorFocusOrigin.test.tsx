@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useEditorFocusOrigin } from "./useEditorFocusOrigin";
+import { htmlElement } from "../lib/present.logic";
 
 // React の act を、テストの外の環境で使えるようにする
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -43,7 +44,7 @@ describe("useEditorFocusOrigin", () => {
   });
 
   const byTestId = (id: string) =>
-    container.querySelector<HTMLElement>(`[data-testid="${id}"]`) as HTMLElement;
+    htmlElement(container.querySelector<HTMLElement>(`[data-testid="${id}"]`));
   const button = (name: string) =>
     [...container.querySelectorAll("button")].find(
       (element) => element.textContent === name,

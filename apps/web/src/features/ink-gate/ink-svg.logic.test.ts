@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { brush } from "./brush.logic";
 import { inkSvg, pathData, renderStrokes } from "./ink-svg.logic";
+import { present } from "../../shared/lib/present.logic";
 
 /** `M` と `l` だけで書いた `d` を、0.1 の単位の絶対の座標の列に戻す */
 const absolute = (d: string): [number, number][] => {
@@ -10,7 +11,7 @@ const absolute = (d: string): [number, number][] => {
   const out: [number, number][] = [];
   for (let i = 0; i < nums.length; i += 2) {
     const [px, py] = out.at(-1) ?? [0, 0];
-    out.push([px + nums[i]!, py + nums[i + 1]!]);
+    out.push([px + present(nums[i]), py + present(nums[i + 1])]);
   }
   return out;
 };
