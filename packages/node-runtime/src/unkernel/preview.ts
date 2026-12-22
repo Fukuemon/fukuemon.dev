@@ -13,10 +13,23 @@ const isHeaders = (value: unknown): value is Headers =>
 const isLocalPath = (value: unknown): value is string =>
   typeof value === "string" && value.startsWith("/");
 
-/** HTML の応答の head の先頭に、コンソールを記録するスクリプトを入れる。 */
+/** UTF-8 で読み直しても文字が変わらない HTML か。charset が無いものも含める。apps/preview の sw.ts と同じ判定である。 */
+function isUtf8Html(contentType: string | null): boolean {
+  const type = contentType?.toLowerCase() ?? "";
+  const charset = /;\s*charset\s*=\s*"?([^";\s]*)/.exec(type)?.[1];
+  return type.startsWith("text/html") && (charset === undefined || /^utf-?8$/.test(charset));
+}
+
+/**
+ * HTML の `<head>` の直後、無ければ doctype の直後、どちらも無ければ先頭に、コンソールを記録するスクリプトを入れる。
+ * コメントの中の `<head>` と doctype は数えない。
+ */
 export function injectScript(html: string, script: string): string {
   const tag = `<script>${script}</script>`;
-  const head = /<head[^>]*>/i.exec(html);
+  const visible = html.replaceAll(/<!--[\s\S]*?(?:-->|$)/g, (comment) =>
+    " ".repeat(comment.length),
+  );
+  const head = /<head(\s[^>]*)?>/i.exec(visible) ?? /^\s*<!doctype[^>]*>/i.exec(visible);
   if (head === null) return `${tag}${html}`;
   const at = head.index + head[0].length;
   return `${html.slice(0, at)}${tag}${html.slice(at)}`;
@@ -36,11 +49,15 @@ async function respond(vm: Vm, port: number, data: object, script: string) {
   const headers = [...response.headers].filter(
     ([name]) => !["content-length", "content-encoding", "transfer-encoding"].includes(name),
   );
-  const isHtml = response.headers.get("content-type")?.includes("text/html") === true;
+  // constraint: 画面の遷移でない要求の HTML は、ページが断片として読むので、書き換えない
+  const inject =
+    "navigate" in data &&
+    data.navigate === true &&
+    isUtf8Html(response.headers.get("content-type"));
   const content =
     response.body === null
       ? null
-      : isHtml
+      : inject
         ? new TextEncoder().encode(injectScript(await response.text(), script)).buffer
         : await response.arrayBuffer();
   return { status: response.status, statusText: response.statusText, headers, body: content };

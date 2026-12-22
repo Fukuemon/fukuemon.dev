@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { bytes, createFakeVm } from "../test/fake-vm";
-import { createPreviewRelay } from "./preview";
+import { createPreviewRelay, injectScript } from "./preview";
 import type { Vm } from "./vm";
 import { acceptKey } from "./websocket";
 
@@ -76,7 +76,7 @@ describe("preview:request", () => {
         headers: { "content-type": "text/html", "content-length": "13", "x-a": "1" },
       }),
     );
-    const reply = await setup({ fetch }).ask(request);
+    const reply = await setup({ fetch }).ask({ ...request, navigate: true });
     expect(fetch).toHaveBeenCalledWith(
       "http://127.0.0.1:5173/",
       expect.objectContaining({ method: "GET", redirect: "manual" }),
@@ -91,6 +91,17 @@ describe("preview:request", () => {
     expect(decode((reply as { body: ArrayBuffer }).body)).toBe(
       "<head><script>record()</script></head>",
     );
+  });
+
+  it.each([
+    [{}, "text/html"],
+    [{ navigate: false }, "text/html"],
+    [{ navigate: true }, "text/html; charset=shift_jis"],
+  ])("画面の遷移の UTF-8 の HTML でなければ、書き換えない: %o %s", async (extra, type) => {
+    const html = "<head></head>";
+    const fetch = async () => new Response(html, { headers: { "content-type": type } });
+    const reply = await setup({ fetch }).ask({ ...request, ...extra });
+    expect(decode((reply as { body: ArrayBuffer }).body)).toBe(html);
   });
 
   it.each([
@@ -113,6 +124,20 @@ describe("preview:request", () => {
     const fetch = vi.fn<Vm["fetch"]>();
     expect(await setup({ fetch }).ask(data)).toStrictEqual({ error: `Error: ${name} の形が違う` });
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("スクリプトの差し込み", () => {
+  it.each([
+    ["<head><title></title>", "<head>|<title></title>"],
+    ['<head lang="ja">x', '<head lang="ja">|x'],
+    ["<p>", "|<p>"],
+    ["<header></header>", "|<header></header>"],
+    ["<!doctype html><p>", "<!doctype html>|<p>"],
+    ["<!-- <head> --><html><head></head>", "<!-- <head> --><html><head>|</head>"],
+    ["<!-- <!doctype html> --><p>", "|<!-- <!doctype html> --><p>"],
+  ])("スクリプトを入れる位置: %s", (html, expected) => {
+    expect(injectScript(html, "a")).toBe(expected.replace("|", "<script>a</script>"));
   });
 });
 
