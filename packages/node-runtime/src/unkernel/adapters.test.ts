@@ -284,17 +284,38 @@ describe("ファイルの操作", () => {
     ).rejects.toThrow("Permission denied");
   });
 
-  it("一覧の途中でディレクトリが消えたときは、PathNotFoundError にする", async () => {
+  /** find が失敗する一覧。removed が true のときは、find の後の test -d も失敗する。 */
+  const failingList = (stderr: string, removed = false) => {
+    let found = false;
     const fake = createFakeVm({
-      reply: (file) =>
-        file === "find"
-          ? { exitCode: 1, stderr: "find: /work/d: No such file or directory" }
-          : undefined,
+      reply: (file) => {
+        if (file === "find") {
+          found = true;
+          return { exitCode: 1, stdout: "f /work/d/a\n", stderr };
+        }
+        return found && removed ? { exitCode: 1, stderr: "No such file or directory" } : undefined;
+      },
     });
-    await expect(createFiles(fake.vm, () => undefined).list("d")).rejects.toBeInstanceOf(
-      PathNotFoundError,
-    );
+    return createFiles(fake.vm, () => undefined).list("d");
+  };
+  const gone = "find: /work/d/b: No such file or directory\n";
+
+  it("一覧の途中で子だけが消えたときは、残りの項目を返す", async () => {
+    expect(await failingList(gone)).toStrictEqual([{ name: "a", kind: "file" }]);
   });
+
+  it("一覧の途中でディレクトリが消えたときは、PathNotFoundError にする", async () => {
+    await expect(failingList(gone, true)).rejects.toBeInstanceOf(PathNotFoundError);
+  });
+
+  it.each([`${gone}find: /work/d/c: Permission denied\n`, ""])(
+    "一覧の失敗が、消えた項目だけでないときは、Error にする: %j",
+    async (stderr) => {
+      const error = await failingList(stderr).catch((reason: unknown) => reason);
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(PathNotFoundError);
+    },
+  );
 });
 
 describe("プロセスの口", () => {

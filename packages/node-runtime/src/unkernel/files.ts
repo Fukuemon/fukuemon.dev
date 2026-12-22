@@ -27,11 +27,19 @@ const FIND_ARGS = [
   ["-o", "-exec", "echo", "o", "{}", ";"],
 ].flat();
 
+const MISSING = /No such file or directory|nonexistent directory/i;
+
+/** 失敗の行が、すべて「パスが無い」であるか。標準エラーが空のときは含めない。 */
+const onlyMissing = (message: string) => {
+  const lines = message.split("\n").filter((line) => line.trim() !== "");
+  return lines.length > 0 && lines.every((line) => MISSING.test(line));
+};
+
 /** path を操作したコマンドの標準出力。パスが無い失敗は PathNotFoundError にする。 */
 const outputOf = (result: Awaited<ReturnType<Vm["exec"]>>, path: string) => {
   if (result.exitCode === 0) return result.stdout;
   const message = new TextDecoder().decode(result.stderr);
-  if (/No such file or directory|nonexistent directory/i.test(message)) {
+  if (MISSING.test(message)) {
     throw new PathNotFoundError(`ENOENT: ${path}`);
   }
   throw new Error(message);
@@ -43,6 +51,23 @@ const run = async (vm: Vm, script: string, path: string, input?: string) =>
     path,
   );
 
+const TEST_DIRECTORY = 'test -d "$1" || { echo "No such file or directory" >&2; exit 1; }';
+
+/**
+ * ディレクトリの直下の一覧。find は、名前を読んだ後に子が消えると失敗し、残りの子を出力する。
+ * ディレクトリが残っていれば、その出力を返す。PathNotFoundError にすると、残りの子まで無いものになる。
+ */
+async function listDirectory(vm: Vm, path: string): Promise<DirectoryItem[]> {
+  await run(vm, TEST_DIRECTORY, path);
+  const { exitCode, stdout, stderr } = await vm.exec("find", [path, ...FIND_ARGS]);
+  if (exitCode !== 0) {
+    const message = new TextDecoder().decode(stderr);
+    if (!onlyMissing(message)) throw new Error(`find が失敗した（${exitCode}）: ${message}`);
+    await run(vm, TEST_DIRECTORY, path);
+  }
+  return parseFind(new TextDecoder().decode(stdout), path);
+}
+
 /** 仮想マシンの /work を、コマンドで操作する。onWrite は、書き込みの後に呼ぶ。watch は別のファイルが持つ。 */
 export function createFiles(vm: Vm, onWrite: () => void): Omit<BackendFiles, "watch"> {
   const changed = async (args: readonly string[]) => {
@@ -51,12 +76,7 @@ export function createFiles(vm: Vm, onWrite: () => void): Omit<BackendFiles, "wa
     onWrite();
   };
   return {
-    list: async (directory) => {
-      const path = absolute(directory);
-      await run(vm, 'test -d "$1" || { echo "No such file or directory" >&2; exit 1; }', path);
-      const stdout = outputOf(await vm.exec("find", [path, ...FIND_ARGS]), path);
-      return parseFind(new TextDecoder().decode(stdout), path);
-    },
+    list: (directory) => listDirectory(vm, absolute(directory)),
     readFile: (path) => run(vm, 'cat -- "$1"', absolute(path)),
     writeFile: async (path, contents) => {
       await run(vm, 'cat > "$1"', absolute(path), contents);

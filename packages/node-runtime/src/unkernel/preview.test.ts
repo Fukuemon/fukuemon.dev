@@ -198,6 +198,28 @@ describe("preview:ws-open", () => {
       reason: "",
     });
   });
+
+  it.each([
+    [
+      "vm.connect が失敗した",
+      {
+        connect: async () => {
+          throw new Error("refused");
+        },
+      },
+      {},
+    ],
+    ["path に改行がある", {}, { path: "/\r\n" }],
+  ])("%s 接続は、窓の接続の集合に残さない", async (_, vm, extra) => {
+    const add = vi.spyOn(Set.prototype, "add");
+    await setup(vm).respondTo({ type: "preview:ws-open", ...extra });
+    const at = add.mock.calls.findIndex(
+      ([value]) => typeof value === "object" && value !== null && "loads" in value,
+    );
+    const connections = add.mock.contexts[at] as Set<unknown> | undefined;
+    add.mockRestore();
+    expect(connections?.size).toBe(0);
+  });
 });
 
 describe("WebSocket の接続を閉じる", () => {

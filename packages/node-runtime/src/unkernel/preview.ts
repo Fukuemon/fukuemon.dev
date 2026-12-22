@@ -93,10 +93,14 @@ const closePreviousPage = (frame: Frame) => {
   frame.loads += 1;
 };
 
-async function bridgeSocket(vm: Vm, frame: Frame, data: object, channel: MessagePort) {
+async function openConnection(
+  vm: Vm,
+  frame: Frame,
+  connection: Connection,
+  data: object,
+  channel: MessagePort,
+) {
   const { port } = frame;
-  const connection: Connection = { loads: frame.loads, closed: false };
-  frame.connections.add(connection);
   const path = "path" in data && isLocalPath(data.path) ? data.path : "/";
   const protocols =
     "protocols" in data && Array.isArray(data.protocols)
@@ -135,6 +139,18 @@ async function bridgeSocket(vm: Vm, frame: Frame, data: object, channel: Message
     }
   });
   channel.start();
+}
+
+/** 接続を窓に登録してつなぐ。つなげないときは、登録を外す。 */
+async function bridgeSocket(vm: Vm, frame: Frame, data: object, channel: MessagePort) {
+  const connection: Connection = { loads: frame.loads, closed: false };
+  frame.connections.add(connection);
+  try {
+    await openConnection(vm, frame, connection, data, channel);
+  } catch (error) {
+    frame.connections.delete(connection);
+    throw error;
+  }
 }
 
 /** 窓を登録し、接続を閉じて登録を解除する関数を返す。 */
