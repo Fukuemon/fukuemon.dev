@@ -4,6 +4,7 @@
 
 - `play.fukuemon.dev` は、`/code/*` に COOP、COEP、CORP を返し、そのページが作る Web Worker のスクリプトに COEP を返す。
 - `fukuemon.dev` は、コードの実行環境を埋め込む記事の URL にだけ COOP と COEP を返し、`apps/web` のビルドがその URL を `_headers` に書く。
+- unkernel のプレビューの origin（`preview.fukuemon.dev`）は、全ての応答に COEP（`require-corp`）と CORP（`cross-origin`）を返す。
 - 記事の iframe は訪問者がボタンを押してから作り、`allow="cross-origin-isolated"` を付ける。
 
 ## 理由（Why）
@@ -28,6 +29,7 @@
 ## 関連
 
 - [レスポンスヘッダ](../../context/operations/headers.md)
+- [packages/node-runtime の preview-on-sibling-origin](../../packages/node-runtime/adr/preview-on-sibling-origin.md)
 - [プレイグラウンドのコードの実行環境](../design/features/playground-code/DesignDoc.md)
 - [apps/playground/public/\_headers](../../apps/playground/public/_headers)
 - [apps/web/src/features/playground-catalog/isolation-headers.adapter.ts](../../apps/web/src/features/playground-catalog/isolation-headers.adapter.ts)

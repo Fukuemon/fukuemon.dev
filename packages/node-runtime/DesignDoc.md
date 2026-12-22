@@ -227,15 +227,17 @@ sequenceDiagram
 
   T->>R: ① 中継のページを iframe で開く
   R->>W: ② Service Worker を登録する
-  R->>F: ③ プレビューの URL を iframe の src にする
-  F->>W: ④ ページと資源を要求する
-  W->>R: ⑤ 要求を MessageChannel で渡す
-  R->>T: ⑥ postMessage で要求を渡す
-  T->>G: ⑦ vm.fetch で要求する
+  T->>R: ③ preview:open でプレビューの URL を渡す
+  R->>F: ④ Service Worker が有効になってから URL を iframe の src にする
+  F->>W: ⑤ ページと資源を要求する
+  W->>R: ⑥ 要求を MessagePort と一緒に渡す
+  R->>T: ⑦ postMessage で要求を渡す
+  T->>G: ⑧ vm.fetch で要求する
   G-->>T: 応答
   T-->>R: 応答
   R-->>W: 応答
   W-->>F: COEP と CORP を足し、WebSocket の差し替えスクリプトを入れた応答
+  R->>T: ⑨ 内側の iframe の load で preview:loaded を送る
   opt HMR の WebSocket
     F->>R: 差し替えた WebSocket が postMessage で送る
     R->>T: postMessage で渡す
@@ -247,7 +249,8 @@ sequenceDiagram
 
 - Service Worker は、ゲストの応答に `Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を足す。ツールのページが cross-origin isolated なので、iframe の文書にも COEP が要る。
 - Service Worker が動く前の中継のページの文書にも、Worker が同じ 2 つのヘッダを返す。
-- Service Worker は、HTML の応答に、WebSocket を `postMessage` に差し替えるスクリプトを足す。
+- Service Worker は、HTML の応答に、WebSocket を `postMessage` に差し替えるスクリプトを足す。コンソールの記録のスクリプトは足さず、ツールのページの側（`src/unkernel/`）が HTML に入れる。
+- Worker、Service Worker、中継のページは、`apps/preview` にある。
 - ツールのページへ渡す `OpenPort` の `url` は、`https://<プレビューの origin>/__uk/<port>/` にする。ポートはクエリでなくパスに入れ、ツールのページの origin はクエリで渡さない。
   - 中継のページは、Service Worker のスコープの外にある `/__relay/<port>` に置く。Service Worker は `/__uk/` をスコープにし、中継のページの中のプレビューの iframe は `/__uk/<port>/<path>` を開く。
   - `apps/playground` の `toAssignedUrl` は、`port.url` のパスの接頭辞 `/__uk/<port>/` を残し、欄のパスを接頭辞の後ろにつないだ URL を返す。`initialPath` は、接頭辞を除いたパスとクエリを欄に出す。
@@ -255,18 +258,59 @@ sequenceDiagram
 - `PortFrame` と中継のページは、次の順でやり取りする。
   1. `PortFrame` の iframe が `relayUrl` を開く。
   2. iframe の `load` で、`PortFrame` は `attachPreview` で窓を登録してから、`{ type: "preview:open", url }` を中継のページの origin を宛先にして送る。`url` は `toAssignedUrl` が返した URL である。
-  3. 中継のページは、`url` を内側のプレビューの iframe の `src` に設定する。
+  3. 中継のページは、ページの `load` までに `preview:open` の受信を登録し、Service Worker が有効になるまで `url` を保持してから、内側のプレビューの iframe の `src` に設定する。
+     - 中継のページは Service Worker のスコープの外にあり、`navigator.serviceWorker.ready` は解決しないので、登録の結果の `statechange` で `activated` を待つ。
+     - `url` は、中継のページと同じ origin で、パスが `/__uk/<そのページのポート>/` で始まるものだけを受ける。
   4. 内側の iframe の読み込みが完了したら、中継のページは `{ type: "preview:loaded" }` をツールのページの origin を宛先にして送る。
   5. `PortFrame` は、開いた中継のページの `contentWindow` と origin の両方が一致する `preview:loaded` を受けたときに、`PREVIEW_TIMEOUT_MS` の判定で読み込みの完了とする。
 - 「別のタブで開く」ボタンは、`relayUrl` があるポートでは出さない。直接開いたタブには、中継のページが無いためである。
 - ポートは origin では見分けられないので、中継のページごとの `contentWindow` で見分ける。
 - 中継のページは、ツールのページの origin をクエリから受けない。固定の一覧（本番 `https://play.fukuemon.dev`、開発 `https://dev-play.fukuemon.dev`）に含まれる origin から最初のメッセージを受けたときに、その origin を確認済みとして使う。
-- Worker は、中継のページに `Content-Security-Policy: frame-ancestors` を返し、同じ一覧のページだけに埋め込ませる。
+- Worker は、中継のページに `Content-Security-Policy: frame-ancestors` を返し、ツールのページと、それを埋め込む記事の origin だけを祖先にできるようにする。
+  - 本番は `https://play.fukuemon.dev https://fukuemon.dev`、開発は `https://dev-play.fukuemon.dev https://dev.fukuemon.dev` である。`frame-ancestors` は全ての祖先を照合するので、記事の origin が無いと記事の埋め込みで表示されない。
+  - 記事の origin からのメッセージは受けない。
+- スコープの外の URL（絶対パスのリンクの遷移、`history.pushState` の後の再読み込み）は Worker に届く。Worker は、`Referer` が同じ origin の `/__uk/<port>/` なら、`/__uk/<port>/<path>` へ 307 で戻す。
 - 中継のページが受けるメッセージは、確認済みのツールのページの `window.parent` からのものと、中継のページの中のプレビューの iframe の `contentWindow` からのものだけにする。ツールのページが受けるメッセージは、開いた中継のページの `contentWindow` からのものだけにする。
 - プレビューの origin に置くのは、Service Worker と中継のページだけで、シークレットは置かない。
 - `isPreviewUrl` が https と別の origin を確認する条件は、変えない。
-- 確認済みの範囲は、1 つのポート、`http://127.0.0.1` の別 origin、HTTP、HMR の WebSocket、DOM の通知である。複数のポートの振り分け、https、サブリソースの絶対パス（`/@vite/client` など）と、プレビューの中のページの遷移は未確認である。
-  - 絶対パスのサブリソースは、パスの接頭辞でなく、要求したクライアントの `clientId` からポートを決める想定で、未確認である。
+- 自己署名の証明書の https の別 origin と Chrome の試作では、COEP、複数のポート、絶対パスのサブリソース（`clientId` からポートを決める）、HMR の WebSocket、コンソールの 2 段の転送が動く。`apps/preview` の実装は、単体テストだけで確認していて、実際のブラウザでは未確認である。
+
+##### ポートと中継のページの選び方
+
+Service Worker は、同じ origin の全てのタブで 1 つである。要求ごとに、ポートと中継のページを次のとおり選ぶ。
+
+- ポートは、URL の `/__uk/<port>/`、要求したクライアントの URL、`Referer` の順に決める。
+- 中継のページは、自分の URL に `?r=<乱数>` を付ける。中継のページには `Referrer-Policy: same-origin` を返し、内側の iframe の最初の遷移の `Referer` にこの値が載るようにする。
+- 同じポートの中継のページが複数あるときは、各ページに識別子と内側の iframe の URL を尋ね、`Referer` の `?r=`、内側の iframe の URL の順に一致するものを選ぶ。一度決めたクライアントは `clientId` で覚える。
+- どれにも一致しないときは、最後の中継のページを選ぶ。
+
+次の場合は、別のタブに要求が渡ることがある。
+
+- 2 つのタブが同じ URL を表示している状態で、プレビューの中のページが遷移する（後勝ちになる）。
+- ブラウザが Service Worker を停止した後に、`history.pushState` で URL を変えたページが要求する。
+- プレビューの中の入れ子の iframe が要求する。
+
+##### 中継のメッセージ
+
+中継のページとツールのページの間のメッセージは、`apps/preview/src/protocol.ts` の型に合わせる。ツールのページは、送り元の中継のページの `contentWindow` でポートを見分ける。
+
+| 向き          | メッセージ                                                 | 添える MessagePort で流すもの                                       |
+| ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| ツール → 中継 | `{ type: "preview:open", url }`                            | なし                                                                |
+| 中継 → ツール | `{ type: "preview:loaded" }`                               | なし                                                                |
+| 中継 → ツール | `{ type: "preview:request", method, path, headers, body }` | ツールが返す `{ status, statusText, headers, body }` か `{ error }` |
+| 中継 → ツール | `{ type: "preview:ws-open", path, protocols }`             | 下の WebSocket のメッセージ                                         |
+| 中継 → ツール | `{ type: "fukuemon:console", ... }`                        | なし                                                                |
+
+- `path` は、`/__uk/<port>` を除いた、`/` で始まるゲストのパスとクエリである（例: `/src/main.tsx?t=123`）。
+- `headers` は `[string, string][]`、`body` は `ArrayBuffer` か `null` である。`body` は Transferable として渡す。
+- 本文はまとめて 1 回で送り、ストリーミングしない。Server-Sent Events のように終わらない応答は扱えない。
+- 中継のページが無いか、30 秒で応答が無いときは、Service Worker が 504 を返す。`{ error }` と形の違う返事には 502 を返す。
+- WebSocket の MessagePort で流すメッセージは、次のとおり。
+  - ツールが送る: `{ type: "open", protocol }`、`{ type: "message", data }`、`{ type: "close", code, reason }`
+  - プレビューが送る: `{ type: "send", data }`、`{ type: "close", code, reason }`
+- `data` は文字列か `ArrayBuffer` である。ツールの `close` に `code` が無いときは、異常終了（1006）にする。
+- 差し替える WebSocket は、プレビューの origin と同じホストへの接続だけである。
 
 #### Vite の起動と `vite build`
 
@@ -321,7 +365,7 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - プロセスの終わりが、最後の出力より先に届くかは確認していない。
 - R2 と Worker が、強い `ETag`、`Last-Modified`、`Range`、CORS を実際のヘッダで満たすかは未確認。[イメージの配信](#イメージの配信)
 - 実際の `pg` での終了時と同時接続、数 MB の行が `startScript` の標準入出力を通るかは未確認。[DB の橋渡し](#db-の橋渡し)
-- https の別 origin で、COEP、Service Worker の登録、WebSocket の中継が動くかは未確認。[プレビューの origin](#プレビューの-origin)
+- プレビューの中継が、実際の証明書の別 origin、記事の埋め込み、Safari、Firefox で動くかは未確認。[プレビューの origin](#プレビューの-origin)
 - 負荷の後に `DiskInUseError` が残る理由は未確認。[OPFS ディスクの識別と破棄](#opfs-ディスクの識別と破棄)
 - `/work` を tmpfs にして `node_modules` の overlay を載せる構成で、Vite の事前バンドルが再利用され、HMR が動くかは未確認。[unkernel の実装](#unkernel-の実装)
 - `vite build` の可否と、Vite の応答までの約 7.4 秒の内訳は未確認。[Vite の起動と `vite build`](#vite-の起動と-vite-build)
@@ -330,11 +374,10 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - 20 Mbps で Vite の応答が 11〜12 秒に延びる理由は未確認。
 - 30 秒の起動の上限（`BootError` の `timeout`）に、ディスクの取得を含めるかは未決定。
 - Service Worker が作る応答の `Set-Cookie` は、Fetch の仕様で禁止されたレスポンスヘッダなので、ブラウザに適用されず、`document.cookie` だけが使える。
+  - `vm.fetch` が返す `Response` の `getSetCookie()` は、`Set-Cookie` を返さない。ツールのページは、ゲストの `Set-Cookie` をプレビューに渡せない。
   - Cookie を含む認可コードフローを、プレビューでどう扱うかは未決定である。
 - 中継のページを使うポートで、別のタブでプレビューを開く経路を用意するかは未決定である。[画面仕様書](../../docs/screens/playground/playground-code.md) は「別のタブで開く」ボタンを持つので、unkernel をデフォルトにするときに、仕様書を直すか経路を足すかを決める。
 
 未実装
 
-- `src/unkernel/`、イメージを作るスクリプト、R2 の配信、プレビューの origin。[unkernel の実装](#unkernel-の実装)
-- [playground-code の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) の origin の一覧に、プレビューの origin と、`shell.fukuemon.dev` が返す Node のイメージとカーネルを足す。`registry.npmjs.org` を直接取りに行くという記述は、registry の応答を Edge でキャッシュする設計に合わせる。
-- [cross-origin-isolation-scope](../../docs/adr/cross-origin-isolation-scope.md) の対象に、プレビューの origin を足す。
+- `src/unkernel/`（中継のメッセージのツールのページの側を含む）。[unkernel の実装](#unkernel-の実装)

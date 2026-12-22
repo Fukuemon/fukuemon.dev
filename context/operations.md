@@ -9,6 +9,7 @@ governs:
   - apps/playground/wrangler.jsonc
   - apps/docs-site/wrangler.jsonc
   - apps/shell/wrangler.jsonc
+  - apps/preview/wrangler.jsonc
 verified_commit: c8a4dc49
 ---
 
@@ -78,7 +79,7 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 - `fukuemon.dev`、`play.fukuemon.dev`、`docs.fukuemon.dev` が HTTP 200 を返す。
 - 3 つのサイトの主なページが表示される。
-- 直近の deploy workflow（`deploy.yml`、`deploy-playground.yml`、`deploy-docs.yml`、`deploy-shell.yml`）が成功している。
+- 直近の deploy workflow（`deploy.yml`、`deploy-playground.yml`、`deploy-docs.yml`、`deploy-shell.yml`、`deploy-preview.yml`）が成功している。
 
 ## Rollback
 
@@ -87,7 +88,7 @@ deploy workflow と Terraform apply の条件、シークレット、`scripts/ch
 
 Worker の deploy は、次の 2 段で戻す。
 
-1. 緊急時は、対象のアプリのディレクトリ（`apps/web`、`apps/playground`、`apps/docs-site`、`apps/shell`）で手元から `wrangler rollback` を実行する。
+1. 緊急時は、対象のアプリのディレクトリ（`apps/web`、`apps/playground`、`apps/docs-site`、`apps/shell`、`apps/preview`）で手元から `wrangler rollback` を実行する。
    - `dev` 環境を戻すときは `--env dev` を付ける（`wrangler deployments list --env dev` と `wrangler rollback --env dev`）。
    - 認証は長期トークンを置かず、都度 `wrangler login` でログインし、作業直後に `wrangler logout` する（`operations/deploy.md#secrets`）。
    - 実行前に `wrangler deployments list` で戻し先のバージョンを確認し、実行後に HTTP 200 と主な表示を確認する。
