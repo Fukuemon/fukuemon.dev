@@ -20,7 +20,7 @@ const watch = (relative) => {
   const directory = path.join(root, relative);
   try {
     // constraint: 消してすぐ作り直したディレクトリは、同じ名前で inode が変わる。古い監視は新しいディレクトリを見ない
-    const { ino } = fs.statSync(directory);
+    const { ino } = fs.lstatSync(directory);
     const known = watched.get(relative);
     if (known?.ino === ino) return;
     known?.watcher.close();

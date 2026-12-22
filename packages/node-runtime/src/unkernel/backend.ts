@@ -75,6 +75,7 @@ export function createBackend(
 ): RuntimeBackend {
   const { materialId } = options;
   const previewOrigin = trimSlash(options.previewOrigin);
+  let booted = false;
   // constraint: 同じページでは、失敗した起動のディスクも開き直さない
   let opened: readonly DiskId[] = [];
   let previousStop: StopTiming | undefined;
@@ -100,7 +101,7 @@ export function createBackend(
             materialId,
             `${manifest.osId}.${manifest.nmId}`,
             await dependencies.diskStore.read(materialId),
-            opened.length > 0,
+            booted || opened.length > 0,
             opened,
           );
         signal?.throwIfAborted();
@@ -110,6 +111,7 @@ export function createBackend(
           if (plan) opened = [...opened, plan.disk];
           return dependencies.launch({ manifest, disk: plan?.disk });
         }, previousStop);
+        booted = true;
         signal?.throwIfAborted();
         const instance = await createInstance(vm, {
           files,

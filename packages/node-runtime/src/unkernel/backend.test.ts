@@ -140,6 +140,16 @@ describe("ディスクと知らせ", () => {
     expect(context.launched[1]?.disk?.name).toBe("node-m~5");
   });
 
+  it("ディスクを付けない起動の後の再起動も、世代を進める", async () => {
+    const context = setup({ record: { name: "node-m~3", version: "os1.nm1", stale: [] } });
+    context.held.add("fukuemon-node-disk:m");
+    const instance = await context.boot();
+    await instance.teardown();
+    context.held.clear();
+    await context.boot();
+    expect(context.launched[1]?.disk?.name).toBe("node-m~4");
+  });
+
   it("起動に失敗したときは、ロックを放し、記録を書き換えない", async () => {
     const context = setup({ reply: { reply: () => ({ exitCode: 1, stderr: "mount" }) } });
     await expect(context.boot()).rejects.toThrow("mount");
