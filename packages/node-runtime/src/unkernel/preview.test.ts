@@ -33,7 +33,7 @@ function setup(vm: Partial<Vm> = {}) {
     target.dispatchEvent(event);
   };
   /** 返事を受ける口を付けて送り、最初の返事を返す。 */
-  const ask = (data: object) => {
+  const respondTo = (data: object) => {
     const { port1, port2 } = new MessageChannel();
     const reply = new Promise<unknown>((resolve) => {
       port1.addEventListener("message", ({ data: message }) => resolve(message), { once: true });
@@ -42,7 +42,7 @@ function setup(vm: Partial<Vm> = {}) {
     send(data, { port: port2 });
     return reply;
   };
-  return { relay, send, ask, detach, received };
+  return { relay, send, respondTo, detach, received };
 }
 
 const request = { type: "preview:request", path: "/", method: "GET", headers: [] };
@@ -76,7 +76,7 @@ describe("preview:request", () => {
         headers: { "content-type": "text/html", "content-length": "13", "x-a": "1" },
       }),
     );
-    const reply = await setup({ fetch }).ask({ ...request, navigate: true });
+    const reply = await setup({ fetch }).respondTo({ ...request, navigate: true });
     expect(fetch).toHaveBeenCalledWith(
       "http://127.0.0.1:5173/",
       expect.objectContaining({ method: "GET", redirect: "manual" }),
@@ -100,7 +100,7 @@ describe("preview:request", () => {
   ])("画面の遷移の UTF-8 の HTML でなければ、書き換えない: %o %s", async (extra, type) => {
     const html = "<head></head>";
     const fetch = async () => new Response(html, { headers: { "content-type": type } });
-    const reply = await setup({ fetch }).ask({ ...request, ...extra });
+    const reply = await setup({ fetch }).respondTo({ ...request, ...extra });
     expect(decode((reply as { body: ArrayBuffer }).body)).toBe(html);
   });
 
@@ -108,7 +108,7 @@ describe("preview:request", () => {
     [new Response(bytes("js")), "js"],
     [new Response(null, { status: 204 }), null],
   ])("HTML でない応答は、そのまま返す", async (response, expected) => {
-    const reply = (await setup({ fetch: async () => response }).ask({
+    const reply = (await setup({ fetch: async () => response }).respondTo({
       ...request,
       body: bytes("q").buffer,
       method: "POST",
@@ -122,7 +122,9 @@ describe("preview:request", () => {
     [{ ...request, headers: [["a"]] }, "headers"],
   ])("形の違う要求は、要求を出さずに error を返す: %o", async (data, name) => {
     const fetch = vi.fn<Vm["fetch"]>();
-    expect(await setup({ fetch }).ask(data)).toStrictEqual({ error: `Error: ${name} の形が違う` });
+    expect(await setup({ fetch }).respondTo(data)).toStrictEqual({
+      error: `Error: ${name} の形が違う`,
+    });
     expect(fetch).not.toHaveBeenCalled();
   });
 });
@@ -190,7 +192,7 @@ describe("preview:ws-open", () => {
         throw new Error("refused");
       },
     });
-    expect(await context.ask({ type: "preview:ws-open" })).toStrictEqual({
+    expect(await context.respondTo({ type: "preview:ws-open" })).toStrictEqual({
       type: "close",
       code: 1006,
       reason: "",
@@ -214,7 +216,7 @@ describe("WebSocket の接続を閉じる", () => {
     const context = setup({ connect });
     const openSocket = async () => {
       const count = closes.length;
-      const reply = context.ask({ type: "preview:ws-open" });
+      const reply = context.respondTo({ type: "preview:ws-open" });
       await vi.waitFor(() => expect(closes).toHaveLength(count + 1));
       return reply;
     };
@@ -263,7 +265,7 @@ describe("WebSocket の接続を閉じる", () => {
             });
         }),
     });
-    void context.ask({ type: "preview:ws-open" });
+    void context.respondTo({ type: "preview:ws-open" });
     await vi.waitFor(() => expect(connected).toBeDefined());
     context.detach();
     connected();

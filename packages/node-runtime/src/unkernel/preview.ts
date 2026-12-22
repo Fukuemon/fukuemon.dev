@@ -1,4 +1,4 @@
-/** 中継のページからの要求を、仮想マシンの中のサーバーへ渡す。メッセージの形は apps/preview の protocol.ts と同じである。 */
+/** 中継のページからの要求を、仮想マシンの中のサーバーへ渡す。メッセージの形は apps/preview の protocol.ts に、要求の省略できる navigate を足したものである。 */
 import type { Vm } from "./vm";
 import { openWebSocket } from "./websocket";
 
