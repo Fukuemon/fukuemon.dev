@@ -131,6 +131,7 @@ unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮�
   - ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](../../apps/playground/adr/save-visitor-files.md)
 - `nm-pb.erofs` は、`/work/node_modules` に `redirect_dir=on` の overlay で載せる。upper と work は永続ディスクの `/data/nm-upper` と `/data/nm-work` に置く。ディスクを付けずに起動したときは、tmpfs の `/run/nm-upper` と `/run/nm-work` に置く。
 - 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で流す。マウントだけを `root` で実行し、最後に `/work` と `/work/node_modules` の持ち主を標準の `user`（uid 1000）にする。
+- `nm-pb.erofs` は、中のファイルの持ち主を uid 1000 にして作る。overlay の下の層のディレクトリとファイルは、この持ち主のまま見えるので、root の持ち物にすると `npm install` が書き換えられない。
 - 訪問者のプロセス、ファイルの操作、実行環境が足すファイルの書き込みは、`user` を指定せず、標準の `user` で実行する。
 - `npm install` は `--ignore-scripts` を付けて流し、registry の応答は Edge でキャッシュする。
 - イメージに含めた `package-lock.json` と作業ディレクトリのものが同じときは、自動の `npm install` を省ける。省く条件は `apps/playground` が決める。
