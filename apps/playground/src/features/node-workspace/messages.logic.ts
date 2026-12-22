@@ -21,6 +21,9 @@ export const MOVE_DIALOG_TEST_IDS = {
   moveDialog: "playground-code-file-move-dialog",
   moveConfirm: "playground-code-file-move-dialog-submit",
   moveCancel: "playground-code-file-move-dialog-cancel",
+  moveTitle: "playground-code-file-move-dialog-title",
+  moveTree: "playground-code-file-move-dialog-tree",
+  moveError: "playground-code-file-move-dialog-error",
 };
 
 /** 起動の進みの題。プレビューの代わりに出す。 */

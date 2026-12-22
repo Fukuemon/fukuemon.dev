@@ -1,0 +1,9 @@
+{
+  "extends": "@fukuemon/config/tsconfig/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.ts", "screens/**/*.ts"]
+}

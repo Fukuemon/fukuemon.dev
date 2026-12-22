@@ -64,12 +64,11 @@ flowchart TD
     subgraph bundle ["場面のバンドル（ブラウザ）"]
         scene["features/garden-scene/<br/>three の庭、和紙の文、庭の中のボタン"]
     end
-    profile["features/profile/<br/>プロフィールの HTML"]
+    profile["features/profile/<br/>プロフィールの HTML と値"]
     settings["features/site-settings/<br/>表示の設定の面と歯車のボタン"]
-    data["data/<br/>プロフィールの値"]
     domain["domain/<br/>配置、イントロの時刻、季節と時間帯の判定"]
     sharedlib["shared/lib/<br/>乱数"]
-    shared["shared/<br/>署名、表示の設定の値の読み書き"]
+    shared["shared/<br/>署名、表示の設定の値の読み書き、帯のスタイル"]
     index --> ink
     index -->|"墨の絵と場面のバンドルの URL（?worker&url）"| stage
     index --> scene
@@ -83,7 +82,6 @@ flowchart TD
     scene --> shared
     stage --> domain
     stage --> shared
-    profile --> data
     settings --> shared
     domain --> sharedlib
     scene -. "和紙の位置に置く（DOM）" .-> profile

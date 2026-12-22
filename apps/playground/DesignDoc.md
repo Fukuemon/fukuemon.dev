@@ -128,6 +128,7 @@ flowchart TB
   app --> data
   app --> domain
   app --> shared
+  app --> database
   app --> ui
   node --> data
   node --> domain
@@ -145,6 +146,7 @@ flowchart TB
   shared --> database
   shared --> ui
   node --> ui
+  node --> pp
   sql --> ui
   bridge --> runtime
   bridge --> database
@@ -152,7 +154,7 @@ flowchart TB
   domain --> pp
 ```
 
-- `shared/sql-console/` が `@fukuemon/sql-runtime` から import するものと、`data/persistence/` が `data/project/` から import するものは、型だけである。一方、機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
+- `shared/sql-console/` が `@fukuemon/sql-runtime` から import するものと、`data/persistence/` が `data/project/` から import するものは、型だけである。一方、`app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
 - 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `data/persistence/` を import せず、入力欄の値を props で受け取る。
 - `apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
 
@@ -319,4 +321,4 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 ## Open Questions
 
-- 未実装: 機能の全ファイルに役割の名前の形を求める設定（`requireRoles`）の切り替え（[層と置き場](../../context/codebase/fvsa.md#role-files)）
+なし

@@ -24,11 +24,23 @@ viewports: [desktop, mobile]
 
 === "確認中"
 
-    未撮影
+    === "desktop"
+
+        ![確認中（desktop）](../_snapshots/playground-code-reset-dialog/confirming.desktop.png)
+
+    === "mobile"
+
+        ![確認中（mobile）](../_snapshots/playground-code-reset-dialog/confirming.mobile.png)
 
 === "戻し中"
 
-    未撮影
+    === "desktop"
+
+        ![戻し中（desktop）](../_snapshots/playground-code-reset-dialog/resetting.desktop.png)
+
+    === "mobile"
+
+        ![戻し中（mobile）](../_snapshots/playground-code-reset-dialog/resetting.mobile.png)
 
 <!-- screens:snapshots:end -->
 
@@ -39,8 +51,8 @@ viewports: [desktop, mobile]
 | 構成要素                   | 種別 | 要素 ID（data-testid）                |
 | -------------------------- | ---- | ------------------------------------- |
 | ダイアログ本体             | 表示 | `playground-code-reset-dialog`        |
-| ダイアログ見出し           | 表示 |                                       |
-| 確認の説明と注意           | 表示 |                                       |
+| ダイアログ見出し           | 表示 | `playground-code-reset-dialog-title`  |
+| 確認の説明と注意           | 表示 | `playground-code-reset-dialog-body`   |
 | 「やめる」ボタン           | 操作 | `playground-code-reset-dialog-cancel` |
 | 「初期の状態に戻す」ボタン | 操作 | `playground-code-reset-dialog-submit` |
 
