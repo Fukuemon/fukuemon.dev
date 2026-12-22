@@ -10,7 +10,7 @@ governs:
   - apps/docs-site/wrangler.jsonc
   - apps/shell/wrangler.jsonc
   - apps/preview/wrangler.jsonc
-verified_commit: c8a4dc49
+verified_commit: 969f9416
 ---
 
 # 基盤と運用
