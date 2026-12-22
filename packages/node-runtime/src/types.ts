@@ -13,7 +13,20 @@ export type BootOptions = {
   files: Readonly<Record<string, string>>;
   /** true のときに、訪問者のプロセスに DB の接続先の環境変数と、Unix ドメインソケットに接続している間はプロセスを終了させない preload を渡す。 */
   database?: boolean;
+  /** 起動の段階が変わるたびに呼ぶ。段階を持たない実行環境は呼ばない。 */
+  onStage?: ((stage: BootStage) => void) | undefined;
+  /** 訪問者に知らせることがあるときに呼ぶ。 */
+  onNotice?: ((notice: BootNotice) => void) | undefined;
 };
+
+/** disk はディスクの取得、kernel はカーネルの起動である。 */
+export type BootStage = "disk" | "kernel";
+
+/**
+ * packages-reset は版が変わって追加のパッケージが消えたこと。残りの 2 つは追加のパッケージが保存されないことで、
+ * not-persisted は別のタブがディスクを使っているとき、not-persisted-browser はブラウザがディスクを開かせないときである。
+ */
+export type BootNotice = "packages-reset" | "not-persisted" | "not-persisted-browser";
 
 /**
  * files.readAll で読まないパスと、中身を読まないファイルの大きさ。exclude は、パスの区切りの 1 つと一致する名前である。

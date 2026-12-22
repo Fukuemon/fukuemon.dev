@@ -454,6 +454,9 @@ importers:
       '@webcontainer/api':
         specifier: 1.6.4
         version: 1.6.4
+      unkernel:
+        specifier: 0.3.0-261211-8c60aa6
+        version: 0.3.0-261211-8c60aa6
     devDependencies:
       '@fukuemon/config':
         specifier: workspace:*
@@ -7437,6 +7440,11 @@ packages:
 
   unist-util-visit@5.1.0:
     resolution: {integrity: sha512-m+vIdyeCOpdr/QeQCu2EzxX/ohgS8KbnPDgFni4dQsfSCtpz8UqDyY5GjRru8PDKuYn7Fq19j1CQ+nJSsGKOzg==}
+
+  unkernel@0.3.0-261211-8c60aa6:
+    resolution: {integrity: sha512-jT9F0JIsmmdXmi2217tgIWDaE5HtquEUkrlj8mhFLBdKhTqlXebkZUqVgoavG6YUThvKMOQB9dnZreEOrpn+8g==}
+    engines: {node: '>=24.20'}
+    hasBin: true
 
   unplugin@2.3.11:
     resolution: {integrity: sha512-5uKD0nqiYVzlmCRs01Fhs2BdkEgBS3SAVP6ndrBsuK42iC2+JHyxM05Rm9G8+5mkmRtzMZGY8Ct5+mliZxU/Ww==}
@@ -15666,6 +15674,8 @@ snapshots:
       '@types/unist': 3.0.3
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.0.2
+
+  unkernel@0.3.0-261211-8c60aa6: {}
 
   unplugin@2.3.11:
     dependencies:

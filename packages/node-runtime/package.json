@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./unkernel": "./src/unkernel/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
@@ -12,7 +13,8 @@
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@webcontainer/api": "1.6.4"
+    "@webcontainer/api": "1.6.4",
+    "unkernel": "0.3.0-261211-8c60aa6"
   },
   "devDependencies": {
     "@fukuemon/config": "workspace:*",

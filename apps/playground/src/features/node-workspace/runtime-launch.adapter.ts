@@ -10,8 +10,35 @@ import { withTimeout } from "./with-timeout.adapter";
 const STOP_TIMEOUT_MS = 2_000;
 
 /** DB を使うプロジェクトのときだけ、訪問者のプロセスに DB の接続先を渡す。 */
-const bootOptions = (project: NodeProject, files: Readonly<Record<string, string>>): BootOptions =>
-  project.database === true ? { files, database: true } : { files };
+const bootOptions = (
+  project: NodeProject,
+  files: Readonly<Record<string, string>>,
+  events: Pick<BootOptions, "onStage" | "onNotice">,
+): BootOptions =>
+  project.database === true ? { files, database: true, ...events } : { files, ...events };
+
+/**
+ * 実行環境が起動の間に知らせる段階と知らせを、画面の状態にする。
+ * 起動し直した後の実行環境には、前の知らせを反映しない。isFailed が true を返す、失敗した後の起動の知らせも反映しない。
+ */
+const bootEvents = (
+  state: SessionState,
+  instance: Instance,
+  autoStart: boolean,
+  isFailed: () => boolean,
+): Pick<BootOptions, "onStage" | "onNotice"> => {
+  const isCurrent = () => state.current === instance && !isFailed();
+  return {
+    onStage: (stage) => {
+      if (!isCurrent()) return;
+      instance.staged = true;
+      state.startup.set({ kind: "installing", autoStart, stage });
+    },
+    onNotice: (notice) => {
+      if (isCurrent()) state.bootNotice.set(notice);
+    },
+  };
+};
 
 /** DB の中継が待ち受けるのを待ち、前に起動した起動のコマンドを止め、ポートが空くのを待ってから、起動のコマンドを起動する。 */
 const startCommands = async (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
@@ -32,7 +59,9 @@ const startCommands = async (state: SessionState, instance: Instance, runtime: N
 /** 起動のコマンドの実行を列に足す。前の実行の失敗は、次の実行を止めない。 */
 export const queueCommands = (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
   const { startup, commandFailed } = state;
-  if (state.current === instance) startup.set({ kind: "started" });
+  if (state.current === instance) {
+    startup.set(instance.staged ? { kind: "started", staged: true } : { kind: "started" });
+  }
   const run = instance.commandQueue.then(() => {
     commandFailed.set(false);
     return startCommands(state, instance, runtime);
@@ -77,6 +106,7 @@ export const launch = (
     commandQueue: Promise.resolve(),
     touched,
     disposed: false,
+    staged: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
     cancelPendingWrites: () => undefined,
@@ -84,10 +114,17 @@ export const launch = (
   state.current = instance;
   startup.set({ kind: "installing", autoStart });
   bootFailed.set(false);
+  state.bootNotice.set(undefined);
   return (async (): Promise<RuntimeResult> => {
+    let failed = false;
     try {
-      const runtime = await state.boot(bootOptions(state.project, files));
+      const events = state.reportsBoot ? bootEvents(state, instance, autoStart, () => failed) : {};
+      const runtime = await state.boot(bootOptions(state.project, files, events));
       instance.runtime = runtime;
+      // constraint: 起動の後は npm install の案内に戻す
+      if (instance.staged && state.current === instance) {
+        startup.set({ kind: "installing", autoStart });
+      }
       state.bridge.register("node", runtime);
       const watcher = attachSaveWatch(state, instance, runtime);
       // constraint: 起動し直す間に替えた SQL は、前の実行環境の保存を止めていて保存できていない。起動した後に保存する
@@ -117,6 +154,7 @@ export const launch = (
         log: instance.log.terminal,
       };
     } catch (error) {
+      failed = true;
       installed(undefined);
       if (state.current === instance) bootFailed.set(true);
       console.error("実行環境を起動できない", error);

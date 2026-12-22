@@ -11,6 +11,7 @@ import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
 import { SaveHelpLines } from "../../shared/page-header/SaveHelpLines";
 import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
+import { type Licenses, LicenseLinks } from "./LicenseLinks.view";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "./messages.logic";
 import type { NodeSession } from "./session.adapter";
 import { ToolbarNotices } from "./ToolbarNotices.view";
@@ -21,18 +22,21 @@ import { useToolbar } from "./useToolbar";
  * 狭い配置では 1 段に収め、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」を「…」のメニューに入れる。
  * 広い配置では、「実行環境を起動し直す」を下のパネルのタブの並びに置く。
  * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出す。
+ * licenses を渡したときは、知らせの下にライセンスへのリンクを出す。
  */
 export function Toolbar({
   session,
   title,
   embedded,
   narrow,
+  licenses,
 }: {
   session: NodeSession;
   title?: ReactNode;
   embedded: boolean;
   /** 狭い配置のときは true にする。「…」のメニューを置き、npm install の失敗をエディタの上にも出す。 */
   narrow: boolean;
+  licenses?: Licenses;
 }) {
   const {
     busy,
@@ -40,6 +44,7 @@ export function Toolbar({
     canRun,
     hasSaved,
     versionChanged,
+    bootNotice,
     saveFailed,
     overLimit,
     savePending,
@@ -158,6 +163,7 @@ export function Toolbar({
         </div>
       </header>
       <ToolbarNotices
+        bootNotice={bootNotice}
         className={band.notices}
         commandFailed={commandFailed}
         installFailed={narrow && startup.kind === "install-failed"}
@@ -166,6 +172,7 @@ export function Toolbar({
         restartReadFailed={restartReadFailed}
         versionChanged={versionChanged}
       />
+      <LicenseLinks licenses={licenses} />
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"
         isConfirming={resetting}

@@ -9,6 +9,8 @@ export { DATABASE_SOCKET_PATH } from "./backend";
 export { BootError, ReadLimitError } from "./types";
 export type {
   BootFailureReason,
+  BootNotice,
+  BootStage,
   ConsoleRecord,
   ConsoleSource,
   BootOptions,

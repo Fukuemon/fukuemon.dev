@@ -1,6 +1,8 @@
+import type { BootNotice } from "@fukuemon/node-runtime";
 import { Notice } from "@fukuemon/ui";
 
 import {
+  BOOT_NOTICES,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
   RELOAD_NOTICE_TITLE,
@@ -9,12 +11,13 @@ import {
 import type { ReloadNotice } from "./session-state.logic";
 
 /**
- * ページのヘッダの下に並べる知らせ。読み込み直し、npm install の失敗、初期ファイルの変更、作業ディレクトリを読めなかったこと、
+ * ページのヘッダの下に並べる知らせ。読み込み直し、実行環境の起動の知らせ、npm install の失敗、初期ファイルの変更、作業ディレクトリを読めなかったこと、
  * 起動のコマンドの失敗、初期の状態に戻せなかったことを、この順に出す。知らせが無いときは、並びを className の :empty で隠す。
  */
 export function ToolbarNotices({
   className,
   reloadNotice,
+  bootNotice,
   installFailed,
   versionChanged,
   restartReadFailed,
@@ -23,6 +26,7 @@ export function ToolbarNotices({
 }: {
   className: string | undefined;
   reloadNotice: ReloadNotice | undefined;
+  bootNotice?: BootNotice | undefined;
   /** npm install の失敗を出すか。狭い配置でだけ、エディタの上にも出す。 */
   installFailed: boolean;
   versionChanged: boolean;
@@ -38,6 +42,15 @@ export function ToolbarNotices({
             {reloadNoticeMessage(reloadNotice)}
           </Notice>
         </div>
+      )}
+      {bootNotice && (
+        <Notice
+          density="compact"
+          title={BOOT_NOTICES[bootNotice].title}
+          tone={BOOT_NOTICES[bootNotice].tone}
+        >
+          {BOOT_NOTICES[bootNotice].message}
+        </Notice>
       )}
       {installFailed && (
         <Notice density="compact" isAlert title={INSTALL_FAILED_TITLE} tone="danger">

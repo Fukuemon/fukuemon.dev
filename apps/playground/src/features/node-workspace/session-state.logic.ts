@@ -1,6 +1,8 @@
 import type {
   BootFailureReason,
+  BootNotice,
   BootOptions,
+  BootStage,
   NodeRuntime,
   ProcessHandle,
 } from "@fukuemon/node-runtime";
@@ -28,12 +30,13 @@ export type RuntimeResult =
  * 起動の進み。installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
  * waiting-run は npm install が成功して実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
+ * stage と staged は、起動の段階を知らせる実行環境でだけ持つ。stage は起動を待つ間の段階で、staged は段階を知らせたことを示す。
  */
 export type Startup =
-  | { kind: "installing"; autoStart: boolean }
+  | { kind: "installing"; autoStart: boolean; stage?: BootStage }
   | { kind: "install-failed" }
   | { kind: "waiting-run" }
-  | { kind: "started" };
+  | { kind: "started"; staged?: true };
 
 /** 読み込み直しの知らせの本文の出し分け。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export type ReloadNotice = "restored" | "missing";
@@ -52,6 +55,8 @@ export type Instance = {
   touched: boolean;
   /** 起動し直すために、破棄を始めたか。破棄の間に終了したシェルを、起動し直さない。 */
   disposed: boolean;
+  /** 実行環境が、起動の段階を知らせたか。 */
+  staged: boolean;
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
@@ -67,10 +72,14 @@ export type SessionState = {
   project: NodeProject;
   bridge: RuntimeBridge;
   boot: (options: BootOptions) => Promise<NodeRuntime>;
+  /** true のときだけ、boot に起動の段階と知らせの受け口を渡す。 */
+  reportsBoot?: boolean;
   recordSaver: RecordSaver;
   startup: WritableStore<Startup>;
   commandFailed: WritableStore<boolean>;
   bootFailed: WritableStore<boolean>;
+  /** 今の実行環境が起動で出した知らせ。 */
+  bootNotice: WritableStore<BootNotice | undefined>;
   restartReadFailed: WritableStore<boolean>;
   versionChanged: WritableStore<boolean>;
   busy: WritableStore<boolean>;

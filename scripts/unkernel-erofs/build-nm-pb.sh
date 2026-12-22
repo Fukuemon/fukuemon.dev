@@ -34,7 +34,8 @@ done
 sleep 2
 kill "$VPID" 2>/dev/null || true; wait "$VPID" 2>/dev/null || true
 grep -q 'Hash is consistent. Skipping.' /tmp/vite-reuse.log || { cat /tmp/vite-reuse.log; echo "事前バンドルが使い回されない" >&2; exit 1; }
-tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C /work/node_modules -cf /tmp/tar/nm.tar .
+# constraint: ゲストの標準の user（uid 1000）が npm install で書き換えるので、持ち主を uid 1000 にする
+tar --sort=name --mtime=@0 --owner=1000 --group=1000 --numeric-owner -C /work/node_modules -cf /tmp/tar/nm.tar .
 mkfs.erofs --tar=f -L kwnm -T0 -U 5d2b7e18-6a0c-4f93-b1d4-90e3a8c6f712 -zzstd,level=15 -C131072 -Efragments /out/nm-pb.erofs /tmp/tar/nm.tar >/dev/null
 rm -rf /out/node_modules
 cp -R /work/node_modules /out/node_modules

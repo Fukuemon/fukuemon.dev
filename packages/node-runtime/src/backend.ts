@@ -9,11 +9,13 @@ import type {
 /** 訪問者のプロセスが DB に接続する Unix ドメインソケット。訪問者のプロセスには、PGHOST でディレクトリを渡す (docs/adr/shared-pglite.md)。 */
 export const DATABASE_SOCKET_PATH = "/tmp/.s.PGSQL.5432";
 
-type BackendBootOptions = Pick<BootOptions, "files"> & {
+type BackendBootOptions = Pick<BootOptions, "files" | "onStage" | "onNotice"> & {
   /** プレビューのページに入れるスクリプトの中身。 */
   previewScript: string;
   /** true のときに、訪問者のプロセスに DB の接続先と、終了させない preload を渡す。 */
   database: boolean;
+  /** 起動の上限を過ぎると中止になる。中止になった起動は、次の段階へ進まず、確保したものを放して失敗する。 */
+  signal?: AbortSignal;
 };
 
 /** 実行環境が自分で起動するプロセス（internal）には、preload と接続先を渡さず、端末も付けない。 */
@@ -74,6 +76,8 @@ type BackendSupport =
 
 /** Node の実行環境の実装。node-runtime の直下は、この型だけを通して実装を使う。 */
 export type RuntimeBackend = {
+  /** プレビューのスクリプトが記録を送る先の origin。省くと、ツールのページの origin である。 */
+  previewTargetOrigin?: string;
   isSupported: () => Promise<BackendSupport>;
   boot: (options: BackendBootOptions) => Promise<BackendInstance>;
 };
