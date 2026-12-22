@@ -183,6 +183,24 @@ describe("送る順序", () => {
     expect(socket.bufferedAmount).toBe(0);
   });
 
+  it("バイナリでない値は文字列にして送り、bufferedAmount を数にする", async () => {
+    const { socket, posted, fromTool } = connect();
+    await settle();
+    fromTool({ type: "open" });
+    await settle();
+    Reflect.apply(socket.send, undefined, [123]);
+    socket.send(new Blob(["ab"]));
+    Reflect.apply(socket.send, undefined, [456]);
+    expect(socket.bufferedAmount).toBe(5);
+    await settle();
+    expect(posted).toStrictEqual([
+      { type: "send", data: "123" },
+      { type: "send", data: expect.anything() },
+      { type: "send", data: "456" },
+    ]);
+    expect(socket.bufferedAmount).toBe(0);
+  });
+
   it("閉じ始めた後の send は、送らずに bufferedAmount に足す", async () => {
     const { socket, posted } = await open();
     socket.close(1000);

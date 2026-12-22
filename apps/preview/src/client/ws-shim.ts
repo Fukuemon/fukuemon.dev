@@ -15,6 +15,9 @@ export type ShimDeps = {
 /** `send` に渡せるデータ。 */
 type Data = string | ArrayBuffer | ArrayBufferView | Blob;
 
+/** 複製と文字列への変換を済ませた、送るデータ。 */
+type Payload = string | ArrayBuffer | Blob;
+
 /** 差し替えた WebSocket。 */
 export type RelayedSocket = EventTarget & {
   readonly url: string;
@@ -98,8 +101,9 @@ function createRelayedSocket(
       if (socket.readyState === CONNECTING) {
         throw new DOMException("接続の前には送れない", "InvalidStateError");
       }
-      if (socket.readyState === OPEN) outbox.send(data);
-      else outbox.discard(data);
+      const payload = data instanceof Blob ? data : snapshot(data);
+      if (socket.readyState === OPEN) outbox.send(payload);
+      else outbox.discard(payload);
     },
     close: (code?: number, reason?: string) => {
       if (socket.readyState === CLOSING || socket.readyState === CLOSED) return;
@@ -156,14 +160,18 @@ function incoming(message: unknown, socket: RelayedSocket): unknown {
 const isArrayBuffer = (value: unknown): value is ArrayBuffer =>
   Object.prototype.toString.call(value) === "[object ArrayBuffer]";
 
-/** 呼び出しの後で呼び出し側が書き換えても送る内容が変わらないように、その場で複製する。 */
+/**
+ * 呼び出しの後で呼び出し側が書き換えても送る内容が変わらないように、その場で複製する。
+ * バイナリでない値は、WebSocket と同じく文字列にする。
+ */
 function snapshot(data: Exclude<Data, Blob>): string | ArrayBuffer {
-  if (typeof data === "string") return data;
-  if (data instanceof ArrayBuffer) return data.slice(0);
+  if (isArrayBuffer(data)) return data.slice(0);
+  // constraint: send は型の外の値も文字列にして送る(出典: https://websockets.spec.whatwg.org/#dom-websocket-send)
+  if (!ArrayBuffer.isView(data)) return String(data);
   return new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice().buffer;
 }
 
-function byteLength(data: Data): number {
+function byteLength(data: Payload): number {
   if (typeof data === "string") return new TextEncoder().encode(data).byteLength;
   return data instanceof Blob ? data.size : data.byteLength;
 }
@@ -184,13 +192,12 @@ function createOutbox(post: (message: unknown) => void) {
   };
 
   return {
-    send: (data: Data) => {
-      if (pending === undefined && !(data instanceof Blob)) {
-        post({ type: "send", data: snapshot(data) });
+    send: (payload: Payload) => {
+      if (pending === undefined && !(payload instanceof Blob)) {
+        post({ type: "send", data: payload });
         return;
       }
-      const size = byteLength(data);
-      const payload = data instanceof Blob ? data : snapshot(data);
+      const size = byteLength(payload);
       buffered += size;
       enqueue(async () => {
         try {
@@ -209,8 +216,8 @@ function createOutbox(post: (message: unknown) => void) {
       else enqueue(task);
     },
     /** 閉じ始めた後の `send` は送らず、`bufferedAmount` にだけ足す。 */
-    discard: (data: Data) => {
-      buffered += byteLength(data);
+    discard: (payload: Payload) => {
+      buffered += byteLength(payload);
     },
     bufferedAmount: () => buffered,
   };
