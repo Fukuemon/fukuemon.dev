@@ -366,7 +366,6 @@ describe("Service Worker が止まって経路を忘れた後", () => {
         [5173, "b"],
         [5174, "c"],
       ],
-      // 所有の確認と、内側の URL の確認で 2 回ずつ尋ねる
       ["relay-a", "relay-b", "relay-a", "relay-b"],
     ],
     [

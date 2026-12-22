@@ -177,7 +177,7 @@ async function recallRoute(
     const port = relayPort(new URL(client.url).pathname);
     return port !== undefined && (scopedPort === undefined || port === scopedPort);
   });
-  // ポートが分かり候補が 1 つ以下なら、findRelay が尋ねずに選ぶ
+  // constraint: 候補が 1 つ以下なら findRelay が尋ねずに選ぶので、ここで答えを待たない
   if (scopedPort !== undefined && relays.length <= 1) return undefined;
   const owner = await findByIdentity(deps, relays, ({ clientIds }) => clientIds.includes(clientId));
   const port = owner === undefined ? undefined : relayPort(new URL(owner.url).pathname);
