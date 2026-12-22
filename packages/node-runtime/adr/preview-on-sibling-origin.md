@@ -7,7 +7,10 @@
 - プレビューの origin は、Service Worker、中継のページと、その 2 つが使うスクリプトだけを配り、プレビューの HTTP を Service Worker が受けて、ツールのページの `vm.fetch` へ中継する。
 - ツールのページは、中継のページの iframe の `contentWindow` を、メッセージの送り元の確認に使う。
 - 中継のページは、ツールの origin を固定の一覧と照合する。一覧は、本番が `https://play.fukuemon.dev`、開発が `https://dev-play.fukuemon.dev` である。
-- Worker は、中継のページの `Content-Security-Policy: frame-ancestors` に、ツールの origin と記事の origin を返す。記事の origin は、本番が `https://fukuemon.dev`、開発が `https://dev.fukuemon.dev` である。`frame-ancestors` は全ての祖先を照合するためである。中継のページは、記事の origin からのメッセージを受けない。
+- Worker は、中継のページの `Content-Security-Policy: frame-ancestors` に、ツールの origin と記事の origin を返す。
+  - 記事の origin は、本番が `https://fukuemon.dev`、開発が `https://dev.fukuemon.dev` である。
+  - `frame-ancestors` は全ての祖先を照合するためである。
+- 中継のページは、記事の origin からのメッセージを受けない。
 - プレビューの origin は、シークレットと訪問者のデータを保存しない。
 
 ## 理由（Why）

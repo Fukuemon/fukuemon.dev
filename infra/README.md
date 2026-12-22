@@ -109,7 +109,7 @@ Worker が無い間は、`infra/cloudflare/` を apply しない。
 
 1. `develop` から Actions の **Deploy Preview** を起動し、`dev` の Worker を配信する。
 2. `main` へ昇格した後、`main` から **Deploy Preview** を起動し、`prod` の Worker を配信する。
-3. 下の「CI から apply する」の手順で、plan がプレビューの 2 つの custom domain の作成だけであることを確認して apply する。
+3. 下の「CI から apply する」の手順で、plan が配信済みの Worker の custom domain の作成だけであることを確認して apply する。
 4. `https://preview.fukuemon.dev/__relay/5173` と `https://dev-preview.fukuemon.dev/__relay/5173` が 200 を返すことを確認する。
 5. `.github/workflows/deploy-preview.yml` に `workflow_run` のトリガーを足す pull request を作る。
 

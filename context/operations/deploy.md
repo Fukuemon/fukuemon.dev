@@ -37,7 +37,8 @@ verified_commit: 969f9416
     - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
     - `shell.<zone>` の custom domain は、昇格で `deploy-shell.yml` が `prod` の Worker `fukuemon-dev-shell` を配信した後に、初回だけ次の順で作る。
       1. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
-      2. plan が `cloudflare_workers_custom_domain.shell` の作成 1 件だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
+      2. plan が、配信済みの Worker の custom domain の作成だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
+         - プレビューの 2 つの custom domain も plan に含まれるので、プレビューの 2 つの Worker も先に配信する。
       3. `mode=apply` で起動し直し、`https://shell.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。`/` は配信対象外のパスなので、404 が正常である。
   - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
