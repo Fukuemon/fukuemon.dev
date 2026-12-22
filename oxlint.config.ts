@@ -208,9 +208,9 @@ export default defineConfig({
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/only-throw-error": "error",
-    // テストも型アサーションを使わず、型の注釈、satisfies、型述語で型を決める
+    // constraint: テストも型アサーションを使わず、型の注釈、satisfies、型述語で型を決める
     "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
-    // node:test の describe と it が返す Promise は、テストランナーが待つ
+    // constraint: node:test の describe と it が返す Promise は、テストランナーが待つ
     "typescript/no-floating-promises": [
       "error",
       {
@@ -237,12 +237,12 @@ export default defineConfig({
   },
   overrides: [
     {
-      // 型の情報で any を追う規則は、型注釈を持つファイルに当てる (context/conventions/checks.md)
+      // constraint: 型の情報で any を追う規則は、型注釈を持つファイルに当てる (context/conventions/checks.md)
       files: ["**/*.{ts,mts,tsx,astro}"],
       rules: Object.fromEntries(NO_UNSAFE_RULES.map((rule) => [rule, "error"])),
     },
     {
-      // 記事のサンプルは、読者が読むコードなので、型の書き方の規則を当てない (context/conventions/checks.md)
+      // constraint: 記事のサンプルは、読者が読むコードなので、型の書き方の規則を当てない (context/conventions/checks.md)
       files: [`${ARTICLE_SOURCES}/articles/**/playground/**`],
       rules: Object.fromEntries(TYPE_STYLE_RULES.map((rule) => [rule, "off"])),
     },
