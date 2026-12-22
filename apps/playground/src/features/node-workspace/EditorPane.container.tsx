@@ -46,7 +46,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
         runtime && (
           <>
             {/* 操作の説明は画面に常に出さず、? で開く。読み上げでは、エディタの説明として常に伝える */}
-            <span className={styles.srOnly} id={hintId}>
+            <span className={styles["srOnly"]} id={hintId}>
               {EDITOR_HINT}
             </span>
             <HelpButton density="compact" label="エディタの操作のヘルプ">

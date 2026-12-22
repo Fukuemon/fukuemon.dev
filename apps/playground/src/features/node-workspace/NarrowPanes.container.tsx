@@ -54,7 +54,7 @@ export function NarrowPanes({
     }
   };
   return (
-    <div className={styles.root} ref={rootRef}>
+    <div className={styles["root"]} ref={rootRef}>
       <PaneTabs
         items={[
           {

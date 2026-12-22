@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from "react";
 
 type Target = "tab" | "editor";
 
+// constraint: 実行のボタンのように、見えたままの要素にあるフォーカスは動かさない
+function focusTabIfHidden(root: HTMLElement) {
+  const active = document.activeElement;
+  if (active !== null && active !== document.body && active.closest("[hidden]") === null) return;
+  root.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+}
+
 /**
  * 狭い配置で、タブを替えたりドロワーを閉じたりした後のフォーカスの移り先を決める。
  * 返した `rootRef` を、タブの帯とドロワーを囲む要素に付ける。
@@ -14,18 +21,16 @@ export function usePaneFocus() {
 
   useEffect(() => {
     const root = rootRef.current;
-    if (request === undefined || root === null) return;
-    if (request.target === "editor") {
-      // 開いたファイルのエディタは、同じ描画の Effect で作り直すので、次のフレームで探す
-      const frame = requestAnimationFrame(() =>
-        root.querySelector<HTMLElement>(".cm-content")?.focus(),
-      );
-      return () => cancelAnimationFrame(frame);
+    if (request === undefined || root === null) return undefined;
+    if (request.target !== "editor") {
+      focusTabIfHidden(root);
+      return undefined;
     }
-    // 実行のボタンのように、見えたままの要素にあるフォーカスは動かさない
-    const active = document.activeElement;
-    if (active !== null && active !== document.body && active.closest("[hidden]") === null) return;
-    root.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    // constraint: 開いたファイルのエディタは、同じ描画の Effect で作り直すので、次のフレームで探す
+    const frame = requestAnimationFrame(() =>
+      root.querySelector<HTMLElement>(".cm-content")?.focus(),
+    );
+    return () => cancelAnimationFrame(frame);
   }, [request]);
 
   return {

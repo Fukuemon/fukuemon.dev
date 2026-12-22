@@ -5,11 +5,11 @@ import { useId } from "react";
 import { useSchema } from "./tables";
 import styles from "./TableList.module.css";
 
-const KEY_SURFACE = { PK: styles.keyPk, FK: styles.keyFk } as const;
+const KEY_SURFACE = { PK: styles["keyPk"], FK: styles["keyFk"] } as const;
 
 /** 列の主キーと外部キーの印。色の面に加えて、文字の PK と FK で意味を伝える（STATE-NOT-COLOR-ONLY）。 */
 function KeyMark({ kind }: { kind: keyof typeof KEY_SURFACE }) {
-  return <span className={`${styles.key} ${KEY_SURFACE[kind]}`}>{kind}</span>;
+  return <span className={`${styles["key"]} ${KEY_SURFACE[kind]}`}>{kind}</span>;
 }
 
 /**
@@ -46,29 +46,29 @@ export function TableList({
   return (
     <section
       aria-label="テーブルの一覧"
-      className={styles.root}
+      className={styles["root"]}
       data-testid="playground-code-tables"
     >
-      <span className={styles.srOnly} id={hintId}>
+      <span className={styles["srOnly"]} id={hintId}>
         押すと、このテーブルの行を選ぶ SQL を入力欄に足します
       </span>
-      {heading && <h2 className={styles.heading}>テーブル</h2>}
+      {heading && <h2 className={styles["heading"]}>テーブル</h2>}
       {state.kind === "loading" && <Loading density="compact" label="テーブルを読み込んでいます" />}
-      {state.kind === "failed" && <p className={styles.muted}>テーブルを読めませんでした</p>}
+      {state.kind === "failed" && <p className={styles["muted"]}>テーブルを読めませんでした</p>}
       {state.kind === "loaded" && state.schema.tables.length === 0 && (
-        <p className={styles.muted}>テーブルがありません</p>
+        <p className={styles["muted"]}>テーブルがありません</p>
       )}
       {state.kind === "loaded" && state.schema.tables.length > 0 && (
-        <ul className={styles.tables}>
+        <ul className={styles["tables"]}>
           {state.schema.tables.map((table) => {
             const isOpen = open.has(table.name);
             return (
               <li key={table.name}>
-                <div className={styles.head}>
+                <div className={styles["head"]}>
                   <button
                     aria-expanded={isOpen}
                     aria-label={`${table.name} の列を開く`}
-                    className={styles.toggle}
+                    className={styles["toggle"]}
                     data-focus-ring="outer"
                     data-testid={`playground-code-table-toggle-${table.name}`}
                     onClick={() => onToggle(table.name)}
@@ -77,7 +77,7 @@ export function TableList({
                     {isOpen ? "▼" : "▶"}
                   </button>
                   <button
-                    className={styles.name}
+                    className={styles["name"]}
                     data-focus-ring="outer"
                     data-testid={`playground-code-table-name-${table.name}`}
                     onClick={() => onPick(table)}
@@ -86,18 +86,18 @@ export function TableList({
                   >
                     {table.name}
                   </button>
-                  <span className={styles.count}>{table.columns.length} 列</span>
+                  <span className={styles["count"]}>{table.columns.length} 列</span>
                 </div>
                 {isOpen && (
-                  <ul aria-label={`${table.name} の列`} className={styles.columns}>
+                  <ul aria-label={`${table.name} の列`} className={styles["columns"]}>
                     {table.columns.map((column) => (
-                      <li className={styles.column} key={column.name}>
-                        <span className={styles.columnName}>{column.name}</span>
-                        <span className={styles.type}>{column.type}</span>
-                        <span className={styles.marks}>
+                      <li className={styles["column"]} key={column.name}>
+                        <span className={styles["columnName"]}>{column.name}</span>
+                        <span className={styles["type"]}>{column.type}</span>
+                        <span className={styles["marks"]}>
                           {column.primaryKey && <KeyMark kind="PK" />}
                           {column.foreignKey && <KeyMark kind="FK" />}
-                          {column.notNull && <span className={styles.notNull}>NOT NULL</span>}
+                          {column.notNull && <span className={styles["notNull"]}>NOT NULL</span>}
                         </span>
                       </li>
                     ))}

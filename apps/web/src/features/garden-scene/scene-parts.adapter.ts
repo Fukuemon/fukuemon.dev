@@ -103,7 +103,7 @@ export function shapeTexture(shape: PartShape): CanvasTexture {
 /** 石。球の頂点を乱数でずらし、面を平らに塗って角を立てる */
 export function rock(rand: () => number, color: string, sx: number, sy: number, sz: number): Mesh {
   const geo = new SphereGeometry(1, 9, 7);
-  const p = geo.attributes.position!;
+  const p = geo.attributes["position"]!;
   for (let i = 0; i < p.count; i++) {
     const k = 0.86 + rand() * 0.24;
     p.setXYZ(i, p.getX(i) * k, Math.max(p.getY(i), -0.35) * k, p.getZ(i) * k);

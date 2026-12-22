@@ -27,7 +27,7 @@ export function WidePanes({
   initialBottom: BottomTab;
 }) {
   return (
-    <div className={styles.root}>
+    <div className={styles["root"]}>
       <SplitPane
         defaultSize={220}
         label="ファイルのツリーの幅"

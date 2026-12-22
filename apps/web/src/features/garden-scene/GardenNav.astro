@@ -6,13 +6,13 @@ import band from "../../shared/band/band.module.css";
 import styles from "./GardenNav.module.css";
 ---
 
-<nav class={styles.nav} data-garden-nav data-testid="top-garden-stations" aria-label="庭の中の移動">
-  <div class:list={[band.band, styles.band]}>
+<nav class={styles["nav"]} data-garden-nav data-testid="top-garden-stations" aria-label="庭の中の移動">
+  <div class:list={[band["band"], styles["band"]]}>
     {
       STATIONS.map(({ label }, i) => (
         <button
           type="button"
-          class={styles.stop}
+          class={styles["stop"]}
           data-focus-ring="outer"
           data-station={i}
           data-testid={`top-garden-station-${i}`}

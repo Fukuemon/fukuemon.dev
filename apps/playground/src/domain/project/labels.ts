@@ -9,8 +9,13 @@ type SaveState = {
  * ヘッダに出すプロジェクトの名前。記事のプロジェクトは、埋め込みの ID の 2 つ目の区切り（記事の中のプロジェクトの名前）を出す。
  * 記事から開いていないサンプルは、サンプルの表示の名前を出す。
  */
-export const projectName = ({ embedId, sample }: { embedId?: string; sample?: { name: string } }) =>
-  embedId?.split("/")[1] ?? sample?.name ?? "";
+export const projectName = ({
+  embedId,
+  sample,
+}: {
+  embedId?: string | undefined;
+  sample?: { name: string } | undefined;
+}) => embedId?.split("/")[1] ?? sample?.name ?? "";
 
 /**
  * ヘッダの保存の状態のラベル。保存できない理由と保存していない理由は「?」のヘルプで出す。

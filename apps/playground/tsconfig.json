@@ -2,10 +2,6 @@
   "extends": "@fukuemon/config/tsconfig/base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    // constraint: #489 で型エラーを直すまで外す
-    "exactOptionalPropertyTypes": false,
-    "noImplicitReturns": false,
-    "noPropertyAccessFromIndexSignature": false,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"]
   },

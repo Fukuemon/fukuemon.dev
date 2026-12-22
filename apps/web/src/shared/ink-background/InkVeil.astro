@@ -1,7 +1,7 @@
 ---
 // 一覧のページの本文を包み、本文の高さだけ背景の墨の絵を薄くする。絵の横の線が、罫と文字の後ろに濃く重ならないためである（apps/web/adr/ink-background-as-css-mask.md）
 interface Props {
-  class?: string;
+  class?: string | undefined;
 }
 const { class: className } = Astro.props;
 ---

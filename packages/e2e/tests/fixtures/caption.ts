@@ -6,14 +6,13 @@ export type Position = "top" | "bottom";
 // similarity-ignore: packages/ui/e2e/fixtures/caption.ts と同じスキルの写しで、直したときは両方を直す
 type Kind = { label: string; color: string };
 
-const KINDS: Record<string, Kind> = {
-  前提: { label: "前提", color: "#546e7a" },
-  もし: { label: "操作", color: "#1565c0" },
-  ならば: { label: "判定", color: "#2e7d32" },
-};
+const PRECONDITION: Kind = { label: "前提", color: "#546e7a" };
+const ACTION: Kind = { label: "操作", color: "#1565c0" };
+const ASSERTION: Kind = { label: "判定", color: "#2e7d32" };
+const KINDS: Record<string, Kind> = { 前提: PRECONDITION, もし: ACTION, ならば: ASSERTION };
 // 「かつ」「しかし」は同じテストの前の文の種類を引き継ぐ。頭の語が無い文(PR/MR の観点の文など)は、step なら操作、check なら判定にする
 const CONTINUES = ["かつ", "しかし"];
-let last = { testId: "", kind: KINDS["前提"] };
+let last = { testId: "", kind: PRECONDITION };
 
 // 字幕の上の行に出す、どのテストをどのバージョンで撮ったか。バージョンは撮影の config の metadata.variant で、無ければ project の名前にする
 const subject = () => {
@@ -26,7 +25,7 @@ const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};
 const banner = (text: string, position: Position, fallback: Kind) => {
   const { testId } = test.info();
   // 全角の空白で区切っても、頭の語として読む
-  const word = text.split(/[ \u3000]/)[0];
+  const [word = ""] = text.split(/[ \u3000]/);
   const kind =
     KINDS[word] ?? (CONTINUES.includes(word) && last.testId === testId ? last.kind : fallback);
   last = { testId, kind };
@@ -84,7 +83,7 @@ export const step = (
   text: string,
   body: () => Promise<void>,
   { position = "top" }: { position?: Position } = {},
-) => captioned(page, text, position, KINDS["もし"], body);
+) => captioned(page, text, position, ACTION, body);
 
 /**
  * 判定の文。assert が通った後、撮るときだけ字幕を読めるだけ止めて、静止画を「判定: <文>」の名前で report に添付する。
@@ -98,7 +97,7 @@ export const check = (
   assert: () => Promise<void>,
   { position = "top" }: { position?: Position } = {},
 ) =>
-  captioned(page, text, position, KINDS["ならば"], async () => {
+  captioned(page, text, position, ASSERTION, async () => {
     await assert();
     const info = test.info();
     if (!info.config.metadata["capture"]) return;

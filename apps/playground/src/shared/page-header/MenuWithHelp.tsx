@@ -61,7 +61,7 @@ export function MenuWithHelp({
     testId: "playground-code-menu-help",
   };
   return (
-    <span className={styles.root} ref={rootRef}>
+    <span className={styles["root"]} ref={rootRef}>
       <ActionMenu
         density="compact"
         items={hasHelp ? [...items, help] : items}
@@ -70,7 +70,7 @@ export function MenuWithHelp({
       />
       {isHelpOpen && hasHelp && (
         <div
-          className={styles.help}
+          className={styles["help"]}
           data-focus-ring="inset"
           data-testid="playground-code-help-text"
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない

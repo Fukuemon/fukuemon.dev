@@ -6,18 +6,18 @@ import avatar from "./avatar.webp";
 import styles from "./paper.module.css";
 ---
 
-<section class={styles.section} data-garden-card data-testid="top-garden-profile" aria-labelledby="profile">
-  <h1 id="profile" data-testid="top-garden-title" tabindex="-1" class={styles.headingLg}>プロフィール</h1>
-  <div class={styles.intro}>
-    <img src={avatar.src} alt="Fukuemon のアイコン" width="64" height="64" class={styles.avatar} />
-    <div class={styles.introBody}>
-      <ul class={styles.activities}>
+<section class={styles["section"]} data-garden-card data-testid="top-garden-profile" aria-labelledby="profile">
+  <h1 id="profile" data-testid="top-garden-title" tabindex="-1" class={styles["headingLg"]}>プロフィール</h1>
+  <div class={styles["intro"]}>
+    <img src={avatar.src} alt="Fukuemon のアイコン" width="64" height="64" class={styles["avatar"]} />
+    <div class={styles["introBody"]}>
+      <ul class={styles["activities"]}>
         {
           numberActivities(roles).map(({ text, href, activityIndex }) =>
             href ? (
               <li>
-                <a class={styles.activityLink} data-focus-ring="outer" href={href} data-testid={`top-garden-activity-${activityIndex}`}>
-                  <span class={styles.rule}>{text}</span>
+                <a class={styles["activityLink"]} data-focus-ring="outer" href={href} data-testid={`top-garden-activity-${activityIndex}`}>
+                  <span class={styles["rule"]}>{text}</span>
                 </a>
               </li>
             ) : (
@@ -29,11 +29,11 @@ import styles from "./paper.module.css";
       <p>好み：{likes.join("、")}</p>
     </div>
   </div>
-  <div class={styles.socials}>
+  <div class={styles["socials"]}>
     {
       // 記事の本文の外部のリンクと同じく同じタブで開くので、target を付けず、新しいタブで開く packages/ui の Link の外部の変種を使わない
       links.map(({ id, label, href, path }) => (
-        <a class={styles.socialLink} data-focus-ring="outer" href={href} aria-label={label} data-testid={`top-garden-social-${id}`}>
+        <a class={styles["socialLink"]} data-focus-ring="outer" href={href} aria-label={label} data-testid={`top-garden-social-${id}`}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
             <path d={path} />
           </svg>

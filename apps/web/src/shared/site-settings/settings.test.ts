@@ -27,13 +27,13 @@ const blocked = () => {
 function settingsOf(entries: [string, string][], reducedMotion: boolean) {
   const root = { dataset: {} as DOMStringMap };
   applySettings(root, () => memory(entries), reducedMotion);
-  return { motion: root.dataset.motion, garden: root.dataset.garden };
+  return { motion: root.dataset["motion"], garden: root.dataset["garden"] };
 }
 
 function picksOf(entries: [string, string][]) {
   const root = { dataset: {} as DOMStringMap };
   applySettings(root, () => memory(entries), false);
-  return { season: root.dataset.seasonSetting, time: root.dataset.timeSetting };
+  return { season: root.dataset["seasonSetting"], time: root.dataset["timeSetting"] };
 }
 
 function target() {
@@ -83,7 +83,7 @@ describe("applySettings", () => {
   it("localStorage に触れると例外を投げる端末では、OS の設定から決める", () => {
     const root = { dataset: {} as DOMStringMap };
     applySettings(root, blocked, true);
-    expect({ motion: root.dataset.motion, garden: root.dataset.garden }).toStrictEqual({
+    expect({ motion: root.dataset["motion"], garden: root.dataset["garden"] }).toStrictEqual({
       motion: "off",
       garden: "off",
     });
@@ -115,7 +115,7 @@ describe("settingsScript", () => {
       localStorage: memory([["fd-garden", "off"]]),
       matchMedia: () => ({ matches: false }),
     });
-    expect({ motion: root.dataset.motion, garden: root.dataset.garden }).toStrictEqual({
+    expect({ motion: root.dataset["motion"], garden: root.dataset["garden"] }).toStrictEqual({
       motion: "on",
       garden: "off",
     });
@@ -128,7 +128,7 @@ describe("changeSetting", () => {
     const store = memory();
     changeSetting(root, () => store, { name: "motion", on: false });
     expect({
-      attr: root.dataset.motion,
+      attr: root.dataset["motion"],
       saved: store.items.get("fd-motion"),
       events,
     }).toStrictEqual({ attr: "off", saved: "off", events: [{ name: "motion", on: false }] });
@@ -137,7 +137,7 @@ describe("changeSetting", () => {
   it("保存できない端末でも、html に書いてイベントを送る", () => {
     const { root, events } = target();
     changeSetting(root, blocked, { name: "garden", on: true });
-    expect({ attr: root.dataset.garden, events }).toStrictEqual({
+    expect({ attr: root.dataset["garden"], events }).toStrictEqual({
       attr: "on",
       events: [{ name: "garden", on: true }],
     });
@@ -148,7 +148,7 @@ describe("changeSetting", () => {
     const store = memory();
     changeSetting(root, () => store, { name: "time", value: "night" });
     expect({
-      attr: root.dataset.timeSetting,
+      attr: root.dataset["timeSetting"],
       saved: store.items.get("fd-time"),
       events,
     }).toStrictEqual({
@@ -162,12 +162,13 @@ describe("changeSetting", () => {
     const { root } = target();
     const store = memory([["fd-season", "winter"]]);
     changeSetting(root, () => store, { name: "season", value: "auto" });
-    expect({ attr: root.dataset.seasonSetting, saved: store.items.has("fd-season") }).toStrictEqual(
-      {
-        attr: "auto",
-        saved: false,
-      },
-    );
+    expect({
+      attr: root.dataset["seasonSetting"],
+      saved: store.items.has("fd-season"),
+    }).toStrictEqual({
+      attr: "auto",
+      saved: false,
+    });
   });
 
   it.each([
@@ -176,7 +177,7 @@ describe("changeSetting", () => {
   ] as const)("保存できない端末でも、季節の $value を html に書いてイベントを送る", (change) => {
     const { root, events } = target();
     changeSetting(root, blocked, change);
-    expect({ attr: root.dataset.seasonSetting, events }).toStrictEqual({
+    expect({ attr: root.dataset["seasonSetting"], events }).toStrictEqual({
       attr: change.value,
       events: [change],
     });

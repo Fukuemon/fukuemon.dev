@@ -29,7 +29,7 @@ export function SqlResults({
     <section
       aria-label="実行の結果"
       data-testid="playground-code-sql-result"
-      className={dense ? `${styles.root} ${styles.dense}` : styles.root}
+      className={dense ? `${styles["root"]} ${styles["dense"]}` : styles["root"]}
     >
       {progress !== undefined && <Loading density="compact" label={progress} />}
       {database.kind === "stopped" && <StoppedNotice reason={database.reason} hint={stoppedHint} />}

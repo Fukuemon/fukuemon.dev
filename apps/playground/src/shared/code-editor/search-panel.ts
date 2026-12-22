@@ -79,7 +79,7 @@ export function createSearchPanel(view: EditorView): Panel {
 
   const showToggles = () => {
     for (const node of toggles) {
-      node.setAttribute("aria-pressed", String(query[node.dataset.toggle as Toggle]));
+      node.setAttribute("aria-pressed", String(query[node.dataset["toggle"] as Toggle]));
     }
   };
   const show = () => {

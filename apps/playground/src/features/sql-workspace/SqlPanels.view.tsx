@@ -20,7 +20,7 @@ export function SqlPanels({
 }) {
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
-    <div className={styles.content}>
+    <div className={styles["content"]}>
       <Activity mode={selected === "sql" ? "visible" : "hidden"}>{sql}</Activity>
       {selected === "er" && er}
     </div>

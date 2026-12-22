@@ -104,9 +104,9 @@ export function useSqlReset({
         testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"
       >
-        <span className={bandStyles.dialogBody}>
+        <span className={bandStyles["dialogBody"]}>
           <span>{SQL_ONLY_RESET_MESSAGE}</span>
-          <span className={bandStyles.danger}>この操作は取り消せません。</span>
+          <span className={bandStyles["danger"]}>この操作は取り消せません。</span>
         </span>
       </ConfirmDialog>
     ),

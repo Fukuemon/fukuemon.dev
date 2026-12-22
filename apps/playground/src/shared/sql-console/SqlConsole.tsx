@@ -29,7 +29,7 @@ export type SqlConsoleProps = {
   /** 入力欄のタブに出すファイルの名前。 */
   fileName: string;
   /** 渡すと、結果の欄に、PGlite の読み込みか SQL の実行を待っていることを、この文で出す。 */
-  progress?: string;
+  progress?: string | undefined;
   /**
    * 渡すと、入力欄を低くし、間隔を詰め、親の高さを埋めて結果の欄だけを送る。ほかのペインと並べて置くときに使う。
    * 結果の欄は、渡しても渡さなくても compact の密度で描く。
@@ -50,7 +50,7 @@ export type SqlConsoleProps = {
    */
   editorStates?: EditorStates;
   /** 初期の状態に戻した回数。増えたときは、入力欄の元に戻す履歴を消す。 */
-  resets?: number;
+  resets?: number | undefined;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
   actions?: ReactNode;
   /**
@@ -141,9 +141,9 @@ export function SqlConsole({
 
   if (dense) {
     return (
-      <div className={styles.dense}>
-        <div className={styles.denseEditor}>{editor}</div>
-        <div className={styles.denseBody}>
+      <div className={styles["dense"]}>
+        <div className={styles["denseEditor"]}>{editor}</div>
+        <div className={styles["denseBody"]}>
           {runRow}
           {results}
         </div>
@@ -152,14 +152,14 @@ export function SqlConsole({
   }
   if (mode === "wide") {
     return (
-      <div className={styles.wide}>
-        <div className={styles.wideEditor} data-focus-ring="editor" {...focusOrigin}>
+      <div className={styles["wide"]}>
+        <div className={styles["wideEditor"]} data-focus-ring="editor" {...focusOrigin}>
           {editor}
         </div>
         {runRow}
         {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（apps/playground/adr/flush-panes.md） */}
         {(progress !== undefined || database.kind === "stopped" || shown !== undefined) && (
-          <div className={styles.results}>{results}</div>
+          <div className={styles["results"]}>{results}</div>
         )}
       </div>
     );
@@ -168,7 +168,7 @@ export function SqlConsole({
     <SqlConsoleTabs
       input={
         <>
-          <div className={styles.narrowEditor} data-focus-ring="editor" {...focusOrigin}>
+          <div className={styles["narrowEditor"]} data-focus-ring="editor" {...focusOrigin}>
             {editor}
           </div>
           {runRow}

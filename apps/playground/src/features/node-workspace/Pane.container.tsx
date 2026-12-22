@@ -25,7 +25,7 @@ export function Pane({
   const focusOrigin = useEditorFocusOrigin();
   return (
     <div
-      className={editorFocusRing ? `${styles.root} ${styles.editorFocus}` : styles.root}
+      className={editorFocusRing ? `${styles["root"]} ${styles["editorFocus"]}` : styles["root"]}
       data-testid={testId}
       {...(editorFocusRing ? { ...focusOrigin, "data-focus-ring": "editor-inset" } : {})}
     >

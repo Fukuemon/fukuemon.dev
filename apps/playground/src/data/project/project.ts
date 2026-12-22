@@ -13,7 +13,7 @@ export type { PlaygroundTool };
 /** 開いたプロジェクトと、記事のプロジェクトの埋め込みの ID か、`project` を付けずに開いたサンプルのどちらか。 */
 type OpenedProject<T extends PlaygroundTool> = {
   project: Extract<PlaygroundProject, { tool: T }>;
-  embedId?: string;
+  embedId?: string | undefined;
   sample?: Sample;
 };
 

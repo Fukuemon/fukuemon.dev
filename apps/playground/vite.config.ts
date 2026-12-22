@@ -39,8 +39,8 @@ const isolationHeaders: Plugin = {
 
 // constraint: src/shared/lib/site-origin.ts の SITE_ORIGIN と同じ条件で環境変数を採る。dev のビルドだけ替える
 const siteOrigin = resolveSiteOrigin(
-  process.env.VITE_SITE_ORIGIN,
-  process.env.VITE_DEPLOY_TARGET === "dev",
+  process.env["VITE_SITE_ORIGIN"],
+  process.env["VITE_DEPLOY_TARGET"] === "dev",
 );
 
 export default defineConfig({
