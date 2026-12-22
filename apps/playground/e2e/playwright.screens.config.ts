@@ -4,7 +4,7 @@ import { previewPort } from "@fukuemon/e2e/config";
 const PORT = await previewPort();
 
 // constraint: 画面仕様の撮影は、vp build したディレクトリを vp preview で配信して撮る。dev server は /code/ に COOP と COEP を返すが、本番のバンドルと違う
-// BASE_URL を渡したときは配信を立てない。渡した URL のサイトは、流す人が先に立てておく
+// constraint: BASE_URL を渡したときは配信を立てない。渡した URL のサイトは、流す人が先に立てておく
 export default defineConfig({
   testDir: "./screens",
   testMatch: "**/*.capture.ts",
