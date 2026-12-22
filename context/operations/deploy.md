@@ -23,14 +23,13 @@ verified_commit: 2e4728f5
 
 - 配信環境は `dev` と `prod` の 2 つで、ブランチは `develop`（`dev` 向け）と `main`（`prod` 向け）の 2 つである。
   - ADR: [配信環境を dev と prod の 2 つ、ブランチを develop と main の 2 つにする](../../docs/adr/two-environments-dev-and-prod.md)
-  - `develop` への push で Check workflow が成功すると、4 つの deploy workflow が、`dev` の Worker を配信する。
-    - 4 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml` である。
-  - プレビューの `deploy-preview.yml` は、`workflow_dispatch` だけで起動する。2 環境の初回の配信と custom domain の作成の後に、`workflow_run` のトリガーを足す。
-    - 初回は、`develop` から起動して `dev` の Worker を配信する。
-      `main` への昇格の後に `main` から起動して `prod` の Worker を配信し、Terraform を apply する（[infra/README.md](../../infra/README.md#プレビューの-worker-を足す)）。
-    - `infra/cloudflare/` の plan は、プレビューの 2 つの custom domain の作成を含む。2 つの Worker が無い間は、ほかの変更のためであっても apply しない。
+  - `develop` への push で Check workflow が成功すると、5 つの deploy workflow が、`dev` の Worker を配信する。
+    - 5 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml`・`deploy-preview.yml` である。
+  - プレビューは、`dev` の Worker `fukuemon-dev-preview-dev` の配信と `dev-preview.<zone>` の作成が済んでいる。`https://dev-preview.<zone>/__relay/5173` が 200 を返すことを確認済みである。
+    - `prod` の Worker `fukuemon-dev-preview` の初回の配信、`preview.<zone>` の作成、`https://preview.<zone>/__relay/5173` の 200 は未確認である。手順は [infra/README.md](../../infra/README.md#プレビューの-worker-を足す) にある。
+    - `infra/cloudflare/` の plan は、`preview.<zone>` の作成を含む。`fukuemon-dev-preview` が無い間は、ほかの変更のためであっても apply しない。
   - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
-  - `main` への push で Check workflow が成功すると、4 つの deploy workflow が、`prod` の Worker を配信する。
+  - `main` への push で Check workflow が成功すると、5 つの deploy workflow が、`prod` の Worker を配信する。
   - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
   - `prod` の配信は `deploy`（`wrangler deploy`）を使う。
   - `prod` へ出すときは、`dev` で確認済みの `develop` から `main` へ pull request を作って取り込む。
@@ -38,7 +37,7 @@ verified_commit: 2e4728f5
     - `shell.<zone>` の custom domain は、昇格で `deploy-shell.yml` が `prod` の Worker `fukuemon-dev-shell` を配信した後に、初回だけ次の順で作る。
       1. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
       2. plan が、配信済みの Worker の custom domain の作成だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
-         - プレビューの 2 つの custom domain も plan に含まれるので、プレビューの 2 つの Worker も先に配信する。
+         - `preview.<zone>` の作成も plan に含まれるので、昇格で `deploy-preview.yml` が `fukuemon-dev-preview` を配信したことも確認する。
       3. `mode=apply` で起動し直し、`https://shell.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。`/` は配信対象外のパスなので、404 が正常である。
   - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
