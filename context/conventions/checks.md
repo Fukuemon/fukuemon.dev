@@ -21,14 +21,14 @@ verified_commit: 9a81a3e7
 
 設定を package ごとに複製せず、次の置き場と参照方法にそろえる。
 
-| 設定              | 置き場                                       | 参照の仕方                                     |
-| ----------------- | -------------------------------------------- | ---------------------------------------------- |
-| tsconfig          | `@fukuemon/config` の `./tsconfig/base.json` | 各 package が `extends` する                   |
-| Astro の tsconfig | `apps/web/tsconfig.json`                     | `astro/tsconfigs/strict` を直接 `extends` する |
-| lint と依存規約   | ルートの `oxlint.config.ts`                  | ルートからリポジトリ全体に 1 回掛ける          |
-| 未使用の検出      | ルートの `package.json` の `knip`            | ルートから 1 回掛ける                          |
-| format            | ルートの `.oxfmtrc.jsonc`                    | ルートからリポジトリ全体に 1 回掛ける          |
-| vitest            | 各 package の `vitest.config.ts`             | 対象の列挙が package ごとに違うので共有しない  |
+| 設定              | 置き場                                       | 参照の仕方                                                  |
+| ----------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| tsconfig          | `@fukuemon/config` の `./tsconfig/base.json` | 各 package が `extends` する                                |
+| Astro の tsconfig | `apps/web/tsconfig.json`                     | `base.json`、`astro/tsconfigs/strict` の順に `extends` する |
+| lint と依存規約   | ルートの `oxlint.config.ts`                  | ルートからリポジトリ全体に 1 回掛ける                       |
+| 未使用の検出      | ルートの `package.json` の `knip`            | ルートから 1 回掛ける                                       |
+| format            | ルートの `.oxfmtrc.jsonc`                    | ルートからリポジトリ全体に 1 回掛ける                       |
+| vitest            | 各 package の `vitest.config.ts`             | 対象の列挙が package ごとに違うので共有しない               |
 
 - `no-restricted-imports` の依存規約はルートの `oxlint.config.ts` だけに置く。
 - `fvsa` の層と依存の向きは、スキル setup-fvsa-lint からコピーした `lint/fvsa-rule.mjs` を `jsPlugins` で読み込んで検査する。置き場と渡す値は [層と置き場](../codebase/fvsa.md#lint-rule-options) にある。
@@ -90,11 +90,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - モック HTML（`docs/screens/*/mocks/*.html`）: 旧形式の画面仕様書を削除するまで、モック表示用に一時維持している。
   - `wasm_exec.js`: Go 本体の写しと比較する。
   - `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。`docs/screens/_common/` は旧形式の画面仕様書を削除するまでモック表示用に一時維持する。
-- E2E の tsconfig（`packages/e2e`、`packages/ui/e2e`、`apps/web/e2e`、`apps/docs-site/e2e`）では `noUncheckedIndexedAccess` を外す。
-  - スキル由来の `caption.ts` が添字参照の値をそのまま使うためである。
-  - `caption.ts` を持たない `apps/docs-site/e2e` は、有効にしても型エラーが 0 件である。
-- `apps/playground`、`apps/web/e2e`、`apps/docs-site/e2e` の tsconfig では、`packages/config/tsconfig/base.json` の厳格フラグの一部を外す。型エラーが残るためで、直して外す作業は #489 が持つ。
-  - `exactOptionalPropertyTypes` と `noPropertyAccessFromIndexSignature` は 3 つとも外し、`noImplicitReturns` は `apps/playground` だけが外す。
+- `packages/e2e/lint/tsconfig.json` は `noUncheckedIndexedAccess` を外す。
+  - `lint/` はスキル setup-e2e-lint の写しで、`find-duplicate-mocks.ts` が添字参照の値をそのまま使う。直すと、取り込み直すときの差分が増えるためである。
+  - ほかの厳格フラグは当て、`toSorted` を使うので `lib` を `ES2023` にする。
 - 画面仕様書（`docs/screens/`）の textlint: 「」内の丁寧体 UI 文言が常体本文と混在判定される。`.textlintignore` で外し、`.textlintrc.screens.json`（`textlint-filter-rule-allowlist` で「」内を除外）で別実行する。
   - 「」の中は文体のほか、`prh` と `ai-words-ja` の点検からも外れる。ルートの規則か `allows` を変えたら画面仕様書用設定もそろえる。
 - textlint の `ai-words-ja` の `allows` に `門` を許可: トップの庭の腕木門を指す実体語であり、[apps/web の sumi-gate-and-garden](../../apps/web/adr/sumi-gate-and-garden.md) と PRD に使うため。比喩の `門` はレビューで防ぐ。
