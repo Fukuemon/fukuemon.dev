@@ -5,6 +5,7 @@ import { page, userEvent } from "vite-plus/test/browser/context";
 
 import { AnchoredStatusBadge } from "./AnchoredStatusBadge";
 import * as stories from "./AnchoredStatusBadge.stories";
+import { htmlElement } from "../../test/present";
 
 const { AtLeftEdge, AtRightEdge, Danger } = composeStories(stories);
 
@@ -25,7 +26,7 @@ describe("AnchoredStatusBadge", () => {
   it("押すと、押したバッジの下に詳細を開き、バッジと詳細を結ぶ", async () => {
     render(<Danger />);
     await userEvent.click(badge());
-    const opened = panel() as HTMLElement;
+    const opened = htmlElement(panel());
     const badgeRect = badge().getBoundingClientRect();
     const panelRect = opened.getBoundingClientRect();
     expect({
@@ -104,7 +105,7 @@ describe("AnchoredStatusBadge", () => {
   it("押したボタンにフォーカスが移らないブラウザ（WebKit）でも、詳細を押した後にバッジを押すと閉じる", async () => {
     render(<Danger />);
     await userEvent.click(badge());
-    const opened = panel() as HTMLElement;
+    const opened = htmlElement(panel());
     await userEvent.click(screen.getByText(DETAIL));
     fireEvent.pointerDown(badge());
     act(() => opened.blur());
@@ -119,7 +120,7 @@ describe("AnchoredStatusBadge", () => {
       await page.viewport(width, 800);
       render(<AtLeftEdge />);
       await userEvent.click(badge());
-      const rect = (panel() as HTMLElement).getBoundingClientRect();
+      const rect = htmlElement(panel()).getBoundingClientRect();
       expect({
         left: Math.round(rect.left),
         inside: rect.right <= document.documentElement.clientWidth - 8,
@@ -132,7 +133,7 @@ describe("AnchoredStatusBadge", () => {
     await page.viewport(414, 800);
     render(<AtRightEdge />);
     await userEvent.click(badge());
-    const rect = (panel() as HTMLElement).getBoundingClientRect();
+    const rect = htmlElement(panel()).getBoundingClientRect();
     const clientWidth = document.documentElement.clientWidth;
     expect({
       right: Math.round(clientWidth - rect.right),
@@ -156,18 +157,17 @@ describe("AnchoredStatusBadge", () => {
       </div>,
     );
     await userEvent.click(badge());
-    const wide = (panel() as HTMLElement).style.translate;
+    const wide = htmlElement(panel()).style.translate;
     await page.viewport(414, 800);
     await expect
       .poll(() =>
         Math.round(
-          document.documentElement.clientWidth -
-            (panel() as HTMLElement).getBoundingClientRect().right,
+          document.documentElement.clientWidth - htmlElement(panel()).getBoundingClientRect().right,
         ),
       )
       .toBe(8);
     await page.viewport(1280, 800);
-    await expect.poll(() => (panel() as HTMLElement).style.translate).toBe(wide);
+    await expect.poll(() => htmlElement(panel()).style.translate).toBe(wide);
     expect(wide).toBe("");
   });
 

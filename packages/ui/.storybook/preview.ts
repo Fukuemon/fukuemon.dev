@@ -21,9 +21,8 @@ type PreviewWindow = Window & {
  * その story の globals（「ダーク」の見本の theme など）で上書きしてしまうためである。
  */
 function applyThemeGlobal() {
-  const userGlobals = (
-    window as PreviewWindow
-  ).__STORYBOOK_PREVIEW__?.storyStoreValue?.userGlobals?.get();
+  const previewWindow: PreviewWindow = window;
+  const userGlobals = previewWindow.__STORYBOOK_PREVIEW__?.storyStoreValue?.userGlobals?.get();
   const selected = userGlobals?.["theme"];
   const theme = THEMES[typeof selected === "string" && selected !== "" ? selected : "OS の設定"];
   if (theme) document.documentElement.dataset["theme"] = theme;
@@ -44,7 +43,13 @@ const followDocsTheme: Decorator = (Story, context) => {
   useEffect(() => {
     const embedder = window.frameElement?.ownerDocument;
     // manager の直下の iframe と、テストのブラウザでは、ツールバーの globals のほうに従う
-    if (!embedder || window.parent === window.top || context["storyGlobals"]?.theme) return;
+    const storyGlobals: unknown = context["storyGlobals"];
+    const fixesTheme =
+      typeof storyGlobals === "object" &&
+      storyGlobals !== null &&
+      "theme" in storyGlobals &&
+      Boolean(storyGlobals.theme);
+    if (!embedder || window.parent === window.top || fixesTheme) return;
     const sync = () => {
       const theme = embedder.documentElement.dataset["theme"];
       if (theme && document.documentElement.dataset["theme"] !== theme) {

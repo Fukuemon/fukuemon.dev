@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./Disclosure.stories";
+import { present } from "../../test/present";
 
 const { Closed, Compact } = composeStories(stories);
 
@@ -20,8 +21,8 @@ describe("Disclosure", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToStaticMarkup(<Closed />);
     document.body.append(container);
-    const summary = container.querySelector("summary")!;
-    const content = container.querySelector("details > div")!;
+    const summary = present(container.querySelector("summary"));
+    const content = present(container.querySelector("details > div"));
     expect(content.checkVisibility()).toBe(false);
     await userEvent.click(summary);
     expect(content.checkVisibility()).toBe(true);
@@ -40,7 +41,7 @@ describe("Disclosure", () => {
 
   it("density を compact にすると、要約は 24 px の高さと 13 px の文字で押せる（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<Compact />);
-    const summary = document.querySelector("summary") as Element;
+    const summary = present(document.querySelector("summary"));
     expect(summary.getBoundingClientRect().height).toBe(24);
     expect(getComputedStyle(summary).fontSize).toBe("13px");
   });

@@ -13,18 +13,19 @@ import { tokenColor } from "../../test/token-color";
 import * as stories from "./ConsoleEntryList.stories";
 import { type ConsoleValue, preview } from "./ConsoleValue";
 import { MANY_ENTRIES } from "./fixtures";
+import { htmlElement, present } from "../../test/present";
 
 const { Default, ErrorOnly, FixedHeight, Empty, Loading, Pending, Error } = composeStories(stories);
 
 const rows = () => within(screen.getByRole("list")).getAllByRole("listitem");
-const row = (index: number) => rows()[index] as HTMLElement;
+const row = (index: number) => htmlElement(rows()[index]);
 const levelButton = (name: RegExp) => screen.getByRole("button", { name });
 const treeItem = (name: string | RegExp) => screen.getByRole("treeitem", { name });
 /** キーを押した後のフォーカスの先を、2 つの木の根の名前か、行の番号で返す関数を作る。 */
 const focusAfter = (map: HTMLElement, set: HTMLElement) => async (keys: string) => {
   await userEvent.keyboard(keys);
   const active = document.activeElement;
-  return active === map ? "map" : active === set ? "set" : rows().indexOf(active as HTMLElement);
+  return active === map ? "map" : active === set ? "set" : rows().indexOf(htmlElement(active));
 };
 
 /**
@@ -58,7 +59,7 @@ describe("ConsoleEntryList", () => {
     expect({
       warn: [getComputedStyle(row(3)).borderLeftColor, getComputedStyle(row(3)).backgroundColor],
       error: [getComputedStyle(row(4)).borderLeftColor, getComputedStyle(row(4)).backgroundColor],
-      errorIcon: getComputedStyle(row(4).querySelector("svg") as Element).color,
+      errorIcon: getComputedStyle(present(row(4).querySelector("svg"))).color,
     }).toStrictEqual({
       warn: [tokenColor("warning"), tokenColor("warning-surface")],
       error: [tokenColor("danger"), tokenColor("danger-surface")],
@@ -100,7 +101,7 @@ describe("ConsoleEntryList", () => {
     const box = (text: string) => screen.getByText(text).getBoundingClientRect();
     const [first, second] = [box("10:00:00.120"), box("10:00:01")];
     const valueLeft = (index: number) =>
-      (row(index).querySelector('[class*="values"]') as Element).getBoundingClientRect().left;
+      present(row(index).querySelector('[class*="values"]')).getBoundingClientRect().left;
     expect({
       left: second.left - first.left,
       width: second.width - first.width,
@@ -258,7 +259,7 @@ describe("ConsoleEntryList", () => {
     row(6).focus();
     const focused = async (keys: string) => {
       await userEvent.keyboard(keys);
-      return rows().indexOf(document.activeElement as HTMLElement);
+      return rows().indexOf(htmlElement(document.activeElement));
     };
     expect([
       await focused("{ArrowUp}"),
@@ -337,9 +338,7 @@ describe("ConsoleEntryList", () => {
     const onSet = document.activeElement === treeItem(/^Set\(2\)/);
     await userEvent.keyboard("{ArrowUp}");
     const [mapTree] = within(row(5)).getAllByRole("tree");
-    const last = within(mapTree as HTMLElement)
-      .getAllByRole("treeitem")
-      .at(-1);
+    const last = within(htmlElement(mapTree)).getAllByRole("treeitem").at(-1);
     expect({ onSet, onLast: document.activeElement === last }).toStrictEqual({
       onSet: true,
       onLast: true,
@@ -373,7 +372,7 @@ describe("ConsoleEntryList", () => {
     const height = row(1).getBoundingClientRect().height;
     expect(height).toBeGreaterThanOrEqual(21);
     expect(height).toBeLessThan(22);
-    expect(getComputedStyle(row(1).querySelector('[class*="values"]') as Element).fontSize).toBe(
+    expect(getComputedStyle(present(row(1).querySelector('[class*="values"]'))).fontSize).toBe(
       "12px",
     );
     const button = levelButton(/^debug/);

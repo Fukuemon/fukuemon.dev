@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { FOCUS_RING, outlineAfterTab, style, useForcedColors } from "../../test/forced-colors";
 import * as stories from "./Checkbox.stories";
+import { present } from "../../test/present";
 
 const { Unchecked, Checked, Disabled, CheckedDisabled } = composeStories(stories);
 
@@ -14,7 +15,7 @@ const box = (ui: React.ReactElement) => {
     borderWidth: style(input).borderTopWidth,
     borderColor: style(input).borderTopColor,
     background: style(input).backgroundColor,
-    mark: style(input.nextElementSibling as Element).color,
+    mark: style(present(input.nextElementSibling)).color,
   };
   unmount();
   return result;

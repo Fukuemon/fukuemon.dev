@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
 import * as stories from "./Notice.stories";
+import { present } from "../../test/present";
 
 const { Compact, Danger, Warning } = composeStories(stories);
 
@@ -26,6 +27,6 @@ describe("Notice", () => {
     render(<Compact />);
     const title = screen.getByText(/./, { selector: "p" });
     expect(getComputedStyle(title).fontSize).toBe("13px");
-    expect(getComputedStyle(title.parentElement?.parentElement as Element).paddingTop).toBe("8px");
+    expect(getComputedStyle(present(title.parentElement?.parentElement)).paddingTop).toBe("8px");
   });
 });

@@ -61,7 +61,8 @@ export function ActionMenu({
   useEffect(() => {
     if (!isOpen) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const { target } = event;
+      if (!(target instanceof Node && rootRef.current?.contains(target))) setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -73,7 +74,7 @@ export function ActionMenu({
   };
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const current = itemRefs.current.indexOf(document.activeElement as HTMLButtonElement);
+    const current = itemRefs.current.findIndex((item) => item === document.activeElement);
     const focusAt = (index: number) =>
       itemRefs.current[(index + ordered.length) % ordered.length]?.focus();
     const keys: Record<string, () => void> = {

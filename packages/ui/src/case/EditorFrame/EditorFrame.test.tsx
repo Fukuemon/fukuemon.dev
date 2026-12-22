@@ -5,6 +5,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import { EditorFrame } from "./EditorFrame";
 import * as stories from "./EditorFrame.stories";
+import { htmlElement } from "../../test/present";
 
 const { Default, Closable, Empty, Error, Pending, Short } = composeStories(stories);
 
@@ -102,7 +103,7 @@ describe("EditorFrame", () => {
   it("エンジンを置く枠のフォーカスの輪は、枠の内側に引く（packages/ui/adr/inset-focus-ring.md）", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "server.js のコード" });
-    const frame = engine.parentElement as HTMLElement;
+    const frame = htmlElement(engine.parentElement);
     const before = getComputedStyle(frame, "::after").outlineStyle;
     engine.focus();
     const ring = getComputedStyle(frame, "::after");
@@ -122,7 +123,7 @@ describe("EditorFrame", () => {
     const engine = screen.getByRole("region", { name: "server.js のコード" });
     expect({
       shortHeight,
-      defaultMinHeight: getComputedStyle(engine.parentElement as HTMLElement).minHeight,
+      defaultMinHeight: getComputedStyle(htmlElement(engine.parentElement)).minHeight,
     }).toStrictEqual({ shortHeight: 160, defaultMinHeight: "192px" });
   });
 

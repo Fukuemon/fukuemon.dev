@@ -4,12 +4,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./SplitPane.stories";
+import { present } from "../../test/present";
 
 const { Horizontal, Pixels, Scroll, Vertical } = composeStories(stories);
 
 const widths = () => ({
-  primary: screen.getByText("エディタ").parentElement!.getBoundingClientRect().width,
-  secondary: screen.getByText("プレビュー").parentElement!.getBoundingClientRect().width,
+  primary: present(screen.getByText("エディタ").parentElement).getBoundingClientRect().width,
+  secondary: present(screen.getByText("プレビュー").parentElement).getBoundingClientRect().width,
 });
 
 describe("SplitPane", () => {
@@ -54,7 +55,8 @@ describe("SplitPane", () => {
   it("px で決めたときは、左の領域を初期の幅にし、16px ずつ 160px から 480px の間で動く", async () => {
     render(<Pixels />);
     const separator = screen.getByRole("separator", { name: "ファイルのツリーの幅" });
-    const primary = () => screen.getByText("ファイル").parentElement!.getBoundingClientRect().width;
+    const primary = () =>
+      present(screen.getByText("ファイル").parentElement).getBoundingClientRect().width;
     expect(separator).toHaveAttribute("aria-valuenow", "220");
     expect(primary()).toBe(220);
     await userEvent.tab();
@@ -73,8 +75,10 @@ describe("SplitPane", () => {
     render(<Horizontal />);
     const separator = screen.getByRole("separator");
     const { primary, secondary } = widths();
-    expect(primary + secondary).toBe(separator.parentElement!.getBoundingClientRect().width);
-    expect((separator.firstElementChild as Element).getBoundingClientRect().width).toBe(1);
+    expect(primary + secondary).toBe(
+      present(separator.parentElement).getBoundingClientRect().width,
+    );
+    expect(present(separator.firstElementChild).getBoundingClientRect().width).toBe(1);
   });
 
   it("マウスで押す端末では、仕切りは 8 px の幅で押せ、マウスで引くと動く", async () => {
@@ -88,8 +92,8 @@ describe("SplitPane", () => {
   it("仕切りは両側の領域の余白に 4 px ずつ重なり、重なりの外の端の点は領域が受ける", () => {
     render(<Scroll />);
     const separator = screen.getByRole("separator").getBoundingClientRect();
-    const primary = screen.getByRole("list", { name: "エディタ" }).parentElement!;
-    const secondary = screen.getByRole("list", { name: "プレビュー" }).parentElement!;
+    const primary = present(screen.getByRole("list", { name: "エディタ" }).parentElement);
+    const secondary = present(screen.getByRole("list", { name: "プレビュー" }).parentElement);
     const p = primary.getBoundingClientRect();
     const s = secondary.getBoundingClientRect();
     expect(separator.left).toBe(p.right - 4);

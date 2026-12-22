@@ -28,7 +28,8 @@ function listenForDismiss(
   document.addEventListener(
     "pointerdown",
     (event) => {
-      if (!root.contains(event.target as Node)) close();
+      const { target } = event;
+      if (!(target instanceof Node && root.contains(target))) close();
     },
     { signal },
   );
@@ -44,7 +45,8 @@ function listenForDismiss(
   root.addEventListener(
     "focusout",
     (event) => {
-      if (!root.contains(event.relatedTarget as Node | null)) close();
+      const { relatedTarget } = event;
+      if (!(relatedTarget instanceof Node && root.contains(relatedTarget))) close();
     },
     { signal },
   );

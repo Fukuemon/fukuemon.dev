@@ -9,6 +9,7 @@ import { FileTree } from "./FileTree";
 import { dragAndDrop, fireDrag } from "../../test/drag";
 import { tokenColor } from "../../test/token-color";
 import * as stories from "./FileTree.stories";
+import { htmlElement, present } from "../../test/present";
 
 const { Default, NoSelection, ReadOnly, Empty, Pending } = composeStories(stories);
 
@@ -82,7 +83,7 @@ function EmptyDelayedTree({ until }: { until?: Promise<void> }) {
 /** 項目の名前。ファイルの印の SVG の文字（拡張子の印）は読み上げから外しているので、名前に含めない。 */
 const labels = () =>
   screen.getAllByRole("treeitem").map((item) => {
-    const copy = item.cloneNode(true) as HTMLElement;
+    const copy = htmlElement(item.cloneNode(true));
     for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
     return copy.textContent;
   });
@@ -144,7 +145,7 @@ describe("FileTree", () => {
     await userEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
     const field = screen.getByRole("textbox", { name: "新しいファイルの名前" });
     expect(field).toHaveFocus();
-    const row = field.closest("li")!;
+    const row = present(field.closest("li"));
     const sibling = screen.getByRole("treeitem", { name: "server.js" });
     expect(row.nextElementSibling).toBe(sibling);
     expect(row).toHaveAttribute("aria-level", "2");
@@ -345,7 +346,7 @@ describe("FileTree", () => {
   it("onDelete を渡さないときは、Delete のキーでダイアログを開かない", async () => {
     render(<ReadOnly />);
     const [item] = screen.getAllByRole("treeitem");
-    item!.focus();
+    present(item).focus();
     await userEvent.keyboard("{Delete}");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -391,7 +392,7 @@ describe("FileTree", () => {
     render(<ReadOnly />);
     const [item] = screen.getAllByRole("treeitem");
     expect(item).not.toHaveAttribute("aria-keyshortcuts");
-    item!.focus();
+    present(item).focus();
     await userEvent.keyboard("{F2}");
     expect(screen.queryByRole("textbox")).toBeNull();
   });
@@ -454,7 +455,7 @@ describe("FileTree", () => {
   it("何も選んでいないときは、欄の行を木の先頭に、1 段目の字下げで出す", async () => {
     render(<NoSelection />);
     await userEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
-    const row = screen.getByRole("textbox").closest("li")!;
+    const row = present(screen.getByRole("textbox").closest("li"));
     expect(screen.getByRole("tree").firstElementChild).toBe(row);
     expect(row).toHaveAttribute("aria-level", "1");
   });
@@ -462,7 +463,7 @@ describe("FileTree", () => {
   it("名前の欄の行は、ほかの項目と同じ 24 px の高さになる", async () => {
     render(<NoSelection />);
     await userEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
-    const row = screen.getByRole("textbox").closest("li")!;
+    const row = present(screen.getByRole("textbox").closest("li"));
     expect(row.getBoundingClientRect().height).toBe(24);
   });
 
@@ -680,7 +681,7 @@ describe("FileTree", () => {
     expect(fieldStyle.outlineStyle).toBe("solid");
     expect(fieldStyle.outlineWidth).toBe("2px");
     expect(fieldStyle.outlineOffset).toBe("-2px");
-    expect(getComputedStyle(field.closest("li")!).outlineStyle).toBe("none");
+    expect(getComputedStyle(present(field.closest("li"))).outlineStyle).toBe("none");
   });
 
   it("ファイルが無い木で、呼ぶ側が保存を待ってから作った項目を足すときも、その項目へフォーカスが移る", async () => {
@@ -761,12 +762,12 @@ describe("FileTree", () => {
     expect(getComputedStyle(pane).backgroundColor).toBe(tokenColor("surface-pane-subtle"));
     const ground = tokenColor("surface-ground");
     expect(ground).not.toBe(tokenColor("surface-pane-subtle"));
-    const button = screen.getAllByRole("button")[0] as HTMLElement;
+    const button = htmlElement(screen.getAllByRole("button")[0]);
     await userEvent.hover(button);
     await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(ground);
-    const row = screen
-      .getAllByRole("treeitem")
-      .find((item) => item.getAttribute("aria-selected") !== "true") as HTMLElement;
+    const row = htmlElement(
+      screen.getAllByRole("treeitem").find((item) => item.getAttribute("aria-selected") !== "true"),
+    );
     await userEvent.hover(row);
     await expect.poll(() => getComputedStyle(row).backgroundColor).toBe(ground);
   });
@@ -993,7 +994,7 @@ describe("FileTree", () => {
       render(<Default items={[...FILE_ITEMS, { id: "server.js", label: "server.js" }]} />);
       const tree = screen.getByRole("tree", { name: "ファイル" });
       dragAndDrop(
-        within(tree).getAllByRole("treeitem", { name: "server.js" })[0] as HTMLElement,
+        htmlElement(within(tree).getAllByRole("treeitem", { name: "server.js" })[0]),
         tree,
       );
       expect(screen.getByRole("alert")).toHaveTextContent(

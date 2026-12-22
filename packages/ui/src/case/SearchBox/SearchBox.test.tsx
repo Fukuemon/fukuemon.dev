@@ -6,6 +6,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./SearchBox.stories";
 import { tokenColor } from "../../test/token-color";
+import { present } from "../../test/present";
 
 const { Empty, WithSuggestions, NoSuggestions } = composeStories(stories);
 
@@ -111,7 +112,7 @@ describe("SearchBox", () => {
   it("候補を選んでいないときの Enter のキーは、form を送る", async () => {
     render(<WithSuggestions />);
     const submitted = vi.fn((event: SubmitEvent) => event.preventDefault());
-    const form = screen.getByRole("combobox").closest("form")!;
+    const form = present(screen.getByRole("combobox").closest("form"));
     form.addEventListener("submit", submitted);
     await userEvent.click(screen.getByRole("combobox"));
     await userEvent.keyboard("{Enter}");

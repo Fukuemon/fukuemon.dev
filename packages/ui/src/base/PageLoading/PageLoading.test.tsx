@@ -6,6 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { PageLoading } from "./PageLoading";
 import * as stories from "./PageLoading.stories";
 import { tokenColor } from "../../test/token-color";
+import { present } from "../../test/present";
 
 const { Default } = composeStories(stories);
 
@@ -45,7 +46,7 @@ describe("PageLoading", () => {
       </>,
     );
     const status = screen.getByRole("status");
-    const cover = getComputedStyle(status.parentElement!);
+    const cover = getComputedStyle(present(status.parentElement));
     const box = status.getBoundingClientRect();
     expect({
       position: cover.position,
@@ -68,7 +69,7 @@ describe("PageLoading", () => {
         <Default />
       </>,
     );
-    const mark = screen.getByRole("status").querySelector<HTMLElement>("[aria-hidden]")!;
+    const mark = present(screen.getByRole("status").querySelector<HTMLElement>("[aria-hidden]"));
     const style = getComputedStyle(mark);
     expect(style.animationName).toBe("fd-loading-stroke");
     expect(style.animationFillMode).toBe("none");

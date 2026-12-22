@@ -6,6 +6,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 import { ToolPane } from "../ToolPane/ToolPane";
 import { PaneTabs } from "./PaneTabs";
 import * as stories from "./PaneTabs.stories";
+import { htmlElement } from "../../test/present";
 
 const { Bottom, Start, Top } = composeStories(stories);
 
@@ -103,7 +104,7 @@ describe("PaneTabs", () => {
 
     it.each([5, 6])("%i 個のタブを並べると、帯を横にスクロールできる", (count) => {
       renderNarrow(count);
-      const list = screen.getByRole("tablist").parentElement as HTMLElement;
+      const list = htmlElement(screen.getByRole("tablist").parentElement);
       list.scrollLeft = 10;
       expect(list.scrollLeft).toBeGreaterThan(0);
     });
@@ -113,9 +114,7 @@ describe("PaneTabs", () => {
       screen.getByRole("tab", { name: "エディタ" }).focus();
       await userEvent.keyboard("{End}");
       const rect = document.activeElement?.getBoundingClientRect();
-      const list = (
-        screen.getByRole("tablist").parentElement as HTMLElement
-      ).getBoundingClientRect();
+      const list = htmlElement(screen.getByRole("tablist").parentElement).getBoundingClientRect();
       expect(rect?.right).toBeLessThanOrEqual(list.right + 1);
     });
   });

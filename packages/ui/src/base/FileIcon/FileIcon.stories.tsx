@@ -27,20 +27,18 @@ export const All: Story = {
   name: "一覧",
   render: () => (
     <ul className={styles["list"]}>
-      {[
-        ["directory", "", false],
-        ["directory", "", true],
-        ["file", "main.ts", false],
-        ["file", "README.md", false],
-        ["file", "package.json", false],
-        ["file", "LICENSE", false],
-      ].map(([kind, name, isOpen]) => (
+      {(
+        [
+          ["directory", "", false],
+          ["directory", "", true],
+          ["file", "main.ts", false],
+          ["file", "README.md", false],
+          ["file", "package.json", false],
+          ["file", "LICENSE", false],
+        ] satisfies ["directory" | "file", string, boolean][]
+      ).map(([kind, name, isOpen]) => (
         <li className={styles["item"]} key={`${kind}-${name}-${isOpen}`}>
-          <FileIcon
-            isOpen={isOpen === true}
-            kind={kind as "file" | "directory"}
-            name={name as string}
-          />
+          <FileIcon isOpen={isOpen === true} kind={kind} name={name} />
           {name === "" ? (isOpen ? "開いたディレクトリ" : "ディレクトリ") : name}
         </li>
       ))}

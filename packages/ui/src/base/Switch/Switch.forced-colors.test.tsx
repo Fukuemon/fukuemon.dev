@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { FOCUS_RING, outlineAfterTab, style, useForcedColors } from "../../test/forced-colors";
 import * as stories from "./Switch.stories";
+import { present } from "../../test/present";
 
 const { Off, On, Disabled, OnDisabled } = composeStories(stories);
 
@@ -14,7 +15,7 @@ const track = (ui: React.ReactElement) => {
     borderWidth: style(control).borderTopWidth,
     borderColor: style(control).borderTopColor,
     trackBackground: style(control).backgroundColor,
-    thumbBackground: style(control.firstElementChild as Element).backgroundColor,
+    thumbBackground: style(present(control.firstElementChild)).backgroundColor,
   };
   unmount();
   return result;

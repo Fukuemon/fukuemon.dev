@@ -5,6 +5,7 @@ import { page } from "vite-plus/test/browser/context";
 
 import { HttpExchangeDetail } from "./HttpExchangeDetail";
 import * as stories from "./HttpExchangeDetail.stories";
+import { present } from "../../test/present";
 
 const { Default, WithCookie, Unreached, Empty, LongUrlAndHeaders } = composeStories(stories);
 
@@ -97,7 +98,7 @@ describe("HttpExchangeDetail", () => {
 
     it("本文は、ぼかしと同じセルに重なり、行が増えない", async () => {
       const body = await renderLongBody();
-      const code = body.querySelector("code") as Element;
+      const code = present(body.querySelector("code"));
       expect(body.clientHeight).toBeCloseTo(code.getBoundingClientRect().height, 0);
     });
 
@@ -113,7 +114,7 @@ describe("HttpExchangeDetail", () => {
       expect(summary.getBoundingClientRect().height).toBe(24);
       expect(getComputedStyle(summary).fontSize).toBe("13px");
     }
-    const cell = document.querySelector("td") as Element;
+    const cell = present(document.querySelector("td"));
     expect(getComputedStyle(cell).paddingTop).toBe("2px");
     expect(getComputedStyle(cell).fontSize).toBe("13px");
   });

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { backgroundOf, tokenColor } from "../../test/token-color";
 import * as stories from "./TerminalFrame.stories";
+import { htmlElement } from "../../test/present";
 
 const { Default, Loading, Pending, WithActions } = composeStories(stories);
 
@@ -43,7 +44,7 @@ describe("TerminalFrame", () => {
     render(<Default />);
     const engine = screen.getByRole("region", { name: "端末の出力" });
     engine.focus();
-    const ring = getComputedStyle(engine.parentElement as HTMLElement, "::after");
+    const ring = getComputedStyle(htmlElement(engine.parentElement), "::after");
     expect({
       ring: [ring.outlineStyle, ring.outlineOffset],
       own: getComputedStyle(engine).outlineStyle,

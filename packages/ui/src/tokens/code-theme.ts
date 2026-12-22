@@ -22,9 +22,11 @@ const ANSI_KEYS = ["black", "red", "green", "yellow", "blue", "magenta", "cyan",
 export function toVsCodeTheme(name: CodeThemeName): VsCodeTheme {
   const c: CodeColors = codeTheme[name];
   const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const isAnsiKey = (key: string): key is keyof CodeColors["ansi"] => key in c.ansi;
   const ansi = Object.fromEntries(
     ANSI_KEYS.flatMap((key) => {
-      const bright = `bright${capitalize(key)}` as keyof CodeColors["ansi"];
+      const bright = `bright${capitalize(key)}`;
+      if (!isAnsiKey(bright)) throw new Error(`${bright} が code-theme.gen.json に無い`);
       return [
         [`terminal.ansi${capitalize(key)}`, c.ansi[key]],
         [`terminal.ansiBright${capitalize(key)}`, c.ansi[bright]],

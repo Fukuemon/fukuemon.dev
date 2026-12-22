@@ -84,7 +84,7 @@ function FileTreeExample(props: Omit<FileTreeProps, "onSelect">) {
         onCreate={
           props.onCreate &&
           ((name, parentId) => {
-            props.onCreate?.(name, parentId);
+            void props.onCreate?.(name, parentId);
             setItems(insert(items, parentId, { id: childId(parentId, name), label: name }));
             setSelectedId(childId(parentId, name));
             return { id: childId(parentId, name) };
@@ -93,7 +93,7 @@ function FileTreeExample(props: Omit<FileTreeProps, "onSelect">) {
         onCreateDirectory={
           props.onCreateDirectory &&
           ((name, parentId) => {
-            props.onCreateDirectory?.(name, parentId);
+            void props.onCreateDirectory?.(name, parentId);
             setItems(
               insert(items, parentId, { id: childId(parentId, name), label: name, children: [] }),
             );
@@ -105,7 +105,7 @@ function FileTreeExample(props: Omit<FileTreeProps, "onSelect">) {
         onRename={
           props.onRename &&
           ((id, name) => {
-            props.onRename?.(id, name);
+            void props.onRename?.(id, name);
             setItems(update(items, id, (node) => ({ ...node, label: name })));
             setSelectedId(id);
             return { id };
@@ -114,7 +114,7 @@ function FileTreeExample(props: Omit<FileTreeProps, "onSelect">) {
         onMove={
           props.onMove &&
           ((id, parentId) => {
-            props.onMove?.(id, parentId);
+            void props.onMove?.(id, parentId);
             const node = nodeOf(items, id);
             if (!node) return { error: "移す項目が見つかりません。" };
             const moved = rebase(node, parentId);
