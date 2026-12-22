@@ -35,8 +35,7 @@ describe("playgroundProjectSchema", () => {
     go: { tool: "go", version: "v1", files: { "main.go": "package main" }, open: "main.go" },
   };
   // JSON.parse で作る。オブジェクトのリテラルの __proto__ は、own のキーにならない
-  const withFile = (tool: keyof typeof projects, path: string) => {
-    const project = projects[tool];
+  const withFile = (project: { files: Record<string, string> }, path: string) => {
     const parsed: unknown = JSON.parse(
       JSON.stringify({ ...project, files: { ...project.files } }).replace(
         '"files":{',
@@ -45,7 +44,7 @@ describe("playgroundProjectSchema", () => {
     );
     return parsed;
   };
-  const tools = ["node", "sql", "go"] as const;
+  const entries = Object.entries(projects);
   const unsafePaths = [
     "",
     "/etc/passwd",
@@ -62,18 +61,17 @@ describe("playgroundProjectSchema", () => {
     "a\0.js",
   ];
 
-  it.each(tools.flatMap((tool) => unsafePaths.map((path) => [tool, path] as const)))(
-    "%s のツールの files の %j のキーを受け付けない",
-    (tool, path) => {
-      const result = playgroundProjectSchema.safeParse(withFile(tool, path));
-      expect(result.error?.issues.map((issue) => issue.path)).toStrictEqual([["files"]]);
-    },
-  );
+  it.each(
+    entries.flatMap(([tool, project]) => unsafePaths.map((path) => [tool, path, project] as const)),
+  )("%s のツールの files の %j のキーを受け付けない", (_, path, project) => {
+    const result = playgroundProjectSchema.safeParse(withFile(project, path));
+    expect(result.error?.issues.map((issue) => issue.path)).toStrictEqual([["files"]]);
+  });
 
-  it.each(tools)(
+  it.each(entries)(
     "%s のツールの、ディレクトリの下のパスと、. で始まる名前のキーを受け付ける",
-    (tool) => {
-      expect(playgroundProjectSchema.safeParse(withFile(tool, "src/lib/.env.js")).success).toBe(
+    (_, project) => {
+      expect(playgroundProjectSchema.safeParse(withFile(project, "src/lib/.env.js")).success).toBe(
         true,
       );
     },
