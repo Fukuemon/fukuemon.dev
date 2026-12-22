@@ -13,7 +13,17 @@ export type VsCodeTheme = {
   tokenColors: { scope: string[]; settings: { foreground: string; fontStyle?: string } }[];
 };
 
-const ANSI_KEYS = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"] as const;
+// 端末の 16 色の、色のキー、明るい色のキー、VS Code の色名の末尾
+const ANSI_KEYS = [
+  ["black", "brightBlack", "Black"],
+  ["red", "brightRed", "Red"],
+  ["green", "brightGreen", "Green"],
+  ["yellow", "brightYellow", "Yellow"],
+  ["blue", "brightBlue", "Blue"],
+  ["magenta", "brightMagenta", "Magenta"],
+  ["cyan", "brightCyan", "Cyan"],
+  ["white", "brightWhite", "White"],
+] as const;
 
 /**
  * 生成したコードの色（code-theme.gen.json）から、VS Code の形式のテーマを作る（packages/ui/adr/code-colors-from-tokens.md）。
@@ -21,17 +31,11 @@ const ANSI_KEYS = ["black", "red", "green", "yellow", "blue", "magenta", "cyan",
  */
 export function toVsCodeTheme(name: CodeThemeName): VsCodeTheme {
   const c: CodeColors = codeTheme[name];
-  const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  const isAnsiKey = (key: string): key is keyof CodeColors["ansi"] => key in c.ansi;
   const ansi = Object.fromEntries(
-    ANSI_KEYS.flatMap((key) => {
-      const bright = `bright${capitalize(key)}`;
-      if (!isAnsiKey(bright)) throw new Error(`${bright} が code-theme.gen.json に無い`);
-      return [
-        [`terminal.ansi${capitalize(key)}`, c.ansi[key]],
-        [`terminal.ansiBright${capitalize(key)}`, c.ansi[bright]],
-      ];
-    }),
+    ANSI_KEYS.flatMap(([key, bright, suffix]) => [
+      [`terminal.ansi${suffix}`, c.ansi[key]],
+      [`terminal.ansiBright${suffix}`, c.ansi[bright]],
+    ]),
   );
   return {
     name,
