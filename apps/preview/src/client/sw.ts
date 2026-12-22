@@ -62,10 +62,11 @@ const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([101, 103, 204, 205, 304
  * 一度選んだ中継のページはクライアントごとに覚え、そのページが無くなったら 504 にする。
  * 覚えたクライアントの ID は中継のページにも知らせ、Service Worker が止まって忘れた後は、
  * その ID を持つと答えた中継のページに戻す。
+ * 覚えていないクライアントの ID を持つ中継のページは、URL にポートがあればそのポートの中だけで探す。
  * 覚えていないクライアントの要求は、中継のページが 1 つなら尋ねずにそれに渡す。複数のときは、
  * Referer に `?r=` があればその識別子のページにだけ渡し、無ければ内側の iframe の URL が一致するもの、
  * どれも一致しなければ最後のものにする。
- * トップレベルの遷移は 403 にし、全ての応答に `frame-ancestors` を足す。
+ * `iframe` 以外の遷移は 403 にし、全ての応答に `frame-ancestors` を足す。
  *
  * @param deps ブラウザの機能
  * @returns fetch のイベントを受ける関数。ネットワークに任せる要求では undefined を返す
@@ -108,7 +109,7 @@ async function relayRequest(
   url: URL,
 ): Promise<Response> {
   const scoped = splitScopedPath(url.pathname);
-  const known = routes.get(clientId) ?? (await recallRoute(deps, routes, clientId));
+  const known = routes.get(clientId) ?? (await recallRoute(deps, routes, clientId, scoped?.port));
   const source = known ?? (await sourceUrl(deps, clientId, request.referrer));
   const port = scoped?.port ?? (typeof source === "object" ? source.port : portOf(source));
   if (port === undefined) return errorResponse(404);
@@ -120,7 +121,7 @@ async function relayRequest(
   });
   if (relay === undefined) return errorResponse(504);
   const owners = resultingClientId === "" ? [] : [resultingClientId];
-  // constraint: ほかのポートの資源を読んだページは、そのポートの中継のページに結び付けない
+  // constraint: 所有する中継のページを全ポートに尋ねないことがあるので、URL が同じポートを持つページだけを結び付ける
   if (clientId !== "" && !routes.has(clientId) && isPagePort(source, port)) owners.push(clientId);
   remember(routes, relay, port, owners);
 
@@ -131,6 +132,7 @@ async function relayRequest(
     path: `${scoped?.path ?? url.pathname}${url.search}`,
     headers: [...request.headers],
     body: hasBody ? await request.arrayBuffer() : null,
+    navigate: request.mode === "navigate",
   };
   const reply = await ask(
     relay,
@@ -144,9 +146,9 @@ async function relayRequest(
   return toResponse(parsed, request.mode === "navigate");
 }
 
-/** 要求を出したページのポートと矛盾しないか。URL がスコープの外のページは、ポートを持たないので通す。 */
+/** 要求を出したページの URL が、同じポートを持つか。覚えた経路は対象にしない。 */
 function isPagePort(source: string | Route, port: number): boolean {
-  return typeof source === "string" && (portOf(source) ?? port) === port;
+  return typeof source === "string" && portOf(source) === port;
 }
 
 /** クライアントの中継のページを覚え、中継のページにも知らせる。 */
@@ -167,10 +169,16 @@ async function recallRoute(
   deps: ServiceWorkerDeps,
   routes: Map<string, Route>,
   clientId: string,
+  scopedPort: number | undefined,
 ): Promise<Route | undefined> {
   if (clientId === "") return undefined;
   const windows = await deps.listWindows();
-  const relays = windows.filter((client) => relayPort(new URL(client.url).pathname) !== undefined);
+  const relays = windows.filter((client) => {
+    const port = relayPort(new URL(client.url).pathname);
+    return port !== undefined && (scopedPort === undefined || port === scopedPort);
+  });
+  // constraint: 候補が 1 つ以下なら findRelay が尋ねずに選ぶので、ここで答えを待たない
+  if (scopedPort !== undefined && relays.length <= 1) return undefined;
   const owner = await findByIdentity(deps, relays, ({ clientIds }) => clientIds.includes(clientId));
   const port = owner === undefined ? undefined : relayPort(new URL(owner.url).pathname);
   if (owner === undefined || port === undefined) return undefined;

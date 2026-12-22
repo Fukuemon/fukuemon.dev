@@ -291,8 +291,11 @@ Service Worker は、同じ origin の全てのタブで 1 つである。要求
   - 遷移の要求に遷移元の `clientId` があるときは、遷移先も同じ中継のページにする。
 - Service Worker は、覚えた `clientId` を `{ type: "relay:claim", clientIds }` で中継のページに知らせる。遷移では、遷移先の `resultingClientId` も知らせる。
   - 中継のページは、知らされた ID を新しいものから 1000 件まで覚え、`relay:who` の返事の `clientIds` に含める。
-  - ほかのポートの資源を読んだページの ID は、そのポートの中継のページに知らせない。
-- 覚えていない `clientId` の要求では、ポートを決める前に、全ての中継のページに `relay:who` で尋ねる。
+  - 要求を出したページの ID を知らせるのは、そのページの URL が、渡す先と同じポートの `/__uk/<port>/` を持つときだけである。`resultingClientId` には、この条件を付けない。
+  - URL が `/__uk/` の外にあるページの ID は、どの中継のページも覚えていなければ結び付け直さない。知らされた ID が 1000 件を超えて忘れられたページが当たる。
+- 覚えていない `clientId` の要求では、中継のページに `relay:who` で尋ねる。
+  - URL が `/__uk/<port>/` を持つときは、そのポートの中継のページだけに尋ねる。1 つ以下なら尋ねずに進む。
+  - URL からポートが分からないときは、ポートを決める前に、全ての中継のページに尋ねる。
   - その ID を持つと答えたページがあれば、そのページとポートを選び直して覚える。この選び方は、以下の `?r=` と URL の一致より先である。
   - 持つページが答えた時点で進む。どのページも持たないときは、全ての返事を最大 30 秒待ってから、以下の順で選ぶ。
 - 同じポートの中継のページが 1 つのときは、尋ねずにそれを選ぶ。
@@ -322,16 +325,17 @@ WebKit で停止させた後の動きは未確認である。
 
 中継のページとツールのページの間のメッセージは、`apps/preview/src/protocol.ts` の型に合わせる。ツールのページは、送り元の中継のページの `contentWindow` でポートを見分ける。
 
-| 向き          | メッセージ                                                 | 添える MessagePort で流すもの                                       |
-| ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| ツール → 中継 | `{ type: "preview:open", url }`                            | なし                                                                |
-| 中継 → ツール | `{ type: "preview:loaded" }`                               | なし                                                                |
-| 中継 → ツール | `{ type: "preview:request", method, path, headers, body }` | ツールが返す `{ status, statusText, headers, body }` か `{ error }` |
-| 中継 → ツール | `{ type: "preview:ws-open", path, protocols }`             | 下の WebSocket のメッセージ                                         |
-| 中継 → ツール | `{ type: "fukuemon:console", ... }`                        | なし                                                                |
+| 向き          | メッセージ                                                           | 添える MessagePort で流すもの                                       |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| ツール → 中継 | `{ type: "preview:open", url }`                                      | なし                                                                |
+| 中継 → ツール | `{ type: "preview:loaded" }`                                         | なし                                                                |
+| 中継 → ツール | `{ type: "preview:request", method, path, headers, body, navigate }` | ツールが返す `{ status, statusText, headers, body }` か `{ error }` |
+| 中継 → ツール | `{ type: "preview:ws-open", path, protocols }`                       | 下の WebSocket のメッセージ                                         |
+| 中継 → ツール | `{ type: "fukuemon:console", ... }`                                  | なし                                                                |
 
 - `path` は、`/__uk/<port>` を除いた、`/` で始まるゲストのパスとクエリである（例: `/src/main.tsx?t=123`）。
 - `headers` は `[string, string][]`、`body` は `ArrayBuffer` か `null` である。`body` は Transferable として渡す。
+- `navigate` は、遷移の要求のときに `true` にする。
 - 本文はまとめて 1 回で送り、ストリーミングしない。Server-Sent Events のように終わらない応答は扱えない。
 - 中継のページが無いか、30 秒で応答が無いときは、Service Worker が 504 を返す。`{ error }` と形の違う返事には 502 を返す。
 - WebSocket の MessagePort で流すメッセージは、次のとおり。

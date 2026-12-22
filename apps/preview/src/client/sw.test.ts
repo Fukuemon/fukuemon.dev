@@ -112,6 +112,15 @@ describe("中継する要求", () => {
     expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
   });
 
+  it.each([
+    ["navigate", true],
+    ["cors", false],
+  ] as const)("mode が %s の要求は、navigate を %s にする", async (mode, navigate) => {
+    const target = relay(5173, "a");
+    await send(setup([target.client]), input("/__uk/5173/", { mode }));
+    expect(target.requests[0]?.navigate).toBe(navigate);
+  });
+
   it("URL の番号のポートの中継のページに渡す", async () => {
     const first = relay(5173, "a");
     const second = relay(5174, "b");
@@ -313,6 +322,70 @@ describe("Service Worker が止まって経路を忘れた後", () => {
     expect(other.claimed).toStrictEqual([]);
     expect(first.requests).toHaveLength(1);
   });
+
+  it("URL がスコープの外に変わったページが別のポートの資源を読んでも、ページのポートを変えない", async () => {
+    const { first, other, handle } = await restarted(`${ORIGIN}/pushed`);
+    await send(handle, input("/__uk/5174/logo.png", { clientId: "doc" }));
+    await send(handle, input("/api", { clientId: "doc", referrer: `${ORIGIN}/pushed` }));
+    expect(other.claimed).toStrictEqual([]);
+    expect(first.requests).toHaveLength(1);
+  });
+
+  /** `relay:who` を受けた中継のページの ID を記録する。 */
+  function tracked(asked: string[], { client }: ReturnType<typeof relay>): PreviewClient {
+    return {
+      ...client,
+      postMessage: (message, transfer) => {
+        if (messageType(message) === "relay:who") asked.push(client.id);
+        client.postMessage(message, transfer);
+      },
+    };
+  }
+
+  it.each([
+    [
+      "/__uk/5173/api",
+      [
+        [5173, "a"],
+        [5174, "b"],
+      ],
+      [],
+    ],
+    [
+      "/__uk/5175/api",
+      [
+        [5173, "a"],
+        [5174, "b"],
+      ],
+      [],
+    ],
+    [
+      "/__uk/5173/api",
+      [
+        [5173, "a"],
+        [5173, "b"],
+        [5174, "c"],
+      ],
+      ["relay-a", "relay-b", "relay-a", "relay-b"],
+    ],
+    [
+      "/api",
+      [
+        [5173, "a"],
+        [5174, "b"],
+      ],
+      ["relay-a", "relay-b"],
+    ],
+  ] as const)(
+    "%s の要求で中継のページが %j のとき、%j に尋ねる",
+    async (path, relays, expected) => {
+      const asked: string[] = [];
+      const windows = relays.map(([port, id]) => tracked(asked, relay(port, id)));
+      const handle = setup(windows, { doc: page });
+      await send(handle, input(path, { clientId: "doc", referrer: page }));
+      expect(asked).toStrictEqual(expected);
+    },
+  );
 
   it("経路の無いページが別のポートの資源を読んでも、そのポートに結び付けない", async () => {
     const other = relay(5174, "c");
