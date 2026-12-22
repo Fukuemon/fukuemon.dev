@@ -77,6 +77,23 @@ describe("bootWithBackend", () => {
     expect(await booting).toStrictEqual(new BootError("timeout"));
   });
 
+  it("上限を過ぎた後に起動できると分かっても、実装を起動しない", async () => {
+    vi.useFakeTimers();
+    const fake = createFakeBackend();
+    let resolveSupport: () => void = () => undefined;
+    fake.backend.isSupported = () =>
+      new Promise((resolve) => {
+        resolveSupport = () => resolve({ supported: true });
+      });
+    const boot = vi.spyOn(fake.backend, "boot");
+    const booting = failure(bootWithBackend(fake.backend, { files: initialFiles }, 1000));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await booting).toStrictEqual(new BootError("timeout"));
+    resolveSupport();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(boot).not.toHaveBeenCalled();
+  });
+
   it("実装の起動の失敗は、元の誤りを cause に持つ failed の BootError にする", async () => {
     const fake = createFakeBackend();
     const cause = new Error("boot");

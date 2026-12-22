@@ -89,9 +89,12 @@ export async function bootWithBackend(
   timeoutMs = BOOT_TIMEOUT_MS,
 ): Promise<NodeRuntime> {
   let started: BackendInstance | undefined;
+  let timedOut = false;
   const booting = (async () => {
     const support = await backend.isSupported();
     if (!support.supported) throw new BootError(support.reason);
+    // constraint: 上限を過ぎた後は起動しない。起動してすぐ破棄する実行環境が、ディスクとメモリを取るためである
+    if (timedOut) throw new BootError("timeout");
     const instance = await backend.boot({
       files: options.files,
       previewScript: previewConsoleScript(pageOrigin() ?? "null"),
@@ -107,7 +110,10 @@ export async function bootWithBackend(
   })();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new BootError("timeout")), timeoutMs);
+    timer = setTimeout(() => {
+      timedOut = true;
+      reject(new BootError("timeout"));
+    }, timeoutMs);
   });
   try {
     return await Promise.race([booting, timeout]);
