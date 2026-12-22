@@ -2,7 +2,7 @@ import { startGarden, type Garden } from "./garden.adapter";
 import { runIntro } from "./garden-intro.adapter";
 import { wireNav } from "./garden-nav.adapter";
 import { STATIONS } from "../../domain/layout";
-import { SETTINGS_CHANGE, type SettingsChange } from "../../shared/site-settings/settings";
+import { SETTINGS_CHANGE } from "../../shared/site-settings/settings";
 import type { Season, TimeOfDay } from "../../domain/season";
 
 const root = document.documentElement;
@@ -32,7 +32,7 @@ function follow(garden: Garden, cards: readonly HTMLElement[]): void {
   root.addEventListener(
     SETTINGS_CHANGE,
     (e) => {
-      const change = (e as CustomEvent<SettingsChange>).detail;
+      const change = e.detail;
       if (!("on" in change)) return;
       if (change.name === "motion") {
         garden.pause(!change.on);

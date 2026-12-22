@@ -21,7 +21,7 @@ async function loadArticlesAndSeries() {
   assertContentGraph(articles);
   // series の glob は `<series>/index.md` を読み、id はディレクトリ名から始まる
   const seriesSources: SeriesSource[] = series.map((s) => ({
-    name: s.id.split("/")[0] as string,
+    name: s.id.replace(/\/.*/s, ""),
     data: s.data,
   }));
   return { articles, series: seriesSources };

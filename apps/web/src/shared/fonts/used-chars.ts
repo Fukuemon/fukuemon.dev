@@ -35,7 +35,7 @@ export function htmlChars(
 ): Set<string> {
   const out = new Set<string>();
   const add = (text: string | undefined, min = 0) => {
-    for (const c of text ?? "") if (c.codePointAt(0)! >= min) out.add(c);
+    for (const c of text ?? "") if ((c.codePointAt(0) ?? 0) >= min) out.add(c);
   };
   const walk = (node: HtmlNode, applied: boolean): void => {
     if ("tagName" in node) {
@@ -89,7 +89,7 @@ export async function usedChars(
       for (const c of htmlChars(html, { classes: rules.classes, family, every })) used.add(c);
       for (const style of styleTexts(html)) for (const c of cssContentChars(style)) used.add(c);
     } else if (f.endsWith(".js")) {
-      for (const c of await readFile(f, "utf8")) if (c.codePointAt(0)! >= 0x2000) used.add(c);
+      for (const c of await readFile(f, "utf8")) if ((c.codePointAt(0) ?? 0) >= 0x2000) used.add(c);
     }
   }
   return used;

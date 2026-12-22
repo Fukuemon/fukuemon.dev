@@ -41,13 +41,20 @@ export function needsRemeasure(c: Conditions, judged: Judged): boolean {
 /** 指標ごとの中央値。偶数の回は中央の 2 つの値の平均にする。回が無いときは null */
 export function medians(rows: readonly Row[]): Medians | null {
   if (rows.length === 0) return null;
-  const entries = KEYS.map((k) => {
+  const median = (k: (typeof KEYS)[number]): number => {
     const v = rows.map((r) => r[k]).sort((x, y) => x - y);
     const low = v[Math.floor((v.length - 1) / 2)] ?? Number.NaN;
     const high = v[Math.floor(v.length / 2)] ?? Number.NaN;
-    return [k, (low + high) / 2];
-  });
-  return Object.fromEntries(entries) as Medians;
+    return (low + high) / 2;
+  };
+  return {
+    score: median("score"),
+    fcp: median("fcp"),
+    lcp: median("lcp"),
+    tbt: median("tbt"),
+    si: median("si"),
+    cls: median("cls"),
+  };
 }
 
 /**

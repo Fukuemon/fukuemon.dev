@@ -11,7 +11,8 @@
   if (document.querySelector("[data-playground-embed]")) limitIosInputZoom();
 
   document.addEventListener("click", (event) => {
-    const button = (event.target as Element | null)?.closest(".playground-embed-open");
+    const { target } = event;
+    const button = target instanceof Element ? target.closest(".playground-embed-open") : null;
     const embed = button?.closest<HTMLElement>("[data-playground-embed]");
     if (!embed) return;
     const { playgroundSrc, playgroundTitle } = embed.dataset;

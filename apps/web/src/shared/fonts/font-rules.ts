@@ -3,7 +3,7 @@ export const FONT_URL = /url\(["']?([^)"']+)["']?\)/g;
 
 /** @font-face の本文の src から、woff2 の URL を返す。無ければ `undefined` を返す */
 export const woff2Of = (body: string): string | undefined =>
-  [...body.matchAll(FONT_URL)].map((m) => m[1]!).find((u) => u.endsWith(".woff2"));
+  [...body.matchAll(FONT_URL)].map(([, url = ""]) => url).find((u) => u.endsWith(".woff2"));
 
 /** 書体の分割の 1 つ。woff2 の URL と、字の範囲 */
 export interface Face {

@@ -1,6 +1,7 @@
 import { PCFSoftShadowMap, WebGLRenderer } from "three";
-import { CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js";
+import type { CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js";
 import { pixelRatio } from "./garden-camera.logic";
+import { present } from "../../shared/lib/present.logic";
 
 /** WebGL2 を使えないときと、renderer を作れないときは null を返す */
 export function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer | null {
@@ -48,9 +49,10 @@ export interface CardHome {
  */
 export function restoreCards(cards: readonly HTMLElement[], homes: readonly CardHome[]): void {
   for (let i = cards.length - 1; i >= 0; i--) {
-    const el = cards[i]!;
+    const el = present(cards[i]);
     el.removeAttribute("style");
     el.removeAttribute("draggable");
-    homes[i]!.parent?.insertBefore(el, homes[i]!.next);
+    const home = present(homes[i]);
+    home.parent?.insertBefore(el, home.next);
   }
 }
