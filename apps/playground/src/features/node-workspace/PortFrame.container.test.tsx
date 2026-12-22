@@ -131,6 +131,26 @@ describe("relayUrl があるポート", () => {
     expect(onTimeout).not.toHaveBeenCalled();
   });
 
+  it("generation が替わるときと破棄するときに、message の受信をやめる", async () => {
+    const add = vi.spyOn(globalThis, "addEventListener");
+    const remove = vi.spyOn(globalThis, "removeEventListener");
+    const listeners = (spy: typeof add | typeof remove) =>
+      spy.mock.calls.filter(([type]) => type === "message").map(([, listener]) => listener);
+    await show(RELAYED);
+    load();
+    const [first] = listeners(add);
+    expect(listeners(remove)).not.toContain(first);
+    await show(RELAYED, { generation: 1 });
+    expect(listeners(remove)).toContain(first);
+    load();
+    const second = listeners(add).at(-1);
+    expect(second).not.toBe(first);
+    act(() => root.unmount());
+    expect(listeners(remove)).toContain(second);
+    add.mockRestore();
+    remove.mockRestore();
+  });
+
   it("iframe の load と、送り元か origin か形の違うメッセージは、読み込みの完了にしない", async () => {
     await show(RELAYED);
     const { contentWindow } = load();

@@ -63,3 +63,15 @@ variable "dev_shell_worker_name" {
   type        = string
   default     = "fukuemon-dev-shell-dev"
 }
+
+variable "preview_worker_name" {
+  description = "プレビューの中継のページを配信する Worker の名前 (apps/preview/wrangler.jsonc の name と一致させる)"
+  type        = string
+  default     = "fukuemon-dev-preview"
+}
+
+variable "dev_preview_worker_name" {
+  description = "dev 環境のプレビューの中継のページを配信する Worker の名前 (apps/preview/wrangler.jsonc の env.dev.name と一致させる)"
+  type        = string
+  default     = "fukuemon-dev-preview-dev"
+}

@@ -1,7 +1,7 @@
 ---
 type: context
 title: レスポンスヘッダ
-description: 4 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
+description: 5 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
 status: stable
 governs:
   - apps/web/public/_headers
@@ -10,6 +10,8 @@ governs:
   - apps/docs-site/public/_headers
   - apps/shell/src/cors.ts
   - apps/shell/src/route.ts
+  - apps/preview/src/worker/handler.ts
+  - apps/preview/src/client/sw.ts
   - apps/web/astro.config.ts
   - apps/web/src/shared/origins.ts
   - apps/web/src/shared/build-origins.ts
@@ -18,7 +20,7 @@ governs:
   - apps/playground/src/shared/lib/origin.ts
   - apps/playground/src/shared/lib/site-origin.ts
   - zensical.toml
-verified_commit: 66ab2c5f
+verified_commit: eb9a4be5
 ---
 
 # レスポンスヘッダ
@@ -42,6 +44,23 @@ verified_commit: 66ab2c5f
 - `Access-Control-Allow-Origin` は、`Origin` が環境変数 `ALLOWED_ORIGIN` と完全に一致したときだけ返す。`Vary: Origin` は常に返す。
   - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
 - エッジのキャッシュと圧縮、R2 を挟んだときのヘッダが、実際の Cloudflare で README の想定どおりになるかは未確認である。
+
+## preview.fukuemon.dev
+
+プレビューの Worker は、`_headers` を持たず、Worker のコード（`apps/preview/src/worker/`）がヘッダを返す。
+返すパスは [apps/preview/README.md](../../apps/preview/README.md) にある。
+
+- 全ての応答に、次の 3 つのヘッダを返す。
+  - `Cross-Origin-Embedder-Policy: require-corp`
+  - `Cross-Origin-Resource-Policy: cross-origin`
+  - `X-Content-Type-Options: nosniff`
+    Service Worker が作る応答にも、COEP と CORP を付ける。
+- 中継のページ（`/__relay/<port>`）には `Referrer-Policy: same-origin` と `Content-Security-Policy: frame-ancestors` を返す。
+  - `prod` は `https://play.fukuemon.dev https://fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev https://dev.fukuemon.dev` である。
+  - 値は `wrangler.jsonc` の `vars.TOOL_ORIGIN` と `vars.SITE_ORIGIN` が持つ。中継のページがメッセージを受けるのは `TOOL_ORIGIN` だけである。
+- Service Worker の応答と、`Referer` でポートが決まらない iframe の遷移に返す HTML には、`'self'` を足した `frame-ancestors` を返す。
+  - Service Worker の応答の CSP は、ゲストの `Content-Security-Policy` を残して足す。
+  - Service Worker は、`iframe` 以外の遷移（タブで開く遷移のほか、`<object>`、`<embed>`、`<frame>` の文書）を 403 にする。
 
 ## 環境ごとの origin
 

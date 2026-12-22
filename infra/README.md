@@ -102,6 +102,17 @@ zone_name  = "fukuemon.dev"
 
 ドキュメントサイトを初めて公開する手順は [apps/docs-site/README.md](../apps/docs-site/README.md#初めて公開する) にある。
 
+## プレビューの Worker を足す
+
+`preview.<zone>` と `dev-preview.<zone>` の custom domain は、2 つの Worker ができた後に作る。
+Worker が無い間は、`infra/cloudflare/` を apply しない。
+
+1. `develop` から Actions の **Deploy Preview** を起動し、`dev` の Worker を配信する。
+2. `main` へ昇格した後、`main` から **Deploy Preview** を起動し、`prod` の Worker を配信する。
+3. 下の「CI から apply する」の手順で、plan が配信済みの Worker の custom domain の作成だけであることを確認して apply する。
+4. `https://preview.fukuemon.dev/__relay/5173` と `https://dev-preview.fukuemon.dev/__relay/5173` が 200 を返すことを確認する。
+5. `.github/workflows/deploy-preview.yml` に `workflow_run` のトリガーを足す pull request を作る。
+
 ## CI から apply する
 
 1. Actions の **Terraform Apply** を、`mode` を `plan` にして `workflow_dispatch` で起動する。

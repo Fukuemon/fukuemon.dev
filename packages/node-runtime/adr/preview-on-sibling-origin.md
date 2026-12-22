@@ -4,16 +4,21 @@
 
 - unkernel の Node のプレビューは、`play.fukuemon.dev` と同じサイト（`fukuemon.dev`）の兄弟のサブドメインに置く。
 - 兄弟のサブドメインは、1 つの専用の Worker に割り当て、ポートごとには分けない。
-- プレビューの origin は、Service Worker と中継のページだけを配り、プレビューの HTTP を Service Worker が受けて、ツールのページの `vm.fetch` へ中継する。
+- プレビューの origin は、Service Worker、中継のページと、その 2 つが使うスクリプトだけを配り、プレビューの HTTP を Service Worker が受けて、ツールのページの `vm.fetch` へ中継する。
 - ツールのページは、中継のページの iframe の `contentWindow` を、メッセージの送り元の確認に使う。
 - 中継のページは、ツールの origin を固定の一覧と照合する。一覧は、本番が `https://play.fukuemon.dev`、開発が `https://dev-play.fukuemon.dev` である。
-- Worker は、中継のページに同じ一覧を `Content-Security-Policy: frame-ancestors` で返す。
+- Worker は、中継のページの `Content-Security-Policy: frame-ancestors` に、ツールの origin と記事の origin を返す。
+  - 記事の origin は、本番が `https://fukuemon.dev`、開発が `https://dev.fukuemon.dev` である。
+  - `frame-ancestors` は全ての祖先を照合するためである。
+- 中継のページは、記事の origin からのメッセージを受けない。
+- Service Worker は、`/__uk/` の `iframe` 以外の遷移（タブで開く遷移のほか、`<object>`、`<embed>`、`<frame>` の文書）を 403 にし、応答に `frame-ancestors` を足す。許す祖先は `'self'`、ツールの origin、記事の origin である。
 - プレビューの origin は、シークレットと訪問者のデータを保存しない。
 
 ## 理由（Why）
 
 - `allow-same-origin` を付けた iframe を、ツールのページと別の origin で開く条件を満たすため。
 - 同じサイトの iframe は、保存領域がトップレベルのページと同じサイトとして扱われ、別のサイトのように分割されないため。
+- ほかのサイトが、タブ、`window.open`、別のタブへのフォームの送信でプレビューの URL を開き、ゲストのサーバーに要求を送るのを防ぐため。
 - ポートごとに origin を分けるには、ワイルドカードの証明書と Worker のルートが要り、運用が増えるため。
 
 ## 捨てた案とトレードオフ
@@ -26,6 +31,8 @@
 - **受け入れた制約:** プレビューのスクリプトは、`fukuemon.dev` のサブドメインに Cookie を書け、同じサイトの要求を送れる（SameSite の制限を受けない）。
 - **受け入れた制約:** Service Worker が作る応答の `Set-Cookie` は、Fetch の仕様で禁止されたレスポンスヘッダなので、ブラウザに適用されない。プレビューで使える Cookie は `document.cookie` だけである。サーバーが設定する Cookie に頼る認可コードフローは、動かない恐れがある。
 - **受け入れた制約:** 開発環境と本番環境のそれぞれに、プレビュー用のホスト名と Worker が増える。
+- **受け入れた制約:** ほかのページが iframe でプレビューの URL を開くと、`frame-ancestors` は表示を止めるが、要求は Service Worker に届けばゲストに渡る。
+  - 同じサイトのページと、ストレージを分割しないブラウザの別のサイトが当たる。
 
 ## 見直す条件
 

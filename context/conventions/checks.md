@@ -10,7 +10,7 @@ governs:
   - .oxfmtrc.jsonc
   - packages/config/
   - scripts/tsconfig.json
-verified_commit: 66ab2c5f
+verified_commit: eb9a4be5
 ---
 
 # 共有設定とチェックの規約
@@ -59,7 +59,7 @@ verified_commit: 66ab2c5f
 
 - `apps/docs-site/scripts/check-closed-urls.sh`: ドキュメントサイトの `workers.dev`・preview URL 閉鎖と `noindex` を確認する。実行コマンドは `pnpm run check:closed-urls`。
 - `scripts/check-closed-workers-dev.sh`: `wrangler.jsonc` の `workers_dev` と `preview_urls` が `false` であることを確認する。実行コマンドは `pnpm run check:closed-workers-dev`。
-  - 対象は `apps/web`、`apps/playground`、`apps/shell` である。
+  - 対象は `apps/web`、`apps/playground`、`apps/shell`、`apps/preview` である。
   - 各 `package.json` の `deploy` と `deploy:dev` が固定の引数のままであることも確認する。`apps/shell` は `--experimental-provision=false` を含めて固定する。
 - `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mts` を、ライト・OS ダーク・Storybook ダークの 3 条件で実行する。JSON から生成したトークン（`--app-color-…`）を読む。実行コマンドは `pnpm run check:contrast`。
 - `scripts/check-infra.sh`: `infra/` の `terraform fmt -check` と `terraform validate` を実行する（`pnpm run infra:check`）。
