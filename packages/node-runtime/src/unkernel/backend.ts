@@ -51,17 +51,19 @@ const trimSlash = (url: string) => url.replace(/\/$/, "");
 
 /**
  * tmpfs の /work と、nm-pb.erofs の overlay を載せるシェルのスクリプト。
- * ディスクが無いときは、overlay の upper と work を tmpfs に置く。
+ * ディスクが無いときは、overlay の upper と work を tmpfs に置く。root で実行し、最後に作業ディレクトリを標準の user の持ち物にする。
  */
 export function mountScript(persistent: boolean): string {
   const upper = persistent ? "/data" : "/run";
   return [
     "set -e",
+    `mkdir -p ${WORK_DIRECTORY}`,
     `mount -t tmpfs -o size=768m tmpfs ${WORK_DIRECTORY}`,
     "mkdir -p /mnt/nm",
     'mount -t erofs -o ro "$(findfs LABEL=kwnm)" /mnt/nm',
     `mkdir -p ${WORK_DIRECTORY}/node_modules ${upper}/nm-upper ${upper}/nm-work`,
     `mount -t overlay -o lowerdir=/mnt/nm,upperdir=${upper}/nm-upper,workdir=${upper}/nm-work,redirect_dir=on,index=off overlay ${WORK_DIRECTORY}/node_modules`,
+    `chown user:user ${WORK_DIRECTORY} ${WORK_DIRECTORY}/node_modules`,
   ].join("\n");
 }
 
@@ -177,7 +179,7 @@ async function createInstance(
   const files = createFiles(vm, scheduler.written);
   const guest = (name: string) => `${RUNTIME_DIRECTORY}/${name}`;
   const prepare = async () => {
-    await execChecked(vm, "sh", ["-c", mountScript(options.persistent)]);
+    await execChecked(vm, "sh", ["-c", mountScript(options.persistent)], { user: "root" });
     const directories = new Set(
       Object.keys(options.files).flatMap((path) =>
         path.includes("/") ? [path.slice(0, path.lastIndexOf("/"))] : [],

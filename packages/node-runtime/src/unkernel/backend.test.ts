@@ -374,6 +374,15 @@ describe("vm.sync() と teardown", () => {
 });
 
 describe("起動した実行環境", () => {
+  it("マウントだけを root で実行し、ほかは標準の user で実行する", async () => {
+    const context = setup();
+    await context.boot();
+    const asRoot = context.execs.filter((exec) => exec.user !== undefined);
+    expect(asRoot.map((exec) => exec.user)).toStrictEqual(["root"]);
+    expect(asRoot[0]?.args[1]).toContain("mkdir -p /work\n");
+    expect(asRoot[0]?.args[1]).toContain("chown user:user /work /work/node_modules");
+  });
+
   it("初期のファイルを親のディレクトリを作ってから書く", async () => {
     const context = setup();
     await context.boot();

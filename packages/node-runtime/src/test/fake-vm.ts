@@ -63,14 +63,19 @@ export function createFakeVm(
   } = {},
 ) {
   const calls = options.calls ?? [];
-  const execs: { file: string; args: readonly string[]; input: string | undefined }[] = [];
+  const execs: {
+    file: string;
+    args: readonly string[];
+    input: string | undefined;
+    user: string | undefined;
+  }[] = [];
   const spawned: { file: string; args: readonly string[]; env?: Record<string, string> }[] = [];
   const pipes: ReturnType<typeof createFakePipes>[] = [];
   let exit: () => void = () => undefined;
   const exited = new Promise<void>((resolve) => (exit = resolve));
   const vm: Vm = {
     exec: async (file, args, execOptions) => {
-      execs.push({ file, args, input: execOptions?.input });
+      execs.push({ file, args, input: execOptions?.input, user: execOptions?.user });
       const reply = options.reply?.(file, args);
       return {
         stdout: bytes(reply?.stdout ?? ""),
