@@ -21,11 +21,11 @@ export function CodeMain({
   const mode = useLayoutMode();
   const className =
     column && mode === "wide"
-      ? styles.column
+      ? styles["column"]
       : column && !embedded
-        ? styles.stack
+        ? styles["stack"]
         : mode === "wide" || embedded
-          ? styles.panes
-          : styles.ground;
+          ? styles["panes"]
+          : styles["ground"];
   return <main className={className}>{children}</main>;
 }

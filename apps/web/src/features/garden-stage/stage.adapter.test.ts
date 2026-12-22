@@ -48,10 +48,10 @@ function run(
   } = {},
 ) {
   const root = fakeRoot();
-  root.dataset.motion = o.motion ?? "on";
-  root.dataset.garden = o.garden ?? "on";
-  root.dataset.seasonSetting = o.seasonSetting ?? "auto";
-  root.dataset.timeSetting = o.timeSetting ?? "auto";
+  root.dataset["motion"] = o.motion ?? "on";
+  root.dataset["garden"] = o.garden ?? "on";
+  root.dataset["seasonSetting"] = o.seasonSetting ?? "auto";
+  root.dataset["timeSetting"] = o.timeSetting ?? "auto";
   const store = memory(o.seen);
   const loads: (() => void)[] = [];
   const inks: (() => void)[] = [];
@@ -74,8 +74,8 @@ function run(
 }
 
 const summary = ({ root, store, loads }: ReturnType<typeof run>) => ({
-  season: root.dataset.season,
-  time: root.dataset.time,
+  season: root.dataset["season"],
+  time: root.dataset["time"],
   classes: [...root.classes].sort(),
   seen: store.items.get("fd-top-seen") ?? null,
   loaded: loads.length,
@@ -264,7 +264,7 @@ describe("applyStage", () => {
       },
       fns,
     );
-    expect([root.dataset.season, root.dataset.time, [...root.classes]]).toStrictEqual([
+    expect([root.dataset["season"], root.dataset["time"], [...root.classes]]).toStrictEqual([
       "autumn",
       "night",
       ["stage-on"],
@@ -273,12 +273,12 @@ describe("applyStage", () => {
 
   it("表示の設定で選んだ季節と時間帯を、端末の日付と時刻より先に使う", () => {
     const { root } = run({ seasonSetting: "spring", timeSetting: "morning" });
-    expect([root.dataset.season, root.dataset.time]).toStrictEqual(["spring", "morning"]);
+    expect([root.dataset["season"], root.dataset["time"]]).toStrictEqual(["spring", "morning"]);
   });
 
   it("表示の設定で季節だけを選ぶと、時間帯は端末の時刻で決める", () => {
     const { root } = run({ seasonSetting: "winter" });
-    expect([root.dataset.season, root.dataset.time]).toStrictEqual(["winter", "night"]);
+    expect([root.dataset["season"], root.dataset["time"]]).toStrictEqual(["winter", "night"]);
   });
 
   it("引数で選んだ季節と時間帯を、表示の設定より先に使う", () => {
@@ -287,12 +287,12 @@ describe("applyStage", () => {
       timeSetting: "day",
       override: { season: "summer", time: "evening" },
     });
-    expect([root.dataset.season, root.dataset.time]).toStrictEqual(["summer", "evening"]);
+    expect([root.dataset["season"], root.dataset["time"]]).toStrictEqual(["summer", "evening"]);
   });
 
   it("引数で選んだ季節と時間帯を、端末の日付と時刻より先に使う", () => {
     const { root } = run({ override: { season: "spring", time: "morning" } });
-    expect([root.dataset.season, root.dataset.time]).toStrictEqual(["spring", "morning"]);
+    expect([root.dataset["season"], root.dataset["time"]]).toStrictEqual(["spring", "morning"]);
   });
 });
 
@@ -406,8 +406,8 @@ describe("stageScript", () => {
     const b = browser("?season=winter&time=morning");
     runInNewContext(stageScript({ dev: false }), b.globals);
     expect({
-      season: b.root.dataset.season,
-      time: b.root.dataset.time,
+      season: b.root.dataset["season"],
+      time: b.root.dataset["time"],
       classes: [...b.root.classes],
       seen: b.store.items.get("fd-top-seen"),
     }).toStrictEqual({ season: "autumn", time: "night", classes: [], seen: "1" });
@@ -431,7 +431,7 @@ describe("stageScript", () => {
   it("開発の文字列を動かすと、URL の引数で選んだ季節と時間帯を書く", () => {
     const b = browser("?season=winter&time=morning");
     runInNewContext(stageScript({ dev: true }), b.globals);
-    expect([b.root.dataset.season, b.root.dataset.time]).toStrictEqual(["winter", "morning"]);
+    expect([b.root.dataset["season"], b.root.dataset["time"]]).toStrictEqual(["winter", "morning"]);
   });
 
   it("場面のバンドルの URL を渡すと、庭を出して、その URL の module の script を head に足す", () => {

@@ -94,7 +94,7 @@ export type NodeSessionOptions = {
   saved: WorkspaceLoad<NodeRecord>;
   storage: Workspace<NodeRecord>;
   /** 記事の埋め込みの ID。サンプル（記事から開いていないページ）では無い。 */
-  embedId?: string;
+  embedId?: string | undefined;
   /** 記事から開いていないページのサンプル。ヘッダの名前に使う。 */
   sample?: Sample;
   /** 開く前に、タブが落とされて読み込み直されたか。iOS と iPadOS の外では false である。 */

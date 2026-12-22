@@ -1,0 +1,12 @@
+{
+  "extends": "@fukuemon/config/tsconfig/base.json",
+  "compilerOptions": {
+    // constraint: lint/ はスキル setup-e2e-lint の写しで、添字参照の値をそのまま使うので、noUncheckedIndexedAccess を外す(context/conventions/checks.md)
+    "noUncheckedIndexedAccess": false,
+    "lib": ["ES2023"],
+    "noEmit": true,
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.ts"]
+}

@@ -21,12 +21,12 @@ function languageExtension(path: string): Extension[] {
 type FileEditorProps = {
   path: string;
   /** 渡すと、実行環境のファイルを読み、入力を書き込む。渡さないときは、initialText を読み取り専用で出す。 */
-  files?: NodeRuntime["files"];
+  files?: NodeRuntime["files"] | undefined;
   initialText: string;
   /** 入力欄の操作の案内を書いた要素の id。 */
-  describedBy?: string;
+  describedBy?: string | undefined;
   /** カーソルの位置をステータスバーへ渡す拡張（`EditorStatusStore` の reporter）。作ったときに 1 度だけ読む。 */
-  reporter?: Extension;
+  reporter?: Extension | undefined;
 };
 
 /** 1 つのファイルを開くエディタ。開くファイルを替えるときは、呼ぶ側が key を替える。 */

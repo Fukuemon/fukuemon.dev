@@ -21,11 +21,11 @@ function assertOrigin(value: string, name: string): string {
 /** ビルド時の環境変数 `PUBLIC_SITE_ORIGIN` と `PUBLIC_PLAYGROUND_ORIGIN` から、このビルドの origin を決める。未指定と空文字は本番の値にする */
 export function resolveOrigins(env: Record<string, string | undefined>): Origins {
   return {
-    site: env.PUBLIC_SITE_ORIGIN
-      ? assertOrigin(env.PUBLIC_SITE_ORIGIN, "PUBLIC_SITE_ORIGIN")
+    site: env["PUBLIC_SITE_ORIGIN"]
+      ? assertOrigin(env["PUBLIC_SITE_ORIGIN"], "PUBLIC_SITE_ORIGIN")
       : PROD_SITE_ORIGIN,
-    playground: env.PUBLIC_PLAYGROUND_ORIGIN
-      ? assertOrigin(env.PUBLIC_PLAYGROUND_ORIGIN, "PUBLIC_PLAYGROUND_ORIGIN")
+    playground: env["PUBLIC_PLAYGROUND_ORIGIN"]
+      ? assertOrigin(env["PUBLIC_PLAYGROUND_ORIGIN"], "PUBLIC_PLAYGROUND_ORIGIN")
       : PROD_PLAYGROUND_ORIGIN,
   };
 }

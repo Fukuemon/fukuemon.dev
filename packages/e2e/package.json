@@ -12,7 +12,7 @@
   },
   "scripts": {
     "lint": "oxlint -c oxlint.e2e.json",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p lint/tsconfig.json",
     "test": "node --test screens/*.test.ts",
     "test:cov": "node --test --experimental-test-coverage screens/*.test.ts"
   },

@@ -52,7 +52,7 @@ export function PreviewPane() {
     >
       {waiting && <StartupMessage startup={startup} />}
       {activeTimedOut && (
-        <div className={styles.timeout}>
+        <div className={styles["timeout"]}>
           <Notice isAlert title="プレビューを開けません" tone="danger">
             {PREVIEW_TIMEOUT_MESSAGE}
           </Notice>

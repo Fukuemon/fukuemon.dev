@@ -75,7 +75,7 @@ function BottomTabsView({
   const selected = panes.some(({ id }) => id === chosen) ? chosen : "log";
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
-    <div className={styles.content}>
+    <div className={styles["content"]}>
       {panes.map(({ id, node }) => (
         <Activity key={id} mode={selected === id ? "visible" : "hidden"}>
           {node}
@@ -85,7 +85,7 @@ function BottomTabsView({
   );
   return (
     <div
-      className={styles.root}
+      className={styles["root"]}
       data-testid={
         variant === "switch" ? "playground-code-terminal-switch" : "playground-code-panel-tabs"
       }

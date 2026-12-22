@@ -19,7 +19,12 @@ let root: Root;
 
 const show = async (port: OpenPort) => {
   const runtime = { ports: createStore([port]) } as unknown as NodeRuntime;
-  const result: RuntimeResult = { kind: "running", runtime, log: {} as LogTerminal };
+  const log: LogTerminal = {
+    output: { read: () => "", subscribe: () => () => undefined },
+    write: () => undefined,
+    resize: () => undefined,
+  };
+  const result: RuntimeResult = { kind: "running", runtime, log };
   await act(async () =>
     root.render(
       <RuntimeContext

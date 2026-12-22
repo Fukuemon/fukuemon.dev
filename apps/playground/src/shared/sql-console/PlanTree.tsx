@@ -13,7 +13,7 @@ export function PlanTree({ plan }: { plan: JsonPlan }) {
   };
   collect(plan.root);
   return (
-    <div className={styles.root}>
+    <div className={styles["root"]}>
       <TreeView
         defaultExpandedIds={ids}
         items={[plan.root]}
@@ -22,10 +22,10 @@ export function PlanTree({ plan }: { plan: JsonPlan }) {
         textSize="body-compact"
       />
       {plan.planningMs !== undefined && (
-        <p className={styles.time}>Planning Time: {formatMs(plan.planningMs)}</p>
+        <p className={styles["time"]}>Planning Time: {formatMs(plan.planningMs)}</p>
       )}
       {plan.executionMs !== undefined && (
-        <p className={styles.time}>Execution Time: {formatMs(plan.executionMs)}</p>
+        <p className={styles["time"]}>Execution Time: {formatMs(plan.executionMs)}</p>
       )}
     </div>
   );

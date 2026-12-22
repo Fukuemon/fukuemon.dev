@@ -180,7 +180,7 @@ export type CodeEditorOptions = {
   /** 入力欄の読み上げる名前。 */
   label: string;
   /** 入力欄の操作の案内を書いた要素の id。読み上げで、入力欄に入ったときに伝える。 */
-  describedBy?: string;
+  describedBy?: string | undefined;
   /** Ctrl か ⌘ と Enter のキーで呼ぶ。 */
   onRun?: () => void;
 };

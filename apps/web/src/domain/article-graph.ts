@@ -10,7 +10,7 @@ import { type ArticleListSource, toContentRef } from "./article-list";
 export type ArticleGraphSource = ArticleListSource & {
   data: { related: readonly string[] };
   /** プロジェクトのルートからの原稿のパス。Astro のエントリの `filePath` */
-  filePath?: string;
+  filePath?: string | undefined;
 };
 
 /**

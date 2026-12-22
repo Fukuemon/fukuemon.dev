@@ -4,9 +4,9 @@ import { isWithin } from "./tree.logic";
 
 /** 画面の選択の状態。開いたファイルと、選んだ項目は、作業ディレクトリからのパスで持つ。 */
 export type Selection = {
-  treeItem?: string;
+  treeItem?: string | undefined;
   openFiles: readonly string[];
-  activeFile?: string;
+  activeFile?: string | undefined;
   preview?: number;
   /** HTTP の一覧で選んだ記録の id。 */
   exchange?: string;
