@@ -46,21 +46,61 @@ async function respond(vm: Vm, port: number, data: object, script: string) {
   return { status: response.status, statusText: response.statusText, headers, body: content };
 }
 
-async function bridgeSocket(vm: Vm, port: number, data: object, channel: MessagePort) {
+/** 1 つの WebSocket の接続。loads は、開くまでに届いた preview:loaded の数である。 */
+type Connection = { loads: number; closed: boolean; close?: () => void };
+
+/** attachPreview で登録した窓。 */
+type Frame = { port: number; loads: number; connections: Set<Connection> };
+
+const closeConnection = (frame: Frame, connection: Connection) => {
+  frame.connections.delete(connection);
+  connection.closed = true;
+  connection.close?.();
+};
+
+const closeAll = (frame: Frame) => {
+  for (const connection of frame.connections) closeConnection(frame, connection);
+};
+
+/**
+ * 内側のページの読み込みが完了したときに、前のページの接続を閉じる。
+ * 読み込んだページは、完了の知らせより先に HMR の接続を開くので、前の知らせより後に開いた接続は残す。
+ */
+const closePreviousPage = (frame: Frame) => {
+  for (const connection of frame.connections) {
+    if (connection.loads < frame.loads) closeConnection(frame, connection);
+  }
+  frame.loads += 1;
+};
+
+async function bridgeSocket(vm: Vm, frame: Frame, data: object, channel: MessagePort) {
+  const { port } = frame;
+  const connection: Connection = { loads: frame.loads, closed: false };
+  frame.connections.add(connection);
   const path = "path" in data && isLocalPath(data.path) ? data.path : "/";
   const protocols =
     "protocols" in data && Array.isArray(data.protocols)
       ? data.protocols.filter((value) => typeof value === "string")
       : [];
+  const tcp = await vm.connect(port);
+  // constraint: つないでいる間に閉じることになった接続は、ハンドシェイクを始めない
+  if (connection.closed) {
+    await tcp.close();
+    return;
+  }
   const socket = openWebSocket(
-    await vm.connect(port),
+    tcp,
     { host: `localhost:${port}`, path, protocols },
     {
       onOpen: (protocol) => channel.postMessage({ type: "open", protocol }),
       onMessage: (message) => channel.postMessage({ type: "message", data: message }),
-      onClose: (code, reason) => channel.postMessage({ type: "close", code, reason }),
+      onClose: (code, reason) => {
+        frame.connections.delete(connection);
+        channel.postMessage({ type: "close", code, reason });
+      },
     },
   );
+  connection.close = () => socket.close(1001, "");
   channel.addEventListener("message", ({ data: command }: MessageEvent<unknown>) => {
     if (typeof command !== "object" || command === null || !("type" in command)) return;
     if (command.type === "send" && "data" in command) {
@@ -80,20 +120,20 @@ async function bridgeSocket(vm: Vm, port: number, data: object, channel: Message
 /** 返事の口を持つメッセージのうち、要求と WebSocket に応じる。どちらでもないときは false を返す。 */
 function answer(
   vm: Vm,
-  port: number,
+  frame: Frame,
   data: object & { type: unknown },
   script: string,
   channel: MessagePort,
 ): boolean {
   if (data.type === "preview:request") {
-    respond(vm, port, data, script).then(
+    respond(vm, frame.port, data, script).then(
       (response) => channel.postMessage(response, response.body === null ? [] : [response.body]),
       (error: unknown) => channel.postMessage({ error: String(error) }),
     );
     return true;
   }
   if (data.type !== "preview:ws-open") return false;
-  bridgeSocket(vm, port, data, channel).catch(() =>
+  bridgeSocket(vm, frame, data, channel).catch(() =>
     channel.postMessage({ type: "close", code: 1006, reason: "" }),
   );
   return true;
@@ -110,26 +150,32 @@ export function createPreviewRelay(options: {
   target?: Pick<EventTarget, "addEventListener" | "removeEventListener">;
 }) {
   const { vm, previewOrigin, consoleScript, target = globalThis } = options;
-  const frames = new Map<Window, number>();
+  const frames = new Map<Window, Frame>();
   const listeners = new Set<(message: unknown, port: number) => void>();
   const receive = (event: Event) => {
     if (!(event instanceof MessageEvent) || event.origin !== previewOrigin) return;
     const source: unknown = event.source;
-    const port = [...frames].find(([frame]) => frame === source)?.[1];
+    const frame = [...frames].find(([window]) => window === source)?.[1];
     const data: unknown = event.data;
-    if (port === undefined || typeof data !== "object" || data === null || !("type" in data)) {
+    if (frame === undefined || typeof data !== "object" || data === null || !("type" in data)) {
       return;
     }
+    if (data.type === "preview:loaded") closePreviousPage(frame);
     const channel = event.ports[0];
-    if (!channel || !answer(vm, port, data, consoleScript, channel)) {
-      for (const listener of listeners) listener(data, port);
+    if (!channel || !answer(vm, frame, data, consoleScript, channel)) {
+      for (const listener of listeners) listener(data, frame.port);
     }
   };
   target.addEventListener("message", receive);
   return {
     attachPreview: (port: number, contentWindow: Window) => {
-      frames.set(contentWindow, port);
-      return () => void frames.delete(contentWindow);
+      const frame = frames.get(contentWindow) ?? { port, loads: 0, connections: new Set() };
+      frame.port = port;
+      frames.set(contentWindow, frame);
+      return () => {
+        closeAll(frame);
+        frames.delete(contentWindow);
+      };
     },
     subscribe: (onMessage: (message: unknown, port: number) => void) => {
       listeners.add(onMessage);
@@ -137,6 +183,7 @@ export function createPreviewRelay(options: {
     },
     dispose: () => {
       target.removeEventListener("message", receive);
+      for (const frame of frames.values()) closeAll(frame);
       frames.clear();
     },
   };

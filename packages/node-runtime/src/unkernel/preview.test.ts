@@ -172,3 +172,77 @@ describe("preview:ws-open", () => {
     });
   });
 });
+
+describe("WebSocket の接続を閉じる", () => {
+  /** つないだ TCP の接続の close を数える。 */
+  function setupSockets() {
+    const closes: ReturnType<typeof vi.fn<() => Promise<void>>>[] = [];
+    const connect = vi.fn<Vm["connect"]>(async () => {
+      const close = vi.fn<() => Promise<void>>().mockResolvedValue();
+      closes.push(close);
+      return {
+        readable: new ReadableStream<Uint8Array>(),
+        writable: new WritableStream<Uint8Array>(),
+        close,
+      };
+    });
+    const context = setup({ connect });
+    const openSocket = async () => {
+      const count = closes.length;
+      const reply = context.ask({ type: "preview:ws-open" });
+      await vi.waitFor(() => expect(closes).toHaveLength(count + 1));
+      return reply;
+    };
+    const closed = () => closes.map((close) => close.mock.calls.length > 0);
+    return { ...context, openSocket, closed };
+  }
+
+  it("preview:loaded では、前の preview:loaded より前に開いた接続だけを閉じる", async () => {
+    const context = setupSockets();
+    const first = context.openSocket();
+    await vi.waitFor(() => expect(context.closed()).toStrictEqual([false]));
+    context.send({ type: "preview:loaded" });
+    expect(context.closed()).toStrictEqual([false]);
+    void context.openSocket();
+    await vi.waitFor(() => expect(context.closed()).toStrictEqual([false, false]));
+    context.send({ type: "preview:loaded" });
+    expect(await first).toStrictEqual({ type: "close", code: 1001, reason: "" });
+    expect(context.closed()).toStrictEqual([true, false]);
+    expect(context.received.map(([data]) => data)).toStrictEqual([
+      { type: "preview:loaded" },
+      { type: "preview:loaded" },
+    ]);
+  });
+
+  it.each(["detach", "dispose"] as const)("%s で、開いている接続を閉じる", async (how) => {
+    const context = setupSockets();
+    void context.openSocket();
+    await vi.waitFor(() => expect(context.closed()).toStrictEqual([false]));
+    if (how === "detach") context.detach();
+    else context.relay.dispose();
+    expect(context.closed()).toStrictEqual([true]);
+  });
+
+  it("つないでいる間に解除した接続は、つながった後に閉じる", async () => {
+    let connected!: () => void;
+    const close = vi.fn<() => Promise<void>>().mockResolvedValue();
+    const write = vi.fn<() => void>();
+    const context = setup({
+      connect: () =>
+        new Promise((resolve) => {
+          connected = () =>
+            resolve({
+              readable: new ReadableStream<Uint8Array>(),
+              writable: new WritableStream<Uint8Array>({ write }),
+              close,
+            });
+        }),
+    });
+    void context.ask({ type: "preview:ws-open" });
+    await vi.waitFor(() => expect(connected).toBeDefined());
+    context.detach();
+    connected();
+    await vi.waitFor(() => expect(close).toHaveBeenCalled());
+    expect(write).not.toHaveBeenCalled();
+  });
+});
