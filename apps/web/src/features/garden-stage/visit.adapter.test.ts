@@ -1,6 +1,6 @@
-import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { takeFirstVisit } from "./visit.adapter";
+import { rebuild } from "../../shared/lib/rebuild.logic";
 
 function memory() {
   const items = new Map<string, string>();
@@ -47,7 +47,7 @@ describe("takeFirstVisit", () => {
 
 describe("inline script に埋め込む形", () => {
   it("文字列から作り直しても、外の名前を参照せずに初めての訪問を返す", () => {
-    const take = runInNewContext(`(${takeFirstVisit.toString()})`) as typeof takeFirstVisit;
+    const take = rebuild(takeFirstVisit);
     expect(take(() => memory())).toBe(true);
   });
 });

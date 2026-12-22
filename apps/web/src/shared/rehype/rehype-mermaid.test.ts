@@ -9,7 +9,7 @@ function run(md: string): Root {
   const tree = unified()
     .use(remarkParse)
     .use(remarkRehype)
-    .runSync(unified().use(remarkParse).parse(md)) as Root;
+    .runSync(unified().use(remarkParse).parse(md));
   rehypeMermaid()(tree);
   return tree;
 }

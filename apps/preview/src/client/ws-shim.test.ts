@@ -13,6 +13,9 @@ class NativeSocket {
   }
 }
 
+const isRelayedSocket = (value: unknown): value is RelayedSocket =>
+  value instanceof EventTarget && "send" in value && "readyState" in value;
+
 function connect(protocols?: string | string[]) {
   let port: MessagePort | undefined;
   const opened: unknown[] = [];
@@ -32,15 +35,18 @@ function connect(protocols?: string | string[]) {
     href: `${ORIGIN}/__uk/5173/`,
     parent,
   });
-  const socket: RelayedSocket = Reflect.construct(Patched, [
+  const socket: unknown = Reflect.construct(Patched, [
     "wss://preview.example.test/__uk/5173/hmr?token=a",
     protocols,
   ]);
+  if (!isRelayedSocket(socket)) throw new Error("中継するソケットではない");
   const fromTool = (data: unknown) => port?.postMessage(data);
   return { Patched, socket, opened, posted, fromTool };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+const anything: unknown = expect.anything();
 
 describe("guestPath", () => {
   const page = { origin: ORIGIN, href: `${ORIGIN}/__uk/5173/` };
@@ -195,7 +201,7 @@ describe("送る順序", () => {
     await settle();
     expect(posted).toStrictEqual([
       { type: "send", data: "123" },
-      { type: "send", data: expect.anything() },
+      { type: "send", data: anything },
       { type: "send", data: "456" },
     ]);
     expect(socket.bufferedAmount).toBe(0);

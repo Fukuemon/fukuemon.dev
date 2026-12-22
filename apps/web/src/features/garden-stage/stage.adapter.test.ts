@@ -1,5 +1,5 @@
-import { runInNewContext } from "node:vm";
 import { describe, expect, expectTypeOf, it } from "vitest";
+import { runInNewContext } from "node:vm";
 import { seasonOf, timeOfDayOf, type Season, type TimeOfDay } from "../../domain/season";
 import { applyStage, readOverride, stageScript, type StageEnv } from "./stage.adapter";
 import { takeFirstVisit } from "./visit.adapter";
@@ -9,6 +9,7 @@ import {
   type SettingsChange,
 } from "../../shared/site-settings/settings";
 import { present } from "../../shared/lib/present.logic";
+import { rebuild } from "../../shared/lib/rebuild.logic";
 
 const fns = { seasonOf, timeOfDayOf, takeFirstVisit };
 const NOV_13_20H = new Date(2026, 10, 13, 20);
@@ -23,10 +24,11 @@ function memory(seen = false) {
 }
 
 function fakeRoot() {
+  const dataset: DOMStringMap = {};
   const classes = new Set<string>();
   const listeners = new Map<string, (e: { detail: unknown }) => void>();
   return {
-    dataset: {} as DOMStringMap,
+    dataset,
     classes,
     listeners,
     addEventListener: (type: string, fn: (e: { detail: unknown }) => void) =>
@@ -550,7 +552,7 @@ describe("stageScript の場面のバンドルの URL", () => {
 
 describe("inline script に埋め込む形", () => {
   it("applyStage は、文字列から作り直しても、外の名前を参照せずに動く", () => {
-    const apply = runInNewContext(`(${applyStage.toString()})`) as typeof applyStage;
+    const apply = rebuild(applyStage);
     const root = fakeRoot();
     apply(
       {
@@ -569,9 +571,7 @@ describe("inline script に埋め込む形", () => {
   });
 
   it("readOverride は、文字列から作り直しても、外の名前を参照せずに動く", () => {
-    const read = runInNewContext(`(${readOverride.toString()})`, {
-      URLSearchParams,
-    }) as typeof readOverride;
+    const read = rebuild(readOverride, { URLSearchParams });
     expect({ ...read("?season=summer") }).toStrictEqual({ season: "summer" });
   });
 });

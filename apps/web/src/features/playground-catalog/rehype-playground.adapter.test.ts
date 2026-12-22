@@ -21,10 +21,10 @@ function run(md: string, tools: Record<string, PlaygroundTool>, opts: Run = {}) 
   const tree = unified()
     .use(remarkParse)
     .use(remarkRehype, { allowDangerousHtml: true })
-    .runSync(unified().use(remarkParse).parse(md)) as Root;
+    .runSync(unified().use(remarkParse).parse(md));
   const read = (dir: string) => {
     dirs.push(dir);
-    const tool = tools[dir.split("/").at(-1) as string];
+    const tool = tools[dir.split("/").at(-1) ?? ""];
     if (tool === undefined) throw new Error(`無い: ${dir}`);
     return project(tool);
   };

@@ -15,6 +15,8 @@ const FAMILY = "Zen Old Mincho";
 const RULE = `.font-heading{font-family:"Zen Old Mincho", sans-serif}`;
 const heading = (text: string) => `<h1 class="font-heading">${text}</h1>`;
 
+const containing = (text: string): unknown => expect.stringContaining(text);
+
 describe("名前の付け直し", () => {
   it("Vite の hash を中身の hash に差し替える", () => {
     const url = hashedUrl(
@@ -214,7 +216,7 @@ describe("ビルド後の作り直し", () => {
       );
 
       expect({ error, ...(await state()) }).toStrictEqual({
-        error: expect.stringContaining(message),
+        error: containing(message),
         site: css + RULE,
         files: ["a.AAAAAAAA.woff2", "app.js", "b.AAAAAAAA.woff2", "page.css", "site.css"],
         subsets: 0,
@@ -338,7 +340,7 @@ describe("ビルド後の作り直し", () => {
       );
 
       expect({ error, ...(await state()) }).toStrictEqual({
-        error: expect.stringContaining("の外を指している"),
+        error: containing("の外を指している"),
         site: css + RULE,
         files: ["a.AAAAAAAA.woff2", "app.js", "b.AAAAAAAA.woff2", "page.css", "site.css"],
         subsets: 0,

@@ -13,7 +13,7 @@ function run(md: string): Root {
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkRehype)
-    .runSync(unified().use(remarkParse).use(remarkGfm).parse(md)) as Root;
+    .runSync(unified().use(remarkParse).use(remarkGfm).parse(md));
   rehypeMermaid()(tree);
   rehypeScrollBox()(tree);
   return tree;
