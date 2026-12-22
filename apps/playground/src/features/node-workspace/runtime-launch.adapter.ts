@@ -17,21 +17,28 @@ const bootOptions = (
 ): BootOptions =>
   project.database === true ? { files, database: true, ...events } : { files, ...events };
 
-/** 実行環境が起動の間に知らせる段階と知らせを、画面の状態にする。起動し直した後の実行環境には、前の知らせを反映しない。 */
+/**
+ * 実行環境が起動の間に知らせる段階と知らせを、画面の状態にする。
+ * 起動し直した後の実行環境には、前の知らせを反映しない。isFailed が true を返す、失敗した後の起動の知らせも反映しない。
+ */
 const bootEvents = (
   state: SessionState,
   instance: Instance,
   autoStart: boolean,
-): Pick<BootOptions, "onStage" | "onNotice"> => ({
-  onStage: (stage) => {
-    if (state.current !== instance) return;
-    instance.staged = true;
-    state.startup.set({ kind: "installing", autoStart, stage });
-  },
-  onNotice: (notice) => {
-    if (state.current === instance) state.bootNotice.set(notice);
-  },
-});
+  isFailed: () => boolean,
+): Pick<BootOptions, "onStage" | "onNotice"> => {
+  const isCurrent = () => state.current === instance && !isFailed();
+  return {
+    onStage: (stage) => {
+      if (!isCurrent()) return;
+      instance.staged = true;
+      state.startup.set({ kind: "installing", autoStart, stage });
+    },
+    onNotice: (notice) => {
+      if (isCurrent()) state.bootNotice.set(notice);
+    },
+  };
+};
 
 /** DB の中継が待ち受けるのを待ち、前に起動した起動のコマンドを止め、ポートが空くのを待ってから、起動のコマンドを起動する。 */
 const startCommands = async (state: SessionState, instance: Instance, runtime: NodeRuntime) => {
@@ -109,8 +116,9 @@ export const launch = (
   bootFailed.set(false);
   state.bootNotice.set(undefined);
   return (async (): Promise<RuntimeResult> => {
+    let failed = false;
     try {
-      const events = state.reportsBoot ? bootEvents(state, instance, autoStart) : {};
+      const events = state.reportsBoot ? bootEvents(state, instance, autoStart, () => failed) : {};
       const runtime = await state.boot(bootOptions(state.project, files, events));
       instance.runtime = runtime;
       // constraint: 起動の後は npm install の案内に戻す
@@ -146,6 +154,7 @@ export const launch = (
         log: instance.log.terminal,
       };
     } catch (error) {
+      failed = true;
       installed(undefined);
       if (state.current === instance) bootFailed.set(true);
       console.error("実行環境を起動できない", error);

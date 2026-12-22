@@ -78,6 +78,21 @@ describe("起動の段階と知らせ", () => {
     expect(context.state.bootNotice.getSnapshot()).toBeUndefined();
   });
 
+  it("起動が失敗した後の段階と知らせは、反映しない", async () => {
+    const context = setup();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    context.fail();
+    await context.result;
+    vi.restoreAllMocks();
+    context.options()?.onStage?.("kernel");
+    context.options()?.onNotice?.("not-persisted");
+    expect(context.state.startup.getSnapshot()).toStrictEqual({
+      kind: "installing",
+      autoStart: true,
+    });
+    expect(context.state.bootNotice.getSnapshot()).toBeUndefined();
+  });
+
   it.each(["disk", "kernel"] as const)("起動の進みに %s の段階を出す", (stage) => {
     const markup = renderToStaticMarkup(
       <StartupMessage startup={{ kind: "installing", autoStart: true, stage }} />,
