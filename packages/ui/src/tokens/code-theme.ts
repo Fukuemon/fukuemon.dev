@@ -13,7 +13,7 @@ export type VsCodeTheme = {
   tokenColors: { scope: string[]; settings: { foreground: string; fontStyle?: string } }[];
 };
 
-// 端末の 16 色の、色のキー、明るい色のキー、VS Code の色名の末尾
+/** 端末の 16 色の、色のキー、明るい色のキー、VS Code の色名の末尾 */
 const ANSI_KEYS = [
   ["black", "brightBlack", "Black"],
   ["red", "brightRed", "Red"],

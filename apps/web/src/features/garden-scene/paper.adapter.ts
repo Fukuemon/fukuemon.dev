@@ -5,7 +5,7 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
-  Object3D,
+  type Object3D,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
@@ -79,7 +79,6 @@ export function hangPaper(
   bough.castShadow = true;
   scene.add(bough);
 
-  // instanceof の絞り込みは型引数が any になるので、型述語で Mesh の既定の型引数に絞る
   const isMesh = (object: Object3D): object is Mesh => object instanceof Mesh;
 
   return () => {

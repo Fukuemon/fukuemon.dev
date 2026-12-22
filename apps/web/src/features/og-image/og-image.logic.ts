@@ -68,7 +68,7 @@ export function ogText(title?: string): string {
   return title === undefined ? SITE : `${title}${SITE}`;
 }
 
-// satori の引数の型（ReactNode）の要素は key を持つ
+/** satori に渡す要素。引数の型（ReactNode）の要素は key を持つ */
 type Node = { type: string; props: Record<string, unknown>; key: null };
 const h = (type: string, style: Record<string, unknown>, ...children: unknown[]): Node => ({
   type,

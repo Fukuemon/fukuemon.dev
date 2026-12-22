@@ -36,7 +36,6 @@ export function articlesLoader(): Loader {
     async load(context) {
       await inner.load(context);
       const entries = [...context.store.values()].map((e) => {
-        // data は schema を通った値で、order は数値か、無い
         const order: unknown = e.data["order"];
         return {
           path: e.filePath?.slice(`${ARTICLES_DIR}/`.length) ?? e.id,

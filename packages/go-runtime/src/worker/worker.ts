@@ -3,7 +3,7 @@ import "./vendor/wasm_exec.js";
 import { sameOriginFetch } from "./guard";
 import type { FromWorker, ToWorker } from "./runner";
 
-// tsconfig に WebWorker の lib を足すと DOM の lib と衝突するので、DOM の lib の型のまま、送る値と受ける値の型だけを決める
+/** 画面へ送る。tsconfig に WebWorker の lib を足すと DOM の lib と衝突するので、DOM の lib の型のまま、送る値の型を決める */
 const post = (message: FromWorker): void => globalThis.postMessage(message);
 
 globalThis.fetch = sameOriginFetch(globalThis.fetch.bind(globalThis), globalThis.location.origin);

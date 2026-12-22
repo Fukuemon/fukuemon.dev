@@ -237,7 +237,6 @@ export function patchWebSocket<T extends new (...args: never[]) => object>(
   deps: ShimDeps,
 ): T {
   const relayed = new WeakSet<object>();
-  // Reflect.construct の戻り値の型は any である。constructor が作る値はオブジェクトなので、型を object にする
   const construct: (target: Function, args: unknown[], newTarget: Function) => object =
     Reflect.construct;
   return new Proxy(native, {
