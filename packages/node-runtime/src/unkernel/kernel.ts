@@ -1,4 +1,4 @@
-/** unkernel を import する唯一のファイル。unkernel の型を Vm に合わせる。 */
+/** unkernel のカーネルを起動し、unkernel の型を Vm に合わせる。unkernel を import するのは、このファイルと index.ts である。 */
 import { createKernel, resetDataDisk } from "unkernel";
 
 import type { LaunchOptions } from "./backend";
