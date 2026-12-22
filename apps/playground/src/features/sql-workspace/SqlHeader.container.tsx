@@ -31,7 +31,7 @@ export function SqlHeader({
 }) {
   const band = BAND_CLASS.narrow;
   return (
-    <header className={narrow ? bandStyles.sqlNarrowHeader : bandStyles.sqlWideHeader}>
+    <header className={narrow ? bandStyles["sqlNarrowHeader"] : bandStyles["sqlWideHeader"]}>
       {!narrow && <ListBackLink />}
       {title}
       {sampleMenu ? (
@@ -42,11 +42,11 @@ export function SqlHeader({
           projectName={projectName}
         />
       ) : (
-        <span className={narrow ? band.name : bandStyles.sqlWideName}>{projectName}</span>
+        <span className={narrow ? band.name : bandStyles["sqlWideName"]}>{projectName}</span>
       )}
       {!narrow && reset && reset.button}
       <div className={narrow ? band.actions : BAND_CLASS.wide.actions}>
-        <output className={bandStyles.saveStatus} data-testid="playground-code-save-status">
+        <output className={bandStyles["saveStatus"]} data-testid="playground-code-save-status">
           {saveLabel}
         </output>
         {narrow ? (

@@ -10,11 +10,11 @@ import GardenNav from "./GardenNav.astro";
 import GardenSkip from "./GardenSkip.astro";
 ---
 
-<div class={styles.stage} data-garden-stage data-testid="top-garden-stage">
+<div class={styles["stage"]} data-garden-stage data-testid="top-garden-stage">
   <canvas aria-hidden="true" data-testid="top-garden-scene"></canvas>
-  <div class={styles.ink} aria-hidden="true"><slot /></div>
+  <div class={styles["ink"]} aria-hidden="true"><slot /></div>
 </div>
 <GardenMist />
 <GardenNav />
 <GardenSkip />
-<p class={styles.live} data-garden-live data-testid="top-garden-live" aria-live="polite"></p>
+<p class={styles["live"]} data-garden-live data-testid="top-garden-live" aria-live="polite"></p>

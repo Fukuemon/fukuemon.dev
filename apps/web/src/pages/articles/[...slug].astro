@@ -23,13 +23,13 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
   ogImage={articleOgImage(id)}
   ogType="article"
 >
-  <div class:list={[page.page, page.column]}>
-    <article class={styles.article}>
-      <header class={styles.header}>
-        <h1 class={page.title} data-testid="article-detail-title">
+  <div class:list={[page["page"], page["column"]]}>
+    <article class={styles["article"]}>
+      <header class={styles["header"]}>
+        <h1 class={page["title"]} data-testid="article-detail-title">
           {title}
         </h1>
-        <p class={styles.dates} data-testid="article-detail-dates">
+        <p class={styles["dates"]} data-testid="article-detail-dates">
           <time datetime={toIsoDate(publishedAt)}>{toIsoDate(publishedAt)}</time>
           {
             updatedAt && (
@@ -40,7 +40,7 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
           }
         </p>
       </header>
-      <div class={prose.prose} data-prose data-testid="article-detail-body">
+      <div class={prose["prose"]} data-prose data-testid="article-detail-body">
         <Content />
       </div>
       <PlaygroundEmbedScript />

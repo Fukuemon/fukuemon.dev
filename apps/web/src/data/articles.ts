@@ -9,8 +9,8 @@ export type ArticlePageProps = {
   title: string;
   description: string;
   publishedAt: Date;
-  updatedAt?: Date;
-  series?: ArticleSeries;
+  updatedAt?: Date | undefined;
+  series?: ArticleSeries | undefined;
 };
 
 async function loadArticlesAndSeries() {

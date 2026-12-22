@@ -18,14 +18,14 @@ const date = article.date.toISOString().slice(0, 10);
 ---
 
 <li
-  class={styles.row}
+  class={styles["row"]}
   data-testid={`${screenId}-row-${article.contentId}`}
 >
-  <div class={styles.main}>
-    <div class={styles.head}>
+  <div class={styles["main"]}>
+    <div class={styles["head"]}>
       {
         position !== undefined && (
-          <span class={styles.caption}>{position} 本目</span>
+          <span class={styles["caption"]}>{position} 本目</span>
         )
       }
       <Link
@@ -36,7 +36,7 @@ const date = article.date.toISOString().slice(0, 10);
         {article.title}
       </Link>
     </div>
-    <p class={styles.meta}>
+    <p class={styles["meta"]}>
       {
         series && (
           <span>
@@ -50,5 +50,5 @@ const date = article.date.toISOString().slice(0, 10);
       <span>{article.tags.join("、")}</span>
     </p>
   </div>
-  <time class={styles.date} datetime={date}>{date}</time>
+  <time class={styles["date"]} datetime={date}>{date}</time>
 </li>

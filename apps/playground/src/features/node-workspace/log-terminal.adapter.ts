@@ -69,7 +69,7 @@ const MAX_PENDING_INPUT = 4096;
 type ShellState = {
   shell?: ProcessHandle;
   received: boolean;
-  pending?: string;
+  pending?: string | undefined;
   // constraint: 起動の直後のプロンプトは npm の出力の間に挟まるので、訪問者が初めて入力したときからシェルの出力を足す
   shown: boolean;
 };

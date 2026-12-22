@@ -12,7 +12,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
   const range = tablePage(result, pageSize, page);
 
   return (
-    <div className={styles.root}>
+    <div className={styles["root"]}>
       {result.truncated && (
         <Notice density="compact" title="結果の行を切りました" tone="warning">
           全体の {result.totalRows.toLocaleString()} 行のうち、先頭の{" "}
@@ -29,7 +29,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           <Table.Row>
             <Table.HeaderCell align="end">
               <span aria-hidden="true">#</span>
-              <span className={styles.srOnly}>行の番号</span>
+              <span className={styles["srOnly"]}>行の番号</span>
             </Table.HeaderCell>
             {range.columns.map((column) => (
               <Table.HeaderCell align={column.numeric ? "end" : "start"} key={column.key}>
@@ -42,11 +42,13 @@ export function RowsTable({ result }: { result: SqlResult }) {
           {range.rows.map((row) => (
             <Table.Row key={row.key}>
               <Table.HeaderCell align="end" scope="row">
-                <span className={styles.mono}>{row.number.toLocaleString()}</span>
+                <span className={styles["mono"]}>{row.number.toLocaleString()}</span>
               </Table.HeaderCell>
               {row.cells.map((cell, column) => (
                 <Table.Cell align={range.columns[column]?.numeric ? "end" : "start"} key={cell.key}>
-                  <span className={cell.isNull ? `${styles.cell} ${styles.null}` : styles.cell}>
+                  <span
+                    className={cell.isNull ? `${styles["cell"]} ${styles["null"]}` : styles["cell"]}
+                  >
                     {cell.text}
                   </span>
                 </Table.Cell>
@@ -55,7 +57,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           ))}
         </Table.Body>
       </Table>
-      <div className={styles.footer}>
+      <div className={styles["footer"]}>
         <Select
           data-testid="playground-code-sql-page-size"
           density="compact"
@@ -73,7 +75,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           ))}
         </Select>
         {range.pages > 1 && (
-          <div className={styles.pager} data-testid="playground-code-sql-pager">
+          <div className={styles["pager"]} data-testid="playground-code-sql-pager">
             <Button
               disabled={range.page === 0}
               onClick={() => setPage(range.page - 1)}
@@ -82,7 +84,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
             >
               前のページ
             </Button>
-            <span className={styles.pageNumber}>
+            <span className={styles["pageNumber"]}>
               {range.page + 1} / {range.pages}
             </span>
             <Button

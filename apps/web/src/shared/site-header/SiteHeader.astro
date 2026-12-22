@@ -5,13 +5,13 @@ import { SITE_NAV, ariaCurrent } from "./site-nav";
 import styles from "./SiteHeader.module.css";
 
 const { pathname } = Astro.url;
-const sign = signSvg(signSource, styles.sign);
+const sign = signSvg(signSource, styles["sign"]);
 ---
 
-<header class={styles.header} data-site-header data-testid="site-header">
-  <div class={styles.inner}>
+<header class={styles["header"]} data-site-header data-testid="site-header">
+  <div class={styles["inner"]}>
     <a
-      class={styles.logo}
+      class={styles["logo"]}
       data-focus-ring="outer"
       href="/"
       data-site-logo
@@ -22,12 +22,12 @@ const sign = signSvg(signSource, styles.sign);
       <Fragment set:html={sign} />
     </a>
     <nav aria-label="サイトの中の移動">
-      <ul class={styles.nav}>
+      <ul class={styles["nav"]}>
         {
           SITE_NAV.map(({ id, label, href }) => (
             <li>
               <a
-                class={styles.link}
+                class={styles["link"]}
                 data-focus-ring="outer"
                 href={href}
                 data-testid={`site-header-nav-${id}`}
@@ -39,9 +39,9 @@ const sign = signSvg(signSource, styles.sign);
           ))
         }
       </ul>
-      <details class={styles.menu} data-site-menu>
+      <details class={styles["menu"]} data-site-menu>
         <summary
-          class={styles.summary}
+          class={styles["summary"]}
           data-focus-ring="outer"
           aria-label="メニュー"
           data-testid="site-header-menu"
@@ -59,12 +59,12 @@ const sign = signSvg(signSource, styles.sign);
             <path d="M3 5h14M3 10h14M3 15h14"></path>
           </svg>
         </summary>
-        <ul class={styles.drawer}>
+        <ul class={styles["drawer"]}>
           {
             SITE_NAV.map(({ id, label, href }) => (
               <li>
                 <a
-                  class={styles.drawerLink}
+                  class={styles["drawerLink"]}
                   data-focus-ring="outer"
                   href={href}
                   data-testid={`site-header-drawer-${id}`}

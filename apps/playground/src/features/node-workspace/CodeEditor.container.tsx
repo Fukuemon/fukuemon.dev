@@ -29,7 +29,7 @@ type CodeEditorProps = {
   /** 入力欄の読み上げる名前。 */
   label: string;
   /** 入力欄の操作の案内を書いた要素の id。読み上げで、入力欄に入ったときに伝える。 */
-  describedBy?: string;
+  describedBy?: string | undefined;
   initialText: string;
   /** codeEditorExtensions に足す拡張。言語の拡張と、ページに固有の keymap を渡す。 */
   extensions?: Extension[];
@@ -37,7 +37,7 @@ type CodeEditorProps = {
    * 作ったときに 1 度だけ呼ぶ。渡すと、エディタは読み取り専用で始まり、setEditable で入力を受け付ける。
    * 渡さないときは、initialText を読み取り専用で出す。
    */
-  connect?: (document: EditorDocument) => EditorConnection;
+  connect?: ((document: EditorDocument) => EditorConnection) | undefined;
   /** EditorStatesContext の入れ物に状態を保つときの名前。ファイルのパスを渡す。 */
   stateKey?: string;
 };
@@ -83,7 +83,7 @@ export function CodeEditor({
       ...(stateKey === undefined ? [] : [keepState(saved, stateKey)]),
     ];
     const view = new EditorView({
-      parent: parentRef.current ?? undefined,
+      ...(parentRef.current && { parent: parentRef.current }),
       state:
         stateKey === undefined
           ? EditorState.create({ doc: initialText, extensions: editorExtensions })
@@ -109,5 +109,5 @@ export function CodeEditor({
     };
   }, []);
 
-  return <div className={styles.root} ref={parentRef} />;
+  return <div className={styles["root"]} ref={parentRef} />;
 }

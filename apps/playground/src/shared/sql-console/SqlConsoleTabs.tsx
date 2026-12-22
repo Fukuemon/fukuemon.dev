@@ -30,20 +30,20 @@ export function SqlConsoleTabs({
   rootRef,
 }: SqlConsoleTabsProps) {
   return (
-    <div className={styles.root} ref={rootRef}>
+    <div className={styles["root"]} ref={rootRef}>
       <PaneTabs
         items={[
           {
             id: "input",
             label: "入力",
             icon: EDITOR_ICON,
-            content: <div className={styles.input}>{input}</div>,
+            content: <div className={styles["input"]}>{input}</div>,
           },
           {
             id: "result",
             label: "結果",
             icon: RESULT_ICON,
-            content: <div className={styles.result}>{results}</div>,
+            content: <div className={styles["result"]}>{results}</div>,
           },
           ...(panes.extra ?? []),
         ]}

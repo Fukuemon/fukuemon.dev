@@ -14,7 +14,7 @@ function project(tool: PlaygroundTool): PlaygroundProject {
   return tool === "node" ? { tool, ...common, start: [] } : { tool, ...common };
 }
 
-type Run = { contentId?: unknown; path?: string };
+type Run = { contentId?: unknown; path?: string | undefined };
 
 function run(md: string, tools: Record<string, PlaygroundTool>, opts: Run = {}) {
   const dirs: string[] = [];

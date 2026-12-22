@@ -18,7 +18,7 @@ export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|
 export function parseFaces(css: string, family: string): Face[] {
   const out: Face[] = [];
   const named = new RegExp(`font-family:\\s*["']?${escapeRegExp(family)}["']?\\s*;`, "i");
-  for (const [, body] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+  for (const [, body = ""] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     if (!named.test(body)) continue;
     const url = woff2Of(body);
     const range = /unicode-range:([^;}]*)/.exec(body)?.[1];
@@ -31,7 +31,7 @@ export function parseFaces(css: string, family: string): Face[] {
 /** unicode-range を、字の範囲に直す。`U+1F??` のワイルドカードは、`?` を下端で 0、上端で F にして読む */
 export function parseRanges(range: string): [number, number][] {
   return range.split(",").map((r) => {
-    const [lo, hi] = r.trim().replace(/^U\+/i, "").split("-");
+    const [lo = "", hi] = r.trim().replace(/^U\+/i, "").split("-");
     const parsed: [number, number] = [
       parseInt(lo.replaceAll("?", "0"), 16),
       parseInt(hi ?? lo.replaceAll("?", "F"), 16),
@@ -64,10 +64,10 @@ export function parseFontRules(css: string, family: string): FontRules {
   const props = new Set<string>();
   const mentions = new RegExp(escapeRegExp(family), "i");
   const direct = new RegExp(`font-family:\\s*["']?${escapeRegExp(family)}`, "i");
-  for (const [, head, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  for (const [, head = "", body = ""] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selectors = head.slice(head.lastIndexOf(";") + 1).trim();
     if (selectors.startsWith("@") || !mentions.test(body)) continue;
-    for (const [, prop, value] of body.matchAll(/(--[\w-]+)\s*:([^;]*)/g))
+    for (const [, prop = "", value = ""] of body.matchAll(/(--[\w-]+)\s*:([^;]*)/g))
       if (mentions.test(value)) props.add(prop);
     if (!direct.test(body) && !mentions.test(body.replace(/--[\w-]+\s*:[^;]*;?/g, ""))) continue;
     for (const selector of selectors.split(",").map((s) => s.trim())) {

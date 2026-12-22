@@ -35,7 +35,7 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   });
 
   return (
-    <div className={styles.root} data-testid="playground-code-files">
+    <div className={styles["root"]} data-testid="playground-code-files">
       <FileTree
         items={toTreeNodes(entries)}
         sidebar={sidebar}

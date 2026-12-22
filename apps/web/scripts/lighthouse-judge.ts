@@ -43,8 +43,9 @@ export function medians(rows: readonly Row[]): Medians | null {
   if (rows.length === 0) return null;
   const entries = KEYS.map((k) => {
     const v = rows.map((r) => r[k]).sort((x, y) => x - y);
-    const m = Math.floor(v.length / 2);
-    return [k, v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2];
+    const low = v[Math.floor((v.length - 1) / 2)] ?? Number.NaN;
+    const high = v[Math.floor(v.length / 2)] ?? Number.NaN;
+    return [k, (low + high) / 2];
   });
   return Object.fromEntries(entries) as Medians;
 }

@@ -21,7 +21,7 @@ export function LogTerminalView({
   log: LogTerminal;
   theme: VsCodeTheme;
   /** 端末に送る全ての入力（キーボード、補助のキーの行、貼り付け）を、送る前に受ける。 */
-  onInput?: (data: string) => void;
+  onInput?: ((data: string) => void) | undefined;
 }) {
   const {
     parentRef,
@@ -37,8 +37,8 @@ export function LogTerminalView({
   } = useLogTerminal({ log, theme, onInput });
 
   return (
-    <div className={styles.root}>
-      <div className={text === undefined ? styles.terminal : styles.hidden} ref={parentRef} />
+    <div className={styles["root"]}>
+      <div className={text === undefined ? styles["terminal"] : styles["hidden"]} ref={parentRef} />
       {text === undefined ? (
         <TerminalKeyBar
           message={pasteFailed ? pasteFailedMessage : undefined}
@@ -61,14 +61,14 @@ export function LogTerminalView({
         <>
           <pre
             aria-label="端末の出力の文字"
-            className={styles.text}
+            className={styles["text"]}
             data-testid="playground-code-terminal-text"
             ref={textRef}
           >
             {text}
           </pre>
-          <div className={styles.textBar}>
-            <p className={styles.hint}>{terminalTextHint}</p>
+          <div className={styles["textBar"]}>
+            <p className={styles["hint"]}>{terminalTextHint}</p>
             <Button
               data-testid="playground-code-terminal-text-close"
               onClick={closeText}

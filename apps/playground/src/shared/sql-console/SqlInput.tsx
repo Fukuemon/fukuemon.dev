@@ -1,22 +1,14 @@
 import { EditorFrame, HelpButton } from "@fukuemon/ui";
 
-import type { EditorStates } from "../code-editor/editor-states";
-import { SqlEditor } from "./SqlEditor";
+import { SqlEditor, type SqlEditorProps } from "./SqlEditor";
 import { SQL_HINT } from "./sql-hint";
 
-type SqlInputProps = {
-  fileName: string;
-  /** 入力欄の高さの下限を外し、親の高さに合わせる。 */
-  dense: boolean;
-  /** キーの操作の説明を置いた要素の id。 */
-  describedBy: string;
-  value: string;
-  onChange: (value: string) => void;
-  /** Ctrl か ⌘ と Enter で呼ぶ。 */
-  onRun: () => void;
-  editorStates: EditorStates;
-  resets: number | undefined;
-};
+type SqlInputProps = Required<Pick<SqlEditorProps, "describedBy" | "editorStates">> &
+  Pick<SqlEditorProps, "value" | "onChange" | "onRun" | "resets"> & {
+    fileName: string;
+    /** 入力欄の高さの下限を外し、親の高さに合わせる。 */
+    dense: boolean;
+  };
 
 /** SQL の入力欄。タブの帯に、キーの操作のヘルプを置く。 */
 export function SqlInput({

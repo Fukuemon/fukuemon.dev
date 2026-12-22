@@ -31,17 +31,22 @@ verified_commit: unverified
 
 ## Structure and Flow
 
-次の図は、tsconfig を `extends` する側と、しない側を示す。
+次の図は、tsconfig の `extends` の関係を示す。
 
 ```mermaid
 flowchart LR
     base["packages/config/<br/>tsconfig/base.json"]
-    pkgs["packages/ の package と<br/>apps/playground"]
+    pkgs["packages/ の package と<br/>apps/playground と apps/shell"]
+    uie2e["packages/ui/e2e"]
+    ui["packages/ui/tsconfig.json"]
     e2e["apps/web/e2e と<br/>apps/docs-site/e2e"]
     web["apps/web"]
     astro["astro/tsconfigs/strict"]
     pkgs -->|"extends"| base
     e2e -->|"extends"| base
+    uie2e -->|"extends"| ui
+    ui -->|"extends"| base
+    web -->|"extends"| base
     web -->|"extends"| astro
 ```
 
