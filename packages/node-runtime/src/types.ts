@@ -82,7 +82,14 @@ export type ScriptProcess = {
 export type StartOptions = { name?: string; terminal?: TerminalSize };
 
 /** 待ち受けたポート。sandbox と allow は、プレビューの iframe に付ける属性の値である。 */
-export type OpenPort = { port: number; url: string; sandbox: string; allow: string };
+export type OpenPort = {
+  port: number;
+  url: string;
+  sandbox: string;
+  allow: string;
+  /** 中継のページの URL。ある場合、画面は iframe でこの URL を開き、url を中継のページに渡す。url と同じ origin である。 */
+  relayUrl?: string;
+};
 
 /** 記録した本文。上限を超えた分は記録せず、truncated を立てる。テキストとして読めないものは、text が null である。 */
 export type HttpBody = { text: string | null; size: number; truncated: boolean };
@@ -177,7 +184,10 @@ export type NodeRuntime = {
     ) => Promise<ProcessHandle>;
     startShell: (options?: StartOptions) => Promise<ProcessHandle>;
   };
-  ports: Store<readonly OpenPort[]>;
+  ports: Store<readonly OpenPort[]> & {
+    /** port のプレビューを開いた iframe の窓を登録し、登録を解除する関数を返す。iframe を破棄するときに解除する。 */
+    attachPreview: (port: number, contentWindow: Window) => () => void;
+  };
   /** HTTP の記録。リクエストを受けた順に並べ、古いものから捨てる。 */
   httpExchanges: Store<readonly HttpRecord[]>;
   /** コンソールの記録。届いた順に並べ、古いものから捨てる。 */
@@ -190,7 +200,7 @@ export type NodeRuntime = {
   dispose: () => Promise<void>;
 };
 
-export type BootFailureReason = "not-isolated" | "timeout" | "failed";
+export type BootFailureReason = "not-isolated" | "unsupported-engine" | "timeout" | "failed";
 
 /** bootNodeRuntime の失敗。reason で、画面に出す理由を分ける。 */
 export class BootError extends Error {

@@ -10,7 +10,7 @@ import {
 } from "./messages.logic";
 
 describe("bootFailureMessage", () => {
-  it.each(["not-isolated", "timeout", "failed"] as const)(
+  it.each(["not-isolated", "unsupported-engine", "timeout", "failed"] as const)(
     "%s のときも、対応するブラウザを添える",
     (reason) => {
       expect(bootFailureMessage(reason).endsWith(SUPPORTED_BROWSERS)).toBe(true);

@@ -1,6 +1,5 @@
 import type { OpenPort } from "@fukuemon/node-runtime";
 import { Notice, PreviewFrame } from "@fukuemon/ui";
-import { Activity } from "react";
 
 import { useRuntime, useStartup } from "./useRuntimeContext";
 import {
@@ -33,7 +32,8 @@ export function PreviewPane() {
   return (
     <PreviewFrame
       onNavigate={active && navigate}
-      onOpenTab={active && (() => openTab(active))}
+      // constraint: 中継のページを使う URL は、別のタブで直接開くと中継のページが無いので、ボタンを出さない
+      onOpenTab={active && active.relayUrl === undefined ? () => openTab(active) : undefined}
       onReload={active && (() => open(active, viewOf(active).path))}
       openTabDescription={OPEN_TAB_DESCRIPTION}
       state={
@@ -59,14 +59,14 @@ export function PreviewPane() {
         </div>
       )}
       {ports.map((port) => (
-        <Activity key={port.port} mode={port === active && !activeTimedOut ? "visible" : "hidden"}>
-          <PortFrame
-            generation={viewOf(port).generation}
-            onTimeout={onTimeout}
-            path={viewOf(port).path}
-            port={port}
-          />
-        </Activity>
+        <PortFrame
+          generation={viewOf(port).generation}
+          isVisible={port === active && !activeTimedOut}
+          key={port.port}
+          onTimeout={onTimeout}
+          path={viewOf(port).path}
+          port={port}
+        />
       ))}
     </PreviewFrame>
   );

@@ -1,39 +1,103 @@
 import type { OpenPort } from "@fukuemon/node-runtime";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { Activity, useEffect, useEffectEvent, useRef } from "react";
 
 import { PREVIEW_TIMEOUT_MS } from "./messages.logic";
+import { openThroughRelay } from "./preview-relay.adapter";
 import { watchPreviewLoad } from "./preview-timeout.adapter";
 import { toAssignedUrl } from "./preview-url.logic";
+import { useRuntime } from "./useRuntimeContext";
 
 type PortFrameProps = {
   port: OpenPort;
-  /** 開くパス。割り当ての URL の origin に付ける。 */
+  /** 開くパス。割り当ての URL の origin と接頭辞に付ける。 */
   path: string;
   /** 再読み込みと、欄から開くたびに増やす。iframe を作り直す。 */
   generation: number;
+  /** false のときは、iframe を Activity で隠す。 */
+  isVisible: boolean;
   /** iframe が PREVIEW_TIMEOUT_MS までに読み込まれないときに呼ぶ。 */
   onTimeout: (port: OpenPort) => void;
 };
 
-/** 1 つのポートのプレビューの iframe。generation が替わるたびに作り直し、読み込みを PREVIEW_TIMEOUT_MS まで待つ。 */
-export function PortFrame({ port, path, generation, onTimeout }: PortFrameProps) {
+/**
+ * 1 つのポートのプレビューの iframe。generation が替わるたびに作り直し、読み込みを PREVIEW_TIMEOUT_MS まで待つ。
+ * iframe の窓は読み込みのたびに実行環境へ登録し、generation が替わるときと破棄するときに解除する。
+ * relayUrl があるポートは、iframe で中継のページを開いて URL を渡し、中継のページからの知らせで読み込みの完了とする。
+ */
+export function PortFrame({ port, path, generation, isVisible, onTimeout }: PortFrameProps) {
+  const { runtime } = useRuntime();
   // constraint: Activity で隠すと Effect が止まり、見せると動き直す。読み込んだ世代を持ち、見せ直したときに上限を数え直さない
   const loaded = useRef<number>(undefined);
-  const timeout = useEffectEvent(() => onTimeout(port));
+  const disconnect = useRef<() => void>(undefined);
+  // constraint: 解除の Effect は Activity の外に置く。隠したポートの iframe も動き続けるので、隠すときには解除しない
   useEffect(
-    () => watchPreviewLoad(generation, () => loaded.current, timeout, PREVIEW_TIMEOUT_MS),
+    () => () => {
+      disconnect.current?.();
+      disconnect.current = undefined;
+    },
     [generation],
   );
+  const url = toAssignedUrl(port.url, path) ?? port.url;
+
+  const connect = (frameWindow: Window | null) => {
+    disconnect.current?.();
+    disconnect.current = undefined;
+    if (runtime === undefined || frameWindow === null) return;
+    const detach = runtime.ports.attachPreview(port.port, frameWindow);
+    if (port.relayUrl === undefined) {
+      loaded.current = generation;
+      disconnect.current = detach;
+      return;
+    }
+    const stop = openThroughRelay(frameWindow, { relayUrl: port.relayUrl, url }, () => {
+      loaded.current = generation;
+    });
+    disconnect.current = () => {
+      stop();
+      detach();
+    };
+  };
+
   return (
-    <iframe
-      allow={port.allow}
-      key={generation}
-      onLoad={() => {
-        loaded.current = generation;
-      }}
-      sandbox={port.sandbox}
-      src={toAssignedUrl(port.url, path) ?? port.url}
-      title={`${port.port} 番のプレビュー`}
-    />
+    <Activity mode={isVisible ? "visible" : "hidden"}>
+      <LoadTimeout
+        generation={generation}
+        loadedGeneration={() => loaded.current}
+        onTimeout={() => onTimeout(port)}
+      />
+      <iframe
+        allow={port.allow}
+        key={generation}
+        onLoad={(event) => connect(event.currentTarget.contentWindow)}
+        sandbox={port.sandbox}
+        src={port.relayUrl ?? url}
+        title={`${port.port} 番のプレビュー`}
+      />
+    </Activity>
   );
+}
+
+/** generation の iframe の読み込みを、PREVIEW_TIMEOUT_MS まで待つ。 */
+function LoadTimeout({
+  generation,
+  loadedGeneration,
+  onTimeout,
+}: {
+  generation: number;
+  loadedGeneration: () => number | undefined;
+  onTimeout: () => void;
+}) {
+  const timeout = useEffectEvent(onTimeout);
+  const read = useEffectEvent(loadedGeneration);
+  useEffect(
+    () =>
+      watchPreviewLoad(
+        generation,
+        () => read(),
+        () => timeout(),
+        PREVIEW_TIMEOUT_MS,
+      ),
+    [generation],
+  );
+  return null;
 }

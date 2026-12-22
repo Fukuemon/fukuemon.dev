@@ -180,10 +180,36 @@ function createFakeFiles(initial: Readonly<Record<string, string>>) {
   };
 }
 
+/** 待ち受けたポートの通知と、attachPreview で登録した窓。 */
+function createFakePorts() {
+  const listeners = new Set<(ports: readonly OpenPort[]) => void>();
+  /** attachPreview で登録して、解除していない窓。 */
+  const attached = new Map<Window, number>();
+  const api: BackendInstance["ports"] = {
+    subscribe: (onChange) => {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+    attachPreview: (port, contentWindow) => {
+      attached.set(contentWindow, port);
+      return () => attached.delete(contentWindow);
+    },
+  };
+  return {
+    api,
+    attached,
+    emit: (ports: readonly OpenPort[]) => {
+      for (const listener of listeners) listener(ports);
+    },
+    listeners: () => listeners.size,
+  };
+}
+
 /** WebContainers の代わりに、テストが使う実装。起動した実行環境と、起動したプロセスを、テストから読める。 */
 export function createFakeBackend(
   options: {
-    supported?: boolean;
+    /** 起動できないブラウザを表す理由。渡さないときは起動できる。 */
+    unsupported?: "not-isolated" | "unsupported-engine";
     /** spawn と spawnShell でプロセスを作るたびに呼ぶ。テストが、出力と終了を進める。 */
     onSpawn?: (process: FakeProcess) => void;
   } = {},
@@ -196,7 +222,7 @@ export function createFakeBackend(
   function createInstance(initial: Readonly<Record<string, string>>, database: boolean) {
     const files = createFakeFiles(initial);
     const processes: FakeProcess[] = [];
-    const portListeners = new Set<(ports: readonly OpenPort[]) => void>();
+    const ports = createFakePorts();
     const messageListeners = new Set<(message: unknown, port: number) => void>();
     const state = { tornDown: false };
     const scripts = new Map<string, string>();
@@ -214,12 +240,7 @@ export function createFakeBackend(
         options.onSpawn?.(process);
         return process;
       },
-      ports: {
-        subscribe: (onChange) => {
-          portListeners.add(onChange);
-          return () => portListeners.delete(onChange);
-        },
-      },
+      ports: ports.api,
       previewMessages: {
         subscribe: (onMessage) => {
           messageListeners.add(onMessage);
@@ -242,10 +263,9 @@ export function createFakeBackend(
       processes,
       scripts,
       state,
-      emitPorts: (ports: readonly OpenPort[]) => {
-        for (const listener of portListeners) listener(ports);
-      },
-      portListeners: () => portListeners.size,
+      attached: ports.attached,
+      emitPorts: ports.emit,
+      portListeners: ports.listeners,
       emitPreviewMessage: (message: unknown, port: number) => {
         for (const listener of messageListeners) listener(message, port);
       },
@@ -254,7 +274,10 @@ export function createFakeBackend(
   }
 
   const backend: RuntimeBackend = {
-    isSupported: () => options.supported ?? true,
+    isSupported: async () =>
+      options.unsupported === undefined
+        ? { supported: true }
+        : { supported: false, reason: options.unsupported },
     boot: async ({ files, previewScript, database }) => {
       await bootGate;
       if (bootError !== undefined) throw bootError;

@@ -153,6 +153,8 @@ function createPorts(container: WebContainer) {
         listeners.add(onChange);
         return () => listeners.delete(onChange);
       },
+      // constraint: プレビューのメッセージは origin で見分けるので、iframe の窓は使わない
+      attachPreview: () => () => undefined,
     },
     previewMessages: {
       subscribe: (onMessage: (message: unknown, port: number) => void) => {
@@ -170,7 +172,10 @@ function createPorts(container: WebContainer) {
 
 /** WebContainers で動く実行環境。WebContainers を import するのは、このファイルだけである (packages/node-runtime/DesignDoc.md)。 */
 export const webContainerBackend: RuntimeBackend = {
-  isSupported: () => globalThis.crossOriginIsolated === true,
+  isSupported: async () =>
+    globalThis.crossOriginIsolated === true
+      ? { supported: true }
+      : { supported: false, reason: "not-isolated" },
   boot: async ({ files, previewScript, database }): Promise<BackendInstance> => {
     const container = await WebContainer.boot({ coep: "require-corp", workdirName: "project" });
     try {
