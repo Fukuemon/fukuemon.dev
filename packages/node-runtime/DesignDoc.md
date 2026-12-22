@@ -65,10 +65,12 @@ packages/node-runtime/src/
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
 - ツリーの store は、`node_modules` の下を、パッケージのディレクトリまでにする。中身まで出すと、項目が数千になるためである。
 - `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。`createNodeRuntime` が backend へ委譲し、`src/webcontainer/` では何もしない。
+- 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice`（`packages-reset`、`not-persisted`）を持つ。呼ぶのは `src/unkernel/` だけである。
+- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend で起動する。2 つの関数は、subpath export `./unkernel` が公開する。`apps/playground` はこの subpath を import しない。
 
 ### RuntimeBackend
 
-直下と `webcontainer/` の間は `RuntimeBackend`（`src/backend.ts`）で分ける。
+直下と実装（`webcontainer/`、`unkernel/`）の間は `RuntimeBackend`（`src/backend.ts`）で分ける。
 
 | 処理              | `webcontainer/` が持つこと                                                                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -83,6 +85,9 @@ packages/node-runtime/src/
 - 直下は、store、記録の行を抜き出す処理、30 秒の判定、プレビューの URL の確認、`startScript` を持つ。
 - 直下は、URL が `https:` で、ツールのページと別の origin のポートだけを `ports` の store に入れる。同じ origin のページを `allow-same-origin` の iframe で開くと、プレビューのスクリプトがツールのページを操作できるためである。
 - ポートが `relayUrl` を持つときは、`relayUrl` も同じ条件を満たし、`url` と同じ origin であるものだけを入れる。
+- `previewTargetOrigin` は省略できる。プレビューのスクリプトの宛先の origin で、省くとツールのページの origin である。
+- `isSupported` が 30 秒の上限の後に解決したときは、直下は `boot` を呼ばない。
+- 両方の実装が訪問者のプロセスに渡す環境変数は、`src/env.ts` が作る。
 
 ### 記録
 
@@ -112,8 +117,11 @@ packages/node-runtime/src/
 
 ### unkernel の実装
 
-`RuntimeBackend` の unkernel 版（`src/unkernel/`）は未実装である。  
-次の設計で作る。
+`RuntimeBackend` の unkernel 版は `src/unkernel/` にある。  
+unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮想マシンの操作を型 `Vm`（`vm.ts`）で受ける。  
+教材の ID、イメージの URL、プレビューの origin は、`createUnkernelBackend` の引数で受ける。
+
+`npm install` の `--ignore-scripts` と、registry の応答の Edge のキャッシュは未実装である。
 
 - 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、`cacheTurns: true` にする。
 - ディスクは、読み取り専用の OS `pruned.erofs` と、教材ごとの読み取り専用の `nm-pb.erofs`、書き込みを受ける OPFS の永続ディスクの 3 つにする。
@@ -190,6 +198,7 @@ sequenceDiagram
 ※ 丸数字は、ロックを取れたときに通る順を表す。
 
 - ディスクの `name` は `node-<material-id>~<世代>`、`version` は `<os-id>.<nm-id>` にする。世代は 1 から始め、同じページでの再起動と版の変更で 1 つ進める。
+- `DiskInUseError` で起動できないときは、250 ms ごとに 20 回まで起動し直し、前の `vm.stop()` と `exited` の時間、待った時間をコンソールに記録する。
 - ロックは、ツールのページが起動から終了まで持つ。別のタブが持っているときは、ディスクを付けずに起動する。OPFS のディスクには、スナップショットのモードが無いためである。
 - ディスクを付けないタブは、`node_modules` の overlay の upper と work を tmpfs に置く。追加で入れたパッケージは、そのタブを閉じると消える。
 - 古いディスクは、新しいディスクの起動に成功してから消す。消せなくても起動は続け、次の起動で消し直す。
@@ -273,6 +282,7 @@ sequenceDiagram
 Vite のサーバーが応答するまでは、事前バンドルがあっても約 7.4〜7.9 秒（無制限）かかる。  
 受け入れる値として扱い、起動中の段階（ディスクの取得、カーネルの起動、Vite の起動）を画面に出す。
 
+- `npm run <script>` のスクリプトが単純な `vite ...` で、Vite の実行ファイルがあるときは、`node node_modules/vite/bin/vite.js` で直接起動する。シェルが解釈する文字、`pre` と `post` のスクリプトがあるときは、`npm` のまま起動する。
 - 事前バンドルは、Vite の起動から描画までを約 1.0〜1.6 秒縮め、応答までの約 7.4 秒の大半は残る。
 - 残る時間の内訳は未確認である。短縮の候補は、ゲストの Node の CPU プロファイル（`--cpu-prof`）と `NODE_COMPILE_CACHE` による読み込みの確認で、採るかは実測で決める。
 - `vite build` が 2 ディスクの構成で動くかは未確認である。ディレクトリの `rename(2)` は `redirect_dir=on` で通る。
@@ -281,18 +291,20 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 
 `RuntimeBackend` は、次の 6 つを変える。
 
-| 項目              | 今                          | unkernel                                                                                                                   |
-| ----------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `isSupported`     | `crossOriginIsolated`       | `checkSupport()` の結果を返す。JSPI が無いときの理由は `unsupported-engine` にする                                         |
-| `ports.subscribe` | WebContainers が通知する    | ホストへの通知 API が無い。`/proc/net/tcp` を 250 ms ごとに読んで差分を通知する。検出は、HTTP の応答より約 0.7〜1.0 秒早い |
-| `teardown`        | WebContainers の `teardown` | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、ディスクのロックを放す                                                      |
-| `ports` の `url`  | WebContainers が返す URL    | 中継のページの接頭辞 `https://<プレビューの origin>/__uk/<port>/`。[プレビューの origin](#プレビューの-origin)             |
-| `previewMessages` | ポートの origin で見分ける  | 中継のページの `contentWindow` で見分ける。`attachPreview(port, contentWindow)` で登録した窓を使う                         |
-| 同期              | 無い                        | 型に足さない。`src/unkernel/` が `files.writeFile` の後、`visibilitychange`、`pagehide`、`teardown` で `vm.sync()` を呼ぶ  |
+| 項目              | 今                          | unkernel                                                                                                                                                                                      |
+| ----------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isSupported`     | `crossOriginIsolated`       | `checkSupport()` の結果を返す。JSPI が無いときの理由は `unsupported-engine` にする                                                                                                            |
+| `ports.subscribe` | WebContainers が通知する    | ホストへの通知 API が無い。`/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで差分を通知する。`::` で待ち受けるポートは `tcp6` にだけ現れる。検出は、HTTP の応答より約 0.7〜1.0 秒早い |
+| `teardown`        | WebContainers の `teardown` | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、ディスクのロックを放す                                                                                                                         |
+| `ports` の `url`  | WebContainers が返す URL    | 中継のページの接頭辞 `https://<プレビューの origin>/__uk/<port>/`。[プレビューの origin](#プレビューの-origin)                                                                                |
+| `previewMessages` | ポートの origin で見分ける  | 中継のページの `contentWindow` で見分ける。`attachPreview(port, contentWindow)` で登録した窓を使う                                                                                            |
+| 同期              | 無い                        | 型に足さない。`src/unkernel/` が `files.writeFile` の後、`visibilitychange`、`pagehide`、`teardown` で `vm.sync()` を呼ぶ                                                                     |
 
 - `files.list` は、BusyBox の `find` の `-exec echo` で、種別と名前を 1 行ずつ `vm.exec` から読む。
   - BusyBox の `find` に `-printf` が無いためである。
   - 改行を含む名前は扱わない。
+- `startScript` のプロセスは標準出力だけを返し、標準エラーはページのコンソールに出す。
+- ファイルの変更は、ゲストの Node で動かす `guest/watch-files.cjs` が知らせる。`node_modules` の下は、パッケージのディレクトリまでを見る。
 - `@fukuemon/runtime-bridge` は、中継のスクリプトも `startScript` も変えない。
 - `apps/playground` に、ライセンスのページへのリンクを足す。
 
