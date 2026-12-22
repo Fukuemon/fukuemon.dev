@@ -1,8 +1,12 @@
+import type { BootNotice } from "@fukuemon/node-runtime";
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { createStore } from "../../shared/store/store";
 import { useStore } from "../../shared/store/useStore";
 import type { NodeSession } from "./session.adapter";
 import type { Startup } from "./session-state.logic";
+
+const NO_BOOT_NOTICE = createStore<BootNotice | undefined>(undefined);
 
 /** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (apps/playground/adr/node-runtime-boot.md)。 */
 export const canRun = (startup: Startup) =>
@@ -60,6 +64,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     canRun: canRun(startup),
     hasSaved: useStore(session.hasSaved),
     versionChanged: useStore(session.versionChanged),
+    bootNotice: useStore(session.bootNotice ?? NO_BOOT_NOTICE),
     saveFailed: useStore(session.saveFailed),
     overLimit: useStore(session.overLimit),
     savePending: useStore(session.savePending),

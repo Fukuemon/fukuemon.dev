@@ -7,6 +7,7 @@ import {
   PREVIEW_BAR_TEST_IDS,
   PREVIEW_TIMEOUT_MESSAGE,
   bootFailureMessage,
+  waitingServerLabel,
 } from "./messages.logic";
 import { PortFrame } from "./PortFrame.container";
 import { formatPreviewUrl, toAssignedUrl } from "./preview-url.logic";
@@ -40,7 +41,7 @@ export function PreviewPane() {
         reason !== undefined
           ? { kind: "error", title: "プレビューを開けません", message: bootFailureMessage(reason) }
           : active === undefined && !waiting
-            ? { kind: "loading", label: "サーバーが待ち受けるのを待っています" }
+            ? { kind: "loading", label: waitingServerLabel(startup) }
             : undefined
       }
       // constraint: 起動中と実行待ちの案内には、プレビューの testid を付けない。E2E のモックでも、待ち受けた後だけプレビューがある

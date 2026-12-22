@@ -1,6 +1,7 @@
 import { Loading, Notice } from "@fukuemon/ui";
 
 import {
+  BOOT_STAGE_MESSAGES,
   BOOTING_TITLE,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
@@ -18,7 +19,9 @@ export function StartupMessage({ startup }: { startup: Startup }) {
       return (
         <div className={styles["booting"]} data-testid="playground-code-booting">
           <Loading density="compact" label={BOOTING_TITLE} />
-          <p className={styles["hint"]}>{bootingMessage(startup.autoStart)}</p>
+          <p className={styles["hint"]}>
+            {startup.stage ? BOOT_STAGE_MESSAGES[startup.stage] : bootingMessage(startup.autoStart)}
+          </p>
         </div>
       );
     case "install-failed":

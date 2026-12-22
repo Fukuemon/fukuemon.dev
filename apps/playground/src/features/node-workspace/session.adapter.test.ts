@@ -43,6 +43,9 @@ const project: NodeProject = {
 /** 出力を足せる偽のプロセス。 */
 type FakeHandle = ProcessHandle & { killed: boolean; output: ReturnType<typeof createOutputLog> };
 
+// 起動の段階と知らせの受け口は、いつも渡す
+const bootListeners = { onStage: expect.any(Function), onNotice: expect.any(Function) };
+
 const savedRecord: NodeRecord = { files: { "index.js": "b" }, version: "v1", savedAt: 1 };
 
 /** 起動した実行環境の代わり。ファイルは text のマップで持ち、変更の通知はテストから出す。 */
@@ -380,8 +383,8 @@ describe("起動", () => {
         exposed: session.database !== undefined,
       }).toStrictEqual({
         boots: [
-          [{ files: savedRecord.files, database: true }],
-          [{ files: savedRecord.files, database: true }],
+          [{ files: savedRecord.files, database: true, ...bootListeners }],
+          [{ files: savedRecord.files, database: true, ...bootListeners }],
         ],
         created: [expectedDatabase],
         registered: ["sql", "node", "node"],

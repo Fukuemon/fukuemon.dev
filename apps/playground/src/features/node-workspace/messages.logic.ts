@@ -1,6 +1,7 @@
-import type { BootFailureReason } from "@fukuemon/node-runtime";
+import type { BootFailureReason, BootNotice, BootStage } from "@fukuemon/node-runtime";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules.logic";
+import type { Startup } from "./session-state.logic";
 
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
 
@@ -30,6 +31,33 @@ export const bootingMessage = (autoStart: boolean) =>
   autoStart
     ? "npm install を実行しています。終わるとプレビューを表示します。"
     : "npm install を実行しています。終わったら実行を押してください。";
+
+/** 起動の段階を知らせる実行環境で、起動の進みの本文にする文。 */
+export const BOOT_STAGE_MESSAGES: Record<BootStage, string> = {
+  disk: "ディスクを取得しています。",
+  kernel: "カーネルを起動しています。",
+};
+
+/** 実行環境が起動で出す知らせの、題と本文。 */
+export const BOOT_NOTICES = {
+  "packages-reset": {
+    title: "実行環境が新しくなりました",
+    message:
+      "前に追加で入れたパッケージは消えています。package.json に無いパッケージは、入れ直してください。",
+    tone: "info",
+  },
+  "not-persisted": {
+    title: "別のタブが、この実行環境のディスクを使っています",
+    message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
+    tone: "warning",
+  },
+} as const satisfies Record<BootNotice, { title: string; message: string; tone: string }>;
+
+/** 起動のコマンドを実行した後、ポートを待ち受けるまでにプレビューに出す文。 */
+export const waitingServerLabel = (startup: Startup) =>
+  startup.kind === "started" && startup.staged
+    ? "開発サーバーを起動しています"
+    : "サーバーが待ち受けるのを待っています";
 
 export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 
