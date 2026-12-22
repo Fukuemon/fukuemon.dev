@@ -28,7 +28,7 @@ Service Worker の応答と、戻るための HTML の `frame-ancestors` は、`
 
 - どの応答にも、`Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を付ける。
 - 上の表に無いパスは、`Referer` が同じ origin の `/__uk/<port>/` か `/__relay/<port>` なら、`/__uk/<port>/<path>` へ 307 で戻す。
-- `Referer` でポートが決まらない iframe の遷移には、親の中継のページのポートを読んで戻る HTML を 404 で返す。それ以外は本文の無い 404 にする。
+- `Referer` でポートが決まらない iframe の `GET` の遷移には、親の中継のページのポートを読んで戻る HTML を 404 で返す。それ以外は本文の無い 404 にする。
 - `/__uk/<port>/` の下の要求は、Service Worker が受けてツールのページへ中継する。Worker に届いたものは 404 にする。
 
 ## ビルドと配信

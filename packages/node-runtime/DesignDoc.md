@@ -271,7 +271,7 @@ sequenceDiagram
   - 記事の origin からのメッセージは受けない。
 - スコープの外の URL（絶対パスのリンクの遷移とリダイレクト、`history.pushState` の後の再読み込み）は Worker に届く。
   - Worker は、`Referer` が同じ origin の `/__uk/<port>/` か `/__relay/<port>` なら、`/__uk/<port>/<path>` へ 307 で戻す。
-  - `Referer` でポートが決まらない iframe の遷移には、404 の HTML を返す。HTML のスクリプトは、親の中継のページの `/__relay/<port>` を読み、`/__uk/<port>/<path>` へ `location.replace` する。親が中継のページでないときは、何もしない。
+  - `Referer` でポートが決まらない iframe の `GET` の遷移には、404 の HTML を返す。ほかのメソッドは、本文を失うので戻さない。HTML のスクリプトは、親の中継のページの `/__relay/<port>` を読み、`/__uk/<port>/<path>` へ `location.replace` する。親が中継のページでないときは、何もしない。
 - Service Worker は、`destination` が `iframe` でない遷移を 403 にする。タブで開く遷移のほか、ゲストの `<object>`、`<embed>`、`<frame>` の文書も表示しない。
   - 応答には `frame-ancestors 'self'` とツールの origin、記事の origin を足す。Worker は、この値を `/__uk/sw.js` の先頭で渡す。
 - 中継のページが受けるメッセージは、確認済みのツールのページの `window.parent` からのものと、中継のページの中のプレビューの iframe の `contentWindow` からのものだけにする。ツールのページが受けるメッセージは、開いた中継のページの `contentWindow` からのものだけにする。
@@ -284,11 +284,17 @@ sequenceDiagram
 
 Service Worker は、同じ origin の全てのタブで 1 つである。要求ごとに、ポートと中継のページを次のとおり選ぶ。
 
-- ポートは、URL の `/__uk/<port>/`、要求したクライアントの URL、`Referer` の順に決める。
+- ポートは、URL の `/__uk/<port>/`、要求したクライアント、`Referer` の順に決める。クライアントのポートは、覚えた経路があればそのポート、無ければクライアントの URL から読む。
 - 中継のページは、自分の URL に `?r=<乱数>` を付ける。中継のページには `Referrer-Policy: same-origin` を返し、内側の iframe の最初の遷移の `Referer` にこの値が載るようにする。
 - 一度選んだ中継のページは、要求したページの `clientId` ごとに、中継のページのクライアントの ID で覚える。
   - 覚えた中継のページが無くなったときは、別のページに渡さず 504 にする。
   - 遷移の要求に遷移元の `clientId` があるときは、遷移先も同じ中継のページにする。
+- Service Worker は、覚えた `clientId` を `{ type: "relay:claim", clientIds }` で中継のページに知らせる。遷移では、遷移先の `resultingClientId` も知らせる。
+  - 中継のページは、知らされた ID を新しいものから 1000 件まで覚え、`relay:who` の返事の `clientIds` に含める。
+  - ほかのポートの資源を読んだページの ID は、そのポートの中継のページに知らせない。
+- 覚えていない `clientId` の要求では、ポートを決める前に、全ての中継のページに `relay:who` で尋ねる。
+  - その ID を持つと答えたページがあれば、そのページとポートを選び直して覚える。この選び方は、以下の `?r=` と URL の一致より先である。
+  - 持つページが答えた時点で進む。どのページも持たないときは、全ての返事を最大 30 秒待ってから、以下の順で選ぶ。
 - 同じポートの中継のページが 1 つのときは、尋ねずにそれを選ぶ。
 - 同じポートの中継のページが複数あり、`Referer` に `?r=` があるときは、その識別子のページにだけ渡す。返事は 30 秒まで待ち、一致するページが無ければ 504 にする。
 - `?r=` が無いときは、内側の iframe の URL（ハッシュを除く）が `Referer` と一致するページ、どれも一致しなければ最後のページを選ぶ。
@@ -296,11 +302,14 @@ Service Worker は、同じ origin の全てのタブで 1 つである。要求
 次の場合は、別のタブに要求が渡ることがある。
 
 - 同じポートを 2 つのタブで開いた状態で、プレビューの中のページが遷移か再読み込みをする。
-  - 遷移元の `clientId` が遷移の要求に載るのは、確認した 3 つのブラウザのうち Chromium だけである。Firefox と WebKit は内側の iframe の URL で見分けるので、同じ URL を表示するタブでは後のタブになる。
+  - 遷移元の `clientId` が遷移の要求に載るのは、確認した 3 つのブラウザのうち Chromium だけである。Firefox と WebKit は内側の iframe の URL で見分けるので、同じ URL を表示するタブではどちらか一方に決まる。
+  - `history.pushState` の後の再読み込みでは、遷移元が戻るための HTML のページに替わり、そのページの ID はどの中継のページも持たない。Chromium でも遷移元を引き継げない。
   - Firefox は `history.pushState` の後の再読み込みの `Referer` に前の URL を残すので、別のタブが前の URL を表示していると、そのタブになる。
-- ブラウザが Service Worker を停止した後に、同じポートを開く 2 つのタブのどちらかが要求する。
-  - 覚えた中継のページは Service Worker のメモリにだけあるので、内側の iframe の URL で選び直し、選んだページを覚える。
+- ブラウザが Service Worker を停止した後に、`clientId` の無い遷移の要求が届く。覚えた ID で見分けられないので、停止していないときと同じく `?r=` と URL で選ぶ。
 - プレビューの中の入れ子の iframe が要求する。
+
+Service Worker の停止後に元の中継のページへ届くことは、手元の Chromium と Firefox で確認した。
+WebKit で停止させた後の動きは未確認である。
 
 ほかのサイトがプレビューの URL を iframe で開くと、`frame-ancestors` で表示は止まる。
 要求がゲストに届くかは、ブラウザのストレージの分割に依存する。

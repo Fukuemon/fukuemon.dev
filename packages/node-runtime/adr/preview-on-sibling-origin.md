@@ -11,7 +11,7 @@
   - 記事の origin は、本番が `https://fukuemon.dev`、開発が `https://dev.fukuemon.dev` である。
   - `frame-ancestors` は全ての祖先を照合するためである。
 - 中継のページは、記事の origin からのメッセージを受けない。
-- Service Worker は、`/__uk/` のトップレベルの遷移を 403 にし、応答に `frame-ancestors` を足す。許す祖先は `'self'`、ツールの origin、記事の origin である。
+- Service Worker は、`/__uk/` の `iframe` 以外の遷移（タブで開く遷移のほか、`<object>`、`<embed>`、`<frame>` の文書）を 403 にし、応答に `frame-ancestors` を足す。許す祖先は `'self'`、ツールの origin、記事の origin である。
 - プレビューの origin は、シークレットと訪問者のデータを保存しない。
 
 ## 理由（Why）

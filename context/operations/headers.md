@@ -60,7 +60,7 @@ verified_commit: 66ab2c5f
   - 値は `wrangler.jsonc` の `vars.TOOL_ORIGIN` と `vars.SITE_ORIGIN` が持つ。中継のページがメッセージを受けるのは `TOOL_ORIGIN` だけである。
 - Service Worker の応答と、`Referer` でポートが決まらない iframe の遷移に返す HTML には、`'self'` を足した `frame-ancestors` を返す。
   - Service Worker の応答の CSP は、ゲストの `Content-Security-Policy` を残して足す。
-  - Service Worker は、トップレベルの遷移を 403 にする。
+  - Service Worker は、`iframe` 以外の遷移（タブで開く遷移のほか、`<object>`、`<embed>`、`<frame>` の文書）を 403 にする。
 
 ## 環境ごとの origin
 
