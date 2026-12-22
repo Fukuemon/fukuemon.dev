@@ -21,18 +21,21 @@ function isUtf8Html(contentType: string | null): boolean {
 }
 
 /**
- * HTML の `<head>` の直後、無ければ doctype の直後、どちらも無ければ先頭に、コンソールを記録するスクリプトを入れる。
- * コメントの中の `<head>` と doctype は数えない。
+ * `<head>` の直後、無ければ doctype の直後の位置。どちらも無ければ 0 である。
+ * コメントの中の `<head>` と doctype は数えないので、同じ長さの空白に置き換えてから探す。
  */
-export function injectScript(html: string, script: string): string {
-  const tag = `<script>${script}</script>`;
+function insertionPoint(html: string): number {
   const visible = html.replaceAll(/<!--[\s\S]*?(?:-->|$)/g, (comment) =>
     " ".repeat(comment.length),
   );
-  const head = /<head(\s[^>]*)?>/i.exec(visible) ?? /^\s*<!doctype[^>]*>/i.exec(visible);
-  if (head === null) return `${tag}${html}`;
-  const at = head.index + head[0].length;
-  return `${html.slice(0, at)}${tag}${html.slice(at)}`;
+  const found = /<head(\s[^>]*)?>/i.exec(visible) ?? /^\s*<!doctype[^>]*>/i.exec(visible);
+  return found === null ? 0 : found.index + found[0].length;
+}
+
+/** HTML の先頭側の insertionPoint の位置に、コンソールを記録するスクリプトを入れる。 */
+export function injectScript(html: string, script: string): string {
+  const at = insertionPoint(html);
+  return `${html.slice(0, at)}<script>${script}</script>${html.slice(at)}`;
 }
 
 async function respond(vm: Vm, port: number, data: object, script: string) {
