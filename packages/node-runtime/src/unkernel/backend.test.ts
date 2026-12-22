@@ -1,0 +1,270 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { bootWithBackend } from "../runtime";
+import { createFakeLocks, createFakePage, createFakeVm } from "../test/fake-vm";
+import { createBackend, type LaunchOptions, type UnkernelDependencies } from "./backend";
+import type { DiskRecord } from "./disk";
+import type { Manifest } from "./manifest";
+
+const manifest = (osId: string): Manifest => ({
+  osId,
+  nmId: "nm1",
+  unkernelVersion: "0.3.0",
+  os: { path: "os.erofs" },
+  nm: { path: "nm.erofs" },
+  kernel: { path: "kernel.wasm" },
+  notice: { os: "n", nm: "n", kernel: "n" },
+  sbom: { os: "s", nm: "s", kernel: "s" },
+});
+
+const options = { previewOrigin: "https://preview.example/", materialId: "m" };
+
+function setup(
+  overrides: {
+    reply?: Parameters<typeof createFakeVm>[0];
+    record?: DiskRecord;
+    launchFailures?: unknown[];
+    osId?: string;
+    isolated?: boolean;
+    supported?: boolean;
+  } = {},
+) {
+  const calls: string[] = [];
+  const fake = createFakeVm({ ...overrides.reply, calls });
+  const page = createFakePage();
+  const { held, locks } = createFakeLocks(calls);
+  const launched: LaunchOptions[] = [];
+  const failures = [...(overrides.launchFailures ?? [])];
+  let record = overrides.record;
+  const dependencies: UnkernelDependencies = {
+    checkSupport: async () => ({ ok: overrides.supported ?? true }),
+    isIsolated: () => overrides.isolated ?? true,
+    fetchManifest: async () => manifest(overrides.osId ?? "os1"),
+    launch: async (launch) => {
+      launched.push(launch);
+      const failure = failures.shift();
+      if (failure !== undefined) throw failure;
+      calls.push("launched");
+      return fake.vm;
+    },
+    removeDisk: async (disk) => void calls.push(`remove ${disk.name}`),
+    diskStore: {
+      read: async () => record,
+      write: async (_, value) => void (record = value),
+    },
+    locks,
+    page,
+  };
+  const backend = createBackend(dependencies, options);
+  const notices: string[] = [];
+  const stages: string[] = [];
+  const boot = () =>
+    backend.boot({
+      files: { "src/app.js": "a", "package.json": "{}" },
+      previewScript: "",
+      database: false,
+      onStage: (stage) => stages.push(stage),
+      onNotice: (notice) => {
+        calls.push(`notice ${notice}`);
+        notices.push(notice);
+      },
+    });
+  return {
+    ...fake,
+    backend,
+    boot,
+    calls,
+    page,
+    held,
+    launched,
+    notices,
+    stages,
+    record: () => record,
+  };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("起動できるかの判定", () => {
+  it.each([
+    [{ isolated: false }, { supported: false, reason: "not-isolated" }],
+    [{ supported: false }, { supported: false, reason: "unsupported-engine" }],
+    [{}, { supported: true }],
+  ])("%o", async (overrides, expected) => {
+    expect(await setup(overrides).backend.isSupported()).toStrictEqual(expected);
+  });
+
+  it("起動できないときは、BootError の理由にする", async () => {
+    const { backend, launched } = setup({ supported: false });
+    await expect(bootWithBackend(backend, { files: {} })).rejects.toMatchObject({
+      reason: "unsupported-engine",
+    });
+    expect(launched).toStrictEqual([]);
+  });
+});
+
+describe("ディスクと知らせ", () => {
+  it("ロックを取れたときは、1 世代目を開いて記録し、知らせを出さない", async () => {
+    const context = setup();
+    await context.boot();
+    expect(context.launched[0]?.disk).toStrictEqual({ name: "node-m~1", version: "os1.nm1" });
+    expect(context.record()).toMatchObject({ name: "node-m~1", stale: [] });
+    expect(context.notices).toStrictEqual([]);
+    expect(context.stages).toStrictEqual(["disk", "kernel"]);
+  });
+
+  it("別のタブがロックを持つときは、ディスクを付けず、overlay を tmpfs に置いて知らせる", async () => {
+    const context = setup();
+    context.held.add("fukuemon-node-disk:m");
+    await context.boot();
+    expect(context.launched[0]?.disk).toBeUndefined();
+    expect(context.execs[0]?.args[1]).toContain("upperdir=/run/nm-upper");
+    expect(context.notices).toStrictEqual(["not-persisted"]);
+    expect(context.record()).toBeUndefined();
+  });
+
+  it("版が変わったときは、新しい世代を開き、起動の後に古いディスクを消してから 1 回知らせる", async () => {
+    const context = setup({
+      osId: "os2",
+      record: { name: "node-m~3", version: "os1.nm1", stale: [] },
+    });
+    const instance = await context.boot();
+    expect(context.launched[0]?.disk).toStrictEqual({ name: "node-m~4", version: "os2.nm1" });
+    expect(context.calls).toStrictEqual(["launched", "remove node-m~3", "notice packages-reset"]);
+    await instance.teardown();
+    await context.boot();
+    expect(context.notices).toStrictEqual(["packages-reset"]);
+    expect(context.launched[1]?.disk?.name).toBe("node-m~5");
+  });
+
+  it("起動に失敗したときは、ロックを放し、記録を書き換えない", async () => {
+    const context = setup({ reply: { reply: () => ({ exitCode: 1, stderr: "mount" }) } });
+    await expect(context.boot()).rejects.toThrow("mount");
+    await vi.waitFor(() => expect(context.held.size).toBe(0));
+    expect(context.calls).toContain("stop");
+    expect(context.record()).toBeUndefined();
+    context.calls.length = 0;
+    context.page.target.dispatchEvent(new Event("pagehide"));
+    expect(context.calls).toStrictEqual([]);
+  });
+});
+
+describe("DiskInUseError", () => {
+  const inUse = () => Object.assign(new Error("in use"), { name: "DiskInUseError" });
+
+  it("250 ms ごとに起動し直し、時間を記録する", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const context = setup({ launchFailures: [inUse(), inUse()] });
+    const booting = context.boot();
+    await vi.advanceTimersByTimeAsync(249);
+    expect(context.launched).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(251);
+    await booting;
+    expect(context.launched).toHaveLength(3);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("retry=500ms attempts=2"));
+  });
+
+  it("20 回やり直しても開けないときは、失敗してロックを放す", async () => {
+    vi.useFakeTimers();
+    const context = setup({ launchFailures: Array.from({ length: 30 }, inUse) });
+    const result = expect(context.boot()).rejects.toThrow("in use");
+    await vi.advanceTimersByTimeAsync(20 * 250);
+    await result;
+    expect(context.launched).toHaveLength(21);
+    expect(context.held.size).toBe(0);
+  });
+});
+
+describe("vm.sync() と teardown", () => {
+  const syncs = (calls: string[]) => calls.filter((call) => call === "sync").length;
+
+  it("files.writeFile の 2 秒後、隠れたとき、pagehide で呼ぶ", async () => {
+    vi.useFakeTimers();
+    const context = setup();
+    const instance = await context.boot();
+    await vi.advanceTimersByTimeAsync(2_000);
+    context.calls.length = 0;
+    await instance.files.writeFile("a.js", "1");
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(syncs(context.calls)).toBe(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(syncs(context.calls)).toBe(1);
+    context.page.document.dispatchEvent(new Event("visibilitychange"));
+    expect(syncs(context.calls)).toBe(1);
+    context.page.document.visibilityState = "hidden";
+    context.page.document.dispatchEvent(new Event("visibilitychange"));
+    context.page.target.dispatchEvent(new Event("pagehide"));
+    expect(syncs(context.calls)).toBe(3);
+  });
+
+  it("teardown は、sync、stop、exited、ロックの解放の順に進める", async () => {
+    const context = setup();
+    const instance = await context.boot();
+    context.calls.length = 0;
+    await instance.teardown();
+    await vi.waitFor(() => expect(context.calls).toContain("released"));
+    expect(context.calls).toStrictEqual(["sync", "stop", "exited", "released"]);
+    expect(context.held.size).toBe(0);
+  });
+});
+
+describe("起動した実行環境", () => {
+  it("初期のファイルを親のディレクトリを作ってから書く", async () => {
+    const context = setup();
+    await context.boot();
+    const written = context.execs.filter((exec) => exec.input === "a");
+    expect(written[0]?.args).toContain("/work/src/app.js");
+    expect(context.execs.some((exec) => exec.args.includes("/work/src"))).toBe(true);
+  });
+
+  it("内部のプロセスは端末を付けず、訪問者のプロセスには環境変数を渡す", async () => {
+    const context = setup();
+    const instance = await context.boot();
+    await instance.spawn("node", ["relay.mjs"], { internal: true });
+    await instance.spawn("node", ["a.js"]);
+    await instance.spawnShell({ terminal: { cols: 10, rows: 5 } });
+    expect(context.spawned.map(({ file }) => file)).toStrictEqual(["node", "node", "/bin/sh"]);
+    expect(context.spawned[0]?.env).toBeUndefined();
+    expect(context.spawned[1]?.env?.["NODE_OPTIONS"]).toContain("--require");
+    expect(await instance.writeScript("s.mjs", "x")).toBe("/tmp/fukuemon-playground/scripts/s.mjs");
+  });
+
+  it("ファイルの監視は、行の形の出力をパスの配列にする", async () => {
+    const context = setup();
+    const instance = await context.boot();
+    const changes: (readonly string[])[] = [];
+    const stop = instance.files.watch((paths) => changes.push(paths));
+    await vi.waitFor(() => expect(context.pipes).toHaveLength(1));
+    context.pipes[0]?.out('"a.js"\n"b');
+    context.pipes[0]?.out('.js"\nnot json\n1\n');
+    await vi.waitFor(() => expect(changes).toStrictEqual([["a.js"], ["b.js"]]));
+    stop();
+  });
+
+  it("待ち受けるポートを、中継のページの URL にして知らせ、ファイルに書く", async () => {
+    const context = setup({
+      reply: {
+        reply: (file) =>
+          file === "cat" ? { stdout: "  0: 00000000:1435 00000000:0000 0A" } : undefined,
+      },
+    });
+    const instance = await context.boot();
+    const opened: unknown[] = [];
+    const unsubscribe = instance.ports.subscribe((ports) => opened.push(...ports));
+    await vi.waitFor(() =>
+      expect(context.execs.some((exec) => exec.input?.includes("/__uk/5173/"))).toBe(true),
+    );
+    unsubscribe();
+    expect(opened).toMatchObject([
+      {
+        port: 5173,
+        url: "https://preview.example/__uk/5173/",
+        relayUrl: "https://preview.example/__relay/5173",
+      },
+    ]);
+  });
+});

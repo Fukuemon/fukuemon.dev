@@ -1,0 +1,170 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { bytes, createFakeVm } from "../test/fake-vm";
+import { createPreviewRelay } from "./preview";
+import type { Vm } from "./vm";
+
+const origin = "https://preview.example";
+
+function setup(vm: Partial<Vm> = {}) {
+  const target = new EventTarget();
+  const frame = {} as Window;
+  const relay = createPreviewRelay({
+    vm: { ...createFakeVm().vm, ...vm },
+    previewOrigin: origin,
+    consoleScript: "record()",
+    target,
+  });
+  const detach = relay.attachPreview(5173, frame);
+  const received: [unknown, number][] = [];
+  relay.subscribe((message, port) => received.push([message, port]));
+  /** 中継のページの窓から届いたメッセージ。 */
+  const send = (
+    data: unknown,
+    options: { origin?: string; source?: unknown; port?: MessagePort } = {},
+  ) => {
+    const event = new MessageEvent("message", {
+      data,
+      origin: options.origin ?? origin,
+      ports: options.port ? [options.port] : [],
+    });
+    Object.defineProperty(event, "source", { value: options.source ?? frame });
+    target.dispatchEvent(event);
+  };
+  /** 返事を受ける口を付けて送り、最初の返事を返す。 */
+  const ask = (data: object) => {
+    const { port1, port2 } = new MessageChannel();
+    const reply = new Promise<unknown>((resolve) => {
+      port1.addEventListener("message", ({ data: message }) => resolve(message), { once: true });
+      port1.start();
+    });
+    send(data, { port: port2 });
+    return reply;
+  };
+  return { relay, send, ask, detach, received };
+}
+
+const request = { type: "preview:request", path: "/", method: "GET", headers: [] };
+
+const decode = (body: unknown) => new TextDecoder().decode(body as ArrayBuffer);
+
+describe("メッセージの送り元", () => {
+  it("窓と origin の両方が一致するメッセージだけを渡す", () => {
+    const context = setup();
+    context.send({ type: "console" });
+    context.send({ type: "console" }, { origin: "https://other.example" });
+    context.send({ type: "console" }, { source: {} });
+    context.send("text");
+    context.detach();
+    context.send({ type: "console" });
+    expect(context.received).toStrictEqual([[{ type: "console" }, 5173]]);
+  });
+
+  it("dispose の後は受けない", () => {
+    const context = setup();
+    context.relay.dispose();
+    context.send({ type: "console" });
+    expect(context.received).toStrictEqual([]);
+  });
+});
+
+describe("preview:request", () => {
+  it("HTML の応答にスクリプトを入れ、長さと圧縮のヘッダを除く", async () => {
+    const fetch = vi.fn<Vm["fetch"]>().mockResolvedValue(
+      new Response("<head></head>", {
+        headers: { "content-type": "text/html", "content-length": "13", "x-a": "1" },
+      }),
+    );
+    const reply = await setup({ fetch }).ask(request);
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:5173/",
+      expect.objectContaining({ method: "GET", redirect: "manual" }),
+    );
+    expect(reply).toMatchObject({
+      status: 200,
+      headers: [
+        ["content-type", "text/html"],
+        ["x-a", "1"],
+      ],
+    });
+    expect(decode((reply as { body: ArrayBuffer }).body)).toBe(
+      "<head><script>record()</script></head>",
+    );
+  });
+
+  it.each([
+    [new Response(bytes("js")), "js"],
+    [new Response(null, { status: 204 }), null],
+  ])("HTML でない応答は、そのまま返す", async (response, expected) => {
+    const reply = (await setup({ fetch: async () => response }).ask({
+      ...request,
+      body: bytes("q").buffer,
+      method: "POST",
+    })) as { body: ArrayBuffer | null };
+    expect(reply.body && decode(reply.body)).toBe(expected);
+  });
+
+  it.each([
+    [{ ...request, path: "http://example.com" }, "path"],
+    [{ ...request, method: 1 }, "method"],
+    [{ ...request, headers: [["a"]] }, "headers"],
+  ])("形の違う要求は、要求を出さずに error を返す: %o", async (data, name) => {
+    const fetch = vi.fn<Vm["fetch"]>();
+    expect(await setup({ fetch }).ask(data)).toStrictEqual({ error: `Error: ${name} の形が違う` });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("preview:ws-open", () => {
+  it("ポートへつなぎ、開いたことと受けた内容を返し、送信と切断を渡す", async () => {
+    let server!: ReadableStreamDefaultController<Uint8Array>;
+    const sent: Uint8Array[] = [];
+    const connect = vi.fn<Vm["connect"]>().mockResolvedValue({
+      readable: new ReadableStream<Uint8Array>({
+        start: (controller) => void (server = controller),
+      }),
+      writable: new WritableStream<Uint8Array>({ write: (chunk) => void sent.push(chunk) }),
+      close: async () => undefined,
+    });
+    const context = setup({ connect });
+    const { port1, port2 } = new MessageChannel();
+    const messages: unknown[] = [];
+    port1.addEventListener("message", ({ data }) => messages.push(data));
+    port1.start();
+    context.send(
+      { type: "preview:ws-open", path: "/hmr", protocols: ["vite-hmr", 1] },
+      { port: port2 },
+    );
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(connect).toHaveBeenCalledWith(5173);
+    expect(decode(sent[0]?.buffer)).toContain("Sec-WebSocket-Protocol: vite-hmr\r\n");
+    server.enqueue(bytes("HTTP/1.1 101 OK\r\n\r\n"));
+    server.enqueue(Uint8Array.of(0x81, 1, 0x61));
+    await vi.waitFor(() => expect(messages).toHaveLength(2));
+    port1.postMessage({ type: "send", data: "x" });
+    port1.postMessage({ type: "send", data: 1 });
+    port1.postMessage("ignored");
+    port1.postMessage({ type: "close" });
+    await vi.waitFor(() => expect(messages).toHaveLength(3));
+    expect(messages).toStrictEqual([
+      { type: "open", protocol: "" },
+      { type: "message", data: "a" },
+      { type: "close", code: 1000, reason: "" },
+    ]);
+    expect(sent.map((chunk) => chunk[0]).slice(1)).toStrictEqual([0x81, 0x88]);
+    port1.close();
+  });
+
+  it("つなげないときは、1006 で閉じる", async () => {
+    const context = setup({
+      connect: async () => {
+        throw new Error("refused");
+      },
+    });
+    expect(await context.ask({ type: "preview:ws-open" })).toStrictEqual({
+      type: "close",
+      code: 1006,
+      reason: "",
+    });
+  });
+});

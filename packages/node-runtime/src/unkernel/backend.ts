@@ -150,23 +150,30 @@ async function createInstance(
   const { previewOrigin, database } = options;
   const scheduler = createSyncScheduler(vm.sync, options.page);
   const files = createFiles(vm, scheduler.written);
-  await execChecked(vm, "sh", ["-c", mountScript(options.persistent)]);
-  const directories = new Set(
-    Object.keys(options.files).flatMap((path) =>
-      path.includes("/") ? [path.slice(0, path.lastIndexOf("/"))] : [],
-    ),
-  );
-  for (const directory of directories) await files.mkdir(directory);
-  for (const [path, contents] of Object.entries(options.files)) {
-    await files.writeFile(path, contents);
-  }
   const guest = (name: string) => `${RUNTIME_DIRECTORY}/${name}`;
-  await writeGuest(vm, guest("http-trace.cjs"), httpTraceSource);
-  await writeGuest(vm, guest("console-value.cjs"), consoleValueSource);
-  await writeGuest(vm, guest("console-trace.cjs"), consoleTraceSource);
-  await writeGuest(vm, guest("keep-alive.cjs"), keepAliveSource);
-  await writeGuest(vm, WATCH_FILE, watchFilesSource);
-  await writeGuest(vm, PORTS_FILE, "{}");
+  const prepare = async () => {
+    await execChecked(vm, "sh", ["-c", mountScript(options.persistent)]);
+    const directories = new Set(
+      Object.keys(options.files).flatMap((path) =>
+        path.includes("/") ? [path.slice(0, path.lastIndexOf("/"))] : [],
+      ),
+    );
+    for (const directory of directories) await files.mkdir(directory);
+    for (const [path, contents] of Object.entries(options.files)) {
+      await files.writeFile(path, contents);
+    }
+    await writeGuest(vm, guest("http-trace.cjs"), httpTraceSource);
+    await writeGuest(vm, guest("console-value.cjs"), consoleValueSource);
+    await writeGuest(vm, guest("console-trace.cjs"), consoleTraceSource);
+    await writeGuest(vm, guest("keep-alive.cjs"), keepAliveSource);
+    await writeGuest(vm, WATCH_FILE, watchFilesSource);
+    await writeGuest(vm, PORTS_FILE, "{}");
+  };
+  // constraint: 失敗した起動のページの受信は、次の起動に残さない
+  await prepare().catch(async (cause: unknown) => {
+    await scheduler.dispose();
+    throw cause;
+  });
 
   const env = visitorEnv({
     database,
@@ -181,7 +188,12 @@ async function createInstance(
     cols: terminal.cols,
     rows: terminal.rows,
   });
-  const relay = createPreviewRelay({ vm, previewOrigin, consoleScript: options.previewScript });
+  const relay = createPreviewRelay({
+    vm,
+    previewOrigin,
+    consoleScript: options.previewScript,
+    target: options.page.target,
+  });
 
   const resolveCommand = async (command: string, args: readonly string[]) => {
     const packageJson = await files.readFile("package.json").catch(() => undefined);
