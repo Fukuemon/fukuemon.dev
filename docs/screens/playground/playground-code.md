@@ -115,7 +115,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![SQL（desktop）](../_snapshots/playground-code/sql.desktop.png)
+        未撮影
 
     === "mobile"
 
@@ -157,7 +157,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![埋め込み（desktop）](../_snapshots/playground-code/embedded.desktop.png)
+        未撮影
 
     === "mobile"
 
@@ -187,7 +187,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![文字の面（desktop）](../_snapshots/playground-code/terminal-text.desktop.png)
+        未撮影
 
     === "mobile"
 
@@ -1488,11 +1488,10 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 - 状態 `boot-failed` では、実装がプレビューに `playground-code-preview` を付けないので、構成要素「プレビュー」の座標が無い（判断者: オーナー）。
   - プレビューの領域には、エラーの表示が出る。
 - 状態 `er` は、`node-pg` のプロジェクトで ER 図が 60 秒待っても表示されないので、撮影していない（判断者: オーナー）。
-- desktop の状態 `sql` と `embedded` の画像は、プレビューの中身が白紙である（判断者: オーナー）。
-  - `node-pg` のプロジェクトのプレビューは、60 秒待っても見出しが出ない。
-- 状態 `sql` の画像は、テーブルの一覧を表示していない（判断者: オーナー）。
-  - mobile の「テーブル」のタブを開くと、「テーブルを読めませんでした」が出る。
+- desktop の状態 `sql` と `embedded` は、`node-pg` のプロジェクトのプレビューが白紙になるので、撮影していない（判断者: オーナー）。
+  - プレビューは、60 秒待っても見出しが出ない。
+- mobile の状態 `sql` の画像は、「結果」のタブを表示し、テーブルの一覧を含まない（判断者: オーナー）。
+  - 「テーブル」のタブを開くと、「テーブルを読めませんでした」が出る。
 - `node-pg` のプロジェクトで ER 図、テーブルの一覧、プレビューが表示されない原因は、実装の挙動か撮影の再現の条件かが未確認である。
-- desktop の状態 `terminal-text` の画像は、プレビューの中身が白紙である。
-  - 撮り直しは、触る端末の模擬で補助のキーの行が出ず、失敗する。
+- desktop の状態 `terminal-text` は、触る端末の模擬で補助のキーの行が出ず、撮影していない。
 - 撮影の対象にする構成要素は実装の画面を観察して決めており、構成要素の表示の条件とは照合していない。

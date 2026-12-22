@@ -127,11 +127,11 @@ const installFailingProject = () => {
 const moveConflictProject = () => {
   const project = articleProject("node-server");
   project.open = "a.js";
-  project.files = { "a.js": "console.log(1);\n", "lib/a.js": "console.log(2);\n" };
+  project.files["a.js"] = "console.log(1);\n";
+  project.files["lib/a.js"] = "console.log(2);\n";
   return project;
 };
 
-/** 起動が終わり、最初のプレビューを読み込むまで待つ。狭い配置はタブの 1 つしか見せないので、ペインが DOM に出たことで見る。 */
 /** プレビューのページの見出しが描かれるまで待つ。iframe があるだけでは、中身が白紙のまま撮れる。 */
 const waitPreview = async (preview: Locator) => {
   await expect(preview.frameLocator("iframe").getByRole("heading").first()).toBeVisible();
@@ -144,6 +144,7 @@ const waitSqlLoaded = async (page: Page) => {
   ).toHaveCount(0);
 };
 
+/** 起動が終わり、最初のプレビューを読み込むまで待つ。狭い配置はタブの 1 つしか見せないので、ペインが DOM に出たことで見る。 */
 const waitReady = async (page: Page, { hasPreview = true } = {}) => {
   await expect(byId(page, "booting")).toBeHidden();
   await expect(byId(page, "preview")).toBeAttached();
@@ -530,6 +531,8 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "sql",
     markdown: CODE,
+    // constraint: desktop は node-pg のプレビューが白紙になるので、撮らない
+    viewports: ["mobile"],
     open: async (page, viewport, context) => {
       await serveProject(context, "node-pg");
       await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
@@ -539,28 +542,6 @@ const TARGETS: Target[] = [
       await waitSqlLoaded(page);
     },
     present: {
-      desktop: [
-        "ページ見出し",
-        "「プレイグラウンド」リンク",
-        "保存の状態",
-        "保存の状態のヘルプ",
-        "「実行」ボタン",
-        "ファイルの一覧",
-        "ファイルのタブ",
-        "パンくず",
-        "エディタ",
-        "「再読み込み」ボタン",
-        "URL の入力欄",
-        "「別のタブで開く」ボタン",
-        "プレビュー",
-        "パネルのタブ",
-        "「実行環境を起動し直す」ボタン",
-        "テーブルの一覧の開閉ボタン",
-        "SQL の入力欄",
-        "「SQL を実行」ボタン",
-        "結果の表",
-        "ステータスバー",
-      ],
       mobile: [
         "保存の状態",
         "「実行」ボタン",
@@ -644,7 +625,9 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "embedded",
     markdown: CODE,
-    open: async (page, viewport, context) => {
+    // constraint: desktop は node-pg のプレビューが白紙になるので、撮らない
+    viewports: ["mobile"],
+    open: async (page, _viewport, context) => {
       await serveProject(context, "node-pg");
       // constraint: 記事は、play.fukuemon.dev のページを cross-origin isolated な親の iframe に入れる。親に同じ 2 つのヘッダを返し、iframe に isolated を許す
       await page.route("**/embed-host.html", (route) =>
@@ -663,29 +646,9 @@ const TARGETS: Target[] = [
       await expect(frame.getByTestId("playground-code-booting")).toBeHidden();
       await expect(frame.getByTestId("playground-code-editor")).toBeVisible();
       await expect(frame.getByTestId("playground-code-run")).toBeEnabled();
-      if (viewport === "desktop") {
-        await expect(frame.getByTestId("playground-code-preview")).toBeVisible();
-      }
       return frame;
     },
     present: {
-      desktop: [
-        "ツールバー",
-        "保存の状態",
-        "保存の状態のヘルプ",
-        "「実行」ボタン",
-        "ファイルの一覧",
-        "ファイルのタブ",
-        "パンくず",
-        "エディタ",
-        "「再読み込み」ボタン",
-        "URL の入力欄",
-        "「別のタブで開く」ボタン",
-        "プレビュー",
-        "パネルのタブ",
-        "「実行環境を起動し直す」ボタン",
-        "ログ",
-      ],
       mobile: [
         "ツールバー",
         "保存の状態",
@@ -797,44 +760,21 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "terminal-text",
     markdown: CODE,
+    // constraint: desktop は触る端末の模擬で補助のキーの行が出ないので、撮らない
+    viewports: ["mobile"],
     context: { hasTouch: true, isMobile: true },
-    open: async (page, viewport) => {
+    open: async (page) => {
       // constraint: /code/ は COOP で閲覧コンテキストが切り替わり、触る端末の模擬が外れて補助のキーの行が出ないことがある。出るまで開き直す
       await expect(async () => {
         await page.goto("/code/");
         await waitReady(page, { hasPreview: false });
-        if (viewport === "mobile") {
-          await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
-        }
+        await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
         await expect(byId(page, "terminal-key-select")).toBeVisible({ timeout: 8_000 });
       }).toPass({ timeout: 90_000 });
-      if (viewport === "desktop") await waitPreview(byId(page, "preview"));
       await byId(page, "terminal-key-select").click();
       await expect(byId(page, "terminal-text")).toBeVisible();
     },
     present: {
-      desktop: [
-        "ページ見出し",
-        "「プレイグラウンド」リンク",
-        "プロジェクトの名前",
-        "保存の状態",
-        "保存の状態のヘルプ",
-        "「実行」ボタン",
-        "ファイルの一覧",
-        "ファイルのタブ",
-        "パンくず",
-        "エディタ",
-        "「再読み込み」ボタン",
-        "URL の入力欄",
-        "「別のタブで開く」ボタン",
-        "プレビュー",
-        "パネルのタブ",
-        "「実行環境を起動し直す」ボタン",
-        "ログ",
-        "文字の面",
-        "「端末に戻る」ボタン",
-        "ステータスバー",
-      ],
       mobile: [
         "プロジェクトの名前",
         "保存の状態",
@@ -863,6 +803,7 @@ const TARGETS: Target[] = [
         sessionStorage.setItem("fukuemon-playground:running:node:default", "1");
       });
       await page.goto("/code/");
+      await waitReady(page);
       await expect(byId(page, "reload-notice")).toBeVisible();
     },
     present: {
@@ -874,10 +815,17 @@ const TARGETS: Target[] = [
         "保存の状態のヘルプ",
         "「実行」ボタン",
         "読み込み直しの知らせ",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
         "URL の入力欄",
-        "起動の進み",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
         "パネルのタブ",
         "「実行環境を起動し直す」ボタン",
+        "ログ",
         "ステータスバー",
       ],
       mobile: [
@@ -887,6 +835,8 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "読み込み直しの知らせ",
         "ファイルを選ぶボタン",
+        "ファイルのタブ",
+        "エディタ",
         "下のタブ",
       ],
     },
@@ -995,7 +945,7 @@ const TARGETS: Target[] = [
     open: async (page, viewport, context) => {
       await serveProject(context, "node-server", moveConflictProject());
       await page.goto("/code/?runtimes=node&project=article-elements/node-server");
-      await expect(byId(page, "booting")).toBeHidden();
+      await waitReady(page);
       await openMoveDialog(page, viewport, "a.js");
       await byId(page, "file-move-dialog").getByRole("treeitem", { name: "lib" }).click();
       await byId(page, "file-move-dialog-submit").click();
