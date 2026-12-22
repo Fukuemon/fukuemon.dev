@@ -14,7 +14,7 @@ import keepAliveSource from "../guest/keep-alive.cjs?raw";
 import type { OpenPort, TerminalSize } from "../types";
 import { spawnOptions, visitorEnv } from "./env";
 import { toBackendError } from "./errors";
-import { portOfOrigin } from "./preview-origin";
+import { ignorePreviewFrame, portOfOrigin } from "./preview-origin";
 import { toTree } from "./tree";
 
 /** 実行環境が追加するファイルは、訪問者の作業ディレクトリの外に置く (packages/node-runtime/adr/runtime-files-outside-workdir.md)。 */
@@ -153,8 +153,7 @@ function createPorts(container: WebContainer) {
         listeners.add(onChange);
         return () => listeners.delete(onChange);
       },
-      // constraint: プレビューのメッセージは origin で見分けるので、iframe の窓は使わない
-      attachPreview: () => () => undefined,
+      attachPreview: ignorePreviewFrame,
     },
     previewMessages: {
       subscribe: (onMessage: (message: unknown, port: number) => void) => {

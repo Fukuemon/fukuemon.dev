@@ -59,7 +59,7 @@ packages/node-runtime/src/
 型は `src/types.ts` にある。
 
 - `NodeRuntime` は、ファイル（`files`）、プロセス（`processes`）、ポート、HTTP の記録、コンソールの記録の store と、操作の関数を持つ。store と関数が渡すデータは、シリアライズできる素の値だけにし、`@webcontainer/api` の型を含めない。
-- `bootNodeRuntime` は、初期ファイルと、DB を使うか（`database`）を受け、起動の Promise を返す。30 秒で終わらないときは `BootError`（`timeout`）で失敗し、後から起動したインスタンスを破棄する。失敗は、理由（`crossOriginIsolated` が `false`、30 秒で終わらない、そのほか）を持つ。
+- `bootNodeRuntime` は、初期ファイルと、DB を使うか（`database`）を受け、起動の Promise を返す。30 秒で終わらないときは `BootError`（`timeout`）で失敗し、後から起動したインスタンスを破棄する。失敗は、理由（`crossOriginIsolated` が `false`、ブラウザに JSPI が無い、30 秒で終わらない、そのほか）を持つ。
 - `database` が `true` のときは、訪問者のプロセスに DB の接続先の環境変数と、終了させない preload を渡す。PGlite と DB の状態は持たない。
 - `startScript` は、スクリプトを作業ディレクトリの外に書き、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が中継のスクリプトを起動するのに使う。
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
