@@ -10,7 +10,11 @@ import {
   expect,
   test,
 } from "@playwright/test";
-import { captureScreenSnapshot, parseElementsFromScreenMarkdown } from "@fukuemon/e2e/screens";
+import {
+  captureScreenSnapshot,
+  parseElementsFromScreenMarkdown,
+  readScreenHarness,
+} from "@fukuemon/e2e/screens";
 
 /**
  * 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。
@@ -21,12 +25,7 @@ const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
 type ViewportName = "desktop" | "mobile";
 
-const harness = JSON.parse(readFileSync(`${ROOT}agent-harness.json`, "utf8")) as {
-  screens: {
-    snapshots_dir: string;
-    viewports: Record<ViewportName, { width: number; height: number }>;
-  };
-};
+const harness = readScreenHarness(`${ROOT}agent-harness.json`);
 
 const SNAPSHOTS_DIR = `${ROOT}${harness.screens.snapshots_dir}`;
 
@@ -68,12 +67,17 @@ type ProjectJson = {
   files: Record<string, string>;
 };
 
+const isPlaygroundConfig = (value: unknown): value is { open: string; initialSql?: string } =>
+  typeof value === "object" &&
+  value !== null &&
+  "open" in value &&
+  typeof value.open === "string" &&
+  (!("initialSql" in value) || typeof value.initialSql === "string");
+
 const articleProject = (name: string): ProjectJson => {
   const dir = join(ARTICLES, name);
-  const config = JSON.parse(readFileSync(join(dir, "playground.json"), "utf8")) as {
-    open: string;
-    initialSql?: string;
-  };
+  const config: unknown = JSON.parse(readFileSync(join(dir, "playground.json"), "utf8"));
+  if (!isPlaygroundConfig(config)) throw new Error(`${dir} の playground.json の形が違う`);
   const files = Object.fromEntries(
     readdirSync(dir)
       .filter((file) => file !== "playground.json")
@@ -182,7 +186,8 @@ const holdSaving = async (page: Page) => {
     const add: unknown = Reflect.get(proto, "addEventListener");
     Reflect.set(proto, "addEventListener", function (this: IDBTransaction, ...args: unknown[]) {
       if (args[0] === "complete") return undefined;
-      return Reflect.apply(add as () => void, this, args);
+      if (typeof add === "function") Reflect.apply(add, this, args);
+      return undefined;
     });
   });
 };

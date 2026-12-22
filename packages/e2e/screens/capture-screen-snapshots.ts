@@ -38,6 +38,8 @@ import {
 } from "./element-locators.ts";
 import { readFrontmatterKind } from "./screen-frontmatter.ts";
 
+export { readScreenHarness } from "./screen-harness.ts";
+
 export {
   DIALOG_SELECTOR,
   buildCandidateLocators,
