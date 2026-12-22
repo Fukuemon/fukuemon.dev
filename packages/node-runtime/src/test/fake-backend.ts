@@ -217,7 +217,7 @@ export function createFakeBackend(
   const instances: ReturnType<typeof createInstance>[] = [];
   const previewScripts: string[] = [];
   let bootGate: Promise<void> = Promise.resolve();
-  let bootError: unknown;
+  let bootError: Error | undefined;
 
   function createInstance(initial: Readonly<Record<string, string>>, database: boolean) {
     const files = createFakeFiles(initial);
@@ -300,7 +300,7 @@ export function createFakeBackend(
       });
       return release;
     },
-    failBoot: (error: unknown) => {
+    failBoot: (error: Error) => {
       bootError = error;
     },
   };

@@ -1,6 +1,7 @@
 import { createKernel, resetDataDisk } from "unkernel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { fakeOf } from "../test/fake-of";
 import { PathNotFoundError } from "../backend";
 import { createFakeLocks, createFakeVm } from "../test/fake-vm";
 import { createDiskStore } from "./disk";
@@ -40,26 +41,30 @@ function createFakeKernel() {
     kill: vi.fn(),
     ended: Promise.resolve({ type: "exit", code: 3 }),
   };
+  const exit = fakeOf<Awaited<Awaited<ReturnType<typeof createKernel>>["exited"]>>({});
   const kernel = {
     exec: vi.fn(async () => ({ stdout: new Uint8Array(), stderr: new Uint8Array(), exitCode: 0 })),
     spawn: vi.fn(async () => process),
     connect: vi.fn(async () => undefined),
     fetch: vi.fn(async () => new Response()),
-    sync: vi.fn(async () => undefined),
-    stop: vi.fn(async () => undefined),
-    exited: Promise.resolve(),
+    sync: vi.fn(async () => true),
+    stop: vi.fn(async () => exit),
+    exited: Promise.resolve(exit),
     disks: [
       { index: 0, persistent: false },
       { index: 1, persistent: false, notice: "refused" },
     ],
   };
-  vi.mocked(createKernel).mockResolvedValue(kernel as never);
+  vi.mocked(createKernel).mockResolvedValue(
+    fakeOf<Awaited<ReturnType<typeof createKernel>>>(kernel),
+  );
   return { kernel, process };
 }
 
 /** result を次のマイクロタスクで入れて、events を順に出す IDBRequest の偽物。 */
 function request<T>(result: () => T, events: string[] = ["success"]) {
-  const target = Object.assign(new EventTarget(), { result: undefined as T, error: null });
+  const initial: { result: T | undefined; error: null } = { result: undefined, error: null };
+  const target = Object.assign(new EventTarget(), initial);
   queueMicrotask(() => {
     target.result = result();
     for (const event of events) target.dispatchEvent(new Event(event));
@@ -80,7 +85,11 @@ function createFakeIndexedDb() {
     close: vi.fn(),
   };
   const factory = { open: () => request(() => database, ["upgradeneeded", "success"]) };
-  return { factory: factory as unknown as IDBFactory, values, database };
+  return {
+    factory: fakeOf<IDBFactory>({ open: fakeOf<IDBFactory["open"]>(factory.open) }),
+    values,
+    database,
+  };
 }
 
 afterEach(() => {

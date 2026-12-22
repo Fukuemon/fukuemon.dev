@@ -30,10 +30,10 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 const isPort = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 65535;
+  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 65535;
 
 const isSize = (value: unknown): value is number =>
-  Number.isSafeInteger(value) && (value as number) >= 0;
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
 const isTime = (value: unknown): value is number => isSize(value) && value <= Date.now() + DAY_MS;
 
@@ -41,7 +41,7 @@ const isDuration = (value: unknown): value is number =>
   typeof value === "number" && value >= 0 && value <= DAY_MS;
 
 const isStatus = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 100 && (value as number) <= 999;
+  typeof value === "number" && Number.isInteger(value) && value >= 100 && value <= 999;
 
 /** 文字列を max 文字までにする。サロゲートペアの途中では切らない。 */
 const cut = (text: string, max: number) => {
@@ -148,7 +148,7 @@ export function parseHttpLine(line: string): ParsedLine | undefined {
       return undefined;
     }
     parsedResponse = {
-      status: response["status"] as number,
+      status: response["status"],
       ...responseHeaders,
       ...(responseBody && { body: responseBody }),
     };

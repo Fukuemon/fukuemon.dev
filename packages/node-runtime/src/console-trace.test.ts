@@ -151,12 +151,13 @@ describe("console-trace.cjs", () => {
     const args = await argsOf(
       `new TypeError("bad"), new Map([["k", 1]]), new Set([true]), new (class Point { constructor() { this.x = 1; } })()`,
     );
+    const someFrame: unknown = expect.arrayContaining([expect.stringMatching(/^at /)]);
     expect(args).toStrictEqual([
       {
         kind: "error",
         name: "TypeError",
         message: "bad",
-        stack: expect.arrayContaining([expect.stringMatching(/^at /)]) as unknown,
+        stack: someFrame,
       },
       {
         kind: "map",

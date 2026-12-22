@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { fakeOf } from "./test/fake-of";
 import { PREVIEW_CONSOLE_MESSAGE } from "./console-records";
 import { CONSOLE_PREFIX } from "./record-lines";
 import { bootWithBackend } from "./runtime";
@@ -197,7 +198,7 @@ describe("ports", () => {
 
   it("attachPreview は窓を実装に登録し、返した関数で解除する", async () => {
     const { runtime, created } = await bootFake();
-    const frameWindow = {} as Window;
+    const frameWindow = fakeOf<Window>({});
     const detach = runtime.ports.attachPreview(3000, frameWindow);
     expect([...created.attached]).toStrictEqual([[frameWindow, 3000]]);
     detach();

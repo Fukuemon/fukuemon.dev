@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { fakeOf } from "../test/fake-of";
 import { ignorePreviewFrame, portOfOrigin } from "./preview-origin";
 
 const open = new Map([
@@ -20,7 +21,7 @@ describe("portOfOrigin", () => {
 describe("ignorePreviewFrame", () => {
   it("iframe の窓に触れず、呼べる解除の関数を返す", () => {
     const touched: PropertyKey[] = [];
-    const contentWindow = new Proxy({} as Window, {
+    const contentWindow = new Proxy(fakeOf<Window>({}), {
       get: (_, key) => void touched.push(key),
     });
     const detach = ignorePreviewFrame(3000, contentWindow);

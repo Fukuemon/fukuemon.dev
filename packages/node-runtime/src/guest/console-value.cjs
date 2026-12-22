@@ -227,7 +227,7 @@ function toConsoleValues(args, describe, isNativeError) {
         return { kind: "symbol", description: cut(value.description ?? "") };
       case "function":
         return { kind: "function", name: cut(functionName(value)) };
-      default:
+      case "object":
         break;
     }
     if (value === null) return { kind: "null" };

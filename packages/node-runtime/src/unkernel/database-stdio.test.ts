@@ -2,7 +2,7 @@
  * DB の中継が使う startScript の標準入出力を、#573 の 10 ケースの形で通す。
  * 中継と DB は偽物で、行の欠け、混ざり、順序の入れ替わりが無いことだけを確かめる。
  */
-import { describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 
 import { bootWithBackend } from "../runtime";
 import { bytes, createFakeLocks, createFakePage, createFakeVm } from "../test/fake-vm";
@@ -65,7 +65,10 @@ describe("startScript の標準入出力", () => {
     ["16 接続の同時の 10 回", 16, 10],
   ])("%s の行を、書いた順に欠かさず往復する", async (_, connections, queries) => {
     const context = await startRelay();
-    context.relay.onInput((chunk) => context.relay.out(chunk as string));
+    context.relay.onInput((chunk) => {
+      assert(typeof chunk === "string");
+      context.relay.out(chunk);
+    });
     const written = Array.from({ length: queries }, (__, query) =>
       Array.from({ length: connections }, (___, connection) => line(connection, query)),
     ).flat();

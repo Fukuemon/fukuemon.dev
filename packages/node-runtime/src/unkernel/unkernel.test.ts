@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { fakeOf } from "../test/fake-of";
 import { mountScript } from "./backend";
 import { acquireDiskLock, commitDisk, type DiskRecord, isDiskInUseNotice, planDisk } from "./disk";
 import { parseFind } from "./files";
@@ -57,8 +58,9 @@ describe("使用中の notice", () => {
 
 describe("Web Locks", () => {
   const locks = (lock: object | null) => ({
-    request: (async (_: string, __: unknown, callback: (value: object | null) => unknown) =>
-      callback(lock)) as LockManager["request"],
+    request: fakeOf<LockManager["request"]>(
+      async (_: string, __: unknown, callback: (value: object | null) => unknown) => callback(lock),
+    ),
   });
 
   it("別のタブが持つときは undefined、取れたときは放す関数を返す", async () => {
@@ -72,9 +74,8 @@ describe("vm.sync()", () => {
     vi.useFakeTimers();
     const sync = vi.fn<() => Promise<void>>().mockResolvedValue();
     const target = new EventTarget();
-    const document = Object.assign(new EventTarget(), {
-      visibilityState: "hidden" as DocumentVisibilityState,
-    });
+    const visibility: { visibilityState: DocumentVisibilityState } = { visibilityState: "hidden" };
+    const document = Object.assign(new EventTarget(), visibility);
     const scheduler = createSyncScheduler(sync, { target, document });
     scheduler.written();
     await vi.advanceTimersByTimeAsync(1999);

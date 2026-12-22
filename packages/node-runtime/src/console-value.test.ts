@@ -2,17 +2,27 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { types } from "node:util";
 
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { parseConsoleRecord } from "./console-records";
 
-const { toConsoleValues } = createRequire(import.meta.url)("./guest/console-value.cjs") as {
+type ConsoleValueModule = {
   toConsoleValues: (
     args: unknown[],
     describe: (value: unknown) => string | undefined,
     isNativeError?: (value: unknown) => boolean,
   ) => unknown[];
 };
+
+const isConsoleValueModule = (value: unknown): value is ConsoleValueModule =>
+  typeof value === "object" && value !== null && "toConsoleValues" in value;
+
+const consoleValue: unknown = createRequire(import.meta.url)("./guest/console-value.cjs");
+assert(isConsoleValueModule(consoleValue));
+const { toConsoleValues } = consoleValue;
+
+const isArrayValue = (value: unknown): value is { length: number; items: unknown[] } =>
+  typeof value === "object" && value !== null && "length" in value && "items" in value;
 
 const copy = (...args: unknown[]) => toConsoleValues(args, () => undefined);
 /** Node の preload と同じく、isNativeError を渡して写す。 */
@@ -49,6 +59,8 @@ describe("toConsoleValues", () => {
   ])("%sを文字にする", (_, value, expected) => {
     expect(copy(value)).toStrictEqual([{ kind: "text", value: expected }]);
   });
+
+  const anyStack: unknown = expect.any(Array);
 
   it("Firefox と Safari の形の stack から、呼び出し元のフレームの行を写す", () => {
     const error = new Error("m");
@@ -173,7 +185,9 @@ describe("toConsoleValues", () => {
 
     it("組み込みの Error でない値の自身の getter、継承した getter、例外を投げる getter からは stack を写さない", () => {
       const touched: string[] = [];
-      const fake = ownStack(Object.create(Error.prototype) as object, () => {
+      const fakeError: unknown = Object.create(Error.prototype);
+      assert(typeof fakeError === "object" && fakeError !== null);
+      const fake = ownStack(fakeError, () => {
         touched.push("fake");
         return "Error\n    at fake (/app.js:1:2)";
       });
@@ -254,7 +268,7 @@ describe("toConsoleValues", () => {
           return "x";
         },
       });
-      const shadowed = Object.create(inner, { name: { value: "E" } }) as object;
+      const shadowed: unknown = Object.create(inner, { name: { value: "E" } });
       expect({ touched, values: run(shadowed) }).toStrictEqual({
         touched: [],
         values: [{ kind: "error", name: "E", message: "m" }],
@@ -265,9 +279,10 @@ describe("toConsoleValues", () => {
       const touched: string[] = [];
       const internal = () => {
         try {
-          readFileSync({} as string);
+          Reflect.apply(readFileSync, undefined, [{}]);
         } catch (thrown) {
-          return thrown as Error & { code: unknown };
+          assert(thrown instanceof Error && "code" in thrown);
+          return thrown;
         }
         throw new Error("readFileSync が投げなかった");
       };
@@ -279,14 +294,16 @@ describe("toConsoleValues", () => {
         },
       };
       const [withObject, withString] = run(objectCode, internal());
+      const anyString: unknown = expect.any(String);
+      const anyArray: unknown = expect.any(Array);
       expect({ touched, withObject, withString }).toStrictEqual({
         touched: [],
-        withObject: { kind: "error", name: "TypeError", message: expect.any(String) },
+        withObject: { kind: "error", name: "TypeError", message: anyString },
         withString: {
           kind: "error",
           name: "TypeError",
-          message: expect.any(String),
-          stack: expect.any(Array),
+          message: anyString,
+          stack: anyArray,
         },
       });
     });
@@ -295,7 +312,7 @@ describe("toConsoleValues", () => {
       class Named extends Error {}
       Object.defineProperty(Named.prototype, "name", { value: "Named" });
       expect(run(new Named("m"))).toStrictEqual([
-        { kind: "error", name: "Named", message: "m", stack: expect.any(Array) },
+        { kind: "error", name: "Named", message: "m", stack: anyStack },
       ]);
     });
   });
@@ -328,7 +345,7 @@ describe("toConsoleValues", () => {
 
   it("DOMException の名前と文は、組み込みの getter で読む", () => {
     expect(copy(new DOMException("m", "AbortError"))).toStrictEqual([
-      { kind: "error", name: "AbortError", message: "m", stack: expect.any(Array) },
+      { kind: "error", name: "AbortError", message: "m", stack: anyStack },
     ]);
   });
 
@@ -369,9 +386,8 @@ describe("toConsoleValues", () => {
   });
 
   it("101 個以上の要素を持つ配列は、100 個と残りの件数の印にし、元の長さを持つ", () => {
-    const [array] = copy(Array.from({ length: 150 }, () => 0)) as [
-      { length: number; items: unknown[] },
-    ];
+    const [array] = copy(Array.from({ length: 150 }, () => 0));
+    assert(isArrayValue(array));
     expect({
       length: array.length,
       count: array.items.length,
@@ -381,7 +397,7 @@ describe("toConsoleValues", () => {
 
   it("Proxy の配列の length が配列の長さに合わないときは、長さを 0 にして記録を残す", () => {
     const proxy = new Proxy([1, 2], {
-      get: (target, key) => (key === "length" ? "2" : Reflect.get(target, key)),
+      get: (target, key): unknown => (key === "length" ? "2" : Reflect.get(target, key)),
     });
     expect(copy(proxy)).toStrictEqual([{ kind: "array", length: 0, items: [] }]);
   });
@@ -408,13 +424,15 @@ describe("toConsoleValues", () => {
 });
 
 describe("写した値を、読む側が捨てない", () => {
+  const parsedNesting: unknown = JSON.parse("[".repeat(20) + "]".repeat(20));
+
   it.each([
     ["100×100 の配列", [wide(100, 2)]],
     ["幅の広い 3 段の入れ子", [wide(30, 3)]],
     ["長さが上限の配列", [new Array(2 ** 32 - 1)]],
     ["101 個の引数", Array.from({ length: 101 }, () => ({ a: 1 }))],
     ["長い bigint", [10n ** 20_000n]],
-    ["深い入れ子", [JSON.parse("[".repeat(20) + "]".repeat(20)) as unknown]],
+    ["深い入れ子", [parsedNesting]],
     ["長い文字列の多い配列", [Array.from({ length: 100 }, () => "x".repeat(10_000))]],
     [
       "添字の getter の多い配列の配列",

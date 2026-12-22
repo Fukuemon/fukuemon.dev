@@ -5,13 +5,21 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { afterAll, describe, expect, it } from "vitest";
+import { assert, afterAll, describe, expect, it } from "vitest";
 
 import { HTTP_PREFIX } from "./record-lines";
 
 const PRELOAD = fileURLToPath(new URL("./guest/http-trace.cjs", import.meta.url));
 
 type Line = Record<string, unknown>;
+
+const isLine = (value: unknown): value is Line => typeof value === "object" && value !== null;
+
+/** value がオブジェクトでなければ、テストを失敗にする。 */
+const line = (value: unknown): Line => {
+  assert(isLine(value));
+  return value;
+};
 
 const dirs: string[] = [];
 afterAll(async () => {
@@ -45,7 +53,7 @@ async function run(script: string, before?: string): Promise<{ records: Line[]; 
           startedAt: _,
           durationMs: __,
           ...rest
-        } = JSON.parse(l.slice(HTTP_PREFIX.length)) as Line;
+        } = line(JSON.parse(l.slice(HTTP_PREFIX.length)));
         return rest;
       }),
     text: lines.filter((l) => !l.startsWith(HTTP_PREFIX)),
@@ -54,8 +62,16 @@ async function run(script: string, before?: string): Promise<{ records: Line[]; 
 
 const exchanges = (records: Line[]) => records.filter((r) => r["type"] === "exchange");
 
-const responseBody = (records: Line[]) =>
-  (exchanges(records)[0]?.["response"] as Line | undefined)?.["body"];
+const responseBody = (records: Line[]) => {
+  const response = exchanges(records)[0]?.["response"];
+  return isLine(response) ? response["body"] : undefined;
+};
+
+const headersOf = (value: unknown): Line[] => {
+  const { headers } = line(value);
+  assert(Array.isArray(headers));
+  return headers.map(line);
+};
 
 /** 1 つのサーバーを 3000 番で待ち受け、handler で応答し、client を流してから閉じる script。 */
 const oneServer = (handler: string, client: string) => String.raw`
@@ -165,7 +181,7 @@ describe("http-trace", () => {
   it("リクエストの、送信元のヘッダの値、メソッド、URL、本文を記録する", async () => {
     const { records } = await run(LOGIN);
     const { request, response: _, ...rest } = exchanges(records)[0] ?? {};
-    expect({ ...rest, body: (request as Line)["body"] }).toStrictEqual({
+    expect({ ...rest, body: line(request)["body"] }).toStrictEqual({
       type: "exchange",
       from: "mine",
       to: 3000,
@@ -177,8 +193,7 @@ describe("http-trace", () => {
 
   it("訪問者が付けた送信元のヘッダを、書き換えずに送る", async () => {
     const { records } = await run(LOGIN);
-    const headers =
-      (exchanges(records)[0]?.["request"] as { headers: Line[] } | undefined)?.headers ?? [];
+    const headers = headersOf(exchanges(records)[0]?.["request"]);
     expect(
       headers.filter((h) => ["accept", "x-playground-from"].includes(String(h["name"]))),
     ).toStrictEqual([
@@ -189,10 +204,10 @@ describe("http-trace", () => {
 
   it("レスポンスのステータスコードと、writeHead に渡したヘッダと、本文を記録する", async () => {
     const { records } = await run(LOGIN);
-    const response = exchanges(records)[0]?.["response"] as { headers: Line[] };
+    const response = line(exchanges(records)[0]?.["response"]);
     expect({
       ...response,
-      headers: response.headers.filter((h) => h["name"] !== "Date"),
+      headers: headersOf(response).filter((h) => h["name"] !== "Date"),
     }).toStrictEqual({
       status: 302,
       headers: [

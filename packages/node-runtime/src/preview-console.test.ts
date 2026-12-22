@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
 
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { PREVIEW_CONSOLE_MESSAGE, parseConsoleRecord } from "./console-records";
 import { previewConsoleScript } from "./preview-console";
@@ -19,8 +19,10 @@ function runInPreview(page: string, { framed = true, failing = false } = {}) {
     id = "app";
     classList = ["a", "b"];
   }
-  class Window {}
-  const window = new Window() as Window & { parent: unknown };
+  class Window {
+    parent: unknown;
+  }
+  const window = new Window();
   const postMessage = (message: unknown, origin: string) => {
     if (failing) throw new Error("DataCloneError");
     posted.push({ message: structuredClone(message), origin });
@@ -29,8 +31,11 @@ function runInPreview(page: string, { framed = true, failing = false } = {}) {
   const console = Object.fromEntries(
     ["debug", "log", "info", "warn", "error"].map((level) => [
       level,
-      (...args: unknown[]) =>
-        logged.push(JSON.parse(JSON.stringify([level, ...args])) as unknown[]),
+      (...args: unknown[]) => {
+        const copied: unknown = JSON.parse(JSON.stringify([level, ...args]));
+        assert(isList(copied));
+        logged.push(copied);
+      },
     ]),
   );
   runInNewContext(`${previewConsoleScript(TOOL_ORIGIN)}\n${page}`, {
@@ -43,13 +48,19 @@ function runInPreview(page: string, { framed = true, failing = false } = {}) {
   return { posted, logged };
 }
 
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+
 describe("previewConsoleScript", () => {
   it("console.* の呼び出しを、記録の形にして、ツールのページの origin に送る", () => {
     const { posted } = runInPreview(`console.warn("w", { a: 1 });`);
+    const anyTime: unknown = expect.any(Number);
     expect(
       posted.map(({ message, origin }) => ({
         origin,
-        type: (message as { type?: unknown }).type,
+        type:
+          typeof message === "object" && message !== null && "type" in message
+            ? message.type
+            : undefined,
         record: parseConsoleRecord(message),
       })),
     ).toStrictEqual([
@@ -58,7 +69,7 @@ describe("previewConsoleScript", () => {
         type: PREVIEW_CONSOLE_MESSAGE,
         record: {
           level: "warn",
-          time: expect.any(Number) as unknown,
+          time: anyTime,
           args: [
             { kind: "string", value: "w" },
             { kind: "object", entries: [{ key: "a", value: { kind: "number", value: 1 } }] },
