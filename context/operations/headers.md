@@ -58,6 +58,9 @@ verified_commit: 2e4728f5
 - 中継のページ（`/__relay/<port>`）には `Referrer-Policy: same-origin` と `Content-Security-Policy: frame-ancestors` を返す。
   - `prod` は `https://play.fukuemon.dev https://fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev https://dev.fukuemon.dev` である。
   - 値は `wrangler.jsonc` の `vars.TOOL_ORIGIN` と `vars.SITE_ORIGIN` が持つ。中継のページがメッセージを受けるのは `TOOL_ORIGIN` だけである。
+- Service Worker の応答と、`Referer` でポートが決まらない iframe の遷移に返す HTML には、`'self'` を足した `frame-ancestors` を返す。
+  - Service Worker の応答の CSP は、ゲストの `Content-Security-Policy` を残して足す。
+  - Service Worker は、トップレベルの遷移を 403 にする。
 
 ## 環境ごとの origin
 

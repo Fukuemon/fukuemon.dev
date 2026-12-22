@@ -15,6 +15,7 @@ Node のペインの unkernel のプレビューを受ける、中継のペー�
 
 2 つの origin は、`wrangler.jsonc` の `vars.TOOL_ORIGIN` と `vars.SITE_ORIGIN` が持つ。
 中継のページの `frame-ancestors` は 2 つを許し、メッセージは `TOOL_ORIGIN` からだけを受ける。
+Service Worker の応答と、戻るための HTML の `frame-ancestors` は、`'self'` と 2 つを許す。
 
 ## 返すパス
 
@@ -26,7 +27,8 @@ Node のペインの unkernel のプレビューを受ける、中継のペー�
 | `/__uk/ws-shim.js` | プレビューの WebSocket を差し替える |
 
 - どの応答にも、`Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を付ける。
-- 上の表に無いパスは、`Referer` が同じ origin の `/__uk/<port>/` なら、`/__uk/<port>/<path>` へ 307 で戻す。それ以外は 404 にする。
+- 上の表に無いパスは、`Referer` が同じ origin の `/__uk/<port>/` か `/__relay/<port>` なら、`/__uk/<port>/<path>` へ 307 で戻す。
+- `Referer` でポートが決まらない iframe の遷移には、親の中継のページのポートを読んで戻る HTML を 404 で返す。それ以外は本文の無い 404 にする。
 - `/__uk/<port>/` の下の要求は、Service Worker が受けてツールのページへ中継する。Worker に届いたものは 404 にする。
 
 ## ビルドと配信
@@ -38,8 +40,8 @@ Node のペインの unkernel のプレビューを受ける、中継のペー�
 ## 未確認の項目
 
 自動テストは、ブラウザの機能を代わりのオブジェクトに置き換えている。
-次の項目は、実際のブラウザと Cloudflare では確認していない。
+次の項目は確認していない。
 
-1. Chrome、Safari、Firefox で、Service Worker の登録、`clientId` からのポートの解決、Referer の `?r=` による中継のページの選択が動く。
+1. 製品版の Chrome、Safari、Firefox で、Service Worker の登録と中継が動く。
 2. 実際の証明書の別 origin で、記事の埋め込みを含めて、中継のページが表示される。
 3. ツールのページの側の実装と組み合わせて、HTTP と WebSocket の中継が動く。

@@ -11,12 +11,14 @@
   - 記事の origin は、本番が `https://fukuemon.dev`、開発が `https://dev.fukuemon.dev` である。
   - `frame-ancestors` は全ての祖先を照合するためである。
 - 中継のページは、記事の origin からのメッセージを受けない。
+- Service Worker は、`/__uk/` のトップレベルの遷移を 403 にし、応答に `frame-ancestors` を足す。許す祖先は `'self'`、ツールの origin、記事の origin である。
 - プレビューの origin は、シークレットと訪問者のデータを保存しない。
 
 ## 理由（Why）
 
 - `allow-same-origin` を付けた iframe を、ツールのページと別の origin で開く条件を満たすため。
 - 同じサイトの iframe は、保存領域がトップレベルのページと同じサイトとして扱われ、別のサイトのように分割されないため。
+- ほかのサイトが、タブ、`window.open`、フォームの送信でプレビューの URL を開き、ゲストのサーバーに要求を送るのを防ぐため。
 - ポートごとに origin を分けるには、ワイルドカードの証明書と Worker のルートが要り、運用が増えるため。
 
 ## 捨てた案とトレードオフ

@@ -249,7 +249,7 @@ sequenceDiagram
 
 - Service Worker は、ゲストの応答に `Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を足す。ツールのページが cross-origin isolated なので、iframe の文書にも COEP が要る。
 - Service Worker が動く前の中継のページの文書にも、Worker が同じ 2 つのヘッダを返す。
-- Service Worker は、HTML の応答に、WebSocket を `postMessage` に差し替えるスクリプトを足す。コンソールの記録のスクリプトは足さず、ツールのページの側（`src/unkernel/`）が HTML に入れる。
+- Service Worker は、遷移の応答が UTF-8 か `charset` の指定が無い HTML のときに、WebSocket を `postMessage` に差し替えるスクリプトを足す。コンソールの記録のスクリプトは足さず、ツールのページの側（`src/unkernel/`）が HTML に入れる。
 - Worker、Service Worker、中継のページは、`apps/preview` にある。
 - ツールのページへ渡す `OpenPort` の `url` は、`https://<プレビューの origin>/__uk/<port>/` にする。ポートはクエリでなくパスに入れ、ツールのページの origin はクエリで渡さない。
   - 中継のページは、Service Worker のスコープの外にある `/__relay/<port>` に置く。Service Worker は `/__uk/` をスコープにし、中継のページの中のプレビューの iframe は `/__uk/<port>/<path>` を開く。
@@ -269,11 +269,16 @@ sequenceDiagram
 - Worker は、中継のページに `Content-Security-Policy: frame-ancestors` を返し、ツールのページと、それを埋め込む記事の origin だけを祖先にできるようにする。
   - 本番は `https://play.fukuemon.dev https://fukuemon.dev`、開発は `https://dev-play.fukuemon.dev https://dev.fukuemon.dev` である。`frame-ancestors` は全ての祖先を照合するので、記事の origin が無いと記事の埋め込みで表示されない。
   - 記事の origin からのメッセージは受けない。
-- スコープの外の URL（絶対パスのリンクの遷移、`history.pushState` の後の再読み込み）は Worker に届く。Worker は、`Referer` が同じ origin の `/__uk/<port>/` なら、`/__uk/<port>/<path>` へ 307 で戻す。
+- スコープの外の URL（絶対パスのリンクの遷移とリダイレクト、`history.pushState` の後の再読み込み）は Worker に届く。
+  - Worker は、`Referer` が同じ origin の `/__uk/<port>/` か `/__relay/<port>` なら、`/__uk/<port>/<path>` へ 307 で戻す。
+  - `Referer` でポートが決まらない iframe の遷移には、404 の HTML を返す。HTML のスクリプトは、親の中継のページの `/__relay/<port>` を読み、`/__uk/<port>/<path>` へ `location.replace` する。親が中継のページでないときは、何もしない。
+- Service Worker は、トップレベルの遷移（`destination` が `iframe` でない遷移）を 403 にする。
+  - 応答には `frame-ancestors 'self'` とツールの origin、記事の origin を足す。Worker は、この値を `/__uk/sw.js` の先頭で渡す。
 - 中継のページが受けるメッセージは、確認済みのツールのページの `window.parent` からのものと、中継のページの中のプレビューの iframe の `contentWindow` からのものだけにする。ツールのページが受けるメッセージは、開いた中継のページの `contentWindow` からのものだけにする。
 - プレビューの origin に置くのは、Service Worker と中継のページだけで、シークレットは置かない。
 - `isPreviewUrl` が https と別の origin を確認する条件は、変えない。
-- 自己署名の証明書の https の別 origin と Chrome の試作では、COEP、複数のポート、絶対パスのサブリソース（`clientId` からポートを決める）、HMR の WebSocket、コンソールの 2 段の転送が動く。`apps/preview` の実装は、単体テストだけで確認していて、実際のブラウザでは未確認である。
+- 自己署名の証明書の https の別 origin と Chrome の試作では、COEP、複数のポート、絶対パスのサブリソース（`clientId` からポートを決める）、HMR の WebSocket、コンソールの 2 段の転送が動く。
+- `apps/preview` の実装は、手元の http の 2 つの origin と Playwright の Chromium、Firefox、WebKit で、中継と遷移が動く。ツールのページは模擬のページで、https と実際の Safari では未確認である。
 
 ##### ポートと中継のページの選び方
 
@@ -281,18 +286,27 @@ Service Worker は、同じ origin の全てのタブで 1 つである。要求
 
 - ポートは、URL の `/__uk/<port>/`、要求したクライアントの URL、`Referer` の順に決める。
 - 中継のページは、自分の URL に `?r=<乱数>` を付ける。中継のページには `Referrer-Policy: same-origin` を返し、内側の iframe の最初の遷移の `Referer` にこの値が載るようにする。
-- 同じポートの中継のページが複数あるときは、各ページに識別子と内側の iframe の URL を尋ね、`Referer` の `?r=`、内側の iframe の URL の順に一致するものを選ぶ。一度決めたクライアントは `clientId` で覚える。
-- どれにも一致しないときは、最後の中継のページを選ぶ。
+- 一度選んだ中継のページは、要求したページの `clientId` ごとに、中継のページのクライアントの ID で覚える。
+  - 覚えた中継のページが無くなったときは、別のページに渡さず 504 にする。
+  - 遷移の要求に遷移元の `clientId` があるときは、遷移先も同じ中継のページにする。
 - 同じポートの中継のページが 1 つのときは、尋ねずにそれを選ぶ。
+- 同じポートの中継のページが複数あり、`Referer` に `?r=` があるときは、その識別子のページにだけ渡す。返事は 30 秒まで待ち、一致するページが無ければ 504 にする。
+- `?r=` が無いときは、内側の iframe の URL（ハッシュを除く）が `Referer` と一致するページ、どれも一致しなければ最後のページを選ぶ。
 
 次の場合は、別のタブに要求が渡ることがある。
 
-- 2 つのタブが同じ URL を表示している状態で、プレビューの中のページが遷移する（後勝ちになる）。
+- 同じポートを 2 つのタブで開いた状態で、プレビューの中のページが遷移か再読み込みをする。
+  - 遷移元の `clientId` が遷移の要求に載るのは、確認した 3 つのブラウザのうち Chromium だけである。Firefox と WebKit は内側の iframe の URL で見分けるので、同じ URL を表示するタブでは後のタブになる。
+  - Firefox は `history.pushState` の後の再読み込みの `Referer` に前の URL を残すので、別のタブが前の URL を表示していると、そのタブになる。
 - ブラウザが Service Worker を停止した後に、`history.pushState` で URL を変えたページが要求する。
 - プレビューの中の入れ子の iframe が要求する。
 
-Worker が戻すのは、`Referer` が `/__uk/<port>/` の要求だけである。
-ゲストが最初の遷移に絶対パスの `Location` のリダイレクト（`res.redirect("/login")` など）で答えると、`Referer` は中継のページの URL のままなので、404 になる。
+ほかのサイトがプレビューの URL を iframe で開くと、`frame-ancestors` で表示は止まる。
+要求がゲストに届くかは、ブラウザのストレージの分割に依存する。
+ストレージを分割するブラウザでは、別のサイトの iframe から Service Worker に届かない。
+同じサイトのページが開く iframe からの要求は、ゲストに届く。
+
+差し替えた WebSocket の `bufferedAmount` は、`Blob` の変換を待つデータと、閉じ始めた後の `send` のバイト数である。
 
 ##### 中継のメッセージ
 
