@@ -32,8 +32,8 @@ verified_commit: e1a8028a
     - `main` はブランチ保護で pull request を必須にしている。承認は 0 件で足り、必須チェックは `check`・`docs`・`e2e` である。`main` へは直接 push しない。
     - `shell.<zone>` の custom domain は、昇格で `deploy-shell.yml` が `prod` の Worker `fukuemon-dev-shell` を配信した後に、初回だけ次の順で作る。
       1. `develop` ブランチから Terraform Apply workflow（`.github/workflows/apply.yml`）を `mode=plan` で起動する。
-      2. plan が `cloudflare_workers_custom_domain.shell` の作成 1 件だけであることを確認する。ほかの作成・変更・削除・置き換えがあれば、承認せずに止める。
-      3. `mode=apply` で起動し直し、`https://shell.fukuemon.dev/` の応答を確認する。
+      2. plan が `cloudflare_workers_custom_domain.shell` の作成 1 件だけであることを確認する。ほかの差分があれば、`mode=apply` を起動せずに止める。
+      3. `mode=apply` で起動し直し、`https://shell.fukuemon.dev/` が Worker の 404（`Vary: Origin` 付き、本文なし）を返すことを確認する。`/` は配信対象外のパスなので、404 が正常である。
   - 初回の `dev` 配信と `main` 昇格の `prod` 配信も、各ブランチへの push 後の Check 成功で自動実行される。失敗したときの出し直しは、対象のブランチから各 deploy workflow を `workflow_dispatch` で手で起動する。
   - `dev` の Worker 名とホスト名は次のとおり。Worker 名は `wrangler.jsonc` の `env.dev.name` と `vars.tf` で一致させる。
 
@@ -78,7 +78,7 @@ verified_commit: e1a8028a
   - apps/docs-site の ADR: [ドキュメントサイトを Zensical でビルドし、カタログをサブパスに並べて、custom domain だけで配信する](../../apps/docs-site/adr/zensical-with-catalog.md)
   - 初めて公開する手順は [apps/docs-site/README.md](../../apps/docs-site/README.md#初めて公開する) にある。
 - `workflow_dispatch` で起動した deploy workflow は Check workflow の結果を条件にしないため、配信の直前に URL 閉鎖検査を実行する。
-  - `deploy.yml` と `deploy-playground.yml` は `pnpm run check:closed-workers-dev` を実行する。
+  - `deploy.yml`・`deploy-playground.yml`・`deploy-shell.yml` は `pnpm run check:closed-workers-dev` を実行する。
   - `deploy-docs.yml` はビルド後に `pnpm --filter @fukuemon/docs-site run check:closed-urls dist/_headers` を実行する。
   - `check:closed-workers-dev` と `check:closed-urls` は、`env.dev` の `workers_dev` と `preview_urls` が `false` であることも確認する。
   - 同じ 2 つの検査は、`deploy` と `deploy:dev` に引数を足していないことも確認する。

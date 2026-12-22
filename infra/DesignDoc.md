@@ -86,7 +86,7 @@ apply の workflow は、plan と apply を分けて手で起動し、environmen
 - Wrangler の設定ファイルは `wrangler.jsonc` にする。一部の新しい機能は JSON の形式でしか使えないためである。
 - 4 つの Worker の `prod` と `dev` の名前は、`wrangler.jsonc`（トップレベルと `env.dev`）と `vars.tf` で一致させる。`pnpm run check:worker-name` が確認する。
 - シェルのイメージのバケットの名前は、`apps/shell/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
-- シェルのイメージのバケットには `prevent_destroy` を付け、`location` を変数で明示する。実際の Cloudflare での apply は未確認である。
+- シェルのイメージのバケットには `prevent_destroy` を付け、`location` を変数で明示する。
 
 ## Open Questions
 

@@ -69,5 +69,4 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
    - ローカルのエミュレーターでは、本文が R2 のバイト列と一致し、`Range` の長さが圧縮後の位置になることを確認した。
 10. `%2e%2e` と `\` を含む URL が、実際のエッジでどう届くか。
     - `curl --path-as-is` で確認する。
-11. `infra/bootstrap/` の apply で 2 つのバケットができる。
-    - バケットがある状態の初回の deploy が、deploy 用の token と `--experimental-provision=false` で失敗しない。
+11. `prod` の初回の deploy が、deploy 用の token と `--experimental-provision=false` で失敗しない。

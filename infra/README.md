@@ -27,7 +27,7 @@ Cloudflare の基盤を Terraform で作り、変える手順。
 
 初回に 1 回だけ、ローカル環境で実行する。
 シェルのイメージのバケット（`prod` と `dev` の 2 つ）も、ここで作る。
-シェルの Worker の deploy（手順 2）は、バケットが無いと失敗する。
+シェルの Worker の deploy（手順 2）は、バケットが無いと失敗する見込みである（未確認）。
 state を失ったときの戻し方は [context/operations.md](../context/operations.md#rollback) にある。
 
 構築済みの環境では、手元の bootstrap の state で `pnpm run infra:bootstrap:apply` を実行し直す。
