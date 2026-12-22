@@ -287,10 +287,12 @@ async function createInstance(
   };
 }
 
+/** 監視のスクリプトの 1 行を、変わったパスにする。監視の開始の行は、作業ディレクトリそのもの（""）にする。 */
 const parsePath = (line: string): string[] => {
   try {
     const value: unknown = JSON.parse(line);
-    return typeof value === "string" ? [value] : [];
+    if (typeof value === "string") return [value];
+    return typeof value === "object" && value !== null && "watching" in value ? [""] : [];
   } catch {
     return [];
   }

@@ -353,6 +353,17 @@ describe("起動した実行環境", () => {
     stop();
   });
 
+  it("監視の開始の行は、作業ディレクトリの変更にして、ツリーを読み直させる", async () => {
+    const context = setup();
+    const instance = await context.boot();
+    const changes: (readonly string[])[] = [];
+    const stop = instance.files.watch((paths) => changes.push(paths));
+    await vi.waitFor(() => expect(context.pipes).toHaveLength(1));
+    context.pipes[0]?.out('{"watching":true}\n');
+    await vi.waitFor(() => expect(changes).toStrictEqual([[""]]));
+    stop();
+  });
+
   it("待ち受けるポートを、中継のページの URL にして知らせ、ファイルに書く", async () => {
     const context = setup({
       reply: {

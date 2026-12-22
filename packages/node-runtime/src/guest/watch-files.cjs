@@ -16,9 +16,14 @@ const skips = (relative) => {
 };
 
 const watch = (relative) => {
-  if (watched.has(relative) || skips(relative)) return;
+  if (skips(relative)) return;
   const directory = path.join(root, relative);
   try {
+    // constraint: 消してすぐ作り直したディレクトリは、同じ名前で inode が変わる。古い監視は新しいディレクトリを見ない
+    const { ino } = fs.statSync(directory);
+    const known = watched.get(relative);
+    if (known?.ino === ino) return;
+    known?.watcher.close();
     const watcher = fs.watch(directory, (_, name) => {
       if (name === null) return;
       const changed = relative === "" ? String(name) : `${relative}/${name}`;
@@ -27,9 +32,9 @@ const watch = (relative) => {
     });
     watcher.on("error", () => {
       watcher.close();
-      watched.delete(relative);
+      if (watched.get(relative)?.watcher === watcher) watched.delete(relative);
     });
-    watched.set(relative, watcher);
+    watched.set(relative, { watcher, ino });
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       if (entry.isDirectory()) watch(relative === "" ? entry.name : `${relative}/${entry.name}`);
     }
@@ -42,7 +47,7 @@ const scan = (relative) => {
   try {
     if (fs.lstatSync(path.join(root, relative)).isDirectory()) watch(relative);
   } catch {
-    for (const [key, watcher] of watched) {
+    for (const [key, { watcher }] of watched) {
       if (key === relative || key.startsWith(`${relative}/`)) {
         watcher.close();
         watched.delete(key);
@@ -52,3 +57,5 @@ const scan = (relative) => {
 };
 
 watch("");
+// constraint: このプロセスが起動するまでの変更は監視できないので、始めたことを知らせて読み直させる
+process.stdout.write(`${JSON.stringify({ watching: true })}\n`);
