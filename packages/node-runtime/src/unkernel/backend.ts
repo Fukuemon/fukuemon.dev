@@ -1,0 +1,271 @@
+/** unkernel で動く RuntimeBackend。仮想マシンの起動は launch で受け、この層は unkernel を import しない。 */
+import type { BackendInstance, RuntimeBackend } from "../backend";
+import consoleTraceSource from "../guest/console-trace.cjs?raw";
+import consoleValueSource from "../guest/console-value.cjs?raw";
+import httpTraceSource from "../guest/http-trace.cjs?raw";
+import keepAliveSource from "../guest/keep-alive.cjs?raw";
+import watchFilesSource from "../guest/watch-files.cjs?raw";
+import { visitorEnv } from "../env";
+import type { BootNotice, TerminalSize } from "../types";
+import {
+  acquireDiskLock,
+  commitDisk,
+  type DiskId,
+  type DiskStore,
+  type Locks,
+  openWithRetry,
+  planDisk,
+  type StopTiming,
+} from "./disk";
+import { createFiles, WORK_DIRECTORY } from "./files";
+import type { Manifest } from "./manifest";
+import { previewPort, watchPorts } from "./ports";
+import { createPreviewRelay } from "./preview";
+import { fromPipes, fromPty } from "./processes";
+import { createSyncScheduler, type PageEvents } from "./sync";
+import { toDirectVite } from "./vite-command";
+import { execChecked, type Vm } from "./vm";
+
+const RUNTIME_DIRECTORY = "/tmp/fukuemon-playground";
+const PORTS_FILE = `${RUNTIME_DIRECTORY}/ports.json`;
+const WATCH_FILE = `${RUNTIME_DIRECTORY}/watch-files.cjs`;
+const DEFAULT_TERMINAL: TerminalSize = { cols: 80, rows: 24 };
+
+/** disk が無いときは、別のタブがディスクを使っているので、付けずに起動する。 */
+export type LaunchOptions = { manifest: Manifest; disk: DiskId | undefined };
+
+export type UnkernelDependencies = {
+  checkSupport: () => Promise<{ ok: boolean }>;
+  isIsolated: () => boolean;
+  fetchManifest: () => Promise<Manifest>;
+  launch: (options: LaunchOptions) => Promise<Vm>;
+  removeDisk: (disk: DiskId) => Promise<void>;
+  diskStore: DiskStore;
+  locks: Locks;
+  page: PageEvents;
+};
+
+const trimSlash = (url: string) => url.replace(/\/$/, "");
+
+/**
+ * tmpfs の /work と、nm-pb.erofs の overlay を載せるシェルのスクリプト。
+ * ディスクが無いときは、overlay の upper と work を tmpfs に置く。
+ */
+export function mountScript(persistent: boolean): string {
+  const upper = persistent ? "/data" : "/run";
+  return [
+    "set -e",
+    `mount -t tmpfs -o size=768m tmpfs ${WORK_DIRECTORY}`,
+    "mkdir -p /mnt/nm",
+    'mount -t erofs -o ro "$(findfs LABEL=kwnm)" /mnt/nm',
+    `mkdir -p ${WORK_DIRECTORY}/node_modules ${upper}/nm-upper ${upper}/nm-work`,
+    `mount -t overlay -o lowerdir=/mnt/nm,upperdir=${upper}/nm-upper,workdir=${upper}/nm-work,redirect_dir=on,index=off overlay ${WORK_DIRECTORY}/node_modules`,
+  ].join("\n");
+}
+
+async function writeGuest(vm: Vm, path: string, contents: string) {
+  await execChecked(vm, "sh", ["-c", 'mkdir -p "$(dirname "$1")" && cat > "$1"', "sh", path], {
+    input: contents,
+  });
+}
+
+export function createBackend(
+  dependencies: UnkernelDependencies,
+  options: { previewOrigin: string; materialId: string },
+): RuntimeBackend {
+  const { materialId } = options;
+  const previewOrigin = trimSlash(options.previewOrigin);
+  let booted = false;
+  let previousStop: StopTiming | undefined;
+  return {
+    previewTargetOrigin: previewOrigin,
+    isSupported: async () => {
+      if (!dependencies.isIsolated()) return { supported: false, reason: "not-isolated" };
+      const { ok } = await dependencies.checkSupport();
+      return ok ? { supported: true } : { supported: false, reason: "unsupported-engine" };
+    },
+    boot: async ({ files, previewScript, database, onStage, onNotice }) => {
+      onStage?.("disk");
+      const manifest = await dependencies.fetchManifest();
+      const release = await acquireDiskLock(materialId, dependencies.locks);
+      let vm: Vm | undefined;
+      try {
+        const plan =
+          release &&
+          planDisk(
+            materialId,
+            `${manifest.osId}.${manifest.nmId}`,
+            await dependencies.diskStore.read(materialId),
+            booted,
+          );
+        onStage?.("kernel");
+        vm = await openWithRetry(
+          () => dependencies.launch({ manifest, disk: plan?.disk }),
+          previousStop,
+        );
+        booted = true;
+        const instance = await createInstance(vm, {
+          files,
+          previewScript,
+          database,
+          persistent: plan !== undefined,
+          previewOrigin,
+          page: dependencies.page,
+          release,
+          onStopped: (timing) => {
+            previousStop = timing;
+          },
+        });
+        if (plan) {
+          await commitDisk(materialId, plan, dependencies.diskStore, dependencies.removeDisk).catch(
+            (error: unknown) => console.warn("ディスクの記録を書けない", error),
+          );
+          if (plan.versionChanged) onNotice?.("packages-reset" satisfies BootNotice);
+        } else {
+          onNotice?.("not-persisted" satisfies BootNotice);
+        }
+        return instance;
+      } catch (cause) {
+        await vm?.stop().catch(() => undefined);
+        release?.();
+        throw cause;
+      }
+    },
+  };
+}
+
+async function createInstance(
+  vm: Vm,
+  options: {
+    files: Readonly<Record<string, string>>;
+    previewScript: string;
+    database: boolean;
+    persistent: boolean;
+    previewOrigin: string;
+    page: PageEvents;
+    release: (() => void) | undefined;
+    onStopped: (timing: StopTiming) => void;
+  },
+): Promise<BackendInstance> {
+  const { previewOrigin, database } = options;
+  const scheduler = createSyncScheduler(vm.sync, options.page);
+  const files = createFiles(vm, scheduler.written);
+  await execChecked(vm, "sh", ["-c", mountScript(options.persistent)]);
+  const directories = new Set(
+    Object.keys(options.files).flatMap((path) =>
+      path.includes("/") ? [path.slice(0, path.lastIndexOf("/"))] : [],
+    ),
+  );
+  for (const directory of directories) await files.mkdir(directory);
+  for (const [path, contents] of Object.entries(options.files)) {
+    await files.writeFile(path, contents);
+  }
+  const guest = (name: string) => `${RUNTIME_DIRECTORY}/${name}`;
+  await writeGuest(vm, guest("http-trace.cjs"), httpTraceSource);
+  await writeGuest(vm, guest("console-value.cjs"), consoleValueSource);
+  await writeGuest(vm, guest("console-trace.cjs"), consoleTraceSource);
+  await writeGuest(vm, guest("keep-alive.cjs"), keepAliveSource);
+  await writeGuest(vm, WATCH_FILE, watchFilesSource);
+  await writeGuest(vm, PORTS_FILE, "{}");
+
+  const env = visitorEnv({
+    database,
+    portsFile: PORTS_FILE,
+    httpTraceFile: guest("http-trace.cjs"),
+    consoleTraceFile: guest("console-trace.cjs"),
+    keepAliveFile: guest("keep-alive.cjs"),
+  });
+  const terminalOptions = (terminal: TerminalSize = DEFAULT_TERMINAL) => ({
+    cwd: WORK_DIRECTORY,
+    env,
+    cols: terminal.cols,
+    rows: terminal.rows,
+  });
+  const relay = createPreviewRelay({ vm, previewOrigin, consoleScript: options.previewScript });
+
+  const resolveCommand = async (command: string, args: readonly string[]) => {
+    const packageJson = await files.readFile("package.json").catch(() => undefined);
+    const bin = await vm.exec("test", ["-f", `${WORK_DIRECTORY}/node_modules/vite/bin/vite.js`]);
+    return toDirectVite(
+      { command, args },
+      packageJson && new TextDecoder().decode(packageJson),
+      bin.exitCode === 0,
+    );
+  };
+
+  return {
+    files: {
+      ...files,
+      watch: (onChange) => {
+        let stopped = false;
+        let kill: () => void = () => undefined;
+        let pending = "";
+        void vm
+          .pipes("node", [WATCH_FILE, WORK_DIRECTORY], { cwd: WORK_DIRECTORY })
+          .then((pipes) => {
+            const process = fromPipes(pipes);
+            kill = process.kill;
+            if (stopped) return kill();
+            return process.output.subscribe((chunk) => {
+              const lines = `${pending}${chunk}`.split("\n");
+              pending = lines.pop() ?? "";
+              const paths = lines.flatMap((line) => parsePath(line));
+              if (paths.length > 0) onChange(paths);
+            });
+          })
+          .catch((error: unknown) => console.warn("ファイルの変更を監視できない", error));
+        return () => {
+          stopped = true;
+          kill();
+        };
+      },
+    },
+    spawn: async (command, args, { terminal, internal } = {}) => {
+      if (internal) {
+        return fromPipes(await vm.pipes(command, args, { cwd: WORK_DIRECTORY }));
+      }
+      const resolved = await resolveCommand(command, args);
+      return fromPty(await vm.pty(resolved.command, resolved.args, terminalOptions(terminal)));
+    },
+    spawnShell: async ({ terminal } = {}) =>
+      fromPty(await vm.pty("/bin/sh", ["-l"], terminalOptions(terminal))),
+    ports: {
+      subscribe: (onChange) =>
+        watchPorts(vm, (ports) => {
+          const open = ports.map((port) => previewPort(previewOrigin, port));
+          onChange(open);
+          const urls = JSON.stringify(Object.fromEntries(open.map((p) => [p.port, p.url])));
+          void writeGuest(vm, PORTS_FILE, urls).catch(() => undefined);
+        }),
+      attachPreview: relay.attachPreview,
+    },
+    previewMessages: { subscribe: relay.subscribe },
+    writeScript: async (name, contents) => {
+      const path = `${RUNTIME_DIRECTORY}/scripts/${name}`;
+      await writeGuest(vm, path, contents);
+      return path;
+    },
+    teardown: async () => {
+      relay.dispose();
+      await scheduler.dispose();
+      const started = Date.now();
+      try {
+        await vm.stop();
+        const stopped = Date.now();
+        await vm.exited;
+        options.onStopped({ stopMs: stopped - started, exitedMs: Date.now() - stopped });
+      } finally {
+        options.release?.();
+      }
+    },
+  };
+}
+
+const parsePath = (line: string): string[] => {
+  try {
+    const value: unknown = JSON.parse(line);
+    return typeof value === "string" ? [value] : [];
+  } catch {
+    return [];
+  }
+};

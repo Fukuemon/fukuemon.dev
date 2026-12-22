@@ -1,0 +1,67 @@
+import { type BackendFiles, type DirectoryItem, PathNotFoundError } from "../backend";
+import { execChecked, type Vm } from "./vm";
+
+export const WORK_DIRECTORY = "/work";
+
+const absolute = (path: string) => (path === "" ? WORK_DIRECTORY : `${WORK_DIRECTORY}/${path}`);
+
+const KINDS: Partial<Record<string, DirectoryItem["kind"]>> = {
+  d: "directory",
+  f: "file",
+  o: "other",
+};
+
+/** `find` が種別の 1 文字と名前を並べた出力を読む。改行を含む名前は扱わない。 */
+export function parseFind(output: string, directory: string): DirectoryItem[] {
+  return output.split("\n").flatMap((line) => {
+    const kind = KINDS[line.slice(0, 1)];
+    return kind === undefined ? [] : [{ name: line.slice(2 + directory.length + 1), kind }];
+  });
+}
+
+/** BusyBox の find には -printf が無いので、-exec echo で種別とパスを出す。 */
+const FIND_ARGS = [
+  ["-mindepth", "1", "-maxdepth", "1"],
+  ["(", "-type", "d", "-exec", "echo", "d", "{}", ";", ")"],
+  ["-o", "(", "-type", "f", "-exec", "echo", "f", "{}", ";", ")"],
+  ["-o", "-exec", "echo", "o", "{}", ";"],
+].flat();
+
+const run = async (vm: Vm, script: string, path: string, input?: string) => {
+  const result = await vm.exec(
+    "sh",
+    ["-c", script, "sh", path],
+    input === undefined ? undefined : { input },
+  );
+  if (result.exitCode === 0) return result.stdout;
+  const message = new TextDecoder().decode(result.stderr);
+  if (/No such file or directory|nonexistent directory/i.test(message)) {
+    throw new PathNotFoundError(`ENOENT: ${path}`);
+  }
+  throw new Error(message);
+};
+
+/** 仮想マシンの /work を、コマンドで操作する。onWrite は、書き込みの後に呼ぶ。watch は別のファイルが持つ。 */
+export function createFiles(vm: Vm, onWrite: () => void): Omit<BackendFiles, "watch"> {
+  const changed = async (args: readonly string[]) => {
+    const [file = "", ...rest] = args;
+    await execChecked(vm, file, rest);
+    onWrite();
+  };
+  return {
+    list: async (directory) => {
+      const path = absolute(directory);
+      await run(vm, 'test -d "$1" || { echo "No such file or directory" >&2; exit 1; }', path);
+      const stdout = await execChecked(vm, "find", [path, ...FIND_ARGS]);
+      return parseFind(new TextDecoder().decode(stdout), path);
+    },
+    readFile: (path) => run(vm, 'cat -- "$1"', absolute(path)),
+    writeFile: async (path, contents) => {
+      await run(vm, 'cat > "$1"', absolute(path), contents);
+      onWrite();
+    },
+    mkdir: (path) => changed(["mkdir", "-p", "--", absolute(path)]),
+    rename: (from, to) => changed(["mv", "--", absolute(from), absolute(to)]),
+    remove: (path) => changed(["rm", "-rf", "--", absolute(path)]),
+  };
+}

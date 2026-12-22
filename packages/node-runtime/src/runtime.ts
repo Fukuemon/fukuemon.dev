@@ -97,8 +97,10 @@ export async function bootWithBackend(
     if (timedOut) throw new BootError("timeout");
     const instance = await backend.boot({
       files: options.files,
-      previewScript: previewConsoleScript(pageOrigin() ?? "null"),
+      previewScript: previewConsoleScript(backend.previewTargetOrigin ?? pageOrigin() ?? "null"),
       database: options.database === true,
+      onStage: options.onStage,
+      onNotice: options.onNotice,
     });
     started = instance;
     try {

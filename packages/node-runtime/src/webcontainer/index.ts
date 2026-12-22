@@ -12,7 +12,7 @@ import consoleValueSource from "../guest/console-value.cjs?raw";
 import httpTraceSource from "../guest/http-trace.cjs?raw";
 import keepAliveSource from "../guest/keep-alive.cjs?raw";
 import type { OpenPort, TerminalSize } from "../types";
-import { spawnOptions, visitorEnv } from "./env";
+import { spawnOptions, visitorEnv } from "../env";
 import { toBackendError } from "./errors";
 import { ignorePreviewFrame, portOfOrigin } from "./preview-origin";
 import { toTree } from "./tree";

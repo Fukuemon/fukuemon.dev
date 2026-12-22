@@ -1,5 +1,5 @@
-import { DATABASE_SOCKET_PATH, type SpawnOptions } from "../backend";
-import type { TerminalSize } from "../types";
+import { DATABASE_SOCKET_PATH, type SpawnOptions } from "./backend";
+import type { TerminalSize } from "./types";
 
 const socketDirectory = DATABASE_SOCKET_PATH.slice(0, DATABASE_SOCKET_PATH.lastIndexOf("/"));
 
