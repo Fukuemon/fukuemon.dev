@@ -291,18 +291,19 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 
 `RuntimeBackend` は、次の 6 つを変える。
 
-| 項目              | 今                          | unkernel                                                                                                                                                                                      |
-| ----------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isSupported`     | `crossOriginIsolated`       | `checkSupport()` の結果を返す。JSPI が無いときの理由は `unsupported-engine` にする                                                                                                            |
-| `ports.subscribe` | WebContainers が通知する    | ホストへの通知 API が無い。`/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで差分を通知する。`::` で待ち受けるポートは `tcp6` にだけ現れる。検出は、HTTP の応答より約 0.7〜1.0 秒早い |
-| `teardown`        | WebContainers の `teardown` | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、ディスクのロックを放す                                                                                                                         |
-| `ports` の `url`  | WebContainers が返す URL    | 中継のページの接頭辞 `https://<プレビューの origin>/__uk/<port>/`。[プレビューの origin](#プレビューの-origin)                                                                                |
-| `previewMessages` | ポートの origin で見分ける  | 中継のページの `contentWindow` で見分ける。`attachPreview(port, contentWindow)` で登録した窓を使う                                                                                            |
-| 同期              | 無い                        | 型に足さない。`src/unkernel/` が `files.writeFile` の後、`visibilitychange`、`pagehide`、`teardown` で `vm.sync()` を呼ぶ                                                                     |
+| 項目              | 今                          | unkernel                                                                                                                   |
+| ----------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `isSupported`     | `crossOriginIsolated`       | `checkSupport()` の結果を返す。JSPI が無いときの理由は `unsupported-engine` にする                                         |
+| `ports.subscribe` | WebContainers が通知する    | ホストへの通知 API が無い。`/proc/net/tcp` を 250 ms ごとに読んで差分を通知する。検出は、HTTP の応答より約 0.7〜1.0 秒早い |
+| `teardown`        | WebContainers の `teardown` | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、ディスクのロックを放す                                                      |
+| `ports` の `url`  | WebContainers が返す URL    | 中継のページの接頭辞 `https://<プレビューの origin>/__uk/<port>/`。[プレビューの origin](#プレビューの-origin)             |
+| `previewMessages` | ポートの origin で見分ける  | 中継のページの `contentWindow` で見分ける。`attachPreview(port, contentWindow)` で登録した窓を使う                         |
+| 同期              | 無い                        | 型に足さない。`src/unkernel/` が `files.writeFile` の後、`visibilitychange`、`pagehide`、`teardown` で `vm.sync()` を呼ぶ  |
 
 - `files.list` は、BusyBox の `find` の `-exec echo` で、種別と名前を 1 行ずつ `vm.exec` から読む。
   - BusyBox の `find` に `-printf` が無いためである。
   - 改行を含む名前は扱わない。
+- ポートの検出は `/proc/net/tcp6` も読む。`::` で待ち受けるポートは `tcp6` にだけ現れる。
 - `startScript` のプロセスは標準出力だけを返し、標準エラーはページのコンソールに出す。
 - ファイルの変更は、ゲストの Node で動かす `guest/watch-files.cjs` が知らせる。`node_modules` の下は、パッケージのディレクトリまでを見る。
 - `@fukuemon/runtime-bridge` は、中継のスクリプトも `startScript` も変えない。

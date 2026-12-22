@@ -103,6 +103,8 @@ export type NodeSessionOptions = {
   /** 開く前に、タブが落とされて読み込み直されたか。iOS と iPadOS の外では false である。 */
   reloaded?: boolean;
   boot?: (options: BootOptions) => Promise<NodeRuntime>;
+  /** true のときは、起動の段階と知らせを画面に出す。boot がそれを知らせる実行環境のときに渡す。 */
+  reportsBoot?: boolean;
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
   bridge?: RuntimeBridge;
   now?: () => number;
@@ -117,6 +119,7 @@ export function createNodeSession({
   sample,
   reloaded = false,
   boot = bootNodeRuntime,
+  reportsBoot = false,
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
   now = Date.now,
@@ -144,6 +147,7 @@ export function createNodeSession({
     project,
     bridge,
     boot,
+    reportsBoot,
     recordSaver,
     startup: createStore<Startup>({ kind: "installing", autoStart: record === undefined }),
     commandFailed: createStore(false),

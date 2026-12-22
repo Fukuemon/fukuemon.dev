@@ -110,7 +110,7 @@ export const launch = (
   state.bootNotice.set(undefined);
   return (async (): Promise<RuntimeResult> => {
     try {
-      const events = bootEvents(state, instance, autoStart);
+      const events = state.reportsBoot ? bootEvents(state, instance, autoStart) : {};
       const runtime = await state.boot(bootOptions(state.project, files, events));
       instance.runtime = runtime;
       // constraint: 起動の後は npm install の案内に戻す

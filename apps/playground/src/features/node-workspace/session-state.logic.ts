@@ -72,6 +72,8 @@ export type SessionState = {
   project: NodeProject;
   bridge: RuntimeBridge;
   boot: (options: BootOptions) => Promise<NodeRuntime>;
+  /** true のときだけ、boot に起動の段階と知らせの受け口を渡す。 */
+  reportsBoot?: boolean;
   recordSaver: RecordSaver;
   startup: WritableStore<Startup>;
   commandFailed: WritableStore<boolean>;

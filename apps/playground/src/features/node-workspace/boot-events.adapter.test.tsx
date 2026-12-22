@@ -17,6 +17,7 @@ function setup() {
   let fail: (error: unknown) => void = () => undefined;
   const state = {
     project: nodeDefaultProject,
+    reportsBoot: true,
     boot: (received: BootOptions) => {
       options = received;
       return new Promise<NodeRuntime>((_, reject) => {
@@ -32,6 +33,22 @@ function setup() {
 }
 
 describe("起動の段階と知らせ", () => {
+  it("reportsBoot を渡さないときは、受け口を足さない", () => {
+    let received: BootOptions | undefined;
+    const state = {
+      project: nodeDefaultProject,
+      boot: (options: BootOptions) => {
+        received = options;
+        return new Promise<NodeRuntime>(() => undefined);
+      },
+      startup: createStore<Startup>({ kind: "installing", autoStart: true }),
+      bootFailed: createStore(false),
+      bootNotice: createStore(undefined),
+    } as unknown as SessionState;
+    void launch(state, {}, { autoStart: true, touched: false });
+    expect(received).toStrictEqual({ files: {} });
+  });
+
   it("段階と知らせを、今の実行環境の状態にする", async () => {
     const context = setup();
     context.options()?.onStage?.("disk");
