@@ -50,7 +50,14 @@ export type FileTreeProps = {
   /** true のときは、面を地の色で塗り、隣のエディタと塗りで分ける。PC の配置で、画面の左に並べるときに使う。 */
   sidebar?: boolean;
   /** 移す先を選ぶダイアログと、そのボタンに付ける `data-testid`。 */
-  testIds?: { moveDialog: string; moveConfirm: string; moveCancel: string };
+  testIds?: {
+    moveDialog: string;
+    moveConfirm: string;
+    moveCancel: string;
+    moveTitle?: string;
+    moveTree?: string;
+    moveError?: string;
+  };
 };
 
 /**

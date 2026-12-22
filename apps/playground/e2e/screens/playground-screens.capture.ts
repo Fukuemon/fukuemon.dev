@@ -1,0 +1,1080 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  type Browser,
+  type BrowserContext,
+  type FrameLocator,
+  type Page,
+  expect,
+  test,
+} from "@playwright/test";
+import { captureScreenSnapshot, parseElementsFromScreenMarkdown } from "@fukuemon/e2e/screens";
+
+/**
+ * 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。
+ * ビルドした apps/playground を配信して撮る。Node の実行環境は WebContainers を使うので、外部のネットワークに繋がる環境で流す。
+ */
+
+const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+
+type ViewportName = "desktop" | "mobile";
+
+const harness = JSON.parse(readFileSync(`${ROOT}agent-harness.json`, "utf8")) as {
+  screens: {
+    snapshots_dir: string;
+    viewports: Record<ViewportName, { width: number; height: number }>;
+  };
+};
+
+const SNAPSHOTS_DIR = `${ROOT}${harness.screens.snapshots_dir}`;
+
+const VIEWPORTS = (["desktop", "mobile"] as const).map((name) => ({
+  name,
+  ...harness.screens.viewports[name],
+}));
+
+type Target = {
+  screenId: string;
+  stateId: string;
+  markdown: string;
+  context?: Parameters<Browser["newContext"]>[0];
+  /** 撮る幅。省くと desktop と mobile の両方を撮る。 */
+  viewports?: readonly ViewportName[];
+  /** 開いた後に、構成要素を探す範囲を替えるとき（埋め込みの iframe の中）だけ、その範囲を返す。 */
+  open: (
+    page: Page,
+    viewport: ViewportName,
+    context: BrowserContext,
+  ) => Promise<FrameLocator | undefined | void>;
+  /** その状態で出る構成要素の名前。構成要素の表のうち、ここに無い要素は出ないものとして、撮影のヘルパーに渡す。省くと全て出る。 */
+  present?: Partial<Record<ViewportName, readonly string[]>>;
+};
+
+const CODE = "docs/screens/playground/playground-code.md";
+const dialogMarkdown = (name: string) =>
+  `docs/screens/playground/playground-code-${name}-dialog.md`;
+
+const byId = (page: Page, id: string) => page.getByTestId(`playground-code-${id}`);
+
+/** 記事のプロジェクトの JSON を、記事の原稿のディレクトリから組み立てる。形は apps/web の playground-catalog が公開する JSON と同じ。 */
+const ARTICLES = join(ROOT, "apps/web/src/content/articles/article-elements/playground");
+
+type ProjectJson = { version: string; open: string; files: Record<string, string> };
+
+const articleProject = (name: string): ProjectJson => {
+  const dir = join(ARTICLES, name);
+  const config = JSON.parse(readFileSync(join(dir, "playground.json"), "utf8")) as { open: string };
+  const files = Object.fromEntries(
+    readdirSync(dir)
+      .filter((file) => file !== "playground.json")
+      .map((file) => [file, readFileSync(join(dir, file), "utf8")]),
+  );
+  return { ...config, version: "1", files };
+};
+
+/** `project=article-elements/<名前>` で開くために、プロジェクトの JSON の取得に応える。 */
+const serveProject = async (
+  context: BrowserContext,
+  name: string,
+  project: object = articleProject(name),
+) => {
+  await context.route(`**/playground-projects/article-elements/${name}.json`, (route) =>
+    route.fulfill({ json: project }),
+  );
+};
+
+/** 保存した記録を IndexedDB が持つまで待つ。保存を待つのは、保存したファイルがあるときだけ出る操作を開くためである。 */
+const waitSaved = async (page: Page) => {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        let count = 0;
+        for (const { name } of await indexedDB.databases()) {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open(name!);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          for (const store of Array.from(db.objectStoreNames)) {
+            count += await new Promise<number>((resolve, reject) => {
+              const request = db.transaction(store).objectStore(store).count();
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            });
+          }
+          db.close();
+        }
+        return count;
+      }),
+    )
+    .toBeGreaterThan(0);
+};
+
+/** npm install が失敗するプロジェクト。存在しないパッケージを依存に足す。 */
+const installFailingProject = () => {
+  const project = articleProject("node-server");
+  project.files["package.json"] = JSON.stringify({
+    name: "install-failing",
+    version: "1.0.0",
+    dependencies: { "fukuemon-package-that-does-not-exist": "1.0.0" },
+  });
+  return project;
+};
+
+/** 移す先に同じ名前の項目があるプロジェクト。ルートの a.js を lib に移そうとすると断られる。 */
+const moveConflictProject = () => {
+  const project = articleProject("node-server");
+  project.open = "a.js";
+  project.files = { "a.js": "console.log(1);\n", "lib/a.js": "console.log(2);\n" };
+  return project;
+};
+
+/** 起動が終わり、最初のプレビューを読み込むまで待つ。狭い配置はタブの 1 つしか見せないので、ペインが DOM に出たことで見る。 */
+const waitReady = async (page: Page) => {
+  await expect(byId(page, "booting")).toBeHidden();
+  await expect(byId(page, "preview")).toBeAttached();
+  await expect(byId(page, "preview").locator("iframe")).toBeAttached();
+  await expect(byId(page, "http-list")).toBeAttached();
+};
+
+/** IndexedDB の書き込みの完了を止める。保存の途中と、保存の消去の途中を保つ。 */
+const holdSaving = async (page: Page) => {
+  await page.evaluate(() => {
+    const proto: object = IDBTransaction.prototype;
+    const add: unknown = Reflect.get(proto, "addEventListener");
+    Reflect.set(proto, "addEventListener", function (this: IDBTransaction, ...args: unknown[]) {
+      if (args[0] === "complete") return undefined;
+      return Reflect.apply(add as () => void, this, args);
+    });
+  });
+};
+
+/** 下のパネルの、タブの名前のタブを開く。狭い配置では先に下のタブの「ターミナル」を開く。 */
+const openPanelTab = async (page: Page, viewport: ViewportName, name: RegExp) => {
+  if (viewport === "mobile")
+    await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
+  await byId(page, viewport === "mobile" ? "terminal-switch" : "panel-tabs")
+    .getByRole("tab", { name })
+    .click();
+};
+
+/** SQL のペインの、タブの名前のタブを開く。狭い配置では先に下のタブの「SQL」を開く。 */
+const openSqlTab = async (page: Page, viewport: ViewportName, name: RegExp) => {
+  if (viewport === "mobile") {
+    await byId(page, "mobile-tabs").getByRole("tab", { name: "SQL" }).click();
+    await page.getByRole("tab", { name }).click();
+  } else {
+    await byId(page, "panel-tabs").getByRole("tab", { name }).click();
+  }
+};
+
+/** ファイルを 1 文字書き換えて、保存していない変更を作る。 */
+const editFile = async (page: Page) => {
+  await byId(page, "editor").locator(".cm-content").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" ");
+};
+
+const openResetDialog = async (page: Page, viewport: ViewportName) => {
+  await editFile(page);
+  await waitSaved(page);
+  if (viewport === "mobile") {
+    await byId(page, "menu").click();
+    await byId(page, "menu-reset").click();
+  } else {
+    await byId(page, "reset").click();
+  }
+  await expect(byId(page, "reset-dialog")).toBeVisible();
+};
+
+const openSampleSwitchDialog = async (page: Page) => {
+  await byId(page, "sample-menu").click();
+  await byId(page, "sample-item-hono").click();
+  await expect(byId(page, "sample-switch-dialog")).toBeVisible();
+};
+
+const openMoveDialog = async (page: Page, viewport: ViewportName, file: string) => {
+  if (viewport === "mobile") {
+    // constraint: 狭い配置のファイルの一覧は、項目を選ぶと閉じる。操作のメニューは開き直した一覧に出る
+    await byId(page, "file-picker").click();
+    await byId(page, "files")
+      .getByRole("treeitem", { name: new RegExp(`${file}$`) })
+      .click();
+    await byId(page, "file-picker").click();
+  } else {
+    await byId(page, "files")
+      .getByRole("treeitem", { name: new RegExp(`${file}$`) })
+      .click();
+  }
+  await page.getByRole("button", { name: `${file} の操作` }).click();
+  await page.getByRole("menuitem", { name: "移動" }).click();
+  await expect(byId(page, "file-move-dialog")).toBeVisible();
+};
+
+const absentOf = (target: Target, viewport: ViewportName) => {
+  const present = target.present?.[viewport];
+  if (present === undefined) return [];
+  const table = parseElementsFromScreenMarkdown(readFileSync(`${ROOT}${target.markdown}`, "utf8"));
+  return table.map((element) => element.name).filter((name) => !present.includes(name));
+};
+
+const TARGETS: Target[] = [
+  {
+    screenId: "playground-code",
+    stateId: "booting",
+    markdown: CODE,
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      if (viewport === "mobile")
+        await byId(page, "mobile-tabs").getByRole("tab", { name: "プレビュー" }).click();
+      await expect(byId(page, "booting")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "URL の入力欄",
+        "起動の進み",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "URL の入力欄",
+        "起動の進み",
+        "下のタブ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "ready",
+    markdown: CODE,
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      if (viewport === "mobile")
+        await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+        "ターミナルの切り替え",
+        "ログ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "waiting-run",
+    markdown: CODE,
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      await editFile(page);
+      await waitSaved(page);
+      await page.reload();
+      if (viewport === "mobile")
+        await byId(page, "mobile-tabs").getByRole("tab", { name: "プレビュー" }).click();
+      await expect(byId(page, "waiting-run")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "「初期の状態に戻す」ボタン",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "URL の入力欄",
+        "実行待ちの案内",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "URL の入力欄",
+        "実行待ちの案内",
+        "下のタブ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "install-failed",
+    markdown: CODE,
+    open: async (page, _viewport, context) => {
+      await serveProject(context, "node-server", installFailingProject());
+      await page.goto("/code/?runtimes=node&project=article-elements/node-server");
+      await expect(page.getByText("npm install が失敗しました").first()).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "URL の入力欄",
+        "起動の進み",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+        "ステータスバー",
+      ],
+      mobile: [
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "ファイルのタブ",
+        "エディタ",
+        "下のタブ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "boot-failed",
+    markdown: CODE,
+    open: async (page, _viewport, context) => {
+      await context.route(/(staticblitz\.com|webcontainer-api\.io|stackblitz\.com)/, (route) =>
+        route.abort(),
+      );
+      await page.goto("/code/");
+      await expect(byId(page, "editor")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "URL の入力欄",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "ファイルのタブ",
+        "エディタ",
+        "下のタブ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "console",
+    markdown: CODE,
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      await openPanelTab(page, viewport, /^コンソール/);
+      await expect(byId(page, "console")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログレベルの絞り込み",
+        "コンソール",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+        "ターミナルの切り替え",
+        "ログレベルの絞り込み",
+        "コンソール",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "network",
+    markdown: CODE,
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      await openPanelTab(page, viewport, /^ネットワーク/);
+      await expect(byId(page, "http-list")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "HTTP のやり取りの一覧",
+        "HTTP のやり取りの詳細",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+        "ターミナルの切り替え",
+        "HTTP のやり取りの一覧",
+        "HTTP のやり取りの詳細",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "sql",
+    markdown: CODE,
+    open: async (page, viewport, context) => {
+      await serveProject(context, "node-pg");
+      await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
+      await waitReady(page);
+      await openSqlTab(page, viewport, /^SQL$/);
+      await expect(byId(page, "sql-query")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "テーブルの一覧の開閉ボタン",
+        "SQL の入力欄",
+        "「SQL を実行」ボタン",
+        "結果の表",
+        "ステータスバー",
+      ],
+      mobile: [
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+        "SQL の切り替え",
+        "SQL の入力欄",
+        "「SQL を実行」ボタン",
+        "結果の表",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "er",
+    markdown: CODE,
+    open: async (page, viewport, context) => {
+      await serveProject(context, "node-pg");
+      await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
+      await waitReady(page);
+      await openSqlTab(page, viewport, /^ER 図$/);
+      await expect(byId(page, "er")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ER 図",
+        "ステータスバー",
+      ],
+      mobile: [
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+        "SQL の切り替え",
+        "ER 図",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "sql-only",
+    markdown: CODE,
+    open: async (page) => {
+      await page.goto("/code/?runtimes=sql");
+      await expect(byId(page, "sql-query")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "パネルのタブ",
+        "テーブルの一覧",
+        "SQL の入力欄",
+        "「SQL を実行」ボタン",
+        "結果の表",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「…」メニューボタン",
+        "SQL のペインのタブ",
+        "SQL の入力欄",
+        "「SQL を実行」ボタン",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "sql-only-er",
+    markdown: CODE,
+    open: async (page) => {
+      await page.goto("/code/?runtimes=sql");
+      await page.getByRole("tab", { name: "ER 図" }).click();
+      await expect(byId(page, "er")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "パネルのタブ",
+        "テーブルの一覧",
+        "ER 図",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「…」メニューボタン",
+        "SQL のペインのタブ",
+        "ER 図",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "embedded",
+    markdown: CODE,
+    open: async (page, viewport, context) => {
+      await serveProject(context, "node-pg");
+      // constraint: 記事は、play.fukuemon.dev のページを cross-origin isolated な親の iframe に入れる。親に同じ 2 つのヘッダを返し、iframe に isolated を許す
+      await page.route("**/embed-host.html", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          headers: {
+            "Cross-Origin-Opener-Policy": "same-origin",
+            "Cross-Origin-Embedder-Policy": "require-corp",
+          },
+          body: `<!doctype html><body style="margin:0"><iframe allow="cross-origin-isolated" style="border:0;width:100vw;height:100vh;display:block" src="/code/?runtimes=node,sql&project=article-elements/node-pg"></iframe></body>`,
+        }),
+      );
+      await page.goto("/embed-host.html");
+      const frame = page.frameLocator("iframe");
+      await expect(frame.getByTestId("playground-code-toolbar")).toBeVisible();
+      await expect(frame.getByTestId("playground-code-booting")).toBeHidden();
+      await expect(frame.getByTestId("playground-code-editor")).toBeVisible();
+      if (viewport === "desktop") {
+        await expect(frame.getByTestId("playground-code-preview")).toBeVisible();
+        await expect(
+          frame.frameLocator('[data-testid="playground-code-preview"] iframe').locator("body"),
+        ).not.toBeEmpty();
+      }
+      return frame;
+    },
+    present: {
+      desktop: [
+        "ツールバー",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+      ],
+      mobile: [
+        "ツールバー",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "ファイルのタブ",
+        "エディタ",
+        "下のタブ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "save-help",
+    markdown: CODE,
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      if (viewport === "mobile") {
+        await byId(page, "menu").click();
+        await byId(page, "menu-help").click();
+      } else {
+        await byId(page, "help").click();
+      }
+      await expect(byId(page, "help-text")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "保存の状態のヘルプの説明",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプの説明",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "ファイルのタブ",
+        "エディタ",
+        "下のタブ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "sample-menu",
+    markdown: CODE,
+    open: async (page) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      await byId(page, "sample-menu").click();
+      await expect(byId(page, "sample-item-hono")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "サンプルのメニューの項目",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "サンプルのメニューの項目",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "ファイルのタブ",
+        "エディタ",
+        "下のタブ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "terminal-text",
+    markdown: CODE,
+    context: { hasTouch: true, isMobile: true },
+    open: async (page, viewport) => {
+      // constraint: /code/ は COOP で閲覧コンテキストが切り替わり、触る端末の模擬が外れて補助のキーの行が出ないことがある。出るまで開き直す
+      await expect(async () => {
+        await page.goto("/code/");
+        await waitReady(page);
+        if (viewport === "mobile") {
+          await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
+        }
+        await expect(byId(page, "terminal-key-select")).toBeVisible({ timeout: 8_000 });
+      }).toPass({ timeout: 90_000 });
+      await byId(page, "terminal-key-select").click();
+      await expect(byId(page, "terminal-text")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+        "文字の面",
+        "「端末に戻る」ボタン",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+        "ターミナルの切り替え",
+        "ログ",
+        "文字の面",
+        "「端末に戻る」ボタン",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "reload-notice",
+    markdown: CODE,
+    open: async (page) => {
+      // constraint: iOS の WebKit を名乗り、前のページが閉じずに終わった印を置いてから開く。画面は UA と vendor と sessionStorage の印で読み込み直しを見分ける
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "vendor", { get: () => "Apple Computer, Inc." });
+        Object.defineProperty(navigator, "userAgent", {
+          get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
+        });
+        sessionStorage.setItem("fukuemon-playground:running:node:default", "1");
+      });
+      await page.goto("/code/");
+      await expect(byId(page, "reload-notice")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "読み込み直しの知らせ",
+        "URL の入力欄",
+        "起動の進み",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ステータスバー",
+      ],
+      mobile: [
+        "プロジェクトの名前",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "読み込み直しの知らせ",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "project-not-found",
+    markdown: CODE,
+    open: async (page) => {
+      await page.goto("/code/?sample=missing");
+      await expect(byId(page, "not-found")).toBeVisible();
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "プロジェクトが見つからないことの文",
+        "「プレイグラウンドの一覧へ」リンク",
+      ],
+      mobile: [
+        "ページ見出し",
+        "プロジェクトが見つからないことの文",
+        "「プレイグラウンドの一覧へ」リンク",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code-reset-dialog",
+    stateId: "confirming",
+    markdown: dialogMarkdown("reset"),
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      await openResetDialog(page, viewport);
+    },
+  },
+  {
+    screenId: "playground-code-reset-dialog",
+    stateId: "resetting",
+    markdown: dialogMarkdown("reset"),
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      await openResetDialog(page, viewport);
+      await holdSaving(page);
+      await byId(page, "reset-dialog-submit").click();
+      await expect(byId(page, "reset-dialog-cancel")).toBeDisabled();
+    },
+  },
+  {
+    screenId: "playground-code-sample-switch-dialog",
+    stateId: "confirming",
+    markdown: dialogMarkdown("sample-switch"),
+    open: async (page) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      await holdSaving(page);
+      await editFile(page);
+      await openSampleSwitchDialog(page);
+    },
+  },
+  {
+    screenId: "playground-code-sample-switch-dialog",
+    stateId: "switching",
+    markdown: dialogMarkdown("sample-switch"),
+    open: async (page) => {
+      // constraint: 読み込みを止めた遷移は、Playwright が完了を待ち続けて以降の操作を止める。離れる確認を出し、閉じて、切り替え中の表示を残す
+      await page.addInitScript(() => {
+        window.addEventListener("beforeunload", (event) => event.preventDefault());
+      });
+      page.on("dialog", (dialog) => void dialog.dismiss());
+      await page.goto("/code/");
+      await waitReady(page);
+      await holdSaving(page);
+      await editFile(page);
+      await openSampleSwitchDialog(page);
+      await byId(page, "sample-switch-dialog-submit").click();
+      await expect(byId(page, "sample-switch-dialog-cancel")).toBeDisabled();
+    },
+  },
+  {
+    screenId: "playground-code-file-move-dialog",
+    stateId: "selecting",
+    markdown: dialogMarkdown("file-move"),
+    // constraint: 狭い配置では、移すダイアログがファイルの一覧のドロワーの上に開き、見えているダイアログが 2 つになる。撮影のヘルパーは範囲を決められず止まる
+    viewports: ["desktop"],
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      await openMoveDialog(page, viewport, "index.js");
+    },
+    present: {
+      desktop: [
+        "ダイアログ本体",
+        "ダイアログ見出し",
+        "移す先のディレクトリ一覧",
+        "「やめる」ボタン",
+        "「移動する」ボタン",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code-file-move-dialog",
+    stateId: "error",
+    markdown: dialogMarkdown("file-move"),
+    viewports: ["desktop"],
+    open: async (page, viewport, context) => {
+      await serveProject(context, "node-server", moveConflictProject());
+      await page.goto("/code/?runtimes=node&project=article-elements/node-server");
+      await expect(byId(page, "booting")).toBeHidden();
+      await openMoveDialog(page, viewport, "a.js");
+      await byId(page, "file-move-dialog").getByRole("treeitem", { name: "lib" }).click();
+      await byId(page, "file-move-dialog-submit").click();
+      await expect(byId(page, "file-move-dialog").getByRole("alert")).toBeVisible();
+    },
+  },
+];
+
+test.beforeEach(() => test.slow());
+
+for (const target of TARGETS) {
+  for (const viewport of VIEWPORTS.filter((v) => target.viewports?.includes(v.name) ?? true)) {
+    test(`${target.screenId} の ${target.stateId}（${viewport.name}）`, async ({ browser }) => {
+      const context = await browser.newContext({
+        viewport: { width: viewport.width, height: viewport.height },
+        colorScheme: "light",
+        ...target.context,
+      });
+      const page = await context.newPage();
+      try {
+        const frame = await target.open(page, viewport.name, context);
+        const origin = new URL(page.url()).origin;
+        // constraint: 実行環境の iframe は別 origin で、起動の途中に作り直される。触らず、この origin の画面だけを整える
+        for (const frame of page.frames().filter((f) => f.url().startsWith(origin))) {
+          await frame.evaluate(async () => {
+            await document.fonts.ready;
+            // constraint: 開くときのフェードを終えた形で撮る。止まらない動き（読み込みの表示、カーソルの点滅）は触らない
+            for (const animation of document.getAnimations()) {
+              if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
+            }
+          });
+        }
+        const scope = frame
+          ? {
+              setViewportSize: (size: { width: number; height: number }) =>
+                page.setViewportSize(size),
+              screenshot: (options: { path: string; fullPage: boolean }) =>
+                page.screenshot(options),
+              locator: (selector: string) => frame.locator(selector),
+              getByRole: frame.getByRole.bind(frame),
+              getByLabel: frame.getByLabel.bind(frame),
+              getByPlaceholder: frame.getByPlaceholder.bind(frame),
+              getByText: frame.getByText.bind(frame),
+            }
+          : page;
+        await captureScreenSnapshot(scope, {
+          screenId: target.screenId,
+          stateId: target.stateId,
+          viewport,
+          snapshotsDir: SNAPSHOTS_DIR,
+          markdownPath: `${ROOT}${target.markdown}`,
+          absent: absentOf(target, viewport.name),
+        });
+      } finally {
+        // constraint: 止めたままの通信が残ると、コンテキストを閉じる呼び出しが終わらない
+        await context.unrouteAll({ behavior: "ignoreErrors" });
+        await context.close();
+      }
+    });
+  }
+}

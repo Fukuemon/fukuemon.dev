@@ -14,13 +14,23 @@ export type DialogProps = {
   footer?: ReactNode;
   /** `<dialog>` に付ける `data-testid`。 */
   testId?: string;
+  /** 題の見出しと、本文の領域に付ける `data-testid`。 */
+  partTestIds?: { title?: string; body?: string };
 };
 
 /**
  * モーダルのダイアログ。`<dialog>` の `showModal` で開き、外を操作できなくする。
  * 閉じると、ブラウザが開く前にフォーカスのあった要素へフォーカスを戻す。
  */
-export function Dialog({ isOpen, onClose, title, children, footer, testId }: DialogProps) {
+export function Dialog({
+  isOpen,
+  onClose,
+  title,
+  children,
+  footer,
+  testId,
+  partTestIds,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -59,7 +69,7 @@ export function Dialog({ isOpen, onClose, title, children, footer, testId }: Dia
       <span aria-hidden="true" className={styles.stroke} />
       <div className={styles.content}>
         <div className={styles.header}>
-          <h2 className={styles.title} id={titleId}>
+          <h2 className={styles.title} data-testid={partTestIds?.title} id={titleId}>
             {title}
           </h2>
           <button
@@ -74,7 +84,9 @@ export function Dialog({ isOpen, onClose, title, children, footer, testId }: Dia
             </svg>
           </button>
         </div>
-        <div className={styles.body}>{children}</div>
+        <div className={styles.body} data-testid={partTestIds?.body}>
+          {children}
+        </div>
         {footer !== undefined && <div className={styles.footer}>{footer}</div>}
       </div>
     </dialog>

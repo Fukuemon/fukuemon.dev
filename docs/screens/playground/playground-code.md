@@ -43,39 +43,93 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 === "起動中"
 
-    未撮影
+    === "desktop"
+
+        ![起動中（desktop）](../_snapshots/playground-code/booting.desktop.png)
+
+    === "mobile"
+
+        ![起動中（mobile）](../_snapshots/playground-code/booting.mobile.png)
 
 === "実行待ち"
 
-    未撮影
+    === "desktop"
+
+        ![実行待ち（desktop）](../_snapshots/playground-code/waiting-run.desktop.png)
+
+    === "mobile"
+
+        ![実行待ち（mobile）](../_snapshots/playground-code/waiting-run.mobile.png)
 
 === "使える"
 
-    未撮影
+    === "desktop"
+
+        ![使える（desktop）](../_snapshots/playground-code/ready.desktop.png)
+
+    === "mobile"
+
+        ![使える（mobile）](../_snapshots/playground-code/ready.mobile.png)
 
 === "npm install の失敗"
 
-    未撮影
+    === "desktop"
+
+        ![npm install の失敗（desktop）](../_snapshots/playground-code/install-failed.desktop.png)
+
+    === "mobile"
+
+        ![npm install の失敗（mobile）](../_snapshots/playground-code/install-failed.mobile.png)
 
 === "起動不可"
 
-    未撮影
+    === "desktop"
+
+        ![起動不可（desktop）](../_snapshots/playground-code/boot-failed.desktop.png)
+
+    === "mobile"
+
+        ![起動不可（mobile）](../_snapshots/playground-code/boot-failed.mobile.png)
 
 === "コンソール"
 
-    未撮影
+    === "desktop"
+
+        ![コンソール（desktop）](../_snapshots/playground-code/console.desktop.png)
+
+    === "mobile"
+
+        ![コンソール（mobile）](../_snapshots/playground-code/console.mobile.png)
 
 === "ネットワーク"
 
-    未撮影
+    === "desktop"
+
+        ![ネットワーク（desktop）](../_snapshots/playground-code/network.desktop.png)
+
+    === "mobile"
+
+        ![ネットワーク（mobile）](../_snapshots/playground-code/network.mobile.png)
 
 === "SQL"
 
-    未撮影
+    === "desktop"
+
+        ![SQL（desktop）](../_snapshots/playground-code/sql.desktop.png)
+
+    === "mobile"
+
+        ![SQL（mobile）](../_snapshots/playground-code/sql.mobile.png)
 
 === "ER 図"
 
-    未撮影
+    === "desktop"
+
+        ![ER 図（desktop）](../_snapshots/playground-code/er.desktop.png)
+
+    === "mobile"
+
+        ![ER 図（mobile）](../_snapshots/playground-code/er.mobile.png)
 
 === "ターミナル"
 
@@ -87,35 +141,83 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 === "SQL だけ"
 
-    未撮影
+    === "desktop"
+
+        ![SQL だけ（desktop）](../_snapshots/playground-code/sql-only.desktop.png)
+
+    === "mobile"
+
+        ![SQL だけ（mobile）](../_snapshots/playground-code/sql-only.mobile.png)
 
 === "SQL だけの ER 図"
 
-    未撮影
+    === "desktop"
+
+        ![SQL だけの ER 図（desktop）](../_snapshots/playground-code/sql-only-er.desktop.png)
+
+    === "mobile"
+
+        ![SQL だけの ER 図（mobile）](../_snapshots/playground-code/sql-only-er.mobile.png)
 
 === "埋め込み"
 
-    未撮影
+    === "desktop"
+
+        ![埋め込み（desktop）](../_snapshots/playground-code/embedded.desktop.png)
+
+    === "mobile"
+
+        ![埋め込み（mobile）](../_snapshots/playground-code/embedded.mobile.png)
 
 === "保存の状態のヘルプ"
 
-    未撮影
+    === "desktop"
+
+        ![保存の状態のヘルプ（desktop）](../_snapshots/playground-code/save-help.desktop.png)
+
+    === "mobile"
+
+        ![保存の状態のヘルプ（mobile）](../_snapshots/playground-code/save-help.mobile.png)
 
 === "サンプルのメニュー"
 
-    未撮影
+    === "desktop"
+
+        ![サンプルのメニュー（desktop）](../_snapshots/playground-code/sample-menu.desktop.png)
+
+    === "mobile"
+
+        ![サンプルのメニュー（mobile）](../_snapshots/playground-code/sample-menu.mobile.png)
 
 === "文字の面"
 
-    未撮影
+    === "desktop"
+
+        ![文字の面（desktop）](../_snapshots/playground-code/terminal-text.desktop.png)
+
+    === "mobile"
+
+        ![文字の面（mobile）](../_snapshots/playground-code/terminal-text.mobile.png)
 
 === "読み込み直しの知らせ"
 
-    未撮影
+    === "desktop"
+
+        ![読み込み直しの知らせ（desktop）](../_snapshots/playground-code/reload-notice.desktop.png)
+
+    === "mobile"
+
+        ![読み込み直しの知らせ（mobile）](../_snapshots/playground-code/reload-notice.mobile.png)
 
 === "プロジェクトが見つからない"
 
-    未撮影
+    === "desktop"
+
+        ![プロジェクトが見つからない（desktop）](../_snapshots/playground-code/project-not-found.desktop.png)
+
+    === "mobile"
+
+        ![プロジェクトが見つからない（mobile）](../_snapshots/playground-code/project-not-found.mobile.png)
 
 <!-- screens:snapshots:end -->
 
@@ -143,7 +245,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 | 構成要素                               | 種別 | 要素 ID（data-testid）                 |
 | -------------------------------------- | ---- | -------------------------------------- |
-| ページ見出し                           | 表示 |                                        |
+| ページ見出し                           | 表示 | `playground-code-heading`              |
 | ツールバー                             | 表示 | `playground-code-toolbar`              |
 | 「プレイグラウンド」リンク             | 操作 | `playground-code-header-list`          |
 | プロジェクトの名前                     | 操作 | `playground-code-sample-menu`          |
@@ -1388,3 +1490,4 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 - 旧仕様書から引き継いだコード側未実装の先行仕様として、状態 `shell` と `go-build-error` を含めている（判断者: オーナー、期限目安: `#350`・`#351`）。
 - コード側未実装の先行仕様として、Go の `playground-code-build-error` を含めている（判断者: オーナー、期限目安: `#350`）。DB リセットの `playground-code-db-reset` も未実装である（判断者: オーナー、期限目安: `#395`）。
 - シェル関連の `playground-code-shell-description` と `playground-code-disk-clear` も未実装である（判断者: オーナー、期限目安: `#351`）。`playground-code-shell` も同じく未実装である（判断者: オーナー、期限目安: `#351`）。
+- 状態 `shell` と `go-build-error` は、対応する画面が無いので撮影していない。

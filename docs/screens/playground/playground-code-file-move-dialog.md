@@ -25,7 +25,13 @@ viewports: [desktop, mobile]
 
 === "選択中"
 
-    未撮影
+    === "desktop"
+
+        ![選択中（desktop）](../_snapshots/playground-code-file-move-dialog/selecting.desktop.png)
+
+    === "mobile"
+
+        未撮影
 
 === "移動中"
 
@@ -33,7 +39,13 @@ viewports: [desktop, mobile]
 
 === "移す先の誤り"
 
-    未撮影
+    === "desktop"
+
+        ![移す先の誤り（desktop）](../_snapshots/playground-code-file-move-dialog/error.desktop.png)
+
+    === "mobile"
+
+        未撮影
 
 <!-- screens:snapshots:end -->
 
@@ -44,9 +56,9 @@ viewports: [desktop, mobile]
 | 構成要素                 | 種別 | 要素 ID（data-testid）                    |
 | ------------------------ | ---- | ----------------------------------------- |
 | ダイアログ本体           | 表示 | `playground-code-file-move-dialog`        |
-| ダイアログ見出し         | 表示 |                                           |
-| 移す先のディレクトリ一覧 | 入力 |                                           |
-| 移す先の誤りの文         | 表示 |                                           |
+| ダイアログ見出し         | 表示 | `playground-code-file-move-dialog-title`  |
+| 移す先のディレクトリ一覧 | 入力 | `playground-code-file-move-dialog-tree`   |
+| 移す先の誤りの文         | 表示 | `playground-code-file-move-dialog-error`  |
 | 「やめる」ボタン         | 操作 | `playground-code-file-move-dialog-cancel` |
 | 「移動する」ボタン       | 操作 | `playground-code-file-move-dialog-submit` |
 
@@ -147,3 +159,8 @@ viewports: [desktop, mobile]
   - ダイアログを閉じる
 - 移動が断られたとき、ダイアログを開いたまま移す先の誤りの状態を表示する。
   - 状態 `error` を表示する
+
+## 未確認事項
+
+- 状態 `moving` は撮影していない。
+- mobile は、移すダイアログがファイルの一覧のドロワーの上に開き、見えているダイアログが 2 つになるので、撮影していない。
