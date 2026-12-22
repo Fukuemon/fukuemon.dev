@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashedUrl, subsetFonts } from "./subset-fonts";
+import { buildDoneArgs } from "../lib/build-done.logic";
 import { present } from "../lib/present.logic";
 
 const subsetFont = vi.hoisted(() =>
@@ -74,7 +75,7 @@ describe("ビルド後の作り直し", () => {
     await writeFile(join(dir, "_astro/b.AAAAAAAA.woff2"), "b");
     if (extraFile !== "") await writeFile(join(dir, "_astro", extraFile), "x");
     const hook = present(subsetFonts(FAMILY, options).hooks["astro:build:done"]);
-    await hook({ dir: pathToFileURL(`${dir}/`), logger: { info: vi.fn(), warn } } as never);
+    await hook(buildDoneArgs(pathToFileURL(`${dir}/`), { warn }));
   }
 
   const texts = () => subsetFont.mock.calls.map(([, text]) => text);
