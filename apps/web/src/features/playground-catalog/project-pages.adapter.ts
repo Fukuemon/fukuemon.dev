@@ -2,7 +2,12 @@ import { type PlaygroundProject, isEmbedName } from "@fukuemon/playground-projec
 import { listEmbedNames } from "./embeds.logic";
 import { projectDir, readProject } from "./project.adapter";
 
-type EmbeddingArticle = { id: string; filePath?: string; contentId: string; body?: string };
+type EmbeddingArticle = {
+  id: string;
+  filePath?: string | undefined;
+  contentId: string;
+  body?: string | undefined;
+};
 
 type Embedding = { articleId: string; contentId: string; name: string; dir: string };
 

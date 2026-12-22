@@ -17,12 +17,15 @@ const TOOL_NAME: Record<PlaygroundTool, string> = {
 };
 
 /** rehypePlayground が書いた、コードの実行環境を埋め込む要素か */
-export const isCodeEmbed = (el: Element) => el.properties.dataPlaygroundEmbed !== undefined;
+export const isCodeEmbed = (el: Element) => el.properties["dataPlaygroundEmbed"] !== undefined;
 
 /** COEP: require-corp の記事で、CORP を返さない別の origin から読むと止められる要素 */
 const SUBRESOURCE_TAGS = new Set(["img", "iframe", "video", "audio", "source", "embed", "object"]);
 
-type FileLike = { path?: string; data: { astro?: { frontmatter?: Record<string, unknown> } } };
+type FileLike = {
+  path?: string | undefined;
+  data: { astro?: { frontmatter?: Record<string, unknown> } };
+};
 
 type Options = {
   origin?: string;
@@ -64,7 +67,7 @@ function resolveEmbed(
   read: (dir: string) => PlaygroundProject,
 ): Embed {
   if (file.path === undefined) throw new Error("記事のパスが分からない");
-  const contentId = file.data.astro?.frontmatter?.contentId;
+  const contentId = file.data.astro?.frontmatter?.["contentId"];
   if (typeof contentId !== "string") throw new Error(`${file.path}: contentId が無い`);
   if (!isEmbedName(name)) throw new Error(`${file.path}: 埋め込みの名前の形が違う: ${name}`);
   if (embeds.some((e) => e.name === name)) {

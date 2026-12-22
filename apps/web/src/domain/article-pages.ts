@@ -13,8 +13,8 @@ export type ArticleSeries = {
   title: string;
   position: number;
   total: number;
-  prev?: SeriesPagerLink;
-  next?: SeriesPagerLink;
+  prev?: SeriesPagerLink | undefined;
+  next?: SeriesPagerLink | undefined;
 };
 
 /** dev server は下書きと終了した記事も書き出し、build は `published` の記事だけを書き出す */
@@ -55,7 +55,7 @@ export function planArticlePages<T extends ArticleSource>(
   articles: readonly T[],
   seriesTitles: ReadonlyMap<string, string>,
   dev: boolean,
-): { article: T; series?: ArticleSeries }[] {
+): { article: T; series?: ArticleSeries | undefined }[] {
   const shown = articles.filter((a) => isPublic(a.data, dev));
   const seriesOf = new Map<T, ArticleSeries>();
   for (const [dir, list] of Map.groupBy(shown, (a) => seriesDir(a.id))) {

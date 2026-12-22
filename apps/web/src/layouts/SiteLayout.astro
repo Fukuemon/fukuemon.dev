@@ -50,7 +50,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <script is:inline set:html={settingsScript()} />
     <slot name="head" />
   </head>
-  <body class={styles.body}>
+  <body class={styles["body"]}>
     {inkBackground && <InkBackground />}
     <SiteHeader />
     <main id="main"><slot /></main>

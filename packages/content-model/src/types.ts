@@ -5,7 +5,7 @@ export type ContentRef = {
   contentId: string;
   format: ArticleFormat;
   /** シリーズに入る記事のみ。`articles/` の直下のディレクトリ名 */
-  series?: string;
+  series?: string | undefined;
   title: string;
   description: string;
   href: string;

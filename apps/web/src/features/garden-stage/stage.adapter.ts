@@ -53,20 +53,22 @@ interface StageFns {
  */
 export function applyStage(env: StageEnv, fns: StageFns): void {
   const root = env.root;
-  const pickedSeason = root.dataset.seasonSetting;
-  const pickedTime = root.dataset.timeSetting;
-  root.dataset.season =
+  const pickedSeason = root.dataset["seasonSetting"];
+  const pickedTime = root.dataset["timeSetting"];
+  root.dataset["season"] =
     env.override.season ??
     (pickedSeason && pickedSeason !== "auto" ? pickedSeason : fns.seasonOf(env.now));
-  root.dataset.time =
+  root.dataset["time"] =
     env.override.time ??
     (pickedTime && pickedTime !== "auto" ? pickedTime : fns.timeOfDayOf(env.now));
   const first = fns.takeFirstVisit(env.storage);
-  if (root.dataset.garden === "off" || !env.load) return;
+  if (root.dataset["garden"] === "off" || !env.load) return;
   root.classList.add("stage-on");
   // 墨の絵と署名のファイルが無いときは、イントロを出さず、庭だけを出す
   const ink =
-    (first || env.introAgain) && root.dataset.motion !== "off" && env.loadInk ? env.loadInk : null;
+    (first || env.introAgain) && root.dataset["motion"] !== "off" && env.loadInk
+      ? env.loadInk
+      : null;
   if (ink) root.classList.add("intro");
   const plain = () => root.classList.remove("stage-on", "intro");
   env.load(plain);

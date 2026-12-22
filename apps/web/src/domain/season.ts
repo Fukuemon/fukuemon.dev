@@ -16,7 +16,7 @@ export interface SeasonTime {
 /** 端末の日付の月で季節を返す。3〜5 月が春、6〜8 月が夏、9〜11 月が秋、12〜2 月が冬である。 */
 export function seasonOf(date: Date): Season {
   const seasons: readonly Season[] = ["winter", "spring", "summer", "autumn"];
-  return seasons[Math.floor(((date.getMonth() + 1) % 12) / 3)];
+  return seasons[Math.floor(((date.getMonth() + 1) % 12) / 3)] ?? "winter";
 }
 
 /** 端末の時刻で時間帯を返す。境目の時刻は、後ろの時間帯に入る。 */

@@ -28,7 +28,7 @@ function reveal(garden: Garden, cards: readonly HTMLElement[]): void {
  * 季節と時間帯の変更は受けない。head の inline script がページを読み込み直して当てる。
  */
 function follow(garden: Garden, cards: readonly HTMLElement[]): void {
-  garden.pause(root.dataset.motion === "off");
+  garden.pause(root.dataset["motion"] === "off");
   root.addEventListener(
     SETTINGS_CHANGE,
     (e) => {
@@ -67,7 +67,7 @@ function cardsInStationOrder(): HTMLElement[] {
  */
 function boot(): void {
   if (!root.classList.contains("stage-on")) return;
-  if (root.dataset.garden === "off") {
+  if (root.dataset["garden"] === "off") {
     leave([]);
     return;
   }
@@ -79,8 +79,8 @@ function boot(): void {
     return;
   }
   const opts = {
-    season: root.dataset.season as Season,
-    time: root.dataset.time as TimeOfDay,
+    season: root.dataset["season"] as Season,
+    time: root.dataset["time"] as TimeOfDay,
     intro,
   };
   let garden: Garden | null = null;
