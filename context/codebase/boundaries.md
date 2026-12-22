@@ -55,7 +55,7 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - `apps/docs-site` は workspace の他 package に依存しない。ビルドは `docs/` と、`docs/design/`・`docs/adr/` のシンボリックリンクが指す文書だけを読む。
 - `@fukuemon/content-model` は `zod` だけに依存する。
 - `apps/web` は `@fukuemon/ui`、`@fukuemon/content-model`、`@fukuemon/playground-project` に依存し、開発依存で `@fukuemon/e2e` を持つ。
-  - tsconfig は `astro/tsconfigs/strict` を `extends` し、`e2e/` は外して `e2e/tsconfig.json` で検査する。
+  - tsconfig は `@fukuemon/config` の `base.json` と `astro/tsconfigs/strict` を `extends` し、`e2e/` は外して `e2e/tsconfig.json` で検査する。
 - `apps/web/e2e/` は `apps/web` のコードを import せず、ビルド済みの `apps/web/dist/` を配信して開く（Oxlint で禁止）。実行方法は [E2E のテスト](../testing/e2e.md#running-tests) にある。
 - `apps/playground` は `@fukuemon/ui`、`@fukuemon/playground-project`、実行環境 3 package、`@fukuemon/runtime-bridge` に依存する。`apps/web`、`@fukuemon/content-model`、`@webcontainer/api` には直接依存しない。
   - `apps/playground/src/` 内の import の向きは [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#ディレクトリ) にある。

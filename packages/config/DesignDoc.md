@@ -31,7 +31,7 @@ verified_commit: unverified
 
 ## Structure and Flow
 
-次の図は、tsconfig を `extends` する側と、しない側を示す。
+次の図は、tsconfig の `extends` の関係を示す。
 
 ```mermaid
 flowchart LR
