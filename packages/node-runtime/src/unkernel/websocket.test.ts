@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { bytes } from "../test/fake-vm";
-import { encodeFrame, openWebSocket, readFrame } from "./websocket";
+import { acceptKey, encodeFrame, openWebSocket, readFrame } from "./websocket";
 
 /** サーバーの側を、テストが操作する TCP の接続。 */
 function createSocket() {
@@ -46,7 +46,15 @@ const frame = (first: number, payload: Uint8Array | string) => {
   return Uint8Array.of(first, body.length, ...body);
 };
 
-const accept = "HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Protocol: vite-hmr\r\n\r\n";
+const response = (accept: string) =>
+  `HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Protocol: vite-hmr\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`;
+
+/** 送られた要求の鍵に合う、101 の応答。 */
+async function handshake({ sent }: { sent: Uint8Array[] }) {
+  await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0));
+  const key = /Sec-WebSocket-Key: (\S+)/.exec(new TextDecoder().decode(sent[0]))?.[1] ?? "";
+  return response(await acceptKey(key));
+}
 
 /** クライアントのフレームの、マスクを外した中身。 */
 const unmask = (sent: Uint8Array) => {
@@ -63,6 +71,7 @@ describe("ハンドシェイク", () => {
     expect(request).toContain("Sec-WebSocket-Version: 13\r\n");
     expect(request).toMatch(/Sec-WebSocket-Key: [A-Za-z0-9+/]{22}==\r\n/);
     expect(request).toContain("Sec-WebSocket-Protocol: vite-hmr, vite-ping\r\n");
+    const accept = await handshake(context);
     context.receive(accept.slice(0, 20));
     context.receive(accept.slice(20));
     await vi.waitFor(() => expect(context.events.onOpen).toHaveBeenCalledWith("vite-hmr"));
@@ -76,6 +85,31 @@ describe("ハンドシェイク", () => {
     expect(context.close).toHaveBeenCalled();
   });
 
+  it("RFC 6455 の例の鍵から、例の値を作る", async () => {
+    expect(await acceptKey("dGhlIHNhbXBsZSBub25jZQ==")).toBe("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
+  });
+
+  it.each([response("wrong"), "HTTP/1.1 101 Switching Protocols\r\n\r\n"])(
+    "Sec-WebSocket-Accept が合わない応答は、1006 で閉じる: %j",
+    async (head) => {
+      const context = open();
+      context.receive(head);
+      await vi.waitFor(() => expect(context.events.onClose).toHaveBeenCalledWith(1006, ""));
+      expect(context.events.onOpen).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { path: "/a HTTP/1.1\r\nX-Injected: 1", protocols: [] },
+    { path: "/", protocols: ["a\nX-Injected: 1"] },
+  ])("改行のある値は、何も送らずに接続を閉じて拒否する: %o", ({ path, protocols }) => {
+    const { socket, sent, close } = createSocket();
+    const events = { onOpen: vi.fn(), onMessage: vi.fn(), onClose: vi.fn() };
+    expect(() => openWebSocket(socket, { host: "h", path, protocols }, events)).toThrow("改行");
+    expect(close).toHaveBeenCalled();
+    expect(sent).toStrictEqual([]);
+  });
+
   it("接続が切れたときは、1006 で閉じる", async () => {
     const context = open();
     context.end();
@@ -86,7 +120,7 @@ describe("ハンドシェイク", () => {
 describe("フレーム", () => {
   it("分割した text と、binary を組み立てて渡し、ping に pong を返す", async () => {
     const context = open();
-    context.receive(accept);
+    context.receive(await handshake(context));
     const text = bytes("あい");
     context.receive(frame(0x01, text.slice(0, 2)));
     context.receive(frame(0x80, text.slice(2)));
@@ -108,9 +142,17 @@ describe("フレーム", () => {
     [new Uint8Array(), 1005, ""],
   ])("サーバーの close は、コードと理由を渡す", async (payload, code, reason) => {
     const context = open();
-    context.receive(accept);
+    context.receive(await handshake(context));
     context.receive(frame(0x88, payload));
     await vi.waitFor(() => expect(context.events.onClose).toHaveBeenCalledWith(code, reason));
+  });
+
+  it("close の後のフレームは、渡さない", async () => {
+    const context = open();
+    context.receive(await handshake(context));
+    context.receive(Uint8Array.of(...frame(0x88, ""), ...frame(0x81, "a")));
+    await vi.waitFor(() => expect(context.events.onClose).toHaveBeenCalledWith(1005, ""));
+    expect(context.events.onMessage).not.toHaveBeenCalled();
   });
 
   it("send と close を、マスクしたフレームで送り、close は 1 回だけ知らせる", async () => {

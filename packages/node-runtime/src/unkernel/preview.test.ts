@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { bytes, createFakeVm } from "../test/fake-vm";
 import { createPreviewRelay } from "./preview";
 import type { Vm } from "./vm";
+import { acceptKey } from "./websocket";
 
 const origin = "https://preview.example";
 
@@ -138,7 +139,10 @@ describe("preview:ws-open", () => {
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     expect(connect).toHaveBeenCalledWith(5173);
     expect(decode(sent[0]?.buffer)).toContain("Sec-WebSocket-Protocol: vite-hmr\r\n");
-    server.enqueue(bytes("HTTP/1.1 101 OK\r\n\r\n"));
+    const key = /Sec-WebSocket-Key: (\S+)/.exec(decode(sent[0]?.buffer))?.[1] ?? "";
+    server.enqueue(
+      bytes(`HTTP/1.1 101 OK\r\nSec-WebSocket-Accept: ${await acceptKey(key)}\r\n\r\n`),
+    );
     server.enqueue(Uint8Array.of(0x81, 1, 0x61));
     await vi.waitFor(() => expect(messages).toHaveLength(2));
     port1.postMessage({ type: "send", data: "x" });

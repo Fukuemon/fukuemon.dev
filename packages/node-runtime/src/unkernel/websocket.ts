@@ -63,11 +63,25 @@ const headerEnd = (buffer: Uint8Array) =>
       byte === 13 && buffer[i + 1] === 10 && buffer[i + 2] === 13 && buffer[i + 3] === 10,
   );
 
+// constraint: ハンドシェイクの応答の確認に使う固定の値(出典: https://www.rfc-editor.org/rfc/rfc6455#section-1.3)
+const ACCEPT_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+
+/** Sec-WebSocket-Key に対して、サーバーが Sec-WebSocket-Accept に返す値。 */
+export async function acceptKey(key: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(key + ACCEPT_GUID));
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+
+/** path と protocols に改行があるときは、接続を閉じて例外を投げる。ヘッダを足されないためである。 */
 export function openWebSocket(
   socket: VmSocket,
   target: { host: string; path: string; protocols: readonly string[] },
   events: WebSocketEvents,
 ) {
+  if ([target.path, ...target.protocols].some((value) => /[\r\n]/.test(value))) {
+    void socket.close().catch(() => undefined);
+    throw new Error("path か protocols に改行がある");
+  }
   const writer = socket.writable.getWriter();
   const encoder = new TextEncoder();
   const write = (bytes: Uint8Array) => void writer.write(bytes).catch(() => undefined);
@@ -94,6 +108,7 @@ export function openWebSocket(
   let open = false;
   let message: { opcode: number; data: Uint8Array } = { opcode: 0, data: new Uint8Array(0) };
   const handle = ({ fin, opcode, payload }: Frame) => {
+    if (closed) return undefined;
     if (opcode === OPCODE.ping) return write(encodeFrame(OPCODE.pong, payload));
     if (opcode === OPCODE.pong) return undefined;
     if (opcode === OPCODE.close) {
@@ -124,7 +139,11 @@ export function openWebSocket(
         if (end === -1) continue;
         const head = new TextDecoder().decode(buffer.slice(0, end));
         buffer = buffer.slice(end + 4);
-        if (!head.startsWith("HTTP/1.1 101")) return finish(ABNORMAL, "");
+        const accepted = /^sec-websocket-accept:\s*(.+)$/im.exec(head)?.[1]?.trim();
+        if (!head.startsWith("HTTP/1.1 101") || accepted !== (await acceptKey(key))) {
+          return finish(ABNORMAL, "");
+        }
+        if (closed) return undefined;
         open = true;
         events.onOpen(/^sec-websocket-protocol:\s*(.+)$/im.exec(head)?.[1]?.trim() ?? "");
       }
