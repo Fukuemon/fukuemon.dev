@@ -52,6 +52,8 @@ export const MAX_ROWS = 100_000;
  * 失敗したときは ROLLBACK を流す。SQL の中の BEGIN で始めたトランザクションが失敗したまま残ると、次の SQL が全て失敗するためである。
  * json と jsonb のセルを桁を落とさず文字列で受けるには、`withLosslessJson` を通した PGlite を渡す。
  */
+const isArrayRow = (row: unknown): row is unknown[] => Array.isArray(row);
+
 export async function runSql(
   pg: Pick<PGliteInterface, "exec">,
   sql: string,
@@ -62,7 +64,9 @@ export async function runSql(
     const results = await pg.exec(sql, { rowMode: "array" });
     return {
       results: results.map((result) => {
-        const rows = result.rows as unknown as unknown[][];
+        const all: unknown[] = result.rows;
+        // rowMode が array のとき、行は配列である
+        const rows = all.filter(isArrayRow);
         return {
           fields: result.fields.map((field) => field.name),
           fieldTypes: result.fields.map((field) => field.dataTypeID),
@@ -96,7 +100,8 @@ export function keepLastRows(response: SqlResponse): SqlResponse {
 
 export function toSqlError(error: unknown): SqlError {
   if (!(error instanceof Error)) return { message: String(error) };
-  const { code, position } = error as Error & { code?: unknown; position?: unknown };
+  const code = "code" in error ? error.code : undefined;
+  const position = "position" in error ? error.position : undefined;
   const at = typeof position === "string" ? Number.parseInt(position, 10) : Number.NaN;
   return {
     message: error.message,

@@ -19,6 +19,10 @@ export type LoadPhase =
   | { kind: "failed"; error: SqlError };
 
 /** createWorkerDatabase が使う Web Worker の操作。テストでは、同じ形の偽物を渡す。 */
+// Web Worker の message のイベントは、handler.ts が post する FromWorker だけを持つ
+const isFromWorker = (event: Event): event is MessageEvent<FromWorker> =>
+  event instanceof MessageEvent;
+
 export type WorkerLike = {
   postMessage: (message: ToWorker) => void;
   terminate: () => void;
@@ -147,11 +151,11 @@ export function createWorkerDatabase({
       // 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない
       const isCurrent = () => worker === created;
       created.addEventListener("message", (event) => {
-        if (isCurrent()) receive((event as MessageEvent<FromWorker>).data, resolve);
+        if (isCurrent() && isFromWorker(event)) receive(event.data, resolve);
       });
       created.addEventListener("error", (event) => {
         if (!isCurrent()) return;
-        const detail = (event as ErrorEvent).message;
+        const detail = "message" in event && typeof event.message === "string" ? event.message : "";
         const reason = detail ? `${STOPPED}: ${detail}` : STOPPED;
         status.set({ kind: "stopped", reason });
         phase.set({ kind: "idle" });

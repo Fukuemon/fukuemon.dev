@@ -3,14 +3,15 @@ import { type PGliteInterface, types } from "@electric-sql/pglite";
 type Database = Pick<PGliteInterface, "exec">;
 
 const text: types.Parser = (value) => value;
-type Elements = (string | null | Elements)[];
 
 // 要素の `"` を `\"` にエスケープして出さないために、配列を 1 つの文字列にする。NULL の要素は null と書く
-const joinElements = (elements: Elements): string =>
-  `[${elements.map((item) => (Array.isArray(item) ? joinElements(item) : (item ?? "null"))).join(", ")}]`;
+const joinElements = (elements: unknown): string =>
+  `[${[elements]
+    .flat(1)
+    .map((item) => (Array.isArray(item) ? joinElements(item) : String(item ?? "null")))
+    .join(", ")}]`;
 
-const arrayAsText: types.Parser = (value) =>
-  joinElements(types.arrayParser(value, text, 0) as Elements);
+const arrayAsText: types.Parser = (value) => joinElements(types.arrayParser(value, text, 0));
 
 const JSON_ARRAY = 199;
 const JSONB_ARRAY = 3807;

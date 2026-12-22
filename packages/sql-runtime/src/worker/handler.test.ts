@@ -145,10 +145,11 @@ describe("createHandler の run", () => {
     await handle({ type: "init" });
     await handle({ type: "run", id: 3, sql: "select 1" });
     await vi.waitFor(() => expect(posted.at(-1)?.type).toBe("response"));
+    const anyMs: unknown = expect.any(Number);
     expect(posted.at(-1)).toStrictEqual({
       type: "response",
       id: 3,
-      response: { error: { message: "could not be cloned" }, ms: expect.any(Number) },
+      response: { error: { message: "could not be cloned" }, ms: anyMs },
     });
   });
 
@@ -181,8 +182,9 @@ describe("createHandler のワイヤプロトコル", () => {
     await handle({ type: "init" });
     expect((await exchanged("1", startup())).types).toMatch(/^R.*Z$/);
     const { types, firstColumns } = await exchanged("1", query("select 41 + 1"));
+    const rowsAndReady: unknown = expect.stringMatching(/^TDC.*Z$/);
     expect({ types, firstColumns }).toMatchObject({
-      types: expect.stringMatching(/^TDC.*Z$/),
+      types: rowsAndReady,
       firstColumns: ["42"],
     });
   });

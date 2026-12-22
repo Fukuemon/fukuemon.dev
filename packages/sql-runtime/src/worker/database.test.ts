@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it, vi } from "vitest";
 
+import type { SqlResponse } from "../index";
 import { type WorkerLike, type WorkerSqlDatabase, createWorkerDatabase } from "./database";
 import { type FromWorker, type ToWorker, createHandler } from "./handler";
 
@@ -31,9 +32,7 @@ class FakeWorker extends EventTarget implements WorkerLike {
   }
 
   crash(message?: string) {
-    const event = new Event("error") as Event & { message?: string | undefined };
-    event.message = message;
-    this.dispatchEvent(event);
+    this.dispatchEvent(Object.assign(new Event("error"), { message }));
   }
 }
 
@@ -59,7 +58,7 @@ const setup = (
   return { database, workers };
 };
 
-const lastRows = async (response: Promise<import("../index").SqlResponse>) => {
+const lastRows = async (response: Promise<SqlResponse>) => {
   const value = await response;
   return "error" in value ? value.error : value.results.at(-1)?.rows;
 };

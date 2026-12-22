@@ -7,15 +7,16 @@ export async function joinParts(
   fetchPart: (url: URL) => Promise<Response> = fetch,
 ): Promise<Response> {
   const responses = await Promise.all(urls.map((url) => fetchPart(url)));
-  for (const [index, response] of responses.entries()) {
+  const bodies = responses.map((response, index) => {
     if (!response.ok || response.body === null) {
       throw new Error(`${urls[index]} を取得できませんでした（${response.status}）`);
     }
-  }
+    return response.body;
+  });
   const joined = new ReadableStream<Uint8Array>({
     async start(controller) {
-      for (const response of responses) {
-        const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+      for (const body of bodies) {
+        const reader = body.getReader();
         for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
           controller.enqueue(chunk.value);
         }

@@ -4,11 +4,11 @@ import { sameOriginFetch } from "./guard";
 import type { FromWorker, ToWorker } from "./runner";
 
 // tsconfig に WebWorker の lib を足すと DOM の lib と衝突するので、使う 2 つだけを型にする
-const scope = globalThis as unknown as {
-  postMessage: (message: FromWorker) => void;
-  addEventListener: (type: "message", listener: (event: MessageEvent<ToWorker>) => void) => void;
+const scope: {
+  postMessage(message: FromWorker): void;
+  addEventListener(type: "message", listener: (event: MessageEvent<ToWorker>) => void): void;
   location: { origin: string };
-};
+} = globalThis;
 
 const post = scope.postMessage.bind(scope);
 globalThis.fetch = sameOriginFetch(globalThis.fetch.bind(globalThis), scope.location.origin);

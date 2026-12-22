@@ -1,4 +1,4 @@
-import type { PGliteInterface } from "@electric-sql/pglite";
+import type { PGlite, PGliteInterface } from "@electric-sql/pglite";
 
 import { type SqlError, type SqlResponse, keepLastRows, runSql, toSqlError } from "../index";
 
@@ -16,7 +16,8 @@ export type FromWorker =
   | { type: "exchanged"; id: number; message: Uint8Array }
   | { type: "exchange-failed"; id: number; error: SqlError };
 
-type Database = Pick<PGliteInterface, "exec" | "execProtocolRaw" | "isInTransaction">;
+// PGliteInterface の型は isInTransaction を持たず、any になる。PGlite の型から取る
+type Database = Pick<PGliteInterface, "exec" | "execProtocolRaw"> & Pick<PGlite, "isInTransaction">;
 
 /** run の要求の接続の ID。ワイヤプロトコルの接続の ID は、ページのつなぎが振るので、この値と重ならない。 */
 const SQL_PANE = "\u0000sql-pane";
@@ -202,7 +203,7 @@ async function isSeeded(pg: Database): Promise<boolean> {
   const [result] = await pg.exec(
     "select shobj_description(oid, 'pg_database') as mark from pg_database where datname = current_database()",
   );
-  const row = result?.rows[0] as { mark?: unknown } | undefined;
+  const row: { mark?: unknown } | undefined = result?.rows[0];
   return row?.mark === SEEDED_MARK;
 }
 

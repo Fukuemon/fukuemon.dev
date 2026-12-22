@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import {
   DanglingRelatedError,
   DuplicateContentIdError,
@@ -45,7 +45,8 @@ describe("buildContentGraph", () => {
       buildContentGraph([input("a"), input("a")]);
       expect.unreachable("失敗するはず");
     } catch (e) {
-      expect((e as DuplicateContentIdError).contentId).toBe("a");
+      assert(e instanceof DuplicateContentIdError);
+      expect(e.contentId).toBe("a");
     }
   });
 
@@ -58,8 +59,9 @@ describe("buildContentGraph", () => {
       buildContentGraph([input("a", ["missing"])]);
       expect.unreachable("失敗するはず");
     } catch (e) {
-      expect((e as DanglingRelatedError).from).toBe("a");
-      expect((e as DanglingRelatedError).to).toBe("missing");
+      assert(e instanceof DanglingRelatedError);
+      expect(e.from).toBe("a");
+      expect(e.to).toBe("missing");
     }
   });
 

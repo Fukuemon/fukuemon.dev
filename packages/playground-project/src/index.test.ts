@@ -37,14 +37,15 @@ describe("playgroundProjectSchema", () => {
   // JSON.parse で作る。オブジェクトのリテラルの __proto__ は、own のキーにならない
   const withFile = (tool: keyof typeof projects, path: string) => {
     const project = projects[tool];
-    return JSON.parse(
+    const parsed: unknown = JSON.parse(
       JSON.stringify({ ...project, files: { ...project.files } }).replace(
         '"files":{',
         `"files":{${JSON.stringify(path)}:"x",`,
       ),
-    ) as unknown;
+    );
+    return parsed;
   };
-  const tools = Object.keys(projects) as (keyof typeof projects)[];
+  const tools = ["node", "sql", "go"] as const;
   const unsafePaths = [
     "",
     "/etc/passwd",
