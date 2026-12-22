@@ -68,7 +68,7 @@ CI は `infra:check` で、fmt の確認、backend なしの init、validate だ
 
 deploy の workflow は、environment の承認を挟まず、変更を止める手段を pull request のレビューと自動のテストに頼る。  
 deploy の workflow は Worker ごとに 1 本、合わせて 5 本あり、手でも起動できる。  
-`develop` の check の成功で `dev` 環境へ、`main` の check の成功で `prod` 環境へ配信する。プレビューの workflow は、手の起動だけで配信する。  
+`develop` の check の成功で `dev` 環境へ、`main` の check の成功で `prod` 環境へ配信する。  
 `dev` と `prod` の custom domain は、同じ state の同じ Terraform で持つ。  
 apply の workflow は、plan と apply を分けて手で起動し、environment の承認を挟む。
 

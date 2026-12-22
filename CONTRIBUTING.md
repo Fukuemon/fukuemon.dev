@@ -101,7 +101,7 @@ GitHub Actions で次の主なワークフローを実行する。
 - `Spec closeout`（`.github/workflows/spec-closeout.yml`）: 閉じた Issue に残った spec を削除する pull request を自動で作成する。
 - `Deploy` 系（`deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml`・`deploy-preview.yml`）: 各アプリを配信する。
   - `develop`（`dev` 環境）か `main`（`prod` 環境）で `Check` が成功したときの `workflow_run` と、手動実行で起動する。
-  - `deploy-preview.yml` は、手動実行だけで起動する。条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
+  - 配信の条件は [デプロイ・apply 条件](context/operations/deploy.md#deployment-conditions) にある。
 - `Terraform Apply`（`.github/workflows/apply.yml`）: `workflow_dispatch` の手動実行だけで起動し、基盤の plan と apply を行う。
 
 ## Branches and Releases

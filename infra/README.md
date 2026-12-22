@@ -104,14 +104,17 @@ zone_name  = "fukuemon.dev"
 
 ## プレビューの Worker を足す
 
-`preview.<zone>` と `dev-preview.<zone>` の custom domain は、2 つの Worker ができた後に作る。
-Worker が無い間は、`infra/cloudflare/` を apply しない。
+`preview.<zone>` と `dev-preview.<zone>` の custom domain は、それぞれの Worker ができた後に作る。
+`prod` の Worker が無い間は、`infra/cloudflare/` を apply しない。
 
-1. `develop` から Actions の **Deploy Preview** を起動し、`dev` の Worker を配信する。
-2. `main` へ昇格した後、`main` から **Deploy Preview** を起動し、`prod` の Worker を配信する。
-3. 下の「CI から apply する」の手順で、plan が配信済みの Worker の custom domain の作成だけであることを確認して apply する。
-4. `https://preview.fukuemon.dev/__relay/5173` と `https://dev-preview.fukuemon.dev/__relay/5173` が 200 を返すことを確認する。
-5. `.github/workflows/deploy-preview.yml` に `workflow_run` のトリガーを足す pull request を作る。
+実際の Cloudflare で、`dev` の Worker の配信と `dev-preview.fukuemon.dev` の作成は確認済みである。
+`https://dev-preview.fukuemon.dev/__relay/5173` は 200 を返す。
+`prod` の Worker の初回の配信、`preview.fukuemon.dev` の作成、`https://preview.fukuemon.dev/__relay/5173` の 200 は未確認である。
+`prod` は次の順で作る。
+
+1. `main` へ昇格する。`main` の Check の成功で、**Deploy Preview** が `prod` の Worker を配信する。
+2. 下の「CI から apply する」の手順で、plan が配信済みの Worker の custom domain の作成だけであることを確認して apply する。
+3. `https://preview.fukuemon.dev/__relay/5173` が 200 を返すことを確認する。
 
 ## CI から apply する
 

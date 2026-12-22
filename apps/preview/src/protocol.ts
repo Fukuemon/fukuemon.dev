@@ -25,6 +25,8 @@ export type PreviewRequest = {
   path: string;
   headers: HeaderList;
   body: ArrayBuffer | null;
+  /** 遷移の要求のときに `true` にする。 */
+  navigate: boolean;
 };
 
 /** ツールのページが MessagePort に返す HTTP の応答。 */
