@@ -61,7 +61,7 @@ type Token = {
   kind: "name" | "punct" | "literal";
   text: string;
   lineBreakBefore: boolean;
-  regexAfter?: boolean;
+  regexAfter?: boolean | undefined;
 };
 
 /** 2 文字以上の記号。長いものから順に照らす */
@@ -436,7 +436,7 @@ type Range = { start: number; end: number };
 const readFunction = (
   tokens: readonly Token[],
   start: number,
-): { name?: string; body?: Range; end: number } => {
+): { name?: string | undefined; body?: Range; end: number } => {
   let index = start + 1;
   if (tokens[index]?.text === "*") index += 1;
   const name = tokens[index]?.kind === "name" ? tokens[index].text : undefined;

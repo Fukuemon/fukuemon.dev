@@ -9,10 +9,10 @@ export default defineConfig({
   testDir: "./tests/specs",
   testMatch: "**/*.e2e.ts",
   fullyParallel: true,
-  forbidOnly: Boolean(process.env.CI),
+  forbidOnly: Boolean(process.env["CI"]),
   reporter: "list",
   use: {
-    baseURL: process.env.BASE_URL ?? `http://localhost:${PORT}`,
+    baseURL: process.env["BASE_URL"] ?? `http://localhost:${PORT}`,
     trace: "retain-on-failure",
   },
   projects: [
@@ -35,13 +35,13 @@ export default defineConfig({
       },
     },
   ],
-  webServer: process.env.BASE_URL
-    ? undefined
-    : {
-        // Astro はコーディングエージェントの中で preview を裏に回して終わるので、Playwright が配信の終了とみなす。--ignore-lock で前に置いたままにする
-        command: `pnpm exec astro preview --port ${PORT} --strictPort --ignore-lock`,
-        cwd: "..",
-        url: `http://localhost:${PORT}`,
-        reuseExistingServer: false,
-      },
+  ...(!process.env["BASE_URL"] && {
+    webServer: {
+      // Astro はコーディングエージェントの中で preview を裏に回して終わるので、Playwright が配信の終了とみなす。--ignore-lock で前に置いたままにする
+      command: `pnpm exec astro preview --port ${PORT} --strictPort --ignore-lock`,
+      cwd: "..",
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: false,
+    },
+  }),
 });
