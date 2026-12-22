@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 
-type Size = { width: number; height: number };
-
 /** agent-harness.json の、画面仕様の撮影が使う値。 */
 export type ScreenHarness = {
-  screens: { snapshots_dir: string; viewports: Record<"desktop" | "mobile", Size> };
+  screens: {
+    snapshots_dir: string;
+    viewports: Record<"desktop" | "mobile", { width: number; height: number }>;
+  };
 };
+
+type Size = ScreenHarness["screens"]["viewports"]["desktop"];
 
 function isSize(value: unknown): value is Size {
   if (typeof value !== "object" || value === null) return false;
