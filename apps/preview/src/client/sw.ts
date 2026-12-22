@@ -1,4 +1,5 @@
 import {
+  CLAIM_MESSAGE,
   messageType,
   relayPort,
   SERVICE_WORKER_PATH,
@@ -8,6 +9,7 @@ import {
   type HeaderList,
   type PreviewRequest,
   type PreviewResponse,
+  type RelayClaim,
   type RelayIdentity,
 } from "../protocol";
 
@@ -58,6 +60,8 @@ const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([101, 103, 204, 205, 304
  *
  * ポートは、URL の `/__uk/<port>/`、要求したクライアント、Referer の順に決める。
  * 一度選んだ中継のページはクライアントごとに覚え、そのページが無くなったら 504 にする。
+ * 覚えたクライアントの ID は中継のページにも知らせ、Service Worker が止まって忘れた後は、
+ * その ID を持つと答えた中継のページに戻す。
  * 覚えていないクライアントの要求は、中継のページが 1 つなら尋ねずにそれに渡す。複数のときは、
  * Referer に `?r=` があればその識別子のページにだけ渡し、無ければ内側の iframe の URL が一致するもの、
  * どれも一致しなければ最後のものにする。
@@ -104,20 +108,21 @@ async function relayRequest(
   url: URL,
 ): Promise<Response> {
   const scoped = splitScopedPath(url.pathname);
-  const known = routes.get(clientId);
+  const known = routes.get(clientId) ?? (await recallRoute(deps, routes, clientId));
   const source = known ?? (await sourceUrl(deps, clientId, request.referrer));
   const port = scoped?.port ?? (typeof source === "object" ? source.port : portOf(source));
   if (port === undefined) return errorResponse(404);
 
   const relay = await findRelay(deps, port, {
-    clientId: known?.port === port ? known.relayClientId : undefined,
+    relayClientId: known?.port === port ? known.relayClientId : undefined,
     relayId: relayIdOf(request.referrer, port),
     href: typeof source === "string" ? source : request.referrer,
   });
   if (relay === undefined) return errorResponse(504);
-  const owner = resultingClientId === "" ? clientId : resultingClientId;
-  const isNewRoute = resultingClientId !== "" || !routes.has(owner);
-  if (owner !== "" && isNewRoute) routes.set(owner, { port, relayClientId: relay.id });
+  const owners = resultingClientId === "" ? [] : [resultingClientId];
+  // constraint: ほかのポートの資源を読んだページは、そのポートの中継のページに結び付けない
+  if (clientId !== "" && !routes.has(clientId) && isPagePort(source, port)) owners.push(clientId);
+  remember(routes, relay, port, owners);
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const message: PreviewRequest = {
@@ -137,6 +142,41 @@ async function relayRequest(
   const parsed = parseResponse(reply);
   if (parsed === undefined) return errorResponse(502);
   return toResponse(parsed, request.mode === "navigate");
+}
+
+/** 要求を出したページのポートと矛盾しないか。URL がスコープの外のページは、ポートを持たないので通す。 */
+function isPagePort(source: string | Route, port: number): boolean {
+  return typeof source === "string" && (portOf(source) ?? port) === port;
+}
+
+/** クライアントの中継のページを覚え、中継のページにも知らせる。 */
+function remember(
+  routes: Map<string, Route>,
+  relay: PreviewClient,
+  port: number,
+  clientIds: string[],
+): void {
+  if (clientIds.length === 0) return;
+  for (const id of clientIds) routes.set(id, { port, relayClientId: relay.id });
+  const claim: RelayClaim = { type: CLAIM_MESSAGE, clientIds };
+  relay.postMessage(claim, []);
+}
+
+/** Service Worker が忘れたクライアントの経路を、ID を覚えている中継のページから戻す。 */
+async function recallRoute(
+  deps: ServiceWorkerDeps,
+  routes: Map<string, Route>,
+  clientId: string,
+): Promise<Route | undefined> {
+  if (clientId === "") return undefined;
+  const windows = await deps.listWindows();
+  const relays = windows.filter((client) => relayPort(new URL(client.url).pathname) !== undefined);
+  const owner = await findByIdentity(deps, relays, ({ clientIds }) => clientIds.includes(clientId));
+  const port = owner === undefined ? undefined : relayPort(new URL(owner.url).pathname);
+  if (owner === undefined || port === undefined) return undefined;
+  const route = { port, relayClientId: owner.id };
+  routes.set(clientId, route);
+  return route;
 }
 
 /** 要求を出したページの URL。クライアントが無い遷移では Referer を使う。 */
@@ -162,8 +202,8 @@ function relayIdOf(referrer: string, port: number): string | undefined {
 
 /** 渡す先の中継のページの手がかり。 */
 type Wanted = {
-  /** 前に選んだ中継のページ。 */
-  clientId: string | undefined;
+  /** 前に選んだ中継のページのクライアントの ID。 */
+  relayClientId: string | undefined;
   /** Referer の `?r=`。 */
   relayId: string | undefined;
   /** 要求を出したページの URL。 */
@@ -174,14 +214,16 @@ type Wanted = {
 async function findRelay(
   deps: ServiceWorkerDeps,
   port: number,
-  { clientId, relayId, href }: Wanted,
+  { relayClientId, relayId, href }: Wanted,
 ): Promise<PreviewClient | undefined> {
   const windows = await deps.listWindows();
   const candidates = windows.filter((client) => relayPort(new URL(client.url).pathname) === port);
-  if (clientId !== undefined) return candidates.find((client) => client.id === clientId);
+  if (relayClientId !== undefined) return candidates.find((client) => client.id === relayClientId);
   // constraint: 中継のページは同じ origin の内側の iframe と主スレッドを共有し、重い処理の間は答えない(出典: https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
   if (candidates.length <= 1) return candidates[0];
-  if (relayId !== undefined) return findById(deps, candidates, relayId);
+  if (relayId !== undefined) {
+    return findByIdentity(deps, candidates, (identity) => identity.relayId === relayId);
+  }
   const answers = await Promise.all(
     candidates.map(async (client) => ({
       client,
@@ -197,15 +239,15 @@ async function findRelay(
   return (matched ?? relays.at(-1))?.client;
 }
 
-/** 識別子が一致する中継のページ。忙しいページの返事は、要求の応答と同じ時間まで待つ。 */
-async function findById(
+/** 返事が条件に合う中継のページ。忙しいページの返事は、要求の応答と同じ時間まで待つ。 */
+async function findByIdentity(
   deps: ServiceWorkerDeps,
   candidates: readonly PreviewClient[],
-  relayId: string,
+  accepts: (identity: RelayIdentity) => boolean,
 ): Promise<PreviewClient | undefined> {
   const matches = candidates.map(async (client) => {
     const identity = await identify(client, deps.responseTimeoutMs);
-    if (identity?.relayId !== relayId) throw new Error("識別子が違う");
+    if (identity === undefined || !accepts(identity)) throw new Error("条件に合わない");
     return client;
   });
   return Promise.any(matches).catch(() => undefined);
@@ -247,8 +289,10 @@ function ask(
 
 function isIdentity(value: unknown): value is RelayIdentity {
   if (typeof value !== "object" || value === null) return false;
-  if (!("relayId" in value) || !("href" in value)) return false;
-  return typeof value.relayId === "string" && typeof value.href === "string";
+  if (!("relayId" in value) || !("href" in value) || !("clientIds" in value)) return false;
+  if (typeof value.relayId !== "string" || typeof value.href !== "string") return false;
+  const { clientIds } = value;
+  return Array.isArray(clientIds) && clientIds.every((id: unknown) => typeof id === "string");
 }
 
 function isHeaderList(value: unknown): value is HeaderList {

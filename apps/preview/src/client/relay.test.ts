@@ -141,7 +141,11 @@ describe("Service Worker からのメッセージ", () => {
       port2.start();
     });
     relay.fromWorker({ type: "relay:who" }, [port1]);
-    await expect(answered).resolves.toStrictEqual({ relayId: "id", href: "about:blank" });
+    await expect(answered).resolves.toStrictEqual({
+      relayId: "id",
+      href: "about:blank",
+      clientIds: [],
+    });
   });
 
   it("内側の URL を読めないときは空にする", async () => {
@@ -157,7 +161,23 @@ describe("Service Worker からのメッセージ", () => {
       port2.start();
     });
     relay.fromWorker({ type: "relay:who" }, [port1]);
-    await expect(answered).resolves.toStrictEqual({ relayId: "id", href: "" });
+    await expect(answered).resolves.toStrictEqual({ relayId: "id", href: "", clientIds: [] });
+  });
+
+  it("知らされたクライアントの ID を覚えて答え、上限を超えたら古いものから忘れる", async () => {
+    const relay = setup();
+    relay.fromWorker({ type: "relay:claim", clientIds: ["old", 1] });
+    relay.fromWorker({ type: "relay:claim" });
+    const ids = Array.from({ length: 1000 }, (_, index) => `id-${index}`);
+    relay.fromWorker({ type: "relay:claim", clientIds: ids });
+    const { port1, port2 } = new MessageChannel();
+    const answered = new Promise((resolve) => {
+      port2.addEventListener("message", ({ data }) => resolve(data));
+      port2.start();
+    });
+    relay.fromWorker({ type: "relay:who" }, [port1]);
+    await expect(answered).resolves.toMatchObject({ clientIds: ids });
+    expect(relay.posted).not.toHaveBeenCalled();
   });
 
   it("要求の本文は、Transferable の一覧に入れる", () => {

@@ -38,8 +38,14 @@ export type PreviewResponse = {
 /** Service Worker が、中継のページの識別子と内側の iframe の URL を尋ねるメッセージ。 */
 export const WHO_MESSAGE = "relay:who";
 
-/** WHO_MESSAGE の返事。 */
-export type RelayIdentity = { relayId: string; href: string };
+/** WHO_MESSAGE の返事。`clientIds` は、CLAIM_MESSAGE で受けた Service Worker のクライアントの ID である。 */
+export type RelayIdentity = { relayId: string; href: string; clientIds: string[] };
+
+/** Service Worker が、中継のページに渡すと決めたクライアントの ID を知らせるメッセージ。 */
+export const CLAIM_MESSAGE = "relay:claim";
+
+/** CLAIM_MESSAGE の形。 */
+export type RelayClaim = { type: typeof CLAIM_MESSAGE; clientIds: string[] };
 
 /**
  * 値が、`type` に文字列を持つメッセージかを判定する。

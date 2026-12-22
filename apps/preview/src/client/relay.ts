@@ -1,10 +1,14 @@
 import {
+  CLAIM_MESSAGE,
   CONSOLE_MESSAGE,
   messageType,
   splitScopedPath,
   WHO_MESSAGE,
   type RelayIdentity,
 } from "../protocol";
+
+/** 覚えるクライアントの ID の数の上限。超えたら古いものから忘れる。 */
+const MAX_CLAIMED_CLIENTS = 1000;
 
 /** 中継のページが使うブラウザの機能。 */
 export type RelayDeps = {
@@ -34,7 +38,8 @@ export type RelayDeps = {
  * 中継のページを動かす。message の受信は、呼び出しの中で同期に登録する。
  *
  * `preview:open` の URL は、Service Worker が有効になるまで保持してから内側の iframe に設定する。
- * 受けるのは、一覧の origin の `parent` と、内側の iframe の窓からのメッセージだけである。
+ * 窓のメッセージは、一覧の origin の `parent` と、内側の iframe の窓からのものだけを受ける。
+ * Service Worker が知らせたクライアントの ID は、Service Worker が止まっても答えられるように覚える。
  *
  * @param deps ブラウザの機能
  */
@@ -44,6 +49,15 @@ export function startRelay(deps: RelayDeps): void {
   let requested: string | undefined;
   let isActive = false;
   let isNavigated = false;
+  const claimed = new Set<string>();
+
+  const claim = (data: unknown) => {
+    for (const id of clientIdsOf(data)) claimed.add(id);
+    for (const id of claimed) {
+      if (claimed.size <= MAX_CLAIMED_CLIENTS) return;
+      claimed.delete(id);
+    }
+  };
 
   const navigate = () => {
     if (!isActive || requested === undefined) return;
@@ -93,10 +107,15 @@ export function startRelay(deps: RelayDeps): void {
 
   deps.workers.addEventListener("message", ({ data, ports }: MessageEvent<unknown>) => {
     if (messageType(data) === WHO_MESSAGE) {
-      const identity: RelayIdentity = { relayId: deps.relayId, href: frameHref(frame) };
+      const identity: RelayIdentity = {
+        relayId: deps.relayId,
+        href: frameHref(frame),
+        clientIds: [...claimed],
+      };
       ports[0]?.postMessage(identity);
       return;
     }
+    if (messageType(data) === CLAIM_MESSAGE) claim(data);
     if (messageType(data) !== "preview:request" || toolOrigin === undefined) return;
     parent.postMessage(data, toolOrigin, [...ports, ...bodyOf(data)]);
   });
@@ -106,6 +125,13 @@ export function startRelay(deps: RelayDeps): void {
     isActive = true;
     navigate();
   });
+}
+
+/** CLAIM_MESSAGE のクライアントの ID。形が違うときは空にする。 */
+function clientIdsOf(data: unknown): string[] {
+  if (typeof data !== "object" || data === null || !("clientIds" in data)) return [];
+  const { clientIds } = data;
+  return Array.isArray(clientIds) ? clientIds.filter((id) => typeof id === "string") : [];
 }
 
 /** 要求の本文。複製せずに親へ移すために、Transferable の一覧に入れる。 */

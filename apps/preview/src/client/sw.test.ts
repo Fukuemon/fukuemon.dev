@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PreviewRequest } from "../protocol";
+import { messageType, type PreviewRequest, type RelayClaim } from "../protocol";
 import { createPreviewFetch, injectShim, type FetchInput, type PreviewClient } from "./sw";
 
 const ORIGIN = "https://preview.example.test";
@@ -12,10 +12,15 @@ const ok: Reply = () => ({ status: 200, statusText: "OK", headers: [], body: nul
 /** 中継のページの代わり。識別子を答え、要求を記録して reply の値を返す。 */
 function relay(port: number, relayId: string, { href = "", reply = ok } = {}) {
   const requests: PreviewRequest[] = [];
+  const claimed: string[] = [];
   const client: PreviewClient = {
     id: `relay-${relayId}`,
     url: `${ORIGIN}/__relay/${port}?r=${relayId}`,
     postMessage: (message, transfer) => {
+      if (isClaim(message)) {
+        claimed.push(...message.clientIds);
+        return;
+      }
       const [replyPort] = transfer;
       if (!(replyPort instanceof MessagePort)) throw new Error("MessagePort が無い");
       if (isRequest(message)) {
@@ -23,15 +28,17 @@ function relay(port: number, relayId: string, { href = "", reply = ok } = {}) {
         const answer = reply(message);
         if (answer !== undefined) replyPort.postMessage(answer);
       } else {
-        replyPort.postMessage({ relayId, href });
+        replyPort.postMessage({ relayId, href, clientIds: claimed });
       }
     },
   };
-  return { client, requests };
+  return { client, requests, claimed };
 }
 
 const isRequest = (message: unknown): message is PreviewRequest =>
   typeof message === "object" && message !== null && "method" in message;
+
+const isClaim = (message: unknown): message is RelayClaim => messageType(message) === "relay:claim";
 
 function setup(windows: PreviewClient[], clients: Record<string, string> = {}) {
   return createPreviewFetch({
@@ -149,7 +156,7 @@ describe("中継する要求", () => {
       },
     };
     await send(setup([client]), input("/__uk/5173/"));
-    expect(asked).toHaveLength(1);
+    expect(asked.map(messageType)).toStrictEqual(["preview:request"]);
     expect(target.requests).toHaveLength(1);
   });
 
@@ -259,6 +266,81 @@ describe("中継する要求", () => {
     await navigate(`${page}two`);
     await navigate("");
     expect([first, second, third].map((each) => each.requests.length)).toStrictEqual([1, 1, 2]);
+  });
+});
+
+describe("Service Worker が止まって経路を忘れた後", () => {
+  const page = `${ORIGIN}/__uk/5173/`;
+
+  /** 同じ URL を表示する 2 つの中継のページ。後のページが、URL の一致では選ばれる。 */
+  async function restarted(pageUrl = page) {
+    const first = relay(5173, "a", { href: page });
+    const second = relay(5173, "b", { href: page });
+    const other = relay(5174, "c");
+    const windows = [first.client, second.client, other.client];
+    const clients = { doc: pageUrl, worker: page };
+    const before = setup(windows, clients);
+    const referrer = `${ORIGIN}/__relay/5173?r=a`;
+    await send(
+      before,
+      input("/__uk/5173/", { mode: "navigate", resultingClientId: "doc", referrer }),
+    );
+    await send(before, input("/__uk/5173/w.js", { clientId: "worker", referrer }));
+    first.requests.length = 0;
+    return { first, second, other, handle: setup(windows, clients) };
+  }
+
+  it.each(["doc", "worker"])(
+    "%s の要求は、ID を覚えた中継のページに届き、次からは尋ねない",
+    async (clientId) => {
+      const { first, second, handle } = await restarted();
+      await send(handle, input("/api", { clientId, referrer: page }));
+      await send(handle, input("/api", { clientId, referrer: page }));
+      expect([first.requests.length, second.requests.length]).toStrictEqual([2, 0]);
+    },
+  );
+
+  it("URL がスコープの外に変わったページも、ポートと中継のページを戻す", async () => {
+    const { first, handle } = await restarted(`${ORIGIN}/pushed`);
+    await send(handle, input("/api", { clientId: "doc", referrer: `${ORIGIN}/pushed` }));
+    expect(first.requests).toHaveLength(1);
+  });
+
+  it("別のポートの資源を読んでも、そのポートの中継のページには ID を知らせない", async () => {
+    const { first, other, handle } = await restarted();
+    await send(handle, input("/__uk/5174/logo.png", { clientId: "doc" }));
+    await send(handle, input("/api", { clientId: "doc" }));
+    expect(other.claimed).toStrictEqual([]);
+    expect(first.requests).toHaveLength(1);
+  });
+
+  it("経路の無いページが別のポートの資源を読んでも、そのポートに結び付けない", async () => {
+    const other = relay(5174, "c");
+    const handle = setup([other.client], { doc: page });
+    await send(handle, input("/__uk/5174/logo.png", { clientId: "doc" }));
+    expect(other.claimed).toStrictEqual([]);
+  });
+
+  it("中継のページの返事が遅くても、待ってからそのページに渡す", async () => {
+    const first = relay(5173, "a", { href: page });
+    const second = relay(5173, "b", { href: page });
+    first.claimed.push("doc");
+    const late: PreviewClient = {
+      ...first.client,
+      postMessage: (message, transfer) => {
+        setTimeout(() => first.client.postMessage(message, transfer), 30);
+      },
+    };
+    const handle = createPreviewFetch({
+      origin: ORIGIN,
+      frameAncestors: "'self'",
+      listWindows: async () => [late, second.client],
+      findClient: async () => undefined,
+      identifyTimeoutMs: 1,
+      responseTimeoutMs: 200,
+    });
+    await send(handle, input("/__uk/5173/api", { clientId: "doc", referrer: page }));
+    expect([first.requests.length, second.requests.length]).toStrictEqual([1, 0]);
   });
 });
 
