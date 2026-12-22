@@ -19,7 +19,7 @@ export type SqlEditorProps = {
   /** 配置が替わって入力欄を作り直しても、元に戻す履歴とカーソルを残すための入れ物。 */
   editorStates?: EditorStates;
   /** 初期の状態に戻した回数。増えたときは、value が変わらなくても元に戻す履歴を消す。 */
-  resets?: number;
+  resets?: number | undefined;
 };
 
 /**
@@ -64,7 +64,7 @@ export function SqlEditor({
     ];
     extensionsRef.current = extensions;
     const view = new EditorView({
-      parent: parentRef.current ?? undefined,
+      ...(parentRef.current && { parent: parentRef.current }),
       state: restoreState(statesRef.current, STATE_KEY, initialValue.current, extensions),
     });
     viewRef.current = view;
@@ -92,5 +92,5 @@ export function SqlEditor({
     statesRef.current?.set(STATE_KEY, view.state);
   }, [value, resets]);
 
-  return <div className={styles.root} ref={parentRef} />;
+  return <div className={styles["root"]} ref={parentRef} />;
 }

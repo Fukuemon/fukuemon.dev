@@ -8,9 +8,9 @@ export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;
 /** 広い配置のページのヘッダで、題の左に置く、一覧へ戻るリンク。題と合わせて「プレイグラウンド / コードの実行環境」と読める形にする。 */
 export function ListBackLink() {
   return (
-    <span className={styles.root}>
+    <span className={styles["root"]}>
       {/* Link の下の 4px の padding は hover の罫の場所なので外さず、包む span で打ち消して文字を帯の中央にそろえる（apps/playground/adr/flush-panes.md） */}
-      <span className={styles.link}>
+      <span className={styles["link"]}>
         <Link data-testid="playground-code-header-list" href={PLAYGROUND_LIST_URL} isStandalone>
           プレイグラウンド
         </Link>

@@ -24,14 +24,14 @@ export function SqlSwitch({
 }) {
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
-    <div className={styles.content}>
+    <div className={styles["content"]}>
       <Activity mode={selected === "result" ? "visible" : "hidden"}>{results}</Activity>
-      {selected === "tables" && <div className={styles.tables}>{tables}</div>}
+      {selected === "tables" && <div className={styles["tables"]}>{tables}</div>}
       {selected === "er" && er}
     </div>
   );
   return (
-    <div className={styles.root} data-testid="playground-code-sql-switch">
+    <div className={styles["root"]} data-testid="playground-code-sql-switch">
       <Tabs
         band="subtle"
         density="compact"

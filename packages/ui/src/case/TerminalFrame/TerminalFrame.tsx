@@ -12,7 +12,7 @@ export type TerminalFrameProps = {
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
   themeName?: CodeThemeName;
   /** 渡すと、エンジンの代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
-  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /** 端末のエンジン。themeName から作った VS Code の形式のテーマを受け取り、`terminal.*` の色を使う。 */
   children: (theme: VsCodeTheme) => ReactNode;
 };

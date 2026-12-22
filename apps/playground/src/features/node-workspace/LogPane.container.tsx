@@ -25,15 +25,15 @@ export function LogPane() {
   const installWarning = useInstallWarning();
   const themeName = useSyncExternalStore(colorScheme.subscribe, colorScheme.getSnapshot);
   return (
-    <div className={styles.root} data-testid="playground-code-log">
+    <div className={styles["root"]} data-testid="playground-code-log">
       {installWarning.shown && log && (
-        <div className={styles.notice} data-testid="playground-code-install-warning">
+        <div className={styles["notice"]} data-testid="playground-code-install-warning">
           <Notice density="compact" title={INSTALL_WARNING_TITLE} tone="warning">
             {INSTALL_WARNING_MESSAGE}
           </Notice>
         </div>
       )}
-      <div className={styles.terminal}>
+      <div className={styles["terminal"]}>
         <TerminalFrame
           state={
             reason === undefined

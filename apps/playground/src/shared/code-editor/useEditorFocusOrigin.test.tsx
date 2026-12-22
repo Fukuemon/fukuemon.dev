@@ -48,7 +48,7 @@ describe("useEditorFocusOrigin", () => {
     [...container.querySelectorAll("button")].find(
       (element) => element.textContent === name,
     ) as HTMLButtonElement;
-  const origin = () => byTestId("frame").dataset.editorFocus;
+  const origin = () => byTestId("frame").dataset["editorFocus"];
   const press = (element: HTMLElement) =>
     element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
   const key = (name: string) =>

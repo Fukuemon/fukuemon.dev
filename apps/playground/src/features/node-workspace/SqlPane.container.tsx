@@ -114,7 +114,7 @@ function SqlPaneConsole({
 
   if (tables === "switch") {
     return (
-      <div className={styles.contents} ref={switchRef}>
+      <div className={styles["contents"]} ref={switchRef}>
         <SqlSwitch
           onSelect={setSwitched}
           er={<ErDiagram owner={database} read={read} version={runs + resets} />}
@@ -126,9 +126,9 @@ function SqlPaneConsole({
     );
   }
   return (
-    <div className={styles.toggleRoot}>
-      <div className={isOpen ? `${styles.side} ${styles.sideOpen}` : styles.side}>
-        <div className={styles.toggle}>
+    <div className={styles["toggleRoot"]}>
+      <div className={isOpen ? `${styles["side"]} ${styles["sideOpen"]}` : styles["side"]}>
+        <div className={styles["toggle"]}>
           <Button
             aria-expanded={isOpen}
             data-testid="playground-code-tables-toggle"
@@ -141,7 +141,7 @@ function SqlPaneConsole({
         </div>
         {isOpen && tableList}
       </div>
-      <div className={styles.main}>{sqlConsole}</div>
+      <div className={styles["main"]}>{sqlConsole}</div>
     </div>
   );
 }

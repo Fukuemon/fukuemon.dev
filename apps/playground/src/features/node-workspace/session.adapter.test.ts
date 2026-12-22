@@ -2076,12 +2076,14 @@ describe("createNodeSessionOpener", () => {
           : undefined;
     };
     const open = createNodeSessionOpener(
-      (search) =>
-        Promise.resolve<ProjectLoad<"node">>({
+      (search) => {
+        const sample = sampleOf(search);
+        return Promise.resolve<ProjectLoad<"node">>({
           kind: "opened",
           project,
-          ...(sampleOf(search) && { sample: sampleOf(search) }),
-        }),
+          ...(sample && { sample }),
+        });
+      },
       openWorkspace,
       create,
     );

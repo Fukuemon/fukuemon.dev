@@ -99,9 +99,12 @@ describe("useToolbar", () => {
   it("確認を開いて取り消すと、確認を閉じる", () => {
     render(fakeSession(), false);
     press("open");
-    const opened = state().confirming;
+    const opened = state()["confirming"];
     press("cancel");
-    expect({ opened, closed: state().confirming }).toStrictEqual({ opened: true, closed: false });
+    expect({ opened, closed: state()["confirming"] }).toStrictEqual({
+      opened: true,
+      closed: false,
+    });
   });
 
   it("広い配置で戻せたときは、確認を閉じた後に実行のボタンへフォーカスを移す", async () => {

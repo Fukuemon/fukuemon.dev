@@ -74,11 +74,11 @@ function parseJson(value: unknown): JsonPlan | undefined {
     }
   }
   const top = Array.isArray(parsed) ? parsed[0] : undefined;
-  if (!isRecord(top) || !isRecord(top.Plan)) return undefined;
+  if (!isRecord(top) || !isRecord(top["Plan"])) return undefined;
   const planningMs = num(top["Planning Time"]);
   const executionMs = num(top["Execution Time"]);
   return {
-    root: toNode(top.Plan, "0"),
+    root: toNode(top["Plan"], "0"),
     ...(planningMs !== undefined && { planningMs }),
     ...(executionMs !== undefined && { executionMs }),
   };

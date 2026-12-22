@@ -41,7 +41,7 @@ export function SqlOnlyView({
   title?: ReactNode;
   projectName: string;
   /** 開いたサンプル。あるときは、ヘッダの名前をサンプルを切り替えるメニューにする。 */
-  sample?: Sample;
+  sample?: Sample | undefined;
   /**
    * DB を使う node のプロジェクトの DB を開くときに true にする。DB は IndexedDB に残るので、止まったときは開き直し、
    * 開いたままのトランザクションの案内を出す。
@@ -116,7 +116,7 @@ export function SqlOnlyView({
   const sqlConsole = (
     <SqlConsole
       actions={
-        embedded && reset.visible && <div className={styles.resetAction}>{reset.button}</div>
+        embedded && reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
       }
       editorStates={editorStates}
       embedded={embedded}
@@ -131,7 +131,7 @@ export function SqlOnlyView({
             id: "tables",
             label: "テーブル",
             icon: TABLE_ICON,
-            content: pane === "tables" && <div className={styles.tablesPane}>{tableList}</div>,
+            content: pane === "tables" && <div className={styles["tablesPane"]}>{tableList}</div>,
           },
           { id: "er", label: "ER 図", icon: ER_ICON, content: pane === "er" && erDiagram },
         ],
@@ -151,7 +151,7 @@ export function SqlOnlyView({
   );
 
   return (
-    <div className={mode === "wide" ? styles.wide : styles.contents} ref={rootRef}>
+    <div className={mode === "wide" ? styles["wide"] : styles["contents"]} ref={rootRef}>
       {embedded ? (
         title
       ) : (
@@ -192,9 +192,9 @@ export function SqlOnlyView({
       {narrow ? (
         sqlConsole
       ) : (
-        <div className={styles.layout}>
-          <aside className={styles.aside}>{tableList}</aside>
-          <div className={styles.main}>
+        <div className={styles["layout"]}>
+          <aside className={styles["aside"]}>{tableList}</aside>
+          <div className={styles["main"]}>
             <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
           </div>
         </div>

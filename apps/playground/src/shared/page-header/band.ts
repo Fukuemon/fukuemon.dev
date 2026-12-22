@@ -6,17 +6,17 @@ import styles from "./band.module.css";
  */
 export const BAND_CLASS = {
   narrow: {
-    root: styles.narrowRoot,
-    header: styles.narrowHeader,
-    name: styles.narrowName,
-    actions: styles.narrowActions,
-    notices: styles.narrowNotices,
+    root: styles["narrowRoot"],
+    header: styles["narrowHeader"],
+    name: styles["narrowName"],
+    actions: styles["narrowActions"],
+    notices: styles["narrowNotices"],
   },
   wide: {
-    root: styles.wideRoot,
-    header: styles.wideHeader,
-    name: styles.wideName,
-    actions: styles.wideActions,
-    notices: styles.wideNotices,
+    root: styles["wideRoot"],
+    header: styles["wideHeader"],
+    name: styles["wideName"],
+    actions: styles["wideActions"],
+    notices: styles["wideNotices"],
   },
 } as const;
