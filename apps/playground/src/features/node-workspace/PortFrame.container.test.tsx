@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../data/project/defaults";
 import { createStore } from "../../shared/store/store";
-import type { LogTerminal } from "./log-terminal.adapter";
 import { PREVIEW_TIMEOUT_MS } from "./messages.logic";
 import { PortFrame } from "./PortFrame.container";
 import type { RuntimeResult, Startup } from "./session-state.logic";
 import { RuntimeContext } from "./useRuntimeContext";
+import { fakeLogTerminal, fakeRuntime } from "./fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -26,8 +26,8 @@ const RELAYED: OpenPort = {
 const detach = vi.fn<() => void>();
 const attachPreview = vi.fn<NodeRuntime["ports"]["attachPreview"]>(() => detach);
 const onTimeout = vi.fn<(port: OpenPort) => void>();
-const runtime = { ports: { attachPreview } } as unknown as NodeRuntime;
-const result: RuntimeResult = { kind: "running", runtime, log: {} as LogTerminal };
+const runtime = fakeRuntime({ ports: Object.assign(createStore([]), { attachPreview }) });
+const result: RuntimeResult = { kind: "running", runtime, log: fakeLogTerminal() };
 const value = {
   project: nodeDefaultProject,
   runtime: Object.assign(Promise.resolve(result), { status: "fulfilled", value: result }),

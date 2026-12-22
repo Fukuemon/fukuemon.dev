@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInstallWarning } from "./install-warning.adapter";
 import type { LogTerminal } from "./log-terminal.adapter";
 import { LogTerminalView } from "./LogTerminalView.container";
+import { fakeLogTerminal } from "./fake-session.adapter";
+import { fakeStorage } from "../../shared/lib/fake-storage.logic";
+import { htmlElement } from "../../shared/lib/present.logic";
 
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}));
 vi.mock("@xterm/addon-fit", () => ({ FitAddon: class {} }));
@@ -46,12 +49,10 @@ const terminals: FakeTerminal[] = [];
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const fakeLog = () =>
-  ({
-    output: { read: () => "", subscribe: () => () => {} },
-    write: vi.fn<(data: string) => void>(),
-    resize: vi.fn(),
-  }) as unknown as LogTerminal & { write: ReturnType<typeof vi.fn<(data: string) => void>> };
+const fakeLog = () => {
+  const write = vi.fn<(data: string) => void>();
+  return { ...fakeLogTerminal({ write }), write };
+};
 
 let container: HTMLDivElement;
 let root: Root;
@@ -59,13 +60,19 @@ let clipboard: { resolve: (text: string) => void; reject: () => void };
 
 const show = (log: LogTerminal, onInput?: (data: string) => void) => {
   act(() =>
-    root.render(<LogTerminalView log={log} onInput={onInput} theme={{ colors: {} } as never} />),
+    root.render(
+      <LogTerminalView
+        log={log}
+        onInput={onInput}
+        theme={{ name: "dark", type: "dark", colors: {}, tokenColors: [] }}
+      />,
+    ),
   );
 };
 const byTestId = (id: string) => container.querySelector(`[data-testid="${id}"]`);
 const click = (id: string) => {
   void act(() =>
-    (byTestId(id) as HTMLButtonElement).dispatchEvent(new MouseEvent("click", { bubbles: true })),
+    htmlElement(byTestId(id)).dispatchEvent(new MouseEvent("click", { bubbles: true })),
   );
 };
 const input = (data: string) => {
@@ -173,7 +180,7 @@ describe("LogTerminalView の実行環境の起動し直し", () => {
 
 const clickKey = (label: string) => {
   const button = [...container.querySelectorAll("button")].find((b) => b.textContent === label);
-  act(() => button?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  act(() => void button?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 };
 
 describe("LogTerminalView の入力の読み取り", () => {
@@ -201,12 +208,12 @@ describe("LogTerminalView の入力の読み取り", () => {
   it.each([["取得"], ["書き込み"]])(
     "sessionStorage の%sが失敗しても、入力したコマンドを送り、注意はそのページで 1 回だけ出す",
     (kind) => {
-      const storage = {
+      const storage = fakeStorage({
         getItem: () => null,
         setItem: () => {
           throw new DOMException("full", "QuotaExceededError");
         },
-      } as unknown as Storage;
+      });
       const warning = createInstallWarning({
         device: { userAgent: "iPhone", maxTouchPoints: 5, vendor: "Apple Computer, Inc." },
         storage:

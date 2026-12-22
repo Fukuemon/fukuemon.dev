@@ -7,6 +7,7 @@ import { createStore } from "../../shared/store/store";
 import type { NodeSession } from "./session.adapter";
 import type { Startup } from "./session-state.logic";
 import { canRun, useToolbar } from "./useToolbar";
+import { fakeNodeSession } from "./fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -17,7 +18,7 @@ const fakeSession = ({
   run?: () => Promise<void>;
   reset?: () => Promise<void>;
 } = {}) =>
-  ({
+  fakeNodeSession({
     run,
     reset,
     busy: createStore(false),
@@ -31,7 +32,7 @@ const fakeSession = ({
     restartReadFailed: createStore(false),
     bootFailed: createStore(false),
     reloadNotice: createStore(undefined),
-  }) as unknown as NodeSession;
+  });
 
 function Harness({ session, narrow }: { session: NodeSession; narrow: boolean }) {
   const { run, runRef, openConfirm, cancelConfirm, reset, confirming, resetting, resetFailed } =

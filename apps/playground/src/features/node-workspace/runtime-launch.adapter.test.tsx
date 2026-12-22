@@ -1,22 +1,21 @@
-import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
+import type { BootNotice, BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { LicenseLinks } from "./LicenseLinks.view";
 import { BOOT_NOTICES, BOOT_STAGE_MESSAGES, waitingServerLabel } from "./messages.logic";
 import { launch } from "./runtime-launch.adapter";
-import type { SessionState, Startup } from "./session-state.logic";
+import type { Startup } from "./session-state.logic";
 import { StartupMessage } from "./StartupMessage.view";
 import { ToolbarNotices } from "./ToolbarNotices.view";
+import { fakeInstance, fakeSessionState } from "./fake-session.adapter";
 
 /** 起動の Promise を解決しないで、起動の知らせを出せる状態。 */
 function setup() {
   let options: BootOptions | undefined;
   let fail: (error: unknown) => void = () => undefined;
-  const state = {
-    project: nodeDefaultProject,
+  const state = fakeSessionState({
     reportsBoot: true,
     boot: (received: BootOptions) => {
       options = received;
@@ -26,8 +25,8 @@ function setup() {
     },
     startup: createStore<Startup>({ kind: "installing", autoStart: true }),
     bootFailed: createStore(false),
-    bootNotice: createStore(undefined),
-  } as unknown as SessionState;
+    bootNotice: createStore<BootNotice | undefined>(undefined),
+  });
   const result = launch(state, {}, { autoStart: true, touched: false });
   return { state, result, options: () => options, fail: () => fail(new Error("boot")) };
 }
@@ -35,16 +34,14 @@ function setup() {
 describe("起動の段階と知らせ", () => {
   it("reportsBoot を渡さないときは、受け口を足さない", () => {
     let received: BootOptions | undefined;
-    const state = {
-      project: nodeDefaultProject,
+    const state = fakeSessionState({
       boot: (options: BootOptions) => {
         received = options;
         return new Promise<NodeRuntime>(() => undefined);
       },
       startup: createStore<Startup>({ kind: "installing", autoStart: true }),
       bootFailed: createStore(false),
-      bootNotice: createStore(undefined),
-    } as unknown as SessionState;
+    });
     void launch(state, {}, { autoStart: true, touched: false });
     expect(received).toStrictEqual({ files: {} });
   });
@@ -68,7 +65,7 @@ describe("起動の段階と知らせ", () => {
 
   it("起動し直した後は、前の実行環境の段階と知らせを反映しない", () => {
     const context = setup();
-    context.state.current = {} as SessionState["current"];
+    context.state.current = fakeInstance();
     context.options()?.onStage?.("disk");
     context.options()?.onNotice?.("packages-reset");
     expect(context.state.startup.getSnapshot()).toStrictEqual({

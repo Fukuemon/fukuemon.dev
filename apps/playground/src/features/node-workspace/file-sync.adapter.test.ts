@@ -1,14 +1,14 @@
-import type { NodeRuntime } from "@fukuemon/node-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { syncFile } from "./file-sync.adapter";
+import { fakeRuntimeFiles } from "./fake-session.adapter";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function setup(initial: string) {
   let contents = initial;
   const listeners = new Set<(paths: readonly string[]) => void>();
-  const files = {
+  const files = fakeRuntimeFiles({
     read: vi.fn(async () => contents),
     write: vi.fn(async (_: string, text: string) => {
       contents = text;
@@ -19,7 +19,7 @@ function setup(initial: string) {
         return () => listeners.delete(onChange);
       },
     },
-  } as unknown as NodeRuntime["files"];
+  });
   let doc = "";
   const document = {
     read: () => doc,

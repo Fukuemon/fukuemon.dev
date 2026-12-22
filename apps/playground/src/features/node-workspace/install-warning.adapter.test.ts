@@ -7,6 +7,7 @@ import {
   createLineReader,
   isInstallCommand,
 } from "./install-warning.adapter";
+import { fakeStorage } from "../../shared/lib/fake-storage.logic";
 
 const ESC = "\u001B";
 
@@ -19,14 +20,6 @@ const desktop = {
   userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0",
   maxTouchPoints: 0,
   vendor: "Google Inc.",
-};
-
-const memoryStorage = () => {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => void values.set(key, value),
-  } as Storage;
 };
 
 describe("isInstallCommand", () => {
@@ -135,7 +128,7 @@ describe("createLineReader", () => {
 
 describe("createInstallWarning", () => {
   it("iOS で install のコマンドを打つと注意を出し、タブに出したことを置く", () => {
-    const storage = memoryStorage();
+    const storage = fakeStorage();
     const warning = createInstallWarning({ device: iphone, storage: () => storage });
     const log = {};
     warning.read(log, "npx create-vite my-app");
@@ -146,13 +139,13 @@ describe("createInstallWarning", () => {
   });
 
   it("install でないコマンドでは出さない", () => {
-    const warning = createInstallWarning({ device: iphone, storage: memoryStorage });
+    const warning = createInstallWarning({ device: iphone, storage: () => fakeStorage() });
     warning.read({}, "npm run dev\r");
     expect(warning.shown.getSnapshot()).toBe(false);
   });
 
   it("消した後に、同じタブで 2 つ目の install のコマンドを打っても出し直さない", () => {
-    const storage = memoryStorage();
+    const storage = fakeStorage();
     const warning = createInstallWarning({ device: iphone, storage: () => storage });
     const log = {};
     warning.read(log, "npm i\r");
@@ -162,7 +155,7 @@ describe("createInstallWarning", () => {
   });
 
   it("同じタブで前のページが出したときは、出さない", () => {
-    const storage = memoryStorage();
+    const storage = fakeStorage();
     storage.setItem(INSTALL_WARNING_KEY, "1");
     const warning = createInstallWarning({ device: iphone, storage: () => storage });
     warning.read({}, "npm i\r");
@@ -181,13 +174,13 @@ describe("createInstallWarning", () => {
   });
 
   it("端末の情報が無いときは、出さない", () => {
-    const warning = createInstallWarning({ device: undefined, storage: memoryStorage });
+    const warning = createInstallWarning({ device: undefined, storage: () => fakeStorage() });
     warning.read({}, "npm i\r");
     expect(warning.shown.getSnapshot()).toBe(false);
   });
 
   it("ログの端末ごとに、打ちかけの行を分ける", () => {
-    const warning = createInstallWarning({ device: iphone, storage: memoryStorage });
+    const warning = createInstallWarning({ device: iphone, storage: () => fakeStorage() });
     warning.read({}, "npm");
     warning.read({}, " i\r");
     expect(warning.shown.getSnapshot()).toBe(false);
@@ -203,7 +196,7 @@ describe("createInstallWarning", () => {
     [
       "sessionStorage を読めない",
       () => {
-        const storage = memoryStorage();
+        const storage = fakeStorage();
         storage.getItem = () => {
           throw new DOMException("denied", "SecurityError");
         };
@@ -213,7 +206,7 @@ describe("createInstallWarning", () => {
     [
       "sessionStorage に書き込めない",
       () => {
-        const storage = memoryStorage();
+        const storage = fakeStorage();
         storage.setItem = () => {
           throw new DOMException("full", "QuotaExceededError");
         };

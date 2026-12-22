@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { NodeRuntime, OpenPort } from "@fukuemon/node-runtime";
+import type { OpenPort } from "@fukuemon/node-runtime";
 import { act, useReducer } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -7,10 +7,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nodeDefaultProject } from "../../data/project/defaults";
 import { createStore, type WritableStore } from "../../shared/store/store";
 import { RuntimeContext, SelectionContext } from "./useRuntimeContext";
-import type { LogTerminal } from "./log-terminal.adapter";
 import { initialSelection, selectionReducer } from "./selection.logic";
 import type { RuntimeResult, Startup } from "./session-state.logic";
 import { usePreviewPorts } from "./usePreviewPorts";
+import { fakeLogTerminal, fakeRuntime } from "./fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -36,12 +36,14 @@ function Probe() {
 
 function Providers() {
   const [selection, dispatch] = useReducer(selectionReducer, initialSelection("index.js"));
-  const runtime = { ports } as unknown as NodeRuntime;
+  const runtime = fakeRuntime({
+    ports: Object.assign(ports, { attachPreview: () => () => {} }),
+  });
   return (
     <RuntimeContext
       value={{
         project: nodeDefaultProject,
-        runtime: settled({ kind: "running", runtime, log: {} as LogTerminal }),
+        runtime: settled({ kind: "running", runtime, log: fakeLogTerminal() }),
         sqlQuery: createStore(""),
         setSqlQuery: () => undefined,
         sqlEditorStates: new Map(),
