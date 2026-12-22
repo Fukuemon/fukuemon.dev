@@ -19,9 +19,6 @@ export type LoadPhase =
   | { kind: "failed"; error: SqlError };
 
 /** createWorkerDatabase が使う Web Worker の操作。テストでは、同じ形の偽物を渡す。 */
-const isFromWorker = (event: Event): event is MessageEvent<FromWorker> =>
-  event instanceof MessageEvent;
-
 export type WorkerLike = {
   postMessage: (message: ToWorker) => void;
   terminate: () => void;
@@ -47,7 +44,43 @@ export type WorkerDatabaseOptions = {
 };
 
 const STOPPED = "DB の Web Worker が止まりました";
+const MALFORMED = `${STOPPED}: 形の違うメッセージが届きました`;
 const CLEARED = "DB を初期の状態に戻しました";
+
+const isSqlError = (value: unknown): value is SqlError =>
+  typeof value === "object" &&
+  value !== null &&
+  "message" in value &&
+  typeof value.message === "string";
+
+const isSqlResponse = (value: unknown): value is SqlResponse =>
+  typeof value === "object" &&
+  value !== null &&
+  "ms" in value &&
+  typeof value.ms === "number" &&
+  (("results" in value && Array.isArray(value.results)) ||
+    ("error" in value && isSqlError(value.error)));
+
+/** Web Worker から届いた値が、FromWorker の種類と、その種類の必須の値を持つかを調べる。 */
+const isFromWorker = (data: unknown): data is FromWorker => {
+  if (typeof data !== "object" || data === null || !("type" in data)) return false;
+  const hasId = "id" in data && typeof data.id === "number";
+  switch (data.type) {
+    case "seeding":
+    case "ready":
+      return true;
+    case "init-failed":
+      return "error" in data && isSqlError(data.error);
+    case "response":
+      return hasId && "response" in data && isSqlResponse(data.response);
+    case "exchanged":
+      return hasId && "message" in data && data.message instanceof Uint8Array;
+    case "exchange-failed":
+      return hasId && "error" in data && isSqlError(data.error);
+    default:
+      return false;
+  }
+};
 
 type WritableStore<T> = Store<T> & { set: (value: T) => void };
 
@@ -70,7 +103,7 @@ function createStore<T>(initial: T): WritableStore<T> {
 /**
  * PGlite を Web Worker で動かす DB。SQL のペインの run と、ワイヤプロトコルの exchange を受ける。Web Worker は、最初の load、run、exchange で作る。
  * PGlite の読み込みか初期データの SQL が失敗したときは、Web Worker を捨て、次の要求で作り直す。
- * Web Worker が異常終了したときは、status を stopped にし、待っている要求に error を返す。次の要求で作り直す。保存しない DB の中身は、初期の状態に戻る。
+ * Web Worker が異常終了したときと、形の違うメッセージが届いたときは、status を stopped にし、待っている要求に error を返す。次の要求で作り直す。保存しない DB の中身は、初期の状態に戻る。
  */
 export function createWorkerDatabase({
   createWorker,
@@ -149,17 +182,22 @@ export function createWorkerDatabase({
       settleBoot = resolve;
       // 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない
       const isCurrent = () => worker === created;
-      created.addEventListener("message", (event) => {
-        if (isCurrent() && isFromWorker(event)) receive(event.data, resolve);
-      });
-      created.addEventListener("error", (event) => {
-        if (!isCurrent()) return;
-        const detail = "message" in event && typeof event.message === "string" ? event.message : "";
-        const reason = detail ? `${STOPPED}: ${detail}` : STOPPED;
+      const halt = (reason: string) => {
         status.set({ kind: "stopped", reason });
         phase.set({ kind: "idle" });
         resolve({ message: reason });
         discard(reason);
+      };
+      created.addEventListener("message", (event) => {
+        if (!isCurrent()) return;
+        const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+        if (isFromWorker(data)) receive(data, resolve);
+        else halt(MALFORMED);
+      });
+      created.addEventListener("error", (event) => {
+        if (!isCurrent()) return;
+        const detail = "message" in event && typeof event.message === "string" ? event.message : "";
+        halt(detail ? `${STOPPED}: ${detail}` : STOPPED);
       });
       created.postMessage({
         type: "init",

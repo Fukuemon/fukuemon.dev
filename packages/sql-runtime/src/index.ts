@@ -45,15 +45,16 @@ export type WireProtocolDatabase = {
 
 export const MAX_ROWS = 100_000;
 
+const isArrayRow = (row: unknown): row is unknown[] => Array.isArray(row);
+
 /**
  * PGlite で SQL を実行し、文ごとの結果を返す。
  * 複数の文は 1 回の simple query で送るので、Postgres が 1 つの暗黙のトランザクションとして扱い、1 つが失敗すると全部を取り消す。
  * 1 つの結果が MAX_ROWS 行を超えるときは、先頭の MAX_ROWS 行だけを返す。
+ * PGlite が配列でない行を返したときも、SQL の失敗と同じ error を返す。
  * 失敗したときは ROLLBACK を流す。SQL の中の BEGIN で始めたトランザクションが失敗したまま残ると、次の SQL が全て失敗するためである。
  * json と jsonb のセルを桁を落とさず文字列で受けるには、`withLosslessJson` を通した PGlite を渡す。
  */
-const isArrayRow = (row: unknown): row is unknown[] => Array.isArray(row);
-
 export async function runSql(
   pg: Pick<PGliteInterface, "exec">,
   sql: string,
@@ -64,8 +65,8 @@ export async function runSql(
     const results = await pg.exec(sql, { rowMode: "array" });
     return {
       results: results.map((result) => {
-        const all: unknown[] = result.rows;
-        const rows = all.filter(isArrayRow);
+        const rows: unknown[] = result.rows;
+        if (!rows.every(isArrayRow)) throw new Error("PGlite が配列でない行を返しました");
         return {
           fields: result.fields.map((field) => field.name),
           fieldTypes: result.fields.map((field) => field.dataTypeID),
