@@ -34,7 +34,7 @@ export const LongLabel: Story = {
   parameters: { pseudo: { hover: true } },
   decorators: [
     (Story) => (
-      <div className={styles.narrow}>
+      <div className={styles["narrow"]}>
         <Story />
       </div>
     ),

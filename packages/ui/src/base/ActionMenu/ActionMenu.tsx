@@ -92,7 +92,7 @@ export function ActionMenu({
 
   return (
     // constraint: 文字のボタンは帯の中で縮んで省略するので root に min-w-0 を付ける。overflow を隠すとメニューが切れるので、省略は文字の span で行う
-    <span className={clsx(styles.root, hasText && styles.rootText)} ref={rootRef}>
+    <span className={clsx(styles["root"], hasText && styles["rootText"])} ref={rootRef}>
       <button
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
@@ -100,9 +100,9 @@ export function ActionMenu({
         aria-label={hasText ? undefined : label}
         data-testid={testId}
         className={clsx(
-          styles.trigger,
-          hasText ? styles.triggerText : styles.triggerIcon,
-          isCompact && styles.triggerCompact,
+          styles["trigger"],
+          hasText ? styles["triggerText"] : styles["triggerIcon"],
+          isCompact && styles["triggerCompact"],
         )}
         // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/inset-focus-ring.md）
         data-focus-ring={isCompact ? "inset" : "outer"}
@@ -112,10 +112,10 @@ export function ActionMenu({
       >
         {hasText ? (
           <>
-            <span className={styles.text}>{buttonText}</span>
+            <span className={styles["text"]}>{buttonText}</span>
             <svg
               aria-hidden="true"
-              className={styles.icon}
+              className={styles["icon"]}
               height="16"
               viewBox="0 0 16 16"
               width="16"
@@ -142,9 +142,9 @@ export function ActionMenu({
         <div
           aria-label={label}
           className={clsx(
-            styles.menu,
-            align === "start" ? styles.alignStart : styles.alignEnd,
-            isCompact && styles.menuCompact,
+            styles["menu"],
+            align === "start" ? styles["alignStart"] : styles["alignEnd"],
+            isCompact && styles["menuCompact"],
           )}
           id={menuId}
           onKeyDown={handleMenuKeyDown}
@@ -156,10 +156,10 @@ export function ActionMenu({
               aria-checked={item.isChecked === undefined ? undefined : item.isChecked}
               aria-disabled={item.isDisabled || undefined}
               className={clsx(
-                styles.item,
-                hasChecks && styles.itemChecks,
-                !item.isDisabled && item.isDanger && styles.itemDanger,
-                item.isDanger && index > 0 && styles.itemSeparated,
+                styles["item"],
+                hasChecks && styles["itemChecks"],
+                !item.isDisabled && item.isDanger && styles["itemDanger"],
+                item.isDanger && index > 0 && styles["itemSeparated"],
               )}
               data-focus-ring="outer"
               data-testid={item.testId}
@@ -179,7 +179,7 @@ export function ActionMenu({
               {hasChecks && (
                 <svg
                   aria-hidden="true"
-                  className={styles.icon}
+                  className={styles["icon"]}
                   height="16"
                   viewBox="0 0 16 16"
                   width="16"

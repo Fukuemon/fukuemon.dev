@@ -52,10 +52,10 @@ async function run(script: string, before?: string): Promise<{ records: Line[]; 
   };
 }
 
-const exchanges = (records: Line[]) => records.filter((r) => r.type === "exchange");
+const exchanges = (records: Line[]) => records.filter((r) => r["type"] === "exchange");
 
 const responseBody = (records: Line[]) =>
-  (exchanges(records)[0]?.response as Line | undefined)?.body;
+  (exchanges(records)[0]?.["response"] as Line | undefined)?.["body"];
 
 /** 1 つのサーバーを 3000 番で待ち受け、handler で応答し、client を流してから閉じる script。 */
 const oneServer = (handler: string, client: string) => String.raw`
@@ -143,7 +143,7 @@ const LOGIN = oneServer(
 describe("http-trace", () => {
   it("待ち受けたポートを、待ち受けた順に 1 行ずつ記録する", async () => {
     const { records } = await run(TWO_SERVERS);
-    expect(records.filter((r) => r.type === "listen")).toStrictEqual([
+    expect(records.filter((r) => r["type"] === "listen")).toStrictEqual([
       { type: "listen", port: 3001 },
       { type: "listen", port: 3000 },
     ]);
@@ -151,7 +151,7 @@ describe("http-trace", () => {
 
   it("リクエストを処理している間の fetch は、そのリクエストを受けたサーバーのポートを送信元にする", async () => {
     const { records } = await run(TWO_SERVERS);
-    expect(exchanges(records).map((r) => [r.url, r.from, r.to])).toStrictEqual([
+    expect(exchanges(records).map((r) => [r["url"], r["from"], r["to"]])).toStrictEqual([
       ["/token", "3000", 3001],
       ["/callback", "3001", 3000],
     ]);
@@ -165,7 +165,7 @@ describe("http-trace", () => {
   it("リクエストの、送信元のヘッダの値、メソッド、URL、本文を記録する", async () => {
     const { records } = await run(LOGIN);
     const { request, response: _, ...rest } = exchanges(records)[0] ?? {};
-    expect({ ...rest, body: (request as Line).body }).toStrictEqual({
+    expect({ ...rest, body: (request as Line)["body"] }).toStrictEqual({
       type: "exchange",
       from: "mine",
       to: 3000,
@@ -178,9 +178,9 @@ describe("http-trace", () => {
   it("訪問者が付けた送信元のヘッダを、書き換えずに送る", async () => {
     const { records } = await run(LOGIN);
     const headers =
-      (exchanges(records)[0]?.request as { headers: Line[] } | undefined)?.headers ?? [];
+      (exchanges(records)[0]?.["request"] as { headers: Line[] } | undefined)?.headers ?? [];
     expect(
-      headers.filter((h) => ["accept", "x-playground-from"].includes(String(h.name))),
+      headers.filter((h) => ["accept", "x-playground-from"].includes(String(h["name"]))),
     ).toStrictEqual([
       { name: "x-playground-from", value: "mine" },
       { name: "accept", value: "text/plain" },
@@ -189,10 +189,10 @@ describe("http-trace", () => {
 
   it("レスポンスのステータスコードと、writeHead に渡したヘッダと、本文を記録する", async () => {
     const { records } = await run(LOGIN);
-    const response = exchanges(records)[0]?.response as { headers: Line[] };
+    const response = exchanges(records)[0]?.["response"] as { headers: Line[] };
     expect({
       ...response,
-      headers: response.headers.filter((h) => h.name !== "Date"),
+      headers: response.headers.filter((h) => h["name"] !== "Date"),
     }).toStrictEqual({
       status: 302,
       headers: [
@@ -215,7 +215,7 @@ describe("http-trace", () => {
         String.raw`await new Promise((r) => require("node:child_process").execFile(process.execPath, ["-e", "fetch('http://localhost:3000/')"], r));`,
       ),
     );
-    expect(String(exchanges(records)[0]?.from)).toMatch(/^pid-\d+$/);
+    expect(String(exchanges(records)[0]?.["from"])).toMatch(/^pid-\d+$/);
   });
 
   it("外のホストへの fetch には、送信元を示すヘッダを足さない", async () => {
@@ -298,7 +298,7 @@ describe("http-trace", () => {
     const { records } = await run(
       oneServer(`(req, res) => req.socket.destroy()`, `await fetch(base).catch(() => {});`),
     );
-    expect(exchanges(records)[0]?.response).toBeNull();
+    expect(exchanges(records)[0]?.["response"]).toBeNull();
   });
 
   it("応答の直後にサーバーを閉じても、受けたポートを記録する", async () => {
@@ -307,7 +307,7 @@ const http = require("node:http");
 const server = http.createServer((req, res) => { res.end("ok"); server.close(); });
 server.listen(3000, "127.0.0.1", () => fetch("http://127.0.0.1:3000/").then((r) => r.text()));
 `);
-    expect(exchanges(records).map((r) => r.to)).toStrictEqual([3000]);
+    expect(exchanges(records).map((r) => r["to"])).toStrictEqual([3000]);
   });
 
   it("同じリクエストで request を出し直しても、1 回だけ記録する", async () => {
@@ -338,7 +338,7 @@ server.listen(3000, "127.0.0.1", () => fetch("http://127.0.0.1:3000/").then((r) 
 
     it("origin が変わるリダイレクトの先は、ブラウザからの通信として記録する", async () => {
       const { records } = await run(REDIRECTS(`await fetch(a + "/cross")`));
-      expect(exchanges(records).map((r) => [r.url, r.from])).toStrictEqual([
+      expect(exchanges(records).map((r) => [r["url"], r["from"]])).toStrictEqual([
         ["/cross", "3000"],
         ["/land", null],
       ]);

@@ -56,7 +56,7 @@ const meta = {
   args: { files: FILES },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),
@@ -75,7 +75,7 @@ export const Short: Story = {
   args: { minBodyHeight: "none" },
   decorators: [
     (Story) => (
-      <div className={styles.short}>
+      <div className={styles["short"]}>
         <Story />
       </div>
     ),

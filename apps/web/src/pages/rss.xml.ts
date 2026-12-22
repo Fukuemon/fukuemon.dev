@@ -1,10 +1,10 @@
 import type { APIRoute } from "astro";
-import { getArticleList } from "../data/articles";
+import { listArticleItems } from "../data/articles";
 import { buildRss } from "../features/articles/rss.logic";
 
 export const GET: APIRoute = async ({ site }) => {
   if (site === undefined) throw new Error("astro.config.ts に site が無い");
-  const items = await getArticleList();
+  const items = await listArticleItems();
   const xml = buildRss(
     {
       title: "fukuemon.dev",

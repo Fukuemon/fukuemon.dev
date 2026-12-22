@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { fn, within } from "storybook/test";
 
 import type { TreeNode } from "../../base/TreeView/TreeView";
@@ -151,22 +151,29 @@ function FileTreeExample(props: Omit<FileTreeProps, "onSelect">) {
   );
 }
 
+const optionalHandlers: Pick<
+  ComponentProps<typeof FileTree>,
+  "onCreate" | "onCreateDirectory" | "onRename" | "onMove" | "onDelete"
+> = {
+  onCreate: fn(),
+  onCreateDirectory: fn(),
+  onRename: fn(),
+  onMove: fn(),
+  onDelete: fn(),
+};
+
 const meta = {
   title: "コンポーネント/Case/FileTree",
   component: FileTreeExample,
   args: {
+    ...optionalHandlers,
     items: FILES,
     defaultExpandedIds: ["src"],
     selectedId: "src/server.js",
-    onCreate: fn(),
-    onCreateDirectory: fn(),
-    onRename: fn(),
-    onMove: fn(),
-    onDelete: fn(),
   },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),

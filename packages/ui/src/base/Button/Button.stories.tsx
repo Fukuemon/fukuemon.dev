@@ -52,7 +52,7 @@ export const CompactHoverAndDisabledOnPane: Story = {
   globals: { theme: "ダーク" },
   parameters: { pseudo: { hover: ["#compact-hover"] } },
   render: () => (
-    <div className={styles.pane}>
+    <div className={styles["pane"]}>
       <IconButton density="compact" icon={closeIcon} label="消す" />
       <IconButton density="compact" icon={closeIcon} id="compact-hover" label="閉じる" />
       <Button size="XS" variant="secondary">

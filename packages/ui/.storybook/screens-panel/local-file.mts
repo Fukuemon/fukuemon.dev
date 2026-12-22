@@ -54,7 +54,7 @@ export type EditorSession = {
   file: MarkdownFile;
   loaded: LoadedMarkdown;
   edits: BehaviorEdit[];
-  notice?: Notice;
+  notice?: Notice | undefined;
   conflict?: LoadedMarkdown;
 };
 

@@ -75,7 +75,7 @@ export const Wide: Story = {
   },
   decorators: [
     (Story) => (
-      <div className={styles.narrow}>
+      <div className={styles["narrow"]}>
         <Story />
       </div>
     ),

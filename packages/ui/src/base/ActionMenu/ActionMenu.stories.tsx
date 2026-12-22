@@ -17,7 +17,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className={styles.frameEnd}>
+      <div className={styles["frameEnd"]}>
         <Story />
       </div>
     ),
@@ -38,7 +38,7 @@ export const Compact: Story = { name: "compact", args: { density: "compact" } };
 
 const startDecorator: NonNullable<Story["decorators"]> = [
   (Story) => (
-    <div className={styles.frameStart}>
+    <div className={styles["frameStart"]}>
       <Story />
     </div>
   ),

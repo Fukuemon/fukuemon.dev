@@ -51,19 +51,19 @@ const GROUPS: { title: string; tokens: string[] }[] = [
 /** セマンティックトークンの色を、種類ごとに見本と名前で並べる。 */
 function ColorTokens() {
   return (
-    <div className={styles.root}>
+    <div className={styles["root"]}>
       {GROUPS.map((group) => (
-        <section key={group.title} className={styles.group}>
-          <h2 className={styles.title}>{group.title}</h2>
-          <ul className={styles.tokens}>
+        <section key={group.title} className={styles["group"]}>
+          <h2 className={styles["title"]}>{group.title}</h2>
+          <ul className={styles["tokens"]}>
             {group.tokens.map((token) => (
-              <li key={token} className={styles.token}>
+              <li key={token} className={styles["token"]}>
                 <span
                   aria-hidden="true"
-                  className={styles.swatch}
+                  className={styles["swatch"]}
                   style={{ backgroundColor: `var(--app-color-${token})` }}
                 />
-                <code className={styles.name}>{token}</code>
+                <code className={styles["name"]}>{token}</code>
               </li>
             ))}
           </ul>

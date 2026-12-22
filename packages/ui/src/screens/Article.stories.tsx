@@ -26,10 +26,10 @@ const SUGGESTIONS = [
 
 function SiteHeader() {
   return (
-    <header className={styles.header}>
-      <div className={styles.headerInner}>
-        <p className={styles.brand}>fukuemon.dev</p>
-        <div className={styles.search}>
+    <header className={styles["header"]}>
+      <div className={styles["headerInner"]}>
+        <p className={styles["brand"]}>fukuemon.dev</p>
+        <div className={styles["search"]}>
           <SearchBox action="#search" label="記事を検索" suggestions={SUGGESTIONS} />
         </div>
       </div>
@@ -48,21 +48,21 @@ export const List: Story = {
   name: "記事の一覧",
   parameters: { screens: { screenId: "article-list", stateId: "initial" } },
   render: () => (
-    <div className={styles.page}>
+    <div className={styles["page"]}>
       <SiteHeader />
-      <main className={styles.main}>
-        <div className={styles.listColumn}>
-          <h1 className={styles.title} data-testid="article-list-heading">
+      <main className={styles["main"]}>
+        <div className={styles["listColumn"]}>
+          <h1 className={styles["title"]} data-testid="article-list-heading">
             記事
           </h1>
           <ArtBand layout="band" motif="seigaiha" />
-          <ul className={styles.articles} data-testid="article-list-results">
+          <ul className={styles["articles"]} data-testid="article-list-results">
             {ARTICLES.map((article) => (
-              <li className={styles.articleRow} key={article.title}>
+              <li className={styles["articleRow"]} key={article.title}>
                 <Link href="#article" isStandalone>
                   {article.title}
                 </Link>
-                <span className={styles.date}>{article.date}</span>
+                <span className={styles["date"]}>{article.date}</span>
               </li>
             ))}
           </ul>
@@ -83,11 +83,11 @@ const HEADINGS: TableOfContentsItem[] = [
 function Section({ item }: { item: TableOfContentsItem }) {
   const Heading = item.level === 2 ? "h2" : "h3";
   return (
-    <section className={styles.section}>
-      <Heading className={item.level === 2 ? styles.heading2 : styles.heading3} id={item.id}>
+    <section className={styles["section"]}>
+      <Heading className={item.level === 2 ? styles["heading2"] : styles["heading3"]} id={item.id}>
         {item.label}
       </Heading>
-      <p className={styles.paragraph}>
+      <p className={styles["paragraph"]}>
         ダミーの本文。クライアントは、利用者をサーバーの認可のページへ送り、戻ってきた認可コードをトークンと引き換える。
       </p>
       {item.id === "authorize" && (
@@ -123,11 +123,11 @@ export const Article: Story = {
   name: "記事",
   parameters: { screens: { screenId: "article-detail", stateId: "initial" } },
   render: () => (
-    <div className={styles.page}>
+    <div className={styles["page"]}>
       <SiteHeader />
-      <div className={styles.main}>
-        <div className={styles.layout}>
-          <article className={styles.article}>
+      <div className={styles["main"]}>
+        <div className={styles["layout"]}>
+          <article className={styles["article"]}>
             <Breadcrumb
               items={[
                 { label: "記事", href: "#articles" },
@@ -135,7 +135,7 @@ export const Article: Story = {
                 { label: "認可コードフローを手で追う", href: "#article" },
               ]}
             />
-            <h1 className={styles.title} data-testid="article-detail-title">
+            <h1 className={styles["title"]} data-testid="article-detail-title">
               認可コードフローを手で追う
             </h1>
             {HEADINGS.map((item) => (
@@ -155,7 +155,7 @@ export const Article: Story = {
               total={5}
             />
           </article>
-          <aside className={styles.aside}>
+          <aside className={styles["aside"]}>
             <TableOfContents headings={HEADINGS} />
           </aside>
         </div>

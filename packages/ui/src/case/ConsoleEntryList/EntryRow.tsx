@@ -5,14 +5,14 @@ import { TreeView } from "../../base/TreeView/TreeView";
 import type { ConsoleEntry, ConsoleLevel } from "./ConsoleEntryList";
 import { LevelIcon } from "./ConsoleIcons";
 import styles from "./ConsoleEntryList.module.css";
-import { isExpandable, preview, toTreeNode } from "./consoleValue";
+import { isExpandable, preview, toTreeNode } from "./ConsoleValue";
 
 const ROW_CLASS_NAME: Record<ConsoleLevel, string | undefined> = {
   debug: undefined,
   log: undefined,
   info: undefined,
-  warn: styles.rowWarn,
-  error: styles.rowError,
+  warn: styles["rowWarn"],
+  error: styles["rowError"],
 };
 
 type RowMove = "previous" | "next" | "first" | "last";
@@ -86,7 +86,7 @@ export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 行を移る一覧の行は、矢印のキーで前後の行と行の中の木へ移る (context/conventions.md)
     <li
-      className={clsx(styles.row, ROW_CLASS_NAME[entry.level])}
+      className={clsx(styles["row"], ROW_CLASS_NAME[entry.level])}
       data-focus-ring="inset"
       onFocus={() => onFocusRow(entry.id)}
       onKeyDown={handleKeyDown}
@@ -94,23 +94,23 @@ export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 行を移る一覧は、1 つの行だけを Tab のキーの順に入れる (context/conventions.md)
       tabIndex={isTabStop ? 0 : -1}
     >
-      <span className={clsx(styles.mark, startsWithTree && styles.alignToTree)}>
+      <span className={clsx(styles["mark"], startsWithTree && styles["alignToTree"])}>
         <LevelIcon level={entry.level} />
       </span>
-      <span className={styles.srOnly}>{entry.level}</span>
+      <span className={styles["srOnly"]}>{entry.level}</span>
       {/* 時刻は印の右の固定幅の列に置き、行をまたいで縦にそろえる。HH:MM:SS.mmm の 12 字が収まる幅にし、長い書式では列を広げる */}
       {entry.time !== undefined && (
-        <span className={clsx(styles.time, startsWithTree && styles.alignToTree)}>
+        <span className={clsx(styles["time"], startsWithTree && styles["alignToTree"])}>
           {entry.time}
         </span>
       )}
       {/* 狭い幅では、出力元を値の下へ折り返し、値の幅を空ける */}
-      <div className={styles.main}>
-        <div className={styles.values}>
+      <div className={styles["main"]}>
+        <div className={styles["values"]}>
           {entry.args.map((arg, index) =>
             isExpandable(arg) ? (
               // oxlint-disable-next-line react/no-array-index-key -- 同じ値の引数が並ぶことがあり、並びも変わらない (context/conventions.md)
-              <div className={styles.treeBox} key={index}>
+              <div className={styles["treeBox"]} key={index}>
                 <TreeView
                   density="compact"
                   items={[toTreeNode(arg, `${entry.id}/${index}`)]}
@@ -121,13 +121,13 @@ export function EntryRow({ entry, isTabStop, onFocusRow }: EntryRowProps) {
               </div>
             ) : (
               // oxlint-disable-next-line react/no-array-index-key -- 同じ値の引数が並ぶことがあり、並びも変わらない (context/conventions.md)
-              <span className={styles.text} key={index}>
+              <span className={styles["text"]} key={index}>
                 {preview(arg)}
               </span>
             ),
           )}
         </div>
-        <span className={clsx(styles.source, startsWithTree && styles.alignToTree)}>
+        <span className={clsx(styles["source"], startsWithTree && styles["alignToTree"])}>
           {entry.source}
         </span>
       </div>

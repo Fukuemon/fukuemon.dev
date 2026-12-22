@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
 
 // 撮るバージョンの名前。改修前のアプリを撮るときは VARIANT=改修前 を渡す。字幕と、エビデンスのファイルの名前に使う
-const VARIANT = process.env.VARIANT ?? "改修後";
+const VARIANT = process.env["VARIANT"] ?? "改修後";
 
 // エビデンスを撮るときの config。E2E の config に、録画と字幕と操作ごとの止めを足す。
 // 撮るアプリの URL は E2E の config の baseURL が決める。改修前と比べるときは、改修前のアプリの URL を渡して、もう 1 回撮る
@@ -17,10 +17,12 @@ export default defineConfig(base, {
   // E2E の config の metadata は丸ごと置き換わるので、重ねて残す
   metadata: { ...base.metadata, capture: true, variant: VARIANT },
   // project の use が config の use より優先され、devices の 1280x720 が効くので、project にも viewport を足す
-  projects: base.projects?.map((project) => ({
-    ...project,
-    use: { ...project.use, viewport: { width: 1600, height: 900 } },
-  })),
+  ...(base.projects && {
+    projects: base.projects.map((project) => ({
+      ...project,
+      use: { ...project.use, viewport: { width: 1600, height: 900 } },
+    })),
+  }),
   use: {
     video: {
       mode: "on",

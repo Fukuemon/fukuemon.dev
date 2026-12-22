@@ -68,7 +68,7 @@ export type {
   ConsoleMapEntry,
   ConsoleProperty,
   ConsoleValue,
-} from "./case/ConsoleEntryList/consoleValue";
+} from "./case/ConsoleEntryList/ConsoleValue";
 export { EditorFrame } from "./case/EditorFrame/EditorFrame";
 export type { EditorFile, EditorFrameProps } from "./case/EditorFrame/EditorFrame";
 export { FileTree } from "./case/FileTree/FileTree";

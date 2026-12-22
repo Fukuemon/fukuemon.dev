@@ -10,7 +10,7 @@ governs:
   - .oxfmtrc.jsonc
   - packages/config/
   - scripts/tsconfig.json
-verified_commit: d1ef8411
+verified_commit: 9a81a3e7
 ---
 
 # 共有設定とチェックの規約
@@ -58,11 +58,13 @@ verified_commit: d1ef8411
 外部 CLI（`terraform`、`gh`）の呼び出しや軽量な行検査を行う既存の `.sh` 6 件はそのまま維持する。
 
 - `apps/docs-site/scripts/check-closed-urls.sh`: ドキュメントサイトの `workers.dev`・preview URL 閉鎖と `noindex` を確認する。実行コマンドは `pnpm run check:closed-urls`。
-- `scripts/check-closed-workers-dev.sh`: `apps/web` と `apps/playground` の `wrangler.jsonc` で `workers_dev: false` を確認する。実行コマンドは `pnpm run check:closed-workers-dev`。
+- `scripts/check-closed-workers-dev.sh`: `wrangler.jsonc` の `workers_dev` と `preview_urls` が `false` であることを確認する。実行コマンドは `pnpm run check:closed-workers-dev`。
+  - 対象は `apps/web`、`apps/playground`、`apps/shell` である。
+  - 各 `package.json` の `deploy` と `deploy:dev` が固定の引数のままであることも確認する。`apps/shell` は `--experimental-provision=false` を含めて固定する。
 - `scripts/check-contrast-themes.sh`: `scripts/check-contrast.mts` を、ライト・OS ダーク・Storybook ダークの 3 条件で実行する。JSON から生成したトークン（`--app-color-…`）を読む。実行コマンドは `pnpm run check:contrast`。
 - `scripts/check-infra.sh`: `infra/` の `terraform fmt -check` と `terraform validate` を実行する（`pnpm run infra:check`）。
 - `scripts/check-specs-residue.sh`: 閉じた Issue に残った `specs/` を検出する（`Spec residue check` ワークフロー）。
-- `scripts/check-worker-name.sh`: `wrangler.jsonc` と `infra/cloudflare/vars.tf` の Worker 名の一致を確認する（`pnpm run check:worker-name`）。
+- `scripts/check-worker-name.sh`: `wrangler.jsonc` と `infra/cloudflare/vars.tf` の Worker 名の一致を確認する。`apps/shell/wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` の一致も確認する（`pnpm run check:worker-name`）。
 
 Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` の `commit-msg` から呼ぶコミットメッセージ補助スクリプトである。
 
@@ -88,7 +90,11 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - モック HTML（`docs/screens/*/mocks/*.html`）: 旧形式の画面仕様書を削除するまで、モック表示用に一時維持している。
   - `wasm_exec.js`: Go 本体の写しと比較する。
   - `write-screen-spec` と `docs-site` からコピーした規約・テンプレート・スクリプト: 更新時の差分が読めなくなる。`docs/screens/_common/` は旧形式の画面仕様書を削除するまでモック表示用に一時維持する。
-- E2E の tsconfig（`packages/e2e`、`packages/ui/e2e`、`apps/web/e2e`）では `noUncheckedIndexedAccess` を外す。スキル由来の `caption.ts` が添字参照の値をそのまま使うため。
+- E2E の tsconfig（`packages/e2e`、`packages/ui/e2e`、`apps/web/e2e`、`apps/docs-site/e2e`）では `noUncheckedIndexedAccess` を外す。
+  - スキル由来の `caption.ts` が添字参照の値をそのまま使うためである。
+  - `caption.ts` を持たない `apps/docs-site/e2e` は、有効にしても型エラーが 0 件である。
+- `apps/playground`、`apps/web/e2e`、`apps/docs-site/e2e` の tsconfig では、`packages/config/tsconfig/base.json` の厳格フラグの一部を外す。型エラーが残るためで、直して外す作業は #489 が持つ。
+  - `exactOptionalPropertyTypes` と `noPropertyAccessFromIndexSignature` は 3 つとも外し、`noImplicitReturns` は `apps/playground` だけが外す。
 - 画面仕様書（`docs/screens/`）の textlint: 「」内の丁寧体 UI 文言が常体本文と混在判定される。`.textlintignore` で外し、`.textlintrc.screens.json`（`textlint-filter-rule-allowlist` で「」内を除外）で別実行する。
   - 「」の中は文体のほか、`prh` と `ai-words-ja` の点検からも外れる。ルートの規則か `allows` を変えたら画面仕様書用設定もそろえる。
 - textlint の `ai-words-ja` の `allows` に `門` を許可: トップの庭の腕木門を指す実体語であり、[apps/web の sumi-gate-and-garden](../../apps/web/adr/sumi-gate-and-garden.md) と PRD に使うため。比喩の `門` はレビューで防ぐ。

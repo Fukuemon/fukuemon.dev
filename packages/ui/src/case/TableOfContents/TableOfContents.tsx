@@ -100,13 +100,13 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
     return (
       <a
         aria-current={isCurrent ? "location" : undefined}
-        className={clsx(styles.link, item.level === 3 && styles.linkNested)}
+        className={clsx(styles["link"], item.level === 3 && styles["linkNested"])}
         data-focus-ring="outer"
         href={`#${item.id}`}
       >
         {/* a は flex で、直下の子はブロックになり罫が行ごとに出ないので、内側の span に罫を付ける */}
         <span>
-          <span className={styles.label}>{item.label}</span>
+          <span className={styles["label"]}>{item.label}</span>
         </span>
       </a>
     );
@@ -114,12 +114,12 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
 
   return (
     <nav aria-label="目次">
-      <ol className={styles.list}>
+      <ol className={styles["list"]}>
         {toSections(headings).map(({ item, children }) => (
           <li key={item.id}>
             {renderLink(item)}
             {children.length > 0 && (
-              <ol className={styles.list}>
+              <ol className={styles["list"]}>
                 {children.map((child) => (
                   <li key={child.id}>{renderLink(child)}</li>
                 ))}

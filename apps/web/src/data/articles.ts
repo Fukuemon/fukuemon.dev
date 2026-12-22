@@ -28,7 +28,7 @@ async function loadArticlesAndSeries() {
 }
 
 /** 記事のページの `getStaticPaths` が返す、書き出す記事のパスと props */
-export async function getArticlePaths() {
+export async function listArticlePaths() {
   const { articles, series } = await loadArticlesAndSeries();
   const titles = new Map(series.map((s) => [s.name, s.data.title]));
   return planArticlePages(articles, titles, import.meta.env.DEV).map(({ article, series }) => {
@@ -56,13 +56,13 @@ export async function renderArticle(id: string) {
 }
 
 /** 記事の一覧と RSS に載せる記事を、新しい順に返す */
-export async function getArticleList() {
+export async function listArticleItems() {
   const { articles, series } = await loadArticlesAndSeries();
   return listArticles(articles, series, import.meta.env.DEV);
 }
 
 /** シリーズのページの `getStaticPaths` が返す、書き出すシリーズのパスと props */
-export async function getSeriesPaths() {
+export async function listSeriesPaths() {
   const { articles, series } = await loadArticlesAndSeries();
   return planSeriesPages(articles, series, import.meta.env.DEV).map((page) => ({
     params: { series: page.name },
@@ -71,7 +71,7 @@ export async function getSeriesPaths() {
 }
 
 /** ページを書き出す記事の id、原稿のパス、contentId、本文を返す */
-export async function getPublicArticleBodies() {
+export async function listPublicArticleBodies() {
   const { articles } = await loadArticlesAndSeries();
   const dev = import.meta.env.DEV;
   return articles

@@ -96,67 +96,69 @@ function toValue(raw: unknown, depth: number, budget: Budget): ConsoleRecordValu
   };
   const next = (item: unknown) => toValue(item, depth + 1, budget);
   const list = (items: unknown) => each(items, next);
-  switch (raw.kind) {
+  switch (raw["kind"]) {
     case "string":
     case "text":
-      return { kind: raw.kind, value: text(raw.value) };
+      return { kind: raw["kind"], value: text(raw["value"]) };
     case "bigint": {
       // 写す側は、長い bigint の末尾を「…」にし、文字数を使い切った後は「…」だけにする
-      const value = text(raw.value);
+      const value = text(raw["value"]);
       return /^-?(\d+…?|…)$/.test(value) ? { kind: "bigint", value } : reject();
     }
     case "number": {
       // 写す側が String(数) で書いた文字だけを受ける。Number は、空の文字や 16 進数の文字も数にする
-      const source = text(raw.value);
+      const source = text(raw["value"]);
       const value = Number(source);
       return source === "-0" || String(value) === source ? { kind: "number", value } : reject();
     }
     case "boolean":
-      return typeof raw.value === "boolean" ? { kind: "boolean", value: raw.value } : reject();
+      return typeof raw["value"] === "boolean"
+        ? { kind: "boolean", value: raw["value"] }
+        : reject();
     case "null":
     case "undefined":
     case "circular":
-      return { kind: raw.kind };
+      return { kind: raw["kind"] };
     case "symbol":
-      return { kind: "symbol", description: text(raw.description) };
+      return { kind: "symbol", description: text(raw["description"]) };
     case "function":
-      return { kind: "function", name: text(raw.name) };
+      return { kind: "function", name: text(raw["name"]) };
     case "array": {
-      const items = list(raw.items);
-      return isArrayLength(raw.length, items.length)
-        ? { kind: "array", length: raw.length, items }
+      const items = list(raw["items"]);
+      return isArrayLength(raw["length"], items.length)
+        ? { kind: "array", length: raw["length"], items }
         : reject();
     }
     case "set":
-      return { kind: "set", items: list(raw.items) };
+      return { kind: "set", items: list(raw["items"]) };
     case "object": {
-      const entries = each(raw.entries, (entry) =>
-        isObject(entry) ? { key: text(entry.key), value: next(entry.value) } : reject(),
+      const entries = each(raw["entries"], (entry) =>
+        isObject(entry) ? { key: text(entry["key"]), value: next(entry["value"]) } : reject(),
       );
       return {
         kind: "object",
-        ...(raw.className !== undefined && { className: text(raw.className) }),
+        ...(raw["className"] !== undefined && { className: text(raw["className"]) }),
         entries,
       };
     }
     case "map": {
-      const entries = each(raw.entries, (entry) =>
-        isObject(entry) ? { key: next(entry.key), value: next(entry.value) } : reject(),
+      const entries = each(raw["entries"], (entry) =>
+        isObject(entry) ? { key: next(entry["key"]), value: next(entry["value"]) } : reject(),
       );
       return { kind: "map", entries };
     }
     case "error": {
       const stack =
-        raw.stack === undefined
+        raw["stack"] === undefined
           ? undefined
-          : Array.isArray(raw.stack) && raw.stack.length <= MAX_STACK
-            ? each(raw.stack, text)
+          : Array.isArray(raw["stack"]) && raw["stack"].length <= MAX_STACK
+            ? each(raw["stack"], text)
             : reject();
       budget.stackLines += stack?.length ?? 0;
       return {
         kind: "error",
-        name: text(raw.name),
-        message: text(raw.message),
+        name: text(raw["name"]),
+        message: text(raw["message"]),
         ...(stack && { stack }),
       };
     }
@@ -169,11 +171,11 @@ type Parsed = { record: Pick<ConsoleRecord, "level" | "time" | "args">; weight: 
 
 /** 記録の中身と、値の木の重さ（文字数と、値と Error のスタックの行の数に VALUE_WEIGHT を掛けた数の和）を読む。形に合わないものと、上限を超えたものは、undefined を返す。 */
 function parseWithWeight(value: unknown): Parsed | undefined {
-  if (!isObject(value) || !isLevel(value.level) || !isTime(value.time)) return undefined;
+  if (!isObject(value) || !isLevel(value["level"]) || !isTime(value["time"])) return undefined;
   const { level, time } = value;
   const budget = createBudget();
   try {
-    const args = each(value.args, (arg) => toValue(arg, 0, budget));
+    const args = each(value["args"], (arg) => toValue(arg, 0, budget));
     return {
       record: { level, time, args },
       weight:
@@ -266,7 +268,7 @@ export function createConsoleRecords({
       add(parseLineWithWeight(line), { kind: "process", name: source.name }),
     /** プレビューのページから届いたメッセージを受ける。port は、メッセージを送ったページのサーバーのポートである。 */
     acceptPreviewMessage: (message: unknown, port: number) => {
-      if (!isObject(message) || message.type !== PREVIEW_CONSOLE_MESSAGE) return;
+      if (!isObject(message) || message["type"] !== PREVIEW_CONSOLE_MESSAGE) return;
       add(parseWithWeight(message), { kind: "preview", port });
     },
     dispose: () => {

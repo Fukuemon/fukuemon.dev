@@ -130,7 +130,7 @@ const stackNodes = (id: string, stack: readonly string[]): TreeNode[] =>
   stack.map((line, index) => ({
     id: `${id}/stack/${index}`,
     label: line,
-    content: <span className={styles.stackLine}>{line}</span>,
+    content: <span className={styles["stackLine"]}>{line}</span>,
   }));
 
 /**
@@ -146,9 +146,9 @@ export function toTreeNode(
   const text = preview(value, key !== undefined && !isExpandable(value));
   const label = key === undefined ? text : `${key}${separator} ${text}`;
   const content = (
-    <span className={styles.value}>
+    <span className={styles["value"]}>
       {key !== undefined && (
-        <span className={styles.key}>
+        <span className={styles["key"]}>
           {key}
           {separator}
         </span>

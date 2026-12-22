@@ -25,23 +25,23 @@ function ArticleExample({
   isLastShort?: boolean;
 }) {
   return (
-    <div className={styles.layout}>
-      <div className={styles.side}>
+    <div className={styles["layout"]}>
+      <div className={styles["side"]}>
         <TableOfContents headings={items} />
       </div>
-      <article className={clsx(styles.article, !isLastShort && styles.articleTall)}>
+      <article className={clsx(styles["article"], !isLastShort && styles["articleTall"])}>
         {items.map((item, index) => {
           const Heading = item.level === 2 ? "h2" : "h3";
           const isShort = isLastShort && index === items.length - 1;
           return (
-            <section className={clsx(!isShort && styles.section)} key={item.id}>
+            <section className={clsx(!isShort && styles["section"])} key={item.id}>
               <Heading
-                className={item.level === 2 ? styles.heading2 : styles.heading3}
+                className={item.level === 2 ? styles["heading2"] : styles["heading3"]}
                 id={item.id}
               >
                 {item.label}
               </Heading>
-              <p className={styles.paragraph}>ダミーの本文。</p>
+              <p className={styles["paragraph"]}>ダミーの本文。</p>
             </section>
           );
         })}
@@ -91,7 +91,7 @@ export const LongHeading: Story = {
   parameters: { pseudo: { hover: true } },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),

@@ -11,11 +11,11 @@ export type DialogProps = {
   title: string;
   children: ReactNode;
   /** 下端に並べる操作のボタン。主のボタンは 1 つまでにする。 */
-  footer?: ReactNode;
+  footer?: ReactNode | undefined;
   /** `<dialog>` に付ける `data-testid`。 */
-  testId?: string;
+  testId?: string | undefined;
   /** 題の見出しと、本文の領域に付ける `data-testid`。 */
-  partTestIds?: { title?: string; body?: string };
+  partTestIds?: { title?: string | undefined; body?: string | undefined } | undefined;
 };
 
 /**
@@ -54,7 +54,7 @@ export function Dialog({
     <dialog
       aria-labelledby={titleId}
       data-testid={testId}
-      className={styles.dialog}
+      className={styles["dialog"]}
       // Esc のキーでは、ブラウザが自分で閉じるのを止め、閉じるかを呼び出す側の isOpen に任せる
       onCancel={(event) => {
         event.preventDefault();
@@ -66,15 +66,15 @@ export function Dialog({
       }}
       ref={ref}
     >
-      <span aria-hidden="true" className={styles.stroke} />
-      <div className={styles.content}>
-        <div className={styles.header}>
-          <h2 className={styles.title} data-testid={partTestIds?.title} id={titleId}>
+      <span aria-hidden="true" className={styles["stroke"]} />
+      <div className={styles["content"]}>
+        <div className={styles["header"]}>
+          <h2 className={styles["title"]} data-testid={partTestIds?.title} id={titleId}>
             {title}
           </h2>
           <button
             aria-label="閉じる"
-            className={styles.close}
+            className={styles["close"]}
             data-focus-ring="outer"
             onClick={onClose}
             type="button"
@@ -84,10 +84,10 @@ export function Dialog({
             </svg>
           </button>
         </div>
-        <div className={styles.body} data-testid={partTestIds?.body}>
+        <div className={styles["body"]} data-testid={partTestIds?.body}>
           {children}
         </div>
-        {footer !== undefined && <div className={styles.footer}>{footer}</div>}
+        {footer !== undefined && <div className={styles["footer"]}>{footer}</div>}
       </div>
     </dialog>
   );

@@ -39,7 +39,7 @@ describe("StatusBadge", () => {
   };
 
   it("dark で compact の neutral の面を surface-pane-subtle にし、ペインの面と違う色にする（packages/ui/design/tokens.md）", () => {
-    document.documentElement.dataset.theme = "dark";
+    document.documentElement.dataset["theme"] = "dark";
     try {
       const { badge, background, pane, paneSubtle } = renderNeutralOnPane("compact");
       expect(getComputedStyle(badge).backgroundColor).toBe(paneSubtle);
@@ -51,7 +51,7 @@ describe("StatusBadge", () => {
         differsFromPane: true,
       });
     } finally {
-      delete document.documentElement.dataset.theme;
+      delete document.documentElement.dataset["theme"];
     }
   });
 
@@ -62,12 +62,12 @@ describe("StatusBadge", () => {
   ] as const)(
     "$theme で $density の neutral の面は、直す前と同じ surface-subtle の色にする",
     ({ theme, density }) => {
-      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset["theme"] = theme;
       try {
         const { background, subtle } = renderNeutralOnPane(density);
         expect(background).toBe(subtle);
       } finally {
-        delete document.documentElement.dataset.theme;
+        delete document.documentElement.dataset["theme"];
       }
     },
   );

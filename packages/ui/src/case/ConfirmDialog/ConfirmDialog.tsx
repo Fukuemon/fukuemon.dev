@@ -19,7 +19,15 @@ export type ConfirmDialogProps = {
   /** true の間、確定のボタンを読み込み中にし、やめる操作を受け付けない。 */
   isConfirming?: boolean;
   /** ダイアログ、確定のボタン、やめるのボタンの `data-testid`。題と本文の領域は、渡したときだけ付ける。 */
-  testIds?: { dialog: string; confirm: string; cancel: string; title?: string; body?: string };
+  testIds?:
+    | {
+        dialog: string;
+        confirm: string;
+        cancel: string;
+        title?: string | undefined;
+        body?: string | undefined;
+      }
+    | undefined;
 };
 
 /**

@@ -9,7 +9,7 @@ governs:
   - oxlint.config.ts
   - .oxfmtrc.jsonc
   - packages/config/
-verified_commit: 35949378
+verified_commit: 9a81a3e7
 ---
 
 # コードと文書の規約
@@ -20,6 +20,7 @@ lint で検出できる規則はここに書かない。
 - [記事と .astro の規約](conventions/articles.md): `.astro` の命名と `<script>` 制約、Oxfmt 非対応ファイルの方針、記事原稿の書き方
 - [スタイリングの規約](conventions/styling.md): サイト共通 CSS、`:where()` と `data-*` の状態記述、当たり判定、`DESIGN.md` と `check:raw-values` の除外理由
 - [共有設定とチェックの規約](conventions/checks.md): 共有設定、チェックの実行点、既存シェルスクリプトの位置付け、自動チェックの除外と抑制理由
+- [命名の規約](conventions/naming.md): ファイル名の形、形に合わないファイルの例外、問い合わせの関数の動詞
 - [ADR の規約](conventions/adr.md): 無番号ファイル名、2 列の索引、5 セクション書式、単位の ADR、更新と廃止
 
 ## Naming

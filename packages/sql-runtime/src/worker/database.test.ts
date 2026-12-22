@@ -31,7 +31,7 @@ class FakeWorker extends EventTarget implements WorkerLike {
   }
 
   crash(message?: string) {
-    const event = new Event("error") as Event & { message?: string };
+    const event = new Event("error") as Event & { message?: string | undefined };
     event.message = message;
     this.dispatchEvent(event);
   }
@@ -47,7 +47,7 @@ const setup = (
 ) => {
   const workers: FakeWorker[] = [];
   const database = createWorkerDatabase({
-    initialSql: options.initialSql,
+    ...(options.initialSql !== undefined && { initialSql: options.initialSql }),
     ...(options.storageName !== undefined && { storageName: options.storageName }),
     ...(options.deleteStorage && { deleteStorage: options.deleteStorage }),
     createWorker: () => {

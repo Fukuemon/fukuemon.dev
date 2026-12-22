@@ -24,11 +24,11 @@ export function Disclosure({
 }: DisclosureProps) {
   const isCompact = density === "compact";
   return (
-    <details className={clsx(styles.root, isCompact && styles.compact)} open={defaultOpen}>
-      <summary className={styles.summary} data-focus-ring="outer">
+    <details className={clsx(styles["root"], isCompact && styles["compact"])} open={defaultOpen}>
+      <summary className={styles["summary"]} data-focus-ring="outer">
         <svg
           aria-hidden="true"
-          className={styles.chevron}
+          className={styles["chevron"]}
           height="16"
           viewBox="0 0 16 16"
           width="16"
@@ -37,7 +37,7 @@ export function Disclosure({
         </svg>
         {summary}
       </summary>
-      <div className={styles.body}>{children}</div>
+      <div className={styles["body"]}>{children}</div>
     </details>
   );
 }

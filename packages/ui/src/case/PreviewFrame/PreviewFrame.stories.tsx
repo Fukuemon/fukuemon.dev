@@ -1,24 +1,32 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { fn } from "storybook/test";
 
 import { DummyPreview } from "../ToolPane/fixtures";
 import { PreviewFrame } from "./PreviewFrame";
 import styles from "./PreviewFrame.stories.module.css";
 
+const optionalHandlers: Pick<
+  ComponentProps<typeof PreviewFrame>,
+  "onReload" | "onNavigate" | "onOpenTab"
+> = {
+  onReload: fn(),
+  onNavigate: fn(),
+  onOpenTab: fn(),
+};
+
 const meta = {
   title: "コンポーネント/Case/PreviewFrame",
   component: PreviewFrame,
   args: {
+    ...optionalHandlers,
     url: "localhost:3000/",
-    onReload: fn(),
-    onNavigate: fn(),
-    onOpenTab: fn(),
     openTabDescription: "同じブラウザでだけ開けます",
     children: <DummyPreview />,
   },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),

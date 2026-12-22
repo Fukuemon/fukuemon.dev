@@ -20,6 +20,7 @@
 - [ADR の規約](conventions/adr.md) — 無番号ファイル名、2 列の索引、5 セクション書式、ルートと単位の配置、更新・置換・廃止の規約
 - [記事と .astro の規約](conventions/articles.md) — .astro ファイルの命名と script 制約、Oxfmt 非対応ファイルの方針、記事原稿と埋め込みの書き方
 - [共有設定とチェックの規約](conventions/checks.md) — 共有設定の置き場、チェックの実行点、既存シェルスクリプトの位置付け、自動チェックの除外と抑制理由
+- [命名の規約](conventions/naming.md) — ファイル名の形、形に合わないファイルの例外、問い合わせの関数の動詞の使い分け
 - [スタイリングの規約](conventions/styling.md) — apps/web のサイト共通 CSS、`:where()` と `data-*` の状態記述、44×44px の当たり判定、DESIGN.md と `check:raw-values` の除外理由
 
 ### domain/
@@ -29,7 +30,7 @@
 ### operations/
 
 - [デプロイ・apply 条件とシークレット](operations/deploy.md) — deploy と apply の条件、deploy-docs.yml の保護確認差分、check-infra.sh、credential の 2 系統と権限
-- [レスポンスヘッダ](operations/headers.md) — 3 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
+- [レスポンスヘッダ](operations/headers.md) — 4 つの Worker のレスポンスヘッダとリダイレクト設定、cross-origin isolation、CSP、Mermaid と glightbox の unpkg 読み込み方針
 
 ### tech-stack/
 

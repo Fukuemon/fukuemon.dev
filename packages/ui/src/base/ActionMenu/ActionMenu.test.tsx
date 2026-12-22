@@ -81,7 +81,7 @@ describe("ActionMenu", () => {
   ] as const)(
     "%s の %s で項目に hover すると、背景がメニューの面と違う surface-raised-subtle の色になる",
     async (theme, density) => {
-      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset["theme"] = theme;
       try {
         render(
           <>
@@ -100,7 +100,7 @@ describe("ActionMenu", () => {
           })
           .toStrictEqual({ isToken: true, differsFromSurface: true });
       } finally {
-        delete document.documentElement.dataset.theme;
+        delete document.documentElement.dataset["theme"];
       }
     },
   );

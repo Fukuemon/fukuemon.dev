@@ -10,59 +10,59 @@ import styles from "./Shape.stories.module.css";
  */
 function ShapeTokens() {
   return (
-    <div className={styles.root}>
-      <section className={styles.section}>
-        <h2 className={styles.title}>区切り</h2>
-        <ul className={styles.dividers}>
-          <li className={styles.item}>
-            <span aria-hidden="true" className={styles.rule} />
-            <code className={styles.name}>border-top: 1px solid var(--app-color-border)</code>
+    <div className={styles["root"]}>
+      <section className={styles["section"]}>
+        <h2 className={styles["title"]}>区切り</h2>
+        <ul className={styles["dividers"]}>
+          <li className={styles["item"]}>
+            <span aria-hidden="true" className={styles["rule"]} />
+            <code className={styles["name"]}>border-top: 1px solid var(--app-color-border)</code>
           </li>
-          <li className={styles.item}>
-            <span aria-hidden="true" className={styles.ruleStrong} />
-            <code className={styles.name}>border-top: 2px solid var(--app-color-text)</code>
+          <li className={styles["item"]}>
+            <span aria-hidden="true" className={styles["ruleStrong"]} />
+            <code className={styles["name"]}>border-top: 2px solid var(--app-color-text)</code>
           </li>
         </ul>
       </section>
-      <section className={styles.section}>
-        <h2 className={styles.title}>重なり</h2>
-        <ul className={styles.layers}>
-          <li className={styles.itemCenter}>
-            <span aria-hidden="true" className={styles.raised} />
-            <code className={styles.name}>
+      <section className={styles["section"]}>
+        <h2 className={styles["title"]}>重なり</h2>
+        <ul className={styles["layers"]}>
+          <li className={styles["itemCenter"]}>
+            <span aria-hidden="true" className={styles["raised"]} />
+            <code className={styles["name"]}>
               border: 1px solid var(--app-color-border-field); box-shadow: var(--app-shadow-raised)
             </code>
           </li>
         </ul>
       </section>
-      <section className={styles.section}>
-        <h2 className={styles.title}>角</h2>
-        <ul className={styles.corners}>
-          <li className={styles.itemCenter}>
-            <span aria-hidden="true" className={styles.corner} />
-            <code className={styles.name}>border-radius: var(--app-radius-control)</code>
+      <section className={styles["section"]}>
+        <h2 className={styles["title"]}>角</h2>
+        <ul className={styles["corners"]}>
+          <li className={styles["itemCenter"]}>
+            <span aria-hidden="true" className={styles["corner"]} />
+            <code className={styles["name"]}>border-radius: var(--app-radius-control)</code>
           </li>
-          <li className={styles.itemCenter}>
-            <span aria-hidden="true" className={clsx(styles.corner, styles.stitch)} />
-            <code className={styles.name}>stitch</code>
+          <li className={styles["itemCenter"]}>
+            <span aria-hidden="true" className={clsx(styles["corner"], styles["stitch"])} />
+            <code className={styles["name"]}>stitch</code>
           </li>
-          <li className={styles.itemCenter}>
+          <li className={styles["itemCenter"]}>
             <span
               aria-hidden="true"
-              className={clsx(styles.cornerPrimary, styles.stitch, styles.stitchCurrent)}
+              className={clsx(styles["cornerPrimary"], styles["stitch"], styles["stitchCurrent"])}
             />
-            <code className={styles.name}>stitch stitch-current</code>
+            <code className={styles["name"]}>stitch stitch-current</code>
           </li>
         </ul>
       </section>
-      <section className={styles.section}>
-        <h2 className={styles.title}>ボタングループ</h2>
-        <div className={styles.bandGroup}>
-          <div className={styles.band}>
+      <section className={styles["section"]}>
+        <h2 className={styles["title"]}>ボタングループ</h2>
+        <div className={styles["bandGroup"]}>
+          <div className={styles["band"]}>
             {["自動", "春", "夏", "秋", "冬"].map((label) => (
               <button
                 aria-pressed={label === "秋"}
-                className={styles.bandButton}
+                className={styles["bandButton"]}
                 data-focus-ring="outer"
                 key={label}
                 type="button"
@@ -71,16 +71,16 @@ function ShapeTokens() {
               </button>
             ))}
           </div>
-          <code className={styles.name}>
+          <code className={styles["name"]}>
             band は親要素に付け、子要素の枠線、ステッチ、選択中の反転を描く
           </code>
         </div>
       </section>
-      <section className={styles.section}>
-        <h2 className={styles.title}>フォーカス</h2>
+      <section className={styles["section"]}>
+        <h2 className={styles["title"]}>フォーカス</h2>
         <button
           type="button"
-          className={clsx(styles.focusDemo, styles.stitch, styles.stitchCurrent)}
+          className={clsx(styles["focusDemo"], styles["stitch"], styles["stitchCurrent"])}
           data-focus-ring="outer"
           id="focus-demo"
         >
@@ -108,12 +108,12 @@ export const Overview: StoryObj<typeof meta> = {
 export const BandCurrent: StoryObj<typeof meta> = {
   name: "ボタングループ（aria-current）",
   render: () => (
-    <div className={styles.frame}>
-      <div className={styles.band}>
+    <div className={styles["frame"]}>
+      <div className={styles["band"]}>
         {["自動", "朝", "昼"].map((label) => (
           <button
             aria-current={label === "昼" ? "true" : "false"}
-            className={styles.bandButton}
+            className={styles["bandButton"]}
             data-focus-ring="outer"
             key={label}
             type="button"

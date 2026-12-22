@@ -76,9 +76,9 @@ export function PaneTabs({
       aria-label={label}
       aria-orientation={isVertical ? "vertical" : "horizontal"}
       className={clsx(
-        styles.tabList,
-        isVertical && styles.tabListVertical,
-        placement === "top" && styles.tabListTop,
+        styles["tabList"],
+        isVertical && styles["tabListVertical"],
+        placement === "top" && styles["tabListTop"],
       )}
       data-testid={testId}
       role="tablist"
@@ -90,9 +90,9 @@ export function PaneTabs({
             aria-controls={`${baseId}-panel-${item.id}`}
             aria-selected={isSelected}
             className={clsx(
-              styles.tab,
-              placement === "top" ? styles.tabTop : styles.tabSide,
-              placement === "bottom" && styles.tabBottom,
+              styles["tab"],
+              placement === "top" ? styles["tabTop"] : styles["tabSide"],
+              placement === "bottom" && styles["tabBottom"],
             )}
             data-focus-ring="inset"
             id={`${baseId}-tab-${item.id}`}
@@ -111,17 +111,17 @@ export function PaneTabs({
               <span
                 aria-hidden="true"
                 className={clsx(
-                  styles.indicator,
-                  placement === "bottom" && styles.indicatorBottom,
-                  placement === "top" && styles.indicatorTop,
-                  placement === "start" && styles.indicatorStart,
+                  styles["indicator"],
+                  placement === "bottom" && styles["indicatorBottom"],
+                  placement === "top" && styles["indicatorTop"],
+                  placement === "start" && styles["indicatorStart"],
                 )}
               />
             )}
-            <span aria-hidden="true" className={styles.icon}>
+            <span aria-hidden="true" className={styles["icon"]}>
               {item.icon}
             </span>
-            <span className={styles.label}>{item.label}</span>
+            <span className={styles["label"]}>{item.label}</span>
           </button>
         );
       })}
@@ -131,36 +131,36 @@ export function PaneTabs({
   const bar = (
     <div
       className={clsx(
-        styles.bar,
-        placement === "bottom" && styles.barBottom,
-        placement === "start" && styles.barStart,
-        placement === "top" && styles.barTop,
+        styles["bar"],
+        placement === "bottom" && styles["barBottom"],
+        placement === "start" && styles["barStart"],
+        placement === "top" && styles["barTop"],
       )}
     >
       {leading !== undefined && (
-        <div className={clsx(styles.leading, placement === "start" && styles.leadingStart)}>
+        <div className={clsx(styles["leading"], placement === "start" && styles["leadingStart"])}>
           {leading}
         </div>
       )}
-      {placement === "bottom" ? <div className={styles.scroller}>{tabList}</div> : tabList}
+      {placement === "bottom" ? <div className={styles["scroller"]}>{tabList}</div> : tabList}
     </div>
   );
 
   return (
     <div
       className={clsx(
-        styles.root,
-        placement === "bottom" && styles.placeBottom,
-        placement === "top" && styles.placeTop,
-        placement === "start" && styles.placeStart,
+        styles["root"],
+        placement === "bottom" && styles["placeBottom"],
+        placement === "top" && styles["placeTop"],
+        placement === "start" && styles["placeStart"],
       )}
     >
       {bar}
-      <div className={styles.panels}>
+      <div className={styles["panels"]}>
         {items.map((item) => (
           <div
             aria-labelledby={`${baseId}-tab-${item.id}`}
-            className={styles.panel}
+            className={styles["panel"]}
             hidden={item.id !== selected?.id}
             id={`${baseId}-panel-${item.id}`}
             key={item.id}

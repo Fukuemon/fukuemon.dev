@@ -3,9 +3,9 @@ import ArticleRow from "../../features/articles/ArticleRow.astro";
 import InkVeil from "../../shared/ink-background/InkVeil.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import styles from "../../layouts/Page.module.css";
-import { getArticleList } from "../../data/articles";
+import { listArticleItems } from "../../data/articles";
 
-const items = await getArticleList();
+const items = await listArticleItems();
 ---
 
 <SiteLayout title="記事 | fukuemon.dev" description="fukuemon.dev で公開した記事の一覧です。" inkBackground>

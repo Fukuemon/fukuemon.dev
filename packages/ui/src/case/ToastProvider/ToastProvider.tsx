@@ -181,8 +181,8 @@ export function ToastViewport({ testIds }: ToastViewportProps): ReactElement | n
   const { toast, isRetreated, closeByUser } = state;
   if (toast === undefined || isRetreated) return null;
   return (
-    <div className={styles.viewport} data-toast-viewport="">
-      <div className={styles.toast}>
+    <div className={styles["viewport"]} data-toast-viewport="">
+      <div className={styles["toast"]}>
         <Toast
           message={toast.options.message}
           onClose={closeByUser}

@@ -61,7 +61,7 @@ async function renderSamples() {
 function AnsiColors({ theme }: { theme: "light" | "dark" }) {
   const ansi = codeTheme[theme].ansi;
   return (
-    <ul className={styles.ansi} style={{ backgroundColor: codeTheme[theme].surface }}>
+    <ul className={styles["ansi"]} style={{ backgroundColor: codeTheme[theme].surface }}>
       {Object.entries(ansi).map(([name, color]) => (
         <li key={name} style={{ color }}>
           {name}
@@ -74,12 +74,12 @@ function AnsiColors({ theme }: { theme: "light" | "dark" }) {
 /** コードの色のページ。Expressive Code の例と、端末の 16 色を並べる。 */
 function CodeTokens({ css, html, theme }: { css: string; html: string; theme: "light" | "dark" }) {
   return (
-    <div className={styles.root}>
+    <div className={styles["root"]}>
       <style>{css}</style>
       {/* Expressive Code が描いた HTML。入力は上の SAMPLES だけで、利用者の入力を含まない */}
       <div dangerouslySetInnerHTML={{ __html: html }} />
-      <section className={styles.section}>
-        <h2 className={styles.title}>端末の 16 色</h2>
+      <section className={styles["section"]}>
+        <h2 className={styles["title"]}>端末の 16 色</h2>
         <AnsiColors theme={theme} />
       </section>
     </div>
@@ -94,9 +94,9 @@ const meta = {
   render: (args, { loaded, globals }) => (
     <CodeTokens
       {...args}
-      css={loaded.css}
-      html={loaded.html}
-      theme={globals.theme === "ダーク" ? "dark" : args.theme}
+      css={loaded["css"]}
+      html={loaded["html"]}
+      theme={globals["theme"] === "ダーク" ? "dark" : args.theme}
     />
   ),
   args: { css: "", html: "", theme: "light" },

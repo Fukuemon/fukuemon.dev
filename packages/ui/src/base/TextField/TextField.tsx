@@ -49,43 +49,43 @@ export function TextField({
   const describedBy = [descriptionId, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={clsx(styles.root, isCompact && styles.compact)}>
+    <div className={clsx(styles["root"], isCompact && styles["compact"])}>
       <label
         className={clsx(
-          styles.label,
-          isCompact && styles.labelCompact,
-          isLabelHidden && styles.labelHidden,
+          styles["label"],
+          isCompact && styles["labelCompact"],
+          isLabelHidden && styles["labelHidden"],
         )}
         htmlFor={id}
       >
         {label}
-        {required && <span className={styles.required}>必須</span>}
+        {required && <span className={styles["required"]}>必須</span>}
       </label>
       {description !== undefined && (
-        <p className={styles.description} id={descriptionId}>
+        <p className={styles["description"]} id={descriptionId}>
           {description}
         </p>
       )}
       {appearance === "boxed" ? (
-        <div className={styles.field}>
+        <div className={styles["field"]}>
           <input
             {...props}
             aria-describedby={describedBy}
             aria-invalid={error === undefined ? undefined : true}
-            className={styles.input}
+            className={styles["input"]}
             id={id}
             required={required}
           />
           <span
             aria-hidden
-            className={clsx(styles.face, !isCompact && styles.stitched)}
+            className={clsx(styles["face"], !isCompact && styles["stitched"])}
             data-focus-ring="peer"
           />
         </div>
       ) : (
-        <div className={styles.underline}>
+        <div className={styles["underline"]}>
           {leading !== undefined && (
-            <span aria-hidden className={styles.leading}>
+            <span aria-hidden className={styles["leading"]}>
               {leading}
             </span>
           )}
@@ -93,16 +93,16 @@ export function TextField({
             {...props}
             aria-describedby={describedBy}
             aria-invalid={error === undefined ? undefined : true}
-            className={styles.underlineInput}
+            className={styles["underlineInput"]}
             id={id}
             required={required}
           />
-          <span aria-hidden className={styles.rule} />
-          <span aria-hidden className={styles.focusLine} />
+          <span aria-hidden className={styles["rule"]} />
+          <span aria-hidden className={styles["focusLine"]} />
         </div>
       )}
       {error !== undefined && (
-        <p className={styles.error} id={errorId}>
+        <p className={styles["error"]} id={errorId}>
           <svg aria-hidden="true" height="16" viewBox="0 0 16 16" width="16">
             <circle cx="8" cy="8" fill="none" r="7" stroke="currentColor" strokeWidth="1.5" />
             <path d="M8 4v5M8 11v1" stroke="currentColor" strokeWidth="1.5" />

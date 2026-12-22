@@ -6,24 +6,24 @@ import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import styles from "./PreviewFrame.module.css";
 
 export type PreviewFrameProps = {
-  title?: string;
+  title?: string | undefined;
   /** プレビューが開いている URL。欄に出す。 */
   url: string;
   /** 渡すと、再読み込みのボタンを出す。 */
-  onReload?: () => void;
+  onReload?: (() => void) | undefined;
   /**
    * 渡すと、欄を書き換えられるようにし、Enter キーで欄の文字を渡して呼ぶ。
    * 呼んだ後は、開けたかどうかにかかわらず、欄に `url` を出し直す。Escape キーと、ページの中でフォーカスが欄から外れたときも、打ちかけの文字を捨てて `url` を出し直す。欄と開いているページが食い違わないためである。
    */
-  onNavigate?: (input: string) => void;
+  onNavigate?: ((input: string) => void) | undefined;
   /** 渡すと、別のタブで開くボタンを出す。 */
-  onOpenTab?: () => void;
+  onOpenTab?: (() => void) | undefined;
   /** 別のタブで開くボタンの説明。ボタンの `title` と、読み上げの説明に出す。 */
-  openTabDescription?: string;
+  openTabDescription?: string | undefined;
   /** 渡すと、iframe の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
-  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /** 再読み込みのボタン、URL の欄、別のタブで開くボタン、iframe を置く領域の `data-testid`。 */
-  testIds?: { reload: string; url: string; openTab: string; frame?: string };
+  testIds?: { reload: string; url: string; openTab: string; frame?: string } | undefined;
   /** プレビューの iframe。`title` を付けて渡す。 */
   children: ReactNode;
 };
@@ -55,7 +55,7 @@ export function PreviewFrame({
       state={state ?? { kind: "ready" }}
       title={title}
       toolbar={
-        <div className={styles.toolbar}>
+        <div className={styles["toolbar"]}>
           {onReload !== undefined && (
             <IconButton
               data-testid={testIds?.reload}
@@ -74,7 +74,7 @@ export function PreviewFrame({
               onClick={onReload}
             />
           )}
-          <div className={styles.url}>
+          <div className={styles["url"]}>
             <TextField
               data-testid={testIds?.url}
               density="compact"
@@ -117,7 +117,7 @@ export function PreviewFrame({
         </div>
       }
     >
-      <div className={styles.frame} data-testid={testIds?.frame}>
+      <div className={styles["frame"]} data-testid={testIds?.frame}>
         {children}
       </div>
     </ToolPane>

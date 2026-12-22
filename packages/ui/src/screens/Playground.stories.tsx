@@ -74,16 +74,16 @@ function Playground({
   const [exchangeId, setExchangeId] = useState(exchanges.at(-1)?.id);
   const exchange = exchanges.find((e) => e.id === exchangeId);
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <h1 className={styles.title}>認可コードを受け取る</h1>
+    <div className={styles["page"]}>
+      <header className={styles["header"]}>
+        <div className={styles["headerInner"]}>
+          <h1 className={styles["title"]}>認可コードを受け取る</h1>
         </div>
       </header>
-      <main className={styles.main}>
+      <main className={styles["main"]}>
         {/* 左の 2 列は、右の列の高さに伸びず、自分の中身の高さで止める。伸ばすと、エディタが伸びて端末が最初の画面の外へ出る */}
-        <div className={styles.left}>
-          <div className={styles.files}>
+        <div className={styles["left"]}>
+          <div className={styles["files"]}>
             <FileTree
               defaultExpandedIds={["src"]}
               items={files}
@@ -112,7 +112,7 @@ function Playground({
               削除したファイルは戻せない。
             </ConfirmDialog>
           </div>
-          <div className={styles.column}>
+          <div className={styles["column"]}>
             <EditorFrame
               files={openFiles}
               onSelect={setFileId}
@@ -140,7 +140,7 @@ function Playground({
             </TerminalFrame>
           </div>
         </div>
-        <div className={styles.column}>
+        <div className={styles["column"]}>
           <PreviewFrame
             onNavigate={() => {}}
             onOpenTab={() => {}}
@@ -163,7 +163,7 @@ function Playground({
             selectedId={exchangeId}
           />
           <HttpExchangeDetail actors={ACTORS} exchange={exchange} />
-          <div className={styles.console}>
+          <div className={styles["console"]}>
             <ConsoleEntryList
               entries={consoleEntries}
               testIds={{

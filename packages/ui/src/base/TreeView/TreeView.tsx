@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { EditorRow, TreeRow } from "./TreeRow";
-import { ancestorsOf, branchesToOpen, flatten } from "./treeNodes";
+import { ancestorsOf, branchesToOpen, flatten } from "./tree-nodes";
 import { useTreeDrag } from "./useTreeDrag";
 import styles from "./TreeView.module.css";
 import { useTreeKeyboard } from "./useTreeKeyboard";
@@ -16,14 +16,14 @@ export type TreeNode = {
    * label の代わりに描く中身。文字の一部を太字にするときに使う。読み上げる名前は、この中身の文字になる。
    * label と同じ文字を描き、押せる要素を入れない。treeitem の中に、ほかの操作を置けないためである。名前の欄は、TreeViewProps の editor で描く。
    */
-  content?: ReactNode;
+  content?: ReactNode | undefined;
   /**
    * 枝の子。TreeView は、見えている項目の children を読み、閉じた枝の子の children は読まない。そのため、子を初めて読まれたときに作る getter で渡してよい。
    * editor を渡したときだけ、欄を置く項目を探すために、木の全体の children を読む。
    */
-  children?: readonly TreeNode[];
+  children?: readonly TreeNode[] | undefined;
   /** ラベルの左に描く印。枝は、開いているかを受け取る。印は `aria-hidden` にする。 */
-  icon?: (isOpen: boolean) => ReactNode;
+  icon?: ((isOpen: boolean) => ReactNode) | undefined;
 };
 
 /**
@@ -50,22 +50,22 @@ export type TreeViewProps = {
   label: string;
   items: readonly TreeNode[];
   /** 選んだ項目。フォーカスの移動では変わらず、Enter のキーかクリックで onSelect を呼ぶ。 */
-  selectedId?: string;
-  onSelect?: (id: string) => void;
-  defaultExpandedIds?: readonly string[];
+  selectedId?: string | undefined;
+  onSelect?: ((id: string) => void) | undefined;
+  defaultExpandedIds?: readonly string[] | undefined;
   /** 渡すと、項目で F2 のキーを押したときに呼ぶ。名前を変える欄を開くための入口で、項目には `aria-keyshortcuts` で示す。 */
-  onRequestRename?: (id: string) => void;
+  onRequestRename?: ((id: string) => void) | undefined;
   /** 渡すと、項目で Delete のキーを押したときに呼ぶ。削除の確認を開くための入口で、項目には `aria-keyshortcuts` で示す。 */
-  onRequestDelete?: (id: string) => void;
+  onRequestDelete?: ((id: string) => void) | undefined;
   /** compact は、項目の高さを 24px 以上にし、触る端末（pointer: coarse）では 44px にする（apps/playground/adr/dense-text-and-targets.md）。コードを動かす画面の木に使い、文字は textSize で選ぶ。 */
-  density?: "default" | "compact";
+  density?: "default" | "compact" | undefined;
   /**
    * density が compact のときの文字。compact は 12px（コンソールの値の木）、body-compact は 13px（ファイルの木）にする。
    * body-compact では、選んだ項目を太字にせず、面の色と左の 2px の主の色の罫で示す。太字にすると名前の幅が変わり、行の中身の位置がずれるためである。
    */
-  textSize?: "compact" | "body-compact";
+  textSize?: "compact" | "body-compact" | undefined;
   /** 渡すと、木の行の中に名前の欄を描く。欄の中のキーとクリックは、木の操作に使わない。 */
-  editor?: TreeEditor;
+  editor?: TreeEditor | undefined;
   /**
    * 欄を閉じた後に、フォーカスを移す項目の id。欄で作った項目か、名前を変えた項目を渡す。取り消したときは渡さない。
    * editor を外す更新と同じ更新か、それより前に渡す。TreeView は欄を外した後に 1 回だけ読むので、外した後に変えても効かない。
@@ -73,25 +73,25 @@ export type TreeViewProps = {
    * 呼ぶ側が、後から木に項目を足すことがあるためである。
    * 移る前に木を操作するか、フォーカスがほかの要素へ移ったら、移さない。項目が出ないまま、フォーカスが戻した項目に残る間は待ち続ける。
    */
-  focusAfterEdit?: string;
+  focusAfterEdit?: string | undefined;
   /**
    * false にすると、木の項目を Tab のキーの順に入れない。呼ぶ側が、外の要素からフォーカスを木の項目へ移す。
    * 木を、キーボードで移る別の要素（一覧の行）の中に置くときに使う。止まる箇所を外の要素の 1 つにするためである。
    * 呼ぶ側は、`role="tree"` の要素の中の `role="treeitem"` の要素を探して `focus()` を呼んでよい。項目は、見えている順に、平らに DOM に並ぶ。
    */
-  isTabStop?: boolean;
+  isTabStop?: boolean | undefined;
   /**
    * 渡すと、木の端でキーを押したときに呼ぶ。最初の項目での上の矢印、最後の項目での下の矢印、閉じた根の項目での左の矢印である。
    * 呼ぶときは、キーを押した木の項目にフォーカスがある。呼ぶ側は、フォーカスのある要素から、端に着いた木を探してよい。
    * 呼ぶ側は、フォーカスを木の外へ移す。渡さないときは、端のキーで何もしない。
    */
-  onEdge?: (key: "ArrowUp" | "ArrowDown" | "ArrowLeft") => void;
+  onEdge?: ((key: "ArrowUp" | "ArrowDown" | "ArrowLeft") => void) | undefined;
   /**
    * 渡すと、マウスで項目をドラッグし、枝の行か木の空いた所へ落とせる。落とした項目の id と、落とす先の枝の id（根は undefined）で呼ぶ。
    * 葉の行へ落としたときは、その葉の親の枝を落とす先にする。落とす先が項目のいまの親でも呼ぶ。断るかは呼ぶ側が決める。
    * ドラッグの間は、落とす先の枝の行を塗り、根へ落とすときは木の全体に内側の輪を引く。閉じた枝の上で DRAG_OPEN_MS の間止まると、その枝を開く。落とした後は、落とす先の枝を開く。
    */
-  onDropItem?: (id: string, targetId: string | undefined) => void;
+  onDropItem?: ((id: string, targetId: string | undefined) => void) | undefined;
   /**
    * 渡すと、その項目が木に出たときに、祖先の枝を開き、フォーカスをその項目へ移す。欄を使わない操作（項目を移す操作）の後に、移した項目へ移るときに使う。
    * 同じ値では 1 度だけ移す。移る前にフォーカスがほかの要素へ移っても、項目が出たら移す。
@@ -99,10 +99,10 @@ export type TreeViewProps = {
   /**
    * 渡すと、false を返す枝（根は undefined）を、ドラッグ＆ドロップの落とす先にしない。その枝の上では、行を塗らず、開かず、落としても onDropItem を呼ばない。
    */
-  canDropOn?: (targetId: string | undefined) => boolean;
-  revealId?: string;
+  canDropOn?: ((targetId: string | undefined) => boolean) | undefined;
+  revealId?: string | undefined;
   /** revealId の項目へフォーカスを移した後に呼ぶ。呼ぶ側は revealId を undefined に戻す。戻すと、同じ id をもう一度渡したときにも移る。 */
-  onRevealed?: (id: string) => void;
+  onRevealed?: ((id: string) => void) | undefined;
 };
 
 /**
@@ -350,10 +350,10 @@ export function TreeView({
     <ul
       aria-label={label}
       className={clsx(
-        styles.tree,
-        isBodyCompact ? styles.treeBodyCompact : isCompact && styles.treeCompact,
-        onDropItem && styles.treeGrow,
-        dropTarget !== undefined && dropTarget.id === undefined && styles.treeDropRoot,
+        styles["tree"],
+        isBodyCompact ? styles["treeBodyCompact"] : isCompact && styles["treeCompact"],
+        onDropItem && styles["treeGrow"],
+        dropTarget !== undefined && dropTarget.id === undefined && styles["treeDropRoot"],
       )}
       onDragLeave={onDropItem && dragLeave}
       onDragOver={onDropItem && ((event) => dragOver(event, { id: undefined }))}

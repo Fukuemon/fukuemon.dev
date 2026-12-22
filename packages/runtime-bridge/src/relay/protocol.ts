@@ -21,10 +21,10 @@ export function parseRelayLine(text: string): RelayLine | undefined {
   try {
     const value: unknown = JSON.parse(text);
     if (!isRecord(value)) return undefined;
-    if (value.ready === true) return { ready: true };
-    if (typeof value.c !== "string") return undefined;
-    if (typeof value.m === "string") return { c: value.c, m: value.m };
-    if (value.close === true) return { c: value.c, close: true };
+    if (value["ready"] === true) return { ready: true };
+    if (typeof value["c"] !== "string") return undefined;
+    if (typeof value["m"] === "string") return { c: value["c"], m: value["m"] };
+    if (value["close"] === true) return { c: value["c"], close: true };
     return undefined;
   } catch {
     return undefined;

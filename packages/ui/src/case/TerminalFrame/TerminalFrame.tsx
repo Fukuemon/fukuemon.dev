@@ -30,7 +30,7 @@ export function TerminalFrame({
 }: TerminalFrameProps) {
   return (
     <ToolPane actions={actions} state={state ?? { kind: "ready" }} surface="code" title={title}>
-      <div className={styles.body}>{children(toVsCodeTheme(themeName))}</div>
+      <div className={styles["body"]}>{children(toVsCodeTheme(themeName))}</div>
     </ToolPane>
   );
 }

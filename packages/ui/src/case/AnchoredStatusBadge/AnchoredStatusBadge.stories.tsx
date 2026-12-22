@@ -15,7 +15,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),
@@ -65,7 +65,7 @@ export const WithAction: Story = {
     label: "DB 停止",
     title: "DB が止まりました",
     children: (
-      <div className={styles.action}>
+      <div className={styles["action"]}>
         <p>ページの PGlite が応答しません。</p>
         <Button size="XS" variant="secondary">
           起動し直す
@@ -81,7 +81,7 @@ export const AtLeftEdge: Story = {
   name: "左端のバッジから右端にそろえて開いている",
   decorators: [
     (Story) => (
-      <div className={styles.atStart}>
+      <div className={styles["atStart"]}>
         <Story />
       </div>
     ),

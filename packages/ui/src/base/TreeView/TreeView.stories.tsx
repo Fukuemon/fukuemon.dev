@@ -99,7 +99,7 @@ export const WithContent: Story = {
         label: "user: {id: 42}",
         content: (
           <span>
-            <span className={styles.bold}>user:</span> {"{id: 42}"}
+            <span className={styles["bold"]}>user:</span> {"{id: 42}"}
           </span>
         ),
         children: [
@@ -108,7 +108,7 @@ export const WithContent: Story = {
             label: "id: 42",
             content: (
               <span>
-                <span className={styles.bold}>id:</span> 42
+                <span className={styles["bold"]}>id:</span> 42
               </span>
             ),
           },
@@ -141,7 +141,7 @@ export const Editing: Story = {
       content: (
         <input
           aria-label="新しいファイルの名前"
-          className={styles.nameField}
+          className={styles["nameField"]}
           data-focus-ring="inset"
           defaultValue="client.ts"
         />

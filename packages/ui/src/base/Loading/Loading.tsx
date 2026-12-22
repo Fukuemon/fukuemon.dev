@@ -15,8 +15,8 @@ export type LoadingProps = {
  */
 export function Loading({ label, density = "default" }: LoadingProps) {
   return (
-    <output className={clsx(styles.root, density === "compact" && styles.compact)}>
-      <span aria-hidden="true" className={styles.mark} />
+    <output className={clsx(styles["root"], density === "compact" && styles["compact"])}>
+      <span aria-hidden="true" className={styles["mark"]} />
       {label}
     </output>
   );

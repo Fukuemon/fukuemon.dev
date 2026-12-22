@@ -16,10 +16,10 @@ type Story = StoryObj<typeof meta>;
 /** 版画風の挿絵は、記事の一覧の冒頭だけに置く（apps/web/adr/sumi-gate-and-garden.md）。 */
 function ListHead({ motif, title }: { motif: ArtMotif; title: string }) {
   return (
-    <div className={styles.head}>
-      <h1 className={styles.title}>{title}</h1>
+    <div className={styles["head"]}>
+      <h1 className={styles["title"]}>{title}</h1>
       <ArtBand layout="band" motif={motif} />
-      <ul className={styles.items}>
+      <ul className={styles["items"]}>
         <li>記事の題 1</li>
         <li>記事の題 2</li>
       </ul>

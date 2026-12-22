@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
-  findCodeEmbedPages,
+  listCodeEmbedPages,
   isolationHeaders,
   pagePath,
   playgroundIsolationHeaders,
@@ -36,7 +36,7 @@ describe("コードの実行環境を埋め込むページを集める", () => {
         '<p><code>data-playground-embed data-playground-tool="node"</code></p>',
       "playground-projects/a/b.json": NODE,
     });
-    expect(findCodeEmbedPages(dir)).toStrictEqual([
+    expect(listCodeEmbedPages(dir)).toStrictEqual([
       "/articles/node/",
       "/articles/s/node2/",
       "/articles/sql/",

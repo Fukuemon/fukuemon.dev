@@ -8,7 +8,7 @@ const meta = {
   component: LiveRegion,
   decorators: [
     (Story) => (
-      <div className={styles.note}>
+      <div className={styles["note"]}>
         <p>読み上げだけの領域なので、画面には何も出ない。</p>
         <Story />
       </div>

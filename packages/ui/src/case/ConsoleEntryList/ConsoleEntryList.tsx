@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import { CheckIcon } from "./ConsoleIcons";
-import { filterEntries, LEVELS, resolveTabStopId, toggleLevel } from "./consoleFilter";
-import { type ConsoleValue } from "./consoleValue";
+import { filterEntries, LEVELS, resolveTabStopId, toggleLevel } from "./console-filter";
+import { type ConsoleValue } from "./ConsoleValue";
 import styles from "./ConsoleEntryList.module.css";
 import { EntryRow } from "./EntryRow";
 
@@ -21,15 +21,15 @@ export type ConsoleEntry = {
 };
 
 export type ConsoleEntryListProps = {
-  title?: string;
+  title?: string | undefined;
   /** 起きた順に並べた行。上限と古い行の扱いは、呼ぶ側が決める。 */
   entries: readonly ConsoleEntry[];
   /** 最初に表示するログレベル。渡さないと、全てのログレベルを表示する。 */
-  defaultLevels?: readonly ConsoleLevel[];
+  defaultLevels?: readonly ConsoleLevel[] | undefined;
   /** 渡すと、一覧の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
-  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /** ログレベルの絞り込みと、中身の領域の `data-testid`。中身の領域には、行と、行が無いときの知らせを出す。 */
-  testIds?: { levels: string; body: string };
+  testIds?: { levels: string; body: string } | undefined;
 };
 
 /**
@@ -82,14 +82,14 @@ export function ConsoleEntryList({
     <fieldset
       aria-label="表示するログレベル"
       data-testid={testIds?.levels}
-      className={styles.toolbar}
+      className={styles["toolbar"]}
     >
       {LEVELS.map((level) => {
         const isOn = levels.has(level);
         return (
           <button
             aria-pressed={isOn}
-            className={styles.levelButton}
+            className={styles["levelButton"]}
             data-focus-ring="outer"
             key={level}
             onClick={() => toggle(level)}
@@ -97,9 +97,9 @@ export function ConsoleEntryList({
           >
             <CheckIcon isChecked={isOn} />
             {level}
-            <span className={styles.count}>
+            <span className={styles["count"]}>
               {counts[level]}
-              <span className={styles.srOnly}> 件</span>
+              <span className={styles["srOnly"]}> 件</span>
             </span>
           </button>
         );
@@ -109,17 +109,17 @@ export function ConsoleEntryList({
   return (
     <ToolPane bodyTestId={testIds?.body} state={paneState} title={title} toolbar={toolbar}>
       {/* 高さを呼ぶ側が決めたときは、題とボタンを残して、行の領域だけをスクロールさせる */}
-      <div className={styles.body}>
+      <div className={styles["body"]}>
         <section
           aria-label="ログの行"
-          className={styles.rows}
+          className={styles["rows"]}
           onScroll={handleScroll}
           ref={rowsRef}
         >
           {visible.length === 0 ? (
-            <p className={styles.none}>選んだログレベルの行はありません。</p>
+            <p className={styles["none"]}>選んだログレベルの行はありません。</p>
           ) : (
-            <ol className={styles.list}>
+            <ol className={styles["list"]}>
               {visible.map((entry) => (
                 <EntryRow
                   entry={entry}
