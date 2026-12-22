@@ -133,28 +133,32 @@ const isDiskId = (value: unknown): value is DiskId =>
 const isDiskRecord = (value: unknown): value is DiskRecord =>
   isDiskId(value) && "stale" in value && Array.isArray(value.stale) && value.stale.every(isDiskId);
 
+async function runInStore<T>(
+  factory: IDBFactory,
+  mode: IDBTransactionMode,
+  operate: (store: IDBObjectStore) => IDBRequest<T>,
+) {
+  const opening = factory.open(DATABASE, 1);
+  opening.addEventListener("upgradeneeded", () => opening.result.createObjectStore(STORE));
+  const database = await settled(opening);
+  try {
+    return await settled(operate(database.transaction(STORE, mode).objectStore(STORE)));
+  } finally {
+    database.close();
+  }
+}
+
 /** IndexedDB に記録を置く。形の違う記録は、無いものとして扱う。 */
 export function createDiskStore(factory: IDBFactory): DiskStore {
-  const run = async <T>(
-    mode: IDBTransactionMode,
-    operate: (store: IDBObjectStore) => IDBRequest<T>,
-  ) => {
-    const opening = factory.open(DATABASE, 1);
-    opening.addEventListener("upgradeneeded", () => opening.result.createObjectStore(STORE));
-    const database = await settled(opening);
-    try {
-      return await settled(operate(database.transaction(STORE, mode).objectStore(STORE)));
-    } finally {
-      database.close();
-    }
-  };
   return {
     read: async (materialId) => {
-      const value: unknown = await run("readonly", (store) => store.get(materialId));
+      const value: unknown = await runInStore(factory, "readonly", (store) =>
+        store.get(materialId),
+      );
       return isDiskRecord(value) ? value : undefined;
     },
     write: async (materialId, record) => {
-      await run("readwrite", (store) => store.put(record, materialId));
+      await runInStore(factory, "readwrite", (store) => store.put(record, materialId));
     },
   };
 }

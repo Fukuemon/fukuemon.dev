@@ -53,17 +53,19 @@ function createFakeKernel() {
   return { kernel, process };
 }
 
+/** result を次のマイクロタスクで入れて、events を順に出す IDBRequest の偽物。 */
+function request<T>(result: () => T, events: string[] = ["success"]) {
+  const target = Object.assign(new EventTarget(), { result: undefined as T, error: null });
+  queueMicrotask(() => {
+    target.result = result();
+    for (const event of events) target.dispatchEvent(new Event(event));
+  });
+  return target;
+}
+
 /** 1 つの保管庫だけを持つ IndexedDB の偽物。 */
 function createFakeIndexedDb() {
   const values = new Map<unknown, unknown>();
-  const request = <T>(result: () => T, events: string[] = ["success"]) => {
-    const target = Object.assign(new EventTarget(), { result: undefined as T, error: null });
-    queueMicrotask(() => {
-      target.result = result();
-      for (const event of events) target.dispatchEvent(new Event(event));
-    });
-    return target;
-  };
   const store = {
     get: (key: unknown) => request(() => values.get(key)),
     put: (value: unknown, key: unknown) => request(() => void values.set(key, value)),

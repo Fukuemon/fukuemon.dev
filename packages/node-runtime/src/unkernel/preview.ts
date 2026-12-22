@@ -77,6 +77,28 @@ async function bridgeSocket(vm: Vm, port: number, data: object, channel: Message
   channel.start();
 }
 
+/** 返事の口を持つメッセージのうち、要求と WebSocket に応じる。どちらでもないときは false を返す。 */
+function answer(
+  vm: Vm,
+  port: number,
+  data: object & { type: unknown },
+  script: string,
+  channel: MessagePort,
+): boolean {
+  if (data.type === "preview:request") {
+    respond(vm, port, data, script).then(
+      (response) => channel.postMessage(response, response.body === null ? [] : [response.body]),
+      (error: unknown) => channel.postMessage({ error: String(error) }),
+    );
+    return true;
+  }
+  if (data.type !== "preview:ws-open") return false;
+  bridgeSocket(vm, port, data, channel).catch(() =>
+    channel.postMessage({ type: "close", code: 1006, reason: "" }),
+  );
+  return true;
+}
+
 /**
  * attachPreview で登録した中継のページの窓ごとに、要求、WebSocket、コンソールの記録を受ける。
  * 窓と origin の両方が一致するメッセージだけを扱う。
@@ -99,16 +121,7 @@ export function createPreviewRelay(options: {
       return;
     }
     const channel = event.ports[0];
-    if (data.type === "preview:request" && channel) {
-      respond(vm, port, data, consoleScript).then(
-        (response) => channel.postMessage(response, response.body === null ? [] : [response.body]),
-        (error: unknown) => channel.postMessage({ error: String(error) }),
-      );
-    } else if (data.type === "preview:ws-open" && channel) {
-      bridgeSocket(vm, port, data, channel).catch(() =>
-        channel.postMessage({ type: "close", code: 1006, reason: "" }),
-      );
-    } else {
+    if (!channel || !answer(vm, port, data, consoleScript, channel)) {
       for (const listener of listeners) listener(data, port);
     }
   };

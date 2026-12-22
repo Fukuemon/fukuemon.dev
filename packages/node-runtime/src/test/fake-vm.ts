@@ -117,16 +117,19 @@ export function createFakePage() {
   return { target, document };
 }
 
-/** 名前ごとに 1 つだけ取れる Web Locks。 */
-export function createFakeLocks(calls: string[] = []) {
-  const held = new Set<string>();
-  const request = async (name: string, _: unknown, callback: (lock: object | null) => unknown) => {
+/** held にある名前を、取れないロックとして扱う LockManager の request。 */
+const requestFrom = (held: Set<string>, calls: string[]) =>
+  (async (name: string, _: unknown, callback: (lock: object | null) => unknown) => {
     if (held.has(name)) return callback(null);
     held.add(name);
     await callback({});
     held.delete(name);
     calls.push("released");
     return undefined;
-  };
-  return { held, locks: { request: request as LockManager["request"] } };
+  }) as LockManager["request"];
+
+/** 名前ごとに 1 つだけ取れる Web Locks。 */
+export function createFakeLocks(calls: string[] = []) {
+  const held = new Set<string>();
+  return { held, locks: { request: requestFrom(held, calls) } };
 }
