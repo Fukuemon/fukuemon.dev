@@ -65,28 +65,40 @@ function createFakeKernel() {
   return { kernel, process };
 }
 
-/** result を持ち、次のマイクロタスクで events を順に出す IDBRequest の偽物。 */
-function request<T>(result: T, events: string[] = ["success"]) {
-  const target = Object.assign(new EventTarget(), { result, error: null });
-  queueMicrotask(() => {
-    for (const event of events) target.dispatchEvent(new Event(event));
-  });
-  return target;
+/** 次のマイクロタスクで events を順に出す IDBRequest の偽物。最初のイベントの前に result を読むと、本物と同じく失敗する。 */
+class FakeRequest<T> extends EventTarget {
+  readonly error = null;
+  #done = false;
+  readonly #result: T;
+
+  constructor(result: T, events: string[] = ["success"]) {
+    super();
+    this.#result = result;
+    queueMicrotask(() => {
+      this.#done = true;
+      for (const event of events) this.dispatchEvent(new Event(event));
+    });
+  }
+
+  get result(): T {
+    if (!this.#done) throw new Error("InvalidStateError: 要求が終わっていない");
+    return this.#result;
+  }
 }
 
 /** 1 つの保管庫だけを持つ IndexedDB の偽物。 */
 function createFakeIndexedDb() {
   const values = new Map<unknown, unknown>();
   const store = {
-    get: (key: unknown) => request(values.get(key)),
-    put: (value: unknown, key: unknown) => request(values.set(key, value)),
+    get: (key: unknown) => new FakeRequest(values.get(key)),
+    put: (value: unknown, key: unknown) => new FakeRequest(values.set(key, value)),
   };
   const database = {
     createObjectStore: vi.fn(),
     transaction: () => ({ objectStore: () => store }),
     close: vi.fn(),
   };
-  const factory = { open: () => request(database, ["upgradeneeded", "success"]) };
+  const factory = { open: () => new FakeRequest(database, ["upgradeneeded", "success"]) };
   return { factory, values, database };
 }
 
