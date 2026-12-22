@@ -58,20 +58,33 @@ const dialogMarkdown = (name: string) =>
 
 const byId = (page: Page, id: string) => page.getByTestId(`playground-code-${id}`);
 
-/** 記事のプロジェクトの JSON を、記事の原稿のディレクトリから組み立てる。形は apps/web の playground-catalog が公開する JSON と同じ。 */
+/** 記事のプロジェクトの JSON を、記事の原稿のディレクトリから組み立てる。apps/web の playground-catalog が公開する JSON と同じく、`initialSql` はファイルのパスをそのファイルの中身に置き換える。 */
 const ARTICLES = join(ROOT, "apps/web/src/content/articles/article-elements/playground");
 
-type ProjectJson = { version: string; open: string; files: Record<string, string> };
+type ProjectJson = {
+  version: string;
+  open: string;
+  initialSql?: string;
+  files: Record<string, string>;
+};
 
 const articleProject = (name: string): ProjectJson => {
   const dir = join(ARTICLES, name);
-  const config = JSON.parse(readFileSync(join(dir, "playground.json"), "utf8")) as { open: string };
+  const config = JSON.parse(readFileSync(join(dir, "playground.json"), "utf8")) as {
+    open: string;
+    initialSql?: string;
+  };
   const files = Object.fromEntries(
     readdirSync(dir)
       .filter((file) => file !== "playground.json")
       .map((file) => [file, readFileSync(join(dir, file), "utf8")]),
   );
-  return { ...config, version: "1", files };
+  const sqlPath = config.initialSql;
+  const initialSql = sqlPath === undefined ? undefined : files[sqlPath];
+  if (sqlPath !== undefined && initialSql === undefined) {
+    throw new Error(`${dir} の initialSql は、プロジェクトのファイルを指す: ${sqlPath}`);
+  }
+  return { ...config, ...(initialSql === undefined ? {} : { initialSql }), version: "1", files };
 };
 
 /** `project=article-elements/<名前>` で開くために、プロジェクトの JSON の取得に応える。 */
@@ -92,8 +105,9 @@ const waitSaved = async (page: Page) => {
       page.evaluate(async () => {
         let count = 0;
         for (const { name } of await indexedDB.databases()) {
+          if (name === undefined) continue;
           const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open(name!);
+            const request = indexedDB.open(name);
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => reject(request.error);
           });
@@ -135,6 +149,13 @@ const moveConflictProject = () => {
 /** プレビューのページの見出しが描かれるまで待つ。iframe があるだけでは、中身が白紙のまま撮れる。 */
 const waitPreview = async (preview: Locator) => {
   await expect(preview.frameLocator("iframe").getByRole("heading").first()).toBeVisible();
+};
+
+/** node-pg のプレビューに DB の行が出るまで待つ。狭い配置はプレビューを隠すので、見出しの文字を DOM で確かめる。 */
+const waitSeeded = async (preview: Locator) => {
+  const document = preview.frameLocator("iframe");
+  await expect(document.locator("h1")).toHaveText("セッションの一覧");
+  await expect(document.locator("li")).toHaveCount(2);
 };
 
 /** テーブルの一覧と ER 図の、読み込み中の表示が消えるまで待つ。 */
@@ -531,17 +552,38 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "sql",
     markdown: CODE,
-    // constraint: desktop は node-pg のプレビューが白紙になるので、撮らない
-    viewports: ["mobile"],
     open: async (page, viewport, context) => {
       await serveProject(context, "node-pg");
       await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
       await waitReady(page, { hasPreview: false });
+      await waitSeeded(byId(page, "preview"));
       await openSqlTab(page, viewport, /^SQL$/);
       await expect(byId(page, "sql-query")).toBeVisible();
       await waitSqlLoaded(page);
     },
     present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "テーブルの一覧の開閉ボタン",
+        "SQL の入力欄",
+        "「SQL を実行」ボタン",
+        "結果の表",
+        "ステータスバー",
+      ],
       mobile: [
         "保存の状態",
         "「実行」ボタン",
@@ -552,6 +594,50 @@ const TARGETS: Target[] = [
         "SQL の入力欄",
         "「SQL を実行」ボタン",
         "結果の表",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "er",
+    markdown: CODE,
+    open: async (page, viewport, context) => {
+      await serveProject(context, "node-pg");
+      await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
+      await waitReady(page, { hasPreview: false });
+      await waitSeeded(byId(page, "preview"));
+      await openSqlTab(page, viewport, /^ER 図$/);
+      await expect(byId(page, "er").getByText("sessions").first()).toBeVisible();
+      await waitSqlLoaded(page);
+    },
+    present: {
+      desktop: [
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ER 図",
+        "ステータスバー",
+      ],
+      mobile: [
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+        "SQL の切り替え",
+        "ER 図",
       ],
     },
   },
@@ -625,8 +711,6 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "embedded",
     markdown: CODE,
-    // constraint: desktop は node-pg のプレビューが白紙になるので、撮らない
-    viewports: ["mobile"],
     open: async (page, _viewport, context) => {
       await serveProject(context, "node-pg");
       // constraint: 記事は、play.fukuemon.dev のページを cross-origin isolated な親の iframe に入れる。親に同じ 2 つのヘッダを返し、iframe に isolated を許す
@@ -646,9 +730,27 @@ const TARGETS: Target[] = [
       await expect(frame.getByTestId("playground-code-booting")).toBeHidden();
       await expect(frame.getByTestId("playground-code-editor")).toBeVisible();
       await expect(frame.getByTestId("playground-code-run")).toBeEnabled();
+      await waitSeeded(frame.getByTestId("playground-code-preview"));
       return frame;
     },
     present: {
+      desktop: [
+        "ツールバー",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "「別のタブで開く」ボタン",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ログ",
+      ],
       mobile: [
         "ツールバー",
         "保存の状態",
@@ -770,6 +872,8 @@ const TARGETS: Target[] = [
         await waitReady(page, { hasPreview: false });
         await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
         await expect(byId(page, "terminal-key-select")).toBeVisible({ timeout: 8_000 });
+        // constraint: 触る端末のボタンの見た目は 32px である。模擬が一部だけ外れた表示は撮らない
+        await expect(byId(page, "run")).toHaveCSS("height", "32px", { timeout: 8_000 });
       }).toPass({ timeout: 90_000 });
       await byId(page, "terminal-key-select").click();
       await expect(byId(page, "terminal-text")).toBeVisible();
@@ -969,8 +1073,8 @@ for (const target of TARGETS) {
         const frame = await target.open(page, viewport.name, context);
         const origin = new URL(page.url()).origin;
         // constraint: 実行環境の iframe は別 origin で、起動の途中に作り直される。触らず、この origin の画面だけを整える
-        for (const frame of page.frames().filter((f) => f.url().startsWith(origin))) {
-          await frame.evaluate(async () => {
+        for (const ownFrame of page.frames().filter((f) => f.url().startsWith(origin))) {
+          await ownFrame.evaluate(async () => {
             await document.fonts.ready;
             // constraint: 開くときのフェードを終えた形で撮る。止まらない動き（読み込みの表示、カーソルの点滅）は触らない
             for (const animation of document.getAnimations()) {
@@ -991,6 +1095,8 @@ for (const target of TARGETS) {
               getByText: frame.getByText.bind(frame),
             }
           : page;
+        // constraint: 触る端末の模擬は、撮る直前に画面の寸法を設定し直すと一部が外れ、ボタンが 28px になる。コンテキストを作るときの寸法のまま撮る
+        if (target.context?.hasTouch) scope.setViewportSize = async () => {};
         await captureScreenSnapshot(scope, {
           screenId: target.screenId,
           stateId: target.stateId,
