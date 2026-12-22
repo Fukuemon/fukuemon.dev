@@ -43,7 +43,6 @@ const project: NodeProject = {
 /** 出力を足せる偽のプロセス。 */
 type FakeHandle = ProcessHandle & { killed: boolean; output: ReturnType<typeof createOutputLog> };
 
-// 起動の段階と知らせの受け口は、いつも渡す
 const bootListeners = { onStage: expect.any(Function), onNotice: expect.any(Function) };
 
 const savedRecord: NodeRecord = { files: { "index.js": "b" }, version: "v1", savedAt: 1 };
