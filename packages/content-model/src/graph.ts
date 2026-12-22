@@ -1,29 +1,36 @@
 import type { ContentGraph, ContentRef } from "./types.js";
 
 export class DuplicateContentIdError extends Error {
-  constructor(readonly contentId: string) {
+  readonly contentId: string;
+
+  constructor(contentId: string) {
     super(`contentId が重複しています: ${contentId}`);
     this.name = "DuplicateContentIdError";
+    this.contentId = contentId;
   }
 }
 
 export class DanglingRelatedError extends Error {
-  constructor(
-    readonly from: string,
-    readonly to: string,
-  ) {
+  readonly from: string;
+  readonly to: string;
+
+  constructor(from: string, to: string) {
     super(`related の参照先が存在しません: ${from} -> ${to}`);
     this.name = "DanglingRelatedError";
+    this.from = from;
+    this.to = to;
   }
 }
 
 export class MutualRelatedError extends Error {
-  constructor(
-    readonly a: string,
-    readonly b: string,
-  ) {
+  readonly a: string;
+  readonly b: string;
+
+  constructor(a: string, b: string) {
     super(`related を両方向に書いています。片方だけに書いてください: ${a} <-> ${b}`);
     this.name = "MutualRelatedError";
+    this.a = a;
+    this.b = b;
   }
 }
 

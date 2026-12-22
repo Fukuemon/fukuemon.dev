@@ -21,11 +21,11 @@ export function Select({ label, density = "default", children, ...props }: Selec
   const isCompact = density === "compact";
   const id = useId();
   return (
-    <div className={clsx(styles.root, isCompact && styles.compact)}>
-      <label className={styles.label} htmlFor={id}>
+    <div className={clsx(styles["root"], isCompact && styles["compact"])}>
+      <label className={styles["label"]} htmlFor={id}>
         {label}
       </label>
-      <select {...props} className={styles.select} data-focus-ring="outer" id={id}>
+      <select {...props} className={styles["select"]} data-focus-ring="outer" id={id}>
         {children}
       </select>
     </div>

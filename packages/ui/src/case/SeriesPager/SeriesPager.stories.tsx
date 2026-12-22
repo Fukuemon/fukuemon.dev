@@ -12,7 +12,7 @@ const meta = {
   args: { series: "OAuth を手で追う", position: 3, total: 5, prev: PREV, next: NEXT },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),

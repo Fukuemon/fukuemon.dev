@@ -13,7 +13,7 @@ const meta = {
     technologies: ["React", "Vite"],
   },
   render: (args) => (
-    <ul className={styles.list}>
+    <ul className={styles["list"]}>
       <li>
         <LinkCard {...args} />
       </li>
@@ -30,7 +30,7 @@ export const Hover: Story = { parameters: { pseudo: { hover: true } } };
 export const Focus: Story = { parameters: { pseudo: { focusVisible: true } } };
 export const Grid: Story = {
   render: (args) => (
-    <ul className={styles.list}>
+    <ul className={styles["list"]}>
       <li>
         <LinkCard {...args} />
       </li>

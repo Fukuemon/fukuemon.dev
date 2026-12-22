@@ -59,13 +59,13 @@ const toHeaders = (value: unknown): HeaderList | undefined => {
   if (!Array.isArray(value)) return undefined;
   const headers: HttpHeaderLine[] = [];
   for (const item of value) {
-    if (!isObject(item) || typeof item.name !== "string" || typeof item.value !== "string") {
+    if (!isObject(item) || typeof item["name"] !== "string" || typeof item["value"] !== "string") {
       return undefined;
     }
     if (headers.length < MAX_HEADERS)
       headers.push({
-        name: cutHeader(item.name, MAX_HEADER_NAME),
-        value: cutHeader(item.value, MAX_HEADER_VALUE),
+        name: cutHeader(item["name"], MAX_HEADER_NAME),
+        value: cutHeader(item["value"], MAX_HEADER_VALUE),
       });
   }
   const omitted = value.length - headers.length;
@@ -77,20 +77,20 @@ const toBody = (value: unknown): HttpBody | undefined | false => {
   if (value === undefined) return undefined;
   if (
     !isObject(value) ||
-    !(typeof value.text === "string" || value.text === null) ||
-    !isSize(value.size) ||
-    typeof value.truncated !== "boolean"
+    !(typeof value["text"] === "string" || value["text"] === null) ||
+    !isSize(value["size"]) ||
+    typeof value["truncated"] !== "boolean"
   ) {
     return false;
   }
-  if (value.text !== null && value.text.length > MAX_BODY_TEXT) {
+  if (value["text"] !== null && value["text"].length > MAX_BODY_TEXT) {
     return {
-      text: cut(value.text, MAX_BODY_TEXT),
-      size: Math.max(value.size, value.text.length),
+      text: cut(value["text"], MAX_BODY_TEXT),
+      size: Math.max(value["size"], value["text"].length),
       truncated: true,
     };
   }
-  return { text: value.text, size: value.size, truncated: value.truncated };
+  return { text: value["text"], size: value["size"], truncated: value["truncated"] };
 };
 
 /** URL を読む。上限を超えた分は切り、urlTruncated を立てる。 */
@@ -115,13 +115,13 @@ export function parseHttpLine(line: string): ParsedLine | undefined {
     return undefined;
   }
   if (!isObject(value)) return undefined;
-  if (value.type === "listen") {
-    return isPort(value.port) ? { type: "listen", port: value.port } : undefined;
+  if (value["type"] === "listen") {
+    return isPort(value["port"]) ? { type: "listen", port: value["port"] } : undefined;
   }
-  if (value.type !== "exchange" || !isObject(value.request)) return undefined;
+  if (value["type"] !== "exchange" || !isObject(value["request"])) return undefined;
   const { from, to, method, url, startedAt, durationMs, request, response } = value;
-  const requestHeaders = toHeaders(request.headers);
-  const requestBody = toBody(request.body);
+  const requestHeaders = toHeaders(request["headers"]);
+  const requestBody = toBody(request["body"]);
   if (
     !((typeof from === "string" && from.length <= MAX_FROM) || from === null) ||
     !isPort(to) ||
@@ -137,18 +137,18 @@ export function parseHttpLine(line: string): ParsedLine | undefined {
   }
   let parsedResponse: HttpRecord["response"];
   if (response !== null && response !== undefined) {
-    const responseHeaders = isObject(response) ? toHeaders(response.headers) : undefined;
-    const responseBody = isObject(response) ? toBody(response.body) : false;
+    const responseHeaders = isObject(response) ? toHeaders(response["headers"]) : undefined;
+    const responseBody = isObject(response) ? toBody(response["body"]) : false;
     if (
       !isObject(response) ||
-      !isStatus(response.status) ||
+      !isStatus(response["status"]) ||
       responseHeaders === undefined ||
       responseBody === false
     ) {
       return undefined;
     }
     parsedResponse = {
-      status: response.status as number,
+      status: response["status"] as number,
       ...responseHeaders,
       ...(responseBody && { body: responseBody }),
     };

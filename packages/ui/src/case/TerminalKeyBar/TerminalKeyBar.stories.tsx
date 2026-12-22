@@ -1,24 +1,28 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { fn } from "storybook/test";
 
 import { TerminalKeyBar } from "./TerminalKeyBar";
 import styles from "./TerminalKeyBar.stories.module.css";
 
+const optionalHandlers: Pick<ComponentProps<typeof TerminalKeyBar>, "onPaste"> = {
+  onPaste: fn(),
+};
+
 const meta = {
   title: "コンポーネント/Case/TerminalKeyBar",
   component: TerminalKeyBar,
   args: {
+    ...optionalHandlers,
     modifiers: { ctrl: false, alt: false, shift: false },
     onModifiersChange: fn(),
     onKey: fn(),
-    onPaste: fn(),
     onSelect: fn(),
     touchOnly: false,
   },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),

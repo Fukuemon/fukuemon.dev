@@ -53,20 +53,22 @@ export type TerminalKeyBarProps = {
   /** 「選択」を押したとき。 */
   onSelect: () => void;
   /** 「貼り付け」を押したとき。渡さないと「貼り付け」を出さない。 */
-  onPaste?: () => void;
+  onPaste?: (() => void) | undefined;
   /** 行の上に出す失敗の文。 */
-  message?: ReactNode;
+  message?: ReactNode | undefined;
   /** false にすると、マウスで操作する端末でも出す。カタログで見せるときに使う。 */
-  touchOnly?: boolean;
-  testIds?: {
-    bar?: string;
-    select?: string;
-    paste?: string;
-    ctrl?: string;
-    alt?: string;
-    shift?: string;
-    message?: string;
-  };
+  touchOnly?: boolean | undefined;
+  testIds?:
+    | {
+        bar?: string;
+        select?: string;
+        paste?: string;
+        ctrl?: string;
+        alt?: string;
+        shift?: string;
+        message?: string;
+      }
+    | undefined;
 };
 
 // constraint: 押してもフォーカスを端末の入力欄に残す。フォーカスが移ると、スマホのキーボードが閉じる
@@ -89,19 +91,19 @@ export function TerminalKeyBar({
 }: TerminalKeyBarProps) {
   return (
     <div
-      className={clsx(styles.bar, touchOnly ? styles.barTouchOnly : styles.barAlways)}
+      className={clsx(styles["bar"], touchOnly ? styles["barTouchOnly"] : styles["barAlways"])}
       data-testid={testIds?.bar}
     >
       {message !== undefined && (
-        <p className={styles.message} data-testid={testIds?.message} role="alert">
+        <p className={styles["message"]} data-testid={testIds?.message} role="alert">
           {message}
         </p>
       )}
-      <fieldset className={styles.keys}>
-        <legend className={styles.srOnly}>補助のキー</legend>
+      <fieldset className={styles["keys"]}>
+        <legend className={styles["srOnly"]}>補助のキー</legend>
         <button
           {...keepFocus}
-          className={styles.key}
+          className={styles["key"]}
           data-focus-ring="inset"
           data-testid={testIds?.select}
           onClick={onSelect}
@@ -112,7 +114,7 @@ export function TerminalKeyBar({
         {onPaste && (
           <button
             {...keepFocus}
-            className={styles.key}
+            className={styles["key"]}
             data-focus-ring="inset"
             data-testid={testIds?.paste}
             onClick={onPaste}
@@ -125,7 +127,7 @@ export function TerminalKeyBar({
           <button
             {...keepFocus}
             aria-pressed={modifiers[modifier]}
-            className={styles.key}
+            className={styles["key"]}
             data-focus-ring="inset"
             data-testid={testIds?.[modifier]}
             key={modifier}
@@ -139,7 +141,7 @@ export function TerminalKeyBar({
           <button
             {...keepFocus}
             aria-label={item.name}
-            className={styles.key}
+            className={styles["key"]}
             data-focus-ring="inset"
             key={item.key}
             onClick={() => onKey(item.key)}

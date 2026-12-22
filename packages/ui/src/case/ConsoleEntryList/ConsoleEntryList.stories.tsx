@@ -10,7 +10,7 @@ const meta = {
   args: { entries: ENTRIES },
   decorators: [
     (Story) => (
-      <div className={styles.frame}>
+      <div className={styles["frame"]}>
         <Story />
       </div>
     ),
@@ -22,25 +22,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: "ログレベルごと" };
-export const Expanded: Story = {
-  name: "値を開いている",
-  play: async ({ canvas, userEvent }) => {
-    for (const name of [/^\{id: 42/, /^session:/, /^TypeError/, /^Map\(2\)/]) {
-      await userEvent.click(canvas.getByRole("treeitem", { name }));
-    }
-  },
+const expandValues: NonNullable<Story["play"]> = async ({ canvas, userEvent }) => {
+  for (const name of [/^\{id: 42/, /^session:/, /^TypeError/, /^Map\(2\)/]) {
+    await userEvent.click(canvas.getByRole("treeitem", { name }));
+  }
 };
+export const Expanded: Story = { name: "値を開いている", play: expandValues };
 export const Hover: Story = {
   name: "hover",
   parameters: { pseudo: { hover: true } },
-  play: Expanded.play,
+  play: expandValues,
 };
 export const FixedHeight: Story = {
   name: "高さを決めた枠",
   args: { entries: MANY_ENTRIES },
   decorators: [
     (Story) => (
-      <div className={styles.fixedHeight}>
+      <div className={styles["fixedHeight"]}>
         <Story />
       </div>
     ),

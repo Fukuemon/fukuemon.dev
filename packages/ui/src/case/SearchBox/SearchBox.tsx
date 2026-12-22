@@ -16,14 +16,14 @@ export type SearchBoxProps = {
   /** 語を送る先。送るボタンは置かない。欄が 1 つの `<form method="get">` なので、JavaScript が無くても Enter のキーでこの URL に語を送る。 */
   action: string;
   /** 語を送るときのクエリの名前。 */
-  name?: string;
-  defaultQuery?: string;
+  name?: string | undefined;
+  defaultQuery?: string | undefined;
   /** 欄の下に出す候補。語から候補を探すのは呼び出す側が担う。 */
   suggestions: readonly SearchSuggestion[];
   /** 欄の語が変わるたびに呼ぶ。 */
-  onQueryChange?: (query: string) => void;
+  onQueryChange?: ((query: string) => void) | undefined;
   /** 語を入れたのに候補が 0 件のとき、`aria-live="polite"` の領域で知らせる文。渡さなければ何も知らせない。 */
-  emptyMessage?: string;
+  emptyMessage?: string | undefined;
 };
 
 /**
@@ -96,7 +96,7 @@ export function SearchBox({
   return (
     <search>
       <form action={action} method="get">
-        <div className={styles.root}>
+        <div className={styles["root"]}>
           <TextField
             aria-activedescendant={isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined}
             aria-autocomplete="list"
@@ -146,7 +146,7 @@ export function SearchBox({
           {isOpen && (
             <div
               aria-label={`${label}の候補`}
-              className={clsx(styles.popup, styles.listbox)}
+              className={clsx(styles["popup"], styles["listbox"])}
               id={listboxId}
               // 候補を押す間に欄からフォーカスが外れると、blur で候補が閉じて押せなくなる
               onMouseDown={(event) => event.preventDefault()}
@@ -157,7 +157,7 @@ export function SearchBox({
               {suggestions.map((suggestion, index) => (
                 <a
                   aria-selected={index === activeIndex}
-                  className={styles.option}
+                  className={styles["option"]}
                   href={suggestion.url}
                   id={optionId(index)}
                   key={suggestion.url}
@@ -174,7 +174,7 @@ export function SearchBox({
             </div>
           )}
           {/* 中身を変える前から置いておかないと、読み上げの道具が変化を拾わない */}
-          <p aria-live="polite" className={clsx(styles.popup, styles.message)}>
+          <p aria-live="polite" className={clsx(styles["popup"], styles["message"])}>
             {isEmpty ? emptyMessage : undefined}
           </p>
         </div>

@@ -30,7 +30,7 @@ export function IconButton({
     <button
       {...props}
       aria-label={label}
-      className={clsx(styles.root, density === "compact" && styles.compact)}
+      className={clsx(styles["root"], density === "compact" && styles["compact"])}
       // constraint: compact はペインの帯に置き、帯の縁と隣の要素で外側の輪が欠けるので、輪を内側に引く（packages/ui/adr/inset-focus-ring.md）
       data-focus-ring={density === "compact" ? "inset" : "outer"}
       type={type}

@@ -122,7 +122,7 @@ describe("ConsoleEntryList", () => {
   it.each(["light", "dark"])(
     "%s でログレベルのボタンに hover すると、背景がペインの面と違う surface-pane-subtle の色になる",
     async (theme) => {
-      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset["theme"] = theme;
       try {
         render(
           <div style={{ backgroundColor: "var(--app-color-surface-pane)" }}>
@@ -134,7 +134,7 @@ describe("ConsoleEntryList", () => {
         await userEvent.hover(button);
         await expect.poll(() => getComputedStyle(button).backgroundColor).toBe(expected);
       } finally {
-        delete document.documentElement.dataset.theme;
+        delete document.documentElement.dataset["theme"];
       }
     },
   );

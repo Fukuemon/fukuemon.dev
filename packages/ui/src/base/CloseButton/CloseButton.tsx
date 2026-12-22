@@ -16,7 +16,7 @@ export function CloseButton({ label, onClick, testId }: CloseButtonProps): React
   return (
     <button
       aria-label={label}
-      className={styles.root}
+      className={styles["root"]}
       data-focus-ring="outer"
       data-testid={testId}
       onClick={onClick}

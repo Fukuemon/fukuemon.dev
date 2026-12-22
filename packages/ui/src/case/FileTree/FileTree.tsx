@@ -20,37 +20,37 @@ export type FileTreeResult = { id: string } | { error: string };
 export type FileTreeOutcome = FileTreeResult | Promise<FileTreeResult>;
 
 export type FileTreeProps = {
-  title?: string;
+  title?: string | undefined;
   /** ファイルとディレクトリの木。children を持つ項目がディレクトリである。項目の名前は label で描き、content を使わない。 */
   items: readonly TreeNode[];
-  selectedId?: string;
+  selectedId?: string | undefined;
   onSelect: (id: string) => void;
-  defaultExpandedIds?: readonly string[];
+  defaultExpandedIds?: readonly string[] | undefined;
   /** 渡すと、新しいファイルのボタンを出す。parentId は、選んだディレクトリか、選んだファイルのディレクトリである。 */
-  onCreate?: (name: string, parentId: string | undefined) => FileTreeOutcome;
+  onCreate?: ((name: string, parentId: string | undefined) => FileTreeOutcome) | undefined;
   /** 渡すと、新しいディレクトリのボタンを出す。parentId は onCreate と同じ決め方である。 */
-  onCreateDirectory?: (name: string, parentId: string | undefined) => FileTreeOutcome;
+  onCreateDirectory?: ((name: string, parentId: string | undefined) => FileTreeOutcome) | undefined;
   /** 渡すと、選んだ項目の操作のメニューに、名前の変更を足す。名前を変えずに確定したときは呼ばない。 */
-  onRename?: (id: string, name: string) => FileTreeOutcome;
+  onRename?: ((id: string, name: string) => FileTreeOutcome) | undefined;
   /**
    * 渡すと、選んだ項目の操作のメニューに「移動」を足し、マウスのドラッグ＆ドロップでも移せるようにする。parentId は移す先のディレクトリで、根は undefined である。
    * FileTree は、いまの親へ移すときは呼ばず、ディレクトリを自分の中へ移すときと、移す先に同じ名前の項目があるときは、呼ばずに理由を出す。
    * 受け入れたときは、移した項目の新しい id を返す。FileTree は、その項目が木に出たら、移す先を開いてフォーカスを移す。
    */
-  onMove?: (id: string, parentId: string | undefined) => FileTreeOutcome;
+  onMove?: ((id: string, parentId: string | undefined) => FileTreeOutcome) | undefined;
   /**
    * 渡すと、false を返すディレクトリとその下を、移す先にしない。移す先を選ぶダイアログの木に出さず、ドラッグ＆ドロップでは落とす先にしない。
    * 呼ぶ側が中身を一覧に出さないディレクトリ（node_modules）に使う。
    */
-  canMoveInto?: (directoryId: string) => boolean;
+  canMoveInto?: ((directoryId: string) => boolean) | undefined;
   /** 渡すと、選んだ項目の操作のメニューに、削除を足し、木の項目の Delete のキーでも呼ぶ。確認は呼ぶ側が行う。 */
-  onDelete?: (id: string) => void;
+  onDelete?: ((id: string) => void) | undefined;
   /** 渡すと、木の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
-  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /** true のときは、面を地の色で塗り、隣のエディタと塗りで分ける。PC の配置で、画面の左に並べるときに使う。 */
-  sidebar?: boolean;
+  sidebar?: boolean | undefined;
   /** 移す先を選ぶダイアログと、そのボタンに付ける `data-testid`。 */
-  testIds?: { moveDialog: string; moveConfirm: string; moveCancel: string };
+  testIds?: { moveDialog: string; moveConfirm: string; moveCancel: string } | undefined;
 };
 
 /**
@@ -183,7 +183,7 @@ export function FileTree({
       surface={sidebar ? "sidebar" : "plain"}
       title={title}
     >
-      <div className={styles.scroller}>
+      <div className={styles["scroller"]}>
         <TreeView
           defaultExpandedIds={defaultExpandedIds}
           density="compact"
@@ -203,7 +203,7 @@ export function FileTree({
         />
       </div>
       {moveError !== undefined && (
-        <p className={styles.moveError} role="alert">
+        <p className={styles["moveError"]} role="alert">
           {moveError}
         </p>
       )}

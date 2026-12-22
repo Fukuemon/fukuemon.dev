@@ -17,15 +17,15 @@ export type ButtonStyleOptions = {
 };
 
 const VARIANT_CLASS: Record<ButtonVariant, string | undefined> = {
-  primary: styles.primary,
-  secondary: styles.secondary,
-  danger: styles.danger,
+  primary: styles["primary"],
+  secondary: styles["secondary"],
+  danger: styles["danger"],
 };
 
 const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
-  XS: styles.xs,
-  S: styles.s,
-  M: styles.m,
+  XS: styles["xs"],
+  S: styles["s"],
+  M: styles["m"],
 };
 
 /**
@@ -34,4 +34,9 @@ const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
  * Node で動くコード（astro.config.ts から読む rehype のプラグインなど）は、CSS Modules を読めないので、この関数を import しない。
  */
 export const buttonClassName = ({ variant = "primary", size = "M" }: ButtonStyleOptions = {}) =>
-  clsx(styles.root, size !== "XS" && styles.stitched, VARIANT_CLASS[variant], SIZE_CLASS[size]);
+  clsx(
+    styles["root"],
+    size !== "XS" && styles["stitched"],
+    VARIANT_CLASS[variant],
+    SIZE_CLASS[size],
+  );

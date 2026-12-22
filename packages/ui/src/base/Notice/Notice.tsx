@@ -17,10 +17,10 @@ export type NoticeProps = {
 };
 
 const toneClassName: Record<NoticeTone, string | undefined> = {
-  info: styles.info,
-  success: styles.success,
-  warning: styles.warning,
-  danger: styles.danger,
+  info: styles["info"],
+  success: styles["success"],
+  warning: styles["warning"],
+  danger: styles["danger"],
 };
 
 const ICON_PATH: Record<NoticeTone, string> = {
@@ -44,12 +44,12 @@ export function Notice({
   const isCompact = density === "compact";
   return (
     <div
-      className={clsx(styles.root, isCompact && styles.compact, toneClassName[tone])}
+      className={clsx(styles["root"], isCompact && styles["compact"], toneClassName[tone])}
       role={isAlert ? "alert" : undefined}
     >
       <svg
         aria-hidden="true"
-        className={styles.icon}
+        className={styles["icon"]}
         height={isCompact ? 16 : 20}
         viewBox="0 0 20 20"
         width={isCompact ? 16 : 20}
@@ -57,9 +57,9 @@ export function Notice({
         <circle cx="10" cy="10" fill="none" r="8.5" stroke="currentColor" strokeWidth="1.5" />
         <path d={ICON_PATH[tone]} fill="none" stroke="currentColor" strokeWidth="1.5" />
       </svg>
-      <div className={styles.text}>
-        <p className={styles.title}>{title}</p>
-        {children !== undefined && <div className={styles.body}>{children}</div>}
+      <div className={styles["text"]}>
+        <p className={styles["title"]}>{title}</p>
+        {children !== undefined && <div className={styles["body"]}>{children}</div>}
       </div>
     </div>
   );

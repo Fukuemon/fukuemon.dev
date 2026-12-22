@@ -26,10 +26,10 @@ export type AnchoredStatusBadgeProps = {
 };
 
 const toneClassName: Record<AnchoredStatusTone, string | undefined> = {
-  info: styles.info,
-  success: styles.success,
-  warning: styles.warning,
-  danger: styles.danger,
+  info: styles["info"],
+  success: styles["success"],
+  warning: styles["warning"],
+  danger: styles["danger"],
 };
 
 const VIEWPORT_MARGIN = 8;
@@ -91,11 +91,11 @@ export function AnchoredStatusBadge({
   }, [isOpen]);
 
   return (
-    <span className={styles.root} ref={rootRef}>
+    <span className={styles["root"]} ref={rootRef}>
       <button
         aria-controls={isOpen ? panelId : undefined}
         aria-expanded={isOpen}
-        className={clsx(styles.badge, toneClassName[tone])}
+        className={clsx(styles["badge"], toneClassName[tone])}
         data-focus-ring="inset"
         data-testid={testIds?.badge}
         onClick={onTriggerClick}
@@ -106,7 +106,7 @@ export function AnchoredStatusBadge({
         {label}
         <svg
           aria-hidden="true"
-          className={clsx(styles.chevron, isOpen && styles.chevronOpen)}
+          className={clsx(styles["chevron"], isOpen && styles["chevronOpen"])}
           height="12"
           viewBox="0 0 16 16"
           width="12"
@@ -124,7 +124,10 @@ export function AnchoredStatusBadge({
       {isOpen && (
         <section
           aria-labelledby={titleId}
-          className={clsx(styles.panel, align === "start" ? styles.alignStart : styles.alignEnd)}
+          className={clsx(
+            styles["panel"],
+            align === "start" ? styles["alignStart"] : styles["alignEnd"],
+          )}
           data-focus-ring="outer"
           data-testid={testIds?.panel}
           id={panelId}
@@ -133,11 +136,11 @@ export function AnchoredStatusBadge({
           // constraint: 詳細の文字を押したときに、フォーカスを詳細へ移す。移らないと、フォーカスが body へ移り、focusout で詳細が閉じ、Escape キーも届かない（2026-12-15 に AnchoredStatusBadge.test.tsx の詳細の中を押した後の Escape で確認）
           tabIndex={-1}
         >
-          <div className={styles.body}>
-            <p className={styles.title} id={titleId}>
+          <div className={styles["body"]}>
+            <p className={styles["title"]} id={titleId}>
               {title}
             </p>
-            <div className={styles.content}>{children}</div>
+            <div className={styles["content"]}>{children}</div>
           </div>
           <CloseButton label={closeLabel} onClick={closeAndFocusTrigger} />
         </section>

@@ -13,12 +13,12 @@ import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import styles from "./HttpExchangeDetail.module.css";
 
 export type HttpExchangeDetailProps = {
-  title?: string;
+  title?: string | undefined;
   actors: readonly HttpActor[];
   /** 渡さないときは、行き来を選ぶよう案内する。 */
-  exchange?: HttpExchange;
+  exchange?: HttpExchange | undefined;
   /** 渡すと、詳細の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
-  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
 };
 
 const COOKIE_HEADERS = new Set(["cookie", "set-cookie"]);
@@ -39,10 +39,10 @@ function HeaderTable({ caption, headers }: { caption: string; headers: readonly 
           // oxlint-disable-next-line react/no-array-index-key -- 同じ名前のヘッダが並ぶことがあり、並びも変わらない (context/conventions.md)
           <Table.Row key={`${header.name}-${index}`}>
             <Table.HeaderCell scope="row">
-              <span className={styles.headerName}>{header.name}</span>
+              <span className={styles["headerName"]}>{header.name}</span>
             </Table.HeaderCell>
             <Table.Cell>
-              <span className={styles.headerValue}>{header.value}</span>
+              <span className={styles["headerValue"]}>{header.value}</span>
             </Table.Cell>
           </Table.Row>
         ))}
@@ -54,19 +54,19 @@ function HeaderTable({ caption, headers }: { caption: string; headers: readonly 
 function MessageBody({ label, body }: { label: string; body: string }) {
   const labelId = useId();
   return (
-    <div className={styles.message}>
-      <p className={styles.label} id={labelId}>
+    <div className={styles["message"]}>
+      <p className={styles["label"]} id={labelId}>
         {label}
       </p>
       <pre
         aria-labelledby={labelId}
-        className={styles.body}
+        className={styles["body"]}
         data-focus-ring="outer"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- pre は section に替えられない。包むと余白と背景を外の要素へ移し、見た目が変わる
         role="region"
         tabIndex={0}
       >
-        <code className={styles.bodyCode}>{body}</code>
+        <code className={styles["bodyCode"]}>{body}</code>
       </pre>
     </div>
   );
@@ -77,16 +77,16 @@ function MessageSection({
   message,
 }: {
   side: "リクエスト" | "レスポンス";
-  message?: HttpMessage;
+  message?: HttpMessage | undefined;
 }) {
   const headers = message?.headers.filter((header) => !isCookie(header)) ?? [];
   return (
     <Disclosure defaultOpen density="compact" summary={side}>
-      <div className={styles.section}>
+      <div className={styles["section"]}>
         {headers.length > 0 ? (
           <HeaderTable caption={`${side}のヘッダ`} headers={headers} />
         ) : (
-          <p className={styles.none}>ヘッダはありません。</p>
+          <p className={styles["none"]}>ヘッダはありません。</p>
         )}
         {message?.body !== undefined && <MessageBody body={message.body} label={`${side}の本文`} />}
       </div>
@@ -117,8 +117,8 @@ export function HttpExchangeDetail({
   return (
     <ToolPane state={paneState} title={title}>
       {exchange !== undefined && (
-        <div className={styles.detail}>
-          <p className={styles.summary}>
+        <div className={styles["detail"]}>
+          <p className={styles["summary"]}>
             <HttpExchangeSummary actors={actors} exchange={exchange} />
           </p>
           <MessageSection message={exchange.request} side="リクエスト" />

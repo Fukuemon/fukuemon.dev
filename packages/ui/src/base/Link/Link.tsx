@@ -30,17 +30,17 @@ export function Link({
     <a
       {...props}
       className={clsx(
-        styles.root,
-        isLargeTarget ? styles.largeTarget : styles.rule,
-        isStandalone && styles.standalone,
-        isExternal ? styles.external : styles.internal,
+        styles["root"],
+        isLargeTarget ? styles["largeTarget"] : styles["rule"],
+        isStandalone && styles["standalone"],
+        isExternal ? styles["external"] : styles["internal"],
       )}
       data-focus-ring="outer"
       rel={isExternal ? "noopener noreferrer" : props.rel}
       target={isExternal ? "_blank" : props.target}
     >
-      {isLargeTarget ? <span className={styles.rule}>{children}</span> : children}
-      {isExternal && <span className={styles.srOnly}>（新しいタブで開く）</span>}
+      {isLargeTarget ? <span className={styles["rule"]}>{children}</span> : children}
+      {isExternal && <span className={styles["srOnly"]}>（新しいタブで開く）</span>}
     </a>
   );
 }

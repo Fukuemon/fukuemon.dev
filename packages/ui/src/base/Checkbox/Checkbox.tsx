@@ -17,10 +17,16 @@ export type CheckboxProps = Omit<
  */
 export function Checkbox({ label, ...props }: CheckboxProps) {
   return (
-    <label className={styles.root}>
-      <span className={styles.box}>
-        <input {...props} className={styles.input} data-focus-ring="outer" type="checkbox" />
-        <svg aria-hidden="true" className={styles.mark} height="20" viewBox="0 0 20 20" width="20">
+    <label className={styles["root"]}>
+      <span className={styles["box"]}>
+        <input {...props} className={styles["input"]} data-focus-ring="outer" type="checkbox" />
+        <svg
+          aria-hidden="true"
+          className={styles["mark"]}
+          height="20"
+          viewBox="0 0 20 20"
+          width="20"
+        >
           <path d="M5 10.5l3.5 3.5L15 6.5" fill="none" stroke="currentColor" strokeWidth="2" />
         </svg>
       </span>

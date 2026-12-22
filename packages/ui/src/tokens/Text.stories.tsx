@@ -7,58 +7,58 @@ const SAMPLE = "記事を読み、コードを動かす。Read the article.";
 /** 文字のセマンティックトークンを、用途の名前と見本で並べる。 */
 function TextTokens() {
   return (
-    <div className={styles.root}>
-      <section className={styles.item}>
-        <code className={styles.name}>heading-lg（明朝）</code>
-        <p className={styles.headingLg}>{SAMPLE}</p>
+    <div className={styles["root"]}>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>heading-lg（明朝）</code>
+        <p className={styles["headingLg"]}>{SAMPLE}</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>heading-md（明朝）</code>
-        <p className={styles.headingMd}>{SAMPLE}</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>heading-md（明朝）</code>
+        <p className={styles["headingMd"]}>{SAMPLE}</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>heading-sm（明朝）</code>
-        <p className={styles.headingSm}>{SAMPLE}</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>heading-sm（明朝）</code>
+        <p className={styles["headingSm"]}>{SAMPLE}</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>body</code>
-        <p className={styles.body}>{SAMPLE}</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>body</code>
+        <p className={styles["body"]}>{SAMPLE}</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>body-dense</code>
-        <p className={styles.bodyDense}>{SAMPLE}</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>body-dense</code>
+        <p className={styles["bodyDense"]}>{SAMPLE}</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>label</code>
-        <p className={styles.label}>{SAMPLE}</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>label</code>
+        <p className={styles["label"]}>{SAMPLE}</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>caption</code>
-        <p className={styles.caption}>{SAMPLE}</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>caption</code>
+        <p className={styles["caption"]}>{SAMPLE}</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>code（等幅）</code>
-        <p className={styles.code}>const 値 = fetch("/api");</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>code（等幅）</code>
+        <p className={styles["code"]}>const 値 = fetch("/api");</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>code-dense（等幅）</code>
-        <p className={styles.codeDense}>content-type: application/json</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>code-dense（等幅）</code>
+        <p className={styles["codeDense"]}>content-type: application/json</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>compact（コードを動かす画面だけ）</code>
-        <p className={styles.compact}>10:00:00.120 server.js</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>compact（コードを動かす画面だけ）</code>
+        <p className={styles["compact"]}>10:00:00.120 server.js</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>label-compact（コードを動かす画面だけ）</code>
-        <p className={styles.labelCompact}>error 1</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>label-compact（コードを動かす画面だけ）</code>
+        <p className={styles["labelCompact"]}>error 1</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>body-compact（コードを動かす画面だけ）</code>
-        <p className={styles.bodyCompact}>server.js</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>body-compact（コードを動かす画面だけ）</code>
+        <p className={styles["bodyCompact"]}>server.js</p>
       </section>
-      <section className={styles.item}>
-        <code className={styles.name}>code-compact（等幅、コードを動かす画面だけ）</code>
-        <p className={styles.codeCompact}>const 値 = fetch("/api");</p>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>code-compact（等幅、コードを動かす画面だけ）</code>
+        <p className={styles["codeCompact"]}>const 値 = fetch("/api");</p>
       </section>
     </div>
   );

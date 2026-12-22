@@ -13,14 +13,15 @@ import styles from "./TreeView.module.css";
 type TreeDensity = { isCompact: boolean; isBodyCompact: boolean };
 
 const rowClassNameOf = ({ isCompact, isBodyCompact }: TreeDensity) =>
-  clsx(styles.row, isCompact && styles.rowCompact, isBodyCompact && styles.rowBodyCompact);
+  clsx(styles["row"], isCompact && styles["rowCompact"], isBodyCompact && styles["rowBodyCompact"]);
 
 // constraint: 階層の深さは決まった段を持たないので、字下げの幅は style で渡す
 const indentOf = (level: number, isCompact: boolean) => ({
   paddingInlineStart: `${(level - 1) * 1.5 + (isCompact ? 0 : 0.5)}rem`,
 });
 
-const markClassNameOf = (isCompact: boolean) => clsx(styles.mark, isCompact && styles.markCompact);
+const markClassNameOf = (isCompact: boolean) =>
+  clsx(styles["mark"], isCompact && styles["markCompact"]);
 
 function Chevron({
   isBranch,
@@ -36,9 +37,9 @@ function Chevron({
       <svg
         aria-hidden="true"
         className={clsx(
-          styles.chevron,
-          isOpen && styles.chevronOpen,
-          !isBranch && styles.chevronHidden,
+          styles["chevron"],
+          isOpen && styles["chevronOpen"],
+          !isBranch && styles["chevronHidden"],
         )}
         height="16"
         viewBox="0 0 16 16"
@@ -52,7 +53,7 @@ function Chevron({
 
 function EditorSlot({ content, slotRef }: { content: ReactNode; slotRef?: Ref<HTMLSpanElement> }) {
   return (
-    <span className={styles.editorSlot} ref={slotRef}>
+    <span className={styles["editorSlot"]} ref={slotRef}>
       {content}
     </span>
   );
@@ -70,7 +71,7 @@ type TreeRowProps = TreeDensity & {
   isDropTarget: boolean;
   isDraggable: boolean;
   /** 名前を変えている行の欄。渡すと、名前の代わりに描く。 */
-  renaming?: { content: ReactNode };
+  renaming?: { content: ReactNode } | undefined;
   editorSlotRef: Ref<HTMLSpanElement>;
   shortcuts: string | undefined;
   tabIndex: 0 | -1;
@@ -78,10 +79,10 @@ type TreeRowProps = TreeDensity & {
   onClick: MouseEventHandler<HTMLLIElement>;
   onKeyDown: KeyboardEventHandler<HTMLLIElement>;
   onFocus: (id: string) => void;
-  onDragStart?: DragEventHandler<HTMLLIElement>;
-  onDragEnd?: DragEventHandler<HTMLLIElement>;
-  onDragOver?: DragEventHandler<HTMLLIElement>;
-  onDrop?: DragEventHandler<HTMLLIElement>;
+  onDragStart?: DragEventHandler<HTMLLIElement> | undefined;
+  onDragEnd?: DragEventHandler<HTMLLIElement> | undefined;
+  onDragOver?: DragEventHandler<HTMLLIElement> | undefined;
+  onDrop?: DragEventHandler<HTMLLIElement> | undefined;
 };
 
 /** 木の 1 つの項目の行。字下げ、開閉の印、ラベルの印、名前を描く。 */
@@ -121,8 +122,8 @@ export function TreeRow({
       aria-setsize={setSize}
       className={clsx(
         rowClassNameOf({ isCompact, isBodyCompact }),
-        isClickable && styles.rowClickable,
-        isDropTarget && styles.rowDropTarget,
+        isClickable && styles["rowClickable"],
+        isDropTarget && styles["rowDropTarget"],
       )}
       data-focus-ring={isCompact ? "inset" : "outer"}
       draggable={isDraggable ? true : undefined}

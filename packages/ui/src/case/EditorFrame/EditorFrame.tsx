@@ -10,31 +10,31 @@ import styles from "./EditorFrame.module.css";
 export type EditorFile = Pick<TabItem, "id" | "label">;
 
 export type EditorFrameProps = {
-  title?: string;
+  title?: string | undefined;
   files: readonly EditorFile[];
-  selectedId?: string;
+  selectedId?: string | undefined;
   onSelect: (id: string) => void;
   /** 渡すと、ファイルのタブに閉じるボタンを付ける。 */
-  onClose?: (id: string) => void;
+  onClose?: ((id: string) => void) | undefined;
   /** 渡すと、エディタの下の帯に出す（カーソルの位置、言語）。 */
-  status?: ReactNode;
+  status?: ReactNode | undefined;
   /** ファイルのタブの並びの右に置く操作（操作の説明の `HelpButton`）。タブがあるときだけ出す。 */
-  actions?: ReactNode;
+  actions?: ReactNode | undefined;
   /** エンジンに渡すコードの色のテーマ。どちらにするかは呼ぶ側が決める。 */
-  themeName?: CodeThemeName;
+  themeName?: CodeThemeName | undefined;
   /** 渡すと、エンジンの代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
-  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /**
    * none のときは、エンジンを置く領域に最小の高さ（192px）を付けず、枠を置く側が決めた高さに合わせる。
    * 入力欄を低くして、結果の欄と縦に並べるときに使う。
    */
-  minBodyHeight?: "default" | "none";
+  minBodyHeight?: "default" | "none" | undefined;
   /** 開いたファイルが無いときに、エンジンの代わりに出す案内。 */
-  emptyMessage?: string;
+  emptyMessage?: string | undefined;
   /** ファイルのタブの並びに付ける `data-testid`。 */
-  tabsTestId?: string;
+  tabsTestId?: string | undefined;
   /** エンジンを置く領域に付ける `data-testid`。 */
-  bodyTestId?: string;
+  bodyTestId?: string | undefined;
   /** 選んだファイルを開くエンジン。themeName から作った VS Code の形式のテーマを受け取る。 */
   children: (theme: VsCodeTheme, file: EditorFile) => ReactNode;
 };
@@ -77,7 +77,7 @@ export function EditorFrame({
               // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
               <div
                 data-testid={bodyTestId}
-                className={clsx(styles.body, minBodyHeight === "none" && styles.bodyShort)}
+                className={clsx(styles["body"], minBodyHeight === "none" && styles["bodyShort"])}
               >
                 {file.id === selected.id && children(theme, file)}
               </div>

@@ -21,10 +21,10 @@ export type ToastProps = {
 };
 
 const toneClassName: Record<ToastTone, string | undefined> = {
-  info: styles.info,
-  success: styles.success,
-  warning: styles.warning,
-  danger: styles.danger,
+  info: styles["info"],
+  success: styles["success"],
+  warning: styles["warning"],
+  danger: styles["danger"],
 };
 
 const ICON_PATH: Record<ToastTone, string> = {
@@ -50,18 +50,18 @@ export function Toast({
   return (
     <section
       aria-labelledby={titleId}
-      className={clsx(styles.root, toneClassName[tone])}
+      className={clsx(styles["root"], toneClassName[tone])}
       data-testid={testIds?.toast}
     >
-      <svg aria-hidden="true" className={styles.icon} height="16" viewBox="0 0 20 20" width="16">
+      <svg aria-hidden="true" className={styles["icon"]} height="16" viewBox="0 0 20 20" width="16">
         <circle cx="10" cy="10" fill="none" r="8.5" stroke="currentColor" strokeWidth="1.5" />
         <path d={ICON_PATH[tone]} fill="none" stroke="currentColor" strokeWidth="1.5" />
       </svg>
-      <div className={styles.text}>
-        <p className={styles.title} id={titleId}>
+      <div className={styles["text"]}>
+        <p className={styles["title"]} id={titleId}>
           {title}
         </p>
-        {message !== undefined && <p className={styles.message}>{message}</p>}
+        {message !== undefined && <p className={styles["message"]}>{message}</p>}
       </div>
       <CloseButton label={closeLabel} onClick={onClose} testId={testIds?.close} />
     </section>

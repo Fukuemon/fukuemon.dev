@@ -17,9 +17,9 @@ async function findFreePort(): Promise<number> {
 
 // worker は config を読み直すので、最初に決めたポートを環境変数に残して同じポートを使わせる
 function resolvePort(): number {
-  const port = Number(process.env.PREVIEW_PORT);
+  const port = Number(process.env["PREVIEW_PORT"]);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`PREVIEW_PORT が不正: ${process.env.PREVIEW_PORT}`);
+    throw new Error(`PREVIEW_PORT が不正: ${process.env["PREVIEW_PORT"]}`);
   }
   return port;
 }
@@ -29,10 +29,10 @@ function resolvePort(): number {
  * `BASE_URL` を渡したときは配信を立てないので、ポートを決めずに 0 を返す
  */
 export async function previewPort(): Promise<number> {
-  if (!process.env.BASE_URL && process.env.PREVIEW_PORT === undefined) {
-    process.env.PREVIEW_PORT = String(await findFreePort());
+  if (!process.env["BASE_URL"] && process.env["PREVIEW_PORT"] === undefined) {
+    process.env["PREVIEW_PORT"] = String(await findFreePort());
   }
-  return process.env.BASE_URL ? 0 : resolvePort();
+  return process.env["BASE_URL"] ? 0 : resolvePort();
 }
 
 /**
@@ -43,7 +43,7 @@ export async function previewPort(): Promise<number> {
  */
 export function captureConfig(base: PlaywrightTestConfig, evidenceDir: string) {
   // 撮るバージョンの名前。改修前のアプリを撮るときは VARIANT=改修前 を渡す。字幕と、エビデンスのファイルの名前に使う
-  const VARIANT = process.env.VARIANT ?? "改修後";
+  const VARIANT = process.env["VARIANT"] ?? "改修後";
   return defineConfig(base, {
     // Playwright がテストごとに書く元の録画と、その一覧の JSON。エビデンスは、スキルの scripts/collect.mjs が JSON を読んで <evidenceDir>/<テストの名前>/ にまとめる
     outputDir: `${evidenceDir}/.playwright/${VARIANT}`,

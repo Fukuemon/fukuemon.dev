@@ -26,7 +26,7 @@ export const DirectoryOpen: Story = {
 export const All: Story = {
   name: "一覧",
   render: () => (
-    <ul className={styles.list}>
+    <ul className={styles["list"]}>
       {[
         ["directory", "", false],
         ["directory", "", true],
@@ -35,7 +35,7 @@ export const All: Story = {
         ["file", "package.json", false],
         ["file", "LICENSE", false],
       ].map(([kind, name, isOpen]) => (
-        <li className={styles.item} key={`${kind}-${name}-${isOpen}`}>
+        <li className={styles["item"]} key={`${kind}-${name}-${isOpen}`}>
           <FileIcon
             isOpen={isOpen === true}
             kind={kind as "file" | "directory"}

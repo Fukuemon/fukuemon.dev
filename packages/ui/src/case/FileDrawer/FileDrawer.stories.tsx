@@ -20,12 +20,12 @@ function FileDrawerExample({ initialOpen = false }: { initialOpen?: boolean }) {
         onClose={() => setOpen(false)}
         title="Node の実行環境"
       >
-        <ul className={styles.list}>
+        <ul className={styles["list"]}>
           {["index.js", "package.json"].map((name) => (
             <li key={name}>
               <button
                 aria-current={name === "package.json" ? "true" : undefined}
-                className={styles.item}
+                className={styles["item"]}
                 data-focus-ring="outer"
                 onClick={() => setOpen(false)}
                 type="button"

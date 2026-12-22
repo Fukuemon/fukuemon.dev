@@ -43,10 +43,10 @@ export function PageLoading({ label }: PageLoadingProps) {
   }, []);
 
   return (
-    <div className={styles.root} ref={ref}>
-      <output className={styles.status}>
+    <div className={styles["root"]} ref={ref}>
+      <output className={styles["status"]}>
         {label}
-        <span aria-hidden="true" className={styles.mark} />
+        <span aria-hidden="true" className={styles["mark"]} />
       </output>
     </div>
   );

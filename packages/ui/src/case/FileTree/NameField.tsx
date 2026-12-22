@@ -99,7 +99,7 @@ export function NameField({
 
   return (
     // constraint: 欄の枠と余白の分だけ左へ寄せ、欄の中の名前を、ふだんの行の名前と同じ位置に描く
-    <span className={styles.field}>
+    <span className={styles["field"]}>
       <input
         aria-busy={isBusy || undefined}
         aria-describedby={error === undefined ? undefined : errorId}
@@ -107,7 +107,7 @@ export function NameField({
         aria-label={label}
         autoComplete="off"
         // constraint: 欄の行には輪を引かないので、欄が自分の輪を持つ。輪は枠に重ねて内側に引き、枠と二重にしない
-        className={clsx(styles.input, error !== undefined && styles.inputInvalid)}
+        className={clsx(styles["input"], error !== undefined && styles["inputInvalid"])}
         data-focus-ring="inset"
         onBlur={() => {
           // constraint: ほかのウィンドウへ移ったときは、戻ると欄にフォーカスが戻るので、確定もやめるもしない
@@ -125,10 +125,10 @@ export function NameField({
         value={value}
       />
       {error !== undefined && (
-        <span className={styles.fieldError} id={errorId}>
+        <span className={styles["fieldError"]} id={errorId}>
           <svg
             aria-hidden="true"
-            className={styles.fieldErrorIcon}
+            className={styles["fieldErrorIcon"]}
             height="16"
             viewBox="0 0 16 16"
             width="16"

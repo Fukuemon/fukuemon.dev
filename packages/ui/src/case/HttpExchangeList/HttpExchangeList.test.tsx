@@ -83,7 +83,7 @@ describe("HttpExchangeList", () => {
   it.each(["light", "dark"])(
     "%s で行に hover すると、背景がペインの面と違う surface-pane-subtle の色になる",
     async (theme) => {
-      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset["theme"] = theme;
       try {
         render(
           <div style={{ backgroundColor: "var(--app-color-surface-pane)" }}>
@@ -95,7 +95,7 @@ describe("HttpExchangeList", () => {
         await userEvent.hover(row);
         await expect.poll(() => getComputedStyle(row).backgroundColor).toBe(expected);
       } finally {
-        delete document.documentElement.dataset.theme;
+        delete document.documentElement.dataset["theme"];
       }
     },
   );

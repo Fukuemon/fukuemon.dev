@@ -25,22 +25,22 @@ export type HttpExchange = {
 };
 
 export type HttpExchangeListProps = {
-  title?: string;
+  title?: string | undefined;
   actors: readonly HttpActor[];
   exchanges: readonly HttpExchange[];
-  selectedId?: string;
+  selectedId?: string | undefined;
   onSelect: (id: string) => void;
   /** 渡すと、一覧の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
-  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }>;
+  state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
 };
 
 const ACTOR_CLASS_NAMES = [
-  styles.actor0,
-  styles.actor1,
-  styles.actor2,
-  styles.actor3,
-  styles.actor4,
-  styles.actor5,
+  styles["actor0"],
+  styles["actor1"],
+  styles["actor2"],
+  styles["actor3"],
+  styles["actor4"],
+  styles["actor5"],
 ] as const;
 
 /** 者の名前を、区別の色で書く。色は actors の中の順で決まり、7 つ目からは最初の色に戻る。 */
@@ -50,7 +50,7 @@ function ActorName({ actors, id }: { actors: readonly HttpActor[]; id: string })
     actors.findIndex((actor) => actor.id === id),
   );
   return (
-    <span className={clsx(styles.actor, ACTOR_CLASS_NAMES[index % ACTOR_CLASS_NAMES.length])}>
+    <span className={clsx(styles["actor"], ACTOR_CLASS_NAMES[index % ACTOR_CLASS_NAMES.length])}>
       {actors.find((actor) => actor.id === id)?.name ?? id}
     </span>
   );
@@ -80,17 +80,17 @@ export function HttpExchangeSummary({
   const status = statusOf(exchange.status);
   return (
     <>
-      <span className={styles.route}>
+      <span className={styles["route"]}>
         <ActorName actors={actors} id={exchange.fromId} />
-        <span aria-hidden="true" className={styles.arrow}>
+        <span aria-hidden="true" className={styles["arrow"]}>
           →
         </span>
-        <span className={styles.srOnly}>から</span>
+        <span className={styles["srOnly"]}>から</span>
         <ActorName actors={actors} id={exchange.toId} />
       </span>
-      <span className={styles.request}>
-        <span className={styles.method}>{exchange.method}</span>
-        <span className={styles.url}>{exchange.url}</span>
+      <span className={styles["request"]}>
+        <span className={styles["method"]}>{exchange.method}</span>
+        <span className={styles["url"]}>{exchange.url}</span>
         <StatusBadge density="compact" label={status.label} tone={status.tone} />
       </span>
     </>
@@ -116,14 +116,14 @@ export function HttpExchangeList({
       : { kind: "ready" });
   return (
     <ToolPane state={paneState} title={title}>
-      <ol className={styles.list}>
+      <ol className={styles["list"]}>
         {exchanges.map((exchange) => {
           const isSelected = exchange.id === selectedId;
           return (
-            <li className={styles.item} key={exchange.id}>
+            <li className={styles["item"]} key={exchange.id}>
               <button
                 aria-current={isSelected ? "true" : undefined}
-                className={clsx(styles.row, isSelected && styles.rowSelected)}
+                className={clsx(styles["row"], isSelected && styles["rowSelected"])}
                 data-focus-ring="inset"
                 onClick={() => onSelect(exchange.id)}
                 type="button"
