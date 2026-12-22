@@ -10,6 +10,8 @@ governs:
   - apps/web/e2e/playwright.screens.config.ts
   - apps/web/e2e/oxlint.e2e.json
   - apps/web/package.json
+  - apps/playground/e2e/playwright.screens.config.ts
+  - apps/playground/package.json
   - packages/e2e/oxlint.e2e.json
   - packages/e2e/config.ts
   - .github/workflows/e2e.yml
@@ -106,6 +108,17 @@ pnpm --filter @fukuemon/web e2e
   - 撮る状態と、状態ごとに出ない構成要素は spec の `TARGETS` に並べる。仕様書に状態を足したときは、ここにも足す。
   - `pnpm run capture:screens` がサイトをビルドして撮り、画面仕様書の `## 画面` を生成し直す。撮った PNG と生成し直した仕様書を一緒にコミットする。
   - CI は撮り直さず、`.github/workflows/docs.yml` が `check:screens:snapshots` と `check:screens` で整合だけを見る。
+- `apps/playground` の画面仕様は、`apps/playground/e2e/` の次の 2 つで撮る。
+  - 設定は `playwright.screens.config.ts`、撮影のコードは `screens/playground-screens.capture.ts` である。
+  - 配信は `vp preview` なので、撮る前にビルドする。
+  - Node の実行環境は WebContainers を使うので、外部のネットワークに繋がる環境で流す。そのため、ルートの `capture:screens` には含めない。
+  - 撮った後は、仕様書の `## 画面` を生成し直す。
+
+  ```sh
+  pnpm --filter @fukuemon/playground run build
+  pnpm --filter @fukuemon/playground run capture:screens
+  pnpm run build:screens:snapshots
+  ```
 
 ## Test Data and Login
 

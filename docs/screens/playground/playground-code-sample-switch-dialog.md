@@ -24,11 +24,23 @@ viewports: [desktop, mobile]
 
 === "確認中"
 
-    未撮影
+    === "desktop"
+
+        ![確認中（desktop）](../_snapshots/playground-code-sample-switch-dialog/confirming.desktop.png)
+
+    === "mobile"
+
+        ![確認中（mobile）](../_snapshots/playground-code-sample-switch-dialog/confirming.mobile.png)
 
 === "切り替え中"
 
-    未撮影
+    === "desktop"
+
+        ![切り替え中（desktop）](../_snapshots/playground-code-sample-switch-dialog/switching.desktop.png)
+
+    === "mobile"
+
+        ![切り替え中（mobile）](../_snapshots/playground-code-sample-switch-dialog/switching.mobile.png)
 
 <!-- screens:snapshots:end -->
 
@@ -39,8 +51,8 @@ viewports: [desktop, mobile]
 | 構成要素             | 種別 | 要素 ID（data-testid）                        |
 | -------------------- | ---- | --------------------------------------------- |
 | ダイアログ本体       | 表示 | `playground-code-sample-switch-dialog`        |
-| ダイアログ見出し     | 表示 |                                               |
-| 確認の説明           | 表示 |                                               |
+| ダイアログ見出し     | 表示 | `playground-code-sample-switch-dialog-title`  |
+| 確認の説明           | 表示 | `playground-code-sample-switch-dialog-body`   |
 | 「やめる」ボタン     | 操作 | `playground-code-sample-switch-dialog-cancel` |
 | 「切り替える」ボタン | 操作 | `playground-code-sample-switch-dialog-submit` |
 
