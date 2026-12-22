@@ -19,22 +19,31 @@ export type DiskPlan = {
 
 const generationOf = (name: string) => Number(/~(\d+)$/.exec(name)?.[1] ?? 0);
 
-/** 開くディスクと、起動の後に消すディスクを決める。restarted は、同じページでの再起動である。 */
+/**
+ * 開くディスクと、起動の後に消すディスクを決める。restarted は、同じページでの再起動である。
+ * opened は、このページで開いて、まだ記録から消す対象を引き継いでいないディスクで、失敗した起動のものを含む。
+ */
 export function planDisk(
   materialId: string,
   version: string,
   record: DiskRecord | undefined,
   restarted: boolean,
+  opened: readonly DiskId[] = [],
 ): DiskPlan {
   const versionChanged = record !== undefined && record.version !== version;
   if (record !== undefined && !versionChanged && !restarted) {
     return { disk: { name: record.name, version }, stale: record.stale, versionChanged };
   }
-  const generation = record === undefined ? 1 : generationOf(record.name) + 1;
+  const used = [
+    ...(record === undefined
+      ? []
+      : [...record.stale, { name: record.name, version: record.version }]),
+    ...opened,
+  ];
+  const generation = Math.max(0, ...used.map(({ name }) => generationOf(name))) + 1;
   return {
     disk: { name: `node-${materialId}~${generation}`, version },
-    stale:
-      record === undefined ? [] : [...record.stale, { name: record.name, version: record.version }],
+    stale: [...new Map(used.map((disk) => [disk.name, disk])).values()],
     versionChanged,
   };
 }

@@ -89,19 +89,23 @@ export async function bootWithBackend(
   timeoutMs = BOOT_TIMEOUT_MS,
 ): Promise<NodeRuntime> {
   let started: BackendInstance | undefined;
-  let timedOut = false;
+  const abort = new AbortController();
   const booting = (async () => {
     const support = await backend.isSupported();
     if (!support.supported) throw new BootError(support.reason);
     // constraint: 上限を過ぎた後は起動しない。起動してすぐ破棄する実行環境が、ディスクとメモリを取るためである
-    if (timedOut) throw new BootError("timeout");
-    const instance = await backend.boot({
+    abort.signal.throwIfAborted();
+    const booted = await backend.boot({
       files: options.files,
       previewScript: previewConsoleScript(backend.previewTargetOrigin ?? pageOrigin() ?? "null"),
       database: options.database === true,
       onStage: options.onStage,
       onNotice: options.onNotice,
+      signal: abort.signal,
     });
+    // constraint: 上限を過ぎた起動は、複数の経路から破棄する。2 回目の teardown は、停止の時間の記録を書き換える
+    let torn: Promise<void> | undefined;
+    const instance = { ...booted, teardown: () => (torn ??= booted.teardown()) };
     started = instance;
     try {
       return await createNodeRuntime(instance);
@@ -113,8 +117,9 @@ export async function bootWithBackend(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      timedOut = true;
-      reject(new BootError("timeout"));
+      const error = new BootError("timeout");
+      abort.abort(error);
+      reject(error);
     }, timeoutMs);
   });
   try {

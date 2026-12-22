@@ -14,6 +14,8 @@ type BackendBootOptions = Pick<BootOptions, "files" | "onStage" | "onNotice"> & 
   previewScript: string;
   /** true のときに、訪問者のプロセスに DB の接続先と、終了させない preload を渡す。 */
   database: boolean;
+  /** 起動の上限を過ぎると中止になる。中止になった起動は、次の段階へ進まず、確保したものを放して失敗する。 */
+  signal?: AbortSignal;
 };
 
 /** 実行環境が自分で起動するプロセス（internal）には、preload と接続先を渡さず、端末も付けない。 */

@@ -75,7 +75,8 @@ export function createBackend(
 ): RuntimeBackend {
   const { materialId } = options;
   const previewOrigin = trimSlash(options.previewOrigin);
-  let booted = false;
+  // constraint: 同じページでは、失敗した起動のディスクも開き直さない
+  let opened: readonly DiskId[] = [];
   let previousStop: StopTiming | undefined;
   return {
     previewTargetOrigin: previewOrigin,
@@ -84,26 +85,32 @@ export function createBackend(
       const { ok } = await dependencies.checkSupport();
       return ok ? { supported: true } : { supported: false, reason: "unsupported-engine" };
     },
-    boot: async ({ files, previewScript, database, onStage, onNotice }) => {
+    boot: async ({ files, previewScript, database, onStage, onNotice, signal }) => {
+      signal?.throwIfAborted();
       onStage?.("disk");
       const manifest = await dependencies.fetchManifest();
+      signal?.throwIfAborted();
       const release = await acquireDiskLock(materialId, dependencies.locks);
       let vm: Vm | undefined;
       try {
+        signal?.throwIfAborted();
         const plan =
           release &&
           planDisk(
             materialId,
             `${manifest.osId}.${manifest.nmId}`,
             await dependencies.diskStore.read(materialId),
-            booted,
+            opened.length > 0,
+            opened,
           );
+        signal?.throwIfAborted();
         onStage?.("kernel");
-        vm = await openWithRetry(
-          () => dependencies.launch({ manifest, disk: plan?.disk }),
-          previousStop,
-        );
-        booted = true;
+        vm = await openWithRetry(() => {
+          signal?.throwIfAborted();
+          if (plan) opened = [...opened, plan.disk];
+          return dependencies.launch({ manifest, disk: plan?.disk });
+        }, previousStop);
+        signal?.throwIfAborted();
         const instance = await createInstance(vm, {
           files,
           previewScript,
@@ -117,7 +124,10 @@ export function createBackend(
           },
         });
         if (plan) {
-          await commitDisk(materialId, plan, dependencies.diskStore, dependencies.removeDisk).catch(
+          await commitDisk(materialId, plan, dependencies.diskStore, dependencies.removeDisk).then(
+            () => {
+              opened = [plan.disk];
+            },
             (error: unknown) => console.warn("ディスクの記録を書けない", error),
           );
           if (plan.versionChanged) onNotice?.("packages-reset" satisfies BootNotice);
@@ -126,7 +136,11 @@ export function createBackend(
         }
         return instance;
       } catch (cause) {
-        await vm?.stop().catch(() => undefined);
+        // constraint: exited の前はディスクを開いている。stop が失敗したときは exited が解決しないことがあるので、待たない
+        await vm
+          ?.stop()
+          .then(() => vm?.exited)
+          .catch(() => undefined);
         release?.();
         throw cause;
       }

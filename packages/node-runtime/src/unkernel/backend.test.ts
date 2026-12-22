@@ -179,6 +179,114 @@ describe("DiskInUseError", () => {
   });
 });
 
+describe("起動の中止", () => {
+  const aborted = new Error("aborted");
+
+  const bootWith = (context: ReturnType<typeof setup>, signal: AbortSignal) =>
+    context.backend.boot({
+      files: {},
+      previewScript: "",
+      database: false,
+      onStage: (stage) => context.stages.push(stage),
+      signal,
+    });
+
+  it("中止した後は、段階を知らせず、起動しない", async () => {
+    const context = setup();
+    const abort = new AbortController();
+    abort.abort(aborted);
+    await expect(bootWith(context, abort.signal)).rejects.toBe(aborted);
+    expect([context.stages, context.launched, context.held.size]).toStrictEqual([[], [], 0]);
+  });
+
+  it("起点の JSON を読む間に中止したときは、ロックを取らない", async () => {
+    const context = setup();
+    const abort = new AbortController();
+    const booting = bootWith(context, abort.signal);
+    abort.abort(aborted);
+    await expect(booting).rejects.toBe(aborted);
+    expect([context.launched, context.calls]).toStrictEqual([[], []]);
+  });
+
+  it("再試行を待つ間に中止したときは、起動し直さずにロックを放す", async () => {
+    vi.useFakeTimers();
+    const inUse = Object.assign(new Error("in use"), { name: "DiskInUseError" });
+    const context = setup({ launchFailures: [inUse] });
+    const abort = new AbortController();
+    const result = expect(bootWith(context, abort.signal)).rejects.toBe(aborted);
+    await vi.advanceTimersByTimeAsync(100);
+    abort.abort(aborted);
+    await vi.advanceTimersByTimeAsync(150);
+    await result;
+    expect(context.launched).toHaveLength(1);
+    expect(context.held.size).toBe(0);
+  });
+
+  it("起動の上限を過ぎた後に仮想マシンが起動したときは、停止を待ってロックを放す", async () => {
+    vi.useFakeTimers();
+    const context = setup();
+    let started!: () => void;
+    const gate = new Promise<void>((resolve) => (started = resolve));
+    const launched = vi.fn();
+    const fake = createFakeVm({ calls: context.calls });
+    const locks = createFakeLocks(context.calls);
+    const backend = createBackend(
+      {
+        checkSupport: async () => ({ ok: true }),
+        isIsolated: () => true,
+        fetchManifest: async () => manifest("os1"),
+        launch: async () => {
+          launched();
+          await gate;
+          return fake.vm;
+        },
+        removeDisk: async () => undefined,
+        diskStore: { read: async () => undefined, write: async () => undefined },
+        locks: locks.locks,
+        page: createFakePage(),
+      },
+      options,
+    );
+    const result = expect(bootWithBackend(backend, { files: {} }, 1000)).rejects.toMatchObject({
+      reason: "timeout",
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    await result;
+    expect(launched).toHaveBeenCalled();
+    started();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(context.calls).toStrictEqual(["stop", "exited", "released"]);
+    expect(fake.execs).toStrictEqual([]);
+  });
+});
+
+describe("失敗した起動のディスク", () => {
+  const mountFailsOnce = () => {
+    let failed = false;
+    return (file: string, args: readonly string[]) => {
+      if (failed || file !== "sh" || !args[1]?.includes("mount -t tmpfs")) return undefined;
+      failed = true;
+      return { exitCode: 1, stderr: "mount" };
+    };
+  };
+
+  it.each([
+    ["記録が無いとき", undefined, ["node-m~1", "node-m~2"]],
+    [
+      "記録があるとき",
+      { name: "node-m~3", version: "os1.nm1", stale: [] },
+      ["node-m~3", "node-m~4"],
+    ],
+  ])("%s は、次の世代を開き、失敗した世代を消す", async (_, record, names) => {
+    const context = setup({ reply: { reply: mountFailsOnce() }, ...(record && { record }) });
+    await expect(context.boot()).rejects.toThrow("mount");
+    await context.boot();
+    expect(context.launched.map(({ disk }) => disk?.name)).toStrictEqual(names);
+    expect(context.calls).toContain(`remove ${names[0]}`);
+    expect(context.record()).toMatchObject({ name: names[1], stale: [] });
+  });
+});
+
 describe("vm.sync() と teardown", () => {
   const syncs = (calls: string[]) => calls.filter((call) => call === "sync").length;
 

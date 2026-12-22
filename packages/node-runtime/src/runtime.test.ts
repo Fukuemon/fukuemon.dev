@@ -124,6 +124,29 @@ describe("bootWithBackend", () => {
     expect(fake.instances[0]?.state.tornDown).toBe(true);
   });
 
+  it("上限を過ぎた起動は、複数の経路で破棄しても teardown を 1 回だけ呼ぶ", async () => {
+    vi.useFakeTimers();
+    const fake = createFakeBackend();
+    const boot = fake.backend.boot;
+    const teardown = vi.fn<() => Promise<void>>().mockResolvedValue();
+    let listed!: () => void;
+    fake.backend.boot = async (options) => {
+      const instance = await boot(options);
+      instance.teardown = teardown;
+      instance.files.list = () =>
+        new Promise((resolve) => {
+          listed = () => resolve([]);
+        });
+      return instance;
+    };
+    const booting = failure(bootWithBackend(fake.backend, { files: initialFiles }, 1000));
+    await vi.advanceTimersByTimeAsync(1000);
+    await booting;
+    listed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(teardown).toHaveBeenCalledTimes(1);
+  });
+
   it("ツリーを読めないときは、起動した実行環境を破棄する", async () => {
     const fake = createFakeBackend();
     const boot = fake.backend.boot;
