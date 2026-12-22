@@ -54,6 +54,12 @@ export const BOOT_NOTICES = {
     message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
     tone: "warning",
   },
+  "not-persisted-browser": {
+    title: "このブラウザでは、ディスクに保存できません",
+    message:
+      "シークレットウィンドウなど、ブラウザが保存を制限しています。このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
+    tone: "warning",
+  },
 } as const satisfies Record<BootNotice, { title: string; message: string; tone: string }>;
 
 /** 起動のコマンドを実行した後、ポートを待ち受けるまでにプレビューに出す文。 */

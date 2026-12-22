@@ -5,6 +5,8 @@ import type { LaunchOptions } from "./backend";
 import type { DiskId } from "./disk";
 import type { Vm } from "./vm";
 
+const DATA_DISK_INDEX = 1;
+
 const httpDisk = (url: string) => ({
   kind: "http" as const,
   url,
@@ -37,7 +39,10 @@ export async function launchKernel(
         : []),
     ],
   });
+  // constraint: index は disks の指定の順で、データディスクは nm の次である
+  const data = disk ? kernel.disks.find(({ index }) => index === DATA_DISK_INDEX) : undefined;
   return {
+    dataDisk: data && { persistent: data.persistent, notice: data.notice },
     exec: (file, args, options) => kernel.exec(file, args, { ...options, encoding: "buffer" }),
     pty: async (file, args, options) => {
       const pty = await kernel.spawn(file, args, { ...options, pty: true });

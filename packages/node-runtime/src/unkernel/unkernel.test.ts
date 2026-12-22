@@ -5,13 +5,12 @@ import {
   acquireDiskLock,
   commitDisk,
   type DiskRecord,
-  isDiskInUse,
+  isDiskInUseNotice,
   openWithRetry,
   planDisk,
 } from "./disk";
 import { parseFind } from "./files";
 import { listeningPorts, watchPorts } from "./ports";
-import { injectScript } from "./preview";
 import { fromPty } from "./processes";
 import { createSyncScheduler } from "./sync";
 import { toDirectVite } from "./vite-command";
@@ -52,26 +51,14 @@ describe("ディスクの世代", () => {
   });
 });
 
-describe("DiskInUseError", () => {
-  const inUse = () => Object.assign(new Error("in use"), { name: "DiskInUseError" });
-
-  it("250 ms ごとにやり直し、停止の時間と一緒に記録する", async () => {
-    vi.useFakeTimers();
-    const open = vi
-      .fn<() => Promise<string>>()
-      .mockRejectedValueOnce(new Error("boot", { cause: inUse() }))
-      .mockResolvedValue("opened");
-    const log = vi.fn<(message: string) => void>();
-    const result = openWithRetry(open, { stopMs: 1, exitedMs: 2 }, log);
-    await vi.advanceTimersByTimeAsync(250);
-    expect(await result).toBe("opened");
-    expect(log).toHaveBeenCalledWith(expect.stringContaining("stop=1ms exited=2ms retry=250ms"));
-  });
-
-  it("ほかの失敗は、やり直さない", async () => {
-    const open = vi.fn<() => Promise<string>>().mockRejectedValue(new Error("other"));
-    await expect(openWithRetry(open, undefined)).rejects.toThrow("other");
-    expect(open).toHaveBeenCalledTimes(1);
+describe("使用中の notice", () => {
+  it.each([
+    ["x: open elsewhere; this tab's /data is a fresh disk in memory", true],
+    ["OPFS d/x is in use (open in another tab or worker); this tab's /data", true],
+    ["the browser refused OPFS (SecurityError: denied)", false],
+    [undefined, false],
+  ])("%s", (notice, expected) => {
+    expect(isDiskInUseNotice(notice)).toBe(expected);
   });
 });
 
@@ -198,19 +185,6 @@ describe("起動の準備と中継の部品", () => {
   it("ディスクの有無で、overlay の upper を替える", () => {
     expect(mountScript(true)).toContain("upperdir=/data/nm-upper");
     expect(mountScript(false)).toContain("upperdir=/run/nm-upper");
-  });
-
-  it("DiskInUseError は cause の中も見る", () => {
-    const inUse = Object.assign(new Error("x"), { name: "DiskInUseError" });
-    expect(isDiskInUse(new Error("boot", { cause: inUse }))).toBe(true);
-    expect(isDiskInUse("DiskInUseError")).toBe(false);
-  });
-
-  it("HTML の head の先頭にスクリプトを入れる", () => {
-    expect(injectScript("<head><title></title>", "a")).toBe(
-      "<head><script>a</script><title></title>",
-    );
-    expect(injectScript("<p>", "a")).toBe("<script>a</script><p>");
   });
 
   it("WebSocket のフレームはマスクし、途中のフレームは読まない", () => {

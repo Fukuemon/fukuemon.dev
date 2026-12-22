@@ -48,6 +48,10 @@ function createFakeKernel() {
     sync: vi.fn(async () => undefined),
     stop: vi.fn(async () => undefined),
     exited: Promise.resolve(),
+    disks: [
+      { index: 0, persistent: false },
+      { index: 1, persistent: false, notice: "refused" },
+    ],
   };
   vi.mocked(createKernel).mockResolvedValue(kernel as never);
   return { kernel, process };
@@ -149,9 +153,15 @@ describe("unkernel のカーネル", () => {
     );
   });
 
+  it("データディスクの状態は、nm の次の指定のディスクから読む", async () => {
+    createFakeKernel();
+    const vm = await launch({ name: "node-m~1", version: "a.b" });
+    expect(vm.dataDisk).toStrictEqual({ persistent: false, notice: "refused" });
+  });
+
   it("ディスクが無いときは、OPFS のディスクを付けない", async () => {
     createFakeKernel();
-    await launch();
+    expect((await launch()).dataDisk).toBeUndefined();
     expect(vi.mocked(createKernel).mock.calls[0]?.[0]?.disks).toHaveLength(1);
   });
 

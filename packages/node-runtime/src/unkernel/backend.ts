@@ -12,9 +12,11 @@ import {
   commitDisk,
   type DiskId,
   type DiskStore,
+  isDiskInUseNotice,
   type Locks,
   openWithRetry,
   planDisk,
+  shutdownKernel,
   type StopTiming,
 } from "./disk";
 import { createFiles, WORK_DIRECTORY } from "./files";
@@ -63,6 +65,12 @@ export function mountScript(persistent: boolean): string {
   ].join("\n");
 }
 
+/** データディスクが無いのは、別のタブがロックを持つときである。 */
+const notPersistedNotice = (dataDisk: Vm["dataDisk"]): BootNotice =>
+  dataDisk === undefined || isDiskInUseNotice(dataDisk.notice)
+    ? "not-persisted"
+    : "not-persisted-browser";
+
 async function writeGuest(vm: Vm, path: string, contents: string) {
   await execChecked(vm, "sh", ["-c", 'mkdir -p "$(dirname "$1")" && cat > "$1"', "sh", path], {
     input: contents,
@@ -106,18 +114,23 @@ export function createBackend(
           );
         signal?.throwIfAborted();
         onStage?.("kernel");
-        vm = await openWithRetry(() => {
-          signal?.throwIfAborted();
-          if (plan) opened = [...opened, plan.disk];
-          return dependencies.launch({ manifest, disk: plan?.disk });
-        }, previousStop);
+        vm = await openWithRetry(
+          () => {
+            signal?.throwIfAborted();
+            if (plan) opened = [...opened, plan.disk];
+            return dependencies.launch({ manifest, disk: plan?.disk });
+          },
+          previousStop,
+          { signal },
+        );
         booted = true;
+        const persistent = plan !== undefined && vm.dataDisk?.persistent === true;
         signal?.throwIfAborted();
         const instance = await createInstance(vm, {
           files,
           previewScript,
           database,
-          persistent: plan !== undefined,
+          persistent,
           previewOrigin,
           page: dependencies.page,
           release,
@@ -125,7 +138,7 @@ export function createBackend(
             previousStop = timing;
           },
         });
-        if (plan) {
+        if (plan && persistent) {
           await commitDisk(materialId, plan, dependencies.diskStore, dependencies.removeDisk).then(
             () => {
               opened = [plan.disk];
@@ -134,15 +147,11 @@ export function createBackend(
           );
           if (plan.versionChanged) onNotice?.("packages-reset" satisfies BootNotice);
         } else {
-          onNotice?.("not-persisted" satisfies BootNotice);
+          onNotice?.(notPersistedNotice(vm.dataDisk));
         }
         return instance;
       } catch (cause) {
-        // constraint: exited の前はディスクを開いている。stop が失敗したときは exited が解決しないことがあるので、待たない
-        await vm
-          ?.stop()
-          .then(() => vm?.exited)
-          .catch(() => undefined);
+        if (vm) await shutdownKernel(vm);
         release?.();
         throw cause;
       }

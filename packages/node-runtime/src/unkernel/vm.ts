@@ -30,12 +30,16 @@ export type VmSocket = {
 
 type VmProcessOptions = { cwd: string; env?: Record<string, string> };
 
+/** データディスクの状態。persistent が false のときは、書いた内容がタブと一緒に消え、notice がその理由である。 */
+export type VmDataDisk = { persistent: boolean; notice?: string | undefined };
+
+/** user を省くと、ゲストの標準の user（uid 1000）で動く。 */
+type VmExecOptions = { input?: string; user?: string };
+
 export type Vm = {
-  exec: (
-    file: string,
-    args: readonly string[],
-    options?: { input?: string },
-  ) => Promise<VmExecResult>;
+  /** データディスクを付けずに起動したときは undefined である。 */
+  dataDisk?: VmDataDisk | undefined;
+  exec: (file: string, args: readonly string[], options?: VmExecOptions) => Promise<VmExecResult>;
   pty: (
     file: string,
     args: readonly string[],
@@ -54,7 +58,7 @@ export async function execChecked(
   vm: Vm,
   file: string,
   args: readonly string[],
-  options?: { input?: string },
+  options?: VmExecOptions,
 ): Promise<Uint8Array> {
   const result = await vm.exec(file, args, options);
   if (result.exitCode !== 0) {

@@ -5,6 +5,7 @@ import { createFakeLocks, createFakePage, createFakeVm } from "../test/fake-vm";
 import { createBackend, type LaunchOptions, type UnkernelDependencies } from "./backend";
 import type { DiskRecord } from "./disk";
 import type { Manifest } from "./manifest";
+import type { VmDataDisk } from "./vm";
 
 const manifest = (osId: string): Manifest => ({
   osId,
@@ -23,7 +24,10 @@ function setup(
   overrides: {
     reply?: Parameters<typeof createFakeVm>[0];
     record?: DiskRecord;
-    launchFailures?: unknown[];
+    /** 起動ごとのデータディスクの状態。足りない起動は、永続にする。 */
+    dataDisks?: VmDataDisk[];
+    /** 1 回の起動にかかる時間。 */
+    launchMs?: number;
     osId?: string;
     isolated?: boolean;
     supported?: boolean;
@@ -34,7 +38,7 @@ function setup(
   const page = createFakePage();
   const { held, locks } = createFakeLocks(calls);
   const launched: LaunchOptions[] = [];
-  const failures = [...(overrides.launchFailures ?? [])];
+  const dataDisks = [...(overrides.dataDisks ?? [])];
   let record = overrides.record;
   const dependencies: UnkernelDependencies = {
     checkSupport: async () => ({ ok: overrides.supported ?? true }),
@@ -42,10 +46,11 @@ function setup(
     fetchManifest: async () => manifest(overrides.osId ?? "os1"),
     launch: async (launch) => {
       launched.push(launch);
-      const failure = failures.shift();
-      if (failure !== undefined) throw failure;
+      const { launchMs } = overrides;
+      if (launchMs) await new Promise((resolve) => setTimeout(resolve, launchMs));
       calls.push("launched");
-      return fake.vm;
+      const dataDisk = launch.disk && (dataDisks.shift() ?? { persistent: true });
+      return { ...fake.vm, dataDisk };
     },
     removeDisk: async (disk) => void calls.push(`remove ${disk.name}`),
     diskStore: {
@@ -162,30 +167,68 @@ describe("ディスクと知らせ", () => {
   });
 });
 
-describe("DiskInUseError", () => {
-  const inUse = () => Object.assign(new Error("in use"), { name: "DiskInUseError" });
+const inUse: VmDataDisk = {
+  persistent: false,
+  notice:
+    "disk: open elsewhere; this tab's /data is a fresh disk in memory (changes are not saved)",
+};
 
-  it("250 ms ごとに起動し直し、時間を記録する", async () => {
+const refused: VmDataDisk = { persistent: false, notice: "the browser refused OPFS" };
+
+/** 使用中の起動は、約 5.1 秒かかる。 */
+const LAUNCH_MS = 5100;
+
+describe("永続にできないデータディスク", () => {
+  const run = async (overrides: Parameters<typeof setup>[0], ms: number) => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const context = setup({ launchFailures: [inUse(), inUse()] });
+    const context = setup(overrides);
     const booting = context.boot();
-    await vi.advanceTimersByTimeAsync(249);
-    expect(context.launched).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(251);
+    await vi.advanceTimersByTimeAsync(ms);
     await booting;
-    expect(context.launched).toHaveLength(3);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("retry=500ms attempts=2"));
+    return { ...context, warn };
+  };
+
+  it("使用中のカーネルは止めてから起動し直し、開けたら記録して時間を残す", async () => {
+    const context = await run({ dataDisks: [inUse], launchMs: LAUNCH_MS }, 2 * LAUNCH_MS + 10);
+    expect(context.calls.slice(0, 4)).toStrictEqual(["launched", "stop", "exited", "launched"]);
+    expect(context.launched.map(({ disk }) => disk?.name)).toStrictEqual(["node-m~1", "node-m~1"]);
+    expect(context.record()).toMatchObject({ name: "node-m~1" });
+    expect(context.notices).toStrictEqual([]);
+    expect(context.warn).toHaveBeenCalledWith(expect.stringContaining("retry=10210ms attempts=1"));
   });
 
-  it("20 回やり直しても開けないときは、失敗してロックを放す", async () => {
-    vi.useFakeTimers();
-    const context = setup({ launchFailures: Array.from({ length: 30 }, inUse) });
-    const result = expect(context.boot()).rejects.toThrow("in use");
-    await vi.advanceTimersByTimeAsync(20 * 250);
-    await result;
-    expect(context.launched).toHaveLength(21);
-    expect(context.held.size).toBe(0);
+  it("次の起動が 15 秒を超えるときは、起動し直さず、記録を書かずに知らせる", async () => {
+    const context = await run(
+      { dataDisks: [inUse, inUse, inUse], launchMs: LAUNCH_MS },
+      2 * LAUNCH_MS + 10,
+    );
+    expect(context.launched).toHaveLength(2);
+    expect(context.record()).toBeUndefined();
+    expect(context.notices).toStrictEqual(["not-persisted"]);
+    expect(context.execs[0]?.args[1]).toContain("upperdir=/run/nm-upper");
+    expect(context.warn).toHaveBeenCalledWith(expect.stringContaining("attempts=1"));
+  });
+
+  it("起動が速くても、起動し直すのは 2 回までである", async () => {
+    const context = await run({ dataDisks: [inUse, inUse, inUse, inUse] }, 100);
+    expect(context.launched).toHaveLength(3);
+    expect(context.warn).toHaveBeenCalledWith(expect.stringContaining("attempts=2"));
+  });
+
+  it("ブラウザの制限では、起動し直さず、記録を書かずに知らせる", async () => {
+    const context = await run({ dataDisks: [refused] }, 100);
+    expect(context.launched).toHaveLength(1);
+    expect(context.record()).toBeUndefined();
+    expect(context.notices).toStrictEqual(["not-persisted-browser"]);
+    expect(context.warn).not.toHaveBeenCalled();
+  });
+
+  it("版が変わっても、記録と古いディスクはそのままにする", async () => {
+    const record = { name: "node-m~3", version: "os1.nm1", stale: [] };
+    const context = await run({ osId: "os2", record, dataDisks: [refused] }, 100);
+    expect(context.record()).toStrictEqual(record);
+    expect(context.calls).toStrictEqual(["launched", "notice not-persisted-browser"]);
   });
 });
 
@@ -218,15 +261,15 @@ describe("起動の中止", () => {
     expect([context.launched, context.calls]).toStrictEqual([[], []]);
   });
 
-  it("再試行を待つ間に中止したときは、起動し直さずにロックを放す", async () => {
+  it("使用中のカーネルを止める間に中止したときは、起動し直さずにロックを放す", async () => {
     vi.useFakeTimers();
-    const inUse = Object.assign(new Error("in use"), { name: "DiskInUseError" });
-    const context = setup({ launchFailures: [inUse] });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const context = setup({ dataDisks: [inUse] });
     const abort = new AbortController();
     const result = expect(bootWith(context, abort.signal)).rejects.toBe(aborted);
-    await vi.advanceTimersByTimeAsync(100);
+    await vi.waitFor(() => expect(context.calls).toContain("stop"));
     abort.abort(aborted);
-    await vi.advanceTimersByTimeAsync(150);
+    await vi.advanceTimersByTimeAsync(10);
     await result;
     expect(context.launched).toHaveLength(1);
     expect(context.held.size).toBe(0);

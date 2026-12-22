@@ -61,43 +61,68 @@ export async function commitDisk(
   await store.write(materialId, { ...plan.disk, stale: left });
 }
 
-/** ワーカーを越えた失敗は型が失われることがあるので、名前を cause までたどって見る。 */
-export function isDiskInUse(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  return error.name === "DiskInUseError" || isDiskInUse(error.cause);
-}
+/** unkernel は、ディスクを開けないときも起動し、理由を notice に入れる。使用中の理由は、この文面で見分ける。 */
+export const isDiskInUseNotice = (notice: string | undefined) =>
+  /open elsewhere|open in another tab or worker/.test(notice ?? "");
 
-/** 前の停止にかかった時間。DiskInUseError が出たときの記録に使う。 */
+/** 前の停止にかかった時間。ディスクが使用中だったときの記録に使う。 */
 export type StopTiming = { stopMs: number; exitedMs: number };
 
-const RETRY_INTERVAL_MS = 250;
-// constraint: 起動の上限（30 秒）より短く打ち切り、失敗の理由を残す
-const RETRY_LIMIT = 20;
+const RETRY_LIMIT = 2;
+// constraint: 使用中の起動は 1 回に約 5 秒かかる。起動の上限（30 秒）の半分を超える再試行は始めない
+const RETRY_BUDGET_MS = 15_000;
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+type OpenedKernel = {
+  dataDisk?: { persistent: boolean; notice?: string | undefined } | undefined;
+  stop: () => Promise<unknown>;
+  exited: Promise<unknown>;
+};
 
-/** open が DiskInUseError で失敗する間、250 ms ごとにやり直し、停止にかかった時間と待った時間を記録する。 */
-export async function openWithRetry<T>(
+/** カーネルを止め、ディスクを閉じるまで待つ。 */
+export async function shutdownKernel(kernel: Pick<OpenedKernel, "stop" | "exited">) {
+  // constraint: exited の前はディスクを開いている。stop が失敗したときは exited が解決しないことがあるので、待たない
+  await kernel
+    .stop()
+    .then(() => kernel.exited)
+    .catch(() => undefined);
+}
+
+const inUse = ({ dataDisk }: OpenedKernel) =>
+  dataDisk?.persistent === false && isDiskInUseNotice(dataDisk.notice);
+
+/**
+ * データディスクが使用中のカーネルは、止めてから起動し直す。前の 1 回と同じ時間がかかると上限を超えるときは、起動し直さず、
+ * ディスクが永続でないカーネルをそのまま返す。使用中だったときは、停止にかかった時間と起動し直しにかけた時間を記録する。
+ */
+export async function openWithRetry<T extends OpenedKernel>(
   open: () => Promise<T>,
   previousStop: StopTiming | undefined,
-  log: (message: string) => void = console.warn,
+  { signal, log = console.warn }: RetryOptions = {},
 ): Promise<T> {
   const started = Date.now();
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      const opened = await open();
-      if (attempt > 0) {
-        log(
-          `DiskInUseError: stop=${previousStop?.stopMs ?? "-"}ms exited=${previousStop?.exitedMs ?? "-"}ms retry=${Date.now() - started}ms attempts=${attempt}`,
-        );
-      }
-      return opened;
-    } catch (error) {
-      if (!isDiskInUse(error) || attempt >= RETRY_LIMIT) throw error;
-      await sleep(RETRY_INTERVAL_MS);
+  let attemptStarted = started;
+  let kernel = await open();
+  if (!inUse(kernel)) return kernel;
+  let attempts = 0;
+  try {
+    while (attempts < RETRY_LIMIT && inUse(kernel)) {
+      const now = Date.now();
+      if (now - started + (now - attemptStarted) > RETRY_BUDGET_MS) break;
+      await shutdownKernel(kernel);
+      signal?.throwIfAborted();
+      attempts += 1;
+      attemptStarted = Date.now();
+      kernel = await open();
     }
+    return kernel;
+  } finally {
+    log(
+      `disk in use: stop=${previousStop?.stopMs ?? "-"}ms exited=${previousStop?.exitedMs ?? "-"}ms retry=${Date.now() - started}ms attempts=${attempts}`,
+    );
   }
 }
+
+type RetryOptions = { signal?: AbortSignal | undefined; log?: (message: string) => void };
 
 /** Web Locks の使う範囲。 */
 export type Locks = Pick<LockManager, "request">;

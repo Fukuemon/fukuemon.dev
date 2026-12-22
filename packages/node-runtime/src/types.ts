@@ -22,8 +22,11 @@ export type BootOptions = {
 /** disk はディスクの取得、kernel はカーネルの起動である。 */
 export type BootStage = "disk" | "kernel";
 
-/** packages-reset は版が変わって追加のパッケージが消えたこと、not-persisted は追加のパッケージが保存されないことである。 */
-export type BootNotice = "packages-reset" | "not-persisted";
+/**
+ * packages-reset は版が変わって追加のパッケージが消えたこと。残りの 2 つは追加のパッケージが保存されないことで、
+ * not-persisted は別のタブがディスクを使っているとき、not-persisted-browser はブラウザがディスクを開かせないときである。
+ */
+export type BootNotice = "packages-reset" | "not-persisted" | "not-persisted-browser";
 
 /**
  * files.readAll で読まないパスと、中身を読まないファイルの大きさ。exclude は、パスの区切りの 1 つと一致する名前である。
