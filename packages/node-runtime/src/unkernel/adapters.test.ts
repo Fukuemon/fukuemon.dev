@@ -56,7 +56,7 @@ function createFakeKernel() {
     ],
   };
   vi.mocked(createKernel).mockResolvedValue(
-    fakeOf<Awaited<ReturnType<typeof createKernel>>>(kernel),
+    Object.assign(fakeOf<Awaited<ReturnType<typeof createKernel>>>({}), kernel),
   );
   return { kernel, process };
 }
