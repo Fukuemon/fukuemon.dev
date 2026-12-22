@@ -7,7 +7,7 @@
     "dev": "pnpm --filter @fukuemon/web dev",
     "build": "pnpm -r --sequential run build",
     "preview": "pnpm --filter @fukuemon/web exec astro preview --port 4321",
-    "lint": "oxlint --type-aware",
+    "lint": "pnpm --filter @fukuemon/web exec astro sync && oxlint --type-aware",
     "lint:e2e": "pnpm --filter @fukuemon/web lint:e2e && pnpm --filter @fukuemon/docs-site lint:e2e && pnpm --filter @fukuemon/e2e lint",
     "test:e2e": "pnpm --filter @fukuemon/web e2e && pnpm --filter @fukuemon/ui e2e",
     "format": "oxfmt .",

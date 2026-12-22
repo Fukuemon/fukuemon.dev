@@ -39,6 +39,8 @@ verified_commit: ec31c279
 ## チェックの実行点とツールに合わせる書き方
 
 - `pnpm run check` が品質チェックをつなぎ、CI も `check` を実行する（順序はルート `package.json` の `check` にある）。`vp run` のキャッシュを使うのは build だけで、ほかは毎回実行する。
+- `pnpm run lint` は、`apps/web` の `astro sync` を実行してから Oxlint を実行する。
+  - `typescript/no-unsafe-*` は、`astro:content` と `import.meta.env` の型を参照する。型は Git で追跡しない `apps/web/.astro/` に生成され、無いと lint が失敗する。
 - pre-commit（`lefthook.yml`）は保護ブランチ検査、Oxfmt、`*.module.css` の `check:css-modules`、textlint だけを実行する。lint・typecheck・test は `pnpm run check` と CI が担う。`.astro` の制約は [記事と .astro の規約](articles.md#astro-の命名と制約) にある。
 - `oxlint.config.ts` の `overrides` は同じ規則名を後勝ちで上書きして合流しないため、各 entry がそのファイル群に要る禁止をすべて持つ。entry を足したら違反ファイルを置いて `pnpm run lint` の失敗を確認する。
 - 配色チェックは `pnpm run check:contrast` がライト・OS ダーク・Storybook ダークの 3 条件で実行し、色に解決できないトークンと存在しない `--root` ブロックを失敗にする。
