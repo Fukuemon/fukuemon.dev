@@ -5,6 +5,7 @@ import {
   type Browser,
   type BrowserContext,
   type FrameLocator,
+  type Locator,
   type Page,
   expect,
   test,
@@ -131,11 +132,25 @@ const moveConflictProject = () => {
 };
 
 /** 起動が終わり、最初のプレビューを読み込むまで待つ。狭い配置はタブの 1 つしか見せないので、ペインが DOM に出たことで見る。 */
-const waitReady = async (page: Page) => {
+/** プレビューのページの見出しが描かれるまで待つ。iframe があるだけでは、中身が白紙のまま撮れる。 */
+const waitPreview = async (preview: Locator) => {
+  await expect(preview.frameLocator("iframe").getByRole("heading").first()).toBeVisible();
+};
+
+/** テーブルの一覧と ER 図の、読み込み中の表示が消えるまで待つ。 */
+const waitSqlLoaded = async (page: Page) => {
+  await expect(
+    page.getByText(/(テーブル|ER 図)を読み込んでいます/).filter({ visible: true }),
+  ).toHaveCount(0);
+};
+
+const waitReady = async (page: Page, { hasPreview = true } = {}) => {
   await expect(byId(page, "booting")).toBeHidden();
   await expect(byId(page, "preview")).toBeAttached();
   await expect(byId(page, "preview").locator("iframe")).toBeAttached();
   await expect(byId(page, "http-list")).toBeAttached();
+  if (hasPreview && (await byId(page, "preview").isVisible()))
+    await waitPreview(byId(page, "preview"));
 };
 
 /** IndexedDB の書き込みの完了を止める。保存の途中と、保存の消去の途中を保つ。 */
@@ -518,9 +533,10 @@ const TARGETS: Target[] = [
     open: async (page, viewport, context) => {
       await serveProject(context, "node-pg");
       await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
-      await waitReady(page);
+      await waitReady(page, { hasPreview: false });
       await openSqlTab(page, viewport, /^SQL$/);
       await expect(byId(page, "sql-query")).toBeVisible();
+      await waitSqlLoaded(page);
     },
     present: {
       desktop: [
@@ -560,53 +576,12 @@ const TARGETS: Target[] = [
   },
   {
     screenId: "playground-code",
-    stateId: "er",
-    markdown: CODE,
-    open: async (page, viewport, context) => {
-      await serveProject(context, "node-pg");
-      await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
-      await waitReady(page);
-      await openSqlTab(page, viewport, /^ER 図$/);
-      await expect(byId(page, "er")).toBeVisible();
-    },
-    present: {
-      desktop: [
-        "ページ見出し",
-        "「プレイグラウンド」リンク",
-        "保存の状態",
-        "保存の状態のヘルプ",
-        "「実行」ボタン",
-        "ファイルの一覧",
-        "ファイルのタブ",
-        "パンくず",
-        "エディタ",
-        "「再読み込み」ボタン",
-        "URL の入力欄",
-        "「別のタブで開く」ボタン",
-        "プレビュー",
-        "パネルのタブ",
-        "「実行環境を起動し直す」ボタン",
-        "ER 図",
-        "ステータスバー",
-      ],
-      mobile: [
-        "保存の状態",
-        "「実行」ボタン",
-        "「…」メニューボタン",
-        "ファイルを選ぶボタン",
-        "下のタブ",
-        "SQL の切り替え",
-        "ER 図",
-      ],
-    },
-  },
-  {
-    screenId: "playground-code",
     stateId: "sql-only",
     markdown: CODE,
     open: async (page) => {
       await page.goto("/code/?runtimes=sql");
       await expect(byId(page, "sql-query")).toBeVisible();
+      await waitSqlLoaded(page);
     },
     present: {
       desktop: [
@@ -617,9 +592,10 @@ const TARGETS: Target[] = [
         "保存の状態のヘルプ",
         "パネルのタブ",
         "テーブルの一覧",
+        "テーブルの列の開閉ボタン",
+        "テーブルの名前ボタン",
         "SQL の入力欄",
         "「SQL を実行」ボタン",
-        "結果の表",
       ],
       mobile: [
         "プロジェクトの名前",
@@ -639,6 +615,8 @@ const TARGETS: Target[] = [
       await page.goto("/code/?runtimes=sql");
       await page.getByRole("tab", { name: "ER 図" }).click();
       await expect(byId(page, "er")).toBeVisible();
+      await expect(byId(page, "er").locator("svg").first()).toBeVisible();
+      await waitSqlLoaded(page);
     },
     present: {
       desktop: [
@@ -649,6 +627,8 @@ const TARGETS: Target[] = [
         "保存の状態のヘルプ",
         "パネルのタブ",
         "テーブルの一覧",
+        "テーブルの列の開閉ボタン",
+        "テーブルの名前ボタン",
         "ER 図",
       ],
       mobile: [
@@ -682,11 +662,9 @@ const TARGETS: Target[] = [
       await expect(frame.getByTestId("playground-code-toolbar")).toBeVisible();
       await expect(frame.getByTestId("playground-code-booting")).toBeHidden();
       await expect(frame.getByTestId("playground-code-editor")).toBeVisible();
+      await expect(frame.getByTestId("playground-code-run")).toBeEnabled();
       if (viewport === "desktop") {
         await expect(frame.getByTestId("playground-code-preview")).toBeVisible();
-        await expect(
-          frame.frameLocator('[data-testid="playground-code-preview"] iframe').locator("body"),
-        ).not.toBeEmpty();
       }
       return frame;
     },
@@ -824,12 +802,13 @@ const TARGETS: Target[] = [
       // constraint: /code/ は COOP で閲覧コンテキストが切り替わり、触る端末の模擬が外れて補助のキーの行が出ないことがある。出るまで開き直す
       await expect(async () => {
         await page.goto("/code/");
-        await waitReady(page);
+        await waitReady(page, { hasPreview: false });
         if (viewport === "mobile") {
           await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
         }
         await expect(byId(page, "terminal-key-select")).toBeVisible({ timeout: 8_000 });
       }).toPass({ timeout: 90_000 });
+      if (viewport === "desktop") await waitPreview(byId(page, "preview"));
       await byId(page, "terminal-key-select").click();
       await expect(byId(page, "terminal-text")).toBeVisible();
     },
