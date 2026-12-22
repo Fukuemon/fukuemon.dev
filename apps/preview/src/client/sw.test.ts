@@ -323,6 +323,71 @@ describe("Service Worker が止まって経路を忘れた後", () => {
     expect(first.requests).toHaveLength(1);
   });
 
+  it("URL がスコープの外に変わったページが別のポートの資源を読んでも、ページのポートを変えない", async () => {
+    const { first, other, handle } = await restarted(`${ORIGIN}/pushed`);
+    await send(handle, input("/__uk/5174/logo.png", { clientId: "doc" }));
+    await send(handle, input("/api", { clientId: "doc", referrer: `${ORIGIN}/pushed` }));
+    expect(other.claimed).toStrictEqual([]);
+    expect(first.requests).toHaveLength(1);
+  });
+
+  /** `relay:who` を受けた中継のページの ID を記録する。 */
+  function tracked(asked: string[], { client }: ReturnType<typeof relay>): PreviewClient {
+    return {
+      ...client,
+      postMessage: (message, transfer) => {
+        if (messageType(message) === "relay:who") asked.push(client.id);
+        client.postMessage(message, transfer);
+      },
+    };
+  }
+
+  it.each([
+    [
+      "/__uk/5173/api",
+      [
+        [5173, "a"],
+        [5174, "b"],
+      ],
+      [],
+    ],
+    [
+      "/__uk/5175/api",
+      [
+        [5173, "a"],
+        [5174, "b"],
+      ],
+      [],
+    ],
+    [
+      "/__uk/5173/api",
+      [
+        [5173, "a"],
+        [5173, "b"],
+        [5174, "c"],
+      ],
+      // 所有の確認と、内側の URL の確認で 2 回ずつ尋ねる
+      ["relay-a", "relay-b", "relay-a", "relay-b"],
+    ],
+    [
+      "/api",
+      [
+        [5173, "a"],
+        [5174, "b"],
+      ],
+      ["relay-a", "relay-b"],
+    ],
+  ] as const)(
+    "%s の要求で中継のページが %j のとき、%j に尋ねる",
+    async (path, relays, expected) => {
+      const asked: string[] = [];
+      const windows = relays.map(([port, id]) => tracked(asked, relay(port, id)));
+      const handle = setup(windows, { doc: page });
+      await send(handle, input(path, { clientId: "doc", referrer: page }));
+      expect(asked).toStrictEqual(expected);
+    },
+  );
+
   it("経路の無いページが別のポートの資源を読んでも、そのポートに結び付けない", async () => {
     const other = relay(5174, "c");
     const handle = setup([other.client], { doc: page });
