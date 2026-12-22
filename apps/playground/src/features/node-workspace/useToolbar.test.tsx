@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStore } from "../../shared/store/store";
 import type { NodeSession } from "./session.adapter";
@@ -56,6 +56,11 @@ function Harness({ session, narrow }: { session: NodeSession; narrow: boolean })
   );
 }
 
+const isFlags = (value: unknown): value is Record<string, boolean> =>
+  typeof value === "object" &&
+  value !== null &&
+  Object.values(value).every((flag) => typeof flag === "boolean");
+
 describe("useToolbar", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -78,11 +83,13 @@ describe("useToolbar", () => {
       button?.focus();
       button?.click();
     });
-  const state = () =>
-    JSON.parse(container.querySelector("[data-testid=state]")?.textContent ?? "{}") as Record<
-      string,
-      boolean
-    >;
+  const state = (): Record<string, boolean> => {
+    const flags: unknown = JSON.parse(
+      container.querySelector("[data-testid=state]")?.textContent ?? "{}",
+    );
+    assert(isFlags(flags));
+    return flags;
+  };
   const render = (session: NodeSession, narrow: boolean) =>
     act(() => root.render(<Harness narrow={narrow} session={session} />));
 
@@ -157,11 +164,12 @@ describe("useToolbar", () => {
     await act(async () => {
       fail(new Error("cannot clear"));
     });
+    const logged: unknown = error.mock.calls[0]?.[0];
     expect({
       during,
       after: state(),
       focused: document.activeElement?.getAttribute("data-testid") ?? null,
-      logged: error.mock.calls[0]?.[0],
+      logged,
     }).toStrictEqual({
       during: { confirming: true, resetting: true, resetFailed: false },
       after: { confirming: false, resetting: false, resetFailed: true },
@@ -172,12 +180,12 @@ describe("useToolbar", () => {
 });
 
 describe("canRun", () => {
-  it.each([
+  it.each<[Startup, boolean]>([
     [{ kind: "waiting-run" }, true],
     [{ kind: "started" }, true],
-    [{ kind: "installing" }, false],
+    [{ kind: "installing", autoStart: false }, false],
     [{ kind: "install-failed" }, false],
-  ] as const)("%o では %s を返す", (startup, expected) => {
-    expect(canRun(startup as Startup)).toBe(expected);
+  ])("%o では %s を返す", (startup, expected) => {
+    expect(canRun(startup)).toBe(expected);
   });
 });

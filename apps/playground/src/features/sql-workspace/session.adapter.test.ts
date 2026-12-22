@@ -181,7 +181,7 @@ describe("入力欄の SQL の保存", () => {
     ["オブジェクトでない値", "x"],
   ])("保存したレコードが %s を持つときは、open のファイルの中身を初期値にする", (_, record) => {
     const session = createSqlSession(project, () => fakeDatabase(), {
-      saved: { kind: "saved", record: record as unknown as SqlRecord },
+      saved: { kind: "saved", record },
       storage: storage().workspace,
     });
     expect(session.query.getSnapshot()).toBe("select 1;");

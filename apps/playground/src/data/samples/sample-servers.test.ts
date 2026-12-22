@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { PlaygroundProject } from "@fukuemon/playground-project";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, assert, describe, expect, it } from "vitest";
 
 import { honoProject } from "./hono";
 import { reactHonoProject } from "./react-hono";
@@ -13,8 +13,20 @@ type FetchApp = { request: (path: string, init?: RequestInit) => Promise<Respons
 const appDir = fileURLToPath(new URL("../../..", import.meta.url));
 const created: string[] = [];
 
+const property = (value: unknown, key: string): unknown =>
+  typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
+
+const isFetchApp = (value: unknown): value is FetchApp =>
+  typeof property(value, "request") === "function";
+
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+
 // constraint: サンプルのファイルは apps/playground の node_modules の下に書く。サンプルの `import "hono"` を、devDependencies の hono で解決するためである
-async function importSample(project: PlaygroundProject, entry: string): Promise<FetchApp> {
+async function importSample(
+  project: PlaygroundProject,
+  entry: string,
+  exportName: string,
+): Promise<FetchApp> {
   const dir = await mkdtemp(join(appDir, "node_modules", ".sample-test-"));
   created.push(dir);
   for (const [path, content] of Object.entries(project.files)) {
@@ -22,7 +34,10 @@ async function importSample(project: PlaygroundProject, entry: string): Promise<
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, content);
   }
-  return import(pathToFileURL(join(dir, entry)).href) as Promise<FetchApp>;
+  const module: unknown = await import(pathToFileURL(join(dir, entry)).href);
+  const app = property(module, exportName);
+  assert(isFetchApp(app));
+  return app;
 }
 
 const json = (body: unknown): RequestInit => ({
@@ -40,16 +55,16 @@ describe("サンプルの hono の版", () => {
     ["Hono", honoProject],
     ["React と Hono", reactHonoProject],
   ])("%s のサンプルは、このテストが使う hono と同じ版を指す", async (_, project) => {
-    const own = JSON.parse(await readFile(join(appDir, "package.json"), "utf8"));
-    const sample = JSON.parse(project.files["package.json"] ?? "{}");
-    expect(sample.dependencies.hono).toBe(own.devDependencies.hono);
+    const own: unknown = JSON.parse(await readFile(join(appDir, "package.json"), "utf8"));
+    const sample: unknown = JSON.parse(project.files["package.json"] ?? "{}");
+    const version = property(property(own, "devDependencies"), "hono");
+    expect(version).toBeTypeOf("string");
+    expect(property(property(sample, "dependencies"), "hono")).toBe(version);
   });
 });
 
 describe("Hono のサンプルの本の API", () => {
-  const load = async () =>
-    ((await importSample(honoProject, "src/routes/books.js")) as unknown as { books: FetchApp })
-      .books;
+  const load = () => importSample(honoProject, "src/routes/books.js", "books");
 
   it("一覧、絞り込み、1 冊を JSON で返す", async () => {
     const books = await load();
@@ -75,7 +90,7 @@ describe("Hono のサンプルの本の API", () => {
     const created = await books.request("/", json({ title: " 新しい本 ", author: "田中" }));
     expect(created.status).toBe(201);
     expect(await created.json()).toStrictEqual({ id: 4, title: "新しい本", author: "田中" });
-    const all = await (await books.request("/")).json();
+    const all: unknown = await (await books.request("/")).json();
     expect(all).toHaveLength(4);
     expect(all).toContainEqual({ id: 4, title: "新しい本", author: "田中" });
   });
@@ -93,14 +108,13 @@ describe("Hono のサンプルの本の API", () => {
 });
 
 describe("React と Hono のサンプルのメモの API", () => {
-  const load = async () =>
-    ((await importSample(reactHonoProject, "server/index.js")) as unknown as { default: FetchApp })
-      .default;
+  const load = () => importSample(reactHonoProject, "server/index.js", "default");
 
   it("初期の 3 件を返し、追加と削除を一覧に反映する", async () => {
     const app = await load();
-    const list = async () => (await app.request("/api/notes")).json();
-    const initial = await list();
+    const list = async (): Promise<unknown> => (await app.request("/api/notes")).json();
+    const initial: unknown = await list();
+    assert(isList(initial));
     expect(initial).toHaveLength(3);
     const created = await app.request("/api/notes", json({ text: "テストのメモ" }));
     expect(created.status).toBe(201);

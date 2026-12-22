@@ -182,7 +182,7 @@ describe("useSqlQuery", () => {
 describe("useSqlEditorHistory", () => {
   it("provider の SQL の入力欄の履歴の入れ物と、戻した回数を返す", () => {
     const states = new Map();
-    let got: unknown;
+    let got: ReturnType<typeof useSqlEditorHistory> | undefined;
     function StatesProbe() {
       got = useSqlEditorHistory();
       return null;
@@ -204,7 +204,7 @@ describe("useSqlEditorHistory", () => {
       </RuntimeContext>,
     );
     expect(got).toStrictEqual({ editorStates: states, resets: 2 });
-    expect((got as { editorStates: unknown }).editorStates).toBe(states);
+    expect(got?.editorStates).toBe(states);
   });
 
   it("provider の外では、誤りにする", () => {

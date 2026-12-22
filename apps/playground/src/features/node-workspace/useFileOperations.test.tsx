@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import type { NodeRuntime } from "@fukuemon/node-runtime";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fakeRuntimeFiles } from "./fake-session.adapter";
 import type { SelectionAction } from "./selection.logic";
 import { useFileOperations } from "./useFileOperations";
 
@@ -12,6 +12,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 type Hook = ReturnType<typeof useFileOperations>;
 
 const fakeFiles = () => ({
+  ...fakeRuntimeFiles(),
   write: vi.fn(async (_path: string, _text: string) => undefined),
   createDirectory: vi.fn(async (_path: string) => undefined),
   rename: vi.fn(async (_from: string, _to: string) => undefined),
@@ -32,7 +33,7 @@ const kinds = new Map<string, "file" | "directory">([
 
 function Probe({ files }: { files: ReturnType<typeof fakeFiles> | undefined }) {
   hook = useFileOperations({
-    files: files as unknown as NodeRuntime["files"] | undefined,
+    files,
     kinds,
     dispatch,
   });

@@ -123,7 +123,7 @@ describe("createEditorStatusStore", () => {
     const readOnly = open("", [store.reporter("a.ts", "read-only")]);
     flush();
     readOnly.destroy();
-    (document.activeElement as HTMLElement | null)?.blur();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const booted = open("", [store.reporter("a.ts", "1")]);
     flush();
     expect(booted.hasFocus).toBe(true);

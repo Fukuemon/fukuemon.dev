@@ -46,9 +46,9 @@ describe("useEditorFocusOrigin", () => {
   const byTestId = (id: string) =>
     htmlElement(container.querySelector<HTMLElement>(`[data-testid="${id}"]`));
   const button = (name: string) =>
-    [...container.querySelectorAll("button")].find(
-      (element) => element.textContent === name,
-    ) as HTMLButtonElement;
+    htmlElement(
+      [...container.querySelectorAll("button")].find((element) => element.textContent === name),
+    );
   const origin = () => byTestId("frame").dataset["editorFocus"];
   const press = (element: HTMLElement) =>
     element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
@@ -90,7 +90,9 @@ describe("useEditorFocusOrigin", () => {
   it("キーで入った後にエディタの中を押すと、輪を消す", () => {
     act(enterByKey);
     expect(origin()).toBe("keyboard");
-    act(() => press(byTestId("editor")));
+    act(() => {
+      press(byTestId("editor"));
+    });
     expect(origin()).toBe("pointer");
   });
 

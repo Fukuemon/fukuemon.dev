@@ -1,6 +1,7 @@
 /** テストで使う偽物。全部のメンバーを既定値で埋め、テストが見るメンバーだけを差し替える。 */
 import type { BootNotice, NodeRuntime } from "@fukuemon/node-runtime";
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
+import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
 import { nodeDefaultProject } from "../../data/project/defaults";
 import { createStore } from "../../shared/store/store";
@@ -9,8 +10,9 @@ import type { NodeSession } from "./session.adapter";
 import type { Instance, SessionState, Startup } from "./session-state.logic";
 
 const pending = <T>() => new Promise<T>(() => {});
+const noop = () => {};
 const done = async () => {};
-const unsubscribe = () => () => {};
+const unsubscribe = () => noop;
 
 export const fakeRuntimeFiles = (
   overrides: Partial<NodeRuntime["files"]> = {},
@@ -40,14 +42,26 @@ export const fakeRuntime = (overrides: Partial<NodeRuntime> = {}): NodeRuntime =
 
 export const fakeLogTerminal = (overrides: Partial<LogTerminal> = {}): LogTerminal => ({
   output: { read: () => "", subscribe: unsubscribe },
-  write: () => {},
-  resize: () => {},
+  write: noop,
+  resize: noop,
   ...overrides,
 });
 
 export const fakeSqlDatabase = (overrides: Partial<SqlDatabase> = {}): SqlDatabase => ({
   status: createStore({ kind: "ready" }),
   run: async () => ({ results: [], ms: 0 }),
+  ...overrides,
+});
+
+export const fakeWorkerSqlDatabase = (
+  overrides: Partial<WorkerSqlDatabase> = {},
+): WorkerSqlDatabase => ({
+  ...fakeSqlDatabase(),
+  phase: createStore({ kind: "idle" }),
+  load: done,
+  clear: done,
+  exchange: async () => ({ message: new Uint8Array() }),
+  close: noop,
   ...overrides,
 });
 
@@ -68,12 +82,12 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   busy: createStore(false),
   startup: createStore<Startup>({ kind: "started" }),
   sqlQuery: createStore(""),
-  setSqlQuery: () => {},
+  setSqlQuery: noop,
   sqlResets: createStore(0),
   run: done,
   restart: done,
   reset: done,
-  installWarning: { shown: createStore(false), read: () => {} },
+  installWarning: { shown: createStore(false), read: noop },
   ...overrides,
 });
 
@@ -85,28 +99,28 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   touched: false,
   disposed: false,
   staged: false,
-  stopSaving: () => {},
-  requestSave: () => {},
-  cancelPendingWrites: () => {},
+  stopSaving: noop,
+  requestSave: noop,
+  cancelPendingWrites: noop,
   ...overrides,
 });
 
 export const fakeSessionState = (overrides: Partial<SessionState> = {}): SessionState => ({
   project: nodeDefaultProject,
-  bridge: { register: unsubscribe, ready: done, dispose: () => {} },
+  bridge: { register: unsubscribe, ready: done, dispose: noop },
   boot: pending,
   recordSaver: {
     hasSaved: createStore(false),
     saveFailed: createStore(false),
     overLimit: createStore(false),
     savePending: createStore(false),
-    noteChange: () => {},
-    beginWrite: () => () => {},
-    clearFailedWrite: () => {},
-    clearFailedWrites: () => {},
+    noteChange: noop,
+    beginWrite: () => noop,
+    clearFailedWrite: noop,
+    clearFailedWrites: noop,
     changeCount: () => 0,
-    persist: () => {},
-    rewriteIfUnsaved: () => {},
+    persist: noop,
+    rewriteIfUnsaved: noop,
     clear: done,
   },
   startup: createStore<Startup>({ kind: "started" }),

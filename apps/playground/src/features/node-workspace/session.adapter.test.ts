@@ -2,7 +2,6 @@ import {
   BootError,
   type BootOptions,
   type FileContents,
-  type NodeRuntime,
   type ProcessHandle,
   type ReadAllOptions,
   ReadLimitError,
@@ -30,6 +29,13 @@ import { SQL_PANE_QUERY } from "./messages.logic";
 import { SAVE_LIMIT } from "./save-rules.logic";
 import { watchReloadMark } from "./reload-mark.adapter";
 import { present } from "../../shared/lib/present.logic";
+import { fakeStorage } from "../../shared/lib/fake-storage.logic";
+import {
+  fakeNodeSession,
+  fakeRuntime as fakeNodeRuntime,
+  fakeRuntimeFiles,
+  fakeWorkerSqlDatabase,
+} from "./fake-session.adapter";
 
 const project: NodeProject = {
   ...nodeDefaultProject,
@@ -59,7 +65,7 @@ function fakeRuntime(
   const handles: FakeHandle[] = [];
   const handle = (exit: Promise<number>) => {
     let finish: (code: number) => void = () => undefined;
-    const created = {
+    const created: FakeHandle = {
       id: String(handles.length),
       killed: false,
       output: createOutputLog(),
@@ -70,7 +76,7 @@ function fakeRuntime(
         finish(130);
       },
       exit: Promise.race([exit, new Promise<number>((resolve) => (finish = resolve))]),
-    } as unknown as FakeHandle;
+    };
     handles.push(created);
     return created;
   };
@@ -84,8 +90,8 @@ function fakeRuntime(
       text,
     }));
   });
-  const runtime = {
-    files: {
+  const runtime = fakeNodeRuntime({
+    files: fakeRuntimeFiles({
       changes: {
         subscribe: (onChange: (paths: readonly string[]) => void) => {
           listeners.add(onChange);
@@ -100,8 +106,9 @@ function fakeRuntime(
       createDirectory: vi.fn(async () => undefined),
       rename: vi.fn(async () => undefined),
       remove: vi.fn(async () => undefined),
-    },
+    }),
     processes: {
+      ...fakeNodeRuntime().processes,
       get: (id: string) => handles.find((created) => created.id === id),
       startShell: vi.fn(async () => {
         calls.push("shell");
@@ -120,7 +127,7 @@ function fakeRuntime(
     dispose: vi.fn(async () => {
       calls.push("dispose");
     }),
-  } as unknown as NodeRuntime;
+  });
   return {
     runtime,
     calls,
@@ -153,21 +160,16 @@ function fakeWorkspace() {
 /** ページの PGlite の代わり。作ったときのオプションと、呼んだ順を記録する。 */
 function fakeDatabases(events: string[] = []) {
   const created: Parameters<NonNullable<NodeSessionOptions["createDatabase"]>>[0][] = [];
+  const clears: ReturnType<typeof vi.fn<() => Promise<void>>>[] = [];
   const createDatabase = vi.fn((options: (typeof created)[number]) => {
     created.push(options);
-    return {
-      status: { subscribe: () => () => undefined, getSnapshot: () => ({ kind: "ready" }) },
-      phase: { subscribe: () => () => undefined, getSnapshot: () => "idle" },
-      load: vi.fn(),
-      run: async () => ({ results: [], ms: 0 }),
-      exchange: async () => ({ message: new Uint8Array() }),
-      close: () => undefined,
-      clear: vi.fn(async () => {
-        events.push("clear");
-      }),
-    } as unknown as ReturnType<NonNullable<NodeSessionOptions["createDatabase"]>>;
+    const clear = vi.fn(async () => {
+      events.push("clear");
+    });
+    clears.push(clear);
+    return fakeWorkerSqlDatabase({ clear });
   });
-  return { createDatabase, created, events };
+  return { createDatabase, created, events, clears };
 }
 
 /** runtime-bridge の代わり。登録と ready の待ちを events に記録する。held のときは、ready は release を呼ぶまで解決しない。 */
@@ -192,9 +194,9 @@ function fakeBridge(events: string[] = [], { held = false } = {}) {
 type InstallExit = number | Promise<number> | (() => number | Promise<number>);
 
 function setup(
-  saved: WorkspaceLoad<NodeRecord> = { kind: "empty" },
+  saved: WorkspaceLoad<unknown> = { kind: "empty" },
   {
-    installExit = 0 as InstallExit,
+    installExit = 0,
     database = false,
     reloaded = false,
     installWarning,
@@ -442,7 +444,7 @@ describe("起動", () => {
   ])(
     "保存したレコードが %s を持つときは、保存したファイルが無いときと同じに扱う",
     async (_, record) => {
-      const { session, booted, saves } = setup({ kind: "saved", record: record as NodeRecord });
+      const { session, booted, saves } = setup({ kind: "saved", record });
       await settle(session);
       expect({ booted, hasSaved: session.hasSaved.getSnapshot(), saves }).toStrictEqual({
         booted: [project.files],
@@ -625,10 +627,7 @@ describe("SQL のペインの入力欄の保存", () => {
   ])(
     "保存したレコードが %s ときは、保存したファイルで起動し、入力欄を使える SQL か最初の SQL で始め、書き直さない",
     async (_, record, query) => {
-      const { session, booted, saves } = setup(
-        { kind: "saved", record: record as NodeRecord },
-        withDatabase,
-      );
+      const { session, booted, saves } = setup({ kind: "saved", record }, withDatabase);
       await settle(session);
       expect({ booted, query: session.sqlQuery.getSnapshot(), saves }).toStrictEqual({
         booted: [savedRecord.files],
@@ -719,7 +718,7 @@ describe("SQL のペインの入力欄の保存", () => {
     const { session, workspace, databases } = setup({ kind: "empty" }, withDatabase);
     await settle(session);
     await session.reset();
-    const clearDatabase = vi.mocked(databases.createDatabase.mock.results[0]?.value.clear);
+    const clearDatabase = databases.clears[0];
     expect({
       databaseCleared: clearDatabase?.mock.calls.length,
       order:
@@ -734,9 +733,7 @@ describe("SQL のペインの入力欄の保存", () => {
       withDatabase,
     );
     await settle(session);
-    vi.mocked(databases.createDatabase.mock.results[0]?.value.clear).mockRejectedValueOnce(
-      new Error("DB を消せない"),
-    );
+    databases.clears[0]?.mockRejectedValueOnce(new Error("DB を消せない"));
     const error = await session.reset().catch((reason: Error) => reason.message);
     latest().change("index.js", "c");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
@@ -752,7 +749,7 @@ describe("SQL のペインの入力欄の保存", () => {
     await settle(session);
     session.setSqlQuery("select 4;");
     vi.mocked(workspace.clear).mockRejectedValueOnce(new Error("消せない"));
-    const error = await session.reset().catch((cause: unknown) => (cause as Error).message);
+    const error = await session.reset().catch((cause: Error) => cause.message);
     expect({ error, query: session.sqlQuery.getSnapshot() }).toStrictEqual({
       error: "消せない",
       query: "select 4;",
@@ -1897,7 +1894,7 @@ describe("createNodeSessionOpener", () => {
     Promise.resolve<ProjectLoad<"node">>({ kind: "opened", project, embedId });
 
   it("保存のキーごとに読み込み直しを 1 度だけ見分け、結果を NodeSession に渡す", async () => {
-    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => fakeNodeSession());
     const detectReload = vi.fn((key: string) => key === "node:c/e");
     const open = createNodeSessionOpener(
       (search) => opened(new URLSearchParams(search).get("project") ?? undefined),
@@ -1924,13 +1921,12 @@ describe("createNodeSessionOpener", () => {
     [
       "書き込み",
       () =>
-        ({
+        fakeStorage({
           getItem: () => "1",
           setItem: () => {
             throw new Error("QuotaExceededError");
           },
-          removeItem: () => undefined,
-        }) as unknown as Storage,
+        }),
     ],
   ] as const)(
     "sessionStorage の%sが失敗しても、知らせを出さずに起動し、端末の入力をシェルへ送る",
@@ -1975,7 +1971,7 @@ describe("createNodeSessionOpener", () => {
   );
 
   it("sessionStorage を使えないときは、読み込み直しとせずに NodeSession を作る", async () => {
-    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => fakeNodeSession());
     const open = createNodeSessionOpener(
       () => opened("c/e"),
       () => fakeWorkspace().workspace,
@@ -2001,7 +1997,7 @@ describe("createNodeSessionOpener", () => {
     const load = opened("c/e");
     const { workspace } = fakeWorkspace();
     const openWorkspace = vi.fn(() => workspace);
-    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => fakeNodeSession());
     const open = createNodeSessionOpener(() => load, openWorkspace, create);
     const first = open("?project=c/e");
     expect({
@@ -2031,7 +2027,7 @@ describe("createNodeSessionOpener", () => {
   it("保存したレコードを読んでから、NodeSession を作る", async () => {
     const { workspace } = fakeWorkspace();
     const saved = { kind: "saved", record: savedRecord } as const;
-    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => fakeNodeSession());
     const open = createNodeSessionOpener(
       () => opened(undefined),
       () => ({ ...workspace, load: async () => saved }),
@@ -2042,7 +2038,7 @@ describe("createNodeSessionOpener", () => {
   });
 
   it("プロジェクトの埋め込みの ID を NodeSession に渡す", async () => {
-    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => fakeNodeSession());
     const open = createNodeSessionOpener(
       () => opened("c/e"),
       () => fakeWorkspace().workspace,
@@ -2058,7 +2054,7 @@ describe("createNodeSessionOpener", () => {
       kind: "saved",
       record: { ...savedRecord, files: { "src/App.jsx": "r" } },
     } as const;
-    const savedByScope = new Map<string | undefined, WorkspaceLoad<NodeRecord>>([
+    const savedByScope = new Map<string | undefined, WorkspaceLoad<unknown>>([
       [undefined, defaultSaved],
       ["sample:react-vite", reactSaved],
     ]);
@@ -2067,7 +2063,7 @@ describe("createNodeSessionOpener", () => {
       ...workspace,
       load: async () => savedByScope.get(scope) ?? { kind: "empty" as const },
     }));
-    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => ({}) as NodeSession);
+    const create = vi.fn<(options: NodeSessionOptions) => NodeSession>(() => fakeNodeSession());
     const sampleOf = (search: string) => {
       const id = new URLSearchParams(search).get("sample");
       return id === "react-vite"
@@ -2803,14 +2799,10 @@ describe("保存を待つ変更", () => {
 
 describe("install の前の注意", () => {
   const shownWarning = async () => {
-    const values = new Map<string, string>();
+    const sessionStorage = fakeStorage();
     const installWarning = createInstallWarning({
       device: { userAgent: "iPhone", maxTouchPoints: 5, vendor: "Apple Computer, Inc." },
-      storage: () =>
-        ({
-          getItem: (key: string) => values.get(key) ?? null,
-          setItem: (key: string, value: string) => void values.set(key, value),
-        }) as unknown as Storage,
+      storage: () => sessionStorage,
     });
     const fixture = setup({ kind: "empty" }, { installWarning });
     await settle(fixture.session);
