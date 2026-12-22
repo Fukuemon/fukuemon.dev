@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fukuemon-dev-preview",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-30",
+  // 公開先は Terraform の custom domain の preview.<zone> だけにする。workers_dev の既定は true で、
+  // 書かないと apply の前から *.workers.dev で開ける (docs/adr/two-environments-dev-and-prod.md)
+  "workers_dev": false,
+  "preview_urls": false,
+  // dist/ は `pnpm run build` が作る。応答のヘッダは Worker が付けるので、静的アセットも Worker を通す
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+  },
+  // TOOL_ORIGIN は中継のページがメッセージを受ける origin、SITE_ORIGIN は記事の埋め込みで祖先になる origin である
+  "vars": {
+    "TOOL_ORIGIN": "https://play.fukuemon.dev",
+    "SITE_ORIGIN": "https://fukuemon.dev",
+  },
+  // dev 環境。名前は Terraform の dev 用の変数と一致させる。公開先は Terraform の custom domain だけにする。
+  // workers_dev と preview_urls は env でも false を明示する (docs/adr/two-environments-dev-and-prod.md)。
+  // vars は env に継承されないので、dev の値を書く
+  "env": {
+    "dev": {
+      "name": "fukuemon-dev-preview-dev",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "TOOL_ORIGIN": "https://dev-play.fukuemon.dev",
+        "SITE_ORIGIN": "https://dev.fukuemon.dev",
+      },
+    },
+  },
+}

@@ -1,0 +1,228 @@
+import { describe, expect, it } from "vitest";
+
+import type { PreviewRequest } from "../protocol";
+import { createPreviewFetch, injectShim, type FetchInput, type PreviewClient } from "./sw";
+
+const ORIGIN = "https://preview.example.test";
+
+type Reply = (request: PreviewRequest) => unknown;
+
+const ok: Reply = () => ({ status: 200, statusText: "OK", headers: [], body: null });
+
+/** 中継のページの代わり。識別子を答え、要求を記録して reply の値を返す。 */
+function relay(port: number, relayId: string, { href = "", reply = ok } = {}) {
+  const requests: PreviewRequest[] = [];
+  const client: PreviewClient = {
+    url: `${ORIGIN}/__relay/${port}?r=${relayId}`,
+    postMessage: (message, transfer) => {
+      const [replyPort] = transfer;
+      if (!(replyPort instanceof MessagePort)) throw new Error("MessagePort が無い");
+      if (isRequest(message)) {
+        requests.push(message);
+        const answer = reply(message);
+        if (answer !== undefined) replyPort.postMessage(answer);
+      } else {
+        replyPort.postMessage({ relayId, href });
+      }
+    },
+  };
+  return { client, requests };
+}
+
+const isRequest = (message: unknown): message is PreviewRequest =>
+  typeof message === "object" && message !== null && "method" in message;
+
+function setup(windows: PreviewClient[], clients: Record<string, string> = {}) {
+  return createPreviewFetch({
+    origin: ORIGIN,
+    listWindows: async () => windows,
+    findClient: async (id) => {
+      const url = clients[id];
+      return url === undefined ? undefined : { url, postMessage: () => undefined };
+    },
+    identifyTimeoutMs: 50,
+    responseTimeoutMs: 50,
+  });
+}
+
+type InputOptions = {
+  clientId?: string;
+  resultingClientId?: string;
+  referrer?: string;
+  method?: string;
+  mode?: RequestMode;
+};
+
+function input(
+  url: string,
+  { clientId = "", resultingClientId = "", referrer = "", ...request }: InputOptions = {},
+): FetchInput {
+  return {
+    clientId,
+    resultingClientId,
+    request: {
+      url: url.startsWith("/") ? `${ORIGIN}${url}` : url,
+      method: request.method ?? "GET",
+      mode: request.mode ?? "no-cors",
+      referrer,
+      headers: new Headers({ accept: "*/*" }),
+      arrayBuffer: async () => new TextEncoder().encode("body").buffer,
+    },
+  };
+}
+
+const send = async (handle: ReturnType<typeof setup>, request: FetchInput) => {
+  const response = handle(request);
+  if (response === undefined) throw new Error("中継しなかった");
+  return response;
+};
+
+describe("中継する要求", () => {
+  it.each(["https://cdn.example.test/a.js", `${ORIGIN}/__uk/sw.js`, `${ORIGIN}/__uk/ws-shim.js`])(
+    "%s はネットワークに任せる",
+    (url) => {
+      expect(setup([])(input(url))).toBeUndefined();
+    },
+  );
+
+  it("接頭辞を除いたパスとクエリ、ヘッダ、本文を渡し、COEP と CORP を付けて返す", async () => {
+    const target = relay(5173, "a");
+    const response = await send(
+      setup([target.client]),
+      input("/__uk/5173/src/main.tsx?t=123", { method: "POST" }),
+    );
+    expect(target.requests[0]).toMatchObject({
+      method: "POST",
+      path: "/src/main.tsx?t=123",
+      headers: [["accept", "*/*"]],
+    });
+    expect(new TextDecoder().decode(target.requests[0]?.body ?? undefined)).toBe("body");
+    expect(response.headers.get("Cross-Origin-Embedder-Policy")).toBe("require-corp");
+    expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
+  });
+
+  it("URL の番号のポートの中継のページに渡す", async () => {
+    const first = relay(5173, "a");
+    const second = relay(5174, "b");
+    const handle = setup([first.client, second.client]);
+    await send(handle, input("/__uk/5174/"));
+    expect([first.requests.length, second.requests.length]).toStrictEqual([0, 1]);
+  });
+
+  it("絶対パスの資源は、要求したクライアントの URL からポートを決める", async () => {
+    const first = relay(5173, "a");
+    const second = relay(5174, "b");
+    const handle = setup([first.client, second.client], { page: `${ORIGIN}/__uk/5174/` });
+    await send(handle, input("/@vite/client", { clientId: "page" }));
+    expect(second.requests[0]?.path).toBe("/@vite/client");
+  });
+
+  it("遷移で覚えたクライアントは、URL がスコープの外に変わっても同じ中継のページに渡す", async () => {
+    const first = relay(5173, "a");
+    const second = relay(5173, "b");
+    const handle = setup([first.client, second.client], { next: `${ORIGIN}/pushed` });
+    await send(
+      handle,
+      input("/__uk/5173/", {
+        mode: "navigate",
+        resultingClientId: "next",
+        referrer: `${ORIGIN}/__relay/5173?r=a`,
+      }),
+    );
+    await send(handle, input("/api", { clientId: "next" }));
+    expect([first.requests.length, second.requests.length]).toStrictEqual([2, 0]);
+  });
+
+  it("同じポートの 2 タブは、Referer の ?r=、内側の URL の順に見分け、同じ URL では後勝ちにする", async () => {
+    const page = `${ORIGIN}/__uk/5173/`;
+    const first = relay(5173, "a", { href: `${page}one` });
+    const second = relay(5173, "b", { href: `${page}two` });
+    const third = relay(5173, "c", { href: `${page}two` });
+    const handle = setup([first.client, second.client, third.client]);
+    const navigate = (referrer: string) =>
+      send(handle, input("/__uk/5173/x", { mode: "navigate", referrer }));
+    await navigate(`${ORIGIN}/__relay/5173?r=b`);
+    await navigate(`${page}one`);
+    await navigate(`${page}two`);
+    await navigate("");
+    expect([first, second, third].map((each) => each.requests.length)).toStrictEqual([1, 1, 2]);
+  });
+});
+
+describe("中継できないとき", () => {
+  it("ポートが分からないときは 404 にする", async () => {
+    expect((await send(setup([]), input("/a"))).status).toBe(404);
+    expect((await send(setup([]), input("/a", { referrer: "x" }))).status).toBe(404);
+  });
+
+  it("中継のページが無いか識別子を答えないときは 504 にする", async () => {
+    const silent: PreviewClient = { url: `${ORIGIN}/__relay/5173`, postMessage: () => undefined };
+    expect((await send(setup([]), input("/__uk/5173/"))).status).toBe(504);
+    expect((await send(setup([silent]), input("/__uk/5173/"))).status).toBe(504);
+  });
+
+  it("返事が無いときは 504 にする", async () => {
+    const target = relay(5173, "a", { reply: () => undefined });
+    expect((await send(setup([target.client]), input("/__uk/5173/"))).status).toBe(504);
+  });
+
+  it.each([
+    { error: "失敗" },
+    "text",
+    { status: 200 },
+    { status: 99, statusText: "", headers: [], body: null },
+    { status: 200.5, statusText: "", headers: [], body: null },
+    { status: 200, statusText: 1, headers: [], body: null },
+    { status: 200, statusText: "", headers: [["a"]], body: null },
+    { status: 200, statusText: "", headers: [], body: "text" },
+    { type: "x", status: 200, statusText: "", headers: [], body: null },
+  ])("返事が %j のときは 502 にする", async (answer) => {
+    const target = relay(5173, "a", { reply: () => answer });
+    expect((await send(setup([target.client]), input("/__uk/5173/"))).status).toBe(502);
+  });
+});
+
+describe("応答の本文", () => {
+  const html = (status: number, type: string) =>
+    relay(5173, "a", {
+      reply: () => ({
+        status,
+        statusText: "",
+        headers: [
+          ["Content-Type", type],
+          ["Content-Length", "13"],
+          ["ETag", '"x"'],
+        ],
+        body: new TextEncoder().encode("<head></head>").buffer,
+      }),
+    });
+
+  it("HTML には WebSocket のスクリプトを足し、長さと ETag を外す", async () => {
+    const handle = setup([html(200, "text/html; charset=utf-8").client]);
+    const response = await send(handle, input("/__uk/5173/"));
+    expect(await response.text()).toBe('<head><script src="/__uk/ws-shim.js"></script></head>');
+    expect(response.headers.has("Content-Length")).toBe(false);
+    expect(response.headers.has("ETag")).toBe(false);
+  });
+
+  it("HTML でない本文は変えない", async () => {
+    const handle = setup([html(200, "text/plain").client]);
+    expect(await (await send(handle, input("/__uk/5173/"))).text()).toBe("<head></head>");
+  });
+
+  it("本文を持てない状態では本文を捨てる", async () => {
+    const handle = setup([html(304, "text/html").client]);
+    const response = await send(handle, input("/__uk/5173/"));
+    expect([response.status, response.body]).toStrictEqual([304, null]);
+  });
+
+  it.each([
+    ['<!doctype html><html><head lang="a"><x>', '<!doctype html><html><head lang="a">|<x>'],
+    ["<!DOCTYPE html><p>", "<!DOCTYPE html>|<p>"],
+    ["<header></header>", "|<header></header>"],
+  ])("%s のスクリプトの位置", (source, expected) => {
+    expect(injectShim(source)).toBe(
+      expected.replace("|", '<script src="/__uk/ws-shim.js"></script>'),
+    );
+  });
+});

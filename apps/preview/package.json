@@ -1,0 +1,26 @@
+{
+  "name": "@fukuemon/preview",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vp build --mode relay && vp build --mode sw && vp build --mode ws-shim",
+    "deploy": "wrangler deploy",
+    "deploy:dev": "wrangler deploy --env dev",
+    "check:deploy:dev": "wrangler deploy --env dev --dry-run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@fukuemon/config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "30.1.3",
+    "typescript": "6.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.127.1"
+  }
+}
