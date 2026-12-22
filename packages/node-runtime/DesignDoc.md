@@ -272,7 +272,7 @@ sequenceDiagram
 - スコープの外の URL（絶対パスのリンクの遷移とリダイレクト、`history.pushState` の後の再読み込み）は Worker に届く。
   - Worker は、`Referer` が同じ origin の `/__uk/<port>/` か `/__relay/<port>` なら、`/__uk/<port>/<path>` へ 307 で戻す。
   - `Referer` でポートが決まらない iframe の遷移には、404 の HTML を返す。HTML のスクリプトは、親の中継のページの `/__relay/<port>` を読み、`/__uk/<port>/<path>` へ `location.replace` する。親が中継のページでないときは、何もしない。
-- Service Worker は、トップレベルの遷移（`destination` が `iframe` でない遷移）を 403 にする。
+- Service Worker は、`destination` が `iframe` でない遷移を 403 にする。タブで開く遷移のほか、ゲストの `<object>`、`<embed>`、`<frame>` の文書も表示しない。
   - 応答には `frame-ancestors 'self'` とツールの origin、記事の origin を足す。Worker は、この値を `/__uk/sw.js` の先頭で渡す。
 - 中継のページが受けるメッセージは、確認済みのツールのページの `window.parent` からのものと、中継のページの中のプレビューの iframe の `contentWindow` からのものだけにする。ツールのページが受けるメッセージは、開いた中継のページの `contentWindow` からのものだけにする。
 - プレビューの origin に置くのは、Service Worker と中継のページだけで、シークレットは置かない。
@@ -298,7 +298,8 @@ Service Worker は、同じ origin の全てのタブで 1 つである。要求
 - 同じポートを 2 つのタブで開いた状態で、プレビューの中のページが遷移か再読み込みをする。
   - 遷移元の `clientId` が遷移の要求に載るのは、確認した 3 つのブラウザのうち Chromium だけである。Firefox と WebKit は内側の iframe の URL で見分けるので、同じ URL を表示するタブでは後のタブになる。
   - Firefox は `history.pushState` の後の再読み込みの `Referer` に前の URL を残すので、別のタブが前の URL を表示していると、そのタブになる。
-- ブラウザが Service Worker を停止した後に、`history.pushState` で URL を変えたページが要求する。
+- ブラウザが Service Worker を停止した後に、同じポートを開く 2 つのタブのどちらかが要求する。
+  - 覚えた中継のページは Service Worker のメモリにだけあるので、内側の iframe の URL で選び直し、選んだページを覚える。
 - プレビューの中の入れ子の iframe が要求する。
 
 ほかのサイトがプレビューの URL を iframe で開くと、`frame-ancestors` で表示は止まる。
@@ -383,7 +384,7 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - プロセスの終わりが、最後の出力より先に届くかは確認していない。
 - R2 と Worker が、強い `ETag`、`Last-Modified`、`Range`、CORS を実際のヘッダで満たすかは未確認。[イメージの配信](#イメージの配信)
 - 実際の `pg` での終了時と同時接続、数 MB の行が `startScript` の標準入出力を通るかは未確認。[DB の橋渡し](#db-の橋渡し)
-- プレビューの中継が、実際の証明書の別 origin、記事の埋め込み、Safari、Firefox で動くかは未確認。[プレビューの origin](#プレビューの-origin)
+- プレビューの中継が、実際の証明書の別 origin、記事の埋め込み、製品版の Safari と Firefox で動くかは未確認。[プレビューの origin](#プレビューの-origin)
 - 負荷の後に `DiskInUseError` が残る理由は未確認。[OPFS ディスクの識別と破棄](#opfs-ディスクの識別と破棄)
 - `/work` を tmpfs にして `node_modules` の overlay を載せる構成で、Vite の事前バンドルが再利用され、HMR が動くかは未確認。[unkernel の実装](#unkernel-の実装)
 - `vite build` の可否と、Vite の応答までの約 7.4 秒の内訳は未確認。[Vite の起動と `vite build`](#vite-の起動と-vite-build)
