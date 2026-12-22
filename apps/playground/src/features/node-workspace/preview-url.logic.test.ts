@@ -69,6 +69,32 @@ describe("toAssignedUrl", () => {
   });
 });
 
+const RELAYED = "https://preview.example.test/__uk/5173/";
+
+describe("中継のページを使う割り当ての URL", () => {
+  it.each([
+    ["/", `${RELAYED}`],
+    ["/a?q=1#top", `${RELAYED}a?q=1#top`],
+    ["/../5173/a", `${RELAYED}../5173/a`],
+  ])("%s は、接頭辞の後ろにつなぐ", (path, expected) => {
+    expect(toAssignedUrl(RELAYED, path)).toBe(expected);
+  });
+
+  it.each(["/../3000/a", "/%2e%2e/3000/a", "a", ".evil.example/"])(
+    "%s は接頭辞の外になるので undefined を返す",
+    (path) => {
+      expect(toAssignedUrl(RELAYED, path)).toBeUndefined();
+    },
+  );
+
+  it.each([
+    [RELAYED, "/"],
+    [`${RELAYED}a/b?q=1#top`, "/a/b?q=1#top"],
+  ])("%s の欄のパスは、接頭辞を除く", (url, expected) => {
+    expect(initialPath(url)).toBe(expected);
+  });
+});
+
 const PORT_3000 = { port: 3000, url: "https://abc-3000.webcontainer-api.io/" };
 const PORT_5173 = { port: 5173, url: ASSIGNED };
 const PORTS = [PORT_3000, PORT_5173];

@@ -14,7 +14,7 @@ import keepAliveSource from "../guest/keep-alive.cjs?raw";
 import type { OpenPort, TerminalSize } from "../types";
 import { spawnOptions, visitorEnv } from "./env";
 import { toBackendError } from "./errors";
-import { portOfOrigin } from "./preview-origin";
+import { ignorePreviewFrame, portOfOrigin } from "./preview-origin";
 import { toTree } from "./tree";
 
 /** 実行環境が追加するファイルは、訪問者の作業ディレクトリの外に置く (packages/node-runtime/adr/runtime-files-outside-workdir.md)。 */
@@ -153,6 +153,7 @@ function createPorts(container: WebContainer) {
         listeners.add(onChange);
         return () => listeners.delete(onChange);
       },
+      attachPreview: ignorePreviewFrame,
     },
     previewMessages: {
       subscribe: (onMessage: (message: unknown, port: number) => void) => {
@@ -170,7 +171,10 @@ function createPorts(container: WebContainer) {
 
 /** WebContainers で動く実行環境。WebContainers を import するのは、このファイルだけである (packages/node-runtime/DesignDoc.md)。 */
 export const webContainerBackend: RuntimeBackend = {
-  isSupported: () => globalThis.crossOriginIsolated === true,
+  isSupported: async () =>
+    globalThis.crossOriginIsolated === true
+      ? { supported: true }
+      : { supported: false, reason: "not-isolated" },
   boot: async ({ files, previewScript, database }): Promise<BackendInstance> => {
     const container = await WebContainer.boot({ coep: "require-corp", workdirName: "project" });
     try {

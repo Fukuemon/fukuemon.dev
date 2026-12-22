@@ -7,10 +7,16 @@ export const portKey = (port: AssignedPort) => `${port.port} ${port.url}`;
 /** プレビューの URL の欄から開く先。ポートの番号と、`/` で始まるパス（search と hash を含む）の組。 */
 export type PreviewTarget = { port: number; path: string };
 
-/** 割り当ての URL の、origin より後ろの部分。開いた直後のパスに使う。 */
+/** 中継のページを使う割り当ての URL の、パスの接頭辞。 */
+const RELAY_PREFIX = /^\/__uk\/\d+\//;
+
+/** 割り当ての URL のパスの接頭辞。中継のページを使わない URL では `/` である。 */
+const prefixOf = (assigned: URL) => RELAY_PREFIX.exec(assigned.pathname)?.[0] ?? "/";
+
+/** 割り当ての URL の、origin と接頭辞 `/__uk/<port>/` より後ろの部分。開いた直後のパスに使う。 */
 export function initialPath(assignedUrl: string): string {
   const url = new URL(assignedUrl);
-  return `${url.pathname}${url.search}${url.hash}`;
+  return `${url.pathname.slice(prefixOf(url).length - 1)}${url.search}${url.hash}`;
 }
 
 /** 欄に出す文字列。割り当ての URL の代わりに `localhost:<ポート><パス>` の形で出す。 */
@@ -37,13 +43,16 @@ export function parsePreviewInput(input: string): PreviewTarget | undefined {
 }
 
 /**
- * 開く先を、そのポートの割り当ての URL に読み替える。
- * 割り当ての URL と別の origin になるときは undefined を返す。
+ * 開く先を、そのポートの割り当ての URL に読み替える。接頭辞 `/__uk/<port>/` は残し、path を後ろにつなぐ。
+ * 割り当ての URL と別の origin になるときと、接頭辞の外になるときは undefined を返す。
  */
 export function toAssignedUrl(assignedUrl: string, path: string): string | undefined {
-  const origin = new URL(assignedUrl).origin;
-  const resolved = `${origin}${path}`;
-  if (!URL.canParse(resolved) || new URL(resolved).origin !== origin) return undefined;
+  const assigned = new URL(assignedUrl);
+  const prefix = prefixOf(assigned);
+  const resolved = `${assigned.origin}${prefix.slice(0, -1)}${path}`;
+  if (!URL.canParse(resolved)) return undefined;
+  const url = new URL(resolved);
+  if (url.origin !== assigned.origin || !url.pathname.startsWith(prefix)) return undefined;
   return resolved;
 }
 

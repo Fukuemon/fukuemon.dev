@@ -26,6 +26,13 @@ function isPreviewUrl(url: string) {
 /** このページの origin。ブラウザの外（テスト）では undefined である。 */
 const pageOrigin = () => ("location" in globalThis ? globalThis.location.origin : undefined);
 
+/** 一覧に出してよいポートか。中継のページの URL があるときは、それもプレビューに入れてよい URL で、url と同じ origin である必要がある。 */
+function isPreviewPort({ url, relayUrl }: OpenPort) {
+  if (!isPreviewUrl(url)) return false;
+  if (relayUrl === undefined) return true;
+  return isPreviewUrl(relayUrl) && new URL(relayUrl).origin === new URL(url).origin;
+}
+
 async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime> {
   const files = await createFiles(instance.files);
   const http = createHttpRecords();
@@ -39,7 +46,7 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
   );
   const ports = createStore<readonly OpenPort[]>([]);
   const unsubscribePorts = instance.ports.subscribe((open) =>
-    ports.set(open.filter((port) => isPreviewUrl(port.url))),
+    ports.set(open.filter(isPreviewPort)),
   );
   // 直下の確認でプレビューのタブから除いたポートのページは、コンソールにも出さない
   const unsubscribePreview = instance.previewMessages.subscribe((message, port) => {
@@ -51,7 +58,7 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
   return {
     files: files.api,
     processes: processes.api,
-    ports,
+    ports: { ...ports, attachPreview: instance.ports.attachPreview },
     httpExchanges: http.store,
     consoleEntries: consoleRecords.store,
     startScript: async (name, source, args = []) =>
@@ -74,16 +81,17 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
 
 /**
  * backend で実行環境を起動する。timeoutMs までに起動しないときは、BootError（timeout）で失敗し、後から起動した実行環境を破棄する。
- * cross-origin isolation が無いブラウザでは、起動せずに BootError（not-isolated）で失敗する。
+ * backend を起動できないブラウザでは、起動せずに、backend が返す理由の BootError で失敗する。
  */
 export async function bootWithBackend(
   backend: RuntimeBackend,
   options: BootOptions,
   timeoutMs = BOOT_TIMEOUT_MS,
 ): Promise<NodeRuntime> {
-  if (!backend.isSupported()) throw new BootError("not-isolated");
   let started: BackendInstance | undefined;
   const booting = (async () => {
+    const support = await backend.isSupported();
+    if (!support.supported) throw new BootError(support.reason);
     const instance = await backend.boot({
       files: options.files,
       previewScript: previewConsoleScript(pageOrigin() ?? "null"),
