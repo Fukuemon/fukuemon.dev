@@ -112,6 +112,15 @@ describe("中継する要求", () => {
     expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
   });
 
+  it.each([
+    ["navigate", true],
+    ["cors", false],
+  ] as const)("mode が %s の要求は、navigate を %s にする", async (mode, navigate) => {
+    const target = relay(5173, "a");
+    await send(setup([target.client]), input("/__uk/5173/", { mode }));
+    expect(target.requests[0]?.navigate).toBe(navigate);
+  });
+
   it("URL の番号のポートの中継のページに渡す", async () => {
     const first = relay(5173, "a");
     const second = relay(5174, "b");

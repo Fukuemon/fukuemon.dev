@@ -322,16 +322,17 @@ WebKit で停止させた後の動きは未確認である。
 
 中継のページとツールのページの間のメッセージは、`apps/preview/src/protocol.ts` の型に合わせる。ツールのページは、送り元の中継のページの `contentWindow` でポートを見分ける。
 
-| 向き          | メッセージ                                                 | 添える MessagePort で流すもの                                       |
-| ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| ツール → 中継 | `{ type: "preview:open", url }`                            | なし                                                                |
-| 中継 → ツール | `{ type: "preview:loaded" }`                               | なし                                                                |
-| 中継 → ツール | `{ type: "preview:request", method, path, headers, body }` | ツールが返す `{ status, statusText, headers, body }` か `{ error }` |
-| 中継 → ツール | `{ type: "preview:ws-open", path, protocols }`             | 下の WebSocket のメッセージ                                         |
-| 中継 → ツール | `{ type: "fukuemon:console", ... }`                        | なし                                                                |
+| 向き          | メッセージ                                                           | 添える MessagePort で流すもの                                       |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| ツール → 中継 | `{ type: "preview:open", url }`                                      | なし                                                                |
+| 中継 → ツール | `{ type: "preview:loaded" }`                                         | なし                                                                |
+| 中継 → ツール | `{ type: "preview:request", method, path, headers, body, navigate }` | ツールが返す `{ status, statusText, headers, body }` か `{ error }` |
+| 中継 → ツール | `{ type: "preview:ws-open", path, protocols }`                       | 下の WebSocket のメッセージ                                         |
+| 中継 → ツール | `{ type: "fukuemon:console", ... }`                                  | なし                                                                |
 
 - `path` は、`/__uk/<port>` を除いた、`/` で始まるゲストのパスとクエリである（例: `/src/main.tsx?t=123`）。
 - `headers` は `[string, string][]`、`body` は `ArrayBuffer` か `null` である。`body` は Transferable として渡す。
+- `navigate` は、遷移の要求のときに `true` にする。
 - 本文はまとめて 1 回で送り、ストリーミングしない。Server-Sent Events のように終わらない応答は扱えない。
 - 中継のページが無いか、30 秒で応答が無いときは、Service Worker が 504 を返す。`{ error }` と形の違う返事には 502 を返す。
 - WebSocket の MessagePort で流すメッセージは、次のとおり。

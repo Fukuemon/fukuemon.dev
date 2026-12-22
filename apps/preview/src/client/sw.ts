@@ -65,7 +65,7 @@ const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([101, 103, 204, 205, 304
  * 覚えていないクライアントの要求は、中継のページが 1 つなら尋ねずにそれに渡す。複数のときは、
  * Referer に `?r=` があればその識別子のページにだけ渡し、無ければ内側の iframe の URL が一致するもの、
  * どれも一致しなければ最後のものにする。
- * トップレベルの遷移は 403 にし、全ての応答に `frame-ancestors` を足す。
+ * `iframe` 以外の遷移は 403 にし、全ての応答に `frame-ancestors` を足す。
  *
  * @param deps ブラウザの機能
  * @returns fetch のイベントを受ける関数。ネットワークに任せる要求では undefined を返す
@@ -131,6 +131,7 @@ async function relayRequest(
     path: `${scoped?.path ?? url.pathname}${url.search}`,
     headers: [...request.headers],
     body: hasBody ? await request.arrayBuffer() : null,
+    navigate: request.mode === "navigate",
   };
   const reply = await ask(
     relay,

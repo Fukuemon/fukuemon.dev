@@ -192,6 +192,15 @@ describe("Service Worker からのメッセージ", () => {
     ]);
   });
 
+  it.each([true, false])("要求の navigate が %s のまま親へ送る", (navigate) => {
+    const relay = setup();
+    relay.open();
+    const { port1 } = new MessageChannel();
+    const request = { type: "preview:request", navigate };
+    relay.fromWorker(request, [port1]);
+    expect(relay.posted).toHaveBeenCalledExactlyOnceWith(request, TOOL, [port1]);
+  });
+
   it("要求は、MessagePort を添えて親へ送る", () => {
     const relay = setup();
     relay.open();
