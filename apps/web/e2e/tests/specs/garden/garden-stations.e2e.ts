@@ -22,6 +22,7 @@ import {
 import { AUTUMN_NOON } from "../../fixtures/garden-time";
 import { PROFILE_ACTIVITIES } from "../../fixtures/profile";
 import { seenBefore } from "../../widgets/actions/seen-before";
+import { present } from "../../fixtures/present";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 
 // SwiftShader は 1 フレームを描くのが遅く、カメラが止まるまで数秒かかるので、テストの時間の上限を 3 倍にする
@@ -138,12 +139,12 @@ test.describe("トップの庭", () => {
       await openGarden(page, { paused: true });
       await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
-      const before = (await card(page, "career").boundingBox())!.y;
+      const before = present(await card(page, "career").boundingBox()).y;
       const scrolled = await cardsLayer(page).evaluate((el) => {
         el.scrollTop = 160;
         return el.scrollTop;
       });
-      const after = (await card(page, "career").boundingBox())!.y;
+      const after = present(await card(page, "career").boundingBox()).y;
       expect({ scrolled, moved: Math.round(after - before) }).toStrictEqual({
         scrolled: 0,
         moved: 0,
@@ -161,10 +162,13 @@ test.describe("トップの庭", () => {
       await openGarden(page, { paused: true });
       await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
-      const closed = (await card(page, "career").boundingBox())!.height;
+      const closed = present(await card(page, "career").boundingBox()).height;
       await careerSummaries(page).first().click();
       await expect
-        .poll(async () => Math.abs((await card(page, "career").boundingBox())!.height - closed) < 3)
+        .poll(
+          async () =>
+            Math.abs(present(await card(page, "career").boundingBox()).height - closed) < 3,
+        )
         .toBe(true);
     });
   });
@@ -179,7 +183,7 @@ test.describe("トップの庭", () => {
       for (const [i, id] of CARD_IDS.entries()) {
         await page.getByTestId(`top-garden-station-${i}`).click();
         await expectAt(page, id);
-        const paper = (await card(page, id).boundingBox())!;
+        const paper = present(await card(page, id).boundingBox());
         expect(paper.x).toBeGreaterThanOrEqual(0);
         expect(paper.x + paper.width).toBeLessThanOrEqual(390);
         expect(paper.y + paper.height).toBeLessThanOrEqual(await navTop(page));
@@ -199,9 +203,9 @@ test.describe("トップの庭", () => {
         const summary = careerSummaries(page).nth(i);
         await summary.click();
         await expectAt(page, "career");
-        const paper = (await card(page, "career").boundingBox())!;
-        const shown = (await summary.boundingBox())!.height;
-        const laid = await summary.evaluate((el) => (el as HTMLElement).offsetHeight);
+        const paper = present(await card(page, "career").boundingBox());
+        const shown = present(await summary.boundingBox()).height;
+        const laid = await summary.evaluate((el: HTMLElement) => el.offsetHeight);
         const top = await navTop(page);
         rows.push({
           shownRows: await careerSummaries(page).filter({ visible: true }).count(),
@@ -235,7 +239,7 @@ test.describe("トップの庭", () => {
       await expectAt(page, "profile");
       await page.setViewportSize({ width: 390, height: 844 });
       await expectAt(page, "profile");
-      const paper = (await card(page, "profile").boundingBox())!;
+      const paper = present(await card(page, "profile").boundingBox());
       expect({
         inside: paper.x >= 0 && paper.x + paper.width <= 390,
         wide: paper.width >= 390 * 0.8,
@@ -254,7 +258,7 @@ test.describe("トップの庭", () => {
       await expectAt(page, "profile");
       await page.setViewportSize({ width: 1000, height: 700 });
       await expectAt(page, "profile");
-      const box = (await card(page, "profile").boundingBox())!;
+      const box = present(await card(page, "profile").boundingBox());
       const clip = {
         x: Math.max(0, box.x - 120),
         y: Math.max(0, box.y - 90),
@@ -303,7 +307,7 @@ test.describe("トップの庭", () => {
           };
         }),
       );
-      const header = (await page.getByTestId("site-header").boundingBox())!.height;
+      const header = present(await page.getByTestId("site-header").boundingBox()).height;
       expect({
         rows: new Set(boxes.map((b) => Math.round(b.top))).size,
         small: boxes.filter((b) => b.width < 44 || b.height < 44 || !b.edges).length,
@@ -336,19 +340,21 @@ test.describe("トップの庭", () => {
       const summaries: number[] = [];
       for (let i = 0; i < 4; i++) {
         const summary = careerSummaries(page).nth(i);
-        summaries.push((await summary.boundingBox())!.height);
+        summaries.push(present(await summary.boundingBox()).height);
         await summary.click();
         await expectAt(page, "career");
-        summaries.push((await summary.boundingBox())!.height);
+        summaries.push(present(await summary.boundingBox()).height);
         await summary.click();
       }
       expect({
         links: links.length,
         smallLinks: links.filter((b) => b.width < 44 || b.height < 44).length,
-        overlap: links.length === 2 && links[0]!.right - links[1]!.left > 0.5,
+        overlap: links.length === 2 && present(links[0]).right - present(links[1]).left > 0.5,
         activities: activities.length,
         smallActivities: activities.filter((b) => b.height < 44).length,
-        activityOverlap: activities.slice(1).some((b, i) => activities[i]!.bottom - b.top > 0.5),
+        activityOverlap: activities
+          .slice(1)
+          .some((b, i) => present(activities[i]).bottom - b.top > 0.5),
         summaries: summaries.length,
         smallSummaries: summaries.filter((h) => h < 44).length,
       }).toStrictEqual({
@@ -374,8 +380,8 @@ test.describe("トップの庭", () => {
       await openGarden(page, { paused: true });
       const shown = async (id: string) => {
         const c = card(page, id);
-        const box = (await c.boundingBox())!;
-        return (16 * box.width) / (await c.evaluate((el) => (el as HTMLElement).offsetWidth));
+        const box = present(await c.boundingBox());
+        return (16 * box.width) / (await c.evaluate((el: HTMLElement) => el.offsetWidth));
       };
       const small: string[] = [];
       for (const [i, id] of CARD_IDS.entries()) {
@@ -432,7 +438,7 @@ test.describe("トップの庭", () => {
         const tops = await stations(page).evaluateAll((els) =>
           els.map((el) => el.getBoundingClientRect().top),
         );
-        const paper = (await card(page, id).boundingBox())!;
+        const paper = present(await card(page, id).boundingBox());
         overlap[id] = paper.y + paper.height > Math.min(...tops);
       }
       expect(overlap).toStrictEqual({

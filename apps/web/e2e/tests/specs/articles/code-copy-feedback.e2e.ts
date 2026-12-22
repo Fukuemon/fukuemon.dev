@@ -27,12 +27,16 @@ test.describe("記事のページ", () => {
 
         // 矩形は吹き出しが消え始めても変わらないので、1 回の評価で、消える前にまとめて読む
         const overlaps = await frame.evaluate((el) => {
-          const feedback = el.querySelector(".feedback")!.getBoundingClientRect();
-          const button = el.querySelector(".copy button")!.getBoundingClientRect();
+          const found = (node: Element | null): Element => {
+            if (!node) throw new Error("比べる要素が無い");
+            return node;
+          };
+          const feedback = found(el.querySelector(".feedback")).getBoundingClientRect();
+          const button = found(el.querySelector(".copy button")).getBoundingClientRect();
           const range = document.createRange();
-          range.selectNodeContents(el.querySelector(".ec-line .code")!);
+          range.selectNodeContents(found(el.querySelector(".ec-line .code")));
           const firstLine = range.getBoundingClientRect();
-          const previous = el.previousElementSibling!.getBoundingClientRect();
+          const previous = found(el.previousElementSibling).getBoundingClientRect();
           const intersects = (a: DOMRect, b: DOMRect) =>
             a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
           return {

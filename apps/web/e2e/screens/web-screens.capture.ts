@@ -23,12 +23,37 @@ type ViewportName = "desktop" | "mobile";
 
 type Viewport = { name: ViewportName; width: number; height: number };
 
-const harness = JSON.parse(readFileSync(`${ROOT}agent-harness.json`, "utf8")) as {
+type Harness = {
   screens: {
     snapshots_dir: string;
     viewports: Record<ViewportName, { width: number; height: number }>;
   };
 };
+
+function isHarness(value: unknown): value is Harness {
+  if (typeof value !== "object" || value === null || !("screens" in value)) return false;
+  const { screens } = value;
+  if (typeof screens !== "object" || screens === null) return false;
+  if (!("snapshots_dir" in screens) || typeof screens.snapshots_dir !== "string") return false;
+  if (!("viewports" in screens)) return false;
+  const { viewports } = screens;
+  if (typeof viewports !== "object" || viewports === null) return false;
+  return (
+    "desktop" in viewports &&
+    isSize(viewports.desktop) &&
+    "mobile" in viewports &&
+    isSize(viewports.mobile)
+  );
+}
+
+function isSize(value: unknown): value is { width: number; height: number } {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("width" in value) || typeof value.width !== "number") return false;
+  return "height" in value && typeof value.height === "number";
+}
+
+const harness: unknown = JSON.parse(readFileSync(`${ROOT}agent-harness.json`, "utf8"));
+if (!isHarness(harness)) throw new Error("agent-harness.json の screens の形が違う");
 
 const SNAPSHOTS_DIR = `${ROOT}${harness.screens.snapshots_dir}`;
 

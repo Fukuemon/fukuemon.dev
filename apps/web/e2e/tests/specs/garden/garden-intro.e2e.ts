@@ -10,6 +10,7 @@ import {
 import { delayResponse } from "../../fixtures/delay-response";
 import { settledCenterX } from "../../widgets/waits/settled-center-x";
 import { seenBefore } from "../../widgets/actions/seen-before";
+import { present } from "../../fixtures/present";
 
 // イントロの時刻は、開いてからの時間（performance.now）で決まるので、時計を固定しない。季節と時間帯は端末の日付と時刻のまま。
 // SwiftShader は 1 フレームを描くのが遅く、場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
@@ -36,15 +37,34 @@ const BUNDLE = "**/_astro/garden-entry.adapter-*.js";
 /** 墨の絵と署名のファイル */
 const INK = "**/_astro/ink-gate-entry.adapter-*.js";
 
-interface ClassLog {
-  __classes: string[];
+interface Colors {
+  bg: string;
+  border: string;
+  text: string;
+}
+
+declare global {
+  interface Window {
+    __classes: string[];
+    __jumped?: { x: number; y: number; opacity: string };
+    __skip?: {
+      beforeTint?: Colors;
+      paper?: string;
+      gaps?: number[];
+      duration?: string;
+      colorTransition?: boolean;
+      enter?: Colors;
+    };
+    __pine?: number;
+    __inkLeft?: number;
+  }
 }
 
 /** html の class が変わるたびに、変わった後の class を記録する。イントロの段の順を、後から確かめるためである */
 const recordClasses = (page: Page) =>
   page.addInitScript(() => {
     const log: string[] = [];
-    (window as unknown as ClassLog).__classes = log;
+    window.__classes = log;
     // init script の時点では html の要素がまだ無いので、document の下の全体を見て、html の変化だけを拾う
     new MutationObserver((records) => {
       const root = document.documentElement;
@@ -107,19 +127,19 @@ test("初めての端末で開くと、墨の絵の後に色を差して門を�
   // intro は付け直されないので、ここで残っていれば、h1 を数えたのはイントロの間である
   await expect(html(page)).toHaveClass(/\bintro\b/);
   await expect(html(page)).not.toHaveClass(/\bintro\b/);
-  const states = await page.evaluate(() => (window as unknown as ClassLog).__classes);
+  const states = await page.evaluate(() => window.__classes);
   const at = (cls: string) => states.findIndex((s) => s.split(" ").includes(cls));
   // 色を差して門をくぐる間も、イントロのまま。文とヘッダーを出してから、イントロを終える
-  expect(states[0]!.split(" ")).toContain("intro");
+  expect(states[0]?.split(" ")).toContain("intro");
   expect(at("enter")).toBeGreaterThan(0);
-  expect(states[at("enter")]!.split(" ")).toContain("intro");
-  expect(states[at("garden-ready")]!.split(" ")).toContain("intro");
-  expect(states.at(-1)!.split(" ")).not.toContain("intro");
+  expect(states[at("enter")]?.split(" ")).toContain("intro");
+  expect(states[at("garden-ready")]?.split(" ")).toContain("intro");
+  expect(states.at(-1)?.split(" ")).not.toContain("intro");
   const m = await marks(page);
   // 墨の絵を描き終える 5.6 秒より前には色を差さず、色を差し始めてから 4.5 秒より前には終えない。
   // CI の SwiftShader はメインスレッドを止めて時刻が後ろへずれるので、時刻の上限は見ない。上限は GPU のあるローカル環境で測る
-  expect(m["garden-enter"]! - m["ink-ready"]!).toBeGreaterThanOrEqual(INK_FLOOR);
-  expect(m["garden-intro-done"]! - m["garden-enter"]!).toBeGreaterThanOrEqual(4500);
+  expect(present(m["garden-enter"]) - present(m["ink-ready"])).toBeGreaterThanOrEqual(INK_FLOOR);
+  expect(present(m["garden-intro-done"]) - present(m["garden-enter"])).toBeGreaterThanOrEqual(4500);
   await expectGardenEnd(page);
 });
 
@@ -148,10 +168,6 @@ test("動きを減らす設定で、表示の設定を保存せずに開くと�
 });
 
 test.describe("イントロの途中", () => {
-  interface Jumped {
-    __jumped?: { x: number; y: number; opacity: string };
-  }
-
   /**
    * html に class `at` が付いた時点で、ページの中からスキップする操作をし、直後の文の位置と不透明度を記録する。
    * SwiftShader のフレームはメインスレッドを長く止めるので、テストの側から押すと、押す前にイントロが進むか終わる。
@@ -167,9 +183,10 @@ test.describe("イントロの途中", () => {
             document.querySelector<HTMLButtonElement>("[data-garden-skip]")?.click();
           else
             document.body.dispatchEvent(new KeyboardEvent("keydown", { key: how, bubbles: true }));
-          const el = document.querySelector('[data-garden-card][aria-labelledby="profile"]')!;
+          const el = document.querySelector('[data-garden-card][aria-labelledby="profile"]');
+          if (!el) throw new Error("プロフィールの和紙が無い");
           const r = el.getBoundingClientRect();
-          (window as Jumped).__jumped = {
+          window.__jumped = {
             x: Math.round(r.x + r.width / 2),
             y: Math.round(r.y + r.height / 2),
             opacity: getComputedStyle(el).opacity,
@@ -181,8 +198,8 @@ test.describe("イントロの途中", () => {
 
   /** スキップした直後に、文が遷移を経ずに見え、カメラが止まった後の位置と同じ所にあった。カメラが寄るなら数十 px ずれるので、描き直しの丸めの分の 6px までは許す */
   const expectJumped = async (page: Page) => {
-    await expect.poll(() => page.evaluate(() => (window as Jumped).__jumped)).toBeTruthy();
-    const right = (await page.evaluate(() => (window as Jumped).__jumped))!;
+    await expect.poll(() => page.evaluate(() => window.__jumped)).toBeTruthy();
+    const right = present(await page.evaluate(() => window.__jumped));
     expect(right.opacity).toBe("1");
     await expectGardenEnd(page);
     const settled = await profileAt(page);
@@ -226,22 +243,6 @@ test.describe("「スキップ」の色と位置", () => {
   // ライトのテーマの紙と墨の色は、昼の霞の色と同じ値なので、時間帯に依らず色が替わるダークのテーマで見る
   test.use({ colorScheme: "dark" });
 
-  interface Colors {
-    bg: string;
-    border: string;
-    text: string;
-  }
-  interface SkipLog {
-    __skip?: {
-      beforeTint?: Colors;
-      paper?: string;
-      gaps?: number[];
-      duration?: string;
-      colorTransition?: boolean;
-      enter?: Colors;
-    };
-  }
-
   for (const [time, hour] of [
     ["day", 12],
     ["night", 22],
@@ -254,8 +255,8 @@ test.describe("「スキップ」の色と位置", () => {
         Date.prototype.getHours = () => h;
       }, hour);
       await page.addInitScript(() => {
-        const log: NonNullable<SkipLog["__skip"]> = {};
-        (window as SkipLog).__skip = log;
+        const log: NonNullable<Window["__skip"]> = {};
+        window.__skip = log;
         const colors = (el: Element): Colors => {
           const s = getComputedStyle(el);
           return { bg: s.backgroundColor, border: s.borderTopColor, text: s.color };
@@ -272,9 +273,9 @@ test.describe("「スキップ」の色と位置", () => {
             const r = el.getBoundingClientRect();
             log.gaps = [Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom)];
             log.beforeTint = colors(el);
-            log.paper = getComputedStyle(
-              document.querySelector("[data-garden-stage]")!,
-            ).backgroundColor;
+            const paper = document.querySelector("[data-garden-stage]");
+            if (!paper) throw new Error("庭の場面の要素が無い");
+            log.paper = getComputedStyle(paper).backgroundColor;
           }
           if (!root.classList.contains("enter")) return;
           // 色は遷移で替わる。遷移の途中の値を読まないよう、「スキップ」が消えて遷移が止まる garden-ready の時点で色を読む
@@ -290,7 +291,7 @@ test.describe("「スキップ」の色と位置", () => {
       await expect(html(page)).toHaveAttribute("data-time", time);
       await expect(html(page)).not.toHaveClass(/\bintro\b/);
       await expectGardenEnd(page);
-      const skip = await page.evaluate(() => (window as SkipLog).__skip);
+      const skip = await page.evaluate(() => window.__skip);
       // 今いる場所のボタンは色を反転するので、今いない「経歴」と比べる
       const station = await page.getByTestId("top-garden-station-1").evaluate((el) => {
         const s = getComputedStyle(el);
@@ -360,16 +361,15 @@ test.describe("場面の準備が遅いとき", () => {
       new MutationObserver((_, observer) => {
         if (!document.documentElement.classList.contains("enter")) return;
         observer.disconnect();
-        const pine = document
-          .querySelector(".ink-gate .pine")!
-          .getAnimations()
-          .filter((a) => a.playState === "running").length;
-        (window as unknown as { __pine: number }).__pine = pine;
+        const tree = document.querySelector(".ink-gate .pine");
+        if (!tree) throw new Error("松の絵が無い");
+        const pine = tree.getAnimations().filter((a) => a.playState === "running").length;
+        window.__pine = pine;
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(html(page)).toHaveClass(/\benter\b/);
-    expect(await page.evaluate(() => (window as unknown as { __pine: number }).__pine)).toBe(1);
+    expect(await page.evaluate(() => window.__pine)).toBe(1);
   });
 
   test("HTML が遅く届いても、墨の線を描き終えてから色を差し始める", async ({ page }) => {
@@ -379,23 +379,23 @@ test.describe("場面の準備が遅いとき", () => {
         const root = document.documentElement;
         if (!root.classList.contains("enter")) return;
         observer.disconnect();
-        const left = document
-          .querySelector(".ink-gate")!
+        const gate = document.querySelector(".ink-gate");
+        if (!gate) throw new Error("門の絵が無い");
+        const left = gate
           .getAnimations({ subtree: true })
           .filter(
             (a) =>
               a.playState === "running" &&
-              (a as CSSTransition).transitionProperty === "stroke-dashoffset",
+              a instanceof CSSTransition &&
+              a.transitionProperty === "stroke-dashoffset",
           ).length;
-        (window as unknown as { __inkLeft: number }).__inkLeft = left;
+        window.__inkLeft = left;
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
     });
     await delayResponse(page, "/", 1500);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(html(page)).toHaveClass(/\benter\b/);
-    expect(await page.evaluate(() => (window as unknown as { __inkLeft: number }).__inkLeft)).toBe(
-      0,
-    );
+    expect(await page.evaluate(() => window.__inkLeft)).toBe(0);
   });
 
   test("準備が遅くても、準備が終わり、墨の絵を描き終えてから色を差し始める", async ({ page }) => {
@@ -407,9 +407,9 @@ test.describe("場面の準備が遅いとき", () => {
     // 準備の直後に差すかは時刻の上限なので、GPU のあるローカル環境で測る。ここでは、遅れが掛かったことと、順序と下限だけを見る。
     // 準備が 5.6 秒より前に終わった実行では、最初のテストと同じ確認になる
     expect({
-      delayed: m["garden-scene-ready"]! >= 2000,
-      afterReady: m["garden-enter"]! >= m["garden-scene-ready"]!,
-      afterInk: m["garden-enter"]! - m["ink-ready"]! >= INK_FLOOR,
+      delayed: present(m["garden-scene-ready"]) >= 2000,
+      afterReady: present(m["garden-enter"]) >= present(m["garden-scene-ready"]),
+      afterInk: present(m["garden-enter"]) - present(m["ink-ready"]) >= INK_FLOOR,
     }).toStrictEqual({ delayed: true, afterReady: true, afterInk: true });
   });
 });
@@ -433,9 +433,9 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     await page.goto("/");
     await expect(html(page)).toHaveAttribute("data-garden", "off");
     // 押した時点で、まだイントロの途中だった
-    const states = await page.evaluate(() => (window as unknown as ClassLog).__classes);
+    const states = await page.evaluate(() => window.__classes);
     const left = states.findIndex((s) => !s.split(" ").includes("stage-on"));
-    expect(states[left - 1]!.split(" ")).toContain("intro");
+    expect(states[left - 1]?.split(" ")).toContain("intro");
     await expect(stage(page)).toBeHidden();
     // イントロを終える時刻（色を差してから 4.5 秒）を過ぎても、class を書き戻さない
     await page.waitForFunction((after) => {
@@ -450,8 +450,7 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
   }) => {
     await page.addInitScript(() => {
       const proto = WebGL2RenderingContext.prototype;
-      const draw = Object.getOwnPropertyDescriptor(proto, "drawElements")!
-        .value as typeof proto.drawElements;
+      const draw = proto.drawElements;
       WebGL2RenderingContext.prototype.drawElements = function (...args) {
         if (document.documentElement.classList.contains("no-anim")) throw new Error("描画の失敗");
         return draw.apply(this, args);
@@ -478,8 +477,7 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     await recordClasses(page);
     await page.addInitScript(() => {
       const proto = WebGL2RenderingContext.prototype;
-      const draw = Object.getOwnPropertyDescriptor(proto, "drawElements")!
-        .value as typeof proto.drawElements;
+      const draw = proto.drawElements;
       WebGL2RenderingContext.prototype.drawElements = function (...args) {
         if (document.documentElement.classList.contains("enter")) throw new Error("描画の失敗");
         return draw.apply(this, args);
@@ -491,7 +489,7 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     await expect(heading(page)).toBeVisible();
     await expect(styledCards(page)).toHaveCount(0);
     // 色を差し始めた後に描けなくなった
-    const states = await page.evaluate(() => (window as unknown as ClassLog).__classes);
+    const states = await page.evaluate(() => window.__classes);
     expect(states.some((s) => s.split(" ").includes("enter"))).toBe(true);
   });
 });
