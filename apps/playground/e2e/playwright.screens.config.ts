@@ -10,17 +10,19 @@ export default defineConfig({
   testMatch: "**/*.capture.ts",
   fullyParallel: false,
   workers: 1,
-  forbidOnly: Boolean(process.env.CI),
+  forbidOnly: Boolean(process.env["CI"]),
   reporter: "list",
   expect: { timeout: 60_000 },
-  use: { baseURL: process.env.BASE_URL ?? `http://localhost:${PORT}` },
+  use: { baseURL: process.env["BASE_URL"] ?? `http://localhost:${PORT}` },
   projects: [{ name: "screens", use: { ...devices["Desktop Chrome"] } }],
-  webServer: process.env.BASE_URL
-    ? undefined
+  ...(process.env["BASE_URL"]
+    ? {}
     : {
-        command: `pnpm exec vp preview --port ${PORT} --strictPort`,
-        cwd: "..",
-        url: `http://localhost:${PORT}/code/`,
-        reuseExistingServer: false,
-      },
+        webServer: {
+          command: `pnpm exec vp preview --port ${PORT} --strictPort`,
+          cwd: "..",
+          url: `http://localhost:${PORT}/code/`,
+          reuseExistingServer: false,
+        },
+      }),
 });
