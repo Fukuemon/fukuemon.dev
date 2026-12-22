@@ -41,7 +41,7 @@ export type FetchInput = {
 /** クライアントがどのポートの、どの中継のページのものか。 */
 type Route = { port: number; relayId: string | undefined };
 
-type Relay = PreviewClient & RelayIdentity;
+type Relay = PreviewClient & Partial<RelayIdentity>;
 
 /** 中継せずにネットワークから読むパス。Worker が配るスクリプトである。 */
 const NETWORK_PATHS: ReadonlySet<string> = new Set([SERVICE_WORKER_PATH, WS_SHIM_PATH]);
@@ -54,7 +54,7 @@ const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([101, 103, 204, 205, 304
  *
  * ポートは、URL の `/__uk/<port>/`、要求したクライアント、Referer の順に決める。
  * 同じポートの中継のページが複数あるときは、Referer の `?r=`、内側の iframe の URL の順に見分け、
- * どちらでも決まらないときは最後のものにする。
+ * どちらでも決まらないときは最後のものにする。中継のページが 1 つのときは、尋ねずにそれに渡す。
  *
  * @param deps ブラウザの機能
  * @returns fetch のイベントを受ける関数。ネットワークに任せる要求では undefined を返す
@@ -94,7 +94,8 @@ async function forward(
   });
   if (relay === undefined) return errorResponse(504);
   const owner = resultingClientId === "" ? clientId : resultingClientId;
-  if (owner !== "") routes.set(owner, { port, relayId: relay.relayId });
+  const isNewRoute = resultingClientId !== "" || !routes.has(owner);
+  if (owner !== "" && isNewRoute) routes.set(owner, { port, relayId: relay.relayId });
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const message: PreviewRequest = {
@@ -144,6 +145,8 @@ async function findRelay(
 ): Promise<Relay | undefined> {
   const windows = await deps.listWindows();
   const candidates = windows.filter((client) => relayPort(new URL(client.url).pathname) === port);
+  // constraint: 中継のページは同じ origin の内側の iframe と主スレッドを共有し、重い処理の間は答えない(出典: https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
+  if (candidates.length <= 1) return candidates[0];
   const answers = await Promise.all(
     candidates.map(async (client): Promise<Relay | undefined> => {
       const identity = await ask(client, { type: WHO_MESSAGE }, [], deps.identifyTimeoutMs);

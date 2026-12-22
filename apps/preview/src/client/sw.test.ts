@@ -133,6 +133,31 @@ describe("中継する要求", () => {
     expect([first.requests.length, second.requests.length]).toStrictEqual([2, 0]);
   });
 
+  it("中継のページが 1 つのときは、識別子を尋ねずに渡す", async () => {
+    const target = relay(5173, "a");
+    const asked: unknown[] = [];
+    const client: PreviewClient = {
+      url: target.client.url,
+      postMessage: (message, transfer) => {
+        asked.push(message);
+        target.client.postMessage(message, transfer);
+      },
+    };
+    await send(setup([client]), input("/__uk/5173/"));
+    expect(asked).toHaveLength(1);
+    expect(target.requests).toHaveLength(1);
+  });
+
+  it("別のポートの資源を読んでも、ページのポートを変えない", async () => {
+    const first = relay(5173, "a");
+    const second = relay(5174, "b");
+    const handle = setup([first.client, second.client], { page: `${ORIGIN}/__uk/5173/` });
+    await send(handle, input("/a", { clientId: "page" }));
+    await send(handle, input("/__uk/5174/logo.png", { clientId: "page" }));
+    await send(handle, input("/b", { clientId: "page" }));
+    expect(first.requests.map(({ path }) => path)).toStrictEqual(["/a", "/b"]);
+  });
+
   it("同じポートの 2 タブは、Referer の ?r=、内側の URL の順に見分け、同じ URL では後勝ちにする", async () => {
     const page = `${ORIGIN}/__uk/5173/`;
     const first = relay(5173, "a", { href: `${page}one` });

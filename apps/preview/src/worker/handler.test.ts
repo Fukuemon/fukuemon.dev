@@ -27,6 +27,7 @@ describe("中継のページ", () => {
     expect(response.headers.get("Referrer-Policy")).toBe("same-origin");
     const html = await response.text();
     expect(html).toContain('data-tool-origin="https://play.example.test"');
+    expect(html).toContain('<meta name="robots" content="noindex">');
     expect(html.indexOf("<iframe")).toBeLessThan(html.indexOf('<script src="/__relay.js">'));
   });
 
