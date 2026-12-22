@@ -16,7 +16,7 @@ export type Registration = {
  *
  * @param registration `navigator.serviceWorker.register` の結果
  * @returns 有効になったら解決する Promise。インストールに失敗したときは reject する
- * @remarks constraint の対象の中継のページはスコープの外にあり、`navigator.serviceWorker.ready` は解決しない
+ * @remarks 中継のページは Service Worker のスコープの外にあるので、`navigator.serviceWorker.ready` は使えない
  * @example
  * await waitForActivation(await navigator.serviceWorker.register("/__uk/sw.js"));
  */

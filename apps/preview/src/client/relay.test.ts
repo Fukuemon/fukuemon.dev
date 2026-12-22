@@ -160,6 +160,18 @@ describe("Service Worker からのメッセージ", () => {
     await expect(answered).resolves.toStrictEqual({ relayId: "id", href: "" });
   });
 
+  it("要求の本文は、Transferable の一覧に入れる", () => {
+    const relay = setup();
+    relay.open();
+    const { port1 } = new MessageChannel();
+    const body = new ArrayBuffer(1);
+    relay.fromWorker({ type: "preview:request", body }, [port1]);
+    expect(relay.posted).toHaveBeenCalledExactlyOnceWith({ type: "preview:request", body }, TOOL, [
+      port1,
+      body,
+    ]);
+  });
+
   it("要求は、MessagePort を添えて親へ送る", () => {
     const relay = setup();
     relay.open();

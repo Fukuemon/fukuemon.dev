@@ -13,6 +13,7 @@ import {
 
 /** Service Worker のクライアントのうち、使う部分。 */
 export type PreviewClient = {
+  id: string;
   url: string;
   postMessage: (message: unknown, transfer: Transferable[]) => void;
 };
@@ -25,6 +26,8 @@ export type ServiceWorkerDeps = {
   listWindows: () => Promise<readonly PreviewClient[]>;
   /** 識別子のクライアント。 */
   findClient: (id: string) => Promise<PreviewClient | undefined>;
+  /** 応答を埋め込める祖先。`frame-ancestors` の値で、空白で区切る。 */
+  frameAncestors: string;
   /** 中継のページの返事を待つ時間。 */
   identifyTimeoutMs: number;
   /** ツールのページの返事を待つ時間。 */
@@ -33,15 +36,16 @@ export type ServiceWorkerDeps = {
 
 /** fetch のイベントから読む値。 */
 export type FetchInput = {
-  request: Pick<Request, "url" | "method" | "mode" | "referrer" | "headers" | "arrayBuffer">;
+  request: Pick<
+    Request,
+    "url" | "method" | "mode" | "destination" | "referrer" | "headers" | "arrayBuffer"
+  >;
   clientId: string;
   resultingClientId: string;
 };
 
-/** クライアントがどのポートの、どの中継のページのものか。 */
-type Route = { port: number; relayId: string | undefined };
-
-type Relay = PreviewClient & Partial<RelayIdentity>;
+/** クライアントがどのポートの、どの中継のページのものか。中継のページはクライアントの ID で指す。 */
+type Route = { port: number; relayClientId: string };
 
 /** 中継せずにネットワークから読むパス。Worker が配るスクリプトである。 */
 const NETWORK_PATHS: ReadonlySet<string> = new Set([SERVICE_WORKER_PATH, WS_SHIM_PATH]);
@@ -53,8 +57,11 @@ const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([101, 103, 204, 205, 304
  * プレビューの要求を、中継のページを通してツールのページに渡す処理を作る。
  *
  * ポートは、URL の `/__uk/<port>/`、要求したクライアント、Referer の順に決める。
- * 同じポートの中継のページが複数あるときは、Referer の `?r=`、内側の iframe の URL の順に見分け、
- * どちらでも決まらないときは最後のものにする。中継のページが 1 つのときは、尋ねずにそれに渡す。
+ * 一度選んだ中継のページはクライアントごとに覚え、そのページが無くなったら 504 にする。
+ * 覚えていないクライアントの要求は、中継のページが 1 つなら尋ねずにそれに渡す。複数のときは、
+ * Referer に `?r=` があればその識別子のページにだけ渡し、無ければ内側の iframe の URL が一致するもの、
+ * どれも一致しなければ最後のものにする。
+ * トップレベルの遷移は 403 にし、全ての応答に `frame-ancestors` を足す。
  *
  * @param deps ブラウザの機能
  * @returns fetch のイベントを受ける関数。ネットワークに任せる要求では undefined を返す
@@ -79,6 +86,20 @@ export function createPreviewFetch(
 async function forward(
   deps: ServiceWorkerDeps,
   routes: Map<string, Route>,
+  input: FetchInput,
+  url: URL,
+): Promise<Response> {
+  const { mode, destination } = input.request;
+  // constraint: iframe の中の遷移の destination は iframe で、タブで開いた遷移は document になる(出典: https://fetch.spec.whatwg.org/#concept-request-destination)
+  const isTopLevel = mode === "navigate" && destination !== "iframe";
+  const response = isTopLevel ? errorResponse(403) : await relayRequest(deps, routes, input, url);
+  response.headers.append("Content-Security-Policy", `frame-ancestors ${deps.frameAncestors}`);
+  return response;
+}
+
+async function relayRequest(
+  deps: ServiceWorkerDeps,
+  routes: Map<string, Route>,
   { request, clientId, resultingClientId }: FetchInput,
   url: URL,
 ): Promise<Response> {
@@ -89,13 +110,14 @@ async function forward(
   if (port === undefined) return errorResponse(404);
 
   const relay = await findRelay(deps, port, {
-    relayId: known?.relayId ?? relayIdOf(request.referrer),
+    clientId: known?.port === port ? known.relayClientId : undefined,
+    relayId: relayIdOf(request.referrer, port),
     href: typeof source === "string" ? source : request.referrer,
   });
   if (relay === undefined) return errorResponse(504);
   const owner = resultingClientId === "" ? clientId : resultingClientId;
   const isNewRoute = resultingClientId !== "" || !routes.has(owner);
-  if (owner !== "" && isNewRoute) routes.set(owner, { port, relayId: relay.relayId });
+  if (owner !== "" && isNewRoute) routes.set(owner, { port, relayClientId: relay.id });
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const message: PreviewRequest = {
@@ -112,8 +134,9 @@ async function forward(
     deps.responseTimeoutMs,
   );
   if (reply === undefined) return errorResponse(504);
-  const response = parseResponse(reply);
-  return response === undefined ? errorResponse(502) : toResponse(response);
+  const parsed = parseResponse(reply);
+  if (parsed === undefined) return errorResponse(502);
+  return toResponse(parsed, request.mode === "navigate");
 }
 
 /** 要求を出したページの URL。クライアントが無い遷移では Referer を使う。 */
@@ -130,41 +153,75 @@ function portOf(url: string): number | undefined {
   return URL.canParse(url) ? splitScopedPath(new URL(url).pathname)?.port : undefined;
 }
 
-function relayIdOf(referrer: string): string | undefined {
+function relayIdOf(referrer: string, port: number): string | undefined {
   if (!URL.canParse(referrer)) return undefined;
   const url = new URL(referrer);
-  if (relayPort(url.pathname) === undefined) return undefined;
+  if (relayPort(url.pathname) !== port) return undefined;
   return url.searchParams.get("r") ?? undefined;
 }
 
-/** ポートの中継のページに識別子と内側の URL を尋ね、要求を出したページのものを選ぶ。 */
+/** 渡す先の中継のページの手がかり。 */
+type Wanted = {
+  /** 前に選んだ中継のページ。 */
+  clientId: string | undefined;
+  /** Referer の `?r=`。 */
+  relayId: string | undefined;
+  /** 要求を出したページの URL。 */
+  href: string;
+};
+
+/** ポートの中継のページから、要求を出したページのものを選ぶ。 */
 async function findRelay(
   deps: ServiceWorkerDeps,
   port: number,
-  wanted: { relayId: string | undefined; href: string },
-): Promise<Relay | undefined> {
+  { clientId, relayId, href }: Wanted,
+): Promise<PreviewClient | undefined> {
   const windows = await deps.listWindows();
   const candidates = windows.filter((client) => relayPort(new URL(client.url).pathname) === port);
+  if (clientId !== undefined) return candidates.find((client) => client.id === clientId);
   // constraint: 中継のページは同じ origin の内側の iframe と主スレッドを共有し、重い処理の間は答えない(出典: https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
   if (candidates.length <= 1) return candidates[0];
+  if (relayId !== undefined) return findById(deps, candidates, relayId);
   const answers = await Promise.all(
-    candidates.map(async (client): Promise<Relay | undefined> => {
-      const identity = await ask(client, { type: WHO_MESSAGE }, [], deps.identifyTimeoutMs);
-      if (!isIdentity(identity)) return undefined;
-      return {
-        url: client.url,
-        postMessage: (message, transfer) => client.postMessage(message, transfer),
-        relayId: identity.relayId,
-        href: identity.href,
-      };
-    }),
+    candidates.map(async (client) => ({
+      client,
+      identity: await identify(client, deps.identifyTimeoutMs),
+    })),
   );
-  const relays = answers.filter((relay) => relay !== undefined);
-  return (
-    relays.find((relay) => relay.relayId === wanted.relayId) ??
-    relays.toReversed().find((relay) => relay.href === wanted.href) ??
-    relays.at(-1)
-  );
+  const relays = answers.filter(({ identity }) => identity !== undefined);
+  const matched = relays
+    .toReversed()
+    .find(
+      ({ identity }) => identity !== undefined && withoutHash(identity.href) === withoutHash(href),
+    );
+  return (matched ?? relays.at(-1))?.client;
+}
+
+/** 識別子が一致する中継のページ。忙しいページの返事は、要求の応答と同じ時間まで待つ。 */
+async function findById(
+  deps: ServiceWorkerDeps,
+  candidates: readonly PreviewClient[],
+  relayId: string,
+): Promise<PreviewClient | undefined> {
+  const matches = candidates.map(async (client) => {
+    const identity = await identify(client, deps.responseTimeoutMs);
+    if (identity?.relayId !== relayId) throw new Error("識別子が違う");
+    return client;
+  });
+  return Promise.any(matches).catch(() => undefined);
+}
+
+/** Referer はハッシュを持たないので、内側の iframe の URL もハッシュを除いて比べる。 */
+function withoutHash(url: string): string {
+  return url.split("#", 1).join("");
+}
+
+async function identify(
+  client: PreviewClient,
+  timeoutMs: number,
+): Promise<RelayIdentity | undefined> {
+  const identity = await ask(client, { type: WHO_MESSAGE }, [], timeoutMs);
+  return isIdentity(identity) ? identity : undefined;
 }
 
 /** MessagePort を添えて送り、最初の返事を待つ。時間内に返事が無いときは undefined にする。 */
@@ -234,11 +291,13 @@ function errorResponse(status: number): Response {
   return new Response(null, { status, headers: isolate(new Headers()) });
 }
 
-function toResponse({ status, statusText, headers, body }: PreviewResponse): Response {
+function toResponse(
+  { status, statusText, headers, body }: PreviewResponse,
+  isDocument: boolean,
+): Response {
   const merged = isolate(new Headers(headers));
-  const isHtml = merged.get("Content-Type")?.toLowerCase().startsWith("text/html") === true;
   const content = NULL_BODY_STATUSES.has(status) ? null : body;
-  if (content === null || !isHtml) {
+  if (content === null || !isDocument || !isUtf8Html(merged.get("Content-Type"))) {
     return new Response(content, { status, statusText, headers: merged });
   }
   merged.delete("Content-Length");
@@ -251,17 +310,28 @@ function toResponse({ status, statusText, headers, body }: PreviewResponse): Res
   });
 }
 
+/** UTF-8 で読み直しても文字が変わらない HTML か。charset が無いものも含める。 */
+function isUtf8Html(contentType: string | null): boolean {
+  const type = contentType?.toLowerCase() ?? "";
+  const charset = /;\s*charset\s*=\s*"?([^";\s]*)/.exec(type)?.[1];
+  return type.startsWith("text/html") && (charset === undefined || /^utf-?8$/.test(charset));
+}
+
 /**
  * HTML の先頭に、WebSocket を差し替えるスクリプトを足す。ページのどのスクリプトよりも先に実行するためである。
  *
  * @param html 応答の本文
- * @returns `<head>` の直後、無ければ doctype の直後にスクリプトを足した HTML
+ * @returns `<head>` の直後、無ければ doctype の直後、どちらも無ければ先頭にスクリプトを足した HTML。
+ *   コメントの中の `<head>` と doctype は数えない
  * @example
  * injectShim("<head></head>");
  */
 export function injectShim(html: string): string {
   const tag = `<script src="${WS_SHIM_PATH}"></script>`;
-  const head = /<head(\s[^>]*)?>/i.exec(html) ?? /^\s*<!doctype[^>]*>/i.exec(html);
+  const visible = html.replaceAll(/<!--[\s\S]*?(?:-->|$)/g, (comment) =>
+    " ".repeat(comment.length),
+  );
+  const head = /<head(\s[^>]*)?>/i.exec(visible) ?? /^\s*<!doctype[^>]*>/i.exec(visible);
   if (head === null) return `${tag}${html}`;
   const end = head.index + head[0].length;
   return `${html.slice(0, end)}${tag}${html.slice(end)}`;

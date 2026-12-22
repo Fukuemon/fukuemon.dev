@@ -98,7 +98,7 @@ export function startRelay(deps: RelayDeps): void {
       return;
     }
     if (messageType(data) !== "preview:request" || toolOrigin === undefined) return;
-    parent.postMessage(data, toolOrigin, [...ports]);
+    parent.postMessage(data, toolOrigin, [...ports, ...bodyOf(data)]);
   });
   deps.workers.startMessages();
 
@@ -106,6 +106,12 @@ export function startRelay(deps: RelayDeps): void {
     isActive = true;
     navigate();
   });
+}
+
+/** 要求の本文。複製せずに親へ移すために、Transferable の一覧に入れる。 */
+function bodyOf(data: unknown): ArrayBuffer[] {
+  if (typeof data !== "object" || data === null || !("body" in data)) return [];
+  return data.body instanceof ArrayBuffer ? [data.body] : [];
 }
 
 /** 内側の iframe の今の URL。別の origin のページに遷移したときは読めないので、空の文字にする。 */

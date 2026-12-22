@@ -1,12 +1,16 @@
 import { createPreviewFetch } from "./sw";
 
-declare const self: ServiceWorkerGlobalScope;
+declare const self: ServiceWorkerGlobalScope & {
+  /** Worker がこのスクリプトの先頭で設定する、`frame-ancestors` の値。 */
+  PREVIEW_FRAME_ANCESTORS?: string;
+};
 
 const IDENTIFY_TIMEOUT_MS = 1000;
 const RESPONSE_TIMEOUT_MS = 30_000;
 
 const handle = createPreviewFetch({
   origin: self.location.origin,
+  frameAncestors: self.PREVIEW_FRAME_ANCESTORS ?? "'self'",
   listWindows: () => self.clients.matchAll({ type: "window", includeUncontrolled: true }),
   findClient: (id) => self.clients.get(id),
   identifyTimeoutMs: IDENTIFY_TIMEOUT_MS,

@@ -13,6 +13,7 @@ const ok: Reply = () => ({ status: 200, statusText: "OK", headers: [], body: nul
 function relay(port: number, relayId: string, { href = "", reply = ok } = {}) {
   const requests: PreviewRequest[] = [];
   const client: PreviewClient = {
+    id: `relay-${relayId}`,
     url: `${ORIGIN}/__relay/${port}?r=${relayId}`,
     postMessage: (message, transfer) => {
       const [replyPort] = transfer;
@@ -35,10 +36,11 @@ const isRequest = (message: unknown): message is PreviewRequest =>
 function setup(windows: PreviewClient[], clients: Record<string, string> = {}) {
   return createPreviewFetch({
     origin: ORIGIN,
+    frameAncestors: "'self' https://play.example.test",
     listWindows: async () => windows,
     findClient: async (id) => {
       const url = clients[id];
-      return url === undefined ? undefined : { url, postMessage: () => undefined };
+      return url === undefined ? undefined : { id, url, postMessage: () => undefined };
     },
     identifyTimeoutMs: 50,
     responseTimeoutMs: 50,
@@ -51,6 +53,7 @@ type InputOptions = {
   referrer?: string;
   method?: string;
   mode?: RequestMode;
+  destination?: RequestDestination;
 };
 
 function input(
@@ -64,6 +67,7 @@ function input(
       url: url.startsWith("/") ? `${ORIGIN}${url}` : url,
       method: request.method ?? "GET",
       mode: request.mode ?? "no-cors",
+      destination: request.destination ?? (request.mode === "navigate" ? "iframe" : ""),
       referrer,
       headers: new Headers({ accept: "*/*" }),
       arrayBuffer: async () => new TextEncoder().encode("body").buffer,
@@ -137,6 +141,7 @@ describe("中継する要求", () => {
     const target = relay(5173, "a");
     const asked: unknown[] = [];
     const client: PreviewClient = {
+      id: target.client.id,
       url: target.client.url,
       postMessage: (message, transfer) => {
         asked.push(message);
@@ -146,6 +151,89 @@ describe("中継する要求", () => {
     await send(setup([client]), input("/__uk/5173/"));
     expect(asked).toHaveLength(1);
     expect(target.requests).toHaveLength(1);
+  });
+
+  const navigation = (resultingClientId: string, referrer: string) =>
+    input("/__uk/5173/", { mode: "navigate", resultingClientId, referrer });
+
+  it("1 つのときに開いたページの資源は、同じ URL の中継のページが増えても最初のページに渡す", async () => {
+    const page = `${ORIGIN}/__uk/5173/`;
+    const first = relay(5173, "a", { href: page });
+    const second = relay(5173, "b", { href: page });
+    const windows = [first.client];
+    const handle = setup(windows, { doc: page });
+    await send(handle, navigation("doc", `${ORIGIN}/__relay/5173?r=a`));
+    windows.push(second.client);
+    await send(handle, input("/api", { clientId: "doc", referrer: page }));
+    expect([first.requests.length, second.requests.length]).toStrictEqual([2, 0]);
+  });
+
+  it("ページの中の遷移は、遷移元のクライアントの中継のページを引き継ぐ", async () => {
+    const first = relay(5173, "a");
+    const second = relay(5173, "b");
+    const windows = [first.client];
+    const handle = setup(windows);
+    await send(handle, navigation("one", ""));
+    windows.push(second.client);
+    await send(
+      handle,
+      input("/__uk/5173/next", { mode: "navigate", clientId: "one", resultingClientId: "two" }),
+    );
+    await send(handle, input("/api", { clientId: "two" }));
+    expect([first.requests.length, second.requests.length]).toStrictEqual([3, 0]);
+  });
+
+  it("覚えた中継のページが無くなったら、別のページに渡さず 504 にする", async () => {
+    const first = relay(5173, "a");
+    const second = relay(5173, "b");
+    const windows = [first.client];
+    const handle = setup(windows);
+    await send(handle, navigation("doc", ""));
+    windows.splice(0, 1, second.client);
+    expect((await send(handle, input("/api", { clientId: "doc" }))).status).toBe(504);
+    expect(second.requests).toHaveLength(0);
+  });
+
+  it("?r= の中継のページの返事が遅いときは、待ってからそのページに渡す", async () => {
+    const slow = relay(5173, "a");
+    const other = relay(5173, "b");
+    const late: PreviewClient = {
+      ...slow.client,
+      postMessage: (message, transfer) => {
+        setTimeout(() => slow.client.postMessage(message, transfer), 30);
+      },
+    };
+    const handle = createPreviewFetch({
+      origin: ORIGIN,
+      frameAncestors: "'self'",
+      listWindows: async () => [late, other.client],
+      findClient: async () => undefined,
+      identifyTimeoutMs: 1,
+      responseTimeoutMs: 200,
+    });
+    await send(handle, navigation("doc", `${ORIGIN}/__relay/5173?r=a`));
+    expect([slow.requests.length, other.requests.length]).toStrictEqual([1, 0]);
+  });
+
+  it("?r= の中継のページが答えないときは、別のページに渡さず 504 にする", async () => {
+    const other = relay(5173, "b");
+    const silent: PreviewClient = {
+      id: "silent",
+      url: `${ORIGIN}/__relay/5173?r=a`,
+      postMessage: () => undefined,
+    };
+    const handle = setup([silent, other.client]);
+    const response = await send(handle, navigation("doc", `${ORIGIN}/__relay/5173?r=a`));
+    expect(response.status).toBe(504);
+    expect(other.requests).toHaveLength(0);
+  });
+
+  it("内側の iframe の URL は、ハッシュを除いて Referer と比べる", async () => {
+    const first = relay(5173, "a", { href: `${ORIGIN}/pushed?q=1#h` });
+    const second = relay(5173, "b", { href: `${ORIGIN}/__uk/5173/` });
+    const handle = setup([first.client, second.client]);
+    await send(handle, navigation("doc", `${ORIGIN}/pushed?q=1`));
+    expect([first.requests.length, second.requests.length]).toStrictEqual([1, 0]);
   });
 
   it("別のポートの資源を読んでも、ページのポートを変えない", async () => {
@@ -181,7 +269,11 @@ describe("中継できないとき", () => {
   });
 
   it("中継のページが無いか識別子を答えないときは 504 にする", async () => {
-    const silent: PreviewClient = { url: `${ORIGIN}/__relay/5173`, postMessage: () => undefined };
+    const silent: PreviewClient = {
+      id: "silent",
+      url: `${ORIGIN}/__relay/5173`,
+      postMessage: () => undefined,
+    };
     expect((await send(setup([]), input("/__uk/5173/"))).status).toBe(504);
     expect((await send(setup([silent]), input("/__uk/5173/"))).status).toBe(504);
   });
@@ -207,6 +299,41 @@ describe("中継できないとき", () => {
   });
 });
 
+describe("埋め込みと直接の表示", () => {
+  it.each(["document", "frame", "object"] as const)(
+    "destination が %s の遷移は、中継せず 403 にする",
+    async (destination) => {
+      const target = relay(5173, "a");
+      const response = await send(
+        setup([target.client]),
+        input("/__uk/5173/", { mode: "navigate", destination, method: "POST" }),
+      );
+      expect(response.status).toBe(403);
+      expect(target.requests).toHaveLength(0);
+      expect(response.headers.get("Content-Security-Policy")).toContain("frame-ancestors");
+    },
+  );
+
+  it("frame-ancestors は、ゲストの CSP を残して足し、エラーの応答にも付ける", async () => {
+    const target = relay(5173, "a", {
+      reply: () => ({
+        status: 200,
+        statusText: "",
+        headers: [["Content-Security-Policy", "default-src 'self'"]],
+        body: null,
+      }),
+    });
+    const response = await send(setup([target.client]), input("/__uk/5173/"));
+    expect(response.headers.get("Content-Security-Policy")).toBe(
+      "default-src 'self', frame-ancestors 'self' https://play.example.test",
+    );
+    const missing = await send(setup([]), input("/__uk/5173/"));
+    expect(missing.headers.get("Content-Security-Policy")).toBe(
+      "frame-ancestors 'self' https://play.example.test",
+    );
+  });
+});
+
 describe("応答の本文", () => {
   const html = (status: number, type: string) =>
     relay(5173, "a", {
@@ -224,15 +351,31 @@ describe("応答の本文", () => {
 
   it("HTML には WebSocket のスクリプトを足し、長さと ETag を外す", async () => {
     const handle = setup([html(200, "text/html; charset=utf-8").client]);
-    const response = await send(handle, input("/__uk/5173/"));
+    const response = await send(handle, input("/__uk/5173/", { mode: "navigate" }));
     expect(await response.text()).toBe('<head><script src="/__uk/ws-shim.js"></script></head>');
     expect(response.headers.has("Content-Length")).toBe(false);
     expect(response.headers.has("ETag")).toBe(false);
   });
 
-  it("HTML でない本文は変えない", async () => {
-    const handle = setup([html(200, "text/plain").client]);
-    expect(await (await send(handle, input("/__uk/5173/"))).text()).toBe("<head></head>");
+  it.each(["text/plain", "text/html; charset=Shift_JIS"])("%s の本文は変えない", async (type) => {
+    const handle = setup([html(200, type).client]);
+    const response = await send(handle, input("/__uk/5173/", { mode: "navigate" }));
+    expect(await response.text()).toBe("<head></head>");
+  });
+
+  it.each(["text/html", 'Text/HTML; Charset="UTF-8"', "text/html;charset=utf8"])(
+    "%s の遷移には足す",
+    async (type) => {
+      const handle = setup([html(200, type).client]);
+      const response = await send(handle, input("/__uk/5173/", { mode: "navigate" }));
+      expect(await response.text()).toContain("ws-shim.js");
+    },
+  );
+
+  it("fetch で読む HTML は変えない", async () => {
+    const handle = setup([html(200, "text/html").client]);
+    const response = await send(handle, input("/__uk/5173/frag", { mode: "cors" }));
+    expect(await response.text()).toBe("<head></head>");
   });
 
   it("本文を持てない状態では本文を捨てる", async () => {
@@ -245,6 +388,9 @@ describe("応答の本文", () => {
     ['<!doctype html><html><head lang="a"><x>', '<!doctype html><html><head lang="a">|<x>'],
     ["<!DOCTYPE html><p>", "<!DOCTYPE html>|<p>"],
     ["<header></header>", "|<header></header>"],
+    ["<!-- <head> --><head><x>", "<!-- <head> --><head>|<x>"],
+    ["<!-- <head> --><!doctype html><p>", "<!-- <head> --><!doctype html>|<p>"],
+    ["<p><!-- <head>", "|<p><!-- <head>"],
   ])("%s のスクリプトの位置", (source, expected) => {
     expect(injectShim(source)).toBe(
       expected.replace("|", '<script src="/__uk/ws-shim.js"></script>'),
