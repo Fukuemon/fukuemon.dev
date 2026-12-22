@@ -117,6 +117,17 @@ async function bridgeSocket(vm: Vm, frame: Frame, data: object, channel: Message
   channel.start();
 }
 
+/** 窓を登録し、接続を閉じて登録を解除する関数を返す。 */
+function register(frames: Map<Window, Frame>, port: number, contentWindow: Window) {
+  const frame = frames.get(contentWindow) ?? { port, loads: 0, connections: new Set() };
+  frame.port = port;
+  frames.set(contentWindow, frame);
+  return () => {
+    closeAll(frame);
+    frames.delete(contentWindow);
+  };
+}
+
 /** 返事の口を持つメッセージのうち、要求と WebSocket に応じる。どちらでもないときは false を返す。 */
 function answer(
   vm: Vm,
@@ -139,9 +150,30 @@ function answer(
   return true;
 }
 
+/** 中継のページの message を受ける関数を作る。窓と origin の両方が一致するメッセージだけを扱う。 */
+function createReceiver(options: {
+  vm: Vm;
+  previewOrigin: string;
+  consoleScript: string;
+  frames: ReadonlyMap<unknown, Frame>;
+  listeners: ReadonlySet<(message: unknown, port: number) => void>;
+}) {
+  const { vm, previewOrigin, consoleScript, frames, listeners } = options;
+  const deliver = (frame: Frame, data: unknown, channel: MessagePort | undefined) => {
+    if (typeof data !== "object" || data === null || !("type" in data)) return;
+    if (data.type === "preview:loaded") closePreviousPage(frame);
+    if (channel && answer(vm, frame, data, consoleScript, channel)) return;
+    for (const listener of listeners) listener(data, frame.port);
+  };
+  return (event: Event) => {
+    if (!(event instanceof MessageEvent) || event.origin !== previewOrigin) return;
+    const frame = frames.get(event.source);
+    if (frame) deliver(frame, event.data, event.ports[0]);
+  };
+}
+
 /**
  * attachPreview で登録した中継のページの窓ごとに、要求、WebSocket、コンソールの記録を受ける。
- * 窓と origin の両方が一致するメッセージだけを扱う。
  */
 export function createPreviewRelay(options: {
   vm: Vm;
@@ -152,31 +184,10 @@ export function createPreviewRelay(options: {
   const { vm, previewOrigin, consoleScript, target = globalThis } = options;
   const frames = new Map<Window, Frame>();
   const listeners = new Set<(message: unknown, port: number) => void>();
-  const receive = (event: Event) => {
-    if (!(event instanceof MessageEvent) || event.origin !== previewOrigin) return;
-    const source: unknown = event.source;
-    const frame = [...frames].find(([window]) => window === source)?.[1];
-    const data: unknown = event.data;
-    if (frame === undefined || typeof data !== "object" || data === null || !("type" in data)) {
-      return;
-    }
-    if (data.type === "preview:loaded") closePreviousPage(frame);
-    const channel = event.ports[0];
-    if (!channel || !answer(vm, frame, data, consoleScript, channel)) {
-      for (const listener of listeners) listener(data, frame.port);
-    }
-  };
+  const receive = createReceiver({ vm, previewOrigin, consoleScript, frames, listeners });
   target.addEventListener("message", receive);
   return {
-    attachPreview: (port: number, contentWindow: Window) => {
-      const frame = frames.get(contentWindow) ?? { port, loads: 0, connections: new Set() };
-      frame.port = port;
-      frames.set(contentWindow, frame);
-      return () => {
-        closeAll(frame);
-        frames.delete(contentWindow);
-      };
-    },
+    attachPreview: (port: number, contentWindow: Window) => register(frames, port, contentWindow),
     subscribe: (onMessage: (message: unknown, port: number) => void) => {
       listeners.add(onMessage);
       return () => void listeners.delete(onMessage);
