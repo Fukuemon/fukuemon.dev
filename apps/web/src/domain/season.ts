@@ -7,6 +7,16 @@ export type Season = "spring" | "summer" | "autumn" | "winter";
 /** 時間帯。表示の設定の選べる値から `auto` を除いたものと一致させる */
 export type TimeOfDay = "morning" | "day" | "evening" | "night";
 
+/** 値が季節の 1 つかを調べる。`html` の `data-season` のような、外から来る値に使う。 */
+export function isSeason(value: unknown): value is Season {
+  return value === "spring" || value === "summer" || value === "autumn" || value === "winter";
+}
+
+/** 値が時間帯の 1 つかを調べる。`html` の `data-time` のような、外から来る値に使う。 */
+export function isTimeOfDay(value: unknown): value is TimeOfDay {
+  return value === "morning" || value === "day" || value === "evening" || value === "night";
+}
+
 /** 場面の季節と時間帯 */
 export interface SeasonTime {
   readonly season: Season;

@@ -9,10 +9,12 @@ export function catmullRom(a: number, b: number, c: number, d: number, t: number
   );
 }
 
-/** 点の列を Catmull-Rom の曲線でつなぎ、step（px）ほどの間隔で取り直す。 */
+/** 点の列を Catmull-Rom の曲線でつなぎ、step（px）ほどの間隔で取り直す。点の列が空のときは、空の配列を返す。 */
 export function sample(pts: readonly Vec2[], step: number): Vec2[] {
+  const first = pts[0];
+  if (first === undefined) return [];
   const out: Vec2[] = [];
-  const at = (i: number) => pts[Math.min(pts.length - 1, Math.max(0, i))]!;
+  const at = (i: number) => pts[Math.min(pts.length - 1, Math.max(0, i))] ?? first;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = at(i - 1),
       b = at(i),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seasonOf, timeOfDayOf } from "./season";
+import { isSeason, isTimeOfDay, seasonOf, timeOfDayOf } from "./season";
 import { rebuild } from "../shared/lib/rebuild.logic";
 
 const dateOn = (m: number, d: number) => new Date(2026, m - 1, d, 12);
@@ -35,6 +35,16 @@ describe("timeOfDayOf", () => {
     [23, 59, "night"],
   ] as const)("%i 時 %i 分は %s", (h, min, time) => {
     expect(timeOfDayOf(dateAt(h, min))).toBe(time);
+  });
+});
+
+describe("isSeason と isTimeOfDay", () => {
+  it.each(["auto", "", undefined])("%s は、季節でも時間帯でもない", (value) => {
+    expect([isSeason(value), isTimeOfDay(value)]).toStrictEqual([false, false]);
+  });
+
+  it("季節と時間帯の値を、それぞれ見分ける", () => {
+    expect([isSeason("winter"), isTimeOfDay("evening")]).toStrictEqual([true, true]);
   });
 });
 
