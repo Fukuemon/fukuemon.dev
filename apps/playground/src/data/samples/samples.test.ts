@@ -18,7 +18,23 @@ import {
   storageScopeOf,
 } from "./samples";
 
+const ROOT_KEYS = ["name", "dependencies", "devDependencies"];
+
+const property = (value: unknown, key: string): unknown => Reflect.get(Object(value), key);
+
 describe("サンプル", () => {
+  it.each([nodeHttpSample, reactViteSample, reactHonoSample, honoSample])(
+    "$name の package-lock.json は、package.json と同じ名前と依存を持つ",
+    ({ project }) => {
+      const manifest: unknown = JSON.parse(project.files["package.json"] ?? "");
+      const lock: unknown = JSON.parse(project.files["package-lock.json"] ?? "");
+      const root = property(property(lock, "packages"), "");
+      expect(ROOT_KEYS.map((key) => property(root, key))).toStrictEqual(
+        ROOT_KEYS.map((key) => property(manifest, key)),
+      );
+    },
+  );
+
   it.each([
     ["React（Vite）", reactViteProject],
     ["React と Hono", reactHonoProject],

@@ -1,5 +1,7 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 
+import packageLock from "../locks/hono/package-lock.json?raw";
+
 const HONO_PACKAGE = {
   name: "playground-hono",
   private: true,
@@ -101,6 +103,7 @@ export const honoProject = {
   version: "sample-1",
   files: {
     "package.json": JSON.stringify(HONO_PACKAGE, null, JSON_INDENT) + "\n",
+    "package-lock.json": packageLock,
     "src/index.js": HONO_INDEX,
     "src/routes/books.js": HONO_BOOKS,
     "src/data.js": HONO_DATA,

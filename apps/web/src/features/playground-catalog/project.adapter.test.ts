@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 import { describe, expect, it } from "vitest";
 import { embedUrl, projectDir, readProject } from "./project.adapter";
@@ -18,6 +19,22 @@ const START = [{ command: "node", args: ["index.js"], name: "サーバー" }];
 const NODE_CONFIG = JSON.stringify({ tool: "node", open: "index.js", start: START });
 const HASH: unknown = expect.stringMatching(/^[0-9a-f]{64}$/);
 const config = (value: object) => JSON.stringify(value);
+
+describe("記事のプロジェクトの lock", () => {
+  const playground = fileURLToPath(
+    new URL("../../content/articles/article-elements/playground", import.meta.url),
+  );
+
+  it.each(["node-pg", "node-server", "oauth-code-flow"])(
+    "%s の files は、package.json と同じ名前の package-lock.json を持つ",
+    (name) => {
+      const { files } = readProject(join(playground, name));
+      const manifest: unknown = JSON.parse(files["package.json"] ?? "");
+      const lock: unknown = JSON.parse(files["package-lock.json"] ?? "");
+      expect(lock).toHaveProperty("name", Reflect.get(Object(manifest), "name"));
+    },
+  );
+});
 
 describe("プロジェクトのディレクトリを読む", () => {
   it("設定のファイルを除いたファイルを files にし、設定の値と version を持つ", () => {
