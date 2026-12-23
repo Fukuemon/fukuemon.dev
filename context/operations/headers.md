@@ -19,8 +19,9 @@ governs:
   - apps/playground/deploy-origins.ts
   - apps/playground/src/shared/lib/origin.ts
   - apps/playground/src/shared/lib/site-origin.ts
+  - apps/playground/src/shared/lib/runtime-origins.ts
   - zensical.toml
-verified_commit: c95c7136
+verified_commit: 2e832180
 ---
 
 # レスポンスヘッダ
