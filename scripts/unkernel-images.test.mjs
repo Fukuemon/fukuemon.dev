@@ -511,7 +511,7 @@ void describe("著作権表示とライセンス全文", () => {
       "Copyright (c) their respective copyright owners",
       "copyright notice and this permission notice",
       "copyright license to reproduce, prepare Derivative Works of,",
-      "(c) You must retain, in the Source form",
+      "(c) You may retain, in the Source form",
       "COPYRIGHT HOLDERS BE LIABLE",
       "Copyright Holder may include your modifications",
     ].join("\n");
