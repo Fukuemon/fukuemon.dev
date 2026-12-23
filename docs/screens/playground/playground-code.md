@@ -227,7 +227,8 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
   - `project` があるときは記事のプロジェクト JSON を読み込み、無いときは `sample`（未指定なら `node` または `go` を選ぶとき `node-http`、それ以外は `postgresql`）を開く。
   - `runtimes` は `node`、`go`、`sql`、`shell` のカンマ区切りを受け付け、未指定または有効値が 0 件のときは 4 つ全てを選んだことにする。
   - `project` が見つからない、形式が誤っている、未知の `sample`、または `runtimes` とプロジェクトの対応実行環境の重なりが空のときは状態 `project-not-found` を表示する。
-- `node` または `go` を選んだときは Node の実行環境を起動し、状態 `booting` を表示して自動で npm install を実行する。
+- `node` または `go` を選んだときは Node の実行環境を起動し、状態 `booting` を表示して自動で npm install を実行する。\
+  入っている依存がロックファイルと一致するときは、npm install を省き、成功したときと同じに進む。
   - 保存したファイルが無い初回の訪問では npm install の後に起動コマンドを自動実行し、最初のプレビューが出たら状態 `ready` を表示する。
   - 保存したファイルがある再訪では npm install の完了後に状態 `waiting-run` を表示する。
   - npm install が失敗したときは状態 `install-failed` を表示する。

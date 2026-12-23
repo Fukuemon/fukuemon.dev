@@ -200,11 +200,14 @@ function setup(
     database = false,
     reloaded = false,
     installWarning,
+    workdir = () => ({}),
   }: {
     installExit?: InstallExit;
     database?: boolean;
     reloaded?: boolean;
     installWarning?: InstallWarning;
+    /** 起動のたびに、作業ディレクトリに足すファイル。 */
+    workdir?: () => Readonly<Record<string, string>>;
   } = {},
 ) {
   const runtimes: Fake[] = [];
@@ -212,7 +215,7 @@ function setup(
   const boot = vi.fn(async ({ files }: BootOptions) => {
     booted.push(files);
     const fake = fakeRuntime(
-      files,
+      { ...files, ...workdir() },
       typeof installExit === "function" ? installExit() : installExit,
     );
     runtimes.push(fake);
@@ -319,7 +322,7 @@ describe("起動", () => {
       booted: [project.files],
       calls: [
         "shell",
-        "npm install (npm install)",
+        "npm install --ignore-scripts (npm install)",
         "node auth.js (認可サーバー)",
         "node client.js (クライアント)",
       ],
@@ -329,7 +332,7 @@ describe("起動", () => {
   it("npm install が失敗したときは、起動のコマンドを実行しない", async () => {
     const { session, latest } = setup({ kind: "empty" }, { installExit: 1 });
     await settle(session);
-    expect(latest().calls).toStrictEqual(["shell", "npm install (npm install)"]);
+    expect(latest().calls).toStrictEqual(["shell", "npm install --ignore-scripts (npm install)"]);
   });
 
   it("保存したファイルがあるときは、保存したファイルで起動し、起動のコマンドを実行しない", async () => {
@@ -337,7 +340,7 @@ describe("起動", () => {
     await settle(session);
     expect({ booted, calls: latest().calls }).toStrictEqual({
       booted: [savedRecord.files],
-      calls: ["shell", "npm install (npm install)"],
+      calls: ["shell", "npm install --ignore-scripts (npm install)"],
     });
   });
 
@@ -424,10 +427,10 @@ describe("起動", () => {
     release();
     await vi.advanceTimersByTimeAsync(0);
     expect({ before, after: runtimes[0]?.calls }).toStrictEqual({
-      before: ["shell", "npm install (npm install)"],
+      before: ["shell", "npm install --ignore-scripts (npm install)"],
       after: [
         "shell",
-        "npm install (npm install)",
+        "npm install --ignore-scripts (npm install)",
         "node auth.js (認可サーバー)",
         "node client.js (クライアント)",
       ],
@@ -527,7 +530,11 @@ describe("起動", () => {
       booted,
       saved: saves.map((saved) => saved.files),
       calls: latest().calls,
-    }).toStrictEqual({ booted: [{}], saved: [{}], calls: ["shell", "npm install (npm install)"] });
+    }).toStrictEqual({
+      booted: [{}],
+      saved: [{}],
+      calls: ["shell", "npm install --ignore-scripts (npm install)"],
+    });
   });
 
   it("保存したレコードに保存しないパスが無いときは、起動のときに書き直さない", async () => {
@@ -1398,7 +1405,7 @@ describe("restart", () => {
     }).toStrictEqual({
       booted: { "index.js": "a", "package.json": "{}", "new.js": "n" },
       disposed: "dispose",
-      calls: ["shell", "npm install (npm install)"],
+      calls: ["shell", "npm install --ignore-scripts (npm install)"],
     });
   });
 
@@ -1573,7 +1580,7 @@ describe("reset", () => {
       booted: project.files,
       calls: [
         "shell",
-        "npm install (npm install)",
+        "npm install --ignore-scripts (npm install)",
         "node auth.js (認可サーバー)",
         "node client.js (クライアント)",
       ],
@@ -1792,7 +1799,7 @@ describe("run", () => {
     const { session, latest } = setup({ kind: "saved", record: savedRecord }, { installExit: 1 });
     await settle(session);
     await session.run();
-    expect(latest().calls).toStrictEqual(["shell", "npm install (npm install)"]);
+    expect(latest().calls).toStrictEqual(["shell", "npm install --ignore-scripts (npm install)"]);
   });
 
   it("保存したファイルがあるときも、押すと起動のコマンドを実行する", async () => {
@@ -1847,6 +1854,71 @@ describe("startup", () => {
       failed: { kind: "install-failed" },
       restarted: { kind: "installing", autoStart: false },
     });
+  });
+});
+
+/** package.json が {} の作業ディレクトリと、そのとおりに入った依存。 */
+const INSTALLED = {
+  "package-lock.json": JSON.stringify({ packages: { "": {} } }),
+  "node_modules/.package-lock.json": JSON.stringify({ packages: {} }),
+};
+
+const COMMANDS = ["node auth.js (認可サーバー)", "node client.js (クライアント)"];
+const INSTALL = "npm install --ignore-scripts (npm install)";
+
+describe("自動の npm install の省略", () => {
+  it("入っている依存が lock のとおりのときは、npm install を起動せずに起動のコマンドを実行する", async () => {
+    const { session, latest } = setup({ kind: "empty" }, { workdir: () => INSTALLED });
+    await settle(session);
+    expect(latest().calls).toStrictEqual(["shell", ...COMMANDS]);
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "started" });
+  });
+
+  it("省いた後も、実行のボタンで起動のコマンドを実行できる", async () => {
+    const { session, latest } = setup(
+      { kind: "saved", record: savedRecord },
+      { workdir: () => ({ ...INSTALLED, "package.json": "{}" }) },
+    );
+    await settle(session);
+    await session.run();
+    expect(latest().calls).toStrictEqual(["shell", ...COMMANDS]);
+  });
+
+  it.each([
+    [
+      "lock が入っている依存と違う",
+      {
+        ...INSTALLED,
+        "package-lock.json": JSON.stringify({ packages: { "": {}, "node_modules/a": {} } }),
+      },
+    ],
+    ["lock が無い", { "node_modules/.package-lock.json": JSON.stringify({ packages: {} }) }],
+  ])("%s ときは、npm install を実行する", async (_, files) => {
+    const { session, latest } = setup({ kind: "empty" }, { workdir: () => files });
+    await settle(session);
+    expect(latest().calls).toStrictEqual(["shell", INSTALL, ...COMMANDS]);
+  });
+
+  it("版が変わった後の起動し直しでは、入っている依存を読み直して npm install を実行する", async () => {
+    let boots = 0;
+    const { session, runtimes } = setup(
+      { kind: "empty" },
+      {
+        workdir: () => {
+          boots += 1;
+          if (boots === 1) return INSTALLED;
+          const packages = { "node_modules/a": { version: "2.0.0" } };
+          return { ...INSTALLED, "node_modules/.package-lock.json": JSON.stringify({ packages }) };
+        },
+      },
+    );
+    await settle(session);
+    await session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(runtimes.map(({ calls }) => calls)).toStrictEqual([
+      ["shell", ...COMMANDS, "dispose"],
+      ["shell", INSTALL],
+    ]);
   });
 });
 

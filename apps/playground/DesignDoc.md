@@ -256,7 +256,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 
 ### 起動から実行まで
 
-ADR: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
+ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと違うときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
 
 ```mermaid
 sequenceDiagram
@@ -279,7 +279,9 @@ sequenceDiagram
     alt 起動が失敗する
       P-->>V: 初期ファイルを読み取り専用で出し、理由を表示する
     else 起動する
-      P->>R: npm install を実行する
+      opt 入っている依存がロックファイルと違う
+        P->>R: npm install --ignore-scripts を実行する
+      end
       alt 保存したファイルが無い
         P->>R: 起動のコマンドを実行する
       else 保存したファイルがある
@@ -295,6 +297,9 @@ sequenceDiagram
 - シェル、`npm install`、起動のコマンドは別々のプロセスで起動し、出力を出た順に 1 つのログの端末に並べる。ログの端末の入力は、シェルに送る。
   - 1 つの端末に出すので、画面を消す出力（`vite` や `tsc --watch` の画面の消去）は、ほかのプロセスの出力も消す。デフォルトのプロジェクトと記事のプロジェクトの起動のコマンドは、画面を消さない。
   - 訪問者がシェルを終了したときは、同じ実行環境でシェルを起動し直し、最後の行で入力を続けられるようにする。
+- `src/features/node-workspace/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。\
+  `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。\
+  省いたときは、成功したときと同じに扱う。
 - `npm install` が 0 でない終了コードで終わったときは、起動のコマンドを実行しない。起動のコマンドは `start` の順に起動し、前のコマンドの終了を待たない。
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
 - 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。自動の実行とボタンの実行は 1 つのキューに並べる。

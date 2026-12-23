@@ -123,7 +123,7 @@ packages/node-runtime/src/
 unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮想マシンの操作を型 `Vm`（`vm.ts`）で受ける。  
 教材の ID、イメージの URL、プレビューの origin は、`createUnkernelBackend` の引数で受ける。
 
-`npm install` の `--ignore-scripts` と、registry の応答の Edge のキャッシュは未実装である。
+registry の応答の Edge のキャッシュは未実装である。
 
 - 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、`cacheTurns: true` にする。
 - ディスクは、読み取り専用の OS `pruned.erofs` と、教材ごとの読み取り専用の `nm-pb.erofs`、書き込みを受ける OPFS の永続ディスクの 3 つにする。
@@ -133,9 +133,10 @@ unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮�
 - 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で流す。マウントだけを `root` で実行し、最後に `/work` と `/work/node_modules` の持ち主を標準の `user`（uid 1000）にする。
 - `nm-pb.erofs` は、中のファイルの持ち主を uid 1000 にして作る。overlay の下の層のディレクトリとファイルは、この持ち主のまま見えるので、root の持ち物にすると `npm install` が書き換えられない。
 - 訪問者のプロセス、ファイルの操作、実行環境が足すファイルの書き込みは、`user` を指定せず、標準の `user` で実行する。
-- `npm install` は `--ignore-scripts` を付けて流し、registry の応答は Edge でキャッシュする。
-- イメージに含めた `package-lock.json` と作業ディレクトリのものが同じときは、自動の `npm install` を省ける。省く条件は `apps/playground` が決める。
-  - ADR: [Node の実行環境をページを開いたときに起動し、npm install はいつも、起動のコマンドは保存したファイルが無いときだけ自動で実行する](../../apps/playground/adr/node-runtime-boot.md)
+- 自動の `npm install` は `--ignore-scripts` を付けて流し、registry の応答は Edge でキャッシュする。\
+  `--ignore-scripts` は `apps/playground` が付ける。
+- 入っている依存（`node_modules/.package-lock.json`）が作業ディレクトリのロックファイルと一致するときは、自動の `npm install` を省く。省く条件は `apps/playground` が決める。
+  - ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと違うときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](../../apps/playground/adr/node-runtime-boot.md)
 - ブラウザの対応は `checkSupport()` で確認し、JSPI が無いときは起動せずに案内を出す。
 
 #### イメージの配信
@@ -426,7 +427,6 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - `/work` を tmpfs にして `node_modules` の overlay を載せる構成で、Vite の事前バンドルが再利用され、HMR が動くかは未確認。[unkernel の実装](#unkernel-の実装)
 - `vite build` の可否と、Vite の応答までの約 7.4 秒の内訳は未確認。[Vite の起動と `vite build`](#vite-の起動と-vite-build)
 - headless でない Chrome、Safari、Firefox と、ワーカー内の JSPI が無い環境での挙動は未確認。
-- 自動の `npm install` を省く条件と、[node-runtime-boot](../../apps/playground/adr/node-runtime-boot.md) の改訂。
 - 20 Mbps で Vite の応答が 11〜12 秒に延びる理由は未確認。
 - 30 秒の起動の上限（`BootError` の `timeout`）に、ディスクの取得を含めるかは未決定。
 - Service Worker が作る応答の `Set-Cookie` は、Fetch の仕様で禁止されたレスポンスヘッダなので、ブラウザに適用されず、`document.cookie` だけが使える。
