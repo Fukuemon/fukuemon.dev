@@ -8,9 +8,15 @@ describe("materialIdOf", () => {
     ["react-vite", "react-vite"],
     ["react-hono", "react-hono"],
     ["hono", "hono"],
-    ["article-elements/node-pg", "article-elements.node-pg"],
-    ["article-elements/node-server", "article-elements.node-server"],
-    ["article-elements/oauth-code-flow", "article-elements.oauth-code-flow"],
+    ["article-elements-playground-node-db/node-pg", "article-elements-playground-node-db.node-pg"],
+    [
+      "article-elements-playground-node/node-server",
+      "article-elements-playground-node.node-server",
+    ],
+    [
+      "article-elements-playground-node/oauth-code-flow",
+      "article-elements-playground-node.oauth-code-flow",
+    ],
   ])("%s の教材の ID は %s である", (id, materialId) => {
     expect(materialIdOf(id)).toBe(materialId);
   });
