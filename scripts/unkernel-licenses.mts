@@ -19,6 +19,8 @@ export type LicenseFile = Readonly<{
 export type ComponentEvidence = Readonly<{
   copyrights: readonly string[];
   files: readonly LicenseFile[];
+  /** 部品に同梱された第三者の表示の文書。部品自身の著作権表示とライセンス全文には数えない。 */
+  thirdParty?: readonly LicenseFile[];
 }>;
 
 /** 共通の全文のうち、別の識別子の本文を使うもの。 */
@@ -135,7 +137,11 @@ export function renderLicenseSections(
   const referenced = new Set<string>();
   const problems: string[] = [];
   for (const c of sortComponents(components)) {
-    const { copyrights, files } = evidence.get(c.purl) ?? { copyrights: [], files: [] };
+    const {
+      copyrights,
+      files,
+      thirdParty = [],
+    } = evidence.get(c.purl) ?? { copyrights: [], files: [] };
     lines.push(`### ${c.name} ${c.version}`, "", `- ライセンス: ${c.license}`);
     if (copyrights.length > 0)
       lines.push("- 著作権表示:", ...copyrights.map((line) => `  - ${line}`));
@@ -145,6 +151,10 @@ export function renderLicenseSections(
     }
     if (files.length > 0)
       lines.push(`- 同梱のファイル: ${files.map((file) => `\`${file.name}\``).join("、")}`);
+    if (thirdParty.length > 0) {
+      const names = thirdParty.map((file) => `\`${file.name}\``).join("、");
+      lines.push(`- 同梱の第三者ライセンス文書: ${names}`);
+    }
     if (!files.some((file) => file.complete)) {
       const ids = licenseIdentifiers(c.license);
       for (const id of ids) {
@@ -159,7 +169,8 @@ export function renderLicenseSections(
       lines.push(`- ライセンス全文: 「共通ライセンス全文」の ${labels.join("、")}`);
     } else lines.push("- ライセンス全文: 次の同梱のファイル");
     lines.push("");
-    for (const file of files) lines.push(`#### ${file.name}`, "", ...fenced(file.text), "");
+    for (const file of [...files, ...thirdParty])
+      lines.push(`#### ${file.name}`, "", ...fenced(file.text), "");
   }
   if (problems.length > 0) return { ok: false, error: problems.join("\n") };
   if (referenced.size > 0) {

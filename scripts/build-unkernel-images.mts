@@ -8,9 +8,10 @@
  * 使い方: node scripts/build-unkernel-images.mts --out <出力先> --material-id <教材の ID> --unkernel-version <版> \
  *   --pruned <pruned.erofs> --nm-pb <nm-pb.erofs> --kernel-wasm <unkernel-smp.wasm> --package-lock <package-lock.json> \
  *   --apk-installed <apk の installed> --third-party <THIRD-PARTY.md> --alpine-release <3.24> --node-modules <dir> [--require-nm <名前,名前>] [--allow-no-dependencies] \
- *   [--os-licenses-dir <dir>] [--kernel-licenses-dir <dir>]
+ *   [--os-licenses-dir <dir>] [--require-os-licenses <名前,名前>] [--kernel-licenses-dir <dir>]
  *
- * --os-licenses-dir は、`<dir>/<パッケージ名>/` に Alpine の `-doc` のライセンスの文書を置いたディレクトリである。
+ * --os-licenses-dir は、`<dir>/<パッケージ名>/` に Alpine のパッケージから取ったライセンスの文書を置いたディレクトリである。
+ * --require-os-licenses に渡した OS の部品は、--os-licenses-dir に文書が 1 件もないと失敗にする。
  * --kernel-licenses-dir は、unkernel の LICENSE、LICENSE-MIT があるディレクトリで、既定は --third-party と同じ場所である。
  *
  * --allow-no-dependencies は、依存が 0 件の教材の package-lock.json を受ける。付けないと、0 件は失敗にする。
@@ -73,6 +74,8 @@ const OS_REQUIRED = ["busybox", "nodejs", "npm"];
 const KERNEL_REQUIRED = ["Linux", "BusyBox"];
 const SPDX_DIR = fileURLToPath(new URL("./spdx-licenses/", import.meta.url));
 const NPM_LICENSE_NAME = /^(?:licen[cs]e|copying)/i;
+/** 部品に同梱された、第三者の表示の文書。 */
+const NPM_THIRD_PARTY_NAME = /^(?:third-?party|notice)/i;
 const NPM_README_NAME = /^readme/i;
 /** `license.js` のような、文書でないファイル。 */
 const SOURCE_NAME = /\.(?:[cm]?[jt]s|json)$/i;
@@ -103,9 +106,14 @@ function readStandardTexts(): ReadonlyMap<string, string> {
 /** node_modules のパッケージのディレクトリから、ライセンスの文書と著作権の表示を取る。 */
 function npmEvidence(dir: string): ComponentEvidence {
   const names = fileNames(dir).filter((name) => !SOURCE_NAME.test(name));
-  const files = names
-    .filter((name) => NPM_LICENSE_NAME.test(name))
-    .map((name) => ({ name, text: readText(join(dir, name)), complete: true }));
+  const read = (name: string): LicenseFile => ({
+    name,
+    text: readText(join(dir, name)),
+    complete: true,
+  });
+  const files = names.filter((name) => NPM_LICENSE_NAME.test(name)).map(read);
+  // constraint: 第三者の著作権表示を部品自身の表示にしないため、extractCopyrights に渡さない
+  const thirdParty = names.filter((name) => NPM_THIRD_PARTY_NAME.test(name)).map(read);
   const fromLicense = extractCopyrights(files.map((file) => file.text));
   const copyrights =
     fromLicense.length > 0
@@ -115,7 +123,7 @@ function npmEvidence(dir: string): ComponentEvidence {
             .filter((name) => NPM_README_NAME.test(name))
             .map((name) => readText(join(dir, name))),
         );
-  return { copyrights, files };
+  return { copyrights, files, thirdParty };
 }
 
 /** OS のパッケージごとのディレクトリから、ライセンスの文書と著作権の表示を取る。HTML は文章にする。 */
@@ -139,6 +147,11 @@ function unkernelEvidence(dir: string, thirdParty: string): ComponentEvidence {
       ? [{ name: "LICENSE", text: readText(license), complete: true }]
       : [],
   };
+}
+
+/** カンマ区切りの引数を、名前の一覧にする。 */
+function nameList(value: string | undefined): string[] {
+  return (value ?? "").split(",").filter((name) => name !== "");
 }
 
 /** 出力先へ、親のディレクトリごと書く。 */
@@ -200,6 +213,7 @@ function run(argv: readonly string[]): void {
       "require-nm": { type: "string" },
       "allow-no-dependencies": { type: "boolean" },
       "os-licenses-dir": { type: "string" },
+      "require-os-licenses": { type: "string" },
       "kernel-licenses-dir": { type: "string" },
     },
   });
@@ -254,7 +268,7 @@ function run(argv: readonly string[]): void {
     "THIRD-PARTY.md",
   );
 
-  const requireNm = (values["require-nm"] ?? "").split(",").filter((name) => name !== "");
+  const requireNm = nameList(values["require-nm"]);
   unwrap(validateComponents(osComponents, OS_REQUIRED), "OS のライセンス情報の欠落");
   unwrap(validateComponents(npmComponents, requireNm), "node_modules のライセンス情報の欠落");
   unwrap(validateComponents(kernelComponents, KERNEL_REQUIRED), "カーネルのライセンス情報の欠落");
@@ -271,6 +285,11 @@ function run(argv: readonly string[]): void {
       ? []
       : osComponents.map((c) => [c.purl, osEvidence(join(osDir, c.name))] as const),
   );
+  const unlicensed = nameList(values["require-os-licenses"]).filter(
+    (name) => !osComponents.some((c) => c.name === name && osEvidences.get(c.purl)?.files.length),
+  );
+  if (unlicensed.length > 0)
+    throw new Error(`OS の部品のライセンスの文書がない: ${unlicensed.join("、")}`);
   const kernelDir = values["kernel-licenses-dir"] ?? dirname(opt("third-party"));
   const kernelEvidences = new Map(
     kernelComponents

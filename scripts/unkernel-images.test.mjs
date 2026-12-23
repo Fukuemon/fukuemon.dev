@@ -713,6 +713,57 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
     assert.throws(() => run(["--require-nm", "react"]), /必須の部品がない: react/);
   });
 
+  void test("THIRD-PARTY* と NOTICE* は第三者ライセンス文書として載せ、部品の著作権表示に混ぜない", () => {
+    const files = {
+      "THIRD-PARTY-LICENSE": "Copyright (c) 2001 Bundled\n",
+      ThirdPartyNotices: "Copyright (c) 2002 Other\n",
+      Notice: "Copyright (c) 2003 Notice\n",
+      "notice.js": "Copyright (c) 2004 Code\n",
+    };
+    for (const [name, text] of Object.entries(files))
+      writeFileSync(join(dir, "node_modules/vite", name), text);
+    try {
+      const manifest = JSON.parse(run([], "out-third"));
+      const notice = readFileSync(join(dir, "out-third/images", manifest.notice.nm)).toString();
+      const section = notice.split("### vite ")[1].split("\n### ")[0];
+      const [summary] = section.split("\n#### ");
+      assert.match(summary, /- 著作権表示: 配布ファイルに著作権の表示なし\n/);
+      assert.match(
+        summary,
+        /- 同梱の第三者ライセンス文書: `Notice`、`THIRD-PARTY-LICENSE`、`ThirdPartyNotices`\n/,
+      );
+      assert.match(summary, /- ライセンス全文: 「共通ライセンス全文」の MIT/);
+      assert.match(
+        section,
+        /#### THIRD-PARTY-LICENSE\n\n```text\nCopyright \(c\) 2001 Bundled\n```/,
+      );
+      assert.match(section, /#### Notice\n\n```text\nCopyright \(c\) 2003 Notice\n```/);
+      assert.doesNotMatch(section, /2004 Code/);
+    } finally {
+      for (const name of Object.keys(files)) rmSync(join(dir, "node_modules/vite", name));
+    }
+  });
+
+  void test("--require-os-licenses は、指定の部品にライセンスの文書がないと終了コード 1 で失敗する", () => {
+    mkdirSync(join(dir, "os-licenses/npm"), { recursive: true });
+    mkdirSync(join(dir, "os-licenses/nodejs"), { recursive: true });
+    writeFileSync(join(dir, "os-licenses/npm/LICENSE"), "text\n");
+    const withDir = (names) => [
+      "--os-licenses-dir",
+      join(dir, "os-licenses"),
+      "--require-os-licenses",
+      names,
+    ];
+    assert.doesNotThrow(() => run(withDir("npm"), "out-require-os"));
+    const error = failure(() => run(withDir("npm,nodejs,ghost"), "out-require-os-missing"));
+    assert.equal(error.status, 1);
+    assert.match(error.stderr, /OS の部品のライセンスの文書がない: nodejs、ghost/);
+    assert.throws(
+      () => run(["--require-os-licenses", "npm"], "out-require-os-nodir"),
+      /OS の部品のライセンスの文書がない: npm/,
+    );
+  });
+
   void test("ライセンスが欠けた lock では失敗する", () => {
     const broken = JSON.parse(LOCK);
     delete broken.packages["node_modules/vite"].license;
