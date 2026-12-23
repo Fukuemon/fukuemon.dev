@@ -2,6 +2,10 @@
 import type { Vm } from "./vm";
 import { openWebSocket } from "./websocket";
 
+// constraint: WebSocket の終了コードである(出典: https://www.rfc-editor.org/rfc/rfc6455#section-7.4.1)
+const NORMAL_CLOSURE = 1000;
+const GOING_AWAY = 1001;
+
 type Headers = [string, string][];
 
 const isHeaders = (value: unknown): value is Headers =>
@@ -124,7 +128,7 @@ async function openConnection(
       },
     },
   );
-  connection.close = () => socket.close(1001, "");
+  connection.close = () => socket.close(GOING_AWAY, "");
   channel.addEventListener("message", ({ data: command }: MessageEvent<unknown>) => {
     if (typeof command !== "object" || command === null || !("type" in command)) return;
     if (command.type === "send" && "data" in command) {
@@ -132,7 +136,8 @@ async function openConnection(
       if (typeof payload === "string" || payload instanceof ArrayBuffer) socket.send(payload);
     }
     if (command.type === "close") {
-      const code = "code" in command && typeof command.code === "number" ? command.code : 1000;
+      const code =
+        "code" in command && typeof command.code === "number" ? command.code : NORMAL_CLOSURE;
       const reason =
         "reason" in command && typeof command.reason === "string" ? command.reason : "";
       socket.close(code, reason);

@@ -1,3 +1,5 @@
+const MAX_SERIES_PATH_SEGMENTS = 2;
+
 export class NestedSeriesError extends Error {
   readonly path: string;
 
@@ -78,7 +80,7 @@ export function planSeries(
 
   for (const entry of entries) {
     const segments = entry.path.split("/");
-    if (segments.length > 2) throw new NestedSeriesError(entry.path);
+    if (segments.length > MAX_SERIES_PATH_SEGMENTS) throw new NestedSeriesError(entry.path);
     const [first = ""] = segments;
     if (segments.length === 1) {
       if (entry.order !== undefined) throw new StandaloneOrderError(entry.path);

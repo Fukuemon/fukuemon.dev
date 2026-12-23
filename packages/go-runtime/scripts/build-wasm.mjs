@@ -5,6 +5,10 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const BYTES_PER_KIB = 1024;
+const LIMIT_MIB = 25;
+const PART_COUNT = 2;
+
 const root = join(import.meta.dirname, "..");
 const goroot = execFileSync("go", ["env", "GOROOT"], { encoding: "utf8" }).trim();
 const vendored = join(root, "src/worker/vendor/wasm_exec.js");
@@ -26,9 +30,9 @@ execFileSync("go", ["build", "-trimpath", "-ldflags=-s -w", "-o", whole, "."], {
   stdio: "inherit",
 });
 
-const LIMIT = 25 * 1024 * 1024;
+const LIMIT = LIMIT_MIB * BYTES_PER_KIB * BYTES_PER_KIB;
 const bytes = readFileSync(whole);
-const half = Math.ceil(bytes.length / 2);
+const half = Math.ceil(bytes.length / PART_COUNT);
 if (half >= LIMIT) {
   console.error(`WASM が ${bytes.length} バイトあり、2 つに分けても 25 MiB を超える`);
   process.exit(1);

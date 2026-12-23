@@ -7,6 +7,9 @@ import { type ConsoleValue } from "./ConsoleValue";
 import styles from "./ConsoleEntryList.module.css";
 import { EntryRow } from "./EntryRow";
 
+/** 末尾までの残りがこれより小さければ、末尾を見ているとみなす。拡大表示の端数を吸収する */
+const BOTTOM_TOLERANCE_PX = 2;
+
 export type ConsoleLevel = "debug" | "log" | "info" | "warn" | "error";
 
 /** コンソールの 1 行。`console.*` の 1 回の呼び出しに当たる。 */
@@ -67,7 +70,8 @@ export function ConsoleEntryList({
   const handleScroll = () => {
     const rows = rowsRef.current;
     if (!rows) return;
-    isAtBottom.current = rows.scrollHeight - rows.scrollTop - rows.clientHeight < 2;
+    isAtBottom.current =
+      rows.scrollHeight - rows.scrollTop - rows.clientHeight < BOTTOM_TOLERANCE_PX;
   };
   // 読み込み中、エラー、空の間は行の領域が消え、行の表示に戻ると先頭から描かれる。消えている間に一番下を見ている扱いに戻し、行の表示に戻ったときに一番下へ送る
   useEffect(() => {

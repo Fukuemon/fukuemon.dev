@@ -1,4 +1,8 @@
 /** 解決した Range の結果。`ignore` は Range を無視して全体を返し、`unsatisfiable` は 416 にする。 */
+
+const WEAK_ETAG_PREFIX = "W/";
+const MS_PER_SECOND = 1000;
+
 export type RangeResult =
   | { readonly kind: "ignore" }
   | { readonly kind: "unsatisfiable" }
@@ -72,9 +76,9 @@ export function toStrongEtag(httpEtag: string): string {
 }
 
 function stripWeak(etag: string): string {
-  return etag.startsWith("W/") ? etag.slice(2) : etag;
+  return etag.startsWith(WEAK_ETAG_PREFIX) ? etag.slice(WEAK_ETAG_PREFIX.length) : etag;
 }
 
 function lastModifiedTime(uploaded: Date): number {
-  return Math.floor(uploaded.getTime() / 1000) * 1000;
+  return Math.floor(uploaded.getTime() / MS_PER_SECOND) * MS_PER_SECOND;
 }

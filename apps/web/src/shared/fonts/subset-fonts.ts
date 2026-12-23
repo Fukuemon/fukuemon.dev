@@ -17,6 +17,9 @@ import {
 import { styleTexts, usedChars } from "./used-chars";
 import { present } from "../lib/present.logic";
 
+const URL_HASH_LENGTH = 8;
+const BYTES_PER_KIB = 1024;
+
 /**
  * 和文の書体の分割を、その書体を当てる要素の字だけに作り直し、使う字の無い分割の @font-face を CSS から削除する。
  * 書体を当てる要素は、ビルドした CSS で、その書体を font-family に持つクラスのセレクタから決める。
@@ -180,7 +183,7 @@ const urlOf = (url: string): RegExp => new RegExp(`([("'])${escapeRegExp(url)}([
 
 /** Vite の付けた hash を、作り直した中身の hash に差し替える */
 export function hashedUrl(url: string, body: Uint8Array): string {
-  const hash = createHash("sha256").update(body).digest("base64url").slice(0, 8);
+  const hash = createHash("sha256").update(body).digest("base64url").slice(0, URL_HASH_LENGTH);
   return url.replace(HASHED, `.${hash}.woff2`);
 }
 
@@ -189,4 +192,4 @@ async function list(dir: string): Promise<string[]> {
   return entries.filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 }
 
-const kib = (n: number): string => (n / 1024).toFixed(0);
+const kib = (n: number): string => (n / BYTES_PER_KIB).toFixed(0);

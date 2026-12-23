@@ -4,6 +4,11 @@ import { StatusBadge, type StatusBadgeProps } from "../../base/StatusBadge/Statu
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import styles from "./HttpExchangeList.module.css";
 
+const HTTP_SUCCESS_MIN = 200;
+const HTTP_REDIRECT_MIN = 300;
+const HTTP_CLIENT_ERROR_MIN = 400;
+const HTTP_SERVER_ERROR_MIN = 500;
+
 /** 通信する者。1 つの流れの中で、並べた順に区別の色を 1 つずつ当てる。 */
 export type HttpActor = { id: string; name: string };
 
@@ -62,10 +67,10 @@ const statusOf = (
 ): Required<Pick<StatusBadgeProps, "tone" | "label">> => {
   if (status === undefined) return { tone: "danger", label: "届かなかった" };
   const label = String(status);
-  if (status >= 500) return { tone: "danger", label };
-  if (status >= 400) return { tone: "warning", label };
-  if (status >= 300) return { tone: "info", label };
-  if (status >= 200) return { tone: "success", label };
+  if (status >= HTTP_SERVER_ERROR_MIN) return { tone: "danger", label };
+  if (status >= HTTP_CLIENT_ERROR_MIN) return { tone: "warning", label };
+  if (status >= HTTP_REDIRECT_MIN) return { tone: "info", label };
+  if (status >= HTTP_SUCCESS_MIN) return { tone: "success", label };
   return { tone: "neutral", label };
 };
 

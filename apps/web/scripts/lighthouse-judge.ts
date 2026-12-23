@@ -1,4 +1,7 @@
 /** Lighthouse の計測（scripts/measure-top-lighthouse.mjs。既定はトップで、--path でほかのページ）の 1 回の値のうち、集計に使うもの */
+
+const HALF_DIVISOR = 2;
+
 export type Row = {
   score: number;
   fcp: number;
@@ -43,9 +46,9 @@ export function medians(rows: readonly Row[]): Medians | null {
   if (rows.length === 0) return null;
   const median = (k: (typeof KEYS)[number]): number => {
     const v = rows.map((r) => r[k]).sort((x, y) => x - y);
-    const low = v[Math.floor((v.length - 1) / 2)] ?? Number.NaN;
-    const high = v[Math.floor(v.length / 2)] ?? Number.NaN;
-    return (low + high) / 2;
+    const low = v[Math.floor((v.length - 1) / HALF_DIVISOR)] ?? Number.NaN;
+    const high = v[Math.floor(v.length / HALF_DIVISOR)] ?? Number.NaN;
+    return (low + high) / HALF_DIVISOR;
   };
   return {
     score: median("score"),

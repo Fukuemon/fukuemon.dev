@@ -18,7 +18,9 @@ const MAX_RECORDS = 1000;
  * 1 件の重さは、値の木が持つ文字数に、値と Error のスタックの行の数に VALUE_WEIGHT を掛けた数を足したものである。
  * 真偽値、null、配列、オブジェクトのように文字を持たない値も、メモリを使うので数える。
  */
-const MAX_TOTAL_WEIGHT = 4 * 1024 * 1024;
+const BYTES_PER_KIB = 1024;
+const MAX_TOTAL_WEIGHT_MIB = 4;
+const MAX_TOTAL_WEIGHT = MAX_TOTAL_WEIGHT_MIB * BYTES_PER_KIB * BYTES_PER_KIB;
 /** 値の 1 個を、文字の何字分と数えるか。小さい JavaScript のオブジェクトの大きさ（16 バイト前後）を、UTF-16 の 1 字の 2 バイトで割った値である。 */
 const VALUE_WEIGHT = 8;
 
@@ -32,10 +34,19 @@ const VALUE_WEIGHT = 8;
 const MAX_DEPTH = 6;
 const MAX_NODES = 2100;
 const MAX_ITEMS = 101;
-const MAX_CHARS = 512 * 1024;
+const MAX_CHARS_KIB = 512;
+const MAX_CHARS = MAX_CHARS_KIB * BYTES_PER_KIB;
 /** 時刻は、HTTP の記録と同じく、0 以上の安全な整数で、今より 1 日を超えて先でないものだけを受ける。 */
-const MAX_FUTURE_MS = 24 * 60 * 60 * 1000;
+const HOURS_PER_DAY = 24;
+const MINUTES_PER_HOUR = 60;
+const SECONDS_PER_MINUTE = 60;
+const MS_PER_SECOND = 1000;
+const MAX_FUTURE_MS = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 const MAX_TEXT = 10_001;
+/** JavaScript の配列の長さの上限 */
+const MAX_ARRAY_LENGTH = 0xffff_ffff;
+/** `requestAnimationFrame` が無いときの、1 フレームの間隔 */
+const FRAME_INTERVAL_MS = 16;
 const MAX_STACK = 30;
 
 const LEVELS: ReadonlySet<string> = new Set(["debug", "log", "info", "warn", "error"]);
@@ -57,7 +68,7 @@ const isArrayLength = (value: unknown, itemCount: number): value is number =>
   typeof value === "number" &&
   Number.isSafeInteger(value) &&
   value >= itemCount &&
-  value <= 2 ** 32 - 1;
+  value <= MAX_ARRAY_LENGTH;
 
 const isText = (value: unknown): value is string =>
   typeof value === "string" && value.length <= MAX_TEXT;
@@ -213,7 +224,7 @@ const nextFrame: Schedule = (run) => {
     const id = requestAnimationFrame(run);
     return () => cancelAnimationFrame(id);
   }
-  const id = setTimeout(run, 16);
+  const id = setTimeout(run, FRAME_INTERVAL_MS);
   return () => clearTimeout(id);
 };
 

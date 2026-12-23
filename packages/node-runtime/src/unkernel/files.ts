@@ -1,6 +1,9 @@
 import { type BackendFiles, type DirectoryItem, PathNotFoundError } from "../backend";
 import { execChecked, type Vm } from "./vm";
 
+/** `find` の出力で、名前の前に置く種別の 1 文字と区切りの長さ */
+const KIND_FIELD_LENGTH = 2;
+
 export const WORK_DIRECTORY = "/work";
 
 const absolute = (path: string) => (path === "" ? WORK_DIRECTORY : `${WORK_DIRECTORY}/${path}`);
@@ -15,7 +18,9 @@ const KINDS: Partial<Record<string, DirectoryItem["kind"]>> = {
 export function parseFind(output: string, directory: string): DirectoryItem[] {
   return output.split("\n").flatMap((line) => {
     const kind = KINDS[line.slice(0, 1)];
-    return kind === undefined ? [] : [{ name: line.slice(2 + directory.length + 1), kind }];
+    return kind === undefined
+      ? []
+      : [{ name: line.slice(KIND_FIELD_LENGTH + directory.length + 1), kind }];
   });
 }
 

@@ -14,6 +14,15 @@ import {
 import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const TAB_WIDTH = 4;
+const SPACE_CODE = 32;
+const QUOTE_MARKER_CODE = 62;
+// constraint: 引用と一覧の字下げの幅は Markdown の仕様が決めている(出典: https://spec.commonmark.org/0.31.2/#block-quotes)
+const MAX_QUOTE_INDENT = 3;
+const TAB_BODY_INDENT = 4;
+const LIST_BODY_INDENT = 2;
+const REBUILD_DEBOUNCE_MS = 100;
+
 export const SOURCE_DIR = "docs";
 export const OUT_DIR = ".docs-source";
 export const GITHUB_REPO = "https://github.com/Fukuemon/fukuemon.dev";
@@ -143,7 +152,7 @@ function expandTabs4(line) {
   let col = 0;
   for (const ch of line) {
     if (ch === "\t") {
-      const spaces = 4 - (col % 4);
+      const spaces = TAB_WIDTH - (col % TAB_WIDTH);
       out += " ".repeat(spaces);
       col += spaces;
     } else {
@@ -156,7 +165,7 @@ function expandTabs4(line) {
 
 const countLeadingSpaces = (line) => {
   let i = 0;
-  while (i < line.length && line.charCodeAt(i) === 32) i += 1;
+  while (i < line.length && line.charCodeAt(i) === SPACE_CODE) i += 1;
   return i;
 };
 
@@ -177,7 +186,7 @@ function findFenceClose(lines, start, fenceToken, failedFences) {
 
 function isQuoteLine(line) {
   const indent = countLeadingSpaces(line);
-  return indent <= 3 && line.charCodeAt(indent) === 62;
+  return indent <= MAX_QUOTE_INDENT && line.charCodeAt(indent) === QUOTE_MARKER_CODE;
 }
 
 function countQuoteDepth(line) {
@@ -185,12 +194,16 @@ function countQuoteDepth(line) {
   let pos = 0;
   while (pos < line.length) {
     let spaces = 0;
-    while (spaces < 3 && pos + spaces < line.length && line.charCodeAt(pos + spaces) === 32) {
+    while (
+      spaces < MAX_QUOTE_INDENT &&
+      pos + spaces < line.length &&
+      line.charCodeAt(pos + spaces) === SPACE_CODE
+    ) {
       spaces += 1;
     }
-    if (pos + spaces >= line.length || line.charCodeAt(pos + spaces) !== 62) break;
+    if (pos + spaces >= line.length || line.charCodeAt(pos + spaces) !== QUOTE_MARKER_CODE) break;
     pos += spaces + 1;
-    if (pos < line.length && line.charCodeAt(pos) === 32) pos += 1;
+    if (pos < line.length && line.charCodeAt(pos) === SPACE_CODE) pos += 1;
     depth += 1;
   }
   return depth;
@@ -200,11 +213,15 @@ function stripQuoteLevels(line, levels) {
   let pos = 0;
   for (let d = 0; d < levels; d += 1) {
     let spaces = 0;
-    while (spaces < 3 && pos + spaces < line.length && line.charCodeAt(pos + spaces) === 32) {
+    while (
+      spaces < MAX_QUOTE_INDENT &&
+      pos + spaces < line.length &&
+      line.charCodeAt(pos + spaces) === SPACE_CODE
+    ) {
       spaces += 1;
     }
     pos += spaces + 1;
-    if (pos < line.length && line.charCodeAt(pos) === 32) pos += 1;
+    if (pos < line.length && line.charCodeAt(pos) === SPACE_CODE) pos += 1;
   }
   return line.slice(pos);
 }
@@ -261,7 +278,7 @@ function maxTabbedGroupCount(text) {
           }
         }
       }
-      if (indent <= 3 && line.charCodeAt(indent) === 62) {
+      if (indent <= MAX_QUOTE_INDENT && line.charCodeAt(indent) === QUOTE_MARKER_CODE) {
         currentTabs = 0;
         const rawQuoted = [];
         let minDepth = Infinity;
@@ -299,7 +316,7 @@ function maxTabbedGroupCount(text) {
         if (tab) {
           currentTabs = tab[1]?.includes("!") ? 1 : currentTabs + 1;
           if (currentTabs > max) max = currentTabs;
-          const { body, end } = collectIndentedBlock(lines, i + 1, 4, () => false);
+          const { body, end } = collectIndentedBlock(lines, i + 1, TAB_BODY_INDENT, () => false);
           if (body.length > 0) worklist.push(body);
           i = end;
           continue;
@@ -311,7 +328,7 @@ function maxTabbedGroupCount(text) {
         const { body, end } = collectIndentedBlock(
           lines,
           i + 1,
-          2,
+          LIST_BODY_INDENT,
           (candidate) => countLeadingSpaces(candidate) <= indent && LIST_MARKER.test(candidate),
         );
         worklist.push([listMatch[1], ...body]);
@@ -449,7 +466,7 @@ function serve(root) {
       } catch (e) {
         console.error(e.message);
       }
-    }, 100);
+    }, REBUILD_DEBOUNCE_MS);
   };
   follow(buildSource(root).realDirs);
   const child = spawn("uv", ["run", "--frozen", "zensical", "serve", "-f", "zensical.toml"], {

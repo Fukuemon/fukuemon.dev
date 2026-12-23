@@ -10,6 +10,9 @@ import {
 import type { Env, R2ObjectMeta } from "./r2";
 import { resolveRoute, type Route } from "./route";
 
+const HTTP_OK = 200;
+const HTTP_PARTIAL_CONTENT = 206;
+
 const ALLOW = "GET, HEAD, OPTIONS";
 
 /**
@@ -79,7 +82,7 @@ async function respondFrom(
   const length = partial ? range.end - range.start + 1 : head.size;
   headers.set("Content-Length", String(length));
   if (partial) headers.set("Content-Range", `bytes ${range.start}-${range.end}/${head.size}`);
-  const status = partial ? 206 : 200;
+  const status = partial ? HTTP_PARTIAL_CONTENT : HTTP_OK;
 
   if (request.method === "HEAD") return new Response(null, init(status, headers));
 

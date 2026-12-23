@@ -4,6 +4,9 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import styles from "./FileTree.module.css";
 import { problemOf } from "./file-tree-model";
 
+// constraint: IME の変換中の keydown の keyCode は 229 になる(出典: https://w3c.github.io/uievents/#determine-keydown-keyup-keyCode)
+const IME_PROCESSING_KEY_CODE = 229;
+
 /** 呼ぶ側の Promise が失敗したときに、欄の下に出す理由。 */
 const REJECTED_MESSAGE = "名前を確認できませんでした。もう一度試してください。";
 
@@ -87,7 +90,7 @@ export function NameField({
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // constraint: IME の変換を確定する Enter では、名前を確定しない。Safari は変換を確定する Enter を、isComposing を外し keyCode を 229 にして送る
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.nativeEvent.isComposing || event.keyCode === IME_PROCESSING_KEY_CODE) return;
     if (event.key === "Enter") {
       event.preventDefault();
       submit(false);

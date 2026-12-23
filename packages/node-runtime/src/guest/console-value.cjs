@@ -12,7 +12,11 @@ const MAX_ITEMS = 100;
 const MAX_STRING = 10000;
 /** 1 回の呼び出しで写す値の数と文字数。1 行の記録が、記録の行を抜き出す処理の上限を超えないようにする。 */
 const MAX_NODES = 2000;
-const MAX_CHARS = 256 * 1024;
+const CHARS_PER_KIB = 1024;
+const MAX_CHARS_KIB = 256;
+const MAX_CHARS = MAX_CHARS_KIB * CHARS_PER_KIB;
+/** JavaScript の配列の長さの上限 */
+const MAX_ARRAY_LENGTH = 0xffff_ffff;
 /** Error の stack から写す、呼び出し元のフレームの行の数。 */
 const MAX_STACK = 30;
 /** stack の文を作るときにエンジンが読むプロパティ。V8 は name と message を、Node は内部のエラーの code も読む。 */
@@ -250,7 +254,7 @@ function toConsoleValues(args, describe, isNativeError) {
         };
         // プレビューでは Proxy の配列の length が get のトラップを通るので、1 回だけ読み、配列の長さに合わない値は 0 にする
         const read = value.length;
-        const length = Number.isInteger(read) && read >= 0 && read <= 2 ** 32 - 1 ? read : 0;
+        const length = Number.isInteger(read) && read >= 0 && read <= MAX_ARRAY_LENGTH ? read : 0;
         return { kind: "array", length, items: take(length, item, rest) };
       }
       if (value instanceof Error) return errorOf(value);

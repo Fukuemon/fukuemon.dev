@@ -10,6 +10,8 @@ import {
 
 import styles from "./SplitPane.module.css";
 
+const PERCENT = 100;
+
 /** horizontal は 2 つの領域を左右に、vertical は上下に並べる。 */
 export type SplitPaneOrientation = "horizontal" | "vertical";
 
@@ -77,7 +79,7 @@ export function SplitPane({
     if (!rect) return;
     const offset = isHorizontal ? event.clientX - rect.left : event.clientY - rect.top;
     const whole = isHorizontal ? rect.width : rect.height;
-    setSize(clamp(Math.round(unit === "px" ? offset : (offset / whole) * 100)));
+    setSize(clamp(Math.round(unit === "px" ? offset : (offset / whole) * PERCENT)));
   };
 
   return (

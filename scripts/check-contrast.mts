@@ -22,6 +22,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, join, resolve } from "node:path";
 
+const CATEGORICAL_COLOR_COUNT = 6;
+
 /** プリミティブトークンの CSS を先に、セマンティックトークンの CSS を後に並べる。同じ名前は後の値が勝つ */
 const SOURCES = ["./packages/ui/src/tokens/app.gen.css"];
 /** セマンティックトークンの接頭辞。組の名前に付けて CSS の変数の名前にする */
@@ -100,7 +102,7 @@ const TEXT_PAIRS: readonly Pair[] = [
         [`code-ansi-bright-${colorName}`, bg],
       ]),
   ),
-  ...[1, 2, 3, 4, 5, 6].flatMap((n): Pair[] =>
+  ...Array.from({ length: CATEGORICAL_COLOR_COUNT }, (_, i) => i + 1).flatMap((n): Pair[] =>
     SURFACES.map((bg): Pair => [`categorical-${n}`, bg]),
   ),
 ];

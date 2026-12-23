@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 
 import styles from "./Notice.module.css";
 
+const COMPACT_ICON_SIZE_PX = 16;
+const ICON_SIZE_PX = 20;
+
 /** 知らせの種類。色と印のほかに、題の文で種類を伝える。 */
 export type NoticeTone = "info" | "success" | "warning" | "danger";
 
@@ -50,9 +53,9 @@ export function Notice({
       <svg
         aria-hidden="true"
         className={styles["icon"]}
-        height={isCompact ? 16 : 20}
+        height={isCompact ? COMPACT_ICON_SIZE_PX : ICON_SIZE_PX}
         viewBox="0 0 20 20"
-        width={isCompact ? 16 : 20}
+        width={isCompact ? COMPACT_ICON_SIZE_PX : ICON_SIZE_PX}
       >
         <circle cx="10" cy="10" fill="none" r="8.5" stroke="currentColor" strokeWidth="1.5" />
         <path d={ICON_PATH[tone]} fill="none" stroke="currentColor" strokeWidth="1.5" />

@@ -5,6 +5,13 @@
 import { statSync } from "node:fs";
 import path from "node:path";
 
+/** 層の下のパスがこの数より深いと、スライスの中に下位のディレクトリがある */
+const SLICE_FILE_PARTS = 2;
+/** 層の下のパスがこの数より深いと、下位のディレクトリの中にさらにディレクトリがある */
+const SUB_FILE_PARTS = 3;
+/** `[` と `]` だけの文字の集合の長さ */
+const EMPTY_CLASS_LENGTH = 2;
+
 const DOCS_URL = "https://github.com/Fukuemon/agent-harness/blob/main/packages/fvsa/DesignDoc.md";
 
 /** 既定の層。上から順に、下の層だけを import できる。機能を並べる組み立ての場所は層に含めず、compositionRoot で渡す */
@@ -69,7 +76,7 @@ export const locate = (relPath, options, isTarget = false) => {
   }
   const rest = inRoot.slice(layer.dir.length + 1).split("/");
   const slice = layer.slices && rest[0] !== "" && (rest.length > 1 || isTarget) ? rest[0] : null;
-  const sub = slice !== null && rest.length > 2 ? rest[1] : null;
+  const sub = slice !== null && rest.length > SLICE_FILE_PARTS ? rest[1] : null;
   return {
     root,
     inRoot,
@@ -77,7 +84,7 @@ export const locate = (relPath, options, isTarget = false) => {
     composition: false,
     slice,
     sub,
-    nested: slice !== null && rest.length > 3,
+    nested: slice !== null && rest.length > SUB_FILE_PARTS,
   };
 };
 
@@ -129,7 +136,7 @@ const isSourceFile = (resolved) =>
 const targetSub = (to, resolved, fromSub, directory) => {
   if (to.sub !== null) return to.sub;
   const rest = to.inRoot.slice(to.layer.dir.length + 1).split("/");
-  if (rest.length !== 2) return null;
+  if (rest.length !== SLICE_FILE_PARTS) return null;
   if (directory) return rest[1];
   const name = stemOf(rest[1]);
   if (name !== rest[1])
@@ -281,7 +288,7 @@ const globToRegExp = (glob) =>
       .map((part) =>
         part === "*"
           ? ".*"
-          : part.startsWith("[") && part.length > 2
+          : part.startsWith("[") && part.length > EMPTY_CLASS_LENGTH
             ? part
             : part.replace(/[.+?^${}()|[\]\\]/gu, "\\$&"),
       )

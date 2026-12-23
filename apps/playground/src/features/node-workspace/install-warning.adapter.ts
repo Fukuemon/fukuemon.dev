@@ -3,6 +3,9 @@ import { type DeviceInfo, isAppleTouchDevice } from "@fukuemon/ui/ios-viewport";
 import { createStore } from "../../shared/store/store";
 import type { Store } from "@fukuemon/node-runtime";
 
+// constraint: CSI と SS3 の列は ESC と 1 文字で始まる(出典: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html)
+const SEQUENCE_PREFIX_LENGTH = 2;
+
 const ESC = "\u001B";
 
 const NPM_INSTALL_COMMANDS = new Set(["i", "install", "ci", "add", "create"]);
@@ -64,14 +67,15 @@ export function createLineReader(): LineReader {
         if (char === ESC) {
           const next = input[index + 1];
           if (next === "[") {
-            let end = index + 2;
+            let end = index + SEQUENCE_PREFIX_LENGTH;
             while (end < input.length && !/[@-~]/u.test(input[end] ?? "")) end++;
-            if (end < input.length) move(input.slice(index + 2, end).join(""), input[end] ?? "");
+            if (end < input.length)
+              move(input.slice(index + SEQUENCE_PREFIX_LENGTH, end).join(""), input[end] ?? "");
             index = end;
           } else if (next === "O") {
-            const final = input[index + 2];
+            const final = input[index + SEQUENCE_PREFIX_LENGTH];
             if (final !== undefined) move("", final);
-            index += 2;
+            index += SEQUENCE_PREFIX_LENGTH;
           } else if (next !== undefined) {
             unreadable = true;
             index++;

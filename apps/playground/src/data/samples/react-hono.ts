@@ -15,6 +15,8 @@ const REACT_HONO_PACKAGE = {
   },
 };
 
+const JSON_INDENT = 2;
+
 const REACT_HONO_VITE_CONFIG = `import devServer from "@hono/vite-dev-server";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -200,7 +202,7 @@ export const reactHonoProject = {
   tool: "node",
   version: "sample-1",
   files: {
-    "package.json": JSON.stringify(REACT_HONO_PACKAGE, null, 2) + "\n",
+    "package.json": JSON.stringify(REACT_HONO_PACKAGE, null, JSON_INDENT) + "\n",
     "vite.config.js": REACT_HONO_VITE_CONFIG,
     "index.html": INDEX_HTML.replace(
       "<title>React（Vite）</title>",

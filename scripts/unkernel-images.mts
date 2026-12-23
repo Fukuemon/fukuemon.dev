@@ -7,6 +7,11 @@
 
 import { createHash } from "node:crypto";
 
+const JSON_INDENT = 2;
+/** `WITH` と例外の識別子の 2 語 */
+const WITH_CLAUSE_TOKENS = 2;
+const UUID_HEX_LENGTH = 32;
+
 /** 成功の値か、失敗の理由のどちらかを持つ戻り値。 */
 export type Result<T> = Readonly<{ ok: true; value: T }> | Readonly<{ ok: false; error: string }>;
 
@@ -193,7 +198,7 @@ export function buildManifest(
 
 /** JSON を、キーの順を保ち末尾に改行を付けて文字列にする。 */
 export function stringifyJson(value: unknown): string {
-  return `${JSON.stringify(value, null, 2)}\n`;
+  return `${JSON.stringify(value, null, JSON_INDENT)}\n`;
 }
 
 /** 文字列をコードポイントの順で比べる。ロケールに依存しない。 */
@@ -420,7 +425,7 @@ export function isSpdxExpression(license: string): boolean {
     if (tokens[at] === "WITH") {
       const exception = tokens[at + 1];
       if (exception === undefined || !SPDX_EXCEPTIONS.has(exception)) return false;
-      at += 2;
+      at += WITH_CLAUSE_TOKENS;
     }
     return true;
   };
@@ -468,8 +473,8 @@ export function buildSbom(
     externalReferences: c.sources.map((url) => ({ type: sourceReferenceType(url), url })),
   }));
   const digest = sha256Hex(new TextEncoder().encode(JSON.stringify([subject, body])));
-  const hex = digest.slice(0, 32);
-  const serial = `urn:uuid:${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+  const hex = digest.slice(0, UUID_HEX_LENGTH);
+  const serial = `urn:uuid:${hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5")}`;
   return {
     bomFormat: "CycloneDX",
     specVersion: "1.5",

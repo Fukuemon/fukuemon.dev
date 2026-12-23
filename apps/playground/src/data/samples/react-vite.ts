@@ -11,6 +11,8 @@ const REACT_PACKAGE = {
   devDependencies: { vite: "8.4.1", "@vitejs/plugin-react": "6.3.1" },
 };
 
+const JSON_INDENT = 2;
+
 const VITE_CONFIG = `import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -114,7 +116,7 @@ export const reactViteProject = {
   tool: "node",
   version: "sample-1",
   files: {
-    "package.json": JSON.stringify(REACT_PACKAGE, null, 2) + "\n",
+    "package.json": JSON.stringify(REACT_PACKAGE, null, JSON_INDENT) + "\n",
     "vite.config.js": VITE_CONFIG,
     "index.html": INDEX_HTML,
     "src/main.jsx": MAIN,

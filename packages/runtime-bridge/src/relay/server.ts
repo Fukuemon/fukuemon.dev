@@ -13,8 +13,11 @@ import {
   toBase64,
 } from "./protocol";
 
+/** SSL と GSSAPI の暗号化を断る応答の `N` */
+const REFUSE_ENCRYPTION = 0x4e;
+
 /** SSLRequest への応答。中継は TLS を使わないので、断る。 */
-const NO_SSL = Uint8Array.of(0x4e);
+const NO_SSL = Uint8Array.of(REFUSE_ENCRYPTION);
 
 /** 1 つの接続のメッセージを組み直し、接続の ID を付けた行で send に渡す。閉じたら close の行を渡す。 */
 function relayConnection(socket: Socket, id: string, send: (line: RelayLine) => void) {

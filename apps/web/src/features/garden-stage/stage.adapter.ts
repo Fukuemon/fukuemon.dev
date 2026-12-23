@@ -52,6 +52,7 @@ type StageFns = {
  * `head` の inline script に文字列にして埋め込むので、この関数の外の名前を参照しない。
  */
 export function applyStage(env: StageEnv, fns: StageFns): void {
+  const sceneTimeoutMs = 6000;
   const root = env.root;
   const pickedSeason = root.dataset["seasonSetting"];
   const pickedTime = root.dataset["timeSetting"];
@@ -81,7 +82,7 @@ export function applyStage(env: StageEnv, fns: StageFns): void {
     // 場面が動き出した後のクリーンアップは場面のバンドルが持つので、墨の絵が届いていないことだけを class で伝える
     else if (ink && root.classList.contains("intro") && !root.classList.contains("ink-ready"))
       root.classList.add("ink-failed");
-  }, 6000);
+  }, sceneTimeoutMs);
 }
 
 /**

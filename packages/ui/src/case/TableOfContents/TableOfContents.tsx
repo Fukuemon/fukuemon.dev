@@ -3,11 +3,15 @@ import { useEffect, useState } from "react";
 
 import styles from "./TableOfContents.module.css";
 
+const SECTION_LEVEL = 2;
+const SUBSECTION_LEVEL = 3;
+const PERCENT = 100;
+
 /** 目次の 1 項目。id はページの見出しの要素の id で、リンクは `#id` を指す。 */
 export type TableOfContentsItem = {
   id: string;
   label: string;
-  level: 2 | 3;
+  level: typeof SECTION_LEVEL | typeof SUBSECTION_LEVEL;
 };
 
 export type TableOfContentsProps = {
@@ -24,7 +28,7 @@ const toSections = (items: readonly TableOfContentsItem[]): Section[] => {
   const sections: Section[] = [];
   for (const item of items) {
     const last = sections.at(-1);
-    if (item.level === 3 && last) last.children.push(item);
+    if (item.level === SUBSECTION_LEVEL && last) last.children.push(item);
     else sections.push({ item, children: [] });
   }
   return sections;
@@ -73,7 +77,7 @@ const useCurrentHeadingId = (ids: readonly string[]) => {
       // root を document にするのは、iframe の中（カタログ）でも iframe の表示の領域で切らずに広げた範囲を使うためである
       {
         root: document,
-        rootMargin: `${OBSERVED_ABOVE_PX}px 0px -${(1 - READING_LINE) * 100}% 0px`,
+        rootMargin: `${OBSERVED_ABOVE_PX}px 0px -${(1 - READING_LINE) * PERCENT}% 0px`,
       },
     );
     for (const heading of headings) observer.observe(heading);
@@ -100,7 +104,7 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
     return (
       <a
         aria-current={isCurrent ? "location" : undefined}
-        className={clsx(styles["link"], item.level === 3 && styles["linkNested"])}
+        className={clsx(styles["link"], item.level === SUBSECTION_LEVEL && styles["linkNested"])}
         data-focus-ring="outer"
         href={`#${item.id}`}
       >
