@@ -83,7 +83,7 @@ describe("isInstallUpToDate", () => {
       "lock に無い __proto__ が入っている依存の記録にある",
       {
         ...inputs(),
-        // オブジェクトのリテラルの __proto__ はキーにならないので、JSON の文字列で書く
+        // constraint: オブジェクトのリテラルの __proto__ はキーにならないので、JSON の文字列で書く
         installedLock:
           '{"packages":{"__proto__":{},"node_modules/a":{"version":"1.0.0","integrity":"sha512-a"}}}',
       },
