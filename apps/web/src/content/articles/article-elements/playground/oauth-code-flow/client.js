@@ -25,10 +25,10 @@ async function handle(request, response) {
 
   if (url.pathname === "/login") {
     const state = random();
-    const authorize = new URL("/authorize", browserUrl(AUTH_PORT));
+    const authorize = new URL("authorize", browserUrl(AUTH_PORT));
     authorize.searchParams.set("response_type", "code");
     authorize.searchParams.set("client_id", "demo-client");
-    authorize.searchParams.set("redirect_uri", new URL("/callback", browserUrl(PORT)).href);
+    authorize.searchParams.set("redirect_uri", new URL("callback", browserUrl(PORT)).href);
     authorize.searchParams.set("state", state);
     response.writeHead(302, {
       Location: authorize.href,
