@@ -256,7 +256,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 
 ### 起動から実行まで
 
-ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと違うときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
+ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと一致すると判定できないときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
 
 ```mermaid
 sequenceDiagram
