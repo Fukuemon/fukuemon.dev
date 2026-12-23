@@ -35,7 +35,9 @@ export const canvasPng = async (
     const part = document.createElement("canvas");
     part.width = width;
     part.height = height;
-    part.getContext("2d")!.drawImage(c, -left, -top);
+    const ctx = part.getContext("2d");
+    if (!ctx) throw new Error("2D の context を作れない");
+    ctx.drawImage(c, -left, -top);
     return part.toDataURL("image/png");
   }, clip);
   return Buffer.from(url.slice(url.indexOf(",") + 1), "base64");

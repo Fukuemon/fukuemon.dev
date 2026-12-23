@@ -10,6 +10,7 @@ import {
   useForcedColors,
 } from "../../test/forced-colors";
 import * as stories from "./Button.stories";
+import { present } from "../../test/present";
 
 const { Primary, PrimaryDisabled, Loading, Small } = composeStories(stories);
 
@@ -36,7 +37,7 @@ describe("Button の forced-colors: active", () => {
 
   it("読み込み中の 3 つの点が、背景と違う色で塗られる", () => {
     render(<Loading />);
-    const dot = screen.getByRole("button").querySelector("[aria-hidden] > span") as Element;
+    const dot = present(screen.getByRole("button").querySelector("[aria-hidden] > span"));
     expect(style(dot).backgroundColor).not.toBe(canvas());
   });
 

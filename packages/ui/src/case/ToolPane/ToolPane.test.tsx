@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { tokenColor } from "../../test/token-color";
 import { ToolPane } from "./ToolPane";
+import { present } from "../../test/present";
 
 describe("ToolPane", () => {
   it("bodyTestId を中身の領域に付け、空の知らせもその中に出す", () => {
@@ -31,7 +32,7 @@ describe("ToolPane", () => {
     const section = screen.getByRole("region", { name: "エディタ" });
     expect(getComputedStyle(section).position).toBe("static");
     expect(
-      getComputedStyle(screen.getByRole("button", { name: "開く" }).parentElement as Element)
+      getComputedStyle(present(screen.getByRole("button", { name: "開く" }).parentElement))
         .minHeight,
     ).toBe("28px");
   });

@@ -60,14 +60,13 @@ export function createLineReader(): LineReader {
       const lines: string[] = [];
       const input = Array.from(data);
       for (let index = 0; index < input.length; index++) {
-        const char = input[index] as string;
+        const char = input[index] ?? "";
         if (char === ESC) {
           const next = input[index + 1];
           if (next === "[") {
             let end = index + 2;
-            while (end < input.length && !/[@-~]/u.test(input[end] as string)) end++;
-            if (end < input.length)
-              move(input.slice(index + 2, end).join(""), input[end] as string);
+            while (end < input.length && !/[@-~]/u.test(input[end] ?? "")) end++;
+            if (end < input.length) move(input.slice(index + 2, end).join(""), input[end] ?? "");
             index = end;
           } else if (next === "O") {
             const final = input[index + 2];

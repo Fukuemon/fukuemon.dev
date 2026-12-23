@@ -197,7 +197,7 @@ describe("ports", () => {
 
   it("attachPreview は窓を実装に登録し、返した関数で解除する", async () => {
     const { runtime, created } = await bootFake();
-    const frameWindow = {} as Window;
+    const frameWindow = new MessageChannel().port1;
     const detach = runtime.ports.attachPreview(3000, frameWindow);
     expect([...created.attached]).toStrictEqual([[frameWindow, 3000]]);
     detach();

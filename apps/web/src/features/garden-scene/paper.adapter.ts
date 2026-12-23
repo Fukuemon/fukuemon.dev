@@ -5,6 +5,7 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
+  type Object3D,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
@@ -55,12 +56,12 @@ export function hangPaper(
   const center = new Vector3(...st.pos);
   const right = new Vector3(Math.cos(st.rot), 0, -Math.sin(st.rot));
   const y = st.pos[1] + ph / 2 + CORD;
-  const ends = [-1, 1].map((k) =>
+  const end = (k: -1 | 1): Vector3 =>
     center
       .clone()
       .addScaledVector(right, k * (pw / 2 + 0.25))
-      .setY(y),
-  ) as [Vector3, Vector3];
+      .setY(y);
+  const ends: [Vector3, Vector3] = [end(-1), end(1)];
   if (boughFrom.distanceTo(ends[0]) > boughFrom.distanceTo(ends[1])) ends.reverse();
   const curve = new CatmullRomCurve3([
     boughFrom,
@@ -78,11 +79,14 @@ export function hangPaper(
   bough.castShadow = true;
   scene.add(bough);
 
+  const isMesh = (object: Object3D): object is Mesh => object instanceof Mesh;
+
   return () => {
     scene.remove(g, bough);
-    for (const m of [...g.children, bough] as Mesh[]) {
+    for (const m of [...g.children, bough]) {
+      if (!isMesh(m)) continue;
       m.geometry.dispose();
-      (m.material as MeshBasicMaterial | MeshLambertMaterial).dispose();
+      for (const material of [m.material].flat()) material.dispose();
     }
   };
 }

@@ -337,6 +337,14 @@ function modeMessage(storyId: string, selecting: boolean, screenKind: ModeMessag
   return { storyId, selecting, screenKind, elements };
 }
 
+const isPanelData = (value: unknown): value is PanelData =>
+  typeof value === "object" &&
+  value !== null &&
+  "screens" in value &&
+  Array.isArray(value.screens) &&
+  "viewportOrder" in value &&
+  Array.isArray(value.viewportOrder);
+
 function usePanelData(dataUrl: string): LoadState {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   useEffect(() => {
@@ -345,7 +353,8 @@ function usePanelData(dataUrl: string): LoadState {
     fetch(url)
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-        const data = (await response.json()) as PanelData;
+        const data: unknown = await response.json();
+        if (!isPanelData(data)) throw new Error("panel.json の形が違う");
         if (!cancelled) setState({ kind: "ready", data, base: url });
       })
       .catch((error: unknown) => {

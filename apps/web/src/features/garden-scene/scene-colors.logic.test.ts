@@ -8,6 +8,7 @@ import {
   scenePalette,
 } from "./scene-colors.logic";
 import type { TimeOfDay } from "../../domain/season";
+import { present } from "../../shared/lib/present.logic";
 
 /** WCAG 2.2 の相対輝度。three の Color は、16 進数を sRGB から線形に直して持つ */
 const luminance = (hex: string) => {
@@ -52,7 +53,7 @@ describe("scenePalette", () => {
   it("夜は、季節の木の葉の色に #10151c を 30% 混ぜる", () => {
     expect(scenePalette("night", "spring").leaf).toStrictEqual({
       shape: "petal",
-      colors: SEASON_LEAVES.spring!.colors.map((c) => mixHex(c, "#10151c", 0.3)),
+      colors: present(SEASON_LEAVES.spring).colors.map((c) => mixHex(c, "#10151c", 0.3)),
     });
   });
 

@@ -12,7 +12,7 @@ function run(md: string): string {
   const tree = unified()
     .use(remarkParse)
     .use(remarkRehype)
-    .runSync(unified().use(remarkParse).parse(md)) as Root;
+    .runSync(unified().use(remarkParse).parse(md));
   rehypeJaLinebreak()(tree);
   return text(tree);
 }

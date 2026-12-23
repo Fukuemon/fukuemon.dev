@@ -2,6 +2,7 @@ import type { Layer, Stroke, Tint } from "./stroke.logic";
 import { rng } from "../../shared/lib/rng";
 import { inkArt, type InkArt } from "./ink-art.logic";
 import { DESIGN } from "../../domain/layout";
+import { present } from "../../shared/lib/present.logic";
 
 /** 試作の時刻（ms）に掛ける倍率。試作と同じ値である。 */
 export const TIME_SCALE = 3150 / 3900;
@@ -18,7 +19,7 @@ export function pathData(pts: readonly (readonly [number, number])[]): string {
   const tenths = pts.map(([x, y]) => [Math.round(x * 10), Math.round(y * 10)] as const);
   let d = "";
   tenths.forEach(([x, y], i) => {
-    const [px, py] = i === 0 ? [0, 0] : tenths[i - 1]!;
+    const [px, py] = tenths[i - 1] ?? [0, 0];
     const dx = (x - px) / 10;
     const dy = (y - py) / 10;
     if (i === 0) d += `M${dx} ${dy}`;
@@ -56,9 +57,9 @@ export function renderStrokes(strokes: readonly Stroke[], scale = TIME_SCALE): R
       const pts: [number, number][] = [];
       for (let i = i0; i <= i1; i += step) {
         const u = i / n,
-          pt = p[i]!,
-          a = p[Math.max(0, i - 1)]!,
-          c = p[Math.min(n, i + 1)]!;
+          pt = present(p[i]),
+          a = present(p[Math.max(0, i - 1)]),
+          c = present(p[Math.min(n, i + 1)]);
         const dx = c[0] - a[0],
           dy = c[1] - a[1],
           len = Math.hypot(dx, dy) || 1;

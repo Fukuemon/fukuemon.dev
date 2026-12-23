@@ -17,7 +17,8 @@ export function siteOriginCss(origins: Origins): CssPlugin {
     name: "site-origin-css",
     enforce: "pre",
     transform(code, id) {
-      if (!id.split("?")[0]!.endsWith("/styles/site.css")) return undefined;
+      const [path = ""] = id.split("?");
+      if (!path.endsWith("/styles/site.css")) return undefined;
       return applyOrigins(code, origins);
     },
   };

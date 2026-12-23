@@ -8,7 +8,7 @@ type Runtime = (typeof RUNTIMES)[number];
 export type RuntimeSelection = { selected: ReadonlySet<Runtime>; first: Runtime | undefined };
 
 const isRuntime = (value: string): value is Runtime =>
-  (RUNTIMES as readonly string[]).includes(value);
+  RUNTIMES.some((runtime) => runtime === value);
 
 /**
  * search params の `runtimes` を読む。知らない値は無視し、有効な値が 1 つも無いときと `runtimes` が無いときは、4 つ全てを選んだことにする。

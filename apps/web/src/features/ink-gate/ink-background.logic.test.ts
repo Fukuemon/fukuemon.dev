@@ -1,6 +1,7 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { inkBackgroundSvg } from "./ink-background.logic";
+import { present } from "../../shared/lib/present.logic";
 
 describe("inkBackgroundSvg", () => {
   const svg = inkBackgroundSvg();
@@ -34,7 +35,7 @@ describe("inkBackgroundSvg", () => {
       "circle",
     ];
     const used = new Set([...svg.matchAll(/<([a-zA-Z]+)/g)].map((m) => m[1]));
-    expect([...used].filter((name) => !allowed.includes(name!))).toStrictEqual([]);
+    expect([...used].filter((name) => !allowed.includes(present(name)))).toStrictEqual([]);
   });
 
   it("属性に、イベントの処理と外の参照を持たない", () => {

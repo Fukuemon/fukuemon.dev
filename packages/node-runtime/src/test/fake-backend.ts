@@ -184,7 +184,7 @@ function createFakeFiles(initial: Readonly<Record<string, string>>) {
 function createFakePorts() {
   const listeners = new Set<(ports: readonly OpenPort[]) => void>();
   /** attachPreview で登録して、解除していない窓。 */
-  const attached = new Map<Window, number>();
+  const attached = new Map<MessageEventSource, number>();
   const api: BackendInstance["ports"] = {
     subscribe: (onChange) => {
       listeners.add(onChange);
@@ -217,7 +217,7 @@ export function createFakeBackend(
   const instances: ReturnType<typeof createInstance>[] = [];
   const previewScripts: string[] = [];
   let bootGate: Promise<void> = Promise.resolve();
-  let bootError: unknown;
+  let bootError: Error | undefined;
 
   function createInstance(initial: Readonly<Record<string, string>>, database: boolean) {
     const files = createFakeFiles(initial);
@@ -300,7 +300,7 @@ export function createFakeBackend(
       });
       return release;
     },
-    failBoot: (error: unknown) => {
+    failBoot: (error: Error) => {
       bootError = error;
     },
   };

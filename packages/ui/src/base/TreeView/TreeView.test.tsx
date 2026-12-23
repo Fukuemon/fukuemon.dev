@@ -7,6 +7,7 @@ import { type TreeNode, TreeView } from "./TreeView";
 import { dragAndDrop, fireDrag } from "../../test/drag";
 import * as stories from "./TreeView.stories";
 import { tokenColor } from "../../test/token-color";
+import { present } from "../../test/present";
 
 const { Collapsed, Compact, Expanded, WithContent, CompactBody, WithoutSelect } =
   composeStories(stories);
@@ -181,7 +182,7 @@ describe("TreeView", () => {
   it("compact の項目は、フォーカスの輪を項目の内側に引く（packages/ui/adr/inset-focus-ring.md）", async () => {
     render(<CompactBody />);
     await userEvent.tab();
-    const focused = document.activeElement as Element;
+    const focused = present(document.activeElement);
     expect(focused).toHaveAttribute("role", "treeitem");
     expect(getComputedStyle(focused).outlineStyle).toBe("solid");
     expect(getComputedStyle(focused).outlineOffset).toBe("-2px");

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 
 import { bytes, createFakeVm } from "../test/fake-vm";
 import { createPreviewRelay, injectScript } from "./preview";
@@ -9,7 +9,7 @@ const origin = "https://preview.example";
 
 function setup(vm: Partial<Vm> = {}) {
   const target = new EventTarget();
-  const frame = {} as Window;
+  const frame = new MessageChannel().port1;
   const relay = createPreviewRelay({
     vm: { ...createFakeVm().vm, ...vm },
     previewOrigin: origin,
@@ -47,7 +47,15 @@ function setup(vm: Partial<Vm> = {}) {
 
 const request = { type: "preview:request", path: "/", method: "GET", headers: [] };
 
-const decode = (body: unknown) => new TextDecoder().decode(body as ArrayBuffer);
+const decode = (body: unknown) => {
+  assert(body instanceof ArrayBuffer);
+  return new TextDecoder().decode(body);
+};
+
+const bodyOf = (reply: unknown) => {
+  assert(typeof reply === "object" && reply !== null && "body" in reply);
+  return reply.body;
+};
 
 describe("メッセージの送り元", () => {
   it("窓と origin の両方が一致するメッセージだけを渡す", () => {
@@ -88,9 +96,7 @@ describe("preview:request", () => {
         ["x-a", "1"],
       ],
     });
-    expect(decode((reply as { body: ArrayBuffer }).body)).toBe(
-      "<head><script>record()</script></head>",
-    );
+    expect(decode(bodyOf(reply))).toBe("<head><script>record()</script></head>");
   });
 
   it.each([
@@ -101,19 +107,20 @@ describe("preview:request", () => {
     const html = "<head></head>";
     const fetch = async () => new Response(html, { headers: { "content-type": type } });
     const reply = await setup({ fetch }).respondTo({ ...request, ...extra });
-    expect(decode((reply as { body: ArrayBuffer }).body)).toBe(html);
+    expect(decode(bodyOf(reply))).toBe(html);
   });
 
   it.each([
     [new Response(bytes("js")), "js"],
     [new Response(null, { status: 204 }), null],
   ])("HTML でない応答は、そのまま返す", async (response, expected) => {
-    const reply = (await setup({ fetch: async () => response }).respondTo({
+    const reply = await setup({ fetch: async () => response }).respondTo({
       ...request,
       body: bytes("q").buffer,
       method: "POST",
-    })) as { body: ArrayBuffer | null };
-    expect(reply.body && decode(reply.body)).toBe(expected);
+    });
+    const body = bodyOf(reply);
+    expect(body && decode(body)).toBe(expected);
   });
 
   it.each([
@@ -216,9 +223,10 @@ describe("preview:ws-open", () => {
     const at = add.mock.calls.findIndex(
       ([value]) => typeof value === "object" && value !== null && "loads" in value,
     );
-    const connections = add.mock.contexts[at] as Set<unknown> | undefined;
+    const connections: unknown = add.mock.contexts[at];
     add.mockRestore();
-    expect(connections?.size).toBe(0);
+    assert(connections instanceof Set);
+    expect(connections.size).toBe(0);
   });
 });
 

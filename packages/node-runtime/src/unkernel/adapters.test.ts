@@ -1,4 +1,4 @@
-import { createKernel, resetDataDisk } from "unkernel";
+import { createKernel, type PtyEnd, resetDataDisk } from "unkernel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PathNotFoundError } from "../backend";
@@ -6,13 +6,16 @@ import { createFakeLocks, createFakeVm } from "../test/fake-vm";
 import { createDiskStore } from "./disk";
 import { createFiles } from "./files";
 import { bootUnkernelRuntime, createUnkernelBackend } from "./index";
-import { launchKernel, removeKernelDisk } from "./kernel";
+import { launchKernel, removeKernelDisk, type StartedKernel } from "./kernel";
 import { parseManifest } from "./manifest";
 import { fromPipes, fromPty } from "./processes";
 
+// constraint: createKernel の型は全部のメンバーを返すことを求めるので、返す値は型を持たない口から入れる
+const started = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
+
 vi.mock("unkernel", () => ({
   checkSupport: vi.fn(async () => ({ ok: true })),
-  createKernel: vi.fn(),
+  createKernel: started,
   resetDataDisk: vi.fn(async () => undefined),
 }));
 
@@ -38,49 +41,65 @@ function createFakeKernel() {
     write: vi.fn(async () => undefined),
     resize: vi.fn(),
     kill: vi.fn(),
-    ended: Promise.resolve({ type: "exit", code: 3 }),
+    ended: Promise.resolve<PtyEnd>({ type: "exit", code: 3 }),
+  };
+  const socket = {
+    readable: new ReadableStream<Uint8Array>(),
+    writable: new WritableStream<Uint8Array>(),
+    close: async () => undefined,
   };
   const kernel = {
     exec: vi.fn(async () => ({ stdout: new Uint8Array(), stderr: new Uint8Array(), exitCode: 0 })),
     spawn: vi.fn(async () => process),
-    connect: vi.fn(async () => undefined),
+    connect: vi.fn(async () => socket),
     fetch: vi.fn(async () => new Response()),
-    sync: vi.fn(async () => undefined),
+    sync: vi.fn(async () => true),
     stop: vi.fn(async () => undefined),
     exited: Promise.resolve(),
     disks: [
-      { index: 0, persistent: false },
+      { index: 0, persistent: false, notice: undefined },
       { index: 1, persistent: false, notice: "refused" },
     ],
-  };
-  vi.mocked(createKernel).mockResolvedValue(kernel as never);
+  } satisfies StartedKernel;
+  started.mockResolvedValue(kernel);
   return { kernel, process };
 }
 
-/** result を次のマイクロタスクで入れて、events を順に出す IDBRequest の偽物。 */
-function request<T>(result: () => T, events: string[] = ["success"]) {
-  const target = Object.assign(new EventTarget(), { result: undefined as T, error: null });
-  queueMicrotask(() => {
-    target.result = result();
-    for (const event of events) target.dispatchEvent(new Event(event));
-  });
-  return target;
+/** 次のマイクロタスクで events を順に出す IDBRequest の偽物。最初のイベントの前に result を読むと、本物と同じく失敗する。 */
+class FakeRequest<T> extends EventTarget {
+  readonly error = null;
+  #done = false;
+  readonly #result: T;
+
+  constructor(result: T, events: string[] = ["success"]) {
+    super();
+    this.#result = result;
+    queueMicrotask(() => {
+      this.#done = true;
+      for (const event of events) this.dispatchEvent(new Event(event));
+    });
+  }
+
+  get result(): T {
+    if (!this.#done) throw new Error("InvalidStateError: 要求が終わっていない");
+    return this.#result;
+  }
 }
 
 /** 1 つの保管庫だけを持つ IndexedDB の偽物。 */
 function createFakeIndexedDb() {
   const values = new Map<unknown, unknown>();
   const store = {
-    get: (key: unknown) => request(() => values.get(key)),
-    put: (value: unknown, key: unknown) => request(() => void values.set(key, value)),
+    get: (key: unknown) => new FakeRequest(values.get(key)),
+    put: (value: unknown, key: unknown) => new FakeRequest(values.set(key, value)),
   };
   const database = {
     createObjectStore: vi.fn(),
     transaction: () => ({ objectStore: () => store }),
     close: vi.fn(),
   };
-  const factory = { open: () => request(() => database, ["upgradeneeded", "success"]) };
-  return { factory: factory as unknown as IDBFactory, values, database };
+  const factory = { open: () => new FakeRequest(database, ["upgradeneeded", "success"]) };
+  return { factory, values, database };
 }
 
 afterEach(() => {
@@ -195,7 +214,7 @@ describe("unkernel のカーネル", () => {
     const { kernel, process } = createFakeKernel();
     kernel.spawn.mockResolvedValue({
       ...process,
-      ended: Promise.resolve({ type: "signal", code: 0 }),
+      ended: Promise.resolve<PtyEnd>({ type: "signal", signal: 9, coreDumped: false }),
     });
     const vm = await launch();
     expect(await (await vm.pty("sh", [], { cwd: "/", cols: 1, rows: 1 })).ended).toStrictEqual({

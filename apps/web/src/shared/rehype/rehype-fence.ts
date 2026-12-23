@@ -15,13 +15,10 @@ export function replaceFences(
   lang: string,
   replace: (source: string) => Element,
 ): void {
-  node.children = node.children.map((child) => {
-    if (child.type !== "element") return child;
+  for (const [i, child] of node.children.entries()) {
+    if (child.type !== "element") continue;
     const source = fenceSource(child, lang);
-    if (source === undefined) {
-      replaceFences(child, lang, replace);
-      return child;
-    }
-    return replace(source);
-  }) as typeof node.children;
+    if (source === undefined) replaceFences(child, lang, replace);
+    else node.children[i] = replace(source);
+  }
 }

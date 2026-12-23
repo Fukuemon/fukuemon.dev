@@ -15,6 +15,7 @@ import {
   woff2Of,
 } from "./font-rules";
 import { styleTexts, usedChars } from "./used-chars";
+import { present } from "../lib/present.logic";
 
 /**
  * 和文の書体の分割を、その書体を当てる要素の字だけに作り直し、使う字の無い分割の @font-face を CSS から削除する。
@@ -59,7 +60,7 @@ export function subsetFonts(
         const texts = new Map(
           faces.map((face) => [
             face.url,
-            chars.filter((c) => inRange(c.codePointAt(0)!, face.ranges)).join(""),
+            chars.filter((c) => inRange(c.codePointAt(0) ?? 0, face.ranges)).join(""),
           ]),
         );
         const unused = new Set(
@@ -79,7 +80,7 @@ export function subsetFonts(
         const kept = new Set(
           rewrites.flatMap(([, , next]) =>
             [...next.matchAll(FONT_URL)]
-              .map((m) => m[1]!)
+              .map(([, url = ""]) => url)
               .filter((url) => url.startsWith("/") && !url.startsWith("//"))
               .map((url) => resolve(root, `.${url}`)),
           ),
@@ -97,9 +98,9 @@ export function subsetFonts(
         let before = 0;
         let after = 0;
         for (const face of faces) {
-          const text = texts.get(face.url)!;
+          const text = texts.get(face.url) ?? "";
           if (text === "" || !rebuild) continue;
-          const path = paths.get(face.url)!;
+          const path = present(paths.get(face.url));
           const src = await readFile(path);
           const subset = await subsetFont(src, text, { targetFormat: "woff2" });
           const url = hashedUrl(face.url, subset);
@@ -132,7 +133,7 @@ function removeFaces(css: string, urls: ReadonlySet<string>, removed: Set<string
   return css.replace(/@font-face\s*\{([^}]*)\}/g, (rule, body: string) => {
     const url = woff2Of(body);
     if (url === undefined || !urls.has(url)) return rule;
-    for (const [, src] of body.matchAll(FONT_URL)) removed.add(src!);
+    for (const [, src = ""] of body.matchAll(FONT_URL)) removed.add(src);
     return "";
   });
 }

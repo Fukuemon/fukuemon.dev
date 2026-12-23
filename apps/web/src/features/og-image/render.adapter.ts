@@ -17,9 +17,9 @@ export async function ogImageResponse(title?: string): Promise<Response> {
   const fonts = await Promise.all(
     slicesFor(ogText(title), slices).map(async (s) => {
       const b = await readFile(join(fontDir, "files", s.file));
-      return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+      return new Uint8Array(b).buffer;
     }),
   );
   const png = await renderOgImage(title, { colors, inkSvg, fonts });
-  return new Response(png as BodyInit, { headers: { "Content-Type": "image/png" } });
+  return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png" } });
 }

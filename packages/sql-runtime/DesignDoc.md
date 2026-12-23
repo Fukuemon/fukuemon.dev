@@ -79,6 +79,7 @@ Web Worker は、`run` と `exchange` を 1 つのキューに並べ、PGlite �
 
 - PGlite を読み込めないとき、初期データの SQL が失敗したとき、Web Worker を作れないときは、`run` と `exchange` が `error` を返し、Web Worker を終了する。次の要求で作り直す。
 - Web Worker が異常終了したときは、`status` を `stopped` にし、待っている要求に `error` を返す。次の要求で作り直し、`status` を `ready` に戻す。終了と `error` を返す処理は 1 つの関数に置く。
+- Web Worker から、種類か必須の値が違うメッセージが届いたときも、異常終了と同じ扱いにする。
 - 保存する DB（`idb://node/<埋め込みの ID>`）では、初期データの SQL を、印の無い DB にだけ流す。印は DB のコメントで、初期データの SQL と同じ実行で書く。記事の初期データの SQL が変わっても、保存した DB を使い続ける。
 - `clear` は、Web Worker を終了し、IndexedDB の DB を消す。ほかのタブが同じ DB を開いていて削除が `blocked` になったときは失敗する。IndexedDB は止めた削除を取り消せないので、ほかのタブが DB を閉じた後に消える。
 - ビルドは、Web Worker の出力を `pglite-worker-<hash>.js` の 1 つのファイルにし、チャンクを分けない。WebKit は Web Worker が読むスクリプトにも COEP を求めるためである。`check:worker-imports` が、このファイルに読み込みが無いことを確認する。

@@ -30,7 +30,7 @@ function escapeXml(text: string): string {
       throw new Error(`XML に書けない文字がある: ${JSON.stringify(text)}`);
     }
   }
-  return text.replace(/[&<>"']/g, (c) => ESCAPES[c] as string);
+  return text.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
 }
 
 /** RSS 2.0 の文書を返す。item は渡した順に並べる */

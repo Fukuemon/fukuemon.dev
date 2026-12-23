@@ -20,7 +20,8 @@ export function usableSql(value: unknown): string | undefined {
  */
 export function isNodeRecord(value: unknown): value is NodeRecord {
   if (typeof value !== "object" || value === null) return false;
-  const { files, version } = value as Partial<Record<keyof NodeRecord, unknown>>;
+  if (!("files" in value && "version" in value)) return false;
+  const { files, version } = value;
   return (
     typeof version === "string" &&
     typeof files === "object" &&
@@ -46,7 +47,7 @@ export function hasFileAsDirectory(paths: readonly string[]): boolean {
  * 保存しないファイルを除き、除いたファイルがあれば、除いた後のレコードを書き直す必要がある (apps/playground/adr/save-visitor-files.md)。
  * 形に合わない SQL は捨てるが、それだけでは書き直さない。次の保存で上書きする。
  */
-export function readSavedRecord(saved: WorkspaceLoad<NodeRecord>): {
+export function readSavedRecord(saved: WorkspaceLoad<unknown>): {
   record: NodeRecord | undefined;
   needsRewrite: boolean;
 } {

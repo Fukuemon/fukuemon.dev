@@ -94,8 +94,8 @@ const meta = {
   render: (args, { loaded, globals }) => (
     <CodeTokens
       {...args}
-      css={loaded["css"]}
-      html={loaded["html"]}
+      css={String(loaded["css"])}
+      html={String(loaded["html"])}
       theme={globals["theme"] === "ダーク" ? "dark" : args.theme}
     />
   ),

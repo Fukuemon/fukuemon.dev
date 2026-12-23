@@ -199,7 +199,7 @@ export type NodeRuntime = {
   };
   ports: Store<readonly OpenPort[]> & {
     /** port のプレビューを開いた iframe の窓を登録し、登録を解除する関数を返す。iframe を破棄するときに解除する。 */
-    attachPreview: (port: number, contentWindow: Window) => () => void;
+    attachPreview: (port: number, contentWindow: MessageEventSource) => () => void;
   };
   /** HTTP の記録。リクエストを受けた順に並べ、古いものから捨てる。 */
   httpExchanges: Store<readonly HttpRecord[]>;

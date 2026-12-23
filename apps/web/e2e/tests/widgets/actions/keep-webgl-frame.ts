@@ -6,21 +6,13 @@ import type { Page } from "@playwright/test";
  */
 export const keepWebglFrame = (page: Page) =>
   page.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext as (
-      this: HTMLCanvasElement,
-      type: string,
-      attributes?: object,
-    ) => RenderingContext | null;
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      type: string,
-      attributes?: object,
-    ) {
-      const keep = type === "webgl" || type === "webgl2";
-      return getContext.call(
-        this,
-        type,
-        keep ? { ...attributes, preserveDrawingBuffer: true } : attributes,
-      );
-    } as typeof HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(target, canvas, [type, attributes]: [string, object?]): unknown {
+        const keep = type === "webgl" || type === "webgl2";
+        return Reflect.apply(target, canvas, [
+          type,
+          keep ? { ...attributes, preserveDrawingBuffer: true } : attributes,
+        ]);
+      },
+    });
   });

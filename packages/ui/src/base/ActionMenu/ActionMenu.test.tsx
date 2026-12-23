@@ -7,6 +7,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 import { ActionMenu } from "./ActionMenu";
 import * as stories from "./ActionMenu.stories";
 import { tokenColor } from "../../test/token-color";
+import { htmlElement } from "../../test/present";
 
 const { Closed, Compact, TextButton } = composeStories(stories);
 
@@ -91,7 +92,7 @@ describe("ActionMenu", () => {
         const expected = tokenColor("surface-raised-subtle");
         await userEvent.click(screen.getByRole("button", { name: "記録の操作" }));
         const surface = getComputedStyle(screen.getByRole("menu")).backgroundColor;
-        const item = screen.getAllByRole("menuitem")[1] as HTMLElement;
+        const item = htmlElement(screen.getAllByRole("menuitem")[1]);
         await userEvent.hover(item);
         await expect
           .poll(() => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { NodeRuntime, OpenPort } from "@fukuemon/node-runtime";
+import type { OpenPort } from "@fukuemon/node-runtime";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -11,6 +11,7 @@ import { PreviewPane } from "./PreviewPane.container";
 import { initialSelection } from "./selection.logic";
 import type { RuntimeResult, Startup } from "./session-state.logic";
 import { RuntimeContext, SelectionContext } from "./useRuntimeContext";
+import { fakeRuntime } from "./fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -18,7 +19,9 @@ let container: HTMLDivElement;
 let root: Root;
 
 const show = async (port: OpenPort) => {
-  const runtime = { ports: createStore([port]) } as unknown as NodeRuntime;
+  const runtime = fakeRuntime({
+    ports: Object.assign(createStore([port]), { attachPreview: () => () => {} }),
+  });
   const log: LogTerminal = {
     output: { read: () => "", subscribe: () => () => undefined },
     write: () => undefined,

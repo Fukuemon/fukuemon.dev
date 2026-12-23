@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import * as stories from "./Loading.stories";
 import { tokenColor } from "../../test/token-color";
+import { present } from "../../test/present";
 
 const { Compact, Default } = composeStories(stories);
 
@@ -21,7 +22,7 @@ describe("Loading", () => {
         <Default />
       </>,
     );
-    const mark = screen.getByRole("status").querySelector("[aria-hidden]")!;
+    const mark = present(screen.getByRole("status").querySelector("[aria-hidden]"));
     const stroke = getComputedStyle(mark, "::after");
     expect(stroke.animationName).toBe("fd-loading-stroke");
     expect(stroke.animationFillMode).toBe("none");

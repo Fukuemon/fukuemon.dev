@@ -25,23 +25,28 @@ const blocked = () => {
 };
 
 function settingsOf(entries: [string, string][], reducedMotion: boolean) {
-  const root = { dataset: {} as DOMStringMap };
+  const dataset: DOMStringMap = {};
+  const root = { dataset };
   applySettings(root, () => memory(entries), reducedMotion);
   return { motion: root.dataset["motion"], garden: root.dataset["garden"] };
 }
 
 function picksOf(entries: [string, string][]) {
-  const root = { dataset: {} as DOMStringMap };
+  const dataset: DOMStringMap = {};
+  const root = { dataset };
   applySettings(root, () => memory(entries), false);
   return { season: root.dataset["seasonSetting"], time: root.dataset["timeSetting"] };
 }
 
 function target() {
   const events: SettingsChange[] = [];
+  const dataset: DOMStringMap = {};
+  const isChange = (e: Event): e is HTMLElementEventMap[typeof SETTINGS_CHANGE] =>
+    e.type === SETTINGS_CHANGE;
   const root = {
-    dataset: {} as DOMStringMap,
+    dataset,
     dispatchEvent: (e: Event) => {
-      if (e.type === SETTINGS_CHANGE) events.push((e as CustomEvent<SettingsChange>).detail);
+      if (isChange(e)) events.push(e.detail);
       return true;
     },
   };
@@ -81,7 +86,8 @@ describe("applySettings", () => {
   });
 
   it("localStorage に触れると例外を投げる端末では、OS の設定から決める", () => {
-    const root = { dataset: {} as DOMStringMap };
+    const dataset: DOMStringMap = {};
+    const root = { dataset };
     applySettings(root, blocked, true);
     expect({ motion: root.dataset["motion"], garden: root.dataset["garden"] }).toStrictEqual({
       motion: "off",
@@ -109,7 +115,8 @@ describe("applySettings", () => {
 
 describe("settingsScript", () => {
   it("文字列から作り直しても、外の名前を参照せずに、ブラウザの値だけで動く", () => {
-    const root = { dataset: {} as DOMStringMap };
+    const dataset: DOMStringMap = {};
+    const root = { dataset };
     runInNewContext(settingsScript(), {
       document: { documentElement: root },
       localStorage: memory([["fd-garden", "off"]]),
@@ -188,9 +195,10 @@ describe("pickChangeOf", () => {
   const allChoices = (["season", "time"] as const).flatMap((name) =>
     PICK_CHOICES[name].map((c) => ({ name, value: c.value })),
   );
-  const rootWith = (seasonSetting?: string, timeSetting?: string) => ({
-    dataset: { seasonSetting, timeSetting } as DOMStringMap,
-  });
+  const rootWith = (seasonSetting?: string, timeSetting?: string) => {
+    const dataset: DOMStringMap = { seasonSetting, timeSetting };
+    return { dataset };
+  };
 
   it.each(["season", "time"] as const)("%s の帯の先頭は自動である", (name) => {
     expect(PICK_CHOICES[name][0]?.value).toBe("auto");

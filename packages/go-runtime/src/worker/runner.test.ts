@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 
 import type { GoExit } from "../index";
 import { type FromWorker, type ToWorker, type WorkerLike, createGoRunner } from "./runner";
@@ -22,12 +22,20 @@ function fakeWorker(): FakeWorker {
     onerror: null,
     emit: (data) => worker.onmessage?.(new MessageEvent("message", { data })),
     fail: (message) =>
-      worker.onerror?.(Object.assign(new Event("error"), { message }) as ErrorEvent),
+      worker.onerror?.(
+        Object.assign(new Event("error"), {
+          message,
+          filename: "",
+          lineno: 0,
+          colno: 0,
+          error: undefined,
+        }),
+      ),
   };
   return worker;
 }
 
-const module = {} as WebAssembly.Module;
+const module = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
 const files = {
   "go.mod": "module example.com/app\n",
   "main.go": "package main",
@@ -50,7 +58,9 @@ function setup(compile: () => Promise<WebAssembly.Module> = () => Promise.resolv
 
 const nextWorker = async (workers: FakeWorker[], index: number) => {
   await vi.waitFor(() => expect(workers[index]).toBeDefined());
-  return workers[index]!;
+  const worker = workers[index];
+  assert(worker);
+  return worker;
 };
 
 describe("createGoRunner", () => {

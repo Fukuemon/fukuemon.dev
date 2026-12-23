@@ -1,4 +1,5 @@
 import type { Vm, VmPipes, VmPty } from "../unkernel/vm";
+import type { Locks } from "../unkernel/disk";
 
 const encoder = new TextEncoder();
 
@@ -116,25 +117,23 @@ export function createFakeVm(
 /** ページの表示の状態を知らせる先の偽物。 */
 export function createFakePage() {
   const target = new EventTarget();
-  const document = Object.assign(new EventTarget(), {
-    visibilityState: "visible" as DocumentVisibilityState,
-  });
+  const visibility: { visibilityState: DocumentVisibilityState } = { visibilityState: "visible" };
+  const document = Object.assign(new EventTarget(), visibility);
   return { target, document };
 }
 
-/** held にある名前を、取れないロックとして扱う LockManager の request。 */
-const requestFrom = (held: Set<string>, calls: string[]) =>
-  (async (name: string, _: unknown, callback: (lock: object | null) => unknown) => {
-    if (held.has(name)) return callback(null);
-    held.add(name);
-    await callback({});
-    held.delete(name);
-    calls.push("released");
-    return undefined;
-  }) as LockManager["request"];
-
-/** 名前ごとに 1 つだけ取れる Web Locks。 */
+/** 名前ごとに 1 つだけ取れる Web Locks。held にある名前は、取れないロックになる。 */
 export function createFakeLocks(calls: string[] = []) {
   const held = new Set<string>();
-  return { held, locks: { request: requestFrom(held, calls) } };
+  const locks: Locks = {
+    request: async (name, _, callback) => {
+      if (held.has(name)) return callback(null);
+      held.add(name);
+      await callback({});
+      held.delete(name);
+      calls.push("released");
+      return undefined;
+    },
+  };
+  return { held, locks };
 }

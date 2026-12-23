@@ -2,8 +2,8 @@ import { startGarden, type Garden } from "./garden.adapter";
 import { runIntro } from "./garden-intro.adapter";
 import { wireNav } from "./garden-nav.adapter";
 import { STATIONS } from "../../domain/layout";
-import { SETTINGS_CHANGE, type SettingsChange } from "../../shared/site-settings/settings";
-import type { Season, TimeOfDay } from "../../domain/season";
+import { SETTINGS_CHANGE } from "../../shared/site-settings/settings";
+import { isSeason, isTimeOfDay } from "../../domain/season";
 
 const root = document.documentElement;
 const wiring = new AbortController();
@@ -32,7 +32,7 @@ function follow(garden: Garden, cards: readonly HTMLElement[]): void {
   root.addEventListener(
     SETTINGS_CHANGE,
     (e) => {
-      const change = (e as CustomEvent<SettingsChange>).detail;
+      const change = e.detail;
       if (!("on" in change)) return;
       if (change.name === "motion") {
         garden.pause(!change.on);
@@ -63,7 +63,7 @@ function cardsInStationOrder(): HTMLElement[] {
  * 次のときは、場面を組み立てずに、バンドルの読み込みに失敗したときと同じくふつうのページに戻す。
  * バンドルを読み込む間に表示の設定で庭の表示をオフにしたとき、墨の絵と署名が届かなかったとき（class ink-failed）、庭を描けないとき。
  * 描く途中で例外が出たときも、ページが canvas に覆われたままにならないよう、ふつうのページに戻す。
- * data-season と data-time は、head の inline script が、表示の設定の applySettings が決めた値のどれかを必ず書いている前提で読む。
+ * data-season と data-time が無いか、季節と時間帯の値でないときは、警告を出してふつうのページに戻す。
  */
 function boot(): void {
   if (!root.classList.contains("stage-on")) return;
@@ -78,11 +78,14 @@ function boot(): void {
     leave(cards);
     return;
   }
-  const opts = {
-    season: root.dataset["season"] as Season,
-    time: root.dataset["time"] as TimeOfDay,
-    intro,
-  };
+  const season = root.dataset["season"];
+  const time = root.dataset["time"];
+  if (!isSeason(season) || !isTimeOfDay(time)) {
+    console.warn("data-season か data-time の値が、季節と時間帯でない", { season, time });
+    leave(cards);
+    return;
+  }
+  const opts = { season, time, intro };
   let garden: Garden | null = null;
   try {
     if (cards.length !== STATIONS.length) console.warn("和紙に置くセクションが足りない");

@@ -2,13 +2,15 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   listCodeEmbedPages,
   isolationHeaders,
   pagePath,
   playgroundIsolationHeaders,
 } from "./isolation-headers.adapter";
+import { buildDoneArgs } from "../../shared/lib/build-done.logic";
+import { present } from "../../shared/lib/present.logic";
 
 function dist(pages: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "isolation-headers-"));
@@ -69,11 +71,9 @@ describe("cross-origin isolation のヘッダの規則", () => {
 });
 
 describe("ビルドの最後に _headers に足す", () => {
-  type BuildDone = (args: { dir: URL; logger: { info: (m: string) => void } }) => void;
-
   const runHook = (dir: string) => {
-    const hook = playgroundIsolationHeaders().hooks["astro:build:done"] as unknown as BuildDone;
-    hook({ dir: pathToFileURL(`${dir}/`), logger: { info: vi.fn() } });
+    const hook = present(playgroundIsolationHeaders().hooks["astro:build:done"]);
+    void hook(buildDoneArgs(pathToFileURL(`${dir}/`)));
     return readFileSync(join(dir, "_headers"), "utf8");
   };
 

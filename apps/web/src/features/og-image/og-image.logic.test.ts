@@ -77,7 +77,7 @@ describe("renderOgImage", () => {
     const slices = slicesFor(ogText("記事の題"), parseFontSlices(readFileSync(fontCss, "utf8")));
     const fonts = slices.map((s) => {
       const b = readFileSync(join(dirname(fontCss), "files", s.file));
-      return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+      return new Uint8Array(b).buffer;
     });
     const inkSvg =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 10" stroke="black"/></svg>';

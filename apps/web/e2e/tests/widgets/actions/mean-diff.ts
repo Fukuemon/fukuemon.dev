@@ -9,12 +9,14 @@ export const meanDiff = (page: Page, a: Buffer, b: Buffer) =>
           const img = await createImageBitmap(
             await (await fetch(`data:image/png;base64,${b64}`)).blob(),
           );
-          const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d")!;
+          const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d");
+          if (!ctx) throw new Error("2D の context を作れない");
           ctx.drawImage(img, 0, 0);
           return ctx.getImageData(0, 0, img.width, img.height).data;
         }),
       );
-      return pa!.reduce((sum, v, i) => sum + Math.abs(v - pb![i]!), 0) / pa!.length;
+      if (!pa || !pb) throw new Error("比べる PNG が 2 枚無い");
+      return pa.reduce((sum, v, i) => sum + Math.abs(v - (pb[i] ?? Number.NaN)), 0) / pa.length;
     },
     [a.toString("base64"), b.toString("base64")],
   );

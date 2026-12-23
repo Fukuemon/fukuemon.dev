@@ -121,7 +121,17 @@ const childrenOf = (value: ConsoleValue): TreeEntry[] => {
         separator: " =>",
         value: entry.value,
       }));
-    default:
+    case "string":
+    case "number":
+    case "bigint":
+    case "boolean":
+    case "null":
+    case "undefined":
+    case "symbol":
+    case "function":
+    case "text":
+    case "circular":
+    case "error":
       return [];
   }
 };

@@ -1,3 +1,4 @@
+import { present } from "../../test/present";
 import { composeStories } from "@storybook/react-vite";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { type ReactElement, useState } from "react";
@@ -56,7 +57,7 @@ const renderHarness = (badges = 0) => {
       />
     </ToastProvider>,
   );
-  return () => api as ToastApi;
+  return () => present(api);
 };
 
 const toastTitles = () =>

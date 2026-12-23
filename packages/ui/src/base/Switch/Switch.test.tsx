@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./Switch.stories";
+import { htmlElement, present } from "../../test/present";
 
 const { Off, On, Disabled, OnDisabled } = composeStories(stories);
 
@@ -34,7 +35,7 @@ describe("Switch", () => {
   it("つまみの位置が、オンで右へ動く", async () => {
     render(<Off />);
     const control = screen.getByRole("switch");
-    const thumb = control.firstElementChild as HTMLElement;
+    const thumb = htmlElement(control.firstElementChild);
     const before = thumb.getBoundingClientRect().left;
     await userEvent.click(control);
     await expect.poll(() => thumb.getBoundingClientRect().left).toBeGreaterThan(before);
@@ -87,10 +88,9 @@ describe("Switch", () => {
 
   it("押せる領域が、44×44 px 以上ある", () => {
     render(<Off />);
-    const rect = screen
-      .getByText("AI からの操作を許可する")
-      .closest("label")!
-      .getBoundingClientRect();
+    const rect = present(
+      screen.getByText("AI からの操作を許可する").closest("label"),
+    ).getBoundingClientRect();
     expect(rect.height).toBeGreaterThanOrEqual(44);
     const control = screen.getByRole("switch").getBoundingClientRect();
     expect(control.width).toBeGreaterThanOrEqual(44);
@@ -106,10 +106,10 @@ describe("Switch", () => {
 
   it("オンのとき、つまみの中に印がある（色だけで伝えない）", () => {
     render(<On />);
-    const svg = screen.getByRole("switch").querySelector("svg")!;
+    const svg = present(screen.getByRole("switch").querySelector("svg"));
     expect(getComputedStyle(svg).display).not.toBe("none");
     render(<Off />);
-    const off = screen.getAllByRole("switch")[1]!.querySelector("svg")!;
+    const off = present(present(screen.getAllByRole("switch")[1]).querySelector("svg"));
     expect(getComputedStyle(off).display).toBe("none");
   });
 

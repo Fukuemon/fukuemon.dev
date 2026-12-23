@@ -24,7 +24,7 @@ export function formatCell(value: unknown): string {
       typeof item === "bigint" ? item.toString() : item,
     );
   }
-  return String(value as string | number | bigint | boolean);
+  return String(value);
 }
 
 /** 行の数とページの大きさから、ページの数と、指定したページの行の範囲を返す。範囲の外のページは、端のページに寄せる。 */

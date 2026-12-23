@@ -1,6 +1,6 @@
-import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { seasonOf, timeOfDayOf } from "./season";
+import { isSeason, isTimeOfDay, seasonOf, timeOfDayOf } from "./season";
+import { rebuild } from "../shared/lib/rebuild.logic";
 
 const dateOn = (m: number, d: number) => new Date(2026, m - 1, d, 12);
 const dateAt = (h: number, min: number) => new Date(2026, 10, 13, h, min);
@@ -38,10 +38,20 @@ describe("timeOfDayOf", () => {
   });
 });
 
+describe("isSeason と isTimeOfDay", () => {
+  it.each(["auto", "", undefined])("%s は、季節でも時間帯でもない", (value) => {
+    expect([isSeason(value), isTimeOfDay(value)]).toStrictEqual([false, false]);
+  });
+
+  it("季節と時間帯の値を、それぞれ見分ける", () => {
+    expect([isSeason("winter"), isTimeOfDay("evening")]).toStrictEqual([true, true]);
+  });
+});
+
 describe("inline script に埋め込む形", () => {
   it("2 つの関数は、文字列から作り直しても、外の名前を参照せずに動く", () => {
-    const season = runInNewContext(`(${seasonOf.toString()})`) as typeof seasonOf;
-    const time = runInNewContext(`(${timeOfDayOf.toString()})`) as typeof timeOfDayOf;
+    const season = rebuild(seasonOf);
+    const time = rebuild(timeOfDayOf);
     const d = new Date(2026, 10, 13, 20);
     expect([season(d), time(d)]).toStrictEqual(["autumn", "night"]);
   });

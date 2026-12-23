@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashedUrl, subsetFonts } from "./subset-fonts";
+import { buildDoneArgs } from "../lib/build-done.logic";
+import { present } from "../lib/present.logic";
 
 const subsetFont = vi.hoisted(() =>
   vi.fn(async (_src: Uint8Array, text: string) => Buffer.from(`subset:${text}`)),
@@ -13,6 +15,8 @@ vi.mock("subset-font", () => ({ default: subsetFont }));
 const FAMILY = "Zen Old Mincho";
 const RULE = `.font-heading{font-family:"Zen Old Mincho", sans-serif}`;
 const heading = (text: string) => `<h1 class="font-heading">${text}</h1>`;
+
+const containing = (text: string): unknown => expect.stringContaining(text);
 
 describe("名前の付け直し", () => {
   it("Vite の hash を中身の hash に差し替える", () => {
@@ -70,8 +74,8 @@ describe("ビルド後の作り直し", () => {
     await writeFile(join(dir, "_astro/a.AAAAAAAA.woff2"), "a");
     await writeFile(join(dir, "_astro/b.AAAAAAAA.woff2"), "b");
     if (extraFile !== "") await writeFile(join(dir, "_astro", extraFile), "x");
-    const hook = subsetFonts(FAMILY, options).hooks["astro:build:done"]!;
-    await hook({ dir: pathToFileURL(`${dir}/`), logger: { info: vi.fn(), warn } } as never);
+    const hook = present(subsetFonts(FAMILY, options).hooks["astro:build:done"]);
+    await hook(buildDoneArgs(pathToFileURL(`${dir}/`), { warn }));
   }
 
   const texts = () => subsetFont.mock.calls.map(([, text]) => text);
@@ -213,7 +217,7 @@ describe("ビルド後の作り直し", () => {
       );
 
       expect({ error, ...(await state()) }).toStrictEqual({
-        error: expect.stringContaining(message),
+        error: containing(message),
         site: css + RULE,
         files: ["a.AAAAAAAA.woff2", "app.js", "b.AAAAAAAA.woff2", "page.css", "site.css"],
         subsets: 0,
@@ -337,7 +341,7 @@ describe("ビルド後の作り直し", () => {
       );
 
       expect({ error, ...(await state()) }).toStrictEqual({
-        error: expect.stringContaining("の外を指している"),
+        error: containing("の外を指している"),
         site: css + RULE,
         files: ["a.AAAAAAAA.woff2", "app.js", "b.AAAAAAAA.woff2", "page.css", "site.css"],
         subsets: 0,

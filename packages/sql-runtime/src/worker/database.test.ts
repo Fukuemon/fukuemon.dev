@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
-import { describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 
+import type { SqlResponse } from "../index";
 import { type WorkerLike, type WorkerSqlDatabase, createWorkerDatabase } from "./database";
 import { type FromWorker, type ToWorker, createHandler } from "./handler";
 
@@ -30,10 +31,12 @@ class FakeWorker extends EventTarget implements WorkerLike {
     this.terminated = true;
   }
 
+  send(data: unknown) {
+    this.dispatchEvent(new MessageEvent("message", { data }));
+  }
+
   crash(message?: string) {
-    const event = new Event("error") as Event & { message?: string | undefined };
-    event.message = message;
-    this.dispatchEvent(event);
+    this.dispatchEvent(Object.assign(new Event("error"), { message }));
   }
 }
 
@@ -59,7 +62,7 @@ const setup = (
   return { database, workers };
 };
 
-const lastRows = async (response: Promise<import("../index").SqlResponse>) => {
+const lastRows = async (response: Promise<SqlResponse>) => {
   const value = await response;
   return "error" in value ? value.error : value.results.at(-1)?.rows;
 };
@@ -200,6 +203,58 @@ describe("createWorkerDatabase", () => {
     const waiting = database.run("select 1");
     workers[0]?.crash();
     expect(await waiting).toStrictEqual({ error: { message: stopped }, ms: 0 });
+  });
+
+  it.each([
+    null,
+    "ready",
+    { type: "unknown" },
+    { type: "init-failed" },
+    { type: "response", id: 0 },
+    { type: "response", id: 0, response: { ms: 1 } },
+    { type: "response", response: { results: [], ms: 1 } },
+    { type: "exchanged", id: 0, message: [1] },
+    { type: "exchange-failed", id: 0, error: {} },
+  ])(
+    "形の違うメッセージ %j が届いたときは、stopped にし、待っている要求に error を返して、作り直す",
+    async (data) => {
+      const { database, workers } = setup({ create: () => new Promise(() => {}) });
+      const waiting = database.run("select 1");
+      const exchanging = database.exchange("1", QUERY_SELECT_7);
+      workers[0]?.send(data);
+      const reason = `${stopped}: 形の違うメッセージが届きました`;
+      expect({
+        run: await waiting,
+        exchange: await exchanging,
+        status: database.status.getSnapshot(),
+        phase: database.phase.getSnapshot(),
+        terminated: workers[0]?.terminated,
+      }).toStrictEqual({
+        run: { error: { message: reason }, ms: 0 },
+        exchange: { error: { message: reason } },
+        status: { kind: "stopped", reason },
+        phase: { kind: "idle" },
+        terminated: true,
+      });
+      void database.load();
+      expect(workers).toHaveLength(2);
+    },
+  );
+
+  it("読み込みの後に形の違うメッセージが届いたときは、送った run に error を返す", async () => {
+    const { database, workers } = setup();
+    await database.load();
+    const [first] = workers;
+    assert(first);
+    const posted = vi.spyOn(first, "postMessage").mockImplementation(() => {});
+    const waiting = database.run("select 1");
+    await vi.waitFor(() => expect(posted).toHaveBeenCalledOnce());
+    workers[0]?.send({ type: "unknown" });
+    expect(await waiting).toStrictEqual({
+      error: { message: `${stopped}: 形の違うメッセージが届きました` },
+      ms: 0,
+    });
+    expect(await lastRows(database.run("select 1"))).toStrictEqual([[1]]);
   });
 
   it("購読を外すと、変化を知らせない", async () => {

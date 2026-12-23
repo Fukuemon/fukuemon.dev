@@ -55,8 +55,6 @@ where c.relkind in ('r', 'p') and not c.relispartition and pg_table_is_visible(c
   and n.nspname <> 'information_schema' and (n.nspname !~ '^pg_' or n.oid = pg_my_temp_schema())
 order by c.relname, a.attnum, f.conname`;
 
-type Row = readonly unknown[];
-
 const text = (value: unknown) => (typeof value === "string" ? value : undefined);
 
 /** SCHEMA_SQL の結果を、テーブルごとにまとめる。テーブルは名前の順、列は定義の順、外部キーは制約の名前の順に並ぶ。 */
@@ -69,7 +67,7 @@ function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
     >;
   };
   const tables = new Map<string, Building>();
-  for (const row of result.rows as readonly Row[]) {
+  for (const row of result.rows) {
     const [
       name,
       identifier,

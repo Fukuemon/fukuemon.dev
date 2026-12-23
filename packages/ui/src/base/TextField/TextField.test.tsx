@@ -5,6 +5,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 import { tokenColor } from "../../test/token-color";
 
 import * as stories from "./TextField.stories";
+import { htmlElement } from "../../test/present";
 
 const {
   Default,
@@ -17,7 +18,7 @@ const {
 } = composeStories(stories);
 
 /** boxed の欄の後ろに重ねた、面と下罫の要素。 */
-const faceOf = (input: HTMLElement) => input.nextElementSibling as HTMLElement;
+const faceOf = (input: HTMLElement) => htmlElement(input.nextElementSibling);
 
 describe("TextField", () => {
   it("見出しを名前にし、補足を説明に結ぶ。欄は 44 px 以上の高さで押せる", () => {

@@ -60,6 +60,9 @@ function Pane({ width }: PaneProps): ReactElement {
   );
 }
 
+const paneWidth = (value: unknown): PaneProps["width"] =>
+  value === "embed" || value === "narrow" ? value : "wide";
+
 const meta = {
   title: "コンポーネント/Case/ToastProvider",
   component: ToastProvider,
@@ -67,7 +70,7 @@ const meta = {
   render: (_args, { parameters }) => (
     <ToastProvider>
       <div className={styles["frame"]}>
-        <Pane width={(parameters["paneWidth"] as PaneProps["width"] | undefined) ?? "wide"} />
+        <Pane width={paneWidth(parameters["paneWidth"])} />
       </div>
     </ToastProvider>
   ),

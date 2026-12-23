@@ -38,4 +38,8 @@ describe("sample", () => {
     );
     expect(p).toHaveLength(5);
   });
+
+  it("空の点列には、空の配列を返す", () => {
+    expect(sample([], 3)).toStrictEqual([]);
+  });
 });

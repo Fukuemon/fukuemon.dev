@@ -55,13 +55,14 @@ export function createSearchPanel(view: EditorView): Panel {
     "aria-label": "置換",
     placeholder: "置換",
   });
-  const toggles = TOGGLES.map(({ key, text, label }) =>
-    button(
+  const toggles = TOGGLES.map(({ key, text, label }) => ({
+    key,
+    node: button(
       text,
       { "aria-label": label, title: label, "aria-pressed": "false", "data-toggle": key },
       () => commit({ [key]: !query[key] }),
     ),
-  );
+  }));
   const replaceRow = element(
     "div",
     { class: "cm-search-row", hidden: "" },
@@ -78,9 +79,7 @@ export function createSearchPanel(view: EditorView): Panel {
   });
 
   const showToggles = () => {
-    for (const node of toggles) {
-      node.setAttribute("aria-pressed", String(query[node.dataset["toggle"] as Toggle]));
-    }
+    for (const { key, node } of toggles) node.setAttribute("aria-pressed", String(query[key]));
   };
   const show = () => {
     search.value = query.search;
@@ -126,7 +125,7 @@ export function createSearchPanel(view: EditorView): Panel {
       search,
       button("前へ", {}, () => findPrevious(view)),
       button("次へ", {}, () => findNext(view)),
-      ...toggles,
+      ...toggles.map(({ node }) => node),
       expand,
       button("×", { "aria-label": "閉じる", name: "close" }, () => {
         closeSearchPanel(view);

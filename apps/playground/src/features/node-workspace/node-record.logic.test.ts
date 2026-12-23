@@ -93,7 +93,7 @@ describe("readSavedRecord", () => {
   });
 
   it("形に合わない SQL は捨てるが、それだけでは書き直さない", () => {
-    const saved = { ...record, sql: 1 } as unknown as typeof record;
+    const saved = { ...record, sql: 1 };
     expect(readSavedRecord({ kind: "saved", record: saved })).toEqual({
       record,
       needsRewrite: false,

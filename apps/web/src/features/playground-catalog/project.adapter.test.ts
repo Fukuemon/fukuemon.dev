@@ -16,7 +16,7 @@ function projectFiles(files: Record<string, string | Uint8Array>): string {
 
 const START = [{ command: "node", args: ["index.js"], name: "サーバー" }];
 const NODE_CONFIG = JSON.stringify({ tool: "node", open: "index.js", start: START });
-const HASH = expect.stringMatching(/^[0-9a-f]{64}$/);
+const HASH: unknown = expect.stringMatching(/^[0-9a-f]{64}$/);
 const config = (value: object) => JSON.stringify(value);
 
 describe("プロジェクトのディレクトリを読む", () => {

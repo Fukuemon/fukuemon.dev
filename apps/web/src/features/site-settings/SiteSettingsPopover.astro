@@ -124,7 +124,7 @@ const picks = [
 
   panel?.addEventListener("beforetoggle", (e) => {
     sync();
-    if ((e as ToggleEvent).newState === "open") place();
+    if ("newState" in e && e.newState === "open") place();
   });
   addEventListener("resize", () => {
     if (panel?.matches(":popover-open")) place();

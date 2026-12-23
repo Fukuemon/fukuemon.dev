@@ -179,11 +179,11 @@ const LINE_BREAK = /[\n\r\u2028\u2029]/u;
  */
 const stripTypes = (spec: SpecSource): string => {
   const emitWarning = process.emitWarning;
-  process.emitWarning = ((warning: string | Error, ...rest: unknown[]) => {
+  process.emitWarning = (warning: string | Error, ...rest: unknown[]) => {
     const message = typeof warning === "string" ? warning : warning.message;
     if (message.includes("stripTypeScriptTypes")) return;
-    (emitWarning as (...args: unknown[]) => void).call(process, warning, ...rest);
-  }) as typeof process.emitWarning;
+    Reflect.apply(emitWarning, process, [warning, ...rest]);
+  };
   try {
     return stripTypeScriptTypes(spec.text, { mode: "strip" });
   } catch (error) {

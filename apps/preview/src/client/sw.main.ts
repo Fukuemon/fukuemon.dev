@@ -1,3 +1,4 @@
+/// <reference lib="webworker" />
 import { createPreviewFetch } from "./sw";
 
 declare const self: ServiceWorkerGlobalScope & {

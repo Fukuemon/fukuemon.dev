@@ -4,10 +4,16 @@ import { cdp, userEvent } from "vite-plus/test/browser/context";
 // cdp() の型に send() が付くのはプロバイダの型を読み込んだときだけで、このプロジェクトの tsc では付かない
 type CdpSend = { send: (method: string, params: object) => Promise<unknown> };
 
-const setForcedColors = (value: "active" | "none") =>
-  (cdp() as unknown as CdpSend).send("Emulation.setEmulatedMedia", {
+const isCdpSend = (session: unknown): session is CdpSend =>
+  typeof session === "object" && session !== null && "send" in session;
+
+const setForcedColors = (value: "active" | "none") => {
+  const session: unknown = cdp();
+  if (!isCdpSend(session)) throw new Error("CDP のセッションが send を持たない");
+  return session.send("Emulation.setEmulatedMedia", {
     features: [{ name: "forced-colors", value }],
   });
+};
 
 /** describe の中で呼ぶと、そのテストの間だけ、ブラウザを `forced-colors: active` にする。 */
 export function useForcedColors() {

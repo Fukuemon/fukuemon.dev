@@ -80,8 +80,9 @@ const colorUniforms = (colors: InkPassColors) => ({
 /** 全画面のパスを作る。淡彩の絵（uTint が 1）を出す */
 export function createInkPass(colors: InkPassColors): InkPass {
   const C = colorUniforms(colors);
+  const tScene: { value: FramebufferTexture | null } = { value: null };
   const U = {
-    tScene: { value: null as FramebufferTexture | null },
+    tScene,
     uPx: { value: new Vector2() },
     uAspect: { value: 1 },
     uTint: { value: 1 },

@@ -1,5 +1,4 @@
 import type { NodeRuntime } from "@fukuemon/node-runtime";
-import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -15,8 +14,13 @@ import {
 } from "./useRuntimeContext";
 import { initialSelection } from "./selection.logic";
 import { createStore } from "../../shared/store/store";
-import type { LogTerminal } from "./log-terminal.adapter";
 import type { RuntimeResult, Startup } from "./session-state.logic";
+import {
+  fakeLogTerminal,
+  fakeRuntime,
+  fakeRuntimeFiles,
+  fakeSqlDatabase,
+} from "./fake-session.adapter";
 
 // React の use は、status が fulfilled の Promise を、待たずに読む
 const settled = (result: RuntimeResult) =>
@@ -51,15 +55,15 @@ const renderRuntime = (result: RuntimeResult) =>
 
 describe("useRuntime", () => {
   it("起動した実行環境を返す", () => {
-    expect(
-      renderRuntime({ kind: "running", runtime: {} as NodeRuntime, log: {} as LogTerminal }),
-    ).toBe("<p>running</p>");
+    expect(renderRuntime({ kind: "running", runtime: fakeRuntime(), log: fakeLogTerminal() })).toBe(
+      "<p>running</p>",
+    );
   });
 
   it("editorFiles があればそれを返し、省略時は runtime.files を返す", () => {
-    const runtimeFiles = {} as NodeRuntime["files"];
-    const customEditorFiles = {} as NodeRuntime["files"];
-    const runtime = { files: runtimeFiles } as NodeRuntime;
+    const runtimeFiles = fakeRuntimeFiles();
+    const customEditorFiles = fakeRuntimeFiles();
+    const runtime = fakeRuntime({ files: runtimeFiles });
     function FilesProbe({ expected }: { expected: NodeRuntime["files"] }) {
       const { editorFiles } = useRuntime();
       return <p>{String(editorFiles === expected)}</p>;
@@ -84,11 +88,11 @@ describe("useRuntime", () => {
 
     expect(
       render(
-        { kind: "running", runtime, editorFiles: customEditorFiles, log: {} as LogTerminal },
+        { kind: "running", runtime, editorFiles: customEditorFiles, log: fakeLogTerminal() },
         customEditorFiles,
       ),
     ).toBe("<p>true</p>");
-    expect(render({ kind: "running", runtime, log: {} as LogTerminal }, runtimeFiles)).toBe(
+    expect(render({ kind: "running", runtime, log: fakeLogTerminal() }, runtimeFiles)).toBe(
       "<p>true</p>",
     );
   });
@@ -103,7 +107,7 @@ describe("useRuntime", () => {
 });
 
 describe("useDatabase", () => {
-  const database = {} as SqlDatabase;
+  const database = fakeSqlDatabase();
   function DatabaseProbe() {
     const value = useDatabase();
     return <p>{value === undefined ? "none" : String(value === database)}</p>;
@@ -178,7 +182,7 @@ describe("useSqlQuery", () => {
 describe("useSqlEditorHistory", () => {
   it("provider の SQL の入力欄の履歴の入れ物と、戻した回数を返す", () => {
     const states = new Map();
-    let got: unknown;
+    let got: ReturnType<typeof useSqlEditorHistory> | undefined;
     function StatesProbe() {
       got = useSqlEditorHistory();
       return null;
@@ -200,7 +204,7 @@ describe("useSqlEditorHistory", () => {
       </RuntimeContext>,
     );
     expect(got).toStrictEqual({ editorStates: states, resets: 2 });
-    expect((got as { editorStates: unknown }).editorStates).toBe(states);
+    expect(got?.editorStates).toBe(states);
   });
 
   it("provider の外では、誤りにする", () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 
 import { bytes } from "../test/fake-vm";
 import { acceptKey, encodeFrame, openWebSocket, readFrame } from "./websocket";
@@ -129,9 +129,9 @@ describe("フレーム", () => {
     context.receive(frame(0x82, Uint8Array.of(1, 2)));
     await vi.waitFor(() => expect(context.events.onMessage).toHaveBeenCalledTimes(2));
     expect(context.events.onMessage.mock.calls[0]?.[0]).toBe("あい");
-    expect(
-      new Uint8Array(context.events.onMessage.mock.calls[1]?.[0] as ArrayBuffer),
-    ).toStrictEqual(Uint8Array.of(1, 2));
+    const binary: unknown = context.events.onMessage.mock.calls[1]?.[0];
+    assert(binary instanceof ArrayBuffer);
+    expect(new Uint8Array(binary)).toStrictEqual(Uint8Array.of(1, 2));
     await vi.waitFor(() => expect(context.sent).toHaveLength(2));
     const pong = context.sent[1] ?? new Uint8Array();
     expect([pong[0], ...unmask(pong)]).toStrictEqual([0x8a, ...bytes("p")]);

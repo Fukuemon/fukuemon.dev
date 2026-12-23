@@ -50,7 +50,8 @@ export function useEditorFocusOrigin() {
   }, []);
 
   const onFocus = (event: FocusEvent<HTMLElement>) => {
-    const editor = (event.target as Element).closest(".cm-editor");
+    if (!(event.target instanceof Element)) return;
+    const editor = event.target.closest(".cm-editor");
     if (editor === null) return;
     // constraint: ほかのタブやウィンドウから戻ると、ブラウザは relatedTarget の無い focus を出し直す。その時点の最後の入力（打った文字）で決め直さない
     const isReturn = leftWindow.current && event.relatedTarget === null;
@@ -62,12 +63,14 @@ export function useEditorFocusOrigin() {
   };
 
   const onBlur = (event: FocusEvent<HTMLElement>) => {
-    if ((event.target as Element).closest(".cm-editor") === null) return;
+    if (!(event.target instanceof Element) || event.target.closest(".cm-editor") === null) return;
     leftWindow.current = event.relatedTarget === null && !document.hasFocus();
   };
 
   const onPointerDownInside = (event: PointerEvent<HTMLElement>) => {
-    if ((event.target as Element).closest(".cm-editor") !== null) setOrigin("pointer");
+    if (event.target instanceof Element && event.target.closest(".cm-editor") !== null) {
+      setOrigin("pointer");
+    }
   };
 
   return {

@@ -1,15 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
-import type { Element, Root } from "hast";
+import type { Element, Root, RootContent } from "hast";
 import { rehypeMermaid } from "./rehype-mermaid";
 
 function run(md: string): Root {
   const tree = unified()
     .use(remarkParse)
     .use(remarkRehype)
-    .runSync(unified().use(remarkParse).parse(md)) as Root;
+    .runSync(unified().use(remarkParse).parse(md));
   rehypeMermaid()(tree);
   return tree;
 }
@@ -19,13 +19,18 @@ const tags = (tree: Root) =>
 
 const FENCE = "```mermaid\nflowchart LR\n  A[索引] --> B[ヒープ]\n```";
 
+const hastElement = (node: RootContent | undefined): Element => {
+  assert(node?.type === "element");
+  return node;
+};
+
 describe("mermaid のフェンスの置き換え", () => {
   it("mermaid のフェンスを pre ごと svg に置き換える", () => {
     expect(tags(run(FENCE))).toStrictEqual(["svg"]);
   });
 
   it("svg に Pele の class を付けたまま残す", () => {
-    const svg = run(FENCE).children[0] as Element;
+    const svg = hastElement(run(FENCE).children[0]);
     expect(svg.properties.className).toStrictEqual(["pele", "pele-flowchart"]);
   });
 
@@ -34,7 +39,7 @@ describe("mermaid のフェンスの置き換え", () => {
   });
 
   it("入れ子の要素の中のフェンスも置き換える", () => {
-    const quote = run(`> ${FENCE.replaceAll("\n", "\n> ")}`).children[0] as Element;
+    const quote = hastElement(run(`> ${FENCE.replaceAll("\n", "\n> ")}`).children[0]);
     expect(
       quote.children.filter((n): n is Element => n.type === "element").map((n) => n.tagName),
     ).toStrictEqual(["svg"]);

@@ -237,6 +237,8 @@ export function patchWebSocket<T extends new (...args: never[]) => object>(
   deps: ShimDeps,
 ): T {
   const relayed = new WeakSet<object>();
+  const construct: (target: Function, args: unknown[], newTarget: Function) => object =
+    Reflect.construct;
   return new Proxy(native, {
     // constraint: WebSocket のアクセサは本物のインスタンス以外で例外になるので、prototype をつながずに instanceof を答える(出典: https://webidl.spec.whatwg.org/#dfn-attribute-getter)
     get(target, property, receiver): unknown {
@@ -250,7 +252,7 @@ export function patchWebSocket<T extends new (...args: never[]) => object>(
       const [first, second] = args;
       const url = String(first);
       const path = guestPath(url, deps);
-      if (path === undefined) return Reflect.construct(target, args, newTarget);
+      if (path === undefined) return construct(target, args, newTarget);
       const protocols = (Array.isArray(second) ? second : [second]).filter(
         (value) => typeof value === "string",
       );

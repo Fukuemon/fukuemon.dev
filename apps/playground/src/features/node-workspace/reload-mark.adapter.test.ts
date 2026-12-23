@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { type ReloadMarkEnv, reloadMarkName, watchReloadMark } from "./reload-mark.adapter";
+import { fakeStorage as memoryStorage } from "../../shared/lib/fake-storage.logic";
 
 const iPhone = {
   userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
@@ -12,7 +13,7 @@ const desktop = { userAgent: "Mozilla/5.0 (X11; Linux x86_64)", maxTouchPoints: 
 /** タブの sessionStorage の代わり。同じタブのページと枠は、1 つを共有する。 */
 function fakeStorage({ failGet = false, failSet = false } = {}) {
   const values = new Map<string, string>();
-  const storage = {
+  const storage = memoryStorage({
     getItem: (key: string) => {
       if (failGet) throw new Error("SecurityError");
       return values.get(key) ?? null;
@@ -24,7 +25,7 @@ function fakeStorage({ failGet = false, failSet = false } = {}) {
     removeItem: (key: string) => {
       values.delete(key);
     },
-  } as Storage;
+  });
   return { storage, values };
 }
 

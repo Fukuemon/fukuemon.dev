@@ -20,7 +20,7 @@ describe("portOfOrigin", () => {
 describe("ignorePreviewFrame", () => {
   it("iframe の窓に触れず、呼べる解除の関数を返す", () => {
     const touched: PropertyKey[] = [];
-    const contentWindow = new Proxy({} as Window, {
+    const contentWindow = new Proxy(new MessageChannel().port1, {
       get: (_, key) => void touched.push(key),
     });
     const detach = ignorePreviewFrame(3000, contentWindow);

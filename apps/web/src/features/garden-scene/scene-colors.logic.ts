@@ -1,6 +1,7 @@
 // 場面の色の表。場面のほかでは使わないので、デザインシステムのトークンの対象の外に置く。
 // 色の値は、このファイルのほかに書かない。check:raw-values は、このファイルとそのテストを対象から外す。
 import type { Season, TimeOfDay } from "../../domain/season";
+import { present } from "../../shared/lib/present.logic";
 
 /** 空に描く日か月。位置と半径は、設計の画面（1600 × 900）の px */
 interface Orb {
@@ -215,7 +216,7 @@ export function mixHex(a: string, b: string, k: number): string {
     "#" +
     ca
       .map((v, i) => {
-        const s = toSrgb(v + (cb[i]! - v) * k);
+        const s = toSrgb(v + (present(cb[i]) - v) * k);
         return Math.round(Math.min(1, Math.max(0, s)) * 255)
           .toString(16)
           .padStart(2, "0");

@@ -79,14 +79,14 @@ export function planSeries(
   for (const entry of entries) {
     const segments = entry.path.split("/");
     if (segments.length > 2) throw new NestedSeriesError(entry.path);
-    const [first] = segments;
+    const [first = ""] = segments;
     if (segments.length === 1) {
       if (entry.order !== undefined) throw new StandaloneOrderError(entry.path);
       continue;
     }
-    const list = bySeries.get(first as string) ?? [];
+    const list = bySeries.get(first) ?? [];
     list.push(entry);
-    bySeries.set(first as string, list);
+    bySeries.set(first, list);
   }
 
   const plans: SeriesPlan[] = [];
@@ -107,9 +107,7 @@ export function planSeries(
     }
     plans.push({
       name,
-      articlePaths: [...byOrder.entries()]
-        .sort(([a], [b]) => a - b)
-        .map(([, [path]]) => path as string),
+      articlePaths: [...byOrder.entries()].sort(([a], [b]) => a - b).flatMap(([, paths]) => paths),
     });
   }
   return plans;

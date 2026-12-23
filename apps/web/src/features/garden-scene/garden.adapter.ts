@@ -29,6 +29,7 @@ import { hangPaper } from "./paper.adapter";
 import { scenePalette } from "./scene-colors.logic";
 import { buildGarden } from "./scene.adapter";
 import type { SeasonTime } from "../../domain/season";
+import { present } from "../../shared/lib/present.logic";
 
 /** 庭を描き始めた後に、ページの側から操作する口 */
 export interface Garden {
@@ -138,7 +139,7 @@ export function startGarden(
     mountCssRenderer(stage, cssRenderer);
     const cssScene = new Scene();
     const slots = cards.map((el, i) => {
-      const st = STATIONS[i]!;
+      const st = present(STATIONS[i]);
       const o = new CSS3DObject(el);
       o.position.set(...st.pos).multiplyScalar(PX);
       o.rotation.y = st.rot;
@@ -156,9 +157,10 @@ export function startGarden(
       slots.forEach((p, i) => {
         if (only !== undefined && i !== only) return;
         p.unhang();
-        p.w = cards[i]!.offsetWidth / PX;
-        p.h = cards[i]!.offsetHeight / PX;
-        p.unhang = hangPaper(scene, C, STATIONS[i]!, p.w, p.h, boughFrom[i]!);
+        const card = present(cards[i]);
+        p.w = card.offsetWidth / PX;
+        p.h = card.offsetHeight / PX;
+        p.unhang = hangPaper(scene, C, present(STATIONS[i]), p.w, p.h, present(boughFrom[i]));
       });
       // 光と影を落とす物は掛け直すまで動かないので、影は掛けた後の最初のフレームで 1 回だけ描く。
       renderer.shadowMap.needsUpdate = true;
@@ -170,7 +172,7 @@ export function startGarden(
     const fov = () => stationFov(portrait());
     /** `i` 番目の和紙を、画面に収まる距離から正面に見るカメラの位置 */
     const pose = (i: number): { pos: Vector3; look: Vector3 } => {
-      const p = slots[i]!;
+      const p = present(slots[i]);
       const d = stationDistance(p, stage.clientWidth / stage.clientHeight, fov(), portrait());
       return {
         pos: p.c
@@ -198,7 +200,7 @@ export function startGarden(
     const render = (): void => {
       fall?.place(state.sec, camera);
       renderer.render(scene, camera);
-      renderer.copyFramebufferToTexture(target!);
+      renderer.copyFramebufferToTexture(present(target));
       renderer.render(pass.scene, pass.camera);
       cssCamera.position.copy(camera.position).multiplyScalar(PX);
       cssCamera.quaternion.copy(camera.quaternion);

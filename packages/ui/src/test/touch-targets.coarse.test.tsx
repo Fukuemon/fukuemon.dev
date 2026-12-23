@@ -24,6 +24,7 @@ import * as editorFrame from "../case/EditorFrame/EditorFrame.stories";
 import * as fileTree from "../case/FileTree/FileTree.stories";
 import * as httpExchangeList from "../case/HttpExchangeList/HttpExchangeList.stories";
 import * as previewFrame from "../case/PreviewFrame/PreviewFrame.stories";
+import { present } from "./present";
 
 const TARGETS =
   "button, a[href], input, select, summary, [role=tab], [role=treeitem], [role=menuitem], [role=menuitemradio], [role=separator][tabindex]";
@@ -40,7 +41,7 @@ const hitsAround = (element: Element) => {
     [x, y - reach],
     [x, y + reach],
   ].every(([px, py]) => {
-    const hit = document.elementFromPoint(px!, py!);
+    const hit = document.elementFromPoint(present(px), present(py));
     return hit !== null && element.contains(hit);
   });
 };
@@ -157,7 +158,7 @@ describe("触る端末の押せる領域", () => {
   it("ペインの操作の行は 44 px の高さにする", () => {
     const { Default } = composeStories(fileTree);
     render(<Default />);
-    const row = screen.getByRole("button", { name: "新しいファイル" }).parentElement!;
+    const row = present(screen.getByRole("button", { name: "新しいファイル" }).parentElement);
     expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 });

@@ -10,7 +10,7 @@ governs:
   - .oxfmtrc.jsonc
   - packages/config/
   - scripts/tsconfig.json
-verified_commit: eb9a4be5
+verified_commit: 0212027b
 ---
 
 # 共有設定とチェックの規約
@@ -39,6 +39,8 @@ verified_commit: eb9a4be5
 ## チェックの実行点とツールに合わせる書き方
 
 - `pnpm run check` が品質チェックをつなぎ、CI も `check` を実行する（順序はルート `package.json` の `check` にある）。`vp run` のキャッシュを使うのは build だけで、ほかは毎回実行する。
+- `pnpm run lint` は、`apps/web` の `astro sync` を実行してから Oxlint を実行する。
+  - `typescript/no-unsafe-*` は、`astro:content` と `import.meta.env` の型を参照する。型は Git で追跡しない `apps/web/.astro/` に生成され、無いと lint が失敗する。
 - pre-commit（`lefthook.yml`）は保護ブランチ検査、Oxfmt、`*.module.css` の `check:css-modules`、textlint だけを実行する。lint・typecheck・test は `pnpm run check` と CI が担う。`.astro` の制約は [記事と .astro の規約](articles.md#astro-の命名と制約) にある。
 - `oxlint.config.ts` の `overrides` は同じ規則名を後勝ちで上書きして合流しないため、各 entry がそのファイル群に要る禁止をすべて持つ。entry を足したら違反ファイルを置いて `pnpm run lint` の失敗を確認する。
 - 配色チェックは `pnpm run check:contrast` がライト・OS ダーク・Storybook ダークの 3 条件で実行し、色に解決できないトークンと存在しない `--root` ブロックを失敗にする。
@@ -81,7 +83,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。
 - knip の `ignoreIssues`: `packages/ui/.storybook/screens-panel/` と `packages/ui/.storybook/playwright/` の未使用の export と型を外す。
   - `write-screen-spec` から写した仕様パネルのファイルで、配布元のテストと撮影のヘルパーのための export を残すため。
-  - 写した 7 ファイルのうち 3 ファイルは配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`preview.ts` は `Decorator` の型を `@storybook/react-vite` から読む。
+  - 写した 7 ファイルのうち 3 ファイルは配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`manager.tsx` は、読み込んだ `panel.json` の形も確認する。`preview.ts` は `Decorator` の型を `@storybook/react-vite` から読む。
 - knip の `ignoreIssues`: `lint/fvsa-rule.mjs` の未使用の export と、JSDoc の型だけで参照する `eslint` を外す。配布元のテストが参照する export を残しつつ、Oxlint では `eslint` を導入せずに規則を動かすため。
 - Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `ARTICLE_SOURCES`（`apps/web/src/content/`）でだけ無効にする。記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
 - Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の 4 系統を外す。
@@ -98,6 +100,13 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - textlint の `ai-words-ja` の `allows` に `門` を許可: トップの庭の腕木門を指す実体語であり、[apps/web の sumi-gate-and-garden](../../apps/web/adr/sumi-gate-and-garden.md) と PRD に使うため。比喩の `門` はレビューで防ぐ。
 - react-doctor: `--scope changed` で基点ブランチとの差分だけを見る。既存指摘が残っているため新規増加分だけを止める。
   - `react-doctor rules disable` は設定ファイルを書き換えるが理由を残さないため、Design System と衝突して無効化した規則は下の表に記録する。
+- Oxlint の型の書き方の規則は、当てる範囲が 2 通りある（`oxlint.config.ts`）。
+  - `typescript/no-unsafe-*` の 5 規則（`argument`、`assignment`、`call`、`member-access`、`return`）は、`.ts`、`.mts`、`.tsx`、`.astro` にだけ当てる。
+    JavaScript のファイルは型注釈を持たず、`JSON.parse` や型の無い引数が `any` になる。直すには JSDoc の型を足すしかないためである。
+  - ほかの 6 規則は、JavaScript を含む全ファイルに当てる。
+    6 規則は `oxlint.config.ts` の `TYPE_STYLE_RULES` にあり、`consistent-type-assertions` は `assertionStyle: "never"` にする。
+    記事のサンプル（`apps/web/src/content/articles/**/playground/**`）だけを外す。読者が読み、訪問者の実行環境で動かすコードを、記事の説明に合わせて短く書くためである。
+  - `no-floating-promises` は、`node:test` の `describe`、`it`、`test` の呼び出しを許す。返る Promise はテストランナーが待つ。
 - Oxlint の `packages/ui/.storybook/**` は `react/rules-of-hooks` と `react/exhaustive-deps` を無効にする。
   - decorator 内の `useEffect` は `storybook/preview-api` の hook であり、小文字名のため React の規則が誤検出する。
 - Oxlint の `react/no-array-index-key` は 3 か所を行抑制する。

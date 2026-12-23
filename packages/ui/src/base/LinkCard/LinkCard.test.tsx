@@ -5,6 +5,7 @@ import { page, userEvent } from "vite-plus/test/browser/context";
 import { tokenColor } from "../../test/token-color";
 
 import * as stories from "./LinkCard.stories";
+import { present } from "../../test/present";
 
 const { Default, Grid } = composeStories(stories);
 
@@ -40,10 +41,12 @@ describe("LinkCard", () => {
       const react = screen.getByText("React");
       const node = screen.getByText("Node.js");
       const [first, second] = screen.getAllByRole("link");
-      expect(first!.getBoundingClientRect().top).toBe(second!.getBoundingClientRect().top);
-      expect(first!.getBoundingClientRect().bottom - react.getBoundingClientRect().bottom).toBe(
-        second!.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom,
+      expect(present(first).getBoundingClientRect().top).toBe(
+        present(second).getBoundingClientRect().top,
       );
+      expect(
+        present(first).getBoundingClientRect().bottom - react.getBoundingClientRect().bottom,
+      ).toBe(present(second).getBoundingClientRect().bottom - node.getBoundingClientRect().bottom);
     } finally {
       await page.viewport(414, 896);
     }

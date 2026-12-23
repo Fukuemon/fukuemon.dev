@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { captureScreenSnapshot } from "@fukuemon/e2e/screens";
+import { captureScreenSnapshot, readScreenHarness } from "@fukuemon/e2e/screens";
 
 import { AUTUMN_NOON } from "../tests/fixtures/garden-time";
 import { stubPlayground } from "../tests/fixtures/stub-playground";
@@ -23,12 +22,7 @@ type ViewportName = "desktop" | "mobile";
 
 type Viewport = { name: ViewportName; width: number; height: number };
 
-const harness = JSON.parse(readFileSync(`${ROOT}agent-harness.json`, "utf8")) as {
-  screens: {
-    snapshots_dir: string;
-    viewports: Record<ViewportName, { width: number; height: number }>;
-  };
-};
+const harness = readScreenHarness(`${ROOT}agent-harness.json`);
 
 const SNAPSHOTS_DIR = `${ROOT}${harness.screens.snapshots_dir}`;
 

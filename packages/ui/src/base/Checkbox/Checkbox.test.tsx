@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./Checkbox.stories";
+import { present, svgElement } from "../../test/present";
 
 const { Unchecked, Checked, Disabled, CheckedDisabled } = composeStories(stories);
 
@@ -39,10 +40,9 @@ describe("Checkbox", () => {
 
   it("押せる領域が、見出しを含めて 44 px 以上の高さがある", () => {
     render(<Unchecked />);
-    const rect = screen
-      .getByText("このページでは今後尋ねない")
-      .closest("label")!
-      .getBoundingClientRect();
+    const rect = present(
+      screen.getByText("このページでは今後尋ねない").closest("label"),
+    ).getBoundingClientRect();
     expect(rect.height).toBeGreaterThanOrEqual(44);
   });
 
@@ -56,7 +56,7 @@ describe("Checkbox", () => {
 
   it("チェックありのとき、印（チェックマーク）を出す", () => {
     render(<Checked />);
-    const svg = screen.getByRole("checkbox").nextElementSibling as SVGElement;
+    const svg = svgElement(screen.getByRole("checkbox").nextElementSibling);
     expect(getComputedStyle(svg).display).not.toBe("none");
   });
 
@@ -68,7 +68,7 @@ describe("Checkbox", () => {
 
   it("チェックなしのとき、印を出さない", () => {
     render(<Unchecked />);
-    const svg = screen.getByRole("checkbox").nextElementSibling as SVGElement;
+    const svg = svgElement(screen.getByRole("checkbox").nextElementSibling);
     expect(getComputedStyle(svg).display).toBe("none");
   });
 

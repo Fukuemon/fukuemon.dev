@@ -3,6 +3,7 @@ import { POND_RIM_STONES, pondRimPoint } from "./scene-nature.adapter";
 import { gateAndWallBoxes } from "./scene-structures.adapter";
 import { groundScale } from "./scene-terrain.adapter";
 import { GATE, POND } from "../../domain/layout";
+import { present } from "../../shared/lib/present.logic";
 
 describe("groundScale", () => {
   it("地面の中央の x と、奥の端の z を、テクスチャの中央と上端に置く", () => {
@@ -32,12 +33,15 @@ describe("gateAndWallBoxes", () => {
 
   it("屋根の 2 つの面だけを、前後に反対の向きへ傾ける", () => {
     const tilts = boxes.flatMap((b) => (b.tilt === undefined ? [] : [b.tilt]));
-    expect({ count: tilts.length, sum: tilts[0]! + tilts[1]! }).toStrictEqual({ count: 2, sum: 0 });
+    expect({ count: tilts.length, sum: present(tilts[0]) + present(tilts[1]) }).toStrictEqual({
+      count: 2,
+      sum: 0,
+    });
   });
 
   it("門の左右の扉と塀は、x を反転した位置に置く", () => {
     const doors = boxes.slice(gateWood - 2, gateWood).map((b) => b.box[0]);
-    expect(doors[0]).toBe(-doors[1]!);
+    expect(doors[0]).toBe(-present(doors[1]));
   });
 });
 

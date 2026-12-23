@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
 
+declare global {
+  interface Window {
+    __presentedFrames: number;
+  }
+}
+
 /**
  * 本物の requestAnimationFrame を `count` 回待つ。最初の 1 回は、最初の絵が画面に出る前に返ることがあるので、既定は 2 回にする。
  *
@@ -9,11 +15,7 @@ import type { Page } from "@playwright/test";
  */
 export const waitForPresentedFrames = async (page: Page, count = 2) => {
   await page.evaluate(() => {
-    (window as unknown as { __presentedFrames: number }).__presentedFrames = 0;
+    window.__presentedFrames = 0;
   });
-  await page.waitForFunction(
-    (n) => ++(window as unknown as { __presentedFrames: number }).__presentedFrames > n,
-    count,
-    { polling: "raf" },
-  );
+  await page.waitForFunction((n) => ++window.__presentedFrames > n, count, { polling: "raf" });
 };

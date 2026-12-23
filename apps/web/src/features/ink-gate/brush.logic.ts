@@ -9,6 +9,7 @@ import {
   type StrokeOptions,
   type Tint,
 } from "./stroke.logic";
+import { present } from "../../shared/lib/present.logic";
 
 /** 松の葉の線の置き方。既定は、近景の層に置き、下に淡い円を敷き、葉の線を切らない */
 interface NeedleOptions {
@@ -208,7 +209,7 @@ export function brush(seed: number): Brush {
     add("near", pts, { w, a: 0.85, dry: 0.5, t0, dur, tout: 0.45 });
     const p = sample(pts, 3);
     for (let k = 0; k < n; k++) {
-      const q = p[Math.floor(p.length * (0.22 + 0.78 * ((k + 0.5) / n)))]!;
+      const q = present(p[Math.floor(p.length * (0.22 + 0.78 * ((k + 0.5) / n)))]);
       needles(
         q[0] + (R() - 0.5) * 24,
         q[1] - 6 - R() * 10,

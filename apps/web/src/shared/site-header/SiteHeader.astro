@@ -94,7 +94,8 @@ const sign = signSvg(signSource, styles["sign"]);
       menu.querySelector("summary")?.focus();
     });
     document.addEventListener("click", (event) => {
-      if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+      const { target } = event;
+      if (menu.open && !(target instanceof Node && menu.contains(target))) menu.open = false;
     });
   }
 </script>

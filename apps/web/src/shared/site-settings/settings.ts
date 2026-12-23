@@ -40,6 +40,12 @@ interface SettingsRoot {
 /** 設定を書き換えたときに `html` の要素へ送るイベントの名前。トップの庭の場面と、トップの `head` の inline script が受ける */
 export const SETTINGS_CHANGE = "fd-settings-change";
 
+declare global {
+  interface HTMLElementEventMap {
+    [SETTINGS_CHANGE]: CustomEvent<SettingsChange>;
+  }
+}
+
 /** 設定の面の要素の id。歯車のボタンの `popovertarget` が指す */
 export const SITE_SETTINGS_ID = "site-settings";
 
@@ -60,12 +66,20 @@ export function pickChangeOf(
   name: PickName,
   value: string | undefined,
 ): SettingsChange | undefined {
-  const choices: readonly { readonly value: string }[] = PICK_CHOICES[name];
-  const picked = choices.find((c) => c.value === value)?.value;
-  if (picked === undefined || (root.dataset[`${name}Setting`] ?? "auto") === picked)
+  if (value === undefined) return undefined;
+  const change = { name, value };
+  if (!isPickChange(change) || (root.dataset[`${name}Setting`] ?? "auto") === value)
     return undefined;
-  // picked は name の一覧から引いたので、name と組になる
-  return { name, value: picked } as SettingsChange;
+  return change;
+}
+
+/** 値が、name の一覧にある選べる値かを返す */
+function isPickChange(change: {
+  name: PickName;
+  value: string;
+}): change is Extract<SettingsChange, { name: PickName }> {
+  const choices: readonly { readonly value: string }[] = PICK_CHOICES[change.name];
+  return choices.some((c) => c.value === change.value);
 }
 
 /**
@@ -100,7 +114,7 @@ export function applySettings(
   for (const name of ["season", "time"] as const) {
     const saved = read(`fd-${name}`);
     root.dataset[`${name}Setting`] =
-      saved !== null && (allowed[name] as readonly string[]).includes(saved) ? saved : "auto";
+      saved !== null && allowed[name].some((value) => value === saved) ? saved : "auto";
   }
 }
 

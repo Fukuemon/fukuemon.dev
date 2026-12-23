@@ -7,19 +7,24 @@ import {
   RESET_DIALOG_TEST_IDS,
   SAMPLE_SWITCH_DIALOG_TEST_IDS,
 } from "../../shared/page-header/test-ids";
-import type { NodeSession } from "./session.adapter";
 import type { ReloadNotice, Startup } from "./session-state.logic";
 import { createStore } from "../../shared/store/store";
 import { Toolbar } from "./Toolbar.container";
+import { fakeNodeSession } from "./fake-session.adapter";
 
 const fakeSession = ({
   hasSaved = false,
   bootFailed = false,
   withSample = false,
-  reloadNotice = undefined as ReloadNotice | undefined,
+  reloadNotice,
+}: {
+  hasSaved?: boolean;
+  bootFailed?: boolean;
+  withSample?: boolean;
+  reloadNotice?: ReloadNotice;
 } = {}) =>
-  ({
-    reloadNotice: createStore(reloadNotice),
+  fakeNodeSession({
+    reloadNotice: createStore<ReloadNotice | undefined>(reloadNotice),
     project: nodeDefaultProject,
     ...(withSample && { sample: nodeHttpSample }),
     projectName: "todo-app",
@@ -34,7 +39,7 @@ const fakeSession = ({
     commandFailed: createStore(false),
     busy: createStore(false),
     startup: createStore<Startup>({ kind: "started" }),
-  }) as unknown as NodeSession;
+  });
 
 // 閉じた確認のダイアログも描くので、ヘッダの並びを見るときは、ダイアログの testid を除く
 const dialogTestIds: readonly (string | undefined)[] = [

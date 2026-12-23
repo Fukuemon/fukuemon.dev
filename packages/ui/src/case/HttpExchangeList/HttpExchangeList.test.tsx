@@ -6,6 +6,7 @@ import { userEvent } from "vite-plus/test/browser/context";
 import { HttpExchangeList } from "./HttpExchangeList";
 import { tokenColor } from "../../test/token-color";
 import * as stories from "./HttpExchangeList.stories";
+import { htmlElement, present } from "../../test/present";
 
 const { Default, Empty, Loading, Error } = composeStories(stories);
 
@@ -43,13 +44,13 @@ describe("HttpExchangeList", () => {
       expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
       expect(getComputedStyle(row).paddingTop).toBe("4px");
     }
-    const first = rows()[0] as HTMLElement;
-    expect(getComputedStyle(first.querySelector('[class*="method"]') as Element).fontSize).toBe(
+    const first = htmlElement(rows()[0]);
+    expect(getComputedStyle(present(first.querySelector('[class*="method"]'))).fontSize).toBe(
       "13px",
     );
-    expect(getComputedStyle(first.firstElementChild as Element).fontSize).toBe("12px");
+    expect(getComputedStyle(present(first.firstElementChild)).fontSize).toBe("12px");
     expect(rows()[2]).toHaveAttribute("aria-current", "true");
-    await userEvent.click(rows()[0] as HTMLElement);
+    await userEvent.click(htmlElement(rows()[0]));
     expect(rows()[0]).toHaveAttribute("aria-current", "true");
     expect(rows()[2]).not.toHaveAttribute("aria-current");
   });
@@ -91,7 +92,7 @@ describe("HttpExchangeList", () => {
           </div>,
         );
         const expected = tokenColor("surface-pane-subtle");
-        const row = rows()[0] as HTMLElement;
+        const row = htmlElement(rows()[0]);
         await userEvent.hover(row);
         await expect.poll(() => getComputedStyle(row).backgroundColor).toBe(expected);
       } finally {
@@ -103,7 +104,7 @@ describe("HttpExchangeList", () => {
   it("行のフォーカスの輪は、行の内側に引く（packages/ui/adr/inset-focus-ring.md）", async () => {
     render(<Default />);
     await userEvent.tab();
-    const focused = document.activeElement as Element;
+    const focused = present(document.activeElement);
     expect(focused.tagName).toBe("BUTTON");
     expect(getComputedStyle(focused).outlineOffset).toBe("-2px");
   });

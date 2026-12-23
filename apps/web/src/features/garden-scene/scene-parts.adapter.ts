@@ -22,6 +22,7 @@ import {
 } from "three";
 import { TREE_PADS, TRUNK } from "../../domain/layout";
 import { GLOW_STOPS, SHAPE_FILL, type FallShape, type LeafShape } from "./scene-colors.logic";
+import { present } from "../../shared/lib/present.logic";
 
 /**
  * canvas に描いた絵をテクスチャにする。
@@ -36,7 +37,7 @@ export function canvasTexture(
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  draw(c.getContext("2d")!, w, h);
+  draw(present(c.getContext("2d")), w, h);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   if (!mip) {
@@ -85,14 +86,14 @@ export function shapeTexture(shape: PartShape): CanvasTexture {
       const len = [13, 21, 26, 30, 26, 21, 13];
       g.beginPath();
       g.moveTo(0, 8);
-      for (let k = 0; k < 7; k++) {
+      for (const [k, length] of len.entries()) {
         const an = ((-90 + (k - 3) * 37) * Math.PI) / 180;
         for (const [da, r] of [
           [-0.2, 0.42],
           [0, 1],
           [0.2, 0.42],
         ] as const) {
-          g.lineTo(Math.cos(an + da) * len[k]! * r, Math.sin(an + da) * len[k]! * r);
+          g.lineTo(Math.cos(an + da) * length * r, Math.sin(an + da) * length * r);
         }
       }
       g.fill();
@@ -103,7 +104,7 @@ export function shapeTexture(shape: PartShape): CanvasTexture {
 /** 石。球の頂点を乱数でずらし、面を平らに塗って角を立てる */
 export function rock(rand: () => number, color: string, sx: number, sy: number, sz: number): Mesh {
   const geo = new SphereGeometry(1, 9, 7);
-  const p = geo.attributes["position"]!;
+  const p = geo.getAttribute("position");
   for (let i = 0; i < p.count; i++) {
     const k = 0.86 + rand() * 0.24;
     p.setXYZ(i, p.getX(i) * k, Math.max(p.getY(i), -0.35) * k, p.getZ(i) * k);
@@ -196,7 +197,7 @@ export function tree(
       d.scale.setScalar(k);
       d.updateMatrix();
       m.setMatrixAt(i, d.matrix);
-      m.setColorAt(i, col.set(leaf.colors[Math.floor(rand() * leaf.colors.length)]!));
+      m.setColorAt(i, col.set(present(leaf.colors[Math.floor(rand() * leaf.colors.length)])));
     });
     m.frustumCulled = false;
     g.add(m);

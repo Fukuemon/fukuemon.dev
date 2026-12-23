@@ -34,6 +34,21 @@ describe("runSql", () => {
     });
   });
 
+  it("配列でない行が返ったときは、行を落とさず SQL の error を返す", async () => {
+    const executed: string[] = [];
+    const broken: Parameters<typeof runSql>[0] = {
+      exec: async (query) => {
+        executed.push(query);
+        return [{ rows: [{ a: 1 }], fields: [] }];
+      },
+    };
+    expect(await runSql(broken, "select 1", () => 0)).toStrictEqual({
+      error: { message: "PGlite が配列でない行を返しました" },
+      ms: 0,
+    });
+    expect(executed).toStrictEqual(["select 1", "rollback"]);
+  });
+
   it("複数の文の結果を、文ごとに返す", async () => {
     const response = await runSql(
       pg,

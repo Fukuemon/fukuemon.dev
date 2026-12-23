@@ -31,7 +31,8 @@ function trimEdge(text: string): string {
 }
 
 function walk(node: Root | Element): void {
-  for (const child of node.children as RootContent[]) {
+  const children: RootContent[] = node.children;
+  for (const child of children) {
     if (child.type === "text") child.value = trimEdge(joinJa(child.value));
     else if (child.type === "element" && !KEEP.has(child.tagName)) walk(child);
   }

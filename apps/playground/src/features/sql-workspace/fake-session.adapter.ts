@@ -1,0 +1,30 @@
+/** テストで使う偽物。全部のメンバーを既定値で埋め、テストが見るメンバーだけを差し替える。 */
+import { createStore } from "../../shared/store/store";
+import type { SqlSession } from "./session.adapter";
+
+const noop = () => {};
+const done = async () => {};
+
+export const fakeSqlSession = (overrides: Partial<SqlSession> = {}): SqlSession => ({
+  status: createStore({ kind: "ready" }),
+  phase: createStore({ kind: "idle" }),
+  fileName: "query.sql",
+  query: createStore(""),
+  running: createStore(false),
+  setQuery: noop,
+  resets: createStore(0),
+  load: done,
+  execute: async () => ({ results: [], ms: 0 }),
+  canSave: true,
+  saveFailed: createStore(false),
+  hasSaved: createStore(false),
+  databaseChanged: createStore(false),
+  queryUnsaved: createStore(false),
+  databaseWritten: createStore(false),
+  inTransaction: createStore(false),
+  reset: done,
+  shown: createStore(undefined),
+  databaseVersion: createStore(0),
+  readSchema: async () => ({ schema: { tables: [] } }),
+  ...overrides,
+});

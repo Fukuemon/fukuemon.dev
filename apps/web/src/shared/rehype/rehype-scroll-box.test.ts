@@ -1,29 +1,36 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import remarkGfm from "remark-gfm";
-import type { Element, Root } from "hast";
+import type { Element, Root, RootContent } from "hast";
 import { rehypeMermaid } from "./rehype-mermaid";
 import { rehypeScrollBox } from "./rehype-scroll-box";
+import { present } from "../lib/present.logic";
 
 function run(md: string): Root {
   const tree = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkRehype)
-    .runSync(unified().use(remarkParse).use(remarkGfm).parse(md)) as Root;
+    .runSync(unified().use(remarkParse).use(remarkGfm).parse(md));
   rehypeMermaid()(tree);
   rehypeScrollBox()(tree);
   return tree;
 }
 
-const first = (tree: Root) => tree.children.find((n): n is Element => n.type === "element")!;
+const first = (tree: Root) =>
+  present(tree.children.find((n): n is Element => n.type === "element"));
+
+const hastElement = (node: RootContent | undefined): Element => {
+  assert(node?.type === "element");
+  return node;
+};
 
 describe("横に送れる枠", () => {
   it("表を、名前が「表」のフォーカスできる領域で包む", () => {
     const box = first(run("| a | b |\n| - | - |\n| 1 | 2 |"));
-    expect([box.tagName, box.properties, (box.children[0] as Element).tagName]).toStrictEqual([
+    expect([box.tagName, box.properties, hastElement(box.children[0]).tagName]).toStrictEqual([
       "div",
       { className: ["scroll-box"], tabIndex: 0, role: "region", ariaLabel: "表" },
       "table",
@@ -32,7 +39,7 @@ describe("横に送れる枠", () => {
 
   it("Pele の図を、名前が「図」の領域で包む", () => {
     const box = first(run("```mermaid\nflowchart LR\n  A --> B\n```"));
-    expect([box.properties.ariaLabel, (box.children[0] as Element).tagName]).toStrictEqual([
+    expect([box.properties.ariaLabel, hastElement(box.children[0]).tagName]).toStrictEqual([
       "図",
       "svg",
     ]);
@@ -40,7 +47,7 @@ describe("横に送れる枠", () => {
 
   it("入れ子の要素の中の表も包む", () => {
     const quote = first(run("> | a |\n> | - |\n> | 1 |"));
-    const inner = quote.children.find((n): n is Element => n.type === "element")!;
+    const inner = present(quote.children.find((n): n is Element => n.type === "element"));
     expect(inner.properties.className).toStrictEqual(["scroll-box"]);
   });
 
@@ -53,6 +60,6 @@ describe("横に送れる枠", () => {
       ],
     };
     rehypeScrollBox()(tree);
-    expect(tree.children.map((n) => (n as Element).tagName)).toStrictEqual(["svg", "p"]);
+    expect(tree.children.map((n) => hastElement(n).tagName)).toStrictEqual(["svg", "p"]);
   });
 });

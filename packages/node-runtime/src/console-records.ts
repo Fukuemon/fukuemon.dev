@@ -47,13 +47,17 @@ const isLevel = (value: unknown): value is ConsoleLevel =>
   typeof value === "string" && LEVELS.has(value);
 
 const isTime = (value: unknown): value is number =>
+  typeof value === "number" &&
   Number.isSafeInteger(value) &&
-  (value as number) >= 0 &&
-  (value as number) <= Date.now() + MAX_FUTURE_MS;
+  value >= 0 &&
+  value <= Date.now() + MAX_FUTURE_MS;
 
 /** 配列の長さ。写した要素の数（残りの件数の印を含む）より短くなく、JavaScript の配列の長さの上限を超えない。 */
 const isArrayLength = (value: unknown, itemCount: number): value is number =>
-  Number.isSafeInteger(value) && (value as number) >= itemCount && (value as number) <= 2 ** 32 - 1;
+  typeof value === "number" &&
+  Number.isSafeInteger(value) &&
+  value >= itemCount &&
+  value <= 2 ** 32 - 1;
 
 const isText = (value: unknown): value is string =>
   typeof value === "string" && value.length <= MAX_TEXT;
@@ -261,8 +265,10 @@ export function createConsoleRecords({
     cancel ??= schedule(flush);
   };
 
+  const readonlyStore: Store<readonly ConsoleRecord[]> = store;
+
   return {
-    store: store as Store<readonly ConsoleRecord[]>,
+    store: readonlyStore,
     /** Node の preload が出した記録の行を受ける。source は、行を出したプロセスである。 */
     acceptLine: (line: string, source: Pick<ProcessInfo, "name">) =>
       add(parseLineWithWeight(line), { kind: "process", name: source.name }),

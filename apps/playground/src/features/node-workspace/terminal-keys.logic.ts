@@ -54,7 +54,10 @@ export function keySequence(
       return arrow("C");
     case "ArrowLeft":
       return arrow("D");
-    default:
+    case "|":
+    case "/":
+    case "~":
+    case "-":
       return withModifiers(key, modifiers) ?? key;
   }
 }

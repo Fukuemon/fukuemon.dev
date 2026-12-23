@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { headersOrigins, siteOriginCss } from "./build-origins";
+import { buildDoneArgs } from "./lib/build-done.logic";
+import { present } from "./lib/present.logic";
 import { PROD_PLAYGROUND_ORIGIN, PROD_SITE_ORIGIN } from "./origins";
 
 const PROD = { site: PROD_SITE_ORIGIN, playground: PROD_PLAYGROUND_ORIGIN };
@@ -35,8 +37,8 @@ describe("headersOrigins", () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   const run = (origins: typeof PROD) => {
-    const done = headersOrigins(origins).hooks["astro:build:done"] as (arg: { dir: URL }) => void;
-    done({ dir: pathToFileURL(`${dir}/`) });
+    const done = present(headersOrigins(origins).hooks["astro:build:done"]);
+    void done(buildDoneArgs(pathToFileURL(`${dir}/`)));
     return readFileSync(join(dir, "_headers"), "utf8");
   };
 

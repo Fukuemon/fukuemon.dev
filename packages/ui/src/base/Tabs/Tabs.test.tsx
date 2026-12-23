@@ -7,6 +7,7 @@ import { tokenColor } from "../../test/token-color";
 import { IconButton } from "../IconButton/IconButton";
 import { Tabs } from "./Tabs";
 import * as stories from "./Tabs.stories";
+import { htmlElement, present } from "../../test/present";
 
 const { Closable, Fixed, Flush, Compact } = composeStories(stories);
 
@@ -80,7 +81,7 @@ describe("Tabs", () => {
     unmount();
     render(<Fixed />);
     const [first] = screen.getAllByRole("tab");
-    await userEvent.click(first!, { button: "middle" });
+    await userEvent.click(present(first), { button: "middle" });
     expect(screen.getAllByRole("tab").length).toBeGreaterThan(0);
   });
 
@@ -90,16 +91,16 @@ describe("Tabs", () => {
     const close = container.querySelector<HTMLButtonElement>('[aria-label="server.ts を閉じる"]');
     expect(close).not.toBeNull();
     expect(tab.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    const rect = close!.getBoundingClientRect();
+    const rect = present(close).getBoundingClientRect();
     expect(rect.width).toBeGreaterThanOrEqual(44);
     expect(rect.height).toBeGreaterThanOrEqual(44);
-    await userEvent.click(close!);
+    await userEvent.click(present(close));
     expect(screen.queryByRole("tab", { name: "server.ts" })).toBeNull();
   });
 
   it("density を compact にすると、タブは 32 px、閉じるボタンは 28 px で押せ、筆の線は 3px になる（apps/playground/adr/dense-text-and-targets.md）", () => {
     render(<Compact />);
-    const tab = screen.getAllByRole("tab")[0] as HTMLElement;
+    const tab = htmlElement(screen.getAllByRole("tab")[0]);
     expect(tab.getBoundingClientRect().height).toBe(32);
     expect(getComputedStyle(tab).fontSize).toBe("13px");
     const close = tab.parentElement?.querySelector("button[aria-hidden]");
@@ -111,7 +112,7 @@ describe("Tabs", () => {
   it("density を compact にすると、タブのフォーカスの輪をタブの内側に引く（packages/ui/adr/inset-focus-ring.md）", async () => {
     render(<Compact />);
     await userEvent.tab();
-    const focused = document.activeElement as Element;
+    const focused = present(document.activeElement);
     expect(focused).toHaveAttribute("role", "tab");
     expect(getComputedStyle(focused).outlineOffset).toBe("-2px");
   });
@@ -131,7 +132,7 @@ describe("Tabs", () => {
     const tablist = screen.getByRole("tablist");
     const help = screen.getByRole("button", { name: "ヘルプ" });
     expect(tablist.contains(help)).toBe(false);
-    const band = tablist.parentElement as HTMLElement;
+    const band = htmlElement(tablist.parentElement);
     expect(band.contains(help)).toBe(true);
     expect(getComputedStyle(band).borderBottomWidth).toBe("1px");
     expect(getComputedStyle(tablist).borderBottomWidth).toBe("0px");
@@ -152,11 +153,11 @@ describe("Tabs", () => {
         selectedId={items[0]?.id ?? ""}
       />,
     );
-    const [selected, other] = screen.getAllByRole("tab") as HTMLElement[];
+    const [selected, other] = screen.getAllByRole("tab").map(htmlElement);
     expect({
       band: face(screen.getByRole("tablist")),
-      selected: face(selected!.parentElement as HTMLElement),
-      other: face(other!.parentElement as HTMLElement),
+      selected: face(htmlElement(present(selected).parentElement)),
+      other: face(htmlElement(present(other).parentElement)),
     }).toStrictEqual({
       band: tokenColor("surface-pane-subtle"),
       selected: tokenColor("surface-pane"),
@@ -180,7 +181,7 @@ describe("Tabs", () => {
         selectedId={items[0]?.id ?? ""}
       />,
     );
-    const band = screen.getByRole("tablist").parentElement as HTMLElement;
+    const band = htmlElement(screen.getByRole("tablist").parentElement);
     const ground = tokenColor("surface-ground");
     expect(face(band)).toBe(tokenColor("surface-pane-subtle"));
     expect(ground).not.toBe(face(band));

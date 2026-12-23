@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { glob } from "astro/loaders";
 import type { Loader } from "astro/loaders";
-import { planSeries, type ArticleData } from "@fukuemon/content-model";
+import { planSeries } from "@fukuemon/content-model";
 
 export const ARTICLES_DIR = "src/content/articles";
 
@@ -35,10 +35,13 @@ export function articlesLoader(): Loader {
     name: "articles-with-series-check",
     async load(context) {
       await inner.load(context);
-      const entries = [...context.store.values()].map((e) => ({
-        path: e.filePath?.slice(`${ARTICLES_DIR}/`.length) ?? e.id,
-        order: (e.data as Pick<ArticleData, "order">).order,
-      }));
+      const entries = [...context.store.values()].map((e) => {
+        const order: unknown = e.data["order"];
+        return {
+          path: e.filePath?.slice(`${ARTICLES_DIR}/`.length) ?? e.id,
+          order: typeof order === "number" ? order : undefined,
+        };
+      });
       const root = fileURLToPath(context.config.root);
       planSeries(entries, readSeriesIndexNames(join(root, ARTICLES_DIR)));
     },

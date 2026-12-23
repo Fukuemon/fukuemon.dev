@@ -13,6 +13,7 @@ import {
   type Vec3,
 } from "../../domain/layout";
 import { rng } from "../../shared/lib/rng";
+import { present } from "../../shared/lib/present.logic";
 
 const TREE_SEED = 17;
 
@@ -39,11 +40,11 @@ export function along(pts: readonly Vec3[], u: number): Vec3 {
     i = n - 1;
     t = 1;
   }
-  const b = pts[i]!,
-    c = pts[i + 1]!;
+  const b = present(pts[i]),
+    c = present(pts[i + 1]);
   const outside = (p: Vec3, q: Vec3): Vec3 => [2 * p[0] - q[0], 2 * p[1] - q[1], 2 * p[2] - q[2]];
-  const a = i > 0 ? pts[i - 1]! : outside(b, c);
-  const d = i + 2 <= n ? pts[i + 2]! : outside(c, b);
+  const a = i > 0 ? present(pts[i - 1]) : outside(b, c);
+  const d = i + 2 <= n ? present(pts[i + 2]) : outside(c, b);
   const gap = (p: Vec3, q: Vec3) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) ** 0.5;
   const dt1 = gap(b, c) < 1e-4 ? 1 : gap(b, c);
   const dt0 = gap(a, b) < 1e-4 ? dt1 : gap(a, b);
@@ -65,10 +66,10 @@ export function along(pts: readonly Vec3[], u: number): Vec3 {
 export function visible([x, y]: Vec2): boolean {
   const P = (wx: number, wy: number, wz: number) => project([wx, wy, wz]);
   const wallTop = P(0, WALL.roofY, GATE_Z)[1];
-  const post = GATE.posts[1]!;
+  const post = present(GATE.posts[1]);
   const inner = P(post[0] - post[3] / 2, 0, GATE_Z)[0];
   const opening = Math.abs(x - P(0, 0, GATE_Z)[0]) < Math.abs(inner - P(0, 0, GATE_Z)[0]);
-  const beam = GATE.beams[0]!;
+  const beam = present(GATE.beams[0]);
   if (opening && y > P(0, beam[1] - beam[4] / 2, GATE_Z)[1]) return true;
   const rf = GATE.roof;
   const roofL = P(-rf.halfW, rf.eaveY, GATE_Z + rf.depth)[0],
@@ -98,8 +99,10 @@ function visibleRuns(pts: readonly Vec2[]): Vec2[][] {
   }
   if (cur.length) runs.push(cur);
   const length = (r: readonly Vec2[]) =>
-    r.slice(1).reduce((sum, p, k) => sum + Math.hypot(p[0] - r[k]![0], p[1] - r[k]![1]), 0);
-  if (runs.length === 1 && runs[0]!.length === sampled.length) return runs;
+    r
+      .slice(1)
+      .reduce((sum, p, k) => sum + Math.hypot(p[0] - present(r[k])[0], p[1] - present(r[k])[1]), 0);
+  if (runs.length === 1 && runs[0]?.length === sampled.length) return runs;
   return runs.filter((r) => length(r) >= MIN_RUN);
 }
 
@@ -128,14 +131,14 @@ function leaves(B: Brush, R: () => number, c: Vec3, r: number, pine: boolean, t0
 
 /** 1 本の木を、幹、枝、葉の順に描く */
 function drawTree(B: Brush, R: () => number, tree: InkTree, start: number): void {
-  const local = TRUNK.map(([x, y, z]) => [x * tree.dir, y, z] as Vec3);
+  const local = TRUNK.map(([x, y, z]): Vec3 => [x * tree.dir, y, z]);
   const screen = (p: Vec3): Vec3 =>
     project([tree.at[0] + p[0] * tree.s, p[1] * tree.s, tree.at[1] + p[2] * tree.s]);
   const xy = (p: Vec3): Vec2 => {
     const q = screen(p);
     return [q[0], q[1]];
   };
-  const px = screen(local[0]!)[2];
+  const px = screen(present(local[0]))[2];
   for (const run of visibleRuns(local.map(xy)))
     B.add("mid", run, {
       w: Math.max(3, 0.22 * px * tree.s),

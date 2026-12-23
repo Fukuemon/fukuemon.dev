@@ -17,7 +17,8 @@ type Listenable<T> = {
 };
 
 export type Workspace<T> = {
-  load: () => Promise<WorkspaceLoad<T>>;
+  /** 保存してあるレコードの形は確かめないので、呼ぶ側が確かめる。 */
+  load: () => Promise<WorkspaceLoad<unknown>>;
   /** 保存してあるレコードを、丸ごと置き換える。IndexedDB を読めなかった後は、書き込まない。 */
   save: (record: T) => Promise<void>;
   /** 保存してあるレコードを消す。IndexedDB を読めなかった後は、何もしない。待っている保存の後に消すため、createSaver の clear を通して呼ぶ。 */
@@ -67,9 +68,7 @@ export function createWorkspace<T>(
     load: async () => {
       try {
         const db = await connect();
-        const record = await request<T | undefined>(
-          db.transaction(STORE).objectStore(STORE).get(key),
-        );
+        const record = await request<unknown>(db.transaction(STORE).objectStore(STORE).get(key));
         return record === undefined ? { kind: "empty" } : { kind: "saved", record };
       } catch {
         unavailable = true;
