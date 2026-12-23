@@ -257,7 +257,7 @@ sequenceDiagram
   F->>W: ⑤ ページと資源を要求する
   W->>R: ⑥ 要求を MessagePort と一緒に渡す
   R->>T: ⑦ postMessage で要求を渡す
-  T->>G: ⑧ vm.fetch で要求する
+  T->>G: ⑧ Cookie を付け、vm.connect の上の HTTP/1.1 で要求する
   G-->>T: 応答
   T-->>R: 応答
   R-->>W: 応答
@@ -275,6 +275,7 @@ sequenceDiagram
 - Service Worker は、ゲストの応答に `Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を足す。ツールのページが cross-origin isolated なので、iframe の文書にも COEP が要る。
 - Service Worker が動く前の中継のページの文書にも、Worker が同じ 2 つのヘッダを返す。
 - Service Worker は、遷移の応答が UTF-8 か `charset` の指定が無い HTML のときに、WebSocket を `postMessage` に差し替えるスクリプトを足す。コンソールの記録のスクリプトは足さず、ツールのページの側（`src/unkernel/`）が HTML に入れる。
+- `/` で始まる `Location` は、ツールのページが `/__uk/<port>` の下のパスに書き換える。[HTTP の要求と Cookie](#http-の要求と-cookie)
 - ゲストが `http://127.0.0.1:<port>/x` の形の絶対 URL を `Location` に返すと、プレビューは origin の外へ移動する。
 - Worker、Service Worker、中継のページは、`apps/preview` にある。
 - ツールのページへ渡す `OpenPort` の `url` は、`https://<プレビューの origin>/__uk/<port>/` にする。ポートはクエリでなくパスに入れ、ツールのページの origin はクエリで渡さない。
@@ -306,6 +307,27 @@ sequenceDiagram
 - `isPreviewUrl` が https と別の origin を確認する条件は、変えない。
 - 自己署名の証明書の https の別 origin と Chrome の試作では、COEP、複数のポート、絶対パスのサブリソース（`clientId` からポートを決める）、HMR の WebSocket、コンソールの 2 段の転送が動く。
 - `apps/preview` の実装は、手元の http の 2 つの origin と Playwright の Chromium、Firefox、WebKit で、中継と遷移が動く。ツールのページは模擬のページで、https と実際の Safari では未確認である。
+
+##### HTTP の要求と Cookie
+
+ツールのページは、プレビューの要求を `vm.connect` の上の HTTP/1.1 で送る。
+`vm.fetch` は、ブラウザの `Request` と `Response` が `Cookie` と `Set-Cookie` を落とすので使わない。
+HTTP の解析は unkernel の `fetchOver` に任せる。`src/unkernel/http-client.ts` は、要求に `Cookie` の行を足し、応答の頭から `Set-Cookie` を取り出す。
+
+- 1 つの要求に 1 つの接続を使い、`Connection: close` と `Accept-Encoding: identity` を送る。
+- 要求のヘッダは、Fetch の仕様で禁止されたもの（`cookie`、`origin`、`referer`、`sec-` で始まるものなど）を渡さない。
+- `gzip`、`x-gzip`、`deflate` で圧縮された応答は展開し、ほかの `Content-Encoding` は 502 にする。
+- 応答の頭は 64 KiB、展開した後の本文は 64 MiB、全体は 30 秒を上限にする。
+  - 上限の超過と、途中で切れた応答は 502 になる。30 秒を超えた要求には返事をせず、Service Worker が 504 を返す。
+  - プレビューの origin へ返す失敗の文は固定で、応答のヘッダの値を含めない。
+- 要求の `cookie` は捨て、保管した Cookie だけを付ける。応答の `Set-Cookie` は、保管してから全て除く。
+- Cookie は `src/unkernel/cookie-jar.ts` がメモリに持つ。`Path`、`Expires`、`Max-Age` は RFC 6265 のとおりに扱う。
+  - パスは、`/__uk/<port>` を除いたゲストのパスで比べる。
+  - `Domain` は、`localhost`、`127.0.0.1`、プレビューのホスト名だけを受ける。
+  - `Secure` の Cookie も送る。ゲストへの接続は、ページの中で閉じるためである。
+  - 名前と値で 4,096 バイトを超えるものは捨て、50 件を超えたら作った順の古いものから捨てる。
+  - 出典: [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265#section-5)
+- 状態が 301、302、303、307、308 で、`/` で始まり `//` で始まらない `Location` は、`..` を解決してから `/__uk/<port>` を前に足す。`/__uk/<port>/` で始まるものには足さない。
 
 ##### ポートと中継のページの選び方
 
@@ -366,6 +388,7 @@ WebKit で停止させた後の動きは未確認である。
 - `navigate` は、遷移の要求のときに `true` にする。ツールのページは、`navigate` が `true` で、応答が UTF-8 か `charset` の指定が無い `text/html` のときだけ、コンソールの記録のスクリプトを入れる。`navigate` が `false` のとき（省略された場合を含む）は、応答を書き換えない。
   - 入れる位置は、`<head>` の直後、無ければ doctype の直後、どちらも無ければ先頭である。コメントの中の `<head>` と doctype は数えない。
 - 本文はまとめて 1 回で送り、ストリーミングしない。Server-Sent Events のように終わらない応答は扱えない。
+  - 本文と時間の上限は、[HTTP の要求と Cookie](#http-の要求と-cookie)にある。
 - 中継のページが無いか、30 秒で応答が無いときは、Service Worker が 504 を返す。`{ error }` と形の違う返事には 502 を返す。
 - WebSocket の MessagePort で流すメッセージは、次のとおり。
   - ツールが送る: `{ type: "open", protocol }`、`{ type: "message", data }`、`{ type: "close", code, reason }`
@@ -422,6 +445,12 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
   - ADR: [Node と npm の実行環境を unkernel（v0.3 系）へ寄せて最適化する](adr/node-runtime-with-unkernel.md)
 - 配信するイメージは書き換えず、更新は新しいパスに置く。同じパスで `ETag` と `Last-Modified` が変わると、Range で取り寄せた断片が、異なる版のものになるためである。
 - 同じ origin のプレビューは、ポートが違っても互いの保存領域に届く。
+- unkernel のプレビューは、Cookie の `SameSite` を判定しない。ほかのページが開いた iframe からの要求にも、保管した Cookie が付く。`SameSite` の動きを見せる教材には使えない。
+- サーバーが設定した Cookie と `document.cookie` は、互いに見えない。
+- `__Host-` と `__Secure-` の接頭辞の条件、`Partitioned`、有効期限の 400 日の上限は確認しない。
+- WebSocket のハンドシェイクには、保管した Cookie が付かない。
+- `fetch` の `credentials: "omit"` は見分けず、Cookie を付ける。
+- `http://localhost:<port>/` の形の絶対 URL の `Location` は書き換えない。
   - ADR: [unkernel のプレビューを、ツールのページと同じサイトの別の origin に置き、その origin の Service Worker で受ける](adr/preview-on-sibling-origin.md)
 
 ## Open Questions
@@ -438,9 +467,6 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - headless でない Chrome、Safari、Firefox と、ワーカー内の JSPI が無い環境での挙動は未確認。
 - 20 Mbps で Vite の応答が 11〜12 秒に延びる理由は未確認。
 - 30 秒の起動の上限（`BootError` の `timeout`）に、ディスクの取得を含めるかは未決定。
-- Service Worker が作る応答の `Set-Cookie` は、Fetch の仕様で禁止されたレスポンスヘッダなので、ブラウザに適用されず、`document.cookie` だけが使える。
-  - `vm.fetch` が返す `Response` の `getSetCookie()` は、`Set-Cookie` を返さない。ツールのページは、ゲストの `Set-Cookie` をプレビューに渡せない。
-  - Cookie を含む認可コードフローを、プレビューでどう扱うかは未決定である。
 
 未実装
 

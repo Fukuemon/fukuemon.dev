@@ -15,8 +15,6 @@
 - JSPI 非対応ブラウザでは `checkSupport()` で案内を出す。
 - 起動の設定は `unkernel-smp.wasm`（Brotli で配信）、`cpus=4`、強い `ETag` と `Last-Modified`、`cacheTurns: true` にする。
 - 移行が完了するまでは、現行の `src/webcontainer/` の実装を保つ。
-- 次の検証は、段階的に実測で確認しながら移行する。
-  - Cookie を含む認可コードフローと複数プロセス分離。
 
 ## 理由（Why）
 
