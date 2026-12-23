@@ -28,7 +28,7 @@ export type RuntimeResult =
 
 /**
  * 起動の進み。installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
- * waiting-run は npm install が成功して実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
+ * waiting-run は npm install が成功するか省かれて実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
  * stage と staged は、起動の段階を知らせる実行環境でだけ持つ。stage は起動を待つ間の段階で、staged は段階を知らせたことを示す。
  */
@@ -44,7 +44,7 @@ export type ReloadNotice = "restored" | "missing";
 /** 起動した 1 つの実行環境と、その上で起動したもの。 */
 export type Instance = {
   runtime?: NodeRuntime;
-  /** シェルと npm install を起動し、npm install が終わると、その終了コードで解決する。起動できなかったときは undefined である。 */
+  /** シェルと npm install を起動し、npm install が終わると、その終了コードで解決する。npm install を省いたときは 0 で、起動できなかったときは undefined である。 */
   install: Promise<number | undefined>;
   commands: ProcessHandle[];
   /** ログの端末。シェル、npm install、起動のコマンドの出力を、出た順に並べる。 */

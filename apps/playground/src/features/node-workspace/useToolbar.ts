@@ -8,7 +8,7 @@ import type { Startup } from "./session-state.logic";
 
 const NO_BOOT_NOTICE = createStore<BootNotice | undefined>(undefined);
 
-/** 実行のボタンを押せるか。自動で実行した npm install が成功して終わった後だけ押せる (apps/playground/adr/node-runtime-boot.md)。 */
+/** 実行のボタンを押せるか。自動の npm install が成功して終わったか、省かれた後だけ押せる (apps/playground/adr/node-runtime-boot.md)。 */
 export const canRun = (startup: Startup) =>
   startup.kind === "waiting-run" || startup.kind === "started";
 

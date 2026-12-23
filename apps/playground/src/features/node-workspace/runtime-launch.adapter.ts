@@ -1,5 +1,6 @@
 import { BootError, type BootOptions, type NodeRuntime } from "@fukuemon/node-runtime";
 
+import { isInstallUpToDate } from "./install-skip.logic";
 import { createLogTerminal } from "./log-terminal.adapter";
 import { attachSaveWatch } from "./save-watch.adapter";
 import type { Instance, NodeProject, RuntimeResult, SessionState } from "./session-state.logic";
@@ -73,21 +74,35 @@ export const queueCommands = (state: SessionState, instance: Instance, runtime: 
   return run;
 };
 
-/** シェル、npm install の順に起動し、出力をログの端末に足す。 */
+/** 入っている依存が作業ディレクトリのとおりか。ファイルを読めないときは false である。 */
+const hasInstalledDependencies = async (runtime: NodeRuntime) => {
+  const read = (path: string) => runtime.files.read(path).catch(() => undefined);
+  const [packageJson, lock, installedLock] = await Promise.all([
+    read("package.json"),
+    read("package-lock.json"),
+    read("node_modules/.package-lock.json"),
+  ]);
+  return isInstallUpToDate({ packageJson, lock, installedLock });
+};
+
+/** シェルを起動し、依存を入れる必要があれば npm install を起動して、出力をログの端末に足す。npm install を省くときは 0 を返す。 */
 const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
   instance.log.attachShell(await runtime.processes.startShell(), () =>
     instance.disposed
       ? Promise.reject(new Error("破棄した実行環境"))
       : runtime.processes.startShell(),
   );
-  const install = await runtime.processes.start("npm", ["install"], { name: "npm install" });
+  if (await hasInstalledDependencies(runtime)) return 0;
+  const install = await runtime.processes.start("npm", ["install", "--ignore-scripts"], {
+    name: "npm install",
+  });
   instance.log.attach(install, "npm install");
   return install.exit;
 };
 
 /**
- * files で実行環境を起動し、state の今の実行環境にする。起動したら保存を始め、シェルと npm install を起動する。
- * autoStart のときは、npm install が成功した後に起動のコマンドも実行する。
+ * files で実行環境を起動し、state の今の実行環境にする。起動したら保存を始め、シェルと、必要なら npm install を起動する。
+ * autoStart のときは、npm install が成功するか省かれた後に、起動のコマンドも実行する。
  */
 export const launch = (
   state: SessionState,
