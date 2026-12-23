@@ -7,7 +7,11 @@
  *
  * 使い方: node scripts/build-unkernel-images.mts --out <出力先> --material-id <教材の ID> --unkernel-version <版> \
  *   --pruned <pruned.erofs> --nm-pb <nm-pb.erofs> --kernel-wasm <unkernel-smp.wasm> --package-lock <package-lock.json> \
- *   --apk-installed <apk の installed> --third-party <THIRD-PARTY.md> --alpine-release <3.24> --node-modules <dir> [--require-nm <名前,名前>] [--allow-no-dependencies]
+ *   --apk-installed <apk の installed> --third-party <THIRD-PARTY.md> --alpine-release <3.24> --node-modules <dir> [--require-nm <名前,名前>] [--allow-no-dependencies] \
+ *   [--os-licenses-dir <dir>] [--kernel-licenses-dir <dir>]
+ *
+ * --os-licenses-dir は、`<dir>/<パッケージ名>/` に Alpine の `-doc` のライセンスの文書を置いたディレクトリである。
+ * --kernel-licenses-dir は、unkernel の LICENSE、LICENSE-MIT があるディレクトリで、既定は --third-party と同じ場所である。
  *
  * --allow-no-dependencies は、依存が 0 件の教材の package-lock.json を受ける。付けないと、0 件は失敗にする。
  *
@@ -17,8 +21,9 @@
  * 終了コード: 0 は成功、1 は入力の誤りかライセンス情報の欠落
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import {
@@ -28,6 +33,7 @@ import {
   computeOsId,
   describeFile,
   hasGpl2Only,
+  npmPackageKeys,
   parseApkInstalled,
   parseNpmLock,
   parseUnkernelThirdParty,
@@ -38,6 +44,13 @@ import {
   validateComponents,
 } from "./unkernel-images.mts";
 import type { Component, KernelEntry, NoticeSubject, Result } from "./unkernel-images.mts";
+import {
+  extractCopyrights,
+  htmlToText,
+  markdownPreamble,
+  renderLicenseSections,
+} from "./unkernel-licenses.mts";
+import type { ComponentEvidence, LicenseFile } from "./unkernel-licenses.mts";
 
 const ARGV_START = 2;
 const EXIT_ERROR = 1;
@@ -58,6 +71,75 @@ const REQUIRED_OPTIONS = [
 ] as const;
 const OS_REQUIRED = ["busybox", "nodejs", "npm"];
 const KERNEL_REQUIRED = ["Linux", "BusyBox"];
+const SPDX_DIR = fileURLToPath(new URL("./spdx-licenses/", import.meta.url));
+const NPM_LICENSE_NAME = /^(?:licen[cs]e|copying)/i;
+const NPM_README_NAME = /^readme/i;
+/** `license.js` のような、文書でないファイル。 */
+const SOURCE_NAME = /\.(?:[cm]?[jt]s|json)$/i;
+
+/** UTF-8 の文章を読み、改行を LF にそろえる。UTF-8 でないファイルは失敗にする。 */
+function readText(file: string): string {
+  return new TextDecoder("utf-8", { fatal: true })
+    .decode(readFileSync(file))
+    .replace(/\r\n?/g, "\n");
+}
+
+/** ディレクトリの直下のファイル名を、コードポイントの順で返す。ディレクトリがないときは空になる。 */
+function fileNames(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** `spdx-licenses/<識別子>.txt` を、識別子ごとの全文にする。 */
+function readStandardTexts(): ReadonlyMap<string, string> {
+  return new Map(
+    fileNames(SPDX_DIR).map((name) => [name.replace(/\.txt$/, ""), readText(join(SPDX_DIR, name))]),
+  );
+}
+
+/** node_modules のパッケージのディレクトリから、ライセンスの文書と著作権の表示を取る。 */
+function npmEvidence(dir: string): ComponentEvidence {
+  const names = fileNames(dir).filter((name) => !SOURCE_NAME.test(name));
+  const files = names
+    .filter((name) => NPM_LICENSE_NAME.test(name))
+    .map((name) => ({ name, text: readText(join(dir, name)), complete: true }));
+  const fromLicense = extractCopyrights(files.map((file) => file.text));
+  const copyrights =
+    fromLicense.length > 0
+      ? fromLicense
+      : extractCopyrights(
+          names
+            .filter((name) => NPM_README_NAME.test(name))
+            .map((name) => readText(join(dir, name))),
+        );
+  return { copyrights, files };
+}
+
+/** OS のパッケージごとのディレクトリから、ライセンスの文書と著作権の表示を取る。HTML は文章にする。 */
+function osEvidence(dir: string): ComponentEvidence {
+  const files: LicenseFile[] = fileNames(dir).map((name) => {
+    const html = /\.html?$/i.test(name);
+    const text = readText(join(dir, name));
+    return { name, text: html ? htmlToText(text) : text, complete: !html };
+  });
+  return { copyrights: extractCopyrights(files.map((file) => file.text)), files };
+}
+
+/** unkernel のディレクトリから、unkernel の全文と著作権の表示を取る。 */
+function unkernelEvidence(dir: string, thirdParty: string): ComponentEvidence {
+  const license = join(dir, "LICENSE");
+  const mit = join(dir, "LICENSE-MIT");
+  const header = extractCopyrights([markdownPreamble(thirdParty)]);
+  return {
+    copyrights: header.length > 0 || !existsSync(mit) ? header : extractCopyrights([readText(mit)]),
+    files: existsSync(license)
+      ? [{ name: "LICENSE", text: readText(license), complete: true }]
+      : [],
+  };
+}
 
 /** 出力先へ、親のディレクトリごと書く。 */
 function writeOut(root: string, relative: string, data: string | Uint8Array): void {
@@ -89,8 +171,13 @@ function writeLicenseInfo(
   subject: NoticeSubject,
   bomSubject: Readonly<{ name: string; version: string }>,
   components: readonly Component[],
+  evidence: ReadonlyMap<string, ComponentEvidence>,
 ): void {
-  writeOut(root, `images/${paths.notice}`, renderNotice(subject, components));
+  const sections = unwrap(
+    renderLicenseSections(components, evidence, readStandardTexts()),
+    `${subject.title} のライセンス全文`,
+  );
+  writeOut(root, `images/${paths.notice}`, renderNotice(subject, components) + sections);
   writeOut(root, `images/${paths.sbom}`, stringifyJson(buildSbom(bomSubject, components)));
 }
 
@@ -112,6 +199,8 @@ function run(argv: readonly string[]): void {
       "node-modules": { type: "string" },
       "require-nm": { type: "string" },
       "allow-no-dependencies": { type: "boolean" },
+      "os-licenses-dir": { type: "string" },
+      "kernel-licenses-dir": { type: "string" },
     },
   });
   const missing = REQUIRED_OPTIONS.filter((key) => !values[key]);
@@ -172,6 +261,23 @@ function run(argv: readonly string[]): void {
   if (!hasGpl2Only(kernelComponents))
     throw new Error("カーネルの部品に GPL-2.0-only が 1 件もない。入力のライセンス情報を確認する");
 
+  const npmKeys = npmPackageKeys(lockBytes.toString("utf8"), (key) => existsSync(manifestOf(key)));
+  const npmEvidences = new Map(
+    [...npmKeys].map(([purl, key]) => [purl, npmEvidence(dirname(manifestOf(key)))] as const),
+  );
+  const osDir = values["os-licenses-dir"];
+  const osEvidences = new Map(
+    osDir === undefined
+      ? []
+      : osComponents.map((c) => [c.purl, osEvidence(join(osDir, c.name))] as const),
+  );
+  const kernelDir = values["kernel-licenses-dir"] ?? dirname(opt("third-party"));
+  const kernelEvidences = new Map(
+    kernelComponents
+      .filter((c) => c.name === "unkernel")
+      .map((c) => [c.purl, unkernelEvidence(kernelDir, thirdParty)] as const),
+  );
+
   const out = opt("out");
   const compressed = brotliCompressSync(wasmBytes, {
     params: {
@@ -209,6 +315,7 @@ function run(argv: readonly string[]): void {
     },
     { name: "pruned.erofs", version: osId },
     osComponents,
+    osEvidences,
   );
   writeLicenseInfo(
     out,
@@ -220,6 +327,7 @@ function run(argv: readonly string[]): void {
     },
     { name: `nm-pb.erofs (${materialId})`, version: nmId },
     npmComponents,
+    npmEvidences,
   );
   writeLicenseInfo(
     out,
@@ -233,6 +341,7 @@ function run(argv: readonly string[]): void {
     },
     { name: "unkernel-smp.wasm", version: unkernelVersion },
     kernelComponents,
+    kernelEvidences,
   );
 
   const manifest = buildManifest({

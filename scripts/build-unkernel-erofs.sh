@@ -3,7 +3,7 @@
 #
 # 使い方: sh scripts/build-unkernel-erofs.sh <alpine.erofs> <教材のディレクトリ> <出力先> <Alpine のリリース>
 # 環境変数: IMAGE（既定 unkernel-erofs:latest）、VOLUME（既定 unkernel-rootfs-<PID>）、DOCKER_PLATFORM（既定 linux/arm64。unkernel のゲストは aarch64 固定）、PROBE_PATH（Vite の事前バンドルを起こす URL のパス）、KEEP（1 なら終了時にイメージとボリュームを残す）
-# 出力先に pruned.erofs、nm-pb.erofs、apk-installed、node_modules、package-lock.json ができる。package-lock.json と node_modules は焼いたときのもので、build-unkernel-images.mts へそのまま渡す。
+# 出力先に pruned.erofs、nm-pb.erofs、apk-installed、os-licenses、node_modules、package-lock.json ができる。os-licenses は build-unkernel-images.mts の --os-licenses-dir に渡す。package-lock.json と node_modules は焼いたときのもので、build-unkernel-images.mts へそのまま渡す。
 # PRUNED_DIR を渡すと、pruned.erofs を作らず、そのディレクトリの pruned.erofs と apk-installed を出力先へ写して使う。<alpine.erofs> は読まないので - を渡せる。
 # 教材の間で os-id をそろえるときに使う。
 set -eu
@@ -30,6 +30,10 @@ docker build -q --platform "$PLATFORM" -f "$HERE/unkernel-erofs/Dockerfile" -t "
 docker volume create "$VOLUME" >/dev/null
 if [ -n "$PRUNED_DIR" ]; then
   cp "$PRUNED_DIR/pruned.erofs" "$PRUNED_DIR/apk-installed" "$OUT/"
+  if [ -d "$PRUNED_DIR/os-licenses" ]; then
+    rm -rf "$OUT/os-licenses"
+    cp -R "$PRUNED_DIR/os-licenses" "$OUT/os-licenses"
+  fi
 else
   docker run --rm --platform "$PLATFORM" -e ALPINE_RELEASE="$RELEASE" -v "$HERE/unkernel-erofs:/s:ro" -v "$ALPINE:/in/alpine.erofs:ro" -v "$OUT:/out" -v "$VOLUME:/store" "$IMAGE" sh /s/build-pruned.sh
 fi

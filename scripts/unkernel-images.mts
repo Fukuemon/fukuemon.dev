@@ -207,7 +207,7 @@ function compareCodePoint(a: string, b: string): number {
 }
 
 /** 部品を、種類、名前、版の順に並べる。 */
-function sortComponents(components: readonly Component[]): Component[] {
+export function sortComponents(components: readonly Component[]): Component[] {
   return [...components].sort(
     (a, b) =>
       compareCodePoint(a.origin, b.origin) ||
@@ -545,6 +545,29 @@ function lockKeyName(key: string): string | null {
   const marker = "node_modules/";
   const at = key.lastIndexOf(marker);
   return at < 0 ? null : key.slice(at + marker.length);
+}
+
+/**
+ * インストールされた依存の purl ごとに、`packages` のキーを 1 つ返す。
+ * 同じ名前と版が複数の階層にあるときは、コードポイントの順で最初のキーにする。
+ */
+export function npmPackageKeys(
+  lockText: string,
+  installed: (key: string) => boolean,
+): ReadonlyMap<string, string> {
+  const data: unknown = JSON.parse(lockText);
+  const packages = isRecord(data) ? data["packages"] : undefined;
+  const keys = new Map<string, string>();
+  if (!isRecord(packages)) return keys;
+  for (const key of Object.keys(packages).sort(compareCodePoint)) {
+    const raw = packages[key];
+    const keyName = lockKeyName(key);
+    if (keyName === null || !isRecord(raw) || raw["link"] === true || !installed(key)) continue;
+    const name = typeof raw["name"] === "string" && raw["name"] !== "" ? raw["name"] : keyName;
+    const purl = npmPurl(name, typeof raw["version"] === "string" ? raw["version"] : "");
+    if (!keys.has(purl)) keys.set(purl, key);
+  }
+  return keys;
 }
 
 /** ライセンスの欠けを埋める手段。パッケージのディレクトリ（`node_modules/foo`）から package.json の `license` を返す。 */
