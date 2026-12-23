@@ -1,0 +1,1 @@
+../../../../apps/web/adr/section-code-from-preceding-embed.md

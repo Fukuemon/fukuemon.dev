@@ -76,13 +76,32 @@ apps/web/src/
 
 rehype のプラグインのうち、次の 2 つは Expressive Code より前に動き、フェンスを拾う。
 
-- `playground` のフェンスを、押すと iframe を作るボタンに置き換える。
+- `playground` のフェンスの位置に、`playground.json` の `open` が指すファイルをコードブロックとして出力する。
+  - 次の埋め込みまでの本文に、直前の埋め込みの ID を対応させる。
+  - ADR: [直前の埋め込みを節のコードとし、実行環境の起動後は自動で切り替えない](adr/section-code-from-preceding-embed.md)
 - Mermaid の記法で書いた図を、Pele で SVG にする。
   - ADR: [mermaid の図を、ビルドでも島でも Pele で SVG にする](adr/mermaid-with-pele.md)
 
 ビルドは、記事に埋め込む実行環境のプロジェクトの JSON を `/playground-projects/<contentId>/<埋め込みの名前>.json` に出力する。  
 コードの実行環境を埋め込むページの URL を出力の HTML から集め、cross-origin isolation のヘッダを返す規則を、出力の `_headers` に足す。  
 規則を作る関数は `src/features/playground-catalog/isolation-headers.adapter.ts` にある。
+
+### 記事と埋め込み枠
+
+埋め込みがある記事では、ペインを切り替えるバーと、スマホで下から引き上げる面を記事のページに置く。  
+PC では本文と面を左右に並べる。  
+面の高さや位置を変えるときは、ページを読み込み直さないように、1 つの iframe を同じ位置に置いたまま CSS を変える。
+
+- 記事は読んでいる節に対応する埋め込みの ID と、枠が開いている教材の ID を照合する。
+  - 実行環境の起動前は、読み進めると枠の URL をその節の教材に切り替える。
+  - 起動後はサーバーとログを残し、訪問者が「この節のコードへ」を押したときだけ、書き換えの保存を終えてから切り替える。
+- 記事から枠に `postMessage` で接続を要求する。使えるペインと使えない理由を枠から受け取り、バーのボタンに反映する。
+  - 記事は送信元がプレイグラウンドの origin と対象の iframe の `contentWindow` に一致することを確認する。
+  - メッセージの型とデータの検証には、枠と共通の [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md) を使う。
+  - ルートの ADR: [記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える](../../docs/adr/article-bar-controls-embed-frame.md)
+- バーは別の文書のペインを `aria-controls` で指せないため、`aria-pressed` を持つボタンを並べる。
+  - 本文で押した保存のキーはブラウザに渡し、バーと操作の帯では枠に保存を要求する。
+  - [枠の応答と接続時の配置](../playground/DesignDoc.md#記事との通信)はプレイグラウンドが決める。
 
 ### サイトのヘッダー
 
@@ -110,7 +129,7 @@ rehype のプラグインのうち、次の 2 つは Expressive Code より前�
 
 ### JavaScript なしで読めること
 
-記事の一覧、記事、シリーズのページは、JavaScript を無効にしても、本文、図、前後の記事へのリンクを読める。  
+記事の一覧、記事、シリーズのページは、JavaScript を無効にしても、本文、埋め込んだコード、図、前後の記事へのリンクを読める。  
 ブラウザで動く処理は、トップの庭の演出のように、読むことに要らない機能に限る。  
 ヘッダーのメニューは、JavaScript なしで開閉できる。  
 スクリプトは、Esc とメニューの外を押したときと、ブラウザが戻るでページを復元したときに、開いているメニューを閉じることだけを足す。  

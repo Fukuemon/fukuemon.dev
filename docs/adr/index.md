@@ -53,6 +53,7 @@
 | [cross-origin-isolation-scope](cross-origin-isolation-scope.md)         | cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す                             |
 | [runtime-packages-and-bridge](runtime-packages-and-bridge.md)           | 実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する                        |
 | [playground-projects-as-json](playground-projects-as-json.md)           | 記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む                   |
+| [article-bar-controls-embed-frame](article-bar-controls-embed-frame.md) | 記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える                                                     |
 | [shared-pglite](shared-pglite.md)                                       | ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する              |
 | [record-http-and-console](record-http-and-console.md)                   | HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない                 |
 | [go-sandbox-origin](go-sandbox-origin.md)                               | 訪問者の Go のプログラムを、別の origin の sandbox の iframe の中の Web Worker で動かし、外への HTTP を送らない              |

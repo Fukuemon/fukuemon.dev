@@ -23,7 +23,7 @@ verified_commit: unverified
 - [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md): Web Worker の PGlite
 - [@fukuemon/go-runtime](../../packages/go-runtime/DesignDoc.md): Go のコードの実行とテスト
 - [@fukuemon/runtime-bridge](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口と、Node のコードと PGlite のつなぎ
-- [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON の型と schema
+- [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON と記事の枠で受け渡すメッセージの型と schema
 
 ## Scope
 
@@ -60,12 +60,29 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 - 出すペインは、`runtimes` で選んだものと、プロジェクトが動かせるものの重なりにする。重なりが空のときは、プロジェクトが見つからないことと、プレイグラウンドの一覧へのリンクを出す。
 - 埋め込みかどうかは `window.self !== window.top` で判定する。埋め込みのときは、ページのヘッダの見出しを出さない。
   - ADR: [記事に埋め込むページとトップレベルで開くページを同じ URL にする](adr/same-url-for-embed-and-top-level.md)
-- ペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` がページの幅と高さで決める。
-  - ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](adr/narrow-layout.md)
+- 記事のバーと接続していないときのペインの配置（`wide`、`narrow`、`short`）は、`shared/layout/` の `useLayoutMode` がページの幅と高さで決める。
+  - ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインだけを表示する](adr/narrow-layout.md)
 - エントリーポイントは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。
   - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
 - React Compiler を入れ、`memo`、`useMemo`、`useCallback` は計測して遅いと分かったときだけ書く。
   - ADR: [React Compiler を apps/playground にだけ入れる](adr/react-compiler.md)
+
+### 記事との通信
+
+記事と枠は別々に配信するため、両方で使う [@fukuemon/playground-project](../../packages/playground-project/DesignDoc.md) に、メッセージの型、バージョン、データを検証する schema を置く。  
+埋め込みの ID やプロジェクトの JSON と同じく、両アプリが zod だけで検証できる。  
+送受信と送信元の確認は各アプリが行い、実行環境どうしをつなぐ `@fukuemon/runtime-bridge` は経由しない。
+
+- ルートの ADR: [記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える](../../docs/adr/article-bar-controls-embed-frame.md)
+
+枠は `event.origin` が記事の origin と、`event.source` が親の window と一致することを確認する。  
+送信元、バージョン、データの形のどれかが違うメッセージは捨てる。  
+記事も[枠の送信元を確認する](../web/DesignDoc.md#記事と埋め込み枠)。
+
+- 有効な `connect` を受けた枠だけがペインのタブを隠し、`ready` で各ペインが使えるかどうかと使えない理由を返す。未接続のときやバージョンが合わないときは、枠のタブを使える。
+- `show-pane` で指定したペインを幅や高さにかかわらず枠いっぱいに出し、要求があればフォーカスを移す。
+- `save` は手動保存、`run` は「実行」と同じ処理を呼ぶ。
+- `state` で選択中のペインと保存、実行、起動の状態を返す。コードに触れたときは `expand` で面を広げるよう求める。
 
 ### ディレクトリ
 
@@ -172,20 +189,20 @@ flowchart TB
 ### React のツリーと状態
 
 - Context は `src/features/node-workspace/` に 2 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
-  - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。値が変わるのは、実行環境を起動し直すときだけである。
+  - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。記事の枠では起動前からファイルを編集できるよう、エディタはこの Promise の完了を待たない。
   - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
   - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
 - ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
 - `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/data/project/` が、起動の Promise は `src/features/node-workspace/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
-- タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログのタブに戻したときに作り直し、出力を書き直す。
+- タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログやターミナルのタブに戻したときに作り直し、出力を書き直す。
 - 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-workspace/` のモジュールの store で持つ。
 - 読み込み直しを見分ける印は、`src/features/node-workspace/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
-  - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。同じタブの記事の 2 つの枠が、互いの印を読んだり消したりしないためである。
+  - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。記事の枠で教材を切り替えても、別の教材の印を読んだり消したりしないためである。
   - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
   - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダの下の知らせの帯が読む。「実行」と「実行環境を起動し直す」で store から消す。
-  - install の前の注意は、ログの端末への入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。1 つのタブで 1 回だけ出すため、出したことを sessionStorage に置く。sessionStorage を使えないときは、出したことをページのメモリで覚え、そのページで 1 回だけ出す。
+  - install の前の注意は、ターミナルへの入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。1 つのタブで 1 回だけ出すため、出したことを sessionStorage に置く。sessionStorage を使えないときは、出したことをページのメモリで覚え、そのページで 1 回だけ出す。
     - 行の組み立ては、左右の矢印、Home、End でカーソルの位置を追い、Ctrl+C と Ctrl+U で行を空にする。
     - 上下の矢印、Tab、Alt と組んだキーのような、シェルの行を知れない入力の後は、その行を Enter まで当てない。履歴と補完で入れた行と同じく、組み立てた行が正しいと言えないときは注意を出さない。
   - 判定は単体テストで確認し、次の場面を含める。
@@ -196,7 +213,7 @@ flowchart TB
   - ADR: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/memory-reload-notice.md)
 - CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。
 - 広い配置のページのヘッダは、ペインと同じ面の高さ 40px（触る端末では 44px）の帯にし、下に 1px の罫を引く。ボタンは `Button` の `size="XS"` にする。
-- 狭い配置のページのヘッダは、地の上に 1 段で置き、プロジェクトの名前、保存の状態、実行、「…」のメニューを並べる。ページの題は読み上げだけに残す。
+- 狭い配置のページのヘッダは、地の上に 1 段で置き、プロジェクトの名前、保存、実行、「…」のメニューを並べる。ページの題は読み上げだけに残す。
 - 埋め込まないページのヘッダには、プレイグラウンドの一覧へ戻る導線を置く。広い配置では題の左に「プレイグラウンド」のリンクを置き、狭い配置ではヘッダを 1 段に保つため「…」のメニューに「プレイグラウンドの一覧」の項目を置く。
   - ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/flush-panes.md)
   - ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](adr/dense-text-and-targets.md)
@@ -243,13 +260,20 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 
 - `src/data/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
-- Node の実行環境では、`src/features/node-workspace/` が `files.changes` の通知か入力欄の SQL の変更を受けると、500 ms 待ってから `files.readAll` を呼ぶ。読んだファイルと入力欄の SQL で、レコードを丸ごと置き換える。どのレコードをいつ書くかは `src/features/node-workspace/record-saver.adapter.ts` が持つ。
+- Node のファイルや入力欄の SQL を変えてから 500 ms 後に自動で保存する。入力が続くときも 2 秒以内に保存し、自動保存では実行し直さない。
+  - 起動前と起動中は `bootFiles`、起動後は `files.readAll` から保存するファイルを取り出し、同じ除外規則と上限を適用する。
+- Command+S、Ctrl+S、「保存」ボタン、記事からの `save` では、待っている保存をすぐに行う。
+  - 手動保存が成功したとき、一度実行したコードなら実行し直し、動いているサーバーを再起動する。未実行なら保存だけで終える。
+  - 保存待ちの間は未保存とし、保存が終わったら結果を表示して 1 回だけ読み上げる。
+  - 一時的に保存できなかったときは、「保存」で再試行するよう案内する。
+  - ファイルが 1,000 個か合計 10 MB を超えたときと、ブラウザが保存できないときは、「?」のヘルプの理由を表示して読み上げ、再試行を促さない。
+  - どちらの場合も書き換えを画面に残す。
 - 訪問者が操作する前の変更は保存しない。自動の `npm install` が書く `package-lock.json` を保存すると、何も変えていない訪問者の起動のコマンドが、次から自動で動かなくなるためである。
 - サンプルを切り替える前の確認は、`needsSwitchConfirm`（`src/domain/project/sample-switch.ts`）が決める。
   - Node の実行環境では、上限を超えたとき、保存に失敗したとき、保存を待っている変更があるときに確認する。
   - `record-saver.adapter.ts` は、訪問者が操作した後の変更を数え、読む前の変更の数を受けた保存が通ると、その数までを保存した扱いにする。訪問者のファイル操作を受けた時点から書き込み成功後の保存完了までを保存待ちにし、変更通知を待たずに保存を予約する。保存の途中に来た変更も次の保存まで待つ扱いのままにする。
   - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。
-  - 訪問者が操作したかの印（`session-state.logic.ts` の `visitorActed`）は、ファイルの変更、ログの端末の入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
+  - 訪問者が操作したかの印（`session-state.logic.ts` の `visitorActed`）は、ファイルの変更、ターミナルの入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
   - SQL のパネルだけの画面では、入力欄の SQL を保存できていないとき、保存に失敗したとき、DB を変える SQL を実行した後に確認する。SQL を実行している間（実行中の SELECT を含む）と、トランザクションを開いたままにしている間も確認する。SELECT だけを実行し終えた後、`COMMIT` か `ROLLBACK` で閉じた後に DB を変えていないとき、開いただけでは確認しない。
   - DB を変えたかは、トランザクション ID が振られたかと、その ID の状態で決める（`src/features/sql-workspace/write-probe.logic.ts`）。
     トランザクションの外で実行の前後に `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読む。進んだ ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。`nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
@@ -354,11 +378,15 @@ unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origin
 
 ### 起動から実行まで
 
-ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと一致すると判定できないときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
+単独のページと記事の枠で、プロジェクトの読み込みから起動コマンドの実行までを示す。  
+記事の枠では、プロジェクトを開いた時点から編集でき、起動を始めるまでイメージを要求しない。  
+起動コマンドを自動で実行するのは、単独のページを初めて開き、保存したファイルが無いときだけである。
+
+- ADR: [Node は単独のページを開くと起動し、記事ではコードに触れるか、実行するか、ターミナルに入力すると起動する](adr/node-runtime-boot.md)
 
 ```mermaid
 sequenceDiagram
-  participant V as 訪問者
+  actor V as 訪問者
   participant P as CodePage
   participant W as fukuemon.dev
   participant S as persistence（IndexedDB）
@@ -366,34 +394,40 @@ sequenceDiagram
 
   V->>P: ページを開く
   par
-    P->>W: プロジェクトの JSON を fetch する
+    P->>W: プロジェクトの JSON を取得する
   and
     P->>S: 保存したファイルを読む
   end
-  alt JSON を読めない
-    P-->>V: エラーと、一覧へのリンクを表示する
-  else 読めた
-    P->>R: bootNodeRuntime
-    alt 起動が失敗する
-      P-->>V: 初期ファイルを読み取り専用で出し、理由を表示する
-    else 起動する
-      opt 入っている依存がロックファイルと違うか、overrides か workspaces がある
-        P->>R: npm install --ignore-scripts を実行する
-      end
-      alt 保存したファイルが無い
-        P->>R: 起動のコマンドを実行する
-      else 保存したファイルがある
-        V->>P: 実行のボタンを押す
-        P->>R: 起動のコマンドを実行する
-      end
+  break JSON を読めない
+    P-->>V: エラーと一覧へのリンクを表示する
+  end
+  opt 記事の枠
+    P-->>V: コードを表示する
+    V->>P: コードに触れる、「実行」を押す、またはターミナルに入力する
+  end
+  P->>R: bootNodeRuntime
+  break 起動に失敗する
+    P-->>V: 書き換えを残して理由を表示する
+  end
+  opt 起動中に編集した
+    P->>R: 最新のファイルを書き込む
+  end
+  opt 依存を入れる必要がある
+    P->>R: npm install --ignore-scripts
+    break インストールに失敗する
+      P-->>V: 失敗と再起動の案内を表示する
     end
   end
+  opt 記事の枠、再訪、再起動後のいずれかで、まだ実行の要求がない
+    V->>P: 「実行」を押す
+  end
+  P->>R: 起動コマンドを実行する
 ```
 
 - `bootNodeRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/node-workspace/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
-- 起動に失敗したときは、ファイルのツリーとエディタに初期ファイルを読み取り専用で出す。端末、プレビュー、コンソール、ネットワーク、SQL、ER 図のペインには、理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）を出す。
-- シェル、`npm install`、起動のコマンドは別々のプロセスで起動し、出力を出た順に 1 つのログの端末に並べる。ログの端末の入力は、シェルに送る。
-  - 1 つの端末に出すので、画面を消す出力（`vite` や `tsc --watch` の画面の消去）は、ほかのプロセスの出力も消す。デフォルトのプロジェクトと記事のプロジェクトの起動のコマンドは、画面を消さない。
+- 記事の枠では起動中の入力も `bootFiles` に反映し、起動後に最新の内容を実行環境へ書き込んでから書き込み先を切り替える。
+- 起動できないときは理由と対応ブラウザを表示する。単独のページでは初期ファイルを読み取り専用で出し、記事では書き換えを画面と保存先に残す。
+- ログは `npm install` と起動コマンドの出力を表示し、入力を受けない。ターミナルは Node の実行環境のシェルに入力を送り、最初のプロンプトから出力を表示する。
   - 訪問者がシェルを終了したときは、同じ実行環境でシェルを起動し直し、最後の行で入力を続けられるようにする。
 - `src/features/node-workspace/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。\
   `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。\
@@ -401,10 +435,10 @@ sequenceDiagram
   省いたときは、成功したときと同じに扱う。
 - `npm install` が 0 でない終了コードで終わったときは、起動のコマンドを実行しない。起動のコマンドは `start` の順に起動し、前のコマンドの終了を待たない。
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。
-- 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。自動の実行とボタンの実行は 1 つのキューに並べる。
+- 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。自動の実行、ボタンの実行、手動保存後の再実行は 1 つのキューに並べる。
 - 「実行環境を起動し直す」は、いつでも使える。古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。読めないときは 5 秒で諦め、最後に読めた結果か、前に起動したときのファイルで起動する。
   - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
-- 訪問者は、ログの端末で実行環境のシェルを制限なしで使う。
+- 訪問者は、ターミナルで実行環境のシェルを制限なしで使う。
   - ADR: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
 
 SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
@@ -413,6 +447,9 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 
 ## Constraints
 
+- ツリー、タブ、ダイアログは既存のコンポーネントとキー操作を保つ。教材の初期ファイルとの差分は、ツリーとエディタが共通の関数で求める。
+- エディタは CodeMirror の keymap で、ほかの場所は Mantine の hook を使わずに枠の関数でキーを受ける。
+  - IME の変換中、キーの押し続け、`defaultPrevented` が真のときは処理しない。ターミナルの Ctrl+S はシェルに渡す。
 - 画面は、実行環境の全体の状態を表示しない。起動の後に動かなくなったときは、訪問者が「実行環境を起動し直す」で起動し直す。
 - `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
   - ルートの ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
