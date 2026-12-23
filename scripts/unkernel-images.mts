@@ -559,11 +559,15 @@ export type InstalledFilter = (key: string) => boolean;
  * 同じ名前と版が複数の階層に入っていても 1 件にまとめ、入手先は和集合にする。`name` を持つ項目（npm の別名）は、その名前を実体として扱う。
  *
  * @param lockText package-lock.json の全文
- * @param options installed はイメージにある依存だけに絞る（任意の依存で入らないものを除く）。fallback は lock にライセンスが無いときの代わり
+ * @param options installed はイメージにある依存だけに絞る（任意の依存で入らないものを除く）。fallback は lock にライセンスが無いときの代わり。allowNoDependencies は依存が 1 件も無い lock を、部品 0 件の成功にする
  */
 export function parseNpmLock(
   lockText: string,
-  options: Readonly<{ installed?: InstalledFilter; fallback?: LicenseFallback }> = {},
+  options: Readonly<{
+    installed?: InstalledFilter;
+    fallback?: LicenseFallback;
+    allowNoDependencies?: boolean;
+  }> = {},
 ): Result<readonly Component[]> {
   let data: unknown;
   try {
@@ -606,7 +610,11 @@ export function parseNpmLock(
     ...c,
     sources: [...c.sources].sort(compareCodePoint),
   }));
-  return components.length === 0 ? fail("package-lock.json に依存がない") : ok(components);
+  // constraint: 依存があるのに 0 件になるのは取りこぼしなので、lock に依存の項目が無いときだけ許す
+  const noDependencies = Object.keys(packages).every((key) => key === "");
+  if (components.length === 0 && !(options.allowNoDependencies && noDependencies))
+    return fail("package-lock.json に依存がない");
+  return ok(components);
 }
 
 /** THIRD-PARTY.md の太字の部品名を含む行。`- **Linux** 7.3, GPL-2.0 (...)` の形。 */

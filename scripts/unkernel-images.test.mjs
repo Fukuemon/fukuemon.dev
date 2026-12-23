@@ -182,6 +182,14 @@ void describe("部品の取り出し", () => {
     assert.equal(parseNpmLock("{}").ok, false);
   });
 
+  void test("依存が 0 件の lock は、allowNoDependencies のときだけ部品 0 件になる", () => {
+    const empty = JSON.stringify({ lockfileVersion: 3, packages: { "": { name: "app" } } });
+    assert.equal(parseNpmLock(empty).ok, false);
+    assert.deepEqual(parseNpmLock(empty, { allowNoDependencies: true }), { ok: true, value: [] });
+    const skipped = parseNpmLock(LOCK, { installed: () => false, allowNoDependencies: true });
+    assert.equal(skipped.ok, false);
+  });
+
   void test("同じ名前と版が複数の階層に入る lock は 1 件にまとめ、入手先を和集合にする", () => {
     const lock = JSON.stringify({
       lockfileVersion: 3,
@@ -565,6 +573,22 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
     const first = run();
     const second = run();
     assert.equal(first, second);
+  });
+
+  void test("依存が 0 件の lock は、引数なしでは失敗し、--allow-no-dependencies では空の一式を出す", () => {
+    withLock((packages) => {
+      for (const key of Object.keys(packages)) if (key !== "") delete packages[key];
+    });
+    try {
+      assert.throws(() => run([], "out-empty"), /package-lock.json に依存がない/);
+      const manifest = JSON.parse(run(["--allow-no-dependencies"], "out-empty"));
+      const output = (path) => readFileSync(join(dir, "out-empty/images", path)).toString();
+      assert.deepEqual(JSON.parse(output(manifest.sbom.nm)).components, []);
+      assert.match(output(manifest.notice.nm), /部品は 0 件/);
+      assert.deepEqual(JSON.parse(output("node/node-demo.json")), manifest);
+    } finally {
+      writeFileSync(join(dir, "package-lock.json"), LOCK);
+    }
   });
 
   void test("必須の依存が lock に無いときは失敗する", () => {

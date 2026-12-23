@@ -11,9 +11,9 @@ mkdir -p /work /out /tmp/tar
 cp -R /in/material/. /work/
 cd /work
 apk add --no-cache nodejs npm >/dev/null
-npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tail -n 3
-# constraint: 依存が 0 件の教材では npm ci が node_modules を作らないので、tar の対象を先に作る
+# constraint: 依存が 0 件の教材でも、node_modules があるときだけ npm ci が記録の .package-lock.json を作る
 mkdir -p node_modules
+npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tail -n 3
 if [ -f node_modules/vite/bin/vite.js ]; then
   rm -rf node_modules/.vite
   node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$PORT" --strictPort >/tmp/vite-bake.log 2>&1 &

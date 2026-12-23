@@ -7,7 +7,9 @@
  *
  * 使い方: node scripts/build-unkernel-images.mts --out <出力先> --material-id <教材の ID> --unkernel-version <版> \
  *   --pruned <pruned.erofs> --nm-pb <nm-pb.erofs> --kernel-wasm <unkernel-smp.wasm> --package-lock <package-lock.json> \
- *   --apk-installed <apk の installed> --third-party <THIRD-PARTY.md> --alpine-release <3.24> --node-modules <dir> [--require-nm <名前,名前>]
+ *   --apk-installed <apk の installed> --third-party <THIRD-PARTY.md> --alpine-release <3.24> --node-modules <dir> [--require-nm <名前,名前>] [--allow-no-dependencies]
+ *
+ * --allow-no-dependencies は、依存が 0 件の教材の package-lock.json を受ける。付けないと、0 件は失敗にする。
  *
  * --package-lock と --node-modules は、build-nm-pb.sh が出力先に置いた package-lock.json と node_modules を渡す。
  * 教材のソースにある package-lock.json ではなく、イメージに焼いたときのものを使うことで、別の版の取り違えを防ぐ。
@@ -109,6 +111,7 @@ function run(argv: readonly string[]): void {
       "alpine-release": { type: "string" },
       "node-modules": { type: "string" },
       "require-nm": { type: "string" },
+      "allow-no-dependencies": { type: "boolean" },
     },
   });
   const missing = REQUIRED_OPTIONS.filter((key) => !values[key]);
@@ -142,6 +145,7 @@ function run(argv: readonly string[]): void {
     join(modulesDir, key.replace(/^node_modules\//, ""), "package.json");
   const npmComponents = unwrap(
     parseNpmLock(lockBytes.toString("utf8"), {
+      allowNoDependencies: values["allow-no-dependencies"] === true,
       installed: (key) => existsSync(manifestOf(key)),
       fallback: (key) => {
         const file = manifestOf(key);
