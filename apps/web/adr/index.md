@@ -12,10 +12,10 @@
 
 ## トップの庭と背景
 
-| ADR                                                           | 決定                                                                                                 |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [sumi-gate-and-garden](sumi-gate-and-garden.md)               | トップの最初の訪問で水墨の門を描き、門をくぐった立体の庭にプロフィールを置く                         |
-| [garden-by-season-and-time](garden-by-season-and-time.md)     | トップの庭の絵を、訪問者の端末の日付と時刻で、季節と時間帯ごとに変える                               |
-| [ink-gate-svg-on-first-visit](ink-gate-svg-on-first-visit.md) | 墨の絵と署名の SVG を、トップの HTML に入れず、最初の訪問のときだけ読み込む                          |
-| [ink-background-as-css-mask](ink-background-as-css-mask.md)   | 庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く                        |
-| [top-lighthouse-measurement](top-lighthouse-measurement.md)   | トップの Lighthouse の合否を、Metal の GPU と simulate のスロットリングで 5 回測った中央値で判定する |
+| ADR                                                           | 決定                                                                                                       |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [sumi-gate-and-garden](sumi-gate-and-garden.md)               | トップの最初の訪問で水墨の門を描き、門をくぐった後は、縦のスクロールで進む立体の庭の前にプロフィールを出す |
+| [garden-by-season-and-time](garden-by-season-and-time.md)     | トップの庭の絵を、訪問者の端末の日付と時刻で、季節と時間帯ごとに変える                                     |
+| [ink-gate-svg-on-first-visit](ink-gate-svg-on-first-visit.md) | 墨の絵と署名の SVG を、トップの HTML に入れず、最初の訪問のときだけ読み込む                                |
+| [ink-background-as-css-mask](ink-background-as-css-mask.md)   | 庭を出さないトップと一覧の画面全体に、霞が流れる薄墨の絵を CSS の mask で敷く                              |
+| [top-lighthouse-measurement](top-lighthouse-measurement.md)   | トップの Lighthouse の合否を、Metal の GPU と simulate のスロットリングで 5 回測った中央値で判定する       |
