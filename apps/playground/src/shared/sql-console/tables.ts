@@ -1,14 +1,179 @@
 import type { DatabaseSchema, SchemaResponse } from "@fukuemon/sql-runtime";
 import { useCallback, useEffect, useState } from "react";
 
+type TrailingSql =
+  | Readonly<{ kind: "empty" }>
+  | Readonly<{ kind: "terminated" }>
+  | Readonly<{ kind: "unterminated"; at: number }>
+  | Readonly<{ kind: "unclosed" }>;
+
+const WHITESPACE_PATTERN = /\s/u;
+const IDENTIFIER_CHAR_PATTERN = /[\p{L}\p{N}_$]/u;
+const DOLLAR_TAG_PATTERN = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/uy;
+const LINE_COMMENT_START_LENGTH = 2;
+const BLOCK_COMMENT_DELIMITER_LENGTH = 2;
+const ESCAPE_STEP = 2;
+
+const isIdentifierChar = (char: string | undefined): boolean =>
+  char !== undefined && IDENTIFIER_CHAR_PATTERN.test(char);
+
+const isEscapeStringStart = (sql: string, quoteIndex: number): boolean => {
+  const prefixIndex = quoteIndex - 1;
+  const prev = sql[prefixIndex];
+  return (prev === "E" || prev === "e") && !isIdentifierChar(sql[prefixIndex - 1]);
+};
+
+const skipLineComment = (sql: string, start: number): number => {
+  const newline = sql.indexOf("\n", start + LINE_COMMENT_START_LENGTH);
+  return newline === -1 ? sql.length : newline + 1;
+};
+
+const skipBlockComment = (sql: string, start: number): number | undefined => {
+  let depth = 1;
+  let index = start + BLOCK_COMMENT_DELIMITER_LENGTH;
+  while (index < sql.length && depth > 0) {
+    if (sql[index] === "/" && sql[index + 1] === "*") {
+      depth += 1;
+      index += BLOCK_COMMENT_DELIMITER_LENGTH;
+    } else if (sql[index] === "*" && sql[index + 1] === "/") {
+      depth -= 1;
+      index += BLOCK_COMMENT_DELIMITER_LENGTH;
+    } else {
+      index += 1;
+    }
+  }
+  return depth === 0 ? index : undefined;
+};
+
+const skipSingleQuoted = (sql: string, start: number): number | undefined => {
+  const escapeString = isEscapeStringStart(sql, start);
+  let index = start + 1;
+  while (index < sql.length) {
+    if (escapeString && sql[index] === "\\") {
+      index += ESCAPE_STEP;
+    } else if (sql[index] === "'") {
+      if (sql[index + 1] === "'") {
+        index += ESCAPE_STEP;
+      } else {
+        return index;
+      }
+    } else {
+      index += 1;
+    }
+  }
+  return undefined;
+};
+
+const skipDoubleQuoted = (sql: string, start: number): number | undefined => {
+  let index = start + 1;
+  while (index < sql.length) {
+    if (sql[index] === '"') {
+      if (sql[index + 1] === '"') {
+        index += ESCAPE_STEP;
+      } else {
+        return index;
+      }
+    } else {
+      index += 1;
+    }
+  }
+  return undefined;
+};
+
+const matchDollarTag = (sql: string, start: number): string | undefined => {
+  if (isIdentifierChar(sql[start - 1])) return undefined;
+  DOLLAR_TAG_PATTERN.lastIndex = start;
+  return DOLLAR_TAG_PATTERN.exec(sql)?.[0];
+};
+
+const inspectTrailingSql = (sql: string): TrailingSql => {
+  let lastCodeAt: number | undefined;
+  let lastCodeChar: string | undefined;
+  let index = 0;
+
+  while (index < sql.length) {
+    const char = sql[index];
+    const next = sql[index + 1];
+    if (char === undefined) break;
+
+    if (WHITESPACE_PATTERN.test(char)) {
+      index += 1;
+      continue;
+    }
+    if (char === "-" && next === "-") {
+      index = skipLineComment(sql, index);
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      const end = skipBlockComment(sql, index);
+      if (end === undefined) return { kind: "unclosed" };
+      index = end;
+      continue;
+    }
+    if (char === "'") {
+      const closeAt = skipSingleQuoted(sql, index);
+      if (closeAt === undefined) return { kind: "unclosed" };
+      lastCodeAt = closeAt;
+      lastCodeChar = "'";
+      index = closeAt + 1;
+      continue;
+    }
+    if (char === '"') {
+      const closeAt = skipDoubleQuoted(sql, index);
+      if (closeAt === undefined) return { kind: "unclosed" };
+      lastCodeAt = closeAt;
+      lastCodeChar = '"';
+      index = closeAt + 1;
+      continue;
+    }
+    if (char === "$") {
+      const tag = matchDollarTag(sql, index);
+      if (tag !== undefined) {
+        const closeAt = sql.indexOf(tag, index + tag.length);
+        if (closeAt === -1) return { kind: "unclosed" };
+        const end = closeAt + tag.length;
+        lastCodeAt = end - 1;
+        lastCodeChar = "$";
+        index = end;
+        continue;
+      }
+    }
+
+    lastCodeAt = index;
+    lastCodeChar = char;
+    index += 1;
+  }
+
+  if (lastCodeAt === undefined) return { kind: "empty" };
+  if (lastCodeChar === ";") return { kind: "terminated" };
+  return { kind: "unterminated", at: lastCodeAt };
+};
+
 /**
- * テーブルの名前を押したときに、入力欄の SQL の末尾に `SELECT * FROM <テーブル> LIMIT 100` を足した SQL を返す。
- * 入力欄が空白だけのときは、その文だけにする。書きかけの文は消さず、改行してから足す。
+ * テーブルの名前を押したときに、入力欄の SQL の末尾に `SELECT * FROM <テーブル> LIMIT 100;` を足した SQL を返す。
+ * 既存の SQL の末尾（末尾の空白とコメントを除く）にセミコロンが無ければ、最後のコード文字の直後に `;` を補う。
+ *
+ * @param query 現在の入力欄の SQL 文字列
+ * @param identifier SQL にそのまま埋め込むテーブル識別子（必要に応じて引用符で囲み済み）
+ * @returns 末尾に `;` 付きの `SELECT` 文を足した SQL 文字列
+ * @example
+ * appendSelect("SELECT 1", "todos");
+ * // => "SELECT 1;\nSELECT * FROM todos LIMIT 100;"
  */
 export function appendSelect(query: string, identifier: string): string {
-  const statement = `SELECT * FROM ${identifier} LIMIT 100`;
+  const statement = `SELECT * FROM ${identifier} LIMIT 100;`;
   if (query.trim() === "") return statement;
-  return `${query}${query.endsWith("\n") ? "" : "\n"}${statement}`;
+
+  const separator = query.endsWith("\n") ? "" : "\n";
+  const trailing = inspectTrailingSql(query);
+  switch (trailing.kind) {
+    case "unterminated":
+      return `${query.slice(0, trailing.at + 1)};${query.slice(trailing.at + 1)}${separator}${statement}`;
+    case "empty":
+    case "terminated":
+    case "unclosed":
+      return `${query}${separator}${statement}`;
+  }
 }
 
 export type SchemaState =
