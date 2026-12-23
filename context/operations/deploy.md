@@ -68,8 +68,8 @@ verified_commit: 356ef733
     - バケット名は、`wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
     - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
     - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手で確認する。ネットワークに依存するので、`pnpm run check` には入れない。
-      - `dev` は `pnpm run check:unkernel-manifests -- https://dev-shell.fukuemon.dev --include-drafts` を実行する。
-      - `prod` は `pnpm run check:unkernel-manifests -- https://shell.fukuemon.dev` を実行する。`draft` の記事は本番に出ないので、確認しない。
+      - `dev` は `pnpm run check:unkernel-manifests https://dev-shell.fukuemon.dev --include-drafts` を実行する。
+      - `prod` は `pnpm run check:unkernel-manifests https://shell.fukuemon.dev` を実行する。`draft` の記事は本番に出ないので、確認しない。
       - 教材の一覧は、[scripts/unkernel-materials.mts](../../scripts/unkernel-materials.mts) がサンプルと記事の原稿から計算する。
     - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
     - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。

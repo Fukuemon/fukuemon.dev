@@ -11,7 +11,10 @@ import { fileURLToPath } from "node:url";
 import { NODE_SAMPLE_IDS } from "../apps/playground/src/data/samples/sample-ids.ts";
 import { materialIdOf } from "../apps/playground/src/domain/project/material-id.ts";
 import { isMaterialId } from "../apps/playground/src/features/licenses/manifest.logic.ts";
-import { listEmbedNames } from "../apps/web/src/features/playground-catalog/embeds.logic.ts";
+import {
+  listEmbedNames,
+  parseArticleMarkdown,
+} from "../apps/web/src/features/playground-catalog/embeds.logic.ts";
 import { resolveImagePaths } from "./unkernel-images.mts";
 
 const REPO_ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -57,16 +60,10 @@ function articlePaths(root: string): string[] {
     .map((path) => `${ARTICLES_DIR}/${path}`);
 }
 
-/** frontmatter の 1 行の文字列の値。引用符は外す。 */
-function frontmatterValue(frontmatter: string, key: string): string | undefined {
-  const line = new RegExp(`^${key}:[ \\t]*(["']?)([^"'#\\r\\n]*)\\1[ \\t]*(?:#.*)?\\r?$`, "m");
-  return line.exec(frontmatter)?.[2]?.trim();
-}
-
 /** 記事の状態。省いた記事は、content-model の schema の既定と同じ `draft` にする。 */
-function statusOf(frontmatter: string, path: string): ArticleStatus {
-  if (!/^status:/m.test(frontmatter)) return "draft";
-  const value = frontmatterValue(frontmatter, "status");
+function statusOf(frontmatter: Record<string, unknown>, path: string): ArticleStatus {
+  if (!Object.hasOwn(frontmatter, "status") || frontmatter["status"] === undefined) return "draft";
+  const value = frontmatter["status"];
   const status = STATUSES.find((candidate) => candidate === value);
   if (status === undefined) throw new Error(`${path}: status を読めない`);
   return status;
@@ -85,11 +82,11 @@ function isNodeProject(root: string, dir: string): boolean {
 /** 1 本の記事が埋め込む Node の教材。 */
 function articleMaterials(root: string, articlePath: string): UnkernelMaterial[] {
   const source = readFileSync(join(root, articlePath), "utf8");
-  const parts = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(source);
-  const [frontmatter, body] = [parts?.[1] ?? "", parts?.[2] ?? source];
-  const names = listEmbedNames(body);
+  const { frontmatter, content } = parseArticleMarkdown(source);
+  const names = listEmbedNames(content);
   if (names.length === 0) return [];
-  const contentId = frontmatterValue(frontmatter, "contentId");
+  const rawContentId = frontmatter["contentId"];
+  const contentId = typeof rawContentId === "string" ? rawContentId.trim() : "";
   if (!contentId) throw new Error(`${articlePath}: contentId が無い`);
   const status = statusOf(frontmatter, articlePath);
   return names.flatMap((name) => {
@@ -135,7 +132,9 @@ export function selectServedMaterials(
   materials: readonly UnkernelMaterial[],
   includeDrafts: boolean,
 ): UnkernelMaterial[] {
-  return materials.filter((material) => includeDrafts || material.status === "published");
+  return materials.filter(
+    (material) => material.status === "published" || (includeDrafts && material.status === "draft"),
+  );
 }
 
 /** 一覧に無い教材の ID なら例外を投げる。 */
@@ -173,17 +172,18 @@ function materialProblems(root: string, material: UnkernelMaterial): string[] {
  */
 export function findMaterialProblems(source: Source = {}): string[] {
   const { root = REPO_ROOT, sampleIds = NODE_SAMPLE_IDS } = source;
-  const materials = allMaterials({ root, sampleIds });
-  const ids = materials.map((material) => material.materialId);
+  const all = allMaterials({ root, sampleIds });
+  const active = all.filter((material) => material.status !== "archived");
+  const ids = active.map((material) => material.materialId);
   const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
   const locksDir = join(root, LOCKS_DIR);
   const lockDirs = existsSync(locksDir)
     ? readdirSync(locksDir, { withFileTypes: true }).filter((entry) => entry.isDirectory())
     : [];
-  const embedded = new Set(materials.map((material) => material.embed?.dir));
+  const embedded = new Set(all.map((material) => material.embed?.dir));
   return [
     ...duplicates.map((id) => `教材の ID が重なっている: ${id}`),
-    ...materials.flatMap((material) => materialProblems(root, material)),
+    ...active.flatMap((material) => materialProblems(root, material)),
     ...lockDirs
       .filter((entry) => !sampleIds.includes(entry.name))
       .map((entry) => `一覧に無い locks のディレクトリ: ${LOCKS_DIR}/${entry.name}`),

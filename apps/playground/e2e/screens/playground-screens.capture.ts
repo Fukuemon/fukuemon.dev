@@ -58,7 +58,6 @@ const dialogMarkdown = (name: string) =>
 
 const byId = (page: Page, id: string) => page.getByTestId(`playground-code-${id}`);
 
-/** 記事のプロジェクトの JSON を、記事の原稿のディレクトリから組み立てる。apps/web の playground-catalog が公開する JSON と同じく、`initialSql` はファイルのパスをそのファイルの中身に置き換える。 */
 const MATERIALS = listUnkernelMaterials();
 
 /** 埋め込みの名前から、記事の Node の教材の埋め込みの ID と原稿のディレクトリを引く。 */
@@ -82,6 +81,7 @@ const isPlaygroundConfig = (value: unknown): value is { open: string; initialSql
   typeof value.open === "string" &&
   (!("initialSql" in value) || typeof value.initialSql === "string");
 
+/** 記事のプロジェクトの JSON を、記事の原稿のディレクトリから組み立てる。apps/web の playground-catalog が公開する JSON と同じく、`initialSql` はファイルのパスをそのファイルの中身に置き換える。 */
 const articleProject = (name: string): ProjectJson => {
   const dir = join(ROOT, articleEmbed(name).dir);
   const config: unknown = JSON.parse(readFileSync(join(dir, "playground.json"), "utf8"));

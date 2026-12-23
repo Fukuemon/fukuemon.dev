@@ -101,6 +101,55 @@ void describe("unkernel の教材の一覧", () => {
       `どの記事も埋め込まない Node のプロジェクト: ${ARTICLES}/playground/orphan`,
     ]);
   });
+
+  void test("archived の記事だけの lock 欠落は、整合検査の対象外になり、未参照にもしない", () => {
+    rmSync(join(root, `${ARTICLES}/playground/archived-one/package-lock.json`));
+    assert.deepEqual(ids(), ["sample", "post-a.published-one", "post-b.draft-one"]);
+    assert.deepEqual(findMaterialProblems(source()), []);
+  });
+
+  void test("selectServedMaterials は archived を直接渡しても除外する", () => {
+    const direct = [
+      { materialId: "pub", lockPath: "a", status: "published" },
+      { materialId: "drf", lockPath: "b", status: "draft" },
+      { materialId: "arc", lockPath: "c", status: "archived" },
+    ];
+    assert.deepEqual(
+      selectServedMaterials(direct, false).map((material) => material.materialId),
+      ["pub"],
+    );
+    assert.deepEqual(
+      selectServedMaterials(direct, true).map((material) => material.materialId),
+      ["pub", "drf"],
+    );
+  });
+
+  void test("引用符付きの status キーも Astro と同じく published として読む", () => {
+    project("quoted-one");
+    write(
+      `${ARTICLES}/quoted.md`,
+      '---\n"contentId": "post-quoted"\n"status": published\n---\n\n```playground\nquoted-one\n```\n',
+    );
+    const materials = listUnkernelMaterials(source());
+    const found = materials.find((material) => material.materialId === "post-quoted.quoted-one");
+    assert.equal(found?.status, "published");
+    assert.ok(
+      selectServedMaterials(materials, false).some(
+        (material) => material.materialId === "post-quoted.quoted-one",
+      ),
+    );
+  });
+
+  void test("status が空文字または未知の値のときは例外にする", () => {
+    project("bad-status");
+    for (const statusLine of ['status: ""', "status: unknown"]) {
+      write(
+        `${ARTICLES}/bad.md`,
+        `---\ncontentId: post-bad\n${statusLine}\n---\n\n\`\`\`playground\nbad-status\n\`\`\`\n`,
+      );
+      assert.throws(() => listUnkernelMaterials(source()), /status を読めない/);
+    }
+  });
 });
 
 void describe("build-unkernel-images.mts の --material-id", () => {

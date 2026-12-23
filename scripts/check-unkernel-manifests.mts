@@ -3,7 +3,7 @@
  * 配信元が、教材ごとの起点 JSON を返すかを確認する。`<origin>/images/node/<教材の ID>.json` が、
  * HTTP 200 で、同じ materialId を持つことを見る。ネットワークに依存するので、`pnpm run check` には入れない。
  *
- * 使い方: pnpm run check:unkernel-manifests -- <origin> [--include-drafts]
+ * 使い方: pnpm run check:unkernel-manifests <origin> [--include-drafts]
  *
  * 既定では `published` の教材だけを確認し、`--include-drafts` で `draft` の記事の教材も確認する。
  *
@@ -45,7 +45,7 @@ async function main(argv: readonly string[]): Promise<void> {
   });
   const [origin, ...rest] = positionals;
   if (origin === undefined || rest.length > 0 || !URL.canParse(origin))
-    throw new Error("使い方: check:unkernel-manifests -- <origin> [--include-drafts]");
+    throw new Error("使い方: check:unkernel-manifests <origin> [--include-drafts]");
   const materials = selectServedMaterials(
     listUnkernelMaterials(),
     values["include-drafts"] === true,
