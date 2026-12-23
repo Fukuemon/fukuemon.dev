@@ -63,10 +63,10 @@ const isText = (value: unknown): value is string =>
   typeof value === "string" && value.length <= MAX_TEXT;
 
 /** 形に合わない値、上限を超えた値に当たったときに、記録の全体を捨てるための印。 */
-class Rejected extends Error {}
+const REJECTED = new Error("rejected");
 
 const reject = (): never => {
-  throw new Rejected();
+  throw REJECTED;
 };
 
 /**
@@ -186,7 +186,7 @@ function parseWithWeight(value: unknown): Parsed | undefined {
         MAX_CHARS - budget.chars + (MAX_NODES - budget.nodes + budget.stackLines) * VALUE_WEIGHT,
     };
   } catch (error) {
-    if (error instanceof Rejected) return undefined;
+    if (error === REJECTED) return undefined;
     throw error;
   }
 }

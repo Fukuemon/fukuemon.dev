@@ -11,36 +11,44 @@ import { fakeStorage } from "../../shared/lib/fake-storage.logic";
 import { htmlElement } from "../../shared/lib/present.logic";
 
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}));
-vi.mock("@xterm/addon-fit", () => ({ FitAddon: class {} }));
+vi.mock("@xterm/addon-fit", () => ({
+  /** 何もしないアドオンの代わり。`new` で作られるので、function にする。 */
+  FitAddon: function () {
+    return {};
+  },
+}));
 vi.mock("@xterm/xterm", () => ({
-  /** xterm.js の端末の代わり。terminal.paste は、xterm.js と同じく onData に流す。 */
-  Terminal: class {
-    options = {};
-    cols = 80;
-    rows = 24;
-    modes = { applicationCursorKeysMode: false, bracketedPasteMode: false };
-    buffer = { active: { length: 0, getLine: () => undefined } };
-    private listener?: (data: string) => void;
-    loadAddon() {}
-    open() {}
-    focus() {}
-    scrollToBottom() {}
-    dispose() {}
-    attachCustomKeyEventHandler() {}
-    write(_data: string, callback?: () => void) {
-      callback?.();
-    }
-    onData(listener: (data: string) => void) {
-      this.listener = listener;
-      terminals.push(this);
-      return { dispose: () => {} };
-    }
-    input(data: string) {
-      this.listener?.(data);
-    }
-    paste(data: string) {
-      this.listener?.(data);
-    }
+  /** xterm.js の端末の代わり。terminal.paste は、xterm.js と同じく onData に流す。`new` で作られるので、function にする。 */
+  Terminal: function () {
+    let listener: ((data: string) => void) | undefined;
+    const terminal = {
+      options: {},
+      cols: 80,
+      rows: 24,
+      modes: { applicationCursorKeysMode: false, bracketedPasteMode: false },
+      buffer: { active: { length: 0, getLine: () => undefined } },
+      loadAddon() {},
+      open() {},
+      focus() {},
+      scrollToBottom() {},
+      dispose() {},
+      attachCustomKeyEventHandler() {},
+      write(_data: string, callback?: () => void) {
+        callback?.();
+      },
+      onData(next: (data: string) => void) {
+        listener = next;
+        terminals.push(terminal);
+        return { dispose: () => {} };
+      },
+      input(data: string) {
+        listener?.(data);
+      },
+      paste(data: string) {
+        listener?.(data);
+      },
+    };
+    return terminal;
   },
 }));
 
@@ -81,13 +89,9 @@ const input = (data: string) => {
 
 beforeEach(() => {
   terminals.length = 0;
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
+  vi.stubGlobal("ResizeObserver", function () {
+    return { observe() {}, disconnect() {} };
+  });
   vi.stubGlobal("navigator", {
     clipboard: {
       readText: () =>
