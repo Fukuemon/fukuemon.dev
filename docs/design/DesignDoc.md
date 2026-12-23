@@ -104,7 +104,7 @@ flowchart TD
 | `@fukuemon/content-model`      | 記事とシリーズの schema、`ContentRef`、関係グラフの構築と検証、シリーズの読む順の検証                                                  | Astro への依存                                            |
 | `@fukuemon/playground-project` | 記事に埋め込む実行環境のプロジェクトの JSON と、設定のファイルの型と schema                                                            | JSON を出力する処理と、読み込む処理                       |
 | `@fukuemon/sql-runtime`        | PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装                     | 画面と、React への依存                                    |
-| `@fukuemon/node-runtime`       | Node の実行環境。WebContainers の起動、記録の store、ファイルとプロセスの操作                                                          | 画面と、React への依存                                    |
+| `@fukuemon/node-runtime`       | Node の実行環境。unkernel の起動、記録の store、ファイルとプロセスの操作                                                               | 画面と、React への依存                                    |
 | `@fukuemon/go-runtime`         | Go のコードを実行する処理                                                                                                              | 画面と、React への依存                                    |
 | `@fukuemon/runtime-bridge`     | 実行環境の間の要求のつなぎ                                                                                                             | 画面と、React への依存                                    |
 | `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                  | 無い                                                      |
