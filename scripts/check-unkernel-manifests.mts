@@ -11,7 +11,7 @@
  */
 
 import { parseArgs } from "node:util";
-import { listUnkernelMaterials } from "./unkernel-materials.mts";
+import { listUnkernelMaterials, selectServedMaterials } from "./unkernel-materials.mts";
 
 const ARGV_START = 2;
 const EXIT_ERROR = 1;
@@ -46,8 +46,9 @@ async function main(argv: readonly string[]): Promise<void> {
   const [origin, ...rest] = positionals;
   if (origin === undefined || rest.length > 0 || !URL.canParse(origin))
     throw new Error("使い方: check:unkernel-manifests -- <origin> [--include-drafts]");
-  const materials = listUnkernelMaterials().filter(
-    (material) => values["include-drafts"] === true || material.status === "published",
+  const materials = selectServedMaterials(
+    listUnkernelMaterials(),
+    values["include-drafts"] === true,
   );
   const results = await Promise.all(
     materials.map(async ({ materialId }) => ({

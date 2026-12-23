@@ -130,6 +130,14 @@ export function listUnkernelMaterials(source: Source = {}): UnkernelMaterial[] {
   return allMaterials(source).filter((material) => material.status !== "archived");
 }
 
+/** 配信元で確認する教材を選ぶ。`includeDrafts` が無ければ、本番に出る `published` だけにする。 */
+export function selectServedMaterials(
+  materials: readonly UnkernelMaterial[],
+  includeDrafts: boolean,
+): UnkernelMaterial[] {
+  return materials.filter((material) => includeDrafts || material.status === "published");
+}
+
 /** 一覧に無い教材の ID なら例外を投げる。 */
 export function assertListedMaterial(
   materials: readonly UnkernelMaterial[],

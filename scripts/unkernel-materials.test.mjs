@@ -8,6 +8,7 @@ import {
   assertListedMaterial,
   findMaterialProblems,
   listUnkernelMaterials,
+  selectServedMaterials,
 } from "./unkernel-materials.mts";
 
 const ARTICLES = "apps/web/src/content/articles/series";
@@ -58,6 +59,15 @@ void describe("unkernel の教材の一覧", () => {
       listUnkernelMaterials(source()).map((material) => material.status),
       ["published", "published", "draft"],
     );
+  });
+
+  void test("配信元の確認は、デフォルトで published だけを選び、includeDrafts で draft を足す", () => {
+    const served = (includeDrafts) =>
+      selectServedMaterials(listUnkernelMaterials(source()), includeDrafts).map(
+        (material) => material.materialId,
+      );
+    assert.deepEqual(served(false), ["sample", "post-a.published-one"]);
+    assert.deepEqual(served(true), ["sample", "post-a.published-one", "post-b.draft-one"]);
   });
 
   void test("一覧に無い教材の ID を拒む", () => {
