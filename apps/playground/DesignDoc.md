@@ -46,13 +46,14 @@ verified_commit: unverified
 
 ### アプリとパス
 
-`apps/playground` は、Vite の React のアプリである。HTML のエントリーポイントは `code/index.html` の 1 つで、1 つの React のツリーになる。  
+`apps/playground` は、Vite の React のアプリである。HTML のエントリーポイントは `code/index.html` と `licenses/index.html` の 2 つで、それぞれが 1 つの React のツリーになる。  
 ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](adr/code-screen-and-runtimes.md)
 
-| パス     | 中身                                                    |
-| -------- | ------------------------------------------------------- |
-| `/code/` | コードの実行環境。cross-origin isolation のヘッダを返す |
-| `/`      | `https://fukuemon.dev/playground` へリダイレクトする    |
+| パス         | 中身                                                    |
+| ------------ | ------------------------------------------------------- |
+| `/code/`     | コードの実行環境。cross-origin isolation のヘッダを返す |
+| `/licenses/` | 配るイメージの部品のライセンスとソースの場所            |
+| `/`          | `https://fukuemon.dev/playground` へリダイレクトする    |
 
 - 開くプロジェクトは、クエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。無いときは、Node の実行環境を起動するなら Node の、ほかは SQL のデフォルトのプロジェクトを開く。
 - `runtimes` は、`node`、`go`、`sql`、`shell` をカンマで並べる。無いときと、知らない値だけのときは、4 つを選んだものとする。`go` は Node の実行環境も起動する。`shell` だけのときは、`node` と `sql` を選んだものとする。
@@ -69,18 +70,20 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 ### ディレクトリ
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-`app/main.tsx` は `app/CodePage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
+`app/main.tsx` は `app/CodePage.tsx` を、`app/licenses-main.tsx` は `app/LicensesPage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
 2 つの機能のページのヘッダが共有する部品（一覧へ戻るリンク、帯のクラス、保存の状態のヘルプ、「…」のメニュー、サンプルを切り替えるメニュー）は `shared/page-header/` に置く。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
 ```text
 apps/playground/
   code/index.html      コードの実行環境のエントリーポイント
+  licenses/index.html  ライセンスのページのエントリーポイント
   src/
     app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、読み込みの失敗の表示、ページの地と題
     features/
       node-workspace/  Node の実行環境の画面。コードのエディタのコンポーネント、SQL の表示の切り替え、ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
       sql-workspace/   SQL のパネルだけの画面と、その状態
+      licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
     data/
       project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
       locks/           サンプルに同梱する package-lock.json
@@ -98,7 +101,8 @@ apps/playground/
       store/           2 つの機能が使う store の作成（createStore）と、store を React で読むフック（useStore）
 ```
 
-- 2 つの機能は互いに import せず、両者を並べるのは `app/` だけとする。
+- 機能は互いに import せず、並べるのは `app/` だけとする。
+- `features/licenses/` は `@fukuemon/node-runtime` を import せず、起点の JSON を自分で検証する。`@fukuemon/node-runtime/unkernel` を import するのは、`features/node-workspace/runtime-backend.adapter.ts` だけである。
 - 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
 - `shared/page-header/` は、`data/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `data/samples/` から読んで props で渡す。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
@@ -115,6 +119,7 @@ flowchart TB
   app["app/"]
   node["features/node-workspace"]
   sql["features/sql-workspace"]
+  licenses["features/licenses"]
   data["data/project、samples、persistence"]
   domain["domain/project、runtime"]
   shared["shared/code-editor、layout、lib、page-header、sql-console、store"]
@@ -126,6 +131,11 @@ flowchart TB
 
   app --> node
   app --> sql
+  app --> licenses
+  licenses --> data
+  licenses --> domain
+  licenses --> shared
+  licenses --> ui
   app --> data
   app --> domain
   app --> shared
