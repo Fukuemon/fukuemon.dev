@@ -279,7 +279,7 @@ sequenceDiagram
     alt 起動が失敗する
       P-->>V: 初期ファイルを読み取り専用で出し、理由を表示する
     else 起動する
-      opt 入っている依存がロックファイルと違う
+      opt 入っている依存がロックファイルと違うか、overrides か workspaces がある
         P->>R: npm install --ignore-scripts を実行する
       end
       alt 保存したファイルが無い
@@ -299,6 +299,7 @@ sequenceDiagram
   - 訪問者がシェルを終了したときは、同じ実行環境でシェルを起動し直し、最後の行で入力を続けられるようにする。
 - `src/features/node-workspace/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。\
   `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。\
+  `package.json` に `overrides` か `workspaces` があるときは省かない。\
   省いたときは、成功したときと同じに扱う。
 - `npm install` が 0 でない終了コードで終わったときは、起動のコマンドを実行しない。起動のコマンドは `start` の順に起動し、前のコマンドの終了を待たない。
 - 起動した `NodeRuntime` は `@fukuemon/runtime-bridge` に登録し、DB を使うプロジェクトでは中継が待ち受けるまで `ready()` を待ってから起動のコマンドを実行する。

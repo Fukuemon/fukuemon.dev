@@ -51,6 +51,43 @@ describe("isInstallUpToDate", () => {
     ["lock が無い", { ...inputs(), lock: undefined }],
     ["入っている依存の記録が無い", { ...inputs(), installedLock: undefined }],
     ["lock が壊れている", { ...inputs(), lock: "{" }],
+    [
+      "package.json に overrides がある",
+      inputs({ manifest: { ...manifest, overrides: { a: "1.0.0" } } }),
+    ],
+    ["package.json に workspaces がある", inputs({ manifest: { ...manifest, workspaces: ["a"] } })],
+    [
+      "package.json だけに optionalDependencies を足した",
+      inputs({ manifest: { ...manifest, optionalDependencies: { b: "1.0.0" } } }),
+    ],
+    [
+      "package.json だけに peerDependencies を足した",
+      inputs({ manifest: { ...manifest, peerDependencies: { b: "1.0.0" } } }),
+    ],
+    [
+      "配列の値が違う",
+      inputs({
+        packages: { ...packages, "node_modules/a": { ...entry, os: ["darwin"] } },
+        installed: { "node_modules/a": { ...entry, os: ["linux"] } },
+      }),
+    ],
+    [
+      "lock の項目にだけキーがある",
+      inputs({ packages: { ...packages, "node_modules/a": { ...entry, dev: true } } }),
+    ],
+    [
+      "optional が true でないパッケージが入っていない",
+      inputs({ packages: { ...packages, "node_modules/b": { version: "1.0.0", optional: 1 } } }),
+    ],
+    [
+      "lock に無い __proto__ が入っている依存の記録にある",
+      {
+        ...inputs(),
+        // オブジェクトのリテラルの __proto__ はキーにならないので、JSON の文字列で書く
+        installedLock:
+          '{"packages":{"__proto__":{},"node_modules/a":{"version":"1.0.0","integrity":"sha512-a"}}}',
+      },
+    ],
   ])("%s ときは、一致としない", (_, input) => {
     expect(isInstallUpToDate(input)).toBe(false);
   });

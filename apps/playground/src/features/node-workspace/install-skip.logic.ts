@@ -49,20 +49,27 @@ const packagesOf = (text: string | undefined) => {
 
 /**
  * 入っている依存が、作業ディレクトリの package.json と package-lock.json のとおりかを返す。true のときは、自動の npm install を省ける
- * （apps/playground/adr/node-runtime-boot.md）。3 つのどれかが読めないか、JSON の形が違うときは false である。
+ * （apps/playground/adr/node-runtime-boot.md）。3 つのどれかが読めないか、JSON の形が違うときと、
+ * package.json に overrides か workspaces があるときは false である。
  */
 export function isInstallUpToDate({ packageJson, lock, installedLock }: InstallInputs): boolean {
   const manifest = parseRecord(packageJson);
   const locked = packagesOf(lock);
   const installed = packagesOf(installedLock);
   if (!manifest || !locked || !installed) return false;
+  // constraint: overrides と workspaces は、依存の宣言と lock の比較に現れないまま、入れる中身を変える
+  if (Object.hasOwn(manifest, "overrides") || Object.hasOwn(manifest, "workspaces")) return false;
   const root = locked[""];
   if (!isRecord(root)) return false;
   // constraint: package.json だけを編集したときは、lock が古いままなので、宣言を lock の "" の項目と比べる
   if (!DEPENDENCY_SECTIONS.every((name) => sameJson(manifest[name] ?? {}, root[name] ?? {}))) {
     return false;
   }
-  if (!Object.entries(installed).every(([path, entry]) => sameJson(entry, locked[path]))) {
+  if (
+    !Object.entries(installed).every(
+      ([path, entry]) => Object.hasOwn(locked, path) && sameJson(entry, locked[path]),
+    )
+  ) {
     return false;
   }
   // constraint: 入っていない項目は、ほかの OS と CPU 向けの optional だけを許す
