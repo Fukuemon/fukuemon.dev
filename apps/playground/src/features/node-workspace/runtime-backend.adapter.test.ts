@@ -51,7 +51,10 @@ describe("boot を渡さないセッションの起動", () => {
   });
 
   it.each([
-    [{ embedId: "article-elements/node-pg" }, "article-elements.node-pg"],
+    [
+      { embedId: "article-elements-playground-node-db/node-pg" },
+      "article-elements-playground-node-db.node-pg",
+    ],
     [{ sample: reactViteSample }, "react-vite"],
     [{}, "node-http"],
   ])("%j の教材の ID は %s にする", async (options, materialId) => {

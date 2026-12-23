@@ -4,17 +4,19 @@ import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
 import { honoProject } from "./hono";
 import { reactHonoProject } from "./react-hono";
 import { reactViteProject } from "./react-vite";
+import type { NodeSampleId } from "./sample-ids";
 
 /**
  * `project` を付けずに開くプロジェクト。ページのクエリの `sample` で選ぶ。
  * storageScope は保存のキーの後ろの部分で、無いものは、サンプルを足す前と同じ固定のキーに保存する。
  */
 export type Sample = {
-  id: string;
   name: string;
-  project: PlaygroundProject;
   storageScope?: string;
-};
+} & (
+  | { id: NodeSampleId; project: Extract<PlaygroundProject, { tool: "node" }> }
+  | { id: string; project: Exclude<PlaygroundProject, { tool: "node" }> }
+);
 
 export const reactViteSample: Sample = {
   id: "react-vite",
@@ -50,14 +52,15 @@ export const postgresqlSample: Sample = {
   project: sqlDefaultProject,
 };
 
+const NODE_SAMPLES: Readonly<Record<NodeSampleId, Sample>> = {
+  "react-vite": reactViteSample,
+  "react-hono": reactHonoSample,
+  hono: honoSample,
+  "node-http": nodeHttpSample,
+};
+
 /** 一覧のページと同じ順のサンプル。 */
-export const SAMPLES: readonly Sample[] = [
-  reactViteSample,
-  reactHonoSample,
-  honoSample,
-  nodeHttpSample,
-  postgresqlSample,
-];
+export const SAMPLES: readonly Sample[] = [...Object.values(NODE_SAMPLES), postgresqlSample];
 
 /** サンプルを開くページの URL。`runtimes` は、サンプルのプロジェクトの `tool` にする。 */
 export const sampleUrl = (sample: Sample): string =>

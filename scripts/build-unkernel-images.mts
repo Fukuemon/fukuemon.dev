@@ -10,6 +10,8 @@
  *   --apk-installed <apk の installed> --third-party <THIRD-PARTY.md> --alpine-release <3.24> --node-modules <dir> [--require-nm <名前,名前>] [--allow-no-dependencies] \
  *   [--os-licenses-dir <dir>] [--require-os-licenses <名前,名前>] [--kernel-licenses-dir <dir>]
  *
+ * --material-id は、unkernel-materials.mts の listUnkernelMaterials() が返す ID だけを受ける。
+ *
  * --os-licenses-dir は、`<dir>/<パッケージ名>/` に Alpine のパッケージから取ったライセンスの文書を置いたディレクトリである。
  * --require-os-licenses に渡した OS の部品は、--os-licenses-dir に文書が 1 件もないと失敗にする。
  * --kernel-licenses-dir は、unkernel の LICENSE、LICENSE-MIT があるディレクトリで、既定は --third-party と同じ場所である。
@@ -51,6 +53,7 @@ import {
   markdownPreamble,
   renderLicenseSections,
 } from "./unkernel-licenses.mts";
+import { assertListedMaterial, listUnkernelMaterials } from "./unkernel-materials.mts";
 import type { ComponentEvidence, LicenseFile } from "./unkernel-licenses.mts";
 
 const ARGV_START = 2;
@@ -221,6 +224,7 @@ function run(argv: readonly string[]): void {
   if (missing.length > 0)
     throw new Error(`必須の引数がない: ${missing.map((key) => `--${key}`).join(" ")}`);
   const opt = (key: (typeof REQUIRED_OPTIONS)[number]): string => values[key] ?? "";
+  assertListedMaterial(listUnkernelMaterials(), opt("material-id"));
 
   const prunedBytes = readFileSync(opt("pruned"));
   const nmBytes = readFileSync(opt("nm-pb"));
