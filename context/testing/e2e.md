@@ -111,7 +111,7 @@ pnpm --filter @fukuemon/web e2e
 - `apps/playground` の画面仕様は、`apps/playground/e2e/` の次の 2 つで撮る。
   - 設定は `playwright.screens.config.ts`、撮影のコードは `screens/playground-screens.capture.ts` である。
   - 配信は `vp preview` なので、撮る前にビルドする。
-  - Node の実行環境は WebContainers を使うので、外部のネットワークに繋がる環境で流す。そのため、ルートの `capture:screens` には含めない。
+  - Node の実行環境は、外部のイメージとプレビューの origin を使う。そのため、ルートの `capture:screens` には含めない。
   - 撮った後は、仕様書の `## 画面` を生成し直す。
 
   ```sh

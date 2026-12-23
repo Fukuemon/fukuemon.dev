@@ -70,7 +70,7 @@ packages/node-runtime/src/
   - `onStage` と `onNotice` を呼ぶのは `src/unkernel/` だけである。
   - `packages-reset` は版の変更で、`packages-reset-after-failure` は起動の失敗の後の起動で、追加のパッケージが消えたことを知らせる。
   - 残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
-- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend で起動する。2 つの関数は、subpath export `./unkernel` が公開する。`apps/playground` はこの subpath を import しない。
+- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend で起動する。2 つの関数は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
 
 ### RuntimeBackend
 
@@ -432,8 +432,8 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 移行の順序には、次の制約がある。
 
 - `RuntimeBackend` の型の変更は、`src/webcontainer/` と `src/unkernel/` の両方が通る形で、先に入れる。
-- `src/unkernel/` は、イメージの配信とプレビューの origin が動いてから、デフォルトにする。
-- `src/webcontainer/`、`@webcontainer/api`、[webcontainers-license](../../docs/adr/webcontainers-license.md) は、unkernel がデフォルトになり、E2E が通るまで消さない。
+- `apps/playground` は unkernel で起動する。`bootNodeRuntime`（WebContainers）を呼ぶ画面は無い。
+- `src/webcontainer/`、`@webcontainer/api`、[webcontainers-license](../../docs/adr/webcontainers-license.md) は、`apps/playground` が unkernel で起動する状態で E2E が通るまで消さない。
 
 ## Constraints
 
@@ -467,7 +467,3 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - headless でない Chrome、Safari、Firefox と、ワーカー内の JSPI が無い環境での挙動は未確認。
 - 20 Mbps で Vite の応答が 11〜12 秒に延びる理由は未確認。
 - 30 秒の起動の上限（`BootError` の `timeout`）に、ディスクの取得を含めるかは未決定。
-
-未実装
-
-- `src/unkernel/`（中継のメッセージのツールのページの側を含む）。[unkernel の実装](#unkernel-の実装)

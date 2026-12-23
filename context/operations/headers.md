@@ -75,6 +75,8 @@ verified_commit: c95c7136
 | プレイグラウンドの `_headers` の `frame-ancestors` | `https://fukuemon.dev`            | `https://dev.fukuemon.dev`            | ビルドの最後に出力の `_headers` を置き換える                                  |
 | プレイグラウンドの `_redirects` の `/` の遷移先    | `https://fukuemon.dev/playground` | `https://dev.fukuemon.dev/playground` | ビルドの最後に出力の `_redirects` を置き換える                                |
 | プレイグラウンドの `SITE_ORIGIN`（JSON と一覧）    | `https://fukuemon.dev`            | `https://dev.fukuemon.dev`            | `VITE_SITE_ORIGIN`。`VITE_DEPLOY_TARGET=dev` のビルドと開発サーバーだけが読む |
+| プレイグラウンドの `SHELL_ORIGIN`（イメージ）      | `https://shell.fukuemon.dev`      | `https://dev-shell.fukuemon.dev`      | `VITE_SHELL_ORIGIN`。読むビルドは `VITE_SITE_ORIGIN` と同じ                   |
+| プレイグラウンドの `PREVIEW_ORIGIN`（プレビュー）  | `https://preview.fukuemon.dev`    | `https://dev-preview.fukuemon.dev`    | `VITE_PREVIEW_ORIGIN`。読むビルドは `VITE_SITE_ORIGIN` と同じ                 |
 
 - `public/_headers` と `public/_redirects` は `prod` の値で書く。`dev` のビルドは、出力の `dist/` の値を置き換える。置き換える対象が無いと、ビルドは失敗する。
 - プレイグラウンドの `VITE_SITE_ORIGIN` は、`VITE_DEPLOY_TARGET=dev` でも開発サーバーでもないビルドでは読まない。本番のビルドに手元の値が入らないようにするため。

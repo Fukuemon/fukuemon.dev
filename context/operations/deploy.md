@@ -75,11 +75,15 @@ verified_commit: e7ff1200
     - `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
       - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
       - `PUBLIC_PLAYGROUND_ORIGIN=https://dev-play.fukuemon.dev`
-    - `deploy-playground.yml` は、`dev` のビルドだけ `VITE_DEPLOY_TARGET=dev` と `VITE_SITE_ORIGIN=https://dev.fukuemon.dev` を渡す。
+    - `deploy-playground.yml` は、`dev` のビルドだけ `VITE_DEPLOY_TARGET=dev` と次の 3 つを渡す。
+      - `VITE_SITE_ORIGIN=https://dev.fukuemon.dev`
+      - `VITE_SHELL_ORIGIN=https://dev-shell.fukuemon.dev`
+      - `VITE_PREVIEW_ORIGIN=https://dev-preview.fukuemon.dev`
     - 両 workflow は、ビルドの後、配信の前に `dist/` を検査する。
       - `prod` は、`dev.fukuemon.dev` と `dev-play.fukuemon.dev` が 0 件であることを確認する。
+        プレイグラウンドでは、`dev-shell.fukuemon.dev` と `dev-preview.fukuemon.dev` も 0 件であることを確認する。
       - `dev` は、`_headers`・`_redirects`・ビルドの出力に `dev` の origin が入り、`prod` の origin が残っていないことを確認する。
-    - 切り替わる 7 か所と仕組みは [レスポンスヘッダ](headers.md#環境ごとの-origin) にある。
+    - 切り替わる 9 か所と仕組みは [レスポンスヘッダ](headers.md#環境ごとの-origin) にある。
 
 - 記事が 0 本のとき、記事一覧は準備中の文を出し、RSS は item の無いチャンネルを返す。
 - カタログはドキュメントサイトの `catalog/` に並べ、`deploy-docs.yml` で一括配信する。カタログだけを出す workflow は無い。
