@@ -494,7 +494,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 ### PaneTabs
 
 - 使う場面: コードを動かす画面の狭い配置で、エディタ、端末、プレビューのようなペインを 1 つずつ切り替えて出す。
-  - apps/playground の ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインだけを表示する](../../../apps/playground/adr/narrow-layout.md)
 - 使わない場面と、代わりに使うもの: 記事の中の例と、エディタのファイルの切り替えは `Tabs`。ペインを並べられる幅では `SplitPane`。
 - 変種: タブの並びの置き場の `bottom`（縦の画面の下の帯）、`start`（高さ 500px 未満の左の縦の帯）、`top`（記事に埋め込んだときの枠の上の帯）。
   - `bottom` と `start` は、20px の印の下に 12px のラベルを置く。`top` は、印の右に 13px の太字のラベルを置く。
@@ -640,7 +640,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 ### コードを動かす画面の配置
 
 - 目的: Node、SQL、Go のツールのページと記事の埋め込みで、ファイル、エディタ、端末、プレビュー、出力のペインを、画面の幅と高さに合わせて並べる。
-  - apps/playground の ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインだけを表示する](../../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../../apps/playground/adr/flush-panes.md)
 - 並べる領域と使うコンポーネント: ペインを `ToolPane` の面として、間を空けずに並べ、`SplitPane` で仕切る。
   - PC の配置（幅 48rem 以上で、高さ 500px 以上）: ペインを `SplitPane` で並べ、画面の縁まで広げる。ファイルの一覧は、初期の幅を 220px にする。

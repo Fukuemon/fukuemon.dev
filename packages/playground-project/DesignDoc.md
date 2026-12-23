@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: プレイグラウンドのプロジェクト
-description: 記事に埋め込むプロジェクトの JSON と playground.json の型と schema、埋め込みの ID、ファイルのパスの規則を持つパッケージの目的、範囲、構成、制約
+description: 記事のプロジェクト JSON と playground.json、記事と枠のメッセージの schema、埋め込み ID とパス規則を持つパッケージの目的、範囲、構成、制約
 status: draft
 governs:
   - packages/playground-project/
@@ -13,8 +13,11 @@ verified_commit: unverified
 ## Purpose
 
 1 つの埋め込みが持つ初期ファイルの一式と設定を、プロジェクトと呼ぶ。  
-このパッケージは、プロジェクトの形を、書く側（`apps/web` のビルド）と読む側（`apps/playground`）で 1 つの schema にそろえる。  
-ルートの ADR: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/playground-projects-as-json.md)
+このパッケージは、プロジェクトの形と記事・枠間のメッセージの型、バージョン、検証を 1 つの schema にそろえる。  
+`apps/web` と `apps/playground` の両方が同じ schema を使う。
+
+- ルートの ADR: [記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む](../../docs/adr/playground-projects-as-json.md)
+- ルートの ADR: [記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える](../../docs/adr/article-bar-controls-embed-frame.md)
 
 ## Scope
 
@@ -22,6 +25,7 @@ verified_commit: unverified
 
 - プロジェクトの JSON の型と schema
 - 運営者が書く `playground.json` の型と schema
+- 記事のバーと埋め込み枠で受け渡すメッセージの型、バージョン、検証の schema
 - 埋め込みの ID と埋め込みの名前の形式
 - `files` のキーに書けるパスの規則（`isSafeFilePath`）
 
@@ -29,6 +33,7 @@ verified_commit: unverified
 
 - JSON を出力するビルド。`apps/web` が持つ。
 - JSON の取得、読めないときの表示、デフォルトのプロジェクト。[プレイグラウンドの Design Doc の「プロジェクト」](../../apps/playground/DesignDoc.md#プロジェクト)が持つ。
+- メッセージの送受信と送信元（origin と window）の確認。`apps/web` と `apps/playground` がそれぞれ持つ。
 - 原稿の置き場と書き方。[context/conventions.md](../../context/conventions.md) が持つ。
 
 ## Structure and Flow
@@ -52,6 +57,7 @@ JSON は、次の値を持つ。
 
 - `start` は、`{ command, args, name }` の配列である。読む側は、1 つの要素を 1 回のプロセスの起動に渡し、コマンドの文字列を引数に分けない。
 - `playground.json` は、JSON から `version` と `files` を除いた形である。`initialSql` には SQL のファイルのパスを書き、ビルドが中身に置き換える。
+- 記事のバーと埋め込み枠が `postMessage` で受け渡すメッセージの型、バージョン、検証の schema もこのパッケージに置く（未実装）。両アプリが送信元の origin と window を確認した後に、同じ schema でデータを検証する。
 
 ## Constraints
 
@@ -61,4 +67,6 @@ JSON は、次の値を持つ。
 
 ## Open Questions
 
-- なし
+### 未実装
+
+- 記事のバーと埋め込み枠のメッセージの型、バージョン、検証の schema（[Structure and Flow](#structure-and-flow)）
