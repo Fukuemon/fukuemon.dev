@@ -83,10 +83,11 @@ apps/playground/
       sql-workspace/   SQL のパネルだけの画面と、その状態
     data/
       project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
+      locks/           サンプルに同梱する package-lock.json
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
       persistence/     訪問者のファイルの保存
     domain/
-      project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定
+      project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
     shared/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
