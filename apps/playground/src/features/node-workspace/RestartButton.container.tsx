@@ -3,7 +3,7 @@ import { Button } from "@fukuemon/ui";
 import { useStore } from "../../shared/store/useStore";
 import type { NodeSession } from "./session.adapter";
 
-/** Node の実行環境を起動し直すボタン。起動し直すと、今のファイルで npm install をやり直す。 */
+/** Node の実行環境を起動し直すボタン。起動し直すと、今のファイルに合わせて npm install を実行するか省くかを判定し直す。 */
 export function RestartButton({ session }: { session: NodeSession }) {
   const busy = useStore(session.busy);
   return (
