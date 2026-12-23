@@ -98,7 +98,12 @@ function fakeRuntime(
           return () => listeners.delete(onChange);
         },
       },
-      read: vi.fn(async (path: string) => contents.get(path) ?? ""),
+      // 実行環境と同じく、無い入っている依存の記録の読み込みは失敗する
+      read: vi.fn(async (path: string) => {
+        const text = contents.get(path);
+        if (text === undefined && path.startsWith("node_modules/")) throw new Error("ENOENT");
+        return text ?? "";
+      }),
       readAll,
       write: vi.fn(async (path: string, text: string) => {
         contents.set(path, text);
@@ -1893,6 +1898,8 @@ describe("自動の npm install の省略", () => {
       },
     ],
     ["lock が無い", { "node_modules/.package-lock.json": JSON.stringify({ packages: {} }) }],
+    ["入っている依存の記録を読めない", { "package-lock.json": INSTALLED["package-lock.json"] }],
+    ["lock が壊れている", { ...INSTALLED, "package-lock.json": "{" }],
   ])("%s ときは、npm install を実行する", async (_, files) => {
     const { session, latest } = setup({ kind: "empty" }, { workdir: () => files });
     await settle(session);
