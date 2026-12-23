@@ -8,8 +8,7 @@ import { acceptKey } from "./websocket";
 
 const origin = "https://preview.example";
 
-function setup(vm: Partial<Vm> = {}) {
-  const target = new EventTarget();
+function setup(vm: Partial<Vm> = {}, target = new EventTarget()) {
   const frame = new MessageChannel().port1;
   const relay = createPreviewRelay({
     vm: { ...createFakeVm().vm, ...vm },
@@ -354,16 +353,23 @@ describe("要求の中断", () => {
     context.relay.dispose();
   });
 
-  it("dispose は全て中断し、Cookie を消し、遅れた応答を保管しない", async () => {
-    const context = setupGuest(endless);
-    const reply = context.respondTo(request);
-    await vi.waitFor(() => expect(context.guest.sent()).not.toBe(""));
+  it("dispose は進行中の要求を中断し、Cookie を消す", async () => {
+    const guest = createFakeGuest((head) =>
+      head.startsWith("GET /endless") ? endless() : answer(["Set-Cookie: b=2"]),
+    );
+    // constraint: 保管は外から読めないので、受け口が外れない target で、破棄の後の要求を見る(出典: https://dom.spec.whatwg.org/#interface-eventtarget)
+    const target = Object.assign(new EventTarget(), { removeEventListener: () => undefined });
+    const context = setup({ connect: guest.connect }, target);
+    await context.respondTo(request);
+    const reply = context.respondTo({ ...request, path: "/endless" });
+    await vi.waitFor(() => expect(guest.sent(1)).not.toBe(""));
+    expect(guest.sent(1)).toContain("Cookie: b=2");
     context.relay.dispose();
     expect(await reply).toStrictEqual({ error: "Error: 要求を中断した" });
-    expect(context.guest.connections[0]?.cancelled).toBe(true);
-    const next = setupGuest(() => answer());
-    await next.respondTo(request);
-    expect(next.guest.sent()).not.toContain("Cookie:");
+    expect(guest.connections[1]?.cancelled).toBe(true);
+    context.relay.attachPreview(5173, context.frame);
+    await context.respondTo(request);
+    expect(guest.sent(2)).not.toContain("Cookie:");
   });
 });
 
