@@ -12,20 +12,47 @@ const NO_STATUS = 1005;
 const ABNORMAL = 1006;
 const MAX_SHORT = 65_535;
 
+// constraint: フレームの長さの欄、ビット、大きさは RFC 6455 が決めている(出典: https://www.rfc-editor.org/rfc/rfc6455#section-5.2)
+const SHORT_LENGTH_MARK = 126;
+const LONG_LENGTH_MARK = 127;
+const BASE_HEADER_BYTES = 2;
+const SHORT_EXTENDED_BYTES = 2;
+const LONG_EXTENDED_BYTES = 8;
+const SHORT_HEADER_BYTES = BASE_HEADER_BYTES + SHORT_EXTENDED_BYTES;
+const LONG_HEADER_BYTES = BASE_HEADER_BYTES + LONG_EXTENDED_BYTES;
+const MASK_BYTES = 4;
+const FIN_BIT = 0x80;
+const MASK_BIT = 0x80;
+const OPCODE_BITS = 0x0f;
+const LENGTH_BITS = 0x7f;
+const CLOSE_CODE_BYTES = 2;
+const NONCE_BYTES = 16;
+const CARRIAGE_RETURN = 13;
+const LINE_FEED = 10;
+/** HTTP のヘッダーの終わりを示す CRLF CRLF */
+const HEADER_END = [CARRIAGE_RETURN, LINE_FEED, CARRIAGE_RETURN, LINE_FEED];
+
 /** クライアントから送るフレーム。仕様に従い、中身をマスクする。 */
 export function encodeFrame(opcode: number, payload: Uint8Array): Uint8Array {
   const length = payload.length;
-  const extended = length < 126 ? 0 : length <= MAX_SHORT ? 2 : 8;
-  const frame = new Uint8Array(2 + extended + 4 + length);
+  const extended =
+    length < SHORT_LENGTH_MARK
+      ? 0
+      : length <= MAX_SHORT
+        ? SHORT_EXTENDED_BYTES
+        : LONG_EXTENDED_BYTES;
+  const frame = new Uint8Array(BASE_HEADER_BYTES + extended + MASK_BYTES + length);
   const view = new DataView(frame.buffer);
-  view.setUint8(0, 0x80 | opcode);
-  view.setUint8(1, 0x80 | (extended === 0 ? length : extended === 2 ? 126 : 127));
-  if (extended === 2) view.setUint16(2, length);
-  if (extended === 8) view.setBigUint64(2, BigInt(length));
-  const mask = crypto.getRandomValues(new Uint8Array(4));
-  frame.set(mask, 2 + extended);
+  view.setUint8(0, FIN_BIT | opcode);
+  const lengthMark = extended === SHORT_EXTENDED_BYTES ? SHORT_LENGTH_MARK : LONG_LENGTH_MARK;
+  view.setUint8(1, MASK_BIT | (extended === 0 ? length : lengthMark));
+  if (extended === SHORT_EXTENDED_BYTES) view.setUint16(BASE_HEADER_BYTES, length);
+  if (extended === LONG_EXTENDED_BYTES) view.setBigUint64(BASE_HEADER_BYTES, BigInt(length));
+  const mask = crypto.getRandomValues(new Uint8Array(MASK_BYTES));
+  frame.set(mask, BASE_HEADER_BYTES + extended);
   payload.forEach((byte, index) => {
-    frame[6 + extended + index] = byte ^ (mask[index % 4] ?? 0);
+    frame[BASE_HEADER_BYTES + MASK_BYTES + extended + index] =
+      byte ^ (mask[index % MASK_BYTES] ?? 0);
   });
   return frame;
 }
@@ -34,17 +61,26 @@ type Frame = { fin: boolean; opcode: number; payload: Uint8Array; size: number }
 
 /** 先頭の 1 フレームを読む。足りないときは undefined である。サーバーのフレームはマスクされない。 */
 export function readFrame(buffer: Uint8Array): Frame | undefined {
-  if (buffer.length < 2) return undefined;
+  if (buffer.length < BASE_HEADER_BYTES) return undefined;
   const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-  const short = view.getUint8(1) & 0x7f;
-  const header = short < 126 ? 2 : short === 126 ? 4 : 10;
+  const short = view.getUint8(1) & LENGTH_BITS;
+  const header =
+    short < SHORT_LENGTH_MARK
+      ? BASE_HEADER_BYTES
+      : short === SHORT_LENGTH_MARK
+        ? SHORT_HEADER_BYTES
+        : LONG_HEADER_BYTES;
   if (buffer.length < header) return undefined;
   const length =
-    short < 126 ? short : short === 126 ? view.getUint16(2) : Number(view.getBigUint64(2));
+    short < SHORT_LENGTH_MARK
+      ? short
+      : short === SHORT_LENGTH_MARK
+        ? view.getUint16(BASE_HEADER_BYTES)
+        : Number(view.getBigUint64(BASE_HEADER_BYTES));
   if (buffer.length < header + length) return undefined;
   return {
-    fin: (view.getUint8(0) & 0x80) !== 0,
-    opcode: view.getUint8(0) & 0x0f,
+    fin: (view.getUint8(0) & FIN_BIT) !== 0,
+    opcode: view.getUint8(0) & OPCODE_BITS,
     payload: buffer.slice(header, header + length),
     size: header + length,
   };
@@ -58,10 +94,7 @@ const concat = (a: Uint8Array, b: Uint8Array) => {
 };
 
 const headerEnd = (buffer: Uint8Array) =>
-  buffer.findIndex(
-    (byte, i) =>
-      byte === 13 && buffer[i + 1] === 10 && buffer[i + 2] === 13 && buffer[i + 3] === 10,
-  );
+  buffer.findIndex((_, i) => HEADER_END.every((code, offset) => buffer[i + offset] === code));
 
 // constraint: ハンドシェイクの応答の確認に使う固定の値(出典: https://www.rfc-editor.org/rfc/rfc6455#section-1.3)
 const ACCEPT_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -93,7 +126,7 @@ export function openWebSocket(
     events.onClose(code, reason);
   };
 
-  const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+  const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(NONCE_BYTES))));
   const protocols =
     target.protocols.length === 0
       ? ""
@@ -113,8 +146,9 @@ export function openWebSocket(
     if (opcode === OPCODE.pong) return undefined;
     if (opcode === OPCODE.close) {
       write(encodeFrame(OPCODE.close, payload));
-      const code = payload.length >= 2 ? new DataView(payload.buffer).getUint16(0) : NO_STATUS;
-      return finish(code, new TextDecoder().decode(payload.slice(2)));
+      const code =
+        payload.length >= CLOSE_CODE_BYTES ? new DataView(payload.buffer).getUint16(0) : NO_STATUS;
+      return finish(code, new TextDecoder().decode(payload.slice(CLOSE_CODE_BYTES)));
     }
     message =
       opcode === OPCODE.continuation
@@ -138,7 +172,7 @@ export function openWebSocket(
         const end = headerEnd(buffer);
         if (end === -1) continue;
         const head = new TextDecoder().decode(buffer.slice(0, end));
-        buffer = buffer.slice(end + 4);
+        buffer = buffer.slice(end + HEADER_END.length);
         const accepted = /^sec-websocket-accept:\s*(.+)$/im.exec(head)?.[1]?.trim();
         if (!head.startsWith("HTTP/1.1 101") || accepted !== (await acceptKey(key))) {
           return finish(ABNORMAL, "");
@@ -164,9 +198,9 @@ export function openWebSocket(
       ),
     close: (code: number, reason: string) => {
       const body = encoder.encode(reason);
-      const payload = new Uint8Array(2 + body.length);
+      const payload = new Uint8Array(CLOSE_CODE_BYTES + body.length);
       new DataView(payload.buffer).setUint16(0, code);
-      payload.set(body, 2);
+      payload.set(body, CLOSE_CODE_BYTES);
       write(encodeFrame(OPCODE.close, payload));
       finish(code, reason);
     },

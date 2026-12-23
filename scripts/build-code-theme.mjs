@@ -8,6 +8,10 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
+const MAX_REFERENCE_DEPTH = 10;
+const JSON_INDENT = 2;
+const EXIT_FAILURE_CODE = 2;
+
 const TOKENS = "packages/ui/src/tokens";
 const OUT = `${TOKENS}/code-theme.gen.json`;
 const LIGHT_PREFIX = "--app-color-code-";
@@ -36,7 +40,7 @@ function declarations(css, selector) {
 function resolver(all, prefix) {
   const resolve = (value, depth = 0) => {
     const ref = /^var\((--[\w-]+)\)$/.exec(value);
-    if (ref && depth < 10) {
+    if (ref && depth < MAX_REFERENCE_DEPTH) {
       if (!all.has(ref[1])) throw new Error(`${ref[1]} がない`);
       return resolve(all.get(ref[1]), depth + 1);
     }
@@ -70,11 +74,11 @@ try {
       dark: theme(resolver(tokens, DARK_PREFIX)),
     },
     null,
-    2,
+    JSON_INDENT,
   )}\n`;
 } catch (e) {
   console.error(e.message);
-  process.exit(2);
+  process.exit(EXIT_FAILURE_CODE);
 }
 
 if (process.argv.includes("--check")) {

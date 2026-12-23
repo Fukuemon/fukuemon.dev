@@ -10,7 +10,7 @@ governs:
   - .oxfmtrc.jsonc
   - packages/config/
   - scripts/tsconfig.json
-verified_commit: 0212027b
+verified_commit: c95c7136
 ---
 
 # 共有設定とチェックの規約
@@ -32,7 +32,10 @@ verified_commit: 0212027b
 
 - `no-restricted-imports` の依存規約はルートの `oxlint.config.ts` だけに置く。
 - `fvsa` の層と依存の向きは、スキル setup-fvsa-lint からコピーした `lint/fvsa-rule.mjs` を `jsPlugins` で読み込んで検査する。置き場と渡す値は [層と置き場](../codebase/fvsa.md#lint-rule-options) にある。
-  - コピーした `lint/fvsa-rule.mjs` と `lint/oxlint-plugin.mjs` の 2 ファイルは、Oxfmt で整形し、先頭の説明を文書コメントの形にした。配布元との差はこの 2 つだけであり、規則を取り込み直すときは、配布元を同じ形にしてから比べる。
+  - コピーした `lint/fvsa-rule.mjs` と `lint/oxlint-plugin.mjs` は、Oxfmt で整形し、先頭の説明を文書コメントの形にしている。
+  - 配布元との差は、ほかに 2 つある。`fvsa-rule.mjs` は数値を名前の付いた定数にし、`oxlint-plugin.mjs` は `no-export-all` の規則を読み込む。規則を取り込み直すときは、この差を残す。
+- `export * from` は、自作の規則 `fvsa/no-export-all`（`lint/no-export-all-rule.mjs`）が失敗にする。再公開する名前を読めるようにするためである。
+  - 規則のテストは `lint/no-export-all-rule.test.mjs` にあり、CI の `Check` が `node --test` で実行する。`pnpm run check` は実行しない。
 - package ごとに変わるコマンドは各 package の `package.json` に置き、ルートは `pnpm -r` で束ねる。例外の `apps/web` の build は [Vite+ の取り決め](../tech-stack/vite-plus.md) にある。
 - ルートの script へ引数を渡すときに `--` を挟まない。pnpm が `--` を取り除かず渡すため、`pnpm run infra:init -- -input=false` は引数過多で失敗する。
 
@@ -120,6 +123,63 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - Vite と独自 plugin が default で文字列を返すが、Oxlint が接尾辞を解決できない。
 - Oxlint の `typescript/triple-slash-reference` は `packages/runtime-bridge/src/index.ts` の 1 行だけを抑制する。`?bundle` の型宣言を `apps/playground` の tsc に読ませるため。
 - Oxlint の `typescript/unbound-method`（`packages/node-runtime/src/guest/*.cjs`）: preload で Node 関数をラップして `this` 指定で呼ぶ箇所が対象。`console-value.cjs` で組み込み getter を `call` する箇所も抑制する。
+
+### 型の宣言、公開、class、数値の規則
+
+`oxlint.config.ts` は、次の規則を全ファイルでエラーにし、下に挙げるファイルだけを外す。
+
+| 規則                                     | 設定                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `typescript/consistent-type-definitions` | `type`                                                                                   |
+| `import/no-default-export`               | 既定                                                                                     |
+| `eslint/max-classes-per-file`            | 上限 0                                                                                   |
+| `eslint/no-magic-numbers`                | `ignore: [0, 1, -1]`、`ignoreArrayIndexes`、`ignoreDefaultValues`、`enforceConst` を有効 |
+| `fvsa/no-export-all`                     | 除外なし                                                                                 |
+
+`typescript/consistent-type-definitions` は `**/*.d.ts` だけを外す。
+宣言のマージは `interface` でしか書けないので、マージする宣言は `.d.ts` のファイルに置く。
+
+`import/no-default-export` は、読み込む側が default export が要るファイルを外す。
+
+- Storybook: `**/*.stories.*`、`**/.storybook/*`
+- 設定ファイル: `**/*.config.*`
+- Cloudflare Workers のエントリ: `apps/preview/src/index.ts`、`apps/shell/src/index.ts`
+- Oxlint の plugin: `**/oxlint-plugin.mjs`
+- 記事のサンプル: `apps/web/src/content/articles/**/playground/**`
+
+`eslint/max-classes-per-file` は、次のファイルだけを外す。
+関数かオブジェクトで書けるものは、`class` を使わない。
+
+| ファイル                                               | 理由                                                                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `packages/content-model/src/graph.ts`                  | 公開するカスタム `Error`                                                                            |
+| `packages/content-model/src/series.ts`                 | 同上                                                                                                |
+| `packages/node-runtime/src/backend.ts`                 | 同上                                                                                                |
+| `packages/node-runtime/src/types.ts`                   | 同上                                                                                                |
+| `packages/e2e/lint/find-duplicate-mocks.ts`            | カスタム `Error`。配布元の写し                                                                      |
+| `packages/go-runtime/src/worker/vendor/wasm_exec.d.ts` | Go の配布物の型の宣言。JavaScript の側は `ignorePatterns`                                           |
+| `apps/preview/src/client/ws-shim.test.ts`              | テストする shim に渡す `WebSocket` のコンストラクタの代わりで、`new` できる型と `instanceof` が要る |
+| `packages/node-runtime/src/console-value.test.ts`      | 写す対象が、組み込みを継承した値である                                                              |
+| `packages/node-runtime/src/preview-console.test.ts`    | テストするスクリプトが `instanceof` で見分ける、継承した要素の代わり                                |
+
+`eslint/no-magic-numbers` は、値そのものを読ませるファイルを外す。
+
+- テスト: `**/*.{test,spec,e2e}.*`、`**/__tests__/**`、`**/test-utils/**`、`**/e2e/**`
+- Storybook: `**/*.stories.*`、`**/.storybook/**`
+- 設定と固定のデータ: `**/*.config.*`、`**/fixtures/**`、`**/fixtures.{ts,tsx}`
+- 記事のサンプル、vendor、型の宣言: `apps/web/src/content/articles/**/playground/**`、`**/vendor/**`、`**/*.d.ts`
+
+座標、3D、墨絵、OGP の描画のファイルも外す。
+数値は形を決める値の並びで、名前を付けても意味が増えないためである。
+
+- `apps/web/src/features/ink-gate/`
+- `apps/web/src/features/garden-scene/`
+- `apps/web/src/domain/layout.ts`
+- `apps/web/src/features/og-image/og-image.logic.ts`
+- `scripts/build-art.mjs`
+
+文字列にしてブラウザへ渡す関数（`applyStage`、`seasonOf`、`timeOfDayOf` など）の定数は、関数の中に置く。
+関数の外の定数は、渡した先で参照できない。
 
 | react-doctor 無効化規則 | 理由 |
 | ----------------------- | ---- |

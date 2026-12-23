@@ -8,6 +8,8 @@ const HONO_PACKAGE = {
   dependencies: { hono: "4.13.19", "@hono/node-server": "2.1.11" },
 };
 
+const JSON_INDENT = 2;
+
 const HONO_INDEX = `import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { html } from "hono/html";
@@ -98,7 +100,7 @@ export const honoProject = {
   tool: "node",
   version: "sample-1",
   files: {
-    "package.json": JSON.stringify(HONO_PACKAGE, null, 2) + "\n",
+    "package.json": JSON.stringify(HONO_PACKAGE, null, JSON_INDENT) + "\n",
     "src/index.js": HONO_INDEX,
     "src/routes/books.js": HONO_BOOKS,
     "src/data.js": HONO_DATA,

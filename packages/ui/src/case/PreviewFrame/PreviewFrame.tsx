@@ -5,6 +5,9 @@ import { TextField } from "../../base/TextField/TextField";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import styles from "./PreviewFrame.module.css";
 
+// constraint: IME の変換中の keydown の keyCode は 229 になる(出典: https://w3c.github.io/uievents/#determine-keydown-keyup-keyCode)
+const IME_PROCESSING_KEY_CODE = 229;
+
 export type PreviewFrameProps = {
   title?: string | undefined;
   /** プレビューが開いている URL。欄に出す。 */
@@ -89,7 +92,8 @@ export function PreviewFrame({
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
                 // constraint: IME の変換を確定する Enter では開かない。Safari は変換を確定する Enter を、isComposing を外し keyCode を 229 にして送る
-                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                if (event.nativeEvent.isComposing || event.keyCode === IME_PROCESSING_KEY_CODE)
+                  return;
                 if (event.key === "Enter") onNavigate?.(draft ?? url);
                 if (event.key === "Enter" || event.key === "Escape") setDraft(undefined);
               }}

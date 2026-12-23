@@ -32,8 +32,10 @@ function findPrefix(text: string): { at: number; kind: RecordKind; prefix: strin
 /** 出力の末尾が記録の行の頭の途中で切れたときに、続きを待つ時間。続きが来なければ、端末に出す。 */
 const HOLD_MS = 50;
 
+const CHARS_PER_KIB = 1024;
+const MAX_LINE_CHARS_MIB = 4;
 /** 記録の行の頭が見つかってから、改行を待つ文字数の上限。超えたら、記録の行ではないとみなして端末に出す。 */
-const MAX_LINE_CHARS = 4 * 1024 * 1024;
+const MAX_LINE_CHARS = MAX_LINE_CHARS_MIB * CHARS_PER_KIB * CHARS_PER_KIB;
 
 /** text の末尾が、どれかの prefix の先頭の何文字と一致するか。prefix の全体と一致するときは数えない。 */
 function partialPrefixLength(text: string): number {

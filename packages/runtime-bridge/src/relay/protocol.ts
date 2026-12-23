@@ -11,7 +11,14 @@ const GSSENC_REQUEST = 80_877_104;
 const CANCEL_REQUEST = 80_877_102;
 
 /** 1 つのメッセージの長さの上限。PGlite の 1 回の要求に収まらない長さの値は、壊れたメッセージとして扱う。 */
-const MAX_MESSAGE_LENGTH = 1 << 30;
+const MAX_MESSAGE_LENGTH_BITS = 30;
+const MAX_MESSAGE_LENGTH = 1 << MAX_MESSAGE_LENGTH_BITS;
+
+// constraint: メッセージは種別の 1 バイトと長さの 4 バイトで始まり、起動のメッセージは種別を持たず長さとコードの 8 バイトで始まる(出典: https://www.postgresql.org/docs/current/protocol-message-formats.html)
+const LENGTH_FIELD_BYTES = 4;
+const TYPED_HEADER_BYTES = 1 + LENGTH_FIELD_BYTES;
+const STARTUP_CODE_OFFSET = LENGTH_FIELD_BYTES;
+const STARTUP_HEADER_BYTES = STARTUP_CODE_OFFSET + LENGTH_FIELD_BYTES;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -77,11 +84,11 @@ export function createMessageFramer() {
     buffer = concat(buffer, chunk);
     const events: FramedEvent[] = [];
     for (;;) {
-      const headerLength = started ? 5 : 8;
+      const headerLength = started ? TYPED_HEADER_BYTES : STARTUP_HEADER_BYTES;
       if (buffer.length < headerLength) break;
       const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
       const length = started ? 1 + view.getInt32(1) : view.getInt32(0);
-      if (length < (started ? 5 : 8) || length > MAX_MESSAGE_LENGTH) {
+      if (length < headerLength || length > MAX_MESSAGE_LENGTH) {
         broken = true;
         events.push({ kind: "invalid" });
         break;
@@ -93,7 +100,7 @@ export function createMessageFramer() {
         events.push({ kind: "message", bytes });
         continue;
       }
-      const code = view.getInt32(4);
+      const code = view.getInt32(STARTUP_CODE_OFFSET);
       if (code === SSL_REQUEST || code === GSSENC_REQUEST) events.push({ kind: "ssl-request" });
       else if (code === CANCEL_REQUEST) events.push({ kind: "cancel-request" });
       else {
@@ -139,9 +146,9 @@ const encoder = new TextEncoder();
 export function errorResponse(message: string, code = "08006"): Uint8Array {
   const fields = [`SERROR`, `VERROR`, `C${code}`, `M${message}`];
   const body = encoder.encode(`${fields.join("\0")}\0\0`);
-  const out = new Uint8Array(5 + body.length);
+  const out = new Uint8Array(TYPED_HEADER_BYTES + body.length);
   out[0] = 0x45;
-  new DataView(out.buffer).setInt32(1, 4 + body.length);
-  out.set(body, 5);
+  new DataView(out.buffer).setInt32(1, LENGTH_FIELD_BYTES + body.length);
+  out.set(body, TYPED_HEADER_BYTES);
   return out;
 }

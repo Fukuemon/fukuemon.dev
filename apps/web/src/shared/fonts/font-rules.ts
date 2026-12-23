@@ -6,10 +6,10 @@ export const woff2Of = (body: string): string | undefined =>
   [...body.matchAll(FONT_URL)].map(([, url = ""]) => url).find((u) => u.endsWith(".woff2"));
 
 /** 書体の分割の 1 つ。woff2 の URL と、字の範囲 */
-export interface Face {
+export type Face = {
   url: string;
   ranges: [number, number][];
-}
+};
 
 /** 文字列を、正規表現の中でその文字列だけに一致する形にする */
 export const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -46,12 +46,12 @@ export const inRange = (cp: number, ranges: [number, number][]): boolean =>
   ranges.some(([lo, hi]) => cp >= lo && cp <= hi);
 
 /** 書体を当てる規則のセレクタ */
-export interface FontRules {
+export type FontRules = {
   /** 書体を当てるクラスの名前 */
   classes: Set<string>;
   /** クラス 1 つでは表せず、要素を特定できないセレクタ */
   unresolved: string[];
-}
+};
 
 /**
  * CSS の規則から、書体を持つ規則のセレクタを集める。

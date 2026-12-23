@@ -1,5 +1,11 @@
 import type { TerminalKey, TerminalModifiers } from "@fukuemon/ui";
 
+// constraint: xterm の修飾の番号は Shift が 1、Alt が 2、Ctrl が 4 の和に 1 を足す(出典: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html)
+const ALT_BIT = 2;
+const CTRL_BIT = 4;
+// constraint: 制御の文字は、対応する英大文字と記号の文字コードから 0x40 を引いた値である(出典: https://www.rfc-editor.org/rfc/rfc20)
+const CONTROL_CODE_OFFSET = 0x40;
+
 type KeyInput = Pick<KeyboardEvent, "code" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">;
 
 /**
@@ -33,7 +39,8 @@ export function keySequence(
   applicationCursor = false,
 ): string {
   const arrow = (code: string) => {
-    const value = (modifiers.shift ? 1 : 0) + (modifiers.alt ? 2 : 0) + (modifiers.ctrl ? 4 : 0);
+    const value =
+      (modifiers.shift ? 1 : 0) + (modifiers.alt ? ALT_BIT : 0) + (modifiers.ctrl ? CTRL_BIT : 0);
     if (value > 0) return `${ESC}[1;${value + 1}${code}`;
     return applicationCursor ? `${ESC}O${code}` : `${ESC}[${code}`;
   };
@@ -70,7 +77,7 @@ export function withModifiers(data: string, modifiers: TerminalModifiers): strin
   if (!/^.$/su.test(data) || data === ESC) return undefined;
   let text = modifiers.shift && /^[a-z]$/u.test(data) ? data.toUpperCase() : data;
   if (modifiers.ctrl && /^[A-Za-z@[\\\]^_]$/u.test(text)) {
-    text = String.fromCharCode(text.toUpperCase().charCodeAt(0) - 0x40);
+    text = String.fromCharCode(text.toUpperCase().charCodeAt(0) - CONTROL_CODE_OFFSET);
   }
   return withAlt(text, modifiers);
 }

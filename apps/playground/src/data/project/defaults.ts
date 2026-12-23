@@ -1,5 +1,7 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 
+const JSON_INDENT = 2;
+
 const QUERY = `-- 注文の多い利用者を 10 人出す
 select u.name, count(*) as orders
 from orders o
@@ -45,7 +47,8 @@ export const nodeDefaultProject = {
   version: "default-1",
   files: {
     "package.json":
-      JSON.stringify({ name: "playground", private: true, type: "module" }, null, 2) + "\n",
+      JSON.stringify({ name: "playground", private: true, type: "module" }, null, JSON_INDENT) +
+      "\n",
     "index.js": SERVER,
   },
   open: "index.js",

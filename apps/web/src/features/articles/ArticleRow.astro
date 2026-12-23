@@ -4,7 +4,9 @@ import { Link } from "@fukuemon/ui";
 import type { SeriesLink } from "../../domain/article-list";
 import styles from "./ArticleRow.module.css";
 
-interface Props {
+const ISO_DATE_LENGTH = 10;
+
+type Props = {
   article: ContentRef;
   /** 画面 ID。`data-testid` の接頭辞に使う */
   screenId: "article-list" | "series-detail";
@@ -12,9 +14,9 @@ interface Props {
   series?: SeriesLink | undefined;
   /** シリーズのページで、読む順の番号。1 から数える */
   position?: number;
-}
+};
 const { article, screenId, series, position } = Astro.props;
-const date = article.date.toISOString().slice(0, 10);
+const date = article.date.toISOString().slice(0, ISO_DATE_LENGTH);
 ---
 
 <li

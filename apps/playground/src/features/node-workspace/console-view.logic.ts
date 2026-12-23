@@ -1,6 +1,8 @@
 import type { ConsoleRecord, ConsoleSource } from "@fukuemon/node-runtime";
 import type { ConsoleEntry } from "@fukuemon/ui";
 
+const MILLISECOND_DIGITS = 3;
+
 /** 下のペインのコンソールのタブの文。記録の件数を添え、ほかのタブを見ている間も記録が届いたことが分かるようにする。 */
 export const consoleTabLabel = (count: number) =>
   count === 0 ? "コンソール" : `コンソール（${count}）`;
@@ -14,7 +16,7 @@ const pad = (value: number, length = 2) => String(value).padStart(length, "0");
 /** 記録の時刻を、DevTools のコンソールと同じく、端末の地域の時刻の `時:分:秒.ミリ秒` にする。 */
 export function formatTime(time: number) {
   const date = new Date(time);
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), MILLISECOND_DIGITS)}`;
 }
 
 // 記録は一度入れたら変わらないので、変換した行を記録ごとに覚え、届くたびに全ての行を作り直さない

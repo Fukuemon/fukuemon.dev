@@ -1,6 +1,26 @@
 import type { SqlResult } from "@fukuemon/sql-runtime";
 
-export const PAGE_SIZES = [10, 50, 100, 500] as const;
+const PAGE_SIZE_SMALL = 10;
+const PAGE_SIZE_MEDIUM = 50;
+const PAGE_SIZE_LARGE = 100;
+const PAGE_SIZE_MAX = 500;
+
+const INT2_OID = 21;
+const INT4_OID = 23;
+const INT8_OID = 20;
+const NUMERIC_OID = 1700;
+const REAL_OID = 700;
+const DOUBLE_PRECISION_OID = 701;
+
+const HEX_RADIX = 16;
+const HEX_DIGITS_PER_BYTE = 2;
+
+export const PAGE_SIZES = [
+  PAGE_SIZE_SMALL,
+  PAGE_SIZE_MEDIUM,
+  PAGE_SIZE_LARGE,
+  PAGE_SIZE_MAX,
+] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 100;
 
@@ -8,7 +28,14 @@ export const DEFAULT_PAGE_SIZE: PageSize = 100;
 export const formatMs = (value: number) => `${value.toFixed(1)} ms`;
 
 /** 右にそろえる数の型の OID。int2、int4、int8、numeric、real、double precision である。 */
-const NUMERIC_TYPES = new Set([21, 23, 20, 1700, 700, 701]);
+const NUMERIC_TYPES = new Set([
+  INT2_OID,
+  INT4_OID,
+  INT8_OID,
+  NUMERIC_OID,
+  REAL_OID,
+  DOUBLE_PRECISION_OID,
+]);
 
 /** 結果の 1 つのセルを、表に出す文字列にする。NULL と空の文字列を見分けられるようにする。 */
 export function formatCell(value: unknown): string {
@@ -16,7 +43,7 @@ export function formatCell(value: unknown): string {
   if (value instanceof Date)
     return Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
   if (value instanceof Uint8Array) {
-    return `\\x${Array.from(value, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+    return `\\x${Array.from(value, (byte) => byte.toString(HEX_RADIX).padStart(HEX_DIGITS_PER_BYTE, "0")).join("")}`;
   }
   if (typeof value === "object") {
     // 安全な整数の範囲の外の int8 は bigint で届き、JSON.stringify は bigint で投げる

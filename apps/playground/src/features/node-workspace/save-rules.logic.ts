@@ -2,6 +2,9 @@ import { type FileContents, type ReadAllOptions, isExcludedPath } from "@fukuemo
 
 import { isSafeFilePath } from "@fukuemon/playground-project";
 
+const SAVE_LIMIT_FILES = 1_000;
+const SAVE_LIMIT_MB = 10;
+
 export const BYTES_PER_MB = 1_048_576;
 
 /** 中身を読む 1 つのファイルの上限（1 MB）。超えるファイルは、保存せず、起動し直すときにも渡さない。 */
@@ -14,7 +17,7 @@ const MAX_FILE_BYTES = BYTES_PER_MB;
 const EXCLUDED_DIRECTORIES = ["node_modules", ".git", "dist", ".next", ".nuxt", ".cache", ".turbo"];
 
 /** 保存する作業ディレクトリの上限。超えたら保存せず、前に保存したレコードを残す。 */
-export const SAVE_LIMIT = { files: 1_000, bytes: 10 * BYTES_PER_MB };
+export const SAVE_LIMIT = { files: SAVE_LIMIT_FILES, bytes: SAVE_LIMIT_MB * BYTES_PER_MB };
 
 /** 起動し直すときに、作業ディレクトリを読む範囲。保存しないファイルも、起動し直した後の作業ディレクトリに残す。 */
 export const RESTART_READ: ReadAllOptions = { exclude: ["node_modules"], maxBytes: MAX_FILE_BYTES };

@@ -20,14 +20,14 @@ const FALL_H = 5.2;
 /** 場面の物の種と分けるので、場面の物の配置を変えない */
 const FALL_SEED = 5;
 
-export interface Falling {
+export type Falling = {
   readonly mesh: InstancedMesh;
   /**
    * 描き始めてから `sec` 秒たった時点の位置に置く。蛍と雪は、板をカメラに向ける。
    * カメラの向きを決めた後、描く前に呼ぶ。
    */
   place(sec: number, camera: Camera): void;
-}
+};
 
 /** `fall` の数の舞う物を作る。場面の乱数と別の種を使うので、場面の物の配置を変えない */
 export function createFalling(fall: ScenePaletteFall): Falling {

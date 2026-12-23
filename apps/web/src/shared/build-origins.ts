@@ -5,11 +5,11 @@ import type { AstroIntegration } from "astro";
 import { applyOrigins, type Origins, PROD_PLAYGROUND_ORIGIN } from "./origins";
 
 /** Vite のプラグインのうち、サイト共通 CSS の置き換えが使う部分 */
-interface CssPlugin {
+type CssPlugin = {
   readonly name: string;
   readonly enforce: "pre";
   transform(code: string, id: string): string | undefined;
-}
+};
 
 /** サイト共通 CSS の外部リンク判定に書いた本番の origin を、このビルドの origin に置き換える */
 export function siteOriginCss(origins: Origins): CssPlugin {

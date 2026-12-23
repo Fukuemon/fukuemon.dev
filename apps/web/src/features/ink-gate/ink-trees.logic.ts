@@ -20,12 +20,12 @@ const TREE_SEED = 17;
 /** 1 本の木を描き始めてから、次の木を描き始めるまで（ms、試作の時刻の尺度） */
 const TREE_GAP = 300;
 
-interface InkTree {
+type InkTree = {
   readonly at: Vec2;
   readonly s: number;
   readonly dir: 1 | -1;
   readonly pine: boolean;
-}
+};
 
 /**
  * 点の列の上の位置 u（0〜1）の点。

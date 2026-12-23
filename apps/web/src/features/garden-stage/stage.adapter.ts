@@ -8,16 +8,16 @@ import {
 import { takeFirstVisit, type SeenStore } from "./visit.adapter";
 import { INTRO_PARAM, SETTINGS_CHANGE } from "../../shared/site-settings/settings";
 
-interface StageRoot {
+type StageRoot = {
   readonly dataset: DOMStringMap;
   readonly classList: Pick<DOMTokenList, "add" | "remove" | "contains">;
-}
+};
 
 /** 端末の日付と時刻の代わりに使う、季節と時間帯 */
 type StageOverride = Partial<SeasonTime>;
 
 /** `applyStage` が読むページと端末の値。inline script では、`document` や `localStorage` から作る */
-export interface StageEnv {
+export type StageEnv = {
   readonly root: StageRoot;
   readonly now: Date;
   readonly override: StageOverride;
@@ -30,13 +30,13 @@ export interface StageEnv {
   readonly loadInk: ((onError: () => void) => void) | null;
   /** 渡した関数を、渡したミリ秒の後に 1 回呼ぶ。inline script では `setTimeout` */
   readonly later: (fn: () => void, ms: number) => void;
-}
+};
 
-interface StageFns {
+type StageFns = {
   readonly seasonOf: typeof seasonOf;
   readonly timeOfDayOf: typeof timeOfDayOf;
   readonly takeFirstVisit: typeof takeFirstVisit;
-}
+};
 
 /**
  * 季節と時間帯を `html` の `data-season` と `data-time` に書き、最初の訪問かを記録する。
@@ -52,6 +52,7 @@ interface StageFns {
  * `head` の inline script に文字列にして埋め込むので、この関数の外の名前を参照しない。
  */
 export function applyStage(env: StageEnv, fns: StageFns): void {
+  const sceneTimeoutMs = 6000;
   const root = env.root;
   const pickedSeason = root.dataset["seasonSetting"];
   const pickedTime = root.dataset["timeSetting"];
@@ -81,7 +82,7 @@ export function applyStage(env: StageEnv, fns: StageFns): void {
     // 場面が動き出した後のクリーンアップは場面のバンドルが持つので、墨の絵が届いていないことだけを class で伝える
     else if (ink && root.classList.contains("intro") && !root.classList.contains("ink-ready"))
       root.classList.add("ink-failed");
-  }, 6000);
+  }, sceneTimeoutMs);
 }
 
 /**

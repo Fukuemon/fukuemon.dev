@@ -1,8 +1,13 @@
 import { BROWSER_PEER_ID, type HttpBody, type HttpRecord } from "@fukuemon/node-runtime";
 import type { HttpActor, HttpExchange, HttpMessage } from "@fukuemon/ui";
 
+const BYTES_PER_KB = 1024;
+const TENTHS_PER_UNIT = 10;
+
 const bytes = (size: number) =>
-  size < 1024 ? `${size} バイト` : `${Math.round((size / 1024) * 10) / 10} KB`;
+  size < BYTES_PER_KB
+    ? `${size} バイト`
+    : `${Math.round((size / BYTES_PER_KB) * TENTHS_PER_UNIT) / TENTHS_PER_UNIT} KB`;
 
 /** 本文を、詳細に出す文にする。テキストでない本文と、上限で切った本文は、そのことを文で添える。 */
 export function bodyText(body: HttpBody): string {

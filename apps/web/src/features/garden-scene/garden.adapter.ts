@@ -32,7 +32,7 @@ import type { SeasonTime } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
 
 /** 庭を描き始めた後に、ページの側から操作する口 */
-export interface Garden {
+export type Garden = {
   /** `i` 番目の和紙へカメラを動かす。範囲の外は、端から反対の端へ回す。@returns 移った先の番号 */
   go(i: number): number;
   /** 今いる和紙の番号 */
@@ -51,7 +51,7 @@ export interface Garden {
   skip(): void;
   /** 描くのをやめ、セクションを元の場所に戻し、和紙に置いたときに書いた属性と変数を消す */
   stop(): void;
-}
+};
 
 /**
  * 庭を `stage` の中の canvas に描き、`cards` を STATIONS の順に和紙に置く。

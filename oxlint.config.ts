@@ -200,6 +200,55 @@ const TYPE_STYLE_RULES = [
   "typescript/only-throw-error",
 ];
 
+// constraint: テスト、Storybook、設定、固定のデータ、記事のサンプル、vendor、型の宣言の数値は、値そのものを読ませる (context/conventions/checks.md)
+const MAGIC_NUMBER_EXCLUDED = [
+  "**/*.{test,spec,e2e}.*",
+  "**/__tests__/**",
+  "**/test-utils/**",
+  "**/e2e/**",
+  "**/*.stories.*",
+  "**/.storybook/**",
+  "**/*.config.*",
+  "**/fixtures/**",
+  "**/fixtures.{ts,tsx}",
+  `${ARTICLE_SOURCES}/articles/**/playground/**`,
+  "**/vendor/**",
+  "**/*.d.ts",
+];
+
+// constraint: 座標、3D、墨絵、OGP の描画の数値は、形を決める値の並びで、名前を付けても意味が増えない (context/conventions/checks.md)
+const DRAWING_FILES = [
+  "apps/web/src/features/ink-gate/**",
+  "apps/web/src/features/garden-scene/**",
+  "apps/web/src/domain/layout.ts",
+  "apps/web/src/features/og-image/og-image.logic.ts",
+  "scripts/build-art.mjs",
+];
+
+// constraint: ファイルの置き方を読み込む側が決め、default export が要る (context/conventions/checks.md)
+const DEFAULT_EXPORT_REQUIRED = [
+  "**/*.stories.*",
+  "**/.storybook/*",
+  "**/*.config.*",
+  "apps/preview/src/index.ts",
+  "apps/shell/src/index.ts",
+  "**/oxlint-plugin.mjs",
+  `${ARTICLE_SOURCES}/articles/**/playground/**`,
+];
+
+// constraint: 例外の型、継承かコンストラクタが要るテスト、vendor の型の宣言だけを、ファイルごとに許す (context/conventions/checks.md)
+const CLASS_FILES = [
+  "packages/content-model/src/graph.ts",
+  "packages/content-model/src/series.ts",
+  "packages/e2e/lint/find-duplicate-mocks.ts",
+  "packages/node-runtime/src/backend.ts",
+  "packages/node-runtime/src/types.ts",
+  "packages/go-runtime/src/worker/vendor/wasm_exec.d.ts",
+  "apps/preview/src/client/ws-shim.test.ts",
+  "packages/node-runtime/src/console-value.test.ts",
+  "packages/node-runtime/src/preview-console.test.ts",
+];
+
 export default defineConfig({
   plugins: ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y", "import"],
   ignorePatterns: ["packages/go-runtime/src/worker/vendor/wasm_exec.js"],
@@ -208,6 +257,19 @@ export default defineConfig({
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/only-throw-error": "error",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "import/no-default-export": "error",
+    "eslint/max-classes-per-file": ["error", 0],
+    "eslint/no-magic-numbers": [
+      "error",
+      {
+        ignore: [0, 1, -1],
+        ignoreArrayIndexes: true,
+        ignoreDefaultValues: true,
+        enforceConst: true,
+      },
+    ],
+    "fvsa/no-export-all": "error",
     // constraint: テストも型アサーションを使わず、型の注釈、satisfies、型述語で型を決める
     "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
     // constraint: node:test の describe と it が返す Promise は、テストランナーが待つ
@@ -330,6 +392,23 @@ export default defineConfig({
       // decorator の useEffect は Storybook の hook で、React の hook の規則が当たらない (context/conventions.md)
       files: ["packages/ui/.storybook/**"],
       rules: { "react/rules-of-hooks": "off", "react/exhaustive-deps": "off" },
+    },
+    {
+      files: [...MAGIC_NUMBER_EXCLUDED, ...DRAWING_FILES],
+      rules: { "eslint/no-magic-numbers": "off" },
+    },
+    {
+      files: DEFAULT_EXPORT_REQUIRED,
+      rules: { "import/no-default-export": "off" },
+    },
+    {
+      files: CLASS_FILES,
+      rules: { "eslint/max-classes-per-file": "off" },
+    },
+    {
+      // constraint: 型の宣言のファイルは、宣言のマージに interface を使う
+      files: ["**/*.d.ts"],
+      rules: { "typescript/consistent-type-definitions": "off" },
     },
   ],
   jsPlugins: ["./lint/oxlint-plugin.mjs"],

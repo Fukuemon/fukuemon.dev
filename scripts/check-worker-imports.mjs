@@ -6,6 +6,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+const EXIT_FAILURE_CODE = 2;
+const CONTEXT_BEFORE_CHARS = 40;
+const CONTEXT_AFTER_CHARS = 60;
+
 const DIR = process.argv[2] ?? "apps/playground/dist/assets";
 const PATTERNS = [
   ["static import", /\bimport(?=\s*[{*"'`]|\s+[\w$])(?!\s*\.)/],
@@ -21,12 +25,16 @@ if (files.length !== 1) {
   console.error(
     `${DIR} に DB の Web Worker のスクリプトが 1 つだけあるはずが、${files.length} 個あった`,
   );
-  process.exit(2);
+  process.exit(EXIT_FAILURE_CODE);
 }
 const code = readFileSync(join(DIR, files[0]), "utf8");
 const found = PATTERNS.flatMap(([name, re]) => {
   const match = re.exec(code);
-  return match ? [`${name}: ${code.slice(Math.max(0, match.index - 40), match.index + 60)}`] : [];
+  return match
+    ? [
+        `${name}: ${code.slice(Math.max(0, match.index - CONTEXT_BEFORE_CHARS), match.index + CONTEXT_AFTER_CHARS)}`,
+      ]
+    : [];
 });
 if (found.length > 0) {
   console.error(`${files[0]} に読み込みがある。Worker のビルドでチャンクを分けない設定を確認する`);

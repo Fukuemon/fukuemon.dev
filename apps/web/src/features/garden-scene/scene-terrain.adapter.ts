@@ -84,13 +84,13 @@ const GZ = 30;
 const GZ0 = -17;
 
 /** 地面の m を、テクスチャの px に直す */
-export interface GroundScale {
+export type GroundScale = {
   readonly px: (x: number) => number;
   readonly pz: (z: number) => number;
   /** 1 m が何 px か */
   readonly sx: number;
   readonly sz: number;
-}
+};
 
 /** 地面の m を、幅 W、高さ H（px）のテクスチャの px に直す。x は中央を 0、z は GZ0 を上端にする */
 export function groundScale(W: number, H: number): GroundScale {
@@ -102,9 +102,9 @@ export function groundScale(W: number, H: number): GroundScale {
   };
 }
 
-interface GroundMap extends GroundScale {
+type GroundMap = GroundScale & {
   readonly g: CanvasRenderingContext2D;
-}
+};
 
 /** 白砂に、門の内側の端から奥の塀まで、横に流れる砂紋を引く */
 function drawRake({ g, px, pz }: GroundMap, C: ScenePalette): void {

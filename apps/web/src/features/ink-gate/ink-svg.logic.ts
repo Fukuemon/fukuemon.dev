@@ -28,12 +28,12 @@ export function pathData(pts: readonly (readonly [number, number])[]): string {
   return d;
 }
 
-export interface RenderedLayers {
+export type RenderedLayers = {
   /** 層ごとの、線 1 本を包む `<g>` の文字列の列 */
   readonly layers: Readonly<Record<Layer, readonly string[]>>;
   /** `path` の数 */
   readonly paths: number;
-}
+};
 
 /**
  * 線 1 本を、幅に応じて 1〜5 本の `path` にする。外側の `path` ほど、入りと抜きで中心へ寄り、短くなる。
@@ -96,11 +96,11 @@ const DEFS =
   '<radialGradient id="g-pine"><stop offset="0" stop-color="var(--art-pine)"/><stop offset="1" stop-color="var(--art-pine)" stop-opacity="0"/></radialGradient>' +
   "</defs>";
 
-export interface InkSvg {
+export type InkSvg = {
   readonly svg: string;
   readonly strokes: number;
   readonly paths: number;
-}
+};
 
 /**
  * 墨の絵を、HTML に置く `<svg class="ink-svg">` の文字列にする。

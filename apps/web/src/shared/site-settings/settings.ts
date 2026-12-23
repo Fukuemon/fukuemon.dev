@@ -33,18 +33,12 @@ export type PickValue<N extends PickName> = (typeof PICK_CHOICES)[N][number]["va
 
 type SettingStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-interface SettingsRoot {
+type SettingsRoot = {
   readonly dataset: DOMStringMap;
-}
+};
 
 /** 設定を書き換えたときに `html` の要素へ送るイベントの名前。トップの庭の場面と、トップの `head` の inline script が受ける */
 export const SETTINGS_CHANGE = "fd-settings-change";
-
-declare global {
-  interface HTMLElementEventMap {
-    [SETTINGS_CHANGE]: CustomEvent<SettingsChange>;
-  }
-}
 
 /** 設定の面の要素の id。歯車のボタンの `popovertarget` が指す */
 export const SITE_SETTINGS_ID = "site-settings";

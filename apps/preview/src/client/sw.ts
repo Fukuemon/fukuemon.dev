@@ -13,6 +13,17 @@ import {
   type RelayIdentity,
 } from "../protocol";
 
+const HTTP_SWITCHING_PROTOCOLS = 101;
+const HTTP_EARLY_HINTS = 103;
+const HTTP_NO_CONTENT = 204;
+const HTTP_RESET_CONTENT = 205;
+const HTTP_NOT_MODIFIED = 304;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_BAD_GATEWAY = 502;
+const HTTP_GATEWAY_TIMEOUT = 504;
+const HEADER_ENTRY_LENGTH = 2;
+
 /** Service Worker のクライアントのうち、使う部分。 */
 export type PreviewClient = {
   id: string;
@@ -53,7 +64,13 @@ type Route = { port: number; relayClientId: string };
 const NETWORK_PATHS: ReadonlySet<string> = new Set([SERVICE_WORKER_PATH, WS_SHIM_PATH]);
 
 /** 本文を持てない状態コード。 */
-const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([101, 103, 204, 205, 304]);
+const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([
+  HTTP_SWITCHING_PROTOCOLS,
+  HTTP_EARLY_HINTS,
+  HTTP_NO_CONTENT,
+  HTTP_RESET_CONTENT,
+  HTTP_NOT_MODIFIED,
+]);
 
 /**
  * プレビューの要求を、中継のページを通してツールのページに渡す処理を作る。
@@ -97,7 +114,9 @@ async function forward(
   const { mode, destination } = input.request;
   // constraint: iframe の中の遷移の destination は iframe で、タブで開いた遷移は document になる(出典: https://fetch.spec.whatwg.org/#concept-request-destination)
   const isTopLevel = mode === "navigate" && destination !== "iframe";
-  const response = isTopLevel ? errorResponse(403) : await relayRequest(deps, routes, input, url);
+  const response = isTopLevel
+    ? errorResponse(HTTP_FORBIDDEN)
+    : await relayRequest(deps, routes, input, url);
   response.headers.append("Content-Security-Policy", `frame-ancestors ${deps.frameAncestors}`);
   return response;
 }
@@ -112,14 +131,14 @@ async function relayRequest(
   const known = routes.get(clientId) ?? (await recallRoute(deps, routes, clientId, scoped?.port));
   const source = known ?? (await sourceUrl(deps, clientId, request.referrer));
   const port = scoped?.port ?? (typeof source === "object" ? source.port : portOf(source));
-  if (port === undefined) return errorResponse(404);
+  if (port === undefined) return errorResponse(HTTP_NOT_FOUND);
 
   const relay = await findRelay(deps, port, {
     relayClientId: known?.port === port ? known.relayClientId : undefined,
     relayId: relayIdOf(request.referrer, port),
     href: typeof source === "string" ? source : request.referrer,
   });
-  if (relay === undefined) return errorResponse(504);
+  if (relay === undefined) return errorResponse(HTTP_GATEWAY_TIMEOUT);
   const owners = resultingClientId === "" ? [] : [resultingClientId];
   // constraint: 所有する中継のページを全ポートに尋ねないことがあるので、URL が同じポートを持つページだけを結び付ける
   if (clientId !== "" && !routes.has(clientId) && isPagePort(source, port)) owners.push(clientId);
@@ -140,9 +159,9 @@ async function relayRequest(
     message.body === null ? [] : [message.body],
     deps.responseTimeoutMs,
   );
-  if (reply === undefined) return errorResponse(504);
+  if (reply === undefined) return errorResponse(HTTP_GATEWAY_TIMEOUT);
   const parsed = parseResponse(reply);
-  if (parsed === undefined) return errorResponse(502);
+  if (parsed === undefined) return errorResponse(HTTP_BAD_GATEWAY);
   return toResponse(parsed, request.mode === "navigate");
 }
 
@@ -309,7 +328,7 @@ function isHeaderList(value: unknown): value is HeaderList {
     value.every(
       (entry: unknown) =>
         Array.isArray(entry) &&
-        entry.length === 2 &&
+        entry.length === HEADER_ENTRY_LENGTH &&
         entry.every((part: unknown) => typeof part === "string"),
     )
   );

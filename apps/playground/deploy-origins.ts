@@ -3,12 +3,12 @@ import { join, resolve } from "node:path";
 import { PROD_SITE_ORIGIN, applySiteOrigin } from "./src/shared/lib/origin";
 
 /** Vite のプラグインのうち、出力の置き換えが使う部分 */
-interface DeployOriginsPlugin {
+type DeployOriginsPlugin = {
   readonly name: string;
   readonly apply: "build";
   configResolved(config: { root: string; build: { outDir: string } }): void;
   closeBundle(): void;
-}
+};
 
 /** 置き換える出力のファイル。`public/` の同名のファイルが、本番の値で書いてある */
 const FILES = ["_headers", "_redirects"] as const;

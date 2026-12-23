@@ -80,6 +80,9 @@ jobs:
       # unkernel のイメージ作成と NOTICE.md・sbom.json の生成のテスト。pnpm の check には含まれない
       - run: node --test scripts/unkernel-images.test.mjs
 
+      # constraint: ルートの lint/ は pnpm の workspace の package でなく、pnpm run check がテストを実行しない(2026-12-23 に package.json で確認)
+      - run: node --test lint/no-export-all-rule.test.mjs
+
       # knip は check に含む。無指摘の状態から始めるので、増えたら落とす
       - run: pnpm run check
 

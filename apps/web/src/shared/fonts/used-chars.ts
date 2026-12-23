@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { parse, type DefaultTreeAdapterMap } from "parse5";
 import type { FontRules } from "./font-rules";
 
+const FIRST_NON_LATIN_CODE_POINT = 0x2000;
+
 type HtmlNode = DefaultTreeAdapterMap["node"];
 
 /** 子の要素と、template の中身を返す */
@@ -41,7 +43,8 @@ export function htmlChars(
     if ("tagName" in node) {
       const attr = (name: string) => node.attrs.find((a) => a.name === name)?.value;
       if (node.tagName === "script") {
-        for (const child of node.childNodes) if ("value" in child) add(child.value, 0x2000);
+        for (const child of node.childNodes)
+          if ("value" in child) add(child.value, FIRST_NON_LATIN_CODE_POINT);
         return;
       }
       if (node.tagName === "style") return;
@@ -89,7 +92,8 @@ export async function usedChars(
       for (const c of htmlChars(html, { classes: rules.classes, family, every })) used.add(c);
       for (const style of styleTexts(html)) for (const c of cssContentChars(style)) used.add(c);
     } else if (f.endsWith(".js")) {
-      for (const c of await readFile(f, "utf8")) if ((c.codePointAt(0) ?? 0) >= 0x2000) used.add(c);
+      for (const c of await readFile(f, "utf8"))
+        if ((c.codePointAt(0) ?? 0) >= FIRST_NON_LATIN_CODE_POINT) used.add(c);
     }
   }
   return used;

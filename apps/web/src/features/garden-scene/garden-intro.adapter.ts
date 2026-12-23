@@ -3,7 +3,7 @@ import type { Garden } from "./garden.adapter";
 import { drawsInk, inkWaitMs, skipsIntro } from "./garden-input.logic";
 
 /** イントロが場面のバンドルの側から使うもの */
-export interface IntroContext {
+export type IntroContext = {
   readonly root: HTMLElement;
   /** 庭の操作を外すと abort する。abort した後は、イントロの listener を全て外し、class を付け直さない */
   readonly signal: AbortSignal;
@@ -11,7 +11,7 @@ export interface IntroContext {
   readonly reveal: () => void;
   /** 庭の操作を外し、ふつうのページに戻す */
   readonly leave: () => void;
-}
+};
 
 /**
  * 墨の絵を描き終えるのを待ち、色を差して門をくぐる。

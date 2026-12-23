@@ -11,6 +11,11 @@ import type { LaunchOptions } from "./backend";
 import type { DiskId } from "./disk";
 import type { Vm, VmDataDisk, VmProcessOptions } from "./vm";
 
+/** シグナルで終わったプロセスに付ける終了コード */
+const SIGNALED_EXIT_CODE = 128;
+/** `Vm.exec` の引数のうち、options の位置 */
+const EXEC_OPTIONS_INDEX = 2;
+
 const DATA_DISK_INDEX = 1;
 
 const httpDisk = (url: string) => ({
@@ -26,7 +31,9 @@ export type StartedKernel = Pick<Vm, "connect" | "fetch" | "sync" | "stop" | "ex
   exec: (
     file: string,
     args: readonly string[],
-    options: NonNullable<Parameters<Vm["exec"]>[2]> & { encoding: "buffer" },
+    options: NonNullable<Parameters<Vm["exec"]>[typeof EXEC_OPTIONS_INDEX]> & {
+      encoding: "buffer";
+    },
   ) => ReturnType<Vm["exec"]>;
   spawn: {
     (
@@ -80,7 +87,9 @@ export async function launchKernel(
         write: (data) => pty.write(data),
         resize: (cols, rows) => pty.resize(cols, rows),
         kill: () => pty.kill(),
-        ended: pty.ended.then((end) => ({ code: end.type === "exit" ? end.code : 128 })),
+        ended: pty.ended.then((end) => ({
+          code: end.type === "exit" ? end.code : SIGNALED_EXIT_CODE,
+        })),
       };
     },
     pipes: async (file, args, options) => {
@@ -90,7 +99,9 @@ export async function launchKernel(
         stdout: process.stdout,
         stderr: process.stderr,
         kill: () => process.kill(),
-        ended: process.ended.then((end) => ({ code: end.type === "exit" ? end.code : 128 })),
+        ended: process.ended.then((end) => ({
+          code: end.type === "exit" ? end.code : SIGNALED_EXIT_CODE,
+        })),
       };
     },
     connect: (port) => kernel.connect(port),

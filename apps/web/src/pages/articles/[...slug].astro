@@ -8,13 +8,15 @@ import styles from "../../features/articles/Article.module.css";
 import prose from "../../features/articles/Prose.module.css";
 import { listArticlePaths, renderArticle, type ArticlePageProps } from "../../data/articles";
 
+const ISO_DATE_LENGTH = 10;
+
 export const getStaticPaths = listArticlePaths;
 
 type Props = ArticlePageProps;
 const { id, title, description, publishedAt, updatedAt, series } = Astro.props;
 const Content = await renderArticle(id);
 
-const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
+const toIsoDate = (d: Date) => d.toISOString().slice(0, ISO_DATE_LENGTH);
 ---
 
 <SiteLayout

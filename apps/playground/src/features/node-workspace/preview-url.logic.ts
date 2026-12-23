@@ -1,3 +1,5 @@
+const MAX_PORT = 65_535;
+
 /** 待ち受けたポートのうち、読み替えに使う値。 */
 type AssignedPort = { port: number; url: string };
 
@@ -33,7 +35,7 @@ export function parsePreviewInput(input: string): PreviewTarget | undefined {
   const head = /^(?:http:\/\/)?localhost:(\d{1,5})(?=[/?#]|$)/i.exec(text);
   if (head === null) return undefined;
   const port = Number(head[1]);
-  if (port < 1 || port > 65_535) return undefined;
+  if (port < 1 || port > MAX_PORT) return undefined;
   const rest = text.slice(head[0].length);
   // constraint: rest は / ? # で始まるか空なので、localhost の後ろに付けてもホストは変わらない
   const withHost = `http://localhost${rest}`;

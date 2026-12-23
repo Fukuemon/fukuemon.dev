@@ -33,18 +33,21 @@ const SEEDED_MARK = "fukuemon-playground:seeded";
 
 const TERMINATE = 0x58;
 const READY_FOR_QUERY = 0x5a;
-const SYNC = new Uint8Array([0x53, 0, 0, 0, 4]);
+const SYNC_TAG = 0x53;
+const LENGTH_FIELD_BYTES = 4;
+const MESSAGE_HEADER_BYTES = 1 + LENGTH_FIELD_BYTES;
+const SYNC = new Uint8Array([SYNC_TAG, 0, 0, 0, LENGTH_FIELD_BYTES]);
 
 /** 応答のバイト列の、最後の ReadyForQuery のトランザクションの状態（`I`、`T`、`E`）。ReadyForQuery が無いときは undefined を返す。 */
 export function lastTransactionStatus(response: Uint8Array): string | undefined {
   const view = new DataView(response.buffer, response.byteOffset, response.byteLength);
   let status: string | undefined;
   let at = 0;
-  while (at + 5 <= response.length) {
+  while (at + MESSAGE_HEADER_BYTES <= response.length) {
     const length = view.getInt32(at + 1);
-    if (length < 4) break;
-    if (response[at] === READY_FOR_QUERY && at + 5 < response.length) {
-      status = String.fromCharCode(response[at + 5] ?? 0);
+    if (length < LENGTH_FIELD_BYTES) break;
+    if (response[at] === READY_FOR_QUERY && at + MESSAGE_HEADER_BYTES < response.length) {
+      status = String.fromCharCode(response[at + MESSAGE_HEADER_BYTES] ?? 0);
     }
     at += 1 + length;
   }

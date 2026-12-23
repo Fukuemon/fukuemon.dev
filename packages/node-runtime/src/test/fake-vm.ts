@@ -1,6 +1,10 @@
 import type { Vm, VmPipes, VmPty } from "../unkernel/vm";
 import type { Locks } from "../unkernel/disk";
 
+/** 128 に SIGINT の番号 2 を足した終了コード */
+const INTERRUPTED_EXIT_CODE = 130;
+const EXIT_DELAY_MS = 10;
+
 const encoder = new TextEncoder();
 
 export const bytes = (text: string) => encoder.encode(text);
@@ -23,7 +27,7 @@ export function createFakePipes() {
     }),
     stdout: new ReadableStream<Uint8Array>({ start: (controller) => void (stdout = controller) }),
     stderr: new ReadableStream<Uint8Array>({ start: (controller) => void (stderr = controller) }),
-    kill: () => finish(130),
+    kill: () => finish(INTERRUPTED_EXIT_CODE),
     ended: new Promise((resolve) => (end = resolve)),
   };
   let finished = false;
@@ -107,7 +111,7 @@ export function createFakeVm(
       setTimeout(() => {
         calls.push("exited");
         exit();
-      }, 10);
+      }, EXIT_DELAY_MS);
     },
     exited,
   };

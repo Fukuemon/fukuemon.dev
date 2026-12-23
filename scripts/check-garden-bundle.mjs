@@ -6,13 +6,15 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
+const EXIT_FAILURE_CODE = 2;
+
 const DIR = "apps/web/dist/_astro";
 const LIMIT = 160_000;
 
 const files = readdirSync(DIR).filter((f) => /^garden-entry\.adapter-.*\.js$/.test(f));
 if (files.length !== 1) {
   console.error(`${DIR} に場面のバンドルが 1 つだけあるはずが、${files.length} 個あった`);
-  process.exit(2);
+  process.exit(EXIT_FAILURE_CODE);
 }
 const size = gzipSync(readFileSync(join(DIR, files[0]))).length;
 console.log(`場面のバンドル ${files[0]} は gzip で ${size} バイトで、上限は ${LIMIT} バイトである`);

@@ -10,6 +10,9 @@ import type {
 import type { TreeNode } from "./TreeView";
 import styles from "./TreeView.module.css";
 
+const INDENT_PER_LEVEL_REM = 1.5;
+const ROOT_INDENT_REM = 0.5;
+
 type TreeDensity = { isCompact: boolean; isBodyCompact: boolean };
 
 const rowClassNameOf = ({ isCompact, isBodyCompact }: TreeDensity) =>
@@ -17,7 +20,7 @@ const rowClassNameOf = ({ isCompact, isBodyCompact }: TreeDensity) =>
 
 // constraint: 階層の深さは決まった段を持たないので、字下げの幅は style で渡す
 const indentOf = (level: number, isCompact: boolean) => ({
-  paddingInlineStart: `${(level - 1) * 1.5 + (isCompact ? 0 : 0.5)}rem`,
+  paddingInlineStart: `${(level - 1) * INDENT_PER_LEVEL_REM + (isCompact ? 0 : ROOT_INDENT_REM)}rem`,
 });
 
 const markClassNameOf = (isCompact: boolean) =>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { FakeBucket } from "../test/fake-r2";
+import { createFakeBucket, type FakeBucket } from "../test/fake-r2";
 import { handleRequest, init } from "./handler";
 import type { Env } from "./r2";
 import { resolveRoute } from "./route";
@@ -23,7 +23,7 @@ let bucket: FakeBucket;
 let env: Env;
 
 beforeEach(() => {
-  bucket = new FakeBucket();
+  bucket = createFakeBucket();
   for (const path of [EROFS, NM, KERNEL, MANIFEST]) {
     bucket.put(path.slice(1), bytes, ETAG, UPLOADED);
   }

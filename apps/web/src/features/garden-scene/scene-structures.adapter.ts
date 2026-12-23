@@ -7,11 +7,11 @@ import { lantern } from "./scene-parts.adapter";
 type BoxSpec = readonly [number, number, number, number, number, number];
 
 /** 構造物の箱 1 つ。tilt は x 軸まわりの傾き（rad） */
-export interface StructureBox {
+export type StructureBox = {
   readonly box: BoxSpec;
   readonly material: "wood" | "roof" | "plaster";
   readonly tilt?: number;
-}
+};
 
 /** 門の柱、貫、腕木、扉、屋根と、門の左右、奥、両脇の塀の箱を、置く順に返す */
 export function gateAndWallBoxes(): StructureBox[] {

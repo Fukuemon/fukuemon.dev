@@ -2,6 +2,8 @@ import { clsx } from "clsx";
 
 import styles from "./FileIcon.module.css";
 
+const EXTENSION_LABEL_LENGTH = 2;
+
 /** ファイルの系統。印の `data-icon` に書く。 */
 export type FileKind = "code" | "document" | "data" | "other";
 
@@ -51,7 +53,7 @@ const badgeOf = (name: string) => {
   const extension = name.includes(".") ? (name.split(".").at(-1)?.toLowerCase() ?? "") : "";
   return (
     BADGES[extension] ?? {
-      label: extension.slice(0, 2).toUpperCase(),
+      label: extension.slice(0, EXTENSION_LABEL_LENGTH).toUpperCase(),
       color: styles["comment"],
     }
   );

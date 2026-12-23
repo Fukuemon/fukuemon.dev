@@ -10,34 +10,33 @@ type Create = (
 ) => Promise<Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction">>;
 
 /** メッセージを、同じスレッドの handler に渡す偽物の Web Worker。terminate の後も、crash でイベントを送れる。 */
-class FakeWorker extends EventTarget implements WorkerLike {
-  terminated = false;
-  readonly received: ToWorker[] = [];
-  private readonly handle: (message: ToWorker) => Promise<void>;
-
-  constructor(create: Create) {
-    super();
-    this.handle = createHandler(create, (message: FromWorker) => {
-      if (!this.terminated) this.dispatchEvent(new MessageEvent("message", { data: message }));
-    });
-  }
-
-  postMessage(message: ToWorker) {
-    this.received.push(message);
-    void this.handle(message);
-  }
-
-  terminate() {
-    this.terminated = true;
-  }
-
-  send(data: unknown) {
-    this.dispatchEvent(new MessageEvent("message", { data }));
-  }
-
-  crash(message?: string) {
-    this.dispatchEvent(Object.assign(new Event("error"), { message }));
-  }
+function createFakeWorker(create: Create) {
+  const events = new EventTarget();
+  const received: ToWorker[] = [];
+  const handle = createHandler(create, (message: FromWorker) => {
+    if (!worker.terminated) events.dispatchEvent(new MessageEvent("message", { data: message }));
+  });
+  const worker = {
+    terminated: false,
+    received,
+    addEventListener: ((type, listener) => {
+      events.addEventListener(type, listener);
+    }) satisfies WorkerLike["addEventListener"],
+    postMessage(message: ToWorker) {
+      received.push(message);
+      void handle(message);
+    },
+    terminate() {
+      worker.terminated = true;
+    },
+    send(data: unknown) {
+      events.dispatchEvent(new MessageEvent("message", { data }));
+    },
+    crash(message?: string) {
+      events.dispatchEvent(Object.assign(new Event("error"), { message }));
+    },
+  };
+  return worker;
 }
 
 const setup = (
@@ -48,13 +47,13 @@ const setup = (
     deleteStorage?: (name: string) => Promise<void>;
   } = {},
 ) => {
-  const workers: FakeWorker[] = [];
+  const workers: ReturnType<typeof createFakeWorker>[] = [];
   const database = createWorkerDatabase({
     ...(options.initialSql !== undefined && { initialSql: options.initialSql }),
     ...(options.storageName !== undefined && { storageName: options.storageName }),
     ...(options.deleteStorage && { deleteStorage: options.deleteStorage }),
     createWorker: () => {
-      const worker = new FakeWorker(options.create ?? (() => PGlite.create()));
+      const worker = createFakeWorker(options.create ?? (() => PGlite.create()));
       workers.push(worker);
       return worker;
     },

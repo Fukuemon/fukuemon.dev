@@ -4,15 +4,15 @@ import type { Season, TimeOfDay } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
 
 /** 空に描く日か月。位置と半径は、設計の画面（1600 × 900）の px */
-interface Orb {
+type Orb = {
   readonly x: number;
   readonly y: number;
   readonly r: number;
   readonly color: string;
   readonly glow: number;
-}
+};
 
-export interface TimePalette {
+export type TimePalette = {
   readonly skyTop: string;
   readonly sky: string;
   readonly mist: string;
@@ -43,7 +43,7 @@ export interface TimePalette {
   readonly sunPos: readonly [number, number, number];
   readonly lampOn: number;
   readonly orb: Orb | null;
-}
+};
 
 const DAY: TimePalette = {
   skyTop: "#cfd8d6",
@@ -157,13 +157,13 @@ export const SEASON_LEAVES: Readonly<
 /** 舞う物の形。glow は蛍の光、flake は雪 */
 export type FallShape = LeafShape | "glow" | "flake";
 
-export interface SeasonFall {
+export type SeasonFall = {
   readonly color: string;
   readonly shape: FallShape;
   readonly count: number;
   /** 1 つの大きさ（m）。物ごとに 0.6〜1.3 倍に散らす */
   readonly size: number;
-}
+};
 
 /** 季節ごとの舞う物 */
 export const SEASON_FALLS: Readonly<Record<Season, SeasonFall>> = {
@@ -229,14 +229,14 @@ export function mixHex(a: string, b: string, k: number): string {
 export type ScenePaletteFall = SeasonFall & { readonly additive: boolean };
 
 /** 時間帯の表と季節の表を掛け合わせた、場面の色 */
-export interface ScenePalette extends TimePalette {
+export type ScenePalette = TimePalette & {
   /** 季節の木の葉。冬は null */
   readonly leaf: { readonly colors: readonly string[]; readonly shape: LeafShape } | null;
   /** 苔の暗い所に散らす色。冬は雪の色にする */
   readonly mossSpeck: string;
   /** 舞う物。夏の朝と昼は null */
   readonly fall: ScenePaletteFall | null;
-}
+};
 
 /**
  * 時間帯と季節から、場面の色を決める。

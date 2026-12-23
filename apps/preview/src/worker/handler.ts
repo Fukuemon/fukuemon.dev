@@ -9,6 +9,10 @@ import {
 import { relayPage } from "./relay-page";
 import { returnPage } from "./return-page";
 
+const HTTP_OK = 200;
+const HTTP_TEMPORARY_REDIRECT = 307;
+const HTTP_NOT_FOUND = 404;
+
 /** Worker の環境。値は wrangler.jsonc にある。 */
 export type Env = {
   /** dist/ の静的アセット。 */
@@ -40,7 +44,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const script = SCRIPTS.get(url.pathname);
   if (script !== undefined) return serveScript(env, url, script);
   if (relayPort(url.pathname) !== undefined) {
-    return respond(relayPage(env.TOOL_ORIGIN), 200, {
+    return respond(relayPage(env.TOOL_ORIGIN), HTTP_OK, {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": `frame-ancestors ${env.TOOL_ORIGIN} ${env.SITE_ORIGIN}`,
       // constraint: 内側の iframe の最初の遷移の Referer に ?r= が要るので、同じ origin にはクエリも送る(出典: https://www.w3.org/TR/referrer-policy/)
@@ -49,15 +53,15 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     });
   }
   const location = backToScope(request, url);
-  if (location !== undefined) return respond(null, 307, { Location: location });
+  if (location !== undefined) return respond(null, HTTP_TEMPORARY_REDIRECT, { Location: location });
   if (isLostFrame(request, url)) {
-    return respond(returnPage(), 404, {
+    return respond(returnPage(), HTTP_NOT_FOUND, {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": `frame-ancestors ${frameAncestors(env)}`,
       "Cache-Control": "no-store",
     });
   }
-  return respond(null, 404, {});
+  return respond(null, HTTP_NOT_FOUND, {});
 }
 
 /** プレビューの応答を埋め込める祖先。内側の iframe の親は、同じ origin の中継のページである。 */
@@ -67,12 +71,12 @@ function frameAncestors(env: Env): string {
 
 async function serveScript(env: Env, url: URL, file: string): Promise<Response> {
   const asset = await env.ASSETS.fetch(new Request(new URL(file, url)));
-  if (!asset.ok) return respond(null, 404, {});
+  if (!asset.ok) return respond(null, HTTP_NOT_FOUND, {});
   const body =
     url.pathname === SERVICE_WORKER_PATH
       ? `self.PREVIEW_FRAME_ANCESTORS=${JSON.stringify(frameAncestors(env))};\n${await asset.text()}`
       : asset.body;
-  return respond(body, 200, {
+  return respond(body, HTTP_OK, {
     "Content-Type": "text/javascript; charset=utf-8",
     "Cache-Control": "no-cache",
   });

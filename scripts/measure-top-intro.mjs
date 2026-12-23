@@ -28,6 +28,19 @@ import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 
+const EXIT_USAGE_CODE = 2;
+const HTTP_OK = 200;
+const HTTP_NOT_FOUND = 404;
+const US_PER_MS = 1000;
+const INK_WINDOW_START_MS = 600;
+const INK_WINDOW_END_MS = 5600;
+const LONG_TASK_MS = 50;
+const HALF_DIVISOR = 2;
+const PLAIN_PAGE_AFTER_MS = 1000;
+const TRACE_TAIL_MS = 1000;
+const JSON_INDENT = 2;
+const CLASS_MARK_PREFIX = "cls:";
+
 const { values: opt } = parseArgs({
   options: {
     runs: { type: "string", default: "5" },
@@ -48,7 +61,7 @@ if (
   !Number.isInteger(runs)
 ) {
   console.error("--runs は 1 以上の整数、--cpu は 1 以上、--bundle-delay は 0 以上の数にする");
-  process.exit(2);
+  process.exit(EXIT_USAGE_CODE);
 }
 
 const TYPES = {
@@ -83,20 +96,20 @@ const server = createServer((req, res) => {
     if (GZIP.has(ext)) head["content-encoding"] = "gzip";
     const delayed = path.includes("garden-entry");
     if (delayed) delayedResponses++;
-    setTimeout(() => res.writeHead(200, head).end(body), delayed ? bundleDelay : 0);
+    setTimeout(() => res.writeHead(HTTP_OK, head).end(body), delayed ? bundleDelay : 0);
   } catch {
-    res.writeHead(404).end();
+    res.writeHead(HTTP_NOT_FOUND).end();
   }
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const origin = `http://127.0.0.1:${server.address().port}`;
 if (!existsSync(join(DIST, "index.html"))) {
   console.error(`${DIST}/index.html が無い。pnpm run build の後に流す`);
-  process.exit(2);
+  process.exit(EXIT_USAGE_CODE);
 }
 if (!existsSync(chromium.executablePath())) {
   console.error("Playwright の Chromium が無い。pnpm exec playwright install chromium で入れる");
-  process.exit(2);
+  process.exit(EXIT_USAGE_CODE);
 }
 mkdirSync(opt.out, { recursive: true });
 
@@ -117,8 +130,11 @@ function analyze(text) {
   const marks = {};
   let main;
   for (const e of events) {
-    if (e.name?.startsWith("cls:") && marks[e.name.slice(4)] === undefined) {
-      marks[e.name.slice(4)] = e.ts;
+    if (
+      e.name?.startsWith(CLASS_MARK_PREFIX) &&
+      marks[e.name.slice(CLASS_MARK_PREFIX.length)] === undefined
+    ) {
+      marks[e.name.slice(CLASS_MARK_PREFIX.length)] = e.ts;
       main = { pid: e.pid, tid: e.tid };
     }
   }
@@ -126,10 +142,10 @@ function analyze(text) {
   if (!main || missing.length > 0)
     throw new Error(`イントロの class の時刻が trace に無い: ${missing.join(", ")}`);
   const base = marks.intro;
-  const rel = (ts) => (ts - base) / 1000;
+  const rel = (ts) => (ts - base) / US_PER_MS;
   const tasks = events
     .filter((e) => e.name === "RunTask" && e.ph === "X" && e.pid === main.pid && e.tid === main.tid)
-    .map((e) => ({ start: rel(e.ts), end: rel(e.ts + e.dur), dur: e.dur / 1000 }));
+    .map((e) => ({ start: rel(e.ts), end: rel(e.ts + e.dur), dur: e.dur / US_PER_MS }));
   const frames = events
     .filter(
       (e) =>
@@ -140,7 +156,7 @@ function analyze(text) {
     )
     .map((e) => ({ start: rel(e.ts), state: e.args.frame_reporter.state }));
   const windows = {
-    ink: [600, 5600],
+    ink: [INK_WINDOW_START_MS, INK_WINDOW_END_MS],
     assemble: [0, rel(marks["scene-ready"])],
     enter: [rel(marks.enter), rel(marks["garden-ready"])],
   };
@@ -152,7 +168,7 @@ function analyze(text) {
     const fs = frames.filter((f) => f.start >= from && f.start < to);
     row[name] = {
       longestTaskMs: Math.round(inside.reduce((max, t) => Math.max(max, t.dur), 0)),
-      tasksOver50ms: inside.filter((t) => t.dur > 50).length,
+      tasksOver50ms: inside.filter((t) => t.dur > LONG_TASK_MS).length,
       frames: fs.length,
       dropped: fs.filter((f) => f.state === "STATE_DROPPED").length,
     };
@@ -163,7 +179,7 @@ function analyze(text) {
 const median = (xs) => {
   const s = [...xs].toSorted((a, b) => a - b);
   const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % HALF_DIVISOR ? s[m] : (s[m - 1] + s[m]) / HALF_DIVISOR;
 };
 
 const rows = [];
@@ -205,16 +221,16 @@ try {
       await page.goto(`${origin}/`, { waitUntil: "commit" });
       // 庭がふつうのページに戻った回（stage-on が外れた）は、待たずに失敗にする。判定は 250 ms ごとにして、測るメインスレッドに毎フレーム入れない。
       const outcome = await page.waitForFunction(
-        () => {
+        (plainAfterMs) => {
           const c = document.documentElement.classList;
           if (c.contains("garden-ready")) return "ready";
-          return performance.now() > 1000 && !c.contains("stage-on") ? "plain" : false;
+          return performance.now() > plainAfterMs && !c.contains("stage-on") ? "plain" : false;
         },
-        null,
+        PLAIN_PAGE_AFTER_MS,
         { timeout: 120_000, polling: 250 },
       );
       if ((await outcome.jsonValue()) === "plain") throw new Error("庭がふつうのページに戻った");
-      await page.waitForTimeout(1000);
+      await page.waitForTimeout(TRACE_TAIL_MS);
       await cdp.send("Tracing.end");
       const { stream } = await complete;
       let text = "";
@@ -250,5 +266,5 @@ const file = join(
   opt.out,
   `${new Date().toISOString().replace(/[:.]/g, "-")}-cpu${cpu}-delay${bundleDelay}.json`,
 );
-writeFileSync(file, JSON.stringify(summary, null, 2));
+writeFileSync(file, JSON.stringify(summary, null, JSON_INDENT));
 console.log(JSON.stringify({ file, median: summary.median }));

@@ -9,7 +9,15 @@ const { AsyncLocalStorage } = require("node:async_hooks");
 
 const PREFIX = "@@fd:http ";
 const FROM_HEADER = "x-playground-from";
-const BODY_LIMIT = 64 * 1024;
+const BYTES_PER_KIB = 1024;
+const BODY_LIMIT_KIB = 64;
+const BODY_LIMIT = BODY_LIMIT_KIB * BYTES_PER_KIB;
+const HEADER_PAIR_LENGTH = 2;
+const MOVED_PERMANENTLY = 301;
+const FOUND = 302;
+const SEE_OTHER = 303;
+const TEMPORARY_REDIRECT = 307;
+const PERMANENT_REDIRECT = 308;
 // URL の hostname は、IPv6 のアドレスを [] で囲んで返す
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
 
@@ -86,7 +94,8 @@ function createBody() {
 
 const pairs = (raw) => {
   const headers = [];
-  for (let i = 0; i + 1 < raw.length; i += 2) headers.push({ name: raw[i], value: raw[i + 1] });
+  for (let i = 0; i + 1 < raw.length; i += HEADER_PAIR_LENGTH)
+    headers.push({ name: raw[i], value: raw[i + 1] });
   return headers;
 };
 
@@ -176,7 +185,13 @@ const isLoopback = (input) => {
   }
 };
 
-const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const REDIRECT_STATUSES = new Set([
+  MOVED_PERMANENTLY,
+  FOUND,
+  SEE_OTHER,
+  TEMPORARY_REDIRECT,
+  PERMANENT_REDIRECT,
+]);
 const MAX_REDIRECTS = 20;
 // メソッドを GET に替えて送り直すときに消す、本文のヘッダ。Node の fetch と同じ
 const BODY_HEADERS = [
@@ -258,8 +273,8 @@ async function followOnce(request, spare, count, { dispatcher, streamed }) {
   let method = spare.method;
   let body = null;
   if (
-    ((response.status === 301 || response.status === 302) && method === "POST") ||
-    (response.status === 303 && method !== "GET" && method !== "HEAD")
+    ((response.status === MOVED_PERMANENTLY || response.status === FOUND) && method === "POST") ||
+    (response.status === SEE_OTHER && method !== "GET" && method !== "HEAD")
   ) {
     method = "GET";
     for (const name of BODY_HEADERS) headers.delete(name);

@@ -10,6 +10,9 @@ import {
 import { bootWithBackend } from "../runtime";
 import type { NodeRuntime, OpenPort, TerminalSize } from "../types";
 
+/** 128 に SIGINT の番号 2 を足した終了コード */
+const INTERRUPTED_EXIT_CODE = 130;
+
 const SCRIPTS_DIRECTORY = "/tmp/scripts";
 
 /** テストから操作するプロセス。出力を流し、終了させる。 */
@@ -53,7 +56,7 @@ function createFakeProcess(
     resize: (size) => {
       process.terminal = size;
     },
-    kill: () => finish(130),
+    kill: () => finish(INTERRUPTED_EXIT_CODE),
     exit,
     emit: (chunk) => {
       for (const listener of listeners) listener(chunk);

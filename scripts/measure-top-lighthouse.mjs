@@ -45,6 +45,14 @@ import {
   needsRemeasure,
 } from "../apps/web/scripts/lighthouse-judge.ts";
 
+const EXIT_USAGE_CODE = 2;
+const HTTP_OK = 200;
+const HTTP_NOT_FOUND = 404;
+const SCORE_SCALE = 100;
+const CLS_DECIMALS = 3;
+const LOAD_DECIMALS = 2;
+const JSON_INDENT = 2;
+
 const require = createRequire(import.meta.url);
 let LIGHTHOUSE_CLI;
 let LIGHTHOUSE_SPEC;
@@ -68,7 +76,7 @@ const METRICS = [
 /** 1 行の理由を出し、終了コード 2 で終わる */
 function fail(message) {
   console.error(message);
-  process.exit(2);
+  process.exit(EXIT_USAGE_CODE);
 }
 
 const { values: opt } = parseArgs({
@@ -137,16 +145,16 @@ const server = createServer((req, res) => {
       // limit: キーと値は、apps/web/src/features/garden-stage/visit.adapter.ts の takeFirstVisit が書くものを import せずに写している。直す条件: takeFirstVisit が書くキーか値を変えたとき
       // --visit first では、値を書かずにプロファイルを 1 回開く。訪問の種類の差を localStorage の値だけにする。
       const write = new URL(req.url ?? "/", "http://localhost").searchParams.get("write") === "1";
-      res.writeHead(200, { "content-type": TYPES[".html"], "cache-control": "no-store" });
+      res.writeHead(HTTP_OK, { "content-type": TYPES[".html"], "cache-control": "no-store" });
       res.end(write ? `<script>localStorage.setItem("fd-top-seen","1")</script>` : "<p>seed</p>");
       return;
     }
     const file = resolve(DIST, `.${path.endsWith("/") ? `${path}index.html` : path}`);
     if (!file.startsWith(DIST + sep) || !statSync(file).isFile()) throw new Error("not found");
     const { head, body } = load(file);
-    res.writeHead(200, head).end(body);
+    res.writeHead(HTTP_OK, head).end(body);
   } catch {
-    res.writeHead(404).end();
+    res.writeHead(HTTP_NOT_FOUND).end();
   }
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
@@ -202,12 +210,12 @@ function readRow(r) {
     throw new Error("観測した FCP か LCP の値が無い");
   const ms = (k) => Math.round(a[k].numericValue);
   return {
-    score: Math.round(score * 100),
+    score: Math.round(score * SCORE_SCALE),
     fcp: ms("first-contentful-paint"),
     lcp: ms("largest-contentful-paint"),
     tbt: ms("total-blocking-time"),
     si: ms("speed-index"),
-    cls: Number(a["cumulative-layout-shift"].numericValue.toFixed(3)),
+    cls: Number(a["cumulative-layout-shift"].numericValue.toFixed(CLS_DECIMALS)),
     observedFcp: fcp,
     observedLcp: lcp,
     observedLoad: observed.observedLoad,
@@ -246,7 +254,10 @@ const writeSummary = (error) => {
         }),
     rows,
   };
-  writeFileSync(join(opt.out, `${stamp}-${label}-summary.json`), JSON.stringify(summary, null, 2));
+  writeFileSync(
+    join(opt.out, `${stamp}-${label}-summary.json`),
+    JSON.stringify(summary, null, JSON_INDENT),
+  );
   return summary;
 };
 
@@ -280,8 +291,8 @@ try {
       const row = {
         run: i,
         ...readRow(r),
-        loadavgBefore: Number(load.toFixed(2)),
-        loadavgAfter: Number(loadavg()[0].toFixed(2)),
+        loadavgBefore: Number(load.toFixed(LOAD_DECIMALS)),
+        loadavgAfter: Number(loadavg()[0].toFixed(LOAD_DECIMALS)),
         report,
       };
       const shot = r.audits["final-screenshot"]?.details?.data;

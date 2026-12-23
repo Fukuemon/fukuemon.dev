@@ -14,7 +14,7 @@ export const CAM0: { readonly pos: Vec3; readonly look: Vec3 } = {
 };
 export const GATE_Z = 3;
 
-export interface Gate {
+export type Gate = {
   readonly posts: readonly Box[];
   readonly beams: readonly Box[];
   /** 柱の上から前後に張り出す腕木 */
@@ -28,7 +28,7 @@ export interface Gate {
     readonly depth: number;
   };
   readonly door: { readonly x: number; readonly h: number; readonly len: number };
-}
+};
 
 export const GATE: Gate = {
   posts: [
@@ -63,7 +63,7 @@ export const STEP_R = 0.42;
 /** 山の頂の [x, 高さ, 裾の広さ]（px） */
 export type Peak = readonly [number, number, number];
 
-export interface Mountain {
+export type Mountain = {
   readonly peaks: readonly Peak[];
   readonly base: number;
   readonly x0: number;
@@ -71,7 +71,7 @@ export interface Mountain {
   readonly n: number;
   readonly alpha: number;
   readonly t0: number;
-}
+};
 
 /** 遠景の山並み。SVG の座標（1600×900）で書き、立体の場面では、最初のカメラから同じ位置に見える板に描く。 */
 export const MOUNTAINS: readonly Mountain[] = [
@@ -117,7 +117,7 @@ export const PAPER_PAD = { w: 0.36, h: 0.4 } as const;
 /** 池。中心の x と z、楕円の半径、y 軸の回りの回転（ラジアン） */
 export const POND = { x: 4.9, z: -6.3, rx: 2.7, rz: 1.8, rot: -0.4 } as const;
 
-export interface Station {
+export type Station = {
   /** トップのプロフィールのセクションの id */
   readonly id: string;
   readonly label: string;
@@ -132,7 +132,7 @@ export interface Station {
     readonly dir: 1 | -1;
     readonly leaf: "pine" | "season";
   };
-}
+};
 
 /** 和紙を掛けない庭の木。根元の [x, z]、大きさ、幹の傾く向き。どれも松である */
 export const OTHER_TREES: readonly {

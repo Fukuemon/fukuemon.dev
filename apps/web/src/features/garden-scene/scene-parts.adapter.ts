@@ -117,16 +117,16 @@ export function rock(rand: () => number, color: string, sx: number, sy: number, 
   return m;
 }
 
-export interface TreeLeaf {
+export type TreeLeaf = {
   readonly shape: LeafShape | "fan";
   readonly colors: readonly string[];
-}
+};
 
-interface Tree {
+type Tree = {
   readonly group: Group;
   /** 和紙を掛ける枝を伸ばし始める幹の点。木の原点からの位置（m） */
   readonly boughFrom: Vector3;
-}
+};
 
 /**
  * 木。幹と枝は管で、葉は葉の形の小さな板を枝の先に集めて描く。

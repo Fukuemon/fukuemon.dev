@@ -1,3 +1,5 @@
+const SECTION_DEPTH = 2;
+
 export type TocItem = {
   slug: string;
   text: string;
@@ -15,7 +17,7 @@ const H2 = /^##\s+(?!#)/;
  * コードは分量の指標として本文と釣り合わないため。
  */
 export function buildToc(markdown: string, headings: readonly Heading[]): TocItem[] {
-  const h2 = headings.filter((h) => h.depth === 2);
+  const h2 = headings.filter((h) => h.depth === SECTION_DEPTH);
   if (h2.length === 0) return [];
 
   const counts = sectionSizes(markdown);

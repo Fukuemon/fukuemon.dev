@@ -333,10 +333,8 @@ function browser(search = "") {
     matchMedia: () => ({ matches: false }),
     setTimeout: () => {},
     URLSearchParams,
-    Date: class extends Date {
-      constructor() {
-        super(NOV_13_20H);
-      }
+    Date: function () {
+      return new Date(NOV_13_20H);
     },
   };
   return { root, store, globals, replaced };

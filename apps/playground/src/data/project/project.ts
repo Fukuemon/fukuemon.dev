@@ -8,6 +8,8 @@ import {
 import { SITE_ORIGIN } from "../../shared/lib/site-origin";
 import { type Sample, findSample } from "../samples/samples";
 
+const HTTP_NOT_FOUND = 404;
+
 export type { PlaygroundTool };
 
 /** 開いたプロジェクトと、記事のプロジェクトの埋め込みの ID か、`project` を付けずに開いたサンプルのどちらか。 */
@@ -46,7 +48,7 @@ export async function fetchProject(
   } catch {
     return unavailable;
   }
-  if (response.status === 404) return notFound;
+  if (response.status === HTTP_NOT_FOUND) return notFound;
   if (!response.ok) return unavailable;
   let json: unknown;
   try {
