@@ -157,6 +157,8 @@ registry の応答の Edge のキャッシュは未実装である。
 | `node/<material-id>.json`                     | 現在の `os-id`、`nm-id`、サイズ、SHA-256、`NOTICE.md` のパス | `no-cache`                            |
 
 - `<os-id>` と `<nm-id>` は、元の版と SHA-256 の先頭 8 桁から作る。ファイルは書き換えず、更新は新しいパスに置く。
+- `<material-id>` は、サンプルでは `sample` の ID、記事の教材では埋め込みの ID の `/` を `.` に替えた値にする。
+  - この対応は、`apps/playground` の `src/domain/project/material-id.ts` が持つ。
 - 起動の起点は `node/<material-id>.json` だけにする。ファイルのパスは、この JSON から決める。
 - Worker は、R2 の `head` で大きさと `httpEtag` と `uploaded` を読み、`If-None-Match`、`Range`、`If-Range` を自分で判定する。`httpEtag` を `ETag`、`uploaded` を `Last-Modified` として返し、`Range` には 206 と `Content-Range` で答える。
   - 本文は、決めた範囲と `onlyIf.etagMatches`（`head` で読んだ ETag）を付けた R2 の `get` で読む。
