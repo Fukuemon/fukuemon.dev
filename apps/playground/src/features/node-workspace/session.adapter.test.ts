@@ -98,7 +98,7 @@ function fakeRuntime(
           return () => listeners.delete(onChange);
         },
       },
-      // 実行環境と同じく、無い入っている依存の記録の読み込みは失敗する
+      // constraint: 実行環境と同じく、無い記録の読み込みは失敗させる
       read: vi.fn(async (path: string) => {
         const text = contents.get(path);
         if (text === undefined && path.startsWith("node_modules/")) throw new Error("ENOENT");
