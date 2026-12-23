@@ -12,7 +12,7 @@ governs:
   - .github/workflows/apply.yml
   - scripts/check-infra.sh
   - infra/cloudflare/vars.tf
-verified_commit: 2e832180
+verified_commit: 356ef733
 ---
 
 # デプロイ・apply 条件とシークレット
@@ -67,6 +67,10 @@ verified_commit: 2e832180
     - バケットは `prod` が `fukuemon-dev-shell-images`、`dev` が `fukuemon-dev-shell-images-dev` である。
     - バケット名は、`wrangler.jsonc` の `bucket_name` と `infra/bootstrap/vars.tf` の `default` で一致させる。`pnpm run check:worker-name` が確認する。
     - バケットの中身（`/images/` の下のファイル）のアップロードは、Terraform も deploy workflow も扱わない。
+    - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手で確認する。ネットワークに依存するので、`pnpm run check` には入れない。
+      - `dev` は `pnpm run check:unkernel-manifests -- https://dev-shell.fukuemon.dev --include-drafts` を実行する。
+      - `prod` は `pnpm run check:unkernel-manifests -- https://shell.fukuemon.dev` を実行する。`draft` の記事は本番に出ないので、確認しない。
+      - 教材の一覧は、[scripts/unkernel-materials.mts](../../scripts/unkernel-materials.mts) がサンプルと記事の原稿から計算する。
     - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
     - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
     - 実際の Cloudflare で確認済みなのは、2 環境の R2 バケットの作成、`dev` の初回の配信、`dev-shell.<zone>` への到達である。
