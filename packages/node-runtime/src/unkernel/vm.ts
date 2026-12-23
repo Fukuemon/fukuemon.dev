@@ -22,11 +22,15 @@ export type VmPipes = {
   ended: Promise<VmEnd>;
 };
 
-export type VmSocket = {
+/** 接続の読み口と書き口。 */
+export type VmStream = {
   readable: ReadableStream<Uint8Array>;
   writable: WritableStream<Uint8Array>;
-  close: () => Promise<void>;
 };
+
+export type VmSocket = VmStream & { close: () => Promise<void> };
+
+type VmConnectOptions = { signal?: AbortSignal };
 
 export type VmProcessOptions = { cwd: string; env?: Record<string, string> };
 
@@ -46,8 +50,13 @@ export type Vm = {
     options: VmProcessOptions & { cols: number; rows: number },
   ) => Promise<VmPty>;
   pipes: (file: string, args: readonly string[], options: VmProcessOptions) => Promise<VmPipes>;
-  connect: (port: number) => Promise<VmSocket>;
-  fetch: (url: string, init: RequestInit) => Promise<Response>;
+  connect: (port: number, options?: VmConnectOptions) => Promise<VmSocket>;
+  /** connect で作った接続の上で、HTTP/1.1 の要求を 1 つ送る。 */
+  fetchOver: (
+    connect: (port: number, options: VmConnectOptions) => Promise<VmStream>,
+    url: string,
+    init: RequestInit,
+  ) => Promise<Response>;
   sync: () => Promise<unknown>;
   stop: () => Promise<unknown>;
   exited: Promise<unknown>;

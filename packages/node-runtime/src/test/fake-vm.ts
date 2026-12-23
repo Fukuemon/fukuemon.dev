@@ -1,3 +1,5 @@
+import { fetchOver } from "unkernel";
+
 import type { Vm, VmPipes, VmPty } from "../unkernel/vm";
 import type { Locks } from "../unkernel/disk";
 
@@ -103,7 +105,7 @@ export function createFakeVm(
       writable: new WritableStream<Uint8Array>(),
       close: async () => undefined,
     }),
-    fetch: async () => new Response("ok"),
+    fetchOver: (connect, url, init) => fetchOver(connect, url, init),
     sync: async () => void calls.push("sync"),
     stop: async () => {
       calls.push("stop");
