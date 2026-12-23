@@ -1,4 +1,4 @@
-import { Button, ConfirmDialog, HelpButton } from "@fukuemon/ui";
+import { Button, ConfirmDialog, HelpButton, Link } from "@fukuemon/ui";
 import type { ReactNode } from "react";
 
 import { SAMPLE_OPTIONS } from "../../data/samples/samples";
@@ -11,9 +11,9 @@ import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
 import { SaveHelpLines } from "../../shared/page-header/SaveHelpLines";
 import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
-import { type Licenses, LicenseLinks } from "./LicenseLinks.view";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "./messages.logic";
 import type { NodeSession } from "./session.adapter";
+import styles from "./Toolbar.module.css";
 import { ToolbarNotices } from "./ToolbarNotices.view";
 import { useToolbar } from "./useToolbar";
 
@@ -22,21 +22,19 @@ import { useToolbar } from "./useToolbar";
  * 狭い配置では 1 段に収め、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」を「…」のメニューに入れる。
  * 広い配置では、「実行環境を起動し直す」を下のパネルのタブの並びに置く。
  * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出す。
- * licenses を渡したときは、知らせの下にライセンスへのリンクを出す。
+ * ライセンスのページへのリンクは、広い配置では保存の状態のヘルプの隣に、狭い配置では「…」のメニューに置く。新しいタブで開く。
  */
 export function Toolbar({
   session,
   title,
   embedded,
   narrow,
-  licenses,
 }: {
   session: NodeSession;
   title?: ReactNode;
   embedded: boolean;
   /** 狭い配置のときは true にする。「…」のメニューを置き、npm install の失敗をエディタの上にも出す。 */
   narrow: boolean;
-  licenses?: Licenses;
 }) {
   const {
     busy,
@@ -64,6 +62,7 @@ export function Toolbar({
   } = useToolbar(session, narrow);
 
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
+  const licensesUrl = `/licenses/?material=${encodeURIComponent(session.materialId)}`;
   return (
     <div className={band.root}>
       <header
@@ -122,6 +121,20 @@ export function Toolbar({
               )}
             </span>
           )}
+          {!narrow && (
+            <span className={styles["licenses"]}>
+              <span className={styles["licensesLink"]}>
+                <Link
+                  data-testid="playground-code-licenses"
+                  href={licensesUrl}
+                  isExternal
+                  isStandalone
+                >
+                  ライセンス
+                </Link>
+              </span>
+            </span>
+          )}
           <Button
             data-testid="playground-code-run"
             disabled={busy || !canRun}
@@ -158,6 +171,16 @@ export function Toolbar({
                     ]
                   : []),
               ]}
+              trailingItems={[
+                {
+                  id: "licenses",
+                  label: "ライセンス",
+                  onSelect: () => {
+                    window.open(licensesUrl, "_blank", "noopener,noreferrer");
+                  },
+                  testId: "playground-code-menu-licenses",
+                },
+              ]}
             />
           )}
         </div>
@@ -172,7 +195,6 @@ export function Toolbar({
         restartReadFailed={restartReadFailed}
         versionChanged={versionChanged}
       />
-      <LicenseLinks licenses={licenses} />
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"
         isConfirming={resetting}

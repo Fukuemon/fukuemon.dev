@@ -6,16 +6,19 @@ import styles from "./MenuWithHelp.module.css";
 
 /**
  * 狭い配置の「…」のメニュー。hasHelp のときは「保存の状態について」の項目を足し、選ぶと保存の状態のヘルプの説明（helpLines）を「…」の下に開く。
+ * trailingItems は「保存の状態について」の後に並べる。
  * 説明は、外を押すか、フォーカスが「…」と説明の外へ出るか、「…」を押すと閉じる。Escape キーでは、閉じてフォーカスを「…」へ戻す。
  */
 export function MenuWithHelp({
   items,
   hasHelp,
   helpLines,
+  trailingItems = [],
 }: {
   items: ActionMenuItem[];
   hasHelp: boolean;
   helpLines: readonly string[];
+  trailingItems?: ActionMenuItem[];
 }) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const [isHelpOpen, setHelpOpen] = useState(false);
@@ -65,7 +68,7 @@ export function MenuWithHelp({
     <span className={styles["root"]} ref={rootRef}>
       <ActionMenu
         density="compact"
-        items={hasHelp ? [...items, help] : items}
+        items={[...items, ...(hasHelp ? [help] : []), ...trailingItems]}
         label="メニュー"
         testId="playground-code-menu"
       />

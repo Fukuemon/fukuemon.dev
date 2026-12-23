@@ -44,6 +44,8 @@ export type NodeSession = {
   sample?: Sample;
   /** ヘッダに出すプロジェクトの名前。 */
   projectName: string;
+  /** 実行環境のイメージを引く教材の ID。ライセンスのページの `material` に使う。 */
+  materialId: string;
   /** 実行環境の起動の Promise。起動し直すと、新しい Promise に替わる。 */
   runtime: Store<Promise<RuntimeResult>>;
   /** IndexedDB を読めず、ファイルを保存できないときは false である。 */
@@ -135,8 +137,8 @@ export function createNodeSession({
     reloaded ? (record !== undefined ? "restored" : "missing") : undefined,
   );
   const sqlQuery = createStore(record?.sql ?? SQL_PANE_QUERY);
-  const boot =
-    givenBoot ?? createUnkernelBoot(materialIdOf(embedId ?? sample?.id ?? nodeHttpSample.id));
+  const materialId = materialIdOf(embedId ?? sample?.id ?? nodeHttpSample.id);
+  const boot = givenBoot ?? createUnkernelBoot(materialId);
   const recordSaver = createRecordSaver({
     storage,
     record,
@@ -197,6 +199,7 @@ export function createNodeSession({
     bootFailed: state.bootFailed,
     bootNotice: state.bootNotice,
     ...(sample && { sample }),
+    materialId,
     projectName: projectName({
       ...(embedId !== undefined && { embedId }),
       ...(sample && { sample }),

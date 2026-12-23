@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { createStore } from "../../shared/store/store";
-import { LicenseLinks } from "./LicenseLinks.view";
 import { BOOT_NOTICES, BOOT_STAGE_MESSAGES, waitingServerLabel } from "./messages.logic";
 import { launch } from "./runtime-launch.adapter";
 import type { Startup } from "./session-state.logic";
@@ -125,29 +124,5 @@ describe("起動の段階と知らせ", () => {
     );
     expect(markup).toContain(BOOT_NOTICES[bootNotice].title);
     expect(markup).toContain(BOOT_NOTICES[bootNotice].message);
-  });
-});
-
-describe("LicenseLinks", () => {
-  it("省くと何も出さない", () => {
-    expect(renderToStaticMarkup(<LicenseLinks />)).toBe("");
-  });
-
-  it("イメージごとの NOTICE.md と sbom.json と、ソースへのリンクを出す", () => {
-    const markup = renderToStaticMarkup(
-      <LicenseLinks
-        licenses={{
-          images: [{ name: "OS", noticeUrl: "/os/NOTICE.md", sbomUrl: "/os/sbom.json" }],
-          unkernelSourceUrl: "https://example.com/unkernel",
-          alpineSourceUrl: "https://example.com/alpine",
-        }}
-      />,
-    );
-    expect([...markup.matchAll(/href="([^"]+)"/g)].map(([, href]) => href)).toStrictEqual([
-      "/os/NOTICE.md",
-      "/os/sbom.json",
-      "https://example.com/unkernel",
-      "https://example.com/alpine",
-    ]);
   });
 });

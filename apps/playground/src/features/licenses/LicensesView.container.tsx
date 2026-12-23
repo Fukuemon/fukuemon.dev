@@ -1,0 +1,135 @@
+import { Button, Link, PageLoading } from "@fukuemon/ui";
+import { useEffect, useState } from "react";
+
+import { SAMPLES } from "../../data/samples/samples";
+import { materialIdOf } from "../../domain/project/material-id";
+import { PLAYGROUND_LIST_URL } from "../../shared/page-header/ListBackLink";
+import { LicenseLinks } from "./LicenseLinks.view";
+import { type LicenseLoad, loadLicenseLinks } from "./manifest.adapter";
+import { ALPINE_SOURCE_URL, isMaterialId } from "./manifest.logic";
+import styles from "./LicensesView.module.css";
+
+const SAMPLE_LIST_URL = "/licenses/";
+
+const NODE_SAMPLES = SAMPLES.filter((sample) => sample.project.tool === "node");
+
+/**
+ * ライセンスのページの本体。material が無ければサンプルの一覧を、あれば教材のイメージのライセンスのリンクを出す。
+ * 形に合わない material は読み込まず、値を画面に出さない。
+ */
+export function LicensesView({ material }: { material: string | null }) {
+  if (material === null) return <SampleList />;
+  if (!isMaterialId(material)) return <NotFound />;
+  return <MaterialLicenses key={material} materialId={material} />;
+}
+
+function MaterialLicenses({ materialId }: { materialId: string }) {
+  const [load, setLoad] = useState<LicenseLoad>();
+
+  useEffect(() => {
+    let isCurrent = true;
+    void loadLicenseLinks(materialId).then((result) => {
+      if (isCurrent) setLoad(result);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [materialId]);
+
+  if (load === undefined) return <PageLoading label="ライセンスの情報を読み込んでいます" />;
+  switch (load.kind) {
+    case "found":
+      return (
+        <>
+          <p className={styles["text"]}>
+            「{materialId}
+            」の実行環境のイメージに含まれる部品の、ライセンスとソースの場所です。
+          </p>
+          <LicenseLinks links={load.links} />
+          <Guides />
+        </>
+      );
+    case "not-found":
+      return <NotFound />;
+    case "unavailable":
+      return (
+        <div className={styles["block"]} data-testid="playground-licenses-load-failed">
+          <p className={styles["text"]}>ライセンスの情報を読み込めませんでした。</p>
+          <Button
+            data-testid="playground-licenses-retry"
+            onClick={() => window.location.reload()}
+            size="XS"
+          >
+            読み直す
+          </Button>
+          <Guides />
+        </div>
+      );
+  }
+}
+
+function NotFound() {
+  return (
+    <div className={styles["block"]} data-testid="playground-licenses-not-found">
+      <p className={styles["text"]}>指定した教材のライセンスの情報が見つかりません。</p>
+      <Guides />
+    </div>
+  );
+}
+
+function Guides() {
+  return (
+    <ul aria-label="ほかのページ" className={styles["list"]}>
+      <li>
+        <Link data-testid="playground-licenses-samples" href={SAMPLE_LIST_URL} isStandalone>
+          サンプルのライセンスの一覧
+        </Link>
+      </li>
+      <li>
+        <Link data-testid="playground-licenses-list" href={PLAYGROUND_LIST_URL} isStandalone>
+          プレイグラウンドの一覧
+        </Link>
+      </li>
+    </ul>
+  );
+}
+
+function SampleList() {
+  return (
+    <>
+      <p className={styles["text"]}>
+        ブラウザの中の Node の実行環境は、次の教材ごとのイメージを使います。
+      </p>
+      <ul aria-label="教材ごとのライセンス" className={styles["list"]}>
+        {NODE_SAMPLES.map((sample) => (
+          <li key={sample.id}>
+            <Link
+              data-testid={`playground-licenses-sample-${sample.id}`}
+              href={`${SAMPLE_LIST_URL}?material=${materialIdOf(sample.id)}`}
+              isStandalone
+            >
+              {sample.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <ul aria-label="ソースとほかのページ" className={styles["list"]}>
+        <li>
+          <Link
+            data-testid="playground-licenses-alpine-source"
+            href={ALPINE_SOURCE_URL}
+            isExternal
+            isStandalone
+          >
+            Alpine のソース
+          </Link>
+        </li>
+        <li>
+          <Link data-testid="playground-licenses-list" href={PLAYGROUND_LIST_URL} isStandalone>
+            プレイグラウンドの一覧
+          </Link>
+        </li>
+      </ul>
+    </>
+  );
+}

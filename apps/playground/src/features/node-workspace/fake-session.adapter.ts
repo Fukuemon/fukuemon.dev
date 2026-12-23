@@ -68,6 +68,7 @@ export const fakeWorkerSqlDatabase = (
 export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSession => ({
   project: nodeDefaultProject,
   projectName: "todo-app",
+  materialId: "node-http",
   runtime: createStore(pending()),
   canSave: true,
   saveFailed: createStore(false),

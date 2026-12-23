@@ -1,0 +1,20 @@
+.text {
+  color: var(--app-color-text);
+  font-size: var(--app-text-body-size);
+  line-height: var(--app-text-body-line-height);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-space-md);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--app-space-sm);
+  list-style: none;
+}

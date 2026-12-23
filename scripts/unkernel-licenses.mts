@@ -28,6 +28,9 @@ const NO_COPYRIGHT = "配布ファイルに著作権の表示なし";
 const PUBLIC_DOMAIN_LICENSE = "blessing";
 const MIN_FENCE = 3;
 const HEXADECIMAL = 16;
+const DECIMAL = 10;
+/** 数値の文字参照の `#x` の長さ */
+const HEX_MARK_LENGTH = 2;
 
 const LINE_PREFIX = /^[\s>*#/_-]*(?:<!--\s*)?/;
 const LINE_SUFFIX = /\s*(?:-->|\*\/|\*\*|__)\s*$/;
@@ -82,7 +85,9 @@ function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
     if (!body.startsWith("#")) return NAMED_ENTITIES.get(body.toLowerCase()) ?? whole;
     const hex = body[1]?.toLowerCase() === "x";
-    return String.fromCodePoint(Number.parseInt(body.slice(hex ? 2 : 1), hex ? HEXADECIMAL : 10));
+    return String.fromCodePoint(
+      Number.parseInt(body.slice(hex ? HEX_MARK_LENGTH : 1), hex ? HEXADECIMAL : DECIMAL),
+    );
   });
 }
 

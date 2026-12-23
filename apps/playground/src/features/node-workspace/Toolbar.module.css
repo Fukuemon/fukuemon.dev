@@ -1,0 +1,14 @@
+.licenses {
+  display: flex;
+  flex-shrink: 0;
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+/* Link の下の 4px の padding は hover の罫の場所なので外さず、包む span で打ち消して文字を帯の中央にそろえる（apps/playground/adr/flush-panes.md） */
+.licensesLink {
+  display: flex;
+
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- Link の下の 4px の padding を打ち消す負の値で、段のトークンに負の値が無い */
+  margin-bottom: -0.25rem;
+}

@@ -75,8 +75,32 @@ describe("Toolbar", () => {
       "playground-code-reset",
       "playground-code-save-status",
       "playground-code-help",
+      "playground-code-licenses",
       "playground-code-run",
     ]);
+  });
+
+  it.each([
+    ["埋め込まないとき", false, false],
+    ["埋め込むとき", true, false],
+    ["起動に失敗したとき", false, true],
+  ])("広い配置の%sは、ライセンスのリンクを新しいタブで開く形で置く", (_, embedded, bootFailed) => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={embedded} narrow={false} session={fakeSession({ bootFailed })} />,
+    );
+    const ids = testIds(markup);
+    expect(ids.indexOf("playground-code-licenses")).toBe(ids.indexOf("playground-code-run") - 1);
+    const anchor = /<a[^>]*data-testid="playground-code-licenses"[^>]*>/.exec(markup)?.[0];
+    expect(anchor).toContain('href="/licenses/?material=node-http"');
+    expect(anchor).toContain('target="_blank"');
+    expect(anchor).toContain('rel="noopener noreferrer"');
+  });
+
+  it("狭い配置では、ヘッダの直下にライセンスのリンクを出さない", () => {
+    const markup = renderToStaticMarkup(
+      <Toolbar embedded={false} narrow session={fakeSession()} />,
+    );
+    expect(markup).not.toContain("/licenses/");
   });
 
   it("埋め込まない広い配置では、名前の前に一覧へ戻るリンクを置く", () => {
@@ -87,6 +111,7 @@ describe("Toolbar", () => {
       "playground-code-header-list",
       "playground-code-save-status",
       "playground-code-help",
+      "playground-code-licenses",
       "playground-code-run",
     ]);
     expect(markup).toContain('href="https://fukuemon.dev/playground"');
