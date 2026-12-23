@@ -1,7 +1,6 @@
-/** Lighthouse の計測（scripts/measure-top-lighthouse.mjs。既定はトップで、--path でほかのページ）の 1 回の値のうち、集計に使うもの */
-
 const HALF_DIVISOR = 2;
 
+/** Lighthouse の計測（scripts/measure-top-lighthouse.mjs。既定はトップで、--path でほかのページ）の 1 回の値のうち、集計に使うもの */
 export type Row = {
   score: number;
   fcp: number;

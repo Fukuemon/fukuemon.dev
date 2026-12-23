@@ -139,7 +139,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 `typescript/consistent-type-definitions` は `**/*.d.ts` だけを外す。
 宣言のマージは `interface` でしか書けないので、マージする宣言は `.d.ts` のファイルに置く。
 
-`import/no-default-export` は、読み込む側が default export を要るファイルを外す。
+`import/no-default-export` は、読み込む側が default export が要るファイルを外す。
 
 - Storybook: `**/*.stories.*`、`**/.storybook/*`
 - 設定ファイル: `**/*.config.*`
@@ -150,18 +150,17 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 `eslint/max-classes-per-file` は、次のファイルだけを外す。
 関数かオブジェクトで書けるものは、`class` を使わない。
 
-| ファイル                                                   | 理由                                                      |
-| ---------------------------------------------------------- | --------------------------------------------------------- |
-| `packages/content-model/src/graph.ts`                      | 呼び出す側が `instanceof` で区別するカスタム `Error`      |
-| `packages/content-model/src/series.ts`                     | 同上                                                      |
-| `packages/node-runtime/src/backend.ts`                     | 同上                                                      |
-| `packages/node-runtime/src/types.ts`                       | 同上                                                      |
-| `packages/e2e/lint/find-duplicate-mocks.ts`                | カスタム `Error`。配布元の写し                            |
-| `packages/go-runtime/src/worker/vendor/wasm_exec.d.ts`     | Go の配布物の型の宣言。JavaScript の側は `ignorePatterns` |
-| `apps/preview/src/client/ws-shim.test.ts`                  | テストする shim が継承する `WebSocket` の代わり           |
-| `apps/web/src/features/garden-stage/stage.adapter.test.ts` | 組み込みの `Date` を継承する                              |
-| `packages/node-runtime/src/console-value.test.ts`          | 写す対象が、組み込みを継承した値である                    |
-| `packages/node-runtime/src/preview-console.test.ts`        | 写す対象が、`Node` を継承した要素である                   |
+| ファイル                                               | 理由                                                                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `packages/content-model/src/graph.ts`                  | 公開するカスタム `Error`                                                                            |
+| `packages/content-model/src/series.ts`                 | 同上                                                                                                |
+| `packages/node-runtime/src/backend.ts`                 | 同上                                                                                                |
+| `packages/node-runtime/src/types.ts`                   | 同上                                                                                                |
+| `packages/e2e/lint/find-duplicate-mocks.ts`            | カスタム `Error`。配布元の写し                                                                      |
+| `packages/go-runtime/src/worker/vendor/wasm_exec.d.ts` | Go の配布物の型の宣言。JavaScript の側は `ignorePatterns`                                           |
+| `apps/preview/src/client/ws-shim.test.ts`              | テストする shim に渡す `WebSocket` のコンストラクタの代わりで、`new` できる型と `instanceof` が要る |
+| `packages/node-runtime/src/console-value.test.ts`      | 写す対象が、組み込みを継承した値である                                                              |
+| `packages/node-runtime/src/preview-console.test.ts`    | テストするスクリプトが `instanceof` で見分ける、継承した要素の代わり                                |
 
 `eslint/no-magic-numbers` は、値そのものを読ませるファイルを外す。
 

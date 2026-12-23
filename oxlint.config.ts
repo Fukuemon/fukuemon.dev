@@ -225,7 +225,7 @@ const DRAWING_FILES = [
   "scripts/build-art.mjs",
 ];
 
-// constraint: ファイルの置き方を読み込む側が決め、default export を要る (context/conventions/checks.md)
+// constraint: ファイルの置き方を読み込む側が決め、default export が要る (context/conventions/checks.md)
 const DEFAULT_EXPORT_REQUIRED = [
   "**/*.stories.*",
   "**/.storybook/*",
@@ -245,7 +245,6 @@ const CLASS_FILES = [
   "packages/node-runtime/src/types.ts",
   "packages/go-runtime/src/worker/vendor/wasm_exec.d.ts",
   "apps/preview/src/client/ws-shim.test.ts",
-  "apps/web/src/features/garden-stage/stage.adapter.test.ts",
   "packages/node-runtime/src/console-value.test.ts",
   "packages/node-runtime/src/preview-console.test.ts",
 ];

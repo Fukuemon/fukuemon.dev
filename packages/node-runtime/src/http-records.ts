@@ -8,12 +8,12 @@ type HttpHeaderLine = HttpRecord["request"]["headers"][number];
 /** 1 つの実行環境が持つ HTTP の記録の上限。超えたときは、古いものから捨てる。 */
 const MAX_RECORDS = 500;
 
+const BYTES_PER_KIB = 1024;
+const MAX_BODY_TEXT_KIB = 64;
 /**
  * 1 行の記録の大きさの上限。訪問者のプログラムも記録の行を出せるので、preload が出す大きさを超えた分を切る。
  * 本文の文字数は、preload が記録する 64 KB を UTF-8 で読んだ文字数を超えない値にする。
  */
-const BYTES_PER_KIB = 1024;
-const MAX_BODY_TEXT_KIB = 64;
 const MAX_BODY_TEXT = MAX_BODY_TEXT_KIB * BYTES_PER_KIB;
 const MAX_HEADERS = 100;
 const MAX_URL_KIB = 8;
@@ -22,11 +22,11 @@ const MAX_URL = MAX_URL_KIB * BYTES_PER_KIB;
 const MAX_HEADER_NAME = 256;
 const MAX_HEADER_VALUE_KIB = 8;
 const MAX_HEADER_VALUE = MAX_HEADER_VALUE_KIB * BYTES_PER_KIB;
-/** 所要時間の上限と、受けた時刻が今より先でよい幅。 */
 const HOURS_PER_DAY = 24;
 const MINUTES_PER_HOUR = 60;
 const SECONDS_PER_MINUTE = 60;
 const MS_PER_SECOND = 1000;
+/** 所要時間の上限と、受けた時刻が今より先でよい幅。 */
 const DAY_MS = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 const MAX_PORT = 65_535;
 const MIN_STATUS = 100;

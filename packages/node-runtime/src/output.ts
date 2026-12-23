@@ -2,8 +2,8 @@ import type { OutputLog } from "./types";
 
 const TRIM_THRESHOLD_FACTOR = 2;
 
-/** 1 つの出力の記録が持つ上限。超えたときは、古い側から捨てる。 */
 const CHARS_PER_KIB = 1024;
+/** 1 つの出力の記録が持つ上限。超えたときは、古い側から捨てる。 */
 const MAX_OUTPUT_CHARS = CHARS_PER_KIB * CHARS_PER_KIB;
 
 export type WritableOutputLog = OutputLog & { append: (chunk: string) => void };

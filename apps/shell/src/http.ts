@@ -1,8 +1,7 @@
-/** 解決した Range の結果。`ignore` は Range を無視して全体を返し、`unsatisfiable` は 416 にする。 */
-
 const WEAK_ETAG_PREFIX = "W/";
 const MS_PER_SECOND = 1000;
 
+/** 解決した Range の結果。`ignore` は Range を無視して全体を返し、`unsatisfiable` は 416 にする。 */
 export type RangeResult =
   | { readonly kind: "ignore" }
   | { readonly kind: "unsatisfiable" }
