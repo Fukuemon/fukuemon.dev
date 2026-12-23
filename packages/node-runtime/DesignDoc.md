@@ -282,6 +282,7 @@ sequenceDiagram
   4. 内側の iframe の読み込みが完了したら、中継のページは `{ type: "preview:loaded" }` をツールのページの origin を宛先にして送る。
   5. `PortFrame` は、開いた中継のページの `contentWindow` と origin の両方が一致する `preview:loaded` を受けたときに、`PREVIEW_TIMEOUT_MS` の判定で読み込みの完了とする。
 - 「別のタブで開く」ボタンは、`relayUrl` があるポートでは出さない。直接開いたタブには、中継のページが無いためである。
+  - 中継のページを使うポートには、別のタブでプレビューを開く経路を作らない。
 - ポートは origin では見分けられないので、中継のページごとの `contentWindow` で見分ける。
 - 中継のページは、ツールのページの origin をクエリから受けない。固定の一覧（本番 `https://play.fukuemon.dev`、開発 `https://dev-play.fukuemon.dev`）に含まれる origin から最初のメッセージを受けたときに、その origin を確認済みとして使う。
 - Worker は、中継のページに `Content-Security-Policy: frame-ancestors` を返し、ツールのページと、それを埋め込む記事の origin だけを祖先にできるようにする。
@@ -432,7 +433,6 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - Service Worker が作る応答の `Set-Cookie` は、Fetch の仕様で禁止されたレスポンスヘッダなので、ブラウザに適用されず、`document.cookie` だけが使える。
   - `vm.fetch` が返す `Response` の `getSetCookie()` は、`Set-Cookie` を返さない。ツールのページは、ゲストの `Set-Cookie` をプレビューに渡せない。
   - Cookie を含む認可コードフローを、プレビューでどう扱うかは未決定である。
-- 中継のページを使うポートで、別のタブでプレビューを開く経路を用意するかは未決定である。[画面仕様書](../../docs/screens/playground/playground-code.md) は「別のタブで開く」ボタンを持つので、unkernel をデフォルトにするときに、仕様書を直すか経路を足すかを決める。
 
 未実装
 

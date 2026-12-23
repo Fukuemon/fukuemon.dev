@@ -272,7 +272,6 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | エディタ                               | 入力 | `playground-code-editor`               |
 | 「再読み込み」ボタン                   | 操作 | `playground-code-reload`               |
 | URL の入力欄                           | 入力 | `playground-code-url`                  |
-| 「別のタブで開く」ボタン               | 操作 | `playground-code-open-tab`             |
 | 起動の進み                             | 表示 | `playground-code-booting`              |
 | 実行待ちの案内                         | 表示 | `playground-code-waiting-run`          |
 | プレビュー                             | 表示 | `playground-code-preview`              |
@@ -757,20 +756,6 @@ iOS と iPadOS でタブがメモリ不足で落とされページが読み込�
 - `localhost:<ポート>/<パス>` または `http://localhost:<ポート>/<パス>` を入れて Enter キーを押したとき、待ち受け中のポートならその URL をプレビューで開く。
 - 受け付けない形式または待ち受けていないポートを入れて Enter キーを押したとき、何も開かず元の URL に戻す。
 - Escape キーを押したとき、またはページ内でフォーカスが外れたとき、打ちかけの文字を捨てて元の URL に戻す。
-
-### 「別のタブで開く」ボタン
-
-#### 概要
-
-現在プレビューで開いている URL を、同じブラウザの別タブで開くボタンである。
-
-#### 表示
-
-- `runtimes` で `node` または `go` を選んでおり、プロジェクトのサーバーが待ち受けているときだけ表示する。
-
-#### 操作
-
-- 押したとき、現在プレビューで開いている URL を割り当ての URL へ読み替えて別タブで開く。
 
 ### 起動の進み
 
