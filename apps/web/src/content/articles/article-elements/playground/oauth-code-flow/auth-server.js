@@ -9,7 +9,7 @@ const codes = new Map();
 const random = () => randomBytes(16).toString("hex");
 
 // 登録したクライアントの、コードを返してよい URL。本物の認可サーバーと同じく、完全一致で比べる
-const registeredRedirectUri = () => new URL("/callback", browserUrl(3000)).href;
+const registeredRedirectUri = () => new URL("callback", browserUrl(3000)).href;
 
 const isRegistered = (params) =>
   params.get("client_id") === CLIENT_ID && params.get("redirect_uri") === registeredRedirectUri();
@@ -44,7 +44,7 @@ async function handle(request, response) {
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     response.end(
       `<h1>認可サーバー</h1><p>demo-client に、名前の読み取りを許しますか。</p>` +
-        `<form method="post" action="/authorize">${fields}<button>許可する</button></form>`,
+        `<form method="post" action="authorize">${fields}<button>許可する</button></form>`,
     );
     return;
   }

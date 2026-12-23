@@ -22,6 +22,12 @@ import {
   resolveImagePaths,
   validateComponents,
 } from "./unkernel-images.mts";
+import {
+  extractCopyrights,
+  htmlToText,
+  markdownPreamble,
+  renderLicenseSections,
+} from "./unkernel-licenses.mts";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
@@ -180,6 +186,14 @@ void describe("部品の取り出し", () => {
   void test("壊れた lock を断る", () => {
     assert.equal(parseNpmLock("{").ok, false);
     assert.equal(parseNpmLock("{}").ok, false);
+  });
+
+  void test("依存が 0 件の lock は、allowNoDependencies のときだけ部品 0 件になる", () => {
+    const empty = JSON.stringify({ lockfileVersion: 3, packages: { "": { name: "app" } } });
+    assert.equal(parseNpmLock(empty).ok, false);
+    assert.deepEqual(parseNpmLock(empty, { allowNoDependencies: true }), { ok: true, value: [] });
+    const skipped = parseNpmLock(LOCK, { installed: () => false, allowNoDependencies: true });
+    assert.equal(skipped.ok, false);
   });
 
   void test("同じ名前と版が複数の階層に入る lock は 1 件にまとめ、入手先を和集合にする", () => {
@@ -467,6 +481,118 @@ void describe("NOTICE.md と sbom.json", () => {
   });
 });
 
+void describe("著作権表示とライセンス全文", () => {
+  const component = (name, license) => ({
+    origin: "npm",
+    name,
+    version: "1.0.0",
+    license,
+    sources: ["u"],
+    purl: `pkg:npm/${name}@1.0.0`,
+  });
+  const texts = new Map([
+    ["MIT", "MIT text\n"],
+    ["Apache-2.0", "Apache text\n"],
+    ["GPL-2.0-only", "GPL text\n"],
+  ]);
+  const render = (components, evidence = new Map(), standard = texts) =>
+    renderLicenseSections(components, evidence, standard);
+
+  void test("著作権表示の行を取り出し、条文と記入例は除く", () => {
+    const text = [
+      "Copyright (c) 2010 - 2021 Brian Carlson",
+      " * Copyright 2017 Lovell Fuller and others.",
+      "Copyright Joyent, Inc. and other Node contributors.",
+      "© 1995-2016 International Business Machines Corporation and others",
+      "Copyright [yyyy] [name of copyright owner]",
+      "Copyright (C) 1989, 1991 Free Software Foundation, Inc.",
+      "Copyright (C) <year>  <name of author>",
+      "Copyright (c) 20xx Someone",
+      "Copyright (c) their respective copyright owners",
+      "copyright notice and this permission notice",
+      "copyright license to reproduce, prepare Derivative Works of,",
+      "(c) You may retain, in the Source form",
+      "COPYRIGHT HOLDERS BE LIABLE",
+      "Copyright Holder may include your modifications",
+    ].join("\n");
+    assert.deepEqual(extractCopyrights([text, "Copyright 2017 Lovell Fuller and others."]), [
+      "Copyright (c) 2010 - 2021 Brian Carlson",
+      "Copyright 2017 Lovell Fuller and others.",
+      "Copyright Joyent, Inc. and other Node contributors.",
+      "© 1995-2016 International Business Machines Corporation and others",
+    ]);
+  });
+
+  void test("Markdown の最初の見出しより前だけを取り出す", () => {
+    assert.equal(markdownPreamble("<!-- Copyright -->\n\n# T\nbody"), "<!-- Copyright -->\n\n");
+  });
+
+  void test("HTML はタグを除き、文字参照を 1 回だけ復号する", () => {
+    const text = htmlToText(
+      '<!DOCTYPE html><html><head><style>a{}</style></head><body><p>A &amp;lt; B\n see <a href="x">LICENSE</a>.</p><i>&#169; X &copy;</i></body></html>',
+    );
+    assert.equal(text, "A &lt; B see LICENSE.\n\n© X ©\n");
+  });
+
+  void test("表示がないときは知らせ、同梱の全文がなければ共通の全文を重複なく載せる", () => {
+    const result = render([
+      component("b", "(MIT OR Apache-2.0)"),
+      component("a", "MIT"),
+      component("c", "GPL-2.0-or-later"),
+    ]);
+    assert.equal(result.ok, true);
+    assert.match(result.value, /### a 1\.0\.0[\s\S]*### b 1\.0\.0[\s\S]*### c 1\.0\.0/);
+    assert.match(result.value, /著作権表示: 配布ファイルに著作権の表示なし\n/);
+    assert.match(result.value, /GPL-2\.0-or-later（本文は GPL-2\.0-only）/);
+    assert.deepEqual(result.value.split("## 共通ライセンス全文")[1].match(/^### .+$/gm), [
+      "### Apache-2.0",
+      "### GPL-2.0-only",
+      "### MIT",
+    ]);
+  });
+
+  void test("同梱の全文は、本文のバッククォートより長いフェンスで載せる", () => {
+    const evidence = new Map([
+      [
+        "pkg:npm/a@1.0.0",
+        {
+          copyrights: ["Copyright 2020 A"],
+          files: [{ name: "LICENSE", text: "```\nbody\n```\n", complete: true }],
+        },
+      ],
+    ]);
+    const result = render([component("a", "Unknown-1.0")], evidence);
+    assert.equal(result.ok, true);
+    assert.match(result.value, /````text\n```\nbody\n```\n````/);
+    assert.doesNotMatch(result.value, /## 共通ライセンス全文/);
+  });
+
+  void test("全文でない知らせには共通の全文を併せて載せる", () => {
+    const evidence = new Map([
+      [
+        "pkg:npm/a@1.0.0",
+        { copyrights: [], files: [{ name: "license.html", text: "moved\n", complete: false }] },
+      ],
+    ]);
+    const result = render([component("a", "MIT")], evidence);
+    assert.match(result.value, /#### license\.html[\s\S]*## 共通ライセンス全文[\s\S]*MIT text/);
+  });
+
+  void test("blessing で表示がないときは、パブリックドメイン宣言と書く", () => {
+    const result = render([component("s", "blessing")], new Map(), new Map([["blessing", "b"]]));
+    assert.match(result.value, /配布ファイルに著作権の表示なし（パブリックドメイン宣言）/);
+  });
+
+  void test("標準の全文がない識別子は失敗し、部品 0 件は何も足さず、同じ入力は同じ出力になる", () => {
+    const failed = render([component("a", "MIT AND Unknown-1.0")]);
+    assert.equal(failed.ok, false);
+    assert.match(failed.error, /標準の全文がない: Unknown-1\.0/);
+    assert.deepEqual(render([]), { ok: true, value: "" });
+    const two = [component("b", "MIT"), component("a", "MIT")];
+    assert.deepEqual(render(two), render([...two].reverse()));
+  });
+});
+
 void describe("CLI（モックの入力で全体を実行する）", () => {
   let dir;
   const run = (extra = [], outDir = "out") =>
@@ -567,8 +693,75 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
     assert.equal(first, second);
   });
 
+  void test("依存が 0 件の lock は、引数なしでは失敗し、--allow-no-dependencies では空の一式を出す", () => {
+    withLock((packages) => {
+      for (const key of Object.keys(packages)) if (key !== "") delete packages[key];
+    });
+    try {
+      assert.throws(() => run([], "out-empty"), /package-lock.json に依存がない/);
+      const manifest = JSON.parse(run(["--allow-no-dependencies"], "out-empty"));
+      const output = (path) => readFileSync(join(dir, "out-empty/images", path)).toString();
+      assert.deepEqual(JSON.parse(output(manifest.sbom.nm)).components, []);
+      assert.match(output(manifest.notice.nm), /部品は 0 件/);
+      assert.deepEqual(JSON.parse(output("node/node-demo.json")), manifest);
+    } finally {
+      writeFileSync(join(dir, "package-lock.json"), LOCK);
+    }
+  });
+
   void test("必須の依存が lock に無いときは失敗する", () => {
     assert.throws(() => run(["--require-nm", "react"]), /必須の部品がない: react/);
+  });
+
+  void test("THIRD-PARTY* と NOTICE* は第三者ライセンス文書として載せ、部品の著作権表示に混ぜない", () => {
+    const files = {
+      "THIRD-PARTY-LICENSE": "Copyright (c) 2001 Bundled\n",
+      ThirdPartyNotices: "Copyright (c) 2002 Other\n",
+      Notice: "Copyright (c) 2003 Notice\n",
+      "notice.js": "Copyright (c) 2004 Code\n",
+    };
+    for (const [name, text] of Object.entries(files))
+      writeFileSync(join(dir, "node_modules/vite", name), text);
+    try {
+      const manifest = JSON.parse(run([], "out-third"));
+      const notice = readFileSync(join(dir, "out-third/images", manifest.notice.nm)).toString();
+      const section = notice.split("### vite ")[1].split("\n### ")[0];
+      const [summary] = section.split("\n#### ");
+      assert.match(summary, /- 著作権表示: 配布ファイルに著作権の表示なし\n/);
+      assert.match(
+        summary,
+        /- 同梱の第三者ライセンス文書: `Notice`、`THIRD-PARTY-LICENSE`、`ThirdPartyNotices`\n/,
+      );
+      assert.match(summary, /- ライセンス全文: 「共通ライセンス全文」の MIT/);
+      assert.match(
+        section,
+        /#### THIRD-PARTY-LICENSE\n\n```text\nCopyright \(c\) 2001 Bundled\n```/,
+      );
+      assert.match(section, /#### Notice\n\n```text\nCopyright \(c\) 2003 Notice\n```/);
+      assert.doesNotMatch(section, /2004 Code/);
+    } finally {
+      for (const name of Object.keys(files)) rmSync(join(dir, "node_modules/vite", name));
+    }
+  });
+
+  void test("--require-os-licenses は、指定の部品にライセンスの文書がないと終了コード 1 で失敗する", () => {
+    mkdirSync(join(dir, "os-licenses/npm"), { recursive: true });
+    mkdirSync(join(dir, "os-licenses/nodejs"), { recursive: true });
+    writeFileSync(join(dir, "os-licenses/npm/LICENSE"), "text\n");
+    const withDir = (names) => [
+      "--os-licenses-dir",
+      join(dir, "os-licenses"),
+      "--require-os-licenses",
+      names,
+    ];
+    assert.doesNotThrow(() => run(withDir("npm"), "out-require-os"));
+    const error = failure(() => run(withDir("npm,nodejs,ghost"), "out-require-os-missing"));
+    assert.equal(error.status, 1);
+    assert.match(error.stderr, /OS の部品のライセンスの文書がない: nodejs、ghost/);
+    assert.throws(
+      () => run(["--require-os-licenses", "npm"], "out-require-os-nodir"),
+      /OS の部品のライセンスの文書がない: npm/,
+    );
   });
 
   void test("ライセンスが欠けた lock では失敗する", () => {
@@ -712,6 +905,32 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
       );
     } finally {
       writeFileSync(join(dir, "package-lock.json"), LOCK);
+    }
+  });
+
+  void test("同梱の LICENSE と README から NOTICE.md を作り、sbom.json は変えない", () => {
+    const base = JSON.parse(run([], "out-base"));
+    const readOut = (out, path) => readFileSync(join(dir, out, "images", path)).toString();
+    writeFileSync(join(dir, "node_modules/vite/LICENSE"), "MIT License\r\n");
+    writeFileSync(join(dir, "node_modules/vite/README.md"), "Copyright 2017 Someone\n");
+    writeFileSync(join(dir, "node_modules/vite/license.js"), "Copyright 2000 Code\n");
+    try {
+      const manifest = JSON.parse(run([], "out-license"));
+      const notice = readOut("out-license", manifest.notice.nm);
+      assert.match(
+        notice,
+        /- Copyright 2017 Someone\n[\s\S]*#### LICENSE\n\n```text\nMIT License\n```/,
+      );
+      assert.doesNotMatch(notice, /2000 Code/);
+      for (const key of ["os", "nm", "kernel"])
+        assert.equal(
+          readOut("out-license", manifest.sbom[key]),
+          readOut("out-base", base.sbom[key]),
+        );
+      assert.deepEqual(manifest, base);
+    } finally {
+      for (const name of ["LICENSE", "README.md", "license.js"])
+        rmSync(join(dir, "node_modules/vite", name));
     }
   });
 });

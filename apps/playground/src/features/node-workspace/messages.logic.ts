@@ -49,6 +49,12 @@ export const BOOT_NOTICES = {
       "前に追加で入れたパッケージは消えています。package.json に無いパッケージは、入れ直してください。",
     tone: "info",
   },
+  "packages-reset-after-failure": {
+    title: "実行環境を新しくしました",
+    message:
+      "起動に失敗したため、前に追加で入れたパッケージは消えています。package.json に無いパッケージは、入れ直してください。",
+    tone: "info",
+  },
   "not-persisted": {
     title: "別のタブが、この実行環境のディスクを使っています",
     message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",

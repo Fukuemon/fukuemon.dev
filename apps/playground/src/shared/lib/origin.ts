@@ -2,7 +2,7 @@
 export const PROD_SITE_ORIGIN = "https://fukuemon.dev";
 
 /** 環境変数の origin 文字列を検証する。末尾のスラッシュ、パス、改行、空白、非 HTTP スキームなどを拒否する */
-function assertOrigin(value: string, name: string): string {
+export function assertOrigin(value: string, name: string): string {
   let parsed: URL;
   try {
     parsed = new URL(value);

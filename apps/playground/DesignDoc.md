@@ -19,7 +19,7 @@ verified_commit: unverified
 全体の構成とホスト名は [fukuemon.dev Design Doc](../../docs/design/DesignDoc.md) に、実行環境の並べ方とつなぎは [プレイグラウンドのコードの実行環境の Design Doc](../../docs/design/features/playground-code/DesignDoc.md) にある。  
 実行環境ごとの処理は、次の package が持つ。
 
-- [@fukuemon/node-runtime](../../packages/node-runtime/DesignDoc.md): WebContainers で動く Node と、記録の store
+- [@fukuemon/node-runtime](../../packages/node-runtime/DesignDoc.md): unkernel で動く Node と、記録の store
 - [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md): Web Worker の PGlite
 - [@fukuemon/go-runtime](../../packages/go-runtime/DesignDoc.md): Go のコードの実行とテスト
 - [@fukuemon/runtime-bridge](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口と、Node のコードと PGlite のつなぎ
@@ -46,13 +46,14 @@ verified_commit: unverified
 
 ### アプリとパス
 
-`apps/playground` は、Vite の React のアプリである。HTML のエントリーポイントは `code/index.html` の 1 つで、1 つの React のツリーになる。  
+`apps/playground` は、Vite の React のアプリである。HTML のエントリーポイントは `code/index.html` と `licenses/index.html` の 2 つで、それぞれが 1 つの React のツリーになる。  
 ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、使う実行環境を search params で選ぶ](adr/code-screen-and-runtimes.md)
 
-| パス     | 中身                                                    |
-| -------- | ------------------------------------------------------- |
-| `/code/` | コードの実行環境。cross-origin isolation のヘッダを返す |
-| `/`      | `https://fukuemon.dev/playground` へリダイレクトする    |
+| パス         | 中身                                                    |
+| ------------ | ------------------------------------------------------- |
+| `/code/`     | コードの実行環境。cross-origin isolation のヘッダを返す |
+| `/licenses/` | 配るイメージの部品のライセンスとソースの場所            |
+| `/`          | `https://fukuemon.dev/playground` へリダイレクトする    |
 
 - 開くプロジェクトは、クエリの `project` で指定する（`/code/?runtimes=node&project=<埋め込みの ID>`）。無いときは、Node の実行環境を起動するなら Node の、ほかは SQL のデフォルトのプロジェクトを開く。
 - `runtimes` は、`node`、`go`、`sql`、`shell` をカンマで並べる。無いときと、知らない値だけのときは、4 つを選んだものとする。`go` は Node の実行環境も起動する。`shell` だけのときは、`node` と `sql` を選んだものとする。
@@ -69,35 +70,39 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 ### ディレクトリ
 
 `apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
-`app/main.tsx` は `app/CodePage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
+`app/main.tsx` は `app/CodePage.tsx` を、`app/licenses-main.tsx` は `app/LicensesPage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
 2 つの機能のページのヘッダが共有する部品（一覧へ戻るリンク、帯のクラス、保存の状態のヘルプ、「…」のメニュー、サンプルを切り替えるメニュー）は `shared/page-header/` に置く。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
 
 ```text
 apps/playground/
   code/index.html      コードの実行環境のエントリーポイント
+  licenses/index.html  ライセンスのページのエントリーポイント
   src/
     app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、読み込みの失敗の表示、ページの地と題
     features/
       node-workspace/  Node の実行環境の画面。コードのエディタのコンポーネント、SQL の表示の切り替え、ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
       sql-workspace/   SQL のパネルだけの画面と、その状態
+      licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
     data/
       project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
+      locks/           サンプルに同梱する package-lock.json
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
       persistence/     訪問者のファイルの保存
     domain/
-      project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定
+      project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
     shared/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
       layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
-      lib/             fukuemon.dev の origin（SITE_ORIGIN）
+      lib/             このビルドが使う origin（SITE_ORIGIN、SHELL_ORIGIN、PREVIEW_ORIGIN）
       page-header/     2 つの機能のページのヘッダが共有する部品と、確認のダイアログの testid
       sql-console/     SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
       store/           2 つの機能が使う store の作成（createStore）と、store を React で読むフック（useStore）
 ```
 
-- 2 つの機能は互いに import せず、両者を並べるのは `app/` だけとする。
+- 機能は互いに import せず、並べるのは `app/` だけとする。
+- `features/licenses/` は `@fukuemon/node-runtime` を import せず、起点の JSON を自分で検証する。`@fukuemon/node-runtime/unkernel` を import するのは、`features/node-workspace/runtime-backend.adapter.ts` だけである。
 - 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
 - `shared/page-header/` は、`data/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `data/samples/` から読んで props で渡す。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
@@ -114,6 +119,7 @@ flowchart TB
   app["app/"]
   node["features/node-workspace"]
   sql["features/sql-workspace"]
+  licenses["features/licenses"]
   data["data/project、samples、persistence"]
   domain["domain/project、runtime"]
   shared["shared/code-editor、layout、lib、page-header、sql-console、store"]
@@ -125,6 +131,11 @@ flowchart TB
 
   app --> node
   app --> sql
+  app --> licenses
+  licenses --> data
+  licenses --> domain
+  licenses --> shared
+  licenses --> ui
   app --> data
   app --> domain
   app --> shared
@@ -207,11 +218,11 @@ flowchart TB
 - ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。
 - `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/shared/page-header/SampleMenu.tsx`）にする。
   - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
-  - 別のサンプルを選ぶと、`sampleUrl`（`src/data/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。WebContainers はページに 1 つしか起動できず、URL が開いているサンプルを表すためである。
+  - 別のサンプルを選ぶと、`sampleUrl`（`src/data/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。実行環境はページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
   - 切り替えた先は、再訪と同じに扱う（[node-runtime-boot](adr/node-runtime-boot.md)）。
   - 開いているサンプルを選んだときは、読み直さずにメニューを閉じる。
   - 切り替えで消える変更があるときだけ、`ConfirmDialog` で確認してから読み直す。確認を出す条件は「保存」の節にある。
-- React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。Vite+ の `vp dev` は、WebContainers で読めるネイティブの binding が無く、起動しない。
+- React（Vite）のサンプルは、素の Vite の開発サーバーを動かす。
 - Hono のサンプルは、`@hono/node-server` のサーバーを `node --watch` で 3000 番に動かす。
 - React と Hono のサンプルは、Vite の開発サーバーに `@hono/vite-dev-server` を足し、5173 番の 1 つのサーバーで、`/api/` で始まるパスを Hono に、ほかを Vite に渡す。  
   プレビューのポートを 1 つにするためである。
@@ -254,9 +265,96 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 - PGlite は、SQL のパネルだけの画面では開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む。
   - ADR: [PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む](adr/pglite-load-timing.md)
 
+### 実行環境と origin
+
+Node の実行環境は unkernel で起動する。`src/features/node-workspace/runtime-backend.adapter.ts` だけが `@fukuemon/node-runtime/unkernel` を import する。
+教材の ID は、埋め込みの ID かサンプルの ID から `materialIdOf`（`src/domain/project/material-id.ts`）で決める。
+
+unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origins.ts`）。
+
+| 定数             | 使い道                                    | 本番のビルド                   | 開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルド |
+| ---------------- | ----------------------------------------- | ------------------------------ | ------------------------------------------------ |
+| `SHELL_ORIGIN`   | `/images` の下からイメージを読む          | `https://shell.fukuemon.dev`   | `https://dev-shell.fukuemon.dev`                 |
+| `PREVIEW_ORIGIN` | プレビューの中継のページと Service Worker | `https://preview.fukuemon.dev` | `https://dev-preview.fukuemon.dev`               |
+
+開発サーバーと dev のビルドは、環境変数 `VITE_SHELL_ORIGIN` と `VITE_PREVIEW_ORIGIN` で値を替えられる。
+
+### 手元で Node の実行環境を動かす
+
+配信中の 2 つの origin は、`localhost` のページからの要求を受けない。手元では、`apps/shell` と `apps/preview` を HTTPS で起動して、その origin を渡す。
+コマンドは、リポジトリのルートで実行する。
+
+1. `localhost` の自己署名の証明書を作る。
+
+   ```sh
+   mkdir -p /tmp/fukuemon-https
+   openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
+     -addext subjectAltName=DNS:localhost \
+     -keyout /tmp/fukuemon-https/key.pem -out /tmp/fukuemon-https/cert.pem
+   ```
+
+2. 動かす教材のイメージを `dev-shell.fukuemon.dev` から取得し、手元の R2 のエミュレーターに入れる。`for` の行には、動かす教材の ID を並べる。  
+   カーネルは Brotli で圧縮したまま入れ、ほかのファイルは圧縮せずに入れる。
+
+   ```sh
+   for id in react-vite; do
+     base=https://dev-shell.fukuemon.dev/images
+     mkdir -p "/tmp/fukuemon-https/images/node"
+     curl -fsS "$base/node/$id.json" -o "/tmp/fukuemon-https/images/node/$id.json"
+     files=$(node -p 'const m = require(process.argv[1]); [m.kernel.path, m.os.path, m.nm.path].join("\n")' "/tmp/fukuemon-https/images/node/$id.json")
+     for key in "node/$id.json" $(echo "$files"); do
+       mkdir -p "$(dirname "/tmp/fukuemon-https/images/$key")"
+       case $key in
+         *.wasm) encoding=br ;;
+         *) encoding=identity ;;
+       esac
+       curl -fsS -H "Accept-Encoding: $encoding" "$base/$key" -o "/tmp/fukuemon-https/images/$key"
+       pnpm --filter @fukuemon/shell exec wrangler r2 object put "fukuemon-dev-shell-images-dev/images/$key" \
+         --env dev --local --file "/tmp/fukuemon-https/images/$key"
+     done
+   done
+   ```
+
+3. 1 つ目の端末で、イメージの origin を起動する。
+
+   ```sh
+   pnpm --filter @fukuemon/shell exec wrangler dev --env dev --port 8791 \
+     --local-protocol https \
+     --https-key-path /tmp/fukuemon-https/key.pem --https-cert-path /tmp/fukuemon-https/cert.pem \
+     --var ALLOWED_ORIGIN:http://localhost:5173
+   ```
+
+4. 2 つ目の端末で、プレビューの origin を起動する。
+
+   ```sh
+   pnpm --filter @fukuemon/preview run build
+   pnpm --filter @fukuemon/preview exec wrangler dev --env dev --port 8792 \
+     --local-protocol https \
+     --https-key-path /tmp/fukuemon-https/key.pem --https-cert-path /tmp/fukuemon-https/cert.pem \
+     --var TOOL_ORIGIN:http://localhost:5173
+   ```
+
+5. 3 つ目の端末で、開発サーバーを起動する。
+
+   ```sh
+   VITE_SHELL_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
+     pnpm --filter @fukuemon/playground run dev
+   ```
+
+6. この証明書を許可した Chrome を、専用のプロファイルで起動する。証明書を OS に登録しないまま、Service Worker を登録できる。
+
+   ```sh
+   spki=$(openssl x509 -in /tmp/fukuemon-https/cert.pem -pubkey -noout |
+     openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64)
+   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+     --user-data-dir=/tmp/fukuemon-https/chrome \
+     --ignore-certificate-errors-spki-list="$spki" \
+     "http://localhost:5173/code/?runtimes=node&sample=react-vite"
+   ```
+
 ### 起動から実行まで
 
-ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと違うときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
+ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと一致すると判定できないときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](adr/node-runtime-boot.md)
 
 ```mermaid
 sequenceDiagram
@@ -306,7 +404,7 @@ sequenceDiagram
 - 実行のボタンは、動いている起動のコマンドを止め、終了を 2 秒まで待ってから実行する。自動の実行とボタンの実行は 1 つのキューに並べる。
 - 「実行環境を起動し直す」は、いつでも使える。古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。読めないときは 5 秒で諦め、最後に読めた結果か、前に起動したときのファイルで起動する。
   - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
-- 訪問者は、ログの端末で WebContainers のシェルを制限なしで使う。
+- 訪問者は、ログの端末で実行環境のシェルを制限なしで使う。
   - ADR: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
 
 SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  

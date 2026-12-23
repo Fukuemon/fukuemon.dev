@@ -1,0 +1,17 @@
+.root {
+  display: flex;
+  inline-size: 100%;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  flex-direction: column;
+  gap: var(--app-space-lg);
+  padding: var(--app-space-md);
+}
+
+.title {
+  color: var(--app-color-text);
+  font-family: var(--app-text-font-heading);
+  font-weight: var(--app-text-heading-weight);
+  font-size: var(--app-text-heading-sm-size);
+  line-height: var(--app-text-heading-sm-line-height);
+}

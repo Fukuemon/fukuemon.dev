@@ -86,6 +86,8 @@ export function createBackend(
   const { materialId } = options;
   const previewOrigin = trimSlash(options.previewOrigin);
   let booted = false;
+  // constraint: booted は起動が失敗しても true になるので、完了した起動は別に持つ
+  let completed = false;
   // constraint: 同じページでは、失敗した起動のディスクも開き直さない
   let opened: readonly DiskId[] = [];
   let previousStop: StopTiming | undefined;
@@ -148,9 +150,15 @@ export function createBackend(
             (error: unknown) => console.warn("ディスクの記録を書けない", error),
           );
           if (plan.versionChanged) onNotice?.("packages-reset" satisfies BootNotice);
+          // constraint: 起動が一度も完了していないページで記録のディスクを捨てるのは、前の起動が失敗したときだけである
+          if (plan.replaced && !completed) {
+            onNotice?.("packages-reset-after-failure" satisfies BootNotice);
+          }
         } else {
           onNotice?.(notPersistedNotice(vm.dataDisk));
         }
+        // constraint: 中止された起動は、後から完了しても訪問者には失敗である
+        if (!signal?.aborted) completed = true;
         return instance;
       } catch (cause) {
         if (vm) await shutdownKernel(vm);

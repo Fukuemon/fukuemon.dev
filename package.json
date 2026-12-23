@@ -98,7 +98,8 @@
       },
       "apps/playground": {
         "entry": [
-          "src/*/main.tsx"
+          "src/*/main.tsx",
+          "src/app/licenses-main.tsx"
         ],
         "ignoreDependencies": [
           "@codemirror/lang-go",

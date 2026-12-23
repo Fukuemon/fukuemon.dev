@@ -2,6 +2,7 @@
 import {
   createKernel,
   type CreateKernelOptions,
+  fetchOver,
   type Pty,
   resetDataDisk,
   type Subprocess,
@@ -26,7 +27,7 @@ const httpDisk = (url: string) => ({
 });
 
 /** 起動したカーネルの、使うメンバー。 */
-export type StartedKernel = Pick<Vm, "connect" | "fetch" | "sync" | "stop" | "exited"> & {
+export type StartedKernel = Pick<Vm, "connect" | "sync" | "stop" | "exited"> & {
   disks: readonly (VmDataDisk & { index: number })[];
   exec: (
     file: string,
@@ -104,8 +105,8 @@ export async function launchKernel(
         })),
       };
     },
-    connect: (port) => kernel.connect(port),
-    fetch: (input, init) => kernel.fetch(input, init),
+    connect: (port, options) => kernel.connect(port, options),
+    fetchOver: (connect, url, init) => fetchOver(connect, url, init),
     sync: () => kernel.sync(),
     stop: () => kernel.stop(),
     exited: kernel.exited,

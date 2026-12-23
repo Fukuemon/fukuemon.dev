@@ -49,7 +49,7 @@ status: draft
 | ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                             |
 | シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                                   |
 
-- Node と npm の実行は、現行は WebContainers で行い、unkernel へ移行する（[packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)）。
+- Node と npm の実行は unkernel で行う（[packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)）。
 - SQL は PGlite で動かす（[shared-pglite](../../../adr/shared-pglite.md)）。
 - Go のコードは、Go のコンパイラとリンカの WASM でビルドし、sandbox の iframe の中の Web Worker で動かす（[packages/go-runtime の go-compiler-wasm](../../../../packages/go-runtime/adr/go-compiler-wasm.md)）。
 - シェルは unkernel の Alpine で動かす（[shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)）。

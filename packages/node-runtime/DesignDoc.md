@@ -65,9 +65,12 @@ packages/node-runtime/src/
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
 - ツリーの store は、`node_modules` の下を、パッケージのディレクトリまでにする。中身まで出すと、項目が数千になるためである。
 - `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。`createNodeRuntime` が backend へ委譲し、`src/webcontainer/` では何もしない。
-- 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice`（`packages-reset`、`not-persisted`、`not-persisted-browser`）を持つ。呼ぶのは `src/unkernel/` だけである。
-  - `packages-reset` は版の変更で追加のパッケージが消えたことを知らせる。残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
-- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend で起動する。2 つの関数は、subpath export `./unkernel` が公開する。`apps/playground` はこの subpath を import しない。
+- 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice` を持つ。
+  - `onNotice` の値は、`packages-reset`、`packages-reset-after-failure`、`not-persisted`、`not-persisted-browser` の 4 つである。
+  - `onStage` と `onNotice` を呼ぶのは `src/unkernel/` だけである。
+  - `packages-reset` は版の変更で、`packages-reset-after-failure` は起動の失敗の後の起動で、追加のパッケージが消えたことを知らせる。
+  - 残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
+- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend で起動する。2 つの関数は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
 
 ### RuntimeBackend
 
@@ -136,7 +139,7 @@ registry の応答の Edge のキャッシュは未実装である。
 - 自動の `npm install` は `--ignore-scripts` を付けて流し、registry の応答は Edge でキャッシュする。\
   `--ignore-scripts` は `apps/playground` が付ける。
 - 入っている依存（`node_modules/.package-lock.json`）が作業ディレクトリのロックファイルと一致するときは、自動の `npm install` を省く。省く条件は `apps/playground` が決める。
-  - ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと違うときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](../../apps/playground/adr/node-runtime-boot.md)
+  - ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと一致すると判定できないときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](../../apps/playground/adr/node-runtime-boot.md)
 - ブラウザの対応は `checkSupport()` で確認し、JSPI が無いときは起動せずに案内を出す。
 
 #### イメージの配信
@@ -154,6 +157,8 @@ registry の応答の Edge のキャッシュは未実装である。
 | `node/<material-id>.json`                     | 現在の `os-id`、`nm-id`、サイズ、SHA-256、`NOTICE.md` のパス | `no-cache`                            |
 
 - `<os-id>` と `<nm-id>` は、元の版と SHA-256 の先頭 8 桁から作る。ファイルは書き換えず、更新は新しいパスに置く。
+- `<material-id>` は、サンプルでは `sample` の ID、記事の教材では埋め込みの ID の `/` を `.` に替えた値にする。
+  - この対応は、`apps/playground` の `src/domain/project/material-id.ts` が持つ。
 - 起動の起点は `node/<material-id>.json` だけにする。ファイルのパスは、この JSON から決める。
 - Worker は、R2 の `head` で大きさと `httpEtag` と `uploaded` を読み、`If-None-Match`、`Range`、`If-Range` を自分で判定する。`httpEtag` を `ETag`、`uploaded` を `Last-Modified` として返し、`Range` には 206 と `Content-Range` で答える。
   - 本文は、決めた範囲と `onlyIf.etagMatches`（`head` で読んだ ETag）を付けた R2 の `get` で読む。
@@ -195,7 +200,7 @@ sequenceDiagram
     T->>S: ⑤ 開いたディスクを記録する
     opt 古いディスクが残っている
       T->>U: ⑥ resetDataDisk で古いディスクを消す
-      T-->>T: version が変わったときだけ、追加のパッケージを入れ直す旨を 1 回出す
+      T-->>T: version が変わったか、起動の失敗の後にディスクを捨てたときは、追加のパッケージを入れ直す旨を 1 回出す
     end
   end
 ```
@@ -215,7 +220,10 @@ sequenceDiagram
 - 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに `bootNodeRuntime` が受けたファイルを書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
 - 同じページでは、同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、使用中になるためである。
   - ハンドルを持ち続ける理由は未確認である。
-- 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。通知は、version が変わったときだけ出す。
+- 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。
+- 追加のパッケージが消えた通知は、version が変わったときと、起動の失敗の後に出す。
+  - 起動の失敗の後の通知は、ページで起動が一度も完了しないうちに、記録と version が同じディスクを捨てて永続のディスクで起動できたときに出す。
+  - 起動が完了した後の起動し直しでは、失敗を挟んでも出さない。
 - ページを離れる前に、`vm.sync()`（13〜14 ms）を呼ぶ。呼ばないと、直前の書き込みが失われ、中身が欠けたファイルを読むことがある。
   - 呼ぶのは `src/unkernel/` で、`NodeRuntime` と `RuntimeBackend` の型に同期の操作は足さない。`apps/playground` は同期を意識しない。
   - `files.writeFile` の後は、最後の書き込みから 2 秒（デバウンス）で呼ぶ。`visibilitychange` で隠れたとき、`pagehide` のとき、`teardown` では、すぐに呼ぶ。
@@ -249,7 +257,7 @@ sequenceDiagram
   F->>W: ⑤ ページと資源を要求する
   W->>R: ⑥ 要求を MessagePort と一緒に渡す
   R->>T: ⑦ postMessage で要求を渡す
-  T->>G: ⑧ vm.fetch で要求する
+  T->>G: ⑧ Cookie を付け、vm.connect の上の HTTP/1.1 で要求する
   G-->>T: 応答
   T-->>R: 応答
   R-->>W: 応答
@@ -267,6 +275,7 @@ sequenceDiagram
 - Service Worker は、ゲストの応答に `Cross-Origin-Embedder-Policy: require-corp` と `Cross-Origin-Resource-Policy: cross-origin` を足す。ツールのページが cross-origin isolated なので、iframe の文書にも COEP が要る。
 - Service Worker が動く前の中継のページの文書にも、Worker が同じ 2 つのヘッダを返す。
 - Service Worker は、遷移の応答が UTF-8 か `charset` の指定が無い HTML のときに、WebSocket を `postMessage` に差し替えるスクリプトを足す。コンソールの記録のスクリプトは足さず、ツールのページの側（`src/unkernel/`）が HTML に入れる。
+- `/` で始まる `Location` は、ツールのページが `/__uk/<port>` の下のパスに書き換える。[HTTP の要求と Cookie](#http-の要求と-cookie)
 - ゲストが `http://127.0.0.1:<port>/x` の形の絶対 URL を `Location` に返すと、プレビューは origin の外へ移動する。
 - Worker、Service Worker、中継のページは、`apps/preview` にある。
 - ツールのページへ渡す `OpenPort` の `url` は、`https://<プレビューの origin>/__uk/<port>/` にする。ポートはクエリでなくパスに入れ、ツールのページの origin はクエリで渡さない。
@@ -282,6 +291,7 @@ sequenceDiagram
   4. 内側の iframe の読み込みが完了したら、中継のページは `{ type: "preview:loaded" }` をツールのページの origin を宛先にして送る。
   5. `PortFrame` は、開いた中継のページの `contentWindow` と origin の両方が一致する `preview:loaded` を受けたときに、`PREVIEW_TIMEOUT_MS` の判定で読み込みの完了とする。
 - 「別のタブで開く」ボタンは、`relayUrl` があるポートでは出さない。直接開いたタブには、中継のページが無いためである。
+  - 中継のページを使うポートには、別のタブでプレビューを開く経路を作らない。
 - ポートは origin では見分けられないので、中継のページごとの `contentWindow` で見分ける。
 - 中継のページは、ツールのページの origin をクエリから受けない。固定の一覧（本番 `https://play.fukuemon.dev`、開発 `https://dev-play.fukuemon.dev`）に含まれる origin から最初のメッセージを受けたときに、その origin を確認済みとして使う。
 - Worker は、中継のページに `Content-Security-Policy: frame-ancestors` を返し、ツールのページと、それを埋め込む記事の origin だけを祖先にできるようにする。
@@ -297,6 +307,27 @@ sequenceDiagram
 - `isPreviewUrl` が https と別の origin を確認する条件は、変えない。
 - 自己署名の証明書の https の別 origin と Chrome の試作では、COEP、複数のポート、絶対パスのサブリソース（`clientId` からポートを決める）、HMR の WebSocket、コンソールの 2 段の転送が動く。
 - `apps/preview` の実装は、手元の http の 2 つの origin と Playwright の Chromium、Firefox、WebKit で、中継と遷移が動く。ツールのページは模擬のページで、https と実際の Safari では未確認である。
+
+##### HTTP の要求と Cookie
+
+ツールのページは、プレビューの要求を `vm.connect` の上の HTTP/1.1 で送る。
+`vm.fetch` は、ブラウザの `Request` と `Response` が `Cookie` と `Set-Cookie` を落とすので使わない。
+HTTP の解析は unkernel の `fetchOver` に任せる。`src/unkernel/http-client.ts` は、要求に `Cookie` の行を足し、応答の頭から `Set-Cookie` を取り出す。
+
+- 1 つの要求に 1 つの接続を使い、`Connection: close` と `Accept-Encoding: identity` を送る。
+- 要求のヘッダは、Fetch の仕様で禁止されたもの（`cookie`、`origin`、`referer`、`sec-` で始まるものなど）を渡さない。
+- `gzip`、`x-gzip`、`deflate` で圧縮された応答は展開し、ほかの `Content-Encoding` は 502 にする。
+- 応答の頭は 64 KiB、展開した後の本文は 64 MiB、全体は 30 秒を上限にする。
+  - 上限の超過と、途中で切れた応答は 502 になる。30 秒を超えた要求には返事をせず、Service Worker が 504 を返す。
+  - プレビューの origin へ返す失敗の文は固定で、応答のヘッダの値を含めない。
+- 要求の `cookie` は捨て、保管した Cookie だけを付ける。応答の `Set-Cookie` は、保管してから全て除く。
+- Cookie は `src/unkernel/cookie-jar.ts` がメモリに持つ。`Path`、`Expires`、`Max-Age` は RFC 6265 のとおりに扱う。
+  - パスは、`/__uk/<port>` を除いたゲストのパスで比べる。
+  - `Domain` は、`localhost`、`127.0.0.1`、プレビューのホスト名だけを受ける。
+  - `Secure` の Cookie も送る。ゲストへの接続は、ページの中で閉じるためである。
+  - 名前と値で 4,096 バイトを超えるものは捨て、50 件を超えたら作った順の古いものから捨てる。
+  - 出典: [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265#section-5)
+- 状態が 301、302、303、307、308 で、`/` で始まり `//` で始まらない `Location` は、`..` を解決してから `/__uk/<port>` を前に足す。`/__uk/<port>/` で始まるものには足さない。
 
 ##### ポートと中継のページの選び方
 
@@ -357,6 +388,7 @@ WebKit で停止させた後の動きは未確認である。
 - `navigate` は、遷移の要求のときに `true` にする。ツールのページは、`navigate` が `true` で、応答が UTF-8 か `charset` の指定が無い `text/html` のときだけ、コンソールの記録のスクリプトを入れる。`navigate` が `false` のとき（省略された場合を含む）は、応答を書き換えない。
   - 入れる位置は、`<head>` の直後、無ければ doctype の直後、どちらも無ければ先頭である。コメントの中の `<head>` と doctype は数えない。
 - 本文はまとめて 1 回で送り、ストリーミングしない。Server-Sent Events のように終わらない応答は扱えない。
+  - 本文と時間の上限は、[HTTP の要求と Cookie](#http-の要求と-cookie)にある。
 - 中継のページが無いか、30 秒で応答が無いときは、Service Worker が 504 を返す。`{ error }` と形の違う返事には 502 を返す。
 - WebSocket の MessagePort で流すメッセージは、次のとおり。
   - ツールが送る: `{ type: "open", protocol }`、`{ type: "message", data }`、`{ type: "close", code, reason }`
@@ -400,8 +432,8 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 移行の順序には、次の制約がある。
 
 - `RuntimeBackend` の型の変更は、`src/webcontainer/` と `src/unkernel/` の両方が通る形で、先に入れる。
-- `src/unkernel/` は、イメージの配信とプレビューの origin が動いてから、デフォルトにする。
-- `src/webcontainer/`、`@webcontainer/api`、[webcontainers-license](../../docs/adr/webcontainers-license.md) は、unkernel がデフォルトになり、E2E が通るまで消さない。
+- `apps/playground` は unkernel で起動する。`bootNodeRuntime`（WebContainers）を呼ぶ画面は無い。
+- `src/webcontainer/`、`@webcontainer/api`、[webcontainers-license](../../docs/adr/webcontainers-license.md) は、`apps/playground` が unkernel で起動する状態で E2E が通るまで消さない。
 
 ## Constraints
 
@@ -413,6 +445,12 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
   - ADR: [Node と npm の実行環境を unkernel（v0.3 系）へ寄せて最適化する](adr/node-runtime-with-unkernel.md)
 - 配信するイメージは書き換えず、更新は新しいパスに置く。同じパスで `ETag` と `Last-Modified` が変わると、Range で取り寄せた断片が、異なる版のものになるためである。
 - 同じ origin のプレビューは、ポートが違っても互いの保存領域に届く。
+- unkernel のプレビューは、Cookie の `SameSite` を判定しない。ほかのページが開いた iframe からの要求にも、保管した Cookie が付く。`SameSite` の動きを見せる教材には使えない。
+- サーバーが設定した Cookie と `document.cookie` は、互いに見えない。
+- `__Host-` と `__Secure-` の接頭辞の条件、`Partitioned`、有効期限の 400 日の上限は確認しない。
+- WebSocket のハンドシェイクには、保管した Cookie が付かない。
+- `fetch` の `credentials: "omit"` は見分けず、Cookie を付ける。
+- `http://localhost:<port>/` の形の絶対 URL の `Location` は書き換えない。
   - ADR: [unkernel のプレビューを、ツールのページと同じサイトの別の origin に置き、その origin の Service Worker で受ける](adr/preview-on-sibling-origin.md)
 
 ## Open Questions
@@ -429,11 +467,3 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - headless でない Chrome、Safari、Firefox と、ワーカー内の JSPI が無い環境での挙動は未確認。
 - 20 Mbps で Vite の応答が 11〜12 秒に延びる理由は未確認。
 - 30 秒の起動の上限（`BootError` の `timeout`）に、ディスクの取得を含めるかは未決定。
-- Service Worker が作る応答の `Set-Cookie` は、Fetch の仕様で禁止されたレスポンスヘッダなので、ブラウザに適用されず、`document.cookie` だけが使える。
-  - `vm.fetch` が返す `Response` の `getSetCookie()` は、`Set-Cookie` を返さない。ツールのページは、ゲストの `Set-Cookie` をプレビューに渡せない。
-  - Cookie を含む認可コードフローを、プレビューでどう扱うかは未決定である。
-- 中継のページを使うポートで、別のタブでプレビューを開く経路を用意するかは未決定である。[画面仕様書](../../docs/screens/playground/playground-code.md) は「別のタブで開く」ボタンを持つので、unkernel をデフォルトにするときに、仕様書を直すか経路を足すかを決める。
-
-未実装
-
-- `src/unkernel/`（中継のメッセージのツールのページの側を含む）。[unkernel の実装](#unkernel-の実装)

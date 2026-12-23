@@ -2,4 +2,6 @@
 interface ImportMetaEnv {
   readonly VITE_SITE_ORIGIN?: string;
   readonly VITE_DEPLOY_TARGET?: string;
+  readonly VITE_SHELL_ORIGIN?: string;
+  readonly VITE_PREVIEW_ORIGIN?: string;
 }

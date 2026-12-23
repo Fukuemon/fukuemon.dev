@@ -1,4 +1,4 @@
-import { createKernel, type PtyEnd, resetDataDisk } from "unkernel";
+import { createKernel, fetchOver, type PtyEnd, resetDataDisk } from "unkernel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PathNotFoundError } from "../backend";
@@ -8,6 +8,7 @@ import { createFiles } from "./files";
 import { bootUnkernelRuntime, createUnkernelBackend } from "./index";
 import { launchKernel, removeKernelDisk, type StartedKernel } from "./kernel";
 import { parseManifest } from "./manifest";
+import { previewPort } from "./ports";
 import { fromPipes, fromPty } from "./processes";
 
 // constraint: createKernel の型は全部のメンバーを返すことを求めるので、返す値は型を持たない口から入れる
@@ -16,6 +17,7 @@ const started = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
 vi.mock("unkernel", () => ({
   checkSupport: vi.fn(async () => ({ ok: true })),
   createKernel: started,
+  fetchOver: vi.fn(async () => new Response()),
   resetDataDisk: vi.fn(async () => undefined),
 }));
 
@@ -31,6 +33,12 @@ const manifest = {
   sbom: { os: "s", nm: "s", kernel: "s" },
 };
 
+const socket = () => ({
+  readable: new ReadableStream<Uint8Array>(),
+  writable: new WritableStream<Uint8Array>(),
+  close: async () => undefined,
+});
+
 /** unkernel のカーネルの偽物。呼んだ引数を残す。 */
 function createFakeKernel() {
   const process = {
@@ -43,16 +51,10 @@ function createFakeKernel() {
     kill: vi.fn(),
     ended: Promise.resolve<PtyEnd>({ type: "exit", code: 3 }),
   };
-  const socket = {
-    readable: new ReadableStream<Uint8Array>(),
-    writable: new WritableStream<Uint8Array>(),
-    close: async () => undefined,
-  };
   const kernel = {
     exec: vi.fn(async () => ({ stdout: new Uint8Array(), stderr: new Uint8Array(), exitCode: 0 })),
     spawn: vi.fn(async () => process),
-    connect: vi.fn(async () => socket),
-    fetch: vi.fn(async () => new Response()),
+    connect: vi.fn(async () => socket()),
     sync: vi.fn(async () => true),
     stop: vi.fn(async () => undefined),
     exited: Promise.resolve(),
@@ -197,16 +199,18 @@ describe("unkernel のカーネル", () => {
     pipes.kill();
     expect(await pipes.ended).toStrictEqual({ code: 3 });
     expect(process.kill).toHaveBeenCalledTimes(2);
-    await vm.connect(1);
-    await vm.fetch("http://x", {});
+    const { signal } = new AbortController();
+    await vm.connect(1, { signal });
+    expect(kernel.connect).toHaveBeenCalledWith(1, { signal });
+    const connect = async () => socket();
+    await vm.fetchOver(connect, "http://x", {});
+    expect(fetchOver).toHaveBeenCalledWith(connect, "http://x", {});
     await vm.sync();
     await vm.stop();
     await vm.exited;
     expect(
-      [kernel.connect, kernel.fetch, kernel.sync, kernel.stop].map(
-        (call) => call.mock.calls.length,
-      ),
-    ).toStrictEqual([1, 1, 1, 1]);
+      [kernel.connect, kernel.sync, kernel.stop].map((call) => call.mock.calls.length),
+    ).toStrictEqual([1, 1, 1]);
   });
 
   it("シグナルで終わったプロセスは、128 にする", async () => {
@@ -229,6 +233,14 @@ describe("unkernel のカーネル", () => {
       version: "a.b",
       backend: "opfs",
     });
+  });
+});
+
+describe("プレビューの URL", () => {
+  it("末尾は / にする。相対の URL が、ポートの下に解決されるためである", () => {
+    expect(previewPort("https://preview.example", 4000).url).toBe(
+      "https://preview.example/__uk/4000/",
+    );
   });
 });
 

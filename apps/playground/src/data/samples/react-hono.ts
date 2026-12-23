@@ -1,5 +1,6 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 
+import packageLock from "../locks/react-hono/package-lock.json?raw";
 import { INDEX_HTML, MAIN, STYLE } from "./react-entry";
 
 const REACT_HONO_PACKAGE = {
@@ -203,6 +204,7 @@ export const reactHonoProject = {
   version: "sample-1",
   files: {
     "package.json": JSON.stringify(REACT_HONO_PACKAGE, null, JSON_INDENT) + "\n",
+    "package-lock.json": packageLock,
     "vite.config.js": REACT_HONO_VITE_CONFIG,
     "index.html": INDEX_HTML.replace(
       "<title>React（Vite）</title>",

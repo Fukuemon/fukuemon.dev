@@ -1,5 +1,7 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 
+import nodePackageLock from "../locks/node-http/package-lock.json?raw";
+
 const JSON_INDENT = 2;
 
 const QUERY = `-- 注文の多い利用者を 10 人出す
@@ -49,6 +51,7 @@ export const nodeDefaultProject = {
     "package.json":
       JSON.stringify({ name: "playground", private: true, type: "module" }, null, JSON_INDENT) +
       "\n",
+    "package-lock.json": nodePackageLock,
     "index.js": SERVER,
   },
   open: "index.js",

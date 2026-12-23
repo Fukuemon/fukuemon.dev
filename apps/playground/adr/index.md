@@ -12,13 +12,13 @@
 
 ## Node の実行環境と保存
 
-| ADR                                                         | 決定                                                                                                                                                                  |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [node-runtime-boot](node-runtime-boot.md)                   | Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと違うときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する |
-| [unrestricted-shell](unrestricted-shell.md)                 | 訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する                                                               |
-| [save-visitor-files](save-visitor-files.md)                 | 訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける                                     |
-| [restart-with-current-files](restart-with-current-files.md) | Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する                                                                 |
-| [memory-reload-notice](memory-reload-notice.md)             | iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す                                                                 |
+| ADR                                                         | 決定                                                                                                                                                                                    |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [node-runtime-boot](node-runtime-boot.md)                   | Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと一致すると判定できないときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する |
+| [unrestricted-shell](unrestricted-shell.md)                 | 訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する                                                                                 |
+| [save-visitor-files](save-visitor-files.md)                 | 訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける                                                       |
+| [restart-with-current-files](restart-with-current-files.md) | Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する                                                                                   |
+| [memory-reload-notice](memory-reload-notice.md)             | iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す                                                                                   |
 
 ## 画面の見た目と配置
 

@@ -1,5 +1,6 @@
 import type { PlaygroundProject } from "@fukuemon/playground-project";
 
+import packageLock from "../locks/react-vite/package-lock.json?raw";
 import { INDEX_HTML, MAIN, STYLE } from "./react-entry";
 
 const REACT_PACKAGE = {
@@ -117,6 +118,7 @@ export const reactViteProject = {
   version: "sample-1",
   files: {
     "package.json": JSON.stringify(REACT_PACKAGE, null, JSON_INDENT) + "\n",
+    "package-lock.json": packageLock,
     "vite.config.js": VITE_CONFIG,
     "index.html": INDEX_HTML,
     "src/main.jsx": MAIN,

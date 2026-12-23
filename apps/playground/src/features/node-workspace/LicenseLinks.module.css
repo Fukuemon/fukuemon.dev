@@ -1,9 +1,0 @@
-.root {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--app-space-xs);
-  padding: var(--app-space-xs) var(--app-space-md);
-  font-size: var(--app-text-compact-size);
-  line-height: var(--app-text-compact-line-height);
-  list-style: none;
-}

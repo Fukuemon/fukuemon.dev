@@ -3,14 +3,13 @@ import {
   type BootOptions,
   type NodeRuntime,
   type Store,
-  bootNodeRuntime,
 } from "@fukuemon/node-runtime";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
 import type { LoadFailed, ProjectLoad } from "../../data/project/project";
-import { type Sample, storageScopeOf } from "../../data/samples/samples";
+import { type Sample, nodeHttpSample, storageScopeOf } from "../../data/samples/samples";
 import {
   type Workspace,
   type WorkspaceLoad,
@@ -18,12 +17,14 @@ import {
   workspaceKey,
 } from "../../data/persistence/workspace";
 import { projectName } from "../../domain/project/labels";
+import { materialIdOf } from "../../domain/project/material-id";
 import { type InstallWarning, createInstallWarning } from "./install-warning.adapter";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { type NodeRecord, readSavedRecord } from "./node-record.logic";
 import { createRecordSaver } from "./record-saver.adapter";
 import { resetToInitial, restartWithWorkdir } from "./relaunch.adapter";
 import { watchReloadMark } from "./reload-mark.adapter";
+import { createUnkernelBoot } from "./runtime-backend.adapter";
 import { launch, queueCommands } from "./runtime-launch.adapter";
 import { createSessionDatabase } from "./session-database.adapter";
 import type {
@@ -43,6 +44,8 @@ export type NodeSession = {
   sample?: Sample;
   /** ヘッダに出すプロジェクトの名前。 */
   projectName: string;
+  /** 実行環境のイメージを引く教材の ID。ライセンスのページの `material` に使う。 */
+  materialId: string;
   /** 実行環境の起動の Promise。起動し直すと、新しい Promise に替わる。 */
   runtime: Store<Promise<RuntimeResult>>;
   /** IndexedDB を読めず、ファイルを保存できないときは false である。 */
@@ -102,8 +105,9 @@ export type NodeSessionOptions = {
   sample?: Sample;
   /** 開く前に、タブが落とされて読み込み直されたか。iOS と iPadOS の外では false である。 */
   reloaded?: boolean;
+  /** 実行環境を起動する関数。省くと unkernel で起動する。 */
   boot?: (options: BootOptions) => Promise<NodeRuntime>;
-  /** true のときは、起動の段階と知らせを画面に出す。boot がそれを知らせる実行環境のときに渡す。 */
+  /** true のときは、起動の段階と知らせを画面に出す。省くと、boot を省いたときだけ true である。 */
   reportsBoot?: boolean;
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
   bridge?: RuntimeBridge;
@@ -118,8 +122,8 @@ export function createNodeSession({
   embedId,
   sample,
   reloaded = false,
-  boot = bootNodeRuntime,
-  reportsBoot = false,
+  boot: givenBoot,
+  reportsBoot = givenBoot === undefined,
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
   now = Date.now,
@@ -133,6 +137,8 @@ export function createNodeSession({
     reloaded ? (record !== undefined ? "restored" : "missing") : undefined,
   );
   const sqlQuery = createStore(record?.sql ?? SQL_PANE_QUERY);
+  const materialId = materialIdOf(embedId ?? sample?.id ?? nodeHttpSample.id);
+  const boot = givenBoot ?? createUnkernelBoot(materialId);
   const recordSaver = createRecordSaver({
     storage,
     record,
@@ -193,6 +199,7 @@ export function createNodeSession({
     bootFailed: state.bootFailed,
     bootNotice: state.bootNotice,
     ...(sample && { sample }),
+    materialId,
     projectName: projectName({
       ...(embedId !== undefined && { embedId }),
       ...(sample && { sample }),

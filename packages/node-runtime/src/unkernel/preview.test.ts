@@ -1,5 +1,6 @@
 import { assert, describe, expect, it, vi } from "vitest";
 
+import { createFakeGuest, type FakeReply } from "../test/fake-guest";
 import { bytes, createFakeVm } from "../test/fake-vm";
 import { createPreviewRelay, injectScript } from "./preview";
 import type { Vm } from "./vm";
@@ -7,8 +8,7 @@ import { acceptKey } from "./websocket";
 
 const origin = "https://preview.example";
 
-function setup(vm: Partial<Vm> = {}) {
-  const target = new EventTarget();
+function setup(vm: Partial<Vm> = {}, target = new EventTarget()) {
   const frame = new MessageChannel().port1;
   const relay = createPreviewRelay({
     vm: { ...createFakeVm().vm, ...vm },
@@ -42,8 +42,26 @@ function setup(vm: Partial<Vm> = {}) {
     send(data, { port: port2 });
     return reply;
   };
-  return { relay, send, respondTo, detach, received };
+  return { relay, send, respondTo, detach, received, frame, target };
 }
+
+/** 応答を決めたゲストにつないだ中継。 */
+function setupGuest(reply: (request: string) => FakeReply) {
+  const guest = createFakeGuest(reply);
+  return { ...setup({ connect: guest.connect }), guest };
+}
+
+/** 状態行とヘッダと本文の応答。 */
+const answer = (headers: string[] = [], body = "", status = "200 OK") => ({
+  chunks: [
+    `HTTP/1.1 ${status}\r\n${[...headers, `Content-Length: ${body.length}`].join("\r\n")}\r\n\r\n${body}`,
+  ],
+});
+
+const headersOf = (reply: unknown) => {
+  assert(typeof reply === "object" && reply !== null && "headers" in reply);
+  return reply.headers;
+};
 
 const request = { type: "preview:request", path: "/", method: "GET", headers: [] };
 
@@ -79,18 +97,15 @@ describe("メッセージの送り元", () => {
 
 describe("preview:request", () => {
   it("HTML の応答にスクリプトを入れ、長さと圧縮のヘッダを除く", async () => {
-    const fetch = vi.fn<Vm["fetch"]>().mockResolvedValue(
-      new Response("<head></head>", {
-        headers: { "content-type": "text/html", "content-length": "13", "x-a": "1" },
-      }),
+    const context = setupGuest(() =>
+      answer(["content-type: text/html", "content-encoding: identity", "x-a: 1"], "<head></head>"),
     );
-    const reply = await setup({ fetch }).respondTo({ ...request, navigate: true });
-    expect(fetch).toHaveBeenCalledWith(
-      "http://127.0.0.1:5173/",
-      expect.objectContaining({ method: "GET", redirect: "manual" }),
-    );
+    const reply = await context.respondTo({ ...request, navigate: true });
+    expect(context.guest.connections[0]?.port).toBe(5173);
+    expect(context.guest.sent()).toMatch(/^GET \/ HTTP\/1\.1\r\nHost: 127\.0\.0\.1:5173\r\n/);
     expect(reply).toMatchObject({
       status: 200,
+      statusText: "OK",
       headers: [
         ["content-type", "text/html"],
         ["x-a", "1"],
@@ -103,36 +118,282 @@ describe("preview:request", () => {
     [{}, "text/html"],
     [{ navigate: false }, "text/html"],
     [{ navigate: true }, "text/html; charset=shift_jis"],
+    [{ navigate: true }, "text/plain"],
   ])("画面の遷移の UTF-8 の HTML でなければ、書き換えない: %o %s", async (extra, type) => {
     const html = "<head></head>";
-    const fetch = async () => new Response(html, { headers: { "content-type": type } });
-    const reply = await setup({ fetch }).respondTo({ ...request, ...extra });
-    expect(decode(bodyOf(reply))).toBe(html);
+    const context = setupGuest(() => answer([`content-type: ${type}`], html));
+    expect(decode(bodyOf(await context.respondTo({ ...request, ...extra })))).toBe(html);
   });
 
   it.each([
-    [new Response(bytes("js")), "js"],
-    [new Response(null, { status: 204 }), null],
-  ])("HTML でない応答は、そのまま返す", async (response, expected) => {
-    const reply = await setup({ fetch: async () => response }).respondTo({
-      ...request,
-      body: bytes("q").buffer,
-      method: "POST",
-    });
-    const body = bodyOf(reply);
+    [answer([], "js"), "js"],
+    [answer([], "", "204 No Content"), null],
+    [answer(["content-encoding: gzip"]), ""],
+  ])("HTML でない応答は、そのまま返す: %o", async (response, expected) => {
+    const context = setupGuest(() => response);
+    const body = bodyOf(
+      await context.respondTo({ ...request, method: "POST", body: bytes("q").buffer }),
+    );
     expect(body && decode(body)).toBe(expected);
+    expect(context.guest.sent().endsWith("\r\n\r\nq")).toBe(true);
   });
 
   it.each([
     [{ ...request, path: "http://example.com" }, "path"],
     [{ ...request, method: 1 }, "method"],
     [{ ...request, headers: [["a"]] }, "headers"],
+    [{ ...request, path: "/\r\nX: 1" }, "path"],
   ])("形の違う要求は、要求を出さずに error を返す: %o", async (data, name) => {
-    const fetch = vi.fn<Vm["fetch"]>();
-    expect(await setup({ fetch }).respondTo(data)).toStrictEqual({
-      error: `Error: ${name} の形が違う`,
+    const context = setupGuest(() => answer());
+    expect(await context.respondTo(data)).toStrictEqual({ error: `Error: ${name} の形が違う` });
+    expect(context.guest.connections).toHaveLength(0);
+  });
+
+  it("応答の失敗の文に、ヘッダの値を含めない", async () => {
+    const context = setupGuest(() => ({
+      chunks: ["HTTP/1.1 200 OK\r\nSet-Cookie : secret=1\r\n\r\n"],
+    }));
+    expect(await context.respondTo(request)).toStrictEqual({
+      error: "Error: ゲストの応答を受け取れない",
     });
-    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("Cookie", () => {
+  const cookieOf = (sent: string) => /\r\nCookie: ([^\r]*)/.exec(sent)?.[1];
+
+  /** 認可コードフローの 2 つのサーバーの応答。 */
+  const flow = (head: string): FakeReply => {
+    const line = head.split("\r\n")[0] ?? "";
+    if (line.startsWith("GET /login")) {
+      return answer(
+        ["Set-Cookie: state=abc; Path=/; HttpOnly; Secure", "Location: https://a.example/x"],
+        "",
+        "302 Found",
+      );
+    }
+    if (line.startsWith("GET /callback")) {
+      return answer(
+        [
+          "Set-Cookie: session=s; Path=/; Secure",
+          "Set-Cookie: state=; Max-Age=0; Path=/",
+          "Location: /",
+        ],
+        "",
+        "302 Found",
+      );
+    }
+    return answer();
+  };
+
+  it("8 件のやり取りの Cookie が、ポートの間で共有した順になる", async () => {
+    const context = setupGuest(flow);
+    const auth = new MessageChannel().port1;
+    context.relay.attachPreview(4000, auth);
+    const steps: [number, string, string][] = [
+      [3000, "GET", "/"],
+      [4000, "GET", "/"],
+      [3000, "GET", "/login"],
+      [4000, "GET", "/authorize?state=abc"],
+      [4000, "POST", "/authorize"],
+      [3000, "GET", "/callback?code=1"],
+      [3000, "GET", "/"],
+    ];
+    const replies: unknown[] = [];
+    for (const [port, method, path] of steps) {
+      const source = new MessageChannel().port1;
+      context.relay.attachPreview(port, source);
+      const { port1, port2 } = new MessageChannel();
+      const reply = new Promise((resolve) => {
+        port1.addEventListener("message", ({ data }) => resolve(data), { once: true });
+        port1.start();
+      });
+      context.send({ ...request, method, path }, { port: port2, source });
+      replies.push(await reply);
+    }
+    expect(
+      context.guest.connections.map((_, index) => cookieOf(context.guest.sent(index))),
+    ).toStrictEqual([
+      undefined,
+      undefined,
+      undefined,
+      "state=abc",
+      "state=abc",
+      "state=abc",
+      "session=s",
+    ]);
+    for (const reply of replies) {
+      expect(JSON.stringify(headersOf(reply))).not.toContain("set-cookie");
+    }
+    expect(headersOf(replies[5])).toStrictEqual([["location", "/__uk/3000/"]]);
+  });
+
+  it("Set-Cookie は HttpOnly が無くても返事に入れず、受けた cookie はゲストに送らない", async () => {
+    const context = setupGuest(() => answer(["Set-Cookie: a=1", "Set-Cookie2: b=2"]));
+    const data = { ...request, headers: [["cookie", "stolen=1"]] };
+    expect(headersOf(await context.respondTo(data))).toStrictEqual([]);
+    await context.respondTo(data);
+    expect(cookieOf(context.guest.sent(1))).toBe("a=1");
+    expect(context.guest.sent(1)).not.toContain("stolen");
+  });
+
+  it("パスは、解決した後のパスと比べる", async () => {
+    const context = setupGuest(() => answer(["Set-Cookie: a=1; Path=/x"]));
+    await context.respondTo(request);
+    await context.respondTo({ ...request, path: "/x/../y" });
+    await context.respondTo({ ...request, path: "/y/%2e%2e/x" });
+    expect(cookieOf(context.guest.sent(1))).toBeUndefined();
+    expect(cookieOf(context.guest.sent(2))).toBe("a=1");
+  });
+
+  it.each([301, 302, 303, 307, 308, 201, 200])(
+    "Location は 3xx の 5 つだけ書き換える: %i",
+    async (status) => {
+      const context = setupGuest(() => answer(["Location: /next"], "", `${status} X`));
+      const expected = status === 201 || status === 200 ? "/next" : "/__uk/5173/next";
+      expect(headersOf(await context.respondTo(request))).toStrictEqual([["location", expected]]);
+    },
+  );
+});
+
+describe("圧縮された応答", () => {
+  const compressed = async (text: string | Uint8Array<ArrayBuffer>, format: CompressionFormat) =>
+    new Uint8Array(
+      await new Response(
+        new Blob([text]).stream().pipeThrough(new CompressionStream(format)),
+      ).arrayBuffer(),
+    );
+  const encoded = (coding: string, body: Uint8Array) => ({
+    chunks: [
+      `HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-encoding: ${coding}\r\nContent-Length: ${body.length}\r\n\r\n`,
+      body,
+    ],
+  });
+
+  it.each([
+    ["gzip", "gzip"],
+    ["X-Gzip", "gzip"],
+    ["deflate", "deflate"],
+  ] as const)("%s は展開してから、スクリプトを入れる", async (coding, format) => {
+    const body = await compressed("<head></head>", format);
+    const context = setupGuest(() => encoded(coding, body));
+    const reply = await context.respondTo({ ...request, navigate: true });
+    expect(decode(bodyOf(reply))).toBe("<head><script>record()</script></head>");
+    expect(headersOf(reply)).toStrictEqual([["content-type", "text/html"]]);
+  });
+
+  it.each([
+    ["br", "対応していない Content-Encoding"],
+    ["gzip, gzip", "対応していない Content-Encoding"],
+    ["gzip", "圧縮された応答を展開できない"],
+  ])("%s を展開できないときは error にする: %s", async (coding, message) => {
+    const context = setupGuest(() => encoded(coding, bytes("plain")));
+    expect(await context.respondTo(request)).toStrictEqual({ error: `Error: ${message}` });
+  });
+
+  const LIMIT = 64 * 1024 * 1024;
+
+  it.each([
+    [LIMIT, false],
+    [LIMIT + 1, true],
+  ])("展開した後の大きさ %i が上限を超えるか: %s", async (size, over) => {
+    const body = await compressed(new Uint8Array(size), "gzip");
+    const context = setupGuest(() => encoded("gzip", body));
+    const reply = await context.respondTo(request);
+    if (over) expect(reply).toStrictEqual({ error: "Error: 応答が大きすぎる" });
+    else expect(bodyOf(reply)).toHaveProperty("byteLength", size);
+  });
+
+  it("圧縮していない本文も、上限を超えると error にする", async () => {
+    const context = setupGuest(() => ({
+      chunks: ["HTTP/1.1 200 OK\r\n\r\n", new Uint8Array(LIMIT), "x"],
+    }));
+    expect(await context.respondTo(request)).toStrictEqual({ error: "Error: 応答が大きすぎる" });
+  });
+});
+
+describe("要求の中断", () => {
+  const endless = () => ({
+    chunks: ["HTTP/1.1 200 OK\r\nSet-Cookie: a=1\r\n\r\n"],
+    end: "open" as const,
+  });
+
+  it("30 秒で返事をせずに、接続を閉じる", async () => {
+    vi.useFakeTimers();
+    const context = setupGuest(endless);
+    const posted = vi.fn<() => void>();
+    const { port1, port2 } = new MessageChannel();
+    port1.addEventListener("message", posted);
+    port1.start();
+    context.send(request, { port: port2 });
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(context.guest.connections[0]?.cancelled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(context.guest.connections[0]?.cancelled).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(posted).not.toHaveBeenCalled();
+    port1.close();
+  });
+
+  it("detach は、その窓の要求だけを中断する", async () => {
+    const context = setupGuest(endless);
+    const other = new MessageChannel().port1;
+    context.relay.attachPreview(4000, other);
+    const reply = context.respondTo(request);
+    context.send(request, { port: new MessageChannel().port2, source: other });
+    await vi.waitFor(() => expect(context.guest.connections).toHaveLength(2));
+    await vi.waitFor(() => expect(context.guest.sent(1)).not.toBe(""));
+    context.detach();
+    expect(await reply).toStrictEqual({ error: "Error: 要求を中断した" });
+    expect(context.guest.connections.map(({ cancelled }) => cancelled)).toStrictEqual([
+      true,
+      false,
+    ]);
+    context.relay.dispose();
+  });
+
+  it("dispose は進行中の要求を中断し、Cookie を消す", async () => {
+    const guest = createFakeGuest((head) =>
+      head.startsWith("GET /endless") ? endless() : answer(["Set-Cookie: b=2"]),
+    );
+    // constraint: 保管は外から読めないので、受け口が外れない target で、破棄の後の要求を見る(出典: https://dom.spec.whatwg.org/#interface-eventtarget)
+    const target = Object.assign(new EventTarget(), { removeEventListener: () => undefined });
+    const context = setup({ connect: guest.connect }, target);
+    await context.respondTo(request);
+    const reply = context.respondTo({ ...request, path: "/endless" });
+    await vi.waitFor(() => expect(guest.sent(1)).not.toBe(""));
+    expect(guest.sent(1)).toContain("Cookie: b=2");
+    context.relay.dispose();
+    expect(await reply).toStrictEqual({ error: "Error: 要求を中断した" });
+    expect(guest.connections[1]?.cancelled).toBe(true);
+    context.relay.attachPreview(5173, context.frame);
+    await context.respondTo(request);
+    expect(guest.sent(2)).not.toContain("Cookie:");
+  });
+
+  it("破棄の後に届いた応答の Set-Cookie は保管しない", async () => {
+    const guest = createFakeGuest(() => answer(["Set-Cookie: late=1"]));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const arrived = vi.fn<() => void>();
+    const { fetchOver } = createFakeVm().vm;
+    const held: Vm["fetchOver"] = async (connect, url, init) => {
+      const response = await fetchOver(connect, url, { ...init, signal: null });
+      arrived();
+      await gate;
+      return response;
+    };
+    const target = Object.assign(new EventTarget(), { removeEventListener: () => undefined });
+    const context = setup({ connect: guest.connect, fetchOver: held }, target);
+    const reply = context.respondTo(request);
+    await vi.waitFor(() => expect(arrived).toHaveBeenCalled());
+    context.relay.dispose();
+    release();
+    expect(await reply).toStrictEqual({ error: "Error: 要求を中断した" });
+    context.relay.attachPreview(5173, context.frame);
+    await context.respondTo(request);
+    expect(guest.sent(1)).not.toContain("Cookie:");
   });
 });
 
