@@ -12,11 +12,11 @@ export function inkGateFragment(sign: string = readFileSync(SIGN_PATH, "utf8")):
 }
 
 /** Vite のプラグインのうち、この仮想モジュールが使う部分 */
-interface VirtualModulePlugin {
+type VirtualModulePlugin = {
   readonly name: string;
   resolveId(id: string): string | undefined;
   load(id: string): string | undefined;
-}
+};
 
 /**
  * `virtual:ink-gate` の default export を、ビルドのときに作った `inkGateFragment()` の文字列にする。

@@ -38,10 +38,10 @@ export function releaseRenderer(renderer: WebGLRenderer): void {
 }
 
 /** 和紙に置く前に、セクションがあった場所 */
-export interface CardHome {
+export type CardHome = {
   readonly parent: ParentNode | null;
   readonly next: ChildNode | null;
-}
+};
 
 /**
  * セクションを、和紙に置く前にあった場所へ戻し、CSS3DRenderer が書いた属性を消す。

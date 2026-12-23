@@ -1,10 +1,10 @@
 ---
-interface Props {
+type Props = {
   /** 墨の絵を挿入してから、墨の線を描き始めるまで（ms）。組み立ての場所が domain/intro-timing.ts の SIGN_LEAD を渡す */
   readonly inkStart: number;
   /** 色を差し始めてから、カメラが動き始めるまで（ms）。組み立ての場所が domain/intro-timing.ts の INTRO.move0 を渡す */
   readonly moveStart: number;
-}
+};
 
 const { inkStart, moveStart } = Astro.props;
 // イントロの CSS の遅延が読む

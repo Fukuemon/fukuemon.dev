@@ -1,10 +1,10 @@
 /** iOS と iPadOS を見分けるのに使う、ブラウザの情報。`navigator` をそのまま渡せる。 */
-export interface DeviceInfo {
+export type DeviceInfo = {
   userAgent: string;
   maxTouchPoints: number;
   /** WebKit のブラウザは、どれも `Apple Computer, Inc.` を返す。 */
   vendor: string;
-}
+};
 
 /**
  * iOS か iPadOS の WebKit のブラウザなら true を返す。UA を偽るほかのエンジンのブラウザを外すため、vendor も見る。

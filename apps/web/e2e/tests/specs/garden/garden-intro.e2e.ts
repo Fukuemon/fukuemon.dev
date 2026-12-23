@@ -11,6 +11,7 @@ import { delayResponse } from "../../fixtures/delay-response";
 import { settledCenterX } from "../../widgets/waits/settled-center-x";
 import { seenBefore } from "../../widgets/actions/seen-before";
 import { present } from "../../fixtures/present";
+import type { Colors } from "./garden-intro-window";
 
 // イントロの時刻は、開いてからの時間（performance.now）で決まるので、時計を固定しない。季節と時間帯は端末の日付と時刻のまま。
 // SwiftShader は 1 フレームを描くのが遅く、場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
@@ -36,29 +37,6 @@ const stage = (page: Page) => page.getByTestId("top-garden-stage");
 const BUNDLE = "**/_astro/garden-entry.adapter-*.js";
 /** 墨の絵と署名のファイル */
 const INK = "**/_astro/ink-gate-entry.adapter-*.js";
-
-interface Colors {
-  bg: string;
-  border: string;
-  text: string;
-}
-
-declare global {
-  interface Window {
-    __classes: string[];
-    __jumped?: { x: number; y: number; opacity: string };
-    __skip?: {
-      beforeTint?: Colors;
-      paper?: string;
-      gaps?: number[];
-      duration?: string;
-      colorTransition?: boolean;
-      enter?: Colors;
-    };
-    __pine?: number;
-    __inkLeft?: number;
-  }
-}
 
 /** html の class が変わるたびに、変わった後の class を記録する。イントロの段の順を、後から確かめるためである */
 const recordClasses = (page: Page) =>

@@ -1,12 +1,12 @@
 ---
 import { stageScript } from "./stage.adapter";
 
-interface Props {
+type Props = {
   /** 場面のバンドルの URL。組み立ての場所が、garden-scene の garden-entry.adapter.ts を ?worker&url で読んで渡す */
   readonly bundle: string;
   /** 墨の絵と署名のファイルの URL。組み立ての場所が、ink-gate の ink-gate-entry.adapter.ts を ?worker&url で読んで渡す */
   readonly ink: string;
-}
+};
 
 const { bundle, ink } = Astro.props;
 const script = stageScript({ dev: import.meta.env.DEV, bundle, ink });

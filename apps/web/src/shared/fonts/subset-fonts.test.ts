@@ -46,7 +46,7 @@ describe("ビルド後の作り直し", () => {
   const face = (name: string, range: string) =>
     `@font-face{font-family:Zen Old Mincho;src:url(/_astro/${name}.AAAAAAAA.woff2)format("woff2");unicode-range:${range}}`;
 
-  interface Build {
+  type Build = {
     html?: string;
     css?: string;
     rule?: string;
@@ -54,7 +54,7 @@ describe("ビルド後の作り直し", () => {
     pageCss?: string;
     extraFile?: string;
     options?: Parameters<typeof subsetFonts>[1];
-  }
+  };
 
   async function build({
     html = "",

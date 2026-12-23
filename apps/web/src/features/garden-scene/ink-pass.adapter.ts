@@ -43,7 +43,7 @@ void main() {
   gl_FragColor = vec4(mix(inkImg, col, smoothstep(o2, o2 + 0.3, uTint * 2.2)), 1.0);
 }`;
 
-export interface InkPassColors {
+export type InkPassColors = {
   /** テーマの紙の色（`--app-color-surface`） */
   readonly paper: string;
   /** テーマの墨の色（`--app-color-text`） */
@@ -52,9 +52,9 @@ export interface InkPassColors {
   readonly edge: string;
   /** 場面の空の地平の近くの色。淡彩の濃さを、空との明るさの差で決める */
   readonly sky: string;
-}
+};
 
-export interface InkPass {
+export type InkPass = {
   readonly scene: Scene;
   readonly camera: OrthographicCamera;
   /** 場面を描いた絵を受け取るテクスチャと、画面の大きさを渡す */
@@ -63,7 +63,7 @@ export interface InkPass {
   setColors(colors: InkPassColors): void;
   /** 淡彩の濃さ（0〜1）を替える。0 は墨だけの絵、1 は淡彩の絵。次に描くときから使う */
   setTint(tint: number): void;
-}
+};
 
 const srgb = (c: string) => new Color(c).convertLinearToSRGB(); // design-system-allow: three の Color のコンストラクタで、色の値ではない
 const luminance = (c: Color) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;

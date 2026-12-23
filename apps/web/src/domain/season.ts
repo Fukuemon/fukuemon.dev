@@ -18,10 +18,10 @@ export function isTimeOfDay(value: unknown): value is TimeOfDay {
 }
 
 /** 場面の季節と時間帯 */
-export interface SeasonTime {
+export type SeasonTime = {
   readonly season: Season;
   readonly time: TimeOfDay;
-}
+};
 
 /** 端末の日付の月で季節を返す。3〜5 月が春、6〜8 月が夏、9〜11 月が秋、12〜2 月が冬である。 */
 export function seasonOf(date: Date): Season {

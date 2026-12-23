@@ -1,11 +1,5 @@
 import type { Page } from "@playwright/test";
 
-declare global {
-  interface Window {
-    __presentedFrames: number;
-  }
-}
-
 /**
  * 本物の requestAnimationFrame を `count` 回待つ。最初の 1 回は、最初の絵が画面に出る前に返ることがあるので、既定は 2 回にする。
  *

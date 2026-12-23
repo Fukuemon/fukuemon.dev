@@ -12,14 +12,14 @@ import {
 import { present } from "../../shared/lib/present.logic";
 
 /** 松の葉の線の置き方。既定は、近景の層に置き、下に淡い円を敷き、葉の線を切らない */
-interface NeedleOptions {
+type NeedleOptions = {
   readonly layer?: Layer;
   readonly tint?: boolean;
   /** 葉の線 1 本を、描く区間の列に分ける */
   readonly clip?: (pts: readonly Vec2[]) => readonly (readonly Vec2[])[];
-}
+};
 
-export interface Brush {
+export type Brush = {
   readonly strokes: readonly Stroke[];
   readonly tints: readonly Tint[];
   add(layer: Layer, pts: readonly Vec2[], o: StrokeOptions): void;
@@ -35,7 +35,7 @@ export interface Brush {
   stone(cx: number, by: number, w: number, h: number, t0: number): void;
   needles(cx: number, cy: number, r: number, t0: number, o?: NeedleOptions): void;
   branch(pts: readonly Vec2[], w: number, t0: number, dur: number, n: number, r: number): void;
-}
+};
 
 /**
  * 筆の線を溜める筆を作る。同じ種で同じ順に呼べば、同じ線ができる。

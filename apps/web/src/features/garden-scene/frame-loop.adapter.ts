@@ -1,12 +1,12 @@
 /** 必要なときだけ次のフレームを描く、requestAnimationFrame のループ */
-export interface FrameLoop {
+export type FrameLoop = {
   /** 次のフレームを 1 回だけ予約する。予約済みのときと、止めた後は何もしない */
   kick(): void;
   /** 予約したフレームを取り消す */
   cancel(): void;
   /** 予約したフレームを取り消し、今すぐ 1 フレームを描く */
   runNow(now: number): void;
-}
+};
 
 /**
  * @param run フレームを描く。もう一度描くときは、`kick` を呼ぶ

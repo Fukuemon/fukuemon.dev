@@ -3,7 +3,7 @@ import { sample } from "./curve.logic";
 
 export type Layer = "far" | "mid" | "near";
 
-export interface StrokeOptions {
+export type StrokeOptions = {
   /** 筆の太さ（px） */
   readonly w: number;
   /** 墨の濃さ（0〜1） */
@@ -20,21 +20,21 @@ export interface StrokeOptions {
   readonly tout?: number;
   /** 線の太さに足す幅（px） */
   readonly lw?: number;
-}
+};
 
 /** 筆の線 1 本。p は 3 px ごとに取った中心線の点の列である。 */
-export interface Stroke extends Required<StrokeOptions> {
+export type Stroke = Required<StrokeOptions> & {
   readonly layer: Layer;
   readonly p: readonly Vec2[];
-}
+};
 
 /** 松の葉の下に敷く、淡い円 */
-export interface Tint {
+export type Tint = {
   readonly layer: Layer;
   readonly x: number;
   readonly y: number;
   readonly r: number;
-}
+};
 
 /** 中心線の点を取る間隔（px） */
 const STEP = 3;

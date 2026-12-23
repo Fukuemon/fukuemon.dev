@@ -22,10 +22,10 @@ import {
   type Vec2,
 } from "../../domain/layout";
 
-export interface InkArt {
+export type InkArt = {
   readonly strokes: readonly Stroke[];
   readonly tints: readonly Tint[];
-}
+};
 
 /** 立体の配置を、最初のカメラで設計の画面に投影する */
 const P = (x: number, y: number, z: number) => project([x, y, z]);

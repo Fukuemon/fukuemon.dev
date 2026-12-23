@@ -1,11 +1,11 @@
 /** キーの押下のうち、操作を決めるのに読む値 */
-export interface KeyPress {
+export type KeyPress = {
   readonly key: string;
   readonly altKey: boolean;
   readonly ctrlKey: boolean;
   readonly metaKey: boolean;
   readonly shiftKey: boolean;
-}
+};
 
 /** 矢印キーで和紙を移る向き。右は次、左は前の和紙へ移る。修飾キーを押しているときと、ほかのキーは 0 */
 export function stationStep(e: KeyPress): -1 | 0 | 1 {
