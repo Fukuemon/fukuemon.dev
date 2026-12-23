@@ -8,7 +8,7 @@ governs:
   - apps/playground/src/
   - packages/ui/src/
   - packages/go-runtime/src/worker/vendor/
-verified_commit: c8f187cc
+verified_commit: 678bf8ee
 ---
 
 # 命名の規約
