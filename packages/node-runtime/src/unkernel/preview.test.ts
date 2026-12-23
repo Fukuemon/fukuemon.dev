@@ -371,6 +371,30 @@ describe("要求の中断", () => {
     await context.respondTo(request);
     expect(guest.sent(2)).not.toContain("Cookie:");
   });
+
+  it("破棄の後に届いた応答の Set-Cookie は保管しない", async () => {
+    const guest = createFakeGuest(() => answer(["Set-Cookie: late=1"]));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const arrived = vi.fn<() => void>();
+    const { fetchOver } = createFakeVm().vm;
+    const held: Vm["fetchOver"] = async (connect, url, init) => {
+      const response = await fetchOver(connect, url, { ...init, signal: null });
+      arrived();
+      await gate;
+      return response;
+    };
+    const target = Object.assign(new EventTarget(), { removeEventListener: () => undefined });
+    const context = setup({ connect: guest.connect, fetchOver: held }, target);
+    const reply = context.respondTo(request);
+    await vi.waitFor(() => expect(arrived).toHaveBeenCalled());
+    context.relay.dispose();
+    release();
+    expect(await reply).toStrictEqual({ error: "Error: 要求を中断した" });
+    context.relay.attachPreview(5173, context.frame);
+    await context.respondTo(request);
+    expect(guest.sent(1)).not.toContain("Cookie:");
+  });
 });
 
 describe("スクリプトの差し込み", () => {
