@@ -105,25 +105,27 @@ describe("起動の段階と知らせ", () => {
     expect(waitingServerLabel({ kind: "started" })).toBe("サーバーが待ち受けるのを待っています");
   });
 
-  it.each(["packages-reset", "not-persisted", "not-persisted-browser"] as const)(
-    "%s の知らせを出す",
-    (bootNotice) => {
-      const markup = renderToStaticMarkup(
-        <ToolbarNotices
-          bootNotice={bootNotice}
-          className={undefined}
-          commandFailed={false}
-          installFailed={false}
-          reloadNotice={undefined}
-          resetFailed={false}
-          restartReadFailed={false}
-          versionChanged={false}
-        />,
-      );
-      expect(markup).toContain(BOOT_NOTICES[bootNotice].title);
-      expect(markup).toContain(BOOT_NOTICES[bootNotice].message);
-    },
-  );
+  it.each([
+    "packages-reset",
+    "packages-reset-after-failure",
+    "not-persisted",
+    "not-persisted-browser",
+  ] as const)("%s の知らせを出す", (bootNotice) => {
+    const markup = renderToStaticMarkup(
+      <ToolbarNotices
+        bootNotice={bootNotice}
+        className={undefined}
+        commandFailed={false}
+        installFailed={false}
+        reloadNotice={undefined}
+        resetFailed={false}
+        restartReadFailed={false}
+        versionChanged={false}
+      />,
+    );
+    expect(markup).toContain(BOOT_NOTICES[bootNotice].title);
+    expect(markup).toContain(BOOT_NOTICES[bootNotice].message);
+  });
 });
 
 describe("LicenseLinks", () => {

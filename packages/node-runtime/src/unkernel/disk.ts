@@ -15,6 +15,8 @@ export type DiskPlan = {
   stale: readonly DiskId[];
   /** 版が変わり、追加で入れたパッケージが消えるとき。 */
   versionChanged: boolean;
+  /** 版が同じ記録のディスクを開かず、次の世代を開くとき。 */
+  replaced: boolean;
 };
 
 const generationOf = (name: string) => Number(/~(\d+)$/.exec(name)?.[1] ?? 0);
@@ -32,7 +34,12 @@ export function planDisk(
 ): DiskPlan {
   const versionChanged = record !== undefined && record.version !== version;
   if (record !== undefined && !versionChanged && !restarted) {
-    return { disk: { name: record.name, version }, stale: record.stale, versionChanged };
+    return {
+      disk: { name: record.name, version },
+      stale: record.stale,
+      versionChanged,
+      replaced: false,
+    };
   }
   const used = [
     ...(record === undefined
@@ -45,6 +52,7 @@ export function planDisk(
     disk: { name: `node-${materialId}~${generation}`, version },
     stale: [...new Map(used.map((disk) => [disk.name, disk])).values()],
     versionChanged,
+    replaced: record !== undefined && !versionChanged,
   };
 }
 

@@ -65,8 +65,11 @@ packages/node-runtime/src/
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
 - ツリーの store は、`node_modules` の下を、パッケージのディレクトリまでにする。中身まで出すと、項目が数千になるためである。
 - `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。`createNodeRuntime` が backend へ委譲し、`src/webcontainer/` では何もしない。
-- 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice`（`packages-reset`、`not-persisted`、`not-persisted-browser`）を持つ。呼ぶのは `src/unkernel/` だけである。
-  - `packages-reset` は版の変更で追加のパッケージが消えたことを知らせる。残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
+- 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice` を持つ。
+  - `onNotice` の値は、`packages-reset`、`packages-reset-after-failure`、`not-persisted`、`not-persisted-browser` の 4 つである。
+  - `onStage` と `onNotice` を呼ぶのは `src/unkernel/` だけである。
+  - `packages-reset` は版の変更で、`packages-reset-after-failure` は起動の失敗の後の起動で、追加のパッケージが消えたことを知らせる。
+  - 残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
 - `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend で起動する。2 つの関数は、subpath export `./unkernel` が公開する。`apps/playground` はこの subpath を import しない。
 
 ### RuntimeBackend
@@ -195,7 +198,7 @@ sequenceDiagram
     T->>S: ⑤ 開いたディスクを記録する
     opt 古いディスクが残っている
       T->>U: ⑥ resetDataDisk で古いディスクを消す
-      T-->>T: version が変わったときだけ、追加のパッケージを入れ直す旨を 1 回出す
+      T-->>T: version が変わったか、起動の失敗の後にディスクを捨てたときは、追加のパッケージを入れ直す旨を 1 回出す
     end
   end
 ```
@@ -215,7 +218,10 @@ sequenceDiagram
 - 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに `bootNodeRuntime` が受けたファイルを書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
 - 同じページでは、同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、使用中になるためである。
   - ハンドルを持ち続ける理由は未確認である。
-- 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。通知は、version が変わったときだけ出す。
+- 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。
+- 追加のパッケージが消えた通知は、version が変わったときと、起動の失敗の後に出す。
+  - 起動の失敗の後の通知は、ページで起動が一度も完了しないうちに、記録と version が同じディスクを捨てて永続のディスクで起動できたときに出す。
+  - 起動が完了した後の起動し直しでは、失敗を挟んでも出さない。
 - ページを離れる前に、`vm.sync()`（13〜14 ms）を呼ぶ。呼ばないと、直前の書き込みが失われ、中身が欠けたファイルを読むことがある。
   - 呼ぶのは `src/unkernel/` で、`NodeRuntime` と `RuntimeBackend` の型に同期の操作は足さない。`apps/playground` は同期を意識しない。
   - `files.writeFile` の後は、最後の書き込みから 2 秒（デバウンス）で呼ぶ。`visibilitychange` で隠れたとき、`pagehide` のとき、`teardown` では、すぐに呼ぶ。

@@ -324,19 +324,48 @@ describe("失敗した起動のディスク", () => {
   };
 
   it.each([
-    ["記録が無いとき", undefined, ["node-m~1", "node-m~2"]],
+    ["記録が無いとき", undefined, ["node-m~1", "node-m~2"], []],
     [
       "記録があるとき",
       { name: "node-m~3", version: "os1.nm1", stale: [] },
       ["node-m~3", "node-m~4"],
+      ["packages-reset-after-failure"],
     ],
-  ])("%s は、次の世代を開き、失敗した世代を消す", async (_, record, names) => {
+  ])("%s は、次の世代を開き、失敗した世代を消す", async (_, record, names, notices) => {
     const context = setup({ reply: { reply: mountFailsOnce() }, ...(record && { record }) });
     await expect(context.boot()).rejects.toThrow("mount");
     await context.boot();
     expect(context.launched.map(({ disk }) => disk?.name)).toStrictEqual(names);
     expect(context.calls).toContain(`remove ${names[0]}`);
     expect(context.record()).toMatchObject({ name: names[1], stale: [] });
+    expect(context.notices).toStrictEqual(notices);
+  });
+
+  const record = { name: "node-m~3", version: "os1.nm1", stale: [] };
+
+  it.each([
+    ["版も変わったとき", { osId: "os2" }, ["packages-reset"]],
+    ["ディスクが永続でないとき", { dataDisks: [refused, refused] }, ["not-persisted-browser"]],
+  ])("%s は、失敗の後の知らせを出さない", async (_, overrides, notices) => {
+    const context = setup({ reply: { reply: mountFailsOnce() }, record, ...overrides });
+    await expect(context.boot()).rejects.toThrow("mount");
+    await context.boot();
+    expect(context.notices).toStrictEqual(notices);
+  });
+
+  it("起動が完了した後の起動し直しは、失敗を挟んでも知らせない", async () => {
+    let fail = false;
+    const failsOnce = mountFailsOnce();
+    const context = setup({
+      record,
+      reply: { reply: (file, args) => (fail ? failsOnce(file, args) : undefined) },
+    });
+    await (await context.boot()).teardown();
+    await (await context.boot()).teardown();
+    fail = true;
+    await expect(context.boot()).rejects.toThrow("mount");
+    await context.boot();
+    expect(context.notices).toStrictEqual([]);
   });
 });
 
