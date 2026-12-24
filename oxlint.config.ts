@@ -70,7 +70,7 @@ function featureOverrides(): OxlintOverride[] {
     const otherFeatures: Restriction[] = others.map((other) => ({
       regex: `^(~/features/|(\\.\\./)+(features/)?)${escapeRegex(other)}(/|$)`,
       message:
-        "feature どうしは参照しない。2 つ以上の feature が使うものは shared/ へ移す (context/codebase.md 規約 5)",
+        "feature どうしは参照しない。2 つ以上の feature が使うものは種類の合う層へ移す (context/codebase.md 規約 5)",
     }));
     const dir = `${FEATURES_DIR}/${feature}`;
     const base = [...noPagesLayouts, ...otherFeatures];
