@@ -418,6 +418,12 @@ export default defineConfig({
         "apps/playground/src/**/*.{ts,tsx,js,jsx}",
       ],
       rules: {
+        "design-system/no-raw-values": ["error", { basePrefixes: ["--base-", "--app-dark-"] }],
+      },
+    },
+    {
+      files: ["apps/web/src/**/*.{ts,tsx,js,jsx}", "apps/playground/src/**/*.{ts,tsx,js,jsx}"],
+      rules: {
         "design-system/no-conditional-overlay": [
           "error",
           {
@@ -430,7 +436,6 @@ export default defineConfig({
           "error",
           { sources: ["@fukuemon/ui"], parts: { ToastProvider: ["ToastViewport"] } },
         ],
-        "design-system/no-raw-values": ["error", { basePrefixes: ["--base-", "--app-dark-"] }],
       },
     },
     {
