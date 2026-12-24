@@ -63,15 +63,14 @@ flowchart LR
 - 字幕の関数と lint の規則は、スキル playwright-capture と setup-e2e-lint の写しである。
   - `caption.ts` は、カタログの `packages/ui/e2e/fixtures/caption.ts` と同じ写しで、直したときは両方を直す。
 - `screens/` は、スキル write-screen-spec の `assets/adapters/playwright/` の写しを元に、ローカル独自の動作と未取り込みの差分を持つ。
-  - ローカル独自の動作は次のとおり。
+  - ローカル独自の動作は次のとおり。`captureScreenSnapshot` と `findAbsentElements` は、同じ判定を使う。
     - 画面の種別がダイアログのとき、ダイアログの根の要素に付いた要素 ID を、`:scope` のセレクターで根の要素自身とも照らす。
     - 要素の矩形を撮る画像の範囲に切り詰め、画像の外の要素と、幅か高さが 1px 以下の要素を見えない要素として扱う。
     - 祖先を含めた不透明度が 0 の要素を見えない要素として扱う。
-  - `screens-v0.5.0` から未取り込みの差分と現在の制約は次のとおり。
-    - `parseElementsFromScreenMarkdown` は見出し名ではなく先頭 3 列固定（名前・種別・要素 ID）で読む。番号列付きの 5 列形式（`number`・`parent` 列）と親要素内でのロール・文言検索には対応しない。
-    - 画面の種別は `screen` と `dialog` だけを受け入れ、`kind: layout` には対応しない。
-    - 番号付き画像（`marked`）と `findAbsentElements` は未取り込み。
-    - 番号列と `kind: layout` の採用判断までは、撮影対象の画面仕様書を従来の 3 列形式（`screen`・`dialog`）に限る。
+  - 配布元との形の違いは次のとおり。
+    - `findAbsentElements` は、画像の範囲に切り詰めるために、撮る画像の寸法を 4 番目の引数に取る。
+    - `readScreenHarness`（`screen-harness.ts`）は、`agent-harness.json` の撮影の設定を読む、このリポジトリだけの関数である。
+    - ファイルの拡張子は `.ts` で、整形はこのリポジトリの Oxfmt に従う。
   - 単体テストは `pnpm --filter @fukuemon/e2e test` で流し、ルートの `pnpm run test` にも含まれる。
 - lint の規則に渡す値と、Oxlint の設定のファイルの名前の制約は、[E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
 

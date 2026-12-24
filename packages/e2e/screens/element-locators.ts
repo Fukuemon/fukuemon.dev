@@ -11,6 +11,10 @@ export type ScreenElementSelectorSpec = {
   name: string;
   kind: string;
   testid?: string;
+  /** 構成番号（`3`、`3-1`）。番号付きの PNG の印に書く。省くと表の行の順の番号にする */
+  number?: string;
+  /** 親の構成要素の名前。構成番号の最後の `-` の前の番号を持つ要素。ロールと文言で探すとき、親の要素の中だけを探す */
+  parent?: string;
 };
 
 /** 要素の矩形。Playwright の `Locator.boundingBox()` の戻り値と同じ形。 */
