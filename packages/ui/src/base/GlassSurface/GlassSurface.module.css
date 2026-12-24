@@ -1,8 +1,8 @@
 .root {
   background-color: var(--app-color-surface-glass);
   color: var(--app-color-text);
-  backdrop-filter: blur(var(--app-blur-glass));
   -webkit-backdrop-filter: blur(var(--app-blur-glass));
+  backdrop-filter: blur(var(--app-blur-glass));
   box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating);
 }
 
@@ -35,8 +35,8 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .root {
     background-color: var(--app-color-surface-glass-solid);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     box-shadow: var(--app-shadow-floating);
   }
 }
@@ -44,8 +44,8 @@
 @media (prefers-reduced-transparency: reduce) {
   .root {
     background-color: var(--app-color-surface-glass-solid);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     box-shadow: var(--app-shadow-floating);
   }
 }
@@ -53,8 +53,8 @@
 @media (prefers-contrast: more) {
   .root {
     background-color: var(--app-color-surface-glass-solid);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     box-shadow:
       0 0 0 1px var(--app-color-border-field),
       var(--app-shadow-floating);
@@ -65,8 +65,8 @@
 @media (forced-colors: active) {
   .root {
     background-color: Canvas !important;
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     border: 1px solid CanvasText !important;
     box-shadow: none !important;
   }
