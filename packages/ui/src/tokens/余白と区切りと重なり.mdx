@@ -61,6 +61,11 @@ import shape from "./Shape.stories.module.css";
       var(--app-color-surface-raised) と 1px solid var(--app-color-border-field):
       ダイアログ、メニュー、候補の一覧
     </p>
+    <span aria-hidden="true" className={docs.floating} />
+    <p className={docs.note}>
+      var(--app-color-surface-glass)、blur(var(--app-blur-glass))、var(--app-shadow-glass-inset)、var(--app-shadow-floating):
+      浮く操作の面と引き上がる面（GlassSurface で使う）
+    </p>
   </div>
 </Unstyled>
 
@@ -96,6 +101,16 @@ import shape from "./Shape.stories.module.css";
     <p className={docs.note}>
       band: ボタングループの親要素。子要素をつなぎ、最初の子要素の左の 2 つの角と最後の子要素の右の
       2 つの角だけを丸める。子要素の枠線、ステッチ、選択中の反転も band が描く
+    </p>
+    <span aria-hidden="true" className={shape.cornerPill} />
+    <p className={docs.note}>var(--app-radius-pill): カプセル形のバーとボタン（高さの半分）</p>
+    <span aria-hidden="true" className={shape.cornerMenu} />
+    <p className={docs.note}>var(--app-radius-menu): 浮くメニュー（20px）</p>
+    <span aria-hidden="true" className={shape.cornerSheet} />
+    <p className={docs.note}>var(--app-radius-sheet): 引き上がる面の外側、PC（18px）</p>
+    <span aria-hidden="true" className={shape.cornerSheetMobile} />
+    <p className={docs.note}>
+      var(--app-radius-sheet-mobile): 引き上がる面の外側、スマホの上端（26px）
     </p>
   </div>
 </Unstyled>

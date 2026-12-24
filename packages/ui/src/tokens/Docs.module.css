@@ -66,6 +66,16 @@
   background-color: var(--app-color-surface-raised);
 }
 
+.floating {
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--app-radius-menu);
+  background-color: var(--app-color-surface-glass);
+  backdrop-filter: blur(var(--app-blur-glass));
+  -webkit-backdrop-filter: blur(var(--app-blur-glass));
+  box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating);
+}
+
 .bandItem {
   display: flex;
   min-width: 2.75rem;

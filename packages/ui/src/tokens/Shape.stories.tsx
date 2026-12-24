@@ -33,6 +33,13 @@ function ShapeTokens() {
               border: 1px solid var(--app-color-border-field); box-shadow: var(--app-shadow-raised)
             </code>
           </li>
+          <li className={styles["itemCenter"]}>
+            <span aria-hidden="true" className={styles["floating"]} />
+            <code className={styles["name"]}>
+              backdrop-filter: blur(var(--app-blur-glass)); box-shadow:
+              var(--app-shadow-glass-inset), var(--app-shadow-floating)
+            </code>
+          </li>
         </ul>
       </section>
       <section className={styles["section"]}>
@@ -52,6 +59,24 @@ function ShapeTokens() {
               className={clsx(styles["cornerPrimary"], styles["stitch"], styles["stitchCurrent"])}
             />
             <code className={styles["name"]}>stitch stitch-current</code>
+          </li>
+          <li className={styles["itemCenter"]}>
+            <span aria-hidden="true" className={styles["cornerPill"]} />
+            <code className={styles["name"]}>border-radius: var(--app-radius-pill)</code>
+          </li>
+          <li className={styles["itemCenter"]}>
+            <span aria-hidden="true" className={styles["cornerMenu"]} />
+            <code className={styles["name"]}>border-radius: var(--app-radius-menu)</code>
+          </li>
+          <li className={styles["itemCenter"]}>
+            <span aria-hidden="true" className={styles["cornerSheet"]} />
+            <code className={styles["name"]}>border-radius: var(--app-radius-sheet)</code>
+          </li>
+          <li className={styles["itemCenter"]}>
+            <span aria-hidden="true" className={styles["cornerSheetMobile"]} />
+            <code className={styles["name"]}>
+              border-start-*-radius: var(--app-radius-sheet-mobile)
+            </code>
           </li>
         </ul>
       </section>

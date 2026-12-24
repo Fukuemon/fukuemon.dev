@@ -74,6 +74,16 @@
   box-shadow: var(--app-shadow-raised);
 }
 
+.floating {
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--app-radius-menu);
+  background-color: var(--app-color-surface-glass);
+  backdrop-filter: blur(var(--app-blur-glass));
+  -webkit-backdrop-filter: blur(var(--app-blur-glass));
+  box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating);
+}
+
 .corners {
   display: flex;
   flex-wrap: wrap;
@@ -94,6 +104,39 @@
   border-radius: var(--app-radius-control);
   background-color: var(--app-color-primary);
   color: var(--app-color-text-inverse);
+}
+
+.cornerPill {
+  width: 8rem;
+  height: 3rem;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-surface-glass);
+  box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating);
+}
+
+.cornerMenu {
+  width: 8rem;
+  height: 3rem;
+  border-radius: var(--app-radius-menu);
+  background-color: var(--app-color-surface-glass);
+  box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating);
+}
+
+.cornerSheet {
+  width: 8rem;
+  height: 3rem;
+  border-radius: var(--app-radius-sheet);
+  background-color: var(--app-color-surface-glass);
+  box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating);
+}
+
+.cornerSheetMobile {
+  width: 8rem;
+  height: 3rem;
+  border-start-start-radius: var(--app-radius-sheet-mobile);
+  border-start-end-radius: var(--app-radius-sheet-mobile);
+  background-color: var(--app-color-surface-glass);
+  box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating);
 }
 
 .bandGroup {
