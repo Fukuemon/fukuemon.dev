@@ -91,8 +91,8 @@ describe("glslMinifyPlugin", () => {
     ],
     [
       "変数を埋め込む入れ子のテンプレートがあれば詰めない",
-      'const a = `void main() {\n  ${on ? "x = 1.0;" : `y = ${n};`}\n}`;',
-      'const a = `void main() {\n  ${on ? "x = 1.0;" : `y = ${n};`}\n}`;',
+      'const a = `void main() {\n  ${mode === "a + b" ? "x = 1.0 + 2.0;" : `y = ${n};`}\n}`;',
+      'const a = `void main() {\n  ${mode === "a + b" ? "x = 1.0 + 2.0;" : `y = ${n};`}\n}`;',
     ],
     [
       "関数の呼び出しを埋め込むテンプレートは詰めない",
