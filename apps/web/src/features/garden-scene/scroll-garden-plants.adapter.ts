@@ -36,11 +36,16 @@ import {
   isInSand,
 } from "./scroll-garden-layout.logic";
 
+/** 植栽と景物の組み立てに使う、ツールキットの一部 */
+type PlantToolkit = Pick<
+  InkToolkit,
+  "createSolidMaterial" | "createInkedMesh" | "createStrokeMesh" | "createLeafMesh"
+>;
+
 /** 植栽を 1 回組み立てる間に使う、季節と時間帯の値と、場面に共通する葉の入れ物 */
 type Planting = Readonly<{
-  toolkit: InkToolkit;
+  toolkit: PlantToolkit;
   season: Season;
-  night: boolean;
   winter: boolean;
   ink: string;
   paper: string;
@@ -354,7 +359,7 @@ function createTree(p: Planting, spec: TreeSpec): Group {
 }
 
 function createLantern(
-  toolkit: InkToolkit,
+  toolkit: PlantToolkit,
   material: ShaderMaterial,
   time: TimeOfDay,
   [x, z, scale, ry]: (typeof SCROLL_LANTERNS)[number],
@@ -519,7 +524,7 @@ function addSeasonalGrowth(p: Planting): Mesh | null {
 }
 
 /** 升目の中心を原点にして、1 升ぶんの草のメッシュを作る */
-function createTuftMesh(toolkit: InkToolkit, key: string, items: readonly LeafInstance[]): Mesh {
+function createTuftMesh(toolkit: PlantToolkit, key: string, items: readonly LeafInstance[]): Mesh {
   const [a = 0, b = 0] = key.split(",").map((v) => Number(v) * 3);
   const mesh = toolkit.createLeafMesh(
     items.map((item) => ({
@@ -532,7 +537,7 @@ function createTuftMesh(toolkit: InkToolkit, key: string, items: readonly LeafIn
 }
 
 /** 草は奥行きで描く順を決めるので、3m の升目ごとのメッシュに分ける */
-function createTuftMeshes(toolkit: InkToolkit, tufts: readonly LeafInstance[]): Mesh[] {
+function createTuftMeshes(toolkit: PlantToolkit, tufts: readonly LeafInstance[]): Mesh[] {
   const cells = Map.groupBy(
     tufts,
     ({ position }) => `${Math.round(position[0] / 3)},${Math.round(position[2] / 3)}`,
@@ -551,13 +556,12 @@ function createTuftMeshes(toolkit: InkToolkit, tufts: readonly LeafInstance[]): 
  * scene.add(createScrollPlants(toolkit, "spring", "day"));
  * ```
  */
-export function createScrollPlants(toolkit: InkToolkit, season: Season, time: TimeOfDay): Group {
+export function createScrollPlants(toolkit: PlantToolkit, season: Season, time: TimeOfDay): Group {
   const { ink, paper, mist, white } = INK_TIME_PALETTES[time];
   const night = time === "night";
   const planting: Planting = {
     toolkit,
     season,
-    night,
     winter: season === "winter",
     ink,
     paper,

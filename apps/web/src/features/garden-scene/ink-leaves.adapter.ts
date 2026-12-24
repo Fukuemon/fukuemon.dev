@@ -50,7 +50,7 @@ export type LeafInstance = Readonly<{
   rotation?: number;
   /** アトラスのタイル番号 */
   tile: InkAtlasTile;
-  /** 揺れの倍率（既定は 1） */
+  /** 揺れの倍率（既定は 1）。舞う物では落ちる速さ（m/s） */
   sway?: number;
   /** 16 進の色文字列 */
   color: string;
