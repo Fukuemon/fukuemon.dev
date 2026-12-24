@@ -52,9 +52,11 @@ function chunksOf(program: unknown): Map<string, Chunk> {
 const isThreeSource = (source: unknown): boolean =>
   isNode(source) && typeof source["value"] === "string" && /^three(\/|$)/.test(source["value"]);
 
-/** `three` から読んでいる名前を返す。名前空間の import、動的な import、`three/` の下の import は `*` にする */
+/** `three` から読んでいる名前を返す。名前空間の import、動的な import、`three/` の下の import、再エクスポートは `*` にする */
 function threeNamesOf(node: Node): string[] {
-  if (node.type === "ImportExpression") return isThreeSource(node["source"]) ? ["*"] : [];
+  if (["ImportExpression", "ExportAllDeclaration", "ExportNamedDeclaration"].includes(node.type)) {
+    return isThreeSource(node["source"]) ? ["*"] : [];
+  }
   if (node.type !== "ImportDeclaration" || !isThreeSource(node["source"])) return [];
   const { source, specifiers } = node;
   if (!isNode(source) || source["value"] !== "three" || !Array.isArray(specifiers)) return ["*"];
@@ -67,8 +69,8 @@ function threeNamesOf(node: Node): string[] {
 /**
  * 新しい庭のバンドルから、使わない three の `ShaderChunk` の文字列を空にする。
  * 空にした文字列を使う書き方があるときと、残す名前が three に無いときは、ビルドを失敗させる。
- * 対象の書き方は、`ShaderMaterial` と `MeshBasicMaterial` のほかの材質、材質を省ける物体、
- * `scene.background`、残さない名前の `#include` である。
+ * 対象の書き方は、許す一覧に無い名前を `three` から読むこと（名前空間の import、動的な import、`three/` の下の import、
+ * 再エクスポートを含む）、`scene.background`、残さない名前の `#include` である。
  * @param entry - 当てるバンドルの入口のファイル名の末尾。省くと全てのバンドルに当てる
  * @returns Vite のプラグイン
  * @example
@@ -107,7 +109,7 @@ export function threeTrimPlugin({ entry }: { entry?: string } = {}): ThreeTrimPl
       if (/\.background\s*=/.test(code)) forbidden.push("scene.background");
       if (forbidden.length > 0) {
         this.error(
-          `${id} が、空にした ShaderChunk を使う書き方をしている: ${forbidden.join(", ")}`,
+          `${id} が、許す一覧に無い名前を使っている: ${forbidden.join(", ")}。一覧に足す前に、空にした ShaderChunk を使わないかを確かめる`,
         );
       }
       for (const name of includesOf(code)) includes.set(name, id);

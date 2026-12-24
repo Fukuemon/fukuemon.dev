@@ -52,6 +52,9 @@ describe("threeTrimPlugin", () => {
     ["three の全体を読んだ", 'import * as THREE from "three";', "*"],
     ["addons を読んだ", 'import { X } from "three/addons/x.js";', "*"],
     ["動的に読んだ", 'const three = () => import("three");', "*"],
+    ["許す一覧に無い名前を読んだ", 'import { AxesHelper } from "three";', "AxesHelper"],
+    ["名前を再エクスポートした", 'export { X } from "three";', "*"],
+    ["全体を再エクスポートした", 'export * from "three";', "*"],
     [
       "空にした名前を読んだ",
       "const v = `#include <lights_physical_pars_fragment>\\nvoid main(){}`;",

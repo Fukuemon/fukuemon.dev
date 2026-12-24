@@ -8,11 +8,53 @@ export const CHUNK_ROOTS: readonly string[] = [
   "colorspace_pars_fragment",
 ];
 
-// constraint: `Material` は `instanceof` の判定に使う基底の class で、シェーダーを持たない
-const ALLOWED_MATERIALS = new Set(["Material", "ShaderMaterial", "MeshBasicMaterial"]);
-
-// constraint: 次の 5 つは、材質を渡さずに作ると、`ShaderMaterial` でない材質が使われる
-const DEFAULT_MATERIAL_OBJECTS = new Set(["Line", "LineLoop", "LineSegments", "Points", "Sprite"]);
+// constraint: 材質を中で作る three の部品は、空にした `ShaderChunk` を使いうる。足す前に、中で材質を作らないかを three のコードで確かめる
+const ALLOWED_THREE_NAMES = new Set([
+  "BackSide",
+  "BoxGeometry",
+  "BufferGeometry",
+  "Camera",
+  "CanvasTexture",
+  "CatmullRomCurve3",
+  "CircleGeometry",
+  "Color",
+  "ColorManagement",
+  "ConeGeometry",
+  "CylinderGeometry",
+  "DataTexture",
+  "DoubleSide",
+  "ExtrudeGeometry",
+  "Float32BufferAttribute",
+  "FrontSide",
+  "Group",
+  "IcosahedronGeometry",
+  "InstancedBufferAttribute",
+  "InstancedBufferGeometry",
+  "LineCurve3",
+  "LinearFilter",
+  "LinearMipmapLinearFilter",
+  "LinearSRGBColorSpace",
+  "Material",
+  "Mesh",
+  "MeshBasicMaterial",
+  "NoColorSpace",
+  "NormalBlending",
+  "PCFSoftShadowMap",
+  "PerspectiveCamera",
+  "PlaneGeometry",
+  "RGBAFormat",
+  "RepeatWrapping",
+  "Scene",
+  "ShaderMaterial",
+  "Shape",
+  "Sphere",
+  "SphereGeometry",
+  "Texture",
+  "Vector2",
+  "Vector3",
+  "Vector4",
+  "WebGLRenderer",
+]);
 
 /**
  * シェーダーの文字列が `#include` で読む名前を返す。
@@ -48,16 +90,11 @@ export function keptChunks(
 }
 
 /**
- * `three` から読む名前のうち、空にした `ShaderChunk` を使うものを返す。名前空間の import は `*` で渡す。
+ * `three` から読む名前のうち、許す一覧に無いものを返す。名前空間の import と再エクスポートは `*` で渡す。
  * @example
  * ```ts
  * forbiddenThreeNames(["Mesh", "MeshStandardMaterial"]); // ["MeshStandardMaterial"]
  * ```
  */
 export const forbiddenThreeNames = (names: readonly string[]): string[] =>
-  names.filter(
-    (name) =>
-      name === "*" ||
-      DEFAULT_MATERIAL_OBJECTS.has(name) ||
-      (name.endsWith("Material") && !ALLOWED_MATERIALS.has(name)),
-  );
+  names.filter((name) => !ALLOWED_THREE_NAMES.has(name));
