@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAM0, DESIGN, GATE_Z, STEPS, WALL } from "../../domain/layout";
+import { CAM0, DESIGN, GATE_Z, STEP_R, STEPS, WALL } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
 import { introFov } from "./garden-camera.logic";
 import {
@@ -17,13 +17,23 @@ import {
   parseScrollView,
   rockGroundY,
   scrollCameraPose,
+  steppingStoneRadius,
   wallSegmentTransform,
 } from "./scroll-garden-layout.logic";
 
 describe("SCROLL_STEPS と SCROLL_WALL_SEGMENTS", () => {
-  it("飛び石の先頭 8 個は domain/layout.ts の STEPS と座標が一致する", () => {
+  it("飛び石の先頭 8 個は domain/layout.ts の STEPS と座標・基準半径が一致し、9 個目以降は正の範囲になる", () => {
     expect(SCROLL_STEPS.slice(0, STEPS.length)).toStrictEqual(STEPS);
     expect(SCROLL_STEPS.length).toBeGreaterThan(STEPS.length);
+    for (let index = 0; index < STEPS.length; index++) {
+      expect(steppingStoneRadius(index)).toBe(STEP_R);
+    }
+    for (let index = STEPS.length; index < SCROLL_STEPS.length; index++) {
+      const radius = steppingStoneRadius(index);
+      expect(radius).toBeGreaterThan(0);
+      expect(radius).toBeGreaterThanOrEqual(STEP_R * 0.9);
+      expect(radius).toBeLessThanOrEqual(STEP_R * 1.15);
+    }
   });
 
   it("門の左右の塀は WALL.x0 から WALL.x1 まで GATE_Z に左右対称に並ぶ", () => {

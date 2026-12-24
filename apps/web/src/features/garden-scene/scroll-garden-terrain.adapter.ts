@@ -12,7 +12,7 @@ import {
   SphereGeometry,
   Vector4,
 } from "three";
-import { DESIGN, MOUNTAINS, STEP_R, ridgeY } from "../../domain/layout";
+import { DESIGN, MOUNTAINS, ridgeY } from "../../domain/layout";
 import { type Season, type TimeOfDay } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
 import { rng } from "../../shared/lib/rng";
@@ -45,6 +45,7 @@ import {
   isInSandIsleRing,
   isOnBridge,
   rockGroundY,
+  steppingStoneRadius,
 } from "./scroll-garden-layout.logic";
 
 const SKY_CANVAS_W = 4096;
@@ -396,7 +397,7 @@ function addSteppingStones(
 ): void {
   for (let index = 0; index < SCROLL_STEPS.length; index++) {
     const [x, z] = present(SCROLL_STEPS[index]);
-    const r = STEP_R * (0.9 + 0.25 * Math.abs(Math.sin(index * 7.3)));
+    const r = steppingStoneRadius(index);
     const stone = new Mesh(
       createRockGeometry(100 + index, [r, 0.09, r * 0.8], { detail: 3, cuts: 7 }),
       stepMat,
