@@ -12,6 +12,7 @@ import {
   Vector2,
 } from "three";
 import { GATE, GATE_Z, WALL } from "../../domain/layout";
+import { present } from "../../shared/lib/present.logic";
 import { type Point3 } from "./ink-geometry.logic";
 import { type InkToolkit } from "./ink-materials.adapter";
 import { createStrokeBuilder } from "./ink-strokes.logic";
@@ -97,10 +98,10 @@ export function createScrollGate(
   const group = new Group();
   const posts: Group[] = [];
 
-  const firstPost = GATE.posts[0];
-  const postTopRadius = firstPost ? firstPost[3] / 2 : 0.13;
-  const postHeight = firstPost ? firstPost[4] : 2.5;
-  const postGeo = new CylinderGeometry(postTopRadius, postTopRadius + 0.01, postHeight, 18, 6);
+  const firstPost = present(GATE.posts[0]);
+  const postTopRadius = firstPost[3] / 2;
+  const postHeight = firstPost[4];
+  const postGeo = new CylinderGeometry(postTopRadius, postTopRadius, postHeight, 18, 6);
 
   for (const [x, y, z] of GATE.posts) {
     const post = toolkit.createInkedMesh(postGeo, materials.wood, {
@@ -130,10 +131,11 @@ export function createScrollGate(
   const slope = Math.hypot(roof.depth, dy);
   const tilt = Math.atan2(dy, roof.depth);
   const midY = (roof.ridgeY + roof.eaveY) / 2;
+  const roofThickness = 0.16;
   for (const side of [1, -1] as const) {
     addBox(
       group,
-      [0, midY, GATE_Z + (side * roof.depth) / 2, roof.halfW * 2, 0.12, slope],
+      [0, midY, GATE_Z + (side * roof.depth) / 2, roof.halfW * 2, roofThickness, slope],
       materials.roof,
       side * tilt,
     );
@@ -264,16 +266,19 @@ function createWallSegment(
   body.position.set(length / 2, WALL.h / 2, 0);
   group.add(body);
 
+  const capBaseY = Math.min(WALL.h, WALL.roofY - 0.12) - 0.005;
+  const capTopY = WALL.roofY + 0.09;
+  const capHeight = Math.max(0.08, capTopY - capBaseY);
   const capProfile = new Shape([
     new Vector2(-0.38, 0),
     new Vector2(0.38, 0),
-    new Vector2(0.05, 0.2),
-    new Vector2(-0.05, 0.2),
+    new Vector2(0.05, capHeight),
+    new Vector2(-0.05, capHeight),
   ]);
   const capGeometry = new ExtrudeGeometry(capProfile, { depth: length, bevelEnabled: false });
   capGeometry.rotateY(Math.PI / 2);
   const capMesh = new Mesh(capGeometry, materials.cap);
-  capMesh.position.set(0, WALL.h + 0.01, 0);
+  capMesh.position.set(0, capBaseY, 0);
   group.add(capMesh);
 
   const strokes = createStrokeBuilder(segment.seed);
@@ -284,25 +289,25 @@ function createWallSegment(
       const mid = (u0 + u1) / 2;
       strokes.add(
         [
-          [u0, 1.72, f * 0.39],
-          [mid, 1.705, f * 0.39],
-          [u1, 1.72, f * 0.39],
+          [u0, capBaseY + 0.025, f * 0.39],
+          [mid, capBaseY + 0.01, f * 0.39],
+          [u1, capBaseY + 0.025, f * 0.39],
         ],
         { width: 0.075, alpha: 0.95, dry: 0.65, taperIn: 0.05, taperOut: 0.2 },
       );
       strokes.add(
         [
-          [u0, 1.92, f * 0.06],
-          [mid, 1.93, f * 0.06],
-          [u1, 1.915, f * 0.06],
+          [u0, capTopY + 0.01, f * 0.06],
+          [mid, capTopY + 0.02, f * 0.06],
+          [u1, capTopY + 0.005, f * 0.06],
         ],
         { width: 0.05, alpha: 0.9, dry: 0.6, taperIn: 0.05, taperOut: 0.2 },
       );
       strokes.add(
         [
-          [u0, 1.62, f * 0.17],
-          [mid, 1.61, f * 0.17],
-          [u1, 1.62, f * 0.17],
+          [u0, WALL.h - 0.08, f * 0.17],
+          [mid, WALL.h - 0.09, f * 0.17],
+          [u1, WALL.h - 0.08, f * 0.17],
         ],
         { width: 0.02, alpha: 0.5, dry: 0.75 },
       );
@@ -316,7 +321,7 @@ function createWallSegment(
       );
       strokes.add(
         [
-          [mid, 1.58, f * 0.165],
+          [mid, WALL.h - 0.12, f * 0.165],
           [mid + 0.015, 0.8, f * 0.165],
           [mid - 0.01, 0.05, f * 0.165],
         ],
@@ -372,7 +377,7 @@ export function createScrollBridge(
   group.add(new Mesh(deckGeo, materials.bridge));
 
   const railPostGeo = new CylinderGeometry(0.05, 0.055, 0.78, 10);
-  const pierGeo = new CylinderGeometry(0.075, 0.08, 1.1, 10);
+  const pierGeo = new CylinderGeometry(0.075, 0.08, 1.0, 10);
   const strokes = createStrokeBuilder(71);
 
   const railCurve = (t: number, dy: number, count = 9): readonly Point3[] =>
@@ -428,7 +433,7 @@ export function createScrollBridge(
 
     for (const s of [-2.1, 2.1] as const) {
       const pier = new Mesh(pierGeo, materials.wood);
-      pier.position.set(s, 0.4, side * SCROLL_BRIDGE.w * 0.8);
+      pier.position.set(s, 0.35, side * SCROLL_BRIDGE.w * 0.8);
       group.add(pier);
     }
   }

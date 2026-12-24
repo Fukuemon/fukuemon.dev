@@ -1,5 +1,6 @@
 import {
   Box3,
+  BufferAttribute,
   BufferGeometry,
   Group,
   Mesh,
@@ -8,10 +9,14 @@ import {
   Vector3,
 } from "three";
 import { describe, expect, it } from "vitest";
-import { CAM0, DESIGN, GATE, project } from "../../domain/layout";
+import { CAM0, DESIGN, GATE, GATE_Z, WALL, project } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
 import { type StrokeBufferData } from "./ink-strokes.logic";
-import { SCROLL_BRIDGE, SCROLL_WALL_SEGMENTS } from "./scroll-garden-layout.logic";
+import {
+  SCROLL_BRIDGE,
+  SCROLL_WALL_SEGMENTS,
+  bridgeDeckHeight,
+} from "./scroll-garden-layout.logic";
 import {
   createScrollBridge,
   createScrollGate,
@@ -90,32 +95,133 @@ describe("createScrollGate 門柱の投影検証", () => {
       expect(Math.abs(screenBottomX - expectedBottomX)).toBeLessThanOrEqual(1);
       expect(Math.abs(screenBottomY - expectedBottomY)).toBeLessThanOrEqual(1);
 
-      const leftEdge = new Vector3(worldCenter.x - w / 2, worldCenter.y, worldCenter.z);
-      const rightEdge = new Vector3(worldCenter.x + w / 2, worldCenter.y, worldCenter.z);
+      const leftEdge = new Vector3(bounds.min.x, worldCenter.y, worldCenter.z);
+      const rightEdge = new Vector3(bounds.max.x, worldCenter.y, worldCenter.z);
       const [screenLeftX] = projectToScreen(leftEdge, camera);
       const [expectedLeftX] = project([x - w / 2, y, z]);
       const [screenRightX] = projectToScreen(rightEdge, camera);
       const [expectedRightX] = project([x + w / 2, y, z]);
       expect(Math.abs(screenLeftX - expectedLeftX)).toBeLessThanOrEqual(1);
       expect(Math.abs(screenRightX - expectedRightX)).toBeLessThanOrEqual(1);
+
+      const postMesh = present(postGroup.children[0]);
+      expect(postMesh).toBeInstanceOf(Mesh);
+      if (!(postMesh instanceof Mesh)) return;
+      const postGeometry: unknown = postMesh.geometry;
+      expect(postGeometry).toBeInstanceOf(BufferGeometry);
+      if (!(postGeometry instanceof BufferGeometry)) return;
+      const positions: unknown = postGeometry.getAttribute("position");
+      expect(positions).toBeInstanceOf(BufferAttribute);
+      if (!(positions instanceof BufferAttribute)) return;
+      const midSectionScreenXs: number[] = [];
+      const midSectionWorldXs: number[] = [];
+      const vertex = new Vector3();
+      for (let i = 0; i < positions.count; i++) {
+        vertex.fromBufferAttribute(positions, i).applyMatrix4(postMesh.matrixWorld);
+        if (Math.abs(vertex.y - worldCenter.y) < 1e-4) {
+          midSectionWorldXs.push(vertex.x);
+          const [sx] = projectToScreen(vertex, camera);
+          midSectionScreenXs.push(sx);
+        }
+      }
+      expect(midSectionWorldXs.length).toBeGreaterThan(0);
+      const minWorldPoint = new Vector3(
+        Math.min(...midSectionWorldXs),
+        worldCenter.y,
+        worldCenter.z,
+      );
+      const maxWorldPoint = new Vector3(
+        Math.max(...midSectionWorldXs),
+        worldCenter.y,
+        worldCenter.z,
+      );
+      const [screenVertexLeftX] = projectToScreen(minWorldPoint, camera);
+      const [screenVertexRightX] = projectToScreen(maxWorldPoint, camera);
+      expect(Math.abs(screenVertexLeftX - expectedLeftX)).toBeLessThanOrEqual(1);
+      expect(Math.abs(screenVertexRightX - expectedRightX)).toBeLessThanOrEqual(1);
+      expect(Math.abs(Math.min(...midSectionScreenXs) - expectedLeftX)).toBeLessThanOrEqual(1);
+      expect(Math.abs(Math.max(...midSectionScreenXs) - expectedRightX)).toBeLessThanOrEqual(1);
     });
+  });
+
+  it("門の腕木先端位置で、傾斜屋根板の下面が腕木上面以下で隙間なく接する", () => {
+    const materials = makeStubMaterials();
+    const gate = createScrollGate(makeStubToolkit(), materials);
+    gate.group.updateMatrixWorld(true);
+
+    const roofMeshes = gate.group.children.filter(
+      (child): child is Mesh => child instanceof Mesh && child.material === materials.roof,
+    );
+    expect(roofMeshes).toHaveLength(2);
+
+    const firstArm = present(GATE.arms[0]);
+    const armTopY = firstArm[1] + firstArm[4] / 2;
+    const armHalfDepth = firstArm[5] / 2;
+
+    for (const roofMesh of roofMeshes) {
+      roofMesh.geometry.computeBoundingBox();
+      const localBox = present(roofMesh.geometry.boundingBox);
+      const tipSide = roofMesh.position.z >= GATE_Z ? 1 : -1;
+      const tipZ = GATE_Z + tipSide * armHalfDepth;
+
+      const bottomA = new Vector3(0, localBox.min.y, localBox.min.z).applyMatrix4(
+        roofMesh.matrixWorld,
+      );
+      const bottomB = new Vector3(0, localBox.min.y, localBox.max.z).applyMatrix4(
+        roofMesh.matrixWorld,
+      );
+      const t = (tipZ - bottomA.z) / (bottomB.z - bottomA.z);
+      expect(t).toBeGreaterThanOrEqual(0);
+      expect(t).toBeLessThanOrEqual(1);
+      const roofBottomYAtArmTip = bottomA.y + (bottomB.y - bottomA.y) * t;
+      expect(roofBottomYAtArmTip).toBeLessThanOrEqual(armTopY);
+    }
   });
 });
 
 describe("createScrollWalls と createScrollBridge", () => {
-  it("塀は 5 区間すべてを本体・笠木・筆線の組で構築する", () => {
-    const walls = createScrollWalls(makeStubToolkit(), makeStubMaterials());
+  it("塀は 5 区間すべてを本体・笠木・筆線の組で構築し、笠木の底面が WALL.h 以下である", () => {
+    const materials = makeStubMaterials();
+    const walls = createScrollWalls(makeStubToolkit(), materials);
+    walls.updateMatrixWorld(true);
     expect(walls.children).toHaveLength(SCROLL_WALL_SEGMENTS.length);
     for (const child of walls.children) {
       expect(child.children).toHaveLength(3);
+      const capMesh = child.children.find(
+        (member): member is Mesh => member instanceof Mesh && member.material === materials.cap,
+      );
+      expect(capMesh).toBeInstanceOf(Mesh);
+      if (!(capMesh instanceof Mesh)) continue;
+      const capBounds = new Box3().setFromObject(capMesh);
+      expect(capBounds.min.y).toBeLessThanOrEqual(WALL.h);
+      expect(capBounds.max.y).toBeGreaterThan(WALL.roofY);
     }
   });
 
-  it("橋は SCROLL_BRIDGE の位置と向きに床・欄干柱・橋脚・筆線を組む", () => {
-    const bridge = createScrollBridge(makeStubToolkit(), makeStubMaterials());
+  it("橋は SCROLL_BRIDGE の位置と向きに床・欄干柱・橋脚・筆線を組み、橋脚が床板厚み内から地面以下へ接地する", () => {
+    const materials = makeStubMaterials();
+    const bridge = createScrollBridge(makeStubToolkit(), materials);
+    bridge.updateMatrixWorld(true);
     expect(bridge.position.x).toBe(SCROLL_BRIDGE.x);
     expect(bridge.position.z).toBe(SCROLL_BRIDGE.z);
     expect(bridge.rotation.y).toBeCloseTo(-Math.atan2(SCROLL_BRIDGE.dz, SCROLL_BRIDGE.dx), 6);
     expect(bridge.children).toHaveLength(1 + 14 + 4 + 1);
+
+    const piers = bridge.children.filter(
+      (child): child is Mesh =>
+        child instanceof Mesh &&
+        child.material === materials.wood &&
+        Math.abs(Math.abs(child.position.x) - 2.1) < 1e-6,
+    );
+    expect(piers).toHaveLength(4);
+
+    const deckTopY = bridgeDeckHeight(2.1);
+    const deckBottomY = deckTopY - 0.2;
+    for (const pier of piers) {
+      const pierBounds = new Box3().setFromObject(pier);
+      expect(pierBounds.min.y).toBeLessThanOrEqual(0);
+      expect(pierBounds.max.y).toBeGreaterThanOrEqual(deckBottomY);
+      expect(pierBounds.max.y).toBeLessThanOrEqual(deckTopY);
+    }
   });
 });
