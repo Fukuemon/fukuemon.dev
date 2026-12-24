@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import {
+  WORK_FIXTURES,
+  countSentences,
+  hasGardenGapAfter,
+  parseWorks,
+  workSchema,
+  works,
+  worksSchema,
+} from "./works.logic";
+
+describe("countSentences", () => {
+  it.each([
+    ["", 0],
+    ["   ", 0],
+    ["句点の無い 1 文", 1],
+    ["1 文目です。", 1],
+    ["1 文目です。2 文目です。", 2],
+    ["First sentence. Second sentence!", 2],
+    ["1 文目です。2 文目です。3 文目です。", 3],
+  ])("%j の文の数は %i である", (text, expected) => {
+    expect(countSentences(text)).toBe(expected);
+  });
+});
+
+describe("worksSchema と検証用データ", () => {
+  it("本番の公開作品データは初期状態で 0 件である", () => {
+    expect(works).toStrictEqual([]);
+  });
+
+  it.each([
+    ["empty", WORK_FIXTURES.empty, 0],
+    ["three", WORK_FIXTURES.three, 3],
+    ["ten", WORK_FIXTURES.ten, 10],
+  ] as const)("検証用データ %s は schema を通り、%i 件を持つ", (_name, fixture, count) => {
+    expect(parseWorks(fixture)).toHaveLength(count);
+  });
+
+  it("タイトルが空の作品を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(workSchema.safeParse({ ...first, title: "  " }).success).toBe(false);
+  });
+
+  it("説明が 3 文以上の作品を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(
+      worksSchema.safeParse([{ ...first, description: "1 文目です。2 文目です。3 文目です。" }])
+        .success,
+    ).toBe(false);
+  });
+
+  it("説明が空の作品を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(worksSchema.safeParse([{ ...first, description: "" }]).success).toBe(false);
+  });
+
+  it("画像の代替テキストが空の作品を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(
+      worksSchema.safeParse([{ ...first, image: { src: "/og/default.png", alt: "" } }]).success,
+    ).toBe(false);
+  });
+
+  it("リンクが https 以外の危険なスキームの作品を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(worksSchema.safeParse([{ ...first, href: "javascript:alert(1)" }]).success).toBe(false);
+  });
+
+  it("使った技術が 0 件の作品を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(worksSchema.safeParse([{ ...first, technologies: [] }]).success).toBe(false);
+  });
+
+  it("ID が重複する作品一覧を拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(worksSchema.safeParse([first, first]).success).toBe(false);
+  });
+});
+
+describe("hasGardenGapAfter", () => {
+  it("3 件のときは、どの作品の後ろにも間を置かない", () => {
+    expect([0, 1, 2].map((index) => hasGardenGapAfter(index, 3))).toStrictEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("ちょうど 4 件のときは、4 件目が末尾なので後ろに間を置かない", () => {
+    expect(hasGardenGapAfter(3, 4)).toBe(false);
+  });
+
+  it("10 件のときは、4 件目と 7 件目の後ろだけに間を置く", () => {
+    expect(Array.from({ length: 10 }, (_, index) => hasGardenGapAfter(index, 10))).toStrictEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+});
