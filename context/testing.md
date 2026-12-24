@@ -32,18 +32,18 @@ verified_commit: 59bbee52
 
 テストの種類ごとに保証する範囲とツールは次のとおり。
 
-| 種類           | 主な対象                                                                                               | ツール                        | 保証すること                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
-| unit           | `packages/content-model`、`packages/playground-project`、`apps/web` の純粋モジュール、`_headers` 等    | Vitest                        | 関係グラフ・シリーズ・目次・schema・ヘッダ規則・rehype・記事公開判定・フォント処理の分岐を網羅する      |
-| unit           | `packages/sql-runtime`・`packages/go-runtime`・`packages/node-runtime`・`packages/runtime-bridge`      | Vitest、`go test`             | 本物の PGlite や Unix ソケット、モック Worker と偽実装で各実行環境と中継の異常系を含む分岐を踏む        |
-| unit           | `apps/playground` の純粋モジュール、DOM 対話コンポーネント、サンプル Hono ルート                       | Vitest（Node / jsdom）        | プロジェクト検証、状態管理、SQL 結果・実行計画、サンプル Hono ルートと依存バージョンの一致を確認する    |
-| unit           | ドキュメントサイトのリンク書き換え（`scripts/build-docs-source.test.mjs`）                             | `node:test`                   | 掲載文書と外部ファイルのリンク書き換え、実在しないリンク先の保護を確認する（`Docs` ワークフローで実行） |
-| ビルド検証     | `contentId` 重複、未解決・両方向の `related`、シリーズ構造と `order`                                   | `apps/web` ビルド             | チェック抜けを本番へ出さず、テストではなくビルドを失敗させる                                            |
-| コンポーネント | `packages/ui` の Base・Case コンポーネント（`src/**/*.test.{ts,tsx}`）                                 | Vitest Browser Mode           | Playwright Chromium で描画し、当たり判定、フォーカス移動、キー操作、強制カラーモードの見た目を確認する  |
-| story          | `packages/ui` の story（`src/**/*.stories.tsx`）                                                       | `@storybook/addon-vitest`     | 全 story が描画エラーなく表示され、a11y アドオン違反が無いことを確認する                                |
-| E2E            | 記事、プレイグラウンド一覧、表示設定、ヘッダーメニュー、OGP、トップの庭（`apps/web/e2e/tests/specs/`） | Playwright                    | ビルド済み `dist/` を配信し、スクロール装飾、吹き出し位置、設定永続化、庭の遷移・舞う物・背景を確認する |
-| E2E            | `packages/ui` カタログの Show code（`packages/ui/e2e/specs/`）                                         | Playwright                    | Storybook 実験機能 `experimentalCodeExamples` による Show code 表示の回帰を pull request の CI で防ぐ   |
-| 見た目の回帰   | スタイリング変更、トップの止めた庭（16 通りの季節・時間帯）と背景                                      | エビデンス静止画 / Playwright | 変更前後で画面や WebGL 描画の見た目が意図せず変わらないことを確認する                                   |
+| 種類           | 主な対象                                                                                             | ツール                        | 保証すること                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| unit           | `packages/content-model`、`packages/playground-project`、`apps/web` の純粋モジュール、`_headers` 等  | Vitest                        | 関係グラフ・シリーズ・目次・schema・ヘッダ規則・rehype・記事公開判定・フォント処理の分岐を網羅する      |
+| unit           | `packages/sql-runtime`・`packages/go-runtime`・`packages/node-runtime`・`packages/runtime-bridge`    | Vitest、`go test`             | 本物の PGlite や Unix ソケット、モック Worker と偽実装で各実行環境と中継の異常系を含む分岐を踏む        |
+| unit           | `apps/playground` の純粋モジュール、DOM 対話コンポーネント、サンプル Hono ルート                     | Vitest（Node / jsdom）        | プロジェクト検証、状態管理、SQL 結果・実行計画、サンプル Hono ルートと依存バージョンの一致を確認する    |
+| unit           | ドキュメントサイトのリンク書き換え（`scripts/build-docs-source.test.mjs`）                           | `node:test`                   | 掲載文書と外部ファイルのリンク書き換え、実在しないリンク先の保護を確認する（`Docs` ワークフローで実行） |
+| ビルド検証     | `contentId` 重複、未解決・両方向の `related`、シリーズ構造と `order`                                 | `apps/web` ビルド             | チェック抜けを本番へ出さず、テストではなくビルドを失敗させる                                            |
+| コンポーネント | `packages/ui` の Base・Case コンポーネント（`src/**/*.test.{ts,tsx}`）                               | Vitest Browser Mode           | Playwright Chromium で描画し、当たり判定、フォーカス移動、キー操作、強制カラーモードの見た目を確認する  |
+| story          | `packages/ui` の story（`src/**/*.stories.tsx`）                                                     | `@storybook/addon-vitest`     | 全 story が描画エラーなく表示され、a11y アドオン違反が無いことを確認する                                |
+| E2E            | 記事、プレイグラウンド一覧、表示設定、サイトヘッダー、OGP、トップの庭（`apps/web/e2e/tests/specs/`） | Playwright                    | ビルド済み `dist/` を配信し、スクロール装飾、吹き出し位置、設定永続化、庭の遷移・舞う物・背景を確認する |
+| E2E            | `packages/ui` カタログの Show code（`packages/ui/e2e/specs/`）                                       | Playwright                    | Storybook 実験機能 `experimentalCodeExamples` による Show code 表示の回帰を pull request の CI で防ぐ   |
+| 見た目の回帰   | スタイリング変更、トップの止めた庭（16 通りの季節・時間帯）と背景                                    | エビデンス静止画 / Playwright | 変更前後で画面や WebGL 描画の見た目が意図せず変わらないことを確認する                                   |
 
 - `apps/web` の Astro コンポーネントの単体テストは書かない。静的 HTML を出すだけであり、分岐は `ContentRef` を組む側にある。
 - `packages/ui` の React コンポーネントは Browser Mode でテストし、story の `play` は状態作成だけにとどめ、検証は `composeStories` を使う `*.test.tsx` に書く。
