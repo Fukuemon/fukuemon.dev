@@ -1,5 +1,3 @@
-// 本文のスクロールから、新しい庭のカメラの姿勢を求める。進み具合は 0 がプロフィール、1 が経歴、2 がポートフォリオ、3 が巻末である
-
 import { present } from "../../shared/lib/present.logic";
 
 /** カメラの位置、向き（ラジアン）、画面の中央からのずらし（画面に対する割合）、画角（度） */
@@ -19,7 +17,7 @@ type SectionBox = Readonly<{ top: number; height: number }>;
 type Mark = readonly [scrollY: number, progress: number];
 type Point = readonly [x: number, z: number];
 
-// カメラの道筋の [進み具合, x, z]
+/** カメラの道筋の [進み具合, x, z] */
 const TRACK: readonly (readonly [number, number, number])[] = [
   [0, 2.7, -5.5],
   [0.33, 1.1, -8.3],
@@ -30,7 +28,7 @@ const TRACK: readonly (readonly [number, number, number])[] = [
   [2, 1.6, -24.4],
   [2.35, 2.1, -26.3],
 ];
-// 左右の向きの [進み具合, ラジアン]
+/** 左右の向きの [進み具合, ラジアン] */
 const YAWS: readonly (readonly [number, number])[] = [
   [0, -0.815],
   [0.06, -0.8],

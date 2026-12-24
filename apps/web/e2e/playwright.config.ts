@@ -21,7 +21,7 @@ export default defineConfig({
       // トップの庭の spec（tests/specs/garden/）。庭は WebGL で描くので、GPU に依らず同じ絵になる SwiftShader で描かせる。基準の画像は Linux で作る（context/testing/e2e.md）
       name: "garden",
       testMatch: "garden/**/*.e2e.ts",
-      // 新しい庭の spec は、別のビルドを配る playwright.scroll.config.ts で流す
+      // constraint: 新しい庭の spec は、別のビルドを配る playwright.scroll.config.ts で流す
       testIgnore: "**/garden-scroll.e2e.ts",
       // 同じファイルの中のテストを直列で流す。SwiftShader の描画が重いため
       fullyParallel: false,

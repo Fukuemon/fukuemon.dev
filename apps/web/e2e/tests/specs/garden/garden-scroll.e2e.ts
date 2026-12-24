@@ -9,7 +9,7 @@ import {
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
-// SwiftShader は場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
+// constraint: SwiftShader は場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
 test.beforeEach(() => test.slow());
 test.use({ viewport: { width: 1280, height: 720 } });
 

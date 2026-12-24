@@ -23,7 +23,7 @@ import { threeTrimPlugin } from "./src/features/garden-scene/three-trim-plugin.a
 
 const origins = resolveOrigins(process.env);
 
-// 新しい庭を入れるビルドでは、新しい庭のバンドルだけから、使わない three のシェーダーの文字列を空にする
+// constraint: 新しい庭を入れるビルドでは、新しい庭のバンドルだけから、使わない three のシェーダーの文字列を空にする
 const gardenTrim = () =>
   process.env["PUBLIC_GARDEN_SCROLL"] === "true"
     ? [threeTrimPlugin({ entry: "scroll-garden-entry.adapter.ts" })]
