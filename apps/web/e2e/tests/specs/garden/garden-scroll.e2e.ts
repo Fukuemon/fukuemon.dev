@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { careerHeading, htmlElement, profileHeading } from "../../selectors/garden";
+import {
+  careerHeading,
+  htmlElement,
+  portfolioHeading,
+  profileHeading,
+} from "../../selectors/garden";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
@@ -9,9 +14,6 @@ test.beforeEach(() => test.slow());
 test.use({ viewport: { width: 1280, height: 720 } });
 
 // constraint: 経歴の見出しは広い画面で縦書きになり、block は横の向きを指すので、縦の位置は inline でも指定する
-const portfolioHeading = (page: Page) =>
-  page.getByRole("heading", { level: 2, name: "ポートフォリオ" });
-
 /** 舞う物の無い夏の昼で新しい庭を開き、場面の準備を待つ */
 async function openScrollGarden(page: Page, motion: "on" | "off" = "on") {
   await presetSettings(page, { season: "summer", time: "day", motion });
