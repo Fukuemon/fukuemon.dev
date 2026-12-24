@@ -1,10 +1,15 @@
 import { Color } from "three";
 import { describe, expect, it } from "vitest";
 import {
+  INK_DEFAULT_COLORS,
+  INK_SEASON_PALETTES,
+  INK_TIME_PALETTES,
   SEASON_FALLS,
   SEASON_LEAVES,
   TIME_PALETTES,
   mixHex,
+  mixSrgbHex,
+  parseHexRgb,
   scenePalette,
 } from "./scene-colors.logic";
 import type { TimeOfDay } from "../../domain/season";
@@ -114,5 +119,40 @@ describe("和紙の字の色", () => {
   // 和紙の色はテーマに依らないので、4 つの時間帯で、2 つのテーマとの組み合わせの 8 通りを覆う
   it.each(times)("%s の和紙の字の色は、和紙の地に対して 4.5:1 以上である", (t) => {
     expect(contrast(TIME_PALETTES[t].text, TIME_PALETTES[t].paper)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("parseHexRgb と mixSrgbHex", () => {
+  it("3 桁と 6 桁の 16 進文字列を 0〜1 の RGB 成分へ変換する", () => {
+    expect(parseHexRgb("#fff")).toStrictEqual([1, 1, 1]);
+    expect(parseHexRgb("000")).toStrictEqual([0, 0, 0]);
+    const [r, g, b] = parseHexRgb("#8040ff");
+    expect(r).toBeCloseTo(128 / 255, 6);
+    expect(g).toBeCloseTo(64 / 255, 6);
+    expect(b).toBeCloseTo(1, 6);
+  });
+
+  it("sRGB 成分の線形補間を行い、0〜1 の範囲外は丸める", () => {
+    expect(mixSrgbHex("#000000", "#ffffff", 0.5)).toBe("#808080");
+    expect(mixSrgbHex("#204060", "#a080c0", 0)).toBe("#204060");
+    expect(mixSrgbHex("#204060", "#a080c0", 1)).toBe("#a080c0");
+    expect(mixSrgbHex("#000000", "#ffffff", 1.5)).toBe("#ffffff");
+    expect(mixSrgbHex("#000000", "#ffffff", -0.5)).toBe("#000000");
+  });
+
+  it("墨の場面の既定色と時間帯・季節パレットが全組み合わせで定義されている", () => {
+    expect(parseHexRgb(INK_DEFAULT_COLORS.paper)).toHaveLength(3);
+    expect(Object.keys(INK_TIME_PALETTES).sort()).toStrictEqual([
+      "day",
+      "evening",
+      "morning",
+      "night",
+    ]);
+    expect(Object.keys(INK_SEASON_PALETTES).sort()).toStrictEqual([
+      "autumn",
+      "spring",
+      "summer",
+      "winter",
+    ]);
   });
 });

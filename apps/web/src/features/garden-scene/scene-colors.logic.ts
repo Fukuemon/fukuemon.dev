@@ -194,6 +194,163 @@ export const GLOW_STOPS: readonly (readonly [number, string])[] = [
   [1, "rgba(255, 255, 255, 0)"],
 ];
 
+/** 葉アトラスのにじみ（wash）タイルの放射グラデーション */
+export const WASH_ATLAS_STOPS: readonly (readonly [number, string])[] = [
+  [0, "rgba(255, 255, 255, 0.17)"],
+  [0.75, "rgba(255, 255, 255, 0.12)"],
+  [1, "rgba(255, 255, 255, 0)"],
+];
+
+/** 葉アトラスの丸点（dot）タイルの放射グラデーション */
+export const DOT_ATLAS_STOPS: readonly (readonly [number, string])[] = [
+  [0, "#ffffff"],
+  [0.45, "#ffffff"],
+  [1, "rgba(255, 255, 255, 0)"],
+];
+
+/** 墨の材質の共通 uniform の既定色 */
+export const INK_DEFAULT_COLORS = {
+  paper: "#fbfaf4",
+  ink: "#1c1a19",
+  mist: "#f7f5ee",
+  white: "#ffffff",
+  glow: "#f0c47a",
+  solidTint: "#000000",
+} as const;
+
+/** 墨の場面の時間帯ごとの色と光の組 */
+export type InkTimePalette = Readonly<{
+  paper: string;
+  mist: string;
+  ink: string;
+  white: string;
+  glow: string;
+  glowAlpha: number;
+  sun: readonly [number, number, number];
+  dark: number;
+}>;
+
+/** 墨の場面の時間帯ごとの色 */
+export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
+  morning: {
+    paper: "#faf3e5",
+    mist: "#f9eedd",
+    ink: "#2b2522",
+    white: "#fffdf8",
+    glow: "#f3c48e",
+    glowAlpha: 0.5,
+    sun: [0.62, 0.5, -0.45],
+    dark: 0,
+  },
+  day: {
+    paper: "#fbfaf4",
+    mist: "#f8f6ef",
+    ink: "#1c1a19",
+    white: "#ffffff",
+    glow: "#e4e6e2",
+    glowAlpha: 0.25,
+    sun: [-0.5, 0.75, 0.42],
+    dark: 0,
+  },
+  evening: {
+    paper: "#f5e2ca",
+    mist: "#f1d3b1",
+    ink: "#2c1e1d",
+    white: "#fdf3e6",
+    glow: "#dc7f4f",
+    glowAlpha: 0.6,
+    sun: [-0.75, 0.35, -0.3],
+    dark: 0,
+  },
+  night: {
+    paper: "#4a566b",
+    mist: "#3a465b",
+    ink: "#0b0f17",
+    white: "#c9d2e0",
+    glow: "#5d6c86",
+    glowAlpha: 0.35,
+    sun: [-0.4, 0.8, 0.3],
+    dark: 1,
+  },
+};
+
+/** 墨の場面の季節ごとの葉・松・苔の色 */
+export type InkSeasonPalette = Readonly<{
+  leaf: readonly string[];
+  pine: string;
+  moss: string;
+}>;
+
+/** 墨の場面の季節ごとの色 */
+export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
+  spring: {
+    leaf: ["#dd8ea2", "#e7a9b8", "#f0c8d1"],
+    pine: "#33473a",
+    moss: "#7f9464",
+  },
+  summer: {
+    leaf: ["#4d6b45", "#648555", "#3c5a41"],
+    pine: "#2b4737",
+    moss: "#5f8350",
+  },
+  autumn: {
+    leaf: ["#ad3a24", "#c75c2e", "#d2883a"],
+    pine: "#39463a",
+    moss: "#8b8a55",
+  },
+  winter: {
+    leaf: [],
+    pine: "#36423e",
+    moss: "#a9ada6",
+  },
+};
+
+/**
+ * 16 進の色文字列（`#rgb` または `#rrggbb`）を、0〜1 の RGB 成分の組へ変換する。
+ * `ColorManagement.enabled = false` で描画する墨の場面で、sRGB の値を変換せずに渡すために使う。
+ * @param hex 16 進の色文字列（`#rgb` または `#rrggbb`）
+ * @returns `[r, g, b]`（各要素は 0〜1）
+ * @example
+ * ```ts
+ * parseHexRgb("#ffffff"); // [1, 1, 1]
+ * ```
+ */
+export function parseHexRgb(hex: string): readonly [number, number, number] {
+  const digits = hex.startsWith("#") ? hex.slice(1) : hex;
+  if (digits.length === 3) {
+    const r = Number.parseInt(present(digits[0]) + present(digits[0]), 16) / 255;
+    const g = Number.parseInt(present(digits[1]) + present(digits[1]), 16) / 255;
+    const b = Number.parseInt(present(digits[2]) + present(digits[2]), 16) / 255;
+    return [r, g, b];
+  }
+  const r = Number.parseInt(digits.slice(0, 2), 16) / 255;
+  const g = Number.parseInt(digits.slice(2, 4), 16) / 255;
+  const b = Number.parseInt(digits.slice(4, 6), 16) / 255;
+  return [r, g, b];
+}
+
+/**
+ * 2 つの 16 進の色を sRGB の各成分ごとに線形補間する。
+ * `ColorManagement.enabled = false` で描画する墨の場面の混色（見本の `Color.lerp`）と一致させる。
+ * @param a 混ぜ元の `#rrggbb`
+ * @param b 混ぜ先の `#rrggbb`
+ * @param ratio 混ぜる割合（0〜1）
+ * @returns 混ぜた `#rrggbb`
+ * @example
+ * ```ts
+ * mixSrgbHex("#000000", "#ffffff", 0.5); // "#808080"
+ * ```
+ */
+export function mixSrgbHex(a: string, b: string, ratio: number): string {
+  const ca = parseHexRgb(a);
+  const cb = parseHexRgb(b);
+  const channel = (i: 0 | 1 | 2) =>
+    Math.round(Math.min(1, Math.max(0, ca[i] + (cb[i] - ca[i]) * ratio)) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(0)}${channel(1)}${channel(2)}`;
+}
+
 const SNOW = "#ffffff";
 const NIGHT_LEAF = "#10151c";
 /** 夜の蛍は加算で重ねて明るくなるので、光の輪を小さくする倍率 */
