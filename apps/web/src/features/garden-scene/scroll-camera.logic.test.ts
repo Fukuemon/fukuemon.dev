@@ -5,7 +5,6 @@ const WIDE = { width: 1280, height: 800, wide: true };
 const NARROW = { width: 375, height: 812, wide: false };
 const LOW = { width: 900, height: 400, wide: false };
 
-// 新しい庭の配置。セクションの間は画面の高さの 62%、巻末の前は 30% で、巻末の高さは画面の高さである
 const SECTIONS = [
   { top: 40, height: 800 },
   { top: 1336, height: 1200 },
