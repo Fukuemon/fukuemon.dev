@@ -10,12 +10,6 @@ import { seenBefore } from "../tests/widgets/actions/seen-before";
 
 /** 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。 */
 
-/**
- * イントロを撮る時刻（ms）。apps/web の intro-timing.ts の INK_END（5600）の 100ms 前で、墨の絵と署名を描き終えた時点である。
- * この時点で、desktop は庭の canvas を出す前で、mobile は出した後である
- */
-const INTRO_CAPTURE_AT = 5_500;
-
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
 type ViewportName = "desktop" | "mobile";
@@ -41,15 +35,7 @@ type Target = {
   absent: (viewport: ViewportName) => string[];
 };
 
-const DESKTOP_NAV = ["ヘッダーナビ「記事」", "ヘッダーナビ「プレイグラウンド」"];
-const MOBILE_NAV = ["モバイルメニューボタン"];
-const DRAWER = ["モバイルメニュー「記事」", "モバイルメニュー「プレイグラウンド」"];
-
-/** 幅ごとに出ないヘッダーの要素。メニューを開いていない状態のもの。 */
-const closedHeader = (viewport: ViewportName) => [
-  ...(viewport === "desktop" ? MOBILE_NAV : DESKTOP_NAV),
-  ...DRAWER,
-];
+const HEADER_NAV = ["ヘッダーナビ「記事」", "ヘッダーナビ「プレイグラウンド」"];
 
 const SERIES_ARTICLE = "/articles/article-elements/body-and-figure";
 const EMBED_ARTICLE = "/articles/article-elements/playground-sql";
@@ -81,6 +67,14 @@ const GARDEN_ONLY = [
   "「スキップ」ボタン",
   "庭の中の移動帯",
   "庭の中の移動ボタン",
+];
+
+const UNIMPLEMENTED_ARTICLE_BAR = [
+  "バーのペインボタン",
+  "バーの「保存」ボタン",
+  "バーの「実行」ボタン",
+  "面の高さを変えるボタン",
+  "節のコードを切り替えるボタン",
 ];
 
 const TARGETS: Target[] = [
@@ -122,7 +116,12 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto(SERIES_ARTICLE);
     },
-    absent: () => ["実行環境の埋め込み枠", "実行環境を開く操作", "「前の記事」リンク"],
+    absent: () => [
+      ...UNIMPLEMENTED_ARTICLE_BAR,
+      "実行環境の埋め込み枠",
+      "実行環境を開く操作",
+      "「前の記事」リンク",
+    ],
   },
   {
     screenId: "article-detail",
@@ -132,7 +131,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto(EMBED_ARTICLE);
     },
-    absent: () => ["「次の記事」リンク"],
+    absent: () => [...UNIMPLEMENTED_ARTICLE_BAR, "「次の記事」リンク"],
   },
   {
     screenId: "article-detail",
@@ -145,7 +144,7 @@ const TARGETS: Target[] = [
       await page.locator('[data-testid^="article-detail-playground-open-"]').click();
       await expect(page.locator(".playground-embed-frame")).toBeVisible();
     },
-    absent: () => ["実行環境を開く操作", "「次の記事」リンク"],
+    absent: () => [...UNIMPLEMENTED_ARTICLE_BAR, "実行環境を開く操作", "「次の記事」リンク"],
   },
   {
     screenId: "playground-list",
@@ -155,7 +154,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto("/playground");
     },
-    absent: closedHeader,
+    absent: () => [],
   },
   {
     screenId: "top-garden",
@@ -166,8 +165,7 @@ const TARGETS: Target[] = [
       await openGarden(page, { garden: "on" });
       await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     },
-    absent: (viewport) => [
-      ...closedHeader(viewport),
+    absent: () => [
       "薄墨の背景",
       "「スキップ」ボタン",
       LIVE_REGION,
@@ -186,17 +184,15 @@ const TARGETS: Target[] = [
       await page.clock.install({ time: AUTUMN_NOON });
       await page.goto("/");
       await expect(page.getByTestId("top-garden-skip")).toBeVisible();
-      await page.clock.runFor(INTRO_CAPTURE_AT);
+      await expect(htmlElement(page)).toHaveClass(/ink-ready/);
       await page
-        .locator(".garden-ink")
+        .locator(".ink-gate")
         .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     },
-    absent: (viewport) => [
+    absent: () => [
       "サイトヘッダー",
       "サイトロゴ",
-      ...DESKTOP_NAV,
-      ...MOBILE_NAV,
-      ...DRAWER,
+      ...HEADER_NAV,
       "薄墨の背景",
       "活動リンク",
       "外部アカウントリンク",
@@ -206,7 +202,7 @@ const TARGETS: Target[] = [
       "トップフッター",
       "「表示の設定」ボタン",
       LIVE_REGION,
-      ...(viewport === "desktop" ? ["立体の庭の描画領域"] : []),
+      "立体の庭の描画領域",
       "プロフィールセクション",
       "プロフィール見出し",
       "経歴セクション",
@@ -221,7 +217,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await openGarden(page, { garden: "off" });
     },
-    absent: (viewport) => [...closedHeader(viewport), ...GARDEN_ONLY, LIVE_REGION],
+    absent: () => [...GARDEN_ONLY, LIVE_REGION],
   },
   {
     screenId: "site-settings-dialog",
