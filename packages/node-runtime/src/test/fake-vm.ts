@@ -99,8 +99,8 @@ export function createFakeVm(
       spawned.push({ file, args, ...(env && { env }), size: { cols, rows } });
       return createFakePty();
     },
-    pipes: async (file, args) => {
-      spawned.push({ file, args });
+    pipes: async (file, args, { env }) => {
+      spawned.push({ file, args, ...(env && { env }) });
       const created = createFakePipes();
       pipes.push(created);
       return created.pipes;

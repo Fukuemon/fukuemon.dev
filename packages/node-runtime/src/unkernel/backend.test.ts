@@ -428,6 +428,7 @@ describe("起動した実行環境", () => {
     await instance.spawnShell({ terminal: { cols: 10, rows: 5 } });
     expect(context.spawned.map(({ file }) => file)).toStrictEqual(["node", "node", "/bin/sh"]);
     expect(context.spawned[0]?.env).toBeUndefined();
+    expect(context.spawned[0]?.size).toBeUndefined();
     expect(context.spawned[1]?.env?.["NODE_OPTIONS"]).toContain("--require");
     expect(context.spawned.slice(1).map(({ size }) => size)).toStrictEqual([
       { cols: 80, rows: 24 },
