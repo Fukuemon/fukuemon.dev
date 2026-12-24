@@ -69,7 +69,8 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - `@fukuemon/node-runtime`、`@fukuemon/sql-runtime`、`@fukuemon/go-runtime` は、workspace の他 package にも React にも依存しない。
   - `@fukuemon/runtime-bridge` は `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存し、React には依存しない。
 - `node-runtime`: `unkernel` に依存するのは `@fukuemon/node-runtime` だけにする。
-  - import は `packages/node-runtime/src/unkernel/` の `index.ts` と `kernel.ts` に限る。`guest/` はブラウザ側のコードから切り離し、`node-runtime/` の直下と `unkernel/` からの import を Oxlint が禁止する。
+  - 製品のコードの import は `packages/node-runtime/src/unkernel/` の `index.ts` と `kernel.ts` に限る。テストと、テスト用の偽物（`src/test/`）は除く。
+  - `guest/` はブラウザ側のコードから切り離し、`guest/` が `node-runtime/` の直下と `unkernel/` を import するのを Oxlint が禁止する。
 - Go 単一 WASM: `@fukuemon/go-runtime` は訪問者の Go コードを動かす単一の WASM ビルドを `packages/go-runtime/go/` に閉じる。
   - Cloudflare Workers の 1 ファイル上限（25 MiB）のため配信時は 2 ファイルに分けて結合コンパイルする。`wasm_exec.js` は `mise.toml` の Go と一致させる。
   - `packages/*` と `packages/go-runtime/go/` は、`fvsa` の層（[層と置き場](fvsa.md#roots)）の対象にしない。Go の単一 WASM は `package main` であり、層の検査を当てない。
