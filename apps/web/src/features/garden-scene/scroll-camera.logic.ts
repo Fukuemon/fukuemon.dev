@@ -12,7 +12,8 @@ export type ScrollPose = Readonly<{
   fov: number;
 }>;
 
-type Viewport = Readonly<{ width: number; height: number }>;
+/** 画面の大きさ。`wide` は、CSS と同じ条件で判定した広い画面かどうか */
+type Viewport = Readonly<{ width: number; height: number; wide: boolean }>;
 type SectionBox = Readonly<{ top: number; height: number }>;
 type Mark = readonly [scrollY: number, progress: number];
 type Point = readonly [x: number, z: number];
@@ -114,7 +115,7 @@ const between = (a: ScrollPose, b: ScrollPose, k: number): ScrollPose => ({
 export function scrollPose(q: number, view: Viewport): ScrollPose {
   const { width, height } = view;
   const portrait = width < height;
-  const wide = !portrait && width >= 768 && height >= 480;
+  const wide = !portrait && view.wide;
   const fov = portrait ? 68 : 55;
   if (q > LAST) {
     const end = { ...END, px: wide ? 0.14 : 0, py: wide ? 0 : 0.2, fov };

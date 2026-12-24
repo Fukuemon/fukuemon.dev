@@ -611,14 +611,14 @@
 }
 
 /* stylelint-disable scale-unlimited/declaration-strict-value -- 庭の場面の寸法は、段のトークンの対象外 */
-@media (min-width: 48rem) {
+@media (width >= 48rem) and (height >= 480px) {
   :global(html.stage-on.scroll-garden) .titledSection {
     grid-template-columns: max-content minmax(0, 1fr);
     max-inline-size: clamp(28rem, 45vw, 33.75rem);
   }
 }
 
-@media (max-width: 47.9375rem), (max-height: 29.9375rem) {
+@media (width < 48rem), (height < 480px) {
   :global(html.stage-on.scroll-garden) .section {
     align-content: start;
     max-inline-size: none;
@@ -636,6 +636,13 @@
 
   :global(html.stage-on.scroll-garden) .workItem[data-garden-gap] {
     margin-block-end: 40vh;
+  }
+
+  /* 広い幅で低い画面でも、経歴とポートフォリオは見出しと本文の 2 列にする */
+  @media (width >= 48rem) {
+    :global(html.stage-on.scroll-garden) .titledSection {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
   }
 
   :global(html.stage-on.scroll-garden) .colophon {

@@ -74,8 +74,8 @@ export function createScrollMargin(toolkit: InkToolkit, color: string) {
   scene.add(mesh);
   const camera = new Camera();
   return {
-    /** `data-garden-margin` の付いた要素の後ろに描く */
-    draw(renderer: WebGLRenderer, width: number, height: number): void {
+    /** `data-garden-margin` の付いた要素の後ろに描く。にじみの幅は、広い画面かどうかで変える */
+    draw(renderer: WebGLRenderer, width: number, height: number, wide: boolean): void {
       const elements = [...document.querySelectorAll("[data-garden-margin]")];
       const boxes = marginBoxes(elements.flatMap(boxesOf), height);
       rects.forEach((rect, i) => {
@@ -84,7 +84,7 @@ export function createScrollMargin(toolkit: InkToolkit, color: string) {
         else rect.set(0, 0, -1, -1);
       });
       uniforms.uS.value.set(width, height);
-      uniforms.uF.value = width < 768 || height < 480 ? 74 : 150;
+      uniforms.uF.value = wide ? 150 : 74;
       renderer.render(scene, camera);
     },
     dispose(): void {

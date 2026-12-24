@@ -99,6 +99,9 @@ function disposeScene(scene: Scene, toolkit: InkToolkit | null): void {
   for (const item of disposables) item.dispose();
 }
 
+/** 広い画面の条件。`paper.module.css` の新しい庭の狭い画面の `@media` を裏返したもの */
+const WIDE_QUERY = "(width >= 48rem) and (height >= 480px)";
+
 const root = document.documentElement;
 const wiring = new AbortController();
 
@@ -198,7 +201,8 @@ function startScrollGarden(
 
     const sections = [...document.querySelectorAll<HTMLElement>("[data-garden-card]")];
     const colophon = document.querySelector("[data-garden-end]");
-    const size = { width: 1, height: 1 };
+    const wideQuery = matchMedia(WIDE_QUERY);
+    const size = { width: 1, height: 1, wide: false };
     let marks: ReturnType<typeof scrollMarks> = [];
     let progress: number | null = null;
 
@@ -230,6 +234,7 @@ function startScrollGarden(
     const resize = (): void => {
       size.width = stage.clientWidth || innerWidth;
       size.height = stage.clientHeight || innerHeight;
+      size.wide = wideQuery.matches;
       renderer.setPixelRatio(pixelRatio(devicePixelRatio, size.width < size.height));
       renderer.setSize(size.width, size.height, false);
       measure();
@@ -246,7 +251,7 @@ function startScrollGarden(
       place(scrollPose(progress, size), toolkit);
       renderer.clear();
       renderer.render(scene, camera);
-      margin.draw(renderer, size.width, size.height);
+      margin.draw(renderer, size.width, size.height, size.wide);
       if (!paused || progress !== Math.round(target)) loop.kick();
       else last = 0;
     };

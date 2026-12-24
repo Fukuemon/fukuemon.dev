@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { followProgress, progressAt, scrollMarks, scrollPose } from "./scroll-camera.logic";
 
-const WIDE = { width: 1280, height: 800 };
-const NARROW = { width: 375, height: 812 };
+const WIDE = { width: 1280, height: 800, wide: true };
+const NARROW = { width: 375, height: 812, wide: false };
+const LOW = { width: 900, height: 400, wide: false };
 
 const SECTIONS = [
   { top: 40, height: 800 },
@@ -100,6 +101,7 @@ describe("scrollPose", () => {
   it.each([
     [WIDE, { px: 0.14, py: 0, fov: 55 }],
     [NARROW, { px: 0, py: 0.2, fov: 68 }],
+    [LOW, { px: 0, py: 0.2, fov: 55 }],
   ])("巻末では、池を見下ろす位置と向きになる（%o）", (view, framing) => {
     const pose = scrollPose(3, view);
     const expected = { x: -0.6, y: 5.4, z: -20.4, yaw: -0.7, pitch: -0.25, ...framing };
