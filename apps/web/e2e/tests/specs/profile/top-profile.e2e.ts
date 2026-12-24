@@ -31,9 +31,12 @@ test.describe("トップの本文と巻末セクション", () => {
     }) => {
       await page.goto("/");
       await expect(page).toHaveTitle(/Fukuemon/);
-      await expect(metaDescription(page)).toHaveAttribute("content", /\S/);
+      await expect(metaDescription(page)).toHaveAttribute("content", /Web Engineer/);
+      await expect(metaDescription(page)).not.toHaveAttribute("content", /うぇぶえんじにあ/);
       await expect(profileHeading(page)).toBeVisible();
-      await expect(page.getByTestId("top-garden-profile")).toContainText("うぇぶえんじにあ");
+      await expect(page.getByTestId("top-garden-profile")).toContainText("Yuya Fukura");
+      await expect(page.getByTestId("top-garden-profile")).toContainText("Web Engineer");
+      await expect(page.getByTestId("top-garden-profile")).not.toContainText("うぇぶえんじにあ");
       await expect(page.getByTestId("top-garden-profile")).toContainText("好み：");
       await expect(careerHeading(page)).toBeVisible();
       await expect(careerDetails(page).last()).toHaveAttribute("open", "");
@@ -59,7 +62,7 @@ test.describe("トップの本文と巻末セクション", () => {
   test.describe("PC の幅（1280px）の通常ページ表示", () => {
     test.use({ viewport: { width: 1280, height: 800 }, colorScheme: "light" });
 
-    test("名前が約 90px、セクション見出しが 40px の縦書き、本文が 17px、経歴の年と名前が横に並ぶこと", async ({
+    test("名前が 56px、セクション見出しが 40px の縦書き、本文が 17px、経歴の年と名前が横に並ぶこと", async ({
       page,
     }) => {
       await openPlainTop(page);
@@ -97,7 +100,7 @@ test.describe("トップの本文と巻末セクション", () => {
         bodySize,
         careerRow,
       }).toStrictEqual({
-        nameSize: 90,
+        nameSize: 56,
         careerStyle: { size: 40, writingMode: "vertical-rl" },
         portfolioStyle: { size: 40, writingMode: "vertical-rl" },
         bodySize: 17,
@@ -155,7 +158,7 @@ test.describe("トップの本文と巻末セクション", () => {
   test.describe("スマホの幅（375px）の通常ページ表示", () => {
     test.use({ viewport: { width: 375, height: 812 }, colorScheme: "light" });
 
-    test("名前が約 62px、セクション見出しが 34px の横書き、本文が 17px であること", async ({
+    test("名前が 42px、セクション見出しが 34px の横書き、本文が 17px であること", async ({
       page,
     }) => {
       await openPlainTop(page);
@@ -171,7 +174,7 @@ test.describe("トップの本文と巻末セクション", () => {
         .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
 
       expect({ nameSize, careerStyle, bodySize }).toStrictEqual({
-        nameSize: 62,
+        nameSize: 42,
         careerStyle: { size: 34, writingMode: "horizontal-tb" },
         bodySize: 17,
       });
@@ -179,26 +182,47 @@ test.describe("トップの本文と巻末セクション", () => {
   });
 
   for (const width of [320, 375, 1280] as const) {
-    test.describe(`幅 ${width}px の活動リンクと横スクロール`, () => {
+    test.describe(`幅 ${width}px のプロフィールのリンクと折り返し・横スクロール`, () => {
       test.use({ viewport: { width, height: 800 }, colorScheme: "light" });
 
-      test("活動リンクの押す高さが 44px 以上あり、横スクロールが発生しないこと", async ({
+      test("全リンクの押す高さが 44px 以上あり、名前が 1 行に収まり、横スクロールが発生しないこと", async ({
         page,
       }) => {
         await openPlainTop(page);
-        const heights = await page
+        const activityHeights = await page
           .getByTestId(/^top-garden-activity-\d+$/)
           .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+        const socialBoxes = await page.getByTestId(/^top-garden-social-.+$/).evaluateAll((els) =>
+          els.map((el) => {
+            const rect = el.getBoundingClientRect();
+            return { width: rect.width, height: rect.height };
+          }),
+        );
+        const headingLines = await profileHeading(page).evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set(
+            [...range.getClientRects()]
+              .filter((rect) => rect.width > 0 && rect.height > 0)
+              .map((rect) => Math.round(rect.top)),
+          ).size;
+        });
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
         );
         expect({
-          count: heights.length,
-          small: heights.filter((h) => h < 44).length,
+          activityCount: activityHeights.length,
+          smallActivities: activityHeights.filter((h) => h < 44).length,
+          socialCount: socialBoxes.length,
+          smallSocials: socialBoxes.filter((b) => b.width < 44 || b.height < 44).length,
+          headingLines,
           overflow,
         }).toStrictEqual({
-          count: 2,
-          small: 0,
+          activityCount: 2,
+          smallActivities: 0,
+          socialCount: 2,
+          smallSocials: 0,
+          headingLines: 1,
           overflow: false,
         });
       });

@@ -50,6 +50,22 @@ const CARD_IDS = ["profile", "career", "portfolio"] as const;
 
 const card = (page: Page, id: string) => page.getByTestId(`top-garden-${id}`);
 
+/** プロフィールの要素が和紙の枠から横にはみ出していないことを確かめる */
+const expectProfileFitsInCard = async (page: Page) => {
+  const { scrollWidth, clientWidth, overflowing } = await card(page, "profile").evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const overflowing = [...el.querySelectorAll("a, h1, p, img")].filter((child) => {
+      const r = child.getBoundingClientRect();
+      return r.left < box.left - 0.5 || r.right > box.right + 0.5;
+    }).length;
+    return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, overflowing };
+  });
+  expect({ scrollOverflow: scrollWidth > clientWidth, overflowing }).toStrictEqual({
+    scrollOverflow: false,
+    overflowing: 0,
+  });
+};
+
 /** 庭の中のボタンのうち、いちばん上のボタンの上端の y */
 const navTop = async (page: Page) =>
   Math.min(
@@ -130,6 +146,12 @@ test.describe("トップの庭", () => {
       await expect(currentCards(page)).toHaveCount(0);
       await expect(draggableCards(page)).toHaveCount(0);
       await expect(htmlElement(page)).not.toHaveAttribute("style", /--scene-/);
+    });
+
+    test("プロフィールのセクションが和紙の枠から横にはみ出さず収まること", async ({ page }) => {
+      await openGarden(page, { paused: true });
+      await expectAt(page, "profile");
+      await expectProfileFitsInCard(page);
     });
 
     // summary へのフォーカスやクリックで、ブラウザが文の層の入れ物をスクロールすると、文だけが立体の和紙からずれる
@@ -339,6 +361,7 @@ test.describe("トップの庭", () => {
           return { top: b.top, bottom: b.bottom, height: b.height };
         }),
       );
+      await expectProfileFitsInCard(page);
       await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
       await careerSummaries(page).last().click();
