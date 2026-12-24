@@ -64,7 +64,7 @@ const ALLOWED_THREE_NAMES = new Set([
  * ```
  */
 export const includesOf = (source: string): string[] =>
-  [...source.matchAll(/#include <(\w+)>/g)].map((match) => present(match[1]));
+  [...source.matchAll(/#include +<([\w./]+)>/g)].map((match) => present(match[1]));
 
 /**
  * 残す名前から `#include` でたどれる `ShaderChunk` の名前を返す。

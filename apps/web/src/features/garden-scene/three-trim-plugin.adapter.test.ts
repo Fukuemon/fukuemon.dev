@@ -61,6 +61,11 @@ describe("threeTrimPlugin", () => {
       "lights_physical_pars_fragment",
     ],
     ["背景を指定した", "scene.background = color;", "scene.background"],
+    [
+      "空白 2 個で空にした名前を読んだ",
+      "const v = `#include  <lights_physical_pars_fragment>\\nvoid main(){}`;",
+      "lights_physical_pars_fragment",
+    ],
   ])("庭が%sときは、ビルドが失敗する", (_name, code, reason) => {
     expect(() => build(code)).toThrow(reason);
   });
