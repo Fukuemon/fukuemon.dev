@@ -4,6 +4,10 @@
 @import "@fukuemon/ui/base.css";
 @import "@fukuemon/ui/pele.css";
 
+html:not(.stage-on) {
+  scroll-padding-block-start: calc(4rem + var(--app-space-sm));
+}
+
 /*
  * 記事の本文の外部のリンクの色。判定に使う本番の origin は、build-origins.ts の siteOriginCss がこのファイルの中で、ビルドの origin に置き換える。
  * 置き換えがこのファイルのパスだけを見るので、*.module.css ではなく、ここに置く。本文の他の規則は features/articles/Prose.module.css にある。

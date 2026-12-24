@@ -8,6 +8,10 @@
   transition: transform var(--app-motion-duration-transition) var(--app-motion-ease-out);
 }
 
+.header:has(:focus-visible) {
+  transition: none;
+}
+
 .bar {
   position: absolute;
   inset: 0;
@@ -60,7 +64,7 @@
   border: 1px solid var(--app-color-border);
   border-radius: var(--app-radius-pill);
   background-color: var(--app-color-surface-subtle);
-  font-size: var(--app-text-caption-size);
+  font-size: var(--app-text-body-dense-size);
   line-height: var(--app-text-label-line-height);
   white-space: nowrap;
   pointer-events: auto;
@@ -109,16 +113,6 @@
   }
 }
 
-:global(html[data-motion="off"]) .header {
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :global(html:not([data-motion="on"])) .header {
-    transform: none;
-  }
-}
-
 :global(html.stage-on) .header {
   transform: none;
 }
@@ -142,10 +136,6 @@
 
   .sign {
     block-size: 2.25rem;
-  }
-
-  .nav {
-    font-size: var(--app-text-body-dense-size);
   }
 
   .link {
