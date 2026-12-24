@@ -5,6 +5,7 @@ import {
   careerHeading,
   careerSummaries,
   htmlElement,
+  openCareerParagraph,
   portfolioHeading,
   profileHeading,
 } from "../../selectors/garden";
@@ -59,7 +60,9 @@ test.describe("スクロールで進むトップの庭", () => {
     );
     const career = await sceneImage(page);
     expect(career.equals(start)).toBe(false);
+    const beforeY = await page.evaluate(() => window.scrollY);
     await page.mouse.wheel(0, 40);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeY);
     expect((await sceneImage(page)).equals(career)).toBe(true);
   });
 
@@ -118,6 +121,37 @@ test.describe("スクロールで進むトップの庭", () => {
     const after = await careerHeading(page).boundingBox();
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(2);
   });
+
+  for (const { condition, leaveGarden } of [
+    {
+      condition: "WebGL のコンテキストを失った",
+      leaveGarden: (page: Page) =>
+        page.getByTestId("top-garden-scene").evaluate((canvas: HTMLCanvasElement) => {
+          canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+        }),
+    },
+    {
+      condition: "設定で庭の表示をオフにした",
+      leaveGarden: async (page: Page) => {
+        await page.getByTestId("top-garden-settings-open").click();
+        await page.getByTestId("site-settings-dialog-garden").click();
+      },
+    },
+  ]) {
+    test(`開いた経歴の段落を読んでいる間に${condition}場合、段落を同じ高さに残すこと`, async ({
+      page,
+    }) => {
+      await openScrollGarden(page);
+      const paragraph = openCareerParagraph(page);
+      await paragraph.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
+      const before = await paragraph.boundingBox();
+      await leaveGarden(page);
+      await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+      await expect(paragraph).toBeInViewport();
+      const after = await paragraph.boundingBox();
+      expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(2);
+    });
+  }
 
   test("記事の一覧を開いて戻った場合、読んでいた位置を表示すること", async ({ page }) => {
     await openScrollGarden(page);

@@ -41,6 +41,10 @@ export const careerDetails = (page: Page) =>
 export const careerBody = (page: Page) =>
   page.getByTestId("top-garden-career").locator("div[data-garden-margin]");
 
+/** 経歴の開いている詳細の、最初の段落 */
+export const openCareerParagraph = (page: Page) =>
+  careerDetails(page).and(page.locator("[open]")).locator("p").first();
+
 /** 巻末の 2 文字の印 */
 export const colophonSeal = (page: Page) =>
   page.getByTestId("top-garden-colophon").locator("[data-colophon-seal]");
