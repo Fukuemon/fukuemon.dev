@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeBucket, type FakeBucket } from "../test/fake-r2";
 import { handleRequest, init } from "./handler";
+import { parseSimpleRange } from "./http";
 import type { Env } from "./r2";
 import { resolveRoute } from "./route";
 
@@ -32,6 +33,10 @@ beforeEach(() => {
     bucket.put(`images/${dir}/sbom.json`, bytes, ETAG, UPLOADED);
   }
   env = { IMAGES: bucket, ALLOWED_ORIGIN: PLAY };
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 function call(path: string, init: RequestInit = {}): Promise<Response> {
@@ -107,30 +112,31 @@ describe("200 の応答", () => {
 
 describe("Range", () => {
   it.each([
-    ["bytes=0-9", 0, 9],
-    ["bytes=90-", 90, 99],
-    ["bytes=-10", 90, 99],
-    ["bytes=95-200", 95, 99],
-    ["bytes=-500", 0, 99],
-    ["bytes=0-0", 0, 0],
-  ])("%s は 206 と Content-Range を返す", async (range, start, end) => {
+    ["bytes=0-9", 0, 9, { offset: 0, length: 10 }, false],
+    ["bytes=90-", 90, 99, { offset: 90 }, false],
+    ["bytes=-10", 90, 99, { offset: 90, length: 10 }, true],
+    ["bytes=95-200", 95, 99, { offset: 95, length: 106 }, false],
+    ["bytes=-500", 0, 99, { offset: 0, length: 100 }, true],
+    ["bytes=0-0", 0, 0, { offset: 0, length: 1 }, false],
+  ])("%s は 206 と Content-Range を返す", async (range, start, end, expectedRange, usesHead) => {
     const response = await call(EROFS, { headers: { Range: range } });
     expect(response.status).toBe(206);
     expect(response.headers.get("Content-Range")).toBe(`bytes ${start}-${end}/100`);
     expect(response.headers.get("Content-Length")).toBe(String(end - start + 1));
     expect(response.headers.get("ETag")).toBe(ETAG);
     expect(await body(response)).toEqual(bytes.slice(start, end + 1));
+    expect(bucket.headCalls).toEqual(usesHead ? [EROFS.slice(1)] : []);
     expect(bucket.getCalls).toEqual([
       {
         key: EROFS.slice(1),
-        range: { offset: start, length: end - start + 1 },
-        etagMatches: ETAG_BARE,
+        range: expectedRange,
+        ...(usesHead ? { etagMatches: ETAG_BARE } : {}),
       },
     ]);
   });
 
   it.each(["bytes=100-", "bytes=200-300", "bytes=-0"])("%s は 416 を返す", async (range) => {
-    const response = await call(EROFS, { headers: { Range: range } });
+    const response = await call(MANIFEST, { headers: { Range: range } });
     expect(response.status).toBe(416);
     expect(response.headers.get("Content-Range")).toBe("bytes */100");
     expect(bucket.getCalls).toHaveLength(0);
@@ -312,7 +318,8 @@ describe("パスと method", () => {
   it("\\ は URL の解析で / になるので、許可するパターンに一致したキーだけを読む", async () => {
     const response = await call("/images/os/node/os01\\pruned.erofs");
     expect(response.status).toBe(200);
-    expect(bucket.headCalls).toEqual([EROFS.slice(1)]);
+    expect(bucket.headCalls).toHaveLength(0);
+    expect(bucket.getCalls).toEqual([{ key: EROFS.slice(1) }]);
   });
 
   it("生の URL の %2e%2e と空のセグメントと \\ は 400 を返す", () => {
@@ -358,12 +365,12 @@ describe("パスと method", () => {
 describe("R2 の読み取りの失敗", () => {
   it("head の後にオブジェクトが消えたときは 404 を返す", async () => {
     bucket.getMissing = true;
-    expect((await call(EROFS)).status).toBe(404);
+    expect((await call(MANIFEST)).status).toBe(404);
   });
 
   it("2 回続けて入れ替わったときは 503 と Retry-After と no-store と CORS を返す", async () => {
     bucket.getEtagOverride = '"replaced"';
-    const response = await call(EROFS, { headers: { Origin: PLAY } });
+    const response = await call(MANIFEST, { headers: { Origin: PLAY } });
     expect(response.status).toBe(503);
     expect(response.headers.get("Retry-After")).toBe("1");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -376,41 +383,204 @@ describe("R2 の読み取りの失敗", () => {
   it("1 回目の get で入れ替わっても、head からやり直して 2 回目で成功する", async () => {
     let swaps = 0;
     bucket.beforeGet = () => {
-      if (swaps++ === 0) bucket.put(EROFS.slice(1), bytes, '"swapped"', UPLOADED);
+      if (swaps++ === 0) bucket.put(MANIFEST.slice(1), bytes, '"swapped"', UPLOADED);
     };
-    const response = await call(EROFS);
+    const response = await call(MANIFEST);
     expect(response.status).toBe(200);
     expect(response.headers.get("ETag")).toBe('"swapped"');
     expect(await body(response)).toEqual(bytes);
     expect(bucket.headCalls).toHaveLength(2);
     expect(bucket.getCalls).toEqual([
-      { key: EROFS.slice(1), etagMatches: ETAG_BARE },
-      { key: EROFS.slice(1), etagMatches: "swapped" },
+      { key: MANIFEST.slice(1), etagMatches: ETAG_BARE },
+      { key: MANIFEST.slice(1), etagMatches: "swapped" },
     ]);
   });
 
   it("やり直しの head でオブジェクトが消えていたら 404 を返す", async () => {
     bucket.beforeGet = () => {
-      bucket.put(EROFS.slice(1), bytes, '"swapped"', UPLOADED);
-      bucket.objects.delete(EROFS.slice(1));
+      bucket.put(MANIFEST.slice(1), bytes, '"swapped"', UPLOADED);
+      bucket.objects.delete(MANIFEST.slice(1));
     };
-    expect((await call(EROFS)).status).toBe(404);
+    expect((await call(MANIFEST)).status).toBe(404);
   });
 
   it("get には、引用符を外した ETag を onlyIf で渡す", async () => {
-    await call(EROFS);
-    expect(bucket.getCalls).toEqual([{ key: EROFS.slice(1), etagMatches: ETAG_BARE }]);
+    await call(MANIFEST);
+    expect(bucket.getCalls).toEqual([{ key: MANIFEST.slice(1), etagMatches: ETAG_BARE }]);
   });
 
   it("onlyIf に合わず R2 が本文を返さない状態が続くと 503 を返す", async () => {
     let swaps = 0;
-    bucket.beforeGet = () => bucket.put(EROFS.slice(1), bytes, `"swapped-${swaps++}"`, UPLOADED);
-    expect((await call(EROFS)).status).toBe(503);
+    bucket.beforeGet = () => bucket.put(MANIFEST.slice(1), bytes, `"swapped-${swaps++}"`, UPLOADED);
+    expect((await call(MANIFEST)).status).toBe(503);
   });
 
   it("get が本文を返さない状態が続くと 503 を返す", async () => {
     bucket.getWithoutBody = true;
-    expect((await call(EROFS)).status).toBe(503);
+    expect((await call(MANIFEST)).status).toBe(503);
+  });
+});
+
+describe("事前 head 省略（1 往復経路とフォールバック）", () => {
+  it("parseSimpleRange は単純な単一 Range だけを解析する", () => {
+    expect(parseSimpleRange("bytes=0-9")).toEqual({ kind: "bounded", start: 0, end: 9 });
+    expect(parseSimpleRange("bytes=90-")).toEqual({ kind: "open", start: 90 });
+    expect(parseSimpleRange("bytes=0-0")).toEqual({ kind: "bounded", start: 0, end: 0 });
+    expect(parseSimpleRange("bytes=-10")).toBeUndefined();
+    expect(parseSimpleRange("bytes=9-3")).toBeUndefined();
+    expect(parseSimpleRange("bytes=0-1,5-6")).toBeUndefined();
+    expect(parseSimpleRange("items=0-9")).toBeUndefined();
+    expect(parseSimpleRange("bytes=abc")).toBeUndefined();
+    expect(parseSimpleRange("bytes=-")).toBeUndefined();
+    expect(parseSimpleRange("bytes=9007199254740992-")).toBeUndefined();
+    expect(parseSimpleRange("bytes=0-9007199254740992")).toBeUndefined();
+  });
+
+  it("全範囲 200 は head を呼ばず R2 get 1 往復で返す", async () => {
+    const response = await call(EROFS, { headers: { Origin: PLAY } });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Length")).toBe("100");
+    expect(response.headers.get("ETag")).toBe(ETAG);
+    expect(response.headers.get("Access-Control-Expose-Headers")).toBe(
+      "ETag, Last-Modified, Content-Range, Content-Length, Accept-Ranges",
+    );
+    expect(await body(response)).toEqual(bytes);
+    expect(bucket.headCalls).toHaveLength(0);
+    expect(bucket.getCalls).toEqual([{ key: EROFS.slice(1) }]);
+  });
+
+  it.each([
+    ["bytes=0-9", 0, 9, { offset: 0, length: 10 }],
+    ["bytes=90-", 90, 99, { offset: 90 }],
+    ["bytes=95-200", 95, 99, { offset: 95, length: 106 }],
+  ])("%s は head を呼ばず 206 を返す", async (range, start, end, expectedRange) => {
+    const response = await call(EROFS, { headers: { Origin: PLAY, Range: range } });
+    expect(response.status).toBe(206);
+    expect(response.headers.get("Content-Range")).toBe(`bytes ${start}-${end}/100`);
+    expect(response.headers.get("Content-Length")).toBe(String(end - start + 1));
+    expect(response.headers.get("Access-Control-Expose-Headers")).toBe(
+      "ETag, Last-Modified, Content-Range, Content-Length, Accept-Ranges",
+    );
+    expect(await body(response)).toEqual(bytes.slice(start, end + 1));
+    expect(bucket.headCalls).toHaveLength(0);
+    expect(bucket.getCalls).toEqual([{ key: EROFS.slice(1), range: expectedRange }]);
+  });
+
+  it("1 往復経路でオブジェクトが無いときは head を呼ばず 404 と CORS を返す", async () => {
+    bucket.objects.delete(EROFS.slice(1));
+    const response = await call(EROFS, { headers: { Origin: PLAY, Range: "bytes=0-9" } });
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(PLAY);
+    expect(bucket.headCalls).toHaveLength(0);
+    expect(bucket.getCalls).toEqual([{ key: EROFS.slice(1), range: { offset: 0, length: 10 } }]);
+  });
+
+  it.each(["bytes=100-", "bytes=200-300"])(
+    "1 往復経路で範囲外（%s）はストリームを閉じて 416 を返す",
+    async (range) => {
+      const response = await call(EROFS, { headers: { Origin: PLAY, Range: range } });
+      expect(response.status).toBe(416);
+      expect(response.headers.get("Content-Range")).toBe("bytes */100");
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe(PLAY);
+      expect(bucket.headCalls).toHaveLength(0);
+      expect(bucket.getCalls).toHaveLength(1);
+      expect(bucket.canceledBodies).toBe(1);
+    },
+  );
+
+  it("1 往復経路で大きさ 0 のオブジェクトへの単純 Range はストリームを閉じて 416 を返す", async () => {
+    bucket.put(EROFS.slice(1), new Uint8Array(0), ETAG, UPLOADED);
+    const response = await call(EROFS, { headers: { Range: "bytes=0-0" } });
+    expect(response.status).toBe(416);
+    expect(response.headers.get("Content-Range")).toBe("bytes */0");
+    expect(bucket.headCalls).toHaveLength(0);
+    expect(bucket.canceledBodies).toBe(1);
+  });
+
+  it("Brotli カーネルの 1 往復経路でも head を呼ばず encodeBody: manual を維持する", async () => {
+    const OriginalResponse = globalThis.Response;
+    const capturedInits: (ResponseInit | undefined)[] = [];
+    vi.stubGlobal(
+      "Response",
+      new Proxy(OriginalResponse, {
+        construct(target, args: ConstructorParameters<typeof Response>): Response {
+          capturedInits.push(args[1]);
+          return new target(...args);
+        },
+      }),
+    );
+
+    const response = await call(KERNEL, { headers: { Origin: PLAY } });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Encoding")).toBe("br");
+    expect(response.headers.get("Content-Length")).toBe("100");
+    expect(await body(response)).toEqual(bytes);
+    expect(bucket.headCalls).toHaveLength(0);
+    expect(bucket.getCalls).toEqual([{ key: KERNEL.slice(1) }]);
+    expect(capturedInits).toContainEqual(expect.objectContaining({ encodeBody: "manual" }));
+  });
+
+  it.each<[string, string, RequestInit, number]>([
+    ["HEAD", EROFS, { method: "HEAD" }, 200],
+    ["no-cache JSON", MANIFEST, {}, 200],
+    ["If-None-Match", EROFS, { headers: { "If-None-Match": ETAG } }, 304],
+    ["If-Range", EROFS, { headers: { Range: "bytes=0-9", "If-Range": ETAG } }, 206],
+    ["suffix Range", EROFS, { headers: { Range: "bytes=-10" } }, 206],
+    ["不正 Range（逆転）", EROFS, { headers: { Range: "bytes=9-3" } }, 200],
+    ["不正 Range（複数）", EROFS, { headers: { Range: "bytes=0-1,5-6" } }, 200],
+  ])("%s は既存の head 経由経路へフォールバックする", async (_, path, requestInit, status) => {
+    const response = await call(path, requestInit);
+    expect(response.status).toBe(status);
+    expect(bucket.headCalls).toEqual([path.slice(1)]);
+  });
+
+  it("1 往復経路の get が例外を投げたときは head 経由へフォールバックして 416 を返す", async () => {
+    let calls = 0;
+    bucket.beforeGet = () => {
+      if (calls++ === 0) throw new Error("The requested range is not satisfiable (10039)");
+    };
+    const response = await call(EROFS, { headers: { Range: "bytes=200-300" } });
+    expect(response.status).toBe(416);
+    expect(response.headers.get("Content-Range")).toBe("bytes */100");
+    expect(bucket.headCalls).toEqual([EROFS.slice(1)]);
+    expect(bucket.getCalls).toHaveLength(1);
+  });
+
+  it("1 往復経路の get が通常取得で例外を投げたときは head 経由へフォールバックして 200 を返す", async () => {
+    let calls = 0;
+    bucket.beforeGet = () => {
+      if (calls++ === 0) throw new Error("transient R2 error");
+    };
+    const response = await call(EROFS);
+    expect(response.status).toBe(200);
+    expect(await body(response)).toEqual(bytes);
+    expect(bucket.headCalls).toEqual([EROFS.slice(1)]);
+    expect(bucket.getCalls).toEqual([
+      { key: EROFS.slice(1) },
+      { key: EROFS.slice(1), etagMatches: ETAG_BARE },
+    ]);
+  });
+
+  it("1 往復経路の get で body が欠落したときは head 経由へフォールバックする", async () => {
+    let calls = 0;
+    bucket.beforeGet = () => {
+      bucket.getWithoutBody = calls++ === 0;
+    };
+    const response = await call(EROFS);
+    expect(response.status).toBe(200);
+    expect(await body(response)).toEqual(bytes);
+    expect(bucket.headCalls).toEqual([EROFS.slice(1)]);
+    expect(bucket.getCalls).toEqual([
+      { key: EROFS.slice(1) },
+      { key: EROFS.slice(1), etagMatches: ETAG_BARE },
+    ]);
+  });
+
+  it("1 往復経路でもフォールバック後でも body 欠落が続くと 503 を返す", async () => {
+    bucket.getWithoutBody = true;
+    const response = await call(EROFS);
+    expect(response.status).toBe(503);
+    expect(bucket.headCalls).toEqual([EROFS.slice(1), EROFS.slice(1)]);
   });
 });
 

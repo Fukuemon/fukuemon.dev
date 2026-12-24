@@ -7,6 +7,29 @@ export type RangeResult =
   | { readonly kind: "unsatisfiable" }
   | { readonly kind: "partial"; readonly start: number; readonly end: number };
 
+/** 事前 `head` なしで R2 `get` へ渡せる単純なバイト範囲（`bytes=start-end` または `bytes=start-`）。 */
+export type SimpleRange =
+  | { readonly kind: "bounded"; readonly start: number; readonly end: number }
+  | { readonly kind: "open"; readonly start: number };
+
+/**
+ * 単純な単一 Range（`bytes=start-end` で `end >= start`、または `bytes=start-`）だけを解析する。
+ *
+ * suffix Range、複数範囲、不正文法、逆転範囲、安全整数を超える値は `undefined` を返す。
+ */
+export function parseSimpleRange(header: string): SimpleRange | undefined {
+  const match = /^bytes=(\d+)-(\d*)$/.exec(header.trim());
+  if (!match) return undefined;
+  const first = match[1] ?? "";
+  const last = match[2] ?? "";
+  const start = Number(first);
+  if (!Number.isSafeInteger(start) || start < 0) return undefined;
+  if (last === "") return { kind: "open", start };
+  const end = Number(last);
+  if (!Number.isSafeInteger(end) || end < start) return undefined;
+  return { kind: "bounded", start, end };
+}
+
 /**
  * `Range` ヘッダを、オブジェクトの大きさに対するバイトの範囲にする。
  *

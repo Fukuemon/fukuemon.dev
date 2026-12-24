@@ -4,6 +4,7 @@ export type Route = {
   readonly contentType: string;
   readonly contentEncoding?: "br";
   readonly cacheControl: string;
+  readonly immutable: boolean;
 };
 
 /** 配信するパスの検査の結果。`bad` は 400、`none` は 404 になる。 */
@@ -81,6 +82,7 @@ export function resolveRoute(url: string): RouteResult {
           key: pathname.slice(1),
           contentType: pattern.contentType,
           cacheControl: pattern.cacheControl,
+          immutable: pattern.cacheControl === IMMUTABLE,
           ...(pattern.contentEncoding ? { contentEncoding: pattern.contentEncoding } : {}),
         },
       };

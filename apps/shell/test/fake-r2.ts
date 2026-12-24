@@ -7,7 +7,7 @@ type StoredObject = {
 };
 
 type GetOptions = {
-  range?: { offset: number; length: number };
+  range?: { offset: number; length?: number };
   onlyIf?: { etagMatches: string };
 };
 
@@ -16,10 +16,12 @@ export type FakeBucket = R2BucketLike & {
   readonly objects: Map<string, StoredObject>;
   readonly getCalls: {
     key: string;
-    range?: { offset: number; length: number };
+    range?: { offset: number; length?: number };
     etagMatches?: string;
   }[];
   readonly headCalls: string[];
+  /** `get` が返したストリームのうち、`cancel()` で閉じられた回数。 */
+  canceledBodies: number;
   /** 設定すると、`get` が返す ETag をこの値に替える。入れ替わりの再現に使う。 */
   getEtagOverride: string | undefined;
   /** `true` にすると、`get` が本文の無い結果を返す。 */
@@ -37,6 +39,7 @@ export function createFakeBucket(): FakeBucket {
     objects: new Map(),
     getCalls: [],
     headCalls: [],
+    canceledBodies: 0,
     getEtagOverride: undefined,
     getWithoutBody: false,
     beforeGet: undefined,
@@ -55,7 +58,11 @@ export function createFakeBucket(): FakeBucket {
         ...(options?.range ? { range: options.range } : {}),
         ...(options?.onlyIf ? { etagMatches: options.onlyIf.etagMatches } : {}),
       });
-      bucket.beforeGet?.();
+      try {
+        bucket.beforeGet?.();
+      } catch (error) {
+        return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+      }
       const stored = bucket.objects.get(key);
       if (!stored || bucket.getMissing) return Promise.resolve(null);
       const base = { ...meta(stored), httpEtag: bucket.getEtagOverride ?? stored.httpEtag };
@@ -69,9 +76,23 @@ export function createFakeBucket(): FakeBucket {
       }
       const range = options?.range;
       const slice = range
-        ? stored.bytes.slice(range.offset, range.offset + range.length)
+        ? range.length === undefined
+          ? stored.bytes.slice(range.offset)
+          : stored.bytes.slice(range.offset, range.offset + range.length)
         : stored.bytes;
-      return Promise.resolve({ ...base, body: new Blob([slice]).stream() });
+      const body = new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            if (slice.byteLength > 0) controller.enqueue(slice);
+            controller.close();
+          },
+          cancel() {
+            bucket.canceledBodies += 1;
+          },
+        },
+        { highWaterMark: 0 },
+      );
+      return Promise.resolve({ ...base, body });
     },
   };
   return bucket;
