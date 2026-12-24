@@ -124,7 +124,7 @@ describe("SqlOnlyView の狭い配置", () => {
     const name = byTestId("playground-code-table-name-todos");
     await act(async () => name?.click());
     expect(selectedTab()).toBe("入力");
-    expect(session.query.getSnapshot()).toBe("select 1;\nSELECT * FROM todos LIMIT 100");
+    expect(session.query.getSnapshot()).toBe("select 1;\nSELECT * FROM todos LIMIT 100;");
     expect(document.activeElement?.classList.contains("cm-content")).toBe(true);
   });
 
