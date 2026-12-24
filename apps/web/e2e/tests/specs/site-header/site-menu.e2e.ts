@@ -24,6 +24,8 @@ const hasNoHorizontalOverflow = (page: Page) =>
 
 const scrollToY = (page: Page, y: number) => page.evaluate((top) => window.scrollTo(0, top), y);
 
+const currentScrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
 const headerBox = (page: Page) => siteHeader(page).boundingBox();
 
 const headerTop = async (page: Page) => {
@@ -105,14 +107,52 @@ test.describe("サイトのヘッダー", () => {
       await page.goto(`${SCROLLABLE_ARTICLE}#表`);
       const heading = articleHeading(page, "表");
       await expect(heading).toBeVisible();
+      await expect.poll(() => heading.evaluate((el) => el.matches(":target"))).toBe(true);
+      await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
+      await expect(siteHeaderBar(page)).toHaveCSS("opacity", "1");
 
       await expect
         .poll(async () => {
           const headingRect = await heading.boundingBox();
           const bottom = await headerBottom(page);
-          return headingRect !== null && bottom !== null && headingRect.y >= bottom;
+          const viewportHeight = page.viewportSize()?.height ?? 0;
+          return (
+            headingRect !== null &&
+            bottom !== null &&
+            headingRect.y >= bottom &&
+            headingRect.y < viewportHeight
+          );
         })
         .toBe(true);
+    });
+
+    test("幅 1280px で途中までスクロールして Tab と Shift+Tab でヘッダーへ移動した場合、本文のスクロール位置が変わらないこと", async ({
+      page,
+    }) => {
+      await page.goto(SCROLLABLE_ARTICLE);
+      await scrollToY(page, 700);
+      const scrolledY = await currentScrollY(page);
+      expect(scrolledY).toBe(700);
+
+      for (const target of [siteHeaderLogo(page), articlesNavLink(page), playgroundNavLink(page)]) {
+        await page.keyboard.press("Tab");
+        await expect(target).toBeFocused();
+        expect(await currentScrollY(page)).toBe(scrolledY);
+      }
+
+      const firstBodyLink = articleLink(page, "シリーズの前後のリンク");
+      await scrollToY(page, 0);
+      await firstBodyLink.focus();
+      await expect(firstBodyLink).toBeFocused();
+      await scrollToY(page, 700);
+      const reverseStartY = await currentScrollY(page);
+      expect(reverseStartY).toBe(700);
+
+      for (const target of [playgroundNavLink(page), articlesNavLink(page), siteHeaderLogo(page)]) {
+        await page.keyboard.press("Shift+Tab");
+        await expect(target).toBeFocused();
+        expect(await currentScrollY(page)).toBe(reverseStartY);
+      }
     });
 
     test("幅 1280px で本文内から Shift+Tab で戻った場合、フォーカス中の要素が固定ヘッダーに隠れないこと", async ({
@@ -219,6 +259,53 @@ test.describe("サイトのヘッダー", () => {
       await scrollToY(page, 420);
       await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
       await expect.poll(() => headerTop(page)).toBe(0);
+    });
+
+    test("幅 375px で途中までスクロールして Tab と Shift+Tab でヘッダーへ移動した場合、即時復帰しつつ本文のスクロール位置が変わらないこと", async ({
+      page,
+    }) => {
+      await page.goto(SCROLLABLE_ARTICLE);
+      await scrollToY(page, 700);
+      await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
+      await expect.poll(async () => (await headerTop(page)) ?? 0).toBeLessThan(0);
+      const scrolledY = await currentScrollY(page);
+      expect(scrolledY).toBe(700);
+
+      await page.keyboard.press("Tab");
+      await expect(siteHeaderLogo(page)).toBeFocused();
+      await expect(siteHeader(page)).toHaveCSS("transition-duration", "0s");
+      expect(await headerTop(page)).toBe(0);
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      expect(await currentScrollY(page)).toBe(scrolledY);
+
+      for (const target of [articlesNavLink(page), playgroundNavLink(page)]) {
+        await page.keyboard.press("Tab");
+        await expect(target).toBeFocused();
+        expect(await currentScrollY(page)).toBe(scrolledY);
+      }
+
+      const firstBodyLink = articleLink(page, "シリーズの前後のリンク");
+      await scrollToY(page, 0);
+      await firstBodyLink.focus();
+      await expect(firstBodyLink).toBeFocused();
+      await scrollToY(page, 700);
+      await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
+      await expect.poll(async () => (await headerTop(page)) ?? 0).toBeLessThan(0);
+      const reverseStartY = await currentScrollY(page);
+      expect(reverseStartY).toBe(700);
+
+      await page.keyboard.press("Shift+Tab");
+      await expect(playgroundNavLink(page)).toBeFocused();
+      await expect(siteHeader(page)).toHaveCSS("transition-duration", "0s");
+      expect(await headerTop(page)).toBe(0);
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      expect(await currentScrollY(page)).toBe(reverseStartY);
+
+      for (const target of [articlesNavLink(page), siteHeaderLogo(page)]) {
+        await page.keyboard.press("Shift+Tab");
+        await expect(target).toBeFocused();
+        expect(await currentScrollY(page)).toBe(reverseStartY);
+      }
     });
 
     test("幅 375px で表示の設定のアニメーションをオフにした場合、下スクロールしても隠れず固定されること", async ({
