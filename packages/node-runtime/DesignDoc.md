@@ -139,7 +139,7 @@ registry の応答の Edge のキャッシュは未実装である。
 - 自動の `npm install` は `--ignore-scripts` を付けて流し、registry の応答は Edge でキャッシュする。\
   `--ignore-scripts` は `apps/playground` が付ける。
 - 入っている依存（`node_modules/.package-lock.json`）が作業ディレクトリのロックファイルと一致するときは、自動の `npm install` を省く。省く条件は `apps/playground` が決める。
-  - ADR: [Node の実行環境をページを開いたときに起動し、npm install は入っている依存がロックファイルと一致すると判定できないときだけ、起動のコマンドは保存したファイルが無いときだけ自動で実行する](../../apps/playground/adr/node-runtime-boot.md)
+  - ADR: [Node は単独のページを開くと起動し、記事ではコードに触れるか、実行するか、ターミナルに入力すると起動する](../../apps/playground/adr/node-runtime-boot.md)
 - ブラウザの対応は `checkSupport()` で確認し、JSPI が無いときは起動せずに案内を出す。
 
 #### イメージの配信

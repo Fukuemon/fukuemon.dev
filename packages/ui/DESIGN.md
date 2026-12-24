@@ -124,7 +124,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
     - `articles/scroll-box-fade.e2e.ts`。記事 `article-elements/body-and-figure` を開くので、本文を変えるときは、spec が見る語を残す。
     - `settings/site-settings.e2e.ts`
 - `PLAYGROUND-ONLY`: コードを動かす画面だけの面、角丸、高さの条件を、コードを動かす画面と、そのコンポーネントの外で使わない。対象は、`surface-ground`、`surface-pane`、`surface-pane-subtle`、`--app-radius-control-compact`、高さが 500px 未満の `@media` である。`packages/ui` の Base では、`density="compact"` か `size="XS"` のときだけ使う。例外として、コードを動かす画面だけで使う `PageLoading` は、`density` と `size` によらず、覆いの面に `surface-pane` を使う。同じく、コードを動かす画面だけで使う `Select` は、`density` によらず、欄の面に `surface-pane` を使う。
-  - apps/playground の ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインだけを表示する](../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../apps/playground/adr/flush-panes.md)
   - 確認: レビューで、コードを動かす画面とそのコンポーネントの外で使っていないか、Base の中で compact の分岐の外に書いていないかを見る。
 
