@@ -39,7 +39,6 @@ const YAWS: readonly (readonly [number, number])[] = [
   [2, -0.938],
   [2.35, -1.1],
 ];
-// 各セクションを読み終えるまでに進む量
 const DRIFT = [0.05, 0.06, 0.35] as const;
 const LAST = 2 + DRIFT[2];
 const END = { x: -0.6, y: 5.4, z: -20.4, yaw: -0.7, pitch: -0.25 } as const;

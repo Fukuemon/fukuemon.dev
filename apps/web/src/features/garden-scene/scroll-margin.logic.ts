@@ -1,5 +1,3 @@
-// 文字の後ろの余白を描く範囲を、本文の要素の範囲から決める
-
 /** 画面の左上を原点にした範囲（px） */
 export type Box = Readonly<{ left: number; top: number; width: number; height: number }>;
 
