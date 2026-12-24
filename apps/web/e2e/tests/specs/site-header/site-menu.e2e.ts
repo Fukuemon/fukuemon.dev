@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { articleHeading, articleLink, codeFrame, copyButton } from "../../selectors/article-body";
+import { htmlElement } from "../../selectors/garden";
 import {
   articlesNavLink,
   playgroundNavLink,
@@ -8,6 +10,7 @@ import {
   siteHeaderLogo,
 } from "../../selectors/site-header";
 import { presetSettings } from "../../widgets/actions/preset-settings";
+import { seenBefore } from "../../widgets/actions/seen-before";
 
 const SCROLLABLE_ARTICLE = "/articles/article-elements/body-and-figure";
 
@@ -21,9 +24,16 @@ const hasNoHorizontalOverflow = (page: Page) =>
 
 const scrollToY = (page: Page, y: number) => page.evaluate((top) => window.scrollTo(0, top), y);
 
+const headerBox = (page: Page) => siteHeader(page).boundingBox();
+
 const headerTop = async (page: Page) => {
-  const box = await siteHeader(page).boundingBox();
+  const box = await headerBox(page);
   return box?.y ?? null;
+};
+
+const headerBottom = async (page: Page) => {
+  const box = await headerBox(page);
+  return box !== null ? box.y + box.height : null;
 };
 
 test.describe("サイトのヘッダー", () => {
@@ -35,13 +45,17 @@ test.describe("サイトのヘッダー", () => {
     test.describe(`幅 ${viewport.width}px`, () => {
       test.use({ viewport });
 
-      test("畳まれず全リンクが 44px 以上で横スクロールが出ないこと", async ({ page }) => {
+      test(`幅 ${viewport.width}px の場合、畳まれず 16px で全リンク 44px 以上かつ横スクロールが出ないこと`, async ({
+        page,
+      }) => {
         await page.goto("/articles");
         await expect(siteHeaderLogo(page)).toBeVisible();
         await expect(articlesNavLink(page)).toBeVisible();
         await expect(playgroundNavLink(page)).toBeVisible();
         await expect(page.getByTestId("site-header-menu")).toHaveCount(0);
         await expect(articlesNavLink(page)).toHaveAttribute("aria-current", "page");
+        await expect(articlesNavLink(page)).toHaveCSS("font-size", "16px");
+        await expect(playgroundNavLink(page)).toHaveCSS("font-size", "16px");
 
         for (const link of [siteHeaderLogo(page), articlesNavLink(page), playgroundNavLink(page)]) {
           await expect.poll(() => hasTargetSize(link)).toBe(true);
@@ -54,7 +68,7 @@ test.describe("サイトのヘッダー", () => {
             return (
               articles !== null &&
               playground !== null &&
-              Math.abs(playground.y - articles.y) <= 1 &&
+              playground.y === articles.y &&
               playground.x > articles.x
             );
           })
@@ -67,7 +81,7 @@ test.describe("サイトのヘッダー", () => {
   test.describe("幅 1280px でのスクロールと帯表示", () => {
     test.use({ viewport: { width: 1280, height: 800 } });
 
-    test("40px 超のスクロールで 1 枚のガラス帯と下端 1px 罫線が出て、上端に固定されること", async ({
+    test("幅 1280px で 40px 超スクロールした場合、1 枚のガラス帯と下端 1px 罫線が出て上端に固定されること", async ({
       page,
     }) => {
       await page.goto(SCROLLABLE_ARTICLE);
@@ -84,12 +98,88 @@ test.describe("サイトのヘッダー", () => {
       await expect(siteHeader(page)).not.toHaveAttribute("data-scrolled", "true");
       await expect(siteHeaderBar(page)).toHaveCSS("opacity", "0");
     });
+
+    test("幅 1280px でハッシュ付き URL を開いた場合、見出しが固定ヘッダーの下に表示されること", async ({
+      page,
+    }) => {
+      await page.goto(`${SCROLLABLE_ARTICLE}#表`);
+      const heading = articleHeading(page, "表");
+      await expect(heading).toBeVisible();
+
+      await expect
+        .poll(async () => {
+          const headingRect = await heading.boundingBox();
+          const bottom = await headerBottom(page);
+          return headingRect !== null && bottom !== null && headingRect.y >= bottom;
+        })
+        .toBe(true);
+    });
+
+    test("幅 1280px で本文内から Shift+Tab で戻った場合、フォーカス中の要素が固定ヘッダーに隠れないこと", async ({
+      page,
+    }) => {
+      await page.goto(`${SCROLLABLE_ARTICLE}#表`);
+      const peleLink = articleLink(page, "Pele");
+      const firstCopyButton = copyButton(codeFrame(page, "article-pages.ts"));
+      await expect(firstCopyButton).toBeVisible();
+      await firstCopyButton.focus();
+
+      let reachedPele = false;
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press("Shift+Tab");
+        const isPele = await peleLink.evaluate((el) => document.activeElement === el);
+        if (isPele) {
+          reachedPele = true;
+          break;
+        }
+      }
+      expect(reachedPele).toBe(true);
+
+      const linkRect = await peleLink.boundingBox();
+      const bottom = await headerBottom(page);
+      expect(linkRect !== null && bottom !== null && linkRect.y >= bottom).toBe(true);
+    });
+
+    test("トップの庭を表示している場合、ヘッダーの帯が出ないこと", async ({ page }) => {
+      await seenBefore(page);
+      await presetSettings(page, { season: "summer", time: "day" });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(htmlElement(page)).toHaveClass(/\bstage-on\b/);
+      await expect(siteHeaderBar(page)).toBeHidden();
+    });
+  });
+
+  test.describe("幅境界 767px と 768px でのスクロール挙動", () => {
+    test.describe("幅 767px", () => {
+      test.use({ viewport: { width: 767, height: 800 } });
+
+      test("幅 767px で下スクロールした場合、ヘッダーが隠れること", async ({ page }) => {
+        await page.goto(SCROLLABLE_ARTICLE);
+        await scrollToY(page, 240);
+        await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
+        await expect.poll(async () => (await headerTop(page)) ?? 0).toBeLessThan(0);
+      });
+    });
+
+    test.describe("幅 768px", () => {
+      test.use({ viewport: { width: 768, height: 800 } });
+
+      test("幅 768px で下スクロールした場合、ヘッダーが隠れず上端に固定されること", async ({
+        page,
+      }) => {
+        await page.goto(SCROLLABLE_ARTICLE);
+        await scrollToY(page, 240);
+        await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
+        await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+        await expect.poll(() => headerTop(page)).toBe(0);
+      });
+    });
   });
 
   test.describe("幅 375px でのスクロール隠しと復帰", () => {
     test.use({ viewport: { width: 375, height: 812 } });
 
-    test("下スクロールで隠れ、上スクロールおよび 40px 未満への復帰で再表示されること", async ({
+    test("幅 375px で下スクロール後に上スクロールまたは 40px 未満へ戻した場合、ヘッダーが隠れて再表示されること", async ({
       page,
     }) => {
       await page.goto(SCROLLABLE_ARTICLE);
@@ -111,7 +201,7 @@ test.describe("サイトのヘッダー", () => {
       await expect.poll(() => headerTop(page)).toBe(0);
     });
 
-    test("隠れた状態でキーボードフォーカスが入ると即座に戻り、フォーカス中は下スクロールでも隠れないこと", async ({
+    test("幅 375px で隠れたヘッダーにキーボードフォーカスが入った場合、即時復帰し下スクロールでも隠れないこと", async ({
       page,
     }) => {
       await page.goto(SCROLLABLE_ARTICLE);
@@ -121,15 +211,17 @@ test.describe("サイトのヘッダー", () => {
 
       await page.keyboard.press("Tab");
       await expect(siteHeaderLogo(page)).toBeFocused();
+      await expect(siteHeader(page)).toHaveCSS("transition-duration", "0s");
+      const immediateTop = await headerTop(page);
+      expect(immediateTop).toBe(0);
       await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
-      await expect.poll(() => headerTop(page)).toBe(0);
 
       await scrollToY(page, 420);
       await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
       await expect.poll(() => headerTop(page)).toBe(0);
     });
 
-    test("表示の設定でアニメーションをオフにした場合、スマホ幅でも隠れず固定されること", async ({
+    test("幅 375px で表示の設定のアニメーションをオフにした場合、下スクロールしても隠れず固定されること", async ({
       page,
     }) => {
       await presetSettings(page, { motion: "off" });
@@ -144,7 +236,9 @@ test.describe("サイトのヘッダー", () => {
   test.describe("幅 375px で OS の動きを減らす設定", () => {
     test.use({ viewport: { width: 375, height: 812 }, reducedMotion: "reduce" });
 
-    test("下スクロールしてもスマホ幅でヘッダーが隠れないこと", async ({ page }) => {
+    test("幅 375px で OS の動きを減らす設定が有効な場合、下スクロールしてもヘッダーが隠れないこと", async ({
+      page,
+    }) => {
       await page.goto(SCROLLABLE_ARTICLE);
       await scrollToY(page, 260);
       await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
@@ -156,7 +250,7 @@ test.describe("サイトのヘッダー", () => {
   test.describe("幅 375px で JavaScript を無効にしたとき", () => {
     test.use({ viewport: { width: 375, height: 812 }, javaScriptEnabled: false });
 
-    test("帯と 1px 罫線が常時表示され、記事とプレイグラウンドへ遷移できること", async ({
+    test("幅 375px で JavaScript が無効な場合、帯と 1px 罫線が常時表示され主要リンクへ遷移できること", async ({
       page,
     }) => {
       await page.goto("/playground");

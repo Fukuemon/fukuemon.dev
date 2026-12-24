@@ -30,3 +30,11 @@ export const copyFeedback = (frame: Locator): Locator => frame.locator(".feedbac
 
 export const playgroundEmbedFrame = (page: Page): Locator =>
   page.locator(".playground-embed-frame");
+
+/** 記事本文の見出し。Markdown 生成要素のため役割と名前で拾う。 */
+export const articleHeading = (page: Page, name: string): Locator =>
+  page.getByRole("heading", { name, exact: true });
+
+/** 記事本文のリンク。Markdown 生成要素のため役割と名前で拾う。 */
+export const articleLink = (page: Page, name: string): Locator =>
+  page.getByRole("link", { name, exact: true });
