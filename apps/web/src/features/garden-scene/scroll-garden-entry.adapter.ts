@@ -269,6 +269,9 @@ function startScrollGarden(
     addEventListener("scroll", () => loop.kick(), { ...on, passive: true });
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
+    for (const element of document.querySelectorAll("[data-garden-margin]")) {
+      observer.observe(element);
+    }
     listeners.signal.addEventListener("abort", () => observer.disconnect());
     canvas.addEventListener("webglcontextlost", () => broken("WebGL のコンテキストを失った"), on);
     resize();

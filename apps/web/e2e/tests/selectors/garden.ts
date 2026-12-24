@@ -37,6 +37,10 @@ export const portfolioHeading = (page: Page) =>
 export const careerDetails = (page: Page) =>
   page.getByTestId("top-garden-career").locator("details");
 
+/** 経歴の本文のまとまり。余白を描く要素で、testid を持たないので属性で拾う */
+export const careerBody = (page: Page) =>
+  page.getByTestId("top-garden-career").locator("div[data-garden-margin]");
+
 /** 巻末の 2 文字の印 */
 export const colophonSeal = (page: Page) =>
   page.getByTestId("top-garden-colophon").locator("[data-colophon-seal]");

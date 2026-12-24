@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import {
+  careerBody,
   careerHeading,
+  careerSummaries,
   htmlElement,
   portfolioHeading,
   profileHeading,
@@ -59,6 +61,39 @@ test.describe("スクロールで進むトップの庭", () => {
     expect(career.equals(start)).toBe(false);
     await page.mouse.wheel(0, 40);
     expect((await sceneImage(page)).equals(career)).toBe(true);
+  });
+
+  test("アニメーションがオフで経歴を開閉した場合、スクロールしなくても余白を描き直すこと", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await openScrollGarden(page, "off");
+    // constraint: Chromium は開閉の後に scrollY を動かして内容の位置を保つので、この調整を止めてスクロールの無い開閉にする(2026-12-25 に Playwright の Chromium で確認)
+    await page.addStyleTag({ content: "html { overflow-anchor: none; }" });
+    await page
+      .getByTestId("top-garden-career")
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const openSummary = careerSummaries(page).last();
+    await openSummary.hover();
+    await waitForPresentedFrames(page);
+    const layout = async () => ({
+      scrollY: await page.evaluate(() => window.scrollY),
+      pageHeight: await page.evaluate(() => document.body.getBoundingClientRect().height),
+    });
+    const before = await layout();
+    const bodyHeight = (await careerBody(page).boundingBox())?.height ?? 0;
+
+    await openSummary.click();
+    await expect
+      .poll(async () => (await careerBody(page).boundingBox())?.height ?? 0)
+      .toBeLessThan(bodyHeight);
+    expect(await layout()).toStrictEqual(before);
+
+    await waitForPresentedFrames(page);
+    const afterToggle = await page.screenshot();
+    await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
+    await waitForPresentedFrames(page);
+    expect((await page.screenshot()).equals(afterToggle)).toBe(true);
   });
 
   test("経歴を読んでいる間に WebGL のコンテキストを失った場合、読んでいた段落を同じ高さに残し、フォーカスを保ってふつうのページに戻すこと", async ({
