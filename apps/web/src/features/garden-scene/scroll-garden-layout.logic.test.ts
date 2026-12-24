@@ -118,9 +118,9 @@ describe("橋・砂紋・石の幾何計算", () => {
 
 describe("advanceSimTime", () => {
   it.each([
-    ["オン", false, 3.5],
-    ["オフ", true, 3],
-  ])("アニメーションが%sのときの次の時刻を返す", (_name, paused, expected) => {
-    expect(advanceSimTime(3, 0.5, paused)).toBe(expected);
+    ["アニメーションがオンなら、時刻を進める", 3, false, 3.5],
+    ["アニメーションを途中でオフにすると、その時刻で止める", 3.5, true, 3.5],
+  ])("%s", (_name, seconds, paused, expected) => {
+    expect(advanceSimTime(seconds, 0.5, paused)).toBe(expected);
   });
 });
