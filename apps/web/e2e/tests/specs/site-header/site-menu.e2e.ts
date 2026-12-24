@@ -1,112 +1,171 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { mainLandmark } from "../../selectors/garden";
-import { articlesNavLink, playgroundNavLink } from "../../selectors/site-header";
+import {
+  articlesNavLink,
+  playgroundNavLink,
+  siteHeader,
+  siteHeaderBar,
+  siteHeaderLogo,
+} from "../../selectors/site-header";
+import { presetSettings } from "../../widgets/actions/preset-settings";
 
-const menuButton = (page: Page) => page.getByTestId("site-header-menu");
+const SCROLLABLE_ARTICLE = "/articles/article-elements/body-and-figure";
 
-// limit: Playwright の Chromium と WebKit は、戻るでページを復元しない（pageshow の persisted が false になる）。復元を、persisted が true の pageshow を送って模す
-const restoreFromHistory = async (page: Page) => {
-  await page.evaluate(() => {
-    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-  });
+const hasTargetSize = async (locator: Locator) => {
+  const box = await locator.boundingBox();
+  return box !== null && box.width >= 44 && box.height >= 44;
+};
+
+const hasNoHorizontalOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+const scrollToY = (page: Page, y: number) => page.evaluate((top) => window.scrollTo(0, top), y);
+
+const headerTop = async (page: Page) => {
+  const box = await siteHeader(page).boundingBox();
+  return box?.y ?? null;
 };
 
 test.describe("サイトのヘッダー", () => {
-  test.describe("幅 390px", () => {
-    test.use({ viewport: { width: 390, height: 844 } });
+  for (const viewport of [
+    { width: 320, height: 640 },
+    { width: 375, height: 812 },
+    { width: 1280, height: 800 },
+  ]) {
+    test.describe(`幅 ${viewport.width}px`, () => {
+      test.use({ viewport });
 
-    test("ページを開いた場合、メニューのボタンが 44px 四方以上で出て、リンクは出ないこと", async ({
-      page,
-    }) => {
-      await page.goto("/articles");
-      await expect(menuButton(page)).toBeVisible();
-      await expect
-        .poll(async () => {
-          const box = await menuButton(page).boundingBox();
-          return box !== null && box.width >= 44 && box.height >= 44;
-        })
-        .toBe(true);
-      await expect(articlesNavLink(page)).toBeHidden();
-      await expect(playgroundNavLink(page)).toBeHidden();
+      test("畳まれず全リンクが 44px 以上で横スクロールが出ないこと", async ({ page }) => {
+        await page.goto("/articles");
+        await expect(siteHeaderLogo(page)).toBeVisible();
+        await expect(articlesNavLink(page)).toBeVisible();
+        await expect(playgroundNavLink(page)).toBeVisible();
+        await expect(page.getByTestId("site-header-menu")).toHaveCount(0);
+        await expect(articlesNavLink(page)).toHaveAttribute("aria-current", "page");
+
+        for (const link of [siteHeaderLogo(page), articlesNavLink(page), playgroundNavLink(page)]) {
+          await expect.poll(() => hasTargetSize(link)).toBe(true);
+        }
+
+        await expect
+          .poll(async () => {
+            const articles = await articlesNavLink(page).boundingBox();
+            const playground = await playgroundNavLink(page).boundingBox();
+            return (
+              articles !== null &&
+              playground !== null &&
+              Math.abs(playground.y - articles.y) <= 1 &&
+              playground.x > articles.x
+            );
+          })
+          .toBe(true);
+        await expect.poll(() => hasNoHorizontalOverflow(page)).toBe(true);
+      });
     });
+  }
 
-    test("メニューを開いて「プレイグラウンド」を押した場合、/playground に移ること", async ({
-      page,
-    }) => {
-      await page.goto("/articles");
-      await menuButton(page).click();
-      await expect(articlesNavLink(page)).toBeVisible();
-      await playgroundNavLink(page).click();
-      await expect(page).toHaveURL(/\/playground\/?$/);
-    });
-
-    test("キーボードで開いたメニューのリンクで Esc を押した場合、メニューが閉じ、ボタンにフォーカスが戻ること", async ({
-      page,
-    }) => {
-      await page.goto("/articles");
-      await menuButton(page).focus();
-      await page.keyboard.press("Enter");
-      await expect(playgroundNavLink(page)).toBeVisible();
-      await page.keyboard.press("Tab");
-      await expect(articlesNavLink(page)).toBeFocused();
-      await page.keyboard.press("Escape");
-      await expect(playgroundNavLink(page)).toBeHidden();
-      await expect(menuButton(page)).toBeFocused();
-    });
-
-    test("メニューが開いたままブラウザがページを復元した場合、メニューが閉じること", async ({
-      page,
-    }) => {
-      await page.goto("/articles");
-      await menuButton(page).click();
-      await expect(playgroundNavLink(page)).toBeVisible();
-      await restoreFromHistory(page);
-      await expect(playgroundNavLink(page)).toBeHidden();
-    });
-
-    test("メニューが開いているときにメニューの外を押した場合、メニューが閉じること", async ({
-      page,
-    }) => {
-      await page.goto("/articles");
-      await menuButton(page).click();
-      await expect(playgroundNavLink(page)).toBeVisible();
-      await mainLandmark(page).click({ position: { x: 10, y: 10 } });
-      await expect(playgroundNavLink(page)).toBeHidden();
-    });
-  });
-
-  test.describe("幅 390px で JavaScript を無効にしたとき", () => {
-    test.use({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
-
-    test("メニューを開いて「記事」を押した場合、/articles に移ること", async ({ page }) => {
-      await page.goto("/playground");
-      await menuButton(page).click();
-      await articlesNavLink(page).click();
-      await expect(page).toHaveURL(/\/articles\/?$/);
-    });
-  });
-
-  test.describe("幅 1280px", () => {
+  test.describe("幅 1280px でのスクロールと帯表示", () => {
     test.use({ viewport: { width: 1280, height: 800 } });
 
-    test("ページを開いた場合、メニューのボタンが出ず、リンクが横に並ぶこと", async ({ page }) => {
-      await page.goto("/articles");
-      await expect(menuButton(page)).toBeHidden();
-      await expect(articlesNavLink(page)).toBeVisible();
-      await expect(playgroundNavLink(page)).toBeVisible();
-      await expect
-        .poll(async () => {
-          const articles = await articlesNavLink(page).boundingBox();
-          const playground = await playgroundNavLink(page).boundingBox();
-          return (
-            articles !== null &&
-            playground !== null &&
-            playground.y === articles.y &&
-            playground.x > articles.x
-          );
-        })
-        .toBe(true);
+    test("40px 超のスクロールで 1 枚のガラス帯と下端 1px 罫線が出て、上端に固定されること", async ({
+      page,
+    }) => {
+      await page.goto(SCROLLABLE_ARTICLE);
+      await expect(siteHeaderBar(page)).toHaveCSS("opacity", "0");
+      await expect(siteHeaderBar(page)).toHaveCSS("border-bottom-width", "1px");
+      await expect(siteHeaderBar(page)).toHaveCSS("backdrop-filter", "blur(8px)");
+
+      await scrollToY(page, 200);
+      await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
+      await expect(siteHeaderBar(page)).toHaveCSS("opacity", "1");
+      await expect.poll(() => headerTop(page)).toBe(0);
+
+      await scrollToY(page, 20);
+      await expect(siteHeader(page)).not.toHaveAttribute("data-scrolled", "true");
+      await expect(siteHeaderBar(page)).toHaveCSS("opacity", "0");
+    });
+  });
+
+  test.describe("幅 375px でのスクロール隠しと復帰", () => {
+    test.use({ viewport: { width: 375, height: 812 } });
+
+    test("下スクロールで隠れ、上スクロールおよび 40px 未満への復帰で再表示されること", async ({
+      page,
+    }) => {
+      await page.goto(SCROLLABLE_ARTICLE);
+      await expect.poll(() => headerTop(page)).toBe(0);
+
+      await scrollToY(page, 240);
+      await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
+      await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
+      await expect.poll(async () => (await headerTop(page)) ?? 0).toBeLessThan(0);
+
+      await scrollToY(page, 160);
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      await expect.poll(() => headerTop(page)).toBe(0);
+
+      await scrollToY(page, 280);
+      await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
+      await scrollToY(page, 20);
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      await expect.poll(() => headerTop(page)).toBe(0);
+    });
+
+    test("隠れた状態でキーボードフォーカスが入ると即座に戻り、フォーカス中は下スクロールでも隠れないこと", async ({
+      page,
+    }) => {
+      await page.goto(SCROLLABLE_ARTICLE);
+      await scrollToY(page, 260);
+      await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
+      await expect.poll(async () => (await headerTop(page)) ?? 0).toBeLessThan(0);
+
+      await page.keyboard.press("Tab");
+      await expect(siteHeaderLogo(page)).toBeFocused();
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      await expect.poll(() => headerTop(page)).toBe(0);
+
+      await scrollToY(page, 420);
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      await expect.poll(() => headerTop(page)).toBe(0);
+    });
+
+    test("表示の設定でアニメーションをオフにした場合、スマホ幅でも隠れず固定されること", async ({
+      page,
+    }) => {
+      await presetSettings(page, { motion: "off" });
+      await page.goto(SCROLLABLE_ARTICLE);
+      await scrollToY(page, 260);
+      await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      await expect.poll(() => headerTop(page)).toBe(0);
+    });
+  });
+
+  test.describe("幅 375px で OS の動きを減らす設定", () => {
+    test.use({ viewport: { width: 375, height: 812 }, reducedMotion: "reduce" });
+
+    test("下スクロールしてもスマホ幅でヘッダーが隠れないこと", async ({ page }) => {
+      await page.goto(SCROLLABLE_ARTICLE);
+      await scrollToY(page, 260);
+      await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      await expect.poll(() => headerTop(page)).toBe(0);
+    });
+  });
+
+  test.describe("幅 375px で JavaScript を無効にしたとき", () => {
+    test.use({ viewport: { width: 375, height: 812 }, javaScriptEnabled: false });
+
+    test("帯と 1px 罫線が常時表示され、記事とプレイグラウンドへ遷移できること", async ({
+      page,
+    }) => {
+      await page.goto("/playground");
+      await expect(siteHeaderBar(page)).toHaveCSS("opacity", "1");
+      await expect(siteHeaderBar(page)).toHaveCSS("border-bottom-width", "1px");
+      await articlesNavLink(page).click();
+      await expect(page).toHaveURL(/\/articles\/?$/);
+      await playgroundNavLink(page).click();
+      await expect(page).toHaveURL(/\/playground\/?$/);
     });
   });
 });

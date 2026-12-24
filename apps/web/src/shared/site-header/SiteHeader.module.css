@@ -1,134 +1,134 @@
 .header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  isolation: isolate;
   padding-inline: var(--app-space-sm);
-  border-block-end: 2px solid var(--app-color-text);
+  pointer-events: none;
+  transition: transform var(--app-motion-duration-transition) var(--app-motion-ease-out);
+}
+
+.bar {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-block-end: 1px solid var(--app-color-border);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--app-motion-duration-transition) var(--app-motion-ease-out);
+}
+
+.header[data-scrolled="true"] .bar,
+:global(html:not([data-motion])) .bar {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   min-block-size: 4rem;
   max-inline-size: 68rem;
   margin-inline: auto;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   column-gap: var(--app-space-sm);
-  row-gap: var(--app-space-sm);
   padding-block: var(--app-space-sm);
 }
 
 .logo {
   display: inline-flex;
+  flex-shrink: 0;
   min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
   align-items: center;
   color: var(--app-color-text);
+  pointer-events: auto;
 }
 
 .sign {
   inline-size: auto;
-  block-size: 2rem;
+  block-size: 1.75rem;
   fill: currentColor;
 }
 
 .nav {
-  display: none;
-  gap: var(--app-space-xl);
+  display: flex;
+  align-items: center;
+  padding-inline: var(--app-space-xs);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-surface-subtle);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-label-line-height);
+  white-space: nowrap;
+  pointer-events: auto;
 }
 
 .link {
   position: relative;
+  z-index: 0;
   display: inline-flex;
   min-block-size: 2.75rem;
   min-inline-size: 2.75rem;
   align-items: center;
   justify-content: center;
+  padding-inline: var(--app-space-sm);
+  border-radius: var(--app-radius-pill);
   color: var(--app-color-text);
+  text-decoration: none;
   white-space: nowrap;
 }
 
-/* 箱のリンクの hover で、箱の下端に筆の線を左から引く。箱に付けるので、中の文字が折り返しても線は 1 本で崩れない */
-.link::after {
+.link:is([aria-current="page"], [aria-current="true"]) {
+  font-weight: var(--app-text-label-weight);
+}
+
+.link:is([aria-current="page"], [aria-current="true"])::before {
   content: "";
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 4px;
-  background: currentColor;
-  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
-  clip-path: inset(0 100% 0 0);
+  inset-block: var(--app-space-xs);
+  inset-inline: var(--app-space-2xs);
+  z-index: -1;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-primary-surface);
   pointer-events: none;
-  transition: clip-path var(--app-motion-duration-brush) var(--app-motion-ease-standard);
-}
-
-.link:hover::after {
-  clip-path: inset(0);
-}
-
-/* 今いるページは、錆の色の線を常に出し、ページを開いたときに左から 1 回引く */
-.link:is([aria-current="page"], [aria-current="true"])::after {
-  background: var(--app-color-current-page);
-  clip-path: inset(0);
-  animation: var(--app-motion-animation-stroke);
-}
-
-@media (forced-colors: active) {
-  .link::after,
-  .link:is([aria-current="page"], [aria-current="true"])::after {
-    background: CanvasText;
-  }
-}
-
-.menu {
-  position: relative;
-}
-
-.summary {
-  display: flex;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--app-radius-control);
-  color: var(--app-color-text);
-  cursor: pointer;
-  list-style: none;
-}
-
-.summary::-webkit-details-marker {
-  display: none;
-}
-
-.drawer {
-  position: absolute;
-  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- メニューの面を summary の直下に置く */
-  inset-block-start: 100%;
-  inset-inline-end: 0;
-  z-index: 10;
-  min-inline-size: 12rem;
-  margin-block-start: var(--app-space-xs);
-  padding-block: var(--app-space-xs);
-  border: 1px solid var(--app-color-border-field);
-  border-radius: var(--app-radius-control);
-  background-color: var(--app-color-surface-raised);
-  box-shadow: 4px 4px 0 var(--app-color-shadow-raised);
-}
-
-.drawerLink {
-  display: flex;
-  min-block-size: 2.75rem;
-  align-items: center;
-  padding-inline: var(--app-space-lg);
-  color: var(--app-color-text);
-  white-space: nowrap;
 }
 
 @media (hover: hover) {
-  .summary:hover {
-    background-color: var(--app-color-surface-subtle);
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
+}
 
-  .drawerLink:hover {
-    background-color: var(--app-color-surface-raised-subtle);
+@media (max-width: 47.999rem) {
+  .header[data-hidden="true"]:not(:has(:focus-visible)) {
+    transform: translateY(-100%);
   }
+}
+
+:global(html[data-motion="off"]) .header {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html:not([data-motion="on"])) .header {
+    transform: none;
+  }
+}
+
+:global(html.stage-on) .header {
+  transform: none;
+}
+
+:global(html.stage-on) .bar {
+  display: none;
+}
+
+:global(html.stage-on) .nav {
+  border-color: var(--app-color-border-field);
 }
 
 @media (min-width: 48rem) {
@@ -141,14 +141,29 @@
   }
 
   .sign {
-    block-size: 2.5rem;
+    block-size: 2.25rem;
   }
 
   .nav {
-    display: flex;
+    font-size: var(--app-text-body-dense-size);
   }
 
-  .menu {
-    display: none;
+  .link {
+    padding-inline: var(--app-space-lg);
+  }
+}
+
+@media (forced-colors: active) {
+  .nav {
+    border-color: CanvasText !important;
+    background-color: Canvas !important;
+  }
+
+  .link:is([aria-current="page"], [aria-current="true"]) {
+    color: CanvasText !important;
+  }
+
+  .link:is([aria-current="page"], [aria-current="true"])::before {
+    background-color: var(--app-forced-on) !important;
   }
 }
