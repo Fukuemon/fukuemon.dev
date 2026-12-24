@@ -197,13 +197,25 @@ describe("ports", () => {
   });
 
   it.each([
-    ["http: の URL", "http://3001.example.test"],
-    ["このページと同じ origin の URL", "https://play.example.test/preview"],
-    ["大文字のホスト名で書いた、このページと同じ origin の URL", "https://PLAY.example.test/"],
-    ["既定のポートを書いた、このページと同じ origin の URL", "https://play.example.test:443/"],
-    ["javascript: の URL", "javascript:alert(1)"],
-    ["URL でない文字列", "not a url"],
-  ])("%s のポートは、一覧に出さない", async (_, url) => {
+    ["http: の URL", "http://3001.example.test", "http://3001.example.test/__relay/3001"],
+    [
+      "このページと同じ origin の URL",
+      "https://play.example.test/preview",
+      "https://play.example.test/__relay/3001",
+    ],
+    [
+      "大文字のホスト名で書いた、このページと同じ origin の URL",
+      "https://PLAY.example.test/",
+      "https://PLAY.example.test/__relay/3001",
+    ],
+    [
+      "既定のポートを書いた、このページと同じ origin の URL",
+      "https://play.example.test:443/",
+      "https://play.example.test:443/__relay/3001",
+    ],
+    ["javascript: の URL", "javascript:alert(1)", "javascript:alert(1)"],
+    ["URL でない文字列", "not a url", "https://3000.example.test/__relay/3000"],
+  ])("%s のポートは、一覧に出さない", async (_, url, relayUrl) => {
     vi.stubGlobal("location", { origin: "https://play.example.test" });
     const { runtime, created } = await bootFake();
     const allowed = {
@@ -213,7 +225,7 @@ describe("ports", () => {
       sandbox: "",
       allow: "",
     };
-    created.emitPorts([allowed, { ...allowed, port: 3001, url }]);
+    created.emitPorts([allowed, { ...allowed, port: 3001, url, relayUrl }]);
     expect(runtime.ports.getSnapshot()).toStrictEqual([allowed]);
   });
 });
