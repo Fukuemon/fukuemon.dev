@@ -37,7 +37,7 @@ const quietly = (run) => {
 const write = (record) =>
   quietly(() => process.stdout.write(PREFIX + JSON.stringify(record) + "\n"));
 
-// 記録はプロセスをまたいで時刻の順に並べ直すので、プロセスの間でそろう時計を使う。performance.timeOrigin はプロセスごとにずれる
+// constraint: performance.now() はプロセスの開始を 0 とするため、プロセスをまたいで並べ直す記録の時刻には使えない(出典: https://nodejs.org/api/perf_hooks.html#performancenow)
 const now = () => Date.now();
 
 const portOf = (server) => {
