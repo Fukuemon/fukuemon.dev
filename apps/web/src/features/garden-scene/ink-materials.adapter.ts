@@ -111,7 +111,7 @@ export type InkToolkit = Readonly<{
 }>;
 
 /** 全墨シェーダが共有する GLSL ヘッダー（`aerial` と `bleed`） */
-const INK_COMMON_GLSL = `
+export const INK_COMMON_GLSL = `
 precision highp float;
 uniform sampler2D uN; uniform vec3 uPaper, uInk, uMist, uWhite, uSun;
 uniform float uFog, uTint, uSnow, uTime;
