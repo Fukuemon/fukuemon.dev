@@ -1,6 +1,5 @@
-import { CAM0, GATE_Z, STEP_R, STEPS, WALL, type Vec2, type Vec3 } from "../../domain/layout";
+import { GATE_Z, STEP_R, STEPS, WALL, type Vec2, type Vec3 } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
-import { introFov } from "./garden-camera.logic";
 import { type Point3 } from "./ink-geometry.logic";
 
 /** 新しい庭の敷地境界（m） */
@@ -167,77 +166,6 @@ export type MossSpot = Readonly<{
   aspect?: number;
   strength?: number;
 }>;
-
-/** 確認用場面で切り替える視点の名前 */
-export type ScrollView = "gate" | "sand" | "pond";
-
-/** カメラの位置・向き・画角の組 */
-export type ScrollCameraPose = Readonly<{
-  position: Vec3;
-  yaw: number;
-  pitch: number;
-  fov: number;
-}>;
-
-const SCROLL_VIEWS: readonly ScrollView[] = ["gate", "sand", "pond"];
-
-/**
- * URL クエリ文字列から確認用の視点名を読み取る。想定外の値は既定の `"gate"` にする。
- * @param search `location.search` 形式のクエリ文字列
- * @returns 確認用の視点名
- * @example
- * ```ts
- * parseScrollView("?garden=scroll&view=pond"); // "pond"
- * ```
- */
-export function parseScrollView(search: string): ScrollView {
-  const value = new URLSearchParams(search).get("view");
-  return SCROLL_VIEWS.find((view) => view === value) ?? "gate";
-}
-
-/**
- * 確認用の視点と画面サイズから、カメラの位置・向き・画角を返す。
- * `"gate"` は `domain/layout.ts` の `CAM0` と `introFov` を使う。
- * @param view 確認用の視点名
- * @param width 画面の幅（px）
- * @param height 画面の高さ（px）
- * @returns カメラの姿勢と画角
- * @example
- * ```ts
- * scrollCameraPose("gate", 1280, 800);
- * ```
- */
-export function scrollCameraPose(
-  view: ScrollView,
-  width: number,
-  height: number,
-): ScrollCameraPose {
-  const portrait = width < height;
-  const insideFov = portrait ? 68 : 55;
-  switch (view) {
-    case "gate":
-      return {
-        position: CAM0.pos,
-        yaw: 0,
-        pitch: 0,
-        fov: introFov(width, height),
-      };
-    case "sand":
-      return {
-        position: [2.7, 1.55, -5.5],
-        yaw: -0.815,
-        pitch: 0,
-        fov: insideFov,
-      };
-    case "pond":
-      return {
-        position: [1.6, 1.55, -24.4],
-        yaw: -0.938,
-        pitch: 0,
-        fov: insideFov,
-      };
-  }
-}
 
 /**
  * ワールド座標 `(x, z)` を、橋の長さ方向 `s` と幅方向 `t` の局所座標（m）へ変換する。

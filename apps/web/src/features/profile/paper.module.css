@@ -1,4 +1,4 @@
-/* ふつうのページでのプロフィール・経歴・ポートフォリオ・巻末の見た目。庭に置いたときの見た目は、このファイルの :global(html.stage-on) の規則が決める */
+/* ふつうのページでのプロフィール・経歴・ポートフォリオ・巻末の見た目。庭に置いたときの見た目は、このファイルの :global(html.stage-on:not(.scroll-garden)) の規則が決める */
 
 .section {
   max-inline-size: 40rem;
@@ -188,7 +188,7 @@
 }
 
 /* 狭い画面で作品が多いとき、4 件目と 7 件目の後に庭が見える間を置く */
-:global(html.stage-on) .workItem[data-garden-gap] {
+:global(html.stage-on:not(.scroll-garden)) .workItem[data-garden-gap] {
   padding-block-end: var(--app-space-3xl);
   margin-block-end: var(--app-space-3xl);
 }
@@ -376,7 +376,7 @@
     margin-inline-start: var(--app-space-lg);
   }
 
-  :global(html.stage-on) .workItem[data-garden-gap] {
+  :global(html.stage-on:not(.scroll-garden)) .workItem[data-garden-gap] {
     padding-block-end: 0;
     margin-block-end: 0;
   }
@@ -387,7 +387,7 @@
  * 庭の場面の寸法は、3D の空間に縮んで映る値で、段のトークンの対象外である（packages/ui/DesignDoc.md の Scope）。
  */
 /* stylelint-disable scale-unlimited/declaration-strict-value -- 庭の場面の寸法は、段のトークンの対象外 */
-:global(html.stage-on) .section {
+:global(html.stage-on:not(.scroll-garden)) .section {
   display: block;
   box-sizing: content-box;
   inline-size: 17.5rem;
@@ -403,11 +403,11 @@
   transition: var(--garden-transition-card);
 }
 
-:global(html.stage-on.garden-ready) .section:global(.is-current) {
+:global(html.stage-on.garden-ready:not(.scroll-garden)) .section:global(.is-current) {
   opacity: 1;
 }
 
-:global(html.stage-on) .section :is(h1, h2) {
+:global(html.stage-on:not(.scroll-garden)) .section :is(h1, h2) {
   margin-block-end: var(--app-space-lg);
   padding-block-end: 0.625rem;
   border-block-end: 1px solid color-mix(in srgb, currentColor 35%, transparent);
@@ -417,25 +417,25 @@
   writing-mode: horizontal-tb;
 }
 
-:global(html.stage-on) .profileGrid {
+:global(html.stage-on:not(.scroll-garden)) .profileGrid {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0;
 }
 
-:global(html.stage-on) .section .nameHeading {
+:global(html.stage-on:not(.scroll-garden)) .section .nameHeading {
   margin-block-end: var(--app-space-sm);
 }
 
-:global(html.stage-on) .avatar {
+:global(html.stage-on:not(.scroll-garden)) .avatar {
   inline-size: 3.5rem;
   block-size: 3.5rem;
   margin-block-start: var(--app-space-xs);
   margin-block-end: var(--app-space-xs);
 }
 
-:global(html.stage-on) .section .meta {
+:global(html.stage-on:not(.scroll-garden)) .section .meta {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -447,100 +447,105 @@
   line-height: 1.5;
 }
 
-:global(html.stage-on) .realName,
-:global(html.stage-on) .role,
-:global(html.stage-on) .likes {
+:global(html.stage-on:not(.scroll-garden)) .realName,
+:global(html.stage-on:not(.scroll-garden)) .role,
+:global(html.stage-on:not(.scroll-garden)) .likes {
   color: inherit;
 }
 
-:global(html.stage-on) .section .likes {
+:global(html.stage-on:not(.scroll-garden)) .section .likes {
   margin-block-end: var(--app-space-xs);
 }
 
-:global(html.stage-on) .section p {
+:global(html.stage-on:not(.scroll-garden)) .section p {
   margin-block-end: var(--app-space-lg);
   color: inherit;
 }
 
 /* 狭い画面で、語の途中で折れないようにする。長い段落は行の終わりが不揃いになるので、短い文だけに当てる */
-:global(html.stage-on) .section :is(p, summary, ul:not(:has(details)) > li):not(details p) {
+:global(html.stage-on:not(.scroll-garden))
+  .section
+  :is(p, summary, ul:not(:has(details)) > li):not(details p) {
   word-break: auto-phrase;
 }
 
 /* 庭の活動のリンクは押せる範囲が 60px あるので、リンクどうしの間だけを 1rem あけて範囲を重ねない */
-:global(html.stage-on) .section li:has(> a) + li:has(> a) {
+:global(html.stage-on:not(.scroll-garden)) .section li:has(> a) + li:has(> a) {
   margin-block-start: var(--app-space-lg);
 }
 
-:global(html.stage-on) .section details p {
+:global(html.stage-on:not(.scroll-garden)) .section details p {
   margin-block-end: var(--app-space-sm);
 }
 
 /* 詳細の中の段落は、最後の段落でも下の 0.5rem の余白を保つ */
-:global(html.stage-on) .section p:last-child:not(details p) {
+:global(html.stage-on:not(.scroll-garden)) .section p:last-child:not(details p) {
   margin-block-end: 0;
 }
 
-:global(html.stage-on) .section li:has(> details) {
+:global(html.stage-on:not(.scroll-garden)) .section li:has(> details) {
   padding-block: 0;
   border-block-start: 0;
 }
 
-:global(html.stage-on) .section details {
+:global(html.stage-on:not(.scroll-garden)) .section details {
   padding-block: 0.625rem;
   border-block-start: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
 
-:global(html.stage-on) .section li:first-child > details {
+:global(html.stage-on:not(.scroll-garden)) .section li:first-child > details {
   padding-block-start: 0;
   border-block-start: 0;
 }
 
-:global(html.stage-on) .section details[open] {
+:global(html.stage-on:not(.scroll-garden)) .section details[open] {
   border-block-start-color: transparent;
 }
 
 /* 詳細を開いた行のほかは隠す。和紙が伸びると、カメラが和紙を画面に収めようと引き、字が 14px より小さく映るためである */
-:global(html.stage-on) .section ul:has(details[open]) > li:not(:has(details[open])) {
+:global(html.stage-on:not(.scroll-garden))
+  .section
+  ul:has(details[open])
+  > li:not(:has(details[open])) {
   display: none;
 }
 
 /* 和紙は縮んで映るので、14px の字は 14px より小さく映る。年も本文と同じ大きさにし、色の濃さで分ける */
-:global(html.stage-on) .section summary .year {
+:global(html.stage-on:not(.scroll-garden)) .section summary .year {
   font-size: 1rem;
   color: color-mix(in srgb, currentColor 70%, transparent);
 }
 
-:global(html.stage-on) .summary {
+:global(html.stage-on:not(.scroll-garden)) .summary {
   min-block-size: 0;
   margin-block: -0.25rem;
   padding-block: var(--app-space-xs);
 }
 
-:global(html.stage-on) .title {
+:global(html.stage-on:not(.scroll-garden)) .title {
   display: block;
   margin-inline-start: 0;
   font-weight: var(--app-text-label-weight);
 }
 
-:global(html.stage-on) .activities {
+:global(html.stage-on:not(.scroll-garden)) .activities {
   display: block;
   margin-block-end: var(--app-space-xs);
   color: inherit;
 }
 
-:global(html.stage-on) .activityLink {
+:global(html.stage-on:not(.scroll-garden)) .activityLink {
   min-block-size: 3.75rem;
   margin-block: -0.5rem;
   color: inherit;
 }
 
-:global(html.stage-on) .socials {
+:global(html.stage-on:not(.scroll-garden)) .socials {
   gap: var(--app-space-lg);
   margin-block-start: 0;
 }
 
-:global(html.stage-on) .socialLink {
+:global(html.stage-on:not(.scroll-garden)) .socialLink {
   min-block-size: 3.75rem;
   min-inline-size: 3.75rem;
   justify-content: center;
@@ -548,14 +553,93 @@
   color: inherit;
 }
 
-:global(html.stage-on) .colophon {
+:global(html.stage-on:not(.scroll-garden)) .colophon {
   visibility: hidden;
 }
 
 @media (min-width: 48rem) {
-  :global(html.stage-on) .section {
+  :global(html.stage-on:not(.scroll-garden)) .section {
     inline-size: 25rem;
     line-height: 1.9;
+  }
+}
+/* stylelint-enable scale-unlimited/declaration-strict-value */
+
+/*
+ * 新しい庭（html の class scroll-garden）の配置。字の大きさと組みは、ふつうのページの値を使う。
+ * 庭が見える間の長さと、文の幅は、庭の場面の寸法で、段のトークンの対象外である。
+ */
+/* stylelint-disable scale-unlimited/declaration-strict-value -- 庭の場面の寸法は、段のトークンの対象外 */
+:global(html.stage-on.scroll-garden) .section,
+:global(html.stage-on.scroll-garden) .colophon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  box-sizing: border-box;
+  min-block-size: 100vh;
+  padding-block: 6.5rem 4.5rem;
+  border: 0;
+}
+
+:global(html.stage-on.scroll-garden) .section:first-child {
+  max-inline-size: clamp(26rem, 38vw, 27.5rem);
+  padding-block-start: 6.5rem;
+}
+
+:global(html.stage-on.scroll-garden) .section + .section {
+  margin-block-start: 62vh;
+}
+
+:global(html.stage-on.scroll-garden) .colophon {
+  max-inline-size: 25rem;
+  margin-block-start: 30vh;
+  padding-block-end: 6.875rem;
+}
+
+:global(html.stage-on.scroll-garden.garden-ready) .section,
+:global(html.stage-on.scroll-garden.garden-ready) .colophon {
+  --app-color-text: var(--scroll-text);
+  --app-color-text-secondary: var(--scroll-sub);
+  --app-color-link: var(--scroll-text);
+  --app-color-link-external: var(--scroll-text);
+  --app-color-focus: var(--scroll-text);
+  --app-color-border: color-mix(in srgb, var(--scroll-text) 30%, transparent);
+
+  color: var(--scroll-text);
+}
+
+@media (min-width: 48rem) {
+  :global(html.stage-on.scroll-garden) .titledSection {
+    grid-template-columns: max-content minmax(0, 1fr);
+    max-inline-size: clamp(28rem, 45vw, 33.75rem);
+  }
+}
+
+@media (max-width: 47.9375rem), (max-height: 29.9375rem) {
+  :global(html.stage-on.scroll-garden) .section {
+    align-content: start;
+    max-inline-size: none;
+    padding-block: 47vh 6rem;
+  }
+
+  :global(html.stage-on.scroll-garden) .section:first-child {
+    max-inline-size: none;
+    padding-block-start: 47vh;
+  }
+
+  :global(html.stage-on.scroll-garden) .section + .section {
+    margin-block-start: 26vh;
+  }
+
+  :global(html.stage-on.scroll-garden) .workItem[data-garden-gap] {
+    margin-block-end: 40vh;
+  }
+
+  :global(html.stage-on.scroll-garden) .colophon {
+    align-content: start;
+    margin-block-start: 20vh;
+    padding-block: 50vh 7.5rem;
   }
 }
 /* stylelint-enable scale-unlimited/declaration-strict-value */

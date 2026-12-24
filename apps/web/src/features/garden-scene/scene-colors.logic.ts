@@ -533,3 +533,16 @@ export function scenePalette(time: TimeOfDay, season: Season): ScenePalette {
     },
   };
 }
+
+/**
+ * 新しい庭の、本文の後ろの余白の色と、その上の文字の色。
+ * 夜の余白は、場面の紙の色より暗くして、明るい文字を読めるようにする。
+ */
+export const SCROLL_TEXT_COLORS: Readonly<
+  Record<TimeOfDay, Readonly<{ margin: string; text: string; sub: string }>>
+> = {
+  morning: { margin: INK_TIME_PALETTES.morning.paper, text: "#2b2522", sub: "#4a4644" },
+  day: { margin: INK_TIME_PALETTES.day.paper, text: "#1c1a19", sub: "#4a4644" },
+  evening: { margin: INK_TIME_PALETTES.evening.paper, text: "#2c1e1d", sub: "#4d3a35" },
+  night: { margin: "#3d4a62", text: "#f4f1ea", sub: "#d3d9e2" },
+};

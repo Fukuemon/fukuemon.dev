@@ -15,3 +15,21 @@
     padding-inline: var(--app-space-xl);
   }
 }
+
+/* 新しい庭では、庭が見えるように、文を左に寄せる */
+/* stylelint-disable scale-unlimited/declaration-strict-value -- 庭の場面の寸法は、段のトークンの対象外 */
+:global(html.stage-on.scroll-garden) .page {
+  padding-block: 0;
+  padding-inline: max(6vw, 1.75rem);
+}
+
+:global(html.stage-on.scroll-garden) .inner {
+  max-inline-size: none;
+}
+
+@media (max-width: 47.9375rem), (max-height: 29.9375rem) {
+  :global(html.stage-on.scroll-garden) .page {
+    padding-inline: 1.25rem;
+  }
+}
+/* stylelint-enable scale-unlimited/declaration-strict-value */
