@@ -276,7 +276,7 @@ function createWallSegment(
 
   const capBaseY = Math.min(WALL.h, WALL.roofY - 0.12) - 0.005;
   const capTopY = WALL.roofY + 0.09;
-  const capHeight = Math.max(0.08, capTopY - capBaseY);
+  const capHeight = capTopY - capBaseY;
   const capProfile = new Shape([
     new Vector2(-0.38, 0),
     new Vector2(0.38, 0),
