@@ -22,6 +22,11 @@
     --app-color-surface-ground: var(--app-dark-color-surface-ground);
     --app-color-surface-pane: var(--app-dark-color-surface-pane);
     --app-color-surface-pane-subtle: var(--app-dark-color-surface-pane-subtle);
+    --app-color-surface-glass: var(--app-dark-color-surface-glass);
+    --app-color-surface-glass-solid: var(--app-dark-color-surface-glass-solid);
+    --app-color-glass-highlight: var(--app-dark-color-glass-highlight);
+    --app-color-glass-shadow: var(--app-dark-color-glass-shadow);
+    --app-color-glass-ring: var(--app-dark-color-glass-ring);
     --app-color-overlay: var(--app-dark-color-overlay);
     --app-color-text: var(--app-dark-color-text);
     --app-color-text-secondary: var(--app-dark-color-text-secondary);
@@ -77,6 +82,7 @@
     --app-color-code-ansi-bright-cyan: var(--app-dark-color-code-ansi-bright-cyan);
     --app-color-code-ansi-bright-white: var(--app-dark-color-code-ansi-bright-white);
     --app-color-shadow-raised: var(--app-dark-color-shadow-raised);
+    --app-shadow-floating: var(--app-dark-shadow-floating);
     --app-color-garden-mist-day: var(--app-dark-color-garden-mist-day);
     --app-color-garden-ink-day: var(--app-dark-color-garden-ink-day);
     --app-color-garden-edge-day: var(--app-dark-color-garden-edge-day);
@@ -101,6 +107,11 @@
   --app-color-surface-ground: var(--app-dark-color-surface-ground);
   --app-color-surface-pane: var(--app-dark-color-surface-pane);
   --app-color-surface-pane-subtle: var(--app-dark-color-surface-pane-subtle);
+  --app-color-surface-glass: var(--app-dark-color-surface-glass);
+  --app-color-surface-glass-solid: var(--app-dark-color-surface-glass-solid);
+  --app-color-glass-highlight: var(--app-dark-color-glass-highlight);
+  --app-color-glass-shadow: var(--app-dark-color-glass-shadow);
+  --app-color-glass-ring: var(--app-dark-color-glass-ring);
   --app-color-overlay: var(--app-dark-color-overlay);
   --app-color-text: var(--app-dark-color-text);
   --app-color-text-secondary: var(--app-dark-color-text-secondary);
@@ -156,6 +167,7 @@
   --app-color-code-ansi-bright-cyan: var(--app-dark-color-code-ansi-bright-cyan);
   --app-color-code-ansi-bright-white: var(--app-dark-color-code-ansi-bright-white);
   --app-color-shadow-raised: var(--app-dark-color-shadow-raised);
+  --app-shadow-floating: var(--app-dark-shadow-floating);
   --app-color-garden-mist-day: var(--app-dark-color-garden-mist-day);
   --app-color-garden-ink-day: var(--app-dark-color-garden-ink-day);
   --app-color-garden-edge-day: var(--app-dark-color-garden-edge-day);

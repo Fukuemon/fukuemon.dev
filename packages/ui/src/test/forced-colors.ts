@@ -7,13 +7,15 @@ type CdpSend = { send: (method: string, params: object) => Promise<unknown> };
 const isCdpSend = (session: unknown): session is CdpSend =>
   typeof session === "object" && session !== null && "send" in session;
 
-const setForcedColors = (value: "active" | "none") => {
+/** ブラウザのメディア特性を CDP で切り替える。 */
+export const setEmulatedMedia = (features: readonly { name: string; value: string }[]) => {
   const session: unknown = cdp();
   if (!isCdpSend(session)) throw new Error("CDP のセッションが send を持たない");
-  return session.send("Emulation.setEmulatedMedia", {
-    features: [{ name: "forced-colors", value }],
-  });
+  return session.send("Emulation.setEmulatedMedia", { features });
 };
+
+const setForcedColors = (value: "active" | "none") =>
+  setEmulatedMedia([{ name: "forced-colors", value }]);
 
 /** describe の中で呼ぶと、そのテストの間だけ、ブラウザを `forced-colors: active` にする。 */
 export function useForcedColors() {

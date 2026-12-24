@@ -3,64 +3,79 @@
     "color": {
       "$type": "color",
       "surface": {
-        "$value": "{base.color.sumi-950}"
+        "$value": "{base.color.slate-900}"
       },
       "surface-subtle": {
-        "$value": "{base.color.sumi-800}"
+        "$value": "{base.color.slate-850}"
       },
       "surface-disabled": {
-        "$value": "{base.color.sumi-750}"
+        "$value": "{base.color.slate-825}"
       },
       "surface-raised": {
-        "$value": "{base.color.sumi-800}"
+        "$value": "{base.color.slate-850}"
       },
       "surface-raised-subtle": {
-        "$value": "{base.color.sumi-750}"
+        "$value": "{base.color.slate-825}"
       },
       "surface-ground": {
-        "$value": "{base.color.sumi-950}"
+        "$value": "{base.color.slate-900}"
       },
       "surface-pane": {
-        "$value": "{base.color.sumi-800}"
+        "$value": "{base.color.slate-850}"
       },
       "surface-pane-subtle": {
-        "$value": "{base.color.sumi-750}"
+        "$value": "{base.color.slate-825}"
+      },
+      "surface-glass": {
+        "$value": "{base.color.glass-dark}"
+      },
+      "surface-glass-solid": {
+        "$value": "{base.color.slate-800}"
+      },
+      "glass-highlight": {
+        "$value": "{base.color.glass-highlight-dark}"
+      },
+      "glass-shadow": {
+        "$value": "{base.color.glass-shadow-dark}"
+      },
+      "glass-ring": {
+        "$value": "{base.color.glass-ring-dark}"
       },
       "overlay": {
         "$value": "{base.color.scrim-dark}"
       },
       "text": {
-        "$value": "{base.color.sumi-25}"
+        "$value": "{base.color.slate-50}"
       },
       "text-secondary": {
-        "$value": "{base.color.sumi-300}"
+        "$value": "{base.color.slate-200}"
       },
       "text-disabled": {
-        "$value": "{base.color.sumi-550}"
+        "$value": "{base.color.slate-500}"
       },
       "text-inverse": {
-        "$value": "{base.color.sumi-950}"
+        "$value": "{base.color.pine-950}"
       },
       "border": {
-        "$value": "{base.color.sumi-700}"
+        "$value": "{base.color.slate-700}"
       },
       "border-field": {
-        "$value": "{base.color.sumi-450}"
+        "$value": "{base.color.slate-450}"
       },
       "primary": {
-        "$value": "{base.color.green-300}"
+        "$value": "{base.color.pine-300}"
       },
       "primary-hover": {
-        "$value": "{base.color.green-200}"
+        "$value": "{base.color.pine-200}"
       },
       "primary-surface": {
-        "$value": "{base.color.green-900}"
+        "$value": "{base.color.pine-900}"
       },
       "link": {
-        "$value": "{base.color.green-300}"
+        "$value": "{base.color.pine-300}"
       },
       "link-visited": {
-        "$value": "{base.color.green-300}"
+        "$value": "{base.color.pine-300}"
       },
       "link-external": {
         "$value": "{base.color.indigo-300}"
@@ -208,6 +223,27 @@
       },
       "garden-edge-night": {
         "$value": "{base.color.sumi-400}"
+      }
+    },
+    "shadow": {
+      "floating": {
+        "$type": "shadow",
+        "$value": [
+          {
+            "color": "{app-dark.color.glass-shadow}",
+            "offsetX": "0px",
+            "offsetY": "4px",
+            "blur": "18px",
+            "spread": "0px"
+          },
+          {
+            "color": "{app-dark.color.glass-ring}",
+            "offsetX": "0px",
+            "offsetY": "0px",
+            "blur": "0px",
+            "spread": "1px"
+          }
+        ]
       }
     },
     "art": {

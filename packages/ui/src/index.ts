@@ -12,6 +12,12 @@ export { Dialog } from "./base/Dialog/Dialog";
 export type { DialogProps } from "./base/Dialog/Dialog";
 export { Disclosure } from "./base/Disclosure/Disclosure";
 export type { DisclosureProps } from "./base/Disclosure/Disclosure";
+export { GlassSurface } from "./base/GlassSurface/GlassSurface";
+export type {
+  GlassSurfaceElement,
+  GlassSurfaceProps,
+  GlassSurfaceShape,
+} from "./base/GlassSurface/GlassSurface";
 export { HelpButton } from "./base/HelpButton/HelpButton";
 export type { HelpButtonProps } from "./base/HelpButton/HelpButton";
 export { IconButton } from "./base/IconButton/IconButton";

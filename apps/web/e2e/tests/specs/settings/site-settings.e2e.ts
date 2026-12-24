@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { htmlElement } from "../../selectors/garden";
-import { articlesNavLink } from "../../selectors/site-header";
+import { siteHeader, siteHeaderBar } from "../../selectors/site-header";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { AUTUMN_NOON } from "../../fixtures/garden-time";
 
@@ -11,8 +11,8 @@ const motion = (page: Page) => page.getByTestId("site-settings-dialog-motion");
 const garden = (page: Page) => page.getByTestId("site-settings-dialog-garden");
 const introAgain = (page: Page) => page.getByTestId("site-settings-dialog-intro-again");
 
-const brushDuration = (page: Page) =>
-  articlesNavLink(page).evaluate((el) => getComputedStyle(el, "::after").transitionDuration);
+const headerBarDuration = (page: Page) =>
+  siteHeaderBar(page).evaluate((el) => getComputedStyle(el).transitionDuration);
 
 /** 歯車はトップにだけある。庭を描くのを待たないよう、庭の表示をオフにしたトップを開く */
 const openTop = async (page: Page) => {
@@ -79,13 +79,13 @@ test.describe("表示の設定", () => {
     await expect(htmlElement(page)).toHaveAttribute("data-time", "evening");
   });
 
-  test("アニメーションをオフにした場合、ヘッダーの筆の線が動かなくなること", async ({ page }) => {
+  test("アニメーションをオフにした場合、ヘッダー帯の遷移が止まること", async ({ page }) => {
     await openTop(page);
-    await expect.poll(() => brushDuration(page)).toBe("0.24s");
+    await expect.poll(() => headerBarDuration(page)).toBe("0.15s");
     await openButton(page).click();
     await motion(page).click();
     await expect(htmlElement(page)).toHaveAttribute("data-motion", "off");
-    await expect.poll(() => brushDuration(page)).toBe("1e-05s");
+    await expect.poll(() => headerBarDuration(page)).toBe("1e-05s");
   });
 
   test("設定を変えてから別のページを開いた場合と読み込み直した場合、変えた設定が残ること", async ({
@@ -97,13 +97,28 @@ test.describe("表示の設定", () => {
     await page.goto("/articles");
     await expect(htmlElement(page)).toHaveAttribute("data-motion", "off");
     await expect(htmlElement(page)).toHaveAttribute("data-garden", "off");
-    await expect.poll(() => brushDuration(page)).toBe("1e-05s");
+    await expect.poll(() => headerBarDuration(page)).toBe("1e-05s");
     await page.goto("/");
     await expect(page.getByTestId("top-garden-stage")).toBeHidden();
     await page.reload();
     await openButton(page).click();
     await expect(motion(page)).toHaveAttribute("aria-checked", "false");
     await expect(garden(page)).toHaveAttribute("aria-checked", "false");
+  });
+
+  test.describe("幅 375px でアニメーションをオフにしたとき", () => {
+    test.use({ viewport: { width: 375, height: 812 } });
+
+    test("スマホ幅で下スクロールしてもヘッダーが隠れないこと", async ({ page }) => {
+      await openTop(page);
+      await openButton(page).click();
+      await motion(page).click();
+      await expect(htmlElement(page)).toHaveAttribute("data-motion", "off");
+      await page.goto("/articles/article-elements/body-and-figure");
+      await page.evaluate(() => window.scrollTo(0, 260));
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      await expect.poll(async () => (await siteHeader(page).boundingBox())?.y ?? null).toBe(0);
+    });
   });
 
   test.describe("OS で動きを減らす設定", () => {
@@ -113,14 +128,16 @@ test.describe("表示の設定", () => {
       await openTop(page);
       await openButton(page).click();
       await expect(motion(page)).toHaveAttribute("aria-checked", "false");
-      await expect.poll(() => brushDuration(page)).toBe("1e-05s");
+      await expect.poll(() => headerBarDuration(page)).toBe("1e-05s");
     });
 
-    test("アニメーションをオンにした場合、OS の設定に依らず筆の線が動くこと", async ({ page }) => {
+    test("アニメーションをオンにした場合、OS の設定に依らずヘッダー帯の遷移が動くこと", async ({
+      page,
+    }) => {
       await openTop(page);
       await openButton(page).click();
       await motion(page).click();
-      await expect.poll(() => brushDuration(page)).toBe("0.24s");
+      await expect.poll(() => headerBarDuration(page)).toBe("0.15s");
     });
   });
 

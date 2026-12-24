@@ -43,6 +43,16 @@ import * as Stories from "./Color.stories";
     colors={{ "surface-raised-subtle": "var(--app-color-surface-raised-subtle)" }}
   />
   <ColorItem
+    title="surface-glass"
+    subtitle="操作の面にだけ使う透過ガラスの面。ぼかし（--app-blur-glass）と内縁（--app-shadow-glass-inset）と浮く影（--app-shadow-floating）と組にする"
+    colors={{ "surface-glass": "var(--app-color-surface-glass)" }}
+  />
+  <ColorItem
+    title="surface-glass-solid"
+    subtitle="透過ガラスを使えない 3 条件（backdrop-filter 非対応、透明度を減らす設定、コントラストを上げる設定）で surface-glass の代わりに塗る不透明の面"
+    colors={{ "surface-glass-solid": "var(--app-color-surface-glass-solid)" }}
+  />
+  <ColorItem
     title="overlay"
     subtitle="ダイアログの後ろの幕"
     colors={{ overlay: "var(--app-color-overlay)" }}
@@ -104,7 +114,7 @@ import * as Stories from "./Color.stories";
   />
   <ColorItem
     title="primary-surface"
-    subtitle="木の選んだ項目と、検索の候補の選んだ項目の面、SQL のテーブルの一覧の PK の印の面"
+    subtitle="木の選んだ項目、検索の候補の選んだ項目、サイトのヘッダーのナビの今いるページの薄い地、SQL のテーブルの一覧の PK の印の面"
     colors={{ "primary-surface": "var(--app-color-primary-surface)" }}
   />
   <ColorItem title="link" subtitle="内部のリンク" colors={{ link: "var(--app-color-link)" }} />

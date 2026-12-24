@@ -66,6 +66,11 @@
   background-color: var(--app-color-surface-raised);
 }
 
+.floating {
+  width: 4rem;
+  height: 4rem;
+}
+
 .bandItem {
   display: flex;
   min-width: 2.75rem;

@@ -74,6 +74,11 @@
   box-shadow: var(--app-shadow-raised);
 }
 
+.floating {
+  width: 4rem;
+  height: 4rem;
+}
+
 .corners {
   display: flex;
   flex-wrap: wrap;
@@ -94,6 +99,20 @@
   border-radius: var(--app-radius-control);
   background-color: var(--app-color-primary);
   color: var(--app-color-text-inverse);
+}
+
+.cornerGlass {
+  width: 8rem;
+  height: 3rem;
+}
+
+.cornerGlass.cornerSheet {
+  border-radius: var(--app-radius-sheet);
+}
+
+.cornerGlass.cornerSheetMobile {
+  border-start-start-radius: var(--app-radius-sheet-mobile);
+  border-start-end-radius: var(--app-radius-sheet-mobile);
 }
 
 .bandGroup {

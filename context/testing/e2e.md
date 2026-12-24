@@ -40,7 +40,7 @@ E2E は Playwright（`@playwright/test`）で書く。
 
 - testid は `<画面 ID>-<領域>-<役割>` の形にそろえる。画面ごとの一覧は画面仕様書（`docs/screens/<機能>/<画面 ID>.md`）の `## 構成要素` の表が正で、付け方は [画面仕様書の規約](../../docs/screens/rules.md#要素-id-の付け方) にある。
 - 画面をまたぐ部品は画面 ID を前に付けない。薄墨の背景は `ink-background` である。
-  - ヘッダーは `site-header`・`site-header-logo`・`site-header-menu` で、リンクは `site-header-nav-<id>`・`site-header-drawer-<id>` である。
+  - ヘッダーは `site-header`・`site-header-bar`・`site-header-logo` で、リンクは `site-header-nav-<id>` である。
   - 付与先は `apps/web/src/shared/site-header/SiteHeader.astro` である。
   - ヘッダーの「記事」と「プレイグラウンド」は、リンクの役割と表示名も確認するため `selectors/site-header.ts` の関数で指す。
 - 記事の行は `ArticleRow.astro` が受け取った画面 ID から testid を作り、記事一覧とシリーズの詳細が同じ部品を使う。

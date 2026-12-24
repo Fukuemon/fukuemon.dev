@@ -248,7 +248,7 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 
 位置を動かさない規則の例外の範囲と止める手段は、[サイト（apps/web）の Design Doc の「動きの規則の例外」](../../apps/web/DesignDoc.md#動きの規則の例外) にある。
 
-packages/ui の ADR: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](../../packages/ui/adr/radius-shadow-and-stitch.md)
+packages/ui の ADR: [操作できる要素と重なる面の角を 4px で丸め、浮く操作の面と引き上がる面には透過ガラスと専用の角丸と影を例外として使う](../../packages/ui/adr/radius-shadow-and-stitch.md)
 
 動きの長さと付けない所は [デザインシステム（packages/ui）の Design Doc の「動き」](../../packages/ui/DesignDoc.md#動き) にある。  
 動きを付ける操作、動きの時間と緩急のトークン、OS で動きを減らす設定にした訪問者への止め方は [デザインシステムのトークンの文書](../../packages/ui/design/tokens.md#レイアウト区切り重なり動き) にある。
