@@ -93,7 +93,7 @@ export function readScreenId(markdown: string): string | undefined {
  * @returns 文の一覧。詳細の節が無ければ undefined
  * @example
  * listSentences(markdown, "「登録する」ボタン")?.map((sentence) => sentence.text);
- * // => ["名前入力欄が空のとき、押せない。", "状態 `submitting` のとき、押せない。", "押したとき、入力した名前で利用者を登録する。"]
+ * // => ["名前の入力欄が空のとき、押せない。", "状態 `submitting` のとき、押せない。", "押したとき、入力した名前で利用者を登録する。"]
  */
 export function listSentences(markdown: string, element: string): EditableSentence[] | undefined {
   const lines = splitLines(markdown);
@@ -119,7 +119,7 @@ export function listSentences(markdown: string, element: string): EditableSenten
  * @param edit - 当てる編集
  * @returns 編集した Markdown か、当てられない理由
  * @example
- * applyEdit(markdown, { kind: "replace", element: "「登録する」ボタン", aspect: "活性", from: "名前入力欄が空のとき、押せない。", text: "名前入力欄が空白だけのとき、押せない。" });
+ * applyEdit(markdown, { kind: "replace", element: "「登録する」ボタン", aspect: "活性", from: "名前の入力欄が空のとき、押せない。", text: "名前の入力欄が空白だけのとき、押せない。" });
  */
 export function applyEdit(markdown: string, edit: BehaviorEdit): EditResult {
   if (!EDITABLE_ASPECTS.some((aspect) => aspect === edit.aspect)) {

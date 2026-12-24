@@ -16,7 +16,7 @@ dependencies:
     - Fukuemon/agent-harness/packages/fvsa#fvsa-v0.1.1
     - Fukuemon/agent-harness/packages/prose#prose-v0.3.0
     - Fukuemon/agent-harness/packages/review#review-v0.3.1
-    - Fukuemon/agent-harness/packages/screens#screens-v0.4.1
+    - Fukuemon/agent-harness/packages/screens#screens-v0.5.0
     - Fukuemon/agent-harness/packages/typescript#typescript-v0.1.4
     - Fukuemon/agent-harness/packages/verification#verification-v0.4.6
     - Fukuemon/agent-harness/packages/workflow#workflow-v0.1.2
