@@ -518,23 +518,26 @@ function addSeasonalGrowth(p: Planting): Mesh | null {
   return lotusRims;
 }
 
+/** 升目の中心を原点にして、1 升ぶんの草のメッシュを作る */
+function createTuftMesh(toolkit: InkToolkit, key: string, items: readonly LeafInstance[]): Mesh {
+  const [a = 0, b = 0] = key.split(",").map((v) => Number(v) * 3);
+  const mesh = toolkit.createLeafMesh(
+    items.map((item) => ({
+      ...item,
+      position: [item.position[0] - a, item.position[1], item.position[2] - b] as const,
+    })),
+  );
+  mesh.position.set(a, 0, b);
+  return mesh;
+}
+
 /** 草は奥行きで描く順を決めるので、3m の升目ごとのメッシュに分ける */
 function createTuftMeshes(toolkit: InkToolkit, tufts: readonly LeafInstance[]): Mesh[] {
   const cells = Map.groupBy(
     tufts,
     ({ position }) => `${Math.round(position[0] / 3)},${Math.round(position[2] / 3)}`,
   );
-  return [...cells].map(([key, items]) => {
-    const [a = 0, b = 0] = key.split(",").map((v) => Number(v) * 3);
-    const mesh = toolkit.createLeafMesh(
-      items.map((item) => ({
-        ...item,
-        position: [item.position[0] - a, item.position[1], item.position[2] - b] as const,
-      })),
-    );
-    mesh.position.set(a, 0, b);
-    return mesh;
-  });
+  return [...cells].map(([key, items]) => createTuftMesh(toolkit, key, items));
 }
 
 /**

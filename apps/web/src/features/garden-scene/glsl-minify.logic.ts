@@ -6,13 +6,15 @@ const mustKeepSpace = (before: string, after: string): boolean =>
   (before === "-" && after === "-") ||
   (before === "/" && (after === "/" || after === "*"));
 
-const squeezeLine = (line: string): string =>
-  line.replace(/\s+/g, " ").replace(/ /g, (space, at: number, all: string) => {
-    const before = all.charAt(at - 1);
-    const after = all.charAt(at + 1);
-    if (mustKeepSpace(before, after)) return space;
-    return PUNCTUATION.test(before) || PUNCTUATION.test(after) ? "" : space;
-  });
+/** 空白 1 文字の置き換え先。前後のどちらかが記号で、つなげても別の字句にならないときは除く */
+function squeezeSpace(space: string, at: number, line: string): string {
+  const before = line.charAt(at - 1);
+  const after = line.charAt(at + 1);
+  if (mustKeepSpace(before, after)) return space;
+  return PUNCTUATION.test(before) || PUNCTUATION.test(after) ? "" : space;
+}
+
+const squeezeLine = (line: string): string => line.replace(/\s+/g, " ").replace(/ /g, squeezeSpace);
 
 /** 前後につなぐ文字列と字句がくっつかないように、端の空白は 1 文字残す */
 const edge = (whitespace: string): string => {

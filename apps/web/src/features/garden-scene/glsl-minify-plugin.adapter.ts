@@ -22,51 +22,57 @@ type GlslMinifyPlugin = Readonly<{
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null;
 
-const isNode = (value: unknown): value is Readonly<Record<string, unknown>> & { type: string } =>
+type Node = Readonly<Record<string, unknown>> & { type: string };
+
+const isNode = (value: unknown): value is Node =>
   isRecord(value) && typeof value["type"] === "string";
 
-function walk(value: unknown, visit: (node: Record<string, unknown> & { type: string }) => void) {
-  if (Array.isArray(value)) {
-    for (const child of value) walk(child, visit);
-    return;
-  }
-  if (!isNode(value)) return;
-  visit(value);
-  for (const child of Object.values(value)) walk(child, visit);
+/** 木の全ての節を、親を先にして並べる */
+function nodesOf(value: unknown): Node[] {
+  if (Array.isArray(value)) return value.flatMap(nodesOf);
+  if (!isNode(value)) return [];
+  return [value, ...Object.values(value).flatMap(nodesOf)];
 }
 
-/** テンプレート文字列の中の、文字の部分と、入れ子の文字列の位置を集める */
-function collectText(template: unknown, code: string): Span[] {
-  const spans: Span[] = [];
-  walk(template, (node) => {
-    const { start, end, value } = node;
-    if (typeof start !== "number" || typeof end !== "number") return;
-    const source = code.slice(start, end);
-    let text: string | null = null;
-    if (node.type === "TemplateElement" && isRecord(value) && typeof value["raw"] === "string") {
-      text = value["raw"];
-    } else if (node.type === "Literal" && typeof value === "string") {
-      text = source.slice(1, -1);
-    }
-    if (!text || text.includes("\\")) return;
-    // constraint: テンプレートの文字の部分の範囲は、解析器によって区切りの記号を含むので、中身の位置を探す
-    const from = start + source.indexOf(text);
-    spans.push({ start: from, end: from + text.length, text });
-  });
-  return spans;
+/** テンプレートの文字の部分か、入れ子の文字列なら、その中身の位置を返す */
+function textSpanOf({ type, start, end, value }: Node, code: string): Span | null {
+  if (typeof start !== "number" || typeof end !== "number") return null;
+  const source = code.slice(start, end);
+  let text: string | null = null;
+  if (type === "TemplateElement" && isRecord(value) && typeof value["raw"] === "string") {
+    text = value["raw"];
+  } else if (type === "Literal" && typeof value === "string") {
+    text = source.slice(1, -1);
+  }
+  if (!text || text.includes("\\")) return null;
+  // constraint: テンプレートの文字の部分の範囲は、解析器によって区切りの記号を含むので、中身の位置を探す
+  const from = start + source.indexOf(text);
+  return { start: from, end: from + text.length, text };
 }
 
 /** GLSL の目印を持つテンプレート文字列と、その中に入れ子にした文字列を、詰めた内容に置き換える位置を集める */
 function collectTemplates(program: unknown, code: string): Replacement[] {
-  const spans: Span[] = [];
-  walk(program, (node) => {
-    if (node.type !== "TemplateLiteral") return;
-    const found = collectText(node, code);
-    if (found.some((span) => GLSL_MARKER.test(span.text))) spans.push(...found);
-  });
+  const spans = nodesOf(program)
+    .filter((node) => node.type === "TemplateLiteral")
+    .flatMap((template) => {
+      const found = nodesOf(template).flatMap((node) => textSpanOf(node, code) ?? []);
+      return found.some((span) => GLSL_MARKER.test(span.text)) ? found : [];
+    });
   return [...new Map(spans.map((span) => [span.start, span])).values()].map(
     ({ start, end, text }) => ({ start, end, output: minifyGlsl(text) }),
   );
+}
+
+/** `const ShaderChunk = { ... }` の値に使う変数の名前を返す */
+function chunkNamesOf(declarators: readonly Node[]): string[] {
+  const chunk = declarators.find(({ id }) => isNode(id) && id["name"] === "ShaderChunk");
+  const init = chunk?.["init"];
+  const properties = isNode(init) ? init["properties"] : null;
+  if (!Array.isArray(properties)) return [];
+  return properties.flatMap((property: unknown) => {
+    const used = isRecord(property) ? property["value"] : null;
+    return isNode(used) && typeof used["name"] === "string" ? [used["name"]] : [];
+  });
 }
 
 /**
@@ -74,29 +80,14 @@ function collectTemplates(program: unknown, code: string): Replacement[] {
  * constraint: three のほかの文字列は変えないので、`ShaderChunk` の値に使う変数の文字列だけを対象にする。
  */
 function collectShaderChunks(program: unknown): Replacement[] {
-  const strings = new Map<string, Readonly<{ start: number; end: number; value: string }>>();
-  const chunkNames = new Set<string>();
-  walk(program, (node) => {
-    const { id, init } = node;
-    if (node.type !== "VariableDeclarator" || !isNode(id) || !isNode(init)) return;
-    const name = id["name"];
-    if (typeof name !== "string") return;
-    const { start, end, value, properties } = init;
-    if (init.type === "Literal" && typeof value === "string") {
-      if (typeof start === "number" && typeof end === "number") {
-        strings.set(name, { start, end, value });
-      }
-    } else if (name === "ShaderChunk" && Array.isArray(properties)) {
-      for (const property of properties) {
-        const used: unknown = isRecord(property) ? property["value"] : null;
-        if (isNode(used) && typeof used["name"] === "string") chunkNames.add(used["name"]);
-      }
-    }
-  });
-  return [...chunkNames].flatMap((name) => {
-    const found = strings.get(name);
-    if (!found) return [];
-    const { start, end, value } = found;
+  const declarators = nodesOf(program).filter((node) => node.type === "VariableDeclarator");
+  const names = new Set(chunkNamesOf(declarators));
+  return declarators.flatMap(({ id, init }) => {
+    if (!isNode(id) || typeof id["name"] !== "string" || !names.has(id["name"])) return [];
+    if (!isNode(init)) return [];
+    const { start, end, value } = init;
+    if (typeof start !== "number" || typeof end !== "number" || typeof value !== "string")
+      return [];
     return [{ start, end, output: JSON.stringify(minifyGlsl(value)) }];
   });
 }
