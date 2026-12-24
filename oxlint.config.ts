@@ -233,6 +233,7 @@ const DEFAULT_EXPORT_REQUIRED = [
   "apps/preview/src/index.ts",
   "apps/shell/src/index.ts",
   "**/oxlint-plugin.mjs",
+  "lint/design-system-rule.mjs",
   `${ARTICLE_SOURCES}/articles/**/playground/**`,
 ];
 
@@ -410,6 +411,37 @@ export default defineConfig({
       files: ["**/*.d.ts"],
       rules: { "typescript/consistent-type-definitions": "off" },
     },
+    {
+      files: [
+        "packages/ui/src/**/*.{ts,tsx,js,jsx}",
+        "apps/web/src/**/*.{ts,tsx,js,jsx}",
+        "apps/playground/src/**/*.{ts,tsx,js,jsx}",
+      ],
+      rules: {
+        "design-system/no-conditional-overlay": [
+          "error",
+          {
+            sources: ["@fukuemon/ui"],
+            overlays: ["Dialog", "ConfirmDialog", "FileDrawer"],
+            openProp: "isOpen",
+          },
+        ],
+        "design-system/required-parts": [
+          "error",
+          { sources: ["@fukuemon/ui"], parts: { ToastProvider: ["ToastViewport"] } },
+        ],
+        "design-system/no-raw-values": ["error", { basePrefixes: ["--base-", "--app-dark-"] }],
+      },
+    },
+    {
+      // constraint: トークン定義とトップの庭の場面の色の表はトークン対象外 (context/conventions/styling.md)
+      files: [
+        "packages/ui/src/tokens/**",
+        "apps/web/src/features/garden-scene/scene-colors.logic.ts",
+        "apps/web/src/features/garden-scene/scene-colors.logic.test.ts",
+      ],
+      rules: { "design-system/no-raw-values": "off" },
+    },
   ],
-  jsPlugins: ["./lint/oxlint-plugin.mjs"],
+  jsPlugins: ["./lint/oxlint-plugin.mjs", "./lint/design-system-rule.mjs"],
 });

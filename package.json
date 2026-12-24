@@ -131,6 +131,9 @@
       }
     },
     "ignoreIssues": {
+      "lint/design-system-rule.mjs": [
+        "unlisted"
+      ],
       "lint/fvsa-rule.mjs": [
         "exports",
         "unlisted"
