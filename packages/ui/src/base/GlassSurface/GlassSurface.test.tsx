@@ -48,8 +48,16 @@ function contrastRatio(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-function collectCssRules(): string[] {
-  const texts: string[] = [];
+function collectCssRules(): CSSRule[] {
+  const collected: CSSRule[] = [];
+  const visit = (ruleList: CSSRuleList) => {
+    for (const rule of Array.from(ruleList)) {
+      collected.push(rule);
+      if ("cssRules" in rule && rule.cssRules instanceof CSSRuleList) {
+        visit(rule.cssRules);
+      }
+    }
+  };
   for (const sheet of Array.from(document.styleSheets)) {
     let rules: CSSRuleList;
     try {
@@ -57,11 +65,9 @@ function collectCssRules(): string[] {
     } catch {
       continue;
     }
-    for (const rule of Array.from(rules)) {
-      texts.push(rule.cssText);
-    }
+    visit(rules);
   }
-  return texts;
+  return collected;
 }
 
 const GLASS_TEXT_TOKENS = [
@@ -184,11 +190,48 @@ describe("GlassSurface", () => {
   });
 
   it("3 条件のフォールバック規則（@supports not、prefers-reduced-transparency、prefers-contrast）を共有 CSS に持つ", () => {
-    render(<GlassSurface shape="menu">設定</GlassSurface>);
-    const rules = collectCssRules().join("\n");
-    expect(rules).toContain("backdrop-filter");
-    expect(rules).toContain("prefers-reduced-transparency: reduce");
-    expect(rules).toContain("prefers-contrast: more");
+    render(
+      <GlassSurface data-testid="fallback" shape="menu">
+        設定
+      </GlassSurface>,
+    );
+    const rootClasses = Array.from(screen.getByTestId("fallback").classList);
+    const rules = collectCssRules();
+
+    const supportsFallback = rules.filter(
+      (rule): rule is CSSSupportsRule =>
+        rule instanceof CSSSupportsRule &&
+        /\bnot\b/i.test(rule.conditionText) &&
+        /backdrop-filter/i.test(rule.conditionText),
+    );
+    expect(supportsFallback.length).toBeGreaterThan(0);
+
+    const matchingStyleRules = supportsFallback.flatMap((supportsRule) =>
+      Array.from(supportsRule.cssRules).filter(
+        (child): child is CSSStyleRule =>
+          child instanceof CSSStyleRule &&
+          rootClasses.some((cls) => child.selectorText.includes(`.${cls}`)),
+      ),
+    );
+    expect(matchingStyleRules.length).toBeGreaterThan(0);
+    expect(
+      matchingStyleRules.some(
+        (styleRule) =>
+          styleRule.style.getPropertyValue("background-color").trim() ===
+            "var(--app-color-surface-glass-solid)" &&
+          styleRule.style.getPropertyValue("backdrop-filter").trim() === "none",
+      ),
+    ).toBe(true);
+
+    const mediaRules = rules.filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule);
+    expect(
+      mediaRules.some((rule) =>
+        rule.conditionText.includes("prefers-reduced-transparency: reduce"),
+      ),
+    ).toBe(true);
+    expect(mediaRules.some((rule) => rule.conditionText.includes("prefers-contrast: more"))).toBe(
+      true,
+    );
   });
 
   it.each(["light", "dark"] as const)(
