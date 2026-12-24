@@ -596,6 +596,7 @@
   margin-block-start: 30vh;
   padding-block-end: 6.875rem;
 }
+/* stylelint-enable scale-unlimited/declaration-strict-value */
 
 :global(html.stage-on.scroll-garden.garden-ready) .section,
 :global(html.stage-on.scroll-garden.garden-ready) .colophon {
@@ -609,6 +610,7 @@
   color: var(--scroll-text);
 }
 
+/* stylelint-disable scale-unlimited/declaration-strict-value -- 庭の場面の寸法は、段のトークンの対象外 */
 @media (min-width: 48rem) {
   :global(html.stage-on.scroll-garden) .titledSection {
     grid-template-columns: max-content minmax(0, 1fr);
