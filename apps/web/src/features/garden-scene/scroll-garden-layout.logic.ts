@@ -159,7 +159,7 @@ export const SCENIC_ROCKS: readonly RockSpec[] = [
   { seed: 85, x: -1.6, z: -23.6, sx: 0.5, sy: 0.6, sz: 0.42 },
 ];
 
-/** 地面の下絵マスクへ描く苔スポットの指定（`#606` の植栽で渡す） */
+/** 地面の下絵マスクへ描く苔スポットの位置と大きさ */
 export type MossSpot = Readonly<{
   x: number;
   z: number;

@@ -304,13 +304,12 @@ export const INK_MASK_BASE_FILL = "#000000";
 
 const INK_MASK_CHANNELS = {
   r: "255,0,0",
-  g: "0,255,0",
   b: "0,0,255",
 } as const;
 
 /**
  * 地面の下絵マスク canvas で単一色成分へにじみを描く `rgba(...)` 文字列を返す。
- * @param channel 書き込む色成分（`r`: 苔、`g`: 砂、`b`: 池）
+ * @param channel 書き込む色成分（`r`: 苔、`b`: 池）
  * @param alpha 不透明度（0〜1）
  * @returns CSS の `rgba(...)` 文字列
  * @example

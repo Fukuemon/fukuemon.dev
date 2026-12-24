@@ -180,7 +180,6 @@ describe("parseHexRgb と mixSrgbHex", () => {
     expect(INK_WATER_COLOR).toMatch(hex6);
     expect(INK_MASK_BASE_FILL).toMatch(hex6);
     expect(inkChannelRgba("r", 1)).toBe("rgba(255,0,0,1)");
-    expect(inkChannelRgba("g", 0.5)).toBe("rgba(0,255,0,0.5)");
     expect(inkChannelRgba("b", 0.8)).toBe("rgba(0,0,255,0.8)");
     expect(inkBlackRgba(0.34)).toBe("rgba(0,0,0,0.34)");
     for (const palette of Object.values(TIME_PALETTES)) {

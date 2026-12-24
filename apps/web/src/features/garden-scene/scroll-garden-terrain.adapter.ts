@@ -292,7 +292,7 @@ function createGroundMaskTexture(mossSpots: readonly MossSpot[]): CanvasTexture 
     z: number,
     rx: number,
     rz: number,
-    channel: "r" | "g" | "b",
+    channel: "r" | "b",
     strength = 1,
   ): void => {
     ctx.save();
@@ -320,7 +320,6 @@ function createGroundMaskTexture(mossSpots: readonly MossSpot[]): CanvasTexture 
       spot.strength ?? 1,
     );
   }
-  drawBlob(SCROLL_SAND.x, SCROLL_SAND.z, SCROLL_SAND.rx * 1.35, SCROLL_SAND.rz * 1.35, "g", 1);
   drawBlob(SCROLL_POND.x, SCROLL_POND.z, SCROLL_POND.rx * 1.45, SCROLL_POND.rz * 1.5, "b", 1);
 
   const texture = new CanvasTexture(canvas);
@@ -331,7 +330,7 @@ function createGroundMaskTexture(mossSpots: readonly MossSpot[]): CanvasTexture 
 
 /**
  * 庭の道の端から端まで途切れない地面メッシュと下絵マスクを構築する。
- * 苔スポット自体は `#606` から `mossSpots` で渡す前提で土台だけを用意する。
+ * 苔スポットは呼び出し側から `mossSpots` で受け取る。
  * @param toolkit 墨の材質ツールキット
  * @param season 季節（下絵の苔色を決める）
  * @param mossSpots 地面の下絵へにじませる苔スポット一覧（既定は空配列）
