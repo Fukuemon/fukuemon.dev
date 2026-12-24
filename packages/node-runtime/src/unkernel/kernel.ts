@@ -18,12 +18,14 @@ const SIGNALED_EXIT_CODE = 128;
 const EXEC_OPTIONS_INDEX = 2;
 
 const DATA_DISK_INDEX = 1;
+const HTTP_DISK_CHUNK_SIZE = 4_194_304;
 
 const httpDisk = (url: string) => ({
   kind: "http" as const,
   url,
   readOnly: true,
   cacheTurns: true,
+  chunkSize: HTTP_DISK_CHUNK_SIZE,
 });
 
 /** 起動したカーネルの、使うメンバー。 */

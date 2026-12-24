@@ -158,9 +158,16 @@ describe("unkernel のカーネル", () => {
           url: "https://images.example/images/os/pruned.erofs",
           readOnly: true,
           cacheTurns: true,
+          chunkSize: 4_194_304,
         },
         disks: [
-          expect.objectContaining({ url: "https://images.example/images/nm/nm.erofs" }),
+          {
+            kind: "http",
+            url: "https://images.example/images/nm/nm.erofs",
+            readOnly: true,
+            cacheTurns: true,
+            chunkSize: 4_194_304,
+          },
           {
             kind: "data",
             template: "bundled",
