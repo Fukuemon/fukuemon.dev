@@ -5,7 +5,9 @@
 @import "@fukuemon/ui/pele.css";
 
 html:not(.stage-on) {
-  scroll-padding-block-start: calc(4rem + var(--app-space-sm));
+  /* why: 固定ヘッダーの高さ 4rem と上端余白 --app-space-sm を 1 か所にまとめ、SiteHeader 側の打ち消しと値を揃える */
+  --site-header-scroll-offset: calc(4rem + var(--app-space-sm));
+  scroll-padding-block-start: var(--site-header-scroll-offset);
 }
 
 /*

@@ -85,6 +85,13 @@
   white-space: nowrap;
 }
 
+/* why: html の scroll-padding-block-start が sticky ヘッダー内リンクへ効いて本文が巻き戻るのを打ち消し、矩形の高さが負にならないよう下端へ同じ量を加える */
+.logo,
+.link {
+  scroll-margin-block-start: calc(-1 * var(--site-header-scroll-offset, 0px));
+  scroll-margin-block-end: var(--site-header-scroll-offset, 0px);
+}
+
 .link:is([aria-current="page"], [aria-current="true"]) {
   font-weight: var(--app-text-label-weight);
 }
