@@ -76,7 +76,12 @@ export function createFakeVm(
     input: string | undefined;
     user: string | undefined;
   }[] = [];
-  const spawned: { file: string; args: readonly string[]; env?: Record<string, string> }[] = [];
+  const spawned: {
+    file: string;
+    args: readonly string[];
+    env?: Record<string, string>;
+    size?: { cols: number; rows: number };
+  }[] = [];
   const pipes: ReturnType<typeof createFakePipes>[] = [];
   let exit: () => void = () => undefined;
   const exited = new Promise<void>((resolve) => (exit = resolve));
@@ -90,8 +95,8 @@ export function createFakeVm(
         exitCode: reply?.exitCode ?? 0,
       };
     },
-    pty: async (file, args, { env }) => {
-      spawned.push({ file, args, ...(env && { env }) });
+    pty: async (file, args, { env, cols, rows }) => {
+      spawned.push({ file, args, ...(env && { env }), size: { cols, rows } });
       return createFakePty();
     },
     pipes: async (file, args) => {
