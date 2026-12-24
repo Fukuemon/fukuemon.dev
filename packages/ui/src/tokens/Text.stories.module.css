@@ -20,11 +20,35 @@
   line-height: var(--app-text-code-dense-line-height);
 }
 
+.displayLg,
+.displaySm,
+.sectionLg,
+.sectionSm,
 .headingLg,
 .headingMd,
 .headingSm {
   font-family: var(--app-text-font-heading);
   font-weight: var(--app-text-heading-weight);
+}
+
+.displayLg {
+  font-size: var(--app-text-display-lg-size);
+  line-height: var(--app-text-display-lg-line-height);
+}
+
+.displaySm {
+  font-size: var(--app-text-display-sm-size);
+  line-height: var(--app-text-display-sm-line-height);
+}
+
+.sectionLg {
+  font-size: var(--app-text-section-lg-size);
+  line-height: var(--app-text-section-lg-line-height);
+}
+
+.sectionSm {
+  font-size: var(--app-text-section-sm-size);
+  line-height: var(--app-text-section-sm-line-height);
 }
 
 .headingLg {
@@ -40,6 +64,12 @@
 .headingSm {
   font-size: var(--app-text-heading-sm-size);
   line-height: var(--app-text-heading-sm-line-height);
+}
+
+.bodyLg {
+  font-family: var(--app-text-font-sans);
+  font-size: var(--app-text-body-lg-size);
+  line-height: var(--app-text-body-lg-line-height);
 }
 
 .body {
