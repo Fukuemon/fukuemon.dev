@@ -32,8 +32,8 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
   - 別のキーを読むことはない。キーは許可するパターンに一致した文字列だけである。
 - `immutable` なパスの `GET` は、条件ヘッダが無く `Range` 無しか単純範囲のとき、事前 `head` なしの `get` 1 往復で返す。
   - 条件ヘッダは `If-None-Match` と `If-Range` を指し、単純範囲は `bytes=start-end` と `bytes=start-` を指す。
-  - 範囲外（開始位置がオブジェクトの大きさ以上）はストリームを閉じ、416 と `Content-Range: bytes */<size>` を返す。
-  - `get` が例外を投げたときや本文が無いときは、`head` 経由の経路へフォールバックする。
+  - 範囲外（開始位置がオブジェクトの大きさ以上）は、通常は `get` が例外を投げて `head` 経由で 416 と `Content-Range: bytes */<size>` を返す。本文が返った場合に限り、ストリームを閉じて 416 と `Content-Range: bytes */<size>` を返す。
+  - そのほか `get` が例外を投げたときや本文が無いときも、`head` 経由の経路へフォールバックする。
 - `HEAD`、`no-cache` の JSON、条件ヘッダ付き、suffix Range や不正な `Range` では、R2 の `head` を先に読む。
   - `head` で得た大きさと `httpEtag` と `uploaded` を使い、`If-None-Match`、`Range`、`If-Range` を Worker が判定する。
   - `If-None-Match` が一致すると 304 を返す。
