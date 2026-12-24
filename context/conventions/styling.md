@@ -123,7 +123,10 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
 
 ## DESIGN.md と check:raw-values の除外理由
 
-`DESIGN.md` の原則 `COLOR-TOKEN` は `pnpm run check:raw-values`（`scripts/check-raw-values.mts`）で検査し、次だけを除外する。
+`DESIGN.md` の原則 `COLOR-TOKEN` は `pnpm run check:raw-values` と Oxlint の `design-system/no-raw-values` で検査する。  
+`oxlint.config.ts` では `scripts/check-raw-values.mts` の `EXCLUDES` と同じ 3 か所について `design-system/no-raw-values` だけを除外する。  
+片方の除外を変更したらもう片方もそろえ、ほかの `design-system/*` 規則は除外しない。  
+除外する箇所は次のとおり。
 
 - `EXCLUDES` の `packages/ui/src/tokens`: トークン定義そのものを置く場所であるため。
 - `EXCLUDES` の `apps/web/src/features/garden-scene/scene-colors.logic.ts` とそのテスト: トップの庭の場面の色はトークン対象外である。
