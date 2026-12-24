@@ -5,12 +5,13 @@ const WIDE = { width: 1280, height: 800, wide: true };
 const NARROW = { width: 375, height: 812, wide: false };
 const LOW = { width: 900, height: 400, wide: false };
 
+// 新しい庭の配置。セクションの間は画面の高さの 62%、巻末の前は 30% で、巻末の高さは画面の高さである
 const SECTIONS = [
   { top: 40, height: 800 },
-  { top: 1340, height: 1200 },
-  { top: 3040, height: 2000 },
+  { top: 1336, height: 1200 },
+  { top: 3032, height: 2000 },
 ];
-const PAGE = 6300;
+const PAGE = 6072;
 const marks = scrollMarks(SECTIONS, PAGE, 800, true);
 
 /** 範囲を等間隔に区切った値 */
@@ -26,41 +27,58 @@ describe("scrollMarks と progressAt", () => {
 
   it.each([
     [
-      "画面より短いセクション",
+      "どのセクションも画面の高さ",
+      800,
       [
-        { top: 40, height: 300 },
-        { top: 840, height: 300 },
-        { top: 1640, height: 300 },
+        { top: 40, height: 800 },
+        { top: 1336, height: 800 },
+        { top: 2632, height: 800 },
       ],
-      2000,
+      4472,
     ],
     [
       "作品が 0 件",
+      800,
       [
         { top: 40, height: 800 },
-        { top: 1340, height: 800 },
-        { top: 2640, height: 800 },
+        { top: 1336, height: 1200 },
+        { top: 3032, height: 800 },
       ],
-      4300,
+      4872,
     ],
     [
       "作品が 10 件",
+      800,
       [
         { top: 40, height: 800 },
-        { top: 1340, height: 800 },
-        { top: 2640, height: 6000 },
+        { top: 1336, height: 1200 },
+        { top: 3032, height: 6000 },
       ],
-      9500,
+      10072,
     ],
-  ])("%sでも、スクロールの位置が増えると進み具合は減らない", (_name, sections, page) => {
-    const own = scrollMarks(sections, page, 800, true);
-    const values = steps(0, page, 2000).map((y) => progressAt(own, y));
-    expect(values.every((value, i) => i === 0 || value >= (values[i - 1] ?? 0))).toBe(true);
-    expect(values.at(-1)).toBe(3);
-  });
+    [
+      "高さが 480px 未満の画面",
+      400,
+      [
+        { top: 40, height: 500 },
+        { top: 644, height: 900 },
+        { top: 1648, height: 1400 },
+      ],
+      3528,
+    ],
+  ])(
+    "%sでも、ページの終わりまで進み具合は減らず、終わりで 3 になる",
+    (_name, viewportHeight, sections, page) => {
+      const own = scrollMarks(sections, page, viewportHeight, true);
+      const values = steps(0, page - viewportHeight, 2000).map((y) => progressAt(own, y));
+      expect(values.every((value, i) => i === 0 || value >= (values[i - 1] ?? 0))).toBe(true);
+      expect(values.at(-1)).toBe(3);
+    },
+  );
 
   it("巻末が無いページは、ポートフォリオで終わる", () => {
-    expect(progressAt(scrollMarks(SECTIONS, PAGE, 800, false), PAGE)).toBeCloseTo(2.35);
+    const page = 5032;
+    expect(progressAt(scrollMarks(SECTIONS, page, 800, false), page - 800)).toBeCloseTo(2.35);
   });
 });
 

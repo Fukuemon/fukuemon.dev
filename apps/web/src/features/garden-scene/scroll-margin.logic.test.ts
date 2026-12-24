@@ -30,6 +30,24 @@ describe("splitBox", () => {
     ]);
   });
 
+  it("作品が 10 件のときは、4 件目と 7 件目の後の間で、範囲が 3 つに分かれる", () => {
+    const itemHeight = 300;
+    const gapHeight = 320;
+    const gapAfter = (count: number, before: number): [number, number] => {
+      const start = count * itemHeight + before * gapHeight;
+      return [start, start + gapHeight];
+    };
+    const list = { left: 0, top: 0, width: 600, height: 10 * itemHeight + 2 * gapHeight };
+
+    expect(
+      splitBox(list, [gapAfter(4, 0), gapAfter(7, 1)]).map(({ top, height }) => [top, height]),
+    ).toStrictEqual([
+      [0, 4 * itemHeight],
+      [4 * itemHeight + gapHeight, 3 * itemHeight],
+      [7 * itemHeight + 2 * gapHeight, 3 * itemHeight],
+    ]);
+  });
+
   it("間が無ければ、そのまま返す", () => {
     expect(splitBox(box(0), [])).toStrictEqual([box(0)]);
   });
