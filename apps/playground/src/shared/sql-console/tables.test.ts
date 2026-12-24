@@ -133,6 +133,11 @@ describe("appendSelect", () => {
       "SELECT E'a' -- c\n" + String.raw`'b\'c';` + "\nSELECT * FROM todos LIMIT 100;",
     ],
     [
+      "ブロックコメントを挟んだ単一引用を継続 E 文字列と誤認しない",
+      "SELECT E'a' /* c */\n" + String.raw`'b\'`,
+      "SELECT E'a' /* c */\n" + String.raw`'b\';` + "\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
       "CR 単独で行コメントを終え、後続の文の末尾にセミコロンを補う",
       "-- test\rSELECT 1",
       "-- test\rSELECT 1;\nSELECT * FROM todos LIMIT 100;",

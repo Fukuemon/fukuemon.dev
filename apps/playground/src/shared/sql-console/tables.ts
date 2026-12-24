@@ -11,7 +11,6 @@ const SQL_EMPTY_PATTERN = /^[ \t\n\r\f\v]*$/;
 const SQL_WHITESPACE_PATTERN = /[ \t\n\r\f\v]/;
 const ASCII_IDENT_START_PATTERN = /[A-Za-z_]/;
 const ASCII_IDENT_CONT_PATTERN = /[A-Za-z0-9_$]/;
-// PostgreSQL の scan.l (dolq_start / dolq_cont) と同じく、UTF-8 の非 ASCII 文字（U+0080 以上）をタグに認める
 const DOLLAR_TAG_PATTERN = /\$(?:[A-Za-z_\u{80}-\u{10FFFF}][A-Za-z0-9_\u{80}-\u{10FFFF}]*)?\$/uy;
 const NON_ASCII_MIN_CODE = 0x80;
 const LINE_COMMENT_START_LENGTH = 2;
@@ -33,7 +32,6 @@ const skipIdentifier = (sql: string, start: number): number => {
 };
 
 const skipLineComment = (sql: string, start: number): number => {
-  // CR と LF の先に出た方で止め、改行文字自体は次の反復の空白処理で sawLineBreak に反映させる
   let index = start + LINE_COMMENT_START_LENGTH;
   while (index < sql.length && sql[index] !== "\n" && sql[index] !== "\r") {
     index += 1;
@@ -125,6 +123,8 @@ const inspectTrailingSql = (sql: string): TrailingSql => {
     if (char === "/" && next === "*") {
       const end = skipBlockComment(sql, index);
       if (end === undefined) return { kind: "unclosed" };
+      continuedEscapeString = false;
+      sawLineBreak = false;
       index = end;
       continue;
     }
