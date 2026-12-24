@@ -20,7 +20,11 @@ import text from "./Text.stories.module.css";
 <Unstyled>
   <div className={`fd-sample ${docs.sample}`}>
     {[
-      ["heading-lg", text.headingLg, "記事の題"],
+      ["display-lg", text.displayLg, "トップの名前の h1（広い画面）"],
+      ["display-sm", text.displaySm, "トップの名前の h1（狭い画面）"],
+      ["section-lg", text.sectionLg, "トップのセクションの見出し（広い画面の縦書き）"],
+      ["section-sm", text.sectionSm, "トップのセクションの見出し（狭い画面の横書き）"],
+      ["heading-lg", text.headingLg, "記事の題、一覧のページの題"],
       ["heading-md", text.headingMd, "記事の見出し"],
       ["heading-sm", text.headingSm, "記事の小見出し、ダイアログの題"],
     ].map(([name, cls, use]) => (
@@ -39,6 +43,7 @@ import text from "./Text.stories.module.css";
 <Unstyled>
   <div className={`fd-sample ${docs.sample}`}>
     {[
+      ["body-lg", text.bodyLg, "トップの本文"],
       ["body", text.body, "記事の本文"],
       ["body-dense", text.bodyDense, "表のセル、入力欄の値、木の行"],
       ["label", text.label, "ボタン、タブ"],

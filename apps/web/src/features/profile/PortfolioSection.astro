@@ -1,9 +1,61 @@
 ---
-// 3 つ目の和紙。ポートフォリオ
+// 3 つ目のセクション。ポートフォリオ。作品が 0 件の間は整備中の文を表示し、1 件目を入れたら一覧に替える
+import { hasGardenGapAfter, works, type Works } from "./works.logic";
 import styles from "./paper.module.css";
+
+type Props = {
+  /** 表示する作品一覧。省くと本番の作品一覧（works）を使う */
+  readonly items?: Works | undefined;
+};
+
+const { items = works } = Astro.props;
 ---
 
-<section class={styles["section"]} data-garden-card data-testid="top-garden-portfolio" aria-labelledby="portfolio">
-  <h2 id="portfolio" class={styles["headingMd"]}>ポートフォリオ</h2>
-  <p>整備中です。公開まで、しばらくお待ちください。</p>
+<section
+  class:list={[styles["section"], styles["titledSection"]]}
+  data-garden-card
+  data-testid="top-garden-portfolio"
+  aria-labelledby="portfolio"
+>
+  <h2 id="portfolio" class={styles["sectionHeading"]}>ポートフォリオ</h2>
+  <div class={styles["sectionBody"]}>
+    {
+      items.length === 0 ? (
+        <p>整備中です。公開まで、しばらくお待ちください。</p>
+      ) : (
+        <ul class={styles["workList"]}>
+          {items.map((work, index) => (
+            <li
+              class={styles["workItem"]}
+              data-testid={`top-garden-work-${index}`}
+              data-garden-gap={hasGardenGapAfter(index, items.length) ? "" : undefined}
+            >
+              <a class={styles["workLink"]} data-focus-ring="outer" href={work.href}>
+                <img
+                  src={work.image.src}
+                  alt={work.image.alt}
+                  width="640"
+                  height="336"
+                  loading="lazy"
+                  decoding="async"
+                  class={styles["workImage"]}
+                />
+                <div class={styles["workBody"]}>
+                  <h3 class={styles["workTitle"]}>
+                    <span class={styles["rule"]}>{work.title}</span>
+                  </h3>
+                  <p class={styles["workDescription"]}>{work.description}</p>
+                  <ul class={styles["workTechs"]} aria-label="使った技術">
+                    {work.technologies.map((tech) => (
+                      <li class={styles["workTech"]}>{tech}</li>
+                    ))}
+                  </ul>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
 </section>

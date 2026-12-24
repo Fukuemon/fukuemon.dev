@@ -69,6 +69,7 @@ const TEXT_PAIRS: readonly Pair[] = [
     [`garden-ink-${t}`, `garden-mist-${t}`],
     [`garden-mist-${t}`, `garden-ink-${t}`],
   ]),
+  ["garden-seal-ink", "garden-seal"],
   ["text-inverse", "primary"],
   ["text-inverse", "primary-hover"],
   ["text-inverse", "danger"],

@@ -208,6 +208,12 @@
       },
       "garden-edge-night": {
         "$value": "{base.color.sumi-400}"
+      },
+      "garden-seal": {
+        "$value": "{base.color.vermilion-700}"
+      },
+      "garden-seal-ink": {
+        "$value": "{base.color.washi-0}"
       }
     },
     "art": {

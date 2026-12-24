@@ -41,9 +41,14 @@ export const career: { year: string; title: string; detail: Line[] }[] = [
     ],
   },
 ];
-/** 肩書きと活動の行。活動は団体の名前だけを、団体の公式のページへのリンクにする */
+/** プロフィールの名前、実名、肩書き */
+export const identity = {
+  handle: "Fukuemon",
+  realName: "Yuya Fukura",
+  role: "Web Engineer",
+} as const;
+/** 活動団体の行。団体の名前だけを、団体の公式のページへのリンクにする */
 export const roles: { text: string; href?: string }[] = [
-  { text: "うぇぶえんじにあ" },
   { text: "GDG Greater Kwansai", href: "https://x.com/gdgkwansai" },
   { text: "Alpha+Project", href: "https://greek-academy.org/" },
 ];

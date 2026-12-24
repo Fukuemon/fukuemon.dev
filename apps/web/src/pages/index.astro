@@ -16,7 +16,11 @@ import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url
 // 場面のバンドルと、墨の絵と署名のファイルは、Vite が worker の形で IIFE の 1 ファイルにまとめ、ハッシュを付けて _astro/ に置く。
 ---
 
-<SiteLayout title="fukuemon.dev" inkBackground>
+<SiteLayout
+  title="Fukuemon | fukuemon.dev"
+  description="Web Engineer Fukuemon のプロフィール、経歴、ポートフォリオ、記事とプレイグラウンドをまとめたサイトです。"
+  inkBackground
+>
   <TopStageScript slot="head" bundle={gardenBundle} ink={inkBundle} />
   <Profile />
   <GardenStage>

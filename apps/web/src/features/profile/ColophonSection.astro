@@ -1,0 +1,47 @@
+---
+// ポートフォリオの後に置く巻末セクション。終わりの文、季節と時間帯の 2 文字の印、記事一覧とプレイグラウンド一覧へのリンク、「最初に戻る」ボタンを置く
+import { buttonClassName } from "@fukuemon/ui/button-class-name";
+import { DEFAULT_COLOPHON_MESSAGE } from "./colophon.logic";
+import styles from "./paper.module.css";
+---
+
+<section class={styles["colophon"]} data-testid="top-garden-colophon" aria-label="巻末">
+  <div class={styles["colophonLead"]}>
+    <span class={styles["seal"]} aria-hidden="true" data-colophon-seal></span>
+    <p class={styles["colophonMessage"]} data-colophon-message>{DEFAULT_COLOPHON_MESSAGE}</p>
+  </div>
+  <div class={styles["colophonActions"]}>
+    <nav class={styles["colophonLinks"]} aria-label="関連ページ">
+      <a
+        class={styles["colophonLink"]}
+        data-focus-ring="outer"
+        href="/articles"
+        data-testid="top-garden-colophon-articles"
+      >
+        <span class={styles["rule"]}>記事一覧</span>
+      </a>
+      <a
+        class={styles["colophonLink"]}
+        data-focus-ring="outer"
+        href="/playground"
+        data-testid="top-garden-colophon-playground"
+      >
+        <span class={styles["rule"]}>プレイグラウンド一覧</span>
+      </a>
+    </nav>
+    <button
+      type="button"
+      class:list={[buttonClassName({ variant: "secondary" }), styles["colophonTop"]]}
+      hidden
+      data-focus-ring="outer"
+      data-testid="top-garden-colophon-top"
+    >
+      最初に戻る
+    </button>
+  </div>
+</section>
+
+<script>
+  import { wireColophon } from "./colophon.adapter";
+  wireColophon();
+</script>

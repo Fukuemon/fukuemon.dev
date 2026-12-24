@@ -17,11 +17,21 @@
     var(--app-motion-ease-standard);
   --app-motion-animation-dot: fd-loading-dot var(--app-motion-duration-dot)
     var(--app-motion-ease-in-out) infinite;
+  --app-motion-animation-seal-stamp: fd-seal-stamp var(--app-motion-duration-seal-stamp)
+    var(--app-motion-ease-out-strong);
 }
 
 @keyframes fd-fade-in {
   from {
     opacity: 0;
+  }
+}
+
+/* 巻末の印を押す動き。終わりの形を書かず、要素の元のスタイル（押された形）で止めるため、動きを減らす設定でも最初から押された形で出る */
+@keyframes fd-seal-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.24);
   }
 }
 

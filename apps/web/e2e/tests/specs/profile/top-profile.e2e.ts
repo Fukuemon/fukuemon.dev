@@ -1,0 +1,231 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { AUTUMN_NOON } from "../../fixtures/garden-time";
+import {
+  careerDetails,
+  careerHeading,
+  careerSummaries,
+  colophonMessage,
+  colophonSeal,
+  metaDescription,
+  portfolioHeading,
+  profileHeading,
+} from "../../selectors/garden";
+import { presetSettings } from "../../widgets/actions/preset-settings";
+
+const openPlainTop = async (
+  page: Page,
+  settings: Parameters<typeof presetSettings>[1] = { garden: "off" },
+) => {
+  await presetSettings(page, { garden: "off", ...settings });
+  await page.clock.setFixedTime(AUTUMN_NOON);
+  await page.goto("/");
+};
+
+test.describe("トップの本文と巻末セクション", () => {
+  test.describe("JavaScript を無効にした場合", () => {
+    test.use({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
+
+    test("h1 が Fukuemon になり、3 つのセクションと巻末の文・リンクが全部読めること", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await expect(page).toHaveTitle(/Fukuemon/);
+      await expect(metaDescription(page)).toHaveAttribute("content", /Web Engineer/);
+      await expect(metaDescription(page)).not.toHaveAttribute("content", /うぇぶえんじにあ/);
+      await expect(profileHeading(page)).toBeVisible();
+      await expect(page.getByTestId("top-garden-profile")).toContainText("Yuya Fukura");
+      await expect(page.getByTestId("top-garden-profile")).toContainText("Web Engineer");
+      await expect(page.getByTestId("top-garden-profile")).not.toContainText("うぇぶえんじにあ");
+      await expect(page.getByTestId("top-garden-profile")).toContainText("好み：");
+      await expect(careerHeading(page)).toBeVisible();
+      await expect(careerDetails(page).last()).toHaveAttribute("open", "");
+      await expect(page.getByTestId("top-garden-career")).toContainText("農業分野のサービス開発");
+      await expect(portfolioHeading(page)).toBeVisible();
+      await expect(page.getByTestId("top-garden-portfolio")).toContainText(
+        "整備中です。公開まで、しばらくお待ちください。",
+      );
+      await expect(page.getByTestId("top-garden-colophon")).toBeVisible();
+      await expect(colophonMessage(page)).toContainText("最後までご覧いただきました。");
+      await expect(page.getByTestId("top-garden-colophon-articles")).toHaveAttribute(
+        "href",
+        "/articles",
+      );
+      await expect(page.getByTestId("top-garden-colophon-playground")).toHaveAttribute(
+        "href",
+        "/playground",
+      );
+      await expect(page.getByTestId("top-garden-colophon-top")).toBeHidden();
+    });
+  });
+
+  test.describe("PC の幅（1280px）の通常ページ表示", () => {
+    test.use({ viewport: { width: 1280, height: 800 }, colorScheme: "light" });
+
+    test("名前が 56px、セクション見出しが 40px の縦書き、本文が 17px、経歴の年と名前が横に並ぶこと", async ({
+      page,
+    }) => {
+      await openPlainTop(page);
+      const nameSize = await profileHeading(page).evaluate((el) =>
+        parseFloat(getComputedStyle(el).fontSize),
+      );
+      const careerStyle = await careerHeading(page).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { size: parseFloat(s.fontSize), writingMode: s.writingMode };
+      });
+      const portfolioStyle = await portfolioHeading(page).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { size: parseFloat(s.fontSize), writingMode: s.writingMode };
+      });
+      const bodySize = await page
+        .getByTestId("top-garden-profile")
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      const careerRow = await careerSummaries(page)
+        .first()
+        .evaluate((el) => {
+          const spans = [...el.querySelectorAll(":scope > span")];
+          const [year, title] = spans;
+          if (!year || !title) return null;
+          const yRect = year.getBoundingClientRect();
+          const tRect = title.getBoundingClientRect();
+          return {
+            sideBySide: tRect.left > yRect.right - 1 && Math.abs(tRect.top - yRect.top) < 16,
+          };
+        });
+
+      expect({
+        nameSize,
+        careerStyle,
+        portfolioStyle,
+        bodySize,
+        careerRow,
+      }).toStrictEqual({
+        nameSize: 56,
+        careerStyle: { size: 40, writingMode: "vertical-rl" },
+        portfolioStyle: { size: 40, writingMode: "vertical-rl" },
+        bodySize: 17,
+        careerRow: { sideBySide: true },
+      });
+    });
+
+    test("巻末に季節と時間帯の 2 文字の印（aria-hidden）と、同じ内容の隣の文、記事一覧とプレイグラウンド一覧へのリンクが表示されること", async ({
+      page,
+    }) => {
+      await openPlainTop(page, { garden: "off", season: "winter", time: "night", motion: "off" });
+      const seal = colophonSeal(page);
+      await seal.scrollIntoViewIfNeeded();
+      await expect(seal).toBeVisible();
+      await expect(seal).toHaveText("冬夜");
+      await expect(seal).toHaveAttribute("aria-hidden", "true");
+      await expect(seal).toHaveCSS("background-color", "rgb(176, 58, 38)");
+      await expect(seal).toHaveCSS("color", "rgb(253, 246, 236)");
+      await expect(seal).toHaveAttribute("data-seal-visible", "");
+      await expect(seal).toHaveCSS("animation-duration", "1e-05s");
+      await expect(colophonMessage(page)).toContainText("冬の夜");
+      await expect(page.getByTestId("top-garden-colophon-articles")).toBeVisible();
+      await expect(page.getByTestId("top-garden-colophon-playground")).toBeVisible();
+      await expect(page.getByTestId("top-garden-colophon-top")).toBeHidden();
+    });
+
+    test("通常ページで設定の面から季節と時間帯を変えると読み込み直さずに印と隣の文が更新され、動きオンでは到達前は見えず到達時に動きが始まること", async ({
+      page,
+    }) => {
+      await openPlainTop(page, { garden: "off", season: "winter", time: "night", motion: "on" });
+      const seal = colophonSeal(page);
+      await expect(seal).toHaveText("冬夜");
+      await expect(seal).toHaveAttribute("data-seal-pending", "");
+      await expect(seal).not.toHaveAttribute("data-seal-visible");
+      await expect(seal).toHaveCSS("opacity", "0");
+
+      await page.getByTestId("top-garden-settings-open").click();
+      await page.getByTestId("site-settings-dialog-season-summer").click();
+      await page.getByTestId("site-settings-dialog-time-morning").click();
+      await expect(seal).toHaveText("夏朝");
+      await expect(colophonMessage(page)).toContainText("夏の朝");
+
+      await page.getByTestId("site-settings-dialog-season-auto").click();
+      await page.getByTestId("site-settings-dialog-time-auto").click();
+      await expect(seal).toHaveText("秋昼");
+      await expect(colophonMessage(page)).toContainText("秋の昼");
+
+      await page.keyboard.press("Escape");
+      await seal.scrollIntoViewIfNeeded();
+      await expect(seal).toHaveAttribute("data-seal-visible", "");
+      await expect(seal).not.toHaveAttribute("data-seal-pending");
+    });
+  });
+
+  test.describe("スマホの幅（375px）の通常ページ表示", () => {
+    test.use({ viewport: { width: 375, height: 812 }, colorScheme: "light" });
+
+    test("名前が 42px、セクション見出しが 34px の横書き、本文が 17px であること", async ({
+      page,
+    }) => {
+      await openPlainTop(page);
+      const nameSize = await profileHeading(page).evaluate((el) =>
+        parseFloat(getComputedStyle(el).fontSize),
+      );
+      const careerStyle = await careerHeading(page).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { size: parseFloat(s.fontSize), writingMode: s.writingMode };
+      });
+      const bodySize = await page
+        .getByTestId("top-garden-profile")
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+
+      expect({ nameSize, careerStyle, bodySize }).toStrictEqual({
+        nameSize: 42,
+        careerStyle: { size: 34, writingMode: "horizontal-tb" },
+        bodySize: 17,
+      });
+    });
+  });
+
+  for (const width of [320, 375, 1280] as const) {
+    test.describe(`幅 ${width}px のプロフィールのリンクと折り返し・横スクロール`, () => {
+      test.use({ viewport: { width, height: 800 }, colorScheme: "light" });
+
+      test("全リンクの押す高さが 44px 以上あり、名前が 1 行に収まり、横スクロールが発生しないこと", async ({
+        page,
+      }) => {
+        await openPlainTop(page);
+        const activityHeights = await page
+          .getByTestId(/^top-garden-activity-\d+$/)
+          .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+        const socialBoxes = await page.getByTestId(/^top-garden-social-.+$/).evaluateAll((els) =>
+          els.map((el) => {
+            const rect = el.getBoundingClientRect();
+            return { width: rect.width, height: rect.height };
+          }),
+        );
+        const headingLines = await profileHeading(page).evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set(
+            [...range.getClientRects()]
+              .filter((rect) => rect.width > 0 && rect.height > 0)
+              .map((rect) => Math.round(rect.top)),
+          ).size;
+        });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        );
+        expect({
+          activityCount: activityHeights.length,
+          smallActivities: activityHeights.filter((h) => h < 44).length,
+          socialCount: socialBoxes.length,
+          smallSocials: socialBoxes.filter((b) => b.width < 44 || b.height < 44).length,
+          headingLines,
+          overflow,
+        }).toStrictEqual({
+          activityCount: 2,
+          smallActivities: 0,
+          socialCount: 2,
+          smallSocials: 0,
+          headingLines: 1,
+          overflow: false,
+        });
+      });
+    });
+  }
+});
