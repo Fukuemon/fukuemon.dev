@@ -13,8 +13,11 @@ type StageRoot = {
   readonly classList: Pick<DOMTokenList, "add" | "remove" | "contains">;
 };
 
-/** 端末の日付と時刻の代わりに使う、季節と時間帯 */
-type StageOverride = Partial<SeasonTime>;
+/** 端末の日付と時刻の代わりに使う、季節・時間帯と開発用の庭種別 */
+type StageOverride = Partial<SeasonTime> & {
+  /** 開発ビルドで URL の引数 `garden=scroll` を付けたとき true */
+  readonly scrollGarden?: boolean;
+};
 
 /** `applyStage` が読むページと端末の値。inline script では、`document` や `localStorage` から作る */
 export type StageEnv = {
@@ -26,6 +29,8 @@ export type StageEnv = {
   readonly storage: () => SeenStore;
   /** 場面のバンドルを読み込む。失敗したら、渡した関数を呼ぶ。バンドルが無いときは null */
   readonly load: ((onError: () => void) => void) | null;
+  /** 開発ビルド限定の確認用場面のバンドルを読み込む。使わないときは null または省略 */
+  readonly loadScroll?: ((onError: () => void) => void) | null;
   /** 墨の絵と署名のファイルを読み込む。失敗したら、渡した関数を呼ぶ。イントロを出すときだけ呼ぶ。ファイルが無いときは null */
   readonly loadInk: ((onError: () => void) => void) | null;
   /** 渡した関数を、渡したミリ秒の後に 1 回呼ぶ。inline script では `setTimeout` */
@@ -63,16 +68,18 @@ export function applyStage(env: StageEnv, fns: StageFns): void {
     env.override.time ??
     (pickedTime && pickedTime !== "auto" ? pickedTime : fns.timeOfDayOf(env.now));
   const first = fns.takeFirstVisit(env.storage);
-  if (root.dataset["garden"] === "off" || !env.load) return;
+  const useScroll = Boolean(env.override.scrollGarden && env.loadScroll);
+  const load = useScroll ? env.loadScroll : env.load;
+  if (root.dataset["garden"] === "off" || !load) return;
   root.classList.add("stage-on");
   // 墨の絵と署名のファイルが無いときは、イントロを出さず、庭だけを出す
   const ink =
-    (first || env.introAgain) && root.dataset["motion"] !== "off" && env.loadInk
+    !useScroll && (first || env.introAgain) && root.dataset["motion"] !== "off" && env.loadInk
       ? env.loadInk
       : null;
   if (ink) root.classList.add("intro");
   const plain = () => root.classList.remove("stage-on", "intro");
-  env.load(plain);
+  load(plain);
   if (ink)
     ink(() => {
       if (root.classList.contains("intro")) root.classList.add("ink-failed");
@@ -96,12 +103,17 @@ export function readOverride(search: string): StageOverride {
   const times: readonly TimeOfDay[] = ["morning", "day", "evening", "night"];
   const season = seasons.find((v) => v === q.get("season"));
   const time = times.find((v) => v === q.get("time"));
-  return { ...(season ? { season } : {}), ...(time ? { time } : {}) };
+  const scrollGarden = q.get("garden") === "scroll";
+  return {
+    ...(season ? { season } : {}),
+    ...(time ? { time } : {}),
+    ...(scrollGarden ? { scrollGarden: true } : {}),
+  };
 }
 
 /**
  * トップの `head` に置く inline script の中身を作る。
- * `dev` が true のときだけ、URL の引数を読む処理を入れる。`bundle` を渡さないときは、庭を出さない。
+ * `dev` が true のときだけ、URL の引数を読む処理と `scrollBundle` の読み込み先を入れる。`bundle` を渡さないときは、庭を出さない。
  * バンドルは module の script で読み込む。開発のサーバーはバンドルを ES モジュールのまま配り、本番のビルドの IIFE は module としても動くためである。
  * URL の引数 `intro` は、読んだ後に URL から消す。読み込み直したときに、イントロをまた流さないためである。
  * 庭を出していないトップで、表示の設定で庭の表示をオンにしたときは、読み込み直して庭を出す。庭を出すかは、描く前のこのスクリプトが決めるためである。
@@ -110,21 +122,24 @@ export function readOverride(search: string): StageOverride {
 export function stageScript({
   dev,
   bundle,
+  scrollBundle,
   ink,
 }: {
   dev: boolean;
   bundle?: string;
+  scrollBundle?: string;
   ink?: string;
 }): string {
   const override = dev ? `(${readOverride.toString()})(location.search)` : "{}";
   const loader = (url: string) =>
     `function(e){var s=document.createElement("script");s.type="module";s.src=${JSON.stringify(url).replace(/</g, "\\u003c")};s.onerror=e;document.head.appendChild(s)}`;
   const load = bundle ? loader(bundle) : "null";
+  const loadScroll = dev && scrollBundle ? loader(scrollBundle) : "null";
   const loadInk = ink ? loader(ink) : "null";
   return (
     `(function(){var q=new URLSearchParams(location.search),p=${JSON.stringify(INTRO_PARAM)},introAgain=q.has(p);` +
     `(${applyStage.toString()})({root:document.documentElement,now:new Date,override:${override},` +
-    `introAgain:introAgain,storage:function(){return localStorage},load:${load},loadInk:${loadInk},later:function(f,m){setTimeout(f,m)}},` +
+    `introAgain:introAgain,storage:function(){return localStorage},load:${load},loadScroll:${loadScroll},loadInk:${loadInk},later:function(f,m){setTimeout(f,m)}},` +
     `{seasonOf:${seasonOf.toString()},timeOfDayOf:${timeOfDayOf.toString()},takeFirstVisit:${takeFirstVisit.toString()}});` +
     `if(introAgain){var u=new URL(location.href);u.searchParams.delete(p);history.replaceState(history.state,"",u)}` +
     `var root=document.documentElement;root.addEventListener(${JSON.stringify(SETTINGS_CHANGE)},function(e){var d=e.detail,on=root.classList.contains("stage-on");if((d.name==="garden"&&d.on&&!on)||(!("on" in d)&&on))location.reload()})})()`

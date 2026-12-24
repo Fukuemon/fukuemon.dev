@@ -4,12 +4,14 @@ import { stageScript } from "./stage.adapter";
 type Props = {
   /** 場面のバンドルの URL。組み立ての場所が、garden-scene の garden-entry.adapter.ts を ?worker&url で読んで渡す */
   readonly bundle: string;
+  /** 開発ビルド限定の確認用場面のバンドルの URL。garden-scene の scroll-garden-entry.adapter.ts を ?worker&url で読んで渡す */
+  readonly scrollBundle: string;
   /** 墨の絵と署名のファイルの URL。組み立ての場所が、ink-gate の ink-gate-entry.adapter.ts を ?worker&url で読んで渡す */
   readonly ink: string;
 };
 
-const { bundle, ink } = Astro.props;
-const script = stageScript({ dev: import.meta.env.DEV, bundle, ink });
+const { bundle, scrollBundle, ink } = Astro.props;
+const script = stageScript({ dev: import.meta.env.DEV, bundle, scrollBundle, ink });
 ---
 
 <script is:inline set:html={script} />

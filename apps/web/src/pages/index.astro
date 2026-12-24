@@ -11,6 +11,8 @@ import { INTRO, SIGN_LEAD } from "../domain/intro-timing";
 // oxlint-disable-next-line import/default -- Vite の ?worker&url は、バンドルの URL の文字列を default で返す。oxlint はこの接尾辞を解決できない
 import gardenBundle from "../features/garden-scene/garden-entry.adapter.ts?worker&url";
 // oxlint-disable-next-line import/default -- 同上
+import scrollGardenBundle from "../features/garden-scene/scroll-garden-entry.adapter.ts?worker&url";
+// oxlint-disable-next-line import/default -- 同上
 import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url";
 
 // 場面のバンドルと、墨の絵と署名のファイルは、Vite が worker の形で IIFE の 1 ファイルにまとめ、ハッシュを付けて _astro/ に置く。
@@ -21,7 +23,12 @@ import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url
   description="Web Engineer Fukuemon のプロフィール、経歴、ポートフォリオ、記事とプレイグラウンドをまとめたサイトです。"
   inkBackground
 >
-  <TopStageScript slot="head" bundle={gardenBundle} ink={inkBundle} />
+  <TopStageScript
+    slot="head"
+    bundle={gardenBundle}
+    scrollBundle={scrollGardenBundle}
+    ink={inkBundle}
+  />
   <Profile />
   <GardenStage>
     <InkGate inkStart={SIGN_LEAD} moveStart={INTRO.move0} />

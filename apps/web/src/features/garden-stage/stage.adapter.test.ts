@@ -297,6 +297,38 @@ describe("applyStage", () => {
     const { root } = run({ override: { season: "spring", time: "morning" } });
     expect([root.dataset["season"], root.dataset["time"]]).toStrictEqual(["spring", "morning"]);
   });
+
+  it("scrollGarden が true で loadScroll があるときは、イントロを出さずに loadScroll を読み込む", () => {
+    const scrollLoads: (() => void)[] = [];
+    const r = run({
+      override: { scrollGarden: true },
+      loadScroll: (onError) => void scrollLoads.push(onError),
+    });
+    expect({
+      classes: [...r.root.classes],
+      loads: r.loads.length,
+      scrollLoads: scrollLoads.length,
+      inks: r.inks.length,
+    }).toStrictEqual({
+      classes: ["stage-on"],
+      loads: 0,
+      scrollLoads: 1,
+      inks: 0,
+    });
+  });
+
+  it("scrollGarden が true でも loadScroll が無いときは、通常のバンドルを読み込む", () => {
+    const r = run({ override: { scrollGarden: true }, loadScroll: null });
+    expect({
+      classes: [...r.root.classes].sort(),
+      loads: r.loads.length,
+      inks: r.inks.length,
+    }).toStrictEqual({
+      classes: ["intro", "stage-on"],
+      loads: 1,
+      inks: 1,
+    });
+  });
 });
 
 describe("readOverride", () => {
@@ -307,8 +339,15 @@ describe("readOverride", () => {
     });
   });
 
+  it("garden=scroll を読む", () => {
+    expect(readOverride("?garden=scroll&season=spring")).toStrictEqual({
+      season: "spring",
+      scrollGarden: true,
+    });
+  });
+
   it("決めた値のほかは無視する", () => {
-    expect(readOverride("?season=rainy&time=noon")).toStrictEqual({});
+    expect(readOverride("?season=rainy&time=noon&garden=other")).toStrictEqual({});
   });
 
   it("引数が無いときは、何も選ばない", () => {
@@ -341,8 +380,78 @@ function browser(search = "") {
 }
 
 describe("stageScript", () => {
-  it("本番の文字列は、季節と時間帯の URL の引数を読む処理を持たない", () => {
-    expect(/get\("season"\)|get\("time"\)/.test(stageScript({ dev: false }))).toBe(false);
+  it("本番の文字列は、季節・時間帯・garden の URL 引数と scrollBundle を持たない", () => {
+    const script = stageScript({
+      dev: false,
+      bundle: "/_astro/scene.js",
+      scrollBundle: "/_astro/scroll-scene.js",
+      ink: "/_astro/ink.js",
+    });
+    expect(/get\("season"\)|get\("time"\)|get\("garden"\)|scroll-scene\.js/.test(script)).toBe(
+      false,
+    );
+  });
+
+  it("開発ビルドで garden=scroll があると、イントロなしで scrollBundle を読み込み、引数が無いときは今の庭を読み込む", () => {
+    const runDev = (search: string) => {
+      const b = browser(search);
+      const appended: { src?: string }[] = [];
+      const globals = {
+        ...b.globals,
+        document: {
+          documentElement: b.root,
+          createElement: () => ({}),
+          head: { appendChild: (el: { src?: string }) => void appended.push(el) },
+        },
+      };
+      runInNewContext(
+        stageScript({
+          dev: true,
+          bundle: "/_astro/scene.js",
+          scrollBundle: "/_astro/scroll-scene.js",
+          ink: "/_astro/ink.js",
+        }),
+        globals,
+      );
+      return { classes: [...b.root.classes].sort(), srcs: appended.map((el) => el.src) };
+    };
+    expect(runDev("?garden=scroll")).toStrictEqual({
+      classes: ["stage-on"],
+      srcs: ["/_astro/scroll-scene.js"],
+    });
+    expect(runDev("")).toStrictEqual({
+      classes: ["intro", "stage-on"],
+      srcs: ["/_astro/scene.js", "/_astro/ink.js"],
+    });
+  });
+
+  it("本番ビルドでは garden=scroll を付けても今の庭が選ばれる", () => {
+    const b = browser("?garden=scroll");
+    const appended: { src?: string }[] = [];
+    const globals = {
+      ...b.globals,
+      document: {
+        documentElement: b.root,
+        createElement: () => ({}),
+        head: { appendChild: (el: { src?: string }) => void appended.push(el) },
+      },
+    };
+    runInNewContext(
+      stageScript({
+        dev: false,
+        bundle: "/_astro/scene.js",
+        scrollBundle: "/_astro/scroll-scene.js",
+        ink: "/_astro/ink.js",
+      }),
+      globals,
+    );
+    expect({
+      classes: [...b.root.classes].sort(),
+      srcs: appended.map((el) => el.src),
+    }).toStrictEqual({
+      classes: ["intro", "stage-on"],
+      srcs: ["/_astro/scene.js", "/_astro/ink.js"],
+    });
   });
 
   it("URL の引数 intro があると、2 回目でもイントロを出し、引数を URL から消す", () => {
