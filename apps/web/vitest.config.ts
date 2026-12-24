@@ -29,6 +29,7 @@ export default defineConfig({
         "src/features/garden-scene/ink-noise.logic.ts",
         "src/features/garden-scene/ink-geometry.logic.ts",
         "src/features/garden-scene/ink-strokes.logic.ts",
+        "src/features/garden-scene/scroll-garden-layout.logic.ts",
         "src/features/garden-scene/garden-input.logic.ts",
         "src/features/garden-scene/garden-camera.logic.ts",
         "src/features/profile/activities.logic.ts",
