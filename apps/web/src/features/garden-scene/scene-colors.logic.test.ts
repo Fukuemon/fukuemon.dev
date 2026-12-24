@@ -2,11 +2,16 @@ import { Color } from "three";
 import { describe, expect, it } from "vitest";
 import {
   INK_DEFAULT_COLORS,
+  INK_MASK_BASE_FILL,
+  INK_MOUNTAIN_TINTS,
   INK_SEASON_PALETTES,
   INK_TIME_PALETTES,
+  INK_WATER_COLOR,
   SEASON_FALLS,
   SEASON_LEAVES,
   TIME_PALETTES,
+  inkBlackRgba,
+  inkChannelRgba,
   mixHex,
   mixSrgbHex,
   parseHexRgb,
@@ -167,6 +172,16 @@ describe("parseHexRgb と mixSrgbHex", () => {
         expect(color).toMatch(hex6);
       }
     }
+    for (const tint of Object.values(INK_MOUNTAIN_TINTS)) {
+      expect(tint.color).toMatch(hex6);
+      expect(tint.alpha).toBeGreaterThan(0);
+      expect(tint.alpha).toBeLessThanOrEqual(1);
+    }
+    expect(INK_WATER_COLOR).toMatch(hex6);
+    expect(INK_MASK_BASE_FILL).toMatch(hex6);
+    expect(inkChannelRgba("r", 1)).toBe("rgba(255,0,0,1)");
+    expect(inkChannelRgba("b", 0.8)).toBe("rgba(0,0,255,0.8)");
+    expect(inkBlackRgba(0.34)).toBe("rgba(0,0,0,0.34)");
     for (const palette of Object.values(TIME_PALETTES)) {
       for (const [key, value] of Object.entries(palette)) {
         if (typeof value === "string" && key !== "textMist") {

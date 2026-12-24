@@ -282,6 +282,58 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
   },
 };
 
+/** 遠景の山並みに差す季節の淡彩 */
+export type InkMountainTint = Readonly<{
+  color: string;
+  alpha: number;
+}>;
+
+/** 墨の場面の遠景の山並みに差す季節ごとの色と強さ */
+export const INK_MOUNTAIN_TINTS: Readonly<Record<Season, InkMountainTint>> = {
+  spring: { color: "#d99aa6", alpha: 0.1 },
+  summer: { color: "#5f7f6a", alpha: 0.3 },
+  autumn: { color: "#a9583a", alpha: 0.26 },
+  winter: { color: "#8d99a6", alpha: 0.1 },
+};
+
+/** 墨の場面の池の水面に差す淡彩の色 */
+export const INK_WATER_COLOR = "#7f9ca0";
+
+/** 地面の下絵マスク canvas を初期化する黒の塗り */
+export const INK_MASK_BASE_FILL = "#000000";
+
+const INK_MASK_CHANNELS = {
+  r: "255,0,0",
+  b: "0,0,255",
+} as const;
+
+/**
+ * 地面の下絵マスク canvas で単一色成分へにじみを描く `rgba(...)` 文字列を返す。
+ * @param channel 書き込む色成分（`r`: 苔、`b`: 池）
+ * @param alpha 不透明度（0〜1）
+ * @returns CSS の `rgba(...)` 文字列
+ * @example
+ * ```ts
+ * inkChannelRgba("b", 0.8); // "rgba(0,0,255,0.8)"
+ * ```
+ */
+export function inkChannelRgba(channel: keyof typeof INK_MASK_CHANNELS, alpha: number): string {
+  return `rgba(${INK_MASK_CHANNELS[channel]},${alpha})`;
+}
+
+/**
+ * 遠景の山並みシルエットを canvas へ描くための黒の `rgba(...)` 文字列を返す。
+ * @param alpha 不透明度（0〜1）
+ * @returns CSS の `rgba(0,0,0,...)` 文字列
+ * @example
+ * ```ts
+ * inkBlackRgba(0.34); // "rgba(0,0,0,0.34)"
+ * ```
+ */
+export function inkBlackRgba(alpha: number): string {
+  return `rgba(0,0,0,${alpha})`;
+}
+
 const HEX_COLOR_RE = /^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /**
