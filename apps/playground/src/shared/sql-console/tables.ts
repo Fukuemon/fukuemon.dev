@@ -7,25 +7,38 @@ type TrailingSql =
   | Readonly<{ kind: "unterminated"; at: number }>
   | Readonly<{ kind: "unclosed" }>;
 
-const WHITESPACE_PATTERN = /\s/u;
-const IDENTIFIER_CHAR_PATTERN = /[\p{L}\p{N}_$]/u;
-const DOLLAR_TAG_PATTERN = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/uy;
+const SQL_EMPTY_PATTERN = /^[ \t\n\r\f\v]*$/;
+const SQL_WHITESPACE_PATTERN = /[ \t\n\r\f\v]/;
+const ASCII_IDENT_START_PATTERN = /[A-Za-z_]/;
+const ASCII_IDENT_CONT_PATTERN = /[A-Za-z0-9_$]/;
+// PostgreSQL の scan.l (dolq_start / dolq_cont) と同じく、UTF-8 の非 ASCII 文字（U+0080 以上）をタグに認める
+const DOLLAR_TAG_PATTERN = /\$(?:[A-Za-z_\u{80}-\u{10FFFF}][A-Za-z0-9_\u{80}-\u{10FFFF}]*)?\$/uy;
+const NON_ASCII_MIN_CODE = 0x80;
 const LINE_COMMENT_START_LENGTH = 2;
 const BLOCK_COMMENT_DELIMITER_LENGTH = 2;
 const ESCAPE_STEP = 2;
 
-const isIdentifierChar = (char: string | undefined): boolean =>
-  char !== undefined && IDENTIFIER_CHAR_PATTERN.test(char);
+const isIdentStart = (sql: string, index: number): boolean =>
+  sql.charCodeAt(index) >= NON_ASCII_MIN_CODE || ASCII_IDENT_START_PATTERN.test(sql[index] ?? "");
 
-const isEscapeStringStart = (sql: string, quoteIndex: number): boolean => {
-  const prefixIndex = quoteIndex - 1;
-  const prev = sql[prefixIndex];
-  return (prev === "E" || prev === "e") && !isIdentifierChar(sql[prefixIndex - 1]);
+const isIdentCont = (sql: string, index: number): boolean =>
+  sql.charCodeAt(index) >= NON_ASCII_MIN_CODE || ASCII_IDENT_CONT_PATTERN.test(sql[index] ?? "");
+
+const skipIdentifier = (sql: string, start: number): number => {
+  let index = start + 1;
+  while (index < sql.length && isIdentCont(sql, index)) {
+    index += 1;
+  }
+  return index;
 };
 
 const skipLineComment = (sql: string, start: number): number => {
-  const newline = sql.indexOf("\n", start + LINE_COMMENT_START_LENGTH);
-  return newline === -1 ? sql.length : newline + 1;
+  // CR と LF の先に出た方で止め、改行文字自体は次の反復の空白処理で sawLineBreak に反映させる
+  let index = start + LINE_COMMENT_START_LENGTH;
+  while (index < sql.length && sql[index] !== "\n" && sql[index] !== "\r") {
+    index += 1;
+  }
+  return index;
 };
 
 const skipBlockComment = (sql: string, start: number): number | undefined => {
@@ -45,8 +58,11 @@ const skipBlockComment = (sql: string, start: number): number | undefined => {
   return depth === 0 ? index : undefined;
 };
 
-const skipSingleQuoted = (sql: string, start: number): number | undefined => {
-  const escapeString = isEscapeStringStart(sql, start);
+const skipSingleQuoted = (
+  sql: string,
+  start: number,
+  escapeString: boolean,
+): number | undefined => {
   let index = start + 1;
   while (index < sql.length) {
     if (escapeString && sql[index] === "\\") {
@@ -81,7 +97,6 @@ const skipDoubleQuoted = (sql: string, start: number): number | undefined => {
 };
 
 const matchDollarTag = (sql: string, start: number): string | undefined => {
-  if (isIdentifierChar(sql[start - 1])) return undefined;
   DOLLAR_TAG_PATTERN.lastIndex = start;
   return DOLLAR_TAG_PATTERN.exec(sql)?.[0];
 };
@@ -89,6 +104,8 @@ const matchDollarTag = (sql: string, start: number): string | undefined => {
 const inspectTrailingSql = (sql: string): TrailingSql => {
   let lastCodeAt: number | undefined;
   let lastCodeChar: string | undefined;
+  let continuedEscapeString: boolean = false;
+  let sawLineBreak: boolean = false;
   let index = 0;
 
   while (index < sql.length) {
@@ -96,7 +113,8 @@ const inspectTrailingSql = (sql: string): TrailingSql => {
     const next = sql[index + 1];
     if (char === undefined) break;
 
-    if (WHITESPACE_PATTERN.test(char)) {
+    if (SQL_WHITESPACE_PATTERN.test(char)) {
+      if (char === "\n" || char === "\r") sawLineBreak = true;
       index += 1;
       continue;
     }
@@ -110,17 +128,42 @@ const inspectTrailingSql = (sql: string): TrailingSql => {
       index = end;
       continue;
     }
+    if (isIdentStart(sql, index)) {
+      const end = skipIdentifier(sql, index);
+      const word = sql.slice(index, end);
+      if ((word === "E" || word === "e") && sql[end] === "'") {
+        const closeAt = skipSingleQuoted(sql, end, true);
+        if (closeAt === undefined) return { kind: "unclosed" };
+        lastCodeAt = closeAt;
+        lastCodeChar = "'";
+        continuedEscapeString = true;
+        sawLineBreak = false;
+        index = closeAt + 1;
+        continue;
+      }
+      continuedEscapeString = false;
+      sawLineBreak = false;
+      lastCodeAt = end - 1;
+      lastCodeChar = sql[end - 1];
+      index = end;
+      continue;
+    }
     if (char === "'") {
-      const closeAt = skipSingleQuoted(sql, index);
+      const isEscape: boolean = continuedEscapeString && sawLineBreak;
+      const closeAt = skipSingleQuoted(sql, index, isEscape);
       if (closeAt === undefined) return { kind: "unclosed" };
       lastCodeAt = closeAt;
       lastCodeChar = "'";
+      continuedEscapeString = isEscape;
+      sawLineBreak = false;
       index = closeAt + 1;
       continue;
     }
     if (char === '"') {
       const closeAt = skipDoubleQuoted(sql, index);
       if (closeAt === undefined) return { kind: "unclosed" };
+      continuedEscapeString = false;
+      sawLineBreak = false;
       lastCodeAt = closeAt;
       lastCodeChar = '"';
       index = closeAt + 1;
@@ -132,6 +175,8 @@ const inspectTrailingSql = (sql: string): TrailingSql => {
         const closeAt = sql.indexOf(tag, index + tag.length);
         if (closeAt === -1) return { kind: "unclosed" };
         const end = closeAt + tag.length;
+        continuedEscapeString = false;
+        sawLineBreak = false;
         lastCodeAt = end - 1;
         lastCodeChar = "$";
         index = end;
@@ -139,6 +184,8 @@ const inspectTrailingSql = (sql: string): TrailingSql => {
       }
     }
 
+    continuedEscapeString = false;
+    sawLineBreak = false;
     lastCodeAt = index;
     lastCodeChar = char;
     index += 1;
@@ -156,13 +203,14 @@ const inspectTrailingSql = (sql: string): TrailingSql => {
  * @param query 現在の入力欄の SQL 文字列
  * @param identifier SQL にそのまま埋め込むテーブル識別子（必要に応じて引用符で囲み済み）
  * @returns 末尾に `;` 付きの `SELECT` 文を足した SQL 文字列
+ * @remarks 未閉じの文字列リテラルやブロックコメントがある場合は、元の入力に `;` を挿入せず改行して追記するため、追記した文も未閉じの引用やコメントの内側に入る場合がある。
  * @example
  * appendSelect("SELECT 1", "todos");
  * // => "SELECT 1;\nSELECT * FROM todos LIMIT 100;"
  */
 export function appendSelect(query: string, identifier: string): string {
   const statement = `SELECT * FROM ${identifier} LIMIT 100;`;
-  if (query.trim() === "") return statement;
+  if (SQL_EMPTY_PATTERN.test(query)) return statement;
 
   const separator = query.endsWith("\n") ? "" : "\n";
   const trailing = inspectTrailingSql(query);

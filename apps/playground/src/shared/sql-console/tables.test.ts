@@ -63,14 +63,84 @@ describe("appendSelect", () => {
       String.raw`SELECT E'a\'b';` + "\nSELECT * FROM todos LIMIT 100;",
     ],
     [
-      "識別子に続く e'...' は通常の文字列として扱う",
-      "SELECT fooE'a'",
-      "SELECT fooE'a';\nSELECT * FROM todos LIMIT 100;",
+      "識別子に続く E'...' は通常の文字列として閉じ、末尾にセミコロンを補う",
+      String.raw`SELECT fooE'a\'`,
+      String.raw`SELECT fooE'a\';` + "\nSELECT * FROM todos LIMIT 100;",
     ],
     [
       "ドル引用内のセミコロンは、文の終端とみなさない",
       "SELECT $$a;$$",
       "SELECT $$a;$$;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "ドル引用内の行コメント開始記号を、コメントと誤認しない（終端なし）",
+      "SELECT $$--$$",
+      "SELECT $$--$$;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "ドル引用内の行コメント開始記号を、コメントと誤認しない（終端あり）",
+      "SELECT $$--$$;",
+      "SELECT $$--$$;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "日本語のドル引用タグ内の行コメント開始記号を保つ（終端あり）",
+      "SELECT $本文$--$本文$;",
+      "SELECT $本文$--$本文$;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "日本語のドル引用タグ内の行コメント開始記号を保つ（終端なし）",
+      "SELECT $本文$--$本文$",
+      "SELECT $本文$--$本文$;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "絵文字のドル引用タグ内の行コメント開始記号を保つ",
+      "SELECT $😀$--$😀$",
+      "SELECT $😀$--$😀$;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "未閉じの日本語ドル引用があるときは、誤った位置にセミコロンを挿まない",
+      "SELECT $本文$unclosed",
+      "SELECT $本文$unclosed\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "絵文字を含む識別子直後の $tag$ を、ドル引用と誤認しない",
+      "SELECT 1 AS 😀$tag$",
+      "SELECT 1 AS 😀$tag$;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "絵文字を含む識別子直後の $本文$ を、ドル引用と誤認しない",
+      "SELECT 1 AS 😀$本文$",
+      "SELECT 1 AS 😀$本文$;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "末尾の全角空白は識別子の一部として扱い、その後ろにセミコロンを補う",
+      "SELECT 1 AS a\u3000",
+      "SELECT 1 AS a\u3000;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "改行を挟んで継続した E 文字列のエスケープを引き継ぐ（LF）",
+      "SELECT E'a'\n" + String.raw`'b\'c'`,
+      "SELECT E'a'\n" + String.raw`'b\'c';` + "\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "改行を挟んで継続した E 文字列のエスケープを引き継ぐ（CRLF）",
+      "SELECT E'a'\r\n" + String.raw`'b\'c'`,
+      "SELECT E'a'\r\n" + String.raw`'b\'c';` + "\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "コメントと改行を挟んで継続した E 文字列のエスケープを引き継ぐ",
+      "SELECT E'a' -- c\n" + String.raw`'b\'c'`,
+      "SELECT E'a' -- c\n" + String.raw`'b\'c';` + "\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "CR 単独で行コメントを終え、後続の文の末尾にセミコロンを補う",
+      "-- test\rSELECT 1",
+      "-- test\rSELECT 1;\nSELECT * FROM todos LIMIT 100;",
+    ],
+    [
+      "CRLF で行コメントを終え、後続の文の末尾にセミコロンを補う",
+      "-- test\r\nSELECT 1",
+      "-- test\r\nSELECT 1;\nSELECT * FROM todos LIMIT 100;",
     ],
     [
       "未閉じ文字列があるときは、誤った位置にセミコロンを挿まない",
