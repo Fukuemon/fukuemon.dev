@@ -132,10 +132,18 @@ export function createScrollGate(
   const tilt = Math.atan2(dy, roof.depth);
   const midY = (roof.ridgeY + roof.eaveY) / 2;
   const roofThickness = 0.16;
+  const roofOffset = (roofThickness - 0.12) / 2;
   for (const side of [1, -1] as const) {
     addBox(
       group,
-      [0, midY, GATE_Z + (side * roof.depth) / 2, roof.halfW * 2, roofThickness, slope],
+      [
+        0,
+        midY - roofOffset * Math.cos(tilt),
+        GATE_Z + (side * roof.depth) / 2 - side * roofOffset * Math.sin(tilt),
+        roof.halfW * 2,
+        roofThickness,
+        slope,
+      ],
       materials.roof,
       side * tilt,
     );

@@ -2,15 +2,18 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
+  Float32BufferAttribute,
   Group,
   Mesh,
   PerspectiveCamera,
+  Raycaster,
   ShaderMaterial,
   Vector3,
 } from "three";
 import { describe, expect, it } from "vitest";
 import { CAM0, DESIGN, GATE, GATE_Z, WALL, project } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
+import { introFov } from "./garden-camera.logic";
 import { type StrokeBufferData } from "./ink-strokes.logic";
 import {
   SCROLL_BRIDGE,
@@ -47,6 +50,9 @@ function makeStubToolkit() {
     },
     createStrokeMesh(data: StrokeBufferData): Mesh {
       const geometry = new BufferGeometry();
+      geometry.setAttribute("position", new Float32BufferAttribute(data.positions, 3));
+      geometry.setAttribute("aDir", new Float32BufferAttribute(data.directions, 3));
+      geometry.setAttribute("aS", new Float32BufferAttribute(data.sizes, 4));
       geometry.setIndex([...data.indices]);
       return new Mesh(geometry, strokeMaterial);
     },
@@ -156,6 +162,7 @@ describe("createScrollGate 門柱の投影検証", () => {
 
     const firstArm = present(GATE.arms[0]);
     const armTopY = firstArm[1] + firstArm[4] / 2;
+    const armBottomY = firstArm[1] - firstArm[4] / 2;
     const armHalfDepth = firstArm[5] / 2;
 
     for (const roofMesh of roofMeshes) {
@@ -174,7 +181,97 @@ describe("createScrollGate 門柱の投影検証", () => {
       expect(t).toBeGreaterThanOrEqual(0);
       expect(t).toBeLessThanOrEqual(1);
       const roofBottomYAtArmTip = bottomA.y + (bottomB.y - bottomA.y) * t;
+      expect(roofBottomYAtArmTip).toBeGreaterThanOrEqual(armBottomY);
       expect(roofBottomYAtArmTip).toBeLessThanOrEqual(armTopY);
+    }
+  });
+
+  it("CAM0（1600×900 と 375×812）から前面の瓦の筆線頂点が傾斜屋根板に隠れない", () => {
+    const materials = makeStubMaterials();
+    const gate = createScrollGate(makeStubToolkit(), materials);
+    gate.group.updateMatrixWorld(true);
+
+    const roofMeshes = gate.group.children.filter(
+      (child): child is Mesh => child instanceof Mesh && child.material === materials.roof,
+    );
+    const strokeMesh = present(
+      gate.group.children.find(
+        (child): child is Mesh =>
+          child instanceof Mesh &&
+          child.geometry instanceof BufferGeometry &&
+          child.geometry.getAttribute("aS") instanceof BufferAttribute,
+      ),
+    );
+    const positions = strokeMesh.geometry.getAttribute("position");
+    const directions = strokeMesh.geometry.getAttribute("aDir");
+    const sizes = strokeMesh.geometry.getAttribute("aS");
+    expect(positions).toBeInstanceOf(BufferAttribute);
+    expect(directions).toBeInstanceOf(BufferAttribute);
+    expect(sizes).toBeInstanceOf(BufferAttribute);
+    if (
+      !(positions instanceof BufferAttribute) ||
+      !(directions instanceof BufferAttribute) ||
+      !(sizes instanceof BufferAttribute)
+    ) {
+      return;
+    }
+
+    const camPos = new Vector3(CAM0.pos[0], CAM0.pos[1], CAM0.pos[2]);
+    const raycaster = new Raycaster();
+    const epsilon = new Vector3(1e-5, 1e-5, 1e-5);
+
+    for (const [width, height] of [
+      [DESIGN.w, DESIGN.h],
+      [375, 812],
+    ] as const) {
+      const fov = introFov(width, height);
+      const uPx = (2 * Math.tan((fov * Math.PI) / 360)) / height;
+      let tileVertexCount = 0;
+      let hiddenCount = 0;
+
+      for (let i = 0; i < positions.count; i++) {
+        const px = positions.getX(i);
+        const py = positions.getY(i);
+        const pz = positions.getZ(i);
+        if (
+          Math.abs(px) >= 2.25 ||
+          py < 2.68 ||
+          py > 3.42 ||
+          pz < GATE_Z + 0.09 ||
+          pz > GATE_Z + 1.15
+        ) {
+          continue;
+        }
+        tileVertexCount++;
+
+        const point = new Vector3(px, py, pz);
+        const dir = new Vector3(
+          directions.getX(i),
+          directions.getY(i),
+          directions.getZ(i),
+        ).normalize();
+        const toCamera = camPos.clone().sub(point);
+        const dist = toCamera.length();
+        const viewDir = toCamera.divideScalar(dist);
+        const sideVec = new Vector3().crossVectors(dir, viewDir).add(epsilon).normalize();
+        const halfWidth = Math.max(sizes.getY(i), dist * uPx * 0.62);
+        const worldPos = point
+          .clone()
+          .addScaledVector(sideVec, sizes.getX(i) * halfWidth)
+          .addScaledVector(viewDir, Math.min(0.05 + dist * 0.004, dist * 0.4));
+
+        const rayDir = worldPos.clone().sub(camPos);
+        const rayDist = rayDir.length();
+        raycaster.set(camPos, rayDir.divideScalar(rayDist));
+        const hits = raycaster.intersectObjects(roofMeshes, false);
+        const nearest = hits[0];
+        if (nearest !== undefined && nearest.distance < rayDist - 1e-5) {
+          hiddenCount++;
+        }
+      }
+
+      expect(tileVertexCount).toBe(336);
+      expect(hiddenCount).toBe(0);
     }
   });
 });
