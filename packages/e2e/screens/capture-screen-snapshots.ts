@@ -44,7 +44,6 @@ export { readScreenHarness } from "./screen-harness.ts";
 export {
   DIALOG_SELECTOR,
   buildCandidateLocators,
-  buildRoleLocators,
   toTestIdSelector,
   type ScreenElementSelectorSpec,
   type SnapshotBoundingBox,
@@ -141,7 +140,7 @@ export type ScreenSnapshotError = Error & {
  * @example
  * throw createScreenSnapshotError("user-list", "empty", "desktop", [{ name: "利用者テーブル", count: 1, reason: "unexpected" }]);
  */
-export function createScreenSnapshotError(
+function createScreenSnapshotError(
   screenId: string,
   stateId: string,
   viewportName: string,
@@ -444,7 +443,7 @@ export async function captureScreenSnapshot(
 }
 
 /** 番号付きの PNG の名前の末尾。`<stateId>.<viewport>.marked.png` にする */
-export const MARKED_PNG_SUFFIX = ".marked.png";
+const MARKED_PNG_SUFFIX = ".marked.png";
 
 /**
  * 撮れた座標を持つ構成要素から、番号の印を表の順に作る。番号に `-` を含む要素を子とする。

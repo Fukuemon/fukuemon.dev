@@ -72,6 +72,7 @@ flowchart LR
     - `findAbsentElements` は、画像の範囲に切り詰めるために、撮る画像の寸法を 4 番目の引数に取る。
     - `readScreenHarness`（`screen-harness.ts`）は、`agent-harness.json` の撮影の設定を読む、このリポジトリだけの関数である。
     - 配布元が `export` するもののうち、このパッケージのコードもテストも使わないものは、`export` を付けない。
+      ただし、公開する関数の引数か戻り値の型からたどれる型は、使う側が無くても `export` を付ける。
     - ファイルの拡張子は `.ts` で、整形はこのリポジトリの Oxfmt に従う。
   - 単体テストは `pnpm --filter @fukuemon/e2e test` で流し、ルートの `pnpm run test` にも含まれる。
 - lint の規則に渡す値と、Oxlint の設定のファイルの名前の制約は、[E2E のテスト](../../context/testing/e2e.md#lint-rule-options) にある。
