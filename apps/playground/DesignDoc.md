@@ -186,7 +186,7 @@ flowchart TB
 
 - `shared/sql-console/` が `@fukuemon/sql-runtime` から import するものと、`data/persistence/` が `data/project/` から import するものは、型だけである。一方、`app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
 - 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `data/persistence/` を import せず、入力欄の値を props で受け取る。
-- `apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
+- `apps/playground` の `package.json` には、`unkernel` を依存として書かない。
 
 ### React のツリーと状態
 
@@ -416,7 +416,7 @@ sequenceDiagram
     P-->>V: コードを表示する
     V->>P: コードに触れる、「実行」を押す、またはターミナルに入力する
   end
-  P->>R: bootNodeRuntime
+  P->>R: bootUnkernelRuntime
   break 起動に失敗する
     P-->>V: 書き換えを残して理由を表示する
   end
@@ -435,7 +435,7 @@ sequenceDiagram
   P->>R: 起動コマンドを実行する
 ```
 
-- `bootNodeRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/node-workspace/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
+- `bootUnkernelRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/node-workspace/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
 - 記事の枠では起動中の入力も `bootFiles` に反映し、起動後に最新の内容を実行環境へ書き込んでから書き込み先を切り替える。
 - 起動できないときは理由と対応ブラウザを表示する。単独のページでは初期ファイルを読み取り専用で出し、記事では書き換えを画面と保存先に残す。
 - ログは `npm install` と起動コマンドの出力を表示し、入力を受けない。ターミナルは Node の実行環境のシェルに入力を送り、最初のプロンプトから出力を表示する。
@@ -450,7 +450,7 @@ sequenceDiagram
 - 「実行環境を起動し直す」は、いつでも使える。古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。読めないときは 5 秒で諦め、最後に読めた結果か、前に起動したときのファイルで起動する。
   - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
 - 訪問者は、ターミナルで実行環境のシェルを制限なしで使う。
-  - ADR: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
+  - ADR: [訪問者に Node の実行環境のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
 
 SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
 作成時に `SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
@@ -465,9 +465,8 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 - `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
   - ルートの ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/` のページは、COEP を返さない Web Worker のスクリプトを読まない。
-- Oxlint の `no-restricted-imports` が、`packages/node-runtime/src/webcontainer/` のほかからの `@webcontainer/api` の import を止める。
 - 実行環境の package が React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しないことは、package の依存の宣言と knip が確認する。
-- `apps/playground` が `@webcontainer/api` を import しないことも、package の依存の宣言と knip が確認する。
+- `apps/playground` が `unkernel` を直接 import しないことも、package の依存の宣言と knip が確認する。
 - プレビューの iframe が 30 秒で読み込まれないときは、プレビューのペインにだけ、動かせない理由を出す。この上限は、プレビューのページそのものが読み込まれないときだけ働く。
   - 応答しないサーバーの判定は、プレビューに入れるスクリプトが送るメッセージで行う形に替える。まだ実装していない。
 

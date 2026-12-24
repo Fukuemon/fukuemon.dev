@@ -61,7 +61,7 @@
 - [Content Model](../packages/content-model/DesignDoc.md) — 記事とシリーズの schema、安定した識別子 contentId、シリーズの構造のチェック、相互参照のグラフ、ContentRef を持つパッケージの目的、範囲、構成、制約
 - [E2E の共有の層（packages/e2e）](../packages/e2e/DesignDoc.md) — アプリの E2E が共有する Playwright の設定、字幕、E2E の lint の規則、画面仕様の撮影のヘルパーを持つパッケージの目的、範囲、使う側との関係、制約
 - [Go の実行環境](../packages/go-runtime/DesignDoc.md) — 訪問者の Go のコードを WASM で Web Worker の中で実行し、テストする GoRunner と、WASM のビルドと配信の目的、範囲、構成、制約（draft）
-- [Node の実行環境](../packages/node-runtime/DesignDoc.md) — WebContainers で訪問者の Node と npm を動かし、ファイル、プロセス、ポート、HTTP とコンソールの記録を store と関数で公開するパッケージの目的、範囲、構成、制約（draft）
+- [Node の実行環境](../packages/node-runtime/DesignDoc.md) — unkernel で訪問者の Node と npm を動かし、ファイル、プロセス、ポート、HTTP とコンソールの記録を store と関数で公開するパッケージの目的、範囲、構成、制約（draft）
 - [プレイグラウンドのプロジェクト](../packages/playground-project/DesignDoc.md) — 記事のプロジェクト JSON と playground.json、記事と枠のメッセージの schema、埋め込み ID とパス規則の設計（draft）
 - [実行環境のつなぎ](../packages/runtime-bridge/DesignDoc.md) — 実行環境を登録する口と、訪問者の Node のコードの DB の接続を、実行環境の中の中継のプロセスを通してページの PGlite につなぐ処理の目的、範囲、構成、制約（draft）
 - [SQL の実行環境](../packages/sql-runtime/DesignDoc.md) — PGlite で SQL を実行して結果の形にする処理と、PGlite を Web Worker で動かし、ページで共有して保存する実装の目的、範囲、構成、制約（draft）

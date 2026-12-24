@@ -98,7 +98,7 @@ flowchart TD
 | モジュール                     | 責務                                                                                                                                   | 持たないもの                                                |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `apps/web`                     | トップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページ。原稿の読み込みと、`ContentRef` への正規化                          | トークンとコンポーネントの定義                              |
-| `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み | 実行環境の処理と、`@webcontainer/api` への直接の依存        |
+| `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み | 実行環境の処理と、`unkernel` への直接の依存                 |
 | `apps/docs-site`               | `docs/` をビルドしたドキュメントサイトの Worker の設定、レスポンスヘッダ、ビルドと配信の script                                        | 文書の原本と、Zensical の設定（ルートの `zensical.toml`）   |
 | `@fukuemon/ui`                 | トークン、Base と Case のコンポーネント、挿絵、コードの配色、カタログ                                                                  | ページと原稿                                                |
 | `@fukuemon/content-model`      | 記事とシリーズの schema、`ContentRef`、関係グラフの構築と検証、シリーズの読む順の検証                                                  | Astro への依存                                              |
@@ -138,7 +138,7 @@ ADR: [実行環境ごとの package と、実行環境の間をつなぐ package
 - [サイト（apps/web）](../../apps/web/DesignDoc.md): ページとビルドの出力、表示の設定、動きの規則の例外
 - [トップの庭](features/top-garden/DesignDoc.md): 水墨の門、庭、季節と時間帯、表示の設定の面
 - [プレイグラウンド](../../apps/playground/DesignDoc.md): パスと runtimes、ディレクトリ、React のツリーと状態、プロジェクトの読み込み、保存、起動の流れ
-- [Node の実行環境](../../packages/node-runtime/DesignDoc.md): `NodeRuntime`、WebContainers に閉じる処理、HTTP とコンソールの記録
+- [Node の実行環境](../../packages/node-runtime/DesignDoc.md): `NodeRuntime`、unkernel に閉じる処理、HTTP とコンソールの記録
 - [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md): `SqlDatabase`、Web Worker の PGlite、要求のキュー、DB の保存
 - [Go の実行環境](../../packages/go-runtime/DesignDoc.md): `GoRunner`、実行とテストの範囲、WASM のビルドと配信
 - [実行環境のつなぎ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口、DB の中継の行の形式

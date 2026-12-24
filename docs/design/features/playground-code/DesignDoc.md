@@ -93,7 +93,6 @@ PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB 
 コードの画面は `play.fukuemon.dev` で配信し、Go のプログラムは `go-sandbox.fukuemon.dev` の iframe に隔離する。
 distro のイメージと許したホストの応答は、`shell.fukuemon.dev` の Worker から受ける。
 unkernel の Node の実行環境は、同じ Worker から Node のイメージとカーネルを受け、プレビューを `preview.fukuemon.dev` に表示する。
-図は WebContainers の構成で、プレビューの origin を含まない。
 次の図は、origin ごとに何を配り、ゲストの外への HTTP がどこを通るかを示す。
 
 ![コードの実行環境の origin と配信](diagrams/origins.drawio.svg)
@@ -104,7 +103,6 @@ unkernel の Node の実行環境は、同じ Worker から Node のイメージ
 | `go-sandbox.fukuemon.dev` | sandbox の iframe の文書                                                                                                                         | CSP（`default-src 'none'`）、COEP、CORP                                                          | [go-sandbox-origin](../../../adr/go-sandbox-origin.md)                                                                                                                                   |
 | `shell.fukuemon.dev`      | `/images/` で distro のイメージと、unkernel の Node のイメージとカーネル（R2 の bucket から読む）。`/fetch/<ホスト>/<パス>` で許したホストの応答 | CORS                                                                                             | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                                                                                                                     |
 | `preview.fukuemon.dev`    | unkernel の Node のプレビューの中継のページと Service Worker                                                                                     | COEP、CORP、中継のページに `frame-ancestors`                                                     | [packages/node-runtime の preview-on-sibling-origin](../../../../packages/node-runtime/adr/preview-on-sibling-origin.md)                                                                 |
-| `webcontainer-api.io`     | WebContainers の実行環境（StackBlitz の配信）                                                                                                    | StackBlitz が決める                                                                              | [packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)                                                               |
 
 - `/node/`、`/sql/`、`/go/` のパスは置かず、`/code/` へ転送しない（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
 - ゲストの平文の HTTP は、unkernel の `fetchRoutes` が受け、ブラウザの `fetch()` で取りに行く。
@@ -122,12 +120,12 @@ unkernel の Node の実行環境は、同じ Worker から Node のイメージ
 
 | つなぎ                             | 中継の形                                                                                                                                                                                                                      |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ブラウザのペインから Go のサーバー | ブラウザのペインの HTTP のリクエストを、WebContainers の bridge が受けて 1 行にし、ページが `GoRunner` の HTTP の操作でプログラムの Web Worker の `playhost` に渡す                                                           |
+| ブラウザのペインから Go のサーバー | ブラウザのペインの HTTP のリクエストを、Node の実行環境の bridge が受けて 1 行にし、ページが `GoRunner` の HTTP の操作でプログラムの Web Worker の `playhost` に渡す                                                          |
 | Go から PGlite                     | `playhost` の driver が `postMessage` で SQL を送り、ページが PGlite で実行する                                                                                                                                               |
 | Node から PGlite                   | Node のコードの `pg` が Unix ドメインソケットで DB の中継のプロセスにつなぎ、中継のプロセスがワイヤプロトコルのメッセージを 1 行にしてページに渡す。ページが `@fukuemon/sql-runtime` のワイヤプロトコルを受ける操作で実行する |
-| IDE のファイルとシェル             | WebContainers の fs を正とし、ページが内容の変わったファイルを両方の向きに写す。ゲストの `/mnt/ide` には、`MemoryFs` を 9p で mount する                                                                                      |
-| シェルから WebContainers           | ゲストの HTTP の接続を TCP のまま vsock でページに渡し、WebContainers の relay がポートにつなぐ                                                                                                                               |
-| WebContainers からシェル           | WebContainers の vmbridge が HTTP のリクエストを 1 行にし、ページが `vm.fetch` でゲストに送る                                                                                                                                 |
+| IDE のファイルとシェル             | Node の実行環境の作業ディレクトリを正とし、ページが内容の変わったファイルを両方の向きに写す。ゲストの `/mnt/ide` には、`MemoryFs` を 9p で mount する                                                                         |
+| シェルから Node の実行環境         | ゲストの HTTP の接続を TCP のまま vsock でページに渡し、Node の実行環境の relay がポートにつなぐ                                                                                                                              |
+| Node の実行環境からシェル          | Node の実行環境の vmbridge が HTTP のリクエストを 1 行にし、ページが `vm.fetch` でゲストに送る                                                                                                                                |
 
 - SQL のペイン、Go、Node のコードから PGlite への要求は、ページの 1 つのキューに通し、1 つずつ渡す。トランザクションの途中は、同じ接続の要求だけを通す（[shared-pglite](../../../adr/shared-pglite.md)）。
 - つなぎの決定は、[runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md) にある。
@@ -227,16 +225,16 @@ sequenceDiagram
 
 この画面のコードは、エントリーポイント、画面、実行環境、つなぎの 4 つの層に置く。
 
-| 層                 | 置き場                                                                                               | 持つもの                                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| エントリーポイント | `apps/playground/code/index.html`                                                                    | Vite のページのエントリーポイント。`src/app/main.tsx` を読むだけである                                            |
-| 画面               | `apps/playground/src/`（`app/`、`features/`、`data/`、`domain/`、`shared/`）                         | ペインの React のツリー、画面の状態、起動の Promise                                                               |
-| つなぎ             | `packages/runtime-bridge/`                                                                           | 実行環境を登録する口、実行環境の間のつなぎと、WebContainers に置く bridge、relay、vmbridge、DB の中継のスクリプト |
-| 実行環境           | `packages/node-runtime/`、`packages/sql-runtime/`、`packages/go-runtime/`、`packages/shell-runtime/` | 実行環境ごとの型、store、関数                                                                                     |
+| 層                 | 置き場                                                                                               | 持つもの                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| エントリーポイント | `apps/playground/code/index.html`                                                                    | Vite のページのエントリーポイント。`src/app/main.tsx` を読むだけである                                             |
+| 画面               | `apps/playground/src/`（`app/`、`features/`、`data/`、`domain/`、`shared/`）                         | ペインの React のツリー、画面の状態、起動の Promise                                                                |
+| つなぎ             | `packages/runtime-bridge/`                                                                           | 実行環境を登録する口、実行環境の間のつなぎと、Node の実行環境に置く bridge、relay、vmbridge、DB の中継のスクリプト |
+| 実行環境           | `packages/node-runtime/`、`packages/sql-runtime/`、`packages/go-runtime/`、`packages/shell-runtime/` | 実行環境ごとの型、store、関数                                                                                      |
 
 - 画面は、つなぎと実行環境の package を読む。つなぎは、実行環境の package のインターフェースの型を読む。実行環境の package は、つなぎと画面を読まない。
 - つなぎと実行環境の package は、React、`@fukuemon/ui`、`@fukuemon/playground-project`、`apps/playground` に依存しない。
-- `@webcontainer/api` を import できるのは、`packages/node-runtime/src/webcontainer/` だけである。
+- `@fukuemon/node-runtime/unkernel` を import できるのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
 - エントリーポイントと画面の置き場は [プレイグラウンドの Design Doc の「ディレクトリ」](../../../../apps/playground/DesignDoc.md#ディレクトリ)、package の置き場は [runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md) にある。
 
 ### ADR の対応

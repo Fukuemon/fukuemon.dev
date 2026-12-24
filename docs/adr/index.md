@@ -46,22 +46,21 @@
 
 ## プレイグラウンドの origin と実行環境
 
-| ADR                                                                     | 決定                                                                                                                         |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [playground-as-one-app](playground-as-one-app.md)                       | プレイグラウンドを 1 つのアプリとして play.fukuemon.dev の 1 つの Worker に置く                                              |
-| [playground-origin-boundary](playground-origin-boundary.md)             | プレイグラウンドのコードから fukuemon.dev のデータに届かないようにし、他人が用意したコードを訪問者の操作なしに動かさない     |
-| [cross-origin-isolation-scope](cross-origin-isolation-scope.md)         | cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す                             |
-| [runtime-packages-and-bridge](runtime-packages-and-bridge.md)           | 実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する                        |
-| [playground-projects-as-json](playground-projects-as-json.md)           | 記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む                   |
-| [article-bar-controls-embed-frame](article-bar-controls-embed-frame.md) | 記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える                                                     |
-| [shared-pglite](shared-pglite.md)                                       | ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する              |
-| [record-http-and-console](record-http-and-console.md)                   | HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない                 |
-| [go-sandbox-origin](go-sandbox-origin.md)                               | 訪問者の Go のプログラムを、別の origin の sandbox の iframe の中の Web Worker で動かし、外への HTTP を送らない              |
-| [shell-pane-with-unkernel](shell-pane-with-unkernel.md)                 | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す |
-| [embed-runtimes-for-database-node](embed-runtimes-for-database-node.md) | 記事の iframe の runtimes に埋め込みの設定の tool を写し、DB を使う Node のプロジェクトには sql を足す                       |
-| [ide-and-shell-bridge](ide-and-shell-bridge.md)                         | IDE のファイルとシェルの同期は WebContainers の fs を正とし、WebContainers とシェルの間は HTTP の要求だけを中継する          |
-| [webcontainers-license](webcontainers-license.md)                       | 広告とスポンサーを入れず、StackBlitz に問い合わせずに、unkernel へ移行するまで WebContainers を使う                          |
-| [no-input-zoom-on-ios](no-input-zoom-on-ios.md)                         | iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める                                 |
+| ADR                                                                     | 決定                                                                                                                              |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [playground-as-one-app](playground-as-one-app.md)                       | プレイグラウンドを 1 つのアプリとして play.fukuemon.dev の 1 つの Worker に置く                                                   |
+| [playground-origin-boundary](playground-origin-boundary.md)             | プレイグラウンドのコードから fukuemon.dev のデータに届かないようにし、他人が用意したコードを訪問者の操作なしに動かさない          |
+| [cross-origin-isolation-scope](cross-origin-isolation-scope.md)         | cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す                                  |
+| [runtime-packages-and-bridge](runtime-packages-and-bridge.md)           | 実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する                             |
+| [playground-projects-as-json](playground-projects-as-json.md)           | 記事の埋め込みの初期ファイルと設定を apps/web のビルドが JSON にし、プレイグラウンドが埋め込みの ID で読む                        |
+| [article-bar-controls-embed-frame](article-bar-controls-embed-frame.md) | 記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える                                                          |
+| [shared-pglite](shared-pglite.md)                                       | ページの Web Worker に PGlite を 1 つだけ動かし、SQL のペイン、Node、Go のコードで共有して IndexedDB に保存する                   |
+| [record-http-and-console](record-http-and-console.md)                   | HTTP の流れとコンソールを、実行環境の中の preload とプレビューのスクリプトで記録し、記録の行を端末に出さない                      |
+| [go-sandbox-origin](go-sandbox-origin.md)                               | 訪問者の Go のプログラムを、別の origin の sandbox の iframe の中の Web Worker で動かし、外への HTTP を送らない                   |
+| [shell-pane-with-unkernel](shell-pane-with-unkernel.md)                 | シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す      |
+| [embed-runtimes-for-database-node](embed-runtimes-for-database-node.md) | 記事の iframe の runtimes に埋め込みの設定の tool を写し、DB を使う Node のプロジェクトには sql を足す                            |
+| [ide-and-shell-bridge](ide-and-shell-bridge.md)                         | IDE のファイルとシェルの同期は Node の実行環境の作業ディレクトリを正とし、Node の実行環境とシェルの間は HTTP の要求だけを中継する |
+| [no-input-zoom-on-ios](no-input-zoom-on-ios.md)                         | iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める                                      |
 
 ## キャンバスとスライド
 
