@@ -15,7 +15,7 @@ import {
 import { present } from "../../shared/lib/present.logic";
 import { rng } from "../../shared/lib/rng";
 import { TAU, type Point3 } from "./ink-geometry.logic";
-import { GLOW_STOPS, SHAPE_FILL, WASH_ATLAS_STOPS, parseHexRgb } from "./scene-colors.logic";
+import { DOT_ATLAS_STOPS, SHAPE_FILL, WASH_ATLAS_STOPS, parseHexRgb } from "./scene-colors.logic";
 
 /** 葉・花・針・草の 4×4 アトラスのタイル番号 */
 export const INK_ATLAS_TILES = {
@@ -393,7 +393,7 @@ export function createInkAtlasTexture(): CanvasTexture {
 
   drawTile(INK_ATLAS_TILES.dot, () => {
     const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 110);
-    for (const [stop, color] of GLOW_STOPS) grad.addColorStop(stop, color);
+    for (const [stop, color] of DOT_ATLAS_STOPS) grad.addColorStop(stop, color);
     ctx.fillStyle = grad;
     ctx.fillRect(-128, -128, ATLAS_TILE_SIZE, ATLAS_TILE_SIZE);
   });

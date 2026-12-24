@@ -201,6 +201,13 @@ export const WASH_ATLAS_STOPS: readonly (readonly [number, string])[] = [
   [1, "rgba(255, 255, 255, 0)"],
 ];
 
+/** 葉アトラスの点（dot）タイルの放射グラデーション。蛍、灯籠の光、雪に使う */
+export const DOT_ATLAS_STOPS: readonly (readonly [number, string])[] = [
+  [0, "rgba(255, 255, 255, 1)"],
+  [0.45, "rgba(255, 255, 255, 1)"],
+  [1, "rgba(255, 255, 255, 0)"],
+];
+
 /** 墨の材質の共通 uniform の既定色 */
 export const INK_DEFAULT_COLORS = {
   paper: "#fbfaf4",
