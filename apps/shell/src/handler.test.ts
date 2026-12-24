@@ -476,8 +476,32 @@ describe("事前 head 省略（1 往復経路とフォールバック）", () =>
   });
 
   it.each(["bytes=100-", "bytes=200-300"])(
-    "1 往復経路で範囲外（%s）はストリームを閉じて 416 を返す",
+    "1 往復経路で範囲外（%s）は get 例外から head 経由へフォールバックして 416 を返す",
     async (range) => {
+      const response = await call(EROFS, { headers: { Origin: PLAY, Range: range } });
+      expect(response.status).toBe(416);
+      expect(response.headers.get("Content-Range")).toBe("bytes */100");
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe(PLAY);
+      expect(bucket.headCalls).toEqual([EROFS.slice(1)]);
+      expect(bucket.getCalls).toHaveLength(1);
+      expect(bucket.canceledBodies).toBe(0);
+    },
+  );
+
+  it("1 往復経路で大きさ 0 のオブジェクトへの単純 Range は get 例外から head 経由へフォールバックして 416 を返す", async () => {
+    bucket.put(EROFS.slice(1), new Uint8Array(0), ETAG, UPLOADED);
+    const response = await call(EROFS, { headers: { Range: "bytes=0-0" } });
+    expect(response.status).toBe(416);
+    expect(response.headers.get("Content-Range")).toBe("bytes */0");
+    expect(bucket.headCalls).toEqual([EROFS.slice(1)]);
+    expect(bucket.getCalls).toHaveLength(1);
+    expect(bucket.canceledBodies).toBe(0);
+  });
+
+  it.each(["bytes=100-", "bytes=200-300"])(
+    "1 往復経路で範囲外（%s）に本文が返ったときはストリームを閉じて 416 を返す",
+    async (range) => {
+      bucket.returnBodyOnOutOfRange = true;
       const response = await call(EROFS, { headers: { Origin: PLAY, Range: range } });
       expect(response.status).toBe(416);
       expect(response.headers.get("Content-Range")).toBe("bytes */100");
@@ -488,12 +512,14 @@ describe("事前 head 省略（1 往復経路とフォールバック）", () =>
     },
   );
 
-  it("1 往復経路で大きさ 0 のオブジェクトへの単純 Range はストリームを閉じて 416 を返す", async () => {
+  it("1 往復経路で大きさ 0 のオブジェクトへの単純 Range に本文が返ったときはストリームを閉じて 416 を返す", async () => {
     bucket.put(EROFS.slice(1), new Uint8Array(0), ETAG, UPLOADED);
+    bucket.returnBodyOnOutOfRange = true;
     const response = await call(EROFS, { headers: { Range: "bytes=0-0" } });
     expect(response.status).toBe(416);
     expect(response.headers.get("Content-Range")).toBe("bytes */0");
     expect(bucket.headCalls).toHaveLength(0);
+    expect(bucket.getCalls).toHaveLength(1);
     expect(bucket.canceledBodies).toBe(1);
   });
 

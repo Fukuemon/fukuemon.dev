@@ -30,6 +30,8 @@ export type FakeBucket = R2BucketLike & {
   beforeGet: (() => void) | undefined;
   /** `true` にすると、`head` の後に `get` が null を返す。 */
   getMissing: boolean;
+  /** `true` にすると、範囲外の `get` で例外を投げず空の本文を返す。防御経路の検証に使う。 */
+  returnBodyOnOutOfRange: boolean;
   put: (key: string, bytes: Uint8Array<ArrayBuffer>, httpEtag: string, uploaded: Date) => void;
 };
 
@@ -44,6 +46,7 @@ export function createFakeBucket(): FakeBucket {
     getWithoutBody: false,
     beforeGet: undefined,
     getMissing: false,
+    returnBodyOnOutOfRange: false,
     put(key, bytes, httpEtag, uploaded) {
       bucket.objects.set(key, { bytes, httpEtag, uploaded });
     },
@@ -75,6 +78,13 @@ export function createFakeBucket(): FakeBucket {
         return Promise.resolve(base);
       }
       const range = options?.range;
+      if (
+        range !== undefined &&
+        range.offset >= stored.bytes.length &&
+        !bucket.returnBodyOnOutOfRange
+      ) {
+        return Promise.reject(new Error("The requested range is not satisfiable (10039)"));
+      }
       const slice = range
         ? range.length === undefined
           ? stored.bytes.slice(range.offset)
