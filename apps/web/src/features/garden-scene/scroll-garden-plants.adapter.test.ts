@@ -112,6 +112,22 @@ describe("createScrollPlants", () => {
   });
 
   it.each([
+    ["spring", [4, 5]],
+    ["summer", [4, 8, 9]],
+    ["autumn", [6, 7]],
+    ["winter", []],
+  ] as const)("%s の植栽は、桜、紅葉、青葉のうちタイル %j を使う", (season, expected) => {
+    const { leaves } = plantsOf(season, "day");
+    // constraint: 4〜9 は桜、紅葉、青葉のタイル。夏の 4 は蓮の花で、冬の枯れ枝はどれも使わない
+    const tiles = new Set(
+      leaves.flatMap(({ items }) =>
+        items.map((item) => item.tile).filter((tile) => tile >= 4 && tile <= 9),
+      ),
+    );
+    expect([...tiles].toSorted((a, b) => a - b)).toStrictEqual(expected);
+  });
+
+  it.each([
     ["spring", 0],
     ["summer", 0],
     ["autumn", 0],
