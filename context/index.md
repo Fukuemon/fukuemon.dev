@@ -12,7 +12,6 @@
 ### codebase/
 
 - [コードベースの境界と依存規約](codebase/boundaries.md) — 依存規約 1〜5、`packages/*` の依存方向、`packages/ui` の分類、`node-runtime`・Go 単一 WASM・SQL/PGlite の所有境界、状態の所有
-- [層と置き場](codebase/fvsa.md) — apps/web と apps/playground の置き場、組み立ての場所、層の責務と参照してよい向き、役割の名前の形、fvsa-rule.mjs に渡す値と規則を外す置き場、共有の層へ移す基準
 - [配置規則と URL 規約](codebase/placement.md) — apps/web のディレクトリ分割と .astro の islands 規約、packages 切り出し基準、packages/ui・apps/playground・infra の配置、URL 規約
 
 ### conventions/
@@ -20,6 +19,7 @@
 - [ADR の規約](conventions/adr.md) — 無番号ファイル名、2 列の索引、5 セクション書式、ルートと単位の配置、更新・置換・廃止の規約
 - [記事と .astro の規約](conventions/articles.md) — .astro ファイルの命名と script 制約、Oxfmt 非対応ファイルの方針、記事原稿と埋め込みの書き方
 - [共有設定とチェックの規約](conventions/checks.md) — 共有設定の置き場、チェックの実行点、既存シェルスクリプトの位置付け、自動チェックの除外と抑制理由
+- [層と置き場](conventions/code-layers.md) — apps/web と apps/playground の置き場、組み立ての場所、層の責務と参照してよい向き、役割の名前の形、fvsa-rule.mjs に渡す値と規則を外す置き場、共有の層へ移す基準
 - [命名の規約](conventions/naming.md) — ファイル名の形、形に合わないファイルの例外、問い合わせの関数の動詞の使い分け
 - [スタイリングの規約](conventions/styling.md) — apps/web のサイト共通 CSS、`:where()` と `data-*` の状態記述、44×44px の当たり判定、DESIGN.md と `check:raw-values` の除外理由
 

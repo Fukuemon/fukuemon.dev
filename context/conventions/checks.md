@@ -31,7 +31,7 @@ verified_commit: 356ef733
 | vitest            | 各 package の `vitest.config.ts`             | 対象の列挙が package ごとに違うので共有しない               |
 
 - `no-restricted-imports` の依存規約はルートの `oxlint.config.ts` だけに置く。
-- `fvsa` の層と依存の向きは、スキル setup-fvsa-lint からコピーした `lint/fvsa-rule.mjs` を `jsPlugins` で読み込んで検査する。置き場と渡す値は [層と置き場](../codebase/fvsa.md#lint-rule-options) にある。
+- `fvsa` の層と依存の向きは、スキル setup-fvsa-lint からコピーした `lint/fvsa-rule.mjs` を `jsPlugins` で読み込んで検査する。置き場と渡す値は [層と置き場](code-layers.md#lint-rule-options) にある。
   - コピーした `lint/fvsa-rule.mjs` と `lint/oxlint-plugin.mjs` は、Oxfmt で整形し、先頭の説明を文書コメントの形にしている。
   - 配布元との差は、ほかに 2 つある。`fvsa-rule.mjs` は数値を名前の付いた定数にし、`oxlint-plugin.mjs` は `no-export-all` の規則を読み込む。規則を取り込み直すときは、この差を残す。
 - デザインシステムの規則は、スキル setup-design-system からコピーした `lint/design-system-rule.mjs` を `jsPlugins` で読み込んで検査する。
