@@ -42,21 +42,23 @@ const SURFACES = [
   "surface-pane-subtle",
 ] as const;
 const STATES = ["danger", "warning", "success", "info"] as const;
+const GLASS_SOLID = "surface-glass-solid";
 
 /**
  * 文字と、その下の面の組。4.5:1 以上が要る。
  * - トップの庭の霞の上の字と、霞の上のボタンの字（今いる場所のボタンは地と字を反転する）
  * - 主の操作のボタンは、主の色の面に反転の文字を載せる
+ * - 透過ガラスの面は、不透明フォールバック色（surface-glass-solid）の上で全ての操作文字と状態文字を確認する
  * - コンソールの warn と error の行は、時刻、出力元、Error のスタックの行を副の文字で載せる
  * - コードの字句と端末の色は、コードの面およびエディタ・パネル・ファイル一覧・端末の面の上で本文と同じ基準にする
  * - HTTP の流れの者の名前は、区別の色の文字で面に載る
  */
 const TEXT_PAIRS: readonly Pair[] = [
-  ...[...SURFACES, "primary-surface"].flatMap((bg): Pair[] => [
+  ...[...SURFACES, GLASS_SOLID, "primary-surface"].flatMap((bg): Pair[] => [
     ["text", bg],
     ["text-secondary", bg],
   ]),
-  ...SURFACES.flatMap((bg): Pair[] => [
+  ...[...SURFACES, GLASS_SOLID].flatMap((bg): Pair[] => [
     ["primary", bg],
     ["primary-hover", bg],
     ["link", bg],
@@ -75,7 +77,7 @@ const TEXT_PAIRS: readonly Pair[] = [
   ["text-inverse", "danger"],
   ["text-inverse", "danger-hover"],
   ...STATES.flatMap((state): Pair[] => [
-    ...SURFACES.map((bg): Pair => [state, bg]),
+    ...[...SURFACES, GLASS_SOLID].map((bg): Pair => [state, bg]),
     [state, `${state}-surface`],
     ["text", `${state}-surface`],
   ]),
@@ -115,14 +117,19 @@ const TEXT_PAIRS: readonly Pair[] = [
  */
 const NON_TEXT_PAIRS: readonly Pair[] = [
   ...["day", "night"].map((t): Pair => [`garden-edge-${t}`, `garden-mist-${t}`]),
-  ...SURFACES.flatMap((bg): Pair[] => [
+  ...[...SURFACES, GLASS_SOLID].flatMap((bg): Pair[] => [
     ["border-field", bg],
     ["primary", bg],
     ["danger", bg],
   ]),
-  ...[...SURFACES, "primary-surface", "code-surface", "warning-surface", "danger-surface"].map(
-    (bg): Pair => ["focus", bg],
-  ),
+  ...[
+    ...SURFACES,
+    GLASS_SOLID,
+    "primary-surface",
+    "code-surface",
+    "warning-surface",
+    "danger-surface",
+  ].map((bg): Pair => ["focus", bg]),
 ];
 
 const TEXT_MINIMUM_RATIO = 4.5;

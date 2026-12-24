@@ -45,15 +45,6 @@ function MotionTokens() {
             ]}
           />
           <code className={styles["name"]}>clip-path の切り替え（Breadcrumb のリンク）</code>
-          <a
-            aria-current="page"
-            className={styles["brushCurrent"]}
-            data-focus-ring="outer"
-            href="/"
-          >
-            今いるページのリンク
-          </a>
-          <code className={styles["name"]}>今いるページの錆の筆の線（ヘッダーのナビ）</code>
         </div>
       </section>
       <section className={styles["section"]}>

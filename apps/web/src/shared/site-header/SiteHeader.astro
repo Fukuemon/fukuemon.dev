@@ -1,4 +1,5 @@
 ---
+import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
 import { signSvg } from "../sign/sign";
 import signSource from "../sign/sign.svg?raw";
 import { SITE_NAV, ariaCurrent } from "./site-nav";
@@ -6,9 +7,17 @@ import styles from "./SiteHeader.module.css";
 
 const { pathname } = Astro.url;
 const sign = signSvg(signSource, styles["sign"]);
+const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].join(" ");
 ---
 
 <header class={styles["header"]} data-site-header data-testid="site-header">
+  <div
+    aria-hidden="true"
+    class={barClassName}
+    data-site-header-bar
+    data-testid="site-header-bar"
+  >
+  </div>
   <div class={styles["inner"]}>
     <a
       class={styles["logo"]}
@@ -39,63 +48,66 @@ const sign = signSvg(signSource, styles["sign"]);
           ))
         }
       </ul>
-      <details class={styles["menu"]} data-site-menu>
-        <summary
-          class={styles["summary"]}
-          data-focus-ring="outer"
-          aria-label="メニュー"
-          data-testid="site-header-menu"
-        >
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-          >
-            <path d="M3 5h14M3 10h14M3 15h14"></path>
-          </svg>
-        </summary>
-        <ul class={styles["drawer"]}>
-          {
-            SITE_NAV.map(({ id, label, href }) => (
-              <li>
-                <a
-                  class={styles["drawerLink"]}
-                  data-focus-ring="outer"
-                  href={href}
-                  data-testid={`site-header-drawer-${id}`}
-                  aria-current={ariaCurrent(pathname, href)}
-                >
-                  {label}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </details>
     </nav>
   </div>
 </header>
 
 <script>
-  // <details> は JavaScript なしでも開閉できる。ここでは、開いているときに Esc とメニューの外を押したら閉じることと、ブラウザが戻るでページを復元したときに閉じることだけを足す
-  const menu = document.querySelector<HTMLDetailsElement>("[data-site-menu]");
-  if (menu) {
-    window.addEventListener("pageshow", (event) => {
-      if (event.persisted) menu.open = false;
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !menu.open) return;
-      menu.open = false;
-      menu.querySelector("summary")?.focus();
-    });
-    document.addEventListener("click", (event) => {
-      const { target } = event;
-      if (menu.open && !(target instanceof Node && menu.contains(target))) menu.open = false;
+  import { SETTINGS_CHANGE } from "../site-settings/settings";
+
+  const SCROLL_THRESHOLD_PX = 40;
+  const WIDE_QUERY = "(min-width: 48rem)";
+  const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+  const header = document.querySelector<HTMLElement>("[data-site-header]");
+  if (header) {
+    const root = document.documentElement;
+    const wide = window.matchMedia(WIDE_QUERY);
+    const reduced = window.matchMedia(REDUCED_MOTION_QUERY);
+    let lastY = Math.max(0, window.scrollY);
+
+    const isMotionReduced = () =>
+      root.dataset["motion"] === "off" || (root.dataset["motion"] !== "on" && reduced.matches);
+
+    const hasFocusVisible = () => header.querySelector(":focus-visible") !== null;
+
+    const show = () => {
+      header.removeAttribute("data-hidden");
+    };
+
+    const sync = () => {
+      if (root.classList.contains("stage-on")) {
+        header.removeAttribute("data-scrolled");
+        show();
+        lastY = 0;
+        return;
+      }
+
+      const y = Math.max(0, window.scrollY);
+      const isScrolled = y > SCROLL_THRESHOLD_PX;
+      if (isScrolled) header.setAttribute("data-scrolled", "true");
+      else header.removeAttribute("data-scrolled");
+
+      if (wide.matches || isMotionReduced() || y < SCROLL_THRESHOLD_PX || hasFocusVisible()) {
+        show();
+      } else if (y > lastY && isScrolled) {
+        header.setAttribute("data-hidden", "true");
+      } else if (y < lastY) {
+        show();
+      }
+
+      lastY = y;
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    wide.addEventListener("change", sync);
+    reduced.addEventListener("change", sync);
+    root.addEventListener(SETTINGS_CHANGE, sync);
+    header.addEventListener("focusin", (event) => {
+      if (event.target instanceof Element && event.target.matches(":focus-visible")) {
+        show();
+      }
     });
   }
 </script>

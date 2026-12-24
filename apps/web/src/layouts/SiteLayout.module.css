@@ -16,7 +16,7 @@
   background: transparent;
 }
 
-/* 絵がロゴと下の罫に重ならないよう、ヘッダーに紙の色を敷き、絵を罫で切る。ヘッダーが折り返して高くなっても、ヘッダーの高さのまま隠れる */
-:global(html[data-ink-background]:not(.stage-on) [data-site-header]) {
+/* 絵がロゴとナビに重ならないよう、スクロール前のヘッダーに紙の色を敷く。スクロール時は透過ガラスの帯へ切り替える */
+:global(html[data-ink-background]:not(.stage-on) [data-site-header]:not([data-scrolled="true"])) {
   background: var(--app-color-surface);
 }

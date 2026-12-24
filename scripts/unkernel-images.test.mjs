@@ -603,7 +603,7 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
         "--out",
         join(dir, outDir),
         "--material-id",
-        "node-demo",
+        "node-http",
         "--unkernel-version",
         "0.3.0-test",
         "--pruned",
@@ -664,14 +664,14 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
 
   void test("規定のパスに出力し、起点 JSON のサイズと SHA-256 が実ファイルと一致する", () => {
     const manifest = JSON.parse(run());
-    assert.deepEqual(JSON.parse(read("node/node-demo.json").toString()), manifest);
+    assert.deepEqual(JSON.parse(read("node/node-http.json").toString()), manifest);
     for (const entry of [manifest.os, manifest.nm, manifest.kernel]) {
       const bytes = read(entry.path);
       assert.equal(entry.size, bytes.byteLength);
       assert.equal(entry.sha256, sha(bytes));
     }
     assert.equal(manifest.os.path, `os/node/${manifest.osId}/pruned.erofs`);
-    assert.equal(manifest.nm.path, `nm/node-demo/${manifest.nmId}/nm-pb.erofs`);
+    assert.equal(manifest.nm.path, `nm/node-http/${manifest.nmId}/nm-pb.erofs`);
     assert.equal(manifest.kernel.path, "kernel/0.3.0-test/unkernel-smp.wasm");
     assert.equal(manifest.kernel.contentEncoding, "br");
     const wasm = brotliDecompressSync(read(manifest.kernel.path));
@@ -703,7 +703,7 @@ void describe("CLI（モックの入力で全体を実行する）", () => {
       const output = (path) => readFileSync(join(dir, "out-empty/images", path)).toString();
       assert.deepEqual(JSON.parse(output(manifest.sbom.nm)).components, []);
       assert.match(output(manifest.notice.nm), /部品は 0 件/);
-      assert.deepEqual(JSON.parse(output("node/node-demo.json")), manifest);
+      assert.deepEqual(JSON.parse(output("node/node-http.json")), manifest);
     } finally {
       writeFileSync(join(dir, "package-lock.json"), LOCK);
     }

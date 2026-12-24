@@ -115,6 +115,21 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 内容の制約: `label` を開くボタンの名前に渡す。
 - キーボード: 開くと最初の項目へフォーカスが移る。上下の矢印のキーで項目を移り、端から反対の端へ回る。Home と End で端の項目へ移る。Esc で閉じて開くボタンへフォーカスを戻し、Tab で閉じる。
 
+### GlassSurface
+
+- 使う場面: 操作の面にだけ使う透過ガラスの面。スクロール時に出るヘッダーの帯、カプセル形の操作バー、浮くメニュー、引き上がる面の外側が当たる。
+- 使わない場面と、代わりに使うもの: 本文を読む面や記事のカード、既存の `Dialog`・`ActionMenu`・`Toast` には使わない。通常の重なる面は `surface-raised` と `border-field` と `--app-shadow-raised` を使う。
+- 変種: 面の形を決める `shape`（`bar`、`pill`、`menu`、`sheet`）と、描く HTML 要素を決める `as`（`div`、`section`、`aside`、`nav`、`header`）。
+  - 角丸は `bar` をなし、`pill` を高さの半分（`--app-radius-pill`）、`menu` を 20px（`--app-radius-menu`）にする。`sheet` はスマホの上端を 26px（`--app-radius-sheet-mobile`）、幅 48rem 以上を 18px（`--app-radius-sheet`）にする。
+  - React を配らない Astro のページでは、同じ CSS Modules とフォールバックを共有する `@fukuemon/ui/glass-surface-class-name` の `glassSurfaceClassName` を使う。
+- 状態: 通常の透過表示と、不透明フォールバック、ハイコントラスト。
+  - 通常は `--app-color-surface-glass` と `backdrop-filter: blur(var(--app-blur-glass))`（彩度強調なし）で描く。影は `--app-shadow-glass-inset` と `--app-shadow-floating` を組にする。
+  - ガラスを使えない 3 条件では、不透明の `--app-color-surface-glass-solid` と `backdrop-filter: none` へ切り替える。3 条件は `backdrop-filter` 非対応、`prefers-reduced-transparency: reduce`、`prefers-contrast: more` である。
+  - `prefers-contrast: more` では `border-field` の 1px 輪郭を手前に重ねて境界を強める。
+  - `forced-colors: active` では背景を `Canvas` にし、ぼかしと影を外して `CanvasText` の 1px 枠を引く。
+- 内容の制約: 面の内側の余白や配置は子要素側が持つ。見た目の上書きを防ぐため `className` と `style` は受け取らない。
+- キーボード: 自身は操作を持たない。中に置くボタンやリンクがキーボードの操作を担う。
+
 ### HelpButton
 
 - 使う場面: 初めてのときだけ要る説明（エディタの操作のキー）を、画面に常に出さずに置く。画面仕様書の規則の「補足とヘルプ」の「?」のボタンである。
@@ -494,7 +509,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 ### PaneTabs
 
 - 使う場面: コードを動かす画面の狭い配置で、エディタ、端末、プレビューのようなペインを 1 つずつ切り替えて出す。
-  - apps/playground の ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインだけを表示する](../../../apps/playground/adr/narrow-layout.md)
 - 使わない場面と、代わりに使うもの: 記事の中の例と、エディタのファイルの切り替えは `Tabs`。ペインを並べられる幅では `SplitPane`。
 - 変種: タブの並びの置き場の `bottom`（縦の画面の下の帯）、`start`（高さ 500px 未満の左の縦の帯）、`top`（記事に埋め込んだときの枠の上の帯）。
   - `bottom` と `start` は、20px の印の下に 12px のラベルを置く。`top` は、印の右に 13px の太字のラベルを置く。
@@ -640,7 +655,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 ### コードを動かす画面の配置
 
 - 目的: Node、SQL、Go のツールのページと記事の埋め込みで、ファイル、エディタ、端末、プレビュー、出力のペインを、画面の幅と高さに合わせて並べる。
-  - apps/playground の ADR: [コードを動かす画面を、幅が 48rem 未満か高さが 500px 未満のときに狭い配置にし、高さが 500px 未満ではペインを左の縦のタブで切り替える](../../../apps/playground/adr/narrow-layout.md)
+  - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインだけを表示する](../../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../../apps/playground/adr/flush-panes.md)
 - 並べる領域と使うコンポーネント: ペインを `ToolPane` の面として、間を空けずに並べ、`SplitPane` で仕切る。
   - PC の配置（幅 48rem 以上で、高さ 500px 以上）: ペインを `SplitPane` で並べ、画面の縁まで広げる。ファイルの一覧は、初期の幅を 220px にする。

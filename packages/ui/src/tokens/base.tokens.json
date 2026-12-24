@@ -8,6 +8,105 @@
           "license": "fukuemon.dev のリポジトリのライセンスに従う"
         }
       },
+      "paper-0": {
+        "$value": "#ffffff"
+      },
+      "paper-50": {
+        "$value": "#fbfbf8"
+      },
+      "paper-100": {
+        "$value": "#f2f3ee"
+      },
+      "paper-150": {
+        "$value": "#e8e9e4"
+      },
+      "paper-200": {
+        "$value": "#dadbd5"
+      },
+      "paper-400": {
+        "$value": "#8c9092"
+      },
+      "paper-500": {
+        "$value": "#707375"
+      },
+      "paper-650": {
+        "$value": "#4f5355"
+      },
+      "paper-900": {
+        "$value": "#1a1b1c"
+      },
+      "slate-50": {
+        "$value": "#e8ebef"
+      },
+      "slate-200": {
+        "$value": "#b1bac6"
+      },
+      "slate-450": {
+        "$value": "#7e8b9e"
+      },
+      "slate-500": {
+        "$value": "#737f92"
+      },
+      "slate-700": {
+        "$value": "#374253"
+      },
+      "slate-800": {
+        "$value": "#262f3e"
+      },
+      "slate-825": {
+        "$value": "#252d3c"
+      },
+      "slate-850": {
+        "$value": "#202734"
+      },
+      "slate-900": {
+        "$value": "#1a202b"
+      },
+      "pine-100": {
+        "$value": "#dce8e2"
+      },
+      "pine-200": {
+        "$value": "#b4e0ca"
+      },
+      "pine-300": {
+        "$value": "#9ad3b6"
+      },
+      "pine-700": {
+        "$value": "#2b5a44"
+      },
+      "pine-800": {
+        "$value": "#204534"
+      },
+      "pine-900": {
+        "$value": "#1b3128"
+      },
+      "pine-950": {
+        "$value": "#10231a"
+      },
+      "glass-light": {
+        "$value": "rgba(251, 251, 248, 0.93)"
+      },
+      "glass-highlight-light": {
+        "$value": "rgba(255, 255, 255, 0.7)"
+      },
+      "glass-shadow-light": {
+        "$value": "rgba(26, 27, 28, 0.12)"
+      },
+      "glass-ring-light": {
+        "$value": "rgba(26, 27, 28, 0.08)"
+      },
+      "glass-dark": {
+        "$value": "rgba(38, 47, 62, 0.95)"
+      },
+      "glass-highlight-dark": {
+        "$value": "rgba(206, 222, 245, 0.12)"
+      },
+      "glass-shadow-dark": {
+        "$value": "rgba(0, 0, 0, 0.36)"
+      },
+      "glass-ring-dark": {
+        "$value": "rgba(206, 222, 245, 0.14)"
+      },
       "sumi-0": {
         "$value": "#fcfbf8"
       },
@@ -69,7 +168,7 @@
         "$value": "#0d0b08"
       },
       "scrim-light": {
-        "$value": "rgba(26, 23, 20, 0.45)"
+        "$value": "rgba(26, 27, 28, 0.45)"
       },
       "scrim-dark": {
         "$value": "rgba(0, 0, 0, 0.65)"
@@ -114,7 +213,7 @@
         "$value": "#f0dcd2"
       },
       "rust-300": {
-        "$value": "#e08a6c"
+        "$value": "#e89a7e"
       },
       "rust-700": {
         "$value": "#9e3a26"
@@ -231,10 +330,10 @@
         "$value": "#34508f"
       },
       "shadow-light": {
-        "$value": "rgba(26, 23, 20, 0.24)"
+        "$value": "rgba(26, 27, 28, 0.24)"
       },
       "shadow-dark": {
-        "$value": "rgba(244, 241, 234, 0.24)"
+        "$value": "rgba(232, 235, 239, 0.24)"
       }
     },
     "font": {

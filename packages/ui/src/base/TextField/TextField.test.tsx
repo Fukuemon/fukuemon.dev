@@ -64,7 +64,7 @@ describe("TextField", () => {
     expect(style.outlineStyle).toBe("solid");
     expect(style.outlineWidth).toBe("2px");
     expect(style.outlineOffset).toBe("2px");
-    expect(style.outlineColor).toBe(tokenColor("text"));
+    expect(style.outlineColor).toBe(tokenColor("focus"));
   });
 
   it("boxed の欄は、誤りがあると下罫を赤の 2 px にする", () => {

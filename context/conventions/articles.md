@@ -52,6 +52,9 @@ verified_commit: 3179802f
   ```
   ````
 
+  - 節で使うコードは、その節の直前に `playground` のフェンスで指定する。次の `playground` のフェンスか記事の末尾まで、同じコードを使う。
+  - 段階ごとにコードを変えるときは、段階ごとに別の埋め込み名を付ける。
+    - apps/web の ADR: [直前の埋め込みを節のコードとし、実行環境の起動後は自動で切り替えない](../../apps/web/adr/section-code-from-preceding-embed.md)
   - プロジェクトは記事の Markdown と同じディレクトリの `playground/<埋め込みの名前>/` に置き、`playground.json` と初期ファイルを置く（形は [プレイグラウンドのプロジェクトの Design Doc](../../packages/playground-project/DesignDoc.md) にある）。
   - プロジェクト配下の全ファイルが公開 JSON に入る。ドットで始まるファイルやディレクトリ（`.env` など）を置くとビルドが失敗する。初期ファイルは UTF-8 の文字列にする。
   - 埋め込みの名前は英小文字・数字・ハイフンで書き、1 本の記事内で重複させない。

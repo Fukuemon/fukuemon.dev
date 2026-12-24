@@ -2,13 +2,14 @@
 
 ## 描画と記事
 
-| ADR                                                                 | 決定                                                                                                          |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| [astro-without-starlight](astro-without-starlight.md)               | Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う                           |
-| [content-loader-and-lib-content](content-loader-and-lib-content.md) | データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない |
-| [mermaid-with-pele](mermaid-with-pele.md)                           | mermaid の図を、ビルドでも島でも Pele で SVG にする                                                           |
-| [article-urls](article-urls.md)                                     | 記事の URL を /articles/ の下に置き、古いサイトの URL を転送しない                                            |
-| [site-header-with-sign-logo](site-header-with-sign-logo.md)         | 全てのページに、イントロの署名をロゴにしたヘッダーを置き、ナビに記事とプレイグラウンドを並べる                |
+| ADR                                                                       | 決定                                                                                                          |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [astro-without-starlight](astro-without-starlight.md)                     | Starlight を使わず、Astro だけで画面を組み、コードの見た目に Expressive Code を使う                           |
+| [content-loader-and-lib-content](content-loader-and-lib-content.md)       | データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない |
+| [mermaid-with-pele](mermaid-with-pele.md)                                 | mermaid の図を、ビルドでも島でも Pele で SVG にする                                                           |
+| [article-urls](article-urls.md)                                           | 記事の URL を /articles/ の下に置き、古いサイトの URL を転送しない                                            |
+| [section-code-from-preceding-embed](section-code-from-preceding-embed.md) | 直前の埋め込みを節のコードとし、実行環境の起動後は自動で切り替えない                                          |
+| [site-header-with-sign-logo](site-header-with-sign-logo.md)               | 全ページに署名ロゴとカプセル形ナビのヘッダーを置き、40px 超スクロールで透過ガラスの帯を出す                   |
 
 ## トップの庭と背景
 

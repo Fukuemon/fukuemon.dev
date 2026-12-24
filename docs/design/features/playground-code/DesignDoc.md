@@ -10,7 +10,7 @@ status: draft
 ## Overview
 
 コードの実行環境は、`play.fukuemon.dev` の 1 つの画面に、エディタ、Node と React、Go、SQL、ブラウザ、シェルのペインを並べる。
-訪問者のコードは、訪問者のブラウザの中で、WebContainers、PGlite、Go のコンパイラと sandbox、unkernel の 4 つの実行環境が動かす。
+訪問者のコードは、訪問者のブラウザの中で、unkernel、PGlite、Go のコンパイラと sandbox が動かす。
 この文書は、実行環境の並べ方と、実行環境の間のつなぎの全体を書く。
 
 - 全体の構成とホスト名は、[fukuemon.dev Design Doc](../../DesignDoc.md) にある。
@@ -40,23 +40,34 @@ status: draft
 
 ペインごとに、動く環境、origin、保存先は次のとおり。
 
-| ペイン        | 動く環境                                                                                        | origin                                                                             | 保存先                                                                           |
-| ------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| エディタ      | ページ                                                                                          | `play.fukuemon.dev`                                                                | WebContainers の fs。ファイルを変えると自動で IndexedDB の訪問者のファイルに書く |
-| Node と React | WebContainers                                                                                   | `webcontainer-api.io` のサブドメイン                                               | WebContainers の fs                                                              |
-| Go            | ビルドはページのコンパイラの Web Worker、実行は sandbox の iframe の中のプログラムの Web Worker | ビルドは `play.fukuemon.dev`、実行は `go-sandbox.fukuemon.dev` の opaque な origin | メモリだけ。ファイルを変えるたびに自動でビルドし直す                             |
-| SQL           | ページの Web Worker の PGlite。Go と Node のコードと共有する                                    | `play.fukuemon.dev`                                                                | IndexedDB の PGlite の DB                                                        |
-| ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                             |
-| シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                                   |
+| ペイン        | 動く環境                                                                                        | origin                                                                             | 保存先                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| エディタ      | ページ                                                                                          | `play.fukuemon.dev`                                                                | 起動まではファイルの表、起動後は作業ディレクトリ。IndexedDB に保存する |
+| Node と React | unkernel                                                                                        | `play.fukuemon.dev`                                                                | Node の作業ディレクトリ                                                |
+| ログ          | ページで npm install と起動コマンドの出力を表示する                                             | `play.fukuemon.dev`                                                                | メモリだけ                                                             |
+| ターミナル    | Node の実行環境のシェル                                                                         | `play.fukuemon.dev`                                                                | Node の作業ディレクトリ                                                |
+| Go            | ビルドはページのコンパイラの Web Worker、実行は sandbox の iframe の中のプログラムの Web Worker | ビルドは `play.fukuemon.dev`、実行は `go-sandbox.fukuemon.dev` の opaque な origin | メモリだけ。ファイルを変えるたびに自動でビルドし直す                   |
+| SQL           | ページの Web Worker の PGlite。Go と Node のコードと共有する                                    | `play.fukuemon.dev`                                                                | IndexedDB の PGlite の DB                                              |
+| ブラウザ      | ページの iframe                                                                                 | 開く URL による                                                                    | なし                                                                   |
+| シェル        | unkernel の Alpine（Web Worker）                                                                | `play.fukuemon.dev`                                                                | IndexedDB の VM の持続ディスク                                         |
 
 - Node と npm の実行は unkernel で行う（[packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)）。
 - SQL は PGlite で動かす（[shared-pglite](../../../adr/shared-pglite.md)）。
 - Go のコードは、Go のコンパイラとリンカの WASM でビルドし、sandbox の iframe の中の Web Worker で動かす（[packages/go-runtime の go-compiler-wasm](../../../../packages/go-runtime/adr/go-compiler-wasm.md)）。
 - シェルは unkernel の Alpine で動かす（[shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)）。
 
+### 記事のバーとペイン
+
+記事では、バーから枠にペインの切り替え、手動保存、実行を要求する（未実装）。  
+枠は使えるペインと使えない理由を返し、接続中は選んだペインと枠の「…」メニュー（「実行環境を起動し直す」「初期の状態に戻す」「キーの一覧」「保存の状態について」）を表示する。  
+枠から `ready` が届かないときやバージョンが合わないときは、記事のバーに面の開閉だけを残し、枠のタブで操作させる。  
+メッセージの型とデータの検証は `@fukuemon/playground-project` に置き、[記事](../../../../apps/web/DesignDoc.md#記事と埋め込み枠)と[枠](../../../../apps/playground/DesignDoc.md#記事との通信)がそれぞれ送信元を確認する。
+
+- ADR: [記事のバーと埋め込み枠で送信元を確認し、postMessage でペインを切り替える](../../../adr/article-bar-controls-embed-frame.md)
+
 ### 使う実行環境の選び方
 
-ページは、search params の `runtimes` で選んだ実行環境が使うペインだけを出し、開いたときに選んだ実行環境を起動する（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
+ページは、search params の `runtimes` と教材の組み合わせで使えるペインを決める（[apps/playground の code-screen-and-runtimes](../../../../apps/playground/adr/code-screen-and-runtimes.md)）。
 `runtimes` が無いときは、4 つ全てを選んだことにする。
 PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB に接続したときに読み込む。
 `go` を選んだときは、Go のサーバーのプレビューのために `node` も起動する。
@@ -64,23 +75,24 @@ PGlite は、`sql` を選んでいなくても、Node か Go のコードが DB 
 | 出すもの                            | 出す条件                    |
 | ----------------------------------- | --------------------------- |
 | ファイルの一覧、エディタ            | `node` か `go` を選んだとき |
-| プレビュー、実行、ログ              | `node` か `go` を選んだとき |
+| プレビュー、実行、ログ、ターミナル  | `node` か `go` を選んだとき |
 | コンソール、ネットワーク            | `node` か `go` を選んだとき |
 | SQL のパネル、ER 図、テーブルの一覧 | `sql` を選んだとき          |
-| ターミナル                          | `shell` を選んだとき        |
+| Alpine のシェル                     | `shell` を選んだとき        |
 
 - `sql` だけを選んだときは、ページのヘッダ、テーブルの一覧、SQL のパネル、ER 図だけを出す。テーブルの一覧は、ほかのときのファイルの一覧の場所に置く。
 - `sql` とほかの実行環境を一緒に選んだときは、テーブルの一覧を、SQL のパネルの左に畳んで置く。
 - テーブルの一覧と ER 図は、ページの PGlite の `information_schema` を、`SqlDatabase` で読む。読み直すのは、ページを開いたとき、SQL を実行した後、DB を初期の状態に戻した後である。
 - 最初に前に出すペインは、`runtimes` の先頭の値で決める。
 - エディタを出さないときは、幅 768px 未満で、出している下のタブの先頭を開く。下のタブが 1 つだけのときは、下のタブを出さない。
+- 単独のページの狭い配置では、下のバーを、SQL だけの教材は「エディタ、結果、テーブル、ER 図」の 4 項目にする。DB を使う Node の教材は「エディタ、プレビュー、ログ、ターミナル、SQL」の 5 項目、ほかの Node の教材は「エディタ、プレビュー、ログ、ターミナル」の 4 項目の順にする（未実装）。記事に埋め込んだコードのバーの並びと、使わない項目も残して理由を出す決定は変えない。
 - `node` も `go` も選ばないときは、幅 768px 以上で、下のパネルを画面の高さまで伸ばす。
 
 ### origin と配信
 
-コードの実行環境は、`play.fukuemon.dev`、`go-sandbox.fukuemon.dev`、`webcontainer-api.io` の 3 つの origin で動く。
+コードの画面は `play.fukuemon.dev` で配信し、Go のプログラムは `go-sandbox.fukuemon.dev` の iframe に隔離する。
 distro のイメージと許したホストの応答は、`shell.fukuemon.dev` の Worker から受ける。
-unkernel の Node の実行環境は、同じ Worker から Node のイメージとカーネルを受け、プレビューを `preview.fukuemon.dev` に表示する。ツールのページの側は未実装である。
+unkernel の Node の実行環境は、同じ Worker から Node のイメージとカーネルを受け、プレビューを `preview.fukuemon.dev` に表示する。
 図は WebContainers の構成で、プレビューの origin を含まない。
 次の図は、origin ごとに何を配り、ゲストの外への HTTP がどこを通るかを示す。
 
@@ -122,15 +134,17 @@ unkernel の Node の実行環境は、同じ Worker から Node のイメージ
 
 ### 起動と読み込みの順
 
-ページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。SQL のパネルだけを出すときは、PGlite を読み込み、テーブルの一覧を読む（[apps/playground の pglite-load-timing](../../../../apps/playground/adr/pglite-load-timing.md)）。
-Go のコンパイラ、シェルの実行環境と、Node の実行環境と一緒のときの PGlite は、それぞれを初めて使うときに読み込む。
-記事の埋め込みでは、訪問者がボタンを押して iframe を作ったときが、ページを開いたときに当たる（[cross-origin-isolation-scope](../../../adr/cross-origin-isolation-scope.md)）。
+トップレベルでページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。SQL のパネルだけを出すときは、PGlite を読み込み、テーブルの一覧を読む（[apps/playground の pglite-load-timing](../../../../apps/playground/adr/pglite-load-timing.md)）。
+Go のコンパイラ、Alpine のシェルと、Node の実行環境と一緒のときの PGlite は、それぞれを初めて使うときに読み込む。
+記事では Node の起動を、コードに触れるか、実行を指示するか、ターミナルに入力するまで待ち、起動前と起動中の編集は記事の埋め込みに限定する（未実装）。  
+記事での「コードに触れる」はエディタの中を押すか文字を入力したときとし、バーからペインを開いてフォーカスを移しただけでは起動しない。  
+次の図は、ページの表示から各実行環境の読み込みと実行までの順を示す。
 
 ```mermaid
 sequenceDiagram
   actor V as 訪問者
   participant P as ページ
-  participant WC as WebContainers
+  participant N as Node の実行環境
   participant C as コンパイラの Web Worker
   participant S as sandbox の iframe
   participant PG as PGlite
@@ -141,9 +155,19 @@ sequenceDiagram
     P->>PG: information_schema を読む（テーブルの一覧と ER 図）
   end
   opt node か go を選んだ
-    P->>WC: boot、mount、必要なら npm install
-    WC-->>P: server-ready
-    P-->>V: 最初のプレビュー
+    opt 記事の枠
+      P-->>V: 起動前から編集できるコードを表示する
+      V->>P: コードに触れる、実行する、またはターミナルに入力する
+    end
+    P->>N: 起動し、起動中の書き換えを反映する
+    opt 依存を入れる必要がある
+      P->>N: npm install
+    end
+    opt 単独の初回で保存が無いか、実行を指示した
+      P->>N: 起動コマンドを実行する
+      N-->>P: サーバーが待ち受ける
+      P-->>V: 最初のプレビュー
+    end
   end
   V->>P: Go を実行するか、Go のファイルを変える
   opt 初めて Go を動かす
@@ -163,15 +187,15 @@ sequenceDiagram
   end
   P->>PG: SQL
   PG-->>P: 結果
-  V->>P: シェルのペインを開く
+  V->>P: Alpine のシェルを開く
   P->>U: SDK、kernel、distro のイメージを読み込み、createKernel
   U-->>P: Alpine が使える
   P->>U: /mnt/ide を 9p で mount
 ```
 
-- ページを開いたときに Node の実行環境を起動することと起動のコマンドは、[apps/playground の node-runtime-boot](../../../../apps/playground/adr/node-runtime-boot.md) が決めている。起動し直す形は、[apps/playground の restart-with-current-files](../../../../apps/playground/adr/restart-with-current-files.md) が決めている。
-- `node_modules` は保存しないので、再訪で依存をそろえるために npm install を実行する（[apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)）。
-- Node の実行環境を起動できないときは、初期ファイルを読み取り専用で表示する。
+- Node の実行環境の起動時期と起動のコマンドは、[apps/playground の node-runtime-boot](../../../../apps/playground/adr/node-runtime-boot.md) が決めている。起動し直す形は、[apps/playground の restart-with-current-files](../../../../apps/playground/adr/restart-with-current-files.md) が決めている。
+- `node_modules` は保存しないので、再訪で依存をそろえるために npm install を実行することがある（[apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)）。
+- Node の実行環境を起動できないときは、単独のページでは初期ファイルを読み取り専用で表示し、記事では起動中の書き換えも残す。
   - 動かせない理由と対応ブラウザ（デスクトップの Chrome か Edge の最新版）は、端末、プレビュー、コンソール、ネットワーク、SQL、ER 図の各ペインに表示する。
   - 根拠は [apps/playground の unrestricted-shell](../../../../apps/playground/adr/unrestricted-shell.md) と [画面仕様書](../../../screens/playground/playground-code.md) にある。
 
@@ -181,16 +205,22 @@ sequenceDiagram
 
 | 状態                     | 置き場                                           | 書く処理                                                                                                                                                                                                                       | ADR                                                                                                |
 | ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| 訪問者のファイル         | 埋め込みの ID ごとの DB                          | ファイルを変えたときの自動保存（保存ボタンは置かない）                                                                                                                                                                         | [apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)     |
+| 訪問者のファイル         | 埋め込みの ID ごとの DB                          | 書き換えたときの自動保存と、Command+S、Ctrl+S、「保存」ボタンによる手動保存                                                                                                                                                    | [apps/playground の save-visitor-files](../../../../apps/playground/adr/save-visitor-files.md)     |
 | DB                       | 埋め込みの ID ごとの PGlite の `idb://` の DB    | SQL のペイン、Go の `database/sql`、Node の `pg`。SQL のペインの操作で DB だけを、ページのヘッダの「初期の状態に戻す」でファイルと一緒に、初期の状態に戻す                                                                     | [shared-pglite](../../../adr/shared-pglite.md)                                                     |
 | VM の持続ディスク        | unkernel のデータディスク                        | ゲストの書き込み。シェルのペインのボタンで消す                                                                                                                                                                                 | [shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)                               |
 | 読み込み直しを見分ける印 | タブごとの sessionStorage の、保存のキーごとの値 | Node の実行環境を起動する画面が、iOS と iPadOS のときだけ、動いている間に置き、`pagehide` で消して `pageshow` で置き直す。開いたときに残っていれば読み込み直しの知らせを出し、読んだ後すぐにこのページの印を同じキーに置き直す | [apps/playground の memory-reload-notice](../../../../apps/playground/adr/memory-reload-notice.md) |
 
+- 記事からの `save` も手動保存として扱う（手動保存と遅延確定のリセットは未実装）。一度実行したコードは手動保存が成功したら実行し直し、動いているサーバーは再起動する。
+  - 自動保存と未実行のコードの保存では実行し直さない。
+  - [保存の流れと保存できないときの案内](../../../../apps/playground/DesignDoc.md#保存)は、記事の枠と単独のページで共通にする。
+- 「初期の状態に戻す」は、`databaseWritten || inTransaction` のときに確認ダイアログを出し、SQL だけの教材だけでなく DB を使う Node の教材も同じ判定にする。
+  - それ以外のときは、押した直後に画面の表示だけを初期ファイルに戻して「取り消す」を 5 秒間表示する（接続中の枠の「…」メニュー内の操作も同じ動き）。
+  - 5 秒経過したとき、またはその 5 秒間に編集、実行、教材の切り替えを行ったときに確定し、保存ファイルと DB を消して実行環境を起動し直す（SQL だけの画面では保存データの削除と入力欄の確定だけを行う）。
+  - 5 秒以内に「取り消す」を押せば起動し直さずに元の状態へ戻り、追加パッケージや除外ファイルも残る。5 秒以内にタブを閉じると破棄が実行されず、元の保存内容が残る。
 - Go のプログラムの Web Worker は、sandbox の opaque な origin で動くので、どの DB も開けない。DB には、ページの PGlite を通して届く。
 - 状態は、どれも `play.fukuemon.dev` の origin にある。同じ origin のほかのツールのページも読める（[playground-origin-boundary](../../../adr/playground-origin-boundary.md)）。
 - sessionStorage の印はタブごとにあり、タブを閉じると消える。同じ画面をほかのタブで開いても、印は分かれる。
-- 同じタブの記事の枠は sessionStorage を共有するので、印は訪問者のファイルの保存のキーごとに分ける。
-  同じ記事に同じプロジェクトを 2 枠置くことは、ビルド（`apps/web/src/features/playground-catalog/rehype-playground.adapter.ts` の `resolveEmbed`）が止める。
+- 記事の枠で教材を切り替えても同じタブの sessionStorage を使うため、印は教材の保存のキーごとに分ける。
 - sessionStorage を取得できないか書き込めないときは、読み込み直しと判定せず、起動と端末への入力を続ける。
 
 ### コードの置き場
@@ -236,3 +266,13 @@ sequenceDiagram
 ### 動くチェック
 
 - `pnpm exec textlint` と、docs のフックの `check-links.mjs` が、この文書を見る。
+
+## Open Questions
+
+### 未実装
+
+- 記事のバーと枠の `postMessage` 通信、未接続時の記事のバーの表示、接続中の枠の「…」メニュー（[記事のバーとペイン](#記事のバーとペイン)）
+- 単独のページの狭い配置での下のバーの並び（[使う実行環境の選び方](#使う実行環境の選び方)）
+- unkernel の Node の `npm install` における registry 応答の Edge キャッシュ（[origin と配信](#origin-と配信)）
+- 記事の枠での起動遅延と起動前・起動中の編集、ログとターミナルの分離（[起動と読み込みの順](#起動と読み込みの順)）
+- 手動保存、保存失敗の 2 通りの案内、「初期の状態に戻す」の 5 秒の遅延確定と DB 書き換え・未確定トランザクション判定（[状態の置き場](#状態の置き場)）

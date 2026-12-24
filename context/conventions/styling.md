@@ -70,7 +70,7 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
     持つ部品は、`LiveRegion`、`TextField`、`Link`、`LinkCard`、`ToolPane`、`ConsoleEntryList`、`HttpExchangeList`、`SeriesPager`、`TerminalKeyBar` である。
     `apps/playground` では、`titles`、`EditorPane`、`RowsTable`、`SqlRunRow`、`TableList` が持つ。
   - `*.module.css` の `:hover` で面や色を変える規則は、`@media (hover: hover)` で囲む。触る端末でタップした後に hover の面が残るのを防ぐためである。
-    例外として、下線と筆の線を引く hover の装飾は囲まない。対象は `Link`、`Breadcrumb`、`SeriesPager`、`TableOfContents`、`LinkCard` の題の下線と、`apps/web` のヘッダーのナビの筆の線、記事本文と庭のプロフィールのリンクの罫である。タップした後に線が残っても、リンクの操作を妨げないためである。
+    例外として、下線と筆の線を引く hover の装飾は囲まない。対象は `Link`、`Breadcrumb`、`SeriesPager`、`TableOfContents`、`LinkCard` の題の下線と、記事本文と庭のプロフィールのリンクの罫である。タップした後に線が残っても、リンクの操作を妨げないためである。
   - `*.module.css` は輪を書かず、要素に `data-focus-ring` を付けて受ける。`@keyframes` の名前は CSS Modules が書き換えるので、`--app-motion-animation-…` の変数で参照する。
 - 共有の `packages/ui/src/base.css` は初期化と、`focus.css` と `effects.css` の読み込みと、フォーカスの表示を `@layer base` に持つ。
   - 読み込むのは、画面のエントリー（`apps/web` の `site.css`、`apps/playground` の `playground.css`、Storybook の `preview.css`）である。

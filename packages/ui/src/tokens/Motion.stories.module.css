@@ -77,36 +77,6 @@
   gap: var(--app-space-md);
 }
 
-/* 今いるページのリンクの箱の下に、錆の筆の線を常に出し、ページを開いたときに左から 1 回引く。サイトのヘッダーのナビ（apps/web の SiteHeader.module.css）と同じ作りにする */
-.brushCurrent {
-  position: relative;
-  display: inline-flex;
-  min-block-size: 2.75rem;
-  min-inline-size: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-}
-
-.brushCurrent::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 4px;
-  background: var(--app-color-current-page);
-  mask: var(--app-mask-brush) center / 100% 100% no-repeat;
-  clip-path: inset(0);
-  animation: var(--app-motion-animation-stroke);
-  pointer-events: none;
-}
-
-@media (forced-colors: active) {
-  .brushCurrent::after {
-    background: CanvasText;
-  }
-}
-
 .scrollBox {
   width: 16rem;
 }

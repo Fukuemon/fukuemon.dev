@@ -19,7 +19,7 @@ const manifest = {
 };
 
 describe("isMaterialId", () => {
-  it.each(["react-vite", "article-elements.node-pg"])("%s を受ける", (id) => {
+  it.each(["react-vite", "article-elements-playground-node-db.node-pg"])("%s を受ける", (id) => {
     expect(isMaterialId(id)).toBe(true);
   });
 

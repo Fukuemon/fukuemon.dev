@@ -95,21 +95,21 @@ flowchart TD
 
 モジュールごとの責務は次のとおり。
 
-| モジュール                     | 責務                                                                                                                                   | 持たないもの                                              |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `apps/web`                     | トップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページ。原稿の読み込みと、`ContentRef` への正規化                          | トークンとコンポーネントの定義                            |
-| `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み | 実行環境の処理と、`@webcontainer/api` への直接の依存      |
-| `apps/docs-site`               | `docs/` をビルドしたドキュメントサイトの Worker の設定、レスポンスヘッダ、ビルドと配信の script                                        | 文書の原本と、Zensical の設定（ルートの `zensical.toml`） |
-| `@fukuemon/ui`                 | トークン、Base と Case のコンポーネント、挿絵、コードの配色、カタログ                                                                  | ページと原稿                                              |
-| `@fukuemon/content-model`      | 記事とシリーズの schema、`ContentRef`、関係グラフの構築と検証、シリーズの読む順の検証                                                  | Astro への依存                                            |
-| `@fukuemon/playground-project` | 記事に埋め込む実行環境のプロジェクトの JSON と、設定のファイルの型と schema                                                            | JSON を出力する処理と、読み込む処理                       |
-| `@fukuemon/sql-runtime`        | PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装                     | 画面と、React への依存                                    |
-| `@fukuemon/node-runtime`       | Node の実行環境。unkernel の起動、記録の store、ファイルとプロセスの操作                                                               | 画面と、React への依存                                    |
-| `@fukuemon/go-runtime`         | Go のコードを実行する処理                                                                                                              | 画面と、React への依存                                    |
-| `@fukuemon/runtime-bridge`     | 実行環境の間の要求のつなぎ                                                                                                             | 画面と、React への依存                                    |
-| `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                  | 無い                                                      |
-| `@fukuemon/e2e`                | アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数                                                         | E2E のテストと、アプリのコードへの依存                    |
-| `infra/`                       | Zone、Workers の custom domain、Terraform の state とシェルのイメージを置く R2 のバケット                                              | Worker の script と静的なアセット                         |
+| モジュール                     | 責務                                                                                                                                   | 持たないもの                                                |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `apps/web`                     | トップ、記事の一覧、記事、シリーズ、プレイグラウンドの一覧のページ。原稿の読み込みと、`ContentRef` への正規化                          | トークンとコンポーネントの定義                              |
+| `apps/playground`              | プレイグラウンドのツールのページ（Node の実行環境、SQL、Go）。画面、画面の状態、訪問者のファイルの保存、プロジェクトの JSON の読み込み | 実行環境の処理と、`@webcontainer/api` への直接の依存        |
+| `apps/docs-site`               | `docs/` をビルドしたドキュメントサイトの Worker の設定、レスポンスヘッダ、ビルドと配信の script                                        | 文書の原本と、Zensical の設定（ルートの `zensical.toml`）   |
+| `@fukuemon/ui`                 | トークン、Base と Case のコンポーネント、挿絵、コードの配色、カタログ                                                                  | ページと原稿                                                |
+| `@fukuemon/content-model`      | 記事とシリーズの schema、`ContentRef`、関係グラフの構築と検証、シリーズの読む順の検証                                                  | Astro への依存                                              |
+| `@fukuemon/playground-project` | 記事に埋め込む実行環境のプロジェクトの JSON、設定ファイル、記事と埋め込み枠のメッセージの型、バージョン、検証の schema                 | JSON を出力・読み込む処理、メッセージの送受信と送信元の確認 |
+| `@fukuemon/sql-runtime`        | PGlite で SQL を実行して結果の形にする関数、`SqlDatabase` の型、PGlite を Web Worker で動かす `SqlDatabase` の実装                     | 画面と、React への依存                                      |
+| `@fukuemon/node-runtime`       | Node の実行環境。unkernel の起動、記録の store、ファイルとプロセスの操作                                                               | 画面と、React への依存                                      |
+| `@fukuemon/go-runtime`         | Go のコードを実行する処理                                                                                                              | 画面と、React への依存                                      |
+| `@fukuemon/runtime-bridge`     | 実行環境の間の要求のつなぎ                                                                                                             | 画面と、React への依存                                      |
+| `@fukuemon/config`             | tsconfig の共有の設定                                                                                                                  | 無い                                                        |
+| `@fukuemon/e2e`                | アプリの E2E が共有する字幕の関数、E2E の lint の規則、Playwright の設定の関数                                                         | E2E のテストと、アプリのコードへの依存                      |
+| `infra/`                       | Zone、Workers の custom domain、Terraform の state とシェルのイメージを置く R2 のバケット                                              | Worker の script と静的なアセット                           |
 
 次の図は、package の間の依存の向きを示す。
 
@@ -142,7 +142,7 @@ ADR: [実行環境ごとの package と、実行環境の間をつなぐ package
 - [SQL の実行環境](../../packages/sql-runtime/DesignDoc.md): `SqlDatabase`、Web Worker の PGlite、要求のキュー、DB の保存
 - [Go の実行環境](../../packages/go-runtime/DesignDoc.md): `GoRunner`、実行とテストの範囲、WASM のビルドと配信
 - [実行環境のつなぎ](../../packages/runtime-bridge/DesignDoc.md): 実行環境を登録する口、DB の中継の行の形式
-- [プレイグラウンドのプロジェクト](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON と `playground.json` の schema
+- [プレイグラウンドのプロジェクト](../../packages/playground-project/DesignDoc.md): プロジェクトの JSON、`playground.json`、記事と埋め込み枠のメッセージの schema
 - [ドキュメントサイト](../../apps/docs-site/DesignDoc.md): 文書とカタログのビルドと配信
 - [Content Model](../../packages/content-model/DesignDoc.md): schema、`contentId`、関係グラフ、`ContentRef` への正規化
 - [UI](../../packages/ui/DesignDoc.md): トークン、コンポーネント、カタログ
@@ -248,7 +248,7 @@ URL の規約は [context/codebase/placement.md](../../context/codebase/placemen
 
 位置を動かさない規則の例外の範囲と止める手段は、[サイト（apps/web）の Design Doc の「動きの規則の例外」](../../apps/web/DesignDoc.md#動きの規則の例外) にある。
 
-packages/ui の ADR: [操作できる要素と重なる面の角を 4px で丸め、ボタンと入力欄にステッチを引き、重なる面にぼかさない影を付ける](../../packages/ui/adr/radius-shadow-and-stitch.md)
+packages/ui の ADR: [操作できる要素と重なる面の角を 4px で丸め、浮く操作の面と引き上がる面には透過ガラスと専用の角丸と影を例外として使う](../../packages/ui/adr/radius-shadow-and-stitch.md)
 
 動きの長さと付けない所は [デザインシステム（packages/ui）の Design Doc の「動き」](../../packages/ui/DesignDoc.md#動き) にある。  
 動きを付ける操作、動きの時間と緩急のトークン、OS で動きを減らす設定にした訪問者への止め方は [デザインシステムのトークンの文書](../../packages/ui/design/tokens.md#レイアウト区切り重なり動き) にある。

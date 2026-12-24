@@ -37,7 +37,7 @@ describe("Button", () => {
     expect(style.outlineStyle).toBe("solid");
     expect(style.outlineWidth).toBe("2px");
     expect(style.outlineOffset).toBe("2px");
-    expect(style.outlineColor).toBe(tokenColor("text"));
+    expect(style.outlineColor).toBe(tokenColor("focus"));
     expect(style.boxShadow).toBe("none");
   });
 

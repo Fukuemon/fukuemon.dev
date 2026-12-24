@@ -15,6 +15,7 @@ import {
   parseElementsFromScreenMarkdown,
   readScreenHarness,
 } from "@fukuemon/e2e/screens";
+import { listUnkernelMaterials } from "../../../../scripts/unkernel-materials.mts";
 
 /**
  * 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。
@@ -57,8 +58,14 @@ const dialogMarkdown = (name: string) =>
 
 const byId = (page: Page, id: string) => page.getByTestId(`playground-code-${id}`);
 
-/** 記事のプロジェクトの JSON を、記事の原稿のディレクトリから組み立てる。apps/web の playground-catalog が公開する JSON と同じく、`initialSql` はファイルのパスをそのファイルの中身に置き換える。 */
-const ARTICLES = join(ROOT, "apps/web/src/content/articles/article-elements/playground");
+const MATERIALS = listUnkernelMaterials();
+
+/** 埋め込みの名前から、記事の Node の教材の埋め込みの ID と原稿のディレクトリを引く。 */
+const articleEmbed = (name: string) => {
+  const embed = MATERIALS.find((material) => material.embed?.name === name)?.embed;
+  if (embed === undefined) throw new Error(`記事の Node の教材が無い: ${name}`);
+  return embed;
+};
 
 type ProjectJson = {
   version: string;
@@ -74,8 +81,9 @@ const isPlaygroundConfig = (value: unknown): value is { open: string; initialSql
   typeof value.open === "string" &&
   (!("initialSql" in value) || typeof value.initialSql === "string");
 
+/** 記事のプロジェクトの JSON を、記事の原稿のディレクトリから組み立てる。apps/web の playground-catalog が公開する JSON と同じく、`initialSql` はファイルのパスをそのファイルの中身に置き換える。 */
 const articleProject = (name: string): ProjectJson => {
-  const dir = join(ARTICLES, name);
+  const dir = join(ROOT, articleEmbed(name).dir);
   const config: unknown = JSON.parse(readFileSync(join(dir, "playground.json"), "utf8"));
   if (!isPlaygroundConfig(config)) throw new Error(`${dir} の playground.json の形が違う`);
   const files = Object.fromEntries(
@@ -91,13 +99,13 @@ const articleProject = (name: string): ProjectJson => {
   return { ...config, ...(initialSql === undefined ? {} : { initialSql }), version: "1", files };
 };
 
-/** `project=article-elements/<名前>` で開くために、プロジェクトの JSON の取得に応える。 */
+/** `project=<埋め込みの ID>` で開くために、プロジェクトの JSON の取得に応える。 */
 const serveProject = async (
   context: BrowserContext,
   name: string,
   project: object = articleProject(name),
 ) => {
-  await context.route(`**/playground-projects/article-elements/${name}.json`, (route) =>
+  await context.route(`**/playground-projects/${articleEmbed(name).embedId}.json`, (route) =>
     route.fulfill({ json: project }),
   );
 };
@@ -392,7 +400,7 @@ const TARGETS: Target[] = [
     markdown: CODE,
     open: async (page, _viewport, context) => {
       await serveProject(context, "node-server", installFailingProject());
-      await page.goto("/code/?runtimes=node&project=article-elements/node-server");
+      await page.goto(`/code/?runtimes=node&project=${articleEmbed("node-server").embedId}`);
       await expect(page.getByText("npm install が失敗しました").first()).toBeVisible();
     },
     present: {
@@ -556,7 +564,7 @@ const TARGETS: Target[] = [
     markdown: CODE,
     open: async (page, viewport, context) => {
       await serveProject(context, "node-pg");
-      await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
+      await page.goto(`/code/?runtimes=node,sql&project=${articleEmbed("node-pg").embedId}`);
       await waitReady(page, { hasPreview: false });
       await waitSeeded(byId(page, "preview"));
       await openSqlTab(page, viewport, /^SQL$/);
@@ -604,7 +612,7 @@ const TARGETS: Target[] = [
     markdown: CODE,
     open: async (page, viewport, context) => {
       await serveProject(context, "node-pg");
-      await page.goto("/code/?runtimes=node,sql&project=article-elements/node-pg");
+      await page.goto(`/code/?runtimes=node,sql&project=${articleEmbed("node-pg").embedId}`);
       await waitReady(page, { hasPreview: false });
       await waitSeeded(byId(page, "preview"));
       await openSqlTab(page, viewport, /^ER 図$/);
@@ -721,7 +729,7 @@ const TARGETS: Target[] = [
             "Cross-Origin-Opener-Policy": "same-origin",
             "Cross-Origin-Embedder-Policy": "require-corp",
           },
-          body: `<!doctype html><body style="margin:0"><iframe allow="cross-origin-isolated" style="border:0;width:100vw;height:100vh;display:block" src="/code/?runtimes=node,sql&project=article-elements/node-pg"></iframe></body>`,
+          body: `<!doctype html><body style="margin:0"><iframe allow="cross-origin-isolated" style="border:0;width:100vw;height:100vh;display:block" src="/code/?runtimes=node,sql&project=${articleEmbed("node-pg").embedId}"></iframe></body>`,
         }),
       );
       await page.goto("/embed-host.html");
@@ -1044,7 +1052,7 @@ const TARGETS: Target[] = [
     viewports: ["desktop"],
     open: async (page, viewport, context) => {
       await serveProject(context, "node-server", moveConflictProject());
-      await page.goto("/code/?runtimes=node&project=article-elements/node-server");
+      await page.goto(`/code/?runtimes=node&project=${articleEmbed("node-server").embedId}`);
       await waitReady(page);
       await openMoveDialog(page, viewport, "a.js");
       await byId(page, "file-move-dialog").getByRole("treeitem", { name: "lib" }).click();

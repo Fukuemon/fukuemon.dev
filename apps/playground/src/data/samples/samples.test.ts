@@ -5,6 +5,7 @@ import { nodeDefaultProject, sqlDefaultProject } from "../project/defaults";
 import { honoProject } from "./hono";
 import { reactHonoProject } from "./react-hono";
 import { reactViteProject } from "./react-vite";
+import { NODE_SAMPLE_IDS } from "./sample-ids";
 import {
   findSample,
   honoSample,
@@ -23,6 +24,11 @@ const ROOT_KEYS = ["name", "dependencies", "devDependencies"];
 const property = (value: unknown, key: string): unknown => Reflect.get(Object(value), key);
 
 describe("サンプル", () => {
+  it("Node のサンプルの ID は、sample-ids.ts の一覧と順まで一致する", () => {
+    const ids = SAMPLES.filter((sample) => sample.project.tool === "node").map(({ id }) => id);
+    expect(ids).toStrictEqual([...NODE_SAMPLE_IDS]);
+  });
+
   it.each([nodeHttpSample, reactViteSample, reactHonoSample, honoSample])(
     "$name の package-lock.json は、package.json と同じ名前と依存を持つ",
     ({ project }) => {
