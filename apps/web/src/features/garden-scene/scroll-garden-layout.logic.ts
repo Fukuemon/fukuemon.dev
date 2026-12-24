@@ -408,3 +408,104 @@ export function wallSegmentTransform(segment: WallSegment): Readonly<{
     strokeCount: Math.max(2, Math.round(length / 5)),
   };
 }
+
+/** 庭の木の位置 `[x, z]`、大きさ、枝を伸ばす向き、松か、足す枝の数 */
+export const SCROLL_TREES: readonly (readonly [number, number, number, 1 | -1, boolean, number])[] =
+  [
+    [-9, -11.2, 1.35, 1, true, 2],
+    [6.4, -1.4, 1, -1, true, 1],
+    [5.9, -4.2, 1.25, -1, true, 1],
+    [-3.3, -3.2, 1.3, 1, true, 1],
+    [-6.4, -7.9, 1.4, 1, false, 3],
+    [2.6, -11.3, 1.5, -1, false, 3],
+    [-7.8, -21.8, 2.3, 1, true, 4],
+    [-12, -25.6, 1.8, 1, true, 2],
+    [-4.4, -27, 1.6, -1, true, 1],
+    [-12.6, -17.2, 1.5, 1, true, 1],
+    [12.6, -17.6, 1.5, -1, true, 2],
+    [12.7, -24.2, 1.6, -1, false, 3],
+    [4.9, -35.6, 1.5, 1, false, 2],
+    [-2.6, -34, 1.6, 1, true, 1],
+    [12.6, -35.3, 1.4, -1, true, 1],
+    [-10.5, -33.2, 1.5, 1, false, 2],
+    [-12.2, -4.2, 1.3, 1, false, 2],
+    [12.4, -4.6, 1.3, -1, false, 2],
+  ];
+
+/** 幹が通る点と、枝の付く位置 `[幹の上の割合, x, z, 大きさ]`。大きさ 1 の木の値 */
+export const TREE_TRUNK: readonly Vec3[] = [
+  [0, -0.1, 0],
+  [0.12, 0.7, 0],
+  [-0.15, 1.5, 0.1],
+  [0.35, 2.3, 0],
+  [0.9, 2.9, -0.1],
+];
+export const TREE_PADS: readonly (readonly [number, number, number, number])[] = [
+  [0.55, 1.2, 0.25, 0.9],
+  [0.68, -0.9, 0.1, 0.75],
+  [0.8, 1.6, -0.2, 1],
+  [0.92, 0.2, 0.35, 0.7],
+  [1, 1.25, 0.05, 0.8],
+];
+
+/** 石灯籠の `[x, z, 大きさ, 向き]` */
+export const SCROLL_LANTERNS: readonly (readonly [number, number, number, number])[] = [
+  [-1.9, -4.7, 0.95, 0.3],
+  [13, -31.6, 1.25, 0.8],
+  [3.6, -22, 0.9, 1.2],
+];
+
+const moss = (x: number, z: number, radius: number, aspect = 0.7, strength = 1): MossSpot => ({
+  x,
+  z,
+  radius,
+  aspect,
+  strength,
+});
+
+/** 地面の苔のにじみ。草の房も、この範囲に生やす */
+export const SCROLL_MOSS: readonly MossSpot[] = [
+  moss(-3.3, -3.4, 2.6),
+  moss(-6.6, -7.6, 3.4),
+  moss(6.3, -2.6, 3.2, 0.8),
+  moss(2.9, -11.6, 2),
+  moss(-8, -21.4, 4.8, 0.62),
+  moss(-12, -25, 3.2),
+  moss(-4.4, -27, 2.4),
+  moss(-9, -11.2, 2.6),
+  moss(-12.4, -17, 2.4),
+  moss(12.6, -17.4, 2.8),
+  moss(12.8, -24.4, 2.4),
+  moss(8.85, -10.95, 1.65, 0.62),
+  moss(5.6, -9.1, 0.5, 0.8),
+  moss(12.8, -31.5, 2),
+  moss(4.9, -35.4, 2.2),
+  moss(-2.6, -34, 2.4),
+  moss(-10.6, -33, 2.8),
+  moss(3.4, -21.8, 1.5),
+  moss(-12, -4.4, 2.6),
+  moss(12.4, -4.6, 2.6),
+  moss(-1.9, -4.6, 1),
+  moss(-1.6, -23.6, 1.3),
+  moss(12.6, -35.2, 2.2),
+];
+
+/** 秋のすすきと、夏の菖蒲を生やす場所 `[x, z]` */
+export const SUSUKI_SPOTS: readonly Vec2[] = [
+  [-4, -22.6],
+  [-9.8, -19],
+  [3, -27.9],
+  [12.7, -29],
+  [-5, -8.8],
+  [4.6, -3.1],
+  [2.5, -33.8],
+];
+export const IRIS_SPOTS: readonly Vec2[] = [
+  [4, -26.8],
+  [3.2, -28.2],
+  [2.9, -30.4],
+  [10.9, -25.9],
+  [6.6, -25.7],
+  [-4.2, -21.6],
+  [3.5, -5.6],
+];

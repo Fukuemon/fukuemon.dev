@@ -16,7 +16,13 @@ import { pixelRatio } from "./garden-camera.logic";
 import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
 import { createInkColor, createInkToolkit, type InkToolkit } from "./ink-materials.adapter";
 import { INK_TIME_PALETTES } from "./scene-colors.logic";
-import { parseScrollView, scrollCameraPose, type ScrollView } from "./scroll-garden-layout.logic";
+import {
+  SCROLL_MOSS,
+  parseScrollView,
+  scrollCameraPose,
+  type ScrollView,
+} from "./scroll-garden-layout.logic";
+import { createScrollPlants } from "./scroll-garden-plants.adapter";
 import {
   createScrollBridge,
   createScrollGate,
@@ -30,7 +36,7 @@ import {
   createScrollStonesAndSand,
 } from "./scroll-garden-terrain.adapter";
 
-function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay): void {
+function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay, season: Season): void {
   const palette = INK_TIME_PALETTES[time];
   const u = toolkit.uniforms;
   u.uPaper.value.copy(createInkColor(palette.paper));
@@ -38,13 +44,14 @@ function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay): void {
   u.uMist.value.copy(createInkColor(palette.mist));
   u.uWhite.value.copy(createInkColor(palette.white));
   u.uSun.value.set(palette.sun[0], palette.sun[1], palette.sun[2]).normalize();
-  u.uSnow.value = 0;
+  u.uSnow.value = season === "winter" ? 1 : 0;
 }
 
 function buildTerrainAndGateScene(toolkit: InkToolkit, time: TimeOfDay, season: Season): Scene {
   const scene = new Scene();
   scene.add(createScrollSky(toolkit, season));
-  scene.add(createScrollGround(toolkit, season));
+  scene.add(createScrollGround(toolkit, season, SCROLL_MOSS));
+  scene.add(createScrollPlants(toolkit, season, time));
 
   const structureMaterials = createStructureMaterials(toolkit);
   const gate = createScrollGate(toolkit, structureMaterials);
@@ -136,7 +143,7 @@ function startScrollGarden(
 
   try {
     toolkit = createInkToolkit();
-    applyBasePalette(toolkit, time);
+    applyBasePalette(toolkit, time, season);
     scene = buildTerrainAndGateScene(toolkit, time, season);
 
     const camera = new PerspectiveCamera(46, 1, 0.05, 420);

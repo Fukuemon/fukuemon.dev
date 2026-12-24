@@ -251,11 +251,19 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
   },
 };
 
-/** 墨の場面の季節ごとの葉・松・苔の色 */
+/** 墨の場面の季節ごとの葉・松・苔の色と、木と地面に使う葉の形 */
 export type InkSeasonPalette = Readonly<{
   leaf: readonly string[];
   pine: string;
   moss: string;
+  /** 落葉樹の葉のタイル。冬は null で枝だけにする */
+  tiles:
+    | readonly ["sakura0", "sakura1"]
+    | readonly ["momiji0", "momiji1"]
+    | readonly ["green0", "green1"]
+    | null;
+  /** 地面に散る物のタイル。無い季節は null */
+  ground: "petal" | "leaf" | null;
 }>;
 
 /** 墨の場面の季節ごとの色 */
@@ -264,23 +272,42 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
     leaf: ["#dd8ea2", "#e7a9b8", "#f0c8d1"],
     pine: "#33473a",
     moss: "#7f9464",
+    tiles: ["sakura0", "sakura1"],
+    ground: "petal",
   },
   summer: {
     leaf: ["#4d6b45", "#648555", "#3c5a41"],
     pine: "#2b4737",
     moss: "#5f8350",
+    tiles: ["green0", "green1"],
+    ground: null,
   },
   autumn: {
     leaf: ["#ad3a24", "#c75c2e", "#d2883a"],
     pine: "#39463a",
     moss: "#8b8a55",
+    tiles: ["momiji0", "momiji1"],
+    ground: "leaf",
   },
   winter: {
     leaf: [],
     pine: "#36423e",
     moss: "#a9ada6",
+    tiles: null,
+    ground: null,
   },
 };
+
+/** 墨の場面の景物の色 */
+export const INK_PLANT_COLORS = {
+  lampLit: "#f5cf82",
+  lampGlow: "#f3c873",
+  susuki: "#b39a6a",
+  reed: "#4b7450",
+  iris: "#5d5fa0",
+  lotusLeaf: "#5f8a62",
+  lotusFlower: "#e2a0b2",
+} as const;
 
 /** 遠景の山並みに差す季節の淡彩 */
 export type InkMountainTint = Readonly<{
