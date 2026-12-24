@@ -16,7 +16,14 @@ import { pixelRatio } from "./garden-camera.logic";
 import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
 import { createInkColor, createInkToolkit, type InkToolkit } from "./ink-materials.adapter";
 import { INK_TIME_PALETTES } from "./scene-colors.logic";
-import { parseScrollView, scrollCameraPose, type ScrollView } from "./scroll-garden-layout.logic";
+import {
+  SCROLL_MOSS,
+  advanceSimTime,
+  parseScrollView,
+  scrollCameraPose,
+  type ScrollView,
+} from "./scroll-garden-layout.logic";
+import { createScrollFalling, createScrollPlants } from "./scroll-garden-plants.adapter";
 import {
   createScrollBridge,
   createScrollGate,
@@ -25,26 +32,32 @@ import {
 } from "./scroll-garden-structures.adapter";
 import {
   createScrollGround,
+  createScrollMist,
   createScrollPond,
   createScrollSky,
   createScrollStonesAndSand,
 } from "./scroll-garden-terrain.adapter";
 
-function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay): void {
+function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay, season: Season): void {
   const palette = INK_TIME_PALETTES[time];
   const u = toolkit.uniforms;
   u.uPaper.value.copy(createInkColor(palette.paper));
   u.uInk.value.copy(createInkColor(palette.ink));
   u.uMist.value.copy(createInkColor(palette.mist));
   u.uWhite.value.copy(createInkColor(palette.white));
+  u.uGlow.value.copy(createInkColor(palette.glow));
+  u.uGlowA.value = palette.glowAlpha;
+  u.uDark.value = palette.dark;
   u.uSun.value.set(palette.sun[0], palette.sun[1], palette.sun[2]).normalize();
-  u.uSnow.value = 0;
+  u.uSnow.value = season === "winter" ? 1 : 0;
 }
 
 function buildTerrainAndGateScene(toolkit: InkToolkit, time: TimeOfDay, season: Season): Scene {
   const scene = new Scene();
-  scene.add(createScrollSky(toolkit, season));
-  scene.add(createScrollGround(toolkit, season));
+  scene.add(createScrollSky(toolkit, season, time));
+  scene.add(createScrollMist(toolkit));
+  scene.add(createScrollGround(toolkit, season, SCROLL_MOSS));
+  scene.add(createScrollPlants(toolkit, season, time));
 
   const structureMaterials = createStructureMaterials(toolkit);
   const gate = createScrollGate(toolkit, structureMaterials);
@@ -55,6 +68,8 @@ function buildTerrainAndGateScene(toolkit: InkToolkit, time: TimeOfDay, season: 
   scene.add(stonesAndSand.group);
   scene.add(createScrollPond(toolkit, stonesAndSand.stoneMat, time));
   scene.add(createScrollBridge(toolkit, structureMaterials));
+  const falling = createScrollFalling(toolkit, season, time);
+  if (falling) scene.add(falling);
 
   return scene;
 }
@@ -136,7 +151,7 @@ function startScrollGarden(
 
   try {
     toolkit = createInkToolkit();
-    applyBasePalette(toolkit, time);
+    applyBasePalette(toolkit, time, season);
     scene = buildTerrainAndGateScene(toolkit, time, season);
 
     const camera = new PerspectiveCamera(46, 1, 0.05, 420);
@@ -163,7 +178,7 @@ function startScrollGarden(
       if (!toolkit || !scene) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
       last = now;
-      if (!paused) simSec += dt;
+      simSec = advanceSimTime(simSec, dt, paused);
       toolkit.uniforms.uTime.value = simSec;
       renderer.render(scene, camera);
       if (!paused) loop.kick();

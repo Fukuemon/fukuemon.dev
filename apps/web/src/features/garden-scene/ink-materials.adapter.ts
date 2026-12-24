@@ -39,6 +39,9 @@ type InkSharedUniforms = Readonly<{
   uInk: { value: ThreeColor };
   uMist: { value: ThreeColor };
   uWhite: { value: ThreeColor };
+  uGlow: { value: ThreeColor };
+  uGlowA: { value: number };
+  uDark: { value: number };
   uSun: { value: Vector3 };
   uFog: { value: number };
   uTint: { value: number };
@@ -113,8 +116,8 @@ export type InkToolkit = Readonly<{
 /** 全墨シェーダが共有する GLSL ヘッダー（`aerial` と `bleed`） */
 export const INK_COMMON_GLSL = `
 precision highp float;
-uniform sampler2D uN; uniform vec3 uPaper, uInk, uMist, uWhite, uSun;
-uniform float uFog, uTint, uSnow, uTime;
+uniform sampler2D uN; uniform vec3 uPaper, uInk, uMist, uWhite, uGlow, uSun;
+uniform float uFog, uTint, uSnow, uTime, uGlowA, uDark;
 float aerial(float d, float y) {
   float f = 1.0 - exp(-pow(d / uFog, 1.45));
   float low = (1.0 - smoothstep(0.0, 2.4, y)) * smoothstep(9.0, 30.0, d) * 0.5;
@@ -291,6 +294,9 @@ export function createInkToolkit(): InkToolkit {
     uInk: { value: createInkColor(INK_DEFAULT_COLORS.ink) },
     uMist: { value: createInkColor(INK_DEFAULT_COLORS.mist) },
     uWhite: { value: createInkColor(INK_DEFAULT_COLORS.white) },
+    uGlow: { value: createInkColor(INK_DEFAULT_COLORS.white) },
+    uGlowA: { value: 0 },
+    uDark: { value: 0 },
     uSun: { value: new Vector3(-0.5, 0.75, 0.42).normalize() },
     uFog: { value: 27 },
     uTint: { value: 1 },
@@ -400,8 +406,15 @@ export function createInkToolkit(): InkToolkit {
     createSolidMaterial,
     createInkedMesh,
     createStrokeMesh,
-    createLeafMesh: (items, options) =>
-      createLeafMesh(items, quadGeometry, sharedLeafMaterial, options),
+    createLeafMesh: (items, options = {}) => {
+      if (!options.fall && !options.glow) {
+        return createLeafMesh(items, quadGeometry, sharedLeafMaterial, options);
+      }
+      const material = createLeafMaterial(uniforms, INK_COMMON_GLSL, options);
+      const mesh = createLeafMesh(items, quadGeometry, material, options);
+      mesh.frustumCulled = false;
+      return mesh;
+    },
     dispose: () => {
       noiseTexture.dispose();
       atlasTexture.dispose();

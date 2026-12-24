@@ -18,6 +18,7 @@ pluginFramesTexts.overrideTexts(undefined, {
 });
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
+import { glslMinifyPlugin } from "./src/features/garden-scene/glsl-minify-plugin.adapter";
 
 const origins = resolveOrigins(process.env);
 
@@ -25,8 +26,8 @@ export default defineConfig({
   site: origins.site,
   vite: {
     // 墨の絵と署名のファイルは、ビルドでは worker の形でバンドルし、開発のサーバーでは通常の module として配る。仮想モジュールは、どちらのプラグインにも渡す
-    plugins: [siteOriginCss(origins), inkGateVirtualModule()],
-    worker: { plugins: () => [inkGateVirtualModule()] },
+    plugins: [siteOriginCss(origins), inkGateVirtualModule(), glslMinifyPlugin()],
+    worker: { plugins: () => [inkGateVirtualModule(), glslMinifyPlugin()] },
     // 小さいフォントのスライスを base64 で CSS に埋めさせない。
     // 埋めると、そのページで使わないスライスまで、描画を止める CSS と一緒に配ることになる
     build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },

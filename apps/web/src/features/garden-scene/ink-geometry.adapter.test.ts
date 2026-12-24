@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  createRockGeometry,
-  createTubeGeometry,
-  type TubeGeometryResult,
-} from "./ink-geometry.adapter";
+import { createRockGeometry, createTubeGeometry } from "./ink-geometry.adapter";
 
 describe("ink-geometry.adapter", () => {
   it("createRockGeometry は頂点と法線を持つ BufferGeometry を返す", () => {
@@ -14,7 +10,7 @@ describe("ink-geometry.adapter", () => {
   });
 
   it("createTubeGeometry は頂点・UV・法線・中心曲線を返す", () => {
-    const result: TubeGeometryResult = createTubeGeometry(
+    const result = createTubeGeometry(
       [
         [0, 0, 0],
         [0.15, 1.2, 0],

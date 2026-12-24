@@ -201,6 +201,13 @@ export const WASH_ATLAS_STOPS: readonly (readonly [number, string])[] = [
   [1, "rgba(255, 255, 255, 0)"],
 ];
 
+/** 葉アトラスの点（dot）タイルの放射グラデーション。蛍、灯籠の光、雪に使う */
+export const DOT_ATLAS_STOPS: readonly (readonly [number, string])[] = [
+  [0, "rgba(255, 255, 255, 1)"],
+  [0.45, "rgba(255, 255, 255, 1)"],
+  [1, "rgba(255, 255, 255, 0)"],
+];
+
 /** 墨の材質の共通 uniform の既定色 */
 export const INK_DEFAULT_COLORS = {
   paper: "#fbfaf4",
@@ -217,6 +224,14 @@ export type InkTimePalette = Readonly<{
   ink: string;
   white: string;
   sun: readonly [number, number, number];
+  /** 地平の近くの空に差す色 */
+  glow: string;
+  /** glow の強さ（0〜1） */
+  glowAlpha: number;
+  /** 空の日か月。方位と高さは角度（ラジアン）、半径は見かけの角度。昼は null */
+  orb: Readonly<{ azimuth: number; elevation: number; radius: number; color: string }> | null;
+  /** 夜は 1。空の上の墨を濃くする */
+  dark: number;
 }>;
 
 /** 墨の場面の時間帯ごとの色 */
@@ -227,6 +242,10 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     ink: "#2b2522",
     white: "#fffdf8",
     sun: [0.62, 0.5, -0.45],
+    glow: "#f3c48e",
+    glowAlpha: 0.5,
+    orb: { azimuth: 0.36, elevation: 0.2, radius: 0.032, color: "#ec9f62" },
+    dark: 0,
   },
   day: {
     paper: "#fbfaf4",
@@ -234,6 +253,10 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     ink: "#1c1a19",
     white: "#ffffff",
     sun: [-0.5, 0.75, 0.42],
+    glow: "#e4e6e2",
+    glowAlpha: 0.25,
+    orb: null,
+    dark: 0,
   },
   evening: {
     paper: "#f5e2ca",
@@ -241,6 +264,10 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     ink: "#2c1e1d",
     white: "#fdf3e6",
     sun: [-0.75, 0.35, -0.3],
+    glow: "#dc7f4f",
+    glowAlpha: 0.6,
+    orb: { azimuth: -0.1, elevation: 0.17, radius: 0.05, color: "#c64a2a" },
+    dark: 0,
   },
   night: {
     paper: "#4a566b",
@@ -248,14 +275,34 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     ink: "#0b0f17",
     white: "#c9d2e0",
     sun: [-0.4, 0.8, 0.3],
+    glow: "#5d6c86",
+    glowAlpha: 0.35,
+    orb: { azimuth: -0.2, elevation: 0.33, radius: 0.036, color: "#f1ead2" },
+    dark: 1,
   },
 };
 
-/** 墨の場面の季節ごとの葉・松・苔の色 */
+/** 墨の場面の季節ごとの葉・松・苔の色と、木と地面に使う葉の形 */
 export type InkSeasonPalette = Readonly<{
   leaf: readonly string[];
   pine: string;
   moss: string;
+  /** 落葉樹の葉のタイル。冬は null で枝だけにする */
+  tiles:
+    | readonly ["sakura0", "sakura1"]
+    | readonly ["momiji0", "momiji1"]
+    | readonly ["green0", "green1"]
+    | null;
+  /** 地面に散る物のタイル。無い季節は null */
+  ground: "petal" | "leaf" | null;
+  /** 上から舞う物。大きさは m、speed は落ちる速さ（m/s）の基準。夏は null で、蛍を別に出す */
+  fall: Readonly<{
+    tile: "petal" | "leaf" | "dot";
+    color: string;
+    count: number;
+    size: number;
+    speed: number;
+  }> | null;
 }>;
 
 /** 墨の場面の季節ごとの色 */
@@ -264,23 +311,49 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
     leaf: ["#dd8ea2", "#e7a9b8", "#f0c8d1"],
     pine: "#33473a",
     moss: "#7f9464",
+    tiles: ["sakura0", "sakura1"],
+    ground: "petal",
+    fall: { tile: "petal", color: "#dd8da2", count: 90, size: 0.085, speed: 0.5 },
   },
   summer: {
     leaf: ["#4d6b45", "#648555", "#3c5a41"],
     pine: "#2b4737",
     moss: "#5f8350",
+    tiles: ["green0", "green1"],
+    ground: null,
+    fall: null,
   },
   autumn: {
     leaf: ["#ad3a24", "#c75c2e", "#d2883a"],
     pine: "#39463a",
     moss: "#8b8a55",
+    tiles: ["momiji0", "momiji1"],
+    ground: "leaf",
+    fall: { tile: "leaf", color: "#b2432a", count: 60, size: 0.12, speed: 0.42 },
   },
   winter: {
     leaf: [],
     pine: "#36423e",
     moss: "#a9ada6",
+    tiles: null,
+    ground: null,
+    fall: { tile: "dot", color: "#ffffff", count: 240, size: 0.055, speed: 0.62 },
   },
 };
+
+/** 墨の場面の景物の色 */
+export const INK_PLANT_COLORS = {
+  lampLit: "#f5cf82",
+  lampGlow: "#f3c873",
+  susuki: "#b39a6a",
+  reed: "#4b7450",
+  iris: "#5d5fa0",
+  lotusLeaf: "#5f8a62",
+  lotusFlower: "#e2a0b2",
+  snowNight: "#e8edf5",
+  fireflyNight: "#eaf59a",
+  fireflyEvening: "#d9c94e",
+} as const;
 
 /** 遠景の山並みに差す季節の淡彩 */
 export type InkMountainTint = Readonly<{
