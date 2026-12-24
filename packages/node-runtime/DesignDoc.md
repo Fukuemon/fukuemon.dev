@@ -128,7 +128,7 @@ unkernel を import するのは `kernel.ts` と `index.ts` で、ほかは仮�
 
 registry の応答の Edge のキャッシュは未実装である。
 
-- 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、`cacheTurns: true` にする。
+- 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、HTTP ディスクの `cacheTurns: true` と `chunkSize: 4 MiB` にする。
 - ディスクは、読み取り専用の OS `pruned.erofs` と、教材ごとの読み取り専用の `nm-pb.erofs`、書き込みを受ける OPFS の永続ディスクの 3 つにする。
 - `/work` は tmpfs にし、起動のたびに `bootNodeRuntime` が受けたファイルを書く。訪問者のファイルのうち IndexedDB に保存しないもの（`.env` などのシークレット、ビルドの出力、上限を超えたファイル）を、永続ディスクに残さないためである。
   - ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](../../apps/playground/adr/save-visitor-files.md)
@@ -160,8 +160,12 @@ registry の応答の Edge のキャッシュは未実装である。
 - `<material-id>` は、サンプルでは `sample` の ID、記事の教材では埋め込みの ID の `/` を `.` に替えた値にする。
   - この対応は、`apps/playground` の `src/domain/project/material-id.ts` が持つ。
 - 起動の起点は `node/<material-id>.json` だけにする。ファイルのパスは、この JSON から決める。
-- Worker は、R2 の `head` で大きさと `httpEtag` と `uploaded` を読み、`If-None-Match`、`Range`、`If-Range` を自分で判定する。`httpEtag` を `ETag`、`uploaded` を `Last-Modified` として返し、`Range` には 206 と `Content-Range` で答える。
-  - 本文は、決めた範囲と `onlyIf.etagMatches`（`head` で読んだ ETag）を付けた R2 の `get` で読む。
+- Worker は、`immutable` なパスの単純な `GET` を、事前 `head` なしの R2 `get` 1 往復で返す。
+  - 対象は `If-None-Match` と `If-Range` が無く、`Range` 無しか `bytes=start-end`・`bytes=start-` の要求である。
+  - `HEAD`、`no-cache` の JSON、条件ヘッダ付き、suffix Range や不正な `Range`、`get` 失敗時は `head` を先に読む。
+  - `head` 経由では、大きさと `httpEtag` と `uploaded` から `If-None-Match`、`Range`、`If-Range` を Worker が判定する。
+  - どちらの経路でも `httpEtag` を強い `ETag`、`uploaded` を `Last-Modified` で返す。`Range` には 206、範囲外には 416 で答える。
+  - `head` 経由の本文は、決めた範囲と `onlyIf.etagMatches`（`head` で読んだ ETag）を付けた R2 の `get` で読む。
   - `head` と `get` の間にオブジェクトが入れ替わって `get` が本文を返さないときは、`head` から 1 回だけやり直す。
   - やり直しでも入れ替わっていたときは、`Retry-After: 1` と `Cache-Control: no-store` を付けた 503 を返す。
 - `.erofs` は zstd で圧縮済みなので、`application/octet-stream` で返し、`Content-Encoding` を付けない。付けると `ETag` が弱くなるか、`Range` のバイト位置が圧縮後の位置になる。
