@@ -9,6 +9,20 @@ describe("generateRockMeshData", () => {
     expect(first.indices).toStrictEqual(second.indices);
   });
 
+  it("固定シードに対する代表頂点の座標が一致し、乱数呼び出し順の変化を検知できる", () => {
+    const rock = generateRockMeshData(42, [0.8, 0.6, 0.5], { detail: 2, cuts: 8 });
+    const expected: readonly (readonly [number, readonly [number, number, number]])[] = [
+      [0, [-0.539904, 0.39297, 0.093266]],
+      [30, [-0.769486, 0, 0.099077]],
+      [91, [0.723643, 0.216579, 0]],
+    ];
+    for (const [index, [ex, ey, ez]] of expected) {
+      expect(rock.positions[index * 3]).toBeCloseTo(ex, 5);
+      expect(rock.positions[index * 3 + 1]).toBeCloseTo(ey, 5);
+      expect(rock.positions[index * 3 + 2]).toBeCloseTo(ez, 5);
+    }
+  });
+
   it("別のシードからは異なる頂点配列を生成する", () => {
     const a = generateRockMeshData(4, [0.8, 0.6, 0.5], { detail: 2, cuts: 8 });
     const b = generateRockMeshData(9, [0.8, 0.6, 0.5], { detail: 2, cuts: 8 });
@@ -59,6 +73,24 @@ describe("generateTubeMeshData", () => {
     expect(first.positions).toStrictEqual(second.positions);
     expect(first.uvs).toStrictEqual(second.uvs);
     expect(first.indices).toStrictEqual(second.indices);
+  });
+
+  it("固定シードに対する代表頂点の座標が一致し、乱数呼び出し順の変化を検知できる", () => {
+    const tube = generateTubeMeshData(trunk, 0.16, 0.05, {
+      segments: 12,
+      radialSegments: 6,
+      seed: 11,
+    });
+    const expected: readonly (readonly [number, readonly [number, number, number]])[] = [
+      [0, [0.224751, -0.033727, 0]],
+      [36, [0.0867, 1.24348, 0.047329]],
+      [77, [0.369992, 2.381345, -0.095568]],
+    ];
+    for (const [index, [ex, ey, ez]] of expected) {
+      expect(tube.positions[index * 3]).toBeCloseTo(ex, 5);
+      expect(tube.positions[index * 3 + 1]).toBeCloseTo(ey, 5);
+      expect(tube.positions[index * 3 + 2]).toBeCloseTo(ez, 5);
+    }
   });
 
   it("別のシードからは異なる頂点配列を生成する", () => {

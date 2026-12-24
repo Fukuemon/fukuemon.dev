@@ -140,19 +140,52 @@ describe("parseHexRgb と mixSrgbHex", () => {
     expect(mixSrgbHex("#000000", "#ffffff", -0.5)).toBe("#000000");
   });
 
-  it("墨の場面の既定色と時間帯・季節パレットが全組み合わせで定義されている", () => {
-    expect(parseHexRgb(INK_DEFAULT_COLORS.paper)).toHaveLength(3);
-    expect(Object.keys(INK_TIME_PALETTES).sort()).toStrictEqual([
-      "day",
-      "evening",
-      "morning",
-      "night",
-    ]);
-    expect(Object.keys(INK_SEASON_PALETTES).sort()).toStrictEqual([
-      "autumn",
-      "spring",
-      "summer",
-      "winter",
-    ]);
+  it.each(["", "oops", "#12", "#12345", "#1234567", "#gggggg", "##ffffff", "#fff "])(
+    "parseHexRgb は不正な色文字列 %j で例外を投げる",
+    (invalid) => {
+      expect(() => parseHexRgb(invalid)).toThrow();
+    },
+  );
+
+  it("mixSrgbHex は不正な色文字列を受け取ると例外を投げる", () => {
+    expect(() => mixSrgbHex("oops", "#ffffff", 0.5)).toThrow();
+    expect(() => mixSrgbHex("#ffffff", "oops", 0.5)).toThrow();
+  });
+
+  it("墨の場面と既存パレットの全色文字列が #rrggbb 形式である", () => {
+    const hex6 = /^#[0-9a-f]{6}$/;
+    for (const color of Object.values(INK_DEFAULT_COLORS)) {
+      expect(color).toMatch(hex6);
+    }
+    for (const palette of Object.values(INK_TIME_PALETTES)) {
+      for (const color of [palette.paper, palette.mist, palette.ink, palette.white]) {
+        expect(color).toMatch(hex6);
+      }
+    }
+    for (const palette of Object.values(INK_SEASON_PALETTES)) {
+      for (const color of [...palette.leaf, palette.pine, palette.moss]) {
+        expect(color).toMatch(hex6);
+      }
+    }
+    for (const palette of Object.values(TIME_PALETTES)) {
+      for (const [key, value] of Object.entries(palette)) {
+        if (typeof value === "string" && key !== "textMist") {
+          expect(value).toMatch(hex6);
+        }
+      }
+      if (palette.orb !== null) {
+        expect(palette.orb.color).toMatch(hex6);
+      }
+    }
+    for (const leaf of Object.values(SEASON_LEAVES)) {
+      if (leaf !== null) {
+        for (const color of leaf.colors) {
+          expect(color).toMatch(hex6);
+        }
+      }
+    }
+    for (const fall of Object.values(SEASON_FALLS)) {
+      expect(fall.color).toMatch(hex6);
+    }
   });
 });
