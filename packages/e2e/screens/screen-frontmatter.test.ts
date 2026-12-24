@@ -1,7 +1,7 @@
 /**
  * screen-frontmatter.ts の単体テスト。
  *
- * 実行: node --test packages/screens/skills/write-screen-spec/assets/adapters/playwright/screen-frontmatter.test.mts
+ * 実行: pnpm --filter @fukuemon/e2e test
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";

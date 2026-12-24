@@ -304,7 +304,7 @@ const KIND_CASES = [
     detail: "frontmatter の kind を読めない",
   },
   {
-    title: "kind が screen と dialog 以外の値",
+    title: "kind が screen、dialog、layout 以外の値",
     frontmatter: ["kind: modal"],
     detail: "kind の値「modal」は screen、dialog、layout のどれでもない",
   },
