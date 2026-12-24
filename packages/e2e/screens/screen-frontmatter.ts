@@ -5,7 +5,7 @@
  */
 
 /** frontmatter の 1 行を読んだ結果。値は前後の空白を除き、引用符は残す。 */
-type FrontmatterKeyValue = {
+export type FrontmatterKeyValue = {
   key: string;
   rawValue: string;
 };
