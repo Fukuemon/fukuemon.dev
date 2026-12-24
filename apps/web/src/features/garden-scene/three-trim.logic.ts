@@ -37,15 +37,13 @@ export function keptChunks(
   chunks: ReadonlyMap<string, string>,
   roots: readonly string[] = CHUNK_ROOTS,
 ): ReadonlySet<string> {
-  const kept = new Set<string>();
-  const visit = (name: string): void => {
-    if (kept.has(name)) return;
+  const kept = new Set(roots);
+  // constraint: Set は、繰り返しの途中で足した値もたどる
+  for (const name of kept) {
     const source = chunks.get(name);
     if (source === undefined) throw new Error(`残す ShaderChunk の ${name} が three に無い`);
-    kept.add(name);
-    includesOf(source).forEach(visit);
-  };
-  roots.forEach(visit);
+    for (const included of includesOf(source)) kept.add(included);
+  }
   return kept;
 }
 
