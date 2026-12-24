@@ -56,14 +56,26 @@ const skipBlockComment = (sql: string, start: number): number | undefined => {
   return depth === 0 ? index : undefined;
 };
 
-const skipSingleQuoted = (
-  sql: string,
-  start: number,
-  escapeString: boolean,
-): number | undefined => {
+const skipSingleQuoted = (sql: string, start: number): number | undefined => {
   let index = start + 1;
   while (index < sql.length) {
-    if (escapeString && sql[index] === "\\") {
+    if (sql[index] === "'") {
+      if (sql[index + 1] === "'") {
+        index += ESCAPE_STEP;
+      } else {
+        return index;
+      }
+    } else {
+      index += 1;
+    }
+  }
+  return undefined;
+};
+
+const skipEscapeSingleQuoted = (sql: string, start: number): number | undefined => {
+  let index = start + 1;
+  while (index < sql.length) {
+    if (sql[index] === "\\") {
       index += ESCAPE_STEP;
     } else if (sql[index] === "'") {
       if (sql[index + 1] === "'") {
@@ -132,7 +144,7 @@ const inspectTrailingSql = (sql: string): TrailingSql => {
       const end = skipIdentifier(sql, index);
       const word = sql.slice(index, end);
       if ((word === "E" || word === "e") && sql[end] === "'") {
-        const closeAt = skipSingleQuoted(sql, end, true);
+        const closeAt = skipEscapeSingleQuoted(sql, end);
         if (closeAt === undefined) return { kind: "unclosed" };
         lastCodeAt = closeAt;
         lastCodeChar = "'";
@@ -150,7 +162,7 @@ const inspectTrailingSql = (sql: string): TrailingSql => {
     }
     if (char === "'") {
       const isEscape: boolean = continuedEscapeString && sawLineBreak;
-      const closeAt = skipSingleQuoted(sql, index, isEscape);
+      const closeAt = isEscape ? skipEscapeSingleQuoted(sql, index) : skipSingleQuoted(sql, index);
       if (closeAt === undefined) return { kind: "unclosed" };
       lastCodeAt = closeAt;
       lastCodeChar = "'";
