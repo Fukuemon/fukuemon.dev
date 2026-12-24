@@ -69,11 +69,6 @@
 .floating {
   width: 4rem;
   height: 4rem;
-  border-radius: var(--app-radius-menu);
-  background-color: var(--app-color-surface-glass);
-  -webkit-backdrop-filter: blur(var(--app-blur-glass));
-  backdrop-filter: blur(var(--app-blur-glass));
-  box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating);
 }
 
 .bandItem {

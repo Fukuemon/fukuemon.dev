@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { clsx } from "clsx";
 
+import { glassSurfaceClassName } from "../base/GlassSurface/glass-surface-class-name";
 import styles from "./Shape.stories.module.css";
 
 /**
@@ -34,7 +35,10 @@ function ShapeTokens() {
             </code>
           </li>
           <li className={styles["itemCenter"]}>
-            <span aria-hidden="true" className={styles["floating"]} />
+            <span
+              aria-hidden="true"
+              className={clsx(styles["floating"], glassSurfaceClassName({ shape: "menu" }))}
+            />
             <code className={styles["name"]}>
               backdrop-filter: blur(var(--app-blur-glass)); box-shadow:
               var(--app-shadow-glass-inset), var(--app-shadow-floating)
@@ -61,19 +65,39 @@ function ShapeTokens() {
             <code className={styles["name"]}>stitch stitch-current</code>
           </li>
           <li className={styles["itemCenter"]}>
-            <span aria-hidden="true" className={styles["cornerPill"]} />
+            <span
+              aria-hidden="true"
+              className={clsx(styles["cornerGlass"], glassSurfaceClassName({ shape: "pill" }))}
+            />
             <code className={styles["name"]}>border-radius: var(--app-radius-pill)</code>
           </li>
           <li className={styles["itemCenter"]}>
-            <span aria-hidden="true" className={styles["cornerMenu"]} />
+            <span
+              aria-hidden="true"
+              className={clsx(styles["cornerGlass"], glassSurfaceClassName({ shape: "menu" }))}
+            />
             <code className={styles["name"]}>border-radius: var(--app-radius-menu)</code>
           </li>
           <li className={styles["itemCenter"]}>
-            <span aria-hidden="true" className={styles["cornerSheet"]} />
+            <span
+              aria-hidden="true"
+              className={clsx(
+                glassSurfaceClassName({ shape: "bar" }),
+                styles["cornerGlass"],
+                styles["cornerSheet"],
+              )}
+            />
             <code className={styles["name"]}>border-radius: var(--app-radius-sheet)</code>
           </li>
           <li className={styles["itemCenter"]}>
-            <span aria-hidden="true" className={styles["cornerSheetMobile"]} />
+            <span
+              aria-hidden="true"
+              className={clsx(
+                glassSurfaceClassName({ shape: "bar" }),
+                styles["cornerGlass"],
+                styles["cornerSheetMobile"],
+              )}
+            />
             <code className={styles["name"]}>
               border-start-*-radius: var(--app-radius-sheet-mobile)
             </code>
