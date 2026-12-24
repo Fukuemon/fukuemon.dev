@@ -31,6 +31,7 @@ import {
 } from "./scroll-garden-structures.adapter";
 import {
   createScrollGround,
+  createScrollMist,
   createScrollPond,
   createScrollSky,
   createScrollStonesAndSand,
@@ -43,13 +44,17 @@ function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay, season: Season):
   u.uInk.value.copy(createInkColor(palette.ink));
   u.uMist.value.copy(createInkColor(palette.mist));
   u.uWhite.value.copy(createInkColor(palette.white));
+  u.uGlow.value.copy(createInkColor(palette.glow));
+  u.uGlowA.value = palette.glowAlpha;
+  u.uDark.value = palette.dark;
   u.uSun.value.set(palette.sun[0], palette.sun[1], palette.sun[2]).normalize();
   u.uSnow.value = season === "winter" ? 1 : 0;
 }
 
 function buildTerrainAndGateScene(toolkit: InkToolkit, time: TimeOfDay, season: Season): Scene {
   const scene = new Scene();
-  scene.add(createScrollSky(toolkit, season));
+  scene.add(createScrollSky(toolkit, season, time));
+  scene.add(createScrollMist(toolkit));
   scene.add(createScrollGround(toolkit, season, SCROLL_MOSS));
   scene.add(createScrollPlants(toolkit, season, time));
 

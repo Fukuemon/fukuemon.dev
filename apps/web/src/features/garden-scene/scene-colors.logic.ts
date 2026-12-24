@@ -217,6 +217,14 @@ export type InkTimePalette = Readonly<{
   ink: string;
   white: string;
   sun: readonly [number, number, number];
+  /** 地平の近くの空に差す色 */
+  glow: string;
+  /** glow の強さ（0〜1） */
+  glowAlpha: number;
+  /** 空の日か月。方位と高さは角度（ラジアン）、半径は見かけの角度。昼は null */
+  orb: Readonly<{ azimuth: number; elevation: number; radius: number; color: string }> | null;
+  /** 夜は 1。空の上の墨を濃くする */
+  dark: number;
 }>;
 
 /** 墨の場面の時間帯ごとの色 */
@@ -227,6 +235,10 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     ink: "#2b2522",
     white: "#fffdf8",
     sun: [0.62, 0.5, -0.45],
+    glow: "#f3c48e",
+    glowAlpha: 0.5,
+    orb: { azimuth: 0.36, elevation: 0.2, radius: 0.032, color: "#ec9f62" },
+    dark: 0,
   },
   day: {
     paper: "#fbfaf4",
@@ -234,6 +246,10 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     ink: "#1c1a19",
     white: "#ffffff",
     sun: [-0.5, 0.75, 0.42],
+    glow: "#e4e6e2",
+    glowAlpha: 0.25,
+    orb: null,
+    dark: 0,
   },
   evening: {
     paper: "#f5e2ca",
@@ -241,6 +257,10 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     ink: "#2c1e1d",
     white: "#fdf3e6",
     sun: [-0.75, 0.35, -0.3],
+    glow: "#dc7f4f",
+    glowAlpha: 0.6,
+    orb: { azimuth: -0.1, elevation: 0.17, radius: 0.05, color: "#c64a2a" },
+    dark: 0,
   },
   night: {
     paper: "#4a566b",
@@ -248,6 +268,10 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     ink: "#0b0f17",
     white: "#c9d2e0",
     sun: [-0.4, 0.8, 0.3],
+    glow: "#5d6c86",
+    glowAlpha: 0.35,
+    orb: { azimuth: -0.2, elevation: 0.33, radius: 0.036, color: "#f1ead2" },
+    dark: 1,
   },
 };
 

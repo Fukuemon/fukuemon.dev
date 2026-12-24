@@ -2,6 +2,7 @@ import {
   BackSide,
   CanvasTexture,
   CircleGeometry,
+  DoubleSide,
   Group,
   LinearFilter,
   Mesh,
@@ -10,6 +11,7 @@ import {
   RepeatWrapping,
   ShaderMaterial,
   SphereGeometry,
+  Vector3,
   Vector4,
 } from "three";
 import { DESIGN, MOUNTAINS, ridgeY } from "../../domain/layout";
@@ -64,8 +66,8 @@ const SKY_FRAGMENT_SHADER =
   INK_COMMON_GLSL +
   `
 uniform sampler2D uM;
-uniform vec3 uMt;
-uniform float uMa, uH, uB;
+uniform vec3 uMt, uO, uOc;
+uniform float uOr, uMa, uH, uB;
 varying vec3 vP;
 void main() {
   vec3 d = normalize(vP);
@@ -75,7 +77,16 @@ void main() {
   float n = textureLod(uN, vec2(th * 0.4774648, el * 0.42), 1.0).r;
   float f = textureLod(uN, vec2(th * 1.909859, el * 1.6), 0.5).r;
   vec3 c = mix(uPaper, uMist, 1.0 - smoothstep(0.0, 0.5, el));
-  c = mix(c, uInk, smoothstep(0.28, 1.1, el + (n - 0.5) * 0.5) * 0.1 * smoothstep(0.35, 0.7, n + 0.12));
+  float gl = uGlowA * exp(-pow(max(el - 0.02, 0.0) * 3.4, 1.4)) * (0.55 + 0.9 * (n - 0.2));
+  if (uOr > 0.0) gl *= 0.45 + 0.75 * smoothstep(-0.3, 1.0, dot(d, uO));
+  c = mix(c, uGlow, clamp(gl, 0.0, 0.85));
+  c = mix(c, uInk, smoothstep(0.28, 1.1, el + (n - 0.5) * 0.5) * mix(0.1, 0.3, uDark) * smoothstep(0.35, 0.7, n + 0.12));
+  if (uOr > 0.0) {
+    float o = acos(clamp(dot(d, uO), -1.0, 1.0));
+    float e = uOr * (1.0 + (f - 0.5) * 0.07);
+    c = mix(c, uOc, 0.35 * exp(-max(o - uOr, 0.0) * 13.0));
+    c = mix(c, uOc, (1.0 - smoothstep(e - 0.0025, e + 0.0025, o)) * (0.78 + 0.4 * (f - 0.3)));
+  }
   float a = texture2D(uM, vec2(th / 6.2831853 + 0.5, (el + uB) / uH)).a * step(-uB, el) * step(el, uH - uB);
   float mm = a * (0.7 + 0.7 * (f - 0.15)) * smoothstep(-0.02, 0.11, el + (n - 0.5) * 0.05);
   vec3 mc = mix(uInk, uMt, uMa);
@@ -245,16 +256,24 @@ function createMountainTexture(): CanvasTexture {
  * 縦長画面でも門の上の空が切れないよう、`SphereGeometry` を `depthWrite: false`・`depthTest: false`・`frustumCulled: false` で置く。
  * @param toolkit 墨の材質ツールキット
  * @param season 季節（山並みの淡彩を決める）
+ * @param time 時間帯（日か月の位置と色を決める）
  * @returns 空と遠景山並みの天球メッシュ
  * @example
  * ```ts
- * scene.add(createScrollSky(toolkit, "spring"));
+ * scene.add(createScrollSky(toolkit, "spring", "day"));
  * ```
  */
-export function createScrollSky(toolkit: InkToolkit, season: Season): Mesh {
+export function createScrollSky(toolkit: InkToolkit, season: Season, time: TimeOfDay): Mesh {
   const mountainTexture = createMountainTexture();
   const tint = INK_MOUNTAIN_TINTS[season];
   const scale = SKY_CANVAS_W / TAU;
+  const { orb, white } = INK_TIME_PALETTES[time];
+  const orbDirection = new Vector3();
+  if (orb) {
+    orbDirection
+      .set(Math.sin(orb.azimuth), Math.tan(orb.elevation), -Math.cos(orb.azimuth))
+      .normalize();
+  }
   const material = new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
@@ -262,6 +281,9 @@ export function createScrollSky(toolkit: InkToolkit, season: Season): Mesh {
     uniforms: {
       ...toolkit.uniforms,
       uM: { value: mountainTexture },
+      uO: { value: orbDirection },
+      uOr: { value: orb?.radius ?? 0 },
+      uOc: { value: createInkColor(orb?.color ?? white) },
       uMt: { value: createInkColor(tint.color) },
       uMa: { value: tint.alpha },
       uH: { value: SKY_CANVAS_H / scale },
@@ -623,5 +645,74 @@ export function createScrollPond(
     });
   }
 
+  return group;
+}
+
+const MIST_VERTEX_SHADER = `
+varying vec2 vUv; varying float vD;
+void main() {
+  vUv = uv;
+  vec3 r = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
+  vec4 w = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  vec2 s = vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
+  w.xyz += r * position.x * s.x + vec3(0.0, position.y * s.y, 0.0);
+  vec4 m = viewMatrix * w; vD = length(m.xyz); gl_Position = projectionMatrix * m;
+}`;
+
+const MIST_FRAGMENT_SHADER =
+  INK_COMMON_GLSL +
+  `
+uniform float uA, uSeed;
+varying vec2 vUv; varying float vD;
+void main() {
+  vec2 p = vUv * 2.0 - 1.0;
+  float n = texture2D(uN, vec2(vUv.x * 0.6 + uSeed + uTime * 0.004, vUv.y * 0.28 + uSeed)).r;
+  float m = texture2D(uN, vec2(vUv.x * 1.6 - uTime * 0.003, vUv.y * 0.5 + uSeed)).r;
+  float a = (1.0 - smoothstep(0.35, 1.0, abs(p.x))) * (1.0 - smoothstep(0.08, 0.95, abs(p.y + (n - 0.5) * 0.9) + (m - 0.5) * 0.5));
+  gl_FragColor = vec4(uMist, a * uA * smoothstep(3.0, 8.0, vD) * smoothstep(0.3, 1.0, uTint));
+}`;
+
+/** 霞の帯の中心 `[x, y, z]`、幅、高さ、濃さ（m） */
+const MIST_BANDS: readonly (readonly [number, number, number, number, number, number])[] = [
+  [-6, 1.5, -17.6, 17, 1.9, 0.72],
+  [-10, 3.4, -24, 19, 2.6, 0.9],
+  [-3, 0.9, -24.5, 15, 1.4, 0.8],
+  [6, 1.6, -34.4, 26, 2.4, 0.85],
+  [9, 2.6, -15.2, 16, 1.6, 0.6],
+  [-8, 2.2, -13.8, 13, 1.4, 0.55],
+  [0, 3.2, -36, 34, 2.6, 0.9],
+];
+
+/**
+ * 庭の奥にたなびく霞の帯を構築する。帯は常にカメラの正面を向く。
+ * @param toolkit 墨の材質ツールキット
+ * @returns 霞の帯のグループ
+ * @example
+ * ```ts
+ * scene.add(createScrollMist(toolkit));
+ * ```
+ */
+export function createScrollMist(toolkit: InkToolkit): Group {
+  const group = new Group();
+  const geometry = new PlaneGeometry(1, 1);
+  for (const [x, y, z, w, h, alpha] of MIST_BANDS) {
+    const material = new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+      uniforms: {
+        ...toolkit.uniforms,
+        uA: { value: alpha },
+        uSeed: { value: Math.abs(Math.sin(x * 3 + z)) },
+      },
+      vertexShader: MIST_VERTEX_SHADER,
+      fragmentShader: MIST_FRAGMENT_SHADER,
+    });
+    const band = new Mesh(geometry, material);
+    band.position.set(x, y, z);
+    band.scale.set(w, h, 1);
+    band.renderOrder = 3;
+    group.add(band);
+  }
   return group;
 }
