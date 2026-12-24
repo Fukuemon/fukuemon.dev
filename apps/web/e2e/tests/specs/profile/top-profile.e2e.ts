@@ -124,22 +124,31 @@ test.describe("トップの本文と巻末セクション", () => {
       await expect(page.getByTestId("top-garden-colophon-top")).toBeHidden();
     });
 
-    test("通常ページで季節を変えると読み込み直さずに印と隣の文が更新され、動きオンでは巻末までスクロールしたときに印の動きが始まること", async ({
+    test("通常ページで設定の面から季節と時間帯を変えると読み込み直さずに印と隣の文が更新され、動きオンでは到達前は見えず到達時に動きが始まること", async ({
       page,
     }) => {
       await openPlainTop(page, { garden: "off", season: "winter", time: "night", motion: "on" });
       const seal = colophonSeal(page);
       await expect(seal).toHaveText("冬夜");
+      await expect(seal).toHaveAttribute("data-seal-pending", "");
       await expect(seal).not.toHaveAttribute("data-seal-visible");
+      await expect(seal).toHaveCSS("opacity", "0");
 
-      await page.evaluate(() => {
-        document.documentElement.dataset["season"] = "summer";
-      });
-      await expect(seal).toHaveText("夏夜");
-      await expect(colophonMessage(page)).toContainText("夏の夜");
+      await page.getByTestId("top-garden-settings-open").click();
+      await page.getByTestId("site-settings-dialog-season-summer").click();
+      await page.getByTestId("site-settings-dialog-time-morning").click();
+      await expect(seal).toHaveText("夏朝");
+      await expect(colophonMessage(page)).toContainText("夏の朝");
 
+      await page.getByTestId("site-settings-dialog-season-auto").click();
+      await page.getByTestId("site-settings-dialog-time-auto").click();
+      await expect(seal).toHaveText("秋昼");
+      await expect(colophonMessage(page)).toContainText("秋の昼");
+
+      await page.keyboard.press("Escape");
       await seal.scrollIntoViewIfNeeded();
       await expect(seal).toHaveAttribute("data-seal-visible", "");
+      await expect(seal).not.toHaveAttribute("data-seal-pending");
     });
   });
 

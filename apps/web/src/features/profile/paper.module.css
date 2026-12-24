@@ -258,6 +258,10 @@
   letter-spacing: 0.1em;
 }
 
+.seal[data-seal-pending] {
+  opacity: 0;
+}
+
 .seal[data-seal-visible] {
   animation: var(--app-motion-animation-seal-stamp);
 }
