@@ -33,21 +33,22 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-| 構成要素 | 種別 | 要素 ID（data-testid） |
-| --- | --- | --- |
-| ダイアログ見出し | 表示 |  |
-| 名前入力欄 | 入力 | `sample-create-dialog-name` |
-| 「キャンセル」ボタン | 操作 | `sample-create-dialog-cancel` |
-| 「登録する」ボタン | 操作 | `sample-create-dialog-submit` |
+<!-- screens:elements:start（生成。直すときは Story かコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | コンポーネント | 要素 ID（data-testid） |
+| --- | --- | --- | --- | --- |
+| 1 | ダイアログ見出し | 表示 | DialogTitle | |
+| 2 | 名前の入力欄 | 入力 | TextField | `sample-create-dialog-name` |
+| 3 | 「キャンセル」ボタン | 操作 | Button | `sample-create-dialog-cancel` |
+| 4 | 「登録する」ボタン | 操作 | Button | `sample-create-dialog-submit` |
+<!-- screens:elements:end -->
 
 ## 構成要素の詳細
 
-### 名前入力欄
+### 名前の入力欄
 
 #### 概要
 
-登録する利用者の名前を入力する欄。
+登録する利用者の名前を入れる欄。
 
 #### 入力
 
@@ -61,14 +62,14 @@ viewports: [desktop, mobile]
 
 #### 操作
 
-- 押したとき、入力内容を破棄してダイアログを閉じる。
+- 押したとき、入力を捨ててダイアログを閉じる。
   - ダイアログを閉じる
 
 ### 「登録する」ボタン
 
 #### 活性
 
-- 名前入力欄が空のとき、押せない。
+- 名前の入力欄が空のとき、押せない。
 - 送信中のとき、押せない。
 
 #### 操作
@@ -77,7 +78,7 @@ viewports: [desktop, mobile]
   <!-- API の設計の PR/MR で書く。画面の PR/MR では書かず、未定の API は ## 未確認事項 に書く
   - API: `<operationId>` (`POST /v1/samples`)
     - パラメーター
-      - `name`: 名前入力欄の値
+      - `name`: 名前の入力欄の値
     - 正常時（`201`）
       - ダイアログを閉じる
     - 異常時（`400`）

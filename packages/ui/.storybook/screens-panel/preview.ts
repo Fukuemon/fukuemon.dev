@@ -1,7 +1,7 @@
 /**
- * Storybook の仕様パネルの、プレビューの側の雛形。試作の中でクリックした要素から構成要素の表の行を選び、パネルへ送る。
+ * Storybook の仕様パネルの、プレビューの側の雛形。Story の中でクリックした要素から構成要素の表の行を選び、パネルへ送る。
  *
- * 利用者のリポジトリ（例: `.storybook/screens-panel/preview.ts`）へ selection.mts と `../playwright/element-locators.mts` と一緒に写し、
+ * 利用者のリポジトリ（例: `.storybook/screens-panel/preview.ts`）へ selection.mts、element-geometry.mts と `../playwright/element-locators.mts` と一緒に写し、
  * `.storybook/preview.ts` で `screensPanelDecorator` を decorators に足し、`installScreensPanel()` を 1 度呼ぶ。
  *
  * - decorator は今の Story の ID を覚えるだけで、DOM を変えない。撮影の画像が変わらないようにするため。
@@ -10,7 +10,6 @@
  * - ロールと文言の探し方は、撮影のヘルパーの Playwright の探し方を DOM で近似する。名前は前後の空白を除き、空白の続きを 1 つにして完全一致で比べる。
  *   要素 ID か `data-element` で引ける要素は、近似に頼らない。
  */
-import type { Decorator } from "@storybook/react-vite";
 import { addons } from "storybook/preview-api";
 import {
   PANEL_EVENTS,
@@ -24,6 +23,7 @@ import {
   type SelectorStrategy,
 } from "./selection.mts";
 import { DIALOG_SELECTOR } from "../playwright/element-locators.mts";
+import { clipBox, readGeometry } from "./element-geometry.mts";
 
 const LAYER_ID = "screens-panel-layer";
 const LAYER_Z_INDEX = "2147483647";
@@ -45,15 +45,20 @@ let currentMode: ModeMessage | undefined;
 /**
  * 今の Story の ID を覚える decorator。Story の描画には手を入れない。
  * Story が変わったら、前の Story の選択の層を外す。
+ * 描画のフレームワークの型を import しないので、どのフレームワークの Storybook の decorators にも渡せる。
+ *
+ * @param storyFn - Story を描く関数
+ * @param context - Story の ID を持つ文脈
+ * @returns `storyFn` の戻り値そのまま
  */
-export const screensPanelDecorator: Decorator = (storyFn, context) => {
+export function screensPanelDecorator<T>(storyFn: () => T, context: { id: string }): T {
   if (currentStoryId !== context.id) {
     currentStoryId = context.id;
     currentMode = undefined;
     removeLayer();
   }
   return storyFn();
-};
+}
 
 /**
  * パネルからの選択のモードの通知を受ける。`.storybook/preview.ts` から 1 度だけ呼ぶ。
@@ -138,6 +143,10 @@ const browserDom: SelectionDom<Element> = {
   },
   exists(selector, within) {
     return (within ?? document).querySelector(selector) !== null;
+  },
+  isInView(element) {
+    const { box, clips } = readGeometry(element);
+    return clipBox(box, clips) !== null;
   },
   visibleDialogs() {
     return [...document.querySelectorAll(DIALOG_SELECTOR)].filter(isVisible);

@@ -51,17 +51,19 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-| 構成要素 | 種別 | 要素 ID（data-testid） |
-| --- | --- | --- |
-| 画面見出し | 表示 |  |
-| 検索キーワード欄 | 入力 | `sample-list-search` |
-| 一覧テーブル | 表示 | `sample-list-results` |
-| 「新規作成」ボタン | 操作 | `sample-list-create` |
+<!-- screens:elements:start（生成。直すときは Story かコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | コンポーネント | 要素 ID（data-testid） |
+| --- | --- | --- | --- | --- |
+| 1 | 画面見出し | 表示 | （HTML） | |
+| 2 | 検索キーワードの入力欄 | 入力 | TextField | `sample-list-search` |
+| 3 | サンプルの表 | 表示 | Table | `sample-list-results` |
+| 3-1 | 名前の列 | 表示 | （HTML） | |
+| 4 | 「新規作成」ボタン | 操作 | Button | `sample-list-create` |
+<!-- screens:elements:end -->
 
 ## 構成要素の詳細
 
-### 一覧テーブル
+### サンプルの表
 
 #### 概要
 
@@ -71,11 +73,11 @@ viewports: [desktop, mobile]
 
 - 表示値: `items[].id`, `items[].name`
 
-### 検索キーワード欄
+### 検索キーワードの入力欄
 
 #### 入力
 
-- 100 文字を超えて入力したとき、101 文字目からは入力を受け付けない。
+- 100 文字を超えて入力したとき、101 文字目から受け付けない。
 
 ### 「新規作成」ボタン
 

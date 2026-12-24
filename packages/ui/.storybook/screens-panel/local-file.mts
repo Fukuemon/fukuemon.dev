@@ -90,7 +90,7 @@ export async function loadMarkdown(file: MarkdownFile, expected: { screenId: str
  * @param edits - 変更案
  * @returns 保存の結果
  * @example
- * await saveEdits(file, base, [{ kind: "remove", element: "「登録する」ボタン", aspect: "活性", from: "名前入力欄が空のとき、押せない。" }]);
+ * await saveEdits(file, base, [{ kind: "remove", element: "「登録する」ボタン", aspect: "活性", from: "名前の入力欄が空のとき、押せない。" }]);
  * // => { kind: "saved", loaded: { text, sha256 } }
  */
 export async function saveEdits(file: MarkdownFile, base: LoadedMarkdown, edits: readonly BehaviorEdit[]): Promise<SaveResult> {
