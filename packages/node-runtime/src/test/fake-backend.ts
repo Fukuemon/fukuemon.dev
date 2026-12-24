@@ -238,7 +238,7 @@ export function createFakeBackend(
         return process;
       },
       spawnShell: async (spawnOptions = {}) => {
-        const process = createFakeProcess("jsh", [], { terminal: spawnOptions.terminal });
+        const process = createFakeProcess("/bin/sh", [], { terminal: spawnOptions.terminal });
         processes.push(process);
         options.onSpawn?.(process);
         return process;

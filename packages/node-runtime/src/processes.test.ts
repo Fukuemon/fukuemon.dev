@@ -39,7 +39,7 @@ describe("processes", () => {
     const { runtime, created } = await bootFake();
     await runtime.processes.startShell({ terminal: { cols: 100, rows: 30 } });
     expect([created.processes[0]?.command, created.processes[0]?.terminal]).toStrictEqual([
-      "jsh",
+      "/bin/sh",
       { cols: 100, rows: 30 },
     ]);
   });
