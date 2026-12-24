@@ -1,6 +1,6 @@
 import { ShaderChunk } from "three";
 import { describe, expect, it } from "vitest";
-import { minifyGlsl } from "./glsl-minify.logic";
+import { minifyGlsl, minifyGlslPieces } from "./glsl-minify.logic";
 
 describe("minifyGlsl", () => {
   it("行頭の字下げ、改行、演算子の前後の空白を除く", () => {
@@ -25,10 +25,40 @@ describe("minifyGlsl", () => {
     );
   });
 
-  it("端の空白は、つなげる文字列と字句がくっつかないように 1 文字残す", () => {
-    expect(minifyGlsl("\n  precision highp float;\n")).toBe("\nprecision highp float;\n");
-    expect(minifyGlsl(" uniform float a; ")).toBe(" uniform float a; ");
-    expect(minifyGlsl("")).toBe("");
+  it.each([
+    [
+      "行のコメントの中の /* は、ブロックのコメントを始めない",
+      "void main() { // /* old\n  gl_Position = vec4(1.0); /* keep */\n}",
+      "void main(){gl_Position=vec4(1.0);}",
+    ],
+    [
+      "行のコメントの中の /* は、後ろの */ までを消さない",
+      "// x /* y\nfloat a;\n/* z */float b;",
+      "float a;float b;",
+    ],
+    [
+      "\\ で続く # の行は、続きの行を残し、終わりで改行する",
+      "#define TWICE(x) \\\n  ((x) * 2.0)\nfloat a;",
+      "#define TWICE(x) \\\n  ((x) * 2.0)\nfloat a;",
+    ],
+    ["# の行の後ろの空白は、改行にしない", "#define N ", "#define N "],
+    ["# の行の後の改行は、後ろがコメントでも残す", "#define A 1\n// c", "#define A 1\n"],
+    ["閉じないブロックのコメントがあれば、元のまま返す", "float  a; /* b", "float  a; /* b"],
+    ["# でない行が \\ で続けば、元のまま返す", "float  a = \\\n 1.0;", "float  a = \\\n 1.0;"],
+  ])("%s", (_name, source, expected) => {
+    expect(minifyGlsl(source)).toBe(expected);
+  });
+
+  it.each([
+    [
+      "改行を含む端は、改行を 1 つ残す",
+      "\n  precision highp float;\n",
+      "\nprecision highp float;\n",
+    ],
+    ["空白の端は、空白を 1 つ残す", " uniform float a; ", " uniform float a; "],
+    ["空の文字列は、空のまま返す", "", ""],
+  ])("つなげる文字列と字句がくっつかないように、%s", (_name, source, expected) => {
+    expect(minifyGlsl(source)).toBe(expected);
   });
 
   it("詰めると別の字句になる空白は残す", () => {
@@ -36,17 +66,57 @@ describe("minifyGlsl", () => {
   });
 });
 
+describe("minifyGlslPieces", () => {
+  it.each([
+    ["# の行の後ろに埋め込みが続く", ["#define N ", "\nfloat a;"]],
+    ["埋め込みの後ろに # の行が続く", ["#define TWO ", " .0 * 2.0\nfloat a;"]],
+    ["行のコメントが埋め込みをまたぐ", ["float a; // ", "\nfloat b;"]],
+    ["ブロックのコメントが埋め込みをまたぐ", ["float a; /* ", " */"]],
+  ])("%s ときは、詰めない", (_name, pieces) => {
+    expect(minifyGlslPieces(pieces)).toBeNull();
+  });
+
+  it("埋め込みの前後の改行は、コメントが挟まっても残す", () => {
+    expect(minifyGlslPieces(["float a;\n/* c */", " // note\n float b;"])).toStrictEqual([
+      "float a;\n",
+      "\nfloat b;",
+    ]);
+  });
+});
+
+/** 1 文字ずつ読んで、コメントを除く */
+function withoutComments(source: string): string {
+  let result = "";
+  let state: "code" | "line" | "block" = "code";
+  for (let i = 0; i < source.length; i++) {
+    const pair = source.slice(i, i + 2);
+    if (state === "code") {
+      if (pair === "//") state = "line";
+      else if (pair === "/*") state = "block";
+      if (state === "code") result += source.charAt(i);
+      else i++;
+    } else if (state === "line") {
+      if (source.charAt(i) === "\n") {
+        state = "code";
+        result += "\n";
+      }
+    } else if (pair === "*/") {
+      state = "code";
+      result += " ";
+      i++;
+    }
+  }
+  return result;
+}
+
 /** コメントを除いた字句の並び。2 文字の演算子は 1 つの字句にする */
 const tokens = (source: string): string[] =>
-  source
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/\/\/[^\n]*/g, "")
-    .match(/[\w.]+|\+\+|--|==|!=|<=|>=|&&|\|\||\S/g) ?? [];
+  withoutComments(source).match(/[\w.]+|\+\+|--|==|!=|<=|>=|&&|\|\||\S/g) ?? [];
 
 const directives = (source: string): string[] =>
-  source
+  withoutComments(source)
     .split("\n")
-    .map((line) => line.replace(/\/\/.*$/, "").trim())
+    .map((line) => line.trim())
     .filter((line) => line.startsWith("#"));
 
 // constraint: three の WebGLProgram がループを展開する正規表現と同じにする。詰めた後も当たることを確かめるため
@@ -55,18 +125,23 @@ const UNROLL_LOOP =
 
 describe("minifyGlsl と three のシェーダー", () => {
   const chunks = Object.entries(ShaderChunk);
+  const count = (source: string) => [...source.matchAll(UNROLL_LOOP)].length;
+  const resolve = (source: string) => source.replace(/\b(NUM|UNION)_\w+/g, "2");
+  const loops = chunks.map(([, source]) => count(resolve(source)));
 
   it.each(chunks)("%s は、字句と # の行が変わらない", (_name, source) => {
     const squeezed = minifyGlsl(source);
-    expect(tokens(squeezed)).toEqual(tokens(source));
-    expect(directives(squeezed)).toEqual(directives(source));
+    expect({ tokens: tokens(squeezed), directives: directives(squeezed) }).toStrictEqual({
+      tokens: tokens(source),
+      directives: directives(source),
+    });
+  });
+
+  it("three のシェーダーには、展開するループがある", () => {
+    expect(loops.some((n) => n > 0)).toBe(true);
   });
 
   it("展開するループは、詰めた後も three の正規表現に当たる", () => {
-    const count = (source: string) => [...source.matchAll(UNROLL_LOOP)].length;
-    const resolve = (source: string) => source.replace(/\b(NUM|UNION)_\w+/g, "2");
-    const before = chunks.map(([, source]) => count(resolve(source)));
-    expect(before.some((n) => n > 0)).toBe(true);
-    expect(chunks.map(([, source]) => count(resolve(minifyGlsl(source))))).toEqual(before);
+    expect(chunks.map(([, source]) => count(resolve(minifyGlsl(source))))).toStrictEqual(loops);
   });
 });

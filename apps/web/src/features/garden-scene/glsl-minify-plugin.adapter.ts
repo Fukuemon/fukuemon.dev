@@ -1,4 +1,5 @@
-import { minifyGlsl } from "./glsl-minify.logic";
+import { present } from "../../shared/lib/present.logic";
+import { minifyGlsl, minifyGlslPieces } from "./glsl-minify.logic";
 
 const GLSL_MARKER = /\bvoid main\s*\(|\bprecision highp\b|\buniform (float|vec[234]|sampler2D)\b/;
 
@@ -34,7 +35,7 @@ function nodesOf(value: unknown): Node[] {
   return [value, ...Object.values(value).flatMap(nodesOf)];
 }
 
-/** テンプレートの文字の部分か、入れ子の文字列なら、その中身の位置を返す */
+/** テンプレートの文字の部分か、文字列の、中身の位置を返す。`\` を含むときは null */
 function textSpanOf({ type, start, end, value }: Node, code: string): Span | null {
   if (typeof start !== "number" || typeof end !== "number") return null;
   const source = code.slice(start, end);
@@ -44,24 +45,54 @@ function textSpanOf({ type, start, end, value }: Node, code: string): Span | nul
   } else if (type === "Literal" && typeof value === "string") {
     text = source.slice(1, -1);
   }
-  if (!text || text.includes("\\")) return null;
+  if (text === null || text.includes("\\")) return null;
   // constraint: テンプレートの文字の部分の範囲は、解析器によって区切りの記号を含むので、中身の位置を探す
   const from = start + source.indexOf(text);
   return { start: from, end: from + text.length, text };
 }
 
-/** GLSL の目印を持つテンプレート文字列と、その中に入れ子にした文字列を、詰めた内容に置き換える位置を集める */
-function collectTemplates(program: unknown, code: string): Replacement[] {
-  const spans = nodesOf(program)
-    .filter((node) => node.type === "TemplateLiteral")
-    .flatMap((template) => {
-      const found = nodesOf(template).flatMap((node) => textSpanOf(node, code) ?? []);
-      return found.some((span) => GLSL_MARKER.test(span.text)) ? found : [];
-    });
-  return [...new Map(spans.map((span) => [span.start, span])).values()].map(
-    ({ start, end, text }) => ({ start, end, output: minifyGlsl(text) }),
-  );
+/**
+ * GLSL として差し込まれる文字列の節を集める。テンプレートの終わりの文字の部分は最後に置く。
+ * 三項演算子の条件、比較、関数の引数の文字列は、差し込まれないので含めない。
+ */
+function glslNodesOf(node: unknown): Node[] {
+  if (!isNode(node)) return [];
+  if (node.type === "ConditionalExpression")
+    return [...glslNodesOf(node["consequent"]), ...glslNodesOf(node["alternate"])];
+  if (node.type === "Literal") return typeof node["value"] === "string" ? [node] : [];
+  const { quasis, expressions } = node;
+  if (node.type !== "TemplateLiteral" || !Array.isArray(quasis) || !Array.isArray(expressions))
+    return [];
+  return [
+    ...quasis.slice(0, -1).filter(isNode),
+    ...expressions.flatMap(glslNodesOf),
+    ...quasis.slice(-1).filter(isNode),
+  ];
 }
+
+/** 1 つのテンプレートを詰めた内容に置き換える位置を返す。安全に詰められないときは空 */
+function replacementsOf(template: Node, code: string): Replacement[] {
+  const nodes = glslNodesOf(template);
+  const spans = nodes.flatMap((node) => textSpanOf(node, code) ?? []);
+  // constraint: `\` を含む断片は、コメントや `#` の行が埋め込みをまたぐかを調べられないので、テンプレートごと詰めない
+  if (spans.length !== nodes.length) return [];
+  if (!spans.some((span) => GLSL_MARKER.test(span.text))) return [];
+  const outputs = minifyGlslPieces(spans.map((span) => span.text));
+  if (outputs === null) return [];
+  return spans.map(({ start, end }, index) => ({ start, end, output: present(outputs[index]) }));
+}
+
+/** ほかのテンプレートの中にない、テンプレート文字列を集める */
+function outerTemplatesOf(value: unknown): Node[] {
+  if (Array.isArray(value)) return value.flatMap(outerTemplatesOf);
+  if (!isNode(value)) return [];
+  if (value.type === "TemplateLiteral") return [value];
+  return Object.values(value).flatMap(outerTemplatesOf);
+}
+
+/** GLSL の目印を持つテンプレート文字列と、そこに差し込む文字列を、詰めた内容に置き換える位置を集める */
+const collectTemplates = (program: unknown, code: string): Replacement[] =>
+  outerTemplatesOf(program).flatMap((template) => replacementsOf(template, code));
 
 /** `const ShaderChunk = { ... }` の値に使う変数の名前を返す */
 function chunkNamesOf(declarators: readonly Node[]): string[] {
@@ -94,7 +125,8 @@ function collectShaderChunks(program: unknown): Replacement[] {
 
 /**
  * ビルドのときに、庭の場面のシェーダーの文字列を詰める。
- * 対象は、GLSL の目印を持つテンプレート文字列と、その中に入れ子にした文字列と、three の `ShaderChunk` の文字列である。
+ * 対象は、GLSL の目印を持つテンプレート文字列と、そこに GLSL として差し込む文字列と、three の `ShaderChunk` の文字列である。
+ * コメントか `#` の行が埋め込みをまたぐテンプレートは、詰めない。
  * @returns Vite のプラグイン
  * @example
  * ```ts
