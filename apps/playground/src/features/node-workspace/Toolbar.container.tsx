@@ -1,7 +1,7 @@
 import { Button, ConfirmDialog, HelpButton, Link } from "@fukuemon/ui";
 import type { ReactNode } from "react";
 
-import { SAMPLE_OPTIONS } from "../../data/samples/samples";
+import { SAMPLE_OPTIONS } from "../../domain/samples/samples";
 import { saveStatusLabel } from "../../domain/project/labels";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
 import { BAND_CLASS } from "../../shared/page-header/band";

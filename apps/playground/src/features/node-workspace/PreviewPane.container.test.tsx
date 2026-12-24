@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
+import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import type { LogTerminal } from "./log-terminal.adapter";
 import { PreviewPane } from "./PreviewPane.container";

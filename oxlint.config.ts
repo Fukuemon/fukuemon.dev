@@ -13,7 +13,7 @@ type Restriction = {
   message: string;
 };
 
-const RULE_1 = "コンテンツの参照は data/ の公開関数を通す (context/codebase.md 規約 1)";
+const RULE_1 = "コンテンツの参照は infrastructure/ の公開関数を通す (context/codebase.md 規約 1)";
 const RULE_3 =
   "island は Astro を import しない。素の props だけを受ける (context/codebase.md 規約 3)";
 
@@ -26,7 +26,7 @@ const noPagesLayouts: Restriction[] = [
   {
     group: ["**/pages/**", "~/pages/**", "**/layouts/**", "~/layouts/**"],
     message:
-      "features と data / domain / shared は pages / layouts を参照しない (context/codebase.md 規約 5)",
+      "features と infrastructure / domain / shared は pages / layouts を参照しない (context/codebase.md 規約 5)",
   },
 ];
 
@@ -70,7 +70,7 @@ function featureOverrides(): OxlintOverride[] {
     const otherFeatures: Restriction[] = others.map((other) => ({
       regex: `^(~/features/|(\\.\\./)+(features/)?)${escapeRegex(other)}(/|$)`,
       message:
-        "feature どうしは参照しない。2 つ以上の feature が使うものは shared/ へ移す (context/codebase.md 規約 5)",
+        "feature どうしは参照しない。2 つ以上の feature が使うものは種類の合う層へ移す (context/codebase.md 規約 5)",
     }));
     const dir = `${FEATURES_DIR}/${feature}`;
     const base = [...noPagesLayouts, ...otherFeatures];
@@ -91,7 +91,7 @@ function featureOverrides(): OxlintOverride[] {
 const noFeaturesFromLayers: Restriction[] = [
   {
     group: ["**/features/**", "~/features/**"],
-    message: "data、domain、shared は features を参照しない (context/codebase.md 規約 5)",
+    message: "infrastructure、domain、shared は features を参照しない (context/codebase.md 規約 5)",
   },
 ];
 
@@ -323,7 +323,7 @@ export default defineConfig({
       ]),
     },
     {
-      files: ["apps/web/src/data/**"],
+      files: ["apps/web/src/infrastructure/**"],
       rules: restrict([], [...noFeaturesFromLayers, ...noPagesLayouts]),
     },
     {

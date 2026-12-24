@@ -38,7 +38,7 @@ verified_commit: unverified
 
 ### ディレクトリ
 
-`src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。
+`src/` は、`fvsa` の層（[層と置き場](../../context/conventions/code-layers.md)）で分ける。
 
 ```text
 apps/web/src/
@@ -56,7 +56,7 @@ apps/web/src/
     garden-stage/        トップの head で季節、時間帯、庭とイントロの表示を決める処理
     profile/             プロフィールの HTML と、書いている人の情報
     site-settings/       トップの表示の設定の面と歯車のボタン
-  data/                  記事とシリーズの取得
+  infrastructure/        記事とシリーズの取得
   domain/                記事の一覧とつながりの計算、庭の座標、イントロの時刻、季節と時間帯の判定
   shared/                2 つ以上の機能かレイアウトが使う、業務の知識を持たない部品と処理
 ```
@@ -65,10 +65,10 @@ apps/web/src/
 - rehype のプラグイン、フォントのサブセット、ビルド時の origin の解決と置き換え（`origins.ts`、`build-origins.ts`）は、`astro.config.ts` が使うので、`shared/` に置く。
 - プレイグラウンドの origin は、記事の埋め込みと `/playground` の一覧の両方が使うため、`shared/` に置く。
 - 業務の知識を持たない乱数は `shared/lib/` に置き、2 つ以上の機能から使う。`domain/` からも使ってよい。
-- `pages/` と `layouts/` には業務の処理を置かず、データの取得には `data/` を、計算には `domain/` と機能をそれぞれ呼び出す。
+- `pages/` と `layouts/` には業務の処理を置かず、データの取得には `infrastructure/` を、計算には `domain/` と機能をそれぞれ呼び出す。
 - `pages/index.astro`（組み立ての場所）は、`ink-gate`、`garden-scene`、`garden-stage`、`profile`、`site-settings` の 5 つの機能を組み合わせる。`garden-scene` と `ink-gate` の `?worker&url` も `pages/index.astro` から `garden-stage` へ渡す。
 - E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
-- `astro:content` に触れるのは、`content.config.ts` と、記事とシリーズを取得する `data/` だけにする。
+- `astro:content` に触れるのは、`content.config.ts` と、記事とシリーズを取得する `infrastructure/` だけにする。
 
 - ADR: [データソースの切り替え点を content.config.ts の loader の 1 か所にし、ページから astro:content を直接読まない](adr/content-loader-and-lib-content.md)
 

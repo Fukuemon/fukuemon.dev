@@ -88,7 +88,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 ### ディレクトリ
 
-`apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
+`apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/conventions/code-layers.md)）で分ける。  
 `app/main.tsx` は `app/CodePage.tsx` を、`app/licenses-main.tsx` は `app/LicensesPage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
 2 つの機能のページのヘッダが共有する部品（一覧へ戻るリンク、帯のクラス、保存の状態のヘルプ、「…」のメニュー、サンプルを切り替えるメニュー）は `shared/page-header/` に置く。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
@@ -103,14 +103,14 @@ apps/playground/
       node-workspace/  Node の実行環境の画面。コードのエディタのコンポーネント、SQL の表示の切り替え、ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
       sql-workspace/   SQL のパネルだけの画面と、その状態
       licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
-    data/
-      project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
-      locks/           サンプルに同梱する package-lock.json
-      samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
+    infrastructure/
+      project/         埋め込みの ID、プロジェクトの JSON の読み込み
       persistence/     訪問者のファイルの保存
     domain/
-      project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID
+      project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID
+      locks/           サンプルに同梱する package-lock.json
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
+      samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
     shared/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
       layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
@@ -123,7 +123,7 @@ apps/playground/
 - 機能は互いに import せず、並べるのは `app/` だけとする。
 - `features/licenses/` は `@fukuemon/node-runtime` を import せず、起点の JSON を自分で検証する。`@fukuemon/node-runtime/unkernel` を import するのは、`features/node-workspace/runtime-backend.adapter.ts` だけである。
 - 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
-- `shared/page-header/` は、`data/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `data/samples/` から読んで props で渡す。
+- `shared/page-header/` は、`infrastructure/` と `domain/samples/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `domain/samples/` から読んで props で渡す。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
 - `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql-console/` が共有し、`documents/` を import しない。
 - `shared/layout/` は、React 以外を import しない。
@@ -139,8 +139,8 @@ flowchart TB
   node["features/node-workspace"]
   sql["features/sql-workspace"]
   licenses["features/licenses"]
-  data["data/project、samples、persistence"]
-  domain["domain/project、runtime"]
+  infrastructure["infrastructure/project、persistence"]
+  domain["domain/project、runtime、samples"]
   shared["shared/code-editor、layout、lib、page-header、sql-console、store"]
   runtime["@fukuemon/node-runtime"]
   database["@fukuemon/sql-runtime"]
@@ -151,23 +151,22 @@ flowchart TB
   app --> node
   app --> sql
   app --> licenses
-  licenses --> data
   licenses --> domain
   licenses --> shared
   licenses --> ui
-  app --> data
+  app --> infrastructure
   app --> domain
   app --> shared
   app --> database
   app --> ui
-  node --> data
+  node --> infrastructure
   node --> domain
   node --> shared
-  sql --> data
+  sql --> infrastructure
   sql --> domain
   sql --> shared
-  data --> domain
-  data --> shared
+  infrastructure --> domain
+  infrastructure --> shared
   node --> runtime
   node --> bridge
   node --> database
@@ -180,12 +179,15 @@ flowchart TB
   sql --> ui
   bridge --> runtime
   bridge --> database
-  data --> pp
+  infrastructure --> pp
   domain --> pp
 ```
 
-- `shared/sql-console/` が `@fukuemon/sql-runtime` から import するものと、`data/persistence/` が `data/project/` から import するものは、型だけである。一方、`app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
-- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `data/persistence/` を import せず、入力欄の値を props で受け取る。
+- 次の 2 つは、型だけを import する。
+  - `shared/sql-console/` から `@fukuemon/sql-runtime`
+  - `infrastructure/persistence/` から `infrastructure/project/`
+- `app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
+- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
 - `apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
 
 ### React のツリーと状態
@@ -196,7 +198,7 @@ flowchart TB
   - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
 - ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
-- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/data/project/` が、起動の Promise は `src/features/node-workspace/` が持つ。
+- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/infrastructure/project/` が、起動の Promise は `src/features/node-workspace/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
 - タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログやターミナルのタブに戻したときに作り直し、出力を書き直す。
 - 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-workspace/` のモジュールの store で持つ。
@@ -230,7 +232,7 @@ flowchart TB
   - 環境変数 `VITE_SITE_ORIGIN` は、開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルドだけが読む（`src/shared/lib/site-origin.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/data/samples/` にサンプルごとのファイルとして置く。
+- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
   - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
@@ -238,7 +240,7 @@ flowchart TB
 - ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。上の帯に入りきらない長い教材名は末尾を省略する。サンプルでは教材を切り替えるメニューで全文を読め、記事の教材を単独で開いた画面では名前を押すと `title` 属性だけに頼らずタッチとキーボードの両方で全文を開閉できるようにする（未実装）。
 - `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/shared/page-header/SampleMenu.tsx`）にする。
   - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
-  - 別のサンプルを選ぶと、`sampleUrl`（`src/data/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。実行環境はページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
+  - 別のサンプルを選ぶと、`sampleUrl`（`src/domain/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。実行環境はページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
   - 切り替えた先は、再訪と同じに扱う（[node-runtime-boot](adr/node-runtime-boot.md)）。
   - 開いているサンプルを選んだときは、読み直さずにメニューを閉じる。
   - 切り替えで消える変更があるときだけ、`ConfirmDialog` で確認してから読み直す。確認を出す条件は「保存」の節にある。
@@ -261,7 +263,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 | Node の実行環境        | ファイルのパスと中身、保存した時刻、初期ファイルのバージョン。DB を使うときは入力欄の SQL も |
 | SQL のパネルだけの画面 | 入力欄の SQL、保存した時刻、初期ファイルのバージョン                                         |
 
-- `src/data/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
+- `src/infrastructure/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
 - Node のファイルや入力欄の SQL を変えてから 500 ms 後に自動で保存する。入力が続くときも 2 秒以内に保存し、自動保存では実行し直さない。
   - 記事の枠では、起動前と起動中は `bootFiles`、起動後は `files.readAll` から保存するファイルを取り出し、同じ除外規則と上限を適用する。

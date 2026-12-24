@@ -69,7 +69,7 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
 | `@fukuemon/ui`                                       | `Switch`、`Checkbox`、`Dialog`、`Disclosure`、`StatusBadge`、`Notice`、`Button`                                                                                                                                                         |
 
 - ツールのディレクトリが、`shared/ai-operations/` を import する。`shared/ai-operations/` は、ツールのディレクトリを import しない。
-- `shared/ai-operations/` は、実行環境の package と、`data/persistence/`、`data/project/` を import しない。
+- `shared/ai-operations/` は、実行環境の package と、`infrastructure/persistence/`、`infrastructure/project/` を import しない。
 - ツールのディレクトリの、React の外のモジュールが、モジュールの初期化で、操作の定義の一覧とツールの名前を、`shared/ai-operations/` に渡す。React のコンポーネントは、渡さない。
   - Node の実行環境では、起動の Promise を持つ `src/features/node-workspace/` のモジュールが渡す。
   - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/features/sql-workspace/` のモジュールが渡す。

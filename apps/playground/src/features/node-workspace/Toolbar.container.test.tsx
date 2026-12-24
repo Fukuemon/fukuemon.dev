@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
-import { nodeHttpSample } from "../../data/samples/samples";
+import { nodeDefaultProject } from "../../domain/project/defaults";
+import { nodeHttpSample } from "../../domain/samples/samples";
 import {
   RESET_DIALOG_TEST_IDS,
   SAMPLE_SWITCH_DIALOG_TEST_IDS,
