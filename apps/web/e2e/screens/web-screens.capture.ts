@@ -185,9 +185,12 @@ const TARGETS: Target[] = [
       await page.goto("/");
       await expect(page.getByTestId("top-garden-skip")).toBeVisible();
       await expect(htmlElement(page)).toHaveClass(/ink-ready/);
+      const now = await page.evaluate(() => Date.now());
+      await page.clock.pauseAt(now + 500);
       await page
         .locator(".ink-gate")
         .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+      await expect(htmlElement(page)).not.toHaveClass(/\benter\b/);
     },
     absent: () => [
       "サイトヘッダー",
