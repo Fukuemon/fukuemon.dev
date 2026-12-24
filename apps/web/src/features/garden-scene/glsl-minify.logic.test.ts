@@ -49,7 +49,7 @@ const directives = (source: string): string[] =>
     .map((line) => line.replace(/\/\/.*$/, "").trim())
     .filter((line) => line.startsWith("#"));
 
-// three の WebGLProgram がループを展開するときに使う正規表現
+// constraint: three の WebGLProgram がループを展開する正規表現と同じにする。詰めた後も当たることを確かめるため
 const UNROLL_LOOP =
   /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*(\d+)\s*;\s*i\s*<\s*(\d+)\s*;\s*i\s*\+\+\s*\)\s*{([\s\S]+?)}\s+#pragma unroll_loop_end/g;
 
