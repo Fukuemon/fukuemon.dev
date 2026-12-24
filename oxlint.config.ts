@@ -30,17 +30,8 @@ const noPagesLayouts: Restriction[] = [
   },
 ];
 
-const noWebcontainer: Restriction[] = [
-  {
-    name: "@webcontainer/api",
-    message:
-      "@webcontainer/api は packages/node-runtime/src/webcontainer/ だけが import する (packages/node-runtime/DesignDoc.md)",
-  },
-];
-
-// override は規則を置き換えるので、どの entry にも @webcontainer/api の禁止を足す
 function restrict(paths: Restriction[], patterns: Restriction[]): OxlintOverride["rules"] {
-  return { "no-restricted-imports": ["error", { paths: [...paths, ...noWebcontainer], patterns }] };
+  return { "no-restricted-imports": ["error", { paths, patterns }] };
 }
 
 function escapeRegex(s: string): string {
@@ -293,7 +284,6 @@ export default defineConfig({
     "react/purity": "error",
     "react/immutability": "error",
     "react/refs": "error",
-    "no-restricted-imports": ["error", { paths: noWebcontainer }],
     ...Object.fromEntries(JSX_A11Y_RULES.map((rule) => [rule, "error"])),
     // 横か縦にスクロールする領域は、キーボードでスクロールできるよう tabIndex={0} を付ける (WCAG 2.1.1)。role="region" か role="log" を書いた要素だけを許す。role を書かない要素（section、story の ol）は行ごとに抑制する
     "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["tabpanel", "region", "log"] }],
@@ -371,10 +361,6 @@ export default defineConfig({
       rules: restrict([], noAppCodeFromE2e),
     },
     {
-      files: ["packages/node-runtime/src/webcontainer/**"],
-      rules: { "no-restricted-imports": ["error", { patterns: noPackagesToApps }] },
-    },
-    {
       // guest/ は実行環境の中の Node で動き、ブラウザのコードと分ける (packages/node-runtime/DesignDoc.md)
       files: ["packages/node-runtime/src/guest/**"],
       rules: restrict(
@@ -384,7 +370,7 @@ export default defineConfig({
           {
             regex: "^\\.\\./",
             message:
-              "guest/ は、node-runtime/ の直下と webcontainer/ を import しない (packages/node-runtime/DesignDoc.md)",
+              "guest/ は、node-runtime/ の直下と unkernel/ を import しない (packages/node-runtime/DesignDoc.md)",
           },
         ],
       ),

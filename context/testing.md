@@ -73,11 +73,11 @@ verified_commit: 59bbee52
 - `packages/content-model` の 3 ファイルに 100% を求める理由は、未解決や両方向の `related`・逆参照・`contentId` 重複の誤りが目視で見抜けないため。
   - packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../packages/content-model/adr/astro-independence.md)
 - Node.js 上で動かない起動ファイルと `apps/playground` の `.tsx` はカバレッジ対象から外し、ロジックを別ファイルへ分けてテストする。
-  - 対象外は `sql-runtime`・`go-runtime` の `src/worker/{index,worker}.ts` である。`node-runtime` の `src/webcontainer/index.ts`・`src/index.ts`、`runtime-bridge` の `src/relay/main.ts` も外す。
+  - 対象外は `sql-runtime`・`go-runtime` の `src/worker/{index,worker}.ts` である。`node-runtime` の `src/index.ts`、`runtime-bridge` の `src/relay/main.ts` も外す。
 - `packages/go-runtime` の `test` は Vitest の後に `go test` を実行するため `mise.toml` の Go が要る。`packages/sql-runtime` は CI で PGlite 初期化に時間が掛かるため `vitest.config.ts` のタイムアウトを 20 秒に設定している。
 
 ## Mocking and Test Data
 
 - `packages/sql-runtime` は本物の PGlite を使い、`packages/runtime-bridge` の中継スクリプトは本物の Unix ドメインソケットで動かす。
-- ブラウザ専用 API（WebContainers・Web Worker）との境界はテスト用実装やモックで置き換える。置き場は `node-runtime` と `runtime-bridge` の `src/test/` である。
+- ブラウザ専用 API（unkernel・Web Worker）との境界はテスト用実装やモックで置き換える。置き場は `node-runtime` と `runtime-bridge` の `src/test/` である。
 - E2E の画面比較定数と外部リクエストのスタブは `apps/web/e2e/tests/fixtures/` に集約する（詳細は [E2E のテスト](testing/e2e.md#test-data-and-login)）。

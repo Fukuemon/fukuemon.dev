@@ -87,9 +87,6 @@ export const PREVIEW_TIMEOUT_MS = 30_000;
 
 export const PREVIEW_TIMEOUT_MESSAGE = `プレビューが 30 秒で読み込まれませんでした。${SUPPORTED_BROWSERS}`;
 
-/** 別のタブで開くボタンの説明。プレビューのサーバーは、このブラウザの中で動くためである。 */
-export const OPEN_TAB_DESCRIPTION = "このブラウザの別のタブでだけ開けます";
-
 /** ログの端末に足す、自動で実行したコマンドが 0 でない終了コードで終わったことの行。 */
 export const commandFailedLine = (command: string, code: number) =>
   `${command} が終了コード ${code} で終わりました。`;
@@ -120,7 +117,6 @@ export const INSTALL_WARNING_MESSAGE =
 export const PREVIEW_BAR_TEST_IDS = {
   reload: "playground-code-reload",
   url: "playground-code-url",
-  openTab: "playground-code-open-tab",
 };
 
 /** 保存の状態のヘルプの説明に、1 項目ずつ出す文。 */

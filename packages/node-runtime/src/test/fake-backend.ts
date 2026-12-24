@@ -208,7 +208,7 @@ function createFakePorts() {
   };
 }
 
-/** WebContainers の代わりに、テストが使う実装。起動した実行環境と、起動したプロセスを、テストから読める。 */
+/** 実際の実行環境の代わりに、テストが使う実装。起動した実行環境と、起動したプロセスを、テストから読める。 */
 export function createFakeBackend(
   options: {
     /** 起動できないブラウザを表す理由。渡さないときは起動できる。 */
@@ -238,7 +238,7 @@ export function createFakeBackend(
         return process;
       },
       spawnShell: async (spawnOptions = {}) => {
-        const process = createFakeProcess("jsh", [], { terminal: spawnOptions.terminal });
+        const process = createFakeProcess("/bin/sh", [], { terminal: spawnOptions.terminal });
         processes.push(process);
         options.onSpawn?.(process);
         return process;

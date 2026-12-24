@@ -143,13 +143,10 @@ function Playground({
         <div className={styles["column"]}>
           <PreviewFrame
             onNavigate={() => {}}
-            onOpenTab={() => {}}
             onReload={() => {}}
-            openTabDescription="このブラウザの別のタブでだけ開けます"
             testIds={{
               reload: "playground-code-reload",
               url: "playground-code-url",
-              openTab: "playground-code-open-tab",
               frame: "playground-code-preview",
             }}
             url="localhost:3000/"

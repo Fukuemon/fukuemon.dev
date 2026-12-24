@@ -451,9 +451,6 @@ importers:
 
   packages/node-runtime:
     dependencies:
-      '@webcontainer/api':
-        specifier: 1.6.4
-        version: 1.6.4
       unkernel:
         specifier: 0.3.0-261211-8c60aa6
         version: 0.3.0-261211-8c60aa6
@@ -4182,9 +4179,6 @@ packages:
 
   '@vscode/l10n@0.0.18':
     resolution: {integrity: sha512-KYSIHVmslkaCDyw013pphY+d7x1qV8IZupYfeIfzNA+nsaWHbn5uPuQRvdRFsa9zFzGeudPuoGoZ1Op4jrJXIQ==}
-
-  '@webcontainer/api@1.6.4':
-    resolution: {integrity: sha512-r9sHCXg1FcC1AMgppGwAc0vYWaQhqvg282cnsuPbJEzYnWifAdCVvg+8ngJUEHyHcomhJJp+/zuytite4ITHLw==}
 
   '@webcontainer/env@1.1.1':
     resolution: {integrity: sha512-6aN99yL695Hi9SuIk1oC88l9o0gmxL1nGWWQ/kNy81HigJ0FoaoTXpytCj6ItzgyCEwA9kF1wixsTuv5cjsgng==}
@@ -11262,8 +11256,6 @@ snapshots:
       vscode-uri: 3.2.0
 
   '@vscode/l10n@0.0.18': {}
-
-  '@webcontainer/api@1.6.4': {}
 
   '@webcontainer/env@1.1.1': {}
 

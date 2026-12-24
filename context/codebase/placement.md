@@ -71,7 +71,6 @@ package を切り出すのは、次のどちらかが成り立つときにする
   - 対象は `apps/playground/` の下で `index.html` を持つディレクトリと同名の `apps/playground/src/` 配下（`node/`、`sql/`、`go/` など）である。Oxlint と `apps/playground/vite.config.ts` が動的に読む。
   - 2 つ以上のツールが使うものは関心ごとのディレクトリに置く。
 - ツールのページの中のディレクトリに他ツールと同じ名前を付けない。Oxlint は `../<他ツール名>/` をツール間参照として止める。
-- `@webcontainer/api` の import は `packages/node-runtime/src/webcontainer/` の外では Oxlint が止める。
 - 外部のエージェントへ操作を公開する共通の処理、許可の画面（スイッチと確認の画面）、操作の記録の欄は、`apps/playground/src/shared/ai-operations/` に役割ごとのファイルで一緒に置く。全ツール横断の共通機能のため `shared/` の例外とする（[AI からの操作](../../docs/design/features/ai-operations/DesignDoc.md#コードの置き場)）。
 
 ## infra

@@ -34,7 +34,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
 - `apps/playground` は Vite の React アプリで、React Compiler（`babel-plugin-react-compiler`）を `apps/playground` のビルドにだけ入れる。
   - apps/playground の ADR: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/vite-react-app.md)
   - apps/playground の ADR: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/react-compiler.md)
-- `@webcontainer/api` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#ディレクトリ) に閉じる。
+- `unkernel` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#unkernel-の実装) に閉じる。
 - `apps/web`、`apps/playground`、`packages/ui`（Storybook を含む）は CSS Modules で書き、Tailwind CSS は使わない。トークンは DTCG の JSON から Style Dictionary で CSS にし、stylelint が `*.module.css` の原則を検査する（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
   - ADR: [スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する](../docs/adr/css-modules-and-stylelint.md)
 - Storybook は `packages/ui` のカタログに使い、a11y・docs・vitest・themes アドオンと `storybook-addon-pseudo-states` を入れる。story は Vitest のブラウザモード（Playwright Chromium）でテストする。

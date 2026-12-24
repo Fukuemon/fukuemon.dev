@@ -76,7 +76,7 @@ const regexpText = (value) =>
  * 数は、NaN、Infinity、-0 を JSON で運べるよう、文字で持つ。
  * 値の数を使い切ったら、残りの兄弟を写さずに、残りの件数の印を 1 つだけ足す。値の数は、MAX_NODES に、開いている入れ子ごとに 1 つの残りの件数の印と、MAX_ITEMS で止めた入れ子ごとに 1 つの印を足した数を超えない。
  * isNativeError は、Node の util.types.isNativeError を渡す。渡すと、それが真の値の自身の stack の getter も呼ぶ。
- * WebContainers の Node は、Error のインスタンスごとに別の stack の getter を持ち、errorGetters の同じ関数かの判定に通らないためである。
+ * 目的は、Error のインスタンスごとに別の stack の getter を持つ実行環境で、errorGetters の同じ関数かの判定に通らない stack も写すことである。unkernel でこの引数が要るかは未確認である。
  */
 function toConsoleValues(args, describe, isNativeError) {
   const budget = { nodes: MAX_NODES, chars: MAX_CHARS };

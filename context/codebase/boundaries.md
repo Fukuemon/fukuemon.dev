@@ -58,7 +58,7 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - `apps/web` は `@fukuemon/ui`、`@fukuemon/content-model`、`@fukuemon/playground-project` に依存し、開発依存で `@fukuemon/e2e` を持つ。
   - tsconfig は `@fukuemon/config` の `base.json` と `astro/tsconfigs/strict` を `extends` し、`e2e/` は外して `e2e/tsconfig.json` で検査する。
 - `apps/web/e2e/` は `apps/web` のコードを import せず、ビルド済みの `apps/web/dist/` を配信して開く（Oxlint で禁止）。実行方法は [E2E のテスト](../testing/e2e.md#running-tests) にある。
-- `apps/playground` は `@fukuemon/ui`、`@fukuemon/playground-project`、実行環境 3 package、`@fukuemon/runtime-bridge` に依存する。`apps/web`、`@fukuemon/content-model`、`@webcontainer/api` には直接依存しない。
+- `apps/playground` は `@fukuemon/ui`、`@fukuemon/playground-project`、実行環境 3 package、`@fukuemon/runtime-bridge` に依存する。`apps/web`、`@fukuemon/content-model`、`unkernel` には直接依存しない。
   - `apps/playground/src/` 内の import の向きは [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#ディレクトリ) にある。
 
 ## packages/ui と実行環境の所有境界
@@ -69,8 +69,9 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - カタログの Worker 設定とヘッダは `apps/docs-site/` が持つ。
 - `@fukuemon/node-runtime`、`@fukuemon/sql-runtime`、`@fukuemon/go-runtime` は、workspace の他 package にも React にも依存しない。
   - `@fukuemon/runtime-bridge` は `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存し、React には依存しない。
-- `node-runtime`: `@webcontainer/api` に依存するのは `@fukuemon/node-runtime` だけにする。
-  - import は `packages/node-runtime/src/webcontainer/` のみに限り、他所の import は Oxlint が禁止する。`guest/` はブラウザ側のコードから切り離す。
+- `node-runtime`: `unkernel` に依存するのは `@fukuemon/node-runtime` だけにする。
+  - 製品のコードの import は `packages/node-runtime/src/unkernel/` の `index.ts` と `kernel.ts` に限る。テストと、テスト用の偽物（`src/test/`）は除く。
+  - `guest/` はブラウザ側のコードから切り離し、`guest/` が `node-runtime/` の直下と `unkernel/` を import するのを Oxlint が禁止する。
 - Go 単一 WASM: `@fukuemon/go-runtime` は訪問者の Go コードを動かす単一の WASM ビルドを `packages/go-runtime/go/` に閉じる。
   - Cloudflare Workers の 1 ファイル上限（25 MiB）のため配信時は 2 ファイルに分けて結合コンパイルする。`wasm_exec.js` は `mise.toml` の Go と一致させる。
   - `packages/*` と `packages/go-runtime/go/` は、`fvsa` の層（[層と置き場](../conventions/code-layers.md#roots)）の対象にしない。Go の単一 WASM は `package main` であり、層の検査を当てない。

@@ -10,7 +10,7 @@ import {
   toAssignedUrl,
 } from "./preview-url.logic";
 
-const ASSIGNED = "https://abc-5173.webcontainer-api.io/";
+const ASSIGNED = "https://abc-5173.example.test/";
 
 describe("parsePreviewInput", () => {
   it.each([
@@ -59,9 +59,7 @@ describe("parsePreviewInput", () => {
 
 describe("toAssignedUrl", () => {
   it("割り当ての URL の origin にパスを付ける", () => {
-    expect(toAssignedUrl(ASSIGNED, "/a?q=1#top")).toBe(
-      "https://abc-5173.webcontainer-api.io/a?q=1#top",
-    );
+    expect(toAssignedUrl(ASSIGNED, "/a?q=1#top")).toBe("https://abc-5173.example.test/a?q=1#top");
   });
 
   it("/ で始まらないパスで origin が変わるときは undefined を返す", () => {
@@ -95,7 +93,7 @@ describe("中継のページを使う割り当ての URL", () => {
   });
 });
 
-const PORT_3000 = { port: 3000, url: "https://abc-3000.webcontainer-api.io/" };
+const PORT_3000 = { port: 3000, url: "https://abc-3000.example.test/" };
 const PORT_5173 = { port: 5173, url: ASSIGNED };
 const PORTS = [PORT_3000, PORT_5173];
 
@@ -120,9 +118,9 @@ describe("keepOpenPorts", () => {
     const state = new Map([
       [portKey(PORT_3000), "/a"],
       [portKey(PORT_5173), "/b"],
-      [portKey({ port: 8080, url: "https://abc-8080.webcontainer-api.io/" }), "/c"],
+      [portKey({ port: 8080, url: "https://abc-8080.example.test/" }), "/c"],
     ]);
-    const reopened = { port: 3000, url: "https://def-3000.webcontainer-api.io/" };
+    const reopened = { port: 3000, url: "https://def-3000.example.test/" };
     expect([...keepOpenPorts(state, [reopened, PORT_5173])]).toStrictEqual([
       [portKey(PORT_5173), "/b"],
     ]);

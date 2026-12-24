@@ -1,7 +1,7 @@
 ---
 type: feature-design
 title: Node の実行環境
-description: WebContainers で訪問者の Node と npm を動かし、ファイル、プロセス、ポート、HTTP とコンソールの記録を store と関数で公開するパッケージの目的、範囲、構成、制約
+description: unkernel で訪問者の Node と npm を動かし、ファイル、プロセス、ポート、HTTP とコンソールの記録を store と関数で公開するパッケージの目的、範囲、構成、制約
 status: draft
 governs:
   - packages/node-runtime/
@@ -12,9 +12,9 @@ verified_commit: unverified
 
 ## Purpose
 
-`@fukuemon/node-runtime` は、訪問者の Node と npm を、ブラウザの中の WebContainers で動かす。  
-画面には、記録を store で、操作を関数で公開し、WebContainers の API を見せない。  
-実行の方式を差し替えるときに、直すのを `src/webcontainer/` だけにするためである。
+`@fukuemon/node-runtime` は、訪問者の Node と npm を、ブラウザの中の unkernel で動かす。  
+画面には、記録を store で、操作を関数で公開し、unkernel の API を見せない。  
+実行の方式を差し替えるときに、直すのを `src/unkernel/` だけにするためである。
 
 - packages/node-runtime の ADR: [Node と npm の実行環境を unkernel（v0.3 系）へ寄せて最適化する](adr/node-runtime-with-unkernel.md)
 
@@ -26,8 +26,8 @@ verified_commit: unverified
 
 持つもの。
 
-- 画面との境界の型 `NodeRuntime` と、起動の関数 `bootNodeRuntime`
-- WebContainers に依る処理を閉じる型 `RuntimeBackend` と、その実装（`src/webcontainer/`）
+- 画面との境界の型 `NodeRuntime` と、起動の関数 `bootUnkernelRuntime`・`createUnkernelBackend`
+- unkernel に依る処理を閉じる型 `RuntimeBackend` と、その実装（`src/unkernel/`）
 - 実行環境の中の Node とプレビューのページで動くファイル（`src/guest/`）
 - 記録の行を出力から抜き出し、store に入れる処理
 - 実行環境が足すファイルと、プロセスに渡す環境変数
@@ -44,55 +44,54 @@ verified_commit: unverified
 
 ```text
 packages/node-runtime/src/
-  *.ts            NodeRuntime の型、bootNodeRuntime、store、記録の行を抜き出す処理（record-lines.ts）
-  webcontainer/   RuntimeBackend の実装。@webcontainer/api を import するのは、ここだけ
-  guest/          実行環境の中の Node とプレビューのページで動くファイル（preload、プレビューに入れるスクリプト）
+  *.ts            NodeRuntime の型、bootWithBackend、store、記録の行を抜き出す処理（record-lines.ts）
+  unkernel/       RuntimeBackend の unkernel 実装。unkernel を import するのは、kernel.ts と index.ts だけ
+  guest/          実行環境の中の Node とプレビューのページで動くファイル（preload、プレビューに入れるスクリプト、ファイル監視）
 ```
 
-- 直下は、`webcontainer/` の実装を `bootNodeRuntime` の 1 か所だけで import する。
-- `webcontainer/` が直下から import するのは、型、定数（`DATABASE_SOCKET_PATH`）、エラークラス（`PathNotFoundError`）だけである。
-- `guest/` は、直下と `webcontainer/` を import しない。直下と `webcontainer/` は、`guest/` のファイルを文字列（`?raw`）として読み込み、実行環境に書くか、プレビューに入れる。値の木に写す処理（`guest/console-value.cjs`）は、preload とプレビューのスクリプトが共有する。
+- 直下は `src/unkernel/` を import しない。`src/unkernel/index.ts` が直下の `bootWithBackend` を呼び、`./unkernel` から公開する。
+- `unkernel/` が直下から import するのは、型、環境変数組み立て（`visitorEnv`）、起動の共通処理（`bootWithBackend`）、エラークラス（`PathNotFoundError`）だけである。
+- `guest/` は、直下と `unkernel/` を import しない。直下と `unkernel/` は、`guest/` のファイルを文字列（`?raw`）として読み込み、実行環境に書くか、プレビューに入れる。値の木に写す処理（`guest/console-value.cjs`）は、preload とプレビューのスクリプトが共有する。
 - `guest/` の型は、Node の型を読む `tsconfig.node.json` で確認する。
 
 ### NodeRuntime
 
 型は `src/types.ts` にある。
 
-- `NodeRuntime` は、ファイル（`files`）、プロセス（`processes`）、ポート、HTTP の記録、コンソールの記録の store と、操作の関数を持つ。store と関数が渡すデータは、シリアライズできる素の値だけにし、`@webcontainer/api` の型を含めない。
-- `bootNodeRuntime` は、初期ファイルと、DB を使うか（`database`）を受け、起動の Promise を返す。30 秒で終わらないときは `BootError`（`timeout`）で失敗し、後から起動したインスタンスを破棄する。失敗は、理由（`crossOriginIsolated` が `false`、ブラウザに JSPI が無い、30 秒で終わらない、そのほか）を持つ。
+- `NodeRuntime` は、ファイル（`files`）、プロセス（`processes`）、ポート、HTTP の記録、コンソールの記録の store と、操作の関数を持つ。store と関数が渡すデータは、シリアライズできる素の値だけにし、`unkernel` の型を含めない。
+- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend と初期ファイル、DB を使うか（`database`）を受け、起動の Promise を返す。30 秒で終わらないときは `BootError`（`timeout`）で失敗し、後から起動したインスタンスを破棄する。失敗は、理由（`crossOriginIsolated` が `false`、ブラウザに JSPI が無い、30 秒で終わらない、そのほか）を持つ。
 - `database` が `true` のときは、訪問者のプロセスに DB の接続先の環境変数と、終了させない preload を渡す。PGlite と DB の状態は持たない。
 - `startScript` は、スクリプトを作業ディレクトリの外に書き、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が中継のスクリプトを起動するのに使う。
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
 - ツリーの store は、`node_modules` の下を、パッケージのディレクトリまでにする。中身まで出すと、項目が数千になるためである。
-- `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。`createNodeRuntime` が backend へ委譲し、`src/webcontainer/` では何もしない。
+- `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。
 - 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice` を持つ。
   - `onNotice` の値は、`packages-reset`、`packages-reset-after-failure`、`not-persisted`、`not-persisted-browser` の 4 つである。
-  - `onStage` と `onNotice` を呼ぶのは `src/unkernel/` だけである。
   - `packages-reset` は版の変更で、`packages-reset-after-failure` は起動の失敗の後の起動で、追加のパッケージが消えたことを知らせる。
   - 残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
-- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend で起動する。2 つの関数は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
+- `bootUnkernelRuntime` と `createUnkernelBackend` は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
 
 ### RuntimeBackend
 
-直下と実装（`webcontainer/`、`unkernel/`）の間は `RuntimeBackend`（`src/backend.ts`）で分ける。
+直下と実装（`unkernel/`）の間は `RuntimeBackend`（`src/backend.ts`）で分ける。
 
-| 処理              | `webcontainer/` が持つこと                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `isSupported`     | `crossOriginIsolated` の判定。`Promise` で、起動できないときは理由（`not-isolated`）を返す                                                                               |
-| `boot`            | WebContainers の起動、初期ファイルと `guest/` のファイルの書き込み、プレビューに入れるスクリプトの登録。登録できなくても、プレビューの記録が欠けるだけなので起動を続ける |
-| `spawn`           | `NODE_OPTIONS` と環境変数の組み立て。`internal` のプロセスには渡さない                                                                                                   |
-| `spawnShell`      | 起動するシェルのプログラムの決定                                                                                                                                         |
-| `ports`           | 待ち受けたポートの通知、iframe の `sandbox` と `allow` の値、ポートの URL を書くファイルの更新                                                                           |
-| `previewMessages` | プレビューからの `postMessage` の受信。待ち受けているポートの URL と同じ origin のメッセージだけを渡す                                                                   |
-| `files`           | 一覧、バイト列での読み込み、書き込み、変更の通知。パスが無いときは `PathNotFoundError`（`message` の `ENOENT:` で見分ける）                                              |
+| 処理              | `unkernel/` が持つこと                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isSupported`     | `crossOriginIsolated` と `checkSupport()` の判定。起動できないときは理由（`not-isolated`、`unsupported-engine`）を返す                                        |
+| `boot`            | 起点 JSON の取得、OPFS ディスクの確保、カーネルの起動、初期ファイルと `guest/` の書き込み                                                                     |
+| `spawn`           | `NODE_OPTIONS` と環境変数の組み立て、`vite` の直接起動の判定。`internal` のプロセスには渡さない                                                               |
+| `spawnShell`      | `/bin/sh -l` の PTY の起動                                                                                                                                    |
+| `ports`           | `/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで待ち受けたポートを通知し、中継のページの `url` と `relayUrl`、iframe の `sandbox` と `allow` を渡す |
+| `previewMessages` | プレビューからの `postMessage` の受信。`attachPreview(port, contentWindow)` で登録した中継のページの `contentWindow` でポートを見分けて渡す                   |
+| `files`           | BusyBox の `find` 等による一覧、読み込み、書き込み、変更の監視（`guest/watch-files.cjs`）。パスが無いときは `PathNotFoundError` を投げる                      |
+| `teardown`        | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、OPFS ディスクのロックを放す                                                                                    |
 
 - 直下は、store、記録の行を抜き出す処理、30 秒の判定、プレビューの URL の確認、`startScript` を持つ。
-- 直下は、URL が `https:` で、ツールのページと別の origin のポートだけを `ports` の store に入れる。同じ origin のページを `allow-same-origin` の iframe で開くと、プレビューのスクリプトがツールのページを操作できるためである。
-- ポートが `relayUrl` を持つときは、`relayUrl` も同じ条件を満たし、`url` と同じ origin であるものだけを入れる。
-- `previewTargetOrigin` は省略できる。プレビューのスクリプトの宛先の origin で、省くとツールのページの origin である。
+- 直下は、`url` と `relayUrl` の両方が `https:` で、ツールのページと別の origin であり、かつ 2 つが同じ origin であるポートだけを `ports` の store に入れる。同じ origin のページを `allow-same-origin` の iframe で開くと、プレビューのスクリプトがツールのページを操作できるためである。
+- `previewTargetOrigin` は省略できる。プレビューのスクリプトの宛先の origin で、`unkernel/` はプレビューの origin を渡す。省くとツールのページの origin である。
 - `isSupported` が 30 秒の上限の後に解決したときは、直下は `boot` を呼ばない。
 - 直下は `boot` に `AbortSignal` を渡し、上限を過ぎたら中止にする。`src/unkernel/` は、起点の JSON の取得、ロックの取得、カーネルの起動（起動し直しを含む）の前後で中止を確認し、中止したときはカーネルを止めてロックを放す。
-- 両方の実装が訪問者のプロセスに渡す環境変数は、`src/env.ts` が作る。
+- 訪問者のプロセスに渡す環境変数は、`src/env.ts` が作る。
 
 ### 記録
 
@@ -102,8 +101,7 @@ packages/node-runtime/src/
   - getter、`toJSON`、Proxy のトラップは実行しない。訪問者のコードを、記録のために実行しないためである。例外と上限の値は `guest/console-value.cjs` にある。
   - 書式指定子（`%s`、`%o`）は解釈せず、引数をそのまま記録する。プレビューの捕捉されなかった例外と、処理されなかった Promise の拒否は記録しない。
   - preload は、標準出力が端末のときだけ記録の行を書く。パイプやファイルに書くプログラムの出力に、記録の JSON を混ぜないためである。
-  - WebContainers のプレビューのスクリプトは、ツールのページの origin を宛先にして `window.parent` へ送る。
-  - `previewConsoleScript` に渡す宛先の origin は、backend ごとに決める。WebContainers はツールのページの origin、unkernel はプレビューの origin である。
+  - `previewConsoleScript` に渡す宛先の origin は、`previewTargetOrigin` で指定するプレビューの origin である。
   - unkernel のプレビューのスクリプト（`preview-console.cjs`）は、`window.top` を使わない。`apps/playground` が記事の iframe に埋め込まれることがあるためである。
   - 送る経路は、プレビューの iframe から `window.parent`（中継のページ）、中継のページから、その `window.parent`（ツールのページ）の 2 段にする。
   - プレビューの iframe は、中継のページと同じ origin なので、宛先を自分の origin にして送る。中継のページは、送り元がプレビューの iframe の `contentWindow` であることを確認してから、確認済みのツールの origin を宛先にして転送する。
@@ -130,7 +128,7 @@ registry の応答の Edge のキャッシュは未実装である。
 
 - 起動の設定は、`unkernel-smp.wasm`、`cpus=4`、`memoryMiB=1536`、worker モード、HTTP ディスクの `cacheTurns: true` と `chunkSize: 4 MiB` にする。
 - ディスクは、読み取り専用の OS `pruned.erofs` と、教材ごとの読み取り専用の `nm-pb.erofs`、書き込みを受ける OPFS の永続ディスクの 3 つにする。
-- `/work` は tmpfs にし、起動のたびに `bootNodeRuntime` が受けたファイルを書く。訪問者のファイルのうち IndexedDB に保存しないもの（`.env` などのシークレット、ビルドの出力、上限を超えたファイル）を、永続ディスクに残さないためである。
+- `/work` は tmpfs にし、起動のたびに起動引数で受けたファイルを書く。訪問者のファイルのうち IndexedDB に保存しないもの（`.env` などのシークレット、ビルドの出力、上限を超えたファイル）を、永続ディスクに残さないためである。
   - ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保存し、シークレットのファイル、ビルドの出力、.git、リンクを除き、上限を付ける](../../apps/playground/adr/save-visitor-files.md)
 - `nm-pb.erofs` は、`/work/node_modules` に `redirect_dir=on` の overlay で載せる。upper と work は永続ディスクの `/data/nm-upper` と `/data/nm-work` に置く。ディスクを付けずに起動したときは、tmpfs の `/run/nm-upper` と `/run/nm-work` に置く。
 - 起動のたびに、tmpfs、EROFS、overlay のマウントをホストから `vm.exec` で流す。マウントだけを `root` で実行し、最後に `/work` と `/work/node_modules` の持ち主を標準の `user`（uid 1000）にする。
@@ -221,7 +219,7 @@ sequenceDiagram
 - 古いディスクは、新しいディスクの起動に成功してから消す。消せなくても起動は続け、次の起動で消し直す。
 - 版が変わったときは、`/data/nm-upper` だけを残さず、ディスクごと消す。lower を変えた overlay の upper は、動作が保証されないためである。
   - 出典: [Linux kernel: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html)
-- 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに `bootNodeRuntime` が受けたファイルを書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
+- 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに起動引数で受けたファイルを書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
 - 同じページでは、同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、使用中になるためである。
   - ハンドルを持ち続ける理由は未確認である。
 - 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。
@@ -285,7 +283,7 @@ sequenceDiagram
 - ツールのページへ渡す `OpenPort` の `url` は、`https://<プレビューの origin>/__uk/<port>/` にする。ポートはクエリでなくパスに入れ、ツールのページの origin はクエリで渡さない。
   - 中継のページは、Service Worker のスコープの外にある `/__relay/<port>` に置く。Service Worker は `/__uk/` をスコープにし、中継のページの中のプレビューの iframe は `/__uk/<port>/<path>` を開く。
   - `apps/playground` の `toAssignedUrl` は、`port.url` のパスの接頭辞 `/__uk/<port>/` を残し、欄のパスを接頭辞の後ろにつないだ URL を返す。`initialPath` は、接頭辞を除いたパスとクエリを欄に出す。
-- `OpenPort` の `relayUrl` は、中継のページの絶対 URL `https://<プレビューの origin>/__relay/<port>` にする。`relayUrl` が無いポート（WebContainers）は、`url` を iframe で直接開く。
+- `OpenPort` の `relayUrl` は、中継のページの絶対 URL `https://<プレビューの origin>/__relay/<port>` にする。
 - `PortFrame` と中継のページは、次の順でやり取りする。
   1. `PortFrame` の iframe が `relayUrl` を開く。
   2. iframe の `load` で、`PortFrame` は `attachPreview` で窓を登録してから、`{ type: "preview:open", url }` を中継のページの origin を宛先にして送る。`url` は `toAssignedUrl` が返した URL である。
@@ -294,7 +292,7 @@ sequenceDiagram
      - `url` は、中継のページと同じ origin で、パスが `/__uk/<そのページのポート>/` で始まるものだけを受ける。
   4. 内側の iframe の読み込みが完了したら、中継のページは `{ type: "preview:loaded" }` をツールのページの origin を宛先にして送る。
   5. `PortFrame` は、開いた中継のページの `contentWindow` と origin の両方が一致する `preview:loaded` を受けたときに、`PREVIEW_TIMEOUT_MS` の判定で読み込みの完了とする。
-- 「別のタブで開く」ボタンは、`relayUrl` があるポートでは出さない。直接開いたタブには、中継のページが無いためである。
+- 「別のタブで開く」ボタンは出さない。直接開いたタブには、中継のページが無いためである。
   - 中継のページを使うポートには、別のタブでプレビューを開く経路を作らない。
 - ポートは origin では見分けられないので、中継のページごとの `contentWindow` で見分ける。
 - 中継のページは、ツールのページの origin をクエリから受けない。固定の一覧（本番 `https://play.fukuemon.dev`、開発 `https://dev-play.fukuemon.dev`）に含まれる origin から最初のメッセージを受けたときに、その origin を確認済みとして使う。
@@ -411,39 +409,21 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 - 残る時間の内訳は未確認である。短縮の候補は、ゲストの Node の CPU プロファイル（`--cpu-prof`）と `NODE_COMPILE_CACHE` による読み込みの確認で、採るかは実測で決める。
 - `vite build` が 2 ディスクの構成で動くかは未確認である。ディレクトリの `rename(2)` は `redirect_dir=on` で通る。
 
-#### RuntimeBackend の差分と移行
-
-`RuntimeBackend` は、次の 6 つを変える。
-
-| 項目              | 今                          | unkernel                                                                                                                   |
-| ----------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `isSupported`     | `crossOriginIsolated`       | `checkSupport()` の結果を返す。JSPI が無いときの理由は `unsupported-engine` にする                                         |
-| `ports.subscribe` | WebContainers が通知する    | ホストへの通知 API が無い。`/proc/net/tcp` を 250 ms ごとに読んで差分を通知する。検出は、HTTP の応答より約 0.7〜1.0 秒早い |
-| `teardown`        | WebContainers の `teardown` | `vm.sync()`、`vm.stop()`、`exited` の順に待ち、ディスクのロックを放す                                                      |
-| `ports` の `url`  | WebContainers が返す URL    | 中継のページの接頭辞 `https://<プレビューの origin>/__uk/<port>/`。[プレビューの origin](#プレビューの-origin)             |
-| `previewMessages` | ポートの origin で見分ける  | 中継のページの `contentWindow` で見分ける。`attachPreview(port, contentWindow)` で登録した窓を使う                         |
-| 同期              | 無い                        | 型に足さない。`src/unkernel/` が `files.writeFile` の後、`visibilitychange`、`pagehide`、`teardown` で `vm.sync()` を呼ぶ  |
+#### ゲストの操作と監視
 
 - `files.list` は、BusyBox の `find` の `-exec echo` で、種別と名前を 1 行ずつ `vm.exec` から読む。
   - BusyBox の `find` に `-printf` が無いためである。
   - 改行を含む名前は扱わない。
-- ポートの検出は `/proc/net/tcp6` も読む。`::` で待ち受けるポートは `tcp6` にだけ現れる。
+- ポートの検出は `/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで差分を通知する。`::` で待ち受けるポートは `tcp6` にだけ現れる。検出は、HTTP の応答より約 0.7〜1.0 秒早い。
 - `startScript` のプロセスは標準出力だけを返し、標準エラーはページのコンソールに出す。
 - ファイルの変更は、ゲストの Node で動かす `guest/watch-files.cjs` が知らせる。`node_modules` の下は、パッケージのディレクトリまでを見る。
 - `@fukuemon/runtime-bridge` は、中継のスクリプトも `startScript` も変えない。
-- `apps/playground` に、ライセンスのページへのリンクを足す。
-
-移行の順序には、次の制約がある。
-
-- `RuntimeBackend` の型の変更は、`src/webcontainer/` と `src/unkernel/` の両方が通る形で、先に入れる。
-- `apps/playground` は unkernel で起動する。`bootNodeRuntime`（WebContainers）を呼ぶ画面は無い。
-- `src/webcontainer/`、`@webcontainer/api`、[webcontainers-license](../../docs/adr/webcontainers-license.md) は、`apps/playground` が unkernel で起動する状態で E2E が通るまで消さない。
 
 ## Constraints
 
-- `@webcontainer/api` を import するのは `src/webcontainer/` だけである。Oxlint の `no-restricted-imports` が止める。
-- `src/guest/` から直下と `webcontainer/` の import も、Oxlint が止める。
-- `guest/` のファイルは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`webcontainer/` に加えて `guest/` も直す。
+- 製品のコードで `unkernel` を import するのは `src/unkernel/index.ts` と `src/unkernel/kernel.ts` だけである。テストと、テスト用の偽物（`src/test/`）は除く。
+- `src/guest/` が直下と `unkernel/` を import するのは、Oxlint が止める。
+- `guest/` のファイルは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`unkernel/` に加えて `guest/` も直す。
 - React と、workspace のどの package にも dependencies で依存しない。
 - unkernel は、JSPI と cross-origin isolation を要する。JSPI が無いブラウザでは起動せず、案内を出す。
   - ADR: [Node と npm の実行環境を unkernel（v0.3 系）へ寄せて最適化する](adr/node-runtime-with-unkernel.md)
