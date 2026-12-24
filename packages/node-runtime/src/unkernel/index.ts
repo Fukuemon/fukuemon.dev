@@ -44,7 +44,7 @@ export function createUnkernelBackend({
 }
 
 /**
- * unkernel で Node の実行環境を起動する。失敗は bootNodeRuntime と同じく BootError である。
+ * unkernel で Node の実行環境を起動する。起動の失敗、30 秒の上限、cross-origin isolation や JSPI が無いことは、BootError の reason で返す。
  * 同じページで起動し直すときは、同じ backend を使う。ディスクの世代を進めるためである。
  */
 export function bootUnkernelRuntime(

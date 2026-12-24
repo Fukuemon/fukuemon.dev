@@ -37,7 +37,7 @@ const quietly = (run) => {
 const write = (record) =>
   quietly(() => process.stdout.write(PREFIX + JSON.stringify(record) + "\n"));
 
-// 記録はプロセスをまたいで時刻の順に並べ直すので、プロセスの間でそろう時計を使う。WebContainers では、performance.timeOrigin がプロセスごとにずれる
+// 記録はプロセスをまたいで時刻の順に並べ直すので、プロセスの間でそろう時計を使う。performance.timeOrigin はプロセスごとにずれる
 const now = () => Date.now();
 
 const portOf = (server) => {
