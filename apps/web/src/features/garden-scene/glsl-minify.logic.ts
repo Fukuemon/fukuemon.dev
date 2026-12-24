@@ -26,7 +26,13 @@ const leadingSpace = (text: string): string => /^\s*/.exec(text)?.[0] ?? "";
 const trailingSpace = (text: string): string => /\s*$/.exec(text)?.[0] ?? "";
 
 // constraint: 行とブロックのコメントは、1 つの正規表現で先に現れたほうから除く。順に分けて除くと、行のコメントの中の `/*` が後ろのコードを消す
-const COMMENT = /\/\/(?:\\\r?\n|[^\n])*|\/\*[\s\S]*?\*\//g;
+const COMMENT = /\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+
+// constraint: `\` の行の継続と CR は、庭と three のシェーダーに無い。行の区切りを読み違えないように、詰めない
+const UNSUPPORTED = /[\\\r]/;
+
+/** 断片の端の `/` と `*` は、隣の断片とつながってコメントの区切りになりうる */
+const JOINS_COMMENT = /^\s*[/*]|[/*]\s*$/;
 
 /** コメントを除く。`endsInLineComment` は、行のコメントが閉じないまま文字列が終わること */
 function stripComments(source: string): Readonly<{ code: string; endsInLineComment: boolean }> {
@@ -39,37 +45,10 @@ function stripComments(source: string): Readonly<{ code: string; endsInLineComme
   return { code, endsInLineComment };
 }
 
-type Line = Readonly<{ text: string; directive: boolean }>;
-
-/**
- * 空でない行に分ける。`\` で続く `#` の行は、続きの行と合わせて 1 つにする。
- * `#` でない行が `\` で続くときは、安全に詰められないので null を返す。
- */
-function linesOf(code: string): Line[] | null {
-  const lines: Line[] = [];
-  let pending = "";
-  for (const raw of code.split("\n")) {
-    if (pending === "" && !raw.trimStart().startsWith("#")) {
-      const text = raw.trim();
-      if (text.endsWith("\\")) return null;
-      if (text !== "") lines.push({ text, directive: false });
-      continue;
-    }
-    pending += raw;
-    if (pending.endsWith("\\")) pending += "\n";
-    else {
-      lines.push({ text: pending.trim(), directive: true });
-      pending = "";
-    }
-  }
-  if (pending !== "") lines.push({ text: pending.trim(), directive: true });
-  return lines;
-}
-
 /**
  * GLSL の文字列から、コメントと余分な空白と改行を除く。
- * `#` で始まる行は、`\` で続く行も含めて行の中を変えず、前後の改行を残す。
- * 閉じないブロックのコメントと、`#` でない行の `\` があるときは、元のまま返す。
+ * `#` で始まる行は、行の中を変えず、前後の改行を残す。
+ * 閉じないブロックのコメント、`\`、CR があるときは、元のまま返す。
  * @param source GLSL の全体か、つなげて使う一部
  * @returns 意味の変わらない、短い GLSL
  * @example
@@ -79,13 +58,17 @@ function linesOf(code: string): Line[] | null {
  */
 export function minifyGlsl(source: string): string {
   const { code } = stripComments(source);
-  const lines = code.includes("/*") ? null : linesOf(code);
-  if (lines === null) return source;
+  if (UNSUPPORTED.test(source) || code.includes("/*")) return source;
+  const lines = code
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
   const leading = leadingSpace(source);
   const trailing = leading === source ? "" : trailingSpace(source);
   let body = "";
   let afterDirective = false;
-  for (const { text: line, directive } of lines) {
+  for (const line of lines) {
+    const directive = line.startsWith("#");
     const text = directive ? line : squeezeLine(line);
     if (body !== "") {
       if (directive || afterDirective) body += "\n";
@@ -108,21 +91,11 @@ function runsPastEnd(source: string): boolean {
 }
 
 /**
- * 断片を詰める。端の空白と改行は、コメントを除いた後の形で残す。
- * constraint: コメントが端にあると、空白が残らず、埋め込む値と字句がくっつくため
- */
-function minifyPiece(source: string): string {
-  const result = minifyGlsl(source);
-  if (result === source) return source;
-  const { code } = stripComments(source);
-  const leading = leadingSpace(code);
-  if (leading === code) return edge(code);
-  return `${edge(leading)}${result.trim()}${edge(trailingSpace(code))}`;
-}
-
-/**
  * 埋め込みを挟んでつながる GLSL の断片を、まとめて詰める。
- * 最後の要素を除く断片の終わりを、コメントか `#` の行がまたぐときは、どれも詰めない。
+ * 次のどれかに当たるときは、どれも詰めない。
+ * - `\` か CR を含む断片がある。
+ * - 端が `/` か `*` の断片がある。
+ * - 最後の要素を除く断片の終わりを、コメントか `#` の行がまたぐ。
  * @param pieces 差し込まれる順を問わない断片。テンプレートの終わりの文字の部分は最後に置く
  * @returns 断片ごとの詰めた結果。詰められないときは null
  * @example
@@ -131,6 +104,7 @@ function minifyPiece(source: string): string {
  * ```
  */
 export function minifyGlslPieces(pieces: readonly string[]): string[] | null {
+  if (pieces.some((piece) => UNSUPPORTED.test(piece) || JOINS_COMMENT.test(piece))) return null;
   if (pieces.slice(0, -1).some(runsPastEnd)) return null;
-  return pieces.map(minifyPiece);
+  return pieces.map(minifyGlsl);
 }

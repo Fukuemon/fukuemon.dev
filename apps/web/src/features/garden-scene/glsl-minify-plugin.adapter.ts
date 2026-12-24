@@ -53,26 +53,32 @@ function textSpanOf({ type, start, end, value }: Node, code: string): Span | nul
 
 /**
  * GLSL として差し込まれる文字列の節を集める。テンプレートの終わりの文字の部分は最後に置く。
- * 三項演算子の条件、比較、関数の引数の文字列は、差し込まれないので含めない。
+ * 三項演算子の条件は、差し込まれないので含めない。
+ * 埋め込みの結果が、文字列、三項演算子、テンプレートだけで決まらないときは null。
  */
-function glslNodesOf(node: unknown): Node[] {
-  if (!isNode(node)) return [];
+function glslNodesOf(node: unknown): Node[] | null {
+  if (!isNode(node)) return null;
   if (node.type === "ConditionalExpression")
-    return [...glslNodesOf(node["consequent"]), ...glslNodesOf(node["alternate"])];
-  if (node.type === "Literal") return typeof node["value"] === "string" ? [node] : [];
+    return joinNodes([node["consequent"], node["alternate"]].map(glslNodesOf));
+  if (node.type === "Literal") return typeof node["value"] === "string" ? [node] : null;
   const { quasis, expressions } = node;
   if (node.type !== "TemplateLiteral" || !Array.isArray(quasis) || !Array.isArray(expressions))
-    return [];
-  return [
-    ...quasis.slice(0, -1).filter(isNode),
-    ...expressions.flatMap(glslNodesOf),
-    ...quasis.slice(-1).filter(isNode),
-  ];
+    return null;
+  const inner = joinNodes(expressions.map(glslNodesOf));
+  if (inner === null) return null;
+  return [...quasis.slice(0, -1).filter(isNode), ...inner, ...quasis.slice(-1).filter(isNode)];
+}
+
+/** 1 つでも null があれば null */
+function joinNodes(lists: readonly (Node[] | null)[]): Node[] | null {
+  const known = lists.filter((list) => list !== null);
+  return known.length === lists.length ? known.flat() : null;
 }
 
 /** 1 つのテンプレートを詰めた内容に置き換える位置を返す。安全に詰められないときは空 */
 function replacementsOf(template: Node, code: string): Replacement[] {
   const nodes = glslNodesOf(template);
+  if (nodes === null) return [];
   const spans = nodes.flatMap((node) => textSpanOf(node, code) ?? []);
   // constraint: `\` を含む断片は、コメントや `#` の行が埋め込みをまたぐかを調べられないので、テンプレートごと詰めない
   if (spans.length !== nodes.length) return [];
@@ -126,7 +132,8 @@ function collectShaderChunks(program: unknown): Replacement[] {
 /**
  * ビルドのときに、庭の場面のシェーダーの文字列を詰める。
  * 対象は、GLSL の目印を持つテンプレート文字列と、そこに GLSL として差し込む文字列と、three の `ShaderChunk` の文字列である。
- * コメントか `#` の行が埋め込みをまたぐテンプレートは、詰めない。
+ * コメントか `#` の行が埋め込みをまたぐテンプレート、断片の端が `/` か `*` のテンプレート、
+ * 埋め込みの結果が文字列、三項演算子、テンプレートだけで決まらないテンプレートは、詰めない。
  * @returns Vite のプラグイン
  * @example
  * ```ts

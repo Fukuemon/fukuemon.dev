@@ -13,13 +13,30 @@ const run = (code: string, id: string) =>
 const THREE_ID = "/repo/node_modules/.pnpm/three@0.187.0/node_modules/three/build/three.module.js";
 const ADAPTER_ID = "/repo/src/features/garden-scene/x.adapter.ts";
 
-/** 出力にある文字列を全て集める */
-function stringsOf(value: unknown): string[] {
-  if (typeof value !== "object" || value === null) return [];
-  if ("type" in value && value.type === "Literal" && "value" in value) {
-    return typeof value.value === "string" ? [value.value] : [];
-  }
-  return Object.values(value).flatMap(stringsOf);
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null;
+
+/** 木の全ての `VariableDeclarator` を集める */
+function declaratorsOf(value: unknown): Readonly<Record<string, unknown>>[] {
+  if (!isRecord(value)) return [];
+  const own = value["type"] === "VariableDeclarator" ? [value] : [];
+  return [...own, ...Object.values(value).flatMap(declaratorsOf)];
+}
+
+/** `ShaderChunk` のキーごとに、参照する変数の初期値の文字列を返す */
+function shaderChunkOf(code: string): Record<string, unknown> {
+  const initOf = new Map(
+    declaratorsOf(parseAst(code)).map(({ id, init }) => [isRecord(id) && id["name"], init]),
+  );
+  const chunk = initOf.get("ShaderChunk");
+  const properties = isRecord(chunk) ? chunk["properties"] : null;
+  if (!Array.isArray(properties)) return {};
+  return Object.fromEntries<unknown>(
+    properties.filter(isRecord).map(({ key, value }): [string, unknown] => {
+      const init = isRecord(value) ? initOf.get(value["name"]) : null;
+      return [String(isRecord(key) && key["name"]), isRecord(init) ? init["value"] : null];
+    }),
+  );
 }
 
 describe("glslMinifyPlugin", () => {
@@ -40,15 +57,20 @@ describe("glslMinifyPlugin", () => {
     );
   });
 
-  it("実物の three の ShaderChunk の値は、全て詰まる", () => {
+  it("実物の three の ShaderChunk の値は、キーごとに全て詰まる", () => {
     const file = join(dirname(createRequire(import.meta.url).resolve("three")), "three.module.js");
     const output = run(readFileSync(file, "utf8"), file) ?? "";
-    const strings = new Set(stringsOf(parseAst(output)));
-    const squeezed = Object.values(ShaderChunk).filter((source) => {
-      const result = minifyGlsl(source);
-      return result !== source && strings.has(result);
-    });
-    expect(squeezed.length).toBe(Object.keys(ShaderChunk).length);
+    expect(shaderChunkOf(output)).toStrictEqual(
+      Object.fromEntries(
+        Object.entries(ShaderChunk).map(([key, source]) => [key, minifyGlsl(source)]),
+      ),
+    );
+  });
+
+  it("three の ShaderChunk の値は、どれも詰めると変わる", () => {
+    expect(
+      Object.values(ShaderChunk).filter((source) => minifyGlsl(source) === source),
+    ).toStrictEqual([]);
   });
 
   it("庭の場面の外のファイルは変えない", () => {
@@ -64,13 +86,23 @@ describe("glslMinifyPlugin", () => {
     ],
     [
       "三項演算子の結果の文字列と、入れ子のテンプレートを詰め、条件の文字列は変えない",
-      'const a = `void main() {\n  ${mode === "a + b" ? "x = 1.0 + 2.0;" : `y = ${n};`}\n}`;',
-      'const a = `void main(){\n${mode === "a + b" ? "x=1.0+2.0;" : `y= ${n};`}\n}`;',
+      'const a = `void main() {\n  ${mode === "a + b" ? "x = 1.0 + 2.0;" : `y = 3.0;`}\n}`;',
+      'const a = `void main(){\n${mode === "a + b" ? "x=1.0+2.0;" : `y=3.0;`}\n}`;',
     ],
     [
-      "関数の引数の文字列は変えない",
+      "変数を埋め込む入れ子のテンプレートがあれば詰めない",
+      'const a = `void main() {\n  ${on ? "x = 1.0;" : `y = ${n};`}\n}`;',
+      'const a = `void main() {\n  ${on ? "x = 1.0;" : `y = ${n};`}\n}`;',
+    ],
+    [
+      "関数の呼び出しを埋め込むテンプレートは詰めない",
       'const a = `void main() {\n  ${pick("a + b")}\n}`;',
-      'const a = `void main(){\n${pick("a + b")}\n}`;',
+      'const a = `void main() {\n  ${pick("a + b")}\n}`;',
+    ],
+    [
+      "断片の境目でコメントができるテンプレートは詰めない",
+      'const a = `void main(){ ${"/"}/ note\ngl_Position=vec4(1.);}`;',
+      'const a = `void main(){ ${"/"}/ note\ngl_Position=vec4(1.);}`;',
     ],
     [
       "行のコメントの中に埋め込みがあるテンプレートは詰めない",

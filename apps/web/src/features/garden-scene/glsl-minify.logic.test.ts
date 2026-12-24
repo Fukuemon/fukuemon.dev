@@ -37,13 +37,24 @@ describe("minifyGlsl", () => {
       "float a;float b;",
     ],
     [
-      "\\ で続く # の行は、続きの行を残し、終わりで改行する",
+      "\\ で続く # の行があれば、元のまま返す",
       "#define TWICE(x) \\\n  ((x) * 2.0)\nfloat a;",
       "#define TWICE(x) \\\n  ((x) * 2.0)\nfloat a;",
     ],
+    [
+      "\\ で続く行の後ろがコメントでも、元のまま返す",
+      "#define A 1 \\\n// c\nfloat a;",
+      "#define A 1 \\\n// c\nfloat a;",
+    ],
+    [
+      "CRLF の \\ で続く行があれば、元のまま返す",
+      "#define A 1 \\\r\n + 2\r\nfloat a;",
+      "#define A 1 \\\r\n + 2\r\nfloat a;",
+    ],
+    ["CRLF があれば、元のまま返す", "float  a;\r\nfloat  b;", "float  a;\r\nfloat  b;"],
     ["# の行の後ろの空白は、改行にしない", "#define N ", "#define N "],
     ["# の行の後の改行は、後ろがコメントでも残す", "#define A 1\n// c", "#define A 1\n"],
-    ["\\ で終わる # の行は、次につなげる文字列へ続ける", "#define A \\\n", "#define A \\\n"],
+    ["\\ で終わる # の行は、元のまま返す", "#define A \\\n", "#define A \\\n"],
     ["閉じないブロックのコメントがあれば、元のまま返す", "float  a; /* b", "float  a; /* b"],
     ["# でない行が \\ で続けば、元のまま返す", "float  a = \\\n 1.0;", "float  a = \\\n 1.0;"],
   ])("%s", (_name, source, expected) => {
@@ -73,25 +84,19 @@ describe("minifyGlslPieces", () => {
     ["埋め込みの後ろに # の行が続く", ["#define TWO ", " .0 * 2.0\nfloat a;"]],
     ["行のコメントが埋め込みをまたぐ", ["float a; // ", "\nfloat b;"]],
     ["ブロックのコメントが埋め込みをまたぐ", ["float a; /* ", " */"]],
+    ["断片の境目で行のコメントができる", ["void main(){ ", "/", "/ note\ngl_Position=vec4(1.);"]],
+    ["断片の端が * の", ["a *", "b"]],
+    ["断片の端にコメントがあり、改行を挟む", ["float a;\n/* c */", " // note\n float b;"]],
+    ["断片の後ろの端にコメントがある", ["uniform /* t */", "float uA;"]],
+    ["断片の前の端にコメントがある", ["float", "/* t */uA;"]],
+    ["コメントだけの断片がある", ["a", "/* t */", "b"]],
+    ["\\ を含む断片がある", ["#define A \\\n", "1"]],
   ])("%s ときは、詰めない", (_name, pieces) => {
     expect(minifyGlslPieces(pieces)).toBeNull();
   });
 
-  it.each([
-    [
-      "改行は、コメントが挟まっても残す",
-      ["float a;\n/* c */", " // note\n float b;"],
-      ["float a;\n", "\nfloat b;"],
-    ],
-    [
-      "前の空白は、コメントがあっても残す",
-      ["uniform /* t */", "float uA;"],
-      ["uniform ", "float uA;"],
-    ],
-    ["後ろの空白は、コメントがあっても残す", ["float", "/* t */uA;"], ["float", " uA;"]],
-    ["コメントだけの断片は、空白にする", ["a", "/* t */", "b"], ["a", " ", "b"]],
-  ])("埋め込みの前後の%s", (_name, pieces, expected) => {
-    expect(minifyGlslPieces(pieces)).toStrictEqual(expected);
+  it("コメントが端に無い断片は、端の空白と改行を残して詰める", () => {
+    expect(minifyGlslPieces(["uniform ", "float  a;\n"])).toStrictEqual(["uniform ", "float a;\n"]);
   });
 });
 
