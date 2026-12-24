@@ -27,7 +27,7 @@ export type PreviewFrameProps = {
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /** 再読み込みのボタン、URL の欄、別のタブで開くボタン、iframe を置く領域の `data-testid`。 */
   testIds?:
-    | { reload: string; url: string; openTab: string; frame?: string | undefined }
+    | { reload: string; url: string; openTab?: string | undefined; frame?: string | undefined }
     | undefined;
   /** プレビューの iframe。`title` を付けて渡す。 */
   children: ReactNode;

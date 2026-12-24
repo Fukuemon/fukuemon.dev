@@ -16,7 +16,8 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const portOf = (port: number, host = "abc"): OpenPort => ({
   port,
-  url: `https://${host}-${port}.webcontainer-api.io/`,
+  url: `https://${host}.example.test/__uk/${port}/`,
+  relayUrl: `https://${host}.example.test/__relay/${port}`,
   sandbox: "",
   allow: "",
 });

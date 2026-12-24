@@ -165,19 +165,11 @@ describe("bootWithBackend", () => {
 describe("ports", () => {
   it("実装が知らせたポートを、store で返す", async () => {
     const { runtime, created } = await bootFake();
-    const port = { port: 3000, url: "https://a", sandbox: "allow-scripts", allow: "" };
-    created.emitPorts([port]);
-    expect(runtime.ports.getSnapshot()).toStrictEqual([port]);
-    expect(runtime.ports.getSnapshot()[0]).not.toHaveProperty("relayUrl");
-  });
-
-  it("url と同じ origin の relayUrl を持つポートは、relayUrl を付けたまま返す", async () => {
-    const { runtime, created } = await bootFake();
     const port = {
       port: 3000,
       url: "https://preview.example.test/__uk/3000/",
       relayUrl: "https://preview.example.test/__relay/3000",
-      sandbox: "",
+      sandbox: "allow-scripts",
       allow: "",
     };
     created.emitPorts([port]);
@@ -214,7 +206,13 @@ describe("ports", () => {
   ])("%s のポートは、一覧に出さない", async (_, url) => {
     vi.stubGlobal("location", { origin: "https://play.example.test" });
     const { runtime, created } = await bootFake();
-    const allowed = { port: 3000, url: "https://3000.example.test", sandbox: "", allow: "" };
+    const allowed = {
+      port: 3000,
+      url: "https://3000.example.test/__uk/3000/",
+      relayUrl: "https://3000.example.test/__relay/3000",
+      sandbox: "",
+      allow: "",
+    };
     created.emitPorts([allowed, { ...allowed, port: 3001, url }]);
     expect(runtime.ports.getSnapshot()).toStrictEqual([allowed]);
   });
@@ -234,8 +232,20 @@ describe("records", () => {
     try {
       const { runtime, created } = await bootFake();
       created.emitPorts([
-        { port: 3000, url: "https://3000.example.test", sandbox: "", allow: "" },
-        { port: 3001, url: "http://3001.example.test", sandbox: "", allow: "" },
+        {
+          port: 3000,
+          url: "https://3000.example.test/__uk/3000/",
+          relayUrl: "https://3000.example.test/__relay/3000",
+          sandbox: "",
+          allow: "",
+        },
+        {
+          port: 3001,
+          url: "http://3001.example.test/__uk/3001/",
+          relayUrl: "http://3001.example.test/__relay/3001",
+          sandbox: "",
+          allow: "",
+        },
       ]);
       const message = {
         type: PREVIEW_CONSOLE_MESSAGE,

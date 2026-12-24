@@ -22,7 +22,7 @@
     frame.src = playgroundSrc;
     frame.title = playgroundTitle ?? "実行環境";
     frame.className = "playground-embed-frame";
-    // コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ WebContainers を起動する
+    // コードの実行環境は、親のページと iframe の両方が cross-origin isolated のときだけ Node の実行環境を起動する
     frame.allow = "cross-origin-isolated";
     embed.replaceChildren(frame);
     frame.focus();

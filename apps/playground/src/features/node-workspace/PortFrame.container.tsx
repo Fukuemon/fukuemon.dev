@@ -22,7 +22,7 @@ type PortFrameProps = {
 /**
  * 1 つのポートのプレビューの iframe。generation が替わるたびに作り直し、読み込みを PREVIEW_TIMEOUT_MS まで待つ。
  * iframe の窓は読み込みのたびに実行環境へ登録し、generation が替わるときと破棄するときに解除する。
- * relayUrl があるポートは、iframe で中継のページを開いて URL を渡し、中継のページからの知らせで読み込みの完了とする。
+ * iframe で中継のページ（relayUrl）を開いて URL を渡し、中継のページからの知らせで読み込みの完了とする。
  */
 export function PortFrame({ port, path, generation, isVisible, onTimeout }: PortFrameProps) {
   const { runtime } = useRuntime();
@@ -44,11 +44,6 @@ export function PortFrame({ port, path, generation, isVisible, onTimeout }: Port
     disconnect.current = undefined;
     if (runtime === undefined || frameWindow === null) return;
     const detach = runtime.ports.attachPreview(port.port, frameWindow);
-    if (port.relayUrl === undefined) {
-      loaded.current = generation;
-      disconnect.current = detach;
-      return;
-    }
     const stop = openThroughRelay(frameWindow, { relayUrl: port.relayUrl, url }, () => {
       loaded.current = generation;
     });
@@ -70,7 +65,7 @@ export function PortFrame({ port, path, generation, isVisible, onTimeout }: Port
         key={generation}
         onLoad={(event) => connect(event.currentTarget.contentWindow)}
         sandbox={port.sandbox}
-        src={port.relayUrl ?? url}
+        src={port.relayUrl}
         title={`${port.port} 番のプレビュー`}
       />
     </Activity>

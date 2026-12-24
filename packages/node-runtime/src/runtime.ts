@@ -8,7 +8,7 @@ import type { RecordKind, RecordSource } from "./record-lines";
 import { createStore } from "./store";
 import { BootError, type BootOptions, type NodeRuntime, type OpenPort } from "./types";
 
-/** bootNodeRuntime を呼んでから、Promise が解決するまでの上限。 */
+/** Node の実行環境の起動を呼んでから、Promise が解決するまでの上限。 */
 const BOOT_TIMEOUT_MS = 30_000;
 
 const ignore = () => undefined;
@@ -26,11 +26,11 @@ function isPreviewUrl(url: string) {
 /** このページの origin。ブラウザの外（テスト）では undefined である。 */
 const pageOrigin = () => ("location" in globalThis ? globalThis.location.origin : undefined);
 
-/** 一覧に出してよいポートか。中継のページの URL があるときは、それもプレビューに入れてよい URL で、url と同じ origin である必要がある。 */
+/** 一覧に出してよいポートか。url と relayUrl の両方がプレビューに入れてよい URL で、同じ origin である必要がある。 */
 function isPreviewPort({ url, relayUrl }: OpenPort) {
-  if (!isPreviewUrl(url)) return false;
-  if (relayUrl === undefined) return true;
-  return isPreviewUrl(relayUrl) && new URL(relayUrl).origin === new URL(url).origin;
+  return (
+    isPreviewUrl(url) && isPreviewUrl(relayUrl) && new URL(relayUrl).origin === new URL(url).origin
+  );
 }
 
 async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime> {

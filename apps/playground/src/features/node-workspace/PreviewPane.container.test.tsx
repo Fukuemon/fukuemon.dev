@@ -64,12 +64,7 @@ afterEach(() => {
 });
 
 describe("別のタブで開くボタン", () => {
-  it("relayUrl が無いポートでは出す", async () => {
-    await show({ port: 5173, url: "https://abc.example.test/", sandbox: "", allow: "" });
-    expect(openTabButton()).not.toBeNull();
-  });
-
-  it("relayUrl があるポートでは出さない", async () => {
+  it("中継のページを使うプレビューでは出さない", async () => {
     await show({
       port: 5173,
       url: "https://preview.example.test/__uk/5173/",

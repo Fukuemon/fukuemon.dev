@@ -16,7 +16,7 @@ export function usableSql(value: unknown): string | undefined {
 
 /**
  * IndexedDB から読んだ値が、保存のレコードの形か。形でない値は、保存したファイルが無いときと同じに扱う。
- * パスは、プロジェクトの JSON と同じ規則で確かめる。WebContainers の mount に、作業ディレクトリの外を指すパスを渡さないためである。
+ * パスは、プロジェクトの JSON と同じ規則で確かめる。実行環境の作業ディレクトリの外を指すパスを渡さないためである。
  */
 export function isNodeRecord(value: unknown): value is NodeRecord {
   if (typeof value !== "object" || value === null) return false;
