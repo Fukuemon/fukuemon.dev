@@ -201,20 +201,12 @@ export const WASH_ATLAS_STOPS: readonly (readonly [number, string])[] = [
   [1, "rgba(255, 255, 255, 0)"],
 ];
 
-/** 葉アトラスの丸点（dot）タイルの放射グラデーション */
-export const DOT_ATLAS_STOPS: readonly (readonly [number, string])[] = [
-  [0, "#ffffff"],
-  [0.45, "#ffffff"],
-  [1, "rgba(255, 255, 255, 0)"],
-];
-
 /** 墨の材質の共通 uniform の既定色 */
 export const INK_DEFAULT_COLORS = {
   paper: "#fbfaf4",
   ink: "#1c1a19",
   mist: "#f7f5ee",
   white: "#ffffff",
-  glow: "#f0c47a",
   solidTint: "#000000",
 } as const;
 
@@ -224,10 +216,7 @@ export type InkTimePalette = Readonly<{
   mist: string;
   ink: string;
   white: string;
-  glow: string;
-  glowAlpha: number;
   sun: readonly [number, number, number];
-  dark: number;
 }>;
 
 /** 墨の場面の時間帯ごとの色 */
@@ -237,40 +226,28 @@ export const INK_TIME_PALETTES: Readonly<Record<TimeOfDay, InkTimePalette>> = {
     mist: "#f9eedd",
     ink: "#2b2522",
     white: "#fffdf8",
-    glow: "#f3c48e",
-    glowAlpha: 0.5,
     sun: [0.62, 0.5, -0.45],
-    dark: 0,
   },
   day: {
     paper: "#fbfaf4",
     mist: "#f8f6ef",
     ink: "#1c1a19",
     white: "#ffffff",
-    glow: "#e4e6e2",
-    glowAlpha: 0.25,
     sun: [-0.5, 0.75, 0.42],
-    dark: 0,
   },
   evening: {
     paper: "#f5e2ca",
     mist: "#f1d3b1",
     ink: "#2c1e1d",
     white: "#fdf3e6",
-    glow: "#dc7f4f",
-    glowAlpha: 0.6,
     sun: [-0.75, 0.35, -0.3],
-    dark: 0,
   },
   night: {
     paper: "#4a566b",
     mist: "#3a465b",
     ink: "#0b0f17",
     white: "#c9d2e0",
-    glow: "#5d6c86",
-    glowAlpha: 0.35,
     sun: [-0.4, 0.8, 0.3],
-    dark: 1,
   },
 };
 
@@ -305,9 +282,12 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
   },
 };
 
+const HEX_COLOR_RE = /^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
 /**
  * 16 進の色文字列（`#rgb` または `#rrggbb`）を、0〜1 の RGB 成分の組へ変換する。
  * `ColorManagement.enabled = false` で描画する墨の場面で、sRGB の値を変換せずに渡すために使う。
+ * 3 桁または 6 桁の 16 進文字列でないときは例外を投げる。
  * @param hex 16 進の色文字列（`#rgb` または `#rrggbb`）
  * @returns `[r, g, b]`（各要素は 0〜1）
  * @example
@@ -316,6 +296,9 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
  * ```
  */
 export function parseHexRgb(hex: string): readonly [number, number, number] {
+  if (!HEX_COLOR_RE.test(hex)) {
+    throw new Error(`16 進の色文字列が不正です: ${hex}`);
+  }
   const digits = hex.startsWith("#") ? hex.slice(1) : hex;
   if (digits.length === 3) {
     const r = Number.parseInt(present(digits[0]) + present(digits[0]), 16) / 255;
@@ -331,7 +314,7 @@ export function parseHexRgb(hex: string): readonly [number, number, number] {
 
 /**
  * 2 つの 16 進の色を sRGB の各成分ごとに線形補間する。
- * `ColorManagement.enabled = false` で描画する墨の場面の混色（見本の `Color.lerp`）と一致させる。
+ * `ColorManagement.enabled = false` のときの three の `Color.lerp` と同じ計算にする。
  * @param a 混ぜ元の `#rrggbb`
  * @param b 混ぜ先の `#rrggbb`
  * @param ratio 混ぜる割合（0〜1）

@@ -61,11 +61,8 @@ function applyTimeAndSeason(toolkit: InkToolkit, time: TimeOfDay, season: Season
   u.uInk.value.copy(createInkColor(palette.ink));
   u.uMist.value.copy(createInkColor(palette.mist));
   u.uWhite.value.copy(createInkColor(palette.white));
-  u.uGlow.value.copy(createInkColor(palette.glow));
-  u.uGlowA.value = palette.glowAlpha;
   u.uSun.value.set(palette.sun[0], palette.sun[1], palette.sun[2]).normalize();
   u.uSnow.value = season === "winter" ? 1 : 0;
-  u.uDark.value = palette.dark;
 }
 
 function buildShowcaseScene(toolkit: InkToolkit, time: TimeOfDay, season: Season): Scene {
@@ -79,7 +76,7 @@ function buildShowcaseScene(toolkit: InkToolkit, time: TimeOfDay, season: Season
   const scene = new Scene();
   scene.background = createInkColor(palette.paper);
 
-  const groundMat = toolkit.createSolidMaterial({ tone: 0.05, snow: 0.45 });
+  const groundMat = toolkit.createPaperMaterial({ tone: 0.05, fiber: 0.65, snow: 0.45 });
   const groundGeo = new PlaneGeometry(24, 18);
   groundGeo.rotateX(-Math.PI / 2);
   const ground = new Mesh(groundGeo, groundMat);

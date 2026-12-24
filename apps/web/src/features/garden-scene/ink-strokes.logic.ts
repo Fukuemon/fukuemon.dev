@@ -18,7 +18,7 @@ type StrokeOptions = Readonly<{
   taperOut?: number;
   /** true のとき地面に寝かせた帯として描く（既定は false） */
   flat?: boolean;
-  /** 線の色の 16 進文字列。省略または null で墨色 */
+  /** 線の色の 16 進文字列。省略または null で墨色（`#000000` も墨色になる） */
   color?: string | null;
   /** 曲線の分割数。省略または 0 で長さから自動計算 */
   segments?: number;

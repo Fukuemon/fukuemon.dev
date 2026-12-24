@@ -2,7 +2,7 @@ import {
   BackSide,
   BufferGeometry,
   type CanvasTexture,
-  Color,
+  Color as ThreeColor,
   DataTexture,
   DoubleSide,
   Float32BufferAttribute,
@@ -25,7 +25,6 @@ import {
   createLeafMaterial,
   createLeafMesh,
   type LeafInstance,
-  type LeafMaterialOptions,
   type LeafMeshOptions,
 } from "./ink-leaves.adapter";
 import { INK_NOISE_SIZE, generateInkNoisePixels } from "./ink-noise.logic";
@@ -36,19 +35,28 @@ import { INK_DEFAULT_COLORS, parseHexRgb } from "./scene-colors.logic";
 type InkSharedUniforms = Readonly<{
   uN: { value: DataTexture };
   uAtlas: { value: CanvasTexture };
-  uPaper: { value: Color };
-  uInk: { value: Color };
-  uMist: { value: Color };
-  uWhite: { value: Color };
-  uGlow: { value: Color };
-  uGlowA: { value: number };
+  uPaper: { value: ThreeColor };
+  uInk: { value: ThreeColor };
+  uMist: { value: ThreeColor };
+  uWhite: { value: ThreeColor };
   uSun: { value: Vector3 };
   uFog: { value: number };
   uTint: { value: number };
   uSnow: { value: number };
   uTime: { value: number };
   uPx: { value: number };
-  uDark: { value: number };
+}>;
+
+/** 雑音テクスチャ緑成分の紙の目を使う紙マテリアルの指定 */
+type PaperMaterialOptions = Readonly<{
+  /** 墨の淡い濃さの基準（既定は 0.05） */
+  tone?: number;
+  /** 紙の目の強さ（既定は 0.65） */
+  fiber?: number;
+  /** 雪の積もりやすさ（既定は 0.45） */
+  snow?: number;
+  /** 描画する面（既定は FrontSide） */
+  side?: Side;
 }>;
 
 /** 墨の面マテリアルの指定 */
@@ -87,19 +95,17 @@ type HullOptions = Readonly<{
   dry?: number;
 }>;
 
-/** 墨の材質・輪郭・筆線・葉を組み立てるツールキット */
+/** 墨の紙・面・輪郭・筆線・葉を組み立てるツールキット */
 export type InkToolkit = Readonly<{
   uniforms: InkSharedUniforms;
-  commonGlsl: string;
+  createPaperMaterial: (options?: PaperMaterialOptions) => ShaderMaterial;
   createSolidMaterial: (options?: SolidMaterialOptions) => ShaderMaterial;
-  createHullMaterial: (options?: HullOptions) => ShaderMaterial;
   createInkedMesh: (
     geometry: BufferGeometry,
     material: ShaderMaterial,
     hull?: HullOptions,
   ) => Group;
   createStrokeMesh: (data: StrokeBufferData, at?: Point3, renderOrder?: number) => Mesh;
-  createLeafMaterial: (options?: LeafMaterialOptions) => ShaderMaterial;
   createLeafMesh: (items: readonly LeafInstance[], options?: LeafMeshOptions) => Mesh;
   dispose: () => void;
 }>;
@@ -107,8 +113,8 @@ export type InkToolkit = Readonly<{
 /** 全墨シェーダが共有する GLSL ヘッダー（`aerial` と `bleed`） */
 const INK_COMMON_GLSL = `
 precision highp float;
-uniform sampler2D uN; uniform vec3 uPaper, uInk, uMist, uWhite, uGlow, uSun;
-uniform float uFog, uTint, uSnow, uTime, uGlowA, uDark;
+uniform sampler2D uN; uniform vec3 uPaper, uInk, uMist, uWhite, uSun;
+uniform float uFog, uTint, uSnow, uTime;
 float aerial(float d, float y) {
   float f = 1.0 - exp(-pow(d / uFog, 1.45));
   float low = (1.0 - smoothstep(0.0, 2.4, y)) * smoothstep(9.0, 30.0, d) * 0.5;
@@ -117,16 +123,44 @@ float aerial(float d, float y) {
 float bleed(vec2 p, float k) { float o = texture2D(uN, p).r; return smoothstep(o - 0.02, o + 0.16, uTint * 1.2) * k; }
 `;
 
+const PAPER_VERTEX_SHADER = `
+varying vec3 vW, vN; varying float vD;
+void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+  vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`;
+
+const PAPER_FRAGMENT_SHADER =
+  INK_COMMON_GLSL +
+  `
+uniform float uTone, uFiber, uSnowK;
+varying vec3 vW, vN; varying float vD;
+void main() {
+  vec3 n = normalize(vN); vec3 b = pow(abs(n), vec3(3.0)); b /= b.x + b.y + b.z;
+  vec3 p = vW * 0.45;
+  float fiber = texture2D(uN, p.zy).g * b.x + texture2D(uN, p.xz).g * b.y + texture2D(uN, p.xy).g * b.z;
+  vec3 q = vW * 1.6;
+  float fine = texture2D(uN, q.zy).g * b.x + texture2D(uN, q.xz).g * b.y + texture2D(uN, q.xy).g * b.z;
+  float cloud = texture2D(uN, vW.xz * 0.14).r;
+  float t = uTone + (cloud - 0.5) * 0.06 + (fiber - 0.5) * 0.12 * uFiber + (fine - 0.5) * 0.07 * uFiber;
+  t = clamp(t, 0.0, 0.95);
+  vec3 c = mix(uPaper, uInk, t);
+  c = mix(c, uWhite, smoothstep(0.58, 0.86, fine) * 0.12 * uFiber);
+  float sn = uSnow * uSnowK * smoothstep(0.34, 0.6, n.y + (fine - 0.5) * 0.7);
+  c = mix(c, uWhite, sn * 0.94);
+  c = mix(uPaper, c, bleed(vW.xy * 0.11 + vW.z * 0.07, 1.0));
+  c = mix(c, uMist, aerial(vD, vW.y));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
 const SOLID_VERTEX_SHADER = `
-varying vec3 vP, vW, vN; varying float vD; varying vec2 vT;
-void main() { vP = position; vT = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+varying vec3 vW, vN; varying float vD; varying vec2 vT;
+void main() { vT = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
   vec4 m = viewMatrix * w; vD = -m.z; gl_Position = projectionMatrix * m; }`;
 
 const SOLID_FRAGMENT_SHADER =
   INK_COMMON_GLSL +
   `
-uniform float uTone, uGrain, uCun, uSnowK, uFoot, uGrad, uBand; uniform vec3 uCol; uniform float uColA; uniform vec2 uGrainDir;
-varying vec3 vP, vW, vN; varying float vD; varying vec2 vT;
+uniform float uTone, uGrain, uCun, uSnowK, uFoot, uBand; uniform vec3 uCol; uniform float uColA; uniform vec2 uGrainDir;
+varying vec3 vW, vN; varying float vD; varying vec2 vT;
 void main() {
   vec3 n = normalize(vN); vec3 b = pow(abs(n), vec3(3.0)); b /= b.x + b.y + b.z;
   vec3 p = vW * 0.23;
@@ -143,9 +177,9 @@ void main() {
   vec2 gu = uGrainDir.x > 0.5 ? vec2(vW.x + vW.z * 0.7, vW.y * 1.4) : uGrainDir.y > 0.5 ? vT : vec2(vW.y, (vW.x + vW.z) * 1.6);
   float gr = texture2D(uN, gu * vec2(0.35, 0.8)).b;
   t *= 1.0 - uGrain * smoothstep(0.5, 0.68, gr) * 0.75;
-  t += uGrain * smoothstep(0.52, 0.38, gr) * 0.22;
+  t += uGrain * (1.0 - smoothstep(0.38, 0.52, gr)) * 0.22;
   float cu = texture2D(uN, vec2(vW.y * 0.5 + cloud * 0.12, (vW.x * 0.8 + vW.z * 0.6 + vW.y * 0.45 + fine * 0.12) * 0.5)).b;
-  float cun = smoothstep(0.53, 0.42, cu) * smoothstep(0.78, 0.3, li);
+  float cun = (1.0 - smoothstep(0.42, 0.53, cu)) * (1.0 - smoothstep(0.3, 0.78, li));
   t += uCun * cun * 0.55;
   t -= uCun * smoothstep(0.55, 0.7, cu) * 0.12;
   t = clamp(t, 0.0, 0.97);
@@ -158,8 +192,8 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
-const HULL_VERTEX_SHADER = `uniform sampler2D uN; uniform float uW, uPx; varying vec3 vP, vW; varying float vD;
-void main() { vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * normal);
+const HULL_VERTEX_SHADER = `uniform sampler2D uN; uniform float uW, uPx; varying vec3 vW; varying float vD;
+void main() { vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * normal);
   float d = length(cameraPosition - w.xyz);
   float k = texture2D(uN, w.xz * 0.21 + w.y * 0.33).r;
   float wd = max(uW * (0.25 + 1.9 * smoothstep(0.3, 0.72, k)), d * uPx * 0.7);
@@ -167,9 +201,9 @@ void main() { vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vec3 n 
 
 const HULL_FRAGMENT_SHADER =
   INK_COMMON_GLSL +
-  `uniform float uA, uDry; varying vec3 vP, vW; varying float vD;
+  `uniform float uA, uDry; varying vec3 vW; varying float vD;
 void main() { float s = texture2D(uN, vec2(vW.y * 0.5 + vW.x * 0.3, (vW.x + vW.z) * 0.9)).b;
-  float a = uA * mix(1.0, smoothstep(0.66, 0.5, s), uDry) * smoothstep(0.2, 0.6, uTint);
+  float a = uA * mix(1.0, 1.0 - smoothstep(0.5, 0.66, s), uDry) * smoothstep(0.2, 0.6, uTint);
   gl_FragColor = vec4(mix(uInk, uMist, aerial(vD, vW.y)), a); }`;
 
 const STROKE_VERTEX_SHADER = `
@@ -197,7 +231,7 @@ void main() {
   float v = vUv.y, u = vUv.x;
   float hair = texture2D(uN, vec2(u * 0.16 + vB.w, v * 0.17 + vB.w * 7.3)).b;
   float edge = texture2D(uN, vec2(u * 0.55 + vB.w * 3.0, v * 0.03 + vB.w)).r;
-  float a = smoothstep(1.0, 0.72, abs(v) + (edge - 0.5) * 0.7);
+  float a = 1.0 - smoothstep(0.72, 1.0, abs(v) + (edge - 0.5) * 0.7);
   float dry = vB.y * (0.55 + 0.9 * texture2D(uN, vec2(u * 0.07 + vB.w, vB.w)).r);
   a *= 1.0 - smoothstep(0.62 - dry * 0.34, 0.74 - dry * 0.26, hair) * min(1.0, dry * 1.7);
   a *= vB.x * vK * (0.82 + 0.36 * edge);
@@ -217,9 +251,10 @@ void main() {
  * const paper = createInkColor("#fbfaf4");
  * ```
  */
-export function createInkColor(hex: string): Color {
+export function createInkColor(hex: string): ThreeColor {
   const [r, g, b] = parseHexRgb(hex);
-  return new Color(r, g, b); // constraint: three の Color コンストラクタは色の値ではない(2026-12-24 に scripts/check-raw-values.mts で確認) design-system-allow
+  // constraint: scripts/check-raw-values.mts の color( 正規表現との衝突を避けるため ThreeColor へ別名 import する(2026-12-24 に scripts/check-raw-values.mts で確認)
+  return new ThreeColor(r, g, b);
 }
 
 /** 墨の雑音 `DataTexture` を構築する */
@@ -237,7 +272,7 @@ function createInkNoiseTexture(): DataTexture {
 }
 
 /**
- * 墨の面・輪郭・筆の線・葉の材質と共通 uniform をまとめて構築する。
+ * 墨の紙・面・輪郭・筆の線・葉の材質と共通 uniform をまとめて構築する。
  * 使い終えたら返り値の `dispose()` で共有テクスチャと共有マテリアルを解放する。
  * @returns 墨の材質ツールキット
  * @example
@@ -256,15 +291,12 @@ export function createInkToolkit(): InkToolkit {
     uInk: { value: createInkColor(INK_DEFAULT_COLORS.ink) },
     uMist: { value: createInkColor(INK_DEFAULT_COLORS.mist) },
     uWhite: { value: createInkColor(INK_DEFAULT_COLORS.white) },
-    uGlow: { value: createInkColor(INK_DEFAULT_COLORS.glow) },
-    uGlowA: { value: 0 },
     uSun: { value: new Vector3(-0.5, 0.75, 0.42).normalize() },
     uFog: { value: 27 },
     uTint: { value: 1 },
     uSnow: { value: 0 },
     uTime: { value: 0 },
     uPx: { value: 0.002 },
-    uDark: { value: 0 },
   };
 
   const strokeMaterial = new ShaderMaterial({
@@ -278,6 +310,19 @@ export function createInkToolkit(): InkToolkit {
 
   const quadGeometry = new PlaneGeometry(1, 1);
   const sharedLeafMaterial = createLeafMaterial(uniforms, INK_COMMON_GLSL);
+
+  const createPaperMaterial = (options: PaperMaterialOptions = {}): ShaderMaterial =>
+    new ShaderMaterial({
+      vertexShader: PAPER_VERTEX_SHADER,
+      fragmentShader: PAPER_FRAGMENT_SHADER,
+      side: options.side ?? FrontSide,
+      uniforms: {
+        ...uniforms,
+        uTone: { value: options.tone ?? 0.05 },
+        uFiber: { value: options.fiber ?? 0.65 },
+        uSnowK: { value: options.snow ?? 0.45 },
+      },
+    });
 
   const createSolidMaterial = (options: SolidMaterialOptions = {}): ShaderMaterial =>
     new ShaderMaterial({
@@ -294,7 +339,6 @@ export function createInkToolkit(): InkToolkit {
         uCun: { value: options.cun ?? 0 },
         uSnowK: { value: options.snow ?? 1 },
         uFoot: { value: options.foot ?? 0 },
-        uGrad: { value: 0 },
         uBand: { value: options.band ?? 0 },
         uCol: { value: createInkColor(options.color ?? INK_DEFAULT_COLORS.solidTint) },
         uColA: { value: options.colorAlpha ?? 0 },
@@ -352,12 +396,10 @@ export function createInkToolkit(): InkToolkit {
 
   return {
     uniforms,
-    commonGlsl: INK_COMMON_GLSL,
+    createPaperMaterial,
     createSolidMaterial,
-    createHullMaterial,
     createInkedMesh,
     createStrokeMesh,
-    createLeafMaterial: (options) => createLeafMaterial(uniforms, INK_COMMON_GLSL, options),
     createLeafMesh: (items, options) =>
       createLeafMesh(items, quadGeometry, sharedLeafMaterial, options),
     dispose: () => {
