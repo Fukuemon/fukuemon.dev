@@ -95,7 +95,7 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
   - 輪を引くのは `apps/playground/src/playground.css` で、共有の輪と同じ形にする。FOCUS-ONE の輪の置き場としては、`base.css` と `focus.css` に続く 3 つ目である。
   - CodeMirror の検索パネルなどが書く要素には `data-focus-ring` を付けられない。
   - そのため、`extensions.ts` の `EditorView.theme` が `--app-color-focus` で同じ形を書く。
-- `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`requireRoles` は `false` のままである。
+- `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`fvsa/role-files` の `requireRoles` は `true` だが、Oxlint は CSS を読まないので、`*.module.css` に役割の名前の形は求めない。
 
 ## 状態の書き方
 

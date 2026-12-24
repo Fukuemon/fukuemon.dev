@@ -12,13 +12,13 @@ import {
 } from "@fukuemon/sql-runtime/worker";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 
-import type { LoadFailed, ProjectLoad } from "../../data/project/project";
+import type { LoadFailed, ProjectLoad } from "../../infrastructure/project/project";
 import {
   type Workspace,
   type WorkspaceLoad,
   createSaver,
   createWorkspace,
-} from "../../data/persistence/workspace";
+} from "../../infrastructure/persistence/workspace";
 import { createStore } from "../../shared/store/store";
 import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
 import {

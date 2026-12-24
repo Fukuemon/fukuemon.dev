@@ -1,8 +1,8 @@
 import { BootError, type BootOptions } from "@fukuemon/node-runtime";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
-import { reactViteSample } from "../../data/samples/samples";
+import { nodeDefaultProject } from "../../domain/project/defaults";
+import { reactViteSample } from "../../domain/samples/samples";
 import { type NodeSessionOptions, createNodeSession } from "./session.adapter";
 
 const unkernel = vi.hoisted(() => ({

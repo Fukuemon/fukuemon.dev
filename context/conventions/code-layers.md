@@ -8,7 +8,7 @@ governs:
   - apps/playground/src/
   - oxlint.config.ts
   - lint/
-verified_commit: 84353119
+verified_commit: 31b12946
 ---
 
 # 層と置き場
@@ -24,7 +24,7 @@ verified_commit: 84353119
 
 次のディレクトリは置き場に入れない。
 
-- `packages/*`: ワークスペースのパッケージであり、2 つのアプリからはパッケージ名で import する。依存の向きは [コードベースの境界と依存規約](boundaries.md#dependency-rules) にある。
+- `packages/*`: ワークスペースのパッケージであり、2 つのアプリからはパッケージ名で import する。依存の向きは [コードベースの境界と依存規約](../codebase/boundaries.md#dependency-rules) にある。
   - `packages/go-runtime/go/` は単一 WASM の `package main` であり、TypeScript の層の対象にしない。
 - `apps/web/src/content/`: 記事の原稿と、訪問者の実行環境で動かすサンプルコードを置く場所であり、アプリのコードではない。
 - `apps/docs-site`、`infra/`、ルートの `scripts/`
@@ -35,12 +35,18 @@ verified_commit: 84353119
 
 2 つのアプリに、同じ 4 つの層と依存の向きを適用する。
 
-| 層       | ディレクトリ       | 責務                                                                                                                                                                                    | 参照してよい層                             |
-| -------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| features | `features/<機能>/` | 機能に固有の画面、処理、状態、データの取得                                                                                                                                              | data、domain、shared。別の機能は参照しない |
-| data     | `data/`            | 2 つ以上の機能が使うデータの取得、永続化、外部のデータの変換                                                                                                                            | domain、shared                             |
-| domain   | `domain/`          | 2 つ以上の機能が使う型、不変条件、業務の計算。I/O と React を持たない                                                                                                                   | `shared/lib/`                              |
-| shared   | `shared/`          | 2 つ以上の機能か組み立ての場所が使う、業務の知識を持たない UI の部品、純粋な関数（`lib/`）、基盤の部品（`apps/playground` の `code-editor/`、`layout/`、`sql-console/`、`store/` など） | shared                                     |
+| 層             | ディレクトリ       | 責務                                                                                                                                                                                    | 参照してよい層                                       |
+| -------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| features       | `features/<機能>/` | 機能に固有の画面、処理、状態                                                                                                                                                            | infrastructure、domain、shared。別の機能は参照しない |
+| infrastructure | `infrastructure/`  | DB と外部の呼び出し（データの取得、永続化、外部の API、外部のデータの変換）                                                                                                             | domain、shared                                       |
+| domain         | `domain/`          | 業務の概念の型、不変条件、業務の計算、組み込みのサンプルの定義。I/O と React を持たない                                                                                                 | `shared/lib/`                                        |
+| shared         | `shared/`          | 2 つ以上の機能か組み立ての場所が使う、業務の知識を持たない UI の部品、純粋な関数（`lib/`）、基盤の部品（`apps/playground` の `code-editor/`、`layout/`、`sql-console/`、`store/` など） | shared                                               |
+
+コードを置く層は、使う機能の数でなく、コードの種類で決める。
+
+- DB と外部の呼び出しは、使う機能が 1 つでも `infrastructure/` に置く。
+- 業務の概念の型、不変条件、業務の計算、組み込みのサンプルの定義で、I/O を持たないものは、使う機能が 1 つでも `domain/` に置く。
+- それ以外と、置く層を迷うコードは、その機能のディレクトリに置く。
 
 アプリごとの機能は次のとおり。
 
@@ -65,24 +71,26 @@ verified_commit: 84353119
 | `apps/playground/src` | `app/`                                    | 起動のエントリーポイント、`runtimes` の読み取りと画面の切り替え、機能を並べる配置 |
 
 - `astro.config.ts` は `apps/web/src` の外にあり、`fvsa-rule.mjs` は検査しない。`shared/` と機能のビルド時のモジュールを import してよく、どの層からも import しない。
-- `pages/` と `layouts/` には、業務の処理を置かない。データの取得と計算は data、domain、機能に置き、ページはそれらを呼び出して並べる。
+- `pages/` と `layouts/` には、業務の処理を置かない。データの取得は infrastructure に、計算は domain と機能に置き、ページはそれらを呼び出して並べる。
 
 ## Role Files
 
 役割ファイルには、規則のデフォルトの 4 つの名前の形に、`adapter` と `astro` を足した 6 つを採用する。  
 機能の全ファイルに、この形のどれかを求める（`requireRoles: true`）。
 
-| 役割      | 名前の形                                 | 参照しないもの                                     |
-| --------- | ---------------------------------------- | -------------------------------------------------- |
-| logic     | `*.logic.ts`                             | React、data の層、view、container、hook、adapter   |
-| view      | `*.view.tsx`                             | data の層、container、hook。型だけの import は許す |
-| hook      | `use[A-Z]*.ts`（例: `useLayoutMode.ts`） | view、container                                    |
-| container | `*.container.tsx`                        | 禁止しない                                         |
-| adapter   | `*.adapter.ts`                           | React、view、container、hook                       |
-| astro     | `*.astro`                                | 禁止しない                                         |
+| 役割      | 名前の形                                 | 参照しないもの                                             |
+| --------- | ---------------------------------------- | ---------------------------------------------------------- |
+| logic     | `*.logic.ts`                             | React、infrastructure の層、view、container、hook、adapter |
+| view      | `*.view.tsx`                             | infrastructure の層、container、hook                       |
+| hook      | `use[A-Z]*.ts`（例: `useLayoutMode.ts`） | view、container                                            |
+| container | `*.container.tsx`                        | 禁止しない                                                 |
+| adapter   | `*.adapter.ts`                           | React、view、container、hook                               |
+| astro     | `*.astro`                                | 禁止しない                                                 |
 
-- adapter は、データの取得、永続化、DOM、タイマー、ファイルの読み書きのように、副作用を持つ手順を置く。logic は、値を引数で受け取る計算と分岐だけを置く。
-- `.astro` は、1 つのファイルで表示と、`data/` から値を読む処理を持つ。
+- 表の「参照しないもの」は値の import に当て、型だけの import はどの役割でも許す。層の向きは、型だけの import にも当てる。
+- adapter は、`infrastructure/` の関数を呼ぶ順序、DOM、タイマー、ファイルの読み書きのように、副作用を持つ手順を置く。logic は、値を引数で受け取る計算と分岐だけを置く。
+  - データの取得と永続化は `infrastructure/` に置く。既に `features/` にあるコードの移し方は [Promotion](#promotion) にある。
+- `.astro` は、1 つのファイルで表示と、`infrastructure/` から値を読む処理を持つ。
 - 既存の `use` で始まる hook のファイルは、この hook の形に該当する。
 - 組み立ての場所から、機能の view を直接 import しない。
   組み立ての場所が読む表示だけの部品は、container の形にする。
@@ -106,8 +114,11 @@ verified_commit: 84353119
 
 ## Promotion
 
-デフォルトの方針どおり、2 つ目の機能が同じコードを使うことになった時点で、共有の層へ移す。  
-機能を削除するか、共有の層の使い手が減ったら、スキル place-fvsa-code の `find-demotion-candidates.mts` に 2 つの置き場を `--root` で渡し、1 つの機能だけが使うものを機能へ戻す。
+infrastructure と domain のコードは、使う機能が 1 つになっても機能へ戻さず、どこからも使われなくなったら消す。
+shared の部品と、置く層を迷って機能に置いたコードは、2 つ目の機能が使うことになった時点で、種類の合う層へ移す。
+`features/` にある DB と外部の呼び出し、業務の概念の型と計算は、そのコードを変えるときに `infrastructure/` と `domain/` へ移す。
+機能を削除するか、共有の層の使い手が減ったら、スキル place-fvsa-code の `find-demotion-candidates.mts` に 2 つの置き場を `--root` で渡す。
+候補のうち、shared の 1 つの機能だけが使うものは機能へ戻す。
 
 - `shared/` のファイルのうち、`pages/`、`layouts/`、`astro.config.ts` だけが使うものは、スクリプトが「どこからも import されない」と出しても残す。スクリプトは `.astro` と `astro.config.ts` の import を読まない。
 - `.astro` の import は、スクリプトの使い手に数えない。候補が出たら、`.astro` からの import を手で確認する。

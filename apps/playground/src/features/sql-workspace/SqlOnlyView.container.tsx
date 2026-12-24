@@ -9,7 +9,7 @@ import { TableList } from "../../shared/sql-console/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
 import { SQL_STOPPED_HINT } from "../../shared/sql-console/sql-hint";
 import { saveStatusLabel } from "../../domain/project/labels";
-import type { Sample } from "../../data/samples/samples";
+import type { Sample } from "../../domain/samples/samples";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
 import { SQL_ONLY_TRANSACTION_HINT } from "./messages.logic";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";

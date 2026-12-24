@@ -6,7 +6,7 @@ import {
 } from "@fukuemon/playground-project";
 
 import { SITE_ORIGIN } from "../../shared/lib/site-origin";
-import { type Sample, findSample } from "../samples/samples";
+import { type Sample, findSample } from "../../domain/samples/samples";
 
 const HTTP_NOT_FOUND = 404;
 

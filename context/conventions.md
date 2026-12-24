@@ -18,6 +18,7 @@ lint で検出できる規則はここに書かない。
 話題ごとの規約と自動チェックの詳細は、次の下位文書に分ける。
 
 - [記事と .astro の規約](conventions/articles.md): `.astro` の命名と `<script>` 制約、Oxfmt 非対応ファイルの方針、記事原稿の書き方
+- [層と置き場](conventions/code-layers.md): apps/web と apps/playground の置き場、組み立ての場所、層の責務と参照してよい向き、役割の名前の形、fvsa-rule.mjs に渡す値と規則を外す置き場、共有の層へ移す基準
 - [スタイリングの規約](conventions/styling.md): サイト共通 CSS、`:where()` と `data-*` の状態記述、当たり判定、`DESIGN.md` と `check:raw-values` の除外理由
 - [共有設定とチェックの規約](conventions/checks.md): 共有設定、チェックの実行点、既存シェルスクリプトの位置付け、自動チェックの除外と抑制理由
 - [命名の規約](conventions/naming.md): ファイル名の形、形に合わないファイルの例外、問い合わせの関数の動詞

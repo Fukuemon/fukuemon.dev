@@ -3,7 +3,7 @@ import ArticleRow from "../../features/articles/ArticleRow.astro";
 import InkVeil from "../../shared/ink-background/InkVeil.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import styles from "../../layouts/Page.module.css";
-import { listArticleItems } from "../../data/articles";
+import { listArticleItems } from "../../infrastructure/articles";
 
 const items = await listArticleItems();
 ---

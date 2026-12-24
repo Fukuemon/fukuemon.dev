@@ -1320,9 +1320,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: fvsa
   host: github.com
-  resolved_commit: d3c4085fb2e58971b6eb9017c3e49a872835ea6d
-  resolved_ref: fvsa-v0.1.1
-  version: 0.1.1
+  resolved_commit: 33e4437bbf596e4df8ccb19a0dfc8f5f35849d82
+  resolved_ref: fvsa-v0.2.0
+  version: 0.2.0
   virtual_path: packages/fvsa
   is_virtual: true
   package_type: marketplace_plugin
@@ -1330,7 +1330,7 @@ dependencies:
   - .agents/skills/place-fvsa-code
   - .agents/skills/place-fvsa-code/LICENSE
   - .agents/skills/place-fvsa-code/SKILL.md
-  - .agents/skills/place-fvsa-code/assets/context/codebase/fvsa.md
+  - .agents/skills/place-fvsa-code/assets/context/conventions/code-layers.md
   - .agents/skills/place-fvsa-code/references/go.md
   - .agents/skills/place-fvsa-code/references/typescript.md
   - .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.mts
@@ -1346,11 +1346,13 @@ dependencies:
   - .agents/skills/setup-fvsa-lint/assets/fvsa_arch_test.go
   - .agents/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts
   - .agents/skills/setup-fvsa-lint/assets/oxlint-plugin.mjs
+  - .agents/skills/setup-fvsa-lint/references/data-layer-name.md
+  - .agents/skills/setup-fvsa-lint/references/migrate-placement.md
   - .agents/skills/setup-fvsa-lint/references/monorepo.md
   - .claude/skills/place-fvsa-code
   - .claude/skills/place-fvsa-code/LICENSE
   - .claude/skills/place-fvsa-code/SKILL.md
-  - .claude/skills/place-fvsa-code/assets/context/codebase/fvsa.md
+  - .claude/skills/place-fvsa-code/assets/context/conventions/code-layers.md
   - .claude/skills/place-fvsa-code/references/go.md
   - .claude/skills/place-fvsa-code/references/typescript.md
   - .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.mts
@@ -1366,45 +1368,51 @@ dependencies:
   - .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.go
   - .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts
   - .claude/skills/setup-fvsa-lint/assets/oxlint-plugin.mjs
+  - .claude/skills/setup-fvsa-lint/references/data-layer-name.md
+  - .claude/skills/setup-fvsa-lint/references/migrate-placement.md
   - .claude/skills/setup-fvsa-lint/references/monorepo.md
   deployed_file_hashes:
     .agents/skills/place-fvsa-code/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/place-fvsa-code/SKILL.md: sha256:b7151a627deaa1f01a25d78d3e0b17d872679fdff64227d37c43b81e247f0d11
-    .agents/skills/place-fvsa-code/assets/context/codebase/fvsa.md: sha256:73a429ccd57e3829ea6cf39827bd87084d1620f18361a75db211470b1607fbcd
-    .agents/skills/place-fvsa-code/references/go.md: sha256:32bebe22cb7482e4c99cc26c1116043dd94e6abcc0743a936d893090698fb353
-    .agents/skills/place-fvsa-code/references/typescript.md: sha256:4489bacf6d6e14df2091059600a73775d49466417f682cfc28865a62a8d3ed42
-    .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.mts: sha256:951c51277c9e7ba405d0c9ee68ee5fae9868923bd53ceec2d4969608199d594c
-    .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.test.mts: sha256:e150cf63498fc8c2566c5b40b17ac2bc06b2b2bfe7984a812e5edb4e55448a63
+    .agents/skills/place-fvsa-code/SKILL.md: sha256:6ca198f6b3a67fa5653dd82344eb79c78520ea7c5416771478feacec9c894e2b
+    .agents/skills/place-fvsa-code/assets/context/conventions/code-layers.md: sha256:305e4a874fb10a0686313c0a8f16012080ecb6c46fde5ed2a1f71decf63bc996
+    .agents/skills/place-fvsa-code/references/go.md: sha256:61b3249050f6f5dcda0001e1d181a556bb6614a8a0e1cc7b93e7b4c7baeac969
+    .agents/skills/place-fvsa-code/references/typescript.md: sha256:7cf3b4462db21cbee3517258611a05ef06954e9bac5655879d5b94f0cedb5fb0
+    .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.mts: sha256:be9481a8ea555e86017c9ee0e529fc1c7df80539a2c4cf6006e0738f5af5a49c
+    .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.test.mts: sha256:407707e61dc5a9fb3efc8c2818b1b2cde6aedcdf4746896007461242a9165e3c
     .agents/skills/place-fvsa-code/scripts/import-graph.mts: sha256:0682880e7f710f25827c1d0a8769316df27a71b84a1db0fe1b20e62f3f765941
     .agents/skills/place-fvsa-code/scripts/list-impacted-files.mts: sha256:0d023a9588a8996f53b1f2cda2c32b4fb0215c2f54fa205b51cabf893a0447c0
-    .agents/skills/place-fvsa-code/scripts/list-impacted-files.test.mts: sha256:35ba24c81bdb5ba320b788f2ecd91aea40ae40c0b9c082ba5a971bfd40e203f1
+    .agents/skills/place-fvsa-code/scripts/list-impacted-files.test.mts: sha256:db45941e2efe3386dcc8eb95bf35b4d1c6cb0bceeddb646422658e53d2d8473d
     .agents/skills/setup-fvsa-lint/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/setup-fvsa-lint/SKILL.md: sha256:0bf835b067c24401e4ebb6809af683ba69d0dc57ffa00c1e3a96b0be3f05eb99
-    .agents/skills/setup-fvsa-lint/assets/fvsa-rule.mjs: sha256:810559a85bf68c652b61a139817904313dce5960042336442272a63e82689e9b
-    .agents/skills/setup-fvsa-lint/assets/fvsa-rule.test.mts: sha256:09f22ab561b0b95d9c231df9108b7d676948ea6af88ac76b4353a088496ccdb1
-    .agents/skills/setup-fvsa-lint/assets/fvsa_arch_test.go: sha256:b6f2bba506e7d89e60c1b9d665eac198aa8d7a48dd78180c248fee4f5ff75579
-    .agents/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts: sha256:38b0056bc911644491133fc7e7dd064f223278a488c167fa48d66387f3e3e428
+    .agents/skills/setup-fvsa-lint/SKILL.md: sha256:1e0cef73840af1f00d6b371927b36a12981a90a90d5035748a2a27205279abe5
+    .agents/skills/setup-fvsa-lint/assets/fvsa-rule.mjs: sha256:134a9aed8006b49548cffdd34c9637811f5d87c94a3eba27e41b617112f21283
+    .agents/skills/setup-fvsa-lint/assets/fvsa-rule.test.mts: sha256:335881f038efa0c2598a47f6bd0c0c8d315ec88fb94c6f1131a04d602b744112
+    .agents/skills/setup-fvsa-lint/assets/fvsa_arch_test.go: sha256:1f0072232c7ea6ad2f5193e65abca4f41a759fd96d5d8494a812b6dda22891ac
+    .agents/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts: sha256:439f88eae0ac10e9062201e3c85ee1ee9d07c4f302b024c135ab80ae833e81ff
     .agents/skills/setup-fvsa-lint/assets/oxlint-plugin.mjs: sha256:29e15fc0e0f1bdc891be6fba9a3947ba8fa591adf103094bf0d64e08f0f35049
-    .agents/skills/setup-fvsa-lint/references/monorepo.md: sha256:cee3bd82ef64538f7e6385bd6e30f236c9b90bda1cf77b8b803ede921386bddc
+    .agents/skills/setup-fvsa-lint/references/data-layer-name.md: sha256:d5566a9eba5f391119e1cb6b7c3bc50bdeb76fe89c8709880955c027faafe1b5
+    .agents/skills/setup-fvsa-lint/references/migrate-placement.md: sha256:b7885fdcb7d3e2625461f4a6fe7eb8509a972d4d7f61b139c7d847b2bad027b6
+    .agents/skills/setup-fvsa-lint/references/monorepo.md: sha256:73958ddc550f180ee518f6f59c83c582474e80ea662d18d9b9a85f21b8622bdc
     .claude/skills/place-fvsa-code/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/place-fvsa-code/SKILL.md: sha256:b7151a627deaa1f01a25d78d3e0b17d872679fdff64227d37c43b81e247f0d11
-    .claude/skills/place-fvsa-code/assets/context/codebase/fvsa.md: sha256:73a429ccd57e3829ea6cf39827bd87084d1620f18361a75db211470b1607fbcd
-    .claude/skills/place-fvsa-code/references/go.md: sha256:32bebe22cb7482e4c99cc26c1116043dd94e6abcc0743a936d893090698fb353
-    .claude/skills/place-fvsa-code/references/typescript.md: sha256:4489bacf6d6e14df2091059600a73775d49466417f682cfc28865a62a8d3ed42
-    .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.mts: sha256:951c51277c9e7ba405d0c9ee68ee5fae9868923bd53ceec2d4969608199d594c
-    .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.test.mts: sha256:e150cf63498fc8c2566c5b40b17ac2bc06b2b2bfe7984a812e5edb4e55448a63
+    .claude/skills/place-fvsa-code/SKILL.md: sha256:6ca198f6b3a67fa5653dd82344eb79c78520ea7c5416771478feacec9c894e2b
+    .claude/skills/place-fvsa-code/assets/context/conventions/code-layers.md: sha256:305e4a874fb10a0686313c0a8f16012080ecb6c46fde5ed2a1f71decf63bc996
+    .claude/skills/place-fvsa-code/references/go.md: sha256:61b3249050f6f5dcda0001e1d181a556bb6614a8a0e1cc7b93e7b4c7baeac969
+    .claude/skills/place-fvsa-code/references/typescript.md: sha256:7cf3b4462db21cbee3517258611a05ef06954e9bac5655879d5b94f0cedb5fb0
+    .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.mts: sha256:be9481a8ea555e86017c9ee0e529fc1c7df80539a2c4cf6006e0738f5af5a49c
+    .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.test.mts: sha256:407707e61dc5a9fb3efc8c2818b1b2cde6aedcdf4746896007461242a9165e3c
     .claude/skills/place-fvsa-code/scripts/import-graph.mts: sha256:0682880e7f710f25827c1d0a8769316df27a71b84a1db0fe1b20e62f3f765941
     .claude/skills/place-fvsa-code/scripts/list-impacted-files.mts: sha256:0d023a9588a8996f53b1f2cda2c32b4fb0215c2f54fa205b51cabf893a0447c0
-    .claude/skills/place-fvsa-code/scripts/list-impacted-files.test.mts: sha256:35ba24c81bdb5ba320b788f2ecd91aea40ae40c0b9c082ba5a971bfd40e203f1
+    .claude/skills/place-fvsa-code/scripts/list-impacted-files.test.mts: sha256:db45941e2efe3386dcc8eb95bf35b4d1c6cb0bceeddb646422658e53d2d8473d
     .claude/skills/setup-fvsa-lint/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/setup-fvsa-lint/SKILL.md: sha256:0bf835b067c24401e4ebb6809af683ba69d0dc57ffa00c1e3a96b0be3f05eb99
-    .claude/skills/setup-fvsa-lint/assets/fvsa-rule.mjs: sha256:810559a85bf68c652b61a139817904313dce5960042336442272a63e82689e9b
-    .claude/skills/setup-fvsa-lint/assets/fvsa-rule.test.mts: sha256:09f22ab561b0b95d9c231df9108b7d676948ea6af88ac76b4353a088496ccdb1
-    .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.go: sha256:b6f2bba506e7d89e60c1b9d665eac198aa8d7a48dd78180c248fee4f5ff75579
-    .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts: sha256:38b0056bc911644491133fc7e7dd064f223278a488c167fa48d66387f3e3e428
+    .claude/skills/setup-fvsa-lint/SKILL.md: sha256:1e0cef73840af1f00d6b371927b36a12981a90a90d5035748a2a27205279abe5
+    .claude/skills/setup-fvsa-lint/assets/fvsa-rule.mjs: sha256:134a9aed8006b49548cffdd34c9637811f5d87c94a3eba27e41b617112f21283
+    .claude/skills/setup-fvsa-lint/assets/fvsa-rule.test.mts: sha256:335881f038efa0c2598a47f6bd0c0c8d315ec88fb94c6f1131a04d602b744112
+    .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.go: sha256:1f0072232c7ea6ad2f5193e65abca4f41a759fd96d5d8494a812b6dda22891ac
+    .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts: sha256:439f88eae0ac10e9062201e3c85ee1ee9d07c4f302b024c135ab80ae833e81ff
     .claude/skills/setup-fvsa-lint/assets/oxlint-plugin.mjs: sha256:29e15fc0e0f1bdc891be6fba9a3947ba8fa591adf103094bf0d64e08f0f35049
-    .claude/skills/setup-fvsa-lint/references/monorepo.md: sha256:cee3bd82ef64538f7e6385bd6e30f236c9b90bda1cf77b8b803ede921386bddc
-  content_hash: sha256:3b5f65e1ecd0f402568ff6fcaa9ddda604cddaa595a2d7988be62b032522ca7a
+    .claude/skills/setup-fvsa-lint/references/data-layer-name.md: sha256:d5566a9eba5f391119e1cb6b7c3bc50bdeb76fe89c8709880955c027faafe1b5
+    .claude/skills/setup-fvsa-lint/references/migrate-placement.md: sha256:b7885fdcb7d3e2625461f4a6fe7eb8509a972d4d7f61b139c7d847b2bad027b6
+    .claude/skills/setup-fvsa-lint/references/monorepo.md: sha256:73958ddc550f180ee518f6f59c83c582474e80ea662d18d9b9a85f21b8622bdc
+  content_hash: sha256:c595bcde8ac54bd25408d1fb7973f5bf2bf67a814de0b4c3ded4cc5fd8bf4efa
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/place-fvsa-code/LICENSE
@@ -3210,16 +3218,16 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:b7151a627deaa1f01a25d78d3e0b17d872679fdff64227d37c43b81e247f0d11
+  content_hash: sha256:6ca198f6b3a67fa5653dd82344eb79c78520ea7c5416771478feacec9c894e2b
 - kind: project-relative
   target: claude
-  value: .claude/skills/place-fvsa-code/assets/context/codebase/fvsa.md
+  value: .claude/skills/place-fvsa-code/assets/context/conventions/code-layers.md
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:73a429ccd57e3829ea6cf39827bd87084d1620f18361a75db211470b1607fbcd
+  content_hash: sha256:305e4a874fb10a0686313c0a8f16012080ecb6c46fde5ed2a1f71decf63bc996
 - kind: project-relative
   target: claude
   value: .claude/skills/place-fvsa-code/references/go.md
@@ -3228,7 +3236,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:32bebe22cb7482e4c99cc26c1116043dd94e6abcc0743a936d893090698fb353
+  content_hash: sha256:61b3249050f6f5dcda0001e1d181a556bb6614a8a0e1cc7b93e7b4c7baeac969
 - kind: project-relative
   target: claude
   value: .claude/skills/place-fvsa-code/references/typescript.md
@@ -3237,7 +3245,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:4489bacf6d6e14df2091059600a73775d49466417f682cfc28865a62a8d3ed42
+  content_hash: sha256:7cf3b4462db21cbee3517258611a05ef06954e9bac5655879d5b94f0cedb5fb0
 - kind: project-relative
   target: claude
   value: .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.mts
@@ -3246,7 +3254,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:951c51277c9e7ba405d0c9ee68ee5fae9868923bd53ceec2d4969608199d594c
+  content_hash: sha256:be9481a8ea555e86017c9ee0e529fc1c7df80539a2c4cf6006e0738f5af5a49c
 - kind: project-relative
   target: claude
   value: .claude/skills/place-fvsa-code/scripts/find-demotion-candidates.test.mts
@@ -3255,7 +3263,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:e150cf63498fc8c2566c5b40b17ac2bc06b2b2bfe7984a812e5edb4e55448a63
+  content_hash: sha256:407707e61dc5a9fb3efc8c2818b1b2cde6aedcdf4746896007461242a9165e3c
 - kind: project-relative
   target: claude
   value: .claude/skills/place-fvsa-code/scripts/import-graph.mts
@@ -3282,7 +3290,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:35ba24c81bdb5ba320b788f2ecd91aea40ae40c0b9c082ba5a971bfd40e203f1
+  content_hash: sha256:db45941e2efe3386dcc8eb95bf35b4d1c6cb0bceeddb646422658e53d2d8473d
 - kind: project-relative
   target: claude
   value: .claude/skills/publish-docs-site
@@ -4497,7 +4505,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:0bf835b067c24401e4ebb6809af683ba69d0dc57ffa00c1e3a96b0be3f05eb99
+  content_hash: sha256:1e0cef73840af1f00d6b371927b36a12981a90a90d5035748a2a27205279abe5
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-fvsa-lint/assets/fvsa-rule.mjs
@@ -4506,7 +4514,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:810559a85bf68c652b61a139817904313dce5960042336442272a63e82689e9b
+  content_hash: sha256:134a9aed8006b49548cffdd34c9637811f5d87c94a3eba27e41b617112f21283
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-fvsa-lint/assets/fvsa-rule.test.mts
@@ -4515,7 +4523,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:09f22ab561b0b95d9c231df9108b7d676948ea6af88ac76b4353a088496ccdb1
+  content_hash: sha256:335881f038efa0c2598a47f6bd0c0c8d315ec88fb94c6f1131a04d602b744112
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.go
@@ -4524,7 +4532,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:b6f2bba506e7d89e60c1b9d665eac198aa8d7a48dd78180c248fee4f5ff75579
+  content_hash: sha256:1f0072232c7ea6ad2f5193e65abca4f41a759fd96d5d8494a812b6dda22891ac
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts
@@ -4533,7 +4541,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:38b0056bc911644491133fc7e7dd064f223278a488c167fa48d66387f3e3e428
+  content_hash: sha256:439f88eae0ac10e9062201e3c85ee1ee9d07c4f302b024c135ab80ae833e81ff
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-fvsa-lint/assets/oxlint-plugin.mjs
@@ -4545,13 +4553,31 @@ deployments:
   content_hash: sha256:29e15fc0e0f1bdc891be6fba9a3947ba8fa591adf103094bf0d64e08f0f35049
 - kind: project-relative
   target: claude
+  value: .claude/skills/setup-fvsa-lint/references/data-layer-name.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/fvsa
+  active_owner: fukuemon/agent-harness/packages/fvsa
+  content_hash: sha256:d5566a9eba5f391119e1cb6b7c3bc50bdeb76fe89c8709880955c027faafe1b5
+- kind: project-relative
+  target: claude
+  value: .claude/skills/setup-fvsa-lint/references/migrate-placement.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/fvsa
+  active_owner: fukuemon/agent-harness/packages/fvsa
+  content_hash: sha256:b7885fdcb7d3e2625461f4a6fe7eb8509a972d4d7f61b139c7d847b2bad027b6
+- kind: project-relative
+  target: claude
   value: .claude/skills/setup-fvsa-lint/references/monorepo.md
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:cee3bd82ef64538f7e6385bd6e30f236c9b90bda1cf77b8b803ede921386bddc
+  content_hash: sha256:73958ddc550f180ee518f6f59c83c582474e80ea662d18d9b9a85f21b8622bdc
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-prose
@@ -7692,16 +7718,16 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:b7151a627deaa1f01a25d78d3e0b17d872679fdff64227d37c43b81e247f0d11
+  content_hash: sha256:6ca198f6b3a67fa5653dd82344eb79c78520ea7c5416771478feacec9c894e2b
 - kind: project-relative
   target: codex
-  value: .agents/skills/place-fvsa-code/assets/context/codebase/fvsa.md
+  value: .agents/skills/place-fvsa-code/assets/context/conventions/code-layers.md
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:73a429ccd57e3829ea6cf39827bd87084d1620f18361a75db211470b1607fbcd
+  content_hash: sha256:305e4a874fb10a0686313c0a8f16012080ecb6c46fde5ed2a1f71decf63bc996
 - kind: project-relative
   target: codex
   value: .agents/skills/place-fvsa-code/references/go.md
@@ -7710,7 +7736,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:32bebe22cb7482e4c99cc26c1116043dd94e6abcc0743a936d893090698fb353
+  content_hash: sha256:61b3249050f6f5dcda0001e1d181a556bb6614a8a0e1cc7b93e7b4c7baeac969
 - kind: project-relative
   target: codex
   value: .agents/skills/place-fvsa-code/references/typescript.md
@@ -7719,7 +7745,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:4489bacf6d6e14df2091059600a73775d49466417f682cfc28865a62a8d3ed42
+  content_hash: sha256:7cf3b4462db21cbee3517258611a05ef06954e9bac5655879d5b94f0cedb5fb0
 - kind: project-relative
   target: codex
   value: .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.mts
@@ -7728,7 +7754,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:951c51277c9e7ba405d0c9ee68ee5fae9868923bd53ceec2d4969608199d594c
+  content_hash: sha256:be9481a8ea555e86017c9ee0e529fc1c7df80539a2c4cf6006e0738f5af5a49c
 - kind: project-relative
   target: codex
   value: .agents/skills/place-fvsa-code/scripts/find-demotion-candidates.test.mts
@@ -7737,7 +7763,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:e150cf63498fc8c2566c5b40b17ac2bc06b2b2bfe7984a812e5edb4e55448a63
+  content_hash: sha256:407707e61dc5a9fb3efc8c2818b1b2cde6aedcdf4746896007461242a9165e3c
 - kind: project-relative
   target: codex
   value: .agents/skills/place-fvsa-code/scripts/import-graph.mts
@@ -7764,7 +7790,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:35ba24c81bdb5ba320b788f2ecd91aea40ae40c0b9c082ba5a971bfd40e203f1
+  content_hash: sha256:db45941e2efe3386dcc8eb95bf35b4d1c6cb0bceeddb646422658e53d2d8473d
 - kind: project-relative
   target: codex
   value: .agents/skills/publish-docs-site
@@ -8979,7 +9005,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:0bf835b067c24401e4ebb6809af683ba69d0dc57ffa00c1e3a96b0be3f05eb99
+  content_hash: sha256:1e0cef73840af1f00d6b371927b36a12981a90a90d5035748a2a27205279abe5
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-fvsa-lint/assets/fvsa-rule.mjs
@@ -8988,7 +9014,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:810559a85bf68c652b61a139817904313dce5960042336442272a63e82689e9b
+  content_hash: sha256:134a9aed8006b49548cffdd34c9637811f5d87c94a3eba27e41b617112f21283
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-fvsa-lint/assets/fvsa-rule.test.mts
@@ -8997,7 +9023,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:09f22ab561b0b95d9c231df9108b7d676948ea6af88ac76b4353a088496ccdb1
+  content_hash: sha256:335881f038efa0c2598a47f6bd0c0c8d315ec88fb94c6f1131a04d602b744112
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-fvsa-lint/assets/fvsa_arch_test.go
@@ -9006,7 +9032,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:b6f2bba506e7d89e60c1b9d665eac198aa8d7a48dd78180c248fee4f5ff75579
+  content_hash: sha256:1f0072232c7ea6ad2f5193e65abca4f41a759fd96d5d8494a812b6dda22891ac
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-fvsa-lint/assets/fvsa_arch_test.test.mts
@@ -9015,7 +9041,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:38b0056bc911644491133fc7e7dd064f223278a488c167fa48d66387f3e3e428
+  content_hash: sha256:439f88eae0ac10e9062201e3c85ee1ee9d07c4f302b024c135ab80ae833e81ff
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-fvsa-lint/assets/oxlint-plugin.mjs
@@ -9027,13 +9053,31 @@ deployments:
   content_hash: sha256:29e15fc0e0f1bdc891be6fba9a3947ba8fa591adf103094bf0d64e08f0f35049
 - kind: project-relative
   target: codex
+  value: .agents/skills/setup-fvsa-lint/references/data-layer-name.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/fvsa
+  active_owner: fukuemon/agent-harness/packages/fvsa
+  content_hash: sha256:d5566a9eba5f391119e1cb6b7c3bc50bdeb76fe89c8709880955c027faafe1b5
+- kind: project-relative
+  target: codex
+  value: .agents/skills/setup-fvsa-lint/references/migrate-placement.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/fvsa
+  active_owner: fukuemon/agent-harness/packages/fvsa
+  content_hash: sha256:b7885fdcb7d3e2625461f4a6fe7eb8509a972d4d7f61b139c7d847b2bad027b6
+- kind: project-relative
+  target: codex
   value: .agents/skills/setup-fvsa-lint/references/monorepo.md
   runtime: null
   scope: project
   owners:
   - fukuemon/agent-harness/packages/fvsa
   active_owner: fukuemon/agent-harness/packages/fvsa
-  content_hash: sha256:cee3bd82ef64538f7e6385bd6e30f236c9b90bda1cf77b8b803ede921386bddc
+  content_hash: sha256:73958ddc550f180ee518f6f59c83c582474e80ea662d18d9b9a85f21b8622bdc
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-prose

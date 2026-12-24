@@ -3,7 +3,7 @@ import type { BootNotice, NodeRuntime } from "@fukuemon/node-runtime";
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
+import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { createLogTerminal, type LogTerminal } from "./log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";

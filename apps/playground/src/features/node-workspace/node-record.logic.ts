@@ -1,5 +1,5 @@
 import { isSafeFilePath } from "@fukuemon/playground-project";
-import type { RecordStamp, WorkspaceLoad } from "../../data/persistence/workspace";
+import type { RecordStamp, WorkspaceLoad } from "../../infrastructure/persistence/workspace";
 import { BYTES_PER_MB, withoutExcludedFromSave } from "./save-rules.logic";
 
 /** IndexedDB に保存する 1 件。作業ディレクトリのファイルの一式を、丸ごと置き換える。DB を使うプロジェクトでは、SQL のペインの入力欄の SQL も持つ。 */
