@@ -107,15 +107,17 @@ function runsPastEnd(source: string): boolean {
   return endsInLineComment || code.includes("/*") || lastLine.trimStart().startsWith("#");
 }
 
-/** 端の改行がコメントの前後にあって詰めた結果から落ちたときに、戻す */
-function keepEdgeNewlines(source: string): string {
+/**
+ * 断片を詰める。端の空白と改行は、コメントを除いた後の形で残す。
+ * constraint: コメントが端にあると、空白が残らず、埋め込む値と字句がくっつくため
+ */
+function minifyPiece(source: string): string {
+  const result = minifyGlsl(source);
+  if (result === source) return source;
   const { code } = stripComments(source);
-  let result = minifyGlsl(source);
-  if (leadingSpace(code).includes("\n") && !result.startsWith("\n"))
-    result = `\n${result.trimStart()}`;
-  if (trailingSpace(code).includes("\n") && !result.endsWith("\n"))
-    result = `${result.trimEnd()}\n`;
-  return result;
+  const leading = leadingSpace(code);
+  if (leading === code) return edge(code);
+  return `${edge(leading)}${result.trim()}${edge(trailingSpace(code))}`;
 }
 
 /**
@@ -130,5 +132,5 @@ function keepEdgeNewlines(source: string): string {
  */
 export function minifyGlslPieces(pieces: readonly string[]): string[] | null {
   if (pieces.slice(0, -1).some(runsPastEnd)) return null;
-  return pieces.map(keepEdgeNewlines);
+  return pieces.map(minifyPiece);
 }
