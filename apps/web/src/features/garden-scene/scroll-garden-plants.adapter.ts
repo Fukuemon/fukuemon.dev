@@ -578,3 +578,67 @@ export function createScrollPlants(toolkit: InkToolkit, season: Season, time: Ti
   group.add(...createTuftMeshes(toolkit, planting.tufts));
   return group;
 }
+
+function fallingItems(season: Season, time: TimeOfDay): LeafInstance[] {
+  const { fall } = INK_SEASON_PALETTES[season];
+  const { ink, mist, white } = INK_TIME_PALETTES[time];
+  const night = time === "night";
+  const rand = rng(97);
+  const position = (): Point3 => [rand() * 22, rand() * 7, rand() * 22];
+  const items: LeafInstance[] = [];
+  if (fall) {
+    const winter = season === "winter";
+    const dayColor = night ? mixSrgbHex(fall.color, mist, 0.25) : fall.color;
+    const snowColor = night ? INK_PLANT_COLORS.snowNight : mixSrgbHex(white, ink, 0.22);
+    for (let k = 0; k < fall.count; k++) {
+      items.push({
+        position: position(),
+        size: fall.size * (0.7 + rand() * 0.7),
+        tile: INK_ATLAS_TILES[fall.tile],
+        color: winter ? snowColor : dayColor,
+        alpha: winter ? 0.85 : 0.95,
+        sway: fall.speed * (0.7 + rand() * 0.6),
+        facing: rand(),
+        drift: winter ? 0.2 : 1,
+      });
+    }
+  }
+  return items;
+}
+
+function fireflyItems(time: "evening" | "night"): LeafInstance[] {
+  const rand = rng(97);
+  return Array.from({ length: 46 }, () => ({
+    position: [rand() * 22, rand() * 7, rand() * 22] as const,
+    size: 0.13 + rand() * 0.12,
+    tile: INK_ATLAS_TILES.dot,
+    color: time === "night" ? INK_PLANT_COLORS.fireflyNight : INK_PLANT_COLORS.fireflyEvening,
+    alpha: 0.85,
+    sway: 0.05,
+    facing: rand(),
+    drift: 0.6,
+  }));
+}
+
+/**
+ * 舞う物を構築する。春は花びら、秋は紅葉、冬は雪で、夏は夕と夜だけ蛍を出す。
+ * 位置は時刻の uniform だけで決まるので、時刻を進めなければその場で止まる。
+ * @param toolkit 墨の材質ツールキット
+ * @param season 季節
+ * @param time 時間帯
+ * @returns 舞う物のメッシュ。舞う物が無い季節と時間帯は null
+ * @example
+ * ```ts
+ * const falling = createScrollFalling(toolkit, "summer", "night");
+ * ```
+ */
+export function createScrollFalling(
+  toolkit: Pick<InkToolkit, "createLeafMesh">,
+  season: Season,
+  time: TimeOfDay,
+): Mesh | null {
+  const firefly = season === "summer" && (time === "evening" || time === "night");
+  const items = firefly ? fireflyItems(time) : fallingItems(season, time);
+  if (items.length === 0) return null;
+  return toolkit.createLeafMesh(items, { fall: true, glow: firefly, renderOrder: 5 });
+}

@@ -288,6 +288,14 @@ export type InkSeasonPalette = Readonly<{
     | null;
   /** 地面に散る物のタイル。無い季節は null */
   ground: "petal" | "leaf" | null;
+  /** 上から舞う物。大きさは m、speed は落ちる速さ（m/s）の基準。夏は null で、蛍を別に出す */
+  fall: Readonly<{
+    tile: "petal" | "leaf" | "dot";
+    color: string;
+    count: number;
+    size: number;
+    speed: number;
+  }> | null;
 }>;
 
 /** 墨の場面の季節ごとの色 */
@@ -298,6 +306,7 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
     moss: "#7f9464",
     tiles: ["sakura0", "sakura1"],
     ground: "petal",
+    fall: { tile: "petal", color: "#dd8da2", count: 90, size: 0.085, speed: 0.5 },
   },
   summer: {
     leaf: ["#4d6b45", "#648555", "#3c5a41"],
@@ -305,6 +314,7 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
     moss: "#5f8350",
     tiles: ["green0", "green1"],
     ground: null,
+    fall: null,
   },
   autumn: {
     leaf: ["#ad3a24", "#c75c2e", "#d2883a"],
@@ -312,6 +322,7 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
     moss: "#8b8a55",
     tiles: ["momiji0", "momiji1"],
     ground: "leaf",
+    fall: { tile: "leaf", color: "#b2432a", count: 60, size: 0.12, speed: 0.42 },
   },
   winter: {
     leaf: [],
@@ -319,6 +330,7 @@ export const INK_SEASON_PALETTES: Readonly<Record<Season, InkSeasonPalette>> = {
     moss: "#a9ada6",
     tiles: null,
     ground: null,
+    fall: { tile: "dot", color: "#ffffff", count: 240, size: 0.055, speed: 0.62 },
   },
 };
 
@@ -331,6 +343,9 @@ export const INK_PLANT_COLORS = {
   iris: "#5d5fa0",
   lotusLeaf: "#5f8a62",
   lotusFlower: "#e2a0b2",
+  snowNight: "#e8edf5",
+  fireflyNight: "#eaf59a",
+  fireflyEvening: "#d9c94e",
 } as const;
 
 /** 遠景の山並みに差す季節の淡彩 */

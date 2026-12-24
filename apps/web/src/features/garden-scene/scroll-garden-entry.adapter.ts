@@ -18,11 +18,12 @@ import { createInkColor, createInkToolkit, type InkToolkit } from "./ink-materia
 import { INK_TIME_PALETTES } from "./scene-colors.logic";
 import {
   SCROLL_MOSS,
+  advanceSimTime,
   parseScrollView,
   scrollCameraPose,
   type ScrollView,
 } from "./scroll-garden-layout.logic";
-import { createScrollPlants } from "./scroll-garden-plants.adapter";
+import { createScrollFalling, createScrollPlants } from "./scroll-garden-plants.adapter";
 import {
   createScrollBridge,
   createScrollGate,
@@ -67,6 +68,8 @@ function buildTerrainAndGateScene(toolkit: InkToolkit, time: TimeOfDay, season: 
   scene.add(stonesAndSand.group);
   scene.add(createScrollPond(toolkit, stonesAndSand.stoneMat, time));
   scene.add(createScrollBridge(toolkit, structureMaterials));
+  const falling = createScrollFalling(toolkit, season, time);
+  if (falling) scene.add(falling);
 
   return scene;
 }
@@ -175,7 +178,7 @@ function startScrollGarden(
       if (!toolkit || !scene) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
       last = now;
-      if (!paused) simSec += dt;
+      simSec = advanceSimTime(simSec, dt, paused);
       toolkit.uniforms.uTime.value = simSec;
       renderer.render(scene, camera);
       if (!paused) loop.kick();

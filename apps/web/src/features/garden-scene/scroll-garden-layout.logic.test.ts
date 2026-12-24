@@ -8,6 +8,7 @@ import {
   SCROLL_SAND,
   SCROLL_STEPS,
   SCROLL_WALL_SEGMENTS,
+  advanceSimTime,
   bridgeAlong,
   bridgeDeckHeight,
   generateBridgeDeckPositions,
@@ -112,5 +113,12 @@ describe("橋・砂紋・石の幾何計算", () => {
 
     expect(rockGroundY(0.4)).toBeCloseTo(0.24, 6);
     expect(rockGroundY(1.0, 0.2)).toBeCloseTo(0.68, 6);
+  });
+});
+
+describe("advanceSimTime", () => {
+  it("アニメーションがオンの間は時刻を進め、オフの間は止める", () => {
+    expect(advanceSimTime(3, 0.5, false)).toBe(3.5);
+    expect(advanceSimTime(3.5, 0.5, true)).toBe(3.5);
   });
 });

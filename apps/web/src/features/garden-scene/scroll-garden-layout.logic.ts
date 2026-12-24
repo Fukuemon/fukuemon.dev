@@ -509,3 +509,18 @@ export const IRIS_SPOTS: readonly Vec2[] = [
   [-4.2, -21.6],
   [3.5, -5.6],
 ];
+
+/**
+ * 場面の時刻を 1 フレーム分進める。アニメーションがオフの間は進めず、舞う物と霞と水面をその場で止める。
+ * @param seconds 今の場面の時刻（s）
+ * @param delta 前のフレームからの時間（s）
+ * @param paused アニメーションがオフなら true
+ * @returns 次に描く場面の時刻（s）
+ * @example
+ * ```ts
+ * advanceSimTime(3, 0.016, true); // 3
+ * ```
+ */
+export function advanceSimTime(seconds: number, delta: number, paused: boolean): number {
+  return paused ? seconds : seconds + delta;
+}
