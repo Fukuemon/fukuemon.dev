@@ -161,7 +161,8 @@ describe("createScrollGate 門柱の投影検証", () => {
     expect(roofMeshes).toHaveLength(2);
 
     const firstArm = present(GATE.arms[0]);
-    const armTopY = firstArm[1] + firstArm[4] / 2;
+    // 立体の腕木は、GATE.arms より上へ 2cm 長い
+    const armTopY = firstArm[1] + firstArm[4] / 2 + 0.02;
     const armBottomY = firstArm[1] - firstArm[4] / 2;
     const armHalfDepth = firstArm[5] / 2;
 
