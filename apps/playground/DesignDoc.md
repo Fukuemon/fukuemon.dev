@@ -151,7 +151,6 @@ flowchart TB
   app --> node
   app --> sql
   app --> licenses
-  licenses --> infrastructure
   licenses --> domain
   licenses --> shared
   licenses --> ui

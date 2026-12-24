@@ -47,7 +47,7 @@ Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` �
   - `no-restricted-imports` でも、`features/`・`infrastructure/`・`domain/`・`shared/` から `pages/`・`layouts/` への参照を止める。
     `infrastructure/`・`domain/`・`shared/` から `features/` への参照も止める。
   - `shared/` と `domain/` が機能のものを使うときは引数で受ける。パスを文字列で持つと、ディレクトリ移動時に typecheck も lint も追従しない。
-  - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。2 つ以上の feature が使うものは、`infrastructure/`、`domain/`、`shared/` のどれかへ移す。
+  - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。feature の間で要るものは、種類の合う層へ移す。`infrastructure/` と `domain/` に置くかは、機能の数でなくコードの種類で決まる。基準は [層と置き場の Promotion](../conventions/code-layers.md#promotion) にある。
 
 tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除き、package ごとに許可する依存先は次のとおり。
 

@@ -45,7 +45,7 @@ verified_commit: 40add062
 コードを置く層は、使う機能の数でなく、コードの種類で決める。
 
 - DB と外部の呼び出しは、使う機能が 1 つでも `infrastructure/` に置く。
-- 業務の概念の型、不変条件、業務の計算で、I/O を持たないものは、使う機能が 1 つでも `domain/` に置く。
+- 業務の概念の型、不変条件、業務の計算、組み込みのサンプルの定義で、I/O を持たないものは、使う機能が 1 つでも `domain/` に置く。
 - それ以外と、置く層を迷うコードは、その機能のディレクトリに置く。
 
 アプリごとの機能は次のとおり。
@@ -78,16 +78,18 @@ verified_commit: 40add062
 役割ファイルには、規則のデフォルトの 4 つの名前の形に、`adapter` と `astro` を足した 6 つを採用する。  
 機能の全ファイルに、この形のどれかを求める（`requireRoles: true`）。
 
-| 役割      | 名前の形                                 | 参照しないもの                                               |
-| --------- | ---------------------------------------- | ------------------------------------------------------------ |
-| logic     | `*.logic.ts`                             | React、infrastructure の層、view、container、hook、adapter   |
-| view      | `*.view.tsx`                             | infrastructure の層、container、hook。型だけの import は許す |
-| hook      | `use[A-Z]*.ts`（例: `useLayoutMode.ts`） | view、container                                              |
-| container | `*.container.tsx`                        | 禁止しない                                                   |
-| adapter   | `*.adapter.ts`                           | React、view、container、hook                                 |
-| astro     | `*.astro`                                | 禁止しない                                                   |
+| 役割      | 名前の形                                 | 参照しないもの                                             |
+| --------- | ---------------------------------------- | ---------------------------------------------------------- |
+| logic     | `*.logic.ts`                             | React、infrastructure の層、view、container、hook、adapter |
+| view      | `*.view.tsx`                             | infrastructure の層、container、hook                       |
+| hook      | `use[A-Z]*.ts`（例: `useLayoutMode.ts`） | view、container                                            |
+| container | `*.container.tsx`                        | 禁止しない                                                 |
+| adapter   | `*.adapter.ts`                           | React、view、container、hook                               |
+| astro     | `*.astro`                                | 禁止しない                                                 |
 
-- adapter は、データの取得、永続化、DOM、タイマー、ファイルの読み書きのように、副作用を持つ手順を置く。logic は、値を引数で受け取る計算と分岐だけを置く。
+- 表の「参照しないもの」は値の import に当て、型だけの import はどの役割でも許す。層の向きは、型だけの import にも当てる。
+- adapter は、`infrastructure/` の関数を呼ぶ順序、DOM、タイマー、ファイルの読み書きのように、副作用を持つ手順を置く。logic は、値を引数で受け取る計算と分岐だけを置く。
+  - データの取得と永続化は `infrastructure/` に置く。既に `features/` にあるコードの移し方は [Promotion](#promotion) にある。
 - `.astro` は、1 つのファイルで表示と、`infrastructure/` から値を読む処理を持つ。
 - 既存の `use` で始まる hook のファイルは、この hook の形に該当する。
 - 組み立ての場所から、機能の view を直接 import しない。
