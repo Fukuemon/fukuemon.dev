@@ -42,6 +42,7 @@ const SURFACES = [
   "surface-pane-subtle",
 ] as const;
 const STATES = ["danger", "warning", "success", "info"] as const;
+const GLASS_SOLID = "surface-glass-solid";
 
 /**
  * 文字と、その下の面の組。4.5:1 以上が要る。
@@ -52,8 +53,6 @@ const STATES = ["danger", "warning", "success", "info"] as const;
  * - コードの字句と端末の色は、コードの面およびエディタ・パネル・ファイル一覧・端末の面の上で本文と同じ基準にする
  * - HTTP の流れの者の名前は、区別の色の文字で面に載る
  */
-const GLASS_SOLID = "surface-glass-solid";
-
 const TEXT_PAIRS: readonly Pair[] = [
   ...[...SURFACES, GLASS_SOLID, "primary-surface"].flatMap((bg): Pair[] => [
     ["text", bg],
