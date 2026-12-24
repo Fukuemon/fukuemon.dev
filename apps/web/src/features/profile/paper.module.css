@@ -1,9 +1,11 @@
-/* ふつうのページでの和紙のセクションの見た目。庭に置いたときの見た目は、このファイルの :global(html.stage-on) の規則が決める */
+/* ふつうのページでのプロフィール・経歴・ポートフォリオ・巻末の見た目。庭に置いたときの見た目は、このファイルの :global(html.stage-on) の規則が決める */
 
 .section {
   max-inline-size: 40rem;
   padding-block: var(--app-space-2xl);
   border-block-start: 1px solid var(--app-color-border);
+  font-size: var(--app-text-body-lg-size);
+  line-height: var(--app-text-body-lg-line-height);
 }
 
 .section:first-child {
@@ -11,22 +13,38 @@
   border-block-start-width: 0;
 }
 
+.titledSection {
+  max-inline-size: 40rem;
+}
+
+.sectionBody {
+  min-inline-size: 0;
+  max-inline-size: 40rem;
+}
+
 .heading {
-  margin-block-end: var(--app-space-sm);
+  margin-block-end: var(--app-space-lg);
   font-family: var(--app-text-font-heading);
   font-weight: var(--app-text-heading-weight);
 }
 
-.headingMd {
+.nameHeading {
   composes: heading;
-  font-size: var(--app-text-heading-md-size);
-  line-height: var(--app-text-heading-md-line-height);
+  font-size: var(--app-text-display-sm-size);
+  line-height: var(--app-text-display-sm-line-height);
+  overflow-wrap: anywhere;
 }
 
-.headingLg {
+@media not (min-width: 22.5rem) {
+  .nameHeading {
+    letter-spacing: -0.04em;
+  }
+}
+
+.sectionHeading {
   composes: heading;
-  font-size: var(--app-text-heading-lg-size);
-  line-height: var(--app-text-heading-lg-line-height);
+  font-size: var(--app-text-section-sm-size);
+  line-height: var(--app-text-section-sm-line-height);
 }
 
 .row {
@@ -34,7 +52,12 @@
   border-block-start: 1px solid var(--app-color-border);
 }
 
+.row:first-child {
+  border-block-start-width: 0;
+}
+
 .summary {
+  min-block-size: 2.75rem;
   cursor: pointer;
 }
 
@@ -83,6 +106,10 @@
   margin-block-start: var(--app-space-xs);
 }
 
+.roleText {
+  color: var(--app-color-text);
+}
+
 .activityLink {
   display: inline-flex;
   min-block-size: 2.75rem;
@@ -99,7 +126,9 @@
   transition: background-size var(--app-motion-duration-brush) var(--app-motion-ease-standard);
 }
 
-.activityLink:hover .rule {
+.activityLink:hover .rule,
+.workLink:hover .rule,
+.colophonLink:hover .rule {
   background-size: 100% 2px;
 }
 
@@ -121,12 +150,216 @@
   color: var(--app-color-text);
 }
 
+/* ポートフォリオの作品一覧 */
+.workList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-xl);
+}
+
+.workItem {
+  padding-block-start: var(--app-space-lg);
+  border-block-start: 1px solid var(--app-color-border);
+}
+
+.workItem:first-child {
+  padding-block-start: 0;
+  border-block-start-width: 0;
+}
+
+/* 狭い画面で作品が多いとき、4 件目と 7 件目の後に庭が見える間を置く */
+.workItem[data-garden-gap] {
+  padding-block-end: var(--app-space-3xl);
+  margin-block-end: var(--app-space-3xl);
+}
+
+.workLink {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-md);
+  color: var(--app-color-text);
+  overflow-wrap: anywhere;
+}
+
+.workImage {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 40 / 21;
+  object-fit: cover;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-control);
+}
+
+.workBody {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+}
+
+.workTitle {
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-md-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-heading-md-line-height);
+  color: var(--app-color-link);
+}
+
+.workDescription {
+  color: var(--app-color-text);
+}
+
+.workTechs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-sm);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-caption-size);
+  line-height: var(--app-text-caption-line-height);
+}
+
+.workTech {
+  padding-inline: var(--app-space-sm);
+  padding-block: var(--app-space-2xs);
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-control);
+}
+
+/* 巻末セクション */
+.colophon {
+  max-inline-size: 40rem;
+  padding-block-start: var(--app-space-2xl);
+  border-block-start: 1px solid var(--app-color-border);
+  font-size: var(--app-text-body-lg-size);
+  line-height: var(--app-text-body-lg-line-height);
+}
+
+.colophonLead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--app-space-lg);
+}
+
+.seal {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--app-space-sm);
+  padding-block: var(--app-space-sm);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-garden-seal);
+  color: var(--app-color-garden-seal-ink);
+  font-family: var(--app-text-font-heading);
+  font-size: var(--app-text-heading-md-size);
+  font-weight: var(--app-text-heading-weight);
+  line-height: var(--app-text-label-line-height);
+  writing-mode: vertical-rl;
+  letter-spacing: 0.1em;
+  animation: var(--app-motion-animation-seal-stamp);
+}
+
+.seal:empty {
+  display: none;
+}
+
+.colophonMessage {
+  min-inline-size: 0;
+  color: var(--app-color-text);
+}
+
+.colophonActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-lg);
+  margin-block-start: var(--app-space-lg);
+}
+
+.colophonLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-lg);
+}
+
+.colophonLink {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  color: var(--app-color-link);
+}
+
+.colophonTop {
+  display: none;
+  min-block-size: 2.75rem;
+  align-items: center;
+  padding-inline: var(--app-space-lg);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-control);
+  background-color: var(--app-color-surface);
+  color: var(--app-color-text);
+  font-size: var(--app-text-label-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-line-height);
+}
+
+@media (hover: hover) {
+  .colophonTop:hover {
+    background-color: var(--app-color-surface-subtle);
+  }
+}
+
+@media (forced-colors: active) {
+  .seal {
+    border: 2px solid CanvasText !important;
+    color: CanvasText !important;
+  }
+
+  .colophonTop {
+    border: 1px solid CanvasText !important;
+  }
+}
+
+@media (min-width: 48rem) {
+  .nameHeading {
+    font-size: var(--app-text-display-lg-size);
+    line-height: var(--app-text-display-lg-line-height);
+  }
+
+  .titledSection {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 40rem);
+    justify-content: start;
+    column-gap: var(--app-space-2xl);
+    align-items: start;
+    max-inline-size: none;
+  }
+
+  .sectionHeading {
+    margin-block-end: 0;
+    font-size: var(--app-text-section-lg-size);
+    line-height: var(--app-text-section-lg-line-height);
+    writing-mode: vertical-rl;
+  }
+
+  .title {
+    display: inline;
+    margin-inline-start: var(--app-space-lg);
+  }
+
+  .workItem[data-garden-gap] {
+    padding-block-end: 0;
+    margin-block-end: 0;
+  }
+}
+
 /*
  * 庭を出すときは、セクションを和紙に置く。色は時間帯の場面の色で、テーマに依らない。
  * 庭の場面の寸法は、3D の空間に縮んで映る値で、段のトークンの対象外である（packages/ui/DesignDoc.md の Scope）。
  */
 /* stylelint-disable scale-unlimited/declaration-strict-value -- 庭の場面の寸法は、段のトークンの対象外 */
 :global(html.stage-on) .section {
+  display: block;
   box-sizing: content-box;
   inline-size: 17.5rem;
   max-inline-size: none;
@@ -150,6 +383,8 @@
   padding-block-end: 0.625rem;
   border-block-end: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   font-size: 1.5rem;
+  line-height: var(--app-text-heading-md-line-height);
+  writing-mode: horizontal-tb;
 }
 
 :global(html.stage-on) .section p {
@@ -177,13 +412,22 @@
 }
 
 :global(html.stage-on) .section li:has(> details) {
-  padding-block: 0.625rem;
-  border-color: color-mix(in srgb, currentColor 25%, transparent);
+  padding-block: 0;
+  border-block-start: 0;
 }
 
-:global(html.stage-on) .section li:has(> details):first-child {
+:global(html.stage-on) .section details {
+  padding-block: 0.625rem;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+:global(html.stage-on) .section li:first-child > details {
   padding-block-start: 0;
   border-block-start: 0;
+}
+
+:global(html.stage-on) .section details[open] {
+  border-block-start-color: transparent;
 }
 
 /* 詳細を開いた行のほかは隠す。和紙が伸びると、カメラが和紙を画面に収めようと引き、字が 14px より小さく映るためである */
@@ -191,23 +435,21 @@
   display: none;
 }
 
-:global(html.stage-on) .section ul:has(details[open]) > li {
-  padding-block-start: 0;
-  border-block-start: 0;
-}
-
 /* 和紙は縮んで映るので、14px の字は 14px より小さく映る。年も本文と同じ大きさにし、色の濃さで分ける */
-:global(html.stage-on) .section summary > span:first-child {
+:global(html.stage-on) .section summary .year {
   font-size: 1rem;
   color: color-mix(in srgb, currentColor 70%, transparent);
 }
 
 :global(html.stage-on) .summary {
+  min-block-size: 0;
   margin-block: -0.25rem;
   padding-block: var(--app-space-xs);
 }
 
 :global(html.stage-on) .title {
+  display: block;
+  margin-inline-start: 0;
   font-weight: var(--app-text-label-weight);
 }
 
@@ -230,6 +472,14 @@
   min-inline-size: 3.75rem;
   margin: -0.5rem;
   color: inherit;
+}
+
+:global(html.stage-on.intro:not(.garden-ready)) .colophon {
+  visibility: hidden;
+}
+
+:global(html.stage-on) .colophonTop {
+  display: inline-flex;
 }
 
 @media (min-width: 48rem) {

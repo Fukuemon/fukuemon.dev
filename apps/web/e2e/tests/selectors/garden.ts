@@ -24,7 +24,29 @@ export const cardsLayer = (page: Page) => page.locator(".garden-cards");
 
 /** プロフィールの h1。アクセシビリティツリーに h1 の役割で載ることを確かめるので、役割で拾う */
 export const profileHeading = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "プロフィール" });
+  page.getByRole("heading", { level: 1, name: "Fukuemon" });
+
+/** 経歴のセクション見出し */
+export const careerHeading = (page: Page) => page.getByRole("heading", { level: 2, name: "経歴" });
+
+/** ポートフォリオのセクション見出し */
+export const portfolioHeading = (page: Page) =>
+  page.getByRole("heading", { level: 2, name: "ポートフォリオ" });
+
+/** 経歴の details 要素 */
+export const careerDetails = (page: Page) =>
+  page.getByTestId("top-garden-career").locator("details");
+
+/** 巻末の 2 文字の印 */
+export const colophonSeal = (page: Page) =>
+  page.getByTestId("top-garden-colophon").locator("[data-colophon-seal]");
+
+/** 巻末の終わりの文 */
+export const colophonMessage = (page: Page) =>
+  page.getByTestId("top-garden-colophon").locator("[data-colophon-message]");
+
+/** meta description */
+export const metaDescription = (page: Page) => page.locator('meta[name="description"]');
 
 /** 経歴の行の、詳細を開閉する summary。行ごとの testid で順に拾う */
 export const careerSummaries = (page: Page) => page.getByTestId(/^top-garden-career-item-\d+$/);

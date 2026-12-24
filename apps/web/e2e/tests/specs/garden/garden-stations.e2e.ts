@@ -162,6 +162,9 @@ test.describe("トップの庭", () => {
       await openGarden(page, { paused: true });
       await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
+      await careerSummaries(page).last().click();
+      await expect(careerSummaries(page).first()).toBeVisible();
+      await expectAt(page, "career");
       const closed = present(await card(page, "career").boundingBox()).height;
       await careerSummaries(page).first().click();
       await expect
@@ -198,6 +201,8 @@ test.describe("トップの庭", () => {
       await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
       await expect(careerSummaries(page)).toHaveCount(4);
+      await careerSummaries(page).last().click();
+      await expectAt(page, "career");
       const rows = [];
       for (let i = 0; i < 4; i++) {
         const summary = careerSummaries(page).nth(i);
@@ -336,6 +341,8 @@ test.describe("トップの庭", () => {
       );
       await page.getByTestId("top-garden-station-1").click();
       await expectAt(page, "career");
+      await careerSummaries(page).last().click();
+      await expectAt(page, "career");
       // 開いた行は和紙が伸びてカメラが引くので、閉じたときと開いたときの両方の高さを測る
       const summaries: number[] = [];
       for (let i = 0; i < 4; i++) {
@@ -390,6 +397,8 @@ test.describe("トップの庭", () => {
         if ((await shown(id)) < 14) small.push(id);
       }
       await page.getByTestId("top-garden-station-1").click();
+      await expectAt(page, "career");
+      await careerSummaries(page).last().click();
       await expectAt(page, "career");
       for (let i = 0; i < 4; i++) {
         const summary = careerSummaries(page).nth(i);
@@ -514,6 +523,8 @@ test.describe("トップの庭", () => {
     }) => {
       await openGarden(page, { paused: true });
       await page.getByTestId("top-garden-station-1").click();
+      await expectAt(page, "career");
+      await careerSummaries(page).last().click();
       await expectAt(page, "career");
       await page.evaluate(() => {
         Object.defineProperty(HTMLElement.prototype, "offsetHeight", {

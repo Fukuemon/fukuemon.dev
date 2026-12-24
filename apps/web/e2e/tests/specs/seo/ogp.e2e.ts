@@ -13,9 +13,8 @@ const OG_PROPERTIES = [
 ];
 
 test.describe("OGP", () => {
-  // トップは説明の文を持たないので、og:description を出さない
   for (const { path, hasDescription } of [
-    { path: "/", hasDescription: false },
+    { path: "/", hasDescription: true },
     { path: "/articles", hasDescription: true },
     { path: "/playground", hasDescription: true },
   ]) {
