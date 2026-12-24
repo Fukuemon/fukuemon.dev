@@ -110,16 +110,36 @@ test.describe("トップの本文と巻末セクション", () => {
     }) => {
       await openPlainTop(page, { garden: "off", season: "winter", time: "night", motion: "off" });
       const seal = colophonSeal(page);
+      await seal.scrollIntoViewIfNeeded();
       await expect(seal).toBeVisible();
       await expect(seal).toHaveText("冬夜");
       await expect(seal).toHaveAttribute("aria-hidden", "true");
       await expect(seal).toHaveCSS("background-color", "rgb(176, 58, 38)");
       await expect(seal).toHaveCSS("color", "rgb(253, 246, 236)");
+      await expect(seal).toHaveAttribute("data-seal-visible", "");
       await expect(seal).toHaveCSS("animation-duration", "1e-05s");
       await expect(colophonMessage(page)).toContainText("冬の夜");
       await expect(page.getByTestId("top-garden-colophon-articles")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon-playground")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon-top")).toBeHidden();
+    });
+
+    test("通常ページで季節を変えると読み込み直さずに印と隣の文が更新され、動きオンでは巻末までスクロールしたときに印の動きが始まること", async ({
+      page,
+    }) => {
+      await openPlainTop(page, { garden: "off", season: "winter", time: "night", motion: "on" });
+      const seal = colophonSeal(page);
+      await expect(seal).toHaveText("冬夜");
+      await expect(seal).not.toHaveAttribute("data-seal-visible");
+
+      await page.evaluate(() => {
+        document.documentElement.dataset["season"] = "summer";
+      });
+      await expect(seal).toHaveText("夏夜");
+      await expect(colophonMessage(page)).toContainText("夏の夜");
+
+      await seal.scrollIntoViewIfNeeded();
+      await expect(seal).toHaveAttribute("data-seal-visible", "");
     });
   });
 

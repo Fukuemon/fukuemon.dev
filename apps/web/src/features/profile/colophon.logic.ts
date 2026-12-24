@@ -14,13 +14,6 @@ const TIME_KANJI: Readonly<Record<TimeOfDay, string>> = {
   night: "夜",
 };
 
-const SEASON_LABEL: Readonly<Record<Season, string>> = {
-  spring: "春",
-  summer: "夏",
-  autumn: "秋",
-  winter: "冬",
-};
-
 const TIME_LABEL: Readonly<Record<TimeOfDay, string>> = {
   morning: "朝",
   day: "昼",
@@ -52,8 +45,8 @@ export function sealText(season: Season, time: TimeOfDay): string {
  * @param time - 時間帯
  * @returns 季節と時間帯を含む巻末の終わりの文
  * @example
- * colophonMessage("winter", "night") // => "冬の夜の庭をご覧いただきました。記事やプレイグラウンドもあわせてご覧ください。"
+ * colophonMessage("winter", "night") // => "冬の夜にお越しいただき、ありがとうございます。記事やプレイグラウンドもあわせてご覧ください。"
  */
 export function colophonMessage(season: Season, time: TimeOfDay): string {
-  return `${SEASON_LABEL[season]}の${TIME_LABEL[time]}の庭をご覧いただきました。記事やプレイグラウンドもあわせてご覧ください。`;
+  return `${SEASON_KANJI[season]}の${TIME_LABEL[time]}にお越しいただき、ありがとうございます。記事やプレイグラウンドもあわせてご覧ください。`;
 }

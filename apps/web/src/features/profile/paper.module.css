@@ -168,7 +168,7 @@
 }
 
 /* 狭い画面で作品が多いとき、4 件目と 7 件目の後に庭が見える間を置く */
-.workItem[data-garden-gap] {
+:global(html.stage-on) .workItem[data-garden-gap] {
   padding-block-end: var(--app-space-3xl);
   margin-block-end: var(--app-space-3xl);
 }
@@ -256,6 +256,9 @@
   line-height: var(--app-text-label-line-height);
   writing-mode: vertical-rl;
   letter-spacing: 0.1em;
+}
+
+.seal[data-seal-visible] {
   animation: var(--app-motion-animation-seal-stamp);
 }
 
@@ -289,34 +292,14 @@
   color: var(--app-color-link);
 }
 
-.colophonTop {
+.colophonTop[hidden] {
   display: none;
-  min-block-size: 2.75rem;
-  align-items: center;
-  padding-inline: var(--app-space-lg);
-  border: 1px solid var(--app-color-border-field);
-  border-radius: var(--app-radius-control);
-  background-color: var(--app-color-surface);
-  color: var(--app-color-text);
-  font-size: var(--app-text-label-size);
-  font-weight: var(--app-text-label-weight);
-  line-height: var(--app-text-label-line-height);
-}
-
-@media (hover: hover) {
-  .colophonTop:hover {
-    background-color: var(--app-color-surface-subtle);
-  }
 }
 
 @media (forced-colors: active) {
   .seal {
     border: 2px solid CanvasText !important;
     color: CanvasText !important;
-  }
-
-  .colophonTop {
-    border: 1px solid CanvasText !important;
   }
 }
 
@@ -347,7 +330,7 @@
     margin-inline-start: var(--app-space-lg);
   }
 
-  .workItem[data-garden-gap] {
+  :global(html.stage-on) .workItem[data-garden-gap] {
     padding-block-end: 0;
     margin-block-end: 0;
   }
@@ -474,12 +457,8 @@
   color: inherit;
 }
 
-:global(html.stage-on.intro:not(.garden-ready)) .colophon {
+:global(html.stage-on) .colophon {
   visibility: hidden;
-}
-
-:global(html.stage-on) .colophonTop {
-  display: inline-flex;
 }
 
 @media (min-width: 48rem) {

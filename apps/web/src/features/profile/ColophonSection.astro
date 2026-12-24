@@ -1,5 +1,6 @@
 ---
 // ポートフォリオの後に置く巻末セクション。終わりの文、季節と時間帯の 2 文字の印、記事一覧とプレイグラウンド一覧へのリンク、「最初に戻る」ボタンを置く
+import { buttonClassName } from "@fukuemon/ui/button-class-name";
 import { DEFAULT_COLOPHON_MESSAGE } from "./colophon.logic";
 import styles from "./paper.module.css";
 ---
@@ -30,7 +31,8 @@ import styles from "./paper.module.css";
     </nav>
     <button
       type="button"
-      class={styles["colophonTop"]}
+      class:list={[buttonClassName({ variant: "secondary" }), styles["colophonTop"]]}
+      hidden
       data-focus-ring="outer"
       data-colophon-top
       data-testid="top-garden-colophon-top"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { WORK_FIXTURES } from "./works-fixtures.logic";
 import {
-  WORK_FIXTURES,
   countSentences,
   hasGardenGapAfter,
   parseWorks,
@@ -17,6 +17,9 @@ describe("countSentences", () => {
     ["1 文目です。", 1],
     ["1 文目です。2 文目です。", 2],
     ["First sentence. Second sentence!", 2],
+    ["Next.js と Node.js で作ったブログです。", 1],
+    ["Web 標準だけで作ったツールです。Node.js 24 と Vue.js で動きます。", 2],
+    ["応答を 1.5 秒から 0.3 秒に縮めた CLI です。", 1],
     ["1 文目です。2 文目です。3 文目です。", 3],
   ])("%j の文の数は %i である", (text, expected) => {
     expect(countSentences(text)).toBe(expected);
@@ -59,6 +62,25 @@ describe("worksSchema と検証用データ", () => {
     expect(
       worksSchema.safeParse([{ ...first, image: { src: "/og/default.png", alt: "" } }]).success,
     ).toBe(false);
+  });
+
+  it.each([
+    "Next.js と Node.js で作ったブログです。",
+    "Web 標準だけで作ったツールです。Node.js 24 と Vue.js で動きます。",
+    "応答を 1.5 秒から 0.3 秒に縮めた CLI です。",
+  ])("技術名や小数を含む 1〜2 文の説明 %j を通す", (description) => {
+    const first = WORK_FIXTURES.three[0];
+    expect(workSchema.safeParse({ ...first, description }).success).toBe(true);
+  });
+
+  it("バックスラッシュを含む相対風のリンクを拒否する", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(worksSchema.safeParse([{ ...first, href: "/\\evil.example" }]).success).toBe(false);
+  });
+
+  it("トップへのルート相対パス / を通す", () => {
+    const first = WORK_FIXTURES.three[0];
+    expect(worksSchema.safeParse([{ ...first, href: "/" }]).success).toBe(true);
   });
 
   it("リンクが https 以外の危険なスキームの作品を拒否する", () => {
