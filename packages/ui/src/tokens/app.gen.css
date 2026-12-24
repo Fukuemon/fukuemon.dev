@@ -94,8 +94,8 @@
   --base-font-size-28: 1.75rem;
   --base-font-size-34: 2.125rem;
   --base-font-size-40: 2.5rem;
-  --base-font-size-62: 3.875rem;
-  --base-font-size-90: 5.625rem;
+  --base-font-size-42: 2.625rem;
+  --base-font-size-56: 3.5rem;
   --base-font-line-height-100: 1;
   --base-font-line-height-110: 1.1;
   --base-font-line-height-120: 1.2;
@@ -233,9 +233,9 @@
   --app-text-section-sm-line-height: var(--base-font-line-height-130);
   --app-text-section-lg-size: var(--base-font-size-40);
   --app-text-section-lg-line-height: var(--base-font-line-height-120);
-  --app-text-display-sm-size: var(--base-font-size-62);
+  --app-text-display-sm-size: var(--base-font-size-42);
   --app-text-display-sm-line-height: var(--base-font-line-height-110);
-  --app-text-display-lg-size: var(--base-font-size-90);
+  --app-text-display-lg-size: var(--base-font-size-56);
   --app-text-display-lg-line-height: var(--base-font-line-height-110);
   --app-text-code-size: var(--base-font-size-16);
   --app-text-code-line-height: var(--base-font-line-height-170);

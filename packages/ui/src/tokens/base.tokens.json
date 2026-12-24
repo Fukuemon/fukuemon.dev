@@ -342,8 +342,8 @@
             }
           }
         },
-        "62": {
-          "$value": "3.875rem",
+        "42": {
+          "$value": "2.625rem",
           "$extensions": {
             "agent-harness.design-system": {
               "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",
@@ -351,8 +351,8 @@
             }
           }
         },
-        "90": {
-          "$value": "5.625rem",
+        "56": {
+          "$value": "3.5rem",
           "$extensions": {
             "agent-harness.design-system": {
               "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",

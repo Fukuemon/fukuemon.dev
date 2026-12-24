@@ -337,14 +337,14 @@
         "$value": "{base.font.line-height.120}"
       },
       "display-sm-size": {
-        "$value": "{base.font.size.62}"
+        "$value": "{base.font.size.42}"
       },
       "display-sm-line-height": {
         "$type": "number",
         "$value": "{base.font.line-height.110}"
       },
       "display-lg-size": {
-        "$value": "{base.font.size.90}"
+        "$value": "{base.font.size.56}"
       },
       "display-lg-line-height": {
         "$type": "number",
