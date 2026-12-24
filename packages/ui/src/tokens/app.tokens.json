@@ -84,7 +84,7 @@
         "$value": "{base.color.rust-700}"
       },
       "focus": {
-        "$value": "{base.color.paper-900}"
+        "$value": "{base.color.sumi-900}"
       },
       "danger": {
         "$value": "{base.color.crimson-700}"

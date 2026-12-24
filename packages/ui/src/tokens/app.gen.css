@@ -197,7 +197,7 @@
   --app-color-link-visited: var(--base-color-pine-700);
   --app-color-link-external: var(--base-color-indigo-700);
   --app-color-current-page: var(--base-color-rust-700);
-  --app-color-focus: var(--base-color-paper-900);
+  --app-color-focus: var(--base-color-sumi-900);
   --app-color-danger: var(--base-color-crimson-700);
   --app-color-danger-hover: var(--base-color-crimson-800);
   --app-color-danger-surface: var(--base-color-crimson-100);
@@ -301,7 +301,7 @@
   --app-dark-color-link-visited: var(--base-color-pine-300);
   --app-dark-color-link-external: var(--base-color-indigo-300);
   --app-dark-color-current-page: var(--base-color-rust-300);
-  --app-dark-color-focus: var(--base-color-slate-50);
+  --app-dark-color-focus: var(--base-color-sumi-25);
   --app-dark-color-danger: var(--base-color-crimson-300);
   --app-dark-color-danger-hover: var(--base-color-crimson-200);
   --app-dark-color-danger-surface: var(--base-color-crimson-900);
