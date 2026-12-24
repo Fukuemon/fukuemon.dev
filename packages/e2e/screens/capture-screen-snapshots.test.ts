@@ -30,6 +30,8 @@ type FakeTarget = {
   visible?: boolean;
   throws?: boolean;
   opacity?: number;
+  /** 指定すると、`evaluate` は渡された関数をこの代役の要素に対して実行する */
+  element?: object;
 };
 
 type FakeTargets = Record<string, FakeTarget | FakeTarget[]>;
@@ -62,7 +64,11 @@ function createFakePage(targets: FakeTargets): FakePage {
       return Promise.resolve(target !== undefined && target.visible !== false);
     },
     boundingBox: () => Promise.resolve(target?.box ?? null),
-    evaluate: () => Promise.resolve(target?.opacity ?? 1),
+    evaluate: (pageFunction) => {
+      const element = target?.element;
+      if (element === undefined) return Promise.resolve(target?.opacity ?? 1);
+      return Promise.resolve(Number(Reflect.apply(pageFunction, undefined, [element])));
+    },
   });
   function query(key: string): SnapshotLocator {
     queries.push(key);
@@ -1207,6 +1213,35 @@ test("findAbsentElements は、祖先を含めた不透明度が 0 の要素を�
     { name: "薄い文", kind: "表示", testid: "shown" },
   ];
   assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), ["消えた文"]);
+});
+
+test("findAbsentElements は、自身の不透明度が 1 でも親が 0 の要素を、出ない要素として返す", async () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const child = (parentOpacity: string): object => ({
+    opacity: "1",
+    parentElement: { opacity: parentOpacity, parentElement: null },
+  });
+  const page = createFakePage({
+    'locator:[data-testid="faded"]': { box, element: child("0") },
+    'locator:[data-testid="shown"]': { box, element: child("0.5") },
+  });
+  const elements = [
+    { name: "消えた親の中の文", kind: "表示", testid: "faded" },
+    { name: "薄い親の中の文", kind: "表示", testid: "shown" },
+  ];
+  const original = Object.getOwnPropertyDescriptor(globalThis, "getComputedStyle");
+  Object.defineProperty(globalThis, "getComputedStyle", {
+    value: (node: { opacity: string }) => ({ opacity: node.opacity }),
+    configurable: true,
+  });
+  try {
+    assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), [
+      "消えた親の中の文",
+    ]);
+  } finally {
+    if (original === undefined) Reflect.deleteProperty(globalThis, "getComputedStyle");
+    else Object.defineProperty(globalThis, "getComputedStyle", original);
+  }
 });
 
 /** 追加された要素を ID で持つ、小さな DOM の代役。印の描画と削除の関数を実際に動かす。 */
