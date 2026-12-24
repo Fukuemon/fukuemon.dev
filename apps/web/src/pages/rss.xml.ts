@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { listArticleItems } from "../data/articles";
+import { listArticleItems } from "../infrastructure/articles";
 import { buildRss } from "../features/articles/rss.logic";
 
 export const GET: APIRoute = async ({ site }) => {

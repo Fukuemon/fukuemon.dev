@@ -1,6 +1,6 @@
 import type { FileContents, Store } from "@fukuemon/node-runtime";
 
-import { type Workspace, createSaver } from "../../data/persistence/workspace";
+import { type Workspace, createSaver } from "../../infrastructure/persistence/workspace";
 import type { NodeRecord } from "./node-record.logic";
 import { filesToSave } from "./save-rules.logic";
 import { createStore } from "../../shared/store/store";

@@ -4,7 +4,7 @@ import { act, useReducer } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
+import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore, type WritableStore } from "../../shared/store/store";
 import { RuntimeContext, SelectionContext } from "./useRuntimeContext";
 import { initialSelection, selectionReducer } from "./selection.logic";

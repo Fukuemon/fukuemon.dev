@@ -1,9 +1,13 @@
 import { type PlaygroundProject, playgroundProjectSchema } from "@fukuemon/playground-project";
 import { describe, expect, it, vi } from "vitest";
 
-import { goDefaultProject, nodeDefaultProject, sqlDefaultProject } from "./defaults";
+import {
+  goDefaultProject,
+  nodeDefaultProject,
+  sqlDefaultProject,
+} from "../../domain/project/defaults";
 import { createProjectLoader, fetchProject, isEmbedId, projectUrl } from "./project";
-import { nodeHttpSample, reactViteSample, postgresqlSample } from "../samples/samples";
+import { nodeHttpSample, reactViteSample, postgresqlSample } from "../../domain/samples/samples";
 
 const sqlProject = {
   tool: "sql",

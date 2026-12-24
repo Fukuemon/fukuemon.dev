@@ -1,7 +1,7 @@
 import { type ActionMenuItem, HelpButton } from "@fukuemon/ui";
 import type { ReactNode } from "react";
 
-import { SAMPLE_OPTIONS, type Sample } from "../../data/samples/samples";
+import { SAMPLE_OPTIONS, type Sample } from "../../domain/samples/samples";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLink";

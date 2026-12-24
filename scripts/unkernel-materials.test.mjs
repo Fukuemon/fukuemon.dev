@@ -12,7 +12,7 @@ import {
 } from "./unkernel-materials.mts";
 
 const ARTICLES = "apps/web/src/content/articles/series";
-const LOCKS = "apps/playground/src/data/locks";
+const LOCKS = "apps/playground/src/domain/locks";
 
 void describe("unkernel の教材の一覧", () => {
   let root;

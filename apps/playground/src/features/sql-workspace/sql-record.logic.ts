@@ -1,4 +1,4 @@
-import type { RecordStamp } from "../../data/persistence/workspace";
+import type { RecordStamp } from "../../infrastructure/persistence/workspace";
 
 /** IndexedDB に保存する 1 件。入力欄の SQL を、変えるたびに丸ごと置き換える。 */
 export type SqlRecord = RecordStamp & { sql: string };

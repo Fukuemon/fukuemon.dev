@@ -4,7 +4,7 @@ import ArticleRow from "../../features/articles/ArticleRow.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import styles from "../../layouts/Page.module.css";
 import type { SeriesPage } from "../../domain/article-list";
-import { listSeriesPaths } from "../../data/articles";
+import { listSeriesPaths } from "../../infrastructure/articles";
 
 export const getStaticPaths = listSeriesPaths;
 

@@ -1,7 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 
-import { storageScopeOf } from "../samples/samples";
+import { storageScopeOf } from "../../domain/samples/samples";
 import { type Workspace, createSaver, createWorkspace, workspaceKey } from "./workspace";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
