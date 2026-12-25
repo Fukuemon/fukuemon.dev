@@ -18,7 +18,7 @@ export function wireStations(
 ): Readonly<{ mark: (index: number) => void }> {
   const stops = [...document.querySelectorAll<HTMLButtonElement>("[data-station]")];
   const live = document.querySelector<HTMLElement>("[data-garden-live]");
-  const top = document.querySelector<HTMLButtonElement>('[data-testid="top-garden-colophon-top"]');
+  const top = document.querySelector<HTMLButtonElement>("[data-garden-top]");
   let current = -1;
   let liveRaf = 0;
 
