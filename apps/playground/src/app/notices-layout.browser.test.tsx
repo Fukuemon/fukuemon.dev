@@ -731,6 +731,7 @@ describe("Node のヘッダの折り返しと保存の状態の移設", () => {
     [390, 844, false, true, 44],
     [640, 560, true, true, 44],
     [768, 900, false, false, 40],
+    [768, 900, false, true, 40],
     [844, 499, false, true, 44],
     [1280, 800, false, true, 40],
   ])(
@@ -914,4 +915,61 @@ describe("Node のヘッダの折り返しと保存の状態の移設", () => {
     expect(byId("badge-toolbar-summary").textContent).toBe("失敗など 3 件");
     observer.disconnect();
   });
+
+  it("768×900 で初期の状態に戻すボタンとバッジ 1 つが出ると、保存の文を隠し「?」ヘルプの先頭へ出して 40px を保つ", async () => {
+    const versionChanged = createStore(false);
+    await page.viewport(768, 900);
+    await renderNode({
+      session: nodeSession({ hasSaved: createStore(true), versionChanged }),
+      narrow: false,
+    });
+    const header = found(document.querySelector("header"));
+    expect(Math.round(rect(header).height)).toBe(40);
+
+    act(() => versionChanged.set(true));
+    await waitFor(() => expect(Math.round(rect(header).height)).toBe(40));
+    expect(byId("badge-version-changed")).toBeTruthy();
+    expect(noHorizontalOverflow()).toBe(true);
+    const outputs = screen.getAllByTestId("playground-code-save-status");
+    expect(outputs.length).toBe(1);
+    expect(outputs[0]?.textContent).toBe("保存しました");
+
+    fireEvent.click(byId("help"));
+    const helpItems = [...byId("help-text").querySelectorAll("li")].map((li) => li.textContent);
+    expect(helpItems[0]).toBe("保存の状態: 保存しました");
+  });
+
+  it.each([
+    ["保存できません", { saveFailed: createStore(true) }],
+    ["保存していません", { overLimit: createStore(true) }],
+  ])(
+    "768×900 で初期の状態に戻すボタンと「%s」とバッジ 1 つが重なると、まとめたバッジの詳細に含めて 40px を保つ",
+    async (label, overrides) => {
+      await page.viewport(768, 900);
+      await renderNode({
+        session: nodeSession({
+          hasSaved: createStore(true),
+          versionChanged: createStore(true),
+          ...overrides,
+        }),
+        narrow: false,
+      });
+      const header = found(document.querySelector("header"));
+      const summary = await screen.findByTestId("playground-code-badge-toolbar-summary");
+      expect({
+        height: Math.round(rect(header).height),
+        label: summary.textContent,
+        danger: summary.className.includes("_danger_"),
+        noOverflow: noHorizontalOverflow(),
+      }).toStrictEqual({
+        height: 40,
+        label: "失敗など 2 件",
+        danger: true,
+        noOverflow: true,
+      });
+      fireEvent.click(summary);
+      expect(byId("detail-toolbar-summary").textContent).toContain(label);
+      expect(screen.getAllByTestId("playground-code-save-status").length).toBe(1);
+    },
+  );
 });

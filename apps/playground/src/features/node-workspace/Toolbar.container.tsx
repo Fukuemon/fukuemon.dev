@@ -118,7 +118,7 @@ export function Toolbar({
 
   const headerRef = useRef<HTMLElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
-  const saveRef = useRef<HTMLSpanElement>(null);
+  const saveRef = useRef<HTMLOutputElement>(null);
   const noticesRef = useRef<HTMLDivElement>(null);
   const measuredRef = useRef<{
     saveWidth: number;
@@ -209,9 +209,14 @@ export function Toolbar({
         leftCount += 1;
       }
 
+      const saveParent = saveRef.current?.parentElement;
+      const saveGap =
+        !narrow && saveParent !== null && saveParent !== undefined
+          ? Number.parseFloat(getComputedStyle(saveParent).columnGap) || 0
+          : actionsGap;
       const saveWidthWithGap =
         !bootFailed && measuredRef.current.saveWidth > 0
-          ? measuredRef.current.saveWidth + actionsGap
+          ? measuredRef.current.saveWidth + saveGap
           : 0;
       const actionsCurrentWidth = Math.ceil(actions.getBoundingClientRect().width);
       const actionsWithoutSave = fit.hideSaveInHeader
@@ -224,7 +229,20 @@ export function Toolbar({
       let nextHideSave = false;
       let nextCollapsed = false;
       if (!narrow) {
-        nextCollapsed = baseBadges.length >= MIN_SUMMARY_COUNT && !fitsWithSave;
+        if (!fitsWithSave) {
+          if (baseBadges.length >= MIN_SUMMARY_COUNT) {
+            nextCollapsed = true;
+            if (fit.collapsed && group !== null) {
+              const summaryWidth = Math.ceil(group.getBoundingClientRect().width);
+              const fitsSummaryWithSave =
+                leftWidth + actionsWithSave + summaryWidth + gapsTotal <= innerWidth;
+              nextHideSave = !bootFailed && !fitsSummaryWithSave;
+            }
+          } else {
+            nextHideSave = !bootFailed;
+            nextCollapsed = hasSaveAlert;
+          }
+        }
       } else if (!fitsWithSave) {
         nextHideSave = !bootFailed;
         const fitsWithoutSave =
@@ -284,6 +302,10 @@ export function Toolbar({
     narrow && activeFit.hideSaveInHeader && !bootFailed && saveAlert === undefined
       ? saveLabel
       : undefined;
+  const helpSaveStatus =
+    !narrow && activeFit.hideSaveInHeader && !bootFailed && saveAlert === undefined
+      ? saveLabel
+      : undefined;
 
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   const licensesUrl = `/licenses/?material=${encodeURIComponent(session.materialId)}`;
@@ -325,13 +347,19 @@ export function Toolbar({
           {!bootFailed && (
             <span
               className={
-                activeFit.hideSaveInHeader ? bandStyles["srOnly"] : bandStyles["saveGroup"]
+                narrow && activeFit.hideSaveInHeader
+                  ? bandStyles["srOnly"]
+                  : bandStyles["saveGroup"]
               }
-              ref={saveRef}
             >
               <output
-                className={bandStyles["saveStatus"]}
+                className={
+                  !narrow && activeFit.hideSaveInHeader
+                    ? bandStyles["srOnly"]
+                    : bandStyles["saveStatus"]
+                }
                 data-testid="playground-code-save-status"
+                ref={saveRef}
               >
                 {saveLabel}
               </output>
@@ -341,7 +369,13 @@ export function Toolbar({
                   label="保存の状態について"
                   testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
                 >
-                  <SaveHelpLines lines={SAVE_HELP_LINES} />
+                  <SaveHelpLines
+                    lines={
+                      helpSaveStatus === undefined
+                        ? SAVE_HELP_LINES
+                        : [`保存の状態: ${helpSaveStatus}`, ...SAVE_HELP_LINES]
+                    }
+                  />
                 </HelpButton>
               )}
             </span>
