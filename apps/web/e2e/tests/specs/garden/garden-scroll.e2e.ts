@@ -13,6 +13,7 @@ import {
 } from "../../selectors/garden";
 import { present } from "../../fixtures/present";
 import { meanDiff } from "../../widgets/actions/mean-diff";
+import { pauseClock } from "../../widgets/actions/pause-clock";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
@@ -53,7 +54,7 @@ async function sceneImage(page: Page): Promise<Buffer> {
 async function startFlightToCareer(page: Page) {
   await page.clock.install();
   await openScrollGarden(page);
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  await pauseClock(page);
   await page.getByTestId("top-garden-station-1").click();
   await page.clock.runFor(200);
   await expectCurrentStation(page, 1);
@@ -64,7 +65,7 @@ async function startFlightToCareer(page: Page) {
 async function openSettledColophon(page: Page): Promise<Buffer> {
   await page.clock.install();
   await openScrollGarden(page);
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  await pauseClock(page);
   const start = await sceneImage(page);
   await page.getByTestId("top-garden-colophon").scrollIntoViewIfNeeded();
   for (let i = 0; i < 20; i++) await page.clock.fastForward(50);
@@ -337,7 +338,7 @@ test.describe("スクロールで進むトップの庭", () => {
   }) => {
     await page.clock.install();
     await openScrollGarden(page);
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+    await pauseClock(page);
     const readLog = await observeLiveLog(page);
 
     await page.getByTestId("top-garden-station-1").click();
@@ -362,7 +363,7 @@ test.describe("スクロールで進むトップの庭", () => {
   }) => {
     await page.clock.install();
     await openScrollGarden(page);
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+    await pauseClock(page);
     const readLog = await observeLiveLog(page);
 
     await page.getByTestId("top-garden-station-1").click();
@@ -393,7 +394,7 @@ test.describe("スクロールで進むトップの庭", () => {
   }) => {
     await page.clock.install();
     await openScrollGarden(page);
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+    await pauseClock(page);
 
     await page.getByTestId("top-garden-station-2").focus();
     await page.keyboard.press("Enter");
@@ -416,7 +417,7 @@ test.describe("スクロールで進むトップの庭", () => {
   }) => {
     await page.clock.install();
     await openScrollGarden(page);
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+    await pauseClock(page);
 
     await page.getByTestId("top-garden-station-2").click();
     await page.clock.fastForward(16);
@@ -436,7 +437,7 @@ test.describe("スクロールで進むトップの庭", () => {
   }) => {
     await page.clock.install();
     await openScrollGarden(page);
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+    await pauseClock(page);
 
     await page.getByTestId("top-garden-station-2").click();
     await completeFlight(page);
