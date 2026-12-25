@@ -14,7 +14,17 @@ export type StateBadgeItem = {
   children: ReactNode;
 };
 
-const MIN_SUMMARY_COUNT = 2;
+/** 状態バッジを 1 つにまとめ始める最小の件数。 */
+export const MIN_SUMMARY_COUNT = 2;
+
+/**
+ * 展開時の合計幅と空き幅から、まとめたバッジへ折りたたむかを判定する。
+ * 空き幅が undefined（測れない環境）のときは展開し、0 以下のときは折りたたむ。
+ */
+export const shouldCollapseForAvailableWidth = (
+  expandedWidth: number,
+  availableWidth: number | undefined,
+): boolean => availableWidth !== undefined && expandedWidth > availableWidth;
 
 const TONE_RANK: Record<AnchoredStatusTone, number> = {
   success: 0,
@@ -75,18 +85,15 @@ export function StateBadgeGroup({
   collapsed: controlledCollapsed,
   measureAvailableWidth,
   summaryName = "summary",
-  onMeasureExpandedWidth,
 }: {
   items: readonly StateBadgeItem[];
   align?: "start" | "end" | undefined;
   /** 親が収まりを判定するときに渡す。省略時は `measureAvailableWidth` で判定する。 */
   collapsed?: boolean | undefined;
-  /** 帯の中でこのグループが使える最大幅（px）を返す関数。測れないときは undefined か 0 を返す。 */
+  /** 帯の中でこのグループが使える最大幅（px）を返す関数。測れないときは undefined を返す。 */
   measureAvailableWidth?: ((group: HTMLElement) => number | undefined) | undefined;
   /** まとめたバッジの `name`（`playground-code-badge-<name>`）。 */
   summaryName?: string | undefined;
-  /** 展開中に測れた全バッジの合計幅（px）を親へ知らせる。 */
-  onMeasureExpandedWidth?: ((key: string, width: number) => void) | undefined;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const measuredRef = useRef<{ key: string; width: number } | null>(null);
@@ -99,14 +106,7 @@ export function StateBadgeGroup({
 
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root || items.length === 0) return;
-
-    if (isControlled) {
-      if (controlledCollapsed) return;
-      const width = measureExpandedBadgesWidth(root);
-      if (width > 0) onMeasureExpandedWidth?.(itemsKey, width);
-      return;
-    }
+    if (!root || items.length === 0 || isControlled) return;
 
     if (items.length < MIN_SUMMARY_COUNT || measureAvailableWidth === undefined) return;
 
@@ -121,11 +121,7 @@ export function StateBadgeGroup({
         measuredRef.current = { key: itemsKey, width };
       }
       const available = measureAvailableWidth(root);
-      if (available === undefined || available <= 0) {
-        setAutoCollapsed(false);
-        return;
-      }
-      setAutoCollapsed(measuredRef.current.width > available);
+      setAutoCollapsed(shouldCollapseForAvailableWidth(measuredRef.current.width, available));
     };
 
     evaluate();
@@ -136,15 +132,7 @@ export function StateBadgeGroup({
       observer.disconnect();
       window.removeEventListener("resize", evaluate);
     };
-  }, [
-    items.length,
-    itemsKey,
-    isControlled,
-    controlledCollapsed,
-    autoCollapsed,
-    measureAvailableWidth,
-    onMeasureExpandedWidth,
-  ]);
+  }, [items.length, itemsKey, isControlled, autoCollapsed, measureAvailableWidth]);
 
   if (items.length === 0) return null;
 

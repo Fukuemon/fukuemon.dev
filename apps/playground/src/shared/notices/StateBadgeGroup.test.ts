@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { type StateBadgeItem, summaryBadgeLabel, summaryBadgeTone } from "./StateBadgeGroup";
+import {
+  type StateBadgeItem,
+  shouldCollapseForAvailableWidth,
+  summaryBadgeLabel,
+  summaryBadgeTone,
+} from "./StateBadgeGroup";
 
 const item = (tone: StateBadgeItem["tone"], name: string): StateBadgeItem => ({
   name,
@@ -32,5 +37,12 @@ describe("StateBadgeGroup のまとめ判定", () => {
       "info",
       "知らせ 2 件",
     ]);
+  });
+
+  it("空き幅が 0 のときは折りたたみ、undefined のときは展開する", () => {
+    expect(shouldCollapseForAvailableWidth(120, 0)).toBe(true);
+    expect(shouldCollapseForAvailableWidth(120, undefined)).toBe(false);
+    expect(shouldCollapseForAvailableWidth(120, 119)).toBe(true);
+    expect(shouldCollapseForAvailableWidth(120, 120)).toBe(false);
   });
 });

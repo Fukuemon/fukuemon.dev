@@ -14,9 +14,9 @@ const SUMMARY_GAP_PX = 8;
 /** 結果の欄の右上で状態バッジに使える幅を返す。見出しがあるときは見出しの幅を除いて収まりを判定する。 */
 const measureResultBadgesWidth = (group: HTMLElement): number | undefined => {
   const pane = group.closest<HTMLElement>("[data-sql-result-pane]");
-  if (!pane) return undefined;
-  const innerWidth = pane.clientWidth - RESULT_EDGE_PADDING_PX;
-  if (innerWidth <= 0) return undefined;
+  if (!pane || pane.clientWidth <= 0) return undefined;
+  const innerWidth = Math.max(0, pane.clientWidth - RESULT_EDGE_PADDING_PX);
+  if (innerWidth === 0) return 0;
   const summary = pane.querySelector<HTMLElement>("[data-sql-result-summary]");
   if (summary === null) return innerWidth;
   const summaryWidth = summary.getBoundingClientRect().width;

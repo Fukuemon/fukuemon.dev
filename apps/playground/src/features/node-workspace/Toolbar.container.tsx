@@ -4,7 +4,10 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SAMPLE_OPTIONS } from "../../domain/samples/samples";
 import { saveStatusLabel } from "../../domain/project/labels";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
-import { measureExpandedBadgesWidth } from "../../shared/notices/StateBadgeGroup";
+import {
+  MIN_SUMMARY_COUNT,
+  measureExpandedBadgesWidth,
+} from "../../shared/notices/StateBadgeGroup";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLink";
@@ -29,7 +32,6 @@ type HeaderFit = {
 };
 
 const INITIAL_FIT: HeaderFit = { hideSaveInHeader: false, collapsed: false };
-const MIN_SUMMARY_COUNT = 2;
 
 /**
  * ペインの上に置く、プロジェクトの名前、初期の状態に戻す、保存の状態、実行のボタン。
