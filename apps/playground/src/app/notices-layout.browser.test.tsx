@@ -67,12 +67,16 @@ const found = <T,>(value: T | null | undefined): T => {
 };
 
 /** 書体の読み込みによる測り直しが終わってから、バッジを取り直す。 */
-const settledBadge = async (id: string) => {
-  await screen.findByTestId(`playground-code-badge-${id}`);
-  await document.fonts.ready;
+const nextFrames = async () => {
   for (let frame = 0; frame < 4; frame += 1) {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   }
+};
+
+const settledBadge = async (id: string) => {
+  await screen.findByTestId(`playground-code-badge-${id}`);
+  await document.fonts.ready;
+  await nextFrames();
   return byId(`badge-${id}`);
 };
 
@@ -1424,6 +1428,62 @@ describe("詳細を開いたまま帯に収まらなくなったときと、閉�
     expect(results.map((result) => result.open)).toStrictEqual(
       results.map((result) => result.closed),
     );
+  });
+
+  it("Node で 1 件の詳細を開いたまま画面の幅だけが狭くなったときは、まとめ直さない", async () => {
+    forceBadgeWidth(140);
+    await page.viewport(700, 900);
+    await renderNode({
+      session: nodeSession({
+        commandFailed: createStore(true),
+        versionChanged: createStore(true),
+      }),
+      narrow: true,
+    });
+    const badge = await settledBadge("version-changed");
+    const close = openWithCloseFocused(badge);
+    await page.viewport(320, 900);
+    await nextFrames();
+    expect({
+      connected: badge.isConnected,
+      expanded: badge.getAttribute("aria-expanded"),
+      focused: document.activeElement === close,
+    }).toStrictEqual({ connected: true, expanded: "true", focused: true });
+  });
+
+  const openConvertedDetail = async () => {
+    forceBadgeWidth(140);
+    const commandFailed = createStore(false);
+    await page.viewport(320, 900);
+    await renderNode({
+      session: nodeSession({ commandFailed, versionChanged: createStore(true) }),
+      narrow: true,
+    });
+    const badge = await settledBadge("version-changed");
+    const close = openWithCloseFocused(badge);
+    act(() => commandFailed.set(true));
+    await expectKeptOpen(badge, close, "badge-toolbar-summary");
+    await page.viewport(700, 900);
+    await nextFrames();
+  };
+
+  it("開いたまま、まとめたバッジに替わった詳細を閉じると測り直し、収まる幅では 1 件ずつに戻す", async () => {
+    await openConvertedDetail();
+    pressEscape();
+    await waitFor(() => expect(badges().length).toBe(2));
+    await waitFor(() => expect(document.activeElement).toBe(badges()[0]));
+    expect(badges().map((badge) => badge.getAttribute("aria-expanded"))).toStrictEqual([
+      "false",
+      "false",
+    ]);
+  });
+
+  it("まとめた詳細の外を押して閉じて 1 件ずつに戻るときは、フォーカスを移さない", async () => {
+    await openConvertedDetail();
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(badges().length).toBe(2));
+    await nextFrames();
+    expect(badges()).not.toContain(document.activeElement);
   });
 
   it("Node でまとめた詳細を閉じて 1 件ずつに戻ると、先頭のバッジへフォーカスを移す", async () => {

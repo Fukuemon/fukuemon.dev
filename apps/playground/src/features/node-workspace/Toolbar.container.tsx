@@ -135,6 +135,7 @@ export function Toolbar({
   const [fit, setFit] = useState<HeaderFit>(INITIAL_FIT);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const settlingRef = useRef(false);
+  const seenKeysRef = useRef<readonly string[]>([]);
 
   const baseBadgesKey = baseBadges.map(badgeItemKey).join(BADGE_KEY_SEPARATOR);
   const hasSaveAlert = saveAlert !== undefined;
@@ -156,6 +157,11 @@ export function Toolbar({
       // constraint: まとめた直後の 1 回は進め、まとめたバッジの幅で保存の状態の文を隠すかを決める
       const detailOpen = isBadgeDetailOpen(notices);
       if (detailOpen && fit.collapsed && !settlingRef.current) return;
+      // constraint: 詳細を開いた後に知らせも保存の失敗も増えていないときは、幅が変わってもまとめ直さない
+      const presentKeys = hasSaveAlert ? [...itemKeys, "save-alert"] : itemKeys;
+      if (!detailOpen) seenKeysRef.current = presentKeys;
+      else if (!fit.collapsed && presentKeys.every((key) => seenKeysRef.current.includes(key)))
+        return;
 
       const group = notices.querySelector<HTMLElement>("[data-state-badge-group]");
       const signature = `${badgeMetricsSignature(group ?? header)}|${fontsVersion}`;

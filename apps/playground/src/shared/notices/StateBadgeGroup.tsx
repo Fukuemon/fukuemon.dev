@@ -178,7 +178,7 @@ export function StateBadgeGroup({
   const returnFocusRef = useRef(false);
   const summaryFocusedRef = useRef(false);
   // constraint: 開閉の状態は各バッジが持つので、まとめるときに残す要素を決めるために name を控える
-  const [openName, setOpenName] = useState<string>();
+  const [opened, setOpened] = useState<{ name: string; namesAtOpen: readonly string[] }>();
   // constraint: まとめたバッジの key に開いていたバッジの name を使い、同じ要素を残して、詳細の開閉とフォーカスを保つ
   const [anchorName, setAnchorName] = useState<string>();
 
@@ -198,12 +198,15 @@ export function StateBadgeGroup({
     items.length > 0 && (isSummaryEligible || (holdingSummary && items.length === 1));
 
   // constraint: 詳細を開いたまま消えたバッジは閉じたことを知らせないので、並びにある name だけを開いているとする
-  if (openName !== undefined && !items.some((item) => item.name === openName)) {
-    setOpenName(undefined);
-  } else if (openName !== undefined && shouldCollapse) {
-    setAnchorName(openName);
-    setOpenName(undefined);
-    setHoldingSummary(true);
+  if (opened !== undefined && !items.some((item) => item.name === opened.name)) {
+    setOpened(undefined);
+  } else if (opened !== undefined && shouldCollapse) {
+    // constraint: 詳細を開いたまま替えるのは、開いた後に知らせが増えたときだけにする。幅が変わっただけのときは替えない
+    if (items.some((item) => !opened.namesAtOpen.includes(item.name))) {
+      setAnchorName(opened.name);
+      setHoldingSummary(true);
+    }
+    setOpened(undefined);
   }
   if (anchorName !== undefined && !shouldCollapse) setAnchorName(undefined);
 
@@ -217,6 +220,12 @@ export function StateBadgeGroup({
       if (focusedTrigger === true) {
         returnFocusRef.current = true;
         summaryFocusedRef.current = true;
+        // constraint: 閉じた直後の測り直しで戻るときだけ移す。2 フレーム後の幅の変化では移さない
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            returnFocusRef.current = false;
+          });
+        });
       }
       setHoldingSummary(false);
     },
@@ -389,9 +398,9 @@ export function StateBadgeGroup({
           label={item.label}
           name={item.name}
           onOpenChange={(isOpen) => {
-            setOpenName((current) => {
-              if (isOpen) return item.name;
-              return current === item.name ? undefined : current;
+            setOpened((current) => {
+              if (isOpen) return { name: item.name, namesAtOpen: items.map(({ name }) => name) };
+              return current?.name === item.name ? undefined : current;
             });
           }}
           title={item.title}
