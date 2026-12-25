@@ -13,7 +13,7 @@ import gardenBundle from "../features/garden-scene/garden-entry.adapter.ts?worke
 // oxlint-disable-next-line import/default -- 同上
 import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url";
 
-const scrollGardenBundle = import.meta.env.DEV
+const scrollGardenBundle = import.meta.env.DEV || import.meta.env.PUBLIC_GARDEN_SCROLL === "true"
   ? (await import("../features/garden-scene/scroll-garden-entry.adapter.ts?worker&url")).default
   : "";
 

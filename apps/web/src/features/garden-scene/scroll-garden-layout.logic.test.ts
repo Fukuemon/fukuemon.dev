@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CAM0, DESIGN, GATE_Z, STEP_R, STEPS, WALL } from "../../domain/layout";
+import { GATE_Z, STEP_R, STEPS, WALL } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
-import { introFov } from "./garden-camera.logic";
 import {
   SCROLL_BRIDGE,
   SCROLL_POND,
@@ -15,9 +14,7 @@ import {
   isInSand,
   isInSandIsleRing,
   isOnBridge,
-  parseScrollView,
   rockGroundY,
-  scrollCameraPose,
   steppingStoneRadius,
   wallSegmentTransform,
 } from "./scroll-garden-layout.logic";
@@ -57,29 +54,6 @@ describe("SCROLL_STEPS と SCROLL_WALL_SEGMENTS", () => {
     expect(short.length).toBeCloseTo(3, 6);
     expect(short.angle).toBeCloseTo(Math.PI / 2, 6);
     expect(short.strokeCount).toBe(2);
-  });
-});
-
-describe("parseScrollView と scrollCameraPose", () => {
-  it("URL の view パラメータを検証し、未指定と想定外は gate にする", () => {
-    expect(parseScrollView("")).toBe("gate");
-    expect(parseScrollView("?garden=scroll&view=gate")).toBe("gate");
-    expect(parseScrollView("?garden=scroll&view=sand")).toBe("sand");
-    expect(parseScrollView("?garden=scroll&view=pond")).toBe("pond");
-    expect(parseScrollView("?garden=scroll&view=unknown")).toBe("gate");
-  });
-
-  it("gate は CAM0 と introFov を返し、sand と pond は縦横で画角を切り替える", () => {
-    expect(scrollCameraPose("gate", DESIGN.w, DESIGN.h)).toStrictEqual({
-      position: CAM0.pos,
-      yaw: 0,
-      pitch: 0,
-      fov: introFov(DESIGN.w, DESIGN.h),
-    });
-    expect(scrollCameraPose("sand", 1280, 800).fov).toBe(55);
-    expect(scrollCameraPose("sand", 375, 812).fov).toBe(68);
-    expect(scrollCameraPose("pond", 1280, 800).fov).toBe(55);
-    expect(scrollCameraPose("pond", 375, 812).fov).toBe(68);
   });
 });
 

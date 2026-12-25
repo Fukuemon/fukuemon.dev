@@ -15,7 +15,7 @@ type StageRoot = {
 
 /** 端末の日付と時刻の代わりに使う、季節・時間帯と開発用の庭種別 */
 type StageOverride = Partial<SeasonTime> & {
-  /** 開発ビルドで URL の引数 `garden=scroll` を付けたとき true */
+  /** 新しい庭を入れたビルドで URL の引数 `garden=scroll` を付けたとき true */
   readonly scrollGarden?: boolean;
 };
 
@@ -47,10 +47,10 @@ type StageFns = {
  * 季節と時間帯を `html` の `data-season` と `data-time` に書き、最初の訪問かを記録する。
  * 季節と時間帯は、URL の引数（開発のビルドだけ）、表示の設定で選んだ値（`data-season-setting` と `data-time-setting`）、端末の日付と時刻の順に優先する。
  * 庭の表示の設定（`data-garden`）が `off` のときと、場面のバンドルが無いときは、庭を出さない。記録は、庭を出すかに関わらず書く。
- * 庭を出すときは class `stage-on` を付けて、場面のバンドルを読み込む。
+ * 庭を出すときは class `stage-on` を付けて、場面のバンドルを読み込む。新しい庭を出すときは class `scroll-garden` も付ける。
  * 最初の訪問か、「イントロをもう一度見る」から開いたときは、アニメーションの設定（`data-motion`）が `off` でなければ class `intro` も付け、墨の絵と署名のファイルを読み込む。墨の絵と署名のファイルが無いときは、`intro` を付けない。
  * 設定の属性は、全てのページの `head` の inline script（`shared/site-settings/settings.ts`）が先に書いている。
- * 場面のバンドルの読み込みに失敗したときと、6 秒の後に場面の準備（class `scene-ready`）ができていないときは、2 つの class を外し、ふつうのページに戻す。記録は戻さない。
+ * 場面のバンドルの読み込みに失敗したときと、6 秒の後に場面の準備（class `scene-ready`）ができていないときは、付けた class を外し、ふつうのページに戻す。記録は戻さない。
  * 墨の絵と署名のファイルの読み込みの失敗が、class `intro` があるうちに届いたときと、6 秒の後に場面の準備ができていて墨の絵が届いていない（class `ink-ready` が無い）ときは、class `ink-failed` を付ける。場面のバンドルが、この class を読み、庭を止めて、ふつうのページに戻す。
  * 通信が応答を返さずに止まると、読み込みの失敗が届かないので、6 秒で打ち切る。
  *
@@ -72,13 +72,14 @@ export function applyStage(env: StageEnv, fns: StageFns): void {
   const load = useScroll ? env.loadScroll : env.load;
   if (root.dataset["garden"] === "off" || !load) return;
   root.classList.add("stage-on");
+  if (useScroll) root.classList.add("scroll-garden");
   // 墨の絵と署名のファイルが無いときは、イントロを出さず、庭だけを出す
   const ink =
     !useScroll && (first || env.introAgain) && root.dataset["motion"] !== "off" && env.loadInk
       ? env.loadInk
       : null;
   if (ink) root.classList.add("intro");
-  const plain = () => root.classList.remove("stage-on", "intro");
+  const plain = () => root.classList.remove("stage-on", "scroll-garden", "intro");
   load(plain);
   if (ink)
     ink(() => {
@@ -95,7 +96,7 @@ export function applyStage(env: StageEnv, fns: StageFns): void {
 /**
  * URL の引数 `season` と `time` から、端末の日付と時刻の代わりに使う値を読む。決めた値のほかは無視する。
  *
- * 開発のビルドの inline script にだけ文字列にして埋め込むので、この関数の外の名前を参照しない。
+ * 開発のビルドと新しい庭を入れたビルドの inline script にだけ文字列にして埋め込むので、この関数の外の名前を参照しない。
  */
 export function readOverride(search: string): StageOverride {
   const q = new URLSearchParams(search);
@@ -113,7 +114,7 @@ export function readOverride(search: string): StageOverride {
 
 /**
  * トップの `head` に置く inline script の中身を作る。
- * `dev` が true のときだけ、URL の引数を読む処理と `scrollBundle` の読み込み先を入れる。`bundle` を渡さないときは、庭を出さない。
+ * `dev` が true のとき（開発のビルドと、新しい庭を入れたビルド）だけ、URL の引数を読む処理と `scrollBundle` の読み込み先を入れる。`bundle` を渡さないときは、庭を出さない。
  * バンドルは module の script で読み込む。開発のサーバーはバンドルを ES モジュールのまま配り、本番のビルドの IIFE は module としても動くためである。
  * URL の引数 `intro` は、読んだ後に URL から消す。読み込み直したときに、イントロをまた流さないためである。
  * 庭を出していないトップで、表示の設定で庭の表示をオンにしたときは、読み込み直して庭を出す。庭を出すかは、描く前のこのスクリプトが決めるためである。

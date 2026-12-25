@@ -115,7 +115,10 @@ export function createScrollGate(
   }
 
   for (const beam of GATE.beams) addBox(group, beam, materials.woodAcross);
-  for (const arm of GATE.arms) addBox(group, arm, materials.woodAcross);
+  // constraint: 屋根板の下面との隙間をふさぐため、立体の腕木だけを上へ 2cm 伸ばす。墨の絵が読む GATE.arms は変えない
+  for (const [x, y, z, w, h, d] of GATE.arms) {
+    addBox(group, [x, y + 0.01, z, w, h + 0.02, d], materials.woodAcross);
+  }
   addBox(group, GATE.ridge, materials.cap);
 
   const { door, roof } = GATE;
@@ -131,19 +134,11 @@ export function createScrollGate(
   const slope = Math.hypot(roof.depth, dy);
   const tilt = Math.atan2(dy, roof.depth);
   const midY = (roof.ridgeY + roof.eaveY) / 2;
-  const roofThickness = 0.16;
-  const roofOffset = (roofThickness - 0.12) / 2;
+  const roofThickness = 0.12;
   for (const side of [1, -1] as const) {
     addBox(
       group,
-      [
-        0,
-        midY - roofOffset * Math.cos(tilt),
-        GATE_Z + (side * roof.depth) / 2 - side * roofOffset * Math.sin(tilt),
-        roof.halfW * 2,
-        roofThickness,
-        slope,
-      ],
+      [0, midY, GATE_Z + (side * roof.depth) / 2, roof.halfW * 2, roofThickness, slope],
       materials.roof,
       side * tilt,
     );

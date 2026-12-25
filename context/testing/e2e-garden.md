@@ -5,6 +5,7 @@ description: トップの庭の testid、SwiftShader での直列実行とタイ
 status: stable
 governs:
   - apps/web/e2e/playwright.config.ts
+  - apps/web/e2e/playwright.scroll.config.ts
   - apps/web/e2e/tests/specs/garden/
 verified_commit: 59bbee52
 ---
@@ -46,6 +47,16 @@ pnpm run test:garden
   - 描画に時間が掛かる spec は `test.slow()` で上限を 3 倍にする。対象は `garden-appearance`・`garden-falling`・`garden-intro`・`garden-settings`・`garden-stations` と `garden-background` の庭表示ケースである。
 - `page.clock` を使うと `requestAnimationFrame` が 16ms タイマーに替わり画面へのフレーム反映を待たない。本物の `requestAnimationFrame` を待つときは `apps/web/e2e/tests/widgets/waits/presented-frames.ts` の `waitForPresentedFrames` を使う。
 - カメラ移動の動きを確認しない庭の spec は、アニメーションをオフにした設定で開いてから移る（オフ時は 1 フレームで移動が完了する）。
+
+## 新しい庭の spec
+
+`garden-scroll.e2e.ts` は、URL の引数 `garden=scroll` の庭を確認する。  
+環境変数 `PUBLIC_GARDEN_SCROLL` を付けて `apps/web/.dist-scroll/` にビルドし、`apps/web/e2e/playwright.scroll.config.ts` で実行する。  
+環境変数を付けないビルドには、この庭が入らない（`pnpm run check:garden-bundle` が確認する）。
+
+```sh
+pnpm --filter @fukuemon/web run e2e:garden-scroll
+```
 
 ## 基準スナップショットと再生成
 

@@ -44,7 +44,7 @@
     "infra:check": "bash scripts/check-infra.sh",
     "infra:bootstrap:init": "terraform -chdir=infra/bootstrap init",
     "infra:bootstrap:apply": "terraform -chdir=infra/bootstrap apply",
-    "test:garden": "pnpm --filter @fukuemon/web run e2e:garden",
+    "test:garden": "pnpm --filter @fukuemon/web run e2e:garden && pnpm --filter @fukuemon/web run e2e:garden-scroll",
     "check:garden-bundle": "node scripts/check-garden-bundle.mjs",
     "check:worker-imports": "node scripts/check-worker-imports.mjs",
     "check:unit-adr-links": "node scripts/check-unit-adr-links.mjs",

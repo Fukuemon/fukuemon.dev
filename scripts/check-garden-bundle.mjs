@@ -12,6 +12,11 @@ const DIR = "apps/web/dist/_astro";
 const LIMIT = 160_000;
 
 const files = readdirSync(DIR).filter((f) => /^garden-entry\.adapter-.*\.js$/.test(f));
+// constraint: 新しい庭は、環境変数 PUBLIC_GARDEN_SCROLL を付けたビルドだけに入れる
+if (readdirSync(DIR).some((f) => f.startsWith("scroll-garden-entry."))) {
+  console.error(`${DIR} に、本番に入れない新しい庭の場面のバンドルがある`);
+  process.exit(EXIT_FAILURE_CODE);
+}
 if (files.length !== 1) {
   console.error(`${DIR} に場面のバンドルが 1 つだけあるはずが、${files.length} 個あった`);
   process.exit(EXIT_FAILURE_CODE);

@@ -5,12 +5,12 @@ import { DEFAULT_COLOPHON_MESSAGE } from "./colophon.logic";
 import styles from "./paper.module.css";
 ---
 
-<section class={styles["colophon"]} data-testid="top-garden-colophon" aria-label="巻末">
-  <div class={styles["colophonLead"]}>
+<section class={styles["colophon"]} data-garden-end data-testid="top-garden-colophon" aria-label="巻末">
+  <div class={styles["colophonLead"]} data-garden-margin>
     <span class={styles["seal"]} aria-hidden="true" data-colophon-seal></span>
     <p class={styles["colophonMessage"]} data-colophon-message>{DEFAULT_COLOPHON_MESSAGE}</p>
   </div>
-  <div class={styles["colophonActions"]}>
+  <div class={styles["colophonActions"]} data-garden-margin>
     <nav class={styles["colophonLinks"]} aria-label="関連ページ">
       <a
         class={styles["colophonLink"]}

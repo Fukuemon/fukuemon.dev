@@ -310,7 +310,7 @@ describe("applyStage", () => {
       scrollLoads: scrollLoads.length,
       inks: r.inks.length,
     }).toStrictEqual({
-      classes: ["stage-on"],
+      classes: ["stage-on", "scroll-garden"],
       loads: 0,
       scrollLoads: 1,
       inks: 0,
@@ -416,7 +416,7 @@ describe("stageScript", () => {
       return { classes: [...b.root.classes].sort(), srcs: appended.map((el) => el.src) };
     };
     expect(runDev("?garden=scroll")).toStrictEqual({
-      classes: ["stage-on"],
+      classes: ["scroll-garden", "stage-on"],
       srcs: ["/_astro/scroll-scene.js"],
     });
     expect(runDev("")).toStrictEqual({

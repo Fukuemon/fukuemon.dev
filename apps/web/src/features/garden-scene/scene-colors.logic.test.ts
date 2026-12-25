@@ -8,6 +8,7 @@ import {
   INK_TIME_PALETTES,
   INK_WATER_COLOR,
   SEASON_FALLS,
+  SCROLL_TEXT_COLORS,
   SEASON_LEAVES,
   TIME_PALETTES,
   inkBlackRgba,
@@ -203,4 +204,15 @@ describe("parseHexRgb と mixSrgbHex", () => {
       expect(fall.color).toMatch(hex6);
     }
   });
+});
+
+describe("新しい庭の文字の色", () => {
+  it.each(["morning", "day", "evening", "night"] as const)(
+    "%s の文字の色は、余白の色に対して 4.5:1 以上である",
+    (time) => {
+      const { margin, text, sub } = SCROLL_TEXT_COLORS[time];
+      expect(contrast(text, margin)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(sub, margin)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });

@@ -10,8 +10,8 @@ import styles from "./paper.module.css";
   data-testid="top-garden-career"
   aria-labelledby="career"
 >
-  <h2 id="career" class={styles["sectionHeading"]}>経歴</h2>
-  <div class={styles["sectionBody"]}>
+  <h2 id="career" class={styles["sectionHeading"]} data-garden-margin>経歴</h2>
+  <div class={styles["sectionBody"]} data-garden-margin>
     <ul>
       {
         career.map(({ year, title, detail }, index) => (

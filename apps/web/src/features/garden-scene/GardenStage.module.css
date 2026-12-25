@@ -128,3 +128,21 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* 新しい庭は、ページのスクロールを止めず、canvas を本文の後ろに固定する */
+:global(html.stage-on.scroll-garden) {
+  overflow: visible;
+}
+
+:global(html.stage-on.scroll-garden) .stage {
+  inset: 0 0 auto;
+  z-index: 0;
+  block-size: 100lvh;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  :global(html.stage-on.scroll-garden) .stage {
+    display: none;
+  }
+}

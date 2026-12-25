@@ -4,7 +4,7 @@ import { minifyGlsl, minifyGlslPieces } from "./glsl-minify.logic";
 const GLSL_MARKER = /\bvoid main\s*\(|\bprecision highp\b|\buniform (float|vec[234]|sampler2D)\b/;
 
 const ADAPTER_ID = /\/features\/garden-scene\/[^/]+\.adapter\.ts/;
-const THREE_ID = /\/node_modules\/three\/build\/three\.module\.js$/;
+export const THREE_ID = /\/node_modules\/three\/build\/three\.module\.js$/;
 
 type Span = Readonly<{ start: number; end: number; text: string }>;
 
@@ -20,16 +20,16 @@ type GlslMinifyPlugin = Readonly<{
   ) => { code: string; map: null } | null;
 }>;
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null;
 
-type Node = Readonly<Record<string, unknown>> & { type: string };
+export type Node = Readonly<Record<string, unknown>> & { type: string };
 
-const isNode = (value: unknown): value is Node =>
+export const isNode = (value: unknown): value is Node =>
   isRecord(value) && typeof value["type"] === "string";
 
 /** 木の全ての節を、親を先にして並べる */
-function nodesOf(value: unknown): Node[] {
+export function nodesOf(value: unknown): Node[] {
   if (Array.isArray(value)) return value.flatMap(nodesOf);
   if (!isNode(value)) return [];
   return [value, ...Object.values(value).flatMap(nodesOf)];
@@ -101,7 +101,7 @@ const collectTemplates = (program: unknown, code: string): Replacement[] =>
   outerTemplatesOf(program).flatMap((template) => replacementsOf(template, code));
 
 /** `const ShaderChunk = { ... }` の値に使う変数の名前を返す */
-function chunkNamesOf(declarators: readonly Node[]): string[] {
+export function chunkNamesOf(declarators: readonly Node[]): string[] {
   const chunk = declarators.find(({ id }) => isNode(id) && id["name"] === "ShaderChunk");
   const init = chunk?.["init"];
   const properties = isNode(init) ? init["properties"] : null;

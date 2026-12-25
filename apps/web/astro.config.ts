@@ -19,15 +19,22 @@ pluginFramesTexts.overrideTexts(undefined, {
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
 import { glslMinifyPlugin } from "./src/features/garden-scene/glsl-minify-plugin.adapter";
+import { threeTrimPlugin } from "./src/features/garden-scene/three-trim-plugin.adapter";
 
 const origins = resolveOrigins(process.env);
+
+// constraint: 新しい庭を入れるビルドでは、新しい庭のバンドルだけから、使わない three のシェーダーの文字列を空にする
+const gardenTrim = () =>
+  process.env["PUBLIC_GARDEN_SCROLL"] === "true"
+    ? [threeTrimPlugin({ entry: "scroll-garden-entry.adapter.ts" })]
+    : [];
 
 export default defineConfig({
   site: origins.site,
   vite: {
     // 墨の絵と署名のファイルは、ビルドでは worker の形でバンドルし、開発のサーバーでは通常の module として配る。仮想モジュールは、どちらのプラグインにも渡す
     plugins: [siteOriginCss(origins), inkGateVirtualModule(), glslMinifyPlugin()],
-    worker: { plugins: () => [inkGateVirtualModule(), glslMinifyPlugin()] },
+    worker: { plugins: () => [inkGateVirtualModule(), glslMinifyPlugin(), ...gardenTrim()] },
     // 小さいフォントのスライスを base64 で CSS に埋めさせない。
     // 埋めると、そのページで使わないスライスまで、描画を止める CSS と一緒に配ることになる
     build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
