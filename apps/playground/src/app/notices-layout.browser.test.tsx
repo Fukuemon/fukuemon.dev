@@ -383,6 +383,54 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       }
     },
   );
+
+  it.each([
+    [844, 360],
+    [667, 375],
+  ])(
+    "%d×%d の低い横向きで、下げると下端をはみ出すときは元の位置のまま出し画面とペインに収まる",
+    async (w, h) => {
+      const shown = createStore(false);
+      await page.viewport(w, h);
+      await renderNode({
+        session: nodeSession({
+          installWarning: { shown, read: () => {} },
+          runtime: createStore(
+            Promise.resolve({
+              kind: "running" as const,
+              runtime: fakeRuntime(),
+              log: fakeLogTerminal({
+                output: { read: () => terminalOutput(8), subscribe: () => () => {} },
+              }),
+            }),
+          ),
+        }),
+        narrow: true,
+      });
+      fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+      act(() => shown.set(true));
+      await waitFor(() => {
+        const input = found(document.querySelector(".xterm-helper-textarea"));
+        expect(rect(input).height).toBeGreaterThan(0);
+      });
+      await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+      const toast = byId("toast");
+      const anchor = found(toast.closest("[data-toast-viewport]")?.parentElement);
+      const pane = found(anchor.parentElement);
+      await waitFor(() => {
+        expect(anchor.style.translate).toBe("");
+      });
+      expect({
+        inViewport: rect(toast).bottom <= window.innerHeight,
+        inPane: rect(toast).bottom <= rect(pane).bottom,
+      }).toStrictEqual({
+        inViewport: true,
+        inPane: true,
+      });
+      fireEvent.click(byId("toast-close"));
+      expect(screen.queryByTestId("playground-code-toast")).toBeNull();
+    },
+  );
 });
 
 describe("ペインの位置", () => {

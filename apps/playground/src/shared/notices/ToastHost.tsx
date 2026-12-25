@@ -55,12 +55,16 @@ export function ToastHost({ active = true, children }: { active?: boolean; child
       const toastRect = warning.getBoundingClientRect();
       if (toastRect.height <= 0) return;
       settledFor = warning;
+      const rootRect = root.getBoundingClientRect();
+      const maxBottom = Math.min(rootRect.bottom, window.innerHeight);
       setShift((current) => {
         const baseTop = toastRect.top - current;
         const baseBottom = toastRect.bottom - current;
         const overlaps = baseTop < cursorRect.bottom && baseBottom > cursorRect.top;
         if (!overlaps) return 0;
-        return Math.max(0, Math.ceil(cursorRect.bottom + CURSOR_CLEARANCE_PX - baseTop));
+        const nextShift = Math.max(0, Math.ceil(cursorRect.bottom + CURSOR_CLEARANCE_PX - baseTop));
+        if (baseBottom + nextShift > maxBottom) return 0;
+        return nextShift;
       });
     };
 
