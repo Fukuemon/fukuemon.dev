@@ -17,13 +17,19 @@ import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
 import { createInkColor, createInkToolkit, type InkToolkit } from "./ink-materials.adapter";
 import { INK_TIME_PALETTES, SCROLL_TEXT_COLORS } from "./scene-colors.logic";
 import {
+  ZERO_POSE_OFFSET,
+  applyPoseOffset,
   flightAt,
+  followPoseOffset,
   followProgress,
+  hasPoseOffset,
   planFlight,
+  poseOffsetBetween,
   progressAt,
   scrollMarks,
   scrollPose,
   type Flight,
+  type PoseOffset,
   type ScrollPose,
 } from "./scroll-camera.logic";
 import {
@@ -158,7 +164,7 @@ function startScrollGarden(
   season: Season,
   time: TimeOfDay,
   onBroken: () => void,
-): { pause: (paused: boolean) => void; stop: () => void } | null {
+): { pause: (paused: boolean) => void; finishPendingLand: () => void; stop: () => void } | null {
   const canvas = stage.querySelector("canvas");
   if (!canvas) return null;
   ColorManagement.enabled = false;
@@ -192,11 +198,19 @@ function startScrollGarden(
     releaseRenderer(renderer);
   };
 
+  let finishPendingLand: () => void = () => {};
+
   const broken = (err: unknown): void => {
     if (stopped) return;
+    stopped = true;
     console.error(err);
-    cleanup();
-    onBroken();
+    if (content) content.style.opacity = "";
+    finishPendingLand();
+    try {
+      onBroken();
+    } finally {
+      cleanup();
+    }
   };
 
   try {
@@ -220,6 +234,9 @@ function startScrollGarden(
     let marks: ReturnType<typeof scrollMarks> = [];
     let progress: number | null = null;
     let currentPose: ScrollPose | null = null;
+    let poseOffset: PoseOffset = ZERO_POSE_OFFSET;
+    let currentAlpha = 1;
+    let currentVeil = 0;
     let interrupted = false;
     let slowState = initialSlowState();
     let idle = false;
@@ -227,8 +244,23 @@ function startScrollGarden(
       plan: Flight;
       start: number | null;
       land: (() => number) | null;
+      focus: (() => void) | null;
       landedY: number | null;
     } | null = null;
+
+    finishPendingLand = (): void => {
+      if (!flight?.land) return;
+      const land = flight.land;
+      const focus = flight.focus;
+      flight.land = null;
+      flight.focus = null;
+      try {
+        land();
+        focus?.();
+      } catch (err) {
+        console.error(err);
+      }
+    };
 
     const measure = (): void => {
       marks = scrollMarks(
@@ -270,21 +302,34 @@ function startScrollGarden(
     const on = { signal: listeners.signal };
     const stations = wireStations(
       sections,
-      (index, land) => {
+      (index, land, focus) => {
+        if (flight !== null && flight.plan.to === index) {
+          if (focus !== null) {
+            if (flight.land !== null) flight.focus = focus;
+            else focus();
+          }
+          loop.kick();
+          return;
+        }
         const currentProgress = progress ?? progressAt(marks, scrollY);
         interrupted = false;
-        if (paused || Math.abs(index - currentProgress) < 0.02) {
+        poseOffset = ZERO_POSE_OFFSET;
+        if (paused || (flight === null && Math.abs(index - currentProgress) < 0.02)) {
           flight = null;
+          currentAlpha = 1;
+          currentVeil = 0;
           if (content) content.style.opacity = "";
           land();
+          focus?.();
           progress = index;
           stations.mark(Math.min(2, index));
         } else {
           const startPose = currentPose ?? scrollPose(currentProgress, size);
           flight = {
-            plan: planFlight(currentProgress, index, startPose, size),
+            plan: planFlight(currentProgress, index, startPose, size, currentAlpha, currentVeil),
             start: null,
             land,
+            focus,
             landedY: null,
           };
         }
@@ -300,7 +345,9 @@ function startScrollGarden(
         return;
       }
       const target = progressAt(marks, scrollY);
-      const active = flight !== null || (!paused && progress !== null && progress !== target);
+      const active =
+        flight !== null ||
+        (!paused && (hasPoseOffset(poseOffset) || (progress !== null && progress !== target)));
       if (shouldSkipIdleFrame(idle, active, now, last)) {
         loop.kick();
         return;
@@ -321,8 +368,11 @@ function startScrollGarden(
         const frame = flightAt(flight.plan, now - flight.start, size);
         if (frame.swapped && flight.land !== null) {
           const land = flight.land;
+          const focus = flight.focus;
           flight.land = null;
+          flight.focus = null;
           flight.landedY = land();
+          focus?.();
         }
         progress = frame.progress;
         place(frame.pose, toolkit);
@@ -334,9 +384,12 @@ function startScrollGarden(
         }
       } else {
         progress = followProgress(progress ?? target, target, dt, paused);
-        place(scrollPose(progress, size), toolkit);
+        poseOffset = followPoseOffset(poseOffset, dt, paused);
+        place(applyPoseOffset(scrollPose(progress, size), poseOffset), toolkit);
       }
 
+      currentAlpha = alpha;
+      currentVeil = veil;
       if (content) content.style.opacity = alpha === 1 ? "" : String(alpha);
       renderer.clear();
       renderer.render(scene, camera);
@@ -348,7 +401,8 @@ function startScrollGarden(
         stations.mark(Math.min(2, Math.floor(stationProgress + 0.5)));
       }
 
-      const stillMoving = flight !== null || (!paused && progress !== target);
+      const stillMoving =
+        flight !== null || (!paused && (hasPoseOffset(poseOffset) || progress !== target));
       idle = !stillMoving;
       if (!paused || stillMoving || progress !== Math.round(target)) loop.kick();
       else last = 0;
@@ -368,8 +422,13 @@ function startScrollGarden(
       "scroll",
       () => {
         if (flight !== null && flight.landedY !== null && Math.abs(scrollY - flight.landedY) > 40) {
+          if (currentPose !== null && progress !== null) {
+            poseOffset = poseOffsetBetween(currentPose, scrollPose(progress, size));
+          }
           flight = null;
           interrupted = true;
+          currentAlpha = 1;
+          currentVeil = 0;
           if (content) content.style.opacity = "";
         }
         loop.kick();
@@ -400,16 +459,22 @@ function startScrollGarden(
     return {
       pause(nextPaused) {
         paused = nextPaused;
-        if (paused && flight !== null) {
-          flight.land?.();
-          progress = flight.plan.to;
-          stations.mark(Math.min(2, flight.plan.to));
-          flight = null;
-          interrupted = false;
-          if (content) content.style.opacity = "";
+        if (paused) {
+          poseOffset = ZERO_POSE_OFFSET;
+          if (flight !== null) {
+            finishPendingLand();
+            progress = flight.plan.to;
+            stations.mark(Math.min(2, flight.plan.to));
+            flight = null;
+            interrupted = false;
+            currentAlpha = 1;
+            currentVeil = 0;
+            if (content) content.style.opacity = "";
+          }
         }
         loop.kick();
       },
+      finishPendingLand,
       stop: cleanup,
     };
   } catch (err) {
@@ -455,11 +520,13 @@ function boot(): void {
       }
       if (change.on) return;
       try {
+        garden.finishPendingLand();
         leaveKeepingPlace();
-        garden.stop();
       } catch (err) {
         console.error(err);
         leave();
+      } finally {
+        garden.stop();
       }
     },
     { signal: wiring.signal },

@@ -3,17 +3,17 @@
  * 読み上げにはボタンの名前（プロフィール、経歴、ポートフォリオ）を 1 回だけ書き出し、スクロールでは書き出さない。
  * キーボードでボタンを押したときだけ、移動先の見出しへフォーカスを移す。
  * @param sections プロフィール、経歴、ポートフォリオの順のセクション要素
- * @param go 指定した場所へ移動する処理。`land` は本文の移動・現在位置・読み上げ・フォーカスを行い、移動後の `scrollY` を返す
+ * @param go 指定した場所へ移動する処理。`land` は本文の移動・現在位置・読み上げを行い、移動後の `scrollY` を返す。`focus` はキーボード操作時のみ渡される見出しフォーカス処理
  * @param signal abort すると、付けたイベントリスナーを外し、「最初に戻る」ボタンを再び隠す
  * @returns 帯の `aria-current` を更新する関数
  * @example
  * ```ts
- * const { mark } = wireStations(sections, (index, land) => { land(); }, controller.signal);
+ * const { mark } = wireStations(sections, (_index, land, focus) => { land(); focus?.(); }, controller.signal);
  * ```
  */
 export function wireStations(
   sections: readonly HTMLElement[],
-  go: (index: number, land: () => number) => void,
+  go: (index: number, land: () => number, focus: (() => void) | null) => void,
   signal: AbortSignal,
 ): Readonly<{ mark: (index: number) => void }> {
   const stops = [...document.querySelectorAll<HTMLButtonElement>("[data-station]")];
@@ -41,23 +41,26 @@ export function wireStations(
     }
   };
 
+  const focusHeading = (index: number): void => {
+    const heading = sections[index]?.querySelector<HTMLElement>("h1, h2");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  };
+
+  const landAt = (index: number): number => {
+    const section = sections[index];
+    if (!section) return scrollY;
+    const targetTop = Math.max(0, Math.round(section.getBoundingClientRect().top + scrollY));
+    scrollTo({ top: targetTop, behavior: "instant" });
+    mark(index);
+    announce(stops[index]?.textContent?.trim() ?? "");
+    return scrollY;
+  };
+
   const move = (index: number, byKeyboard: boolean): void => {
-    go(index, () => {
-      const section = sections[index];
-      if (!section) return scrollY;
-      const targetTop = Math.max(0, Math.round(section.getBoundingClientRect().top + scrollY));
-      scrollTo({ top: targetTop, behavior: "instant" });
-      mark(index);
-      announce(stops[index]?.textContent?.trim() ?? "");
-      if (byKeyboard) {
-        const heading = section.querySelector<HTMLElement>("h1, h2");
-        if (heading) {
-          heading.tabIndex = -1;
-          heading.focus({ preventScroll: true });
-        }
-      }
-      return scrollY;
-    });
+    go(index, () => landAt(index), byKeyboard ? () => focusHeading(index) : null);
   };
 
   stops.forEach((stop, i) =>
