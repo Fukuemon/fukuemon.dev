@@ -49,30 +49,38 @@ async function sceneImage(page: Page): Promise<Buffer> {
   return page.screenshot({ clip: { x: 1100, y: 160, width: 160, height: 400 } });
 }
 
-/** 庭の絵が落ち着くまで待ち、落ち着いた絵を返す */
-async function waitForSceneSettled(page: Page, changedFrom?: Buffer): Promise<Buffer> {
-  let last = await sceneImage(page);
-  await expect
-    .poll(async () => {
-      const next = await sceneImage(page);
-      const stepDiff = await meanDiff(page, last, next);
-      const moved = changedFrom ? (await meanDiff(page, changedFrom, next)) > 6 : true;
-      last = next;
-      return moved && stepDiff < 1.125;
-    })
-    .toBe(true);
-  return last;
-}
-
 /** 場所を移るボタンを押し、時計を進めて本文の切り替え直後（不透明度 0）で止める */
 async function startFlightToCareer(page: Page) {
   await page.clock.install();
   await openScrollGarden(page);
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
   await page.getByTestId("top-garden-station-1").click();
   await page.clock.runFor(200);
   await expectCurrentStation(page, 1);
   await expect(gardenContent(page)).toHaveCSS("opacity", "0");
+}
+
+/** 巻末までスクロールし、時計を 20 コマ（各 50ms）進めて巻末の絵に落ち着いたことを確かめる */
+async function openSettledColophon(page: Page): Promise<Buffer> {
+  await page.clock.install();
+  await openScrollGarden(page);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  const start = await sceneImage(page);
+  await page.getByTestId("top-garden-colophon").scrollIntoViewIfNeeded();
+  for (let i = 0; i < 20; i++) await page.clock.fastForward(50);
+  const beforeCheck = await sceneImage(page);
+  await page.clock.fastForward(50);
+  const settled = await sceneImage(page);
+  expect(await meanDiff(page, start, settled)).toBeGreaterThan(6);
+  expect(await meanDiff(page, beforeCheck, settled)).toBeLessThan(1.125);
+  return settled;
+}
+
+/** 移動開始後に時計を進めて着地と移動完了まで終わらせる */
+async function completeFlight(page: Page) {
+  await page.clock.fastForward(16);
+  await page.clock.fastForward(150);
+  await page.clock.fastForward(1100);
 }
 
 test.describe("スクロールで進むトップの庭", () => {
@@ -158,43 +166,43 @@ test.describe("スクロールで進むトップの庭", () => {
     expect(await readLog()).toStrictEqual(["ポートフォリオ", "プロフィール", "経歴"]);
   });
 
-  test("巻末から「最初に戻る」と 3 つの場所のボタンを押した場合、それぞれの場所へ移動すること", async ({
-    page,
-  }) => {
-    await openScrollGarden(page);
-    const colophon = page.getByTestId("top-garden-colophon");
+  test("巻末から「最初に戻る」ボタンを押した場合、プロフィールへ移動すること", async ({ page }) => {
+    const colophonScene = await openSettledColophon(page);
     const toTop = page.getByTestId("top-garden-colophon-top");
-    const start = await waitForSceneSettled(page);
-
-    await colophon.scrollIntoViewIfNeeded();
     await expect(toTop).toBeVisible();
     await expectCurrentStation(page, 2);
-    const colophonScene = await waitForSceneSettled(page, start);
+
     await toTop.focus();
     await page.keyboard.press("Enter");
+    await completeFlight(page);
+
     await expect(profileHeading(page)).toBeInViewport();
     await expect(profileHeading(page)).toBeFocused();
     await expectCurrentStation(page, 0);
     await expect(page.getByTestId("top-garden-live")).toHaveText("プロフィール");
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
-    let currentScene = await waitForSceneSettled(page, colophonScene);
+    expect(await meanDiff(page, colophonScene, await sceneImage(page))).toBeGreaterThan(6);
+  });
 
-    for (const { index, heading, label } of [
-      { index: 1, heading: careerHeading(page), label: "経歴" },
-      { index: 2, heading: portfolioHeading(page), label: "ポートフォリオ" },
-      { index: 0, heading: profileHeading(page), label: "プロフィール" },
-    ]) {
-      await colophon.scrollIntoViewIfNeeded();
+  for (const { index, heading, label } of [
+    { index: 1, heading: careerHeading, label: "経歴" },
+    { index: 2, heading: portfolioHeading, label: "ポートフォリオ" },
+    { index: 0, heading: profileHeading, label: "プロフィール" },
+  ]) {
+    test(`巻末から「${label}」ボタンを押した場合、${label}へ移動すること`, async ({ page }) => {
+      const colophonScene = await openSettledColophon(page);
       await expectCurrentStation(page, 2);
-      const atColophon = await waitForSceneSettled(page, currentScene);
+
       await page.getByTestId(`top-garden-station-${index}`).click();
-      await expect(heading).toBeInViewport();
+      await completeFlight(page);
+
+      await expect(heading(page)).toBeInViewport();
       await expectCurrentStation(page, index);
       await expect(page.getByTestId("top-garden-live")).toHaveText(label);
       await expect(gardenContent(page)).toHaveCSS("opacity", "1");
-      currentScene = await waitForSceneSettled(page, atColophon);
-    }
-  });
+      expect(await meanDiff(page, colophonScene, await sceneImage(page))).toBeGreaterThan(6);
+    });
+  }
 
   test("移動の前半で先頭へ戻して中断した場合、本文の不透明度が戻り、帯の現在位置もプロフィールに戻ること", async ({
     page,
@@ -248,7 +256,7 @@ test.describe("スクロールで進むトップの庭", () => {
 
   test("場所を移る途中で本文が薄い間も、本文が canvas より上に描かれること", async ({ page }) => {
     await startFlightToCareer(page);
-    await page.clock.runFor(450);
+    await page.clock.fastForward(450);
 
     const opacity = await gardenContent(page).evaluate((el) =>
       Number.parseFloat(getComputedStyle(el).opacity),
