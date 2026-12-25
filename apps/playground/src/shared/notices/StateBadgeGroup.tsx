@@ -170,6 +170,7 @@ export function StateBadgeGroup({
   const [autoCollapsed, setAutoCollapsed] = useState(false);
   const [holdingSummary, setHoldingSummary] = useState(false);
   const pendingFocusSingleRef = useRef(false);
+  const summaryFocusedRef = useRef(false);
 
   const itemsKey = items.map(badgeItemKey).join(ITEM_KEY_SEPARATOR);
   const isControlled = controlledCollapsed !== undefined;
@@ -199,6 +200,21 @@ export function StateBadgeGroup({
     },
     [items.length],
   );
+
+  // constraint: 測り直しは、まとめたバッジを一度展開してから作り直すので、外れたボタンにあったフォーカスを新しいボタンへ戻す
+  useLayoutEffect(() => {
+    if (shouldCollapse) {
+      if (summaryFocusedRef.current && document.activeElement === document.body) {
+        rootRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      }
+      return;
+    }
+    // constraint: 測り直しの展開は同じタスクの中で再びまとめるので、次のタスクまで展開のままなら控えを捨てる
+    const timer = setTimeout(() => {
+      summaryFocusedRef.current = false;
+    });
+    return () => clearTimeout(timer);
+  }, [shouldCollapse]);
 
   useLayoutEffect(() => {
     if (!shouldCollapse && pendingFocusSingleRef.current) {
@@ -296,7 +312,18 @@ export function StateBadgeGroup({
       </ul>
     );
     return (
-      <div className={styles["root"]} data-state-badge-group="" ref={rootRef}>
+      <div
+        className={styles["root"]}
+        data-state-badge-group=""
+        // constraint: React は DOM を外すときの blur を届けないので、作り直しで外れた後も控えが残る
+        onBlur={() => {
+          summaryFocusedRef.current = false;
+        }}
+        onFocus={(event) => {
+          summaryFocusedRef.current = event.target.hasAttribute("aria-expanded");
+        }}
+        ref={rootRef}
+      >
         <StateBadge
           align={align}
           label={label}

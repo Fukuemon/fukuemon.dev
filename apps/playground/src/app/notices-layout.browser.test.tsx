@@ -1179,3 +1179,77 @@ describe("Node のヘッダの折り返しと保存の状態の移設", () => {
     },
   );
 });
+
+describe("まとめたバッジの測り直しと、詳細を閉じた後", () => {
+  const summaryOf = () => byId("badge-toolbar-summary");
+  const saveHidden = () => byId("save-status").closest("[class*=srOnly]") !== null;
+  const pressEscape = () => {
+    const close = screen.getByRole("button", { name: "詳細を閉じる" });
+    close.focus();
+    fireEvent.keyDown(close, { key: "Escape" });
+  };
+  const renderCountingNode = async () => {
+    const commandFailed = createStore(false);
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({
+        commandFailed,
+        restartReadFailed: createStore(true),
+        versionChanged: createStore(true),
+      }),
+      narrow: true,
+    });
+    await screen.findByTestId("playground-code-badge-toolbar-summary");
+    return commandFailed;
+  };
+
+  it("Node で詳細を開いたまま件数が増え、Escape で閉じると、作り直したまとめたバッジにフォーカスを戻す", async () => {
+    const commandFailed = await renderCountingNode();
+    const before = summaryOf();
+    fireEvent.click(before);
+    act(() => commandFailed.set(true));
+    await waitFor(() => expect(summaryOf().textContent).toBe("失敗など 3 件"));
+    pressEscape();
+    await waitFor(() => expect(before.isConnected).toBe(false));
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf()));
+    expect(summaryOf().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("Node で詳細を閉じたまま、フォーカスのあるまとめたバッジの件数が増えても、フォーカスを残す", async () => {
+    const commandFailed = await renderCountingNode();
+    const before = summaryOf();
+    before.focus();
+    act(() => commandFailed.set(true));
+    await waitFor(() => expect(before.isConnected).toBe(false));
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf()));
+    expect(summaryOf().textContent).toBe("失敗など 3 件");
+  });
+
+  it("Node で詳細の外へフォーカスを移して閉じたときは、測り直してもフォーカスを奪わない", async () => {
+    const commandFailed = await renderCountingNode();
+    const before = summaryOf();
+    before.focus();
+    fireEvent.click(before);
+    act(() => commandFailed.set(true));
+    await waitFor(() => expect(summaryOf().textContent).toBe("失敗など 3 件"));
+    act(() => byId("menu").focus());
+    await waitFor(() => expect(before.isConnected).toBe(false));
+    await waitFor(() => expect(summaryOf().textContent).toBe("失敗など 3 件"));
+    expect(document.activeElement).toBe(byId("menu"));
+  });
+
+  it("SQL で詳細を開いたまま件数が増え、Escape で閉じると、作り直したまとめたバッジにフォーカスを戻す", async () => {
+    await page.viewport(320, 640);
+    const status = createStore<DatabaseStatus>({ kind: "ready" });
+    await renderSql({ session: noisySqlSession({ status }), embedded: true });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const before = await screen.findByTestId("playground-code-badge-sql-result-summary");
+    const label = before.textContent;
+    fireEvent.click(before);
+    act(() => status.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+    await waitFor(() => expect(byId("badge-sql-result-summary").textContent).not.toBe(label));
+    pressEscape();
+    await waitFor(() => expect(before.isConnected).toBe(false));
+    await waitFor(() => expect(document.activeElement).toBe(byId("badge-sql-result-summary")));
+  });
+});
