@@ -312,9 +312,11 @@ function startScrollGarden(
           return;
         }
         const currentProgress = progress ?? progressAt(marks, scrollY);
+        const arrived =
+          flight === null && !hasPoseOffset(poseOffset) && Math.abs(index - currentProgress) < 0.02;
         interrupted = false;
         poseOffset = ZERO_POSE_OFFSET;
-        if (paused || (flight === null && Math.abs(index - currentProgress) < 0.02)) {
+        if (paused || arrived) {
           flight = null;
           currentAlpha = 1;
           currentVeil = 0;
