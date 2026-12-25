@@ -16,9 +16,11 @@
   }
 }
 
-/* 新しい庭では、庭が見えるように、文を左に寄せる */
+/* 新しい庭では、庭が見えるように文を左に寄せ、移動中に本文が薄くなっても canvas より手前に置く */
 /* stylelint-disable scale-unlimited/declaration-strict-value -- 庭の場面の寸法は、段のトークンの対象外 */
 :global(html.stage-on.scroll-garden) .page {
+  position: relative;
+  z-index: 1;
   padding-block: 0;
   padding-inline: max(6vw, 1.75rem);
 }
