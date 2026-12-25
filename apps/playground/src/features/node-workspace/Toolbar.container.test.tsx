@@ -1,3 +1,7 @@
+// @vitest-environment jsdom
+import { ToastProvider, ToastViewport } from "@fukuemon/ui";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -41,6 +45,9 @@ const fakeSession = ({
     startup: createStore<Startup>({ kind: "started" }),
   });
 
+const staticMarkup = (element: ReactElement) =>
+  renderToStaticMarkup(<ToastProvider>{element}</ToastProvider>);
+
 // 閉じた確認のダイアログも描くので、ヘッダの並びを見るときは、ダイアログの testid を除く
 const dialogTestIds: readonly (string | undefined)[] = [
   ...Object.values(RESET_DIALOG_TEST_IDS),
@@ -53,7 +60,7 @@ const testIds = (markup: string) =>
 
 describe("Toolbar", () => {
   it("狭い配置では、名前、保存の状態、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
-    const markup = renderToStaticMarkup(
+    const markup = staticMarkup(
       <Toolbar embedded={false} narrow session={fakeSession({ hasSaved: true })} />,
     );
     expect(markup).toContain("todo-app");
@@ -66,7 +73,7 @@ describe("Toolbar", () => {
   });
 
   it("広い配置では、名前、初期の状態に戻す、保存の状態、保存の状態のヘルプ、実行の順に並べる", () => {
-    const markup = renderToStaticMarkup(
+    const markup = staticMarkup(
       <Toolbar embedded narrow={false} session={fakeSession({ hasSaved: true })} />,
     );
     expect(markup).toContain("todo-app");
@@ -85,7 +92,7 @@ describe("Toolbar", () => {
     ["埋め込むとき", true, false],
     ["起動に失敗したとき", false, true],
   ])("広い配置の%sは、ライセンスのリンクを新しいタブで開く形で置く", (_, embedded, bootFailed) => {
-    const markup = renderToStaticMarkup(
+    const markup = staticMarkup(
       <Toolbar embedded={embedded} narrow={false} session={fakeSession({ bootFailed })} />,
     );
     const ids = testIds(markup);
@@ -97,14 +104,12 @@ describe("Toolbar", () => {
   });
 
   it("狭い配置では、ヘッダの直下にライセンスのリンクを出さない", () => {
-    const markup = renderToStaticMarkup(
-      <Toolbar embedded={false} narrow session={fakeSession()} />,
-    );
+    const markup = staticMarkup(<Toolbar embedded={false} narrow session={fakeSession()} />);
     expect(markup).not.toContain("/licenses/");
   });
 
   it("埋め込まない広い配置では、名前の前に一覧へ戻るリンクを置く", () => {
-    const markup = renderToStaticMarkup(
+    const markup = staticMarkup(
       <Toolbar embedded={false} narrow={false} session={fakeSession()} />,
     );
     expect(testIds(markup)).toStrictEqual([
@@ -118,13 +123,13 @@ describe("Toolbar", () => {
   });
 
   it("起動できなかったときは、保存の状態を出さず、メニューを残す", () => {
-    const markup = renderToStaticMarkup(
+    const markup = staticMarkup(
       <Toolbar embedded={false} narrow session={fakeSession({ bootFailed: true })} />,
     );
     expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
   });
   it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
-    const markup = renderToStaticMarkup(
+    const markup = staticMarkup(
       <Toolbar embedded={false} narrow session={fakeSession({ withSample: true })} />,
     );
     expect(testIds(markup)).toStrictEqual([
@@ -137,7 +142,7 @@ describe("Toolbar", () => {
   });
 
   it("埋め込みでは、サンプルを開いても名前を文字のままにする", () => {
-    const markup = renderToStaticMarkup(
+    const markup = staticMarkup(
       <Toolbar embedded narrow={false} session={fakeSession({ withSample: true })} />,
     );
     expect(testIds(markup)).not.toContain("playground-code-sample-menu");
@@ -149,20 +154,20 @@ describe("Toolbar", () => {
   ] as const)(
     "読み込み直したときは、ヘッダの下に警告の色の知らせを出す（%s）",
     (reloadNotice, opening) => {
-      const markup = renderToStaticMarkup(
-        <Toolbar embedded={false} narrow session={fakeSession({ reloadNotice })} />,
+      render(
+        <ToastProvider>
+          <Toolbar embedded={false} narrow session={fakeSession({ reloadNotice })} />
+          <ToastViewport />
+        </ToastProvider>,
       );
+      // 読み上げの LiveRegion と区別するため、画面に出る要素の中の文を確かめる
+      const toast = screen.getByTestId("playground-code-reload-notice");
       expect({
-        testIds: testIds(markup).slice(-1),
-        title: markup.includes("メモリが足りなくなり、ページを読み込み直しました"),
-        message: markup.includes(opening),
-        warning: markup.includes("_warning_"),
-      }).toStrictEqual({
-        testIds: ["playground-code-reload-notice"],
-        title: true,
-        message: true,
-        warning: true,
-      });
+        title: toast.textContent?.includes("メモリが足りなくなり、ページを読み込み直しました"),
+        message: toast.textContent?.includes(opening),
+        warning: toast.innerHTML.includes("_warning_"),
+      }).toStrictEqual({ title: true, message: true, warning: true });
+      cleanup();
     },
   );
 });

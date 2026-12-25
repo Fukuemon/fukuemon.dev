@@ -1,4 +1,7 @@
+// @vitest-environment jsdom
 import type { BootNotice, BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
+import { ToastProvider, ToastViewport } from "@fukuemon/ui";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -7,7 +10,7 @@ import { BOOT_NOTICES, BOOT_STAGE_MESSAGES, waitingServerLabel } from "./message
 import { launch } from "./runtime-launch.adapter";
 import type { Startup } from "./session-state.logic";
 import { StartupMessage } from "./StartupMessage.view";
-import { ToolbarNotices } from "./ToolbarNotices.view";
+import { ToolbarNotices } from "./ToolbarNotices.container";
 import { fakeInstance, fakeSessionState } from "./fake-session.adapter";
 
 /** 起動の Promise を解決しないで、起動の知らせを出せる状態。 */
@@ -110,19 +113,30 @@ describe("起動の段階と知らせ", () => {
     "not-persisted",
     "not-persisted-browser",
   ] as const)("%s の知らせを出す", (bootNotice) => {
-    const markup = renderToStaticMarkup(
-      <ToolbarNotices
-        bootNotice={bootNotice}
-        className={undefined}
-        commandFailed={false}
-        installFailed={false}
-        reloadNotice={undefined}
-        resetFailed={false}
-        restartReadFailed={false}
-        versionChanged={false}
-      />,
+    render(
+      <ToastProvider>
+        <ToolbarNotices
+          bootNotice={bootNotice}
+          commandFailed={false}
+          installFailed={false}
+          installWarning={false}
+          reloadNotice={undefined}
+          resetFailed={false}
+          restartReadFailed={false}
+          versionChanged={false}
+        />
+        <ToastViewport />
+      </ToastProvider>,
     );
-    expect(markup).toContain(BOOT_NOTICES[bootNotice].title);
-    expect(markup).toContain(BOOT_NOTICES[bootNotice].message);
+    const badge = screen.queryByTestId("playground-code-badge-not-persisted");
+    expect(badge !== null).toBe(bootNotice.startsWith("not-persisted"));
+    if (badge) fireEvent.click(badge);
+    // 読み上げの LiveRegion と区別するため、画面に出る要素の中の文を確かめる
+    const shown = screen.getByTestId(
+      badge ? "playground-code-detail-not-persisted" : "playground-code-packages-reset",
+    );
+    expect(shown.textContent).toContain(BOOT_NOTICES[bootNotice].title);
+    expect(shown.textContent).toContain(BOOT_NOTICES[bootNotice].message);
+    cleanup();
   });
 });

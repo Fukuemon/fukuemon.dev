@@ -1,6 +1,7 @@
-import { ConfirmDialog, FileTree, Notice } from "@fukuemon/ui";
+import { ConfirmDialog, FileTree, LiveRegion } from "@fukuemon/ui";
 import { useSyncExternalStore } from "react";
 
+import { StateBadge } from "../../shared/notices/StateBadge";
 import { useRuntime, useSelection } from "./useRuntimeContext";
 import { MOVE_DIALOG_TEST_IDS } from "./messages.logic";
 import { canMoveInto, projectEntries, toTreeNodes } from "./tree.logic";
@@ -14,6 +15,8 @@ export const filesFallback = (
 export const sidebarFilesFallback = (
   <FileTree items={[]} onSelect={() => undefined} sidebar state={{ kind: "pending" }} />
 );
+
+const FAILURE_TITLE = "ファイルを操作できませんでした";
 
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
@@ -52,10 +55,26 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
         selectedId={selection.treeItem}
       />
       {failure !== undefined && (
-        <Notice isAlert title="ファイルを操作できませんでした" tone="danger">
-          {failure}
-        </Notice>
+        <div className={styles["failure"]}>
+          <StateBadge
+            align="start"
+            label="操作失敗"
+            name="file-failed"
+            title={FAILURE_TITLE}
+            tone="danger"
+          >
+            {failure}
+          </StateBadge>
+        </div>
       )}
+      {/* constraint: 狭い配置ではこのペインは modal の dialog の中にあり、外の LiveRegion は inert で読まれないので、ここに置く */}
+      <LiveRegion
+        announcement={
+          failure === undefined
+            ? undefined
+            : { id: 1, text: `${FAILURE_TITLE} ${failure}`, urgency: "alert" }
+        }
+      />
       <ConfirmDialog
         confirmLabel="削除する"
         isOpen={removing !== undefined}

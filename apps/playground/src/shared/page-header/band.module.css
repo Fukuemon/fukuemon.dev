@@ -1,5 +1,5 @@
 /*
- * ヘッダと知らせの並び。狭い配置では、ページのヘッダを地の上に置き、面と罫を付けず、1 段に収める。
+ * ヘッダの並び。狭い配置では、ページのヘッダを地の上に置き、面と罫を付けず、1 段に収める。
  * 広い配置では、ペインと同じ面の帯にし、下に罫を引く（apps/playground/DesignDoc.md）。
  * 横に並ぶボタンは、触る端末で押せる領域が重ならないよう、見た目の間を 12px 空ける（apps/playground/adr/dense-text-and-targets.md）。
  */
@@ -13,6 +13,7 @@
 .narrowHeader {
   display: flex;
   min-block-size: 2.75rem;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--app-space-sm);
   padding-inline: var(--app-space-md);
@@ -35,13 +36,6 @@
   align-items: center;
   gap: var(--app-space-sm);
   margin-inline-start: auto;
-}
-
-.narrowNotices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-sm);
-  padding-inline: var(--app-space-xs);
 }
 
 .wideRoot {
@@ -85,21 +79,6 @@
   align-items: center;
   gap: var(--app-space-md);
   margin-inline-start: auto;
-}
-
-.wideNotices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--app-space-sm);
-  border-bottom: 1px solid var(--app-color-border);
-  background-color: var(--app-color-surface-pane);
-  padding-inline: var(--app-space-md);
-  padding-block: var(--app-space-sm);
-}
-
-.narrowNotices:empty,
-.wideNotices:empty {
-  display: none;
 }
 
 .sqlNarrowHeader,

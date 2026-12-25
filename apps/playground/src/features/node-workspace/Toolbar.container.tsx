@@ -14,7 +14,7 @@ import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "./messages.logic";
 import type { NodeSession } from "./session.adapter";
 import styles from "./Toolbar.module.css";
-import { ToolbarNotices } from "./ToolbarNotices.view";
+import { ToolbarNotices } from "./ToolbarNotices.container";
 import { useToolbar } from "./useToolbar";
 
 /**
@@ -50,6 +50,7 @@ export function Toolbar({
     restartReadFailed,
     bootFailed,
     reloadNotice,
+    installWarning,
     running,
     run,
     runRef,
@@ -184,17 +185,17 @@ export function Toolbar({
             />
           )}
         </div>
+        <ToolbarNotices
+          bootNotice={bootNotice}
+          commandFailed={commandFailed}
+          installFailed={narrow && startup.kind === "install-failed"}
+          installWarning={installWarning}
+          reloadNotice={reloadNotice}
+          resetFailed={resetFailed}
+          restartReadFailed={restartReadFailed}
+          versionChanged={versionChanged}
+        />
       </header>
-      <ToolbarNotices
-        bootNotice={bootNotice}
-        className={band.notices}
-        commandFailed={commandFailed}
-        installFailed={narrow && startup.kind === "install-failed"}
-        reloadNotice={reloadNotice}
-        resetFailed={resetFailed}
-        restartReadFailed={restartReadFailed}
-        versionChanged={versionChanged}
-      />
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"
         isConfirming={resetting}
