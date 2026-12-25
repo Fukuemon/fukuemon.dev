@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  ZERO_POSE_OFFSET,
+  applyPoseOffset,
   flightAt,
+  followPoseOffset,
   followProgress,
+  hasPoseOffset,
   planFlight,
+  poseOffsetBetween,
   progressAt,
   scrollMarks,
   scrollPose,
@@ -203,6 +208,84 @@ describe("planFlight と flightAt", () => {
       swap: [true, 0],
       mid: [true, true],
       end: [true, 1, 0],
+    });
+  });
+
+  it("移り始めの本文の濃さと霞を引き継ぎ、1 や 0 へ跳ねずに移動を終える", () => {
+    const flight = planFlight(0.4, 2, scrollPose(0.4, WIDE), WIDE, 0.5, 0.45);
+    const sample = (ratio: number) => flightAt(flight, flight.ms * ratio, WIDE);
+    expect({
+      startAlpha: sample(0).alpha,
+      midFadeAlpha: sample(0.06).alpha,
+      swapAlpha: sample(0.12).alpha,
+      startVeil: sample(0).veil,
+      earlyVeilKept: sample(0.1).veil > 0.4,
+      end: [sample(1).alpha, sample(1).veil],
+    }).toStrictEqual({
+      startAlpha: 0.5,
+      midFadeAlpha: 0.25,
+      swapAlpha: 0,
+      startVeil: 0.45,
+      earlyVeilKept: true,
+      end: [1, 0],
+    });
+  });
+
+  it("本文が完全に消えている間に別の場所へ移り始めても、濃さが 0 のまま続く", () => {
+    const flight = planFlight(0.2, 2, scrollPose(0.2, WIDE), WIDE, 0, 0.35);
+    expect([
+      flightAt(flight, 0, WIDE).alpha,
+      flightAt(flight, flight.ms * 0.06, WIDE).alpha,
+      flightAt(flight, flight.ms * 0.12, WIDE).alpha,
+    ]).toStrictEqual([0, 0, 0]);
+  });
+});
+
+describe("poseOffsetBetween と followPoseOffset", () => {
+  it("中断した瞬間の姿勢との差を求め、加えると元の姿勢に戻る", () => {
+    const base = scrollPose(1, WIDE);
+    const interrupted = { ...base, yaw: base.yaw - 1.5, px: base.px + 0.12, py: base.py - 0.05 };
+    const offset = poseOffsetBetween(interrupted, base);
+    const restored = applyPoseOffset(base, offset);
+    expect({
+      has: hasPoseOffset(offset),
+      yaw: Math.abs(restored.yaw - interrupted.yaw) < 1e-9,
+      px: Math.abs(restored.px - interrupted.px) < 1e-9,
+      py: Math.abs(restored.py - interrupted.py) < 1e-9,
+      sameZero: poseOffsetBetween(base, base),
+      unchanged: applyPoseOffset(base, ZERO_POSE_OFFSET),
+    }).toStrictEqual({
+      has: true,
+      yaw: true,
+      px: true,
+      py: true,
+      sameZero: ZERO_POSE_OFFSET,
+      unchanged: base,
+    });
+  });
+
+  it("進み具合の追従と同じ速さで差が減り、十分小さくなると 0 に収束する", () => {
+    const start = { yaw: 1.5, px: -0.1, py: 0.08 };
+    const step1 = followPoseOffset(start, 0.016, false);
+    const expectedFactor = Math.exp(-0.016 * 9);
+    let current = start;
+    for (let i = 0; i < 60; i++) current = followPoseOffset(current, 0.05, false);
+    expect({
+      yawMatch: Math.abs(step1.yaw - start.yaw * expectedFactor) < 1e-9,
+      pxMatch: Math.abs(step1.px - start.px * expectedFactor) < 1e-9,
+      pyMatch: Math.abs(step1.py - start.py * expectedFactor) < 1e-9,
+      converged: current,
+      convergedHas: hasPoseOffset(current),
+      stillClears: followPoseOffset(start, 0.016, true),
+      zeroStaysZero: followPoseOffset(ZERO_POSE_OFFSET, 0.016, false),
+    }).toStrictEqual({
+      yawMatch: true,
+      pxMatch: true,
+      pyMatch: true,
+      converged: ZERO_POSE_OFFSET,
+      convergedHas: false,
+      stillClears: ZERO_POSE_OFFSET,
+      zeroStaysZero: ZERO_POSE_OFFSET,
     });
   });
 });
