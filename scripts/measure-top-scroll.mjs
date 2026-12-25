@@ -6,6 +6,8 @@
  *   node scripts/measure-top-scroll.mjs [--runs 3] [--cpu 1] [--duration 4000] [--season spring] [--time day] [--path /?garden=scroll] [--dist apps/web/.dist-scroll] [--out scroll-results]
  *
  * 既定は実際の GPU（macOS の Metal）、CPU の制限なし（--cpu 1）、幅 375px、高さ 812px、3 回である。
+ * 計測用の requestAnimationFrame が、最初にスクロール位置が動いたコマから最後の位置を描いたコマまで進んだ間隔（ms）を測る。
+ * 待機中の間引きが効く区間ではなく、スクロールでカメラが追従している区間の間隔であり、前後の canvas の幅と高さも記録する。
  * コマの間隔の 95% の値が 33ms 以内、最大が 50ms 以内なら合格（passed: true）とする。
  *
  * 終了コードは、全ての回を測れたら 0、途中の回が失敗したら 1、引数と前提が不正なら 2 である。
@@ -171,34 +173,78 @@ async function measureOnce(origin, options) {
         for (let i = 0; i < warmupFrames; i++) {
           await new Promise((ok) => requestAnimationFrame(ok));
         }
+        const readCanvasSize = () => {
+          const canvas = document.querySelector("[data-garden-stage] canvas");
+          return canvas instanceof HTMLCanvasElement
+            ? { width: canvas.width, height: canvas.height }
+            : null;
+        };
         const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (maxY <= 0) {
+          const currentCanvas = readCanvasSize();
+          return {
+            gaps: [],
+            maxY,
+            finalScrollY: window.scrollY,
+            stillActive: false,
+            canvasBefore: currentCanvas,
+            canvasAfter: currentCanvas,
+          };
+        }
+        window.scrollTo({ top: 0, behavior: "instant" });
+        await new Promise((ok) => requestAnimationFrame(ok));
+        const canvasBefore = readCanvasSize();
         const gaps = [];
         await new Promise((done) => {
           let start = 0;
           let prev = 0;
+          let moved = false;
+          let finishing = false;
           const step = (now) => {
+            if (finishing) {
+              gaps.push(now - prev);
+              done();
+              return;
+            }
             if (!start) {
               start = now;
               prev = now;
-              window.scrollTo({ top: 0, behavior: "instant" });
+              requestAnimationFrame(step);
+              return;
+            }
+            const ratio = Math.min(1, (now - start) / durationMs);
+            const nextY = maxY * ratio;
+            if (!moved) {
+              const beforeY = window.scrollY;
+              window.scrollTo({ top: nextY, behavior: "instant" });
+              if (window.scrollY !== beforeY) {
+                moved = true;
+                prev = now;
+                if (ratio >= 1) finishing = true;
+              } else if (ratio >= 1) {
+                done();
+                return;
+              }
               requestAnimationFrame(step);
               return;
             }
             gaps.push(now - prev);
             prev = now;
-            const ratio = Math.min(1, (now - start) / durationMs);
-            window.scrollTo({ top: maxY * ratio, behavior: "instant" });
-            if (ratio < 1) requestAnimationFrame(step);
-            else done();
+            window.scrollTo({ top: nextY, behavior: "instant" });
+            if (ratio >= 1) finishing = true;
+            requestAnimationFrame(step);
           };
           requestAnimationFrame(step);
         });
+        const canvasAfter = readCanvasSize();
         const classes = document.documentElement.classList;
         return {
           gaps,
           maxY,
           finalScrollY: window.scrollY,
           stillActive: classes.contains("stage-on") && classes.contains("garden-ready"),
+          canvasBefore,
+          canvasAfter,
         };
       },
       { durationMs: options.durationMs, warmupFrames: WARMUP_FRAMES },
@@ -220,7 +266,11 @@ async function measureOnce(origin, options) {
     });
 
     if (errors.length > 0) throw new Error(`ページで例外が起きた: ${errors.join("; ")}`);
+    if (result.maxY <= 0) throw new Error("スクロールできる距離が 0 だった");
     if (!result.stillActive) throw new Error("スクロールの途中で庭が止まった");
+    if (!result.canvasBefore || !result.canvasAfter) {
+      throw new Error("canvas の大きさを取得できなかった");
+    }
     if (result.finalScrollY < result.maxY - SCROLL_END_TOLERANCE_PX) {
       throw new Error(
         `ページの末尾までスクロールできなかった: ${result.finalScrollY}/${result.maxY}`,
@@ -235,6 +285,13 @@ async function measureOnce(origin, options) {
       .map((gap, index) => ({ frame: index, ms: roundMs(gap) }))
       .toSorted((a, b) => b.ms - a.ms)
       .slice(0, TOP_GAPS_COUNT);
+    const canvas = {
+      before: result.canvasBefore,
+      after: result.canvasAfter,
+      downgraded:
+        result.canvasAfter.width < result.canvasBefore.width ||
+        result.canvasAfter.height < result.canvasBefore.height,
+    };
     return {
       gpu,
       frames: result.gaps.length,
@@ -242,6 +299,7 @@ async function measureOnce(origin, options) {
       p95Ms,
       maxMs,
       topGaps,
+      canvas,
       passed: p95Ms <= P95_LIMIT_MS && maxMs <= MAX_LIMIT_MS,
     };
   } finally {
@@ -306,6 +364,7 @@ async function main() {
         p95Ms: measured.p95Ms,
         maxMs: measured.maxMs,
         topGaps: measured.topGaps,
+        canvas: measured.canvas,
         passed: measured.passed,
       };
       rows.push(row);

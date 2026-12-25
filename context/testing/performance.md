@@ -23,6 +23,8 @@ verified_commit: 8bf366de
 引数と計測条件の詳細は `scripts/measure-top-lighthouse.mjs`、`scripts/measure-top-intro.mjs`、`scripts/measure-top-scroll.mjs` の先頭コメントにある。
 
 - いずれのスクリプトも Playwright の Chromium を使う。`measure:top`（引数なし時）、`measure:top-intro`、`measure:top-scroll` は GPU を Metal で描くため macOS で実行する。
+- `measure:top-scroll` は、計測用の `requestAnimationFrame` が、最初にスクロール位置が動いたコマから最後の位置を描いたコマまで進んだ間隔を測る。
+  - 待機中に描画を間引く区間ではなく、スクロールでカメラが追従している区間の間隔であり、結果 JSON にはスクロール前後の canvas の幅と高さも残す。
 - 結果の出力先 `lighthouse-results/`、`intro-results/`、`scroll-results/` は Git で追跡しない。
 
 PRD の性能要求の合否は、[apps/web の top-lighthouse-measurement](../../apps/web/adr/top-lighthouse-measurement.md) の条件で判定する。
