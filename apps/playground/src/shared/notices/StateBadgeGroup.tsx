@@ -223,7 +223,10 @@ export function StateBadgeGroup({
       }
       if (focusedTrigger === true) {
         returnFocusRef.current = true;
-        summaryFocusedRef.current = true;
+        // constraint: Safari はボタンを押してもフォーカスを移さないので、閉じ方でなく実際のフォーカスを控える
+        summaryFocusedRef.current =
+          document.activeElement?.hasAttribute("aria-expanded") === true &&
+          rootRef.current?.contains(document.activeElement) === true;
         // constraint: 閉じた直後の測り直しで戻るときだけ移す。2 フレーム後の幅の変化では移さない
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {

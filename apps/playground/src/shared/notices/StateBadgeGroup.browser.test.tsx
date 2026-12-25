@@ -251,6 +251,29 @@ describe("StateBadgeGroup の空き幅判定", () => {
     }).toStrictEqual({ summary: null, added: true, expanded: "true", focused: true });
   });
 
+  it("フォーカスを移さずにまとめたバッジを開閉した後に測り直しても、バッジへフォーカスを移さない", async () => {
+    const narrow = () => 10;
+    const group = (items: readonly StateBadgeItem[]) => (
+      <ToastProvider>
+        <StateBadgeGroup items={items} measureAvailableWidth={narrow} summaryName="test" />
+      </ToastProvider>
+    );
+    const { rerender } = render(group(TWO_ITEMS));
+    const summary = await screen.findByTestId("playground-code-badge-test");
+    // constraint: fireEvent.click はフォーカスを移さないので、押してもフォーカスが移らない Safari の動きになる
+    fireEvent.click(summary);
+    fireEvent.click(summary);
+    await nextFrames(3);
+
+    rerender(group(THREE_ITEMS));
+    await waitFor(() =>
+      expect(screen.getByTestId("playground-code-badge-test").textContent).toBe("失敗など 3 件"),
+    );
+    await nextFrames(3);
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("まとめたバッジの詳細を開いたまま 0 件に減ると、詳細ごと消える", async () => {
     const narrow = () => 10;
     const { rerender } = render(
