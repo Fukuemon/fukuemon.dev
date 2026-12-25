@@ -4,8 +4,10 @@ import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from 
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useLayoutMode } from "../layout/useLayoutMode";
+import { StateBadgeGroup, type StateBadgeItem } from "../notices/StateBadgeGroup";
+import { truncatedBadgeItem } from "./ResultView";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
-import { SqlBadges, useAnnounceStopped } from "./SqlBadges";
+import { sqlBadgeItems, useAnnounceStopped } from "./SqlBadges";
 import { SqlInput } from "./SqlInput";
 import { SqlResults } from "./SqlResults";
 import { SqlRunRow } from "./SqlRunRow";
@@ -53,7 +55,7 @@ export type SqlConsoleProps = {
   /** 初期の状態に戻した回数。増えたときは、入力欄の元に戻す履歴を消す。 */
   resets?: number | undefined;
   /** 保存の状態のバッジ。状態のバッジと同じ帯に置く。 */
-  saveBadges?: ReactNode;
+  saveBadges?: readonly StateBadgeItem[] | undefined;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
   actions?: ReactNode;
   /**
@@ -109,22 +111,25 @@ export function SqlConsole({
   const editorStates = givenStates ?? ownStates;
   const focusOrigin = useEditorFocusOrigin();
   useAnnounceStopped(database, stoppedHint);
-  // constraint: 狭い配置の実行の行は画面の下端にあり、下に開く詳細が画面の外へ出るので、状態のバッジはタブの中身の上端に置く
-  const badgesOnTop = !dense && mode !== "wide";
-  const badges = (
-    <>
-      <SqlBadges
-        database={database}
-        stoppedHint={stoppedHint}
-        transactionHint={shown?.response.inTransaction === true ? transactionHint : undefined}
-      />
-      {saveBadges}
-    </>
-  );
-  const topBadges = badgesOnTop && <div className={styles["badges"]}>{badges}</div>;
+  const narrowTabs = !dense && mode !== "wide";
+  const baseBadgeItems: StateBadgeItem[] = [
+    ...sqlBadgeItems({
+      database,
+      stoppedHint,
+      transactionHint: shown?.response.inTransaction === true ? transactionHint : undefined,
+    }),
+    ...(saveBadges ?? []),
+  ];
+  const lastResult =
+    shown !== undefined && !("error" in shown.response) ? shown.response.results.at(-1) : undefined;
+  const resultBadgeItems: StateBadgeItem[] = [
+    ...baseBadgeItems,
+    ...(lastResult?.truncated ? [truncatedBadgeItem(lastResult)] : []),
+  ];
 
   const editor = (
     <SqlInput
+      badges={narrowTabs && panes.selected === "input" ? baseBadgeItems : undefined}
       fileName={fileName}
       dense={dense}
       describedBy={hintId}
@@ -145,13 +150,17 @@ export function SqlConsole({
       hintId={hintId}
       actions={
         <>
-          {!badgesOnTop && badges}
+          {!narrowTabs && baseBadgeItems.length > 0 && (
+            <StateBadgeGroup align="start" collapsed={false} items={baseBadgeItems} />
+          )}
           {actions}
         </>
       }
     />
   );
-  const results = <SqlResults dense={dense} progress={progress} badges={topBadges} shown={shown} />;
+  const results = (
+    <SqlResults dense={dense} progress={progress} showTruncatedBadge={!narrowTabs} shown={shown} />
+  );
 
   if (dense) {
     return (
@@ -182,13 +191,13 @@ export function SqlConsole({
     <SqlConsoleTabs
       input={
         <>
-          {topBadges}
           <div className={styles["narrowEditor"]} data-focus-ring="editor" {...focusOrigin}>
             {editor}
           </div>
           {runRow}
         </>
       }
+      resultBadges={panes.selected === "result" ? resultBadgeItems : []}
       results={results}
       panes={panes}
       mode={mode}

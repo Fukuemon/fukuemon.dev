@@ -1,4 +1,4 @@
-import { StateBadge } from "../../shared/notices/StateBadge";
+import type { StateBadgeItem } from "../../shared/notices/StateBadgeGroup";
 import { useAnnounceWhen, useToastWhile } from "../../shared/notices/useNotices";
 import type { SqlOnlyNoticeKind } from "./notice-kinds.logic";
 
@@ -26,32 +26,27 @@ export function useSqlOnlyNotices(kinds: readonly SqlOnlyNoticeKind[]): void {
   );
 }
 
-/** SQL の実行の行に並べる、保存の状態のバッジ。出す知らせは sqlOnlyNoticeKinds で決める。 */
-export function SqlOnlyBadges({ kinds }: { kinds: readonly SqlOnlyNoticeKind[] }) {
-  return (
-    <>
-      {kinds.includes("save-failed") && (
-        <StateBadge
-          align="start"
-          label="保存失敗"
-          name="save-failed"
-          title={SAVE_FAILED.title}
-          tone="warning"
-        >
-          {SAVE_FAILED.message}
-        </StateBadge>
-      )}
-      {kinds.includes("cannot-save") && (
-        <StateBadge
-          align="start"
-          label="保存不可"
-          name="cannot-save"
-          title="SQL を保存できません"
-          tone="warning"
-        >
-          このブラウザでは IndexedDB を使えないので、ページを閉じると変えた SQL が消えます。
-        </StateBadge>
-      )}
-    </>
-  );
+/** SQL の画面の保存の状態のバッジの一覧を返す。出す知らせは sqlOnlyNoticeKinds で決める。 */
+export function sqlOnlyBadgeItems(kinds: readonly SqlOnlyNoticeKind[]): StateBadgeItem[] {
+  const items: StateBadgeItem[] = [];
+  if (kinds.includes("save-failed")) {
+    items.push({
+      name: "save-failed",
+      tone: "warning",
+      label: "保存失敗",
+      title: SAVE_FAILED.title,
+      children: SAVE_FAILED.message,
+    });
+  }
+  if (kinds.includes("cannot-save")) {
+    items.push({
+      name: "cannot-save",
+      tone: "warning",
+      label: "保存不可",
+      title: "SQL を保存できません",
+      children:
+        "このブラウザでは IndexedDB を使えないので、ページを閉じると変えた SQL が消えます。",
+    });
+  }
+  return items;
 }

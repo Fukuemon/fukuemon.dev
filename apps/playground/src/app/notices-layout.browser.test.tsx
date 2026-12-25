@@ -122,7 +122,10 @@ describe("観点 1: Toast と詳細は重ならない", () => {
     });
     fireEvent.click(await screen.findByTestId("playground-code-reset"));
     fireEvent.click(byId("reset-dialog-submit"));
-    await screen.findByTestId("playground-code-toast");
+    const toast = await screen.findByTestId("playground-code-toast");
+    for (const badge of badges()) {
+      expect(overlap(toast, badge)).toBe(0);
+    }
     expectOk(openEachDetail());
     expect(byId("toast")).toBeTruthy();
   });
@@ -140,9 +143,106 @@ describe("観点 2: 320px で横にはみ出さない", () => {
   it("SQL の上のタブの入力と結果の見出しで、バッジと詳細が収まる", async () => {
     await openSql(320, 640);
     expect(noHorizontalOverflow()).toBe(true);
+    await waitFor(() => expect(byId("badge-sql-input-summary").textContent).toBe("失敗など 3 件"));
     expectOk(openEachDetail());
+    fireEvent.click(byId("badge-sql-input-summary"));
+    const inputDetail = byId("detail-sql-input-summary").textContent ?? "";
+    expect(inputDetail).toContain("DB が止まりました");
+    expect(inputDetail).toContain("トランザクションを開いています");
+    expect(inputDetail).toContain("SQL を保存できませんでした");
+    fireEvent.click(byId("badge-sql-input-summary"));
+
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    await waitFor(() => expect(visible(byId("badge-sql-result-summary"))).toBe(true));
+    expect(byId("badge-sql-result-summary").textContent).toBe("失敗など 4 件");
+    expect(noHorizontalOverflow()).toBe(true);
+    expectOk(openEachDetail());
+    fireEvent.click(byId("badge-sql-result-summary"));
+    const resultDetail = byId("detail-sql-result-summary").textContent ?? "";
+    expect(resultDetail).toContain("結果の行を切りました");
+    expect(resultDetail).toContain("DB が止まりました");
+    fireEvent.click(byId("badge-sql-result-summary"));
+  });
+
+  it("SQL の結果のタブで、行の省略だけが起きているときは 1 つのバッジが右上に重なり、見出しが無いときもペインを押し下げない", async () => {
+    await page.viewport(320, 640);
+    const status = createStore({ kind: "ready" } as const);
+    await renderSql({
+      session: noisySqlSession({
+        saveFailed: createStore(false),
+        status,
+        shown: createStore(undefined),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const resultSection = byId("sql-result");
+    const beforeTop = rect(resultSection).top;
+    act(() => status.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+    await waitFor(() => expect(visible(byId("badge-stopped"))).toBe(true));
+    expect(rect(resultSection).top).toBe(beforeTop);
+    expectOk(openEachDetail());
+    cleanup();
+
+    await renderSql({
+      session: noisySqlSession({
+        saveFailed: createStore(false),
+        status: createStore({ kind: "ready" } as const),
+        shown: createStore({
+          id: 1,
+          response: {
+            ms: 3,
+            inTransaction: false,
+            results: [
+              {
+                fields: ["id"],
+                fieldTypes: [23],
+                rows: [["a"], ["b"]],
+                affectedRows: 0,
+                truncated: true,
+                totalRows: 5000,
+              },
+            ],
+          },
+        }),
+      }),
+      embedded: true,
+    });
     fireEvent.click(screen.getByRole("tab", { name: "結果" }));
     await waitFor(() => expect(visible(byId("badge-truncated"))).toBe(true));
+    expect(noHorizontalOverflow()).toBe(true);
+    expectOk(openEachDetail());
+  });
+
+  it("SQL の結果の欄で、warning と info だけの 2 件が収まらないときは注意 2 件（warning）にまとまる", async () => {
+    await page.viewport(320, 640);
+    await renderSql({
+      session: noisySqlSession({
+        status: createStore({ kind: "ready" } as const),
+        shown: createStore({
+          id: 1,
+          response: {
+            ms: 3,
+            inTransaction: true,
+            results: [
+              {
+                fields: ["id"],
+                fieldTypes: [23],
+                rows: [["a"]],
+                affectedRows: 0,
+                truncated: false,
+                totalRows: 1,
+              },
+            ],
+          },
+        }),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const summary = await screen.findByTestId("playground-code-badge-sql-result-summary");
+    expect(summary.textContent).toBe("注意 2 件");
+    expect(summary.className).toContain("_warning_");
     expect(noHorizontalOverflow()).toBe(true);
     expectOk(openEachDetail());
   });

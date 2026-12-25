@@ -8,7 +8,13 @@ import {
   fakeRuntimeFiles,
 } from "../features/node-workspace/fake-session.adapter";
 import { createStore } from "../shared/store/store";
-import { nodeSession, noisyNodeSession, renderNode } from "./notices-harness";
+import {
+  nodeSession,
+  noisyNodeSession,
+  noisySqlSession,
+  renderNode,
+  renderSql,
+} from "./notices-harness";
 
 afterEach(cleanup);
 
@@ -57,4 +63,26 @@ it("触る端末のドロワーで、ファイル操作の失敗のバッジは�
   const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
   expect(width * height).toBe(0);
   expect(a.height).toBe(32);
+});
+
+it("触る端末の SQL 埋め込みで、Toast は閉じた状態バッジに重ならない", async () => {
+  await page.viewport(640, 560);
+  await renderSql({
+    session: noisySqlSession({ reset: () => Promise.reject(new Error("reset")) }),
+    embedded: true,
+  });
+  fireEvent.click(await screen.findByTestId("playground-code-reset"));
+  fireEvent.click(screen.getByTestId("playground-code-reset-dialog-submit"));
+  const toast = await screen.findByTestId("playground-code-toast");
+  const visibleBadges = screen
+    .getAllByTestId(/^playground-code-badge-/)
+    .filter((element) => element.getBoundingClientRect().width > 0);
+  expect(visibleBadges.length).toBeGreaterThan(0);
+  const tr = toast.getBoundingClientRect();
+  for (const badge of visibleBadges) {
+    const br = badge.getBoundingClientRect();
+    const w = Math.max(0, Math.min(tr.right, br.right) - Math.max(tr.left, br.left));
+    const h = Math.max(0, Math.min(tr.bottom, br.bottom) - Math.max(tr.top, br.top));
+    expect(w * h).toBe(0);
+  }
 });

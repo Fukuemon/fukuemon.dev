@@ -14,6 +14,14 @@
   padding: var(--app-space-sm);
 }
 
+.resultPane {
+  position: relative;
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
 .result {
   min-block-size: 0;
   flex: 1;
@@ -21,4 +29,11 @@
   background-color: var(--app-color-surface-pane);
   padding: var(--app-space-sm);
   --app-scroll-fade-bg: var(--app-color-surface-pane);
+}
+
+.resultBadges {
+  position: absolute;
+  inset-block-start: var(--app-space-sm);
+  inset-inline-end: var(--app-space-sm);
+  z-index: 30;
 }

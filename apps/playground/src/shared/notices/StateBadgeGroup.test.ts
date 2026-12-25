@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+
+import { type StateBadgeItem, summaryBadgeLabel, summaryBadgeTone } from "./StateBadgeGroup";
+
+const item = (tone: StateBadgeItem["tone"], name: string): StateBadgeItem => ({
+  name,
+  tone,
+  label: name,
+  title: name,
+  children: name,
+});
+
+describe("StateBadgeGroup のまとめ判定", () => {
+  it("最も重い tone を選び、ラベルは失敗・注意・知らせで分ける", () => {
+    const withDanger = [item("info", "a"), item("warning", "b"), item("danger", "c")];
+    const dangerTone = summaryBadgeTone(withDanger);
+    expect([dangerTone, summaryBadgeLabel(dangerTone, withDanger.length)]).toStrictEqual([
+      "danger",
+      "失敗など 3 件",
+    ]);
+
+    const warningAndInfo = [item("info", "a"), item("warning", "b")];
+    const warningTone = summaryBadgeTone(warningAndInfo);
+    expect([warningTone, summaryBadgeLabel(warningTone, warningAndInfo.length)]).toStrictEqual([
+      "warning",
+      "注意 2 件",
+    ]);
+
+    const infoOnly = [item("info", "a"), item("success", "b")];
+    const infoTone = summaryBadgeTone(infoOnly);
+    expect([infoTone, summaryBadgeLabel(infoTone, infoOnly.length)]).toStrictEqual([
+      "info",
+      "知らせ 2 件",
+    ]);
+  });
+});

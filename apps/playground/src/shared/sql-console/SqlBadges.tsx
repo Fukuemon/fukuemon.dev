@@ -2,7 +2,7 @@ import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 import { useToast } from "@fukuemon/ui";
 import { useEffect } from "react";
 
-import { StateBadge } from "../notices/StateBadge";
+import type { StateBadgeItem } from "../notices/StateBadgeGroup";
 
 /** 読み上げ済みの停止の状態。配置が替わって作り直しても、同じ停止を読み直さない。 */
 const announced = new WeakSet<DatabaseStatus>();
@@ -17,8 +17,8 @@ export function useAnnounceStopped(database: DatabaseStatus, hint: string | unde
   }, [database, hint, announce]);
 }
 
-/** DB が止まったことと、開いたままのトランザクションのバッジ。どちらも無いときは何も出さない。 */
-export function SqlBadges({
+/** DB が止まったことと、開いたままのトランザクションのバッジの一覧を返す。どちらも無いときは空の配列を返す。 */
+export function sqlBadgeItems({
   database,
   stoppedHint,
   transactionHint,
@@ -28,31 +28,29 @@ export function SqlBadges({
   stoppedHint: string | undefined;
   /** 最後の実行がトランザクションを開いたままにしたときだけ渡す案内。 */
   transactionHint: string | undefined;
-}) {
-  return (
-    <>
-      {database.kind === "stopped" && (
-        <StateBadge
-          align="start"
-          label="DB 停止"
-          name="stopped"
-          title="DB が止まりました"
-          tone="danger"
-        >
+}): StateBadgeItem[] {
+  const items: StateBadgeItem[] = [];
+  if (database.kind === "stopped") {
+    items.push({
+      name: "stopped",
+      tone: "danger",
+      label: "DB 停止",
+      title: "DB が止まりました",
+      children: (
+        <>
           {database.reason}。{stoppedHint}
-        </StateBadge>
-      )}
-      {transactionHint !== undefined && (
-        <StateBadge
-          align="start"
-          label="未確定"
-          name="transaction"
-          title="トランザクションを開いています"
-          tone="info"
-        >
-          {transactionHint}
-        </StateBadge>
-      )}
-    </>
-  );
+        </>
+      ),
+    });
+  }
+  if (transactionHint !== undefined) {
+    items.push({
+      name: "transaction",
+      tone: "info",
+      label: "未確定",
+      title: "トランザクションを開いています",
+      children: transactionHint,
+    });
+  }
+  return items;
 }

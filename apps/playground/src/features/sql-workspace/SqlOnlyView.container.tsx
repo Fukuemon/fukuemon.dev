@@ -16,7 +16,7 @@ import { SQL_ONLY_TRANSACTION_HINT } from "./messages.logic";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
 import { progressLabel } from "./progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
-import { SqlOnlyBadges, useSqlOnlyNotices } from "./SqlOnlyNotices.container";
+import { sqlOnlyBadgeItems, useSqlOnlyNotices } from "./SqlOnlyNotices.container";
 import { SqlPanels } from "./SqlPanels.view";
 import { useSqlReset } from "./SqlResetControl.container";
 import type { SqlSession } from "./session.adapter";
@@ -127,7 +127,7 @@ export function SqlOnlyView({
       actions={
         embedded && reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
       }
-      saveBadges={embedded && <SqlOnlyBadges kinds={noticeKinds} />}
+      saveBadges={embedded ? sqlOnlyBadgeItems(noticeKinds) : undefined}
       editorStates={editorStates}
       embedded={embedded}
       shown={{ value: shown }}
