@@ -63,7 +63,7 @@ export type SqlConsoleProps = {
    * 値は、onRun が返した結果で呼ぶ側が替える。
    */
   shown?: { value: ShownResult | undefined };
-  /** 渡すと、最後の実行がトランザクションを開いたままにしたときに、結果の上にこの文の案内を出す。 */
+  /** 渡すと、最後の実行がトランザクションを開いたままにしたときに、状態のバッジと詳細でこの文の案内を出す。 */
   transactionHint?: string;
 };
 
