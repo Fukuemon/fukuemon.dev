@@ -170,7 +170,7 @@ describe("観点 2: 320px で横にはみ出さない", () => {
     fireEvent.click(byId("badge-sql-result-summary"));
   });
 
-  it("SQL の結果のタブで、行の省略だけが起きているときは 1 つのバッジが右上に重なり、見出しが無いときもペインを押し下げない", async () => {
+  it("SQL の結果のタブで、行の省略だけが起きているときは 1 つのバッジを見出しの帯の右端に置き、見出しが無いときもペインを押し下げない", async () => {
     await page.viewport(320, 640);
     const status = createStore<DatabaseStatus>({ kind: "ready" });
     await renderSql({
