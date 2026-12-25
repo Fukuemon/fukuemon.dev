@@ -786,4 +786,49 @@ describe("Node のヘッダの折り返しと保存の状態の移設", () => {
       expect(alertsText).not.toContain(label);
     },
   );
+
+  it("320px でまとめたバッジの詳細を開いたまま件数が増減しても、詳細が開いたままでフォーカスが残り、中身と件数が新しくなる", async () => {
+    const commandFailed = createStore(false);
+    const restartReadFailed = createStore(true);
+    const versionChanged = createStore(true);
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ commandFailed, restartReadFailed, versionChanged }),
+      narrow: true,
+    });
+    const summary = await screen.findByTestId("playground-code-badge-toolbar-summary");
+    expect(summary.textContent).toBe("注意 2 件");
+    fireEvent.click(summary);
+    const closeButton = screen.getByRole("button", { name: "詳細を閉じる" });
+    closeButton.focus();
+    expect(document.activeElement).toBe(closeButton);
+
+    act(() => commandFailed.set(true));
+    await waitFor(() => expect(byId("badge-toolbar-summary").textContent).toBe("失敗など 3 件"));
+    expect({
+      expanded: byId("badge-toolbar-summary").getAttribute("aria-expanded"),
+      focused: document.activeElement === closeButton,
+      hasCommandFailed: byId("detail-toolbar-summary").textContent?.includes(
+        "起動のコマンドを実行できませんでした",
+      ),
+    }).toStrictEqual({
+      expanded: "true",
+      focused: true,
+      hasCommandFailed: true,
+    });
+
+    act(() => commandFailed.set(false));
+    await waitFor(() => expect(byId("badge-toolbar-summary").textContent).toBe("注意 2 件"));
+    expect({
+      expanded: byId("badge-toolbar-summary").getAttribute("aria-expanded"),
+      focused: document.activeElement === closeButton,
+      hasCommandFailed: byId("detail-toolbar-summary").textContent?.includes(
+        "起動のコマンドを実行できませんでした",
+      ),
+    }).toStrictEqual({
+      expanded: "true",
+      focused: true,
+      hasCommandFailed: false,
+    });
+  });
 });

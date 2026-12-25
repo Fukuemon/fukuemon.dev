@@ -6,7 +6,10 @@ import { saveStatusLabel } from "../../domain/project/labels";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
 import {
   MIN_SUMMARY_COUNT,
-  measureExpandedBadgesWidth,
+  badgeItemKey,
+  estimateBadgesWidth,
+  isBadgeDetailOpen,
+  measureExpandedBadges,
 } from "../../shared/notices/StateBadgeGroup";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
@@ -32,6 +35,7 @@ type HeaderFit = {
 };
 
 const INITIAL_FIT: HeaderFit = { hideSaveInHeader: false, collapsed: false };
+const BADGE_KEY_SEPARATOR = "\u0000";
 
 /**
  * ペインの上に置く、プロジェクトの名前、初期の状態に戻す、保存の状態、実行のボタン。
@@ -114,14 +118,24 @@ export function Toolbar({
   const actionsRef = useRef<HTMLDivElement>(null);
   const saveRef = useRef<HTMLSpanElement>(null);
   const noticesRef = useRef<HTMLDivElement>(null);
-  const measuredRef = useRef({ saveWidth: 0, badgesKey: "", badgesWidth: 0 });
+  const measuredRef = useRef<{
+    saveWidth: number;
+    badgeWidths: Map<string, number>;
+    badgeGap: number;
+  }>({
+    saveWidth: 0,
+    badgeWidths: new Map(),
+    badgeGap: 0,
+  });
   const [fit, setFit] = useState<HeaderFit>(INITIAL_FIT);
 
-  const baseBadgesKey = baseBadges.map((item) => `${item.name}:${item.label}`).join("|");
+  const baseBadgesKey = baseBadges.map(badgeItemKey).join(BADGE_KEY_SEPARATOR);
   const hasSaveAlert = saveAlert !== undefined;
 
   useLayoutEffect(() => {
     if (baseBadges.length === 0) return;
+
+    const itemKeys = baseBadgesKey === "" ? [] : baseBadgesKey.split(BADGE_KEY_SEPARATOR);
 
     const evaluate = () => {
       const header = headerRef.current;
@@ -129,24 +143,31 @@ export function Toolbar({
       const notices = noticesRef.current;
       if (!header || !actions || !notices || header.clientWidth <= 0) return;
 
+      if (fit.collapsed && isBadgeDetailOpen(notices)) return;
+
       if (!fit.hideSaveInHeader && saveRef.current !== null) {
         const sw = saveRef.current.getBoundingClientRect().width;
         if (sw > 0) measuredRef.current.saveWidth = Math.ceil(sw);
       }
 
-      if (measuredRef.current.badgesKey !== baseBadgesKey) {
+      let badgesWidth = estimateBadgesWidth(
+        itemKeys,
+        measuredRef.current.badgeWidths,
+        measuredRef.current.badgeGap,
+      );
+      if (badgesWidth === undefined) {
         if (fit.collapsed) {
           setFit((current) => ({ ...current, collapsed: false }));
           return;
         }
         const group = notices.querySelector<HTMLElement>("[data-state-badge-group]");
-        const width = group === null ? 0 : measureExpandedBadgesWidth(group);
-        if (width <= 0) return;
-        measuredRef.current.badgesKey = baseBadgesKey;
-        measuredRef.current.badgesWidth = width;
+        const measured = group === null ? undefined : measureExpandedBadges(group, itemKeys);
+        if (measured === undefined) return;
+        for (const [key, width] of measured.widths) measuredRef.current.badgeWidths.set(key, width);
+        measuredRef.current.badgeGap = measured.gap;
+        badgesWidth = measured.total;
       }
 
-      const badgesWidth = measuredRef.current.badgesWidth;
       if (badgesWidth <= 0) return;
 
       const headerStyle = getComputedStyle(header);
@@ -198,11 +219,22 @@ export function Toolbar({
     };
 
     evaluate();
-    const observer = new ResizeObserver(evaluate);
-    if (headerRef.current) observer.observe(headerRef.current);
+    const resizeObserver = new ResizeObserver(evaluate);
+    if (headerRef.current) resizeObserver.observe(headerRef.current);
+    const detailObserver = new MutationObserver(() => {
+      if (!isBadgeDetailOpen(noticesRef.current)) evaluate();
+    });
+    if (noticesRef.current) {
+      detailObserver.observe(noticesRef.current, {
+        attributes: true,
+        attributeFilter: ["aria-expanded"],
+        subtree: true,
+      });
+    }
     window.addEventListener("resize", evaluate);
     return () => {
-      observer.disconnect();
+      resizeObserver.disconnect();
+      detailObserver.disconnect();
       window.removeEventListener("resize", evaluate);
     };
   }, [

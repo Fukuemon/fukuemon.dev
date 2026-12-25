@@ -60,19 +60,60 @@ export const summaryBadgeLabel = (tone: AnchoredStatusTone, count: number): stri
   }
 };
 
-/** 展開したバッジ群の横幅（各バッジの合計幅と間の余白）を測る。測れない環境では 0 を返す。 */
-export const measureExpandedBadgesWidth = (group: HTMLElement): number => {
+/** バッジ 1 件の名称とラベルから幅キャッシュのキーを作る。 */
+export const badgeItemKey = (item: Pick<StateBadgeItem, "name" | "label">): string =>
+  `${item.name}\u0001${item.label}`;
+
+const ITEM_KEY_SEPARATOR = "\u0000";
+
+/** 展開したバッジ群から測れた各バッジの幅と間の余白。 */
+export type MeasuredBadges = {
+  total: number;
+  widths: Map<string, number>;
+  gap: number;
+};
+
+/** 展開したバッジ群の各バッジの幅と合計幅（間の余白を含む）を測る。測れない環境では undefined を返す。 */
+export const measureExpandedBadges = (
+  group: HTMLElement,
+  itemKeys: readonly string[],
+): MeasuredBadges | undefined => {
   const children = [...group.children];
-  if (children.length === 0) return 0;
+  if (children.length === 0 || children.length !== itemKeys.length) return undefined;
+  const widths = new Map<string, number>();
   let total = 0;
-  for (const child of children) {
+  for (let index = 0; index < children.length; index += 1) {
+    const child = children[index];
+    const key = itemKeys[index];
+    if (child === undefined || key === undefined) return undefined;
     const width = child.getBoundingClientRect().width;
-    if (width <= 0) return 0;
+    if (width <= 0) return undefined;
+    widths.set(key, width);
     total += width;
   }
   const gap = Number.parseFloat(getComputedStyle(group).columnGap) || 0;
-  return Math.ceil(total + gap * (children.length - 1));
+  return { total: Math.ceil(total + gap * (children.length - 1)), widths, gap };
 };
+
+/** 控えた各バッジの幅から展開時の合計幅を見積もる。知らない幅が 1 つでもあれば undefined を返す。 */
+export const estimateBadgesWidth = (
+  itemKeys: readonly string[],
+  widths: ReadonlyMap<string, number>,
+  gap: number,
+): number | undefined => {
+  if (itemKeys.length === 0) return 0;
+  let total = 0;
+  for (const key of itemKeys) {
+    const width = widths.get(key);
+    if (width === undefined || width <= 0) return undefined;
+    total += width;
+  }
+  return Math.ceil(total + gap * (itemKeys.length - 1));
+};
+
+/** 要素の中に開いている状態バッジの詳細があるかを返す。 */
+export const isBadgeDetailOpen = (container: HTMLElement | null): boolean =>
+  container !== null && container.querySelector('button[aria-expanded="true"]') !== null;
 
 /**
  * 状態バッジの並び。2 件以上あって帯に収まらないときは、1 つのバッジにまとめて件数を出し、詳細に全ての状態の題、本文、復帰の操作を並べる。
@@ -96,10 +137,13 @@ export function StateBadgeGroup({
   summaryName?: string | undefined;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const measuredRef = useRef<{ key: string; width: number } | null>(null);
+  const cacheRef = useRef<{ widths: Map<string, number>; gap: number }>({
+    widths: new Map(),
+    gap: 0,
+  });
   const [autoCollapsed, setAutoCollapsed] = useState(false);
 
-  const itemsKey = items.map((item) => `${item.name}:${item.label}`).join("|");
+  const itemsKey = items.map(badgeItemKey).join(ITEM_KEY_SEPARATOR);
   const isControlled = controlledCollapsed !== undefined;
   const shouldCollapse =
     items.length >= MIN_SUMMARY_COUNT && (isControlled ? controlledCollapsed : autoCollapsed);
@@ -110,26 +154,56 @@ export function StateBadgeGroup({
 
     if (items.length < MIN_SUMMARY_COUNT || measureAvailableWidth === undefined) return;
 
+    const itemKeys = itemsKey === "" ? [] : itemsKey.split(ITEM_KEY_SEPARATOR);
+
     const evaluate = () => {
-      if (measuredRef.current?.key !== itemsKey) {
-        if (autoCollapsed) {
+      if (autoCollapsed) {
+        if (isBadgeDetailOpen(root)) return;
+        const available = measureAvailableWidth(root);
+        if (available === undefined) {
           setAutoCollapsed(false);
           return;
         }
-        const width = measureExpandedBadgesWidth(root);
-        if (width <= 0) return;
-        measuredRef.current = { key: itemsKey, width };
+        const estimated = estimateBadgesWidth(
+          itemKeys,
+          cacheRef.current.widths,
+          cacheRef.current.gap,
+        );
+        if (estimated === undefined) {
+          if (available > 0) setAutoCollapsed(false);
+          return;
+        }
+        setAutoCollapsed(shouldCollapseForAvailableWidth(estimated, available));
+        return;
+      }
+
+      let total = estimateBadgesWidth(itemKeys, cacheRef.current.widths, cacheRef.current.gap);
+      if (total === undefined) {
+        const measured = measureExpandedBadges(root, itemKeys);
+        if (measured === undefined) return;
+        for (const [key, width] of measured.widths) cacheRef.current.widths.set(key, width);
+        cacheRef.current.gap = measured.gap;
+        total = measured.total;
       }
       const available = measureAvailableWidth(root);
-      setAutoCollapsed(shouldCollapseForAvailableWidth(measuredRef.current.width, available));
+      setAutoCollapsed(shouldCollapseForAvailableWidth(total, available));
     };
 
     evaluate();
-    const observer = new ResizeObserver(evaluate);
-    if (root.parentElement) observer.observe(root.parentElement);
+    const resizeObserver = new ResizeObserver(evaluate);
+    if (root.parentElement) resizeObserver.observe(root.parentElement);
+    const detailObserver = new MutationObserver(() => {
+      if (!isBadgeDetailOpen(root)) evaluate();
+    });
+    detailObserver.observe(root, {
+      attributes: true,
+      attributeFilter: ["aria-expanded"],
+      subtree: true,
+    });
     window.addEventListener("resize", evaluate);
     return () => {
-      observer.disconnect();
+      resizeObserver.disconnect();
+      detailObserver.disconnect();
       window.removeEventListener("resize", evaluate);
     };
   }, [items.length, itemsKey, isControlled, autoCollapsed, measureAvailableWidth]);

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   type StateBadgeItem,
+  badgeItemKey,
+  estimateBadgesWidth,
   shouldCollapseForAvailableWidth,
   summaryBadgeLabel,
   summaryBadgeTone,
@@ -44,5 +46,18 @@ describe("StateBadgeGroup のまとめ判定", () => {
     expect(shouldCollapseForAvailableWidth(120, undefined)).toBe(false);
     expect(shouldCollapseForAvailableWidth(120, 119)).toBe(true);
     expect(shouldCollapseForAvailableWidth(120, 120)).toBe(false);
+  });
+
+  it("バッジごとの幅を name と label で控え、全て既知のときだけ合計幅を見積もる", () => {
+    const a = badgeItemKey(item("danger", "a"));
+    const b = badgeItemKey(item("warning", "b"));
+    const c = badgeItemKey(item("info", "c"));
+    const widths = new Map([
+      [a, 60],
+      [b, 70],
+    ]);
+    expect(estimateBadgesWidth([], widths, 8)).toBe(0);
+    expect(estimateBadgesWidth([a, b], widths, 8)).toBe(138);
+    expect(estimateBadgesWidth([a, b, c], widths, 8)).toBeUndefined();
   });
 });
