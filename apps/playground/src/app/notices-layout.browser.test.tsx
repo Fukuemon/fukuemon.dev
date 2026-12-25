@@ -656,56 +656,66 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     },
   );
 
-  it.each([
-    [844, 360],
-    [667, 375],
-  ])(
-    "%d×%d の低い横向きで、下げると下端をはみ出すときは元の位置のまま出し画面とペインに収まる",
-    async (w, h) => {
-      const shown = createStore(false);
-      await page.viewport(844, 499);
-      await renderNode({
-        session: nodeSession({
-          installWarning: { shown, read: () => {} },
-          runtime: createStore(
-            Promise.resolve({
-              kind: "running" as const,
-              runtime: fakeRuntime(),
-              log: fakeLogTerminal({
-                output: { read: () => terminalOutput(8), subscribe: () => () => {} },
-              }),
+  /** 844×499 で下げた Toast を出してから画面を w×h に変え、下げる量が 0 になるまで待つ。 */
+  const resizeShiftedToast = async (w: number, h: number) => {
+    const shown = createStore(false);
+    await page.viewport(844, 499);
+    await renderNode({
+      session: nodeSession({
+        installWarning: { shown, read: () => {} },
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime(),
+            log: fakeLogTerminal({
+              output: { read: () => terminalOutput(8), subscribe: () => () => {} },
             }),
-          ),
-        }),
-        narrow: true,
-      });
-      fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
-      act(() => shown.set(true));
-      await waitFor(() => {
-        const input = found(document.querySelector(".xterm-helper-textarea"));
-        expect(rect(input).height).toBeGreaterThan(0);
-      });
-      await waitFor(() => expect(byId("install-warning")).toBeTruthy());
-      const toast = byId("toast");
-      const anchor = found(toast.closest("[data-toast-viewport]")?.parentElement);
-      const pane = found(anchor.parentElement);
-      await waitFor(() => expect(anchor.style.translate).not.toBe(""));
+          }),
+        ),
+      }),
+      narrow: true,
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+    act(() => shown.set(true));
+    await waitFor(() => {
+      const input = found(document.querySelector(".xterm-helper-textarea"));
+      expect(rect(input).height).toBeGreaterThan(0);
+    });
+    await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+    const toast = byId("toast");
+    const anchor = found(toast.closest("[data-toast-viewport]")?.parentElement);
+    const pane = found(anchor.parentElement);
+    await waitFor(() => expect(anchor.style.translate).not.toBe(""));
 
-      await page.viewport(w, h);
-      await waitFor(() => {
-        expect(anchor.style.translate).toBe("");
-      });
-      expect({
-        inViewport: rect(toast).bottom <= window.innerHeight,
-        inPane: rect(toast).bottom <= rect(pane).bottom,
-      }).toStrictEqual({
-        inViewport: true,
-        inPane: true,
-      });
-      fireEvent.click(byId("toast-close"));
-      expect(screen.queryByTestId("playground-code-toast")).toBeNull();
-    },
-  );
+    await page.viewport(w, h);
+    await waitFor(() => {
+      expect(anchor.style.translate).toBe("");
+    });
+    return { toast, pane };
+  };
+
+  const insideScreenAndPane = (toast: Element, pane: Element) => ({
+    inViewport: rect(toast).bottom <= window.innerHeight,
+    inPane: rect(toast).bottom <= rect(pane).bottom,
+  });
+
+  it("844×360 の低い横向きで、下げると下端をはみ出すときは元の位置のまま出し画面とペインに収まる", async () => {
+    const { toast, pane } = await resizeShiftedToast(844, 360);
+    expect(insideScreenAndPane(toast, pane)).toStrictEqual({ inViewport: true, inPane: true });
+    fireEvent.click(byId("toast-close"));
+    expect(screen.queryByTestId("playground-code-toast")).toBeNull();
+  });
+
+  it("667×375 の低い横向きで、入力の行に重ならないときは元の位置に出し画面とペインに収まる", async () => {
+    const { toast, pane } = await resizeShiftedToast(667, 375);
+    const cursor = found(document.querySelector(".xterm-helper-textarea"));
+    expect({
+      cursorOverlap: overlap(toast, cursor),
+      ...insideScreenAndPane(toast, pane),
+    }).toStrictEqual({ cursorOverlap: 0, inViewport: true, inPane: true });
+    fireEvent.click(byId("toast-close"));
+    expect(screen.queryByTestId("playground-code-toast")).toBeNull();
+  });
 });
 
 describe("ペインの位置", () => {
