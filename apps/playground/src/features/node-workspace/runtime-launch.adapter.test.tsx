@@ -131,7 +131,6 @@ describe("起動の段階と知らせ", () => {
     const badge = screen.queryByTestId("playground-code-badge-not-persisted");
     expect(badge !== null).toBe(bootNotice.startsWith("not-persisted"));
     if (badge) fireEvent.click(badge);
-    // 読み上げの LiveRegion と区別するため、画面に出る要素の中の文を確かめる
     const shown = screen.getByTestId(
       badge ? "playground-code-detail-not-persisted" : "playground-code-packages-reset",
     );

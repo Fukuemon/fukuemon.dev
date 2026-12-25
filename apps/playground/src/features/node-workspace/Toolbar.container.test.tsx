@@ -160,7 +160,6 @@ describe("Toolbar", () => {
           <ToastViewport />
         </ToastProvider>,
       );
-      // 読み上げの LiveRegion と区別するため、画面に出る要素の中の文を確かめる
       const toast = screen.getByTestId("playground-code-reload-notice");
       expect({
         title: toast.textContent?.includes("メモリが足りなくなり、ページを読み込み直しました"),

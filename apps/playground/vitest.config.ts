@@ -3,7 +3,6 @@ import viteReact from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
-// Vitest が project ごとに設定を書き換えるので、project ごとに新しく作る
 const browser = (contextOptions?: { hasTouch: boolean }) => ({
   enabled: true,
   provider: playwright(contextOptions ? { contextOptions } : {}),
@@ -14,7 +13,7 @@ const browser = (contextOptions?: { hasTouch: boolean }) => ({
 export default defineConfig({
   // テストが import する @fukuemon/runtime-bridge は、DB の中継のスクリプトを束ねて読む
   plugins: [viteReact(), runtimeScripts()],
-  // テストの途中で最適化すると Vite がテストを読み直し、CI の初回の実行が失敗する
+  // constraint: サーバーの起動後に新しい依存の import が見つかると、Vite は最適化し直してページを読み直し、CI の初回の実行が失敗する(出典: https://vite.dev/guide/dep-pre-bundling.html)
   optimizeDeps: {
     include: ["react-dom/client", "react-dom/server", "@xterm/xterm", "@xterm/addon-fit"],
     exclude: ["@electric-sql/pglite"],
@@ -30,7 +29,6 @@ export default defineConfig({
         },
       },
       {
-        // 知らせの重なりと横はみ出しは、実際の描画の矩形を測らないと確認できない
         extends: true,
         test: { name: "layout", include: ["src/**/*.browser.test.tsx"], browser: browser() },
       },
