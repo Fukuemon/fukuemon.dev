@@ -366,7 +366,7 @@ describe("バッジ 1 つではペインは下がらない", () => {
       narrow: narrowOf(w, h),
     });
     await screen.findAllByRole("tab");
-    const panel = () => rect(screen.getAllByRole("tabpanel")[0] as HTMLElement).top;
+    const panel = () => rect(found(screen.getAllByRole("tabpanel")[0])).top;
     const before = panel();
     act(() => versionChanged.set(true));
     expect(byId("badge-version-changed")).toBeTruthy();
