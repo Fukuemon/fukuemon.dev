@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { followProgress, progressAt, scrollMarks, scrollPose } from "./scroll-camera.logic";
+import {
+  flightAt,
+  followProgress,
+  planFlight,
+  progressAt,
+  scrollMarks,
+  scrollPose,
+} from "./scroll-camera.logic";
 
 const WIDE = { width: 1280, height: 800, wide: true };
 const NARROW = { width: 375, height: 812, wide: false };
@@ -142,5 +149,60 @@ describe("followProgress", () => {
     expect(next).toBeGreaterThan(0);
     expect(next).toBeLessThan(1);
     expect(followProgress(0.9999, 1, 0.016, false)).toBe(1);
+  });
+});
+
+describe("planFlight と flightAt", () => {
+  it("距離に応じて移動の長さが 900〜1100ms になる", () => {
+    expect(
+      [0.5, 1, 2, 3].map((to) => planFlight(0, to, scrollPose(0, WIDE), WIDE).ms),
+    ).toStrictEqual([950, 1000, 1100, 1100]);
+  });
+
+  it.each([
+    [WIDE, 0, 1],
+    [WIDE, 0, 2],
+    [WIDE, 0.5, 2],
+    [WIDE, 3, 0],
+    [WIDE, 3, 1],
+    [WIDE, 3, 2],
+    [NARROW, 0, 2],
+    [NARROW, 3, 0],
+  ] as const)(
+    "始まりと終わりが押す前と後の姿勢に一致し、途中で急に変わらない（%o、%f -> %f）",
+    (view, from, to) => {
+      const startPose = scrollPose(from, view);
+      const endPose = scrollPose(to, view);
+      const flight = planFlight(from, to, startPose, view);
+      const frames = steps(0, flight.ms, 1000).map((t) => flightAt(flight, t, view));
+      const first = frames[0];
+      const last = frames.at(-1);
+      const keys = ["x", "y", "z", "yaw", "pitch", "px", "py", "fov"] as const;
+      const jumps = frames.slice(1).map((frame, i) => {
+        const before = frames[i] ?? frame;
+        return Math.max(...keys.map((key) => Math.abs(frame.pose[key] - before.pose[key])));
+      });
+      expect({
+        startMatch: keys.every((key) => Math.abs((first?.pose[key] ?? 0) - startPose[key]) < 1e-6),
+        endMatch: keys.every((key) => Math.abs((last?.pose[key] ?? 0) - endPose[key]) < 1e-6),
+        maxJump: Math.max(...jumps) < 0.1,
+      }).toStrictEqual({ startMatch: true, endMatch: true, maxJump: true });
+    },
+  );
+
+  it("本文はいったん消えて霞が重なり、移り終えると元に戻る", () => {
+    const flight = planFlight(3, 0, scrollPose(3, WIDE), WIDE);
+    const sample = (ratio: number) => flightAt(flight, flight.ms * ratio, WIDE);
+    expect({
+      start: [sample(0).swapped, sample(0).alpha, sample(0).veil, sample(0).done],
+      swap: [sample(0.12).swapped, sample(0.12).alpha],
+      mid: [sample(0.5).veil > 0.45, sample(0.5).alpha > 0 && sample(0.5).alpha < 1],
+      end: [sample(1).done, sample(1).alpha, sample(1).veil],
+    }).toStrictEqual({
+      start: [false, 1, 0, false],
+      swap: [true, 0],
+      mid: [true, true],
+      end: [true, 1, 0],
+    });
   });
 });
