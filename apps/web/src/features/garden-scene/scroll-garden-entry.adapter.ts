@@ -17,12 +17,27 @@ import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
 import { createInkColor, createInkToolkit, type InkToolkit } from "./ink-materials.adapter";
 import { INK_TIME_PALETTES, SCROLL_TEXT_COLORS } from "./scene-colors.logic";
 import {
+  ZERO_POSE_OFFSET,
+  applyPoseOffset,
+  flightAt,
+  followPoseOffset,
   followProgress,
+  hasPoseOffset,
+  planFlight,
+  poseOffsetBetween,
   progressAt,
   scrollMarks,
   scrollPose,
+  type Flight,
+  type PoseOffset,
   type ScrollPose,
 } from "./scroll-camera.logic";
+import {
+  initialSlowState,
+  shouldSkipIdleFrame,
+  slowPixelScale,
+  stepSlowState,
+} from "./scroll-frame.logic";
 import { SCROLL_MOSS, advanceSimTime } from "./scroll-garden-layout.logic";
 import { createScrollFalling, createScrollPlants } from "./scroll-garden-plants.adapter";
 import {
@@ -39,6 +54,7 @@ import {
   createScrollStonesAndSand,
 } from "./scroll-garden-terrain.adapter";
 import { createScrollMargin } from "./scroll-margin.adapter";
+import { wireStations } from "./scroll-stations.adapter";
 
 function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay, season: Season): void {
   const palette = INK_TIME_PALETTES[time];
@@ -148,7 +164,7 @@ function startScrollGarden(
   season: Season,
   time: TimeOfDay,
   onBroken: () => void,
-): { pause: (paused: boolean) => void; stop: () => void } | null {
+): { pause: (paused: boolean) => void; finishPendingLand: () => void; stop: () => void } | null {
   const canvas = stage.querySelector("canvas");
   if (!canvas) return null;
   ColorManagement.enabled = false;
@@ -170,20 +186,31 @@ function startScrollGarden(
     () => stopped,
   );
 
+  const content = document.querySelector<HTMLElement>("[data-garden-content]");
+
   const cleanup = (): void => {
     stopped = true;
     loop.cancel();
     listeners.abort();
+    if (content) content.style.opacity = "";
     if (scene) disposeScene(scene, toolkit);
     toolkit?.dispose();
     releaseRenderer(renderer);
   };
 
+  let finishPendingLand: () => void = () => {};
+
   const broken = (err: unknown): void => {
     if (stopped) return;
+    stopped = true;
     console.error(err);
-    cleanup();
-    onBroken();
+    if (content) content.style.opacity = "";
+    finishPendingLand();
+    try {
+      onBroken();
+    } finally {
+      cleanup();
+    }
   };
 
   try {
@@ -193,9 +220,10 @@ function startScrollGarden(
 
     const camera = new PerspectiveCamera(46, 1, 0.05, 420);
     const colors = SCROLL_TEXT_COLORS[time];
+    const palette = INK_TIME_PALETTES[time];
     root.style.setProperty("--scroll-text", colors.text);
     root.style.setProperty("--scroll-sub", colors.sub);
-    const margin = createScrollMargin(toolkit, colors.margin);
+    const margin = createScrollMargin(toolkit, colors.margin, palette.mist);
     listeners.signal.addEventListener("abort", () => margin.dispose());
     renderer.autoClear = false;
 
@@ -205,6 +233,34 @@ function startScrollGarden(
     const size = { width: 1, height: 1, wide: false };
     let marks: ReturnType<typeof scrollMarks> = [];
     let progress: number | null = null;
+    let currentPose: ScrollPose | null = null;
+    let poseOffset: PoseOffset = ZERO_POSE_OFFSET;
+    let currentAlpha = 1;
+    let currentVeil = 0;
+    let interrupted = false;
+    let slowState = initialSlowState();
+    let idle = false;
+    let flight: {
+      plan: Flight;
+      start: number | null;
+      land: (() => number) | null;
+      focus: (() => void) | null;
+      landedY: number | null;
+    } | null = null;
+
+    finishPendingLand = (): void => {
+      if (!flight?.land) return;
+      const land = flight.land;
+      const focus = flight.focus;
+      flight.land = null;
+      flight.focus = null;
+      try {
+        land();
+        focus?.();
+      } catch (err) {
+        console.error(err);
+      }
+    };
 
     const measure = (): void => {
       marks = scrollMarks(
@@ -221,6 +277,7 @@ function startScrollGarden(
 
     const place = (pose: ScrollPose, toolkit: InkToolkit): void => {
       const { width, height } = size;
+      currentPose = pose;
       camera.position.set(pose.x, pose.y, pose.z);
       camera.rotation.set(pose.pitch, pose.yaw, 0, "YXZ");
       camera.fov = pose.fov;
@@ -235,24 +292,121 @@ function startScrollGarden(
       size.width = stage.clientWidth || innerWidth;
       size.height = stage.clientHeight || innerHeight;
       size.wide = wideQuery.matches;
-      renderer.setPixelRatio(pixelRatio(devicePixelRatio, size.width < size.height));
+      renderer.setPixelRatio(
+        pixelRatio(devicePixelRatio, size.width < size.height) * slowPixelScale(slowState.level),
+      );
       renderer.setSize(size.width, size.height, false);
       measure();
     };
 
+    const on = { signal: listeners.signal };
+    const stations = wireStations(
+      sections,
+      (index, land, focus) => {
+        if (flight !== null && flight.plan.to === index) {
+          if (focus !== null) {
+            if (flight.land !== null) flight.focus = focus;
+            else focus();
+          }
+          loop.kick();
+          return;
+        }
+        const currentProgress = progress ?? progressAt(marks, scrollY);
+        const arrived =
+          flight === null && !hasPoseOffset(poseOffset) && Math.abs(index - currentProgress) < 0.02;
+        interrupted = false;
+        poseOffset = ZERO_POSE_OFFSET;
+        if (paused || arrived) {
+          flight = null;
+          currentAlpha = 1;
+          currentVeil = 0;
+          if (content) content.style.opacity = "";
+          land();
+          focus?.();
+          progress = index;
+          stations.mark(Math.min(2, index));
+        } else {
+          const startPose = currentPose ?? scrollPose(currentProgress, size);
+          flight = {
+            plan: planFlight(currentProgress, index, startPose, size, currentAlpha, currentVeil),
+            start: null,
+            land,
+            focus,
+            landedY: null,
+          };
+        }
+        loop.kick();
+      },
+      listeners.signal,
+    );
+
     const draw = (now: number): void => {
       if (!toolkit || !scene) return;
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+      if (document.hidden) {
+        last = 0;
+        return;
+      }
+      const target = progressAt(marks, scrollY);
+      const active =
+        flight !== null ||
+        (!paused && (hasPoseOffset(poseOffset) || (progress !== null && progress !== target)));
+      if (shouldSkipIdleFrame(idle, active, now, last)) {
+        loop.kick();
+        return;
+      }
+      const gap = last ? now - last : 16;
+      const dt = Math.min(0.05, gap / 1000);
       last = now;
+      const slowStep = stepSlowState(slowState, gap, !idle && active, paused);
+      slowState = slowStep.state;
+      if (slowStep.downgraded) resize();
       simSec = advanceSimTime(simSec, dt, paused);
       toolkit.uniforms.uTime.value = simSec;
-      const target = progressAt(marks, scrollY);
-      progress = followProgress(progress ?? target, target, dt, paused);
-      place(scrollPose(progress, size), toolkit);
+
+      let alpha = 1;
+      let veil = 0;
+      if (flight !== null) {
+        flight.start ??= now;
+        const frame = flightAt(flight.plan, now - flight.start, size);
+        if (frame.swapped && flight.land !== null) {
+          const land = flight.land;
+          const focus = flight.focus;
+          flight.land = null;
+          flight.focus = null;
+          flight.landedY = land();
+          focus?.();
+        }
+        progress = frame.progress;
+        place(frame.pose, toolkit);
+        if (frame.done) {
+          flight = null;
+        } else {
+          alpha = frame.alpha;
+          veil = frame.veil;
+        }
+      } else {
+        progress = followProgress(progress ?? target, target, dt, paused);
+        poseOffset = followPoseOffset(poseOffset, dt, paused);
+        place(applyPoseOffset(scrollPose(progress, size), poseOffset), toolkit);
+      }
+
+      currentAlpha = alpha;
+      currentVeil = veil;
+      if (content) content.style.opacity = alpha === 1 ? "" : String(alpha);
       renderer.clear();
       renderer.render(scene, camera);
-      margin.draw(renderer, size.width, size.height, size.wide);
-      if (!paused || progress !== Math.round(target)) loop.kick();
+      margin.draw(renderer, size.width, size.height, size.wide, alpha, veil);
+
+      if (flight === null) {
+        if (paused || progress === target) interrupted = false;
+        const stationProgress = interrupted ? target : progress;
+        stations.mark(Math.min(2, Math.floor(stationProgress + 0.5)));
+      }
+
+      const stillMoving =
+        flight !== null || (!paused && (hasPoseOffset(poseOffset) || progress !== target));
+      idle = !stillMoving;
+      if (!paused || stillMoving || progress !== Math.round(target)) loop.kick();
       else last = 0;
     };
 
@@ -264,9 +418,35 @@ function startScrollGarden(
       }
     };
 
-    const on = { signal: listeners.signal };
     addEventListener("resize", resize, on);
-    addEventListener("scroll", () => loop.kick(), { ...on, passive: true });
+    wideQuery.addEventListener("change", resize, on);
+    addEventListener(
+      "scroll",
+      () => {
+        if (flight !== null && flight.landedY !== null && Math.abs(scrollY - flight.landedY) > 40) {
+          if (currentPose !== null && progress !== null) {
+            poseOffset = poseOffsetBetween(currentPose, scrollPose(progress, size));
+          }
+          flight = null;
+          interrupted = true;
+          currentAlpha = 1;
+          currentVeil = 0;
+          if (content) content.style.opacity = "";
+        }
+        loop.kick();
+      },
+      { ...on, passive: true },
+    );
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        if (!document.hidden) {
+          last = 0;
+          loop.kick();
+        }
+      },
+      on,
+    );
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
     for (const element of document.querySelectorAll("[data-garden-margin]")) {
@@ -281,8 +461,22 @@ function startScrollGarden(
     return {
       pause(nextPaused) {
         paused = nextPaused;
+        if (paused) {
+          poseOffset = ZERO_POSE_OFFSET;
+          if (flight !== null) {
+            finishPendingLand();
+            progress = flight.plan.to;
+            stations.mark(Math.min(2, flight.plan.to));
+            flight = null;
+            interrupted = false;
+            currentAlpha = 1;
+            currentVeil = 0;
+            if (content) content.style.opacity = "";
+          }
+        }
         loop.kick();
       },
+      finishPendingLand,
       stop: cleanup,
     };
   } catch (err) {
@@ -328,11 +522,13 @@ function boot(): void {
       }
       if (change.on) return;
       try {
+        garden.finishPendingLand();
         leaveKeepingPlace();
-        garden.stop();
       } catch (err) {
         console.error(err);
         leave();
+      } finally {
+        garden.stop();
       }
     },
     { signal: wiring.signal },

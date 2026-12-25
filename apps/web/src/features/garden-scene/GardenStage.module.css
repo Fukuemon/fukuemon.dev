@@ -129,9 +129,12 @@
   white-space: nowrap;
 }
 
-/* 新しい庭は、ページのスクロールを止めず、canvas を本文の後ろに固定する */
+/* 新しい庭は、ページのスクロールを止めず、canvas を本文の後ろに固定し、フォーカスした要素がヘッダーと帯に隠れないようにする */
 :global(html.stage-on.scroll-garden) {
   overflow: visible;
+  --site-header-scroll-offset: calc(4rem + var(--app-space-sm));
+  scroll-padding-block-start: var(--site-header-scroll-offset);
+  scroll-padding-block-end: calc(2.75rem + var(--app-space-lg-xl) + var(--app-space-sm));
 }
 
 :global(html.stage-on.scroll-garden) .stage {

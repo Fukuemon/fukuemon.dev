@@ -12,6 +12,39 @@ export type ScrollPose = Readonly<{
   fov: number;
 }>;
 
+/** 場所を移る動きの計画 */
+export type Flight = Readonly<{
+  from: number;
+  to: number;
+  fromYaw: number;
+  fromPxOffset: number;
+  fromPyOffset: number;
+  fromAlpha: number;
+  fromVeil: number;
+  ms: number;
+}>;
+
+/** 中断した瞬間のカメラの姿勢と、道筋の姿勢との差 */
+export type PoseOffset = Readonly<{
+  yaw: number;
+  px: number;
+  py: number;
+}>;
+
+/** 姿勢の差が無い状態 */
+export const ZERO_POSE_OFFSET: PoseOffset = { yaw: 0, px: 0, py: 0 };
+
+/** 場所を移る途中の 1 コマの状態 */
+export type FlightFrame = Readonly<{
+  done: boolean;
+  swapped: boolean;
+  progress: number;
+  yaw: number;
+  alpha: number;
+  veil: number;
+  pose: ScrollPose;
+}>;
+
 /** 画面の大きさ。`wide` は、CSS と同じ条件で判定した広い画面かどうか */
 type Viewport = Readonly<{ width: number; height: number; wide: boolean }>;
 type SectionBox = Readonly<{ top: number; height: number }>;
@@ -49,6 +82,10 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 const smooth = (x: number): number => {
   const k = clamp01(x);
   return k * k * (3 - 2 * k);
+};
+const glide = (x: number): number => {
+  const k = clamp01(x);
+  return k * k * k * (k * (k * 6 - 15) + 10);
 };
 
 /** 3 次の曲線の、区間 b〜c の位置 t（0〜1）の値 */
@@ -111,28 +148,37 @@ const between = (a: ScrollPose, b: ScrollPose, k: number): ScrollPose => ({
 /**
  * 進み具合と画面の大きさから、カメラの姿勢を求める。
  * 場面の間では景色を画面の中央へ寄せ、横長の画面のプロフィールではカメラを少し右へ向ける。
+ * @param q 進み具合（0 プロフィール、1 経歴、2 ポートフォリオ、3 巻末）
+ * @param view 画面の大きさ
+ * @param flyYaw 場所を移る途中の左右の向き（ラジアン）。指定時は場面の間の中央寄せとプロフィールの向き補正を行わない
+ * @returns カメラの姿勢
+ * @example
+ * ```ts
+ * scrollPose(0, { width: 1280, height: 800, wide: true });
+ * ```
  */
-export function scrollPose(q: number, view: Viewport): ScrollPose {
+export function scrollPose(q: number, view: Viewport, flyYaw?: number): ScrollPose {
   const { width, height } = view;
   const portrait = width < height;
   const wide = !portrait && view.wide;
   const fov = portrait ? 68 : 55;
   if (q > LAST) {
     const end = { ...END, px: wide ? 0.14 : 0, py: wide ? 0 : 0.2, fov };
-    return between(scrollPose(LAST, view), end, smooth((q - LAST) / (3 - LAST)));
+    const pose = between(scrollPose(LAST, view), end, smooth((q - LAST) / (3 - LAST)));
+    return flyYaw === undefined ? pose : { ...pose, yaw: flyYaw };
   }
   let [px, py] = wide ? [0.2, 0] : [0, 0.21];
-  let yaw = yawAt(q);
+  let yaw = flyYaw ?? yawAt(q);
   const i = Math.min(2, Math.floor(q));
   const drift = present(DRIFT[i]);
-  if (q - i > drift && q < 2) {
+  if (flyYaw === undefined && q - i > drift && q < 2) {
     const keep = 1 - 0.92 * Math.sin((Math.PI * (q - i - drift)) / (1 - drift)) ** 2;
     px *= keep;
     py *= keep;
   }
   if (!portrait) {
     const profile = 1 - smooth(q / 0.5);
-    yaw -= 0.15 * profile;
+    if (flyYaw === undefined) yaw -= 0.15 * profile;
     px += 0.075 * profile;
   }
   const [k, u] = segmentAt(TRACK, q);
@@ -188,4 +234,151 @@ export function progressAt(marks: readonly Mark[], scrollY: number): number {
 export function followProgress(u: number, target: number, dt: number, still: boolean): number {
   if (still) return Math.round(target);
   return Math.abs(target - u) > 0.0006 ? u + (target - u) * (1 - Math.exp(-dt * 9)) : target;
+}
+
+const POSE_OFFSET_EPSILON = 0.0006;
+
+const decayOffset = (value: number, factor: number): number =>
+  Math.abs(value) > POSE_OFFSET_EPSILON ? value * factor : 0;
+
+/**
+ * 中断した瞬間のカメラの姿勢と、道筋の姿勢との差を求める。
+ * @param fromPose 中断した瞬間の姿勢
+ * @param basePose 同じ進み具合における道筋の姿勢
+ * @returns 向きとずらしの差
+ * @example
+ * ```ts
+ * const view = { width: 1280, height: 800, wide: true };
+ * poseOffsetBetween(scrollPose(1, view, -0.9), scrollPose(1, view));
+ * ```
+ */
+export function poseOffsetBetween(fromPose: ScrollPose, basePose: ScrollPose): PoseOffset {
+  const yaw = fromPose.yaw - basePose.yaw;
+  const px = fromPose.px - basePose.px;
+  const py = fromPose.py - basePose.py;
+  return Math.abs(yaw) <= POSE_OFFSET_EPSILON &&
+    Math.abs(px) <= POSE_OFFSET_EPSILON &&
+    Math.abs(py) <= POSE_OFFSET_EPSILON
+    ? ZERO_POSE_OFFSET
+    : { yaw, px, py };
+}
+
+/** 姿勢の差が残っているかを返す */
+export function hasPoseOffset(offset: PoseOffset): boolean {
+  return offset.yaw !== 0 || offset.px !== 0 || offset.py !== 0;
+}
+
+/**
+ * 中断した姿勢の差を、進み具合の追従と同じ速さで 0 に近づける。
+ * @param offset 今の姿勢の差
+ * @param dt 前のコマからの秒数
+ * @param still アニメーションがオフ。差をすぐに 0 にする
+ * @returns 次のコマの姿勢の差
+ * @example
+ * ```ts
+ * followPoseOffset({ yaw: 1, px: 0, py: 0 }, 0.016, false);
+ * ```
+ */
+export function followPoseOffset(offset: PoseOffset, dt: number, still: boolean): PoseOffset {
+  if (still || !hasPoseOffset(offset)) return ZERO_POSE_OFFSET;
+  const factor = Math.exp(-dt * 9);
+  const yaw = decayOffset(offset.yaw, factor);
+  const px = decayOffset(offset.px, factor);
+  const py = decayOffset(offset.py, factor);
+  return yaw === 0 && px === 0 && py === 0 ? ZERO_POSE_OFFSET : { yaw, px, py };
+}
+
+/**
+ * 道筋の姿勢に、中断した姿勢の差を加える。
+ * @param pose 道筋の姿勢
+ * @param offset 残っている姿勢の差
+ * @returns 差を加えた姿勢
+ * @example
+ * ```ts
+ * const view = { width: 1280, height: 800, wide: true };
+ * applyPoseOffset(scrollPose(1, view), { yaw: 0.2, px: 0, py: 0 });
+ * ```
+ */
+export function applyPoseOffset(pose: ScrollPose, offset: PoseOffset): ScrollPose {
+  if (!hasPoseOffset(offset)) return pose;
+  return {
+    ...pose,
+    yaw: pose.yaw + offset.yaw,
+    px: pose.px + offset.px,
+    py: pose.py + offset.py,
+  };
+}
+
+/**
+ * 場所を移る動きの長さ（900〜1100ms）と、始まりの姿勢・濃さ・霞を計画する。
+ * @param from 移り始めの進み具合（0〜3）
+ * @param to 目的の場所の進み具合（0、1、2）
+ * @param fromPose 移り始めのカメラの姿勢
+ * @param view 画面の大きさ
+ * @param fromAlpha 移り始めの本文の濃さ（0〜1）。通常の移動は 1
+ * @param fromVeil 移り始めの霞の濃さ（0〜1）。通常の移動は 0
+ * @returns 移動の計画
+ * @example
+ * ```ts
+ * const view = { width: 1280, height: 800, wide: true };
+ * planFlight(0, 1, scrollPose(0, view), view);
+ * ```
+ */
+export function planFlight(
+  from: number,
+  to: number,
+  fromPose: ScrollPose,
+  view: Viewport,
+  fromAlpha = 1,
+  fromVeil = 0,
+): Flight {
+  const baseFrom = scrollPose(from, view, fromPose.yaw);
+  return {
+    from,
+    to,
+    fromYaw: fromPose.yaw,
+    fromPxOffset: fromPose.px - baseFrom.px,
+    fromPyOffset: fromPose.py - baseFrom.py,
+    fromAlpha: clamp01(fromAlpha),
+    fromVeil: clamp01(fromVeil),
+    ms: 900 + Math.min(200, 100 * Math.abs(to - from)),
+  };
+}
+
+/**
+ * 場所を移る途中の経過時間から、進み具合、向き、本文の濃さ、霞の濃さ、カメラの姿勢を求める。
+ * @param flight `planFlight` が返した移動の計画
+ * @param elapsed 移動を始めてからの経過時間（ms）
+ * @param view 画面の大きさ
+ * @returns その時点の移動状態と姿勢
+ * @example
+ * ```ts
+ * const view = { width: 1280, height: 800, wide: true };
+ * flightAt(planFlight(0, 1, scrollPose(0, view), view), 500, view);
+ * ```
+ */
+export function flightAt(flight: Flight, elapsed: number, view: Viewport): FlightFrame {
+  const k = clamp01(elapsed / flight.ms);
+  const e = glide(k);
+  const progress = mix(flight.from, flight.to, e);
+  const toYaw = scrollPose(flight.to, view).yaw;
+  const yaw = mix(flight.fromYaw, toYaw, e);
+  const base = scrollPose(progress, view, yaw);
+  const pose: ScrollPose = {
+    ...base,
+    px: base.px + flight.fromPxOffset * (1 - e),
+    py: base.py + flight.fromPyOffset * (1 - e),
+  };
+  const baseVeil =
+    k >= 1 ? 0 : Math.sin(Math.PI * k) * 0.5 * Math.min(1, Math.abs(flight.to - flight.from));
+  const veil = k >= 1 ? 0 : Math.max(baseVeil, flight.fromVeil * (1 - smooth(k)));
+  return {
+    done: k >= 1,
+    swapped: k >= 0.12,
+    progress,
+    yaw,
+    alpha: k < 0.12 ? flight.fromAlpha * (1 - k / 0.12) : clamp01((k - 0.42) / 0.3),
+    veil,
+    pose,
+  };
 }
