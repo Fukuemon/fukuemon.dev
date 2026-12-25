@@ -1281,12 +1281,12 @@ describe("まとめたバッジの測り直しと、詳細を閉じた後", () =
 
   it("1 件へ減った詳細を閉じると収まりを測り直し、収まる幅では保存の文を戻す", async () => {
     const versionChanged = createStore(true);
-    // constraint: まとめたバッジと残り 1 件のバッジの幅が同じだと、閉じたときに帯の大きさが変わらない
+    // constraint: まとめたバッジと残り 1 件のバッジの幅が同じだと、閉じたときに帯の大きさが変わらない。書体で前提の幅が変わらないように、展開した 2 件も同じ幅にする
     const sameWidth = document.createElement("style");
-    sameWidth.textContent = "[data-state-badge-group] > :only-child button { width: 72px; }";
+    sameWidth.textContent = "[data-state-badge-group] button[aria-expanded] { width: 140px; }";
     onTestFinished(() => sameWidth.remove());
     document.head.append(sameWidth);
-    await page.viewport(352, 844);
+    await page.viewport(445, 844);
     await renderNode({
       session: nodeSession({ bootNotice: createStore("not-persisted" as const), versionChanged }),
       narrow: true,
