@@ -42,6 +42,18 @@
   gap: var(--app-space-lg);
 }
 
+.badges {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-lg) var(--app-space-md);
+}
+
+.badges:empty {
+  display: none;
+}
+
 .wideEditor {
   block-size: 24rem;
 }

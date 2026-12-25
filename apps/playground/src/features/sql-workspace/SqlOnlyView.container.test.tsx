@@ -1,3 +1,4 @@
+import { ToastProvider } from "@fukuemon/ui";
 // @vitest-environment jsdom
 import type { SqlResponse } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
@@ -83,13 +84,15 @@ afterEach(() => {
 const mount = async (session: SqlSession, sample?: typeof postgresqlSample) => {
   await act(async () => {
     root.render(
-      <SqlOnlyView
-        embedded={false}
-        nodeDatabase={false}
-        projectName="SQL"
-        sample={sample}
-        session={session}
-      />,
+      <ToastProvider>
+        <SqlOnlyView
+          embedded={false}
+          nodeDatabase={false}
+          projectName="SQL"
+          sample={sample}
+          session={session}
+        />
+      </ToastProvider>,
     );
   });
 };

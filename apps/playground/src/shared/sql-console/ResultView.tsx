@@ -1,6 +1,7 @@
 import { Notice } from "@fukuemon/ui";
 import type { SqlResponse } from "@fukuemon/sql-runtime";
 
+import { StateBadge } from "../notices/StateBadge";
 import { ResultBody } from "./ResultBody";
 import { formatMs } from "./result";
 import styles from "./ResultView.module.css";
@@ -36,9 +37,23 @@ export function ResultView({ response }: ResultViewProps) {
   const last = response.results.at(-1);
   return (
     <div className={styles["root"]}>
-      <p className={styles["summary"]}>
-        {response.results.length} 個の文を {formatMs(response.ms)} で実行しました。
-      </p>
+      <div className={styles["heading"]}>
+        <p className={styles["summary"]}>
+          {response.results.length} 個の文を {formatMs(response.ms)} で実行しました。
+        </p>
+        {last?.truncated && (
+          <StateBadge
+            align="start"
+            label="行を省略"
+            name="truncated"
+            title="結果の行を切りました"
+            tone="warning"
+          >
+            全体の {last.totalRows.toLocaleString()} 行のうち、先頭の{" "}
+            {last.rows.length.toLocaleString()} 行を表示しています。
+          </StateBadge>
+        )}
+      </div>
       {last && <ResultBody result={last} />}
     </div>
   );

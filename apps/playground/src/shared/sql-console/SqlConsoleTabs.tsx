@@ -1,4 +1,5 @@
 import { PaneTabs } from "@fukuemon/ui";
+import { ToastHost } from "../notices/ToastHost";
 import type { ReactNode, Ref } from "react";
 
 import { EDITOR_ICON, RESULT_ICON } from "../layout/Icons";
@@ -46,7 +47,10 @@ export function SqlConsoleTabs({
             content: <div className={styles["result"]}>{results}</div>,
           },
           ...(panes.extra ?? []),
-        ]}
+        ].map((item) => ({
+          ...item,
+          content: <ToastHost active={item.id === panes.selected}>{item.content}</ToastHost>,
+        }))}
         label="SQL のペイン"
         onSelect={panes.onSelect}
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}

@@ -5,6 +5,7 @@ import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
+import { SqlBadges, useAnnounceStopped } from "./SqlBadges";
 import { SqlInput } from "./SqlInput";
 import { SqlResults } from "./SqlResults";
 import { SqlRunRow } from "./SqlRunRow";
@@ -51,6 +52,8 @@ export type SqlConsoleProps = {
   editorStates?: EditorStates;
   /** 初期の状態に戻した回数。増えたときは、入力欄の元に戻す履歴を消す。 */
   resets?: number | undefined;
+  /** 保存の状態のバッジ。状態のバッジと同じ帯に置く。 */
+  saveBadges?: ReactNode;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
   actions?: ReactNode;
   /**
@@ -86,6 +89,7 @@ export function SqlConsole({
   editorStates: givenStates,
   resets,
   actions,
+  saveBadges,
   transactionHint,
   shown: givenShown,
 }: SqlConsoleProps) {
@@ -104,6 +108,20 @@ export function SqlConsole({
   const [ownStates] = useState<EditorStates>(() => new Map());
   const editorStates = givenStates ?? ownStates;
   const focusOrigin = useEditorFocusOrigin();
+  useAnnounceStopped(database, stoppedHint);
+  // constraint: 狭い配置の実行の行は画面の下端にあり、下に開く詳細が画面の外へ出るので、状態のバッジはタブの中身の上端に置く
+  const badgesOnTop = !dense && mode !== "wide";
+  const badges = (
+    <>
+      <SqlBadges
+        database={database}
+        stoppedHint={stoppedHint}
+        transactionHint={shown?.response.inTransaction === true ? transactionHint : undefined}
+      />
+      {saveBadges}
+    </>
+  );
+  const topBadges = badgesOnTop && <div className={styles["badges"]}>{badges}</div>;
 
   const editor = (
     <SqlInput
@@ -125,19 +143,15 @@ export function SqlConsole({
       runLabel={runLabel}
       runVariant={runVariant}
       hintId={hintId}
-      actions={actions}
+      actions={
+        <>
+          {!badgesOnTop && badges}
+          {actions}
+        </>
+      }
     />
   );
-  const results = (
-    <SqlResults
-      dense={dense}
-      progress={progress}
-      database={database}
-      stoppedHint={stoppedHint}
-      transactionHint={transactionHint}
-      shown={shown}
-    />
-  );
+  const results = <SqlResults dense={dense} progress={progress} badges={topBadges} shown={shown} />;
 
   if (dense) {
     return (
@@ -158,7 +172,7 @@ export function SqlConsole({
         </div>
         {runRow}
         {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（apps/playground/adr/flush-panes.md） */}
-        {(progress !== undefined || database.kind === "stopped" || shown !== undefined) && (
+        {(progress !== undefined || shown !== undefined) && (
           <div className={styles["results"]}>{results}</div>
         )}
       </div>
@@ -168,6 +182,7 @@ export function SqlConsole({
     <SqlConsoleTabs
       input={
         <>
+          {topBadges}
           <div className={styles["narrowEditor"]} data-focus-ring="editor" {...focusOrigin}>
             {editor}
           </div>

@@ -1,3 +1,4 @@
+import { ToastProvider } from "@fukuemon/ui";
 // @vitest-environment jsdom
 import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
 import { act, type ComponentProps } from "react";
@@ -62,15 +63,17 @@ afterEach(() => {
 const render = (props: Partial<ComponentProps<typeof SqlConsole>> = {}) =>
   act(() =>
     root.render(
-      <SqlConsole
-        fileName="query.sql"
-        onChange={() => undefined}
-        onRun={async () => succeeded}
-        running={false}
-        status={status}
-        value="select 42 as answer"
-        {...props}
-      />,
+      <ToastProvider>
+        <SqlConsole
+          fileName="query.sql"
+          onChange={() => undefined}
+          onRun={async () => succeeded}
+          running={false}
+          status={status}
+          value="select 42 as answer"
+          {...props}
+        />
+      </ToastProvider>,
     ),
   );
 
