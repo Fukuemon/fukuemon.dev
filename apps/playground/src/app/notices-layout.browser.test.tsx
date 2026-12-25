@@ -212,6 +212,71 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     fireEvent.click(byId("toast-close"));
     expect(screen.queryByTestId("playground-code-toast")).toBeNull();
   });
+
+  const terminalOutput = (lines: number) =>
+    lines === 0
+      ? "$ "
+      : `${Array.from({ length: lines }, (_, index) => `line ${index}`).join("\r\n")}\r\n$ `;
+
+  it.each([
+    [390, 844, false],
+    [320, 700, false],
+    [640, 560, true],
+    [844, 499, false],
+  ])(
+    "%d×%d（埋め込み %s）で、出力 0・8 行は入力の行の下 +8px にずらし、10 行はそのまま重ならない",
+    async (w, h, embedded) => {
+      for (const lines of [0, 8, 10]) {
+        const shown = createStore(false);
+        await page.viewport(w, h);
+        await renderNode({
+          session: nodeSession({
+            installWarning: { shown, read: () => {} },
+            runtime: createStore(
+              Promise.resolve({
+                kind: "running" as const,
+                runtime: fakeRuntime(),
+                log: fakeLogTerminal({
+                  output: { read: () => terminalOutput(lines), subscribe: () => () => {} },
+                }),
+              }),
+            ),
+          }),
+          embedded,
+          narrow: true,
+        });
+        fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+        act(() => shown.set(true));
+        const cursor = await waitFor(() => {
+          const input = found(document.querySelector(".xterm-helper-textarea"));
+          expect(rect(input).height).toBeGreaterThan(0);
+          return input;
+        });
+        await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+        const toast = byId("toast");
+        const tabs = tabBar();
+        if (lines === 10) {
+          await waitFor(() => expect(rect(toast).bottom).toBeLessThanOrEqual(rect(cursor).top));
+        } else {
+          await waitFor(() =>
+            expect(rect(toast).top).toBeGreaterThanOrEqual(Math.floor(rect(cursor).bottom + 8)),
+          );
+        }
+        expect({
+          lines,
+          inView: rect(toast).bottom <= window.innerHeight,
+          tabsOverlap: overlap(toast, tabs),
+        }).toStrictEqual({
+          lines,
+          inView: true,
+          tabsOverlap: 0,
+        });
+        fireEvent.click(byId("toast-close"));
+        expect(screen.queryByTestId("playground-code-toast")).toBeNull();
+        cleanup();
+      }
+    },
+  );
 });
 
 describe("ペインの位置", () => {
