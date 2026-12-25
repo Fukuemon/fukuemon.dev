@@ -5,7 +5,9 @@ import { type ReactElement, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
+import { Dialog } from "../../base/Dialog/Dialog";
 import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
+import { FileDrawer } from "../FileDrawer/FileDrawer";
 import { type ToastApi, ToastProvider, ToastViewport, useToast } from "./ToastProvider";
 import * as stories from "./ToastProvider.stories";
 
@@ -385,4 +387,153 @@ describe("ToastProvider", () => {
       });
     },
   );
+
+  it("モーダルが開いている間は一番手前のモーダル内の常設 LiveRegion にだけ流し、開閉だけでは再送しない", () => {
+    let api: ToastApi | undefined;
+    function ModalHarness({
+      drawerOpen,
+      dialogOpen,
+      mountDialog = true,
+    }: {
+      drawerOpen: boolean;
+      dialogOpen: boolean;
+      mountDialog?: boolean;
+    }): ReactElement {
+      api = useToast();
+      return (
+        <div>
+          <FileDrawer
+            isOpen={drawerOpen}
+            onClose={() => undefined}
+            testIds={{ drawer: "drawer", close: "drawer-close" }}
+            title="ファイル"
+          >
+            {mountDialog && (
+              <Dialog
+                isOpen={dialogOpen}
+                onClose={() => undefined}
+                testId="confirm"
+                title="削除の確認"
+              >
+                <p>削除しますか</p>
+              </Dialog>
+            )}
+          </FileDrawer>
+        </div>
+      );
+    }
+
+    const nonEmptyAlerts = () =>
+      [...document.querySelectorAll("[role=alert]")].filter(
+        (element) => (element.textContent ?? "") !== "",
+      );
+
+    const { rerender } = render(
+      <ToastProvider>
+        <ModalHarness dialogOpen={false} drawerOpen={false} />
+      </ToastProvider>,
+    );
+
+    const drawer = screen.getByTestId("drawer");
+    const confirm = screen.getByTestId("confirm");
+    const drawerAlert = present(drawer.querySelector(":scope > div:last-child [role=alert]"));
+    const confirmAlert = present(confirm.querySelector(":scope > div:last-child [role=alert]"));
+    const outerAlert = present([...document.querySelectorAll("[role=alert]")].at(-1));
+
+    expect([
+      outerAlert.textContent,
+      drawerAlert.textContent,
+      confirmAlert.textContent,
+    ]).toStrictEqual(["", "", ""]);
+
+    act(() => api?.announce("外の失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "外の失敗", drawer: "", confirm: "", activeCount: 1 });
+
+    rerender(
+      <ToastProvider>
+        <ModalHarness dialogOpen={false} drawerOpen />
+      </ToastProvider>,
+    );
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "外の失敗", drawer: "", activeCount: 1 });
+
+    act(() => api?.announce("ドロワーの失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "", drawer: "ドロワーの失敗", confirm: "", activeCount: 1 });
+
+    rerender(
+      <ToastProvider>
+        <ModalHarness dialogOpen drawerOpen />
+      </ToastProvider>,
+    );
+    expect({
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ drawer: "ドロワーの失敗", confirm: "", activeCount: 1 });
+
+    act(() => api?.announce("確認ダイアログの失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "", drawer: "", confirm: "確認ダイアログの失敗", activeCount: 1 });
+
+    rerender(
+      <ToastProvider>
+        <ModalHarness dialogOpen drawerOpen mountDialog={false} />
+      </ToastProvider>,
+    );
+    act(() => api?.announce("外れた後のドロワー失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "", drawer: "外れた後のドロワー失敗", activeCount: 1 });
+
+    rerender(
+      <ToastProvider>
+        <ModalHarness dialogOpen={false} drawerOpen={false} mountDialog={false} />
+      </ToastProvider>,
+    );
+    expect(outerAlert.textContent).toBe("");
+    act(() => api?.announce("閉じた後の失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "閉じた後の失敗", drawer: "", activeCount: 1 });
+  });
+
+  it("ToastProvider の外で使う Dialog と FileDrawer は例外を出さず LiveRegion を置かない", () => {
+    render(
+      <>
+        <Dialog isOpen={false} onClose={() => undefined} testId="standalone-dialog" title="確認">
+          <p>本文</p>
+        </Dialog>
+        <FileDrawer
+          isOpen={false}
+          onClose={() => undefined}
+          testIds={{ drawer: "standalone-drawer", close: "standalone-drawer-close" }}
+          title="ファイル"
+        >
+          <p>一覧</p>
+        </FileDrawer>
+      </>,
+    );
+    expect(document.querySelectorAll("[role=alert], output").length).toBe(0);
+  });
 });

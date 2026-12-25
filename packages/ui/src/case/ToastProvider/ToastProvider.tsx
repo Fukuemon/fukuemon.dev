@@ -9,11 +9,8 @@ import {
   useState,
 } from "react";
 
-import {
-  type LiveAnnouncement,
-  LiveRegion,
-  type LiveUrgency,
-} from "../../base/LiveRegion/LiveRegion";
+import { LiveRegion, type LiveUrgency } from "../../base/LiveRegion/LiveRegion";
+import { LiveRegionHostProvider, useLiveRegionHost } from "../../base/LiveRegion/LiveRegionScope";
 import { Toast, type ToastTone } from "../../base/Toast/Toast";
 import styles from "./ToastProvider.module.css";
 
@@ -86,17 +83,12 @@ export type ToastProviderProps = {
  */
 export function ToastProvider({ children }: ToastProviderProps): ReactElement {
   const [toast, setToast] = useState<ShownToast | undefined>(undefined);
-  const [announcement, setAnnouncement] = useState<LiveAnnouncement | undefined>(undefined);
+  const { announce, host, outerAnnouncement } = useLiveRegionHost();
   const [retreatCount, setRetreatCount] = useState(0);
-  const nextId = useRef(0);
+  const nextToastId = useRef(0);
   const origin = useRef<HTMLElement | null>(null);
 
   const shownId = useRef<number | undefined>(undefined);
-
-  const announce = useCallback((text: string, urgency: LiveUrgency) => {
-    nextId.current += 1;
-    setAnnouncement({ id: nextId.current, text, urgency });
-  }, []);
 
   const dismiss = useCallback(() => {
     const active = document.activeElement;
@@ -115,8 +107,8 @@ export function ToastProvider({ children }: ToastProviderProps): ReactElement {
       if (active instanceof HTMLElement && !active.closest("[data-toast-viewport]")) {
         origin.current = active;
       }
-      nextId.current += 1;
-      const id = nextId.current;
+      nextToastId.current += 1;
+      const id = nextToastId.current;
       shownId.current = id;
       setToast({ id, options });
       announce(
@@ -158,8 +150,10 @@ export function ToastProvider({ children }: ToastProviderProps): ReactElement {
   return (
     <ControlContext value={control}>
       <StateContext value={state}>
-        {children}
-        <LiveRegion announcement={announcement} />
+        <LiveRegionHostProvider host={host}>
+          {children}
+          <LiveRegion announcement={outerAnnouncement} />
+        </LiveRegionHostProvider>
       </StateContext>
     </ControlContext>
   );
