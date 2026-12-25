@@ -5,7 +5,7 @@
  */
 
 /** frontmatter の 1 行を読んだ結果。値は前後の空白を除き、引用符は残す。 */
-type FrontmatterKeyValue = {
+export type FrontmatterKeyValue = {
   key: string;
   rawValue: string;
 };
@@ -18,7 +18,7 @@ type FrontmatterKeyValue = {
  * @example
  * parseFrontmatterKeyValue("kind : dialog") // => { key: "kind", rawValue: "dialog" }
  */
-function parseFrontmatterKeyValue(raw: string): FrontmatterKeyValue | undefined {
+export function parseFrontmatterKeyValue(raw: string): FrontmatterKeyValue | undefined {
   const match = /^([A-Za-z0-9_-]+)\s*:\s*(.*?)\s*$/.exec(raw);
   if (match?.[1] === undefined) return undefined;
   return { key: match[1], rawValue: match[2] ?? "" };
@@ -32,7 +32,7 @@ function parseFrontmatterKeyValue(raw: string): FrontmatterKeyValue | undefined 
  * @example
  * unquoteScalar('"dialog"') // => "dialog"
  */
-function unquoteScalar(raw: string): string {
+export function unquoteScalar(raw: string): string {
   const trimmed = raw.trim();
   if (
     (trimmed.startsWith('"') && trimmed.endsWith('"')) ||

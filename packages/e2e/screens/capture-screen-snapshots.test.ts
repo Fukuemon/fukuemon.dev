@@ -10,8 +10,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import {
   buildCandidateLocators,
+  buildSnapshotMarkers,
   captureScreenSnapshot,
   type CaptureScreenSnapshotOptions,
+  findAbsentElements,
   parseElementsFromScreenMarkdown,
   isScreenSnapshotError,
   type ScreenKind,
@@ -28,6 +30,8 @@ type FakeTarget = {
   visible?: boolean;
   throws?: boolean;
   opacity?: number;
+  /** 指定すると、`evaluate` は渡された関数をこの代役の要素に対して実行する */
+  element?: object;
 };
 
 type FakeTargets = Record<string, FakeTarget | FakeTarget[]>;
@@ -60,7 +64,11 @@ function createFakePage(targets: FakeTargets): FakePage {
       return Promise.resolve(target !== undefined && target.visible !== false);
     },
     boundingBox: () => Promise.resolve(target?.box ?? null),
-    evaluate: () => Promise.resolve(target?.opacity ?? 1),
+    evaluate: (pageFunction) => {
+      const element = target?.element;
+      if (element === undefined) return Promise.resolve(target?.opacity ?? 1);
+      return Promise.resolve(Number(Reflect.apply(pageFunction, undefined, [element])));
+    },
   });
   function query(key: string): SnapshotLocator {
     queries.push(key);
@@ -144,8 +152,8 @@ test("parseElementsFromScreenMarkdown は構成要素の表の行を読み、tes
   ].join("\n");
 
   assert.deepEqual(parseElementsFromScreenMarkdown(markdown), [
-    { name: "画面見出し", kind: "表示" },
-    { name: "検索欄", kind: "入力", testid: "list-search" },
+    { name: "画面見出し", kind: "表示", number: "1" },
+    { name: "検索欄", kind: "入力", testid: "list-search", number: "2" },
   ]);
 });
 
@@ -296,9 +304,9 @@ const KIND_CASES = [
     detail: "frontmatter の kind を読めない",
   },
   {
-    title: "kind が screen と dialog 以外の値",
+    title: "kind が screen、dialog、layout 以外の値",
     frontmatter: ["kind: modal"],
-    detail: "kind の値「modal」は screen でも dialog でもない",
+    detail: "kind の値「modal」は screen、dialog、layout のどれでもない",
   },
 ];
 
@@ -366,7 +374,7 @@ test(
         name: "kind",
         count: 0,
         reason: "kind",
-        detail: "screenKind の値「modal」は screen でも dialog でもない",
+        detail: "screenKind の値「modal」は screen、dialog、layout のどれでもない",
       },
     ]);
   }),
@@ -381,7 +389,7 @@ const KIND_WITH_SCREEN_KIND_CASES = [
   {
     title: "kind が不正な値",
     frontmatter: ["kind: modal"],
-    detail: "kind の値「modal」は screen でも dialog でもない",
+    detail: "kind の値「modal」は screen、dialog、layout のどれでもない",
   },
   {
     title: "kind が dialog",
@@ -844,3 +852,472 @@ test(
     assert.deepEqual(result.missing, ["透明な要素"]);
   }),
 );
+
+test(
+  "captureScreenSnapshot は marked のとき、番号の印を重ねた PNG も撮り、撮った後に印を外す",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 100, height: 50 } },
+    });
+    const evaluated: unknown[] = [];
+    page.evaluate = (_fn, markers) => {
+      evaluated.push(markers);
+      return Promise.resolve();
+    };
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "a",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      snapshotsDir: dir,
+      elements: [{ name: "カード", kind: "表示", number: "1" }],
+      screenKind: "screen",
+      absent: [],
+      marked: true,
+    });
+
+    assert.equal(result.markedPngPath, join(dir, "a", "initial.xl.marked.png"));
+    assert.deepEqual(page.screenshots, [result.pngPath, result.markedPngPath]);
+    assert.deepEqual(evaluated, [[{ number: "1", rect: [0, 0, 100, 50], child: false }], []]);
+  }),
+);
+
+function createFakeDocument(): { document: object; ids: Set<string>; removed: string[] } {
+  const ids = new Set(["other"]);
+  const removed: string[] = [];
+  const document = {
+    getElementById: (id: string) =>
+      ids.has(id)
+        ? {
+            remove: () => {
+              ids.delete(id);
+              removed.push(id);
+            },
+          }
+        : null,
+    createElement: () => ({
+      id: "",
+      style: {},
+      setAttribute: () => undefined,
+      showPopover: () => {
+        throw new Error("描画の失敗");
+      },
+    }),
+    body: { append: (element: { id: string }) => ids.add(element.id) },
+  };
+  return { document, ids, removed };
+}
+
+test(
+  "captureScreenSnapshot は marked のとき、印の描画が途中で失敗しても印の層を消し、描画の誤りを伝える",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 100, height: 50 } },
+    });
+    page.evaluate = (fn, markers) => Promise.resolve().then(() => fn(markers));
+    const { document, ids, removed } = createFakeDocument();
+
+    Object.defineProperty(globalThis, "document", { value: document, configurable: true });
+    try {
+      await assert.rejects(
+        captureScreenSnapshot(page, {
+          screenId: "a",
+          stateId: "initial",
+          viewport: VIEWPORT,
+          snapshotsDir: dir,
+          elements: [{ name: "カード", kind: "表示", number: "1" }],
+          screenKind: "screen",
+          absent: [],
+          marked: true,
+        }),
+        /描画の失敗/,
+      );
+    } finally {
+      Reflect.deleteProperty(globalThis, "document");
+    }
+
+    assert.deepEqual(removed, ["screens-snapshot-markers"]);
+    assert.deepEqual([...ids], ["other"]);
+    assert.deepEqual(page.screenshots, [join(dir, "a", "initial.xl.png")]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は marked のとき、印の描画に続けて印の層の削除も失敗したら、描画の誤りを伝える",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 100, height: 50 } },
+    });
+    page.evaluate = (fn, markers) =>
+      Promise.resolve().then(() => {
+        fn(markers);
+        throw new Error("削除の失敗");
+      });
+    const { document, removed } = createFakeDocument();
+
+    Object.defineProperty(globalThis, "document", { value: document, configurable: true });
+    try {
+      await assert.rejects(
+        captureScreenSnapshot(page, {
+          screenId: "a",
+          stateId: "initial",
+          viewport: VIEWPORT,
+          snapshotsDir: dir,
+          elements: [{ name: "カード", kind: "表示", number: "1" }],
+          screenKind: "screen",
+          absent: [],
+          marked: true,
+        }),
+        /描画の失敗/,
+      );
+    } finally {
+      Reflect.deleteProperty(globalThis, "document");
+    }
+
+    assert.deepEqual(removed, ["screens-snapshot-markers"]);
+    assert.deepEqual(page.screenshots, [join(dir, "a", "initial.xl.png")]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は marked のとき、Page に evaluate が無ければ撮らずに止める",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 100, height: 50 } },
+    });
+    await assert.rejects(
+      captureScreenSnapshot(page, {
+        screenId: "a",
+        stateId: "initial",
+        viewport: VIEWPORT,
+        snapshotsDir: dir,
+        elements: [{ name: "カード", kind: "表示" }],
+        screenKind: "screen",
+        absent: [],
+        marked: true,
+      }),
+      /evaluate が要る/,
+    );
+    assert.deepEqual(page.screenshots, []);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は kind: layout を画面と同じくページ全体で探して撮る",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="全体のナビゲーション"]': {
+        box: { x: 0, y: 0, width: 100, height: 50 },
+      },
+    });
+    const markdownPath = join(dir, "app-layout.md");
+    writeFileSync(
+      markdownPath,
+      "---\nid: app-layout\nkind: layout\n---\n\n## 構成要素\n\n| 構成要素 | 種別 | 要素 ID（data-testid） |\n| --- | --- | --- |\n| 全体のナビゲーション | 表示 | |\n",
+    );
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "app-layout",
+      stateId: "guest",
+      viewport: VIEWPORT,
+      snapshotsDir: dir,
+      markdownPath,
+      absent: [],
+    });
+
+    assert.deepEqual(page.screenshots, [result.pngPath]);
+    assert.ok(!page.queries.includes(DIALOG));
+  }),
+);
+
+test("parseElementsFromScreenMarkdown はコンポーネントの列のある 5 列の表から、要素 ID の列を見出しで引いて読む", () => {
+  const markdown = [
+    "## 構成要素",
+    "",
+    "| 番号 | 構成要素 | 種別 | コンポーネント | 要素 ID（data-testid） |",
+    "| --- | --- | --- | --- | --- |",
+    "| 1 | カード | 表示 | Card | |",
+    "| 1-1 | 地域 | 入力 | Select | `card-region` |",
+  ].join("\n");
+
+  assert.deepEqual(parseElementsFromScreenMarkdown(markdown), [
+    { name: "カード", kind: "表示", number: "1" },
+    { name: "地域", kind: "入力", testid: "card-region", number: "1-1", parent: "カード" },
+  ]);
+});
+
+test("parseElementsFromScreenMarkdown は番号の列のある表から構成番号を読む", () => {
+  const markdown = [
+    "## 構成要素",
+    "",
+    "| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |",
+    "| --- | --- | --- | --- |",
+    "| 1 | カード | 表示 | |",
+    "| 1-1 | 地域 | 入力 | `card-region` |",
+  ].join("\n");
+
+  assert.deepEqual(parseElementsFromScreenMarkdown(markdown), [
+    { name: "カード", kind: "表示", number: "1" },
+    { name: "地域", kind: "入力", testid: "card-region", number: "1-1", parent: "カード" },
+  ]);
+});
+
+test("buildSnapshotMarkers は座標のある要素だけに番号の印を作り、番号に - を含む要素を子にする", () => {
+  assert.deepEqual(
+    buildSnapshotMarkers(
+      [
+        { name: "カード", kind: "表示", number: "1" },
+        { name: "地域", kind: "表示", number: "1-1" },
+        { name: "出ない文", kind: "表示", number: "2" },
+      ],
+      { カード: [0, 0, 100, 100], 地域: [10, 10, 20, 20] },
+    ),
+    [
+      { number: "1", rect: [0, 0, 100, 100], child: false },
+      { number: "1-1", rect: [10, 10, 20, 20], child: true },
+    ],
+  );
+});
+
+const CARD_ELEMENTS = [
+  { name: "表示設定", kind: "表示", number: "1" },
+  { name: "表示設定の「確定する」ボタン", kind: "操作", number: "1-1", parent: "表示設定" },
+  { name: "連絡先", kind: "表示", number: "2" },
+  { name: "連絡先の「確定する」ボタン", kind: "操作", number: "2-1", parent: "連絡先" },
+];
+
+test(
+  "captureScreenSnapshot は data-element の無い子の要素を、ロールと文言で親の要素の中だけから探し、別の親の同じ文字に当てない",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="表示設定"]': { box: { x: 0, y: 0, width: 300, height: 100 } },
+      'locator:[data-element="連絡先"]': { box: { x: 0, y: 200, width: 300, height: 100 } },
+      'locator:[data-element="連絡先"] > role:button:確定する': {
+        box: { x: 10, y: 260, width: 80, height: 30 },
+      },
+      "role:button:確定する": { box: { x: 10, y: 260, width: 80, height: 30 } },
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "a",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      snapshotsDir: dir,
+      elements: CARD_ELEMENTS,
+      screenKind: "screen",
+      absent: ["表示設定の「確定する」ボタン"],
+    });
+
+    assert.deepEqual(result.bounds, {
+      表示設定: [0, 0, 300, 100],
+      連絡先: [0, 200, 300, 100],
+      "連絡先の「確定する」ボタン": [10, 260, 80, 30],
+    });
+    assert.deepEqual(result.missing, ["表示設定の「確定する」ボタン"]);
+    assert.equal(page.queries.includes("role:button:確定する"), false);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は親の要素が見つからない状態では、子の要素をロールと文言で探さずに見つからない扱いにする",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="連絡先"]': { box: { x: 0, y: 200, width: 300, height: 100 } },
+      'locator:[data-element="連絡先"] > role:button:確定する': {
+        box: { x: 10, y: 260, width: 80, height: 30 },
+      },
+      "role:button:確定する": { box: { x: 10, y: 260, width: 80, height: 30 } },
+    });
+
+    const result = await captureScreenSnapshot(page, {
+      screenId: "a",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      snapshotsDir: dir,
+      elements: CARD_ELEMENTS,
+      screenKind: "screen",
+      absent: ["表示設定", "表示設定の「確定する」ボタン"],
+    });
+
+    assert.deepEqual(result.missing, ["表示設定", "表示設定の「確定する」ボタン"]);
+    assert.equal(page.queries.includes("role:button:確定する"), false);
+  }),
+);
+
+test("findAbsentElements は、DOM にあっても見えていない要素を、出ない要素として返す", async () => {
+  const elements = [
+    { name: "保存", kind: "操作", testid: "save" },
+    { name: "削除", kind: "操作", testid: "delete" },
+    { name: "見出し", kind: "表示" },
+  ];
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const page = createFakePage({
+    'locator:[data-testid="save"]': { box, visible: false },
+    'locator:[data-testid="delete"]': { box },
+    'locator:[data-element="見出し"]': { box: null },
+  });
+  assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), [
+    "保存",
+    "見出し",
+  ]);
+});
+
+test("findAbsentElements は、ダイアログの画面では、ダイアログの外だけにある要素を、出ない要素として返す", async () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const page = createFakePage({
+    [DIALOG]: { box },
+    'locator:[data-testid="save"]': { box },
+    [`${DIALOG} > locator:[data-testid="close"]`]: { box },
+  });
+  const elements = [
+    { name: "保存", kind: "操作", testid: "save" },
+    { name: "閉じる", kind: "操作", testid: "close" },
+  ];
+  assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT), ["保存"]);
+});
+
+test("findAbsentElements は、ダイアログの根の要素に付いた要素 ID を、出ている要素とする", async () => {
+  const page = createFakePage({
+    [DIALOG]: DIALOG_BOX,
+    [`${DIALOG} > locator::scope[data-testid="user-create-dialog"]`]: DIALOG_BOX,
+  });
+  const elements = [{ name: "ダイアログ本体", kind: "表示", testid: "user-create-dialog" }];
+  assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT), []);
+});
+
+test("findAbsentElements は、画像の外の要素と、幅か高さが 1px 以下の要素を、出ない要素として返す", async () => {
+  const page = createFakePage({
+    'locator:[data-testid="outside"]': { box: { x: 0, y: 400, width: 10, height: 10 } },
+    'locator:[data-testid="sr-only"]': { box: { x: 0, y: 0, width: 1, height: 1 } },
+    'locator:[data-testid="edge"]': { box: { x: -20, y: 10, width: 100, height: 40 } },
+  });
+  const elements = [
+    { name: "画像の外", kind: "表示", testid: "outside" },
+    { name: "読み上げ専用", kind: "表示", testid: "sr-only" },
+    { name: "端", kind: "表示", testid: "edge" },
+  ];
+  assert.deepEqual(await findAbsentElements(page, elements, "screen", FRAME), [
+    "画像の外",
+    "読み上げ専用",
+  ]);
+});
+
+test("findAbsentElements は、祖先を含めた不透明度が 0 の要素を、出ない要素として返す", async () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const page = createFakePage({
+    'locator:[data-testid="faded"]': { box, opacity: 0 },
+    'locator:[data-testid="shown"]': { box, opacity: 0.5 },
+  });
+  const elements = [
+    { name: "消えた文", kind: "表示", testid: "faded" },
+    { name: "薄い文", kind: "表示", testid: "shown" },
+  ];
+  assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), ["消えた文"]);
+});
+
+test("findAbsentElements は、自身の不透明度が 1 でも親が 0 の要素を、出ない要素として返す", async () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const child = (parentOpacity: string): object => ({
+    opacity: "1",
+    parentElement: { opacity: parentOpacity, parentElement: null },
+  });
+  const page = createFakePage({
+    'locator:[data-testid="faded"]': { box, element: child("0") },
+    'locator:[data-testid="shown"]': { box, element: child("0.5") },
+  });
+  const elements = [
+    { name: "消えた親の中の文", kind: "表示", testid: "faded" },
+    { name: "薄い親の中の文", kind: "表示", testid: "shown" },
+  ];
+  const original = Object.getOwnPropertyDescriptor(globalThis, "getComputedStyle");
+  Object.defineProperty(globalThis, "getComputedStyle", {
+    value: (node: { opacity: string }) => ({ opacity: node.opacity }),
+    configurable: true,
+  });
+  try {
+    assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), [
+      "消えた親の中の文",
+    ]);
+  } finally {
+    if (original === undefined) Reflect.deleteProperty(globalThis, "getComputedStyle");
+    else Object.defineProperty(globalThis, "getComputedStyle", original);
+  }
+});
+
+/** 追加された要素を ID で持つ、小さな DOM の代役。印の描画と削除の関数を実際に動かす。 */
+function createDrawableDocument(): { document: object; ids: Set<string> } {
+  const ids = new Set<string>();
+  const createElement = () => {
+    const element = {
+      id: "",
+      style: {},
+      textContent: "",
+      setAttribute: () => undefined,
+      showPopover: () => undefined,
+      append: () => undefined,
+      getBoundingClientRect: () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }),
+      remove: () => {
+        ids.delete(element.id);
+      },
+    };
+    return element;
+  };
+  const added = new Map<string, ReturnType<typeof createElement>>();
+  const document = {
+    getElementById: (id: string) => (ids.has(id) ? added.get(id) : null),
+    createElement,
+    body: {
+      append: (element: ReturnType<typeof createElement>) => {
+        ids.add(element.id);
+        added.set(element.id, element);
+      },
+    },
+  };
+  return { document, ids };
+}
+
+for (const failsOnScreenshot of [false, true]) {
+  test(
+    `captureScreenSnapshot は番号付きの PNG の撮影が${failsOnScreenshot ? "失敗しても" : "終わると"}、印を画面から消す`,
+    withTempDir(async (dir) => {
+      const page = createFakePage({
+        'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 100, height: 50 } },
+      });
+      const { document, ids } = createDrawableDocument();
+      const layersAtScreenshot: string[][] = [];
+      page.evaluate = (fn, markers) => Promise.resolve().then(() => fn(markers));
+      page.screenshot = (options) => {
+        layersAtScreenshot.push([...ids]);
+        return failsOnScreenshot && options.path.endsWith(".marked.png")
+          ? Promise.reject(new Error("撮影の失敗"))
+          : Promise.resolve();
+      };
+
+      Object.defineProperty(globalThis, "document", { value: document, configurable: true });
+      Object.defineProperty(globalThis, "window", {
+        value: { innerWidth: 1440, innerHeight: 900 },
+        configurable: true,
+      });
+      try {
+        const capture = captureScreenSnapshot(page, {
+          screenId: "a",
+          stateId: "initial",
+          viewport: VIEWPORT,
+          snapshotsDir: dir,
+          elements: [{ name: "カード", kind: "表示", number: "1" }],
+          screenKind: "screen",
+          absent: [],
+          marked: true,
+        });
+        if (failsOnScreenshot) await assert.rejects(capture, /撮影の失敗/);
+        else await capture;
+      } finally {
+        Reflect.deleteProperty(globalThis, "document");
+        Reflect.deleteProperty(globalThis, "window");
+      }
+
+      assert.deepEqual(layersAtScreenshot, [[], ["screens-snapshot-markers"]]);
+      assert.deepEqual([...ids], []);
+    }),
+  );
+}
