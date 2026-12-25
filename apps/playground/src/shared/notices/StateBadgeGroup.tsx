@@ -160,8 +160,10 @@ export function StateBadgeGroup({
   measureAvailableWidth?: ((group: HTMLElement) => number | undefined) | undefined;
   /** まとめたバッジの `name`（`playground-code-badge-<name>`）。 */
   summaryName?: string | undefined;
-  /** まとめたバッジの詳細の開閉が変わったときに呼ばれる。 */
-  onSummaryOpenChange?: ((isOpen: boolean) => void) | undefined;
+  /**
+   * まとめたバッジの詳細の開閉が変わったときに呼ばれる。閉じたときは、バッジへフォーカスを戻す閉じ方だったかを第 2 引数に渡す。
+   */
+  onSummaryOpenChange?: ((isOpen: boolean, focusedTrigger?: boolean) => void) | undefined;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const cacheRef = useRef<{ widths: Map<string, number>; gap: number; signature: string }>({
@@ -192,7 +194,7 @@ export function StateBadgeGroup({
 
   const handleSummaryOpenChange = useCallback(
     (isOpen: boolean, focusedTrigger?: boolean) => {
-      onSummaryOpenChange?.(isOpen);
+      onSummaryOpenChange?.(isOpen, focusedTrigger);
       if (isOpen) {
         setHoldingSummary(true);
         return;

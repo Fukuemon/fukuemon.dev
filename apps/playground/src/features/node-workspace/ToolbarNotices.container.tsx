@@ -221,7 +221,7 @@ export function ToolbarNotices({
   items: readonly StateBadgeItem[];
   collapsed: boolean;
   rootRef?: Ref<HTMLDivElement> | undefined;
-  onSummaryOpenChange?: ((isOpen: boolean) => void) | undefined;
+  onSummaryOpenChange?: ((isOpen: boolean, focusedTrigger?: boolean) => void) | undefined;
 }) {
   if (items.length === 0) return null;
   return (

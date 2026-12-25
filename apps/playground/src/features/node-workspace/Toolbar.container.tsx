@@ -313,6 +313,14 @@ export function Toolbar({
       ? saveLabel
       : undefined;
 
+  // constraint: 残りが保存の失敗だけの詳細は閉じるとバッジが消えるので、残る操作へフォーカスを移す
+  const handleSummaryOpenChange = (isOpen: boolean, focusedTrigger?: boolean) => {
+    setSummaryOpen(isOpen);
+    if (isOpen || focusedTrigger !== true || baseBadges.length > 0) return;
+    const testId = narrow ? "playground-code-menu" : "playground-code-help";
+    actionsRef.current?.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus();
+  };
+
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   const licensesUrl = `/licenses/?material=${encodeURIComponent(session.materialId)}`;
   return (
@@ -453,7 +461,7 @@ export function Toolbar({
         <ToolbarNotices
           collapsed={activeFit.collapsed}
           items={shownBadges}
-          onSummaryOpenChange={setSummaryOpen}
+          onSummaryOpenChange={handleSummaryOpenChange}
           rootRef={noticesRef}
         />
       </header>

@@ -1304,3 +1304,53 @@ describe("まとめたバッジの測り直しと、詳細を閉じた後", () =
     await waitFor(() => expect(saveHidden()).toBe(false));
   });
 });
+
+describe("詳細を開いたまま帯に収まらなくなったときと、閉じた後のフォーカスの移し先", () => {
+  const forceBadgeWidth = (width: number) => {
+    const style = document.createElement("style");
+    // constraint: 書体で収まるかの前提が変わらないように、バッジの幅を固定する
+    style.textContent = `[data-state-badge-group] button[aria-expanded] { width: ${width}px; }`;
+    onTestFinished(() => style.remove());
+    document.head.append(style);
+  };
+  const closeButton = () => screen.getByRole("button", { name: "詳細を閉じる" });
+  const openWithCloseFocused = (badge: HTMLElement) => {
+    fireEvent.click(badge);
+    const close = closeButton();
+    close.focus();
+    return close;
+  };
+  const pressEscape = () => fireEvent.keyDown(closeButton(), { key: "Escape" });
+  const openSaveOnlyDetail = async (width: number, narrow: boolean, badgeWidth: number) => {
+    forceBadgeWidth(badgeWidth);
+    const bootNotice = createStore<"not-persisted" | undefined>("not-persisted");
+    await page.viewport(width, 700);
+    await renderNode({
+      session: nodeSession({ bootNotice, saveFailed: createStore(true) }),
+      narrow,
+    });
+    openWithCloseFocused(await screen.findByTestId("playground-code-badge-toolbar-summary"));
+    act(() => bootNotice.set(undefined));
+    await waitFor(() => expect(byId("badge-toolbar-summary").textContent).toBe("保存できません"));
+  };
+
+  it.each([
+    ["狭い配置は「…」のメニュー", 320, true, 140, "menu"],
+    ["広い配置は「?」のヘルプ", 768, false, 500, "help"],
+  ])(
+    "残りが保存の失敗だけの詳細を閉じると、%sのボタンへフォーカスを移す",
+    async (_, width, narrow, badgeWidth, target) => {
+      await openSaveOnlyDetail(width, narrow, badgeWidth);
+      pressEscape();
+      await waitFor(() => expect(badges()).toStrictEqual([]));
+      expect(document.activeElement).toBe(byId(target));
+    },
+  );
+
+  it("残りが保存の失敗だけの詳細を、外を押して閉じたときは、フォーカスを移さない", async () => {
+    await openSaveOnlyDetail(320, true, 140);
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(badges()).toStrictEqual([]));
+    expect(document.activeElement).not.toBe(byId("menu"));
+  });
+});
