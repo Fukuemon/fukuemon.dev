@@ -27,7 +27,7 @@
   max-inline-size: none;
 }
 
-@media (max-width: 47.9375rem), (max-height: 29.9375rem) {
+@media (width < 48rem), (height < 480px) {
   :global(html.stage-on.scroll-garden) .page {
     padding-inline: 1.25rem;
   }
