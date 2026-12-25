@@ -57,10 +57,13 @@ export const renderNode = async ({
   session,
   embedded = false,
   narrow,
+  sql = false,
 }: {
   session: NodeSession;
   embedded?: boolean;
   narrow: boolean;
+  /** DB を使うプロジェクトの SQL のペインを足す。 */
+  sql?: boolean;
 }) =>
   // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
   act(async () =>
@@ -69,7 +72,7 @@ export const renderNode = async ({
         <CodeMain column={false} embedded={embedded}>
           <NodeLayout
             embedded={embedded}
-            panes={{ node: true, sql: false }}
+            panes={{ node: true, sql }}
             selection={parseRuntimes("?runtimes=node")}
             session={session}
             title={!embedded && (narrow ? srTitle : bandTitle)}

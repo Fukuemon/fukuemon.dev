@@ -2,6 +2,12 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import {
+  fakeLogTerminal,
+  fakeRuntime,
+  fakeRuntimeFiles,
+  fakeSqlDatabase,
+} from "../features/node-workspace/fake-session.adapter";
 import type { ReloadNotice, Startup } from "../features/node-workspace/session-state.logic";
 import { createStore } from "../shared/store/store";
 import {
@@ -271,5 +277,99 @@ describe("読み上げ", () => {
     expect(statuses[0]).toContain("メモリが足りなくなり、ページを読み込み直しました");
     act(() => startup.set({ kind: "waiting-run" }));
     expect([alerts.length, statuses.length]).toStrictEqual([1, 1]);
+  });
+});
+
+/** 詳細を開いて、画面の中に切れずに出ることを確かめる。 */
+const expectDetailShown = (name: string) => {
+  fireEvent.click(byId(`badge-${name}`));
+  expect({
+    shown: isShown(byId(`detail-${name}`)),
+    noOverflow: noHorizontalOverflow(),
+  }).toStrictEqual({
+    shown: true,
+    noOverflow: true,
+  });
+};
+
+describe("ファイル操作の失敗のバッジ", () => {
+  it.each([
+    [1280, 800],
+    [390, 844],
+  ])("%d×%d で、詳細が画面の中に出て、木の操作のボタンに重ならない", async (w, h) => {
+    await page.viewport(w, h);
+    const files = fakeRuntimeFiles({ write: () => Promise.reject(new Error("書き込めません")) });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: narrowOf(w, h),
+    });
+    if (narrowOf(w, h)) fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+    fireEvent.click(await screen.findByRole("button", { name: "新しいファイル" }));
+    const input = screen.getByRole("textbox", { name: /ファイル/ });
+    fireEvent.change(input, { target: { value: "a.txt" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    const badge = await screen.findByTestId("playground-code-badge-file-failed");
+    const create = screen.getByRole("button", { name: "新しいファイル" });
+    expect(overlap(badge, create)).toBe(0);
+    expectDetailShown("file-failed");
+  });
+});
+
+describe("SQL の実行の行のバッジ", () => {
+  const stopped = createStore({
+    kind: "stopped",
+    reason: "Web Worker が異常終了しました",
+  } as const);
+
+  it("Node の SQL のペインで、詳細が切れずに出る", async () => {
+    await page.viewport(1280, 800);
+    await renderNode({
+      session: nodeSession({ database: fakeSqlDatabase({ status: stopped }) }),
+      narrow: false,
+      sql: true,
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "SQL" }));
+    await screen.findByTestId("playground-code-badge-stopped");
+    expectDetailShown("stopped");
+  });
+
+  it("埋め込まない広い配置で、詳細が切れずに出て、バッジは実行のボタンと同じ高さである", async () => {
+    await page.viewport(1280, 800);
+    await renderSql({ session: noisySqlSession(), embedded: false });
+    const badge = await screen.findByTestId("playground-code-badge-stopped");
+    expect(matchMedia("(pointer: fine)").matches).toBe(true);
+    expect([rect(badge).height, rect(byId("sql-run")).height]).toStrictEqual([28, 28]);
+    expectDetailShown("stopped");
+  });
+});
+
+describe("バッジ 1 つではペインは下がらない", () => {
+  it.each([
+    [390, 844, false],
+    [640, 560, true],
+    [768, 900, false],
+    [844, 499, false],
+  ])("%d×%d（埋め込み %s）", async (w, h, embedded) => {
+    const versionChanged = createStore(false);
+    await page.viewport(w, h);
+    await renderNode({
+      session: nodeSession({ versionChanged }),
+      embedded,
+      narrow: narrowOf(w, h),
+    });
+    await screen.findAllByRole("tab");
+    const panel = () => rect(screen.getAllByRole("tabpanel")[0] as HTMLElement).top;
+    const before = panel();
+    act(() => versionChanged.set(true));
+    expect(byId("badge-version-changed")).toBeTruthy();
+    expect(panel()).toBe(before);
   });
 });
