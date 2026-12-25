@@ -1,5 +1,5 @@
 import type { AnchoredStatusTone } from "@fukuemon/ui";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { StateBadge } from "./StateBadge";
 import styles from "./StateBadgeGroup.module.css";
@@ -168,11 +168,40 @@ export function StateBadgeGroup({
   });
   const [fontsVersion, setFontsVersion] = useState(0);
   const [autoCollapsed, setAutoCollapsed] = useState(false);
+  const [holdingSummary, setHoldingSummary] = useState(false);
+  const pendingFocusSingleRef = useRef(false);
+
+  if (items.length === 0 && holdingSummary) {
+    setHoldingSummary(false);
+  }
 
   const itemsKey = items.map(badgeItemKey).join(ITEM_KEY_SEPARATOR);
   const isControlled = controlledCollapsed !== undefined;
-  const shouldCollapse =
+  const isSummaryEligible =
     items.length >= MIN_SUMMARY_COUNT && (isControlled ? controlledCollapsed : autoCollapsed);
+  const shouldCollapse =
+    items.length > 0 && (isSummaryEligible || (holdingSummary && items.length === 1));
+
+  const handleSummaryOpenChange = useCallback(
+    (isOpen: boolean, focusedTrigger?: boolean) => {
+      if (isOpen) {
+        setHoldingSummary(true);
+        return;
+      }
+      if (items.length === 1 && focusedTrigger === true) {
+        pendingFocusSingleRef.current = true;
+      }
+      setHoldingSummary(false);
+    },
+    [items.length],
+  );
+
+  useLayoutEffect(() => {
+    if (!shouldCollapse && pendingFocusSingleRef.current) {
+      pendingFocusSingleRef.current = false;
+      rootRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    }
+  }, [shouldCollapse]);
 
   useEffect(() => subscribeFontChanges(() => setFontsVersion((version) => version + 1)), []);
 
@@ -246,19 +275,33 @@ export function StateBadgeGroup({
   if (items.length === 0) return null;
 
   if (shouldCollapse) {
-    const tone = summaryBadgeTone(items);
-    const label = summaryBadgeLabel(tone, items.length);
+    const single = items.length === 1 ? items[0] : undefined;
+    const tone = single ? single.tone : summaryBadgeTone(items);
+    const label = single ? single.label : summaryBadgeLabel(tone, items.length);
+    const title = single ? single.title : label;
+    const body = single ? (
+      single.children
+    ) : (
+      <ul className={styles["summaryList"]}>
+        {items.map((item) => (
+          <li className={styles["summaryItem"]} key={item.name}>
+            <p className={styles["summaryTitle"]}>{item.title}</p>
+            <div className={styles["summaryBody"]}>{item.children}</div>
+          </li>
+        ))}
+      </ul>
+    );
     return (
       <div className={styles["root"]} data-state-badge-group="" ref={rootRef}>
-        <StateBadge align={align} label={label} name={summaryName} title={label} tone={tone}>
-          <ul className={styles["summaryList"]}>
-            {items.map((item) => (
-              <li className={styles["summaryItem"]} key={item.name}>
-                <p className={styles["summaryTitle"]}>{item.title}</p>
-                <div className={styles["summaryBody"]}>{item.children}</div>
-              </li>
-            ))}
-          </ul>
+        <StateBadge
+          align={align}
+          label={label}
+          name={summaryName}
+          onOpenChange={handleSummaryOpenChange}
+          title={title}
+          tone={tone}
+        >
+          {body}
         </StateBadge>
       </div>
     );

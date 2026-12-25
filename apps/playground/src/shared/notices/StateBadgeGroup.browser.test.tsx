@@ -177,4 +177,71 @@ describe("StateBadgeGroup の空き幅判定", () => {
     expect(screen.queryByTestId("playground-code-badge-test")).toBeNull();
     observer.disconnect();
   });
+
+  it("まとめたバッジの詳細を開いたまま 1 件に減ると、開いたまま残り 1 件を表示し、閉じたらふつうの 1 件バッジへ戻してフォーカスを移す", async () => {
+    const narrow = () => 10;
+    const singleItem = [badgeItem("b", "warning", "読込失敗")];
+    const { rerender } = render(
+      <ToastProvider>
+        <StateBadgeGroup items={TWO_ITEMS} measureAvailableWidth={narrow} summaryName="test" />
+      </ToastProvider>,
+    );
+
+    const summary = await screen.findByTestId("playground-code-badge-test");
+    fireEvent.click(summary);
+    const closeButton = screen.getByRole("button", { name: "詳細を閉じる" });
+    closeButton.focus();
+
+    rerender(
+      <ToastProvider>
+        <StateBadgeGroup items={singleItem} measureAvailableWidth={narrow} summaryName="test" />
+      </ToastProvider>,
+    );
+
+    await nextFrames(3);
+    expect({
+      expanded: screen.getByTestId("playground-code-badge-test").getAttribute("aria-expanded"),
+      label: screen.getByTestId("playground-code-badge-test").textContent,
+      focused: document.activeElement === closeButton,
+      detail: screen.getByTestId("playground-code-detail-test").textContent,
+    }).toStrictEqual({
+      expanded: "true",
+      label: "読込失敗",
+      focused: true,
+      detail: "読込失敗 の詳細読込失敗 の本文",
+    });
+
+    fireEvent.click(closeButton);
+    await waitFor(() => expect(screen.getByTestId("playground-code-badge-b")).toBeTruthy());
+    expect({
+      summaryGone: screen.queryByTestId("playground-code-badge-test") === null,
+      detailGone: screen.queryByTestId("playground-code-detail-test") === null,
+      focused: document.activeElement === screen.getByTestId("playground-code-badge-b"),
+    }).toStrictEqual({
+      summaryGone: true,
+      detailGone: true,
+      focused: true,
+    });
+  });
+
+  it("まとめたバッジの詳細を開いたまま 0 件に減ると、詳細ごと消える", async () => {
+    const narrow = () => 10;
+    const { rerender } = render(
+      <ToastProvider>
+        <StateBadgeGroup items={TWO_ITEMS} measureAvailableWidth={narrow} summaryName="test" />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(await screen.findByTestId("playground-code-badge-test"));
+    expect(screen.getByTestId("playground-code-detail-test")).toBeTruthy();
+
+    rerender(
+      <ToastProvider>
+        <StateBadgeGroup items={[]} measureAvailableWidth={narrow} summaryName="test" />
+      </ToastProvider>,
+    );
+
+    expect(screen.queryByTestId("playground-code-badge-test")).toBeNull();
+    expect(screen.queryByTestId("playground-code-detail-test")).toBeNull();
+  });
 });
