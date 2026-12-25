@@ -1,6 +1,6 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
 
 import {
@@ -1277,5 +1277,30 @@ describe("まとめたバッジの測り直しと、詳細を閉じた後", () =
       text: "保存できません",
       hidden: false,
     });
+  });
+
+  it("1 件へ減った詳細を閉じると収まりを測り直し、収まる幅では保存の文を戻す", async () => {
+    const versionChanged = createStore(true);
+    // まとめたバッジと残り 1 件のバッジの幅が同じだと、閉じたときに帯の大きさが変わらない
+    const sameWidth = document.createElement("style");
+    sameWidth.textContent = "[data-state-badge-group] > :only-child button { width: 72px; }";
+    onTestFinished(() => sameWidth.remove());
+    document.head.append(sameWidth);
+    await page.viewport(352, 844);
+    await renderNode({
+      session: nodeSession({ bootNotice: createStore("not-persisted" as const), versionChanged }),
+      narrow: true,
+    });
+    await waitFor(() => expect(saveHidden()).toBe(true));
+    const summary = byId("badge-toolbar-summary");
+    fireEvent.click(summary);
+    act(() => versionChanged.set(false));
+    // constraint: 件数が減った直後の ResizeObserver の初回の通知が、閉じる操作より後に届くと、直さなくても測り直す
+    for (let frame = 0; frame < 4; frame += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+    pressEscape();
+    await waitFor(() => expect(byId("badge-not-persisted")).toBeTruthy());
+    await waitFor(() => expect(saveHidden()).toBe(false));
   });
 });

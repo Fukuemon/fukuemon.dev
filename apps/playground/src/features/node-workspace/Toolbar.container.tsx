@@ -274,6 +274,8 @@ export function Toolbar({
       detailObserver.observe(noticesRef.current, {
         attributes: true,
         attributeFilter: ["aria-expanded"],
+        // constraint: 1 件へ減った詳細を閉じるとバッジが作り直されるだけで、属性も帯の大きさも変わらないことがある
+        childList: true,
         subtree: true,
       });
     }
