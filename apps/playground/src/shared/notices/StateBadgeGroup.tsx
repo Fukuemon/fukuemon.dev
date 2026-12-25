@@ -162,6 +162,7 @@ export function StateBadgeGroup({
   summaryName?: string | undefined;
   /**
    * まとめたバッジの詳細の開閉が変わったときに呼ばれる。閉じたときは、バッジへフォーカスを戻す閉じ方だったかを第 2 引数に渡す。
+   * 1 件のバッジの詳細を開いたまま、まとめたバッジに替わったときも、開いたとして呼ぶ。
    */
   onSummaryOpenChange?: ((isOpen: boolean, focusedTrigger?: boolean) => void) | undefined;
 }) {
@@ -176,6 +177,10 @@ export function StateBadgeGroup({
   const [holdingSummary, setHoldingSummary] = useState(false);
   const returnFocusRef = useRef(false);
   const summaryFocusedRef = useRef(false);
+  // constraint: 開閉の状態は各バッジが持つので、まとめるときに残す要素を決めるために name を控える
+  const [openName, setOpenName] = useState<string>();
+  // constraint: まとめたバッジの key に開いていたバッジの name を使い、同じ要素を残して、詳細の開閉とフォーカスを保つ
+  const [anchorName, setAnchorName] = useState<string>();
 
   const itemsKey = items.map(badgeItemKey).join(ITEM_KEY_SEPARATOR);
   const isControlled = controlledCollapsed !== undefined;
@@ -192,6 +197,16 @@ export function StateBadgeGroup({
   const shouldCollapse =
     items.length > 0 && (isSummaryEligible || (holdingSummary && items.length === 1));
 
+  // constraint: 詳細を開いたまま消えたバッジは閉じたことを知らせないので、並びにある name だけを開いているとする
+  if (openName !== undefined && !items.some((item) => item.name === openName)) {
+    setOpenName(undefined);
+  } else if (openName !== undefined && shouldCollapse) {
+    setAnchorName(openName);
+    setOpenName(undefined);
+    setHoldingSummary(true);
+  }
+  if (anchorName !== undefined && !shouldCollapse) setAnchorName(undefined);
+
   const handleSummaryOpenChange = useCallback(
     (isOpen: boolean, focusedTrigger?: boolean) => {
       onSummaryOpenChange?.(isOpen, focusedTrigger);
@@ -207,6 +222,21 @@ export function StateBadgeGroup({
     },
     [onSummaryOpenChange],
   );
+
+  const notifiedAnchorRef = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    if (anchorName === undefined) {
+      notifiedAnchorRef.current = undefined;
+      return;
+    }
+    if (notifiedAnchorRef.current === anchorName) return;
+    notifiedAnchorRef.current = anchorName;
+    // constraint: 替わる前から持っていたフォーカスは focus の出来事が来ないので、ここで控える
+    summaryFocusedRef.current =
+      document.activeElement?.hasAttribute("aria-expanded") === true &&
+      rootRef.current?.contains(document.activeElement) === true;
+    onSummaryOpenChange?.(true);
+  }, [anchorName, onSummaryOpenChange]);
 
   // constraint: 測り直しは、まとめたバッジを一度展開してから作り直すので、外れたボタンにあったフォーカスを新しいボタンへ戻す
   useLayoutEffect(() => {
@@ -337,6 +367,7 @@ export function StateBadgeGroup({
       >
         <StateBadge
           align={align}
+          key={anchorName ?? summaryName}
           label={label}
           name={summaryName}
           onOpenChange={handleSummaryOpenChange}
@@ -357,6 +388,12 @@ export function StateBadgeGroup({
           key={item.name}
           label={item.label}
           name={item.name}
+          onOpenChange={(isOpen) => {
+            setOpenName((current) => {
+              if (isOpen) return item.name;
+              return current === item.name ? undefined : current;
+            });
+          }}
           title={item.title}
           tone={item.tone}
         >

@@ -1321,6 +1321,101 @@ describe("詳細を開いたまま帯に収まらなくなったときと、閉�
     return close;
   };
   const pressEscape = () => fireEvent.keyDown(closeButton(), { key: "Escape" });
+  const expectKeptOpen = async (badge: HTMLElement, close: HTMLElement, summary: string) => {
+    await waitFor(() => expect(byId(summary)).toBe(badge));
+    expect({
+      expanded: badge.getAttribute("aria-expanded"),
+      focused: document.activeElement === close,
+      count: badges().length,
+    }).toStrictEqual({ expanded: "true", focused: true, count: 1 });
+  };
+
+  it("Node で 1 件の詳細を開いたまま知らせが増えて収まらないと、開いたまま、まとめたバッジにする", async () => {
+    forceBadgeWidth(140);
+    const commandFailed = createStore(false);
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ commandFailed, versionChanged: createStore(true) }),
+      narrow: true,
+    });
+    const badge = await screen.findByTestId("playground-code-badge-version-changed");
+    const close = openWithCloseFocused(badge);
+    act(() => commandFailed.set(true));
+    await expectKeptOpen(badge, close, "badge-toolbar-summary");
+    const text = byId("detail-toolbar-summary").textContent;
+    expect(text).toContain("起動のコマンドを実行できませんでした");
+    expect(text).toContain("記事の初期ファイルが変わりました");
+    pressEscape();
+    await waitFor(() => expect(badge.getAttribute("aria-expanded")).toBe("false"));
+    expect(document.activeElement).toBe(byId("badge-toolbar-summary"));
+  });
+
+  it("Node で 1 件の詳細を開いたまま保存に失敗して収まらないと、開いたまま、まとめたバッジにする", async () => {
+    forceBadgeWidth(140);
+    const saveFailed = createStore(false);
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ saveFailed, versionChanged: createStore(true) }),
+      narrow: true,
+    });
+    const badge = await screen.findByTestId("playground-code-badge-version-changed");
+    const close = openWithCloseFocused(badge);
+    act(() => saveFailed.set(true));
+    await expectKeptOpen(badge, close, "badge-toolbar-summary");
+    expect(byId("detail-toolbar-summary").textContent).toContain("保存に失敗しました");
+  });
+
+  it("SQL で 1 件の詳細を開いたまま知らせが増えて収まらないと、開いたまま、まとめたバッジにする", async () => {
+    forceBadgeWidth(140);
+    await page.viewport(320, 640);
+    const status = createStore<DatabaseStatus>({ kind: "ready" });
+    await renderSql({
+      session: noisySqlSession({ status, shown: createStore(undefined) }),
+      embedded: true,
+    });
+    const badge = await screen.findByTestId("playground-code-badge-save-failed");
+    const close = openWithCloseFocused(badge);
+    act(() => status.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+    await expectKeptOpen(badge, close, "badge-sql-input-summary");
+    expect(byId("detail-sql-input-summary").textContent).toContain("SQL を保存できませんでした");
+    expect(byId("detail-sql-input-summary").querySelectorAll("li").length).toBe(2);
+    pressEscape();
+    await waitFor(() => expect(badge.getAttribute("aria-expanded")).toBe("false"));
+    expect(document.activeElement).toBe(byId("badge-sql-input-summary"));
+  });
+
+  it("広い配置で詳細を開いたまま、まとめたバッジに替わるときは、保存の文の出し方を閉じた後と同じにする", async () => {
+    forceBadgeWidth(200);
+    const saveHidden = () => byId("save-status").closest("[class*=srOnly]") !== null;
+    const frames = async () => {
+      for (let frame = 0; frame < 8; frame += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      }
+    };
+    const results: { open: boolean; closed: boolean }[] = [];
+    // constraint: まとめたバッジと保存の文が収まる境目の幅は書体で変わるので、前後の幅を順に確かめる
+    for (let width = 740; width <= 860; width += 20) {
+      const commandFailed = createStore(false);
+      await page.viewport(width, 700);
+      await renderNode({
+        session: nodeSession({ commandFailed, versionChanged: createStore(true) }),
+        narrow: false,
+      });
+      await frames();
+      fireEvent.click(found(badges()[0]));
+      act(() => commandFailed.set(true));
+      await frames();
+      const open = saveHidden();
+      fireEvent.click(found(badges()[0]));
+      await frames();
+      results.push({ open, closed: saveHidden() });
+      cleanup();
+    }
+    expect(results.map((result) => result.open)).toStrictEqual(
+      results.map((result) => result.closed),
+    );
+  });
+
   it("Node でまとめた詳細を閉じて 1 件ずつに戻ると、先頭のバッジへフォーカスを移す", async () => {
     await page.viewport(320, 700);
     await renderNode({

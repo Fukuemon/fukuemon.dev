@@ -134,6 +134,7 @@ export function Toolbar({
   const [fontsVersion, setFontsVersion] = useState(0);
   const [fit, setFit] = useState<HeaderFit>(INITIAL_FIT);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const settlingRef = useRef(false);
 
   const baseBadgesKey = baseBadges.map(badgeItemKey).join(BADGE_KEY_SEPARATOR);
   const hasSaveAlert = saveAlert !== undefined;
@@ -151,7 +152,10 @@ export function Toolbar({
       const notices = noticesRef.current;
       if (!header || !actions || !notices || header.clientWidth <= 0) return;
 
-      if (isBadgeDetailOpen(notices)) return;
+      // constraint: 詳細を開いている間は、収まらなくなったときのまとめ直しだけを進め、展開へは戻さない。
+      // まとめた直後の 1 回は、まとめたバッジの幅で保存の状態の文を隠すかを決める
+      const detailOpen = isBadgeDetailOpen(notices);
+      if (detailOpen && fit.collapsed && !settlingRef.current) return;
 
       const group = notices.querySelector<HTMLElement>("[data-state-badge-group]");
       const signature = `${badgeMetricsSignature(group ?? header)}|${fontsVersion}`;
@@ -251,6 +255,9 @@ export function Toolbar({
         nextCollapsed =
           hasSaveAlert || (baseBadges.length >= MIN_SUMMARY_COUNT && !fitsWithoutSave);
       }
+
+      if (detailOpen && fit.collapsed) nextCollapsed = true;
+      settlingRef.current = detailOpen && !fit.collapsed && nextCollapsed;
 
       setFit((current) =>
         current.hideSaveInHeader === nextHideSave && current.collapsed === nextCollapsed
