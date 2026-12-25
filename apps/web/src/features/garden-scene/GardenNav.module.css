@@ -58,3 +58,15 @@
 :global(html.intro.garden-ready) .nav {
   animation: var(--garden-animation-appear);
 }
+
+/* 新しい庭では、どの画面幅でも帯を左へ寄せて右に歯車の場所を空ける */
+:global(html.stage-on.scroll-garden.garden-ready) .nav {
+  justify-content: flex-start;
+}
+
+@media (min-width: 48rem) {
+  :global(html.stage-on.scroll-garden.garden-ready) .nav {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.5rem を足した値で、段のトークンに無い */
+    padding-inline-end: 3.25rem;
+  }
+}
