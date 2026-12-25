@@ -124,6 +124,7 @@ describe("観点 1: Toast と詳細は重ならない", () => {
     fireEvent.click(await screen.findByTestId("playground-code-reset"));
     fireEvent.click(byId("reset-dialog-submit"));
     const toast = await screen.findByTestId("playground-code-toast");
+    await waitFor(() => expect(badges().length).toBe(3));
     for (const badge of badges()) {
       expect(overlap(toast, badge)).toBe(0);
     }

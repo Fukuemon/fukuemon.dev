@@ -16,7 +16,12 @@ const measureEditorBandWidth = (group: HTMLElement): number | undefined => {
   const barWidth = bar.clientWidth;
   if (barWidth <= 0) return undefined;
   const tablist = bar.querySelector<HTMLElement>('[role="tablist"]');
-  const tabWidth = tablist ? tablist.scrollWidth : 0;
+  let tabWidth = 0;
+  if (tablist !== null) {
+    for (const child of tablist.children) {
+      tabWidth += Math.ceil(child.getBoundingClientRect().width);
+    }
+  }
   let otherActionsWidth = 0;
   for (const child of actions.children) {
     if (child !== group) otherActionsWidth += child.getBoundingClientRect().width;
