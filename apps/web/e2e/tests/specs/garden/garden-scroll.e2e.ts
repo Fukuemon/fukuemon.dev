@@ -47,7 +47,7 @@ test.describe("スクロールで進むトップの庭", () => {
     await expect.poll(async () => (await sceneImage(page)).equals(start)).toBe(false);
   });
 
-  test("アニメーションがオフでスクロールした場合、近い場所が変わるまで景色は変わらず、変わると 1 度で切り替わること", async ({
+  test("アニメーションがオフでスクロールした場合、近い場所が変わるまで景色は変わらず、変わると切り替わること", async ({
     page,
   }) => {
     await openScrollGarden(page, "off");
