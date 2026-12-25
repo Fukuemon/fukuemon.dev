@@ -66,6 +66,16 @@ const found = <T,>(value: T | null | undefined): T => {
   return value;
 };
 
+/** 書体の読み込みによる測り直しが終わってから、バッジを取り直す。 */
+const settledBadge = async (id: string) => {
+  await screen.findByTestId(`playground-code-badge-${id}`);
+  await document.fonts.ready;
+  for (let frame = 0; frame < 4; frame += 1) {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  }
+  return byId(`badge-${id}`);
+};
+
 const narrowOf = (width: number, height: number) => width < 768 || height < 500;
 
 const openNode = async (width: number, height: number, session = noisyNodeSession()) => {
@@ -1243,7 +1253,7 @@ describe("まとめたバッジの測り直しと、詳細を閉じた後", () =
     const status = createStore<DatabaseStatus>({ kind: "ready" });
     await renderSql({ session: noisySqlSession({ status }), embedded: true });
     fireEvent.click(screen.getByRole("tab", { name: "結果" }));
-    const before = await screen.findByTestId("playground-code-badge-sql-result-summary");
+    const before = await settledBadge("sql-result-summary");
     const label = before.textContent;
     fireEvent.click(before);
     act(() => status.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
@@ -1373,7 +1383,7 @@ describe("詳細を開いたまま帯に収まらなくなったときと、閉�
       session: noisySqlSession({ status, shown: createStore(undefined) }),
       embedded: true,
     });
-    const badge = await screen.findByTestId("playground-code-badge-save-failed");
+    const badge = await settledBadge("save-failed");
     const close = openWithCloseFocused(badge);
     act(() => status.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
     await expectKeptOpen(badge, close, "badge-sql-input-summary");
@@ -1437,7 +1447,7 @@ describe("詳細を開いたまま帯に収まらなくなったときと、閉�
     await page.viewport(320, 640);
     await renderSql({ session: noisySqlSession(), embedded: true });
     fireEvent.click(screen.getByRole("tab", { name: "結果" }));
-    openWithCloseFocused(await screen.findByTestId("playground-code-badge-sql-result-summary"));
+    openWithCloseFocused(await settledBadge("sql-result-summary"));
     // constraint: 横向きになると SQL の画面の配置が替わって詳細が作り直されるので、縦向きのまま広げる
     await page.viewport(700, 900);
     pressEscape();
