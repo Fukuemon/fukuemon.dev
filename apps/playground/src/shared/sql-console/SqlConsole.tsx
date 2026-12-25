@@ -5,6 +5,7 @@ import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useLayoutMode } from "../layout/useLayoutMode";
 import { StateBadgeGroup, type StateBadgeItem } from "../notices/StateBadgeGroup";
+import { formatResultSummary } from "./result";
 import { truncatedBadgeItem } from "./ResultView";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
 import { sqlBadgeItems, useAnnounceStopped } from "./SqlBadges";
@@ -122,6 +123,10 @@ export function SqlConsole({
   ];
   const lastResult =
     shown !== undefined && !("error" in shown.response) ? shown.response.results.at(-1) : undefined;
+  const resultSummary =
+    shown !== undefined && !("error" in shown.response)
+      ? formatResultSummary(shown.response.results.length, shown.response.ms)
+      : undefined;
   const resultBadgeItems: StateBadgeItem[] = [
     ...baseBadgeItems,
     ...(lastResult?.truncated ? [truncatedBadgeItem(lastResult)] : []),
@@ -159,7 +164,13 @@ export function SqlConsole({
     />
   );
   const results = (
-    <SqlResults dense={dense} progress={progress} showTruncatedBadge={!narrowTabs} shown={shown} />
+    <SqlResults
+      dense={dense}
+      progress={progress}
+      showSummary={!narrowTabs}
+      showTruncatedBadge={!narrowTabs}
+      shown={shown}
+    />
   );
 
   if (dense) {
@@ -198,6 +209,7 @@ export function SqlConsole({
         </>
       }
       resultBadges={panes.selected === "result" ? resultBadgeItems : []}
+      resultSummary={resultSummary}
       results={results}
       panes={panes}
       mode={mode}

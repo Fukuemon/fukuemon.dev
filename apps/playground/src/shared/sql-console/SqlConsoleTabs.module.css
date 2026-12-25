@@ -22,6 +22,31 @@
   flex-direction: column;
 }
 
+.resultHeader {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-sm);
+  background-color: var(--app-color-surface-pane);
+  padding-block-start: var(--app-space-sm);
+  padding-inline: var(--app-space-sm);
+}
+
+.resultSummary {
+  min-inline-size: 0;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.resultHeaderBadges {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
 .result {
   min-block-size: 0;
   flex: 1;

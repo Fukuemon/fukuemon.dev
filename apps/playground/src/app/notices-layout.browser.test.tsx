@@ -252,6 +252,101 @@ describe("観点 2: 320px で横にはみ出さない", () => {
     expect(noHorizontalOverflow()).toBe(true);
     expectOk(openEachDetail());
   });
+
+  it("SQL の結果のタブで見出しがあるときは、見出しの行をスクロールの外に固定して右端にバッジを置き、表を下まで送っても表とページ送りに重ならない", async () => {
+    await page.viewport(320, 640);
+    const rows = Array.from({ length: 120 }, (_, index) => [
+      String(index + 1),
+      `row-value-with-long-text-${index + 1}`,
+    ]);
+    await renderSql({
+      session: noisySqlSession({
+        shown: createStore({
+          id: 1,
+          response: {
+            ms: 12,
+            inTransaction: true,
+            results: [
+              {
+                fields: ["id", "name"],
+                fieldTypes: [23, 25],
+                rows,
+                affectedRows: 0,
+                truncated: true,
+                totalRows: 5000,
+              },
+            ],
+          },
+        }),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const badge = await screen.findByTestId("playground-code-badge-sql-result-summary");
+    expect(badge.textContent).toBe("失敗など 4 件");
+
+    const scroller = found(byId("sql-result").parentElement);
+    expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+    scroller.scrollTop = scroller.scrollHeight;
+
+    const heading = found(document.querySelector("[data-sql-result-summary]"));
+    const table = found(scroller.querySelector("table"));
+    const pager = byId("sql-pager");
+    const scrollerRect = rect(scroller);
+    const badgeRect = rect(badge);
+    const tableRect = rect(table);
+    const visibleTableTop = Math.max(tableRect.top, scrollerRect.top);
+    const visibleTableBottom = Math.min(tableRect.bottom, scrollerRect.bottom);
+    const visibleTableOverlap =
+      Math.max(
+        0,
+        Math.min(badgeRect.right, tableRect.right) - Math.max(badgeRect.left, tableRect.left),
+      ) *
+      Math.max(
+        0,
+        Math.min(badgeRect.bottom, visibleTableBottom) - Math.max(badgeRect.top, visibleTableTop),
+      );
+
+    const nextButton = screen.getByRole("button", { name: "次のページ" });
+    const nextRect = rect(nextButton);
+    const nextHit = document.elementFromPoint(
+      nextRect.left + nextRect.width / 2,
+      nextRect.top + nextRect.height / 2,
+    );
+
+    const lastRow = found(table.querySelector("tbody tr:last-child td:last-child"));
+    const lastCellRect = rect(lastRow);
+    const cellHit = document.elementFromPoint(
+      Math.min(lastCellRect.right - 4, scrollerRect.right - 4),
+      lastCellRect.top + lastCellRect.height / 2,
+    );
+
+    const topVisibleCellHit = document.elementFromPoint(
+      Math.min(tableRect.right - 4, scrollerRect.right - 4),
+      scrollerRect.top + 12,
+    );
+
+    expect({
+      badgeAboveScroller: badgeRect.bottom <= scrollerRect.top + 1,
+      headingVisible: rect(heading).top >= 0 && rect(heading).bottom <= scrollerRect.top + 1,
+      visibleTableOverlap,
+      pagerOverlap: overlap(badge, pager),
+      nextButtonClickable: nextHit !== null && nextButton.contains(nextHit),
+      cellNotCoveredByBadge: cellHit !== null && !badge.contains(cellHit),
+      topRowNotCoveredByBadge: topVisibleCellHit !== null && !badge.contains(topVisibleCellHit),
+      noOverflow: noHorizontalOverflow(),
+    }).toStrictEqual({
+      badgeAboveScroller: true,
+      headingVisible: true,
+      visibleTableOverlap: 0,
+      pagerOverlap: 0,
+      nextButtonClickable: true,
+      cellNotCoveredByBadge: true,
+      topRowNotCoveredByBadge: true,
+      noOverflow: true,
+    });
+    expectOk(openEachDetail());
+  });
 });
 
 describe("観点 3: 768px の分割ペイン", () => {

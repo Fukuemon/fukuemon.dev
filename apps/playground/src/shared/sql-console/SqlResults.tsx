@@ -8,13 +8,21 @@ type SqlResultsProps = {
   /** 親の高さを埋めて、この欄だけを送る。 */
   dense: boolean;
   progress: string | undefined;
-  /** 見出しの横に行の省略バッジを出すか。狭い配置では結果の欄の右上にまとめるため false にする。 */
+  /** 見出しの行をこの中で描くか。狭い配置ではスクロールの外の帯へ出すため false にする。 */
+  showSummary?: boolean | undefined;
+  /** 見出しの横に行の省略バッジを出すか。狭い配置では見出しの帯の右端へまとめるため false にする。 */
   showTruncatedBadge?: boolean | undefined;
   shown: ShownResult | undefined;
 };
 
 /** 実行の結果の欄。待っていること、最後の実行の結果を、この順に出す。 */
-export function SqlResults({ dense, progress, showTruncatedBadge = true, shown }: SqlResultsProps) {
+export function SqlResults({
+  dense,
+  progress,
+  showSummary = true,
+  showTruncatedBadge = true,
+  shown,
+}: SqlResultsProps) {
   return (
     <section
       aria-label="実行の結果"
@@ -26,6 +34,7 @@ export function SqlResults({ dense, progress, showTruncatedBadge = true, shown }
         <ResultView
           key={shown.id}
           response={shown.response}
+          showSummary={showSummary}
           showTruncatedBadge={showTruncatedBadge}
         />
       )}
