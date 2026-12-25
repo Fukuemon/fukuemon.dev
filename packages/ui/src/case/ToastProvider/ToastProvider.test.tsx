@@ -64,18 +64,46 @@ const toastTitles = () =>
   screen.queryAllByRole("region").map((region) => region.querySelector("p")?.textContent);
 
 describe("ToastProvider", () => {
+  it("show が返す関数は、その知らせがまだ出ているときだけ消す", () => {
+    let api: ToastApi | undefined;
+    function Probe() {
+      api = useToast();
+      return null;
+    }
+    render(
+      <ToastProvider>
+        <Probe />
+        <ToastViewport />
+      </ToastProvider>,
+    );
+    let closeFirst: (() => void) | undefined;
+    act(() => {
+      closeFirst = api?.show({ title: "1 件目", urgency: "status" });
+    });
+    let closeSecond: (() => void) | undefined;
+    act(() => {
+      closeSecond = api?.show({ title: "2 件目", urgency: "status" });
+    });
+    act(() => closeFirst?.());
+    expect(screen.getByRole("region", { name: "2 件目" })).toBeTruthy();
+    act(() => closeSecond?.());
+    expect(screen.queryByRole("region", { name: "2 件目" })).toBeNull();
+  });
+
   it("alert の知らせは alert の要素で、status の知らせは status の要素で読み上げ、知らせの枠には role を付けない", async () => {
     const api = renderHarness();
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     expect(screen.getByRole("alert")).toHaveTextContent("初期状態に戻せませんでした");
-    act(() =>
+    act(() => {
       api().show({
         tone: "warning",
         title: "読み込み直します",
         message: "保存していない変更は消えます。",
         urgency: "status",
-      }),
-    );
+      });
+    });
     expect({
       alert: screen.getByRole("alert").textContent,
       status: screen.getByRole("status").textContent,
@@ -93,7 +121,9 @@ describe("ToastProvider", () => {
     vi.useFakeTimers();
     try {
       const api = renderHarness();
-      act(() => api().show(FAILURE));
+      act(() => {
+        api().show(FAILURE);
+      });
       act(() => {
         vi.advanceTimersByTime(10 * 60 * 1000);
       });
@@ -107,16 +137,24 @@ describe("ToastProvider", () => {
 
   it("知らせを出している間に次の知らせを出すと、1 件のまま新しい知らせに差し替える", () => {
     const api = renderHarness();
-    act(() => api().show(FAILURE));
-    act(() => api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" }));
+    act(() => {
+      api().show(FAILURE);
+    });
+    act(() => {
+      api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" });
+    });
     expect(toastTitles()).toStrictEqual(["初期状態に戻しました"]);
   });
 
   it("同じ文言の知らせを続けて出しても、読み上げの文言を入れ直す", () => {
     const api = renderHarness();
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     const first = screen.getByRole("alert").firstElementChild;
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     expect({
       replaced: screen.getByRole("alert").firstElementChild !== first,
       text: screen.getByRole("alert").textContent,
@@ -151,7 +189,9 @@ describe("ToastProvider", () => {
     await userEvent.click(screen.getByRole("button", { name: "戻す" }));
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "知らせを閉じる" })).toHaveFocus();
-    act(() => api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" }));
+    act(() => {
+      api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" });
+    });
     expect({
       titles: toastTitles(),
       focused: document.activeElement === screen.getByRole("button", { name: "知らせを閉じる" }),
@@ -202,7 +242,9 @@ describe("ToastProvider", () => {
           if (!target.isConnected) document.body.append(target);
           target.removeAttribute("aria-disabled");
           target.focus();
-          act(() => api().show(FAILURE));
+          act(() => {
+            api().show(FAILURE);
+          });
           screen.getByRole("button", { name: "知らせを閉じる" }).focus();
           focus.mockClear();
           change(target);
@@ -218,7 +260,9 @@ describe("ToastProvider", () => {
 
   it("dismiss で知らせを消す", () => {
     const api = renderHarness();
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     act(() => api().dismiss());
     expect(toastTitles()).toStrictEqual([]);
   });
@@ -234,7 +278,9 @@ describe("ToastProvider", () => {
 
   it("状態のバッジの詳細を開いている間は知らせを隠し、閉じると出し直す", async () => {
     const api = renderHarness(1);
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     await userEvent.click(screen.getByRole("button", { name: "状態 1" }));
     expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "詳細を閉じる" }));
@@ -244,7 +290,9 @@ describe("ToastProvider", () => {
   it("詳細を開いている間に出した知らせは、読み上げだけを先に行い、詳細を閉じてから出す", async () => {
     const api = renderHarness(1);
     await userEvent.click(screen.getByRole("button", { name: "状態 1" }));
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     expect({
       alert: screen.getByRole("alert").textContent,
       toast: screen.queryByRole("button", { name: "知らせを閉じる" }),
@@ -291,7 +339,9 @@ describe("ToastProvider", () => {
 
   it("2 つのバッジの詳細を続けて開いて閉じても、全て閉じるまで知らせを隠す", async () => {
     const api = renderHarness(2);
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     const first = screen.getByRole("button", { name: "状態 1" });
     const second = screen.getByRole("button", { name: "状態 2" });
     fireEvent.click(first, { detail: 0 });
