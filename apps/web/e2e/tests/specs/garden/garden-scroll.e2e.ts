@@ -12,6 +12,7 @@ import {
   stations,
 } from "../../selectors/garden";
 import { present } from "../../fixtures/present";
+import { meanDiff } from "../../widgets/actions/mean-diff";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
@@ -48,49 +49,16 @@ async function sceneImage(page: Page): Promise<Buffer> {
   return page.screenshot({ clip: { x: 1100, y: 160, width: 160, height: 400 } });
 }
 
-/** 2 枚の PNG の RGB 差の平均（0〜255）を返す */
-async function meanPixelDiff(page: Page, a: Buffer, b: Buffer): Promise<number> {
-  return page.evaluate(
-    async ({ left, right }) => {
-      const decode = async (bytes: number[]) => {
-        const bitmap = await createImageBitmap(
-          new Blob([new Uint8Array(bytes)], { type: "image/png" }),
-        );
-        const canvas = document.createElement("canvas");
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
-        ctx.drawImage(bitmap, 0, 0);
-        return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      };
-      const [da, db] = await Promise.all([decode(left), decode(right)]);
-      if (!da || !db || da.length !== db.length) return 255;
-      let sum = 0;
-      let count = 0;
-      for (let i = 0; i < da.length; i += 4) {
-        sum +=
-          Math.abs((da[i] ?? 0) - (db[i] ?? 0)) +
-          Math.abs((da[i + 1] ?? 0) - (db[i + 1] ?? 0)) +
-          Math.abs((da[i + 2] ?? 0) - (db[i + 2] ?? 0));
-        count += 3;
-      }
-      return count > 0 ? sum / count : 0;
-    },
-    { left: [...a], right: [...b] },
-  );
-}
-
 /** 庭の絵が落ち着くまで待ち、落ち着いた絵を返す */
 async function waitForSceneSettled(page: Page, changedFrom?: Buffer): Promise<Buffer> {
   let last = await sceneImage(page);
   await expect
     .poll(async () => {
       const next = await sceneImage(page);
-      const stepDiff = await meanPixelDiff(page, last, next);
-      const moved = changedFrom ? (await meanPixelDiff(page, changedFrom, next)) > 8 : true;
+      const stepDiff = await meanDiff(page, last, next);
+      const moved = changedFrom ? (await meanDiff(page, changedFrom, next)) > 6 : true;
       last = next;
-      return moved && stepDiff < 1.5;
+      return moved && stepDiff < 1.125;
     })
     .toBe(true);
   return last;
