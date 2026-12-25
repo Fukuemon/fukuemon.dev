@@ -174,7 +174,7 @@ export function StateBadgeGroup({
   const [fontsVersion, setFontsVersion] = useState(0);
   const [autoCollapsed, setAutoCollapsed] = useState(false);
   const [holdingSummary, setHoldingSummary] = useState(false);
-  const pendingFocusSingleRef = useRef(false);
+  const returnFocusRef = useRef(false);
   const summaryFocusedRef = useRef(false);
 
   const itemsKey = items.map(badgeItemKey).join(ITEM_KEY_SEPARATOR);
@@ -199,12 +199,13 @@ export function StateBadgeGroup({
         setHoldingSummary(true);
         return;
       }
-      if (items.length === 1 && focusedTrigger === true) {
-        pendingFocusSingleRef.current = true;
+      if (focusedTrigger === true) {
+        returnFocusRef.current = true;
+        summaryFocusedRef.current = true;
       }
       setHoldingSummary(false);
     },
-    [items.length, onSummaryOpenChange],
+    [onSummaryOpenChange],
   );
 
   // constraint: 測り直しは、まとめたバッジを一度展開してから作り直すので、外れたボタンにあったフォーカスを新しいボタンへ戻す
@@ -218,15 +219,18 @@ export function StateBadgeGroup({
     // constraint: 測り直しの展開は同じタスクの中で再びまとめるので、次のタスクまで展開のままなら控えを捨てる
     const timer = setTimeout(() => {
       summaryFocusedRef.current = false;
+      returnFocusRef.current = false;
     });
     return () => clearTimeout(timer);
   }, [shouldCollapse]);
 
+  // constraint: まとめた詳細を閉じて 1 件ずつに戻るときは、並びの先頭のバッジへ移す。詳細の外へ移したフォーカスは奪わない
   useLayoutEffect(() => {
-    if (!shouldCollapse && pendingFocusSingleRef.current) {
-      pendingFocusSingleRef.current = false;
-      rootRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    }
+    const root = rootRef.current;
+    if (shouldCollapse || !returnFocusRef.current || !root) return;
+    const active = document.activeElement;
+    if (active !== document.body && !root.contains(active)) return;
+    root.querySelector<HTMLButtonElement>("button")?.focus();
   }, [shouldCollapse]);
 
   useEffect(() => subscribeFontChanges(() => setFontsVersion((version) => version + 1)), []);
@@ -324,6 +328,7 @@ export function StateBadgeGroup({
         // constraint: React は DOM を外すときの blur を届けないので、作り直しで外れた後も控えが残る
         onBlur={() => {
           summaryFocusedRef.current = false;
+          returnFocusRef.current = false;
         }}
         onFocus={(event) => {
           summaryFocusedRef.current = event.target.hasAttribute("aria-expanded");

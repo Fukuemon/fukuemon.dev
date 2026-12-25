@@ -1321,6 +1321,34 @@ describe("詳細を開いたまま帯に収まらなくなったときと、閉�
     return close;
   };
   const pressEscape = () => fireEvent.keyDown(closeButton(), { key: "Escape" });
+  it("Node でまとめた詳細を閉じて 1 件ずつに戻ると、先頭のバッジへフォーカスを移す", async () => {
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({
+        restartReadFailed: createStore(true),
+        commandFailed: createStore(true),
+        versionChanged: createStore(true),
+      }),
+      narrow: true,
+    });
+    openWithCloseFocused(await screen.findByTestId("playground-code-badge-toolbar-summary"));
+    await page.viewport(700, 700);
+    pressEscape();
+    await waitFor(() => expect(badges().length).toBe(3));
+    await waitFor(() => expect(document.activeElement).toBe(badges()[0]));
+  });
+
+  it("SQL でまとめた詳細を閉じて 1 件ずつに戻ると、先頭のバッジへフォーカスを移す", async () => {
+    await page.viewport(320, 640);
+    await renderSql({ session: noisySqlSession(), embedded: true });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    openWithCloseFocused(await screen.findByTestId("playground-code-badge-sql-result-summary"));
+    await page.viewport(760, 640);
+    pressEscape();
+    await waitFor(() => expect(badges().length).toBeGreaterThan(1));
+    await waitFor(() => expect(document.activeElement).toBe(badges()[0]));
+  });
+
   const openSaveOnlyDetail = async (width: number, narrow: boolean, badgeWidth: number) => {
     forceBadgeWidth(badgeWidth);
     const bootNotice = createStore<"not-persisted" | undefined>("not-persisted");
