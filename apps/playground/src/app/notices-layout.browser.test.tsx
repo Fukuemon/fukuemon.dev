@@ -343,6 +343,137 @@ describe("読み上げ", () => {
     act(() => startup.set({ kind: "waiting-run" }));
     expect([alerts.length, statuses.length]).toStrictEqual([1, 1]);
   });
+  const nonEmptyAlertCount = () =>
+    [...document.querySelectorAll("[role=alert]")].filter(
+      (element) => (element.textContent ?? "") !== "",
+    ).length;
+
+  const triggerCreateFile = async (name: string) => {
+    fireEvent.click(await screen.findByRole("button", { name: "新しいファイル" }));
+    const input = screen.getByRole("textbox", { name: /ファイル/ });
+    fireEvent.change(input, { target: { value: name } });
+    fireEvent.keyDown(input, { key: "Enter" });
+  };
+
+  it("ドロワーを開いたまま同じ文のファイル操作失敗が続くと、ドロワー内の LiveRegion が 2 回目も入れ替わり、他は空である", async () => {
+    await page.viewport(390, 844);
+    const writeFail = fakeRuntimeFiles({ write: () => Promise.reject(new Error("同じエラー")) });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files: writeFail }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: true,
+    });
+    fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+    const drawer = byId("file-drawer");
+    const drawerAlert = found(drawer.querySelector(":scope > div:last-child [role=alert]"));
+    const outerAlert = found([...document.querySelectorAll("[role=alert]")].at(-1));
+    await triggerCreateFile("a.txt");
+    await waitFor(() => expect(drawerAlert.textContent).toContain("同じエラー"));
+    const firstSpan = drawerAlert.firstElementChild;
+    expect([outerAlert.textContent, nonEmptyAlertCount()]).toStrictEqual(["", 1]);
+    await triggerCreateFile("b.txt");
+    await waitFor(() => expect(drawerAlert.firstElementChild).not.toBe(firstSpan));
+    expect([drawerAlert.textContent, outerAlert.textContent, nonEmptyAlertCount()]).toStrictEqual([
+      "ファイルを操作できませんでした 同じエラー",
+      "",
+      1,
+    ]);
+  });
+
+  it("ファイル操作の失敗が確定する前にドロワーを閉じると、外の LiveRegion にだけ流れる", async () => {
+    await page.viewport(390, 844);
+    let rejectWrite: ((reason: Error) => void) | undefined;
+    const delayedFail = fakeRuntimeFiles({
+      write: () =>
+        new Promise<void>((_, reject) => {
+          rejectWrite = reject;
+        }),
+    });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files: delayedFail }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: true,
+    });
+    fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+    const drawer = byId("file-drawer");
+    const drawerAlert = found(drawer.querySelector(":scope > div:last-child [role=alert]"));
+    const outerAlert = found([...document.querySelectorAll("[role=alert]")].at(-1));
+    await triggerCreateFile("c.txt");
+    await waitFor(() => expect(rejectWrite).toBeDefined());
+    fireEvent.click(byId("file-drawer-close"));
+    await act(async () => {
+      rejectWrite?.(new Error("閉じた後の失敗"));
+    });
+    await waitFor(() => expect(outerAlert.textContent).toContain("閉じた後の失敗"));
+    expect([drawerAlert.textContent, nonEmptyAlertCount()]).toStrictEqual(["", 1]);
+  });
+
+  it("ドロワーの中の確認のダイアログで削除して失敗すると、ドロワー内の LiveRegion にだけ流れる", async () => {
+    await page.viewport(390, 844);
+    const removeFail = fakeRuntimeFiles({
+      tree: createStore([{ path: "index.js", kind: "file" as const }]),
+      remove: () => Promise.reject(new Error("削除できません")),
+    });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files: removeFail }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: true,
+    });
+    fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+    const drawer = byId("file-drawer");
+    const drawerAlert = found(drawer.querySelector(":scope > div:last-child [role=alert]"));
+    const outerAlert = found([...document.querySelectorAll("[role=alert]")].at(-1));
+    const treeItem = await waitFor(() => found(drawer.querySelector('[role="treeitem"]')));
+    fireEvent.keyDown(treeItem, { key: "Delete" });
+    fireEvent.click(await screen.findByRole("button", { name: "削除する" }));
+    await waitFor(() => expect(drawerAlert.textContent).toContain("削除できません"));
+    expect([outerAlert.textContent, nonEmptyAlertCount()]).toStrictEqual(["", 1]);
+  });
+
+  it("広い配置でファイル操作が失敗すると、外の LiveRegion に 1 回だけ流れる", async () => {
+    await page.viewport(1280, 800);
+    const writeFail = fakeRuntimeFiles({ write: () => Promise.reject(new Error("同じエラー")) });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files: writeFail }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: false,
+    });
+    const wideAlerts = record("alert");
+    await triggerCreateFile("d.txt");
+    await waitFor(() => expect(wideAlerts.length).toBe(1));
+    expect([wideAlerts[0], nonEmptyAlertCount()]).toStrictEqual([
+      "ファイルを操作できませんでした 同じエラー",
+      1,
+    ]);
+  });
 });
 
 /** 詳細を開いて、画面の中に切れずに出ることを確かめる。 */

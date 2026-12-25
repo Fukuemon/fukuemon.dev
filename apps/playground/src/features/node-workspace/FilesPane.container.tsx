@@ -1,5 +1,5 @@
-import { ConfirmDialog, FileTree, LiveRegion } from "@fukuemon/ui";
-import { useSyncExternalStore } from "react";
+import { ConfirmDialog, FileTree, useToast } from "@fukuemon/ui";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { StateBadge } from "../../shared/notices/StateBadge";
 import { useRuntime, useSelection } from "./useRuntimeContext";
@@ -31,11 +31,17 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   const live = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
   const entries = live ?? projectEntries(project.files);
   const kinds = new Map(entries.map((entry) => [entry.path, entry.kind]));
-  const { operations, removing, failure, cancelRemove, confirmRemove } = useFileOperations({
-    files: runtime?.files,
-    kinds,
-    dispatch,
-  });
+  const { operations, removing, failure, failureCount, cancelRemove, confirmRemove } =
+    useFileOperations({
+      files: runtime?.files,
+      kinds,
+      dispatch,
+    });
+  const { announce } = useToast();
+
+  useEffect(() => {
+    if (failure !== undefined) announce(`${FAILURE_TITLE} ${failure}`, "alert");
+  }, [failure, failureCount, announce]);
 
   return (
     <div className={styles["root"]} data-testid="playground-code-files">
@@ -67,14 +73,6 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
           </StateBadge>
         </div>
       )}
-      {/* constraint: 狭い配置ではこのペインは modal の dialog の中にあり、外の LiveRegion は inert で読まれないので、ここに置く */}
-      <LiveRegion
-        announcement={
-          failure === undefined
-            ? undefined
-            : { id: 1, text: `${FAILURE_TITLE} ${failure}`, urgency: "alert" }
-        }
-      />
       <ConfirmDialog
         confirmLabel="削除する"
         isOpen={removing !== undefined}
