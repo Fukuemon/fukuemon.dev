@@ -347,6 +347,114 @@ describe("観点 2: 320px で横にはみ出さない", () => {
     });
     expectOk(openEachDetail());
   });
+
+  it("SQL の結果のタブはエラー・未実行・結果ありのいずれでも 40px の見出し帯を固定表示し、バッジの出入りで下の中身が動かず Notice にも重ならない", async () => {
+    await page.viewport(320, 640);
+
+    const errorStatus = createStore<DatabaseStatus>({ kind: "ready" });
+    await renderSql({
+      session: noisySqlSession({
+        saveFailed: createStore(false),
+        status: errorStatus,
+        shown: createStore({
+          id: 1,
+          response: {
+            ms: 3,
+            error: { message: 'relation "users" does not exist', code: "42P01", position: 15 },
+          },
+        }),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const errorHeader = found(document.querySelector("[data-sql-result-header]"));
+    const errorNotice = found(byId("sql-result").querySelector("[role=alert]"));
+    const errorNoticeTopBefore = rect(errorNotice).top;
+    expect(Math.round(rect(errorHeader).height)).toBe(40);
+
+    act(() => errorStatus.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+    const errorBadge = await screen.findByTestId("playground-code-badge-stopped");
+    expect({
+      headerHeight: Math.round(rect(errorHeader).height),
+      noticeMoved: rect(errorNotice).top !== errorNoticeTopBefore,
+      noticeOverlap: overlap(errorBadge, errorNotice),
+      badgeAtRight: rect(errorHeader).right - rect(errorBadge).right <= 12,
+    }).toStrictEqual({
+      headerHeight: 40,
+      noticeMoved: false,
+      noticeOverlap: 0,
+      badgeAtRight: true,
+    });
+    cleanup();
+
+    const emptyStatus = createStore<DatabaseStatus>({ kind: "ready" });
+    await renderSql({
+      session: noisySqlSession({
+        saveFailed: createStore(false),
+        status: emptyStatus,
+        shown: createStore(undefined),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const emptyHeader = found(document.querySelector("[data-sql-result-header]"));
+    const emptyBodyTopBefore = rect(byId("sql-result")).top;
+    expect(Math.round(rect(emptyHeader).height)).toBe(40);
+
+    act(() => emptyStatus.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+    const emptyBadge = await screen.findByTestId("playground-code-badge-stopped");
+    expect({
+      headerHeight: Math.round(rect(emptyHeader).height),
+      bodyMoved: rect(byId("sql-result")).top !== emptyBodyTopBefore,
+      badgeAtRight: rect(emptyHeader).right - rect(emptyBadge).right <= 12,
+    }).toStrictEqual({
+      headerHeight: 40,
+      bodyMoved: false,
+      badgeAtRight: true,
+    });
+    cleanup();
+
+    const okStatus = createStore<DatabaseStatus>({ kind: "ready" });
+    await renderSql({
+      session: noisySqlSession({
+        saveFailed: createStore(false),
+        status: okStatus,
+        shown: createStore({
+          id: 1,
+          response: {
+            ms: 3,
+            inTransaction: false,
+            results: [
+              {
+                fields: ["id"],
+                fieldTypes: [23],
+                rows: [["a"]],
+                affectedRows: 0,
+                truncated: false,
+                totalRows: 1,
+              },
+            ],
+          },
+        }),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const okHeader = found(document.querySelector("[data-sql-result-header]"));
+    const okTable = found(byId("sql-result").querySelector("table"));
+    const okTableTopBefore = rect(okTable).top;
+    expect(Math.round(rect(okHeader).height)).toBe(40);
+
+    act(() => okStatus.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+    await screen.findByTestId("playground-code-badge-stopped");
+    expect({
+      headerHeight: Math.round(rect(okHeader).height),
+      tableMoved: rect(okTable).top !== okTableTopBefore,
+    }).toStrictEqual({
+      headerHeight: 40,
+      tableMoved: false,
+    });
+  });
 });
 
 describe("観点 3: 768px の分割ペイン", () => {
@@ -486,7 +594,7 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     "%d×%d の低い横向きで、下げると下端をはみ出すときは元の位置のまま出し画面とペインに収まる",
     async (w, h) => {
       const shown = createStore(false);
-      await page.viewport(w, h);
+      await page.viewport(844, 499);
       await renderNode({
         session: nodeSession({
           installWarning: { shown, read: () => {} },
@@ -512,6 +620,9 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       const toast = byId("toast");
       const anchor = found(toast.closest("[data-toast-viewport]")?.parentElement);
       const pane = found(anchor.parentElement);
+      await waitFor(() => expect(anchor.style.translate).not.toBe(""));
+
+      await page.viewport(w, h);
       await waitFor(() => {
         expect(anchor.style.translate).toBe("");
       });

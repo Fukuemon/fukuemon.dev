@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import type { DatabaseStatus } from "@fukuemon/sql-runtime";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
@@ -147,5 +148,79 @@ it("触る端末の 768×900 でも、初期の状態に戻すボタンと失敗
     topNotClipped: true,
     bottomNotClipped: true,
     hits: [true, true, true, true, true, true],
+  });
+});
+
+it("触る端末の狭い SQL 結果タブでも、エラーと未実行の見出し帯は 44px で、バッジが出ても下の中身が動かず Notice に重ならない", async () => {
+  await page.viewport(390, 844);
+  const status = createStore<DatabaseStatus>({ kind: "ready" });
+  await renderSql({
+    session: noisySqlSession({
+      saveFailed: createStore(false),
+      status,
+      shown: createStore({
+        id: 1,
+        response: {
+          ms: 3,
+          error: { message: 'relation "users" does not exist', code: "42P01", position: 15 },
+        },
+      }),
+    }),
+    embedded: true,
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+  const header = document.querySelector("[data-sql-result-header]");
+  const notice = screen.getByTestId("playground-code-sql-result").querySelector("[role=alert]");
+  expect(header).not.toBeNull();
+  expect(notice).not.toBeNull();
+  const noticeTopBefore = notice?.getBoundingClientRect().top ?? 0;
+  expect(Math.round(header?.getBoundingClientRect().height ?? 0)).toBe(44);
+
+  act(() => status.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+  const badge = await screen.findByTestId("playground-code-badge-stopped");
+  const br = badge.getBoundingClientRect();
+  const nr = notice?.getBoundingClientRect();
+  const overlapWidth = Math.max(
+    0,
+    Math.min(br.right, nr?.right ?? 0) - Math.max(br.left, nr?.left ?? 0),
+  );
+  const overlapHeight = Math.max(
+    0,
+    Math.min(br.bottom, nr?.bottom ?? 0) - Math.max(br.top, nr?.top ?? 0),
+  );
+  expect({
+    headerHeight: Math.round(header?.getBoundingClientRect().height ?? 0),
+    noticeMoved: (nr?.top ?? 0) !== noticeTopBefore,
+    noticeOverlap: overlapWidth * overlapHeight,
+  }).toStrictEqual({
+    headerHeight: 44,
+    noticeMoved: false,
+    noticeOverlap: 0,
+  });
+  cleanup();
+
+  const emptyStatus = createStore<DatabaseStatus>({ kind: "ready" });
+  await renderSql({
+    session: noisySqlSession({
+      saveFailed: createStore(false),
+      status: emptyStatus,
+      shown: createStore(undefined),
+    }),
+    embedded: true,
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+  const emptyHeader = document.querySelector("[data-sql-result-header]");
+  const emptyBody = screen.getByTestId("playground-code-sql-result");
+  const emptyTopBefore = emptyBody.getBoundingClientRect().top;
+  expect(Math.round(emptyHeader?.getBoundingClientRect().height ?? 0)).toBe(44);
+
+  act(() => emptyStatus.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+  await screen.findByTestId("playground-code-badge-stopped");
+  expect({
+    headerHeight: Math.round(emptyHeader?.getBoundingClientRect().height ?? 0),
+    bodyMoved: emptyBody.getBoundingClientRect().top !== emptyTopBefore,
+  }).toStrictEqual({
+    headerHeight: 44,
+    bodyMoved: false,
   });
 });

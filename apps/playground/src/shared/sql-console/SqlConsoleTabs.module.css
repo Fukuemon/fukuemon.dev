@@ -26,13 +26,20 @@
   position: relative;
   z-index: 20;
   display: flex;
+  min-block-size: 2.5rem;
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: var(--app-space-sm);
   background-color: var(--app-color-surface-pane);
-  padding-block-start: var(--app-space-sm);
+  padding-block: var(--app-space-xs);
   padding-inline: var(--app-space-sm);
+}
+
+@media (pointer: coarse) {
+  .resultHeader {
+    min-block-size: 2.75rem;
+  }
 }
 
 .resultSummary {
@@ -54,11 +61,4 @@
   background-color: var(--app-color-surface-pane);
   padding: var(--app-space-sm);
   --app-scroll-fade-bg: var(--app-color-surface-pane);
-}
-
-.resultBadges {
-  position: absolute;
-  inset-block-start: var(--app-space-sm);
-  inset-inline-end: var(--app-space-sm);
-  z-index: 30;
 }
