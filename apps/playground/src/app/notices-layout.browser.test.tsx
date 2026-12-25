@@ -1438,7 +1438,8 @@ describe("詳細を開いたまま帯に収まらなくなったときと、閉�
     await renderSql({ session: noisySqlSession(), embedded: true });
     fireEvent.click(screen.getByRole("tab", { name: "結果" }));
     openWithCloseFocused(await screen.findByTestId("playground-code-badge-sql-result-summary"));
-    await page.viewport(760, 640);
+    // constraint: 横向きになると SQL の画面の配置が替わって詳細が作り直されるので、縦向きのまま広げる
+    await page.viewport(700, 900);
     pressEscape();
     await waitFor(() => expect(badges().length).toBeGreaterThan(1));
     await waitFor(() => expect(document.activeElement).toBe(badges()[0]));
