@@ -541,6 +541,62 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       ? "$ "
       : `${Array.from({ length: lines }, (_, index) => `line ${index}`).join("\r\n")}\r\n$ `;
 
+  /** 下げる前の位置から ToastHost と同じ切り上げで出した、入力の行の下 +8px の上端。 */
+  const shiftedTop = (warning: Element, cursor: Element) => {
+    const anchor = found(warning.closest<HTMLElement>("[data-toast-viewport]")?.parentElement);
+    const root = found(anchor.parentElement);
+    const applied = rect(anchor).top - rect(root).top - anchor.offsetTop;
+    const baseTop = rect(warning).top - applied;
+    return baseTop + Math.ceil(rect(cursor).bottom + 8 - baseTop);
+  };
+
+  it.each([0, 8])(
+    "出力 %d 行で、下げる量を決めた直後に resize が届いても、入力の行の下 +8px のままにする",
+    async (lines) => {
+      const shown = createStore(false);
+      await page.viewport(844, 499);
+      await renderNode({
+        session: nodeSession({
+          installWarning: { shown, read: () => {} },
+          runtime: createStore(
+            Promise.resolve({
+              kind: "running" as const,
+              runtime: fakeRuntime(),
+              log: fakeLogTerminal({
+                output: { read: () => terminalOutput(lines), subscribe: () => () => {} },
+              }),
+            }),
+          ),
+        }),
+        narrow: true,
+      });
+      fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+      const cursor = await waitFor(() => {
+        const input = found(document.querySelector(".xterm-helper-textarea"));
+        expect(rect(input).height).toBeGreaterThan(0);
+        return input;
+      });
+      await nextFrames();
+      let dispatched = false;
+      // constraint: ToastHost の MutationObserver より後に登録し、下げる量を決めてから描画する前に resize を送る
+      const observer = new MutationObserver(() => {
+        if (dispatched || !screen.queryByTestId("playground-code-install-warning")) return;
+        dispatched = true;
+        window.dispatchEvent(new Event("resize"));
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      onTestFinished(() => observer.disconnect());
+      act(() => shown.set(true));
+      await nextFrames();
+      await nextFrames();
+      const warning = byId("install-warning");
+      expect({ dispatched, top: rect(warning).top }).toStrictEqual({
+        dispatched: true,
+        top: shiftedTop(warning, cursor),
+      });
+    },
+  );
+
   it.each([
     [390, 844, false],
     [320, 700, false],
@@ -581,9 +637,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
         if (lines === 10) {
           await waitFor(() => expect(rect(toast).bottom).toBeLessThanOrEqual(rect(cursor).top));
         } else {
-          await waitFor(() =>
-            expect(rect(toast).top).toBeGreaterThanOrEqual(Math.floor(rect(cursor).bottom + 8)),
-          );
+          const warning = byId("install-warning");
+          await waitFor(() => expect(rect(warning).top).toBe(shiftedTop(warning, cursor)));
         }
         expect({
           lines,
