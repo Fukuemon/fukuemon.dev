@@ -35,6 +35,7 @@ const SCROLL_END_TOLERANCE_PX = 2;
 const READY_TIMEOUT_MS = 60_000;
 const POLL_INTERVAL_MS = 100;
 const PLAIN_AFTER_MS = 1000;
+const TOP_GAPS_COUNT = 5;
 const JSON_INDENT = 2;
 
 const MIME_TYPES = {
@@ -164,23 +165,9 @@ async function measureOnce(origin, options) {
       throw new Error("庭がふつうのページに戻った");
     }
 
-    const gpu = await page.evaluate(() => {
-      const canvas = document.createElement("canvas");
-      const gl = canvas.getContext("webgl2");
-      if (!gl) return { vendor: "unknown", renderer: "unknown" };
-      const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
-      const vendor = debugInfo
-        ? String(gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL))
-        : String(gl.getParameter(gl.VENDOR));
-      const renderer = debugInfo
-        ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL))
-        : String(gl.getParameter(gl.RENDERER));
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-      return { vendor, renderer };
-    });
-
     const result = await page.evaluate(
       async ({ durationMs, warmupFrames }) => {
+        await document.fonts.ready;
         for (let i = 0; i < warmupFrames; i++) {
           await new Promise((ok) => requestAnimationFrame(ok));
         }
@@ -217,6 +204,21 @@ async function measureOnce(origin, options) {
       { durationMs: options.durationMs, warmupFrames: WARMUP_FRAMES },
     );
 
+    const gpu = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl2");
+      if (!gl) return { vendor: "unknown", renderer: "unknown" };
+      const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+      const vendor = debugInfo
+        ? String(gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL))
+        : String(gl.getParameter(gl.VENDOR));
+      const renderer = debugInfo
+        ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL))
+        : String(gl.getParameter(gl.RENDERER));
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      return { vendor, renderer };
+    });
+
     if (errors.length > 0) throw new Error(`ページで例外が起きた: ${errors.join("; ")}`);
     if (!result.stillActive) throw new Error("スクロールの途中で庭が止まった");
     if (result.finalScrollY < result.maxY - SCROLL_END_TOLERANCE_PX) {
@@ -229,12 +231,17 @@ async function measureOnce(origin, options) {
     const p50Ms = roundMs(median(result.gaps));
     const p95Ms = roundMs(percentile(result.gaps, P95_RATIO));
     const maxMs = roundMs(Math.max(...result.gaps));
+    const topGaps = result.gaps
+      .map((gap, index) => ({ frame: index, ms: roundMs(gap) }))
+      .toSorted((a, b) => b.ms - a.ms)
+      .slice(0, TOP_GAPS_COUNT);
     return {
       gpu,
       frames: result.gaps.length,
       p50Ms,
       p95Ms,
       maxMs,
+      topGaps,
       passed: p95Ms <= P95_LIMIT_MS && maxMs <= MAX_LIMIT_MS,
     };
   } finally {
@@ -298,6 +305,7 @@ async function main() {
         p50Ms: measured.p50Ms,
         p95Ms: measured.p95Ms,
         maxMs: measured.maxMs,
+        topGaps: measured.topGaps,
         passed: measured.passed,
       };
       rows.push(row);
