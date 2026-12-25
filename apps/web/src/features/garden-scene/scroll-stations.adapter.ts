@@ -19,9 +19,12 @@ export function wireStations(
   const stops = [...document.querySelectorAll<HTMLButtonElement>("[data-station]")];
   const live = document.querySelector<HTMLElement>("[data-garden-live]");
   const top = document.querySelector<HTMLButtonElement>('[data-testid="top-garden-colophon-top"]');
+  let current = -1;
   let liveRaf = 0;
 
   const mark = (index: number): void => {
+    if (index === current) return;
+    current = index;
     stops.forEach((stop, i) => stop.setAttribute("aria-current", String(i === index)));
   };
 

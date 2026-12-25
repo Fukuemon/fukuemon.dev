@@ -220,7 +220,7 @@ function startScrollGarden(
     let marks: ReturnType<typeof scrollMarks> = [];
     let progress: number | null = null;
     let currentPose: ScrollPose | null = null;
-    let currentStation = -1;
+    let interrupted = false;
     let slowState = initialSlowState();
     let idle = false;
     let flight: {
@@ -272,12 +272,13 @@ function startScrollGarden(
       sections,
       (index, land) => {
         const currentProgress = progress ?? progressAt(marks, scrollY);
+        interrupted = false;
         if (paused || Math.abs(index - currentProgress) < 0.02) {
           flight = null;
           if (content) content.style.opacity = "";
           land();
           progress = index;
-          currentStation = index;
+          stations.mark(Math.min(2, index));
         } else {
           const startPose = currentPose ?? scrollPose(currentProgress, size);
           flight = {
@@ -327,7 +328,6 @@ function startScrollGarden(
         place(frame.pose, toolkit);
         if (frame.done) {
           flight = null;
-          currentStation = Math.min(2, Math.floor(progress + 0.5));
         } else {
           alpha = frame.alpha;
           veil = frame.veil;
@@ -343,11 +343,9 @@ function startScrollGarden(
       margin.draw(renderer, size.width, size.height, size.wide, alpha, veil);
 
       if (flight === null) {
-        const nearest = Math.min(2, Math.floor(progress + 0.5));
-        if (nearest !== currentStation) {
-          currentStation = nearest;
-          stations.mark(nearest);
-        }
+        if (paused || progress === target) interrupted = false;
+        const stationProgress = interrupted ? target : progress;
+        stations.mark(Math.min(2, Math.floor(stationProgress + 0.5)));
       }
 
       const stillMoving = flight !== null || (!paused && progress !== target);
@@ -371,6 +369,7 @@ function startScrollGarden(
       () => {
         if (flight !== null && flight.landedY !== null && Math.abs(scrollY - flight.landedY) > 40) {
           flight = null;
+          interrupted = true;
           if (content) content.style.opacity = "";
         }
         loop.kick();
@@ -404,8 +403,9 @@ function startScrollGarden(
         if (paused && flight !== null) {
           flight.land?.();
           progress = flight.plan.to;
-          currentStation = Math.min(2, flight.plan.to);
+          stations.mark(Math.min(2, flight.plan.to));
           flight = null;
+          interrupted = false;
           if (content) content.style.opacity = "";
         }
         loop.kick();
