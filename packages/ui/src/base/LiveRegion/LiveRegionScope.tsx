@@ -97,11 +97,12 @@ export function LiveRegionHostProvider({
 export function ModalLiveRegion({ isOpen }: { isOpen: boolean }): ReactElement | null {
   const host = use(LiveRegionHostContext);
   const [id] = useState(() => Symbol("modal-live-region"));
+  const registerModal = host?.registerModal;
 
   useLayoutEffect(() => {
-    if (!isOpen || host === undefined) return;
-    return host.registerModal(id);
-  }, [isOpen, host, id]);
+    if (!isOpen || registerModal === undefined) return;
+    return registerModal(id);
+  }, [isOpen, registerModal, id]);
 
   if (host === undefined) return null;
   const announcement = host.announcement?.target === id ? host.announcement : undefined;

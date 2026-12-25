@@ -524,6 +524,70 @@ describe("ToastProvider", () => {
     }).toStrictEqual({ outer: "閉じた後の失敗", drawer: "", activeCount: 1 });
   });
 
+  it("モーダルが 2 つ開いている間に 2 回 announce しても、2 件目も一番手前のモーダルだけに流れる", () => {
+    let api: ToastApi | undefined;
+    function TwoStepHarness({
+      dialogOpen,
+      onApi,
+    }: {
+      dialogOpen: boolean;
+      onApi: (value: ToastApi) => void;
+    }): ReactElement {
+      onApi(useToast());
+      return (
+        <FileDrawer
+          isOpen
+          onClose={() => undefined}
+          testIds={{ drawer: "stacked-drawer", close: "stacked-drawer-close" }}
+          title="ファイル"
+        >
+          <Dialog
+            isOpen={dialogOpen}
+            onClose={() => undefined}
+            testId="stacked-confirm"
+            title="削除の確認"
+          >
+            <p>削除しますか</p>
+          </Dialog>
+        </FileDrawer>
+      );
+    }
+
+    const setApi = (value: ToastApi) => {
+      api = value;
+    };
+    const { rerender } = render(
+      <ToastProvider>
+        <TwoStepHarness dialogOpen={false} onApi={setApi} />
+      </ToastProvider>,
+    );
+    rerender(
+      <ToastProvider>
+        <TwoStepHarness dialogOpen onApi={setApi} />
+      </ToastProvider>,
+    );
+
+    const drawer = screen.getByTestId("stacked-drawer");
+    const confirm = screen.getByTestId("stacked-confirm");
+    const drawerAlert = present(drawer.querySelector(":scope > div:last-child [role=alert]"));
+    const confirmAlert = present(confirm.querySelector(":scope > div:last-child [role=alert]"));
+    const outerAlert = present([...document.querySelectorAll("[role=alert]")].at(-1));
+
+    act(() => api?.announce("1 件目の失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+    }).toStrictEqual({ outer: "", drawer: "", confirm: "1 件目の失敗" });
+
+    act(() => api?.announce("2 件目の失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+    }).toStrictEqual({ outer: "", drawer: "", confirm: "2 件目の失敗" });
+  });
+
   it("ToastProvider の外で使う Dialog と FileDrawer は例外を出さず LiveRegion を置かない", () => {
     render(
       <>
