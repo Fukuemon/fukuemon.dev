@@ -153,7 +153,7 @@ export function Toolbar({
       if (!header || !actions || !notices || header.clientWidth <= 0) return;
 
       // constraint: 詳細を開いている間は、収まらなくなったときのまとめ直しだけを進め、展開へは戻さない。
-      // まとめた直後の 1 回は、まとめたバッジの幅で保存の状態の文を隠すかを決める
+      // constraint: まとめた直後の 1 回は進め、まとめたバッジの幅で保存の状態の文を隠すかを決める
       const detailOpen = isBadgeDetailOpen(notices);
       if (detailOpen && fit.collapsed && !settlingRef.current) return;
 
