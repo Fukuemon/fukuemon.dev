@@ -83,6 +83,33 @@ async function completeFlight(page: Page) {
   await page.clock.fastForward(1100);
 }
 
+/** 読み上げ通知領域への追加文字列を MutationRecord ごとに記録する */
+async function observeLiveLog(page: Page): Promise<() => Promise<string[]>> {
+  const live = page.getByTestId("top-garden-live");
+  await live.evaluate((el) => {
+    const log: string[] = [];
+    Object.assign(window, { __liveLog: log });
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === "characterData") {
+          const text = record.target.textContent?.trim() ?? "";
+          if (text) log.push(text);
+        } else {
+          for (const node of record.addedNodes) {
+            const text = node.textContent?.trim() ?? "";
+            if (text) log.push(text);
+          }
+        }
+      }
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  return () =>
+    page.evaluate(() => {
+      const value: unknown = Reflect.get(window, "__liveLog");
+      return Array.isArray(value) ? value.map(String) : [];
+    });
+}
+
 test.describe("スクロールで進むトップの庭", () => {
   test("上から下までスクロールした場合、3 つの見出しが順に画面に入り、帯の現在位置と景色が変わること", async ({
     page,
@@ -109,28 +136,7 @@ test.describe("スクロールで進むトップの庭", () => {
   }) => {
     await openScrollGarden(page);
     const live = page.getByTestId("top-garden-live");
-    await live.evaluate((el) => {
-      const log: string[] = [];
-      Object.assign(window, { __liveLog: log });
-      new MutationObserver((records) => {
-        for (const record of records) {
-          if (record.type === "characterData") {
-            const text = record.target.textContent?.trim() ?? "";
-            if (text) log.push(text);
-          } else {
-            for (const node of record.addedNodes) {
-              const text = node.textContent?.trim() ?? "";
-              if (text) log.push(text);
-            }
-          }
-        }
-      }).observe(el, { childList: true, characterData: true, subtree: true });
-    });
-    const readLog = () =>
-      page.evaluate(() => {
-        const value: unknown = Reflect.get(window, "__liveLog");
-        return Array.isArray(value) ? value.map(String) : [];
-      });
+    const readLog = await observeLiveLog(page);
 
     await scrollCenter(careerHeading(page));
     await expectCurrentStation(page, 1);
@@ -324,6 +330,149 @@ test.describe("スクロールで進むトップの庭", () => {
     await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
     await expect(careerHeading(page)).toBeInViewport();
+  });
+
+  test("移動中に同じ場所のボタンを押した場合、読み上げが 1 回だけで移動をやり直さず、キーボード操作で見出しへフォーカスすること", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openScrollGarden(page);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+    const readLog = await observeLiveLog(page);
+
+    await page.getByTestId("top-garden-station-1").click();
+    await page.clock.fastForward(16);
+    await page.clock.fastForward(200);
+    await expectCurrentStation(page, 1);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "0");
+    expect(await readLog()).toStrictEqual(["経歴"]);
+
+    await page.getByTestId("top-garden-station-1").focus();
+    await page.keyboard.press("Enter");
+    await expect(careerHeading(page)).toBeFocused();
+
+    await page.clock.fastForward(550);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    await page.clock.fastForward(400);
+    expect(await readLog()).toStrictEqual(["経歴"]);
+  });
+
+  test("移動中に別の場所のボタンを押した場合、本文の濃さが 1 に戻らずに続き、最後の場所へ移動すること", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openScrollGarden(page);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+    const readLog = await observeLiveLog(page);
+
+    await page.getByTestId("top-garden-station-1").click();
+    await page.clock.fastForward(16);
+    await page.clock.fastForward(60);
+    const midOpacity = await gardenContent(page).evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).opacity),
+    );
+    expect(midOpacity).toBeGreaterThan(0.2);
+    expect(midOpacity).toBeLessThan(0.8);
+
+    await page.getByTestId("top-garden-station-2").click();
+    await page.clock.fastForward(16);
+    const nextOpacity = await gardenContent(page).evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).opacity),
+    );
+    expect(nextOpacity).toBeLessThan(0.8);
+
+    await completeFlight(page);
+    await expect(portfolioHeading(page)).toBeInViewport();
+    await expectCurrentStation(page, 2);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    expect(await readLog()).toStrictEqual(["ポートフォリオ"]);
+  });
+
+  test("押してから本文が移る前に WebGL のコンテキストを失った場合、押した場所の見出しが画面に入ってふつうのページに戻ること", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openScrollGarden(page);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+
+    await page.getByTestId("top-garden-station-2").focus();
+    await page.keyboard.press("Enter");
+    await page.clock.fastForward(16);
+    await page.clock.fastForward(50);
+
+    await page.getByTestId("top-garden-scene").evaluate((canvas: HTMLCanvasElement) => {
+      canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+    });
+
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(portfolioHeading(page)).toBeInViewport();
+    await expect(portfolioHeading(page)).toBeFocused();
+    await expect(page.getByTestId("top-garden-live")).toHaveText("ポートフォリオ");
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+  });
+
+  test("押してから本文が移る前に庭の表示をオフにした場合、押した場所の見出しが画面に入ってふつうのページに戻ること", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openScrollGarden(page);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+
+    await page.getByTestId("top-garden-station-2").click();
+    await page.clock.fastForward(16);
+    await page.clock.fastForward(50);
+
+    await page.getByTestId("top-garden-settings-open").click();
+    await page.getByTestId("site-settings-dialog-garden").click();
+
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(portfolioHeading(page)).toBeInViewport();
+    await expect(page.getByTestId("top-garden-live")).toHaveText("ポートフォリオ");
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+  });
+
+  test("移動中のスクロールで中断した直後にカメラの向きが 1 コマで切り替わらないこと", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openScrollGarden(page);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+
+    await page.getByTestId("top-garden-station-2").click();
+    await completeFlight(page);
+    await expectCurrentStation(page, 2);
+
+    await page.getByTestId("top-garden-station-0").click();
+    await page.clock.fastForward(16);
+    await page.clock.fastForward(200);
+    await page.clock.fastForward(350);
+    const beforeInterrupt = await sceneImage(page);
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const career = document.querySelector<HTMLElement>('[data-testid="top-garden-career"]');
+          if (!career) {
+            resolve();
+            return;
+          }
+          const top = Math.max(0, Math.round(career.getBoundingClientRect().top + window.scrollY));
+          window.addEventListener("scroll", () => resolve(), { once: true });
+          window.scrollTo({ top, behavior: "instant" });
+        }),
+    );
+    await page.clock.fastForward(16);
+    const afterOneFrame = await sceneImage(page);
+
+    for (let i = 0; i < 20; i++) await page.clock.fastForward(50);
+    const settled = await sceneImage(page);
+
+    const jumpInOneFrame = await meanDiff(page, beforeInterrupt, afterOneFrame);
+    const totalChange = await meanDiff(page, beforeInterrupt, settled);
+    const remainingAfterOneFrame = await meanDiff(page, afterOneFrame, settled);
+    expect(totalChange).toBeGreaterThan(10);
+    expect(remainingAfterOneFrame).toBeGreaterThan(5);
+    expect(jumpInOneFrame).toBeLessThan(totalChange * 0.6);
   });
 
   for (const { width, height } of [
