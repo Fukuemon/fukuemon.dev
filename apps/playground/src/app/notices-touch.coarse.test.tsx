@@ -104,3 +104,48 @@ it("触る端末の 320px でも、Node のヘッダはバッジ 1 つとまと�
   const noisyHeader = document.querySelector("header");
   expect(Math.round(noisyHeader?.getBoundingClientRect().height ?? 0)).toBe(44);
 });
+
+it("触る端末の 768×900 でも、初期の状態に戻すボタンと失敗を含むまとめたバッジが 44px のままで収まり、左右端の押せる領域が画面外に切れない", async () => {
+  await page.viewport(768, 900);
+  await renderNode({
+    session: noisyNodeSession({ hasSaved: createStore(true) }),
+    narrow: false,
+  });
+  const header = document.querySelector("header");
+  const summary = await screen.findByTestId("playground-code-badge-toolbar-summary");
+  expect(summary.textContent).toBe("失敗など 4 件");
+  expect(Math.round(header?.getBoundingClientRect().height ?? 0)).toBe(44);
+
+  const listLink = screen.getByTestId("playground-code-header-list");
+  const listRect = listLink.getBoundingClientRect();
+  expect(listRect.left).toBeGreaterThanOrEqual(0);
+  expect(
+    listLink.contains(
+      document.elementFromPoint(listRect.left + 2, listRect.top + listRect.height / 2),
+    ),
+  ).toBe(true);
+
+  const badgeRect = summary.getBoundingClientRect();
+  const [cx, cy] = [badgeRect.left + badgeRect.width / 2, badgeRect.top + badgeRect.height / 2];
+  const points = [
+    [cx - 21, cy],
+    [cx + 21, cy],
+    [cx, cy - 21],
+    [cx, cy + 21],
+    [badgeRect.left - 6, cy],
+    [badgeRect.right + 6, cy],
+  ] as const;
+  expect({
+    rightNotClipped: badgeRect.right + 6 < window.innerWidth,
+    leftNotClipped: badgeRect.left - 6 >= 0,
+    topNotClipped: cy - 21 >= 0,
+    bottomNotClipped: cy + 21 <= window.innerHeight,
+    hits: points.map(([px, py]) => summary.contains(document.elementFromPoint(px, py))),
+  }).toStrictEqual({
+    rightNotClipped: true,
+    leftNotClipped: true,
+    topNotClipped: true,
+    bottomNotClipped: true,
+    hits: [true, true, true, true, true, true],
+  });
+});

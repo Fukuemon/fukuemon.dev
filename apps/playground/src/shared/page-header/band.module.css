@@ -59,6 +59,7 @@
 @media (pointer: coarse) {
   .wideHeader {
     min-block-size: 2.75rem;
+    padding-inline: var(--app-space-sm);
   }
 }
 
