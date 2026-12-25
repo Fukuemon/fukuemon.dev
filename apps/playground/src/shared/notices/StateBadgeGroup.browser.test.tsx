@@ -224,6 +224,33 @@ describe("StateBadgeGroup の空き幅判定", () => {
     });
   });
 
+  it("まとめた表示から 1 件に減った後、収まる幅でその詳細を開いたまま知らせが増えても、1 件ずつのまま詳細とフォーカスを残す", async () => {
+    const narrow = () => 10;
+    const wide = () => 10_000;
+    const group = (items: readonly StateBadgeItem[], measure: () => number) => (
+      <ToastProvider>
+        <StateBadgeGroup items={items} measureAvailableWidth={measure} summaryName="test" />
+      </ToastProvider>
+    );
+    const { rerender } = render(group(TWO_ITEMS, narrow));
+    await screen.findByTestId("playground-code-badge-test");
+    rerender(group(TWO_ITEMS.slice(0, 1), wide));
+    const badge = await screen.findByTestId("playground-code-badge-a");
+    fireEvent.click(badge);
+    const closeButton = screen.getByRole("button", { name: "詳細を閉じる" });
+    closeButton.focus();
+
+    rerender(group(TWO_ITEMS, wide));
+    await nextFrames(3);
+
+    expect({
+      summary: screen.queryByTestId("playground-code-badge-test"),
+      added: screen.queryByTestId("playground-code-badge-b") !== null,
+      expanded: badge.getAttribute("aria-expanded"),
+      focused: document.activeElement === closeButton,
+    }).toStrictEqual({ summary: null, added: true, expanded: "true", focused: true });
+  });
+
   it("まとめたバッジの詳細を開いたまま 0 件に減ると、詳細ごと消える", async () => {
     const narrow = () => 10;
     const { rerender } = render(

@@ -194,6 +194,9 @@ export function StateBadgeGroup({
     setHoldingSummary(false);
   }
 
+  // constraint: 1 件の間は測り直さないので、まとめる判定を残すと、次に増えたときに幅を測らずにまとめる
+  if (autoCollapsed && !holdingSummary && items.length < MIN_SUMMARY_COUNT) setAutoCollapsed(false);
+
   const shouldCollapse =
     items.length > 0 && (isSummaryEligible || (holdingSummary && items.length === 1));
 
