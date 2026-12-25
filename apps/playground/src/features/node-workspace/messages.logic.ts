@@ -119,11 +119,18 @@ export const PREVIEW_BAR_TEST_IDS = {
   url: "playground-code-url",
 };
 
+/** 保存できないときの説明。保存の状態のヘルプと、まとめた状態バッジの詳細で共有する。 */
+export const SAVE_CANNOT_DETAIL =
+  "このブラウザでは保存できないか、保存に失敗しました。ファイルを変えると、もう一度保存します。";
+
+/** 上限を超えて保存していないときの説明。保存の状態のヘルプと、まとめた状態バッジの詳細で共有する。 */
+export const SAVE_OVER_LIMIT_DETAIL = `ファイルが ${SAVE_LIMIT.files} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えました。`;
+
 /** 保存の状態のヘルプの説明に、1 項目ずつ出す文。 */
 export const SAVE_HELP_LINES = [
   "ファイルを変えると、このブラウザに自動で保存します。",
-  "「保存できません」: このブラウザでは保存できないか、保存に失敗しました。ファイルを変えると、もう一度保存します。",
-  `「保存していません」: ファイルが ${SAVE_LIMIT.files} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えました。`,
+  `「保存できません」: ${SAVE_CANNOT_DETAIL}`,
+  `「保存していません」: ${SAVE_OVER_LIMIT_DETAIL}`,
 ] as const;
 
 /** 「初期の状態に戻す」の確認の文。DB を使うプロジェクトでは、DB と SQL の入力欄も戻ることを書く。 */

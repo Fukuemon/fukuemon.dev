@@ -86,3 +86,21 @@ it("触る端末の SQL 埋め込みで、Toast は閉じた状態バッジに�
     expect(w * h).toBe(0);
   }
 });
+
+it("触る端末の 320px でも、Node のヘッダはバッジ 1 つとまとめたバッジで 44px のまま折り返さない", async () => {
+  await page.viewport(320, 700);
+  await renderNode({
+    session: nodeSession({ versionChanged: createStore(true) }),
+    narrow: true,
+  });
+  const header = document.querySelector("header");
+  expect(Math.round(header?.getBoundingClientRect().height ?? 0)).toBe(44);
+  cleanup();
+
+  await renderNode({
+    session: noisyNodeSession(),
+    narrow: true,
+  });
+  const noisyHeader = document.querySelector("header");
+  expect(Math.round(noisyHeader?.getBoundingClientRect().height ?? 0)).toBe(44);
+});

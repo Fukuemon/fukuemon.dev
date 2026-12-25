@@ -1,7 +1,8 @@
 import type { BootNotice } from "@fukuemon/node-runtime";
+import type { Ref } from "react";
 
+import { StateBadgeGroup, type StateBadgeItem } from "../../shared/notices/StateBadgeGroup";
 import { useAnnounceWhen, useToastWhile } from "../../shared/notices/useNotices";
-import { StateBadge } from "../../shared/notices/StateBadge";
 import {
   BOOT_NOTICES,
   INSTALL_FAILED_MESSAGE,
@@ -9,6 +10,8 @@ import {
   INSTALL_WARNING_MESSAGE,
   INSTALL_WARNING_TITLE,
   RELOAD_NOTICE_TITLE,
+  SAVE_CANNOT_DETAIL,
+  SAVE_OVER_LIMIT_DETAIL,
   reloadNoticeMessage,
 } from "./messages.logic";
 import type { ReloadNotice } from "./session-state.logic";
@@ -26,16 +29,12 @@ const COMMAND_FAILED = {
     "実行環境が止まっているおそれがあります。「実行環境を起動し直す」を押してから、もう一度実行してください。",
 };
 
-/**
- * ページのヘッダの知らせ。読み込み直し、install の前の注意、追加のパッケージが消えたこと、初期の状態に戻せなかったことは Toast で出す。
- * npm install の失敗、初期ファイルの変更、作業ディレクトリを読めなかったこと、起動のコマンドの失敗、ディスクに保存できないことは、状態のバッジにする。
- */
-export function ToolbarNotices({
+/** ページのヘッダが出す Toast と、状態バッジの読み上げ。配置が替わっても作り直されない場所で呼ぶ。 */
+export function useToolbarNotices({
   reloadNotice,
   installWarning,
   bootNotice,
   installFailed,
-  versionChanged,
   restartReadFailed,
   commandFailed,
   resetFailed,
@@ -43,18 +42,12 @@ export function ToolbarNotices({
   reloadNotice: ReloadNotice | undefined;
   installWarning: boolean;
   bootNotice?: BootNotice | undefined;
-  /** npm install の失敗のバッジを出すか。狭い配置でだけ出す。 */
   installFailed: boolean;
-  versionChanged: boolean;
   restartReadFailed: boolean;
   commandFailed: boolean;
   resetFailed: boolean;
-}) {
+}): void {
   const isReset = bootNotice === "packages-reset" || bootNotice === "packages-reset-after-failure";
-  const notPersisted =
-    bootNotice === "not-persisted" || bootNotice === "not-persisted-browser"
-      ? BOOT_NOTICES[bootNotice]
-      : undefined;
 
   useToastWhile(
     reloadNotice && {
@@ -102,61 +95,141 @@ export function ToolbarNotices({
     restartReadFailed ? `${RESTART_READ_FAILED.title} ${RESTART_READ_FAILED.message}` : undefined,
   );
   useAnnounceWhen(commandFailed ? `${COMMAND_FAILED.title} ${COMMAND_FAILED.message}` : undefined);
+}
 
-  if (!(installFailed || versionChanged || restartReadFailed || commandFailed || notPersisted))
-    return null;
+/** ページのヘッダに出す継続する状態のバッジ一覧を返す。 */
+export function toolbarBadgeItems({
+  bootNotice,
+  installFailed,
+  versionChanged,
+  restartReadFailed,
+  commandFailed,
+}: {
+  bootNotice?: BootNotice | undefined;
+  installFailed: boolean;
+  versionChanged: boolean;
+  restartReadFailed: boolean;
+  commandFailed: boolean;
+}): StateBadgeItem[] {
+  const notPersisted =
+    bootNotice === "not-persisted" || bootNotice === "not-persisted-browser"
+      ? BOOT_NOTICES[bootNotice]
+      : undefined;
+  const items: StateBadgeItem[] = [];
+  if (installFailed) {
+    items.push({
+      name: "install-failed",
+      tone: "danger",
+      label: "install 失敗",
+      title: INSTALL_FAILED_TITLE,
+      children: INSTALL_FAILED_MESSAGE,
+    });
+  }
+  if (commandFailed) {
+    items.push({
+      name: "command-failed",
+      tone: "danger",
+      label: "起動失敗",
+      title: COMMAND_FAILED.title,
+      children: COMMAND_FAILED.message,
+    });
+  }
+  if (restartReadFailed) {
+    items.push({
+      name: "restart-read-failed",
+      tone: "warning",
+      label: "読込失敗",
+      title: RESTART_READ_FAILED.title,
+      children: RESTART_READ_FAILED.message,
+    });
+  }
+  if (notPersisted) {
+    items.push({
+      name: "not-persisted",
+      tone: notPersisted.tone,
+      label: "未保存",
+      title: notPersisted.title,
+      children: notPersisted.message,
+    });
+  }
+  if (versionChanged) {
+    items.push({
+      name: "version-changed",
+      tone: "info",
+      label: "記事の変更",
+      title: "記事の初期ファイルが変わりました",
+      children:
+        "前に保存したファイルを開いています。記事の新しいファイルで始めるときは、「初期の状態に戻す」を押してください。",
+    });
+  }
+  return items;
+}
+
+/** 保存の状態が「保存できません」「保存していません」のとき、まとめたバッジに含める失敗の項目を返す。 */
+export function saveAlertBadgeItem({
+  bootFailed,
+  canSave,
+  installing,
+  overLimit,
+  saveFailed,
+}: {
+  bootFailed: boolean;
+  canSave: boolean;
+  installing: boolean;
+  overLimit: boolean;
+  saveFailed: boolean;
+}): StateBadgeItem | undefined {
+  if (bootFailed) return undefined;
+  if (!canSave) {
+    return {
+      name: "save-status",
+      tone: "danger",
+      label: "保存できません",
+      title: "保存できません",
+      children: SAVE_CANNOT_DETAIL,
+    };
+  }
+  if (installing) return undefined;
+  if (overLimit) {
+    return {
+      name: "save-status",
+      tone: "danger",
+      label: "保存していません",
+      title: "保存していません",
+      children: SAVE_OVER_LIMIT_DETAIL,
+    };
+  }
+  if (saveFailed) {
+    return {
+      name: "save-status",
+      tone: "danger",
+      label: "保存できません",
+      title: "保存できません",
+      children: SAVE_CANNOT_DETAIL,
+    };
+  }
+  return undefined;
+}
+
+/** ページのヘッダの状態バッジの領域。収まらないときは 1 つのまとめたバッジにする。 */
+export function ToolbarNotices({
+  items,
+  collapsed,
+  rootRef,
+}: {
+  items: readonly StateBadgeItem[];
+  collapsed: boolean;
+  rootRef?: Ref<HTMLDivElement> | undefined;
+}) {
+  if (items.length === 0) return null;
   return (
-    <div className={styles["root"]}>
-      {installFailed && (
-        <StateBadge
-          label="install 失敗"
-          name="install-failed"
-          title={INSTALL_FAILED_TITLE}
-          tone="danger"
-        >
-          {INSTALL_FAILED_MESSAGE}
-        </StateBadge>
-      )}
-      {commandFailed && (
-        <StateBadge
-          label="起動失敗"
-          name="command-failed"
-          title={COMMAND_FAILED.title}
-          tone="danger"
-        >
-          {COMMAND_FAILED.message}
-        </StateBadge>
-      )}
-      {restartReadFailed && (
-        <StateBadge
-          label="読込失敗"
-          name="restart-read-failed"
-          title={RESTART_READ_FAILED.title}
-          tone="warning"
-        >
-          {RESTART_READ_FAILED.message}
-        </StateBadge>
-      )}
-      {notPersisted && (
-        <StateBadge
-          label="未保存"
-          name="not-persisted"
-          title={notPersisted.title}
-          tone={notPersisted.tone}
-        >
-          {notPersisted.message}
-        </StateBadge>
-      )}
-      {versionChanged && (
-        <StateBadge
-          label="記事の変更"
-          name="version-changed"
-          title="記事の初期ファイルが変わりました"
-          tone="info"
-        >
-          前に保存したファイルを開いています。記事の新しいファイルで始めるときは、「初期の状態に戻す」を押してください。
-        </StateBadge>
-      )}
+    <div className={styles["root"]} ref={rootRef}>
+      <StateBadgeGroup
+        align="end"
+        collapsed={collapsed}
+        items={items}
+        summaryName="toolbar-summary"
+      />
     </div>
   );
 }

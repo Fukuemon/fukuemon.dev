@@ -8,6 +8,7 @@ import {
   fakeRuntimeFiles,
   fakeSqlDatabase,
 } from "../features/node-workspace/fake-session.adapter";
+import { SAVE_OVER_LIMIT_DETAIL } from "../features/node-workspace/messages.logic";
 import type { ReloadNotice, Startup } from "../features/node-workspace/session-state.logic";
 import { createStore } from "../shared/store/store";
 import {
@@ -649,6 +650,7 @@ describe("SQL の実行の行のバッジ", () => {
 
 describe("バッジ 1 つではペインは下がらない", () => {
   it.each([
+    [320, 700, false],
     [390, 844, false],
     [640, 560, true],
     [768, 900, false],
@@ -668,4 +670,118 @@ describe("バッジ 1 つではペインは下がらない", () => {
     expect(byId("badge-version-changed")).toBeTruthy();
     expect(panel()).toBe(before);
   });
+});
+
+describe("Node のヘッダの折り返しと保存の状態の移設", () => {
+  it.each([
+    [320, 700, false, true, 44],
+    [390, 844, false, true, 44],
+    [640, 560, true, true, 44],
+    [768, 900, false, false, 40],
+    [844, 499, false, true, 44],
+    [1280, 800, false, true, 40],
+  ])(
+    "%d×%d（埋め込み %s, hasSaved=%s）で、最も多い状態バッジが出てもヘッダは %dpx のままで折り返さない",
+    async (w, h, embedded, hasSaved, expectedHeight) => {
+      await page.viewport(w, h);
+      await renderNode({
+        session: noisyNodeSession({ hasSaved: createStore(hasSaved) }),
+        embedded,
+        narrow: narrowOf(w, h),
+      });
+      await screen.findByTestId("playground-code-toast");
+      const header = found(document.querySelector("header"));
+      expect({
+        height: Math.round(rect(header).height),
+        overflow: !noHorizontalOverflow(),
+      }).toStrictEqual({
+        height: expectedHeight,
+        overflow: false,
+      });
+      expectOk(openEachDetail());
+    },
+  );
+
+  it("320px でバッジ 1 つが出ると、正常な保存の状態を「…」メニューへ移し、output を 1 つ残してヘッダを 44px に保つ", async () => {
+    const versionChanged = createStore(false);
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ versionChanged }),
+      narrow: true,
+    });
+    const header = found(document.querySelector("header"));
+    expect(Math.round(rect(header).height)).toBe(44);
+    act(() => versionChanged.set(true));
+    await waitFor(() => expect(Math.round(rect(header).height)).toBe(44));
+    expect(byId("badge-version-changed")).toBeTruthy();
+    expect(noHorizontalOverflow()).toBe(true);
+    const outputs = screen.getAllByTestId("playground-code-save-status");
+    expect(outputs.length).toBe(1);
+    expect(outputs[0]?.textContent).toBe("保存しました");
+
+    fireEvent.click(byId("menu"));
+    const menuItems = [...document.querySelectorAll("[data-testid^=playground-code-menu-]")].map(
+      (element) => ({
+        id: element.getAttribute("data-testid"),
+        text: element.textContent,
+        disabled: element.getAttribute("aria-disabled"),
+      }),
+    );
+    const saveIndex = menuItems.findIndex((item) => item.id === "playground-code-menu-save-status");
+    const helpIndex = menuItems.findIndex((item) => item.id === "playground-code-menu-help");
+    expect(saveIndex).toBe(helpIndex - 1);
+    expect(menuItems[saveIndex]).toStrictEqual({
+      id: "playground-code-menu-save-status",
+      text: "保存の状態: 保存しました",
+      disabled: "true",
+    });
+  });
+
+  it.each([
+    [
+      "保存できません",
+      { saveFailed: createStore(true) },
+      "このブラウザでは保存できないか、保存に失敗しました。ファイルを変えると、もう一度保存します。",
+    ],
+    ["保存していません", { overLimit: createStore(true) }, SAVE_OVER_LIMIT_DETAIL],
+  ])(
+    "320px で「%s」とバッジ 1 つが重なるときは、まとめたバッジ（失敗）の詳細に含め、output を 1 つ残して二重に読み上げない",
+    async (label, overrides, detailText) => {
+      await page.viewport(320, 700);
+      await renderNode({
+        session: nodeSession({
+          versionChanged: createStore(true),
+          ...overrides,
+        }),
+        narrow: true,
+      });
+      const header = found(document.querySelector("header"));
+      const summary = await screen.findByTestId("playground-code-badge-toolbar-summary");
+      expect({
+        height: Math.round(rect(header).height),
+        label: summary.textContent,
+        danger: summary.className.includes("_danger_"),
+        noOverflow: noHorizontalOverflow(),
+      }).toStrictEqual({
+        height: 44,
+        label: "失敗など 2 件",
+        danger: true,
+        noOverflow: true,
+      });
+      fireEvent.click(summary);
+      const detail = byId("detail-toolbar-summary");
+      expect(detail.textContent).toContain("記事の初期ファイルが変わりました");
+      expect(detail.textContent).toContain(label);
+      expect(detail.textContent).toContain(detailText);
+      expect(detail.textContent).not.toContain(`「${label}」:`);
+      expect(isShown(detail)).toBe(true);
+      const outputs = screen.getAllByTestId("playground-code-save-status");
+      expect(outputs.length).toBe(1);
+      expect(outputs[0]?.textContent).toBe(label);
+      const alertsText = [...document.querySelectorAll("[role=alert]")]
+        .map((element) => element.textContent ?? "")
+        .join("");
+      expect(alertsText).not.toContain(label);
+    },
+  );
 });

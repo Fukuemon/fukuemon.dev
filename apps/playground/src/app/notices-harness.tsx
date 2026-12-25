@@ -42,7 +42,7 @@ export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession =
   });
 
 /** 同時に出せる知らせを全部出す Node のセッション。 */
-export const noisyNodeSession = () =>
+export const noisyNodeSession = (overrides: Partial<NodeSession> = {}) =>
   nodeSession({
     hasSaved: createStore(true),
     reloadNotice: createStore<ReloadNotice | undefined>("restored"),
@@ -51,6 +51,7 @@ export const noisyNodeSession = () =>
     commandFailed: createStore(true),
     bootNotice: createStore("not-persisted" as const),
     startup: createStore<Startup>({ kind: "install-failed" }),
+    ...overrides,
   });
 
 export const renderNode = async ({

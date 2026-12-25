@@ -1,10 +1,8 @@
-/* 触る端末で押せる領域が重ならないよう、見た目の間を横に 12px、折り返した行の間を 16px 空ける。下のペインが押せる領域と詳細の上に描かれないよう、前面に置く */
+/* 下のペインが押せる領域と詳細の上に描かれないよう、前面に置く */
 .root {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: var(--app-space-lg) var(--app-space-md);
-  margin-inline-start: auto;
   position: relative;
   z-index: 30;
 }

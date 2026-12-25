@@ -1,9 +1,10 @@
 import { Button, ConfirmDialog, HelpButton, Link } from "@fukuemon/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { SAMPLE_OPTIONS } from "../../domain/samples/samples";
 import { saveStatusLabel } from "../../domain/project/labels";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
+import { measureExpandedBadgesWidth } from "../../shared/notices/StateBadgeGroup";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLink";
@@ -14,8 +15,20 @@ import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "./messages.logic";
 import type { NodeSession } from "./session.adapter";
 import styles from "./Toolbar.module.css";
-import { ToolbarNotices } from "./ToolbarNotices.container";
+import {
+  ToolbarNotices,
+  saveAlertBadgeItem,
+  toolbarBadgeItems,
+  useToolbarNotices,
+} from "./ToolbarNotices.container";
 import { useToolbar } from "./useToolbar";
+
+type HeaderFit = {
+  hideSaveInHeader: boolean;
+  collapsed: boolean;
+};
+
+const INITIAL_FIT: HeaderFit = { hideSaveInHeader: false, collapsed: false };
 
 /**
  * ペインの上に置く、プロジェクトの名前、初期の状態に戻す、保存の状態、実行のボタン。
@@ -62,6 +75,153 @@ export function Toolbar({
     reset,
   } = useToolbar(session, narrow);
 
+  const installFailed = narrow && startup.kind === "install-failed";
+  useToolbarNotices({
+    bootNotice,
+    commandFailed,
+    installFailed,
+    installWarning,
+    reloadNotice,
+    resetFailed,
+    restartReadFailed,
+  });
+
+  const baseBadges = toolbarBadgeItems({
+    bootNotice,
+    commandFailed,
+    installFailed,
+    restartReadFailed,
+    versionChanged,
+  });
+  const saveLabel = saveStatusLabel({
+    canSave: session.canSave,
+    installing: startup.kind === "installing",
+    overLimit,
+    saveFailed,
+  });
+  const saveAlert = saveAlertBadgeItem({
+    bootFailed,
+    canSave: session.canSave,
+    installing: startup.kind === "installing",
+    overLimit,
+    saveFailed,
+  });
+
+  const headerRef = useRef<HTMLElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const saveRef = useRef<HTMLSpanElement>(null);
+  const noticesRef = useRef<HTMLDivElement>(null);
+  const measuredRef = useRef({ saveWidth: 0, badgesKey: "", badgesWidth: 0 });
+  const [fit, setFit] = useState<HeaderFit>(INITIAL_FIT);
+
+  const baseBadgesKey = baseBadges.map((item) => `${item.name}:${item.label}`).join("|");
+  const hasSaveAlert = saveAlert !== undefined;
+
+  useLayoutEffect(() => {
+    if (baseBadges.length === 0) {
+      setFit((current) => (current.hideSaveInHeader || current.collapsed ? INITIAL_FIT : current));
+      return;
+    }
+
+    const evaluate = () => {
+      const header = headerRef.current;
+      const actions = actionsRef.current;
+      const notices = noticesRef.current;
+      if (!header || !actions || !notices || header.clientWidth <= 0) return;
+
+      if (!fit.hideSaveInHeader && saveRef.current !== null) {
+        const sw = saveRef.current.getBoundingClientRect().width;
+        if (sw > 0) measuredRef.current.saveWidth = Math.ceil(sw);
+      }
+
+      if (measuredRef.current.badgesKey !== baseBadgesKey) {
+        if (fit.collapsed) {
+          setFit((current) => ({ ...current, collapsed: false }));
+          return;
+        }
+        const group = notices.querySelector<HTMLElement>("[data-state-badge-group]");
+        const width = group === null ? 0 : measureExpandedBadgesWidth(group);
+        if (width <= 0) return;
+        measuredRef.current.badgesKey = baseBadgesKey;
+        measuredRef.current.badgesWidth = width;
+      }
+
+      const badgesWidth = measuredRef.current.badgesWidth;
+      if (badgesWidth <= 0) return;
+
+      const headerStyle = getComputedStyle(header);
+      const innerWidth =
+        header.clientWidth -
+        (Number.parseFloat(headerStyle.paddingLeft) || 0) -
+        (Number.parseFloat(headerStyle.paddingRight) || 0);
+      const headerGap = Number.parseFloat(headerStyle.columnGap) || 0;
+      const actionsGap = Number.parseFloat(getComputedStyle(actions).columnGap) || 0;
+
+      let leftWidth = 0;
+      let leftCount = 0;
+      for (const child of header.children) {
+        if (child === actions || child === notices) continue;
+        if (getComputedStyle(child).position === "absolute") continue;
+        leftWidth += Math.ceil(child.getBoundingClientRect().width);
+        leftCount += 1;
+      }
+
+      const saveWidthWithGap =
+        !bootFailed && measuredRef.current.saveWidth > 0
+          ? measuredRef.current.saveWidth + actionsGap
+          : 0;
+      const actionsCurrentWidth = Math.ceil(actions.getBoundingClientRect().width);
+      const actionsWithoutSave = fit.hideSaveInHeader
+        ? actionsCurrentWidth
+        : Math.max(0, actionsCurrentWidth - saveWidthWithGap);
+      const actionsWithSave = actionsWithoutSave + saveWidthWithGap;
+      const gapsTotal = headerGap * (leftCount + 1);
+      const fitsWithSave = leftWidth + actionsWithSave + badgesWidth + gapsTotal <= innerWidth;
+
+      let nextHideSave = false;
+      let nextCollapsed = false;
+      if (!narrow) {
+        nextCollapsed = baseBadges.length >= 2 && !fitsWithSave;
+      } else if (!fitsWithSave) {
+        nextHideSave = !bootFailed;
+        const fitsWithoutSave =
+          leftWidth + actionsWithoutSave + badgesWidth + gapsTotal <= innerWidth;
+        nextCollapsed = hasSaveAlert || (baseBadges.length >= 2 && !fitsWithoutSave);
+      }
+
+      setFit((current) =>
+        current.hideSaveInHeader === nextHideSave && current.collapsed === nextCollapsed
+          ? current
+          : { hideSaveInHeader: nextHideSave, collapsed: nextCollapsed },
+      );
+    };
+
+    evaluate();
+    const observer = new ResizeObserver(evaluate);
+    if (headerRef.current) observer.observe(headerRef.current);
+    window.addEventListener("resize", evaluate);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", evaluate);
+    };
+  }, [
+    baseBadges.length,
+    baseBadgesKey,
+    bootFailed,
+    fit.collapsed,
+    fit.hideSaveInHeader,
+    hasSaveAlert,
+    narrow,
+    saveLabel,
+  ]);
+
+  const includeSaveAlert = fit.hideSaveInHeader && fit.collapsed && saveAlert !== undefined;
+  const shownBadges = includeSaveAlert ? [...baseBadges, saveAlert] : baseBadges;
+  const menuSaveStatus =
+    narrow && fit.hideSaveInHeader && !bootFailed && saveAlert === undefined
+      ? saveLabel
+      : undefined;
+
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   const licensesUrl = `/licenses/?material=${encodeURIComponent(session.materialId)}`;
   return (
@@ -69,6 +229,7 @@ export function Toolbar({
       <header
         className={band.header}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
+        ref={headerRef}
       >
         {!embedded && !narrow && <ListBackLink />}
         {title}
@@ -97,19 +258,17 @@ export function Toolbar({
             初期の状態に戻す
           </Button>
         )}
-        <div className={band.actions}>
+        <div className={band.actions} ref={actionsRef}>
           {!bootFailed && (
-            <span className={bandStyles["saveGroup"]}>
+            <span
+              className={fit.hideSaveInHeader ? bandStyles["srOnly"] : bandStyles["saveGroup"]}
+              ref={saveRef}
+            >
               <output
                 className={bandStyles["saveStatus"]}
                 data-testid="playground-code-save-status"
               >
-                {saveStatusLabel({
-                  canSave: session.canSave,
-                  installing: startup.kind === "installing",
-                  overLimit,
-                  saveFailed,
-                })}
+                {saveLabel}
               </output>
               {!narrow && (
                 <HelpButton
@@ -172,6 +331,7 @@ export function Toolbar({
                     ]
                   : []),
               ]}
+              saveStatusText={menuSaveStatus}
               trailingItems={[
                 {
                   id: "licenses",
@@ -185,16 +345,7 @@ export function Toolbar({
             />
           )}
         </div>
-        <ToolbarNotices
-          bootNotice={bootNotice}
-          commandFailed={commandFailed}
-          installFailed={narrow && startup.kind === "install-failed"}
-          installWarning={installWarning}
-          reloadNotice={reloadNotice}
-          resetFailed={resetFailed}
-          restartReadFailed={restartReadFailed}
-          versionChanged={versionChanged}
-        />
+        <ToolbarNotices collapsed={fit.collapsed} items={shownBadges} rootRef={noticesRef} />
       </header>
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"
