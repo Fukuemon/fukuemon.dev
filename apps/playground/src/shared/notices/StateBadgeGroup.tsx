@@ -201,8 +201,9 @@ export function StateBadgeGroup({
   if (opened !== undefined && !items.some((item) => item.name === opened.name)) {
     setOpened(undefined);
   } else if (opened !== undefined && shouldCollapse) {
-    // constraint: 詳細を開いたまま替えるのは、開いた後に知らせが増えたときだけにする。幅が変わっただけのときは替えない
-    if (items.some((item) => !opened.namesAtOpen.includes(item.name))) {
+    // constraint: 詳細を開いたまま替えるのは、開いた後に知らせが増えたときだけにする。幅が変わっただけのときは替えない。
+    // constraint: 親が判定するときは親が増えたことを確かめている。保存の失敗は items に入る前にまとめることがある
+    if (isControlled || items.some((item) => !opened.namesAtOpen.includes(item.name))) {
       setAnchorName(opened.name);
       setHoldingSummary(true);
     }

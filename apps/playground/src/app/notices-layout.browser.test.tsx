@@ -1486,6 +1486,41 @@ describe("詳細を開いたまま帯に収まらなくなったときと、閉�
     expect(badges()).not.toContain(document.activeElement);
   });
 
+  it("広い配置で 2 件のうち 1 件の詳細を開いたまま保存に失敗しても、開いた詳細を残す", async () => {
+    forceBadgeWidth(200);
+    const results: { collapsed: boolean; connected: boolean; expanded: string | null }[] = [];
+    // constraint: まとめ直しが起きる幅は書体で変わるので、前後の幅を順に確かめる
+    for (let width = 740; width <= 1100; width += 40) {
+      const saveFailed = createStore(false);
+      await page.viewport(width, 700);
+      await renderNode({
+        session: nodeSession({
+          saveFailed,
+          commandFailed: createStore(true),
+          versionChanged: createStore(true),
+        }),
+        narrow: false,
+      });
+      await nextFrames();
+      if (badges().length === 2) {
+        const badge = found(badges()[0]);
+        fireEvent.click(badge);
+        act(() => saveFailed.set(true));
+        await nextFrames();
+        results.push({
+          collapsed: badges().length === 1,
+          connected: badge.isConnected,
+          expanded: badge.getAttribute("aria-expanded"),
+        });
+      }
+      cleanup();
+    }
+    expect(results.some((result) => result.collapsed)).toBe(true);
+    expect(
+      results.filter((result) => !result.connected || result.expanded !== "true"),
+    ).toStrictEqual([]);
+  });
+
   it("Node でまとめた詳細を閉じて 1 件ずつに戻ると、先頭のバッジへフォーカスを移す", async () => {
     await page.viewport(320, 700);
     await renderNode({
