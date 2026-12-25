@@ -54,7 +54,8 @@
     "capture:screens": "pnpm --filter @fukuemon/web run build && pnpm --filter @fukuemon/web run capture:screens && pnpm run build:screens:snapshots",
     "build:screens:snapshots": "node .agents/skills/write-screen-spec/scripts/generate-screen-snapshots.mts",
     "measure:top": "node scripts/measure-top-lighthouse.mjs",
-    "measure:top-intro": "node scripts/measure-top-intro.mjs"
+    "measure:top-intro": "node scripts/measure-top-intro.mjs",
+    "measure:top-scroll": "node scripts/measure-top-scroll.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.3",
