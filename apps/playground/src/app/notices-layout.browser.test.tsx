@@ -1281,7 +1281,7 @@ describe("まとめたバッジの測り直しと、詳細を閉じた後", () =
 
   it("1 件へ減った詳細を閉じると収まりを測り直し、収まる幅では保存の文を戻す", async () => {
     const versionChanged = createStore(true);
-    // まとめたバッジと残り 1 件のバッジの幅が同じだと、閉じたときに帯の大きさが変わらない
+    // constraint: まとめたバッジと残り 1 件のバッジの幅が同じだと、閉じたときに帯の大きさが変わらない
     const sameWidth = document.createElement("style");
     sameWidth.textContent = "[data-state-badge-group] > :only-child button { width: 72px; }";
     onTestFinished(() => sameWidth.remove());
