@@ -150,6 +150,7 @@ export function StateBadgeGroup({
   collapsed: controlledCollapsed,
   measureAvailableWidth,
   summaryName = "summary",
+  onSummaryOpenChange,
 }: {
   items: readonly StateBadgeItem[];
   align?: "start" | "end" | undefined;
@@ -159,6 +160,8 @@ export function StateBadgeGroup({
   measureAvailableWidth?: ((group: HTMLElement) => number | undefined) | undefined;
   /** まとめたバッジの `name`（`playground-code-badge-<name>`）。 */
   summaryName?: string | undefined;
+  /** まとめたバッジの詳細の開閉が変わったときに呼ばれる。 */
+  onSummaryOpenChange?: ((isOpen: boolean) => void) | undefined;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const cacheRef = useRef<{ widths: Map<string, number>; gap: number; signature: string }>({
@@ -189,6 +192,7 @@ export function StateBadgeGroup({
 
   const handleSummaryOpenChange = useCallback(
     (isOpen: boolean, focusedTrigger?: boolean) => {
+      onSummaryOpenChange?.(isOpen);
       if (isOpen) {
         setHoldingSummary(true);
         return;
@@ -198,7 +202,7 @@ export function StateBadgeGroup({
       }
       setHoldingSummary(false);
     },
-    [items.length],
+    [items.length, onSummaryOpenChange],
   );
 
   // constraint: 測り直しは、まとめたバッジを一度展開してから作り直すので、外れたボタンにあったフォーカスを新しいボタンへ戻す

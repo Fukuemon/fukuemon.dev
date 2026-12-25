@@ -133,6 +133,7 @@ export function Toolbar({
   });
   const [fontsVersion, setFontsVersion] = useState(0);
   const [fit, setFit] = useState<HeaderFit>(INITIAL_FIT);
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   const baseBadgesKey = baseBadges.map(badgeItemKey).join(BADGE_KEY_SEPARATOR);
   const hasSaveAlert = saveAlert !== undefined;
@@ -294,10 +295,13 @@ export function Toolbar({
     saveLabel,
   ]);
 
-  const activeFit = baseBadges.length === 0 ? INITIAL_FIT : fit;
+  // constraint: まとめた詳細を開いている間は、残りが保存の失敗だけになっても、詳細を消さないように収まりの判定を保つ
+  const activeFit = baseBadges.length === 0 && !(summaryOpen && hasSaveAlert) ? INITIAL_FIT : fit;
   const includeSaveAlert =
     activeFit.hideSaveInHeader && activeFit.collapsed && saveAlert !== undefined;
   const shownBadges = includeSaveAlert ? [...baseBadges, saveAlert] : baseBadges;
+  // constraint: バッジが全て消えると詳細の閉じる知らせが来ないので、開いている控えをここで戻す
+  if (summaryOpen && shownBadges.length === 0) setSummaryOpen(false);
   const menuSaveStatus =
     narrow && activeFit.hideSaveInHeader && !bootFailed && saveAlert === undefined
       ? saveLabel
@@ -444,7 +448,12 @@ export function Toolbar({
             />
           )}
         </div>
-        <ToolbarNotices collapsed={activeFit.collapsed} items={shownBadges} rootRef={noticesRef} />
+        <ToolbarNotices
+          collapsed={activeFit.collapsed}
+          items={shownBadges}
+          onSummaryOpenChange={setSummaryOpen}
+          rootRef={noticesRef}
+        />
       </header>
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"

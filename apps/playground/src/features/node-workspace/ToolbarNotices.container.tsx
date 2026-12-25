@@ -216,10 +216,12 @@ export function ToolbarNotices({
   items,
   collapsed,
   rootRef,
+  onSummaryOpenChange,
 }: {
   items: readonly StateBadgeItem[];
   collapsed: boolean;
   rootRef?: Ref<HTMLDivElement> | undefined;
+  onSummaryOpenChange?: ((isOpen: boolean) => void) | undefined;
 }) {
   if (items.length === 0) return null;
   return (
@@ -228,6 +230,7 @@ export function ToolbarNotices({
         align="end"
         collapsed={collapsed}
         items={items}
+        onSummaryOpenChange={onSummaryOpenChange}
         summaryName="toolbar-summary"
       />
     </div>

@@ -1252,4 +1252,30 @@ describe("まとめたバッジの測り直しと、詳細を閉じた後", () =
     await waitFor(() => expect(before.isConnected).toBe(false));
     await waitFor(() => expect(document.activeElement).toBe(byId("badge-sql-result-summary")));
   });
+
+  it("詳細を開いたまま残りが保存の失敗だけになると、開いたまま保存の失敗にし、閉じた後はヘッダの文へ戻す", async () => {
+    const bootNotice = createStore<"not-persisted" | undefined>("not-persisted");
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ bootNotice, saveFailed: createStore(true) }),
+      narrow: true,
+    });
+    const summary = await screen.findByTestId("playground-code-badge-toolbar-summary");
+    fireEvent.click(summary);
+    const close = screen.getByRole("button", { name: "詳細を閉じる" });
+    close.focus();
+    act(() => bootNotice.set(undefined));
+    await waitFor(() => expect(summaryOf().textContent).toBe("保存できません"));
+    expect({
+      expanded: summaryOf().getAttribute("aria-expanded"),
+      focused: document.activeElement === close,
+      title: byId("detail-toolbar-summary").textContent?.includes("保存に失敗しました"),
+    }).toStrictEqual({ expanded: "true", focused: true, title: true });
+    fireEvent.click(close);
+    await waitFor(() => expect(badges()).toStrictEqual([]));
+    expect({ text: byId("save-status").textContent, hidden: saveHidden() }).toStrictEqual({
+      text: "保存できません",
+      hidden: false,
+    });
+  });
 });
