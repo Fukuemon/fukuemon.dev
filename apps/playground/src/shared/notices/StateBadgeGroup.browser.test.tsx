@@ -244,4 +244,32 @@ describe("StateBadgeGroup の空き幅判定", () => {
     expect(screen.queryByTestId("playground-code-badge-test")).toBeNull();
     expect(screen.queryByTestId("playground-code-detail-test")).toBeNull();
   });
+
+  it("まとめたバッジの詳細を開いたまま外れて展開された後に 1 件へ減っても、ふつうの 1 件バッジに戻る", async () => {
+    const singleItem = [badgeItem("b", "warning", "読込失敗")];
+    const { rerender } = render(
+      <ToastProvider>
+        <StateBadgeGroup collapsed items={TWO_ITEMS} summaryName="test" />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId("playground-code-badge-test"));
+    expect(screen.getByTestId("playground-code-detail-test")).toBeTruthy();
+
+    rerender(
+      <ToastProvider>
+        <StateBadgeGroup collapsed={false} items={TWO_ITEMS} summaryName="test" />
+      </ToastProvider>,
+    );
+    expect(screen.getByTestId("playground-code-badge-a")).toBeTruthy();
+    expect(screen.getByTestId("playground-code-badge-b")).toBeTruthy();
+
+    rerender(
+      <ToastProvider>
+        <StateBadgeGroup collapsed={false} items={singleItem} summaryName="test" />
+      </ToastProvider>,
+    );
+    expect(screen.getByTestId("playground-code-badge-b")).toBeTruthy();
+    expect(screen.queryByTestId("playground-code-badge-test")).toBeNull();
+  });
 });

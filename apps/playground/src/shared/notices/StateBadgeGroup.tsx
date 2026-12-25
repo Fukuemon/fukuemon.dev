@@ -171,14 +171,18 @@ export function StateBadgeGroup({
   const [holdingSummary, setHoldingSummary] = useState(false);
   const pendingFocusSingleRef = useRef(false);
 
-  if (items.length === 0 && holdingSummary) {
-    setHoldingSummary(false);
-  }
-
   const itemsKey = items.map(badgeItemKey).join(ITEM_KEY_SEPARATOR);
   const isControlled = controlledCollapsed !== undefined;
   const isSummaryEligible =
     items.length >= MIN_SUMMARY_COUNT && (isControlled ? controlledCollapsed : autoCollapsed);
+
+  if (
+    holdingSummary &&
+    (items.length === 0 || (!isSummaryEligible && items.length >= MIN_SUMMARY_COUNT))
+  ) {
+    setHoldingSummary(false);
+  }
+
   const shouldCollapse =
     items.length > 0 && (isSummaryEligible || (holdingSummary && items.length === 1));
 
