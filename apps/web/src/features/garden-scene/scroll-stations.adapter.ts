@@ -4,7 +4,7 @@
  * キーボードでボタンを押したときだけ、移動先の見出しへフォーカスを移す。
  * @param sections プロフィール、経歴、ポートフォリオの順のセクション要素
  * @param go 指定した場所へ移動する処理。`land` は本文の移動・現在位置・読み上げを行い、移動後の `scrollY` を返す。`focus` はキーボード操作時のみ渡される見出しフォーカス処理
- * @param signal abort すると、付けたイベントリスナーを外し、「最初に戻る」ボタンを再び隠す
+ * @param signal abort すると、付けたイベントリスナーを外し、「最初に戻る」ボタンを再び隠す。次のコマに予約した読み上げは、その場で書き出す
  * @returns 帯の `aria-current` を更新する関数
  * @example
  * ```ts
@@ -21,6 +21,7 @@ export function wireStations(
   const top = document.querySelector<HTMLButtonElement>("[data-garden-top]");
   let current = -1;
   let liveRaf = 0;
+  let pendingLabel: string | null = null;
 
   const mark = (index: number): void => {
     if (index === current) return;
@@ -28,14 +29,19 @@ export function wireStations(
     stops.forEach((stop, i) => stop.setAttribute("aria-current", String(i === index)));
   };
 
+  const writePendingLabel = (): void => {
+    if (live && pendingLabel !== null) live.textContent = pendingLabel;
+    pendingLabel = null;
+  };
+
   const announce = (label: string): void => {
     if (!live || !label) return;
     cancelAnimationFrame(liveRaf);
+    pendingLabel = null;
     if (live.textContent === label) {
       live.textContent = "";
-      liveRaf = requestAnimationFrame(() => {
-        live.textContent = label;
-      });
+      pendingLabel = label;
+      liveRaf = requestAnimationFrame(writePendingLabel);
     } else {
       live.textContent = label;
     }
@@ -73,13 +79,18 @@ export function wireStations(
       "abort",
       () => {
         top.hidden = true;
-        cancelAnimationFrame(liveRaf);
       },
       { once: true },
     );
-  } else {
-    signal.addEventListener("abort", () => cancelAnimationFrame(liveRaf), { once: true });
   }
+  signal.addEventListener(
+    "abort",
+    () => {
+      cancelAnimationFrame(liveRaf);
+      writePendingLabel();
+    },
+    { once: true },
+  );
 
   return { mark };
 }
