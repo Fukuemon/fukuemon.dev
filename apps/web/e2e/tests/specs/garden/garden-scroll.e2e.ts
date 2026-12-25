@@ -8,7 +8,9 @@ import {
   openCareerParagraph,
   portfolioHeading,
   profileHeading,
+  stations,
 } from "../../selectors/garden";
+import { present } from "../../fixtures/present";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
@@ -16,12 +18,27 @@ import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 test.beforeEach(() => test.slow());
 test.use({ viewport: { width: 1280, height: 720 } });
 
-// constraint: 経歴の見出しは広い画面で縦書きになり、block は横の向きを指すので、縦の位置は inline でも指定する
 /** 舞う物の無い夏の昼で新しい庭を開き、場面の準備を待つ */
 async function openScrollGarden(page: Page, motion: "on" | "off" = "on") {
   await presetSettings(page, { season: "summer", time: "day", motion });
   await page.goto("/?garden=scroll");
   await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+}
+
+/** 見出しや段落を画面の中央へ寄せる */
+async function scrollCenter(locator: ReturnType<Page["locator"]>) {
+  // constraint: 経歴の見出しは広い画面で縦書きになり、block は横の向きを指すので、縦の位置は inline でも指定する
+  await locator.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
+}
+
+/** 帯の現在位置が指定した番号だけ true であることを確かめる */
+async function expectCurrentStation(page: Page, index: number) {
+  for (const i of [0, 1, 2]) {
+    await expect(page.getByTestId(`top-garden-station-${i}`)).toHaveAttribute(
+      "aria-current",
+      String(i === index),
+    );
+  }
 }
 
 /** 文と余白が掛からない、画面の右側の絵 */
@@ -31,20 +48,214 @@ async function sceneImage(page: Page): Promise<Buffer> {
 }
 
 test.describe("スクロールで進むトップの庭", () => {
-  test("上から下までスクロールした場合、3 つの見出しが順に画面に入り、景色が変わること", async ({
+  test("上から下までスクロールした場合、3 つの見出しが順に画面に入り、帯の現在位置と景色が変わること", async ({
     page,
   }) => {
     await openScrollGarden(page);
     await expect(htmlElement(page)).toHaveClass(/scroll-garden/);
     await expect(profileHeading(page)).toBeInViewport();
+    await expectCurrentStation(page, 0);
     const start = await sceneImage(page);
-    await careerHeading(page).scrollIntoViewIfNeeded();
+    await scrollCenter(careerHeading(page));
     await expect(careerHeading(page)).toBeInViewport();
-    await portfolioHeading(page).scrollIntoViewIfNeeded();
+    await expectCurrentStation(page, 1);
+    await scrollCenter(portfolioHeading(page));
     await expect(portfolioHeading(page)).toBeInViewport();
+    await expectCurrentStation(page, 2);
     await page.getByTestId("top-garden-colophon").scrollIntoViewIfNeeded();
     await expect(page.getByTestId("top-garden-colophon-articles")).toBeInViewport();
+    await expectCurrentStation(page, 2);
     await expect.poll(async () => (await sceneImage(page)).equals(start)).toBe(false);
+  });
+
+  test("帯のボタンを押した場合、見出しが画面に入り、読み上げの通知が 1 回だけ書き換わり、スクロールでは書き換わらないこと", async ({
+    page,
+  }) => {
+    await openScrollGarden(page);
+    const live = page.getByTestId("top-garden-live");
+    await live.evaluate((el) => {
+      const log: string[] = [];
+      Object.assign(window, { __liveLog: log });
+      new MutationObserver(() => {
+        const text = el.textContent?.trim() ?? "";
+        if (text) log.push(text);
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    const readLog = () =>
+      page.evaluate(() => {
+        const value: unknown = Reflect.get(window, "__liveLog");
+        return Array.isArray(value) ? value.map(String) : [];
+      });
+
+    await scrollCenter(careerHeading(page));
+    await expectCurrentStation(page, 1);
+    expect(await readLog()).toStrictEqual([]);
+
+    await page.getByTestId("top-garden-station-2").click();
+    await expect(portfolioHeading(page)).toBeInViewport();
+    await expectCurrentStation(page, 2);
+    await expect(live).toHaveText("ポートフォリオ");
+    expect(await readLog()).toStrictEqual(["ポートフォリオ"]);
+
+    await page.getByTestId("top-garden-station-0").click();
+    await expect(profileHeading(page)).toBeInViewport();
+    await expectCurrentStation(page, 0);
+    await expect(live).toHaveText("プロフィール");
+    expect(await readLog()).toStrictEqual(["ポートフォリオ", "プロフィール"]);
+
+    await page.getByTestId("top-garden-station-1").focus();
+    await page.keyboard.press("Enter");
+    await expect(careerHeading(page)).toBeInViewport();
+    await expect(careerHeading(page)).toBeFocused();
+    await expectCurrentStation(page, 1);
+    await expect(live).toHaveText("経歴");
+    expect(await readLog()).toStrictEqual(["ポートフォリオ", "プロフィール", "経歴"]);
+  });
+
+  test("巻末から「最初に戻る」と 3 つの場所のボタンを押した場合、それぞれの場所へ移動すること", async ({
+    page,
+  }) => {
+    await openScrollGarden(page);
+    const colophon = page.getByTestId("top-garden-colophon");
+    const toTop = page.getByTestId("top-garden-colophon-top");
+
+    await colophon.scrollIntoViewIfNeeded();
+    await expect(toTop).toBeVisible();
+    await expectCurrentStation(page, 2);
+    await toTop.focus();
+    await page.keyboard.press("Enter");
+    await expect(profileHeading(page)).toBeInViewport();
+    await expect(profileHeading(page)).toBeFocused();
+    await expectCurrentStation(page, 0);
+    await expect(page.getByTestId("top-garden-live")).toHaveText("プロフィール");
+
+    for (const { index, heading, label } of [
+      { index: 0, heading: profileHeading(page), label: "プロフィール" },
+      { index: 1, heading: careerHeading(page), label: "経歴" },
+      { index: 2, heading: portfolioHeading(page), label: "ポートフォリオ" },
+    ]) {
+      await colophon.scrollIntoViewIfNeeded();
+      await expectCurrentStation(page, 2);
+      await page.getByTestId(`top-garden-station-${index}`).click();
+      await expect(heading).toBeInViewport();
+      await expectCurrentStation(page, index);
+      await expect(page.getByTestId("top-garden-live")).toHaveText(label);
+    }
+  });
+
+  for (const { width, height } of [
+    { width: 1280, height: 720 },
+    { width: 375, height: 812 },
+  ]) {
+    test(`幅 ${width}px で Tab を進めた場合、ヘッダー、本文、帯、歯車の順にフォーカスが移り、本文の要素がヘッダーと帯に重ならないこと`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openScrollGarden(page, "off");
+      const order: string[] = [];
+      const overlaps: string[] = [];
+      for (let step = 0; step < 40; step++) {
+        await page.keyboard.press("Tab");
+        const state = await page.evaluate(() => {
+          const el = document.activeElement;
+          if (!(el instanceof HTMLElement)) return null;
+          const group = el.closest("[data-site-header]")
+            ? "header"
+            : el.closest("[data-garden-nav]")
+              ? "nav"
+              : el.closest("[data-top-footer]")
+                ? "gear"
+                : el.closest("[data-garden-content]")
+                  ? "body"
+                  : "other";
+          const rect = el.getBoundingClientRect();
+          const header = document.querySelector("[data-site-header]")?.getBoundingClientRect();
+          const navButtons = [...document.querySelectorAll("[data-garden-nav] button")].map((b) =>
+            b.getBoundingClientRect(),
+          );
+          const gear = document.querySelector("[data-top-footer] button")?.getBoundingClientRect();
+          const bottomLimit = Math.min(
+            ...navButtons.map((b) => b.top),
+            gear ? gear.top : window.innerHeight,
+          );
+          return {
+            group,
+            testid: el.dataset["testid"] ?? el.tagName,
+            topOverlap: group === "body" && header ? rect.top < header.bottom - 1 : false,
+            bottomOverlap: group === "body" ? rect.bottom > bottomLimit + 1 : false,
+          };
+        });
+        if (!state) break;
+        if (order.at(-1) !== state.group) order.push(state.group);
+        if (state.topOverlap || state.bottomOverlap) {
+          overlaps.push(`${state.testid}(top:${state.topOverlap},bottom:${state.bottomOverlap})`);
+        }
+        if (state.group === "gear") break;
+      }
+      expect({ order, overlaps }).toStrictEqual({
+        order: ["header", "body", "nav", "gear"],
+        overlaps: [],
+      });
+    });
+  }
+
+  for (const { width, height } of [
+    { width: 375, height: 812 },
+    { width: 320, height: 640 },
+  ]) {
+    test(`幅 ${width}px で帯のボタンと歯車が左寄せで重ならず 44px 以上あり、設定の面が帯に隠れないこと`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openScrollGarden(page, "off");
+      const boxes = await stations(page).evaluateAll((els) =>
+        els.map((el) => {
+          const b = el.getBoundingClientRect();
+          return { top: b.top, left: b.left, right: b.right, width: b.width, height: b.height };
+        }),
+      );
+      const gear = present(await page.getByTestId("top-garden-settings-open").boundingBox());
+      const first = present(boxes[0]);
+      const last = present(boxes.at(-1));
+      expect({
+        rows: new Set(boxes.map((b) => Math.round(b.top))).size,
+        leftAligned: first.left <= 12,
+        smallButtons: boxes.filter((b) => b.width < 44 || b.height < 44).length,
+        gearLargeEnough: gear.width >= 44 && gear.height >= 44,
+        noOverlap: last.right <= gear.x,
+        gearInside: gear.x + gear.width <= width,
+      }).toStrictEqual({
+        rows: 1,
+        leftAligned: true,
+        smallButtons: 0,
+        gearLargeEnough: true,
+        noOverlap: true,
+        gearInside: true,
+      });
+
+      await page.getByTestId("top-garden-settings-open").click();
+      const dialog = page.getByTestId("site-settings-dialog");
+      await expect(dialog).toBeVisible();
+      const dialogBox = present(await dialog.boundingBox());
+      const navTop = Math.min(...boxes.map((b) => b.top));
+      const hitDialog = await page.evaluate(
+        ({ x, y }) => {
+          const hit = document.elementFromPoint(x, y);
+          return Boolean(hit?.closest("[data-site-settings]"));
+        },
+        { x: dialogBox.x + dialogBox.width / 2, y: dialogBox.y + dialogBox.height / 2 },
+      );
+      expect({ aboveNav: dialogBox.y + dialogBox.height <= navTop, hitDialog }).toStrictEqual({
+        aboveNav: true,
+        hitDialog: true,
+      });
+    });
+  }
+
+  test("広い画面でも帯が左寄せで表示されること", async ({ page }) => {
+    await openScrollGarden(page, "off");
+    const first = present(await page.getByTestId("top-garden-station-0").boundingBox());
+    expect(first.x).toBeLessThan(64);
   });
 
   test("アニメーションがオフでスクロールした場合、近い場所が変わるまで景色は変わらず、変わると切り替わること", async ({
@@ -55,9 +266,7 @@ test.describe("スクロールで進むトップの庭", () => {
     await page.mouse.wheel(0, 120);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
     expect((await sceneImage(page)).equals(start)).toBe(true);
-    await careerHeading(page).evaluate((el) =>
-      el.scrollIntoView({ block: "center", inline: "center" }),
-    );
+    await scrollCenter(careerHeading(page));
     const career = await sceneImage(page);
     expect(career.equals(start)).toBe(false);
     const beforeY = await page.evaluate(() => window.scrollY);
@@ -103,14 +312,10 @@ test.describe("スクロールで進むトップの庭", () => {
     page,
   }) => {
     await openScrollGarden(page);
-    await careerHeading(page).evaluate((el) =>
-      el.scrollIntoView({ block: "center", inline: "center" }),
-    );
+    await scrollCenter(careerHeading(page));
     const item = page.getByTestId("top-garden-career-item-0");
     await item.focus();
-    await careerHeading(page).evaluate((el) =>
-      el.scrollIntoView({ block: "center", inline: "center" }),
-    );
+    await scrollCenter(careerHeading(page));
     const before = await careerHeading(page).boundingBox();
     await page.getByTestId("top-garden-scene").evaluate((canvas: HTMLCanvasElement) => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
