@@ -20,7 +20,10 @@ import {
   renderSql,
 } from "./notices-harness";
 
-afterEach(cleanup);
+afterEach(() => {
+  document.documentElement.style.fontSize = "";
+  cleanup();
+});
 
 const rect = (element: Element) => element.getBoundingClientRect();
 
@@ -830,5 +833,37 @@ describe("Node のヘッダの折り返しと保存の状態の移設", () => {
       focused: true,
       hasCommandFailed: false,
     });
+  });
+
+  it("文字の大きさを大きくすると Node ヘッダの展開中のバッジが折りたたみに切り替わり、展開と折りたたみを繰り返さない", async () => {
+    document.documentElement.style.fontSize = "16px";
+    await page.viewport(900, 800);
+    await renderNode({
+      session: nodeSession({
+        commandFailed: createStore(true),
+        restartReadFailed: createStore(true),
+        versionChanged: createStore(true),
+      }),
+      narrow: false,
+    });
+    const group = found(byId("badge-command-failed").closest("[data-state-badge-group]"));
+    expect(screen.queryByTestId("playground-code-badge-toolbar-summary")).toBeNull();
+
+    let mutations = 0;
+    const observer = new MutationObserver(() => {
+      mutations += 1;
+    });
+    observer.observe(group, { childList: true });
+
+    document.documentElement.style.fontSize = "24px";
+    await waitFor(() => expect(byId("badge-toolbar-summary").textContent).toBe("失敗など 3 件"));
+
+    const settled = mutations;
+    for (let i = 0; i < 6; i += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+    expect(mutations).toBe(settled);
+    expect(byId("badge-toolbar-summary").textContent).toBe("失敗など 3 件");
+    observer.disconnect();
   });
 });

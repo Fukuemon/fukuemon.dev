@@ -1,5 +1,5 @@
 import type { AnchoredStatusTone } from "@fukuemon/ui";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { StateBadge } from "./StateBadge";
 import styles from "./StateBadgeGroup.module.css";
@@ -115,6 +115,30 @@ export const estimateBadgesWidth = (
 export const isBadgeDetailOpen = (container: HTMLElement | null): boolean =>
   container !== null && container.querySelector('button[aria-expanded="true"]') !== null;
 
+/** バッジの文字の大きさ・書体の変化を見分けるための署名を返す。 */
+export const badgeMetricsSignature = (container: HTMLElement): string => {
+  const sample = container.querySelector("button") ?? container;
+  const style = getComputedStyle(sample);
+  const rootFontSize = getComputedStyle(document.documentElement).fontSize;
+  return `${rootFontSize}|${style.fontSize}|${style.fontFamily}`;
+};
+
+/** 書体の読み込み完了（`document.fonts.ready` と `loadingdone`）を購読し、解除関数を返す。 */
+export const subscribeFontChanges = (onChange: () => void): (() => void) => {
+  const { fonts } = document;
+  if (fonts === undefined) return () => {};
+  let active = true;
+  const notify = () => {
+    if (active) onChange();
+  };
+  void fonts.ready.then(notify);
+  fonts.addEventListener("loadingdone", notify);
+  return () => {
+    active = false;
+    fonts.removeEventListener("loadingdone", notify);
+  };
+};
+
 /**
  * 状態バッジの並び。2 件以上あって帯に収まらないときは、1 つのバッジにまとめて件数を出し、詳細に全ての状態の題、本文、復帰の操作を並べる。
  * `collapsed` を渡すと親の判定に従い、渡さず `measureAvailableWidth` を渡すと自分で空き幅を測って切り替える。
@@ -137,16 +161,20 @@ export function StateBadgeGroup({
   summaryName?: string | undefined;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const cacheRef = useRef<{ widths: Map<string, number>; gap: number }>({
+  const cacheRef = useRef<{ widths: Map<string, number>; gap: number; signature: string }>({
     widths: new Map(),
     gap: 0,
+    signature: "",
   });
+  const [fontsVersion, setFontsVersion] = useState(0);
   const [autoCollapsed, setAutoCollapsed] = useState(false);
 
   const itemsKey = items.map(badgeItemKey).join(ITEM_KEY_SEPARATOR);
   const isControlled = controlledCollapsed !== undefined;
   const shouldCollapse =
     items.length >= MIN_SUMMARY_COUNT && (isControlled ? controlledCollapsed : autoCollapsed);
+
+  useEffect(() => subscribeFontChanges(() => setFontsVersion((version) => version + 1)), []);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -157,6 +185,12 @@ export function StateBadgeGroup({
     const itemKeys = itemsKey === "" ? [] : itemsKey.split(ITEM_KEY_SEPARATOR);
 
     const evaluate = () => {
+      const signature = `${badgeMetricsSignature(root)}|${fontsVersion}`;
+      if (cacheRef.current.signature !== signature) {
+        cacheRef.current.widths.clear();
+        cacheRef.current.signature = signature;
+      }
+
       if (autoCollapsed) {
         if (isBadgeDetailOpen(root)) return;
         const available = measureAvailableWidth(root);
@@ -177,21 +211,22 @@ export function StateBadgeGroup({
         return;
       }
 
-      let total = estimateBadgesWidth(itemKeys, cacheRef.current.widths, cacheRef.current.gap);
-      if (total === undefined) {
-        const measured = measureExpandedBadges(root, itemKeys);
-        if (measured === undefined) return;
-        for (const [key, width] of measured.widths) cacheRef.current.widths.set(key, width);
-        cacheRef.current.gap = measured.gap;
-        total = measured.total;
-      }
+      const measured = measureExpandedBadges(root, itemKeys);
+      if (measured === undefined) return;
+      for (const [key, width] of measured.widths) cacheRef.current.widths.set(key, width);
+      cacheRef.current.gap = measured.gap;
+      cacheRef.current.signature = signature;
       const available = measureAvailableWidth(root);
-      setAutoCollapsed(shouldCollapseForAvailableWidth(total, available));
+      setAutoCollapsed(shouldCollapseForAvailableWidth(measured.total, available));
     };
 
     evaluate();
     const resizeObserver = new ResizeObserver(evaluate);
+    resizeObserver.observe(root);
     if (root.parentElement) resizeObserver.observe(root.parentElement);
+    if (root.parentElement?.parentElement) {
+      resizeObserver.observe(root.parentElement.parentElement);
+    }
     const detailObserver = new MutationObserver(() => {
       if (!isBadgeDetailOpen(root)) evaluate();
     });
@@ -206,7 +241,7 @@ export function StateBadgeGroup({
       detailObserver.disconnect();
       window.removeEventListener("resize", evaluate);
     };
-  }, [items.length, itemsKey, isControlled, autoCollapsed, measureAvailableWidth]);
+  }, [items.length, itemsKey, isControlled, autoCollapsed, measureAvailableWidth, fontsVersion]);
 
   if (items.length === 0) return null;
 

@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { StateBadgeGroup, type StateBadgeItem } from "./StateBadgeGroup";
 
-afterEach(cleanup);
+afterEach(() => {
+  document.documentElement.style.fontSize = "";
+  cleanup();
+});
 
 const badgeItem = (
   name: string,
@@ -117,5 +120,61 @@ describe("StateBadgeGroup の空き幅判定", () => {
       focused: true,
       hasRemoved: false,
     });
+  });
+
+  it("文字の大きさを変えると最新の幅で判定し直し、展開と折りたたみを繰り返さない", async () => {
+    document.documentElement.style.fontSize = "16px";
+    let available = 1000;
+    const { rerender } = render(
+      <ToastProvider>
+        <StateBadgeGroup
+          items={TWO_ITEMS}
+          measureAvailableWidth={() => available}
+          summaryName="test"
+        />
+      </ToastProvider>,
+    );
+
+    const group = screen.getByTestId("playground-code-badge-a").closest("[data-state-badge-group]");
+    if (group === null) throw new Error("グループが無い");
+    const initialWidth = Math.ceil(group.getBoundingClientRect().width);
+    available = initialWidth + 12;
+
+    rerender(
+      <ToastProvider>
+        <StateBadgeGroup
+          items={TWO_ITEMS}
+          measureAvailableWidth={() => available}
+          summaryName="test"
+        />
+      </ToastProvider>,
+    );
+    await nextFrames(2);
+    expect(screen.getByTestId("playground-code-badge-a")).toBeTruthy();
+
+    let mutations = 0;
+    const observer = new MutationObserver(() => {
+      mutations += 1;
+    });
+    observer.observe(group, { childList: true });
+
+    document.documentElement.style.fontSize = "24px";
+    await waitFor(() =>
+      expect(screen.getByTestId("playground-code-badge-test").textContent).toBe("失敗など 2 件"),
+    );
+
+    const settledAfterCollapse = mutations;
+    await nextFrames(6);
+    expect(mutations).toBe(settledAfterCollapse);
+    expect(screen.getByTestId("playground-code-badge-test").textContent).toBe("失敗など 2 件");
+
+    document.documentElement.style.fontSize = "16px";
+    await waitFor(() => expect(screen.getByTestId("playground-code-badge-a")).toBeTruthy());
+
+    const settledAfterExpand = mutations;
+    await nextFrames(6);
+    expect(mutations).toBe(settledAfterExpand);
+    expect(screen.queryByTestId("playground-code-badge-test")).toBeNull();
+    observer.disconnect();
   });
 });

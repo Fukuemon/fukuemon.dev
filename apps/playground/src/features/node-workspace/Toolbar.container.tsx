@@ -1,5 +1,5 @@
 import { Button, ConfirmDialog, HelpButton, Link } from "@fukuemon/ui";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { SAMPLE_OPTIONS } from "../../domain/samples/samples";
 import { saveStatusLabel } from "../../domain/project/labels";
@@ -7,9 +7,11 @@ import { needsSwitchConfirm } from "../../domain/project/sample-switch";
 import {
   MIN_SUMMARY_COUNT,
   badgeItemKey,
+  badgeMetricsSignature,
   estimateBadgesWidth,
   isBadgeDetailOpen,
   measureExpandedBadges,
+  subscribeFontChanges,
 } from "../../shared/notices/StateBadgeGroup";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
@@ -122,15 +124,20 @@ export function Toolbar({
     saveWidth: number;
     badgeWidths: Map<string, number>;
     badgeGap: number;
+    signature: string;
   }>({
     saveWidth: 0,
     badgeWidths: new Map(),
     badgeGap: 0,
+    signature: "",
   });
+  const [fontsVersion, setFontsVersion] = useState(0);
   const [fit, setFit] = useState<HeaderFit>(INITIAL_FIT);
 
   const baseBadgesKey = baseBadges.map(badgeItemKey).join(BADGE_KEY_SEPARATOR);
   const hasSaveAlert = saveAlert !== undefined;
+
+  useEffect(() => subscribeFontChanges(() => setFontsVersion((version) => version + 1)), []);
 
   useLayoutEffect(() => {
     if (baseBadges.length === 0) return;
@@ -143,29 +150,44 @@ export function Toolbar({
       const notices = noticesRef.current;
       if (!header || !actions || !notices || header.clientWidth <= 0) return;
 
-      if (fit.collapsed && isBadgeDetailOpen(notices)) return;
+      if (isBadgeDetailOpen(notices)) return;
+
+      const group = notices.querySelector<HTMLElement>("[data-state-badge-group]");
+      const signature = `${badgeMetricsSignature(group ?? header)}|${fontsVersion}`;
+      if (measuredRef.current.signature !== signature) {
+        measuredRef.current.badgeWidths.clear();
+        measuredRef.current.signature = signature;
+        if (fit.hideSaveInHeader || fit.collapsed) {
+          measuredRef.current.saveWidth = 0;
+          setFit(INITIAL_FIT);
+          return;
+        }
+      }
 
       if (!fit.hideSaveInHeader && saveRef.current !== null) {
         const sw = saveRef.current.getBoundingClientRect().width;
         if (sw > 0) measuredRef.current.saveWidth = Math.ceil(sw);
       }
 
-      let badgesWidth = estimateBadgesWidth(
-        itemKeys,
-        measuredRef.current.badgeWidths,
-        measuredRef.current.badgeGap,
-      );
-      if (badgesWidth === undefined) {
-        if (fit.collapsed) {
-          setFit((current) => ({ ...current, collapsed: false }));
-          return;
-        }
-        const group = notices.querySelector<HTMLElement>("[data-state-badge-group]");
+      let badgesWidth: number;
+      if (!fit.collapsed) {
         const measured = group === null ? undefined : measureExpandedBadges(group, itemKeys);
         if (measured === undefined) return;
         for (const [key, width] of measured.widths) measuredRef.current.badgeWidths.set(key, width);
         measuredRef.current.badgeGap = measured.gap;
+        measuredRef.current.signature = signature;
         badgesWidth = measured.total;
+      } else {
+        const estimated = estimateBadgesWidth(
+          itemKeys,
+          measuredRef.current.badgeWidths,
+          measuredRef.current.badgeGap,
+        );
+        if (estimated === undefined) {
+          setFit((current) => ({ ...current, collapsed: false }));
+          return;
+        }
+        badgesWidth = estimated;
       }
 
       if (badgesWidth <= 0) return;
@@ -221,6 +243,11 @@ export function Toolbar({
     evaluate();
     const resizeObserver = new ResizeObserver(evaluate);
     if (headerRef.current) resizeObserver.observe(headerRef.current);
+    if (noticesRef.current) {
+      resizeObserver.observe(noticesRef.current);
+      const group = noticesRef.current.querySelector<HTMLElement>("[data-state-badge-group]");
+      if (group) resizeObserver.observe(group);
+    }
     const detailObserver = new MutationObserver(() => {
       if (!isBadgeDetailOpen(noticesRef.current)) evaluate();
     });
@@ -243,6 +270,7 @@ export function Toolbar({
     bootFailed,
     fit.collapsed,
     fit.hideSaveInHeader,
+    fontsVersion,
     hasSaveAlert,
     narrow,
     saveLabel,
