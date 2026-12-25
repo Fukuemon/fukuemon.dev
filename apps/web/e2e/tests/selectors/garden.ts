@@ -41,6 +41,9 @@ export const careerDetails = (page: Page) =>
 export const careerBody = (page: Page) =>
   page.getByTestId("top-garden-career").locator("div[data-garden-margin]");
 
+/** 新しい庭で不透明度を変える本文の外枠。testid を持たないので属性で拾う */
+export const gardenContent = (page: Page) => page.locator("[data-garden-content]");
+
 /** 経歴の開いている詳細の、最初の段落 */
 export const openCareerParagraph = (page: Page) =>
   careerDetails(page).and(page.locator("[open]")).locator("p").first();
