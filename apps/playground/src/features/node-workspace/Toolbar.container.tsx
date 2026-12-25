@@ -29,6 +29,7 @@ type HeaderFit = {
 };
 
 const INITIAL_FIT: HeaderFit = { hideSaveInHeader: false, collapsed: false };
+const MIN_SUMMARY_COUNT = 2;
 
 /**
  * ペインの上に置く、プロジェクトの名前、初期の状態に戻す、保存の状態、実行のボタン。
@@ -118,10 +119,7 @@ export function Toolbar({
   const hasSaveAlert = saveAlert !== undefined;
 
   useLayoutEffect(() => {
-    if (baseBadges.length === 0) {
-      setFit((current) => (current.hideSaveInHeader || current.collapsed ? INITIAL_FIT : current));
-      return;
-    }
+    if (baseBadges.length === 0) return;
 
     const evaluate = () => {
       const header = headerRef.current;
@@ -181,12 +179,13 @@ export function Toolbar({
       let nextHideSave = false;
       let nextCollapsed = false;
       if (!narrow) {
-        nextCollapsed = baseBadges.length >= 2 && !fitsWithSave;
+        nextCollapsed = baseBadges.length >= MIN_SUMMARY_COUNT && !fitsWithSave;
       } else if (!fitsWithSave) {
         nextHideSave = !bootFailed;
         const fitsWithoutSave =
           leftWidth + actionsWithoutSave + badgesWidth + gapsTotal <= innerWidth;
-        nextCollapsed = hasSaveAlert || (baseBadges.length >= 2 && !fitsWithoutSave);
+        nextCollapsed =
+          hasSaveAlert || (baseBadges.length >= MIN_SUMMARY_COUNT && !fitsWithoutSave);
       }
 
       setFit((current) =>
@@ -215,10 +214,12 @@ export function Toolbar({
     saveLabel,
   ]);
 
-  const includeSaveAlert = fit.hideSaveInHeader && fit.collapsed && saveAlert !== undefined;
+  const activeFit = baseBadges.length === 0 ? INITIAL_FIT : fit;
+  const includeSaveAlert =
+    activeFit.hideSaveInHeader && activeFit.collapsed && saveAlert !== undefined;
   const shownBadges = includeSaveAlert ? [...baseBadges, saveAlert] : baseBadges;
   const menuSaveStatus =
-    narrow && fit.hideSaveInHeader && !bootFailed && saveAlert === undefined
+    narrow && activeFit.hideSaveInHeader && !bootFailed && saveAlert === undefined
       ? saveLabel
       : undefined;
 
@@ -261,7 +262,9 @@ export function Toolbar({
         <div className={band.actions} ref={actionsRef}>
           {!bootFailed && (
             <span
-              className={fit.hideSaveInHeader ? bandStyles["srOnly"] : bandStyles["saveGroup"]}
+              className={
+                activeFit.hideSaveInHeader ? bandStyles["srOnly"] : bandStyles["saveGroup"]
+              }
               ref={saveRef}
             >
               <output
@@ -345,7 +348,7 @@ export function Toolbar({
             />
           )}
         </div>
-        <ToolbarNotices collapsed={fit.collapsed} items={shownBadges} rootRef={noticesRef} />
+        <ToolbarNotices collapsed={activeFit.collapsed} items={shownBadges} rootRef={noticesRef} />
       </header>
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"

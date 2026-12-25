@@ -10,7 +10,7 @@ import { BOOT_NOTICES, BOOT_STAGE_MESSAGES, waitingServerLabel } from "./message
 import { launch } from "./runtime-launch.adapter";
 import type { Startup } from "./session-state.logic";
 import { StartupMessage } from "./StartupMessage.view";
-import { ToolbarNotices } from "./ToolbarNotices.container";
+import { ToolbarNotices, toolbarBadgeItems, useToolbarNotices } from "./ToolbarNotices.container";
 import { fakeInstance, fakeSessionState } from "./fake-session.adapter";
 
 /** 起動の Promise を解決しないで、起動の知らせを出せる状態。 */
@@ -113,18 +113,28 @@ describe("起動の段階と知らせ", () => {
     "not-persisted",
     "not-persisted-browser",
   ] as const)("%s の知らせを出す", (bootNotice) => {
+    function BootNoticeHarness() {
+      useToolbarNotices({
+        bootNotice,
+        commandFailed: false,
+        installFailed: false,
+        installWarning: false,
+        reloadNotice: undefined,
+        resetFailed: false,
+        restartReadFailed: false,
+      });
+      const items = toolbarBadgeItems({
+        bootNotice,
+        commandFailed: false,
+        installFailed: false,
+        restartReadFailed: false,
+        versionChanged: false,
+      });
+      return <ToolbarNotices collapsed={false} items={items} />;
+    }
     render(
       <ToastProvider>
-        <ToolbarNotices
-          bootNotice={bootNotice}
-          commandFailed={false}
-          installFailed={false}
-          installWarning={false}
-          reloadNotice={undefined}
-          resetFailed={false}
-          restartReadFailed={false}
-          versionChanged={false}
-        />
+        <BootNoticeHarness />
         <ToastViewport />
       </ToastProvider>,
     );

@@ -394,12 +394,14 @@ describe("ToastProvider", () => {
       drawerOpen,
       dialogOpen,
       mountDialog = true,
+      onApi,
     }: {
       drawerOpen: boolean;
       dialogOpen: boolean;
       mountDialog?: boolean;
+      onApi: (value: ToastApi) => void;
     }): ReactElement {
-      api = useToast();
+      onApi(useToast());
       return (
         <div>
           <FileDrawer
@@ -428,9 +430,13 @@ describe("ToastProvider", () => {
         (element) => (element.textContent ?? "") !== "",
       );
 
+    const setApi = (value: ToastApi) => {
+      api = value;
+    };
+
     const { rerender } = render(
       <ToastProvider>
-        <ModalHarness dialogOpen={false} drawerOpen={false} />
+        <ModalHarness dialogOpen={false} drawerOpen={false} onApi={setApi} />
       </ToastProvider>,
     );
 
@@ -456,7 +462,7 @@ describe("ToastProvider", () => {
 
     rerender(
       <ToastProvider>
-        <ModalHarness dialogOpen={false} drawerOpen />
+        <ModalHarness dialogOpen={false} drawerOpen onApi={setApi} />
       </ToastProvider>,
     );
     expect({
@@ -475,7 +481,7 @@ describe("ToastProvider", () => {
 
     rerender(
       <ToastProvider>
-        <ModalHarness dialogOpen drawerOpen />
+        <ModalHarness dialogOpen drawerOpen onApi={setApi} />
       </ToastProvider>,
     );
     expect({
@@ -494,7 +500,7 @@ describe("ToastProvider", () => {
 
     rerender(
       <ToastProvider>
-        <ModalHarness dialogOpen drawerOpen mountDialog={false} />
+        <ModalHarness dialogOpen drawerOpen mountDialog={false} onApi={setApi} />
       </ToastProvider>,
     );
     act(() => api?.announce("外れた後のドロワー失敗", "alert"));
@@ -506,7 +512,7 @@ describe("ToastProvider", () => {
 
     rerender(
       <ToastProvider>
-        <ModalHarness dialogOpen={false} drawerOpen={false} mountDialog={false} />
+        <ModalHarness dialogOpen={false} drawerOpen={false} mountDialog={false} onApi={setApi} />
       </ToastProvider>,
     );
     expect(outerAlert.textContent).toBe("");

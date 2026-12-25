@@ -1,3 +1,4 @@
+import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
@@ -168,7 +169,7 @@ describe("観点 2: 320px で横にはみ出さない", () => {
 
   it("SQL の結果のタブで、行の省略だけが起きているときは 1 つのバッジが右上に重なり、見出しが無いときもペインを押し下げない", async () => {
     await page.viewport(320, 640);
-    const status = createStore({ kind: "ready" } as const);
+    const status = createStore<DatabaseStatus>({ kind: "ready" });
     await renderSql({
       session: noisySqlSession({
         saveFailed: createStore(false),

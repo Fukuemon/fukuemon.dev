@@ -14,6 +14,8 @@ export type StateBadgeItem = {
   children: ReactNode;
 };
 
+const MIN_SUMMARY_COUNT = 2;
+
 const TONE_RANK: Record<AnchoredStatusTone, number> = {
   success: 0,
   info: 1,
@@ -92,7 +94,8 @@ export function StateBadgeGroup({
 
   const itemsKey = items.map((item) => `${item.name}:${item.label}`).join("|");
   const isControlled = controlledCollapsed !== undefined;
-  const shouldCollapse = items.length >= 2 && (isControlled ? controlledCollapsed : autoCollapsed);
+  const shouldCollapse =
+    items.length >= MIN_SUMMARY_COUNT && (isControlled ? controlledCollapsed : autoCollapsed);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -105,10 +108,7 @@ export function StateBadgeGroup({
       return;
     }
 
-    if (items.length < 2 || measureAvailableWidth === undefined) {
-      setAutoCollapsed(false);
-      return;
-    }
+    if (items.length < MIN_SUMMARY_COUNT || measureAvailableWidth === undefined) return;
 
     const evaluate = () => {
       if (measuredRef.current?.key !== itemsKey) {
