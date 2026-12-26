@@ -142,8 +142,11 @@ describe("NoticePanel", () => {
     expect(button).toHaveFocus();
   });
 
-  it("復帰の操作を押すと面を閉じて操作を呼び、「これまでの通知」には操作ボタンを出さない", async () => {
-    const onRetry = vi.fn();
+  it("復帰の操作を押すと元のボタンへフォーカスを戻してから操作を呼び、「これまでの通知」には操作ボタンを出さない", async () => {
+    let activeDuringAction: Element | null = null;
+    const onRetry = vi.fn(() => {
+      activeDuringAction = document.activeElement;
+    });
     const api = renderIntegrated();
     act(() => {
       api().setNotice({
@@ -162,7 +165,8 @@ describe("NoticePanel", () => {
       api().removeNotice("old-info");
     });
 
-    await userEvent.click(screen.getByTestId("count-btn"));
+    const countButton = screen.getByTestId("count-btn");
+    await userEvent.click(countButton);
     const dialog = screen.getByTestId("notice-panel");
     const lists = within(dialog).getAllByRole("list");
     expect(lists.length).toBe(2);
@@ -170,8 +174,103 @@ describe("NoticePanel", () => {
     expect(present(lists[1]).textContent).toContain("14:20");
 
     await userEvent.click(within(dialog).getByRole("button", { name: "保存" }));
-    expect(onRetry).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId("notice-panel")).toBeNull();
+    expect({
+      calls: onRetry.mock.calls.length,
+      panelClosed: screen.queryByTestId("notice-panel") === null,
+      focusedBeforeAction: activeDuringAction === countButton,
+      focusedAfter: document.activeElement === countButton,
+    }).toStrictEqual({
+      calls: 1,
+      panelClosed: true,
+      focusedBeforeAction: true,
+      focusedAfter: true,
+    });
+  });
+
+  it("面の文字を押した後に Escape を押しても面が閉じて元のボタンへフォーカスが戻る", async () => {
+    await page.viewport(1280, 800);
+    const api = renderIntegrated();
+    act(() => {
+      api().setNotice(present(FIVE_NOTICES[2]));
+    });
+    const countButton = screen.getByTestId("count-btn");
+    await userEvent.click(countButton);
+    const dialog = screen.getByTestId("notice-panel");
+
+    await userEvent.click(within(dialog).getByRole("heading", { level: 2, name: "お知らせ" }));
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    expect({
+      panelClosed: screen.queryByTestId("notice-panel") === null,
+      focusedTrigger: document.activeElement === countButton,
+    }).toStrictEqual({
+      panelClosed: true,
+      focusedTrigger: true,
+    });
+
+    await userEvent.click(countButton);
+    const reopened = screen.getByTestId("notice-panel");
+    await userEvent.click(within(reopened).getByText("保存できませんでした"));
+    await userEvent.keyboard("{Escape}");
+    expect({
+      panelClosed: screen.queryByTestId("notice-panel") === null,
+      focusedTrigger: document.activeElement === countButton,
+    }).toStrictEqual({
+      panelClosed: true,
+      focusedTrigger: true,
+    });
+  });
+
+  it("復帰の操作が無い 20 件の履歴でも、スクロール領域へフォーカスしてキーボードで最後まで送れる", async () => {
+    await page.viewport(1280, 800);
+    const api = renderIntegrated();
+    act(() => {
+      api().setNotice(present(FIVE_NOTICES[2]));
+      for (let index = 1; index <= 20; index += 1) {
+        api().setNotice({
+          id: `past-${index}`,
+          kind: index % 2 === 0 ? "warning" : "info",
+          label: `過去 ${index}`,
+          title: `これまでの通知 ${index}`,
+          message: `通知の本文 ${index}。スクロールして最後まで読めることを確かめる。`,
+        });
+        api().removeNotice(`past-${index}`);
+      }
+    });
+
+    await userEvent.click(screen.getByTestId("count-btn"));
+    const dialog = screen.getByTestId("notice-panel");
+    expect(screen.getByTestId("notice-panel-close")).toHaveFocus();
+
+    await userEvent.tab();
+    const scrollRegion = within(dialog).getByRole("region", { name: "お知らせ" });
+    expect({
+      focused: document.activeElement === scrollRegion,
+      tabIndex: scrollRegion.getAttribute("tabindex"),
+      hasFocusRing: scrollRegion.hasAttribute("data-focus-ring"),
+      scrollable: scrollRegion.scrollHeight > scrollRegion.clientHeight,
+    }).toStrictEqual({
+      focused: true,
+      tabIndex: "0",
+      hasFocusRing: true,
+      scrollable: true,
+    });
+
+    for (let step = 0; step < 30; step += 1) {
+      if (scrollRegion.scrollTop + scrollRegion.clientHeight >= scrollRegion.scrollHeight - 2) {
+        break;
+      }
+      const before = scrollRegion.scrollTop;
+      await userEvent.keyboard("{PageDown}");
+      await expect.poll(() => scrollRegion.scrollTop).toBeGreaterThan(before);
+    }
+    await expect
+      .poll(() => scrollRegion.scrollTop + scrollRegion.clientHeight)
+      .toBeGreaterThanOrEqual(scrollRegion.scrollHeight - 2);
+    const lastItem = within(scrollRegion).getByText("これまでの通知 1");
+    expect(lastItem.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      scrollRegion.getBoundingClientRect().bottom + 1,
+    );
   });
 
   it("PC は幅 400px、スマホは画面幅から左右 10px ずつ引いた幅で、高さ 520px 以下かつ角丸 18px にする", async () => {
