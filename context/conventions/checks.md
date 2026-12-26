@@ -93,7 +93,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。
 - knip の `ignoreIssues`: `packages/ui/.storybook/screens-panel/` と `packages/ui/.storybook/playwright/` の未使用の export と型を外す。
   - `write-screen-spec` から写した仕様パネルのファイルで、配布元のテストと撮影のヘルパーのための export を残すため。
-  - 写した 8 ファイルのうち 3 ファイルは配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`manager.tsx` は、読み込んだ `panel.json` の形も確認する。`local-file.mts` と `manager.tsx` は、`exactOptionalPropertyTypes` にも合わせた。
+  - 写した 8 ファイルは screens 0.5.0 の配布元を元にしており、そのうち 3 ファイルは 0.5.0 の配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`manager.tsx` は、読み込んだ `panel.json` の形も確認する。`local-file.mts` と `manager.tsx` は、`exactOptionalPropertyTypes` にも合わせた。
 - knip の `ignoreIssues`: `lint/fvsa-rule.mjs` の未使用の export と、JSDoc の型だけで参照する `eslint` を外す。配布元のテストが参照する export を残しつつ、Oxlint では `eslint` を導入せずに規則を動かすため。
 - knip の `ignoreIssues`: `lint/design-system-rule.mjs` の `unlisted` だけを外す。JSDoc の `@import` が参照する `@typescript-eslint/utils` を導入せずに、Oxlint で規則を動かすため。
 - Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `ARTICLE_SOURCES`（`apps/web/src/content/`）でだけ無効にする。記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。

@@ -26,6 +26,7 @@ Story の `parameters.screens` の `screenId` と `stateId` が、`docs/screens/
 `storybook` は `--panel local` で書くので、振る舞いの文を編集し、画面仕様書の Markdown に保存できる。
 `build-storybook` は `--panel shared` で書くので、公開するカタログの仕様パネルは閲覧だけにする。
 編集と保存の手順は、スキル write-screen-spec の `references/spec-panel.md` にある。
+このリポジトリのパネルに当てはまるのは、その文書の「手元で振る舞いの文を編集する」の節だけである。
 
 ## Tests and Checks
 
