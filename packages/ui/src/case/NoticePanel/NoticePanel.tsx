@@ -300,13 +300,7 @@ export function NoticePanel({
           </svg>
         </button>
       </div>
-      <section
-        aria-labelledby={titleId}
-        className={styles["body"]}
-        data-focus-ring="inset"
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 縦に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
-        tabIndex={0}
-      >
+      <section aria-labelledby={titleId} className={styles["body"]}>
         <h3 className={styles["sectionHeading"]}>今の状態</h3>
         {items.length > 0 ? (
           <ul className={styles["list"]}>
