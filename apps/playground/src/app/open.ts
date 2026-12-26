@@ -109,6 +109,9 @@ export async function openNodeDatabaseSqlSession(
   );
 }
 
+const defaultNodeOpener: NonNullable<Openers["openNode"]> = (load, options) =>
+  createNodeSessionOpener(load, undefined, undefined, undefined, options);
+
 /**
  * ページの URL の search params から、プロジェクトと `runtimes` を読み、出すペインと、そのペインが使うセッションを返す。
  * セッションはプロジェクトの tool で決め、出すペインは `runtimes` とプロジェクトが動かせるものの重なりにする。重なりが空のときは failed を返す。
@@ -117,17 +120,16 @@ export async function openNodeDatabaseSqlSession(
 export function createScreenOpener({
   embedded = false,
   loadProject = createProjectLoader(defaultSampleFor),
-  openNode,
+  openNode = defaultNodeOpener,
   openSql = createSessionOpener,
   openNodeDatabaseSql = openNodeDatabaseSqlSession,
 }: Openers = {}) {
   const asNode = new Map<string, Promise<ProjectLoad<"node">>>();
   const asSql = new Map<string, Promise<ProjectLoad<"sql">>>();
-  const loadNode = (search: string) => asNode.get(search) ?? Promise.reject(new Error(search));
-  const nodeOptions = embedded ? { embedded: true } : undefined;
-  const node = openNode
-    ? openNode(loadNode, nodeOptions)
-    : createNodeSessionOpener(loadNode, undefined, undefined, undefined, nodeOptions);
+  const node = openNode(
+    (search) => asNode.get(search) ?? Promise.reject(new Error(search)),
+    embedded ? { embedded: true } : undefined,
+  );
   const sql = openSql((search) => asSql.get(search) ?? Promise.reject(new Error(search)));
   const screens = new Map<string, Promise<ScreenLoad>>();
 
