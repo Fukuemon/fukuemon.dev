@@ -114,7 +114,7 @@ const timerEffectForActive = (active: ActiveToastSlot): ToastTimerEffect => {
  */
 const applyShowToSlot = (active: ActiveToastSlot, entry: ShownToast): ActiveToastSlot => {
   if (entry.durationMs === undefined) {
-    // 残す通知どうしの差し替え（A1）は、今の動きのまま新しい通知へ置き換える
+    // constraint: 残す通知どうしの差し替え（A1）は、答えが届くまで今の動きのまま置き換える
     return { kind: "persistent", current: entry };
   }
   switch (active.kind) {
@@ -123,7 +123,7 @@ const applyShowToSlot = (active: ActiveToastSlot, entry: ShownToast): ActiveToas
     case "persistent":
       return { kind: "timed", current: entry, returnTo: active.current };
     case "timed":
-      // 表示中の完了は別の時間付き Toast が来たら捨て、残す通知の戻り先だけを引き継ぐ
+      // constraint: 表示中の完了は別の時間付き Toast が来たら捨て、残す通知の戻り先だけを引き継ぐ
       return { kind: "timed", current: entry, returnTo: active.returnTo };
   }
 };
@@ -185,7 +185,7 @@ export function transitionToastQueue(
         };
       }
       const nextActive = applyShowToSlot(state.active, event.entry);
-      // 差し替え時のフォーカス移動（U3）は保留中のため、ここではフォーカスを動かさない
+      // constraint: 差し替え時のフォーカス移動（U3）は答えが届くまで動かさない
       return {
         state: { active: nextActive, queue: state.queue },
         currentChanged: true,
