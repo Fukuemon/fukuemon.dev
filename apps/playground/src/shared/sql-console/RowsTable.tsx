@@ -1,4 +1,4 @@
-import { Button, Notice, Select, Table } from "@fukuemon/ui";
+import { Button, Select, Table } from "@fukuemon/ui";
 import type { SqlResult } from "@fukuemon/sql-runtime";
 import { useState } from "react";
 
@@ -13,12 +13,6 @@ export function RowsTable({ result }: { result: SqlResult }) {
 
   return (
     <div className={styles["root"]}>
-      {result.truncated && (
-        <Notice density="compact" title="結果の行を切りました" tone="warning">
-          全体の {result.totalRows.toLocaleString()} 行のうち、先頭の{" "}
-          {result.rows.length.toLocaleString()} 行を表示しています。
-        </Notice>
-      )}
       <Table
         density="compact"
         caption={`結果（${result.totalRows.toLocaleString()} 行）`}

@@ -27,6 +27,10 @@ export const DEFAULT_PAGE_SIZE: PageSize = 100;
 /** かかった時間のミリ秒を、小数第 1 位までの表示にする。 */
 export const formatMs = (value: number) => `${value.toFixed(1)} ms`;
 
+/** SQL の実行結果の見出しの文を返す。 */
+export const formatResultSummary = (statementCount: number, ms: number) =>
+  `${statementCount} 個の文を ${formatMs(ms)} で実行しました。`;
+
 /** 右にそろえる数の型の OID。int2、int4、int8、numeric、real、double precision である。 */
 const NUMERIC_TYPES = new Set([
   INT2_OID,

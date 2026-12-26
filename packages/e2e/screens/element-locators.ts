@@ -11,6 +11,10 @@ export type ScreenElementSelectorSpec = {
   name: string;
   kind: string;
   testid?: string;
+  /** 構成番号（`3`、`3-1`）。番号付きの PNG の印に書く。省くと表の行の順の番号にする */
+  number?: string;
+  /** 親の構成要素の名前。構成番号の最後の `-` の前の番号を持つ要素。ロールと文言で探すとき、親の要素の中だけを探す */
+  parent?: string;
 };
 
 /** 要素の矩形。Playwright の `Locator.boundingBox()` の戻り値と同じ形。 */
@@ -79,6 +83,7 @@ export function buildCandidateLocators(
 
 /**
  * 要素の名前と種別から推したロールと文言の Locator を、試す順に並べる。名前は完全一致で探す。
+ * 名前が「表」か「テーブル」で終わる要素だけは、名前を指定せずに table を探す。
  *
  * @param scope - 探す起点
  * @param element - 構成要素の探し方。`testid` は見ない
@@ -113,7 +118,8 @@ export function buildRoleLocators(
       scope.getByRole("combobox", named),
     ];
   }
-  if (element.name.includes("テーブル") || element.name.includes("表")) {
+  // constraint: table は名前を付けずに探すので、名前の途中の「表」（「表示設定」「代表者名」）で無関係の table に当てないよう、末尾だけで見分ける
+  if (element.name.endsWith("テーブル") || element.name.endsWith("表")) {
     return [scope.getByRole("table")];
   }
   if (element.name.includes("タイトル") || element.name.includes("見出し")) {

@@ -5,6 +5,13 @@
   gap: var(--app-space-sm);
 }
 
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-md);
+}
+
 .summary {
   color: var(--app-color-text-secondary);
   font-size: var(--app-text-compact-size);

@@ -5,7 +5,9 @@ import { type ReactElement, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
+import { Dialog } from "../../base/Dialog/Dialog";
 import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
+import { FileDrawer } from "../FileDrawer/FileDrawer";
 import { type ToastApi, ToastProvider, ToastViewport, useToast } from "./ToastProvider";
 import * as stories from "./ToastProvider.stories";
 
@@ -64,18 +66,46 @@ const toastTitles = () =>
   screen.queryAllByRole("region").map((region) => region.querySelector("p")?.textContent);
 
 describe("ToastProvider", () => {
+  it("show が返す関数は、その知らせがまだ出ているときだけ消す", () => {
+    let api: ToastApi | undefined;
+    function Probe() {
+      api = useToast();
+      return null;
+    }
+    render(
+      <ToastProvider>
+        <Probe />
+        <ToastViewport />
+      </ToastProvider>,
+    );
+    let closeFirst: (() => void) | undefined;
+    act(() => {
+      closeFirst = api?.show({ title: "1 件目", urgency: "status" });
+    });
+    let closeSecond: (() => void) | undefined;
+    act(() => {
+      closeSecond = api?.show({ title: "2 件目", urgency: "status" });
+    });
+    act(() => closeFirst?.());
+    expect(screen.getByRole("region", { name: "2 件目" })).toBeTruthy();
+    act(() => closeSecond?.());
+    expect(screen.queryByRole("region", { name: "2 件目" })).toBeNull();
+  });
+
   it("alert の知らせは alert の要素で、status の知らせは status の要素で読み上げ、知らせの枠には role を付けない", async () => {
     const api = renderHarness();
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     expect(screen.getByRole("alert")).toHaveTextContent("初期状態に戻せませんでした");
-    act(() =>
+    act(() => {
       api().show({
         tone: "warning",
         title: "読み込み直します",
         message: "保存していない変更は消えます。",
         urgency: "status",
-      }),
-    );
+      });
+    });
     expect({
       alert: screen.getByRole("alert").textContent,
       status: screen.getByRole("status").textContent,
@@ -93,7 +123,9 @@ describe("ToastProvider", () => {
     vi.useFakeTimers();
     try {
       const api = renderHarness();
-      act(() => api().show(FAILURE));
+      act(() => {
+        api().show(FAILURE);
+      });
       act(() => {
         vi.advanceTimersByTime(10 * 60 * 1000);
       });
@@ -107,16 +139,24 @@ describe("ToastProvider", () => {
 
   it("知らせを出している間に次の知らせを出すと、1 件のまま新しい知らせに差し替える", () => {
     const api = renderHarness();
-    act(() => api().show(FAILURE));
-    act(() => api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" }));
+    act(() => {
+      api().show(FAILURE);
+    });
+    act(() => {
+      api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" });
+    });
     expect(toastTitles()).toStrictEqual(["初期状態に戻しました"]);
   });
 
   it("同じ文言の知らせを続けて出しても、読み上げの文言を入れ直す", () => {
     const api = renderHarness();
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     const first = screen.getByRole("alert").firstElementChild;
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     expect({
       replaced: screen.getByRole("alert").firstElementChild !== first,
       text: screen.getByRole("alert").textContent,
@@ -151,7 +191,9 @@ describe("ToastProvider", () => {
     await userEvent.click(screen.getByRole("button", { name: "戻す" }));
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "知らせを閉じる" })).toHaveFocus();
-    act(() => api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" }));
+    act(() => {
+      api().show({ title: "初期状態に戻しました", tone: "success", urgency: "status" });
+    });
     expect({
       titles: toastTitles(),
       focused: document.activeElement === screen.getByRole("button", { name: "知らせを閉じる" }),
@@ -202,7 +244,9 @@ describe("ToastProvider", () => {
           if (!target.isConnected) document.body.append(target);
           target.removeAttribute("aria-disabled");
           target.focus();
-          act(() => api().show(FAILURE));
+          act(() => {
+            api().show(FAILURE);
+          });
           screen.getByRole("button", { name: "知らせを閉じる" }).focus();
           focus.mockClear();
           change(target);
@@ -218,7 +262,9 @@ describe("ToastProvider", () => {
 
   it("dismiss で知らせを消す", () => {
     const api = renderHarness();
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     act(() => api().dismiss());
     expect(toastTitles()).toStrictEqual([]);
   });
@@ -234,7 +280,9 @@ describe("ToastProvider", () => {
 
   it("状態のバッジの詳細を開いている間は知らせを隠し、閉じると出し直す", async () => {
     const api = renderHarness(1);
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     await userEvent.click(screen.getByRole("button", { name: "状態 1" }));
     expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "詳細を閉じる" }));
@@ -244,7 +292,9 @@ describe("ToastProvider", () => {
   it("詳細を開いている間に出した知らせは、読み上げだけを先に行い、詳細を閉じてから出す", async () => {
     const api = renderHarness(1);
     await userEvent.click(screen.getByRole("button", { name: "状態 1" }));
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     expect({
       alert: screen.getByRole("alert").textContent,
       toast: screen.queryByRole("button", { name: "知らせを閉じる" }),
@@ -291,7 +341,9 @@ describe("ToastProvider", () => {
 
   it("2 つのバッジの詳細を続けて開いて閉じても、全て閉じるまで知らせを隠す", async () => {
     const api = renderHarness(2);
-    act(() => api().show(FAILURE));
+    act(() => {
+      api().show(FAILURE);
+    });
     const first = screen.getByRole("button", { name: "状態 1" });
     const second = screen.getByRole("button", { name: "状態 2" });
     fireEvent.click(first, { detail: 0 });
@@ -335,4 +387,223 @@ describe("ToastProvider", () => {
       });
     },
   );
+
+  it("モーダルが開いている間は一番手前のモーダル内の常設 LiveRegion にだけ流し、開閉だけでは再送しない", () => {
+    let api: ToastApi | undefined;
+    function ModalHarness({
+      drawerOpen,
+      dialogOpen,
+      mountDialog = true,
+      onApi,
+    }: {
+      drawerOpen: boolean;
+      dialogOpen: boolean;
+      mountDialog?: boolean;
+      onApi: (value: ToastApi) => void;
+    }): ReactElement {
+      onApi(useToast());
+      return (
+        <div>
+          <FileDrawer
+            isOpen={drawerOpen}
+            onClose={() => undefined}
+            testIds={{ drawer: "drawer", close: "drawer-close" }}
+            title="ファイル"
+          >
+            {mountDialog && (
+              <Dialog
+                isOpen={dialogOpen}
+                onClose={() => undefined}
+                testId="confirm"
+                title="削除の確認"
+              >
+                <p>削除しますか</p>
+              </Dialog>
+            )}
+          </FileDrawer>
+        </div>
+      );
+    }
+
+    const nonEmptyAlerts = () =>
+      [...document.querySelectorAll("[role=alert]")].filter(
+        (element) => (element.textContent ?? "") !== "",
+      );
+
+    const setApi = (value: ToastApi) => {
+      api = value;
+    };
+
+    const { rerender } = render(
+      <ToastProvider>
+        <ModalHarness dialogOpen={false} drawerOpen={false} onApi={setApi} />
+      </ToastProvider>,
+    );
+
+    const drawer = screen.getByTestId("drawer");
+    const confirm = screen.getByTestId("confirm");
+    const drawerAlert = present(drawer.querySelector(":scope > div:last-child [role=alert]"));
+    const confirmAlert = present(confirm.querySelector(":scope > div:last-child [role=alert]"));
+    const outerAlert = present([...document.querySelectorAll("[role=alert]")].at(-1));
+
+    expect([
+      outerAlert.textContent,
+      drawerAlert.textContent,
+      confirmAlert.textContent,
+    ]).toStrictEqual(["", "", ""]);
+
+    act(() => api?.announce("外の失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "外の失敗", drawer: "", confirm: "", activeCount: 1 });
+
+    rerender(
+      <ToastProvider>
+        <ModalHarness dialogOpen={false} drawerOpen onApi={setApi} />
+      </ToastProvider>,
+    );
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "外の失敗", drawer: "", activeCount: 1 });
+
+    act(() => api?.announce("ドロワーの失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "", drawer: "ドロワーの失敗", confirm: "", activeCount: 1 });
+
+    rerender(
+      <ToastProvider>
+        <ModalHarness dialogOpen drawerOpen onApi={setApi} />
+      </ToastProvider>,
+    );
+    expect({
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ drawer: "ドロワーの失敗", confirm: "", activeCount: 1 });
+
+    act(() => api?.announce("確認ダイアログの失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "", drawer: "", confirm: "確認ダイアログの失敗", activeCount: 1 });
+
+    rerender(
+      <ToastProvider>
+        <ModalHarness dialogOpen drawerOpen mountDialog={false} onApi={setApi} />
+      </ToastProvider>,
+    );
+    act(() => api?.announce("外れた後のドロワー失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "", drawer: "外れた後のドロワー失敗", activeCount: 1 });
+
+    rerender(
+      <ToastProvider>
+        <ModalHarness dialogOpen={false} drawerOpen={false} mountDialog={false} onApi={setApi} />
+      </ToastProvider>,
+    );
+    expect(outerAlert.textContent).toBe("");
+    act(() => api?.announce("閉じた後の失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      activeCount: nonEmptyAlerts().length,
+    }).toStrictEqual({ outer: "閉じた後の失敗", drawer: "", activeCount: 1 });
+  });
+
+  it("モーダルが 2 つ開いている間に 2 回 announce しても、2 件目も一番手前のモーダルだけに流れる", () => {
+    let api: ToastApi | undefined;
+    function TwoStepHarness({
+      dialogOpen,
+      onApi,
+    }: {
+      dialogOpen: boolean;
+      onApi: (value: ToastApi) => void;
+    }): ReactElement {
+      onApi(useToast());
+      return (
+        <FileDrawer
+          isOpen
+          onClose={() => undefined}
+          testIds={{ drawer: "stacked-drawer", close: "stacked-drawer-close" }}
+          title="ファイル"
+        >
+          <Dialog
+            isOpen={dialogOpen}
+            onClose={() => undefined}
+            testId="stacked-confirm"
+            title="削除の確認"
+          >
+            <p>削除しますか</p>
+          </Dialog>
+        </FileDrawer>
+      );
+    }
+
+    const setApi = (value: ToastApi) => {
+      api = value;
+    };
+    const { rerender } = render(
+      <ToastProvider>
+        <TwoStepHarness dialogOpen={false} onApi={setApi} />
+      </ToastProvider>,
+    );
+    rerender(
+      <ToastProvider>
+        <TwoStepHarness dialogOpen onApi={setApi} />
+      </ToastProvider>,
+    );
+
+    const drawer = screen.getByTestId("stacked-drawer");
+    const confirm = screen.getByTestId("stacked-confirm");
+    const drawerAlert = present(drawer.querySelector(":scope > div:last-child [role=alert]"));
+    const confirmAlert = present(confirm.querySelector(":scope > div:last-child [role=alert]"));
+    const outerAlert = present([...document.querySelectorAll("[role=alert]")].at(-1));
+
+    act(() => api?.announce("1 件目の失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+    }).toStrictEqual({ outer: "", drawer: "", confirm: "1 件目の失敗" });
+
+    act(() => api?.announce("2 件目の失敗", "alert"));
+    expect({
+      outer: outerAlert.textContent,
+      drawer: drawerAlert.textContent,
+      confirm: confirmAlert.textContent,
+    }).toStrictEqual({ outer: "", drawer: "", confirm: "2 件目の失敗" });
+  });
+
+  it("ToastProvider の外で使う Dialog と FileDrawer は例外を出さず LiveRegion を置かない", () => {
+    render(
+      <>
+        <Dialog isOpen={false} onClose={() => undefined} testId="standalone-dialog" title="確認">
+          <p>本文</p>
+        </Dialog>
+        <FileDrawer
+          isOpen={false}
+          onClose={() => undefined}
+          testIds={{ drawer: "standalone-drawer", close: "standalone-drawer-close" }}
+          title="ファイル"
+        >
+          <p>一覧</p>
+        </FileDrawer>
+      </>,
+    );
+    expect(document.querySelectorAll("[role=alert], output").length).toBe(0);
+  });
 });

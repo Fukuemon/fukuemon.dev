@@ -1,5 +1,5 @@
 /**
- * Storybook の仕様パネルで、試作の中でクリックした要素から、画面仕様の `## 構成要素` の表の行を選ぶ処理の雛形。
+ * Storybook の仕様パネルで、Story の中でクリックした要素から、画面仕様の `## 構成要素` の表の行を選ぶ処理の雛形。
  *
  * 利用者のリポジトリへ写して使う。探し方は撮影のヘルパーと同じ `../playwright/element-locators.mts` から作るので、
  * 写すときは `assets/adapters/` の `storybook/` と `playwright/` の並びを保つか、import のパスを写した先に合わせる。
@@ -9,7 +9,10 @@
  *   0. 画面の `kind` が `dialog` のときだけ、見えているダイアログの中で探す。ダイアログが 0 件か 2 件以上なら、どの行も選ばない
  *   1. 要素 ID（data-testid）の列に値がある行は、要素 ID だけで探す
  *   2. 要素 ID が空の行は、`[data-element="<構成要素名>"]` が範囲の中の DOM にあれば、それだけで探す
- *   3. どちらも無い行は、名前と種別から推したロールと文言で、名前を完全一致で探す
+ *      スクロールする祖先に全て隠れる要素は、ほかに見えている要素があれば除く
+ *      `data-repeat` を持つ要素は、繰り返す要素なので 2 つ目からを除く。`data-repeat` の無い要素が 2 つ目以降に残れば、撮影と同じくあいまいになる
+ *   3. どちらも無い行は、名前と種別から推したロールと文言で、名前を完全一致で探す。
+ *      親を持つ行は、親の行の要素の中だけで探し、親が 1 つに決まらなければ、当たらない行にする
  *   4. 最初に 1 件以上当たった探し方の要素を使う。動的な部分（`{id}`）を持つ要素 ID は、DOM の順で先頭の要素だけを使う
  * クリックした要素から祖先へたどり、行の探し方に当たる最初の要素で行を決める。
  * 同じ要素に 2 つ以上の行が当たるときは、1 つに決めずに、行ごとに当たった見えている要素の数を付けて候補として返す。
@@ -30,7 +33,7 @@ import {
 export type SelectableElement = ScreenElementSelectorSpec;
 
 /** 画面の Markdown の frontmatter の `kind`。 */
-export type ScreenKind = "screen" | "dialog";
+export type ScreenKind = "screen" | "dialog" | "layout";
 
 /**
  * 1 つの行を探す方法。撮影のヘルパーが作る Locator と 1 対 1 に対応する。
@@ -52,6 +55,8 @@ export type SelectionDom<N> = {
   query(strategy: SelectorStrategy, within: N | undefined): N[];
   /** セレクターに当たる要素が、見えているかによらず範囲の中の DOM にあるか。 */
   exists(selector: string, within: N | undefined): boolean;
+  /** 要素の一部でも、スクロールする祖先の見えている範囲に入っているか。 */
+  isInView(node: N): boolean;
   /** 見えているダイアログ（`role="dialog"`、`role="alertdialog"`、開いた `<dialog>`）を、文書の順で返す。 */
   visibleDialogs(): N[];
 };
@@ -141,7 +146,7 @@ function recordingLocator(strategy: SelectorStrategy): SnapshotLocator {
  * 行ごとに、探し方に当たる見えている要素を求める。範囲と探し方の順は撮影のヘルパーと同じにする。
  *
  * @param dom - 行の探し方を当てる DOM
- * @param elements - 構成要素の表の行
+ * @param elements - 構成要素の表の行。親を子より前に並べる
  * @param screenKind - 画面の種類。`dialog` のときだけ、見えているダイアログの中で探す
  * @returns 行の名前から、当たった要素への対応
  * @example
@@ -156,7 +161,7 @@ export function resolveRows<N>(
   const scope = screenKind === "dialog" ? dialogScope(dom) : { kind: "scope" as const, within: undefined };
   const result = new Map<string, ResolvedRow<N>>();
   for (const element of elements) {
-    result.set(element.name, scope.kind === "error" ? scope : resolveRow(dom, element, scope.within));
+    result.set(element.name, scope.kind === "error" ? scope : resolveRow(dom, element, scope.within, result));
   }
   return result;
 }
@@ -171,15 +176,30 @@ function dialogScope<N>(dom: SelectionDom<N>): DialogScope<N> {
   return { kind: "scope", within: only };
 }
 
-function resolveRow<N>(dom: SelectionDom<N>, element: SelectableElement, within: N | undefined): ResolvedRow<N> {
+function resolveRow<N>(
+  dom: SelectionDom<N>,
+  element: SelectableElement,
+  within: N | undefined,
+  resolved: ReadonlyMap<string, ResolvedRow<N>>,
+): ResolvedRow<N> {
   const hasTestId = element.testid !== undefined && element.testid.length > 0;
   const firstInDomOrder = element.testid !== undefined && isDynamicTestId(element.testid);
   const dataElement = toDataElementSelector(element.name);
   if (!hasTestId && dom.exists(dataElement, within)) {
-    return { kind: "nodes", nodes: dom.query({ by: "css", selector: dataElement }, within) };
+    const nodes = dom.query({ by: "css", selector: dataElement }, within);
+    const repeated = dom.query({ by: "css", selector: `${dataElement}[data-repeat]` }, within);
+    // limit: パネルで選んだ後にスクロールして全て隠れた要素も示せるように、見えている要素が無ければ隠れた要素を使う。撮影はその要素を出ないものとして扱う
+    const inView = nodes.filter((node) => dom.isInView(node));
+    const candidates = inView.length > 0 ? inView : nodes;
+    return { kind: "nodes", nodes: candidates.filter((node, index) => index === 0 || !repeated.includes(node)) };
   }
+  const parentNodes = element.parent === undefined ? [] : nodesOf(resolved.get(element.parent));
+  const [parentNode] = parentNodes;
+  const missingParent = element.parent !== undefined && parentNodes.length !== 1;
+  if (!hasTestId && missingParent) return { kind: "nodes", nodes: [] };
+  const searchWithin = hasTestId ? within : (parentNode ?? within);
   for (const strategy of selectorStrategies(element)) {
-    const nodes = dom.query(strategy, within);
+    const nodes = dom.query(strategy, searchWithin);
     const [first] = nodes;
     if (first === undefined) continue;
     return { kind: "nodes", nodes: firstInDomOrder ? [first] : nodes };
@@ -270,7 +290,7 @@ export function acceptsMode(currentStoryId: string | undefined, message: unknown
   return (
     message["storyId"] === currentStoryId &&
     typeof message["selecting"] === "boolean" &&
-    (message["screenKind"] === "screen" || message["screenKind"] === "dialog") &&
+    (message["screenKind"] === "screen" || message["screenKind"] === "dialog" || message["screenKind"] === "layout") &&
     Array.isArray(elements) &&
     elements.every((element) => isRecord(element) && typeof element["name"] === "string" && typeof element["kind"] === "string")
   );

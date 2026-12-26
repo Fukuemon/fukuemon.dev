@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 
+import { ModalLiveRegion } from "../../base/LiveRegion/LiveRegionScope";
 import styles from "./FileDrawer.module.css";
 
 export type FileDrawerProps = {
@@ -84,6 +85,7 @@ export function FileDrawer({
         </button>
       </div>
       <div className={styles["body"]}>{children}</div>
+      <ModalLiveRegion isOpen={isOpen} />
     </dialog>
   );
 }

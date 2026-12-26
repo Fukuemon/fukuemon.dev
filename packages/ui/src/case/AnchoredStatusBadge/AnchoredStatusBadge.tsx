@@ -1,5 +1,13 @@
 import { clsx } from "clsx";
-import { type ReactElement, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { CloseButton } from "../../base/CloseButton/CloseButton";
 import { usePopoverDismiss } from "../../base/popover/usePopoverDismiss";
@@ -21,6 +29,8 @@ export type AnchoredStatusBadgeProps = {
   align?: "start" | "end" | undefined;
   /** 詳細の閉じるボタンの読み上げる名前。 */
   closeLabel?: string | undefined;
+  /** 詳細の開閉が変わったときに呼ばれる。閉じたときは、バッジへフォーカスを戻す閉じ方だったかを第 2 引数に渡す。 */
+  onOpenChange?: ((isOpen: boolean, focusedTrigger?: boolean) => void) | undefined;
   /** バッジと開いた詳細の `data-testid`。 */
   testIds?: { badge: string; panel: string } | undefined;
 };
@@ -47,6 +57,7 @@ export function AnchoredStatusBadge({
   children,
   align = "end",
   closeLabel = "詳細を閉じる",
+  onOpenChange,
   testIds,
 }: AnchoredStatusBadgeProps): ReactElement {
   const panelId = useId();
@@ -57,9 +68,23 @@ export function AnchoredStatusBadge({
   const [isOpen, setOpen] = useState(false);
   const [shift, setShift] = useState(0);
   const retreat = useToastRetreat();
+  const handleSetOpen = useCallback(
+    (next: boolean) => {
+      setOpen(next);
+      if (next) onOpenChange?.(true);
+    },
+    [onOpenChange],
+  );
+  const handleClose = useCallback(
+    (focusedTrigger: boolean) => {
+      onOpenChange?.(false, focusedTrigger);
+    },
+    [onOpenChange],
+  );
   const { onTriggerClick, onTriggerPointerDown, closeAndFocusTrigger } = usePopoverDismiss({
     isOpen,
-    setOpen,
+    setOpen: handleSetOpen,
+    onClose: handleClose,
     rootRef,
     triggerRef: badgeRef,
   });

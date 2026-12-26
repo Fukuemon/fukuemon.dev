@@ -9,7 +9,3 @@
 .terminal > * {
   flex: 1;
 }
-
-.notice {
-  flex-shrink: 0;
-}

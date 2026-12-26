@@ -5,6 +5,8 @@ import { SITE_SETTINGS_ID } from "../../shared/site-settings/settings";
 export function SiteSettingsButton() {
   return (
     <IconButton
+      data-element="「表示の設定」ボタン"
+      data-kind="操作"
       data-testid="top-garden-settings-open"
       icon={
         <svg

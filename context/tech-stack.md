@@ -34,7 +34,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
 - `apps/playground` は Vite の React アプリで、React Compiler（`babel-plugin-react-compiler`）を `apps/playground` のビルドにだけ入れる。
   - apps/playground の ADR: [プレイグラウンドを Vite の React のアプリにする](../apps/playground/adr/vite-react-app.md)
   - apps/playground の ADR: [React Compiler を apps/playground にだけ入れる](../apps/playground/adr/react-compiler.md)
-- `@webcontainer/api` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#ディレクトリ) に閉じる。
+- `unkernel` は `@fukuemon/node-runtime` だけで使い、import 先は [Node の実行環境の Design Doc](../packages/node-runtime/DesignDoc.md#unkernel-の実装) に閉じる。
 - `apps/web`、`apps/playground`、`packages/ui`（Storybook を含む）は CSS Modules で書き、Tailwind CSS は使わない。トークンは DTCG の JSON から Style Dictionary で CSS にし、stylelint が `*.module.css` の原則を検査する（[packages/ui/DesignDoc.md](../packages/ui/DesignDoc.md#トークンの層)）。
   - ADR: [スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する](../docs/adr/css-modules-and-stylelint.md)
 - Storybook は `packages/ui` のカタログに使い、a11y・docs・vitest・themes アドオンと `storybook-addon-pseudo-states` を入れる。story は Vitest のブラウザモード（Playwright Chromium）でテストする。
@@ -47,7 +47,7 @@ Yaegi のバージョンは `packages/go-runtime/go/go.mod` に、pnpm のバー
 - Expressive Code（`astro-expressive-code`）はコードブロック描画に、Pele は mermaid 図のビルド時 SVG 変換（[apps/web の mermaid-with-pele](../apps/web/adr/mermaid-with-pele.md)）に使う。
   - subset-font は見出し書体のサブセット生成、satori と `@resvg/resvg-js` は画像生成、three はトップの立体の庭の場面バンドルにだけ使う。
 - pnpm は workspace の package manager として使う。Vite+ の利用範囲とキャッシュ規約は [Vite+ の取り決め](tech-stack/vite-plus.md) にある。
-- Oxlint は `--type-aware`（tsgo は `oxlint-tsgolint` 経由）で lint に使い、`jsPlugins` で `lint/oxlint-plugin.mjs` を読む。Oxfmt は format に使う。
+- Oxlint は `--type-aware`（tsgo は `oxlint-tsgolint` 経由）で lint に使う。`jsPlugins` で `lint/oxlint-plugin.mjs` と `lint/design-system-rule.mjs` を読む。Oxfmt は format に使う。
   - 組み込みの `plugins` を書くときはデフォルト 4 種（`eslint`・`typescript`・`unicorn`・`oxc`）も並べる。
   - `react-doctor` は差分だけを見るため、全ファイルに掛ける React の規則は Oxlint が持つ。
 - 型チェックは `apps/web` が `astro check`、そのほかは `tsc` を使う。未使用検出に knip、unit test に Vitest、ブラウザテストと計測に Playwright を使う。

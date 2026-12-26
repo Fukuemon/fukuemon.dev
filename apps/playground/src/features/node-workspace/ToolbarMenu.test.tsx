@@ -1,9 +1,9 @@
-// @vitest-environment jsdom
+import { ToastProvider } from "@fukuemon/ui"; // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
+import { nodeDefaultProject } from "../../domain/project/defaults";
 import type { Startup } from "./session-state.logic";
 import { createStore } from "../../shared/store/store";
 import { Toolbar } from "./Toolbar.container";
@@ -45,7 +45,14 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
   });
 
   const openMenu = (embedded: boolean, hasSaved = false) => {
-    act(() => root.render(<Toolbar embedded={embedded} narrow session={fakeSession(hasSaved)} />));
+    act(() =>
+      root.render(
+        <ToastProvider>
+          {" "}
+          <Toolbar embedded={embedded} narrow session={fakeSession(hasSaved)} />{" "}
+        </ToastProvider>,
+      ),
+    );
     const button = container.querySelector<HTMLElement>("[data-testid=playground-code-menu]");
     act(() => button?.click());
     return [...document.querySelectorAll("[data-testid^=playground-code-menu-]")].map((item) =>

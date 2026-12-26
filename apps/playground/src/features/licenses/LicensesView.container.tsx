@@ -1,7 +1,7 @@
 import { Button, Link, PageLoading } from "@fukuemon/ui";
 import { useEffect, useState } from "react";
 
-import { SAMPLES } from "../../data/samples/samples";
+import { SAMPLES } from "../../domain/samples/samples";
 import { materialIdOf } from "../../domain/project/material-id";
 import { PLAYGROUND_LIST_URL } from "../../shared/page-header/ListBackLink";
 import { LicenseLinks } from "./LicenseLinks.view";

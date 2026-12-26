@@ -51,4 +51,3 @@
 - [node-runtime-with-unkernel](../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)
 - [save-visitor-files](save-visitor-files.md)
 - [restart-with-current-files](restart-with-current-files.md)
-- [webcontainers-license](../../../docs/adr/webcontainers-license.md)

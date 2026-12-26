@@ -19,22 +19,16 @@ export type PreviewFrameProps = {
    * 呼んだ後は、開けたかどうかにかかわらず、欄に `url` を出し直す。Escape キーと、ページの中でフォーカスが欄から外れたときも、打ちかけの文字を捨てて `url` を出し直す。欄と開いているページが食い違わないためである。
    */
   onNavigate?: ((input: string) => void) | undefined;
-  /** 渡すと、別のタブで開くボタンを出す。 */
-  onOpenTab?: (() => void) | undefined;
-  /** 別のタブで開くボタンの説明。ボタンの `title` と、読み上げの説明に出す。 */
-  openTabDescription?: string | undefined;
   /** 渡すと、iframe の代わりに、待っている間の空の中身、読み込み中、エラーのどれかを出す。 */
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
-  /** 再読み込みのボタン、URL の欄、別のタブで開くボタン、iframe を置く領域の `data-testid`。 */
-  testIds?:
-    | { reload: string; url: string; openTab: string; frame?: string | undefined }
-    | undefined;
+  /** 再読み込みのボタン、URL の欄、iframe を置く領域の `data-testid`。 */
+  testIds?: { reload: string; url: string; frame?: string | undefined } | undefined;
   /** プレビューの iframe。`title` を付けて渡す。 */
   children: ReactNode;
 };
 
 /**
- * プレビューの URL の欄と、iframe を置く枠。帯には、再読み込み、URL の欄、別のタブで開くの順に並べる。
+ * プレビューの URL の欄と、iframe を置く枠。帯には、再読み込み、URL の欄の順に並べる。
  * iframe は呼ぶ側が作る。sandbox の属性と、cross-origin isolation の下で読めるかは、プレビューを出す実行環境ごとに違うためである（docs/adr/cross-origin-isolation-scope.md）。
  */
 export function PreviewFrame({
@@ -42,8 +36,6 @@ export function PreviewFrame({
   url,
   onReload,
   onNavigate,
-  onOpenTab,
-  openTabDescription,
   state,
   testIds,
   children,
@@ -101,25 +93,6 @@ export function PreviewFrame({
               value={draft ?? url}
             />
           </div>
-          {onOpenTab !== undefined && (
-            <IconButton
-              data-testid={testIds?.openTab}
-              icon={
-                <svg aria-hidden="true" height="16" viewBox="0 0 20 20" width="16">
-                  <path
-                    d="M11 3h6v6M17 3l-8 8M14 12v4H4V6h4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                </svg>
-              }
-              density="compact"
-              label="別のタブで開く"
-              onClick={onOpenTab}
-              title={openTabDescription}
-            />
-          )}
         </div>
       }
     >

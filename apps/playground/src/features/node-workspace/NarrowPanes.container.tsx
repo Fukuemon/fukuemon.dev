@@ -1,4 +1,4 @@
-import { FileDrawer, IconButton, PaneTabs } from "@fukuemon/ui";
+import { FileDrawer, IconButton, type PaneTabItem, PaneTabs } from "@fukuemon/ui";
 import { useState } from "react";
 
 import {
@@ -10,6 +10,7 @@ import {
 } from "../../shared/layout/Icons";
 import type { LayoutMode } from "../../shared/layout/useLayoutMode";
 import { usePaneFocus } from "../../shared/layout/usePaneFocus";
+import { ToastHost } from "../../shared/notices/ToastHost";
 import { BottomTabs } from "./BottomTabs.container";
 import { ConsolePane, consoleFallback } from "./ConsolePane.container";
 import { SelectionContext, useSelection } from "./useRuntimeContext";
@@ -56,64 +57,69 @@ export function NarrowPanes({
   return (
     <div className={styles["root"]} ref={rootRef}>
       <PaneTabs
-        items={[
-          {
-            id: "editor",
-            label: "エディタ",
-            icon: EDITOR_ICON,
-            content: (
-              <Pane editorFocusRing fallback={editorFallback}>
-                <EditorPane />
-              </Pane>
-            ),
-          },
-          {
-            id: "preview",
-            label: "プレビュー",
-            icon: PREVIEW_ICON,
-            content: (
-              <Pane fallback={<PreviewPending />}>
-                <PreviewPane />
-              </Pane>
-            ),
-          },
-          {
-            id: "terminal",
-            label: "ターミナル",
-            icon: TERMINAL_ICON,
-            content: (
-              <BottomTabs
-                consolePane={
-                  <Pane fallback={consoleFallback}>
-                    <ConsolePane />
-                  </Pane>
-                }
-                http={<HttpPanes orientation={mode === "narrow" ? "vertical" : "horizontal"} />}
-                initial="log"
-                log={
-                  <Pane fallback={terminalFallback}>
-                    <LogPane />
-                  </Pane>
-                }
-                variant="switch"
-              />
-            ),
-          },
-          ...(database
-            ? [
-                {
-                  id: "sql",
-                  label: "SQL",
-                  icon: DATABASE_ICON,
-                  content: (
-                    <Pane editorFocusRing fallback={sqlFallback}>
-                      <SqlPane tables="switch" />
+        items={(
+          [
+            {
+              id: "editor",
+              label: "エディタ",
+              icon: EDITOR_ICON,
+              content: (
+                <Pane editorFocusRing fallback={editorFallback}>
+                  <EditorPane />
+                </Pane>
+              ),
+            },
+            {
+              id: "preview",
+              label: "プレビュー",
+              icon: PREVIEW_ICON,
+              content: (
+                <Pane fallback={<PreviewPending />}>
+                  <PreviewPane />
+                </Pane>
+              ),
+            },
+            {
+              id: "terminal",
+              label: "ターミナル",
+              icon: TERMINAL_ICON,
+              content: (
+                <BottomTabs
+                  consolePane={
+                    <Pane fallback={consoleFallback}>
+                      <ConsolePane />
                     </Pane>
-                  ),
-                },
-              ]
-            : []),
-        ]}
+                  }
+                  http={<HttpPanes orientation={mode === "narrow" ? "vertical" : "horizontal"} />}
+                  initial="log"
+                  log={
+                    <Pane fallback={terminalFallback}>
+                      <LogPane />
+                    </Pane>
+                  }
+                  variant="switch"
+                />
+              ),
+            },
+            ...(database
+              ? [
+                  {
+                    id: "sql",
+                    label: "SQL",
+                    icon: DATABASE_ICON,
+                    content: (
+                      <Pane editorFocusRing fallback={sqlFallback}>
+                        <SqlPane tables="switch" />
+                      </Pane>
+                    ),
+                  },
+                ]
+              : []),
+          ] satisfies PaneTabItem[]
+        ).map((item) => ({
+          ...item,
+          content: <ToastHost active={item.id === pane}>{item.content}</ToastHost>,
+        }))}
         label="ペイン"
         leading={
           <IconButton

@@ -61,4 +61,23 @@ describe("Breadcrumb", () => {
     expect(screen.getByTestId("breadcrumb-articles")).toHaveAttribute("href", "/articles");
     expect(screen.getByTestId("breadcrumb-current")).toHaveAttribute("aria-current", "page");
   });
+
+  it("mark を渡すと、パンくず全体と各項目の要素に目印の属性を付ける", () => {
+    const html = renderToStaticMarkup(
+      <Default
+        items={[
+          { label: "記事", href: "/articles", mark: { "data-element": "親", "data-kind": "操作" } },
+          { label: "今", href: "/now", mark: { "data-element": "今のページ" } },
+        ]}
+        mark={{ "data-element": "全体" }}
+      />,
+    );
+    expect(html).toMatch(/<nav[^>]* data-element="全体"/);
+    expect(html).toMatch(/<a[^>]* data-element="親" data-kind="操作"/);
+    expect(html).toMatch(/<span[^>]* data-element="今のページ"/);
+  });
+
+  it("mark を渡さないと、目印の属性を付けない", () => {
+    expect(renderToStaticMarkup(<Default />)).not.toMatch(/ data-(?:element|kind|repeat)=/);
+  });
 });

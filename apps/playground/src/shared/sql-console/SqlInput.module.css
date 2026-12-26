@@ -1,0 +1,11 @@
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+@media (pointer: coarse) {
+  .actions {
+    gap: var(--app-space-md);
+  }
+}

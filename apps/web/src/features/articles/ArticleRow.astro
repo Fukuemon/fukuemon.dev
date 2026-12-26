@@ -21,7 +21,7 @@ const date = article.date.toISOString().slice(0, ISO_DATE_LENGTH);
 
 <li
   class={styles["row"]}
-  data-testid={`${screenId}-row-${article.contentId}`}
+  data-element="記事の行" data-repeat={`${screenId}-row-{contentId}`} data-testid={`${screenId}-row-${article.contentId}`}
 >
   <div class={styles["main"]}>
     <div class={styles["head"]}>
@@ -33,7 +33,7 @@ const date = article.date.toISOString().slice(0, ISO_DATE_LENGTH);
       <Link
         href={article.href}
         isStandalone
-        data-testid={`${screenId}-open-${article.contentId}`}
+        data-element="記事タイトル" data-kind="操作" data-repeat={`${screenId}-open-{contentId}`} data-testid={`${screenId}-open-${article.contentId}`}
       >
         {article.title}
       </Link>
@@ -43,7 +43,7 @@ const date = article.date.toISOString().slice(0, ISO_DATE_LENGTH);
         series && (
           <span>
             シリーズ
-            <Link href={series.href} data-testid={`${screenId}-series-${article.contentId}`}>
+            <Link href={series.href} data-element="シリーズへの導線" data-kind="操作" data-repeat={`${screenId}-series-{contentId}`} data-testid={`${screenId}-series-${article.contentId}`}>
               {series.title}
             </Link>
           </span>

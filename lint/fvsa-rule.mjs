@@ -16,8 +16,13 @@ const DOCS_URL = "https://github.com/Fukuemon/agent-harness/blob/main/packages/f
 
 /** 既定の層。上から順に、下の層だけを import できる。機能を並べる組み立ての場所は層に含めず、compositionRoot で渡す */
 export const DEFAULT_LAYERS = [
-  { name: "features", dir: "features", slices: true, allow: ["data", "domain", "shared"] },
-  { name: "data", dir: "data", allow: ["domain", "shared"] },
+  {
+    name: "features",
+    dir: "features",
+    slices: true,
+    allow: ["infrastructure", "domain", "shared"],
+  },
+  { name: "infrastructure", dir: "infrastructure", allow: ["domain", "shared"] },
   { name: "domain", dir: "domain", allow: ["shared/lib"], forbidPackages: ["react", "react-dom"] },
   { name: "shared", dir: "shared", allow: [] },
 ];
@@ -245,14 +250,14 @@ export const DEFAULT_ROLES = [
     name: "logic",
     pattern: "*.logic.ts",
     forbidRoles: ["view", "container", "hook"],
-    forbidLayers: ["data"],
+    forbidLayers: ["infrastructure"],
     forbidPackages: ["react", "react-dom"],
   },
   {
     name: "view",
     pattern: "*.view.tsx",
     forbidRoles: ["container", "hook"],
-    forbidLayers: ["data"],
+    forbidLayers: ["infrastructure"],
     forbidPackages: [],
   },
   {
@@ -392,10 +397,53 @@ export const evaluateRequiredRole = (fromRel, options) => {
   };
 };
 
+const listUnknownLayers = (places, layers) => {
+  const known = layers.map((layer) => layer.name);
+  const unknown = places.flatMap(({ where, names }) =>
+    names
+      .filter((name) => !known.includes(name))
+      .map((name) => `${where} に、layers に無い層の名前 '${name}'`),
+  );
+  return unknown.length === 0
+    ? null
+    : { messageId: "unknownLayer", data: { unknown: unknown.join("、"), known: listOr(known) } };
+};
+
+/**
+ * layers の allow に、layers に無い層の名前があるかを判定する。
+ * @param {ReturnType<typeof normalizeOptions>} options 既定の値で埋めた options
+ * @returns {{ messageId: string, data: Record<string, string> } | null} 誤りが無ければ null
+ */
+export const evaluateLayerOptions = ({ layers }) =>
+  listUnknownLayers(
+    layers.map((layer) => ({
+      where: `層 '${layer.name}' の allow`,
+      names: layer.allow.map((entry) => entry.split("/")[0]),
+    })),
+    layers,
+  );
+
+/**
+ * roles の forbidLayers に、layers に無い層の名前があるかを判定する。既定の roles も判定するので、layers だけで層の名前を変えると誤りになる。
+ * @param {ReturnType<typeof normalizeRoleOptions>} options 既定の値で埋めた options
+ * @returns {{ messageId: string, data: Record<string, string> } | null} 誤りが無ければ null
+ */
+export const evaluateRoleOptions = ({ roles, layers }) =>
+  listUnknownLayers(
+    roles.map((role) => ({
+      where: `役割 '${role.name}' の forbidLayers`,
+      names: role.forbidLayers,
+    })),
+    layers,
+  );
+
+const UNKNOWN_LAYER_MESSAGE =
+  "規則の設定が誤っている。{{unknown}} がある。layers にある名前は {{known}}。";
+
 const importSource = (node) => {
   const literal =
     node.type === "TSImportType"
-      ? node.argument?.literal
+      ? (node.argument?.literal ?? node.source)
       : node.type === "TSImportEqualsDeclaration"
         ? node.moduleReference?.type === "TSExternalModuleReference"
           ? node.moduleReference.expression
@@ -417,7 +465,7 @@ const layerSchema = {
       type: "array",
       items: { type: "string" },
       description:
-        "import してよいほかの層の名前。層の中の一部だけを許すときは <層の名前>/<サブディレクトリ> と書く",
+        "import してよいほかの層の名前。層の中の一部だけを許すときは <層の名前>/<サブディレクトリ> と書く。layers に無い名前は誤りにする",
     },
     forbidPackages: {
       type: "array",
@@ -447,7 +495,7 @@ export const rule = {
           layers: {
             type: "array",
             items: layerSchema,
-            description: "層の一覧。既定は features、data、domain、shared",
+            description: "層の一覧。既定は features、infrastructure、domain、shared",
           },
           compositionRoot: {
             type: "array",
@@ -465,6 +513,7 @@ export const rule = {
       },
     ],
     messages: {
+      unknownLayer: UNKNOWN_LAYER_MESSAGE,
       crossSlice:
         "機能 '{{from}}' から機能 '{{to}}' を import している。両方が使うものは下の層（{{lower}}）へ移し、機能の組み合わせは組み立ての場所（{{composers}}）で行う。",
       layerDirection:
@@ -489,6 +538,11 @@ export const rule = {
   },
   create(context) {
     const options = normalizeOptions(context.options[0]);
+    const invalid = evaluateLayerOptions(options);
+    if (invalid !== null)
+      return {
+        Program: (node) => context.report({ node, loc: { line: 1, column: 0 }, ...invalid }),
+      };
     const cwd = context.cwd;
     const fromAbs = context.filename;
     const fromRel = toPosix(path.relative(cwd, fromAbs));
@@ -545,7 +599,7 @@ export const roleRule = {
                 forbidLayers: {
                   type: "array",
                   items: { type: "string" },
-                  description: "import を止める層の名前",
+                  description: "import を止める層の名前。layers に無い名前は誤りにする",
                 },
                 forbidPackages: {
                   type: "array",
@@ -577,6 +631,7 @@ export const roleRule = {
       },
     ],
     messages: {
+      unknownLayer: UNKNOWN_LAYER_MESSAGE,
       roleForbiddenRole:
         "役割 '{{role}}' のファイルから役割 '{{target}}' のファイル（'{{specifier}}'）は import できない。値は引数か props で受け取る。",
       roleForbiddenLayer:
@@ -591,6 +646,11 @@ export const roleRule = {
   },
   create(context) {
     const options = normalizeRoleOptions(context.options[0]);
+    const invalid = evaluateRoleOptions(options);
+    if (invalid !== null)
+      return {
+        Program: (node) => context.report({ node, loc: { line: 1, column: 0 }, ...invalid }),
+      };
     const cwd = context.cwd;
     const fromAbs = context.filename;
     const fromRel = toPosix(path.relative(cwd, fromAbs));

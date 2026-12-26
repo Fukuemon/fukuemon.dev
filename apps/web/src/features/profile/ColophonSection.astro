@@ -5,7 +5,13 @@ import { DEFAULT_COLOPHON_MESSAGE } from "./colophon.logic";
 import styles from "./paper.module.css";
 ---
 
-<section class={styles["colophon"]} data-garden-end data-testid="top-garden-colophon" aria-label="巻末">
+<section
+  class={styles["colophon"]}
+  data-garden-end
+  data-element="巻末セクション"
+  data-testid="top-garden-colophon"
+  aria-label="巻末"
+>
   <div class={styles["colophonLead"]} data-garden-margin>
     <span class={styles["seal"]} aria-hidden="true" data-colophon-seal></span>
     <p class={styles["colophonMessage"]} data-colophon-message>{DEFAULT_COLOPHON_MESSAGE}</p>
@@ -16,6 +22,8 @@ import styles from "./paper.module.css";
         class={styles["colophonLink"]}
         data-focus-ring="outer"
         href="/articles"
+        data-element="巻末「記事一覧」リンク"
+        data-kind="操作"
         data-testid="top-garden-colophon-articles"
       >
         <span class={styles["rule"]}>記事一覧</span>
@@ -24,6 +32,8 @@ import styles from "./paper.module.css";
         class={styles["colophonLink"]}
         data-focus-ring="outer"
         href="/playground"
+        data-element="巻末「プレイグラウンド一覧」リンク"
+        data-kind="操作"
         data-testid="top-garden-colophon-playground"
       >
         <span class={styles["rule"]}>プレイグラウンド一覧</span>
@@ -35,6 +45,8 @@ import styles from "./paper.module.css";
       hidden
       data-garden-top
       data-focus-ring="outer"
+      data-element="巻末「最初に戻る」ボタン"
+      data-kind="操作"
       data-testid="top-garden-colophon-top"
     >
       最初に戻る

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 
+import { ModalLiveRegion } from "../LiveRegion/LiveRegionScope";
 import styles from "./Dialog.module.css";
 
 export type DialogProps = {
@@ -89,6 +90,7 @@ export function Dialog({
         </div>
         {footer !== undefined && <div className={styles["footer"]}>{footer}</div>}
       </div>
+      <ModalLiveRegion isOpen={isOpen} />
     </dialog>
   );
 }

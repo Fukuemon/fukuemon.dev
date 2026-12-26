@@ -1,0 +1,8 @@
+/* 下のペインが押せる領域と詳細の上に描かれないよう、前面に置く */
+.root {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  position: relative;
+  z-index: 30;
+}

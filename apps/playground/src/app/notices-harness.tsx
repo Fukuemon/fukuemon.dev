@@ -1,0 +1,133 @@
+/** 知らせの配置のブラウザのテストで使う、偽物のセッションで画面を描く道具。 */
+import "../playground.css";
+
+import { ToastProvider } from "@fukuemon/ui";
+import { act, render } from "@testing-library/react";
+
+import { nodeDefaultProject } from "../domain/project/defaults";
+import {
+  fakeLogTerminal,
+  fakeNodeSession,
+  fakeRuntime,
+} from "../features/node-workspace/fake-session.adapter";
+import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
+import type { NodeSession } from "../features/node-workspace/session.adapter";
+import type { ReloadNotice, Startup } from "../features/node-workspace/session-state.logic";
+import { fakeSqlSession } from "../features/sql-workspace/fake-session.adapter";
+import type { SqlSession } from "../features/sql-workspace/session.adapter";
+import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
+import { parseRuntimes } from "../domain/runtime/runtimes";
+import type { ShownResult } from "../shared/sql-console/useSqlRun";
+import { createStore } from "../shared/store/store";
+import { CodeMain } from "./CodeMain";
+import { bandTitle, srTitle } from "./Titles";
+
+/** ログの端末に出しておく出力。端末が埋まり、入力の行が下端に来る量にする。 */
+const LOG_OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added package ${line}`).join("\r\n")}\r\n$ `;
+
+const INT4_OID = 23;
+
+export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession =>
+  fakeNodeSession({
+    project: nodeDefaultProject,
+    runtime: createStore(
+      Promise.resolve({
+        kind: "running" as const,
+        runtime: fakeRuntime(),
+        log: fakeLogTerminal({ output: { read: () => LOG_OUTPUT, subscribe: () => () => {} } }),
+      }),
+    ),
+    startup: createStore<Startup>({ kind: "started" }),
+    ...overrides,
+  });
+
+/** 同時に出せる知らせを全部出す Node のセッション。 */
+export const noisyNodeSession = (overrides: Partial<NodeSession> = {}) =>
+  nodeSession({
+    hasSaved: createStore(true),
+    reloadNotice: createStore<ReloadNotice | undefined>("restored"),
+    versionChanged: createStore(true),
+    restartReadFailed: createStore(true),
+    commandFailed: createStore(true),
+    bootNotice: createStore("not-persisted" as const),
+    startup: createStore<Startup>({ kind: "install-failed" }),
+    ...overrides,
+  });
+
+export const renderNode = async ({
+  session,
+  embedded = false,
+  narrow,
+  sql = false,
+}: {
+  session: NodeSession;
+  embedded?: boolean;
+  narrow: boolean;
+  /** DB を使うプロジェクトの SQL のペインを足す。 */
+  sql?: boolean;
+}) =>
+  // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
+  act(async () =>
+    render(
+      <ToastProvider>
+        <CodeMain column={false} embedded={embedded}>
+          <NodeLayout
+            embedded={embedded}
+            panes={{ node: true, sql }}
+            selection={parseRuntimes("?runtimes=node")}
+            session={session}
+            title={!embedded && (narrow ? srTitle : bandTitle)}
+          />
+        </CodeMain>
+      </ToastProvider>,
+    ),
+  );
+
+/** 切り詰めた結果と、止まった DB と、開いたままのトランザクションを出す SQL のセッション。 */
+export const noisySqlSession = (overrides: Partial<SqlSession> = {}) =>
+  fakeSqlSession({
+    saveFailed: createStore(true),
+    databaseChanged: createStore(true),
+    shown: createStore<ShownResult | undefined>({
+      id: 1,
+      response: {
+        ms: 3,
+        inTransaction: true,
+        results: [
+          {
+            fields: ["id"],
+            fieldTypes: [INT4_OID],
+            rows: [["a"], ["b"]],
+            affectedRows: 0,
+            truncated: true,
+            totalRows: 5000,
+          },
+        ],
+      },
+    }),
+    status: createStore({ kind: "stopped", reason: "Web Worker が異常終了しました" } as const),
+    ...overrides,
+  });
+
+export const renderSql = async ({
+  session,
+  embedded,
+}: {
+  session: SqlSession;
+  embedded: boolean;
+}) =>
+  // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
+  act(async () =>
+    render(
+      <ToastProvider>
+        <CodeMain column embedded={embedded}>
+          <SqlOnlyView
+            embedded={embedded}
+            nodeDatabase
+            projectName="postgresql"
+            session={session}
+          />
+        </CodeMain>
+      </ToastProvider>,
+    ),
+  );

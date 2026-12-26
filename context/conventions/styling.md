@@ -95,7 +95,7 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
   - 輪を引くのは `apps/playground/src/playground.css` で、共有の輪と同じ形にする。FOCUS-ONE の輪の置き場としては、`base.css` と `focus.css` に続く 3 つ目である。
   - CodeMirror の検索パネルなどが書く要素には `data-focus-ring` を付けられない。
   - そのため、`extensions.ts` の `EditorView.theme` が `--app-color-focus` で同じ形を書く。
-- `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`requireRoles` は `false` のままである。
+- `*.module.css` は `fvsa/layer-dependencies` で、ほかの feature の `*.module.css` を import すると TypeScript と同じ規則で止まる。同じ feature の `*.view.tsx` などが自分の `*.module.css` を import するのは通る。`fvsa/role-files` の `requireRoles` は `true` だが、Oxlint は CSS を読まないので、`*.module.css` に役割の名前の形は求めない。
 
 ## 状態の書き方
 
@@ -123,7 +123,10 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
 
 ## DESIGN.md と check:raw-values の除外理由
 
-`DESIGN.md` の原則 `COLOR-TOKEN` は `pnpm run check:raw-values`（`scripts/check-raw-values.mts`）で検査し、次だけを除外する。
+`DESIGN.md` の原則 `COLOR-TOKEN` は `pnpm run check:raw-values` と Oxlint の `design-system/no-raw-values` で検査する。  
+`oxlint.config.ts` では `scripts/check-raw-values.mts` の `EXCLUDES` と同じ 3 か所について `design-system/no-raw-values` だけを除外する。  
+片方の除外を変更したらもう片方もそろえ、ほかの `design-system/*` 規則は除外しない。  
+除外する箇所は次のとおり。
 
 - `EXCLUDES` の `packages/ui/src/tokens`: トークン定義そのものを置く場所であるため。
 - `EXCLUDES` の `apps/web/src/features/garden-scene/scene-colors.logic.ts` とそのテスト: トップの庭の場面の色はトークン対象外である。

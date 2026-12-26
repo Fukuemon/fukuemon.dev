@@ -1,4 +1,5 @@
 .root {
+  position: relative;
   display: flex;
   min-block-size: 0;
   flex: 1;
@@ -8,4 +9,12 @@
 
 .root > section {
   flex: 1;
+}
+
+/* ファイルの木の操作の行の、左の空きに重ねる。行を足して木を押し下げない */
+.failure {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--app-space-xs);
+  z-index: 1;
 }

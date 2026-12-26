@@ -44,8 +44,8 @@ const samples = [
 ---
 
 <div class={styles["stack"]}>
-  <h1 class={styles["title"]} data-testid="playground-list-title">プレイグラウンド</h1>
-  <ul class={styles["grid"]} data-testid="playground-list-samples">
+  <h1 class={styles["title"]} data-element="画面見出し" data-testid="playground-list-title">プレイグラウンド</h1>
+  <ul class={styles["grid"]} data-element="サンプル一覧" data-testid="playground-list-samples">
     {
       samples.map((sample) => (
         <li>
@@ -54,7 +54,7 @@ const samples = [
             title={sample.name}
             description={sample.description}
             technologies={sample.technologies}
-            data-testid={`playground-list-sample-${sample.id}`}
+            data-element="サンプルカード" data-kind="操作" data-repeat="playground-list-sample-{id}" data-testid={`playground-list-sample-${sample.id}`}
           />
         </li>
       ))

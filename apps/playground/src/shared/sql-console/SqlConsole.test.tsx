@@ -1,3 +1,4 @@
+import { ToastProvider } from "@fukuemon/ui";
 import type { DatabaseStatus, Store } from "@fukuemon/sql-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -11,15 +12,17 @@ const status: Store<DatabaseStatus> = {
 
 const render = (shown?: Parameters<typeof SqlConsole>[0]["shown"]) =>
   renderToStaticMarkup(
-    <SqlConsole
-      fileName="query.sql"
-      onChange={() => undefined}
-      onRun={async () => ({ results: [], ms: 0 })}
-      running={false}
-      status={status}
-      value="select 1"
-      {...(shown && { shown })}
-    />,
+    <ToastProvider>
+      <SqlConsole
+        fileName="query.sql"
+        onChange={() => undefined}
+        onRun={async () => ({ results: [], ms: 0 })}
+        running={false}
+        status={status}
+        value="select 1"
+        {...(shown && { shown })}
+      />
+    </ToastProvider>,
   );
 
 describe("SqlConsole", () => {

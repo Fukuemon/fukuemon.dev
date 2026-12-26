@@ -14,7 +14,6 @@
 - イメージの版が変わったときは、古い OPFS のディスクを使わずに破棄する。
 - JSPI 非対応ブラウザでは `checkSupport()` で案内を出す。
 - 起動の設定は `unkernel-smp.wasm`（Brotli で配信）、`cpus=4`、強い `ETag` と `Last-Modified`、`cacheTurns: true` にする。
-- 移行が完了するまでは、現行の `src/webcontainer/` の実装を保つ。
 
 ## 理由（Why）
 
@@ -58,7 +57,6 @@
 - [runtime-files-outside-workdir](runtime-files-outside-workdir.md)
 - [preview-on-sibling-origin](preview-on-sibling-origin.md)
 - [shell-pane-with-unkernel](../../../docs/adr/shell-pane-with-unkernel.md)
-- [webcontainers-license](../../../docs/adr/webcontainers-license.md)
 - [cross-origin-isolation-scope](../../../docs/adr/cross-origin-isolation-scope.md)
 - [runtime-packages-and-bridge](../../../docs/adr/runtime-packages-and-bridge.md)
 - [node-runtime-boot](../../../apps/playground/adr/node-runtime-boot.md)

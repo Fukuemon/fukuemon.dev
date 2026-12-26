@@ -12,6 +12,7 @@ export { Dialog } from "./base/Dialog/Dialog";
 export type { DialogProps } from "./base/Dialog/Dialog";
 export { Disclosure } from "./base/Disclosure/Disclosure";
 export type { DisclosureProps } from "./base/Disclosure/Disclosure";
+export type { ElementMark } from "./base/element-mark";
 export { GlassSurface } from "./base/GlassSurface/GlassSurface";
 export type {
   GlassSurfaceElement,

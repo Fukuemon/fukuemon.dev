@@ -1,16 +1,14 @@
-import type { OpenPort } from "@fukuemon/node-runtime";
 import { Notice, PreviewFrame } from "@fukuemon/ui";
 
 import { useRuntime, useStartup } from "./useRuntimeContext";
 import {
-  OPEN_TAB_DESCRIPTION,
   PREVIEW_BAR_TEST_IDS,
   PREVIEW_TIMEOUT_MESSAGE,
   bootFailureMessage,
   waitingServerLabel,
 } from "./messages.logic";
 import { PortFrame } from "./PortFrame.container";
-import { formatPreviewUrl, toAssignedUrl } from "./preview-url.logic";
+import { formatPreviewUrl } from "./preview-url.logic";
 import { StartupMessage } from "./StartupMessage.view";
 import { usePreviewPorts } from "./usePreviewPorts";
 import styles from "./PreviewPane.module.css";
@@ -24,19 +22,12 @@ export function PreviewPane() {
   const { reason } = useRuntime();
   const startup = useStartup();
   const { ports, active, activeTimedOut, viewOf, open, onTimeout, navigate } = usePreviewPorts();
-  const openTab = (port: OpenPort) => {
-    const url = toAssignedUrl(port.url, viewOf(port).path) ?? port.url;
-    window.open(url, "_blank", "noopener");
-  };
 
   const waiting = reason === undefined && active === undefined && startup.kind !== "started";
   return (
     <PreviewFrame
       onNavigate={active && navigate}
-      // constraint: 中継のページを使う URL は、別のタブで直接開くと中継のページが無いので、ボタンを出さない
-      onOpenTab={active && active.relayUrl === undefined ? () => openTab(active) : undefined}
       onReload={active && (() => open(active, viewOf(active).path))}
-      openTabDescription={OPEN_TAB_DESCRIPTION}
       state={
         reason !== undefined
           ? { kind: "error", title: "プレビューを開けません", message: bootFailureMessage(reason) }

@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
+import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { PREVIEW_TIMEOUT_MS } from "./messages.logic";
 import { PortFrame } from "./PortFrame.container";
@@ -14,7 +14,6 @@ import { fakeLogTerminal, fakeRuntime } from "./fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const DIRECT: OpenPort = { port: 5173, url: "https://abc.example.test/", sandbox: "", allow: "" };
 const RELAYED: OpenPort = {
   port: 5173,
   url: "https://preview.example.test/__uk/5173/",
@@ -87,31 +86,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("relayUrl が無いポート", () => {
-  it("プレビューの URL を直接開き、窓へメッセージを送らずに読み込みの完了とする", async () => {
-    await show(DIRECT);
-    expect(frame().element.getAttribute("src")).toBe("https://abc.example.test/a");
-    const { contentWindow, post } = load();
-    expect(attachPreview).toHaveBeenCalledExactlyOnceWith(5173, contentWindow);
-    expect(post).not.toHaveBeenCalled();
-    act(() => void vi.advanceTimersByTime(PREVIEW_TIMEOUT_MS));
-    expect(onTimeout).not.toHaveBeenCalled();
-  });
-
-  it("generation が替わるときと破棄するときに、窓の登録を解除し、隠すときは解除しない", async () => {
-    await show(DIRECT);
-    load();
-    await show(DIRECT, { isVisible: false });
-    expect(detach).not.toHaveBeenCalled();
-    await show(DIRECT, { generation: 1 });
-    expect(detach).toHaveBeenCalledTimes(1);
-    load();
-    act(() => root.unmount());
-    expect(detach).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("relayUrl があるポート", () => {
+describe("PortFrame", () => {
   it("中継のページを開き、窓を登録してから preview:open を送る", async () => {
     await show(RELAYED);
     expect(frame().element.getAttribute("src")).toBe(RELAYED.relayUrl);
@@ -121,6 +96,18 @@ describe("relayUrl があるポート", () => {
       "https://preview.example.test",
     );
     expect(attachPreview).toHaveBeenCalledBefore(post);
+  });
+
+  it("generation が替わるときと破棄するときに、窓の登録を解除し、隠すときは解除しない", async () => {
+    await show(RELAYED);
+    load();
+    await show(RELAYED, { isVisible: false });
+    expect(detach).not.toHaveBeenCalled();
+    await show(RELAYED, { generation: 1 });
+    expect(detach).toHaveBeenCalledTimes(1);
+    load();
+    act(() => root.unmount());
+    expect(detach).toHaveBeenCalledTimes(2);
   });
 
   it("中継のページの preview:loaded で、読み込みの完了とする", async () => {

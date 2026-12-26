@@ -9,11 +9,8 @@ import {
   useState,
 } from "react";
 
-import {
-  type LiveAnnouncement,
-  LiveRegion,
-  type LiveUrgency,
-} from "../../base/LiveRegion/LiveRegion";
+import { LiveRegion, type LiveUrgency } from "../../base/LiveRegion/LiveRegion";
+import { LiveRegionHostProvider, useLiveRegionHost } from "../../base/LiveRegion/LiveRegionScope";
 import { Toast, type ToastTone } from "../../base/Toast/Toast";
 import styles from "./ToastProvider.module.css";
 
@@ -23,12 +20,17 @@ export type ToastOptions = {
   message?: string | undefined;
   tone?: ToastTone | undefined;
   urgency: LiveUrgency;
+  /** 知らせの枠を囲む要素の `data-testid`。 */
+  testId?: string | undefined;
 };
 
 /** `useToast` が返す操作。 */
 export type ToastApi = {
-  /** 知らせを出して読み上げる。既に出ている知らせは、新しい知らせに差し替える。フォーカスは移さない。 */
-  show: (options: ToastOptions) => void;
+  /**
+   * 知らせを出して読み上げる。既に出ている知らせは、新しい知らせに差し替える。フォーカスは移さない。
+   * 返す関数は、出した知らせがまだ出ているときだけ消す。差し替えた後の知らせは消さない。
+   */
+  show: (options: ToastOptions) => () => void;
   /**
    * 出ている知らせを消す。次の操作が確定して、知らせが要らなくなったときに呼ぶ。
    * フォーカスが知らせの中にあったときだけ、知らせを出したときにフォーカスがあった要素へ戻す。
@@ -81,14 +83,22 @@ export type ToastProviderProps = {
  */
 export function ToastProvider({ children }: ToastProviderProps): ReactElement {
   const [toast, setToast] = useState<ShownToast | undefined>(undefined);
-  const [announcement, setAnnouncement] = useState<LiveAnnouncement | undefined>(undefined);
+  const { announce, host, outerAnnouncement } = useLiveRegionHost();
   const [retreatCount, setRetreatCount] = useState(0);
-  const nextId = useRef(0);
+  const nextToastId = useRef(0);
   const origin = useRef<HTMLElement | null>(null);
 
-  const announce = useCallback((text: string, urgency: LiveUrgency) => {
-    nextId.current += 1;
-    setAnnouncement({ id: nextId.current, text, urgency });
+  const shownId = useRef<number | undefined>(undefined);
+
+  const dismiss = useCallback(() => {
+    const active = document.activeElement;
+    const hasFocusInToast =
+      active instanceof HTMLElement && active.closest("[data-toast-viewport]") !== null;
+    const target = origin.current;
+    shownId.current = undefined;
+    setToast(undefined);
+    origin.current = null;
+    if (hasFocusInToast) focusIfAvailable(target);
   }, []);
 
   const show = useCallback(
@@ -97,25 +107,20 @@ export function ToastProvider({ children }: ToastProviderProps): ReactElement {
       if (active instanceof HTMLElement && !active.closest("[data-toast-viewport]")) {
         origin.current = active;
       }
-      nextId.current += 1;
-      setToast({ id: nextId.current, options });
+      nextToastId.current += 1;
+      const id = nextToastId.current;
+      shownId.current = id;
+      setToast({ id, options });
       announce(
         options.message === undefined ? options.title : `${options.title} ${options.message}`,
         options.urgency,
       );
+      return () => {
+        if (shownId.current === id) dismiss();
+      };
     },
-    [announce],
+    [announce, dismiss],
   );
-
-  const dismiss = useCallback(() => {
-    const active = document.activeElement;
-    const hasFocusInToast =
-      active instanceof HTMLElement && active.closest("[data-toast-viewport]") !== null;
-    const target = origin.current;
-    setToast(undefined);
-    origin.current = null;
-    if (hasFocusInToast) focusIfAvailable(target);
-  }, []);
 
   const closeByUser = useCallback(() => {
     const target = origin.current;
@@ -145,8 +150,10 @@ export function ToastProvider({ children }: ToastProviderProps): ReactElement {
   return (
     <ControlContext value={control}>
       <StateContext value={state}>
-        {children}
-        <LiveRegion announcement={announcement} />
+        <LiveRegionHostProvider host={host}>
+          {children}
+          <LiveRegion announcement={outerAnnouncement} />
+        </LiveRegionHostProvider>
       </StateContext>
     </ControlContext>
   );
@@ -182,7 +189,7 @@ export function ToastViewport({ testIds }: ToastViewportProps): ReactElement | n
   if (toast === undefined || isRetreated) return null;
   return (
     <div className={styles["viewport"]} data-toast-viewport="">
-      <div className={styles["toast"]}>
+      <div className={styles["toast"]} data-testid={toast.options.testId}>
         <Toast
           message={toast.options.message}
           onClose={closeByUser}
