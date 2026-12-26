@@ -105,17 +105,26 @@ fukuemon.dev はダークを持つ。
 | `--app-text-label-compact-*`             | 太字の 13px のスタイル  | コードを動かす画面の領域の題、タブ、ボタン、開閉の要約、入力欄の見出し、HTTP の本文の見出し                                                                                                                                      |
 | `--app-text-body-compact-*`              | 13px のスタイル         | コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文、保存の状態のラベル、SQL のペインの影響した行の数とページの番号と実行計画のツリーと時間の文 |
 | `--app-text-code-compact-*`              | 等幅の 13px のスタイル  | コードを動かす画面のエディタ、端末、HTTP のメソッドと URL とヘッダと本文、SQL のペインのテキストの実行計画                                                                                                                       |
-| `--app-text-course-title-*`              | 18px と 17px のスタイル | プレイグラウンドの教材の名前。明朝の 700 で描き、狭い画面は `size-mobile` を使う                                                                                                                                                 |
-| `--app-text-run-*`                       | 14px と 15px のスタイル | プレイグラウンドの「実行」。太さは `--app-text-label-weight`、狭い画面は `size-mobile` を使う                                                                                                                                    |
+| `--app-text-course-title-*`              | 18px と 17px のスタイル | プレイグラウンドの教材の名前。明朝の 700 で描く。狭い画面では `size-mobile` を使う                                                                                                                                               |
+| `--app-text-run-*`                       | 14px と 15px のスタイル | プレイグラウンドの「実行」。太さは `--app-text-label-weight` を使う。狭い画面では `size-mobile` を使う                                                                                                                           |
 | `--app-text-notice-*`                    | 14px のスタイル         | プレイグラウンドの通知                                                                                                                                                                                                           |
 | `--app-text-compact-summary-line-height` | 行高 140%               | コードを動かす画面の SQL の結果の見出し。大きさは `--app-text-compact-size` を使う                                                                                                                                               |
 | `--app-text-table-grid-line-height`      | 行高 150%               | コードを動かす画面の SQL の結果の表の行                                                                                                                                                                                          |
 
-- 記事の題と見出しは、`--app-text-font-heading` と `--app-text-heading-weight` を `--app-text-heading-*` に重ね、Zen Old Mincho の 600 で描く。DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。大きさと行高は DADS のスタイルのまま使う。
-- 本文はシステムフォント（`--app-text-font-sans`）で描く。プレイグラウンドは `system-ui` を先頭に置く `--app-text-font-playground` で描く。DADS の本文の書体は Noto Sans JP だが、本文の Web フォントの取得をなくすためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
+- 記事の題と見出しは `--app-text-font-heading` と `--app-text-heading-weight` を `--app-text-heading-*` に重ね、Zen Old Mincho の 600 で描く。
+  大きさと行高は DADS のスタイルのまま使う。
+  - DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたため。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
+- 本文はシステムフォント（`--app-text-font-sans`）で描く。
+  プレイグラウンドは `system-ui` を先頭に置く `--app-text-font-playground` で描く。
+  - DADS の本文の書体は Noto Sans JP だが、本文の Web フォントの取得をなくすため。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
 - 等幅は Noto Sans Mono で描き、等幅の和文は BIZ UDGothic で受ける。
-- プリミティブトークンは、書体では本文の `font-family` だけを持つ。`--app-text-font-playground`、`--app-text-font-heading`、`--app-text-font-mono` は、書体の名前を直に持つ（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
-- 14px の文字は、`--app-text-caption-*`、`--app-text-code-dense-*`、通知用の `--app-text-notice-*`、「実行」用の `--app-text-run-*` だけにする。`--app-text-code-dense-*` は本文でない 14px の文字である（`TEXT-MIN-SIZE`）。
+- プリミティブトークンは、書体では本文の `font-family` だけを持つ。
+  `--app-text-font-playground`、`--app-text-font-heading`、`--app-text-font-mono` は、書体の名前を直に持つ。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
+- 14px の文字は `--app-text-caption-*`、`--app-text-code-dense-*`、通知用の `--app-text-notice-*`、「実行」用の `--app-text-run-*` だけにする。
+  `--app-text-code-dense-*` は本文でない 14px の文字（`TEXT-MIN-SIZE`）。
 - 名前に `dense` が付くスタイルは 14px 以上で行高を詰め、`compact` が付くスタイルは 14px より小さい例外にする。
 - 12px と 13px の文字は、コードを動かす画面のコンポーネントだけに使う。
   対象は、`--app-text-compact-*`、`--app-text-label-compact-*`、`--app-text-body-compact-*`、`--app-text-code-compact-*` である。
