@@ -2,18 +2,20 @@ import { expect, test } from "@playwright/test";
 
 import { delayResponse } from "../../fixtures/delay-response";
 import { htmlElement, inkSvg } from "../../selectors/garden";
+import { canvasPng } from "../../widgets/actions/canvas-png";
+import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
+import { meanDiff } from "../../widgets/actions/mean-diff";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
 import { AUTUMN_NOON } from "../../fixtures/garden-time";
-import { settledCenterX } from "../../widgets/waits/settled-center-x";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
-// SwiftShader は場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
+// constraint: SwiftShader は場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
 test.beforeEach(() => test.slow());
 test.use({ viewport: { width: 480, height: 270 }, colorScheme: "light" });
 
 /** 場面のバンドル */
-const BUNDLE = "**/_astro/garden-entry.adapter-*.js";
+const BUNDLE = "**/_astro/scroll-garden-entry.adapter-*.js";
 
 test.describe("表示の設定とトップの庭", () => {
   test("イントロを見た後に、イントロをもう一度見るボタンを押した場合、初めての訪問と同じイントロがもう一度流れること", async ({
@@ -36,18 +38,59 @@ test.describe("表示の設定とトップの庭", () => {
     page,
   }) => {
     await seenBefore(page);
-    // 舞う物があると SwiftShader が描き続けて操作が遅れるので、舞う物の無い夏の昼で開く
+    await keepWebglFrame(page);
     await presetSettings(page, { season: "summer", time: "day" });
     await page.goto("/");
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     await page.getByTestId("top-garden-settings-open").click();
     await page.getByTestId("site-settings-dialog-motion").click();
     await page.keyboard.press("Escape");
+    await waitForPresentedFrames(page, 2);
+    const before = await canvasPng(page.getByTestId("top-garden-scene"));
     await page.getByTestId("top-garden-station-1").click();
-    // 止めたカメラは、押した後の 1 フレームで行き先に着く。和紙の位置が書き変わるまでの数フレームを待ってから測る。動かしたままなら数秒かけて寄るので、その後の 10 フレームの間に和紙の位置が変わり null になる
+    await waitForPresentedFrames(page, 2);
+    const snapshot = await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="top-garden-scene"]');
+      const gl = canvas?.getContext("webgl2") ?? canvas?.getContext("webgl");
+      if (!canvas || (gl && !gl.getContextAttributes()?.preserveDrawingBuffer)) {
+        throw new Error(
+          "WebGL の canvas に preserveDrawingBuffer が無い。keepWebglFrame を呼んでから開く",
+        );
+      }
+      const content = document.querySelector<HTMLElement>("[data-garden-content]");
+      const station = document.querySelector<HTMLElement>('[data-testid="top-garden-station-1"]');
+      const heading = document.querySelector<HTMLElement>('[data-testid="top-garden-career"] h2');
+      const rect = heading?.getBoundingClientRect();
+      const inViewport =
+        rect !== undefined &&
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.top >= 0 &&
+        rect.bottom <= window.innerHeight;
+      return {
+        inViewport,
+        ariaCurrent: station?.ariaCurrent ?? null,
+        opacity: content ? getComputedStyle(content).opacity : null,
+        pngDataUrl: canvas.toDataURL("image/png"),
+      };
+    });
+    expect({
+      inViewport: snapshot.inViewport,
+      ariaCurrent: snapshot.ariaCurrent,
+      opacity: snapshot.opacity,
+    }).toStrictEqual({
+      inViewport: true,
+      ariaCurrent: "true",
+      opacity: "1",
+    });
+    const rightAfter = Buffer.from(
+      snapshot.pngDataUrl.slice(snapshot.pngDataUrl.indexOf(",") + 1),
+      "base64",
+    );
     await waitForPresentedFrames(page, 6);
-    const x = await settledCenterX(page.getByTestId("top-garden-career"));
-    expect(x !== null && x > 0.4 && x < 0.6).toBe(true);
+    const later = await canvasPng(page.getByTestId("top-garden-scene"));
+    expect(await meanDiff(page, before, rightAfter)).toBeGreaterThan(1);
+    expect(await meanDiff(page, rightAfter, later)).toBeLessThan(1);
   });
 
   test("場面のバンドルを読み込む間に庭の表示をオフにした場合、庭を立ち上げずにふつうのページになること", async ({
@@ -57,11 +100,13 @@ test.describe("表示の設定とトップの庭", () => {
     await delayResponse(page, BUNDLE, 3000);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(htmlElement(page)).toHaveClass(/stage-on/);
+    await expect(htmlElement(page)).not.toHaveClass(/scene-ready/);
     await page.evaluate(() =>
       document.querySelector<HTMLButtonElement>('[data-setting="garden"]')?.click(),
     );
     await page.waitForLoadState("load");
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scene-ready/);
+    expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(3000);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden|scene-ready/);
     await expect(page.getByTestId("top-garden-stage")).toBeHidden();
   });
 

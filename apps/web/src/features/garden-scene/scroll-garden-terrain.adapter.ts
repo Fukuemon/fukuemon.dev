@@ -14,7 +14,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { DESIGN, MOUNTAINS, ridgeY } from "../../domain/layout";
+import { DESIGN, MOUNTAINS, ridgeY, steppingStoneRadius } from "../../domain/layout";
 import { type Season, type TimeOfDay } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
 import { rng } from "../../shared/lib/rng";
@@ -47,7 +47,6 @@ import {
   isInSandIsleRing,
   isOnBridge,
   rockGroundY,
-  steppingStoneRadius,
 } from "./scroll-garden-layout.logic";
 
 const SKY_CANVAS_W = 4096;

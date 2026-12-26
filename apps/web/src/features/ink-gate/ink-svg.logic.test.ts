@@ -113,7 +113,7 @@ describe("inkSvg", () => {
   it("決めた墨の絵と同じ文字列を書く", () => {
     // 試作の線に木の線を足した SVG の文字列の SHA-256。乱数の順がずれると変わる。
     expect(createHash("sha256").update(out.svg).digest("hex")).toBe(
-      "729bb85f7d616fe625313426736797eceb60c4ce337d956c43b2799c87db1143",
+      "eb5e1a25668791585c08b33d1f84fc6fd4844089bd812c9702ad9286ce3bc891",
     );
   });
 

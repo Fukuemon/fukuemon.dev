@@ -1,22 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  currentCards,
+  gardenContent,
   htmlElement,
   inkSvg,
   mainLandmark,
   profileHeading,
-  styledCards,
 } from "../../selectors/garden";
 import { delayResponse } from "../../fixtures/delay-response";
-import { settledCenterX } from "../../widgets/waits/settled-center-x";
-import { seenBefore } from "../../widgets/actions/seen-before";
 import { present } from "../../fixtures/present";
+import { canvasPng } from "../../widgets/actions/canvas-png";
+import { isSingleColor } from "../../widgets/actions/is-single-color";
+import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
+import { meanDiff } from "../../widgets/actions/mean-diff";
+import { presetSettings } from "../../widgets/actions/preset-settings";
+import { seenBefore } from "../../widgets/actions/seen-before";
+import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 import type { Colors } from "./garden-intro-window";
 
-// イントロの時刻は、開いてからの時間（performance.now）で決まるので、時計を固定しない。季節と時間帯は端末の日付と時刻のまま。
-// SwiftShader は 1 フレームを描くのが遅く、場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
+// constraint: SwiftShader は 1 フレームを描くのが遅く、場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
 test.beforeEach(() => test.slow());
-// SwiftShader で描く量を減らすため、16:9 の小さい画面で開く。イントロの段の順と時刻は、画面の大きさに依らない
+// constraint: SwiftShader で描く量を減らすため、16:9 の小さい画面で開く。イントロの段の順と時刻は画面の大きさに依らない
 test.use({ viewport: { width: 480, height: 270 }, colorScheme: "light" });
 
 /**
@@ -25,29 +28,37 @@ test.use({ viewport: { width: 480, height: 270 }, colorScheme: "light" });
  */
 const INK_FLOOR = 5590;
 
+/** 色を差し始めてから本文を出し始めるまでの下限（ms）。intro-timing.ts の INTRO.cards（2900）から丸め誤差 10ms を引いた値 */
+const CARDS_FLOOR = 2890;
+
 /** 色を差し始めてからイントロを終えるまで（intro-timing.ts の INTRO.done、4300ms）に、タイマーの遅れを見込んだ 500ms を足した値（ms） */
 const AFTER_INTRO = 4_800;
 
 const html = htmlElement;
-const profile = (page: Page) => page.getByTestId("top-garden-profile");
 const heading = (page: Page) => page.getByTestId("top-garden-title");
 const skipButton = (page: Page) => page.getByTestId("top-garden-skip");
 const stage = (page: Page) => page.getByTestId("top-garden-stage");
+const scene = (page: Page) => page.getByTestId("top-garden-scene");
 /** 場面のバンドル */
-const BUNDLE = "**/_astro/garden-entry.adapter-*.js";
+const BUNDLE = "**/_astro/scroll-garden-entry.adapter-*.js";
 /** 墨の絵と署名のファイル */
 const INK = "**/_astro/ink-gate-entry.adapter-*.js";
 
-/** html の class が変わるたびに、変わった後の class を記録する。イントロの段の順を、後から確かめるためである */
+/** html の class が変わるたびに、変わった後の class と各 class が初めて付いた時刻を記録する */
 const recordClasses = (page: Page) =>
   page.addInitScript(() => {
     const log: string[] = [];
+    const times: Record<string, number> = {};
     window.__classes = log;
-    // init script の時点では html の要素がまだ無いので、document の下の全体を見て、html の変化だけを拾う
+    window.__classTimes = times;
     new MutationObserver((records) => {
       const root = document.documentElement;
       if (!records.some((r) => r.target === root)) return;
       if (log.at(-1) !== root.className) log.push(root.className);
+      const now = performance.now();
+      for (const cls of root.className.split(" ")) {
+        if (cls && times[cls] === undefined) times[cls] = now;
+      }
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
   });
 
@@ -59,63 +70,72 @@ const marks = (page: Page) =>
     ),
   );
 
-/** 庭の中の最後の状態で、カメラが止まり、プロフィールの文だけが正面に見えている */
-const expectGardenEnd = async (page: Page) => {
+/** 庭の中の最後の状態で、本文が見え、指定したスクロール位置に落ち着いている */
+const expectGardenEnd = async (page: Page, expectedScrollY = 0) => {
   await expect(html(page)).toHaveClass(/garden-ready/);
   await expect(html(page)).not.toHaveClass(/\bintro\b/);
-  await expect(currentCards(page)).toHaveAttribute("aria-labelledby", "profile");
   await expect(skipButton(page)).toBeHidden();
   await expect(page.getByTestId("top-garden-station-0")).toBeVisible();
-  await expect
-    .poll(async () => {
-      const x = await settledCenterX(profile(page));
-      return x !== null && Math.abs(x - 0.5) < 0.1;
-    })
-    .toBe(true);
+  await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+  if (expectedScrollY === 0) {
+    await expect(heading(page)).toBeInViewport();
+  }
+  expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(expectedScrollY);
 };
 
-/** プロフィールの文の、今の中心の位置（px）と不透明度。待たずに 1 回だけ読む。文の高さは字の読み込みで変わるが、中心は変わらない */
-const profileAt = (page: Page) =>
-  profile(page).evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return {
-      x: Math.round(r.x + r.width / 2),
-      y: Math.round(r.y + r.height / 2),
-      opacity: getComputedStyle(el).opacity,
-    };
-  });
+/** 今の見出しの縦位置とスクロール位置と本文の不透明度を返す */
+const headingState = (page: Page) =>
+  heading(page).evaluate((el) => ({
+    headingTop: Math.round(el.getBoundingClientRect().top),
+    scrollY: Math.round(window.scrollY),
+    opacity: getComputedStyle(document.querySelector("[data-garden-content]") ?? el).opacity,
+  }));
 
-/** カメラが動かずに最後の位置にある。操作の直後の文の位置が、カメラが止まった後の位置と同じ */
-const expectCameraAtEnd = async (page: Page) => {
-  const right = await profileAt(page);
-  await expectGardenEnd(page);
-  const settled = await profileAt(page);
-  expect(Math.abs(right.x - settled.x) + Math.abs(right.y - settled.y)).toBeLessThanOrEqual(6);
+/** カメラが動かずに最後の位置にあることを、見出しの位置、scrollY、本文の opacity、直後と数コマ後の絵の差で確かめる */
+const expectCameraAtEnd = async (page: Page, expectedScrollY = 0) => {
+  await expectGardenEnd(page, expectedScrollY);
+  const first = await headingState(page);
+  const firstPng = await canvasPng(scene(page));
+  await waitForPresentedFrames(page, 4);
+  const settled = await headingState(page);
+  const settledPng = await canvasPng(scene(page));
+  expect({
+    headingMoved: Math.abs(first.headingTop - settled.headingTop),
+    scrollY: settled.scrollY,
+    opacity: settled.opacity,
+    blank: [await isSingleColor(page, firstPng), await isSingleColor(page, settledPng)],
+  }).toStrictEqual({
+    headingMoved: 0,
+    scrollY: expectedScrollY,
+    opacity: "1",
+    blank: [false, false],
+  });
+  expect(await meanDiff(page, firstPng, settledPng)).toBeLessThan(1);
 };
 
 test("初めての端末で開くと、墨の絵の後に色を差して門をくぐり、決めた長さより前には終えずにプロフィールの文の前で止まり、その間も h1 がアクセシビリティツリーにある", async ({
   page,
 }) => {
   await recordClasses(page);
-  // 場面のバンドルは load の後に動くので、DOMContentLoaded で、イントロの墨の絵の間を確かめる
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(html(page)).toHaveClass(/\bintro\b/);
   await expect(inkSvg(page)).toBeVisible();
   await expect(profileHeading(page)).toHaveCount(1);
-  // intro は付け直されないので、ここで残っていれば、h1 を数えたのはイントロの間である
   await expect(html(page)).toHaveClass(/\bintro\b/);
   await expect(html(page)).not.toHaveClass(/\bintro\b/);
   const states = await page.evaluate(() => window.__classes);
+  const classTimes = await page.evaluate(() => window.__classTimes ?? {});
   const at = (cls: string) => states.findIndex((s) => s.split(" ").includes(cls));
-  // 色を差して門をくぐる間も、イントロのまま。文とヘッダーを出してから、イントロを終える
   expect(states[0]?.split(" ")).toContain("intro");
   expect(at("enter")).toBeGreaterThan(0);
   expect(states[at("enter")]?.split(" ")).toContain("intro");
   expect(states[at("garden-ready")]?.split(" ")).toContain("intro");
   expect(states.at(-1)?.split(" ")).not.toContain("intro");
   const m = await marks(page);
-  // CI の SwiftShader はメインスレッドを止めて時刻が後ろへずれるので、時刻の上限は見ない。上限は GPU のあるローカル環境で測る
   expect(present(m["garden-enter"]) - present(m["ink-ready"])).toBeGreaterThanOrEqual(INK_FLOOR);
+  expect(present(classTimes["garden-ready"]) - present(m["garden-enter"])).toBeGreaterThanOrEqual(
+    CARDS_FLOOR,
+  );
   expect(present(m["garden-intro-done"]) - present(m["garden-enter"])).toBeGreaterThanOrEqual(4300);
   await expectGardenEnd(page);
 });
@@ -123,7 +143,8 @@ test("初めての端末で開くと、墨の絵の後に色を差して門を�
 test("同じ端末で 2 回目に開くと、イントロを出さず、カメラを動かさずにプロフィールの文を出す", async ({
   page,
 }) => {
-  // 1 回目は、head の inline script が記録を書いた時点で離れる
+  await keepWebglFrame(page);
+  await presetSettings(page, { season: "summer", time: "day" });
   await page.goto("/", { waitUntil: "commit" });
   await expect(html(page)).toHaveClass(/stage-on/);
   await page.goto("/");
@@ -146,10 +167,13 @@ test("動きを減らす設定で、表示の設定を保存せずに開くと�
 
 test.describe("イントロの途中", () => {
   /**
-   * html に class `at` が付いた時点で、ページの中からスキップする操作をし、直後の文の位置と不透明度を記録する。
-   * SwiftShader のフレームはメインスレッドを長く止めるので、テストの側から押すと、押す前にイントロが進むか終わる。
+   * html に class `at` が付いた時点でページの中から操作を行い、直後の見出し位置、scrollY、本文の opacity、canvas の絵を記録する。
    */
-  const jumpAt = (page: Page, at: "scene-ready" | "enter", how: "skip" | "Escape" | "Tab") =>
+  const jumpAt = (
+    page: Page,
+    at: "scene-ready" | "enter",
+    how: "skip" | "Escape" | "Tab" | "scroll",
+  ) =>
     page.addInitScript(
       ({ at, how }) => {
         new MutationObserver((_, observer) => {
@@ -158,29 +182,53 @@ test.describe("イントロの途中", () => {
           observer.disconnect();
           if (how === "skip")
             document.querySelector<HTMLButtonElement>("[data-garden-skip]")?.click();
-          else
+          else if (how === "scroll") {
+            window.scrollTo({ top: 300, behavior: "instant" });
+            window.dispatchEvent(new Event("scroll"));
+          } else
             document.body.dispatchEvent(new KeyboardEvent("keydown", { key: how, bubbles: true }));
-          const el = document.querySelector('[data-garden-card][aria-labelledby="profile"]');
-          if (!el) throw new Error("プロフィールの和紙が無い");
-          const r = el.getBoundingClientRect();
+          const h1 = document.querySelector<HTMLElement>('[data-testid="top-garden-title"]');
+          const content = document.querySelector<HTMLElement>("[data-garden-content]");
+          const canvas = document.querySelector<HTMLCanvasElement>(
+            '[data-testid="top-garden-scene"]',
+          );
+          if (!h1 || !content || !canvas) throw new Error("プロフィールの要素か canvas が無い");
           window.__jumped = {
-            x: Math.round(r.x + r.width / 2),
-            y: Math.round(r.y + r.height / 2),
-            opacity: getComputedStyle(el).opacity,
+            headingTop: Math.round(h1.getBoundingClientRect().top),
+            scrollY: Math.round(window.scrollY),
+            opacity: getComputedStyle(content).opacity,
+            canvasPngBase64: canvas.toDataURL("image/png").split(",")[1] ?? "",
           };
         }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
       },
       { at, how },
     );
 
-  /** スキップした直後に、文が遷移を経ずに見え、カメラが止まった後の位置と同じ所にあった。カメラが寄るなら数十 px ずれるので、描き直しの丸めの分の 6px までは許す */
-  const expectJumped = async (page: Page) => {
+  /** 操作直後の見出し位置、scrollY、本文の opacity、canvas の絵が、数コマ後に落ち着いた状態と同じことを確かめる */
+  const expectJumped = async (page: Page, expectedScrollY = 0) => {
     await expect.poll(() => page.evaluate(() => window.__jumped)).toBeTruthy();
     const right = present(await page.evaluate(() => window.__jumped));
-    expect(right.opacity).toBe("1");
-    await expectGardenEnd(page);
-    const settled = await profileAt(page);
-    expect(Math.abs(right.x - settled.x) + Math.abs(right.y - settled.y)).toBeLessThanOrEqual(6);
+    const rightPng = Buffer.from(right.canvasPngBase64, "base64");
+    expect({ opacity: right.opacity, scrollY: right.scrollY }).toStrictEqual({
+      opacity: "1",
+      scrollY: expectedScrollY,
+    });
+    await expectGardenEnd(page, expectedScrollY);
+    await waitForPresentedFrames(page, 4);
+    const settled = await headingState(page);
+    const settledPng = await canvasPng(scene(page));
+    expect({
+      headingMoved: Math.abs(right.headingTop - settled.headingTop),
+      scrollY: settled.scrollY,
+      opacity: settled.opacity,
+      blank: [await isSingleColor(page, rightPng), await isSingleColor(page, settledPng)],
+    }).toStrictEqual({
+      headingMoved: 0,
+      scrollY: expectedScrollY,
+      opacity: "1",
+      blank: [false, false],
+    });
+    expect(await meanDiff(page, rightPng, settledPng)).toBeLessThan(1);
     await expect(html(page)).not.toHaveClass(/no-anim/);
     expect(await marks(page)).toHaveProperty("garden-intro-done");
   };
@@ -188,6 +236,8 @@ test.describe("イントロの途中", () => {
   test("「スキップ」を押すと、動かずに庭の中の最後の状態になり、フォーカスが h1 に移る", async ({
     page,
   }) => {
+    await keepWebglFrame(page);
+    await presetSettings(page, { season: "summer", time: "day" });
     await jumpAt(page, "scene-ready", "skip");
     await page.goto("/");
     await expectJumped(page);
@@ -195,6 +245,8 @@ test.describe("イントロの途中", () => {
   });
 
   test("Tab を押すと、動かずに庭の中の最後の状態になる", async ({ page }) => {
+    await keepWebglFrame(page);
+    await presetSettings(page, { season: "summer", time: "day" });
     await jumpAt(page, "scene-ready", "Tab");
     await page.goto("/");
     await expectJumped(page);
@@ -203,6 +255,8 @@ test.describe("イントロの途中", () => {
   test("Esc を押すと、動かずに庭の中の最後の状態になり、フォーカスを動かさない", async ({
     page,
   }) => {
+    await keepWebglFrame(page);
+    await presetSettings(page, { season: "summer", time: "day" });
     await jumpAt(page, "scene-ready", "Escape");
     await page.goto("/");
     await expectJumped(page);
@@ -210,14 +264,26 @@ test.describe("イントロの途中", () => {
   });
 
   test("門をくぐる途中で Esc を押すと、動かずに庭の中の最後の状態になる", async ({ page }) => {
+    await keepWebglFrame(page);
+    await presetSettings(page, { season: "summer", time: "day" });
     await jumpAt(page, "enter", "Escape");
     await page.goto("/");
     await expectJumped(page);
   });
+
+  test("イントロの途中でスクロールすると、動かずに庭の中の最後の状態になり、位置を変えずフォーカスを動かさない", async ({
+    page,
+  }) => {
+    await keepWebglFrame(page);
+    await presetSettings(page, { season: "summer", time: "day" });
+    await jumpAt(page, "scene-ready", "scroll");
+    await page.goto("/");
+    await expectJumped(page, 300);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  });
 });
 
 test.describe("「スキップ」の色と位置", () => {
-  // ライトのテーマの紙と墨の色は、昼の霞の色と同じ値なので、時間帯に依らず色が替わるダークのテーマで見る
   test.use({ colorScheme: "dark" });
 
   for (const [time, hour] of [
@@ -227,7 +293,6 @@ test.describe("「スキップ」の色と位置", () => {
     test(`${time} の場面で、色を差す前はテーマの色で狭い画面の端から 0.5rem に出し、色を差し始めると 150ms かけて庭の中のボタンと同じ時間帯の色にする`, async ({
       page,
     }) => {
-      // 時間帯は Date の時で決まる。イントロの時刻は performance.now で決まるので、時だけを差し替える
       await page.addInitScript((h) => {
         Date.prototype.getHours = () => h;
       }, hour);
@@ -255,7 +320,6 @@ test.describe("「スキップ」の色と位置", () => {
             log.paper = getComputedStyle(paper).backgroundColor;
           }
           if (!root.classList.contains("enter")) return;
-          // 色は遷移で替わる。遷移の途中の値を読まないよう、「スキップ」が消えて遷移が止まる garden-ready の時点で色を読む
           log.duration ??= getComputedStyle(el).transitionDuration;
           log.colorTransition ??=
             getComputedStyle(el).transitionProperty.includes("background-color");
@@ -269,7 +333,6 @@ test.describe("「スキップ」の色と位置", () => {
       await expect(html(page)).not.toHaveClass(/\bintro\b/);
       await expectGardenEnd(page);
       const skip = await page.evaluate(() => window.__skip);
-      // 今いる場所のボタンは色を反転するので、今いない「経歴」と比べる
       const station = await page.getByTestId("top-garden-station-1").evaluate((el) => {
         const s = getComputedStyle(el);
         return { bg: s.backgroundColor, border: s.borderTopColor, text: s.color };
@@ -292,14 +355,17 @@ test.describe("「スキップ」の色と位置", () => {
 });
 
 test.describe("イントロの間のフォーカス", () => {
-  test("場面の準備の前に Tab を押しても、ヘッダーと和紙の文にフォーカスが移らない", async ({
+  test("場面の準備の前に Tab を押しても、ヘッダーと本文にフォーカスが移らない", async ({
     page,
   }) => {
     await delayResponse(page, BUNDLE, 4000);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(html(page)).toHaveClass(/\bintro\b/);
+    await expect(html(page)).not.toHaveClass(/scene-ready/);
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await expect(html(page)).toHaveClass(/scene-ready/);
+    expect(present((await marks(page))["garden-scene-ready"])).toBeGreaterThanOrEqual(4000);
   });
 
   test("本文は main のランドマークの中にあり、h1 が 1 つある", async ({ page }) => {
@@ -310,7 +376,6 @@ test.describe("イントロの間のフォーカス", () => {
 });
 
 test.describe("場面の準備が遅いとき", () => {
-  // バンドルの応答を遅らせ、場面の準備を遅くする
   const delayBundle = (page: Page, ms: number) => delayResponse(page, BUNDLE, ms);
 
   test("準備ができるまでは、「スキップ」を出さず、Tab を受けない", async ({ page }) => {
@@ -322,10 +387,10 @@ test.describe("場面の準備が遅いとき", () => {
     await expect(html(page)).toHaveClass(/\bintro\b/);
     await expect(html(page)).not.toHaveClass(/scene-ready|garden-ready/);
     await expect(skipButton(page)).toBeVisible();
+    expect(present((await marks(page))["garden-scene-ready"])).toBeGreaterThanOrEqual(2000);
   });
 
   test("色を差す前に、松の円の遷移を待たない", async ({ page }) => {
-    // 松の円の遷移を線より十分に長くし、色を差した時点でまだ動いていることを見る。待つと、色を差すのが 20 秒より後になる
     await page.route("/", async (route) => {
       const res = await route.fetch();
       const body = (await res.text()).replace(
@@ -350,7 +415,6 @@ test.describe("場面の準備が遅いとき", () => {
   });
 
   test("HTML が遅く届いても、墨の線を描き終えてから色を差し始める", async ({ page }) => {
-    // 色を差し始めた時点で、まだ動いている墨の線の遷移の数を記録する。enter で始まる、線を消す遷移は数えない
     await page.addInitScript(() => {
       new MutationObserver((_, observer) => {
         const root = document.documentElement;
@@ -376,13 +440,10 @@ test.describe("場面の準備が遅いとき", () => {
   });
 
   test("準備が遅くても、準備が終わり、墨の絵を描き終えてから色を差し始める", async ({ page }) => {
-    // 長く遅らせると、CI の負荷でバンドルが 6 秒までに動き始めず、打ち切りでふつうのページになる
     await delayBundle(page, 2000);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(html(page)).toHaveClass(/\benter\b/);
     const m = await marks(page);
-    // 準備の直後に差すかは時刻の上限なので、GPU のあるローカル環境で測る。ここでは、遅れが掛かったことと、順序と下限だけを見る。
-    // 準備が 5.6 秒より前に終わった実行では、最初のテストと同じ確認になる
     expect({
       delayed: present(m["garden-scene-ready"]) >= 2000,
       afterReady: present(m["garden-enter"]) >= present(m["garden-scene-ready"]),
@@ -392,7 +453,7 @@ test.describe("場面の準備が遅いとき", () => {
 });
 
 test.describe("イントロの途中でふつうのページに戻る", () => {
-  const INTRO_CLASSES = /\b(stage-on|intro|enter|scene-ready|garden-ready|no-anim)\b/;
+  const INTRO_CLASSES = /\b(stage-on|scroll-garden|intro|enter|scene-ready|garden-ready|no-anim)\b/;
 
   test("文が出てからカメラが止まるまでに表示の設定で庭の表示をオフにすると、ふつうのページに戻り、イントロの class が後から付かない", async ({
     page,
@@ -409,7 +470,6 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     });
     await page.goto("/");
     await expect(html(page)).toHaveAttribute("data-garden", "off");
-    // 押した時点で、まだイントロの途中だった
     const states = await page.evaluate(() => window.__classes);
     const left = states.findIndex((s) => !s.split(" ").includes("stage-on"));
     expect(states[left - 1]?.split(" ")).toContain("intro");
@@ -421,7 +481,7 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     await expect(html(page)).not.toHaveClass(INTRO_CLASSES);
   });
 
-  test("スキップして最後の状態を描く途中で例外が出ると、ふつうのページに戻り、イントロの class と今いる文の印が残らない", async ({
+  test("スキップして最後の状態を描く途中で例外が出ると、ふつうのページに戻り、イントロの class と本文の透過が残らない", async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -432,7 +492,6 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
         return draw.apply(this, args);
       };
     });
-    // 場面の準備ができた時点で、ページの中から Esc を押す
     await page.addInitScript(() => {
       new MutationObserver((_, observer) => {
         if (!document.documentElement.classList.contains("scene-ready")) return;
@@ -443,7 +502,7 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     await page.goto("/");
     await expect(stage(page)).toBeHidden();
     await expect(html(page)).not.toHaveClass(INTRO_CLASSES);
-    await expect(currentCards(page)).toHaveCount(0);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
     expect(await marks(page)).not.toHaveProperty("garden-intro-done");
   });
 
@@ -463,8 +522,7 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     await expect(stage(page)).toBeHidden();
     await expect(html(page)).not.toHaveClass(INTRO_CLASSES);
     await expect(heading(page)).toBeVisible();
-    await expect(styledCards(page)).toHaveCount(0);
-    // 色を差し始めた後に描けなくなった
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
     const states = await page.evaluate(() => window.__classes);
     expect(states.some((s) => s.split(" ").includes("enter"))).toBe(true);
   });
@@ -472,11 +530,10 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
 
 test.describe("場面のバンドル", () => {
   test("場面のバンドルが届かないまま止まると、6 秒でふつうのページを出す", async ({ page }) => {
-    // 応答を返さない。読み込みの失敗が届かないので、head の inline script の打ち切りだけが働く。バンドルを待つ間は load が来ないので、DOMContentLoaded まで待つ
     await page.route(BUNDLE, () => {});
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(html(page)).toHaveClass(/stage-on/);
-    await expect(html(page)).not.toHaveClass(/stage-on/);
+    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden/);
     const at = await page.evaluate(() => performance.now());
     expect(at).toBeGreaterThanOrEqual(6000);
     await expect(stage(page)).toBeHidden();
@@ -490,7 +547,7 @@ test.describe("場面のバンドル", () => {
     await page.route(BUNDLE, () => {});
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(html(page)).toHaveClass(/stage-on/);
-    await expect(html(page)).not.toHaveClass(/stage-on/);
+    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden/);
     expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(6000);
     await expect(heading(page)).toBeVisible();
   });
@@ -500,7 +557,7 @@ test.describe("場面のバンドル", () => {
   }) => {
     await page.route(BUNDLE, (route) => route.abort());
     await page.goto("/");
-    await expect(html(page)).not.toHaveClass(/stage-on|intro/);
+    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
     await expect(inkSvg(page)).toBeHidden();
     await expect(heading(page)).toBeVisible();
   });
@@ -517,7 +574,7 @@ test.describe("墨の絵と署名のファイル", () => {
     await page.route(INK, (route) => route.abort());
     await page.goto("/");
     await expect(html(page)).toHaveClass(/ink-failed/);
-    await expect(html(page)).not.toHaveClass(/stage-on|intro/);
+    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
     await expect(inkSvg(page)).toBeHidden();
     await expect(heading(page)).toBeVisible();
   });
@@ -528,20 +585,19 @@ test.describe("墨の絵と署名のファイル", () => {
     );
     await page.goto("/");
     await expect(html(page)).toHaveClass(/ink-failed/);
-    await expect(html(page)).not.toHaveClass(/stage-on|intro/);
+    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
     await expect(heading(page)).toBeVisible();
   });
 
   test("初めての訪問で、挿入しないファイルが届くと、6 秒で庭を止めてふつうのページを出す", async ({
     page,
   }) => {
-    // 読み込みは成功するが、ink-ready を付けない。場面の準備ができた後に、6 秒の判定が ink-failed を付ける
     await page.route(INK, (route) =>
       route.fulfill({ status: 200, contentType: "text/javascript", body: "" }),
     );
     await page.goto("/");
     await expect(html(page)).toHaveClass(/ink-failed/);
-    await expect(html(page)).not.toHaveClass(/stage-on|intro/);
+    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
     expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(6000);
     await expect(inkSvg(page)).toHaveCount(0);
     await expect(heading(page)).toBeVisible();

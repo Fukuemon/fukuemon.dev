@@ -27,7 +27,7 @@ test.use({ viewport: { width: 1280, height: 720 } });
 async function openScrollGarden(page: Page, motion: "on" | "off" = "on") {
   await seenBefore(page);
   await presetSettings(page, { season: "summer", time: "day", motion });
-  await page.goto("/?garden=scroll");
+  await page.goto("/");
   await expect(htmlElement(page)).toHaveClass(/garden-ready/);
 }
 
@@ -70,7 +70,13 @@ async function openSettledColophon(page: Page): Promise<Buffer> {
   await openScrollGarden(page);
   await pauseClock(page);
   const start = await sceneImage(page);
-  await page.getByTestId("top-garden-colophon").scrollIntoViewIfNeeded();
+  await page.getByTestId("top-garden-colophon").evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        window.addEventListener("scroll", () => resolve(), { once: true });
+        el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }),
+  );
   for (let i = 0; i < 20; i++) await page.clock.fastForward(50);
   const beforeCheck = await sceneImage(page);
   await page.clock.fastForward(50);
@@ -167,7 +173,13 @@ test.describe("スクロールで進むトップの庭", () => {
     await scrollCenter(portfolioHeading(page));
     await expect(portfolioHeading(page)).toBeInViewport();
     await expectCurrentStation(page, 2);
-    await page.getByTestId("top-garden-colophon").scrollIntoViewIfNeeded();
+    await page.getByTestId("top-garden-colophon").evaluate(
+      (el) =>
+        new Promise<void>((resolve) => {
+          window.addEventListener("scroll", () => resolve(), { once: true });
+          el.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }),
+    );
     await expect(page.getByTestId("top-garden-colophon-articles")).toBeInViewport();
     await expectCurrentStation(page, 2);
     await expect.poll(async () => (await sceneImage(page)).equals(start)).toBe(false);
@@ -833,7 +845,7 @@ test.describe("新しい庭のイントロ", () => {
   /** 舞う物の無い夏の昼で、新しい庭を初めての訪問として開く */
   async function openFirstVisit(page: Page) {
     await presetSettings(page, { season: "summer", time: "day", motion: "on" });
-    await page.goto("/?garden=scroll", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
   }
 
   /** 場面の準備を終え、イントロの途中にある状態まで待つ */

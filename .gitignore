@@ -1,7 +1,5 @@
 node_modules/
 dist/
-# 新しい庭を入れた E2E 用のビルドの出力
-.dist-scroll/
 # git-wt が作る worktree の置き場 (~/.gitconfig の wt.basedir)
 .wt/
 .astro/
