@@ -158,46 +158,7 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     gen.operations.push(entry);
   };
 
-  /** 同じパスの書き込みを世代ごとの列に直列に並べる。前の書き込みが失敗しても次を止めず、捨てられた世代は新しい書き込み先へ流さない。 */
-  const enqueueWrite = (
-    gen: WriteGeneration,
-    path: string,
-    run: () => Promise<void>,
-  ): Promise<void> =>
-    new Promise<void>((resolve, reject) => {
-      let settled = false;
-      const finish = (complete: () => void) => {
-        if (settled) return;
-        settled = true;
-        gen.onDiscard.delete(onDiscard);
-        complete();
-      };
-      const onDiscard = () => finish(resolve);
-      gen.onDiscard.add(onDiscard);
-
-      const execute = (): Promise<void> => {
-        if (gen.discarded) return Promise.resolve();
-        try {
-          return run();
-        } catch (error) {
-          return Promise.reject(error);
-        }
-      };
-
-      const previous = gen.writeQueues.get(path);
-      const current = previous ? previous.catch(() => undefined).then(execute) : execute();
-      const tail = current.catch(() => undefined);
-      gen.writeQueues.set(path, tail);
-      void tail.finally(() => {
-        if (gen.writeQueues.get(path) === tail) gen.writeQueues.delete(path);
-      });
-      void current.then(
-        () => finish(resolve),
-        (error: unknown) => finish(() => reject(error)),
-      );
-    });
-
-  /** 構造の変更の Promise を世代に結び付け、世代の破棄時に解決し、後から元の Promise が失敗しても未処理の拒否にしない。 */
+  /** 操作の Promise を世代に結び付け、世代の破棄時に 1 回だけ解決して監視を外し、後から元の Promise が失敗しても未処理の拒否にしない。 */
   const guardOperation = (gen: WriteGeneration, run: () => Promise<void>): Promise<void> =>
     new Promise<void>((resolve, reject) => {
       let settled = false;
@@ -222,6 +183,32 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
         (error: unknown) => finish(() => reject(error)),
       );
     });
+
+  /** 同じパスの書き込みを世代ごとの列に直列に並べる。前の書き込みが失敗しても次を止めず、捨てられた世代は新しい書き込み先へ流さない。 */
+  const enqueueWrite = (
+    gen: WriteGeneration,
+    path: string,
+    run: () => Promise<void>,
+  ): Promise<void> => {
+    const execute = (): Promise<void> => {
+      if (gen.discarded) return Promise.resolve();
+      try {
+        return run();
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    };
+    return guardOperation(gen, () => {
+      const previous = gen.writeQueues.get(path);
+      const current = previous ? previous.catch(() => undefined).then(execute) : execute();
+      const tail = current.catch(() => undefined);
+      gen.writeQueues.set(path, tail);
+      void tail.finally(() => {
+        if (gen.writeQueues.get(path) === tail) gen.writeQueues.delete(path);
+      });
+      return current;
+    });
+  };
 
   /** 読み取りや確認の間に世代が変わったら、古い結果を捨てて現在の書き込み先でやり直す。 */
   const readLatest = async <T>(
