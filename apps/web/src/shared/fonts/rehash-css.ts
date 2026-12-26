@@ -42,7 +42,6 @@ export function rehashCss(targets: ReadonlySet<string>): AstroIntegration {
         if (targets.size === 0) return;
         const root = resolve(fileURLToPath(dir));
         const renames: CssRename[] = [];
-        // 書き換えと削除の前に、対象の検証と参照の検査を全て終える。途中で止まると、出力が書き換えの途中のまま残る。
         for (const target of targets) {
           const oldPath = resolve(target);
           const oldUrl = toOutputUrl(root, oldPath);
