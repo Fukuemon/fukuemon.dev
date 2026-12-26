@@ -140,14 +140,32 @@ export function findInconsistencies(
   const names = [...new Set(occurrences.map((element) => element.name))];
   return names.flatMap((name) => {
     const group = occurrences.filter((element) => element.name === name);
-    const fields = [
-      { field: "種別", values: group.map((element) => element.kind) },
-      { field: "要素 ID", values: group.map((element) => element.testid ?? NO_VALUE) },
-      { field: "親", values: group.map((element) => element.parent ?? NO_VALUE) },
-    ] as const;
-    return fields.flatMap(({ field, values }) => {
-      const distinct = [...new Set<string>(values)];
-      return distinct.length > 1 ? [{ name, field, values: distinct }] : [];
-    });
+    return [
+      ...differing(
+        name,
+        "種別",
+        group.map((element) => element.kind),
+      ),
+      ...differing(
+        name,
+        "要素 ID",
+        group.map((element) => element.testid ?? NO_VALUE),
+      ),
+      ...differing(
+        name,
+        "親",
+        group.map((element) => element.parent ?? NO_VALUE),
+      ),
+    ];
   });
+}
+
+/** 値が 2 通り以上あれば、その違いを返す。 */
+function differing(
+  name: string,
+  field: Inconsistency["field"],
+  values: readonly string[],
+): Inconsistency[] {
+  const distinct = [...new Set(values)];
+  return distinct.length > 1 ? [{ name, field, values: distinct }] : [];
 }

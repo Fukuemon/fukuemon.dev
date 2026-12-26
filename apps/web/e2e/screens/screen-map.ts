@@ -172,50 +172,56 @@ const matchesShape = (testid: string, shape: string) => {
 const isKind = (value: string): value is ElementKind =>
   value === "表示" || value === "入力" || value === "操作";
 
-/** 画面が読む範囲の目印を持つ要素を、ルート要素を起点にした祖先にして返す。 */
-const inScope = (
-  elements: readonly HtmlElement[],
+/** 要素の目印の並びを、画面が読む範囲なら、ルート要素を起点にした祖先にして返す。範囲の外は空。 */
+const scoped = (
+  element: HtmlElement,
   root: string | undefined,
   roots: readonly string[],
-): readonly HtmlElement[] =>
-  elements.flatMap((element) => {
-    const name = element.attributes.get("data-element");
-    if (name === undefined) return [];
-    const path = [...element.ancestors, name];
-    if (root === undefined) return path.some((step) => roots.includes(step)) ? [] : [element];
-    const start = path.indexOf(root);
-    return start === -1 ? [] : [{ ...element, ancestors: element.ancestors.slice(start) }];
-  });
+): HtmlElement[] => {
+  const name = element.attributes.get("data-element");
+  if (name === undefined) return [];
+  const path = [...element.ancestors, name];
+  if (root === undefined) return path.some((step) => roots.includes(step)) ? [] : [element];
+  const start = path.indexOf(root);
+  return start === -1 ? [] : [{ ...element, ancestors: element.ancestors.slice(start) }];
+};
 
-type PageResult = Readonly<{ elements: readonly NestedElement[]; errors: readonly string[] }>;
+type ElementResult = Readonly<{ element: NestedElement; errors: readonly string[] }>;
 
-const readPage = (elements: readonly HtmlElement[]): PageResult => {
-  const errors: string[] = [];
-  const unrepeated = new Map<string, number>();
-  const nested = elements.map(({ attributes, ancestors }) => {
-    const name = attributes.get("data-element") ?? "";
-    const kind = attributes.get("data-kind") ?? "表示";
-    const repeat = attributes.get("data-repeat");
-    const testid = attributes.get("data-testid");
-    if (!isKind(kind)) errors.push(`「${name}」の data-kind「${kind}」は使えない`);
-    if (repeat === undefined) unrepeated.set(name, (unrepeated.get(name) ?? 0) + 1);
-    else if (testid !== undefined && !matchesShape(testid, repeat)) {
-      errors.push(`「${name}」の data-testid「${testid}」が data-repeat「${repeat}」に合わない`);
-    }
-    const id = repeat ?? testid;
-    return {
+const readElement = ({ attributes, ancestors }: HtmlElement): ElementResult => {
+  const name = attributes.get("data-element") ?? "";
+  const kind = attributes.get("data-kind") ?? "表示";
+  const repeat = attributes.get("data-repeat");
+  const testid = attributes.get("data-testid");
+  const id = repeat ?? testid;
+  const mismatched = repeat !== undefined && testid !== undefined && !matchesShape(testid, repeat);
+  return {
+    element: {
       name,
       kind: isKind(kind) ? kind : "表示",
       ...(id === undefined ? {} : { testid: id }),
       ancestors,
-    } satisfies NestedElement;
+    },
+    errors: [
+      ...(isKind(kind) ? [] : [`「${name}」の data-kind「${kind}」は使えない`]),
+      ...(mismatched
+        ? [`「${name}」の data-testid「${testid}」が data-repeat「${repeat}」に合わない`]
+        : []),
+    ],
+  };
+};
+
+/** `data-repeat` の無い同じ名前の要素が、1 つのページに 2 つ以上あるものの誤り。 */
+const duplicatedErrors = (elements: readonly HtmlElement[]): string[] => {
+  const names = elements
+    .filter(({ attributes }) => !attributes.has("data-repeat"))
+    .map(({ attributes }) => attributes.get("data-element") ?? "");
+  return [...new Set(names)].flatMap((name) => {
+    const count = names.filter((other) => other === name).length;
+    return count > 1
+      ? [`「${name}」が ${count} 件ある。繰り返す要素には data-repeat を付ける`]
+      : [];
   });
-  for (const [name, count] of unrepeated) {
-    if (count > 1) {
-      errors.push(`「${name}」が ${count} 件ある。繰り返す要素には data-repeat を付ける`);
-    }
-  }
-  return { elements: nested, errors };
 };
 
 const isInHtml = (unbuilt: UnbuiltElement, elements: readonly HtmlElement[]) =>
@@ -247,9 +253,14 @@ const buildScreen = (
       return [];
     }
     all.push(...elements);
-    const read = readPage(inScope(elements, screen.root, roots));
-    errors.push(...read.errors);
-    return flattenNesting(read.elements, topLevel, []);
+    const inScope = elements.flatMap((element) => scoped(element, screen.root, roots));
+    const read = inScope.map(readElement);
+    errors.push(...read.flatMap((result) => result.errors), ...duplicatedErrors(inScope));
+    return flattenNesting(
+      read.map((result) => result.element),
+      topLevel,
+      [],
+    );
   });
   for (const { name, field, values } of findInconsistencies(pages.flat())) {
     errors.push(`「${name}」の ${field} が場所によって違う（${values.join("、")}）`);
@@ -274,6 +285,22 @@ const buildScreen = (
   };
 };
 
+/** 画面仕様書が無いか、表の名前が構成要素に無いときの誤り。 */
+const tableErrors = (
+  { screenId, markdown }: ScreenConfig,
+  names: readonly string[] | undefined,
+  elements: readonly ScreenElement[],
+): string[] => {
+  if (names === undefined) return [`${screenId}: ${markdown} が無い`];
+  const known = new Set(elements.map((element) => element.name));
+  return names
+    .filter((name) => !known.has(name))
+    .map(
+      (name) =>
+        `${screenId}: 構成要素「${name}」の目印がビルドした HTML に無い。コードの data-element を戻す。意図して消したなら、${markdown} の表の行を消す`,
+    );
+};
+
 /**
  * ビルドした HTML と画面仕様書の表の名前から、対応表を組み立てる。
  *
@@ -291,21 +318,14 @@ export function buildScreenMap(input: BuildInput): BuildResult {
     screen,
     ...buildScreen(screen, input, parsed),
   }));
-  const layoutNames =
-    built.find(({ screen }) => screen.screenId === LAYOUT_SCREEN)?.entry.elements ?? [];
-  const errors = built.flatMap(({ screen, entry, errors: own }) => {
-    const { screenId, markdown } = screen;
-    const names = input.tableNames.get(screenId);
-    if (names === undefined) return [...own, `${screenId}: ${markdown} が無い`];
-    const known = new Set([...entry.elements, ...layoutNames].map((element) => element.name));
-    const vanished = names
-      .filter((name) => !known.has(name))
-      .map(
-        (name) =>
-          `${screenId}: 構成要素「${name}」の目印がビルドした HTML に無い。コードの data-element を戻す。意図して消したなら、${markdown} の表の行を消す`,
-      );
-    return [...own, ...vanished];
-  });
+  const layout = built.find(({ screen }) => screen.screenId === LAYOUT_SCREEN);
+  const errors = built.flatMap(({ screen, entry, errors: own }) => [
+    ...own,
+    ...tableErrors(screen, input.tableNames.get(screen.screenId), [
+      ...entry.elements,
+      ...(layout?.entry.elements ?? []),
+    ]),
+  ]);
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,
