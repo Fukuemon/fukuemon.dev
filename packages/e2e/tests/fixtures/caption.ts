@@ -24,7 +24,7 @@ const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};
 
 /**
  * 字幕バナーの HTML を組む。半角・全角の空白で区切った先頭の語で種別を判定する。
- * 下の画面が見えるよう背景だけを透かし、ぼかして画面の文字が字幕の文字に重ならないようにする。文字まで薄くする `opacity` は使わない。
+ * 下の画面が見えるよう背景だけを透かしてぼかし、画面の文字が字幕の文字に重ならないようにする。文字まで薄くする `opacity` は使わない。
  * 判定する要素に被るときは `position` を変える。
  */
 const banner = (text: string, position: Position, fallback: Kind) => {
@@ -39,7 +39,7 @@ const banner = (text: string, position: Position, fallback: Kind) => {
 </div>`;
 };
 
-/** 撮影の config(metadata.capture)で流すときだけ、step の間 text をバナーに出す。E2E では test.step と同じ */
+/** 撮影の config（metadata.capture）で実行するときだけ、step の間 text をバナーに出す。E2E では test.step と同じ。 */
 const captioned = (
   page: Page,
   text: string,
@@ -58,11 +58,11 @@ const captioned = (
   });
 
 /**
- * 何を確認する録画かを、画面の中央のカードで ms だけ出す。最初の画面を開いた後に 1 度呼ぶ。
- * 撮影の config で流すときだけ出して止まり、E2E では何もしない。
- * スキルの scripts/collect.mts が、カードが出る前を切り落とし、カードを録画の最初のフレームと、再生の前のサムネイルにする。
- * 見る人は再生の前に観点を読めるので、再生の後に出す時間は短くしている。
- * カードの左上の 16px の印(#f0f)は、collect.mts がカードの出ている間を見つけるためのもの。消すと、切り落とさずに mp4 にする。
+ * 何を確認する録画かを画面中央のカードで `ms` だけ出す。最初の画面を開いた後に 1 度呼ぶ。
+ * 撮影の config で実行するときだけ出して止まり、E2E では何もしない。
+ * スキルの `scripts/collect.mts` がカードが出る前を切り落とし、カードを録画の最初のフレームと再生前のサムネイルにする。
+ * 見る人は再生の前に観点を読めるため、再生の後に出す時間は短くしている。
+ * カード左上の 16px のマーカー（`#f0f`）は、`collect.mts` がカードの出ている間を見つけるためのもの。これを消すと、`collect.mts` は切り落とさずに mp4 にする。
  *
  * @param page - Playwright の Page
  * @param text - カードに出す確認観点の文
@@ -86,7 +86,7 @@ export const intro = async (page: Page, text: string, ms = 1_000) => {
 };
 
 /**
- * 前提と操作の文。操作の前の止めは、撮影の config の show.actions が入れる。
+ * 前提と操作のステップを実行する。操作前の一時停止は、撮影の config の `show.actions` が入れる。
  *
  * @param page - Playwright の Page
  * @param text - 字幕に出す前提または操作の文
@@ -106,9 +106,9 @@ export const step = (
 ) => captioned(page, text, position, ACTION, body);
 
 /**
- * 判定の文。assert が通った後、撮るときだけ字幕を読めるだけ止めて、静止画を「判定: <文>」の名前で report に添付する。
- * 判定の step は操作を持たず、show.actions の止めが入らないため止める。
- * スキルの scripts/collect.mts が、添付の順に check-<番号>.png としてエビデンスのフォルダに書く。改修前と改修後の同じ番号の静止画を並べて比べられる。
+ * 判定のステップを実行する。`assert` が通った後、撮影するときだけ字幕を読める時間だけ一時停止し、静止画を「判定: <文>」の名前で report に添付する。
+ * 判定の step は操作を持たず `show.actions` の一時停止が入らないため、ここで一時停止する。
+ * スキルの `scripts/collect.mts` が添付の順に `check-<番号>.png` としてエビデンスのフォルダに書く。改修前と改修後の同じ番号の静止画を並べて比べられる。
  *
  * @param page - Playwright の Page
  * @param text - 字幕と添付名に使う判定の文
