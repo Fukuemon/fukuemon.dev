@@ -90,7 +90,7 @@ describe("applyStage", () => {
     expect(summary(run())).toStrictEqual({
       season: "autumn",
       time: "night",
-      classes: ["intro", "stage-on"],
+      classes: ["intro", "scroll-garden", "stage-on"],
       seen: "1",
       loaded: 1,
     });
@@ -100,7 +100,7 @@ describe("applyStage", () => {
     expect(summary(run({ seen: true }))).toStrictEqual({
       season: "autumn",
       time: "night",
-      classes: ["stage-on"],
+      classes: ["scroll-garden", "stage-on"],
       seen: "1",
       loaded: 1,
     });
@@ -120,7 +120,7 @@ describe("applyStage", () => {
     expect(summary(run({ motion: "off" }))).toStrictEqual({
       season: "autumn",
       time: "night",
-      classes: ["stage-on"],
+      classes: ["scroll-garden", "stage-on"],
       seen: "1",
       loaded: 1,
     });
@@ -129,12 +129,14 @@ describe("applyStage", () => {
   it("「イントロをもう一度見る」から開くと、2 回目でもイントロを出す", () => {
     expect(summary(run({ seen: true, introAgain: true })).classes).toStrictEqual([
       "intro",
+      "scroll-garden",
       "stage-on",
     ]);
   });
 
   it("「イントロをもう一度見る」から開いても、アニメーションがオフならイントロを出さない", () => {
     expect(summary(run({ seen: true, introAgain: true, motion: "off" })).classes).toStrictEqual([
+      "scroll-garden",
       "stage-on",
     ]);
   });
@@ -149,7 +151,7 @@ describe("applyStage", () => {
     });
   });
 
-  it("場面のバンドルの読み込みに失敗すると、2 つの class を外し、記録は残す", () => {
+  it("場面のバンドルの読み込みに失敗すると、付けた class を外し、記録は残す", () => {
     const r = run();
     present(r.loads[0])();
     expect({ classes: [...r.root.classes], seen: r.store.items.get("fd-top-seen") }).toStrictEqual({
@@ -158,7 +160,7 @@ describe("applyStage", () => {
     });
   });
 
-  it("6 秒の後に場面の準備ができていないと、2 つの class を外し、記録は残す", () => {
+  it("6 秒の後に場面の準備ができていないと、付けた class を外し、記録は残す", () => {
     const r = run();
     present(r.timers[0]).fn();
     expect({
@@ -172,7 +174,7 @@ describe("applyStage", () => {
     const r = run({ seen: true });
     r.root.classList.add("scene-ready");
     present(r.timers[0]).fn();
-    expect([...r.root.classes].sort()).toStrictEqual(["scene-ready", "stage-on"]);
+    expect([...r.root.classes].sort()).toStrictEqual(["scene-ready", "scroll-garden", "stage-on"]);
   });
 
   it("最初の訪問と、イントロをもう一度見るときだけ、墨の絵と署名のファイルを読み込む", () => {
@@ -184,7 +186,10 @@ describe("applyStage", () => {
   });
 
   it("墨の絵と署名のファイルが無いときは、最初の訪問でもイントロを出さず、庭だけを出す", () => {
-    expect([...run({ loadInk: null }).root.classes]).toStrictEqual(["stage-on"]);
+    expect([...run({ loadInk: null }).root.classes].sort()).toStrictEqual([
+      "scroll-garden",
+      "stage-on",
+    ]);
   });
 
   it("アニメーションか庭の表示がオフのときと、場面のバンドルが無いときは、墨の絵と署名のファイルを読み込まない", () => {
@@ -198,7 +203,12 @@ describe("applyStage", () => {
   it("墨の絵と署名のファイルの読み込みに失敗すると、ink-failed を付け、庭を出す class は外さない", () => {
     const r = run();
     present(r.inks[0])();
-    expect([...r.root.classes].sort()).toStrictEqual(["ink-failed", "intro", "stage-on"]);
+    expect([...r.root.classes].sort()).toStrictEqual([
+      "ink-failed",
+      "intro",
+      "scroll-garden",
+      "stage-on",
+    ]);
   });
 
   it("場面のバンドルの読み込みに失敗した後に、墨の絵と署名のファイルの失敗が届いても、ink-failed を付けない", () => {
@@ -212,7 +222,7 @@ describe("applyStage", () => {
     const r = run();
     r.root.classList.remove("intro");
     present(r.inks[0])();
-    expect([...r.root.classes]).toStrictEqual(["stage-on"]);
+    expect([...r.root.classes].sort()).toStrictEqual(["scroll-garden", "stage-on"]);
   });
 
   it("6 秒の後に場面の準備ができていて墨の絵が届いていないと、ink-failed を付ける", () => {
@@ -223,6 +233,7 @@ describe("applyStage", () => {
       "ink-failed",
       "intro",
       "scene-ready",
+      "scroll-garden",
       "stage-on",
     ]);
   });
@@ -235,6 +246,7 @@ describe("applyStage", () => {
       "ink-ready",
       "intro",
       "scene-ready",
+      "scroll-garden",
       "stage-on",
     ]);
   });
@@ -244,7 +256,7 @@ describe("applyStage", () => {
     r.root.classList.add("scene-ready");
     r.root.classList.remove("intro");
     present(r.timers[0]).fn();
-    expect([...r.root.classes].sort()).toStrictEqual(["scene-ready", "stage-on"]);
+    expect([...r.root.classes].sort()).toStrictEqual(["scene-ready", "scroll-garden", "stage-on"]);
   });
 
   it("庭の表示がオフのときは、6 秒の打ち切りを仕掛けない", () => {
@@ -269,10 +281,10 @@ describe("applyStage", () => {
       },
       fns,
     );
-    expect([root.dataset["season"], root.dataset["time"], [...root.classes]]).toStrictEqual([
+    expect([root.dataset["season"], root.dataset["time"], [...root.classes].sort()]).toStrictEqual([
       "autumn",
       "night",
-      ["stage-on"],
+      ["scroll-garden", "stage-on"],
     ]);
   });
 
@@ -300,54 +312,11 @@ describe("applyStage", () => {
     expect([root.dataset["season"], root.dataset["time"]]).toStrictEqual(["spring", "morning"]);
   });
 
-  it("scrollGarden が true で loadScroll があるときは、初めて開くとイントロを出し、loadScroll と墨の絵を読み込む", () => {
-    const scrollLoads: (() => void)[] = [];
-    const r = run({
-      override: { scrollGarden: true },
-      loadScroll: (onError) => void scrollLoads.push(onError),
-    });
-    expect({
-      classes: [...r.root.classes],
-      loads: r.loads.length,
-      scrollLoads: scrollLoads.length,
-      inks: r.inks.length,
-    }).toStrictEqual({
-      classes: ["stage-on", "scroll-garden", "intro"],
-      loads: 0,
-      scrollLoads: 1,
-      inks: 1,
-    });
-  });
-
-  it("新しい庭は、ハイコントラストのときは初めて開いてもイントロを出さず、墨の絵を読み込まない", () => {
-    const r = run({
-      override: { scrollGarden: true },
-      loadScroll: () => {},
-      forcedColors: true,
-    });
-    expect({ classes: [...r.root.classes], inks: r.inks.length }).toStrictEqual({
-      classes: ["stage-on", "scroll-garden"],
+  it("ハイコントラストのときは初めて開いてもイントロを出さず、墨の絵を読み込まない", () => {
+    const r = run({ forcedColors: true });
+    expect({ classes: [...r.root.classes].sort(), inks: r.inks.length }).toStrictEqual({
+      classes: ["scroll-garden", "stage-on"],
       inks: 0,
-    });
-  });
-
-  it("引数なしの庭は、ハイコントラストでもイントロを出す", () => {
-    expect([...run({ forcedColors: true }).root.classes].sort()).toStrictEqual([
-      "intro",
-      "stage-on",
-    ]);
-  });
-
-  it("scrollGarden が true でも loadScroll が無いときは、通常のバンドルを読み込む", () => {
-    const r = run({ override: { scrollGarden: true }, loadScroll: null });
-    expect({
-      classes: [...r.root.classes].sort(),
-      loads: r.loads.length,
-      inks: r.inks.length,
-    }).toStrictEqual({
-      classes: ["intro", "stage-on"],
-      loads: 1,
-      inks: 1,
     });
   });
 });
@@ -360,15 +329,8 @@ describe("readOverride", () => {
     });
   });
 
-  it("garden=scroll を読む", () => {
-    expect(readOverride("?garden=scroll&season=spring")).toStrictEqual({
-      season: "spring",
-      scrollGarden: true,
-    });
-  });
-
   it("決めた値のほかは無視する", () => {
-    expect(readOverride("?season=rainy&time=noon&garden=other")).toStrictEqual({});
+    expect(readOverride("?season=rainy&time=noon&garden=scroll")).toStrictEqual({});
   });
 
   it("引数が無いときは、何も選ばない", () => {
@@ -401,78 +363,13 @@ function browser(search = "") {
 }
 
 describe("stageScript", () => {
-  it("本番の文字列は、季節・時間帯・garden の URL 引数と scrollBundle を持たない", () => {
+  it("本番の文字列は、季節・時間帯の URL 引数を読む処理を持たない", () => {
     const script = stageScript({
       dev: false,
       bundle: "/_astro/scene.js",
-      scrollBundle: "/_astro/scroll-scene.js",
       ink: "/_astro/ink.js",
     });
-    expect(/get\("season"\)|get\("time"\)|get\("garden"\)|scroll-scene\.js/.test(script)).toBe(
-      false,
-    );
-  });
-
-  it("開発ビルドで garden=scroll があると scrollBundle を、引数が無いときは今の庭を、イントロの墨の絵と読み込む", () => {
-    const runDev = (search: string) => {
-      const b = browser(search);
-      const appended: { src?: string }[] = [];
-      const globals = {
-        ...b.globals,
-        document: {
-          documentElement: b.root,
-          createElement: () => ({}),
-          head: { appendChild: (el: { src?: string }) => void appended.push(el) },
-        },
-      };
-      runInNewContext(
-        stageScript({
-          dev: true,
-          bundle: "/_astro/scene.js",
-          scrollBundle: "/_astro/scroll-scene.js",
-          ink: "/_astro/ink.js",
-        }),
-        globals,
-      );
-      return { classes: [...b.root.classes].sort(), srcs: appended.map((el) => el.src) };
-    };
-    expect(runDev("?garden=scroll")).toStrictEqual({
-      classes: ["intro", "scroll-garden", "stage-on"],
-      srcs: ["/_astro/scroll-scene.js", "/_astro/ink.js"],
-    });
-    expect(runDev("")).toStrictEqual({
-      classes: ["intro", "stage-on"],
-      srcs: ["/_astro/scene.js", "/_astro/ink.js"],
-    });
-  });
-
-  it("本番ビルドでは garden=scroll を付けても今の庭が選ばれる", () => {
-    const b = browser("?garden=scroll");
-    const appended: { src?: string }[] = [];
-    const globals = {
-      ...b.globals,
-      document: {
-        documentElement: b.root,
-        createElement: () => ({}),
-        head: { appendChild: (el: { src?: string }) => void appended.push(el) },
-      },
-    };
-    runInNewContext(
-      stageScript({
-        dev: false,
-        bundle: "/_astro/scene.js",
-        scrollBundle: "/_astro/scroll-scene.js",
-        ink: "/_astro/ink.js",
-      }),
-      globals,
-    );
-    expect({
-      classes: [...b.root.classes].sort(),
-      srcs: appended.map((el) => el.src),
-    }).toStrictEqual({
-      classes: ["intro", "stage-on"],
-      srcs: ["/_astro/scene.js", "/_astro/ink.js"],
-    });
+    expect(/get\("season"\)|get\("time"\)|get\("garden"\)/.test(script)).toBe(false);
   });
 
   it("URL の引数 intro があると、2 回目でもイントロを出し、引数を URL から消す", () => {
@@ -490,7 +387,7 @@ describe("stageScript", () => {
       },
     );
     expect({ classes: [...b.root.classes].sort(), replaced: b.replaced }).toStrictEqual({
-      classes: ["intro", "stage-on"],
+      classes: ["intro", "scroll-garden", "stage-on"],
       replaced: ["https://fukuemon.dev/"],
     });
   });
@@ -585,7 +482,7 @@ describe("stageScript", () => {
       src: appended[0]?.src,
       type: appended[0]?.type,
     }).toStrictEqual({
-      classes: ["intro", "stage-on"],
+      classes: ["intro", "scroll-garden", "stage-on"],
       src: "/_astro/scene.js",
       type: "module",
     });
@@ -696,7 +593,7 @@ describe("inline script に埋め込む形", () => {
       },
       fns,
     );
-    expect([...root.classes].sort()).toStrictEqual(["intro", "stage-on"]);
+    expect([...root.classes].sort()).toStrictEqual(["intro", "scroll-garden", "stage-on"]);
   });
 
   it("readOverride は、文字列から作り直しても、外の名前を参照せずに動く", () => {
