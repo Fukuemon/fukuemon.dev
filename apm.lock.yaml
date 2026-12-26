@@ -380,9 +380,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: contributing
   host: github.com
-  resolved_commit: 33e4437bbf596e4df8ccb19a0dfc8f5f35849d82
-  resolved_ref: contributing-v0.2.3
-  version: 0.2.3
+  resolved_commit: 77e5870f75189daed76e307d7345435a4667f033
+  resolved_ref: contributing-v0.2.4
+  version: 0.2.4
   virtual_path: packages/contributing
   is_virtual: true
   package_type: marketplace_plugin
@@ -491,7 +491,7 @@ dependencies:
     .agents/skills/write-issue-pr/assets/.gitlab/merge_request_templates/Default.md: sha256:e57ab665e58b063ec9b8867260a51ba1c56e517a53c49c8bcb1fe2051e81349a
     .agents/skills/write-issue-pr/references/github.md: sha256:c6055ccbe67a210cee73311fecc1694cb29c18a936bc8a252ef00bd5924ab861
     .agents/skills/write-issue-pr/references/gitlab.md: sha256:008047d4f1f674c3102b5c6122f21298b2df1ddeb8909150a52396dcea4969e2
-    .agents/skills/write-issue-pr/references/issue.md: sha256:7fb0bcf0174246145d6d22f85358aef09108f795789db67013c58a208e1ad823
+    .agents/skills/write-issue-pr/references/issue.md: sha256:8a4604fc522c6bfff7cd394e2a4c18a61d5975308d2ce4046f3bfbcf47da230c
     .agents/skills/write-issue-pr/references/pull-request.md: sha256:85ade05f40ee90dc4b62aa2f8c9755b94b097655b9de36df47b4fa01c0628b84
     .claude/skills/setup-contributing/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .claude/skills/setup-contributing/SKILL.md: sha256:b24641bce2bc07e835bde0deb1585eb301368c271882e04626c213bcef065eec
@@ -524,9 +524,9 @@ dependencies:
     .claude/skills/write-issue-pr/assets/.gitlab/merge_request_templates/Default.md: sha256:e57ab665e58b063ec9b8867260a51ba1c56e517a53c49c8bcb1fe2051e81349a
     .claude/skills/write-issue-pr/references/github.md: sha256:c6055ccbe67a210cee73311fecc1694cb29c18a936bc8a252ef00bd5924ab861
     .claude/skills/write-issue-pr/references/gitlab.md: sha256:008047d4f1f674c3102b5c6122f21298b2df1ddeb8909150a52396dcea4969e2
-    .claude/skills/write-issue-pr/references/issue.md: sha256:7fb0bcf0174246145d6d22f85358aef09108f795789db67013c58a208e1ad823
+    .claude/skills/write-issue-pr/references/issue.md: sha256:8a4604fc522c6bfff7cd394e2a4c18a61d5975308d2ce4046f3bfbcf47da230c
     .claude/skills/write-issue-pr/references/pull-request.md: sha256:85ade05f40ee90dc4b62aa2f8c9755b94b097655b9de36df47b4fa01c0628b84
-  content_hash: sha256:f450180deab18e582274e156a357ec6cde140dca0551ac6152d02ede2bd60ac5
+  content_hash: sha256:7ec1d79f8313a317322174cc080a38e2cdfbcda634f8a775d649dd7673ae48ef
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/setup-contributing/LICENSE
@@ -1134,9 +1134,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: e2e
   host: github.com
-  resolved_commit: e2ae9cab5dc30adffeee68e03485b0144576c5d8
-  resolved_ref: e2e-v0.4.3
-  version: 0.4.3
+  resolved_commit: 77e5870f75189daed76e307d7345435a4667f033
+  resolved_ref: e2e-v0.5.0
+  version: 0.5.0
   virtual_path: packages/e2e
   is_virtual: true
   package_type: marketplace_plugin
@@ -1145,7 +1145,6 @@ dependencies:
   - .agents/skills/setup-e2e-ci/DesignDoc.md
   - .agents/skills/setup-e2e-ci/LICENSE
   - .agents/skills/setup-e2e-ci/SKILL.md
-  - .agents/skills/setup-e2e-ci/references/assertion-reductions.md
   - .agents/skills/setup-e2e-ci/references/e2e-mock.test.mts
   - .agents/skills/setup-e2e-ci/references/github-actions/.github/workflows/e2e-mock.yml
   - .agents/skills/setup-e2e-ci/references/gitlab-ci/e2e-acceptance-cleanup.gitlab-ci.yml
@@ -1153,8 +1152,6 @@ dependencies:
   - .agents/skills/setup-e2e-ci/references/gitlab-ci/scripts/ci/acceptance-cleanup.mts
   - .agents/skills/setup-e2e-ci/references/gitlab-ci/scripts/ci/acceptance-cleanup.test.mts
   - .agents/skills/setup-e2e-ci/references/multi-dir.md
-  - .agents/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.mts
-  - .agents/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.test.mts
   - .agents/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.mts
   - .agents/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.test.mts
   - .agents/skills/setup-e2e-ci/references/source-map.md
@@ -1184,7 +1181,6 @@ dependencies:
   - .claude/skills/setup-e2e-ci/DesignDoc.md
   - .claude/skills/setup-e2e-ci/LICENSE
   - .claude/skills/setup-e2e-ci/SKILL.md
-  - .claude/skills/setup-e2e-ci/references/assertion-reductions.md
   - .claude/skills/setup-e2e-ci/references/e2e-mock.test.mts
   - .claude/skills/setup-e2e-ci/references/github-actions/.github/workflows/e2e-mock.yml
   - .claude/skills/setup-e2e-ci/references/gitlab-ci/e2e-acceptance-cleanup.gitlab-ci.yml
@@ -1192,8 +1188,6 @@ dependencies:
   - .claude/skills/setup-e2e-ci/references/gitlab-ci/scripts/ci/acceptance-cleanup.mts
   - .claude/skills/setup-e2e-ci/references/gitlab-ci/scripts/ci/acceptance-cleanup.test.mts
   - .claude/skills/setup-e2e-ci/references/multi-dir.md
-  - .claude/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.mts
-  - .claude/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.test.mts
   - .claude/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.mts
   - .claude/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.test.mts
   - .claude/skills/setup-e2e-ci/references/source-map.md
@@ -1220,10 +1214,9 @@ dependencies:
   - .claude/skills/write-e2e-test/references/troubleshooting.md
   - .claude/skills/write-e2e-test/references/waits-and-assertions.md
   deployed_file_hashes:
-    .agents/skills/setup-e2e-ci/DesignDoc.md: sha256:211d45c17950237cfae7f4317fe6911ee436c207e420e493d890a7c990eace0e
+    .agents/skills/setup-e2e-ci/DesignDoc.md: sha256:fa2a0378da1e45a1c51507226ab8340212487f3b2490079fadc4c62cff7231cc
     .agents/skills/setup-e2e-ci/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/setup-e2e-ci/SKILL.md: sha256:34039172f01d7e72300df19cbde441cf7e6f623c9c5a11b16d0b2334487667d3
-    .agents/skills/setup-e2e-ci/references/assertion-reductions.md: sha256:9ebbe0b950d7f1a01de407af3d5291929054ff461c013cbe0f1ae998524a05b3
+    .agents/skills/setup-e2e-ci/SKILL.md: sha256:2ccc05ba39d0863cb0dc7419f10d1fe584675e0fb6552236d3c6339f734498ae
     .agents/skills/setup-e2e-ci/references/e2e-mock.test.mts: sha256:6929183e89f44b3b66a75f812aef195946e8aeca5e60250f3827257239d4fe7c
     .agents/skills/setup-e2e-ci/references/github-actions/.github/workflows/e2e-mock.yml: sha256:f29fba5dd85be04db323a4a368eecc21a574a183ebd63bf6d90e50107eddc235
     .agents/skills/setup-e2e-ci/references/gitlab-ci/e2e-acceptance-cleanup.gitlab-ci.yml: sha256:11ddbc2503487287da384f5121552df5c4fc745c1c5050c546b0490c75d9eaee
@@ -1231,8 +1224,6 @@ dependencies:
     .agents/skills/setup-e2e-ci/references/gitlab-ci/scripts/ci/acceptance-cleanup.mts: sha256:9f5cea2fd25d6ee7dc7a0230635cb9dd9dcae94574956a7965b6302cf2ea0b50
     .agents/skills/setup-e2e-ci/references/gitlab-ci/scripts/ci/acceptance-cleanup.test.mts: sha256:1a9ecbd51cb4b336c6a4d039854b1135e940bb983e22016f25f1a7ce20dede3e
     .agents/skills/setup-e2e-ci/references/multi-dir.md: sha256:5e215b5521c6afa1b9c77e8ed5b4b73e242b6d999bcfde4d4da7f9d1281caede
-    .agents/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.mts: sha256:02805e8e13c94154b01b60bbb1297ed8a49b5ae2beec40c103098b21df4348c0
-    .agents/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.test.mts: sha256:20535126a10ec269a68f85fdfa4865d3a7cdd71f8ec91f52cfaac4667d65b352
     .agents/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.mts: sha256:f08425d271feceb2c56c9e86e27ddcfe40b21a892b229e0e8a1bcbe78a1f9e1d
     .agents/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.test.mts: sha256:0c446bb98b3b4c54b8c201fbf17c9fe5f2a9bb4951bf62889ccf2acab5bda735
     .agents/skills/setup-e2e-ci/references/source-map.md: sha256:a8171ee982de11e5b9d262e147a0c0f86b7c305aad18233ebf96475b2cd58714
@@ -1256,10 +1247,9 @@ dependencies:
     .agents/skills/write-e2e-test/references/situations.md: sha256:52694d988092691a46d3cb5357fba98f836b7f7eaf748b789f2cc00e18701180
     .agents/skills/write-e2e-test/references/troubleshooting.md: sha256:ce18e54699d9d653072d19165bcb1d919fffbe3448394e33d2b4327a6d38e660
     .agents/skills/write-e2e-test/references/waits-and-assertions.md: sha256:7fd48dc4145a36667fb7d727887d5b404897576ce5dbd89fa96941f4ad2752a0
-    .claude/skills/setup-e2e-ci/DesignDoc.md: sha256:211d45c17950237cfae7f4317fe6911ee436c207e420e493d890a7c990eace0e
+    .claude/skills/setup-e2e-ci/DesignDoc.md: sha256:fa2a0378da1e45a1c51507226ab8340212487f3b2490079fadc4c62cff7231cc
     .claude/skills/setup-e2e-ci/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/setup-e2e-ci/SKILL.md: sha256:34039172f01d7e72300df19cbde441cf7e6f623c9c5a11b16d0b2334487667d3
-    .claude/skills/setup-e2e-ci/references/assertion-reductions.md: sha256:9ebbe0b950d7f1a01de407af3d5291929054ff461c013cbe0f1ae998524a05b3
+    .claude/skills/setup-e2e-ci/SKILL.md: sha256:2ccc05ba39d0863cb0dc7419f10d1fe584675e0fb6552236d3c6339f734498ae
     .claude/skills/setup-e2e-ci/references/e2e-mock.test.mts: sha256:6929183e89f44b3b66a75f812aef195946e8aeca5e60250f3827257239d4fe7c
     .claude/skills/setup-e2e-ci/references/github-actions/.github/workflows/e2e-mock.yml: sha256:f29fba5dd85be04db323a4a368eecc21a574a183ebd63bf6d90e50107eddc235
     .claude/skills/setup-e2e-ci/references/gitlab-ci/e2e-acceptance-cleanup.gitlab-ci.yml: sha256:11ddbc2503487287da384f5121552df5c4fc745c1c5050c546b0490c75d9eaee
@@ -1267,8 +1257,6 @@ dependencies:
     .claude/skills/setup-e2e-ci/references/gitlab-ci/scripts/ci/acceptance-cleanup.mts: sha256:9f5cea2fd25d6ee7dc7a0230635cb9dd9dcae94574956a7965b6302cf2ea0b50
     .claude/skills/setup-e2e-ci/references/gitlab-ci/scripts/ci/acceptance-cleanup.test.mts: sha256:1a9ecbd51cb4b336c6a4d039854b1135e940bb983e22016f25f1a7ce20dede3e
     .claude/skills/setup-e2e-ci/references/multi-dir.md: sha256:5e215b5521c6afa1b9c77e8ed5b4b73e242b6d999bcfde4d4da7f9d1281caede
-    .claude/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.mts: sha256:02805e8e13c94154b01b60bbb1297ed8a49b5ae2beec40c103098b21df4348c0
-    .claude/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.test.mts: sha256:20535126a10ec269a68f85fdfa4865d3a7cdd71f8ec91f52cfaac4667d65b352
     .claude/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.mts: sha256:f08425d271feceb2c56c9e86e27ddcfe40b21a892b229e0e8a1bcbe78a1f9e1d
     .claude/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.test.mts: sha256:0c446bb98b3b4c54b8c201fbf17c9fe5f2a9bb4951bf62889ccf2acab5bda735
     .claude/skills/setup-e2e-ci/references/source-map.md: sha256:a8171ee982de11e5b9d262e147a0c0f86b7c305aad18233ebf96475b2cd58714
@@ -1292,7 +1280,7 @@ dependencies:
     .claude/skills/write-e2e-test/references/situations.md: sha256:52694d988092691a46d3cb5357fba98f836b7f7eaf748b789f2cc00e18701180
     .claude/skills/write-e2e-test/references/troubleshooting.md: sha256:ce18e54699d9d653072d19165bcb1d919fffbe3448394e33d2b4327a6d38e660
     .claude/skills/write-e2e-test/references/waits-and-assertions.md: sha256:7fd48dc4145a36667fb7d727887d5b404897576ce5dbd89fa96941f4ad2752a0
-  content_hash: sha256:ca99bd59bd84b3229467edf4178910539b8c98bd038522d94ce032000e1e3c3e
+  content_hash: sha256:d0e21e59958d4367eb559c1255969cb67ea1b05c6c0eaaa7ae9631c6bbe28dbc
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/setup-e2e-ci/LICENSE
@@ -1524,9 +1512,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: review
   host: github.com
-  resolved_commit: 33e4437bbf596e4df8ccb19a0dfc8f5f35849d82
-  resolved_ref: review-v0.3.1
-  version: 0.3.1
+  resolved_commit: 77e5870f75189daed76e307d7345435a4667f033
+  resolved_ref: review-v0.3.2
+  version: 0.3.2
   virtual_path: packages/review
   is_virtual: true
   package_type: marketplace_plugin
@@ -1540,8 +1528,11 @@ dependencies:
   - .agents/skills/review-by-viewpoints
   - .agents/skills/review-by-viewpoints/LICENSE
   - .agents/skills/review-by-viewpoints/SKILL.md
+  - .agents/skills/review-by-viewpoints/references/count-reductions.md
   - .agents/skills/review-by-viewpoints/references/independent-review.md
   - .agents/skills/review-by-viewpoints/references/viewpoints.md
+  - .agents/skills/review-by-viewpoints/scripts/check-count-reductions.mts
+  - .agents/skills/review-by-viewpoints/scripts/check-count-reductions.test.mts
   - .agents/skills/review-by-viewpoints/scripts/check-weakened-verification.mts
   - .agents/skills/review-by-viewpoints/scripts/check-weakened-verification.test.mts
   - .agents/skills/review-changes
@@ -1559,8 +1550,11 @@ dependencies:
   - .claude/skills/review-by-viewpoints
   - .claude/skills/review-by-viewpoints/LICENSE
   - .claude/skills/review-by-viewpoints/SKILL.md
+  - .claude/skills/review-by-viewpoints/references/count-reductions.md
   - .claude/skills/review-by-viewpoints/references/independent-review.md
   - .claude/skills/review-by-viewpoints/references/viewpoints.md
+  - .claude/skills/review-by-viewpoints/scripts/check-count-reductions.mts
+  - .claude/skills/review-by-viewpoints/scripts/check-count-reductions.test.mts
   - .claude/skills/review-by-viewpoints/scripts/check-weakened-verification.mts
   - .claude/skills/review-by-viewpoints/scripts/check-weakened-verification.test.mts
   - .claude/skills/review-changes
@@ -1576,9 +1570,12 @@ dependencies:
     .agents/skills/audit-product-security/references/live-verification.md: sha256:decd1311726e5dec1bc18e4ff66072520cf6b3cd3583f2986ae61c788ede5fd3
     .agents/skills/audit-product-security/references/report-format.md: sha256:2c18efa221abde2a5546d4ade5397824aa2ac7667fe9ae6cd91fee730b1ec20a
     .agents/skills/review-by-viewpoints/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/review-by-viewpoints/SKILL.md: sha256:c862434922ea8b62a860d7b4999ea8a39bbd815533a2ac6a3fb8fa6a2b33b019
+    .agents/skills/review-by-viewpoints/SKILL.md: sha256:b005fcc2a3ac6e5ec31b6852ea6e0350bfa2c50b135f83d142236d4074f21ddf
+    .agents/skills/review-by-viewpoints/references/count-reductions.md: sha256:970cf1aa2714583ff4e24b6834af9b467da4d4e917dc06c36338fe4d70f23479
     .agents/skills/review-by-viewpoints/references/independent-review.md: sha256:0994af7e2387657aca62345106e2d19ee48a1fd7b65c556080a8b8d080bfda82
     .agents/skills/review-by-viewpoints/references/viewpoints.md: sha256:5177cf7384816e6bb2b583dd2f6da832d3bfabeef6d04e757438593b913f6548
+    .agents/skills/review-by-viewpoints/scripts/check-count-reductions.mts: sha256:99638ec068c04201392c4950e017165c2bd13f76d745bd66fd82227cb887bab3
+    .agents/skills/review-by-viewpoints/scripts/check-count-reductions.test.mts: sha256:97d60ad8374fe319c2c6107d28673c7e02894e385f2a2b4f57051b89f28aed82
     .agents/skills/review-by-viewpoints/scripts/check-weakened-verification.mts: sha256:f9655a2d66430e8875405ac40aa87dc29b01751ba78da016ba73c82fc8adf1c4
     .agents/skills/review-by-viewpoints/scripts/check-weakened-verification.test.mts: sha256:8d9b9602d184b6f4b1f61f98239e8905c13ae03def16096539f46b4021525cdd
     .agents/skills/review-changes/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
@@ -1592,9 +1589,12 @@ dependencies:
     .claude/skills/audit-product-security/references/live-verification.md: sha256:decd1311726e5dec1bc18e4ff66072520cf6b3cd3583f2986ae61c788ede5fd3
     .claude/skills/audit-product-security/references/report-format.md: sha256:2c18efa221abde2a5546d4ade5397824aa2ac7667fe9ae6cd91fee730b1ec20a
     .claude/skills/review-by-viewpoints/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/review-by-viewpoints/SKILL.md: sha256:c862434922ea8b62a860d7b4999ea8a39bbd815533a2ac6a3fb8fa6a2b33b019
+    .claude/skills/review-by-viewpoints/SKILL.md: sha256:b005fcc2a3ac6e5ec31b6852ea6e0350bfa2c50b135f83d142236d4074f21ddf
+    .claude/skills/review-by-viewpoints/references/count-reductions.md: sha256:970cf1aa2714583ff4e24b6834af9b467da4d4e917dc06c36338fe4d70f23479
     .claude/skills/review-by-viewpoints/references/independent-review.md: sha256:0994af7e2387657aca62345106e2d19ee48a1fd7b65c556080a8b8d080bfda82
     .claude/skills/review-by-viewpoints/references/viewpoints.md: sha256:5177cf7384816e6bb2b583dd2f6da832d3bfabeef6d04e757438593b913f6548
+    .claude/skills/review-by-viewpoints/scripts/check-count-reductions.mts: sha256:99638ec068c04201392c4950e017165c2bd13f76d745bd66fd82227cb887bab3
+    .claude/skills/review-by-viewpoints/scripts/check-count-reductions.test.mts: sha256:97d60ad8374fe319c2c6107d28673c7e02894e385f2a2b4f57051b89f28aed82
     .claude/skills/review-by-viewpoints/scripts/check-weakened-verification.mts: sha256:f9655a2d66430e8875405ac40aa87dc29b01751ba78da016ba73c82fc8adf1c4
     .claude/skills/review-by-viewpoints/scripts/check-weakened-verification.test.mts: sha256:8d9b9602d184b6f4b1f61f98239e8905c13ae03def16096539f46b4021525cdd
     .claude/skills/review-changes/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
@@ -1602,7 +1602,7 @@ dependencies:
     .claude/skills/review-changes/references/github.md: sha256:90cf2469b5a94af70ea54dcd5bab3ae35c0230419ce06a0f53d0c260787eaa38
     .claude/skills/review-changes/references/gitlab.md: sha256:6c4cf63ef6f4d50413add97c9753208fc7465b147469cd659b479399b1b3cba8
     .claude/skills/review-changes/references/verification.md: sha256:c7b4becb1accee7223c567d7c1246f74adf25b77bce093718a971d8dd7276e36
-  content_hash: sha256:b2a724312f8919e91198bc51be3d8f582d1192a2b4c55b0abc80c60cfd612adf
+  content_hash: sha256:5373e056b8d9c21018deff0c2cf884a43db7d4cc23257d1dd027a1f31b87b340
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/audit-product-security/LICENSE
@@ -1630,9 +1630,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: screens
   host: github.com
-  resolved_commit: 33e4437bbf596e4df8ccb19a0dfc8f5f35849d82
-  resolved_ref: screens-v0.5.0
-  version: 0.5.0
+  resolved_commit: a200708eb67ba10fefa68a2f328a540c4b1e0891
+  resolved_ref: screens-v0.5.2
+  version: 0.5.2
   virtual_path: packages/screens
   is_virtual: true
   package_type: marketplace_plugin
@@ -1659,6 +1659,14 @@ dependencies:
   - .agents/skills/write-screen-spec/assets/adapters/storybook/local-file.mts
   - .agents/skills/write-screen-spec/assets/adapters/storybook/local-file.test.mts
   - .agents/skills/write-screen-spec/assets/adapters/storybook/manager.tsx
+  - .agents/skills/write-screen-spec/assets/adapters/storybook/panel-bar.tsx
+  - .agents/skills/write-screen-spec/assets/adapters/storybook/panel-detail.tsx
+  - .agents/skills/write-screen-spec/assets/adapters/storybook/panel-list.tsx
+  - .agents/skills/write-screen-spec/assets/adapters/storybook/panel-model.mts
+  - .agents/skills/write-screen-spec/assets/adapters/storybook/panel-model.test.mts
+  - .agents/skills/write-screen-spec/assets/adapters/storybook/panel-shot.tsx
+  - .agents/skills/write-screen-spec/assets/adapters/storybook/panel-style.mts
+  - .agents/skills/write-screen-spec/assets/adapters/storybook/panel-style.test.mts
   - .agents/skills/write-screen-spec/assets/adapters/storybook/preview.ts
   - .agents/skills/write-screen-spec/assets/adapters/storybook/screen-map-from-stories.mts
   - .agents/skills/write-screen-spec/assets/adapters/storybook/screen-map-from-stories.test.mts
@@ -1728,6 +1736,14 @@ dependencies:
   - .claude/skills/write-screen-spec/assets/adapters/storybook/local-file.mts
   - .claude/skills/write-screen-spec/assets/adapters/storybook/local-file.test.mts
   - .claude/skills/write-screen-spec/assets/adapters/storybook/manager.tsx
+  - .claude/skills/write-screen-spec/assets/adapters/storybook/panel-bar.tsx
+  - .claude/skills/write-screen-spec/assets/adapters/storybook/panel-detail.tsx
+  - .claude/skills/write-screen-spec/assets/adapters/storybook/panel-list.tsx
+  - .claude/skills/write-screen-spec/assets/adapters/storybook/panel-model.mts
+  - .claude/skills/write-screen-spec/assets/adapters/storybook/panel-model.test.mts
+  - .claude/skills/write-screen-spec/assets/adapters/storybook/panel-shot.tsx
+  - .claude/skills/write-screen-spec/assets/adapters/storybook/panel-style.mts
+  - .claude/skills/write-screen-spec/assets/adapters/storybook/panel-style.test.mts
   - .claude/skills/write-screen-spec/assets/adapters/storybook/preview.ts
   - .claude/skills/write-screen-spec/assets/adapters/storybook/screen-map-from-stories.mts
   - .claude/skills/write-screen-spec/assets/adapters/storybook/screen-map-from-stories.test.mts
@@ -1777,16 +1793,16 @@ dependencies:
   - .claude/skills/write-screen-spec/scripts/testid-rules.mts
   deployed_file_hashes:
     .agents/skills/write-screen-spec/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .agents/skills/write-screen-spec/SKILL.md: sha256:e771117d2baa3119c8a8b4aa5765069dd89849192b7e3a1e85117d18363b3008
-    .agents/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.mts: sha256:c999d1b159aa9a3c3135ede967b7a3b4637a223c3fe672cfc5fae81f57fe4786
-    .agents/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.test.mts: sha256:3266b424ce470a3a8f69423dd8ba5ed292e8fec7537fced893192002df0a7cbf
+    .agents/skills/write-screen-spec/SKILL.md: sha256:f9eeb850b00ae893f729877bf8fa4493b7b23ef0be0193cfb320426ecf029e99
+    .agents/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.mts: sha256:3fb71ed67cdf22d4cb27f0eac6d9bff71f6606adde7bcd18aaec89b8085455dc
+    .agents/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.test.mts: sha256:ca609b5c3b157d7bb60a4f52332c5c829a201c9fd0c9ebfaec14501276b2a16a
     .agents/skills/write-screen-spec/assets/adapters/playwright/capture-stories.mts: sha256:a859a643752833374aaaa9600a03194cb240fcae6c3824b51907bfbc5c3e3b7d
     .agents/skills/write-screen-spec/assets/adapters/playwright/capture-stories.test.mts: sha256:01516daef8b429b7742ada1d6d3b1d994eccf0ec3b87fcbb5722fd031d165c9f
-    .agents/skills/write-screen-spec/assets/adapters/playwright/element-locators.mts: sha256:354755c5c44ac27c1c5956f2535b8e859026338d0b448be596b967596d3acadc
+    .agents/skills/write-screen-spec/assets/adapters/playwright/element-locators.mts: sha256:d857afcc13859bf50985ca245427da610f0b45d01181dcb4f7983f88f3557e4a
     .agents/skills/write-screen-spec/assets/adapters/playwright/screen-frontmatter.mts: sha256:1ea13d2dcc4ccc8782d1eb5b2d7905d46e68879826601be3351a53020fdde545
     .agents/skills/write-screen-spec/assets/adapters/playwright/screen-frontmatter.test.mts: sha256:938d88846ab859b9c0d34d2290b425def6bea878130966fb3f9540f90f8594a3
-    .agents/skills/write-screen-spec/assets/adapters/storybook/behavior-editor.tsx: sha256:85e89c0faeee7b75186803ef12594223e17c03954f1ef8d34e4d984dbaffcbf2
-    .agents/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.mts: sha256:2b726bdd1dbf356e416847876bb93f58330571b14497a232fea38d8bea6b5413
+    .agents/skills/write-screen-spec/assets/adapters/storybook/behavior-editor.tsx: sha256:8f7c02162a8975c8dccb42f3fc5fd4cbbb2bd2dcd9815af4f7f64b408cfd3794
+    .agents/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.mts: sha256:87fe550974798a80b8a4a9ef6c29bfa52281a4fa12359702e7af6342602e7e9b
     .agents/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.test.mts: sha256:513d388fa86ad352ff855cf911b598c9051fcabd3e64217d713532b479c8e80a
     .agents/skills/write-screen-spec/assets/adapters/storybook/check-story-names.mts: sha256:8411361b69e3e50d54cd9fb23423b11279ed1bae748dc44e75196eefa5d0cb8f
     .agents/skills/write-screen-spec/assets/adapters/storybook/check-story-names.test.mts: sha256:493f1144838595081d0806f405a0d37e7a6b32f4230b33dde9f10f4b35c12361
@@ -1794,9 +1810,17 @@ dependencies:
     .agents/skills/write-screen-spec/assets/adapters/storybook/edit-behaviors.test.mts: sha256:2cac61ce54d60b5bfdaa068fc66133b3d1a4b54408fd6ea7d4082858343868cd
     .agents/skills/write-screen-spec/assets/adapters/storybook/element-geometry.mts: sha256:e1cad8562799a05f8db7d0e0bbe31c3b4a73c73a90c8dbc7f1dc0af5f97f17a5
     .agents/skills/write-screen-spec/assets/adapters/storybook/element-geometry.test.mts: sha256:0f1b1fd858c398e1c7450517212d789d5458f851f3e81f919455522364359989
-    .agents/skills/write-screen-spec/assets/adapters/storybook/local-file.mts: sha256:0bf1c20792d3a239435e339c46e9e95de93e3a0f7019d175817ff7c2b335bc7b
+    .agents/skills/write-screen-spec/assets/adapters/storybook/local-file.mts: sha256:315a4ec8fab27fb754b47de4d147a66d972c4cc507831209679d96217f1466bf
     .agents/skills/write-screen-spec/assets/adapters/storybook/local-file.test.mts: sha256:bcab5e868631e0cdfbbb02e1142352b11f907ab0b09f1fd24c79ac9606f70f81
-    .agents/skills/write-screen-spec/assets/adapters/storybook/manager.tsx: sha256:67f3e1e9ee211d38bae53d01cc28aaebc79316343413c902974259acb13dac9c
+    .agents/skills/write-screen-spec/assets/adapters/storybook/manager.tsx: sha256:1ec92e11c6b8b77d198979191ebf5deb9b4caac9123fe21e12e11b28b32f8d25
+    .agents/skills/write-screen-spec/assets/adapters/storybook/panel-bar.tsx: sha256:dbef48c93deda84883bbcaa1778a98932d5f374c631636fc87ca8e2a62c00e64
+    .agents/skills/write-screen-spec/assets/adapters/storybook/panel-detail.tsx: sha256:03facd4206d4a8b34e3c1895605c2817ca2494cead8cc41eb7a4a51df712088d
+    .agents/skills/write-screen-spec/assets/adapters/storybook/panel-list.tsx: sha256:683e49f0bb90eae69ad2144789890031d2d7b1cf39bd68a3c043374835dda89f
+    .agents/skills/write-screen-spec/assets/adapters/storybook/panel-model.mts: sha256:f0fee429abea27e96da98894bdb3b89abb7b11f26da36b10d11be5ede57853d1
+    .agents/skills/write-screen-spec/assets/adapters/storybook/panel-model.test.mts: sha256:3acb52b4c17418b35f5c004cfe029cc23739ec4b7c8077fe5cf98691fa93fdd6
+    .agents/skills/write-screen-spec/assets/adapters/storybook/panel-shot.tsx: sha256:443c5372d22a840373a27c802f84bd39141cd1501f1bf2eaa85485218a2ff974
+    .agents/skills/write-screen-spec/assets/adapters/storybook/panel-style.mts: sha256:7a8b88eb93bb747914975c4127ea562404ca400ab361a0a91e371f826d89a6d4
+    .agents/skills/write-screen-spec/assets/adapters/storybook/panel-style.test.mts: sha256:4bad64c1a35c144df749e375b896cca2c1a646a701000b156df7dce030341a80
     .agents/skills/write-screen-spec/assets/adapters/storybook/preview.ts: sha256:f7d250389b374125479cb614de90b94e8814ac7a13f845d56c2bbde1a269e3b2
     .agents/skills/write-screen-spec/assets/adapters/storybook/screen-map-from-stories.mts: sha256:3a4f2a957528c8733a91dcdbd07b83f66063af3897fd697b146395c5f74f951f
     .agents/skills/write-screen-spec/assets/adapters/storybook/screen-map-from-stories.test.mts: sha256:6809d09bf1ce3397d58266c2e8df53b40936411d9619dff0299af4f133e7beb5
@@ -1808,32 +1832,32 @@ dependencies:
     .agents/skills/write-screen-spec/assets/screens/_template/dialog.md: sha256:f08a13086b6802a0faac01410109a0daa7a7fe81bce91276c88139305a7b68ac
     .agents/skills/write-screen-spec/assets/screens/_template/layout.md: sha256:e7b33e76526aca4c57bc532df5fbd3083efac8e520a33b2c8df6308b7c14a380
     .agents/skills/write-screen-spec/assets/screens/_template/screen.md: sha256:ca6ba12ac575de33b5014d5da7c16a38612e9a925506af93ba430c1dc1edbeee
-    .agents/skills/write-screen-spec/assets/screens/rules.md: sha256:cf3bbab66163ba1cfe0943a881d351a31e31002791280bae58b12095915d51a8
+    .agents/skills/write-screen-spec/assets/screens/rules.md: sha256:1c4ffb0d8bc89d6436b622616287d244eb242d5c9419d288cce10bb68ef354fc
     .agents/skills/write-screen-spec/assets/viewer/template.html: sha256:c135af84fc22ad6ddc38080349d3405c60f925f49a8defcb3acd21cb31469e5b
     .agents/skills/write-screen-spec/references/ci.md: sha256:6e700b80458947d23b25495e181d96eb8b8608ee5bea3ece1b626a74c0d7abb9
     .agents/skills/write-screen-spec/references/implementation-sync.md: sha256:30138442bdb974de58bc5dc9eb999621c091211cef5a2577330c26204170239f
     .agents/skills/write-screen-spec/references/openapi-bundle.md: sha256:6005712f7f2f7f1aeb664139fb4fd1d6294de7a4cbee933883359afb6b33e3e3
     .agents/skills/write-screen-spec/references/screen-map.schema.json: sha256:1fa3991674259343c7111f4b5626e612dddbbe675958038ec3dccbc979395b4a
     .agents/skills/write-screen-spec/references/snapshot-bounds.schema.json: sha256:64d46002e2840d00824e8b8a8d24082401813f02c461c5616b68259485d348b5
-    .agents/skills/write-screen-spec/references/snapshots.md: sha256:fe5c92ff198702f90693c8dace34ac574a1a51e06140700d19c12e41fdbcf45d
-    .agents/skills/write-screen-spec/references/spec-panel.md: sha256:2df6dc60901581c5f32eb9680736b916c8942c563bbda8fcab434f78a4599033
+    .agents/skills/write-screen-spec/references/snapshots.md: sha256:be5da31cffcc05b3f2416ecce5a146dd142cc027c0e5bb035f9b2e8e81651456
+    .agents/skills/write-screen-spec/references/spec-panel.md: sha256:4a49de9e985e31ad96c12865ff266f7d537b5670bb6bf19ccc0a38f46e3cc95d
     .agents/skills/write-screen-spec/scripts/allowed-removals.mts: sha256:c4a172f71334feca4e98b8f79a6b55b56e5503ca34f59786cbabbe1e7f4758c6
     .agents/skills/write-screen-spec/scripts/build-flow-svg.mts: sha256:9f75f8018b794a66df59e82f454759efcef26bd95e1bd175d8e68e6e5bcaab8a
     .agents/skills/write-screen-spec/scripts/build-flow-svg.test.mts: sha256:c95af078dcedcf549aa579de7fb327dcb06620200ee367b59eb8e580cd16f051
     .agents/skills/write-screen-spec/scripts/build-screen-spec.mts: sha256:829cf7a026452d804f3766bfb3b99e1e5ece81a12e2003ef0d8d5e27882f7780
     .agents/skills/write-screen-spec/scripts/build-screen-spec.test.mts: sha256:3cf19b8582ebc3acce921c951ada5cee1e1949cd758c8c39310c152369aba2cd
     .agents/skills/write-screen-spec/scripts/captured-keys.mts: sha256:94b33a6ba22c01b01d486981f50dddee3775fe61d92aada9db1ca3aad0bed274
-    .agents/skills/write-screen-spec/scripts/check-screens.mts: sha256:1091156f87b40f25a7a716556ea7edb8ddd9ec4824d25a8b8f18c43d5134ebcc
-    .agents/skills/write-screen-spec/scripts/check-screens.test.mts: sha256:28e9404f621e18b5bfd70159f99cfdb8078e706ac9d3c160582fab2c890bcab9
+    .agents/skills/write-screen-spec/scripts/check-screens.mts: sha256:c438b10d3623eadf4a32b3324b6e592773f95d8f2555a132e4b1b7c577cad891
+    .agents/skills/write-screen-spec/scripts/check-screens.test.mts: sha256:57292bc23a4483dd86f9b79db9842ba7fa88eac2399be9571c5e458738d3466c
     .agents/skills/write-screen-spec/scripts/copy-screen-templates.mts: sha256:7b6c515241dac52375f04f64686497e255220f920339c999a4eaab4eeb2fd36b
     .agents/skills/write-screen-spec/scripts/copy-screen-templates.test.mts: sha256:b9795d39a26e37242075a2a8db40f98dfbd7499e4c22a3347ee848d0c7a5f1b9
     .agents/skills/write-screen-spec/scripts/find-affected-screens.mts: sha256:e6534975c0c3ed84b3bbea55582dbad3a200fd9c950227ddc08d289f5f4240e3
     .agents/skills/write-screen-spec/scripts/find-affected-screens.test.mts: sha256:519ca9a0d96cf604c526f5c284b85819d73c8670d23f3dd44a32e5b83b3941d2
-    .agents/skills/write-screen-spec/scripts/generate-screen-elements.mts: sha256:acffd69368d29d98ec99aa83970747a29ba154dc0b92ba305d42a6f69d8f16f2
-    .agents/skills/write-screen-spec/scripts/generate-screen-elements.test.mts: sha256:9c3c6370c8bf748697cc51c92e92e988dcedc90219fd60c2d10a287a3714522b
+    .agents/skills/write-screen-spec/scripts/generate-screen-elements.mts: sha256:f7d4418954dbaacd3dac5fd9e8d39bf1c6a28b97873d377b0e95ee99d23554fb
+    .agents/skills/write-screen-spec/scripts/generate-screen-elements.test.mts: sha256:e22b008288d1f3fe1b5eb814eb4024a13cb1bf2c198387265cb2a9ab9b7d075b
     .agents/skills/write-screen-spec/scripts/generate-screen-snapshots.mts: sha256:56604f78f96f5739ee2ab13fc00bdd6c12828943f14070c00da0c705af9bb4c4
     .agents/skills/write-screen-spec/scripts/generate-screen-snapshots.test.mts: sha256:3d074575b5000157065e9b90c3e6c73741cbaed68aa2c35c95427aa43dc644e0
-    .agents/skills/write-screen-spec/scripts/parse-screen-markdown.mts: sha256:6e06eb1bc5dce3908d9fed385fc9126e2b1f4f494fc188155dc3939d735b8223
+    .agents/skills/write-screen-spec/scripts/parse-screen-markdown.mts: sha256:8c92bdca5746e4d900f2e9fbad367261c7788265206986b688592fe3237b1c51
     .agents/skills/write-screen-spec/scripts/parse-screen-markdown.test.mts: sha256:30df1387467f5f6baa7e59e3f46b09db00d017adb6e7a63ace609fbd60219d7f
     .agents/skills/write-screen-spec/scripts/read-openapi-spec.mts: sha256:b533adacc67616011429bdd5b3fd38dad2030bad4eba3bb93128188ce058ce04
     .agents/skills/write-screen-spec/scripts/read-openapi-spec.test.mts: sha256:6d7ab45f8ef9d26a655b5efeab2c726e7fd8095cfa83b4e53ad7117ac8ceebb1
@@ -1841,20 +1865,20 @@ dependencies:
     .agents/skills/write-screen-spec/scripts/read-screen-map.test.mts: sha256:4385f67c30bd5f9428593787f99464202d54493d69871db77a6d48a7d07b0a80
     .agents/skills/write-screen-spec/scripts/read-screens-config.mts: sha256:7c79ac5e9debbfb1b9d14ad35df0631599f07e0c5cd2ffceae4111a4d2bf00df
     .agents/skills/write-screen-spec/scripts/read-screens-config.test.mts: sha256:b776ef3603b1a7db095dcda8ae0b6619724cb82058ebc2d0d7c412cfc6ad668e
-    .agents/skills/write-screen-spec/scripts/screen-markdown-form.mts: sha256:8736a3f56a924eacc210a23c71c52471d8b1d1af635ca449264696bd9c5329cd
+    .agents/skills/write-screen-spec/scripts/screen-markdown-form.mts: sha256:2c5b84d3032b9975aa915caf2d71fecc45e97188e759c465b8da06fc7656a796
     .agents/skills/write-screen-spec/scripts/screen-markdown-form.test.mts: sha256:888831a8432affada8e1ea6a163808fc43998aa4481bb6107c82df731e87d867
     .agents/skills/write-screen-spec/scripts/testid-rules.mts: sha256:2d5912be974f654c287d3ad602c97628f7d3d294cda85bf5fc2c17cb53a859be
     .claude/skills/write-screen-spec/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
-    .claude/skills/write-screen-spec/SKILL.md: sha256:e771117d2baa3119c8a8b4aa5765069dd89849192b7e3a1e85117d18363b3008
-    .claude/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.mts: sha256:c999d1b159aa9a3c3135ede967b7a3b4637a223c3fe672cfc5fae81f57fe4786
-    .claude/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.test.mts: sha256:3266b424ce470a3a8f69423dd8ba5ed292e8fec7537fced893192002df0a7cbf
+    .claude/skills/write-screen-spec/SKILL.md: sha256:f9eeb850b00ae893f729877bf8fa4493b7b23ef0be0193cfb320426ecf029e99
+    .claude/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.mts: sha256:3fb71ed67cdf22d4cb27f0eac6d9bff71f6606adde7bcd18aaec89b8085455dc
+    .claude/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.test.mts: sha256:ca609b5c3b157d7bb60a4f52332c5c829a201c9fd0c9ebfaec14501276b2a16a
     .claude/skills/write-screen-spec/assets/adapters/playwright/capture-stories.mts: sha256:a859a643752833374aaaa9600a03194cb240fcae6c3824b51907bfbc5c3e3b7d
     .claude/skills/write-screen-spec/assets/adapters/playwright/capture-stories.test.mts: sha256:01516daef8b429b7742ada1d6d3b1d994eccf0ec3b87fcbb5722fd031d165c9f
-    .claude/skills/write-screen-spec/assets/adapters/playwright/element-locators.mts: sha256:354755c5c44ac27c1c5956f2535b8e859026338d0b448be596b967596d3acadc
+    .claude/skills/write-screen-spec/assets/adapters/playwright/element-locators.mts: sha256:d857afcc13859bf50985ca245427da610f0b45d01181dcb4f7983f88f3557e4a
     .claude/skills/write-screen-spec/assets/adapters/playwright/screen-frontmatter.mts: sha256:1ea13d2dcc4ccc8782d1eb5b2d7905d46e68879826601be3351a53020fdde545
     .claude/skills/write-screen-spec/assets/adapters/playwright/screen-frontmatter.test.mts: sha256:938d88846ab859b9c0d34d2290b425def6bea878130966fb3f9540f90f8594a3
-    .claude/skills/write-screen-spec/assets/adapters/storybook/behavior-editor.tsx: sha256:85e89c0faeee7b75186803ef12594223e17c03954f1ef8d34e4d984dbaffcbf2
-    .claude/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.mts: sha256:2b726bdd1dbf356e416847876bb93f58330571b14497a232fea38d8bea6b5413
+    .claude/skills/write-screen-spec/assets/adapters/storybook/behavior-editor.tsx: sha256:8f7c02162a8975c8dccb42f3fc5fd4cbbb2bd2dcd9815af4f7f64b408cfd3794
+    .claude/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.mts: sha256:87fe550974798a80b8a4a9ef6c29bfa52281a4fa12359702e7af6342602e7e9b
     .claude/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.test.mts: sha256:513d388fa86ad352ff855cf911b598c9051fcabd3e64217d713532b479c8e80a
     .claude/skills/write-screen-spec/assets/adapters/storybook/check-story-names.mts: sha256:8411361b69e3e50d54cd9fb23423b11279ed1bae748dc44e75196eefa5d0cb8f
     .claude/skills/write-screen-spec/assets/adapters/storybook/check-story-names.test.mts: sha256:493f1144838595081d0806f405a0d37e7a6b32f4230b33dde9f10f4b35c12361
@@ -1862,9 +1886,17 @@ dependencies:
     .claude/skills/write-screen-spec/assets/adapters/storybook/edit-behaviors.test.mts: sha256:2cac61ce54d60b5bfdaa068fc66133b3d1a4b54408fd6ea7d4082858343868cd
     .claude/skills/write-screen-spec/assets/adapters/storybook/element-geometry.mts: sha256:e1cad8562799a05f8db7d0e0bbe31c3b4a73c73a90c8dbc7f1dc0af5f97f17a5
     .claude/skills/write-screen-spec/assets/adapters/storybook/element-geometry.test.mts: sha256:0f1b1fd858c398e1c7450517212d789d5458f851f3e81f919455522364359989
-    .claude/skills/write-screen-spec/assets/adapters/storybook/local-file.mts: sha256:0bf1c20792d3a239435e339c46e9e95de93e3a0f7019d175817ff7c2b335bc7b
+    .claude/skills/write-screen-spec/assets/adapters/storybook/local-file.mts: sha256:315a4ec8fab27fb754b47de4d147a66d972c4cc507831209679d96217f1466bf
     .claude/skills/write-screen-spec/assets/adapters/storybook/local-file.test.mts: sha256:bcab5e868631e0cdfbbb02e1142352b11f907ab0b09f1fd24c79ac9606f70f81
-    .claude/skills/write-screen-spec/assets/adapters/storybook/manager.tsx: sha256:67f3e1e9ee211d38bae53d01cc28aaebc79316343413c902974259acb13dac9c
+    .claude/skills/write-screen-spec/assets/adapters/storybook/manager.tsx: sha256:1ec92e11c6b8b77d198979191ebf5deb9b4caac9123fe21e12e11b28b32f8d25
+    .claude/skills/write-screen-spec/assets/adapters/storybook/panel-bar.tsx: sha256:dbef48c93deda84883bbcaa1778a98932d5f374c631636fc87ca8e2a62c00e64
+    .claude/skills/write-screen-spec/assets/adapters/storybook/panel-detail.tsx: sha256:03facd4206d4a8b34e3c1895605c2817ca2494cead8cc41eb7a4a51df712088d
+    .claude/skills/write-screen-spec/assets/adapters/storybook/panel-list.tsx: sha256:683e49f0bb90eae69ad2144789890031d2d7b1cf39bd68a3c043374835dda89f
+    .claude/skills/write-screen-spec/assets/adapters/storybook/panel-model.mts: sha256:f0fee429abea27e96da98894bdb3b89abb7b11f26da36b10d11be5ede57853d1
+    .claude/skills/write-screen-spec/assets/adapters/storybook/panel-model.test.mts: sha256:3acb52b4c17418b35f5c004cfe029cc23739ec4b7c8077fe5cf98691fa93fdd6
+    .claude/skills/write-screen-spec/assets/adapters/storybook/panel-shot.tsx: sha256:443c5372d22a840373a27c802f84bd39141cd1501f1bf2eaa85485218a2ff974
+    .claude/skills/write-screen-spec/assets/adapters/storybook/panel-style.mts: sha256:7a8b88eb93bb747914975c4127ea562404ca400ab361a0a91e371f826d89a6d4
+    .claude/skills/write-screen-spec/assets/adapters/storybook/panel-style.test.mts: sha256:4bad64c1a35c144df749e375b896cca2c1a646a701000b156df7dce030341a80
     .claude/skills/write-screen-spec/assets/adapters/storybook/preview.ts: sha256:f7d250389b374125479cb614de90b94e8814ac7a13f845d56c2bbde1a269e3b2
     .claude/skills/write-screen-spec/assets/adapters/storybook/screen-map-from-stories.mts: sha256:3a4f2a957528c8733a91dcdbd07b83f66063af3897fd697b146395c5f74f951f
     .claude/skills/write-screen-spec/assets/adapters/storybook/screen-map-from-stories.test.mts: sha256:6809d09bf1ce3397d58266c2e8df53b40936411d9619dff0299af4f133e7beb5
@@ -1876,32 +1908,32 @@ dependencies:
     .claude/skills/write-screen-spec/assets/screens/_template/dialog.md: sha256:f08a13086b6802a0faac01410109a0daa7a7fe81bce91276c88139305a7b68ac
     .claude/skills/write-screen-spec/assets/screens/_template/layout.md: sha256:e7b33e76526aca4c57bc532df5fbd3083efac8e520a33b2c8df6308b7c14a380
     .claude/skills/write-screen-spec/assets/screens/_template/screen.md: sha256:ca6ba12ac575de33b5014d5da7c16a38612e9a925506af93ba430c1dc1edbeee
-    .claude/skills/write-screen-spec/assets/screens/rules.md: sha256:cf3bbab66163ba1cfe0943a881d351a31e31002791280bae58b12095915d51a8
+    .claude/skills/write-screen-spec/assets/screens/rules.md: sha256:1c4ffb0d8bc89d6436b622616287d244eb242d5c9419d288cce10bb68ef354fc
     .claude/skills/write-screen-spec/assets/viewer/template.html: sha256:c135af84fc22ad6ddc38080349d3405c60f925f49a8defcb3acd21cb31469e5b
     .claude/skills/write-screen-spec/references/ci.md: sha256:6e700b80458947d23b25495e181d96eb8b8608ee5bea3ece1b626a74c0d7abb9
     .claude/skills/write-screen-spec/references/implementation-sync.md: sha256:30138442bdb974de58bc5dc9eb999621c091211cef5a2577330c26204170239f
     .claude/skills/write-screen-spec/references/openapi-bundle.md: sha256:6005712f7f2f7f1aeb664139fb4fd1d6294de7a4cbee933883359afb6b33e3e3
     .claude/skills/write-screen-spec/references/screen-map.schema.json: sha256:1fa3991674259343c7111f4b5626e612dddbbe675958038ec3dccbc979395b4a
     .claude/skills/write-screen-spec/references/snapshot-bounds.schema.json: sha256:64d46002e2840d00824e8b8a8d24082401813f02c461c5616b68259485d348b5
-    .claude/skills/write-screen-spec/references/snapshots.md: sha256:fe5c92ff198702f90693c8dace34ac574a1a51e06140700d19c12e41fdbcf45d
-    .claude/skills/write-screen-spec/references/spec-panel.md: sha256:2df6dc60901581c5f32eb9680736b916c8942c563bbda8fcab434f78a4599033
+    .claude/skills/write-screen-spec/references/snapshots.md: sha256:be5da31cffcc05b3f2416ecce5a146dd142cc027c0e5bb035f9b2e8e81651456
+    .claude/skills/write-screen-spec/references/spec-panel.md: sha256:4a49de9e985e31ad96c12865ff266f7d537b5670bb6bf19ccc0a38f46e3cc95d
     .claude/skills/write-screen-spec/scripts/allowed-removals.mts: sha256:c4a172f71334feca4e98b8f79a6b55b56e5503ca34f59786cbabbe1e7f4758c6
     .claude/skills/write-screen-spec/scripts/build-flow-svg.mts: sha256:9f75f8018b794a66df59e82f454759efcef26bd95e1bd175d8e68e6e5bcaab8a
     .claude/skills/write-screen-spec/scripts/build-flow-svg.test.mts: sha256:c95af078dcedcf549aa579de7fb327dcb06620200ee367b59eb8e580cd16f051
     .claude/skills/write-screen-spec/scripts/build-screen-spec.mts: sha256:829cf7a026452d804f3766bfb3b99e1e5ece81a12e2003ef0d8d5e27882f7780
     .claude/skills/write-screen-spec/scripts/build-screen-spec.test.mts: sha256:3cf19b8582ebc3acce921c951ada5cee1e1949cd758c8c39310c152369aba2cd
     .claude/skills/write-screen-spec/scripts/captured-keys.mts: sha256:94b33a6ba22c01b01d486981f50dddee3775fe61d92aada9db1ca3aad0bed274
-    .claude/skills/write-screen-spec/scripts/check-screens.mts: sha256:1091156f87b40f25a7a716556ea7edb8ddd9ec4824d25a8b8f18c43d5134ebcc
-    .claude/skills/write-screen-spec/scripts/check-screens.test.mts: sha256:28e9404f621e18b5bfd70159f99cfdb8078e706ac9d3c160582fab2c890bcab9
+    .claude/skills/write-screen-spec/scripts/check-screens.mts: sha256:c438b10d3623eadf4a32b3324b6e592773f95d8f2555a132e4b1b7c577cad891
+    .claude/skills/write-screen-spec/scripts/check-screens.test.mts: sha256:57292bc23a4483dd86f9b79db9842ba7fa88eac2399be9571c5e458738d3466c
     .claude/skills/write-screen-spec/scripts/copy-screen-templates.mts: sha256:7b6c515241dac52375f04f64686497e255220f920339c999a4eaab4eeb2fd36b
     .claude/skills/write-screen-spec/scripts/copy-screen-templates.test.mts: sha256:b9795d39a26e37242075a2a8db40f98dfbd7499e4c22a3347ee848d0c7a5f1b9
     .claude/skills/write-screen-spec/scripts/find-affected-screens.mts: sha256:e6534975c0c3ed84b3bbea55582dbad3a200fd9c950227ddc08d289f5f4240e3
     .claude/skills/write-screen-spec/scripts/find-affected-screens.test.mts: sha256:519ca9a0d96cf604c526f5c284b85819d73c8670d23f3dd44a32e5b83b3941d2
-    .claude/skills/write-screen-spec/scripts/generate-screen-elements.mts: sha256:acffd69368d29d98ec99aa83970747a29ba154dc0b92ba305d42a6f69d8f16f2
-    .claude/skills/write-screen-spec/scripts/generate-screen-elements.test.mts: sha256:9c3c6370c8bf748697cc51c92e92e988dcedc90219fd60c2d10a287a3714522b
+    .claude/skills/write-screen-spec/scripts/generate-screen-elements.mts: sha256:f7d4418954dbaacd3dac5fd9e8d39bf1c6a28b97873d377b0e95ee99d23554fb
+    .claude/skills/write-screen-spec/scripts/generate-screen-elements.test.mts: sha256:e22b008288d1f3fe1b5eb814eb4024a13cb1bf2c198387265cb2a9ab9b7d075b
     .claude/skills/write-screen-spec/scripts/generate-screen-snapshots.mts: sha256:56604f78f96f5739ee2ab13fc00bdd6c12828943f14070c00da0c705af9bb4c4
     .claude/skills/write-screen-spec/scripts/generate-screen-snapshots.test.mts: sha256:3d074575b5000157065e9b90c3e6c73741cbaed68aa2c35c95427aa43dc644e0
-    .claude/skills/write-screen-spec/scripts/parse-screen-markdown.mts: sha256:6e06eb1bc5dce3908d9fed385fc9126e2b1f4f494fc188155dc3939d735b8223
+    .claude/skills/write-screen-spec/scripts/parse-screen-markdown.mts: sha256:8c92bdca5746e4d900f2e9fbad367261c7788265206986b688592fe3237b1c51
     .claude/skills/write-screen-spec/scripts/parse-screen-markdown.test.mts: sha256:30df1387467f5f6baa7e59e3f46b09db00d017adb6e7a63ace609fbd60219d7f
     .claude/skills/write-screen-spec/scripts/read-openapi-spec.mts: sha256:b533adacc67616011429bdd5b3fd38dad2030bad4eba3bb93128188ce058ce04
     .claude/skills/write-screen-spec/scripts/read-openapi-spec.test.mts: sha256:6d7ab45f8ef9d26a655b5efeab2c726e7fd8095cfa83b4e53ad7117ac8ceebb1
@@ -1909,10 +1941,10 @@ dependencies:
     .claude/skills/write-screen-spec/scripts/read-screen-map.test.mts: sha256:4385f67c30bd5f9428593787f99464202d54493d69871db77a6d48a7d07b0a80
     .claude/skills/write-screen-spec/scripts/read-screens-config.mts: sha256:7c79ac5e9debbfb1b9d14ad35df0631599f07e0c5cd2ffceae4111a4d2bf00df
     .claude/skills/write-screen-spec/scripts/read-screens-config.test.mts: sha256:b776ef3603b1a7db095dcda8ae0b6619724cb82058ebc2d0d7c412cfc6ad668e
-    .claude/skills/write-screen-spec/scripts/screen-markdown-form.mts: sha256:8736a3f56a924eacc210a23c71c52471d8b1d1af635ca449264696bd9c5329cd
+    .claude/skills/write-screen-spec/scripts/screen-markdown-form.mts: sha256:2c5b84d3032b9975aa915caf2d71fecc45e97188e759c465b8da06fc7656a796
     .claude/skills/write-screen-spec/scripts/screen-markdown-form.test.mts: sha256:888831a8432affada8e1ea6a163808fc43998aa4481bb6107c82df731e87d867
     .claude/skills/write-screen-spec/scripts/testid-rules.mts: sha256:2d5912be974f654c287d3ad602c97628f7d3d294cda85bf5fc2c17cb53a859be
-  content_hash: sha256:d38b803fb71a1a3ab9bd3eb767463f21af9cc64668b1d8944e9158774ffddb2e
+  content_hash: sha256:f86170d3a740526a15933e4998b3780eeaad735e9748f5a028138d42097d6896
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/write-screen-spec/LICENSE
@@ -2412,9 +2444,9 @@ dependencies:
   materialization_repo_url: Fukuemon/agent-harness
   name: workflow
   host: github.com
-  resolved_commit: 6c42bc9817571caa2f36a3cbe8b59404f5432a43
-  resolved_ref: workflow-v0.1.2
-  version: 0.1.2
+  resolved_commit: 77e5870f75189daed76e307d7345435a4667f033
+  resolved_ref: workflow-v0.2.0
+  version: 0.2.0
   virtual_path: packages/workflow
   is_virtual: true
   package_type: marketplace_plugin
@@ -2423,9 +2455,12 @@ dependencies:
   - .agents/skills/run-session/LICENSE
   - .agents/skills/run-session/SKILL.md
   - .agents/skills/run-session/assets/github-actions/.github/workflows/issue-tree.yml
+  - .agents/skills/run-session/references/check-acceptance-rewrite.md
   - .agents/skills/run-session/references/check-issue-tree.md
   - .agents/skills/run-session/references/handoff-and-delegation.md
   - .agents/skills/run-session/references/worker-coordination.md
+  - .agents/skills/run-session/scripts/check-acceptance-rewrite.mts
+  - .agents/skills/run-session/scripts/check-acceptance-rewrite.test.mts
   - .agents/skills/run-session/scripts/check-issue-tree-specs.test.mts
   - .agents/skills/run-session/scripts/check-issue-tree.mts
   - .agents/skills/run-session/scripts/check-issue-tree.test.mts
@@ -2439,9 +2474,12 @@ dependencies:
   - .claude/skills/run-session/LICENSE
   - .claude/skills/run-session/SKILL.md
   - .claude/skills/run-session/assets/github-actions/.github/workflows/issue-tree.yml
+  - .claude/skills/run-session/references/check-acceptance-rewrite.md
   - .claude/skills/run-session/references/check-issue-tree.md
   - .claude/skills/run-session/references/handoff-and-delegation.md
   - .claude/skills/run-session/references/worker-coordination.md
+  - .claude/skills/run-session/scripts/check-acceptance-rewrite.mts
+  - .claude/skills/run-session/scripts/check-acceptance-rewrite.test.mts
   - .claude/skills/run-session/scripts/check-issue-tree-specs.test.mts
   - .claude/skills/run-session/scripts/check-issue-tree.mts
   - .claude/skills/run-session/scripts/check-issue-tree.test.mts
@@ -2455,9 +2493,12 @@ dependencies:
     .agents/skills/run-session/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .agents/skills/run-session/SKILL.md: sha256:81fcbaad208409b302d5d62ef63cd238002f94846fe3ca0a2489ac3cee6697d1
     .agents/skills/run-session/assets/github-actions/.github/workflows/issue-tree.yml: sha256:f06c99ead97468bfea3f0cffc258b01aac37934552ed7adea0943eded170cacf
+    .agents/skills/run-session/references/check-acceptance-rewrite.md: sha256:f5428bc5e278759ee591e7f8ccdd4100423d2bc1738e2ee9ce021927e67dbf8f
     .agents/skills/run-session/references/check-issue-tree.md: sha256:904a744860b85d77ef7e706dd0c29cb17ae8718f0d19de28b26a35288a70b5bd
     .agents/skills/run-session/references/handoff-and-delegation.md: sha256:8a0ff1cd948ff99fc15691f86941a514601188eb716cece48af7ceb6194afbe3
-    .agents/skills/run-session/references/worker-coordination.md: sha256:4be518eb7cec92cc2d40d986db27bcf0bdf8b597a14441bd7334210a0323952f
+    .agents/skills/run-session/references/worker-coordination.md: sha256:5ffe8331303036564d70ad1e8c3810bc1f35b017195e32f7849583eac86b6ce1
+    .agents/skills/run-session/scripts/check-acceptance-rewrite.mts: sha256:3f329a556cba80c2762e729f9910dd84d7ec0b6fa343373db12ac872c334a20a
+    .agents/skills/run-session/scripts/check-acceptance-rewrite.test.mts: sha256:89828708323d69fc08c6c4fd67b5e5e76510c93b4c25ec6bdbc2b83316540797
     .agents/skills/run-session/scripts/check-issue-tree-specs.test.mts: sha256:c239278bbe4404e7cd204f9d02a4d4a97725406dbd38f4796a412ba487be487e
     .agents/skills/run-session/scripts/check-issue-tree.mts: sha256:df617c84269768e4a60f55352c82c14de769d4a3a29c5c8e27b0e9b7f36141fe
     .agents/skills/run-session/scripts/check-issue-tree.test.mts: sha256:39dadfbfe2305df517496e210de28ec2f85713004115c96a4e2a5d84b1a7e727
@@ -2469,9 +2510,12 @@ dependencies:
     .claude/skills/run-session/LICENSE: sha256:a13d35ce1e4d66b1bb3376667ddea4436cdce048b8f56e4f1771d14cac90e621
     .claude/skills/run-session/SKILL.md: sha256:81fcbaad208409b302d5d62ef63cd238002f94846fe3ca0a2489ac3cee6697d1
     .claude/skills/run-session/assets/github-actions/.github/workflows/issue-tree.yml: sha256:f06c99ead97468bfea3f0cffc258b01aac37934552ed7adea0943eded170cacf
+    .claude/skills/run-session/references/check-acceptance-rewrite.md: sha256:f5428bc5e278759ee591e7f8ccdd4100423d2bc1738e2ee9ce021927e67dbf8f
     .claude/skills/run-session/references/check-issue-tree.md: sha256:904a744860b85d77ef7e706dd0c29cb17ae8718f0d19de28b26a35288a70b5bd
     .claude/skills/run-session/references/handoff-and-delegation.md: sha256:8a0ff1cd948ff99fc15691f86941a514601188eb716cece48af7ceb6194afbe3
-    .claude/skills/run-session/references/worker-coordination.md: sha256:4be518eb7cec92cc2d40d986db27bcf0bdf8b597a14441bd7334210a0323952f
+    .claude/skills/run-session/references/worker-coordination.md: sha256:5ffe8331303036564d70ad1e8c3810bc1f35b017195e32f7849583eac86b6ce1
+    .claude/skills/run-session/scripts/check-acceptance-rewrite.mts: sha256:3f329a556cba80c2762e729f9910dd84d7ec0b6fa343373db12ac872c334a20a
+    .claude/skills/run-session/scripts/check-acceptance-rewrite.test.mts: sha256:89828708323d69fc08c6c4fd67b5e5e76510c93b4c25ec6bdbc2b83316540797
     .claude/skills/run-session/scripts/check-issue-tree-specs.test.mts: sha256:c239278bbe4404e7cd204f9d02a4d4a97725406dbd38f4796a412ba487be487e
     .claude/skills/run-session/scripts/check-issue-tree.mts: sha256:df617c84269768e4a60f55352c82c14de769d4a3a29c5c8e27b0e9b7f36141fe
     .claude/skills/run-session/scripts/check-issue-tree.test.mts: sha256:39dadfbfe2305df517496e210de28ec2f85713004115c96a4e2a5d84b1a7e727
@@ -2480,7 +2524,7 @@ dependencies:
     .claude/skills/setup-workflow/assets/workflow.json: sha256:3f6104a63f1b347e69e9d3e468adff82930e494341763bda9c49902b8f32852a
     .claude/skills/setup-workflow/scripts/add-workflow-key.mts: sha256:05ea272f2afe206513bc489c22234c62220b37f69890e3734e9df12c107bb086
     .claude/skills/setup-workflow/scripts/add-workflow-key.test.mts: sha256:6b8158e6025b610ff813502fc23668a27d25663641764770fd1d920ec57fa50d
-  content_hash: sha256:8e27564d3cc5324715d61f338071206c8b97befdb4772fd4951c600813288f75
+  content_hash: sha256:3f0628f9e8e6bf92bd0651edfe3109b3de22482eb589b1f3a5e4312b08dec742
   declared_license: MIT
   carried_licenses:
   - path: .apm/skills/run-session/LICENSE
@@ -3533,7 +3577,16 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/review
   active_owner: fukuemon/agent-harness/packages/review
-  content_hash: sha256:c862434922ea8b62a860d7b4999ea8a39bbd815533a2ac6a3fb8fa6a2b33b019
+  content_hash: sha256:b005fcc2a3ac6e5ec31b6852ea6e0350bfa2c50b135f83d142236d4074f21ddf
+- kind: project-relative
+  target: claude
+  value: .claude/skills/review-by-viewpoints/references/count-reductions.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/review
+  active_owner: fukuemon/agent-harness/packages/review
+  content_hash: sha256:970cf1aa2714583ff4e24b6834af9b467da4d4e917dc06c36338fe4d70f23479
 - kind: project-relative
   target: claude
   value: .claude/skills/review-by-viewpoints/references/independent-review.md
@@ -3552,6 +3605,24 @@ deployments:
   - fukuemon/agent-harness/packages/review
   active_owner: fukuemon/agent-harness/packages/review
   content_hash: sha256:5177cf7384816e6bb2b583dd2f6da832d3bfabeef6d04e757438593b913f6548
+- kind: project-relative
+  target: claude
+  value: .claude/skills/review-by-viewpoints/scripts/check-count-reductions.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/review
+  active_owner: fukuemon/agent-harness/packages/review
+  content_hash: sha256:99638ec068c04201392c4950e017165c2bd13f76d745bd66fd82227cb887bab3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/review-by-viewpoints/scripts/check-count-reductions.test.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/review
+  active_owner: fukuemon/agent-harness/packages/review
+  content_hash: sha256:97d60ad8374fe319c2c6107d28673c7e02894e385f2a2b4f57051b89f28aed82
 - kind: project-relative
   target: claude
   value: .claude/skills/review-by-viewpoints/scripts/check-weakened-verification.mts
@@ -3662,6 +3733,15 @@ deployments:
   content_hash: sha256:f06c99ead97468bfea3f0cffc258b01aac37934552ed7adea0943eded170cacf
 - kind: project-relative
   target: claude
+  value: .claude/skills/run-session/references/check-acceptance-rewrite.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/workflow
+  active_owner: fukuemon/agent-harness/packages/workflow
+  content_hash: sha256:f5428bc5e278759ee591e7f8ccdd4100423d2bc1738e2ee9ce021927e67dbf8f
+- kind: project-relative
+  target: claude
   value: .claude/skills/run-session/references/check-issue-tree.md
   runtime: null
   scope: project
@@ -3686,7 +3766,25 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/workflow
   active_owner: fukuemon/agent-harness/packages/workflow
-  content_hash: sha256:4be518eb7cec92cc2d40d986db27bcf0bdf8b597a14441bd7334210a0323952f
+  content_hash: sha256:5ffe8331303036564d70ad1e8c3810bc1f35b017195e32f7849583eac86b6ce1
+- kind: project-relative
+  target: claude
+  value: .claude/skills/run-session/scripts/check-acceptance-rewrite.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/workflow
+  active_owner: fukuemon/agent-harness/packages/workflow
+  content_hash: sha256:3f329a556cba80c2762e729f9910dd84d7ec0b6fa343373db12ac872c334a20a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/run-session/scripts/check-acceptance-rewrite.test.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/workflow
+  active_owner: fukuemon/agent-harness/packages/workflow
+  content_hash: sha256:89828708323d69fc08c6c4fd67b5e5e76510c93b4c25ec6bdbc2b83316540797
 - kind: project-relative
   target: claude
   value: .claude/skills/run-session/scripts/check-issue-tree-specs.test.mts
@@ -4244,7 +4342,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/e2e
   active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:211d45c17950237cfae7f4317fe6911ee436c207e420e493d890a7c990eace0e
+  content_hash: sha256:fa2a0378da1e45a1c51507226ab8340212487f3b2490079fadc4c62cff7231cc
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-e2e-ci/LICENSE
@@ -4262,16 +4360,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/e2e
   active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:34039172f01d7e72300df19cbde441cf7e6f623c9c5a11b16d0b2334487667d3
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-e2e-ci/references/assertion-reductions.md
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/e2e
-  active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:9ebbe0b950d7f1a01de407af3d5291929054ff461c013cbe0f1ae998524a05b3
+  content_hash: sha256:2ccc05ba39d0863cb0dc7419f10d1fe584675e0fb6552236d3c6339f734498ae
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-e2e-ci/references/e2e-mock.test.mts
@@ -4335,24 +4424,6 @@ deployments:
   - fukuemon/agent-harness/packages/e2e
   active_owner: fukuemon/agent-harness/packages/e2e
   content_hash: sha256:5e215b5521c6afa1b9c77e8ed5b4b73e242b6d999bcfde4d4da7f9d1281caede
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.mts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/e2e
-  active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:02805e8e13c94154b01b60bbb1297ed8a49b5ae2beec40c103098b21df4348c0
-- kind: project-relative
-  target: claude
-  value: .claude/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.test.mts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/e2e
-  active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:20535126a10ec269a68f85fdfa4865d3a7cdd71f8ec91f52cfaac4667d65b352
 - kind: project-relative
   target: claude
   value: .claude/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.mts
@@ -6188,7 +6259,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/contributing
   active_owner: fukuemon/agent-harness/packages/contributing
-  content_hash: sha256:7fb0bcf0174246145d6d22f85358aef09108f795789db67013c58a208e1ad823
+  content_hash: sha256:8a4604fc522c6bfff7cd394e2a4c18a61d5975308d2ce4046f3bfbcf47da230c
 - kind: project-relative
   target: claude
   value: .claude/skills/write-issue-pr/references/pull-request.md
@@ -6332,7 +6403,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:e771117d2baa3119c8a8b4aa5765069dd89849192b7e3a1e85117d18363b3008
+  content_hash: sha256:f9eeb850b00ae893f729877bf8fa4493b7b23ef0be0193cfb320426ecf029e99
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.mts
@@ -6341,7 +6412,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:c999d1b159aa9a3c3135ede967b7a3b4637a223c3fe672cfc5fae81f57fe4786
+  content_hash: sha256:3fb71ed67cdf22d4cb27f0eac6d9bff71f6606adde7bcd18aaec89b8085455dc
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.test.mts
@@ -6350,7 +6421,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:3266b424ce470a3a8f69423dd8ba5ed292e8fec7537fced893192002df0a7cbf
+  content_hash: sha256:ca609b5c3b157d7bb60a4f52332c5c829a201c9fd0c9ebfaec14501276b2a16a
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/adapters/playwright/capture-stories.mts
@@ -6377,7 +6448,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:354755c5c44ac27c1c5956f2535b8e859026338d0b448be596b967596d3acadc
+  content_hash: sha256:d857afcc13859bf50985ca245427da610f0b45d01181dcb4f7983f88f3557e4a
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/adapters/playwright/screen-frontmatter.mts
@@ -6404,7 +6475,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:85e89c0faeee7b75186803ef12594223e17c03954f1ef8d34e4d984dbaffcbf2
+  content_hash: sha256:8f7c02162a8975c8dccb42f3fc5fd4cbbb2bd2dcd9815af4f7f64b408cfd3794
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.mts
@@ -6413,7 +6484,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:2b726bdd1dbf356e416847876bb93f58330571b14497a232fea38d8bea6b5413
+  content_hash: sha256:87fe550974798a80b8a4a9ef6c29bfa52281a4fa12359702e7af6342602e7e9b
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.test.mts
@@ -6485,7 +6556,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:0bf1c20792d3a239435e339c46e9e95de93e3a0f7019d175817ff7c2b335bc7b
+  content_hash: sha256:315a4ec8fab27fb754b47de4d147a66d972c4cc507831209679d96217f1466bf
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/adapters/storybook/local-file.test.mts
@@ -6503,7 +6574,79 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:67f3e1e9ee211d38bae53d01cc28aaebc79316343413c902974259acb13dac9c
+  content_hash: sha256:1ec92e11c6b8b77d198979191ebf5deb9b4caac9123fe21e12e11b28b32f8d25
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-screen-spec/assets/adapters/storybook/panel-bar.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:dbef48c93deda84883bbcaa1778a98932d5f374c631636fc87ca8e2a62c00e64
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-screen-spec/assets/adapters/storybook/panel-detail.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:03facd4206d4a8b34e3c1895605c2817ca2494cead8cc41eb7a4a51df712088d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-screen-spec/assets/adapters/storybook/panel-list.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:683e49f0bb90eae69ad2144789890031d2d7b1cf39bd68a3c043374835dda89f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-screen-spec/assets/adapters/storybook/panel-model.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:f0fee429abea27e96da98894bdb3b89abb7b11f26da36b10d11be5ede57853d1
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-screen-spec/assets/adapters/storybook/panel-model.test.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:3acb52b4c17418b35f5c004cfe029cc23739ec4b7c8077fe5cf98691fa93fdd6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-screen-spec/assets/adapters/storybook/panel-shot.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:443c5372d22a840373a27c802f84bd39141cd1501f1bf2eaa85485218a2ff974
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-screen-spec/assets/adapters/storybook/panel-style.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:7a8b88eb93bb747914975c4127ea562404ca400ab361a0a91e371f826d89a6d4
+- kind: project-relative
+  target: claude
+  value: .claude/skills/write-screen-spec/assets/adapters/storybook/panel-style.test.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:4bad64c1a35c144df749e375b896cca2c1a646a701000b156df7dce030341a80
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/adapters/storybook/preview.ts
@@ -6611,7 +6754,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:cf3bbab66163ba1cfe0943a881d351a31e31002791280bae58b12095915d51a8
+  content_hash: sha256:1c4ffb0d8bc89d6436b622616287d244eb242d5c9419d288cce10bb68ef354fc
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/assets/viewer/template.html
@@ -6674,7 +6817,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:fe5c92ff198702f90693c8dace34ac574a1a51e06140700d19c12e41fdbcf45d
+  content_hash: sha256:be5da31cffcc05b3f2416ecce5a146dd142cc027c0e5bb035f9b2e8e81651456
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/references/spec-panel.md
@@ -6683,7 +6826,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:2df6dc60901581c5f32eb9680736b916c8942c563bbda8fcab434f78a4599033
+  content_hash: sha256:4a49de9e985e31ad96c12865ff266f7d537b5670bb6bf19ccc0a38f46e3cc95d
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/allowed-removals.mts
@@ -6746,7 +6889,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:1091156f87b40f25a7a716556ea7edb8ddd9ec4824d25a8b8f18c43d5134ebcc
+  content_hash: sha256:c438b10d3623eadf4a32b3324b6e592773f95d8f2555a132e4b1b7c577cad891
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/check-screens.test.mts
@@ -6755,7 +6898,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:28e9404f621e18b5bfd70159f99cfdb8078e706ac9d3c160582fab2c890bcab9
+  content_hash: sha256:57292bc23a4483dd86f9b79db9842ba7fa88eac2399be9571c5e458738d3466c
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/copy-screen-templates.mts
@@ -6800,7 +6943,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:acffd69368d29d98ec99aa83970747a29ba154dc0b92ba305d42a6f69d8f16f2
+  content_hash: sha256:f7d4418954dbaacd3dac5fd9e8d39bf1c6a28b97873d377b0e95ee99d23554fb
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/generate-screen-elements.test.mts
@@ -6809,7 +6952,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:9c3c6370c8bf748697cc51c92e92e988dcedc90219fd60c2d10a287a3714522b
+  content_hash: sha256:e22b008288d1f3fe1b5eb814eb4024a13cb1bf2c198387265cb2a9ab9b7d075b
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/generate-screen-snapshots.mts
@@ -6836,7 +6979,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:6e06eb1bc5dce3908d9fed385fc9126e2b1f4f494fc188155dc3939d735b8223
+  content_hash: sha256:8c92bdca5746e4d900f2e9fbad367261c7788265206986b688592fe3237b1c51
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/parse-screen-markdown.test.mts
@@ -6908,7 +7051,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:8736a3f56a924eacc210a23c71c52471d8b1d1af635ca449264696bd9c5329cd
+  content_hash: sha256:2c5b84d3032b9975aa915caf2d71fecc45e97188e759c465b8da06fc7656a796
 - kind: project-relative
   target: claude
   value: .claude/skills/write-screen-spec/scripts/screen-markdown-form.test.mts
@@ -8033,7 +8176,16 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/review
   active_owner: fukuemon/agent-harness/packages/review
-  content_hash: sha256:c862434922ea8b62a860d7b4999ea8a39bbd815533a2ac6a3fb8fa6a2b33b019
+  content_hash: sha256:b005fcc2a3ac6e5ec31b6852ea6e0350bfa2c50b135f83d142236d4074f21ddf
+- kind: project-relative
+  target: codex
+  value: .agents/skills/review-by-viewpoints/references/count-reductions.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/review
+  active_owner: fukuemon/agent-harness/packages/review
+  content_hash: sha256:970cf1aa2714583ff4e24b6834af9b467da4d4e917dc06c36338fe4d70f23479
 - kind: project-relative
   target: codex
   value: .agents/skills/review-by-viewpoints/references/independent-review.md
@@ -8052,6 +8204,24 @@ deployments:
   - fukuemon/agent-harness/packages/review
   active_owner: fukuemon/agent-harness/packages/review
   content_hash: sha256:5177cf7384816e6bb2b583dd2f6da832d3bfabeef6d04e757438593b913f6548
+- kind: project-relative
+  target: codex
+  value: .agents/skills/review-by-viewpoints/scripts/check-count-reductions.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/review
+  active_owner: fukuemon/agent-harness/packages/review
+  content_hash: sha256:99638ec068c04201392c4950e017165c2bd13f76d745bd66fd82227cb887bab3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/review-by-viewpoints/scripts/check-count-reductions.test.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/review
+  active_owner: fukuemon/agent-harness/packages/review
+  content_hash: sha256:97d60ad8374fe319c2c6107d28673c7e02894e385f2a2b4f57051b89f28aed82
 - kind: project-relative
   target: codex
   value: .agents/skills/review-by-viewpoints/scripts/check-weakened-verification.mts
@@ -8162,6 +8332,15 @@ deployments:
   content_hash: sha256:f06c99ead97468bfea3f0cffc258b01aac37934552ed7adea0943eded170cacf
 - kind: project-relative
   target: codex
+  value: .agents/skills/run-session/references/check-acceptance-rewrite.md
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/workflow
+  active_owner: fukuemon/agent-harness/packages/workflow
+  content_hash: sha256:f5428bc5e278759ee591e7f8ccdd4100423d2bc1738e2ee9ce021927e67dbf8f
+- kind: project-relative
+  target: codex
   value: .agents/skills/run-session/references/check-issue-tree.md
   runtime: null
   scope: project
@@ -8186,7 +8365,25 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/workflow
   active_owner: fukuemon/agent-harness/packages/workflow
-  content_hash: sha256:4be518eb7cec92cc2d40d986db27bcf0bdf8b597a14441bd7334210a0323952f
+  content_hash: sha256:5ffe8331303036564d70ad1e8c3810bc1f35b017195e32f7849583eac86b6ce1
+- kind: project-relative
+  target: codex
+  value: .agents/skills/run-session/scripts/check-acceptance-rewrite.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/workflow
+  active_owner: fukuemon/agent-harness/packages/workflow
+  content_hash: sha256:3f329a556cba80c2762e729f9910dd84d7ec0b6fa343373db12ac872c334a20a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/run-session/scripts/check-acceptance-rewrite.test.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/workflow
+  active_owner: fukuemon/agent-harness/packages/workflow
+  content_hash: sha256:89828708323d69fc08c6c4fd67b5e5e76510c93b4c25ec6bdbc2b83316540797
 - kind: project-relative
   target: codex
   value: .agents/skills/run-session/scripts/check-issue-tree-specs.test.mts
@@ -8744,7 +8941,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/e2e
   active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:211d45c17950237cfae7f4317fe6911ee436c207e420e493d890a7c990eace0e
+  content_hash: sha256:fa2a0378da1e45a1c51507226ab8340212487f3b2490079fadc4c62cff7231cc
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-e2e-ci/LICENSE
@@ -8762,16 +8959,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/e2e
   active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:34039172f01d7e72300df19cbde441cf7e6f623c9c5a11b16d0b2334487667d3
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-e2e-ci/references/assertion-reductions.md
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/e2e
-  active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:9ebbe0b950d7f1a01de407af3d5291929054ff461c013cbe0f1ae998524a05b3
+  content_hash: sha256:2ccc05ba39d0863cb0dc7419f10d1fe584675e0fb6552236d3c6339f734498ae
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-e2e-ci/references/e2e-mock.test.mts
@@ -8835,24 +9023,6 @@ deployments:
   - fukuemon/agent-harness/packages/e2e
   active_owner: fukuemon/agent-harness/packages/e2e
   content_hash: sha256:5e215b5521c6afa1b9c77e8ed5b4b73e242b6d999bcfde4d4da7f9d1281caede
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.mts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/e2e
-  active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:02805e8e13c94154b01b60bbb1297ed8a49b5ae2beec40c103098b21df4348c0
-- kind: project-relative
-  target: codex
-  value: .agents/skills/setup-e2e-ci/references/shared/scripts/ci/check-assertion-reductions.test.mts
-  runtime: null
-  scope: project
-  owners:
-  - fukuemon/agent-harness/packages/e2e
-  active_owner: fukuemon/agent-harness/packages/e2e
-  content_hash: sha256:20535126a10ec269a68f85fdfa4865d3a7cdd71f8ec91f52cfaac4667d65b352
 - kind: project-relative
   target: codex
   value: .agents/skills/setup-e2e-ci/references/shared/scripts/ci/select-mock-specs.mts
@@ -10688,7 +10858,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/contributing
   active_owner: fukuemon/agent-harness/packages/contributing
-  content_hash: sha256:7fb0bcf0174246145d6d22f85358aef09108f795789db67013c58a208e1ad823
+  content_hash: sha256:8a4604fc522c6bfff7cd394e2a4c18a61d5975308d2ce4046f3bfbcf47da230c
 - kind: project-relative
   target: codex
   value: .agents/skills/write-issue-pr/references/pull-request.md
@@ -10832,7 +11002,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:e771117d2baa3119c8a8b4aa5765069dd89849192b7e3a1e85117d18363b3008
+  content_hash: sha256:f9eeb850b00ae893f729877bf8fa4493b7b23ef0be0193cfb320426ecf029e99
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.mts
@@ -10841,7 +11011,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:c999d1b159aa9a3c3135ede967b7a3b4637a223c3fe672cfc5fae81f57fe4786
+  content_hash: sha256:3fb71ed67cdf22d4cb27f0eac6d9bff71f6606adde7bcd18aaec89b8085455dc
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/adapters/playwright/capture-screen-snapshots.test.mts
@@ -10850,7 +11020,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:3266b424ce470a3a8f69423dd8ba5ed292e8fec7537fced893192002df0a7cbf
+  content_hash: sha256:ca609b5c3b157d7bb60a4f52332c5c829a201c9fd0c9ebfaec14501276b2a16a
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/adapters/playwright/capture-stories.mts
@@ -10877,7 +11047,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:354755c5c44ac27c1c5956f2535b8e859026338d0b448be596b967596d3acadc
+  content_hash: sha256:d857afcc13859bf50985ca245427da610f0b45d01181dcb4f7983f88f3557e4a
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/adapters/playwright/screen-frontmatter.mts
@@ -10904,7 +11074,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:85e89c0faeee7b75186803ef12594223e17c03954f1ef8d34e4d984dbaffcbf2
+  content_hash: sha256:8f7c02162a8975c8dccb42f3fc5fd4cbbb2bd2dcd9815af4f7f64b408cfd3794
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.mts
@@ -10913,7 +11083,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:2b726bdd1dbf356e416847876bb93f58330571b14497a232fea38d8bea6b5413
+  content_hash: sha256:87fe550974798a80b8a4a9ef6c29bfa52281a4fa12359702e7af6342602e7e9b
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/adapters/storybook/capture-story-snapshots.test.mts
@@ -10985,7 +11155,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:0bf1c20792d3a239435e339c46e9e95de93e3a0f7019d175817ff7c2b335bc7b
+  content_hash: sha256:315a4ec8fab27fb754b47de4d147a66d972c4cc507831209679d96217f1466bf
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/adapters/storybook/local-file.test.mts
@@ -11003,7 +11173,79 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:67f3e1e9ee211d38bae53d01cc28aaebc79316343413c902974259acb13dac9c
+  content_hash: sha256:1ec92e11c6b8b77d198979191ebf5deb9b4caac9123fe21e12e11b28b32f8d25
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-screen-spec/assets/adapters/storybook/panel-bar.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:dbef48c93deda84883bbcaa1778a98932d5f374c631636fc87ca8e2a62c00e64
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-screen-spec/assets/adapters/storybook/panel-detail.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:03facd4206d4a8b34e3c1895605c2817ca2494cead8cc41eb7a4a51df712088d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-screen-spec/assets/adapters/storybook/panel-list.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:683e49f0bb90eae69ad2144789890031d2d7b1cf39bd68a3c043374835dda89f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-screen-spec/assets/adapters/storybook/panel-model.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:f0fee429abea27e96da98894bdb3b89abb7b11f26da36b10d11be5ede57853d1
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-screen-spec/assets/adapters/storybook/panel-model.test.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:3acb52b4c17418b35f5c004cfe029cc23739ec4b7c8077fe5cf98691fa93fdd6
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-screen-spec/assets/adapters/storybook/panel-shot.tsx
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:443c5372d22a840373a27c802f84bd39141cd1501f1bf2eaa85485218a2ff974
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-screen-spec/assets/adapters/storybook/panel-style.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:7a8b88eb93bb747914975c4127ea562404ca400ab361a0a91e371f826d89a6d4
+- kind: project-relative
+  target: codex
+  value: .agents/skills/write-screen-spec/assets/adapters/storybook/panel-style.test.mts
+  runtime: null
+  scope: project
+  owners:
+  - fukuemon/agent-harness/packages/screens
+  active_owner: fukuemon/agent-harness/packages/screens
+  content_hash: sha256:4bad64c1a35c144df749e375b896cca2c1a646a701000b156df7dce030341a80
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/adapters/storybook/preview.ts
@@ -11111,7 +11353,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:cf3bbab66163ba1cfe0943a881d351a31e31002791280bae58b12095915d51a8
+  content_hash: sha256:1c4ffb0d8bc89d6436b622616287d244eb242d5c9419d288cce10bb68ef354fc
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/assets/viewer/template.html
@@ -11174,7 +11416,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:fe5c92ff198702f90693c8dace34ac574a1a51e06140700d19c12e41fdbcf45d
+  content_hash: sha256:be5da31cffcc05b3f2416ecce5a146dd142cc027c0e5bb035f9b2e8e81651456
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/references/spec-panel.md
@@ -11183,7 +11425,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:2df6dc60901581c5f32eb9680736b916c8942c563bbda8fcab434f78a4599033
+  content_hash: sha256:4a49de9e985e31ad96c12865ff266f7d537b5670bb6bf19ccc0a38f46e3cc95d
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/allowed-removals.mts
@@ -11246,7 +11488,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:1091156f87b40f25a7a716556ea7edb8ddd9ec4824d25a8b8f18c43d5134ebcc
+  content_hash: sha256:c438b10d3623eadf4a32b3324b6e592773f95d8f2555a132e4b1b7c577cad891
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/check-screens.test.mts
@@ -11255,7 +11497,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:28e9404f621e18b5bfd70159f99cfdb8078e706ac9d3c160582fab2c890bcab9
+  content_hash: sha256:57292bc23a4483dd86f9b79db9842ba7fa88eac2399be9571c5e458738d3466c
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/copy-screen-templates.mts
@@ -11300,7 +11542,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:acffd69368d29d98ec99aa83970747a29ba154dc0b92ba305d42a6f69d8f16f2
+  content_hash: sha256:f7d4418954dbaacd3dac5fd9e8d39bf1c6a28b97873d377b0e95ee99d23554fb
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/generate-screen-elements.test.mts
@@ -11309,7 +11551,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:9c3c6370c8bf748697cc51c92e92e988dcedc90219fd60c2d10a287a3714522b
+  content_hash: sha256:e22b008288d1f3fe1b5eb814eb4024a13cb1bf2c198387265cb2a9ab9b7d075b
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/generate-screen-snapshots.mts
@@ -11336,7 +11578,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:6e06eb1bc5dce3908d9fed385fc9126e2b1f4f494fc188155dc3939d735b8223
+  content_hash: sha256:8c92bdca5746e4d900f2e9fbad367261c7788265206986b688592fe3237b1c51
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/parse-screen-markdown.test.mts
@@ -11408,7 +11650,7 @@ deployments:
   owners:
   - fukuemon/agent-harness/packages/screens
   active_owner: fukuemon/agent-harness/packages/screens
-  content_hash: sha256:8736a3f56a924eacc210a23c71c52471d8b1d1af635ca449264696bd9c5329cd
+  content_hash: sha256:2c5b84d3032b9975aa915caf2d71fecc45e97188e759c465b8da06fc7656a796
 - kind: project-relative
   target: codex
   value: .agents/skills/write-screen-spec/scripts/screen-markdown-form.test.mts
