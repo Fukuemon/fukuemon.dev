@@ -260,6 +260,18 @@ describe("ビルド後の作り直し", () => {
     expect(await readFile(join(dir, "_astro/site.css"), "utf8")).toBe(odd + RULE);
   });
 
+  it("書き換えた CSS のパスだけを rewritten に記録し、未変更の CSS は記録しない", async () => {
+    const rewritten = new Set<string>();
+    await build({
+      html: heading("あ"),
+      css: both,
+      pageCss: ".untouched{color:red}",
+      options: { rewritten },
+    });
+
+    expect([...rewritten]).toStrictEqual([join(dir, "_astro/site.css")]);
+  });
+
   it("書体を当てない要素の字では、分割を作り直さない", async () => {
     await build({ html: `${heading("あ")}<p>い</p>`, css: both });
 
