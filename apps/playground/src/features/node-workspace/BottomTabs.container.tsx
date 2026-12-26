@@ -86,6 +86,8 @@ function BottomTabsView({
   return (
     <div
       className={styles["root"]}
+      data-element={variant === "switch" ? "ターミナルの切り替え" : "パネルのタブ"}
+      data-kind="操作"
       data-testid={
         variant === "switch" ? "playground-code-terminal-switch" : "playground-code-panel-tabs"
       }

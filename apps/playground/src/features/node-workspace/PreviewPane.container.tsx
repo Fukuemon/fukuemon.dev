@@ -2,6 +2,7 @@ import { Notice, PreviewFrame } from "@fukuemon/ui";
 
 import { useRuntime, useStartup } from "./useRuntimeContext";
 import {
+  PREVIEW_BAR_MARKS,
   PREVIEW_BAR_TEST_IDS,
   PREVIEW_TIMEOUT_MESSAGE,
   bootFailureMessage,
@@ -36,6 +37,10 @@ export function PreviewPane() {
             : undefined
       }
       // constraint: 起動中と実行待ちの案内には、プレビューの testid を付けない。E2E のモックでも、待ち受けた後だけプレビューがある
+      marks={{
+        ...PREVIEW_BAR_MARKS,
+        frame: active === undefined ? undefined : { "data-element": "プレビュー" },
+      }}
       testIds={{
         ...PREVIEW_BAR_TEST_IDS,
         frame: active === undefined ? undefined : "playground-code-preview",

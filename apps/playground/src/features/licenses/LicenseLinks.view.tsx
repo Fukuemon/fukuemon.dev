@@ -9,7 +9,14 @@ export function LicenseLinks({ links }: { links: readonly LicenseLink[] }) {
     <ul aria-label="ライセンスとソース" className={styles["list"]}>
       {links.map(({ id, label, href }) => (
         <li key={id}>
-          <Link data-testid={`playground-licenses-${id}`} href={href} isExternal isStandalone>
+          <Link
+            data-element={`「${label}」リンク`}
+            data-kind="操作"
+            data-testid={`playground-licenses-${id}`}
+            href={href}
+            isExternal
+            isStandalone
+          >
             {label}
           </Link>
         </li>

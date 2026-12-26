@@ -75,6 +75,7 @@ export function MenuWithHelp({
   const help: ActionMenuItem = {
     id: "help",
     label: "保存の状態について",
+    mark: { "data-element": "メニューの「保存の状態について」", "data-kind": "操作" },
     onSelect: () => setHelpOpen(true),
     testId: "playground-code-menu-help",
   };
@@ -89,11 +90,13 @@ export function MenuWithHelp({
           ...trailingItems,
         ]}
         label="メニュー"
+        mark={{ "data-element": "「…」メニューボタン", "data-kind": "操作" }}
         testId="playground-code-menu"
       />
       {isHelpOpen && hasHelp && (
         <div
           className={styles["help"]}
+          data-element="保存の状態のヘルプの説明"
           data-focus-ring="inset"
           data-testid="playground-code-help-text"
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない

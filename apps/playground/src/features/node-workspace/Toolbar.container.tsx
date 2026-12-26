@@ -19,7 +19,7 @@ import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLin
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
 import { SaveHelpLines } from "../../shared/page-header/SaveHelpLines";
-import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
+import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "./messages.logic";
 import type { NodeSession } from "./session.adapter";
 import styles from "./Toolbar.module.css";
@@ -340,6 +340,7 @@ export function Toolbar({
     <div className={band.root}>
       <header
         className={band.header}
+        data-element={embedded ? "ツールバー" : undefined}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
         ref={headerRef}
       >
@@ -361,6 +362,8 @@ export function Toolbar({
         )}
         {!narrow && hasSaved && (
           <Button
+            data-element="「初期の状態に戻す」ボタン"
+            data-kind="操作"
             data-testid="playground-code-reset"
             disabled={busy || running}
             onClick={openConfirm}
@@ -385,6 +388,7 @@ export function Toolbar({
                     ? bandStyles["srOnly"]
                     : bandStyles["saveStatus"]
                 }
+                data-element="保存の状態"
                 data-testid="playground-code-save-status"
                 ref={saveRef}
               >
@@ -394,6 +398,10 @@ export function Toolbar({
                 <HelpButton
                   density="compact"
                   label="保存の状態について"
+                  marks={{
+                    button: { "data-element": "保存の状態のヘルプ", "data-kind": "操作" },
+                    panel: { "data-element": "保存の状態のヘルプの説明" },
+                  }}
                   testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
                 >
                   <SaveHelpLines
@@ -411,6 +419,8 @@ export function Toolbar({
             <span className={styles["licenses"]}>
               <span className={styles["licensesLink"]}>
                 <Link
+                  data-element="「ライセンス」リンク"
+                  data-kind="操作"
                   data-testid="playground-code-licenses"
                   href={licensesUrl}
                   isExternal
@@ -422,6 +432,8 @@ export function Toolbar({
             </span>
           )}
           <Button
+            data-element="「実行」ボタン"
+            data-kind="操作"
             data-testid="playground-code-run"
             disabled={busy || !canRun}
             isLoading={running}
@@ -442,6 +454,10 @@ export function Toolbar({
                   label: "実行環境を起動し直す",
                   onSelect: () => void session.restart(),
                   isDisabled: busy,
+                  mark: {
+                    "data-element": "メニューの「実行環境を起動し直す」",
+                    "data-kind": "操作",
+                  },
                   testId: "playground-code-menu-restart",
                 },
                 ...(hasSaved
@@ -452,6 +468,10 @@ export function Toolbar({
                         onSelect: openConfirm,
                         isDanger: true,
                         isDisabled: busy || running,
+                        mark: {
+                          "data-element": "メニューの「初期の状態に戻す」",
+                          "data-kind": "操作" as const,
+                        },
                         testId: "playground-code-menu-reset",
                       },
                     ]
@@ -465,6 +485,7 @@ export function Toolbar({
                   onSelect: () => {
                     window.open(licensesUrl, "_blank", "noopener,noreferrer");
                   },
+                  mark: { "data-element": "メニューの「ライセンス」", "data-kind": "操作" },
                   testId: "playground-code-menu-licenses",
                 },
               ]}
@@ -484,6 +505,7 @@ export function Toolbar({
         isOpen={confirming}
         onCancel={cancelConfirm}
         onConfirm={reset}
+        marks={RESET_DIALOG_MARKS}
         testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"
       >

@@ -16,6 +16,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
       <Table
         density="compact"
         caption={`結果（${result.totalRows.toLocaleString()} 行）`}
+        captionMark={{ "data-element": "結果の行数" }}
         captionTestId="playground-code-sql-count"
         variant="grid"
       >
@@ -53,6 +54,8 @@ export function RowsTable({ result }: { result: SqlResult }) {
       </Table>
       <div className={styles["footer"]}>
         <Select
+          data-element="1 ページの行の数"
+          data-kind="入力"
           data-testid="playground-code-sql-page-size"
           density="compact"
           label="1 ページの行"
@@ -70,7 +73,12 @@ export function RowsTable({ result }: { result: SqlResult }) {
           ))}
         </Select>
         {range.pages > 1 && (
-          <div className={styles["pager"]} data-testid="playground-code-sql-pager">
+          <div
+            className={styles["pager"]}
+            data-element="ページ送り"
+            data-kind="操作"
+            data-testid="playground-code-sql-pager"
+          >
             <Button
               disabled={range.page === 0}
               onClick={() => setPage(range.page - 1)}

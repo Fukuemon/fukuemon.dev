@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { StateBadge } from "../../shared/notices/StateBadge";
 import { useRuntime, useSelection } from "./useRuntimeContext";
-import { MOVE_DIALOG_TEST_IDS } from "./messages.logic";
+import { MOVE_DIALOG_MARKS, MOVE_DIALOG_TEST_IDS } from "./messages.logic";
 import { canMoveInto, projectEntries, toTreeNodes } from "./tree.logic";
 import { useFileOperations } from "./useFileOperations";
 import styles from "./FilesPane.module.css";
@@ -44,9 +44,15 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   }, [failure, failureCount, announce]);
 
   return (
-    <div className={styles["root"]} data-testid="playground-code-files">
+    <div
+      className={styles["root"]}
+      data-element="ファイルの一覧"
+      data-kind="操作"
+      data-testid="playground-code-files"
+    >
       <FileTree
         items={toTreeNodes(entries)}
+        marks={MOVE_DIALOG_MARKS}
         sidebar={sidebar}
         testIds={MOVE_DIALOG_TEST_IDS}
         onCreate={operations?.create}

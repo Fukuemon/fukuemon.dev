@@ -1,7 +1,7 @@
 import { ActionMenu, ConfirmDialog } from "@fukuemon/ui";
 import { useEffect, useState } from "react";
 
-import { SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./test-ids";
+import { SAMPLE_SWITCH_DIALOG_MARKS, SAMPLE_SWITCH_DIALOG_TEST_IDS } from "./test-ids";
 
 /** メニューに並べるサンプル。url は、そのサンプルを開くページの URL である。 */
 export type SampleOption = { id: string; name: string; url: string };
@@ -55,15 +55,22 @@ export function SampleMenu({
             if (needsConfirm) setTarget(item);
             else go(item);
           },
+          mark: {
+            "data-element": "サンプルのメニューの項目",
+            "data-kind": "操作",
+            "data-repeat": "playground-code-sample-item-{id}",
+          },
           testId: `playground-code-sample-item-${item.id}`,
         }))}
         label="サンプルを切り替える"
+        mark={{ "data-element": "プロジェクトの名前", "data-kind": "操作" }}
         testId="playground-code-sample-menu"
       />
       <ConfirmDialog
         confirmLabel="切り替える"
         isConfirming={switching}
         isOpen={target !== undefined}
+        marks={SAMPLE_SWITCH_DIALOG_MARKS}
         onCancel={() => setTarget(undefined)}
         onConfirm={() => target && go(target)}
         testIds={SAMPLE_SWITCH_DIALOG_TEST_IDS}
