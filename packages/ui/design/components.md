@@ -210,18 +210,18 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### Toast
 
-- 使う場面: コードを動かす画面で、操作の結果と閉じられる一時的な注意を、下端の状態の行の上に暗い帯で重ねて出す。例は、保存の完了、初期状態に戻したときの「取り消す」、初期状態に戻せなかったとき。
+- 使う場面: コードを動かす画面で、操作の結果と閉じられる一時的な注意を、下端の状態の行の上に暗い帯で重ねて出す。例は保存の完了、初期状態に戻したときの「取り消す」、初期状態に戻せなかったとき。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 使わない場面と、代わりに使うもの: 解消するまで続く状態は `NoticeCountButton` と `NoticePanel`（移行前の画面では `AnchoredStatusBadge`）。ペインや結果の本文を置き換える知らせと、記事の注意書きは `Notice`。
 - 変種: `danger`（失敗）、`warning`（注意）、`info`（お知らせ）、`success`（完了）。種類は色だけで伝えず、異なる形の印（丸とバツ、三角と感嘆符、丸と i、チェックマーク）と読み上げる種類の文字でも区別する（`STATE-NOT-COLOR-ONLY`）。
-- 状態: 出ている、ボタンのフォーカス。完了は 4 秒、「取り消す」の付いたものは 5 秒で消え、失敗、注意、お知らせは閉じるまで残す。
-  - 明るい表示でも暗い面（`--app-color-toast-surface`）に白い文字（`--app-color-toast-text`）とぼかした影および内側の 1px の輪郭（`--app-shadow-toast`）で示す。角丸はタイトルだけなら `--app-radius-toast`（24px）、本文があれば `--app-radius-toast-body`（18px）にする。
-  - 高さは 48px 以上にし、Toast の中のボタン（「取り消す」と閉じるボタン）は 44×44px 以上にする（`TARGET-SIZE`）。「取り消す」の文字とフォーカスの輪は `--app-color-toast-action` を使う（`data-focus-ring="toast"`）。
+- 状態: 出ている、ボタンのフォーカス。完了は 4 秒、「取り消す」の付いたものは 5 秒で消える。失敗、注意、お知らせは閉じるまで残す。
+  - 明るい表示でも、暗い面（`--app-color-toast-surface`）に白い文字（`--app-color-toast-text`）を置き、ぼかした影と内側の 1px の輪郭（`--app-shadow-toast`）で示す。角丸はタイトルだけなら `--app-radius-toast`（24px）、本文があれば `--app-radius-toast-body`（18px）にする。
+  - 高さは 48px 以上にし、Toast の中のボタン（「取り消す」と閉じるボタン）は 44×44px 以上にする（`TARGET-SIZE`）。「取り消す」の文字とフォーカスの輪には `--app-color-toast-action` を使う（`data-focus-ring="toast"`）。
   - ハイコントラストでは影が消えるので、`CanvasText` の 1px の枠で境界を示す。
 - 内容の制約: `title` を必ず渡す。本文（`message`）は 1〜2 文にする。置ける操作のボタンは「取り消す」と閉じるボタンだけにし、ほかの復帰操作は `NoticePanel` に置く。
-  - 文字は `--app-text-notice-size`（14px）、行高 `--app-text-notice-line-height`（1.55）にし、タイトルを太字にする。
+  - 文字は `--app-text-notice-size`（14px）、行高は `--app-text-notice-line-height`（1.55）にし、タイトルを太字にする。
   - `Toast` だけで出さず、`ToastProvider` の `useToast` で出す。読み上げ、同時 1 件の規則、時間制御、置き場は `ToastProvider` と `ToastViewport` が持つ。
-- キーボード: 出てもフォーカスは移らない。F6 で Toast へフォーカスを移せ、Tab でボタン間を移動し、Enter か Space で操作する。消えるときに Toast 内にフォーカスがあれば、件数のボタン、デフォルトの戻し先（「…」など）、または元の要素へ移す。
+- キーボード: 出てもフォーカスは移らない。F6 で Toast へフォーカスを移せる。Tab でボタン間を移動し、Enter か Space で操作する。消えるときに Toast 内にフォーカスがあれば、フォーカスを件数のボタン、デフォルトの戻し先（「…」など）、または元の要素へ移す。
 
 ### LiveRegion
 
@@ -237,43 +237,43 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### ToastProvider
 
-- 使う場面: コードを動かす画面の全体を囲み、`Toast` を 1 件だけ持ち、続いている通知と履歴、読み上げの `LiveRegion` を常に置く。`ToastViewport` は 1 つの `ToastProvider` の中に 1 つだけ置く。
+- 使う場面: コードを動かす画面の全体を囲む。`Toast` を 1 件だけ持ち、続いている通知、履歴、読み上げの `LiveRegion` を常に置く。`ToastViewport` は 1 つの `ToastProvider` の中に 1 つだけ置く。
   - `Dialog` と `FileDrawer` が開いている間は、一番手前のモーダルの中の `LiveRegion` へ読み上げを移す。`ToastProvider` の外で使う `Dialog` と `FileDrawer` には `LiveRegion` を置かない。
 - 使わない場面と、代わりに使うもの: 記事の本文の注意は `Notice`。
 - 変種: なし。`useToast` は `show`、`dismiss`、`announce`、`setNotice`、`removeNotice` と、面を開閉する `openNoticePanel`、`closeNoticePanel`、`toggleNoticePanel` を返す。`useNoticeCenter` は件数ボタンと面が読む状態と操作を返す。
 - 状態: 知らせが無い、Toast を出している、「お知らせ」の面や `AnchoredStatusBadge` の詳細を開いていて Toast を隠している。
   - 時間制御: 完了は 4 秒、「取り消す」付きは 5 秒で消す。ポインタかフォーカスが Toast にある間と、「お知らせ」の面や詳細を開いている間は計測を止め、離れた後は残り時間を 1.5 秒以上にして数え直す。
   - 前の Toast への復帰: 失敗・注意・お知らせが出ている間に完了が出たときは、完了が消えた後に前の Toast へ戻す。
-  - 「取り消す」付きの保護: 「取り消す」の付いた Toast が出ている間に別の通知が出ても置き換えず、読み上げと件数の更新だけを先に行い、「取り消す」の付いた Toast が消えてから帯に出す。
-  - 置き場: `ToastViewport` は下端のバー、状態の行、補助キーの帯、端末の入力の行、ページ送り（`avoidBottom` props または `data-toast-avoid="bottom"`）の 10px 上に置く。操作の要素（`avoidInteractive` または `data-toast-avoid="interactive"`）と重なるときは、上の帯（`avoidTop` または `data-toast-avoid="top"`）の 8px 下へ移す。PC（48rem 以上）では中央に置いて幅を 520px までにし、スマホ（48rem 未満）では左右に 10px を空ける。
-  - 履歴: 閉じた失敗・注意・お知らせは新しい順に 20 件まで「これまでの通知」に残す。完了と「取り消す」の付いた Toast は残さない。
+  - 「取り消す」付きの保護: 「取り消す」の付いた Toast が出ている間に別の通知が出ても置き換えない。別の通知は読み上げと件数の更新だけを先に行い、「取り消す」の付いた Toast が消えてから帯に出す。
+  - 置き場: `ToastViewport` は下端のバー、状態の行、補助キーの帯、端末の入力の行、ページ送り（`avoidBottom` props または `data-toast-avoid="bottom"`）の 10px 上に置く。操作の要素（`avoidInteractive` または `data-toast-avoid="interactive"`）と重なるときは、上の帯（`avoidTop` または `data-toast-avoid="top"`）の 8px 下へ移す。PC（48rem 以上）では中央に置き、幅を 520px までにする。スマホ（48rem 未満）では左右に 10px を空ける。
+  - 履歴: 閉じた失敗・注意・お知らせは、新しい順に 20 件まで「これまでの通知」に残す。完了と「取り消す」の付いた Toast は残さない。
 - 内容の制約: `show` の `urgency` は、失敗を `alert`、それ以外を `status` にする。
 - キーボード: F6 で表示中の Toast へフォーカスを移せる。消えるときに Toast 内にフォーカスがあれば、`NoticeCountButton`、`fallbackFocusRef`（例: 「…」）、元の要素の順にフォーカスを戻す。
 
 ### NoticeCountButton
 
-- 使う場面: 下端の状態の行に置き、続いている通知（失敗、注意、お知らせ）を件数でまとめて示し、押すと `NoticePanel` を開く。完了は件数に入れない。
+- 使う場面: 下端の状態の行に置き、続いている通知（失敗、注意、お知らせ）を件数でまとめて示す。押すと `NoticePanel` を開く。完了は件数に入れない。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 使わない場面と、代わりに使うもの: 押せない状態の印（HTTP の状態コード、記事の種別）は `StatusBadge`。
 - 変種: なし。0 件のときは何も描画しない。1 件のときは印と短い名前、2 件以上のときは失敗・注意・お知らせの順に「失敗 2 注意 2 お知らせ 1」のように出す。
 - 状態: 閉じている、開いている（`aria-expanded="true"`）、hover とフォーカス。
-  - 高さは 24px、角丸は 12px（`--app-radius-pill`）、文字は `--app-text-compact-size`（12px）の太字にする。触る端末（`pointer: coarse`）では見た目の外まで 44×44px 以上の押せる領域を広げる（`TARGET-SIZE`）。
-  - 失敗を 1 件でも含むときは枠を `--app-color-danger` にし、ハイコントラストでは開いた状態を選択の色（`--app-forced-on`）で示す。
-- 内容の制約: 1 件表示では短い名前と種類の読み上げ文字をそろえ、色だけで種類を伝えない（`STATE-NOT-COLOR-ONLY`）。
+  - 高さは 24px、角丸は 12px（`--app-radius-pill`）、文字は `--app-text-compact-size`（12px）の太字にする。触る端末（`pointer: coarse`）では、押せる領域を見た目の外まで 44×44px 以上に広げる（`TARGET-SIZE`）。
+  - 失敗を 1 件でも含むときは枠を `--app-color-danger` にする。ハイコントラストでは開いた状態を選択の色（`--app-forced-on`）で示す。
+- 内容の制約: 1 件のときは短い名前と種類の読み上げ文字をそろえ、色だけで種類を伝えない（`STATE-NOT-COLOR-ONLY`）。
 - キーボード: Enter か Space で `NoticePanel` を開閉する。
 
 ### NoticePanel
 
 - 使う場面: `NoticeCountButton` またはメニューから開き、「今の状態」と「これまでの通知」をまとめて読む「お知らせ」の面。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
-- 使わない場面と、代わりに使うもの: 一過性の操作完了や「取り消す」は `Toast`。ペインや結果の本文を置き換える表示は `Notice`。
+- 使わない場面と、代わりに使うもの: 一過性の操作の完了や「取り消す」は `Toast`。ペインや結果の本文を置き換える表示は `Notice`。
 - 変種: 配置の `anchored`（デフォルト、ボタンの上下に重ねる）と `inline`（通常の流れに置く）。
 - 状態: 閉じている、開いている（今の状態が空／1 件以上、これまでの通知が空／1 件以上）。
   - 幅は PC で 400px、スマホで画面の幅から左右 10px ずつを引いた幅にし、高さは 520px までにする。角丸は 18px（`--app-radius-toast-body`）、文字は `--app-text-notice-size`（14px）、行高は `--app-text-notice-panel-line-height`（1.6）にする。
   - タイトルは「お知らせ」とし、中は「今の状態」と「これまでの通知」の 2 つに分ける。今の状態は失敗・注意・お知らせの順に並べ、無いときは「今、知らせることはありません。」と出す。
   - 開いている間は `Toast` を隠して時間計測を止める。
 - 内容の制約: 「今の状態」の 1 件につき復帰の操作を 1 つまで置ける（押せる高さ 44px 以上）。「これまでの通知」には操作ボタンを置かない。
-- キーボード: 開くと閉じるボタンへフォーカスを移す。Escape キーか閉じるボタンで閉じ、開いた元のボタンへフォーカスを戻す。面の外を押すとフォーカスを移さず閉じる。
+- キーボード: 開くと、閉じるボタンへフォーカスを移す。Escape キーか閉じるボタンで閉じ、開いた元のボタンへフォーカスを戻す。面の外を押すとフォーカスを移さず閉じる。
 
 ### AnchoredStatusBadge
 
@@ -713,19 +713,19 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
   | 知らせの種類                                               | Toast を出すか              | 状態の行の件数に残るか                       | 消え方                                                                 |
   | ---------------------------------------------------------- | --------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
-  | 完了（保存完了など）                                       | 出す（`Toast`）             | 残らない                                     | 4 秒で消える（「これまでの通知」に残さない）                           |
+  | 完了（保存の完了など）                                     | 出す（`Toast`）             | 残らない                                     | 4 秒で消える（「これまでの通知」に残さない）                           |
   | 「取り消す」付き（初期状態に戻した直後など）               | 出す（`Toast`）             | 残らない                                     | 5 秒で消える（「これまでの通知」に残さない）                           |
   | 失敗・注意・お知らせ（一時的）                             | 出す（`Toast`）             | 残らない                                     | 閉じるまで残る。閉じると「これまでの通知」に 20 件まで残る             |
   | 失敗・注意・お知らせ（継続する状態）                       | 必要に応じて出す（`Toast`） | 残る（`NoticeCountButton` と `NoticePanel`） | 状態が解消するまで「今の状態」に残り、解消後は「これまでの通知」に移る |
   | ペインや結果の本文を置き換えるエラーと待ち、記事の注意書き | 出さない（`Notice`）        | 残らない                                     | 本文が戻るまで残す                                                     |
 
-- 読み上げ: `Toast` と継続する通知は、`ToastProvider` が常に置く `LiveRegion` で読み上げる。失敗は `alert`、それ以外は `status` にし、通知が出たときにフォーカスを移さない。
+- 読み上げ: `Toast` と継続する通知は、`ToastProvider` が常に置く `LiveRegion` で読み上げる。失敗は `alert`、それ以外は `status` にする。通知が出たときにフォーカスを移さない。
   - `Toast`、`NoticeCountButton`、`NoticePanel`、`AnchoredStatusBadge` の画面に出す要素には `role="alert"` と `role="status"` を付けない。
   - 本文を置き換える `Notice` は、失敗のときだけ `isAlert` で読み上げる。
-- 同時に出す数と時間の制御: `Toast` は 1 件だけにする。完了は 4 秒、「取り消す」付きは 5 秒で消し、失敗・注意・お知らせは閉じるまで残す。ポインタかフォーカスが Toast にある間と、`NoticePanel` や `AnchoredStatusBadge` の詳細を開いている間は時間を数えず、離れた後は残り時間を 1.5 秒以上にして数え直す。
+- 同時に出す数と時間の制御: `Toast` は 1 件だけにする。完了は 4 秒、「取り消す」付きは 5 秒で消す。失敗・注意・お知らせは閉じるまで残す。ポインタかフォーカスが Toast にある間と、`NoticePanel` や `AnchoredStatusBadge` の詳細を開いている間は時間を数えず、離れた後は残り時間を 1.5 秒以上にして数え直す。
   - 失敗・注意・お知らせが出ている間に完了が出たときは、完了が消えた後に前の Toast へ戻す。
   - 「取り消す」の付いた Toast が出ている間に別の通知が出ても置き換えない。別の通知は読み上げと件数の更新だけを先に行い、「取り消す」の付いた Toast が消えてから帯に出す。
 - `Toast` と面の排他: `NoticePanel`（および移行前の `AnchoredStatusBadge` の詳細）を開いている間は、`Toast` を隠して時間計測を止め、閉じると出し直す。
   - 通知が出ても、`NoticePanel` は自動で開かない。
-- 置き場と幅: `Toast` は下端のバー、状態の行、補助キーの帯、端末の入力の行、ページ送りの 10px 上に置き、操作の要素と重なるときは上の帯の下へ移す。PC では中央に置いて幅を 520px までにし、スマホでは左右に 10px を空ける。320px の幅でも文字が途切れず横にはみ出さない（`LAYOUT-OVERFLOW`）。
-  - `NoticePanel` は PC で幅 400px、スマホで画面幅から左右 10px ずつを引いた幅にし、高さは 520px までにする。
+- 置き場と幅: `Toast` は下端のバー、状態の行、補助キーの帯、端末の入力の行、ページ送りの 10px 上に置き、操作の要素と重なるときは上の帯の下へ移す。PC では中央に置き、幅を 520px までにする。スマホでは左右に 10px を空ける。320px の幅でも文字が途切れず横にはみ出さない（`LAYOUT-OVERFLOW`）。
+  - `NoticePanel` は PC で幅 400px、スマホで画面の幅から左右 10px ずつを引いた幅にし、高さは 520px までにする。
