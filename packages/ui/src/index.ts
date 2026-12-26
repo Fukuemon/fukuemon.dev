@@ -92,6 +92,10 @@ export type {
   HttpHeader,
   HttpMessage,
 } from "./case/HttpExchangeList/HttpExchangeList";
+export { NoticeCountButton } from "./case/NoticeCountButton/NoticeCountButton";
+export type { NoticeCountButtonProps } from "./case/NoticeCountButton/NoticeCountButton";
+export { NoticePanel } from "./case/NoticePanel/NoticePanel";
+export type { NoticePanelProps, NoticePanelTestIds } from "./case/NoticePanel/NoticePanel";
 export { PaneTabs } from "./case/PaneTabs/PaneTabs";
 export type { PaneTabItem, PaneTabsPlacement, PaneTabsProps } from "./case/PaneTabs/PaneTabs";
 export { PreviewFrame } from "./case/PreviewFrame/PreviewFrame";

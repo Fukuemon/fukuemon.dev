@@ -23,6 +23,8 @@ import * as consoleEntryList from "../case/ConsoleEntryList/ConsoleEntryList.sto
 import * as editorFrame from "../case/EditorFrame/EditorFrame.stories";
 import * as fileTree from "../case/FileTree/FileTree.stories";
 import * as httpExchangeList from "../case/HttpExchangeList/HttpExchangeList.stories";
+import * as noticeCountButton from "../case/NoticeCountButton/NoticeCountButton.stories";
+import * as noticePanel from "../case/NoticePanel/NoticePanel.stories";
 import * as previewFrame from "../case/PreviewFrame/PreviewFrame.stories";
 import { present } from "./present";
 
@@ -83,6 +85,9 @@ const cases: [string, ComponentType][] = [
   ["HelpButton の compact", composeStories(helpButton).Compact],
   ["Tabs の compact", composeStories(tabs).Compact],
   ["Toast の閉じるボタン", composeStories(toast).Danger],
+  ["NoticeCountButton の 1 件", composeStories(noticeCountButton).Single],
+  ["NoticeCountButton の 5 件", composeStories(noticeCountButton).Five],
+  ["NoticePanel の 5 件", composeStories(noticePanel).FiveItems],
   ["AnchoredStatusBadge のバッジ", composeStories(anchoredStatusBadge).Danger],
   ["ConsoleEntryList", composeStories(consoleEntryList).Default],
   ["HttpExchangeList", composeStories(httpExchangeList).Default],
