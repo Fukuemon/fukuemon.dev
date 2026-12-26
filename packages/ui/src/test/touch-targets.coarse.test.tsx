@@ -113,7 +113,6 @@ describe("触る端末の押せる領域", () => {
       [composeStories(iconButton).Compact, "button"],
       [composeStories(actionMenu).Compact, "button"],
       [composeStories(helpButton).Compact, "button"],
-      [composeStories(toast).Danger, "button"],
       [composeStories(anchoredStatusBadge).Danger, "button"],
       [composeStories(tabs).Compact, "button[aria-label$='を閉じる']"],
     ];

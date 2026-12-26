@@ -55,7 +55,7 @@ export type { TabItem, TabsProps } from "./base/Tabs/Tabs";
 export { TextField } from "./base/TextField/TextField";
 export type { TextFieldProps } from "./base/TextField/TextField";
 export { Toast } from "./base/Toast/Toast";
-export type { ToastProps, ToastTone } from "./base/Toast/Toast";
+export type { ToastProps, ToastTestIds, ToastTone, ToastUndoAction } from "./base/Toast/Toast";
 export { TreeView } from "./base/TreeView/TreeView";
 export type { TreeEditor, TreeNode, TreeViewProps } from "./base/TreeView/TreeView";
 export { AnchoredStatusBadge } from "./case/AnchoredStatusBadge/AnchoredStatusBadge";
@@ -114,8 +114,23 @@ export type {
   TableOfContentsItem,
   TableOfContentsProps,
 } from "./case/TableOfContents/TableOfContents";
-export { ToastProvider, ToastViewport, useToast } from "./case/ToastProvider/ToastProvider";
+export {
+  ToastProvider,
+  ToastViewport,
+  useNoticeCenter,
+  useToast,
+} from "./case/ToastProvider/ToastProvider";
 export type {
+  NoticeAction,
+  NoticeHistoryItem,
+  NoticeItem,
+  NoticeKind,
+  NoticeKindCount,
+} from "./case/ToastProvider/notice-types";
+export type { ToastAvoidTarget } from "./case/ToastProvider/toast-placement";
+export type {
+  NoticeCenterState,
+  SetNoticeOptions,
   ToastApi,
   ToastOptions,
   ToastProviderProps,
