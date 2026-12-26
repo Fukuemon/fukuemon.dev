@@ -84,7 +84,7 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
  * backend を起動できないブラウザでは、起動せずに、backend が返す理由の BootError で失敗する。
  *
  * @param backend - 起動に使う実行環境バックエンド
- * @param options - 初期ファイル、DB 利用有無、進捗・通知コールバック
+ * @param options - 初期ファイル、DB の利用有無、進捗・通知コールバック
  * @param timeoutMs - 起動の待ち上限（ms）。省くと `BOOT_TIMEOUT_MS`（30000）
  * @returns 起動した `NodeRuntime`
  * @throws {BootError} 非対応環境、タイムアウト、または起動処理の失敗時

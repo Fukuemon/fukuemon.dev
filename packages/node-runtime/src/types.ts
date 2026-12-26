@@ -25,7 +25,7 @@ export type BootOptions = {
 export type BootStage = "disk" | "kernel";
 
 /**
- * packages-reset は版が変わって、packages-reset-after-failure は起動の失敗の後に起動して、追加のパッケージが消えたこと。残りの 2 つは追加のパッケージが保存されないことで、
+ * packages-reset はバージョンが変わって、packages-reset-after-failure は起動の失敗の後に起動して、追加のパッケージが消えたこと。残りの 2 つは追加のパッケージが保存されないことで、
  * not-persisted は別のタブがディスクを使っているとき、not-persisted-browser はブラウザがディスクを開かせないときである。
  */
 export type BootNotice =
@@ -190,7 +190,7 @@ export type NodeRuntime = {
   files: {
     tree: Store<readonly FileEntry[]>;
     changes: { subscribe: (onChange: (paths: readonly string[]) => void) => () => void };
-    /** 同じパスのファイルかディレクトリが、実行環境にあるか。ツリーに出さない node_modules のパッケージの中身も確かめる。親のディレクトリが無いときは、失敗する。 */
+    /** 同じパスのファイルかディレクトリが、実行環境にあるか。ツリーに出さない node_modules のパッケージの中身も確認する。親のディレクトリが無いときは、失敗する。 */
     exists: (path: string) => Promise<boolean>;
     read: (path: string) => Promise<string>;
     /** 作業ディレクトリのファイルを、パスの順に全て読む。exclude に当たるパスは読まない。 */
@@ -226,7 +226,7 @@ export type NodeRuntime = {
   dispose: () => Promise<void>;
 };
 
-/** Node 実行環境の起動に失敗した理由の分類。画面の案内出し分けに使う。 */
+/** Node 実行環境の起動に失敗した理由の分類。画面の案内の出し分けに使う。 */
 export type BootFailureReason = "not-isolated" | "unsupported-engine" | "timeout" | "failed";
 
 /** Node の実行環境の起動の失敗。reason で、画面に出す理由を分ける。 */

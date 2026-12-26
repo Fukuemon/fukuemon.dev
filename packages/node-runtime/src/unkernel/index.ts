@@ -60,7 +60,7 @@ export function createUnkernelBackend({
  * 同じページで起動し直すときは、同じ backend を使う。ディスクの世代を進めるためである。
  *
  * @param backend - `createUnkernelBackend` で作ったバックエンド
- * @param options - 初期ファイル、DB 利用有無、進捗・通知コールバック
+ * @param options - 初期ファイル、DB の利用有無、進捗・通知コールバック
  * @returns 起動した `NodeRuntime`
  * @throws {BootError} 非対応環境、タイムアウト、または起動処理の失敗時
  * @example

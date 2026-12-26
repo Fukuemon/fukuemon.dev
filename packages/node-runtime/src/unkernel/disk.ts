@@ -1,6 +1,6 @@
 /** OPFS の永続ディスクの世代、記録、単一タブのロック（packages/node-runtime/DesignDoc.md の「OPFS ディスクの識別と破棄」）。 */
 
-/** OPFS 上の永続ディスクを識別する名前とイメージの版。 */
+/** OPFS 上の永続ディスクを識別する名前とイメージのバージョン。 */
 export type DiskId = { name: string; version: string };
 
 /** IndexedDB に持つ記録。stale は、消せていない古いディスクである。 */
@@ -16,9 +16,9 @@ export type DiskStore = {
 export type DiskPlan = {
   disk: DiskId;
   stale: readonly DiskId[];
-  /** 版が変わり、追加で入れたパッケージが消えるとき。 */
+  /** バージョンが変わり、追加で入れたパッケージが消えるとき。 */
   versionChanged: boolean;
-  /** 版が同じ記録のディスクを開かず、次の世代を開くとき。 */
+  /** バージョンが同じ記録のディスクを開かず、次の世代を開くとき。 */
   replaced: boolean;
 };
 
@@ -29,7 +29,7 @@ const generationOf = (name: string) => Number(/~(\d+)$/.exec(name)?.[1] ?? 0);
  * opened は、このページで開いて、まだ記録から消す対象を引き継いでいないディスクで、失敗した起動のものを含む。
  *
  * @param materialId - 教材の ID
- * @param version - イメージの版（`<osId>.<nmId>`）
+ * @param version - イメージのバージョン（`<osId>.<nmId>`）
  * @param record - IndexedDB に保存済みの記録。未保存なら undefined
  * @param restarted - 同じページでの再起動か
  * @param opened - このページで既に開いたディスク一覧

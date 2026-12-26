@@ -12,7 +12,7 @@ export type PageEvents = {
  * dispose は、待っている分をすぐに呼んでから、受信をやめる。
  *
  * @param sync - 仮想マシンのディスクを永続領域へ同期する関数
- * @param page - `visibilitychange` と `pagehide` を購読するページイベント源
+ * @param page - `visibilitychange` と `pagehide` を購読する先
  * @returns 書き込み通知（`written`）と終了時の強制同期・解除（`dispose`）
  */
 export function createSyncScheduler(sync: () => Promise<unknown>, page: PageEvents) {

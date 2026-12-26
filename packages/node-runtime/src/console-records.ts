@@ -219,7 +219,7 @@ const parseLineWithWeight = (line: string) => {
 export const parseConsoleRecord = (value: unknown) => parseWithWeight(value)?.record;
 
 /**
- * 記録の行の中身（頭を除いた JSON）を読む。
+ * 記録の行の中身（先頭を除いた JSON）を読む。
  *
  * @param line - `CONSOLE_PREFIX` を除いた 1 行の JSON 文字列
  * @returns 検証済みの記録（`level`・`time`・`args`）。不正なときは undefined

@@ -35,7 +35,7 @@ const knownErrors = new WeakSet<Error>();
 /**
  * プレビューの origin へ渡してよい固定の文の Error を作る。
  *
- * @param message 応答やヘッダの値を含まない固定の文
+ * @param message - 応答やヘッダの値を含まない固定の文
  * @returns 作った Error
  * @example
  * throw guestError("path の形が違う");
@@ -49,7 +49,7 @@ export function guestError(message: string): Error {
 /**
  * `guestError` で作った Error かを調べる。
  *
- * @param error 受けた値
+ * @param error - 受けた値
  * @returns `guestError` で作った Error のとき true
  * @example
  * const text = isGuestError(error) ? String(error) : "Error: ゲストの応答を受け取れない";
@@ -245,10 +245,10 @@ function wrapSocket(
 /**
  * 1 つの要求を 1 本の接続で送り、応答の頭と本文を返す。
  *
- * @param vm 接続と `fetchOver` を持つ仮想マシン
- * @param port ゲストのサーバーのポート。1 から 65535
- * @param request 送る要求。`cookie` と `accept-encoding` などの禁止ヘッダは、受けた値を捨てる
- * @param signal 中断の信号。中断すると、接続を切り、本文の読み出しも失敗する
+ * @param vm - 接続と `fetchOver` を持つ仮想マシン
+ * @param port - ゲストのサーバーのポート。1 から 65535
+ * @param request - 送る要求。`cookie` と `accept-encoding` などの禁止ヘッダは、受けた値を捨てる
+ * @param signal - 中断の信号。中断すると、接続を切り、本文の読み出しも失敗する
  * @returns 応答。失敗するときは `guestError` か、`fetchOver` の例外を投げる
  * @example
  * const response = await requestGuest(vm, 3000, request, controller.signal);
