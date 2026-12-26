@@ -1,5 +1,6 @@
 import type { SqlDatabase, SqlError, SqlResult } from "./index";
 
+/** テーブルに含まれる 1 つの列の定義。 */
 export type SchemaColumn = {
   name: string;
   /** `format_type` の文。`character varying(20)` のように、長さと精度を含む。 */
@@ -10,6 +11,7 @@ export type SchemaColumn = {
   foreignKey: boolean;
 };
 
+/** テーブルに設定された 1 つの外部キー制約。 */
 export type ForeignKey = {
   name: string;
   /** 参照する側の列。複合キーでは、制約の列の順に並ぶ。 */
@@ -18,6 +20,7 @@ export type ForeignKey = {
   references: { table: string; oid: string; columns: readonly string[] };
 };
 
+/** `search_path` から見える 1 つのテーブルの定義と制約。 */
 export type SchemaTable = {
   name: string;
   /** テーブルの OID の文。外部キーの参照先の references.oid と比べて、同じテーブルかを決める。 */
@@ -28,8 +31,10 @@ export type SchemaTable = {
   foreignKeys: readonly ForeignKey[];
 };
 
+/** `readSchema` が返すテーブル一覧。テーブルは名前の昇順に並ぶ。 */
 export type DatabaseSchema = { tables: readonly SchemaTable[] };
 
+/** `readSchema` の戻り値。取得できたスキーマ、または失敗時の `SqlError` を持つ。 */
 export type SchemaResponse = { schema: DatabaseSchema } | { error: SqlError };
 
 /**
@@ -145,6 +150,12 @@ function parseSchema(result: Pick<SqlResult, "rows">): DatabaseSchema {
 /**
  * DB のスキーマを読む。SQL の実行と同じ列に並ぶので、Node の接続がトランザクションを開いている間は待ち、待ちきれないと error を返す。
  * 読めないときも失敗せず、error を持つ値を返す。DB が止まっているときは、run を呼ばずに error を返す。Web Worker で動かす DB は、run を呼ぶと止まった Web Worker を作り直すためである。
+ *
+ * @param database - `run` と任意の `status` を持つ SQL データベース
+ * @returns スキーマのテーブル一覧、または失敗時の `SqlError`
+ * @example
+ * const res = await readSchema(database);
+ * if ("schema" in res) console.log(res.schema.tables);
  */
 export async function readSchema(
   database: Pick<SqlDatabase, "run"> & Partial<Pick<SqlDatabase, "status">>,
