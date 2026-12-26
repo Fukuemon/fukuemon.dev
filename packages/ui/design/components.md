@@ -248,9 +248,10 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 「取り消す」付きの保護: 「取り消す」の付いた Toast が出ている間に別の通知が出ても置き換えない。別の通知は読み上げと件数の更新だけを先に行い、「取り消す」の付いた Toast が消えてから帯に出す。
     - 完了、失敗の順で来たときは、完了は来たときに読み上げだけを行い、「取り消す」付きが消えた後に失敗だけを出す。
     - 完了が 2 件続いたときは、それぞれ来たときに読み上げを行い、「取り消す」付きが消えた後は後の 1 件だけを出す。完了の後に 2 件目の「取り消す」付きが来たときは、待機列に同じ規則を順に適用し、2 件目の「取り消す」付きを出す。
-  - 置き場: `ToastViewport` は下端のバー、状態の行、補助キーの帯、端末の入力の行、ページ送り（`avoidBottom` props または `data-toast-avoid="bottom"`）の 10px 上に置く。操作の要素（`avoidInteractive` または `data-toast-avoid="interactive"`）と重なるときは、上の帯（`avoidTop` または `data-toast-avoid="top"`）の 8px 下へ移す。PC（48rem 以上）では中央に置き、幅を 520px までにする。スマホ（48rem 未満）では左右に 10px を空ける。
+  - 置き場: `ToastViewport` は下端のバー、状態の行、補助キーの帯、端末の入力の行、ページ送り（`avoidBottom` props または `data-toast-avoid="bottom"`）の 10px 上に置く。操作の要素（`avoidInteractive` または `data-toast-avoid="interactive"`）と重なるときは、上の帯（`avoidTop` または `data-toast-avoid="top"`）の 8px 下へ移す。避ける要素の間や下に空きがあるときは、下にある空きから順に重ならない位置を選ぶ。PC（48rem 以上）では中央に置き、幅を 520px までにする。スマホ（48rem 未満）では左右に 10px を空ける。
   - 履歴: 閉じた失敗・注意・お知らせと、別の失敗・注意・お知らせに置き換わったものは、新しい順に 20 件まで「これまでの通知」に残す。完了と「取り消す」の付いた Toast は残さない。
 - 内容の制約: `show` の `urgency` は、失敗を `alert`、それ以外を `status` にする。
+  - 次の操作が確定して知らせが要らなくなったら、呼ぶ側が `dismiss` で消す。
 - キーボード: F6 で表示中の Toast へフォーカスを移せる。消えるときに Toast 内にフォーカスがあれば、`NoticeCountButton`、`fallbackFocusRef`（例: 「…」）、元の要素の順にフォーカスを戻す。失敗・注意・お知らせの閉じるボタンにフォーカスがあるときにボタンの無い完了の Toast へ替わったときも、`NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にフォーカスを移す。
 
 ### NoticeCountButton
