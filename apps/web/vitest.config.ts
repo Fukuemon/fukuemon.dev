@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "e2e/screens/**/*.test.ts"],
     coverage: {
       provider: "v8",
       // ファイル単位で明示列挙する。列挙し忘れると何もゲートしない
