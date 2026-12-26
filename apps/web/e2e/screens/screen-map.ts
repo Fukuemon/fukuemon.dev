@@ -188,6 +188,14 @@ const scoped = (
 
 type ElementResult = Readonly<{ element: NestedElement; errors: readonly string[] }>;
 
+/** 要素 ID を決める `data-testid` が無いと、表に実在しない ID か空欄が出るものの誤り。 */
+const missingTestidErrors = (name: string, kind: string, repeat: string | undefined): string[] => {
+  if (repeat !== undefined) return [`「${name}」に data-repeat があるのに data-testid が無い`];
+  return kind === "操作" || kind === "入力"
+    ? [`「${name}」の種別は「${kind}」なのに data-testid が無い`]
+    : [];
+};
+
 const readElement = ({ attributes, ancestors }: HtmlElement): ElementResult => {
   const name = attributes.get("data-element") ?? "";
   const kind = attributes.get("data-kind") ?? "表示";
@@ -204,6 +212,7 @@ const readElement = ({ attributes, ancestors }: HtmlElement): ElementResult => {
     },
     errors: [
       ...(isKind(kind) ? [] : [`「${name}」の data-kind「${kind}」は使えない`]),
+      ...(testid === undefined ? missingTestidErrors(name, kind, repeat) : []),
       ...(mismatched
         ? [`「${name}」の data-testid「${testid}」が data-repeat「${repeat}」に合わない`]
         : []),

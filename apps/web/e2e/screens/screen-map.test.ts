@@ -40,7 +40,7 @@ const unbuilt = (name: string, rest: { testid?: string; after?: string } = {}) =
 });
 
 describe("buildScreenMap の読み方", () => {
-  const html = `<header data-element="ヘッダー"><a data-element="ロゴ" data-kind="操作">x</a></header>
+  const html = `<header data-element="ヘッダー"><a data-element="ロゴ" data-kind="操作" data-testid="logo">x</a></header>
     <main><section data-element="節" data-testid="s-section"><div data-element="帯">
       <button data-element="ボタン" data-kind="操作" data-testid="s-b-1" data-repeat="s-b-{id}"></button>
       <button data-element="ボタン" data-kind="操作" data-testid="s-b-2" data-repeat="s-b-{id}"></button>
@@ -59,7 +59,7 @@ describe("buildScreenMap の読み方", () => {
     );
     expect(elementsOf(value, "layout")).toStrictEqual([
       { name: "ヘッダー", kind: "表示" },
-      { name: "ロゴ", kind: "操作", parent: "ヘッダー" },
+      { name: "ロゴ", kind: "操作", testid: "logo", parent: "ヘッダー" },
     ]);
     expect(elementsOf(value)?.map((element) => element.name)).toStrictEqual(["節", "帯", "ボタン"]);
   });
@@ -68,6 +68,19 @@ describe("buildScreenMap の読み方", () => {
     expect(elementsOf(input({ p: html }))?.slice(-2)).toStrictEqual([
       { name: "帯", kind: "表示", parent: "節" },
       { name: "ボタン", kind: "操作", testid: "s-b-{id}", parent: "節" },
+    ]);
+  });
+
+  it("別の目印の中にあるルート要素は、その外側の目印を親にしない", () => {
+    const value = input(
+      {
+        p: '<div data-element="外"><div data-element="箱"><i data-element="中身"></i></div></div>',
+      },
+      { screens: [screen("s", ["p"], "箱")] },
+    );
+    expect(elementsOf(value)).toStrictEqual([
+      { name: "箱", kind: "表示" },
+      { name: "中身", kind: "表示", parent: "箱" },
     ]);
   });
 
@@ -132,7 +145,10 @@ describe("buildScreenMap の誤り", () => {
     ],
     [
       "場所によって種別が違う",
-      input({ p: '<i data-element="x"></i>', q: '<i data-element="x" data-kind="操作"></i>' }),
+      input({
+        p: '<i data-element="x" data-testid="a"></i>',
+        q: '<i data-element="x" data-kind="操作" data-testid="a"></i>',
+      }),
       "s: 「x」の 種別 が場所によって違う（表示、操作）",
     ],
     [
@@ -152,6 +168,21 @@ describe("buildScreenMap の誤り", () => {
       "data-kind が使えない",
       input({ p: '<i data-element="x" data-kind="押す"></i>' }),
       "s: 「x」の data-kind「押す」は使えない",
+    ],
+    [
+      "data-repeat があるのに data-testid が無い",
+      input({ p: '<i data-element="x" data-repeat="s-{id}"></i>' }),
+      "s: 「x」に data-repeat があるのに data-testid が無い",
+    ],
+    [
+      "操作の要素に data-testid が無い",
+      input({ p: '<i data-element="x" data-kind="操作"></i>' }),
+      "s: 「x」の種別は「操作」なのに data-testid が無い",
+    ],
+    [
+      "入力の要素に data-testid が無い",
+      input({ p: '<i data-element="x" data-kind="入力"></i>' }),
+      "s: 「x」の種別は「入力」なのに data-testid が無い",
     ],
     ["ページが無い", input({}, { screens: [screen("s", ["p"])] }), "s: apps/web/dist/p が無い"],
     [
