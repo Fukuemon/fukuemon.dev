@@ -5,6 +5,7 @@ kind: screen
 url: /code
 roles: [訪問者]
 viewports: [desktop, mobile]
+layout: none
 ---
 
 # playground-code コードの実行環境
