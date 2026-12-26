@@ -1,8 +1,9 @@
 /** 知らせの配置のブラウザのテストで使う、偽物のセッションで画面を描く道具。 */
 import "../playground.css";
 
-import { ToastProvider } from "@fukuemon/ui";
+import { type ToastApi, ToastProvider, useToast } from "@fukuemon/ui";
 import { act, render } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 
 import { nodeDefaultProject } from "../domain/project/defaults";
 import {
@@ -54,22 +55,33 @@ export const noisyNodeSession = (overrides: Partial<NodeSession> = {}) =>
     ...overrides,
   });
 
+function ToastBridge({ onToast }: { onToast: (api: ToastApi) => void }) {
+  const api = useToast();
+  useLayoutEffect(() => {
+    onToast(api);
+  }, [api, onToast]);
+  return null;
+}
+
 export const renderNode = async ({
   session,
   embedded = false,
   narrow,
   sql = false,
+  onToast,
 }: {
   session: NodeSession;
   embedded?: boolean;
   narrow: boolean;
   /** DB を使うプロジェクトの SQL のペインを足す。 */
   sql?: boolean;
+  onToast?: ((api: ToastApi) => void) | undefined;
 }) =>
   // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
   act(async () =>
     render(
       <ToastProvider>
+        {onToast !== undefined && <ToastBridge onToast={onToast} />}
         <CodeMain column={false} embedded={embedded}>
           <NodeLayout
             embedded={embedded}

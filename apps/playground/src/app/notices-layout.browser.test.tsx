@@ -1,4 +1,5 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
+import type { ToastApi } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
@@ -27,13 +28,35 @@ afterEach(() => {
 
 const rect = (element: Element) => element.getBoundingClientRect();
 
-/** 2 つの要素の矩形が重なる面積。 */
-const overlap = (a: Element, b: Element) => {
-  const [first, second] = [rect(a), rect(b)];
+type BoxRect = { left: number; right: number; top: number; bottom: number };
+
+const rectOverlap = (first: BoxRect, second: BoxRect) => {
   const width = Math.min(first.right, second.right) - Math.max(first.left, second.left);
   const height = Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top);
   return Math.max(0, width) * Math.max(0, height);
 };
+
+/** 2 つの要素の矩形が重なる面積。 */
+const overlap = (a: Element, b: Element) => rectOverlap(rect(a), rect(b));
+
+/** 端末の入力の行全体の矩形（縦はカーソル、横は端末の表示の幅）。 */
+const terminalInputRowRect = (cursor: Element): BoxRect => {
+  const cursorRect = rect(cursor);
+  const terminal = cursor.closest(".xterm");
+  const screenElement = terminal?.querySelector(".xterm-screen") ?? terminal;
+  const horizontal =
+    screenElement !== null && screenElement !== undefined ? rect(screenElement) : cursorRect;
+  return {
+    left: horizontal.left,
+    right: horizontal.right,
+    top: cursorRect.top,
+    bottom: cursorRect.bottom,
+  };
+};
+
+/** Toast と端末の入力の行全体が重なる面積。 */
+const inputRowOverlap = (toast: Element, cursor: Element) =>
+  rectOverlap(rect(toast), terminalInputRowRect(cursor));
 
 const visible = (element: Element) => rect(element).width > 0 && rect(element).height > 0;
 
@@ -544,7 +567,7 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       inView: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
       noOverflow: noHorizontalOverflow(),
       tabsOverlap: overlap(toast, tabs),
-      cursorOverlap: overlap(toast, cursor),
+      cursorOverlap: inputRowOverlap(toast, cursor),
     }).toStrictEqual({
       inView: true,
       noOverflow: true,
@@ -601,7 +624,7 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       const toast = byId("toast");
       expect({
         dispatched,
-        cursorOverlap: overlap(toast, cursor),
+        cursorOverlap: inputRowOverlap(toast, cursor),
         inView: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
       }).toStrictEqual({
         dispatched: true,
@@ -650,7 +673,7 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
         const tabs = tabBar();
         expect({
           lines,
-          cursorOverlap: overlap(toast, cursor),
+          cursorOverlap: inputRowOverlap(toast, cursor),
           inView: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
           tabsOverlap: overlap(toast, tabs),
         }).toStrictEqual({
@@ -711,12 +734,216 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     const toast = await resizeToast(667, 375);
     const cursor = found(document.querySelector(".xterm-helper-textarea"));
     expect({
-      cursorOverlap: overlap(toast, cursor),
+      cursorOverlap: inputRowOverlap(toast, cursor),
       inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
       noOverflow: noHorizontalOverflow(),
     }).toStrictEqual({ cursorOverlap: 0, inViewport: true, noOverflow: true });
     fireEvent.click(byId("toast-close"));
     expect(screen.queryByTestId("playground-code-toast")).toBeNull();
+  });
+
+  it("844×499 で出力が端末の下端まで届きカーソルが左端にあっても、中央の Toast が入力の行全体の幅と重ならない", async () => {
+    const shown = createStore(false);
+    let pushChunk: ((chunk: string) => void) | undefined;
+    await page.viewport(844, 499);
+    await renderNode({
+      session: nodeSession({
+        installWarning: { shown, read: () => {} },
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime(),
+            log: fakeLogTerminal({
+              output: {
+                read: () => "$ ",
+                subscribe: (listener) => {
+                  pushChunk = listener;
+                  return () => {};
+                },
+              },
+            }),
+          }),
+        ),
+      }),
+      narrow: true,
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+    const cursor = await waitFor(() => {
+      const input = found(document.querySelector(".xterm-helper-textarea"));
+      expect(rect(input).height).toBeGreaterThan(0);
+      return input;
+    });
+    await nextFrames();
+    act(() => pushChunk?.(terminalOutput(60)));
+    await waitFor(() => {
+      expect(rect(cursor).bottom).toBeGreaterThan(420);
+    });
+    act(() => shown.set(true));
+    await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+    await nextFrames();
+    const toast = byId("toast");
+    expect({
+      cursorLeftOfToast: rect(cursor).right < rect(toast).left,
+      inputRowOverlap: inputRowOverlap(toast, cursor),
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+    }).toStrictEqual({
+      cursorLeftOfToast: true,
+      inputRowOverlap: 0,
+      inViewport: true,
+    });
+  });
+
+  it("390×844 で短い完了の Toast も出力の下端にある入力の行全体の幅と重ならない", async () => {
+    let toastApi: ToastApi | undefined;
+    let pushChunk: ((chunk: string) => void) | undefined;
+    await page.viewport(390, 844);
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime(),
+            log: fakeLogTerminal({
+              output: {
+                read: () => "$ ",
+                subscribe: (listener) => {
+                  pushChunk = listener;
+                  return () => {};
+                },
+              },
+            }),
+          }),
+        ),
+      }),
+      narrow: true,
+      onToast: (value) => {
+        toastApi = value;
+      },
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+    const cursor = await waitFor(() => {
+      const input = found(document.querySelector(".xterm-helper-textarea"));
+      expect(rect(input).height).toBeGreaterThan(0);
+      return input;
+    });
+    await nextFrames();
+    act(() => pushChunk?.(terminalOutput(60)));
+    const tabs = tabBar();
+    await waitFor(() => {
+      expect(rect(cursor).bottom).toBeGreaterThan(rect(tabs).top - 60);
+    });
+    act(() => {
+      found(toastApi).show({ tone: "success", title: "保存", urgency: "status" });
+    });
+    const toast = await screen.findByTestId("playground-code-toast");
+    await nextFrames();
+    expect({
+      cursorLeftOfToast: rect(cursor).right < rect(toast).left,
+      inputRowOverlap: inputRowOverlap(toast, cursor),
+      tabsOverlap: overlap(toast, tabs),
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+    }).toStrictEqual({
+      cursorLeftOfToast: true,
+      inputRowOverlap: 0,
+      tabsOverlap: 0,
+      inViewport: true,
+    });
+  });
+
+  it("640×560 の埋め込み配置で下のバーが無く入力の行の下が空いているときは、入力の行の上ではなく下の空きに Toast を置く", async () => {
+    const shown = createStore(false);
+    await page.viewport(640, 560);
+    await renderNode({
+      session: nodeSession({
+        installWarning: { shown, read: () => {} },
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime(),
+            log: fakeLogTerminal({
+              output: { read: () => terminalOutput(8), subscribe: () => () => {} },
+            }),
+          }),
+        ),
+      }),
+      embedded: true,
+      narrow: true,
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+    const cursor = await waitFor(() => {
+      const input = found(document.querySelector(".xterm-helper-textarea"));
+      expect(rect(input).height).toBeGreaterThan(0);
+      return input;
+    });
+    await nextFrames();
+    act(() => shown.set(true));
+    await waitFor(() => expect(byId("install-warning")).toBeTruthy());
+    await nextFrames();
+    const toast = byId("toast");
+    const row = terminalInputRowRect(cursor);
+    expect({
+      belowInputRow: rect(toast).top >= row.bottom,
+      inputRowOverlap: inputRowOverlap(toast, cursor),
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+    }).toStrictEqual({
+      belowInputRow: true,
+      inputRowOverlap: 0,
+      inViewport: true,
+    });
+  });
+
+  it("SQL の結果のタブでページ送りが下端にあるとき、Toast はページ送りと重ならず 10px 上に置く", async () => {
+    await page.viewport(640, 560);
+    const rows = Array.from({ length: 120 }, (_, index) => [
+      String(index + 1),
+      `row-value-${index + 1}`,
+    ]);
+    await renderSql({
+      session: noisySqlSession({
+        reset: () => Promise.reject(new Error("reset")),
+        shown: createStore({
+          id: 1,
+          response: {
+            ms: 12,
+            inTransaction: false,
+            results: [
+              {
+                fields: ["id", "name"],
+                fieldTypes: [23, 25],
+                rows,
+                affectedRows: 0,
+                truncated: false,
+                totalRows: 120,
+              },
+            ],
+          },
+        }),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const pager = await screen.findByTestId("playground-code-sql-pager");
+    const scroller = found(byId("sql-result").parentElement);
+    scroller.scrollTop = scroller.scrollHeight;
+    await nextFrames();
+
+    fireEvent.click(await screen.findByTestId("playground-code-reset"));
+    fireEvent.click(byId("reset-dialog-submit"));
+    const toast = await screen.findByTestId("playground-code-toast");
+    await nextFrames();
+
+    const footer = found(pager.parentElement);
+    expect({
+      pagerOverlap: overlap(toast, pager),
+      footerOverlap: overlap(toast, footer),
+      gapAboveFooter: Math.round(rect(footer).top - rect(toast).bottom),
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+    }).toStrictEqual({
+      pagerOverlap: 0,
+      footerOverlap: 0,
+      gapAboveFooter: 10,
+      inViewport: true,
+    });
   });
 });
 
