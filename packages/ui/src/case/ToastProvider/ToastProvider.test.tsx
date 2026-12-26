@@ -1,6 +1,6 @@
 import { composeStories } from "@storybook/react-vite";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { type ReactElement, useRef, useState } from "react";
+import { type ReactElement, useLayoutEffect, useRef, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
@@ -35,8 +35,10 @@ function Harness({
 }): ReactElement {
   const api = useToast();
   const center = useNoticeCenter();
-  onApi(api);
-  if (center !== undefined) onCenter?.(center);
+  useLayoutEffect(() => {
+    onApi(api);
+    if (center !== undefined) onCenter?.(center);
+  }, [api, center, onApi, onCenter]);
   return (
     <div>
       <button onClick={() => api.show(FAILURE)} type="button">
@@ -650,7 +652,9 @@ describe("ToastProvider", () => {
       function QueueFocusHarness({ onApi }: { onApi: (value: ToastApi) => void }): ReactElement {
         const toast = useToast();
         const center = useNoticeCenter();
-        onApi(toast);
+        useLayoutEffect(() => {
+          onApi(toast);
+        }, [onApi, toast]);
         return (
           <div>
             <button ref={(node) => center?.registerCountButton(node)} type="button">
@@ -786,14 +790,13 @@ describe("ToastProvider", () => {
   });
 
   it("F6 で Toast へフォーカスを移し、閉じると件数のボタンまたはフォールバック先へ移す", async () => {
-    let api: ToastApi | undefined;
     function FocusHarness(): ReactElement {
-      api = useToast();
+      const api = useToast();
       const center = useNoticeCenter();
       const moreRef = useRef<HTMLButtonElement>(null);
       return (
         <div>
-          <button onClick={() => api?.show(FAILURE)} type="button">
+          <button onClick={() => api.show(FAILURE)} type="button">
             戻す
           </button>
           <button ref={(node) => center?.registerCountButton(node)} type="button">
@@ -859,7 +862,10 @@ describe("ToastProvider", () => {
     });
     let api: ToastApi | undefined;
     function CaptureHarness({ onApi }: { onApi: (value: ToastApi) => void }): ReactElement {
-      onApi(useToast());
+      const toast = useToast();
+      useLayoutEffect(() => {
+        onApi(toast);
+      }, [onApi, toast]);
       return (
         <div>
           <input aria-label="端末入力" onKeyDown={innerKeyDown} type="text" />
@@ -944,7 +950,9 @@ describe("ToastProvider", () => {
     }): ReactElement {
       const toast = useToast();
       const center = useNoticeCenter();
-      onApi(toast);
+      useLayoutEffect(() => {
+        onApi(toast);
+      }, [onApi, toast]);
       return (
         <div>
           <button onClick={() => toast.show(FAILURE)} type="button">
@@ -1057,7 +1065,10 @@ describe("ToastProvider", () => {
         moreRef: React.RefObject<HTMLButtonElement | null>;
         onApi: (value: ToastApi) => void;
       }): ReactElement {
-        onApi(useToast());
+        const toast = useToast();
+        useLayoutEffect(() => {
+          onApi(toast);
+        }, [onApi, toast]);
         return (
           <div>
             <button ref={moreRef} type="button">
@@ -1503,7 +1514,10 @@ describe("ToastProvider", () => {
     await page.viewport(320, 700);
     let api: ToastApi | undefined;
     function ShortToLongHarness({ onApi }: { onApi: (value: ToastApi) => void }): ReactElement {
-      onApi(useToast());
+      const toast = useToast();
+      useLayoutEffect(() => {
+        onApi(toast);
+      }, [onApi, toast]);
       return <ToastViewport testIds={{ toast: "resize-width-toast" }} />;
     }
     render(

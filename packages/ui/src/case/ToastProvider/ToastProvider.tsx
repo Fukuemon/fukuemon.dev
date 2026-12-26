@@ -22,9 +22,9 @@ import { type NoticeHistoryItem, type NoticeItem, sortNoticesByKind } from "./no
 import {
   type ComputedToastPlacement,
   type ToastAvoidTarget,
-  collectObstacleElements,
   collectObstacleRects,
   computeToastPlacement,
+  observeToastPlacement,
 } from "./toast-placement";
 import {
   EMPTY_TOAST_QUEUE_STATE,
@@ -823,92 +823,14 @@ export function ToastViewport({
 
   useLayoutEffect(() => {
     if (toast === undefined || isRetreated) return;
-
-    let rafId: number | undefined;
-    const observedElements = new Set<HTMLElement>();
-
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => scheduleMeasure())
-        : undefined;
-
-    const syncObservedElements = () => {
-      if (resizeObserver === undefined) return;
-      const nextObserved = new Set<HTMLElement>();
-      const node = viewportRef.current;
-      if (node !== null) nextObserved.add(node);
-      const boundsElement = boundsRef?.current;
-      if (boundsElement !== null && boundsElement !== undefined) nextObserved.add(boundsElement);
-      for (const element of collectObstacleElements("bottom", avoidBottom)) {
-        nextObserved.add(element);
-      }
-      for (const element of collectObstacleElements("top", avoidTop)) {
-        nextObserved.add(element);
-      }
-      for (const element of collectObstacleElements("interactive", avoidInteractive)) {
-        nextObserved.add(element);
-      }
-      for (const element of observedElements) {
-        if (!nextObserved.has(element)) {
-          resizeObserver.unobserve(element);
-          observedElements.delete(element);
-        }
-      }
-      for (const element of nextObserved) {
-        if (!observedElements.has(element)) {
-          resizeObserver.observe(element);
-          observedElements.add(element);
-        }
-      }
-    };
-
-    const scheduleMeasure = () => {
-      if (rafId !== undefined) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = undefined;
-        syncObservedElements();
-        measure();
-      });
-    };
-
-    syncObservedElements();
-    measure();
-
-    const mutationObserver =
-      typeof MutationObserver !== "undefined"
-        ? new MutationObserver((records) => {
-            const node = viewportRef.current;
-            const hasExternalMutation = records.some(
-              (record) => node === null || !node.contains(record.target),
-            );
-            if (!hasExternalMutation) return;
-            syncObservedElements();
-            scheduleMeasure();
-          })
-        : undefined;
-    if (mutationObserver !== undefined && document.body !== null) {
-      mutationObserver.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["data-toast-avoid", "style", "hidden", "class"],
-      });
-    }
-
-    const visualViewport = window.visualViewport;
-    window.addEventListener("resize", scheduleMeasure);
-    visualViewport?.addEventListener("resize", scheduleMeasure);
-    visualViewport?.addEventListener("scroll", scheduleMeasure);
-
-    return () => {
-      if (rafId !== undefined) cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", scheduleMeasure);
-      visualViewport?.removeEventListener("resize", scheduleMeasure);
-      visualViewport?.removeEventListener("scroll", scheduleMeasure);
-      mutationObserver?.disconnect();
-      resizeObserver?.disconnect();
-      observedElements.clear();
-    };
+    return observeToastPlacement({
+      viewportRef,
+      boundsRef,
+      avoidBottom,
+      avoidTop,
+      avoidInteractive,
+      measure,
+    });
   }, [avoidBottom, avoidInteractive, avoidTop, boundsRef, isRetreated, measure, toast]);
 
   if (toast === undefined || isRetreated) return null;

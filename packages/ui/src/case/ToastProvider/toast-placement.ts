@@ -72,7 +72,7 @@ const elementsFromTarget = (target: ToastAvoidTarget): readonly HTMLElement[] =>
  * @param targets - 使う側が props で渡した対象
  * @returns 重複を除いた要素の配列
  */
-export function collectObstacleElements(
+function collectObstacleElements(
   role: "bottom" | "top" | "interactive",
   targets?: readonly ToastAvoidTarget[],
 ): readonly HTMLElement[] {
@@ -235,5 +235,114 @@ export function computeToastPlacement(input: {
     maxWidth,
     fullWidth,
     zone: best.zone,
+  };
+}
+
+type ObserveToastPlacementInput = Readonly<{
+  viewportRef: RefObject<HTMLElement | null>;
+  boundsRef?: RefObject<HTMLElement | null> | undefined;
+  avoidBottom?: readonly ToastAvoidTarget[] | undefined;
+  avoidTop?: readonly ToastAvoidTarget[] | undefined;
+  avoidInteractive?: readonly ToastAvoidTarget[] | undefined;
+  measure: () => void;
+}>;
+
+const collectObservedSet = (input: ObserveToastPlacementInput): ReadonlySet<HTMLElement> => {
+  const next = new Set<HTMLElement>();
+  if (input.viewportRef.current !== null) next.add(input.viewportRef.current);
+  if (input.boundsRef?.current !== null && input.boundsRef?.current !== undefined) {
+    next.add(input.boundsRef.current);
+  }
+  const roles: readonly ("bottom" | "top" | "interactive")[] = ["bottom", "top", "interactive"];
+  const targetsByRole = {
+    bottom: input.avoidBottom,
+    top: input.avoidTop,
+    interactive: input.avoidInteractive,
+  };
+  for (const role of roles) {
+    for (const element of collectObstacleElements(role, targetsByRole[role])) {
+      next.add(element);
+    }
+  }
+  return next;
+};
+
+const syncObservedElements = (
+  observer: ResizeObserver | undefined,
+  observed: Set<HTMLElement>,
+  next: ReadonlySet<HTMLElement>,
+): void => {
+  if (observer === undefined) return;
+  for (const element of observed) {
+    if (!next.has(element)) {
+      observer.unobserve(element);
+      observed.delete(element);
+    }
+  }
+  for (const element of next) {
+    if (!observed.has(element)) {
+      observer.observe(element);
+      observed.add(element);
+    }
+  }
+};
+
+/**
+ * 避ける要素・基準枠・ビューポート・visualViewport の変化を監視し、1 フレームに 1 回へまとめて再計測する。
+ *
+ * @param input - Toast の要素、基準枠、避ける対象、計測関数
+ * @returns 全ての監視とフレーム予約を解除する関数
+ */
+export function observeToastPlacement(input: ObserveToastPlacementInput): () => void {
+  let rafId: number | undefined;
+  const observed = new Set<HTMLElement>();
+  const refreshObserved = () =>
+    syncObservedElements(resizeObserver, observed, collectObservedSet(input));
+
+  const scheduleMeasure = () => {
+    if (rafId !== undefined) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = undefined;
+      refreshObserved();
+      input.measure();
+    });
+  };
+
+  const resizeObserver =
+    typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleMeasure) : undefined;
+  refreshObserved();
+  input.measure();
+
+  const mutationObserver =
+    typeof MutationObserver !== "undefined"
+      ? new MutationObserver((records) => {
+          const node = input.viewportRef.current;
+          if (!records.some((record) => node === null || !node.contains(record.target))) return;
+          refreshObserved();
+          scheduleMeasure();
+        })
+      : undefined;
+  if (mutationObserver !== undefined && document.body !== null) {
+    mutationObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-toast-avoid", "style", "hidden", "class"],
+    });
+  }
+
+  const visualViewport = window.visualViewport;
+  window.addEventListener("resize", scheduleMeasure);
+  visualViewport?.addEventListener("resize", scheduleMeasure);
+  visualViewport?.addEventListener("scroll", scheduleMeasure);
+
+  return () => {
+    if (rafId !== undefined) cancelAnimationFrame(rafId);
+    window.removeEventListener("resize", scheduleMeasure);
+    visualViewport?.removeEventListener("resize", scheduleMeasure);
+    visualViewport?.removeEventListener("scroll", scheduleMeasure);
+    mutationObserver?.disconnect();
+    resizeObserver?.disconnect();
+    observed.clear();
   };
 }
