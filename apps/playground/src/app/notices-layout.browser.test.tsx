@@ -1615,6 +1615,150 @@ describe("詳細を開いたまま帯に収まらなくなったときと、閉�
     await waitFor(() => expect(document.activeElement).toBe(badges()[0]));
   });
 
+  /** 1 件のバッジの詳細を開いて Escape で閉じ、フォーカスをバッジに残す。 */
+  const closeDetailOf = (badge: HTMLElement) => {
+    openWithCloseFocused(badge);
+    pressEscape();
+    expect(document.activeElement).toBe(badge);
+  };
+  const expectFocusOn = async (target: () => Element | undefined) => {
+    await nextFrames();
+    await waitFor(() => expect(document.activeElement).toBe(target()));
+  };
+
+  it("Node で閉じた詳細のバッジにフォーカスがあるまま知らせが増えて収まらないと、まとめたバッジへフォーカスを移す", async () => {
+    forceBadgeWidth(140);
+    const commandFailed = createStore(false);
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ commandFailed, versionChanged: createStore(true) }),
+      narrow: true,
+    });
+    closeDetailOf(await settledBadge("version-changed"));
+    act(() => commandFailed.set(true));
+    await screen.findByTestId("playground-code-badge-toolbar-summary");
+    await expectFocusOn(() => byId("badge-toolbar-summary"));
+  });
+
+  it("SQL で閉じた詳細のバッジにフォーカスがあるまま知らせが増えて収まらないと、まとめたバッジへフォーカスを移す", async () => {
+    forceBadgeWidth(140);
+    await page.viewport(320, 640);
+    const status = createStore<DatabaseStatus>({ kind: "ready" });
+    await renderSql({
+      session: noisySqlSession({ status, shown: createStore(undefined) }),
+      embedded: true,
+    });
+    closeDetailOf(await settledBadge("save-failed"));
+    act(() => status.set({ kind: "stopped", reason: "Web Worker が異常終了しました" }));
+    await screen.findByTestId("playground-code-badge-sql-input-summary");
+    await expectFocusOn(() => byId("badge-sql-input-summary"));
+  });
+
+  it("Node で閉じたまとめたバッジにフォーカスがあるまま知らせが 1 件に減ると、そのバッジへフォーカスを移す", async () => {
+    forceBadgeWidth(140);
+    const commandFailed = createStore(true);
+    await page.viewport(320, 700);
+    await renderNode({
+      session: nodeSession({ commandFailed, versionChanged: createStore(true) }),
+      narrow: true,
+    });
+    (await settledBadge("toolbar-summary")).focus();
+    act(() => commandFailed.set(false));
+    await screen.findByTestId("playground-code-badge-version-changed");
+    await expectFocusOn(() => byId("badge-version-changed"));
+  });
+
+  it("Node で閉じたまとめたバッジにフォーカスがあるまま幅が広がると、並びの先頭のバッジへフォーカスを移す", async () => {
+    forceBadgeWidth(140);
+    await page.viewport(320, 900);
+    await renderNode({
+      session: nodeSession({
+        commandFailed: createStore(true),
+        versionChanged: createStore(true),
+      }),
+      narrow: true,
+    });
+    (await settledBadge("toolbar-summary")).focus();
+    await page.viewport(700, 900);
+    await waitFor(() => expect(badges().length).toBe(2));
+    await expectFocusOn(() => badges()[0]);
+  });
+
+  it("Node で 2 つ目のバッジにフォーカスがあるまま幅が狭くなると、まとめたバッジへフォーカスを移す", async () => {
+    forceBadgeWidth(140);
+    await page.viewport(700, 900);
+    await renderNode({
+      session: nodeSession({
+        commandFailed: createStore(true),
+        versionChanged: createStore(true),
+      }),
+      narrow: true,
+    });
+    await settledBadge("version-changed");
+    found(badges()[1]).focus();
+    await page.viewport(320, 900);
+    await screen.findByTestId("playground-code-badge-toolbar-summary");
+    await expectFocusOn(() => byId("badge-toolbar-summary"));
+  });
+
+  const renderStoppedSql = async (width: number) => {
+    forceBadgeWidth(140);
+    await page.viewport(width, 900);
+    const status = createStore<DatabaseStatus>({
+      kind: "stopped",
+      reason: "Web Worker が異常終了しました",
+    });
+    await renderSql({
+      session: noisySqlSession({ status, shown: createStore(undefined) }),
+      embedded: true,
+    });
+    return status;
+  };
+
+  it("SQL で閉じたまとめたバッジにフォーカスがあるまま知らせが 1 件に減ると、そのバッジへフォーカスを移す", async () => {
+    const status = await renderStoppedSql(320);
+    (await settledBadge("sql-input-summary")).focus();
+    act(() => status.set({ kind: "ready" }));
+    await screen.findByTestId("playground-code-badge-save-failed");
+    await expectFocusOn(() => byId("badge-save-failed"));
+  });
+
+  it("SQL で閉じたまとめたバッジにフォーカスがあるまま幅が広がると、並びの先頭のバッジへフォーカスを移す", async () => {
+    await renderStoppedSql(320);
+    (await settledBadge("sql-input-summary")).focus();
+    await page.viewport(700, 900);
+    await waitFor(() => expect(badges().length).toBe(2));
+    await expectFocusOn(() => badges()[0]);
+  });
+
+  it("SQL で 2 つ目のバッジにフォーカスがあるまま幅が狭くなると、まとめたバッジへフォーカスを移す", async () => {
+    await renderStoppedSql(700);
+    await waitFor(() => expect(badges().length).toBe(2));
+    await nextFrames();
+    found(badges()[1]).focus();
+    await page.viewport(320, 900);
+    await screen.findByTestId("playground-code-badge-sql-input-summary");
+    await expectFocusOn(() => byId("badge-sql-input-summary"));
+  });
+
+  it("SQL で 1 件の詳細を開いたまま幅だけが狭くなると詳細とフォーカスを残し、閉じるとまとめたバッジにする", async () => {
+    await renderStoppedSql(700);
+    await waitFor(() => expect(badges().length).toBe(2));
+    await nextFrames();
+    const badge = found(badges()[0]);
+    const close = openWithCloseFocused(badge);
+    await page.viewport(320, 900);
+    await nextFrames();
+    expect({
+      connected: badge.isConnected,
+      expanded: badge.getAttribute("aria-expanded"),
+      focused: document.activeElement === close,
+    }).toStrictEqual({ connected: true, expanded: "true", focused: true });
+    pressEscape();
+    await screen.findByTestId("playground-code-badge-sql-input-summary");
+    await expectFocusOn(() => byId("badge-sql-input-summary"));
+  });
+
   const openSaveOnlyDetail = async (width: number, narrow: boolean, badgeWidth: number) => {
     forceBadgeWidth(badgeWidth);
     const bootNotice = createStore<"not-persisted" | undefined>("not-persisted");

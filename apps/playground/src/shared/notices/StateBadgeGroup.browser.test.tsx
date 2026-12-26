@@ -274,6 +274,107 @@ describe("StateBadgeGroup の空き幅判定", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  const controlled = (collapsed: boolean, items: readonly StateBadgeItem[] = TWO_ITEMS) => (
+    <ToastProvider>
+      <button type="button">外の操作</button>
+      <StateBadgeGroup collapsed={collapsed} items={items} summaryName="test" />
+    </ToastProvider>
+  );
+  const byBadge = (name: string) => screen.getByTestId(`playground-code-badge-${name}`);
+  const outside = () => screen.getByRole("button", { name: "外の操作" });
+
+  it("まとめ方が何度替わっても、バッジにあるフォーカスは替わった後のバッジへ移る", async () => {
+    const { rerender } = render(controlled(false));
+    byBadge("b").focus();
+    const focused: (string | null | undefined)[] = [];
+    for (const collapsed of [true, false, true]) {
+      rerender(controlled(collapsed));
+      await nextFrames(3);
+      focused.push(document.activeElement?.textContent);
+    }
+    expect(focused).toStrictEqual(["失敗など 2 件", "起動失敗", "失敗など 2 件"]);
+  });
+
+  it.each<[string, () => void, () => Element]>([
+    ["外の要素にある", () => outside().focus(), () => outside()],
+    ["どこにも無い", () => {}, () => document.body],
+    [
+      "バッジから外の要素へ移した後",
+      () => {
+        byBadge("a").focus();
+        outside().focus();
+      },
+      () => outside(),
+    ],
+    [
+      "バッジから外した後",
+      () => {
+        byBadge("a").focus();
+        byBadge("a").blur();
+      },
+      () => document.body,
+    ],
+  ])("フォーカスが%sときは、まとめ方が替わっても動かさない", async (_, arrange, expected) => {
+    const { rerender } = render(controlled(false));
+    arrange();
+    const results: { collapsed: boolean; kept: boolean }[] = [];
+    for (const collapsed of [true, false]) {
+      rerender(controlled(collapsed));
+      await nextFrames(3);
+      results.push({
+        collapsed: screen.queryByTestId("playground-code-badge-test") !== null,
+        kept: document.activeElement === expected(),
+      });
+    }
+    expect(results).toStrictEqual([
+      { collapsed: true, kept: true },
+      { collapsed: false, kept: true },
+    ]);
+  });
+
+  it.each([
+    ["フォーカスのあるバッジだけが消えた", TWO_ITEMS.slice(0, 1)],
+    ["知らせが 0 件になった", []],
+  ])("%s後にまとめ方が替わっても、フォーカスを移さない", async (_, remaining) => {
+    const { rerender } = render(controlled(false));
+    byBadge("b").focus();
+    rerender(controlled(false, remaining));
+    await nextFrames(3);
+    rerender(controlled(true, TWO_ITEMS));
+    await nextFrames(3);
+    expect({
+      collapsed: screen.queryByTestId("playground-code-badge-test") !== null,
+      onBody: document.activeElement === document.body,
+    }).toStrictEqual({ collapsed: true, onBody: true });
+  });
+
+  it("1 件の詳細を開いたまま幅が狭くなった後に知らせが増えると、開いたまま、まとめたバッジにする", async () => {
+    let available = 10_000;
+    const measure = () => available;
+    const group = (items: readonly StateBadgeItem[]) => (
+      <ToastProvider>
+        <StateBadgeGroup items={items} measureAvailableWidth={measure} summaryName="test" />
+      </ToastProvider>
+    );
+    const { rerender } = render(group(TWO_ITEMS));
+    const badge = byBadge("a");
+    fireEvent.click(badge);
+    const closeButton = screen.getByRole("button", { name: "詳細を閉じる" });
+    closeButton.focus();
+    available = 10;
+    window.dispatchEvent(new Event("resize"));
+    await nextFrames(3);
+    expect(screen.queryByTestId("playground-code-badge-test")).toBeNull();
+
+    rerender(group(THREE_ITEMS));
+    await nextFrames(3);
+    expect({
+      sameButton: screen.queryByTestId("playground-code-badge-test") === badge,
+      expanded: badge.getAttribute("aria-expanded"),
+      focused: document.activeElement === closeButton,
+    }).toStrictEqual({ sameButton: true, expanded: "true", focused: true });
+  });
+
   it("まとめたバッジの詳細を開いたまま 0 件に減ると、詳細ごと消える", async () => {
     const narrow = () => 10;
     const { rerender } = render(

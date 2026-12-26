@@ -1,5 +1,13 @@
 import type { AnchoredStatusTone } from "@fukuemon/ui";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { StateBadge } from "./StateBadge";
 import styles from "./StateBadgeGroup.module.css";
@@ -176,7 +184,9 @@ export function StateBadgeGroup({
   const [autoCollapsed, setAutoCollapsed] = useState(false);
   const [holdingSummary, setHoldingSummary] = useState(false);
   const returnFocusRef = useRef(false);
-  const summaryFocusedRef = useRef(false);
+  // constraint: React は DOM を外すときの blur を届けないので、フォーカスのあるバッジの要素を控え、外れたかを見る
+  const focusedBadgeRef = useRef<Element | null>(null);
+  const wasCollapsedRef = useRef(false);
   // constraint: 開閉の状態は各バッジが持つので、まとめるときに残す要素を決めるために name を控える
   const [opened, setOpened] = useState<{ name: string; namesAtOpen: readonly string[] }>();
   // constraint: まとめたバッジの key に開いていたバッジの name を使い、同じ要素を残して、詳細の開閉とフォーカスを保つ
@@ -214,6 +224,13 @@ export function StateBadgeGroup({
   }
   if (anchorName !== undefined && !shouldCollapse) setAnchorName(undefined);
 
+  const keepsDetailOpen =
+    opened !== undefined && items.every((item) => opened.namesAtOpen.includes(item.name));
+
+  const holdBadgeFocus = (event: FocusEvent) => {
+    focusedBadgeRef.current = event.target.hasAttribute("aria-expanded") ? event.target : null;
+  };
+
   const handleSummaryOpenChange = useCallback(
     (isOpen: boolean, focusedTrigger?: boolean) => {
       onSummaryOpenChange?.(isOpen, focusedTrigger);
@@ -223,10 +240,6 @@ export function StateBadgeGroup({
       }
       if (focusedTrigger === true) {
         returnFocusRef.current = true;
-        // constraint: Safari はボタンを押してもフォーカスを移さないので、閉じ方でなく実際のフォーカスを控える
-        summaryFocusedRef.current =
-          document.activeElement?.hasAttribute("aria-expanded") === true &&
-          rootRef.current?.contains(document.activeElement) === true;
         // constraint: 閉じた直後の測り直しで戻るときだけ移す。2 フレーム後の幅の変化では移さない
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -247,24 +260,13 @@ export function StateBadgeGroup({
     }
     if (notifiedAnchorRef.current === anchorName) return;
     notifiedAnchorRef.current = anchorName;
-    // constraint: 替わる前から持っていたフォーカスは focus の出来事が来ないので、ここで控える
-    summaryFocusedRef.current =
-      document.activeElement?.hasAttribute("aria-expanded") === true &&
-      rootRef.current?.contains(document.activeElement) === true;
     onSummaryOpenChange?.(true);
   }, [anchorName, onSummaryOpenChange]);
 
-  // constraint: 測り直しは、まとめたバッジを一度展開してから作り直すので、外れたボタンにあったフォーカスを新しいボタンへ戻す
+  // constraint: 測り直しの展開は同じタスクの中で再びまとめるので、次のタスクまで展開のままなら控えを捨てる
   useLayoutEffect(() => {
-    if (shouldCollapse) {
-      if (summaryFocusedRef.current && document.activeElement === document.body) {
-        rootRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
-      }
-      return;
-    }
-    // constraint: 測り直しの展開は同じタスクの中で再びまとめるので、次のタスクまで展開のままなら控えを捨てる
+    if (shouldCollapse) return;
     const timer = setTimeout(() => {
-      summaryFocusedRef.current = false;
       returnFocusRef.current = false;
     });
     return () => clearTimeout(timer);
@@ -276,8 +278,30 @@ export function StateBadgeGroup({
     if (shouldCollapse || !returnFocusRef.current || !root) return;
     const active = document.activeElement;
     if (active !== document.body && !root.contains(active)) return;
+    const hadBadgeFocus = focusedBadgeRef.current !== null;
     root.querySelector<HTMLButtonElement>("button")?.focus();
+    if (hadBadgeFocus) return;
+    // constraint: 押してもフォーカスが移らないブラウザでは、ここで置くフォーカスを、展開が続いたときだけ控える。測り直しの展開は同じタスクの中で再びまとめる
+    focusedBadgeRef.current = null;
+    queueMicrotask(() => {
+      const current = document.activeElement;
+      if (current?.hasAttribute("aria-expanded") && root.contains(current)) {
+        focusedBadgeRef.current = current;
+      }
+    });
   }, [shouldCollapse]);
+
+  // constraint: フォーカスを移すのはまとめ方が替わったときだけにする。バッジが消えただけのときは控えを捨てる。
+  // constraint: 測り直しの一時的な展開では先頭へ移り、続けてまとめるときにまとめたバッジへ移る
+  useLayoutEffect(() => {
+    const switched = wasCollapsedRef.current !== shouldCollapse;
+    wasCollapsedRef.current = shouldCollapse;
+    const badge = focusedBadgeRef.current;
+    if (badge === null || badge.isConnected) return;
+    focusedBadgeRef.current = null;
+    if (!switched || document.activeElement !== document.body) return;
+    rootRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  });
 
   useEffect(() => subscribeFontChanges(() => setFontsVersion((version) => version + 1)), []);
 
@@ -321,6 +345,8 @@ export function StateBadgeGroup({
       for (const [key, width] of measured.widths) cacheRef.current.widths.set(key, width);
       cacheRef.current.gap = measured.gap;
       cacheRef.current.signature = signature;
+      // constraint: 詳細を開いた後に知らせが増えていないときは、幅が変わってもまとめない。まとめると詳細が閉じる
+      if (keepsDetailOpen) return;
       const available = measureAvailableWidth(root);
       setAutoCollapsed(shouldCollapseForAvailableWidth(measured.total, available));
     };
@@ -346,7 +372,15 @@ export function StateBadgeGroup({
       detailObserver.disconnect();
       window.removeEventListener("resize", evaluate);
     };
-  }, [items.length, itemsKey, isControlled, autoCollapsed, measureAvailableWidth, fontsVersion]);
+  }, [
+    items.length,
+    itemsKey,
+    isControlled,
+    autoCollapsed,
+    keepsDetailOpen,
+    measureAvailableWidth,
+    fontsVersion,
+  ]);
 
   if (items.length === 0) return null;
 
@@ -371,14 +405,11 @@ export function StateBadgeGroup({
       <div
         className={styles["root"]}
         data-state-badge-group=""
-        // constraint: React は DOM を外すときの blur を届けないので、作り直しで外れた後も控えが残る
         onBlur={() => {
-          summaryFocusedRef.current = false;
+          focusedBadgeRef.current = null;
           returnFocusRef.current = false;
         }}
-        onFocus={(event) => {
-          summaryFocusedRef.current = event.target.hasAttribute("aria-expanded");
-        }}
+        onFocus={holdBadgeFocus}
         ref={rootRef}
       >
         <StateBadge
@@ -397,7 +428,15 @@ export function StateBadgeGroup({
   }
 
   return (
-    <div className={styles["root"]} data-state-badge-group="" ref={rootRef}>
+    <div
+      className={styles["root"]}
+      data-state-badge-group=""
+      onBlur={() => {
+        focusedBadgeRef.current = null;
+      }}
+      onFocus={holdBadgeFocus}
+      ref={rootRef}
+    >
       {items.map((item) => (
         <StateBadge
           align={align}
