@@ -1743,3 +1743,180 @@ test(
     }
   }),
 );
+
+test(
+  "findAbsentElements は、ロールと文言で見える要素を absent に含めず、隠れている要素を absent に含め、captureScreenSnapshot と一致する",
+  withTempDir(async (dir) => {
+    const box = { x: 10, y: 20, width: 100, height: 30 };
+    const page = createFakePage({
+      "role:button:保存": { box },
+      "role:button:削除": { box, visible: false },
+      'locator:[data-element="連絡先"]': { box: { x: 0, y: 200, width: 300, height: 100 } },
+      'locator:[data-element="連絡先"] > role:button:確定する': { box },
+      "role:button:確定する": { box },
+    });
+    const elements = [
+      { name: "「保存」ボタン", kind: "操作", number: "1" },
+      { name: "「削除」ボタン", kind: "操作", number: "2" },
+      { name: "表示設定", kind: "表示", number: "3" },
+      { name: "表示設定の「確定する」ボタン", kind: "操作", number: "3-1", parent: "表示設定" },
+      { name: "連絡先", kind: "表示", number: "4" },
+      { name: "連絡先の「確定する」ボタン", kind: "操作", number: "4-1", parent: "連絡先" },
+    ];
+
+    const absent = await findAbsentElements(page, elements, "screen", VIEWPORT);
+    assert.deepEqual(absent, ["「削除」ボタン", "表示設定", "表示設定の「確定する」ボタン"]);
+
+    const captured = await captureScreenSnapshot(page, {
+      screenId: "role-screen",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      snapshotsDir: dir,
+      elements,
+      screenKind: "screen",
+      absent,
+    });
+    assert.deepEqual(captured.missing, absent);
+    assert.deepEqual(Object.keys(captured.bounds), [
+      "「保存」ボタン",
+      "連絡先",
+      "連絡先の「確定する」ボタン",
+    ]);
+  }),
+);
+
+test(
+  "findAbsentElements は、ロールと文言で複数見つかった要素と例外の要素を absent に含めず、captureScreenSnapshot の誤りに任せる",
+  withTempDir(async (dir) => {
+    const box = { x: 10, y: 20, width: 100, height: 30 };
+    const elements = [
+      { name: "「保存」ボタン", kind: "操作" },
+      { name: "「削除」ボタン", kind: "操作" },
+    ];
+
+    const ambiguousPage = createFakePage({
+      "role:button:保存": [box, { x: 10, y: 60, width: 100, height: 30 }].map((b) => ({ box: b })),
+      "role:button:削除": { box, visible: false },
+    });
+    const ambiguousAbsent = await findAbsentElements(ambiguousPage, elements, "screen", VIEWPORT);
+    assert.deepEqual(ambiguousAbsent, ["「削除」ボタン"]);
+    const ambiguousError = await assertStopped(ambiguousPage, dir, {
+      screenId: "role-ambiguous",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      elements,
+      screenKind: "screen",
+      absent: ambiguousAbsent,
+    });
+    assert.deepEqual(ambiguousError.problems, [
+      { name: "「保存」ボタン", count: 2, reason: "ambiguous" },
+    ]);
+
+    const errorPage = createFakePage({
+      "role:button:保存": { box: null, throws: true },
+      "role:button:削除": { box, visible: false },
+    });
+    const errorAbsent = await findAbsentElements(errorPage, elements, "screen", VIEWPORT);
+    assert.deepEqual(errorAbsent, ["「削除」ボタン"]);
+    const thrownError = await assertStopped(errorPage, dir, {
+      screenId: "role-error",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      elements,
+      screenKind: "screen",
+      absent: errorAbsent,
+    });
+    assert.deepEqual(thrownError.problems, [
+      { name: "「保存」ボタン", count: 0, reason: "error", detail: "detached" },
+    ]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は複数ファイルの置き換えが途中で失敗したとき、先に置き換えたファイルを戻し一時ディレクトリを残さない",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "rollback");
+    mkdirSync(join(outDir, "initial.xl.bounds.json"), { recursive: true });
+    const pngPath = join(outDir, "initial.xl.png");
+    const markedPngPath = join(outDir, "initial.xl.marked.png");
+    writeFileSync(pngPath, "old-png");
+    writeFileSync(markedPngPath, "old-marked");
+
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 1, y: 2, width: 100, height: 50 } },
+    });
+    page.evaluate = () => Promise.resolve();
+    page.screenshot = (options) => {
+      page.screenshots.push(options.path);
+      writeFileSync(options.path, "new-png");
+      return Promise.resolve();
+    };
+
+    await assert.rejects(
+      captureScreenSnapshot(page, {
+        screenId: "rollback",
+        stateId: "initial",
+        viewport: VIEWPORT,
+        snapshotsDir: dir,
+        elements: [{ name: "カード", kind: "表示", number: "1" }],
+        screenKind: "screen",
+        absent: [],
+        marked: true,
+      }),
+    );
+
+    assert.equal(readFileSync(pngPath, "utf8"), "old-png");
+    assert.equal(readFileSync(markedPngPath, "utf8"), "old-marked");
+    assert.deepEqual(readdirSync(outDir).sort(), [
+      "initial.xl.bounds.json",
+      "initial.xl.marked.png",
+      "initial.xl.png",
+    ]);
+    for (const shotPath of page.screenshots) {
+      assert.equal(existsSync(dirname(shotPath)), false);
+    }
+  }),
+);
+
+test(
+  "captureScreenSnapshot は 1 件の置き換えと、その戻しの両方が失敗したとき、退避の場所を誤りの文に出し、退避したファイルを残す",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "replace-and-restore-failure");
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "initial.xl.png"), "old-png");
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+    page.screenshot = (options) => {
+      writeFileSync(options.path, "new-png");
+      return Promise.resolve();
+    };
+
+    // constraint: 退避の rename が通った後の置き換えと戻しの rename だけを失敗させる操作は、本物のファイルでは挟めないので差し替える(2026-12-26 に置き換えの経路を読んで確認)
+    const rename = fs.renameSync;
+    const mocked = mock.method(fs, "renameSync", (from: string, to: string) => {
+      if (/^(next|backup)-/.test(basename(from)))
+        throw new Error(`rename の失敗: ${basename(from)}`);
+      rename(from, to);
+    });
+    syncBuiltinESMExports();
+    let thrown: unknown;
+    try {
+      await captureScreenSnapshot(page, cardOptions("replace-and-restore-failure", dir));
+    } catch (error) {
+      thrown = error;
+    } finally {
+      mocked.mock.restore();
+      syncBuiltinESMExports();
+    }
+
+    const [commitName] = readdirSync(outDir).filter((name) => name.startsWith(".snapshot-"));
+    assert.ok(commitName !== undefined);
+    const commitDir = join(outDir, commitName);
+    assert.equal(readFileSync(join(commitDir, "backup-initial.xl.png"), "utf8"), "old-png");
+    assert.ok(thrown instanceof Error);
+    assert.ok(thrown.message.includes(commitDir), thrown.message);
+    assert.ok(thrown.cause instanceof Error);
+    assert.equal(thrown.cause.message, "rename の失敗: next-initial.xl.png");
+  }),
+);
