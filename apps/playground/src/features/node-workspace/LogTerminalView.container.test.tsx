@@ -33,7 +33,8 @@ vi.mock("@xterm/xterm", () => ({
       scrollToBottom() {},
       dispose() {},
       attachCustomKeyEventHandler() {},
-      write(_data: string, callback?: () => void) {
+      write(data: string, callback?: () => void) {
+        written.push(data);
         callback?.();
       },
       onData(next: (data: string) => void) {
@@ -54,6 +55,7 @@ vi.mock("@xterm/xterm", () => ({
 
 type FakeTerminal = { input: (data: string) => void };
 const terminals: FakeTerminal[] = [];
+const written: string[] = [];
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -66,10 +68,11 @@ let container: HTMLDivElement;
 let root: Root;
 let clipboard: { resolve: (text: string) => void; reject: () => void };
 
-const show = (log: LogTerminal, onInput?: (data: string) => void) => {
+const show = (log: LogTerminal, onInput?: (data: string) => void, idleHint?: string) => {
   act(() =>
     root.render(
       <LogTerminalView
+        idleHint={idleHint}
         log={log}
         onInput={onInput}
         theme={{ name: "dark", type: "dark", colors: {}, tokenColors: [] }}
@@ -89,6 +92,7 @@ const input = (data: string) => {
 
 beforeEach(() => {
   terminals.length = 0;
+  written.length = 0;
   vi.stubGlobal("ResizeObserver", function () {
     return { observe() {}, disconnect() {} };
   });
@@ -237,4 +241,23 @@ describe("LogTerminalView の入力の読み取り", () => {
       expect(log.write.mock.calls).toEqual([["npm i\r"], ["pnpm add react\r"]]);
     },
   );
+});
+
+describe("LogTerminalView の起動前の案内", () => {
+  it("出力が空で idleHint があるときは、最初の行に薄い色で案内を出す", () => {
+    show(fakeLog(), undefined, "文字を入力すると、実行環境を起動します。");
+    expect(written).toEqual(["\u001B[2m文字を入力すると、実行環境を起動します。\u001B[0m\r\n"]);
+  });
+
+  it("出力が既にあるか idleHint が無いときは、案内を出さない", () => {
+    const withOutput = fakeLogTerminal({
+      output: { read: () => "$ node\r\n", subscribe: () => () => undefined },
+    });
+    show(withOutput, undefined, "文字を入力すると、実行環境を起動します。");
+    expect(written).toEqual(["$ node\r\n"]);
+
+    written.length = 0;
+    show(fakeLog());
+    expect(written).toEqual([""]);
+  });
 });
