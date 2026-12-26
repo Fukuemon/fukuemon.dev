@@ -19,7 +19,7 @@ verified_commit: 8bf366de
 
 トップの Lighthouse 値は、リポジトリ直下で `pnpm run build` の後に `pnpm run measure:top` で測る。  
 最初の訪問のイントロは Lighthouse の記録終了より後まで続くため、最長タスクとコマ落ちは `pnpm run measure:top-intro` で測る。  
-新しい庭のスクロール中のコマの間隔は、`pnpm --filter @fukuemon/web run build:scroll` の後に `pnpm run measure:top-scroll` で測る。  
+新しい庭のスクロール中のコマの間隔は、`pnpm run build` の後に `pnpm run measure:top-scroll` で測る。  
 引数と計測条件の詳細は `scripts/measure-top-lighthouse.mjs`、`scripts/measure-top-intro.mjs`、`scripts/measure-top-scroll.mjs` の先頭コメントにある。
 
 - いずれのスクリプトも Playwright の Chromium を使う。`measure:top`（引数なし時）、`measure:top-intro`、`measure:top-scroll` は GPU を Metal で描くため macOS で実行する。
