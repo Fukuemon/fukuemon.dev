@@ -105,6 +105,7 @@ export function createBackend(
       signal?.throwIfAborted();
       const release = await acquireDiskLock(materialId, dependencies.locks);
       let vm: Vm | undefined;
+      let instance: BackendInstance | undefined;
       try {
         signal?.throwIfAborted();
         const plan =
@@ -129,8 +130,9 @@ export function createBackend(
         );
         booted = true;
         const persistent = plan !== undefined && vm.dataDisk?.persistent === true;
+        const dataDisk = vm.dataDisk;
         signal?.throwIfAborted();
-        const instance = await createInstance(vm, {
+        instance = await createInstance(vm, {
           files,
           previewScript,
           database,
@@ -138,31 +140,43 @@ export function createBackend(
           previewOrigin,
           page: dependencies.page,
           release,
+          signal,
           onStopped: (timing) => {
             previousStop = timing;
           },
+          commit: async () => {
+            if (plan && persistent) {
+              await commitDisk(
+                materialId,
+                plan,
+                dependencies.diskStore,
+                dependencies.removeDisk,
+              ).then(
+                () => {
+                  opened = [plan.disk];
+                },
+                (error: unknown) => console.warn("ディスクの記録を書けない", error),
+              );
+              if (plan.versionChanged) onNotice?.("packages-reset" satisfies BootNotice);
+              // constraint: 起動が一度も完了していないページで記録のディスクを捨てるのは、前の起動が失敗したときだけである
+              if (plan.replaced && !completed) {
+                onNotice?.("packages-reset-after-failure" satisfies BootNotice);
+              }
+            } else {
+              onNotice?.(notPersistedNotice(dataDisk));
+            }
+            completed = true;
+          },
         });
-        if (plan && persistent) {
-          await commitDisk(materialId, plan, dependencies.diskStore, dependencies.removeDisk).then(
-            () => {
-              opened = [plan.disk];
-            },
-            (error: unknown) => console.warn("ディスクの記録を書けない", error),
-          );
-          if (plan.versionChanged) onNotice?.("packages-reset" satisfies BootNotice);
-          // constraint: 起動が一度も完了していないページで記録のディスクを捨てるのは、前の起動が失敗したときだけである
-          if (plan.replaced && !completed) {
-            onNotice?.("packages-reset-after-failure" satisfies BootNotice);
-          }
-        } else {
-          onNotice?.(notPersistedNotice(vm.dataDisk));
-        }
-        // constraint: 中止された起動は、後から完了しても訪問者には失敗である
-        if (!signal?.aborted) completed = true;
+        signal?.throwIfAborted();
         return instance;
       } catch (cause) {
-        if (vm) await shutdownKernel(vm);
-        release?.();
+        if (instance) {
+          await instance.teardown().catch(() => undefined);
+        } else {
+          if (vm) await shutdownKernel(vm);
+          release?.();
+        }
         throw cause;
       }
     },
@@ -179,30 +193,47 @@ async function createInstance(
     previewOrigin: string;
     page: PageEvents;
     release: (() => void) | undefined;
+    signal: AbortSignal | undefined;
     onStopped: (timing: StopTiming) => void;
+    commit: () => Promise<void>;
   },
 ): Promise<BackendInstance> {
-  const { previewOrigin, database } = options;
+  const { previewOrigin, database, signal } = options;
   const scheduler = createSyncScheduler(vm.sync, options.page);
   const files = createFiles(vm, scheduler.written);
   const guest = (name: string) => `${RUNTIME_DIRECTORY}/${name}`;
   const prepare = async () => {
+    signal?.throwIfAborted();
     await execChecked(vm, "sh", ["-c", mountScript(options.persistent)], { user: "root" });
+    signal?.throwIfAborted();
     const directories = new Set(
       Object.keys(options.files).flatMap((path) =>
         path.includes("/") ? [path.slice(0, path.lastIndexOf("/"))] : [],
       ),
     );
-    for (const directory of directories) await files.mkdir(directory);
-    for (const [path, contents] of Object.entries(options.files)) {
-      await files.writeFile(path, contents);
+    for (const directory of directories) {
+      signal?.throwIfAborted();
+      await files.mkdir(directory);
+      signal?.throwIfAborted();
     }
-    await writeGuest(vm, guest("http-trace.cjs"), httpTraceSource);
-    await writeGuest(vm, guest("console-value.cjs"), consoleValueSource);
-    await writeGuest(vm, guest("console-trace.cjs"), consoleTraceSource);
-    await writeGuest(vm, guest("keep-alive.cjs"), keepAliveSource);
-    await writeGuest(vm, WATCH_FILE, watchFilesSource);
-    await writeGuest(vm, PORTS_FILE, "{}");
+    for (const [path, contents] of Object.entries(options.files)) {
+      signal?.throwIfAborted();
+      await files.writeFile(path, contents);
+      signal?.throwIfAborted();
+    }
+    const guestFiles: readonly (readonly [string, string])[] = [
+      [guest("http-trace.cjs"), httpTraceSource],
+      [guest("console-value.cjs"), consoleValueSource],
+      [guest("console-trace.cjs"), consoleTraceSource],
+      [guest("keep-alive.cjs"), keepAliveSource],
+      [WATCH_FILE, watchFilesSource],
+      [PORTS_FILE, "{}"],
+    ];
+    for (const [path, contents] of guestFiles) {
+      signal?.throwIfAborted();
+      await writeGuest(vm, path, contents);
+      signal?.throwIfAborted();
+    }
   };
   // constraint: 失敗した起動のページの受信は、次の起動に残さない
   await prepare().catch(async (cause: unknown) => {
@@ -292,6 +323,7 @@ async function createInstance(
       await writeGuest(vm, path, contents);
       return path;
     },
+    commit: options.commit,
     teardown: async () => {
       relay.dispose();
       await scheduler.dispose();

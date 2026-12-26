@@ -66,6 +66,8 @@ export type BackendInstance = {
   };
   /** 作業ディレクトリの外の、実行環境のディレクトリに name でファイルを書き、絶対パスを返す。 */
   writeScript: (name: string, contents: string) => Promise<string>;
+  /** 起動の全体が時間内に完了した後に 1 度だけ呼ぶ確定の処理。ディスクの記録と知らせの発行を行う。 */
+  commit?: () => Promise<void>;
   teardown: () => Promise<void>;
 };
 

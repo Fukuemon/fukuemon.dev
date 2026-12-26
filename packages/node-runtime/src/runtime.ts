@@ -108,7 +108,7 @@ export async function bootWithBackend(
     const instance = { ...booted, teardown: () => (torn ??= booted.teardown()) };
     started = instance;
     try {
-      return await createNodeRuntime(instance);
+      return { runtime: await createNodeRuntime(instance), commit: instance.commit };
     } catch (cause) {
       await instance.teardown().catch(ignore);
       throw cause;
@@ -122,17 +122,25 @@ export async function bootWithBackend(
       reject(error);
     }, timeoutMs);
   });
+  let ready: { runtime: NodeRuntime; commit: (() => Promise<void>) | undefined };
   try {
-    return await Promise.race([booting, timeout]);
+    ready = await Promise.race([booting, timeout]);
   } catch (cause) {
     if (cause instanceof BootError) {
       // 終わらない段階で止まっていても、起動した実行環境を破棄する
       void started?.teardown().catch(ignore);
-      void booting.then((runtime) => runtime.dispose(), ignore).catch(ignore);
+      void booting.then(({ runtime }) => runtime.dispose(), ignore).catch(ignore);
       throw cause;
     }
     throw new BootError("failed", { cause });
   } finally {
     clearTimeout(timer);
   }
+  try {
+    await ready.commit?.();
+  } catch (cause) {
+    await ready.runtime.dispose().catch(ignore);
+    throw new BootError("failed", { cause });
+  }
+  return ready.runtime;
 }

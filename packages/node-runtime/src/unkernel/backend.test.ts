@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bootWithBackend } from "../runtime";
 import { createFakeLocks, createFakePage, createFakeVm } from "../test/fake-vm";
 import { createBackend, type LaunchOptions, type UnkernelDependencies } from "./backend";
-import type { DiskRecord } from "./disk";
+import { COMMIT_TIMEOUT_MS, type DiskId, type DiskRecord } from "./disk";
 import type { Manifest } from "./manifest";
 import type { VmDataDisk } from "./vm";
 
@@ -23,7 +23,7 @@ const options = { previewOrigin: "https://preview.example/", materialId: "m" };
 function setup(
   overrides: {
     reply?: Parameters<typeof createFakeVm>[0];
-    record?: DiskRecord;
+    record?: DiskRecord | undefined;
     /** 起動ごとのデータディスクの状態。足りない起動は、永続にする。 */
     dataDisks?: VmDataDisk[];
     /** 1 回の起動にかかる時間。 */
@@ -31,6 +31,12 @@ function setup(
     osId?: string;
     isolated?: boolean;
     supported?: boolean;
+    writeRecord?: (
+      materialId: string,
+      value: DiskRecord,
+      save: (next: DiskRecord) => void,
+    ) => Promise<void>;
+    removeDisk?: (disk: DiskId) => Promise<void>;
   } = {},
 ) {
   const calls: string[] = [];
@@ -52,10 +58,24 @@ function setup(
       const dataDisk = launch.disk && (dataDisks.shift() ?? { persistent: true });
       return { ...fake.vm, dataDisk };
     },
-    removeDisk: async (disk) => void calls.push(`remove ${disk.name}`),
+    removeDisk: async (disk) => {
+      if (overrides.removeDisk) {
+        await overrides.removeDisk(disk);
+        return;
+      }
+      calls.push(`remove ${disk.name}`);
+    },
     diskStore: {
       read: async () => record,
-      write: async (_, value) => void (record = value),
+      write: async (id, value) => {
+        if (overrides.writeRecord) {
+          await overrides.writeRecord(id, value, (next) => {
+            record = next;
+          });
+          return;
+        }
+        record = value;
+      },
     },
     locks,
     page,
@@ -63,8 +83,8 @@ function setup(
   const backend = createBackend(dependencies, options);
   const notices: string[] = [];
   const stages: string[] = [];
-  const boot = () =>
-    backend.boot({
+  const boot = async () => {
+    const instance = await backend.boot({
       files: { "src/app.js": "a", "package.json": "{}" },
       previewScript: "",
       database: false,
@@ -74,6 +94,9 @@ function setup(
         notices.push(notice);
       },
     });
+    await instance.commit?.();
+    return instance;
+  };
   return {
     ...fake,
     backend,
@@ -366,6 +389,451 @@ describe("失敗した起動のディスク", () => {
     await expect(context.boot()).rejects.toThrow("mount");
     await context.boot();
     expect(context.notices).toStrictEqual([]);
+  });
+});
+
+describe("時間切れの後の知らせ", () => {
+  const record: DiskRecord = { name: "node-m~3", version: "os1.nm1", stale: [] };
+
+  it("経路 1: ファイル一覧の読み込みで時間切れになった後に同じ backend で起動し直すと、追加のパッケージが消えたことを 1 回知らせる", async () => {
+    vi.useFakeTimers();
+    let releaseFind!: () => void;
+    let blocked = false;
+    const context = setup({
+      record,
+      reply: {
+        reply: (file) => {
+          if (blocked || file !== "find") return undefined;
+          blocked = true;
+          return new Promise<undefined>((resolve) => {
+            releaseFind = () => resolve(undefined);
+          });
+        },
+      },
+    });
+    const notices: string[] = [];
+    const first = expect(
+      bootWithBackend(
+        context.backend,
+        { files: { "src/app.js": "a" }, onNotice: (notice) => notices.push(notice) },
+        1000,
+      ),
+    ).rejects.toMatchObject({ reason: "timeout" });
+    await vi.advanceTimersByTimeAsync(1000);
+    await first;
+    releaseFind();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(notices).toStrictEqual([]);
+    expect(context.record()).toStrictEqual(record);
+
+    const runtime = await bootWithBackend(
+      context.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => notices.push(notice) },
+      1000,
+    );
+    expect(notices).toStrictEqual(["packages-reset-after-failure"]);
+    expect(context.calls).toContain("remove node-m~3");
+    const disposed = runtime.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await disposed;
+  });
+
+  it("経路 2: 版が変わった後の初期ファイル書き込みで時間切れになり、書き込みが終わった後に新しい backend で起動すると、1 回知らせる", async () => {
+    vi.useFakeTimers();
+    let releaseWrite!: () => void;
+    let blocked = false;
+    const firstContext = setup({
+      osId: "os2",
+      record,
+      reply: {
+        reply: (file, args) => {
+          if (blocked || file !== "sh" || !args.includes("/work/src/app.js")) return undefined;
+          blocked = true;
+          return new Promise<undefined>((resolve) => {
+            releaseWrite = () => resolve(undefined);
+          });
+        },
+      },
+    });
+    const firstNotices: string[] = [];
+    const first = expect(
+      bootWithBackend(
+        firstContext.backend,
+        { files: { "src/app.js": "a" }, onNotice: (notice) => firstNotices.push(notice) },
+        1000,
+      ),
+    ).rejects.toMatchObject({ reason: "timeout" });
+    await vi.advanceTimersByTimeAsync(1000);
+    await first;
+    releaseWrite();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(firstNotices).toStrictEqual([]);
+    expect(firstContext.record()).toStrictEqual(record);
+    expect(firstContext.calls).not.toContain("remove node-m~3");
+    expect(firstContext.held.size).toBe(0);
+
+    const secondContext = setup({ osId: "os2", record: firstContext.record() });
+    const secondNotices: string[] = [];
+    const runtime = await bootWithBackend(
+      secondContext.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => secondNotices.push(notice) },
+      1000,
+    );
+    expect(secondNotices).toStrictEqual(["packages-reset"]);
+    expect(secondContext.calls).toContain("remove node-m~3");
+    const disposed = runtime.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await disposed;
+  });
+
+  it("経路 1（読み込み直し）: 版が変わった後のファイル一覧の読み込みで時間切れになり、新しい backend で起動すると、1 回知らせる", async () => {
+    vi.useFakeTimers();
+    let releaseFind!: () => void;
+    let blocked = false;
+    const firstContext = setup({
+      osId: "os2",
+      record,
+      reply: {
+        reply: (file) => {
+          if (blocked || file !== "find") return undefined;
+          blocked = true;
+          return new Promise<undefined>((resolve) => {
+            releaseFind = () => resolve(undefined);
+          });
+        },
+      },
+    });
+    const firstNotices: string[] = [];
+    const first = expect(
+      bootWithBackend(
+        firstContext.backend,
+        { files: { "src/app.js": "a" }, onNotice: (notice) => firstNotices.push(notice) },
+        1000,
+      ),
+    ).rejects.toMatchObject({ reason: "timeout" });
+    await vi.advanceTimersByTimeAsync(1000);
+    await first;
+    releaseFind();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(firstNotices).toStrictEqual([]);
+    expect(firstContext.record()).toStrictEqual(record);
+    expect(firstContext.calls).not.toContain("remove node-m~3");
+
+    const secondContext = setup({ osId: "os2", record: firstContext.record() });
+    const secondNotices: string[] = [];
+    const runtime = await bootWithBackend(
+      secondContext.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => secondNotices.push(notice) },
+      1000,
+    );
+    expect(secondNotices).toStrictEqual(["packages-reset"]);
+    expect(secondContext.calls).toContain("remove node-m~3");
+    const disposed = runtime.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await disposed;
+  });
+
+  it("経路 2（guest の書き込み途中）: 時間切れになった後は残りの書き込みへ進まず、記録と古いディスクをそのままにする", async () => {
+    vi.useFakeTimers();
+    let releaseGuest!: () => void;
+    let blocked = false;
+    const context = setup({
+      osId: "os2",
+      record,
+      reply: {
+        reply: (file, args) => {
+          if (blocked || file !== "sh" || !args.includes("/tmp/fukuemon-playground/http-trace.cjs"))
+            return undefined;
+          blocked = true;
+          return new Promise<undefined>((resolve) => {
+            releaseGuest = () => resolve(undefined);
+          });
+        },
+      },
+    });
+    const notices: string[] = [];
+    const first = expect(
+      bootWithBackend(
+        context.backend,
+        { files: { "src/app.js": "a" }, onNotice: (notice) => notices.push(notice) },
+        1000,
+      ),
+    ).rejects.toMatchObject({ reason: "timeout" });
+    await vi.advanceTimersByTimeAsync(1000);
+    await first;
+    releaseGuest();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(notices).toStrictEqual([]);
+    expect(context.record()).toStrictEqual(record);
+    expect(context.calls).not.toContain("remove node-m~3");
+    expect(
+      context.execs.some((exec) => exec.args.includes("/tmp/fukuemon-playground/ports.json")),
+    ).toBe(false);
+    expect(context.held.size).toBe(0);
+  });
+
+  it("起動が完了した後に起動し直したときは、途中に時間切れを挟んでも知らせを出さない", async () => {
+    vi.useFakeTimers();
+    let releaseFind: (() => void) | undefined;
+    let blockNextFind = false;
+    const context = setup({
+      record,
+      reply: {
+        reply: (file) => {
+          if (!blockNextFind || file !== "find") return undefined;
+          blockNextFind = false;
+          return new Promise<undefined>((resolve) => {
+            releaseFind = () => resolve(undefined);
+          });
+        },
+      },
+    });
+    const notices: string[] = [];
+    const first = await bootWithBackend(
+      context.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => notices.push(notice) },
+      1000,
+    );
+    const firstDispose = first.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await firstDispose;
+
+    const second = await bootWithBackend(
+      context.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => notices.push(notice) },
+      1000,
+    );
+    const secondDispose = second.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await secondDispose;
+
+    blockNextFind = true;
+    const third = expect(
+      bootWithBackend(
+        context.backend,
+        { files: { "src/app.js": "a" }, onNotice: (notice) => notices.push(notice) },
+        1000,
+      ),
+    ).rejects.toMatchObject({ reason: "timeout" });
+    await vi.advanceTimersByTimeAsync(1000);
+    await third;
+    releaseFind?.();
+    await vi.advanceTimersByTimeAsync(20);
+
+    const fourth = await bootWithBackend(
+      context.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => notices.push(notice) },
+      1000,
+    );
+    expect(notices).toStrictEqual([]);
+    const fourthDispose = fourth.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await fourthDispose;
+  });
+});
+
+describe("確定の処理の上限", () => {
+  const record: DiskRecord = { name: "node-m~3", version: "os1.nm1", stale: [] };
+
+  it("記録の書き込みが終わらない場合も起動を終え、前のディスクを消さず、次に記録どおりのディスクを開く", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const firstContext = setup({
+      record,
+      writeRecord: () => new Promise(() => undefined),
+    });
+    const booting = bootWithBackend(firstContext.backend, { files: { "src/app.js": "a" } }, 1000);
+    await vi.advanceTimersByTimeAsync(COMMIT_TIMEOUT_MS);
+    const first = await booting;
+    expect(warn).toHaveBeenCalledWith("ディスクの記録を書けない", expect.any(Error));
+    expect(firstContext.record()).toStrictEqual(record);
+    expect(firstContext.calls).not.toContain("remove node-m~3");
+    const firstDispose = first.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await firstDispose;
+
+    const secondContext = setup({ record: firstContext.record() });
+    const second = await bootWithBackend(
+      secondContext.backend,
+      { files: { "src/app.js": "a" } },
+      1000,
+    );
+    expect(secondContext.launched[0]?.disk).toStrictEqual({
+      name: "node-m~3",
+      version: "os1.nm1",
+    });
+    expect(secondContext.record()).toStrictEqual(record);
+    const secondDispose = second.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await secondDispose;
+  });
+
+  it("版が変わったときに記録の書き込みが終わらない場合も起動を終え、前のディスクを消さず、次の起動で記録と削除を済ませる", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const firstContext = setup({
+      osId: "os2",
+      record,
+      writeRecord: () => new Promise(() => undefined),
+    });
+    const firstNotices: string[] = [];
+    const booting = bootWithBackend(
+      firstContext.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => firstNotices.push(notice) },
+      1000,
+    );
+    await vi.advanceTimersByTimeAsync(COMMIT_TIMEOUT_MS);
+    const first = await booting;
+    expect(warn).toHaveBeenCalledWith("ディスクの記録を書けない", expect.any(Error));
+    expect(firstNotices).toStrictEqual(["packages-reset"]);
+    expect(firstContext.record()).toStrictEqual(record);
+    expect(firstContext.calls).not.toContain("remove node-m~3");
+    const firstDispose = first.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await firstDispose;
+
+    const secondContext = setup({ osId: "os2", record: firstContext.record() });
+    const second = await bootWithBackend(
+      secondContext.backend,
+      { files: { "src/app.js": "a" } },
+      1000,
+    );
+    expect(secondContext.launched[0]?.disk).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+    });
+    expect(secondContext.record()).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+      stale: [],
+    });
+    expect(secondContext.calls).toContain("remove node-m~3");
+    const secondDispose = second.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await secondDispose;
+  });
+
+  it("前のディスクの削除が終わらない場合も起動を終え、次に記録のディスクを開いて古いディスクを消す", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let releaseRemove!: () => void;
+    const firstContext = setup({
+      osId: "os2",
+      record,
+      removeDisk: (disk) => {
+        firstContext.calls.push(`remove-start ${disk.name}`);
+        return new Promise<void>((resolve) => {
+          releaseRemove = resolve;
+        });
+      },
+    });
+    const firstNotices: string[] = [];
+    const booting = bootWithBackend(
+      firstContext.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => firstNotices.push(notice) },
+      1000,
+    );
+    await vi.advanceTimersByTimeAsync(COMMIT_TIMEOUT_MS);
+    const first = await booting;
+    expect(warn).toHaveBeenCalledWith("ディスクの記録を書けない", expect.any(Error));
+    expect(firstNotices).toStrictEqual(["packages-reset"]);
+    expect(firstContext.calls).toContain("remove-start node-m~3");
+    expect(firstContext.record()).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+      stale: [{ name: "node-m~3", version: "os1.nm1" }],
+    });
+    const firstDispose = first.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await firstDispose;
+
+    // 削除が遅れて終わっても、2 回目の記録で上書きしない
+    releaseRemove();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(firstContext.record()).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+      stale: [{ name: "node-m~3", version: "os1.nm1" }],
+    });
+
+    const secondContext = setup({ osId: "os2", record: firstContext.record() });
+    const secondNotices: string[] = [];
+    const second = await bootWithBackend(
+      secondContext.backend,
+      { files: { "src/app.js": "a" }, onNotice: (notice) => secondNotices.push(notice) },
+      1000,
+    );
+    expect(secondContext.launched[0]?.disk).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+    });
+    expect(secondContext.calls).toContain("remove node-m~3");
+    expect(secondContext.record()).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+      stale: [],
+    });
+    expect(secondNotices).toStrictEqual([]);
+    const secondDispose = second.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await secondDispose;
+  });
+
+  it("上限を超えた後に記録が書けた場合も、記録を書き終える前には古いディスクを消さず、次に記録のディスクを開く", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let finishWrite!: () => void;
+    const firstContext = setup({
+      osId: "os2",
+      record,
+      writeRecord: (_, value, save) =>
+        new Promise<void>((resolve) => {
+          finishWrite = () => {
+            save(value);
+            firstContext.calls.push(`written ${value.name}`);
+            resolve();
+          };
+        }),
+    });
+    const booting = bootWithBackend(firstContext.backend, { files: { "src/app.js": "a" } }, 1000);
+    await vi.advanceTimersByTimeAsync(COMMIT_TIMEOUT_MS);
+    const first = await booting;
+    expect(warn).toHaveBeenCalledWith("ディスクの記録を書けない", expect.any(Error));
+    expect(firstContext.record()).toStrictEqual(record);
+    expect(firstContext.calls).not.toContain("remove node-m~3");
+
+    finishWrite();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(firstContext.record()).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+      stale: [{ name: "node-m~3", version: "os1.nm1" }],
+    });
+    expect(firstContext.calls).not.toContain("remove node-m~3");
+
+    const firstDispose = first.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await firstDispose;
+
+    const secondContext = setup({ osId: "os2", record: firstContext.record() });
+    const second = await bootWithBackend(
+      secondContext.backend,
+      { files: { "src/app.js": "a" } },
+      1000,
+    );
+    expect(secondContext.launched[0]?.disk).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+    });
+    expect(secondContext.calls).toContain("remove node-m~3");
+    expect(secondContext.record()).toStrictEqual({
+      name: "node-m~4",
+      version: "os2.nm1",
+      stale: [],
+    });
+    const secondDispose = second.dispose();
+    await vi.advanceTimersByTimeAsync(20);
+    await secondDispose;
   });
 });
 
