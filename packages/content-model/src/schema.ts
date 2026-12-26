@@ -21,7 +21,7 @@ export const articleSchema = z.object({
   related: z.array(z.string()).default([]),
   repository: z.object({ url: z.string().url(), path: z.string().optional() }).optional(),
   format: z.enum(ARTICLE_FORMATS).default("page"),
-  /** シリーズの中の読む順。小さいほど前。シリーズに入れない記事は書かない */
+  /** シリーズの中の読む順。小さいほど前。シリーズに入れない記事は書かない。 */
   order: z.number().int().optional(),
 });
 
