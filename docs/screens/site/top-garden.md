@@ -89,14 +89,19 @@ viewports: [desktop, mobile]
 | 4 | 経歴セクション | 表示 | `top-garden-career` |
 | 4-1 | 経歴項目 | 操作 | `top-garden-career-item-{index}` |
 | 5 | ポートフォリオセクション | 表示 | `top-garden-portfolio` |
-| 6 | 立体の庭ステージ | 表示 | `top-garden-stage` |
-| 6-1 | 立体の庭の描画領域 | 表示 | `top-garden-scene` |
-| 7 | 庭の中の移動帯 | 表示 | `top-garden-stations` |
-| 7-1 | 庭の中の移動ボタン | 操作 | `top-garden-station-{index}` |
-| 8 | 「スキップ」ボタン | 操作 | `top-garden-skip` |
-| 9 | 読み上げ通知領域 | 表示 | `top-garden-live` |
-| 10 | トップフッター | 表示 | `top-garden-footer` |
-| 10-1 | 「表示の設定」ボタン | 操作 | `top-garden-settings-open` |
+| 5-1 | 作品の項目 | 操作 | `top-garden-work-{index}` |
+| 6 | 巻末セクション | 表示 | `top-garden-colophon` |
+| 6-1 | 巻末「記事一覧」リンク | 操作 | `top-garden-colophon-articles` |
+| 6-2 | 巻末「プレイグラウンド一覧」リンク | 操作 | `top-garden-colophon-playground` |
+| 6-3 | 巻末「最初に戻る」ボタン | 操作 | `top-garden-colophon-top` |
+| 7 | 立体の庭ステージ | 表示 | `top-garden-stage` |
+| 7-1 | 立体の庭の描画領域 | 表示 | `top-garden-scene` |
+| 8 | 庭の中の移動帯 | 表示 | `top-garden-stations` |
+| 8-1 | 庭の中の移動ボタン | 操作 | `top-garden-station-{index}` |
+| 9 | 「スキップ」ボタン | 操作 | `top-garden-skip` |
+| 10 | 読み上げ通知領域 | 表示 | `top-garden-live` |
+| 11 | トップフッター | 表示 | `top-garden-footer` |
+| 11-1 | 「表示の設定」ボタン | 操作 | `top-garden-settings-open` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
