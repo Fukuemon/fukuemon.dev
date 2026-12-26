@@ -6,6 +6,7 @@ import {
   careerSummaries,
   gardenContent,
   htmlElement,
+  inkSvg,
   openCareerParagraph,
   portfolioHeading,
   profileHeading,
@@ -840,6 +841,24 @@ test.describe("新しい庭のイントロ", () => {
     await openFirstVisit(page);
     await expect(htmlElement(page)).toHaveClass(/scene-ready/);
     await expect(htmlElement(page)).toHaveClass(/\bintro\b/);
+  }
+
+  for (const { width, height, inkWidth } of [
+    { width: 1280, height: 800, inkWidth: 800 * 1.7778 },
+    { width: 375, height: 812, inkWidth: 375 * 1.25 },
+  ]) {
+    test(`画面が ${width}x${height} の場合、墨の絵が画面より広い ${Math.round(inkWidth)}px であること`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      // constraint: 墨の絵はイントロの間しか表示されず、SwiftShader では測る前にイントロが終わることがあるので、時計を止める
+      await page.clock.install();
+      await openMidIntro(page);
+      await pauseClock(page);
+      await expect
+        .poll(async () => (await inkSvg(page).boundingBox())?.width)
+        .toBeCloseTo(inkWidth, 0);
+    });
   }
 
   test("操作をしない場合、イントロを終えて先頭でプロフィールを表示すること", async ({ page }) => {
