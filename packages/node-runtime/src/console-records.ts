@@ -253,6 +253,7 @@ export function createConsoleRecords({
   schedule = nextFrame,
 }: { max?: number; maxWeight?: number; schedule?: Schedule } = {}) {
   const store = createStore<readonly ConsoleRecord[]>([]);
+  // 残す記録は kept の first 番目から後である。捨てるたびに配列を詰めると、届くたびに上限の数を複製するので、first を進めて、捨てた件数が残す件数を超えたときか、捨てた重さが上限を超えたときと、store に入れるときに詰める
   let kept: { record: ConsoleRecord; weight: number }[] = [];
   let first = 0;
   let weight = 0;
@@ -261,10 +262,6 @@ export function createConsoleRecords({
   let cancel: (() => void) | undefined;
   let disposed = false;
 
-  /**
-   * 残す記録は kept の first 番目から後である。捨てるたびに配列を詰めると、届くたびに上限の数を複製するので、
-   * first を進めて、捨てた件数が残す件数を超えたときか、捨てた重さが上限を超えたときと、store に入れるときに詰める。
-   */
   const compact = () => {
     kept = kept.slice(first);
     first = 0;

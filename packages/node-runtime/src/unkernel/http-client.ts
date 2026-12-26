@@ -6,7 +6,10 @@
  */
 import type { Vm, VmStream } from "./vm";
 
-/** HTTP ヘッダの名前と値の組。 */
+/**
+ * HTTP ヘッダの名前と値の組。同じ名前のヘッダを落とさずに複数要素で並べられる形（`HeadersInit` のタプル配列と同じ形）。
+ * 要求と応答の `headers` は `fetchOver` の `Request`・`Response` を通るため、同じ名前のヘッダは `Headers` で 1 つに結合され、結合できない `Set-Cookie` は `GuestResponse.setCookies`、禁止ヘッダの `Cookie` は `GuestRequest.cookie` で別に扱う。
+ */
 export type HeaderPair = [name: string, value: string];
 
 /** `requestGuest` がゲストのサーバーへ送る HTTP/1.1 要求。 */

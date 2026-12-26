@@ -128,7 +128,7 @@ export async function acceptKey(key: string): Promise<string> {
  * @param socket - ゲストのサーバーへ接続済みの TCP ソケット
  * @param target - 接続先の `Host`・リクエストパス・サブプロトコル一覧
  * @param events - 確立・受信・切断のコールバック群
- * @returns データ送信（`send`）と終了ハンドシェイク（`close`）を行うハンドル
+ * @returns データを送る `send` と、close のフレームを送り、応答を待たずに接続を閉じる `close` を持つハンドル
  * @throws {Error} `target.path` または `target.protocols` に改行文字が含まれるとき
  */
 export function openWebSocket(

@@ -48,7 +48,7 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
   const unsubscribePorts = instance.ports.subscribe((open) =>
     ports.set(open.filter(isPreviewPort)),
   );
-  /** 直下の確認でプレビューのタブから除いたポートのページは、コンソールにも出さない。 */
+  // 直下の確認でプレビューのタブから除いたポートのページは、コンソールにも出さない
   const unsubscribePreview = instance.previewMessages.subscribe((message, port) => {
     if (ports.getSnapshot().some((open) => open.port === port)) {
       consoleRecords.acceptPreviewMessage(message, port);

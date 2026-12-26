@@ -85,7 +85,7 @@ async function writeGuest(vm: Vm, path: string, contents: string) {
 
 /**
  * 依存を注入して unkernel ベースの `RuntimeBackend` を組み立てる。
- * ディスクの単一タブのロック、世代管理、失敗時の再試行、停止時間の記録を担う。
+ * ディスクの単一タブのロック、世代管理、ディスクが使用中のときの起動し直し、停止時間の記録を担う。
  *
  * @param dependencies - サポート判定・マニフェスト取得・VM 起動・ディスク保存などの依存
  * @param options - プレビューの origin と教材 ID
