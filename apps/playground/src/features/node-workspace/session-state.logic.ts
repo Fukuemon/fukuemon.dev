@@ -9,14 +9,25 @@ import type {
 import type { RuntimeBridge } from "@fukuemon/runtime-bridge";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
+import type { DraftFiles } from "./draft-files.adapter";
 import type { LogTerminal, createLogTerminal } from "./log-terminal.adapter";
 import type { RecordSaver } from "./record-saver.adapter";
+import type { WorkspaceFiles } from "./workspace-files.adapter";
 import type { WritableStore } from "../../shared/store/store";
 
 export type NodeProject = Extract<ProjectLoad<"node">, { kind: "opened" }>["project"];
 
-/** 起動した実行環境か、起動できなかった理由。 */
+/** このブラウザで実行環境を動かせるかの判定の結果。 */
+export type SupportResult =
+  | { supported: true }
+  | { supported: false; reason: Extract<BootFailureReason, "not-isolated" | "unsupported-engine"> };
+
+/** 起動の前に対応だけを確かめる関数。 */
+export type SupportCheck = () => Promise<SupportResult>;
+
+/** 起動の前、起動した実行環境、または起動できなかった理由。 */
 export type RuntimeResult =
+  | { kind: "idle" }
   | {
       kind: "running";
       runtime: NodeRuntime;
@@ -26,13 +37,28 @@ export type RuntimeResult =
     }
   | { kind: "unavailable"; reason: BootFailureReason };
 
+/** ペインが起動の Promise を待たずに読める、今の実行環境とファイル操作の状態。 */
+export type WorkspaceState = {
+  /** 起動した実行環境。起動の前、起動の途中、起動の失敗のときは undefined である。 */
+  runtime?: NodeRuntime;
+  /** ファイルのツリーに渡す操作。記事の枠では、起動の前から起動の後まで同じ参照を保つ。 */
+  files?: NodeRuntime["files"];
+  /** エディタに渡す操作。記事の枠では、起動の前から起動の後まで同じ参照を保つ。 */
+  editorFiles?: NodeRuntime["files"];
+  /** ログの端末。起動の前から入力を受け、起動の後にシェルへ送る。 */
+  log: LogTerminal;
+  /** 起動できなかったか、このブラウザで動かせない理由。 */
+  reason?: BootFailureReason;
+};
+
 /**
- * 起動の進み。installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
+ * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
  * waiting-run は npm install が成功するか省かれて実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
  * stage と staged は、起動の段階を知らせる実行環境でだけ持つ。stage は起動を待つ間の段階で、staged は段階を知らせたことを示す。
  */
 export type Startup =
+  | { kind: "idle" }
   | { kind: "installing"; autoStart: boolean; stage?: BootStage }
   | { kind: "install-failed" }
   | { kind: "waiting-run" }
@@ -46,6 +72,8 @@ export type Instance = {
   runtime?: NodeRuntime;
   /** シェルと npm install を起動し、npm install が終わると、その終了コードで解決する。npm install を省いたときは 0 で、起動できなかったときは undefined である。 */
   install: Promise<number | undefined>;
+  /** install の Promise を解決する。 */
+  resolveInstall: (code: number | undefined) => void;
   commands: ProcessHandle[];
   /** ログの端末。シェル、npm install、起動のコマンドの出力を、出た順に並べる。 */
   log: ReturnType<typeof createLogTerminal>;
@@ -70,6 +98,8 @@ export type Instance = {
  */
 export type SessionState = {
   project: NodeProject;
+  /** 記事の埋め込みの枠か。真のときは起動を遅らせ、ファイルの表で起動の前と途中の編集を受ける。 */
+  embedded: boolean;
   bridge: RuntimeBridge;
   boot: (options: BootOptions) => Promise<NodeRuntime>;
   /** true のときだけ、boot に起動の段階と知らせの受け口を渡す。 */
@@ -85,6 +115,16 @@ export type SessionState = {
   busy: WritableStore<boolean>;
   sqlQuery: WritableStore<string>;
   sqlResets: WritableStore<number>;
+  /** ペインが待たずに読める、今の実行環境とファイル操作の状態。 */
+  workspace: WritableStore<WorkspaceState>;
+  /** 記事の枠で使う、起動の前と途中のファイルの表。 */
+  draft?: DraftFiles;
+  /** 記事の枠で使う、参照が変わらないファイル操作。 */
+  workspaceFiles?: WorkspaceFiles;
+  /** 起動を始めるときに呼ぶ処理。iOS と iPadOS の読み込み直しの印を置くために使う。 */
+  onBootStart?: () => void;
+  /** 起動途中の差を 1 回書き込むときの上限時間（ms）。テストから差し替える。 */
+  writeTimeoutMs?: number;
   /** 今の実行環境。起動し直すと、新しい実行環境に替わる。 */
   current: Instance;
   /** 次に起動するときに渡すファイル。起動し直すたびに替わる。 */

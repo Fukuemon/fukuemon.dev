@@ -61,15 +61,17 @@ const trackWrite =
     );
   };
 
-/** 画面に渡す実行環境。訪問者の操作を通る関数を包み、操作の後の変更から保存する。印は、包んだ実行環境の instance にだけ付ける。 */
+/** 画面に渡すファイル操作。訪問者の操作を通る関数を包み、操作の後の変更から保存する。印は、包んだ実行環境の instance にだけ付ける。 */
 export const forVisitor = (
   state: SessionState,
   instance: Instance,
-  runtime: NodeRuntime,
-): { runtime: NodeRuntime; editorFiles: NodeRuntime["files"] } => {
+  files: NodeRuntime["files"],
+): { files: NodeRuntime["files"]; editorFiles: NodeRuntime["files"] } => {
   const { recordSaver } = state;
   const pending = new Set<() => void>();
+  const previousCancel = instance.cancelPendingWrites;
   instance.cancelPendingWrites = () => {
+    previousCancel();
     for (const cancel of pending) cancel();
   };
   const touch = () => {
@@ -78,26 +80,26 @@ export const forVisitor = (
   };
   const scope = { state, instance, pending, touch };
   const visitorFiles: NodeRuntime["files"] = {
-    ...runtime.files,
+    ...files,
     // constraint: ツリーからの新規作成は、失敗したときにエディタへ開かないので、失敗を保持しない
-    write: trackWrite(scope, runtime.files.write, (path) => [path]),
-    createDirectory: trackWrite(scope, runtime.files.createDirectory, (path) => [path]),
-    rename: trackWrite(scope, runtime.files.rename, (from, to) => [from, to], {
+    write: trackWrite(scope, files.write, (path) => [path]),
+    createDirectory: trackWrite(scope, files.createDirectory, (path) => [path]),
+    rename: trackWrite(scope, files.rename, (from, to) => [from, to], {
       onSuccess: (from) => recordSaver.clearFailedWrite(from),
     }),
-    remove: trackWrite(scope, runtime.files.remove, (path) => [path], {
+    remove: trackWrite(scope, files.remove, (path) => [path], {
       onSuccess: (path) => recordSaver.clearFailedWrite(path),
     }),
   };
   const editorFiles: NodeRuntime["files"] = {
     ...visitorFiles,
     // constraint: エディタからの書き込みは、失敗したときに未反映の入力が画面に残るので、パスごとに失敗を保持する
-    write: trackWrite(scope, runtime.files.write, (path) => [path], {
+    write: trackWrite(scope, files.write, (path) => [path], {
       failedPathOf: (path) => path,
     }),
   };
   return {
-    runtime: { ...runtime, files: visitorFiles },
+    files: visitorFiles,
     editorFiles,
   };
 };

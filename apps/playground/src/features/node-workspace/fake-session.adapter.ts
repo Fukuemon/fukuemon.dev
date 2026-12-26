@@ -7,7 +7,7 @@ import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { createLogTerminal, type LogTerminal } from "./log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";
-import type { Instance, SessionState, Startup } from "./session-state.logic";
+import type { Instance, SessionState, Startup, WorkspaceState } from "./session-state.logic";
 
 const pending = <T>() => new Promise<T>(() => {});
 const noop = () => {};
@@ -70,6 +70,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   projectName: "todo-app",
   materialId: "node-http",
   runtime: createStore(pending()),
+  workspace: createStore<WorkspaceState>({ log: fakeLogTerminal() }),
   canSave: true,
   saveFailed: createStore(false),
   overLimit: createStore(false),
@@ -85,6 +86,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   sqlQuery: createStore(""),
   setSqlQuery: noop,
   sqlResets: createStore(0),
+  start: async () => ({ kind: "idle" }),
   run: done,
   restart: done,
   reset: done,
@@ -94,6 +96,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
 
 export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   install: pending(),
+  resolveInstall: noop,
   commands: [],
   log: createLogTerminal(),
   commandQueue: Promise.resolve(),
@@ -106,37 +109,42 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   ...overrides,
 });
 
-export const fakeSessionState = (overrides: Partial<SessionState> = {}): SessionState => ({
-  project: nodeDefaultProject,
-  bridge: { register: unsubscribe, ready: done, dispose: noop },
-  boot: pending,
-  recordSaver: {
-    hasSaved: createStore(false),
-    saveFailed: createStore(false),
-    overLimit: createStore(false),
-    savePending: createStore(false),
-    noteChange: noop,
-    beginWrite: () => noop,
-    clearFailedWrite: noop,
-    clearFailedWrites: noop,
-    changeCount: () => 0,
-    persist: noop,
-    rewriteIfUnsaved: noop,
-    clear: done,
-  },
-  startup: createStore<Startup>({ kind: "started" }),
-  commandFailed: createStore(false),
-  bootFailed: createStore(false),
-  bootNotice: createStore<BootNotice | undefined>(undefined),
-  restartReadFailed: createStore(false),
-  versionChanged: createStore(false),
-  busy: createStore(false),
-  sqlQuery: createStore(""),
-  sqlResets: createStore(0),
-  current: fakeInstance(),
-  bootFiles: {},
-  lastRead: undefined,
-  visitorActed: false,
-  sqlChangedWhileRelaunching: false,
-  ...overrides,
-});
+export const fakeSessionState = (overrides: Partial<SessionState> = {}): SessionState => {
+  const current = overrides.current ?? fakeInstance();
+  return {
+    project: nodeDefaultProject,
+    embedded: false,
+    bridge: { register: unsubscribe, ready: done, dispose: noop },
+    boot: pending,
+    recordSaver: {
+      hasSaved: createStore(false),
+      saveFailed: createStore(false),
+      overLimit: createStore(false),
+      savePending: createStore(false),
+      noteChange: noop,
+      beginWrite: () => noop,
+      clearFailedWrite: noop,
+      clearFailedWrites: noop,
+      changeCount: () => 0,
+      persist: noop,
+      rewriteIfUnsaved: noop,
+      clear: done,
+    },
+    startup: createStore<Startup>({ kind: "started" }),
+    commandFailed: createStore(false),
+    bootFailed: createStore(false),
+    bootNotice: createStore<BootNotice | undefined>(undefined),
+    restartReadFailed: createStore(false),
+    versionChanged: createStore(false),
+    busy: createStore(false),
+    sqlQuery: createStore(""),
+    sqlResets: createStore(0),
+    workspace: createStore<WorkspaceState>({ log: current.log.terminal }),
+    current,
+    bootFiles: {},
+    lastRead: undefined,
+    visitorActed: false,
+    sqlChangedWhileRelaunching: false,
+    ...overrides,
+  };
+};

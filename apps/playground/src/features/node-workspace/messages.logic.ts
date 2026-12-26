@@ -79,6 +79,12 @@ export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 export const INSTALL_FAILED_MESSAGE =
   "ログの出力を確かめ、ファイルを直してから「実行環境を起動し直す」を押してください。";
 
+export const NOT_STARTED_TITLE = "まだ実行していません";
+
+export const NOT_STARTED_MESSAGE = "「実行」を押すと、実行環境を起動してプレビューを表示します。";
+
+export const TERMINAL_IDLE_HINT = "文字を入力すると、実行環境を起動します。";
+
 export const WAITING_RUN_TITLE = "実行を押すと、開発サーバーを起動します";
 
 export const WAITING_RUN_MESSAGE = "依存のインストールは終わりました。";

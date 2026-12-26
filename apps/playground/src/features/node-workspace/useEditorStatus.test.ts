@@ -146,4 +146,16 @@ describe("createEditorStatusStore", () => {
     flush();
     expect(again.hasFocus).toBe(true);
   });
+
+  it("autoFocus が false のときは、最初に作ったエディタにも実行環境が替わったエディタにもフォーカスを置かない", () => {
+    const flush = frames();
+    const store = createEditorStatusStore({ autoFocus: false });
+    const first = open("", [store.reporter("a.ts", "reset:0")]);
+    flush();
+    expect(first.hasFocus).toBe(false);
+    first.destroy();
+    const next = open("", [store.reporter("a.ts", "reset:1")]);
+    flush();
+    expect(next.hasFocus).toBe(false);
+  });
 });

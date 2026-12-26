@@ -5,6 +5,8 @@ import {
   BOOTING_TITLE,
   INSTALL_FAILED_MESSAGE,
   INSTALL_FAILED_TITLE,
+  NOT_STARTED_MESSAGE,
+  NOT_STARTED_TITLE,
   WAITING_RUN_MESSAGE,
   WAITING_RUN_TITLE,
   bootingMessage,
@@ -12,9 +14,17 @@ import {
 import type { Startup } from "./session-state.logic";
 import styles from "./StartupMessage.module.css";
 
-/** サーバーが待ち受けるまで、プレビューの代わりに出す、起動の進みと実行待ちの案内。started のときは undefined を返す。 */
+/** サーバーが待ち受けるまで、プレビューの代わりに出す、起動前・起動の進み・実行待ちの案内。started のときは undefined を返す。 */
 export function StartupMessage({ startup }: { startup: Startup }) {
   switch (startup.kind) {
+    case "idle":
+      return (
+        <div className={styles["notice"]} data-testid="playground-code-not-started">
+          <Notice density="compact" title={NOT_STARTED_TITLE}>
+            {NOT_STARTED_MESSAGE}
+          </Notice>
+        </div>
+      );
     case "installing":
       return (
         <div className={styles["booting"]} data-testid="playground-code-booting">

@@ -20,6 +20,64 @@ const browserEnv = (): ReloadMarkEnv => ({
 export const reloadMarkName = (workspaceKey: string) =>
   `fukuemon-playground:running:${workspaceKey}`;
 
+const quietly = (write: () => void) => () => {
+  try {
+    write();
+  } catch {
+    // constraint: 印を書けなくても、起動と端末への入力を止めない（apps/playground/adr/memory-reload-notice.md）
+  }
+};
+
+const attachPageListeners = (env: ReloadMarkEnv, storage: Storage, name: string) => {
+  env.events.addEventListener(
+    "pagehide",
+    quietly(() => storage.removeItem(name)),
+  );
+  env.events.addEventListener(
+    "pageshow",
+    quietly(() => storage.setItem(name, "1")),
+  );
+};
+
+/**
+ * iOS と iPadOS のときだけ、前のページが `pagehide` を通らずに終わったかを読んで印を消す。
+ * 記事の埋め込みでは、開いたときにこの関数で読んで消し、実際に起動を始めるときに placeReloadMark で印を置く。
+ */
+export function consumeReloadMark(
+  workspaceKey: string,
+  env: ReloadMarkEnv = browserEnv(),
+): boolean {
+  const device = env.device();
+  if (!device || !isAppleTouchDevice(device)) return false;
+  const name = reloadMarkName(workspaceKey);
+  try {
+    const storage = env.storage();
+    const reloaded = storage.getItem(name) !== null;
+    if (reloaded) storage.removeItem(name);
+    return reloaded;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * iOS と iPadOS のときだけ、このページが動いている間の印を置き、`pagehide` で消し、`pageshow` で置き直す。
+ * sessionStorage を取得できないか、書き込みが例外を投げても外へ出さない。
+ */
+export function placeReloadMark(workspaceKey: string, env: ReloadMarkEnv = browserEnv()): void {
+  const device = env.device();
+  if (!device || !isAppleTouchDevice(device)) return;
+  const name = reloadMarkName(workspaceKey);
+  let storage: Storage;
+  try {
+    storage = env.storage();
+    storage.setItem(name, "1");
+  } catch {
+    return;
+  }
+  attachPageListeners(env, storage, name);
+}
+
 /**
  * iOS と iPadOS のときだけ、前のページが `pagehide` を通らずに終わったかを返し、このページが動いている間の印を置く。
  * 印は `pagehide` で消し、`pageshow` で置き直す。sessionStorage を取得できないか、読み書きが例外を投げたときは false を返し、例外を外へ出さない（apps/playground/adr/memory-reload-notice.md）。
@@ -38,20 +96,6 @@ export function watchReloadMark(workspaceKey: string, env: ReloadMarkEnv = brows
   } catch {
     return false;
   }
-  const quietly = (write: () => void) => () => {
-    try {
-      write();
-    } catch {
-      // constraint: 印を書けなくても、起動と端末への入力を止めない（apps/playground/adr/memory-reload-notice.md）
-    }
-  };
-  env.events.addEventListener(
-    "pagehide",
-    quietly(() => storage.removeItem(name)),
-  );
-  env.events.addEventListener(
-    "pageshow",
-    quietly(() => storage.setItem(name, "1")),
-  );
+  attachPageListeners(env, storage, name);
   return reloaded;
 }

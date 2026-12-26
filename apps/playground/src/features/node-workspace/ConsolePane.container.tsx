@@ -3,7 +3,7 @@ import { ConsoleEntryList } from "@fukuemon/ui";
 import { useSyncExternalStore } from "react";
 
 import { toEntry } from "./console-view.logic";
-import { useRuntime } from "./useRuntimeContext";
+import { useRuntime, useStartup } from "./useRuntimeContext";
 import { bootFailureMessage } from "./messages.logic";
 
 /** 読み込みを待つ間の、コンソール。 */
@@ -12,19 +12,22 @@ export const consoleFallback = <ConsoleEntryList entries={[]} state={{ kind: "pe
 const NO_RECORDS: readonly ConsoleRecord[] = [];
 const noRecords = { subscribe: () => () => undefined, getSnapshot: () => NO_RECORDS };
 
-/** コンソールの記録と、起動に失敗したときにコンソールに出す状態。 */
+/** コンソールの記録と、起動中や起動失敗のときにコンソールに出す状態。 */
 function useConsoleRecords() {
   const { runtime, reason } = useRuntime();
+  const startup = useStartup();
   const store = runtime?.consoleEntries ?? noRecords;
   const records = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const state =
-    reason === undefined
-      ? undefined
-      : ({
+    reason !== undefined
+      ? ({
           kind: "error",
           title: "コンソールを記録できません",
           message: bootFailureMessage(reason),
-        } as const);
+        } as const)
+      : runtime === undefined && startup.kind !== "idle"
+        ? ({ kind: "pending" } as const)
+        : undefined;
   return { state, records };
 }
 

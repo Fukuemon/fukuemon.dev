@@ -133,6 +133,46 @@ describe("createLogTerminal", () => {
     expect(second.handle.write.mock.calls).toStrictEqual([["ls\r"]]);
   });
 
+  it("既定では、最初のシェルが付く前の入力を捨てる", () => {
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput);
+    const shell = fakeProcess();
+    log.terminal.write("ls\r");
+    log.attachShell(shell.handle);
+    expect({
+      onInput: onInput.mock.calls.length,
+      sent: shell.handle.write.mock.calls,
+    }).toStrictEqual({ onInput: 1, sent: [] });
+  });
+
+  it("queueBeforeShell を有効にすると、シェルが付く前の入力をためて付いた後に 1 回だけ送る", () => {
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput, { queueBeforeShell: true });
+    const shell = fakeProcess();
+    shell.output.append("prompt> ");
+    log.terminal.write("ls ");
+    log.terminal.write("-la\r");
+    log.attachShell(shell.handle);
+    expect({
+      onInput: onInput.mock.calls.length,
+      sent: shell.handle.write.mock.calls,
+      text: log.terminal.output.read(),
+    }).toStrictEqual({
+      onInput: 2,
+      sent: [["ls -la\r"]],
+      text: "prompt> ",
+    });
+  });
+
+  it("clearPending で、シェルが付く前にためた入力を捨てる", () => {
+    const log = createLogTerminal(undefined, { queueBeforeShell: true });
+    const shell = fakeProcess();
+    log.terminal.write("ls\r");
+    log.clearPending();
+    log.attachShell(shell.handle);
+    expect(shell.handle.write).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["カーソルの位置", "\u001B[12;1R", true],
     ["端末の種類", "\u001B[?1;2c", true],

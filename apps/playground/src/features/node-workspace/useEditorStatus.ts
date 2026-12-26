@@ -36,7 +36,7 @@ function statusOf(path: string, state: EditorState): EditorStatus {
   };
 }
 
-export function createEditorStatusStore() {
+export function createEditorStatusStore({ autoFocus = true }: { autoFocus?: boolean } = {}) {
   let snapshot: EditorStatus | undefined;
   let opened = false;
   let lastRuntime: string | undefined;
@@ -49,13 +49,14 @@ export function createEditorStatusStore() {
   /**
    * 作ったエディタにフォーカスを置くかを決める。ページを開いて最初に作ったエディタと、実行環境が替わって作り直したエディタに置く。
    * どちらも、フォーカスがどこにも無いときだけ置く。起動を待つ間に訪問者がメニューなどへ移したフォーカスと、実行のボタンなどに残るフォーカスは動かさない。
+   * 記事の枠では autoFocus を false にし、開いた直後と起動が終わったときにフォーカスを置かない。
    */
   const claimFocus = (runtime: string) => {
     const first = !opened;
     const runtimeChanged = lastRuntime !== undefined && lastRuntime !== runtime;
     opened = true;
     lastRuntime = runtime;
-    return (first || runtimeChanged) && isFocusFree();
+    return autoFocus && (first || runtimeChanged) && isFocusFree();
   };
 
   return {

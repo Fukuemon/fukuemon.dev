@@ -49,9 +49,12 @@ export const defaultSampleFor = (search: string): Sample =>
 type Opened<T extends PlaygroundTool> = Extract<ProjectLoad<T>, { kind: "opened" }>;
 
 type Openers = {
+  /** 記事の埋め込みの枠か。真のときは Node のセッションにだけ渡し、SQL だけの画面には渡さない。 */
+  embedded?: boolean;
   loadProject?: (search: string) => Promise<ProjectLoad<PlaygroundTool>>;
   openNode?: (
     loadProject: (search: string) => Promise<ProjectLoad<"node">>,
+    options?: { embedded?: boolean },
   ) => ReturnType<typeof createNodeSessionOpener>;
   openSql?: (
     loadProject: (search: string) => Promise<ProjectLoad<"sql">>,
@@ -106,20 +109,27 @@ export async function openNodeDatabaseSqlSession(
   );
 }
 
+const defaultNodeOpener: NonNullable<Openers["openNode"]> = (load, options) =>
+  createNodeSessionOpener(load, undefined, undefined, undefined, options);
+
 /**
  * ページの URL の search params から、プロジェクトと `runtimes` を読み、出すペインと、そのペインが使うセッションを返す。
  * セッションはプロジェクトの tool で決め、出すペインは `runtimes` とプロジェクトが動かせるものの重なりにする。重なりが空のときは failed を返す。
  * React の use に渡すので、同じ search には同じ Promise を返す。
  */
 export function createScreenOpener({
+  embedded = false,
   loadProject = createProjectLoader(defaultSampleFor),
-  openNode = createNodeSessionOpener,
+  openNode = defaultNodeOpener,
   openSql = createSessionOpener,
   openNodeDatabaseSql = openNodeDatabaseSqlSession,
 }: Openers = {}) {
   const asNode = new Map<string, Promise<ProjectLoad<"node">>>();
   const asSql = new Map<string, Promise<ProjectLoad<"sql">>>();
-  const node = openNode((search) => asNode.get(search) ?? Promise.reject(new Error(search)));
+  const node = openNode(
+    (search) => asNode.get(search) ?? Promise.reject(new Error(search)),
+    embedded ? { embedded: true } : undefined,
+  );
   const sql = openSql((search) => asSql.get(search) ?? Promise.reject(new Error(search)));
   const screens = new Map<string, Promise<ScreenLoad>>();
 

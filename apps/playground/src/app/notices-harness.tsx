@@ -12,7 +12,11 @@ import {
 } from "../features/node-workspace/fake-session.adapter";
 import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
 import type { NodeSession } from "../features/node-workspace/session.adapter";
-import type { ReloadNotice, Startup } from "../features/node-workspace/session-state.logic";
+import type {
+  ReloadNotice,
+  Startup,
+  WorkspaceState,
+} from "../features/node-workspace/session-state.logic";
 import { fakeSqlSession } from "../features/sql-workspace/fake-session.adapter";
 import type { SqlSession } from "../features/sql-workspace/session.adapter";
 import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
@@ -27,19 +31,41 @@ const LOG_OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added package ${l
 
 const INT4_OID = 23;
 
-export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession =>
-  fakeNodeSession({
+export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession => {
+  const runtime = fakeRuntime();
+  const log = fakeLogTerminal({ output: { read: () => LOG_OUTPUT, subscribe: () => () => {} } });
+  const workspace = createStore<WorkspaceState>({
+    runtime,
+    files: runtime.files,
+    editorFiles: runtime.files,
+    log,
+  });
+  if (overrides.runtime && !overrides.workspace) {
+    const sync = () => {
+      void overrides.runtime?.getSnapshot().then((result) => {
+        if (result.kind === "running") {
+          workspace.set({
+            runtime: result.runtime,
+            files: result.runtime.files,
+            editorFiles: result.editorFiles ?? result.runtime.files,
+            log: result.log,
+          });
+        } else if (result.kind === "unavailable") {
+          workspace.set({ log, reason: result.reason });
+        }
+      });
+    };
+    sync();
+    overrides.runtime.subscribe(sync);
+  }
+  return fakeNodeSession({
     project: nodeDefaultProject,
-    runtime: createStore(
-      Promise.resolve({
-        kind: "running" as const,
-        runtime: fakeRuntime(),
-        log: fakeLogTerminal({ output: { read: () => LOG_OUTPUT, subscribe: () => () => {} } }),
-      }),
-    ),
+    runtime: createStore(Promise.resolve({ kind: "running" as const, runtime, log })),
+    workspace,
     startup: createStore<Startup>({ kind: "started" }),
     ...overrides,
   });
+};
 
 /** 同時に出せる知らせを全部出す Node のセッション。 */
 export const noisyNodeSession = (overrides: Partial<NodeSession> = {}) =>

@@ -39,14 +39,17 @@ export function NodeLayout({
   const [editorStates] = useState<EditorStates>(() => new Map());
   // constraint: SQL のペインの入力欄の履歴は、ファイルのパスと混ざらないよう別の入れ物に保つ。結果の表は残さない
   const [sqlEditorStates] = useState<EditorStates>(() => new Map());
-  const [editorStatus] = useState(createEditorStatusStore);
+  const [editorStatus] = useState(() => createEditorStatusStore({ autoFocus: !embedded }));
   const mode = useLayoutMode();
   const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
   return (
     <RuntimeContext
       value={{
         project,
+        embedded,
         runtime,
+        workspace: session.workspace,
+        start: session.start,
         sqlQuery: session.sqlQuery,
         setSqlQuery: session.setSqlQuery,
         sqlEditorStates,

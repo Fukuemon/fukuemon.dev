@@ -9,7 +9,8 @@ import { LoadError } from "./LoadError";
 import { type ScreenLoad, createScreenOpener } from "./open";
 import { bandTitle, srTitle, title } from "./Titles";
 
-const openScreen = createScreenOpener();
+const openStandaloneScreen = createScreenOpener();
+const openEmbeddedScreen = createScreenOpener({ embedded: true });
 
 // constraint: 2 つの待ちは続けて起きるので、文を替えない。替えると、スクリーンリーダーが 2 回読み上げる（packages/ui/design/components.md の PageLoading）
 /** プロジェクトの読み込みと起動の、画面を覆う待ちの文。 */
@@ -53,6 +54,7 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
 }
 
 function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
+  const openScreen = embedded ? openEmbeddedScreen : openStandaloneScreen;
   return <Screen embedded={embedded} load={use(openScreen(search))} />;
 }
 
