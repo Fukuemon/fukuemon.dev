@@ -31,6 +31,8 @@ export type TabsProps = {
    * コードを動かす画面のエディタのタブに使う（apps/playground/adr/dense-text-and-targets.md）。
    */
   density?: "default" | "compact" | undefined;
+  /** code は、タブの文字を等幅の標準の太さにする。ファイルの名前を出すエディタのタブに使う。 */
+  labelFont?: "default" | "code" | undefined;
   /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
   end?: ReactNode | undefined;
   /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（packages/ui/design/components.md）。 */
@@ -55,6 +57,7 @@ export function Tabs({
   onClose,
   panel = "padded",
   density = "default",
+  labelFont = "default",
   end,
   band = "plain",
   testId,
@@ -118,7 +121,11 @@ export function Tabs({
               aria-controls={`${baseId}-panel-${item.id}`}
               aria-keyshortcuts={item.closable ? "Delete" : undefined}
               aria-selected={isSelected}
-              className={clsx(styles["trigger"], isCompact && styles["triggerCompact"])}
+              className={clsx(
+                styles["trigger"],
+                isCompact && styles["triggerCompact"],
+                labelFont === "code" && styles["triggerCode"],
+              )}
               data-focus-ring={isCompact ? "inset" : "outer"}
               id={`${baseId}-tab-${item.id}`}
               onAuxClick={(event) => {
