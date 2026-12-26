@@ -45,7 +45,7 @@ export async function previewPort(): Promise<number> {
  * 撮るアプリの URL には E2E の config の baseURL を使う。改修前と比べるときは、改修前のアプリの URL を渡してもう 1 回撮る。
  * 環境変数 `VARIANT` で撮るバージョンの名前を指定し、字幕、出力先ディレクトリ名、エビデンスのファイル名に使う。デフォルトは「改修後」で、改修前のアプリを撮るときは `VARIANT=改修前` を渡す。
  * Playwright は元の録画を `<evidenceDir>/.playwright/<VARIANT>` に、その一覧の JSON を `<evidenceDir>/.playwright/<VARIANT>.json` に書き出す。スキルの `scripts/collect.mts` がその JSON を読み、`<evidenceDir>/<テストの名前>/` にまとめる。
- * 字幕は `fixtures/caption.ts` のバナーで出す。操作の名前（`Click getByTestId(...)`）は人が読む文ではないため消し、押す要素の囲みだけを残す。
+ * 字幕は `fixtures/caption.ts` のバナーで出す。操作の名前（`Click getByTestId(...)`）は人が読む文ではないため消す。押す要素の囲みと、操作した位置の丸は残す。
  *
  * @param base - アプリの E2E の config
  * @param evidenceDir - 出力を置くディレクトリ。config のファイルからの相対パスで渡す
