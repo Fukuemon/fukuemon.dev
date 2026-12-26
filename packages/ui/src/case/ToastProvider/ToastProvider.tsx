@@ -757,11 +757,11 @@ export function ToastViewport({
     if (node === null || toast === undefined || isRetreated) return;
     const visualViewport = window.visualViewport;
     const viewportWidth =
-      visualViewport !== null
+      visualViewport !== null && visualViewport !== undefined
         ? Math.min(window.innerWidth, visualViewport.width)
         : window.innerWidth;
     const viewportHeight =
-      visualViewport !== null
+      visualViewport !== null && visualViewport !== undefined
         ? Math.min(window.innerHeight, visualViewport.offsetTop + visualViewport.height)
         : window.innerHeight;
     const boundsElement = boundsRef?.current;
