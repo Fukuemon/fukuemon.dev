@@ -4,14 +4,14 @@ import { career } from "./profile.logic";
 import styles from "./paper.module.css";
 ---
 
-<section class={styles["section"]} data-garden-card data-testid="top-garden-career" aria-labelledby="career">
+<section class={styles["section"]} data-garden-card data-element="経歴セクション" data-testid="top-garden-career" aria-labelledby="career">
   <h2 id="career" class={styles["headingMd"]}>経歴</h2>
   <ul>
     {
       career.map(({ year, title, detail }, index) => (
         <li class={styles["row"]}>
           <details name="career">
-            <summary class={styles["summary"]} data-focus-ring="outer" data-testid={`top-garden-career-item-${index}`}>
+            <summary class={styles["summary"]} data-focus-ring="outer" data-element="経歴項目" data-kind="操作" data-repeat="top-garden-career-item-{index}" data-testid={`top-garden-career-item-${index}`}>
               <span class={styles["year"]}>{year}</span>
               <span class={styles["title"]}>{title}</span>
             </summary>
