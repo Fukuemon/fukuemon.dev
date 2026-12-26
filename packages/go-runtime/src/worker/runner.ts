@@ -56,7 +56,7 @@ function createStore<T>(initial: T): Store<T> & { set: (value: T) => void } {
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Web Worker を 1 つ作り、WASM を渡して、終了か失敗の結果を返す。`setRunning` には、止めるために結果を決める関数を、実行中だけ渡す */
+/** Web Worker を 1 つ作り、WASM を渡して、終了か失敗の結果を返す。`setRunning` には、止めるために結果を決める関数を、実行中だけ渡す。 */
 function runInWorker(
   createWorker: () => WorkerLike,
   module: WebAssembly.Module,
