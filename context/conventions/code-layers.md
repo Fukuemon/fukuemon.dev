@@ -55,7 +55,7 @@ verified_commit: 31b12946
 | `apps/web/src`        | `articles`、`playground-catalog`、`og-image`、`ink-gate`、`garden-scene`、`garden-stage`、`profile`、`site-settings` |
 | `apps/playground/src` | `node-workspace`、`sql-workspace`、`licenses`                                                                        |
 
-- 機能の配下は 1 段までにし、子から親の直下と兄弟の子を参照しない。
+- 機能の配下は 1 段までにし、子から親の直下と兄弟の子を参照しない。`features/ide/` は下の表の層に従う。
 - 型だけの import も、層の向きで判定する。
 - `?worker&url` や `?raw` の接尾辞を付けた import も、ほかの import と同じく、参照先のディレクトリで判定する。
 
@@ -126,7 +126,7 @@ verified_commit: 31b12946
 
 - `apps/playground/src` の `fvsa/layer-dependencies` にだけ、`PLAYGROUND_LAYERS` を渡す。`ide-layout`、`ide-state`、`ide-session`、`ide` を `DEFAULT_LAYERS` の前に足している。
   - `fvsa/role-files` に `PLAYGROUND_LAYERS` を渡さない。渡すと、`slices: true` でない `ide-layout`、`ide-state`、`ide-session` のファイルに役割のファイル名チェックが働かなくなるため。
-- 次のテストファイルにだけ、`fvsa/layer-dependencies` の override で `PLAYGROUND_SESSION_TEST_LAYERS` を渡す。`ide-session` の `allow` に `ide` と `ide-state` を足した値を使う。
+- 次のパスに一致するテストファイルにだけ、`fvsa/layer-dependencies` の override で `PLAYGROUND_SESSION_TEST_LAYERS` を渡す設定にしている。`ide-session` の `allow` に `ide` と `ide-state` を足した値を使う。
   - `apps/playground/src/features/ide/session/launch/install-warning.adapter.test.ts`
   - `apps/playground/src/features/ide/session/launch/runtime-launch.adapter.test.tsx`
   - `apps/playground/src/features/ide/session/session.adapter.test.ts`
