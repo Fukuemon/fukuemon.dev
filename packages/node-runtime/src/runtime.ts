@@ -8,7 +8,7 @@ import type { RecordKind, RecordSource } from "./record-lines";
 import { createStore } from "./store";
 import { BootError, type BootOptions, type NodeRuntime, type OpenPort } from "./types";
 
-/** Node の実行環境の起動を呼んでから、Promise が解決するまでの上限。 */
+/** Node の実行環境の起動を呼んでから、最初のファイル一覧の読み込みを終えるまでの上限。確定の処理（commit）は 30 秒に含めず、計測を止めた後に最大 5 秒待つ。 */
 const BOOT_TIMEOUT_MS = 30_000;
 
 const ignore = () => undefined;
@@ -80,12 +80,13 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
 }
 
 /**
- * backend で実行環境を起動する。timeoutMs までに起動しないときは、BootError（timeout）で失敗し、後から起動した実行環境を破棄する。
+ * backend で実行環境を起動する。timeoutMs までに最初のファイル一覧の読み込みまで終わらないときは、BootError（timeout）で失敗し、後から起動した実行環境を破棄する。
+ * 確定の処理（`commit`）は 30 秒の計測に含めず、30 秒の計測を止めた後に最大 5 秒待つ。
  * backend を起動できないブラウザでは、起動せずに、backend が返す理由の BootError で失敗する。
  *
  * @param backend - 起動に使う実行環境バックエンド
  * @param options - 初期ファイル、DB の利用有無、進捗・通知コールバック
- * @param timeoutMs - 起動の待ち上限（ms）。省くと `BOOT_TIMEOUT_MS`（30000）
+ * @param timeoutMs - 確定の処理（`commit`）を除く起動の待ち上限（ms）。省くと `BOOT_TIMEOUT_MS`（30000）
  * @returns 起動した `NodeRuntime`
  * @throws {BootError} 非対応環境、タイムアウト、または起動処理の失敗時
  */
