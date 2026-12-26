@@ -106,14 +106,32 @@ const restartEmbedded = async (
       return;
     }
 
-    const stopRecording = workspaceFiles.recordEdits();
+    let recorder = workspaceFiles.recordEdits();
     old.stopSaving();
     commandFailed.set(false);
     restartReadFailed.set(false);
-    const readAt = recordSaver.changeCount();
+    let readAt = recordSaver.changeCount();
     let files: Readonly<Record<string, string>>;
     try {
-      const entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
+      let entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
+      if (recorder.hasStructuralEdits()) {
+        const waited = await withTimeout(Promise.all(recorder.pendingStructural()), READ_TIMEOUT_MS)
+          .then(() => true)
+          .catch(() => false);
+        if (waited) {
+          const nextRecorder = workspaceFiles.recordEdits();
+          const nextReadAt = recordSaver.changeCount();
+          try {
+            entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
+            recorder.stop();
+            recorder = nextRecorder;
+            readAt = nextReadAt;
+          } catch (retryError) {
+            nextRecorder.stop();
+            throw retryError;
+          }
+        }
+      }
       files = filesForRestart(entries);
       state.lastRead = files;
       if (old.touched) recordSaver.persist({ kind: "read", entries }, readAt);
@@ -124,7 +142,7 @@ const restartEmbedded = async (
       files = state.lastRead ?? state.bootFiles;
     }
     // constraint: 読み込み終えてから書き込み先を表へ戻すまで await を挟まない。挟むと、その間の編集が失われる
-    const edits = stopRecording();
+    const edits = recorder.stop();
     workspaceFiles.discardPendingWrites();
     const nextTable = replayDraftEdits(createDraftTable(files), edits);
     draft.replace(nextTable);

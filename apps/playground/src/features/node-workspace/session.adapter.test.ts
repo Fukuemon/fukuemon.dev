@@ -3587,4 +3587,127 @@ describe("記事の埋め込み（embedded）", () => {
     expect(booted[2]?.["index.js"]).toBe("second-clean");
     expect(runtimes[2]?.contents.get("index.js")).toBe("second-clean");
   });
+
+  it("読み込み中に名前変更と元のパスへの新規作成があっても、移動先を新しい中身で上書きしない", async () => {
+    let releaseRead: () => void = () => undefined;
+    let readCount = 0;
+    const { session, booted, runtimes } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          fake.runtime.files.rename = vi.fn(async (from: string, to: string) => {
+            const value = fake.contents.get(from);
+            if (value === undefined) throw new Error(`ENOENT: ${from}`);
+            fake.contents.delete(from);
+            fake.contents.set(to, value);
+          });
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            readCount += 1;
+            if (readCount === 1) {
+              await new Promise<void>((resolve) => {
+                releaseRead = resolve;
+              });
+            }
+            return origReadAll(opts);
+          });
+        },
+      },
+    );
+    await session.start();
+    const { files, editorFiles } = session.workspace.getSnapshot();
+    if (!files || !editorFiles) throw new Error("files が無い");
+    await editorFiles.write("a.js", "old");
+
+    const restarting = session.restart();
+    await Promise.resolve();
+    await files.rename("a.js", "b.js");
+    await editorFiles.write("a.js", "new");
+    releaseRead();
+    await restarting;
+
+    expect(readCount).toBe(2);
+    expect(booted[1]?.["b.js"]).toBe("old");
+    expect(booted[1]?.["a.js"]).toBe("new");
+    expect(runtimes[1]?.contents.get("b.js")).toBe("old");
+    expect(runtimes[1]?.contents.get("a.js")).toBe("new");
+  });
+
+  it("読み込み中に失敗した rename は重ねず、移動先を消さない", async () => {
+    let releaseRead: () => void = () => undefined;
+    const { session, booted, runtimes } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          fake.runtime.files.rename = vi.fn(async () => {
+            throw new Error("EEXIST");
+          });
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            await new Promise<void>((resolve) => {
+              releaseRead = resolve;
+            });
+            return origReadAll(opts);
+          });
+        },
+      },
+    );
+    await session.start();
+    const { files, editorFiles } = session.workspace.getSnapshot();
+    if (!files || !editorFiles) throw new Error("files が無い");
+    await editorFiles.write("a.js", "from-content");
+    await editorFiles.write("b.js", "keep-dest");
+
+    const restarting = session.restart();
+    await Promise.resolve();
+    await expect(files.rename("a.js", "b.js")).rejects.toThrow("EEXIST");
+    releaseRead();
+    await restarting;
+
+    expect(booted[1]?.["a.js"]).toBe("from-content");
+    expect(booted[1]?.["b.js"]).toBe("keep-dest");
+    expect(runtimes[1]?.contents.get("b.js")).toBe("keep-dest");
+  });
+
+  it("読み直し中にも構造の変更が続いたときは 1 回だけ読み直して残りを重ねる", async () => {
+    const releaseReads: (() => void)[] = [];
+    let readCount = 0;
+    const { session, booted, runtimes } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            readCount += 1;
+            const snapshot = await origReadAll(opts);
+            await new Promise<void>((resolve) => {
+              releaseReads.push(resolve);
+            });
+            return snapshot;
+          });
+        },
+      },
+    );
+    await session.start();
+    const { files, editorFiles } = session.workspace.getSnapshot();
+    if (!files || !editorFiles) throw new Error("files が無い");
+
+    const restarting = session.restart();
+    await Promise.resolve();
+    await files.createDirectory("dir1");
+    releaseReads[0]?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    await files.createDirectory("dir2");
+    await editorFiles.write("dir2/c.js", "after-retry");
+    releaseReads[1]?.();
+    await restarting;
+
+    expect(readCount).toBe(2);
+    expect(booted[1]?.["dir2/c.js"]).toBe("after-retry");
+    expect(runtimes[1]?.contents.get("dir2/c.js")).toBe("after-retry");
+  });
 });

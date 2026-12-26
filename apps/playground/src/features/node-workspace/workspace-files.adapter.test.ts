@@ -93,12 +93,12 @@ describe("createWorkspaceFiles", () => {
     const draft = createDraftFiles({ "a.js": "1" });
     const workspace = createWorkspaceFiles({ files: draft.files, editorFiles: draft.files });
 
-    const stop = workspace.recordEdits();
+    const recorder = workspace.recordEdits();
     await workspace.editorFiles.write("a.js", "2");
     await workspace.files.createDirectory("dir");
     await workspace.files.rename("a.js", "b.js");
     await workspace.files.remove("dir");
-    const edits = stop();
+    const edits = recorder.stop();
 
     await workspace.editorFiles.write("b.js", "after");
 
@@ -182,8 +182,8 @@ describe("createWorkspaceFiles", () => {
     const stuck = workspace.editorFiles.write("index.js", "stuck");
     await workspace.files.remove("index.js");
 
-    const stop1 = workspace.recordEdits();
-    const edits1 = stop1();
+    const recorder1 = workspace.recordEdits();
+    const edits1 = recorder1.stop();
     expect(edits1).toStrictEqual([
       { kind: "write", path: "index.js", contents: "stuck" },
       { kind: "remove", path: "index.js" },
@@ -193,8 +193,27 @@ describe("createWorkspaceFiles", () => {
     await stuck;
     workspace.switchTo({ files: newTarget, editorFiles: newTarget });
 
-    const stop2 = workspace.recordEdits();
+    const recorder2 = workspace.recordEdits();
     await workspace.editorFiles.write("index.js", "fresh");
-    expect(stop2()).toStrictEqual([{ kind: "write", path: "index.js", contents: "fresh" }]);
+    expect(recorder2.stop()).toStrictEqual([
+      { kind: "write", path: "index.js", contents: "fresh" },
+    ]);
+  });
+
+  it("失敗した操作は recordEdits の一覧から外す", async () => {
+    const target = fakeRuntimeFiles({
+      write: vi.fn(async () => undefined),
+      rename: vi.fn(async () => {
+        throw new Error("EEXIST");
+      }),
+    });
+    const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+    const recorder = workspace.recordEdits();
+
+    await workspace.editorFiles.write("a.js", "1");
+    await expect(workspace.files.rename("a.js", "b.js")).rejects.toThrow("EEXIST");
+
+    expect(recorder.hasStructuralEdits()).toBe(false);
+    expect(recorder.stop()).toStrictEqual([{ kind: "write", path: "a.js", contents: "1" }]);
   });
 });

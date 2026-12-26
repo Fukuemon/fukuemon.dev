@@ -9,6 +9,16 @@ export type WorkspaceFilesTarget = {
   editorFiles: NodeRuntime["files"];
 };
 
+/** 起動し直しの読み込み中に控えた操作を取り出す口。 */
+export type EditRecorder = {
+  /** 記録を止め、重ねるべき操作を呼んだ順で返す。失敗した操作は含まない。 */
+  stop: () => DraftEdit[];
+  /** 記録対象に、失敗していない構造の変更（ディレクトリ作成・名前変更・削除）があるか。 */
+  hasStructuralEdits: () => boolean;
+  /** 記録対象の未完了の構造の変更が終わるのを待つ Promise の一覧を返す。 */
+  pendingStructural: () => Promise<void>[];
+};
+
 /**
  * エディタとツリーに渡す、参照が変わらないファイル操作。
  * 起動の前後で switchTo により書き込み先（表か実行環境）を切り替える。
@@ -20,13 +30,16 @@ export type WorkspaceFiles = {
   switchTo: (next: WorkspaceFilesTarget) => void;
   /** 前の世代の未完了・待機中の書き込みを捨てて解決し、新しい世代の書き込み列へ切り替える。 */
   discardPendingWrites: () => void;
-  /** 書き込みの記録を始める。返す関数を呼ぶと記録を止め、未完了の操作とその間の操作の一覧を呼んだ順で返す。 */
-  recordEdits: () => () => DraftEdit[];
+  /** 書き込みの記録を始める。返す recorder の stop を呼ぶと記録を止め、未完了の操作とその間の操作の一覧を呼んだ順で返す。 */
+  recordEdits: () => EditRecorder;
 };
 
 type TrackedOperation = {
   edit: DraftEdit;
   settled: boolean;
+  failed: boolean;
+  settledAt: number;
+  done: Promise<void>;
 };
 
 type WriteGeneration = {
@@ -45,6 +58,37 @@ const createGeneration = (): WriteGeneration => ({
   recorders: new Set(),
 });
 
+const editPaths = (edit: DraftEdit): readonly string[] =>
+  edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
+
+const pathsOverlap = (a: string, b: string): boolean =>
+  a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+
+const isStructuralEdit = (edit: DraftEdit): boolean => edit.kind !== "write";
+
+/**
+ * 記録開始時点で未完了だった操作と、それより後に完了した操作のうちパスが重なるもの、
+ * および開始後に完了した操作を呼んだ順で集める。失敗した操作は除く。
+ */
+const collectOperations = (gen: WriteGeneration, startedAt: number): TrackedOperation[] => {
+  const result: TrackedOperation[] = [];
+  const activePaths: string[] = [];
+  for (const entry of gen.operations) {
+    if (entry.failed) continue;
+    const paths = editPaths(entry.edit);
+    if (!entry.settled || entry.settledAt > startedAt) {
+      result.push(entry);
+      activePaths.push(...paths);
+      continue;
+    }
+    if (activePaths.some((active) => paths.some((path) => pathsOverlap(active, path)))) {
+      result.push(entry);
+      activePaths.push(...paths);
+    }
+  }
+  return result;
+};
+
 /**
  * エディタとツリーに渡す、替わらないファイル操作を作る。
  * 同じファイルへの書き込みは前の書き込みが終わってから次を実行し、古い書き込みが新しい中身を上書きするのを防ぐ。
@@ -54,6 +98,7 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
   const tree = createStore<readonly FileEntry[]>(initial.files.tree.getSnapshot());
   const listeners = new Set<(paths: readonly string[]) => void>();
   let currentGeneration = createGeneration();
+  let settleSeq = 0;
 
   let unsubTree: () => void = () => undefined;
   let unsubChanges: () => void = () => undefined;
@@ -80,20 +125,29 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
   };
 
   const trackOperation = (gen: WriteGeneration, edit: DraftEdit, promise: Promise<void>) => {
-    const entry: TrackedOperation = { edit, settled: false };
-    gen.operations.push(entry);
-    void promise.then(
+    const entry: TrackedOperation = {
+      edit,
+      settled: false,
+      failed: false,
+      settledAt: 0,
+      done: Promise.resolve(),
+    };
+    entry.done = promise.then(
       () => {
         if (gen.discarded) return;
         entry.settled = true;
+        entry.settledAt = ++settleSeq;
         trimSettled(gen);
       },
       () => {
         if (gen.discarded) return;
+        entry.failed = true;
         entry.settled = true;
+        entry.settledAt = ++settleSeq;
         trimSettled(gen);
       },
     );
+    gen.operations.push(entry);
   };
 
   /** 同じパスの書き込みを世代ごとの列に直列に並べる。前の書き込みが失敗しても次を止めず、捨てられた世代は新しい書き込み先へ流さない。 */
@@ -187,12 +241,24 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     recordEdits: () => {
       const gen = currentGeneration;
       const token = Symbol();
+      const startedAt = settleSeq;
+      let stopped = false;
       gen.recorders.add(token);
-      return () => {
-        gen.recorders.delete(token);
-        const edits = gen.operations.map((entry) => entry.edit);
-        trimSettled(gen);
-        return edits;
+      return {
+        stop: () => {
+          if (stopped) return [];
+          stopped = true;
+          gen.recorders.delete(token);
+          const edits = collectOperations(gen, startedAt).map((entry) => entry.edit);
+          trimSettled(gen);
+          return edits;
+        },
+        hasStructuralEdits: () =>
+          collectOperations(gen, startedAt).some((entry) => isStructuralEdit(entry.edit)),
+        pendingStructural: () =>
+          collectOperations(gen, startedAt)
+            .filter((entry) => isStructuralEdit(entry.edit) && !entry.settled)
+            .map((entry) => entry.done),
       };
     },
   };
