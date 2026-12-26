@@ -17,16 +17,22 @@ const { href, title, description, articles } = Astro.props;
     <div class={styles["stack"]}>
       <Breadcrumb
         items={[
-          { label: "記事", href: "/articles", testId: "series-detail-breadcrumb-articles" },
+          {
+            label: "記事",
+            href: "/articles",
+            testId: "series-detail-breadcrumb-articles",
+            mark: { "data-element": "「記事」パンくずリンク", "data-kind": "操作" },
+          },
           { label: title, href },
         ]}
         testId="series-detail-breadcrumb"
+        mark={{ "data-element": "パンくずリスト" }}
       />
-      <h1 class={styles["title"]} data-testid="series-detail-title">
+      <h1 class={styles["title"]} data-element="シリーズタイトル" data-testid="series-detail-title">
         {title}
       </h1>
-      <p class={styles["lead"]} data-testid="series-detail-description">{description}</p>
-      <ol class={styles["list"]} data-testid="series-detail-results">
+      <p class={styles["lead"]} data-element="シリーズの説明" data-testid="series-detail-description">{description}</p>
+      <ol class={styles["list"]} data-element="シリーズの記事一覧" data-testid="series-detail-results">
         {
           articles.map((article, i) => (
             <ArticleRow article={article} position={i + 1} screenId="series-detail" />

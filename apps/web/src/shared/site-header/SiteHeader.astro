@@ -10,7 +10,7 @@ const sign = signSvg(signSource, styles["sign"]);
 const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].join(" ");
 ---
 
-<header class={styles["header"]} data-site-header data-testid="site-header">
+<header class={styles["header"]} data-site-header data-element="サイトヘッダー" data-testid="site-header">
   <div
     aria-hidden="true"
     class={barClassName}
@@ -24,7 +24,7 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
       data-focus-ring="outer"
       href="/"
       data-site-logo
-      data-testid="site-header-logo"
+      data-element="サイトロゴ" data-kind="操作" data-testid="site-header-logo"
       aria-label="Fukuemon"
       aria-current={ariaCurrent(pathname, "/")}
     >
@@ -39,7 +39,7 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
                 class={styles["link"]}
                 data-focus-ring="outer"
                 href={href}
-                data-testid={`site-header-nav-${id}`}
+                data-element={`ヘッダーナビ「${label}」`} data-kind="操作" data-testid={`site-header-nav-${id}`}
                 aria-current={ariaCurrent(pathname, href)}
               >
                 {label}

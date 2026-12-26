@@ -1,3 +1,4 @@
+import type { ElementMark } from "../element-mark";
 import styles from "./Breadcrumb.module.css";
 
 export type BreadcrumbItem = {
@@ -5,6 +6,8 @@ export type BreadcrumbItem = {
   href: string;
   /** 項目の `data-testid`。 */
   testId?: string;
+  /** 項目の構成要素の目印。 */
+  mark?: ElementMark | undefined;
 };
 
 export type BreadcrumbProps = {
@@ -12,22 +15,29 @@ export type BreadcrumbProps = {
   items: readonly BreadcrumbItem[];
   /** `<nav>` に付ける `data-testid`。 */
   testId?: string;
+  /** `<nav>` に付ける構成要素の目印。 */
+  mark?: ElementMark | undefined;
 };
 
 /**
  * 今のページの位置を示すパンくずリスト。DADS のパンくずリストを元にする。hover で、リンクの箱の下に筆の線を左から引く。
  * リンクは、押せる領域を 44 px にするため、文中のリンクの `Link` を使わずに `<a>` で描く。
  */
-export function Breadcrumb({ items, testId }: BreadcrumbProps) {
+export function Breadcrumb({ items, testId, mark }: BreadcrumbProps) {
   return (
-    <nav aria-label="パンくずリスト" data-testid={testId}>
+    <nav aria-label="パンくずリスト" data-testid={testId} {...mark}>
       <ol className={styles["list"]}>
         {items.map((item, index) => {
           const isCurrent = index === items.length - 1;
           return (
             <li className={styles["item"]} key={item.href}>
               {isCurrent ? (
-                <span aria-current="page" className={styles["current"]} data-testid={item.testId}>
+                <span
+                  aria-current="page"
+                  className={styles["current"]}
+                  data-testid={item.testId}
+                  {...item.mark}
+                >
                   {item.label}
                 </span>
               ) : (
@@ -37,6 +47,7 @@ export function Breadcrumb({ items, testId }: BreadcrumbProps) {
                     data-focus-ring="outer"
                     data-testid={item.testId}
                     href={item.href}
+                    {...item.mark}
                   >
                     {item.label}
                   </a>
