@@ -4,6 +4,7 @@ import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
 import { useLayoutMode } from "../../shared/layout/useLayoutMode";
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql-console/ErDiagram";
+import { ToastHost } from "../../shared/notices/ToastHost";
 import { SqlConsole } from "../../shared/sql-console/SqlConsole";
 import { TableList } from "../../shared/sql-console/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
@@ -15,7 +16,7 @@ import { SQL_ONLY_TRANSACTION_HINT } from "./messages.logic";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
 import { progressLabel } from "./progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
-import { SqlOnlyNotices } from "./SqlOnlyNotices.view";
+import { sqlOnlyBadgeItems, useSqlOnlyNotices } from "./SqlOnlyNotices.container";
 import { SqlPanels } from "./SqlPanels.view";
 import { useSqlReset } from "./SqlResetControl.container";
 import type { SqlSession } from "./session.adapter";
@@ -26,7 +27,7 @@ import styles from "./SqlOnlyView.module.css";
  * Node の実行環境を起動しないときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
  * 開いた直後は、SQL の入力欄にフォーカスを置く。
  * 埋め込まないときは、ページのヘッダにプロジェクトの名前、「初期の状態に戻す」、保存の状態を置き、狭い配置では「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
- * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置き、保存できないことを SQL の入力欄の上の知らせで出す。
+ * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置き、保存できないことを状態のバッジで出す（広い配置は実行の行、狭い配置は入力欄のタブの帯と結果の見出しの帯の右端）。
  */
 export function SqlOnlyView({
   session,
@@ -74,6 +75,14 @@ export function SqlOnlyView({
   }
   const reset = useSqlReset({ session, running, onReset: () => runRef.current?.focus() });
 
+  const noticeKinds = sqlOnlyNoticeKinds({
+    embedded,
+    canSave: session.canSave,
+    saveFailed,
+    resetFailed: reset.failed,
+  });
+  useSqlOnlyNotices(noticeKinds);
+
   useEffect(() => {
     void session.load();
   }, [session]);
@@ -118,6 +127,7 @@ export function SqlOnlyView({
       actions={
         embedded && reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
       }
+      saveBadges={embedded ? sqlOnlyBadgeItems(noticeKinds) : undefined}
       editorStates={editorStates}
       embedded={embedded}
       shown={{ value: shown }}
@@ -181,21 +191,15 @@ export function SqlOnlyView({
           title={title}
         />
       )}
-      <SqlOnlyNotices
-        kinds={sqlOnlyNoticeKinds({
-          embedded,
-          canSave: session.canSave,
-          saveFailed,
-          resetFailed: reset.failed,
-        })}
-      />
       {narrow ? (
         sqlConsole
       ) : (
         <div className={styles["layout"]}>
           <aside className={styles["aside"]}>{tableList}</aside>
           <div className={styles["main"]}>
-            <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
+            <ToastHost>
+              <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
+            </ToastHost>
           </div>
         </div>
       )}

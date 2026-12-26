@@ -4,7 +4,11 @@ import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from 
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useLayoutMode } from "../layout/useLayoutMode";
+import { StateBadgeGroup, type StateBadgeItem } from "../notices/StateBadgeGroup";
+import { formatResultSummary } from "./result";
+import { truncatedBadgeItem } from "./ResultView";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
+import { sqlBadgeItems, useAnnounceStopped } from "./SqlBadges";
 import { SqlInput } from "./SqlInput";
 import { SqlResults } from "./SqlResults";
 import { SqlRunRow } from "./SqlRunRow";
@@ -51,6 +55,8 @@ export type SqlConsoleProps = {
   editorStates?: EditorStates;
   /** 初期の状態に戻した回数。増えたときは、入力欄の元に戻す履歴を消す。 */
   resets?: number | undefined;
+  /** 保存の状態のバッジ。状態のバッジと同じ帯に置く。 */
+  saveBadges?: readonly StateBadgeItem[] | undefined;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
   actions?: ReactNode;
   /**
@@ -58,7 +64,7 @@ export type SqlConsoleProps = {
    * 値は、onRun が返した結果で呼ぶ側が替える。
    */
   shown?: { value: ShownResult | undefined };
-  /** 渡すと、最後の実行がトランザクションを開いたままにしたときに、結果の上にこの文の案内を出す。 */
+  /** 渡すと、最後の実行がトランザクションを開いたままにしたときに、状態のバッジと詳細でこの文の案内を出す。 */
   transactionHint?: string;
 };
 
@@ -86,6 +92,7 @@ export function SqlConsole({
   editorStates: givenStates,
   resets,
   actions,
+  saveBadges,
   transactionHint,
   shown: givenShown,
 }: SqlConsoleProps) {
@@ -104,9 +111,30 @@ export function SqlConsole({
   const [ownStates] = useState<EditorStates>(() => new Map());
   const editorStates = givenStates ?? ownStates;
   const focusOrigin = useEditorFocusOrigin();
+  useAnnounceStopped(database, stoppedHint);
+  const narrowTabs = !dense && mode !== "wide";
+  const baseBadgeItems: StateBadgeItem[] = [
+    ...sqlBadgeItems({
+      database,
+      stoppedHint,
+      transactionHint: shown?.response.inTransaction === true ? transactionHint : undefined,
+    }),
+    ...(saveBadges ?? []),
+  ];
+  const lastResult =
+    shown !== undefined && !("error" in shown.response) ? shown.response.results.at(-1) : undefined;
+  const resultSummary =
+    shown !== undefined && !("error" in shown.response)
+      ? formatResultSummary(shown.response.results.length, shown.response.ms)
+      : undefined;
+  const resultBadgeItems: StateBadgeItem[] = [
+    ...baseBadgeItems,
+    ...(lastResult?.truncated ? [truncatedBadgeItem(lastResult)] : []),
+  ];
 
   const editor = (
     <SqlInput
+      badges={narrowTabs && panes.selected === "input" ? baseBadgeItems : undefined}
       fileName={fileName}
       dense={dense}
       describedBy={hintId}
@@ -125,16 +153,22 @@ export function SqlConsole({
       runLabel={runLabel}
       runVariant={runVariant}
       hintId={hintId}
-      actions={actions}
+      actions={
+        <>
+          {!narrowTabs && baseBadgeItems.length > 0 && (
+            <StateBadgeGroup align="start" collapsed={false} items={baseBadgeItems} />
+          )}
+          {actions}
+        </>
+      }
     />
   );
   const results = (
     <SqlResults
       dense={dense}
       progress={progress}
-      database={database}
-      stoppedHint={stoppedHint}
-      transactionHint={transactionHint}
+      showSummary={!narrowTabs}
+      showTruncatedBadge={!narrowTabs}
       shown={shown}
     />
   );
@@ -158,7 +192,7 @@ export function SqlConsole({
         </div>
         {runRow}
         {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（apps/playground/adr/flush-panes.md） */}
-        {(progress !== undefined || database.kind === "stopped" || shown !== undefined) && (
+        {(progress !== undefined || shown !== undefined) && (
           <div className={styles["results"]}>{results}</div>
         )}
       </div>
@@ -174,6 +208,8 @@ export function SqlConsole({
           {runRow}
         </>
       }
+      resultBadges={panes.selected === "result" ? resultBadgeItems : []}
+      resultSummary={resultSummary}
       results={results}
       panes={panes}
       mode={mode}

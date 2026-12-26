@@ -1,6 +1,6 @@
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 import type { FileTreeResult } from "@fukuemon/ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { SelectionValue } from "./useRuntimeContext";
 import { canMoveInto, childPath, nameErrorInRuntime, nameOf, renamedPath } from "./tree.logic";
@@ -23,11 +23,15 @@ export function useFileOperations({
 }) {
   const [removing, setRemoving] = useState<string>();
   const [failure, setFailure] = useState<string>();
+  const [failureCount, setFailureCount] = useState(0);
+  const nextFailure = useRef(0);
 
   const run = (operation: () => Promise<void>) => {
     setFailure(undefined);
     operation().catch((error: unknown) => {
+      nextFailure.current += 1;
       setFailure(error instanceof Error ? error.message : String(error));
+      setFailureCount(nextFailure.current);
     });
   };
 
@@ -88,6 +92,8 @@ export function useFileOperations({
     removing,
     /** 最後に失敗した操作の理由。次の操作を始めると消える。 */
     failure,
+    /** 失敗した回数。同じ文の失敗が続いたときも、読み上げをやり直す合図に使う。 */
+    failureCount,
     cancelRemove: () => setRemoving(undefined),
     confirmRemove: () => {
       const path = removing;
