@@ -3,9 +3,13 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { nodeDefaultProject } from "../../domain/project/defaults";
+import { createStore } from "../../shared/store/store";
 import { fakeRuntimeFiles } from "./fake-session.adapter";
 import type { SelectionAction } from "./selection.logic";
+import type { Startup } from "./session-state.logic";
 import { useFileOperations } from "./useFileOperations";
+import { RuntimeContext } from "./useRuntimeContext";
 import { createWorkspaceFiles } from "./workspace-files.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -257,5 +261,99 @@ describe("useFileOperations", () => {
 
     expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
     expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
+  });
+
+  it("トップレベルのファイル操作は、待つ間に sqlResets が増えても dispatch を呼ぶ", async () => {
+    let finishWrite: () => void = () => undefined;
+    let finishMkdir: () => void = () => undefined;
+    let finishRename: () => void = () => undefined;
+    let finishMove: () => void = () => undefined;
+    let finishRemove: () => void = () => undefined;
+    let renameCalls = 0;
+
+    const files = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      write: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishWrite = resolve;
+          }),
+      ),
+      createDirectory: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishMkdir = resolve;
+          }),
+      ),
+      rename: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            renameCalls += 1;
+            if (renameCalls === 1) {
+              finishRename = resolve;
+            } else {
+              finishMove = resolve;
+            }
+          }),
+      ),
+      remove: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishRemove = resolve;
+          }),
+      ),
+    });
+
+    const sqlResets = createStore(0);
+    await act(async () =>
+      root.render(
+        <RuntimeContext
+          value={{
+            project: nodeDefaultProject,
+            runtime: Promise.resolve({ kind: "idle" }),
+            sqlQuery: createStore(""),
+            setSqlQuery: () => undefined,
+            sqlEditorStates: new Map(),
+            sqlResets,
+            startup: createStore<Startup>({ kind: "started" }),
+            installWarning: { shown: createStore(false), read: () => undefined },
+          }}
+        >
+          <Probe files={files} />
+        </RuntimeContext>,
+      ),
+    );
+
+    let moving: Promise<unknown> | undefined;
+    await act(async () => {
+      await hook.operations?.create("new.js", undefined);
+      await hook.operations?.createDirectory("lib", undefined);
+      await hook.operations?.rename("src/a.js", "c.js");
+      moving = hook.operations?.move("b.js", "src");
+      hook.operations?.askRemove("b.js");
+    });
+    await act(async () => {
+      hook.confirmRemove();
+    });
+
+    sqlResets.set(1);
+
+    let moveResult: unknown;
+    await act(async () => {
+      finishWrite();
+      finishMkdir();
+      finishRename();
+      finishMove();
+      finishRemove();
+      moveResult = await moving;
+    });
+    await flush();
+
+    expect(moveResult).toEqual({ id: "src/b.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "select-item", path: "new.js", isFile: true });
+    expect(dispatch).toHaveBeenCalledWith({ type: "select-item", path: "lib", isFile: false });
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "removed", path: "b.js" });
   });
 });

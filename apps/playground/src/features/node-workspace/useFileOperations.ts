@@ -1,8 +1,8 @@
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 import type { FileTreeResult } from "@fukuemon/ui";
-import { use, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-import { RuntimeContext, type SelectionValue } from "./useRuntimeContext";
+import type { SelectionValue } from "./useRuntimeContext";
 import { canMoveInto, childPath, nameErrorInRuntime, nameOf, renamedPath } from "./tree.logic";
 import { fileResetCount } from "./workspace-files.adapter";
 
@@ -22,14 +22,10 @@ export function useFileOperations({
   kinds: ReadonlyMap<string, EntryKind>;
   dispatch: SelectionValue["dispatch"];
 }) {
-  const runtimeContext = use(RuntimeContext);
   const [removing, setRemoving] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const [failureCount, setFailureCount] = useState(0);
   const nextFailure = useRef(0);
-
-  const resetToken = (target: NodeRuntime["files"]) =>
-    `${runtimeContext?.sqlResets.getSnapshot() ?? 0}:${fileResetCount(target)}`;
 
   const run = (operation: () => Promise<void>) => {
     setFailure(undefined);
@@ -57,18 +53,18 @@ export function useFileOperations({
     create: (name: string, parentId: string | undefined) => {
       const path = childPath(parentId, name);
       return runNamed(files, name, path, async () => {
-        const token = resetToken(files);
+        const token = fileResetCount(files);
         await files.write(path, "");
-        if (resetToken(files) !== token) return;
+        if (fileResetCount(files) !== token) return;
         dispatch({ type: "select-item", path, isFile: true });
       });
     },
     createDirectory: (name: string, parentId: string | undefined) => {
       const path = childPath(parentId, name);
       return runNamed(files, name, path, async () => {
-        const token = resetToken(files);
+        const token = fileResetCount(files);
         await files.createDirectory(path);
-        if (resetToken(files) !== token) return;
+        if (fileResetCount(files) !== token) return;
         dispatch({ type: "select-item", path, isFile: false });
       });
     },
@@ -76,9 +72,9 @@ export function useFileOperations({
       const to = renamedPath(id, name);
       if (to === id) return { id };
       return runNamed(files, name, to, async () => {
-        const token = resetToken(files);
+        const token = fileResetCount(files);
         await files.rename(id, to);
-        if (resetToken(files) !== token) return;
+        if (fileResetCount(files) !== token) return;
         dispatch({ type: "renamed", from: id, to });
       });
     },
@@ -89,10 +85,10 @@ export function useFileOperations({
       const invalid = await nameErrorInRuntime(name, to, kinds, (at) => files.exists(at));
       if (invalid !== undefined) return { error: invalid };
       // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、失敗は reject のまま返す
-      const token = resetToken(files);
+      const token = fileResetCount(files);
       setFailure(undefined);
       await files.rename(id, to);
-      if (resetToken(files) !== token) return { id };
+      if (fileResetCount(files) !== token) return { id };
       dispatch({ type: "renamed", from: id, to });
       return { id: to };
     },
@@ -113,9 +109,9 @@ export function useFileOperations({
       setRemoving(undefined);
       if (path === undefined || !files) return;
       run(async () => {
-        const token = resetToken(files);
+        const token = fileResetCount(files);
         await files.remove(path);
-        if (resetToken(files) !== token) return;
+        if (fileResetCount(files) !== token) return;
         dispatch({ type: "removed", path });
       });
     },
