@@ -330,7 +330,7 @@ describe("readOverride", () => {
   });
 
   it("決めた値のほかは無視する", () => {
-    expect(readOverride("?season=rainy&time=noon&garden=scroll")).toStrictEqual({});
+    expect(readOverride("?season=rainy&time=noon&garden=other")).toStrictEqual({});
   });
 
   it("引数が無いときは、何も選ばない", () => {
