@@ -1,5 +1,6 @@
 import type { ContentGraph, ContentRef } from "./types.js";
 
+/** 複数の記事が同じ `contentId` を持つときに `buildContentGraph` が投げるエラー。 */
 export class DuplicateContentIdError extends Error {
   readonly contentId: string;
 
@@ -10,6 +11,7 @@ export class DuplicateContentIdError extends Error {
   }
 }
 
+/** `related` に存在しない `contentId` を指定したときに `buildContentGraph` が投げるエラー。 */
 export class DanglingRelatedError extends Error {
   readonly from: string;
   readonly to: string;
@@ -22,6 +24,7 @@ export class DanglingRelatedError extends Error {
   }
 }
 
+/** 2 つの記事が互いを `related` に書いたときに `buildContentGraph` が投げるエラー。 */
 export class MutualRelatedError extends Error {
   readonly a: string;
   readonly b: string;
@@ -34,6 +37,7 @@ export class MutualRelatedError extends Error {
   }
 }
 
+/** `buildContentGraph` に渡す 1 件の記事の参照と、その記事が持つ `related` の `contentId` 一覧。 */
 export type GraphInput = { ref: ContentRef; related: readonly string[] };
 
 /**
@@ -41,6 +45,18 @@ export type GraphInput = { ref: ContentRef; related: readonly string[] };
  * 両方向を手で書いた related は失敗にする。片側だけを消し忘れると、関係が食い違う。
  * 解決できない参照は警告ではなく失敗にする。静的サイトでは
  * 「関連が表示されない」形で静かに壊れ、目視で気づけないため。
+ *
+ * @param entries - グラフに含める記事の参照と、それぞれが片方向で指定する `related` の配列
+ * @returns `byId` と双方向化された `relatedOf` を持つグラフ
+ * @throws {DuplicateContentIdError} 同じ `contentId` が複数あるとき
+ * @throws {DanglingRelatedError} `related` に存在しない `contentId` があるとき
+ * @throws {MutualRelatedError} 2 つの記事が互いを `related` に書いているとき
+ * @example
+ * const graph = buildContentGraph([
+ *   { ref: articleA, related: ["article-b"] },
+ *   { ref: articleB, related: [] },
+ * ]);
+ * graph.relatedOf.get("article-b"); // => ["article-a"]
  */
 export function buildContentGraph(entries: readonly GraphInput[]): ContentGraph {
   const byId = new Map<string, ContentRef>();

@@ -13,6 +13,7 @@ export type ContentRef = {
   date: Date;
 };
 
+/** `contentId` による記事の索引と、双方向に導出した関連記事のグラフ。 */
 export type ContentGraph = {
   byId: ReadonlyMap<string, ContentRef>;
   /** contentId → 関連する contentId。片方向の記述から双方向に導出済み */

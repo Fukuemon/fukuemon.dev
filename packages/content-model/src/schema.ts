@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+/** 記事の安定した識別子 `contentId` の書式。英小文字・数字で始まり、英小文字・数字・ハイフンのみを許す。 */
 export const CONTENT_ID = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
@@ -8,6 +9,7 @@ export const CONTENT_ID = /^[a-z0-9][a-z0-9-]*$/;
  */
 export const ARTICLE_FORMATS = ["page"] as const;
 
+/** 記事の Markdown ファイルの frontmatter を検証する schema。 */
 export const articleSchema = z.object({
   contentId: z.string().regex(CONTENT_ID),
   title: z.string(),
@@ -29,6 +31,9 @@ export const seriesSchema = z.object({
   description: z.string(),
 });
 
+/** `articleSchema` が検証した記事の frontmatter。 */
 export type ArticleData = z.infer<typeof articleSchema>;
+/** 記事の形式（`ARTICLE_FORMATS` の要素）。 */
 export type ArticleFormat = ArticleData["format"];
+/** `seriesSchema` が検証したシリーズの `index.md` の frontmatter。 */
 export type SeriesData = z.infer<typeof seriesSchema>;
