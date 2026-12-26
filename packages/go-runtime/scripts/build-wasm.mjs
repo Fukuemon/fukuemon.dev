@@ -1,10 +1,10 @@
 /**
  * Yaegi の WASM をビルドし、wasm/yaegi-0.wasm と wasm/yaegi-1.wasm の 2 つに分ける。WASM はコミットせず、ビルドのたびに作る。
- * 分けるのは、Workers の静的なファイルの 1 つの上限（25 MiB）を、WASM の全体が超えるためである。ブラウザで 2 つをつないでコンパイルする。
+ * 分けるのは、WASM 全体が Workers の静的ファイル 1 つあたりの上限（25 MiB）を超えるため。ブラウザで 2 つをつないでコンパイルする。
  * Go のバージョンは mise.toml にある。wasm_exec.js は同じ Go のものをコミットしておき、食い違うときはビルドを失敗させる。
  *
  * 使い方: node scripts/build-wasm.mjs
- * 終了コード: 0 は成功、1 は、wasm_exec.js の不一致、分割後のサイズの上限の超過、go コマンドなどの失敗。
+ * 終了コード: 0 は成功、1 は wasm_exec.js の不一致、分割後のサイズ上限の超過、go コマンドなどの失敗。
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
