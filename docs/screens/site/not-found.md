@@ -40,14 +40,18 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+共通レイアウト（サイトヘッダー）は [site-layout サイトの共通レイアウト](site-layout.md) に書き、この表から省く。
 
-| 構成要素               | 種別 | 要素 ID（data-testid） |
-| ---------------------- | ---- | ---------------------- |
-| 画面見出し             | 表示 | `not-found-heading`    |
-| 案内メッセージ         | 表示 | `not-found-message`    |
-| 「記事の一覧へ」リンク | 操作 | `not-found-articles`   |
-| 「トップへ戻る」リンク | 操作 | `not-found-top`        |
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | 画面見出し | 表示 | `not-found-heading` |
+| 2 | 案内メッセージ | 表示 | `not-found-message` |
+| 3 | 「記事の一覧へ」リンク | 操作 | `not-found-articles` |
+| 4 | 「トップへ戻る」リンク | 操作 | `not-found-top` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 

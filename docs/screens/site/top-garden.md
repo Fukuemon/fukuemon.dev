@@ -70,77 +70,32 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+共通レイアウト（サイトヘッダー）は [site-layout サイトの共通レイアウト](site-layout.md) に書き、この表から省く。
 
-| 構成要素                         | 種別 | 要素 ID（data-testid）           |
-| -------------------------------- | ---- | -------------------------------- |
-| サイトヘッダー                   | 表示 | `site-header`                    |
-| サイトロゴ                       | 操作 | `site-header-logo`               |
-| ヘッダーナビ「記事」             | 操作 | `site-header-nav-articles`       |
-| ヘッダーナビ「プレイグラウンド」 | 操作 | `site-header-nav-playground`     |
-| 薄墨の背景                       | 表示 | `ink-background`                 |
-| 立体の庭ステージ                 | 表示 | `top-garden-stage`               |
-| 立体の庭の描画領域               | 表示 | `top-garden-scene`               |
-| 「スキップ」ボタン               | 操作 | `top-garden-skip`                |
-| 読み上げ通知領域                 | 表示 | `top-garden-live`                |
-| プロフィールセクション           | 表示 | `top-garden-profile`             |
-| プロフィール見出し               | 表示 | `top-garden-title`               |
-| 活動リンク                       | 操作 | `top-garden-activity-{index}`    |
-| 外部アカウントリンク             | 操作 | `top-garden-social-{id}`         |
-| 経歴セクション                   | 表示 | `top-garden-career`              |
-| 経歴項目                         | 操作 | `top-garden-career-item-{index}` |
-| ポートフォリオセクション         | 表示 | `top-garden-portfolio`           |
-| 庭の中の移動帯                   | 表示 | `top-garden-stations`            |
-| 庭の中の移動ボタン               | 操作 | `top-garden-station-{index}`     |
-| トップフッター                   | 表示 | `top-garden-footer`              |
-| 「表示の設定」ボタン             | 操作 | `top-garden-settings-open`       |
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | 薄墨の背景 | 表示 | `ink-background` |
+| 2 | プロフィールセクション | 表示 | `top-garden-profile` |
+| 2-1 | プロフィール見出し | 表示 | `top-garden-title` |
+| 2-2 | 活動リンク | 操作 | `top-garden-activity-{index}` |
+| 3 | 外部アカウントリンク | 操作 | `top-garden-social-{id}` |
+| 4 | 経歴セクション | 表示 | `top-garden-career` |
+| 4-1 | 経歴項目 | 操作 | `top-garden-career-item-{index}` |
+| 5 | ポートフォリオセクション | 表示 | `top-garden-portfolio` |
+| 6 | 立体の庭ステージ | 表示 | `top-garden-stage` |
+| 6-1 | 立体の庭の描画領域 | 表示 | `top-garden-scene` |
+| 7 | 庭の中の移動帯 | 表示 | `top-garden-stations` |
+| 7-1 | 庭の中の移動ボタン | 操作 | `top-garden-station-{index}` |
+| 8 | 「スキップ」ボタン | 操作 | `top-garden-skip` |
+| 9 | 読み上げ通知領域 | 表示 | `top-garden-live` |
+| 10 | トップフッター | 表示 | `top-garden-footer` |
+| 10-1 | 「表示の設定」ボタン | 操作 | `top-garden-settings-open` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
-
-### サイトヘッダー
-
-#### 概要
-
-全ページ共通のヘッダー領域である。署名のロゴと、カプセル枠に並べた 2 つのナビゲーションリンクを画面上端に配置する。
-
-#### 表示
-
-- 初回イントロ表示のとき、本文が出るまで非表示にする。
-- 立体の庭表示のとき、庭の霞の上に重ねて固定表示する。
-- 通常ページ表示のとき、画面幅を問わず署名のロゴと 2 つのリンクを並べ、縦スクロール 40px 超または JavaScript 無効時に背面の透過ガラス帯と下端 1px 罫線を表示する。
-- 通常ページ表示で幅 48rem 未満では下スクロール時に隠し、キーボードフォーカス（`:focus-visible`）があるあいだ、または動きを減らす設定のときは隠さず固定する。
-
-### サイトロゴ
-
-#### 概要
-
-トップ画面を指す署名のロゴリンクである。現在のページを示す `aria-current="page"` を持つ。
-
-#### 操作
-
-- 押したとき、トップの庭（`/`）を開く。
-
-### ヘッダーナビ「記事」
-
-#### 概要
-
-カプセル枠の中に並べる記事一覧へのリンクである。
-
-#### 操作
-
-- 押したとき、記事一覧（`/articles`）を開く。
-  - 遷移: `article-list`
-
-### ヘッダーナビ「プレイグラウンド」
-
-#### 概要
-
-カプセル枠の中に並べるプレイグラウンド一覧へのリンクである。
-
-#### 操作
-
-- 押したとき、プレイグラウンド一覧を開く。
-  - 遷移: `playground-list`
 
 ### 薄墨の背景
 

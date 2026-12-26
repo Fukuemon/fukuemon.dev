@@ -52,19 +52,21 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素                         | 種別 | 要素 ID（data-testid）                |
-| -------------------------------- | ---- | ------------------------------------- |
-| ダイアログ本体                   | 表示 | `site-settings-dialog`                |
-| ダイアログ見出し                 | 表示 | `site-settings-dialog-title`          |
-| 「アニメーション」スイッチ       | 操作 | `site-settings-dialog-motion`         |
-| 「3D 表示（WebGL）」スイッチ     | 操作 | `site-settings-dialog-garden`         |
-| 季節の選択グループ               | 表示 | `site-settings-dialog-season`         |
-| 季節の選択ボタン                 | 操作 | `site-settings-dialog-season-{value}` |
-| 時間帯の選択グループ             | 表示 | `site-settings-dialog-time`           |
-| 時間帯の選択ボタン               | 操作 | `site-settings-dialog-time-{value}`   |
-| 「イントロをもう一度見る」ボタン | 操作 | `site-settings-dialog-intro-again`    |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ダイアログ本体 | 表示 | `site-settings-dialog` |
+| 1-1 | ダイアログ見出し | 表示 | `site-settings-dialog-title` |
+| 1-2 | 「アニメーション」スイッチ | 操作 | `site-settings-dialog-motion` |
+| 1-3 | 「3D 表示（WebGL）」スイッチ | 操作 | `site-settings-dialog-garden` |
+| 1-4 | 季節の選択グループ | 表示 | `site-settings-dialog-season` |
+| 1-5 | 季節の選択ボタン | 操作 | `site-settings-dialog-season-{value}` |
+| 1-6 | 時間帯の選択グループ | 表示 | `site-settings-dialog-time` |
+| 1-7 | 時間帯の選択ボタン | 操作 | `site-settings-dialog-time-{value}` |
+| 1-8 | 「イントロをもう一度見る」ボタン | 操作 | `site-settings-dialog-intro-again` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 
