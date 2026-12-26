@@ -12,6 +12,26 @@ import { withTimeout } from "./with-timeout.adapter";
 /** 実行のボタンで、前の起動のコマンドの終了を待つ上限（ms）。ポートが空くのを待つためである。 */
 const STOP_TIMEOUT_MS = 2_000;
 
+/** 記事の枠で、前の実行環境の破棄を待つ上限（ms）。超えたら待つのをやめて次へ進む。 */
+export const DISPOSE_TIMEOUT_MS = 5_000;
+
+/**
+ * 実行環境を破棄し、DISPOSE_TIMEOUT_MS のうちに終わらなければ待つのをやめる。
+ * 待つのをやめた後に破棄が終わるか失敗しても、呼び出し元や新しい実行環境に影響しない。
+ */
+export const disposeWithTimeout = async (
+  runtime: NodeRuntime | undefined,
+  message: string,
+): Promise<void> => {
+  if (!runtime) return;
+  const disposing = runtime.dispose().catch((error: unknown) => {
+    console.error(message, error);
+  });
+  await withTimeout(disposing, DISPOSE_TIMEOUT_MS).catch((error: unknown) => {
+    console.error(message, error);
+  });
+};
+
 /** DB を使うプロジェクトのときだけ、訪問者のプロセスに DB の接続先を渡す。 */
 const bootOptions = (
   project: NodeProject,
@@ -226,11 +246,7 @@ export const bootEmbedded = (
         });
       }
       console.error("実行環境を起動できない", error);
-      if (runtime) {
-        await runtime.dispose().catch((disposeError: unknown) => {
-          console.error("反映に失敗した実行環境を破棄できない", disposeError);
-        });
-      }
+      await disposeWithTimeout(runtime, "反映に失敗した実行環境を破棄できない");
       return { kind: "unavailable", reason };
     }
   })();

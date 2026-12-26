@@ -20,6 +20,7 @@ import {
   createNodeSessionOpener,
 } from "./session.adapter";
 import { READ_TIMEOUT_MS, SAVE_DELAY_MS, SAVE_MAX_DELAY_MS } from "./save-watch.adapter";
+import { DISPOSE_TIMEOUT_MS } from "./runtime-launch.adapter";
 import type { NodeProject } from "./session-state.logic";
 import { type InstallWarning, createInstallWarning } from "./install-warning.adapter";
 import type { EditorDocument } from "./CodeEditor.container";
@@ -4119,8 +4120,8 @@ describe("記事の埋め込み（embedded）", () => {
     const { session, boot, workspace } = setupEmbedded();
     workspace.clear.mockImplementationOnce(
       () =>
-        new Promise<void>((resolve) => {
-          releaseClear = resolve;
+        new Promise<undefined>((resolve) => {
+          releaseClear = () => resolve(undefined);
         }),
     );
 
@@ -4143,8 +4144,8 @@ describe("記事の埋め込み（embedded）", () => {
     const { session, boot, workspace, runtimes } = setupEmbedded();
     workspace.clear.mockImplementationOnce(
       () =>
-        new Promise<void>((resolve) => {
-          releaseClear = resolve;
+        new Promise<undefined>((resolve) => {
+          releaseClear = () => resolve(undefined);
         }),
     );
 
@@ -4173,8 +4174,8 @@ describe("記事の埋め込み（embedded）", () => {
     const { session, boot, workspace, runtimes } = setupEmbedded();
     workspace.clear.mockImplementationOnce(
       () =>
-        new Promise<void>((resolve) => {
-          releaseClear = resolve;
+        new Promise<undefined>((resolve) => {
+          releaseClear = () => resolve(undefined);
         }),
     );
 
@@ -4211,5 +4212,156 @@ describe("記事の埋め込み（embedded）", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(runtimes[1]?.handles[0]?.write).not.toHaveBeenCalled();
+  });
+
+  it("起動し直すときに前の実行環境の破棄が終わらなくても 5 秒で次の起動へ進み、編集中のコードを残し、後から破棄が終わるか失敗しても影響しない", async () => {
+    let rejectFirstDispose: (error: Error) => void = () => undefined;
+    let resolveSecondDispose: () => void = () => undefined;
+    const { session, boot, booted, runtimes, saves } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt === 1) {
+            fake.runtime.dispose = vi.fn(
+              () =>
+                new Promise<void>((_, reject) => {
+                  rejectFirstDispose = reject;
+                }),
+            );
+          } else if (attempt === 2) {
+            fake.runtime.dispose = vi.fn(
+              () =>
+                new Promise<void>((resolve) => {
+                  resolveSecondDispose = resolve;
+                }),
+            );
+          }
+        },
+      },
+    );
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    await editorFiles.write("index.js", "keep-during-hang");
+    const restarting = session.restart();
+    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS - 1);
+    expect(boot).toHaveBeenCalledTimes(1);
+
+    let settled = false;
+    void restarting.then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
+    await restarting;
+
+    expect(boot).toHaveBeenCalledTimes(2);
+    expect(booted[1]?.["index.js"]).toBe("keep-during-hang");
+    expect(runtimes[1]?.contents.get("index.js")).toBe("keep-during-hang");
+    expect(session.bootFailed.getSnapshot()).toBe(false);
+
+    rejectFirstDispose(new Error("late dispose error"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.bootFailed.getSnapshot()).toBe(false);
+
+    await editorFiles.write("index.js", "after-late-error");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(runtimes[1]?.contents.get("index.js")).toBe("after-late-error");
+    expect(saves.at(-1)?.files["index.js"]).toBe("after-late-error");
+
+    const secondRestart = session.restart();
+    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
+    await secondRestart;
+    expect(boot).toHaveBeenCalledTimes(3);
+
+    resolveSecondDispose();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.bootFailed.getSnapshot()).toBe(false);
+    expect(runtimes[2]?.contents.get("index.js")).toBe("after-late-error");
+  });
+
+  it("反映に失敗した後の破棄が終わらなくても 5 秒で失敗が決着し、編集中のコードを残して起動し直せる", async () => {
+    let rejectDispose: (error: Error) => void = () => undefined;
+    const { session, boot, booted, runtimes, releaseBoot } = setupEmbedded(
+      { kind: "empty" },
+      {
+        holdBoot: true,
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          fake.runtime.files.write = vi.fn(async () => {
+            throw new Error("write failed");
+          });
+          fake.runtime.dispose = vi.fn(
+            () =>
+              new Promise<void>((_, reject) => {
+                rejectDispose = reject;
+              }),
+          );
+        },
+      },
+    );
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    const starting = session.start();
+    await editorFiles.write("index.js", "keep-after-flush-fail");
+    releaseBoot(0);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+    expect(session.workspace.getSnapshot().reason).toBe("failed");
+
+    let settled = false;
+    void starting.then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
+    expect(settled).toBe(true);
+    expect(await starting).toStrictEqual({ kind: "unavailable", reason: "failed" });
+
+    const restarting = session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    releaseBoot(1);
+    await restarting;
+
+    expect(boot).toHaveBeenCalledTimes(2);
+    expect(booted[1]?.["index.js"]).toBe("keep-after-flush-fail");
+    expect(runtimes[1]?.contents.get("index.js")).toBe("keep-after-flush-fail");
+    expect(session.bootFailed.getSnapshot()).toBe(false);
+
+    rejectDispose(new Error("late dispose fail"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.bootFailed.getSnapshot()).toBe(false);
+  });
+
+  it("初期の状態に戻すときに前の実行環境の破棄が終わらなくても 5 秒で次の起動へ進む", async () => {
+    const { session, boot, runtimes } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          fake.runtime.dispose = vi.fn(() => new Promise<void>(() => undefined));
+        },
+      },
+    );
+    await session.start();
+
+    let settled = false;
+    const resetting = session.reset().then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS - 1);
+    expect(settled).toBe(false);
+    expect(boot).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
+    await resetting;
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(boot).toHaveBeenCalledTimes(2);
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "waiting-run" });
+    expect(runtimes[1]?.contents.get("index.js")).toBe("a");
   });
 });

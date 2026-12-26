@@ -3,7 +3,7 @@ import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
 import { type DraftEdit, createDraftTable, replayDraftEdits } from "./draft-table.logic";
 import { SQL_PANE_QUERY } from "./messages.logic";
-import { bootEmbedded, createInstance, launch } from "./runtime-launch.adapter";
+import { bootEmbedded, createInstance, disposeWithTimeout, launch } from "./runtime-launch.adapter";
 import { RESTART_READ, SAVE_READ, filesForRestart, isExcludedFromSave } from "./save-rules.logic";
 import { READ_TIMEOUT_MS, attachSaveWatch } from "./save-watch.adapter";
 import type { Instance, RuntimeResult, SessionState } from "./session-state.logic";
@@ -170,9 +170,7 @@ const restartEmbedded = async (
       editorFiles: workspaceFiles.editorFiles,
       log: nextInstance.log.terminal,
     });
-    await old.runtime.dispose().catch((error: unknown) => {
-      console.error("実行環境を破棄できない", error);
-    });
+    await disposeWithTimeout(old.runtime, "実行環境を破棄できない");
     const next = bootEmbedded(state, nextInstance);
     runtimeStore.set(next);
     await next;
@@ -296,9 +294,7 @@ const resetEmbedded = async (
       log: nextInstance.log.terminal,
     });
     bumpSqlResets(state);
-    await old.runtime?.dispose().catch((error: unknown) => {
-      console.error("実行環境を破棄できない", error);
-    });
+    await disposeWithTimeout(old.runtime, "実行環境を破棄できない");
     const next = bootEmbedded(state, nextInstance);
     runtimeStore.set(next);
     await next;
