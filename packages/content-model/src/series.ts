@@ -1,5 +1,6 @@
 const MAX_SERIES_PATH_SEGMENTS = 2;
 
+/** シリーズのディレクトリの下に、さらにサブディレクトリがあるときに `planSeries` が投げるエラー。 */
 export class NestedSeriesError extends Error {
   readonly path: string;
 
@@ -10,6 +11,7 @@ export class NestedSeriesError extends Error {
   }
 }
 
+/** シリーズのディレクトリに `index.md` が無いときに `planSeries` が投げるエラー。 */
 export class MissingSeriesIndexError extends Error {
   readonly series: string;
   readonly paths: readonly string[];
@@ -24,6 +26,7 @@ export class MissingSeriesIndexError extends Error {
   }
 }
 
+/** シリーズに入れない単体の記事に `order` が書かれているときに `planSeries` が投げるエラー。 */
 export class StandaloneOrderError extends Error {
   readonly path: string;
 
@@ -34,6 +37,7 @@ export class StandaloneOrderError extends Error {
   }
 }
 
+/** シリーズの中の記事に `order` が無いときに `planSeries` が投げるエラー。 */
 export class MissingOrderError extends Error {
   readonly path: string;
 
@@ -44,6 +48,7 @@ export class MissingOrderError extends Error {
   }
 }
 
+/** 同じシリーズの中で複数の記事が同じ `order` を持つときに `planSeries` が投げるエラー。 */
 export class DuplicateOrderError extends Error {
   readonly series: string;
   readonly order: number;
@@ -61,6 +66,7 @@ export class DuplicateOrderError extends Error {
 /** path は `articles/` からの相対パス (`rdbms/intro.md`、`standalone.md`) */
 export type ArticleEntry = { path: string; order?: number | undefined };
 
+/** 1 つのシリーズのディレクトリ名と、読む順に並べた記事のパス一覧。 */
 export type SeriesPlan = {
   name: string;
   /** order の昇順に並べた記事の path */
@@ -71,6 +77,21 @@ export type SeriesPlan = {
  * シリーズのディレクトリの構造と order を検査し、読む順を決める。
  * シリーズに入れない記事は計画に現れない。
  * seriesIndexNames は index.md を持つシリーズのディレクトリ名。
+ *
+ * @param entries - 検査する記事の相対パスと `order` の一覧
+ * @param seriesIndexNames - `index.md` を持つシリーズのディレクトリ名の集合
+ * @returns シリーズごとの読む順の計画
+ * @throws {NestedSeriesError} シリーズのディレクトリの下にさらに階層があるとき
+ * @throws {StandaloneOrderError} シリーズ外の単体記事に `order` があるとき
+ * @throws {MissingSeriesIndexError} シリーズのディレクトリに `index.md` が無いとき
+ * @throws {MissingOrderError} シリーズ内の記事に `order` が無いとき
+ * @throws {DuplicateOrderError} 同じシリーズ内で `order` が重複しているとき
+ * @example
+ * planSeries(
+ *   [{ path: "rdbms/second.md", order: 2 }, { path: "rdbms/first.md", order: 1 }],
+ *   new Set(["rdbms"]),
+ * );
+ * // => [{ name: "rdbms", articlePaths: ["rdbms/first.md", "rdbms/second.md"] }]
  */
 export function planSeries(
   entries: readonly ArticleEntry[],
