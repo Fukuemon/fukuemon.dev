@@ -223,30 +223,32 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
       );
     });
 
-  const DISCARDED = Symbol("discarded");
-
   /** 読み込みの間に世代が変わったら、古い結果を捨てて現在の書き込み先から読み直す。 */
   const readLatest = async (kind: "files" | "editorFiles", path: string): Promise<string> => {
+    type ReadOutcome = { kind: "value"; text: string } | { kind: "discarded" };
     for (;;) {
       const gen = currentGeneration;
       let onDiscard: (() => void) | undefined;
-      const discarded = new Promise<typeof DISCARDED>((resolve) => {
-        onDiscard = () => resolve(DISCARDED);
+      const discarded = new Promise<ReadOutcome>((resolve) => {
+        onDiscard = () => resolve({ kind: "discarded" });
         gen.onDiscard.add(onDiscard);
       });
-      let outcome: string | typeof DISCARDED;
+      let outcome: ReadOutcome;
       try {
         outcome = await Promise.race([
-          target[kind].read(path).catch((error: unknown) => {
-            if (currentGeneration !== gen) return DISCARDED;
-            throw error;
-          }),
+          target[kind].read(path).then(
+            (text): ReadOutcome => ({ kind: "value", text }),
+            (error: unknown): ReadOutcome => {
+              if (currentGeneration !== gen) return { kind: "discarded" };
+              throw error;
+            },
+          ),
           discarded,
         ]);
       } finally {
         if (onDiscard) gen.onDiscard.delete(onDiscard);
       }
-      if (outcome !== DISCARDED && currentGeneration === gen) return outcome;
+      if (outcome.kind === "value" && currentGeneration === gen) return outcome.text;
     }
   };
 
