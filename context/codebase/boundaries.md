@@ -71,7 +71,7 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - `@fukuemon/runtime-bridge` は `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存し、React には依存しない。
 - `node-runtime`: `unkernel` に依存するのは `@fukuemon/node-runtime` だけにする。
   - 製品のコードで `unkernel` とそのサブパスを直接 import するのは、`packages/node-runtime/src/unkernel/` の `index.ts` と `kernel.ts` に限る。テストと、`src/test/` のテスト用の偽物を除き、`packages/node-runtime/src/` のほかのファイルからの直接 import は Oxlint が禁止する。
-  - `guest/` はブラウザ側のコードから切り離す。テストを含め、`guest/` は `node-runtime/` の直下、`unkernel/`、`unkernel` を読み込まない。読み込まない決まりは `require()` にも当てはまる。Oxlint が禁止するのは `import` 文、再 export、文字列を渡す `import()` に限る。`guest/` の製品のファイルは `.cjs` で `require()` を使うため、`require()` の呼び出しは Oxlint の検査対象外である。
+  - `guest/` はブラウザ側のコードから切り離す。テストを含め、`guest/` は `node-runtime/` の直下、`unkernel/`、`unkernel` を読み込まない。読み込まない決まりは `require()` にも当てはまる。Oxlint が禁止するのは `import` 文、再 export、文字列を渡す `import()` に限る。この規則は `require()` の呼び出しを調べない。`guest/` の製品のファイルは `.cjs` で、モジュールの読み込みに `require()` を使う。
 - Go 単一 WASM: `@fukuemon/go-runtime` は訪問者の Go コードを動かす単一の WASM ビルドを `packages/go-runtime/go/` に閉じる。
   - Cloudflare Workers の 1 ファイル上限（25 MiB）のため配信時は 2 ファイルに分けて結合コンパイルする。`wasm_exec.js` は `mise.toml` の Go と一致させる。
   - `packages/*` と `packages/go-runtime/go/` は、`fvsa` の層（[層と置き場](../conventions/code-layers.md#roots)）の対象にしない。Go の単一 WASM は `package main` であり、層の検査を当てない。
