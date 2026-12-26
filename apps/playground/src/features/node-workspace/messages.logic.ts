@@ -1,7 +1,7 @@
-import type { BootFailureReason, BootNotice, BootStage } from "@fukuemon/node-runtime";
+import type { BootFailureReason, BootStage } from "@fukuemon/node-runtime";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules.logic";
-import type { Startup } from "./session-state.logic";
+import type { SessionBootNotice, Startup } from "./session-state.logic";
 
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
 
@@ -60,13 +60,18 @@ export const BOOT_NOTICES = {
     message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
     tone: "warning",
   },
+  "not-persisted-previous": {
+    title: "前の実行環境が、まだディスクを使っています",
+    message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
+    tone: "warning",
+  },
   "not-persisted-browser": {
     title: "このブラウザでは、ディスクに保存できません",
     message:
       "シークレットウィンドウなど、ブラウザが保存を制限しています。このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
     tone: "warning",
   },
-} as const satisfies Record<BootNotice, { title: string; message: string; tone: string }>;
+} as const satisfies Record<SessionBootNotice, { title: string; message: string; tone: string }>;
 
 /** 起動のコマンドを実行した後、ポートを待ち受けるまでにプレビューに出す文。 */
 export const waitingServerLabel = (startup: Startup) =>

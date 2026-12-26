@@ -1,11 +1,22 @@
-import { BootError, type BootOptions, type NodeRuntime } from "@fukuemon/node-runtime";
+import {
+  BootError,
+  type BootNotice,
+  type BootOptions,
+  type NodeRuntime,
+} from "@fukuemon/node-runtime";
 
 import { createDraftTable } from "./draft-table.logic";
 import { flushDraftToRuntime } from "./flush-draft.adapter";
 import { isInstallUpToDate } from "./install-skip.logic";
 import { createLogTerminal } from "./log-terminal.adapter";
 import { attachSaveWatch } from "./save-watch.adapter";
-import type { Instance, NodeProject, RuntimeResult, SessionState } from "./session-state.logic";
+import type {
+  Instance,
+  NodeProject,
+  RuntimeResult,
+  SessionBootNotice,
+  SessionState,
+} from "./session-state.logic";
 import { forVisitor } from "./visitor-files.adapter";
 import { withTimeout } from "./with-timeout.adapter";
 
@@ -16,17 +27,25 @@ const STOP_TIMEOUT_MS = 2_000;
 export const DISPOSE_TIMEOUT_MS = 5_000;
 
 /**
- * 実行環境を破棄し、DISPOSE_TIMEOUT_MS のうちに終わらなければ待つのをやめる。
- * 待つのをやめた後に破棄が終わるか失敗しても、呼び出し元や新しい実行環境に影響しない。
+ * 記事の枠で実行環境を破棄し、DISPOSE_TIMEOUT_MS のうちに終わらなければ待つのをやめる。
+ * ディスクのロックを保持していた実行環境の破棄が終わらない間は pendingDiskDisposes を増やし、次の起動で原因を区別できるようにする。
  */
 export const disposeWithTimeout = async (
   runtime: NodeRuntime | undefined,
   message: string,
+  trackDisk?: { state: SessionState; holdsDisk: boolean },
 ): Promise<void> => {
   if (!runtime) return;
-  const disposing = runtime.dispose().catch((error: unknown) => {
-    console.error(message, error);
-  });
+  const tracksDisk = trackDisk?.holdsDisk === true;
+  if (tracksDisk) trackDisk.state.pendingDiskDisposes += 1;
+  const disposing = runtime
+    .dispose()
+    .catch((error: unknown) => {
+      console.error(message, error);
+    })
+    .finally(() => {
+      if (tracksDisk) trackDisk.state.pendingDiskDisposes -= 1;
+    });
   await withTimeout(disposing, DISPOSE_TIMEOUT_MS).catch((error: unknown) => {
     console.error(message, error);
   });
@@ -49,6 +68,7 @@ const bootEvents = (
   instance: Instance,
   displayAutoStart: () => boolean,
   isFailed: () => boolean,
+  mapNotice?: (notice: BootNotice) => SessionBootNotice,
 ): Pick<BootOptions, "onStage" | "onNotice"> => {
   const isCurrent = () => state.current === instance && !isFailed();
   return {
@@ -58,7 +78,7 @@ const bootEvents = (
       state.startup.set({ kind: "installing", autoStart: displayAutoStart(), stage });
     },
     onNotice: (notice) => {
-      if (isCurrent()) state.bootNotice.set(notice);
+      if (isCurrent()) state.bootNotice.set(mapNotice ? mapNotice(notice) : notice);
     },
   };
 };
@@ -88,6 +108,7 @@ export const createInstance = (
     touched,
     disposed: false,
     staged: false,
+    holdsDisk: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
     cancelPendingWrites: () => undefined,
@@ -178,12 +199,27 @@ export const bootEmbedded = (
   return (async (): Promise<RuntimeResult> => {
     let failed = false;
     let runtime: NodeRuntime | undefined;
+    let gotNotPersisted = false;
+    const hadPendingDiskDispose = state.pendingDiskDisposes > 0;
     try {
       const booted = draft.snapshot();
       const events = state.reportsBoot
-        ? bootEvents(state, instance, displayAutoStart, () => failed)
+        ? bootEvents(
+            state,
+            instance,
+            displayAutoStart,
+            () => failed,
+            (notice) => {
+              if (notice === "not-persisted") {
+                gotNotPersisted = true;
+                return hadPendingDiskDispose ? "not-persisted-previous" : "not-persisted";
+              }
+              return notice;
+            },
+          )
         : {};
       runtime = await state.boot(bootOptions(state.project, booted.files, events));
+      instance.holdsDisk = !gotNotPersisted;
       const startedRuntime = runtime;
       await flushDraftToRuntime(
         startedRuntime.files,
@@ -250,7 +286,10 @@ export const bootEmbedded = (
         });
       }
       console.error("実行環境を起動できない", error);
-      await disposeWithTimeout(runtime, "反映に失敗した実行環境を破棄できない");
+      await disposeWithTimeout(runtime, "反映に失敗した実行環境を破棄できない", {
+        state,
+        holdsDisk: instance.holdsDisk,
+      });
       return { kind: "unavailable", reason };
     }
   })();

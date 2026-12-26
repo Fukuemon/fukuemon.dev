@@ -198,7 +198,10 @@ const restartEmbedded = async (
       log: nextInstance.log.terminal,
     });
     old.unregisterBridge();
-    await disposeWithTimeout(old.runtime, "実行環境を破棄できない");
+    await disposeWithTimeout(old.runtime, "実行環境を破棄できない", {
+      state,
+      holdsDisk: old.holdsDisk,
+    });
     const next = bootEmbedded(state, nextInstance, { skipSaveNow });
     runtimeStore.set(next);
     await next;
@@ -330,7 +333,10 @@ const resetEmbedded = async (
       log: nextInstance.log.terminal,
     });
     bumpSqlResets(state);
-    await disposeWithTimeout(old.runtime, "実行環境を破棄できない");
+    await disposeWithTimeout(old.runtime, "実行環境を破棄できない", {
+      state,
+      holdsDisk: old.holdsDisk,
+    });
     const next = bootEmbedded(state, nextInstance);
     runtimeStore.set(next);
     await next;

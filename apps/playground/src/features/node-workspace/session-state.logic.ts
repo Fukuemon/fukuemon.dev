@@ -68,6 +68,9 @@ export type Startup =
 /** 読み込み直しの知らせの本文の出し分け。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export type ReloadNotice = "restored" | "missing";
 
+/** セッションが画面へ出す起動の知らせ。埋め込み枠で同じタブの前の実行環境がまだディスクを使っているときだけ not-persisted-previous で区別する。 */
+export type SessionBootNotice = BootNotice | "not-persisted-previous";
+
 /** 起動した 1 つの実行環境と、その上で起動したもの。 */
 export type Instance = {
   runtime?: NodeRuntime;
@@ -86,6 +89,8 @@ export type Instance = {
   disposed: boolean;
   /** 実行環境が、起動の段階を知らせたか。 */
   staged: boolean;
+  /** 記事の枠で起動したこの実行環境が、このタブのディスクのロックを保持したか。 */
+  holdsDisk: boolean;
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
@@ -112,7 +117,7 @@ export type SessionState = {
   commandFailed: WritableStore<boolean>;
   bootFailed: WritableStore<boolean>;
   /** 今の実行環境が起動で出した知らせ。 */
-  bootNotice: WritableStore<BootNotice | undefined>;
+  bootNotice: WritableStore<SessionBootNotice | undefined>;
   restartReadFailed: WritableStore<boolean>;
   versionChanged: WritableStore<boolean>;
   busy: WritableStore<boolean>;
@@ -142,4 +147,6 @@ export type SessionState = {
   sqlChangedWhileRelaunching: boolean;
   /** 記事の枠で「初期の状態に戻す」を処理している間は true である。その間の端末入力を捨てるために使う。 */
   resetting: boolean;
+  /** 記事の枠でディスクを保持したまま破棄が終わっていない前の実行環境の数。 */
+  pendingDiskDisposes: number;
 };

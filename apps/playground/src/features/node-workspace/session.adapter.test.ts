@@ -4293,9 +4293,15 @@ describe("記事の埋め込み（embedded）", () => {
     expect(runtimes[1]?.contents.get("index.js")).toBe("keep-during-hang");
     expect(session.bootFailed.getSnapshot()).toBe(false);
 
+    const startupBeforeReject = session.startup.getSnapshot();
+    const workspaceBeforeReject = session.workspace.getSnapshot();
+    const savePendingBeforeReject = session.savePending.getSnapshot();
     rejectFirstDispose(new Error("late dispose error"));
     await vi.advanceTimersByTimeAsync(0);
     expect(session.bootFailed.getSnapshot()).toBe(false);
+    expect(session.startup.getSnapshot()).toStrictEqual(startupBeforeReject);
+    expect(session.workspace.getSnapshot()).toBe(workspaceBeforeReject);
+    expect(session.savePending.getSnapshot()).toBe(savePendingBeforeReject);
 
     await editorFiles.write("index.js", "after-late-error");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
@@ -4307,9 +4313,15 @@ describe("記事の埋め込み（embedded）", () => {
     await secondRestart;
     expect(boot).toHaveBeenCalledTimes(3);
 
+    const startupBeforeResolve = session.startup.getSnapshot();
+    const workspaceBeforeResolve = session.workspace.getSnapshot();
+    const savePendingBeforeResolve = session.savePending.getSnapshot();
     resolveSecondDispose();
     await vi.advanceTimersByTimeAsync(0);
     expect(session.bootFailed.getSnapshot()).toBe(false);
+    expect(session.startup.getSnapshot()).toStrictEqual(startupBeforeResolve);
+    expect(session.workspace.getSnapshot()).toBe(workspaceBeforeResolve);
+    expect(session.savePending.getSnapshot()).toBe(savePendingBeforeResolve);
     expect(runtimes[2]?.contents.get("index.js")).toBe("after-late-error");
   });
 
@@ -4910,12 +4922,15 @@ describe("記事の埋め込み（embedded）", () => {
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
     await restarting;
 
-    databases.clears[0]?.mockRejectedValueOnce(new Error("clear failed"));
+    databases.clears[0]?.mockImplementationOnce(async () => {
+      events.push("clear-fail");
+      throw new Error("clear failed");
+    });
     const eventsBeforeFail = events.length;
     await expect(session.reset()).rejects.toThrow("clear failed");
     expect(events.slice(eventsBeforeFail)).toStrictEqual([
       "unregister node",
-      "clear",
+      "clear-fail",
       "register node",
     ]);
 
@@ -5018,5 +5033,72 @@ describe("記事の埋め込み（embedded）", () => {
     expect(editorText).toBe("fresh-after-restart");
     expect(secondText).toBe("fresh-after-restart");
     expect(doc2.setEditable).toHaveBeenCalledWith(true);
+  });
+
+  it("ask-1: 前の実行環境の破棄が 5 秒で終わらずディスクを使い続けている場合と別のタブが使っている場合を見分ける", async () => {
+    let resolveFirstDispose: () => void = () => undefined;
+    const { session } = setupEmbedded(
+      { kind: "empty" },
+      {
+        reportsBoot: true,
+        customizeFake: (fake, attempt) => {
+          if (attempt === 1) {
+            fake.runtime.dispose = vi.fn(
+              () =>
+                new Promise<void>((resolve) => {
+                  resolveFirstDispose = resolve;
+                }),
+            );
+          }
+        },
+        onBootOptions: (options, attempt) => {
+          if (attempt >= 2) options.onNotice?.("not-persisted");
+        },
+      },
+    );
+    await session.start();
+    const restarting = session.restart();
+    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
+    await restarting;
+    expect(session.bootNotice?.getSnapshot()).toBe("not-persisted-previous");
+
+    resolveFirstDispose();
+    await vi.advanceTimersByTimeAsync(0);
+    await session.restart();
+    expect(session.bootNotice?.getSnapshot()).toBe("not-persisted");
+
+    const { session: otherTabAfterNormalDispose } = setupEmbedded(
+      { kind: "empty" },
+      {
+        reportsBoot: true,
+        onBootOptions: (options, attempt) => {
+          if (attempt === 2) options.onNotice?.("not-persisted");
+        },
+      },
+    );
+    await otherTabAfterNormalDispose.start();
+    await otherTabAfterNormalDispose.restart();
+    expect(otherTabAfterNormalDispose.bootNotice?.getSnapshot()).toBe("not-persisted");
+
+    const { session: otherTabHeldFromFirstBoot } = setupEmbedded(
+      { kind: "empty" },
+      {
+        reportsBoot: true,
+        customizeFake: (fake, attempt) => {
+          if (attempt === 1) {
+            fake.runtime.dispose = vi.fn(() => new Promise<void>(() => undefined));
+          }
+        },
+        onBootOptions: (options) => {
+          options.onNotice?.("not-persisted");
+        },
+      },
+    );
+    await otherTabHeldFromFirstBoot.start();
+    expect(otherTabHeldFromFirstBoot.bootNotice?.getSnapshot()).toBe("not-persisted");
+    const restartingOther = otherTabHeldFromFirstBoot.restart();
+    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
+    await restartingOther;
+    expect(otherTabHeldFromFirstBoot.bootNotice?.getSnapshot()).toBe("not-persisted");
   });
 });

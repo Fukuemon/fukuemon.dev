@@ -1,5 +1,5 @@
 /** テストで使う偽物。全部のメンバーを既定値で埋め、テストが見るメンバーだけを差し替える。 */
-import type { BootNotice, NodeRuntime } from "@fukuemon/node-runtime";
+import type { NodeRuntime } from "@fukuemon/node-runtime";
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
@@ -7,7 +7,13 @@ import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { createLogTerminal, type LogTerminal } from "./log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";
-import type { Instance, SessionState, Startup, WorkspaceState } from "./session-state.logic";
+import type {
+  Instance,
+  SessionBootNotice,
+  SessionState,
+  Startup,
+  WorkspaceState,
+} from "./session-state.logic";
 
 const pending = <T>() => new Promise<T>(() => {});
 const noop = () => {};
@@ -103,6 +109,7 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   touched: false,
   disposed: false,
   staged: false,
+  holdsDisk: false,
   stopSaving: noop,
   requestSave: noop,
   cancelPendingWrites: noop,
@@ -134,7 +141,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
     startup: createStore<Startup>({ kind: "started" }),
     commandFailed: createStore(false),
     bootFailed: createStore(false),
-    bootNotice: createStore<BootNotice | undefined>(undefined),
+    bootNotice: createStore<SessionBootNotice | undefined>(undefined),
     restartReadFailed: createStore(false),
     versionChanged: createStore(false),
     busy: createStore(false),
@@ -147,6 +154,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
     visitorActed: false,
     sqlChangedWhileRelaunching: false,
     resetting: false,
+    pendingDiskDisposes: 0,
     ...overrides,
   };
 };
