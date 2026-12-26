@@ -34,7 +34,7 @@ export const editPaths = (edit: DraftEdit): readonly string[] =>
   edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
 
 /** 2 つのパスが同一か、一方が他方の配下にあるか。 */
-export const pathsOverlap = (a: string, b: string): boolean =>
+const pathsOverlap = (a: string, b: string): boolean =>
   a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
 
 const NODE_MODULES = "node_modules";
