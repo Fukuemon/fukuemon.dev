@@ -88,7 +88,7 @@ export async function commitDisk(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      const error = new Error("ディスクの記録が時間内に終わらない");
+      const error = new Error("ディスクの確定が時間内に終わらない");
       abort.abort(error);
       reject(error);
     }, COMMIT_TIMEOUT_MS);
