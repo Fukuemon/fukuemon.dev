@@ -126,7 +126,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - Oxlint の `react/no-array-index-key` は 3 か所を行抑制する。
   - 対象は `HttpExchangeDetail.tsx` のヘッダ行、`ToolPane/fixtures.tsx` のコード行、`ConsoleEntryList/EntryRow.tsx` の引数並びである。同値が並び描画後に順序が変わらない。
 - Oxlint の `jsx-a11y`（全規則エラー、次の 3 種類のみ理由付き抑制）:
-  - `no-noninteractive-tabindex`: キーボードスクロール用 `tabIndex={0}`（WCAG 2.1.1）。`role="region"`・`log` は設定の `roles` で許可する。`role` なしの `section`（`Table`、`ResultView`）、`SplitPane` story の `ol`、ロービング tabindex を使う `ConsoleEntryList` の `li` は行ごとに抑制する。
+  - `no-noninteractive-tabindex`: キーボードスクロール用 `tabIndex={0}`（WCAG 2.1.1）。`role="region"`・`log` は設定の `roles` で許可する。`role` なしの `section`（`Table`、`ResultView`、`NoticePanel`）、`SplitPane` story の `ol`、ロービング tabindex を使う `ConsoleEntryList` の `li` は行ごとに抑制する。
   - `prefer-tag-over-role`: `pre` の `role="region"`（構造を変えると見た目が変わる）、`SplitPane` の `role="separator"`（`hr` は子を持てない）。`SearchBox` の `combobox`/`listbox`/`option`（APG Combobox）も同様。
   - `click-events-have-key-events`・`no-noninteractive-element-interactions`: `Dialog` 背景と `FileDrawer` 外面のクリック（代替は Esc と閉じるボタン）。`ConsoleEntryList` の `li` の矢印キー操作も対象。
 - Oxlint の `import/default` は 2 か所を行抑制する。
