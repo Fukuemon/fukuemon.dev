@@ -317,4 +317,18 @@ describe("TreeView", () => {
     expect(item("a")).toHaveAttribute("aria-expanded", "true");
     expect(item("b")).toHaveAttribute("aria-expanded", "true");
   });
+
+  it("onRequestRename と onRequestDelete の有無に合わせて aria-keyshortcuts を付ける", () => {
+    const noop = vi.fn();
+    const { rerender } = render(<TreeView items={EDGE_ITEMS} label="木" />);
+    expect(item("a")).not.toHaveAttribute("aria-keyshortcuts");
+    rerender(<TreeView items={EDGE_ITEMS} label="木" onRequestRename={noop} />);
+    expect(item("a")).toHaveAttribute("aria-keyshortcuts", "F2");
+    rerender(<TreeView items={EDGE_ITEMS} label="木" onRequestDelete={noop} />);
+    expect(item("a")).toHaveAttribute("aria-keyshortcuts", "Delete");
+    rerender(
+      <TreeView items={EDGE_ITEMS} label="木" onRequestDelete={noop} onRequestRename={noop} />,
+    );
+    expect(item("a")).toHaveAttribute("aria-keyshortcuts", "F2 Delete");
+  });
 });
