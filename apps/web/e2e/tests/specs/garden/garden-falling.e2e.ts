@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { currentCards, htmlElement } from "../../selectors/garden";
+import { htmlElement } from "../../selectors/garden";
 import { canvasPng } from "../../widgets/actions/canvas-png";
 import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
 import { meanDiff } from "../../widgets/actions/mean-diff";
@@ -22,8 +22,6 @@ const openGarden = async (
   await presetSettings(page, { motion: "on", season, time });
   await page.goto("/");
   await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-  // limit: canvas の画素を変えない和紙の文の 700ms の遷移も待ってから読む。直す条件: 庭を開いた直後に canvas の絵を変えるものが無いと確かめたとき
-  await expect(currentCards(page)).toHaveCSS("opacity", "1");
 };
 
 /** 舞う物が動けば変わる、canvas の 2 枚の絵の差。SwiftShader は同じ場面から同じ画素を描くので、止まっていれば 0 になる */
