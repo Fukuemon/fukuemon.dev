@@ -17,12 +17,7 @@ import { createPortal } from "react-dom";
 import { LiveRegion, type LiveUrgency } from "../../base/LiveRegion/LiveRegion";
 import { LiveRegionHostProvider, useLiveRegionHost } from "../../base/LiveRegion/LiveRegionScope";
 import { NOTICE_TONE_LABEL, type NoticeKind } from "../../base/Toast/NoticeIcon";
-import {
-  Toast,
-  type ToastTestIds,
-  type ToastTone,
-  type ToastUndoAction,
-} from "../../base/Toast/Toast";
+import { Toast, type ToastTestIds, type ToastTone } from "../../base/Toast/Toast";
 import { type NoticeHistoryItem, type NoticeItem, sortNoticesByKind } from "./notice-types";
 import {
   type ComputedToastPlacement,
@@ -31,27 +26,24 @@ import {
   computeToastPlacement,
 } from "./toast-placement";
 import {
+  EMPTY_TOAST_QUEUE_STATE,
+  type ShownToast,
+  type TimedToast,
+  type ToastOptions,
+  type ToastQueueEvent,
+  type ToastQueueState,
+  type ToastTimerEffect,
+  activeToastOf,
+  transitionToastQueue,
+} from "./toast-queue";
+import {
   NOTICE_HISTORY_LIMIT,
   remainingToastMsAfterPause,
   toastAutoDismissMs,
 } from "./toast-timing";
 import styles from "./ToastProvider.module.css";
 
-/** `show` に渡す知らせ。urgency は読み上げの緊急度で、失敗は alert、それ以外は status にする。 */
-export type ToastOptions = {
-  title: string;
-  message?: string | undefined;
-  tone?: ToastTone | undefined;
-  urgency: LiveUrgency;
-  /** 知らせの枠を囲む要素の `data-testid`。 */
-  testId?: string | undefined;
-  /** 「取り消す」の操作。付くと 5 秒で消え、消えるまで別の通知で置き換えない。 */
-  undo?: ToastUndoAction | undefined;
-  /** 自動消去の時間が経過して消えたときに呼ぶ。 */
-  onExpire?: (() => void) | undefined;
-  /** 履歴や継続する状態との対応に使う任意の ID。 */
-  id?: string | undefined;
-};
+export type { ToastOptions } from "./toast-queue";
 
 /** `setNotice` の追加指定。 */
 export type SetNoticeOptions = {
@@ -113,12 +105,6 @@ export type NoticeCenterState = {
   registerCountButton: (element: HTMLElement | null) => void;
 };
 
-type ShownToast = {
-  id: number;
-  options: ToastOptions;
-  durationMs: number | undefined;
-};
-
 type ToastControl = ToastApi & {
   /** 知らせを隠す数を 1 つ増やし、戻す関数を返す。詳細や面を開いている間、知らせを重ねず時間も止める。 */
   retreat: () => () => void;
@@ -174,10 +160,7 @@ const toNoticeKind = (tone: ToastTone | undefined): NoticeKind | undefined => {
 const prependHistory = (
   current: readonly NoticeHistoryItem[],
   entry: NoticeHistoryItem,
-): readonly NoticeHistoryItem[] => {
-  const filtered = current.filter((item) => item.id !== entry.id);
-  return [entry, ...filtered].slice(0, NOTICE_HISTORY_LIMIT);
-};
+): readonly NoticeHistoryItem[] => [entry, ...current.filter((item) => item.id !== entry.id)];
 
 export type ToastProviderProps = {
   children: ReactNode;
@@ -229,9 +212,7 @@ export function ToastProvider({
     formatTimestampRef.current = formatTimestamp;
   }, [fallbackFocusRef, formatTimestamp]);
 
-  const currentRef = useRef<ShownToast | undefined>(undefined);
-  const keptRef = useRef<ShownToast | undefined>(undefined);
-  const queuedAfterUndoRef = useRef<ShownToast | undefined>(undefined);
+  const queueStateRef = useRef<ToastQueueState>(EMPTY_TOAST_QUEUE_STATE);
   const noticesRef = useRef<readonly NoticeItem[]>([]);
   const retreatCountRef = useRef(0);
   const isPanelOpenRef = useRef(false);
@@ -264,10 +245,10 @@ export function ToastProvider({
     remainingMsRef.current = remainingToastMsAfterPause(remainingMsRef.current, elapsed);
   }, []);
 
-  const restoreFocusAfterToast = useCallback(() => {
-    if (focusIfAvailable(countButtonRef.current)) return;
-    if (focusIfAvailable(fallbackFocusRefLatest.current?.current)) return;
-    focusIfAvailable(originRef.current);
+  const restoreFocusAfterToast = useCallback((): boolean => {
+    if (focusIfAvailable(countButtonRef.current)) return true;
+    if (focusIfAvailable(fallbackFocusRefLatest.current?.current)) return true;
+    return focusIfAvailable(originRef.current);
   }, []);
 
   const recordToastHistory = useCallback((entry: ShownToast) => {
@@ -284,59 +265,93 @@ export function ToastProvider({
     setRawHistory((prev) => prependHistory(prev, item));
   }, []);
 
-  const startTimerRef = useRef<(entry: ShownToast) => void>(() => undefined);
+  const applyEventRef = useRef<(event: ToastQueueEvent) => void>(() => undefined);
 
-  const finishCurrent = useCallback(
-    (reason: "expire" | "close" | "undo") => {
-      const finished = currentRef.current;
-      if (finished === undefined) return;
+  const startTimerFor = useCallback(
+    (entry: TimedToast) => {
       clearTimer();
-
-      const active = document.activeElement;
-      const hasFocusInToast =
-        active instanceof HTMLElement && active.closest("[data-toast-viewport]") !== null;
-
-      pointerInsideRef.current = false;
-      focusInsideRef.current = false;
-
-      if (reason === "close") recordToastHistory(finished);
-      if (reason === "expire") finished.options.onExpire?.();
-      if (reason === "undo") finished.options.undo?.onAction();
-
-      let next: ShownToast | undefined;
-      if (queuedAfterUndoRef.current !== undefined) {
-        next = queuedAfterUndoRef.current;
-        queuedAfterUndoRef.current = undefined;
-        if (next.durationMs === undefined) keptRef.current = undefined;
-      } else if (finished.durationMs !== undefined && keptRef.current !== undefined) {
-        next = keptRef.current;
-        keptRef.current = undefined;
-      }
-
-      currentRef.current = next;
-      setToast(next);
-
-      if (next !== undefined) {
-        startTimerRef.current(next);
-        if (hasFocusInToast) {
-          queueMicrotask(() => {
-            const viewport = document.querySelector<HTMLElement>("[data-toast-viewport]");
-            const target =
-              viewport?.querySelector<HTMLElement>("button:not(:disabled)") ??
-              viewport?.querySelector<HTMLElement>("[tabindex='-1']");
-            target?.focus();
-          });
-        }
-      } else {
-        if (hasFocusInToast || reason === "close") restoreFocusAfterToast();
-        originRef.current = null;
+      remainingMsRef.current = entry.durationMs;
+      if (!isPaused()) {
+        startedAtMsRef.current = Date.now();
+        timerIdRef.current = setTimeout(() => {
+          applyEventRef.current({ kind: "finish-current", reason: "expire" });
+        }, remainingMsRef.current);
       }
     },
-    [clearTimer, recordToastHistory, restoreFocusAfterToast],
+    [clearTimer, isPaused],
   );
 
+  const applyTimerEffect = useCallback(
+    (effect: ToastTimerEffect) => {
+      switch (effect.kind) {
+        case "keep":
+          return;
+        case "clear":
+          clearTimer();
+          return;
+        case "start":
+          startTimerFor(effect.entry);
+          return;
+      }
+    },
+    [clearTimer, startTimerFor],
+  );
+
+  const applyEvent = useCallback(
+    (event: ToastQueueEvent) => {
+      const activeElement = document.activeElement;
+      const hasFocusInToast =
+        activeElement instanceof HTMLElement &&
+        activeElement.closest("[data-toast-viewport]") !== null;
+
+      const transition = transitionToastQueue(queueStateRef.current, event);
+      queueStateRef.current = transition.state;
+      const nextToast = activeToastOf(transition.state);
+
+      if (transition.currentChanged) {
+        setToast(nextToast);
+        if (nextToast === undefined) {
+          pointerInsideRef.current = false;
+          focusInsideRef.current = false;
+        }
+      }
+
+      if (transition.recordHistory !== undefined) {
+        recordToastHistory(transition.recordHistory);
+      }
+
+      const shouldRestoreFocus =
+        transition.focus === "restore-always" ||
+        (transition.focus === "restore-if-in-toast" && hasFocusInToast);
+      if (shouldRestoreFocus) {
+        focusInsideRef.current = false;
+        const restored = restoreFocusAfterToast();
+        if (
+          !restored &&
+          hasFocusInToast &&
+          nextToast !== undefined &&
+          activeElement instanceof HTMLElement
+        ) {
+          activeElement.blur();
+        }
+      }
+
+      if (transition.currentChanged && nextToast === undefined) {
+        originRef.current = null;
+      }
+
+      applyTimerEffect(transition.timer);
+      transition.callback?.();
+    },
+    [applyTimerEffect, recordToastHistory, restoreFocusAfterToast],
+  );
+
+  useLayoutEffect(() => {
+    applyEventRef.current = applyEvent;
+  }, [applyEvent]);
+
   const resumeTimer = useCallback(() => {
-    const activeToast = currentRef.current;
+    const activeToast = activeToastOf(queueStateRef.current);
     if (
       isPaused() ||
       activeToast === undefined ||
@@ -347,86 +362,22 @@ export function ToastProvider({
     }
     startedAtMsRef.current = Date.now();
     timerIdRef.current = setTimeout(() => {
-      finishCurrent("expire");
+      applyEventRef.current({ kind: "finish-current", reason: "expire" });
     }, remainingMsRef.current);
-  }, [finishCurrent, isPaused]);
-
-  const startTimerFor = useCallback(
-    (entry: ShownToast) => {
-      clearTimer();
-      if (entry.durationMs === undefined) {
-        remainingMsRef.current = 0;
-        return;
-      }
-      remainingMsRef.current = entry.durationMs;
-      if (!isPaused()) {
-        startedAtMsRef.current = Date.now();
-        timerIdRef.current = setTimeout(() => {
-          finishCurrent("expire");
-        }, remainingMsRef.current);
-      }
-    },
-    [clearTimer, finishCurrent, isPaused],
-  );
-  useLayoutEffect(() => {
-    startTimerRef.current = startTimerFor;
-  }, [startTimerFor]);
+  }, [isPaused]);
 
   useEffect(() => () => clearTimer(), [clearTimer]);
 
   const removeToastById = useCallback(
     (id: number) => {
-      if (queuedAfterUndoRef.current?.id === id) {
-        queuedAfterUndoRef.current = undefined;
-        return;
-      }
-      if (keptRef.current?.id === id) {
-        keptRef.current = undefined;
-        return;
-      }
-      if (currentRef.current?.id !== id) return;
-      clearTimer();
-      const active = document.activeElement;
-      const hasFocusInToast =
-        active instanceof HTMLElement && active.closest("[data-toast-viewport]") !== null;
-      const finished = currentRef.current;
-      pointerInsideRef.current = false;
-      focusInsideRef.current = false;
-
-      let next: ShownToast | undefined;
-      if (queuedAfterUndoRef.current !== undefined) {
-        next = queuedAfterUndoRef.current;
-        queuedAfterUndoRef.current = undefined;
-      } else if (finished.durationMs !== undefined && keptRef.current !== undefined) {
-        next = keptRef.current;
-        keptRef.current = undefined;
-      }
-      currentRef.current = next;
-      setToast(next);
-      if (next !== undefined) {
-        startTimerFor(next);
-      } else {
-        if (hasFocusInToast) restoreFocusAfterToast();
-        originRef.current = null;
-      }
+      applyEvent({ kind: "remove-by-id", id });
     },
-    [clearTimer, restoreFocusAfterToast, startTimerFor],
+    [applyEvent],
   );
 
   const dismiss = useCallback(() => {
-    const active = document.activeElement;
-    const hasFocusInToast =
-      active instanceof HTMLElement && active.closest("[data-toast-viewport]") !== null;
-    clearTimer();
-    pointerInsideRef.current = false;
-    focusInsideRef.current = false;
-    currentRef.current = undefined;
-    keptRef.current = undefined;
-    queuedAfterUndoRef.current = undefined;
-    setToast(undefined);
-    if (hasFocusInToast) restoreFocusAfterToast();
-    originRef.current = null;
-  }, [clearTimer, restoreFocusAfterToast]);
+    applyEvent({ kind: "dismiss-all" });
+  }, [applyEvent]);
 
   const show = useCallback(
     (options: ToastOptions) => {
@@ -438,43 +389,25 @@ export function ToastProvider({
       announce(formatAnnouncement(tone, options.title, options.message), options.urgency);
 
       nextToastId.current += 1;
-      const entry: ShownToast = {
-        id: nextToastId.current,
-        options,
-        durationMs: toastAutoDismissMs(options),
-      };
+      const durationMs = toastAutoDismissMs(options);
+      const entry: ShownToast =
+        durationMs === undefined
+          ? { id: nextToastId.current, options, durationMs: undefined }
+          : { id: nextToastId.current, options, durationMs };
 
-      const current = currentRef.current;
-      if (current !== undefined && current.options.undo !== undefined) {
-        queuedAfterUndoRef.current = entry;
-        return () => removeToastById(entry.id);
-      }
-
-      if (
-        current !== undefined &&
-        current.durationMs === undefined &&
-        entry.durationMs !== undefined
-      ) {
-        keptRef.current = current;
-      } else if (entry.durationMs === undefined) {
-        keptRef.current = undefined;
-      }
-
-      currentRef.current = entry;
-      setToast(entry);
-      startTimerFor(entry);
+      applyEvent({ kind: "show", entry });
       return () => removeToastById(entry.id);
     },
-    [announce, removeToastById, startTimerFor],
+    [announce, applyEvent, removeToastById],
   );
 
   const closeByUser = useCallback(() => {
-    finishCurrent("close");
-  }, [finishCurrent]);
+    applyEvent({ kind: "finish-current", reason: "close" });
+  }, [applyEvent]);
 
   const undoByUser = useCallback(() => {
-    finishCurrent("undo");
-  }, [finishCurrent]);
+    applyEvent({ kind: "finish-current", reason: "undo" });
+  }, [applyEvent]);
 
   const onPointerEnter = useCallback(() => {
     pointerInsideRef.current = true;
@@ -585,11 +518,9 @@ export function ToastProvider({
         }),
       );
 
-      for (const candidate of [currentRef.current, keptRef.current, queuedAfterUndoRef.current]) {
-        if (candidate?.options.id === id) removeToastById(candidate.id);
-      }
+      applyEvent({ kind: "remove-by-notice-id", noticeId: id });
     },
-    [removeToastById],
+    [applyEvent],
   );
 
   const setNotice = useCallback(
@@ -639,10 +570,11 @@ export function ToastProvider({
       ) {
         return;
       }
-      if (currentRef.current === undefined || retreatCountRef.current > 0) return;
+      if (activeToastOf(queueStateRef.current) === undefined || retreatCountRef.current > 0) return;
       const viewport = document.querySelector<HTMLElement>("[data-toast-viewport]");
       if (viewport === null) return;
       event.preventDefault();
+      event.stopPropagation();
       const active = document.activeElement;
       if (active instanceof HTMLElement && viewport.contains(active)) {
         restoreFocusAfterToast();
@@ -654,14 +586,14 @@ export function ToastProvider({
         viewport.querySelector<HTMLElement>("[tabindex='-1']");
       target?.focus();
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
   }, [restoreFocusAfterToast]);
 
   const sortedNotices = useMemo(() => sortNoticesByKind(notices), [notices]);
   const visibleHistory = useMemo(() => {
     const activeIds = new Set(notices.map((item) => item.id));
-    return rawHistory.filter((entry) => !activeIds.has(entry.id));
+    return rawHistory.filter((entry) => !activeIds.has(entry.id)).slice(0, NOTICE_HISTORY_LIMIT);
   }, [notices, rawHistory]);
 
   const control = useMemo<ToastControl>(
