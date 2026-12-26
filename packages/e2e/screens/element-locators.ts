@@ -117,7 +117,8 @@ export function buildRoleLocators(
       scope.getByRole("combobox", named),
     ];
   }
-  if (element.name.includes("テーブル") || element.name.includes("表")) {
+  // constraint: table は名前を付けずに探すので、名前の途中の「表」（「表示設定」「代表者名」）で無関係の table に当てないよう、末尾だけで見分ける
+  if (element.name.endsWith("テーブル") || element.name.endsWith("表")) {
     return [scope.getByRole("table")];
   }
   if (element.name.includes("タイトル") || element.name.includes("見出し")) {
