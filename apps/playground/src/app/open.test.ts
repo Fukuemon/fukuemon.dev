@@ -26,24 +26,37 @@ const nodeDatabaseProject = {
   initialSql: "CREATE TABLE t (id int);",
 };
 
-const setup = (load: ProjectLoad<PlaygroundTool>) => {
+const setup = (load: ProjectLoad<PlaygroundTool>, { embedded }: { embedded?: boolean } = {}) => {
   const openNodeDatabaseSql = vi.fn(
     async (_load: Extract<ProjectLoad<"sql">, { kind: "opened" }>) => nodeDatabaseSession,
   );
   const loadProject = vi.fn(async (_search: string) => load);
-  const open = createScreenOpener({
-    loadProject,
-    openNode: (loadNode) => async (search) => {
-      const loaded = await loadNode(search);
-      return loaded.kind === "opened" ? { kind: "opened", session: nodeSession } : loaded;
-    },
-    openSql: (loadSql) => async (search) => {
+  const openNode = vi.fn(
+    (
+      loadNode: (search: string) => Promise<ProjectLoad<"node">>,
+      _options?: { embedded?: boolean },
+    ) =>
+      async (search: string) => {
+        const loaded = await loadNode(search);
+        return loaded.kind === "opened"
+          ? ({ kind: "opened", session: nodeSession } as const)
+          : loaded;
+      },
+  );
+  const openSql = vi.fn((loadSql: (search: string) => Promise<ProjectLoad<"sql">>) => {
+    return async (search: string) => {
       const loaded = await loadSql(search);
-      return loaded.kind === "opened" ? { kind: "opened", session: sqlSession } : loaded;
-    },
+      return loaded.kind === "opened" ? ({ kind: "opened", session: sqlSession } as const) : loaded;
+    };
+  });
+  const open = createScreenOpener({
+    ...(embedded !== undefined && { embedded }),
+    loadProject,
+    openNode,
+    openSql,
     openNodeDatabaseSql,
   });
-  return { open, loadProject, openNodeDatabaseSql };
+  return { open, loadProject, openNode, openSql, openNodeDatabaseSql };
 };
 
 const opened = (project: PlaygroundProject, embedId = "abc123"): ProjectLoad<PlaygroundTool> => ({
@@ -170,6 +183,18 @@ describe("createScreenOpener", () => {
     const { open, loadProject } = setup(opened(nodeProject));
     expect(open("?runtimes=node")).toBe(open("?runtimes=node"));
     expect(loadProject).toHaveBeenCalledTimes(1);
+  });
+
+  it("embedded を渡すと Node のセッションにだけ渡し、SQL だけの画面には渡さない", async () => {
+    const { open, openNode, openSql } = setup(opened(nodeProject), { embedded: true });
+    await expect(open("?runtimes=node&project=abc123")).resolves.toMatchObject({ kind: "node" });
+    expect(openNode).toHaveBeenCalledWith(expect.any(Function), { embedded: true });
+    expect(openSql).toHaveBeenCalledWith(expect.any(Function));
+    expect(openSql.mock.calls[0]).toHaveLength(1);
+
+    const standalone = setup(opened(nodeProject));
+    await standalone.open("?runtimes=node&project=abc123");
+    expect(standalone.openNode).toHaveBeenCalledWith(expect.any(Function), undefined);
   });
 });
 
