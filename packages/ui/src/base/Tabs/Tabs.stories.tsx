@@ -15,10 +15,12 @@ function TabsExample({
   items,
   panel,
   density,
+  labelFont,
 }: {
   items: TabItem[];
   panel?: TabsProps["panel"];
   density?: TabsProps["density"];
+  labelFont?: TabsProps["labelFont"];
 }) {
   const [open, setOpen] = useState(items);
   const [selectedId, setSelectedId] = useState(items[0]?.id ?? "");
@@ -27,6 +29,7 @@ function TabsExample({
       density={density}
       items={open}
       label="開いているファイル"
+      labelFont={labelFont}
       onClose={(id) => {
         const rest = open.filter((item) => item.id !== id);
         setOpen(rest);
@@ -70,3 +73,7 @@ export const Flush: Story = {
   },
 };
 export const Compact: Story = { name: "compact", args: { density: "compact" } };
+export const CodeLabel: Story = {
+  name: "等幅のタブ（code）",
+  args: { density: "compact", labelFont: "code" },
+};
