@@ -25,7 +25,7 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
  * breadcrumbs を渡すと、エディタの上にファイルのパスを出す。
  */
 export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
-  const { project, embedded, runtime, files, editorFiles } = useRuntime();
+  const { project, embedded, runtime, files, editorFiles, start } = useRuntime();
   const { resets } = useSqlEditorHistory();
   const { selection, dispatch } = useSelection();
   const status = useEditorStatus();
@@ -36,6 +36,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
   const editable = editorFiles !== undefined;
   // constraint: 記事の枠では、起動や再起動の前後でエディタを作り直さず、初期の状態に戻したときだけ作り直す。変換中の文字とフォーカスを保つためである
   const editorKey = embedded ? `reset:${resets}` : runtimeKey(runtime);
+  const onInteract = embedded && start ? () => void start() : undefined;
 
   return (
     <EditorFrame
@@ -71,8 +72,10 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
               (Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined) ?? ""
             }
             key={`${editorKey}:${file.id}`}
+            onInteract={onInteract}
             path={file.id}
             reporter={status?.reporter(file.id, editorKey)}
+            stateKey={embedded ? `${editorKey}:${file.id}` : file.id}
           />
         </>
       )}

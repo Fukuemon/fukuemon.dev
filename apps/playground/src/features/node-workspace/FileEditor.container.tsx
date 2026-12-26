@@ -1,7 +1,7 @@
 import { javascript } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
 import type { Extension } from "@codemirror/state";
-import { keymap } from "@codemirror/view";
+import { ViewPlugin, keymap } from "@codemirror/view";
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 
 import { CodeEditor } from "./CodeEditor.container";
@@ -10,6 +10,18 @@ import { languageOf } from "./language.logic";
 
 // 入力のたびに書き込むので、Ctrl か ⌘ と S のキーは何もしない。ブラウザがページを保存するのを止める
 const noSave = keymap.of([{ key: "Mod-s", run: () => true, preventDefault: true }]);
+
+// constraint: 起動のきっかけは click と訪問者の入力だけにする。pointerdown はスマホでの縦スクロールで反応し、focus は枠を開いた直後の frame.focus() で反応するため使わない
+const clickToInteract = (onInteract: () => void): Extension =>
+  ViewPlugin.define((view) => {
+    const handleClick = () => onInteract();
+    view.scrollDOM.addEventListener("click", handleClick);
+    return {
+      destroy: () => {
+        view.scrollDOM.removeEventListener("click", handleClick);
+      },
+    };
+  });
 
 function languageExtension(path: string): Extension[] {
   const language = languageOf(path);
@@ -27,18 +39,48 @@ type FileEditorProps = {
   describedBy?: string | undefined;
   /** カーソルの位置をステータスバーへ渡す拡張（`EditorStatusStore` の reporter）。作ったときに 1 度だけ読む。 */
   reporter?: Extension | undefined;
+  /** エディタの中を押したとき（click）か訪問者が文字を入力したときに呼ぶ。記事の枠で起動のきっかけに使う。 */
+  onInteract?: (() => void) | undefined;
+  /** EditorStatesContext に状態を保つときの名前。省くと path を使う。 */
+  stateKey?: string | undefined;
 };
 
 /** 1 つのファイルを開くエディタ。開くファイルを替えるときは、呼ぶ側が key を替える。 */
-export function FileEditor({ path, files, initialText, describedBy, reporter }: FileEditorProps) {
+export function FileEditor({
+  path,
+  files,
+  initialText,
+  describedBy,
+  reporter,
+  onInteract,
+  stateKey,
+}: FileEditorProps) {
   return (
     <CodeEditor
-      connect={files && ((document) => syncFile(files, path, document))}
+      connect={
+        files &&
+        ((document) => {
+          const connection = syncFile(files, path, document);
+          if (!onInteract) return connection;
+          return {
+            input: (text) => {
+              onInteract();
+              connection.input(text);
+            },
+            close: connection.close,
+          };
+        })
+      }
       initialText={files ? "" : initialText}
       describedBy={describedBy}
       label={path}
-      stateKey={path}
-      extensions={[...languageExtension(path), noSave, ...(reporter ? [reporter] : [])]}
+      stateKey={stateKey ?? path}
+      extensions={[
+        ...languageExtension(path),
+        noSave,
+        ...(reporter ? [reporter] : []),
+        ...(onInteract ? [clickToInteract(onInteract)] : []),
+      ]}
     />
   );
 }
