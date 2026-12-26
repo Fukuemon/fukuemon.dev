@@ -117,7 +117,7 @@ fukuemon.dev はダークを持つ。
 | `--app-text-compact-summary-line-height` | 行高 140%               | コードを動かす画面の SQL の結果の見出し。大きさは `--app-text-compact-size` を使う                                                                                                                                               |
 | `--app-text-table-grid-line-height`      | 行高 150%               | コードを動かす画面の SQL の結果の表の行                                                                                                                                                                                          |
 
-- 記事のタイトルと見出しは Zen Old Mincho の 600 で描く。
+- 記事の題と見出しは Zen Old Mincho の 600 で描く。
   - `--app-text-heading-*` に `--app-text-font-heading` と `--app-text-heading-weight` を重ねる。大きさと行高は DADS のスタイルのまま使う。
   - サイトは Zen Old Mincho の 600 だけを読み込む。プレイグラウンドは教材の名前のために Zen Old Mincho の 700 も読み込む。
   - DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたため。
@@ -138,7 +138,7 @@ fukuemon.dev はダークを持つ。
   14px より小さい文字を使わない原則（`TEXT-MIN-SIZE`）の例外で、DevTools のコンソールに近い密度で行を並べ、隣の 13px の題とタブに文字の大きさをそろえるためである。
   - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
 
-ルートの ADR: [本文をシステムフォントで描画し、Web フォントを記事のタイトル、見出し、プレイグラウンドの教材の名前に使う明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
+ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題、見出し、プレイグラウンドの教材の名前の明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
 
 ## レイアウト、区切り、重なり、動き
 
