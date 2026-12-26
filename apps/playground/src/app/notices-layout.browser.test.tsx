@@ -945,6 +945,62 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       inViewport: true,
     });
   });
+
+  it("SQL の結果のタブで Toast を出した後に結果を下まで送っても、ページ送りと重ならず 10px 上に移る", async () => {
+    await page.viewport(640, 560);
+    const rows = Array.from({ length: 120 }, (_, index) => [
+      String(index + 1),
+      `row-value-${index + 1}`,
+    ]);
+    await renderSql({
+      session: noisySqlSession({
+        reset: () => Promise.reject(new Error("reset")),
+        shown: createStore({
+          id: 1,
+          response: {
+            ms: 12,
+            inTransaction: false,
+            results: [
+              {
+                fields: ["id", "name"],
+                fieldTypes: [23, 25],
+                rows,
+                affectedRows: 0,
+                truncated: false,
+                totalRows: 120,
+              },
+            ],
+          },
+        }),
+      }),
+      embedded: true,
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const pager = await screen.findByTestId("playground-code-sql-pager");
+    const scroller = found(byId("sql-result").parentElement);
+    expect(scroller.scrollTop).toBe(0);
+
+    fireEvent.click(await screen.findByTestId("playground-code-reset"));
+    fireEvent.click(byId("reset-dialog-submit"));
+    const toast = await screen.findByTestId("playground-code-toast");
+    await nextFrames();
+
+    scroller.scrollTop = scroller.scrollHeight;
+    await nextFrames();
+
+    const footer = found(pager.parentElement);
+    expect({
+      pagerOverlap: overlap(toast, pager),
+      footerOverlap: overlap(toast, footer),
+      gapAboveFooter: Math.round(rect(footer).top - rect(toast).bottom),
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+    }).toStrictEqual({
+      pagerOverlap: 0,
+      footerOverlap: 0,
+      gapAboveFooter: 10,
+      inViewport: true,
+    });
+  });
 });
 
 describe("ペインの位置", () => {

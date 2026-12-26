@@ -325,7 +325,7 @@ const syncObservedElements = (
 };
 
 /**
- * 避ける要素・基準枠・ビューポート・visualViewport の変化を監視し、1 フレームに 1 回へまとめて再計測する。
+ * 避ける要素・基準枠・スクロール・ビューポート・visualViewport の変化を監視し、1 フレームに 1 回へまとめて再計測する。
  *
  * @param input - Toast の要素、基準枠、避ける対象、計測関数
  * @returns 全ての監視とフレーム予約を解除する関数
