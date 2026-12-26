@@ -226,20 +226,30 @@ const clearSaved = async (
   }
 };
 
-/** 画面の状態を初期に戻し、初期ファイルを返す。戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない。 */
-const toInitialState = async (state: SessionState): Promise<Prepared> => {
-  const { versionChanged, restartReadFailed, sqlQuery, sqlResets } = state;
+/** SQL のリセット回数を増やす。枠では、書き込み先と表を替えた後の同じ同期区間で呼ぶ。 */
+const bumpSqlResets = (state: SessionState) => {
+  state.sqlResets.set(state.sqlResets.getSnapshot() + 1);
+};
+
+/** 画面の状態を初期に戻す（sqlResets の増加を除く）。戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない。 */
+const resetViewState = (state: SessionState) => {
+  const { versionChanged, restartReadFailed, sqlQuery } = state;
   state.lastRead = undefined;
   versionChanged.set(false);
   restartReadFailed.set(false);
   sqlQuery.set(SQL_PANE_QUERY);
-  sqlResets.set(sqlResets.getSnapshot() + 1);
   state.sqlChangedWhileRelaunching = false;
   state.visitorActed = false;
+};
+
+/** 画面の状態を初期に戻し、初期ファイルを返す。トップレベルの初期の状態に戻す操作が使う。 */
+const toInitialState = async (state: SessionState): Promise<Prepared> => {
+  resetViewState(state);
+  bumpSqlResets(state);
   return { files: state.project.files, touched: false };
 };
 
-/** 記事の枠で初期の状態に戻す。起動の前は起動せず表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。 */
+/** 記事の枠で初期の状態に戻す。起動の前（対応の判定が動かせないを返した後を含む）は起動せず表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。 */
 const resetEmbedded = async (
   state: SessionState,
   runtimeStore: WritableStore<Promise<RuntimeResult>>,
@@ -252,36 +262,38 @@ const resetEmbedded = async (
   try {
     await runtimeStore.getSnapshot();
     const old = state.current;
-    const beforeBoot =
-      state.startup.getSnapshot().kind === "idle" && !state.bootFailed.getSnapshot();
+    const beforeBoot = state.startup.getSnapshot().kind === "idle";
     old.stopSaving();
     await clearSaved(state, database, old);
     commandFailed.set(false);
-    await toInitialState(state);
+    resetViewState(state);
     state.bootFiles = state.project.files;
     workspaceFiles.discardPendingWrites();
-    draft.replace(state.project.files);
 
     if (beforeBoot) {
+      draft.replace(state.project.files);
       old.touched = false;
       old.cancelPendingWrites();
       recordSaver.clearFailedWrites();
       attachSaveWatch(state, old, draft.files);
+      bumpSqlResets(state);
       return;
     }
 
     const nextInstance = createInstance(state, { touched: false, onTerminalInput });
     state.current = nextInstance;
     workspaceFiles.switchTo(forVisitor(state, nextInstance, draft.files));
+    draft.replace(state.project.files);
+    old.disposed = true;
+    old.cancelPendingWrites();
+    recordSaver.clearFailedWrites();
     attachSaveWatch(state, nextInstance, draft.files);
     state.workspace.set({
       files: workspaceFiles.files,
       editorFiles: workspaceFiles.editorFiles,
       log: nextInstance.log.terminal,
     });
-    old.disposed = true;
-    old.cancelPendingWrites();
-    recordSaver.clearFailedWrites();
+    bumpSqlResets(state);
     await old.runtime?.dispose().catch((error: unknown) => {
       console.error("実行環境を破棄できない", error);
     });

@@ -3934,4 +3934,85 @@ describe("記事の埋め込み（embedded）", () => {
     expect(saves).toHaveLength(1);
     expect(saves[0]?.files["index.js"]).toBe("small");
   });
+
+  it("起動の前の reset で sqlResets の通知時に editorFiles.read が初期ファイルを返す", async () => {
+    const { session } = setupEmbedded();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write("index.js", "before-reset");
+
+    let readAtReset: Promise<string> | undefined;
+    const unsubscribe = session.sqlResets.subscribe(() => {
+      readAtReset = editorFiles.read("index.js");
+    });
+    await session.reset();
+    unsubscribe();
+
+    expect(readAtReset).toBeDefined();
+    expect(await readAtReset).toBe("a");
+  });
+
+  it("起動した後の reset で sqlResets の通知時に editorFiles.read が初期ファイルを返す", async () => {
+    let releaseDispose: () => void = () => undefined;
+    const { session } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          fake.runtime.dispose = vi.fn(
+            () =>
+              new Promise<void>((resolve) => {
+                releaseDispose = resolve;
+              }),
+          );
+        },
+      },
+    );
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write("index.js", "after-boot-edited");
+
+    let readAtReset: Promise<string> | undefined;
+    let bumpedBeforeDispose = false;
+    const unsubscribe = session.sqlResets.subscribe(() => {
+      bumpedBeforeDispose = true;
+      readAtReset = editorFiles.read("index.js");
+    });
+
+    const resetting = session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bumpedBeforeDispose).toBe(true);
+    expect(await readAtReset).toBe("a");
+
+    releaseDispose();
+    await resetting;
+    unsubscribe();
+  });
+
+  it("対応の判定が動かせないを返した後の「初期の状態に戻す」は、boot を呼ばずに表と DB を初期に戻す", async () => {
+    const { session, boot, databases, workspace } = setupEmbedded(
+      { kind: "saved", record: savedRecord },
+      {
+        database: true,
+        checkSupport: async () => ({ supported: false, reason: "unsupported-engine" }),
+      },
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write("index.js", "modified");
+
+    await session.reset();
+
+    expect(boot).not.toHaveBeenCalled();
+    expect(workspace.clear).toHaveBeenCalledTimes(1);
+    expect(databases.clears[0]).toHaveBeenCalledTimes(1);
+    expect(await editorFiles.read("index.js")).toBe("a");
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+    expect(session.workspace.getSnapshot().reason).toBe("unsupported-engine");
+  });
 });
