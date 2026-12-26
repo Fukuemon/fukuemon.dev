@@ -26,7 +26,10 @@ function shouldDescend(path: string): boolean {
   return rest.length === 1 && rest[0]?.startsWith("@") === true;
 }
 
-/** ディレクトリを先に、それぞれを名前の順に並べた、作業ディレクトリの全体の一覧。 */
+/**
+ * ディレクトリを先に、それぞれを名前の順に並べた、作業ディレクトリの全体の一覧。
+ * リンクは、指す先を開けるかを一覧の時点で分けられないので、ツリーではファイルとして出す。
+ */
 async function listTree(files: BackendFiles, directory = ""): Promise<FileEntry[]> {
   const items = [...(await files.list(directory))].sort(
     (a, b) =>
@@ -36,7 +39,6 @@ async function listTree(files: BackendFiles, directory = ""): Promise<FileEntry[
   const entries: FileEntry[] = [];
   for (const item of items) {
     const path = join(directory, item.name);
-    // リンクは、指す先を開けるかを一覧の時点で分けられないので、ツリーではファイルとして出す
     entries.push({ path, kind: item.kind === "directory" ? "directory" : "file" });
     if (item.kind === "directory" && shouldDescend(path)) {
       entries.push(...(await listTree(files, path)));
@@ -55,25 +57,39 @@ function decodeText(bytes: Uint8Array): string | null {
   }
 }
 
-/** パスの区切りの 1 つが、exclude の名前と一致するか。files.readAll は、当たるパスを読まない。 */
+/**
+ * パスの区切りの 1 つが、exclude の名前と一致するか。files.readAll は、当たるパスを読まない。
+ *
+ * @param path - `/` 区切りの相対パス
+ * @param exclude - 除外するセグメント名の一覧
+ * @returns いずれかの区切りが `exclude` に含まれれば true
+ * @example
+ * isExcludedPath("node_modules/pkg/index.js", ["node_modules", ".git"]); // => true
+ */
 export const isExcludedPath = (path: string, exclude: readonly string[]) =>
   path.split("/").some((segment) => exclude.includes(segment));
 
-/** files.readAll が同時に読むファイルの数。上限を超えた後に読み続けるのは、この数までになる。 */
+/**
+ * files.readAll が同時に読むファイルとディレクトリの一覧の数の上限。
+ * 並べて発行した読み込みは上限を超えても取り消せないため、ツリー全体で同時実行数を絞る。上限を超えた後に読み続けるのは、この数までになる。
+ */
 const READ_CONCURRENCY = 32;
 
+/**
+ * 作業ディレクトリのファイルをパスの順に全て読む。
+ * 1 回ずつの往復を待つとファイルの数だけ待ち時間が積み重なるので、同時実行数を `READ_CONCURRENCY` に絞って並べて読む。
+ */
 function readAllFiles(
   files: BackendFiles,
   { exclude, maxBytes, limit }: ReadAllOptions,
 ): Promise<FileContents[]> {
   const count = { files: 0, bytes: 0 };
-  // 読めたファイルだけを数える。数は増えるだけなので、超えた後に一覧か読み込みを終えた枝は、ここで止まり、次の一覧と読み込みを始めない
+  /** 読めたファイルだけを数える。数は増えるだけなので、超えた後に一覧か読み込みを終えた枝は、ここで止まり、次の一覧と読み込みを始めない。 */
   const check = () => {
     if (limit && (count.files > limit.files || count.bytes > limit.bytes)) {
       throw new ReadLimitError();
     }
   };
-  // ツリーの全体で、同時に読むファイルとディレクトリの一覧の数を絞る。並べて発行した読み込みは、上限を超えても取り消せないためである
   let active = 0;
   const waiting: (() => void)[] = [];
   const acquire = async () => {
@@ -85,7 +101,7 @@ function readAllFiles(
     if (next) next();
     else active -= 1;
   };
-  // 枠は 1 回の呼び出しの間だけ持つ。子のディレクトリを読む間も持つと、深いツリーで枠が埋まって進まない
+  /** 枠は 1 回の呼び出しの間だけ持つ。子のディレクトリを読む間も持つと、深いツリーで枠が埋まって進まない。 */
   const limited = async <T>(operation: () => Promise<T>) => {
     await acquire();
     try {
@@ -108,14 +124,13 @@ function readAllFiles(
       files.readFile(path).catch(kind === "other" ? () => undefined : skipMissing(undefined)),
     );
   const read = async (directory: string): Promise<FileContents[]> => {
-    // 作業ディレクトリそのものは、一覧を読んだ後に消えたものではないので、無ければ失敗させる
+    /** 作業ディレクトリそのものは、一覧を読んだ後に消えたものではないので、無ければ失敗させる。 */
     const listing = () =>
       directory === "" ? files.list(directory) : files.list(directory).catch(skipMissing([]));
     const items = [...(await limited(listing))]
       .filter((item) => !isExcludedPath(join(directory, item.name), exclude))
       .sort((a, b) => a.name.localeCompare(b.name));
     check();
-    // 1 回ずつの往復を待つと、ファイルの数だけ待ち時間が積み重なるので、並べて読む
     const entries = await Promise.all(
       items.map(async (item): Promise<FileContents[]> => {
         const path = join(directory, item.name);
@@ -147,6 +162,9 @@ const sameTree = (a: readonly FileEntry[], b: readonly FileEntry[]) =>
 /**
  * ファイルの操作と、ツリーの store。変更の通知を受けるたびにツリーを読み直す。
  * 読み直している間に通知が来たときは、終わってからもう 1 度だけ読み直す。
+ *
+ * @param files - バックエンドのファイル操作
+ * @returns `NodeRuntime["files"]` の API と、監視と待機を終了する `dispose`
  */
 export async function createFiles(
   files: BackendFiles,
@@ -161,8 +179,10 @@ export async function createFiles(
     for (const resolve of waiters) resolve();
   };
 
-  // 呼んだ後に始まった 1 回の読み直しが終わると解決する。通知が続いても、ループの終わりを待たない。
-  // 読み直しの失敗と購読者の例外は、ログに出して解決する。操作の成否は、操作そのものだけで決める
+  /**
+   * 呼んだ後に始まった 1 回の読み直しが終わると解決する。通知が続いても、ループの終わりを待たない。
+   * 読み直しの失敗と購読者の例外は、ログに出して解決する。操作の成否は、操作そのものだけで決める。
+   */
   const loop = async () => {
     running = true;
     while (waiting.length > 0 && !disposed) {
@@ -180,7 +200,7 @@ export async function createFiles(
     running = false;
   };
 
-  // node_modules のパッケージの中身の変更は、パッケージのディレクトリがツリーにあれば、ツリーを変えない
+  /** node_modules のパッケージの中身の変更は、パッケージのディレクトリがツリーにあれば、ツリーを変えない。 */
   const changesTree = (path: string) => {
     const parts = path.split("/");
     for (let i = 1; i < parts.length; i++) {
@@ -204,7 +224,7 @@ export async function createFiles(
     for (const listener of listeners) listener(paths);
   });
 
-  // 操作の後は、通知を待たずに読み直す。通知が遅れても、ツリーに結果がすぐ出る
+  /** 操作の後は、通知を待たずに読み直す。通知が遅れても、ツリーに結果がすぐ出る。 */
   const thenRefresh =
     <A extends unknown[]>(operation: (...args: A) => Promise<void>) =>
     async (...args: A) => {
@@ -230,7 +250,7 @@ export async function createFiles(
       },
       read: async (path) => decoder.decode(await files.readFile(path)),
       readAll: (options) => readAllFiles(files, options),
-      // 既にあるファイルの中身を書いても、ツリーは変わらない
+      /** 既にあるファイルの中身を書いても、ツリーは変わらない。 */
       write: async (path, contents) => {
         const exists = tree.getSnapshot().some((entry) => entry.path === path);
         await (exists
@@ -241,9 +261,9 @@ export async function createFiles(
       rename: thenRefresh(files.rename),
       remove: thenRefresh(files.remove),
     },
+    /** 破棄した後の readdir が決着しなくても、待っている操作が終わるようにする。 */
     dispose: () => {
       disposed = true;
-      // 破棄した後の readdir が決着しなくても、待っている操作が終わるようにする
       settle([...reading, ...waiting]);
       reading = [];
       waiting = [];

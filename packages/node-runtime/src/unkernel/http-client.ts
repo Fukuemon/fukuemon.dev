@@ -6,8 +6,10 @@
  */
 import type { Vm, VmStream } from "./vm";
 
+/** HTTP ヘッダの名前と値の組。 */
 export type HeaderPair = [name: string, value: string];
 
+/** `requestGuest` がゲストのサーバーへ送る HTTP/1.1 要求。 */
 export type GuestRequest = {
   method: string;
   path: string;
@@ -17,6 +19,7 @@ export type GuestRequest = {
   cookie: string | undefined;
 };
 
+/** `requestGuest` がゲストのサーバーから受け取る HTTP 応答。 */
 export type GuestResponse = {
   status: number;
   statusText: string;

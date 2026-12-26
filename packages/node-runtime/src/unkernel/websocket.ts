@@ -1,6 +1,7 @@
 /** vm.connect の TCP の接続の上で話す、WebSocket（RFC 6455）のクライアント。HMR の中継に使う範囲だけを持つ。 */
 import type { VmSocket } from "./vm";
 
+/** `openWebSocket` が接続の確立・メッセージ受信・終了時に呼ぶコールバック群。 */
 export type WebSocketEvents = {
   onOpen: (protocol: string) => void;
   onMessage: (data: string | ArrayBuffer) => void;
@@ -32,7 +33,13 @@ const LINE_FEED = 10;
 /** HTTP のヘッダーの終わりを示す CRLF CRLF */
 const HEADER_END = [CARRIAGE_RETURN, LINE_FEED, CARRIAGE_RETURN, LINE_FEED];
 
-/** クライアントから送るフレーム。仕様に従い、中身をマスクする。 */
+/**
+ * クライアントから送るフレーム。仕様に従い、中身をマスクする。
+ *
+ * @param opcode - RFC 6455 のオペコード（text=1、binary=2、close=8、pong=10 など）
+ * @param payload - 送るペイロードのバイト列
+ * @returns マスク済みの WebSocket フレームバイト列
+ */
 export function encodeFrame(opcode: number, payload: Uint8Array): Uint8Array {
   const length = payload.length;
   const extended =
@@ -59,7 +66,12 @@ export function encodeFrame(opcode: number, payload: Uint8Array): Uint8Array {
 
 type Frame = { fin: boolean; opcode: number; payload: Uint8Array; size: number };
 
-/** 先頭の 1 フレームを読む。足りないときは undefined である。サーバーのフレームはマスクされない。 */
+/**
+ * 先頭の 1 フレームを読む。足りないときは undefined である。サーバーのフレームはマスクされない。
+ *
+ * @param buffer - 受信済みのバイト列バッファ
+ * @returns 切り出せたフレームと消費バイト数。1 フレームに満たないときは undefined
+ */
 export function readFrame(buffer: Uint8Array): Frame | undefined {
   if (buffer.length < BASE_HEADER_BYTES) return undefined;
   const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
@@ -99,13 +111,26 @@ const headerEnd = (buffer: Uint8Array) =>
 // constraint: ハンドシェイクの応答の確認に使う固定の値(出典: https://www.rfc-editor.org/rfc/rfc6455#section-1.3)
 const ACCEPT_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-/** Sec-WebSocket-Key に対して、サーバーが Sec-WebSocket-Accept に返す値。 */
+/**
+ * Sec-WebSocket-Key に対して、サーバーが Sec-WebSocket-Accept に返す値。
+ *
+ * @param key - クライアントが送った `Sec-WebSocket-Key` の値
+ * @returns 期待される `Sec-WebSocket-Accept` の base64 文字列
+ */
 export async function acceptKey(key: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(key + ACCEPT_GUID));
   return btoa(String.fromCharCode(...new Uint8Array(digest)));
 }
 
-/** path と protocols に改行があるときは、接続を閉じて例外を投げる。ヘッダを足されないためである。 */
+/**
+ * path と protocols に改行があるときは、接続を閉じて例外を投げる。ヘッダを足されないためである。
+ *
+ * @param socket - ゲストのサーバーへ接続済みの TCP ソケット
+ * @param target - 接続先の `Host`・リクエストパス・サブプロトコル一覧
+ * @param events - 確立・受信・切断のコールバック群
+ * @returns データ送信（`send`）と終了ハンドシェイク（`close`）を行うハンドル
+ * @throws {Error} `target.path` または `target.protocols` に改行文字が含まれるとき
+ */
 export function openWebSocket(
   socket: VmSocket,
   target: { host: string; path: string; protocols: readonly string[] },

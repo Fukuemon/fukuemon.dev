@@ -36,6 +36,7 @@ const DEFAULT_TERMINAL: TerminalSize = { cols: 80, rows: 24 };
 /** disk が無いときは、別のタブがディスクを使っているので、付けずに起動する。 */
 export type LaunchOptions = { manifest: Manifest; disk: DiskId | undefined };
 
+/** `createBackend` に注入する外部依存（サポート判定、マニフェスト取得、VM 起動、ディスク管理、ページイベント）。 */
 export type UnkernelDependencies = {
   checkSupport: () => Promise<{ ok: boolean }>;
   isIsolated: () => boolean;
@@ -52,6 +53,9 @@ const trimSlash = (url: string) => url.replace(/\/$/, "");
 /**
  * tmpfs の /work と、nm-pb.erofs の overlay を載せるシェルのスクリプト。
  * ディスクが無いときは、overlay の upper と work を tmpfs に置く。root で実行し、最後に作業ディレクトリを標準の user の持ち物にする。
+ *
+ * @param persistent - 永続データディスク（`/data`）を使うときは true、揮発（`/run`）のときは false
+ * @returns ゲスト内で root 実行するシェルスクリプト文字列
  */
 export function mountScript(persistent: boolean): string {
   const upper = persistent ? "/data" : "/run";
@@ -79,6 +83,14 @@ async function writeGuest(vm: Vm, path: string, contents: string) {
   });
 }
 
+/**
+ * 依存を注入して unkernel ベースの `RuntimeBackend` を組み立てる。
+ * ディスクの単一タブのロック、世代管理、失敗時の再試行、停止時間の記録を担う。
+ *
+ * @param dependencies - サポート判定・マニフェスト取得・VM 起動・ディスク保存などの依存
+ * @param options - プレビューの origin と教材 ID
+ * @returns unkernel を駆動する `RuntimeBackend`
+ */
 export function createBackend(
   dependencies: UnkernelDependencies,
   options: { previewOrigin: string; materialId: string },

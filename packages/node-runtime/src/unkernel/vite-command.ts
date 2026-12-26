@@ -4,6 +4,7 @@ const VITE_BIN = "node_modules/vite/bin/vite.js";
 // constraint: シェルが解釈する文字を含むスクリプトは、npm に任せる
 const SHELL_CHARACTERS = /[;&|<>`$()'"\\*?~#={}[\]\n]/;
 
+/** 実行するコマンド名と引数の組。 */
 export type Command = { command: string; args: readonly string[] };
 
 const scriptsOf = (packageJson: string): Record<string, unknown> => {
@@ -20,6 +21,11 @@ const scriptsOf = (packageJson: string): Record<string, unknown> => {
 /**
  * `npm run <script>` が単純な `vite ...` で、Vite の実行ファイルがあるときは、node で直接起動するコマンドを返す。
  * ほかは、受けたコマンドをそのまま返す。pre と post のスクリプトがあるときも、npm に任せる。
+ *
+ * @param original - 元の起動コマンドと引数
+ * @param packageJson - 作業ディレクトリの `package.json` の文字列。読めないときは undefined
+ * @param hasViteBin - `node_modules/vite/bin/vite.js` が存在するか
+ * @returns 読み替えたコマンド、または元の `original`
  */
 export function toDirectVite(
   original: Command,

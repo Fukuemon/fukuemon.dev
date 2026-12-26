@@ -44,8 +44,10 @@ export type BackendFiles = {
   watch: (onChange: (paths: readonly string[]) => void) => () => void;
 };
 
+/** バックエンドが起動したプロセス。`ScriptProcess` に端末サイズ変更（`resize`）を加える。 */
 export type BackendProcess = ScriptProcess & { resize: (size: TerminalSize) => void };
 
+/** 起動済みのバックエンドのインスタンス。ファイル、プロセス、ポート、プレビュー受信、スクリプト配置、破棄を持つ。 */
 export type BackendInstance = {
   files: BackendFiles;
   spawn: (

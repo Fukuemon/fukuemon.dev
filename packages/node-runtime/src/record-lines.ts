@@ -7,8 +7,9 @@ export type RecordSource = Pick<ProcessInfo, "kind" | "name">;
 /** どの記録の行の頭にも共通する先頭。頭を探すときは、この文字列を 1 回だけ探し、見つけた位置で種類を見分ける。 */
 const COMMON_HEAD = "@@fd:";
 
-/** preload が記録の行の頭に付ける文字列。guest/http-trace.cjs と guest/console-trace.cjs と同じ値にする (packages/node-runtime/DesignDoc.md の「記録」)。 */
+/** preload が HTTP 記録の行の頭に付ける文字列。guest/http-trace.cjs と同じ値にする (packages/node-runtime/DesignDoc.md の「記録」)。 */
 export const HTTP_PREFIX = `${COMMON_HEAD}http `;
+/** preload がコンソール記録の行の頭に付ける文字列。guest/console-trace.cjs と同じ値にする (packages/node-runtime/DesignDoc.md の「記録」)。 */
 export const CONSOLE_PREFIX = `${COMMON_HEAD}console `;
 
 /** 記録の行の種類。行の頭で見分ける。 */
@@ -85,6 +86,10 @@ function takeRecordLines(
 /**
  * プロセスの出力から、記録の行を抜き出す。onText には記録の行を除いた出力を、onLine には記録の行の頭を除いた中身と、行の種類を渡す。
  * 記録の行は、出力の途中で切れて届くので、頭か改行が届くまで手元に置く。頭の途中で切れたものは、HOLD_MS の後に端末に出す。
+ *
+ * @param onText - 記録の行を除いた通常の出力を受け取る関数
+ * @param onLine - 記録の行の本文と種類を受け取る関数
+ * @returns 出力チャンク投入（`push`）、終了時の掃き出し（`flush`）、購読解除時の破棄（`discard`）を持つフィルタ
  */
 export function createRecordLineFilter(
   onText: (text: string) => void,
@@ -137,6 +142,10 @@ export function createRecordLineFilter(
  * process の出力から記録の行を除き、onLine に渡す。購読ごとに、行を抜き出す処理を 1 つ作るので、購読は 1 つだけにする。
  * プロセスが終わったときは、手元に置いた出力を、記録の行でなかったものとして購読した側に渡す。購読を外したときは捨てる。
  * 購読した側は、exit が解決した後に購読を外す。先に外すと、終わる直前の出力が捨てられる。
+ *
+ * @param process - 元のバックエンドのプロセス
+ * @param onLine - 抜き出した記録の行の本文と種類を受け取る関数
+ * @returns 出力から記録の行を除いた `BackendProcess`
  */
 export function withoutRecordLines(
   process: BackendProcess,

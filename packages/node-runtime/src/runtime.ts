@@ -48,7 +48,7 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
   const unsubscribePorts = instance.ports.subscribe((open) =>
     ports.set(open.filter(isPreviewPort)),
   );
-  // 直下の確認でプレビューのタブから除いたポートのページは、コンソールにも出さない
+  /** 直下の確認でプレビューのタブから除いたポートのページは、コンソールにも出さない。 */
   const unsubscribePreview = instance.previewMessages.subscribe((message, port) => {
     if (ports.getSnapshot().some((open) => open.port === port)) {
       consoleRecords.acceptPreviewMessage(message, port);
@@ -82,6 +82,12 @@ async function createNodeRuntime(instance: BackendInstance): Promise<NodeRuntime
 /**
  * backend で実行環境を起動する。timeoutMs までに起動しないときは、BootError（timeout）で失敗し、後から起動した実行環境を破棄する。
  * backend を起動できないブラウザでは、起動せずに、backend が返す理由の BootError で失敗する。
+ *
+ * @param backend - 起動に使う実行環境バックエンド
+ * @param options - 初期ファイル、DB 利用有無、進捗・通知コールバック
+ * @param timeoutMs - 起動の待ち上限（ms）。省くと `BOOT_TIMEOUT_MS`（30000）
+ * @returns 起動した `NodeRuntime`
+ * @throws {BootError} 非対応環境、タイムアウト、または起動処理の失敗時
  */
 export async function bootWithBackend(
   backend: RuntimeBackend,

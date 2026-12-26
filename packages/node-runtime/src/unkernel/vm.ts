@@ -28,10 +28,12 @@ export type VmStream = {
   writable: WritableStream<Uint8Array>;
 };
 
+/** 閉じられる（`close` を持つ）仮想マシン内への TCP 接続。 */
 export type VmSocket = VmStream & { close: () => Promise<void> };
 
 type VmConnectOptions = { signal?: AbortSignal };
 
+/** 仮想マシン内でプロセスを起動するときの作業ディレクトリと環境変数。 */
 export type VmProcessOptions = { cwd: string; env?: Record<string, string> };
 
 /** データディスクの状態。persistent が false のときは、書いた内容がタブと一緒に消え、notice がその理由である。 */
@@ -40,6 +42,7 @@ export type VmDataDisk = { persistent: boolean; notice?: string | undefined };
 /** user を省くと、ゲストの標準の user（uid 1000）で動く。 */
 type VmExecOptions = { input?: string; user?: string };
 
+/** `src/unkernel/` が利用する仮想マシンの操作セット。コマンド実行、PTY/パイプ起動、TCP 接続、同期・停止を持つ。 */
 export type Vm = {
   /** データディスクを付けずに起動したときは undefined である。 */
   dataDisk?: VmDataDisk | undefined;
@@ -62,7 +65,16 @@ export type Vm = {
   exited: Promise<unknown>;
 };
 
-/** 失敗した終了コードのときに投げる exec。 */
+/**
+ * 失敗した終了コードのときに投げる exec。
+ *
+ * @param vm - コマンドを実行する仮想マシン
+ * @param file - 実行するコマンドまたは実行ファイルのパス
+ * @param args - コマンドへ渡す引数一覧
+ * @param options - 標準入力と実行ユーザー
+ * @returns 終了コード 0 のときの標準出力バイト列
+ * @throws {Error} 終了コードが 0 以外のとき
+ */
 export async function execChecked(
   vm: Vm,
   file: string,

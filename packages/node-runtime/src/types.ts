@@ -7,8 +7,10 @@ export type Store<T> = {
   getSnapshot: () => T;
 };
 
+/** 疑似端末の幅（列数）と高さ（行数）。 */
 export type TerminalSize = { cols: number; rows: number };
 
+/** `NodeRuntime` を起動するときの初期ファイルと通知ハンドラの設定。 */
 export type BootOptions = {
   files: Readonly<Record<string, string>>;
   /** true のときに、訪問者のプロセスに DB の接続先の環境変数と、Unix ドメインソケットに接続している間はプロセスを終了させない preload を渡す。 */
@@ -64,8 +66,10 @@ export class ReadLimitError extends Error {
 /** 作業ディレクトリのファイルかディレクトリ。path は作業ディレクトリからの相対パスで、区切りは `/` である。 */
 export type FileEntry = { path: string; kind: "file" | "directory" };
 
+/** 実行中のプロセスの状態。終了後は終了コードを持つ。 */
 export type ProcessStatus = { kind: "running" } | { kind: "exited"; code: number };
 
+/** プロセス一覧に表示する 1 つのプロセスの基本情報と状態。 */
 export type ProcessInfo = {
   id: string;
   /** startShell で起動したプロセスは shell、start で起動したプロセスは command である。 */
@@ -74,11 +78,13 @@ export type ProcessInfo = {
   status: ProcessStatus;
 };
 
+/** 蓄積済みの出力の読み出しと、新しい出力チャンクの購読を行うログ。 */
 export type OutputLog = {
   read: () => string;
   subscribe: (onChunk: (chunk: string) => void) => () => void;
 };
 
+/** 起動したプロセスへの入出力、端末リサイズ、終了待機、強制終了を行うハンドル。 */
 export type ProcessHandle = {
   id: string;
   output: OutputLog;
@@ -96,6 +102,7 @@ export type ScriptProcess = {
   exit: Promise<number>;
 };
 
+/** プロセスまたはシェルを起動するときの表示名と初期端末サイズ。 */
 export type StartOptions = { name?: string; terminal?: TerminalSize };
 
 /** 待ち受けたポート。sandbox と allow は、プレビューの iframe に付ける属性の値である。 */
@@ -134,6 +141,7 @@ export type HttpRecord = {
   response?: HttpMessageRecord & { status: number };
 };
 
+/** `console.*` 記録の対象となるログレベル。 */
 export type ConsoleLevel = "debug" | "log" | "info" | "warn" | "error";
 
 /**
@@ -177,6 +185,7 @@ export type ConsoleRecord = {
   args: readonly ConsoleRecordValue[];
 };
 
+/** 起動済みの Node 実行環境。ファイル・プロセス・公開ポート・HTTP とコンソールの記録・破棄を提供する。 */
 export type NodeRuntime = {
   files: {
     tree: Store<readonly FileEntry[]>;
@@ -217,6 +226,7 @@ export type NodeRuntime = {
   dispose: () => Promise<void>;
 };
 
+/** Node 実行環境の起動に失敗した理由の分類。画面の案内出し分けに使う。 */
 export type BootFailureReason = "not-isolated" | "unsupported-engine" | "timeout" | "failed";
 
 /** Node の実行環境の起動の失敗。reason で、画面に出す理由を分ける。 */
