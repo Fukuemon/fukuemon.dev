@@ -125,6 +125,7 @@ const restartEmbedded = async (
     }
     // constraint: 読み込み終えてから書き込み先を表へ戻すまで await を挟まない。挟むと、その間の編集が失われる
     const edits = stopRecording();
+    workspaceFiles.discardPendingWrites();
     const nextTable = replayDraftEdits(createDraftTable(files), edits);
     draft.replace(nextTable);
     const nextInstance = createInstance(state, { touched: old.touched || edits.length > 0 });
@@ -228,6 +229,7 @@ const resetEmbedded = async (
     commandFailed.set(false);
     await toInitialState(state);
     state.bootFiles = state.project.files;
+    workspaceFiles.discardPendingWrites();
     draft.replace(state.project.files);
 
     if (beforeBoot) {

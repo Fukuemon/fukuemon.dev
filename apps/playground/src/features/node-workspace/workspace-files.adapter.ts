@@ -18,9 +18,32 @@ export type WorkspaceFiles = {
   editorFiles: NodeRuntime["files"];
   /** 書き込み先を切り替える。await を挟まず同期的に tree と changes の購読先を替える。 */
   switchTo: (next: WorkspaceFilesTarget) => void;
-  /** 書き込みの記録を始める。返す関数を呼ぶと記録を止め、その間の操作の一覧を返す。 */
+  /** 前の世代の未完了・待機中の書き込みを捨てて解決し、新しい世代の書き込み列へ切り替える。 */
+  discardPendingWrites: () => void;
+  /** 書き込みの記録を始める。返す関数を呼ぶと記録を止め、未完了の操作とその間の操作の一覧を呼んだ順で返す。 */
   recordEdits: () => () => DraftEdit[];
 };
+
+type TrackedOperation = {
+  edit: DraftEdit;
+  settled: boolean;
+};
+
+type WriteGeneration = {
+  discarded: boolean;
+  writeQueues: Map<string, Promise<void>>;
+  onDiscard: Set<() => void>;
+  operations: TrackedOperation[];
+  recorders: Set<symbol>;
+};
+
+const createGeneration = (): WriteGeneration => ({
+  discarded: false,
+  writeQueues: new Map(),
+  onDiscard: new Set(),
+  operations: [],
+  recorders: new Set(),
+});
 
 /**
  * エディタとツリーに渡す、替わらないファイル操作を作る。
@@ -30,8 +53,7 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
   let target = initial;
   const tree = createStore<readonly FileEntry[]>(initial.files.tree.getSnapshot());
   const listeners = new Set<(paths: readonly string[]) => void>();
-  const writeQueues = new Map<string, Promise<void>>();
-  const recorders = new Set<DraftEdit[]>();
+  let currentGeneration = createGeneration();
 
   let unsubTree: () => void = () => undefined;
   let unsubChanges: () => void = () => undefined;
@@ -52,21 +74,66 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
   };
   bindTarget(initial);
 
-  const record = (edit: DraftEdit) => {
-    for (const log of recorders) log.push(edit);
+  const trimSettled = (gen: WriteGeneration) => {
+    if (gen.recorders.size > 0) return;
+    while (gen.operations[0]?.settled) gen.operations.shift();
   };
 
-  /** 同じパスの書き込みを直列に並べる。前の書き込みが失敗しても次の書き込みを止めない。 */
-  const enqueueWrite = (path: string, run: () => Promise<void>): Promise<void> => {
-    const previous = writeQueues.get(path);
-    const current = previous ? previous.catch(() => undefined).then(run) : run();
-    const tail = current.catch(() => undefined);
-    writeQueues.set(path, tail);
-    void tail.finally(() => {
-      if (writeQueues.get(path) === tail) writeQueues.delete(path);
-    });
-    return current;
+  const trackOperation = (gen: WriteGeneration, edit: DraftEdit, promise: Promise<void>) => {
+    const entry: TrackedOperation = { edit, settled: false };
+    gen.operations.push(entry);
+    void promise.then(
+      () => {
+        if (gen.discarded) return;
+        entry.settled = true;
+        trimSettled(gen);
+      },
+      () => {
+        if (gen.discarded) return;
+        entry.settled = true;
+        trimSettled(gen);
+      },
+    );
   };
+
+  /** 同じパスの書き込みを世代ごとの列に直列に並べる。前の書き込みが失敗しても次を止めず、捨てられた世代は新しい書き込み先へ流さない。 */
+  const enqueueWrite = (
+    gen: WriteGeneration,
+    path: string,
+    run: () => Promise<void>,
+  ): Promise<void> =>
+    new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const finish = (complete: () => void) => {
+        if (settled) return;
+        settled = true;
+        gen.onDiscard.delete(onDiscard);
+        complete();
+      };
+      const onDiscard = () => finish(resolve);
+      gen.onDiscard.add(onDiscard);
+
+      const execute = (): Promise<void> => {
+        if (gen.discarded) return Promise.resolve();
+        try {
+          return run();
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      };
+
+      const previous = gen.writeQueues.get(path);
+      const current = previous ? previous.catch(() => undefined).then(execute) : execute();
+      const tail = current.catch(() => undefined);
+      gen.writeQueues.set(path, tail);
+      void tail.finally(() => {
+        if (gen.writeQueues.get(path) === tail) gen.writeQueues.delete(path);
+      });
+      void current.then(
+        () => finish(resolve),
+        (error: unknown) => finish(() => reject(error)),
+      );
+    });
 
   const makeApi = (kind: "files" | "editorFiles"): NodeRuntime["files"] => ({
     tree,
@@ -80,20 +147,28 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     read: (path) => target[kind].read(path),
     readAll: (options) => target[kind].readAll(options),
     write: (path, contents) => {
-      record({ kind: "write", path, contents });
-      return enqueueWrite(path, () => target[kind].write(path, contents));
+      const gen = currentGeneration;
+      const promise = enqueueWrite(gen, path, () => target[kind].write(path, contents));
+      trackOperation(gen, { kind: "write", path, contents }, promise);
+      return promise;
     },
     createDirectory: (path) => {
-      record({ kind: "create-directory", path });
-      return target[kind].createDirectory(path);
+      const gen = currentGeneration;
+      const promise = target[kind].createDirectory(path);
+      trackOperation(gen, { kind: "create-directory", path }, promise);
+      return promise;
     },
     rename: (from, to) => {
-      record({ kind: "rename", from, to });
-      return target[kind].rename(from, to);
+      const gen = currentGeneration;
+      const promise = target[kind].rename(from, to);
+      trackOperation(gen, { kind: "rename", from, to }, promise);
+      return promise;
     },
     remove: (path) => {
-      record({ kind: "remove", path });
-      return target[kind].remove(path);
+      const gen = currentGeneration;
+      const promise = target[kind].remove(path);
+      trackOperation(gen, { kind: "remove", path }, promise);
+      return promise;
     },
   });
 
@@ -101,12 +176,23 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     files: makeApi("files"),
     editorFiles: makeApi("editorFiles"),
     switchTo: bindTarget,
+    discardPendingWrites: () => {
+      const old = currentGeneration;
+      old.discarded = true;
+      currentGeneration = createGeneration();
+      const callbacks = [...old.onDiscard];
+      old.onDiscard.clear();
+      for (const resolve of callbacks) resolve();
+    },
     recordEdits: () => {
-      const log: DraftEdit[] = [];
-      recorders.add(log);
+      const gen = currentGeneration;
+      const token = Symbol();
+      gen.recorders.add(token);
       return () => {
-        recorders.delete(log);
-        return log;
+        gen.recorders.delete(token);
+        const edits = gen.operations.map((entry) => entry.edit);
+        trimSettled(gen);
+        return edits;
       };
     },
   };

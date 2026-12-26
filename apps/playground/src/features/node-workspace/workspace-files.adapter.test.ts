@@ -109,4 +109,92 @@ describe("createWorkspaceFiles", () => {
       { kind: "remove", path: "dir" },
     ]);
   });
+
+  it("discardPendingWrites で実行中と待ちの書き込みを解決し、後から決着しても新しい書き込み先へ流さない", async () => {
+    let finishOldWrite: () => void = () => undefined;
+    const oldTarget = fakeRuntimeFiles({
+      write: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishOldWrite = resolve;
+          }),
+      ),
+    });
+    const newTarget = fakeRuntimeFiles({
+      write: vi.fn(async () => undefined),
+    });
+
+    const workspace = createWorkspaceFiles({ files: oldTarget, editorFiles: oldTarget });
+    const p1 = workspace.editorFiles.write("index.js", "v1");
+    const p2 = workspace.editorFiles.write("index.js", "v2");
+
+    workspace.discardPendingWrites();
+    workspace.switchTo({ files: newTarget, editorFiles: newTarget });
+
+    await expect(p1).resolves.toBeUndefined();
+    await expect(p2).resolves.toBeUndefined();
+
+    await workspace.editorFiles.write("index.js", "v3");
+    finishOldWrite();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(newTarget.write).toHaveBeenCalledTimes(1);
+    expect(newTarget.write).toHaveBeenCalledWith("index.js", "v3");
+  });
+
+  it("switchTo は進行中の書き込み列を捨てず、同じパスの次の書き込みを新しい書き込み先へ流す", async () => {
+    let finishFirst: () => void = () => undefined;
+    const firstTarget = fakeRuntimeFiles({
+      write: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishFirst = resolve;
+          }),
+      ),
+    });
+    const secondTarget = fakeRuntimeFiles({
+      write: vi.fn(async () => undefined),
+    });
+
+    const workspace = createWorkspaceFiles({ files: firstTarget, editorFiles: firstTarget });
+    const p1 = workspace.editorFiles.write("index.js", "v1");
+    const p2 = workspace.editorFiles.write("index.js", "v2");
+
+    workspace.switchTo({ files: secondTarget, editorFiles: secondTarget });
+    finishFirst();
+    await Promise.all([p1, p2]);
+
+    expect(firstTarget.write).toHaveBeenCalledWith("index.js", "v1");
+    expect(secondTarget.write).toHaveBeenCalledWith("index.js", "v2");
+  });
+
+  it("recordEdits は開始前から未完了の操作とその後に完了した操作を呼んだ順で返し、捨てた世代は残さない", async () => {
+    const oldTarget = fakeRuntimeFiles({
+      write: vi.fn(() => new Promise<void>(() => undefined)),
+      remove: vi.fn(async () => undefined),
+    });
+    const newTarget = fakeRuntimeFiles({
+      write: vi.fn(async () => undefined),
+    });
+
+    const workspace = createWorkspaceFiles({ files: oldTarget, editorFiles: oldTarget });
+    const stuck = workspace.editorFiles.write("index.js", "stuck");
+    await workspace.files.remove("index.js");
+
+    const stop1 = workspace.recordEdits();
+    const edits1 = stop1();
+    expect(edits1).toStrictEqual([
+      { kind: "write", path: "index.js", contents: "stuck" },
+      { kind: "remove", path: "index.js" },
+    ]);
+
+    workspace.discardPendingWrites();
+    await stuck;
+    workspace.switchTo({ files: newTarget, editorFiles: newTarget });
+
+    const stop2 = workspace.recordEdits();
+    await workspace.editorFiles.write("index.js", "fresh");
+    expect(stop2()).toStrictEqual([{ kind: "write", path: "index.js", contents: "fresh" }]);
+  });
 });
