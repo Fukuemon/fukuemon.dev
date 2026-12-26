@@ -33,10 +33,7 @@ const diffAfterFrames = async (page: Page): Promise<number> => {
   return meanDiff(page, before, await canvasPng(canvas));
 };
 
-/**
- * 表示の設定のアニメーションのスイッチを、キーボードで 1 回押し、`data-motion` が `to` になったことを確認して、設定の面を閉じる。
- * このファイルのテストでは、ポインタを動かさない。動かすと、アニメーションがオンの間、カメラがポインタの位置へ寄り、舞う物が止まっていても庭の絵が変わる。
- */
+/** 表示の設定のアニメーションのスイッチを、キーボードで 1 回押し、`data-motion` が `to` になったことを確認して、設定の面を閉じる */
 const toggleMotion = async (page: Page, to: "on" | "off"): Promise<void> => {
   await page.getByTestId("top-garden-settings-open").press("Enter");
   await page.getByTestId("site-settings-dialog-motion").press("Space");

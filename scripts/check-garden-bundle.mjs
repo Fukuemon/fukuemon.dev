@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // トップの庭の場面のバンドルが、gzip で上限以内かを確認する。
 // ビルドした apps/web/dist/ を読むので、pnpm run build の後に流す。
-// 終了コード: 0 は上限以内、1 は上限を超えた、2 はバンドルが見つからないか 2 つ以上ある
+// 終了コード: 0 は上限以内、1 は上限を超えた、2 は古い庭のバンドルが残っているか、場面のバンドルが見つからないか 2 つ以上ある
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
