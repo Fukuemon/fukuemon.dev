@@ -106,9 +106,11 @@ pnpm --filter @fukuemon/web e2e
 
 - 画面仕様のスナップショットは `apps/web/e2e/playwright.screens.config.ts` と `apps/web/e2e/screens/web-screens.capture.ts` で撮る。
   - 撮る状態と、状態ごとに出ない構成要素は spec の `TARGETS` に並べる。仕様書に状態を足したときは、ここにも足す。
-  - `pnpm run capture:screens` が構成要素の表を生成してからサイトをビルドして撮り、画面仕様書の `## 画面` を生成し直す。番号の無い画像と番号付きの画像（`.marked.png`）を撮る。撮った PNG と生成し直した仕様書を一緒にコミットする。
+  - `pnpm run capture:screens` は構成要素の表を生成してからサイトをビルドする。  
+    続けて `pnpm run capture:screens` が番号の無い画像と番号付きの画像（`.marked.png`）を撮り、画面仕様書の `## 画面` を生成し直す。
+  - 撮った PNG と生成し直した仕様書を一緒にコミットする。
   - ビルドした HTML に出ない構成要素の一覧は `apps/web/e2e/screens/unbuilt-elements.ts` に置く。
-  - CI は撮り直さず、`.github/workflows/docs.yml` が `check:screens:snapshots`、`check:screens:elements`、`check:screens` で整合だけを見る。
+  - CI は撮り直さず、`.github/workflows/docs.yml` が `check:screens:snapshots`、`check:screens:elements`、`check:screens` で整合だけを確認する。
 - `apps/playground` の画面仕様は、`apps/playground/e2e/` の次の 2 つで撮る。
   - 設定は `playwright.screens.config.ts`、撮影のコードは `screens/playground-screens.capture.ts` である。
   - 配信は `vp preview` なので、撮る前にビルドする。
