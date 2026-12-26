@@ -198,7 +198,12 @@ function fakeBridge(events: string[] = [], { held = false } = {}) {
   const bridge = {
     register: vi.fn((kind: string) => {
       events.push(`register ${kind}`);
-      return () => undefined;
+      let unregistered = false;
+      return () => {
+        if (unregistered) return;
+        unregistered = true;
+        events.push(`unregister ${kind}`);
+      };
     }),
     ready: vi.fn(async () => {
       events.push("ready");
@@ -2945,6 +2950,9 @@ describe("記事の埋め込み（embedded）", () => {
       checkSupport,
       writeTimeoutMs,
       onBootStart,
+      reportsBoot,
+      bridgeEvents = [],
+      onBootOptions,
       customizeFake,
     }: {
       database?: boolean;
@@ -2954,6 +2962,9 @@ describe("記事の埋め込み（embedded）", () => {
       checkSupport?: NodeSessionOptions["checkSupport"];
       writeTimeoutMs?: number;
       onBootStart?: () => void;
+      reportsBoot?: boolean;
+      bridgeEvents?: string[];
+      onBootOptions?: (options: BootOptions, attempt: number) => void;
       customizeFake?: (fake: Fake, attempt: number) => void;
     } = {},
   ) {
@@ -2961,10 +2972,12 @@ describe("記事の埋め込み（embedded）", () => {
     const booted: BootOptions["files"][] = [];
     const bootGates: (() => void)[] = [];
     let attempt = 0;
-    const boot = vi.fn(async ({ files }: BootOptions) => {
+    const boot = vi.fn(async (options: BootOptions) => {
+      const { files } = options;
       attempt += 1;
       const currentAttempt = attempt;
       booted.push(files);
+      onBootOptions?.(options, currentAttempt);
       if (holdBoot) {
         await new Promise<void>((resolve) => bootGates.push(resolve));
       }
@@ -2984,8 +2997,8 @@ describe("記事の埋め込み（embedded）", () => {
       return fake.runtime;
     });
     const { workspace, saves } = fakeWorkspace();
-    const databases = fakeDatabases();
-    const { bridge } = fakeBridge();
+    const databases = fakeDatabases(bridgeEvents);
+    const { bridge } = fakeBridge(bridgeEvents);
     const session = createNodeSession({
       project: database ? { ...project, database: true } : project,
       saved,
@@ -2996,6 +3009,7 @@ describe("記事の埋め込み（embedded）", () => {
       ...(checkSupport && { checkSupport }),
       ...(onBootStart && { onBootStart }),
       ...(writeTimeoutMs !== undefined && { writeTimeoutMs }),
+      ...(reportsBoot !== undefined && { reportsBoot }),
       createDatabase: databases.createDatabase,
       bridge,
       now: () => 9,
@@ -3008,6 +3022,8 @@ describe("記事の埋め込み（embedded）", () => {
       workspace,
       saves,
       databases,
+      bridge,
+      bridgeEvents,
       releaseBoot: (index = 0) => bootGates[index]?.(),
     };
   }
@@ -3697,7 +3713,7 @@ describe("記事の埋め込み（embedded）", () => {
     expect(runtimes[1]?.contents.get("b.js")).toBe("keep-dest");
   });
 
-  it("読み直し中にも構造の変更が続いたときは 1 回だけ読み直して残りを重ねる", async () => {
+  it("読み直し中にも構造の変更が続くときは、落ち着くまで合計 5 秒以内で読み直す", async () => {
     const releaseReads: (() => void)[] = [];
     let readCount = 0;
     const { session, booted, runtimes } = setupEmbedded(
@@ -3730,9 +3746,12 @@ describe("記事の埋め込み（embedded）", () => {
     await files.createDirectory("dir2");
     await editorFiles.write("dir2/c.js", "after-retry");
     releaseReads[1]?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    releaseReads[2]?.();
     await restarting;
 
-    expect(readCount).toBe(2);
+    expect(readCount).toBe(3);
     expect(booted[1]?.["dir2/c.js"]).toBe("after-retry");
     expect(runtimes[1]?.contents.get("dir2/c.js")).toBe("after-retry");
   });
@@ -4636,5 +4655,103 @@ describe("記事の埋め込み（embedded）", () => {
 
     expect(saves.at(-1)?.files["index.js"]).toBe("after-replay-error");
     expect(state.busy.getSnapshot()).toBe(false);
+  });
+
+  it("T9: 読み中に mkdir や rename があり 2 回目の読み込みが 5 秒を超えたら、1 回目の内容と操作を新しい実行環境と保存に入れ、restartReadFailed を立てない", async () => {
+    let releaseFirstRead: () => void = () => undefined;
+    let readCount = 0;
+    const { session, booted, runtimes, saves } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          attachRealRename(fake);
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            readCount += 1;
+            if (readCount === 1) {
+              const snapshot = await origReadAll(opts);
+              await new Promise<void>((resolve) => {
+                releaseFirstRead = resolve;
+              });
+              return snapshot;
+            }
+            return new Promise<readonly FileContents[]>(() => undefined);
+          });
+        },
+      },
+    );
+    await session.start();
+    const { files, editorFiles } = session.workspace.getSnapshot();
+    if (!files || !editorFiles) throw new Error("files が無い");
+    await editorFiles.write("index.js", "before-restart");
+
+    const restarting = session.restart();
+    await Promise.resolve();
+    await files.rename("index.js", "renamed.js");
+    await files.createDirectory("extra");
+    await editorFiles.write("extra/note.js", "during-first-read");
+    releaseFirstRead();
+    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+    await restarting;
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(readCount).toBe(2);
+    expect(session.restartReadFailed.getSnapshot()).toBe(false);
+    expect(booted[1]?.["renamed.js"]).toBe("before-restart");
+    expect(booted[1]?.["extra/note.js"]).toBe("during-first-read");
+    expect(runtimes[1]?.contents.get("renamed.js")).toBe("before-restart");
+    expect(saves.at(-1)?.files["renamed.js"]).toBe("before-restart");
+    expect(saves.at(-1)?.files["extra/note.js"]).toBe("during-first-read");
+  });
+
+  it("読み直しが合計 5 秒の上限を超えたときは打ち切り、最後に成功した読み込みへ操作を重ね、restartReadFailed を立てない", async () => {
+    const releaseReads: (() => void)[] = [];
+    let readCount = 0;
+    const { session, booted } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            readCount += 1;
+            const snapshot = await origReadAll(opts);
+            await new Promise<void>((resolve) => {
+              releaseReads.push(resolve);
+            });
+            return snapshot;
+          });
+        },
+      },
+    );
+    await session.start();
+    const { files, editorFiles } = session.workspace.getSnapshot();
+    if (!files || !editorFiles) throw new Error("files が無い");
+
+    let settled = false;
+    const restarting = session.restart().then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(2_000);
+    await files.createDirectory("d1");
+    releaseReads[0]?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(2_000);
+    await files.createDirectory("d2");
+    await editorFiles.write("d2/a.js", "v2");
+    releaseReads[1]?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await restarting;
+
+    expect(settled).toBe(true);
+    expect(readCount).toBe(3);
+    expect(session.restartReadFailed.getSnapshot()).toBe(false);
+    expect(booted[1]?.["d2/a.js"]).toBe("v2");
   });
 });

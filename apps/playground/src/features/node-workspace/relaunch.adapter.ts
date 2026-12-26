@@ -123,25 +123,34 @@ const restartEmbedded = async (
     commandFailed.set(false);
     restartReadFailed.set(false);
     let readAt = recordSaver.changeCount();
+    const readStartedAt = Date.now();
+    const remainingReadMs = () => readStartedAt + READ_TIMEOUT_MS - Date.now();
     let files: Readonly<Record<string, string>>;
     try {
       let entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
-      if (recorder.hasStructuralEdits()) {
-        const waited = await withTimeout(Promise.all(recorder.pendingStructural()), READ_TIMEOUT_MS)
-          .then(() => true)
-          .catch(() => false);
-        if (waited) {
-          const nextRecorder = workspaceFiles.recordEdits();
-          const nextReadAt = recordSaver.changeCount();
-          try {
-            entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
-            recorder.stop();
-            recorder = nextRecorder;
-            readAt = nextReadAt;
-          } catch (retryError) {
-            nextRecorder.stop();
-            throw retryError;
-          }
+      while (recorder.hasStructuralEdits()) {
+        const waitBudget = remainingReadMs();
+        if (waitBudget <= 0) break;
+        const pending = recorder.pendingStructural();
+        if (pending.length > 0) {
+          const waited = await withTimeout(Promise.all(pending), waitBudget)
+            .then(() => true)
+            .catch(() => false);
+          if (!waited) break;
+        }
+        const readBudget = remainingReadMs();
+        if (readBudget <= 0) break;
+        const nextRecorder = workspaceFiles.recordEdits();
+        const nextReadAt = recordSaver.changeCount();
+        try {
+          entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), readBudget);
+          recorder.stop();
+          recorder = nextRecorder;
+          readAt = nextReadAt;
+        } catch (retryError) {
+          nextRecorder.stop();
+          console.error("起動し直す前の読み直しに失敗した", retryError);
+          break;
         }
       }
       files = filesForRestart(entries);
