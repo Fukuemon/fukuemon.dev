@@ -2,7 +2,7 @@ import { EditorFrame, HelpButton } from "@fukuemon/ui";
 import { useId, useSyncExternalStore } from "react";
 
 import { Breadcrumbs } from "./Breadcrumbs.view";
-import { runtimeKey, useRuntime, useSelection } from "./useRuntimeContext";
+import { runtimeKey, useRuntime, useSelection, useSqlEditorHistory } from "./useRuntimeContext";
 import { useEditorStatus } from "./useEditorStatus";
 import { FileEditor } from "./FileEditor.container";
 import { shownFiles } from "./selection.logic";
@@ -25,13 +25,17 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
  * breadcrumbs を渡すと、エディタの上にファイルのパスを出す。
  */
 export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
-  const { project, runtime, editorFiles } = useRuntime();
+  const { project, embedded, runtime, files, editorFiles } = useRuntime();
+  const { resets } = useSqlEditorHistory();
   const { selection, dispatch } = useSelection();
   const status = useEditorStatus();
-  const tree = runtime?.files.tree ?? noTree;
+  const tree = files?.tree ?? noTree;
   const entries = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
   const { openFiles, activeFile } = shownFiles(selection, entries);
   const hintId = useId();
+  const editable = editorFiles !== undefined;
+  // constraint: 記事の枠では、起動や再起動の前後でエディタを作り直さず、初期の状態に戻したときだけ作り直す。変換中の文字とフォーカスを保つためである
+  const editorKey = embedded ? `reset:${resets}` : runtimeKey(runtime);
 
   return (
     <EditorFrame
@@ -43,7 +47,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
       tabsTestId="playground-code-file-tabs"
       bodyTestId="playground-code-editor"
       actions={
-        runtime && (
+        editable && (
           <>
             {/* 操作の説明は画面に常に出さず、? で開く。読み上げでは、エディタの説明として常に伝える */}
             <span className={styles["srOnly"]} id={hintId}>
@@ -55,7 +59,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
           </>
         )
       }
-      status={runtime ? undefined : <span id={hintId}>読み取り専用</span>}
+      status={editable ? undefined : <span id={hintId}>読み取り専用</span>}
     >
       {(_, file) => (
         <>
@@ -66,9 +70,9 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
             initialText={
               (Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined) ?? ""
             }
-            key={`${runtimeKey(runtime)}:${file.id}`}
+            key={`${editorKey}:${file.id}`}
             path={file.id}
-            reporter={status?.reporter(file.id, runtimeKey(runtime))}
+            reporter={status?.reporter(file.id, editorKey)}
           />
         </>
       )}

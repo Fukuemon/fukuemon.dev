@@ -40,10 +40,12 @@ export function useLogTerminal({
   log,
   theme,
   onInput,
+  idleHint,
 }: {
   log: LogTerminal;
   theme: VsCodeTheme;
   onInput: ((data: string) => void) | undefined;
+  idleHint?: string | undefined;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
@@ -51,9 +53,11 @@ export function useLogTerminal({
   const initialTheme = useRef(theme);
   // constraint: 端末の入力の購読は、ログの端末ごとに 1 度だけ張る。onInput が替わっても張り直さず、今の関数を読む
   const onInputRef = useRef(onInput);
+  const idleHintRef = useRef(idleHint);
   useLayoutEffect(() => {
     onInputRef.current = onInput;
-  }, [onInput]);
+    idleHintRef.current = idleHint;
+  }, [onInput, idleHint]);
   const [modifiers, setModifiers] = useState(noModifiers);
   const modifiersRef = useRef(noModifiers);
   const [pasteFailed, setPasteFailed] = useState(false);
@@ -89,7 +93,12 @@ export function useLogTerminal({
     // constraint: 書き直す出力の中の問い合わせに端末が返す応答を、入力としてシェルに送らない。書き終えてから入力を受ける
     let input: { dispose: () => void } | undefined;
     let disposed = false;
-    terminal.write(log.output.read(), () => {
+    const existing = log.output.read();
+    const initial =
+      existing === "" && idleHintRef.current !== undefined
+        ? `\u001B[2m${idleHintRef.current}\u001B[0m\r\n`
+        : existing;
+    terminal.write(initial, () => {
       if (disposed) return;
       input = terminal.onData((data) => {
         const current = modifiersRef.current;

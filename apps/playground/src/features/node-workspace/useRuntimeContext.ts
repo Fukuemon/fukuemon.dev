@@ -3,15 +3,22 @@ import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type ActionDispatch, createContext, use, useSyncExternalStore } from "react";
 
 import type { EditorStates } from "../../shared/code-editor/editor-states";
+import { createStore } from "../../shared/store/store";
 import type { Selection, SelectionAction } from "./selection.logic";
 import type { LogTerminal } from "./log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";
-import type { NodeProject, RuntimeResult, Startup } from "./session-state.logic";
+import type { NodeProject, RuntimeResult, Startup, WorkspaceState } from "./session-state.logic";
 
 /** 開いたプロジェクト、実行環境の起動の Promise、SQL のペインの入力欄の SQL と、その元に戻す履歴の入れ物、ページの PGlite。値が変わるのは、実行環境を起動し直すときだけである。 */
 export type RuntimeValue = {
   project: NodeProject;
+  /** 記事の埋め込みの枠か。真のときは起動の Promise を待たず、workspace から今の状態を読む。 */
+  embedded?: boolean;
   runtime: Promise<RuntimeResult>;
+  /** ペインが起動の Promise を待たずに読める、今の実行環境とファイル操作の状態。 */
+  workspace?: Store<WorkspaceState>;
+  /** 記事の枠でまだ起動していない実行環境の起動を始める。 */
+  start?: () => Promise<RuntimeResult>;
   sqlQuery: Store<string>;
   setSqlQuery: (sql: string) => void;
   /** 配置が替わって SQL のペインを作り直しても、入力欄の元に戻す履歴とカーソルを残すための入れ物。 */
@@ -32,37 +39,79 @@ export type SelectionValue = { selection: Selection; dispatch: ActionDispatch<[S
 
 export const SelectionContext = createContext<SelectionValue | null>(null);
 
+const NO_LOG: LogTerminal = {
+  output: { read: () => "", subscribe: () => () => undefined },
+  write: () => undefined,
+  resize: () => undefined,
+};
+const NO_WORKSPACE = createStore<WorkspaceState>({ log: NO_LOG });
+
+/** `useRuntime` が返す、今の実行環境とファイル操作、端末の状態。 */
+export type RuntimeSnapshot = {
+  project: NodeProject;
+  embedded: boolean;
+  runtime?: NodeRuntime | undefined;
+  files?: NodeRuntime["files"] | undefined;
+  editorFiles?: NodeRuntime["files"] | undefined;
+  log?: LogTerminal | undefined;
+  reason?: BootFailureReason | undefined;
+  start?: (() => Promise<RuntimeResult>) | undefined;
+};
+
 /**
- * 起動を待って、実行環境を返す。起動できなかったときは、runtime の代わりに理由を返し、ペインは初期ファイルを読み取り専用で出す。
- * 起動を待つ間は、呼んだペインの Suspense の fallback を出す。
+ * 実行環境とファイル操作の状態を返す。
+ * 単独のページでは起動の Promise を `use` で待ち、待つ間はペインの Suspense の fallback を出す。
+ * 記事の枠では Promise を待たず `workspace` の store から読み、起動の前と途中も入力を途切れさせない。
  */
-export function useRuntime():
-  | {
-      project: NodeProject;
-      runtime: NodeRuntime;
-      editorFiles: NodeRuntime["files"];
-      log: LogTerminal;
-      reason?: undefined;
-    }
-  | {
-      project: NodeProject;
-      runtime?: undefined;
-      editorFiles?: undefined;
-      log?: undefined;
-      reason: BootFailureReason;
-    } {
+export function useRuntime(): RuntimeSnapshot {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
+  const workspaceStore = value.workspace ?? NO_WORKSPACE;
+  const workspace = useSyncExternalStore(
+    workspaceStore.subscribe,
+    workspaceStore.getSnapshot,
+    workspaceStore.getSnapshot,
+  );
+  if (value.embedded) {
+    return {
+      project: value.project,
+      embedded: true,
+      runtime: workspace.runtime,
+      files: workspace.files,
+      editorFiles: workspace.editorFiles,
+      log: workspace.log,
+      reason: workspace.reason,
+      start: value.start,
+    };
+  }
   const result = use(value.runtime);
-  if (result.kind === "idle") throw new Error("起動していない実行環境を useRuntime で読んだ");
-  return result.kind === "running"
-    ? {
-        project: value.project,
-        runtime: result.runtime,
-        editorFiles: result.editorFiles ?? result.runtime.files,
-        log: result.log,
-      }
-    : { project: value.project, reason: result.reason };
+  if (result.kind === "running") {
+    return {
+      project: value.project,
+      embedded: false,
+      runtime: result.runtime,
+      files: result.runtime.files,
+      editorFiles: result.editorFiles ?? result.runtime.files,
+      log: result.log,
+      start: value.start,
+    };
+  }
+  if (result.kind === "idle") {
+    return {
+      project: value.project,
+      embedded: false,
+      files: workspace.files,
+      editorFiles: workspace.editorFiles,
+      log: workspace.log,
+      start: value.start,
+    };
+  }
+  return {
+    project: value.project,
+    embedded: false,
+    reason: result.reason,
+    start: value.start,
+  };
 }
 
 /** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数。 */
