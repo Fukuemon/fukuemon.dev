@@ -10,6 +10,7 @@ import text from "./Text.stories.module.css";
 
 画面のコードが文字を書くときの、`--app-text-…` の変数を、1 段ずつ見本と使う場面で並べる。
 各段は `--app-text-<段>-size` と `--app-text-<段>-line-height` を持ち、見出しとラベルは `--app-text-heading-weight` と `--app-text-label-weight` も持つ。
+例外として、`compact-summary` と `table-grid` は行高だけを持ち、`font-playground` は書体だけを持つ。
 
 - 使う場面と規則、DADS のスタイルとの対応: `packages/ui/design/tokens.md` の「文字」
 - 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の `TEXT-MIN-SIZE`、`COLOR-TOKEN`
