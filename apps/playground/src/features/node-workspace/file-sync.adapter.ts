@@ -14,15 +14,25 @@ export function syncFile(
 ): EditorConnection {
   let lastWritten: string | undefined;
   let writing = 0;
+  let inputVersion = 0;
   let loaded = false;
   let closed = false;
 
   const load = async () => {
+    const versionAtStart = inputVersion;
     const text = await files.read(path).catch((error: unknown) => {
       console.error(`${path} を読めない`, error);
       return undefined;
     });
-    if (closed || text === undefined || writing > 0 || text === lastWritten) return;
+    if (
+      closed ||
+      text === undefined ||
+      writing > 0 ||
+      inputVersion !== versionAtStart ||
+      text === lastWritten
+    ) {
+      return;
+    }
     if (text !== document.read()) document.replace(text, { initial: !loaded });
     if (!loaded) {
       loaded = true;
@@ -37,6 +47,7 @@ export function syncFile(
 
   return {
     input: (text: string) => {
+      inputVersion += 1;
       lastWritten = text;
       writing++;
       void files

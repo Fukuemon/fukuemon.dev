@@ -79,18 +79,17 @@ function showShell(state: LogState, handle: ProcessHandle) {
   follow(state, handle);
 }
 
-/** 訪問者の入力か端末の応答を、シェルに送る。起動し直す間の入力はためる。 */
+/** 訪問者の入力か端末の応答を、シェルに送る。最初のシェルが付くまでと、起動し直す間の入力はためる。 */
 function writeShell(state: LogState, shell: ShellState, data: string, onInput: () => void) {
   if (isTerminalReply(data)) {
     if (shell.shown) shell.shell?.write(data);
     return;
   }
   onInput();
-  if (shell.pending !== undefined) {
-    shell.pending = (shell.pending + data).slice(0, MAX_PENDING_INPUT);
+  if (shell.pending !== undefined || !shell.shell) {
+    shell.pending = ((shell.pending ?? "") + data).slice(0, MAX_PENDING_INPUT);
     return;
   }
-  if (!shell.shell) return;
   if (!shell.shown) {
     shell.shown = true;
     showShell(state, shell.shell);
@@ -100,7 +99,8 @@ function writeShell(state: LogState, shell: ShellState, data: string, onInput: (
 }
 
 /**
- * シェルを入力の送り先にする。シェルが終了したら、restart で起動し直したシェルに替え、ためた入力を送る。
+ * シェルを入力の送り先にする。シェルが付く前にためた入力があれば、出力をつないだうえで 1 回だけ送る。
+ * シェルが終了したら、restart で起動し直したシェルに替え、ためた入力を送る。
  * 起動してから入力を受けずに終了したシェルと、restart が失敗したとき（実行環境を破棄した後）は、起動し直さない。起動し直してすぐ終了する繰り返しを止めるためである。
  */
 function attachShell(
@@ -111,18 +111,24 @@ function attachShell(
 ) {
   shell.shell = handle;
   shell.received = false;
-  if (shell.shown) showShell(state, handle);
+  const queued = shell.pending;
+  shell.pending = undefined;
+  if (queued !== undefined && queued !== "") {
+    if (!shell.shown) {
+      shell.shown = true;
+      showShell(state, handle);
+    }
+    shell.received = true;
+    handle.write(queued);
+  } else if (shell.shown) {
+    showShell(state, handle);
+  }
   track(state, handle, () => {
     if (shell.shell !== handle || !restart || !shell.received) return;
     shell.pending = "";
     void restart()
       .then((next) => {
-        const queued = shell.pending ?? "";
-        shell.pending = undefined;
         attachShell(state, shell, next, restart);
-        if (queued === "") return;
-        shell.received = true;
-        next.write(queued);
       })
       .catch(() => {
         shell.pending = undefined;
@@ -165,6 +171,10 @@ export function createLogTerminal(onInput: () => void = () => undefined) {
     /** 入力を送るシェル。restart は、シェルが終了したときに起動し直す関数である。 */
     attachShell: (handle: ProcessHandle, restart?: () => Promise<ProcessHandle>) =>
       attachShell(state, shell, handle, restart),
+    /** 起動に失敗したときなど、シェルが付く前にためた入力を捨てる。 */
+    clearPending: () => {
+      shell.pending = undefined;
+    },
     /** 「実行」の押し直しで止める。止めたことによる終了は、失敗の行にしない。 */
     stop: (handle: ProcessHandle) => {
       state.stopping.add(handle);
