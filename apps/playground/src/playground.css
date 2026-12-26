@@ -1,4 +1,6 @@
 @import "@fukuemon/ui/fonts.css";
+/* constraint: 明朝の 700 は教材の名前に使う。サイトの CSS を増やさないために、共有の fonts.css ではなくここで読み込む（docs/adr/system-font-for-body.md） */
+@import "@fontsource/zen-old-mincho/700.css";
 @import "@fukuemon/ui/app.gen.css";
 @import "@fukuemon/ui/app-dark.css";
 @import "@fukuemon/ui/base.css";
@@ -9,7 +11,7 @@ body {
   min-block-size: 100dvh;
   background-color: var(--app-color-surface);
   color: var(--app-color-text);
-  font-family: var(--app-text-font-sans);
+  font-family: var(--app-text-font-playground);
   font-size: var(--app-text-body-size);
   line-height: var(--app-text-body-line-height);
 }
