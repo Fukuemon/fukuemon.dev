@@ -27,7 +27,6 @@ describe("createWorkspaceFiles", () => {
 
     await workspace.editorFiles.write("b.js", "edited-second");
     expect(await second.files.read("b.js")).toBe("edited-second");
-    // 前の書き込み先の変更はもう転送しない
     await first.files.write("a.js", "ignored");
     expect(changes).toStrictEqual([["a.js"], ["b.js"]]);
     expect(treeSnapshots.length).toBeGreaterThanOrEqual(1);

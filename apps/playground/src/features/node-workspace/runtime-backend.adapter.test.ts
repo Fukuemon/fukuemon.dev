@@ -144,7 +144,7 @@ describe("枠のセッションとイメージの配信元への要求", () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("crossOriginIsolated", true);
-    // Node.js の既定では JSPI が無効なため、対応判定を通した実物の backend で起点 JSON の要求を確かめる
+    // constraint: Node.js の既定では JSPI が無効なため、対応判定を通した実物の backend で起点 JSON の要求を確かめる
     unkernel.createUnkernelBackend.mockImplementation((options) => ({
       ...actualCreateBackend(options),
       isSupported: async () => ({ supported: true }),

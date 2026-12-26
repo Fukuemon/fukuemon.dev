@@ -93,8 +93,7 @@ describe("createDraftFiles", () => {
   });
 
   it("readAll は UTF-8 のバイト数で 10 MB を超えると ReadLimitError で失敗する", async () => {
-    // 1 文字 3 バイトの日本語で、文字数は上限未満でも UTF-8 のバイト数が 10 MB を超える
-    const chunk = "あ".repeat(400_000); // 1,200,000 bytes
+    const chunk = "あ".repeat(400_000);
     const files: Record<string, string> = {};
     for (let i = 0; i < 9; i++) {
       files[`jp-${i}.txt`] = chunk;

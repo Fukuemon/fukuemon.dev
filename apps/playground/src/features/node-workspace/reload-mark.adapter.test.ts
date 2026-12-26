@@ -187,7 +187,6 @@ describe("consumeReloadMark と placeReloadMark", () => {
     placeReloadMark(A, first.env);
     expect(values.has(reloadMarkName(A))).toBe(true);
 
-    // pagehide を通らずに開き直すと、読み込み直しと判定して印を消す
     const second = fakePage(() => storage);
     expect(consumeReloadMark(A, second.env)).toBe(true);
     expect(values.has(reloadMarkName(A))).toBe(false);

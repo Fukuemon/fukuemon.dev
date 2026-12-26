@@ -2958,7 +2958,6 @@ describe("記事の埋め込み（embedded）", () => {
         { ...files, ...workdir() },
         typeof installExit === "function" ? installExit() : installExit,
       );
-      // 削除・名前変更・ディレクトリ作成も contents へ反映する
       const baseRemove = fake.runtime.files.remove;
       fake.runtime.files.remove = vi.fn(async (path: string) => {
         await baseRemove(path);
@@ -3172,11 +3171,9 @@ describe("記事の埋め込み（embedded）", () => {
     expect(session.bootFailed.getSnapshot()).toBe(true);
     expect(boot).toHaveBeenCalledTimes(1);
 
-    // 起動に失敗した後に start() を呼んでも boot を呼ばない
     await session.start();
     expect(boot).toHaveBeenCalledTimes(1);
 
-    // 失敗した後に書き換え、500 ms 待たずに起動し直しても保存されて新しい起動に入る
     await editorFiles.write("index.js", "fixed-after-failure");
     await session.restart();
 
@@ -3334,7 +3331,6 @@ describe("記事の埋め込み（embedded）", () => {
     if (!editorFiles) throw new Error("editorFiles が無い");
     await editorFiles.write("index.js", "still-editable");
     expect(await editorFiles.read("index.js")).toBe("still-editable");
-    // 失敗後は start() でも起動しない
     await session.start();
     expect(boot).not.toHaveBeenCalled();
   });
@@ -3368,7 +3364,6 @@ describe("記事の埋め込み（embedded）", () => {
 
     await load.session.start();
     expect(placed).toStrictEqual(["node:c/e"]);
-    // 2 回目の起動し直しでも重複して置かない
     await load.session.restart();
     expect(placed).toStrictEqual(["node:c/e"]);
   });
