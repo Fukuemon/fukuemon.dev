@@ -223,22 +223,25 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
       );
     });
 
-  /** 読み込みの間に世代が変わったら、古い結果を捨てて現在の書き込み先から読み直す。 */
-  const readLatest = async (kind: "files" | "editorFiles", path: string): Promise<string> => {
-    type ReadOutcome = { kind: "value"; text: string } | { kind: "discarded" };
+  /** 読み取りや確認の間に世代が変わったら、古い結果を捨てて現在の書き込み先でやり直す。 */
+  const readLatest = async <T>(
+    kind: "files" | "editorFiles",
+    operation: (files: NodeRuntime["files"]) => Promise<T>,
+  ): Promise<T> => {
+    type Outcome = { kind: "value"; value: T } | { kind: "discarded" };
     for (;;) {
       const gen = currentGeneration;
       let onDiscard: (() => void) | undefined;
-      const discarded = new Promise<ReadOutcome>((resolve) => {
+      const discarded = new Promise<Outcome>((resolve) => {
         onDiscard = () => resolve({ kind: "discarded" });
         gen.onDiscard.add(onDiscard);
       });
-      let outcome: ReadOutcome;
+      let outcome: Outcome;
       try {
         outcome = await Promise.race([
-          target[kind].read(path).then(
-            (text): ReadOutcome => ({ kind: "value", text }),
-            (error: unknown): ReadOutcome => {
+          operation(target[kind]).then(
+            (value): Outcome => ({ kind: "value", value }),
+            (error: unknown): Outcome => {
               if (currentGeneration !== gen) return { kind: "discarded" };
               throw error;
             },
@@ -248,7 +251,7 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
       } finally {
         if (onDiscard) gen.onDiscard.delete(onDiscard);
       }
-      if (outcome.kind === "value" && currentGeneration === gen) return outcome.text;
+      if (outcome.kind === "value" && currentGeneration === gen) return outcome.value;
     }
   };
 
@@ -260,8 +263,8 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
         return () => listeners.delete(onChange);
       },
     },
-    exists: (path) => target[kind].exists(path),
-    read: (path) => readLatest(kind, path),
+    exists: (path) => readLatest(kind, (files) => files.exists(path)),
+    read: (path) => readLatest(kind, (files) => files.read(path)),
     readAll: (options) => target[kind].readAll(options),
     write: (path, contents) => {
       const gen = currentGeneration;

@@ -286,4 +286,32 @@ describe("createWorkspaceFiles", () => {
     await expect(reading).resolves.toBe("from-new-generation");
     expect(newTarget.read).toHaveBeenCalledWith("index.js");
   });
+
+  it("exists が終わらないまま世代が変わったら、現在の書き込み先で確認し直して決着する", async () => {
+    vi.useFakeTimers();
+    try {
+      const oldTarget = fakeRuntimeFiles({
+        exists: vi.fn(() => new Promise<boolean>(() => undefined)),
+      });
+      const newTarget = fakeRuntimeFiles({
+        exists: vi.fn(async () => true),
+      });
+      const workspace = createWorkspaceFiles({ files: oldTarget, editorFiles: oldTarget });
+
+      let settled: boolean | undefined;
+      const checking = workspace.files.exists("index.js").then((value) => {
+        settled = value;
+        return value;
+      });
+      workspace.discardPendingWrites();
+      workspace.switchTo({ files: newTarget, editorFiles: newTarget });
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(true);
+      await expect(checking).resolves.toBe(true);
+      expect(newTarget.exists).toHaveBeenCalledWith("index.js");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
