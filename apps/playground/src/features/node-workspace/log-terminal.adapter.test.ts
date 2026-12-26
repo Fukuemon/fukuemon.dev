@@ -133,9 +133,21 @@ describe("createLogTerminal", () => {
     expect(second.handle.write.mock.calls).toStrictEqual([["ls\r"]]);
   });
 
-  it("シェルが付く前の入力をためて、付いた後に 1 回だけ送る", () => {
+  it("既定では、最初のシェルが付く前の入力を捨てる", () => {
     const onInput = vi.fn();
     const log = createLogTerminal(onInput);
+    const shell = fakeProcess();
+    log.terminal.write("ls\r");
+    log.attachShell(shell.handle);
+    expect({
+      onInput: onInput.mock.calls.length,
+      sent: shell.handle.write.mock.calls,
+    }).toStrictEqual({ onInput: 1, sent: [] });
+  });
+
+  it("queueBeforeShell を有効にすると、シェルが付く前の入力をためて付いた後に 1 回だけ送る", () => {
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput, { queueBeforeShell: true });
     const shell = fakeProcess();
     shell.output.append("prompt> ");
     log.terminal.write("ls ");
@@ -153,7 +165,7 @@ describe("createLogTerminal", () => {
   });
 
   it("clearPending で、シェルが付く前にためた入力を捨てる", () => {
-    const log = createLogTerminal();
+    const log = createLogTerminal(undefined, { queueBeforeShell: true });
     const shell = fakeProcess();
     log.terminal.write("ls\r");
     log.clearPending();

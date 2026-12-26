@@ -79,17 +79,18 @@ function showShell(state: LogState, handle: ProcessHandle) {
   follow(state, handle);
 }
 
-/** 訪問者の入力か端末の応答を、シェルに送る。最初のシェルが付くまでと、起動し直す間の入力はためる。 */
+/** 訪問者の入力か端末の応答を、シェルに送る。起動し直す間と、queueBeforeShell を指定したときの最初のシェルが付くまでの入力はためる。 */
 function writeShell(state: LogState, shell: ShellState, data: string, onInput: () => void) {
   if (isTerminalReply(data)) {
     if (shell.shown) shell.shell?.write(data);
     return;
   }
   onInput();
-  if (shell.pending !== undefined || !shell.shell) {
-    shell.pending = ((shell.pending ?? "") + data).slice(0, MAX_PENDING_INPUT);
+  if (shell.pending !== undefined) {
+    shell.pending = (shell.pending + data).slice(0, MAX_PENDING_INPUT);
     return;
   }
+  if (!shell.shell) return;
   if (!shell.shown) {
     shell.shown = true;
     showShell(state, shell.shell);
@@ -139,14 +140,22 @@ function attachShell(
 /**
  * ログの端末を作る。プロセスは別々に起動したまま、attach した順に出力を足す。
  * 出力は実行環境ごとに持つので、「実行」の押し直しでは残り、実行環境を起動し直すと消える。
+ * queueBeforeShell が真のときは、最初のシェルが付くまでの入力もためて、付いた後に 1 回だけ送る。
  */
-export function createLogTerminal(onInput: () => void = () => undefined) {
+export function createLogTerminal(
+  onInput: () => void = () => undefined,
+  { queueBeforeShell = false }: { queueBeforeShell?: boolean } = {},
+) {
   const state: LogState = {
     output: createOutputLog(),
     running: new Set(),
     stopping: new WeakSet(),
   };
-  const shell: ShellState = { received: false, shown: false };
+  const shell: ShellState = {
+    received: false,
+    shown: false,
+    ...(queueBeforeShell && { pending: "" }),
+  };
   const terminal: LogTerminal = {
     output: { read: state.output.read, subscribe: state.output.subscribe },
     write: (data) => writeShell(state, shell, data, onInput),

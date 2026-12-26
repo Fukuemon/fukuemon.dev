@@ -53,11 +53,14 @@ export const createInstance = (
     install: new Promise((resolve) => (installed = resolve)),
     resolveInstall: (code) => installed(code),
     commands: [],
-    log: createLogTerminal(() => {
-      instance.touched = true;
-      state.visitorActed = true;
-      onTerminalInput?.();
-    }),
+    log: createLogTerminal(
+      () => {
+        instance.touched = true;
+        state.visitorActed = true;
+        onTerminalInput?.();
+      },
+      { queueBeforeShell: state.embedded },
+    ),
     commandQueue: Promise.resolve(),
     touched,
     disposed: false,
