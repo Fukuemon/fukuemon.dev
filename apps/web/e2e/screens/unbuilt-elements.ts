@@ -48,6 +48,16 @@ export const UNBUILT_ELEMENTS: readonly UnbuiltElement[] = [
     reason: "not-captured",
     note: "記事が 1 件でもあると出ない",
   },
+  {
+    screenId: "top-garden",
+    name: "作品の項目",
+    kind: "操作",
+    testid: "top-garden-work-{index}",
+    parent: "ポートフォリオセクション",
+    after: "ポートフォリオセクション",
+    reason: "not-captured",
+    note: "作品が 0 件の間は出ない",
+  },
 ];
 
 /**

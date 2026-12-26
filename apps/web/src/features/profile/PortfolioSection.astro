@@ -28,6 +28,9 @@ const { items = works } = Astro.props;
           {items.map((work, index) => (
             <li
               class={styles["workItem"]}
+              data-element="作品の項目"
+              data-kind="操作"
+              data-repeat="top-garden-work-{index}"
               data-testid={`top-garden-work-${index}`}
               data-garden-gap={hasGardenGapAfter(index, items.length) ? "" : undefined}
             >
