@@ -1,13 +1,13 @@
 /**
  * ゲストのサーバーへ、仮想マシンの接続上の HTTP/1.1 で 1 つの要求を送る。
  * 解析は `fetchOver` に任せる。ブラウザの `Request` と `Response` は `Cookie` と `Set-Cookie` を落とすため、
- * `Cookie` の行は書くバイト列に足し、`Set-Cookie` は読むバイト列の応答の先頭から取り出す。
+ * `Cookie` の行は書き込むバイト列に追加し、`Set-Cookie` は読み込むバイト列の応答ヘッダから取り出す。
  * Cookie の中身は解釈しない。
  */
 import type { Vm, VmStream } from "./vm";
 
 /**
- * HTTP ヘッダの名前と値の組で、`HeadersInit` のタプル配列と同じ形式。同じ名前のヘッダを落とさずに複数要素で並べられる。
+ * HTTP ヘッダの名前と値の組で、`HeadersInit` に渡すタプル配列の 1 要素と同じ形。同じ名前のヘッダを落とさずに複数要素で並べられる。
  * 要求と応答の `headers` は `fetchOver` の `Request`・`Response` を通るため、同じ名前のヘッダは `Headers` により 1 つに結合される。結合できない `Set-Cookie` は `GuestResponse.setCookies` で、禁止ヘッダの `Cookie` は `GuestRequest.cookie` で別に扱う。
  */
 export type HeaderPair = [name: string, value: string];
@@ -135,8 +135,8 @@ function concat(first: Uint8Array, second: Uint8Array): Uint8Array {
 type Head = { setCookies: string[]; transferEncodings: string[] };
 
 /**
- * 応答の先頭部分のコピーを読む。行の読み方は `fetchOver` にそろえる。
- * LF で行を終え、直前の CR を除き、ステータス行の前の空行と 1xx の先頭を読み飛ばす。
+ * 応答のステータス行とヘッダのコピーを読む。行の読み方は `fetchOver` にそろえる。
+ * LF で行を終え、直前の CR を除く。ステータス行の前の空行と、1xx 応答のステータス行とヘッダを読み飛ばす。
  */
 function createHeadReader() {
   const head: Head = { setCookies: [], transferEncodings: [] };

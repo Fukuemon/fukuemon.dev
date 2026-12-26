@@ -123,7 +123,7 @@ export async function acceptKey(key: string): Promise<string> {
 }
 
 /**
- * TCP ソケット上で WebSocket のハンドシェイクを行い、送受信のハンドルを返す。
+ * TCP ソケット上で WebSocket のハンドシェイクを始め、完了を待たずに送信と切断のハンドルを返す。確立は `onOpen` で知らせる。
  * 不正なヘッダを追加されないよう、`path` と `protocols` に改行があるときは接続を閉じて例外を投げる。
  *
  * @param socket - ゲストのサーバーへ接続済みの TCP ソケット
