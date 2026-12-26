@@ -67,10 +67,10 @@ package を切り出すのは、次のどちらかが成り立つときにする
 
 ## apps/playground
 
-- ツールのページのディレクトリどうしは import しない。
-  - 対象は `apps/playground/` の下で `index.html` を持つディレクトリと同名の `apps/playground/src/` 配下（`node/`、`sql/`、`go/` など）である。Oxlint と `apps/playground/vite.config.ts` が動的に読む。
-  - 2 つ以上のツールが使うものは関心ごとのディレクトリに置く。
-- ツールのページの中のディレクトリに他ツールと同じ名前を付けない。Oxlint は `../<他ツール名>/` をツール間参照として止める。
+- `apps/playground/vite.config.ts` は `apps/playground/` の下で `index.html` を持つディレクトリ（`code/`、`licenses/` など）を動的に読み、ビルドの入力にする。
+- `apps/playground/src/` の層と機能どうしの import は、`oxlint.config.ts` の `fvsa/layer-dependencies` と `fvsa/role-files` が検査する。検査の詳細は [層と置き場](../conventions/code-layers.md) にある。Oxlint には `../<他ツール名>/` を正規表現で止める設定は無い。
+- 2 つ以上の機能が使う部品や処理は `shared/` の関心ごとのディレクトリに置く。
+- `apps/playground/src/features/ide/` の配下にコードを置くときは、`features/ide/` の直下にファイルを置かず、`layout/`、各ペインのディレクトリ、`state/`、`session/` に分ける。`oxlint.config.ts` の `fvsa/layer-dependencies` は `features/ide/` 直下のファイルをエラーにする。
 - 外部のエージェントへ操作を公開する共通の処理、許可の画面（スイッチと確認の画面）、操作の記録の欄は、`apps/playground/src/shared/ai-operations/` に役割ごとのファイルで一緒に置く。全ツール横断の共通機能のため `shared/` の例外とする（[AI からの操作](../../docs/design/features/ai-operations/DesignDoc.md#コードの置き場)）。
 
 ## infra
