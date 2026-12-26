@@ -11,7 +11,7 @@ import { useNoticeCenter } from "../ToastProvider/ToastProvider";
 import styles from "./NoticeCountButton.module.css";
 
 export type NoticeCountButtonProps = {
-  /** 表示する「今の状態」。省くと `ToastProvider` の状態を使う。 */
+  /** 表示する「今の状態」。省くと `ToastProvider` の状態を使う。`items` を渡すときは `onClick` も渡す。 */
   items?: readonly NoticeItem[] | undefined;
   /** 「お知らせ」の面が開いているか。省くと `ToastProvider` の状態を使う。 */
   isOpen?: boolean | undefined;
