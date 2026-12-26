@@ -29,7 +29,7 @@ const PARSERS = {
  * 結果の表は、文字列をそのまま出すので、`9007199254740993` のような大きな整数の桁が落ちない。
  *
  * @param pg - `exec` を持つ PGlite インスタンス
- * @returns json / jsonb のパーサーを文字列維持に差し替えた `exec` ラッパー
+ * @returns json と jsonb のパーサーを文字列のまま返すものへ差し替えた `exec` ラッパー
  */
 export function withLosslessJson(pg: Database): Database {
   return {
