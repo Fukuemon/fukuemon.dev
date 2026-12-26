@@ -398,7 +398,7 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     page,
   }) => {
     await recordClasses(page);
-    // 文が出てからカメラが止まるまでは 0.8 秒しかないので、garden-ready が付いた時点で、ページの中から押す
+    // 文が出てからカメラが止まるまでは短いので、garden-ready が付いた時点で、ページの中から押す
     await page.addInitScript(() => {
       new MutationObserver((_, observer) => {
         const root = document.documentElement;

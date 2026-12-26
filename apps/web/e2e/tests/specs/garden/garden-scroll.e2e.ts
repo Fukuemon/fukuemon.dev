@@ -843,6 +843,34 @@ test.describe("新しい庭のイントロ", () => {
     await expect(htmlElement(page)).toHaveClass(/\bintro\b/);
   }
 
+  /** 時計を止めた、イントロの途中の状態にする。時刻を進めない限り、イントロは自然には終わらない */
+  async function openPausedIntro(page: Page) {
+    await page.clock.install();
+    await openMidIntro(page);
+    await pauseClock(page);
+    await expect(htmlElement(page)).toHaveClass(/\bintro\b/);
+  }
+
+  /** html に class `cls` が付き、イントロの途中の時点で、ページの中から `selector` を押し、直後の class intro の有無を html の data-intro-after-press に残す */
+  async function pressDuringIntro(page: Page, cls: string, selector: string) {
+    await page.addInitScript(
+      ([name, target]) => {
+        new MutationObserver((_, observer) => {
+          const root = document.documentElement;
+          if (!root.classList.contains(name) || !root.classList.contains("intro")) return;
+          observer.disconnect();
+          document.querySelector<HTMLButtonElement>(target)?.click();
+          root.dataset["introAfterPress"] = String(root.classList.contains("intro"));
+        }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
+      },
+      [cls, selector] as const,
+    );
+  }
+
+  /** 色を差して門をくぐる動きを始めた回数 */
+  const enterCount = (page: Page) =>
+    page.evaluate(() => performance.getEntriesByName("garden-enter").length);
+
   for (const { width, height, inkWidth } of [
     { width: 1280, height: 800, inkWidth: 800 * 1.7778 },
     { width: 375, height: 812, inkWidth: 375 * 1.25 },
@@ -874,7 +902,7 @@ test.describe("新しい庭のイントロ", () => {
   test("イントロの途中でスクロールした場合、イントロを終え、位置を変えずに本文を表示すること", async ({
     page,
   }) => {
-    await openMidIntro(page);
+    await openPausedIntro(page);
     await scrollByHand(page, 300);
     await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
@@ -885,7 +913,7 @@ test.describe("新しい庭のイントロ", () => {
   test("スキップを押した場合、すぐにイントロを終え、名前の見出しにフォーカスを移すこと", async ({
     page,
   }) => {
-    await openMidIntro(page);
+    await openPausedIntro(page);
     await page.getByTestId("top-garden-skip").click();
     await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
@@ -908,5 +936,99 @@ test.describe("新しい庭のイントロ", () => {
     await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
     await expect(profileHeading(page)).toBeVisible();
+    await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+    expect(await enterCount(page)).toBe(0);
+  });
+
+  test("舞台が画面より高い場合、墨の絵の縦の中心が舞台の中心と合うこと", async ({ page }) => {
+    await openPausedIntro(page);
+    const stage = page.getByTestId("top-garden-stage");
+    // constraint: Playwright の画面では 100lvh と 100dvh が同じなので、ツールバーのある画面の代わりに舞台の高さを直接変える
+    await stage.evaluate((el: HTMLElement) => {
+      el.style.blockSize = "900px";
+    });
+    const center = async (locator: ReturnType<Page["locator"]>) => {
+      const { y, height } = present(await locator.boundingBox());
+      return y + height / 2;
+    };
+    await expect
+      .poll(async () => (await center(inkSvg(page))) - (await center(stage)))
+      .toBeCloseTo(0, 0);
+  });
+
+  test("場面の準備の前にスクロールした場合、色を差さずに、位置を変えずに本文を表示すること", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+          window.scrollTo({ top: 300, behavior: "instant" });
+          const root = document.documentElement;
+          root.dataset["readyAtScroll"] = String(root.classList.contains("scene-ready"));
+        },
+        { once: true },
+      );
+    });
+    await openFirstVisit(page);
+    await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+    await expect(htmlElement(page)).toHaveAttribute("data-ready-at-scroll", "false");
+    await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    expect(await page.evaluate(() => window.scrollY)).toBe(300);
+    expect(await enterCount(page)).toBe(0);
+  });
+
+  test("本文が出てからイントロが終わるまでに帯のボタンを押した場合、すぐにイントロを終え、押した場所へ移ること", async ({
+    page,
+  }) => {
+    await pressDuringIntro(page, "garden-ready", '[data-testid="top-garden-station-1"]');
+    await openFirstVisit(page);
+    await expect(htmlElement(page)).toHaveAttribute("data-intro-after-press", "false");
+    await expectCurrentStation(page, 1);
+    await expect(careerHeading(page)).toBeInViewport();
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  });
+
+  test("イントロの途中でアニメーションをオフにした場合、色を差さずに、先頭で本文を表示すること", async ({
+    page,
+  }) => {
+    await pressDuringIntro(page, "scene-ready", '[data-setting="motion"]');
+    await openFirstVisit(page);
+    await expect(htmlElement(page)).toHaveAttribute("data-intro-after-press", "false");
+    await expect(htmlElement(page)).toHaveAttribute("data-motion", "off");
+    await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await enterCount(page)).toBe(0);
+  });
+
+  test("門をくぐる途中で WebGL のコンテキストを失った場合、ふつうのページに戻し、先頭で本文を表示すること", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const root = document.documentElement;
+        if (!root.classList.contains("enter")) return;
+        observer.disconnect();
+        root.dataset["lostDuringEnter"] = String(root.classList.contains("intro"));
+        document
+          .querySelector<HTMLCanvasElement>('[data-testid="top-garden-scene"]')
+          ?.getContext("webgl2")
+          ?.getExtension("WEBGL_lose_context")
+          ?.loseContext();
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    });
+    const introClasses =
+      /\b(stage-on|scroll-garden|intro|enter|scene-ready|garden-ready|no-anim)\b/;
+    await page.clock.install();
+    await openFirstVisit(page);
+    await expect(htmlElement(page)).toHaveAttribute("data-lost-during-enter", "true");
+    await expect(htmlElement(page)).not.toHaveClass(introClasses);
+    await page.clock.fastForward(5000);
+    await expect(htmlElement(page)).not.toHaveClass(introClasses);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
