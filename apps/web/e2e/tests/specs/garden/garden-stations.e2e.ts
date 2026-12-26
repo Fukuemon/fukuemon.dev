@@ -12,8 +12,14 @@ import {
 import { AUTUMN_NOON } from "../../fixtures/garden-time";
 import { PROFILE_ACTIVITIES } from "../../fixtures/profile";
 import { present } from "../../fixtures/present";
+import { canvasPng } from "../../widgets/actions/canvas-png";
+import { isSingleColor } from "../../widgets/actions/is-single-color";
+import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
+import { meanDiff } from "../../widgets/actions/mean-diff";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
+import { waitForGardenCanvasWidth } from "../../widgets/waits/canvas-width";
+import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
 // constraint: SwiftShader は 1 フレームを描くのが遅く、カメラが止まるまで数秒かかるので、テストの時間の上限を 3 倍にする
 test.beforeEach(() => test.slow());
@@ -68,6 +74,44 @@ test.describe("トップの庭", () => {
       await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
       await expect(mainCards(page)).toHaveCount(3);
       await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    });
+  });
+
+  test.describe("画面の幅の変更", () => {
+    test.use({ viewport: { width: 700, height: 600 }, colorScheme: "light" });
+
+    test("幅 700px で開いた庭を幅 1000px に広げた場合、幅 1000px で開いたときと同じ庭の絵に描き直されること", async ({
+      page,
+      browser,
+    }) => {
+      await keepWebglFrame(page);
+      await openGarden(page);
+      await waitForGardenCanvasWidth(page, 700);
+      await waitForPresentedFrames(page, 2);
+
+      await page.setViewportSize({ width: 1000, height: 700 });
+      await waitForGardenCanvasWidth(page, 1000);
+      await waitForPresentedFrames(page, 2);
+      const widened = await canvasPng(page.getByTestId("top-garden-scene"));
+
+      const fresh = await browser.newPage({
+        viewport: { width: 1000, height: 700 },
+        colorScheme: "light",
+      });
+      try {
+        await keepWebglFrame(fresh);
+        await openGarden(fresh);
+        await waitForGardenCanvasWidth(fresh, 1000);
+        await waitForPresentedFrames(fresh, 2);
+        const opened = await canvasPng(fresh.getByTestId("top-garden-scene"));
+        expect([
+          await isSingleColor(page, widened),
+          await isSingleColor(page, opened),
+        ]).toStrictEqual([false, false]);
+        expect(await meanDiff(page, widened, opened)).toBeLessThan(1);
+      } finally {
+        await fresh.close();
+      }
     });
   });
 
@@ -197,6 +241,22 @@ test.describe("トップの庭", () => {
 
   test.describe("描く途中の例外", () => {
     test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+
+    test("初めての訪問で場面を描く途中で例外が出た場合、ふつうのページに戻り、本文の不透明度が 1 であること", async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        WebGL2RenderingContext.prototype.drawElements = () => {
+          throw new Error("初回の描画の失敗");
+        };
+      });
+      await page.clock.setFixedTime(AUTUMN_NOON);
+      await page.goto("/");
+      await expect
+        .poll(() => plainPage(page))
+        .toStrictEqual({ stage: false, cards: 3, contentOpacity: "1" });
+      await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
+    });
 
     test("場面を描く途中で例外が出た場合、ふつうのページに戻り、本文の不透明度が 1 であること", async ({
       page,
