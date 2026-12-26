@@ -4,10 +4,19 @@
  * 実行: pnpm --filter @fukuemon/e2e test
  */
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { test } from "node:test";
+import { syncBuiltinESMExports } from "node:module";
+import { basename, dirname, join } from "node:path";
+import { mock, test } from "node:test";
 import {
   buildCandidateLocators,
   buildSnapshotMarkers,
@@ -228,7 +237,14 @@ test(
     assert.deepEqual(result.bounds, { 画面見出し: [0, 0, 200, 32], 検索欄: [10, 21, 300, 40] });
     assert.deepEqual(result.missing, ["隠れた欄", "幅の無い欄", "「削除」ボタン"]);
     assert.equal(result.pngPath, join(dir, "sample-list", "initial.xl.png"));
-    assert.deepEqual(page.screenshots, [result.pngPath]);
+    assert.deepEqual(
+      page.screenshots.map((path) => basename(path)),
+      ["initial.xl.png"],
+    );
+    assert.equal(readFileSync(result.pngPath, "utf8"), "png");
+    for (const shotPath of page.screenshots) {
+      assert.equal(existsSync(dirname(shotPath)), false);
+    }
 
     const written: unknown = JSON.parse(readFileSync(result.boundsPath, "utf8"));
     assert.deepEqual(written, { viewport: VIEWPORT, bounds: result.bounds });
@@ -877,7 +893,15 @@ test(
     });
 
     assert.equal(result.markedPngPath, join(dir, "a", "initial.xl.marked.png"));
-    assert.deepEqual(page.screenshots, [result.pngPath, result.markedPngPath]);
+    assert.deepEqual(
+      page.screenshots.map((path) => basename(path)),
+      ["initial.xl.png", "initial.xl.marked.png"],
+    );
+    assert.equal(readFileSync(result.pngPath, "utf8"), "png");
+    assert.equal(readFileSync(result.markedPngPath, "utf8"), "png");
+    for (const shotPath of page.screenshots) {
+      assert.equal(existsSync(dirname(shotPath)), false);
+    }
     assert.deepEqual(evaluated, [[{ number: "1", rect: [0, 0, 100, 50], child: false }], []]);
   }),
 );
@@ -938,7 +962,14 @@ test(
 
     assert.deepEqual(removed, ["screens-snapshot-markers"]);
     assert.deepEqual([...ids], ["other"]);
-    assert.deepEqual(page.screenshots, [join(dir, "a", "initial.xl.png")]);
+    assert.deepEqual(
+      page.screenshots.map((path) => basename(path)),
+      ["initial.xl.png"],
+    );
+    assert.equal(existsSync(join(dir, "a")), false);
+    for (const shotPath of page.screenshots) {
+      assert.equal(existsSync(dirname(shotPath)), false);
+    }
   }),
 );
 
@@ -975,7 +1006,14 @@ test(
     }
 
     assert.deepEqual(removed, ["screens-snapshot-markers"]);
-    assert.deepEqual(page.screenshots, [join(dir, "a", "initial.xl.png")]);
+    assert.deepEqual(
+      page.screenshots.map((path) => basename(path)),
+      ["initial.xl.png"],
+    );
+    assert.equal(existsSync(join(dir, "a")), false);
+    for (const shotPath of page.screenshots) {
+      assert.equal(existsSync(dirname(shotPath)), false);
+    }
   }),
 );
 
@@ -1025,7 +1063,14 @@ test(
       absent: [],
     });
 
-    assert.deepEqual(page.screenshots, [result.pngPath]);
+    assert.deepEqual(
+      page.screenshots.map((path) => basename(path)),
+      ["guest.xl.png"],
+    );
+    assert.equal(readFileSync(result.pngPath, "utf8"), "png");
+    for (const shotPath of page.screenshots) {
+      assert.equal(existsSync(dirname(shotPath)), false);
+    }
     assert.ok(!page.queries.includes(DIALOG));
   }),
 );
@@ -1176,73 +1221,89 @@ test("findAbsentElements は、ダイアログの画面では、ダイアログ�
   assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT), ["保存"]);
 });
 
-test("findAbsentElements は、ダイアログの根の要素に付いた要素 ID を、出ている要素とする", async () => {
-  const page = createFakePage({
-    [DIALOG]: DIALOG_BOX,
-    [`${DIALOG} > locator::scope[data-testid="user-create-dialog"]`]: DIALOG_BOX,
-  });
-  const elements = [{ name: "ダイアログ本体", kind: "表示", testid: "user-create-dialog" }];
-  assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT), []);
-});
+/** `findAbsentElements` の指定の有無。要素 ID で探す要素は、どちらでも同じ判定になる。 */
+const MATCH_BY_ROLE_CASES = [
+  { label: "", options: undefined },
+  { label: "matchByRole: false のときも、", options: { matchByRole: false } },
+];
 
-test("findAbsentElements は、画像の外の要素と、幅か高さが 1px 以下の要素を、出ない要素として返す", async () => {
-  const page = createFakePage({
-    'locator:[data-testid="outside"]': { box: { x: 0, y: 400, width: 10, height: 10 } },
-    'locator:[data-testid="sr-only"]': { box: { x: 0, y: 0, width: 1, height: 1 } },
-    'locator:[data-testid="edge"]': { box: { x: -20, y: 10, width: 100, height: 40 } },
+for (const { label, options } of MATCH_BY_ROLE_CASES) {
+  test(`findAbsentElements は、${label}ダイアログの根の要素に付いた要素 ID を、出ている要素とする`, async () => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      [`${DIALOG} > locator::scope[data-testid="user-create-dialog"]`]: DIALOG_BOX,
+    });
+    const elements = [{ name: "ダイアログ本体", kind: "表示", testid: "user-create-dialog" }];
+    assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT, options), []);
   });
-  const elements = [
-    { name: "画像の外", kind: "表示", testid: "outside" },
-    { name: "読み上げ専用", kind: "表示", testid: "sr-only" },
-    { name: "端", kind: "表示", testid: "edge" },
-  ];
-  assert.deepEqual(await findAbsentElements(page, elements, "screen", FRAME), [
-    "画像の外",
-    "読み上げ専用",
-  ]);
-});
+}
 
-test("findAbsentElements は、祖先を含めた不透明度が 0 の要素を、出ない要素として返す", async () => {
-  const box = { x: 0, y: 0, width: 10, height: 10 };
-  const page = createFakePage({
-    'locator:[data-testid="faded"]': { box, opacity: 0 },
-    'locator:[data-testid="shown"]': { box, opacity: 0.5 },
-  });
-  const elements = [
-    { name: "消えた文", kind: "表示", testid: "faded" },
-    { name: "薄い文", kind: "表示", testid: "shown" },
-  ];
-  assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), ["消えた文"]);
-});
-
-test("findAbsentElements は、自身の不透明度が 1 でも親が 0 の要素を、出ない要素として返す", async () => {
-  const box = { x: 0, y: 0, width: 10, height: 10 };
-  const child = (parentOpacity: string): object => ({
-    opacity: "1",
-    parentElement: { opacity: parentOpacity, parentElement: null },
-  });
-  const page = createFakePage({
-    'locator:[data-testid="faded"]': { box, element: child("0") },
-    'locator:[data-testid="shown"]': { box, element: child("0.5") },
-  });
-  const elements = [
-    { name: "消えた親の中の文", kind: "表示", testid: "faded" },
-    { name: "薄い親の中の文", kind: "表示", testid: "shown" },
-  ];
-  const original = Object.getOwnPropertyDescriptor(globalThis, "getComputedStyle");
-  Object.defineProperty(globalThis, "getComputedStyle", {
-    value: (node: { opacity: string }) => ({ opacity: node.opacity }),
-    configurable: true,
-  });
-  try {
-    assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), [
-      "消えた親の中の文",
+for (const { label, options } of MATCH_BY_ROLE_CASES) {
+  test(`findAbsentElements は、${label}画像の外の要素と、幅か高さが 1px 以下の要素を、出ない要素として返す`, async () => {
+    const page = createFakePage({
+      'locator:[data-testid="outside"]': { box: { x: 0, y: 400, width: 10, height: 10 } },
+      'locator:[data-testid="sr-only"]': { box: { x: 0, y: 0, width: 1, height: 1 } },
+      'locator:[data-testid="edge"]': { box: { x: -20, y: 10, width: 100, height: 40 } },
+    });
+    const elements = [
+      { name: "画像の外", kind: "表示", testid: "outside" },
+      { name: "読み上げ専用", kind: "表示", testid: "sr-only" },
+      { name: "端", kind: "表示", testid: "edge" },
+    ];
+    assert.deepEqual(await findAbsentElements(page, elements, "screen", FRAME, options), [
+      "画像の外",
+      "読み上げ専用",
     ]);
-  } finally {
-    if (original === undefined) Reflect.deleteProperty(globalThis, "getComputedStyle");
-    else Object.defineProperty(globalThis, "getComputedStyle", original);
-  }
-});
+  });
+}
+
+for (const { label, options } of MATCH_BY_ROLE_CASES) {
+  test(`findAbsentElements は、${label}祖先を含めた不透明度が 0 の要素を、出ない要素として返す`, async () => {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const page = createFakePage({
+      'locator:[data-testid="faded"]': { box, opacity: 0 },
+      'locator:[data-testid="shown"]': { box, opacity: 0.5 },
+    });
+    const elements = [
+      { name: "消えた文", kind: "表示", testid: "faded" },
+      { name: "薄い文", kind: "表示", testid: "shown" },
+    ];
+    assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT, options), [
+      "消えた文",
+    ]);
+  });
+}
+
+for (const { label, options } of MATCH_BY_ROLE_CASES) {
+  test(`findAbsentElements は、${label}自身の不透明度が 1 でも親が 0 の要素を、出ない要素として返す`, async () => {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const child = (parentOpacity: string): object => ({
+      opacity: "1",
+      parentElement: { opacity: parentOpacity, parentElement: null },
+    });
+    const page = createFakePage({
+      'locator:[data-testid="faded"]': { box, element: child("0") },
+      'locator:[data-testid="shown"]': { box, element: child("0.5") },
+    });
+    const elements = [
+      { name: "消えた親の中の文", kind: "表示", testid: "faded" },
+      { name: "薄い親の中の文", kind: "表示", testid: "shown" },
+    ];
+    const original = Object.getOwnPropertyDescriptor(globalThis, "getComputedStyle");
+    Object.defineProperty(globalThis, "getComputedStyle", {
+      value: (node: { opacity: string }) => ({ opacity: node.opacity }),
+      configurable: true,
+    });
+    try {
+      assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT, options), [
+        "消えた親の中の文",
+      ]);
+    } finally {
+      if (original === undefined) Reflect.deleteProperty(globalThis, "getComputedStyle");
+      else Object.defineProperty(globalThis, "getComputedStyle", original);
+    }
+  });
+}
 
 /** 追加された要素を ID で持つ、小さな DOM の代役。印の描画と削除の関数を実際に動かす。 */
 function createDrawableDocument(): { document: object; ids: Set<string> } {
@@ -1288,6 +1349,7 @@ for (const failsOnScreenshot of [false, true]) {
       page.evaluate = (fn, markers) => Promise.resolve().then(() => fn(markers));
       page.screenshot = (options) => {
         layersAtScreenshot.push([...ids]);
+        writeFileSync(options.path, "png");
         return failsOnScreenshot && options.path.endsWith(".marked.png")
           ? Promise.reject(new Error("撮影の失敗"))
           : Promise.resolve();
@@ -1321,3 +1383,567 @@ for (const failsOnScreenshot of [false, true]) {
     }),
   );
 }
+
+/** 「カード」1 件の画面を撮る options。 */
+function cardOptions(screenId: string, snapshotsDir: string): CaptureScreenSnapshotOptions {
+  return {
+    screenId,
+    stateId: "initial",
+    viewport: VIEWPORT,
+    snapshotsDir,
+    elements: [{ name: "カード", kind: "表示", number: "1" }],
+    screenKind: "screen",
+    absent: [],
+  };
+}
+
+test(
+  "captureScreenSnapshot は marked の撮影か印の削除が失敗したとき、新規撮影では出力先を書かず一時ディレクトリも残さない",
+  withTempDir(async (dir) => {
+    for (const mode of [
+      "marked-screenshot",
+      "marked-screenshot-and-remove",
+      "remove-markers",
+    ] as const) {
+      const screenId = `fail-${mode}`;
+      const page = createFakePage({
+        'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 100, height: 50 } },
+      });
+      let shotCount = 0;
+      const evaluated: unknown[] = [];
+      page.screenshot = (options) => {
+        shotCount += 1;
+        page.screenshots.push(options.path);
+        if (shotCount === 2 && mode !== "remove-markers") {
+          return Promise.reject(new Error("番号付きの撮影の失敗"));
+        }
+        writeFileSync(options.path, "png");
+        return Promise.resolve();
+      };
+      page.evaluate = (_fn, markers) => {
+        evaluated.push(markers);
+        if (evaluated.length === 2 && mode !== "marked-screenshot") {
+          return Promise.reject(new Error("印の削除の失敗"));
+        }
+        return Promise.resolve();
+      };
+
+      const expected = mode === "marked-screenshot" ? /番号付きの撮影の失敗/ : /印の削除の失敗/;
+      await assert.rejects(
+        captureScreenSnapshot(page, {
+          screenId,
+          stateId: "initial",
+          viewport: VIEWPORT,
+          snapshotsDir: dir,
+          elements: [{ name: "カード", kind: "表示", number: "1" }],
+          screenKind: "screen",
+          absent: [],
+          marked: true,
+        }),
+        expected,
+      );
+
+      assert.equal(evaluated.length, 2);
+      assert.equal(existsSync(join(dir, screenId)), false);
+      for (const shotPath of page.screenshots) {
+        assert.equal(existsSync(dirname(shotPath)), false);
+      }
+    }
+  }),
+);
+
+test(
+  "captureScreenSnapshot は前に撮った一式が残る所へ撮り直して失敗したとき、前の PNG、marked PNG、.bounds.json を残し一時ディレクトリを残さない",
+  withTempDir(async (dir) => {
+    for (const mode of ["draw-markers", "marked-screenshot", "remove-markers"] as const) {
+      const screenId = `recapture-${mode}`;
+      const outDir = join(dir, screenId);
+      mkdirSync(outDir, { recursive: true });
+      const pngPath = join(outDir, "initial.xl.png");
+      const markedPngPath = join(outDir, "initial.xl.marked.png");
+      const boundsPath = join(outDir, "initial.xl.bounds.json");
+      writeFileSync(pngPath, "old-png");
+      writeFileSync(markedPngPath, "old-marked");
+      writeFileSync(boundsPath, '{"old":true}\n');
+
+      const page = createFakePage({
+        'locator:[data-element="カード"]': { box: { x: 1, y: 2, width: 100, height: 50 } },
+      });
+      let shotCount = 0;
+      let evalCount = 0;
+      page.screenshot = (options) => {
+        shotCount += 1;
+        page.screenshots.push(options.path);
+        if (shotCount === 2 && mode === "marked-screenshot") {
+          return Promise.reject(new Error("番号付きの撮影の失敗"));
+        }
+        writeFileSync(options.path, "new-png");
+        return Promise.resolve();
+      };
+      page.evaluate = () => {
+        evalCount += 1;
+        if (evalCount === 1 && mode === "draw-markers") {
+          return Promise.reject(new Error("描画の失敗"));
+        }
+        if (evalCount === 2 && mode === "remove-markers") {
+          return Promise.reject(new Error("印の削除の失敗"));
+        }
+        return Promise.resolve();
+      };
+
+      await assert.rejects(
+        captureScreenSnapshot(page, {
+          screenId,
+          stateId: "initial",
+          viewport: VIEWPORT,
+          snapshotsDir: dir,
+          elements: [{ name: "カード", kind: "表示", number: "1" }],
+          screenKind: "screen",
+          absent: [],
+          marked: true,
+        }),
+      );
+
+      assert.equal(readFileSync(pngPath, "utf8"), "old-png");
+      assert.equal(readFileSync(markedPngPath, "utf8"), "old-marked");
+      assert.equal(readFileSync(boundsPath, "utf8"), '{"old":true}\n');
+      assert.deepEqual(readdirSync(outDir).sort(), [
+        "initial.xl.bounds.json",
+        "initial.xl.marked.png",
+        "initial.xl.png",
+      ]);
+      for (const shotPath of page.screenshots) {
+        assert.equal(existsSync(dirname(shotPath)), false);
+      }
+    }
+  }),
+);
+
+test(
+  "captureScreenSnapshot は 1 枚目の撮影が失敗したとき、出力先を作らず一時ディレクトリを残さない",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+    page.screenshot = (options) => {
+      page.screenshots.push(options.path);
+      return Promise.reject(new Error("撮影の失敗"));
+    };
+    await assert.rejects(captureScreenSnapshot(page, cardOptions("first-shot", dir)), /撮影の失敗/);
+    assert.equal(existsSync(join(dir, "first-shot")), false);
+    assert.equal(existsSync(dirname(page.screenshots[0] ?? "")), false);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は新しい出力先で置き換えの準備に失敗したとき、作った出力先を消す",
+  withTempDir(async (dir) => {
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+    page.screenshot = () => Promise.resolve();
+    await assert.rejects(captureScreenSnapshot(page, cardOptions("new-out", dir)), /ENOENT/);
+    assert.equal(existsSync(join(dir, "new-out")), false);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は置き換えが途中で失敗したとき、前の版の無いファイルを消して戻す",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "no-previous");
+    mkdirSync(join(outDir, "initial.xl.bounds.json"), { recursive: true });
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+    await assert.rejects(captureScreenSnapshot(page, cardOptions("no-previous", dir)));
+    assert.deepEqual(readdirSync(outDir), ["initial.xl.bounds.json"]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は置き換えの戻しにも失敗したとき、退避の場所を誤りの文に出し、退避したファイルを残す",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "restore-failure");
+    mkdirSync(join(outDir, "initial.xl.bounds.json"), { recursive: true });
+    const pngPath = join(outDir, "initial.xl.png");
+    writeFileSync(pngPath, "old-png");
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+
+    // constraint: 退避の rename が通った直後の戻しの rename だけを失敗させる操作は、本物のファイルでは挟めないので差し替える(2026-12-26 に置き換えの経路を読んで確認)
+    const rename = fs.renameSync;
+    const mocked = mock.method(fs, "renameSync", (from: string, to: string) => {
+      if (basename(from).startsWith("backup-")) throw new Error("戻しの失敗");
+      rename(from, to);
+    });
+    syncBuiltinESMExports();
+    let thrown: unknown;
+    try {
+      await captureScreenSnapshot(page, cardOptions("restore-failure", dir));
+    } catch (error) {
+      thrown = error;
+    } finally {
+      mocked.mock.restore();
+      syncBuiltinESMExports();
+    }
+
+    const [commitName] = readdirSync(outDir).filter((name) => name.startsWith(".snapshot-"));
+    assert.ok(commitName !== undefined);
+    const commitDir = join(outDir, commitName);
+    assert.equal(readFileSync(join(commitDir, "backup-initial.xl.png"), "utf8"), "old-png");
+    assert.ok(thrown instanceof Error);
+    assert.ok(thrown.message.includes(commitDir), thrown.message);
+    assert.ok(thrown.cause instanceof Error);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は marked を渡さずに撮り直すとき、撮る状態と幅の marked PNG だけを消す",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "stale");
+    mkdirSync(outDir, { recursive: true });
+    for (const file of [
+      "initial.xl.marked.png",
+      "initial.sm.marked.png",
+      "empty.xl.marked.png",
+      "initial-2.xl.marked.png",
+      "initial.xl2.marked.png",
+      "note.txt",
+    ]) {
+      writeFileSync(join(outDir, file), "old");
+    }
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+    page.screenshot = (options) => {
+      writeFileSync(options.path, "new-png");
+      return Promise.resolve();
+    };
+    await captureScreenSnapshot(page, cardOptions("stale", dir));
+    assert.deepEqual(readdirSync(outDir).sort(), [
+      "empty.xl.marked.png",
+      "initial-2.xl.marked.png",
+      "initial.sm.marked.png",
+      "initial.xl.bounds.json",
+      "initial.xl.png",
+      "initial.xl2.marked.png",
+      "note.txt",
+    ]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は marked を渡さない撮り直しの置き換えが失敗したとき、前の marked PNG を戻す",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "stale-rollback");
+    mkdirSync(join(outDir, "initial.xl.bounds.json"), { recursive: true });
+    writeFileSync(join(outDir, "initial.xl.marked.png"), "old-marked");
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+    page.screenshot = (options) => {
+      writeFileSync(options.path, "new-png");
+      return Promise.resolve();
+    };
+    await assert.rejects(captureScreenSnapshot(page, cardOptions("stale-rollback", dir)));
+    assert.equal(readFileSync(join(outDir, "initial.xl.marked.png"), "utf8"), "old-marked");
+    assert.deepEqual(readdirSync(outDir).sort(), [
+      "initial.xl.bounds.json",
+      "initial.xl.marked.png",
+    ]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は marked を渡さない撮り直しを止めたとき、前の marked PNG を消さない",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "stopped");
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "initial.xl.marked.png"), "old-marked");
+    await assert.rejects(
+      captureScreenSnapshot(createFakePage({}), cardOptions("stopped", dir)),
+      isScreenSnapshotError,
+    );
+    assert.equal(readFileSync(join(outDir, "initial.xl.marked.png"), "utf8"), "old-marked");
+  }),
+);
+
+test("findAbsentElements は、matchByRole: false のとき要素 ID と data-element だけで判定する", async () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const page = createFakePage({
+    "role:button:保存": { box },
+    'locator:[data-element="見出し"]': { box },
+  });
+  const elements = [
+    { name: "「保存」ボタン", kind: "操作" },
+    { name: "見出し", kind: "表示" },
+  ];
+  assert.deepEqual(
+    await findAbsentElements(page, elements, "screen", VIEWPORT, { matchByRole: false }),
+    ["「保存」ボタン"],
+  );
+  assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), []);
+});
+
+test("findAbsentElements は、ダイアログの画面では、ロールと文言もダイアログの中だけで探す", async () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const page = createFakePage({
+    [DIALOG]: { box },
+    "role:button:保存": { box },
+    [`${DIALOG} > role:button:閉じる`]: { box },
+  });
+  const elements = [
+    { name: "「保存」ボタン", kind: "操作" },
+    { name: "「閉じる」ボタン", kind: "操作" },
+  ];
+  assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT), [
+    "「保存」ボタン",
+  ]);
+});
+
+test("findAbsentElements は、名前の途中に「表」「テーブル」を含むだけの要素を、ページの table に当てない", async () => {
+  const page = createFakePage({ "role:table:": { box: { x: 0, y: 0, width: 10, height: 10 } } });
+  const elements = ["表示設定", "代表者名", "テーブル番号", "利用者の表", "利用者テーブル"].map(
+    (name) => ({ name, kind: "表示" }),
+  );
+  assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), [
+    "表示設定",
+    "代表者名",
+    "テーブル番号",
+  ]);
+});
+
+test(
+  "captureScreenSnapshot は前の一式の置き換えが途中で失敗したとき、前の一式を戻し一時ディレクトリを残さない",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "mid-replace");
+    mkdirSync(outDir, { recursive: true });
+    const previous = {
+      "initial.xl.bounds.json": '{"old":true}\n',
+      "initial.xl.marked.png": "old-marked",
+      "initial.xl.png": "old-png",
+    };
+    for (const [file, content] of Object.entries(previous)) {
+      writeFileSync(join(outDir, file), content);
+    }
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+
+    // constraint: 1 枚目と番号付きの画像を置き換えた後に座標の置き換えだけを失敗させる操作は、本物のファイルでは挟めないので差し替える(2026-12-26 に置き換えの経路を読んで確認)
+    const rename = fs.renameSync;
+    const mocked = mock.method(fs, "renameSync", (from: string, to: string) => {
+      if (basename(from) === "next-initial.xl.bounds.json") throw new Error("置き換えの失敗");
+      rename(from, to);
+    });
+    page.evaluate = () => Promise.resolve();
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(
+        captureScreenSnapshot(page, { ...cardOptions("mid-replace", dir), marked: true }),
+        /置き換えの失敗/,
+      );
+    } finally {
+      mocked.mock.restore();
+      syncBuiltinESMExports();
+    }
+
+    assert.deepEqual(readdirSync(outDir).sort(), Object.keys(previous));
+    for (const [file, content] of Object.entries(previous)) {
+      assert.equal(readFileSync(join(outDir, file), "utf8"), content);
+    }
+    assert.equal(page.screenshots.length, 2);
+    for (const shotPath of page.screenshots) {
+      assert.equal(existsSync(dirname(shotPath)), false);
+    }
+  }),
+);
+
+test(
+  "findAbsentElements は、ロールと文言で見える要素を absent に含めず、隠れている要素を absent に含め、captureScreenSnapshot と一致する",
+  withTempDir(async (dir) => {
+    const box = { x: 10, y: 20, width: 100, height: 30 };
+    const page = createFakePage({
+      "role:button:保存": { box },
+      "role:button:削除": { box, visible: false },
+      'locator:[data-element="連絡先"]': { box: { x: 0, y: 200, width: 300, height: 100 } },
+      'locator:[data-element="連絡先"] > role:button:確定する': { box },
+      "role:button:確定する": { box },
+    });
+    const elements = [
+      { name: "「保存」ボタン", kind: "操作", number: "1" },
+      { name: "「削除」ボタン", kind: "操作", number: "2" },
+      { name: "表示設定", kind: "表示", number: "3" },
+      { name: "表示設定の「確定する」ボタン", kind: "操作", number: "3-1", parent: "表示設定" },
+      { name: "連絡先", kind: "表示", number: "4" },
+      { name: "連絡先の「確定する」ボタン", kind: "操作", number: "4-1", parent: "連絡先" },
+    ];
+
+    const absent = await findAbsentElements(page, elements, "screen", VIEWPORT);
+    assert.deepEqual(absent, ["「削除」ボタン", "表示設定", "表示設定の「確定する」ボタン"]);
+
+    const captured = await captureScreenSnapshot(page, {
+      screenId: "role-screen",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      snapshotsDir: dir,
+      elements,
+      screenKind: "screen",
+      absent,
+    });
+    assert.deepEqual(captured.missing, absent);
+    assert.deepEqual(Object.keys(captured.bounds), [
+      "「保存」ボタン",
+      "連絡先",
+      "連絡先の「確定する」ボタン",
+    ]);
+  }),
+);
+
+test(
+  "findAbsentElements は、ロールと文言で複数見つかった要素と例外の要素を absent に含めず、captureScreenSnapshot の誤りに任せる",
+  withTempDir(async (dir) => {
+    const box = { x: 10, y: 20, width: 100, height: 30 };
+    const elements = [
+      { name: "「保存」ボタン", kind: "操作" },
+      { name: "「削除」ボタン", kind: "操作" },
+    ];
+
+    const ambiguousPage = createFakePage({
+      "role:button:保存": [box, { x: 10, y: 60, width: 100, height: 30 }].map((b) => ({ box: b })),
+      "role:button:削除": { box, visible: false },
+    });
+    const ambiguousAbsent = await findAbsentElements(ambiguousPage, elements, "screen", VIEWPORT);
+    assert.deepEqual(ambiguousAbsent, ["「削除」ボタン"]);
+    const ambiguousError = await assertStopped(ambiguousPage, dir, {
+      screenId: "role-ambiguous",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      elements,
+      screenKind: "screen",
+      absent: ambiguousAbsent,
+    });
+    assert.deepEqual(ambiguousError.problems, [
+      { name: "「保存」ボタン", count: 2, reason: "ambiguous" },
+    ]);
+
+    const errorPage = createFakePage({
+      "role:button:保存": { box: null, throws: true },
+      "role:button:削除": { box, visible: false },
+    });
+    const errorAbsent = await findAbsentElements(errorPage, elements, "screen", VIEWPORT);
+    assert.deepEqual(errorAbsent, ["「削除」ボタン"]);
+    const thrownError = await assertStopped(errorPage, dir, {
+      screenId: "role-error",
+      stateId: "initial",
+      viewport: VIEWPORT,
+      elements,
+      screenKind: "screen",
+      absent: errorAbsent,
+    });
+    assert.deepEqual(thrownError.problems, [
+      { name: "「保存」ボタン", count: 0, reason: "error", detail: "detached" },
+    ]);
+  }),
+);
+
+test(
+  "captureScreenSnapshot は複数ファイルの置き換えが途中で失敗したとき、先に置き換えたファイルを戻し一時ディレクトリを残さない",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "rollback");
+    mkdirSync(join(outDir, "initial.xl.bounds.json"), { recursive: true });
+    const pngPath = join(outDir, "initial.xl.png");
+    const markedPngPath = join(outDir, "initial.xl.marked.png");
+    writeFileSync(pngPath, "old-png");
+    writeFileSync(markedPngPath, "old-marked");
+
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 1, y: 2, width: 100, height: 50 } },
+    });
+    page.evaluate = () => Promise.resolve();
+    page.screenshot = (options) => {
+      page.screenshots.push(options.path);
+      writeFileSync(options.path, "new-png");
+      return Promise.resolve();
+    };
+
+    await assert.rejects(
+      captureScreenSnapshot(page, {
+        screenId: "rollback",
+        stateId: "initial",
+        viewport: VIEWPORT,
+        snapshotsDir: dir,
+        elements: [{ name: "カード", kind: "表示", number: "1" }],
+        screenKind: "screen",
+        absent: [],
+        marked: true,
+      }),
+    );
+
+    assert.equal(readFileSync(pngPath, "utf8"), "old-png");
+    assert.equal(readFileSync(markedPngPath, "utf8"), "old-marked");
+    assert.deepEqual(readdirSync(outDir).sort(), [
+      "initial.xl.bounds.json",
+      "initial.xl.marked.png",
+      "initial.xl.png",
+    ]);
+    for (const shotPath of page.screenshots) {
+      assert.equal(existsSync(dirname(shotPath)), false);
+    }
+  }),
+);
+
+test(
+  "captureScreenSnapshot は 1 件の置き換えと、その戻しの両方が失敗したとき、退避の場所を誤りの文に出し、退避したファイルを残す",
+  withTempDir(async (dir) => {
+    const outDir = join(dir, "replace-and-restore-failure");
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "initial.xl.png"), "old-png");
+    const page = createFakePage({
+      'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
+    });
+    page.screenshot = (options) => {
+      writeFileSync(options.path, "new-png");
+      return Promise.resolve();
+    };
+
+    // constraint: 退避の rename が通った後の置き換えと戻しの rename だけを失敗させる操作は、本物のファイルでは挟めないので差し替える(2026-12-26 に置き換えの経路を読んで確認)
+    const rename = fs.renameSync;
+    const mocked = mock.method(fs, "renameSync", (from: string, to: string) => {
+      if (/^(next|backup)-/.test(basename(from)))
+        throw new Error(`rename の失敗: ${basename(from)}`);
+      rename(from, to);
+    });
+    syncBuiltinESMExports();
+    let thrown: unknown;
+    try {
+      await captureScreenSnapshot(page, cardOptions("replace-and-restore-failure", dir));
+    } catch (error) {
+      thrown = error;
+    } finally {
+      mocked.mock.restore();
+      syncBuiltinESMExports();
+    }
+
+    const [commitName] = readdirSync(outDir).filter((name) => name.startsWith(".snapshot-"));
+    assert.ok(commitName !== undefined);
+    const commitDir = join(outDir, commitName);
+    assert.equal(readFileSync(join(commitDir, "backup-initial.xl.png"), "utf8"), "old-png");
+    assert.ok(thrown instanceof Error);
+    assert.ok(thrown.message.includes(commitDir), thrown.message);
+    assert.ok(thrown.cause instanceof Error);
+    assert.equal(thrown.cause.message, "rename の失敗: next-initial.xl.png");
+  }),
+);
+
+test("findAbsentElements は、matchByRole: false のとき、探す途中の例外をそのまま投げる", async () => {
+  const page = createFakePage({
+    'locator:[data-testid="save"]': { box: null, throws: true },
+  });
+  const elements = [{ name: "保存", kind: "操作", testid: "save" }];
+  await assert.rejects(
+    findAbsentElements(page, elements, "screen", VIEWPORT, { matchByRole: false }),
+    /detached/,
+  );
+});

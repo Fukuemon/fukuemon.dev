@@ -23,10 +23,24 @@
  *      `absent` に無い要素が見つからないとき、`absent` の要素が出ているとき、`absent` に表に無い名前があるときは、撮影を止める
  *   5. 要素を探す途中で Playwright が例外を投げたら、状態と要素名を付けて撮影を止める
  *
- * 撮影を止めるときは、PNG と `.bounds.json` を書かずに `ScreenSnapshotError` を投げる。
+ * 撮影を止めるときは、PNG、番号付きの PNG、`.bounds.json` を書かずに `ScreenSnapshotError` を投げる。
+ * `marked` を渡さずに撮り直すときは、撮る状態と幅の番号付きの PNG が前の撮影で残っていれば消す。ほかの状態と幅の番号付きの PNG と、ほかのファイルは消さない。
+ * 撮影や番号の印の処理が途中で失敗したときも、一時ディレクトリから出力先へ置き換えないため、新規撮影では出力先を書かず、前に撮った一式があれば残す。
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import {
   DIALOG_SELECTOR,
   buildRoleLocators,
@@ -87,6 +101,7 @@ export type ScreenKind = "screen" | "dialog" | "layout";
  * `markdownPath` も `screenKind` も無いとき、`kind` が読めないとき、`screen`、`dialog`、`layout` 以外の値のとき、`markdownPath` と一緒に渡した `screenKind` が `kind` と違うときは、撮影を止める。
  * `absent` は、その状態で出ないはずの要素の名前。出ないはずの要素が無い状態でも、空の配列を渡す。
  * `marked` を true にすると、座標を測った後に構成番号の印を DOM に重ね、番号付きの PNG（`<stateId>.<viewport>.marked.png`）も撮る。Page に `evaluate` が要る。
+ * true にしないときは、同じ状態と幅の番号付きの PNG が残っていれば、撮り直した一式に置き換えるのと一緒に消す。
  */
 export type CaptureScreenSnapshotOptions = {
   screenId: string;
@@ -312,6 +327,7 @@ export function parseElementsFromScreenMarkdown(markdown: string): ScreenElement
  * @param options - 画面 ID、状態 ID、ビューポート、出力先、構成要素か Markdown のパス、その状態で出ないはずの要素
  * @returns 書き出したファイルのパス、撮れた座標、見つからなかった要素の名前
  * @throws {ScreenSnapshotError} 撮影を止めたとき。PNG と `.bounds.json` は書かない
+ * @throws {Error} 出力先の置き換えに失敗したとき。元に戻せなかったときは、退避したファイルが出力先の `.snapshot-` で始まるディレクトリに残る
  * @example
  * const result = await captureScreenSnapshot(page, {
  *   screenId: "user-list",
@@ -398,30 +414,13 @@ export async function captureScreenSnapshot(
   }
 
   const outDir = join(snapshotsDir, screenId);
-  mkdirSync(outDir, { recursive: true });
   const stem = `${stateId}.${viewport.name}`;
   const pngPath = join(outDir, `${stem}.png`);
   const boundsPath = join(outDir, `${stem}.bounds.json`);
-
-  await page.screenshot({ path: pngPath, fullPage: false });
-
-  let markedPngPath: string | undefined;
-  if (options.marked === true && evaluate !== undefined) {
-    markedPngPath = join(outDir, `${stem}${MARKED_PNG_SUFFIX}`);
-    const markers = buildSnapshotMarkers(elements, bounds);
-    try {
-      await evaluate(drawSnapshotMarkers, markers);
-    } catch (error) {
-      await evaluate(removeSnapshotMarkers, []).catch(() => undefined);
-      throw error;
-    }
-    try {
-      await page.screenshot({ path: markedPngPath, fullPage: false });
-    } finally {
-      await evaluate(removeSnapshotMarkers, []);
-    }
-  }
-
+  const markedPngPath =
+    options.marked === true && evaluate !== undefined
+      ? join(outDir, `${stem}${MARKED_PNG_SUFFIX}`)
+      : undefined;
   const payload = {
     viewport: {
       name: viewport.name,
@@ -430,7 +429,40 @@ export async function captureScreenSnapshot(
     },
     bounds,
   };
-  writeFileSync(boundsPath, `${JSON.stringify(payload, null, JSON_INDENT)}\n`, "utf8");
+  const boundsJson = `${JSON.stringify(payload, null, JSON_INDENT)}\n`;
+
+  const stageDir = mkdtempSync(join(tmpdir(), "screen-snapshot-"));
+  try {
+    const stagedPngPath = join(stageDir, `${stem}.png`);
+    await page.screenshot({ path: stagedPngPath, fullPage: false });
+    const stagedFiles: StagedSnapshotFile[] = [{ source: stagedPngPath, target: pngPath }];
+
+    if (markedPngPath !== undefined && evaluate !== undefined) {
+      const stagedMarkedPngPath = join(stageDir, `${stem}${MARKED_PNG_SUFFIX}`);
+      const markers = buildSnapshotMarkers(elements, bounds);
+      try {
+        await evaluate(drawSnapshotMarkers, markers);
+      } catch (error) {
+        await evaluate(removeSnapshotMarkers, []).catch(() => undefined);
+        throw error;
+      }
+      try {
+        await page.screenshot({ path: stagedMarkedPngPath, fullPage: false });
+      } finally {
+        await evaluate(removeSnapshotMarkers, []);
+      }
+      stagedFiles.push({ source: stagedMarkedPngPath, target: markedPngPath });
+    }
+
+    const stagedBoundsPath = join(stageDir, `${stem}.bounds.json`);
+    writeFileSync(stagedBoundsPath, boundsJson, "utf8");
+    stagedFiles.push({ source: stagedBoundsPath, target: boundsPath });
+    const staleFiles =
+      markedPngPath === undefined ? [join(outDir, `${stem}${MARKED_PNG_SUFFIX}`)] : [];
+    commitSnapshotFiles(outDir, stagedFiles, staleFiles);
+  } finally {
+    rmSync(stageDir, { recursive: true, force: true });
+  }
 
   return {
     pngPath,
@@ -440,6 +472,99 @@ export async function captureScreenSnapshot(
     bounds,
     missing,
   };
+}
+
+type StagedSnapshotFile = Readonly<{ source: string; target: string }>;
+type PreparedSnapshotFile = Readonly<{ staged: string; target: string; backup: string }>;
+type ReplacedSnapshotFile = Readonly<{ target: string; backup?: string }>;
+
+// constraint: 出力先と同じディレクトリに一時ディレクトリを作り、同じファイルシステム上で rename して置き換える。途中で失敗したら退避した元のファイルを戻す
+function commitSnapshotFiles(
+  outDir: string,
+  files: readonly StagedSnapshotFile[],
+  staleFiles: readonly string[],
+): void {
+  const outDirExisted = existsSync(outDir);
+  mkdirSync(outDir, { recursive: true });
+  const commitDir = mkdtempSync(join(outDir, ".snapshot-"));
+  const replaced: ReplacedSnapshotFile[] = [];
+  let rollbackFailed = false;
+  try {
+    const prepared = files.map((file) => {
+      const name = basename(file.target);
+      const staged = join(commitDir, `next-${name}`);
+      copyFileSync(file.source, staged);
+      return { staged, target: file.target, backup: join(commitDir, `backup-${name}`) };
+    });
+    for (const target of staleFiles) {
+      if (!existsSync(target) || statSync(target).isDirectory()) continue;
+      const backup = join(commitDir, `backup-${basename(target)}`);
+      renameSync(target, backup);
+      replaced.push({ target, backup });
+    }
+    for (const entry of prepared) {
+      replaced.push(
+        replaceSingleSnapshotFile(entry, () => {
+          rollbackFailed = true;
+        }),
+      );
+    }
+  } catch (error) {
+    rollbackFailed = restoreReplacedFiles(replaced) || rollbackFailed;
+    if (rollbackFailed) {
+      throw new Error(
+        `出力の置き換えに失敗し、元に戻せなかった。退避したファイルは ${commitDir} に残る: ${errorMessage(error)}`,
+        { cause: error },
+      );
+    }
+    rmSync(commitDir, { recursive: true, force: true });
+    if (!outDirExisted) removeEmptyDirQuietly(outDir);
+    throw error;
+  }
+  rmSync(commitDir, { recursive: true, force: true });
+}
+
+function replaceSingleSnapshotFile(
+  entry: PreparedSnapshotFile,
+  onRollbackError: () => void,
+): ReplacedSnapshotFile {
+  const backup =
+    existsSync(entry.target) && !statSync(entry.target).isDirectory() ? entry.backup : undefined;
+  if (backup !== undefined) renameSync(entry.target, backup);
+  try {
+    renameSync(entry.staged, entry.target);
+  } catch (error) {
+    if (backup !== undefined) {
+      try {
+        renameSync(backup, entry.target);
+      } catch {
+        onRollbackError();
+      }
+    }
+    throw error;
+  }
+  return backup === undefined ? { target: entry.target } : { target: entry.target, backup };
+}
+
+function restoreReplacedFiles(replaced: readonly ReplacedSnapshotFile[]): boolean {
+  let failed = false;
+  for (const entry of [...replaced].reverse()) {
+    try {
+      rmSync(entry.target, { force: true });
+      if (entry.backup !== undefined) renameSync(entry.backup, entry.target);
+    } catch {
+      failed = true;
+    }
+  }
+  return failed;
+}
+
+function removeEmptyDirQuietly(dir: string): void {
+  try {
+    rmdirSync(dir);
+  } catch {
+    // constraint: 出力先に別のファイルがある等で空でないときはそのまま残し、元の失敗を伝える
+  }
 }
 
 /** 番号付きの PNG の名前の末尾。`<stateId>.<viewport>.marked.png` にする */
@@ -526,16 +651,27 @@ function removeSnapshotMarkers(): void {
   document.getElementById("screens-snapshot-markers")?.remove();
 }
 
+/** `findAbsentElements` の動きを変える指定。 */
+export type FindAbsentElementsOptions = {
+  /**
+   * 要素 ID も `data-element` も無い要素を、ロールと文言でも探すか。省くと true。
+   * `data-element` の付け忘れを検出したい設計の Story の撮影では false を渡す。
+   */
+  matchByRole?: boolean;
+};
+
 /**
  * 今の表示に出ていない構成要素の名前を返す。`captureScreenSnapshot` の `absent` に渡す。
- * 座標を測るときと同じ範囲（`dialog` ならダイアログの中）と、同じ見え方の判定で数える。
+ * 座標を測るときと同じ範囲（`dialog` ならダイアログの中）、探し方（要素 ID、`data-element`、親の要素の中を含むロールと文言）、見え方の判定で数える。
  * ダイアログの根の要素に付いた要素 ID は出ているとし、撮る画像の外の要素と不透明度が 0 の要素は出ていないとする。
- * 探すのは要素 ID と `data-element` だけで、ロールと文言では探さない。
+ * 複数見つかった要素と、探す途中で例外が出た要素は、出ていないとせず `captureScreenSnapshot` の誤りに任せる。
+ * `options.matchByRole` に false を渡すと、要素 ID と `data-element` だけで探し、探す途中の例外はそのまま投げる。
  *
  * @param page - 表示の状態を整えた後の Page
  * @param elements - 構成要素の探し方
  * @param screenKind - 画面の Markdown の frontmatter の `kind`
  * @param frame - 撮る画像の寸法。`captureScreenSnapshot` に渡す `viewport` と同じ値を渡す
+ * @param options - ロールと文言で探すかの指定
  * @returns 出ていない構成要素の名前。探す範囲のダイアログを決められないときは空にし、理由は `captureScreenSnapshot` の誤りに任せる
  * @example
  * await findAbsentElements(page, [{ name: "空の文", kind: "表示", testid: "empty" }], "screen", viewport); // => ["空の文"]
@@ -545,17 +681,27 @@ export async function findAbsentElements(
   elements: readonly ScreenElementSelectorSpec[],
   screenKind: string | undefined,
   frame: SnapshotViewportOption,
+  options?: FindAbsentElementsOptions,
 ): Promise<string[]> {
   const inDialog = screenKind === "dialog";
   const scope: ScopeMatch = inDialog ? await findDialogScope(page) : { kind: "scope", scope: page };
   if (scope.kind === "error") return [];
+  const matchByRole = options?.matchByRole ?? true;
   const absent: string[] = [];
-  for (const { name, testid = "" } of elements) {
-    const hits =
-      testid === ""
-        ? await visibleRects(scope.scope.locator(toDataElementSelector(name)), frame)
-        : await visibleTestIdHits(scope.scope, testid, inDialog, frame);
-    if (hits.length === 0) absent.push(name);
+  const found = new Map<string, SnapshotLocator>();
+  for (const element of elements) {
+    if (!matchByRole) {
+      const { name, testid = "" } = element;
+      const hits =
+        testid === ""
+          ? await visibleRects(scope.scope.locator(toDataElementSelector(name)), frame)
+          : await visibleTestIdHits(scope.scope, testid, inDialog, frame);
+      if (hits.length === 0) absent.push(name);
+      continue;
+    }
+    const match = await resolveElementBounds(scope.scope, element, found, inDialog, frame);
+    if (match.kind === "found") found.set(element.name, match.locator);
+    else if (match.kind === "missing") absent.push(element.name);
   }
   return absent;
 }
