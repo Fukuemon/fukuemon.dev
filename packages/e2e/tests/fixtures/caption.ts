@@ -10,7 +10,7 @@ const PRECONDITION: Kind = { label: "前提", color: "#546e7a" };
 const ACTION: Kind = { label: "操作", color: "#1565c0" };
 const ASSERTION: Kind = { label: "判定", color: "#2e7d32" };
 const KINDS: Record<string, Kind> = { 前提: PRECONDITION, もし: ACTION, ならば: ASSERTION };
-/** 「かつ」「しかし」は同じテストの前の文の種類を引き継ぐ。頭の語が無い文(PR/MR の観点の文など)は、step なら操作、check なら判定にする。 */
+/** 「かつ」「しかし」は同じテストの前の文の種類を引き継ぐ。先頭の語が無い文（PR/MR の観点の文など）は、step なら操作、check なら判定にする。 */
 const CONTINUES = ["かつ", "しかし"];
 let last = { testId: "", kind: PRECONDITION };
 
@@ -23,7 +23,7 @@ const subject = () => {
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
- * 字幕バナーの HTML を組む。半角・全角の空白で区切った頭の語で種別を判定する。
+ * 字幕バナーの HTML を組む。半角・全角の空白で区切った先頭の語で種別を判定する。
  * 下の画面が見えるよう背景だけを透かしてぼかし、文字まで薄くする `opacity` は使わない。
  * 判定する要素に被るときは `position` を変える。
  */

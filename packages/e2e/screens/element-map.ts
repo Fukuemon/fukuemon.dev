@@ -127,7 +127,7 @@ export function insertUnbuiltElements(
 }
 
 /**
- * 同じ名前の構成要素の、種別、要素 ID、親が、場所によって違うものを集める。
+ * 同じ名前の構成要素の種別、要素 ID、親が場所によって違うものを集める。
  *
  * @param occurrences - 全ての場所の構成要素。同じ名前を何度含んでもよい
  * @returns 名前と項目ごとの違い。違いが無ければ空
