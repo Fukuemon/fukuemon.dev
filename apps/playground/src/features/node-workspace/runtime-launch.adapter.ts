@@ -1,5 +1,6 @@
 import { BootError, type BootOptions, type NodeRuntime } from "@fukuemon/node-runtime";
 
+import { createDraftTable } from "./draft-table.logic";
 import { flushDraftToRuntime } from "./flush-draft.adapter";
 import { isInstallUpToDate } from "./install-skip.logic";
 import { createLogTerminal } from "./log-terminal.adapter";
@@ -156,7 +157,7 @@ export const bootEmbedded = (
       const startedRuntime = runtime;
       await flushDraftToRuntime(
         startedRuntime.files,
-        booted,
+        createDraftTable(booted.files),
         draft.snapshot,
         () => {
           // constraint: 保存監視の停止、付け替え、書き込み先の切り替えの間に await を挟まない。挟むと、その間の入力が表にだけ残る

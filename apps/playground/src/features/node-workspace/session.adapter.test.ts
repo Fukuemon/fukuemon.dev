@@ -3237,6 +3237,7 @@ describe("記事の埋め込み（embedded）", () => {
 
     await files.write("created.js", "new-content");
     await files.createDirectory("sub");
+    await files.createDirectory("empty");
     await files.rename("created.js", "sub/moved.js");
     await files.remove("index.js");
 
@@ -3246,6 +3247,21 @@ describe("記事の埋め込み（embedded）", () => {
     expect(boot).toHaveBeenCalledTimes(1);
     expect(runtimes[0]?.contents.get("sub/moved.js")).toBe("new-content");
     expect(runtimes[0]?.contents.has("index.js")).toBe(false);
+    expect(runtimes[0]?.runtime.files.createDirectory).toHaveBeenCalledWith("empty");
+  });
+
+  it("起動の前に作った空のディレクトリが、起動後の実行環境にも作られる", async () => {
+    const { session, boot, runtimes } = setupEmbedded();
+    const files = session.workspace.getSnapshot().files;
+    if (!files) throw new Error("files が無い");
+
+    await files.createDirectory("empty/nested");
+
+    expect(boot).not.toHaveBeenCalled();
+    await session.start();
+
+    expect(runtimes[0]?.runtime.files.createDirectory).toHaveBeenCalledWith("empty");
+    expect(runtimes[0]?.runtime.files.createDirectory).toHaveBeenCalledWith("empty/nested");
   });
 
   it("起動した後の枠の「初期の状態に戻す」では起動のコマンドを実行せず waiting-run になる", async () => {
