@@ -1221,73 +1221,89 @@ test("findAbsentElements は、ダイアログの画面では、ダイアログ�
   assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT), ["保存"]);
 });
 
-test("findAbsentElements は、ダイアログの根の要素に付いた要素 ID を、出ている要素とする", async () => {
-  const page = createFakePage({
-    [DIALOG]: DIALOG_BOX,
-    [`${DIALOG} > locator::scope[data-testid="user-create-dialog"]`]: DIALOG_BOX,
-  });
-  const elements = [{ name: "ダイアログ本体", kind: "表示", testid: "user-create-dialog" }];
-  assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT), []);
-});
+/** `findAbsentElements` の指定の有無。要素 ID で探す要素は、どちらでも同じ判定になる。 */
+const MATCH_BY_ROLE_CASES = [
+  { label: "", options: undefined },
+  { label: "matchByRole: false のときも、", options: { matchByRole: false } },
+];
 
-test("findAbsentElements は、画像の外の要素と、幅か高さが 1px 以下の要素を、出ない要素として返す", async () => {
-  const page = createFakePage({
-    'locator:[data-testid="outside"]': { box: { x: 0, y: 400, width: 10, height: 10 } },
-    'locator:[data-testid="sr-only"]': { box: { x: 0, y: 0, width: 1, height: 1 } },
-    'locator:[data-testid="edge"]': { box: { x: -20, y: 10, width: 100, height: 40 } },
+for (const { label, options } of MATCH_BY_ROLE_CASES) {
+  test(`findAbsentElements は、${label}ダイアログの根の要素に付いた要素 ID を、出ている要素とする`, async () => {
+    const page = createFakePage({
+      [DIALOG]: DIALOG_BOX,
+      [`${DIALOG} > locator::scope[data-testid="user-create-dialog"]`]: DIALOG_BOX,
+    });
+    const elements = [{ name: "ダイアログ本体", kind: "表示", testid: "user-create-dialog" }];
+    assert.deepEqual(await findAbsentElements(page, elements, "dialog", VIEWPORT, options), []);
   });
-  const elements = [
-    { name: "画像の外", kind: "表示", testid: "outside" },
-    { name: "読み上げ専用", kind: "表示", testid: "sr-only" },
-    { name: "端", kind: "表示", testid: "edge" },
-  ];
-  assert.deepEqual(await findAbsentElements(page, elements, "screen", FRAME), [
-    "画像の外",
-    "読み上げ専用",
-  ]);
-});
+}
 
-test("findAbsentElements は、祖先を含めた不透明度が 0 の要素を、出ない要素として返す", async () => {
-  const box = { x: 0, y: 0, width: 10, height: 10 };
-  const page = createFakePage({
-    'locator:[data-testid="faded"]': { box, opacity: 0 },
-    'locator:[data-testid="shown"]': { box, opacity: 0.5 },
-  });
-  const elements = [
-    { name: "消えた文", kind: "表示", testid: "faded" },
-    { name: "薄い文", kind: "表示", testid: "shown" },
-  ];
-  assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), ["消えた文"]);
-});
-
-test("findAbsentElements は、自身の不透明度が 1 でも親が 0 の要素を、出ない要素として返す", async () => {
-  const box = { x: 0, y: 0, width: 10, height: 10 };
-  const child = (parentOpacity: string): object => ({
-    opacity: "1",
-    parentElement: { opacity: parentOpacity, parentElement: null },
-  });
-  const page = createFakePage({
-    'locator:[data-testid="faded"]': { box, element: child("0") },
-    'locator:[data-testid="shown"]': { box, element: child("0.5") },
-  });
-  const elements = [
-    { name: "消えた親の中の文", kind: "表示", testid: "faded" },
-    { name: "薄い親の中の文", kind: "表示", testid: "shown" },
-  ];
-  const original = Object.getOwnPropertyDescriptor(globalThis, "getComputedStyle");
-  Object.defineProperty(globalThis, "getComputedStyle", {
-    value: (node: { opacity: string }) => ({ opacity: node.opacity }),
-    configurable: true,
-  });
-  try {
-    assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT), [
-      "消えた親の中の文",
+for (const { label, options } of MATCH_BY_ROLE_CASES) {
+  test(`findAbsentElements は、${label}画像の外の要素と、幅か高さが 1px 以下の要素を、出ない要素として返す`, async () => {
+    const page = createFakePage({
+      'locator:[data-testid="outside"]': { box: { x: 0, y: 400, width: 10, height: 10 } },
+      'locator:[data-testid="sr-only"]': { box: { x: 0, y: 0, width: 1, height: 1 } },
+      'locator:[data-testid="edge"]': { box: { x: -20, y: 10, width: 100, height: 40 } },
+    });
+    const elements = [
+      { name: "画像の外", kind: "表示", testid: "outside" },
+      { name: "読み上げ専用", kind: "表示", testid: "sr-only" },
+      { name: "端", kind: "表示", testid: "edge" },
+    ];
+    assert.deepEqual(await findAbsentElements(page, elements, "screen", FRAME, options), [
+      "画像の外",
+      "読み上げ専用",
     ]);
-  } finally {
-    if (original === undefined) Reflect.deleteProperty(globalThis, "getComputedStyle");
-    else Object.defineProperty(globalThis, "getComputedStyle", original);
-  }
-});
+  });
+}
+
+for (const { label, options } of MATCH_BY_ROLE_CASES) {
+  test(`findAbsentElements は、${label}祖先を含めた不透明度が 0 の要素を、出ない要素として返す`, async () => {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const page = createFakePage({
+      'locator:[data-testid="faded"]': { box, opacity: 0 },
+      'locator:[data-testid="shown"]': { box, opacity: 0.5 },
+    });
+    const elements = [
+      { name: "消えた文", kind: "表示", testid: "faded" },
+      { name: "薄い文", kind: "表示", testid: "shown" },
+    ];
+    assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT, options), [
+      "消えた文",
+    ]);
+  });
+}
+
+for (const { label, options } of MATCH_BY_ROLE_CASES) {
+  test(`findAbsentElements は、${label}自身の不透明度が 1 でも親が 0 の要素を、出ない要素として返す`, async () => {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const child = (parentOpacity: string): object => ({
+      opacity: "1",
+      parentElement: { opacity: parentOpacity, parentElement: null },
+    });
+    const page = createFakePage({
+      'locator:[data-testid="faded"]': { box, element: child("0") },
+      'locator:[data-testid="shown"]': { box, element: child("0.5") },
+    });
+    const elements = [
+      { name: "消えた親の中の文", kind: "表示", testid: "faded" },
+      { name: "薄い親の中の文", kind: "表示", testid: "shown" },
+    ];
+    const original = Object.getOwnPropertyDescriptor(globalThis, "getComputedStyle");
+    Object.defineProperty(globalThis, "getComputedStyle", {
+      value: (node: { opacity: string }) => ({ opacity: node.opacity }),
+      configurable: true,
+    });
+    try {
+      assert.deepEqual(await findAbsentElements(page, elements, "screen", VIEWPORT, options), [
+        "消えた親の中の文",
+      ]);
+    } finally {
+      if (original === undefined) Reflect.deleteProperty(globalThis, "getComputedStyle");
+      else Object.defineProperty(globalThis, "getComputedStyle", original);
+    }
+  });
+}
 
 /** 追加された要素を ID で持つ、小さな DOM の代役。印の描画と削除の関数を実際に動かす。 */
 function createDrawableDocument(): { document: object; ids: Set<string> } {
@@ -1715,7 +1731,7 @@ test(
       'locator:[data-element="カード"]': { box: { x: 0, y: 0, width: 10, height: 10 } },
     });
 
-    // constraint: 1 枚目と番号付きの画像を置き換えた後に座標の置き換えだけを失敗させる操作は、本物のファイルでは挟めないので差し替える
+    // constraint: 1 枚目と番号付きの画像を置き換えた後に座標の置き換えだけを失敗させる操作は、本物のファイルでは挟めないので差し替える(2026-12-26 に置き換えの経路を読んで確認)
     const rename = fs.renameSync;
     const mocked = mock.method(fs, "renameSync", (from: string, to: string) => {
       if (basename(from) === "next-initial.xl.bounds.json") throw new Error("置き換えの失敗");
@@ -1920,3 +1936,14 @@ test(
     assert.equal(thrown.cause.message, "rename の失敗: next-initial.xl.png");
   }),
 );
+
+test("findAbsentElements は、matchByRole: false のとき、探す途中の例外をそのまま投げる", async () => {
+  const page = createFakePage({
+    'locator:[data-testid="save"]': { box: null, throws: true },
+  });
+  const elements = [{ name: "保存", kind: "操作", testid: "save" }];
+  await assert.rejects(
+    findAbsentElements(page, elements, "screen", VIEWPORT, { matchByRole: false }),
+    /detached/,
+  );
+});

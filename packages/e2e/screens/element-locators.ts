@@ -83,6 +83,7 @@ export function buildCandidateLocators(
 
 /**
  * 要素の名前と種別から推したロールと文言の Locator を、試す順に並べる。名前は完全一致で探す。
+ * 名前が「表」か「テーブル」で終わる要素だけは、名前を指定せずに table を探す。
  *
  * @param scope - 探す起点
  * @param element - 構成要素の探し方。`testid` は見ない

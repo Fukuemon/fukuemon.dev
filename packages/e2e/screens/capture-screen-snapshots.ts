@@ -327,6 +327,7 @@ export function parseElementsFromScreenMarkdown(markdown: string): ScreenElement
  * @param options - 画面 ID、状態 ID、ビューポート、出力先、構成要素か Markdown のパス、その状態で出ないはずの要素
  * @returns 書き出したファイルのパス、撮れた座標、見つからなかった要素の名前
  * @throws {ScreenSnapshotError} 撮影を止めたとき。PNG と `.bounds.json` は書かない
+ * @throws {Error} 出力先の置き換えに失敗したとき。元に戻せなかったときは、退避したファイルが出力先の `.snapshot-` で始まるディレクトリに残る
  * @example
  * const result = await captureScreenSnapshot(page, {
  *   screenId: "user-list",
