@@ -18,7 +18,7 @@ export type ToastOptions = {
 };
 
 /** 閉じるまで残る Toast（失敗・注意・お知らせで「取り消す」無し）。 */
-export type PersistentToast = Readonly<{
+type PersistentToast = Readonly<{
   id: number;
   options: ToastOptions;
   durationMs: undefined;
@@ -35,7 +35,7 @@ export type TimedToast = Readonly<{
 export type ShownToast = PersistentToast | TimedToast;
 
 /** 画面に表示している Toast と、完了や取り消しの後に戻る先の残す通知。 */
-export type ActiveToastSlot =
+type ActiveToastSlot =
   | Readonly<{ kind: "idle" }>
   | Readonly<{ kind: "persistent"; current: PersistentToast }>
   | Readonly<{ kind: "timed"; current: TimedToast; returnTo: PersistentToast | undefined }>;
@@ -62,7 +62,7 @@ export type ToastTimerEffect =
   | Readonly<{ kind: "start"; entry: TimedToast }>;
 
 /** 状態遷移の後にフォーカスへ行う操作。 */
-export type ToastFocusEffect = "none" | "restore-if-in-toast" | "restore-always";
+type ToastFocusEffect = "none" | "restore-if-in-toast" | "restore-always";
 
 /** 1 回の状態遷移の結果と、状態・タイマー・フォーカスの更新後に実行する作用。 */
 export type ToastQueueTransition = Readonly<{
