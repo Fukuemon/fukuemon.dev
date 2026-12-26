@@ -3,6 +3,8 @@ import { type MouseEvent, type RefObject, useEffect, useRef } from "react";
 type PopoverDismissOptions = {
   isOpen: boolean;
   setOpen: (isOpen: boolean) => void;
+  /** 閉じたときに呼ばれる。Escape・閉じるボタン・トリガーの押下で閉じたときは true を渡す。 */
+  onClose?: ((focusedTrigger: boolean) => void) | undefined;
   /** 開くボタンと、開いた面を囲む要素。 */
   rootRef: RefObject<HTMLElement | null>;
   /** 開くボタン。閉じた後にフォーカスを戻す先。 */
@@ -60,6 +62,7 @@ function listenForDismiss(
 export function usePopoverDismiss({
   isOpen,
   setOpen,
+  onClose,
   rootRef,
   triggerRef,
 }: PopoverDismissOptions): PopoverDismiss {
@@ -72,20 +75,26 @@ export function usePopoverDismiss({
     listenForDismiss(
       root,
       controller.signal,
-      () => setOpen(false),
+      () => {
+        setOpen(false);
+        onClose?.(false);
+      },
       () => {
         setOpen(false);
         triggerRef.current?.focus();
+        onClose?.(true);
       },
     );
     return () => controller.abort();
-  }, [isOpen, setOpen, rootRef, triggerRef]);
+  }, [isOpen, setOpen, onClose, rootRef, triggerRef]);
 
   return {
     // constraint: WebKit は押したボタンにフォーカスを移さない。面にフォーカスがあるときにボタンを押すと、focusout で閉じた後の click で開き直すので、ポインターの click は押した時点の開閉で切り替える
     // constraint: click にならなかった押下（外で離す、右クリック）の控えが残るので、ポインターでない click（キーボード、detail が 0）は控えを使わない
     onTriggerClick: (event) => {
-      setOpen(!(event.detail > 0 ? (openAtPress.current ?? isOpen) : isOpen));
+      const nextOpen = !(event.detail > 0 ? (openAtPress.current ?? isOpen) : isOpen);
+      setOpen(nextOpen);
+      if (!nextOpen) onClose?.(true);
       openAtPress.current = undefined;
     },
     onTriggerPointerDown: () => {
@@ -94,6 +103,7 @@ export function usePopoverDismiss({
     closeAndFocusTrigger: () => {
       setOpen(false);
       triggerRef.current?.focus();
+      onClose?.(true);
     },
   };
 }

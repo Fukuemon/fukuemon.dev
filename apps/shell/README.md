@@ -30,7 +30,12 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 - `%`、`..`、空のセグメントを含むパスは 400 にする。対象外のパスは 404 にする。
   - `\` と `%2e%2e` は、`Request` が解析のときに `/` とドットのセグメントへ正規化することがある。正規化後のキーが許可するパターンに一致したときだけ、そのキーを返す。
   - 別のキーを読むことはない。キーは許可するパターンに一致した文字列だけである。
-- Worker は、R2 の `head` で大きさと `httpEtag` と `uploaded` を読み、`If-None-Match`、`Range`、`If-Range` を自分で判定する。
+- `immutable` なパスの `GET` は、条件ヘッダが無く `Range` 無しか単純範囲のとき、事前 `head` なしの `get` 1 往復で返す。
+  - 条件ヘッダは `If-None-Match` と `If-Range` を指し、単純範囲は `bytes=start-end` と `bytes=start-` を指す。
+  - 範囲外（開始位置がオブジェクトの大きさ以上）は、通常は `get` が例外を投げて `head` 経由で 416 と `Content-Range: bytes */<size>` を返す。本文が返った場合に限り、ストリームを閉じて 416 と `Content-Range: bytes */<size>` を返す。
+  - そのほか `get` が例外を投げたときや本文が無いときも、`head` 経由の経路へフォールバックする。
+- `HEAD`、`no-cache` の JSON、条件ヘッダ付き、suffix Range や不正な `Range` では、R2 の `head` を先に読む。
+  - `head` で得た大きさと `httpEtag` と `uploaded` を使い、`If-None-Match`、`Range`、`If-Range` を Worker が判定する。
   - `If-None-Match` が一致すると 304 を返す。
   - 正しい `Range` は 206 と `Content-Range` で返し、範囲外は 416 と `Content-Range: bytes */<size>` で返す。
   - `If-Range` は、強い `ETag` の完全一致か `Last-Modified` と同じ時刻のときだけ範囲を返す。一致しないときは 200 で全体を返す。
@@ -60,7 +65,7 @@ R2 のキーは、URL のパスから先頭の `/` を除いた文字列であ�
 5. 許可する origin の preflight が 204 になり、許可しない origin には `Access-Control-Allow-Origin` が付かない。
    - `curl -s -o /dev/null -D - -X OPTIONS -H 'Origin: <origin>' <URL>`
    - `<origin>` には、`https://dev-play.fukuemon.dev` と別の値の両方を入れる。
-6. Worker の応答に `CF-Cache-Status` が出るか。出ないなら、全ての要求が R2 の `head` と `get` を呼ぶ。
+6. Worker の応答に `CF-Cache-Status` が出るか。出ないなら、全ての要求が R2 を呼ぶ。
    - `CF-Cache-Status: HIT` が出る場合は、`Vary: Origin` により origin ごとにキャッシュが分かれる。
 7. 本物のブラウザで、`dev-play.fukuemon.dev` から unkernel の起動が、初回と再訪の両方で成功する。
 8. R2 の `get` の `onlyIf.etagMatches` が、引用符を外した ETag を取り、合わないと本文を返さない。

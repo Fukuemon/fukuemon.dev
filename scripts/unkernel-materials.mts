@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { NODE_SAMPLE_IDS } from "../apps/playground/src/data/samples/sample-ids.ts";
+import { NODE_SAMPLE_IDS } from "../apps/playground/src/domain/samples/sample-ids.ts";
 import { materialIdOf } from "../apps/playground/src/domain/project/material-id.ts";
 import { isMaterialId } from "../apps/playground/src/features/licenses/manifest.logic.ts";
 import {
@@ -19,7 +19,7 @@ import { resolveImagePaths } from "./unkernel-images.mts";
 
 const REPO_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const ARTICLES_DIR = "apps/web/src/content/articles";
-const LOCKS_DIR = "apps/playground/src/data/locks";
+const LOCKS_DIR = "apps/playground/src/domain/locks";
 const LOCK_FILE = "package-lock.json";
 const STATUSES = ["draft", "published", "archived"] as const;
 

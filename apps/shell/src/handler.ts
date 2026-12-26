@@ -3,11 +3,13 @@ import {
   formatLastModified,
   matchesIfNoneMatch,
   matchesIfRange,
+  parseSimpleRange,
   resolveRange,
   toStrongEtag,
   type RangeResult,
+  type SimpleRange,
 } from "./http";
-import type { Env, R2ObjectMeta } from "./r2";
+import type { Env, R2ObjectMeta, R2ObjectResult } from "./r2";
 import { resolveRoute, type Route } from "./route";
 
 const HTTP_OK = 200;
@@ -15,10 +17,15 @@ const HTTP_PARTIAL_CONTENT = 206;
 
 const ALLOW = "GET, HEAD, OPTIONS";
 
+type DirectGetCheck =
+  | { readonly kind: "fallback" }
+  | { readonly kind: "direct"; readonly range: SimpleRange | undefined };
+
 /**
  * R2 のバケットのイメージを、`GET`、`HEAD`、`OPTIONS` で返す。
  *
- * 条件と範囲は Worker が判定し、R2 には決めた範囲だけを `get` で頼む。
+ * 不変オブジェクトへの条件ヘッダ無し・単純 Range（または全範囲）の `GET` は、事前 `head` を省き R2 の `get` 1 往復で返す。
+ * それ以外は事前 `head` で条件と範囲を Worker が判定し、R2 には決めた範囲だけを `get` で頼む。
  * 返す状態は、200、206、304、416、204（preflight）、400（危険なパス）、404、405、
  * 本文を読む間にオブジェクトが入れ替わったときの 503 である。
  */
@@ -40,6 +47,90 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
 }
 
 async function serveObject(
+  request: Request,
+  env: Env,
+  route: Route,
+  cors: Headers,
+): Promise<Response> {
+  const direct = canUseDirectGet(request, route);
+  if (direct.kind === "direct") {
+    return serveWithoutHead(request, env, route, cors, direct.range);
+  }
+  return serveWithHead(request, env, route, cors);
+}
+
+function canUseDirectGet(request: Request, route: Route): DirectGetCheck {
+  if (request.method !== "GET" || !route.immutable) return { kind: "fallback" };
+  if (request.headers.get("If-None-Match") !== null) return { kind: "fallback" };
+  if (request.headers.get("If-Range") !== null) return { kind: "fallback" };
+  const rangeHeader = request.headers.get("Range");
+  if (rangeHeader === null) return { kind: "direct", range: undefined };
+  const simple = parseSimpleRange(rangeHeader);
+  if (simple === undefined) return { kind: "fallback" };
+  return { kind: "direct", range: simple };
+}
+
+async function serveWithoutHead(
+  request: Request,
+  env: Env,
+  route: Route,
+  cors: Headers,
+  range: SimpleRange | undefined,
+): Promise<Response> {
+  const getOptions =
+    range === undefined
+      ? undefined
+      : {
+          range:
+            range.kind === "bounded"
+              ? { offset: range.start, length: range.end - range.start + 1 }
+              : { offset: range.start },
+        };
+
+  let object: R2ObjectResult | null;
+  try {
+    object = await env.IMAGES.get(route.key, getOptions);
+  } catch {
+    return serveWithHead(request, env, route, cors);
+  }
+
+  if (object === null) return new Response(null, { status: 404, headers: cors });
+
+  const etag = toStrongEtag(object.httpEtag);
+  if (range !== undefined && range.start >= object.size) {
+    await cancelBody(object.body);
+    const headers = objectHeaders(route, object, etag, cors);
+    headers.set("Content-Range", `bytes */${object.size}`);
+    return new Response(null, { status: 416, headers });
+  }
+
+  if (object.body === undefined) return serveWithHead(request, env, route, cors);
+
+  const partial = range !== undefined;
+  const actualEnd = partial
+    ? range.kind === "bounded"
+      ? Math.min(range.end, object.size - 1)
+      : object.size - 1
+    : object.size - 1;
+  const length = partial ? actualEnd - range.start + 1 : object.size;
+  const status = partial ? HTTP_PARTIAL_CONTENT : HTTP_OK;
+
+  const headers = objectHeaders(route, object, etag, cors);
+  headers.set("Content-Length", String(length));
+  if (partial) headers.set("Content-Range", `bytes ${range.start}-${actualEnd}/${object.size}`);
+  return new Response(object.body, init(status, headers));
+}
+
+async function cancelBody(body: ReadableStream<Uint8Array> | undefined): Promise<void> {
+  if (body === undefined) return;
+  try {
+    await body.cancel();
+  } catch {
+    return;
+  }
+}
+
+async function serveWithHead(
   request: Request,
   env: Env,
   route: Route,

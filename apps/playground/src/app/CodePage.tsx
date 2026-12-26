@@ -1,4 +1,4 @@
-import { PageLoading } from "@fukuemon/ui";
+import { PageLoading, ToastProvider } from "@fukuemon/ui";
 import { Suspense, use } from "react";
 
 import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
@@ -62,14 +62,16 @@ function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
  */
 export function CodePage({ search, embedded }: { search: string; embedded: boolean }) {
   return (
-    <Suspense
-      fallback={
-        <CodeMain column={false} embedded={embedded}>
-          <PageLoading label={BOOT_LABEL} />
-        </CodeMain>
-      }
-    >
-      <CodeTool embedded={embedded} search={search} />
-    </Suspense>
+    <ToastProvider>
+      <Suspense
+        fallback={
+          <CodeMain column={false} embedded={embedded}>
+            <PageLoading label={BOOT_LABEL} />
+          </CodeMain>
+        }
+      >
+        <CodeTool embedded={embedded} search={search} />
+      </Suspense>
+    </ToastProvider>
   );
 }

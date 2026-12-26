@@ -75,4 +75,25 @@ describe("SeriesPager", () => {
     expect(screen.getByTestId("series-prev")).toHaveAttribute("href", "#authorize");
     expect(screen.getByTestId("series-next")).toHaveAttribute("href", "#refresh-token");
   });
+
+  it("marks を渡すと、全体・位置表示・前後の記事リンクに目印の属性を付ける", () => {
+    const html = renderToStaticMarkup(
+      <Middle
+        marks={{
+          root: { "data-element": "全体" },
+          progress: { "data-element": "位置" },
+          prev: { "data-element": "前", "data-kind": "操作" },
+          next: { "data-element": "次", "data-repeat": "next-{id}" },
+        }}
+      />,
+    );
+    expect(html).toMatch(/<nav[^>]* data-element="全体"/);
+    expect(html).toMatch(/<p[^>]* data-element="位置"/);
+    expect(html).toMatch(/<a[^>]* data-element="前" data-kind="操作"/);
+    expect(html).toMatch(/<a[^>]* data-element="次" data-repeat="next-{id}"/);
+  });
+
+  it("marks を渡さないと、目印の属性を付けない", () => {
+    expect(renderToStaticMarkup(<Middle />)).not.toMatch(/ data-(?:element|kind|repeat)=/);
+  });
 });

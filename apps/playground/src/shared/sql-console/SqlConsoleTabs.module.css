@@ -14,6 +14,46 @@
   padding: var(--app-space-sm);
 }
 
+.resultPane {
+  position: relative;
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.resultHeader {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  min-block-size: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-sm);
+  background-color: var(--app-color-surface-pane);
+  padding-block: var(--app-space-xs);
+  padding-inline: var(--app-space-sm);
+}
+
+@media (pointer: coarse) {
+  .resultHeader {
+    min-block-size: 2.75rem;
+  }
+}
+
+.resultSummary {
+  min-inline-size: 0;
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+.resultHeaderBadges {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
 .result {
   min-block-size: 0;
   flex: 1;

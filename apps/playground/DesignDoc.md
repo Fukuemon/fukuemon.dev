@@ -88,7 +88,7 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
 
 ### ディレクトリ
 
-`apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/codebase/fvsa.md)）で分ける。  
+`apps/playground/src/` は、`fvsa` の層（[層と置き場](../../context/conventions/code-layers.md)）で分ける。  
 `app/main.tsx` は `app/CodePage.tsx` を、`app/licenses-main.tsx` は `app/LicensesPage.tsx` を描画する。`CodePage.tsx` は、`open.ts` で URL からセッションを開き、2 つの機能の画面と読み込みの失敗の表示（`LoadError.tsx`）を切り替える。  
 2 つの機能のページのヘッダが共有する部品（一覧へ戻るリンク、帯のクラス、保存の状態のヘルプ、「…」のメニュー、サンプルを切り替えるメニュー）は `shared/page-header/` に置く。  
 実装の種類ごとのディレクトリ（`components/`、`hooks/`、`utils/`）を作らない。
@@ -103,14 +103,14 @@ apps/playground/
       node-workspace/  Node の実行環境の画面。コードのエディタのコンポーネント、SQL の表示の切り替え、ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
       sql-workspace/   SQL のパネルだけの画面と、その状態
       licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
-    data/
-      project/         埋め込みの ID、プロジェクトの JSON の読み込み、デフォルトのプロジェクト
-      locks/           サンプルに同梱する package-lock.json
-      samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
+    infrastructure/
+      project/         埋め込みの ID、プロジェクトの JSON の読み込み
       persistence/     訪問者のファイルの保存
     domain/
-      project/         ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID
+      project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID
+      locks/           サンプルに同梱する package-lock.json
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
+      samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
     shared/
       code-editor/     CodeMirror 6 の拡張の組み立てと、エディタの状態の保持
       layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
@@ -123,7 +123,7 @@ apps/playground/
 - 機能は互いに import せず、並べるのは `app/` だけとする。
 - `features/licenses/` は `@fukuemon/node-runtime` を import せず、起点の JSON を自分で検証する。`@fukuemon/node-runtime/unkernel` を import するのは、`features/node-workspace/runtime-backend.adapter.ts` だけである。
 - 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
-- `shared/page-header/` は、`data/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `data/samples/` から読んで props で渡す。
+- `shared/page-header/` は、`infrastructure/` と `domain/samples/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `domain/samples/` から読んで props で渡す。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
 - `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql-console/` が共有し、`documents/` を import しない。
 - `shared/layout/` は、React 以外を import しない。
@@ -139,8 +139,8 @@ flowchart TB
   node["features/node-workspace"]
   sql["features/sql-workspace"]
   licenses["features/licenses"]
-  data["data/project、samples、persistence"]
-  domain["domain/project、runtime"]
+  infrastructure["infrastructure/project、persistence"]
+  domain["domain/project、runtime、samples"]
   shared["shared/code-editor、layout、lib、page-header、sql-console、store"]
   runtime["@fukuemon/node-runtime"]
   database["@fukuemon/sql-runtime"]
@@ -151,23 +151,22 @@ flowchart TB
   app --> node
   app --> sql
   app --> licenses
-  licenses --> data
   licenses --> domain
   licenses --> shared
   licenses --> ui
-  app --> data
+  app --> infrastructure
   app --> domain
   app --> shared
   app --> database
   app --> ui
-  node --> data
+  node --> infrastructure
   node --> domain
   node --> shared
-  sql --> data
+  sql --> infrastructure
   sql --> domain
   sql --> shared
-  data --> domain
-  data --> shared
+  infrastructure --> domain
+  infrastructure --> shared
   node --> runtime
   node --> bridge
   node --> database
@@ -180,13 +179,16 @@ flowchart TB
   sql --> ui
   bridge --> runtime
   bridge --> database
-  data --> pp
+  infrastructure --> pp
   domain --> pp
 ```
 
-- `shared/sql-console/` が `@fukuemon/sql-runtime` から import するものと、`data/persistence/` が `data/project/` から import するものは、型だけである。一方、`app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
-- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `data/persistence/` を import せず、入力欄の値を props で受け取る。
-- `apps/playground` の `package.json` には、`@webcontainer/api` を依存として書かない。
+- 次の 2 つは、型だけを import する。
+  - `shared/sql-console/` から `@fukuemon/sql-runtime`
+  - `infrastructure/persistence/` から `infrastructure/project/`
+- `app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
+- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
+- `apps/playground` の `package.json` には、`unkernel` を依存として書かない。
 
 ### React のツリーと状態
 
@@ -196,17 +198,18 @@ flowchart TB
   - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
 - ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
-- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/data/project/` が、起動の Promise は `src/features/node-workspace/` が持つ。
+- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/infrastructure/project/` が、起動の Promise は `src/features/node-workspace/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
 - タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログやターミナルのタブに戻したときに作り直し、出力を書き直す。
 - 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-workspace/` のモジュールの store で持つ。
 - 読み込み直しを見分ける印は、`src/features/node-workspace/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
   - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。記事の枠で教材を切り替えても、別の教材の印を読んだり消したりしないためである。
   - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
-  - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダの下の知らせの帯が読む。「実行」と「実行環境を起動し直す」で store から消す。
+  - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダが読んで `Toast` として出す。「実行」と「実行環境を起動し直す」で store から消す。
   - install の前の注意は、ターミナルへの入力を 1 行ずつ組み立てるモジュールが、Enter の行を当てて同じ store に置く。1 つのタブで 1 回だけ出すため、出したことを sessionStorage に置く。sessionStorage を使えないときは、出したことをページのメモリで覚え、そのページで 1 回だけ出す。
     - 行の組み立ては、左右の矢印、Home、End でカーソルの位置を追い、Ctrl+C と Ctrl+U で行を空にする。
     - 上下の矢印、Tab、Alt と組んだキーのような、シェルの行を知れない入力の後は、その行を Enter まで当てない。履歴と補完で入れた行と同じく、組み立てた行が正しいと言えないときは注意を出さない。
+    - 狭い配置の端末で入力の行に重なるときは、Toast の上端を入力の行の下端から 8px 下げる。下げた結果、Toast の下端がペインか画面の下端を超えるときは、ずらさず元の位置に出す。
   - 判定は単体テストで確認し、次の場面を含める。
     - 同じタブの記事で、別の教材を順に開く。先の教材の印で、後の教材に知らせを出さない。
     - 同じタブの記事で別の教材へ切り替えて片方だけを読み込み直す。他方の教材の印で知らせを出さず、他方の印を消さない。
@@ -215,7 +218,16 @@ flowchart TB
   - ADR: [iOS と iPadOS のときだけ、sessionStorage の印で pagehide を通らない読み込み直しを見分け、知らせを出す](adr/memory-reload-notice.md)
 - CodeMirror 6 の拡張の組み立ては `src/shared/code-editor/` の 1 か所に置く。エディタのフォーカスの輪は、キーの操作でエディタに入ったときだけ引き、押して入ったときはカーソルと今の行の面で示す。
 - 広い配置のページのヘッダは、ペインと同じ面の高さ 40px（触る端末では 44px）の帯にし、下に 1px の罫を引く。ボタンは `Button` の `size="XS"` にする。
+  - 触る端末では、広い配置のヘッダの左右の余白を 8px にし、幅 768px でも 1 段に収める。
+  - 状態バッジが帯に収まらない間は、2 件以上のバッジを 1 つにまとめ、それでも収まらない間は正常な保存の状態の文を隠して隣の「?」のヘルプの先頭へ出す。保存できない状態と保存していない状態は隠さず、まとめたバッジの詳細に含める。保存の状態を読み上げる `output` の要素は 1 つだけ残す。
 - 狭い配置のページのヘッダは、地の上に 1 段で置き、プロジェクトの名前、保存、実行、「…」のメニューを並べる。ページの題は読み上げだけに残す。
+  - 状態バッジが帯に収まらない間は、正常な保存の状態の文を「…」のメニューへ移し、保存できない状態と保存していない状態はまとめたバッジの詳細に含める。
+- ページのヘッダでまとめたバッジの詳細は、残りが保存の失敗だけになっても開いたままにする。Escape キー、詳細の閉じるボタン、またはバッジを押して閉じたときは、狭い配置では「…」のメニューのボタン、広い配置では「?」のヘルプのボタンへフォーカスを移す。
+  - SQL の画面も含めて、件数が変わるときにまとめたバッジの詳細をどう表示し、フォーカスをどう動かすかは、packages/ui の[知らせの出し分け](../../packages/ui/design/components.md#知らせの出し分け)に従う。
+- 狭い配置の SQL の「入力」タブでは、状態バッジを入力欄のタブの帯の右端に置く。「結果」タブでは、高さ 40px（触る端末では 44px）の見出しの帯をスクロール領域の外へ常設して固定し、右端に状態バッジを置く。
+  - 左には実行の結果があるときだけ件数と時間を出し、SQL のエラー、まだ実行していないとき、実行中で前の結果が無いときは空けておく。`Notice` と `Loading` は帯の下に出し、バッジの出入りで帯の高さと下の中身の位置を変えない。
+  - この帯は知らせ専用の行ではなく結果の見出しの帯であり、「結果」のタブだけに置くため、ADR の不採用案（知らせ用の 1 行を平常時から常設する案）とは異なる。
+    - packages/ui の ADR: [操作の結果と一時的な注意は操作帯の下に浮く手動閉じの Toast にし、継続する知らせは該当する要素のバッジと浮く詳細にする](../../packages/ui/adr/floating-toast-and-anchored-notice.md)
 - 埋め込まないページのヘッダには、プレイグラウンドの一覧へ戻る導線を置く。広い配置では題の左に「プレイグラウンド」のリンクを置き、狭い配置ではヘッダの左上に戻る矢印を置く。
 - 単独のページの狭い配置の下のバーは、SQL だけの教材では「エディタ、結果、テーブル、ER 図」の 4 項目にする。DB を使う Node の教材では「エディタ、プレビュー、ログ、ターミナル、SQL」の 5 項目、ほかの Node の教材では「エディタ、プレビュー、ログ、ターミナル」の 4 項目の順にする。狭い配置の戻る矢印、下のバーの並び、SQL 教材を開いた直後に自動フォーカスしない動きは未実装である。
   - ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](adr/flush-panes.md)
@@ -230,7 +242,7 @@ flowchart TB
   - 環境変数 `VITE_SITE_ORIGIN` は、開発サーバーと `VITE_DEPLOY_TARGET=dev` のビルドだけが読む（`src/shared/lib/site-origin.ts`）。
 - JSON を読めないとき、schema に合わないとき、プロジェクトが無いときは、エラーと `https://fukuemon.dev/playground` へのリンクを出す。デフォルトのプロジェクトは開かない。
 - 埋め込みの ID が形式に合わないときは、JSON を取得せず、エラーの文に ID を出さない。URL を作った人の任意の文を、ページに出さないためである。
-- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/data/samples/` にサンプルごとのファイルとして置く。
+- `project` が無いときは、search params の `sample` のサンプルを開く。サンプルのファイルの定義は、`src/domain/samples/` にサンプルごとのファイルとして置く。
   - 値と表示の名前: `react-vite`（React（Vite））、`react-hono`（React と Hono）、`hono`（Hono）、`node-http`（Node の HTTP サーバー）、`postgresql`（PostgreSQL）
   - `sample` も無いときは、`runtimes` で Node の実行環境を起動するなら `node-http` を、ほかは `postgresql` を開く。
   - `sample` と `project` の両方があるときは、`project` のプロジェクトを開く。
@@ -238,7 +250,7 @@ flowchart TB
 - ヘッダには、記事のプロジェクトでは埋め込みの ID の後ろの区切りを、サンプルではサンプルの表示の名前を出す。上の帯に入りきらない長い教材名は末尾を省略する。サンプルでは教材を切り替えるメニューで全文を読め、記事の教材を単独で開いた画面では名前を押すと `title` 属性だけに頼らずタッチとキーボードの両方で全文を開閉できるようにする（未実装）。
 - `project` も埋め込みも無いときは、ヘッダの名前をサンプルを切り替えるメニュー（`src/shared/page-header/SampleMenu.tsx`）にする。
   - メニューは 5 つのサンプルを一覧のページと同じ順に並べ、開いているサンプルに印を付ける。
-  - 別のサンプルを選ぶと、`sampleUrl`（`src/data/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。実行環境はページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
+  - 別のサンプルを選ぶと、`sampleUrl`（`src/domain/samples/samples.ts`）が返す `/code/?runtimes=<node|sql>&sample=<値>` へページを読み直す。実行環境はページに 1 つだけ動かし、URL が開いているサンプルを表すためである。
   - 切り替えた先は、再訪と同じに扱う（[node-runtime-boot](adr/node-runtime-boot.md)）。
   - 開いているサンプルを選んだときは、読み直さずにメニューを閉じる。
   - 切り替えで消える変更があるときだけ、`ConfirmDialog` で確認してから読み直す。確認を出す条件は「保存」の節にある。
@@ -261,7 +273,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 | Node の実行環境        | ファイルのパスと中身、保存した時刻、初期ファイルのバージョン。DB を使うときは入力欄の SQL も |
 | SQL のパネルだけの画面 | 入力欄の SQL、保存した時刻、初期ファイルのバージョン                                         |
 
-- `src/data/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
+- `src/infrastructure/persistence/` の `createSaver` は、保存の途中に来たレコードのうち最新の 1 件だけを、保存が終わった後に書く。`clear` は、待っている保存を捨て、書いている途中の保存が終わってから消す。
 - 読んだ値がレコードの形に合わないときは、保存したファイルが無いときと同じに扱う。IndexedDB を読めないときは、初期ファイルで起動し、保存できないことを出し、ページを開いている間は書き込まない。
 - Node のファイルや入力欄の SQL を変えてから 500 ms 後に自動で保存する。入力が続くときも 2 秒以内に保存し、自動保存では実行し直さない。
   - 記事の枠では、起動前と起動中は `bootFiles`、起動後は `files.readAll` から保存するファイルを取り出し、同じ除外規則と上限を適用する。
@@ -416,7 +428,7 @@ sequenceDiagram
     P-->>V: コードを表示する
     V->>P: コードに触れる、「実行」を押す、またはターミナルに入力する
   end
-  P->>R: bootNodeRuntime
+  P->>R: bootUnkernelRuntime
   break 起動に失敗する
     P-->>V: 書き換えを残して理由を表示する
   end
@@ -435,7 +447,7 @@ sequenceDiagram
   P->>R: 起動コマンドを実行する
 ```
 
-- `bootNodeRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/node-workspace/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
+- `bootUnkernelRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/node-workspace/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
 - 記事の枠では起動中の入力も `bootFiles` に反映し、起動後に最新の内容を実行環境へ書き込んでから書き込み先を切り替える。
 - 起動できないときは理由と対応ブラウザを表示する。単独のページでは初期ファイルを読み取り専用で出し、記事では書き換えを画面と保存先に残す。
 - ログは `npm install` と起動コマンドの出力を表示し、入力を受けない。ターミナルは Node の実行環境のシェルに入力を送り、最初のプロンプトから出力を表示する。
@@ -450,7 +462,7 @@ sequenceDiagram
 - 「実行環境を起動し直す」は、いつでも使える。古いインスタンスの `files.readAll` の結果で新しいインスタンスを起動し、保存したファイルがあるときと同じに扱う。読めないときは 5 秒で諦め、最後に読めた結果か、前に起動したときのファイルで起動する。
   - ADR: [Node の実行環境を起動し直すときは、破棄する前の実行環境から読んだ作業ディレクトリのファイルで起動する](adr/restart-with-current-files.md)
 - 訪問者は、ターミナルで実行環境のシェルを制限なしで使う。
-  - ADR: [訪問者に WebContainers のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
+  - ADR: [訪問者に Node の実行環境のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
 
 SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
 作成時に `SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
@@ -465,9 +477,8 @@ DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは�
 - `public/_headers` は Cloudflare でだけ働く。`vite.config` は、`vp dev` と `vp preview` でも、`/code/` と DB の Web Worker のスクリプトに同じヘッダを返す。
   - ルートの ADR: [cross-origin isolation のヘッダを、コードの実行環境のパスと、それを埋め込む記事の URL にだけ返す](../../docs/adr/cross-origin-isolation-scope.md)
 - DB の Web Worker のスクリプト（`/assets/pglite-worker-*`）には、`Cross-Origin-Embedder-Policy: require-corp` だけを返す。`/code/` のページは、COEP を返さない Web Worker のスクリプトを読まない。
-- Oxlint の `no-restricted-imports` が、`packages/node-runtime/src/webcontainer/` のほかからの `@webcontainer/api` の import を止める。
 - 実行環境の package が React、`@fukuemon/ui`、`@fukuemon/playground-project` に依存しないことは、package の依存の宣言と knip が確認する。
-- `apps/playground` が `@webcontainer/api` を import しないことも、package の依存の宣言と knip が確認する。
+- `apps/playground` が `unkernel` を直接 import しないことも、package の依存の宣言と knip が確認する。
 - プレビューの iframe が 30 秒で読み込まれないときは、プレビューのペインにだけ、動かせない理由を出す。この上限は、プレビューのページそのものが読み込まれないときだけ働く。
   - 応答しないサーバーの判定は、プレビューに入れるスクリプトが送るメッセージで行う形に替える。まだ実装していない。
 

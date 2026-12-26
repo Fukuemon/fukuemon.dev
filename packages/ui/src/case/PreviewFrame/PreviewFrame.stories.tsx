@@ -6,13 +6,9 @@ import { DummyPreview } from "../ToolPane/fixtures";
 import { PreviewFrame } from "./PreviewFrame";
 import styles from "./PreviewFrame.stories.module.css";
 
-const optionalHandlers: Pick<
-  ComponentProps<typeof PreviewFrame>,
-  "onReload" | "onNavigate" | "onOpenTab"
-> = {
+const optionalHandlers: Pick<ComponentProps<typeof PreviewFrame>, "onReload" | "onNavigate"> = {
   onReload: fn(),
   onNavigate: fn(),
-  onOpenTab: fn(),
 };
 
 const meta = {
@@ -21,7 +17,6 @@ const meta = {
   args: {
     ...optionalHandlers,
     url: "localhost:3000/",
-    openTabDescription: "同じブラウザでだけ開けます",
     children: <DummyPreview />,
   },
   decorators: [
@@ -44,7 +39,6 @@ export const Empty: Story = {
     url: "about:blank",
     onReload: undefined,
     onNavigate: undefined,
-    onOpenTab: undefined,
     children: <iframe title="プレビューの画面" />,
   },
 };

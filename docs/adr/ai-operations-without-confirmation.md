@@ -6,7 +6,7 @@
 
 ## 理由（Why）
 
-- コマンドは WebContainers の中で動き、`play.fukuemon.dev` に保存した図とスライドに届かない。
+- コマンドは Node の実行環境の中で動き、`play.fukuemon.dev` に保存した図とスライドに届かない。
 - Go は別の origin の sandbox の中で動き、ページの `localStorage` と IndexedDB に届かない。
 - DB は訪問者のブラウザの中だけにあり、SQL のペインの操作で初期の状態に戻せる。
 

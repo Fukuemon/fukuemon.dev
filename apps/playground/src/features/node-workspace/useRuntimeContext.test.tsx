@@ -2,7 +2,7 @@ import type { NodeRuntime } from "@fukuemon/node-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { nodeDefaultProject } from "../../data/project/defaults";
+import { nodeDefaultProject } from "../../domain/project/defaults";
 import {
   RuntimeContext,
   SelectionContext,

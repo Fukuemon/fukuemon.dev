@@ -31,9 +31,14 @@ verified_commit: 356ef733
 | vitest            | 各 package の `vitest.config.ts`             | 対象の列挙が package ごとに違うので共有しない               |
 
 - `no-restricted-imports` の依存規約はルートの `oxlint.config.ts` だけに置く。
-- `fvsa` の層と依存の向きは、スキル setup-fvsa-lint からコピーした `lint/fvsa-rule.mjs` を `jsPlugins` で読み込んで検査する。置き場と渡す値は [層と置き場](../codebase/fvsa.md#lint-rule-options) にある。
+- `fvsa` の層と依存の向きは、スキル setup-fvsa-lint からコピーした `lint/fvsa-rule.mjs` を `jsPlugins` で読み込んで検査する。置き場と渡す値は [層と置き場](code-layers.md#lint-rule-options) にある。
   - コピーした `lint/fvsa-rule.mjs` と `lint/oxlint-plugin.mjs` は、Oxfmt で整形し、先頭の説明を文書コメントの形にしている。
   - 配布元との差は、ほかに 2 つある。`fvsa-rule.mjs` は数値を名前の付いた定数にし、`oxlint-plugin.mjs` は `no-export-all` の規則を読み込む。規則を取り込み直すときは、この差を残す。
+- デザインシステムの規則は、スキル setup-design-system からコピーした `lint/design-system-rule.mjs` を `jsPlugins` で読み込んで検査する。
+  - 配布元との差は Oxfmt による整形だけ。対象拡張子はいずれも `{ts,tsx,js,jsx}` とする。
+  - `design-system/no-raw-values` は `packages/ui/src`、`apps/web/src`、`apps/playground/src` に適用する。
+  - `design-system/no-conditional-overlay` と `design-system/required-parts` は、`apps/web/src` と `apps/playground/src` に適用する。
+  - `packages/ui/src` 内の相対 import は `@fukuemon/ui` と一致しないため、`no-conditional-overlay` と `required-parts` の対象外とする。
 - `export * from` は、自作の規則 `fvsa/no-export-all`（`lint/no-export-all-rule.mjs`）が失敗にする。再公開する名前を読めるようにするためである。
   - 規則のテストは `lint/no-export-all-rule.test.mjs` にあり、CI の `Check` が `node --test` で実行する。`pnpm run check` は実行しない。
 - package ごとに変わるコマンドは各 package の `package.json` に置き、ルートは `pnpm -r` で束ねる。例外の `apps/web` の build は [Vite+ の取り決め](../tech-stack/vite-plus.md) にある。
@@ -54,7 +59,9 @@ verified_commit: 356ef733
   - 対象が 0 件のときは終了コード 2 で止まる（`allowEmptyInput` は `false`）。検査が何も見ないまま通るのを防ぐためである。
 - ルートの `scripts/*.mts` は、`pnpm run typecheck:scripts`（`scripts/tsconfig.json`）が型を検査する。`pnpm run typecheck` が最初に実行し、`pnpm run check` と CI の `Check` に含まれる。
 - トークンの生成物は `pnpm run check:tokens` が、コードのテーマ（`code-theme.gen.json`）と、JSON から生成した `app.gen.css` の再生成差分を見る。
-- 画面仕様書（`docs/screens/`）は `pnpm run check:screens` と `pnpm run check:screens:snapshots` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
+- 画面仕様書（`docs/screens/`）は `pnpm run check:screens`、`pnpm run check:screens:snapshots`、`pnpm run check:screens:elements` で点検する。  
+  テンプレートの差分は `copy-screen-templates.mts --diff` で確認する。  
+  手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリ不在を失敗にする。
 
 ## 既存シェルスクリプトの位置付け
@@ -75,7 +82,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 
 ## Check Exclusions
 
-除外を足すときは設定ファイルのコメントだけに留めず、理由をここに書く。色の値チェック（`check:raw-values`）の除外理由は [スタイリングの規約](styling.md#designmd-と-checkraw-values-の除外理由) にある。
+除外を足すときは設定ファイルのコメントだけに留めず、理由をここに書く。  
+色の値チェック（`check:raw-values` と Oxlint の `design-system/no-raw-values`）の除外理由は [スタイリングの規約](styling.md#designmd-と-checkraw-values-の除外理由) にある。  
+`oxlint.config.ts` で除外するのは `design-system/no-raw-values` だけであり、ほかの `design-system/*` 規則は除外しない。
 
 - knip の `ignoreBinaries`（`terraform`、`similarity-ts`、`go`、`uv`）: pnpm 外で入れるバイナリであるため。
 - knip の `ignoreDependencies`（textlint 規則群）: `.textlintrc.json` が名前で読み込み import されないため。
@@ -86,8 +95,9 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。
 - knip の `ignoreIssues`: `packages/ui/.storybook/screens-panel/` と `packages/ui/.storybook/playwright/` の未使用の export と型を外す。
   - `write-screen-spec` から写した仕様パネルのファイルで、配布元のテストと撮影のヘルパーのための export を残すため。
-  - 写した 7 ファイルのうち 3 ファイルは配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`manager.tsx` は、読み込んだ `panel.json` の形も確認する。`preview.ts` は `Decorator` の型を `@storybook/react-vite` から読む。
+  - 写した 8 ファイルは screens 0.5.0 の配布元を元にしており、そのうち 3 ファイルは 0.5.0 の配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`manager.tsx` は、読み込んだ `panel.json` の形も確認する。`local-file.mts` と `manager.tsx` は、`exactOptionalPropertyTypes` にも合わせた。
 - knip の `ignoreIssues`: `lint/fvsa-rule.mjs` の未使用の export と、JSDoc の型だけで参照する `eslint` を外す。配布元のテストが参照する export を残しつつ、Oxlint では `eslint` を導入せずに規則を動かすため。
+- knip の `ignoreIssues`: `lint/design-system-rule.mjs` の `unlisted` だけを外す。JSDoc の `@import` が参照する `@typescript-eslint/utils` を導入せずに、Oxlint で規則を動かすため。
 - Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `ARTICLE_SOURCES`（`apps/web/src/content/`）でだけ無効にする。記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
 - Oxfmt の `ignorePatterns`（`.oxfmtrc.jsonc`）は次の 4 系統を外す。
   - apm 配置ファイル: 次回 `apm install` で差分が出る。
@@ -144,7 +154,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - Storybook: `**/*.stories.*`、`**/.storybook/*`
 - 設定ファイル: `**/*.config.*`
 - Cloudflare Workers のエントリ: `apps/preview/src/index.ts`、`apps/shell/src/index.ts`
-- Oxlint の plugin: `**/oxlint-plugin.mjs`
+- Oxlint の plugin: `**/oxlint-plugin.mjs`、`lint/design-system-rule.mjs`（`jsPlugins` が default export を読むため）
 - 記事のサンプル: `apps/web/src/content/articles/**/playground/**`
 
 `eslint/max-classes-per-file` は、次のファイルだけを外す。

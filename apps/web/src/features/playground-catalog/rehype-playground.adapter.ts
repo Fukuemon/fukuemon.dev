@@ -88,6 +88,8 @@ function embedElement(tool: PlaygroundTool, src: string, name: string): Element 
       dataPlaygroundSrc: src,
       dataPlaygroundTitle: title,
       dataTestid: `article-detail-embed-${name}`,
+      dataElement: "実行環境の埋め込み枠",
+      dataRepeat: "article-detail-embed-{name}",
     },
     children: [
       {
@@ -97,6 +99,9 @@ function embedElement(tool: PlaygroundTool, src: string, name: string): Element 
           type: "button",
           className: ["playground-embed-open"],
           dataTestid: `article-detail-playground-open-${name}`,
+          dataElement: "実行環境を開く操作",
+          dataKind: "操作",
+          dataRepeat: "article-detail-playground-open-{name}",
         },
         children: [{ type: "text", value: `${title}を開きます` }],
       },

@@ -32,21 +32,22 @@ Oxlint の検査はルートの `oxlint.config.ts` の `no-restricted-imports` �
 
 - packages/content-model の ADR: [@fukuemon/content-model を Astro に依存させず、zod だけに依存する純粋な関数にする](../../packages/content-model/adr/astro-independence.md)
 
-- 規約 1: `apps/web/src/` で `astro:content` を import するのは、`content.config.ts` と `data/` だけにする。
-  - `pages/`、`layouts/`、`features/` は、コンテンツを `apps/web/src/data/articles.ts` が export する関数を通して参照する。Oxlint が検査する。`domain/` と `shared/` は、要る値を引数で受ける。
+- 規約 1: `apps/web/src/` で `astro:content` を import するのは、`content.config.ts` と `infrastructure/` だけにする。
+  - `pages/`、`layouts/`、`features/` は、コンテンツを `apps/web/src/infrastructure/articles.ts` が export する関数を通して参照する。Oxlint が検査する。`domain/` と `shared/` は、要る値を引数で受ける。
 - 規約 2: `@fukuemon/content-model` は Astro に依存しない。
   - `astro` と `astro:content` を依存に入れず、取得済みエントリを引数で受ける。依存宣言と knip が検査する。
 - 規約 3: island（`apps/web/src/{features,shared}/**/*.{tsx,jsx}`）は `astro`、`astro:content`、`.astro` を参照しない。
   - 必要な値は props で受ける。Oxlint が `paths` と `patterns` で禁止する。
 - 規約 4: `packages/` は `apps/` を参照しない。Oxlint が検査する。
 - 規約 5: `apps/web/src/` の層をまたぐ参照を 1 方向にする。
-  - 層と参照してよい向きは [層と置き場](fvsa.md#layers) にあり、`fvsa/layer-dependencies` が検査する。
-    `features/` は `data/`・`domain/`・`shared/` を、`data/` は `domain/`・`shared/` を、`domain/` は `shared/lib/` を、`shared/` は `shared/` だけを参照してよい。
-  - 組み立ての場所の `pages/` は `layouts/`・`features/`・`data/`・`domain/`・`shared/` を、`layouts/` は `features/`・`data/`・`domain/`・`shared/` を参照してよい。
-  - `no-restricted-imports` でも、`features/`・`data/`・`domain/`・`shared/` から `pages/`・`layouts/` への参照を止める。
-    `data/`・`domain/`・`shared/` から `features/` への参照も止める。
+  - 層と参照してよい向きは [層と置き場](../conventions/code-layers.md#layers) にあり、`fvsa/layer-dependencies` が検査する。
+    `features/` は `infrastructure/`・`domain/`・`shared/` を、`infrastructure/` は `domain/`・`shared/` を、`domain/` は `shared/lib/` を、`shared/` は `shared/` だけを参照してよい。
+  - 組み立ての場所の `pages/` は `layouts/`・`features/`・`infrastructure/`・`domain/`・`shared/` を参照してよい。
+    `layouts/` は `features/`・`infrastructure/`・`domain/`・`shared/` を参照してよい。
+  - `no-restricted-imports` でも、`features/`・`infrastructure/`・`domain/`・`shared/` から `pages/`・`layouts/` への参照を止める。
+    `infrastructure/`・`domain/`・`shared/` から `features/` への参照も止める。
   - `shared/` と `domain/` が機能のものを使うときは引数で受ける。パスを文字列で持つと、ディレクトリ移動時に typecheck も lint も追従しない。
-  - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。2 つ以上の feature が使うものは、`data/`、`domain/`、`shared/` のどれかへ移す。
+  - feature どうしの参照はエイリアス（`~/features/`）と相対パスの両方を止める。`oxlint.config.ts` は `features/` 配下を動的に読んで override を作り、`apps/web/src/` がなければ読み込みを失敗させる。feature の間で要るものは、種類の合う層へ移す。`infrastructure/` と `domain/` に置くかは、機能の数でなくコードの種類で決まる。基準は [層と置き場の Promotion](../conventions/code-layers.md#promotion) にある。
 
 tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除き、package ごとに許可する依存先は次のとおり。
 
@@ -57,7 +58,7 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - `apps/web` は `@fukuemon/ui`、`@fukuemon/content-model`、`@fukuemon/playground-project` に依存し、開発依存で `@fukuemon/e2e` を持つ。
   - tsconfig は `@fukuemon/config` の `base.json` と `astro/tsconfigs/strict` を `extends` し、`e2e/` は外して `e2e/tsconfig.json` で検査する。
 - `apps/web/e2e/` は `apps/web` のコードを import せず、ビルド済みの `apps/web/dist/` を配信して開く（Oxlint で禁止）。実行方法は [E2E のテスト](../testing/e2e.md#running-tests) にある。
-- `apps/playground` は `@fukuemon/ui`、`@fukuemon/playground-project`、実行環境 3 package、`@fukuemon/runtime-bridge` に依存する。`apps/web`、`@fukuemon/content-model`、`@webcontainer/api` には直接依存しない。
+- `apps/playground` は `@fukuemon/ui`、`@fukuemon/playground-project`、実行環境 3 package、`@fukuemon/runtime-bridge` に依存する。`apps/web`、`@fukuemon/content-model`、`unkernel` には直接依存しない。
   - `apps/playground/src/` 内の import の向きは [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#ディレクトリ) にある。
 
 ## packages/ui と実行環境の所有境界
@@ -68,11 +69,12 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - カタログの Worker 設定とヘッダは `apps/docs-site/` が持つ。
 - `@fukuemon/node-runtime`、`@fukuemon/sql-runtime`、`@fukuemon/go-runtime` は、workspace の他 package にも React にも依存しない。
   - `@fukuemon/runtime-bridge` は `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存し、React には依存しない。
-- `node-runtime`: `@webcontainer/api` に依存するのは `@fukuemon/node-runtime` だけにする。
-  - import は `packages/node-runtime/src/webcontainer/` のみに限り、他所の import は Oxlint が禁止する。`guest/` はブラウザ側のコードから切り離す。
+- `node-runtime`: `unkernel` に依存するのは `@fukuemon/node-runtime` だけにする。
+  - 製品のコードの import は `packages/node-runtime/src/unkernel/` の `index.ts` と `kernel.ts` に限る。テストと、テスト用の偽物（`src/test/`）は除く。
+  - `guest/` はブラウザ側のコードから切り離し、`guest/` が `node-runtime/` の直下と `unkernel/` を import するのを Oxlint が禁止する。
 - Go 単一 WASM: `@fukuemon/go-runtime` は訪問者の Go コードを動かす単一の WASM ビルドを `packages/go-runtime/go/` に閉じる。
   - Cloudflare Workers の 1 ファイル上限（25 MiB）のため配信時は 2 ファイルに分けて結合コンパイルする。`wasm_exec.js` は `mise.toml` の Go と一致させる。
-  - `packages/*` と `packages/go-runtime/go/` は、`fvsa` の層（[層と置き場](fvsa.md#roots)）の対象にしない。Go の単一 WASM は `package main` であり、層の検査を当てない。
+  - `packages/*` と `packages/go-runtime/go/` は、`fvsa` の層（[層と置き場](../conventions/code-layers.md#roots)）の対象にしない。Go の単一 WASM は `package main` であり、層の検査を当てない。
 - SQL / PGlite: `@fukuemon/sql-runtime` はページの Web Worker に PGlite を 1 つだけ動かす。
   - SQL ペインと Go 実行環境は `SqlDatabase` 経由で直接共有し、Node 実行環境は `@fukuemon/runtime-bridge` の Unix ドメインソケット経由で共有する。
   - WebKit の COEP 要件のため、Worker 出力はチャンク分割せず単一ファイル（`pglite-worker-<hash>.js`）にする。

@@ -7,6 +7,7 @@ import { stubPlayground } from "../tests/fixtures/stub-playground";
 import { htmlElement } from "../tests/selectors/garden";
 import { presetSettings } from "../tests/widgets/actions/preset-settings";
 import { seenBefore } from "../tests/widgets/actions/seen-before";
+import { unbuiltNames } from "./unbuilt-elements";
 
 /** 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。 */
 
@@ -34,8 +35,6 @@ type Target = {
   open: (page: Page) => Promise<void>;
   absent: (viewport: ViewportName) => string[];
 };
-
-const HEADER_NAV = ["ヘッダーナビ「記事」", "ヘッダーナビ「プレイグラウンド」"];
 
 const SERIES_ARTICLE = "/articles/article-elements/body-and-figure";
 const EMBED_ARTICLE = "/articles/article-elements/playground-sql";
@@ -69,15 +68,17 @@ const GARDEN_ONLY = [
   "庭の中の移動ボタン",
 ];
 
-const UNIMPLEMENTED_ARTICLE_BAR = [
-  "バーのペインボタン",
-  "バーの「保存」ボタン",
-  "バーの「実行」ボタン",
-  "面の高さを変えるボタン",
-  "節のコードを切り替えるボタン",
-];
-
 const TARGETS: Target[] = [
+  {
+    screenId: "site-layout",
+    stateId: "initial",
+    markdown: "docs/screens/site/site-layout.md",
+    fullPage: false,
+    open: async (page) => {
+      await page.goto("/404");
+    },
+    absent: () => [],
+  },
   {
     screenId: "not-found",
     stateId: "initial",
@@ -96,7 +97,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto("/articles");
     },
-    absent: () => ["空表示の案内"],
+    absent: () => unbuiltNames("article-list"),
   },
   {
     screenId: "series-detail",
@@ -117,7 +118,7 @@ const TARGETS: Target[] = [
       await page.goto(SERIES_ARTICLE);
     },
     absent: () => [
-      ...UNIMPLEMENTED_ARTICLE_BAR,
+      ...unbuiltNames("article-detail"),
       "実行環境の埋め込み枠",
       "実行環境を開く操作",
       "「前の記事」リンク",
@@ -131,7 +132,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await page.goto(EMBED_ARTICLE);
     },
-    absent: () => [...UNIMPLEMENTED_ARTICLE_BAR, "「次の記事」リンク"],
+    absent: () => [...unbuiltNames("article-detail"), "「次の記事」リンク"],
   },
   {
     screenId: "article-detail",
@@ -144,7 +145,7 @@ const TARGETS: Target[] = [
       await page.locator('[data-testid^="article-detail-playground-open-"]').click();
       await expect(page.locator(".playground-embed-frame")).toBeVisible();
     },
-    absent: () => [...UNIMPLEMENTED_ARTICLE_BAR, "実行環境を開く操作", "「次の記事」リンク"],
+    absent: () => [...unbuiltNames("article-detail"), "実行環境を開く操作", "「次の記事」リンク"],
   },
   {
     screenId: "playground-list",
@@ -193,9 +194,6 @@ const TARGETS: Target[] = [
       await expect(htmlElement(page)).not.toHaveClass(/\benter\b/);
     },
     absent: () => [
-      "サイトヘッダー",
-      "サイトロゴ",
-      ...HEADER_NAV,
       "薄墨の背景",
       "活動リンク",
       "外部アカウントリンク",
@@ -280,6 +278,7 @@ for (const target of TARGETS) {
         snapshotsDir: SNAPSHOTS_DIR,
         markdownPath: `${ROOT}${target.markdown}`,
         absent: target.absent(viewport.name),
+        marked: true,
       });
     });
   }

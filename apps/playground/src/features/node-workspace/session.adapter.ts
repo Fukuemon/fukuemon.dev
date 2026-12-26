@@ -8,14 +8,14 @@ import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridg
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
 
-import type { LoadFailed, ProjectLoad } from "../../data/project/project";
-import { type Sample, nodeHttpSample, storageScopeOf } from "../../data/samples/samples";
+import type { LoadFailed, ProjectLoad } from "../../infrastructure/project/project";
+import { type Sample, nodeHttpSample, storageScopeOf } from "../../domain/samples/samples";
 import {
   type Workspace,
   type WorkspaceLoad,
   createWorkspace,
   workspaceKey,
-} from "../../data/persistence/workspace";
+} from "../../infrastructure/persistence/workspace";
 import { projectName } from "../../domain/project/labels";
 import { materialIdOf } from "../../domain/project/material-id";
 import { type InstallWarning, createInstallWarning } from "./install-warning.adapter";

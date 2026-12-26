@@ -8,6 +8,8 @@
  *
  * - Story の `parameters.screens`（`screenId` と `stateId`）で、panel.json の画面と状態の画像を選ぶ。
  * - 「選択」にすると、プレビューに選択の層を置かせる。プレビューで要素を押すか、行の一覧から選ぶ。
+ * - 行は、構成番号（`3`、`3-1`）を付け、子の行を親の下に字下げして並べる。
+ * - 共通レイアウト（`kind: layout`）の Story では、共通レイアウトの行を出す。画面の Story では、共通の領域がどの仕様にあるかを示す。
  * - 画像の幅は、設定の並びで先頭の幅を出し、ほかの幅へ切り替えられる。
  * - local の panel.json のときだけ、原典の Markdown の行と、振る舞いの文の編集の欄（behavior-editor.tsx）を出す。共有用は閲覧だけにする。
  * React は Storybook の manager が持つものを使う（`react` の import を manager が自分の React に差し替える）。
@@ -19,11 +21,12 @@ import { AddonPanel } from "storybook/internal/components";
 import { addons, types, useChannel, useParameter, useStorybookState } from "storybook/manager-api";
 import { BehaviorEditor, type UpdateSession } from "./behavior-editor.tsx";
 import type { EditorSession } from "./local-file.mts";
-import { PANEL_EVENTS, acceptsSelection, chooseCandidate, type Candidate, type ModeMessage, type SelectionResult } from "./selection.mts";
+import { PANEL_EVENTS, acceptsSelection, chooseCandidate, type Candidate, type ModeMessage, type ScreenKind, type SelectionResult } from "./selection.mts";
 
 const ADDON_ID = "screens-panel";
 const BOX_COLOR = "#e11d48";
 const PERCENT = 100;
+const KIND_LABELS: Record<ScreenKind, string> = { screen: "画面", dialog: "ダイアログ", layout: "共通レイアウト" };
 
 /** `registerScreensPanel` の設定。`dataUrl` は manager のページからの相対か絶対の URL。 */
 export type ScreensPanelOptions = {
@@ -43,7 +46,10 @@ type ActionStep =
   | { type: "note"; text: string };
 type PanelElement = {
   name: string;
+  number: string;
+  parent?: string;
   kind: string;
+  component?: string;
   testid?: string;
   overview: string[];
   visibilityConditions: string[];
@@ -54,7 +60,7 @@ type PanelElement = {
 type PanelScreen = {
   id: string;
   title: string;
-  kind: "screen" | "dialog";
+  kind: ScreenKind;
   filePath: string;
   states: { id: string; label: string }[];
   elements: PanelElement[];
@@ -99,7 +105,13 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
 
   const screen = load.kind === "ready" ? load.data.screens.find((item) => item.id === screens?.screenId) : undefined;
   const elements = useMemo(
-    () => (screen?.elements ?? []).map((element) => ({ name: element.name, kind: element.kind, ...(element.testid !== undefined ? { testid: element.testid } : {}) })),
+    () =>
+      (screen?.elements ?? []).map((element) => ({
+        name: element.name,
+        kind: element.kind,
+        ...(element.testid !== undefined ? { testid: element.testid } : {}),
+        ...(element.parent !== undefined ? { parent: element.parent } : {}),
+      })),
     [screen],
   );
   const screenKind = screen?.kind ?? "screen";
@@ -174,12 +186,13 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
   const snapshot = shownViewport !== undefined ? byViewport[shownViewport] : undefined;
   const element = screen.elements.find((item) => item.name === picked);
   const state = screen.states.find((item) => item.id === stateId);
+  const layouts = screen.kind === "screen" ? load.data.screens.filter((item) => item.kind === "layout") : [];
 
   return (
     <div style={styles.root} data-screens-panel="">
       <div style={styles.toolbar}>
         <span>
-          {screen.title}（{screen.id}）・状態 {state?.label ?? stateId}（{stateId}）
+          {KIND_LABELS[screen.kind]} {screen.title}（{screen.id}）・状態 {state?.label ?? stateId}（{stateId}）
         </span>
         <button type="button" aria-pressed={!selecting} onClick={() => setSelecting(false)}>
           操作
@@ -194,7 +207,7 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
         ))}
       </div>
       <div style={styles.columns}>
-        <SnapshotView base={load.base} snapshot={snapshot} selected={element?.name} stateId={stateId} />
+        <SnapshotView base={load.base} snapshot={snapshot} selected={element} stateId={stateId} />
         <div style={styles.detail}>
           {result?.kind === "candidates" ? (
             <section data-screens-panel-candidates="">
@@ -203,7 +216,9 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
                 {result.candidates.map((candidate) => (
                   <li key={candidate.name}>
                     <button type="button" data-screens-panel-candidate={candidate.name} onClick={() => pickCandidate(candidate)}>
-                      {candidate.matches > 1 ? `${candidate.name}（見えている要素 ${String(candidate.matches)} 件）` : candidate.name}
+                      {candidate.matches > 1
+                        ? `${labelOf(screen, candidate.name)}（見えている要素 ${String(candidate.matches)} 件）`
+                        : labelOf(screen, candidate.name)}
                     </button>
                   </li>
                 ))}
@@ -211,9 +226,14 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
             </section>
           ) : null}
           {result?.kind === "none" ? <p style={styles.note}>押した要素は、この画面の構成要素の表のどの行にも当たらない。</p> : null}
+          {layouts.map((layout) => (
+            <p key={layout.id} style={styles.note} data-screens-panel-layout={layout.id}>
+              全ての画面に共通する領域は、共通レイアウト「{layout.title}」（{layout.id}）の Story で選ぶ。
+            </p>
+          ))}
           {result?.kind === "ambiguous" ? (
             <p style={styles.note} data-screens-panel-ambiguous={result.name}>
-              {`${result.name} の探し方に、見えている要素が ${String(result.matches)} 件当たるので、行を選ばない。撮影もこの状態では止まる。表の要素 ID か、試作の data-element を直す。`}
+              {`${result.name} の探し方に、見えている要素が ${String(result.matches)} 件当たるので、行を選ばない。撮影もこの状態では止まる。表の要素 ID か、Story の data-element を直す。`}
             </p>
           ) : null}
           {element !== undefined ? <ElementView element={element} screen={screen} /> : null}
@@ -229,9 +249,9 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
             <h3 style={styles.heading}>構成要素</h3>
             <ul data-screens-panel-rows="">
               {screen.elements.map((item) => (
-                <li key={item.name}>
-                  <button type="button" aria-current={item.name === picked} onClick={() => pickRow(item.name)}>
-                    {item.name}
+                <li key={item.name} {...(item.parent !== undefined ? { style: styles.child } : {})}>
+                  <button type="button" data-screens-panel-row={item.name} aria-current={item.name === picked} onClick={() => pickRow(item.name)}>
+                    {item.number} {item.name}
                   </button>
                 </li>
               ))}
@@ -243,9 +263,9 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
   );
 }
 
-function SnapshotView({ base, snapshot, selected, stateId }: { base: URL; snapshot: Snapshot | undefined; selected: string | undefined; stateId: string }): ReactElement {
+function SnapshotView({ base, snapshot, selected, stateId }: { base: URL; snapshot: Snapshot | undefined; selected: PanelElement | undefined; stateId: string }): ReactElement {
   if (snapshot === undefined) return <p style={styles.note}>状態 {stateId} の画像が無い。</p>;
-  const bounds = selected !== undefined ? snapshot.bounds[selected] : undefined;
+  const bounds = selected !== undefined ? snapshot.bounds[selected.name] : undefined;
   const { width, height } = snapshot.viewport;
   return (
     <div style={styles.image}>
@@ -255,7 +275,7 @@ function SnapshotView({ base, snapshot, selected, stateId }: { base: URL; snapsh
         style={{ width: "100%", display: "block" }}
       />
       {/* constraint: 撮影の画像は fullPage にせず画面の幅と高さで撮るので、座標を画面の大きさに対する割合で置く */}
-      {bounds !== undefined ? (
+      {bounds !== undefined && selected !== undefined ? (
         <div
           data-screens-panel-box=""
           style={{
@@ -267,7 +287,9 @@ function SnapshotView({ base, snapshot, selected, stateId }: { base: URL; snapsh
             outline: `2px solid ${BOX_COLOR}`,
             pointerEvents: "none",
           }}
-        />
+        >
+          <span style={styles.badge}>{selected.number}</span>
+        </div>
       ) : null}
     </div>
   );
@@ -277,10 +299,24 @@ function ElementView({ element, screen }: { element: PanelElement; screen: Panel
   const source = screen.source?.elements[element.name];
   return (
     <section data-screens-panel-element={element.name}>
-      <h3 style={styles.heading}>{element.name}</h3>
+      <h3 style={styles.heading}>
+        {element.number} {element.name}
+      </h3>
       <dl style={styles.list}>
+        {element.parent !== undefined ? (
+          <>
+            <dt>親</dt>
+            <dd>{labelOf(screen, element.parent)}</dd>
+          </>
+        ) : null}
         <dt>種別</dt>
         <dd>{element.kind}</dd>
+        {element.component !== undefined ? (
+          <>
+            <dt>コンポーネント</dt>
+            <dd>{element.component}</dd>
+          </>
+        ) : null}
         <dt>要素 ID</dt>
         <dd>{element.testid ?? "（無し）"}</dd>
         <Lines label="概要" lines={element.overview} />
@@ -300,6 +336,11 @@ function ElementView({ element, screen }: { element: PanelElement; screen: Panel
       </dl>
     </section>
   );
+}
+
+function labelOf(screen: PanelScreen, name: string): string {
+  const element = screen.elements.find((item) => item.name === name);
+  return element === undefined ? name : `${element.number} ${element.name}`;
 }
 
 function Lines({ label, lines }: { label: string; lines: readonly string[] }): ReactElement | null {
@@ -376,4 +417,6 @@ const styles = {
   heading: { fontSize: 14, margin: "8px 0 4px" },
   list: { margin: 0 },
   note: { padding: 12 },
+  child: { marginLeft: 16 },
+  badge: { position: "absolute", top: 0, left: 0, padding: "0 4px", background: BOX_COLOR, color: "#ffffff", fontSize: 11, lineHeight: "16px" },
 } as const;

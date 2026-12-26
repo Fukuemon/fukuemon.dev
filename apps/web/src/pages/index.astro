@@ -36,7 +36,7 @@ const scrollGardenBundle = import.meta.env.DEV || import.meta.env.PUBLIC_GARDEN_
     <InkGate inkStart={SIGN_LEAD} moveStart={INTRO.move0} />
   </GardenStage>
   {/* 庭を出すときは、GardenStage の CSS が歯車を画面の右下に移す */}
-  <footer slot="footer" class={styles["footer"]} data-top-footer data-testid="top-garden-footer">
+  <footer slot="footer" class={styles["footer"]} data-top-footer data-element="トップフッター" data-testid="top-garden-footer">
     <div class={styles["inner"]}>
       <SiteSettingsButton />
     </div>

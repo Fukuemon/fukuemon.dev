@@ -352,7 +352,7 @@ sequenceDiagram
 - `<slug>` は、ファイルの名前である。英小文字、数字、ハイフンだけを使う。
 - 置いたスライドは、全て公開する。下書きの状態は持たない。
 - `apps/web` のビルドは、Markdown を、記事の Markdown の処理に通さない。文字列として読み、`buildSlidesPage` に渡す。
-- slug の一覧と Markdown を読む関数は、`apps/web/src/data/` に置く。`/slides/<slug>` の HTML は、`apps/web/src/pages/slides/` のエンドポイントが出力する。
+- slug の一覧と Markdown を読む関数は、`apps/web/src/infrastructure/` に置く。`/slides/<slug>` の HTML は、`apps/web/src/pages/slides/` のエンドポイントが出力する。
 - `tokensCss` には、エディタと同じサブパスで、`@fukuemon/ui` のトークンの CSS を文字列として読んで渡す。テーマの CSS が参照する変数の名前が、エディタと同じになる。
 
 次の図は、ビルドの流れを示す。
@@ -517,7 +517,7 @@ JavaScript が有効なときは、ページの 1 つの `<script>` が、次の
 - `packages/slides/`: テーマ、テンプレート、Marp の設定、ページを組み立てる関数。
 - `apps/web/src/content/slides/<slug>.md`: 運営者が公開するスライドの Markdown。
 - `apps/playground/src/shared/code-editor/`: CodeMirror 6 の拡張の組み立てと、エディタの状態の保持。
-- `apps/web/src/data/`: slug の一覧と Markdown を読む関数。
+- `apps/web/src/infrastructure/`: slug の一覧と Markdown を読む関数。
 - `apps/web/src/pages/slides/`: `/slides/<slug>` の HTML を出力するエンドポイント。
 - `apps/web/src/features/articles/`: `::slides` を処理するプラグイン。ディレクティブの解析に、`remark-directive` を使う。
 - `packages/ui/package.json`: `exports` に、トークンの CSS のサブパスを足す。

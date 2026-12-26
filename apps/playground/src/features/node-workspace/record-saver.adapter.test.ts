@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { Workspace } from "../../data/persistence/workspace";
+import type { Workspace } from "../../infrastructure/persistence/workspace";
 import type { NodeRecord } from "./node-record.logic";
 import { createRecordSaver } from "./record-saver.adapter";
 

@@ -19,7 +19,7 @@ import { listUnkernelMaterials } from "../../../../scripts/unkernel-materials.mt
 
 /**
  * 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。
- * ビルドした apps/playground を配信して撮る。Node の実行環境は WebContainers を使うので、外部のネットワークに繋がる環境で流す。
+ * ビルドした apps/playground を配信して撮る。Node の実行環境は unkernel のイメージを配信元から読むので、配信先に繋がる環境で流す。
  */
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -437,9 +437,7 @@ const TARGETS: Target[] = [
     stateId: "boot-failed",
     markdown: CODE,
     open: async (page, _viewport, context) => {
-      await context.route(/(staticblitz\.com|webcontainer-api\.io|stackblitz\.com)/, (route) =>
-        route.abort(),
-      );
+      await context.route("**/images/node/**", (route) => route.abort());
       await page.goto("/code/");
       await expect(byId(page, "editor")).toBeVisible();
     },

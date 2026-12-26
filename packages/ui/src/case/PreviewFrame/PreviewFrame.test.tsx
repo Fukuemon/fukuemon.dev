@@ -9,21 +9,16 @@ const { Default, Empty, Error, Pending } = composeStories(stories);
 
 describe("PreviewFrame", () => {
   beforeEach(() => {
-    for (const spy of [Default.args.onNavigate, Default.args.onOpenTab, Default.args.onReload]) {
+    for (const spy of [Default.args.onNavigate, Default.args.onReload]) {
       vi.mocked(spy)?.mockClear();
     }
   });
 
-  it("testIds を、再読み込み、URL の欄、別のタブで開く、iframe を置く領域に付ける", () => {
-    render(
-      <Default testIds={{ reload: "reload", url: "url", openTab: "open-tab", frame: "frame" }} />,
-    );
+  it("testIds を、再読み込み、URL の欄、iframe を置く領域に付ける", () => {
+    render(<Default testIds={{ reload: "reload", url: "url", frame: "frame" }} />);
     expect(screen.getByTestId("reload")).toBe(screen.getByRole("button", { name: "再読み込み" }));
     expect(screen.getByTestId("url")).toBe(
       screen.getByRole("textbox", { name: "プレビューの URL" }),
-    );
-    expect(screen.getByTestId("open-tab")).toBe(
-      screen.getByRole("button", { name: /別のタブで開く/ }),
     );
     expect(screen.getByTestId("frame")).toContainElement(screen.getByTitle("プレビューの画面"));
   });
@@ -36,13 +31,11 @@ describe("PreviewFrame", () => {
     expect(screen.getByTitle("プレビューの画面")).toBeInTheDocument();
   });
 
-  it("帯には、再読み込み、URL の欄、別のタブで開くの順に並べる", () => {
+  it("帯には、再読み込み、URL の欄の順に並べる", () => {
     render(<Default />);
     const reload = screen.getByRole("button", { name: "再読み込み" }).getBoundingClientRect();
     const field = screen.getByRole("textbox", { name: "プレビューの URL" }).getBoundingClientRect();
-    const openTab = screen.getByRole("button", { name: "別のタブで開く" }).getBoundingClientRect();
     expect(reload.right).toBeLessThanOrEqual(field.left);
-    expect(field.right).toBeLessThanOrEqual(openTab.left);
   });
 
   it("Enter キーで欄の文字を onNavigate に渡し、欄に url を出し直す", async () => {
@@ -65,21 +58,15 @@ describe("PreviewFrame", () => {
     expect(Default.args.onNavigate).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["再読み込み", "onReload"],
-    ["別のタブで開く", "onOpenTab"],
-  ] as const)(
-    "打ちかけのまま「%s」を押すと、欄に url を出し直し、%s だけを呼ぶ",
-    async (name, handler) => {
-      render(<Default />);
-      const field = screen.getByRole("textbox", { name: "プレビューの URL" });
-      await userEvent.type(field, "b");
-      await userEvent.click(screen.getByRole("button", { name }));
-      expect(field).toHaveValue("localhost:3000/");
-      expect(Default.args[handler]).toHaveBeenCalledOnce();
-      expect(Default.args.onNavigate).not.toHaveBeenCalled();
-    },
-  );
+  it("打ちかけのまま「再読み込み」を押すと、欄に url を出し直し、onReload だけを呼ぶ", async () => {
+    render(<Default />);
+    const field = screen.getByRole("textbox", { name: "プレビューの URL" });
+    await userEvent.type(field, "b");
+    await userEvent.click(screen.getByRole("button", { name: "再読み込み" }));
+    expect(field).toHaveValue("localhost:3000/");
+    expect(Default.args.onReload).toHaveBeenCalledOnce();
+    expect(Default.args.onNavigate).not.toHaveBeenCalled();
+  });
 
   it("ウィンドウを切り替えて欄にフォーカスが残るときは、打ちかけの文字を残す", async () => {
     render(<Default />);
@@ -105,14 +92,6 @@ describe("PreviewFrame", () => {
       expect(field).toHaveValue("localhost:3000/a");
     },
   );
-
-  it("別のタブで開くボタンは、説明を持ち、押すと onOpenTab を呼ぶ", async () => {
-    render(<Default />);
-    const button = screen.getByRole("button", { name: "別のタブで開く" });
-    expect(button).toHaveAccessibleDescription("同じブラウザでだけ開けます");
-    await userEvent.click(button);
-    expect(Default.args.onOpenTab).toHaveBeenCalledOnce();
-  });
 
   it("onNavigate を渡さないときは、欄を書き換えられない", () => {
     render(<Empty />);
@@ -155,7 +134,7 @@ describe("PreviewFrame", () => {
     expect(Default.args.onReload).toHaveBeenCalledOnce();
   });
 
-  it("onReload と onOpenTab を渡さないときはボタンを出さず、エラーでは iframe を描かない", () => {
+  it("onReload を渡さないときはボタンを出さず、エラーでは iframe を描かない", () => {
     const { unmount } = render(<Empty />);
     expect(screen.queryByRole("button")).toBeNull();
     unmount();

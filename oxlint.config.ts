@@ -13,7 +13,7 @@ type Restriction = {
   message: string;
 };
 
-const RULE_1 = "コンテンツの参照は data/ の公開関数を通す (context/codebase.md 規約 1)";
+const RULE_1 = "コンテンツの参照は infrastructure/ の公開関数を通す (context/codebase.md 規約 1)";
 const RULE_3 =
   "island は Astro を import しない。素の props だけを受ける (context/codebase.md 規約 3)";
 
@@ -26,21 +26,12 @@ const noPagesLayouts: Restriction[] = [
   {
     group: ["**/pages/**", "~/pages/**", "**/layouts/**", "~/layouts/**"],
     message:
-      "features と data / domain / shared は pages / layouts を参照しない (context/codebase.md 規約 5)",
+      "features と infrastructure / domain / shared は pages / layouts を参照しない (context/codebase.md 規約 5)",
   },
 ];
 
-const noWebcontainer: Restriction[] = [
-  {
-    name: "@webcontainer/api",
-    message:
-      "@webcontainer/api は packages/node-runtime/src/webcontainer/ だけが import する (packages/node-runtime/DesignDoc.md)",
-  },
-];
-
-// override は規則を置き換えるので、どの entry にも @webcontainer/api の禁止を足す
 function restrict(paths: Restriction[], patterns: Restriction[]): OxlintOverride["rules"] {
-  return { "no-restricted-imports": ["error", { paths: [...paths, ...noWebcontainer], patterns }] };
+  return { "no-restricted-imports": ["error", { paths, patterns }] };
 }
 
 function escapeRegex(s: string): string {
@@ -70,7 +61,7 @@ function featureOverrides(): OxlintOverride[] {
     const otherFeatures: Restriction[] = others.map((other) => ({
       regex: `^(~/features/|(\\.\\./)+(features/)?)${escapeRegex(other)}(/|$)`,
       message:
-        "feature どうしは参照しない。2 つ以上の feature が使うものは shared/ へ移す (context/codebase.md 規約 5)",
+        "feature どうしは参照しない。2 つ以上の feature が使うものは種類の合う層へ移す (context/codebase.md 規約 5)",
     }));
     const dir = `${FEATURES_DIR}/${feature}`;
     const base = [...noPagesLayouts, ...otherFeatures];
@@ -91,7 +82,7 @@ function featureOverrides(): OxlintOverride[] {
 const noFeaturesFromLayers: Restriction[] = [
   {
     group: ["**/features/**", "~/features/**"],
-    message: "data、domain、shared は features を参照しない (context/codebase.md 規約 5)",
+    message: "infrastructure、domain、shared は features を参照しない (context/codebase.md 規約 5)",
   },
 ];
 
@@ -233,6 +224,7 @@ const DEFAULT_EXPORT_REQUIRED = [
   "apps/preview/src/index.ts",
   "apps/shell/src/index.ts",
   "**/oxlint-plugin.mjs",
+  "lint/design-system-rule.mjs",
   `${ARTICLE_SOURCES}/articles/**/playground/**`,
 ];
 
@@ -292,7 +284,6 @@ export default defineConfig({
     "react/purity": "error",
     "react/immutability": "error",
     "react/refs": "error",
-    "no-restricted-imports": ["error", { paths: noWebcontainer }],
     ...Object.fromEntries(JSX_A11Y_RULES.map((rule) => [rule, "error"])),
     // 横か縦にスクロールする領域は、キーボードでスクロールできるよう tabIndex={0} を付ける (WCAG 2.1.1)。role="region" か role="log" を書いた要素だけを許す。role を書かない要素（section、story の ol）は行ごとに抑制する
     "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["tabpanel", "region", "log"] }],
@@ -322,7 +313,7 @@ export default defineConfig({
       ]),
     },
     {
-      files: ["apps/web/src/data/**"],
+      files: ["apps/web/src/infrastructure/**"],
       rules: restrict([], [...noFeaturesFromLayers, ...noPagesLayouts]),
     },
     {
@@ -370,10 +361,6 @@ export default defineConfig({
       rules: restrict([], noAppCodeFromE2e),
     },
     {
-      files: ["packages/node-runtime/src/webcontainer/**"],
-      rules: { "no-restricted-imports": ["error", { patterns: noPackagesToApps }] },
-    },
-    {
       // guest/ は実行環境の中の Node で動き、ブラウザのコードと分ける (packages/node-runtime/DesignDoc.md)
       files: ["packages/node-runtime/src/guest/**"],
       rules: restrict(
@@ -383,7 +370,7 @@ export default defineConfig({
           {
             regex: "^\\.\\./",
             message:
-              "guest/ は、node-runtime/ の直下と webcontainer/ を import しない (packages/node-runtime/DesignDoc.md)",
+              "guest/ は、node-runtime/ の直下と unkernel/ を import しない (packages/node-runtime/DesignDoc.md)",
           },
         ],
       ),
@@ -410,6 +397,42 @@ export default defineConfig({
       files: ["**/*.d.ts"],
       rules: { "typescript/consistent-type-definitions": "off" },
     },
+    {
+      files: [
+        "packages/ui/src/**/*.{ts,tsx,js,jsx}",
+        "apps/web/src/**/*.{ts,tsx,js,jsx}",
+        "apps/playground/src/**/*.{ts,tsx,js,jsx}",
+      ],
+      rules: {
+        "design-system/no-raw-values": ["error", { basePrefixes: ["--base-", "--app-dark-"] }],
+      },
+    },
+    {
+      files: ["apps/web/src/**/*.{ts,tsx,js,jsx}", "apps/playground/src/**/*.{ts,tsx,js,jsx}"],
+      rules: {
+        "design-system/no-conditional-overlay": [
+          "error",
+          {
+            sources: ["@fukuemon/ui"],
+            overlays: ["Dialog", "ConfirmDialog", "FileDrawer"],
+            openProp: "isOpen",
+          },
+        ],
+        "design-system/required-parts": [
+          "error",
+          { sources: ["@fukuemon/ui"], parts: { ToastProvider: ["ToastViewport"] } },
+        ],
+      },
+    },
+    {
+      // constraint: トークン定義とトップの庭の場面の色の表はトークン対象外 (context/conventions/styling.md)
+      files: [
+        "packages/ui/src/tokens/**",
+        "apps/web/src/features/garden-scene/scene-colors.logic.ts",
+        "apps/web/src/features/garden-scene/scene-colors.logic.test.ts",
+      ],
+      rules: { "design-system/no-raw-values": "off" },
+    },
   ],
-  jsPlugins: ["./lint/oxlint-plugin.mjs"],
+  jsPlugins: ["./lint/oxlint-plugin.mjs", "./lint/design-system-rule.mjs"],
 });

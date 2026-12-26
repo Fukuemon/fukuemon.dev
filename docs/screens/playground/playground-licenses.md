@@ -5,6 +5,7 @@ kind: screen
 url: /licenses
 roles: [訪問者]
 viewports: [desktop, mobile]
+layout: none
 ---
 
 # playground-licenses ライセンス

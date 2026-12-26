@@ -6,7 +6,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import page from "../../layouts/Page.module.css";
 import styles from "../../features/articles/Article.module.css";
 import prose from "../../features/articles/Prose.module.css";
-import { listArticlePaths, renderArticle, type ArticlePageProps } from "../../data/articles";
+import { listArticlePaths, renderArticle, type ArticlePageProps } from "../../infrastructure/articles";
 
 const ISO_DATE_LENGTH = 10;
 
@@ -28,10 +28,10 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, ISO_DATE_LENGTH);
   <div class:list={[page["page"], page["column"]]}>
     <article class={styles["article"]}>
       <header class={styles["header"]}>
-        <h1 class={page["title"]} data-testid="article-detail-title">
+        <h1 class={page["title"]} data-element="記事タイトル" data-testid="article-detail-title">
           {title}
         </h1>
-        <p class={styles["dates"]} data-testid="article-detail-dates">
+        <p class={styles["dates"]} data-element="公開日と更新日" data-testid="article-detail-dates">
           <time datetime={toIsoDate(publishedAt)}>{toIsoDate(publishedAt)}</time>
           {
             updatedAt && (
@@ -42,7 +42,7 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, ISO_DATE_LENGTH);
           }
         </p>
       </header>
-      <div class={prose["prose"]} data-prose data-testid="article-detail-body">
+      <div class={prose["prose"]} data-prose data-element="記事本文" data-testid="article-detail-body">
         <Content />
       </div>
       <PlaygroundEmbedScript />
@@ -59,6 +59,12 @@ const toIsoDate = (d: Date) => d.toISOString().slice(0, ISO_DATE_LENGTH);
               progress: "article-detail-series-progress",
               prev: "article-detail-series-prev",
               next: "article-detail-series-next",
+            }}
+            marks={{
+              root: { "data-element": "シリーズの案内" },
+              progress: { "data-element": "シリーズの位置表示" },
+              prev: { "data-element": "「前の記事」リンク", "data-kind": "操作" },
+              next: { "data-element": "「次の記事」リンク", "data-kind": "操作" },
             }}
           />
         )

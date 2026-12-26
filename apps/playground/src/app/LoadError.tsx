@@ -1,6 +1,6 @@
 import { Button, Link } from "@fukuemon/ui";
 
-import type { LoadFailed } from "../data/project/project";
+import type { LoadFailed } from "../infrastructure/project/project";
 import { PLAYGROUND_LIST_URL } from "../shared/page-header/ListBackLink";
 import styles from "./LoadError.module.css";
 import { title } from "./Titles";

@@ -9,12 +9,19 @@ import styles from "./paper.module.css";
 <section
   class={styles["section"]}
   data-garden-card
+  data-element="プロフィールセクション"
   data-testid="top-garden-profile"
   aria-labelledby="profile"
 >
   <div class={styles["profileGrid"]} data-garden-margin>
     <div class={styles["identity"]}>
-      <h1 id="profile" data-testid="top-garden-title" tabindex="-1" class={styles["nameHeading"]}>
+      <h1
+        id="profile"
+        data-element="プロフィール見出し"
+        data-testid="top-garden-title"
+        tabindex="-1"
+        class={styles["nameHeading"]}
+      >
         {identity.handle}
       </h1>
       <p class={styles["meta"]}>
@@ -39,6 +46,9 @@ import styles from "./paper.module.css";
                   class={styles["activityLink"]}
                   data-focus-ring="outer"
                   href={href}
+                  data-element="活動リンク"
+                  data-kind="操作"
+                  data-repeat="top-garden-activity-{index}"
                   data-testid={`top-garden-activity-${activityIndex}`}
                 >
                   <span class={styles["rule"]}>{text}</span>
@@ -60,6 +70,9 @@ import styles from "./paper.module.css";
               data-focus-ring="outer"
               href={href}
               aria-label={label}
+              data-element="外部アカウントリンク"
+              data-kind="操作"
+              data-repeat="top-garden-social-{id}"
               data-testid={`top-garden-social-${id}`}
             >
               <svg

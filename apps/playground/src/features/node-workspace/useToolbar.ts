@@ -72,6 +72,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     restartReadFailed: useStore(session.restartReadFailed),
     bootFailed: useStore(session.bootFailed),
     reloadNotice: useStore(session.reloadNotice),
+    installWarning: useStore(session.installWarning.shown),
     running,
     run,
     runRef,

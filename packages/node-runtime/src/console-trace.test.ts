@@ -172,7 +172,7 @@ describe("console-trace.cjs", () => {
     ]);
   });
 
-  it("組み込みの Error が自身に持つ別の関数の stack の getter も呼ぶ（WebContainers の Node の形）", async () => {
+  it("組み込みの Error が自身に持つ別の関数の stack の getter も呼ぶ", async () => {
     const args = await argsOf(
       `Object.defineProperty(new Error("w"), "stack", { get: () => "Error: w\\n    at wc (/w.js:1:1)" })`,
     );

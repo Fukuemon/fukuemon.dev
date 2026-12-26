@@ -3,9 +3,9 @@ import {
   type PlaygroundTool,
   type ProjectLoad,
   createProjectLoader,
-} from "../data/project/project";
-import { type Sample, nodeHttpSample, postgresqlSample } from "../data/samples/samples";
-import { createWorkspace } from "../data/persistence/workspace";
+} from "../infrastructure/project/project";
+import { type Sample, nodeHttpSample, postgresqlSample } from "../domain/samples/samples";
+import { createWorkspace } from "../infrastructure/persistence/workspace";
 import { projectName } from "../domain/project/labels";
 import { SQL_PANE_QUERY } from "../features/node-workspace/messages.logic";
 import {
