@@ -891,7 +891,7 @@ test.describe("新しい庭のイントロ", () => {
 
   test("操作をしない場合、イントロを終えて先頭でプロフィールを表示すること", async ({ page }) => {
     await openFirstVisit(page);
-    await expect(page.getByTestId("top-garden-intro-name")).toBeVisible();
+    await expect(inkSvg(page)).toBeVisible();
     await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
     await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");

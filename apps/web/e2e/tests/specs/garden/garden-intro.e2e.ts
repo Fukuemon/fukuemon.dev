@@ -510,9 +510,7 @@ test.describe("墨の絵と署名のファイル", () => {
   test("トップの HTML に、墨の絵と署名の SVG を入れない", async ({ page }) => {
     const body = await (await page.request.get("/")).text();
     expect(body).not.toContain("ink-svg");
-    expect(body).toMatch(
-      /class="ink-gate[^"]*"[^>]*>\s*<p class="who[^>]*><b[^>]*>Fukuemon<\/b><span[^>]*>Web Engineer<\/span><\/p>\s*<\/div>/,
-    );
+    expect(body).toMatch(/class="ink-gate[^"]*"[^>]*><\/div>/);
   });
 
   test("初めての訪問で読み込みに失敗すると、庭を止めてふつうのページを出す", async ({ page }) => {

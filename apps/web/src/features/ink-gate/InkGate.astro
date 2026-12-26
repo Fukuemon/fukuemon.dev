@@ -4,21 +4,15 @@ type Props = {
   readonly inkStart: number;
   /** 色を差し始めてから、カメラが動き始めるまで（ms）。組み立ての場所が domain/intro-timing.ts の INTRO.move0 を渡す */
   readonly moveStart: number;
-  /** 新しい庭のイントロで、署名の下に出す名前 */
-  readonly name: string;
-  /** 名前の横に出す肩書き */
-  readonly role: string;
 };
 
-const { inkStart, moveStart, name, role } = Astro.props;
+const { inkStart, moveStart } = Astro.props;
 // イントロの CSS の遅延が読む
 const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
 ---
 
 <!-- 墨の絵と署名は、イントロを出すときだけ ink-gate-entry.adapter.ts が挿入する -->
-<div class="ink-gate" style={timing}>
-  <p class="who" data-testid="top-garden-intro-name"><b>{name}</b><span>{role}</span></p>
-</div>
+<div class="ink-gate" style={timing}></div>
 
 <style>
   /* 描き終えた後の、止まった絵を出す。トップの最初の訪問では、後ろのイントロの CSS が筆の順に描く */
@@ -32,7 +26,7 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     overflow: hidden;
   }
 
-  /* constraint: 新しい庭の舞台は 100lvh で、立体のカメラはその高さから中心と画角を決めるので、墨の絵の入れ物も舞台の高さにする。下端がツールバーの下になるので、名前と署名は差の分だけ上へずらす */
+  /* constraint: 新しい庭の舞台は 100lvh で、立体のカメラはその高さから中心と画角を決めるので、墨の絵の入れ物も舞台の高さにする。下端がツールバーの下になるので、署名は差の分だけ上へずらす */
   :global(html.scroll-garden) .ink-gate {
     --toolbar: calc(100lvh - 100dvh);
     block-size: 100%;
@@ -100,51 +94,15 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     pointer-events: none;
   }
 
-  .who {
-    display: none;
-  }
-
-  /* 名前と肩書きは、新しい庭（html の class scroll-garden）だけに出し、署名をその分だけ上へずらす */
-  :global(html.scroll-garden) .who {
-    position: absolute;
-    inset-inline-start: 5vw;
-    inset-block-end: calc(4vh + var(--toolbar));
-    display: flex;
-    align-items: baseline;
-    gap: var(--app-space-md);
-    margin: 0;
-    color: var(--art-ink);
-    font-family: var(--app-text-font-heading);
-    font-size: var(--app-text-heading-sm-size);
-    font-weight: var(--app-text-heading-weight);
-    line-height: 1.4;
-    letter-spacing: 0.06em;
-  }
-
-  .who b {
-    font-size: var(--app-text-heading-md-size);
-    font-weight: inherit;
-  }
-
   :global(html.scroll-garden) .ink-gate :global(.sign) {
-    inset-block-end: calc(4dvh + 40px + var(--toolbar));
+    inset-block-end: calc(4dvh + var(--toolbar));
   }
 
   /* 狭い画面は、下の帯を避けて上に置く。条件は、新しい庭の狭い画面と同じ */
   @media not all and ((width >= 48rem) and (height >= 480px)) {
-    :global(html.scroll-garden) .who {
-      inset-inline-start: var(--app-space-lg-xl);
+    :global(html.scroll-garden) .ink-gate :global(.sign) {
       inset-block-end: calc(76px + var(--toolbar));
     }
-
-    :global(html.scroll-garden) .ink-gate :global(.sign) {
-      inset-block-end: calc(112px + var(--toolbar));
-    }
-  }
-
-  :global(html.scroll-garden.enter) .who {
-    opacity: 0;
-    transition: opacity 500ms linear 1150ms;
   }
 
   /* 最初の訪問のイントロ（html の class intro と enter）。--ink0 と --move0 は、組み立ての場所が props で渡す domain/intro-timing.ts の値。--sign-w は署名を左から書く位置で、transition で動かすため型を登録する */

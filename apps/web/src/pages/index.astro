@@ -4,7 +4,6 @@ import SiteSettingsPopover from "../features/site-settings/SiteSettingsPopover.a
 import InkGate from "../features/ink-gate/InkGate.astro";
 import GardenStage from "../features/garden-scene/GardenStage.astro";
 import Profile from "../features/profile/Profile.astro";
-import { identity } from "../features/profile/profile.logic";
 import TopStageScript from "../features/garden-stage/TopStageScript.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import styles from "./index.module.css";
@@ -34,12 +33,7 @@ const scrollGardenBundle = import.meta.env.DEV || import.meta.env.PUBLIC_GARDEN_
   />
   <Profile />
   <GardenStage>
-    <InkGate
-      inkStart={SIGN_LEAD}
-      moveStart={INTRO.move0}
-      name={identity.handle}
-      role={identity.role}
-    />
+    <InkGate inkStart={SIGN_LEAD} moveStart={INTRO.move0} />
   </GardenStage>
   {/* 庭を出すときは、GardenStage の CSS が歯車を画面の右下に移す */}
   <footer slot="footer" class={styles["footer"]} data-top-footer data-testid="top-garden-footer">
