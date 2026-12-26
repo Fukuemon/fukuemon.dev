@@ -59,15 +59,28 @@ node .claude/hooks/docs/hooks/check-links.mts --exclude apps/web/src/content/
 ```sh
 pnpm run check:screens [docs/screens/<機能のディレクトリ>]
 pnpm run check:screens:snapshots
+pnpm run check:screens:elements
 pnpm run build:screens
 ```
 
 - `check:screens` は `check-screens.mts` を実行する。対象の画面仕様書だけを点検するときは、ファイルまたはディレクトリを渡す。
 - `check:screens:snapshots` は `generate-screen-snapshots.mts --check` を実行する。
+- `check:screens:elements` は、構成要素の表が、コードの目印から生成した結果と同じかを確認する。違うときは `pnpm run build:screens:elements` で生成し直す。
 - `build:screens` は `build-screen-spec.mts --no-open` を実行し、3 ペイン HTML ビューアーと `flow.md` を出力する。
   - 出力先を指定するときは、`--` を付けず `pnpm run build:screens --out <出力ディレクトリ>` の形で渡す。pnpm は `--` を取り除かず渡すため、`--` を挟むとエラーになる。
 - スクリプトの本体は `.agents/skills/write-screen-spec/scripts/` にある。
 - 規約とテンプレートの差分は、`node .agents/skills/write-screen-spec/scripts/copy-screen-templates.mts --diff` で確認する。
+
+Web の画面と共通レイアウトの構成要素の表は、コードの目印から生成する。表を手で直さない。
+
+- 構成要素には `data-element` に名前を付け、押す要素には `data-kind="操作"`、入力の要素には `data-kind="入力"` を付ける。
+- 繰り返す要素には、要素 ID の形を `data-repeat` に書く。例: `article-list-row-{contentId}`
+- 要素に直接書けないときは、部品の引数で渡す。
+- 未実装の要素と、ビルドした HTML に出ない要素は、`apps/web/e2e/screens/unbuilt-elements.ts` に理由と表での場所を書く。
+- 要素を消すときと名前を変えるときは、画面仕様書の表から前の行を消してから生成し直す。
+- 要素を足すか消したら、`pnpm run capture:screens` で番号付きの画像を撮り直し、表と一緒にコミットする。
+
+画面かダイアログが丸ごと未実装のときは、先に状態ごとの Story を書いて目印を付け、表と画像を Story から作る。実装したら同じ名前の目印を本番のコードに付け、表と画像をコードと実物の画面に切り替える。実装済みの画面に足す未実装の要素は、撮影のコードの隣の一覧に書く。
 
 `verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mts` で一覧する。実装と読み比べてから `verified_commit` を進める。
 
@@ -92,7 +105,7 @@ GitHub Actions で次の主なワークフローを実行する。
 - `Check`（`.github/workflows/check.yml`）: `pnpm run infra:check` と `pnpm run check` を実行する。
   - pull request では、`commitlint`、`check-weakened-verification`、`check-comment-openings` も実行する。
 - `Docs`（`.github/workflows/docs.yml`）: 変更した Markdown の textlint、`check-history.mts`、`check-links.mts`、`list-drift.mts` を実行する。
-  - `check:unit-adr-links` とドキュメントサイトのビルド確認も行う。
+  - 画面仕様書の点検、構成要素の表の確認、`check:unit-adr-links`、ドキュメントサイトのビルド確認も行う。
 - `E2E`（`.github/workflows/e2e.yml`）: pull request でサイトとカタログの E2E テストを実行する。
 - `Spec residue check`（`.github/workflows/spec-residue.yml`）: `develop` への `push` 時と毎週月曜に実行する。
   - `check-specs-residue.sh` で完了済み Issue に残った spec を点検する。

@@ -59,7 +59,7 @@ verified_commit: 356ef733
   - 対象が 0 件のときは終了コード 2 で止まる（`allowEmptyInput` は `false`）。検査が何も見ないまま通るのを防ぐためである。
 - ルートの `scripts/*.mts` は、`pnpm run typecheck:scripts`（`scripts/tsconfig.json`）が型を検査する。`pnpm run typecheck` が最初に実行し、`pnpm run check` と CI の `Check` に含まれる。
 - トークンの生成物は `pnpm run check:tokens` が、コードのテーマ（`code-theme.gen.json`）と、JSON から生成した `app.gen.css` の再生成差分を見る。
-- 画面仕様書（`docs/screens/`）は `pnpm run check:screens` と `pnpm run check:screens:snapshots` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
+- 画面仕様書（`docs/screens/`）は `pnpm run check:screens`、`pnpm run check:screens:snapshots`、`pnpm run check:screens:elements` で点検する。テンプレート差分は `copy-screen-templates.mts --diff` で確認する（手順は [CONTRIBUTING.md](../../CONTRIBUTING.md#editing-documents) にある）。
 - チェックが実行されなかったことを通過とみなさない。未導入のチェックもここに残し、外部バイナリに頼るチェックはバイナリ不在を失敗にする。
 
 ## 既存シェルスクリプトの位置付け

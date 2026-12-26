@@ -27,6 +27,11 @@ E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。
 - spec の字幕の関数（`tests/fixtures/caption.ts`）
 - E2E のテストのコードの書き方を止める lint の規則と、それを包む Oxlint の plugin（`lint/`）
 - 画面仕様のスナップショット（PNG と座標の `.bounds.json`）を Playwright の Page から撮るヘルパー（`screens/`）
+- 画面仕様書の構成要素の対応表を組み立てる関数（`screens/element-map.ts`）。HTML、ファイル、Playwright に依存しない。
+  - `mergeElementLists`: 複数のページか状態の並びを 1 つにまとめる。
+  - `flattenNesting`: 入れ子を 2 段にそろえる。
+  - `insertUnbuiltElements`: ビルドした HTML に出ない要素を、表の位置に差し込む。
+  - `findInconsistencies`: 同じ名前の要素で、場所によって違う種別、要素 ID、親を集める。
 
 持たないもの。
 
