@@ -747,7 +747,6 @@ describe("確定の処理の上限", () => {
     await vi.advanceTimersByTimeAsync(20);
     await firstDispose;
 
-    // 削除が遅れて終わっても、2 回目の記録で上書きしない
     releaseRemove();
     await vi.advanceTimersByTimeAsync(0);
     expect(firstContext.record()).toStrictEqual({
