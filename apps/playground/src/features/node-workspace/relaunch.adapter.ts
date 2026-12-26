@@ -249,7 +249,7 @@ const toInitialState = async (state: SessionState): Promise<Prepared> => {
   return { files: state.project.files, touched: false };
 };
 
-/** 記事の枠で初期の状態に戻す。起動の前（対応の判定が動かせないを返した後を含む）は起動せず表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。 */
+/** 記事の枠で初期の状態に戻す。起動の前と起動に失敗した後は起動せず表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。 */
 const resetEmbedded = async (
   state: SessionState,
   runtimeStore: WritableStore<Promise<RuntimeResult>>,
@@ -262,7 +262,8 @@ const resetEmbedded = async (
   try {
     await runtimeStore.getSnapshot();
     const old = state.current;
-    const beforeBoot = state.startup.getSnapshot().kind === "idle";
+    const withoutBoot =
+      !old.runtime || state.startup.getSnapshot().kind === "idle" || state.bootFailed.getSnapshot();
     old.stopSaving();
     await clearSaved(state, database, old);
     commandFailed.set(false);
@@ -270,7 +271,7 @@ const resetEmbedded = async (
     state.bootFiles = state.project.files;
     workspaceFiles.discardPendingWrites();
 
-    if (beforeBoot) {
+    if (withoutBoot) {
       draft.replace(state.project.files);
       old.touched = false;
       old.cancelPendingWrites();

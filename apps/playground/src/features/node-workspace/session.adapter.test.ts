@@ -4078,4 +4078,39 @@ describe("記事の埋め込み（embedded）", () => {
     expect(runtimes).toHaveLength(1);
     expect(runtimes[0]?.handles[0]?.write).not.toHaveBeenCalled();
   });
+
+  it("起動に失敗した後の「初期の状態に戻す」は boot を呼ばずにコード、保存、DB を戻し、起動し直すで再起動できる", async () => {
+    const { session, boot, booted, databases, workspace } = setupEmbedded(
+      { kind: "empty" },
+      { database: true },
+    );
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    boot.mockRejectedValueOnce(new BootError("failed"));
+    await session.start();
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+    expect(boot).toHaveBeenCalledTimes(1);
+
+    await editorFiles.write("index.js", "edited-after-fail");
+    session.setSqlQuery("select 99;");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    await session.reset();
+
+    expect(boot).toHaveBeenCalledTimes(1);
+    expect(workspace.clear).toHaveBeenCalledTimes(1);
+    expect(databases.clears[0]).toHaveBeenCalledTimes(1);
+    expect(await editorFiles.read("index.js")).toBe("a");
+    expect(session.sqlQuery.getSnapshot()).toBe(SQL_PANE_QUERY);
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+
+    await session.start();
+    expect(boot).toHaveBeenCalledTimes(1);
+
+    await session.restart();
+    expect(boot).toHaveBeenCalledTimes(2);
+    expect(booted.at(-1)?.["index.js"]).toBe("a");
+    expect(session.bootFailed.getSnapshot()).toBe(false);
+  });
 });
