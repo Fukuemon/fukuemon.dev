@@ -18,7 +18,12 @@ import { LiveRegion, type LiveUrgency } from "../../base/LiveRegion/LiveRegion";
 import { LiveRegionHostProvider, useLiveRegionHost } from "../../base/LiveRegion/LiveRegionScope";
 import { NOTICE_TONE_LABEL, type NoticeKind } from "../../base/Toast/NoticeIcon";
 import { Toast, type ToastTestIds, type ToastTone } from "../../base/Toast/Toast";
-import { type NoticeHistoryItem, type NoticeItem, sortNoticesByKind } from "./notice-types";
+import {
+  type NoticeHistoryItem,
+  type NoticeItem,
+  prependNoticeHistory,
+  sortNoticesByKind,
+} from "./notice-types";
 import {
   type ComputedToastPlacement,
   type ToastAvoidTarget,
@@ -158,11 +163,6 @@ const toNoticeKind = (tone: ToastTone | undefined): NoticeKind | undefined => {
   return resolved === "success" ? undefined : resolved;
 };
 
-const prependHistory = (
-  current: readonly NoticeHistoryItem[],
-  entry: NoticeHistoryItem,
-): readonly NoticeHistoryItem[] => [entry, ...current.filter((item) => item.id !== entry.id)];
-
 export type ToastProviderProps = {
   children: ReactNode;
   /**
@@ -203,6 +203,7 @@ export function ToastProvider({
 
   const nextToastId = useRef(0);
   const originRef = useRef<HTMLElement | null>(null);
+  const noticeOriginRef = useRef<HTMLElement | null>(null);
   const countButtonRef = useRef<HTMLElement | null>(null);
   const panelTriggerRef = useRef<HTMLElement | null>(null);
   const fallbackFocusRefLatest = useRef(fallbackFocusRef);
@@ -246,10 +247,35 @@ export function ToastProvider({
     remainingMsRef.current = remainingToastMsAfterPause(remainingMsRef.current, elapsed);
   }, []);
 
-  const restoreFocusAfterToast = useCallback((): boolean => {
-    if (focusIfAvailable(countButtonRef.current)) return true;
+  const rememberExternalOrigin = useCallback((candidate: EventTarget | null) => {
+    if (
+      candidate instanceof HTMLElement &&
+      candidate !== countButtonRef.current &&
+      candidate.closest("[data-toast-viewport]") === null &&
+      candidate.closest("[data-notice-panel]") === null
+    ) {
+      noticeOriginRef.current = candidate;
+    }
+  }, []);
+
+  const restoreFocusAfterToast = useCallback((options?: { skipCountButton?: boolean }): boolean => {
+    const skipCountButton = options?.skipCountButton ?? false;
+    const countButton = countButtonRef.current;
+    if (!skipCountButton && focusIfAvailable(countButton)) return true;
     if (focusIfAvailable(fallbackFocusRefLatest.current?.current)) return true;
-    return focusIfAvailable(originRef.current);
+    if (
+      (!skipCountButton || originRef.current !== countButton) &&
+      focusIfAvailable(originRef.current)
+    ) {
+      return true;
+    }
+    if (
+      (!skipCountButton || noticeOriginRef.current !== countButton) &&
+      focusIfAvailable(noticeOriginRef.current)
+    ) {
+      return true;
+    }
+    return false;
   }, []);
 
   const recordToastHistory = useCallback((entry: ShownToast) => {
@@ -263,10 +289,14 @@ export function ToastProvider({
       message: entry.options.message,
       timestamp: formatTimestampRef.current(),
     };
-    setRawHistory((prev) => prependHistory(prev, item));
+    setRawHistory((prev) =>
+      prependNoticeHistory(prev, item, NOTICE_HISTORY_LIMIT + noticesRef.current.length),
+    );
   }, []);
 
-  const applyEventRef = useRef<(event: ToastQueueEvent) => void>(() => undefined);
+  const applyEventRef = useRef<
+    (event: ToastQueueEvent, options?: { skipCountButton?: boolean }) => void
+  >(() => undefined);
 
   const startTimerFor = useCallback(
     (entry: TimedToast) => {
@@ -299,7 +329,7 @@ export function ToastProvider({
   );
 
   const applyEvent = useCallback(
-    (event: ToastQueueEvent) => {
+    (event: ToastQueueEvent, options?: { skipCountButton?: boolean }) => {
       const activeElement = document.activeElement;
       const hasFocusInToast =
         activeElement instanceof HTMLElement &&
@@ -328,7 +358,7 @@ export function ToastProvider({
         (transition.focus === "restore-if-button-in-toast" && hasFocusOnButtonInToast);
       if (shouldRestoreFocus) {
         focusInsideRef.current = false;
-        const restored = restoreFocusAfterToast();
+        const restored = restoreFocusAfterToast(options);
         if (
           !restored &&
           hasFocusInToast &&
@@ -387,6 +417,7 @@ export function ToastProvider({
       const active = document.activeElement;
       if (active instanceof HTMLElement && !active.closest("[data-toast-viewport]")) {
         originRef.current = active;
+        rememberExternalOrigin(active);
       }
       const tone = options.tone ?? "info";
       announce(formatAnnouncement(tone, options.title, options.message), options.urgency);
@@ -401,7 +432,7 @@ export function ToastProvider({
       applyEvent({ kind: "show", entry });
       return () => removeToastById(entry.id);
     },
-    [announce, applyEvent, removeToastById],
+    [announce, applyEvent, rememberExternalOrigin, removeToastById],
   );
 
   const closeByUser = useCallback(() => {
@@ -465,6 +496,7 @@ export function ToastProvider({
 
   const openNoticePanel = useCallback(
     (trigger?: HTMLElement | null) => {
+      rememberExternalOrigin(document.activeElement);
       const opener =
         trigger ??
         (document.activeElement instanceof HTMLElement ? document.activeElement : null) ??
@@ -477,23 +509,28 @@ export function ToastProvider({
         panelRetreatReleaseRef.current = retreat();
       }
     },
-    [retreat],
+    [rememberExternalOrigin, retreat],
   );
 
-  const closeNoticePanel = useCallback((restoreFocus = true) => {
-    if (!isPanelOpenRef.current) return;
-    isPanelOpenRef.current = false;
-    setPanelOpen(false);
-    panelRetreatReleaseRef.current?.();
-    panelRetreatReleaseRef.current = undefined;
-    if (restoreFocus) {
-      if (!focusIfAvailable(panelTriggerRef.current)) {
-        if (!focusIfAvailable(countButtonRef.current)) {
-          focusIfAvailable(fallbackFocusRefLatest.current?.current);
+  const closeNoticePanel = useCallback(
+    (restoreFocus = true) => {
+      if (!isPanelOpenRef.current) return;
+      isPanelOpenRef.current = false;
+      setPanelOpen(false);
+      panelRetreatReleaseRef.current?.();
+      panelRetreatReleaseRef.current = undefined;
+      if (restoreFocus) {
+        const countDisappearing = noticesRef.current.length === 0;
+        const countButton = countButtonRef.current;
+        const trigger = panelTriggerRef.current;
+        const triggerAvailable = !(countDisappearing && trigger === countButton);
+        if (!(triggerAvailable && focusIfAvailable(trigger))) {
+          restoreFocusAfterToast({ skipCountButton: countDisappearing });
         }
       }
-    }
-  }, []);
+    },
+    [restoreFocusAfterToast],
+  );
 
   const toggleNoticePanel = useCallback(
     (trigger?: HTMLElement | null) => {
@@ -512,22 +549,40 @@ export function ToastProvider({
       setNotices(nextNotices);
 
       setRawHistory((prev) =>
-        prependHistory(prev, {
-          id: existing.id,
-          kind: existing.kind,
-          title: existing.title,
-          message: existing.message,
-          timestamp: formatTimestampRef.current(),
-        }),
+        prependNoticeHistory(
+          prev,
+          {
+            id: existing.id,
+            kind: existing.kind,
+            title: existing.title,
+            message: existing.message,
+            timestamp: formatTimestampRef.current(),
+          },
+          NOTICE_HISTORY_LIMIT + nextNotices.length,
+        ),
       );
 
-      applyEvent({ kind: "remove-by-notice-id", noticeId: id });
+      const countBecomesZero = nextNotices.length === 0;
+      const countButton = countButtonRef.current;
+      const active = document.activeElement;
+      const focusOnCountButton =
+        countButton !== null && active instanceof Node && countButton.contains(active);
+
+      applyEvent(
+        { kind: "remove-by-notice-id", noticeId: id },
+        { skipCountButton: countBecomesZero },
+      );
+
+      if (countBecomesZero && focusOnCountButton) {
+        restoreFocusAfterToast({ skipCountButton: true });
+      }
     },
-    [applyEvent],
+    [applyEvent, restoreFocusAfterToast],
   );
 
   const setNotice = useCallback(
     (item: NoticeItem, options?: SetNoticeOptions) => {
+      rememberExternalOrigin(document.activeElement);
       const existing = noticesRef.current.find((entry) => entry.id === item.id);
       const nextNotices = existing
         ? noticesRef.current.map((entry) => (entry.id === item.id ? item : entry))
@@ -555,12 +610,22 @@ export function ToastProvider({
 
       return () => removeNotice(item.id);
     },
-    [announce, removeNotice, show],
+    [announce, rememberExternalOrigin, removeNotice, show],
   );
 
   const registerCountButton = useCallback((element: HTMLElement | null) => {
     countButtonRef.current = element;
   }, []);
+
+  useEffect(() => {
+    const handleFocusIn = (event: FocusEvent) => {
+      if (event.target === countButtonRef.current) {
+        rememberExternalOrigin(event.relatedTarget);
+      }
+    };
+    window.addEventListener("focusin", handleFocusIn);
+    return () => window.removeEventListener("focusin", handleFocusIn);
+  }, [rememberExternalOrigin]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -576,22 +641,29 @@ export function ToastProvider({
       if (activeToastOf(queueStateRef.current) === undefined || retreatCountRef.current > 0) return;
       const viewport = document.querySelector<HTMLElement>("[data-toast-viewport]");
       if (viewport === null) return;
-      event.preventDefault();
-      event.stopPropagation();
       const active = document.activeElement;
       if (active instanceof HTMLElement && viewport.contains(active)) {
+        event.preventDefault();
+        event.stopPropagation();
         restoreFocusAfterToast();
         return;
       }
-      if (active instanceof HTMLElement) originRef.current = active;
       const target =
         viewport.querySelector<HTMLElement>("button:not(:disabled)") ??
         viewport.querySelector<HTMLElement>("[tabindex='-1']");
-      target?.focus();
+      if (target === null) return;
+      target.focus();
+      if (document.activeElement !== target) return;
+      if (active instanceof HTMLElement) {
+        originRef.current = active;
+        rememberExternalOrigin(active);
+      }
+      event.preventDefault();
+      event.stopPropagation();
     };
     window.addEventListener("keydown", handleKeyDown, { capture: true });
     return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [restoreFocusAfterToast]);
+  }, [rememberExternalOrigin, restoreFocusAfterToast]);
 
   const sortedNotices = useMemo(() => sortNoticesByKind(notices), [notices]);
   const visibleHistory = useMemo(() => {

@@ -6,6 +6,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -64,6 +65,8 @@ const ICON_SIZE_PX = 20;
 const CLOSE_ICON_SIZE_PX = 20;
 const BOTH_SIDES = 2;
 const HALF = 2;
+const EMPTY_ITEMS: readonly NoticeItem[] = [];
+const EMPTY_HISTORY: readonly NoticeHistoryItem[] = [];
 
 const kindTextClass: Readonly<Record<NoticeKind, string | undefined>> = {
   danger: styles["kindDanger"],
@@ -152,12 +155,16 @@ export function NoticePanel({
 
   const panelRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasFocusInsidePanelRef = useRef(false);
   const [position, setPosition] = useState<AnchoredPosition | undefined>(undefined);
 
   const isControlledOpen = isOpenProp !== undefined;
   const isOpen = isOpenProp ?? center?.isPanelOpen ?? false;
-  const items = itemsProp !== undefined ? sortNoticesByKind(itemsProp) : (center?.items ?? []);
-  const history = historyProp ?? center?.history ?? [];
+  const items = useMemo(
+    () => (itemsProp !== undefined ? sortNoticesByKind(itemsProp) : (center?.items ?? EMPTY_ITEMS)),
+    [center?.items, itemsProp],
+  );
+  const history = historyProp ?? center?.history ?? EMPTY_HISTORY;
   const panelId = idProp ?? center?.panelId ?? fallbackId;
 
   const resolveAnchor = useCallback(
@@ -182,10 +189,43 @@ export function NoticePanel({
     return retreat();
   }, [isControlledOpen, isOpen, retreat]);
 
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      wasFocusInsidePanelRef.current = false;
+      return;
+    }
+    const panel = panelRef.current;
+    if (panel === null) return;
+    const handleFocusIn = () => {
+      wasFocusInsidePanelRef.current = true;
+    };
+    const handleFocusOut = (event: FocusEvent) => {
+      if (event.relatedTarget instanceof Node && panel.contains(event.relatedTarget)) {
+        return;
+      }
+      wasFocusInsidePanelRef.current = false;
+    };
+    panel.addEventListener("focusin", handleFocusIn);
+    panel.addEventListener("focusout", handleFocusOut);
+    return () => {
+      panel.removeEventListener("focusin", handleFocusIn);
+      panel.removeEventListener("focusout", handleFocusOut);
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen || placement !== "anchored") return;
     closeButtonRef.current?.focus({ preventScroll: true });
   }, [isOpen, placement]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const panel = panelRef.current;
+    if (panel === null || !wasFocusInsidePanelRef.current) return;
+    const active = document.activeElement;
+    if (active instanceof Node && panel.contains(active)) return;
+    closeButtonRef.current?.focus({ preventScroll: true });
+  }, [history, isOpen, items]);
 
   useEffect(() => {
     if (!isOpen || placement !== "anchored") return;
@@ -258,6 +298,7 @@ export function NoticePanel({
         styles["panel"],
         placement === "anchored" ? styles["anchored"] : styles["inline"],
       )}
+      data-notice-panel=""
       data-testid={testIds?.panel}
       id={panelId}
       open

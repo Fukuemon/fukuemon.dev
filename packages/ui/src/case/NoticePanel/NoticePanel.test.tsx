@@ -1,6 +1,6 @@
 import { composeStories } from "@storybook/react-vite";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { type ReactElement, useEffect } from "react";
+import { type ReactElement, type RefObject, useEffect, useRef } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
@@ -339,5 +339,165 @@ describe("NoticePanel", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("最後の通知の復帰操作で件数が 0 になると、件数ボタンではなくフォールバック先・元の要素の順へフォーカスを移す", async () => {
+    await page.viewport(1280, 800);
+    const runCase = async (withFallback: boolean) => {
+      let api: ToastApi | undefined;
+      function LastNoticePanelHarness({
+        onApi,
+        moreRef,
+      }: {
+        onApi: (value: ToastApi) => void;
+        moreRef?: RefObject<HTMLButtonElement | null> | undefined;
+      }): ReactElement {
+        const toast = useToast();
+        useEffect(() => {
+          onApi(toast);
+        }, [onApi, toast]);
+        return (
+          <div>
+            <button type="button">元の操作</button>
+            {moreRef !== undefined && (
+              <button ref={moreRef} type="button">
+                …
+              </button>
+            )}
+            <div
+              data-toast-avoid="bottom"
+              style={{
+                position: "fixed",
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: 24,
+                display: "flex",
+              }}
+            >
+              <NoticeCountButton testId="count-btn" />
+            </div>
+            <NoticePanel testIds={{ panel: "notice-panel", close: "notice-panel-close" }} />
+            <ToastViewport testIds={{ toast: "toast", undo: "toast-undo", close: "toast-close" }} />
+          </div>
+        );
+      }
+      function Wrapper(): ReactElement {
+        const moreRef = useRef<HTMLButtonElement>(null);
+        return (
+          <ToastProvider fallbackFocusRef={withFallback ? moreRef : undefined}>
+            <LastNoticePanelHarness
+              moreRef={withFallback ? moreRef : undefined}
+              onApi={(value) => {
+                api = value;
+              }}
+            />
+          </ToastProvider>
+        );
+      }
+
+      const rendered = render(<Wrapper />);
+      const origin = screen.getByRole("button", { name: "元の操作" });
+      origin.focus();
+      act(() => {
+        present(api).setNotice({
+          id: "save-failed",
+          kind: "danger",
+          label: "保存失敗",
+          title: "保存できませんでした",
+          action: {
+            label: "保存",
+            onAction: () => {
+              present(api).removeNotice("save-failed");
+            },
+          },
+        });
+      });
+
+      const countButton = screen.getByTestId("count-btn");
+      await userEvent.click(countButton);
+      const dialog = screen.getByTestId("notice-panel");
+      await userEvent.click(within(dialog).getByRole("button", { name: "保存" }));
+
+      expect(screen.queryByTestId("notice-panel")).toBeNull();
+      expect(screen.queryByTestId("count-btn")).toBeNull();
+      const expected = withFallback ? screen.getByRole("button", { name: "…" }) : origin;
+      expect(document.activeElement).toBe(expected);
+      rendered.unmount();
+    };
+
+    await runCase(true);
+    await runCase(false);
+  });
+
+  it("面を開いたまま中の復帰操作の通知が解消すると、フォーカスを面の閉じるボタンへ移し Escape で閉じられる", async () => {
+    await page.viewport(1280, 800);
+    let api: ToastApi | undefined;
+    function OpenPanelResolveHarness({
+      onApi,
+      moreRef,
+    }: {
+      onApi: (value: ToastApi) => void;
+      moreRef: RefObject<HTMLButtonElement | null>;
+    }): ReactElement {
+      const toast = useToast();
+      useEffect(() => {
+        onApi(toast);
+      }, [onApi, toast]);
+      return (
+        <div>
+          <button ref={moreRef} type="button">
+            …
+          </button>
+          <div
+            data-toast-avoid="bottom"
+            style={{ position: "fixed", bottom: 0, left: 0, right: 0, height: 24, display: "flex" }}
+          >
+            <NoticeCountButton testId="count-btn" />
+          </div>
+          <NoticePanel testIds={{ panel: "notice-panel", close: "notice-panel-close" }} />
+          <ToastViewport testIds={{ toast: "toast", undo: "toast-undo", close: "toast-close" }} />
+        </div>
+      );
+    }
+    function Wrapper(): ReactElement {
+      const moreRef = useRef<HTMLButtonElement>(null);
+      return (
+        <ToastProvider fallbackFocusRef={moreRef}>
+          <OpenPanelResolveHarness
+            moreRef={moreRef}
+            onApi={(value) => {
+              api = value;
+            }}
+          />
+        </ToastProvider>
+      );
+    }
+
+    render(<Wrapper />);
+    act(() => {
+      present(api).setNotice({
+        id: "save-failed",
+        kind: "danger",
+        label: "保存失敗",
+        title: "保存できませんでした",
+        action: { label: "保存", onAction: () => undefined },
+      });
+    });
+
+    await userEvent.click(screen.getByTestId("count-btn"));
+    const dialog = screen.getByTestId("notice-panel");
+    const actionButton = within(dialog).getByRole("button", { name: "保存" });
+    actionButton.focus();
+    expect(actionButton).toHaveFocus();
+
+    act(() => {
+      present(api).removeNotice("save-failed");
+    });
+
+    expect(screen.getByTestId("notice-panel-close")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("notice-panel")).toBeNull();
+    expect(screen.getByRole("button", { name: "…" })).toHaveFocus();
   });
 });

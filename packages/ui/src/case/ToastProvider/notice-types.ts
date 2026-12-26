@@ -76,3 +76,19 @@ export function countNoticesByKind(
   }
   return result;
 }
+
+/**
+ * 履歴の先頭に項目を追加し、同じ ID の古い項目を除いて上限件数までに収める。
+ *
+ * @param current - 現在の履歴の配列
+ * @param entry - 先頭に追加する履歴項目
+ * @param maxLength - 保持する最大件数
+ * @returns 更新後の履歴の配列
+ */
+export function prependNoticeHistory(
+  current: readonly NoticeHistoryItem[],
+  entry: NoticeHistoryItem,
+  maxLength: number,
+): readonly NoticeHistoryItem[] {
+  return [entry, ...current.filter((item) => item.id !== entry.id)].slice(0, maxLength);
+}

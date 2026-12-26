@@ -1,6 +1,13 @@
 import { composeStories } from "@storybook/react-vite";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { type ReactElement, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactElement,
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
@@ -8,6 +15,8 @@ import { Dialog } from "../../base/Dialog/Dialog";
 import { present } from "../../test/present";
 import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
 import { FileDrawer } from "../FileDrawer/FileDrawer";
+import { NoticeCountButton } from "../NoticeCountButton/NoticeCountButton";
+import { type NoticeHistoryItem, prependNoticeHistory } from "./notice-types";
 import {
   type NoticeCenterState,
   type ToastApi,
@@ -262,7 +271,7 @@ describe("ToastProvider", () => {
     }
   });
 
-  it("失敗の Toast を出して 10 秒待ったとき残り、閉じるボタンで消せる（観点 3）", () => {
+  it("失敗の Toast を出して 10 秒と 10 分待っても残り、閉じるボタンで消せる（観点 3）", () => {
     vi.useFakeTimers();
     try {
       const { api } = renderHarness();
@@ -271,6 +280,10 @@ describe("ToastProvider", () => {
       });
       act(() => {
         vi.advanceTimersByTime(10_000);
+      });
+      expect(toastTitles()).toStrictEqual(["初期状態に戻せませんでした"]);
+      act(() => {
+        vi.advanceTimersByTime(10 * 60 * 1000);
       });
       expect(toastTitles()).toStrictEqual(["初期状態に戻せませんでした"]);
       fireEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }));
@@ -421,6 +434,14 @@ describe("ToastProvider", () => {
 
   it("今の状態にある通知を除いたうえで「これまでの通知」を 20 件まで残す", () => {
     const { api, center } = renderHarness();
+    act(() => {
+      api().setNotice({
+        id: "hist-21",
+        kind: "danger",
+        label: "履歴 21",
+        title: "履歴 21",
+      });
+    });
     for (let index = 1; index <= 21; index += 1) {
       act(() => {
         api().show({
@@ -432,14 +453,6 @@ describe("ToastProvider", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }));
     }
-    act(() => {
-      api().setNotice({
-        id: "hist-21",
-        kind: "danger",
-        label: "履歴 21",
-        title: "履歴 21",
-      });
-    });
     expect({
       length: center().history.length,
       first: center().history[0]?.id,
@@ -1415,12 +1428,17 @@ describe("ToastProvider", () => {
     const wide = render(<Shown />);
     await userEvent.click(screen.getByRole("button", { name: "失敗を出す" }));
     const wideToast = screen.getByTestId("toast").getBoundingClientRect();
+    const widePane = screen.getByRole("region", { name: "ログ" }).getBoundingClientRect();
     const statusBar = screen.getByText("状態の行").getBoundingClientRect();
+    const wideLeftGap = wideToast.left - widePane.left;
+    const wideRightGap = widePane.right - wideToast.right;
     expect({
+      centered: Math.abs(wideLeftGap - wideRightGap) <= 1,
       maxWidthOk: Math.round(wideToast.width) <= 520,
       gapAboveStatus: Math.round(statusBar.top - wideToast.bottom),
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     }).toStrictEqual({
+      centered: true,
       maxWidthOk: true,
       gapAboveStatus: 10,
       overflow: false,
@@ -1529,7 +1547,7 @@ describe("ToastProvider", () => {
           </button>
           <div
             className="custom-bottom-input"
-            style={{ position: "fixed", bottom: 160, left: 0, right: 0, height: 24 }}
+            style={{ position: "fixed", bottom: 24, left: 0, right: 0, height: 24 }}
           >
             入力の行
           </div>
@@ -1603,6 +1621,289 @@ describe("ToastProvider", () => {
       gapAboveBar: 10,
       inView: true,
     });
+  });
+
+  it("下のバーが無い配置で入力の行の下が空いているときは、上ではなく下の空きを選ぶ", async () => {
+    await page.viewport(640, 560);
+    function NoBottomBarHarness(): ReactElement {
+      const api = useToast();
+      const inputRef = useRef<HTMLDivElement>(null);
+      return (
+        <div>
+          <button
+            onClick={() =>
+              api.show({
+                tone: "warning",
+                title: "パッケージの追加は保存されません",
+                urgency: "status",
+              })
+            }
+            type="button"
+          >
+            出す
+          </button>
+          <div
+            ref={inputRef}
+            style={{ position: "fixed", top: 180, left: 0, right: 0, height: 24 }}
+          >
+            端末の入力の行
+          </div>
+          <ToastViewport avoidBottom={[inputRef]} testIds={{ toast: "no-bottom-bar-toast" }} />
+        </div>
+      );
+    }
+    render(
+      <ToastProvider>
+        <NoBottomBarHarness />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "出す" }));
+    const toast = screen.getByTestId("no-bottom-bar-toast").getBoundingClientRect();
+    const inputLine = screen.getByText("端末の入力の行").getBoundingClientRect();
+    expect({
+      belowInput: toast.top >= inputLine.bottom,
+      gapAboveViewportBottom: Math.round(560 - toast.bottom),
+      inView: toast.top >= 0 && toast.bottom <= 560,
+    }).toStrictEqual({
+      belowInput: true,
+      gapAboveViewportBottom: 10,
+      inView: true,
+    });
+  });
+
+  it("avoidBottom に矩形を返す指定を渡すと、左端のカーソルでも行全体の幅との重なりを避ける", async () => {
+    await page.viewport(844, 499);
+    function RowRectResolverHarness(): ReactElement {
+      const api = useToast();
+      const screenRef = useRef<HTMLDivElement>(null);
+      const cursorRef = useRef<HTMLDivElement>(null);
+      const avoidTarget = useMemo(
+        () => ({
+          observe: [cursorRef, screenRef],
+          getRects: () => {
+            const cursor = cursorRef.current;
+            const screenBox = screenRef.current;
+            if (cursor === null || screenBox === null) return [];
+            const cursorRect = cursor.getBoundingClientRect();
+            const screenRect = screenBox.getBoundingClientRect();
+            return [
+              {
+                left: screenRect.left,
+                right: screenRect.right,
+                top: cursorRect.top,
+                bottom: cursorRect.bottom,
+              },
+            ];
+          },
+        }),
+        [],
+      );
+      return (
+        <div>
+          <button onClick={() => api.show(FAILURE)} type="button">
+            出す
+          </button>
+          <div
+            ref={screenRef}
+            style={{ position: "fixed", top: 44, bottom: 8, left: 64, right: 8 }}
+          >
+            <div
+              ref={cursorRef}
+              style={{ position: "fixed", bottom: 32, left: 72, width: 8, height: 18 }}
+            />
+          </div>
+          <ToastViewport
+            avoidBottom={[avoidTarget]}
+            testIds={{ toast: "row-rect-resolver-toast" }}
+          />
+        </div>
+      );
+    }
+    render(
+      <ToastProvider>
+        <RowRectResolverHarness />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "出す" }));
+    const toast = screen.getByTestId("row-rect-resolver-toast").getBoundingClientRect();
+    expect({
+      cursorLeftOfToast: 80 < toast.left,
+      aboveCursorRow: Math.round(499 - 32 - 18 - toast.bottom),
+    }).toStrictEqual({
+      cursorLeftOfToast: true,
+      aboveCursorRow: 10,
+    });
+  });
+
+  it("prependNoticeHistory は履歴の元の配列を「20 件 + 今の状態の件数」で切り詰める", () => {
+    let history: readonly NoticeHistoryItem[] = [];
+    const activeCount = 3;
+    const maxLength = 20 + activeCount;
+    for (let index = 1; index <= 40; index += 1) {
+      history = prependNoticeHistory(
+        history,
+        { id: `toast-${index}`, kind: "info", title: `通知 ${index}` },
+        maxLength,
+      );
+    }
+    expect({
+      length: history.length,
+      newestId: history[0]?.id,
+      oldestId: history.at(-1)?.id,
+    }).toStrictEqual({
+      length: 23,
+      newestId: "toast-40",
+      oldestId: "toast-18",
+    });
+  });
+
+  it("setNotice({ toast: true }) の最後の通知に F6 で移った後に解消すると、件数ボタンではなくフォールバック先・元の要素の順へフォーカスを移す", async () => {
+    const runCase = async (withFallback: boolean) => {
+      let api: ToastApi | undefined;
+      function LastNoticeToastHarness({
+        onApi,
+        moreRef,
+      }: {
+        onApi: (value: ToastApi) => void;
+        moreRef?: RefObject<HTMLButtonElement | null> | undefined;
+      }): ReactElement {
+        const toast = useToast();
+        useLayoutEffect(() => {
+          onApi(toast);
+        }, [onApi, toast]);
+        return (
+          <div>
+            <button type="button">元の操作</button>
+            {moreRef !== undefined && (
+              <button ref={moreRef} type="button">
+                …
+              </button>
+            )}
+            <NoticeCountButton testId="last-notice-count" />
+            <ToastViewport testIds={{ toast: "last-notice-toast", close: "last-notice-close" }} />
+          </div>
+        );
+      }
+      function Wrapper(): ReactElement {
+        const moreRef = useRef<HTMLButtonElement>(null);
+        return (
+          <ToastProvider fallbackFocusRef={withFallback ? moreRef : undefined}>
+            <LastNoticeToastHarness
+              moreRef={withFallback ? moreRef : undefined}
+              onApi={(value) => {
+                api = value;
+              }}
+            />
+          </ToastProvider>
+        );
+      }
+      const rendered = render(<Wrapper />);
+      const origin = screen.getByRole("button", { name: "元の操作" });
+      origin.focus();
+      act(() => {
+        present(api).setNotice(
+          {
+            id: "only-notice",
+            kind: "danger",
+            label: "保存失敗",
+            title: "保存できませんでした",
+          },
+          { toast: true },
+        );
+      });
+      expect(screen.getByTestId("last-notice-count")).toBeInTheDocument();
+      await userEvent.keyboard("{F6}");
+      expect(screen.getByTestId("last-notice-close")).toHaveFocus();
+
+      act(() => {
+        present(api).removeNotice("only-notice");
+      });
+      expect(screen.queryByTestId("last-notice-count")).toBeNull();
+      expect(screen.queryByTestId("last-notice-toast")).toBeNull();
+      const expected = withFallback ? screen.getByRole("button", { name: "…" }) : origin;
+      expect(document.activeElement).toBe(expected);
+      rendered.unmount();
+    };
+
+    await runCase(true);
+    await runCase(false);
+  });
+
+  it("モーダルを開いている間に F6 を押しても、Toast へ移らず伝播も止めず、モーダルを閉じた後の戻し先を失わない", async () => {
+    const dialogKeyDown = vi.fn();
+    let api: ToastApi | undefined;
+    function ModalF6Harness({
+      dialogOpen,
+      onApi,
+    }: {
+      dialogOpen: boolean;
+      onApi: (value: ToastApi) => void;
+    }): ReactElement {
+      const toast = useToast();
+      useLayoutEffect(() => {
+        onApi(toast);
+      }, [onApi, toast]);
+      return (
+        <div>
+          <button onClick={() => toast.show(FAILURE)} type="button">
+            元の操作
+          </button>
+          <Dialog isOpen={dialogOpen} onClose={() => undefined} testId="f6-dialog" title="確認">
+            <button
+              onKeyDown={(event) => {
+                dialogKeyDown({ key: event.key, defaultPrevented: event.defaultPrevented });
+              }}
+              type="button"
+            >
+              モーダル内ボタン
+            </button>
+          </Dialog>
+          <ToastViewport testIds={{ toast: "modal-f6-toast", close: "modal-f6-close" }} />
+        </div>
+      );
+    }
+
+    const setApi = (value: ToastApi) => {
+      api = value;
+    };
+    const { rerender } = render(
+      <ToastProvider>
+        <ModalF6Harness dialogOpen={false} onApi={setApi} />
+      </ToastProvider>,
+    );
+    const origin = screen.getByRole("button", { name: "元の操作" });
+    await userEvent.click(origin);
+    expect(screen.getByTestId("modal-f6-toast")).toBeInTheDocument();
+
+    rerender(
+      <ToastProvider>
+        <ModalF6Harness dialogOpen onApi={setApi} />
+      </ToastProvider>,
+    );
+    const modalButton = screen.getByRole("button", { name: "モーダル内ボタン" });
+    modalButton.focus();
+    expect(modalButton).toHaveFocus();
+
+    await userEvent.keyboard("{F6}");
+    expect({
+      focusedModalButton: document.activeElement === modalButton,
+      dialogKeyDownCalls: dialogKeyDown.mock.calls,
+    }).toStrictEqual({
+      focusedModalButton: true,
+      dialogKeyDownCalls: [[{ key: "F6", defaultPrevented: false }]],
+    });
+
+    rerender(
+      <ToastProvider>
+        <ModalF6Harness dialogOpen={false} onApi={setApi} />
+      </ToastProvider>,
+    );
+    const closeButton = screen.getByTestId("modal-f6-close");
+    closeButton.focus();
+    act(() => {
+      present(api).dismiss();
+    });
+    expect(document.activeElement).toBe(origin);
   });
 
   it("避ける要素の高さの変化、追加、枠の変化に追従して Toast の位置を測り直す", async () => {

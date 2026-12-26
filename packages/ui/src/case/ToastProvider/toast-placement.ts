@@ -8,8 +8,19 @@ export type PlacementRect = Readonly<{
   bottom: number;
 }>;
 
-/** Toast の置き場から避ける要素の指定。要素、Ref、または使う側が渡す CSS セレクタ。 */
-export type ToastAvoidTarget = HTMLElement | RefObject<HTMLElement | null> | string;
+/** 避ける要素の単純な指定。要素、Ref、または CSS セレクタ。 */
+type ToastAvoidElementTarget = HTMLElement | RefObject<HTMLElement | null> | string;
+
+/** 避ける矩形と監視対象の要素をまとめて渡す指定。 */
+type ToastAvoidRectResolver = Readonly<{
+  /** 大きさや属性の変化を監視する要素。 */
+  observe?: readonly ToastAvoidElementTarget[] | undefined;
+  /** 現在見えている避ける矩形を返す。 */
+  getRects: () => readonly PlacementRect[];
+}>;
+
+/** Toast の置き場から避ける要素の指定。要素、Ref、CSS セレクタ、または矩形を返す指定。 */
+export type ToastAvoidTarget = ToastAvoidElementTarget | ToastAvoidRectResolver;
 
 /** 計算した Toast の表示位置と幅（px）。 */
 export type ComputedToastPlacement = Readonly<{
@@ -57,12 +68,22 @@ function isVisibleObstacle(element: HTMLElement): boolean {
   return rect.width > 0 && rect.height > 0;
 }
 
-const elementsFromTarget = (target: ToastAvoidTarget): readonly HTMLElement[] => {
+const isRectResolver = (target: ToastAvoidTarget): target is ToastAvoidRectResolver =>
+  typeof target === "object" && target !== null && "getRects" in target;
+
+const elementsFromSimpleTarget = (target: ToastAvoidElementTarget): readonly HTMLElement[] => {
   if (typeof target === "string") {
     return [...document.querySelectorAll<HTMLElement>(target)];
   }
   if (target instanceof HTMLElement) return [target];
   return target.current === null ? [] : [target.current];
+};
+
+const elementsFromTarget = (target: ToastAvoidTarget): readonly HTMLElement[] => {
+  if (isRectResolver(target)) {
+    return target.observe === undefined ? [] : target.observe.flatMap(elementsFromSimpleTarget);
+  }
+  return elementsFromSimpleTarget(target);
 };
 
 /**
@@ -92,9 +113,24 @@ export function collectObstacleRects(
   role: "bottom" | "top" | "interactive",
   targets?: readonly ToastAvoidTarget[],
 ): readonly PlacementRect[] {
-  return collectObstacleElements(role, targets)
+  const fromAttribute = [...document.querySelectorAll<HTMLElement>(`[data-toast-avoid="${role}"]`)];
+  const directElements =
+    targets === undefined
+      ? []
+      : targets
+          .filter((target): target is ToastAvoidElementTarget => !isRectResolver(target))
+          .flatMap(elementsFromSimpleTarget);
+  const elementRects = [...new Set([...fromAttribute, ...directElements])]
     .filter(isVisibleObstacle)
     .map((element) => toPlacementRect(element.getBoundingClientRect()));
+  const resolvedRects =
+    targets === undefined
+      ? []
+      : targets
+          .filter(isRectResolver)
+          .flatMap((resolver) => resolver.getRects())
+          .filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
+  return [...elementRects, ...resolvedRects];
 }
 
 type VerticalCandidate = Readonly<{
@@ -184,10 +220,11 @@ export function computeToastPlacement(input: {
   const fitsInBounds = (candidateTop: number): boolean =>
     candidateTop >= minTop && candidateTop <= maxTop;
 
-  const bottomAnchorTops = deduplicateNumbers([
-    ...bottomInColumn.map((rect) => rect.top).sort((first, second) => second - first),
-    effectiveBottom,
-  ])
+  const bottomAnchorTops = deduplicateNumbers(
+    [effectiveBottom, ...bottomInColumn.map((rect) => rect.top)].sort(
+      (first, second) => second - first,
+    ),
+  )
     .map((anchor) => anchor - BOTTOM_GAP_PX - toastHeight)
     .filter(fitsInBounds);
 
@@ -333,12 +370,14 @@ export function observeToastPlacement(input: ObserveToastPlacementInput): () => 
 
   const visualViewport = window.visualViewport;
   window.addEventListener("resize", scheduleMeasure);
+  document.addEventListener("scroll", scheduleMeasure, { capture: true, passive: true });
   visualViewport?.addEventListener("resize", scheduleMeasure);
   visualViewport?.addEventListener("scroll", scheduleMeasure);
 
   return () => {
     if (rafId !== undefined) cancelAnimationFrame(rafId);
     window.removeEventListener("resize", scheduleMeasure);
+    document.removeEventListener("scroll", scheduleMeasure, { capture: true });
     visualViewport?.removeEventListener("resize", scheduleMeasure);
     visualViewport?.removeEventListener("scroll", scheduleMeasure);
     mutationObserver?.disconnect();

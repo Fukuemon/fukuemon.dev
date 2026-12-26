@@ -131,7 +131,7 @@ export type {
   NoticeKind,
   NoticeKindCount,
 } from "./case/ToastProvider/notice-types";
-export type { ToastAvoidTarget } from "./case/ToastProvider/toast-placement";
+export type { PlacementRect, ToastAvoidTarget } from "./case/ToastProvider/toast-placement";
 export type {
   NoticeCenterState,
   SetNoticeOptions,
