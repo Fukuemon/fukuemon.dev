@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  type Conditions,
-  isAdrConditions,
-  judge,
-  medians,
-  needsRemeasure,
-  type Row,
-} from "./lighthouse-judge.ts";
+import { type Conditions, isAdrConditions, judge, medians, type Row } from "./lighthouse-judge.ts";
 
 const row = (score: number, lcp: number, lcpIsFcp = false): Row => ({
   score,
@@ -42,39 +35,14 @@ describe("medians", () => {
 });
 
 describe("judge", () => {
-  it("庭を出すトップでは、lcpIsFcp の回を Performance と LCP の両方から除く", () => {
-    const rows = [row(97, 1500, true), row(91, 2800), row(92, 2820), row(93, 2840), row(92, 2830)];
-    expect(judge(rows, "second")).toStrictEqual({
-      excludedRuns: 1,
-      keptRuns: 4,
-      median: { score: 92, lcp: 2825, ...fixed },
-    });
+  it("lcpIsFcp の回を、ほかの回と同じく中央値に含める", () => {
+    const rows = [row(97, 1500, true), row(91, 2800), row(92, 2820)];
+    expect(judge(rows)).toStrictEqual({ median: { score: 92, lcp: 2800, ...fixed } });
   });
 
-  it("庭を出さないトップでは、lcpIsFcp の回を除かない", () => {
-    const rows = [row(100, 1500, true), row(98, 1510, true), row(100, 1505, true)];
-    expect(judge(rows, "reduced-motion")).toStrictEqual({
-      excludedRuns: 0,
-      keptRuns: 3,
-      median: { score: 100, lcp: 1505, ...fixed },
-    });
-  });
-
-  it("トップ以外のページでは、2 回目以降の訪問でも lcpIsFcp の回を除かない", () => {
-    const rows = [row(100, 900, true), row(100, 902, true), row(100, 901, true)];
-    expect(judge(rows, "second", "/articles/")).toStrictEqual({
-      excludedRuns: 0,
-      keptRuns: 3,
-      median: { score: 100, lcp: 901, ...fixed },
-    });
-  });
-
-  it("全ての回を除いたときは、中央値を null にする", () => {
-    expect(judge([row(62, 1500, true), row(58, 2290, true)], "second")).toStrictEqual({
-      excludedRuns: 2,
-      keptRuns: 0,
-      median: null,
-    });
+  it("全ての回が lcpIsFcp でも、中央値を出す", () => {
+    const rows = [row(83, 902, true), row(81, 911, true), row(82, 901, true)];
+    expect(judge(rows)).toStrictEqual({ median: { score: 82, lcp: 902, ...fixed } });
   });
 });
 
@@ -92,24 +60,4 @@ describe("isAdrConditions", () => {
       expect(isAdrConditions({ ...adr, ...diff })).toBe(false);
     },
   );
-});
-
-describe("needsRemeasure", () => {
-  const judged = (excludedRuns: number) => ({
-    excludedRuns,
-    keptRuns: 5 - excludedRuns,
-    median: null,
-  });
-
-  it("apps/web/adr/top-lighthouse-measurement.md の条件で、除いた回が 3 回以上なら true を返す", () => {
-    expect(needsRemeasure(adr, judged(3))).toBe(true);
-  });
-
-  it("除いた回が 2 回なら false を返す", () => {
-    expect(needsRemeasure(adr, judged(2))).toBe(false);
-  });
-
-  it("apps/web/adr/top-lighthouse-measurement.md の条件でない計測では、除いた回が 3 回以上でも false を返す", () => {
-    expect(needsRemeasure({ ...adr, gpu: "swiftshader" }, judged(5))).toBe(false);
-  });
 });

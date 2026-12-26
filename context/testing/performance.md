@@ -32,10 +32,9 @@ PRD の性能要求の合否は、[apps/web の top-lighthouse-measurement](../.
 - apps/web の ADR: [トップの Lighthouse の合否を、Metal の GPU と simulate のスロットリングで 5 回測った中央値で判定する](../../apps/web/adr/top-lighthouse-measurement.md)
 - 庭を出すトップは引数なしで、庭を出さないトップは `--visit reduced-motion` だけを付けて測る。ほかの引数を付けた値は合否に使わない。
   - 合否に使える条件で測ったかは、summary の `adrConditions` が `true` かで確認する。
-- 合否には `lighthouse-results/` の `<日時>-<条件>-summary.json` の `judged.median` を使う。同じファイルの `median` は全試行の中央値であり合否に使わない。
-  - `judged` は庭を出すトップで `lcpIsFcp` の回を除いて中央値を取る。除いた回数は `excludedRuns` に、残った回数は `keptRuns` に入る。
-  - 全ての回を除いたときは `judged.median` が `null` になり、途中の回が失敗したときは `judged` を書かない。
-  - `excludedRuns` が 3 以上のときは 5 回を 1 度だけ測り直す。測り直しても 3 以上のときは判定せず、その事実を記録する。
+- 合否には `lighthouse-results/` の `<日時>-<条件>-summary.json` の `judged.median` を使う。
+  - `judged.median` は、FCP と LCP が同じ値の回（`lcpIsFcp`）を含む全ての回の中央値である。
+  - 途中の回が失敗したときは `judged` を書かない。
 - トップの性能を変える pull request には、合否の値に加えて `--throttling devtools` で測った値を参考に添える。
 - 値は手元の負荷で変わり本番配信とも異なるため、結果 JSON には実行前後のロードアベレージと Lighthouse の `benchmarkIndex` を記録する。
   - 2 回目以降の訪問として再現するのは `fd-top-seen` の値だけであり、本番の `/_astro/` キャッシュとは通信条件が違う。

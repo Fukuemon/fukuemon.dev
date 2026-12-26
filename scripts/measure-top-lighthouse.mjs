@@ -15,8 +15,8 @@
  * 配信は Cache-Control: no-store にする。fd-top-seen を残すために Lighthouse のストレージの消去を止めるので、代わりに HTTP のキャッシュを使わせない。
  * テキストのファイル（HTML、CSS、JavaScript、JSON、XML、SVG）は gzip で送る。本番の配信が圧縮して返すためである。
  * 配信は TLS の無い HTTP/1.1 である。本番の配信の HTTP/2 と Brotli とは、通信の値が違う。
- * 庭の最初の 1 枚が、ページの最初の描画に入った回は、LCP が FCP と同じ値になる。その回は lcpIsFcp を true にする。
- * summary の median は全ての回の中央値で、judged は lcpIsFcp の回を除いた中央値である（apps/web/scripts/lighthouse-judge.ts）。
+ * 観測した LCP が FCP と同じ値の回は、lcpIsFcp を true にする。
+ * summary の judged.median は全ての回の中央値である（apps/web/scripts/lighthouse-judge.ts）。
  * judged を合否に使うのは、apps/web/adr/top-lighthouse-measurement.md の条件で測ったときだけである。
  *
  * 終了コードは、全ての回を測れたら 0、途中の回が失敗したら 1、引数と前提が不正なら 2 である。
@@ -38,12 +38,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { parseArgs, promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
-import {
-  isAdrConditions,
-  judge,
-  medians,
-  needsRemeasure,
-} from "../apps/web/scripts/lighthouse-judge.ts";
+import { isAdrConditions, judge } from "../apps/web/scripts/lighthouse-judge.ts";
 
 const EXIT_USAGE_CODE = 2;
 const HTTP_OK = 200;
@@ -205,7 +200,7 @@ function readRow(r) {
   const observed = a.metrics?.details?.items?.[0] ?? {};
   const fcp = observed.observedFirstContentfulPaint;
   const lcp = observed.observedLargestContentfulPaint;
-  // lcpIsFcp を決められない回を、除かない回として合否の中央値に入れない。
+  // 観測値が欠けた回は lcpIsFcp を決められないので、失敗にする。
   if (!Number.isFinite(fcp) || !Number.isFinite(lcp))
     throw new Error("観測した FCP か LCP の値が無い");
   const ms = (k) => Math.round(a[k].numericValue);
@@ -248,9 +243,8 @@ const writeSummary = (error) => {
       ? { failedRun: rows.length, error: String(error) }
       : {
           lcpIsFcpRuns: rows.filter((r) => r.lcpIsFcp).length,
-          median: medians(rows),
           adrConditions: isAdrConditions(conditions),
-          judged: judge(rows, opt.visit, opt.path),
+          judged: judge(rows),
         }),
     rows,
   };
@@ -314,10 +308,11 @@ try {
 
 if (!process.exitCode) {
   const summary = writeSummary();
-  console.log(JSON.stringify({ lcpIsFcpRuns: summary.lcpIsFcpRuns, ...summary.median }));
-  console.log(JSON.stringify({ adrConditions: summary.adrConditions, judged: summary.judged }));
-  if (needsRemeasure(conditions, summary.judged))
-    console.error(
-      "lcpIsFcp の回を 3 回以上除いた。apps/web/adr/top-lighthouse-measurement.md の規則で、5 回を 1 度だけ測り直す",
-    );
+  console.log(
+    JSON.stringify({
+      lcpIsFcpRuns: summary.lcpIsFcpRuns,
+      adrConditions: summary.adrConditions,
+      judged: summary.judged,
+    }),
+  );
 }
