@@ -93,6 +93,14 @@ const noPackagesToApps: Restriction[] = [
   },
 ];
 
+const noUnkernelImport: Restriction[] = [
+  {
+    regex: "^unkernel(/|$)",
+    message:
+      "unkernel の直接の import は packages/node-runtime/src/unkernel/index.ts と packages/node-runtime/src/unkernel/kernel.ts に限る (packages/node-runtime/DesignDoc.md)",
+  },
+];
+
 const noAppCodeFromE2e: Restriction[] = [
   {
     group: [
@@ -361,12 +369,24 @@ export default defineConfig({
       rules: restrict([], noAppCodeFromE2e),
     },
     {
+      // constraint: 製品のコードで unkernel を直接 import する場所を 2 ファイルに限る。テストとテスト用の偽物は除く (packages/node-runtime/DesignDoc.md)
+      files: ["packages/node-runtime/src/**"],
+      excludeFiles: [
+        "packages/node-runtime/src/unkernel/index.ts",
+        "packages/node-runtime/src/unkernel/kernel.ts",
+        "packages/node-runtime/src/**/*.test.ts",
+        "packages/node-runtime/src/test/**",
+      ],
+      rules: restrict([], [...noPackagesToApps, ...noUnkernelImport]),
+    },
+    {
       // guest/ は実行環境の中の Node で動き、ブラウザのコードと分ける (packages/node-runtime/DesignDoc.md)
       files: ["packages/node-runtime/src/guest/**"],
       rules: restrict(
         [],
         [
           ...noPackagesToApps,
+          ...noUnkernelImport,
           {
             regex: "^\\.\\./",
             message:
