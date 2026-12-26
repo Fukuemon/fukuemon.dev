@@ -1,7 +1,10 @@
 .panel {
+  position: static;
   display: flex;
   flex-direction: column;
   max-height: 32.5rem;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   border: 1px solid var(--app-color-border-field);
   border-radius: var(--app-radius-toast-body);

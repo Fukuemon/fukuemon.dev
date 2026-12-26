@@ -1,5 +1,4 @@
 import {
-  type FocusEvent,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -133,7 +132,7 @@ type ToastState = {
   onPointerEnter: () => void;
   onPointerLeave: () => void;
   onFocus: () => void;
-  onBlur: (event: FocusEvent<HTMLElement>) => void;
+  onBlur: (event: FocusEvent) => void;
 };
 
 const ControlContext = createContext<ToastControl | undefined>(undefined);
@@ -153,10 +152,12 @@ const focusIfAvailable = (target: HTMLElement | null | undefined): boolean => {
   return true;
 };
 
+const CLOCK_DIGITS = 2;
+
 const formatClockTime = (): string => {
   const now = new Date();
-  const hours = String(now.getHours()).padStart(2, "0");
-  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const hours = String(now.getHours()).padStart(CLOCK_DIGITS, "0");
+  const minutes = String(now.getMinutes()).padStart(CLOCK_DIGITS, "0");
   return `${hours}:${minutes}`;
 };
 
@@ -221,9 +222,12 @@ export function ToastProvider({
   const countButtonRef = useRef<HTMLElement | null>(null);
   const panelTriggerRef = useRef<HTMLElement | null>(null);
   const fallbackFocusRefLatest = useRef(fallbackFocusRef);
-  fallbackFocusRefLatest.current = fallbackFocusRef;
   const formatTimestampRef = useRef(formatTimestamp);
-  formatTimestampRef.current = formatTimestamp;
+
+  useLayoutEffect(() => {
+    fallbackFocusRefLatest.current = fallbackFocusRef;
+    formatTimestampRef.current = formatTimestamp;
+  }, [fallbackFocusRef, formatTimestamp]);
 
   const currentRef = useRef<ShownToast | undefined>(undefined);
   const keptRef = useRef<ShownToast | undefined>(undefined);
@@ -364,7 +368,9 @@ export function ToastProvider({
     },
     [clearTimer, finishCurrent, isPaused],
   );
-  startTimerRef.current = startTimerFor;
+  useLayoutEffect(() => {
+    startTimerRef.current = startTimerFor;
+  }, [startTimerFor]);
 
   useEffect(() => () => clearTimer(), [clearTimer]);
 
@@ -486,10 +492,12 @@ export function ToastProvider({
   }, [pauseTimer]);
 
   const onBlur = useCallback(
-    (event: FocusEvent<HTMLElement>) => {
+    (event: FocusEvent) => {
+      const container = event.currentTarget;
       if (
+        container instanceof Node &&
         event.relatedTarget instanceof Node &&
-        event.currentTarget.contains(event.relatedTarget)
+        container.contains(event.relatedTarget)
       ) {
         return;
       }

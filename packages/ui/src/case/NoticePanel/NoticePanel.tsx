@@ -62,6 +62,8 @@ const ANCHOR_GAP_PX = 8;
 const MIN_PANEL_ROOM_PX = 160;
 const ICON_SIZE_PX = 20;
 const CLOSE_ICON_SIZE_PX = 20;
+const BOTH_SIDES = 2;
+const HALF = 2;
 
 const kindTextClass: Readonly<Record<NoticeKind, string | undefined>> = {
   danger: styles["kindDanger"],
@@ -83,8 +85,8 @@ function computeAnchoredPosition(
   const vh = window.innerHeight;
   const isWide = vw >= DESKTOP_BREAKPOINT_PX;
   const width = isWide
-    ? Math.min(DESKTOP_PANEL_WIDTH_PX, vw - DESKTOP_SIDE_MARGIN_PX * 2)
-    : Math.max(0, vw - MOBILE_SIDE_MARGIN_PX * 2);
+    ? Math.min(DESKTOP_PANEL_WIDTH_PX, vw - DESKTOP_SIDE_MARGIN_PX * BOTH_SIDES)
+    : Math.max(0, vw - MOBILE_SIDE_MARGIN_PX * BOTH_SIDES);
 
   if (anchor === null || !anchor.isConnected) {
     const left = isWide
@@ -92,7 +94,7 @@ function computeAnchoredPosition(
       : MOBILE_SIDE_MARGIN_PX;
     const maxHeight = Math.min(
       PANEL_MAX_HEIGHT_PX,
-      Math.max(MIN_PANEL_ROOM_PX, vh - DESKTOP_SIDE_MARGIN_PX * 2),
+      Math.max(MIN_PANEL_ROOM_PX, vh - DESKTOP_SIDE_MARGIN_PX * BOTH_SIDES),
     );
     const top = Math.max(
       DESKTOP_SIDE_MARGIN_PX,
@@ -102,7 +104,7 @@ function computeAnchoredPosition(
   }
 
   const rect = anchor.getBoundingClientRect();
-  const inLowerHalf = rect.top > vh / 2;
+  const inLowerHalf = rect.top > vh / HALF;
   const room = inLowerHalf
     ? rect.top - ANCHOR_GAP_PX - DESKTOP_SIDE_MARGIN_PX
     : vh - rect.bottom - ANCHOR_GAP_PX - DESKTOP_SIDE_MARGIN_PX;
@@ -148,7 +150,7 @@ export function NoticePanel({
   const fallbackId = useId();
   const titleId = useId();
 
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [position, setPosition] = useState<AnchoredPosition | undefined>(undefined);
 
@@ -250,7 +252,7 @@ export function NoticePanel({
   if (!isOpen) return null;
 
   const panelElement = (
-    <section
+    <dialog
       aria-labelledby={titleId}
       className={clsx(
         styles["panel"],
@@ -258,8 +260,8 @@ export function NoticePanel({
       )}
       data-testid={testIds?.panel}
       id={panelId}
+      open
       ref={panelRef}
-      role="dialog"
       style={
         placement === "anchored" && position !== undefined
           ? {
@@ -298,11 +300,11 @@ export function NoticePanel({
           </svg>
         </button>
       </div>
-      <div
+      <section
         aria-labelledby={titleId}
         className={styles["body"]}
         data-focus-ring="inset"
-        role="region"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 縦に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)
         tabIndex={0}
       >
         <h3 className={styles["sectionHeading"]}>今の状態</h3>
@@ -376,8 +378,8 @@ export function NoticePanel({
             </ul>
           </>
         )}
-      </div>
-    </section>
+      </section>
+    </dialog>
   );
 
   if (placement === "anchored" && typeof document !== "undefined") {

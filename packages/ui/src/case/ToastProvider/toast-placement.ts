@@ -26,6 +26,8 @@ const MOBILE_SIDE_MARGIN_PX = 10;
 const BOTTOM_GAP_PX = 10;
 const TOP_GAP_PX = 8;
 const TOP_BAND_MAX_RATIO = 0.45;
+const BOTH_SIDES = 2;
+const HALF = 2;
 
 const rectsOverlap = (first: PlacementRect, second: PlacementRect): boolean =>
   first.left < second.right &&
@@ -46,7 +48,7 @@ const toPlacementRect = (rect: DOMRectReadOnly): PlacementRect => ({
  * @param element - 確認する要素
  * @returns 描画されている場合は `true`
  */
-export function isVisibleObstacle(element: HTMLElement): boolean {
+function isVisibleObstacle(element: HTMLElement): boolean {
   if (!element.isConnected) return false;
   if (typeof element.checkVisibility === "function") {
     if (!element.checkVisibility({ visibilityProperty: true })) return false;
@@ -54,6 +56,14 @@ export function isVisibleObstacle(element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();
   return rect.width > 0 && rect.height > 0;
 }
+
+const elementsFromTarget = (target: ToastAvoidTarget): readonly HTMLElement[] => {
+  if (typeof target === "string") {
+    return [...document.querySelectorAll<HTMLElement>(target)];
+  }
+  if (target instanceof HTMLElement) return [target];
+  return target.current === null ? [] : [target.current];
+};
 
 /**
  * 指定された対象と `data-toast-avoid` 属性から、見えている障害物の矩形を集める。
@@ -66,32 +76,10 @@ export function collectObstacleRects(
   role: "bottom" | "top" | "interactive",
   targets?: readonly ToastAvoidTarget[] | undefined,
 ): readonly PlacementRect[] {
-  const seen = new Set<HTMLElement>();
-  const add = (element: HTMLElement | null | undefined) => {
-    if (
-      element !== null &&
-      element !== undefined &&
-      !seen.has(element) &&
-      isVisibleObstacle(element)
-    ) {
-      seen.add(element);
-    }
-  };
-  for (const element of document.querySelectorAll<HTMLElement>(`[data-toast-avoid="${role}"]`)) {
-    add(element);
-  }
-  if (targets !== undefined) {
-    for (const target of targets) {
-      if (typeof target === "string") {
-        for (const element of document.querySelectorAll<HTMLElement>(target)) add(element);
-      } else if (target instanceof HTMLElement) {
-        add(target);
-      } else {
-        add(target.current);
-      }
-    }
-  }
-  return [...seen].map((element) => toPlacementRect(element.getBoundingClientRect()));
+  const fromAttribute = [...document.querySelectorAll<HTMLElement>(`[data-toast-avoid="${role}"]`)];
+  const fromProps = targets === undefined ? [] : targets.flatMap(elementsFromTarget);
+  const unique = new Set([...fromAttribute, ...fromProps].filter(isVisibleObstacle));
+  return [...unique].map((element) => toPlacementRect(element.getBoundingClientRect()));
 }
 
 /**
@@ -128,16 +116,19 @@ export function computeToastPlacement(input: {
     bottom: viewportHeight,
   };
   const isWide = viewportWidth >= DESKTOP_BREAKPOINT_PX;
-  const availableBoundsWidth = Math.max(0, bounds.right - bounds.left - MOBILE_SIDE_MARGIN_PX * 2);
+  const availableBoundsWidth = Math.max(
+    0,
+    bounds.right - bounds.left - MOBILE_SIDE_MARGIN_PX * BOTH_SIDES,
+  );
   const maxWidth = isWide
     ? Math.min(DESKTOP_MAX_WIDTH_PX, availableBoundsWidth)
-    : Math.max(0, viewportWidth - MOBILE_SIDE_MARGIN_PX * 2);
+    : Math.max(0, viewportWidth - MOBILE_SIDE_MARGIN_PX * BOTH_SIDES);
   const fullWidth = !isWide && !isShort;
   const effectiveWidth = fullWidth ? maxWidth : Math.min(toastWidth || maxWidth, maxWidth);
 
   const rawLeft = isWide
-    ? bounds.left + (bounds.right - bounds.left - effectiveWidth) / 2
-    : (viewportWidth - effectiveWidth) / 2;
+    ? bounds.left + (bounds.right - bounds.left - effectiveWidth) / HALF
+    : (viewportWidth - effectiveWidth) / HALF;
   const maxLeft = Math.max(
     MOBILE_SIDE_MARGIN_PX,
     viewportWidth - effectiveWidth - MOBILE_SIDE_MARGIN_PX,

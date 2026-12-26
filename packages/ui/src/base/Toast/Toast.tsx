@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type FocusEvent, type ReactElement, useId } from "react";
+import { type ReactElement, useEffect, useEffectEvent, useId, useRef } from "react";
 
 import { NOTICE_TONE_LABEL, NoticeIcon, type ToastTone } from "./NoticeIcon";
 import styles from "./Toast.module.css";
@@ -40,7 +40,7 @@ export type ToastProps = {
   /** 内部へフォーカスが入ったときの通知（時間計測の停止に使う）。 */
   onFocus?: (() => void) | undefined;
   /** 内部からフォーカスが離れたときの通知（時間計測の再開に使う）。 */
-  onBlur?: ((event: FocusEvent<HTMLElement>) => void) | undefined;
+  onBlur?: ((event: globalThis.FocusEvent) => void) | undefined;
 };
 
 const toneClassName: Readonly<Record<ToastTone, string | undefined>> = {
@@ -75,7 +75,25 @@ export function Toast({
   onBlur,
 }: ToastProps): ReactElement {
   const titleId = useId();
+  const rootRef = useRef<HTMLElement>(null);
   const hasButtons = undo !== undefined || onClose !== undefined;
+
+  const handlePointerEnter = useEffectEvent(() => onPointerEnter?.());
+  const handlePointerLeave = useEffectEvent(() => onPointerLeave?.());
+  const handleFocus = useEffectEvent(() => onFocus?.());
+  const handleBlur = useEffectEvent((event: globalThis.FocusEvent) => onBlur?.(event));
+
+  useEffect(() => {
+    const node = rootRef.current;
+    if (node === null) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    node.addEventListener("pointerenter", handlePointerEnter, { signal });
+    node.addEventListener("pointerleave", handlePointerLeave, { signal });
+    node.addEventListener("focusin", handleFocus, { signal });
+    node.addEventListener("focusout", handleBlur, { signal });
+    return () => controller.abort();
+  }, []);
 
   return (
     <section
@@ -87,10 +105,7 @@ export function Toast({
       )}
       data-testid={testIds?.toast}
       data-toast-tone={tone}
-      onBlur={onBlur}
-      onFocus={onFocus}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
+      ref={rootRef}
       tabIndex={-1}
     >
       <NoticeIcon className={styles["icon"]} size={TOAST_ICON_SIZE_PX} tone={tone} />

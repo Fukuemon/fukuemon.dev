@@ -1,13 +1,13 @@
 import type { ToastTone, ToastUndoAction } from "../../base/Toast/Toast";
 
 /** 完了の Toast が自動で消えるまでの時間（ミリ秒）。 */
-export const TOAST_SUCCESS_DURATION_MS = 4000;
+const TOAST_SUCCESS_DURATION_MS = 4000;
 
 /** 「取り消す」の付いた Toast が自動で消えるまでの時間（ミリ秒）。 */
-export const TOAST_UNDO_DURATION_MS = 5000;
+const TOAST_UNDO_DURATION_MS = 5000;
 
 /** 停止解除後に保証する残り時間の下限（ミリ秒）。 */
-export const TOAST_RESUME_MIN_MS = 1500;
+const TOAST_RESUME_MIN_MS = 1500;
 
 /** 「これまでの通知」に残す最大件数。 */
 export const NOTICE_HISTORY_LIMIT = 20;

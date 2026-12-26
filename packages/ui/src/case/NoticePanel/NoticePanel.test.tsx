@@ -1,6 +1,6 @@
 import { composeStories } from "@storybook/react-vite";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { type ReactElement, useEffect } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
@@ -55,7 +55,9 @@ const FIVE_NOTICES: readonly NoticeItem[] = [
 
 function IntegratedHarness({ onApi }: { onApi: (api: ToastApi) => void }): ReactElement {
   const api = useToast();
-  onApi(api);
+  useEffect(() => {
+    onApi(api);
+  }, [api, onApi]);
   return (
     <div>
       <div
