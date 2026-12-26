@@ -13,6 +13,7 @@ import {
 /** 中継のスクリプトを、実行環境のディレクトリに書く名前。 */
 const RELAY_FILE = "db-relay.mjs";
 
+/** Node の実行環境と PGlite の間の DB 中継のハンドル。 */
 export type DatabaseLink = {
   /** 中継のプロセスが待ち受けたときに解決する。その前に終了したときは失敗する。 */
   ready: Promise<void>;
@@ -23,6 +24,11 @@ export type DatabaseLink = {
 /**
  * Node のコードから PGlite へのつなぎを張る。Node の実行環境に中継のスクリプトを起動させ、中継が出した行のメッセージを database に渡し、応答を中継の標準入力に返す。
  * DB を読み込めないときは、その接続に ErrorResponse を返して閉じる。
+ *
+ * @param node - 中継スクリプトを起動する Node 実行環境
+ * @param database - ワイヤプロトコルのメッセージを処理する DB
+ * @param options - 束ねた中継スクリプトの文字列と、待ち受ける Unix ドメインソケットのパス
+ * @returns 待ち受け完了の Promise と破棄関数を持つハンドル
  */
 export function linkNodeToDatabase(
   node: Pick<NodeRuntime, "startScript">,
