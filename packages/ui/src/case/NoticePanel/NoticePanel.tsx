@@ -200,16 +200,22 @@ export function NoticePanel({
       wasFocusInsidePanelRef.current = true;
     };
     const handleFocusOut = (event: FocusEvent) => {
-      if (event.relatedTarget instanceof Node && panel.contains(event.relatedTarget)) {
-        return;
+      if (event.relatedTarget instanceof Node && !panel.contains(event.relatedTarget)) {
+        wasFocusInsidePanelRef.current = false;
       }
-      wasFocusInsidePanelRef.current = false;
+    };
+    const handlePointerDownOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !panel.contains(event.target)) {
+        wasFocusInsidePanelRef.current = false;
+      }
     };
     panel.addEventListener("focusin", handleFocusIn);
     panel.addEventListener("focusout", handleFocusOut);
+    document.addEventListener("pointerdown", handlePointerDownOutside);
     return () => {
       panel.removeEventListener("focusin", handleFocusIn);
       panel.removeEventListener("focusout", handleFocusOut);
+      document.removeEventListener("pointerdown", handlePointerDownOutside);
     };
   }, [isOpen]);
 
