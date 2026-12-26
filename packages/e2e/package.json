@@ -8,6 +8,7 @@
     "./config": "./config.ts",
     "./lint/oxlint-plugin.mjs": "./lint/oxlint-plugin.mjs",
     "./screens": "./screens/capture-screen-snapshots.ts",
+    "./screens/elements": "./screens/element-map.ts",
     "./screens/stories": "./screens/capture-stories.ts"
   },
   "scripts": {

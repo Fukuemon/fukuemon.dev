@@ -6,7 +6,7 @@ import band from "../../shared/band/band.module.css";
 import styles from "./GardenNav.module.css";
 ---
 
-<nav class={styles["nav"]} data-garden-nav data-testid="top-garden-stations" aria-label="庭の中の移動">
+<nav class={styles["nav"]} data-garden-nav data-element="庭の中の移動帯" data-testid="top-garden-stations" aria-label="庭の中の移動">
   <div class:list={[band["band"], styles["band"]]}>
     {
       STATIONS.map(({ label }, i) => (
@@ -15,7 +15,7 @@ import styles from "./GardenNav.module.css";
           class={styles["stop"]}
           data-focus-ring="outer"
           data-station={i}
-          data-testid={`top-garden-station-${i}`}
+          data-element="庭の中の移動ボタン" data-kind="操作" data-repeat="top-garden-station-{index}" data-testid={`top-garden-station-${i}`}
           aria-current={i === 0 ? "true" : "false"}
         >
           {label}

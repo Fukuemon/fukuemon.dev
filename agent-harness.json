@@ -87,6 +87,8 @@
     "snapshots_dir": "docs/screens/_snapshots",
     "tokens_css": "packages/ui/src/tokens/app.gen.css",
     "catalog_url": "https://docs.fukuemon.dev/catalog/",
+    "layout": "site-layout",
+    "map_command": "pnpm --filter @fukuemon/web run build 1>&2 && node apps/web/e2e/screens/screen-map.ts",
     "groups": {
       "site": "サイト",
       "articles": "記事",

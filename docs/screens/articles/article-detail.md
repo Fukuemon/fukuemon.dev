@@ -30,31 +30,31 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![初期表示（desktop）](../_snapshots/article-detail/initial.desktop.png)
+        ![初期表示（desktop）](../_snapshots/article-detail/initial.desktop.marked.png)
 
     === "mobile"
 
-        ![初期表示（mobile）](../_snapshots/article-detail/initial.mobile.png)
+        ![初期表示（mobile）](../_snapshots/article-detail/initial.mobile.marked.png)
 
 === "埋め込み待機"
 
     === "desktop"
 
-        ![埋め込み待機（desktop）](../_snapshots/article-detail/embed-ready.desktop.png)
+        ![埋め込み待機（desktop）](../_snapshots/article-detail/embed-ready.desktop.marked.png)
 
     === "mobile"
 
-        ![埋め込み待機（mobile）](../_snapshots/article-detail/embed-ready.mobile.png)
+        ![埋め込み待機（mobile）](../_snapshots/article-detail/embed-ready.mobile.marked.png)
 
 === "埋め込み表示中"
 
     === "desktop"
 
-        ![埋め込み表示中（desktop）](../_snapshots/article-detail/embed-opened.desktop.png)
+        ![埋め込み表示中（desktop）](../_snapshots/article-detail/embed-opened.desktop.marked.png)
 
     === "mobile"
 
-        ![埋め込み表示中（mobile）](../_snapshots/article-detail/embed-opened.mobile.png)
+        ![埋め込み表示中（mobile）](../_snapshots/article-detail/embed-opened.mobile.marked.png)
 
 === "単発記事"
 
@@ -71,24 +71,28 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+共通レイアウト（サイトヘッダー）は [site-layout サイトの共通レイアウト](../site/site-layout.md) に書き、この表から省く。
 
-| 構成要素                     | 種別 | 要素 ID（data-testid）                  |
-| ---------------------------- | ---- | --------------------------------------- |
-| 記事タイトル                 | 表示 | `article-detail-title`                  |
-| 公開日と更新日               | 表示 | `article-detail-dates`                  |
-| 記事本文                     | 表示 | `article-detail-body`                   |
-| 実行環境の埋め込み枠         | 表示 | `article-detail-embed-{name}`           |
-| 実行環境を開く操作           | 操作 | `article-detail-playground-open-{name}` |
-| バーのペインボタン           | 操作 | `article-detail-bar-pane-{pane}`        |
-| バーの「保存」ボタン         | 操作 | `article-detail-bar-save`               |
-| バーの「実行」ボタン         | 操作 | `article-detail-bar-run`                |
-| 面の高さを変えるボタン       | 操作 | `article-detail-sheet-height`           |
-| 節のコードを切り替えるボタン | 操作 | `article-detail-section-switch`         |
-| シリーズの案内               | 表示 | `article-detail-series`                 |
-| シリーズの位置表示           | 表示 | `article-detail-series-progress`        |
-| 「前の記事」リンク           | 操作 | `article-detail-series-prev`            |
-| 「次の記事」リンク           | 操作 | `article-detail-series-next`            |
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | 記事タイトル | 表示 | `article-detail-title` |
+| 2 | 公開日と更新日 | 表示 | `article-detail-dates` |
+| 3 | 記事本文 | 表示 | `article-detail-body` |
+| 3-1 | 実行環境の埋め込み枠 | 表示 | `article-detail-embed-{name}` |
+| 3-2 | 実行環境を開く操作 | 操作 | `article-detail-playground-open-{name}` |
+| 4 | バーのペインボタン | 操作 | `article-detail-bar-pane-{pane}` |
+| 5 | バーの「保存」ボタン | 操作 | `article-detail-bar-save` |
+| 6 | バーの「実行」ボタン | 操作 | `article-detail-bar-run` |
+| 7 | 面の高さを変えるボタン | 操作 | `article-detail-sheet-height` |
+| 8 | 節のコードを切り替えるボタン | 操作 | `article-detail-section-switch` |
+| 9 | シリーズの案内 | 表示 | `article-detail-series` |
+| 9-1 | シリーズの位置表示 | 表示 | `article-detail-series-progress` |
+| 9-2 | 「前の記事」リンク | 操作 | `article-detail-series-prev` |
+| 9-3 | 「次の記事」リンク | 操作 | `article-detail-series-next` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 

@@ -22,16 +22,16 @@ const picks = [
   role="dialog"
   aria-labelledby="site-settings-title"
   data-site-settings
-  data-testid="site-settings-dialog"
+  data-element="ダイアログ本体" data-testid="site-settings-dialog"
 >
-  <h2 class={styles["title"]} id="site-settings-title" data-testid="site-settings-dialog-title">表示の設定</h2>
+  <h2 class={styles["title"]} id="site-settings-title" data-element="ダイアログ見出し" data-testid="site-settings-dialog-title">表示の設定</h2>
   <div class={styles["stack"]}>
     <div>
-      <Switch label="アニメーション" data-setting="motion" data-testid="site-settings-dialog-motion" aria-describedby="setting-motion-note" />
+      <Switch label="アニメーション" data-setting="motion" data-element="「アニメーション」スイッチ" data-kind="操作" data-testid="site-settings-dialog-motion" aria-describedby="setting-motion-note" />
       <p class={styles["note"]} id="setting-motion-note">オフにすると、サイト全体で動きを止めます。</p>
     </div>
     <div>
-      <Switch label="3D 表示（WebGL）" data-setting="garden" data-testid="site-settings-dialog-garden" aria-describedby="setting-garden-note" />
+      <Switch label="3D 表示（WebGL）" data-setting="garden" data-element="「3D 表示（WebGL）」スイッチ" data-kind="操作" data-testid="site-settings-dialog-garden" aria-describedby="setting-garden-note" />
       <p class={styles["note"]} id="setting-garden-note">
         オフにすると、トップを通常のページとして表示します。トップを開いているときにオンにすると、ページを読み込み直します。
       </p>
@@ -49,10 +49,10 @@ const picks = [
               aria-labelledby={`setting-${name}-label`}
               aria-describedby="setting-scene-note"
               data-pick={name}
-              data-testid={`site-settings-dialog-${name}`}
+              data-element={`${label}の選択グループ`} data-testid={`site-settings-dialog-${name}`}
             >
               {choices.map(({ value, label: text }) => (
-                <button type="button" class={styles["pick"]} data-focus-ring="outer" aria-pressed="false" data-value={value} data-testid={`site-settings-dialog-${name}-${value}`}>
+                <button type="button" class={styles["pick"]} data-focus-ring="outer" aria-pressed="false" data-value={value} data-element={`${label}の選択ボタン`} data-kind="操作" data-repeat={`site-settings-dialog-${name}-{value}`} data-testid={`site-settings-dialog-${name}-${value}`}>
                   {text}
                 </button>
               ))}
@@ -71,7 +71,7 @@ const picks = [
         data-focus-ring="outer"
         aria-describedby="intro-again-note"
         data-intro-again
-        data-testid="site-settings-dialog-intro-again"
+        data-element="「イントロをもう一度見る」ボタン" data-kind="操作" data-testid="site-settings-dialog-intro-again"
       >
         イントロをもう一度見る
       </button>
