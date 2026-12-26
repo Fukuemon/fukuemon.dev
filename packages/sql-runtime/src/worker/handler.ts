@@ -2,12 +2,14 @@ import type { PGlite, PGliteInterface } from "@electric-sql/pglite";
 
 import { type SqlError, type SqlResponse, keepLastRows, runSql, toSqlError } from "../index";
 
+/** メインスレッドから DB の Web Worker へ送るメッセージ。 */
 export type ToWorker =
   | { type: "init"; initialSql?: string; dataDir?: string }
   | { type: "run"; id: number; sql: string }
   | { type: "exchange"; id: number; connection: string; message: Uint8Array }
   | { type: "close"; connection: string };
 
+/** DB の Web Worker からメインスレッドへ返すメッセージ。 */
 export type FromWorker =
   | { type: "seeding" }
   | { type: "ready" }
@@ -25,6 +27,7 @@ const SQL_PANE = "\u0000sql-pane";
 /** ほかの接続のトランザクションの途中に来た run を、待たせる上限（ms）。 */
 const RUN_WAIT_MS = 30_000;
 
+/** ほかの接続のトランザクション待ちが上限時間を超えたときに `run` へ返すエラーメッセージ。 */
 export const RUN_WAIT_FAILED =
   "ほかの接続のトランザクションが 30 秒で終わらなかったので、SQL を実行しませんでした";
 
@@ -38,7 +41,12 @@ const LENGTH_FIELD_BYTES = 4;
 const MESSAGE_HEADER_BYTES = 1 + LENGTH_FIELD_BYTES;
 const SYNC = new Uint8Array([SYNC_TAG, 0, 0, 0, LENGTH_FIELD_BYTES]);
 
-/** 応答のバイト列の、最後の ReadyForQuery のトランザクションの状態（`I`、`T`、`E`）。ReadyForQuery が無いときは undefined を返す。 */
+/**
+ * 応答のバイト列の、最後の ReadyForQuery のトランザクションの状態（`I`、`T`、`E`）。ReadyForQuery が無いときは undefined を返す。
+ *
+ * @param response - PGlite の `execProtocolRaw` が返したワイヤプロトコルのバイト列
+ * @returns 最後の ReadyForQuery の状態文字。見つからなければ undefined
+ */
 export function lastTransactionStatus(response: Uint8Array): string | undefined {
   const view = new DataView(response.buffer, response.byteOffset, response.byteLength);
   let status: string | undefined;
@@ -67,6 +75,11 @@ type Job = {
  * init で PGlite を作り、初めて作った DB に初期データの SQL を実行してから ready を返す。
  * run とワイヤプロトコルの要求は 1 つの列に並べ、1 つずつ PGlite に渡す。
  * トランザクションか拡張クエリの途中は、その接続の要求だけを通す。ほかの要求は待たせ、run だけは RUN_WAIT_MS で error を返す。
+ *
+ * @param create - `dataDir` を受けて PGlite インスタンスを作る関数
+ * @param post - メインスレッドへメッセージを返す関数
+ * @param options - `run` のトランザクション待ちの上限（ms）。省くと `RUN_WAIT_MS`
+ * @returns `ToWorker` メッセージを 1 件処理する非同期ハンドラ
  */
 export function createHandler(
   create: (dataDir: string | undefined) => Promise<Database>,

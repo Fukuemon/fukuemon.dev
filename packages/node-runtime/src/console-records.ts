@@ -210,10 +210,20 @@ const parseLineWithWeight = (line: string) => {
   }
 };
 
-/** 記録の中身を読む。形に合わないものと、上限を超えたものは、undefined を返す。 */
+/**
+ * 記録の中身を読む。形に合わないものと、上限を超えたものは、undefined を返す。
+ *
+ * @param value - 検証する未知の記録オブジェクト
+ * @returns 検証済みの記録（`level`・`time`・`args`）。不正なときは undefined
+ */
 export const parseConsoleRecord = (value: unknown) => parseWithWeight(value)?.record;
 
-/** 記録の行の中身（頭を除いた JSON）を読む。 */
+/**
+ * 記録の行の中身（先頭を除いた JSON）を読む。
+ *
+ * @param line - `CONSOLE_PREFIX` を除いた 1 行の JSON 文字列
+ * @returns 検証済みの記録（`level`・`time`・`args`）。不正なときは undefined
+ */
 export const parseConsoleLine = (line: string) => parseLineWithWeight(line)?.record;
 
 /** 次の描画の前に run を呼ぶ。返す関数で、呼ぶ前に取り消す。 */
@@ -233,6 +243,9 @@ const nextFrame: Schedule = (run) => {
  * 1 件ごとに入れると、表示中の全ての行の再描画とレイアウトが、1 件ごとに起きるためである。
  * 記録は、届いた順に並べる。プロセスとプレビューをまたいで時刻の順に並べ直さない。
  * 件数と重さの合計の上限は、store に入れた記録と、まだ入れていない記録を合わせて数える。最新の 1 件は、上限を超えても残す。
+ *
+ * @param options - 保持件数上限（`max`）、重さ合計上限（`maxWeight`）、まとめ反映のスケジューラ（`schedule`）
+ * @returns コンソール記録のストア、行・プレビューメッセージの受付関数、破棄関数
  */
 export function createConsoleRecords({
   max = MAX_RECORDS,

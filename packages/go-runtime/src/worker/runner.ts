@@ -29,6 +29,7 @@ export type WorkerLike = {
   onerror: ((event: ErrorEvent) => void) | null;
 };
 
+/** `createGoRunner` に渡す WASM コンパイル関数と Web Worker 生成関数。 */
 export type GoRunnerOptions = {
   /** Yaegi の WASM を取得し、コンパイルする。 */
   compile: () => Promise<WebAssembly.Module>;
@@ -55,7 +56,7 @@ function createStore<T>(initial: T): Store<T> & { set: (value: T) => void } {
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Web Worker を 1 つ作り、WASM を渡して、終了か失敗の結果を返す。`setRunning` には、止めるために結果を決める関数を、実行中だけ渡す */
+/** Web Worker を 1 つ作り、WASM を渡して、終了か失敗の結果を返す。`setRunning` には、止めるために結果を決める関数を、実行中だけ渡す。 */
 function runInWorker(
   createWorker: () => WorkerLike,
   module: WebAssembly.Module,
@@ -96,6 +97,10 @@ function runInWorker(
 /**
  * Yaegi を Web Worker で動かす GoRunner。WASM は、最初の load か実行で取得してコンパイルし、失敗したときは次の呼び出しで取得し直す。
  * 実行のたびに Web Worker と WASM のインスタンスを作り直す。testing.Main が os.Exit で終わり、インスタンスを使い回せないためである (packages/go-runtime/adr/go-compiler-wasm.md)。
+ * 読み込み中に `stop` を呼んだときも、WASM の読み込み完了を待たずに `stopped` で終了する。
+ *
+ * @param options - WASM のコンパイル関数と Web Worker の生成関数
+ * @returns 実行とテストを行う GoRunner
  */
 export function createGoRunner({ compile, createWorker }: GoRunnerOptions): GoRunner {
   const phase = createStore<LoadPhase>({ kind: "idle" });
@@ -126,7 +131,6 @@ export function createGoRunner({ compile, createWorker }: GoRunnerOptions): GoRu
     let current: { resolve: (exit: GoExit) => void } | undefined;
     let stopped = false;
     let resolveStop: (exit: GoExit) => void = () => {};
-    // 読み込み中に止めたときも、読み込みを待たずに終える
     const stoppedEarly = new Promise<GoExit>((resolve) => {
       resolveStop = resolve;
     });
