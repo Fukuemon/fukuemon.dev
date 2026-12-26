@@ -3299,19 +3299,25 @@ describe("記事の埋め込み（embedded）", () => {
 
   it("起動し直しの読み込み中と破棄中の書き換えも新しい実行環境に反映する", async () => {
     let releaseRead: () => void = () => undefined;
+    let releaseDispose: () => void = () => undefined;
     const { session, runtimes } = setupEmbedded(
       { kind: "empty" },
       {
         customizeFake: (fake, attempt) => {
-          if (attempt === 1) {
-            const origReadAll = fake.runtime.files.readAll;
-            fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
-              await new Promise<void>((resolve) => {
-                releaseRead = resolve;
-              });
-              return origReadAll(opts);
+          if (attempt !== 1) return;
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            await new Promise<void>((resolve) => {
+              releaseRead = resolve;
             });
-          }
+            return origReadAll(opts);
+          });
+          fake.runtime.dispose = vi.fn(
+            () =>
+              new Promise<void>((resolve) => {
+                releaseDispose = resolve;
+              }),
+          );
         },
       },
     );
@@ -3320,12 +3326,18 @@ describe("記事の埋め込み（embedded）", () => {
     if (!editorFiles) throw new Error("editorFiles が無い");
 
     const restarting = session.restart();
-    await Promise.resolve();
-    await editorFiles.write("index.js", "edited-during-restart");
+    await vi.advanceTimersByTimeAsync(0);
+    await editorFiles.write("index.js", "edited-during-read");
     releaseRead();
+    await vi.advanceTimersByTimeAsync(0);
+
+    await editorFiles.write("during-dispose.js", "created-during-dispose");
+    await editorFiles.write("index.js", "edited-during-dispose");
+    releaseDispose();
     await restarting;
 
-    expect(runtimes.at(-1)?.contents.get("index.js")).toBe("edited-during-restart");
+    expect(runtimes.at(-1)?.contents.get("index.js")).toBe("edited-during-dispose");
+    expect(runtimes.at(-1)?.contents.get("during-dispose.js")).toBe("created-during-dispose");
   });
 
   it("対応の判定が動かせないを返したら、boot を呼ばず理由を出して編集を残す", async () => {
@@ -4048,5 +4060,20 @@ describe("記事の埋め込み（embedded）", () => {
 
     releaseDispose();
     expect(await starting).toStrictEqual({ kind: "unavailable", reason: "failed" });
+  });
+
+  it("起動に失敗したとき、ためていた端末の入力は次の起動し直しのシェルへ送られない", async () => {
+    const { session, boot, runtimes } = setupEmbedded();
+    boot.mockRejectedValueOnce(new BootError("failed"));
+
+    session.workspace.getSnapshot().log.write("echo before-fail\r");
+    await session.runtime.getSnapshot();
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+
+    await session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(runtimes).toHaveLength(1);
+    expect(runtimes[0]?.handles[0]?.write).not.toHaveBeenCalled();
   });
 });

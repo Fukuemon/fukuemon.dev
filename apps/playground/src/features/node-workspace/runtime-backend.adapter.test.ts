@@ -124,6 +124,33 @@ describe("枠のセッションとイメージの配信元への要求", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("boot を省いた枠のセッションを作っても、対応判定だけでイメージの配信元に要求を送らない", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("crossOriginIsolated", true);
+    let supportCheck: ReturnType<Backend["isSupported"]> | undefined;
+    unkernel.createUnkernelBackend.mockImplementation((options) => {
+      const backend = actualCreateBackend(options);
+      return {
+        ...backend,
+        isSupported: () => {
+          const checking = backend.isSupported();
+          supportCheck = checking;
+          return checking;
+        },
+      };
+    });
+
+    open({
+      embedded: true,
+      sample: reactViteSample,
+    });
+    expect(supportCheck).toBeDefined();
+    await supportCheck;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("checkUnkernelSupport はイメージの配信元に要求を送らず、対応の判定だけを返す", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
