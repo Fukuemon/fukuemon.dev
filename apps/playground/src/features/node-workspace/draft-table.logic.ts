@@ -20,6 +20,23 @@ export type DraftEdit =
   | { kind: "rename"; from: string; to: string }
   | { kind: "remove"; path: string };
 
+/** 起動し直しの読み込みとの時間関係による操作の区分。 */
+export type DraftEditTiming = "before-read" | "during-read" | "pending";
+
+/** 起動し直しの読み込み中に控えた 1 件の操作と、読み込みとの時間関係。失敗した操作は含まない。 */
+export type RecordedDraftEdit = {
+  edit: DraftEdit;
+  timing: DraftEditTiming;
+};
+
+/** 1 件の操作が直接対象とするパスの一覧を返す。 */
+export const editPaths = (edit: DraftEdit): readonly string[] =>
+  edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
+
+/** 2 つのパスが同一か、一方が他方の配下にあるか。 */
+export const pathsOverlap = (a: string, b: string): boolean =>
+  a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+
 const NODE_MODULES = "node_modules";
 
 const parentOf = (path: string) => {
@@ -211,38 +228,208 @@ export function removeDraftPath(
   return { table: { files, directories }, changed };
 }
 
-/** 起動し直しの読み込み中に控えた操作を、読んだ表へ順に重ねる。既に反映済みの操作で失敗させない。 */
-export function replayDraftEdits(table: DraftTable, edits: readonly DraftEdit[]): DraftTable {
-  let current = table;
-  for (const edit of edits) {
+const remapPath = (path: string, from: string, to: string): string =>
+  isWithin(path, from) ? (path === from ? to : `${to}${path.slice(from.length)}`) : path;
+
+const existsAny = (table: DraftTable, path: string): boolean =>
+  hasOwnFile(table.files, path) || table.directories.has(path);
+
+const hasFileAncestor = (table: DraftTable, path: string): boolean =>
+  ancestorsOf(path).some((ancestor) => hasOwnFile(table.files, ancestor));
+
+const canWriteFile = (table: DraftTable, path: string): boolean =>
+  !table.directories.has(path) && !hasFileAncestor(table, path);
+
+const canCreateDirectory = (table: DraftTable, path: string): boolean =>
+  !hasOwnFile(table.files, path) && !hasFileAncestor(table, path);
+
+const canRenamePath = (table: DraftTable, from: string, to: string): boolean =>
+  from !== to &&
+  existsAny(table, from) &&
+  !existsAny(table, to) &&
+  !(table.directories.has(from) && isWithin(to, from)) &&
+  !hasFileAncestor(table, to);
+
+const createsOrModifiesOverlap = (edit: DraftEdit, base: string): boolean => {
+  switch (edit.kind) {
+    case "write":
+    case "create-directory":
+      return pathsOverlap(edit.path, base);
+    case "rename":
+      return pathsOverlap(edit.to, base);
+    case "remove":
+      return false;
+  }
+};
+
+const trackFinalPath = (
+  initialPath: string,
+  laterEdits: readonly RecordedDraftEdit[],
+  { stopOnWrite }: { stopOnWrite: boolean },
+): string | undefined => {
+  let path = initialPath;
+  for (const { edit } of laterEdits) {
     switch (edit.kind) {
-      case "write": {
-        const cleaned = current.directories.has(edit.path)
-          ? removeDraftPath(current, edit.path).table
-          : current;
-        current = writeDraftFile(cleaned, edit.path, edit.contents).table;
+      case "rename":
+        path = remapPath(path, edit.from, edit.to);
         break;
-      }
-      case "create-directory": {
-        const blocked =
-          hasOwnFile(current.files, edit.path) ||
-          ancestorsOf(edit.path).some((ancestor) => hasOwnFile(current.files, ancestor));
-        if (!blocked) current = createDraftDirectory(current, edit.path).table;
+      case "remove":
+        if (isWithin(path, edit.path)) return undefined;
         break;
-      }
-      case "rename": {
-        const exists = hasOwnFile(current.files, edit.from) || current.directories.has(edit.from);
-        if (exists) {
-          current = renameDraftPath(current, edit.from, edit.to, { overwrite: true }).table;
-        }
+      case "write":
+        if (stopOnWrite && edit.path === path) return undefined;
         break;
-      }
-      case "remove": {
-        current = removeDraftPath(current, edit.path).table;
+      case "create-directory":
         break;
+    }
+  }
+  return path;
+};
+
+const resolveRemoveTarget = (
+  table: DraftTable,
+  initialPath: string,
+  laterEdits: readonly RecordedDraftEdit[],
+): string | undefined => {
+  let target = initialPath;
+  for (const next of laterEdits) {
+    if (createsOrModifiesOverlap(next.edit, target)) return undefined;
+    if (next.edit.kind === "rename" && isWithin(target, next.edit.from)) {
+      const remapped = remapPath(target, next.edit.from, next.edit.to);
+      if (
+        next.timing === "before-read" ||
+        (!existsAny(table, next.edit.from) &&
+          !existsAny(table, target) &&
+          existsAny(table, remapped))
+      ) {
+        target = remapped;
       }
     }
   }
+  return target;
+};
+
+const isRenameAlreadyApplied = (
+  table: DraftTable,
+  from: string,
+  originalTo: string,
+  laterEdits: readonly RecordedDraftEdit[],
+): boolean => {
+  const touchingFrom = laterEdits.filter((next) => createsOrModifiesOverlap(next.edit, from));
+  if (touchingFrom.length === 0) return false;
+  if (touchingFrom.some((next) => next.timing === "before-read")) return true;
+  if (
+    touchingFrom.some((next) => {
+      if (next.edit.kind !== "rename") return false;
+      const expectedSource = isWithin(next.edit.from, originalTo)
+        ? remapPath(next.edit.from, originalTo, from)
+        : next.edit.from;
+      return !existsAny(table, expectedSource);
+    })
+  ) {
+    return true;
+  }
+  const finalTo = trackFinalPath(originalTo, laterEdits, { stopOnWrite: false });
+  if (
+    finalTo !== undefined &&
+    !isWithin(finalTo, from) &&
+    !isWithin(originalTo, finalTo) &&
+    existsAny(table, finalTo)
+  ) {
+    return true;
+  }
+  return false;
+};
+
+const remapThroughApplied = (
+  table: DraftTable,
+  initialPath: string,
+  laterEdits: readonly RecordedDraftEdit[],
+  { allowDuringRead }: { allowDuringRead: boolean },
+): string | undefined => {
+  let path = initialPath;
+  for (const next of laterEdits) {
+    if (next.edit.kind === "rename" && isWithin(path, next.edit.from)) {
+      const remapped = remapPath(path, next.edit.from, next.edit.to);
+      const applied =
+        next.timing === "before-read" ||
+        (allowDuringRead &&
+          !existsAny(table, next.edit.from) &&
+          !existsAny(table, path) &&
+          existsAny(table, remapped));
+      if (applied) path = remapped;
+    } else if (
+      next.timing === "before-read" &&
+      next.edit.kind === "remove" &&
+      isWithin(path, next.edit.path)
+    ) {
+      return undefined;
+    }
+  }
+  return path;
+};
+
+/**
+ * 起動し直しの読み込み中に控えた操作を、読んだ表へ重ねる純粋な関数。
+ * 不変条件 I1〜I5 を満たす。
+ * - I1: 読み込みの開始前に完了した操作（before-read）は再実行しない。
+ * - I2: 読み込み中に完了・未完了の write は、後続の失敗していない rename でパスを付け替え、remove や後続の同パス write で捨て、最新の中身だけを書く。
+ * - I3: 読み込み中に完了・未完了の構造操作は、rename は from があり to が無いときだけ、remove は後続操作が配下に触れていないときだけ、create-directory は衝突しないときだけ適用する。
+ * - I4: 例外を投げず、重ねられない操作（親がファイル、パスがディレクトリなど）は飛ばして既存のファイルやディレクトリを消さない。
+ * - I5: 利用者が消すか移す操作をしていないファイルは表から消さない。
+ */
+export function replayDraftEdits(
+  table: DraftTable,
+  edits: readonly RecordedDraftEdit[],
+): DraftTable {
+  let current = table;
+
+  for (let i = 0; i < edits.length; i++) {
+    const entry = edits[i];
+    if (!entry || entry.timing === "before-read") continue;
+    const { edit } = entry;
+    const later = edits.slice(i + 1);
+    if (edit.kind === "rename") {
+      const from = existsAny(current, edit.from)
+        ? edit.from
+        : remapThroughApplied(current, edit.from, later, { allowDuringRead: true });
+      if (from === undefined) continue;
+      const to = remapThroughApplied(current, edit.to, later, { allowDuringRead: false });
+      if (to === undefined) {
+        const removeFrom = resolveRemoveTarget(current, from, later);
+        if (removeFrom !== undefined) current = removeDraftPath(current, removeFrom).table;
+        continue;
+      }
+      if (!canRenamePath(current, from, to)) continue;
+      if (isRenameAlreadyApplied(current, from, edit.to, later)) continue;
+      current = renameDraftPath(current, from, to, { overwrite: false }).table;
+    } else if (edit.kind === "remove") {
+      const target = resolveRemoveTarget(current, edit.path, later);
+      if (target === undefined) continue;
+      current = removeDraftPath(current, target).table;
+    }
+  }
+
+  for (let i = 0; i < edits.length; i++) {
+    const entry = edits[i];
+    if (!entry || entry.timing === "before-read" || entry.edit.kind !== "create-directory") {
+      continue;
+    }
+    const targetPath = trackFinalPath(entry.edit.path, edits.slice(i + 1), { stopOnWrite: false });
+    if (targetPath !== undefined && canCreateDirectory(current, targetPath)) {
+      current = createDraftDirectory(current, targetPath).table;
+    }
+  }
+
+  for (let i = 0; i < edits.length; i++) {
+    const entry = edits[i];
+    if (!entry || entry.timing === "before-read" || entry.edit.kind !== "write") continue;
+    const targetPath = trackFinalPath(entry.edit.path, edits.slice(i + 1), { stopOnWrite: true });
+    if (targetPath !== undefined && canWriteFile(current, targetPath)) {
+      current = writeDraftFile(current, targetPath, entry.edit.contents).table;
+    }
+  }
+
   return current;
 }
 

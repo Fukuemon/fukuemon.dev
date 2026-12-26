@@ -1,7 +1,13 @@
 import { ReadLimitError } from "@fukuemon/node-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
-import { type DraftEdit, createDraftTable, replayDraftEdits } from "./draft-table.logic";
+import {
+  type DraftTable,
+  type RecordedDraftEdit,
+  createDraftTable,
+  editPaths,
+  replayDraftEdits,
+} from "./draft-table.logic";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { bootEmbedded, createInstance, disposeWithTimeout, launch } from "./runtime-launch.adapter";
 import { RESTART_READ, SAVE_READ, filesForRestart, isExcludedFromSave } from "./save-rules.logic";
@@ -13,11 +19,10 @@ import type { WritableStore } from "../../shared/store/store";
 
 type Prepared = { files: Readonly<Record<string, string>>; touched: boolean };
 
-const editPaths = (edit: DraftEdit): readonly string[] =>
-  edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
-
-const hasSavableEdit = (edits: readonly DraftEdit[]): boolean =>
-  edits.some((edit) => !editPaths(edit).every(isExcludedFromSave));
+const hasSavableEdit = (edits: readonly RecordedDraftEdit[]): boolean =>
+  edits.some(
+    ({ edit, timing }) => timing !== "before-read" && !editPaths(edit).every(isExcludedFromSave),
+  );
 
 /** 起動失敗後など、実行環境が無い状態で表に待っている書き換えを保存する。 */
 const saveDraftBeforeRelaunch = async (state: SessionState, old: Instance) => {
@@ -150,9 +155,16 @@ const restartEmbedded = async (
     }
     // constraint: 読み込み終えてから書き込み先を表へ戻すまで await を挟まない。挟むと、その間の編集が失われる
     const edits = recorder.stop();
+    let nextTable: DraftTable;
+    try {
+      nextTable = (state.replayEdits ?? replayDraftEdits)(createDraftTable(files), edits);
+    } catch (error) {
+      attachSaveWatch(state, old, old.runtime.files, { saveNow: old.touched });
+      throw error;
+    }
     workspaceFiles.discardPendingWrites();
-    const nextTable = replayDraftEdits(createDraftTable(files), edits);
-    const nextInstance = createInstance(state, { touched: old.touched || edits.length > 0 });
+    const hasNewEdit = edits.some(({ timing }) => timing !== "before-read");
+    const nextInstance = createInstance(state, { touched: old.touched || hasNewEdit });
     state.current = nextInstance;
     workspaceFiles.switchTo(forVisitor(state, nextInstance, draft.files));
     draft.replace(nextTable);

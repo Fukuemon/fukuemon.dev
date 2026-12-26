@@ -10,6 +10,7 @@ import type { RuntimeBridge } from "@fukuemon/runtime-bridge";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
 import type { DraftFiles } from "./draft-files.adapter";
+import type { DraftTable, RecordedDraftEdit } from "./draft-table.logic";
 import type { LogTerminal, createLogTerminal } from "./log-terminal.adapter";
 import type { RecordSaver } from "./record-saver.adapter";
 import type { WorkspaceFiles } from "./workspace-files.adapter";
@@ -125,6 +126,8 @@ export type SessionState = {
   onBootStart?: () => void;
   /** 起動途中の差を 1 回書き込むときの上限時間（ms）。テストから差し替える。 */
   writeTimeoutMs?: number;
+  /** 起動し直しの読み込み後に操作を重ねる処理。テストから差し替える。 */
+  replayEdits?: (table: DraftTable, edits: readonly RecordedDraftEdit[]) => DraftTable;
   /** 今の実行環境。起動し直すと、新しい実行環境に替わる。 */
   current: Instance;
   /** 次に起動するときに渡すファイル。起動し直すたびに替わる。 */

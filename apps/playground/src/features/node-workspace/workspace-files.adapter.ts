@@ -1,7 +1,12 @@
 import type { FileEntry, NodeRuntime } from "@fukuemon/node-runtime";
 
 import { createStore } from "../../shared/store/store";
-import { type DraftEdit, sameFileTree } from "./draft-table.logic";
+import {
+  type DraftEdit,
+  type DraftEditTiming,
+  type RecordedDraftEdit,
+  sameFileTree,
+} from "./draft-table.logic";
 
 /** 書き込み先として切り替える、ツリー用とエディタ用のファイル操作の組。 */
 export type WorkspaceFilesTarget = {
@@ -11,11 +16,11 @@ export type WorkspaceFilesTarget = {
 
 /** 起動し直しの読み込み中に控えた操作を取り出す口。 */
 type EditRecorder = {
-  /** 記録を止め、重ねるべき操作を呼んだ順で返す。失敗した操作は含まない。 */
-  stop: () => DraftEdit[];
-  /** 記録対象に、失敗していない構造の変更（ディレクトリ作成・名前変更・削除）があるか。 */
+  /** 記録を止め、重ねるべき操作を時間関係付きで呼んだ順に返す。失敗した操作は含まない。 */
+  stop: () => RecordedDraftEdit[];
+  /** 読み込み中に完了したか未完了の、失敗していない構造の変更（ディレクトリ作成・名前変更・削除）があるか。 */
   hasStructuralEdits: () => boolean;
-  /** 記録対象の未完了の構造の変更が終わるのを待つ Promise の一覧を返す。 */
+  /** 未完了の構造の変更が終わるのを待つ Promise の一覧を返す。 */
   pendingStructural: () => Promise<void>[];
 };
 
@@ -58,33 +63,29 @@ const createGeneration = (): WriteGeneration => ({
   recorders: new Set(),
 });
 
-const editPaths = (edit: DraftEdit): readonly string[] =>
-  edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
-
-const pathsOverlap = (a: string, b: string): boolean =>
-  a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
-
 const isStructuralEdit = (edit: DraftEdit): boolean => edit.kind !== "write";
 
+const classifyTiming = (entry: TrackedOperation, startedAt: number): DraftEditTiming => {
+  if (!entry.settled) return "pending";
+  return entry.settledAt > startedAt ? "during-read" : "before-read";
+};
+
 /**
- * 記録開始時点で未完了だった操作と、それより後に完了した操作のうちパスが重なるもの、
- * および開始後に完了した操作を呼んだ順で集める。失敗した操作は除く。
+ * 記録開始時点で未完了だった操作か開始後に完了した操作のうち最も古いものから末尾までを、
+ * 読み込みとの時間関係（before-read / during-read / pending）付きで呼んだ順に集める。失敗した操作は除く。
  */
-const collectOperations = (gen: WriteGeneration, startedAt: number): TrackedOperation[] => {
-  const result: TrackedOperation[] = [];
-  const activePaths: string[] = [];
+const collectOperations = (
+  gen: WriteGeneration,
+  startedAt: number,
+): (RecordedDraftEdit & { done: Promise<void> })[] => {
+  const result: (RecordedDraftEdit & { done: Promise<void> })[] = [];
+  let active = false;
   for (const entry of gen.operations) {
     if (entry.failed) continue;
-    const paths = editPaths(entry.edit);
-    if (!entry.settled || entry.settledAt > startedAt) {
-      result.push(entry);
-      activePaths.push(...paths);
-      continue;
-    }
-    if (activePaths.some((active) => paths.some((path) => pathsOverlap(active, path)))) {
-      result.push(entry);
-      activePaths.push(...paths);
-    }
+    const timing = classifyTiming(entry, startedAt);
+    if (!active && timing === "before-read") continue;
+    active = true;
+    result.push({ edit: entry.edit, timing, done: entry.done });
   }
   return result;
 };
@@ -249,16 +250,21 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
           if (stopped) return [];
           stopped = true;
           gen.recorders.delete(token);
-          const edits = collectOperations(gen, startedAt).map((entry) => entry.edit);
+          const edits = collectOperations(gen, startedAt).map(({ edit, timing }) => ({
+            edit,
+            timing,
+          }));
           trimSettled(gen);
           return edits;
         },
         hasStructuralEdits: () =>
-          collectOperations(gen, startedAt).some((entry) => isStructuralEdit(entry.edit)),
+          collectOperations(gen, startedAt).some(
+            ({ edit, timing }) => timing !== "before-read" && isStructuralEdit(edit),
+          ),
         pendingStructural: () =>
           collectOperations(gen, startedAt)
-            .filter((entry) => isStructuralEdit(entry.edit) && !entry.settled)
-            .map((entry) => entry.done),
+            .filter(({ edit, timing }) => timing === "pending" && isStructuralEdit(edit))
+            .map(({ done }) => done),
       };
     },
   };

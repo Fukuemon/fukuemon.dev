@@ -103,10 +103,10 @@ describe("createWorkspaceFiles", () => {
     await workspace.editorFiles.write("b.js", "after");
 
     expect(edits).toStrictEqual([
-      { kind: "write", path: "a.js", contents: "2" },
-      { kind: "create-directory", path: "dir" },
-      { kind: "rename", from: "a.js", to: "b.js" },
-      { kind: "remove", path: "dir" },
+      { edit: { kind: "write", path: "a.js", contents: "2" }, timing: "during-read" },
+      { edit: { kind: "create-directory", path: "dir" }, timing: "during-read" },
+      { edit: { kind: "rename", from: "a.js", to: "b.js" }, timing: "during-read" },
+      { edit: { kind: "remove", path: "dir" }, timing: "during-read" },
     ]);
   });
 
@@ -185,8 +185,8 @@ describe("createWorkspaceFiles", () => {
     const recorder1 = workspace.recordEdits();
     const edits1 = recorder1.stop();
     expect(edits1).toStrictEqual([
-      { kind: "write", path: "index.js", contents: "stuck" },
-      { kind: "remove", path: "index.js" },
+      { edit: { kind: "write", path: "index.js", contents: "stuck" }, timing: "pending" },
+      { edit: { kind: "remove", path: "index.js" }, timing: "before-read" },
     ]);
 
     workspace.discardPendingWrites();
@@ -196,7 +196,7 @@ describe("createWorkspaceFiles", () => {
     const recorder2 = workspace.recordEdits();
     await workspace.editorFiles.write("index.js", "fresh");
     expect(recorder2.stop()).toStrictEqual([
-      { kind: "write", path: "index.js", contents: "fresh" },
+      { edit: { kind: "write", path: "index.js", contents: "fresh" }, timing: "during-read" },
     ]);
   });
 
@@ -214,6 +214,8 @@ describe("createWorkspaceFiles", () => {
     await expect(workspace.files.rename("a.js", "b.js")).rejects.toThrow("EEXIST");
 
     expect(recorder.hasStructuralEdits()).toBe(false);
-    expect(recorder.stop()).toStrictEqual([{ kind: "write", path: "a.js", contents: "1" }]);
+    expect(recorder.stop()).toStrictEqual([
+      { edit: { kind: "write", path: "a.js", contents: "1" }, timing: "during-read" },
+    ]);
   });
 });
