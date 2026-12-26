@@ -175,7 +175,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: 並びの見た目を揃えるだけで、行と列の意味を持たない内容には使わない。
 - 変種: 見出しのセルの `scope`（`col`、`row`）。
   - セルの寄せの `align`（`start`、`end`）。数の列は `end` にして右にそろえる。
-  - 密度の `default` と `compact`（セルの余白 上下 2px、grid では上下 4px、左右 8px）。
+  - 密度には `default` と `compact` がある。`compact` のセルの余白は上下を 2px、左右を 8px にする。`compact` の `grid` では、セルの上下の余白を 4px にする。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 罫の `variant` の `default` と `grid`。`default` は横の罫だけを引き、表を親の幅まで伸ばす。記事の表と HTTP のヘッダに使う。
   - `grid` は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。行の番号は行の見出しのセルに置き、太字にせず薄い文字で描く。`compact` の `grid` は 1 行を 28.5px にする。
