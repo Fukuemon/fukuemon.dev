@@ -137,4 +137,32 @@ describe("EditorFrame", () => {
       status: screen.queryByRole("status"),
     }).toStrictEqual({ region: true, tabs: null, engine: null, footer: null, status: null });
   });
+
+  it("tabsMark と bodyMark を渡すとタブと領域に目印を付け、渡さないと付けない", () => {
+    const files = [{ id: "a", label: "a.js" }];
+    const { container, rerender } = render(
+      <EditorFrame
+        bodyMark={{ "data-element": "エディタ", "data-kind": "入力" }}
+        bodyTestId="editor-body"
+        files={files}
+        onSelect={() => undefined}
+        selectedId="a"
+        tabsMark={{ "data-element": "ファイルのタブ", "data-kind": "操作" }}
+        tabsTestId="editor-tabs"
+      >
+        {() => <p>エンジン</p>}
+      </EditorFrame>,
+    );
+    expect(screen.getByTestId("editor-tabs")).toHaveAttribute("data-element", "ファイルのタブ");
+    expect(screen.getByTestId("editor-tabs")).toHaveAttribute("data-kind", "操作");
+    expect(screen.getByTestId("editor-body")).toHaveAttribute("data-element", "エディタ");
+    expect(screen.getByTestId("editor-body")).toHaveAttribute("data-kind", "入力");
+
+    rerender(
+      <EditorFrame files={files} onSelect={() => undefined} selectedId="a">
+        {() => <p>エンジン</p>}
+      </EditorFrame>,
+    );
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

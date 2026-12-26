@@ -23,6 +23,7 @@ type MoveDialogProps = {
   onMove: (parentId: string | undefined) => string | undefined | Promise<string | undefined>;
   onClose: () => void;
   testIds: FileTreeProps["testIds"];
+  marks: FileTreeProps["marks"];
 };
 
 /**
@@ -37,6 +38,7 @@ export function MoveDialog({
   onMove,
   onClose,
   testIds,
+  marks,
 }: MoveDialogProps) {
   const [target, setTarget] = useState(initialParentId ?? ROOT_ID);
   // constraint: 選んだディレクトリが、開いている間に木から消えたら、根を選び直す
@@ -65,19 +67,27 @@ export function MoveDialog({
         <>
           <Button
             data-testid={testIds?.moveCancel}
+            {...marks?.moveCancel}
             disabled={isBusy}
             onClick={onClose}
             variant="secondary"
           >
             やめる
           </Button>
-          <Button data-testid={testIds?.moveConfirm} isLoading={isBusy} onClick={confirm}>
+          <Button
+            data-testid={testIds?.moveConfirm}
+            {...marks?.moveConfirm}
+            isLoading={isBusy}
+            onClick={confirm}
+          >
             移動する
           </Button>
         </>
       }
       isOpen
+      mark={marks?.moveDialog}
       onClose={() => !isBusy && onClose()}
+      partMarks={{ title: marks?.moveTitle }}
       partTestIds={{ title: testIds?.moveTitle }}
       testId={testIds?.moveDialog}
       title={`${item.label} を移す`}
@@ -86,7 +96,7 @@ export function MoveDialog({
         aria-describedby={error === undefined ? undefined : errorId}
         className={styles["moveForm"]}
       >
-        <div className={styles["moveTree"]} data-testid={testIds?.moveTree}>
+        <div className={styles["moveTree"]} data-testid={testIds?.moveTree} {...marks?.moveTree}>
           <TreeView
             defaultExpandedIds={ancestorIds(initialParentId)}
             density="compact"
@@ -104,6 +114,7 @@ export function MoveDialog({
           <span
             className={styles["moveFieldError"]}
             data-testid={testIds?.moveError}
+            {...marks?.moveError}
             id={errorId}
             role="alert"
           >

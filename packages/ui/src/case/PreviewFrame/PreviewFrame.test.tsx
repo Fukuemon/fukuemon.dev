@@ -153,4 +153,25 @@ describe("PreviewFrame", () => {
       status: screen.queryByRole("status"),
     }).toStrictEqual({ region: true, url: null, button: null, iframe: null, status: null });
   });
+
+  it("marks を渡すと再読み込み・URL 欄・フレームに目印を付け、渡さないと付けない", () => {
+    const { container, rerender } = render(
+      <Default
+        marks={{
+          reload: { "data-element": "「再読み込み」ボタン", "data-kind": "操作" },
+          url: { "data-element": "URL の入力欄", "data-kind": "入力" },
+          frame: { "data-element": "プレビュー" },
+        }}
+        testIds={{ reload: "reload", url: "url", frame: "frame" }}
+      />,
+    );
+    expect(screen.getByTestId("reload")).toHaveAttribute("data-element", "「再読み込み」ボタン");
+    expect(screen.getByTestId("reload")).toHaveAttribute("data-kind", "操作");
+    expect(screen.getByTestId("url")).toHaveAttribute("data-element", "URL の入力欄");
+    expect(screen.getByTestId("url")).toHaveAttribute("data-kind", "入力");
+    expect(screen.getByTestId("frame")).toHaveAttribute("data-element", "プレビュー");
+
+    rerender(<Default />);
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

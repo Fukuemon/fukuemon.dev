@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 
+import type { ElementMark } from "../../base/element-mark";
 import { IconButton } from "../../base/IconButton/IconButton";
 import { TextField } from "../../base/TextField/TextField";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
@@ -23,6 +24,14 @@ export type PreviewFrameProps = {
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /** 再読み込みのボタン、URL の欄、iframe を置く領域の `data-testid`。 */
   testIds?: { reload: string; url: string; frame?: string | undefined } | undefined;
+  /** 再読み込みのボタン、URL の欄、iframe を置く領域の構成要素の目印。 */
+  marks?:
+    | {
+        reload?: ElementMark | undefined;
+        url?: ElementMark | undefined;
+        frame?: ElementMark | undefined;
+      }
+    | undefined;
   /** プレビューの iframe。`title` を付けて渡す。 */
   children: ReactNode;
 };
@@ -38,6 +47,7 @@ export function PreviewFrame({
   onNavigate,
   state,
   testIds,
+  marks,
   children,
 }: PreviewFrameProps) {
   const [draft, setDraft] = useState<string>();
@@ -56,6 +66,7 @@ export function PreviewFrame({
           {onReload !== undefined && (
             <IconButton
               data-testid={testIds?.reload}
+              {...marks?.reload}
               icon={
                 <svg aria-hidden="true" height="16" viewBox="0 0 20 20" width="16">
                   <path
@@ -74,6 +85,7 @@ export function PreviewFrame({
           <div className={styles["url"]}>
             <TextField
               data-testid={testIds?.url}
+              {...marks?.url}
               density="compact"
               isLabelHidden
               label="プレビューの URL"
@@ -96,7 +108,7 @@ export function PreviewFrame({
         </div>
       }
     >
-      <div className={styles["frame"]} data-testid={testIds?.frame}>
+      <div className={styles["frame"]} data-testid={testIds?.frame} {...marks?.frame}>
         {children}
       </div>
     </ToolPane>

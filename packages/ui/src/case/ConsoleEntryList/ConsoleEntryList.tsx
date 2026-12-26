@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import type { ElementMark } from "../../base/element-mark";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import { CheckIcon } from "./ConsoleIcons";
 import { filterEntries, LEVELS, resolveTabStopId, toggleLevel } from "./console-filter";
@@ -33,6 +34,8 @@ export type ConsoleEntryListProps = {
   state?: Extract<ToolPaneState, { kind: "pending" | "loading" | "error" }> | undefined;
   /** ログレベルの絞り込みと、中身の領域の `data-testid`。中身の領域には、行と、行が無いときの知らせを出す。 */
   testIds?: { levels: string; body: string } | undefined;
+  /** ログレベルの絞り込みと、中身の領域の構成要素の目印。 */
+  marks?: { levels?: ElementMark | undefined; body?: ElementMark | undefined } | undefined;
 };
 
 /**
@@ -49,6 +52,7 @@ export function ConsoleEntryList({
   defaultLevels = LEVELS,
   state,
   testIds,
+  marks,
 }: ConsoleEntryListProps) {
   const [levels, setLevels] = useState<ReadonlySet<ConsoleLevel>>(() => new Set(defaultLevels));
   const { visible, counts } = filterEntries(entries, levels);
@@ -86,6 +90,7 @@ export function ConsoleEntryList({
     <fieldset
       aria-label="表示するログレベル"
       data-testid={testIds?.levels}
+      {...marks?.levels}
       className={styles["toolbar"]}
     >
       {LEVELS.map((level) => {
@@ -111,7 +116,13 @@ export function ConsoleEntryList({
     </fieldset>
   );
   return (
-    <ToolPane bodyTestId={testIds?.body} state={paneState} title={title} toolbar={toolbar}>
+    <ToolPane
+      bodyMark={marks?.body}
+      bodyTestId={testIds?.body}
+      state={paneState}
+      title={title}
+      toolbar={toolbar}
+    >
       {/* 高さを呼ぶ側が決めたときは、題とボタンを残して、行の領域だけをスクロールさせる */}
       <div className={styles["body"]}>
         <section

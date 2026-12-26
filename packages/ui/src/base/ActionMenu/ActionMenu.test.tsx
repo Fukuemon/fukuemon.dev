@@ -173,4 +173,34 @@ describe("ActionMenu", () => {
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole("menu")).toBeVisible();
   });
+
+  it("mark を渡すと開くボタンと項目に目印を付け、渡さないと付けない", async () => {
+    const onSelect = fn();
+    const { container, rerender } = render(
+      <Closed
+        items={[
+          {
+            id: "a",
+            label: "項目 A",
+            mark: { "data-element": "項目", "data-kind": "操作", "data-repeat": "item-{id}" },
+            onSelect,
+            testId: "item-a",
+          },
+        ]}
+        mark={{ "data-element": "メニュー", "data-kind": "操作" }}
+        testId="menu"
+      />,
+    );
+    const trigger = screen.getByTestId("menu");
+    expect(trigger).toHaveAttribute("data-element", "メニュー");
+    expect(trigger).toHaveAttribute("data-kind", "操作");
+    await userEvent.click(trigger);
+    const item = screen.getByTestId("item-a");
+    expect(item).toHaveAttribute("data-element", "項目");
+    expect(item).toHaveAttribute("data-kind", "操作");
+    expect(item).toHaveAttribute("data-repeat", "item-{id}");
+
+    rerender(<Closed items={[{ id: "a", label: "項目 A", onSelect }]} />);
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });
