@@ -80,7 +80,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: パネルの余白の `padded` と `flush`。タブごとの `closable`。
   - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、Tab のキーの順はタブの後になる。
   - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う。
-  - 文字の書体の `labelFont`。`code` は、タブの文字を等幅の標準の太さにする。
+  - 書体の `labelFont`。`code` はタブの文字を等幅にし、太さを標準にする。
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。触る端末（`pointer: coarse`）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: デフォルト、hover、フォーカス、選択。選んだタブの下には、緑の筆の線を左から 1 回引く。
@@ -178,7 +178,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 密度の `default` と `compact`（セルの余白 上下 2px、左右 8px）。
   - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 罫の `variant` の `default` と `grid`。`default` は横の罫だけを引き、表を親の幅まで伸ばす。記事の表と HTTP のヘッダに使う。
-  - `grid` は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。行の番号は行の見出しのセルに置き、太字にせず薄い文字で描く。`compact` の `grid` は、1 行を 28.5px にする。
+  - `grid` は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。行の番号は行の見出しのセルに置き、太字にせず薄い文字で描く。`compact` の `grid` は 1 行を 28.5px にする。
 - 状態: デフォルトと、幅に収まらない表の枠のフォーカス。幅に収まらない表は、右に続きがある間、枠の右端を `surface` の色で薄くする（`Table.module.css` の `.frame::after`。色は `--app-scroll-fade-bg`）。`Table` は `surface` の面の上に置く。
 - 内容の制約: `caption` を必ず渡す。表の題になり、横に送る枠の名前にもなる。
 - キーボード: 幅に収まらない表は、Tab のキーで枠にフォーカスし、左右の矢印のキーで横に送る。
@@ -556,7 +556,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使う場面: コードを動かす画面と、スライドの Markdown を書く画面で、ファイルのタブと、エディタのエンジンと、下の状態の帯を置く。
 - 使わない場面と、代わりに使うもの: 記事の中の書き換えないコードは、コードブロックで出す。
 - 変種: コードの色のテーマ（`light`、`dark`）。`onClose` を渡すと、タブを閉じられる。`minBodyHeight` に `none` を渡すと、エンジンを置く領域の最小の高さ（192px）を外し、枠を置く側の高さに合わせる。入力欄を低くして結果の欄と縦に並べるときに使う。`actions` に渡した操作（操作の案内の `HelpButton`）は、ファイルのタブの並びの右に置く。
-  - ファイルのタブの文字は、13px の標準の太さの等幅にする。
+  - ファイルのタブの文字は 13px の等幅にし、太さを標準にする。
   - エンジンを置く領域は、ペインの面（`surface-pane`）で塗る。
 - 状態: 中身あり、ファイルを選んでいない空、起動を待つ空（`pending`）、読み込み中、エラー。タブの選択、hover、フォーカスは `Tabs` のとおり。
 - 内容の制約: エンジンは、関数の子として渡す。枠はエンジンを選ばない。
