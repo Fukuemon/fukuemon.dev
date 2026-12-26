@@ -1,10 +1,10 @@
 import { ReadLimitError } from "@fukuemon/node-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
-import { createDraftTable, replayDraftEdits } from "./draft-table.logic";
+import { type DraftEdit, createDraftTable, replayDraftEdits } from "./draft-table.logic";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { bootEmbedded, createInstance, launch } from "./runtime-launch.adapter";
-import { RESTART_READ, SAVE_READ, filesForRestart } from "./save-rules.logic";
+import { RESTART_READ, SAVE_READ, filesForRestart, isExcludedFromSave } from "./save-rules.logic";
 import { READ_TIMEOUT_MS, attachSaveWatch } from "./save-watch.adapter";
 import type { Instance, RuntimeResult, SessionState } from "./session-state.logic";
 import { forVisitor } from "./visitor-files.adapter";
@@ -12,6 +12,12 @@ import { withTimeout } from "./with-timeout.adapter";
 import type { WritableStore } from "../../shared/store/store";
 
 type Prepared = { files: Readonly<Record<string, string>>; touched: boolean };
+
+const editPaths = (edit: DraftEdit): readonly string[] =>
+  edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
+
+const hasSavableEdit = (edits: readonly DraftEdit[]): boolean =>
+  edits.some((edit) => !editPaths(edit).every(isExcludedFromSave));
 
 /** 起動失敗後など、実行環境が無い状態で表に待っている書き換えを保存する。 */
 const saveDraftBeforeRelaunch = async (state: SessionState, old: Instance) => {
@@ -106,6 +112,7 @@ const restartEmbedded = async (
       return;
     }
 
+    const wasTouched = old.touched;
     let recorder = workspaceFiles.recordEdits();
     old.stopSaving();
     commandFailed.set(false);
@@ -134,7 +141,7 @@ const restartEmbedded = async (
       }
       files = filesForRestart(entries);
       state.lastRead = files;
-      if (old.touched) recordSaver.persist({ kind: "read", entries }, readAt);
+      if (wasTouched) recordSaver.persist({ kind: "read", entries }, readAt);
     } catch (error) {
       console.error("起動し直す前に作業ディレクトリを読めない", error);
       restartReadFailed.set(true);
@@ -145,19 +152,24 @@ const restartEmbedded = async (
     const edits = recorder.stop();
     workspaceFiles.discardPendingWrites();
     const nextTable = replayDraftEdits(createDraftTable(files), edits);
-    draft.replace(nextTable);
     const nextInstance = createInstance(state, { touched: old.touched || edits.length > 0 });
     state.current = nextInstance;
     workspaceFiles.switchTo(forVisitor(state, nextInstance, draft.files));
-    attachSaveWatch(state, nextInstance, draft.files);
+    draft.replace(nextTable);
+    old.disposed = true;
+    old.cancelPendingWrites();
+    recordSaver.clearFailedWrites();
+    if (hasSavableEdit(edits)) recordSaver.noteChange();
+    const saveNow =
+      nextInstance.touched &&
+      recordSaver.savePending.getSnapshot() &&
+      !recordSaver.overLimit.getSnapshot();
+    attachSaveWatch(state, nextInstance, draft.files, { saveNow });
     state.workspace.set({
       files: workspaceFiles.files,
       editorFiles: workspaceFiles.editorFiles,
       log: nextInstance.log.terminal,
     });
-    old.disposed = true;
-    old.cancelPendingWrites();
-    recordSaver.clearFailedWrites();
     await old.runtime.dispose().catch((error: unknown) => {
       console.error("実行環境を破棄できない", error);
     });

@@ -3710,4 +3710,228 @@ describe("記事の埋め込み（embedded）", () => {
     expect(booted[1]?.["dir2/c.js"]).toBe("after-retry");
     expect(runtimes[1]?.contents.get("dir2/c.js")).toBe("after-retry");
   });
+
+  it("起動し直しの読み込み中に書き終え、2 回目の起動が失敗しても書き換えが保存される", async () => {
+    let releaseRead: () => void = () => undefined;
+    const { session, boot, saves } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            const snapshot = await origReadAll(opts);
+            await new Promise<void>((resolve) => {
+              releaseRead = resolve;
+            });
+            return snapshot;
+          });
+        },
+      },
+    );
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    boot.mockRejectedValueOnce(new BootError("failed"));
+    const restarting = session.restart();
+    await Promise.resolve();
+    await editorFiles.write("index.js", "during-read");
+    releaseRead();
+    await restarting;
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+    expect(saves.at(-1)?.files["index.js"]).toBe("during-read");
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("起動し直しの読み込み中に書き込みが未完了のまま 2 回目の起動が終わっても、書き換えが保存される", async () => {
+    let releaseRead: () => void = () => undefined;
+    const { session, runtimes, saves } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            const snapshot = await origReadAll(opts);
+            await new Promise<void>((resolve) => {
+              releaseRead = resolve;
+            });
+            return snapshot;
+          });
+        },
+      },
+    );
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    const first = runtimes[0];
+    if (!first) throw new Error("起動していない");
+
+    const restarting = session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.mocked(first.runtime.files.write).mockReturnValueOnce(new Promise(() => undefined));
+    void editorFiles.write("index.js", "unfinished-during-read");
+    releaseRead();
+    await restarting;
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(saves.at(-1)?.files["index.js"]).toBe("unfinished-during-read");
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("起動し直しの読み込みに失敗したとき、エディタの中身も残っていたファイルへ同期される", async () => {
+    const { session, runtimes } = setupEmbedded();
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    let editorText = "";
+    const doc: EditorDocument = {
+      read: () => editorText,
+      replace: (next) => {
+        editorText = next;
+      },
+      setEditable: () => undefined,
+    };
+    const conn = syncFile(editorFiles, "index.js", doc);
+    await vi.advanceTimersByTimeAsync(0);
+
+    editorText = "saved-v1";
+    conn.input("saved-v1");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    editorText = "unsaved-v2";
+    conn.input("unsaved-v2");
+    await vi.advanceTimersByTimeAsync(0);
+
+    const first = runtimes[0];
+    if (!first) throw new Error("起動していない");
+    vi.mocked(first.runtime.files.readAll).mockRejectedValueOnce(new Error("read failed"));
+
+    await session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    conn.close();
+
+    expect(session.restartReadFailed.getSnapshot()).toBe(true);
+    expect(editorText).toBe("saved-v1");
+  });
+
+  it("編集なしの起動し直しと .env だけの編集の起動し直しでは、storage.save が増えない", async () => {
+    const { session, workspace } = setupEmbedded();
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    await session.restart();
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(workspace.save).not.toHaveBeenCalled();
+
+    let releaseRead: () => void = () => undefined;
+    const { session: session2, workspace: workspace2 } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            const snapshot = await origReadAll(opts);
+            await new Promise<void>((resolve) => {
+              releaseRead = resolve;
+            });
+            return snapshot;
+          });
+        },
+      },
+    );
+    await session2.start();
+    const ef2 = session2.workspace.getSnapshot().editorFiles;
+    if (!ef2) throw new Error("editorFiles が無い");
+
+    const restarting = session2.restart();
+    await Promise.resolve();
+    await ef2.write(".env", "SECRET=1");
+    releaseRead();
+    await restarting;
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(workspace2.save).not.toHaveBeenCalled();
+  });
+
+  it("読み込みに失敗した起動し直しで、残っている中身を保存し restartReadFailed を出す", async () => {
+    let rejectRead: (error: Error) => void = () => undefined;
+    const { session, saves } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          fake.runtime.files.readAll = vi.fn(
+            () =>
+              new Promise<readonly FileContents[]>((_, reject) => {
+                rejectRead = reject;
+              }),
+          );
+        },
+      },
+    );
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    const restarting = session.restart();
+    await Promise.resolve();
+    await editorFiles.write("index.js", "kept-on-read-failure");
+    rejectRead(new Error("read failed"));
+    await restarting;
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(session.restartReadFailed.getSnapshot()).toBe(true);
+    expect(saves.at(-1)?.files["index.js"]).toBe("kept-on-read-failure");
+  });
+
+  it("保存の上限を超えている間の起動し直しでは、saveNow で前のレコードを上書きしない", async () => {
+    let releaseRead: () => void = () => undefined;
+    let shouldOverLimit = false;
+    const { session, saves } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          const origReadAll = fake.runtime.files.readAll;
+          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+            if (!shouldOverLimit) return origReadAll(opts);
+            await new Promise<void>((resolve) => {
+              releaseRead = resolve;
+            });
+            return [
+              { path: "index.js", kind: "file", size: 5, text: "small" },
+              { path: "package.json", kind: "file", size: 2, text: "{}" },
+              { path: "big.bin", kind: "file", size: SAVE_LIMIT.bytes + 1, text: null },
+            ];
+          });
+        },
+      },
+    );
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    await editorFiles.write("index.js", "small");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(saves).toHaveLength(1);
+    expect(saves[0]?.files["index.js"]).toBe("small");
+
+    shouldOverLimit = true;
+    const restarting = session.restart();
+    await Promise.resolve();
+    await editorFiles.write("index.js", "edited-while-over-limit");
+    releaseRead();
+    await restarting;
+
+    expect(session.overLimit.getSnapshot()).toBe(true);
+    expect(saves).toHaveLength(1);
+    expect(saves[0]?.files["index.js"]).toBe("small");
+  });
 });

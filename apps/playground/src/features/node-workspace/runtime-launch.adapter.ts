@@ -164,7 +164,8 @@ export const bootEmbedded = (
           instance.stopSaving();
           const saveNow =
             instance.touched &&
-            (state.recordSaver.savePending.getSnapshot() || state.sqlChangedWhileRelaunching);
+            (state.recordSaver.savePending.getSnapshot() || state.sqlChangedWhileRelaunching) &&
+            !state.recordSaver.overLimit.getSnapshot();
           state.sqlChangedWhileRelaunching = false;
           attachSaveWatch(state, instance, startedRuntime.files, { saveNow });
           workspaceFiles.switchTo(forVisitor(state, instance, startedRuntime.files));
