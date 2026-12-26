@@ -3,13 +3,13 @@
 ## 決定
 
 - トップの合否は `pnpm run measure:top` で、GPU を Metal、スロットリングを simulate にして 5 回測った中央値で判定する。
-- 庭を出すトップも庭を出さないトップ（`--visit reduced-motion`）も、FCP と LCP が同じ値の回（`lcpIsFcp`）を含む全ての回の中央値を使う。
+- 庭を出すトップでも庭を出さないトップ（`--visit reduced-motion`）でも、合否には FCP と LCP が同じ値の回（`lcpIsFcp`）を含む全ての回の中央値を使う。
 
 ## 理由（Why）
 
 - 多くの訪問者が GPU で WebGL の庭を描くため、CPU 描画（SwiftShader）ではなく Metal の GPU で測るほうが実態に近い。
 - simulate は Lighthouse のデフォルト条件であり、PageSpeed Insights でも同じ枠組みで測り直せる。
-- 実際の表示でも本文が最初に出て LCP になるため、`lcpIsFcp` の回は LCP の推定の誤りに当たらない。
+- 実際の表示でも本文が最初に出て LCP になるため、`lcpIsFcp` の回は LCP の推定を誤った回に当たらない。
 
 ## 捨てた案とトレードオフ
 
