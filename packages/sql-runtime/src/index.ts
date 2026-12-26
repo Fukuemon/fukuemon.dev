@@ -118,7 +118,7 @@ export function keepLastRows(response: SqlResponse): SqlResponse {
 }
 
 /**
- * 捕捉した未知の値を `SqlError` に正規化する。`Error` が持つ SQLSTATE（`code`）と位置（`position`）を数値にして引き継ぐ。
+ * 捕捉した未知の値を `SqlError` に正規化する。`Error` が持つ SQLSTATE（`code`）はそのまま、位置（`position`）は数値にして引き継ぐ。
  *
  * @param error - `catch` で受けた例外や値
  * @returns 正規化した `SqlError`

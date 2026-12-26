@@ -125,7 +125,7 @@ export function createWorkerDatabase({
   let settleBoot: (error: SqlError) => void = () => undefined;
   let nextId = 0;
 
-  /** 実行を止める手段の元になる。保存しない DB は、Web Worker を作り直すと初期の状態に戻る。 */
+  // 実行を止める手段の元になる。保存しない DB は、Web Worker を作り直すと初期の状態に戻る
   const discard = (reason: string) => {
     worker?.terminate();
     worker = undefined;
@@ -185,7 +185,7 @@ export function createWorkerDatabase({
     worker = created;
     booted = new Promise((resolve) => {
       settleBoot = resolve;
-      /** 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない。 */
+      // 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない
       const isCurrent = () => worker === created;
       const halt = (reason: string) => {
         status.set({ kind: "stopped", reason });
