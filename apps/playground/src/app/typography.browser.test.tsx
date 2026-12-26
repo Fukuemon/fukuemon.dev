@@ -8,6 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { Breadcrumbs } from "../features/node-workspace/Breadcrumbs.view";
 import { codeEditorExtensions } from "../shared/code-editor/extensions";
 import { ResultView } from "../shared/sql-console/ResultView";
 import { SqlConsoleTabs } from "../shared/sql-console/SqlConsoleTabs";
@@ -20,9 +21,9 @@ const RESPONSE: SqlResponse = {
     {
       fields: ["name"],
       fieldTypes: [25],
-      rows: [["user-1"], ["user-2"]],
+      rows: [["user-1"], ["user-2"], [null], ["日本語のセル"]],
       affectedRows: 0,
-      totalRows: 2,
+      totalRows: 4,
       truncated: false,
     },
   ],
@@ -31,6 +32,9 @@ const RESPONSE: SqlResponse = {
 describe("プレイグラウンドの文字と行の高さ", () => {
   it("部品の書体は system-ui を先にする", () => {
     expect(getComputedStyle(document.body).fontFamily.startsWith("system-ui,")).toBe(true);
+    render(<Breadcrumbs path="src/server.js" />);
+    const breadcrumbs = screen.getByRole("list", { name: "ファイルのパス" });
+    expect(getComputedStyle(breadcrumbs).fontFamily.startsWith("system-ui,")).toBe(true);
   });
 
   it("コードの行は 21px で、行番号と上端がそろう", async () => {
