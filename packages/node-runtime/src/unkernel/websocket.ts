@@ -1,4 +1,4 @@
-/** vm.connect の TCP の接続の上で話す、WebSocket（RFC 6455）のクライアント。HMR の中継に使う範囲だけを持つ。 */
+/** vm.connect の TCP 接続上で通信する WebSocket（RFC 6455）クライアント。HMR の中継に使う範囲だけを持つ。 */
 import type { VmSocket } from "./vm";
 
 /** `openWebSocket` が接続の確立・メッセージ受信・終了時に呼ぶコールバック群。 */
@@ -34,7 +34,7 @@ const LINE_FEED = 10;
 const HEADER_END = [CARRIAGE_RETURN, LINE_FEED, CARRIAGE_RETURN, LINE_FEED];
 
 /**
- * クライアントから送るフレーム。仕様に従い、中身をマスクする。
+ * クライアントから送る WebSocket フレームを組み立てる。仕様に従い、中身をマスクする。
  *
  * @param opcode - RFC 6455 のオペコード（text=1、binary=2、close=8、pong=10 など）
  * @param payload - 送るペイロードのバイト列
@@ -67,7 +67,7 @@ export function encodeFrame(opcode: number, payload: Uint8Array): Uint8Array {
 type Frame = { fin: boolean; opcode: number; payload: Uint8Array; size: number };
 
 /**
- * 先頭の 1 フレームを読む。足りないときは undefined である。サーバーのフレームはマスクされない。
+ * 先頭の 1 フレームを読む。1 フレームに満たないときは undefined を返す。サーバーのフレームはマスクされない。
  *
  * @param buffer - 受信済みのバイト列バッファ
  * @returns 切り出せたフレームと消費バイト数。1 フレームに満たないときは undefined
@@ -112,7 +112,7 @@ const headerEnd = (buffer: Uint8Array) =>
 const ACCEPT_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 /**
- * Sec-WebSocket-Key に対して、サーバーが Sec-WebSocket-Accept に返す値。
+ * `Sec-WebSocket-Key` に対してサーバーが `Sec-WebSocket-Accept` に返す値を計算する。
  *
  * @param key - クライアントが送った `Sec-WebSocket-Key` の値
  * @returns 期待される `Sec-WebSocket-Accept` の base64 文字列
@@ -123,7 +123,8 @@ export async function acceptKey(key: string): Promise<string> {
 }
 
 /**
- * path と protocols に改行があるときは、接続を閉じて例外を投げる。ヘッダを足されないためである。
+ * TCP ソケット上で WebSocket のハンドシェイクを行い、送受信のハンドルを返す。
+ * 不正なヘッダを追加されないよう、`path` と `protocols` に改行があるときは接続を閉じて例外を投げる。
  *
  * @param socket - ゲストのサーバーへ接続済みの TCP ソケット
  * @param target - 接続先の `Host`・リクエストパス・サブプロトコル一覧

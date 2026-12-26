@@ -51,8 +51,8 @@ export type UnkernelDependencies = {
 const trimSlash = (url: string) => url.replace(/\/$/, "");
 
 /**
- * tmpfs の /work と、nm-pb.erofs の overlay を載せるシェルのスクリプト。
- * ディスクが無いときは、overlay の upper と work を tmpfs に置く。root で実行し、最後に作業ディレクトリを標準の user の持ち物にする。
+ * tmpfs の `/work` と `nm-pb.erofs` の overlay をマウントするシェルスクリプトを返す。
+ * ディスクが無いときは、overlay の upper と work を tmpfs に置く。root で実行し、最後に作業ディレクトリの所有者を標準の `user` に変更する。
  *
  * @param persistent - 永続データディスク（`/data`）を使うときは true、揮発（`/run`）のときは false
  * @returns ゲスト内で root 実行するシェルスクリプト文字列
@@ -71,7 +71,7 @@ export function mountScript(persistent: boolean): string {
   ].join("\n");
 }
 
-/** データディスクが無いのは、別のタブがロックを持つときである。 */
+/** データディスクが無いのは、別のタブがロックを持つとき。 */
 const notPersistedNotice = (dataDisk: Vm["dataDisk"]): BootNotice =>
   dataDisk === undefined || isDiskInUseNotice(dataDisk.notice)
     ? "not-persisted"
@@ -85,7 +85,7 @@ async function writeGuest(vm: Vm, path: string, contents: string) {
 
 /**
  * 依存を注入して unkernel ベースの `RuntimeBackend` を組み立てる。
- * ディスクの単一タブのロック、世代管理、ディスクが使用中のときの起動し直し、停止時間の記録を担う。
+ * 単一タブでのディスクロック、世代管理、ディスクが使用中のときの起動し直し、停止時間の記録を担う。
  *
  * @param dependencies - サポート判定・マニフェスト取得・VM 起動・ディスク保存などの依存
  * @param options - プレビューの origin と教材 ID
@@ -320,7 +320,7 @@ async function createInstance(
   };
 }
 
-/** 監視のスクリプトの 1 行を、変わったパスにする。監視の開始の行は、作業ディレクトリそのもの（""）にする。 */
+/** 監視スクリプトの 1 行から変更されたパスを取り出す。監視開始の行は作業ディレクトリそのもの（""）にする。 */
 const parsePath = (line: string): string[] => {
   try {
     const value: unknown = JSON.parse(line);
