@@ -259,6 +259,7 @@ const resetEmbedded = async (
   const { busy, commandFailed, recordSaver, draft, workspaceFiles } = state;
   if (!draft || !workspaceFiles || busy.getSnapshot()) return;
   busy.set(true);
+  state.resetting = true;
   try {
     await runtimeStore.getSnapshot();
     const old = state.current;
@@ -302,6 +303,7 @@ const resetEmbedded = async (
     runtimeStore.set(next);
     await next;
   } finally {
+    state.resetting = false;
     busy.set(false);
   }
 };

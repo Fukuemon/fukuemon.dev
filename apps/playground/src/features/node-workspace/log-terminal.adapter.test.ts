@@ -173,6 +173,24 @@ describe("createLogTerminal", () => {
     expect(shell.handle.write).not.toHaveBeenCalled();
   });
 
+  it("dropInput が真の間は、入力をためず onInput も呼ばずに捨てる", () => {
+    let dropping = true;
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput, {
+      queueBeforeShell: true,
+      dropInput: () => dropping,
+    });
+    const shell = fakeProcess();
+    log.terminal.write("dropped\r");
+    dropping = false;
+    log.terminal.write("kept\r");
+    log.attachShell(shell.handle);
+    expect({
+      onInput: onInput.mock.calls.length,
+      sent: shell.handle.write.mock.calls,
+    }).toStrictEqual({ onInput: 1, sent: [["kept\r"]] });
+  });
+
   it.each([
     ["カーソルの位置", "\u001B[12;1R", true],
     ["端末の種類", "\u001B[?1;2c", true],

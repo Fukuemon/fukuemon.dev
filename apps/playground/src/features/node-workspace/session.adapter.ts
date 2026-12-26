@@ -223,6 +223,7 @@ export function createNodeSession({
     lastRead: undefined,
     visitorActed: false,
     sqlChangedWhileRelaunching: false,
+    resetting: false,
   };
   const { busy } = state;
 
@@ -231,6 +232,7 @@ export function createNodeSession({
     autoStart = false,
   }: { autoStart?: boolean } = {}): Promise<RuntimeResult> => {
     if (!embedded) return runtimeStore.getSnapshot();
+    if (busy.getSnapshot()) return runtimeStore.getSnapshot();
     if (autoStart) {
       runRequested = true;
       const currentStartup = state.startup.getSnapshot();
@@ -345,6 +347,7 @@ export function createNodeSession({
     },
     start: () => startBoot(),
     run: async () => {
+      if (embedded && busy.getSnapshot()) return;
       reloadNotice.set(undefined);
       installWarning.dismiss();
       if (embedded) {

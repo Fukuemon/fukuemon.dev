@@ -145,6 +145,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
     lastRead: undefined,
     visitorActed: false,
     sqlChangedWhileRelaunching: false,
+    resetting: false,
     ...overrides,
   };
 };

@@ -59,7 +59,10 @@ export const createInstance = (
         state.visitorActed = true;
         onTerminalInput?.();
       },
-      { queueBeforeShell: state.embedded },
+      {
+        queueBeforeShell: state.embedded,
+        ...(state.embedded && { dropInput: () => state.resetting }),
+      },
     ),
     commandQueue: Promise.resolve(),
     touched,

@@ -4113,4 +4113,103 @@ describe("記事の埋め込み（embedded）", () => {
     expect(booted.at(-1)?.["index.js"]).toBe("a");
     expect(session.bootFailed.getSnapshot()).toBe(false);
   });
+
+  it("起動の前の「初期の状態に戻す」の消去中に start() を呼んでも起動せず、戻し終えてから start() すると起動する", async () => {
+    let releaseClear: () => void = () => undefined;
+    const { session, boot, workspace } = setupEmbedded();
+    workspace.clear.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseClear = resolve;
+        }),
+    );
+
+    const resetting = session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    await session.start();
+    expect(boot).not.toHaveBeenCalled();
+
+    releaseClear();
+    await resetting;
+    expect(boot).not.toHaveBeenCalled();
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "idle" });
+
+    await session.start();
+    expect(boot).toHaveBeenCalledTimes(1);
+  });
+
+  it("起動の前の「初期の状態に戻す」の処理中に「実行」を押しても起動せず、戻し終えてからもう一度押すと起動して実行する", async () => {
+    let releaseClear: () => void = () => undefined;
+    const { session, boot, workspace, runtimes } = setupEmbedded();
+    workspace.clear.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseClear = resolve;
+        }),
+    );
+
+    const resetting = session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    await session.run();
+    expect(boot).not.toHaveBeenCalled();
+
+    releaseClear();
+    await resetting;
+    expect(boot).not.toHaveBeenCalled();
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "idle" });
+
+    await session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(boot).toHaveBeenCalledTimes(1);
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "started" });
+    expect(runtimes[0]?.calls.filter((call) => call.startsWith("node "))).toStrictEqual([
+      "node auth.js (認可サーバー)",
+      "node client.js (クライアント)",
+    ]);
+  });
+
+  it("「初期の状態に戻す」の処理中の端末入力は起動せず捨てられ、戻し終えてから入力すると起動して新しい入力だけを送る", async () => {
+    let releaseClear: () => void = () => undefined;
+    const { session, boot, workspace, runtimes } = setupEmbedded();
+    workspace.clear.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseClear = resolve;
+        }),
+    );
+
+    const resetting = session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    session.workspace.getSnapshot().log.write("echo dropped\r");
+    expect(boot).not.toHaveBeenCalled();
+
+    releaseClear();
+    await resetting;
+    expect(boot).not.toHaveBeenCalled();
+
+    session.workspace.getSnapshot().log.write("echo after-reset\r");
+    await session.runtime.getSnapshot();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(boot).toHaveBeenCalledTimes(1);
+    expect(runtimes[0]?.handles[0]?.write).toHaveBeenCalledTimes(1);
+    expect(runtimes[0]?.handles[0]?.write).toHaveBeenCalledWith("echo after-reset\r");
+
+    let releaseDispose: () => void = () => undefined;
+    const first = runtimes[0];
+    if (!first) throw new Error("起動していない");
+    vi.mocked(first.runtime.dispose).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseDispose = resolve;
+        }),
+    );
+    const secondReset = session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    session.workspace.getSnapshot().log.write("echo dropped-during-dispose\r");
+    releaseDispose();
+    await secondReset;
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(runtimes[1]?.handles[0]?.write).not.toHaveBeenCalled();
+  });
 });

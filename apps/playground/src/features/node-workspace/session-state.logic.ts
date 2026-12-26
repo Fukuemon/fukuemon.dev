@@ -135,4 +135,6 @@ export type SessionState = {
   visitorActed: boolean;
   /** 起動し直している間に、入力欄の SQL を替えたか。起動した後に保存する。 */
   sqlChangedWhileRelaunching: boolean;
+  /** 記事の枠で「初期の状態に戻す」を処理している間は true である。その間の端末入力を捨てるために使う。 */
+  resetting: boolean;
 };
