@@ -49,17 +49,20 @@ flowchart LR
         caption["tests/fixtures/caption.ts<br/>字幕"]
         lint["lint/<br/>規則と Oxlint の plugin"]
         screens["screens/<br/>captureScreenSnapshot、captureStory"]
+        elements["screens/element-map.ts<br/>対応表を組み立てる関数"]
     end
     subgraph web ["apps/web/e2e"]
         pw["playwright.config.ts と<br/>playwright.capture.config.ts"]
         specs["tests/specs/"]
         oxlint["oxlint.e2e.json"]
         capture["screens/<br/>画面仕様の撮影の spec"]
+        map["screens/screen-map.ts<br/>構成要素の対応表"]
     end
     pw -->|"配信のポート、録画の設定"| config
     specs -->|"字幕の表示"| caption
     oxlint -->|"jsPlugins"| lint
     capture -->|"PNG と座標の書き出し"| screens
+    map -->|"要素の並びと入れ子"| elements
 ```
 
 ## Constraints

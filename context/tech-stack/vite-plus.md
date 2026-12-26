@@ -38,7 +38,7 @@ Vite+（`vite-plus`）は、次の 3 つだけに使う。撤退手順（Turbore
   - `run.tasks` に足すのは成果物を作るタスクだけにし、lint・typecheck・test は `scripts` から毎回実行してキャッシュしない。
 - タスクの `cache.input` からタスク自身が書くファイル（`.astro/**`、`dist/**`）を外す。外さないと 2 回目もキャッシュが当たらない。
 - タスクの `cache.output` は成果物ディレクトリ（`dist/**`）を明示する。`astro build` では自動記録が `dist/_astro/` を拾わない。
-- タスクへ渡す環境変数（`PUBLIC_SITE_ORIGIN`、`PUBLIC_PLAYGROUND_ORIGIN`）は `cache.env` に列挙する。`cache.env` に無い変数はタスクへ渡らず、キャッシュ指紋にも入らない。
+- タスクへ渡す環境変数（`PUBLIC_SITE_ORIGIN`、`PUBLIC_PLAYGROUND_ORIGIN`）は `cache.env` に列挙する。CI のログには、`cache.env` に無い `NODE_PATH`、`GITHUB_ACTION`、`BROWSER` の違いを理由にした cache miss が出る。
 - Astro の dev と build は Astro CLI が担う。`vp dev` と `vp build` で置き換えない。
 - `apps/playground` の dev・build・preview は `vp dev`・`vp build`・`vp preview` で実行する。
   - `pnpm-workspace.yaml` の catalog の `vite` は `@voidzero-dev/vite-plus-core` で `vite` コマンドを持たないため、`vite build` と書くと他依存の別バージョンが動く。
