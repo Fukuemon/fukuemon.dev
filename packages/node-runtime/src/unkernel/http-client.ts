@@ -1,13 +1,18 @@
 /**
- * ゲストのサーバーへ、仮想マシンの接続の上の HTTP/1.1 で 1 つの要求を送る。
- * 解析は `fetchOver` に任せる。ブラウザの `Request` と `Response` は `Cookie` と `Set-Cookie` を落とすので、
- * `Cookie` の行は書くバイト列に足し、`Set-Cookie` は読むバイト列の応答の頭から取り出す。
- * Cookie の意味は知らない。
+ * ゲストのサーバーへ、仮想マシンの接続上の HTTP/1.1 で 1 つの要求を送る。
+ * 解析は `fetchOver` に任せる。ブラウザの `Request` と `Response` は `Cookie` と `Set-Cookie` を落とすため、
+ * `Cookie` の行は書くバイト列に足し、`Set-Cookie` は読むバイト列の応答の先頭から取り出す。
+ * Cookie の中身は解釈しない。
  */
 import type { Vm, VmStream } from "./vm";
 
+/**
+ * HTTP ヘッダの名前と値の組で、`HeadersInit` のタプル配列と同じ形式。同じ名前のヘッダを落とさずに複数要素で並べられる。
+ * 要求と応答の `headers` は `fetchOver` の `Request`・`Response` を通るため、同じ名前のヘッダは `Headers` により 1 つに結合される。結合できない `Set-Cookie` は `GuestResponse.setCookies` で、禁止ヘッダの `Cookie` は `GuestRequest.cookie` で別に扱う。
+ */
 export type HeaderPair = [name: string, value: string];
 
+/** `requestGuest` がゲストのサーバーへ送る HTTP/1.1 要求。 */
 export type GuestRequest = {
   method: string;
   path: string;
@@ -17,6 +22,7 @@ export type GuestRequest = {
   cookie: string | undefined;
 };
 
+/** `requestGuest` がゲストのサーバーから受け取る HTTP 応答。 */
 export type GuestResponse = {
   status: number;
   statusText: string;
@@ -32,7 +38,7 @@ const knownErrors = new WeakSet<Error>();
 /**
  * プレビューの origin へ渡してよい固定の文の Error を作る。
  *
- * @param message 応答やヘッダの値を含まない固定の文
+ * @param message - 応答やヘッダの値を含まない固定の文
  * @returns 作った Error
  * @example
  * throw guestError("path の形が違う");
@@ -46,7 +52,7 @@ export function guestError(message: string): Error {
 /**
  * `guestError` で作った Error かを調べる。
  *
- * @param error 受けた値
+ * @param error - 受けた値
  * @returns `guestError` で作った Error のとき true
  * @example
  * const text = isGuestError(error) ? String(error) : "Error: ゲストの応答を受け取れない";
@@ -129,8 +135,8 @@ function concat(first: Uint8Array, second: Uint8Array): Uint8Array {
 type Head = { setCookies: string[]; transferEncodings: string[] };
 
 /**
- * 応答の頭の写しを読む。行の読み方は `fetchOver` にそろえる。
- * LF で行を終え、直前の CR を除き、状態行の前の空行と 1xx の頭を読み飛ばす。
+ * 応答の先頭部分のコピーを読む。行の読み方は `fetchOver` にそろえる。
+ * LF で行を終え、直前の CR を除き、ステータス行の前の空行と 1xx の先頭を読み飛ばす。
  */
 function createHeadReader() {
   const head: Head = { setCookies: [], transferEncodings: [] };
@@ -179,7 +185,7 @@ function createHeadReader() {
 
 const ignore = () => undefined;
 
-/** 要求行の直後に `Cookie` の行を 1 回だけ足す書き口を作る。 */
+/** 要求行の直後に `Cookie` の行を 1 回だけ足す `WritableStream` を作る。 */
 function cookieWriter(
   writer: WritableStreamDefaultWriter<Uint8Array>,
   cookie: string | undefined,
@@ -198,7 +204,7 @@ function cookieWriter(
   });
 }
 
-/** 読んだバイト列をそのまま渡しながら、写しを tap に渡す読み口を作る。 */
+/** 読んだバイト列をそのまま渡しながら、コピーを `tap` に渡す `ReadableStream` を作る。 */
 function tappedReader(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   tap: (chunk: Uint8Array) => void,
@@ -218,7 +224,7 @@ function tappedReader(
 }
 
 /**
- * 接続を包む。中断したときは、書き込みの完了を待たずに、元の接続を切る。
+ * 接続をラップする。中断したときは、書き込みの完了を待たずに元の接続を切る。
  */
 function wrapSocket(
   socket: VmStream,
@@ -240,12 +246,12 @@ function wrapSocket(
 }
 
 /**
- * 1 つの要求を 1 本の接続で送り、応答の頭と本文を返す。
+ * 1 つの要求を 1 本の接続で送り、応答のヘッダと本文を返す。
  *
- * @param vm 接続と `fetchOver` を持つ仮想マシン
- * @param port ゲストのサーバーのポート。1 から 65535
- * @param request 送る要求。`cookie` と `accept-encoding` などの禁止ヘッダは、受けた値を捨てる
- * @param signal 中断の信号。中断すると、接続を切り、本文の読み出しも失敗する
+ * @param vm - 接続と `fetchOver` を持つ仮想マシン
+ * @param port - ゲストのサーバーのポート。1 から 65535
+ * @param request - 送る要求。`cookie` と `accept-encoding` などの禁止ヘッダは受けた値を捨てる
+ * @param signal - 中断の信号。中断すると、接続を切り、本文の読み出しも失敗する
  * @returns 応答。失敗するときは `guestError` か、`fetchOver` の例外を投げる
  * @example
  * const response = await requestGuest(vm, 3000, request, controller.signal);

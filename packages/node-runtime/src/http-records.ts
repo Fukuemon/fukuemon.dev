@@ -120,7 +120,12 @@ type ParsedLine =
       record: Omit<HttpRecord, "id" | "from" | "to">;
     };
 
-/** 記録の行の中身を読む。訪問者のプログラムも同じ頭の行を出せるので、形に合わないものは捨てる。 */
+/**
+ * 記録の行の中身を読む。訪問者のプログラムも同じ先頭の行を出せるので、形に合わないものは捨てる。
+ *
+ * @param line - `HTTP_PREFIX` を除いた 1 行の JSON 文字列
+ * @returns 解析した listen または exchange の行。形に合わないときは undefined
+ */
 export function parseHttpLine(line: string): ParsedLine | undefined {
   let value: unknown;
   try {
@@ -208,6 +213,9 @@ function peerOf(from: string | null, names: ReadonlyMap<number, string>): HttpPe
  * HTTP の記録の store。記録の行を受けて、リクエストを受けた時刻の順に並べる。
  * 記録の行は、プロセスごとの出力から届くので、届いた順はリクエストの順と違うことがある。
  * サーバーの名前は、待ち受けた行を出したプロセスの名前にする。シェルで起動したサーバーは、ポートの番号で呼ぶ。
+ *
+ * @param maxRecords - 保持する記録の最大件数。省くと `MAX_RECORDS`（500）
+ * @returns HTTP 記録のストアと、記録の行を受け付ける `accept`
  */
 export function createHttpRecords(maxRecords = MAX_RECORDS) {
   const state: RecordsState = {

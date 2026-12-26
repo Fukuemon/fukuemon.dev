@@ -1,21 +1,24 @@
 /** OPFS の永続ディスクの世代、記録、単一タブのロック（packages/node-runtime/DesignDoc.md の「OPFS ディスクの識別と破棄」）。 */
 
+/** OPFS 上の永続ディスクを識別する名前とイメージのバージョン。 */
 export type DiskId = { name: string; version: string };
 
 /** IndexedDB に持つ記録。stale は、消せていない古いディスクである。 */
 export type DiskRecord = DiskId & { stale: readonly DiskId[] };
 
+/** 教材ごとのディスク記録を永続化するストアのインターフェース。 */
 export type DiskStore = {
   read: (materialId: string) => Promise<DiskRecord | undefined>;
   write: (materialId: string, record: DiskRecord) => Promise<void>;
 };
 
+/** `planDisk` が決めた、今回開くディスクと起動後に削除する古いディスクの計画。 */
 export type DiskPlan = {
   disk: DiskId;
   stale: readonly DiskId[];
-  /** 版が変わり、追加で入れたパッケージが消えるとき。 */
+  /** バージョンが変わり、追加で入れたパッケージが消えるとき。 */
   versionChanged: boolean;
-  /** 版が同じ記録のディスクを開かず、次の世代を開くとき。 */
+  /** バージョンが同じ記録のディスクを開かず、次の世代を開くとき。 */
   replaced: boolean;
 };
 
@@ -24,6 +27,13 @@ const generationOf = (name: string) => Number(/~(\d+)$/.exec(name)?.[1] ?? 0);
 /**
  * 開くディスクと、起動の後に消すディスクを決める。restarted は、同じページでの再起動である。
  * opened は、このページで開いて、まだ記録から消す対象を引き継いでいないディスクで、失敗した起動のものを含む。
+ *
+ * @param materialId - 教材の ID
+ * @param version - イメージのバージョン（`<osId>.<nmId>`）
+ * @param record - IndexedDB に保存済みの記録。未保存なら undefined
+ * @param restarted - 同じページでの再起動か
+ * @param opened - このページで既に開いたディスク一覧
+ * @returns 今回開くディスク、削除対象の古いディスク、通知フラグを含む計画
  */
 export function planDisk(
   materialId: string,
@@ -56,7 +66,14 @@ export function planDisk(
   };
 }
 
-/** 起動に成功した後に、開いたディスクを記録し、古いディスクを消す。消せないディスクは、記録に残して次の起動で消し直す。 */
+/**
+ * 起動に成功した後に、開いたディスクを記録し、古いディスクを消す。消せないディスクは、記録に残して次の起動で消し直す。
+ *
+ * @param materialId - 教材の ID
+ * @param plan - `planDisk` が決めたディスク計画
+ * @param store - 記録の保存先ストア
+ * @param remove - 古いディスクを 1 つ削除する関数
+ */
 export async function commitDisk(
   materialId: string,
   plan: DiskPlan,
@@ -69,7 +86,12 @@ export async function commitDisk(
   await store.write(materialId, { ...plan.disk, stale: left });
 }
 
-/** unkernel は、ディスクを開けないときも起動し、理由を notice に入れる。使用中の理由は、この文面で見分ける。 */
+/**
+ * unkernel は、ディスクを開けないときも起動し、理由を notice に入れる。使用中の理由は、この文面で見分ける。
+ *
+ * @param notice - unkernel のデータディスクに付いた通知文
+ * @returns 別のタブや Worker が使用中であることを示す文面なら true
+ */
 export const isDiskInUseNotice = (notice: string | undefined) =>
   /open elsewhere|open in another tab or worker/.test(notice ?? "");
 
@@ -86,7 +108,11 @@ type OpenedKernel = {
   exited: Promise<unknown>;
 };
 
-/** カーネルを止め、ディスクを閉じるまで待つ。 */
+/**
+ * カーネルを止め、ディスクを閉じるまで待つ。
+ *
+ * @param kernel - `stop` と `exited` を持つカーネル
+ */
 export async function shutdownKernel(kernel: Pick<OpenedKernel, "stop" | "exited">) {
   // constraint: exited の前はディスクを開いている。stop が失敗したときは exited が解決しないことがあるので、待たない
   await kernel
@@ -101,6 +127,11 @@ const inUse = ({ dataDisk }: OpenedKernel) =>
 /**
  * データディスクが使用中のカーネルは、止めてから起動し直す。前の 1 回と同じ時間がかかると上限を超えるときは、起動し直さず、
  * ディスクが永続でないカーネルをそのまま返す。使用中だったときは、停止にかかった時間と起動し直しにかけた時間を記録する。
+ *
+ * @param open - カーネルを起動する関数
+ * @param previousStop - 直前の停止にかかった時間。初回は undefined
+ * @param options - 中断の信号とログ出力先
+ * @returns 起動したカーネル
  */
 export async function openWithRetry<T extends OpenedKernel>(
   open: () => Promise<T>,
@@ -143,6 +174,10 @@ export type Locks = {
 
 /**
  * 教材のディスクのロックを、待たずに取る。取れたら放す関数を返し、別のタブが持っていれば undefined を返す。
+ *
+ * @param materialId - 教材の ID
+ * @param locks - Web Locks API 互換のロック実装
+ * @returns ロックを解放する関数。他タブが保持中なら undefined
  */
 export function acquireDiskLock(
   materialId: string,
@@ -222,7 +257,12 @@ async function runInStore<T>(
   }
 }
 
-/** IndexedDB に記録を置く。形の違う記録は、無いものとして扱う。 */
+/**
+ * IndexedDB に記録を置く。形の違う記録は、無いものとして扱う。
+ *
+ * @param factory - IndexedDB の `open` を持つファクトリ
+ * @returns 教材ごとのディスク記録を読み書きする `DiskStore`
+ */
 export function createDiskStore(factory: DiskDatabaseFactory): DiskStore {
   return {
     read: async (materialId) => {

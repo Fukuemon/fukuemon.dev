@@ -33,6 +33,13 @@ const parts = (value: unknown, name: string) => {
   };
 };
 
+/**
+ * 未知の JSON 値を検証し、`schemaVersion: 1` の起点マニフェスト（`Manifest`）を返す。
+ *
+ * @param value - 起点 JSON をパースした未知の値
+ * @returns 検証済みの `Manifest`
+ * @throws {Error} `schemaVersion` が 1 でないとき、または必須フィールドが欠けているとき
+ */
 export function parseManifest(value: unknown): Manifest {
   const manifest = record(value, "manifest");
   if (manifest["schemaVersion"] !== 1) throw new Error("知らない schemaVersion");

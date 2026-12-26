@@ -26,7 +26,10 @@ function shouldDescend(path: string): boolean {
   return rest.length === 1 && rest[0]?.startsWith("@") === true;
 }
 
-/** ディレクトリを先に、それぞれを名前の順に並べた、作業ディレクトリの全体の一覧。 */
+/**
+ * ディレクトリを先に、それぞれを名前の順に並べた、作業ディレクトリの全体の一覧。
+ * リンクは、指す先を開けるかを一覧の時点で分けられないので、ツリーではファイルとして出す。
+ */
 async function listTree(files: BackendFiles, directory = ""): Promise<FileEntry[]> {
   const items = [...(await files.list(directory))].sort(
     (a, b) =>
@@ -36,7 +39,6 @@ async function listTree(files: BackendFiles, directory = ""): Promise<FileEntry[
   const entries: FileEntry[] = [];
   for (const item of items) {
     const path = join(directory, item.name);
-    // リンクは、指す先を開けるかを一覧の時点で分けられないので、ツリーではファイルとして出す
     entries.push({ path, kind: item.kind === "directory" ? "directory" : "file" });
     if (item.kind === "directory" && shouldDescend(path)) {
       entries.push(...(await listTree(files, path)));
@@ -55,13 +57,28 @@ function decodeText(bytes: Uint8Array): string | null {
   }
 }
 
-/** パスの区切りの 1 つが、exclude の名前と一致するか。files.readAll は、当たるパスを読まない。 */
+/**
+ * パスの区切りの 1 つが、exclude の名前と一致するか。files.readAll は、当たるパスを読まない。
+ *
+ * @param path - `/` 区切りの相対パス
+ * @param exclude - 除外するセグメント名の一覧
+ * @returns いずれかの区切りが `exclude` に含まれれば true
+ * @example
+ * isExcludedPath("node_modules/pkg/index.js", ["node_modules", ".git"]); // => true
+ */
 export const isExcludedPath = (path: string, exclude: readonly string[]) =>
   path.split("/").some((segment) => exclude.includes(segment));
 
-/** files.readAll が同時に読むファイルの数。上限を超えた後に読み続けるのは、この数までになる。 */
+/**
+ * files.readAll が同時に読むファイルとディレクトリの一覧の数の上限。
+ * 並べて発行した読み込みは上限を超えても取り消せないため、ツリー全体で同時実行数を絞る。上限を超えた後に読み続けるのは、この数までになる。
+ */
 const READ_CONCURRENCY = 32;
 
+/**
+ * 作業ディレクトリのファイルをパスの順に全て読む。
+ * 1 回ずつの往復を待つとファイルの数だけ待ち時間が積み重なるので、同時実行数を `READ_CONCURRENCY` に絞って並べて読む。
+ */
 function readAllFiles(
   files: BackendFiles,
   { exclude, maxBytes, limit }: ReadAllOptions,
@@ -73,7 +90,6 @@ function readAllFiles(
       throw new ReadLimitError();
     }
   };
-  // ツリーの全体で、同時に読むファイルとディレクトリの一覧の数を絞る。並べて発行した読み込みは、上限を超えても取り消せないためである
   let active = 0;
   const waiting: (() => void)[] = [];
   const acquire = async () => {
@@ -115,7 +131,6 @@ function readAllFiles(
       .filter((item) => !isExcludedPath(join(directory, item.name), exclude))
       .sort((a, b) => a.name.localeCompare(b.name));
     check();
-    // 1 回ずつの往復を待つと、ファイルの数だけ待ち時間が積み重なるので、並べて読む
     const entries = await Promise.all(
       items.map(async (item): Promise<FileContents[]> => {
         const path = join(directory, item.name);
@@ -147,6 +162,9 @@ const sameTree = (a: readonly FileEntry[], b: readonly FileEntry[]) =>
 /**
  * ファイルの操作と、ツリーの store。変更の通知を受けるたびにツリーを読み直す。
  * 読み直している間に通知が来たときは、終わってからもう 1 度だけ読み直す。
+ *
+ * @param files - バックエンドのファイル操作
+ * @returns `NodeRuntime["files"]` の API と、監視と待機を終了する `dispose`
  */
 export async function createFiles(
   files: BackendFiles,

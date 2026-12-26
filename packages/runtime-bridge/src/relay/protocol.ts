@@ -1,6 +1,6 @@
-// DB の中継のプロセスとページが共有する、ワイヤプロトコルのメッセージを 1 行で運ぶ形式。ブラウザと実行環境の中の Node の両方で動くので、どちらかだけの API を使わない
+/** DB の中継のプロセスとページが共有する、ワイヤプロトコルのメッセージを 1 行で運ぶ形式。ブラウザと実行環境の中の Node の両方で動くので、どちらかだけの API を使わない。 */
 
-/** 中継のプロセスが、標準出力の行の頭に付ける文字列。頭の無い行（標準入力のエコー）は、ページが捨てる。 */
+/** 中継のプロセスが、標準出力の行の先頭に付ける文字列。先頭の無い行（標準入力のエコー）は、ページが捨てる。 */
 export const RELAY_PREFIX = "@@fd:pg ";
 
 /** 中継のプロセスとページの間の 1 行。c は、中継のプロセスが接続ごとに振る ID である。m は、メッセージのバイト列の base64 である。 */
@@ -10,8 +10,8 @@ const SSL_REQUEST = 80_877_103;
 const GSSENC_REQUEST = 80_877_104;
 const CANCEL_REQUEST = 80_877_102;
 
-/** 1 つのメッセージの長さの上限。PGlite の 1 回の要求に収まらない長さの値は、壊れたメッセージとして扱う。 */
 const MAX_MESSAGE_LENGTH_BITS = 30;
+/** 1 つのメッセージの長さの上限。PGlite の 1 回の要求に収まらない長さの値は、壊れたメッセージとして扱う。 */
 const MAX_MESSAGE_LENGTH = 1 << MAX_MESSAGE_LENGTH_BITS;
 
 // constraint: メッセージは種別の 1 バイトと長さの 4 バイトで始まり、起動のメッセージは種別を持たず長さとコードの 8 バイトで始まる(出典: https://www.postgresql.org/docs/current/protocol-message-formats.html)
@@ -23,7 +23,12 @@ const STARTUP_HEADER_BYTES = STARTUP_CODE_OFFSET + LENGTH_FIELD_BYTES;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-/** 1 行の JSON を、中継の行にする。形に合わない行は undefined を返す。 */
+/**
+ * 1 行の JSON を、中継の行にする。形に合わない行は undefined を返す。
+ *
+ * @param text - `RELAY_PREFIX` と末尾の改行を除いた 1 行の文字列
+ * @returns 解析した中継の行。形に合わないときは undefined
+ */
 export function parseRelayLine(text: string): RelayLine | undefined {
   try {
     const value: unknown = JSON.parse(text);
@@ -38,10 +43,22 @@ export function parseRelayLine(text: string): RelayLine | undefined {
   }
 }
 
+/**
+ * 中継の行を、末尾に改行を付けた 1 行の JSON 文字列にする。
+ *
+ * @param line - 送る中継の行
+ * @returns 末尾に `\n` を付けた JSON 文字列
+ */
 export const formatRelayLine = (line: RelayLine) => `${JSON.stringify(line)}\n`;
 
 const CHUNK = 0x8000;
 
+/**
+ * バイト列を base64 文字列にする。大きい配列で引数上限を超えないよう、CHUNK 単位で文字列化する。
+ *
+ * @param bytes - 変換するバイト列
+ * @returns base64 文字列
+ */
 export function toBase64(bytes: Uint8Array): string {
   let binary = "";
   for (let at = 0; at < bytes.length; at += CHUNK) {
@@ -50,6 +67,12 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/**
+ * base64 文字列をバイト列に戻す。
+ *
+ * @param text - base64 文字列
+ * @returns 元のバイト列
+ */
 export function fromBase64(text: string): Uint8Array {
   const binary = atob(text);
   const bytes = new Uint8Array(binary.length);
@@ -57,6 +80,11 @@ export function fromBase64(text: string): Uint8Array {
   return bytes;
 }
 
+/**
+ * `createMessageFramer` が切り出した Postgres ワイヤプロトコルの 1 件のイベント。
+ * `message` は 1 つのメッセージ本体、`ssl-request` は SSLRequest または GSSENCRequest、
+ * `cancel-request` は CancelRequest、`invalid` は長さが範囲外の壊れたメッセージを表す。
+ */
 export type FramedEvent =
   | { kind: "message"; bytes: Uint8Array }
   | { kind: "ssl-request" }
@@ -74,6 +102,8 @@ const concat = (a: Uint8Array, b: Uint8Array) => {
  * ソケットで届いた分を、ワイヤプロトコルの 1 つずつのメッセージに組み直す。途中までのメッセージは、次の分が届くまで持つ。
  * 開始のメッセージの前は、型の 1 バイトの無い形で読み、SSLRequest と GSSENCRequest と CancelRequest を見分ける。
  * 長さが壊れたメッセージは invalid を返し、その後の分を読まない。
+ *
+ * @returns 受信したバイト列の塊を受け取り、切り出せたイベントの配列を返す関数
  */
 export function createMessageFramer() {
   let buffer = new Uint8Array();
@@ -113,8 +143,11 @@ export function createMessageFramer() {
 }
 
 /**
- * RELAY_PREFIX で始まる行だけを、中継の行にして onLine に渡す。頭の無い行と形に合わない行は捨てる。
+ * RELAY_PREFIX で始まる行だけを、中継の行にして onLine に渡す。先頭の無い行と形に合わない行は捨てる。
  * 応答の行は数 MB になるので、届いた chunk だけで改行を探し、ためた分を毎回走査し直さない。
+ *
+ * @param onLine - 解析できた中継の行ごとに呼ぶ関数
+ * @returns 標準出力の塊を受け取る関数
  */
 export function createRelayLineReader(onLine: (line: RelayLine) => void) {
   let held: string[] = [];
@@ -142,6 +175,10 @@ const encoder = new TextEncoder();
 /**
  * ErrorResponse のメッセージ。DB を読み込めないときに、pg がエラーとして読める形で返す。
  * 項目は、重大度（S と V）、SQLSTATE（C）、メッセージ（M）である。
+ *
+ * @param message - クライアントへ返すエラーの文
+ * @param code - 5 文字の SQLSTATE コード。省くと接続失敗の `08006`
+ * @returns Postgres ワイヤプロトコルの ErrorResponse バイト列
  */
 export function errorResponse(message: string, code = "08006"): Uint8Array {
   const fields = [`SERROR`, `VERROR`, `C${code}`, `M${message}`];

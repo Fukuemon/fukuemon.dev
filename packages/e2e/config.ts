@@ -15,7 +15,7 @@ async function findFreePort(): Promise<number> {
   });
 }
 
-// worker は config を読み直すので、最初に決めたポートを環境変数に残して同じポートを使わせる
+/** worker は config を読み直すので、最初に決めたポートを環境変数に残して同じポートを使わせる。 */
 function resolvePort(): number {
   const port = Number(process.env["PREVIEW_PORT"]);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -26,7 +26,12 @@ function resolvePort(): number {
 
 /**
  * アプリを配信するポートを返す。`PREVIEW_PORT` が無ければ空きポートを選んで `PREVIEW_PORT` に残す。
- * `BASE_URL` を渡したときは配信を立てないので、ポートを決めずに 0 を返す
+ * `BASE_URL` を渡したときは配信を立てないので、ポートを決めずに 0 を返す。
+ *
+ * @returns 配信に使うポート番号（1〜65535）。`BASE_URL` 指定時は 0
+ * @throws {Error} `PREVIEW_PORT` が 1〜65535 の整数でないとき
+ * @example
+ * const port = await previewPort();
  */
 export async function previewPort(): Promise<number> {
   if (!process.env["BASE_URL"] && process.env["PREVIEW_PORT"] === undefined) {
@@ -36,16 +41,21 @@ export async function previewPort(): Promise<number> {
 }
 
 /**
- * エビデンスを撮るときの config を返す。E2E の config に、録画と字幕と操作ごとの止めを足す。
- * 撮るアプリの URL は E2E の config の baseURL が決める。改修前と比べるときは、改修前のアプリの URL を渡して、もう 1 回撮る
- * @param base アプリの E2E の config
- * @param evidenceDir 撮った出力を置くディレクトリ。config のファイルからの相対パスで渡す
+ * エビデンスを撮るときの config を返す。E2E の config に録画、字幕、操作ごとの一時停止の設定を足す。
+ * 撮るアプリの URL には E2E の config の baseURL を使う。改修前と比べるときは、改修前のアプリの URL を渡してもう 1 回撮る。
+ * 環境変数 `VARIANT` で撮るバージョンの名前を指定し、字幕、出力先ディレクトリ名、エビデンスのファイル名に使う。デフォルトは「改修後」で、改修前のアプリを撮るときは `VARIANT=改修前` を渡す。
+ * Playwright は元の録画を `<evidenceDir>/.playwright/<VARIANT>` に、その一覧の JSON を `<evidenceDir>/.playwright/<VARIANT>.json` に書き出す。スキルの `scripts/collect.mts` がその JSON を読み、`<evidenceDir>/<テストの名前>/` にまとめる。
+ * 字幕は `fixtures/caption.ts` のバナーで出す。操作の名前（`Click getByTestId(...)`）は人が読む文ではないため消し、押す要素の囲みだけを残す。
+ *
+ * @param base - アプリの E2E の config
+ * @param evidenceDir - 出力を置くディレクトリ。config のファイルからの相対パスで渡す
+ * @returns 録画とメタデータを重ねた Playwright の設定
+ * @example
+ * export default captureConfig(baseConfig, "tests/evidence");
  */
 export function captureConfig(base: PlaywrightTestConfig, evidenceDir: string) {
-  // 撮るバージョンの名前。改修前のアプリを撮るときは VARIANT=改修前 を渡す。字幕と、エビデンスのファイルの名前に使う
   const VARIANT = process.env["VARIANT"] ?? "改修後";
   return defineConfig(base, {
-    // Playwright がテストごとに書く元の録画と、その一覧の JSON。エビデンスは、スキルの scripts/collect.mjs が JSON を読んで <evidenceDir>/<テストの名前>/ にまとめる
     outputDir: `${evidenceDir}/.playwright/${VARIANT}`,
     reporter: [
       ["list"],
@@ -58,7 +68,6 @@ export function captureConfig(base: PlaywrightTestConfig, evidenceDir: string) {
       video: {
         mode: "on",
         size: { width: 1600, height: 900 },
-        // 字幕は fixtures/caption.ts のバナーで出す。操作の名前(Click getByTestId(...))は人が読む文ではないので消し、押す要素を囲む
         show: {
           actions: {
             duration: 1500,

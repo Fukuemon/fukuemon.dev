@@ -39,6 +39,12 @@ function createOutput(stream: ReadableStream<Uint8Array>, ended: Promise<{ code:
   };
 }
 
+/**
+ * 仮想マシンの疑似端末プロセス（`VmPty`）を `BackendProcess` に変換する。
+ *
+ * @param pty - unkernel の疑似端末プロセス
+ * @returns 出力ストリーム・書き込み・リサイズ・終了待機を備えた `BackendProcess`
+ */
 export function fromPty(pty: VmPty): BackendProcess {
   return {
     ...createOutput(pty.output, pty.ended),
@@ -48,7 +54,12 @@ export function fromPty(pty: VmPty): BackendProcess {
   };
 }
 
-/** 端末を付けないプロセス。出力は stdout だけで、stderr はページのコンソールに出す。行の形の通信に混ぜないためである。 */
+/**
+ * 端末を付けないプロセス。出力は stdout だけで、stderr はページのコンソールに出す。行の形の通信に混ぜないためである。
+ *
+ * @param pipes - 標準入出力パイプを持つ仮想マシンプロセス
+ * @returns `resize` を無視する `BackendProcess`
+ */
 export function fromPipes(pipes: VmPipes): BackendProcess {
   const writer = pipes.stdin.getWriter();
   void drain(pipes.stderr, (text) => console.warn(text)).catch(() => undefined);
