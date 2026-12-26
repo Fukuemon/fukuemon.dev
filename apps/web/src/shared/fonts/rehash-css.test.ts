@@ -22,6 +22,12 @@ const cssHrefUrls = (html: string): string[] =>
     (m) => m[1] ?? m[2] ?? m[3] ?? "",
   );
 
+const astroNames = (files: Readonly<Record<string, string>>): string[] =>
+  Object.keys(files)
+    .filter((rel) => rel.startsWith("_astro/"))
+    .map((rel) => rel.slice("_astro/".length))
+    .sort();
+
 describe("CSS 名前の付け直し", () => {
   it("Vite の hash を中身の SHA-256 先頭 8 文字に差し替える", () => {
     const body = new TextEncoder().encode("body{color:red}");
@@ -154,11 +160,9 @@ describe("ビルド後の CSS リハッシュ", () => {
       "index.html":
         "<link rel='stylesheet' href='/_astro/SiteLayout.AAAAAAAA.css'>" +
         "<link rel=preload as=style href=/_astro/SiteLayout.AAAAAAAA.css>" +
-        '<link rel="stylesheet" href="/other/_astro/SiteLayout.AAAAAAAA.css">' +
         '<link rel="stylesheet" href="/_astro/SiteLayout.AAAAAAAA.css.map">',
       "_astro/SiteLayout.AAAAAAAA.css": cssBody,
-      "_astro/other.css":
-        "/* /other/_astro/SiteLayout.AAAAAAAA.css /_astro/SiteLayout.AAAAAAAA.css.map */",
+      "_astro/other.css": "/* /_astro/SiteLayout.AAAAAAAA.css.map */",
     });
 
     await runRehash(new Set([join(dir, "_astro/SiteLayout.AAAAAAAA.css")]));
@@ -167,7 +171,6 @@ describe("ビルド後の CSS リハッシュ", () => {
     expect(html).toBe(
       `<link rel='stylesheet' href='${expectedUrl}'>` +
         `<link rel=preload as=style href=${expectedUrl}>` +
-        '<link rel="stylesheet" href="/other/_astro/SiteLayout.AAAAAAAA.css">' +
         '<link rel="stylesheet" href="/_astro/SiteLayout.AAAAAAAA.css.map">',
     );
   });
@@ -217,36 +220,61 @@ describe("ビルド後の CSS リハッシュ", () => {
       "extra.html",
       '<script>const u="/_astro/SiteLayout.AAAAAAAA.css"</script>',
     ],
+    [
+      "&quot; で囲んだ URL",
+      "extra.html",
+      '<div data-props="{&quot;css&quot;:&quot;/_astro/SiteLayout.AAAAAAAA.css&quot;}"></div>',
+    ],
+    [
+      "origin 付きの URL",
+      "extra.html",
+      '<meta content="https://example.com/_astro/SiteLayout.AAAAAAAA.css">',
+    ],
+    ["./ の無い相対パスの @import", "_astro/other.css", '@import "SiteLayout.AAAAAAAA.css";'],
+    [
+      "_headers の Link",
+      "_headers",
+      "/*\n  Link: </_astro/SiteLayout.AAAAAAAA.css>; rel=preload; as=style\n",
+    ],
+    [
+      "別のディレクトリの同じ名前",
+      "extra.html",
+      '<link rel="stylesheet" href="/other/_astro/SiteLayout.AAAAAAAA.css">',
+    ],
   ])(
     "古い CSS の URL が残っているとき（%s）、ファイルを書き換えずにビルドを止める",
     async (_, offenderRel, offenderBody) => {
       const indexHtml = '<link rel="stylesheet" href="/_astro/SiteLayout.AAAAAAAA.css">';
-      await setup({
+      const files = {
         "index.html": indexHtml,
         "_astro/SiteLayout.AAAAAAAA.css": "body{margin:0}",
         [offenderRel]: offenderBody,
-      });
+      };
+      await setup(files);
 
       await expect(
         runRehash(new Set([join(dir, "_astro/SiteLayout.AAAAAAAA.css")])),
       ).rejects.toThrow("古い CSS の URL");
 
-      expect(await readdir(join(dir, "_astro"))).toContain("SiteLayout.AAAAAAAA.css");
+      expect((await readdir(join(dir, "_astro"))).sort()).toStrictEqual(astroNames(files));
       expect(await readFile(join(dir, "index.html"), "utf8")).toBe(indexHtml);
     },
   );
 
   it("書き換え対象の CSS 同士が旧 URL を参照しているとき、ビルドを止める", async () => {
-    await setup({
+    const files = {
       "index.html":
         '<link rel="stylesheet" href="/_astro/a.AAAAAAAA.css"><link rel="stylesheet" href="/_astro/b.BBBBBBBB.css">',
       "_astro/a.AAAAAAAA.css": "body{margin:0}",
       "_astro/b.BBBBBBBB.css": '@import "./a.AAAAAAAA.css";',
-    });
+    };
+    await setup(files);
 
     await expect(
       runRehash(new Set([join(dir, "_astro/a.AAAAAAAA.css"), join(dir, "_astro/b.BBBBBBBB.css")])),
     ).rejects.toThrow("古い CSS の URL");
+
+    expect((await readdir(join(dir, "_astro"))).sort()).toStrictEqual(astroNames(files));
   });
 
   it("名前に 8 文字の hash が無い CSS が対象にあるとき、ビルドを止める", async () => {

@@ -1,5 +1,5 @@
 import { readFile, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import { escapeRegExp } from "./font-rules";
@@ -31,7 +31,7 @@ export function hashedCssUrl(url: string, body: Uint8Array): string {
 /**
  * ビルドの後に書き換えた CSS のファイル名を、書き換えた後の中身の hash で付け直し、
  * HTML の `<link>` などの参照を新しい名前に差し替える。
- * HTML の参照を差し替えた後に、出力された JS やほかの CSS に古い CSS の URL が残っていればビルドを止める。
+ * HTML の参照を差し替えた後に、出力のいずれかのファイルに古い CSS のファイル名が残っていればビルドを止める。
  * 全ての書体の書き換えが終わった後に 1 回だけ実行する
  */
 export function rehashCss(targets: ReadonlySet<string>): AstroIntegration {
@@ -66,16 +66,11 @@ export function rehashCss(targets: ReadonlySet<string>): AstroIntegration {
         const renamedOldPaths = new Set(renames.map((r) => r.oldPath));
         const htmlWrites: [string, string][] = [];
         for (const file of files) {
-          if (file.endsWith(".html")) {
-            const current = await readFile(file, "utf8");
-            const next = replaceCssHref(current, renames);
-            assertNoLingeringRefs(root, file, next, renames);
-            if (next !== current) htmlWrites.push([file, next]);
-          } else if (file.endsWith(".js") || file.endsWith(".mjs") || file.endsWith(".css")) {
-            if (renamedOldPaths.has(resolve(file))) continue;
-            const body = await readFile(file, "utf8");
-            assertNoLingeringRefs(root, file, body, renames);
-          }
+          if (renamedOldPaths.has(resolve(file))) continue;
+          const current = await readFile(file, "utf8");
+          const next = file.endsWith(".html") ? replaceCssHref(current, renames) : current;
+          assertNoLingeringRefs(root, file, next, renames);
+          if (next !== current) htmlWrites.push([file, next]);
         }
         for (const rename of renames) {
           assertNoLingeringRefs(root, rename.newPath, rename.body.toString("utf8"), renames);
@@ -121,26 +116,19 @@ function replaceCssHref(html: string, renames: readonly CssRename[]): string {
   return next;
 }
 
-/** 出力ファイルの中で、旧 CSS の URL 全体（または同じディレクトリからの相対パス）が残っているかを調べる正規表現 */
-function lingeringUrlPattern(oldUrl: string, sameDir: boolean): RegExp {
-  const withoutSlash = escapeRegExp(oldUrl.slice(1));
-  const pattern = sameDir
-    ? `(?:/?${withoutSlash}|\\./${escapeRegExp(basename(oldUrl))})`
-    : `/?${withoutSlash}`;
-  return new RegExp(`(?:^|[("'\`\\s=])${pattern}(?=$|[)"'\`\\s;?#])`);
-}
-
-/** 出力ファイルに古い CSS の URL が残っていればビルドを止める */
+/**
+ * 出力ファイルに古い CSS のファイル名が残っていればビルドを止める。
+ * URL の書き方は、エスケープ、origin、相対パスで変わるので、ファイル名だけで調べる。
+ * 直後が `.map` のものは、別のファイルの名前なので除く
+ */
 function assertNoLingeringRefs(
   root: string,
   file: string,
   content: string,
   renames: readonly CssRename[],
 ): void {
-  const fileDir = dirname(resolve(file));
-  for (const { oldPath, oldUrl } of renames) {
-    const sameDir = fileDir === dirname(oldPath);
-    if (lingeringUrlPattern(oldUrl, sameDir).test(content)) {
+  for (const { oldUrl } of renames) {
+    if (new RegExp(`${escapeRegExp(basename(oldUrl))}(?!\\.map)`).test(content)) {
       const rel = relative(root, resolve(file)).split(sep).join("/");
       throw new Error(`${rel}: 古い CSS の URL（${oldUrl}）が残っている`);
     }
