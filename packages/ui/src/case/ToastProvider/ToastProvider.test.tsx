@@ -1324,6 +1324,221 @@ describe("ToastProvider", () => {
     expect(Math.round(inputLine.top - toast.bottom)).toBe(10);
   });
 
+  it("上の方にある避ける要素と下のバーの間が空いているとき、間の空きに重ならない位置を選ぶ", async () => {
+    await page.viewport(390, 844);
+    function GapPlacementHarness(): ReactElement {
+      const api = useToast();
+      const inputRef = useRef<HTMLDivElement>(null);
+      const barRef = useRef<HTMLDivElement>(null);
+      return (
+        <div>
+          <button
+            onClick={() =>
+              api.show({
+                tone: "danger",
+                title: "初期状態に戻せませんでした",
+                message: "もう一度試すか、ページを読み込み直してください。",
+                urgency: "alert",
+              })
+            }
+            type="button"
+          >
+            出す
+          </button>
+          <div ref={inputRef} style={{ position: "fixed", top: 95, left: 0, right: 0, height: 24 }}>
+            端末の入力の行
+          </div>
+          <div ref={barRef} style={{ position: "fixed", bottom: 0, left: 0, right: 0, height: 56 }}>
+            下のバー
+          </div>
+          <ToastViewport
+            avoidBottom={[inputRef, barRef]}
+            testIds={{ toast: "gap-placement-toast" }}
+          />
+        </div>
+      );
+    }
+    render(
+      <ToastProvider>
+        <GapPlacementHarness />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "出す" }));
+    const toast = screen.getByTestId("gap-placement-toast").getBoundingClientRect();
+    const inputLine = screen.getByText("端末の入力の行").getBoundingClientRect();
+    const bottomBar = screen.getByText("下のバー").getBoundingClientRect();
+    expect({
+      belowInput: toast.top >= inputLine.bottom,
+      gapAboveBar: Math.round(bottomBar.top - toast.bottom),
+      inView: toast.top >= 0 && toast.bottom <= 844,
+    }).toStrictEqual({
+      belowInput: true,
+      gapAboveBar: 10,
+      inView: true,
+    });
+  });
+
+  it("避ける要素の高さの変化、追加、枠の変化に追従して Toast の位置を測り直す", async () => {
+    await page.viewport(1280, 700);
+    function DynamicObstacleHarness(): ReactElement {
+      const api = useToast();
+      const [barHeight, setBarHeight] = useState(24);
+      const [showExtraBar, setShowExtraBar] = useState(false);
+      const [boundsHeight, setBoundsHeight] = useState(700);
+      const boundsRef = useRef<HTMLDivElement>(null);
+      return (
+        <div
+          ref={boundsRef}
+          style={{ position: "fixed", top: 0, left: 0, width: 1280, height: boundsHeight }}
+        >
+          <button onClick={() => api.show(FAILURE)} type="button">
+            出す
+          </button>
+          <button onClick={() => setBarHeight(80)} type="button">
+            帯を高くする
+          </button>
+          <button onClick={() => setShowExtraBar(true)} type="button">
+            補助キーを出す
+          </button>
+          <button onClick={() => setBoundsHeight(500)} type="button">
+            枠を縮める
+          </button>
+          {showExtraBar && (
+            <div
+              data-toast-avoid="bottom"
+              style={{ position: "fixed", bottom: barHeight, left: 0, right: 0, height: 44 }}
+            >
+              補助キーの帯
+            </div>
+          )}
+          <div
+            data-toast-avoid="bottom"
+            style={{ position: "fixed", bottom: 0, left: 0, right: 0, height: barHeight }}
+          >
+            状態の行
+          </div>
+          <ToastViewport boundsRef={boundsRef} testIds={{ toast: "dynamic-toast" }} />
+        </div>
+      );
+    }
+    const waitFrames = async () => {
+      for (let count = 0; count < 3; count += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      }
+    };
+    render(
+      <ToastProvider>
+        <DynamicObstacleHarness />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "出す" }));
+    await waitFrames();
+    const statusBar = screen.getByText("状態の行");
+    expect(
+      Math.round(
+        statusBar.getBoundingClientRect().top -
+          screen.getByTestId("dynamic-toast").getBoundingClientRect().bottom,
+      ),
+    ).toBe(10);
+
+    await userEvent.click(screen.getByRole("button", { name: "帯を高くする" }));
+    await waitFrames();
+    expect(
+      Math.round(
+        statusBar.getBoundingClientRect().top -
+          screen.getByTestId("dynamic-toast").getBoundingClientRect().bottom,
+      ),
+    ).toBe(10);
+
+    await userEvent.click(screen.getByRole("button", { name: "補助キーを出す" }));
+    await waitFrames();
+    const keyBar = screen.getByText("補助キーの帯");
+    expect(
+      Math.round(
+        keyBar.getBoundingClientRect().top -
+          screen.getByTestId("dynamic-toast").getBoundingClientRect().bottom,
+      ),
+    ).toBe(10);
+
+    await userEvent.click(screen.getByRole("button", { name: "枠を縮める" }));
+    await waitFrames();
+    expect(screen.getByTestId("dynamic-toast").getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      500 - 10 + 1,
+    );
+
+    const removeWindowSpy = vi.spyOn(window, "removeEventListener");
+    const removeVisualViewportSpy =
+      window.visualViewport !== null
+        ? vi.spyOn(window.visualViewport, "removeEventListener")
+        : undefined;
+    const resizeDisconnectSpy = vi.spyOn(ResizeObserver.prototype, "disconnect");
+    const mutationDisconnectSpy = vi.spyOn(MutationObserver.prototype, "disconnect");
+    try {
+      window.visualViewport?.dispatchEvent(new Event("resize"));
+      await waitFrames();
+      await userEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }));
+      expect({
+        removedWindowResize: removeWindowSpy.mock.calls.some(([type]) => type === "resize"),
+        removedVisualViewport:
+          removeVisualViewportSpy === undefined
+            ? true
+            : removeVisualViewportSpy.mock.calls.some(([type]) => type === "resize"),
+        disconnectedResize: resizeDisconnectSpy.mock.calls.length > 0,
+        disconnectedMutation: mutationDisconnectSpy.mock.calls.length > 0,
+      }).toStrictEqual({
+        removedWindowResize: true,
+        removedVisualViewport: true,
+        disconnectedResize: true,
+        disconnectedMutation: true,
+      });
+    } finally {
+      removeWindowSpy.mockRestore();
+      removeVisualViewportSpy?.mockRestore();
+      resizeDisconnectSpy.mockRestore();
+      mutationDisconnectSpy.mockRestore();
+    }
+  });
+
+  it("狭い画面で短い完了 Toast から長い完了 Toast に替わっても、前の left に縛られず幅を測り直す", async () => {
+    await page.viewport(320, 700);
+    let api: ToastApi | undefined;
+    function ShortToLongHarness({ onApi }: { onApi: (value: ToastApi) => void }): ReactElement {
+      onApi(useToast());
+      return <ToastViewport testIds={{ toast: "resize-width-toast" }} />;
+    }
+    render(
+      <ToastProvider>
+        <ShortToLongHarness
+          onApi={(value) => {
+            api = value;
+          }}
+        />
+      </ToastProvider>,
+    );
+    act(() => {
+      present(api).show({ tone: "success", title: "OK", urgency: "status" });
+    });
+    const shortRect = screen.getByTestId("resize-width-toast").getBoundingClientRect();
+
+    act(() => {
+      present(api).show({
+        tone: "success",
+        title: "すべてのファイルを保存して反映しました",
+        urgency: "status",
+      });
+    });
+    const longRect = screen.getByTestId("resize-width-toast").getBoundingClientRect();
+    expect({
+      widerThanShort: longRect.width > 320 - shortRect.left,
+      centered: Math.abs(longRect.left - (320 - longRect.right)) <= 1,
+      rightOk: longRect.right <= 310 + 1,
+    }).toStrictEqual({
+      widerThanShort: true,
+      centered: true,
+      rightOk: true,
+    });
+  });
+
   it("モーダルが開いている間は一番手前のモーダル内の常設 LiveRegion にだけ流し、開閉だけでは再送しない", () => {
     let api: ToastApi | undefined;
     function ModalHarness({

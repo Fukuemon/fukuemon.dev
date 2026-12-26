@@ -472,21 +472,24 @@ describe("観点 2: 320px で横にはみ出さない", () => {
 });
 
 describe("観点 3: 768px の分割ペイン", () => {
-  it("Toast は画面下端の中央に最大 520px で収まり、横にはみ出さない", async () => {
+  it("Toast は画面下端の中央に最大 520px で状態の行と重ならず収まり、横にはみ出さない", async () => {
     await openNode(768, 900);
     const toast = byId("toast");
+    const statusBar = byId("status-bar");
     const box = rect(toast);
     expect({
       leftOk: box.left >= 10,
       rightOk: box.right <= 768 - 10,
       maxWidthOk: Math.round(box.width) <= 520,
       bottomOk: box.bottom <= 900 - 10,
+      statusBarOverlap: overlap(toast, statusBar),
       noOverflow: noHorizontalOverflow(),
     }).toStrictEqual({
       leftOk: true,
       rightOk: true,
       maxWidthOk: true,
       bottomOk: true,
+      statusBarOverlap: 0,
       noOverflow: true,
     });
   });
@@ -541,12 +544,12 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       inView: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
       noOverflow: noHorizontalOverflow(),
       tabsOverlap: overlap(toast, tabs),
-      cursorAvoidedOnTallViewport: h >= 800 ? overlap(toast, cursor) === 0 : true,
+      cursorOverlap: overlap(toast, cursor),
     }).toStrictEqual({
       inView: true,
       noOverflow: true,
       tabsOverlap: 0,
-      cursorAvoidedOnTallViewport: true,
+      cursorOverlap: 0,
     });
     fireEvent.click(byId("toast-close"));
     expect(screen.queryByTestId("playground-code-toast")).toBeNull();

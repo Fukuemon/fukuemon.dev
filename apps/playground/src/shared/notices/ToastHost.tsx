@@ -95,7 +95,7 @@ export function ToastHost({ active = true, children }: { active?: boolean; child
           ref={anchorRef}
           style={shift === 0 ? undefined : { translate: `0 ${shift}px` }}
         >
-          <ToastViewport testIds={TOAST_TEST_IDS} />
+          <ToastViewport avoidBottom={[TERMINAL_CURSOR_SELECTOR]} testIds={TOAST_TEST_IDS} />
         </div>
       )}
     </div>

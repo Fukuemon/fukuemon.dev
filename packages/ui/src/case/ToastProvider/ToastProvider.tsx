@@ -22,6 +22,7 @@ import { type NoticeHistoryItem, type NoticeItem, sortNoticesByKind } from "./no
 import {
   type ComputedToastPlacement,
   type ToastAvoidTarget,
+  collectObstacleElements,
   collectObstacleRects,
   computeToastPlacement,
 } from "./toast-placement";
@@ -754,6 +755,15 @@ export function ToastViewport({
   const measure = useCallback(() => {
     const node = viewportRef.current;
     if (node === null || toast === undefined || isRetreated) return;
+    const visualViewport = window.visualViewport;
+    const viewportWidth =
+      visualViewport !== null
+        ? Math.min(window.innerWidth, visualViewport.width)
+        : window.innerWidth;
+    const viewportHeight =
+      visualViewport !== null
+        ? Math.min(window.innerHeight, visualViewport.offsetTop + visualViewport.height)
+        : window.innerHeight;
     const boundsElement = boundsRef?.current;
     const boundsRect =
       boundsElement !== null && boundsElement !== undefined
@@ -769,8 +779,8 @@ export function ToastViewport({
           }
         : undefined;
     const preliminary = computeToastPlacement({
-      viewportWidth: window.innerWidth,
-      viewportHeight: window.innerHeight,
+      viewportWidth,
+      viewportHeight,
       bounds: validBounds,
       toastWidth: 0,
       toastHeight: 0,
@@ -779,12 +789,14 @@ export function ToastViewport({
       topObstacles: [],
       interactiveObstacles: [],
     });
+    // constraint: 前の Toast の left が残ったままだと右端で折り返され幅を誤測するため、測る前に left を 0 に戻す
+    node.style.left = "0px";
     node.style.maxWidth = `${preliminary.maxWidth}px`;
     node.style.width = preliminary.fullWidth ? `${preliminary.maxWidth}px` : "";
     const rect = node.getBoundingClientRect();
     const next = computeToastPlacement({
-      viewportWidth: window.innerWidth,
-      viewportHeight: window.innerHeight,
+      viewportWidth,
+      viewportHeight,
       bounds: validBounds,
       toastWidth: rect.width,
       toastHeight: rect.height,
@@ -793,6 +805,10 @@ export function ToastViewport({
       topObstacles: collectObstacleRects("top", avoidTop),
       interactiveObstacles: collectObstacleRects("interactive", avoidInteractive),
     });
+    node.style.left = `${next.left}px`;
+    node.style.top = `${next.top}px`;
+    node.style.maxWidth = `${next.maxWidth}px`;
+    node.style.width = next.fullWidth ? `${next.maxWidth}px` : "";
     setPlacement((prev) =>
       prev !== undefined &&
       prev.left === next.left &&
@@ -807,17 +823,93 @@ export function ToastViewport({
 
   useLayoutEffect(() => {
     if (toast === undefined || isRetreated) return;
-    measure();
-    window.addEventListener("resize", measure);
-    const observer =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : undefined;
-    const node = viewportRef.current;
-    if (observer !== undefined && node !== null) observer.observe(node);
-    return () => {
-      window.removeEventListener("resize", measure);
-      observer?.disconnect();
+
+    let rafId: number | undefined;
+    const observedElements = new Set<HTMLElement>();
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => scheduleMeasure())
+        : undefined;
+
+    const syncObservedElements = () => {
+      if (resizeObserver === undefined) return;
+      const nextObserved = new Set<HTMLElement>();
+      const node = viewportRef.current;
+      if (node !== null) nextObserved.add(node);
+      const boundsElement = boundsRef?.current;
+      if (boundsElement !== null && boundsElement !== undefined) nextObserved.add(boundsElement);
+      for (const element of collectObstacleElements("bottom", avoidBottom)) {
+        nextObserved.add(element);
+      }
+      for (const element of collectObstacleElements("top", avoidTop)) {
+        nextObserved.add(element);
+      }
+      for (const element of collectObstacleElements("interactive", avoidInteractive)) {
+        nextObserved.add(element);
+      }
+      for (const element of observedElements) {
+        if (!nextObserved.has(element)) {
+          resizeObserver.unobserve(element);
+          observedElements.delete(element);
+        }
+      }
+      for (const element of nextObserved) {
+        if (!observedElements.has(element)) {
+          resizeObserver.observe(element);
+          observedElements.add(element);
+        }
+      }
     };
-  }, [isRetreated, measure, toast]);
+
+    const scheduleMeasure = () => {
+      if (rafId !== undefined) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = undefined;
+        syncObservedElements();
+        measure();
+      });
+    };
+
+    syncObservedElements();
+    measure();
+
+    const mutationObserver =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver((records) => {
+            const node = viewportRef.current;
+            const hasExternalMutation = records.some(
+              (record) => node === null || !node.contains(record.target),
+            );
+            if (!hasExternalMutation) return;
+            syncObservedElements();
+            scheduleMeasure();
+          })
+        : undefined;
+    if (mutationObserver !== undefined && document.body !== null) {
+      mutationObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["data-toast-avoid", "style", "hidden", "class"],
+      });
+    }
+
+    const visualViewport = window.visualViewport;
+    window.addEventListener("resize", scheduleMeasure);
+    visualViewport?.addEventListener("resize", scheduleMeasure);
+    visualViewport?.addEventListener("scroll", scheduleMeasure);
+
+    return () => {
+      if (rafId !== undefined) cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", scheduleMeasure);
+      visualViewport?.removeEventListener("resize", scheduleMeasure);
+      visualViewport?.removeEventListener("scroll", scheduleMeasure);
+      mutationObserver?.disconnect();
+      resizeObserver?.disconnect();
+      observedElements.clear();
+    };
+  }, [avoidBottom, avoidInteractive, avoidTop, boundsRef, isRetreated, measure, toast]);
 
   if (toast === undefined || isRetreated) return null;
 

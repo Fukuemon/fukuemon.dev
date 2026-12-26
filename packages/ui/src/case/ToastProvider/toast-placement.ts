@@ -66,6 +66,22 @@ const elementsFromTarget = (target: ToastAvoidTarget): readonly HTMLElement[] =>
 };
 
 /**
+ * 指定された対象と `data-toast-avoid` 属性から、現在 DOM にある障害物の要素を集める。
+ *
+ * @param role - 避ける役割（bottom / top / interactive）
+ * @param targets - 使う側が props で渡した対象
+ * @returns 重複を除いた要素の配列
+ */
+export function collectObstacleElements(
+  role: "bottom" | "top" | "interactive",
+  targets?: readonly ToastAvoidTarget[],
+): readonly HTMLElement[] {
+  const fromAttribute = [...document.querySelectorAll<HTMLElement>(`[data-toast-avoid="${role}"]`)];
+  const fromProps = targets === undefined ? [] : targets.flatMap(elementsFromTarget);
+  return [...new Set([...fromAttribute, ...fromProps])];
+}
+
+/**
  * 指定された対象と `data-toast-avoid` 属性から、見えている障害物の矩形を集める。
  *
  * @param role - 避ける役割（bottom / top / interactive）
@@ -74,16 +90,22 @@ const elementsFromTarget = (target: ToastAvoidTarget): readonly HTMLElement[] =>
  */
 export function collectObstacleRects(
   role: "bottom" | "top" | "interactive",
-  targets?: readonly ToastAvoidTarget[] | undefined,
+  targets?: readonly ToastAvoidTarget[],
 ): readonly PlacementRect[] {
-  const fromAttribute = [...document.querySelectorAll<HTMLElement>(`[data-toast-avoid="${role}"]`)];
-  const fromProps = targets === undefined ? [] : targets.flatMap(elementsFromTarget);
-  const unique = new Set([...fromAttribute, ...fromProps].filter(isVisibleObstacle));
-  return [...unique].map((element) => toPlacementRect(element.getBoundingClientRect()));
+  return collectObstacleElements(role, targets)
+    .filter(isVisibleObstacle)
+    .map((element) => toPlacementRect(element.getBoundingClientRect()));
 }
 
+type VerticalCandidate = Readonly<{
+  top: number;
+  zone: "bottom" | "top";
+}>;
+
+const deduplicateNumbers = (values: readonly number[]): readonly number[] => [...new Set(values)];
+
 /**
- * Toast の幅、水平位置、上下位置（下端の要素の上、重なる場合は上の帯の下）を計算する。
+ * Toast の幅、水平位置、上下位置（避ける要素の間の空きを下から順に探して選ぶ）を計算する。
  *
  * @param input - ビューポート、作業領域、Toast の実寸、避ける矩形群、自動消去かどうか
  * @returns 計算した配置
@@ -137,38 +159,81 @@ export function computeToastPlacement(input: {
 
   const inColumn = (rect: PlacementRect) => rect.left < left + effectiveWidth && rect.right > left;
 
-  const bottomTops = bottomObstacles.filter(inColumn).map((rect) => rect.top);
-  const floorBase = Math.min(bounds.bottom, ...bottomTops);
-  const floorTop = floorBase - BOTTOM_GAP_PX - toastHeight;
-
-  const topBottoms = topObstacles
+  const bottomInColumn = bottomObstacles.filter(inColumn);
+  const interactiveInColumn = interactiveObstacles.filter(inColumn);
+  const topInColumn = topObstacles
     .filter(inColumn)
-    .filter((rect) => rect.top < viewportHeight * TOP_BAND_MAX_RATIO)
-    .map((rect) => rect.bottom);
-  const roofTop = Math.max(bounds.top, ...topBottoms) + TOP_GAP_PX;
+    .filter((rect) => rect.top < viewportHeight * TOP_BAND_MAX_RATIO);
 
-  const keepRects = [...interactiveObstacles, ...bottomObstacles];
-  const countOverlaps = (candidateTop: number) => {
+  const minTop = Math.max(TOP_GAP_PX, bounds.top + TOP_GAP_PX);
+  const effectiveBottom = Math.min(bounds.bottom, viewportHeight);
+  const maxTop = Math.max(minTop, effectiveBottom - toastHeight - BOTTOM_GAP_PX);
+  const roofTop = Math.max(bounds.top, ...topInColumn.map((rect) => rect.bottom)) + TOP_GAP_PX;
+
+  const allAvoidRects = [...bottomInColumn, ...interactiveInColumn, ...topInColumn];
+  const countOverlaps = (candidateTop: number): number => {
     const box: PlacementRect = {
       left,
       right: left + effectiveWidth,
       top: candidateTop,
       bottom: candidateTop + toastHeight,
     };
-    return keepRects.filter((rect) => rectsOverlap(box, rect)).length;
+    return allAvoidRects.filter((rect) => rectsOverlap(box, rect)).length;
   };
 
-  const floorFits = floorTop >= bounds.top + TOP_GAP_PX;
-  const chooseBottom = floorFits && countOverlaps(floorTop) <= countOverlaps(roofTop);
-  const chosenTop = chooseBottom ? floorTop : roofTop;
-  const maxTop = Math.max(TOP_GAP_PX, viewportHeight - toastHeight - BOTTOM_GAP_PX);
-  const top = Math.min(Math.max(TOP_GAP_PX, chosenTop), maxTop);
+  const fitsInBounds = (candidateTop: number): boolean =>
+    candidateTop >= minTop && candidateTop <= maxTop;
+
+  const bottomAnchorTops = deduplicateNumbers([
+    ...bottomInColumn.map((rect) => rect.top).sort((first, second) => second - first),
+    effectiveBottom,
+  ])
+    .map((anchor) => anchor - BOTTOM_GAP_PX - toastHeight)
+    .filter(fitsInBounds);
+
+  const belowObstacleTops = deduplicateNumbers(
+    [...bottomInColumn, ...interactiveInColumn]
+      .map((rect) => rect.bottom + TOP_GAP_PX)
+      .sort((first, second) => second - first),
+  ).filter(fitsInBounds);
+
+  const orderedCandidates: VerticalCandidate[] = [
+    ...bottomAnchorTops.map((top): VerticalCandidate => ({ top, zone: "bottom" })),
+    ...(fitsInBounds(roofTop) ? [{ top: roofTop, zone: "top" as const }] : []),
+    ...belowObstacleTops.map((top): VerticalCandidate => ({ top, zone: "bottom" })),
+  ];
+
+  const nonOverlapping = orderedCandidates.find((candidate) => countOverlaps(candidate.top) === 0);
+  if (nonOverlapping !== undefined) {
+    return {
+      left,
+      top: nonOverlapping.top,
+      maxWidth,
+      fullWidth,
+      zone: nonOverlapping.zone,
+    };
+  }
+
+  const clampedRoofTop = Math.min(Math.max(minTop, roofTop), maxTop);
+  const fallbackCandidates: VerticalCandidate[] = [
+    { top: clampedRoofTop, zone: "top" },
+    ...orderedCandidates,
+  ];
+  let best = fallbackCandidates[0] ?? { top: clampedRoofTop, zone: "top" as const };
+  let bestOverlaps = countOverlaps(best.top);
+  for (const candidate of fallbackCandidates) {
+    const overlaps = countOverlaps(candidate.top);
+    if (overlaps < bestOverlaps) {
+      best = candidate;
+      bestOverlaps = overlaps;
+    }
+  }
 
   return {
     left,
-    top,
+    top: best.top,
     maxWidth,
     fullWidth,
-    zone: chooseBottom ? "bottom" : "top",
+    zone: best.zone,
   };
 }
