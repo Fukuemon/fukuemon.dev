@@ -53,6 +53,12 @@ import text from "./Text.stories.module.css";
         "コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文（apps/playground/adr/dense-text-and-targets.md）",
       ],
       ["caption", text.caption, "補足、図の説明、時刻"],
+      ["course-title", text.courseTitle, "プレイグラウンドの教材の名前。狭い画面は size-mobile"],
+      ["run", text.run, "プレイグラウンドの「実行」。狭い画面は size-mobile"],
+      ["notice", text.notice, "プレイグラウンドの通知"],
+      ["compact-summary", text.compactSummary, "コードを動かす画面の結果の見出し"],
+      ["table-grid", text.tableGrid, "SQL の結果の表の行"],
+      ["font-playground", text.playground, "プレイグラウンドの部品の書体"],
     ].map(([name, cls, use]) => (
       <div key={name} className={docs.row}>
         <p className={cls}>記事を読み、コードを動かす。Read the article.</p>

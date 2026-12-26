@@ -364,7 +364,46 @@
       },
       "code-compact-line-height": {
         "$type": "number",
-        "$value": "{base.font.line-height.154}"
+        "$value": "{base.font.line-height.162}"
+      },
+      "course-title-size": {
+        "$value": "{base.font.size.18}"
+      },
+      "course-title-size-mobile": {
+        "$value": "{base.font.size.17}"
+      },
+      "course-title-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.140}"
+      },
+      "course-title-weight": {
+        "$type": "fontWeight",
+        "$value": "{base.font.weight.700}"
+      },
+      "run-size": {
+        "$value": "{base.font.size.14}"
+      },
+      "run-size-mobile": {
+        "$value": "{base.font.size.15}"
+      },
+      "run-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.100}"
+      },
+      "notice-size": {
+        "$value": "{base.font.size.14}"
+      },
+      "notice-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.155}"
+      },
+      "compact-summary-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.140}"
+      },
+      "table-grid-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.150}"
       },
       "label-weight": {
         "$type": "fontWeight",
@@ -381,6 +420,18 @@
       "font-sans": {
         "$type": "fontFamily",
         "$value": "{base.font.family.sans}"
+      },
+      "font-playground": {
+        "$type": "fontFamily",
+        "$value": [
+          "system-ui",
+          "Hiragino Sans",
+          "Hiragino Kaku Gothic ProN",
+          "Yu Gothic",
+          "Meiryo",
+          "Noto Sans CJK JP",
+          "sans-serif"
+        ]
       },
       "font-heading": {
         "$type": "fontFamily",

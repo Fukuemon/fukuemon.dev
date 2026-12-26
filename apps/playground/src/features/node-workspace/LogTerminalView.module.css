@@ -42,7 +42,7 @@
   min-inline-size: 0;
   flex: 1;
   color: var(--app-color-text-secondary);
-  font-family: var(--app-text-font-sans);
+  font-family: var(--app-text-font-playground);
   font-size: var(--app-text-label-compact-size);
   font-weight: var(--app-text-label-weight);
   line-height: var(--app-text-label-compact-line-height);
