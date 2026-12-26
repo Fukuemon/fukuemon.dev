@@ -436,7 +436,7 @@ describe("draft-table.logic", () => {
       ) => {
         sequenceCount += 1;
         const n = edits.length;
-        const timings: DraftEditTiming[] = new Array<DraftEditTiming>(n);
+        const timings: DraftEditTiming[] = Array.from({ length: n }, () => "pending");
         const enumerateTimings = (index: number) => {
           if (index === n) {
             const recorded: RecordedDraftEdit[] = edits.map((edit, i) => ({
