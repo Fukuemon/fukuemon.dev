@@ -134,6 +134,9 @@ importers:
       '@codemirror/view':
         specifier: 6.43.15
         version: 6.43.15
+      '@fontsource/zen-old-mincho':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fukuemon/go-runtime':
         specifier: workspace:*
         version: link:../../packages/go-runtime

@@ -65,10 +65,10 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
 - HTTP の状態コードに当てる状態の色は、[Design Doc の「HTTP の流れの色」](../DesignDoc.md#http-の流れの色)の表にある。新しい色のトークンを作らない。
 - コンソールのログレベルに当てる状態の色は、[Design Doc の「コンソールのログレベルの色」](../DesignDoc.md#コンソールのログレベルの色)の表にある。新しい色のトークンを作らない。
 
-セマンティックトークンがプリミティブトークンを参照しない例外は、次の 2 つ。
-
-- 挿絵の層の濃さ（`--app-art-*`）は、色ではなく不透明度の値を直に持つ。挿絵は `text` と `surface` の色だけで塗り、濃さをこの値で決めるためである。コントラストのチェックは読まない。
-- 見出しの明朝のウェイト（`--app-text-heading-weight`）は、600 を直に持つ。明朝は 600 の 1 つだけを読み込むためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
+セマンティックトークンがプリミティブトークンを参照しない例外は、挿絵の層の濃さ（`--app-art-*`）の 1 つだけ。  
+`--app-art-*` は色ではなく不透明度の値を直に持つ。  
+挿絵は `text` と `surface` の色だけで塗り、濃さは不透明度の値で決めるため。  
+コントラストのチェックは `--app-art-*` を読まない。
 
 ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](../adr/tokens-of-fukuemon-dev.md)
 
@@ -90,34 +90,49 @@ fukuemon.dev はダークを持つ。
 
 ## 文字
 
-| トークン                     | DADS のスタイル        | 使う場面                                                                                                                                                                                                                         |
-| ---------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--app-text-caption-*`       | Dns-14N-130            | 補足、図の説明、時刻                                                                                                                                                                                                             |
-| `--app-text-body-dense-*`    | Dns-16N-130            | 表のセル、入力欄の値、木の行、サイトのヘッダーのナビ                                                                                                                                                                             |
-| `--app-text-body-*`          | Std-16N-170            | 記事の本文、トップのプロフィールの本文                                                                                                                                                                                           |
-| `--app-text-label-*`         | Oln-16B-100            | ボタン、タブ                                                                                                                                                                                                                     |
-| `--app-text-heading-sm-*`    | Std-18B-160            | 記事の小見出し、ダイアログの題                                                                                                                                                                                                   |
-| `--app-text-heading-md-*`    | Std-20B-150            | 記事の見出し、トップのプロフィールのセクションの見出し                                                                                                                                                                           |
-| `--app-text-heading-lg-*`    | Std-28B-150            | 記事の題、トップのプロフィールの h1、一覧のページの題                                                                                                                                                                            |
-| `--app-text-code-*`          | 等幅の 16px のスタイル | コードブロック                                                                                                                                                                                                                   |
-| `--app-text-code-dense-*`    | 等幅の 14px のスタイル | プレイグラウンドの SQL だけを動かすツールの、テキストの実行計画の文字                                                                                                                                                            |
-| `--app-text-compact-*`       | 12px のスタイル        | コードを動かす画面のコンソールの値、時刻、出力元、行の数、下の状態の帯、HTTP の流れの通信する者と状態コード、入力欄の補足と誤りの文、SQL のペインの操作の案内と実行の時間の文                                                    |
-| `--app-text-label-compact-*` | 太字の 13px のスタイル | コードを動かす画面の領域の題、タブ、ボタン、開閉の要約、入力欄の見出し、HTTP の本文の見出し                                                                                                                                      |
-| `--app-text-body-compact-*`  | 13px のスタイル        | コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文、保存の状態のラベル、SQL のペインの影響した行の数とページの番号と実行計画のツリーと時間の文 |
-| `--app-text-code-compact-*`  | 等幅の 13px のスタイル | コードを動かす画面のエディタ、端末、HTTP のメソッドと URL とヘッダと本文、SQL のペインのテキストの実行計画                                                                                                                       |
+| トークン                                 | DADS のスタイル         | 使う場面                                                                                                                                                                                                                         |
+| ---------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--app-text-caption-*`                   | Dns-14N-130             | 補足、図の説明、時刻                                                                                                                                                                                                             |
+| `--app-text-body-dense-*`                | Dns-16N-130             | 表のセル、入力欄の値、木の行、サイトのヘッダーのナビ                                                                                                                                                                             |
+| `--app-text-body-*`                      | Std-16N-170             | 記事の本文、トップのプロフィールの本文                                                                                                                                                                                           |
+| `--app-text-label-*`                     | Oln-16B-100             | ボタン、タブ                                                                                                                                                                                                                     |
+| `--app-text-heading-sm-*`                | Std-18B-160             | 記事の小見出し、ダイアログの題                                                                                                                                                                                                   |
+| `--app-text-heading-md-*`                | Std-20B-150             | 記事の見出し、トップのプロフィールのセクションの見出し                                                                                                                                                                           |
+| `--app-text-heading-lg-*`                | Std-28B-150             | 記事の題、トップのプロフィールの h1、一覧のページの題                                                                                                                                                                            |
+| `--app-text-code-*`                      | 等幅の 16px のスタイル  | コードブロック                                                                                                                                                                                                                   |
+| `--app-text-code-dense-*`                | 等幅の 14px のスタイル  | プレイグラウンドの SQL だけを動かすツールの、テキストの実行計画の文字                                                                                                                                                            |
+| `--app-text-compact-*`                   | 12px のスタイル         | コードを動かす画面のコンソールの値、時刻、出力元、行の数、下の状態の帯、HTTP の流れの通信する者と状態コード、入力欄の補足と誤りの文、SQL のペインの操作の案内と実行の時間の文                                                    |
+| `--app-text-label-compact-*`             | 太字の 13px のスタイル  | コードを動かす画面の領域の題、タブ、ボタン、開閉の要約、入力欄の見出し、HTTP の本文の見出し                                                                                                                                      |
+| `--app-text-body-compact-*`              | 13px のスタイル         | コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文、保存の状態のラベル、SQL のペインの影響した行の数とページの番号と実行計画のツリーと時間の文 |
+| `--app-text-code-compact-*`              | 等幅の 13px のスタイル  | コードを動かす画面のエディタ、端末、HTTP のメソッドと URL とヘッダと本文、SQL のペインのテキストの実行計画                                                                                                                       |
+| `--app-text-course-title-*`              | 18px と 17px のスタイル | プレイグラウンドの教材の名前。明朝の 700 で描く。狭い画面では `size-mobile` を使う                                                                                                                                               |
+| `--app-text-run-*`                       | 14px と 15px のスタイル | プレイグラウンドの「実行」。太さは `--app-text-label-weight` を使う。狭い画面では `size-mobile` を使う                                                                                                                           |
+| `--app-text-notice-*`                    | 14px のスタイル         | プレイグラウンドの通知                                                                                                                                                                                                           |
+| `--app-text-compact-summary-line-height` | 行高 140%               | コードを動かす画面の SQL の結果の見出し。大きさは `--app-text-compact-size` を使う                                                                                                                                               |
+| `--app-text-table-grid-line-height`      | 行高 150%               | コードを動かす画面の SQL の結果の表の行                                                                                                                                                                                          |
 
-- 記事の題と見出しは、`--app-text-font-heading` と `--app-text-heading-weight` を `--app-text-heading-*` に重ね、Zen Old Mincho の 600 で描く。DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。大きさと行高は DADS のスタイルのまま使う。
-- 本文はシステムフォント（`--app-text-font-sans`）で描く。DADS の本文の書体は Noto Sans JP だが、本文の Web フォントの取得をなくすためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
+- 記事の題と見出しは Zen Old Mincho の 600 で描く。
+  - `--app-text-heading-*` に `--app-text-font-heading` と `--app-text-heading-weight` を重ねる。大きさと行高は DADS のスタイルのまま使う。
+  - サイトは Zen Old Mincho の 600 だけを読み込む。プレイグラウンドは教材の名前のために Zen Old Mincho の 700 も読み込む。
+  - DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたため。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
+- 本文はシステムフォント（`--app-text-font-sans`）で描く。
+  プレイグラウンドは `system-ui` を先頭に置く `--app-text-font-playground` で描く。
+  - DADS の本文の書体は Noto Sans JP だが、本文の Web フォントの取得をなくすため。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
 - 等幅は Noto Sans Mono で描き、等幅の和文は BIZ UDGothic で受ける。
-- プリミティブトークンは、書体では本文の `font-family` だけを持つ。`--app-text-font-heading` と `--app-text-font-mono` は、見出しと等幅の Web フォントの名前を直に持つ（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
-- 14px の文字は、`--app-text-caption-*` と `--app-text-code-dense-*` だけにする。`--app-text-code-dense-*` は本文でない 14px の文字である（`TEXT-MIN-SIZE`）。
+- プリミティブトークンは、書体では本文の `font-family` だけを持つ。
+  `--app-text-font-playground`、`--app-text-font-heading`、`--app-text-font-mono` は、書体の名前を直に持つ。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
+- 14px の文字は `--app-text-caption-*`、`--app-text-code-dense-*`、通知用の `--app-text-notice-*`、「実行」用の `--app-text-run-*` だけにする。
+  `--app-text-code-dense-*` は本文でない 14px の文字（`TEXT-MIN-SIZE`）。
 - 名前に `dense` が付くスタイルは 14px 以上で行高を詰め、`compact` が付くスタイルは 14px より小さい例外にする。
 - 12px と 13px の文字は、コードを動かす画面のコンポーネントだけに使う。
   対象は、`--app-text-compact-*`、`--app-text-label-compact-*`、`--app-text-body-compact-*`、`--app-text-code-compact-*` である。
   14px より小さい文字を使わない原則（`TEXT-MIN-SIZE`）の例外で、DevTools のコンソールに近い密度で行を並べ、隣の 13px の題とタブに文字の大きさをそろえるためである。
   - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
 
-ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
+ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題、見出し、プレイグラウンドの教材の名前の明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
 
 ## レイアウト、区切り、重なり、動き
 

@@ -106,6 +106,7 @@
           "src/app/licenses-main.tsx"
         ],
         "ignoreDependencies": [
+          "@fontsource/zen-old-mincho",
           "@codemirror/lang-go",
           "@fukuemon/go-runtime",
           "hono"
