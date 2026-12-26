@@ -41,12 +41,14 @@
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
+    "@babel/core": "7.29.7",
     "@fukuemon/config": "workspace:*",
     "@fukuemon/e2e": "workspace:*",
     "@playwright/test": "1.64.1",
     "@rolldown/plugin-babel": "^0.3.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "@types/babel__core": "7.20.5",
     "@types/node": "^26.6.5",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
