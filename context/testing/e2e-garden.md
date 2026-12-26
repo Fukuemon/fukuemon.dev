@@ -25,6 +25,7 @@ E2E 全体の規約、lint、一般コマンドは [E2E のテスト](e2e.md) �
 - testid の付与先は次のファイルである。
   - `apps/web/src/features/profile/`（`ProfileSection.astro`、`CareerSection.astro`、`PortfolioSection.astro`、`activities.logic.ts`）
   - `apps/web/src/features/garden-scene/`（`GardenStage.astro`、`GardenNav.astro`、`GardenSkip.astro`）
+  - `apps/web/src/features/ink-gate/InkGate.astro`
   - `apps/web/src/shared/ink-background/InkBackground.astro`
   - `apps/web/src/shared/site-header/SiteHeader.astro`
   - `apps/web/src/pages/index.astro`
