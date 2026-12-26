@@ -99,6 +99,11 @@
   line-height: var(--app-text-label-compact-line-height);
 }
 
+.triggerCode {
+  font-family: var(--app-text-font-mono);
+  font-weight: var(--app-text-body-weight);
+}
+
 @media (pointer: coarse) {
   .triggerCompact {
     height: 2.75rem;

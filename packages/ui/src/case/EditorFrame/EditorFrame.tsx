@@ -87,6 +87,7 @@ export function EditorFrame({
           density="compact"
           end={actions}
           label="開いたファイル"
+          labelFont="code"
           onClose={onClose}
           onSelect={onSelect}
           panel="flush"

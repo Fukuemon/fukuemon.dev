@@ -396,8 +396,20 @@
         "14": {
           "$value": "0.875rem"
         },
+        "15": {
+          "$value": "0.9375rem",
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
         "16": {
           "$value": "1rem"
+        },
+        "17": {
+          "$value": "1.0625rem"
         },
         "18": {
           "$value": "1.125rem"
@@ -417,11 +429,14 @@
         "130": {
           "$value": 1.3
         },
+        "140": {
+          "$value": 1.4
+        },
         "150": {
           "$value": 1.5
         },
-        "154": {
-          "$value": 1.54,
+        "155": {
+          "$value": 1.55,
           "$extensions": {
             "agent-harness.design-system": {
               "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）。DADS に無い",
@@ -431,6 +446,15 @@
         },
         "160": {
           "$value": 1.6
+        },
+        "162": {
+          "$value": 1.62,
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（packages/ui/adr/token-values.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
         },
         "170": {
           "$value": 1.7

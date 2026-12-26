@@ -60,6 +60,32 @@ function TextTokens() {
         <code className={styles["name"]}>code-compact（等幅、コードを動かす画面だけ）</code>
         <p className={styles["codeCompact"]}>const 値 = fetch("/api");</p>
       </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>
+          course-title（明朝の 700、プレイグラウンドだけ。狭い画面は 17px）
+        </code>
+        <p className={styles["courseTitle"]}>Node の HTTP サーバー</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>run（プレイグラウンドだけ。狭い画面は 15px）</code>
+        <p className={styles["run"]}>実行</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>notice（プレイグラウンドだけ）</code>
+        <p className={styles["notice"]}>保存しました。</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>compact-summary（コードを動かす画面の結果の見出し）</code>
+        <p className={styles["compactSummary"]}>1 個の文を 8 ms で実行しました。</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>table-grid（結果の表の行）</code>
+        <p className={styles["tableGrid"]}>user-100 438</p>
+      </section>
+      <section className={styles["item"]}>
+        <code className={styles["name"]}>font-playground（プレイグラウンドの部品の書体）</code>
+        <p className={styles["playground"]}>{SAMPLE}</p>
+      </section>
     </div>
   );
 }

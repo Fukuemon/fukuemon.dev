@@ -1,10 +1,10 @@
 import { ReadLimitError } from "@fukuemon/node-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
-import { createDraftTable, replayDraftEdits } from "./draft-table.logic";
+import { type DraftEdit, createDraftTable, replayDraftEdits } from "./draft-table.logic";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { bootEmbedded, createInstance, launch } from "./runtime-launch.adapter";
-import { RESTART_READ, SAVE_READ, filesForRestart } from "./save-rules.logic";
+import { RESTART_READ, SAVE_READ, filesForRestart, isExcludedFromSave } from "./save-rules.logic";
 import { READ_TIMEOUT_MS, attachSaveWatch } from "./save-watch.adapter";
 import type { Instance, RuntimeResult, SessionState } from "./session-state.logic";
 import { forVisitor } from "./visitor-files.adapter";
@@ -12,6 +12,12 @@ import { withTimeout } from "./with-timeout.adapter";
 import type { WritableStore } from "../../shared/store/store";
 
 type Prepared = { files: Readonly<Record<string, string>>; touched: boolean };
+
+const editPaths = (edit: DraftEdit): readonly string[] =>
+  edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
+
+const hasSavableEdit = (edits: readonly DraftEdit[]): boolean =>
+  edits.some((edit) => !editPaths(edit).every(isExcludedFromSave));
 
 /** 起動失敗後など、実行環境が無い状態で表に待っている書き換えを保存する。 */
 const saveDraftBeforeRelaunch = async (state: SessionState, old: Instance) => {
@@ -106,17 +112,36 @@ const restartEmbedded = async (
       return;
     }
 
-    const stopRecording = workspaceFiles.recordEdits();
+    const wasTouched = old.touched;
+    let recorder = workspaceFiles.recordEdits();
     old.stopSaving();
     commandFailed.set(false);
     restartReadFailed.set(false);
-    const readAt = recordSaver.changeCount();
+    let readAt = recordSaver.changeCount();
     let files: Readonly<Record<string, string>>;
     try {
-      const entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
+      let entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
+      if (recorder.hasStructuralEdits()) {
+        const waited = await withTimeout(Promise.all(recorder.pendingStructural()), READ_TIMEOUT_MS)
+          .then(() => true)
+          .catch(() => false);
+        if (waited) {
+          const nextRecorder = workspaceFiles.recordEdits();
+          const nextReadAt = recordSaver.changeCount();
+          try {
+            entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
+            recorder.stop();
+            recorder = nextRecorder;
+            readAt = nextReadAt;
+          } catch (retryError) {
+            nextRecorder.stop();
+            throw retryError;
+          }
+        }
+      }
       files = filesForRestart(entries);
       state.lastRead = files;
-      if (old.touched) recordSaver.persist({ kind: "read", entries }, readAt);
+      if (wasTouched) recordSaver.persist({ kind: "read", entries }, readAt);
     } catch (error) {
       console.error("起動し直す前に作業ディレクトリを読めない", error);
       restartReadFailed.set(true);
@@ -124,21 +149,27 @@ const restartEmbedded = async (
       files = state.lastRead ?? state.bootFiles;
     }
     // constraint: 読み込み終えてから書き込み先を表へ戻すまで await を挟まない。挟むと、その間の編集が失われる
-    const edits = stopRecording();
+    const edits = recorder.stop();
+    workspaceFiles.discardPendingWrites();
     const nextTable = replayDraftEdits(createDraftTable(files), edits);
-    draft.replace(nextTable);
     const nextInstance = createInstance(state, { touched: old.touched || edits.length > 0 });
     state.current = nextInstance;
     workspaceFiles.switchTo(forVisitor(state, nextInstance, draft.files));
-    attachSaveWatch(state, nextInstance, draft.files);
+    draft.replace(nextTable);
+    old.disposed = true;
+    old.cancelPendingWrites();
+    recordSaver.clearFailedWrites();
+    if (hasSavableEdit(edits)) recordSaver.noteChange();
+    const saveNow =
+      nextInstance.touched &&
+      recordSaver.savePending.getSnapshot() &&
+      !recordSaver.overLimit.getSnapshot();
+    attachSaveWatch(state, nextInstance, draft.files, { saveNow });
     state.workspace.set({
       files: workspaceFiles.files,
       editorFiles: workspaceFiles.editorFiles,
       log: nextInstance.log.terminal,
     });
-    old.disposed = true;
-    old.cancelPendingWrites();
-    recordSaver.clearFailedWrites();
     await old.runtime.dispose().catch((error: unknown) => {
       console.error("実行環境を破棄できない", error);
     });
@@ -195,20 +226,30 @@ const clearSaved = async (
   }
 };
 
-/** 画面の状態を初期に戻し、初期ファイルを返す。戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない。 */
-const toInitialState = async (state: SessionState): Promise<Prepared> => {
-  const { versionChanged, restartReadFailed, sqlQuery, sqlResets } = state;
+/** SQL のリセット回数を増やす。枠では、書き込み先と表を替えた後の同じ同期区間で呼ぶ。 */
+const bumpSqlResets = (state: SessionState) => {
+  state.sqlResets.set(state.sqlResets.getSnapshot() + 1);
+};
+
+/** 画面の状態を初期に戻す（sqlResets の増加を除く）。戻す前に替えた SQL は、最初の SQL で上書きしたので保存しない。 */
+const resetViewState = (state: SessionState) => {
+  const { versionChanged, restartReadFailed, sqlQuery } = state;
   state.lastRead = undefined;
   versionChanged.set(false);
   restartReadFailed.set(false);
   sqlQuery.set(SQL_PANE_QUERY);
-  sqlResets.set(sqlResets.getSnapshot() + 1);
   state.sqlChangedWhileRelaunching = false;
   state.visitorActed = false;
+};
+
+/** 画面の状態を初期に戻し、初期ファイルを返す。トップレベルの初期の状態に戻す操作が使う。 */
+const toInitialState = async (state: SessionState): Promise<Prepared> => {
+  resetViewState(state);
+  bumpSqlResets(state);
   return { files: state.project.files, touched: false };
 };
 
-/** 記事の枠で初期の状態に戻す。起動の前は起動せず表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。 */
+/** 記事の枠で初期の状態に戻す。起動の前（対応の判定が動かせないを返した後を含む）は起動せず表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。 */
 const resetEmbedded = async (
   state: SessionState,
   runtimeStore: WritableStore<Promise<RuntimeResult>>,
@@ -221,35 +262,38 @@ const resetEmbedded = async (
   try {
     await runtimeStore.getSnapshot();
     const old = state.current;
-    const beforeBoot =
-      state.startup.getSnapshot().kind === "idle" && !state.bootFailed.getSnapshot();
+    const beforeBoot = state.startup.getSnapshot().kind === "idle";
     old.stopSaving();
     await clearSaved(state, database, old);
     commandFailed.set(false);
-    await toInitialState(state);
+    resetViewState(state);
     state.bootFiles = state.project.files;
-    draft.replace(state.project.files);
+    workspaceFiles.discardPendingWrites();
 
     if (beforeBoot) {
+      draft.replace(state.project.files);
       old.touched = false;
       old.cancelPendingWrites();
       recordSaver.clearFailedWrites();
       attachSaveWatch(state, old, draft.files);
+      bumpSqlResets(state);
       return;
     }
 
     const nextInstance = createInstance(state, { touched: false, onTerminalInput });
     state.current = nextInstance;
     workspaceFiles.switchTo(forVisitor(state, nextInstance, draft.files));
+    draft.replace(state.project.files);
+    old.disposed = true;
+    old.cancelPendingWrites();
+    recordSaver.clearFailedWrites();
     attachSaveWatch(state, nextInstance, draft.files);
     state.workspace.set({
       files: workspaceFiles.files,
       editorFiles: workspaceFiles.editorFiles,
       log: nextInstance.log.terminal,
     });
-    old.disposed = true;
-    old.cancelPendingWrites();
-    recordSaver.clearFailedWrites();
+    bumpSqlResets(state);
     await old.runtime?.dispose().catch((error: unknown) => {
       console.error("実行環境を破棄できない", error);
     });
