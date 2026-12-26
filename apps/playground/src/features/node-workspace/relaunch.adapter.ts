@@ -289,7 +289,7 @@ const resetEmbedded = async (
     commandFailed.set(false);
     resetViewState(state);
     state.bootFiles = state.project.files;
-    workspaceFiles.discardPendingWrites();
+    workspaceFiles.discardPendingWrites({ reset: true });
 
     if (withoutBoot) {
       draft.replace(state.project.files);

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeRuntimeFiles } from "./fake-session.adapter";
 import type { SelectionAction } from "./selection.logic";
 import { useFileOperations } from "./useFileOperations";
+import { createWorkspaceFiles } from "./workspace-files.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -31,7 +32,7 @@ const kinds = new Map<string, "file" | "directory">([
   ["b.js", "file"],
 ]);
 
-function Probe({ files }: { files: ReturnType<typeof fakeFiles> | undefined }) {
+function Probe({ files }: { files: ReturnType<typeof fakeRuntimeFiles> | undefined }) {
   hook = useFileOperations({
     files,
     kinds,
@@ -40,7 +41,7 @@ function Probe({ files }: { files: ReturnType<typeof fakeFiles> | undefined }) {
   return null;
 }
 
-const show = async (files: ReturnType<typeof fakeFiles> | undefined) => {
+const show = async (files: ReturnType<typeof fakeRuntimeFiles> | undefined) => {
   await act(async () => root.render(<Probe files={files} />));
 };
 
@@ -210,5 +211,51 @@ describe("useFileOperations", () => {
     await show(files);
     await act(async () => hook.confirmRemove());
     expect(files.remove).not.toHaveBeenCalled();
+  });
+
+  it("初期の状態に戻すで破棄した構造変更の Promise が解決しても選択とタブを動かさず、再起動では動かす", async () => {
+    const pendingTarget = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      write: vi.fn(() => new Promise<void>(() => undefined)),
+      createDirectory: vi.fn(() => new Promise<void>(() => undefined)),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+      remove: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const workspace = createWorkspaceFiles({ files: pendingTarget, editorFiles: pendingTarget });
+    await show(workspace.files);
+
+    let moving: Promise<unknown> | undefined;
+    await act(async () => {
+      await hook.operations?.create("new.js", undefined);
+      await hook.operations?.createDirectory("lib", undefined);
+      await hook.operations?.rename("src/a.js", "c.js");
+      moving = hook.operations?.move("b.js", "src");
+      hook.operations?.askRemove("b.js");
+    });
+    await act(async () => {
+      hook.confirmRemove();
+    });
+
+    await act(async () => {
+      workspace.discardPendingWrites({ reset: true });
+      await moving;
+    });
+    await flush();
+
+    expect(dispatch).not.toHaveBeenCalled();
+
+    let restartMoving: Promise<unknown> | undefined;
+    await act(async () => {
+      await hook.operations?.rename("src/a.js", "c.js");
+      restartMoving = hook.operations?.move("b.js", "src");
+    });
+    await act(async () => {
+      workspace.discardPendingWrites();
+      await restartMoving;
+    });
+    await flush();
+
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
   });
 });

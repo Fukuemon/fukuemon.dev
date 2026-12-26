@@ -33,8 +33,8 @@ export type WorkspaceFiles = {
   editorFiles: NodeRuntime["files"];
   /** 書き込み先を切り替える。await を挟まず同期的に tree と changes の購読先を替える。 */
   switchTo: (next: WorkspaceFilesTarget) => void;
-  /** 前の世代の未完了・待機中の書き込みを捨てて解決し、新しい世代の書き込み列へ切り替える。 */
-  discardPendingWrites: () => void;
+  /** 前の世代の未完了・待機中の書き込みと構造の変更を捨てて解決し、新しい世代へ切り替える。reset が真のときは初期状態への戻し回数も増やす。 */
+  discardPendingWrites: (options?: { reset?: boolean }) => void;
   /** 書き込みの記録を始める。返す recorder の stop を呼ぶと記録を止め、未完了の操作とその間の操作の一覧を呼んだ順で返す。 */
   recordEdits: () => EditRecorder;
 };
@@ -90,6 +90,12 @@ const collectOperations = (
   return result;
 };
 
+const resetCounts = new WeakMap<NodeRuntime["files"], () => number>();
+
+/** 指定したファイル操作で「初期の状態に戻す」により未完了の操作が破棄された回数を返す。埋め込み枠以外の操作では 0 を返す。 */
+export const fileResetCount = (files: NodeRuntime["files"]): number =>
+  resetCounts.get(files)?.() ?? 0;
+
 /**
  * エディタとツリーに渡す、替わらないファイル操作を作る。
  * 同じファイルへの書き込みは前の書き込みが終わってから次を実行し、古い書き込みが新しい中身を上書きするのを防ぐ。
@@ -100,6 +106,7 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
   const listeners = new Set<(paths: readonly string[]) => void>();
   let currentGeneration = createGeneration();
   let settleSeq = 0;
+  let resets = 0;
 
   let unsubTree: () => void = () => undefined;
   let unsubChanges: () => void = () => undefined;
@@ -190,6 +197,32 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
       );
     });
 
+  /** 構造の変更の Promise を世代に結び付け、世代の破棄時に解決し、後から元の Promise が失敗しても未処理の拒否にしない。 */
+  const guardOperation = (gen: WriteGeneration, run: () => Promise<void>): Promise<void> =>
+    new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const finish = (complete: () => void) => {
+        if (settled) return;
+        settled = true;
+        gen.onDiscard.delete(onDiscard);
+        complete();
+      };
+      const onDiscard = () => finish(resolve);
+      gen.onDiscard.add(onDiscard);
+
+      let raw: Promise<void>;
+      try {
+        raw = run();
+      } catch (error) {
+        finish(() => reject(error));
+        return;
+      }
+      void raw.then(
+        () => finish(resolve),
+        (error: unknown) => finish(() => reject(error)),
+      );
+    });
+
   const makeApi = (kind: "files" | "editorFiles"): NodeRuntime["files"] => ({
     tree,
     changes: {
@@ -209,29 +242,35 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     },
     createDirectory: (path) => {
       const gen = currentGeneration;
-      const promise = target[kind].createDirectory(path);
+      const promise = guardOperation(gen, () => target[kind].createDirectory(path));
       trackOperation(gen, { kind: "create-directory", path }, promise);
       return promise;
     },
     rename: (from, to) => {
       const gen = currentGeneration;
-      const promise = target[kind].rename(from, to);
+      const promise = guardOperation(gen, () => target[kind].rename(from, to));
       trackOperation(gen, { kind: "rename", from, to }, promise);
       return promise;
     },
     remove: (path) => {
       const gen = currentGeneration;
-      const promise = target[kind].remove(path);
+      const promise = guardOperation(gen, () => target[kind].remove(path));
       trackOperation(gen, { kind: "remove", path }, promise);
       return promise;
     },
   });
 
+  const apiFiles = makeApi("files");
+  const apiEditorFiles = makeApi("editorFiles");
+  resetCounts.set(apiFiles, () => resets);
+  resetCounts.set(apiEditorFiles, () => resets);
+
   return {
-    files: makeApi("files"),
-    editorFiles: makeApi("editorFiles"),
+    files: apiFiles,
+    editorFiles: apiEditorFiles,
     switchTo: bindTarget,
-    discardPendingWrites: () => {
+    discardPendingWrites: ({ reset = false } = {}) => {
+      if (reset) resets += 1;
       const old = currentGeneration;
       old.discarded = true;
       currentGeneration = createGeneration();

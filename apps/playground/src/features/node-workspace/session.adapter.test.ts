@@ -4754,4 +4754,136 @@ describe("記事の埋め込み（embedded）", () => {
     expect(session.restartReadFailed.getSnapshot()).toBe(false);
     expect(booted[1]?.["d2/a.js"]).toBe("v2");
   });
+
+  it("T10: rename、remove、mkdir が未完了のまま起動し直しても Promise が解決し、後から失敗しても未処理の拒否にならない", async () => {
+    let rejectRename: (error: Error) => void = () => undefined;
+    let rejectRemove: (error: Error) => void = () => undefined;
+    let rejectMkdir: (error: Error) => void = () => undefined;
+    const { session, runtimes } = setupEmbedded(
+      { kind: "empty" },
+      {
+        workdir: () => ({ "a.js": "a", "c.js": "c" }),
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          fake.runtime.files.rename = vi.fn(
+            () =>
+              new Promise<void>((_, reject) => {
+                rejectRename = reject;
+              }),
+          );
+          fake.runtime.files.remove = vi.fn(
+            () =>
+              new Promise<void>((_, reject) => {
+                rejectRemove = reject;
+              }),
+          );
+          fake.runtime.files.createDirectory = vi.fn(
+            () =>
+              new Promise<void>((_, reject) => {
+                rejectMkdir = reject;
+              }),
+          );
+        },
+      },
+    );
+    await session.start();
+    const files = session.workspace.getSnapshot().files;
+    if (!files) throw new Error("files が無い");
+    if (!runtimes[0]) throw new Error("起動していない");
+
+    let renameSettled = false;
+    let removeSettled = false;
+    let mkdirSettled = false;
+    const pRename = files.rename("a.js", "b.js").then(() => {
+      renameSettled = true;
+    });
+    const pRemove = files.remove("c.js").then(() => {
+      removeSettled = true;
+    });
+    const pMkdir = files.createDirectory("newdir").then(() => {
+      mkdirSettled = true;
+    });
+
+    const restarting = session.restart();
+    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+    await restarting;
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect({ renameSettled, removeSettled, mkdirSettled }).toStrictEqual({
+      renameSettled: true,
+      removeSettled: true,
+      mkdirSettled: true,
+    });
+    await Promise.all([pRename, pRemove, pMkdir]);
+
+    rejectRename(new Error("late rename"));
+    rejectRemove(new Error("late remove"));
+    rejectMkdir(new Error("late mkdir"));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  it("T10: rename、remove、mkdir が未完了のまま初期の状態に戻しても Promise が解決し、後から失敗しても未処理の拒否にならない", async () => {
+    let rejectRename: (error: Error) => void = () => undefined;
+    let rejectRemove: (error: Error) => void = () => undefined;
+    let rejectMkdir: (error: Error) => void = () => undefined;
+    const { session, runtimes } = setupEmbedded(
+      { kind: "empty" },
+      {
+        workdir: () => ({ "a.js": "a", "c.js": "c" }),
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          fake.runtime.files.rename = vi.fn(
+            () =>
+              new Promise<void>((_, reject) => {
+                rejectRename = reject;
+              }),
+          );
+          fake.runtime.files.remove = vi.fn(
+            () =>
+              new Promise<void>((_, reject) => {
+                rejectRemove = reject;
+              }),
+          );
+          fake.runtime.files.createDirectory = vi.fn(
+            () =>
+              new Promise<void>((_, reject) => {
+                rejectMkdir = reject;
+              }),
+          );
+        },
+      },
+    );
+    await session.start();
+    const files = session.workspace.getSnapshot().files;
+    if (!files) throw new Error("files が無い");
+    if (!runtimes[0]) throw new Error("起動していない");
+
+    let renameSettled = false;
+    let removeSettled = false;
+    let mkdirSettled = false;
+    const pRename = files.rename("a.js", "b.js").then(() => {
+      renameSettled = true;
+    });
+    const pRemove = files.remove("c.js").then(() => {
+      removeSettled = true;
+    });
+    const pMkdir = files.createDirectory("newdir").then(() => {
+      mkdirSettled = true;
+    });
+
+    await session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect({ renameSettled, removeSettled, mkdirSettled }).toStrictEqual({
+      renameSettled: true,
+      removeSettled: true,
+      mkdirSettled: true,
+    });
+    await Promise.all([pRename, pRemove, pMkdir]);
+
+    rejectRename(new Error("late reset rename"));
+    rejectRemove(new Error("late reset remove"));
+    rejectMkdir(new Error("late reset mkdir"));
+    await vi.advanceTimersByTimeAsync(0);
+  });
 });

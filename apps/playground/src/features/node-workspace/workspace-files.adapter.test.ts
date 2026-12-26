@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createDraftFiles } from "./draft-files.adapter";
 import { fakeRuntimeFiles } from "./fake-session.adapter";
-import { createWorkspaceFiles } from "./workspace-files.adapter";
+import { createWorkspaceFiles, fileResetCount } from "./workspace-files.adapter";
 
 describe("createWorkspaceFiles", () => {
   it("switchTo で参照を変えずに書き込み先、読み込み先、tree、changes を切り替える", async () => {
@@ -217,5 +217,49 @@ describe("createWorkspaceFiles", () => {
     expect(recorder.stop()).toStrictEqual([
       { edit: { kind: "write", path: "a.js", contents: "1" }, timing: "during-read" },
     ]);
+  });
+
+  it("discardPendingWrites は未完了の構造変更 Promise も解決し、後から失敗しても未処理の拒否にしない", async () => {
+    let rejectMkdir: (error: Error) => void = () => undefined;
+    let rejectRename: (error: Error) => void = () => undefined;
+    let rejectRemove: (error: Error) => void = () => undefined;
+    const target = fakeRuntimeFiles({
+      createDirectory: vi.fn(
+        () =>
+          new Promise<void>((_, reject) => {
+            rejectMkdir = reject;
+          }),
+      ),
+      rename: vi.fn(
+        () =>
+          new Promise<void>((_, reject) => {
+            rejectRename = reject;
+          }),
+      ),
+      remove: vi.fn(
+        () =>
+          new Promise<void>((_, reject) => {
+            rejectRemove = reject;
+          }),
+      ),
+    });
+    const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+    const pMkdir = workspace.files.createDirectory("dir");
+    const pRename = workspace.files.rename("a.js", "b.js");
+    const pRemove = workspace.files.remove("c.js");
+
+    expect(fileResetCount(workspace.files)).toBe(0);
+    workspace.discardPendingWrites({ reset: true });
+    expect(fileResetCount(workspace.files)).toBe(1);
+
+    await expect(pMkdir).resolves.toBeUndefined();
+    await expect(pRename).resolves.toBeUndefined();
+    await expect(pRemove).resolves.toBeUndefined();
+
+    rejectMkdir(new Error("late mkdir"));
+    rejectRename(new Error("late rename"));
+    rejectRemove(new Error("late remove"));
+    await Promise.resolve();
+    await Promise.resolve();
   });
 });
