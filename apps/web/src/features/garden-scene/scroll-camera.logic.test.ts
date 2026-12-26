@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { INTRO } from "../../domain/intro-timing";
+import { introFov } from "./garden-camera.logic";
 import {
   ZERO_POSE_OFFSET,
   applyPoseOffset,
+  cardsAlpha,
+  enterPose,
   flightAt,
   followPoseOffset,
   followProgress,
@@ -11,7 +15,9 @@ import {
   progressAt,
   scrollMarks,
   scrollPose,
+  type ScrollPose,
 } from "./scroll-camera.logic";
+import { present } from "../../shared/lib/present.logic";
 
 const WIDE = { width: 1280, height: 800, wide: true };
 const NARROW = { width: 375, height: 812, wide: false };
@@ -287,5 +293,56 @@ describe("poseOffsetBetween と followPoseOffset", () => {
       stillClears: ZERO_POSE_OFFSET,
       zeroStaysZero: ZERO_POSE_OFFSET,
     });
+  });
+});
+
+/** 浮動小数の誤差と -0 を丸めた値 */
+const rounded = (pose: Readonly<Record<string, number>>) =>
+  Object.fromEntries(Object.entries(pose).map(([k, v]) => [k, Math.round(v * 1e6) / 1e6 + 0]));
+
+const MOVE_END = INTRO.move0 + INTRO.move;
+
+describe.each([
+  ["横長", WIDE],
+  ["縦長", NARROW],
+])("enterPose（%s の画面）", (_name, view) => {
+  it("色を差し始める時刻では、墨の絵と同じ画角の最初のカメラで、淡彩を差さない", () => {
+    expect(rounded(enterPose(0, view))).toStrictEqual(
+      rounded({
+        x: 0,
+        y: 1.55,
+        z: 9.5,
+        yaw: 0,
+        pitch: 0,
+        px: 0,
+        py: 0,
+        fov: introFov(view.width, view.height),
+        tint: 0,
+      }),
+    );
+  });
+
+  it("移動の終わりで、プロフィールのカメラになる", () => {
+    expect(rounded(enterPose(MOVE_END, view))).toStrictEqual(
+      rounded({ ...scrollPose(0, view), tint: 1 }),
+    );
+  });
+
+  it("1 コマの間に、位置、向き、ずらし、画角が跳ばない", () => {
+    const poses = steps(0, MOVE_END, Math.ceil(MOVE_END / 16)).map((t) => enterPose(t, view));
+    const largest = (value: (a: ScrollPose, b: ScrollPose) => number): number =>
+      Math.max(...poses.slice(1).map((pose, i) => value(present(poses[i]), pose)));
+    expect({
+      position: largest((a, b) => Math.hypot(b.x - a.x, b.z - a.z)) < 0.3,
+      yaw: largest((a, b) => Math.abs(b.yaw - a.yaw)) < 0.04,
+      shift: largest((a, b) => Math.hypot(b.px - a.px, b.py - a.py)) < 0.01,
+      fov: largest((a, b) => Math.abs(b.fov - a.fov)) < 0.7,
+    }).toStrictEqual({ position: true, yaw: true, shift: true, fov: true });
+  });
+});
+
+describe("cardsAlpha", () => {
+  it("文を出す時刻で 0 になり、700ms 後に 1 になる", () => {
+    expect([cardsAlpha(INTRO.cards), cardsAlpha(INTRO.cards + 700)]).toStrictEqual([0, 1]);
   });
 });
