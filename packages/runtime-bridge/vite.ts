@@ -6,6 +6,12 @@ const QUERY = "?bundle";
 /**
  * `<path>?bundle` の import を、path を 1 つの ES module に束ねた文字列にする。
  * つなぎは、実行環境の中の Node が動かす DB の中継のスクリプトを、この文字列で実行環境に書く。束ねた結果は、コミットしない (packages/runtime-bridge/DesignDoc.md)。
+ *
+ * @returns `?bundle` クエリを解決する Vite プラグイン
+ * @example
+ * export default defineConfig({
+ *   plugins: [runtimeScripts()],
+ * });
  */
 export function runtimeScripts(): Plugin {
   return {

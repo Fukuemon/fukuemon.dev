@@ -6,10 +6,13 @@ export type Store<T> = {
   getSnapshot: () => T;
 };
 
+/** DB の稼働状態。異常終了や不正なメッセージで停止したときは `stopped` と理由を持つ。 */
 export type DatabaseStatus = { kind: "ready" } | { kind: "stopped"; reason: string };
 
+/** SQL 実行や DB 操作の失敗を表す値。`code` は SQLSTATE、`position` は 1 始まりの文字位置。 */
 export type SqlError = { message: string; code?: string; position?: number };
 
+/** 1 つの SQL 文の実行結果。`MAX_ROWS` を超えたときは先頭だけを持ち、`truncated` が true になる。 */
 export type SqlResult = {
   fields: readonly string[];
   /** 列ごとの Postgres の型の OID。fields と同じ順に並ぶ。 */
@@ -20,7 +23,7 @@ export type SqlResult = {
   truncated: boolean;
 };
 
-/** inTransaction は、SQL のペインの実行の後に、そのペインが開いたトランザクションが続いているときだけ true である。 */
+/** `inTransaction` は、SQL ペインの実行後に、そのペインが開いたトランザクションが続いているときだけ true になる。 */
 export type SqlResponse =
   | { results: readonly SqlResult[]; ms: number; inTransaction?: boolean }
   | { error: SqlError; ms: number; inTransaction?: boolean };
@@ -35,14 +38,15 @@ export type SqlDatabase = {
 export type WireResponse = { message: Uint8Array } | { error: SqlError };
 
 /**
- * Postgres のワイヤプロトコルのメッセージを受け、応答のバイト列を返す DB。connection は、呼ぶ側が接続ごとに振る ID である。
- * exchange は失敗せず、error を持つ値を返す。close は、接続が切れたことを知らせ、その接続の待っている要求を捨て、開いたトランザクションを取り消す。
+ * Postgres のワイヤプロトコルのメッセージを受け、応答のバイト列を返す DB。`connection` は呼び出し側が接続ごとに振る ID。
+ * `exchange` は失敗せず、`error` を持つ値を返す。`close` は接続が切れたことを知らせ、その接続で待機中の要求を捨て、開いたトランザクションを取り消す。
  */
 export type WireProtocolDatabase = {
   exchange: (connection: string, message: Uint8Array) => Promise<WireResponse>;
   close: (connection: string) => void;
 };
 
+/** 1 つの結果セットで返す行数の上限。超えた分は切り捨て、`SqlResult.truncated` を true にする。 */
 export const MAX_ROWS = 100_000;
 
 const isArrayRow = (row: unknown): row is unknown[] => Array.isArray(row);
@@ -52,8 +56,16 @@ const isArrayRow = (row: unknown): row is unknown[] => Array.isArray(row);
  * 複数の文は 1 回の simple query で送るので、Postgres が 1 つの暗黙のトランザクションとして扱い、1 つが失敗すると全部を取り消す。
  * 1 つの結果が MAX_ROWS 行を超えるときは、先頭の MAX_ROWS 行だけを返す。
  * PGlite が配列でない行を返したときも、SQL の失敗と同じ error を返す。
- * 失敗したときは ROLLBACK を流す。SQL の中の BEGIN で始めたトランザクションが失敗したまま残ると、次の SQL が全て失敗するためである。
+ * 失敗したときは ROLLBACK を実行する。SQL 内の BEGIN で始めたトランザクションが失敗したまま残ると、次の SQL がすべて失敗するため。
  * json と jsonb のセルを桁を落とさず文字列で受けるには、`withLosslessJson` を通した PGlite を渡す。
+ *
+ * @param pg - `exec` を持つ PGlite インスタンス
+ * @param sql - 実行する SQL 文字列
+ * @param now - 実行時間の計測に使う現在時刻（ms）を返す関数
+ * @returns 文ごとの結果または失敗と経過時間（ms）
+ * @example
+ * const response = await runSql(pg, "select 1 as n;");
+ * if ("results" in response) console.log(response.results[0]?.rows);
  */
 export async function runSql(
   pg: Pick<PGliteInterface, "exec">,
@@ -86,7 +98,14 @@ export async function runSql(
   }
 }
 
-/** 最後の文のほかの結果から、行を除く。画面は最後の文の結果だけを出すので、Web Worker から送る量を減らす。 */
+/**
+ * 最後の文以外の結果から行を除く。画面には最後の文の結果だけを出すため、Web Worker から送る量を減らす。
+ *
+ * @param response - `runSql` が返した応答
+ * @returns 最後の結果以外の `rows` を空配列にした応答。`error` のときはそのまま返す
+ * @example
+ * const trimmed = keepLastRows(await runSql(pg, "select 1; select 2;"));
+ */
 export function keepLastRows(response: SqlResponse): SqlResponse {
   if ("error" in response) return response;
   const last = response.results.length - 1;
@@ -98,6 +117,15 @@ export function keepLastRows(response: SqlResponse): SqlResponse {
   };
 }
 
+/**
+ * 捕捉した未知の値を `SqlError` に正規化する。`Error` が持つ SQLSTATE（`code`）はそのまま、位置（`position`）は数値にして引き継ぐ。
+ *
+ * @param error - `catch` で受けた例外や値
+ * @returns 正規化した `SqlError`
+ * @example
+ * toSqlError(Object.assign(new Error("syntax error"), { code: "42601", position: "8" }));
+ * // => { message: "syntax error", code: "42601", position: 8 }
+ */
 export function toSqlError(error: unknown): SqlError {
   if (!(error instanceof Error)) return { message: String(error) };
   const code = "code" in error ? error.code : undefined;
