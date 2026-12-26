@@ -91,6 +91,8 @@ export type Instance = {
   requestSave: () => void;
   /** 破棄するときに、この実行環境で実行中のファイル操作の保存待ちを外す。 */
   cancelPendingWrites: () => void;
+  /** bridge へ登録したこの実行環境の DB のつなぎを外す。記事の枠で破棄や DB 消去の前に呼ぶ。 */
+  unregisterBridge: () => void;
 };
 
 /**

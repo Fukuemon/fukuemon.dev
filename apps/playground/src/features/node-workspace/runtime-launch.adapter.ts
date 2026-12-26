@@ -91,6 +91,7 @@ export const createInstance = (
     stopSaving: () => undefined,
     requestSave: () => undefined,
     cancelPendingWrites: () => undefined,
+    unregisterBridge: () => undefined,
   };
   return instance;
 };
@@ -203,7 +204,7 @@ export const bootEmbedded = (
       if (instance.staged && state.current === instance) {
         startup.set({ kind: "installing", autoStart: displayAutoStart() });
       }
-      state.bridge.register("node", startedRuntime);
+      instance.unregisterBridge = state.bridge.register("node", startedRuntime);
       void startInstall(instance, startedRuntime)
         .then((code) => {
           instance.resolveInstall(code);

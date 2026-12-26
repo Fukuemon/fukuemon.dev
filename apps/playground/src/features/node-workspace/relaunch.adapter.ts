@@ -191,6 +191,7 @@ const restartEmbedded = async (
       editorFiles: workspaceFiles.editorFiles,
       log: nextInstance.log.terminal,
     });
+    old.unregisterBridge();
     await disposeWithTimeout(old.runtime, "実行環境を破棄できない");
     const next = bootEmbedded(state, nextInstance);
     runtimeStore.set(next);
@@ -285,7 +286,15 @@ const resetEmbedded = async (
     const withoutBoot =
       !old.runtime || state.startup.getSnapshot().kind === "idle" || state.bootFailed.getSnapshot();
     old.stopSaving();
-    await clearSaved(state, database, old);
+    old.unregisterBridge();
+    try {
+      await clearSaved(state, database, old);
+    } catch (error) {
+      if (old.runtime) {
+        old.unregisterBridge = state.bridge.register("node", old.runtime);
+      }
+      throw error;
+    }
     commandFailed.set(false);
     resetViewState(state);
     state.bootFiles = state.project.files;

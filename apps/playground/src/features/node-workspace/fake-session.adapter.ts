@@ -106,6 +106,7 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   stopSaving: noop,
   requestSave: noop,
   cancelPendingWrites: noop,
+  unregisterBridge: noop,
   ...overrides,
 });
 

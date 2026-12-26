@@ -4886,4 +4886,46 @@ describe("記事の埋め込み（embedded）", () => {
     rejectMkdir(new Error("late reset mkdir"));
     await vi.advanceTimersByTimeAsync(0);
   });
+
+  it("T11: DB 有りの枠で破棄が終わらない起動し直しと初期の状態に戻すで前の node のつなぎを外し、DB 消去失敗時は登録し直す", async () => {
+    const events: string[] = [];
+    const { session, databases } = setupEmbedded(
+      { kind: "empty" },
+      {
+        database: true,
+        bridgeEvents: events,
+        customizeFake: (fake, attempt) => {
+          if (attempt <= 2) {
+            fake.runtime.dispose = vi.fn(() => new Promise<void>(() => undefined));
+          }
+        },
+      },
+    );
+    await session.start();
+    expect(events).toContain("register node");
+
+    const restarting = session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events.filter((e) => e === "unregister node")).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
+    await restarting;
+
+    databases.clears[0]?.mockRejectedValueOnce(new Error("clear failed"));
+    const eventsBeforeFail = events.length;
+    await expect(session.reset()).rejects.toThrow("clear failed");
+    expect(events.slice(eventsBeforeFail)).toStrictEqual([
+      "unregister node",
+      "clear",
+      "register node",
+    ]);
+
+    const eventsBeforeReset = events.length;
+    const resetting = session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    const resetSlice = events.slice(eventsBeforeReset);
+    expect(resetSlice.indexOf("unregister node")).toBeGreaterThanOrEqual(0);
+    expect(resetSlice.indexOf("unregister node")).toBeLessThan(resetSlice.indexOf("clear"));
+    await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
+    await resetting;
+  });
 });
