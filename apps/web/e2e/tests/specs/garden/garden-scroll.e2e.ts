@@ -15,14 +15,16 @@ import { present } from "../../fixtures/present";
 import { meanDiff } from "../../widgets/actions/mean-diff";
 import { pauseClock } from "../../widgets/actions/pause-clock";
 import { presetSettings } from "../../widgets/actions/preset-settings";
+import { seenBefore } from "../../widgets/actions/seen-before";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
 // constraint: SwiftShader は場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
 test.beforeEach(() => test.slow());
 test.use({ viewport: { width: 1280, height: 720 } });
 
-/** 舞う物の無い夏の昼で新しい庭を開き、場面の準備を待つ */
+/** 舞う物の無い夏の昼で、2 回目の訪問として新しい庭を開き、場面の準備を待つ */
 async function openScrollGarden(page: Page, motion: "on" | "off" = "on") {
+  await seenBefore(page);
   await presetSettings(page, { season: "summer", time: "day", motion });
   await page.goto("/?garden=scroll");
   await expect(htmlElement(page)).toHaveClass(/garden-ready/);
@@ -824,4 +826,68 @@ test.describe("スクロールで進むトップの庭", () => {
       ).toBe(true);
     });
   }
+});
+
+test.describe("新しい庭のイントロ", () => {
+  /** 舞う物の無い夏の昼で、新しい庭を初めての訪問として開く */
+  async function openFirstVisit(page: Page) {
+    await presetSettings(page, { season: "summer", time: "day", motion: "on" });
+    await page.goto("/?garden=scroll", { waitUntil: "domcontentloaded" });
+  }
+
+  /** 場面の準備を終え、イントロの途中にある状態まで待つ */
+  async function openMidIntro(page: Page) {
+    await openFirstVisit(page);
+    await expect(htmlElement(page)).toHaveClass(/scene-ready/);
+    await expect(htmlElement(page)).toHaveClass(/\bintro\b/);
+  }
+
+  test("操作をしない場合、イントロを終えて先頭でプロフィールを表示すること", async ({ page }) => {
+    await openFirstVisit(page);
+    await expect(page.getByTestId("top-garden-intro-name")).toBeVisible();
+    await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
+    await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    await expect(profileHeading(page)).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("イントロの途中でスクロールした場合、イントロを終え、位置を変えずに本文を表示すること", async ({
+    page,
+  }) => {
+    await openMidIntro(page);
+    await scrollByHand(page, 300);
+    await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    await expect(profileHeading(page)).not.toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(300);
+  });
+
+  test("スキップを押した場合、すぐにイントロを終え、名前の見出しにフォーカスを移すこと", async ({
+    page,
+  }) => {
+    await openMidIntro(page);
+    await page.getByTestId("top-garden-skip").click();
+    await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    await expect(profileHeading(page)).toBeFocused();
+  });
+
+  test("イントロの間は、巻末のリンクにフォーカスが移らないこと", async ({ page }) => {
+    await openMidIntro(page);
+    const link = page.getByTestId("top-garden-colophon-articles");
+    await link.focus();
+    await expect(link).not.toBeFocused();
+    await expect(htmlElement(page)).toHaveClass(/\bintro\b/);
+  });
+
+  test("ハイコントラストの初めての訪問の場合、イントロを出さず、すぐに本文を表示すること", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await openFirstVisit(page);
+    await expect(htmlElement(page)).not.toHaveClass(/\bintro\b/);
+    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
+    await expect(profileHeading(page)).toBeVisible();
+  });
 });
