@@ -10,7 +10,7 @@ export type WorkspaceFilesTarget = {
 };
 
 /** 起動し直しの読み込み中に控えた操作を取り出す口。 */
-export type EditRecorder = {
+type EditRecorder = {
   /** 記録を止め、重ねるべき操作を呼んだ順で返す。失敗した操作は含まない。 */
   stop: () => DraftEdit[];
   /** 記録対象に、失敗していない構造の変更（ディレクトリ作成・名前変更・削除）があるか。 */

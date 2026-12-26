@@ -3912,17 +3912,19 @@ describe("記事の埋め込み（embedded）", () => {
         customizeFake: (fake, attempt) => {
           if (attempt !== 1) return;
           const origReadAll = fake.runtime.files.readAll;
-          fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
-            if (!shouldOverLimit) return origReadAll(opts);
-            await new Promise<void>((resolve) => {
-              releaseRead = resolve;
-            });
-            return [
-              { path: "index.js", kind: "file", size: 5, text: "small" },
-              { path: "package.json", kind: "file", size: 2, text: "{}" },
-              { path: "big.bin", kind: "file", size: SAVE_LIMIT.bytes + 1, text: null },
-            ];
-          });
+          fake.runtime.files.readAll = vi.fn(
+            async (opts: ReadAllOptions): Promise<readonly FileContents[]> => {
+              if (!shouldOverLimit) return origReadAll(opts);
+              await new Promise<void>((resolve) => {
+                releaseRead = resolve;
+              });
+              return [
+                { path: "index.js", kind: "file", size: 5, text: "small" },
+                { path: "package.json", kind: "file", size: 2, text: "{}" },
+                { path: "big.bin", kind: "file", size: SAVE_LIMIT.bytes + 1, text: null },
+              ];
+            },
+          );
         },
       },
     );
