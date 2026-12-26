@@ -8,8 +8,24 @@ export const embedNameSchema = z.string().regex(new RegExp(`^${SEGMENT}$`));
 /** 埋め込みの ID（`<contentId>/<埋め込みの名前>`）。`..` や `?` で、JSON の置き場の外を指せないようにする */
 export const embedIdSchema = z.string().regex(new RegExp(`^${SEGMENT}/${SEGMENT}$`));
 
+/**
+ * 値が埋め込みの名前（`embedNameSchema`）の形を満たすかを返す。
+ *
+ * @param value - 検査する文字列
+ * @returns 埋め込みの名前の形なら true
+ * @example
+ * isEmbedName("basic-select"); // => true
+ */
 export const isEmbedName = (value: string) => embedNameSchema.safeParse(value).success;
 
+/**
+ * 値が埋め込みの ID（`embedIdSchema`）の形を満たすかを返す。
+ *
+ * @param value - 検査する文字列
+ * @returns `<contentId>/<埋め込みの名前>` の形なら true
+ * @example
+ * isEmbedId("sql-intro/basic-select"); // => true
+ */
 export const isEmbedId = (value: string) => embedIdSchema.safeParse(value).success;
 
 const startCommandSchema = z.object({
@@ -20,7 +36,15 @@ const startCommandSchema = z.object({
 
 const UNSAFE_SEGMENTS = new Set(["", ".", "..", "__proto__"]);
 
-/** 作業ディレクトリからの相対のパスとして書けるキーか。作業ディレクトリの外と、オブジェクトの prototype を指せないようにする。 */
+/**
+ * 作業ディレクトリからの相対のパスとして書けるキーか。作業ディレクトリの外と、オブジェクトの prototype を指せないようにする。
+ *
+ * @param path - 検査するファイルパス
+ * @returns 安全な相対パスなら true
+ * @example
+ * isSafeFilePath("src/index.ts"); // => true
+ * isSafeFilePath("../secret.txt"); // => false
+ */
 export const isSafeFilePath = (path: string) =>
   !/[\\\0]/.test(path) && path.split("/").every((segment) => !UNSAFE_SEGMENTS.has(segment));
 
@@ -74,7 +98,11 @@ export const playgroundConfigSchema = z.discriminatedUnion("tool", [
   z.object({ tool: z.literal("go"), open: z.string().min(1) }),
 ]);
 
+/** `playgroundProjectSchema` が検証したプレイグラウンドのプロジェクト。 */
 export type PlaygroundProject = z.infer<typeof playgroundProjectSchema>;
+/** プロジェクトが使うプレイグラウンドのツールの種類（`"node" | "sql" | "go"`）。 */
 export type PlaygroundTool = PlaygroundProject["tool"];
+/** `playgroundConfigSchema` が検証した `playground.json` の設定。 */
 export type PlaygroundConfig = z.infer<typeof playgroundConfigSchema>;
+/** Node プロジェクトの起動時に実行する 1 つのコマンド。 */
 export type StartCommand = z.infer<typeof startCommandSchema>;
