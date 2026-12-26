@@ -209,11 +209,6 @@ export const bootEmbedded = (
       failed = true;
       instance.log.clearPending();
       instance.resolveInstall(undefined);
-      if (runtime) {
-        await runtime.dispose().catch((disposeError: unknown) => {
-          console.error("反映に失敗した実行環境を破棄できない", disposeError);
-        });
-      }
       const reason = error instanceof BootError ? error.reason : "failed";
       if (state.current === instance) {
         bootFailed.set(true);
@@ -225,6 +220,11 @@ export const bootEmbedded = (
         });
       }
       console.error("実行環境を起動できない", error);
+      if (runtime) {
+        await runtime.dispose().catch((disposeError: unknown) => {
+          console.error("反映に失敗した実行環境を破棄できない", disposeError);
+        });
+      }
       return { kind: "unavailable", reason };
     }
   })();

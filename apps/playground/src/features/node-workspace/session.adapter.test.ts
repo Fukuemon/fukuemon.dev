@@ -4015,4 +4015,38 @@ describe("記事の埋め込み（embedded）", () => {
     expect(session.bootFailed.getSnapshot()).toBe(true);
     expect(session.workspace.getSnapshot().reason).toBe("unsupported-engine");
   });
+
+  it("反映に失敗した後の破棄が終わる前でも、bootFailed と失敗の理由を先に立てる", async () => {
+    let releaseDispose: () => void = () => undefined;
+    const { session, releaseBoot } = setupEmbedded(
+      { kind: "empty" },
+      {
+        holdBoot: true,
+        customizeFake: (fake) => {
+          fake.runtime.files.write = vi.fn(async () => {
+            throw new Error("write failed");
+          });
+          fake.runtime.dispose = vi.fn(
+            () =>
+              new Promise<void>((resolve) => {
+                releaseDispose = resolve;
+              }),
+          );
+        },
+      },
+    );
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    const starting = session.start();
+    await editorFiles.write("index.js", "must-keep");
+    releaseBoot(0);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+    expect(session.workspace.getSnapshot().reason).toBe("failed");
+
+    releaseDispose();
+    expect(await starting).toStrictEqual({ kind: "unavailable", reason: "failed" });
+  });
 });
