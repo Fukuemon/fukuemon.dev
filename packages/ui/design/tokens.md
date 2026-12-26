@@ -71,10 +71,10 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
 - HTTP の状態コードに当てる状態の色は、[Design Doc の「HTTP の流れの色」](../DesignDoc.md#http-の流れの色)の表にある。新しい色のトークンを作らない。
 - コンソールのログレベルに当てる状態の色は、[Design Doc の「コンソールのログレベルの色」](../DesignDoc.md#コンソールのログレベルの色)の表にある。新しい色のトークンを作らない。
 
-セマンティックトークンがプリミティブトークンを参照しない例外は、次の 2 つ。
-
-- 挿絵の層の濃さ（`--app-art-*`）は、色ではなく不透明度の値を直に持つ。挿絵は `text` と `surface` の色だけで塗り、濃さをこの値で決めるためである。コントラストのチェックは読まない。
-- 見出しの明朝のウェイト（`--app-text-heading-weight`）は、600 を直に持つ。サイトは 600 だけを読み込み、プレイグラウンドは教材の名前のために 700 も読み込むためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
+セマンティックトークンがプリミティブトークンを参照しない例外は、挿絵の層の濃さ（`--app-art-*`）の 1 つだけ。  
+`--app-art-*` は色ではなく不透明度の値を直に持つ。  
+挿絵は `text` と `surface` の色だけで塗り、濃さは不透明度の値で決めるため。  
+コントラストのチェックは `--app-art-*` を読まない。
 
 ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](../adr/tokens-of-fukuemon-dev.md)
 
@@ -117,8 +117,9 @@ fukuemon.dev はダークを持つ。
 | `--app-text-compact-summary-line-height` | 行高 140%               | コードを動かす画面の SQL の結果の見出し。大きさは `--app-text-compact-size` を使う                                                                                                                                               |
 | `--app-text-table-grid-line-height`      | 行高 150%               | コードを動かす画面の SQL の結果の表の行                                                                                                                                                                                          |
 
-- 記事の題と見出しは `--app-text-font-heading` と `--app-text-heading-weight` を `--app-text-heading-*` に重ね、Zen Old Mincho の 600 で描く。
-  大きさと行高は DADS のスタイルのまま使う。
+- 記事のタイトルと見出しは Zen Old Mincho の 600 で描く。
+  - `--app-text-heading-*` に `--app-text-font-heading` と `--app-text-heading-weight` を重ねる。大きさと行高は DADS のスタイルのまま使う。
+  - サイトは Zen Old Mincho の 600 だけを読み込む。プレイグラウンドは教材の名前のために Zen Old Mincho の 700 も読み込む。
   - DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたため。
   - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
 - 本文はシステムフォント（`--app-text-font-sans`）で描く。
@@ -137,7 +138,7 @@ fukuemon.dev はダークを持つ。
   14px より小さい文字を使わない原則（`TEXT-MIN-SIZE`）の例外で、DevTools のコンソールに近い密度で行を並べ、隣の 13px の題とタブに文字の大きさをそろえるためである。
   - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
 
-ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
+ルートの ADR: [本文をシステムフォントで描画し、Web フォントを記事のタイトル、見出し、プレイグラウンドの教材の名前に使う明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
 
 ## レイアウト、区切り、重なり、動き
 
