@@ -93,6 +93,7 @@ export function TerminalKeyBar({
     <div
       className={clsx(styles["bar"], touchOnly ? styles["barTouchOnly"] : styles["barAlways"])}
       data-testid={testIds?.bar}
+      data-toast-avoid="bottom"
     >
       {message !== undefined && (
         <p className={styles["message"]} data-testid={testIds?.message} role="alert">

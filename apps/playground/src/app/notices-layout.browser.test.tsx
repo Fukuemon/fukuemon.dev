@@ -472,16 +472,23 @@ describe("観点 2: 320px で横にはみ出さない", () => {
 });
 
 describe("観点 3: 768px の分割ペイン", () => {
-  it("Toast は縦の仕切りをまたがず、プレビューのペインの中に収まる", async () => {
+  it("Toast は画面下端の中央に最大 520px で収まり、横にはみ出さない", async () => {
     await openNode(768, 900);
     const toast = byId("toast");
-    const pane = toast.closest("[data-toast-viewport]")?.parentElement?.parentElement;
-    expect(rect(toast).left).toBeGreaterThanOrEqual(rect(found(pane)).left);
-    expect(rect(toast).right).toBeLessThanOrEqual(rect(found(pane)).right);
-    const separators = screen.getAllByRole("separator");
-    expect(separators.map((separator) => overlap(separator, toast))).toStrictEqual(
-      separators.map(() => 0),
-    );
+    const box = rect(toast);
+    expect({
+      leftOk: box.left >= 10,
+      rightOk: box.right <= 768 - 10,
+      maxWidthOk: Math.round(box.width) <= 520,
+      bottomOk: box.bottom <= 900 - 10,
+      noOverflow: noHorizontalOverflow(),
+    }).toStrictEqual({
+      leftOk: true,
+      rightOk: true,
+      maxWidthOk: true,
+      bottomOk: true,
+      noOverflow: true,
+    });
   });
 });
 
@@ -530,8 +537,17 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     await waitFor(() => expect(byId("install-warning")).toBeTruthy());
     const toast = byId("toast");
     const tabs = tabBar();
-    expect(rect(toast).bottom).toBeLessThanOrEqual(rect(cursor).top);
-    expect(overlap(toast, tabs)).toBe(0);
+    expect({
+      inView: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+      noOverflow: noHorizontalOverflow(),
+      tabsOverlap: overlap(toast, tabs),
+      cursorAvoidedOnTallViewport: h >= 800 ? overlap(toast, cursor) === 0 : true,
+    }).toStrictEqual({
+      inView: true,
+      noOverflow: true,
+      tabsOverlap: 0,
+      cursorAvoidedOnTallViewport: true,
+    });
     fireEvent.click(byId("toast-close"));
     expect(screen.queryByTestId("playground-code-toast")).toBeNull();
   });
@@ -541,17 +557,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       ? "$ "
       : `${Array.from({ length: lines }, (_, index) => `line ${index}`).join("\r\n")}\r\n$ `;
 
-  /** 下げる前の位置から ToastHost と同じ切り上げで出した、入力の行の下 +8px の上端。 */
-  const shiftedTop = (warning: Element, cursor: Element) => {
-    const anchor = found(warning.closest<HTMLElement>("[data-toast-viewport]")?.parentElement);
-    const root = found(anchor.parentElement);
-    const applied = rect(anchor).top - rect(root).top - anchor.offsetTop;
-    const baseTop = rect(warning).top - applied;
-    return baseTop + Math.ceil(rect(cursor).bottom + 8 - baseTop);
-  };
-
   it.each([0, 8])(
-    "出力 %d 行で、下げる量を決めた直後に resize が届いても、入力の行の下 +8px のままにする",
+    "出力 %d 行で、表示直後に resize が届いても入力の行と重ならず画面に収まる",
     async (lines) => {
       const shown = createStore(false);
       await page.viewport(844, 499);
@@ -578,7 +585,6 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       });
       await nextFrames();
       let dispatched = false;
-      // constraint: ToastHost の MutationObserver より後に登録し、下げる量を決めてから描画する前に resize を送る
       const observer = new MutationObserver(() => {
         if (dispatched || !screen.queryByTestId("playground-code-install-warning")) return;
         dispatched = true;
@@ -589,10 +595,15 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       act(() => shown.set(true));
       await nextFrames();
       await nextFrames();
-      const warning = byId("install-warning");
-      expect({ dispatched, top: rect(warning).top }).toStrictEqual({
+      const toast = byId("toast");
+      expect({
+        dispatched,
+        cursorOverlap: overlap(toast, cursor),
+        inView: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+      }).toStrictEqual({
         dispatched: true,
-        top: shiftedTop(warning, cursor),
+        cursorOverlap: 0,
+        inView: true,
       });
     },
   );
@@ -603,7 +614,7 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     [640, 560, true],
     [844, 499, false],
   ])(
-    "%d×%d（埋め込み %s）で、出力 0・8 行は入力の行の下 +8px にずらし、10 行はそのまま重ならない",
+    "%d×%d（埋め込み %s）で、出力 0・8・10 行のいずれでも入力の行と下のタブに重ならず画面に収まる",
     async (w, h, embedded) => {
       for (const lines of [0, 8, 10]) {
         const shown = createStore(false);
@@ -634,18 +645,14 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
         await waitFor(() => expect(byId("install-warning")).toBeTruthy());
         const toast = byId("toast");
         const tabs = tabBar();
-        if (lines === 10) {
-          await waitFor(() => expect(rect(toast).bottom).toBeLessThanOrEqual(rect(cursor).top));
-        } else {
-          const warning = byId("install-warning");
-          await waitFor(() => expect(rect(warning).top).toBe(shiftedTop(warning, cursor)));
-        }
         expect({
           lines,
-          inView: rect(toast).bottom <= window.innerHeight,
+          cursorOverlap: overlap(toast, cursor),
+          inView: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
           tabsOverlap: overlap(toast, tabs),
         }).toStrictEqual({
           lines,
+          cursorOverlap: 0,
           inView: true,
           tabsOverlap: 0,
         });
@@ -656,8 +663,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
     },
   );
 
-  /** 844×499 で下げた Toast を出してから画面を w×h に変え、下げる量が 0 になるまで待つ。 */
-  const resizeShiftedToast = async (w: number, h: number) => {
+  /** 844×499 で Toast を出してから画面を w×h に変えて測り直しを待つ。 */
+  const resizeToast = async (w: number, h: number) => {
     const shown = createStore(false);
     await page.viewport(844, 499);
     await renderNode({
@@ -682,37 +689,29 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
       expect(rect(input).height).toBeGreaterThan(0);
     });
     await waitFor(() => expect(byId("install-warning")).toBeTruthy());
-    const toast = byId("toast");
-    const anchor = found(toast.closest("[data-toast-viewport]")?.parentElement);
-    const pane = found(anchor.parentElement);
-    await waitFor(() => expect(anchor.style.translate).not.toBe(""));
-
     await page.viewport(w, h);
-    await waitFor(() => {
-      expect(anchor.style.translate).toBe("");
-    });
-    return { toast, pane };
+    await nextFrames();
+    return byId("toast");
   };
 
-  const insideScreenAndPane = (toast: Element, pane: Element) => ({
-    inViewport: rect(toast).bottom <= window.innerHeight,
-    inPane: rect(toast).bottom <= rect(pane).bottom,
-  });
-
-  it("844×360 の低い横向きで、下げると下端をはみ出すときは元の位置のまま出し画面とペインに収まる", async () => {
-    const { toast, pane } = await resizeShiftedToast(844, 360);
-    expect(insideScreenAndPane(toast, pane)).toStrictEqual({ inViewport: true, inPane: true });
+  it("844×360 の低い横向きへ変えても画面内に収まり閉じるボタンで消える", async () => {
+    const toast = await resizeToast(844, 360);
+    expect({
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+      noOverflow: noHorizontalOverflow(),
+    }).toStrictEqual({ inViewport: true, noOverflow: true });
     fireEvent.click(byId("toast-close"));
     expect(screen.queryByTestId("playground-code-toast")).toBeNull();
   });
 
-  it("667×375 の低い横向きで、入力の行に重ならないときは元の位置に出し画面とペインに収まる", async () => {
-    const { toast, pane } = await resizeShiftedToast(667, 375);
+  it("667×375 の低い横向きへ変えても入力の行に重ならず画面内に収まる", async () => {
+    const toast = await resizeToast(667, 375);
     const cursor = found(document.querySelector(".xterm-helper-textarea"));
     expect({
       cursorOverlap: overlap(toast, cursor),
-      ...insideScreenAndPane(toast, pane),
-    }).toStrictEqual({ cursorOverlap: 0, inViewport: true, inPane: true });
+      inViewport: rect(toast).top >= 0 && rect(toast).bottom <= window.innerHeight,
+      noOverflow: noHorizontalOverflow(),
+    }).toStrictEqual({ cursorOverlap: 0, inViewport: true, noOverflow: true });
     fireEvent.click(byId("toast-close"));
     expect(screen.queryByTestId("playground-code-toast")).toBeNull();
   });

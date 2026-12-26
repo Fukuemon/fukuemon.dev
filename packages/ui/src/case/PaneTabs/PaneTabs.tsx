@@ -136,6 +136,7 @@ export function PaneTabs({
         placement === "start" && styles["barStart"],
         placement === "top" && styles["barTop"],
       )}
+      data-toast-avoid={placement === "bottom" ? "bottom" : placement === "top" ? "top" : undefined}
     >
       {leading !== undefined && (
         <div className={clsx(styles["leading"], placement === "start" && styles["leadingStart"])}>

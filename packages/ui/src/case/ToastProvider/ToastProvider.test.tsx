@@ -643,6 +643,39 @@ describe("ToastProvider", () => {
     expect(Math.round(toast.top)).toBe(Math.round(topBand.bottom + 8));
   });
 
+  it("avoidBottom にセレクタで渡した下端の要素の 10px 上に Toast を置く", async () => {
+    await page.viewport(320, 700);
+    function SelectorAvoidHarness(): ReactElement {
+      const api = useToast();
+      return (
+        <div>
+          <button onClick={() => api.show(FAILURE)} type="button">
+            出す
+          </button>
+          <div
+            className="custom-bottom-input"
+            style={{ position: "fixed", bottom: 160, left: 0, right: 0, height: 24 }}
+          >
+            入力の行
+          </div>
+          <ToastViewport
+            avoidBottom={[".custom-bottom-input"]}
+            testIds={{ toast: "selector-avoid-toast" }}
+          />
+        </div>
+      );
+    }
+    render(
+      <ToastProvider>
+        <SelectorAvoidHarness />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "出す" }));
+    const toast = screen.getByTestId("selector-avoid-toast").getBoundingClientRect();
+    const inputLine = screen.getByText("入力の行").getBoundingClientRect();
+    expect(Math.round(inputLine.top - toast.bottom)).toBe(10);
+  });
+
   it("モーダルが開いている間は一番手前のモーダル内の常設 LiveRegion にだけ流し、開閉だけでは再送しない", () => {
     let api: ToastApi | undefined;
     function ModalHarness({
