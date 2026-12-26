@@ -9,16 +9,20 @@ import {
   ShaderMaterial,
   Texture,
 } from "three";
+import { INTRO } from "../../domain/intro-timing";
 import { isSeason, isTimeOfDay, type Season, type TimeOfDay } from "../../domain/season";
 import { SETTINGS_CHANGE } from "../../shared/site-settings/settings";
 import { createFrameLoop } from "./frame-loop.adapter";
 import { pixelRatio } from "./garden-camera.logic";
+import { runIntro, type IntroGarden } from "./garden-intro.adapter";
 import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
 import { createInkColor, createInkToolkit, type InkToolkit } from "./ink-materials.adapter";
 import { INK_TIME_PALETTES, SCROLL_TEXT_COLORS } from "./scene-colors.logic";
 import {
   ZERO_POSE_OFFSET,
   applyPoseOffset,
+  cardsAlpha,
+  enterPose,
   flightAt,
   followPoseOffset,
   followProgress,
@@ -159,12 +163,24 @@ function leaveKeepingPlace(): void {
   }
 }
 
+type ScrollGarden = IntroGarden &
+  Readonly<{ pause: (paused: boolean) => void; finishPendingLand: () => void }>;
+
+type ScrollGardenOptions = Readonly<{
+  season: Season;
+  time: TimeOfDay;
+  /** true なら、門をくぐる前の状態で組み立て、`enter` か `skip` を待つ */
+  intro: boolean;
+  /** 場所を移るボタンを押したとき、移る前に呼ぶ */
+  endIntro: () => void;
+  /** 描けなくなったときに呼ぶ */
+  onBroken: () => void;
+}>;
+
 function startScrollGarden(
   stage: HTMLElement,
-  season: Season,
-  time: TimeOfDay,
-  onBroken: () => void,
-): { pause: (paused: boolean) => void; finishPendingLand: () => void; stop: () => void } | null {
+  { season, time, intro, endIntro, onBroken }: ScrollGardenOptions,
+): ScrollGarden | null {
   const canvas = stage.querySelector("canvas");
   if (!canvas) return null;
   ColorManagement.enabled = false;
@@ -187,9 +203,18 @@ function startScrollGarden(
   );
 
   const content = document.querySelector<HTMLElement>("[data-garden-content]");
+  /** wait は墨の絵だけを見せて待つ間、enter は門をくぐる間 */
+  let phase: "wait" | "enter" | "garden" = intro ? "wait" : "garden";
+  let enteredAt = 0;
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const clearTimers = (): void => {
+    for (const timer of timers.splice(0)) clearTimeout(timer);
+  };
+  if (intro && content) content.style.opacity = "0";
 
   const cleanup = (): void => {
     stopped = true;
+    clearTimers();
     loop.cancel();
     listeners.abort();
     if (content) content.style.opacity = "";
@@ -303,6 +328,7 @@ function startScrollGarden(
     const stations = wireStations(
       sections,
       (index, land, focus) => {
+        endIntro();
         if (flight !== null && flight.plan.to === index) {
           if (focus !== null) {
             if (flight.land !== null) flight.focus = focus;
@@ -340,10 +366,52 @@ function startScrollGarden(
       listeners.signal,
     );
 
+    /** 門をくぐる前と間の 1 コマ。待つ間は 1 枚だけを描き、次のコマを予約しない */
+    const drawEntering = (now: number, toolkit: InkToolkit, scene: Scene): void => {
+      const entering = phase === "enter";
+      if (entering) {
+        const gap = last ? now - last : 16;
+        last = now;
+        const slowStep = stepSlowState(slowState, gap, true, paused);
+        slowState = slowStep.state;
+        if (slowStep.downgraded) resize();
+        simSec = advanceSimTime(simSec, Math.min(0.05, gap / 1000), paused);
+      }
+      const t = entering ? now - enteredAt : 0;
+      const { tint, ...pose } = enterPose(t, size);
+      const alpha = cardsAlpha(t);
+      toolkit.uniforms.uTime.value = simSec;
+      toolkit.uniforms.uTint.value = tint;
+      place(pose, toolkit);
+      progress = 0;
+      if (content) content.style.opacity = String(alpha);
+      renderer.clear();
+      renderer.render(scene, camera);
+      margin.draw(renderer, size.width, size.height, size.wide, alpha, 0);
+      stations.mark(0);
+      if (entering) loop.kick();
+    };
+
+    /** 門をくぐる動きを終え、今のスクロールの位置の庭にする。描くのは呼ぶ側が決める */
+    const finishEntering = (toolkit: InkToolkit): void => {
+      clearTimers();
+      phase = "garden";
+      idle = false;
+      last = 0;
+      toolkit.uniforms.uTint.value = 1;
+      if (content) content.style.opacity = "";
+      measure();
+      progress = progressAt(marks, scrollY);
+    };
+
     const draw = (now: number): void => {
       if (!toolkit || !scene) return;
       if (document.hidden) {
         last = 0;
+        return;
+      }
+      if (phase !== "garden") {
+        drawEntering(now, toolkit, scene);
         return;
       }
       const target = progressAt(marks, scrollY);
@@ -477,6 +545,26 @@ function startScrollGarden(
         loop.kick();
       },
       finishPendingLand,
+      enter(handlers) {
+        if (phase !== "wait") return;
+        phase = "enter";
+        enteredAt = performance.now();
+        last = 0;
+        idle = false;
+        timers.push(
+          setTimeout(() => handlers.cards(), INTRO.cards),
+          setTimeout(() => {
+            if (toolkit) finishEntering(toolkit);
+            handlers.done();
+          }, INTRO.done),
+        );
+        loop.kick();
+      },
+      skip() {
+        if (phase === "garden" || !toolkit) return;
+        finishEntering(toolkit);
+        loop.runNow(performance.now());
+      },
       stop: cleanup,
     };
   } catch (err) {
@@ -491,6 +579,11 @@ function boot(): void {
     leave();
     return;
   }
+  const intro = root.classList.contains("intro");
+  if (intro && root.classList.contains("ink-failed")) {
+    leave();
+    return;
+  }
   const stage = document.querySelector<HTMLElement>("[data-garden-stage]");
   const season = root.dataset["season"];
   const time = root.dataset["time"];
@@ -499,9 +592,18 @@ function boot(): void {
     leave();
     return;
   }
-  let garden: ReturnType<typeof startScrollGarden> = null;
+  let garden: ScrollGarden | null = null;
+  let endIntro: () => void = () => {};
   try {
-    if (stage !== null) garden = startScrollGarden(stage, season, time, leaveKeepingPlace);
+    if (stage !== null) {
+      garden = startScrollGarden(stage, {
+        season,
+        time,
+        intro,
+        endIntro: () => endIntro(),
+        onBroken: leaveKeepingPlace,
+      });
+    }
   } catch (err) {
     console.error(err);
   }
@@ -509,7 +611,7 @@ function boot(): void {
     leave();
     return;
   }
-  root.classList.add("scene-ready", "garden-ready");
+  root.classList.add("scene-ready");
   performance.mark("garden-scene-ready");
   root.addEventListener(
     SETTINGS_CHANGE,
@@ -517,6 +619,7 @@ function boot(): void {
       const change = event.detail;
       if (!("on" in change)) return;
       if (change.name === "motion") {
+        if (!change.on) endIntro();
         garden.pause(!change.on);
         return;
       }
@@ -533,6 +636,18 @@ function boot(): void {
     },
     { signal: wiring.signal },
   );
+  const reveal = () => root.classList.add("garden-ready");
+  if (!intro) {
+    reveal();
+    return;
+  }
+  endIntro = runIntro(garden, [...document.querySelectorAll<HTMLElement>("[data-garden-card]")], {
+    root,
+    signal: wiring.signal,
+    reveal,
+    leave,
+    endsOnScroll: true,
+  });
 }
 
 if (document.readyState === "complete") boot();

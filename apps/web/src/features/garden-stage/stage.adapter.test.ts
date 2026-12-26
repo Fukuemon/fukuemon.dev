@@ -65,6 +65,7 @@ function run(
       now: NOV_13_20H,
       override: {},
       introAgain: false,
+      forcedColors: false,
       storage: () => store,
       load: (onError) => void loads.push(onError),
       loadInk: (onError) => void inks.push(onError),
@@ -258,6 +259,7 @@ describe("applyStage", () => {
         now: NOV_13_20H,
         override: {},
         introAgain: false,
+        forcedColors: false,
         storage: () => {
           throw new DOMException("blocked", "SecurityError");
         },
@@ -298,7 +300,7 @@ describe("applyStage", () => {
     expect([root.dataset["season"], root.dataset["time"]]).toStrictEqual(["spring", "morning"]);
   });
 
-  it("scrollGarden が true で loadScroll があるときは、イントロを出さずに loadScroll を読み込む", () => {
+  it("scrollGarden が true で loadScroll があるときは、初めて開くとイントロを出し、loadScroll と墨の絵を読み込む", () => {
     const scrollLoads: (() => void)[] = [];
     const r = run({
       override: { scrollGarden: true },
@@ -310,11 +312,30 @@ describe("applyStage", () => {
       scrollLoads: scrollLoads.length,
       inks: r.inks.length,
     }).toStrictEqual({
-      classes: ["stage-on", "scroll-garden"],
+      classes: ["stage-on", "scroll-garden", "intro"],
       loads: 0,
       scrollLoads: 1,
+      inks: 1,
+    });
+  });
+
+  it("新しい庭は、ハイコントラストのときは初めて開いてもイントロを出さず、墨の絵を読み込まない", () => {
+    const r = run({
+      override: { scrollGarden: true },
+      loadScroll: () => {},
+      forcedColors: true,
+    });
+    expect({ classes: [...r.root.classes], inks: r.inks.length }).toStrictEqual({
+      classes: ["stage-on", "scroll-garden"],
       inks: 0,
     });
+  });
+
+  it("引数なしの庭は、ハイコントラストでもイントロを出す", () => {
+    expect([...run({ forcedColors: true }).root.classes].sort()).toStrictEqual([
+      "intro",
+      "stage-on",
+    ]);
   });
 
   it("scrollGarden が true でも loadScroll が無いときは、通常のバンドルを読み込む", () => {
@@ -392,7 +413,7 @@ describe("stageScript", () => {
     );
   });
 
-  it("開発ビルドで garden=scroll があると、イントロなしで scrollBundle を読み込み、引数が無いときは今の庭を読み込む", () => {
+  it("開発ビルドで garden=scroll があると scrollBundle を、引数が無いときは今の庭を、イントロの墨の絵と読み込む", () => {
     const runDev = (search: string) => {
       const b = browser(search);
       const appended: { src?: string }[] = [];
@@ -416,8 +437,8 @@ describe("stageScript", () => {
       return { classes: [...b.root.classes].sort(), srcs: appended.map((el) => el.src) };
     };
     expect(runDev("?garden=scroll")).toStrictEqual({
-      classes: ["scroll-garden", "stage-on"],
-      srcs: ["/_astro/scroll-scene.js"],
+      classes: ["intro", "scroll-garden", "stage-on"],
+      srcs: ["/_astro/scroll-scene.js", "/_astro/ink.js"],
     });
     expect(runDev("")).toStrictEqual({
       classes: ["intro", "stage-on"],
@@ -667,6 +688,7 @@ describe("inline script に埋め込む形", () => {
         now: NOV_13_20H,
         override: {},
         introAgain: false,
+        forcedColors: false,
         storage: () => memory(),
         load: () => {},
         loadInk: () => {},

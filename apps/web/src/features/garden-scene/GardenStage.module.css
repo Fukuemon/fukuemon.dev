@@ -54,6 +54,15 @@
   visibility: hidden;
 }
 
+/* 新しい庭は本文が墨の絵より手前にあるので、文を出すまで透かす。display: none は、h1 を読み上げから隠すので使わない */
+:global(html.stage-on.scroll-garden.intro:not(.garden-ready) [data-garden-content]) {
+  opacity: 0;
+}
+
+:global(html.stage-on.scroll-garden.intro:not(.garden-ready) [data-garden-end]) {
+  visibility: hidden;
+}
+
 /* トップのフッターは、庭を描くまで隠し、描いた後は歯車だけを画面の右下に出す */
 :global(html.stage-on [data-top-footer]) {
   display: none;
