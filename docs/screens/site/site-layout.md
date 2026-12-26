@@ -21,7 +21,13 @@ viewports: [desktop, mobile]
 
 === "通常表示"
 
-    未撮影
+    === "desktop"
+
+        ![通常表示（desktop）](../_snapshots/site-layout/initial.desktop.marked.png)
+
+    === "mobile"
+
+        ![通常表示（mobile）](../_snapshots/site-layout/initial.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 

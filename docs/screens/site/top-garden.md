@@ -27,31 +27,31 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![立体の庭表示（desktop）](../_snapshots/top-garden/garden.desktop.png)
+        ![立体の庭表示（desktop）](../_snapshots/top-garden/garden.desktop.marked.png)
 
     === "mobile"
 
-        ![立体の庭表示（mobile）](../_snapshots/top-garden/garden.mobile.png)
+        ![立体の庭表示（mobile）](../_snapshots/top-garden/garden.mobile.marked.png)
 
 === "初回イントロ表示"
 
     === "desktop"
 
-        ![初回イントロ表示（desktop）](../_snapshots/top-garden/intro.desktop.png)
+        ![初回イントロ表示（desktop）](../_snapshots/top-garden/intro.desktop.marked.png)
 
     === "mobile"
 
-        ![初回イントロ表示（mobile）](../_snapshots/top-garden/intro.mobile.png)
+        ![初回イントロ表示（mobile）](../_snapshots/top-garden/intro.mobile.marked.png)
 
 === "通常ページ表示"
 
     === "desktop"
 
-        ![通常ページ表示（desktop）](../_snapshots/top-garden/plain.desktop.png)
+        ![通常ページ表示（desktop）](../_snapshots/top-garden/plain.desktop.marked.png)
 
     === "mobile"
 
-        ![通常ページ表示（mobile）](../_snapshots/top-garden/plain.mobile.png)
+        ![通常ページ表示（mobile）](../_snapshots/top-garden/plain.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 

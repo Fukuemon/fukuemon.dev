@@ -25,21 +25,21 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![展開表示（desktop）](../_snapshots/site-settings-dialog/open.desktop.png)
+        ![展開表示（desktop）](../_snapshots/site-settings-dialog/open.desktop.marked.png)
 
     === "mobile"
 
-        ![展開表示（mobile）](../_snapshots/site-settings-dialog/open.mobile.png)
+        ![展開表示（mobile）](../_snapshots/site-settings-dialog/open.mobile.marked.png)
 
 === "イントロ再生不可"
 
     === "desktop"
 
-        ![イントロ再生不可（desktop）](../_snapshots/site-settings-dialog/intro-disabled.desktop.png)
+        ![イントロ再生不可（desktop）](../_snapshots/site-settings-dialog/intro-disabled.desktop.marked.png)
 
     === "mobile"
 
-        ![イントロ再生不可（mobile）](../_snapshots/site-settings-dialog/intro-disabled.mobile.png)
+        ![イントロ再生不可（mobile）](../_snapshots/site-settings-dialog/intro-disabled.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 

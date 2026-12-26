@@ -28,11 +28,11 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![初期表示（desktop）](../_snapshots/article-list/initial.desktop.png)
+        ![初期表示（desktop）](../_snapshots/article-list/initial.desktop.marked.png)
 
     === "mobile"
 
-        ![初期表示（mobile）](../_snapshots/article-list/initial.mobile.png)
+        ![初期表示（mobile）](../_snapshots/article-list/initial.mobile.marked.png)
 
 === "空表示"
 

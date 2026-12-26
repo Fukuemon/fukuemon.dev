@@ -26,11 +26,11 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![初期表示（desktop）](../_snapshots/not-found/initial.desktop.png)
+        ![初期表示（desktop）](../_snapshots/not-found/initial.desktop.marked.png)
 
     === "mobile"
 
-        ![初期表示（mobile）](../_snapshots/not-found/initial.mobile.png)
+        ![初期表示（mobile）](../_snapshots/not-found/initial.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 

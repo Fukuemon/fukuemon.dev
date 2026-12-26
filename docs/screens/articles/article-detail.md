@@ -30,31 +30,31 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![初期表示（desktop）](../_snapshots/article-detail/initial.desktop.png)
+        ![初期表示（desktop）](../_snapshots/article-detail/initial.desktop.marked.png)
 
     === "mobile"
 
-        ![初期表示（mobile）](../_snapshots/article-detail/initial.mobile.png)
+        ![初期表示（mobile）](../_snapshots/article-detail/initial.mobile.marked.png)
 
 === "埋め込み待機"
 
     === "desktop"
 
-        ![埋め込み待機（desktop）](../_snapshots/article-detail/embed-ready.desktop.png)
+        ![埋め込み待機（desktop）](../_snapshots/article-detail/embed-ready.desktop.marked.png)
 
     === "mobile"
 
-        ![埋め込み待機（mobile）](../_snapshots/article-detail/embed-ready.mobile.png)
+        ![埋め込み待機（mobile）](../_snapshots/article-detail/embed-ready.mobile.marked.png)
 
 === "埋め込み表示中"
 
     === "desktop"
 
-        ![埋め込み表示中（desktop）](../_snapshots/article-detail/embed-opened.desktop.png)
+        ![埋め込み表示中（desktop）](../_snapshots/article-detail/embed-opened.desktop.marked.png)
 
     === "mobile"
 
-        ![埋め込み表示中（mobile）](../_snapshots/article-detail/embed-opened.mobile.png)
+        ![埋め込み表示中（mobile）](../_snapshots/article-detail/embed-opened.mobile.marked.png)
 
 === "単発記事"
 
