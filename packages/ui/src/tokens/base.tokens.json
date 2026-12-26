@@ -32,6 +32,9 @@
       "paper-650": {
         "$value": "#4f5355"
       },
+      "paper-850": {
+        "$value": "#24272a"
+      },
       "paper-900": {
         "$value": "#1a1b1c"
       },
@@ -41,6 +44,9 @@
       "slate-200": {
         "$value": "#b1bac6"
       },
+      "slate-400": {
+        "$value": "#8c96a5"
+      },
       "slate-450": {
         "$value": "#7e8b9e"
       },
@@ -49,6 +55,9 @@
       },
       "slate-700": {
         "$value": "#374253"
+      },
+      "slate-750": {
+        "$value": "#2f3a4a"
       },
       "slate-800": {
         "$value": "#262f3e"
@@ -67,6 +76,9 @@
       },
       "pine-200": {
         "$value": "#b4e0ca"
+      },
+      "pine-250": {
+        "$value": "#a3dabf"
       },
       "pine-300": {
         "$value": "#9ad3b6"
@@ -212,6 +224,9 @@
       "rust-100": {
         "$value": "#f0dcd2"
       },
+      "rust-200": {
+        "$value": "#f4a582"
+      },
       "rust-300": {
         "$value": "#e89a7e"
       },
@@ -317,11 +332,20 @@
       "brown-700": {
         "$value": "#7a4a12"
       },
+      "blue-200": {
+        "$value": "#a5c8ee"
+      },
       "blue-300": {
         "$value": "#9fb4e8"
       },
       "blue-700": {
         "$value": "#34508f"
+      },
+      "toast-border-light": {
+        "$value": "rgba(0, 0, 0, 0)"
+      },
+      "toast-shadow": {
+        "$value": "rgba(0, 0, 0, 0.28)"
       },
       "shadow-light": {
         "$value": "rgba(26, 27, 28, 0.24)"

@@ -107,6 +107,8 @@ const TEXT_PAIRS: readonly Pair[] = [
   ...Array.from({ length: CATEGORICAL_COLOR_COUNT }, (_, i) => i + 1).flatMap((n): Pair[] =>
     SURFACES.map((bg): Pair => [`categorical-${n}`, bg]),
   ),
+  ["toast-text", "toast-surface"],
+  ["toast-action", "toast-surface"],
 ];
 
 /**
@@ -129,6 +131,11 @@ const NON_TEXT_PAIRS: readonly Pair[] = [
     "warning-surface",
     "danger-surface",
   ].map((bg): Pair => ["focus", bg]),
+  ["toast-danger", "toast-surface"],
+  ["toast-warning", "toast-surface"],
+  ["toast-success", "toast-surface"],
+  ["toast-info", "toast-surface"],
+  ["toast-action", "toast-surface"],
 ];
 
 const TEXT_MINIMUM_RATIO = 4.5;

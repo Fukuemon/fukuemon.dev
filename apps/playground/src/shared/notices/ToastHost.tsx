@@ -1,4 +1,4 @@
-import { ToastViewport } from "@fukuemon/ui";
+import { type PlacementRect, type ToastAvoidTarget, ToastViewport } from "@fukuemon/ui";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import styles from "./ToastHost.module.css";
@@ -10,7 +10,37 @@ const TOAST_TEST_IDS = {
 
 const INSTALL_WARNING_SELECTOR = '[data-testid="playground-code-install-warning"]';
 const TERMINAL_CURSOR_SELECTOR = ".xterm-helper-textarea";
+const TERMINAL_SCREEN_SELECTOR = ".xterm-screen";
 const CURSOR_CLEARANCE_PX = 8;
+
+const terminalInputRowTarget: ToastAvoidTarget = {
+  observe: [TERMINAL_CURSOR_SELECTOR, TERMINAL_SCREEN_SELECTOR],
+  getRects: () => {
+    const rects: PlacementRect[] = [];
+    for (const cursor of document.querySelectorAll<HTMLElement>(TERMINAL_CURSOR_SELECTOR)) {
+      if (
+        typeof cursor.checkVisibility === "function" &&
+        !cursor.checkVisibility({ visibilityProperty: true })
+      ) {
+        continue;
+      }
+      const cursorRect = cursor.getBoundingClientRect();
+      if (cursorRect.width <= 0 || cursorRect.height <= 0) continue;
+      const terminal = cursor.closest<HTMLElement>(".xterm");
+      const screen = terminal?.querySelector<HTMLElement>(TERMINAL_SCREEN_SELECTOR) ?? terminal;
+      const horizontal =
+        screen !== null && screen !== undefined ? screen.getBoundingClientRect() : cursorRect;
+      if (horizontal.width <= 0) continue;
+      rects.push({
+        left: horizontal.left,
+        right: horizontal.right,
+        top: cursorRect.top,
+        bottom: cursorRect.bottom,
+      });
+    }
+    return rects;
+  },
+};
 
 /**
  * ペイン 1 つを包み、active のときだけ、ペインの操作の行の下に Toast の置き場を出す。
@@ -95,7 +125,7 @@ export function ToastHost({ active = true, children }: { active?: boolean; child
           ref={anchorRef}
           style={shift === 0 ? undefined : { translate: `0 ${shift}px` }}
         >
-          <ToastViewport testIds={TOAST_TEST_IDS} />
+          <ToastViewport avoidBottom={[terminalInputRowTarget]} testIds={TOAST_TEST_IDS} />
         </div>
       )}
     </div>

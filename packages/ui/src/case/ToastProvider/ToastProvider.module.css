@@ -1,21 +1,9 @@
-/* 入れ物の幅で決めるので、画面の幅ではなく container query にする。左右に 8px を空けた幅が 36rem 以上なら右に寄せて 24rem にする */
 .viewport {
-  position: absolute;
-  inset-inline: var(--app-space-sm);
-  top: var(--app-space-sm);
-  z-index: 20;
-  display: flex;
-  justify-content: flex-end;
-  container-type: inline-size;
+  position: fixed;
+  z-index: 45;
   pointer-events: none;
 }
 
 .toast {
   width: 100%;
-}
-
-@container (min-width: 36rem) {
-  .toast {
-    width: 24rem;
-  }
 }

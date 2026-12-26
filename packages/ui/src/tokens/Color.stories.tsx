@@ -48,6 +48,19 @@ const GROUPS: { title: string; tokens: string[] }[] = [
     title: "区別",
     tokens: [1, 2, 3, 4, 5, 6].map((n) => `categorical-${n}`),
   },
+  {
+    title: "Toast",
+    tokens: [
+      "toast-surface",
+      "toast-border",
+      "toast-text",
+      "toast-danger",
+      "toast-warning",
+      "toast-success",
+      "toast-info",
+      "toast-action",
+    ],
+  },
 ];
 
 /** セマンティックトークンの色を、種類ごとに見本と名前で並べる。 */

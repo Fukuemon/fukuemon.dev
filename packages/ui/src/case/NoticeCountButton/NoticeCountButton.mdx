@@ -1,0 +1,39 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { NoticeCountButton } from "./NoticeCountButton";
+import * as Stories from "./NoticeCountButton.stories";
+
+<Meta of={Stories} />
+
+# NoticeCountButton
+
+下端の状態の行に置き、続いている通知の件数を知らせて「お知らせ」の面を開くボタン。  
+1 件のときは短い名前を出し、2 件以上のときは失敗・注意・お知らせの順に件数を並べる。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「NoticeCountButton」
+- 出し分け、読み上げ、件数の並び: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
+- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+  - `STATE-NOT-COLOR-ONLY`
+  - `TARGET-SIZE`
+
+## 状態
+
+### 1 件
+
+<Canvas of={Stories.Single} />
+
+### 5 件
+
+<Canvas of={Stories.Five} />
+
+### 開いている
+
+<Canvas of={Stories.Expanded} />
+
+## props
+
+<ArgTypes of={NoticeCountButton} />

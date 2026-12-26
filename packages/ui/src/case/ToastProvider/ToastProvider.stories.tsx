@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { clsx } from "clsx";
-import type { ReactElement } from "react";
+import { type ReactElement, useRef } from "react";
 
 import { Button } from "../../base/Button/Button";
 import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
@@ -17,25 +17,29 @@ const widthClassName: Record<PaneProps["width"], string | undefined> = {
 
 function Pane({ width }: PaneProps): ReactElement {
   const toast = useToast();
+  const paneRef = useRef<HTMLElement>(null);
   return (
-    <section aria-label="ログ" className={clsx(styles["pane"], widthClassName[width])}>
-      <div className={styles["actions"]}>
+    <section
+      aria-label="ログ"
+      className={clsx(styles["pane"], widthClassName[width])}
+      ref={paneRef}
+    >
+      <div className={styles["actions"]} data-toast-avoid="top">
         <AnchoredStatusBadge label="保存できません" title="SQL を保存できません" tone="warning">
           ブラウザの保存の領域が足りません。不要なタブを閉じてください。
         </AnchoredStatusBadge>
         <Button
           onClick={() =>
             toast.show({
-              tone: "warning",
-              title: "パッケージを入れる前に確かめてください",
-              message: "install は記事の手順のパッケージだけにします。",
+              tone: "success",
+              title: "保存しました",
               urgency: "status",
             })
           }
           size="XS"
           variant="secondary"
         >
-          注意を出す
+          完了を出す
         </Button>
         <Button
           onClick={() =>
@@ -54,8 +58,11 @@ function Pane({ width }: PaneProps): ReactElement {
       </div>
       <div className={styles["output"]}>
         <p>$ npm run dev</p>
-        <ToastViewport testIds={{ toast: "toast", close: "toast-close" }} />
       </div>
+      <div className={styles["statusBar"]} data-toast-avoid="bottom">
+        状態の行
+      </div>
+      <ToastViewport boundsRef={paneRef} testIds={{ toast: "toast", close: "toast-close" }} />
     </section>
   );
 }

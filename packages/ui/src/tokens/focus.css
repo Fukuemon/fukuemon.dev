@@ -16,6 +16,11 @@
     outline-offset: -2px;
   }
 
+  [data-focus-ring="toast"]:focus-visible {
+    outline: 2px solid var(--app-color-toast-action);
+    outline-offset: -3px;
+  }
+
   /* 領域自身の輪は中の行や帯の背景に隠れて欠けるので、外側の ::after に引く。isolation は、領域の中の z-index が輪を覆わないようにする（packages/ui/adr/inset-focus-ring.md） */
   [data-focus-ring="frame"] {
     position: relative;
