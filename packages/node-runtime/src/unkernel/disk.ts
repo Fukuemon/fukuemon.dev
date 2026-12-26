@@ -71,20 +71,18 @@ export const COMMIT_TIMEOUT_MS = 5_000;
 
 /**
  * 起動に成功した後に、開いたディスクを記録し、古いディスクを消す。消せないディスクは、記録に残して次の起動で消し直す。
- * timeoutMs を超えたときは失敗にし、その後に前の段階が終わっても次の段階（古いディスクの削除や 2 回目の記録）へ進まない。
+ * `COMMIT_TIMEOUT_MS` を超えたときは失敗にし、その後に前の段階が終わっても次の段階（古いディスクの削除や 2 回目の記録）へ進まない。
  *
  * @param materialId - 教材の ID
  * @param plan - `planDisk` が決めたディスク計画
  * @param store - 記録の保存先ストア
  * @param remove - 古いディスクを 1 つ削除する関数
- * @param timeoutMs - 確定処理の待ち上限（ms）。省くと `COMMIT_TIMEOUT_MS`（5000）
  */
 export async function commitDisk(
   materialId: string,
   plan: DiskPlan,
   store: DiskStore,
   remove: (disk: DiskId) => Promise<void>,
-  timeoutMs = COMMIT_TIMEOUT_MS,
 ): Promise<void> {
   const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -93,7 +91,7 @@ export async function commitDisk(
       const error = new Error("ディスクの記録が時間内に終わらない");
       abort.abort(error);
       reject(error);
-    }, timeoutMs);
+    }, COMMIT_TIMEOUT_MS);
   });
   const run = (async () => {
     await store.write(materialId, { ...plan.disk, stale: plan.stale });

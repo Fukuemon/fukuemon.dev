@@ -158,6 +158,12 @@ export function createBackend(
           },
           commit: async () => {
             if (plan && persistent) {
+              if (plan.versionChanged) onNotice?.("packages-reset" satisfies BootNotice);
+              // constraint: 永続のディスクでの起動が一度も完了していないページで記録のディスクを捨てるのは、前の起動が失敗したかディスクなしで起動したときである
+              if (plan.replaced && !completed) {
+                onNotice?.("packages-reset-after-failure" satisfies BootNotice);
+              }
+              completed = true;
               await commitDisk(
                 materialId,
                 plan,
@@ -167,17 +173,11 @@ export function createBackend(
                 () => {
                   opened = [plan.disk];
                 },
-                (error: unknown) => console.warn("ディスクの記録を書けない", error),
+                (error: unknown) => console.warn("ディスクの確定が終わらない", error),
               );
-              if (plan.versionChanged) onNotice?.("packages-reset" satisfies BootNotice);
-              // constraint: 起動が一度も完了していないページで記録のディスクを捨てるのは、前の起動が失敗したときだけである
-              if (plan.replaced && !completed) {
-                onNotice?.("packages-reset-after-failure" satisfies BootNotice);
-              }
             } else {
               onNotice?.(notPersistedNotice(dataDisk));
             }
-            completed = true;
           },
         });
         signal?.throwIfAborted();
@@ -224,12 +224,10 @@ async function createInstance(
       ),
     );
     for (const directory of directories) {
-      signal?.throwIfAborted();
       await files.mkdir(directory);
       signal?.throwIfAborted();
     }
     for (const [path, contents] of Object.entries(options.files)) {
-      signal?.throwIfAborted();
       await files.writeFile(path, contents);
       signal?.throwIfAborted();
     }
@@ -242,7 +240,6 @@ async function createInstance(
       [PORTS_FILE, "{}"],
     ];
     for (const [path, contents] of guestFiles) {
-      signal?.throwIfAborted();
       await writeGuest(vm, path, contents);
       signal?.throwIfAborted();
     }
