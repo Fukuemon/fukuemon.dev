@@ -4,7 +4,7 @@
  * Go のバージョンは mise.toml にある。wasm_exec.js は同じ Go のものをコミットしておき、食い違うときはビルドを失敗させる。
  *
  * 使い方: node scripts/build-wasm.mjs
- * 終了コード: 0 は成功、1 は wasm_exec.js の不一致または分割後のサイズ上限超過。
+ * 終了コード: 0 は成功、1 は、wasm_exec.js の不一致、分割後のサイズの上限の超過、go コマンドなどの失敗。
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
