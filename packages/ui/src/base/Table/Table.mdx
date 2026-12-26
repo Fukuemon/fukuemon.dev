@@ -31,8 +31,12 @@ import * as Stories from "./Table.stories";
 
 ### compact
 
-コードを動かす画面に使う（apps/playground/adr/dense-text-and-targets.md）。  
-セルの余白は上下 2px（grid では上下 4px）、左右 8px、文字は 13px である。
+compact はコードを動かす画面に使う。  
+apps/playground の ADR: `apps/playground/adr/dense-text-and-targets.md`
+
+セルの余白は上下 2px、左右 8px。  
+grid では、セルの余白は上下 4px。  
+文字は 13px。
 
 <Canvas of={Stories.Compact} />
 
