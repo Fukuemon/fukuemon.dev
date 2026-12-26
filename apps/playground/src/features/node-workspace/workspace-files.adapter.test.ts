@@ -262,4 +262,28 @@ describe("createWorkspaceFiles", () => {
     await Promise.resolve();
     await Promise.resolve();
   });
+
+  it("read の間に世代が変わったら、古い結果を捨てて現在の書き込み先から読み直す", async () => {
+    let resolveOldRead: (text: string) => void = () => undefined;
+    const oldTarget = fakeRuntimeFiles({
+      read: vi.fn(
+        () =>
+          new Promise<string>((resolve) => {
+            resolveOldRead = resolve;
+          }),
+      ),
+    });
+    const newTarget = fakeRuntimeFiles({
+      read: vi.fn(async () => "from-new-generation"),
+    });
+    const workspace = createWorkspaceFiles({ files: oldTarget, editorFiles: oldTarget });
+
+    const reading = workspace.editorFiles.read("index.js");
+    workspace.discardPendingWrites();
+    workspace.switchTo({ files: newTarget, editorFiles: newTarget });
+    resolveOldRead("stale-old-generation");
+
+    await expect(reading).resolves.toBe("from-new-generation");
+    expect(newTarget.read).toHaveBeenCalledWith("index.js");
+  });
 });

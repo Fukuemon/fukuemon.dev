@@ -4960,4 +4960,63 @@ describe("記事の埋め込み（embedded）", () => {
     expect(session.savePending.getSnapshot()).toBe(false);
     expect(saves.at(-1)?.files["index.js"]).toBe("under-limit-now");
   });
+
+  it("T13: 前の世代の遅い read が起動し直し後に決着してもエディタは新しい中身のまま保ち、最初の読みが世代をまたいでも入力可になる", async () => {
+    let resolveStaleRead: (text: string) => void = () => undefined;
+    let resolveFirstRead: (text: string) => void = () => undefined;
+    const { session, runtimes } = setupEmbedded();
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    const first = runtimes[0];
+    if (!first) throw new Error("起動していない");
+
+    let editorText = "";
+    const doc: EditorDocument = {
+      read: () => editorText,
+      replace: (next) => {
+        editorText = next;
+      },
+      setEditable: vi.fn(),
+    };
+    const conn = syncFile(editorFiles, "index.js", doc);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(editorText).toBe("a");
+
+    vi.mocked(first.runtime.files.read).mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveStaleRead = resolve;
+        }),
+    );
+    first.change("index.js", "fresh-after-restart");
+
+    let secondText = "";
+    const doc2: EditorDocument = {
+      read: () => secondText,
+      replace: (next) => {
+        secondText = next;
+      },
+      setEditable: vi.fn(),
+    };
+    vi.mocked(first.runtime.files.read).mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveFirstRead = resolve;
+        }),
+    );
+    const conn2 = syncFile(editorFiles, "index.js", doc2);
+    expect(doc2.setEditable).not.toHaveBeenCalled();
+
+    await session.restart();
+    resolveStaleRead("stale-from-old-gen");
+    resolveFirstRead("stale-first-read");
+    await vi.advanceTimersByTimeAsync(0);
+    conn.close();
+    conn2.close();
+
+    expect(editorText).toBe("fresh-after-restart");
+    expect(secondText).toBe("fresh-after-restart");
+    expect(doc2.setEditable).toHaveBeenCalledWith(true);
+  });
 });

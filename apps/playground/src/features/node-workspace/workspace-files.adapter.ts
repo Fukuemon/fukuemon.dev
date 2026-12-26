@@ -223,6 +223,33 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
       );
     });
 
+  const DISCARDED = Symbol("discarded");
+
+  /** 読み込みの間に世代が変わったら、古い結果を捨てて現在の書き込み先から読み直す。 */
+  const readLatest = async (kind: "files" | "editorFiles", path: string): Promise<string> => {
+    for (;;) {
+      const gen = currentGeneration;
+      let onDiscard: (() => void) | undefined;
+      const discarded = new Promise<typeof DISCARDED>((resolve) => {
+        onDiscard = () => resolve(DISCARDED);
+        gen.onDiscard.add(onDiscard);
+      });
+      let outcome: string | typeof DISCARDED;
+      try {
+        outcome = await Promise.race([
+          target[kind].read(path).catch((error: unknown) => {
+            if (currentGeneration !== gen) return DISCARDED;
+            throw error;
+          }),
+          discarded,
+        ]);
+      } finally {
+        if (onDiscard) gen.onDiscard.delete(onDiscard);
+      }
+      if (outcome !== DISCARDED && currentGeneration === gen) return outcome;
+    }
+  };
+
   const makeApi = (kind: "files" | "editorFiles"): NodeRuntime["files"] => ({
     tree,
     changes: {
@@ -232,7 +259,7 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
       },
     },
     exists: (path) => target[kind].exists(path),
-    read: (path) => target[kind].read(path),
+    read: (path) => readLatest(kind, path),
     readAll: (options) => target[kind].readAll(options),
     write: (path, contents) => {
       const gen = currentGeneration;
