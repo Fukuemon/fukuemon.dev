@@ -385,19 +385,9 @@ export default defineConfig({
       rules: fvsaRules(["app"], PLAYGROUND_LAYERS),
     },
     {
-      // constraint: これら 3 つのテストだけが、上の層（ide と ide-state）のモジュールを直接 import する (context/conventions/code-layers.md)
+      // constraint: この 3 つのパスのテストにだけ、ide-session から上の層（ide と ide-state）への import を許す (context/conventions/code-layers.md)
       files: IDE_SESSION_TEST_FILES,
-      rules: {
-        "fvsa/layer-dependencies": [
-          "error",
-          {
-            roots: FVSA_ROOTS,
-            aliases: FVSA_ALIASES,
-            compositionRoot: ["app"],
-            layers: PLAYGROUND_SESSION_TEST_LAYERS,
-          },
-        ],
-      },
+      rules: fvsaRules(["app"], PLAYGROUND_SESSION_TEST_LAYERS),
     },
     {
       files: [`${ARTICLE_SOURCES}/**`],
