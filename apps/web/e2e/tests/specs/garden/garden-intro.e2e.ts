@@ -25,8 +25,8 @@ test.use({ viewport: { width: 480, height: 270 }, colorScheme: "light" });
  */
 const INK_FLOOR = 5590;
 
-/** 色を差し始めてからイントロを終えるまで（intro-timing.ts の INTRO.done、4500ms）に、タイマーの遅れを見込んだ 500ms を足した値（ms） */
-const AFTER_INTRO = 5_000;
+/** 色を差し始めてからイントロを終えるまで（intro-timing.ts の INTRO.done、4300ms）に、タイマーの遅れを見込んだ 500ms を足した値（ms） */
+const AFTER_INTRO = 4_800;
 
 const html = htmlElement;
 const profile = (page: Page) => page.getByTestId("top-garden-profile");
@@ -114,10 +114,9 @@ test("初めての端末で開くと、墨の絵の後に色を差して門を�
   expect(states[at("garden-ready")]?.split(" ")).toContain("intro");
   expect(states.at(-1)?.split(" ")).not.toContain("intro");
   const m = await marks(page);
-  // 墨の絵を描き終える 5.6 秒より前には色を差さず、色を差し始めてから 4.5 秒より前には終えない。
   // CI の SwiftShader はメインスレッドを止めて時刻が後ろへずれるので、時刻の上限は見ない。上限は GPU のあるローカル環境で測る
   expect(present(m["garden-enter"]) - present(m["ink-ready"])).toBeGreaterThanOrEqual(INK_FLOOR);
-  expect(present(m["garden-intro-done"]) - present(m["garden-enter"])).toBeGreaterThanOrEqual(4500);
+  expect(present(m["garden-intro-done"]) - present(m["garden-enter"])).toBeGreaterThanOrEqual(4300);
   await expectGardenEnd(page);
 });
 
@@ -399,7 +398,7 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     page,
   }) => {
     await recordClasses(page);
-    // 文が出てからカメラが止まるまでは 0.8 秒しかないので、garden-ready が付いた時点で、ページの中から押す
+    // constraint: 文が出てからカメラが止まるまでは短いので、garden-ready が付いた時点で、ページの中から押す
     await page.addInitScript(() => {
       new MutationObserver((_, observer) => {
         const root = document.documentElement;
@@ -415,7 +414,6 @@ test.describe("イントロの途中でふつうのページに戻る", () => {
     const left = states.findIndex((s) => !s.split(" ").includes("stage-on"));
     expect(states[left - 1]?.split(" ")).toContain("intro");
     await expect(stage(page)).toBeHidden();
-    // イントロを終える時刻（色を差してから 4.5 秒）を過ぎても、class を書き戻さない
     await page.waitForFunction((after) => {
       const enter = performance.getEntriesByName("garden-enter")[0];
       return enter !== undefined && performance.now() > enter.startTime + after;

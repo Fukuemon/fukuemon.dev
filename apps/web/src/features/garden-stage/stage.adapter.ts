@@ -26,6 +26,8 @@ export type StageEnv = {
   readonly override: StageOverride;
   /** 設定の面の「イントロをもう一度見る」から開いた。inline script では、URL の引数 `intro` があるか */
   readonly introAgain: boolean;
+  /** ハイコントラストで表示している。inline script では `matchMedia("(forced-colors: active)")` */
+  readonly forcedColors: boolean;
   readonly storage: () => SeenStore;
   /** 場面のバンドルを読み込む。失敗したら、渡した関数を呼ぶ。バンドルが無いときは null */
   readonly load: ((onError: () => void) => void) | null;
@@ -49,6 +51,7 @@ type StageFns = {
  * 庭の表示の設定（`data-garden`）が `off` のときと、場面のバンドルが無いときは、庭を出さない。記録は、庭を出すかに関わらず書く。
  * 庭を出すときは class `stage-on` を付けて、場面のバンドルを読み込む。新しい庭を出すときは class `scroll-garden` も付ける。
  * 最初の訪問か、「イントロをもう一度見る」から開いたときは、アニメーションの設定（`data-motion`）が `off` でなければ class `intro` も付け、墨の絵と署名のファイルを読み込む。墨の絵と署名のファイルが無いときは、`intro` を付けない。
+ * 新しい庭は、ハイコントラストで舞台を全て消すので、ハイコントラストのときは `intro` を付けない。
  * 設定の属性は、全てのページの `head` の inline script（`shared/site-settings/settings.ts`）が先に書いている。
  * 場面のバンドルの読み込みに失敗したときと、6 秒の後に場面の準備（class `scene-ready`）ができていないときは、付けた class を外し、ふつうのページに戻す。記録は戻さない。
  * 墨の絵と署名のファイルの読み込みの失敗が、class `intro` があるうちに届いたときと、6 秒の後に場面の準備ができていて墨の絵が届いていない（class `ink-ready` が無い）ときは、class `ink-failed` を付ける。場面のバンドルが、この class を読み、庭を止めて、ふつうのページに戻す。
@@ -74,10 +77,11 @@ export function applyStage(env: StageEnv, fns: StageFns): void {
   root.classList.add("stage-on");
   if (useScroll) root.classList.add("scroll-garden");
   // 墨の絵と署名のファイルが無いときは、イントロを出さず、庭だけを出す
-  const ink =
-    !useScroll && (first || env.introAgain) && root.dataset["motion"] !== "off" && env.loadInk
-      ? env.loadInk
-      : null;
+  const wantsIntro =
+    (first || env.introAgain) &&
+    root.dataset["motion"] !== "off" &&
+    !(useScroll && env.forcedColors);
+  const ink = wantsIntro && env.loadInk ? env.loadInk : null;
   if (ink) root.classList.add("intro");
   const plain = () => root.classList.remove("stage-on", "scroll-garden", "intro");
   load(plain);
@@ -140,7 +144,7 @@ export function stageScript({
   return (
     `(function(){var q=new URLSearchParams(location.search),p=${JSON.stringify(INTRO_PARAM)},introAgain=q.has(p);` +
     `(${applyStage.toString()})({root:document.documentElement,now:new Date,override:${override},` +
-    `introAgain:introAgain,storage:function(){return localStorage},load:${load},loadScroll:${loadScroll},loadInk:${loadInk},later:function(f,m){setTimeout(f,m)}},` +
+    `introAgain:introAgain,forcedColors:matchMedia("(forced-colors: active)").matches,storage:function(){return localStorage},load:${load},loadScroll:${loadScroll},loadInk:${loadInk},later:function(f,m){setTimeout(f,m)}},` +
     `{seasonOf:${seasonOf.toString()},timeOfDayOf:${timeOfDayOf.toString()},takeFirstVisit:${takeFirstVisit.toString()}});` +
     `if(introAgain){var u=new URL(location.href);u.searchParams.delete(p);history.replaceState(history.state,"",u)}` +
     `var root=document.documentElement;root.addEventListener(${JSON.stringify(SETTINGS_CHANGE)},function(e){var d=e.detail,on=root.classList.contains("stage-on");if((d.name==="garden"&&d.on&&!on)||(!("on" in d)&&on))location.reload()})})()`

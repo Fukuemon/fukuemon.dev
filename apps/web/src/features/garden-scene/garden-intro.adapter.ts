@@ -1,6 +1,18 @@
 import { INK_END } from "../../domain/intro-timing";
-import type { Garden } from "./garden.adapter";
 import { drawsInk, inkWaitMs, skipsIntro } from "./garden-input.logic";
+
+/** この量（px）を超えてスクロールしていたら、イントロを終える */
+const SCROLL_END_PX = 2;
+
+/** イントロが動かす庭 */
+export type IntroGarden = {
+  /** 色を差して門をくぐる。文を出す時刻に `cards`、カメラが止まる時刻に `done` を呼ぶ */
+  readonly enter: (handlers: { readonly cards: () => void; readonly done: () => void }) => void;
+  /** 動かさずに最後の状態を描く */
+  readonly skip: () => void;
+  /** 庭を止めて、描く資源を手放す */
+  readonly stop: () => void;
+};
 
 /** イントロが場面のバンドルの側から使うもの */
 export type IntroContext = {
@@ -11,6 +23,8 @@ export type IntroContext = {
   readonly reveal: () => void;
   /** 庭の操作を外し、ふつうのページに戻す */
   readonly leave: () => void;
+  /** ページをスクロールできる庭で true にする。スクロールでもイントロを終える */
+  readonly endsOnScroll?: boolean;
 };
 
 /**
@@ -19,8 +33,15 @@ export type IntroContext = {
  * Tab は既定の動きを止めず、最後の状態でそのまま次の要素へフォーカスを移す。
  * 最後の状態にするときは、文とヘッダーの不透明度の遷移も class no-anim で止めて 1 度に出し、値が落ち着いた 2 フレーム後に外す。
  * 最後の状態を描く途中で描けなくなったときは、ctx.leave がふつうのページに戻しているので、class を付け直さない。
+ * `ctx.endsOnScroll` のときは、2px を超えるスクロールでも、位置とフォーカスを変えずに最後の状態にする。呼んだ時点で超えていれば、すぐに最後の状態にする。
+ *
+ * @returns イントロを最後の状態にする関数。イントロが終わった後に呼んでも何もしない
  */
-export function runIntro(garden: Garden, cards: readonly HTMLElement[], ctx: IntroContext): void {
+export function runIntro(
+  garden: IntroGarden,
+  cards: readonly HTMLElement[],
+  ctx: IntroContext,
+): () => void {
   const { root } = ctx;
   const introWiring = new AbortController();
   const introOn = { signal: introWiring.signal };
@@ -42,8 +63,14 @@ export function runIntro(garden: Garden, cards: readonly HTMLElement[], ctx: Int
     if (ctx.signal.aborted) return;
     show();
     finish();
-    if (focusHeading) cards[0]?.querySelector<HTMLElement>("h1")?.focus();
+    if (focusHeading) cards[0]?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("no-anim")));
+  };
+  const end = () => {
+    if (!introWiring.signal.aborted) jump(false);
+  };
+  const endIfScrolled = () => {
+    if (scrollY > SCROLL_END_PX) end();
   };
   document
     .querySelector("[data-garden-skip]")
@@ -55,6 +82,10 @@ export function runIntro(garden: Garden, cards: readonly HTMLElement[], ctx: Int
     },
     introOn,
   );
+  if (ctx.endsOnScroll) {
+    addEventListener("scroll", endIfScrolled, { ...introOn, passive: true });
+    endIfScrolled();
+  }
   afterInk(garden, ctx, introWiring.signal, (inkReadyAt) => {
     void inkDrawn(inkReadyAt).then(() => {
       if (introWiring.signal.aborted) return;
@@ -63,6 +94,7 @@ export function runIntro(garden: Garden, cards: readonly HTMLElement[], ctx: Int
       garden.enter({ cards: show, done: finish });
     });
   });
+  return end;
 }
 
 /**
@@ -86,7 +118,7 @@ function inkDrawn(inkReadyAt: number): Promise<unknown> {
  * 届かなかったとき（class `ink-failed`）は、庭を止めて、ふつうのページに戻す。
  */
 function afterInk(
-  garden: Garden,
+  garden: IntroGarden,
   ctx: IntroContext,
   signal: AbortSignal,
   run: (inkReadyAt: number) => void,

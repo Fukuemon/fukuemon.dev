@@ -26,6 +26,12 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     overflow: hidden;
   }
 
+  /* constraint: 新しい庭の舞台は 100lvh で、立体のカメラはその高さから中心と画角を決めるので、墨の絵の入れ物も舞台の高さにする。下端がツールバーの下になるので、署名は差の分だけ上へずらす */
+  :global(html.scroll-garden) .ink-gate {
+    --toolbar: calc(100lvh - 100dvh);
+    block-size: 100%;
+  }
+
   .ink-gate :global(.ink-svg) {
     position: absolute;
     inset-inline-start: 50%;
@@ -33,6 +39,7 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     translate: -50% -50%;
     aspect-ratio: 16 / 9;
     inline-size: 100cqw;
+    max-inline-size: none;
     overflow: visible;
     pointer-events: none;
   }
@@ -85,6 +92,17 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     fill: var(--art-ink);
     rotate: -5deg;
     pointer-events: none;
+  }
+
+  :global(html.scroll-garden) .ink-gate :global(.sign) {
+    inset-block-end: calc(4dvh + var(--toolbar));
+  }
+
+  /* 狭い画面は、下の帯を避けて上に置く。条件は、新しい庭の狭い画面と同じ */
+  @media not all and ((width >= 48rem) and (height >= 480px)) {
+    :global(html.scroll-garden) .ink-gate :global(.sign) {
+      inset-block-end: calc(76px + var(--toolbar));
+    }
   }
 
   /* 最初の訪問のイントロ（html の class intro と enter）。--ink0 と --move0 は、組み立ての場所が props で渡す domain/intro-timing.ts の値。--sign-w は署名を左から書く位置で、transition で動かすため型を登録する */

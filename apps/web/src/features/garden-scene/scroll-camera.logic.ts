@@ -1,4 +1,6 @@
+import { INTRO } from "../../domain/intro-timing";
 import { present } from "../../shared/lib/present.logic";
+import { enterProgress, introFov } from "./garden-camera.logic";
 
 /** カメラの位置、向き（ラジアン）、画面の中央からのずらし（画面に対する割合）、画角（度） */
 export type ScrollPose = Readonly<{
@@ -184,6 +186,53 @@ export function scrollPose(q: number, view: Viewport, flyYaw?: number): ScrollPo
   const [k, u] = segmentAt(TRACK, q);
   const [x, z] = pointOn(TRACK_POINTS, (k + u) / (TRACK.length - 1));
   return { x, y: EYE, z, yaw, pitch: 0, px, py, fov };
+}
+
+/** 門をくぐる道筋。終わりは、プロフィールのカメラの位置 */
+const ENTER_POINTS: readonly Point[] = [
+  [0, 9.5],
+  [0, 5],
+  [0, 1],
+  [1.2, -2.4],
+  present(TRACK_POINTS[0]),
+];
+/** 向きと画面のずらしを、プロフィールの値へ寄せ始める移動の進み具合 */
+const ENTER_TURN = 0.45;
+/** 本文の濃さが 0 から 1 になる長さ（ms） */
+const CARDS_FADE_MS = 700;
+
+/**
+ * 色を差し始めてから t（ms）の、門をくぐるカメラの姿勢と淡彩の濃さを求める。
+ * 移動の終わりでは、`scrollPose(0, view)` と同じ姿勢になる。
+ * @param t 色を差し始めてからの時刻（ms）
+ * @param view 画面の大きさ
+ * @returns カメラの姿勢と、淡彩の濃さ `tint`（0〜1）
+ * @example
+ * ```ts
+ * enterPose(0, { width: 1280, height: 800, wide: true });
+ * ```
+ */
+export function enterPose(t: number, view: Viewport): ScrollPose & Readonly<{ tint: number }> {
+  const { move, tint } = enterProgress(t);
+  const to = scrollPose(0, view);
+  const [x, z] = pointOn(ENTER_POINTS, move);
+  const turn = smooth((move - ENTER_TURN) / (1 - ENTER_TURN));
+  return {
+    x,
+    y: EYE,
+    z,
+    yaw: to.yaw * turn,
+    pitch: to.pitch * turn,
+    px: to.px * turn,
+    py: to.py * turn,
+    fov: mix(introFov(view.width, view.height), to.fov, move),
+    tint,
+  };
+}
+
+/** 色を差し始めてから t（ms）の、本文と余白の濃さ（0〜1） */
+export function cardsAlpha(t: number): number {
+  return smooth((t - INTRO.cards) / CARDS_FADE_MS);
 }
 
 /**
