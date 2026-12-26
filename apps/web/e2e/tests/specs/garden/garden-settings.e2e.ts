@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { delayResponse } from "../../fixtures/delay-response";
-import { careerHeading, gardenContent, htmlElement, inkSvg } from "../../selectors/garden";
+import { htmlElement, inkSvg } from "../../selectors/garden";
 import { canvasPng } from "../../widgets/actions/canvas-png";
 import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
 import { meanDiff } from "../../widgets/actions/mean-diff";
@@ -49,10 +49,44 @@ test.describe("表示の設定とトップの庭", () => {
     const before = await canvasPng(page.getByTestId("top-garden-scene"));
     await page.getByTestId("top-garden-station-1").click();
     await waitForPresentedFrames(page, 2);
-    await expect(careerHeading(page)).toBeInViewport();
-    await expect(page.getByTestId("top-garden-station-1")).toHaveAttribute("aria-current", "true");
-    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
-    const rightAfter = await canvasPng(page.getByTestId("top-garden-scene"));
+    const snapshot = await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="top-garden-scene"]');
+      const gl = canvas?.getContext("webgl2") ?? canvas?.getContext("webgl");
+      if (!canvas || (gl && !gl.getContextAttributes()?.preserveDrawingBuffer)) {
+        throw new Error(
+          "WebGL の canvas に preserveDrawingBuffer が無い。keepWebglFrame を呼んでから開く",
+        );
+      }
+      const content = document.querySelector<HTMLElement>("[data-garden-content]");
+      const station = document.querySelector<HTMLElement>('[data-testid="top-garden-station-1"]');
+      const heading = document.querySelector<HTMLElement>('[data-testid="top-garden-career"] h2');
+      const rect = heading?.getBoundingClientRect();
+      const inViewport =
+        rect !== undefined &&
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.top >= 0 &&
+        rect.bottom <= window.innerHeight;
+      return {
+        inViewport,
+        ariaCurrent: station?.ariaCurrent ?? null,
+        opacity: content ? getComputedStyle(content).opacity : null,
+        pngDataUrl: canvas.toDataURL("image/png"),
+      };
+    });
+    expect({
+      inViewport: snapshot.inViewport,
+      ariaCurrent: snapshot.ariaCurrent,
+      opacity: snapshot.opacity,
+    }).toStrictEqual({
+      inViewport: true,
+      ariaCurrent: "true",
+      opacity: "1",
+    });
+    const rightAfter = Buffer.from(
+      snapshot.pngDataUrl.slice(snapshot.pngDataUrl.indexOf(",") + 1),
+      "base64",
+    );
     await waitForPresentedFrames(page, 6);
     const later = await canvasPng(page.getByTestId("top-garden-scene"));
     expect(await meanDiff(page, before, rightAfter)).toBeGreaterThan(1);
