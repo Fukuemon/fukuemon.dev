@@ -76,6 +76,14 @@ test.describe("E2E ヘルパー", () => {
       await expect(meanDiff(page, tall, short)).rejects.toThrow(/100x80.*100x40/);
     });
 
+    test("高さが同じで幅が違う 2 枚を渡した場合、2 枚の幅と高さを含むエラーで失敗すること", async ({
+      page,
+    }) => {
+      const wide = await createPng(page, 100, 80, "gradient");
+      const narrow = await createPng(page, 50, 80, "gradient");
+      await expect(meanDiff(page, wide, narrow)).rejects.toThrow(/100x80.*50x80/);
+    });
+
     test("同じ大きさの 2 枚を渡した場合、画素の差の平均を返すこと", async ({ page }) => {
       const gradientA = await createPng(page, 100, 80, "gradient");
       const gradientB = await createPng(page, 100, 80, "gradient");
