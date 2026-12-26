@@ -55,9 +55,22 @@ verified_commit: 31b12946
 | `apps/web/src`        | `articles`、`playground-catalog`、`og-image`、`ink-gate`、`garden-scene`、`garden-stage`、`profile`、`site-settings` |
 | `apps/playground/src` | `node-workspace`、`sql-workspace`、`licenses`                                                                        |
 
-- 機能の配下は 1 段までにし、子から親の直下と兄弟の子を参照しない。
+- 機能の配下は 1 段までにし、子から親の直下と兄弟の子を参照しない。`features/ide/` は下の表の層に従う。
 - 型だけの import も、層の向きで判定する。
 - `?worker&url` や `?raw` の接尾辞を付けた import も、ほかの import と同じく、参照先のディレクトリで判定する。
+
+`apps/playground/src/features/ide/` の配下に置くコードへ適用する層として、`oxlint.config.ts` には次の層を設定している。
+
+| 層            | ディレクトリ           | 参照してよい層                                                          |
+| ------------- | ---------------------- | ----------------------------------------------------------------------- |
+| `ide-layout`  | `features/ide/layout`  | `ide`、`ide-state`、`ide-session`、`infrastructure`、`domain`、`shared` |
+| `ide`         | `features/ide`         | `ide-state`、`ide-session`、`infrastructure`、`domain`、`shared`        |
+| `ide-state`   | `features/ide/state`   | `ide-session`、`infrastructure`、`domain`、`shared`                     |
+| `ide-session` | `features/ide/session` | `infrastructure`、`domain`、`shared`                                    |
+
+- `ide` は `slices: true` を持ち、直下に置く各ペインのディレクトリをスライスとして扱う。
+- `ide` のスライスどうしは参照せず、`features/ide/` の直下にはファイルを置かない。
+- `ide-layout`、`ide-state`、`ide-session` は `slices` を持たない層のため、ディレクトリの深さと内部の import の向きは `shared/` と同じく lint が検査しない。
 
 ## Composition Root
 
@@ -100,15 +113,23 @@ verified_commit: 31b12946
 
 - 規則は `lint/fvsa-rule.mjs` に置き、`lint/oxlint-plugin.mjs` が `fvsa` という名前の plugin としてまとめる。これを `oxlint.config.ts` の `jsPlugins` で読み込む。
 - `pnpm run lint` で動作し、`pnpm run check` と CI の `Check` が実行する。
-- `fvsa/layer-dependencies` と `fvsa/role-files` に渡す値は次のとおり。`layers` はデフォルト値を使う。
+- `fvsa/layer-dependencies` と `fvsa/role-files` に渡す値は次のとおり。
 
-  | option            | 値                                                                                                                |
-  | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-  | `roots`           | `apps/web/src`、`apps/playground/src`。別のアプリの置き場への相対 import を防ぐため、どちらのアプリにも両方を渡す |
-  | `aliases`         | `~/` を `apps/web/src/` に割り当てる                                                                              |
-  | `compositionRoot` | アプリごとの override で、Composition Root セクションに示した値を渡す                                             |
-  | `requireRoles`    | `true`。テストのファイル、`index.ts`、`index.tsx` は形を求めない                                                  |
-  | `roles`           | デフォルトの 4 つに、Role Files の `adapter` と `astro` を足す。`logic` は `adapter` も参照しない                 |
+  | option            | 値                                                                                                                                                                                                                      |
+  | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `roots`           | `apps/web/src`、`apps/playground/src`。別のアプリの置き場への相対 import を防ぐため、どちらのアプリにも両方を渡す                                                                                                       |
+  | `aliases`         | `~/` を `apps/web/src/` に割り当てる                                                                                                                                                                                    |
+  | `compositionRoot` | アプリごとの override で、Composition Root セクションに示した値を渡す                                                                                                                                                   |
+  | `layers`          | `apps/web/src` の `fvsa/layer-dependencies` と両アプリの `fvsa/role-files` はデフォルト値を使う。`apps/playground/src` の `fvsa/layer-dependencies` には `PLAYGROUND_LAYERS` と `PLAYGROUND_SESSION_TEST_LAYERS` を渡す |
+  | `requireRoles`    | `true`。テストのファイル、`index.ts`、`index.tsx` は形を求めない                                                                                                                                                        |
+  | `roles`           | デフォルトの 4 つに、Role Files の `adapter` と `astro` を足す。`logic` は `adapter` も参照しない                                                                                                                       |
+
+- `apps/playground/src` の `fvsa/layer-dependencies` にだけ、`PLAYGROUND_LAYERS` を渡す。`ide-layout`、`ide-state`、`ide-session`、`ide` を `DEFAULT_LAYERS` の前に足している。
+  - `fvsa/role-files` に `PLAYGROUND_LAYERS` を渡さない。渡すと、`slices: true` でない `ide-layout`、`ide-state`、`ide-session` のファイルに役割のファイル名チェックが働かなくなるため。
+- 次のパスに一致するテストファイルにだけ、`fvsa/layer-dependencies` の override で `PLAYGROUND_SESSION_TEST_LAYERS` を渡す設定にしている。`ide-session` の `allow` に `ide` と `ide-state` を足した値を使う。
+  - `apps/playground/src/features/ide/session/launch/install-warning.adapter.test.ts`
+  - `apps/playground/src/features/ide/session/launch/runtime-launch.adapter.test.tsx`
+  - `apps/playground/src/features/ide/session/session.adapter.test.ts`
 
 - 2 アプリの置き場の全体に規則を当てる。`apps/web/src/content/` だけは、規則を無効にする（`oxlint.config.ts` の `ARTICLE_SOURCES`）。
 
