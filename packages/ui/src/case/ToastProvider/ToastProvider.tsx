@@ -258,19 +258,19 @@ export function ToastProvider({
     }
   }, []);
 
-  const restoreFocusAfterToast = useCallback((options?: { skipCountButton?: boolean }): boolean => {
-    const skipCountButton = options?.skipCountButton ?? false;
+  const restoreFocusAfterToast = useCallback((): boolean => {
+    const countDisappearing = noticesRef.current.length === 0;
     const countButton = countButtonRef.current;
-    if (!skipCountButton && focusIfAvailable(countButton)) return true;
+    if (!countDisappearing && focusIfAvailable(countButton)) return true;
     if (focusIfAvailable(fallbackFocusRefLatest.current?.current)) return true;
     if (
-      (!skipCountButton || originRef.current !== countButton) &&
+      (!countDisappearing || originRef.current !== countButton) &&
       focusIfAvailable(originRef.current)
     ) {
       return true;
     }
     if (
-      (!skipCountButton || noticeOriginRef.current !== countButton) &&
+      (!countDisappearing || noticeOriginRef.current !== countButton) &&
       focusIfAvailable(noticeOriginRef.current)
     ) {
       return true;
@@ -294,9 +294,7 @@ export function ToastProvider({
     );
   }, []);
 
-  const applyEventRef = useRef<
-    (event: ToastQueueEvent, options?: { skipCountButton?: boolean }) => void
-  >(() => undefined);
+  const applyEventRef = useRef<(event: ToastQueueEvent) => void>(() => undefined);
 
   const startTimerFor = useCallback(
     (entry: TimedToast) => {
@@ -329,7 +327,7 @@ export function ToastProvider({
   );
 
   const applyEvent = useCallback(
-    (event: ToastQueueEvent, options?: { skipCountButton?: boolean }) => {
+    (event: ToastQueueEvent) => {
       const activeElement = document.activeElement;
       const hasFocusInToast =
         activeElement instanceof HTMLElement &&
@@ -358,7 +356,7 @@ export function ToastProvider({
         (transition.focus === "restore-if-button-in-toast" && hasFocusOnButtonInToast);
       if (shouldRestoreFocus) {
         focusInsideRef.current = false;
-        const restored = restoreFocusAfterToast(options);
+        const restored = restoreFocusAfterToast();
         if (
           !restored &&
           hasFocusInToast &&
@@ -525,7 +523,7 @@ export function ToastProvider({
         const trigger = panelTriggerRef.current;
         const triggerAvailable = !(countDisappearing && trigger === countButton);
         if (!(triggerAvailable && focusIfAvailable(trigger))) {
-          restoreFocusAfterToast({ skipCountButton: countDisappearing });
+          restoreFocusAfterToast();
         }
       }
     },
@@ -568,13 +566,10 @@ export function ToastProvider({
       const focusOnCountButton =
         countButton !== null && active instanceof Node && countButton.contains(active);
 
-      applyEvent(
-        { kind: "remove-by-notice-id", noticeId: id },
-        { skipCountButton: countBecomesZero },
-      );
+      applyEvent({ kind: "remove-by-notice-id", noticeId: id });
 
       if (countBecomesZero && focusOnCountButton) {
-        restoreFocusAfterToast({ skipCountButton: true });
+        restoreFocusAfterToast();
       }
     },
     [applyEvent, restoreFocusAfterToast],

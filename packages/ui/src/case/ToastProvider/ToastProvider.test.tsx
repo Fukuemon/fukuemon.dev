@@ -815,6 +815,15 @@ describe("ToastProvider", () => {
       const countButton = screen.getByRole("button", { name: "失敗 1" });
 
       act(() => {
+        present(api).setNotice({
+          id: "active-count",
+          kind: "danger",
+          label: "失敗",
+          title: "保存できませんでした",
+        });
+      });
+
+      act(() => {
         present(api).show({
           tone: "success",
           title: "1 件目の操作",
@@ -929,13 +938,17 @@ describe("ToastProvider", () => {
   });
 
   it("F6 で Toast へフォーカスを移し、閉じると件数のボタンまたはフォールバック先へ移す", async () => {
-    function FocusHarness(): ReactElement {
-      const api = useToast();
+    let api: ToastApi | undefined;
+    function FocusHarness({ onApi }: { onApi: (value: ToastApi) => void }): ReactElement {
+      const toast = useToast();
       const center = useNoticeCenter();
       const moreRef = useRef<HTMLButtonElement>(null);
+      useLayoutEffect(() => {
+        onApi(toast);
+      }, [onApi, toast]);
       return (
         <div>
-          <button onClick={() => api.show(FAILURE)} type="button">
+          <button onClick={() => toast.show(FAILURE)} type="button">
             戻す
           </button>
           <button ref={(node) => center?.registerCountButton(node)} type="button">
@@ -950,9 +963,21 @@ describe("ToastProvider", () => {
     }
     render(
       <ToastProvider>
-        <FocusHarness />
+        <FocusHarness
+          onApi={(value) => {
+            api = value;
+          }}
+        />
       </ToastProvider>,
     );
+    act(() => {
+      present(api).setNotice({
+        id: "active-count",
+        kind: "danger",
+        label: "失敗",
+        title: "保存できませんでした",
+      });
+    });
     const origin = screen.getByRole("button", { name: "戻す" });
     await userEvent.click(origin);
     expect(origin).toHaveFocus();
@@ -1111,6 +1136,14 @@ describe("ToastProvider", () => {
     }
 
     const withCount = render(<ReplaceFocusHarness showCount useFallback />);
+    act(() => {
+      present(api).setNotice({
+        id: "active-count",
+        kind: "danger",
+        label: "失敗",
+        title: "保存できませんでした",
+      });
+    });
     await userEvent.click(screen.getByRole("button", { name: "戻す" }));
     await userEvent.keyboard("{F6}");
     expect(screen.getByRole("button", { name: "知らせを閉じる" })).toHaveFocus();
@@ -1201,6 +1234,14 @@ describe("ToastProvider", () => {
     }
 
     const withCount = render(<DismissFocusHarness showCount useFallback />);
+    act(() => {
+      present(api).setNotice({
+        id: "active-count",
+        kind: "danger",
+        label: "失敗",
+        title: "保存できませんでした",
+      });
+    });
     await userEvent.click(screen.getByRole("button", { name: "戻す" }));
     await userEvent.keyboard("{F6}");
     act(() => present(api).dismiss());
@@ -1820,6 +1861,150 @@ describe("ToastProvider", () => {
       });
       expect(screen.queryByTestId("last-notice-count")).toBeNull();
       expect(screen.queryByTestId("last-notice-toast")).toBeNull();
+      const expected = withFallback ? screen.getByRole("button", { name: "…" }) : origin;
+      expect(document.activeElement).toBe(expected);
+      rendered.unmount();
+    };
+
+    await runCase(true);
+    await runCase(false);
+  });
+
+  it("最後の通知の removeNotice の直後に完了 Toast へ差し替えても、消える件数ボタンではなくフォールバック先・元の要素の順へフォーカスを移す", async () => {
+    const runCase = async (withFallback: boolean) => {
+      let api: ToastApi | undefined;
+      function RemoveThenShowHarness({
+        onApi,
+        moreRef,
+      }: {
+        onApi: (value: ToastApi) => void;
+        moreRef?: RefObject<HTMLButtonElement | null> | undefined;
+      }): ReactElement {
+        const toast = useToast();
+        useLayoutEffect(() => {
+          onApi(toast);
+        }, [onApi, toast]);
+        return (
+          <div>
+            <button type="button">元の操作</button>
+            {moreRef !== undefined && (
+              <button ref={moreRef} type="button">
+                …
+              </button>
+            )}
+            <NoticeCountButton testId="remove-show-count" />
+            <ToastViewport testIds={{ toast: "remove-show-toast", close: "remove-show-close" }} />
+          </div>
+        );
+      }
+      function Wrapper(): ReactElement {
+        const moreRef = useRef<HTMLButtonElement>(null);
+        return (
+          <ToastProvider fallbackFocusRef={withFallback ? moreRef : undefined}>
+            <RemoveThenShowHarness
+              moreRef={withFallback ? moreRef : undefined}
+              onApi={(value) => {
+                api = value;
+              }}
+            />
+          </ToastProvider>
+        );
+      }
+      const rendered = render(<Wrapper />);
+      const origin = screen.getByRole("button", { name: "元の操作" });
+      origin.focus();
+      act(() => {
+        present(api).setNotice({
+          id: "active-a",
+          kind: "warning",
+          label: "依存の注意",
+          title: "パッケージの追加は保存されません",
+        });
+        present(api).show(FAILURE);
+      });
+      expect(screen.getByTestId("remove-show-count")).toBeInTheDocument();
+      await userEvent.keyboard("{F6}");
+      expect(screen.getByTestId("remove-show-close")).toHaveFocus();
+
+      act(() => {
+        present(api).removeNotice("active-a");
+        present(api).show(SUCCESS);
+      });
+      expect(screen.queryByTestId("remove-show-count")).toBeNull();
+      expect(toastTitles()).toStrictEqual(["保存しました"]);
+      const expected = withFallback ? screen.getByRole("button", { name: "…" }) : origin;
+      expect(document.activeElement).toBe(expected);
+      rendered.unmount();
+    };
+
+    await runCase(true);
+    await runCase(false);
+  });
+
+  it("最後の通知の removeNotice の直後に dismiss を呼んでも、消える件数ボタンではなくフォールバック先・元の要素の順へフォーカスを移す", async () => {
+    const runCase = async (withFallback: boolean) => {
+      let api: ToastApi | undefined;
+      function RemoveThenDismissHarness({
+        onApi,
+        moreRef,
+      }: {
+        onApi: (value: ToastApi) => void;
+        moreRef?: RefObject<HTMLButtonElement | null> | undefined;
+      }): ReactElement {
+        const toast = useToast();
+        useLayoutEffect(() => {
+          onApi(toast);
+        }, [onApi, toast]);
+        return (
+          <div>
+            <button type="button">元の操作</button>
+            {moreRef !== undefined && (
+              <button ref={moreRef} type="button">
+                …
+              </button>
+            )}
+            <NoticeCountButton testId="remove-dismiss-count" />
+            <ToastViewport
+              testIds={{ toast: "remove-dismiss-toast", close: "remove-dismiss-close" }}
+            />
+          </div>
+        );
+      }
+      function Wrapper(): ReactElement {
+        const moreRef = useRef<HTMLButtonElement>(null);
+        return (
+          <ToastProvider fallbackFocusRef={withFallback ? moreRef : undefined}>
+            <RemoveThenDismissHarness
+              moreRef={withFallback ? moreRef : undefined}
+              onApi={(value) => {
+                api = value;
+              }}
+            />
+          </ToastProvider>
+        );
+      }
+      const rendered = render(<Wrapper />);
+      const origin = screen.getByRole("button", { name: "元の操作" });
+      origin.focus();
+      act(() => {
+        present(api).setNotice({
+          id: "active-a",
+          kind: "warning",
+          label: "依存の注意",
+          title: "パッケージの追加は保存されません",
+        });
+        present(api).show(FAILURE);
+      });
+      expect(screen.getByTestId("remove-dismiss-count")).toBeInTheDocument();
+      await userEvent.keyboard("{F6}");
+      expect(screen.getByTestId("remove-dismiss-close")).toHaveFocus();
+
+      act(() => {
+        present(api).removeNotice("active-a");
+        present(api).dismiss();
+      });
+      expect(screen.queryByTestId("remove-dismiss-count")).toBeNull();
+      expect(screen.queryByTestId("remove-dismiss-toast")).toBeNull();
       const expected = withFallback ? screen.getByRole("button", { name: "…" }) : origin;
       expect(document.activeElement).toBe(expected);
       rendered.unmount();
