@@ -421,8 +421,8 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 
 ## Constraints
 
-- 製品のコードで `unkernel` を import するのは `src/unkernel/index.ts` と `src/unkernel/kernel.ts` だけである。テストと、テスト用の偽物（`src/test/`）は除く。
-- `src/guest/` が直下と `unkernel/` を import するのは、Oxlint が止める。
+- 製品のコードで `unkernel` とそのサブパスを直接 import するのは、`src/unkernel/index.ts` と `src/unkernel/kernel.ts` に限る。それ以外のファイルからの直接 import は、テストと `src/test/` のテスト用の偽物を除いて Oxlint が止める。
+- テストを含む `src/guest/` が直下、`unkernel/`、`unkernel` を import するのも、Oxlint が止める。
 - `guest/` のファイルは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`unkernel/` に加えて `guest/` も直す。
 - React と、workspace のどの package にも dependencies で依存しない。
 - unkernel は、JSPI と cross-origin isolation を要する。JSPI が無いブラウザでは起動せず、案内を出す。
