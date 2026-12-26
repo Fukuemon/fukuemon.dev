@@ -41,6 +41,10 @@ export function ConsolePane() {
   return (
     <ConsoleEntryList
       entries={records.map(toEntry)}
+      marks={{
+        levels: { "data-element": "ログレベルの絞り込み", "data-kind": "操作" },
+        body: { "data-element": "コンソール" },
+      }}
       state={state}
       testIds={{ levels: "playground-code-console-levels", body: "playground-code-console" }}
     />

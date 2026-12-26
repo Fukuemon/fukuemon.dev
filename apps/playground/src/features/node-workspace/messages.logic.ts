@@ -1,4 +1,5 @@
 import type { BootFailureReason, BootNotice, BootStage } from "@fukuemon/node-runtime";
+import type { ElementMark } from "@fukuemon/ui";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules.logic";
 import type { Startup } from "./session-state.logic";
@@ -25,6 +26,16 @@ export const MOVE_DIALOG_TEST_IDS = {
   moveTree: "playground-code-file-move-dialog-tree",
   moveError: "playground-code-file-move-dialog-error",
 };
+
+/** ファイルの一覧の、移す先を選ぶダイアログの構成要素の目印。 */
+export const MOVE_DIALOG_MARKS = {
+  moveDialog: { "data-element": "ダイアログ本体" },
+  moveConfirm: { "data-element": "「移動する」ボタン", "data-kind": "操作" },
+  moveCancel: { "data-element": "「やめる」ボタン", "data-kind": "操作" },
+  moveTitle: { "data-element": "ダイアログ見出し" },
+  moveTree: { "data-element": "移す先のディレクトリ一覧", "data-kind": "入力" },
+  moveError: { "data-element": "移す先の誤りの文" },
+} as const satisfies Record<string, ElementMark>;
 
 /** 起動の進みの題。プレビューの代わりに出す。 */
 export const BOOTING_TITLE = "Node の実行環境を起動しています";
@@ -118,6 +129,12 @@ export const PREVIEW_BAR_TEST_IDS = {
   reload: "playground-code-reload",
   url: "playground-code-url",
 };
+
+/** プレビューのペインの、上の帯の構成要素の目印。起動を待つ間のペインと同じにする。 */
+export const PREVIEW_BAR_MARKS = {
+  reload: { "data-element": "「再読み込み」ボタン", "data-kind": "操作" },
+  url: { "data-element": "URL の入力欄", "data-kind": "入力" },
+} as const satisfies Record<string, ElementMark>;
 
 /** 保存できないときの説明。保存の状態のヘルプと、まとめた状態バッジの詳細で共有する。 */
 export const SAVE_CANNOT_DETAIL =

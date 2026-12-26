@@ -31,7 +31,12 @@ export function SqlSwitch({
     </div>
   );
   return (
-    <div className={styles["root"]} data-testid="playground-code-sql-switch">
+    <div
+      className={styles["root"]}
+      data-element="SQL の切り替え"
+      data-kind="操作"
+      data-testid="playground-code-sql-switch"
+    >
       <Tabs
         band="subtle"
         density="compact"

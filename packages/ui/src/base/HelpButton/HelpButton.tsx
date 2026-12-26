@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type ReactNode, useId, useRef, useState } from "react";
 
+import type { ElementMark } from "../element-mark";
 import { IconButton } from "../IconButton/IconButton";
 import { usePopoverDismiss } from "../popover/usePopoverDismiss";
 import styles from "./HelpButton.module.css";
@@ -14,6 +15,8 @@ export type HelpButtonProps = {
   density?: "default" | "compact";
   /** ボタンと説明の `data-testid`。 */
   testIds?: { button: string; panel: string };
+  /** ボタンと説明の構成要素の目印。 */
+  marks?: { button?: ElementMark | undefined; panel?: ElementMark | undefined } | undefined;
 };
 
 /**
@@ -27,6 +30,7 @@ export function HelpButton({
   children,
   density = "default",
   testIds,
+  marks,
 }: HelpButtonProps) {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -45,6 +49,7 @@ export function HelpButton({
         aria-controls={isOpen ? panelId : undefined}
         aria-expanded={isOpen}
         data-testid={testIds?.button}
+        {...marks?.button}
         density={density}
         icon={
           <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
@@ -68,6 +73,7 @@ export function HelpButton({
           className={clsx(styles["panel"], density === "compact" && styles["compact"])}
           data-focus-ring={density === "compact" ? "inset" : "outer"}
           data-testid={testIds?.panel}
+          {...marks?.panel}
           id={panelId}
           // constraint: 説明の文字を押したときに、フォーカスを説明へ移す。移らないと、フォーカスが body へ移り、focusout で説明が閉じ、Escape キーも届かない
           tabIndex={-1}

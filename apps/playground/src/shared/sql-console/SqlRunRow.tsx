@@ -28,6 +28,8 @@ export function SqlRunRow({
   return (
     <div className={styles["root"]}>
       <Button
+        data-element="「SQL を実行」ボタン"
+        data-kind="操作"
         data-testid="playground-code-sql-run"
         isLoading={running}
         onClick={onRun}

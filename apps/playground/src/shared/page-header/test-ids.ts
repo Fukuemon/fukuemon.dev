@@ -1,3 +1,5 @@
+import type { ElementMark } from "@fukuemon/ui";
+
 /** 「初期の状態に戻す」の確認の testid。コードを動かす画面と、SQL のパネルだけの画面で同じにする。 */
 export const RESET_DIALOG_TEST_IDS = {
   dialog: "playground-code-reset-dialog",
@@ -7,6 +9,15 @@ export const RESET_DIALOG_TEST_IDS = {
   body: "playground-code-reset-dialog-body",
 };
 
+/** 「初期の状態に戻す」の確認の構成要素の目印。コードを動かす画面と、SQL のパネルだけの画面で同じにする。 */
+export const RESET_DIALOG_MARKS = {
+  dialog: { "data-element": "ダイアログ本体" },
+  confirm: { "data-element": "「初期の状態に戻す」ボタン", "data-kind": "操作" },
+  cancel: { "data-element": "「やめる」ボタン", "data-kind": "操作" },
+  title: { "data-element": "ダイアログ見出し" },
+  body: { "data-element": "確認の説明と注意" },
+} as const satisfies Record<string, ElementMark>;
+
 export const SAMPLE_SWITCH_DIALOG_TEST_IDS = {
   dialog: "playground-code-sample-switch-dialog",
   confirm: "playground-code-sample-switch-dialog-submit",
@@ -14,3 +25,11 @@ export const SAMPLE_SWITCH_DIALOG_TEST_IDS = {
   title: "playground-code-sample-switch-dialog-title",
   body: "playground-code-sample-switch-dialog-body",
 };
+
+export const SAMPLE_SWITCH_DIALOG_MARKS = {
+  dialog: { "data-element": "ダイアログ本体" },
+  confirm: { "data-element": "「切り替える」ボタン", "data-kind": "操作" },
+  cancel: { "data-element": "「やめる」ボタン", "data-kind": "操作" },
+  title: { "data-element": "ダイアログ見出し" },
+  body: { "data-element": "確認の説明" },
+} as const satisfies Record<string, ElementMark>;

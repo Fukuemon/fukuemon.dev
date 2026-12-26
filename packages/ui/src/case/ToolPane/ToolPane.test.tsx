@@ -47,4 +47,20 @@ describe("ToolPane", () => {
       tokenColor("surface-pane-subtle"),
     );
   });
+
+  it("bodyMark を渡すと中身の領域に目印を付け、渡さないと付けない", () => {
+    const { container, rerender } = render(
+      <ToolPane bodyMark={{ "data-element": "コンソール" }} bodyTestId="body" title="コンソール">
+        <p>中身</p>
+      </ToolPane>,
+    );
+    expect(screen.getByTestId("body")).toHaveAttribute("data-element", "コンソール");
+
+    rerender(
+      <ToolPane title="コンソール">
+        <p>中身</p>
+      </ToolPane>,
+    );
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

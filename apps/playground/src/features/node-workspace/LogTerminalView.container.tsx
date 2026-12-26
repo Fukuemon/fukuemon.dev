@@ -62,6 +62,7 @@ export function LogTerminalView({
           <pre
             aria-label="端末の出力の文字"
             className={styles["text"]}
+            data-element="文字の面"
             data-testid="playground-code-terminal-text"
             ref={textRef}
           >
@@ -70,6 +71,8 @@ export function LogTerminalView({
           <div className={styles["textBar"]}>
             <p className={styles["hint"]}>{terminalTextHint}</p>
             <Button
+              data-element="「端末に戻る」ボタン"
+              data-kind="操作"
               data-testid="playground-code-terminal-text-close"
               onClick={closeText}
               size="XS"

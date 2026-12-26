@@ -53,9 +53,15 @@ function MaterialLicenses({ materialId }: { materialId: string }) {
       return <NotFound />;
     case "unavailable":
       return (
-        <div className={styles["block"]} data-testid="playground-licenses-load-failed">
+        <div
+          className={styles["block"]}
+          data-element="読み込み失敗の案内"
+          data-testid="playground-licenses-load-failed"
+        >
           <p className={styles["text"]}>ライセンスの情報を読み込めませんでした。</p>
           <Button
+            data-element="「読み直す」ボタン"
+            data-kind="操作"
             data-testid="playground-licenses-retry"
             onClick={() => window.location.reload()}
             size="XS"
@@ -70,7 +76,11 @@ function MaterialLicenses({ materialId }: { materialId: string }) {
 
 function NotFound() {
   return (
-    <div className={styles["block"]} data-testid="playground-licenses-not-found">
+    <div
+      className={styles["block"]}
+      data-element="見つからない旨の案内"
+      data-testid="playground-licenses-not-found"
+    >
       <p className={styles["text"]}>指定した教材のライセンスの情報が見つかりません。</p>
       <Guides />
     </div>
@@ -81,12 +91,24 @@ function Guides() {
   return (
     <ul aria-label="ほかのページ" className={styles["list"]}>
       <li>
-        <Link data-testid="playground-licenses-samples" href={SAMPLE_LIST_URL} isStandalone>
+        <Link
+          data-element="「サンプルのライセンスの一覧」リンク"
+          data-kind="操作"
+          data-testid="playground-licenses-samples"
+          href={SAMPLE_LIST_URL}
+          isStandalone
+        >
           サンプルのライセンスの一覧
         </Link>
       </li>
       <li>
-        <Link data-testid="playground-licenses-list" href={PLAYGROUND_LIST_URL} isStandalone>
+        <Link
+          data-element="「プレイグラウンドの一覧」リンク"
+          data-kind="操作"
+          data-testid="playground-licenses-list"
+          href={PLAYGROUND_LIST_URL}
+          isStandalone
+        >
           プレイグラウンドの一覧
         </Link>
       </li>
@@ -104,6 +126,8 @@ function SampleList() {
         {NODE_SAMPLES.map((sample) => (
           <li key={sample.id}>
             <Link
+              data-element={`「${sample.name}」のライセンスのリンク`}
+              data-kind="操作"
               data-testid={`playground-licenses-sample-${sample.id}`}
               href={`${SAMPLE_LIST_URL}?material=${materialIdOf(sample.id)}`}
               isStandalone
@@ -116,6 +140,8 @@ function SampleList() {
       <ul aria-label="ソースとほかのページ" className={styles["list"]}>
         <li>
           <Link
+            data-element="「Alpine のソース」リンク"
+            data-kind="操作"
             data-testid="playground-licenses-alpine-source"
             href={ALPINE_SOURCE_URL}
             isExternal
@@ -125,7 +151,13 @@ function SampleList() {
           </Link>
         </li>
         <li>
-          <Link data-testid="playground-licenses-list" href={PLAYGROUND_LIST_URL} isStandalone>
+          <Link
+            data-element="「プレイグラウンドの一覧」リンク"
+            data-kind="操作"
+            data-testid="playground-licenses-list"
+            href={PLAYGROUND_LIST_URL}
+            isStandalone
+          >
             プレイグラウンドの一覧
           </Link>
         </li>

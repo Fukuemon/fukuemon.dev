@@ -40,7 +40,9 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
       onSelect={(path) => dispatch({ type: "select-tab", path })}
       selectedId={activeFile}
       emptyMessage="ファイルの一覧からファイルを開いてください。"
+      tabsMark={{ "data-element": "ファイルのタブ", "data-kind": "操作" }}
       tabsTestId="playground-code-file-tabs"
+      bodyMark={{ "data-element": "エディタ", "data-kind": "入力" }}
       bodyTestId="playground-code-editor"
       actions={
         runtime && (

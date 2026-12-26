@@ -26,6 +26,7 @@ export function SqlResults({
   return (
     <section
       aria-label="実行の結果"
+      data-element="結果の表"
       data-testid="playground-code-sql-result"
       className={dense ? `${styles["root"]} ${styles["dense"]}` : styles["root"]}
     >

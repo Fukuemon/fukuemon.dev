@@ -11,7 +11,13 @@ export function ListBackLink() {
     <span className={styles["root"]}>
       {/* Link の下の 4px の padding は hover の罫の場所なので外さず、包む span で打ち消して文字を帯の中央にそろえる（apps/playground/adr/flush-panes.md） */}
       <span className={styles["link"]}>
-        <Link data-testid="playground-code-header-list" href={PLAYGROUND_LIST_URL} isStandalone>
+        <Link
+          data-element="「プレイグラウンド」リンク"
+          data-kind="操作"
+          data-testid="playground-code-header-list"
+          href={PLAYGROUND_LIST_URL}
+          isStandalone
+        >
           プレイグラウンド
         </Link>
       </span>

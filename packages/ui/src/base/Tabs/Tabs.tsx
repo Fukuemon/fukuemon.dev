@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
+import type { ElementMark } from "../element-mark";
 import styles from "./Tabs.module.css";
 
 /** タブの 1 つ。closable のタブには閉じるボタンを付ける。 */
@@ -39,6 +40,8 @@ export type TabsProps = {
   band?: "plain" | "subtle" | undefined;
   /** タブの並び（`tablist`）に付ける `data-testid`。 */
   testId?: string | undefined;
+  /** タブの並び（`tablist`）に付ける構成要素の目印。 */
+  mark?: ElementMark | undefined;
 };
 
 /**
@@ -61,6 +64,7 @@ export function Tabs({
   end,
   band = "plain",
   testId,
+  mark,
 }: TabsProps) {
   const isCompact = density === "compact";
   const baseId = useId();
@@ -99,6 +103,7 @@ export function Tabs({
       aria-label={label}
       className={clsx(styles["list"], hasEnd ? styles["listWithEnd"] : [bordered, bandColor])}
       data-testid={testId}
+      {...mark}
       role="tablist"
     >
       {items.map((item, index) => {

@@ -267,14 +267,14 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | プロジェクトの名前                     | 操作 | `playground-code-sample-menu`          |
 | サンプルのメニューの項目               | 操作 | `playground-code-sample-item-{id}`     |
 | 「初期の状態に戻す」ボタン             | 操作 | `playground-code-reset`                |
-| 「取り消す」ボタン                     | 操作 |                                        |
-| 「保存」ボタン                         | 操作 |                                        |
+| 「取り消す」ボタン                     | 操作 | `playground-code-undo`                 |
+| 「保存」ボタン                         | 操作 | `playground-code-save`                 |
 | 保存の状態                             | 表示 | `playground-code-save-status`          |
 | 保存の状態のヘルプ                     | 操作 | `playground-code-help`                 |
 | 保存の状態のヘルプの説明               | 表示 | `playground-code-help-text`            |
 | 「ライセンス」リンク                   | 操作 | `playground-code-licenses`             |
 | 「実行」ボタン                         | 操作 | `playground-code-run`                  |
-| キーの一覧                             | 操作 |                                        |
+| キーの一覧                             | 操作 | `playground-code-shortcuts`            |
 | 「…」メニューボタン                    | 操作 | `playground-code-menu`                 |
 | メニューの「実行環境を起動し直す」     | 操作 | `playground-code-menu-restart`         |
 | メニューの「初期の状態に戻す」         | 操作 | `playground-code-menu-reset`           |
@@ -287,7 +287,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | ファイルの一覧                         | 操作 | `playground-code-files`                |
 | ファイルのタブ                         | 操作 | `playground-code-file-tabs`            |
 | パンくず                               | 表示 | `playground-code-breadcrumbs`          |
-| 「差分」ボタン                         | 操作 |                                        |
+| 「差分」ボタン                         | 操作 | `playground-code-diff`                 |
 | エディタ                               | 入力 | `playground-code-editor`               |
 | 「再読み込み」ボタン                   | 操作 | `playground-code-reload`               |
 | URL の入力欄                           | 入力 | `playground-code-url`                  |
@@ -298,7 +298,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | 「実行環境を起動し直す」ボタン         | 操作 | `playground-code-restart`              |
 | 下のタブ                               | 操作 | `playground-code-mobile-tabs`          |
 | ターミナルの切り替え                   | 操作 | `playground-code-terminal-switch`      |
-| ターミナル                             | 入力 |                                        |
+| ターミナル                             | 入力 | `playground-code-terminal`             |
 | ログ                                   | 表示 | `playground-code-log`                  |
 | install の前の注意                     | 表示 | `playground-code-install-warning`      |
 | ビルドのエラー                         | 表示 | `playground-code-build-error`          |

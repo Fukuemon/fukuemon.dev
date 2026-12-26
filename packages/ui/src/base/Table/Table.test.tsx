@@ -138,4 +138,32 @@ describe("Table", () => {
     expect(getComputedStyle(screen.getByRole("cell", { name: "1980" })).textAlign).toBe("right");
     expect(getComputedStyle(screen.getByRole("cell", { name: "notebook" })).textAlign).toBe("left");
   });
+
+  it("captionMark を渡すと caption に目印を付け、渡さないと付けない", () => {
+    const { container, rerender } = render(
+      <Table
+        caption="結果（2 行）"
+        captionMark={{ "data-element": "結果の行数" }}
+        captionTestId="caption"
+      >
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>1</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table>,
+    );
+    expect(screen.getByTestId("caption")).toHaveAttribute("data-element", "結果の行数");
+
+    rerender(
+      <Table caption="結果（2 行）">
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>1</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table>,
+    );
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });
