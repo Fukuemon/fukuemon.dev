@@ -488,6 +488,132 @@ describe("ToastProvider", () => {
     }
   });
 
+  it("失敗・注意・お知らせが出ている間に別の失敗・注意・お知らせが出たら置き換え、前の通知は履歴に入れて帯へ戻さない（A1）", () => {
+    const { api, center } = renderHarness();
+    act(() => {
+      api().show({
+        id: "first-failure",
+        tone: "danger",
+        title: "1 件目の失敗",
+        urgency: "alert",
+      });
+    });
+    act(() => {
+      api().show({
+        id: "second-warning",
+        tone: "warning",
+        title: "2 件目の注意",
+        urgency: "status",
+      });
+    });
+    expect({
+      shown: toastTitles(),
+      historyIds: center().history.map((item) => item.id),
+      historyTitles: center().history.map((item) => item.title),
+    }).toStrictEqual({
+      shown: ["2 件目の注意"],
+      historyIds: ["first-failure"],
+      historyTitles: ["1 件目の失敗"],
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }));
+    expect({
+      shown: toastTitles(),
+      historyIds: center().history.map((item) => item.id),
+    }).toStrictEqual({
+      shown: [],
+      historyIds: ["second-warning", "first-failure"],
+    });
+  });
+
+  it("「取り消す」付きが出ている間に完了、失敗の順で来たら、完了は読み上げだけを行い消えた後に失敗だけを出す（U1）", () => {
+    vi.useFakeTimers();
+    try {
+      const { api } = renderHarness();
+      act(() => {
+        api().show({
+          tone: "success",
+          title: "初期の状態に戻しました",
+          urgency: "status",
+          undo: { onAction: vi.fn() },
+        });
+      });
+      act(() => {
+        api().show(SUCCESS);
+      });
+      expect(screen.getByRole("status")).toHaveTextContent("完了: 保存しました");
+      act(() => {
+        api().show(FAILURE);
+      });
+      expect(screen.getByRole("alert")).toHaveTextContent("失敗: 初期状態に戻せませんでした");
+      expect(toastTitles()).toStrictEqual(["初期の状態に戻しました"]);
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(toastTitles()).toStrictEqual(["初期状態に戻せませんでした"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("「取り消す」付きが出ている間に完了が 2 件続いたら後の 1 件だけを出し、完了の後に 2 件目の「取り消す」付きが来たら 2 件目を出す（U2）", () => {
+    vi.useFakeTimers();
+    try {
+      const { api } = renderHarness();
+      act(() => {
+        api().show({
+          tone: "success",
+          title: "1 件目の取り消し",
+          urgency: "status",
+          undo: { onAction: vi.fn() },
+        });
+      });
+      act(() => {
+        api().show({ tone: "success", title: "先の完了", urgency: "status" });
+      });
+      expect(screen.getByRole("status")).toHaveTextContent("完了: 先の完了");
+      act(() => {
+        api().show({ tone: "success", title: "後の完了", urgency: "status" });
+      });
+      expect(screen.getByRole("status")).toHaveTextContent("完了: 後の完了");
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(toastTitles()).toStrictEqual(["後の完了"]);
+      act(() => {
+        vi.advanceTimersByTime(4000);
+      });
+      expect(toastTitles()).toStrictEqual([]);
+
+      const secondUndo = vi.fn();
+      act(() => {
+        api().show({
+          tone: "success",
+          title: "先頭の取り消し",
+          urgency: "status",
+          undo: { onAction: vi.fn() },
+        });
+        api().show({ tone: "success", title: "間の完了", urgency: "status" });
+        api().show({
+          tone: "success",
+          title: "後の取り消し",
+          urgency: "status",
+          undo: { onAction: secondUndo },
+        });
+      });
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(toastTitles()).toStrictEqual(["後の取り消し"]);
+      fireEvent.click(screen.getByRole("button", { name: "取り消す" }));
+      expect(secondUndo).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("「取り消す」付きが 2 件続いたとき、2 件目も帯に出て押せる", () => {
     vi.useFakeTimers();
     try {
@@ -913,6 +1039,96 @@ describe("ToastProvider", () => {
     await userEvent.keyboard("{Enter}");
     expect({ toasts: toastTitles(), focused: document.activeElement === origin }).toStrictEqual({
       toasts: [],
+      focused: true,
+    });
+  });
+
+  it("閉じるボタンにフォーカスがあるときに別の残す通知へ替われば閉じるボタンに留まり、ボタンの無い完了へ替われば件数ボタン・フォールバック先・元の要素の順へ移す（U3）", async () => {
+    let api: ToastApi | undefined;
+    function ReplaceFocusHarness({
+      showCount,
+      useFallback,
+    }: {
+      showCount: boolean;
+      useFallback: boolean;
+    }): ReactElement {
+      const moreRef = useRef<HTMLButtonElement>(null);
+      return (
+        <ToastProvider fallbackFocusRef={useFallback ? moreRef : undefined}>
+          <ReplaceFocusBody
+            moreRef={moreRef}
+            onApi={(value) => {
+              api = value;
+            }}
+            showCount={showCount}
+          />
+        </ToastProvider>
+      );
+    }
+    function ReplaceFocusBody({
+      showCount,
+      moreRef,
+      onApi,
+    }: {
+      showCount: boolean;
+      moreRef: React.RefObject<HTMLButtonElement | null>;
+      onApi: (value: ToastApi) => void;
+    }): ReactElement {
+      const toast = useToast();
+      const center = useNoticeCenter();
+      useLayoutEffect(() => {
+        onApi(toast);
+      }, [onApi, toast]);
+      return (
+        <div>
+          <button onClick={() => toast.show(FAILURE)} type="button">
+            戻す
+          </button>
+          {showCount && (
+            <button ref={(node) => center?.registerCountButton(node)} type="button">
+              失敗 1
+            </button>
+          )}
+          <button ref={moreRef} type="button">
+            メニュー
+          </button>
+          <ToastViewport />
+        </div>
+      );
+    }
+
+    const withCount = render(<ReplaceFocusHarness showCount useFallback />);
+    await userEvent.click(screen.getByRole("button", { name: "戻す" }));
+    await userEvent.keyboard("{F6}");
+    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toHaveFocus();
+    act(() => {
+      present(api).show({ tone: "warning", title: "別の注意", urgency: "status" });
+    });
+    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toHaveFocus();
+    act(() => {
+      present(api).show(SUCCESS);
+    });
+    expect(screen.getByRole("button", { name: "失敗 1" })).toHaveFocus();
+    withCount.unmount();
+
+    const withFallback = render(<ReplaceFocusHarness showCount={false} useFallback />);
+    await userEvent.click(screen.getByRole("button", { name: "戻す" }));
+    await userEvent.keyboard("{F6}");
+    act(() => {
+      present(api).show(SUCCESS);
+    });
+    expect(screen.getByRole("button", { name: "メニュー" })).toHaveFocus();
+    withFallback.unmount();
+
+    render(<ReplaceFocusHarness showCount={false} useFallback={false} />);
+    const origin = screen.getByRole("button", { name: "戻す" });
+    await userEvent.click(origin);
+    await userEvent.keyboard("{F6}");
+    act(() => {
+      present(api).show(SUCCESS);
+    });
+    expect({ toasts: toastTitles(), focused: document.activeElement === origin }).toStrictEqual({
+      toasts: ["保存しました"],
       focused: true,
     });
   });

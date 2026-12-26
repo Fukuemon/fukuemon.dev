@@ -304,6 +304,7 @@ export function ToastProvider({
       const hasFocusInToast =
         activeElement instanceof HTMLElement &&
         activeElement.closest("[data-toast-viewport]") !== null;
+      const hasFocusOnButtonInToast = hasFocusInToast && activeElement.closest("button") !== null;
 
       const transition = transitionToastQueue(queueStateRef.current, event);
       queueStateRef.current = transition.state;
@@ -317,13 +318,14 @@ export function ToastProvider({
         }
       }
 
-      if (transition.recordHistory !== undefined) {
-        recordToastHistory(transition.recordHistory);
+      for (const historyEntry of transition.recordHistory) {
+        recordToastHistory(historyEntry);
       }
 
       const shouldRestoreFocus =
         transition.focus === "restore-always" ||
-        (transition.focus === "restore-if-in-toast" && hasFocusInToast);
+        (transition.focus === "restore-if-in-toast" && hasFocusInToast) ||
+        (transition.focus === "restore-if-button-in-toast" && hasFocusOnButtonInToast);
       if (shouldRestoreFocus) {
         focusInsideRef.current = false;
         const restored = restoreFocusAfterToast();

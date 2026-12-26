@@ -62,7 +62,11 @@ export type ToastTimerEffect =
   | Readonly<{ kind: "start"; entry: TimedToast }>;
 
 /** 状態遷移の後にフォーカスへ行う操作。 */
-type ToastFocusEffect = "none" | "restore-if-in-toast" | "restore-always";
+type ToastFocusEffect =
+  | "none"
+  | "restore-if-in-toast"
+  | "restore-if-button-in-toast"
+  | "restore-always";
 
 /** 1 回の状態遷移の結果と、状態・タイマー・フォーカスの更新後に実行する作用。 */
 export type ToastQueueTransition = Readonly<{
@@ -70,7 +74,7 @@ export type ToastQueueTransition = Readonly<{
   currentChanged: boolean;
   timer: ToastTimerEffect;
   focus: ToastFocusEffect;
-  recordHistory: ShownToast | undefined;
+  recordHistory: readonly ShownToast[];
   callback: (() => void) | undefined;
 }>;
 
@@ -108,25 +112,57 @@ const timerEffectForActive = (active: ActiveToastSlot): ToastTimerEffect => {
   }
 };
 
+const persistentOf = (active: ActiveToastSlot): PersistentToast | undefined => {
+  switch (active.kind) {
+    case "idle":
+      return undefined;
+    case "persistent":
+      return active.current;
+    case "timed":
+      return active.returnTo;
+  }
+};
+
+type SlotApplyResult = Readonly<{
+  active: ActiveToastSlot;
+  replacedPersistent: PersistentToast | undefined;
+}>;
+
 /**
  * 「取り消す」付きが出ていない状態へ通知を 1 件適用する。
- * 失敗・注意・お知らせどうしの置き換え（A1）、待機列の完了の扱い（U1・U2）はここを通る。
+ * 失敗・注意・お知らせが別の残す通知で置き換わるときは、前の残す通知を「これまでの通知」へ回す。
  */
-const applyShowToSlot = (active: ActiveToastSlot, entry: ShownToast): ActiveToastSlot => {
+const applyShowToSlot = (active: ActiveToastSlot, entry: ShownToast): SlotApplyResult => {
   if (entry.durationMs === undefined) {
-    // constraint: 残す通知どうしの差し替え（A1）は、答えが届くまで今の動きのまま置き換える
-    return { kind: "persistent", current: entry };
+    return {
+      active: { kind: "persistent", current: entry },
+      replacedPersistent: persistentOf(active),
+    };
   }
   switch (active.kind) {
     case "idle":
-      return { kind: "timed", current: entry, returnTo: undefined };
+      return {
+        active: { kind: "timed", current: entry, returnTo: undefined },
+        replacedPersistent: undefined,
+      };
     case "persistent":
-      return { kind: "timed", current: entry, returnTo: active.current };
+      return {
+        active: { kind: "timed", current: entry, returnTo: active.current },
+        replacedPersistent: undefined,
+      };
     case "timed":
       // constraint: 表示中の完了は別の時間付き Toast が来たら捨て、残す通知の戻り先だけを引き継ぐ
-      return { kind: "timed", current: entry, returnTo: active.returnTo };
+      return {
+        active: { kind: "timed", current: entry, returnTo: active.returnTo },
+        replacedPersistent: undefined,
+      };
   }
 };
+
+type ResolvedAfterRemoval = Readonly<{
+  state: ToastQueueState;
+  recordHistory: readonly ShownToast[];
+}>;
 
 /**
  * 現在の Toast が終わった後に、戻る先の残す通知と待機列から次の状態を決める。
@@ -135,21 +171,32 @@ const applyShowToSlot = (active: ActiveToastSlot, entry: ShownToast): ActiveToas
 const resolveAfterCurrentRemoved = (
   active: Exclude<ActiveToastSlot, { kind: "idle" }>,
   queue: readonly ShownToast[],
-): ToastQueueState => {
+): ResolvedAfterRemoval => {
   let nextActive: ActiveToastSlot =
     active.kind === "timed" && active.returnTo !== undefined
       ? { kind: "persistent", current: active.returnTo }
       : { kind: "idle" };
+  const replacedHistory: ShownToast[] = [];
 
   for (let index = 0; index < queue.length; index += 1) {
     const queued = queue[index];
     if (queued === undefined) continue;
-    nextActive = applyShowToSlot(nextActive, queued);
+    const applied = applyShowToSlot(nextActive, queued);
+    nextActive = applied.active;
+    if (applied.replacedPersistent !== undefined) {
+      replacedHistory.push(applied.replacedPersistent);
+    }
     if (nextActive.kind === "timed" && isUndoToast(nextActive.current)) {
-      return { active: nextActive, queue: queue.slice(index + 1) };
+      return {
+        state: { active: nextActive, queue: queue.slice(index + 1) },
+        recordHistory: replacedHistory,
+      };
     }
   }
-  return { active: nextActive, queue: [] };
+  return {
+    state: { active: nextActive, queue: [] },
+    recordHistory: replacedHistory,
+  };
 };
 
 const noOpTransition = (state: ToastQueueState): ToastQueueTransition => ({
@@ -157,7 +204,7 @@ const noOpTransition = (state: ToastQueueState): ToastQueueTransition => ({
   currentChanged: false,
   timer: { kind: "keep" },
   focus: "none",
-  recordHistory: undefined,
+  recordHistory: [],
   callback: undefined,
 });
 
@@ -180,18 +227,19 @@ export function transitionToastQueue(
           currentChanged: false,
           timer: { kind: "keep" },
           focus: "none",
-          recordHistory: undefined,
+          recordHistory: [],
           callback: undefined,
         };
       }
-      const nextActive = applyShowToSlot(state.active, event.entry);
-      // constraint: 差し替え時のフォーカス移動（U3）は答えが届くまで動かさない
+      const applied = applyShowToSlot(state.active, event.entry);
+      const removesCloseButton =
+        state.active.kind === "persistent" && applied.active.kind === "timed";
       return {
-        state: { active: nextActive, queue: state.queue },
+        state: { active: applied.active, queue: state.queue },
         currentChanged: true,
-        timer: timerEffectForActive(nextActive),
-        focus: "none",
-        recordHistory: undefined,
+        timer: timerEffectForActive(applied.active),
+        focus: removesCloseButton ? "restore-if-button-in-toast" : "none",
+        recordHistory: applied.replacedPersistent !== undefined ? [applied.replacedPersistent] : [],
         callback: undefined,
       };
     }
@@ -199,7 +247,7 @@ export function transitionToastQueue(
     case "finish-current": {
       if (state.active.kind === "idle") return noOpTransition(state);
       const finished = state.active.current;
-      const nextState = resolveAfterCurrentRemoved(state.active, state.queue);
+      const resolved = resolveAfterCurrentRemoved(state.active, state.queue);
       const callback =
         event.reason === "expire"
           ? finished.options.onExpire
@@ -207,11 +255,12 @@ export function transitionToastQueue(
             ? finished.options.undo?.onAction
             : undefined;
       return {
-        state: nextState,
+        state: resolved.state,
         currentChanged: true,
-        timer: timerEffectForActive(nextState.active),
+        timer: timerEffectForActive(resolved.state.active),
         focus: event.reason === "close" ? "restore-always" : "restore-if-in-toast",
-        recordHistory: event.reason === "close" ? finished : undefined,
+        recordHistory:
+          event.reason === "close" ? [finished, ...resolved.recordHistory] : resolved.recordHistory,
         callback,
       };
     }
@@ -226,7 +275,7 @@ export function transitionToastQueue(
           currentChanged: false,
           timer: { kind: "keep" },
           focus: "none",
-          recordHistory: undefined,
+          recordHistory: [],
           callback: undefined,
         };
       }
@@ -239,20 +288,20 @@ export function transitionToastQueue(
           currentChanged: false,
           timer: { kind: "keep" },
           focus: "none",
-          recordHistory: undefined,
+          recordHistory: [],
           callback: undefined,
         };
       }
       if (state.active.kind === "idle" || state.active.current.id !== event.id) {
         return noOpTransition(state);
       }
-      const nextState = resolveAfterCurrentRemoved(state.active, state.queue);
+      const resolved = resolveAfterCurrentRemoved(state.active, state.queue);
       return {
-        state: nextState,
+        state: resolved.state,
         currentChanged: true,
-        timer: timerEffectForActive(nextState.active),
+        timer: timerEffectForActive(resolved.state.active),
         focus: "restore-if-in-toast",
-        recordHistory: undefined,
+        recordHistory: resolved.recordHistory,
         callback: undefined,
       };
     }
@@ -267,7 +316,7 @@ export function transitionToastQueue(
               currentChanged: false,
               timer: { kind: "keep" },
               focus: "none",
-              recordHistory: undefined,
+              recordHistory: [],
               callback: undefined,
             }
           : noOpTransition(state);
@@ -279,13 +328,13 @@ export function transitionToastQueue(
       const returnToChanged = cleanedActive !== state.active;
 
       if (cleanedActive.current.options.id === event.noticeId) {
-        const nextState = resolveAfterCurrentRemoved(cleanedActive, nextQueue);
+        const resolved = resolveAfterCurrentRemoved(cleanedActive, nextQueue);
         return {
-          state: nextState,
+          state: resolved.state,
           currentChanged: true,
-          timer: timerEffectForActive(nextState.active),
+          timer: timerEffectForActive(resolved.state.active),
           focus: "restore-if-in-toast",
-          recordHistory: undefined,
+          recordHistory: resolved.recordHistory,
           callback: undefined,
         };
       }
@@ -295,7 +344,7 @@ export function transitionToastQueue(
           currentChanged: false,
           timer: { kind: "keep" },
           focus: "none",
-          recordHistory: undefined,
+          recordHistory: [],
           callback: undefined,
         };
       }
@@ -309,7 +358,7 @@ export function transitionToastQueue(
         currentChanged: hadActive,
         timer: { kind: "clear" },
         focus: "restore-if-in-toast",
-        recordHistory: undefined,
+        recordHistory: [],
         callback: undefined,
       };
     }
