@@ -1,28 +1,39 @@
 ---
-// 2 つ目の和紙。経歴を年ごとの詳細の開閉で並べる
+// 2 つ目のセクション。経歴を年ごとの詳細の開閉で並べ、最後の行は最初から開いて表示する
 import { career } from "./profile.logic";
 import styles from "./paper.module.css";
 ---
 
-<section class={styles["section"]} data-garden-card data-testid="top-garden-career" aria-labelledby="career">
-  <h2 id="career" class={styles["headingMd"]}>経歴</h2>
-  <ul>
-    {
-      career.map(({ year, title, detail }, index) => (
-        <li class={styles["row"]}>
-          <details name="career">
-            <summary class={styles["summary"]} data-focus-ring="outer" data-testid={`top-garden-career-item-${index}`}>
-              <span class={styles["year"]}>{year}</span>
-              <span class={styles["title"]}>{title}</span>
-            </summary>
-            <div class={styles["detail"]}>
-              {detail.map((line) => (
-                <p>{line.map(({ text, s }) => (s ? <s>{text}</s> : text))}</p>
-              ))}
-            </div>
-          </details>
-        </li>
-      ))
-    }
-  </ul>
+<section
+  class:list={[styles["section"], styles["titledSection"]]}
+  data-garden-card
+  data-testid="top-garden-career"
+  aria-labelledby="career"
+>
+  <h2 id="career" class={styles["sectionHeading"]} data-garden-margin>経歴</h2>
+  <div class={styles["sectionBody"]} data-garden-margin>
+    <ul>
+      {
+        career.map(({ year, title, detail }, index) => (
+          <li class={styles["row"]}>
+            <details name="career" open={index === career.length - 1}>
+              <summary
+                class={styles["summary"]}
+                data-focus-ring="outer"
+                data-testid={`top-garden-career-item-${index}`}
+              >
+                <span class={styles["year"]}>{year}</span>
+                <span class={styles["title"]}>{title}</span>
+              </summary>
+              <div class={styles["detail"]}>
+                {detail.map((line) => (
+                  <p>{line.map(({ text, s }) => (s ? <s>{text}</s> : text))}</p>
+                ))}
+              </div>
+            </details>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
 </section>

@@ -89,6 +89,8 @@
     --app-color-garden-mist-night: var(--app-dark-color-garden-mist-night);
     --app-color-garden-ink-night: var(--app-dark-color-garden-ink-night);
     --app-color-garden-edge-night: var(--app-dark-color-garden-edge-night);
+    --app-color-garden-seal: var(--app-dark-color-garden-seal);
+    --app-color-garden-seal-ink: var(--app-dark-color-garden-seal-ink);
   }
 }
 
@@ -174,4 +176,6 @@
   --app-color-garden-mist-night: var(--app-dark-color-garden-mist-night);
   --app-color-garden-ink-night: var(--app-dark-color-garden-ink-night);
   --app-color-garden-edge-night: var(--app-dark-color-garden-edge-night);
+  --app-color-garden-seal: var(--app-dark-color-garden-seal);
+  --app-color-garden-seal-ink: var(--app-dark-color-garden-seal-ink);
 }

@@ -221,6 +221,12 @@
       "rust-900": {
         "$value": "#33211a"
       },
+      "vermilion-700": {
+        "$value": "#b03a26"
+      },
+      "washi-0": {
+        "$value": "#fdf6ec"
+      },
       "crimson-100": {
         "$value": "#f5dde0"
       },
@@ -399,6 +405,15 @@
         "16": {
           "$value": "1rem"
         },
+        "17": {
+          "$value": "1.0625rem",
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
         "18": {
           "$value": "1.125rem"
         },
@@ -408,11 +423,65 @@
         "28": {
           "$value": "1.75rem"
         },
+        "34": {
+          "$value": "2.125rem",
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
+        "40": {
+          "$value": "2.5rem",
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
+        "42": {
+          "$value": "2.625rem",
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
+        "56": {
+          "$value": "3.5rem",
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
         "$type": "dimension"
       },
       "line-height": {
         "100": {
           "$value": 1
+        },
+        "110": {
+          "$value": 1.1,
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
+        },
+        "120": {
+          "$value": 1.2,
+          "$extensions": {
+            "agent-harness.design-system": {
+              "source": "fukuemon.dev が決めた値（docs/design/features/top-garden/DesignDoc.md）。DADS に無い",
+              "license": "fukuemon.dev のリポジトリのライセンスに従う"
+            }
+          }
         },
         "130": {
           "$value": 1.3

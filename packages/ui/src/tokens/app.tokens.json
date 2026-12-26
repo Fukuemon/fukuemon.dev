@@ -149,6 +149,12 @@
       "garden-edge-night": {
         "$value": "{base.color.sumi-400}"
       },
+      "garden-seal": {
+        "$value": "{base.color.vermilion-700}"
+      },
+      "garden-seal-ink": {
+        "$value": "{base.color.washi-0}"
+      },
       "code-surface": {
         "$value": "{base.color.sumi-75}"
       },
@@ -296,6 +302,13 @@
         "$type": "number",
         "$value": "{base.font.line-height.170}"
       },
+      "body-lg-size": {
+        "$value": "{base.font.size.17}"
+      },
+      "body-lg-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.170}"
+      },
       "label-size": {
         "$value": "{base.font.size.16}"
       },
@@ -323,6 +336,34 @@
       "heading-lg-line-height": {
         "$type": "number",
         "$value": "{base.font.line-height.150}"
+      },
+      "section-sm-size": {
+        "$value": "{base.font.size.34}"
+      },
+      "section-sm-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.130}"
+      },
+      "section-lg-size": {
+        "$value": "{base.font.size.40}"
+      },
+      "section-lg-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.120}"
+      },
+      "display-sm-size": {
+        "$value": "{base.font.size.42}"
+      },
+      "display-sm-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.110}"
+      },
+      "display-lg-size": {
+        "$value": "{base.font.size.56}"
+      },
+      "display-lg-line-height": {
+        "$type": "number",
+        "$value": "{base.font.line-height.110}"
       },
       "code-size": {
         "$value": "{base.font.size.16}"
@@ -503,6 +544,9 @@
         },
         "art-kasumi": {
           "$value": "4000ms"
+        },
+        "seal-stamp": {
+          "$value": "360ms"
         }
       },
       "ease": {

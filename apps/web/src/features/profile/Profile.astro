@@ -1,15 +1,25 @@
 ---
-// プロフィール、経歴、ポートフォリオの 3 つのセクションを並べる。庭を出すときは、場面のバンドルが各セクションを和紙に置く
+// プロフィール、経歴、ポートフォリオ、巻末セクションを並べる
 import CareerSection from "./CareerSection.astro";
+import ColophonSection from "./ColophonSection.astro";
 import PortfolioSection from "./PortfolioSection.astro";
 import ProfileSection from "./ProfileSection.astro";
 import styles from "./Profile.module.css";
+import type { Works } from "./works.logic";
+
+type Props = {
+  /** ポートフォリオに渡す作品一覧。省くと本番の作品一覧を使う */
+  readonly items?: Works | undefined;
+};
+
+const { items } = Astro.props;
 ---
 
-<div class={styles["page"]}>
+<div class={styles["page"]} data-garden-content>
   <div class={styles["inner"]}>
     <ProfileSection />
     <CareerSection />
-    <PortfolioSection />
+    <PortfolioSection items={items} />
+    <ColophonSection />
   </div>
 </div>

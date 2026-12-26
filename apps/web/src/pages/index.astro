@@ -13,11 +13,24 @@ import gardenBundle from "../features/garden-scene/garden-entry.adapter.ts?worke
 // oxlint-disable-next-line import/default -- 同上
 import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url";
 
+const scrollGardenBundle = import.meta.env.DEV || import.meta.env.PUBLIC_GARDEN_SCROLL === "true"
+  ? (await import("../features/garden-scene/scroll-garden-entry.adapter.ts?worker&url")).default
+  : "";
+
 // 場面のバンドルと、墨の絵と署名のファイルは、Vite が worker の形で IIFE の 1 ファイルにまとめ、ハッシュを付けて _astro/ に置く。
 ---
 
-<SiteLayout title="fukuemon.dev" inkBackground>
-  <TopStageScript slot="head" bundle={gardenBundle} ink={inkBundle} />
+<SiteLayout
+  title="Fukuemon | fukuemon.dev"
+  description="Web Engineer Fukuemon のプロフィール、経歴、ポートフォリオ、記事とプレイグラウンドをまとめたサイトです。"
+  inkBackground
+>
+  <TopStageScript
+    slot="head"
+    bundle={gardenBundle}
+    scrollBundle={scrollGardenBundle}
+    ink={inkBundle}
+  />
   <Profile />
   <GardenStage>
     <InkGate inkStart={SIGN_LEAD} moveStart={INTRO.move0} />

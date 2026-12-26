@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# 新しい庭を入れた E2E 用のビルドの出力
+.dist-scroll/
 # git-wt が作る worktree の置き場 (~/.gitconfig の wt.basedir)
 .wt/
 .astro/
@@ -99,6 +101,7 @@ apps/docs-site/.screens-viewer/
 # scripts/measure-top-lighthouse.mjs の結果
 lighthouse-results/
 intro-results/
+scroll-results/
 /.agents/skills/audit-product-security/
 /.agents/skills/capture-evidence/
 /.agents/skills/improve-performance/
