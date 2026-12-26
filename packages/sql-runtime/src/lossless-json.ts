@@ -4,7 +4,7 @@ type Database = Pick<PGliteInterface, "exec">;
 
 const text: types.Parser = (value) => value;
 
-// 要素の `"` を `\"` にエスケープして出さないために、配列を 1 つの文字列にする。NULL の要素は null と書く
+/** 要素の `"` を `\"` にエスケープして出さないために、配列を 1 つの文字列にする。NULL の要素は null と書く。 */
 const joinElements = (elements: unknown): string =>
   `[${[elements]
     .flat(1)
@@ -27,6 +27,9 @@ const PARSERS = {
 /**
  * json と jsonb の値を、パースせず、Postgres が返す文字列のまま返す PGlite にする。
  * 結果の表は、文字列をそのまま出すので、`9007199254740993` のような大きな整数の桁が落ちない。
+ *
+ * @param pg - `exec` を持つ PGlite インスタンス
+ * @returns json / jsonb のパーサーを文字列維持に差し替えた `exec` ラッパー
  */
 export function withLosslessJson(pg: Database): Database {
   return {

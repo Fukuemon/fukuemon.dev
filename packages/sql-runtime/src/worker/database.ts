@@ -25,6 +25,7 @@ export type WorkerLike = {
   addEventListener: (type: "message" | "error", listener: (event: Event) => void) => void;
 };
 
+/** Web Worker 上の PGlite を操作する DB。SQL 実行、ワイヤプロトコル中継、読み込み段階の購読と初期化を持つ。 */
 export type WorkerSqlDatabase = SqlDatabase &
   WireProtocolDatabase & {
     phase: Store<LoadPhase>;
@@ -34,6 +35,7 @@ export type WorkerSqlDatabase = SqlDatabase &
     clear: () => Promise<void>;
   };
 
+/** `createWorkerDatabase` に渡す Web Worker 生成と永続化の設定。 */
 export type WorkerDatabaseOptions = {
   createWorker: () => WorkerLike;
   initialSql?: string;
@@ -104,6 +106,9 @@ function createStore<T>(initial: T): WritableStore<T> {
  * PGlite を Web Worker で動かす DB。SQL のペインの run と、ワイヤプロトコルの exchange を受ける。Web Worker は、最初の load、run、exchange で作る。
  * PGlite の読み込みか初期データの SQL が失敗したときは、Web Worker を捨て、次の要求で作り直す。
  * Web Worker が異常終了したときと、形の違うメッセージが届いたときは、status を stopped にし、待っている要求に error を返す。次の要求で作り直す。保存しない DB の中身は、初期の状態に戻る。
+ *
+ * @param options - Web Worker の生成関数、初期 SQL、保存名と削除関数
+ * @returns Web Worker 上で動作する DB インスタンス
  */
 export function createWorkerDatabase({
   createWorker,
@@ -120,7 +125,7 @@ export function createWorkerDatabase({
   let settleBoot: (error: SqlError) => void = () => undefined;
   let nextId = 0;
 
-  // 実行を止める手段の元になる。保存しない DB は、Web Worker を作り直すと初期の状態に戻る
+  /** 実行を止める手段の元になる。保存しない DB は、Web Worker を作り直すと初期の状態に戻る。 */
   const discard = (reason: string) => {
     worker?.terminate();
     worker = undefined;
@@ -180,7 +185,7 @@ export function createWorkerDatabase({
     worker = created;
     booted = new Promise((resolve) => {
       settleBoot = resolve;
-      // 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない
+      /** 捨てた Web Worker から遅れて届いたイベントで、作り直した Web Worker を壊さない。 */
       const isCurrent = () => worker === created;
       const halt = (reason: string) => {
         status.set({ kind: "stopped", reason });
