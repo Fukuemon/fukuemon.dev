@@ -4928,4 +4928,36 @@ describe("記事の埋め込み（embedded）", () => {
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
     await resetting;
   });
+
+  it("T12: 保存上限を超過した状態で起動し、途中で大きいファイルを消して 500 ms 以内に切り替わったとき、実際に読んで保存する", async () => {
+    const excessFiles: Record<string, string> = { "index.js": "small", "package.json": "{}" };
+    for (let i = 0; i < SAVE_LIMIT.files; i++) {
+      excessFiles[`extra/f${i}.txt`] = "x";
+    }
+    const { session, saves, releaseBoot } = setupEmbedded(
+      { kind: "saved", record: { files: { "index.js": "prev" }, version: "v1", savedAt: 1 } },
+      { holdBoot: true },
+    );
+    const { files, editorFiles } = session.workspace.getSnapshot();
+    if (!files || !editorFiles) throw new Error("files が無い");
+
+    for (const [path, text] of Object.entries(excessFiles)) {
+      if (path === "index.js" || path === "package.json") continue;
+      await editorFiles.write(path, text);
+    }
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(session.overLimit.getSnapshot()).toBe(true);
+
+    const starting = session.start();
+    await files.remove("extra");
+    await editorFiles.write("index.js", "under-limit-now");
+    await vi.advanceTimersByTimeAsync(100);
+    releaseBoot(0);
+    await starting;
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(session.overLimit.getSnapshot()).toBe(false);
+    expect(session.savePending.getSnapshot()).toBe(false);
+    expect(saves.at(-1)?.files["index.js"]).toBe("under-limit-now");
+  });
 });

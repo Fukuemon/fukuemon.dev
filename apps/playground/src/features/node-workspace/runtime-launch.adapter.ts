@@ -162,7 +162,10 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
 export const bootEmbedded = (
   state: SessionState,
   instance: Instance,
-  { displayAutoStart = () => false }: { displayAutoStart?: () => boolean } = {},
+  {
+    displayAutoStart = () => false,
+    skipSaveNow = false,
+  }: { displayAutoStart?: () => boolean; skipSaveNow?: boolean } = {},
 ): Promise<RuntimeResult> => {
   const { startup, bootFailed, draft, workspaceFiles } = state;
   if (!draft || !workspaceFiles) {
@@ -192,7 +195,7 @@ export const bootEmbedded = (
           const saveNow =
             instance.touched &&
             (state.recordSaver.savePending.getSnapshot() || state.sqlChangedWhileRelaunching) &&
-            !state.recordSaver.overLimit.getSnapshot();
+            !(skipSaveNow && state.recordSaver.overLimit.getSnapshot());
           state.sqlChangedWhileRelaunching = false;
           attachSaveWatch(state, instance, startedRuntime.files, { saveNow });
           workspaceFiles.switchTo(forVisitor(state, instance, startedRuntime.files));

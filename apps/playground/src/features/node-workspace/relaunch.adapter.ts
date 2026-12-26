@@ -10,7 +10,13 @@ import {
 } from "./draft-table.logic";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { bootEmbedded, createInstance, disposeWithTimeout, launch } from "./runtime-launch.adapter";
-import { RESTART_READ, SAVE_READ, filesForRestart, isExcludedFromSave } from "./save-rules.logic";
+import {
+  RESTART_READ,
+  SAVE_READ,
+  filesForRestart,
+  hasDroppedSaveFile,
+  isExcludedFromSave,
+} from "./save-rules.logic";
 import { READ_TIMEOUT_MS, attachSaveWatch } from "./save-watch.adapter";
 import type { Instance, RuntimeResult, SessionState } from "./session-state.logic";
 import { forVisitor } from "./visitor-files.adapter";
@@ -126,6 +132,7 @@ const restartEmbedded = async (
     const readStartedAt = Date.now();
     const remainingReadMs = () => readStartedAt + READ_TIMEOUT_MS - Date.now();
     let files: Readonly<Record<string, string>>;
+    let droppedSaveFile = false;
     try {
       let entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
       while (recorder.hasStructuralEdits()) {
@@ -153,6 +160,7 @@ const restartEmbedded = async (
           break;
         }
       }
+      droppedSaveFile = hasDroppedSaveFile(entries);
       files = filesForRestart(entries);
       state.lastRead = files;
       if (wasTouched) recordSaver.persist({ kind: "read", entries }, readAt);
@@ -181,10 +189,8 @@ const restartEmbedded = async (
     old.cancelPendingWrites();
     recordSaver.clearFailedWrites();
     if (hasSavableEdit(edits)) recordSaver.noteChange();
-    const saveNow =
-      nextInstance.touched &&
-      recordSaver.savePending.getSnapshot() &&
-      !recordSaver.overLimit.getSnapshot();
+    const skipSaveNow = droppedSaveFile && recordSaver.overLimit.getSnapshot();
+    const saveNow = nextInstance.touched && recordSaver.savePending.getSnapshot() && !skipSaveNow;
     attachSaveWatch(state, nextInstance, draft.files, { saveNow });
     state.workspace.set({
       files: workspaceFiles.files,
@@ -193,7 +199,7 @@ const restartEmbedded = async (
     });
     old.unregisterBridge();
     await disposeWithTimeout(old.runtime, "実行環境を破棄できない");
-    const next = bootEmbedded(state, nextInstance);
+    const next = bootEmbedded(state, nextInstance, { skipSaveNow });
     runtimeStore.set(next);
     await next;
   } finally {
