@@ -18,14 +18,16 @@ import {
 } from "../../infrastructure/persistence/workspace";
 import { projectName } from "../../domain/project/labels";
 import { materialIdOf } from "../../domain/project/material-id";
+import { createDraftFiles } from "./draft-files.adapter";
 import { type InstallWarning, createInstallWarning } from "./install-warning.adapter";
 import { SQL_PANE_QUERY } from "./messages.logic";
 import { type NodeRecord, readSavedRecord } from "./node-record.logic";
 import { createRecordSaver } from "./record-saver.adapter";
 import { resetToInitial, restartWithWorkdir } from "./relaunch.adapter";
-import { watchReloadMark } from "./reload-mark.adapter";
-import { createUnkernelBoot } from "./runtime-backend.adapter";
-import { launch, queueCommands } from "./runtime-launch.adapter";
+import { consumeReloadMark, placeReloadMark, watchReloadMark } from "./reload-mark.adapter";
+import { checkUnkernelSupport, createUnkernelBoot } from "./runtime-backend.adapter";
+import { bootEmbedded, createInstance, launch, queueCommands } from "./runtime-launch.adapter";
+import { attachSaveWatch } from "./save-watch.adapter";
 import { createSessionDatabase } from "./session-database.adapter";
 import type {
   Instance,
@@ -34,7 +36,11 @@ import type {
   RuntimeResult,
   SessionState,
   Startup,
+  SupportCheck,
+  WorkspaceState,
 } from "./session-state.logic";
+import { forVisitor } from "./visitor-files.adapter";
+import { createWorkspaceFiles } from "./workspace-files.adapter";
 import { createStore } from "../../shared/store/store";
 
 /** Node の実行環境のページの、React の外の状態と操作。起動の Promise、保存、実行のボタン、起動し直す操作、初期の状態に戻す操作を持つ。 */
@@ -46,8 +52,10 @@ export type NodeSession = {
   projectName: string;
   /** 実行環境のイメージを引く教材の ID。ライセンスのページの `material` に使う。 */
   materialId: string;
-  /** 実行環境の起動の Promise。起動し直すと、新しい Promise に替わる。 */
+  /** 実行環境の起動の Promise。起動し直すと、新しい Promise に替わる。記事の枠では起動の前は `{ kind: "idle" }` で解決した Promise を持つ。 */
   runtime: Store<Promise<RuntimeResult>>;
+  /** ペインが起動の Promise を待たずに読める、今の実行環境とファイル操作の状態。 */
+  workspace: Store<WorkspaceState>;
   /** IndexedDB を読めず、ファイルを保存できないときは false である。 */
   canSave: boolean;
   /** 保存が失敗したときは true である。訪問者の変更の保存が通るか、初期の状態に戻すと false に戻る。書き直しの失敗だけで立ったときは、書き直しが通っても false に戻る。 */
@@ -85,6 +93,8 @@ export type NodeSession = {
   setSqlQuery: (sql: string) => void;
   /** 初期の状態に戻した回数。SQL のペインは、増えたときに入力欄の元に戻す履歴を消す。 */
   sqlResets: Store<number>;
+  /** 記事の枠でまだ起動していない実行環境の起動を始める。何度呼んでも起動は 1 回だけ始め、失敗した後は起動しない。 */
+  start: () => Promise<RuntimeResult>;
   /** npm install の後に、起動のコマンドを実行する。前に実行した起動のコマンドが動いていれば、止めてから実行する。自動の npm install が失敗したときは、実行しない。起動の途中に呼んだときは、起動を待ってから実行する。 */
   run: () => Promise<void>;
   /** 作業ディレクトリのファイルを読んでから、実行環境を起動し直す。起動のコマンドは実行しない。 */
@@ -99,6 +109,8 @@ export type NodeSessionOptions = {
   project: NodeProject;
   saved: WorkspaceLoad<unknown>;
   storage: Workspace<NodeRecord>;
+  /** 記事の埋め込みの枠か。真のときは、作った時点で起動せず、起動の前と途中の編集を表で受け付ける。 */
+  embedded?: boolean;
   /** 記事の埋め込みの ID。サンプル（記事から開いていないページ）では無い。 */
   embedId?: string | undefined;
   /** 記事から開いていないページのサンプル。ヘッダの名前に使う。 */
@@ -107,6 +119,12 @@ export type NodeSessionOptions = {
   reloaded?: boolean;
   /** 実行環境を起動する関数。省くと unkernel で起動する。 */
   boot?: (options: BootOptions) => Promise<NodeRuntime>;
+  /** 記事の枠を開いたときに、対応の判定だけを呼ぶ関数。boot を省いたときは unkernel の判定を使う。 */
+  checkSupport?: SupportCheck;
+  /** 起動を始めるときに 1 度だけ呼ぶ処理。iOS と iPadOS の読み込み直しの印を置くために使う。 */
+  onBootStart?: () => void;
+  /** 起動途中の差を 1 回書き込むときの上限時間（ms）。テストから差し替える。 */
+  writeTimeoutMs?: number;
   /** true のときは、起動の段階と知らせを画面に出す。省くと、boot を省いたときだけ true である。 */
   reportsBoot?: boolean;
   createDatabase?: (options: { initialSql?: string; storageName?: string }) => WorkerSqlDatabase;
@@ -119,10 +137,14 @@ export function createNodeSession({
   project,
   saved,
   storage,
+  embedded = false,
   embedId,
   sample,
   reloaded = false,
   boot: givenBoot,
+  checkSupport: givenCheckSupport,
+  onBootStart,
+  writeTimeoutMs,
   reportsBoot = givenBoot === undefined,
   createDatabase = createBrowserDatabase,
   bridge = createRuntimeBridge(),
@@ -139,6 +161,9 @@ export function createNodeSession({
   const sqlQuery = createStore(record?.sql ?? SQL_PANE_QUERY);
   const materialId = materialIdOf(embedId ?? sample?.id ?? nodeHttpSample.id);
   const boot = givenBoot ?? createUnkernelBoot(materialId);
+  const checkSupport =
+    givenCheckSupport ??
+    (embedded && givenBoot === undefined ? () => checkUnkernelSupport(materialId) : undefined);
   const recordSaver = createRecordSaver({
     storage,
     record,
@@ -148,14 +173,33 @@ export function createNodeSession({
     now,
     ...(project.database === true && { sql: sqlQuery.getSnapshot }),
   });
+  let bootMarked = false;
+  const markBootStart = onBootStart
+    ? () => {
+        if (bootMarked) return;
+        bootMarked = true;
+        onBootStart();
+      }
+    : undefined;
   let current: Instance;
+  const initialFiles = record?.files ?? project.files;
+  const workspace = createStore<WorkspaceState>({
+    log: {
+      output: { read: () => "", subscribe: () => () => undefined },
+      write: () => undefined,
+      resize: () => undefined,
+    },
+  });
   const state: SessionState = {
     project,
+    embedded,
     bridge,
     boot,
     reportsBoot,
     recordSaver,
-    startup: createStore<Startup>({ kind: "installing", autoStart: record === undefined }),
+    startup: createStore<Startup>(
+      embedded ? { kind: "idle" } : { kind: "installing", autoStart: record === undefined },
+    ),
     commandFailed: createStore(false),
     bootFailed: createStore(false),
     bootNotice: createStore<BootNotice | undefined>(undefined),
@@ -166,30 +210,108 @@ export function createNodeSession({
     busy: createStore(false),
     sqlQuery,
     sqlResets: createStore(0),
+    workspace,
+    ...(markBootStart && { onBootStart: markBootStart }),
+    ...(writeTimeoutMs !== undefined && { writeTimeoutMs }),
     get current() {
       return current;
     },
     set current(next) {
       current = next;
     },
-    bootFiles: record?.files ?? project.files,
+    bootFiles: initialFiles,
     lastRead: undefined,
     visitorActed: false,
     sqlChangedWhileRelaunching: false,
   };
   const { busy } = state;
 
-  /** 保存したファイルがあるとき（再訪）は、起動のコマンドを、訪問者が実行のボタンを押してから実行する (apps/playground/adr/node-runtime-boot.md)。 */
-  const runtimeStore = createStore(
-    launch(state, state.bootFiles, {
-      autoStart: record === undefined,
+  let runRequested = false;
+  const startBoot = ({
+    autoStart = false,
+  }: { autoStart?: boolean } = {}): Promise<RuntimeResult> => {
+    if (!embedded) return runtimeStore.getSnapshot();
+    if (autoStart) {
+      runRequested = true;
+      const currentStartup = state.startup.getSnapshot();
+      if (currentStartup.kind === "installing" && !currentStartup.autoStart) {
+        state.startup.set(
+          currentStartup.stage === undefined
+            ? { kind: "installing", autoStart: true }
+            : { kind: "installing", autoStart: true, stage: currentStartup.stage },
+        );
+      }
+    }
+    if (state.startup.getSnapshot().kind !== "idle" || state.bootFailed.getSnapshot()) {
+      return runtimeStore.getSnapshot();
+    }
+    const next = bootEmbedded(state, state.current, { displayAutoStart: () => runRequested });
+    runtimeStore.set(next);
+    return next;
+  };
+  const onTerminalInput = () => {
+    if (
+      embedded &&
+      state.startup.getSnapshot().kind === "idle" &&
+      !state.bootFailed.getSnapshot()
+    ) {
+      void startBoot();
+    }
+  };
+
+  let runtimeStore: ReturnType<typeof createStore<Promise<RuntimeResult>>>;
+  if (embedded) {
+    const draft = createDraftFiles(initialFiles, (files) => {
+      state.bootFiles = files;
+    });
+    const idleInstance = createInstance(state, {
       touched: record !== undefined,
-    }),
-  );
+      onTerminalInput,
+    });
+    current = idleInstance;
+    const workspaceFiles = createWorkspaceFiles(forVisitor(state, idleInstance, draft.files));
+    state.draft = draft;
+    state.workspaceFiles = workspaceFiles;
+    attachSaveWatch(state, idleInstance, draft.files);
+    workspace.set({
+      files: workspaceFiles.files,
+      editorFiles: workspaceFiles.editorFiles,
+      log: idleInstance.log.terminal,
+    });
+    runtimeStore = createStore<Promise<RuntimeResult>>(Promise.resolve({ kind: "idle" }));
+
+    if (checkSupport) {
+      void checkSupport()
+        .then((support) => {
+          if (support.supported) return;
+          if (state.current !== idleInstance || state.startup.getSnapshot().kind !== "idle") return;
+          state.bootFailed.set(true);
+          runtimeStore.set(Promise.resolve({ kind: "unavailable", reason: support.reason }));
+          workspace.set({
+            files: workspaceFiles.files,
+            editorFiles: workspaceFiles.editorFiles,
+            log: idleInstance.log.terminal,
+            reason: support.reason,
+          });
+        })
+        .catch((error: unknown) => {
+          console.error("実行環境の対応を確かめられない", error);
+        });
+    }
+  } else {
+    /** 保存したファイルがあるとき（再訪）は、起動のコマンドを、訪問者が実行のボタンを押してから実行する (apps/playground/adr/node-runtime-boot.md)。 */
+    runtimeStore = createStore(
+      launch(state, state.bootFiles, {
+        autoStart: record === undefined,
+        touched: record !== undefined,
+      }),
+    );
+  }
 
   return {
     project,
     runtime: runtimeStore,
+    workspace,
     ...(database && { database }),
     canSave,
     saveFailed: recordSaver.saveFailed,
@@ -221,10 +343,15 @@ export function createNodeSession({
       if (busy.getSnapshot()) state.sqlChangedWhileRelaunching = true;
       current.requestSave();
     },
+    start: () => startBoot(),
     run: async () => {
       reloadNotice.set(undefined);
       installWarning.dismiss();
-      await runtimeStore.getSnapshot();
+      if (embedded) {
+        await startBoot({ autoStart: true });
+      } else {
+        await runtimeStore.getSnapshot();
+      }
       const instance = current;
       const runtime = instance.runtime;
       if (!runtime || busy.getSnapshot()) return;
@@ -235,11 +362,15 @@ export function createNodeSession({
       await queueCommands(state, instance, runtime);
     },
     restart: () => {
+      runRequested = false;
       reloadNotice.set(undefined);
       installWarning.dismiss();
       return restartWithWorkdir(state, runtimeStore);
     },
-    reset: () => resetToInitial(state, runtimeStore, database),
+    reset: () => {
+      runRequested = false;
+      return resetToInitial(state, runtimeStore, database, onTerminalInput);
+    },
     installWarning: { shown: installWarning.shown, read: installWarning.read },
   };
 }
@@ -255,8 +386,12 @@ export function createNodeSessionOpener(
   openWorkspace: (scope: string | undefined) => Workspace<NodeRecord> = (scope) =>
     createWorkspace("node", scope),
   create: (options: NodeSessionOptions) => NodeSession = createNodeSession,
-  detectReload: (workspaceKey: string) => boolean = watchReloadMark,
+  detectReload?: (workspaceKey: string) => boolean,
+  options: { embedded?: boolean; placeReload?: (workspaceKey: string) => void } = {},
 ) {
+  const embedded = options.embedded === true;
+  const detect = detectReload ?? (embedded ? consumeReloadMark : watchReloadMark);
+  const place = options.placeReload ?? placeReloadMark;
   const opened = new WeakMap<Promise<ProjectLoad<"node">>, Promise<NodeSessionLoad>>();
   const reloadedByKey = new Map<string, boolean>();
   // constraint: 形に合わない埋め込みの ID と知らない `sample` ではプロジェクトを開けないので、IndexedDB を読まない
@@ -266,9 +401,9 @@ export function createNodeSessionOpener(
     const storage = openWorkspace(target.scope);
     // constraint: 印は保存のキーごとに 1 度だけ読む。2 度目は、このページが置いた印を読んでしまう
     const key = workspaceKey("node", target.scope);
-    const reloaded = reloadedByKey.get(key) ?? detectReload(key);
+    const reloaded = reloadedByKey.get(key) ?? detect(key);
     reloadedByKey.set(key, reloaded);
-    return { storage, saved: storage.load(), reloaded };
+    return { key, storage, saved: storage.load(), reloaded };
   };
   const open = async (
     load: Promise<ProjectLoad<"node">>,
@@ -283,6 +418,7 @@ export function createNodeSessionOpener(
         project: result.project,
         saved: await early.saved,
         storage: early.storage,
+        ...(embedded && { embedded: true, onBootStart: () => place(early.key) }),
         embedId: result.embedId,
         ...(result.sample && { sample: result.sample }),
         reloaded: early.reloaded,

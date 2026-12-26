@@ -2909,3 +2909,467 @@ describe("install の前の注意", () => {
     expect(session.installWarning.shown.getSnapshot()).toBe(true);
   });
 });
+
+describe("記事の埋め込み（embedded）", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function setupEmbedded(
+    saved: WorkspaceLoad<unknown> = { kind: "empty" },
+    {
+      database = false,
+      holdBoot = false,
+      installExit = 0,
+      workdir = () => ({}),
+      checkSupport,
+      writeTimeoutMs,
+      onBootStart,
+      customizeFake,
+    }: {
+      database?: boolean;
+      holdBoot?: boolean;
+      installExit?: InstallExit;
+      workdir?: () => Readonly<Record<string, string>>;
+      checkSupport?: NodeSessionOptions["checkSupport"];
+      writeTimeoutMs?: number;
+      onBootStart?: () => void;
+      customizeFake?: (fake: Fake, attempt: number) => void;
+    } = {},
+  ) {
+    const runtimes: Fake[] = [];
+    const booted: BootOptions["files"][] = [];
+    const bootGates: (() => void)[] = [];
+    let attempt = 0;
+    const boot = vi.fn(async ({ files }: BootOptions) => {
+      attempt += 1;
+      const currentAttempt = attempt;
+      booted.push(files);
+      if (holdBoot) {
+        await new Promise<void>((resolve) => bootGates.push(resolve));
+      }
+      const fake = fakeRuntime(
+        { ...files, ...workdir() },
+        typeof installExit === "function" ? installExit() : installExit,
+      );
+      // 削除・名前変更・ディレクトリ作成も contents へ反映する
+      const baseRemove = fake.runtime.files.remove;
+      fake.runtime.files.remove = vi.fn(async (path: string) => {
+        await baseRemove(path);
+        for (const key of fake.contents.keys()) {
+          if (key === path || key.startsWith(`${path}/`)) fake.contents.delete(key);
+        }
+      });
+      customizeFake?.(fake, currentAttempt);
+      runtimes.push(fake);
+      return fake.runtime;
+    });
+    const { workspace, saves } = fakeWorkspace();
+    const databases = fakeDatabases();
+    const { bridge } = fakeBridge();
+    const session = createNodeSession({
+      project: database ? { ...project, database: true } : project,
+      saved,
+      storage: workspace,
+      embedded: true,
+      embedId: "oauth/demo",
+      boot,
+      ...(checkSupport && { checkSupport }),
+      ...(onBootStart && { onBootStart }),
+      ...(writeTimeoutMs !== undefined && { writeTimeoutMs }),
+      createDatabase: databases.createDatabase,
+      bridge,
+      now: () => 9,
+    });
+    return {
+      session,
+      boot,
+      booted,
+      runtimes,
+      workspace,
+      saves,
+      databases,
+      releaseBoot: (index = 0) => bootGates[index]?.(),
+    };
+  }
+
+  it("枠で作った時点では boot を呼ばず、idle の状態とファイルの表を持つ", async () => {
+    const { session, boot } = setupEmbedded();
+    expect(boot).not.toHaveBeenCalled();
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "idle" });
+    expect(await session.runtime.getSnapshot()).toStrictEqual({ kind: "idle" });
+    const ws = session.workspace.getSnapshot();
+    expect(ws.runtime).toBeUndefined();
+    expect(await ws.editorFiles?.read("index.js")).toBe("a");
+  });
+
+  it("起動途中の書き換えが、起動後の実行環境に入る", async () => {
+    const { session, runtimes, releaseBoot } = setupEmbedded({ kind: "empty" }, { holdBoot: true });
+    const starting = session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write("index.js", "while-booting-1");
+    await editorFiles.write("index.js", "while-booting-final");
+    releaseBoot(0);
+    await starting;
+    expect(runtimes[0]?.contents.get("index.js")).toBe("while-booting-final");
+  });
+
+  it("差を書いている間に入力を続けても、最後の入力が実行環境と保存先の両方に入る", async () => {
+    let editorFiles: NonNullable<
+      ReturnType<NodeSession["workspace"]["getSnapshot"]>["editorFiles"]
+    >;
+    let injected = false;
+    const { session, runtimes, saves, releaseBoot } = setupEmbedded(
+      { kind: "empty" },
+      {
+        holdBoot: true,
+        customizeFake: (fake) => {
+          const originalWrite = fake.runtime.files.write;
+          fake.runtime.files.write = vi.fn(async (path: string, contents: string) => {
+            await originalWrite(path, contents);
+            if (!injected && path === "index.js" && contents === "first-edit") {
+              injected = true;
+              await editorFiles.write("index.js", "final-edit");
+            }
+          });
+        },
+      },
+    );
+    const ef = session.workspace.getSnapshot().editorFiles;
+    if (!ef) throw new Error("editorFiles が無い");
+    editorFiles = ef;
+
+    const starting = session.start();
+    await editorFiles.write("index.js", "first-edit");
+    releaseBoot(0);
+    await starting;
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(runtimes[0]?.contents.get("index.js")).toBe("final-edit");
+    expect(saves.at(-1)?.files["index.js"]).toBe("final-edit");
+    expect(session.savePending.getSnapshot()).toBe(false);
+  });
+
+  it("起動途中の package.json の書き換えが npm install の判定より先に入る", async () => {
+    const installedLock = JSON.stringify({
+      lockfileVersion: 3,
+      packages: { "": { dependencies: { hono: "^4.0.0" } } },
+    });
+    const initialPkg = JSON.stringify({ dependencies: { hono: "^4.0.0" } });
+    const initialLock = JSON.stringify({
+      lockfileVersion: 3,
+      packages: { "": { dependencies: { hono: "^4.0.0" } } },
+    });
+    const { session, runtimes, releaseBoot } = setupEmbedded(
+      {
+        kind: "saved",
+        record: {
+          files: { "index.js": "a", "package.json": initialPkg, "package-lock.json": initialLock },
+          version: "v1",
+          savedAt: 1,
+        },
+      },
+      {
+        holdBoot: true,
+        workdir: () => ({ "node_modules/.package-lock.json": installedLock }),
+      },
+    );
+
+    const starting = session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write(
+      "package.json",
+      JSON.stringify({ dependencies: { hono: "^4.0.0", zod: "^4.0.0" } }),
+    );
+    releaseBoot(0);
+    await starting;
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(runtimes[0]?.calls).toContain("npm install --ignore-scripts (npm install)");
+  });
+
+  it("起動の前の書き換えを 500 ms 後に保存し、そのレコードで作り直すと書き換えた中身を返す", async () => {
+    const { session, boot, saves } = setupEmbedded();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write("index.js", "before-boot-saved");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(boot).not.toHaveBeenCalled();
+    const saved = saves.at(-1);
+    expect(saved?.files["index.js"]).toBe("before-boot-saved");
+
+    if (!saved) throw new Error("保存されていない");
+    const reopened = setupEmbedded({ kind: "saved", record: saved });
+    expect(await reopened.session.workspace.getSnapshot().editorFiles?.read("index.js")).toBe(
+      "before-boot-saved",
+    );
+  });
+
+  it("触れた後に「実行」を押しても、起動は 1 回で、起動のコマンドも 1 組だけである", async () => {
+    const { session, boot, runtimes, releaseBoot } = setupEmbedded(
+      { kind: "empty" },
+      { holdBoot: true },
+    );
+    const starting = session.start();
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "installing", autoStart: false });
+    const running = session.run();
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "installing", autoStart: true });
+    releaseBoot(0);
+    await starting;
+    await running;
+
+    expect(boot).toHaveBeenCalledTimes(1);
+    expect(runtimes[0]?.calls.filter((call) => call.startsWith("node "))).toStrictEqual([
+      "node auth.js (認可サーバー)",
+      "node client.js (クライアント)",
+    ]);
+  });
+
+  it("反映に失敗したら実行環境を破棄し、bootFailed を立て、書き換えを保存する", async () => {
+    const { session, runtimes, saves, releaseBoot } = setupEmbedded(
+      { kind: "empty" },
+      {
+        holdBoot: true,
+        customizeFake: (fake) => {
+          fake.runtime.files.write = vi.fn(async () => {
+            throw new Error("disk full");
+          });
+        },
+      },
+    );
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    const starting = session.start();
+    await editorFiles.write("index.js", "must-keep");
+    releaseBoot(0);
+    const result = await starting;
+
+    expect(result).toStrictEqual({ kind: "unavailable", reason: "failed" });
+    expect(runtimes[0]?.runtime.dispose).toHaveBeenCalledTimes(1);
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+    expect(await editorFiles.read("index.js")).toBe("must-keep");
+
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(saves.at(-1)?.files["index.js"]).toBe("must-keep");
+  });
+
+  it("起動に失敗した後は start() で起動せず、失敗した後の書き換えで起動し直せる", async () => {
+    const { session, boot, runtimes, saves } = setupEmbedded();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    boot.mockRejectedValueOnce(new BootError("failed"));
+    await session.start();
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+    expect(boot).toHaveBeenCalledTimes(1);
+
+    // 起動に失敗した後に start() を呼んでも boot を呼ばない
+    await session.start();
+    expect(boot).toHaveBeenCalledTimes(1);
+
+    // 失敗した後に書き換え、500 ms 待たずに起動し直しても保存されて新しい起動に入る
+    await editorFiles.write("index.js", "fixed-after-failure");
+    await session.restart();
+
+    expect(boot).toHaveBeenCalledTimes(2);
+    expect(session.bootFailed.getSnapshot()).toBe(false);
+    expect(saves.at(-1)?.files["index.js"]).toBe("fixed-after-failure");
+    expect(runtimes.at(-1)?.contents.get("index.js")).toBe("fixed-after-failure");
+  });
+
+  it("起動の前の .env は表に入って起動にも渡すが、保存先には残さない", async () => {
+    const { session, booted, saves } = setupEmbedded();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    await editorFiles.write("index.js", "public");
+    await editorFiles.write(".env", "SECRET=1");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(saves.at(-1)?.files).toStrictEqual({ "index.js": "public", "package.json": "{}" });
+    await session.start();
+    expect(booted[0]?.[".env"]).toBe("SECRET=1");
+  });
+
+  it("起動の前の「初期の状態に戻す」で消せないときは失敗し、表の保存の監視を付け直す", async () => {
+    const { session, boot, workspace, saves } = setupEmbedded();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write("index.js", "keep-me");
+    workspace.clear.mockRejectedValueOnce(new Error("idb failed"));
+
+    await expect(session.reset()).rejects.toThrow("idb failed");
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(boot).not.toHaveBeenCalled();
+    expect(saves.at(-1)?.files["index.js"]).toBe("keep-me");
+  });
+
+  it("起動の前の「初期の状態に戻す」では boot を呼ばず、表と DB を初期に戻す", async () => {
+    const { session, boot, databases, workspace } = setupEmbedded(
+      { kind: "saved", record: savedRecord },
+      { database: true },
+    );
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write("index.js", "modified");
+
+    await session.reset();
+
+    expect(boot).not.toHaveBeenCalled();
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "idle" });
+    expect(workspace.clear).toHaveBeenCalledTimes(1);
+    expect(databases.clears[0]).toHaveBeenCalledTimes(1);
+    expect(await editorFiles.read("index.js")).toBe("a");
+  });
+
+  it("起動の前のファイルの作成、名前の変更、移動、削除で boot を呼ばず、起動後の実行環境に反映する", async () => {
+    const { session, boot, runtimes } = setupEmbedded();
+    const files = session.workspace.getSnapshot().files;
+    if (!files) throw new Error("files が無い");
+
+    await files.write("created.js", "new-content");
+    await files.createDirectory("sub");
+    await files.rename("created.js", "sub/moved.js");
+    await files.remove("index.js");
+
+    expect(boot).not.toHaveBeenCalled();
+    await session.start();
+
+    expect(boot).toHaveBeenCalledTimes(1);
+    expect(runtimes[0]?.contents.get("sub/moved.js")).toBe("new-content");
+    expect(runtimes[0]?.contents.has("index.js")).toBe(false);
+  });
+
+  it("起動した後の枠の「初期の状態に戻す」では起動のコマンドを実行せず waiting-run になる", async () => {
+    const { session, runtimes } = setupEmbedded();
+    await session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "started" });
+
+    await session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "waiting-run" });
+    expect(runtimes.at(-1)?.calls.filter((call) => call.startsWith("node "))).toStrictEqual([]);
+  });
+
+  it("起動の前に替えた SQL を boot を呼ばずに保存する", async () => {
+    const { session, boot, saves } = setupEmbedded({ kind: "empty" }, { database: true });
+    session.setSqlQuery("select 42;");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+
+    expect(boot).not.toHaveBeenCalled();
+    expect(saves.at(-1)?.sql).toBe("select 42;");
+  });
+
+  it("起動の前の端末入力で起動を始め、ためた入力をシェルへ 1 回だけ送る", async () => {
+    const { session, boot, runtimes } = setupEmbedded();
+    session.workspace.getSnapshot().log.write("echo hi\r");
+    await session.runtime.getSnapshot();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(boot).toHaveBeenCalledTimes(1);
+    expect(runtimes[0]?.handles[0]?.write).toHaveBeenCalledTimes(1);
+    expect(runtimes[0]?.handles[0]?.write).toHaveBeenCalledWith("echo hi\r");
+  });
+
+  it("起動し直しの読み込み中と破棄中の書き換えも新しい実行環境に反映する", async () => {
+    let releaseRead: () => void = () => undefined;
+    const { session, runtimes } = setupEmbedded(
+      { kind: "empty" },
+      {
+        customizeFake: (fake, attempt) => {
+          if (attempt === 1) {
+            const origReadAll = fake.runtime.files.readAll;
+            fake.runtime.files.readAll = vi.fn(async (opts: ReadAllOptions) => {
+              await new Promise<void>((resolve) => {
+                releaseRead = resolve;
+              });
+              return origReadAll(opts);
+            });
+          }
+        },
+      },
+    );
+    await session.start();
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+
+    const restarting = session.restart();
+    await Promise.resolve();
+    await editorFiles.write("index.js", "edited-during-restart");
+    releaseRead();
+    await restarting;
+
+    expect(runtimes.at(-1)?.contents.get("index.js")).toBe("edited-during-restart");
+  });
+
+  it("対応の判定が動かせないを返したら、boot を呼ばず理由を出して編集を残す", async () => {
+    const { session, boot } = setupEmbedded(
+      { kind: "empty" },
+      { checkSupport: async () => ({ supported: false, reason: "unsupported-engine" }) },
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(boot).not.toHaveBeenCalled();
+    expect(session.bootFailed.getSnapshot()).toBe(true);
+    expect(session.workspace.getSnapshot().reason).toBe("unsupported-engine");
+    expect(await session.runtime.getSnapshot()).toStrictEqual({
+      kind: "unavailable",
+      reason: "unsupported-engine",
+    });
+    const editorFiles = session.workspace.getSnapshot().editorFiles;
+    if (!editorFiles) throw new Error("editorFiles が無い");
+    await editorFiles.write("index.js", "still-editable");
+    expect(await editorFiles.read("index.js")).toBe("still-editable");
+    // 失敗後は start() でも起動しない
+    await session.start();
+    expect(boot).not.toHaveBeenCalled();
+  });
+
+  it("createNodeSessionOpener の embedded では開いたときに印を読んで消し、起動を始めるときに印を置く", async () => {
+    const placed: string[] = [];
+    const consumed: string[] = [];
+    const boot = vi.fn(async ({ files }: BootOptions) => fakeRuntime(files, 0).runtime);
+    const open = createNodeSessionOpener(
+      () => Promise.resolve<ProjectLoad<"node">>({ kind: "opened", project, embedId: "c/e" }),
+      () => fakeWorkspace().workspace,
+      (options) =>
+        createNodeSession({
+          ...options,
+          boot,
+          createDatabase: fakeDatabases().createDatabase,
+          bridge: fakeBridge().bridge,
+        }),
+      (key) => {
+        consumed.push(key);
+        return true;
+      },
+      { embedded: true, placeReload: (key) => placed.push(key) },
+    );
+
+    const load = await open("?project=c/e");
+    if (load.kind !== "opened") throw new Error("開けていない");
+    expect(consumed).toStrictEqual(["node:c/e"]);
+    expect(placed).toStrictEqual([]);
+    expect(load.session.reloadNotice.getSnapshot()).toBe("missing");
+
+    await load.session.start();
+    expect(placed).toStrictEqual(["node:c/e"]);
+    // 2 回目の起動し直しでも重複して置かない
+    await load.session.restart();
+    expect(placed).toStrictEqual(["node:c/e"]);
+  });
+});
