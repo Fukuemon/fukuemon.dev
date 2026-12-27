@@ -5,8 +5,24 @@ import {
   type DraftEdit,
   type DraftEditTiming,
   type RecordedDraftEdit,
+  editsOverlap,
   sameFileTree,
 } from "./draft-table.logic";
+import { PREVIOUS_EDIT_PENDING_MESSAGE, RESTART_READING_MESSAGE } from "./messages.logic";
+
+const refusedErrors = new WeakSet<Error>();
+
+/** 構造の操作を実行せずに断ったときの Error を作る。message は利用者に見せる文である。 */
+const createStructuralEditRefusedError = (message: string): Error => {
+  const error = new Error(message);
+  error.name = "StructuralEditRefusedError";
+  refusedErrors.add(error);
+  return error;
+};
+
+/** 構造の操作を実行せずに断った Error かを返す。 */
+export const isStructuralEditRefusedError = (error: unknown): error is Error =>
+  error instanceof Error && refusedErrors.has(error);
 
 /** 書き込み先として切り替える、ツリー用とエディタ用のファイル操作の組。 */
 export type WorkspaceFilesTarget = {
@@ -37,10 +53,13 @@ export type WorkspaceFiles = {
   discardPendingWrites: (options?: { reset?: boolean }) => void;
   /** 書き込みの記録を始める。返す recorder の stop を呼ぶと記録を止め、未完了の操作とその間の操作の一覧を呼んだ順で返す。 */
   recordEdits: () => EditRecorder;
+  /** 構造の操作を断り始める。返す関数でやめる。書き込みは断らない。 */
+  refuseStructuralEdits: () => () => void;
 };
 
 type TrackedOperation = {
   edit: DraftEdit;
+  isNewFile: boolean;
   settled: boolean;
   failed: boolean;
   settledAt: number;
@@ -49,6 +68,8 @@ type TrackedOperation = {
 
 type WriteGeneration = {
   discarded: boolean;
+  /** 起動し直しの読み込みの間か。真の間は構造の操作を断る。 */
+  isReadingForRestart: boolean;
   writeQueues: Map<string, Promise<void>>;
   onDiscard: Set<() => void>;
   operations: TrackedOperation[];
@@ -57,6 +78,7 @@ type WriteGeneration = {
 
 const createGeneration = (): WriteGeneration => ({
   discarded: false,
+  isReadingForRestart: false,
   writeQueues: new Map(),
   onDiscard: new Set(),
   operations: [],
@@ -132,9 +154,15 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     while (gen.operations[0]?.settled) gen.operations.shift();
   };
 
-  const trackOperation = (gen: WriteGeneration, edit: DraftEdit, promise: Promise<void>) => {
+  const trackOperation = (
+    gen: WriteGeneration,
+    edit: DraftEdit,
+    promise: Promise<void>,
+    isNewFile = false,
+  ) => {
     const entry: TrackedOperation = {
       edit,
+      isNewFile,
       settled: false,
       failed: false,
       settledAt: 0,
@@ -242,6 +270,39 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     }
   };
 
+  const refusalOf = (gen: WriteGeneration, edit: DraftEdit): string | undefined => {
+    if (gen.isReadingForRestart) return RESTART_READING_MESSAGE;
+    const isBlocked = gen.operations.some(
+      (entry) =>
+        !entry.settled &&
+        ((isStructuralEdit(entry.edit) && editsOverlap(entry.edit, edit)) ||
+          (edit.kind === "create-directory" &&
+            entry.isNewFile &&
+            entry.edit.kind === "write" &&
+            entry.edit.path === edit.path)),
+    );
+    return isBlocked ? PREVIOUS_EDIT_PENDING_MESSAGE : undefined;
+  };
+
+  const newFileRefusalOf = (gen: WriteGeneration, path: string): string | undefined => {
+    const isBlocked = gen.operations.some(
+      (entry) =>
+        !entry.settled &&
+        ((entry.edit.kind === "rename" && entry.edit.to === path) ||
+          (entry.edit.kind === "create-directory" && entry.edit.path === path)),
+    );
+    return isBlocked ? PREVIOUS_EDIT_PENDING_MESSAGE : undefined;
+  };
+
+  const submitStructural = (edit: DraftEdit, run: () => Promise<void>): Promise<void> => {
+    const gen = currentGeneration;
+    const refusal = refusalOf(gen, edit);
+    if (refusal !== undefined) return Promise.reject(createStructuralEditRefusedError(refusal));
+    const promise = guardOperation(gen, run);
+    trackOperation(gen, edit, promise);
+    return promise;
+  };
+
   const makeApi = (kind: "files" | "editorFiles"): NodeRuntime["files"] => ({
     tree,
     changes: {
@@ -255,28 +316,24 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     readAll: (options) => target[kind].readAll(options),
     write: (path, contents) => {
       const gen = currentGeneration;
+      const isNewFile = kind === "files";
+      if (isNewFile) {
+        const refusal = newFileRefusalOf(gen, path);
+        if (refusal !== undefined) {
+          return Promise.reject(createStructuralEditRefusedError(refusal));
+        }
+      }
       const promise = enqueueWrite(gen, path, () => target[kind].write(path, contents));
-      trackOperation(gen, { kind: "write", path, contents }, promise);
+      trackOperation(gen, { kind: "write", path, contents }, promise, isNewFile);
       return promise;
     },
-    createDirectory: (path) => {
-      const gen = currentGeneration;
-      const promise = guardOperation(gen, () => target[kind].createDirectory(path));
-      trackOperation(gen, { kind: "create-directory", path }, promise);
-      return promise;
-    },
-    rename: (from, to) => {
-      const gen = currentGeneration;
-      const promise = guardOperation(gen, () => target[kind].rename(from, to));
-      trackOperation(gen, { kind: "rename", from, to }, promise);
-      return promise;
-    },
-    remove: (path) => {
-      const gen = currentGeneration;
-      const promise = guardOperation(gen, () => target[kind].remove(path));
-      trackOperation(gen, { kind: "remove", path }, promise);
-      return promise;
-    },
+    createDirectory: (path) =>
+      submitStructural({ kind: "create-directory", path }, () =>
+        target[kind].createDirectory(path),
+      ),
+    rename: (from, to) =>
+      submitStructural({ kind: "rename", from, to }, () => target[kind].rename(from, to)),
+    remove: (path) => submitStructural({ kind: "remove", path }, () => target[kind].remove(path)),
   });
 
   const apiFiles = makeApi("files");
@@ -323,6 +380,13 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
           collectOperations(gen, startedAt)
             .filter(({ edit, timing }) => timing === "pending" && isStructuralEdit(edit))
             .map(({ done }) => done),
+      };
+    },
+    refuseStructuralEdits: () => {
+      const gen = currentGeneration;
+      gen.isReadingForRestart = true;
+      return () => {
+        gen.isReadingForRestart = false;
       };
     },
   };

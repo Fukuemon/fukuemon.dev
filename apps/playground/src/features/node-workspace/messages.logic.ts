@@ -149,3 +149,11 @@ export const RELOAD_NOTICE_TITLE = "メモリが足りなくなり、ページ�
 /** 読み込み直しの知らせの本文。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export const reloadNoticeMessage = (notice: "restored" | "missing") =>
   `${notice === "restored" ? "保存したファイルを開き直しました。" : "保存したファイルは残っていませんでした。"}node_modules、ログの出力、動いていたサーバーは消えました。作ったプロジェクトのフォルダで npm install を実行し直してください。`;
+
+/** 前のファイル操作が終わっていない間に、パスの重なる構造の操作を断ったときに出す文。 */
+export const PREVIOUS_EDIT_PENDING_MESSAGE =
+  "前のファイル操作が終わっていないため、まだ変えられません。少し待ってから、もう一度試してください。終わらないときは、「実行環境を起動し直す」を押してください。";
+
+/** 起動し直しの読み込みの間に、構造の操作を断ったときに出す文。 */
+export const RESTART_READING_MESSAGE =
+  "起動し直すためにファイルを読み込んでいるので、まだ変えられません。少し待ってから、もう一度試してください。";

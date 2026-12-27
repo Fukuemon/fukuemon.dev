@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import type { SelectionValue } from "./useRuntimeContext";
 import { canMoveInto, childPath, nameErrorInRuntime, nameOf, renamedPath } from "./tree.logic";
-import { fileResetCount } from "./workspace-files.adapter";
+import { fileResetCount, isStructuralEditRefusedError } from "./workspace-files.adapter";
 
 type EntryKind = "file" | "directory";
 
@@ -84,10 +84,15 @@ export function useFileOperations({
       const to = childPath(parentId, name);
       const invalid = await nameErrorInRuntime(name, to, kinds, (at) => files.exists(at));
       if (invalid !== undefined) return { error: invalid };
-      // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、失敗は reject のまま返す
+      // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、断り以外の失敗は reject のまま返す
       const token = fileResetCount(files);
       setFailure(undefined);
-      await files.rename(id, to);
+      try {
+        await files.rename(id, to);
+      } catch (error) {
+        if (isStructuralEditRefusedError(error)) return { error: error.message };
+        throw error;
+      }
       if (fileResetCount(files) !== token) return { id };
       dispatch({ type: "renamed", from: id, to });
       return { id: to };

@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createDraftFiles } from "./draft-files.adapter";
 import { fakeRuntimeFiles } from "./fake-session.adapter";
-import { createWorkspaceFiles, fileResetCount } from "./workspace-files.adapter";
+import { PREVIOUS_EDIT_PENDING_MESSAGE, RESTART_READING_MESSAGE } from "./messages.logic";
+import {
+  createWorkspaceFiles,
+  fileResetCount,
+  isStructuralEditRefusedError,
+} from "./workspace-files.adapter";
 
 describe("createWorkspaceFiles", () => {
   it("switchTo で参照を変えずに書き込み先、読み込み先、tree、changes を切り替える", async () => {
@@ -313,5 +318,269 @@ describe("createWorkspaceFiles", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("未完了の構造操作とパスが重なる構造操作は断り、実行環境を呼ばず recordEdits にも入れない", async () => {
+    const target = fakeRuntimeFiles({
+      createDirectory: vi.fn(() => new Promise<void>(() => undefined)),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+      remove: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+    const recorder = workspace.recordEdits();
+
+    void workspace.files.rename("src/a.js", "lib/a.js");
+
+    const refusedRemove = await workspace.files.remove("src/a.js").catch((error: unknown) => error);
+    expect(isStructuralEditRefusedError(refusedRemove)).toBe(true);
+    expect(refusedRemove instanceof Error ? refusedRemove.message : "").toBe(
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+    );
+    await expect(workspace.files.remove("src")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    await expect(workspace.files.createDirectory("src/a.js/sub")).rejects.toThrow(
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+    );
+    await expect(workspace.files.remove("lib/a.js")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    await expect(workspace.files.remove("lib")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    await expect(workspace.files.rename("other.js", "lib/a.js/child")).rejects.toThrow(
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+    );
+    await expect(workspace.files.rename("lib/a.js", "moved.js")).rejects.toThrow(
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+    );
+
+    expect(target.rename).toHaveBeenCalledTimes(1);
+    expect(target.remove).not.toHaveBeenCalled();
+    expect(target.createDirectory).not.toHaveBeenCalled();
+    expect(recorder.stop()).toStrictEqual([
+      { edit: { kind: "rename", from: "src/a.js", to: "lib/a.js" }, timing: "pending" },
+    ]);
+  });
+
+  it("前の構造操作が成功した後と失敗した後は、重なる構造操作を断らない", async () => {
+    let finishFirst: () => void = () => undefined;
+    let failSecond: (error: Error) => void = () => undefined;
+    const target = fakeRuntimeFiles({
+      rename: vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise<void>((resolve) => {
+              finishFirst = resolve;
+            }),
+        )
+        .mockImplementationOnce(
+          () =>
+            new Promise<void>((_, reject) => {
+              failSecond = reject;
+            }),
+        ),
+      remove: vi.fn(async () => undefined),
+    });
+    const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+
+    const first = workspace.files.rename("a.js", "b.js");
+    finishFirst();
+    await first;
+
+    const second = workspace.files.rename("b.js", "c.js");
+    failSecond(new Error("EEXIST"));
+    await expect(second).rejects.toThrow("EEXIST");
+
+    await expect(workspace.files.remove("b.js")).resolves.toBeUndefined();
+    expect(target.remove).toHaveBeenCalledWith("b.js");
+  });
+
+  it("重ならない構造操作と重なる書き込みは断らず、未完了の書き込みと重なる構造操作も断らない", async () => {
+    const target = fakeRuntimeFiles({
+      write: vi.fn(() => new Promise<void>(() => undefined)),
+      createDirectory: vi.fn(async () => undefined),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+      remove: vi.fn(async () => undefined),
+    });
+    const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+
+    void workspace.editorFiles.write("a.js", "v1");
+    void workspace.files.rename("a.js", "lib/a.js");
+
+    await expect(workspace.files.createDirectory("other")).resolves.toBeUndefined();
+    await expect(workspace.files.remove("unrelated.js")).resolves.toBeUndefined();
+    void workspace.editorFiles.write("lib/a.js", "v2");
+
+    expect(target.createDirectory).toHaveBeenCalledWith("other");
+    expect(target.remove).toHaveBeenCalledWith("unrelated.js");
+    expect(target.rename).toHaveBeenCalledWith("a.js", "lib/a.js");
+    expect(target.write).toHaveBeenCalledWith("a.js", "v1");
+    expect(target.write).toHaveBeenCalledWith("lib/a.js", "v2");
+  });
+
+  it("refuseStructuralEdits の間は構造操作だけを断り、返された関数を呼ぶと受け付ける", async () => {
+    const target = fakeRuntimeFiles({
+      write: vi.fn(async () => undefined),
+      createDirectory: vi.fn(async () => undefined),
+      rename: vi.fn(async () => undefined),
+      remove: vi.fn(async () => undefined),
+    });
+    const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+
+    const stopRefusing = workspace.refuseStructuralEdits();
+
+    const refusedMkdir = await workspace.files
+      .createDirectory("dir")
+      .catch((error: unknown) => error);
+    expect(isStructuralEditRefusedError(refusedMkdir)).toBe(true);
+    expect(refusedMkdir instanceof Error ? refusedMkdir.message : "").toBe(RESTART_READING_MESSAGE);
+    await expect(workspace.files.rename("a.js", "b.js")).rejects.toThrow(RESTART_READING_MESSAGE);
+    await expect(workspace.files.remove("a.js")).rejects.toThrow(RESTART_READING_MESSAGE);
+    await expect(workspace.editorFiles.write("a.js", "ok")).resolves.toBeUndefined();
+
+    expect(target.createDirectory).not.toHaveBeenCalled();
+    expect(target.rename).not.toHaveBeenCalled();
+    expect(target.remove).not.toHaveBeenCalled();
+    expect(target.write).toHaveBeenCalledWith("a.js", "ok");
+
+    stopRefusing();
+    await expect(workspace.files.createDirectory("dir")).resolves.toBeUndefined();
+    await expect(workspace.files.rename("a.js", "b.js")).resolves.toBeUndefined();
+    await expect(workspace.files.remove("b.js")).resolves.toBeUndefined();
+  });
+
+  it("世代を破棄した後は未完了の操作や前の世代の refuseStructuralEdits の影響を受けない", async () => {
+    const oldTarget = fakeRuntimeFiles({
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const newTarget = fakeRuntimeFiles({
+      remove: vi.fn(async () => undefined),
+      createDirectory: vi.fn(async () => undefined),
+    });
+    const workspace = createWorkspaceFiles({ files: oldTarget, editorFiles: oldTarget });
+
+    const stuck = workspace.files.rename("a.js", "b.js");
+    const stopOld = workspace.refuseStructuralEdits();
+
+    workspace.discardPendingWrites();
+    await stuck;
+    workspace.switchTo({ files: newTarget, editorFiles: newTarget });
+
+    await expect(workspace.files.remove("a.js")).resolves.toBeUndefined();
+
+    const stopNew = workspace.refuseStructuralEdits();
+    stopOld();
+    await expect(workspace.files.createDirectory("dir")).rejects.toThrow(RESTART_READING_MESSAGE);
+    stopNew();
+    await expect(workspace.files.createDirectory("dir")).resolves.toBeUndefined();
+  });
+
+  it("前の名前変更かディレクトリ作成が終わる前に、行き先と同じ名前で新しいファイルを作るときは断り、終わった後・別の名前・エディタの入力は断らない", async () => {
+    let finishRename: () => void = () => undefined;
+    let finishMkdir: () => void = () => undefined;
+    const target = fakeRuntimeFiles({
+      write: vi.fn(async () => undefined),
+      rename: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishRename = resolve;
+          }),
+      ),
+      createDirectory: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishMkdir = resolve;
+          }),
+      ),
+    });
+    const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+    const recorder = workspace.recordEdits();
+
+    const renaming = workspace.files.rename("a.js", "t.js");
+    const refusedAfterRename = await workspace.files
+      .write("t.js", "")
+      .catch((error: unknown) => error);
+    expect(isStructuralEditRefusedError(refusedAfterRename)).toBe(true);
+    expect(refusedAfterRename instanceof Error ? refusedAfterRename.message : "").toBe(
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+    );
+    await expect(workspace.files.write("other.js", "")).resolves.toBeUndefined();
+    await expect(workspace.editorFiles.write("t.js", "editor-input")).resolves.toBeUndefined();
+
+    expect(target.write).not.toHaveBeenCalledWith("t.js", "");
+    expect(target.write).toHaveBeenCalledWith("other.js", "");
+    expect(target.write).toHaveBeenCalledWith("t.js", "editor-input");
+
+    finishRename();
+    await renaming;
+    await expect(workspace.files.write("t.js", "")).resolves.toBeUndefined();
+
+    const creating = workspace.files.createDirectory("dir");
+    const refusedAfterMkdir = await workspace.files
+      .write("dir", "")
+      .catch((error: unknown) => error);
+    expect(isStructuralEditRefusedError(refusedAfterMkdir)).toBe(true);
+    expect(refusedAfterMkdir instanceof Error ? refusedAfterMkdir.message : "").toBe(
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+    );
+    await expect(workspace.files.write("other2.js", "")).resolves.toBeUndefined();
+    await expect(workspace.editorFiles.write("dir", "editor-input")).resolves.toBeUndefined();
+
+    expect(target.write).not.toHaveBeenCalledWith("dir", "");
+
+    finishMkdir();
+    await creating;
+    await expect(workspace.files.write("dir", "")).resolves.toBeUndefined();
+
+    const edits = recorder.stop();
+    expect(
+      edits.filter(
+        ({ edit }) => edit.kind === "write" && edit.path === "t.js" && edit.contents === "",
+      ),
+    ).toHaveLength(1);
+    expect(
+      edits.filter(
+        ({ edit }) => edit.kind === "write" && edit.path === "dir" && edit.contents === "",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("新しいファイルの保存が終わる前に同じ名前でディレクトリを作るときは断り、終わった後・別の名前・既にあるファイルの編集では断らない", async () => {
+    let finishCreate: () => void = () => undefined;
+    const target = fakeRuntimeFiles({
+      write: vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise<void>((resolve) => {
+              finishCreate = resolve;
+            }),
+        )
+        .mockImplementationOnce(() => new Promise<void>(() => undefined)),
+      createDirectory: vi.fn(async () => undefined),
+    });
+    const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+    const recorder = workspace.recordEdits();
+
+    const creatingFile = workspace.files.write("t", "");
+    const refusedMkdir = await workspace.files
+      .createDirectory("t")
+      .catch((error: unknown) => error);
+    expect(isStructuralEditRefusedError(refusedMkdir)).toBe(true);
+    expect(refusedMkdir instanceof Error ? refusedMkdir.message : "").toBe(
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+    );
+    await expect(workspace.files.createDirectory("other")).resolves.toBeUndefined();
+
+    expect(target.createDirectory).not.toHaveBeenCalledWith("t");
+    expect(target.createDirectory).toHaveBeenCalledWith("other");
+
+    finishCreate();
+    await creatingFile;
+    await expect(workspace.files.createDirectory("t")).resolves.toBeUndefined();
+
+    void workspace.editorFiles.write("existing", "edited");
+    await expect(workspace.files.createDirectory("existing")).resolves.toBeUndefined();
+
+    const edits = recorder.stop();
+    expect(
+      edits.filter(({ edit }) => edit.kind === "create-directory" && edit.path === "t"),
+    ).toHaveLength(1);
   });
 });

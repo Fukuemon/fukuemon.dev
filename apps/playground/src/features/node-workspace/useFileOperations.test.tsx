@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { fakeRuntimeFiles } from "./fake-session.adapter";
+import { PREVIOUS_EDIT_PENDING_MESSAGE } from "./messages.logic";
 import type { SelectionAction } from "./selection.logic";
 import type { Startup } from "./session-state.logic";
 import { useFileOperations } from "./useFileOperations";
@@ -234,7 +235,7 @@ describe("useFileOperations", () => {
       await hook.operations?.createDirectory("lib", undefined);
       await hook.operations?.rename("src/a.js", "c.js");
       moving = hook.operations?.move("b.js", "src");
-      hook.operations?.askRemove("b.js");
+      hook.operations?.askRemove("d.js");
     });
     await act(async () => {
       hook.confirmRemove();
@@ -355,5 +356,86 @@ describe("useFileOperations", () => {
     expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
     expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
     expect(dispatch).toHaveBeenCalledWith({ type: "removed", path: "b.js" });
+  });
+
+  it("構造操作を断られたとき、名前変更・作成・削除は failure に文を入れて dispatch を呼ばず、移動は error を返す", async () => {
+    const pendingTarget = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      createDirectory: vi.fn(() => new Promise<void>(() => undefined)),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+      remove: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const workspace = createWorkspaceFiles({ files: pendingTarget, editorFiles: pendingTarget });
+    await show(workspace.files);
+
+    void workspace.files.rename("src/a.js", "lib/a.js");
+
+    await act(async () => {
+      await hook.operations?.rename("src/a.js", "c.js");
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await hook.operations?.createDirectory("lib", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      hook.operations?.askRemove("lib");
+    });
+    await act(async () => {
+      hook.confirmRemove();
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    let moveResult: unknown;
+    await act(async () => {
+      moveResult = await hook.operations?.move("src/a.js", undefined);
+    });
+    expect(moveResult).toEqual({ error: PREVIOUS_EDIT_PENDING_MESSAGE });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("前の名前変更・ディレクトリ作成が終わる前の同名ファイル作成と、新規ファイル作成が終わる前の同名ディレクトリ作成は failure に文を入れて dispatch を呼ばない", async () => {
+    const pendingTarget = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      write: vi.fn(() => new Promise<void>(() => undefined)),
+      createDirectory: vi.fn(() => new Promise<void>(() => undefined)),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const workspace = createWorkspaceFiles({ files: pendingTarget, editorFiles: pendingTarget });
+    await show(workspace.files);
+
+    void workspace.files.rename("src/a.js", "renamed.js");
+    await act(async () => {
+      await hook.operations?.create("renamed.js", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    void workspace.files.createDirectory("newdir");
+    await act(async () => {
+      await hook.operations?.create("newdir", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await hook.operations?.create("fresh", undefined);
+    });
+    await act(async () => {
+      await hook.operations?.createDirectory("fresh", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });
