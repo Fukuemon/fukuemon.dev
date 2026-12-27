@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { fakeLogTerminal, fakeRuntime } from "../features/node-workspace/fake-session.adapter";
-import type { WorkspaceState } from "../features/node-workspace/session-state.logic";
+import { fakeLogTerminal, fakeRuntime } from "../features/ide/session/fake-session.adapter";
+import type { WorkspaceState } from "../features/ide/session/session-state.logic";
 import { createStore } from "../shared/store/store";
 import {
   nodeSession,

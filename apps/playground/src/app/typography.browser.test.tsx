@@ -8,7 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Breadcrumbs } from "../features/node-workspace/Breadcrumbs.view";
+import { Breadcrumbs } from "../features/ide/editor/Breadcrumbs.view";
 import { codeEditorExtensions } from "../shared/code-editor/extensions";
 import { ResultView } from "../shared/sql-console/ResultView";
 import { SqlConsoleTabs } from "../shared/sql-console/SqlConsoleTabs";

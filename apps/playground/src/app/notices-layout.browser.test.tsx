@@ -9,14 +9,14 @@ import {
   fakeRuntime,
   fakeRuntimeFiles,
   fakeSqlDatabase,
-} from "../features/node-workspace/fake-session.adapter";
-import { SAVE_CANNOT_DETAIL } from "../features/node-workspace/messages.logic";
-import type { NodeSession } from "../features/node-workspace/session.adapter";
+} from "../features/ide/session/fake-session.adapter";
+import { SAVE_CANNOT_DETAIL } from "../features/ide/session/messages.logic";
+import type { NodeSession } from "../features/ide/session/session.adapter";
 import type {
   ReloadNotice,
   Startup,
   WorkspaceState,
-} from "../features/node-workspace/session-state.logic";
+} from "../features/ide/session/session-state.logic";
 import { createStore } from "../shared/store/store";
 import {
   nodeSession,

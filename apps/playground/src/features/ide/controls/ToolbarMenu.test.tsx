@@ -1,0 +1,108 @@
+import { ToastProvider } from "@fukuemon/ui"; // @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { nodeDefaultProject } from "../../../domain/project/defaults";
+import type { Startup } from "../session/session-state.logic";
+import { createStore } from "../../../shared/store/store";
+import { Toolbar } from "./Toolbar.container";
+import { fakeNodeSession } from "../session/fake-session.adapter";
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const fakeSession = (hasSaved = false) =>
+  fakeNodeSession({
+    project: nodeDefaultProject,
+    projectName: "todo-app",
+    canSave: true,
+    saveFailed: createStore(false),
+    overLimit: createStore(false),
+    savePending: createStore(false),
+    restartReadFailed: createStore(false),
+    bootFailed: createStore(false),
+    hasSaved: createStore(hasSaved),
+    versionChanged: createStore(false),
+    reloadNotice: createStore(undefined),
+    commandFailed: createStore(false),
+    busy: createStore(false),
+    startup: createStore<Startup>({ kind: "started" }),
+  });
+
+describe("Toolbar の狭い配置の「…」のメニュー", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  const openMenu = (embedded: boolean, hasSaved = false) => {
+    act(() =>
+      root.render(
+        <ToastProvider>
+          {" "}
+          <Toolbar
+            onShowLog={() => undefined}
+            embedded={embedded}
+            narrow
+            session={fakeSession(hasSaved)}
+          />{" "}
+        </ToastProvider>,
+      ),
+    );
+    const button = container.querySelector<HTMLElement>("[data-testid=playground-code-menu]");
+    act(() => button?.click());
+    return [...document.querySelectorAll("[data-testid^=playground-code-menu-]")].map((item) =>
+      item.getAttribute("data-testid"),
+    );
+  };
+
+  it("埋め込まないときは、先頭に「プレイグラウンドの一覧」を置く", () => {
+    expect(openMenu(false)).toStrictEqual([
+      "playground-code-menu-list",
+      "playground-code-menu-restart",
+      "playground-code-menu-help",
+      "playground-code-menu-licenses",
+    ]);
+  });
+
+  it("埋め込むときは、「プレイグラウンドの一覧」を置かない", () => {
+    expect(openMenu(true)).toStrictEqual([
+      "playground-code-menu-restart",
+      "playground-code-menu-help",
+      "playground-code-menu-licenses",
+    ]);
+  });
+
+  it.each([false, true])(
+    "保存したファイルがあるとき（埋め込み %s）は、危険な操作を末尾に置き、ライセンスをその前に置く",
+    (embedded) => {
+      expect(openMenu(embedded, true).slice(-3)).toStrictEqual([
+        "playground-code-menu-help",
+        "playground-code-menu-licenses",
+        "playground-code-menu-reset",
+      ]);
+    },
+  );
+
+  it("「ライセンス」を選ぶと、ライセンスのページを新しいタブで開く", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    openMenu(true);
+    const item = document.querySelector<HTMLElement>("[data-testid=playground-code-menu-licenses]");
+    act(() => item?.click());
+    expect(open).toHaveBeenCalledWith(
+      "/licenses/?material=node-http",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    open.mockRestore();
+  });
+});
