@@ -5,7 +5,7 @@ import { type ScrollPose } from "./scroll-camera.logic";
 export type KoiSpot = "pond" | "sand";
 
 /** 鯉 1 匹の位置（m）、向き（rad）、速さ（m/s）、尾を振る位相、大きさの倍率 */
-export type Koi = Readonly<{
+type Koi = Readonly<{
   x: number;
   z: number;
   heading: number;
@@ -15,7 +15,7 @@ export type Koi = Readonly<{
 }>;
 
 /** 波紋か砂の輪。`age` は付けてからの秒数 */
-export type KoiRing = Readonly<{ spot: KoiSpot; x: number; z: number; age: number }>;
+type KoiRing = Readonly<{ spot: KoiSpot; x: number; z: number; age: number }>;
 
 /** 鯉が集まる場所と、残りの秒数 */
 type Lure = Readonly<{ x: number; z: number; left: number }>;
