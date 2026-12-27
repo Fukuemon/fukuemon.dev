@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import dark from "../../src/tokens/app-dark.tokens.json" with { type: "json" };
+import light from "../../src/tokens/app.tokens.json" with { type: "json" };
+import base from "../../src/tokens/base.tokens.json" with { type: "json" };
 import { columns, detail, editor, mark, panel, row } from "../selectors/screens-panel";
 
 const HEADING = "画面見出し";
@@ -7,6 +10,14 @@ const HEADING = "画面見出し";
 async function openPanel(page: Page): Promise<void> {
   await page.goto("/?path=/story/画面-記事--list&nav=false&addonPanel=screens-panel/panel");
   await expect(row(page, HEADING)).toBeVisible();
+}
+
+// constraint: Tab の回数は行と番号の数で変わるので、目的の項目にフォーカスが来るまで送る
+async function tabTo(page: Page, target: Locator): Promise<void> {
+  await expect(async () => {
+    await page.keyboard.press("Tab");
+    await expect(target).toBeFocused({ timeout: 100 });
+  }).toPass();
 }
 
 async function expectHeadingDetail(page: Page): Promise<void> {
@@ -86,15 +97,24 @@ for (const { width, layout } of [
   });
 }
 
-test("キーボードだけで操作した場合、行の選択ができること", async ({ page }) => {
+test("キーボードだけで操作した場合、行と画像の番号の選択ができること", async ({ page }) => {
   await openPanel(page);
   await panel(page).getByRole("searchbox", { name: "構成要素を絞り込む" }).focus();
   const stop = panel(page).locator('[data-screens-panel-row][tabindex="0"]');
-  await expect(async () => {
-    await page.keyboard.press("Tab");
-    await expect(stop).toBeFocused({ timeout: 100 });
-  }).toPass();
+  await tabTo(page, stop);
+  await page.keyboard.press("End");
+  await expect(row(page, "シリーズへの導線")).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(row(page, "薄墨の背景")).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expectHeadingDetail(page);
+
+  await tabTo(page, panel(page).locator('[data-screens-panel-mark][tabindex="0"]'));
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(detail(page)).toHaveAttribute("data-screens-panel-element", "記事の一覧");
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Enter");
   await expectHeadingDetail(page);
 });
@@ -108,6 +128,9 @@ test("キーボードだけで操作した場合、状態の切り替えがで�
   await session.send("Input.dispatchKeyEvent", { type: "keyDown", key: "空", text: "空" });
   await session.send("Input.dispatchKeyEvent", { type: "keyUp", key: "空" });
   await expect(state).toHaveValue("empty");
+  // constraint: 空表示の状態は撮影した画像が無い
+  await expect(panel(page).locator("[data-screens-panel-no-image]")).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Story の状態に戻す" })).toBeVisible();
 });
 
 // constraint: Storybook の theme は OS の明暗に従う。色の組は spec-panel.md の「パネルの色を合わせる」と、CSS が重ねて使う組
@@ -120,6 +143,7 @@ const PAIRS = [
   ["muted", "subtle"],
   ["muted", "ground"],
   ["primary", "surface"],
+  ["primary", "primary-surface"],
   ["on-primary", "primary"],
   ["warn", "surface"],
   ["warn", "warn-surface"],
@@ -135,9 +159,15 @@ function luminance(hex = ""): number {
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
+// constraint: トークンの値を変えても直さずに済むように、期待する色は原典の JSON から読む
+function baseColor(reference: string): unknown {
+  const name = reference.replace(/^\{base\.color\.|\}$/g, "");
+  return Reflect.get(Reflect.get(base.base.color, name) ?? {}, "$value");
+}
+
 for (const { scheme, primary } of [
-  { scheme: "light", primary: "#2b5a44" },
-  { scheme: "dark", primary: "#9ad3b6" },
+  { scheme: "light", primary: baseColor(light.app.color.primary.$value) },
+  { scheme: "dark", primary: baseColor(dark["app-dark"].color.primary.$value) },
 ] as const) {
   test(`OS の設定が ${scheme} の場合、トークンの色で、文字と地のコントラスト比が 4.5 以上であること`, async ({
     page,
