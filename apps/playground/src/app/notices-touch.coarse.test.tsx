@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import { fakeLogTerminal, fakeRuntime } from "../features/node-workspace/fake-session.adapter";
+import type { WorkspaceState } from "../features/node-workspace/session-state.logic";
 import { createStore } from "../shared/store/store";
 import {
   nodeSession,
@@ -261,4 +263,88 @@ it.each([
     overlap: overlap(toast, byId("terminal-keys")),
     inView: top >= 0 && bottom <= h,
   }).toStrictEqual({ overlap: 0, inView: true });
+});
+
+describe("触る端末の Toast は、下の操作の上に出る", () => {
+  const help = () => screen.getByRole("button", { name: "SQL の入力欄の操作のヘルプ" });
+
+  it.each([
+    [640, 560, true],
+    [320, 700, true],
+    [390, 844, false],
+    [844, 360, false],
+  ])(
+    "SQL の %d×%d（埋め込み %s）で、実行の行に重ならず、入力欄の「?」も押せる",
+    async (w, h, embedded) => {
+      await page.viewport(w, h);
+      await renderSql({ session: noisySqlSession(), embedded });
+      await screen.findAllByTestId("playground-code-toast");
+      const run = byId("sql-run");
+      await waitFor(() => {
+        const row = run.parentElement;
+        if (!row) throw new Error("実行の行が無い");
+        expect({
+          overlap: overlap(byId("toast"), row),
+          run: hitsItself(run),
+          help: hitsItself(help()),
+        }).toStrictEqual({ overlap: 0, run: true, help: true });
+      });
+    },
+  );
+
+  it("Node の 1280×800 で、下のパネルのタブと起動し直しのボタンを押せる", async () => {
+    await page.viewport(1280, 800);
+    // constraint: カーソルの行が端末の上の方にあると、Toast がその上へ押し上げられてタブの列に来る
+    const runtime = fakeRuntime();
+    const log = fakeLogTerminal({
+      output: { read: () => "3000 番で待ち受けています\r\n", subscribe: () => () => {} },
+    });
+    await renderNode({
+      session: noisyNodeSession({
+        runtime: createStore(Promise.resolve({ kind: "running" as const, runtime, log })),
+        workspace: createStore<WorkspaceState>({
+          runtime,
+          files: runtime.files,
+          editorFiles: runtime.files,
+          log,
+        }),
+      }),
+      narrow: false,
+    });
+    await screen.findAllByTestId("playground-code-toast");
+    await waitFor(() => {
+      const cursor = document.querySelector(".xterm-helper-textarea");
+      if (!cursor) throw new Error("端末のカーソルが無い");
+      expect(byId("toast").getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        cursor.getBoundingClientRect().top,
+      );
+      const buttons = [
+        screen.getByRole("tab", { name: /^コンソール/ }),
+        screen.getByRole("tab", { name: /^ネットワーク/ }),
+        screen.getByRole("button", { name: "実行環境を起動し直す" }),
+      ];
+      expect(covered(buttons)).toStrictEqual([]);
+    });
+  });
+
+  it.each([
+    [390, 844, true],
+    [844, 360, true],
+    [1280, 800, false],
+  ])("Node の %d×%d の文字の面で、「端末に戻る」を押せる", async (w, h, narrow) => {
+    await page.viewport(w, h);
+    await renderNode({ session: noisyNodeSession(), narrow });
+    if (narrow) fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+    fireEvent.click(await screen.findByTestId("playground-code-terminal-key-select"));
+    const back = await screen.findByTestId("playground-code-terminal-text-close");
+    await screen.findAllByTestId("playground-code-toast");
+    await waitFor(() => {
+      const bar = back.parentElement;
+      if (!bar) throw new Error("文字の面の下の行が無い");
+      expect({ overlap: overlap(byId("toast"), bar), back: hitsItself(back) }).toStrictEqual({
+        overlap: 0,
+        back: true,
+      });
+    });
+  });
 });
