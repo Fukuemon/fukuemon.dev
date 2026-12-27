@@ -1,5 +1,5 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
@@ -22,6 +22,9 @@ const overlap = (a: Element, b: Element) => {
   const height = Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top);
   return Math.max(0, width) * Math.max(0, height);
 };
+
+const covered = (buttons: Element[]) =>
+  buttons.filter((button) => !hitsItself(button)).map((b) => b.textContent);
 
 /** 件数のボタンを中心に、上下と左右へ 1px ずつ調べて、ボタンに当たる点が続く長さを返す。 */
 const hitSize = (button: Element) => {
@@ -59,12 +62,6 @@ const expectAboveClear = () => {
   const bar = byId("status-bar").getBoundingClientRect();
   const { left, width } = button.getBoundingClientRect();
   expect(button.contains(document.elementFromPoint(left + width / 2, bar.top - 1))).toBe(false);
-};
-
-const nextFrames = async () => {
-  for (let frame = 0; frame < 4; frame += 1) {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  }
 };
 
 /** 要素の中央を押すと、その要素に当たるか。 */
@@ -132,15 +129,14 @@ describe("触る端末の件数のボタン", () => {
     expectTarget();
     fireEvent.click(screen.getByRole("tab", { name: "ターミナル" }));
     const keys = await screen.findByTestId("playground-code-terminal-keys");
-    const buttons = [...keys.querySelectorAll("button")].filter((button) => {
-      const { left, right, width } = button.getBoundingClientRect();
-      return width > 0 && left >= 0 && right <= w;
+    await waitFor(() => {
+      const buttons = [...keys.querySelectorAll("button")].filter((button) => {
+        const { left, right, width } = button.getBoundingClientRect();
+        return width > 0 && left >= 0 && right <= w;
+      });
+      expect(buttons.length).toBeGreaterThan(0);
+      expect(covered(buttons)).toStrictEqual([]);
     });
-    await nextFrames();
-    expect(buttons.length).toBeGreaterThan(0);
-    expect(buttons.filter((button) => !hitsItself(button)).map((b) => b.textContent)).toStrictEqual(
-      [],
-    );
   });
 
   it.each([
@@ -176,13 +172,17 @@ describe("触る端末の件数のボタン", () => {
     fireEvent.click(screen.getByRole("tab", { name: "結果" }));
     const pager = await screen.findByTestId("playground-code-sql-pager");
     const scroller = byId("sql-result").parentElement;
-    if (scroller) scroller.scrollTop = scroller.scrollHeight;
-    await nextFrames();
-    const buttons = [...pager.querySelectorAll("button")];
-    expect(buttons.length).toBeGreaterThan(0);
-    expect(buttons.filter((button) => !hitsItself(button)).map((b) => b.textContent)).toStrictEqual(
-      [],
-    );
+    await screen.findAllByTestId("playground-code-toast");
+    await waitFor(() => {
+      if (!scroller) throw new Error("送る要素が無い");
+      scroller.scrollTop = scroller.scrollHeight;
+      expect(
+        Math.abs(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop),
+      ).toBeLessThanOrEqual(1);
+      const buttons = [...pager.querySelectorAll("button")];
+      expect(buttons.length).toBeGreaterThan(0);
+      expect(covered(buttons)).toStrictEqual([]);
+    });
     expectTarget();
   });
 

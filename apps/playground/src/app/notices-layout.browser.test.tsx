@@ -260,6 +260,9 @@ describe("SQL の広い配置の状態の行", () => {
         gap: Math.round(window.innerHeight - rect(byId("status-bar")).bottom),
         pageBottom: Math.round(rect(found(document.querySelector("main"))).bottom),
       }).toStrictEqual({ gap: 0, pageBottom: window.innerHeight });
+      // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
+      const root = found(document.scrollingElement);
+      expect(root.scrollHeight - window.innerHeight).toBeLessThanOrEqual(1);
     },
   );
 });
