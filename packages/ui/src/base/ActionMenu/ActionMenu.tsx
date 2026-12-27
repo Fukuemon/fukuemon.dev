@@ -27,8 +27,6 @@ export type ActionMenuProps = {
   buttonText?: string;
   /** 渡すと、開くボタンの「…」をこの印にする。`aria-hidden` の SVG を渡す。buttonText を渡すときは使わない。 */
   icon?: ReactNode;
-  /** 開くボタンに付ける、画面仕様書の構成要素の目印。 */
-  mark?: ElementMark;
   /** メニューをボタンのどちらの端にそろえて開くか。帯の左に置くボタンは start にする。 */
   align?: "start" | "end";
   items: readonly ActionMenuItem[];
@@ -49,7 +47,6 @@ export function ActionMenu({
   label,
   buttonText,
   icon,
-  mark,
   align = "end",
   items,
   density = "default",
@@ -107,7 +104,6 @@ export function ActionMenu({
     // constraint: 文字のボタンは帯の中で縮んで省略するので root に min-w-0 を付ける。overflow を隠すとメニューが切れるので、省略は文字の span で行う
     <span className={clsx(styles["root"], hasText && styles["rootText"])} ref={rootRef}>
       <button
-        {...mark}
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
         aria-haspopup="menu"

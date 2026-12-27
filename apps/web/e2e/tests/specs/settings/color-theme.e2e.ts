@@ -226,7 +226,7 @@ test.describe("ライトとダークの切り替え", () => {
   }) => {
     await page.goto("/articles?a=1&theme=dark#top");
     await expect(page).toHaveURL(/\/articles\?a=1#top$/);
-    // 開く前の about:blank と、開いたページの 2 件のままになる
+    // constraint: 開く前の about:blank と、開いたページの 2 件のままになる
     expect(await page.evaluate(() => history.length)).toBe(2);
     await openMenu(page);
     await themeItem(page, "light").click();

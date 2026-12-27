@@ -60,7 +60,7 @@ test.describe("プレイグラウンドの一覧", () => {
   test("キーボードだけで操作した場合、Tab でサンプルのリンクに順に移れること", async ({ page }) => {
     await page.goto("/playground");
     const links = page.getByTestId(/^playground-list-sample-/);
-    // ヘッダーの最後の要素が明るさのボタンで、その次が一覧のリンクである前提で、ヘッダーから Tab で続くことを見る
+    // constraint: ヘッダーの最後の要素が明るさのボタンで、その次が一覧のリンクである前提で、ヘッダーから Tab で続くことを見る
     await siteHeaderThemeButton(page).focus();
     for (const index of PLAYGROUND_TOOLS.keys()) {
       await page.keyboard.press("Tab");
