@@ -247,11 +247,28 @@ test.describe("トップの庭", () => {
     }) => {
       await page.addInitScript(() => {
         WebGL2RenderingContext.prototype.drawElements = () => {
+          const root = document.documentElement;
+          const introAtThrow = root.classList.contains("intro");
+          // constraint: scene-ready が無いと 6 秒後にも同じ class が外れるので、例外を投げたタスクの終わりの状態を記録する
+          queueMicrotask(() => {
+            const content = document.querySelector("[data-garden-content]");
+            root.dataset["firstThrow"] ??= JSON.stringify({
+              introAtThrow,
+              classesLeft: ["stage-on", "scroll-garden", "intro"].filter((name) =>
+                root.classList.contains(name),
+              ),
+              contentOpacity: content && getComputedStyle(content).opacity,
+            });
+          });
           throw new Error("初回の描画の失敗");
         };
       });
       await page.clock.setFixedTime(AUTUMN_NOON);
       await page.goto("/");
+      await expect(htmlElement(page)).toHaveAttribute(
+        "data-first-throw",
+        JSON.stringify({ introAtThrow: true, classesLeft: [], contentOpacity: "1" }),
+      );
       await expect
         .poll(() => plainPage(page))
         .toStrictEqual({ stage: false, cards: 3, contentOpacity: "1" });
