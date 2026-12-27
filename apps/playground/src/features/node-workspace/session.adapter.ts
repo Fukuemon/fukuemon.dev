@@ -79,7 +79,7 @@ export type NodeSession = {
   reloadNotice: Store<ReloadNotice | undefined>;
   /** 起動し直すか、初期の状態に戻している間は true である。 */
   busy: Store<boolean>;
-  /** 今の実行環境の起動の進み。実行のボタンは、waiting-run か started のときだけ押せる。訪問者がログで打った npm install は、この値を変えない。 */
+  /** 今の実行環境の起動の進み。実行のボタンは、起動に失敗していなければ、idle、waiting-run、started のときに押せる。訪問者がログで打った npm install は、この値を変えない。 */
   startup: Store<Startup>;
   /** DB を使うプロジェクトのときだけある、ページの PGlite。起動し直しても同じものを使い、初期の状態に戻すと中身を作り直す。 */
   database?: SqlDatabase;
@@ -87,7 +87,7 @@ export type NodeSession = {
   sqlQuery: Store<string>;
   /** SQL のペインの入力欄の SQL を替える。訪問者の操作とみなして保存を予約する。レコードに SQL を入れるのは、DB を使うプロジェクトだけである。 */
   setSqlQuery: (sql: string) => void;
-  /** 初期の状態に戻した回数。SQL のペインは、増えたときに入力欄の元に戻す履歴を消す。 */
+  /** 初期の状態に戻した回数。SQL のペインは、増えたときに入力欄の元に戻す履歴を消す。記事の枠のエディタは、増えたときに作り直す。 */
   sqlResets: Store<number>;
   /** 記事の枠でまだ起動していない実行環境の起動を始める。何度呼んでも起動は 1 回だけ始め、失敗した後は起動しない。 */
   start: () => Promise<RuntimeResult>;
