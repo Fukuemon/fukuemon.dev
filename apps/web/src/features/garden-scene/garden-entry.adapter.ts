@@ -42,21 +42,21 @@ import {
   slowPixelScale,
   stepSlowState,
 } from "./scroll-frame.logic";
-import { SCROLL_MOSS, advanceSimTime } from "./scroll-garden-layout.logic";
-import { createScrollFalling, createScrollPlants } from "./scroll-garden-plants.adapter";
+import { SCROLL_MOSS, advanceSimTime } from "./garden-layout.logic";
+import { createScrollFalling, createScrollPlants } from "./garden-plants.adapter";
 import {
   createScrollBridge,
   createScrollGate,
   createScrollWalls,
   createStructureMaterials,
-} from "./scroll-garden-structures.adapter";
+} from "./garden-structures.adapter";
 import {
   createScrollGround,
   createScrollMist,
   createScrollPond,
   createScrollSky,
   createScrollStonesAndSand,
-} from "./scroll-garden-terrain.adapter";
+} from "./garden-terrain.adapter";
 import { createScrollMargin } from "./scroll-margin.adapter";
 import { wireStations } from "./scroll-stations.adapter";
 
@@ -167,10 +167,10 @@ function leaveKeepingPlace(): void {
   }
 }
 
-type ScrollGarden = IntroGarden &
+type Garden = IntroGarden &
   Readonly<{ pause: (paused: boolean) => void; finishPendingLand: () => void }>;
 
-type ScrollGardenOptions = Readonly<{
+type GardenOptions = Readonly<{
   season: Season;
   time: TimeOfDay;
   /** true なら、門をくぐる前の状態で組み立て、`enter` か `skip` を待つ */
@@ -181,10 +181,10 @@ type ScrollGardenOptions = Readonly<{
   onBroken: () => void;
 }>;
 
-function startScrollGarden(
+function startGarden(
   stage: HTMLElement,
-  { season, time, intro, endIntro, onBroken }: ScrollGardenOptions,
-): ScrollGarden | null {
+  { season, time, intro, endIntro, onBroken }: GardenOptions,
+): Garden | null {
   const canvas = stage.querySelector("canvas");
   if (!canvas) return null;
   ColorManagement.enabled = false;
@@ -601,11 +601,11 @@ function boot(): void {
     leave();
     return;
   }
-  let garden: ScrollGarden | null = null;
+  let garden: Garden | null = null;
   let endIntro: () => void = () => {};
   try {
     if (stage !== null) {
-      garden = startScrollGarden(stage, {
+      garden = startGarden(stage, {
         season,
         time,
         intro,

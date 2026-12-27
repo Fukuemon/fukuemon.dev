@@ -16,7 +16,7 @@ import {
   isOnBridge,
   rockGroundY,
   wallSegmentTransform,
-} from "./scroll-garden-layout.logic";
+} from "./garden-layout.logic";
 
 describe("SCROLL_STEPS と SCROLL_WALL_SEGMENTS", () => {
   it("飛び石の先頭 8 個は domain/layout.ts の STEPS と座標が一致し、全ての石の基準半径が範囲内でゆらぐ", () => {

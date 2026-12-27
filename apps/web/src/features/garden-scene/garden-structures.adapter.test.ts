@@ -15,17 +15,13 @@ import { CAM0, DESIGN, GATE, GATE_Z, WALL, project } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
 import { introFov } from "./garden-camera.logic";
 import { type StrokeBufferData } from "./ink-strokes.logic";
-import {
-  SCROLL_BRIDGE,
-  SCROLL_WALL_SEGMENTS,
-  bridgeDeckHeight,
-} from "./scroll-garden-layout.logic";
+import { SCROLL_BRIDGE, SCROLL_WALL_SEGMENTS, bridgeDeckHeight } from "./garden-layout.logic";
 import {
   createScrollBridge,
   createScrollGate,
   createScrollWalls,
   type ScrollStructureMaterials,
-} from "./scroll-garden-structures.adapter";
+} from "./garden-structures.adapter";
 
 function makeStubMaterials(): ScrollStructureMaterials {
   const mat = () => new ShaderMaterial();

@@ -34,7 +34,7 @@ import {
   TREE_PADS,
   TREE_TRUNK,
   isInSand,
-} from "./scroll-garden-layout.logic";
+} from "./garden-layout.logic";
 
 /** 植栽と景物の組み立てに使う、ツールキットの一部 */
 type PlantToolkit = Pick<

@@ -81,10 +81,10 @@ describe("threeTrimPlugin", () => {
   });
 
   it("入口が違うバンドルは、何も変えない", () => {
-    const plugin = threeTrimPlugin({ entry: "scroll-garden-entry.adapter.ts" });
-    plugin.buildStart({ input: ["/repo/src/garden-entry.adapter.ts"] });
+    const plugin = threeTrimPlugin({ entry: "garden-entry.adapter.ts" });
+    plugin.buildStart({ input: ["/repo/src/ink-gate-entry.adapter.ts"] });
     expect(plugin.transform.call(context, "", THREE_FILE)).toBeNull();
-    plugin.buildStart({ input: ["/repo/src/scroll-garden-entry.adapter.ts"] });
+    plugin.buildStart({ input: ["/repo/src/garden-entry.adapter.ts"] });
     expect(plugin.transform.call(context, "", SCENE_ID)).toBeNull();
   });
 });
