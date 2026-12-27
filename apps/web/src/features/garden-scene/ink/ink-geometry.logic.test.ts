@@ -1,5 +1,37 @@
-import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateRockMeshData, generateTubeMeshData, type Point3 } from "./ink-geometry.logic";
+
+const sha256 = (data: string | Float32Array) => createHash("sha256").update(data).digest("hex");
+
+describe("generateRockMeshData の細分化ごとの固定値", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    { detail: 3, hash: "93a6c98fd394308f820eaf5e2c36af0d4861127c355ee3e63d1617e69112bb77" },
+    { detail: 5, hash: "132c59de99f6db4004efa64d725a02fd08937d0c20f6847ddea9aad4ec6e9986" },
+  ])("細分化 $detail の indices が固定した値と一致する", ({ detail, hash }) => {
+    const rock = generateRockMeshData(1, [1, 1, 1], { detail, cuts: 0 });
+    expect(sha256(rock.indices.join(","))).toBe(hash);
+  });
+
+  // constraint: Math.sin の末尾の桁は実行環境で同じとは限らないので、sin を 0 にして正規化した頂点だけを固定する
+  it.each([
+    { detail: 3, hash: "d10d01a81e12b054500cecc7bc53c1a75f9ea84ebdb493583055dfaf728884db" },
+    { detail: 5, hash: "abb857e8a63dd4840dd2859a75671c268a1df5f85fe7f56a4a4ff795ed9c0cfe" },
+  ])("細分化 $detail の正規化した頂点が固定した値と一致する", ({ detail, hash }) => {
+    vi.spyOn(Math, "sin").mockReturnValue(0);
+    const rock = generateRockMeshData(1, [1, 1, 1], { detail, cuts: 0 });
+    expect(sha256(rock.positions)).toBe(hash);
+  });
+
+  it.each([3, 5])("細分化 %i の 2 個目の石を作っても、1 個目の結果が変わらない", (detail) => {
+    const first = generateRockMeshData(4, [0.8, 0.6, 0.5], { detail });
+    const snapshot = { positions: first.positions.slice(), indices: [...first.indices] };
+    generateRockMeshData(9, [1.2, 0.5, 0.9], { detail });
+    expect({ positions: first.positions, indices: first.indices }).toStrictEqual(snapshot);
+  });
+});
 
 describe("generateRockMeshData", () => {
   it("同じシードからは同じ頂点配列とインデックス配列を生成する", () => {

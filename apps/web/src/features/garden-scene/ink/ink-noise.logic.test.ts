@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { INK_NOISE_SEED, INK_NOISE_SIZE, generateInkNoisePixels } from "./ink-noise.logic";
 
@@ -47,5 +48,10 @@ describe("generateInkNoisePixels", () => {
   it("引数を省くと既定サイズ（512×512）の配列を生成する", () => {
     const pixels = generateInkNoisePixels();
     expect(pixels.length).toBe(INK_NOISE_SIZE * INK_NOISE_SIZE * 4);
+  });
+
+  it("既定の引数の全画素が、固定した値から 1 バイトも変わらない", () => {
+    const hash = createHash("sha256").update(generateInkNoisePixels()).digest("hex");
+    expect(hash).toBe("bf724dd8407303327530936a31e42809495be4b786e361ee792eefca568c56a1");
   });
 });
