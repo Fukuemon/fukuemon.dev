@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
+import type { ElementMark } from "../element-mark";
 import styles from "./ActionMenu.module.css";
 
 /** メニューの項目。isDanger の項目はデータを失う操作で、赤くし、最後に置く。 */
@@ -22,6 +23,10 @@ export type ActionMenuProps = {
   label: string;
   /** 渡すと、開くボタンを「…」でなく、この文字と下向きの矢印にする。ボタンの名前はこの文字になる。 */
   buttonText?: string;
+  /** 渡すと、開くボタンの「…」をこの印にする。`aria-hidden` の SVG を渡す。buttonText を渡すときは使わない。 */
+  icon?: ReactNode;
+  /** 開くボタンに付ける、画面仕様書の構成要素の目印。 */
+  mark?: ElementMark;
   /** メニューをボタンのどちらの端にそろえて開くか。帯の左に置くボタンは start にする。 */
   align?: "start" | "end";
   items: readonly ActionMenuItem[];
@@ -39,6 +44,8 @@ export type ActionMenuProps = {
 export function ActionMenu({
   label,
   buttonText,
+  icon,
+  mark,
   align = "end",
   items,
   density = "default",
@@ -95,6 +102,7 @@ export function ActionMenu({
     // constraint: 文字のボタンは帯の中で縮んで省略するので root に min-w-0 を付ける。overflow を隠すとメニューが切れるので、省略は文字の span で行う
     <span className={clsx(styles["root"], hasText && styles["rootText"])} ref={rootRef}>
       <button
+        {...mark}
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
         aria-haspopup="menu"
@@ -132,11 +140,13 @@ export function ActionMenu({
             </svg>
           </>
         ) : (
-          <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
-            <circle cx="4" cy="10" fill="currentColor" r="1.6" />
-            <circle cx="10" cy="10" fill="currentColor" r="1.6" />
-            <circle cx="16" cy="10" fill="currentColor" r="1.6" />
-          </svg>
+          (icon ?? (
+            <svg aria-hidden="true" height="20" viewBox="0 0 20 20" width="20">
+              <circle cx="4" cy="10" fill="currentColor" r="1.6" />
+              <circle cx="10" cy="10" fill="currentColor" r="1.6" />
+              <circle cx="16" cy="10" fill="currentColor" r="1.6" />
+            </svg>
+          ))
         )}
       </button>
       {isOpen && (
