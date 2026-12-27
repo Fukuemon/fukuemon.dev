@@ -55,9 +55,9 @@ describe("createScrollPond", () => {
       );
 
     expect(rocks.length).toBeGreaterThan(0);
-    expect({
-      inside: rocks.filter((r) => radius(r.position.x, r.position.z, 0) <= 1).length,
-      outside: rocks.filter((r) => radius(r.position.x, r.position.z, 0.16) > 1 + 1e-9).length,
-    }).toStrictEqual({ inside: 0, outside: 0 });
+    for (const { position } of rocks) {
+      expect(radius(position.x, position.z, 0)).toBeGreaterThan(1);
+      expect(radius(position.x, position.z, 0.16)).toBeLessThanOrEqual(1 + 1e-9);
+    }
   });
 });
