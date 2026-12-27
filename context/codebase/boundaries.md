@@ -58,6 +58,8 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - `apps/web` は `@fukuemon/ui`、`@fukuemon/content-model`、`@fukuemon/playground-project` に依存し、開発依存で `@fukuemon/e2e` を持つ。
   - tsconfig は `@fukuemon/config` の `base.json` と `astro/tsconfigs/strict` を `extends` し、`e2e/` は外して `e2e/tsconfig.json` で検査する。
 - `apps/web/e2e/` は `apps/web` のコードを import せず、ビルド済みの `apps/web/dist/` を配信して開く（Oxlint で禁止）。実行方法は [E2E のテスト](../testing/e2e.md#running-tests) にある。
+  - 例外として、`screens/screen-map.ts` は `apps/playground/e2e/screens/captured-states.ts` と `unrendered-elements.ts` を読む。
+  - 対応表を出すコマンド（`agent-harness.json` の `screens.map_command`）は 1 つで、プレイグラウンドの画面の組み立てにも同じ一覧を使う。一覧を 2 か所に持つと、片方だけが古くなる。
 - `apps/playground` は `@fukuemon/ui`、`@fukuemon/playground-project`、実行環境 3 package、`@fukuemon/runtime-bridge` に依存する。`apps/web`、`@fukuemon/content-model`、`unkernel` には直接依存しない。
   - `apps/playground/src/` 内の import の向きは [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#ディレクトリ) にある。
 
