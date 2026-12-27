@@ -39,7 +39,6 @@ const ALLOWED_THREE_NAMES = new Set([
   "MeshBasicMaterial",
   "NoColorSpace",
   "NormalBlending",
-  "PCFSoftShadowMap",
   "PerspectiveCamera",
   "PlaneGeometry",
   "RGBAFormat",
