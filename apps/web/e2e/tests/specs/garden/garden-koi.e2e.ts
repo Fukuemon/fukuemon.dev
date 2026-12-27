@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { htmlElement } from "../../selectors/garden";
 import { canvasPng } from "../../widgets/actions/canvas-png";
+import { disableSceneTimeout, holdBuild, releaseBuild } from "../../widgets/actions/hold-build";
 import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
 import { meanDiff } from "../../widgets/actions/mean-diff";
 import { pauseClock } from "../../widgets/actions/pause-clock";
@@ -85,6 +86,30 @@ test("庭を開いた場合、鯉と砂のファイルを庭の表示の後に�
     canvases: 1,
     koiAfterScene: true,
   });
+});
+
+test("庭の組み立ての途中で庭の表示をオフにした場合、鯉と砂のファイルを読み込まないこと", async ({
+  page,
+}) => {
+  const requested: string[] = [];
+  page.on("request", (request) => {
+    if (KOI_FILE.test(request.url())) requested.push(request.url());
+  });
+  await disableSceneTimeout(page);
+  await seenBefore(page);
+  await holdBuild(page);
+  await page.goto("/");
+  await expect(htmlElement(page)).toHaveClass(/scene-building/);
+  const whileBuilding = requested.length;
+
+  await page.evaluate(() =>
+    document.querySelector<HTMLButtonElement>('[data-setting="garden"]')?.click(),
+  );
+  await releaseBuild(page);
+  await expect(htmlElement(page)).not.toHaveClass(/stage-on|scene-building|scene-ready/);
+  await page.waitForLoadState("networkidle");
+
+  expect([whileBuilding, requested.length]).toStrictEqual([0, 0]);
 });
 
 test("鯉と砂のファイルを読み込めなかった場合、庭を出したままにすること", async ({ page }) => {
