@@ -1,5 +1,6 @@
 import type { LiveUrgency } from "../../base/LiveRegion/LiveRegion";
 import type { ToastTone, ToastUndoAction } from "../../base/Toast/Toast";
+import type { ElementMark } from "../../base/element-mark";
 
 /** `show` に渡す知らせ。urgency は読み上げの緊急度で、失敗は alert、それ以外は status にする。 */
 export type ToastOptions = {
@@ -9,6 +10,8 @@ export type ToastOptions = {
   urgency: LiveUrgency;
   /** 知らせの枠を囲む要素の `data-testid`。 */
   testId?: string | undefined;
+  /** `testId` と同じ要素に付ける、画面仕様書の構成要素の目印。「お知らせ」の面には付かない。 */
+  mark?: ElementMark | undefined;
   /** 「取り消す」の操作。付くと 5 秒で消え、消えるまで別の通知で置き換えない。 */
   undo?: ToastUndoAction | undefined;
   /** 自動消去の時間が経過して消えたときに呼ぶ。 */

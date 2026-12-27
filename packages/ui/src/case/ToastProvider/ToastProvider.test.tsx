@@ -2473,4 +2473,17 @@ describe("ToastProvider", () => {
     );
     expect(document.querySelectorAll("[role=alert], output").length).toBe(0);
   });
+
+  it("mark を渡すと testId と同じ要素に目印を付け、渡さないと付けない", () => {
+    const { api } = renderHarness();
+    act(() => {
+      api().show({ ...FAILURE, testId: "notice", mark: { "data-element": "知らせ" } });
+    });
+    expect(screen.getByTestId("notice")).toHaveAttribute("data-element", "知らせ");
+
+    act(() => {
+      api().show({ ...FAILURE, testId: "notice" });
+    });
+    expect(document.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

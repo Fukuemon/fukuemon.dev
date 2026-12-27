@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import type { ReactNode, SyntheticEvent } from "react";
 
+import type { ElementMark } from "../../base/element-mark";
 import styles from "./TerminalKeyBar.module.css";
 
 /** 補助のキーの行で、端末に送るキー。修飾のキー、「選択」、「貼り付け」は別の操作なので含めない。 */
@@ -69,6 +70,18 @@ export type TerminalKeyBarProps = {
         message?: string;
       }
     | undefined;
+  /** `testIds` と同じ要素に付ける、画面仕様書の構成要素の目印。 */
+  marks?:
+    | {
+        bar?: ElementMark | undefined;
+        select?: ElementMark | undefined;
+        paste?: ElementMark | undefined;
+        ctrl?: ElementMark | undefined;
+        alt?: ElementMark | undefined;
+        shift?: ElementMark | undefined;
+        message?: ElementMark | undefined;
+      }
+    | undefined;
 };
 
 // constraint: 押してもフォーカスを端末の入力欄に残す。フォーカスが移ると、スマホのキーボードが閉じる
@@ -88,15 +101,22 @@ export function TerminalKeyBar({
   message,
   touchOnly = true,
   testIds,
+  marks,
 }: TerminalKeyBarProps) {
   return (
     <div
       className={clsx(styles["bar"], touchOnly ? styles["barTouchOnly"] : styles["barAlways"])}
       data-testid={testIds?.bar}
       data-toast-avoid="bottom"
+      {...marks?.bar}
     >
       {message !== undefined && (
-        <p className={styles["message"]} data-testid={testIds?.message} role="alert">
+        <p
+          className={styles["message"]}
+          data-testid={testIds?.message}
+          role="alert"
+          {...marks?.message}
+        >
           {message}
         </p>
       )}
@@ -109,6 +129,7 @@ export function TerminalKeyBar({
           data-testid={testIds?.select}
           onClick={onSelect}
           type="button"
+          {...marks?.select}
         >
           選択
         </button>
@@ -120,6 +141,7 @@ export function TerminalKeyBar({
             data-testid={testIds?.paste}
             onClick={onPaste}
             type="button"
+            {...marks?.paste}
           >
             貼り付け
           </button>
@@ -134,6 +156,7 @@ export function TerminalKeyBar({
             key={modifier}
             onClick={() => onModifiersChange({ ...modifiers, [modifier]: !modifiers[modifier] })}
             type="button"
+            {...marks?.[modifier]}
           >
             {label}
           </button>
