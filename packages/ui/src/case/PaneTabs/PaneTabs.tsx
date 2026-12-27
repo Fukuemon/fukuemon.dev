@@ -30,6 +30,8 @@ export type PaneTabsProps = {
   testId?: string;
   /** タブの並び（`tablist`）に付ける、画面仕様書の構成要素の目印。 */
   mark?: ElementMark | undefined;
+  /** 選んでいるペインの下に置く帯。置き場が下のときは、タブの並びの直上になる。ペインを切り替えても作り直さない。 */
+  footer?: ReactNode;
 };
 
 /**
@@ -47,6 +49,7 @@ export function PaneTabs({
   leading,
   testId,
   mark,
+  footer,
 }: PaneTabsProps) {
   const baseId = useId();
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -162,19 +165,22 @@ export function PaneTabs({
       )}
     >
       {bar}
-      <div className={styles["panels"]}>
-        {items.map((item) => (
-          <div
-            aria-labelledby={`${baseId}-tab-${item.id}`}
-            className={styles["panel"]}
-            hidden={item.id !== selected?.id}
-            id={`${baseId}-panel-${item.id}`}
-            key={item.id}
-            role="tabpanel"
-          >
-            {item.content}
-          </div>
-        ))}
+      <div className={styles["body"]}>
+        <div className={styles["panels"]}>
+          {items.map((item) => (
+            <div
+              aria-labelledby={`${baseId}-tab-${item.id}`}
+              className={styles["panel"]}
+              hidden={item.id !== selected?.id}
+              id={`${baseId}-panel-${item.id}`}
+              key={item.id}
+              role="tabpanel"
+            >
+              {item.content}
+            </div>
+          ))}
+        </div>
+        {footer}
       </div>
     </div>
   );

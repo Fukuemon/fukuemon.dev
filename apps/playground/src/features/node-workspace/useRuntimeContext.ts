@@ -1,5 +1,5 @@
 import type { BootFailureReason, NodeRuntime, Store } from "@fukuemon/node-runtime";
-import type { SqlDatabase } from "@fukuemon/sql-runtime";
+import type { SqlDatabase, SqlResponse } from "@fukuemon/sql-runtime";
 import { type ActionDispatch, createContext, use, useSyncExternalStore } from "react";
 
 import type { EditorStates } from "../../shared/code-editor/editor-states";
@@ -25,6 +25,8 @@ export type RuntimeValue = {
   sqlEditorStates: EditorStates;
   /** 初期の状態に戻した回数。SQL のペインは、増えたときに入力欄の元に戻す履歴を消す。 */
   sqlResets: Store<number>;
+  /** SQL のペインの実行が終わるたびに呼ぶ。resets は、実行を始めたときの初期の状態に戻した回数。 */
+  onSqlRun?: ((resets: number, response: SqlResponse) => void) | undefined;
   /** DB を使うプロジェクトのときだけある、ページの PGlite。SQL のペインと Node のコードが共有し、起動し直しても変わらない。 */
   database?: SqlDatabase;
   /** 今の実行環境の起動の進み。 */
@@ -105,8 +107,12 @@ export function useRuntime(): RuntimeSnapshot {
   };
 }
 
-/** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数。 */
-export function useSqlEditorHistory(): { editorStates: EditorStates; resets: number } {
+/** SQL のペインの入力欄の元に戻す履歴の入れ物と、初期の状態に戻した回数と、実行の終わりを知らせる関数。 */
+export function useSqlEditorHistory(): {
+  editorStates: EditorStates;
+  resets: number;
+  onSqlRun: RuntimeValue["onSqlRun"];
+} {
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const resets = useSyncExternalStore(
@@ -114,7 +120,7 @@ export function useSqlEditorHistory(): { editorStates: EditorStates; resets: num
     value.sqlResets.getSnapshot,
     value.sqlResets.getSnapshot,
   );
-  return { editorStates: value.sqlEditorStates, resets };
+  return { editorStates: value.sqlEditorStates, resets, onSqlRun: value.onSqlRun };
 }
 
 /** DB を使うプロジェクトの、ページの PGlite。DB を使わないプロジェクトでは undefined を返す。 */

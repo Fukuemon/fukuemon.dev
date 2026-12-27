@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
-import { ToastProvider, ToastViewport } from "@fukuemon/ui";
+import { NoticeCountButton, NoticePanel, ToastProvider, ToastViewport } from "@fukuemon/ui";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ import { BOOT_NOTICES, BOOT_STAGE_MESSAGES, waitingServerLabel } from "./message
 import { launch } from "./runtime-launch.adapter";
 import type { SessionBootNotice, Startup } from "./session-state.logic";
 import { StartupMessage } from "./StartupMessage.view";
-import { ToolbarNotices, toolbarBadgeItems, useToolbarNotices } from "./ToolbarNotices.container";
+import { useToolbarNotices } from "./ToolbarNotices.container";
 import { fakeInstance, fakeSessionState } from "./fake-session.adapter";
 
 /** 起動の Promise を解決しないで、起動の知らせを出せる状態。 */
@@ -116,6 +116,7 @@ describe("起動の段階と知らせ", () => {
   ] as const)("%s の知らせを出す", (bootNotice) => {
     function BootNoticeHarness() {
       useToolbarNotices({
+        saveAlert: undefined,
         bootNotice,
         commandFailed: false,
         installFailed: false,
@@ -123,33 +124,32 @@ describe("起動の段階と知らせ", () => {
         reloadNotice: undefined,
         resetFailed: false,
         restartReadFailed: false,
-      });
-      const items = toolbarBadgeItems({
-        bootNotice,
-        commandFailed: false,
-        installFailed: false,
-        restartReadFailed: false,
         versionChanged: false,
+        onRestart: () => undefined,
+        onShowLog: () => undefined,
+        onResetRequest: () => undefined,
       });
-      return <ToolbarNotices collapsed={false} items={items} />;
+      return null;
     }
     render(
       <ToastProvider>
         <BootNoticeHarness />
+        <NoticeCountButton testId="count" />
+        <NoticePanel testIds={{ panel: "panel" }} />
         <ToastViewport />
       </ToastProvider>,
     );
-    const badge = screen.queryByTestId("playground-code-badge-not-persisted");
-    const observed1 = badge !== null;
-    if (badge) fireEvent.click(badge);
-    const shown = screen.getByTestId(
-      badge ? "playground-code-detail-not-persisted" : "playground-code-packages-reset",
-    );
-    expect([
-      observed1,
-      shown.textContent.includes(BOOT_NOTICES[bootNotice].title),
-      shown.textContent.includes(BOOT_NOTICES[bootNotice].message),
-    ]).toStrictEqual([bootNotice.startsWith("not-persisted"), true, true]);
+    const count = screen.queryByTestId("count");
+    const persisted = bootNotice.startsWith("not-persisted");
+    expect(count !== null).toBe(persisted);
+    if (count) {
+      expect(count.textContent).toContain("パッケージは残りません");
+      expect(count.textContent).not.toContain("未保存");
+      fireEvent.click(count);
+    }
+    const shown = screen.getByTestId(persisted ? "panel" : "playground-code-packages-reset");
+    expect(shown.textContent).toContain(BOOT_NOTICES[bootNotice].title);
+    expect(shown.textContent).toContain(BOOT_NOTICES[bootNotice].message);
     cleanup();
   });
 });

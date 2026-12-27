@@ -11,3 +11,9 @@
   overflow-y: auto;
   --app-scroll-fade-bg: var(--app-color-surface-pane);
 }
+
+.empty {
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}

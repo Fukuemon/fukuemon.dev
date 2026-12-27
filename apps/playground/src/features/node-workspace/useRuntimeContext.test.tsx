@@ -246,7 +246,7 @@ describe("useSqlEditorHistory", () => {
         <StatesProbe />
       </RuntimeContext>,
     );
-    expect(got).toStrictEqual({ editorStates: states, resets: 2 });
+    expect(got).toStrictEqual({ editorStates: states, resets: 2, onSqlRun: undefined });
     expect(got?.editorStates).toBe(states);
   });
 

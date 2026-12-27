@@ -4,6 +4,7 @@ import { Suspense, use } from "react";
 import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
 import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
 import { useLayoutMode } from "../shared/layout/useLayoutMode";
+import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
 import { CodeMain } from "./CodeMain";
 import { LoadError } from "./LoadError";
 import { type ScreenLoad, createScreenOpener } from "./open";
@@ -74,6 +75,7 @@ export function CodePage({ search, embedded }: { search: string; embedded: boole
       >
         <CodeTool embedded={embedded} search={search} />
       </Suspense>
+      <NoticeSurfaces />
     </ToastProvider>
   );
 }

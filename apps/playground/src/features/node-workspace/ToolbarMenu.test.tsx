@@ -49,7 +49,12 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
       root.render(
         <ToastProvider>
           {" "}
-          <Toolbar embedded={embedded} narrow session={fakeSession(hasSaved)} />{" "}
+          <Toolbar
+            onShowLog={() => undefined}
+            embedded={embedded}
+            narrow
+            session={fakeSession(hasSaved)}
+          />{" "}
         </ToastProvider>,
       ),
     );

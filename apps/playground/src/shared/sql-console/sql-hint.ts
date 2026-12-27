@@ -2,5 +2,8 @@
 export const SQL_HINT =
   "Ctrl か ⌘ と Enter でも実行します。Tab でインデントし、Esc の後の Tab でエディタの外へ移ります。";
 
-/** DB が止まったときに、SQL のペインに出す復帰の案内。 */
-export const SQL_STOPPED_HINT = "次に実行すると、DB を開き直します。";
+/** 保存した DB を使う教材で、DB が止まったときに出す復帰の案内。 */
+export const SQL_STOPPED_HINT = "もう一度実行すると、DB を開き直します。";
+
+/** DB を保存しない教材で、DB が止まったときに出す復帰の案内。 */
+export const SQL_TRANSIENT_STOPPED_HINT = "もう一度実行すると、DB を初期の状態から作り直します。";

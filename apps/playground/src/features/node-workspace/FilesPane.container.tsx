@@ -1,7 +1,6 @@
 import { ConfirmDialog, FileTree, useToast } from "@fukuemon/ui";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { StateBadge } from "../../shared/notices/StateBadge";
 import { useRuntime, useSelection } from "./useRuntimeContext";
 import { MOVE_DIALOG_MARKS, MOVE_DIALOG_TEST_IDS } from "./messages.logic";
 import { canMoveInto, projectEntries, toTreeNodes } from "./tree.logic";
@@ -17,6 +16,7 @@ export const sidebarFilesFallback = (
 );
 
 const FAILURE_TITLE = "ファイルを操作できませんでした";
+const FAILURE_NOTICE_ID = "file-failed";
 
 const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
@@ -31,17 +31,29 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   const live = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
   const entries = live ?? projectEntries(project.files);
   const kinds = new Map(entries.map((entry) => [entry.path, entry.kind]));
+  const { setNotice, removeNotice } = useToast();
   const { operations, removing, failure, failureCount, cancelRemove, confirmRemove } =
     useFileOperations({
       files,
       kinds,
       dispatch,
+      onStart: () => removeNotice(FAILURE_NOTICE_ID),
     });
-  const { announce } = useToast();
 
+  // constraint: 作り直した FilesPane は failure が無いので、残っている通知を消さない。消すのは次の操作を始めたときである
   useEffect(() => {
-    if (failure !== undefined) announce(`${FAILURE_TITLE} ${failure}`, "alert");
-  }, [failure, failureCount, announce]);
+    if (failure === undefined) return;
+    setNotice(
+      {
+        id: FAILURE_NOTICE_ID,
+        kind: "danger",
+        label: FAILURE_TITLE,
+        title: FAILURE_TITLE,
+        message: failure,
+      },
+      { toast: true },
+    );
+  }, [failure, failureCount, setNotice]);
 
   return (
     <div
@@ -66,19 +78,6 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
         }
         selectedId={selection.treeItem}
       />
-      {failure !== undefined && (
-        <div className={styles["failure"]}>
-          <StateBadge
-            align="start"
-            label="操作失敗"
-            name="file-failed"
-            title={FAILURE_TITLE}
-            tone="danger"
-          >
-            {failure}
-          </StateBadge>
-        </div>
-      )}
       <ConfirmDialog
         confirmLabel="削除する"
         isOpen={removing !== undefined}

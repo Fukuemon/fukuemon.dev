@@ -9,7 +9,7 @@ import { TableList } from "../../shared/sql-console/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
 import { useDatabase, useRuntime, useSqlEditorHistory, useSqlQuery } from "./useRuntimeContext";
 import { SQL_STOPPED_HINT } from "../../shared/sql-console/sql-hint";
-import { SQL_TRANSACTION_HINT, bootFailureMessage } from "./messages.logic";
+import { bootFailureMessage } from "./messages.logic";
 import styles from "./SqlPane.module.css";
 
 /** 読み込みを待つ間の、SQL のペイン。 */
@@ -60,7 +60,7 @@ function SqlPaneConsole({
 }) {
   const [query, setQuery] = useSqlQuery();
   const [running, startRunning] = useTransition();
-  const { editorStates, resets } = useSqlEditorHistory();
+  const { editorStates, resets, onSqlRun } = useSqlEditorHistory();
   const [runs, setRuns] = useState(0);
   const [isOpen, setOpen] = useState(false);
   const [switched, setSwitched] = useState<SqlSwitchItem>("result");
@@ -72,6 +72,7 @@ function SqlPaneConsole({
     new Promise<SqlResponse>((resolve) => {
       startRunning(async () => {
         const response = await database.run(sql);
+        onSqlRun?.(resets, response);
         setRuns((count) => count + 1);
         resolve(response);
       });
@@ -89,7 +90,6 @@ function SqlPaneConsole({
       running={running}
       status={database.status}
       stoppedHint={SQL_STOPPED_HINT}
-      transactionHint={SQL_TRANSACTION_HINT}
       value={query}
     />
   );

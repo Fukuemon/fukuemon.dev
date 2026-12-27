@@ -46,3 +46,10 @@
   min-inline-size: 0;
   flex: 1;
 }
+
+/* 広い配置はページが縦に送られるので、状態の行を画面の下端に留める */
+.statusBar {
+  position: sticky;
+  z-index: 10;
+  inset-block-end: 0;
+}

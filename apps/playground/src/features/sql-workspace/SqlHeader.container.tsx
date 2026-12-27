@@ -19,6 +19,7 @@ export function SqlHeader({
   projectName,
   sampleMenu,
   saveLabel,
+  saveHidden,
   reset,
   narrow,
 }: {
@@ -26,12 +27,17 @@ export function SqlHeader({
   projectName: string;
   sampleMenu: undefined | { sample: Sample; needsConfirm: boolean };
   saveLabel: string;
+  /** 保存の通知を出していて、保存の状態を並べないときに true にする。 */
+  saveHidden: boolean;
   reset: false | { button: ReactNode; menuItem: ActionMenuItem };
   narrow: boolean;
 }) {
   const band = BAND_CLASS.narrow;
   return (
-    <header className={narrow ? bandStyles["sqlNarrowHeader"] : bandStyles["sqlWideHeader"]}>
+    <header
+      className={narrow ? bandStyles["sqlNarrowHeader"] : bandStyles["sqlWideHeader"]}
+      data-toast-avoid="top"
+    >
       {!narrow && <ListBackLink />}
       {title}
       {sampleMenu ? (
@@ -46,13 +52,15 @@ export function SqlHeader({
       )}
       {!narrow && reset && reset.button}
       <div className={narrow ? band.actions : BAND_CLASS.wide.actions}>
-        <output
-          className={bandStyles["saveStatus"]}
-          data-element="保存の状態"
-          data-testid="playground-code-save-status"
-        >
-          {saveLabel}
-        </output>
+        {!saveHidden && (
+          <output
+            className={bandStyles["saveStatus"]}
+            data-element="保存の状態"
+            data-testid="playground-code-save-status"
+          >
+            {saveLabel}
+          </output>
+        )}
         {narrow ? (
           <MenuWithHelp
             hasHelp

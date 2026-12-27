@@ -1,6 +1,5 @@
 import { SplitPane } from "@fukuemon/ui";
 
-import { ToastHost } from "../../shared/notices/ToastHost";
 import { BottomTabs } from "./BottomTabs.container";
 import { ConsolePane, consoleFallback } from "./ConsolePane.container";
 import { EditorPane, editorFallback } from "./EditorPane.container";
@@ -52,11 +51,9 @@ export function WidePanes({
                   </Pane>
                 }
                 secondary={
-                  <ToastHost>
-                    <Pane fallback={<PreviewPending />}>
-                      <PreviewPane />
-                    </Pane>
-                  </ToastHost>
+                  <Pane fallback={<PreviewPending />}>
+                    <PreviewPane />
+                  </Pane>
                 }
               />
             }
