@@ -3,9 +3,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { nodeDefaultProject } from "../../domain/project/defaults";
+import { createStore } from "../../shared/store/store";
 import { fakeRuntimeFiles } from "./fake-session.adapter";
+import { PREVIOUS_EDIT_PENDING_MESSAGE } from "./messages.logic";
 import type { SelectionAction } from "./selection.logic";
+import type { Startup } from "./session-state.logic";
 import { useFileOperations } from "./useFileOperations";
+import { RuntimeContext } from "./useRuntimeContext";
+import { createWorkspaceFiles } from "./workspace-files.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -31,7 +37,7 @@ const kinds = new Map<string, "file" | "directory">([
   ["b.js", "file"],
 ]);
 
-function Probe({ files }: { files: ReturnType<typeof fakeFiles> | undefined }) {
+function Probe({ files }: { files: ReturnType<typeof fakeRuntimeFiles> | undefined }) {
   hook = useFileOperations({
     files,
     kinds,
@@ -40,7 +46,7 @@ function Probe({ files }: { files: ReturnType<typeof fakeFiles> | undefined }) {
   return null;
 }
 
-const show = async (files: ReturnType<typeof fakeFiles> | undefined) => {
+const show = async (files: ReturnType<typeof fakeRuntimeFiles> | undefined) => {
   await act(async () => root.render(<Probe files={files} />));
 };
 
@@ -210,5 +216,314 @@ describe("useFileOperations", () => {
     await show(files);
     await act(async () => hook.confirmRemove());
     expect(files.remove).not.toHaveBeenCalled();
+  });
+
+  it("初期の状態に戻すで破棄した構造変更の Promise が解決しても選択とタブを動かさず、再起動では動かす", async () => {
+    const pendingTarget = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      write: vi.fn(() => new Promise<void>(() => undefined)),
+      createDirectory: vi.fn(() => new Promise<void>(() => undefined)),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+      remove: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const workspace = createWorkspaceFiles({ files: pendingTarget, editorFiles: pendingTarget });
+    await show(workspace.files);
+
+    let moving: Promise<unknown> | undefined;
+    await act(async () => {
+      await hook.operations?.create("new.js", undefined);
+      await hook.operations?.createDirectory("lib", undefined);
+      await hook.operations?.rename("src/a.js", "c.js");
+      moving = hook.operations?.move("b.js", "src");
+      hook.operations?.askRemove("d.js");
+    });
+    await act(async () => {
+      hook.confirmRemove();
+    });
+
+    await act(async () => {
+      workspace.discardPendingWrites({ reset: true });
+      await moving;
+    });
+    await flush();
+
+    expect(dispatch).not.toHaveBeenCalled();
+
+    let restartMoving: Promise<unknown> | undefined;
+    await act(async () => {
+      await hook.operations?.rename("src/a.js", "c.js");
+      restartMoving = hook.operations?.move("b.js", "src");
+    });
+    await act(async () => {
+      workspace.discardPendingWrites();
+      await restartMoving;
+    });
+    await flush();
+
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
+  });
+
+  it("トップレベルのファイル操作は、待つ間に sqlResets が増えても dispatch を呼ぶ", async () => {
+    let finishWrite: () => void = () => undefined;
+    let finishMkdir: () => void = () => undefined;
+    let finishRename: () => void = () => undefined;
+    let finishMove: () => void = () => undefined;
+    let finishRemove: () => void = () => undefined;
+    let renameCalls = 0;
+
+    const files = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      write: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishWrite = resolve;
+          }),
+      ),
+      createDirectory: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishMkdir = resolve;
+          }),
+      ),
+      rename: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            renameCalls += 1;
+            if (renameCalls === 1) {
+              finishRename = resolve;
+            } else {
+              finishMove = resolve;
+            }
+          }),
+      ),
+      remove: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishRemove = resolve;
+          }),
+      ),
+    });
+
+    const sqlResets = createStore(0);
+    await act(async () =>
+      root.render(
+        <RuntimeContext
+          value={{
+            project: nodeDefaultProject,
+            runtime: Promise.resolve({ kind: "idle" }),
+            sqlQuery: createStore(""),
+            setSqlQuery: () => undefined,
+            sqlEditorStates: new Map(),
+            sqlResets,
+            startup: createStore<Startup>({ kind: "started" }),
+            installWarning: { shown: createStore(false), read: () => undefined },
+          }}
+        >
+          <Probe files={files} />
+        </RuntimeContext>,
+      ),
+    );
+
+    let moving: Promise<unknown> | undefined;
+    await act(async () => {
+      await hook.operations?.create("new.js", undefined);
+      await hook.operations?.createDirectory("lib", undefined);
+      await hook.operations?.rename("src/a.js", "c.js");
+      moving = hook.operations?.move("b.js", "src");
+      hook.operations?.askRemove("b.js");
+    });
+    await act(async () => {
+      hook.confirmRemove();
+    });
+
+    sqlResets.set(1);
+
+    let moveResult: unknown;
+    await act(async () => {
+      finishWrite();
+      finishMkdir();
+      finishRename();
+      finishMove();
+      finishRemove();
+      moveResult = await moving;
+    });
+    await flush();
+
+    expect(moveResult).toEqual({ id: "src/b.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "select-item", path: "new.js", isFile: true });
+    expect(dispatch).toHaveBeenCalledWith({ type: "select-item", path: "lib", isFile: false });
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "removed", path: "b.js" });
+  });
+
+  it("構造操作を断られたとき、名前変更・作成・削除は failure に文を入れて dispatch を呼ばず、移動は error を返す", async () => {
+    const pendingTarget = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      createDirectory: vi.fn(() => new Promise<void>(() => undefined)),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+      remove: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const workspace = createWorkspaceFiles({ files: pendingTarget, editorFiles: pendingTarget });
+    await show(workspace.files);
+
+    void workspace.files.rename("src/a.js", "lib/a.js");
+
+    await act(async () => {
+      await hook.operations?.rename("src/a.js", "c.js");
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await hook.operations?.createDirectory("lib", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      hook.operations?.askRemove("lib");
+    });
+    await act(async () => {
+      hook.confirmRemove();
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    let moveResult: unknown;
+    await act(async () => {
+      moveResult = await hook.operations?.move("src/a.js", undefined);
+    });
+    expect(moveResult).toEqual({ error: PREVIOUS_EDIT_PENDING_MESSAGE });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("前の名前変更・ディレクトリ作成が終わる前の同名ファイル作成と、新規ファイル作成が終わる前の同名ディレクトリ作成は failure に文を入れて dispatch を呼ばない", async () => {
+    const pendingTarget = fakeRuntimeFiles({
+      exists: vi.fn(async () => false),
+      write: vi.fn(() => new Promise<void>(() => undefined)),
+      createDirectory: vi.fn(() => new Promise<void>(() => undefined)),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    const workspace = createWorkspaceFiles({ files: pendingTarget, editorFiles: pendingTarget });
+    await show(workspace.files);
+
+    void workspace.files.rename("src/a.js", "renamed.js");
+    await act(async () => {
+      await hook.operations?.create("renamed.js", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    void workspace.files.createDirectory("newdir");
+    await act(async () => {
+      await hook.operations?.create("newdir", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await hook.operations?.create("fresh", undefined);
+    });
+    await act(async () => {
+      await hook.operations?.createDirectory("fresh", undefined);
+    });
+    await flush();
+    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  const UNSAFE_NAME =
+    "名前に \\ を含めることと、__proto__ という名前にすることはできません。別の名前にしてください。";
+
+  it.each(["a\\b", "a\u0000b", "__proto__"])(
+    "使えない名前 %j は、作成、名前の変更、移動で断り、実行環境を呼ばない",
+    async (name) => {
+      const files = fakeFiles();
+      await show(files);
+      const results: unknown[] = [];
+      await act(async () => {
+        results.push(await hook.operations?.create(name, undefined));
+        results.push(await hook.operations?.create(name, "src"));
+        results.push(await hook.operations?.createDirectory(name, undefined));
+        results.push(await hook.operations?.rename("b.js", name));
+        results.push(await hook.operations?.move(name, "src"));
+      });
+      expect(results).toEqual(Array.from({ length: 5 }, () => ({ error: UNSAFE_NAME })));
+      expect(files.write).not.toHaveBeenCalled();
+      expect(files.createDirectory).not.toHaveBeenCalled();
+      expect(files.rename).not.toHaveBeenCalled();
+    },
+  );
+
+  const startChecking = async () => {
+    const held = fakeRuntimeFiles({ exists: vi.fn(() => new Promise<boolean>(() => undefined)) });
+    const workspace = createWorkspaceFiles({ files: held, editorFiles: held });
+    await show(workspace.files);
+    let results: Promise<unknown[]> = Promise.resolve([]);
+    await act(async () => {
+      results = Promise.all([
+        hook.operations?.create("new.js", undefined),
+        hook.operations?.createDirectory("lib", undefined),
+        hook.operations?.rename("src/a.js", "c.js"),
+        hook.operations?.move("b.js", "src"),
+      ]);
+    });
+    return { workspace, results };
+  };
+
+  const replaceTarget = async (
+    workspace: ReturnType<typeof createWorkspaceFiles>,
+    exists: boolean,
+    reset: boolean,
+  ) => {
+    const next = fakeFiles();
+    next.exists.mockResolvedValue(exists);
+    await act(async () => {
+      workspace.discardPendingWrites({ reset });
+      workspace.switchTo({ files: next, editorFiles: next });
+    });
+    await flush();
+    return next;
+  };
+
+  it.each([false, true])(
+    "名前を確かめている間に初期の状態へ戻したら、操作も知らせもしない（戻した後に同じ名前がある: %s）",
+    async (exists) => {
+      const { workspace, results } = await startChecking();
+      const next = await replaceTarget(workspace, exists, true);
+      let settled: unknown;
+      await act(async () => {
+        settled = await results;
+      });
+      expect(settled).toEqual([
+        { id: "new.js" },
+        { id: "lib" },
+        { id: "src/a.js" },
+        { id: "b.js" },
+      ]);
+      expect(next.write).not.toHaveBeenCalled();
+      expect(next.createDirectory).not.toHaveBeenCalled();
+      expect(next.rename).not.toHaveBeenCalled();
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(hook.failure).toBeUndefined();
+    },
+  );
+
+  it("名前を確かめている間の通常の起動し直しでは、確かめ直して操作する", async () => {
+    const { workspace, results } = await startChecking();
+    const next = await replaceTarget(workspace, false, false);
+    await act(async () => {
+      await results;
+    });
+    expect(next.write).toHaveBeenCalledWith("new.js", "");
+    expect(next.createDirectory).toHaveBeenCalledWith("lib");
+    expect(next.rename).toHaveBeenCalledTimes(2);
   });
 });

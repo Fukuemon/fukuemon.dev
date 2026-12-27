@@ -1,8 +1,8 @@
-import type { BootFailureReason, BootNotice, BootStage } from "@fukuemon/node-runtime";
+import type { BootFailureReason, BootStage } from "@fukuemon/node-runtime";
 import type { ElementMark } from "@fukuemon/ui";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules.logic";
-import type { Startup } from "./session-state.logic";
+import type { SessionBootNotice, Startup } from "./session-state.logic";
 
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
 
@@ -71,13 +71,18 @@ export const BOOT_NOTICES = {
     message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
     tone: "warning",
   },
+  "not-persisted-previous": {
+    title: "前の実行環境が、まだディスクを使っています",
+    message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
+    tone: "warning",
+  },
   "not-persisted-browser": {
     title: "このブラウザでは、ディスクに保存できません",
     message:
       "シークレットウィンドウなど、ブラウザが保存を制限しています。このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
     tone: "warning",
   },
-} as const satisfies Record<BootNotice, { title: string; message: string; tone: string }>;
+} as const satisfies Record<SessionBootNotice, { title: string; message: string; tone: string }>;
 
 /** 起動のコマンドを実行した後、ポートを待ち受けるまでにプレビューに出す文。 */
 export const waitingServerLabel = (startup: Startup) =>
@@ -161,3 +166,11 @@ export const RELOAD_NOTICE_TITLE = "メモリが足りなくなり、ページ�
 /** 読み込み直しの知らせの本文。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export const reloadNoticeMessage = (notice: "restored" | "missing") =>
   `${notice === "restored" ? "保存したファイルを開き直しました。" : "保存したファイルは残っていませんでした。"}node_modules、ログの出力、動いていたサーバーは消えました。作ったプロジェクトのフォルダで npm install を実行し直してください。`;
+
+/** 前のファイル操作が終わっていない間に、パスの重なる構造の操作を断ったときに出す文。 */
+export const PREVIOUS_EDIT_PENDING_MESSAGE =
+  "前のファイル操作が終わっていないため、まだ変えられません。少し待ってから、もう一度試してください。終わらないときは、「実行環境を起動し直す」を押してください。";
+
+/** 起動し直しの読み込みの間に、構造の操作を断ったときに出す文。 */
+export const RESTART_READING_MESSAGE =
+  "起動し直すためにファイルを読み込んでいるので、まだ変えられません。少し待ってから、もう一度試してください。";

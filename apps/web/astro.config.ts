@@ -92,7 +92,7 @@ export default defineConfig({
           inlineButtonBackgroundActiveOpacity: "1",
           inlineButtonBorderOpacity: "0",
           inlineButtonForeground: "var(--app-color-text)",
-          tooltipSuccessBackground: "var(--app-color-success-surface)",
+          tooltipSuccessBackground: "var(--app-color-surface-raised)",
           tooltipSuccessForeground: "var(--app-color-text)",
         },
       },

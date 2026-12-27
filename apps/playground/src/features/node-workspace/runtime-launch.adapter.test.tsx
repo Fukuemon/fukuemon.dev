@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { BootNotice, BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
+import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
 import { ToastProvider, ToastViewport } from "@fukuemon/ui";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createStore } from "../../shared/store/store";
 import { BOOT_NOTICES, BOOT_STAGE_MESSAGES, waitingServerLabel } from "./messages.logic";
 import { launch } from "./runtime-launch.adapter";
-import type { Startup } from "./session-state.logic";
+import type { SessionBootNotice, Startup } from "./session-state.logic";
 import { StartupMessage } from "./StartupMessage.view";
 import { ToolbarNotices, toolbarBadgeItems, useToolbarNotices } from "./ToolbarNotices.container";
 import { fakeInstance, fakeSessionState } from "./fake-session.adapter";
@@ -27,7 +27,7 @@ function setup() {
     },
     startup: createStore<Startup>({ kind: "installing", autoStart: true }),
     bootFailed: createStore(false),
-    bootNotice: createStore<BootNotice | undefined>(undefined),
+    bootNotice: createStore<SessionBootNotice | undefined>(undefined),
   });
   const result = launch(state, {}, { autoStart: true, touched: false });
   return { state, result, options: () => options, fail: () => fail(new Error("boot")) };
@@ -111,6 +111,7 @@ describe("起動の段階と知らせ", () => {
     "packages-reset",
     "packages-reset-after-failure",
     "not-persisted",
+    "not-persisted-previous",
     "not-persisted-browser",
   ] as const)("%s の知らせを出す", (bootNotice) => {
     function BootNoticeHarness() {

@@ -14,10 +14,13 @@ export const SAVE_MAX_DELAY_MS = 2_000;
 /** 保存のためと起動し直すときに、作業ディレクトリを読み終えるのを待つ上限（ms）。 */
 export const READ_TIMEOUT_MS = 5_000;
 
+/** 保存の監視が使うファイル操作。実行環境にも起動前のファイルの表にも同じ監視を付ける。 */
+export type SaveWatchFiles = Pick<NodeRuntime["files"], "readAll" | "changes">;
+
 /** 保存のために作業ディレクトリを読む。読めなかったときは undefined を返す。読み込みが終わらないと次の保存が始まらないので、READ_TIMEOUT_MS で諦める。 */
-const readForSave = async (runtime: NodeRuntime): Promise<SaveRead | undefined> => {
+const readForSave = async (files: SaveWatchFiles): Promise<SaveRead | undefined> => {
   try {
-    const entries = await withTimeout(runtime.files.readAll(SAVE_READ), READ_TIMEOUT_MS);
+    const entries = await withTimeout(files.readAll(SAVE_READ), READ_TIMEOUT_MS);
     return { kind: "read", entries };
   } catch (error) {
     if (error instanceof ReadLimitError) return { kind: "over-limit" };
@@ -35,7 +38,7 @@ const readForSave = async (runtime: NodeRuntime): Promise<SaveRead | undefined> 
 const watchForSave = (
   state: SessionState,
   instance: Instance,
-  runtime: NodeRuntime,
+  files: SaveWatchFiles,
   { saveNow = false }: { saveNow?: boolean } = {},
 ) => {
   const { recordSaver } = state;
@@ -56,7 +59,7 @@ const watchForSave = (
       do {
         again = false;
         const readAt = recordSaver.changeCount();
-        const read = await readForSave(runtime);
+        const read = await readForSave(files);
         if (read && !stopped) {
           if (read.kind === "read") state.lastRead = filesForRestart(read.entries);
           recordSaver.persist(read, readAt);
@@ -76,7 +79,7 @@ const watchForSave = (
     const wait = Math.min(SAVE_DELAY_MS, firstChange + SAVE_MAX_DELAY_MS - at);
     timer = setTimeout(() => void save(), Math.max(0, wait));
   };
-  const unsubscribe = runtime.files.changes.subscribe((paths) => {
+  const unsubscribe = files.changes.subscribe((paths) => {
     if (!instance.touched) return;
     if (paths.every(isExcludedFromSave)) {
       recordSaver.rewriteIfUnsaved();
@@ -101,10 +104,10 @@ const watchForSave = (
 export const attachSaveWatch = (
   state: SessionState,
   instance: Instance,
-  runtime: NodeRuntime,
+  files: SaveWatchFiles,
   options?: { saveNow?: boolean },
 ) => {
-  const watcher = watchForSave(state, instance, runtime, options);
+  const watcher = watchForSave(state, instance, files, options);
   instance.stopSaving = watcher.stop;
   instance.requestSave = watcher.request;
   return watcher;

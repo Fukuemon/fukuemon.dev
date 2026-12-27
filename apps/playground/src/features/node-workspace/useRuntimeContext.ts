@@ -54,6 +54,7 @@ export function useRuntime():
   const value = use(RuntimeContext);
   if (!value) throw new Error("RuntimeContext の provider が無い");
   const result = use(value.runtime);
+  if (result.kind === "idle") throw new Error("起動していない実行環境を useRuntime で読んだ");
   return result.kind === "running"
     ? {
         project: value.project,

@@ -1,13 +1,20 @@
-import { BootError, type BootOptions } from "@fukuemon/node-runtime";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BootError, type BootOptions, type NodeRuntime } from "@fukuemon/node-runtime";
+import type {
+  bootUnkernelRuntime as actualBootUnkernelRuntime,
+  createUnkernelBackend as actualCreateUnkernelBackend,
+} from "@fukuemon/node-runtime/unkernel";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../domain/project/defaults";
 import { reactViteSample } from "../../domain/samples/samples";
+import { checkUnkernelSupport, createUnkernelBoot } from "./runtime-backend.adapter";
 import { type NodeSessionOptions, createNodeSession } from "./session.adapter";
 
+type Backend = ReturnType<typeof actualCreateUnkernelBackend>;
+
 const unkernel = vi.hoisted(() => ({
-  createUnkernelBackend: vi.fn(() => ({ name: "backend" })),
-  bootUnkernelRuntime: vi.fn<(backend: unknown, options: BootOptions) => Promise<never>>(),
+  createUnkernelBackend: vi.fn<typeof actualCreateUnkernelBackend>(),
+  bootUnkernelRuntime: vi.fn<typeof actualBootUnkernelRuntime>(),
 }));
 vi.mock("@fukuemon/node-runtime/unkernel", () => unkernel);
 
@@ -23,9 +30,15 @@ const open = (options: Partial<NodeSessionOptions> = {}) =>
     ...options,
   });
 
+const stubBackend = (): Backend => ({
+  isSupported: async () => ({ supported: true }),
+  boot: async () => Promise.reject(new BootError("timeout")),
+});
+
 describe("boot を渡さないセッションの起動", () => {
   beforeEach(() => {
-    unkernel.createUnkernelBackend.mockClear();
+    unkernel.createUnkernelBackend.mockReset();
+    unkernel.createUnkernelBackend.mockReturnValue(stubBackend());
     unkernel.bootUnkernelRuntime.mockReset();
     unkernel.bootUnkernelRuntime.mockRejectedValue(new BootError("timeout"));
   });
@@ -65,5 +78,118 @@ describe("boot を渡さないセッションの起動", () => {
       imagesBaseUrl: "https://dev-shell.fukuemon.dev/images",
       previewOrigin: "https://dev-preview.fukuemon.dev",
     });
+  });
+});
+
+describe("枠のセッションとイメージの配信元への要求", () => {
+  let actualCreateBackend: typeof actualCreateUnkernelBackend;
+  let actualBootRuntime: typeof actualBootUnkernelRuntime;
+
+  beforeEach(async () => {
+    const actual = await vi.importActual<{
+      createUnkernelBackend: typeof actualCreateUnkernelBackend;
+      bootUnkernelRuntime: typeof actualBootUnkernelRuntime;
+    }>("@fukuemon/node-runtime/unkernel");
+    actualCreateBackend = actual.createUnkernelBackend;
+    actualBootRuntime = actual.bootUnkernelRuntime;
+    unkernel.createUnkernelBackend.mockReset();
+    unkernel.createUnkernelBackend.mockImplementation(actualCreateBackend);
+    unkernel.bootUnkernelRuntime.mockReset();
+    unkernel.bootUnkernelRuntime.mockImplementation(
+      (backend, options): Promise<NodeRuntime> => actualBootRuntime(backend, options),
+    );
+    vi.stubGlobal("indexedDB", {});
+    vi.stubGlobal("navigator", { locks: {} });
+    vi.stubGlobal("document", new EventTarget());
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("枠のセッションを作っただけでは、イメージの配信元に要求を送らない", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    open({
+      embedded: true,
+      sample: reactViteSample,
+      boot: createUnkernelBoot("react-vite"),
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("boot を省いた枠のセッションを作っても、対応判定だけでイメージの配信元に要求を送らない", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("crossOriginIsolated", true);
+    let supportCheck: ReturnType<Backend["isSupported"]> | undefined;
+    unkernel.createUnkernelBackend.mockImplementation((options) => {
+      const backend = actualCreateBackend(options);
+      return {
+        ...backend,
+        isSupported: () => {
+          const checking = backend.isSupported();
+          supportCheck = checking;
+          return checking;
+        },
+      };
+    });
+
+    open({
+      embedded: true,
+      sample: reactViteSample,
+    });
+    expect(supportCheck).toBeDefined();
+    await supportCheck;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("checkUnkernelSupport はイメージの配信元に要求を送らず、対応の判定だけを返す", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    vi.stubGlobal("crossOriginIsolated", false);
+    const notIsolated = await checkUnkernelSupport("react-vite");
+    vi.stubGlobal("crossOriginIsolated", true);
+    const jspiChecked = await checkUnkernelSupport("react-vite");
+
+    expect(notIsolated).toStrictEqual({ supported: false, reason: "not-isolated" });
+    expect(jspiChecked.supported === true || jspiChecked.reason === "unsupported-engine").toBe(
+      true,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("start() の後に、起点の JSON の URL を 1 回要求する", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("crossOriginIsolated", true);
+    // constraint: Node.js の既定では JSPI が無効なため、対応判定を通した実物の backend で起点 JSON の要求を確かめる
+    unkernel.createUnkernelBackend.mockImplementation((options) => ({
+      ...actualCreateBackend(options),
+      isSupported: async () => ({ supported: true }),
+    }));
+
+    const session = open({
+      embedded: true,
+      sample: reactViteSample,
+      boot: createUnkernelBoot("react-vite"),
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const result = await session.start();
+    expect(result).toStrictEqual({ kind: "unavailable", reason: "failed" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://dev-shell.fukuemon.dev/images/node/react-vite.json",
+      { cache: "no-cache" },
+    );
   });
 });

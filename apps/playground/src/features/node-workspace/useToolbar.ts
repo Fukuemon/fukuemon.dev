@@ -1,12 +1,11 @@
-import type { BootNotice } from "@fukuemon/node-runtime";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { createStore } from "../../shared/store/store";
 import { useStore } from "../../shared/store/useStore";
 import type { NodeSession } from "./session.adapter";
-import type { Startup } from "./session-state.logic";
+import type { SessionBootNotice, Startup } from "./session-state.logic";
 
-const NO_BOOT_NOTICE = createStore<BootNotice | undefined>(undefined);
+const NO_BOOT_NOTICE = createStore<SessionBootNotice | undefined>(undefined);
 
 /** 実行のボタンを押せるか。自動の npm install が成功して終わったか、省かれた後だけ押せる (apps/playground/adr/node-runtime-boot.md)。 */
 export const canRun = (startup: Startup) =>

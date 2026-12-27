@@ -162,12 +162,17 @@
 }
 
 /*
- * Expressive Code のコピーのボタン、吹き出しを、packages/ui の角丸、押せる範囲、動きの長さにそろえる。
+ * Expressive Code のコピーのボタン、吹き出しを、packages/ui の角丸、押せる範囲、動きの長さにそろえる。吹き出しは重なる面の枠と影も持つ。
  * 吹き出しは下から上へ動かして出すので、位置を動かさず、濃さだけで出す (docs/design/DesignDoc.md の「動き」)。
  * Expressive Code の CSS は後から読まれるので、.prose で詳細度を上げる。
  */
 .prose :global(.expressive-code .copy .feedback) {
+  border: 1px solid var(--app-color-border-field);
   border-radius: var(--app-radius-control);
+  box-shadow: var(--app-shadow-raised);
+  /* constraint: 枠の太さの分だけ Expressive Code の余白 (上下 0.125rem、左右 0.75rem) を減らし、外の寸法と文字の位置を保つ。外の高さが増えると、帯のない枠で吹き出しが直前のブロックに重なる */
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 枠の太さを引いて、外の寸法と文字の位置を保つ値で、段のトークンに無い */
+  padding: calc(0.125rem - 1px) calc(0.75rem - 1px);
   transform: none;
   transition-property: opacity;
   transition-duration: var(--app-motion-duration-transition);
