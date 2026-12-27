@@ -1,4 +1,4 @@
-import { type NoticeItem, ToastProvider, useNoticeCenter } from "@fukuemon/ui";
+import { type NoticeItem, ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
 // @vitest-environment jsdom
 import type { SqlResponse } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
@@ -389,4 +389,34 @@ describe("SqlOnlyView の通知", () => {
       expect(container.textContent).not.toContain("保存しました");
     },
   );
+
+  it("初期の状態に戻せないと、Toast で知らせる", async () => {
+    // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+    const session = { ...createSession(), reset: () => Promise.reject(new Error("reset")) };
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <SqlOnlyView embedded nodeDatabase={false} projectName="SQL" session={session} />
+          <ToastViewport testIds={{ toast: "toast" }} />
+        </ToastProvider>,
+      );
+    });
+    await act(async () => byTestId("playground-code-reset")?.click());
+    await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
+    expect(document.querySelector('[data-testid="toast"]')?.textContent).toContain(
+      "DB または保存した SQL を削除できませんでした。もう一度「初期の状態に戻す」を押してください。",
+    );
+  });
 });
