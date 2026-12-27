@@ -46,7 +46,8 @@ verified_commit: unverified
 
 ## Structure and Flow
 
-トップの水墨の門と立体の庭のコードは、子ディレクトリを持たない 5 つの兄弟機能（`ink-gate/`、`garden-scene/`、`garden-stage/`、`profile/`、`site-settings/`）に分ける。
+トップの水墨の門と立体の庭のコードは、5 つの兄弟機能（`ink-gate/`、`garden-scene/`、`garden-stage/`、`profile/`、`site-settings/`）に分ける。  
+5 つの機能のうち `garden-scene/` だけが子ディレクトリ `ink/`、`overlay/`、`minify/` を持ち、ほかの 4 つは持たない。
 
 - 組み立ての場所である `pages/index.astro` が 5 つの機能を組み合わせ、`garden-scene` と `ink-gate` の `?worker&url` を `garden-stage` へ props で渡す。機能どうしの参照は 0 件にする。
 - 2 つ以上の機能が使う座標（`layout.ts`）、イントロの時刻（`intro-timing.ts`）、季節と時間帯の判定（`season.ts`）は、例外なく `apps/web/src/domain/` に置く。
@@ -107,9 +108,9 @@ WebGL を使えないとき、描く途中で例外が起きたとき、WebGL �
 イントロの各段階の時刻は、`domain/` の `intro-timing.ts` と、次の CSS に置く。
 
 - `ink-gate` の `InkGate.astro` の `<style>`
-- `garden-scene` の `garden-shared.css`、`GardenStage.module.css`、`GardenMist.module.css`、`GardenNav.module.css`
+- `garden-scene` の `garden-shared.css`、`GardenStage.module.css`、`overlay/GardenMist.module.css`、`overlay/GardenNav.module.css`
 
-庭の中のボタンの並びは `garden-scene` の `GardenNav.astro` にある。
+庭の中のボタンの並びは `garden-scene` の `overlay/GardenNav.astro` にある。
 
 ### 本文のスクロールと庭のカメラ
 
@@ -253,7 +254,7 @@ Esc と面の外のクリックで閉じ、閉じたら歯車にフォーカス�
 - フォーカスした要素が、固定したヘッダーとボタンの帯に隠れないように、ページに `scroll-padding` を付ける。
 - イントロの間は、本文が出るまで、本文のリンクと経歴の開閉にフォーカスを移さない。
 - ハイコントラスト（`forced-colors: active`）では、庭の canvas を出さず、文の後ろをシステムの色にする。
-- 場面の色の値は `garden-scene` の `scene-colors.logic.ts` の 1 か所にだけ書く。
+- 場面の色の値は `garden-scene` の `ink/scene-colors.logic.ts` の 1 か所にだけ書く。
 - E2E の `data-testid` と画面仕様書の画面 ID の `top-garden` は維持する。
 - 鯉と砂のコードは、初回の場面のバンドルに入れず、庭を表示した後に別ファイルで読み込む。
   `check-garden-bundle.mjs` が監視する初回バンドルの gzip 上限（160,000 バイト）は変更せず、遅延して読み込む鯉と砂のファイルに gzip 20,000 バイトの上限を別に設ける。

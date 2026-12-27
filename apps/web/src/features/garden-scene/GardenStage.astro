@@ -4,9 +4,9 @@
 // このファイルの CSS は、舞台の配置と、庭を出す間のヘッダーとフッターの置き方を持つ。霞、移動の帯、スキップの見た目は、それぞれの部品が持つ。
 import "./garden-shared.css";
 import styles from "./GardenStage.module.css";
-import GardenMist from "./GardenMist.astro";
-import GardenNav from "./GardenNav.astro";
-import GardenSkip from "./GardenSkip.astro";
+import GardenMist from "./overlay/GardenMist.astro";
+import GardenNav from "./overlay/GardenNav.astro";
+import GardenSkip from "./overlay/GardenSkip.astro";
 ---
 
 <div class={styles["stage"]} data-garden-stage data-element="立体の庭ステージ" data-testid="top-garden-stage">

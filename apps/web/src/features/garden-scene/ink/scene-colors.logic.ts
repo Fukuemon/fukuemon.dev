@@ -1,7 +1,7 @@
 // 場面の色の表。場面のほかでは使わないので、デザインシステムのトークンの対象の外に置く。
 // 色の値は、このファイルのほかに書かない。check:raw-values は、このファイルとそのテストを対象から外す。
-import type { Season, TimeOfDay } from "../../domain/season";
-import { present } from "../../shared/lib/present.logic";
+import type { Season, TimeOfDay } from "../../../domain/season";
+import { present } from "../../../shared/lib/present.logic";
 
 /** canvas に描く、色を持たない形の塗り。テクスチャの色は、材質の色で付ける */
 export const SHAPE_FILL = "#ffffff";

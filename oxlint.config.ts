@@ -428,8 +428,8 @@ export default defineConfig({
       // constraint: トークン定義とトップの庭の場面の色の表はトークン対象外 (context/conventions/styling.md)
       files: [
         "packages/ui/src/tokens/**",
-        "apps/web/src/features/garden-scene/scene-colors.logic.ts",
-        "apps/web/src/features/garden-scene/scene-colors.logic.test.ts",
+        "apps/web/src/features/garden-scene/ink/scene-colors.logic.ts",
+        "apps/web/src/features/garden-scene/ink/scene-colors.logic.test.ts",
       ],
       rules: { "design-system/no-raw-values": "off" },
     },

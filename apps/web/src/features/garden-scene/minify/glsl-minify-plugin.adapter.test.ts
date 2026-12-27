@@ -78,6 +78,13 @@ describe("glslMinifyPlugin", () => {
     expect(run(code, "/repo/src/features/ink-gate/ink.adapter.ts")).toBeUndefined();
   });
 
+  it("庭の場面の子ディレクトリの adapter の GLSL も詰める", () => {
+    const code = "const a = `void main() {\n  float b = 1.0;\n}`;";
+    expect(run(code, "/repo/src/features/garden-scene/ink/x.adapter.ts")).toBe(
+      "const a = `void main(){float b=1.0;}`;",
+    );
+  });
+
   it.each([
     [
       "GLSL の目印を持つテンプレート文字列を詰め、目印の無いものは変えない",

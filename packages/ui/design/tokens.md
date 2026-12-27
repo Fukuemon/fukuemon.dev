@@ -63,7 +63,7 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
   - 主の色の緑と成功の緑が並ぶ画面では、成功を文と印でも伝える（`STATE-NOT-COLOR-ONLY`）。
 - 訪問済みのリンクは、色で分けない。DADS は訪問済みのリンクの色を分けるが、旧サイトと同じく内部のリンクの色を 1 つに保つ（[token-values](../adr/token-values.md)）。
 - `garden-` で始まる 8 つのトークンは、テーマに依らず同じ値を指す。場面と巻末の印の色は時間帯や意匠で決まり、テーマに依らないためである。
-  霞の置き方は `GardenMist.astro` の `<style>` にある。テーマの色の名前への差し替えは `apps/web/src/features/garden-scene/` の 4 つの `.astro` の `<style>` にある。対象は `GardenStage.astro`、`GardenMist.astro`、`GardenNav.astro`、`GardenSkip.astro` である。
+  霞の置き方は `apps/web/src/features/garden-scene/overlay/GardenMist.module.css` にある。テーマの色の名前への差し替えは `apps/web/src/features/garden-scene/garden-shared.css` にある。対象の要素は `[data-site-header]`、`[data-top-footer]`、`[data-garden-nav]`、`[data-garden-mist]`、`[data-garden-skip]` である。
 - HTTP の状態コードに当てる状態の色は、[Design Doc の「HTTP の流れの色」](../DesignDoc.md#http-の流れの色)の表にある。新しい色のトークンを作らない。
 - コンソールのログレベルに当てる状態の色は、[Design Doc の「コンソールのログレベルの色」](../DesignDoc.md#コンソールのログレベルの色)の表にある。新しい色のトークンを作らない。
 

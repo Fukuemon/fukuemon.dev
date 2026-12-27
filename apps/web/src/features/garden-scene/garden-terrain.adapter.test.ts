@@ -8,8 +8,8 @@ import {
   Vector3,
 } from "three";
 import { describe, expect, it } from "vitest";
-import { createInkColor, type InkToolkit } from "./ink-materials.adapter";
-import { INK_DEFAULT_COLORS } from "./scene-colors.logic";
+import { createInkColor, type InkToolkit } from "./ink/ink-materials.adapter";
+import { INK_DEFAULT_COLORS } from "./ink/scene-colors.logic";
 import { SCROLL_POND } from "./garden-layout.logic";
 import { createScrollPond } from "./garden-terrain.adapter";
 

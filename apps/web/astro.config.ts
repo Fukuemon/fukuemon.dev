@@ -18,8 +18,8 @@ pluginFramesTexts.overrideTexts(undefined, {
 });
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
-import { glslMinifyPlugin } from "./src/features/garden-scene/glsl-minify-plugin.adapter";
-import { threeTrimPlugin } from "./src/features/garden-scene/three-trim-plugin.adapter";
+import { glslMinifyPlugin } from "./src/features/garden-scene/minify/glsl-minify-plugin.adapter";
+import { threeTrimPlugin } from "./src/features/garden-scene/minify/three-trim-plugin.adapter";
 
 const origins = resolveOrigins(process.env);
 

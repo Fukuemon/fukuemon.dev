@@ -8,7 +8,7 @@ import {
   Vector4,
   type WebGLRenderer,
 } from "three";
-import { createInkColor, type InkToolkit } from "./ink-materials.adapter";
+import { createInkColor, type InkToolkit } from "./ink/ink-materials.adapter";
 import { MAX_MARGINS, marginBoxes, splitBox, type Box } from "./scroll-margin.logic";
 
 const MARGIN_VERTEX_SHADER = `varying vec2 vP; void main(){ vP = vec2(position.x, -position.y) * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;

@@ -1,5 +1,5 @@
-import { present } from "../../shared/lib/present.logic";
-import { rng, type Rng } from "../../shared/lib/rng";
+import { present } from "../../../shared/lib/present.logic";
+import { rng, type Rng } from "../../../shared/lib/rng";
 
 /** 墨の雑音テクスチャの既定の一辺のピクセル数 */
 export const INK_NOISE_SIZE = 512;

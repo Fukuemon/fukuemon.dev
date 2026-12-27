@@ -1,4 +1,4 @@
-import { present } from "../../shared/lib/present.logic";
+import { present } from "../../../shared/lib/present.logic";
 
 /** 庭の材質が読む `ShaderChunk`。`ShaderMaterial` の前置きの 2 つと、`MeshBasicMaterial` の 2 つ */
 export const CHUNK_ROOTS: readonly string[] = [

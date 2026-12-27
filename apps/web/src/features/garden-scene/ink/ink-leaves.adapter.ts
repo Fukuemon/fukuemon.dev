@@ -12,8 +12,8 @@ import {
   Sphere,
   Vector3,
 } from "three";
-import { present } from "../../shared/lib/present.logic";
-import { rng } from "../../shared/lib/rng";
+import { present } from "../../../shared/lib/present.logic";
+import { rng } from "../../../shared/lib/rng";
 import { TAU, type Point3 } from "./ink-geometry.logic";
 import { DOT_ATLAS_STOPS, SHAPE_FILL, WASH_ATLAS_STOPS, parseHexRgb } from "./scene-colors.logic";
 
