@@ -85,14 +85,14 @@ fukuemon.dev はダークを持つ。
 訪問者が、本文とコードを長く読み、暗い部屋で読むこともあるためである。  
 ダークの値も fukuemon.dev が選ぶ。
 
-| テーマ                     | 切り替える条件                                                         | コントラストのチェック                    |
-| -------------------------- | ---------------------------------------------------------------------- | ----------------------------------------- |
-| ライト                     | OS の設定がライトのとき。Storybook では `[data-theme="light"]` のとき  | `pnpm run check:contrast` の 1 つ目の条件 |
-| ダーク（OS の設定）        | `prefers-color-scheme: dark` で、`[data-theme="light"]` が無いとき     | `pnpm run check:contrast` の 2 つ目の条件 |
-| ダーク（Storybook の指定） | Storybook のツールバーで「ダーク」を選び、`[data-theme="dark"]` のとき | `pnpm run check:contrast` の 3 つ目の条件 |
+| テーマ               | 切り替える条件                                                      | コントラストのチェック                    |
+| -------------------- | ------------------------------------------------------------------- | ----------------------------------------- |
+| ライト               | OS の設定がライトのときか、`[data-theme="light"]` のとき            | `pnpm run check:contrast` の 1 つ目の条件 |
+| ダーク（OS の設定）  | `prefers-color-scheme: dark` で、`[data-theme="light"]` が無いとき  | `pnpm run check:contrast` の 2 つ目の条件 |
+| ダーク（選んだ指定） | 訪問者か Storybook が「ダーク」を選び、`[data-theme="dark"]` のとき | `pnpm run check:contrast` の 3 つ目の条件 |
 
 - 画面とコンポーネントのコードに、テーマの条件（`dark:` の変種、`prefers-color-scheme`）を書かない。テーマはセマンティックトークンの参照先だけで替える。
-- サイトにテーマの切り替えを置かない。`data-theme` の属性は Storybook だけが使う。
+- サイトとコードの実行環境にテーマの切り替えを置き、訪問者が選んだ値を `html` の `data-theme` に書く。自動を選んだときと、まだ選んでいないときは、`data-theme` を書かない。Storybook はツールバーで `data-theme` を書く。
 
 ## 文字
 
