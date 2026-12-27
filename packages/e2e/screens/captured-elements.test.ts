@@ -321,8 +321,10 @@ describe("目印の読み取りと書き出し", () => {
     assert.deepEqual(readCapturedScreen(dir, "s"), { "a.desktop": [mark("後")] });
   });
 
-  it("JSON の無い画面は undefined を返す", (t) => {
-    assert.equal(readCapturedScreen(tempDir(t), "other"), undefined);
+  it("別の画面の JSON があっても、JSON の無い画面は undefined を返す", (t) => {
+    const dir = tempDir(t);
+    writeCapturedState(dir, "s", "a.desktop", marks);
+    assert.equal(readCapturedScreen(dir, "other"), undefined);
   });
 
   it("JSON の形が違うと失敗する", (t) => {
