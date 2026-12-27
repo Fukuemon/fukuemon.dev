@@ -33,7 +33,7 @@ E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。
   - `insertUnbuiltElements`: ビルドした HTML に出ない要素を、表の位置に差し込む。
   - `findInconsistencies`: 同じ名前の要素で、場所によって違う種別、要素 ID、親を集める。
   - `readMarkedElement`、`scopeElement`、`duplicatedErrors`、`isMarked`: 目印を持つ要素を構成要素にし、書き方の誤りを集める。
-- 撮影で開いた画面の目印を読み、画面仕様書の表と照らす関数（`screens/captured-elements.ts`）
+- 撮影で開いた画面の目印を読み取り、画面仕様書の表と照合する関数（`screens/captured-elements.ts`）
 
 持たないもの。
 
