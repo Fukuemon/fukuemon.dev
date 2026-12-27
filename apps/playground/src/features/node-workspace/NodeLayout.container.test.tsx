@@ -136,10 +136,10 @@ describe("NodeLayout（記事の埋め込みの起動前）", () => {
   });
 
   it("初期の状態に戻した後は、元に戻すで前の書き換えが戻らない", async () => {
-    // 起動の途中の「初期の状態に戻す」は起動を待つので、起動を始めない枠で確かめる
+    // constraint: 起動の途中の「初期の状態に戻す」は起動を待つので、起動を始めない枠で確かめる
     const session = await open({ supported: false });
     await act(async () => {
-      // 挿入の履歴は全文の置き換えで消えるので、消した文字を書き戻せる削除で確かめる
+      // constraint: 挿入の履歴は全文の置き換えで消えるので、消した文字を書き戻せる削除で確かめる
       editorView().dispatch({ changes: { from: 0, to: 6 } });
     });
 

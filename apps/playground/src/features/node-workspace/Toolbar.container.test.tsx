@@ -136,7 +136,7 @@ describe("Toolbar", () => {
     );
     expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
   });
-  // 起動に失敗した後も、起動の進みは installing のままになる
+  // constraint: 起動に失敗した後も、起動の進みは installing のままになる
   const failedBoot = {
     bootFailed: true,
     startup: { kind: "installing", autoStart: false },

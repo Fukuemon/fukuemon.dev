@@ -57,9 +57,9 @@ export function useLogTerminal({
   // constraint: 端末の入力の購読は、ログの端末ごとに 1 度だけ張る。onInput が替わっても張り直さず、今の関数を読む
   const onInputRef = useRef(onInput);
   const idleHintRef = useRef(idleHint);
-  // 今の端末に案内を書いたか。
+  /** 今の端末に案内を書いたか。 */
   const hintShownRef = useRef(false);
-  // 出力を書き直している間は true である。
+  /** 出力を書き直している間は true である。 */
   const replayingRef = useRef(false);
   useLayoutEffect(() => {
     onInputRef.current = onInput;
