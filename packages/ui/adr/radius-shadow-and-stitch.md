@@ -5,7 +5,7 @@
 - 操作できる要素と通常の重なる面の角を `--app-radius-control`（4px）で丸め、罫で示す要素や区切る面（`Tabs` のタブ、メニュー項目、`Notice`、`Table` など）は丸めない。
 - `Button`（S と M）、通常の `boxed` の `TextField`、ボタングループ（`band`）には、枠線の 3px 内側に `stitch` で 1px の破線を背景画像として引く。
 - 背景を塗った要素と押せないボタンのステッチには `stitch-current` で文字色の 70% を使い、ハイコントラスト時は破線を描かない。
-- 通常の重なる面（`Dialog`、`ActionMenu`、候補の一覧）には `--app-shadow-raised`（ぼかさず右下へ 4px ずらした影）を付け、ボタンと入力欄には付けない。
+- 通常の重なる面（`Dialog`、`ActionMenu`、候補の一覧、コードのコピーの吹き出し）には `--app-shadow-raised`（ぼかさず右下へ 4px ずらした影）を付け、ボタンと入力欄には付けない。
 - 例外として、`Toast` は角丸を 24px とし、ぼかした影と内側の 1px の輪郭を含む `--app-shadow-toast` を使う。
   - 本文があるときは、角丸を 18px とする。
 - 例外として、「お知らせ」の面（`NoticePanel`）は角丸を 18px とし、`--app-shadow-floating` を使う。
