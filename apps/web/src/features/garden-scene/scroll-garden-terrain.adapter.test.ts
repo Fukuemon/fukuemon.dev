@@ -1,7 +1,6 @@
 import {
   type BufferGeometry,
   CanvasTexture,
-  Color,
   DataTexture,
   Group,
   Mesh,
@@ -9,22 +8,23 @@ import {
   Vector3,
 } from "three";
 import { describe, expect, it } from "vitest";
-import type { InkToolkit } from "./ink-materials.adapter";
+import { createInkColor, type InkToolkit } from "./ink-materials.adapter";
+import { INK_DEFAULT_COLORS } from "./scene-colors.logic";
 import { SCROLL_POND } from "./scroll-garden-layout.logic";
 import { createScrollPond } from "./scroll-garden-terrain.adapter";
 
 function makeStubToolkit(): InkToolkit {
-  const color = () => ({ value: new Color() });
+  const paper = () => ({ value: createInkColor(INK_DEFAULT_COLORS.paper) });
   const number = () => ({ value: 0 });
   return {
     uniforms: {
       uN: { value: new DataTexture() },
       uAtlas: { value: new CanvasTexture() },
-      uPaper: color(),
-      uInk: color(),
-      uMist: color(),
-      uWhite: color(),
-      uGlow: color(),
+      uPaper: paper(),
+      uInk: paper(),
+      uMist: paper(),
+      uWhite: paper(),
+      uGlow: paper(),
       uGlowA: number(),
       uDark: number(),
       uSun: { value: new Vector3() },
