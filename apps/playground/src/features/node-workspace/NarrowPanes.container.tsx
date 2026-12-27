@@ -135,6 +135,7 @@ export function NarrowPanes({
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
         testId="playground-code-mobile-tabs"
+        mark={{ "data-element": "下のタブ", "data-kind": "操作" }}
       />
       <FileDrawer
         description="ファイルを選ぶと、エディタで開きます"

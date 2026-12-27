@@ -56,6 +56,15 @@ export function LogTerminalView({
             shift: "playground-code-terminal-key-shift",
             message: "playground-code-terminal-paste-error",
           }}
+          marks={{
+            bar: { "data-element": "補助のキーの行", "data-kind": "操作" },
+            select: { "data-element": "「選択」ボタン", "data-kind": "操作" },
+            paste: { "data-element": "「貼り付け」ボタン", "data-kind": "操作" },
+            ctrl: { "data-element": "「Ctrl」ボタン", "data-kind": "操作" },
+            alt: { "data-element": "「Alt」ボタン", "data-kind": "操作" },
+            shift: { "data-element": "「Shift」ボタン", "data-kind": "操作" },
+            message: { "data-element": "貼り付けの失敗の文" },
+          }}
         />
       ) : (
         <>
