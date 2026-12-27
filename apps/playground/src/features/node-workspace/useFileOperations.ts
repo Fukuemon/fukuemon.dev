@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 
 import type { SelectionValue } from "./useRuntimeContext";
 import { canMoveInto, childPath, nameErrorInRuntime, nameOf, renamedPath } from "./tree.logic";
+import { fileResetCount, isStructuralEditRefusedError } from "./workspace-files.adapter";
 
 type EntryKind = "file" | "directory";
 
@@ -35,39 +36,48 @@ export function useFileOperations({
     });
   };
 
-  /** 名前を確かめてから、新しいパスへの操作を実行し、新しいパスを返す。保存は待たずにパスを返す。FileTree は、そのパスの項目が木に出たらフォーカスを移す。 */
+  /**
+   * 名前を確かめてから、新しいパスへの操作を実行し、新しいパスを返す。保存は待たずにパスを返す。FileTree は、そのパスの項目が木に出たらフォーカスを移す。
+   * 確かめている間に初期の状態へ戻したときは、何もせずに unchanged を返す。
+   */
   const runNamed = async (
     target: NodeRuntime["files"],
     name: string,
     path: string,
-    operation: () => Promise<void>,
+    unchanged: string,
+    operation: (token: number) => Promise<void>,
   ): Promise<FileTreeResult> => {
+    const token = fileResetCount(target);
     const invalid = await nameErrorInRuntime(name, path, kinds, (at) => target.exists(at));
+    if (fileResetCount(target) !== token) return { id: unchanged };
     if (invalid !== undefined) return { error: invalid };
-    run(operation);
+    run(() => operation(token));
     return { id: path };
   };
 
   const operations = files && {
     create: (name: string, parentId: string | undefined) => {
       const path = childPath(parentId, name);
-      return runNamed(files, name, path, async () => {
+      return runNamed(files, name, path, path, async (token) => {
         await files.write(path, "");
+        if (fileResetCount(files) !== token) return;
         dispatch({ type: "select-item", path, isFile: true });
       });
     },
     createDirectory: (name: string, parentId: string | undefined) => {
       const path = childPath(parentId, name);
-      return runNamed(files, name, path, async () => {
+      return runNamed(files, name, path, path, async (token) => {
         await files.createDirectory(path);
+        if (fileResetCount(files) !== token) return;
         dispatch({ type: "select-item", path, isFile: false });
       });
     },
     rename: (id: string, name: string): FileTreeResult | Promise<FileTreeResult> => {
       const to = renamedPath(id, name);
       if (to === id) return { id };
-      return runNamed(files, name, to, async () => {
+      return runNamed(files, name, to, id, async (token) => {
         await files.rename(id, to);
+        if (fileResetCount(files) !== token) return;
         dispatch({ type: "renamed", from: id, to });
       });
     },
@@ -75,11 +85,19 @@ export function useFileOperations({
       if (parentId !== undefined && !canMoveInto(parentId)) return { id };
       const name = nameOf(id);
       const to = childPath(parentId, name);
+      const token = fileResetCount(files);
       const invalid = await nameErrorInRuntime(name, to, kinds, (at) => files.exists(at));
+      if (fileResetCount(files) !== token) return { id };
       if (invalid !== undefined) return { error: invalid };
-      // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、失敗は reject のまま返す
+      // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、断り以外の失敗は reject のまま返す
       setFailure(undefined);
-      await files.rename(id, to);
+      try {
+        await files.rename(id, to);
+      } catch (error) {
+        if (isStructuralEditRefusedError(error)) return { error: error.message };
+        throw error;
+      }
+      if (fileResetCount(files) !== token) return { id };
       dispatch({ type: "renamed", from: id, to });
       return { id: to };
     },
@@ -100,7 +118,9 @@ export function useFileOperations({
       setRemoving(undefined);
       if (path === undefined || !files) return;
       run(async () => {
+        const token = fileResetCount(files);
         await files.remove(path);
+        if (fileResetCount(files) !== token) return;
         dispatch({ type: "removed", path });
       });
     },

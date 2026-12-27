@@ -52,6 +52,7 @@ export function StartupMessage({ startup }: { startup: Startup }) {
           </Notice>
         </div>
       );
+    case "idle":
     case "started":
       return undefined;
   }

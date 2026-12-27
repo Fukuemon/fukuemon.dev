@@ -62,6 +62,15 @@ export function filesForRestart(entries: readonly FileContents[]): Record<string
   return files;
 }
 
+/** 起動し直すときの読み込みから、保存の上限の判定に数えるファイルが落ちたか。 */
+export function hasDroppedSaveFile(entries: readonly FileContents[]): boolean {
+  return entries.some(
+    ({ path, kind, text }) =>
+      !isExcludedPath(path, EXCLUDED_DIRECTORIES) &&
+      (kind !== "file" || text === null || !isSafeFilePath(path)),
+  );
+}
+
 /** 保存したレコードのファイルから、保存しないパスを落とす。規則を足す前に保存したレコードに、シークレットのファイルが残るためである。 */
 export const withoutExcludedFromSave = (
   files: Readonly<Record<string, string>>,

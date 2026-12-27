@@ -1,14 +1,55 @@
-import { BootError, type BootOptions, type NodeRuntime } from "@fukuemon/node-runtime";
+import {
+  BootError,
+  type BootNotice,
+  type BootOptions,
+  type NodeRuntime,
+} from "@fukuemon/node-runtime";
 
+import { createDraftTable } from "./draft-table.logic";
+import { flushDraftToRuntime } from "./flush-draft.adapter";
 import { isInstallUpToDate } from "./install-skip.logic";
 import { createLogTerminal } from "./log-terminal.adapter";
 import { attachSaveWatch } from "./save-watch.adapter";
-import type { Instance, NodeProject, RuntimeResult, SessionState } from "./session-state.logic";
+import type {
+  Instance,
+  NodeProject,
+  RuntimeResult,
+  SessionBootNotice,
+  SessionState,
+} from "./session-state.logic";
 import { forVisitor } from "./visitor-files.adapter";
 import { withTimeout } from "./with-timeout.adapter";
 
 /** 実行のボタンで、前の起動のコマンドの終了を待つ上限（ms）。ポートが空くのを待つためである。 */
 const STOP_TIMEOUT_MS = 2_000;
+
+/** 記事の枠で、前の実行環境の破棄を待つ上限（ms）。超えたら待つのをやめて次へ進む。 */
+export const DISPOSE_TIMEOUT_MS = 5_000;
+
+/**
+ * 記事の枠で実行環境を破棄し、DISPOSE_TIMEOUT_MS のうちに終わらなければ待つのをやめる。
+ * ディスクのロックを保持していた実行環境の破棄が終わらない間は pendingDiskDisposes を増やし、次の起動で原因を区別できるようにする。
+ */
+export const disposeWithTimeout = async (
+  runtime: NodeRuntime | undefined,
+  message: string,
+  trackDisk?: { state: SessionState; holdsDisk: boolean },
+): Promise<void> => {
+  if (!runtime) return;
+  const tracksDisk = trackDisk?.holdsDisk === true;
+  if (tracksDisk) trackDisk.state.pendingDiskDisposes += 1;
+  const disposing = runtime
+    .dispose()
+    .catch((error: unknown) => {
+      console.error(message, error);
+    })
+    .finally(() => {
+      if (tracksDisk) trackDisk.state.pendingDiskDisposes -= 1;
+    });
+  await withTimeout(disposing, DISPOSE_TIMEOUT_MS).catch((error: unknown) => {
+    console.error(message, error);
+  });
+};
 
 /** DB を使うプロジェクトのときだけ、訪問者のプロセスに DB の接続先を渡す。 */
 const bootOptions = (
@@ -25,20 +66,55 @@ const bootOptions = (
 const bootEvents = (
   state: SessionState,
   instance: Instance,
-  autoStart: boolean,
+  displayAutoStart: () => boolean,
   isFailed: () => boolean,
+  mapNotice?: (notice: BootNotice) => SessionBootNotice,
 ): Pick<BootOptions, "onStage" | "onNotice"> => {
   const isCurrent = () => state.current === instance && !isFailed();
   return {
     onStage: (stage) => {
       if (!isCurrent()) return;
       instance.staged = true;
-      state.startup.set({ kind: "installing", autoStart, stage });
+      state.startup.set({ kind: "installing", autoStart: displayAutoStart(), stage });
     },
     onNotice: (notice) => {
-      if (isCurrent()) state.bootNotice.set(notice);
+      if (isCurrent()) state.bootNotice.set(mapNotice ? mapNotice(notice) : notice);
     },
   };
+};
+
+/** 実行環境の 1 回分の状態とログ端末を作る。記事の枠では、起動を始める前から持つ。 */
+export const createInstance = (
+  state: SessionState,
+  { touched, onTerminalInput }: { touched: boolean; onTerminalInput?: () => void },
+): Instance => {
+  let installed: (code: number | undefined) => void = () => undefined;
+  const instance: Instance = {
+    install: new Promise((resolve) => (installed = resolve)),
+    resolveInstall: (code) => installed(code),
+    commands: [],
+    log: createLogTerminal(
+      () => {
+        instance.touched = true;
+        state.visitorActed = true;
+        onTerminalInput?.();
+      },
+      {
+        queueBeforeShell: state.embedded,
+        ...(state.embedded && { dropInput: () => state.resetting }),
+      },
+    ),
+    commandQueue: Promise.resolve(),
+    touched,
+    disposed: false,
+    staged: false,
+    holdsDisk: false,
+    stopSaving: () => undefined,
+    requestSave: () => undefined,
+    cancelPendingWrites: () => undefined,
+    unregisterBridge: () => undefined,
+  };
+  return instance;
 };
 
 /** DB の中継が待ち受けるのを待ち、前に起動した起動のコマンドを止め、ポートが空くのを待ってから、起動のコマンドを起動する。 */
@@ -101,6 +177,125 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
 };
 
 /**
+ * 記事の枠で、既存の instance に対して実行環境を起動する。
+ * 起動に渡した表と今の表の差を実行環境へ書き終えてから、await を挟まずに保存の監視と書き込み先を切り替える。
+ */
+export const bootEmbedded = (
+  state: SessionState,
+  instance: Instance,
+  {
+    displayAutoStart = () => false,
+    skipSaveNow = false,
+  }: { displayAutoStart?: () => boolean; skipSaveNow?: boolean } = {},
+): Promise<RuntimeResult> => {
+  const { startup, bootFailed, draft, workspaceFiles } = state;
+  if (!draft || !workspaceFiles) {
+    throw new Error("埋め込みの起動にファイルの表が無い");
+  }
+  startup.set({ kind: "installing", autoStart: displayAutoStart() });
+  bootFailed.set(false);
+  state.bootNotice.set(undefined);
+  state.onBootStart?.();
+  return (async (): Promise<RuntimeResult> => {
+    let failed = false;
+    let runtime: NodeRuntime | undefined;
+    let gotNotPersisted = false;
+    const hadPendingDiskDispose = state.pendingDiskDisposes > 0;
+    try {
+      const booted = draft.snapshot();
+      const events = state.reportsBoot
+        ? bootEvents(
+            state,
+            instance,
+            displayAutoStart,
+            () => failed,
+            (notice) => {
+              if (notice === "not-persisted") {
+                gotNotPersisted = true;
+                return hadPendingDiskDispose ? "not-persisted-previous" : "not-persisted";
+              }
+              return notice;
+            },
+          )
+        : {};
+      runtime = await state.boot(bootOptions(state.project, booted.files, events));
+      instance.holdsDisk = !gotNotPersisted;
+      const startedRuntime = runtime;
+      await flushDraftToRuntime(
+        startedRuntime.files,
+        createDraftTable(booted.files),
+        draft.snapshot,
+        () => {
+          // constraint: 保存監視の停止、付け替え、書き込み先の切り替えの間に await を挟まない。挟むと、その間の入力が表にだけ残る
+          instance.stopSaving();
+          const saveNow =
+            instance.touched &&
+            (state.recordSaver.savePending.getSnapshot() || state.sqlChangedWhileRelaunching) &&
+            !(skipSaveNow && state.recordSaver.overLimit.getSnapshot());
+          state.sqlChangedWhileRelaunching = false;
+          attachSaveWatch(state, instance, startedRuntime.files, { saveNow });
+          workspaceFiles.switchTo(forVisitor(state, instance, startedRuntime.files));
+        },
+        state.writeTimeoutMs === undefined ? {} : { writeTimeoutMs: state.writeTimeoutMs },
+      );
+      instance.runtime = startedRuntime;
+      // constraint: 起動の後は npm install の案内に戻す
+      if (instance.staged && state.current === instance) {
+        startup.set({ kind: "installing", autoStart: displayAutoStart() });
+      }
+      instance.unregisterBridge = state.bridge.register("node", startedRuntime);
+      void startInstall(instance, startedRuntime)
+        .then((code) => {
+          instance.resolveInstall(code);
+          if (state.current === instance) {
+            startup.set(code === 0 ? { kind: "waiting-run" } : { kind: "install-failed" });
+          }
+        })
+        .catch((error: unknown) => {
+          instance.resolveInstall(undefined);
+          if (state.current === instance) startup.set({ kind: "install-failed" });
+          console.error("プロセスを起動できない", error);
+        });
+      const visitorRuntime: NodeRuntime = { ...startedRuntime, files: workspaceFiles.files };
+      if (state.current === instance) {
+        state.workspace.set({
+          runtime: visitorRuntime,
+          files: workspaceFiles.files,
+          editorFiles: workspaceFiles.editorFiles,
+          log: instance.log.terminal,
+        });
+      }
+      return {
+        kind: "running",
+        runtime: visitorRuntime,
+        editorFiles: workspaceFiles.editorFiles,
+        log: instance.log.terminal,
+      };
+    } catch (error) {
+      failed = true;
+      instance.log.clearPending();
+      instance.resolveInstall(undefined);
+      const reason = error instanceof BootError ? error.reason : "failed";
+      if (state.current === instance) {
+        bootFailed.set(true);
+        state.workspace.set({
+          files: workspaceFiles.files,
+          editorFiles: workspaceFiles.editorFiles,
+          log: instance.log.terminal,
+          reason,
+        });
+      }
+      console.error("実行環境を起動できない", error);
+      await disposeWithTimeout(runtime, "反映に失敗した実行環境を破棄できない", {
+        state,
+        holdsDisk: instance.holdsDisk,
+      });
+      return { kind: "unavailable", reason };
+    }
+  })();
+};
+
+/**
  * files で実行環境を起動し、state の今の実行環境にする。起動したら保存を始め、シェルと、必要なら npm install を起動する。
  * autoStart のときは、npm install が成功するか省かれた後に、起動のコマンドも実行する。
  */
@@ -110,30 +305,24 @@ export const launch = (
   { autoStart, touched }: { autoStart: boolean; touched: boolean },
 ): Promise<RuntimeResult> => {
   const { startup, bootFailed } = state;
-  let installed: (code: number | undefined) => void = () => undefined;
-  const instance: Instance = {
-    install: new Promise((resolve) => (installed = resolve)),
-    commands: [],
-    log: createLogTerminal(() => {
-      instance.touched = true;
-      state.visitorActed = true;
-    }),
-    commandQueue: Promise.resolve(),
-    touched,
-    disposed: false,
-    staged: false,
-    stopSaving: () => undefined,
-    requestSave: () => undefined,
-    cancelPendingWrites: () => undefined,
-  };
+  const instance = createInstance(state, { touched });
   state.current = instance;
   startup.set({ kind: "installing", autoStart });
   bootFailed.set(false);
   state.bootNotice.set(undefined);
+  state.workspace.set({ log: instance.log.terminal });
+  state.onBootStart?.();
   return (async (): Promise<RuntimeResult> => {
     let failed = false;
     try {
-      const events = state.reportsBoot ? bootEvents(state, instance, autoStart, () => failed) : {};
+      const events = state.reportsBoot
+        ? bootEvents(
+            state,
+            instance,
+            () => autoStart,
+            () => failed,
+          )
+        : {};
       const runtime = await state.boot(bootOptions(state.project, files, events));
       instance.runtime = runtime;
       // constraint: 起動の後は npm install の案内に戻す
@@ -141,7 +330,7 @@ export const launch = (
         startup.set({ kind: "installing", autoStart });
       }
       state.bridge.register("node", runtime);
-      const watcher = attachSaveWatch(state, instance, runtime);
+      const watcher = attachSaveWatch(state, instance, runtime.files);
       // constraint: 起動し直す間に替えた SQL は、前の実行環境の保存を止めていて保存できていない。起動した後に保存する
       if (state.sqlChangedWhileRelaunching) {
         state.sqlChangedWhileRelaunching = false;
@@ -150,18 +339,27 @@ export const launch = (
       }
       void startInstall(instance, runtime)
         .then(async (code) => {
-          installed(code);
+          instance.resolveInstall(code);
           if (state.current === instance) {
             startup.set(code === 0 ? { kind: "waiting-run" } : { kind: "install-failed" });
           }
           if (code === 0 && autoStart) await queueCommands(state, instance, runtime);
         })
         .catch((error: unknown) => {
-          installed(undefined);
+          instance.resolveInstall(undefined);
           if (state.current === instance) startup.set({ kind: "install-failed" });
           console.error("プロセスを起動できない", error);
         });
-      const { runtime: visitorRuntime, editorFiles } = forVisitor(state, instance, runtime);
+      const { files: visitorFiles, editorFiles } = forVisitor(state, instance, runtime.files);
+      const visitorRuntime: NodeRuntime = { ...runtime, files: visitorFiles };
+      if (state.current === instance) {
+        state.workspace.set({
+          runtime: visitorRuntime,
+          files: visitorFiles,
+          editorFiles,
+          log: instance.log.terminal,
+        });
+      }
       return {
         kind: "running",
         runtime: visitorRuntime,
@@ -170,13 +368,15 @@ export const launch = (
       };
     } catch (error) {
       failed = true;
-      installed(undefined);
-      if (state.current === instance) bootFailed.set(true);
+      instance.log.clearPending();
+      instance.resolveInstall(undefined);
+      const reason = error instanceof BootError ? error.reason : "failed";
+      if (state.current === instance) {
+        bootFailed.set(true);
+        state.workspace.set({ log: instance.log.terminal, reason });
+      }
       console.error("実行環境を起動できない", error);
-      return {
-        kind: "unavailable",
-        reason: error instanceof BootError ? error.reason : "failed",
-      };
+      return { kind: "unavailable", reason };
     }
   })();
 };
