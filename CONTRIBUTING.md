@@ -85,6 +85,13 @@ Web の画面と共通レイアウトの構成要素の表は、コードの目�
 - rehype プラグインを直したら、`rm -f apps/web/node_modules/.astro/data-store.json` と `pnpm run build:screens:elements` を順に実行する。
   - 手元に Astro のコンテンツキャッシュが残っていると、rehype プラグインの変更がビルドに反映されない。
 
+プレイグラウンドの画面も、同じ目印を付ける。
+表は #620 で生成に切り替えるまで手で直し、撮影の後に `node apps/playground/e2e/screens/check-elements.mts` で目印と照らす。
+食い違いは次のように直す。
+
+- 表の要素が目印にも一覧にも無いときは、コードの目印を戻すか、`apps/playground/e2e/screens/unrendered-elements.ts` に理由と表での場所を書く。
+- 一覧の要素が画面に出たときは、一覧から消す。
+
 画面かダイアログが丸ごと未実装のときは、先に状態ごとの Story を書いて目印を付け、表と画像を Story から作る。実装したら同じ名前の目印を本番のコードに付け、表と画像をコードと実物の画面に切り替える。実装済みの画面に足す未実装の要素は、撮影のコードの隣の一覧に書く。
 
 `verified_commit` の後に実装が変わった文書は、`node .claude/hooks/docs/hooks/list-drift.mts` で一覧する。実装と読み比べてから `verified_commit` を進める。

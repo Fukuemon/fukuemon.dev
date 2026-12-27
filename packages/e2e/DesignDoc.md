@@ -32,6 +32,8 @@ E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。
   - `flattenNesting`: 入れ子を 2 段にそろえる。
   - `insertUnbuiltElements`: ビルドした HTML に出ない要素を、表の位置に差し込む。
   - `findInconsistencies`: 同じ名前の要素で、場所によって違う種別、要素 ID、親を集める。
+  - `readMarkedElement`、`scopeElement`、`duplicatedErrors`、`isMarked`: 目印を持つ要素を構成要素にし、書き方の誤りを集める。
+- 撮影で開いた画面の目印を読み、画面仕様書の表と照らす関数（`screens/captured-elements.ts`）
 
 持たないもの。
 
@@ -50,6 +52,7 @@ flowchart LR
         lint["lint/<br/>規則と Oxlint の plugin"]
         screens["screens/<br/>captureScreenSnapshot、captureStory"]
         elements["screens/element-map.ts<br/>対応表を組み立てる関数"]
+        captured["screens/captured-elements.ts<br/>目印の読み取りと表との比較"]
     end
     subgraph web ["apps/web/e2e"]
         pw["playwright.config.ts と<br/>playwright.capture.config.ts"]
@@ -58,11 +61,20 @@ flowchart LR
         capture["screens/<br/>画面仕様の撮影の spec"]
         map["screens/screen-map.ts<br/>構成要素の対応表"]
     end
+    subgraph playground ["apps/playground/e2e"]
+        shots["screens/<br/>画面仕様の撮影の spec"]
+        check["screens/check-elements.mts<br/>表との比較"]
+    end
     pw -->|"配信のポート、録画の設定"| config
     specs -->|"字幕の表示"| caption
     oxlint -->|"jsPlugins"| lint
     capture -->|"PNG と座標の書き出し"| screens
     map -->|"要素の並びと入れ子"| elements
+    map -->|"撮影の結果からの組み立て"| captured
+    shots -->|"PNG と座標の書き出し"| screens
+    shots -->|"目印の書き出し"| captured
+    check -->|"表との比較"| captured
+    captured -->|"要素の並びと入れ子"| elements
 ```
 
 ## Constraints
