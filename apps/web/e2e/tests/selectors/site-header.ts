@@ -30,3 +30,6 @@ export const siteHeaderThemeByName = (page: Page) =>
 
 /** ヘッダーの 2 つのリンクを並べる枠。 */
 export const siteHeaderNavList = (page: Page) => siteHeader(page).getByRole("list");
+
+/** ライトとダークを選ぶメニュー。面と影を読むために役割で拾う。 */
+export const siteHeaderThemeMenu = (page: Page) => siteHeader(page).getByRole("menu");

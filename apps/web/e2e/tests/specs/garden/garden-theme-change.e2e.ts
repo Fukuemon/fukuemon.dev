@@ -11,7 +11,7 @@ import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
 import { presetTheme } from "../../widgets/actions/preset-theme";
 import { htmlElement } from "../../selectors/garden";
-import { siteHeaderThemeReady } from "../../selectors/site-header";
+import { siteHeaderThemeMenu, siteHeaderThemeReady } from "../../selectors/site-header";
 
 const VIEWPORT = { width: 1440, height: 900 };
 
@@ -73,6 +73,28 @@ test.describe("トップの庭", () => {
       const switched = await shoot(page);
       expect(await isSingleColor(page, switched)).toBe(false);
       expect(await meanDiff(page, light, switched)).toBeLessThan(1);
+    });
+
+    test("同じ時間帯の庭では、ライトとダークのどちらを選んでも、開いたメニューの影が同じであること", async ({
+      browser,
+    }) => {
+      const page = await openGarden(browser, "light");
+      const menu = siteHeaderThemeMenu(page);
+      const openWith = async (theme: "light" | "dark") => {
+        await siteHeaderThemeReady(page).click();
+        await page.getByTestId(`site-header-theme-${theme}`).click();
+        await expect(htmlElement(page)).toHaveAttribute("data-theme", theme);
+        await siteHeaderThemeReady(page).click();
+        await expect(menu).toBeVisible();
+      };
+
+      await openWith("light");
+      await expect(menu).not.toHaveCSS("box-shadow", "none");
+      const light = await menu.evaluate((el) => getComputedStyle(el).boxShadow);
+      await siteHeaderThemeReady(page).click();
+
+      await openWith("dark");
+      await expect(menu).toHaveCSS("box-shadow", light);
     });
 
     for (const { device, theme, deviceName, name } of [
