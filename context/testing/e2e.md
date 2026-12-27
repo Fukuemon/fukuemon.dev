@@ -184,6 +184,7 @@ pnpm --filter @fukuemon/web e2e
 6. 3 つ目の端末で撮る。配信は `playwright.screens.config.ts` が 5173 番で立てる。
 
    ```sh
+   DIR="$PWD/.ai-out/screens-https"
    spki=$(openssl x509 -in "$DIR/cert.pem" -pubkey -noout |
      openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64)
    PREVIEW_PORT=5173 SCREENS_BROWSER_CHANNEL=chromium SCREENS_CERT_SPKI="$spki" \
