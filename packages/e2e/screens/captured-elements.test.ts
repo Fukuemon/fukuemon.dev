@@ -15,6 +15,7 @@ import {
   type MarkedScope,
   type TableRow,
 } from "./captured-elements.ts";
+import type { SnapshotLocator } from "./element-locators.ts";
 import type { MarkedElement, UnbuiltElement } from "./element-map.ts";
 
 const mark = (name: string, rest: Partial<MarkedElement> = {}): MarkedElement => ({
@@ -177,18 +178,28 @@ describe("撮影の目印と表の比較", () => {
 describe("目印の読み取りと書き出し", () => {
   it("見えている要素だけを返す", async () => {
     const elements = [mark("見える"), mark("隠れた")];
-    const locatorOf = (visible: boolean) => ({
-      count: async () => 1,
-      nth: () => locatorOf(visible),
-      isVisible: async () => visible,
-      boundingBox: async () => ({ x: 0, y: 0, width: 10, height: 10 }),
-    });
-    const scope = {
+    const locatorOf = (visible: boolean): SnapshotLocator => {
+      const self: SnapshotLocator = {
+        count: async () => 1,
+        nth: () => self,
+        isVisible: async () => visible,
+        boundingBox: async () => ({ x: 0, y: 0, width: 10, height: 10 }),
+        locator: () => self,
+        getByRole: () => self,
+        getByLabel: () => self,
+        getByPlaceholder: () => self,
+        getByText: () => self,
+      };
+      return self;
+    };
+    const scope: MarkedScope = {
       locator: () => ({
+        ...locatorOf(true),
         nth: (index: number) => locatorOf(index === 0),
+        // constraint: 偽の範囲は、渡された関数を実行せず、読んだ結果を返す
         evaluateAll: async () => elements,
       }),
-    } as unknown as MarkedScope;
+    };
     const read = await readVisibleElements(scope, { name: "desktop", width: 100, height: 100 });
     assert.deepEqual(read, [mark("見える")]);
   });

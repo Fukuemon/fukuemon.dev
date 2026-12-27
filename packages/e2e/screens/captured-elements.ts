@@ -26,7 +26,7 @@ const MARKED_SELECTOR = "[data-element], [data-testid]";
 /** 目印を読む範囲。Playwright の `Page` と `FrameLocator` をそのまま渡せる。 */
 export type MarkedScope = {
   locator(selector: string): SnapshotLocator & {
-    evaluateAll<T>(pageFunction: (elements: Element[]) => T): Promise<T>;
+    evaluateAll(pageFunction: (elements: Element[]) => MarkedElement[]): Promise<MarkedElement[]>;
   };
 };
 
@@ -118,6 +118,9 @@ export async function readVisibleElements(
 
 const screenFile = (dir: string, screenId: string) => join(dir, `${screenId}.json`);
 
+const isCapturedStates = (value: unknown): value is CapturedStates =>
+  typeof value === "object" && value !== null && Object.values(value).every(Array.isArray);
+
 /**
  * 画面の JSON を読む。
  *
@@ -130,7 +133,9 @@ const screenFile = (dir: string, screenId: string) => join(dir, `${screenId}.jso
 export function readCapturedScreen(dir: string, screenId: string): CapturedStates | undefined {
   const path = screenFile(dir, screenId);
   if (!existsSync(path)) return undefined;
-  return JSON.parse(readFileSync(path, "utf8")) as CapturedStates;
+  const states: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (!isCapturedStates(states)) throw new Error(`撮影の JSON の形が違う: ${path}`);
+  return states;
 }
 
 /**

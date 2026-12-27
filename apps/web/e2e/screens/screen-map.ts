@@ -164,6 +164,22 @@ const TOP_LEVEL_ELEMENTS: readonly TopLevelElement[] = [
 
 type ParentNode = DefaultTreeAdapterTypes.ParentNode;
 
+/** 要素の属性を、目印を持つ要素にする。目印も `data-testid` も無ければ空。 */
+const toMarked = (
+  attributes: ReadonlyMap<string, string>,
+  ancestors: readonly string[],
+): MarkedElement[] => {
+  const fields = Object.entries({
+    name: attributes.get("data-element"),
+    kind: attributes.get("data-kind"),
+    repeat: attributes.get("data-repeat"),
+    testid: attributes.get("data-testid"),
+  }).filter(([, value]) => value !== undefined);
+  return attributes.has("data-element") || attributes.has("data-testid")
+    ? [{ ...Object.fromEntries(fields), ancestors }]
+    : [];
+};
+
 /** 目印か `data-testid` を持つ要素を、文書の順に並べる。 */
 const collectElements = (node: ParentNode, ancestors: readonly string[]): MarkedElement[] =>
   node.childNodes.flatMap((child) => {
@@ -171,22 +187,7 @@ const collectElements = (node: ParentNode, ancestors: readonly string[]): Marked
     const attributes = new Map(child.attrs.map(({ name, value }) => [name, value]));
     const name = attributes.get("data-element");
     const inner = name === undefined ? ancestors : [...ancestors, name];
-    const testid = attributes.get("data-testid");
-    const kind = attributes.get("data-kind");
-    const repeat = attributes.get("data-repeat");
-    const own =
-      name !== undefined || testid !== undefined
-        ? [
-            {
-              ancestors,
-              ...(name === undefined ? {} : { name }),
-              ...(kind === undefined ? {} : { kind }),
-              ...(repeat === undefined ? {} : { repeat }),
-              ...(testid === undefined ? {} : { testid }),
-            },
-          ]
-        : [];
-    return [...own, ...collectElements(child, inner)];
+    return [...toMarked(attributes, ancestors), ...collectElements(child, inner)];
   });
 
 const buildScreen = (
