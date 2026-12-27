@@ -116,8 +116,8 @@ pnpm --filter @fukuemon/web e2e
   - 配信は `vp preview` なので、撮る前にビルドする。
   - Node の実行環境は、外部のイメージとプレビューの origin を使う。そのため、ルートの `capture:screens` には含めない。
   - 撮った後は、仕様書の `## 画面` を生成し直す。
-  - 撮る先は、環境変数 `SCREENS_SNAPSHOTS_DIR` で替える。
-    相対パスは撮影を実行するディレクトリから解決するので、絶対パスで渡す。
+  - 出力先は環境変数 `SCREENS_SNAPSHOTS_DIR` で変更する。
+    相対パスは撮影を実行するディレクトリから解決されるため、絶対パスで渡す。
 
   ```sh
   pnpm --filter @fukuemon/playground run build
@@ -125,11 +125,11 @@ pnpm --filter @fukuemon/web e2e
   pnpm run build:screens:snapshots
   ```
 
-- `apps/playground` の撮影は、画面に見えている目印（`data-element`）を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に書く。
-  - 撮る画面と状態は `screens/captured-states.ts` に並べる。撮影のコードの状態とずれると、撮影が失敗する。
-  - 撮れない構成要素（未実装と、撮る状態に出ないもの）と、親にしない構成要素は `screens/unrendered-elements.ts` に書く。
-  - 撮った後に、次のコマンドで 7 画面の構成要素の表と照らす。
-    JSON は Git で追跡しないので、CI では実行しない。
+- `apps/playground` の撮影では画面に表示されている `data-element` を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に出力する。
+  - 撮る画面と状態は `screens/captured-states.ts` に並べる。撮影コードの状態とずれると、撮影が失敗する。
+  - 撮れない構成要素と親にしない構成要素は `screens/unrendered-elements.ts` に書く。撮れない構成要素は、未実装のものと撮る状態に出ないものを指す。
+  - 撮った後に、次のコマンドで 7 画面の構成要素の表と照合する。
+    出力した JSON は Git で追跡しないため、CI ではこのコマンドを実行しない。
 
   ```sh
   node apps/playground/e2e/screens/check-elements.mts
