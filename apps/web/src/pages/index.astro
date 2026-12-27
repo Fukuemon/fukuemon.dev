@@ -4,6 +4,7 @@ import SiteSettingsPopover from "../features/site-settings/SiteSettingsPopover.a
 import InkGate from "../features/ink-gate/InkGate.astro";
 import GardenStage from "../features/garden-scene/GardenStage.astro";
 import Profile from "../features/profile/Profile.astro";
+import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
 import TopStageScript from "../features/garden-stage/TopStageScript.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
 import styles from "./index.module.css";
@@ -33,7 +34,9 @@ import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url
   {/* 庭を出すときは、GardenStage の CSS が歯車を画面の右下に移す */}
   <footer slot="footer" class={styles["footer"]} data-top-footer data-element="トップフッター" data-testid="top-garden-footer">
     <div class={styles["inner"]}>
-      <SiteSettingsButton />
+      <div class:list={[glassSurfaceClassName({ shape: "pill" }), styles["gear"]]} data-testid="top-garden-settings-surface">
+        <SiteSettingsButton />
+      </div>
     </div>
   </footer>
   <SiteSettingsPopover slot="footer" />

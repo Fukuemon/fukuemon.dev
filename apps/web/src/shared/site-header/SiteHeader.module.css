@@ -148,14 +148,6 @@
   transform: none;
 }
 
-:global(html.stage-on) .bar {
-  display: none;
-}
-
-:global(html.stage-on) .nav {
-  border-color: var(--app-color-border-field);
-}
-
 /* constraint: 22.5rem（360px）でも余白を切り替える。360px 未満では、ナビの余白を広げると 1 段に収まらないので、画面の端を詰めて余白を分ける */
 @media not (min-width: 22.5rem) {
   .header {

@@ -84,19 +84,13 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
     };
 
     const sync = () => {
-      if (root.classList.contains("stage-on")) {
-        header.removeAttribute("data-scrolled");
-        show();
-        lastY = 0;
-        return;
-      }
-
       const y = Math.max(0, window.scrollY);
       const isScrolled = y > SCROLL_THRESHOLD_PX;
       if (isScrolled) header.setAttribute("data-scrolled", "true");
       else header.removeAttribute("data-scrolled");
 
       if (
+        root.classList.contains("stage-on") ||
         wide.matches ||
         isMotionReduced() ||
         y < SCROLL_THRESHOLD_PX ||

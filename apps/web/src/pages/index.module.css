@@ -19,3 +19,16 @@
     padding-inline: var(--app-space-xl);
   }
 }
+
+/* 歯車の透過ガラスの面は、庭を出しているときだけ出す。contents は箱を持たないので、面の背景と影を描かない */
+.gear {
+  display: contents;
+}
+
+:global(html.stage-on.garden-ready) .gear {
+  display: inline-flex;
+}
+
+:global(html.stage-on.garden-ready) .gear > button {
+  border-radius: inherit;
+}

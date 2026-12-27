@@ -75,26 +75,18 @@ test.describe("トップの庭", () => {
       expect(await meanDiff(page, light, switched)).toBeLessThan(1);
     });
 
-    test("同じ時間帯の庭では、ライトとダークのどちらを選んでも、開いたメニューの影が同じであること", async ({
+    test("庭の上で開いたメニューの影が、記事で開いたメニューの影と同じであること", async ({
       browser,
     }) => {
-      const page = await openGarden(browser, "light");
+      const page = await openGarden(browser, "dark");
       const menu = siteHeaderThemeMenu(page);
-      const openWith = async (theme: "light" | "dark") => {
-        await siteHeaderThemeReady(page).click();
-        await page.getByTestId(`site-header-theme-${theme}`).click();
-        await expect(htmlElement(page)).toHaveAttribute("data-theme", theme);
-        await siteHeaderThemeReady(page).click();
-        await expect(menu).toBeVisible();
-      };
-
-      await openWith("light");
-      await expect(menu).not.toHaveCSS("box-shadow", "none");
-      const light = await menu.evaluate((el) => getComputedStyle(el).boxShadow);
       await siteHeaderThemeReady(page).click();
+      await expect(menu).not.toHaveCSS("box-shadow", "none");
+      const garden = await menu.evaluate((el) => getComputedStyle(el).boxShadow);
 
-      await openWith("dark");
-      await expect(menu).toHaveCSS("box-shadow", light);
+      await page.goto("/articles/article-elements/body-and-figure");
+      await siteHeaderThemeReady(page).click();
+      await expect(menu).toHaveCSS("box-shadow", garden);
     });
 
     for (const { device, theme, deviceName, name } of [

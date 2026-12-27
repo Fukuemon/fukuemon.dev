@@ -58,3 +58,9 @@ export const mainLandmark = (page: Page) => page.getByRole("main");
 
 /** ページの h1。ランドマークと同じく、アクセシビリティツリーでの役割を確かめるので、役割で拾う */
 export const pageHeadings = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** 移動帯の透過ガラスの面 */
+export const stationsBar = (page: Page) => page.getByTestId("top-garden-stations-bar");
+
+/** 歯車の透過ガラスの面。庭を出していないトップでは箱を持たない */
+export const settingsSurface = (page: Page) => page.getByTestId("top-garden-settings-surface");
