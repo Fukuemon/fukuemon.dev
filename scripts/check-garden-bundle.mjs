@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// トップの庭の場面のバンドルと、後から読み込む鯉と砂のファイルが、gzip で上限以内かを確認する。
-// 場面のバンドルが読むファイルが、dist/ に無いときも失敗する。
-// ビルドした apps/web/dist/ を読むので、pnpm run build の後に流す。
+/**
+ * トップの庭の場面のバンドルと、後から読み込む鯉と砂のファイルが、gzip で上限以内かを確認する。
+ * 場面のバンドルが読むファイルが、dist/ に無いときも失敗する。
+ * ビルドした apps/web/dist/ を読むので、pnpm run build の後に流す。
+ */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";

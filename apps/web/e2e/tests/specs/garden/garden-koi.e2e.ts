@@ -203,11 +203,16 @@ test.describe("幅 375px のタッチの端末", () => {
     });
     const session = await page.context().newCDPSession(page);
 
-    await session.send("Input.synthesizeScrollGesture", {
-      ...TOUCH_SAND,
-      yDistance: -300,
-      gestureSourceType: "touch",
-    });
+    // constraint: Input.synthesizeScrollGesture は Linux の headless の Chromium でスクロールしないことがあるので、指の動きを 1 点ずつ送る(2026-12-27 に PR 708 の CI で確認)
+    const { x, y } = TOUCH_SAND;
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 10; i++) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x, y: y - i * 30 }],
+      });
+    }
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
     await expect(htmlElement(page)).toHaveAttribute("data-clicks", "0");
