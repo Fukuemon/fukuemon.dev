@@ -58,11 +58,6 @@ export { Toast } from "./base/Toast/Toast";
 export type { ToastProps, ToastTestIds, ToastTone, ToastUndoAction } from "./base/Toast/Toast";
 export { TreeView } from "./base/TreeView/TreeView";
 export type { TreeEditor, TreeNode, TreeViewProps } from "./base/TreeView/TreeView";
-export { AnchoredStatusBadge } from "./case/AnchoredStatusBadge/AnchoredStatusBadge";
-export type {
-  AnchoredStatusBadgeProps,
-  AnchoredStatusTone,
-} from "./case/AnchoredStatusBadge/AnchoredStatusBadge";
 export { ConfirmDialog } from "./case/ConfirmDialog/ConfirmDialog";
 export type { ConfirmDialogProps } from "./case/ConfirmDialog/ConfirmDialog";
 export { ConsoleEntryList } from "./case/ConsoleEntryList/ConsoleEntryList";

@@ -18,7 +18,6 @@ import * as tabs from "../base/Tabs/Tabs.stories";
 import * as textField from "../base/TextField/TextField.stories";
 import * as toast from "../base/Toast/Toast.stories";
 import * as treeView from "../base/TreeView/TreeView.stories";
-import * as anchoredStatusBadge from "../case/AnchoredStatusBadge/AnchoredStatusBadge.stories";
 import * as consoleEntryList from "../case/ConsoleEntryList/ConsoleEntryList.stories";
 import * as editorFrame from "../case/EditorFrame/EditorFrame.stories";
 import * as fileTree from "../case/FileTree/FileTree.stories";
@@ -88,7 +87,6 @@ const cases: [string, ComponentType][] = [
   ["NoticeCountButton の 1 件", composeStories(noticeCountButton).Single],
   ["NoticeCountButton の 5 件", composeStories(noticeCountButton).Five],
   ["NoticePanel の 5 件", composeStories(noticePanel).FiveItems],
-  ["AnchoredStatusBadge のバッジ", composeStories(anchoredStatusBadge).Danger],
   ["ConsoleEntryList", composeStories(consoleEntryList).Default],
   ["HttpExchangeList", composeStories(httpExchangeList).Default],
   ["FileTree", composeStories(fileTree).Default],
@@ -118,7 +116,6 @@ describe("触る端末の押せる領域", () => {
       [composeStories(iconButton).Compact, "button"],
       [composeStories(actionMenu).Compact, "button"],
       [composeStories(helpButton).Compact, "button"],
-      [composeStories(anchoredStatusBadge).Danger, "button"],
       [composeStories(tabs).Compact, "button[aria-label$='を閉じる']"],
     ];
     const larger = visuals.flatMap(([Story, selector]) => {
@@ -136,17 +133,6 @@ describe("触る端末の押せる領域", () => {
     render(<Compact />);
     await userEvent.click(screen.getByRole("button"));
     expect(measureTargets(screen.getByRole("menu"))).toStrictEqual({ hasTargets: true, small: [] });
-  });
-
-  it("AnchoredStatusBadge の 1 文字のバッジと、詳細の閉じるボタンは 44×44 px 以上で押せる", async () => {
-    const { Danger } = composeStories(anchoredStatusBadge);
-    render(
-      <div style={{ padding: "1rem" }}>
-        <Danger label="!" />
-      </div>,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "!" }));
-    expect(measureTargets(document.body)).toStrictEqual({ hasTargets: true, small: [] });
   });
 
   it("FileTree の名前の欄は 44 px の高さで押せ、行の高さは 44 px のままにする", async () => {
