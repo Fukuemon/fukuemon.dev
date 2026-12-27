@@ -46,8 +46,11 @@ pnpm run test:garden
 - 庭は WebGL で描くため、GPU 差を排して再現できるよう project `garden` は Chromium に SwiftShader を使わせる。
   - SwiftShader は 1 フレームの描画が遅いため、`fullyParallel: false`・`workers: 1` で 1 つずつ実行する（2 worker 並列では遅延してタイムアウトする）。
   - カメラ移動の待ちがデフォルトの 5 秒を超えるため、`expect.timeout` は 45 秒に設定する。
-  - 描画に時間が掛かる spec は `test.slow()` で上限を 3 倍にする。対象は `garden-appearance`・`garden-falling`・`garden-intro`・`garden-scroll`・`garden-settings`・`garden-stations`。`garden-background` は庭表示ケースに付ける。
+  - 描画に時間が掛かる spec は `test.slow()` で上限を 3 倍にする。
+    対象は `garden-appearance`・`garden-falling`・`garden-intro`・`garden-koi`・`garden-scroll`・`garden-settings`・`garden-stations`。
+    `garden-background` は庭表示ケースに付ける。
 - `page.clock` を使うと `requestAnimationFrame` が 16ms タイマーに替わり画面へのフレーム反映を待たない。本物の `requestAnimationFrame` を待つときは `apps/web/e2e/tests/widgets/waits/presented-frames.ts` の `waitForPresentedFrames` を使う。
+- 鯉、波紋、砂の輪の描画は、`apps/web/e2e/tests/widgets/actions/probe-draws.ts` で描画の呼び出しの前後の画素を比べて確認する。
 - カメラ移動の動きを確認しない庭の spec は、アニメーションをオフにした設定で開いてから移る（オフ時は 1 フレームで移動が完了する）。
 
 ## 基準スナップショットと再生成
