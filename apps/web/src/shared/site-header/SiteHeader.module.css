@@ -104,6 +104,11 @@
   translate: calc(-1 * var(--app-space-xs));
 }
 
+/* constraint: 明るさのボタンは押せるようになるまで隠れるので、面も出さない。出すと、中身の無い丸だけが見える */
+:global(html.stage-on) .header:not([data-scrolled]) .theme:has([data-ready="false"]) .backing {
+  display: none;
+}
+
 .nav {
   display: flex;
   align-items: center;
