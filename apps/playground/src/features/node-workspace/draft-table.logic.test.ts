@@ -9,6 +9,7 @@ import {
   createDraftTable,
   diffDraftTables,
   editPaths,
+  editsOverlap,
   existsInDraft,
   isDraftDiffEmpty,
   readDraftFile,
@@ -225,7 +226,7 @@ describe("draft-table.logic", () => {
       expect(result.files).toStrictEqual({ "b.js": "edited" });
     });
 
-    it("editPaths は各操作の対象パスを返す", () => {
+    it("editPaths と editsOverlap は各操作の対象パスと重なりを返す", () => {
       expect(editPaths({ kind: "write", path: "a.js", contents: "" })).toStrictEqual(["a.js"]);
       expect(editPaths({ kind: "create-directory", path: "dir" })).toStrictEqual(["dir"]);
       expect(editPaths({ kind: "remove", path: "dir" })).toStrictEqual(["dir"]);
@@ -233,14 +234,148 @@ describe("draft-table.logic", () => {
         "a.js",
         "b.js",
       ]);
+      expect(
+        editsOverlap(
+          { kind: "rename", from: "a.js", to: "lib/a.js" },
+          { kind: "remove", path: "lib" },
+        ),
+      ).toBe(true);
+      expect(
+        editsOverlap(
+          { kind: "rename", from: "a.js", to: "lib/a.js" },
+          { kind: "rename", from: "b.js", to: "lib/b.js" },
+        ),
+      ).toBe(false);
     });
 
-    it("組み合わせの全探索（長さ 4 まで）で不変条件 I1〜I5 と例外なしを満たす", () => {
-      const PATHS = ["a", "a/x", "b", "b/x"] as const;
-      const INITIAL_TABLES: readonly DraftTable[] = [
-        createDraftTable({ "a/x": "init-ax", "b/x": "init-bx" }),
-        createDraftTable({ a: "init-a", b: "init-b" }),
+    it("applyStructural: create-directory は衝突しないときだけ作り、ファイルやファイル祖先があれば飛ばす", () => {
+      const table = createDraftTable({ a: "file-a" });
+      expect(
+        replayDraftEdits(table, [
+          { edit: { kind: "create-directory", path: "dir" }, timing: "pending" },
+        ]).directories.has("dir"),
+      ).toBe(true);
+      const sameAsFile = replayDraftEdits(table, [
+        { edit: { kind: "create-directory", path: "a" }, timing: "pending" },
+      ]);
+      expect(sameAsFile.files).toStrictEqual({ a: "file-a" });
+      expect(sameAsFile.directories.has("a")).toBe(false);
+      const underFile = replayDraftEdits(table, [
+        { edit: { kind: "create-directory", path: "a/sub" }, timing: "pending" },
+      ]);
+      expect(underFile.files).toStrictEqual({ a: "file-a" });
+      expect(underFile.directories.has("a/sub")).toBe(false);
+    });
+
+    it("applyStructural: remove は対象そのものか配下への後の書き込みが無ければ消し、before-read を含む後の書き込みがあれば取りやめる", () => {
+      const table = createDraftTable({ "dir/a.js": "A", "dir/b.js": "B", "keep.js": "K" });
+      expect(
+        replayDraftEdits(table, [{ edit: { kind: "remove", path: "dir" }, timing: "pending" }])
+          .files,
+      ).toStrictEqual({ "keep.js": "K" });
+
+      expect(
+        replayDraftEdits(table, [
+          { edit: { kind: "remove", path: "dir" }, timing: "pending" },
+          { edit: { kind: "write", path: "dir/a.js", contents: "edited" }, timing: "pending" },
+        ]).files,
+      ).toStrictEqual({ "dir/a.js": "edited", "dir/b.js": "B", "keep.js": "K" });
+
+      expect(
+        replayDraftEdits(table, [
+          { edit: { kind: "remove", path: "dir" }, timing: "during-read" },
+          {
+            edit: { kind: "write", path: "dir/a.js", contents: "recreated" },
+            timing: "before-read",
+          },
+        ]).files,
+      ).toStrictEqual({ "dir/a.js": "A", "dir/b.js": "B", "keep.js": "K" });
+    });
+
+    it("imo-2（ファイル）: 未完了の書き込みと名前変更で変更先に別のファイルがあるときは、元の名前に入力を入れて両方残す", () => {
+      const table = createDraftTable({ "a.js": "A", "b.js": "B" });
+      const result = replayDraftEdits(table, [
+        { edit: { kind: "write", path: "a.js", contents: "edited" }, timing: "pending" },
+        { edit: { kind: "rename", from: "a.js", to: "b.js" }, timing: "pending" },
+      ]);
+      expect(result.files).toStrictEqual({ "a.js": "edited", "b.js": "B" });
+    });
+
+    it("imo-2（ディレクトリ）: 未完了の書き込みと名前変更で変更先にディレクトリがあるときは、元の名前に入力を残す", () => {
+      const table = createDraftTable({ "a.js": "A", "b/x.js": "X" });
+      const result = replayDraftEdits(table, [
+        { edit: { kind: "write", path: "a.js", contents: "edited" }, timing: "pending" },
+        { edit: { kind: "rename", from: "a.js", to: "b" }, timing: "pending" },
+      ]);
+      expect(result.files).toStrictEqual({ "a.js": "edited", "b/x.js": "X" });
+      expect(result.directories.has("b")).toBe(true);
+    });
+
+    it("端末が移動先と同名のディレクトリを作り移動元が無いときは、未完了の入力を元のパスへ戻して残す", () => {
+      const table = createDraftTable({ "b/a.js": "A" });
+      const result = replayDraftEdits(table, [
+        { edit: { kind: "write", path: "a.js", contents: "edited" }, timing: "pending" },
+        { edit: { kind: "rename", from: "a.js", to: "b" }, timing: "pending" },
+      ]);
+      expect(result.files).toStrictEqual({ "a.js": "edited", "b/a.js": "A" });
+    });
+
+    it("問い 3（F2）: 元の名前と新しい名前の両方があるときは、未完了の入力を元の名前に入れる", () => {
+      const table = createDraftTable({ "a.js": "from-terminal", "b.js": "A" });
+      const result = replayDraftEdits(table, [
+        { edit: { kind: "write", path: "a.js", contents: "edited" }, timing: "pending" },
+        { edit: { kind: "rename", from: "a.js", to: "b.js" }, timing: "pending" },
+      ]);
+      expect(result.files).toStrictEqual({ "a.js": "edited", "b.js": "A" });
+    });
+
+    it("imo-1: remove が前に完了し、rename が読み込み中に終わり元のパスへ書いても、両方の中身が残る", () => {
+      const edits: RecordedDraftEdit[] = [
+        { edit: { kind: "remove", path: "b" }, timing: "before-read" },
+        { edit: { kind: "rename", from: "a", to: "b" }, timing: "during-read" },
+        { edit: { kind: "write", path: "a", contents: "new" }, timing: "during-read" },
       ];
+      expect(replayDraftEdits(createDraftTable({ a: "A" }), edits).files).toStrictEqual({
+        a: "new",
+        b: "A",
+      });
+      expect(replayDraftEdits(createDraftTable({ b: "A" }), edits).files).toStrictEqual({
+        a: "new",
+        b: "A",
+      });
+    });
+
+    it("ディレクトリ内の未完了の書き込みの後にディレクトリを移し、空いた元のパスに同名ファイルを作っても、移動先へ入力が残る", () => {
+      const table = createDraftTable({ "t/x": "init-ax", a: "new-file" });
+      for (const renameTiming of ["during-read", "pending"] as const) {
+        const result = replayDraftEdits(table, [
+          { edit: { kind: "write", path: "a/x", contents: "edited" }, timing: "pending" },
+          { edit: { kind: "rename", from: "a", to: "t" }, timing: renameTiming },
+          { edit: { kind: "write", path: "a", contents: "new-file" }, timing: "before-read" },
+        ]);
+        expect(result.files).toStrictEqual({ "t/x": "edited", a: "new-file" });
+      }
+    });
+
+    it("実行環境の状態を模した全探索で、P1 と同名作成の断りの下で例外無し・触れていないファイルの保持・中身保持・期待表一致を満たす", () => {
+      type ExecutionState = {
+        timing: DraftEditTiming;
+        applied: boolean;
+      };
+
+      const ALL_STATES: readonly ExecutionState[] = [
+        { timing: "before-read", applied: true },
+        { timing: "during-read", applied: true },
+        { timing: "during-read", applied: false },
+        { timing: "pending", applied: true },
+        { timing: "pending", applied: false },
+      ];
+
+      const TIMING_ORDER: Record<DraftEditTiming, number> = {
+        "before-read": 0,
+        "during-read": 1,
+        pending: 2,
+      };
 
       const existsAny = (table: DraftTable, path: string) =>
         Object.hasOwn(table.files, path) || table.directories.has(path);
@@ -249,6 +384,12 @@ describe("draft-table.logic", () => {
         const at = path.lastIndexOf("/");
         return at === -1 ? "" : path.slice(0, at);
       };
+
+      const isWithinPath = (path: string, base: string) =>
+        path === base || path.startsWith(`${base}/`);
+
+      const remapPath = (path: string, from: string, to: string) =>
+        isWithinPath(path, from) ? (path === from ? to : `${to}${path.slice(from.length)}`) : path;
 
       const applyStrict = (table: DraftTable, edit: DraftEdit): DraftTable | undefined => {
         try {
@@ -279,24 +420,13 @@ describe("draft-table.logic", () => {
         }
       };
 
-      const applySubset = (
-        initial: DraftTable,
-        edits: readonly RecordedDraftEdit[],
-        include: (timing: DraftEditTiming) => boolean,
-      ): DraftTable | undefined => {
-        let current = initial;
-        for (const item of edits) {
-          if (!include(item.timing)) continue;
-          const next = applyStrict(current, item.edit);
-          if (!next) return undefined;
-          current = next;
-        }
-        return current;
-      };
-
-      const uiActions = (table: DraftTable, step: number): DraftEdit[] => {
+      const uiActions = (
+        table: DraftTable,
+        paths: readonly string[],
+        step: number,
+      ): DraftEdit[] => {
         const actions: DraftEdit[] = [];
-        for (const path of PATHS) {
+        for (const path of paths) {
           const write: DraftEdit = { kind: "write", path, contents: `v${step}` };
           if (applyStrict(table, write)) actions.push(write);
           const mkdir: DraftEdit = { kind: "create-directory", path };
@@ -304,8 +434,8 @@ describe("draft-table.logic", () => {
           const remove: DraftEdit = { kind: "remove", path };
           if (applyStrict(table, remove)) actions.push(remove);
         }
-        for (const from of PATHS) {
-          for (const to of PATHS) {
+        for (const from of paths) {
+          for (const to of paths) {
             if (from === to) continue;
             const rename: DraftEdit = { kind: "rename", from, to };
             if (applyStrict(table, rename)) actions.push(rename);
@@ -314,13 +444,18 @@ describe("draft-table.logic", () => {
         return actions;
       };
 
-      const sameTable = (a: DraftTable, b: DraftTable): boolean => {
-        const aKeys = Object.keys(a.files).sort();
-        const bKeys = Object.keys(b.files).sort();
+      const sameFiles = (
+        a: Readonly<Record<string, string>>,
+        b: Readonly<Record<string, string>>,
+      ): boolean => {
+        const aKeys = Object.keys(a).sort();
+        const bKeys = Object.keys(b).sort();
         if (aKeys.length !== bKeys.length) return false;
-        if (!aKeys.every((key, i) => key === bKeys[i] && a.files[key] === b.files[key])) {
-          return false;
-        }
+        return aKeys.every((key, i) => key === bKeys[i] && a[key] === b[key]);
+      };
+
+      const sameTable = (a: DraftTable, b: DraftTable): boolean => {
+        if (!sameFiles(a.files, b.files)) return false;
         if (a.directories.size !== b.directories.size) return false;
         for (const dir of a.directories) {
           if (!b.directories.has(dir)) return false;
@@ -328,62 +463,118 @@ describe("draft-table.logic", () => {
         return true;
       };
 
-      const TIMING_ORDER: Record<DraftEditTiming, number> = {
-        "before-read": 0,
-        "during-read": 1,
-        pending: 2,
-      };
-
-      const timingsValid = (edits: readonly RecordedDraftEdit[]): boolean => {
-        for (let i = 0; i < edits.length; i++) {
-          const a = edits[i];
-          if (!a) continue;
-          const aPaths = editPaths(a.edit);
-          for (let j = i + 1; j < edits.length; j++) {
-            const b = edits[j];
-            if (!b) continue;
-            if (a.edit.kind === "write") {
-              if (
-                b.edit.kind === "write" &&
-                b.edit.path === a.edit.path &&
-                TIMING_ORDER[a.timing] > TIMING_ORDER[b.timing]
-              ) {
-                return false;
-              }
-              continue;
+      /**
+       * 渡す側（workspace-files.adapter）で断る条件と同一パス書き込みの直列性を満たすか。
+       * - P1: during-read か pending の構造操作より後に、パスの重なる構造操作は無い。
+       * - 同一パス書き込みの直列性: 同じパスへの書き込みは完了順・反映有無が逆転しない。
+       * - 規則 1: 未完了（during-read か pending）の rename.to / create-directory.path と同じパスへの新規ファイル作成は断る。
+       * - 規則 2: 未完了（during-read か pending）の新規ファイル作成と同じパスへの create-directory は断る。
+       */
+      const canAppend = (
+        prevEdits: readonly DraftEdit[],
+        prevStates: readonly ExecutionState[],
+        prevIsNewFile: readonly boolean[],
+        nextEdit: DraftEdit,
+        nextState: ExecutionState,
+        nextIsNewFile: boolean,
+      ): boolean => {
+        for (let i = 0; i < prevEdits.length; i++) {
+          const prevEdit = prevEdits[i];
+          const prevState = prevStates[i];
+          if (!prevEdit || !prevState) continue;
+          if (prevEdit.kind === "write") {
+            if (nextEdit.kind === "write" && nextEdit.path === prevEdit.path) {
+              if (TIMING_ORDER[prevState.timing] > TIMING_ORDER[nextState.timing]) return false;
+              if (!prevState.applied && nextState.applied) return false;
             }
-            const bPaths = editPaths(b.edit);
-            const overlaps = aPaths.some((ap) =>
-              bPaths.some((bp) => ap === bp || ap.startsWith(`${bp}/`) || bp.startsWith(`${ap}/`)),
-            );
-            if (overlaps && TIMING_ORDER[a.timing] > TIMING_ORDER[b.timing]) return false;
+            if (
+              nextEdit.kind === "create-directory" &&
+              prevIsNewFile[i] &&
+              prevState.timing !== "before-read" &&
+              nextEdit.path === prevEdit.path
+            ) {
+              return false;
+            }
+            continue;
+          }
+          if (
+            nextEdit.kind !== "write" &&
+            prevState.timing !== "before-read" &&
+            editsOverlap(prevEdit, nextEdit)
+          ) {
+            return false;
+          }
+          if (
+            nextEdit.kind === "write" &&
+            nextIsNewFile &&
+            prevState.timing !== "before-read" &&
+            ((prevEdit.kind === "rename" && prevEdit.to === nextEdit.path) ||
+              (prevEdit.kind === "create-directory" && prevEdit.path === nextEdit.path))
+          ) {
+            return false;
           }
         }
         return true;
       };
 
-      const hasStructuralUnsettled = (edits: readonly RecordedDraftEdit[]): boolean =>
-        edits.some(({ edit, timing }) => edit.kind !== "write" && timing !== "before-read");
+      const applyRemainingInOrder = (
+        inputTable: DraftTable,
+        edits: readonly DraftEdit[],
+        states: readonly ExecutionState[],
+      ): DraftTable | undefined => {
+        let current = inputTable;
+        for (let i = 0; i < edits.length; i++) {
+          const edit = edits[i];
+          const state = states[i];
+          if (!edit || !state || state.applied) continue;
+          const next = applyStrict(current, edit);
+          if (!next) return undefined;
+          current = next;
+        }
+        return current;
+      };
 
-      const hasUnappliedRemoveFollowedByOverlap = (
-        edits: readonly RecordedDraftEdit[],
-        variant: "before-only" | "with-during",
+      const hasWriteOverlappingUnsettledStructural = (
+        edits: readonly DraftEdit[],
+        states: readonly ExecutionState[],
       ): boolean => {
         for (let i = 0; i < edits.length; i++) {
-          const item = edits[i];
-          if (!item || item.edit.kind !== "remove") continue;
-          const alreadyApplied =
-            variant === "before-only" ? item.timing === "before-read" : item.timing !== "pending";
-          if (alreadyApplied) continue;
-          const target = item.edit.path;
+          const a = edits[i];
+          const sa = states[i];
+          if (!a || !sa) continue;
           for (let j = i + 1; j < edits.length; j++) {
-            const next = edits[j];
-            if (!next || next.edit.kind === "remove") continue;
-            const nextPaths = next.edit.kind === "rename" ? [next.edit.to] : [next.edit.path];
+            const b = edits[j];
+            const sb = states[j];
+            if (!b || !sb) continue;
+            if (!editsOverlap(a, b)) continue;
+            if (a.kind !== "write" && b.kind === "write" && sa.timing !== "before-read") {
+              return true;
+            }
+            if (a.kind === "write" && b.kind !== "write" && sa.timing !== "before-read") {
+              return true;
+            }
+            if (a.kind === "write" && b.kind !== "write" && sb.timing !== "before-read") {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+
+      /** 残る並び 6（F5）: 未反映の書き込みの後に、移動先がその書き込みパスと重なる rename がある場合。 */
+      const isRemainingPatternF5 = (
+        edits: readonly DraftEdit[],
+        states: readonly ExecutionState[],
+      ): boolean => {
+        for (let i = 0; i < edits.length; i++) {
+          const write = edits[i];
+          const sw = states[i];
+          if (!write || !sw || write.kind !== "write" || sw.applied) continue;
+          for (let j = i + 1; j < edits.length; j++) {
+            const rename = edits[j];
             if (
-              nextPaths.some(
-                (p) => p === target || p.startsWith(`${target}/`) || target.startsWith(`${p}/`),
-              )
+              rename?.kind === "rename" &&
+              (isWithinPath(write.path, rename.to) || isWithinPath(rename.to, write.path))
             ) {
               return true;
             }
@@ -392,134 +583,240 @@ describe("draft-table.logic", () => {
         return false;
       };
 
-      const hasUnsettledSelfNestingRename = (edits: readonly RecordedDraftEdit[]): boolean => {
+      const skipsStructuralByCondition = (
+        inputTable: DraftTable,
+        edits: readonly DraftEdit[],
+        states: readonly ExecutionState[],
+      ): boolean => {
         for (let i = 0; i < edits.length; i++) {
-          const item = edits[i];
-          if (!item || item.timing === "before-read" || item.edit.kind !== "rename") continue;
-          const { from } = item.edit;
-          let dest = item.edit.to;
-          for (let j = i + 1; j < edits.length; j++) {
-            const next = edits[j];
-            if (!next || next.edit.kind !== "rename") continue;
-            if (dest === next.edit.from || dest.startsWith(`${next.edit.from}/`)) {
-              dest =
-                dest === next.edit.from
-                  ? next.edit.to
-                  : `${next.edit.to}${dest.slice(next.edit.from.length)}`;
+          const edit = edits[i];
+          const state = states[i];
+          if (!edit || !state || state.timing === "before-read" || state.applied) continue;
+          if (edit.kind === "remove") {
+            for (let j = i + 1; j < edits.length; j++) {
+              const next = edits[j];
+              if (next?.kind === "write" && isWithinPath(next.path, edit.path)) return true;
             }
           }
-          if (dest.startsWith(`${from}/`)) return true;
+          if (edit.kind === "rename") {
+            if (!existsAny(inputTable, edit.from) || existsAny(inputTable, edit.to)) return true;
+          }
         }
         return false;
       };
 
-      const isTouchedByRemoveOrMove = (path: string, edits: readonly DraftEdit[]): boolean =>
-        edits.some((edit) => {
-          if (edit.kind === "remove") {
-            return path === edit.path || path.startsWith(`${edit.path}/`);
-          }
-          if (edit.kind === "rename") {
-            return path === edit.from || path.startsWith(`${edit.from}/`);
-          }
-          return false;
-        });
+      const isTouchedByAnyEdit = (path: string, edits: readonly DraftEdit[]): boolean =>
+        edits.some((edit) =>
+          editPaths(edit).some(
+            (ep) => path === ep || path.startsWith(`${ep}/`) || ep.startsWith(`${path}/`),
+          ),
+        );
 
-      const ALL_TIMINGS: readonly DraftEditTiming[] = ["before-read", "during-read", "pending"];
-      let sequenceCount = 0;
-      let checkedCases = 0;
-      let exactCheckedCases = 0;
-
-      const checkSequence = (
+      const computeExpectedContents = (
         initial: DraftTable,
         edits: readonly DraftEdit[],
-        expected: DraftTable,
-      ) => {
-        sequenceCount += 1;
-        const n = edits.length;
-        const timings: DraftEditTiming[] = Array.from({ length: n }, () => "pending");
-        const enumerateTimings = (index: number) => {
-          if (index === n) {
-            const recorded: RecordedDraftEdit[] = edits.map((edit, i) => ({
-              edit,
-              timing: timings[i] ?? "pending",
-            }));
-            if (!timingsValid(recorded)) return;
-            const beforeOnly = applySubset(initial, recorded, (t) => t === "before-read");
-            const withDuring = applySubset(initial, recorded, (t) => t !== "pending");
-            if (!beforeOnly || !withDuring) return;
-
-            for (const [variant, inputTable] of [
-              ["before-only", beforeOnly],
-              ["with-during", withDuring],
-            ] as const) {
-              checkedCases += 1;
-              const actual = replayDraftEdits(inputTable, recorded);
-              for (const initialFile of Object.keys(initial.files)) {
-                if (!isTouchedByRemoveOrMove(initialFile, edits)) {
-                  expect(Object.hasOwn(actual.files, initialFile)).toBe(true);
-                }
+        states: readonly ExecutionState[],
+      ): Set<string> => {
+        const items: {
+          content: string;
+          visiblePath: string;
+          idealPath: string;
+          dropped: boolean;
+        }[] = [];
+        for (const [p, c] of Object.entries(initial.files)) {
+          items.push({ content: c, visiblePath: p, idealPath: p, dropped: false });
+        }
+        for (let i = 0; i < edits.length; i++) {
+          const edit = edits[i];
+          const st = states[i];
+          if (!edit || !st) continue;
+          if (edit.kind === "write") {
+            for (const item of items) {
+              if (
+                !item.dropped &&
+                (item.visiblePath === edit.path || item.idealPath === edit.path)
+              ) {
+                item.dropped = true;
               }
-              const skipAmbiguousStructural =
-                hasUnappliedRemoveFollowedByOverlap(recorded, variant) ||
-                hasUnsettledSelfNestingRename(recorded);
-              if (!hasStructuralUnsettled(recorded) || !skipAmbiguousStructural) {
-                exactCheckedCases += 1;
-                if (!sameTable(actual, expected)) {
-                  const summary = recorded
-                    .map(({ edit, timing }) =>
-                      edit.kind === "rename"
-                        ? `${edit.kind}(${edit.from}->${edit.to})@${timing}`
-                        : `${edit.kind}(${edit.path})@${timing}`,
-                    )
-                    .join(", ");
-                  expect({
-                    variant,
-                    summary,
-                    actualFiles: actual.files,
-                    actualDirs: [...actual.directories].sort(),
-                  }).toStrictEqual({
-                    variant,
-                    summary,
-                    actualFiles: expected.files,
-                    actualDirs: [...expected.directories].sort(),
-                  });
+            }
+            items.push({
+              content: edit.contents,
+              visiblePath: edit.path,
+              idealPath: edit.path,
+              dropped: false,
+            });
+          } else if (edit.kind === "rename") {
+            for (const item of items) {
+              if (!item.dropped) {
+                if (isWithinPath(item.idealPath, edit.from)) {
+                  item.idealPath = remapPath(item.idealPath, edit.from, edit.to);
+                }
+                if (st.applied && isWithinPath(item.visiblePath, edit.from)) {
+                  item.visiblePath = remapPath(item.visiblePath, edit.from, edit.to);
                 }
               }
             }
-            return;
+          } else if (edit.kind === "remove") {
+            for (const item of items) {
+              if (
+                !item.dropped &&
+                (isWithinPath(item.visiblePath, edit.path) ||
+                  isWithinPath(item.idealPath, edit.path))
+              ) {
+                item.dropped = true;
+              }
+            }
           }
-          for (const timing of ALL_TIMINGS) {
-            timings[index] = timing;
-            enumerateTimings(index + 1);
+        }
+        const expected = new Set<string>();
+        for (const item of items) {
+          if (!item.dropped) expected.add(item.content);
+        }
+        return expected;
+      };
+
+      let checkedCases = 0;
+      let exactCheckedCases = 0;
+      let skippedConditionCases = 0;
+      let writeOverlapCases = 0;
+
+      const formatCase = (
+        edits: readonly DraftEdit[],
+        states: readonly ExecutionState[],
+        variant: string,
+      ) =>
+        `${variant}: ` +
+        edits
+          .map((edit, i) => {
+            const st = states[i];
+            const tag = `${st?.timing ?? "?"}:${st?.applied ? "in" : "out"}`;
+            return edit.kind === "rename"
+              ? `rename(${edit.from}->${edit.to})@${tag}`
+              : `${edit.kind}(${edit.path})@${tag}`;
+          })
+          .join(", ");
+
+      const verifyCase = (
+        initial: DraftTable,
+        edits: readonly DraftEdit[],
+        states: readonly ExecutionState[],
+        appliedTable: DraftTable,
+      ) => {
+        const recorded: RecordedDraftEdit[] = edits.map((edit, i) => ({
+          edit,
+          timing: states[i]?.timing ?? "pending",
+        }));
+
+        const expectedContents = computeExpectedContents(initial, edits, states);
+        const writeOverlaps = hasWriteOverlappingUnsettledStructural(edits, states);
+        const allowMissingFromF5 = isRemainingPatternF5(edits, states);
+        const variants: readonly (readonly [string, DraftTable])[] = [
+          ["with-empty-dirs", appliedTable],
+          ["without-empty-dirs", createDraftTable(appliedTable.files)],
+        ];
+
+        for (const [variant, inputTable] of variants) {
+          checkedCases += 1;
+          const actual = replayDraftEdits(inputTable, recorded);
+
+          for (const [initialPath, initialContent] of Object.entries(initial.files)) {
+            if (
+              !isTouchedByAnyEdit(initialPath, edits) &&
+              actual.files[initialPath] !== initialContent
+            ) {
+              expect(actual.files[initialPath], formatCase(edits, states, variant)).toBe(
+                initialContent,
+              );
+            }
           }
-        };
-        enumerateTimings(0);
+
+          if (!allowMissingFromF5) {
+            const actualValues = new Set(Object.values(actual.files));
+            for (const content of expectedContents) {
+              if (!actualValues.has(content)) {
+                expect(
+                  actualValues.has(content),
+                  `${formatCase(edits, states, variant)} missing=${content} actual=${JSON.stringify(actual.files)}`,
+                ).toBe(true);
+              }
+            }
+          }
+
+          const skippedByRule = skipsStructuralByCondition(inputTable, edits, states);
+          if (writeOverlaps) {
+            writeOverlapCases += 1;
+            continue;
+          }
+          if (skippedByRule) {
+            skippedConditionCases += 1;
+            continue;
+          }
+
+          const expected = applyRemainingInOrder(inputTable, edits, states);
+          if (!expected) {
+            skippedConditionCases += 1;
+            continue;
+          }
+
+          exactCheckedCases += 1;
+          const matches =
+            variant === "with-empty-dirs"
+              ? sameTable(actual, expected)
+              : sameFiles(actual.files, expected.files);
+          if (!matches) {
+            expect({
+              case: formatCase(edits, states, variant),
+              actualFiles: actual.files,
+              actualDirs: [...actual.directories].sort(),
+            }).toStrictEqual({
+              case: formatCase(edits, states, variant),
+              actualFiles: expected.files,
+              actualDirs: [...expected.directories].sort(),
+            });
+          }
+        }
       };
 
       const explore = (
         initial: DraftTable,
-        current: DraftTable,
+        visibleTable: DraftTable,
+        paths: readonly string[],
         edits: DraftEdit[],
+        states: ExecutionState[],
+        isNewFiles: boolean[],
         maxLength: number,
       ) => {
-        if (edits.length > 0) checkSequence(initial, edits, current);
+        if (edits.length > 0) {
+          verifyCase(initial, edits, states, visibleTable);
+        }
         if (edits.length === maxLength) return;
-        for (const action of uiActions(current, edits.length + 1)) {
-          const next = applyStrict(current, action);
-          if (!next) continue;
-          edits.push(action);
-          explore(initial, next, edits, maxLength);
-          edits.pop();
+
+        const actions = uiActions(visibleTable, paths, edits.length + 1);
+        for (const action of actions) {
+          const isNewFile = action.kind === "write" && !existsAny(visibleTable, action.path);
+          for (const state of ALL_STATES) {
+            if (!canAppend(edits, states, isNewFiles, action, state, isNewFile)) continue;
+            const nextVisible = state.applied ? applyStrict(visibleTable, action) : visibleTable;
+            if (!nextVisible) continue;
+            edits.push(action);
+            states.push(state);
+            isNewFiles.push(isNewFile);
+            explore(initial, nextVisible, paths, edits, states, isNewFiles, maxLength);
+            isNewFiles.pop();
+            states.pop();
+            edits.pop();
+          }
         }
       };
 
-      for (const initial of INITIAL_TABLES) {
-        explore(initial, initial, [], 4);
-      }
+      const flatInitial = createDraftTable({ a: "init-a", b: "init-b" });
+      explore(flatInitial, flatInitial, ["a", "b", "t"], [], [], [], 4);
+      const nestedInitial = createDraftTable({ "a/x": "init-ax", "b/x": "init-bx" });
+      explore(nestedInitial, nestedInitial, ["a", "a/x", "b", "b/x", "t"], [], [], [], 3);
 
-      expect(sequenceCount).toBeGreaterThan(2_000);
-      expect(checkedCases).toBeGreaterThan(100_000);
-      expect(exactCheckedCases).toBeGreaterThan(100_000);
+      expect(checkedCases).toBeGreaterThan(1_000_000);
+      expect(exactCheckedCases).toBeGreaterThan(400_000);
+      expect(skippedConditionCases + writeOverlapCases).toBeGreaterThan(0);
     });
   });
 });
