@@ -69,7 +69,12 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 - ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
 
 ライトとダークのテーマは、セマンティックトークンの参照先を替えて作る。  
-`app-dark.css` が、OS の設定がダークのときと `[data-theme="dark"]` のときに、`--app-…` へ `--app-dark-…` を割り当てる。コントラストのチェックは、このブロックごとに読む。
+`app-dark.css` が、OS の設定がダークのときと `[data-theme="dark"]` のときに、`--app-…` へ `--app-dark-…` を割り当てる。コントラストのチェックは、このブロックごとに読む。  
+`[data-theme="light"]` のときは `color-scheme` を `light` にし、OS がダークでもスクロールバーとフォームをライトにする。  
+訪問者が選んだ値の保存、検証、適用は `src/platform/color-theme.ts` が持ち、サイトが使う。  
+強制色（`forced-colors: active`）の間は `data-theme` を書かず、選んだ値は `data-theme-setting` と保存した値に持つ。
+
+- ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
 
 コードの色は、生成のスクリプト（`scripts/build-code-theme.mjs`）が、セマンティックトークンをテーマごとに色の値まで解決し、`src/tokens/code-theme.gen.json` に書き出す。  
 `src/tokens/code-theme.ts` の `toVsCodeTheme` が、この JSON から VS Code の形式のテーマを作り、Expressive Code と Shiki が読む。  

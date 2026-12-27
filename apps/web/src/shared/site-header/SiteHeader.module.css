@@ -37,8 +37,32 @@
   margin-inline: auto;
   align-items: center;
   justify-content: space-between;
-  column-gap: var(--app-space-sm);
+  column-gap: var(--app-space-xs);
   padding-block: var(--app-space-sm);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  column-gap: var(--app-space-xs);
+}
+
+.theme {
+  display: inline-flex;
+  pointer-events: auto;
+}
+
+:global(html:not([data-motion])) .theme {
+  display: none;
+}
+
+.themeControl {
+  display: inline-flex;
+}
+
+/* constraint: 押せるようになる前は、名前が保存した値と食い違うので、場所を空けて隠す。visibility は読み上げとキーボードの対象からも外す */
+.themeControl[data-ready="false"] {
+  visibility: hidden;
 }
 
 .logo {
@@ -53,14 +77,13 @@
 
 .sign {
   inline-size: auto;
-  block-size: 1.75rem;
+  block-size: 1.5rem;
   fill: currentColor;
 }
 
 .nav {
   display: flex;
   align-items: center;
-  padding-inline: var(--app-space-xs);
   border: 1px solid var(--app-color-border);
   border-radius: var(--app-radius-pill);
   background-color: var(--app-color-surface-subtle);
@@ -78,7 +101,7 @@
   min-inline-size: 2.75rem;
   align-items: center;
   justify-content: center;
-  padding-inline: var(--app-space-sm);
+  padding-inline: var(--app-space-xs);
   border-radius: var(--app-radius-pill);
   color: var(--app-color-text);
   text-decoration: none;
@@ -87,7 +110,8 @@
 
 /* why: html の scroll-padding-block-start が sticky ヘッダー内リンクへ効いて本文が巻き戻るのを打ち消し、矩形の高さが負にならないよう下端へ同じ量を加える */
 .logo,
-.link {
+.link,
+.theme button {
   scroll-margin-block-start: calc(-1 * var(--site-header-scroll-offset, 0px));
   scroll-margin-block-end: var(--site-header-scroll-offset, 0px);
 }
@@ -132,6 +156,31 @@
   border-color: var(--app-color-border-field);
 }
 
+/* constraint: 22.5rem（360px）でも余白を切り替える。360px 未満では、ナビの余白を広げると 1 段に収まらないので、画面の端を詰めて余白を分ける */
+@media not (min-width: 22.5rem) {
+  .header {
+    padding-inline: var(--app-space-xs);
+  }
+
+  .nav {
+    padding-inline: var(--app-space-2xs);
+  }
+
+  .link[href="/playground"] {
+    padding-inline: var(--app-space-xs-sm);
+  }
+}
+
+@media (min-width: 22.5rem) {
+  .nav {
+    padding-inline: var(--app-space-xs);
+  }
+
+  .link {
+    padding-inline: var(--app-space-md);
+  }
+}
+
 @media (min-width: 48rem) {
   .header {
     padding-inline: var(--app-space-xl);
@@ -139,6 +188,14 @@
 
   .inner {
     column-gap: var(--app-space-xl);
+  }
+
+  .end {
+    column-gap: var(--app-space-sm);
+  }
+
+  .nav {
+    padding-inline: var(--app-space-xs);
   }
 
   .sign {

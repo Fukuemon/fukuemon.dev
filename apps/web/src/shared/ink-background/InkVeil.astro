@@ -22,9 +22,13 @@ const { class: className } = Astro.props;
   }
 
   @media (prefers-color-scheme: dark) {
-    .ink-veil {
+    :global(html:not([data-theme="light"])) .ink-veil {
       --ink-veil-paper: color-mix(in srgb, var(--app-color-surface) 42%, transparent);
     }
+  }
+
+  :global(html[data-theme="dark"]) .ink-veil {
+    --ink-veil-paper: color-mix(in srgb, var(--app-color-surface) 42%, transparent);
   }
 
   @media (forced-colors: active) {

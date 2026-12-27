@@ -33,6 +33,7 @@
 | [series-as-directory](series-as-directory.md)             | シリーズを、記事の原稿のディレクトリで表す                                                                       |
 | [css-modules-and-stylelint](css-modules-and-stylelint.md) | スタイルを CSS Modules で書き、design-system の stylelint と check-raw-values で原則を検査する                   |
 | [system-font-for-body](system-font-for-body.md)           | 本文をシステムフォントで描き、Web フォントを記事の題、見出し、プレイグラウンドの教材の名前の明朝と等幅だけにする |
+| [theme-passed-by-url](theme-passed-by-url.md)             | ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す                                   |
 
 ## 配信の基盤
 

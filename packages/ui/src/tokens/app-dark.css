@@ -2,9 +2,14 @@
  * セマンティックトークンのダークの値を、画面に効かせる切り替え。
  * ダークの値は app-dark.tokens.json にあり、app.gen.css の :root に --app-dark-… として出る。
  * build-tokens-css.mts は :root 以外のブロックを作らないので、--app-… への割り当てをここに手で書く。
- * OS の設定がダークのときと、Storybook のツールバーでダークにしたとき（[data-theme="dark"]）に効く。Storybook のツールバーでライトにしたとき（[data-theme="light"]）は、OS の設定がダークでもライトの値にする。2 つのブロックの割り当ては同じにする。
+ * OS の設定がダークのときと、訪問者か Storybook のツールバーがダークを選んだとき（[data-theme="dark"]）に効く。ライトを選んだとき（[data-theme="light"]）は、OS の設定がダークでもライトの値にする。2 つのブロックの割り当ては同じにする。
  * --app-dark-… と同じ名前の --app-… が全て割り当てられていることは、check:contrast が確かめる。
  */
+
+/* constraint: ページの meta の color-scheme は light dark なので、ここで light にしないと、OS がダークの端末でスクロールバーとフォームがダークのまま残る */
+[data-theme="light"] {
+  color-scheme: light;
+}
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
