@@ -100,12 +100,13 @@ test("キーボードだけで操作した場合、行の選択ができるこ�
 });
 
 test("キーボードだけで操作した場合、状態の切り替えができること", async ({ page }) => {
-  // constraint: macOS の Chromium は、閉じた select をキーで切り替えず、Playwright が操作できない OS の一覧を開く
-  test.skip(process.platform === "darwin", "macOS では select の一覧を操作できない");
   await openPanel(page);
   const state = panel(page).getByRole("combobox", { name: "状態" });
   await state.focus();
-  await page.keyboard.press("ArrowDown");
+  // constraint: 閉じた select は、選択肢の先頭の文字で切り替える。矢印キーは macOS では OS の一覧を開き、Playwright の press は日本語の文字を打てない
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.dispatchKeyEvent", { type: "keyDown", key: "空", text: "空" });
+  await session.send("Input.dispatchKeyEvent", { type: "keyUp", key: "空" });
   await expect(state).toHaveValue("empty");
 });
 
