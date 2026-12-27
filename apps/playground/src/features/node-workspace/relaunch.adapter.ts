@@ -124,87 +124,92 @@ const restartEmbedded = async (
     }
 
     const wasTouched = old.touched;
-    let recorder = workspaceFiles.recordEdits();
-    old.stopSaving();
-    commandFailed.set(false);
-    restartReadFailed.set(false);
-    let readAt = recordSaver.changeCount();
-    const readStartedAt = Date.now();
-    const remainingReadMs = () => readStartedAt + READ_TIMEOUT_MS - Date.now();
-    let files: Readonly<Record<string, string>>;
-    let droppedSaveFile = false;
+    const stopRefusing = workspaceFiles.refuseStructuralEdits();
     try {
-      let entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
-      while (recorder.hasStructuralEdits()) {
-        const waitBudget = remainingReadMs();
-        if (waitBudget <= 0) break;
-        const pending = recorder.pendingStructural();
-        if (pending.length > 0) {
-          const waited = await withTimeout(Promise.all(pending), waitBudget)
-            .then(() => true)
-            .catch(() => false);
-          if (!waited) break;
+      let recorder = workspaceFiles.recordEdits();
+      old.stopSaving();
+      commandFailed.set(false);
+      restartReadFailed.set(false);
+      let readAt = recordSaver.changeCount();
+      const readStartedAt = Date.now();
+      const remainingReadMs = () => readStartedAt + READ_TIMEOUT_MS - Date.now();
+      let files: Readonly<Record<string, string>>;
+      let droppedSaveFile = false;
+      try {
+        let entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), READ_TIMEOUT_MS);
+        while (recorder.hasStructuralEdits()) {
+          const waitBudget = remainingReadMs();
+          if (waitBudget <= 0) break;
+          const pending = recorder.pendingStructural();
+          if (pending.length > 0) {
+            const waited = await withTimeout(Promise.all(pending), waitBudget)
+              .then(() => true)
+              .catch(() => false);
+            if (!waited) break;
+          }
+          const readBudget = remainingReadMs();
+          if (readBudget <= 0) break;
+          const nextRecorder = workspaceFiles.recordEdits();
+          const nextReadAt = recordSaver.changeCount();
+          try {
+            entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), readBudget);
+            recorder.stop();
+            recorder = nextRecorder;
+            readAt = nextReadAt;
+          } catch (retryError) {
+            nextRecorder.stop();
+            console.error("起動し直す前の読み直しに失敗した", retryError);
+            break;
+          }
         }
-        const readBudget = remainingReadMs();
-        if (readBudget <= 0) break;
-        const nextRecorder = workspaceFiles.recordEdits();
-        const nextReadAt = recordSaver.changeCount();
-        try {
-          entries = await withTimeout(old.runtime.files.readAll(RESTART_READ), readBudget);
-          recorder.stop();
-          recorder = nextRecorder;
-          readAt = nextReadAt;
-        } catch (retryError) {
-          nextRecorder.stop();
-          console.error("起動し直す前の読み直しに失敗した", retryError);
-          break;
-        }
+        droppedSaveFile = hasDroppedSaveFile(entries);
+        files = filesForRestart(entries);
+        state.lastRead = files;
+        if (wasTouched) recordSaver.persist({ kind: "read", entries }, readAt);
+      } catch (error) {
+        console.error("起動し直す前に作業ディレクトリを読めない", error);
+        restartReadFailed.set(true);
+        recordSaver.rewriteIfUnsaved();
+        files = state.lastRead ?? state.bootFiles;
       }
-      droppedSaveFile = hasDroppedSaveFile(entries);
-      files = filesForRestart(entries);
-      state.lastRead = files;
-      if (wasTouched) recordSaver.persist({ kind: "read", entries }, readAt);
-    } catch (error) {
-      console.error("起動し直す前に作業ディレクトリを読めない", error);
-      restartReadFailed.set(true);
-      recordSaver.rewriteIfUnsaved();
-      files = state.lastRead ?? state.bootFiles;
+      // constraint: 読み込み終えてから書き込み先を表へ戻すまで await を挟まない。挟むと、その間の編集が失われる
+      const edits = recorder.stop();
+      let nextTable: DraftTable;
+      try {
+        nextTable = (state.replayEdits ?? replayDraftEdits)(createDraftTable(files), edits);
+      } catch (error) {
+        attachSaveWatch(state, old, old.runtime.files, { saveNow: old.touched });
+        throw error;
+      }
+      workspaceFiles.discardPendingWrites();
+      const hasNewEdit = edits.some(({ timing }) => timing !== "before-read");
+      const nextInstance = createInstance(state, { touched: old.touched || hasNewEdit });
+      state.current = nextInstance;
+      workspaceFiles.switchTo(forVisitor(state, nextInstance, draft.files));
+      draft.replace(nextTable);
+      old.disposed = true;
+      old.cancelPendingWrites();
+      recordSaver.clearFailedWrites();
+      if (hasSavableEdit(edits)) recordSaver.noteChange();
+      const skipSaveNow = droppedSaveFile && recordSaver.overLimit.getSnapshot();
+      const saveNow = nextInstance.touched && recordSaver.savePending.getSnapshot() && !skipSaveNow;
+      attachSaveWatch(state, nextInstance, draft.files, { saveNow });
+      state.workspace.set({
+        files: workspaceFiles.files,
+        editorFiles: workspaceFiles.editorFiles,
+        log: nextInstance.log.terminal,
+      });
+      old.unregisterBridge();
+      await disposeWithTimeout(old.runtime, "実行環境を破棄できない", {
+        state,
+        holdsDisk: old.holdsDisk,
+      });
+      const next = bootEmbedded(state, nextInstance, { skipSaveNow });
+      runtimeStore.set(next);
+      await next;
+    } finally {
+      stopRefusing();
     }
-    // constraint: 読み込み終えてから書き込み先を表へ戻すまで await を挟まない。挟むと、その間の編集が失われる
-    const edits = recorder.stop();
-    let nextTable: DraftTable;
-    try {
-      nextTable = (state.replayEdits ?? replayDraftEdits)(createDraftTable(files), edits);
-    } catch (error) {
-      attachSaveWatch(state, old, old.runtime.files, { saveNow: old.touched });
-      throw error;
-    }
-    workspaceFiles.discardPendingWrites();
-    const hasNewEdit = edits.some(({ timing }) => timing !== "before-read");
-    const nextInstance = createInstance(state, { touched: old.touched || hasNewEdit });
-    state.current = nextInstance;
-    workspaceFiles.switchTo(forVisitor(state, nextInstance, draft.files));
-    draft.replace(nextTable);
-    old.disposed = true;
-    old.cancelPendingWrites();
-    recordSaver.clearFailedWrites();
-    if (hasSavableEdit(edits)) recordSaver.noteChange();
-    const skipSaveNow = droppedSaveFile && recordSaver.overLimit.getSnapshot();
-    const saveNow = nextInstance.touched && recordSaver.savePending.getSnapshot() && !skipSaveNow;
-    attachSaveWatch(state, nextInstance, draft.files, { saveNow });
-    state.workspace.set({
-      files: workspaceFiles.files,
-      editorFiles: workspaceFiles.editorFiles,
-      log: nextInstance.log.terminal,
-    });
-    old.unregisterBridge();
-    await disposeWithTimeout(old.runtime, "実行環境を破棄できない", {
-      state,
-      holdsDisk: old.holdsDisk,
-    });
-    const next = bootEmbedded(state, nextInstance, { skipSaveNow });
-    runtimeStore.set(next);
-    await next;
   } finally {
     busy.set(false);
   }
