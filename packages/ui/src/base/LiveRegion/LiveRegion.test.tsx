@@ -40,6 +40,21 @@ describe("LiveRegion", () => {
     ]).toStrictEqual(["", "読み込み直します"]);
   });
 
+  it("同じ緊急度の 2 件は、行を分けて並べる", () => {
+    render(
+      <LiveRegion
+        announcement={[
+          { id: 1, text: "戻せません", urgency: "alert" },
+          { id: 2, text: "保存できません", urgency: "alert" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("alert").innerText.trim().split(/\n+/u)).toStrictEqual([
+      "戻せません",
+      "保存できません",
+    ]);
+  });
+
   it("同じ文言でも id が変われば、文言の要素を入れ直す", () => {
     const { rerender } = render(
       <LiveRegion announcement={{ id: 1, text: "戻せませんでした", urgency: "alert" }} />,

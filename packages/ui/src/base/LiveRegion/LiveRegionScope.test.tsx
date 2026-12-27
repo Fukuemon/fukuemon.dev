@@ -40,7 +40,10 @@ const textsIn = (id: string) => {
 
 function renderHost(modal = false) {
   let announce: Announce = () => undefined;
-  render(<Host modal={modal} onReady={(value) => (announce = value)} />);
+  const ready = (value: Announce) => {
+    announce = value;
+  };
+  render(<Host modal={modal} onReady={ready} />);
   return () => announce;
 }
 
