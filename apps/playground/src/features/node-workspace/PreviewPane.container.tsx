@@ -36,14 +36,14 @@ export function PreviewPane() {
             ? { kind: "loading", label: waitingServerLabel(startup) }
             : undefined
       }
-      // constraint: 起動中と実行待ちの案内には、プレビューの testid を付けない。E2E のモックでも、待ち受けた後だけプレビューがある
-      marks={{
-        ...PREVIEW_BAR_MARKS,
-        frame: active === undefined ? undefined : { "data-element": "プレビュー" },
-      }}
+      // constraint: 起動中と実行待ちの案内には、プレビューの testid と目印を付けない。E2E のモックでも、待ち受けた後だけプレビューがある
       testIds={{
         ...PREVIEW_BAR_TEST_IDS,
         frame: active === undefined ? undefined : "playground-code-preview",
+      }}
+      marks={{
+        ...PREVIEW_BAR_MARKS,
+        frame: active === undefined ? undefined : { "data-element": "プレビュー" },
       }}
       url={active ? formatPreviewUrl({ port: active.port, path: viewOf(active).path }) : ""}
     >
