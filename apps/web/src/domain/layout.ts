@@ -60,6 +60,14 @@ export const STEPS: readonly Vec2[] = [
 ];
 export const STEP_R = 0.42;
 
+/**
+ * 飛び石の連番に対応する基準半径（m）を返す。
+ * 墨の絵と立体の庭の両方で同じ式を使い、先頭 8 個にも同じゆらぎを付ける。
+ */
+export function steppingStoneRadius(index: number): number {
+  return STEP_R * (0.9 + 0.25 * Math.abs(Math.sin(index * 7.3)));
+}
+
 /** 山の頂の [x, 高さ, 裾の広さ]（px） */
 export type Peak = readonly [number, number, number];
 

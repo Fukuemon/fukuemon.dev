@@ -2,17 +2,15 @@
 import { stageScript } from "./stage.adapter";
 
 type Props = {
-  /** 場面のバンドルの URL。組み立ての場所が、garden-scene の garden-entry.adapter.ts を ?worker&url で読んで渡す */
+  /** 場面のバンドルの URL。組み立ての場所が、garden-scene の scroll-garden-entry.adapter.ts を ?worker&url で読んで渡す */
   readonly bundle: string;
-  /** 新しい庭の場面のバンドルの URL。開発ビルドと、新しい庭を入れたビルドのときだけ動的 import で読んで渡し、本番ビルドは空文字にする */
-  readonly scrollBundle: string;
   /** 墨の絵と署名のファイルの URL。組み立ての場所が、ink-gate の ink-gate-entry.adapter.ts を ?worker&url で読んで渡す */
   readonly ink: string;
 };
 
-const { bundle, scrollBundle, ink } = Astro.props;
-const dev = import.meta.env.DEV || import.meta.env.PUBLIC_GARDEN_SCROLL === "true";
-const script = stageScript({ dev, bundle, scrollBundle, ink });
+const { bundle, ink } = Astro.props;
+const dev = import.meta.env.DEV;
+const script = stageScript({ dev, bundle, ink });
 ---
 
 <script is:inline set:html={script} />

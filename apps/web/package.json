@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "astro dev",
     "build": "vp run build:site",
-    "build:scroll": "PUBLIC_GARDEN_SCROLL=true astro build --outDir .dist-scroll",
     "preview": "astro preview",
     "deploy": "wrangler deploy",
     "deploy:dev": "wrangler deploy --env dev",
@@ -16,7 +15,6 @@
     "test:cov": "vitest run --coverage",
     "e2e": "playwright test -c e2e/playwright.config.ts --project chromium",
     "e2e:garden": "playwright test -c e2e/playwright.config.ts --project garden",
-    "e2e:garden-scroll": "pnpm run build:scroll && playwright test -c e2e/playwright.scroll.config.ts",
     "capture": "playwright test -c e2e/playwright.capture.config.ts --project chromium --workers=1",
     "capture:screens": "playwright test -c e2e/playwright.screens.config.ts",
     "screens:map": "node e2e/screens/screen-map.ts",

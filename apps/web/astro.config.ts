@@ -23,18 +23,15 @@ import { threeTrimPlugin } from "./src/features/garden-scene/three-trim-plugin.a
 
 const origins = resolveOrigins(process.env);
 
-// constraint: 新しい庭を入れるビルドでは、新しい庭のバンドルだけから、使わない three のシェーダーの文字列を空にする
-const gardenTrim = () =>
-  process.env["PUBLIC_GARDEN_SCROLL"] === "true"
-    ? [threeTrimPlugin({ entry: "scroll-garden-entry.adapter.ts" })]
-    : [];
+// constraint: entry を省くと墨の絵のバンドルにも当たり、three が見つからずビルドが失敗する(2026-12-26 に three-trim-plugin.adapter.ts で確認)
+const gardenTrim = () => threeTrimPlugin({ entry: "scroll-garden-entry.adapter.ts" });
 
 export default defineConfig({
   site: origins.site,
   vite: {
     // 墨の絵と署名のファイルは、ビルドでは worker の形でバンドルし、開発のサーバーでは通常の module として配る。仮想モジュールは、どちらのプラグインにも渡す
     plugins: [siteOriginCss(origins), inkGateVirtualModule(), glslMinifyPlugin()],
-    worker: { plugins: () => [inkGateVirtualModule(), glslMinifyPlugin(), ...gardenTrim()] },
+    worker: { plugins: () => [inkGateVirtualModule(), glslMinifyPlugin(), gardenTrim()] },
     // 小さいフォントのスライスを base64 で CSS に埋めさせない。
     // 埋めると、そのページで使わないスライスまで、描画を止める CSS と一緒に配ることになる
     build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },

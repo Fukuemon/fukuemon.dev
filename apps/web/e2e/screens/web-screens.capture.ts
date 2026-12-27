@@ -167,12 +167,17 @@ const TARGETS: Target[] = [
       await expect(htmlElement(page)).toHaveClass(/garden-ready/);
     },
     absent: () => [
+      ...unbuiltNames("top-garden"),
       "薄墨の背景",
       "「スキップ」ボタン",
       LIVE_REGION,
       "経歴セクション",
       "経歴項目",
       "ポートフォリオセクション",
+      "巻末セクション",
+      "巻末「記事一覧」リンク",
+      "巻末「プレイグラウンド一覧」リンク",
+      "巻末「最初に戻る」ボタン",
     ],
   },
   {
@@ -223,7 +228,12 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await openGarden(page, { garden: "off" });
     },
-    absent: () => [...GARDEN_ONLY, LIVE_REGION],
+    absent: () => [
+      ...unbuiltNames("top-garden"),
+      ...GARDEN_ONLY,
+      LIVE_REGION,
+      "巻末「最初に戻る」ボタン",
+    ],
   },
   {
     screenId: "site-settings-dialog",
