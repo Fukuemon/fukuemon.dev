@@ -53,7 +53,7 @@ verified_commit: 31b12946
 | 置き場                | 機能                                                                                                                 |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `apps/web/src`        | `articles`、`playground-catalog`、`og-image`、`ink-gate`、`garden-scene`、`garden-stage`、`profile`、`site-settings` |
-| `apps/playground/src` | `node-workspace`、`sql-workspace`、`licenses`                                                                        |
+| `apps/playground/src` | `ide`、`sql-client`、`licenses`                                                                                      |
 
 - 機能の配下は 1 段までにし、子から親の直下と兄弟の子を参照しない。`features/ide/` は下の表の層に従う。
 - 型だけの import も、層の向きで判定する。

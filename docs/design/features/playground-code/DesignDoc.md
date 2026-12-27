@@ -238,7 +238,7 @@ sequenceDiagram
 
 - 画面は、つなぎと実行環境の package を読む。つなぎは、実行環境の package のインターフェースの型を読む。実行環境の package は、つなぎと画面を読まない。
 - つなぎと実行環境の package は、React、`@fukuemon/ui`、`@fukuemon/playground-project`、`apps/playground` に依存しない。
-- `@fukuemon/node-runtime/unkernel` を import できるのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
+- `@fukuemon/node-runtime/unkernel` を import できるのは、`src/features/ide/session/launch/runtime-backend.adapter.ts` だけである。
 - エントリーポイントと画面の置き場は [プレイグラウンドの Design Doc の「ディレクトリ」](../../../../apps/playground/DesignDoc.md#ディレクトリ)、package の置き場は [runtime-packages-and-bridge](../../../adr/runtime-packages-and-bridge.md) にある。
 
 ### ADR の対応
