@@ -375,7 +375,7 @@ export function* createScrollWalls(
  * @returns 橋のグループ
  * @example
  * ```ts
- * scene.add(createScrollBridge(toolkit, materials));
+ * scene.add(yield* createScrollBridge(toolkit, materials));
  * ```
  */
 export function* createScrollBridge(
