@@ -59,6 +59,7 @@ export function ErDiagram({
     <section
       aria-label="ER 図"
       className={styles["root"]}
+      data-element="ER 図"
       data-focus-ring="inset"
       data-testid="playground-code-er"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 縦と横に送る領域は、キーボードで送れるよう tabIndex={0} を付ける (WCAG 2.1.1)

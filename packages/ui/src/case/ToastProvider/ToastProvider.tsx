@@ -926,7 +926,7 @@ export function ToastViewport({
             }
       }
     >
-      <div className={styles["toast"]} data-testid={toast.options.testId}>
+      <div className={styles["toast"]} data-testid={toast.options.testId} {...toast.options.mark}>
         <Toast
           message={toast.options.message}
           onBlur={onBlur}

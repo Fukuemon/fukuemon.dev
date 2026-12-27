@@ -17,7 +17,11 @@ export function StartupMessage({ startup }: { startup: Startup }) {
   switch (startup.kind) {
     case "installing":
       return (
-        <div className={styles["booting"]} data-testid="playground-code-booting">
+        <div
+          className={styles["booting"]}
+          data-element="起動の進み"
+          data-testid="playground-code-booting"
+        >
           <Loading density="compact" label={BOOTING_TITLE} />
           <p className={styles["hint"]}>
             {startup.stage ? BOOT_STAGE_MESSAGES[startup.stage] : bootingMessage(startup.autoStart)}
@@ -26,7 +30,11 @@ export function StartupMessage({ startup }: { startup: Startup }) {
       );
     case "install-failed":
       return (
-        <div className={styles["notice"]} data-testid="playground-code-booting">
+        <div
+          className={styles["notice"]}
+          data-element="起動の進み"
+          data-testid="playground-code-booting"
+        >
           <Notice density="compact" isAlert title={INSTALL_FAILED_TITLE} tone="danger">
             {INSTALL_FAILED_MESSAGE}
           </Notice>
@@ -34,7 +42,11 @@ export function StartupMessage({ startup }: { startup: Startup }) {
       );
     case "waiting-run":
       return (
-        <div className={styles["notice"]} data-testid="playground-code-waiting-run">
+        <div
+          className={styles["notice"]}
+          data-element="実行待ちの案内"
+          data-testid="playground-code-waiting-run"
+        >
           <Notice density="compact" title={WAITING_RUN_TITLE}>
             {WAITING_RUN_MESSAGE}
           </Notice>

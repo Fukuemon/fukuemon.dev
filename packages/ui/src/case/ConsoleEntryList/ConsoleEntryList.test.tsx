@@ -579,4 +579,22 @@ describe("preview", () => {
       item: ["solid", "-2px"],
     });
   });
+
+  it("marks を渡すとログレベルの絞り込みと中身の領域に目印を付け、渡さないと付けない", () => {
+    const { container, rerender } = render(
+      <Default
+        marks={{
+          levels: { "data-element": "ログレベルの絞り込み", "data-kind": "操作" },
+          body: { "data-element": "コンソール" },
+        }}
+        testIds={{ levels: "levels", body: "body" }}
+      />,
+    );
+    expect(screen.getByTestId("levels")).toHaveAttribute("data-element", "ログレベルの絞り込み");
+    expect(screen.getByTestId("levels")).toHaveAttribute("data-kind", "操作");
+    expect(screen.getByTestId("body")).toHaveAttribute("data-element", "コンソール");
+
+    rerender(<Default />);
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

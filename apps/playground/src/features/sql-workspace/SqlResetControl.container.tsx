@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import bandStyles from "../../shared/page-header/band.module.css";
-import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
+import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SQL_ONLY_RESET_MESSAGE } from "./messages.logic";
 import type { SqlSession } from "./session.adapter";
 
@@ -77,6 +77,8 @@ export function useSqlReset({
     failed,
     button: (
       <Button
+        data-element="「初期の状態に戻す」ボタン"
+        data-kind="操作"
         data-testid="playground-code-reset"
         disabled={running}
         onClick={open}
@@ -92,6 +94,7 @@ export function useSqlReset({
       onSelect: open,
       isDanger: true,
       isDisabled: running,
+      mark: { "data-element": "メニューの「初期の状態に戻す」", "data-kind": "操作" },
       testId: "playground-code-menu-reset",
     },
     dialog: (
@@ -101,6 +104,7 @@ export function useSqlReset({
         isOpen={confirming}
         onCancel={() => setConfirming(false)}
         onConfirm={reset}
+        marks={RESET_DIALOG_MARKS}
         testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"
       >

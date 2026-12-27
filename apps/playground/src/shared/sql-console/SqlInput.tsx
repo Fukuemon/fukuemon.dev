@@ -77,6 +77,7 @@ export function SqlInput({
         </div>
       }
       selectedId={file.id}
+      bodyMark={{ "data-element": "SQL の入力欄", "data-kind": "入力" }}
       bodyTestId="playground-code-sql-query"
       title="SQL"
     >

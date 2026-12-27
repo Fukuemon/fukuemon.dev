@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 
 import * as stories from "./Dialog.stories";
+import { Dialog } from "./Dialog";
 import { tokenColor } from "../../test/token-color";
 
 const { Closed } = composeStories(stories);
@@ -77,4 +78,33 @@ describe("Dialog", () => {
       }
     },
   );
+
+  it("mark と partMarks を渡すと data-testid と同じ要素に目印を付け、渡さないと付けない", () => {
+    const { container, rerender } = render(
+      <Dialog
+        isOpen
+        mark={{ "data-element": "ダイアログ本体" }}
+        onClose={() => undefined}
+        partMarks={{
+          title: { "data-element": "ダイアログ見出し" },
+          body: { "data-element": "確認の説明" },
+        }}
+        partTestIds={{ title: "dialog-title", body: "dialog-body" }}
+        testId="dialog-root"
+        title="確認"
+      >
+        本文
+      </Dialog>,
+    );
+    expect(screen.getByTestId("dialog-root")).toHaveAttribute("data-element", "ダイアログ本体");
+    expect(screen.getByTestId("dialog-title")).toHaveAttribute("data-element", "ダイアログ見出し");
+    expect(screen.getByTestId("dialog-body")).toHaveAttribute("data-element", "確認の説明");
+
+    rerender(
+      <Dialog isOpen onClose={() => undefined} title="確認">
+        本文
+      </Dialog>,
+    );
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

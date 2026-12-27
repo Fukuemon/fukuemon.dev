@@ -123,6 +123,8 @@ export function NarrowPanes({
         label="ペイン"
         leading={
           <IconButton
+            data-element="ファイルを選ぶボタン"
+            data-kind="操作"
             data-testid="playground-code-file-picker"
             icon={FOLDER_ICON}
             label="ファイル"
@@ -133,12 +135,17 @@ export function NarrowPanes({
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
         testId="playground-code-mobile-tabs"
+        mark={{ "data-element": "下のタブ", "data-kind": "操作" }}
       />
       <FileDrawer
         description="ファイルを選ぶと、エディタで開きます"
         initialFocus='[role="treeitem"][tabindex="0"]'
         isOpen={isDrawerOpen}
         onClose={() => setDrawerOpen(false)}
+        marks={{
+          drawer: { "data-element": "ファイルの一覧のドロワー" },
+          close: { "data-element": "ドロワーを閉じるボタン", "data-kind": "操作" },
+        }}
         testIds={{
           drawer: "playground-code-file-drawer",
           close: "playground-code-file-drawer-close",

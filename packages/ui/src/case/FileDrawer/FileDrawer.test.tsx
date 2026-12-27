@@ -100,4 +100,34 @@ describe("FileDrawer", () => {
       }
     },
   );
+
+  it("marks を渡すとドロワーと閉じるボタンに目印を付け、渡さないと付けない", () => {
+    const { container, rerender } = render(
+      <FileDrawer
+        isOpen
+        marks={{
+          drawer: { "data-element": "ファイルの一覧のドロワー" },
+          close: { "data-element": "ドロワーを閉じるボタン", "data-kind": "操作" },
+        }}
+        onClose={() => undefined}
+        testIds={{ drawer: "drawer", close: "close" }}
+        title="ファイル"
+      >
+        中身
+      </FileDrawer>,
+    );
+    expect(screen.getByTestId("drawer")).toHaveAttribute(
+      "data-element",
+      "ファイルの一覧のドロワー",
+    );
+    expect(screen.getByTestId("close")).toHaveAttribute("data-element", "ドロワーを閉じるボタン");
+    expect(screen.getByTestId("close")).toHaveAttribute("data-kind", "操作");
+
+    rerender(
+      <FileDrawer isOpen onClose={() => undefined} title="ファイル">
+        中身
+      </FileDrawer>,
+    );
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import type { ElementMark } from "../../base/element-mark";
 import { type TabItem, Tabs } from "../../base/Tabs/Tabs";
 import { type CodeThemeName, type VsCodeTheme, toVsCodeTheme } from "../../tokens/code-theme";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
@@ -35,6 +36,10 @@ export type EditorFrameProps = {
   tabsTestId?: string | undefined;
   /** エンジンを置く領域に付ける `data-testid`。 */
   bodyTestId?: string | undefined;
+  /** ファイルのタブの並びに付ける構成要素の目印。 */
+  tabsMark?: ElementMark | undefined;
+  /** エンジンを置く領域に付ける構成要素の目印。 */
+  bodyMark?: ElementMark | undefined;
   /** 選んだファイルを開くエンジン。themeName から作った VS Code の形式のテーマを受け取る。 */
   children: (theme: VsCodeTheme, file: EditorFile) => ReactNode;
 };
@@ -57,6 +62,8 @@ export function EditorFrame({
   emptyMessage = "ファイルを選ぶと、ここに開きます。",
   tabsTestId,
   bodyTestId,
+  tabsMark,
+  bodyMark,
   children,
 }: EditorFrameProps) {
   const selected = files.find((file) => file.id === selectedId) ?? files[0];
@@ -77,6 +84,7 @@ export function EditorFrame({
               // スクロールはエンジンが持つ。枠でもスクロールさせると、スクロールバーが 2 重になる
               <div
                 data-testid={bodyTestId}
+                {...bodyMark}
                 className={clsx(styles["body"], minBodyHeight === "none" && styles["bodyShort"])}
               >
                 {file.id === selected.id && children(theme, file)}
@@ -92,6 +100,7 @@ export function EditorFrame({
           onSelect={onSelect}
           panel="flush"
           selectedId={selected.id}
+          mark={tabsMark}
           testId={tabsTestId}
         />
       )}
