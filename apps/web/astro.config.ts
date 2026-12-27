@@ -16,10 +16,12 @@ pluginFramesTexts.overrideTexts(undefined, {
   copyButtonTooltip: "クリップボードにコピーします",
   copyButtonCopied: "コピーしました",
 });
+import { rehashCss } from "./src/shared/fonts/rehash-css";
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
 
 const origins = resolveOrigins(process.env);
+const rewrittenCss = new Set<string>();
 
 export default defineConfig({
   site: origins.site,
@@ -44,9 +46,10 @@ export default defineConfig({
     }),
   },
   integrations: [
-    subsetFonts("Zen Old Mincho"),
+    subsetFonts("Zen Old Mincho", { rewritten: rewrittenCss }),
     // 等幅の和文は分割を作り直さず、使う字の無い分割の @font-face だけを削除する（packages/ui/DesignDoc.md の「書体、色、影、コンポーネントの形」）
-    subsetFonts("BIZ UDGothic", { rebuild: false }),
+    subsetFonts("BIZ UDGothic", { rebuild: false, rewritten: rewrittenCss }),
+    rehashCss(rewrittenCss),
     playgroundIsolationHeaders(),
     headersOrigins(origins),
     react(),

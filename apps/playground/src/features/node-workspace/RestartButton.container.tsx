@@ -8,6 +8,8 @@ export function RestartButton({ session }: { session: NodeSession }) {
   const busy = useStore(session.busy);
   return (
     <Button
+      data-element="「実行環境を起動し直す」ボタン"
+      data-kind="操作"
       data-testid="playground-code-restart"
       disabled={busy}
       isLoading={busy}

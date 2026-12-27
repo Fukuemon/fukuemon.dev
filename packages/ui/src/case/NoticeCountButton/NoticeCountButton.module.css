@@ -1,0 +1,93 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  height: 1.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding-right: var(--app-space-sm);
+  padding-left: var(--app-space-xs-sm);
+  border: 1px solid var(--app-color-border-field);
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-surface-pane);
+  color: var(--app-color-text);
+  font-size: var(--app-text-compact-size);
+  font-weight: var(--app-text-label-weight);
+  line-height: var(--app-text-label-compact-line-height);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.danger {
+  border-color: var(--app-color-danger);
+}
+
+.button[aria-expanded="true"] {
+  background-color: var(--app-color-primary-surface);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background-color: var(--app-color-surface-pane-subtle);
+  }
+
+  .button[aria-expanded="true"]:hover {
+    background-color: var(--app-color-primary-surface);
+  }
+}
+
+@media (pointer: coarse) {
+  .button::after {
+    content: "";
+    position: absolute;
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を 44px 以上に広げる負の値で、段のトークンに負の値が無い */
+    inset-block: calc(-1 * var(--app-space-md));
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を 44px 以上に広げる負の値で、段のトークンに負の値が無い */
+    inset-inline: calc(-1 * var(--app-space-md));
+  }
+}
+
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-xs);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.iconDanger {
+  color: var(--app-color-danger);
+}
+
+.iconWarning {
+  color: var(--app-color-warning);
+}
+
+.iconInfo {
+  color: var(--app-color-info);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .button {
+    border: 1px solid CanvasText !important;
+  }
+
+  .button[aria-expanded="true"] {
+    border-color: var(--app-forced-on) !important;
+    background-color: var(--app-forced-on) !important;
+    color: CanvasText !important;
+  }
+}

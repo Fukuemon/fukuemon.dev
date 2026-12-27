@@ -8,7 +8,7 @@
 - 出典: [デジタル庁デザインシステム](https://design.digital.go.jp/dads/)
 - ADR: [packages/ui に Base と Case の React のコンポーネントを置き、packages/ui の Storybook をカタログにする](adr/components-and-catalog.md)
 - ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
-- ADR: [操作の結果と一時的な注意は操作帯の下に浮く手動閉じの Toast にし、継続する知らせは該当する要素のバッジと浮く詳細にする](adr/floating-toast-and-anchored-notice.md)
+- ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](adr/floating-toast-and-anchored-notice.md)
 - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../apps/playground/adr/dense-text-and-targets.md)
 
 カタログは https://docs.fukuemon.dev/catalog/ で開ける。  

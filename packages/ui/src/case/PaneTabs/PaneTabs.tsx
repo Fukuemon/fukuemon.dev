@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
+import type { ElementMark } from "../../base/element-mark";
 import type { TabItem } from "../../base/Tabs/Tabs";
 import styles from "./PaneTabs.module.css";
 
@@ -27,6 +28,8 @@ export type PaneTabsProps = {
   leading?: ReactNode;
   /** タブの並び（`tablist`）に付ける `data-testid`。 */
   testId?: string;
+  /** タブの並び（`tablist`）に付ける、画面仕様書の構成要素の目印。 */
+  mark?: ElementMark | undefined;
 };
 
 /**
@@ -43,6 +46,7 @@ export function PaneTabs({
   placement,
   leading,
   testId,
+  mark,
 }: PaneTabsProps) {
   const baseId = useId();
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -82,6 +86,7 @@ export function PaneTabs({
       )}
       data-testid={testId}
       role="tablist"
+      {...mark}
     >
       {items.map((item, index) => {
         const isSelected = item.id === selected?.id;
@@ -136,6 +141,7 @@ export function PaneTabs({
         placement === "start" && styles["barStart"],
         placement === "top" && styles["barTop"],
       )}
+      data-toast-avoid={placement === "bottom" ? "bottom" : placement === "top" ? "top" : undefined}
     >
       {leading !== undefined && (
         <div className={clsx(styles["leading"], placement === "start" && styles["leadingStart"])}>

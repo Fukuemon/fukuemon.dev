@@ -21,7 +21,12 @@ export function StatusBar() {
   const path = status?.path ?? selection.activeFile;
   if (path === undefined) return null;
   return (
-    <div className={styles["root"]} data-testid="playground-code-status-bar">
+    <div
+      className={styles["root"]}
+      data-element="ステータスバー"
+      data-testid="playground-code-status-bar"
+      data-toast-avoid="bottom"
+    >
       {status && (
         <>
           <span>

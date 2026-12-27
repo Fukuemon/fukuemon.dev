@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type ReactNode, createContext, use, useId } from "react";
 
+import type { ElementMark } from "../element-mark";
 import styles from "./Table.module.css";
 
 export type TableProps = {
@@ -16,6 +17,8 @@ export type TableProps = {
   variant?: "default" | "grid";
   /** `<caption>` に付ける `data-testid`。 */
   captionTestId?: string;
+  /** `<caption>` に付ける構成要素の目印。 */
+  captionMark?: ElementMark | undefined;
 };
 
 type TableStyle = { density: "default" | "compact"; variant: "default" | "grid" };
@@ -43,6 +46,7 @@ export function Table({
   density = "default",
   variant = "default",
   captionTestId,
+  captionMark,
 }: TableProps) {
   const captionId = useId();
   return (
@@ -63,6 +67,7 @@ export function Table({
         <caption
           className={clsx(styles["caption"], density === "compact" && styles["captionCompact"])}
           data-testid={captionTestId}
+          {...captionMark}
           id={captionId}
         >
           {caption}

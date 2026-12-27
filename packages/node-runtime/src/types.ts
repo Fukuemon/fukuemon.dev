@@ -25,7 +25,7 @@ export type BootOptions = {
 export type BootStage = "disk" | "kernel";
 
 /**
- * packages-reset はバージョンが変わって、packages-reset-after-failure は起動の失敗の後に起動して、追加のパッケージが消えたこと。残りの 2 つは追加のパッケージが保存されないことで、
+ * packages-reset はバージョンが変わって、packages-reset-after-failure は永続のディスクでの起動が一度も完了しないうちに記録にあるディスクを捨てて起動したとき、追加のパッケージが消えたこと。残りの 2 つは追加のパッケージが保存されないことで、
  * not-persisted は別のタブがディスクを使っているとき、not-persisted-browser はブラウザがディスクを開かせないときである。
  */
 export type BootNotice =

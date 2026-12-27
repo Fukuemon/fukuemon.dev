@@ -55,6 +55,7 @@ export function useToolbarNotices({
       tone: "warning",
       urgency: "status",
       testId: "playground-code-reload-notice",
+      mark: { "data-element": "読み込み直しの知らせ" },
     },
   );
   useToastWhile(
@@ -65,6 +66,7 @@ export function useToolbarNotices({
           tone: "warning",
           urgency: "status",
           testId: "playground-code-install-warning",
+          mark: { "data-element": "install の前の注意" },
         }
       : undefined,
   );

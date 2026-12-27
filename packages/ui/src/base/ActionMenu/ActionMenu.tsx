@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
+import type { ElementMark } from "../element-mark";
 import styles from "./ActionMenu.module.css";
 
 /** メニューの項目。isDanger の項目はデータを失う操作で、赤くし、最後に置く。 */
@@ -13,6 +14,8 @@ export type ActionMenuItem = {
   isDisabled?: boolean;
   /** 項目の `data-testid`。 */
   testId?: string;
+  /** 項目の構成要素の目印。 */
+  mark?: ElementMark | undefined;
   /** 渡すと、項目を選ぶ項目（`menuitemradio`）にし、true の項目に印を付ける。今のものを 1 つだけ選ぶメニューに使う。 */
   isChecked?: boolean;
 };
@@ -29,6 +32,8 @@ export type ActionMenuProps = {
   density?: "default" | "compact";
   /** 開くボタンの `data-testid`。 */
   testId?: string;
+  /** 開くボタンの構成要素の目印。 */
+  mark?: ElementMark | undefined;
 };
 
 /**
@@ -43,6 +48,7 @@ export function ActionMenu({
   items,
   density = "default",
   testId,
+  mark,
 }: ActionMenuProps) {
   const hasText = buttonText !== undefined;
   const hasChecks = items.some((item) => item.isChecked !== undefined);
@@ -100,6 +106,7 @@ export function ActionMenu({
         aria-haspopup="menu"
         aria-label={hasText ? undefined : label}
         data-testid={testId}
+        {...mark}
         className={clsx(
           styles["trigger"],
           hasText ? styles["triggerText"] : styles["triggerIcon"],
@@ -164,6 +171,7 @@ export function ActionMenu({
               )}
               data-focus-ring="outer"
               data-testid={item.testId}
+              {...item.mark}
               key={item.id}
               onClick={() => {
                 if (item.isDisabled) return;

@@ -189,4 +189,23 @@ describe("Tabs", () => {
     await userEvent.hover(help);
     await expect.poll(() => face(help)).toBe(ground);
   });
+
+  it("mark を渡すと tablist に目印を付け、渡さないと付けない", () => {
+    const items = [{ id: "a", label: "A", content: <p>A</p> }];
+    const { container, rerender } = render(
+      <Tabs
+        items={items}
+        label="タブ"
+        mark={{ "data-element": "ファイルのタブ", "data-kind": "操作" }}
+        onSelect={() => {}}
+        selectedId="a"
+        testId="tabs"
+      />,
+    );
+    expect(screen.getByTestId("tabs")).toHaveAttribute("data-element", "ファイルのタブ");
+    expect(screen.getByTestId("tabs")).toHaveAttribute("data-kind", "操作");
+
+    rerender(<Tabs items={items} label="タブ" onSelect={() => {}} selectedId="a" />);
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

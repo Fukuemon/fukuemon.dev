@@ -5,15 +5,19 @@
 - 操作できる要素と通常の重なる面の角を `--app-radius-control`（4px）で丸め、罫で示す要素や区切る面（`Tabs` のタブ、メニュー項目、`Notice`、`Table` など）は丸めない。
 - `Button`（S と M）、通常の `boxed` の `TextField`、ボタングループ（`band`）には、枠線の 3px 内側に `stitch` で 1px の破線を背景画像として引く。
 - 背景を塗った要素と押せないボタンのステッチには `stitch-current` で文字色の 70% を使い、ハイコントラスト時は破線を描かない。
-- 通常の重なる面（`Dialog`、`ActionMenu`、候補の一覧、`Toast`）には `--app-shadow-raised`（ぼかさず右下へ 4px ずらした影）を付け、ボタンと入力欄には付けない。
+- 通常の重なる面（`Dialog`、`ActionMenu`、候補の一覧）には `--app-shadow-raised`（ぼかさず右下へ 4px ずらした影）を付け、ボタンと入力欄には付けない。
+- 例外として、`Toast` は角丸を 24px とし、ぼかした影と内側の 1px の輪郭を含む `--app-shadow-toast` を使う。
+  - 本文があるときは、角丸を 18px とする。
+- 例外として、「お知らせ」の面（`NoticePanel`）は角丸を 18px とし、`--app-shadow-floating` を使う。
 - 例外として、浮く操作の面と引き上がる面には透過ガラス（`--app-color-surface-glass`、ぼかし `--app-blur-glass` の `8px`、彩度強調なし）を使う。
-- 例外の面には、内縁の `--app-shadow-glass-inset` と、外影および 1px 輪郭を含む `--app-shadow-floating` を組にして付ける。
-- 例外の面の角丸は、カプセル形のバーとボタンを `--app-radius-pill`（高さの半分）、浮くメニューを `--app-radius-menu`（20px）とする。引き上がる面の外側は、スマホの上端を `--app-radius-sheet-mobile`（26px）、PC を `--app-radius-sheet`（18px）とする。
+- 浮く操作の面と引き上がる面には、内縁の `--app-shadow-glass-inset` と、外影および 1px の輪郭を含む `--app-shadow-floating` を組にして付ける。
+- 浮く操作の面の角丸は、カプセル形のバーとボタンを `--app-radius-pill`（高さの半分）、浮くメニューを `--app-radius-menu`（20px）とする。
+- 引き上がる面の外側の角丸は、スマホの上端を `--app-radius-sheet-mobile`（26px）、PC を `--app-radius-sheet`（18px）とする。
 - 透過ガラスと不透明フォールバックの切り替えは、`GlassSurface` と `glassSurfaceClassName` の 1 か所に集約する。対象は `backdrop-filter` 非対応、`prefers-reduced-transparency: reduce`、`prefers-contrast: more` の 3 条件と `forced-colors: active` である。
 
 ## 理由（Why）
 
-- 角の丸めと刺し子風のステッチによって尖った箱の印象を和らげつつ、罫線で区切る版面の規律を保てる。
+- 角を丸めることと刺し子風のステッチによって尖った箱の印象を和らげつつ、罫線で区切る版面の規律を保てる。
 - 通常の重なる面ではぼかさない影でライトとダーク双方の重なりを示しつつ、浮く操作の面や引き上がる面では透過ガラスと輪郭付きの影で本文との前後関係を明確にできる。
 - 透過ガラスのフォールバックを共通の面のコンポーネントとクラス関数に閉じ込めることで、各画面に 3 条件のメディアクエリが重複するのを防げる。
 - `outline` と疑似要素は `data-focus-ring`、`ink-press`、押せる範囲の拡張が使うため、干渉を避けて背景画像でステッチを描く。

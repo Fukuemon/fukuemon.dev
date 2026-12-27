@@ -18,6 +18,7 @@ export function HttpPanes({
       orientation={orientation}
       primary={
         <Pane
+          mark={{ "data-element": "HTTP のやり取りの一覧", "data-kind": "操作" }}
           testId="playground-code-http-list"
           fallback={
             <HttpExchangeList
@@ -34,6 +35,7 @@ export function HttpPanes({
       secondary={
         <Pane
           fallback={<HttpExchangeDetail actors={[]} state={{ kind: "pending" }} />}
+          mark={{ "data-element": "HTTP のやり取りの詳細" }}
           testId="playground-code-http-detail"
         >
           <HttpDetailPane />
