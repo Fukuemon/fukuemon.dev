@@ -96,7 +96,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。
 - knip の `ignoreIssues`: `packages/ui/.storybook/screens-panel/` と `packages/ui/.storybook/playwright/` の未使用の export と型を外す。
   - `write-screen-spec` から写した仕様パネルのファイルで、配布元のテストと撮影のヘルパーのための export を残すため。
-  - `screens-panel/` にコピーした 13 ファイルは screens 0.5.2 の配布元を元にしており、そのうち 2 ファイルが配布元と異なる。`manager.tsx` では Oxlint の `typescript/no-unsafe-return` に合わせるため、1 か所に戻り値の型 `(): unknown` を書いた。`panel-style.mts` は、ブラウザのデフォルトの色では明暗とも背景とのコントラスト比が 4.5 に届かないため、絞り込み欄のプレースホルダーに色を指定する。`playwright/element-locators.mts` は screens 0.5.0 のコピーのままである。
+  - `screens-panel/` にコピーした 13 ファイルは screens 0.5.2 の配布元を元にしており、そのうち 2 ファイルが配布元と異なる。`manager.tsx` では Oxlint の `typescript/no-unsafe-return` に合わせるため、1 か所に戻り値の型 `(): unknown` を書いた。`panel-style.mts` は、ブラウザのデフォルトの色では明暗とも背景とのコントラスト比が 4.5 に届かないため、絞り込み欄のプレースホルダーに色を指定する。`playwright/element-locators.mts` は screens 0.5.2 の配布元と同じである。
 - knip の `ignoreIssues`: `lint/fvsa-rule.mjs` の未使用の export と、JSDoc の型だけで参照する `eslint` を外す。配布元のテストが参照する export を残しつつ、Oxlint では `eslint` を導入せずに規則を動かすため。
 - knip の `ignoreIssues`: `lint/design-system-rule.mjs` の `unlisted` だけを外す。JSDoc の `@import` が参照する `@typescript-eslint/utils` を導入せずに、Oxlint で規則を動かすため。
 - Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `ARTICLE_SOURCES`（`apps/web/src/content/`）でだけ無効にする。記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
