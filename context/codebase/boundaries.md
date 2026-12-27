@@ -90,7 +90,7 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - 読むのは全ページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に反映する。画面とトップの場面は `html` の属性を読む。
   - 書くのは `apps/web/src/features/site-settings/SiteSettingsPopover.astro` だけにする。型と読み書き関数は `apps/web/src/shared/site-settings/settings.ts` に置く。例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
 - ライトとダークから選んだ値は `localStorage` の `fd-theme` に記録する。
-  - ADR: [ADR](../../docs/adr/theme-passed-by-url.md)
+  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
   - `packages/ui/src/platform/color-theme.ts` が読み書きする。  
     例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
 - トップ（`/`）の初回訪問判定は `localStorage` の `fd-top-seen` に記録し、`head` の inline script だけが読み書きする。場面は `html` の class `intro` を読む。
