@@ -24,7 +24,7 @@ import { threeTrimPlugin } from "./src/features/garden-scene/three-trim-plugin.a
 const origins = resolveOrigins(process.env);
 
 // constraint: entry を省くと墨の絵のバンドルにも当たり、three が見つからずビルドが失敗する(2026-12-26 に three-trim-plugin.adapter.ts で確認)
-const gardenTrim = () => threeTrimPlugin({ entry: "scroll-garden-entry.adapter.ts" });
+const gardenTrim = () => threeTrimPlugin({ entry: "garden-entry.adapter.ts" });
 
 export default defineConfig({
   site: origins.site,

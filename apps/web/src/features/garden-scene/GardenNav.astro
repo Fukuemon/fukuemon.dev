@@ -1,9 +1,11 @@
 ---
-// 和紙の 3 つの文へ移るボタンの帯。庭を描いた後に、画面の下端の中央に出す。
+// 3 つの文へ移るボタンの帯。庭を描いた後に、画面の下端に、左へ寄せて出す。
 // 色は text と focus で書き、庭の範囲で時間帯の霞の色に差し替える（garden-shared.css）
-import { STATIONS } from "../../domain/layout";
 import band from "../../shared/band/band.module.css";
 import styles from "./GardenNav.module.css";
+
+/** プロフィールのセクションの順に並ぶ */
+const STATIONS = [{ label: "プロフィール" }, { label: "経歴" }, { label: "ポートフォリオ" }];
 ---
 
 <nav class={styles["nav"]} data-garden-nav data-element="庭の中の移動帯" data-testid="top-garden-stations" aria-label="庭の中の移動">

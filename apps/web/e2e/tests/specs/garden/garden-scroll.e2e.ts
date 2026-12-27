@@ -24,7 +24,7 @@ test.beforeEach(() => test.slow());
 test.use({ viewport: { width: 1280, height: 720 } });
 
 /** 舞う物の無い夏の昼で、2 回目の訪問として新しい庭を開き、場面の準備を待つ */
-async function openScrollGarden(page: Page, motion: "on" | "off" = "on") {
+async function openGarden(page: Page, motion: "on" | "off" = "on") {
   await seenBefore(page);
   await presetSettings(page, { season: "summer", time: "day", motion });
   await page.goto("/");
@@ -56,7 +56,7 @@ async function sceneImage(page: Page): Promise<Buffer> {
 /** 場所を移るボタンを押し、時計を進めて本文の切り替え直後（不透明度 0）で止める */
 async function startFlightToCareer(page: Page) {
   await page.clock.install();
-  await openScrollGarden(page);
+  await openGarden(page);
   await pauseClock(page);
   await page.getByTestId("top-garden-station-1").click();
   await page.clock.runFor(200);
@@ -67,7 +67,7 @@ async function startFlightToCareer(page: Page) {
 /** 巻末までスクロールし、時計を 20 コマ（各 50ms）進めて巻末の絵に落ち着いたことを確かめる */
 async function openSettledColophon(page: Page): Promise<Buffer> {
   await page.clock.install();
-  await openScrollGarden(page);
+  await openGarden(page);
   await pauseClock(page);
   const start = await sceneImage(page);
   await page.getByTestId("top-garden-colophon").evaluate(
@@ -96,7 +96,7 @@ async function completeFlight(page: Page) {
 /** ポートフォリオからプロフィールへ移る動きを、中ほど（本文が移った後の 550ms）で止める */
 async function startFlightFromPortfolioToProfile(page: Page) {
   await page.clock.install();
-  await openScrollGarden(page);
+  await openGarden(page);
   await pauseClock(page);
   await page.getByTestId("top-garden-station-2").click();
   await completeFlight(page);
@@ -162,8 +162,8 @@ test.describe("スクロールで進むトップの庭", () => {
   test("上から下までスクロールした場合、3 つの見出しが順に画面に入り、帯の現在位置と景色が変わること", async ({
     page,
   }) => {
-    await openScrollGarden(page);
-    await expect(htmlElement(page)).toHaveClass(/scroll-garden/);
+    await openGarden(page);
+    await expect(htmlElement(page)).toHaveClass(/stage-on/);
     await expect(profileHeading(page)).toBeInViewport();
     await expectCurrentStation(page, 0);
     const start = await sceneImage(page);
@@ -188,7 +188,7 @@ test.describe("スクロールで進むトップの庭", () => {
   test("帯のボタンを押した場合、見出しが画面に入り、読み上げの通知が 1 回だけ書き換わり、スクロールでは書き換わらないこと", async ({
     page,
   }) => {
-    await openScrollGarden(page);
+    await openGarden(page);
     const live = page.getByTestId("top-garden-live");
     const readLog = await observeLiveLog(page);
 
@@ -384,7 +384,7 @@ test.describe("スクロールで進むトップの庭", () => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     });
 
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
     await expect(careerHeading(page)).toBeInViewport();
   });
@@ -393,7 +393,7 @@ test.describe("スクロールで進むトップの庭", () => {
     page,
   }) => {
     await page.clock.install();
-    await openScrollGarden(page);
+    await openGarden(page);
     await pauseClock(page);
     const readLog = await observeLiveLog(page);
 
@@ -427,7 +427,7 @@ test.describe("スクロールで進むトップの庭", () => {
     page,
   }) => {
     await page.clock.install();
-    await openScrollGarden(page);
+    await openGarden(page);
     await pauseClock(page);
     const readLog = await observeLiveLog(page);
 
@@ -458,7 +458,7 @@ test.describe("スクロールで進むトップの庭", () => {
     page,
   }) => {
     await page.clock.install();
-    await openScrollGarden(page);
+    await openGarden(page);
     await pauseClock(page);
 
     await page.getByTestId("top-garden-station-2").focus();
@@ -470,7 +470,7 @@ test.describe("スクロールで進むトップの庭", () => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     });
 
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(portfolioHeading(page)).toBeInViewport();
     await expect(portfolioHeading(page)).toBeFocused();
     await expect(page.getByTestId("top-garden-live")).toHaveText("ポートフォリオ");
@@ -481,7 +481,7 @@ test.describe("スクロールで進むトップの庭", () => {
     page,
   }) => {
     await page.clock.install();
-    await openScrollGarden(page);
+    await openGarden(page);
     await pauseClock(page);
 
     await page.getByTestId("top-garden-station-2").click();
@@ -498,7 +498,7 @@ test.describe("スクロールで進むトップの庭", () => {
     await page.getByTestId("top-garden-settings-open").click();
     await page.getByTestId("site-settings-dialog-garden").click();
 
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(portfolioHeading(page)).toBeInViewport();
     await expect(page.getByTestId("top-garden-live")).toHaveText("ポートフォリオ");
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
@@ -508,7 +508,7 @@ test.describe("スクロールで進むトップの庭", () => {
     page,
   }) => {
     await page.clock.install();
-    await openScrollGarden(page);
+    await openGarden(page);
     await pauseClock(page);
 
     await page.getByTestId("top-garden-station-2").click();
@@ -522,7 +522,7 @@ test.describe("スクロールで進むトップの庭", () => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     });
 
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
   });
 
@@ -598,7 +598,7 @@ test.describe("スクロールで進むトップの庭", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      await openScrollGarden(page, "off");
+      await openGarden(page, "off");
       const order: string[] = [];
       const overlaps: string[] = [];
       for (let step = 0; step < 40; step++) {
@@ -654,7 +654,7 @@ test.describe("スクロールで進むトップの庭", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      await openScrollGarden(page, "off");
+      await openGarden(page, "off");
       const boxes = await stations(page).evaluateAll((els) =>
         els.map((el) => {
           const b = el.getBoundingClientRect();
@@ -700,7 +700,7 @@ test.describe("スクロールで進むトップの庭", () => {
   }
 
   test("広い画面でも帯が左寄せで表示されること", async ({ page }) => {
-    await openScrollGarden(page, "off");
+    await openGarden(page, "off");
     const first = present(await page.getByTestId("top-garden-station-0").boundingBox());
     expect(first.x).toBeLessThan(64);
   });
@@ -708,7 +708,7 @@ test.describe("スクロールで進むトップの庭", () => {
   test("アニメーションがオフでスクロールした場合、近い場所が変わるまで景色は変わらず、変わると切り替わること", async ({
     page,
   }) => {
-    await openScrollGarden(page, "off");
+    await openGarden(page, "off");
     const start = await sceneImage(page);
     await page.mouse.wheel(0, 120);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
@@ -726,7 +726,7 @@ test.describe("スクロールで進むトップの庭", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await openScrollGarden(page, "off");
+    await openGarden(page, "off");
     // constraint: Chromium は開閉の後に scrollY を動かして内容の位置を保つので、この調整を止めてスクロールの無い開閉にする(2026-12-25 に Playwright の Chromium で確認)
     await page.addStyleTag({ content: "html { overflow-anchor: none; }" });
     await page
@@ -758,7 +758,7 @@ test.describe("スクロールで進むトップの庭", () => {
   test("経歴を読んでいる間に WebGL のコンテキストを失った場合、読んでいた段落を同じ高さに残し、フォーカスを保ってふつうのページに戻すこと", async ({
     page,
   }) => {
-    await openScrollGarden(page);
+    await openGarden(page);
     await scrollCenter(careerHeading(page));
     const item = page.getByTestId("top-garden-career-item-0");
     await item.focus();
@@ -767,7 +767,7 @@ test.describe("スクロールで進むトップの庭", () => {
     await page.getByTestId("top-garden-scene").evaluate((canvas: HTMLCanvasElement) => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     });
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(careerHeading(page)).toBeInViewport();
     await expect(item).toBeFocused();
     const after = await careerHeading(page).boundingBox();
@@ -793,12 +793,12 @@ test.describe("スクロールで進むトップの庭", () => {
     test(`開いた経歴の段落を読んでいる間に${condition}場合、段落を同じ高さに残すこと`, async ({
       page,
     }) => {
-      await openScrollGarden(page);
+      await openGarden(page);
       const paragraph = openCareerParagraph(page);
       await paragraph.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
       const before = await paragraph.boundingBox();
       await leaveGarden(page);
-      await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+      await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
       await expect(paragraph).toBeInViewport();
       const after = await paragraph.boundingBox();
       expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(2);
@@ -806,7 +806,7 @@ test.describe("スクロールで進むトップの庭", () => {
   }
 
   test("記事の一覧を開いて戻った場合、読んでいた位置を表示すること", async ({ page }) => {
-    await openScrollGarden(page);
+    await openGarden(page);
     await page.getByTestId("top-garden-colophon-articles").scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => window.scrollY);
     await page.getByTestId("top-garden-colophon-articles").click();
@@ -818,7 +818,7 @@ test.describe("スクロールで進むトップの庭", () => {
 
   test("ハイコントラストの場合、canvas を出さず、文を読めること", async ({ page }) => {
     await page.emulateMedia({ forcedColors: "active" });
-    await openScrollGarden(page);
+    await openGarden(page);
     await expect(page.getByTestId("top-garden-scene")).toBeHidden();
     await expect(profileHeading(page)).toBeVisible();
   });
@@ -832,7 +832,7 @@ test.describe("スクロールで進むトップの庭", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      await openScrollGarden(page);
+      await openGarden(page);
       await expect(profileHeading(page)).toHaveCSS("font-size", size);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -1032,8 +1032,7 @@ test.describe("新しい庭のイントロ", () => {
           ?.loseContext();
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
     });
-    const introClasses =
-      /\b(stage-on|scroll-garden|intro|enter|scene-ready|garden-ready|no-anim)\b/;
+    const introClasses = /\b(stage-on|intro|enter|scene-ready|garden-ready|no-anim)\b/;
     await page.clock.install();
     await openFirstVisit(page);
     await expect(htmlElement(page)).toHaveAttribute("data-lost-during-enter", "true");

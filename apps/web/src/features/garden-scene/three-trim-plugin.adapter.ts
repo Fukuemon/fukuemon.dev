@@ -67,7 +67,7 @@ function threeNamesOf(node: Node): string[] {
 }
 
 /**
- * 新しい庭のバンドルから、使わない three の `ShaderChunk` の文字列を空にする。
+ * 庭のバンドルから、使わない three の `ShaderChunk` の文字列を空にする。
  * 空にした文字列を使う書き方があるときと、残す名前が three に無いときは、ビルドを失敗させる。
  * 対象の書き方は、許す一覧に無い名前を `three` から読むこと（名前空間の import、動的な import、`three/` の下の import、
  * 再エクスポートを含む）、`scene.background`、残さない名前の `#include` である。

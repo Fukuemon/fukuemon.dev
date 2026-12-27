@@ -2,7 +2,7 @@ import { GATE_Z, STEPS, WALL, type Vec2, type Vec3 } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
 import { type Point3 } from "./ink-geometry.logic";
 
-/** 新しい庭の敷地境界（m） */
+/** 庭の敷地境界（m） */
 const SCROLL_BOUNDS = {
   x0: -14.4,
   x1: 14.4,

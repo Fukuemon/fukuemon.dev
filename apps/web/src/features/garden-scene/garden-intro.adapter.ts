@@ -19,12 +19,10 @@ export type IntroContext = {
   readonly root: HTMLElement;
   /** 庭の操作を外すと abort する。abort した後は、イントロの listener を全て外し、class を付け直さない */
   readonly signal: AbortSignal;
-  /** 和紙の文、ヘッダー、庭の中のボタンを出す。イントロの間に 1 回だけ呼ぶ */
+  /** 本文、ヘッダー、庭の中のボタンを出す。イントロの間に 1 回だけ呼ぶ */
   readonly reveal: () => void;
   /** 庭の操作を外し、ふつうのページに戻す */
   readonly leave: () => void;
-  /** ページをスクロールできる庭で true にする。スクロールでもイントロを終える */
-  readonly endsOnScroll?: boolean;
 };
 
 /**
@@ -33,7 +31,7 @@ export type IntroContext = {
  * Tab は既定の動きを止めず、最後の状態でそのまま次の要素へフォーカスを移す。
  * 最後の状態にするときは、文とヘッダーの不透明度の遷移も class no-anim で止めて 1 度に出し、値が落ち着いた 2 フレーム後に外す。
  * 最後の状態を描く途中で描けなくなったときは、ctx.leave がふつうのページに戻しているので、class を付け直さない。
- * `ctx.endsOnScroll` のときは、2px を超えるスクロールでも、位置とフォーカスを変えずに最後の状態にする。呼んだ時点で超えていれば、すぐに最後の状態にする。
+ * 2px を超えるスクロールでも、位置とフォーカスを変えずに最後の状態にする。呼んだ時点で超えていれば、すぐに最後の状態にする。
  *
  * @returns イントロを最後の状態にする関数。イントロが終わった後に呼んでも何もしない
  */
@@ -82,10 +80,8 @@ export function runIntro(
     },
     introOn,
   );
-  if (ctx.endsOnScroll) {
-    addEventListener("scroll", endIfScrolled, { ...introOn, passive: true });
-    endIfScrolled();
-  }
+  addEventListener("scroll", endIfScrolled, { ...introOn, passive: true });
+  endIfScrolled();
   afterInk(garden, ctx, introWiring.signal, (inkReadyAt) => {
     void inkDrawn(inkReadyAt).then(() => {
       if (introWiring.signal.aborted) return;

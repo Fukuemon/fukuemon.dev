@@ -23,7 +23,7 @@ import {
   bridgeDeckHeight,
   generateBridgeDeckPositions,
   wallSegmentTransform,
-} from "./scroll-garden-layout.logic";
+} from "./garden-layout.logic";
 
 /** 門・塀・橋の構築に使う墨の面マテリアル一式 */
 export type ScrollStructureMaterials = Readonly<{

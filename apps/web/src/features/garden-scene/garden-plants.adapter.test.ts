@@ -5,7 +5,7 @@ import { present } from "../../shared/lib/present.logic";
 import type { LeafInstance, LeafMeshOptions } from "./ink-leaves.adapter";
 import type { InkToolkit } from "./ink-materials.adapter";
 import type { StrokeBufferData } from "./ink-strokes.logic";
-import { createScrollFalling, createScrollPlants } from "./scroll-garden-plants.adapter";
+import { createScrollFalling, createScrollPlants } from "./garden-plants.adapter";
 
 type LeafCall = Readonly<{ items: readonly LeafInstance[]; options: LeafMeshOptions }>;
 

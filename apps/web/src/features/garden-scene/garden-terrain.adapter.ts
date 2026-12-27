@@ -47,7 +47,7 @@ import {
   isInSandIsleRing,
   isOnBridge,
   rockGroundY,
-} from "./scroll-garden-layout.logic";
+} from "./garden-layout.logic";
 
 const SKY_CANVAS_W = 4096;
 const SKY_CANVAS_H = 768;

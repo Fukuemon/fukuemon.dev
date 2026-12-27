@@ -26,8 +26,8 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     overflow: hidden;
   }
 
-  /* constraint: 新しい庭の舞台は 100lvh で、立体のカメラはその高さから中心と画角を決めるので、墨の絵の入れ物も舞台の高さにする。下端がツールバーの下になるので、署名は差の分だけ上へずらす */
-  :global(html.scroll-garden) .ink-gate {
+  /* constraint: 庭の舞台は 100lvh で、立体のカメラはその高さから中心と画角を決めるので、墨の絵の入れ物も舞台の高さにする。下端がツールバーの下になるので、署名は差の分だけ上へずらす */
+  :global(html.stage-on) .ink-gate {
     --toolbar: calc(100lvh - 100dvh);
     block-size: 100%;
   }
@@ -94,13 +94,13 @@ const timing = `--ink0: ${inkStart}ms; --move0: ${moveStart}ms`;
     pointer-events: none;
   }
 
-  :global(html.scroll-garden) .ink-gate :global(.sign) {
+  :global(html.stage-on) .ink-gate :global(.sign) {
     inset-block-end: calc(4dvh + var(--toolbar));
   }
 
-  /* 狭い画面は、下の帯を避けて上に置く。条件は、新しい庭の狭い画面と同じ */
+  /* 狭い画面は、下の帯を避けて上に置く。条件は、庭の狭い画面と同じ */
   @media not all and ((width >= 48rem) and (height >= 480px)) {
-    :global(html.scroll-garden) .ink-gate :global(.sign) {
+    :global(html.stage-on) .ink-gate :global(.sign) {
       inset-block-end: calc(76px + var(--toolbar));
     }
   }

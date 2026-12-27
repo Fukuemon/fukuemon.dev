@@ -2,13 +2,13 @@
   display: none;
 }
 
-/* 狭い画面では、右下の歯車と重ならないよう、歯車の幅と間を右に空ける */
+/* どの画面幅でも、帯を左へ寄せて、右下の歯車の幅と間を右に空ける */
 :global(html.stage-on.garden-ready) .nav {
   position: fixed;
   inset: auto var(--app-space-sm) var(--app-space-sm);
   z-index: 30;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.5rem を足した値で、段のトークンに無い */
   padding-inline-end: 3.25rem;
   pointer-events: none;
@@ -49,10 +49,6 @@
     inset: auto var(--app-space-lg-xl) var(--app-space-lg-xl);
   }
 
-  :global(html.stage-on.garden-ready:not(.scroll-garden)) .nav {
-    padding-inline-end: 0;
-  }
-
   .stop {
     padding-inline: var(--app-space-lg);
   }
@@ -60,9 +56,4 @@
 
 :global(html.intro.garden-ready) .nav {
   animation: var(--garden-animation-appear);
-}
-
-/* 新しい庭では、どの画面幅でも帯を左へ寄せて右に歯車の場所を空ける */
-:global(html.stage-on.scroll-garden.garden-ready) .nav {
-  justify-content: flex-start;
 }

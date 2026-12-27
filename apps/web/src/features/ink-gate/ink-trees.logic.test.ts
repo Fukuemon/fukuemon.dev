@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { along, visible } from "./ink-trees.logic";
-import { GATE, GATE_Z, TRUNK, WALL, project } from "../../domain/layout";
+import { TRUNK, along, visible } from "./ink-trees.logic";
+import { GATE, GATE_Z, WALL, project } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
 
 const center = project([0, 0, GATE_Z])[0];

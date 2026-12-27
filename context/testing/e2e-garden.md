@@ -20,10 +20,13 @@ E2E 全体の規約、lint、一般コマンドは [E2E のテスト](e2e.md) �
 - 3 つの文へ移るボタンは `top-garden-station-0`〜`top-garden-station-2`、イントロの「スキップ」は `top-garden-skip`、読み上げ通知は `top-garden-live` である。
 - 文のセクションは `top-garden-profile`・`top-garden-career`・`top-garden-portfolio`、プロフィール見出しは `top-garden-title` である。
 - 活動のリンクは `top-garden-activity-<index>` である。団体名と URL は `apps/web/e2e/tests/fixtures/profile.ts` に置き、リンク先リクエストには同じファイルの `stubActivityPages` が空ページを返す。
-- 庭を描く canvas は `top-garden-scene`（舞う物・テーマ変更・幅変更の E2E が画素取得に使う）、薄墨の背景は `ink-background` である。
+- 庭を描く canvas は `top-garden-scene` である。舞う物、テーマ変更、幅変更、設定、イントロの E2E が、この canvas の画素を取得する。
+- 薄墨の背景は `ink-background` である。
 - testid の付与先は次のファイルである。
   - `apps/web/src/features/profile/`（`ProfileSection.astro`、`CareerSection.astro`、`PortfolioSection.astro`、`activities.logic.ts`）
+  - `apps/web/src/features/profile/ColophonSection.astro`
   - `apps/web/src/features/garden-scene/`（`GardenStage.astro`、`GardenNav.astro`、`GardenSkip.astro`）
+  - `apps/web/src/features/site-settings/SiteSettingsButton.container.tsx`
   - `apps/web/src/shared/ink-background/InkBackground.astro`
   - `apps/web/src/shared/site-header/SiteHeader.astro`
   - `apps/web/src/pages/index.astro`

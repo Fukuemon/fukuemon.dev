@@ -7,36 +7,13 @@
   background-color: var(--app-color-surface);
 }
 
-:global(html.stage-on) {
-  overflow: hidden;
-}
-
-:global(html.stage-on) .stage {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: block;
-}
-
 .stage canvas {
   display: block;
   inline-size: 100%;
   block-size: 100%;
 }
 
-/* 和紙の文の summary にフォーカスやクリックが届くと、ブラウザが入れ物をスクロールし、文が立体の和紙からずれる。CSS3DRenderer が overflow: hidden をインラインで書くので、!important で clip にしてスクロールさせない */
-.stage :global(.garden-cards) {
-  position: absolute;
-  inset: 0;
-  overflow: clip !important;
-}
-
-/* 見せていない和紙の文は、クリックを受けない。CSS3DRenderer が要素に pointer-events: auto を書くので、!important で止める */
-.stage :global([data-garden-card]:not(.is-current)) {
-  pointer-events: none !important;
-}
-
-/* ヘッダーは、庭を描く前から文書の流れの外に置き、庭の面の下に隠す。描いた後に外すと、本文が上へずれて CLS に数えられる */
+/* ヘッダーは、庭を描く前から文書の流れの外に置く。描いた後に外すと、本文が上へずれて CLS に数えられる */
 :global(html.stage-on [data-site-header]) {
   position: fixed;
   inset: 0 0 auto;
@@ -47,19 +24,19 @@
   z-index: 30;
 }
 
-/* 最初の訪問のイントロの間は、墨の絵の下に隠れたヘッダーと和紙の文のリンクと summary にフォーカスが移らないよう、文を出すまで隠す。和紙の文は、h1 を読み上げから隠さないよう、リンクと summary だけを隠す。head の時点では要素が無く、場面のバンドルが動くまで効かないので、inert は使わない */
+/* 最初の訪問のイントロの間は、まだ見せていないヘッダーと本文のリンクと summary にフォーカスが移らないよう、文を出すまで隠す。本文は、h1 を読み上げから隠さないよう、リンクと summary だけを隠す。head の時点では要素が無く、場面のバンドルが動くまで効かないので、inert は使わない */
 :global(html.stage-on.intro:not(.garden-ready) [data-site-header]),
 :global(html.stage-on.intro:not(.garden-ready) [data-garden-card] a),
 :global(html.stage-on.intro:not(.garden-ready) [data-garden-card] summary) {
   visibility: hidden;
 }
 
-/* 新しい庭は本文が墨の絵より手前にあるので、文を出すまで透かす。display: none は、h1 を読み上げから隠すので使わない */
-:global(html.stage-on.scroll-garden.intro:not(.garden-ready) [data-garden-content]) {
+/* 本文は墨の絵より手前にあるので、文を出すまで透かす。display: none は、h1 を読み上げから隠すので使わない */
+:global(html.stage-on.intro:not(.garden-ready) [data-garden-content]) {
   opacity: 0;
 }
 
-:global(html.stage-on.scroll-garden.intro:not(.garden-ready) [data-garden-end]) {
+:global(html.stage-on.intro:not(.garden-ready) [data-garden-end]) {
   visibility: hidden;
 }
 
@@ -138,23 +115,25 @@
   white-space: nowrap;
 }
 
-/* 新しい庭は、ページのスクロールを止めず、canvas を本文の後ろに固定し、フォーカスした要素がヘッダーと帯に隠れないようにする */
-:global(html.stage-on.scroll-garden) {
+/* ページのスクロールを止めず、canvas を本文の後ろに固定し、フォーカスした要素がヘッダーと帯に隠れないようにする */
+:global(html.stage-on) {
   overflow: visible;
   --site-header-scroll-offset: calc(4rem + var(--app-space-sm));
   scroll-padding-block-start: var(--site-header-scroll-offset);
   scroll-padding-block-end: calc(2.75rem + var(--app-space-lg-xl) + var(--app-space-sm));
 }
 
-:global(html.stage-on.scroll-garden) .stage {
+:global(html.stage-on) .stage {
+  position: fixed;
   inset: 0 0 auto;
   z-index: 0;
+  display: block;
   block-size: 100lvh;
   pointer-events: none;
 }
 
 @media (forced-colors: active) {
-  :global(html.stage-on.scroll-garden) .stage {
+  :global(html.stage-on) .stage {
     display: none;
   }
 }
