@@ -1,4 +1,4 @@
-import { SCROLL_POND, SCROLL_SAND, isInSand } from "./garden-layout.logic";
+import { SCROLL_POND, isInSand } from "./garden-layout.logic";
 import { type ScrollPose } from "./scroll-camera.logic";
 
 /** 池と砂の上の場所 */

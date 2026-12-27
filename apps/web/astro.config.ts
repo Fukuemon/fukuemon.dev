@@ -20,18 +20,29 @@ import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
 import { glslMinifyPlugin } from "./src/features/garden-scene/minify/glsl-minify-plugin.adapter";
 import { threeTrimPlugin } from "./src/features/garden-scene/minify/three-trim-plugin.adapter";
+import { lazyChunksPlugin } from "./src/features/garden-scene/minify/lazy-chunks-plugin.adapter";
 
 const origins = resolveOrigins(process.env);
 
 // constraint: entry を省くと墨の絵のバンドルにも当たり、three が見つからずビルドが失敗する(2026-12-26 に three-trim-plugin.adapter.ts で確認)
 const gardenTrim = () => threeTrimPlugin({ entry: "garden-entry.adapter.ts" });
+const gardenLazyChunks = lazyChunksPlugin("garden-entry.adapter.ts");
 
 export default defineConfig({
   site: origins.site,
   vite: {
     // 墨の絵と署名のファイルは、ビルドでは worker の形でバンドルし、開発のサーバーでは通常の module として配る。仮想モジュールは、どちらのプラグインにも渡す
     plugins: [siteOriginCss(origins), inkGateVirtualModule(), glslMinifyPlugin()],
-    worker: { plugins: () => [inkGateVirtualModule(), glslMinifyPlugin(), gardenTrim()] },
+    // constraint: 庭の鯉と砂を別のファイルに分けるには es にする。既定の iife は、動的 import を分けられない
+    worker: {
+      format: "es",
+      plugins: () => [
+        inkGateVirtualModule(),
+        glslMinifyPlugin(),
+        gardenTrim(),
+        gardenLazyChunks.collect(),
+      ],
+    },
     // 小さいフォントのスライスを base64 で CSS に埋めさせない。
     // 埋めると、そのページで使わないスライスまで、描画を止める CSS と一緒に配ることになる
     build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
@@ -54,6 +65,7 @@ export default defineConfig({
     subsetFonts("BIZ UDGothic", { rebuild: false }),
     playgroundIsolationHeaders(),
     headersOrigins(origins),
+    gardenLazyChunks.emit(),
     react(),
     expressiveCode({
       themes: [
