@@ -41,6 +41,43 @@ export type TubeMeshData = Readonly<{
 
 type CutPlane = Readonly<{ normal: Vector3; distance: number }>;
 
+/** 削る前の石。重複を除いて正規化した頂点の xyz と、三角形のインデックス */
+type RockBase = Readonly<{ directions: Float64Array; indices: readonly number[] }>;
+
+/** 頂点のまとめ方は細分化の回数だけで決まるので、回数ごとに 1 回だけ計算する */
+const rockBases = new Map<number, RockBase>();
+
+function buildRockBase(detail: number): RockBase {
+  const baseGeo = new IcosahedronGeometry(1, detail);
+  const basePositions = baseGeo.getAttribute("position");
+  const vertex = new Vector3();
+  const directions: number[] = [];
+  const vertexIndexByKey = new Map<string, number>();
+  const indices: number[] = [];
+  for (let i = 0; i < basePositions.count; i++) {
+    vertex.fromBufferAttribute(basePositions, i).normalize();
+    const key = `${vertex.x.toFixed(4)},${vertex.y.toFixed(4)},${vertex.z.toFixed(4)}`;
+    let index = vertexIndexByKey.get(key);
+    if (index === undefined) {
+      index = directions.length / 3;
+      vertexIndexByKey.set(key, index);
+      directions.push(vertex.x, vertex.y, vertex.z);
+    }
+    indices.push(index);
+  }
+  baseGeo.dispose();
+  // constraint: Float32Array では正規化した値が丸められ、石の頂点が変わる
+  return { directions: new Float64Array(directions), indices };
+}
+
+function rockBase(detail: number): RockBase {
+  const cached = rockBases.get(detail);
+  if (cached) return cached;
+  const base = buildRockBase(detail);
+  rockBases.set(detail, base);
+  return base;
+}
+
 /**
  * 球を複数の平面で削って細かく崩した石の頂点配列とインデックスを生成する。
  * 同じシードと引数からは常に同じ頂点配列を返す。
@@ -62,8 +99,7 @@ export function generateRockMeshData(
   const cuts = options.cuts ?? 9;
   const [sx, sy, sz] = scale;
   const rand = rng(seed);
-  const baseGeo = new IcosahedronGeometry(1, detail);
-  const basePositions = baseGeo.getAttribute("position");
+  const { directions, indices } = rockBase(detail);
   const vertex = new Vector3();
 
   const planes: readonly CutPlane[] = Array.from({ length: cuts }, () => ({
@@ -74,18 +110,10 @@ export function generateRockMeshData(
   const phaseY = rand() * 9;
   const phaseZ = rand() * 9;
 
-  const positions: number[] = [];
-  const vertexIndexByKey = new Map<string, number>();
-  const indices: number[] = [];
+  const positions = new Float32Array(directions.length);
 
-  for (let i = 0; i < basePositions.count; i++) {
-    vertex.fromBufferAttribute(basePositions, i).normalize();
-    const key = `${vertex.x.toFixed(4)},${vertex.y.toFixed(4)},${vertex.z.toFixed(4)}`;
-    const existing = vertexIndexByKey.get(key);
-    if (existing !== undefined) {
-      indices.push(existing);
-      continue;
-    }
+  for (let i = 0; i < directions.length; i += 3) {
+    vertex.fromArray(directions, i);
     let radius = 1;
     for (const plane of planes) {
       const projection = vertex.dot(plane.normal);
@@ -98,22 +126,13 @@ export function generateRockMeshData(
       1 +
       0.035 * Math.sin(vertex.x * 7 + phaseX) * Math.sin(vertex.y * 9 + phaseY) +
       0.02 * Math.sin(vertex.z * 17 + phaseZ + vertex.y * 11);
-    const nextIndex = positions.length / 3;
-    vertexIndexByKey.set(key, nextIndex);
     const taper = 1 - 0.12 * vertex.y;
-    positions.push(
-      vertex.x * radius * sx * taper,
-      vertex.y * radius * sy,
-      vertex.z * radius * sz * taper,
-    );
-    indices.push(nextIndex);
+    positions[i] = vertex.x * radius * sx * taper;
+    positions[i + 1] = vertex.y * radius * sy;
+    positions[i + 2] = vertex.z * radius * sz * taper;
   }
 
-  baseGeo.dispose();
-  return {
-    positions: new Float32Array(positions),
-    indices,
-  };
+  return { positions, indices };
 }
 
 /**
