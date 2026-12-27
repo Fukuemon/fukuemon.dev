@@ -33,7 +33,7 @@ E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。
   - `insertUnbuiltElements`: ビルドした HTML に出ない要素を、表の位置に差し込む。
   - `findInconsistencies`: 同じ名前の要素で、場所によって違う種別、要素 ID、親を集める。
   - `readMarkedElement`、`scopeElement`、`duplicatedErrors`、`isMarked`: 目印を持つ要素を構成要素にし、書き方の誤りを集める。
-- 撮影で開いた画面の目印を読み取り、画面仕様書の表と照合する関数（`screens/captured-elements.ts`）
+- 撮影で開いた画面の目印を読み取り、画面仕様書の表と照合する関数と、撮る画面の一覧を画面仕様書と比較する関数（`screens/captured-elements.ts`、`checkScreenList`）
 
 持たないもの。
 
@@ -42,7 +42,7 @@ E2E のテストは、開くアプリの `apps/<アプリ>/e2e` に置く。
 
 ## Structure and Flow
 
-次の図は、アプリの E2E がこのパッケージのどれを読むかを示す。
+次の図は、アプリの E2E がこのパッケージのどれを読むかと、`apps/web/e2e` の対応表が `apps/playground/e2e` の一覧を読む関係を示す。
 
 ```mermaid
 flowchart LR
@@ -64,6 +64,7 @@ flowchart LR
     subgraph playground ["apps/playground/e2e"]
         shots["screens/<br/>画面仕様の撮影の spec"]
         check["screens/check-elements.mts<br/>表との比較"]
+        lists["screens/captured-states.ts と<br/>unrendered-elements.ts"]
     end
     pw -->|"配信のポート、録画の設定"| config
     specs -->|"字幕の表示"| caption
@@ -71,6 +72,7 @@ flowchart LR
     capture -->|"PNG と座標の書き出し"| screens
     map -->|"要素の並びと入れ子"| elements
     map -->|"撮影の結果からの組み立て"| captured
+    map -->|"撮る画面と撮れない要素の一覧"| lists
     shots -->|"PNG と座標の書き出し"| screens
     shots -->|"目印の書き出し"| captured
     check -->|"表との比較"| captured

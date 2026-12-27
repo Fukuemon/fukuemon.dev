@@ -111,29 +111,108 @@ pnpm --filter @fukuemon/web e2e
   - 撮った PNG と生成し直した仕様書を一緒にコミットする。
   - ビルドした HTML に出ない構成要素の一覧は `apps/web/e2e/screens/unbuilt-elements.ts` に置く。
   - CI は撮り直さず、`.github/workflows/docs.yml` が `check:screens:snapshots`、`check:screens:elements`、`check:screens` で整合だけを確認する。
-- `apps/playground` の画面仕様は、`apps/playground/e2e/` の次の 2 つで撮る。
-  - 設定は `playwright.screens.config.ts`、撮影のコードは `screens/playground-screens.capture.ts` である。
-  - 配信は `vp preview` なので、撮る前にビルドする。
-  - Node の実行環境は、外部のイメージとプレビューの origin を使う。そのため、ルートの `capture:screens` には含めない。
-  - 撮った後は、仕様書の `## 画面` を生成し直す。
-  - 出力先は環境変数 `SCREENS_SNAPSHOTS_DIR` で変更する。
-    相対パスは撮影を実行するディレクトリから解決されるため、絶対パスで渡す。
 
-  ```sh
-  pnpm --filter @fukuemon/playground run build
-  pnpm --filter @fukuemon/playground run capture:screens
-  pnpm run build:screens:snapshots
-  ```
+### プレイグラウンドの画面仕様の撮影
 
-- `apps/playground` の撮影では画面に表示されている `data-element` を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に出力する。
-  - 撮る画面と状態は `screens/captured-states.ts` に並べる。撮影コードの状態とずれると、撮影が失敗する。
-  - 撮れない構成要素と親にしない構成要素は `screens/unrendered-elements.ts` に書く。撮れない構成要素は、未実装のものと撮る状態に出ないものを指す。
-  - 撮った後に、次のコマンドで 7 画面の構成要素の表と照合する。
-    出力した JSON は Git で追跡しないため、CI ではこのコマンドを実行しない。
+`apps/playground` の画面仕様は、`apps/playground/e2e/` にある設定と撮影コードで撮る。  
+設定は `playwright.screens.config.ts`、撮影コードは `screens/playground-screens.capture.ts` である。  
+配信は `vp preview` で行い、Node の実行環境が外部のイメージとプレビューの origin を使うため、ルートの `capture:screens` には含めない。  
+配信中の 2 つの origin は `localhost` からのリクエストを受けないため、通常のビルドと自動ポートでは撮れない（[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#手元で-node-の実行環境を動かす)）。
 
-  ```sh
-  node apps/playground/e2e/screens/check-elements.mts
-  ```
+撮影に使う環境変数と設定は次のとおり。
+
+- `apps/playground/e2e/playwright.screens.config.ts` は `SCREENS_BROWSER_CHANNEL` と `SCREENS_CERT_SPKI` を受け取る。ポートは `packages/e2e/config.ts` の `previewPort` が `PREVIEW_PORT` で受け取る。どれも渡さなければ、動きは変わらない。
+- `apps/playground/src/shared/lib/runtime-origins.ts` で origin を差し替える。`VITE_DEPLOY_TARGET=dev` のビルドだけ、`VITE_SHELL_ORIGIN` と `VITE_PREVIEW_ORIGIN` が使える。
+- headless shell ではプレビューが表示されないため、`SCREENS_BROWSER_CHANNEL` には `chromium` を渡す。
+
+コマンドはリポジトリのルートで、bash で実行する。
+
+1. Git で追跡しない置き場（`.ai-out/` 配下など）を決め、`localhost` の自己署名証明書と鍵を作る。
+
+   ```sh
+   DIR="$PWD/.ai-out/screens-https"
+   mkdir -p "$DIR"
+   openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
+     -addext subjectAltName=DNS:localhost -keyout "$DIR/key.pem" -out "$DIR/cert.pem"
+   ```
+
+2. 撮影が使う 3 教材のイメージを、ローカル環境の R2 のエミュレーターに入れる。
+
+   ```sh
+   for id in node-http article-elements-playground-node-db.node-pg article-elements-playground-node.node-server; do
+     base=https://dev-shell.fukuemon.dev/images
+     mkdir -p "$DIR/images/node"
+     curl -fsS "$base/node/$id.json" -o "$DIR/images/node/$id.json"
+     files=$(node -p 'const m = require(process.argv[1]); [m.kernel.path, m.os.path, m.nm.path].join("\n")' "$DIR/images/node/$id.json")
+     for key in "node/$id.json" $(echo "$files"); do
+       mkdir -p "$(dirname "$DIR/images/$key")"
+       case $key in
+         *.wasm) encoding=br ;;
+         *) encoding=identity ;;
+       esac
+       curl -fsS -H "Accept-Encoding: $encoding" "$base/$key" -o "$DIR/images/$key"
+       pnpm --filter @fukuemon/shell exec wrangler r2 object put "fukuemon-dev-shell-images-dev/images/$key" \
+         --env dev --local --file "$DIR/images/$key"
+     done
+   done
+   ```
+
+3. プレビューとプレイグラウンドをビルドする。
+
+   ```sh
+   pnpm --filter @fukuemon/preview run build
+   VITE_DEPLOY_TARGET=dev VITE_SHELL_ORIGIN=https://localhost:8791 VITE_PREVIEW_ORIGIN=https://localhost:8792 \
+     pnpm --filter @fukuemon/playground run build
+   ```
+
+4. 1 つ目の端末で、イメージの origin を起動する（`DIR` を手順 1 と同じ値にする）。
+
+   ```sh
+   pnpm --filter @fukuemon/shell exec wrangler dev --env dev --port 8791 --local-protocol https \
+     --https-key-path "$DIR/key.pem" --https-cert-path "$DIR/cert.pem" \
+     --var ALLOWED_ORIGIN:http://localhost:5173
+   ```
+
+5. 2 つ目の端末で、プレビューの origin を起動する（`DIR` を手順 1 と同じ値にする）。
+
+   ```sh
+   pnpm --filter @fukuemon/preview exec wrangler dev --env dev --port 8792 --local-protocol https \
+     --https-key-path "$DIR/key.pem" --https-cert-path "$DIR/cert.pem" \
+     --var TOOL_ORIGIN:http://localhost:5173
+   ```
+
+6. 3 つ目の端末で撮る。配信は `playwright.screens.config.ts` が 5173 番で立てる。
+
+   ```sh
+   spki=$(openssl x509 -in "$DIR/cert.pem" -pubkey -noout |
+     openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64)
+   PREVIEW_PORT=5173 SCREENS_BROWSER_CHANNEL=chromium SCREENS_CERT_SPKI="$spki" \
+     pnpm --filter @fukuemon/playground run capture:screens
+   ```
+
+7. 7 画面の構成要素の表と照合する。
+
+   ```sh
+   node apps/playground/e2e/screens/check-elements.mts
+   ```
+
+出力先と仕様書の更新は次のとおり。
+
+- 画像をコミットしないときは、手順 6 に `SCREENS_SNAPSHOTS_DIR=<絶対パス>` を足す。相対パスは撮影を実行するディレクトリから解決されるため、絶対パスで渡す。
+- 画像をコミットするときは、`SCREENS_SNAPSHOTS_DIR` を指定せずに撮り、`pnpm run build:screens:snapshots` で仕様書の `## 画面` を生成し直す。
+
+`apps/playground` の撮影では、画面に表示されている `data-element` を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に出力する。
+
+- 撮る画面と状態は `apps/playground/e2e/screens/captured-states.ts` に並べる。撮影コードの状態とずれると、撮影が失敗する。
+- 撮れない構成要素と親にしない構成要素は `apps/playground/e2e/screens/unrendered-elements.ts` に書く。撮れない構成要素は、未実装のものと撮る状態に出ないものを指す。
+  - コードの目印の内側にある要素の行には、`parent` を書く。
+- 出力した JSON は Git で追跡しないため、CI では `check-elements.mts` を実行しない。ただし、撮る画面の一覧の確認は CI の `check:screens:elements`（`apps/web/e2e/screens/screen-map.ts` の `main`）でも動く。
+- `check-elements.mts` は次の場合にも失敗する。判定は `packages/e2e/screens/captured-elements.ts` の `checkScreenList`・`buildCapturedScreen`・`compareWithTable` が行う。
+  - 撮る画面の一覧（`captured-states.ts`）が空、または `docs/screens/playground/*.md` の画面と過不足や重複がある。
+  - 撮れない構成要素の一覧（`unrendered-elements.ts`）に対象外の画面がある。
+  - `captured-states.ts` の `markdown` のファイル名が画面 ID と違う。
+  - ある状態で、表の要素 ID を持つ要素に `data-element` が無い。
+  - 画面仕様書の表か、組み立てた構成要素に、同じ名前が重複している。
 
 ## Test Data and Login
 
