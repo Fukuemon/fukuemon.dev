@@ -42,18 +42,35 @@ const hitSize = (button: Element) => {
 
 const statusBarHeight = () => Math.round(byId("status-bar").getBoundingClientRect().height);
 
-/** 件数のボタンが、縦も横も 44px 以上を押せて、行の上の要素に重ならないか。 */
-const expectTarget = ({ aboveClear }: { aboveClear: boolean }) => {
+/** 件数のボタンが、縦も横も 44px 以上を押せるか。 */
+const expectTarget = () => {
   const button = byId("notice-count");
-  const bar = byId("status-bar").getBoundingClientRect();
-  const { left, width } = button.getBoundingClientRect();
   const size = hitSize(button);
   expect({
     visualHeight: Math.round(button.getBoundingClientRect().height),
     wide: size.width >= 44,
     tall: size.height >= 44,
-    coversAbove: button.contains(document.elementFromPoint(left + width / 2, bar.top - 1)),
-  }).toStrictEqual({ visualHeight: 24, wide: true, tall: true, coversAbove: !aboveClear });
+  }).toStrictEqual({ visualHeight: 24, wide: true, tall: true });
+};
+
+/** 件数のボタンの押せる領域が、行のすぐ上の要素に重ならないか。 */
+const expectAboveClear = () => {
+  const button = byId("notice-count");
+  const bar = byId("status-bar").getBoundingClientRect();
+  const { left, width } = button.getBoundingClientRect();
+  expect(button.contains(document.elementFromPoint(left + width / 2, bar.top - 1))).toBe(false);
+};
+
+const nextFrames = async () => {
+  for (let frame = 0; frame < 4; frame += 1) {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  }
+};
+
+/** 要素の中央を押すと、その要素に当たるか。 */
+const hitsItself = (element: Element) => {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
 };
 
 describe("触る端末の件数のボタン", () => {
@@ -76,7 +93,8 @@ describe("触る端末の件数のボタン", () => {
       await screen.findByTestId("playground-code-notice-count");
       expect(matchMedia("(pointer: coarse)").matches).toBe(true);
       expect(statusBarHeight()).toBe(44);
-      expectTarget({ aboveClear: true });
+      expectTarget();
+      expectAboveClear();
     },
   );
 
@@ -93,7 +111,8 @@ describe("触る端末の件数のボタン", () => {
       await renderSql({ session: noisySqlSession(), embedded });
       await screen.findByTestId("playground-code-notice-count");
       expect(statusBarHeight()).toBe(44);
-      expectTarget({ aboveClear: true });
+      expectTarget();
+      expectAboveClear();
     },
   );
 
@@ -108,8 +127,61 @@ describe("触る端末の件数のボタン", () => {
     });
     await screen.findByTestId("playground-code-notice-count");
     expect(statusBarHeight()).toBe(26);
-    // constraint: 下にタブがある配置は行が低く、押せる領域は行の上の内容に重なる
-    expectTarget({ aboveClear: false });
+    expectTarget();
+    fireEvent.click(screen.getByRole("tab", { name: "ターミナル" }));
+    const keys = await screen.findByTestId("playground-code-terminal-keys");
+    const buttons = [...keys.querySelectorAll("button")].filter((button) => {
+      const { left, right, width } = button.getBoundingClientRect();
+      return width > 0 && left >= 0 && right <= w;
+    });
+    await nextFrames();
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.filter((button) => !hitsItself(button)).map((b) => b.textContent)).toStrictEqual(
+      [],
+    );
+  });
+
+  it.each([
+    [390, 844],
+    [320, 700],
+  ])("下にタブがある単独の SQL の %d×%d で、ページ送りの中央を押せる", async (w, h) => {
+    await page.viewport(w, h);
+    const rows = Array.from({ length: 120 }, (_, index) => [String(index + 1)]);
+    await renderSql({
+      session: noisySqlSession({
+        status: createStore({ kind: "ready" } as const),
+        shown: createStore({
+          id: 1,
+          response: {
+            ms: 3,
+            inTransaction: false,
+            results: [
+              {
+                fields: ["id"],
+                fieldTypes: [23],
+                rows,
+                affectedRows: 0,
+                truncated: false,
+                totalRows: rows.length,
+              },
+            ],
+          },
+        }),
+      }),
+      embedded: false,
+    });
+    await screen.findByTestId("playground-code-notice-count");
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    const pager = await screen.findByTestId("playground-code-sql-pager");
+    const scroller = byId("sql-result").parentElement;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    await nextFrames();
+    const buttons = [...pager.querySelectorAll("button")];
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.filter((button) => !hitsItself(button)).map((b) => b.textContent)).toStrictEqual(
+      [],
+    );
+    expectTarget();
   });
 
   it("広い配置の端末のペインで、件数のボタンは補助のキーに重ならない", async () => {

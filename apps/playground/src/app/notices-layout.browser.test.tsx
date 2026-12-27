@@ -246,6 +246,24 @@ describe("状態の行の位置", () => {
   });
 });
 
+describe("SQL の広い配置の状態の行", () => {
+  it.each([false, true])(
+    "埋め込み %s で、中身が画面より低くても下端に置き、ページを送れるようにしない",
+    async (embedded) => {
+      await page.viewport(1280, 800);
+      await renderSql({
+        session: noisySqlSession({ shown: createStore(undefined) }),
+        embedded,
+      });
+      await screen.findByTestId("playground-code-notice-count");
+      expect({
+        gap: Math.round(window.innerHeight - rect(byId("status-bar")).bottom),
+        pageBottom: Math.round(rect(found(document.querySelector("main"))).bottom),
+      }).toStrictEqual({ gap: 0, pageBottom: window.innerHeight });
+    },
+  );
+});
+
 describe("マウスの画面の状態の行", () => {
   it.each([
     [1280, 800, false],
@@ -274,6 +292,79 @@ describe("SQL の結果の見出しの帯", () => {
     expect(byId("sql-result").textContent).toContain("DB が停止しました");
     expect(rect(header).height).toBe(height);
     expect(noHorizontalOverflow()).toBe(true);
+  });
+});
+
+describe("SQL の長い表と見出しの帯", () => {
+  const resultWith = (rows: string[][]) =>
+    createStore({
+      id: 1,
+      response: {
+        ms: 12,
+        inTransaction: false,
+        results: [
+          {
+            fields: ["id", "name"],
+            fieldTypes: [23, 25],
+            rows,
+            affectedRows: 0,
+            truncated: false,
+            totalRows: rows.length,
+          },
+        ],
+      },
+    });
+  const openResult = async (session: Parameters<typeof renderSql>[0]["session"]) => {
+    await page.viewport(320, 640);
+    await renderSql({ session, embedded: true });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    return found(document.querySelector("[data-sql-result-header]"));
+  };
+
+  it("320px の埋め込みで表を下まで送っても、見出しはスクロールの外に残り、「次のページ」を押せる", async () => {
+    const rows = Array.from({ length: 120 }, (_, index) => [
+      String(index + 1),
+      `row-value-with-long-text-${index + 1}`,
+    ]);
+    await openResult(
+      noisySqlSession({
+        status: createStore({ kind: "ready" } as const),
+        shown: resultWith(rows),
+      }),
+    );
+    const scroller = found(byId("sql-result").parentElement);
+    expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+    scroller.scrollTop = scroller.scrollHeight;
+    await nextFrames();
+
+    const heading = found(document.querySelector("[data-sql-result-summary]"));
+    const nextButton = screen.getByRole("button", { name: "次のページ" });
+    const { left, top, width, height } = rect(nextButton);
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    expect({
+      headingVisible: rect(heading).top >= 0 && rect(heading).bottom <= rect(scroller).top + 1,
+      nextButtonClickable: hit !== null && nextButton.contains(hit),
+      noOverflow: noHorizontalOverflow(),
+    }).toStrictEqual({ headingVisible: true, nextButtonClickable: true, noOverflow: true });
+  });
+
+  it("エラー、未実行、行を省略しない結果で、見出しの帯の高さは変わらない", async () => {
+    const heights: number[] = [];
+    for (const shown of [
+      createStore({
+        id: 1,
+        response: { ms: 3, error: { message: 'relation "users" does not exist', code: "42P01" } },
+      }),
+      createStore(undefined),
+      resultWith([["1", "a"]]),
+    ]) {
+      const header = await openResult(
+        noisySqlSession({ status: createStore({ kind: "ready" } as const), shown }),
+      );
+      heights.push(Math.round(rect(header).height));
+      cleanup();
+    }
+    expect(heights).toStrictEqual([40, 40, 40]);
   });
 });
 
@@ -1091,6 +1182,7 @@ describe("通知はペインを切り替えても残る", () => {
     await waitFor(() =>
       expect(countButton().textContent).toContain("ファイルを操作できませんでした"),
     );
+    expect(byId("toast").textContent).toContain("書き込めません");
     fail = false;
     await create("b.txt");
     await waitFor(() => expect(screen.queryByTestId("playground-code-notice-count")).toBeNull());
