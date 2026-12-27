@@ -88,14 +88,15 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 
 - knip の `ignoreBinaries`（`terraform`、`similarity-ts`、`go`、`uv`）: pnpm 外で入れるバイナリであるため。
 - knip の `ignoreDependencies`（textlint 規則群）: `.textlintrc.json` が名前で読み込み import されないため。
-- knip の `ignoreDependencies`（`@fontsource/*` の `biz-udgothic`、`noto-sans-mono`、`zen-old-mincho`）: フォントの CSS が読むため。
-  - `packages/ui/src/tokens/fonts.css` が CSS の `@import` で読み、knip が CSS をたどらないためである。
+- knip の `ignoreDependencies`（`@fontsource/*` の `biz-udgothic`、`noto-sans-mono`、`zen-old-mincho`）: knip が CSS をたどらないため。
+  - `packages/ui/src/tokens/fonts.css` が CSS の `@import` で読む。
+  - `packages/ui/.storybook/preview.css` と `apps/playground/src/playground.css` も `700.css` を `@import` で読む。
 - knip の `ignoreDependencies`（`stylelint-declaration-strict-value`）: `scripts/stylelint.config.mjs` が `plugins` に名前で渡すため。
 - knip の `ignore`: 次の 4 パスを外す。
   - `apps/web/src/content/articles/**/playground/**`、`docs/screens/**`、`docs/stylesheets/**`、`docs/javascripts/**`。実行環境初期ファイルやドキュメントサイト・モック HTML が読む資産であり、コードから import されないため。
 - knip の `ignoreIssues`: `packages/ui/.storybook/screens-panel/` と `packages/ui/.storybook/playwright/` の未使用の export と型を外す。
   - `write-screen-spec` から写した仕様パネルのファイルで、配布元のテストと撮影のヘルパーのための export を残すため。
-  - 写した 8 ファイルは screens 0.5.0 の配布元を元にしており、そのうち 3 ファイルは 0.5.0 の配布元と異なる。`behavior-editor.tsx` の差の行の鍵（`withOccurrenceKeys`）と `manager.tsx` の Story の切り替えの消し方は Oxlint の規則に合わせた。`manager.tsx` は、読み込んだ `panel.json` の形も確認する。`local-file.mts` と `manager.tsx` は、`exactOptionalPropertyTypes` にも合わせた。
+  - `screens-panel/` にコピーした 13 ファイルは screens 0.5.2 の配布元を元にしており、そのうち 2 ファイルが配布元と異なる。`manager.tsx` では Oxlint の `typescript/no-unsafe-return` に合わせるため、1 か所に戻り値の型 `(): unknown` を書いた。`panel-style.mts` は、ブラウザのデフォルトの色では明暗とも背景とのコントラスト比が 4.5 に届かないため、絞り込み欄のプレースホルダーに色を指定する。`playwright/element-locators.mts` は screens 0.5.2 の配布元と同じである。
 - knip の `ignoreIssues`: `lint/fvsa-rule.mjs` の未使用の export と、JSDoc の型だけで参照する `eslint` を外す。配布元のテストが参照する export を残しつつ、Oxlint では `eslint` を導入せずに規則を動かすため。
 - knip の `ignoreIssues`: `lint/design-system-rule.mjs` の `unlisted` だけを外す。JSDoc の `@import` が参照する `@typescript-eslint/utils` を導入せずに、Oxlint で規則を動かすため。
 - Oxlint の `fvsa/*` の規則は、`oxlint.config.ts` の `ARTICLE_SOURCES`（`apps/web/src/content/`）でだけ無効にする。記事の原稿と、訪問者の実行環境で動かすサンプルコードであり、アプリの層に含まれないため。
@@ -125,7 +126,7 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - Oxlint の `react/no-array-index-key` は 3 か所を行抑制する。
   - 対象は `HttpExchangeDetail.tsx` のヘッダ行、`ToolPane/fixtures.tsx` のコード行、`ConsoleEntryList/EntryRow.tsx` の引数並びである。同値が並び描画後に順序が変わらない。
 - Oxlint の `jsx-a11y`（全規則エラー、次の 3 種類のみ理由付き抑制）:
-  - `no-noninteractive-tabindex`: キーボードスクロール用 `tabIndex={0}`（WCAG 2.1.1）。`role="region"`・`log` は設定の `roles` で許可する。`role` なしの `section`（`Table`、`ResultView`）、`SplitPane` story の `ol`、ロービング tabindex を使う `ConsoleEntryList` の `li` は行ごとに抑制する。
+  - `no-noninteractive-tabindex`: キーボードスクロール用 `tabIndex={0}`（WCAG 2.1.1）。`role="region"`・`log` は設定の `roles` で許可する。`role` なしの `section`（`Table`、`ResultView`、`NoticePanel`）、`SplitPane` story の `ol`、ロービング tabindex を使う `ConsoleEntryList` の `li` は行ごとに抑制する。
   - `prefer-tag-over-role`: `pre` の `role="region"`（構造を変えると見た目が変わる）、`SplitPane` の `role="separator"`（`hr` は子を持てない）。`SearchBox` の `combobox`/`listbox`/`option`（APG Combobox）も同様。
   - `click-events-have-key-events`・`no-noninteractive-element-interactions`: `Dialog` 背景と `FileDrawer` 外面のクリック（代替は Esc と閉じるボタン）。`ConsoleEntryList` の `li` の矢印キー操作も対象。
 - Oxlint の `import/default` は 2 か所を行抑制する。

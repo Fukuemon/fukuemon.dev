@@ -1,7 +1,6 @@
 // 場面の色の表。場面のほかでは使わないので、デザインシステムのトークンの対象の外に置く。
 // 色の値は、このファイルのほかに書かない。check:raw-values は、このファイルとそのテストを対象から外す。
 import type { Season, TimeOfDay } from "../../../domain/season";
-import { present } from "../../../shared/lib/present.logic";
 
 /** canvas に描く、色を持たない形の塗り。テクスチャの色は、材質の色で付ける */
 export const SHAPE_FILL = "#ffffff";
@@ -246,16 +245,9 @@ export function parseHexRgb(hex: string): readonly [number, number, number] {
     throw new Error(`16 進の色文字列が不正です: ${hex}`);
   }
   const digits = hex.startsWith("#") ? hex.slice(1) : hex;
-  if (digits.length === 3) {
-    const r = Number.parseInt(present(digits[0]) + present(digits[0]), 16) / 255;
-    const g = Number.parseInt(present(digits[1]) + present(digits[1]), 16) / 255;
-    const b = Number.parseInt(present(digits[2]) + present(digits[2]), 16) / 255;
-    return [r, g, b];
-  }
-  const r = Number.parseInt(digits.slice(0, 2), 16) / 255;
-  const g = Number.parseInt(digits.slice(2, 4), 16) / 255;
-  const b = Number.parseInt(digits.slice(4, 6), 16) / 255;
-  return [r, g, b];
+  const full = digits.length === 3 ? digits.replace(/./g, "$&$&") : digits;
+  const channel = (start: number) => Number.parseInt(full.slice(start, start + 2), 16) / 255;
+  return [channel(0), channel(2), channel(4)];
 }
 
 /**

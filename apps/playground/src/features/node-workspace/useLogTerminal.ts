@@ -3,7 +3,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import type { LogTerminal } from "./log-terminal.adapter";
+import { type LogTerminal, isTerminalReply } from "./log-terminal.adapter";
 import {
   bufferText,
   hasModifiers,
@@ -15,6 +15,9 @@ import {
   withModifiers,
 } from "./terminal-keys.logic";
 import { toXtermTheme } from "./terminal-theme.logic";
+
+/** 端末の表示、スクロールバック、モードを初期に戻す制御の文字（RIS）。 */
+const RESET_TERMINAL = "\u001Bc";
 
 const isMac = /Mac/.test(globalThis.navigator?.platform ?? "");
 
@@ -40,10 +43,12 @@ export function useLogTerminal({
   log,
   theme,
   onInput,
+  idleHint,
 }: {
   log: LogTerminal;
   theme: VsCodeTheme;
   onInput: ((data: string) => void) | undefined;
+  idleHint?: string | undefined;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
@@ -51,9 +56,15 @@ export function useLogTerminal({
   const initialTheme = useRef(theme);
   // constraint: 端末の入力の購読は、ログの端末ごとに 1 度だけ張る。onInput が替わっても張り直さず、今の関数を読む
   const onInputRef = useRef(onInput);
+  const idleHintRef = useRef(idleHint);
+  /** 今の端末に案内を書いたか。 */
+  const hintShownRef = useRef(false);
+  /** 出力を書き直している間は true である。 */
+  const replayingRef = useRef(false);
   useLayoutEffect(() => {
     onInputRef.current = onInput;
-  }, [onInput]);
+    idleHintRef.current = idleHint;
+  }, [onInput, idleHint]);
   const [modifiers, setModifiers] = useState(noModifiers);
   const modifiersRef = useRef(noModifiers);
   const [pasteFailed, setPasteFailed] = useState(false);
@@ -89,9 +100,15 @@ export function useLogTerminal({
     // constraint: 書き直す出力の中の問い合わせに端末が返す応答を、入力としてシェルに送らない。書き終えてから入力を受ける
     let input: { dispose: () => void } | undefined;
     let disposed = false;
-    terminal.write(log.output.read(), () => {
+    const existing = log.output.read();
+    hintShownRef.current = existing === "" && idleHintRef.current !== undefined;
+    const initial = hintShownRef.current
+      ? `\u001B[2m${idleHintRef.current}\u001B[0m\r\n`
+      : existing;
+    terminal.write(initial, () => {
       if (disposed) return;
       input = terminal.onData((data) => {
+        if (replayingRef.current && isTerminalReply(data)) return;
         const current = modifiersRef.current;
         const combined = hasModifiers(current) ? withModifiers(data, current) : undefined;
         if (combined !== undefined) {
@@ -134,8 +151,23 @@ export function useLogTerminal({
       terminal.dispose();
       terminalRef.current = null;
       modifiersRef.current = noModifiers;
+      replayingRef.current = false;
     };
   }, [log]);
+
+  // constraint: 案内は出力に入れないので、端末を初期に戻して出力を書き直すと案内だけが消える。どちらも write に通し、先に届いた出力より後に処理させる
+  useEffect(() => {
+    const terminal = terminalRef.current;
+    if (!terminal || idleHint !== undefined || !hintShownRef.current) return;
+    hintShownRef.current = false;
+    // constraint: 書き直す出力の中の問い合わせには一度応答しているので、書き直す間の応答はシェルに送らない
+    terminal.write("", () => {
+      replayingRef.current = true;
+    });
+    terminal.write(RESET_TERMINAL + log.output.read(), () => {
+      replayingRef.current = false;
+    });
+  }, [idleHint, log]);
 
   useEffect(() => {
     const parent = parentRef.current;

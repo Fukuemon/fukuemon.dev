@@ -10,11 +10,11 @@ const PRECONDITION: Kind = { label: "前提", color: "#546e7a" };
 const ACTION: Kind = { label: "操作", color: "#1565c0" };
 const ASSERTION: Kind = { label: "判定", color: "#2e7d32" };
 const KINDS: Record<string, Kind> = { 前提: PRECONDITION, もし: ACTION, ならば: ASSERTION };
-// 「かつ」「しかし」は同じテストの前の文の種類を引き継ぐ。頭の語が無い文(PR/MR の観点の文など)は、step なら操作、check なら判定にする
+/** 「かつ」「しかし」は同じテストの前の文の種類を引き継ぐ。先頭の語が無い文（PR/MR の観点の文など）は、step なら操作、check なら判定にする。 */
 const CONTINUES = ["かつ", "しかし"];
 let last = { testId: "", kind: PRECONDITION };
 
-// 字幕の上の行に出す、どのテストをどのバージョンで撮ったか。バージョンは撮影の config の metadata.variant で、無ければ project の名前にする
+/** 字幕の上の行に出す、どのテストをどのバージョンで撮ったか。バージョンは撮影の config の metadata.variant で、無ければ project の名前にする。 */
 const subject = () => {
   const { title, project, config } = test.info();
   return `${title} / ${config.metadata["variant"] ?? project.name}`;
@@ -22,22 +22,24 @@ const subject = () => {
 
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/**
+ * 字幕バナーの HTML を組む。半角・全角の空白で区切った先頭の語で種別を判定する。
+ * 下の画面が見えるよう背景だけを透かしてぼかし、画面の文字が字幕の文字に重ならないようにする。文字まで薄くする `opacity` は使わない。
+ * 判定する要素に被るときは `position` を変える。
+ */
 const banner = (text: string, position: Position, fallback: Kind) => {
   const { testId } = test.info();
-  // 全角の空白で区切っても、頭の語として読む
   const [word = ""] = text.split(/[ \u3000]/);
   const kind =
     KINDS[word] ?? (CONTINUES.includes(word) && last.testId === testId ? last.kind : fallback);
   last = { testId, kind };
-  // 下の画面が見えるよう背景だけを透かし、ぼかして画面の文字が字幕の文字に重ならないようにする。opacity は文字まで薄くするので使わない。
-  // 字幕は判定する要素に被せない。被るときは position を変える
   return `<div style="position:absolute;left:0;right:0;${position}:0;display:flex;align-items:stretch;font:18px/1.5 sans-serif;color:#fff;background:rgba(32,33,36,.6);backdrop-filter:blur(6px);text-shadow:0 1px 2px #000">
   <div style="display:flex;align-items:center;padding:0 16px;background:${kind.color};font-weight:bold;text-shadow:none">${kind.label}</div>
   <div style="padding:6px 16px"><div style="font-size:13px;color:#bdc1c6">${escape(subject())}</div><div style="white-space:pre-line">${escape(text)}</div></div>
 </div>`;
 };
 
-/** 撮影の config(metadata.capture)で流すときだけ、step の間 text をバナーに出す。E2E では test.step と同じ */
+/** 撮影の config（metadata.capture）で実行するときだけ、step の間 text をバナーに出す。E2E では test.step と同じ。 */
 const captioned = (
   page: Page,
   text: string,
@@ -56,11 +58,17 @@ const captioned = (
   });
 
 /**
- * 何を確認する録画かを、画面の中央のカードで ms だけ出す。最初の画面を開いた後に 1 度呼ぶ。
- * 撮影の config で流すときだけ出して止まり、E2E では何もしない。
- * スキルの scripts/collect.mjs が、カードが出る前を切り落とし、カードを録画の最初のフレームと、再生の前のサムネイルにする。
- * 見る人は再生の前に観点を読めるので、再生の後に出す時間は短くしている。
- * カードの左上の 16px の印(#f0f)は、collect.mjs がカードの出ている間を見つけるためのもの。消すと、切り落とさずに mp4 にする
+ * 何を確認する録画かを画面中央のカードで `ms` だけ出す。最初の画面を開いた後に 1 度呼ぶ。
+ * 撮影の config で実行するときだけ出して止まり、E2E では何もしない。
+ * スキルの `scripts/collect.mts` がカードが出る前を切り落とし、カードを録画の最初のフレームと再生前のサムネイルにする。
+ * 見る人は再生の前に観点を読めるため、再生の後に出す時間は短くしている。
+ * カード左上の 16px のマーカー（`#f0f`）は、`collect.mts` がカードの出ている間を見つけるためのもの。これを消すと、`collect.mts` は切り落とさずに mp4 にする。
+ *
+ * @param page - Playwright の Page
+ * @param text - カードに出す確認観点の文
+ * @param ms - カードを表示して待つ時間（ms）。省くと 1000
+ * @example
+ * await intro(page, "検索欄で絞り込むと該当行だけが残る");
  */
 export const intro = async (page: Page, text: string, ms = 1_000) => {
   if (!test.info().config.metadata["capture"]) return;
@@ -77,7 +85,19 @@ export const intro = async (page: Page, text: string, ms = 1_000) => {
   await overlay.dispose();
 };
 
-/** 前提と操作の文。操作の前の止めは、撮影の config の show.actions が入れる */
+/**
+ * 前提と操作のステップを実行する。操作前の一時停止は、撮影の config の `show.actions` が入れる。
+ *
+ * @param page - Playwright の Page
+ * @param text - 字幕に出す前提または操作の文
+ * @param body - ステップの中で実行する処理
+ * @param options - 字幕の表示位置。省くと `"top"`
+ * @returns `body` の完了を待つ Promise
+ * @example
+ * await step(page, "もし 保存ボタンを押す", async () => {
+ *   await page.getByTestId("save-button").click();
+ * });
+ */
 export const step = (
   page: Page,
   text: string,
@@ -86,9 +106,19 @@ export const step = (
 ) => captioned(page, text, position, ACTION, body);
 
 /**
- * 判定の文。assert が通った後、撮るときだけ字幕を読めるだけ止めて、静止画を「判定: <文>」の名前で report に添付する。
- * 判定の step は操作を持たず、show.actions の止めが入らないため止める。
- * スキルの scripts/collect.mjs が、添付の順に check-<番号>.png としてエビデンスのフォルダに書く。改修前と改修後の同じ番号の静止画を並べて比べられる
+ * 判定のステップを実行する。`assert` が通った後、撮影するときだけ字幕を読める時間だけ一時停止し、静止画を「判定: <文>」の名前で report に添付する。
+ * 判定の step は操作を持たず `show.actions` の一時停止が入らないため、ここで一時停止する。
+ * スキルの `scripts/collect.mts` が添付の順に `check-<番号>.png` としてエビデンスのフォルダに書く。改修前と改修後の同じ番号の静止画を並べて比べられる。
+ *
+ * @param page - Playwright の Page
+ * @param text - 字幕と添付名に使う判定の文
+ * @param assert - 期待結果を確認する処理
+ * @param options - 字幕の表示位置。省くと `"top"`
+ * @returns 確認と撮影の完了を待つ Promise
+ * @example
+ * await check(page, "ならば 保存完了の通知が出る", async () => {
+ *   await expect(page.getByTestId("saved-notice")).toBeVisible();
+ * });
  */
 // similarity-ignore: packages/ui/e2e/fixtures/caption.ts と同じスキルの写し
 export const check = (

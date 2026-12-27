@@ -5,7 +5,11 @@ import styles from "./LicensesPage.module.css";
 export function LicensesPage({ search }: { search: string }) {
   return (
     <main className={styles["root"]}>
-      <h1 className={styles["title"]} data-testid="playground-licenses-heading">
+      <h1
+        className={styles["title"]}
+        data-element="ページ見出し"
+        data-testid="playground-licenses-heading"
+      >
         ライセンス
       </h1>
       <LicensesView material={new URLSearchParams(search).get("material")} />

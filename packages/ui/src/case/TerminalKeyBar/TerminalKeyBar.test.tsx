@@ -90,4 +90,20 @@ describe("TerminalKeyBar", () => {
     render(<TouchOnly testIds={{ bar: "bar" }} />);
     expect(screen.getByTestId("bar")).not.toBeVisible();
   });
+
+  it("marks を渡すと testIds と同じ要素に目印を付け、渡さないと付けない", () => {
+    const keys = ["bar", "select", "paste", "ctrl", "alt", "shift", "message"] as const;
+    const testIds = Object.fromEntries(keys.map((key) => [key, key]));
+    const marks = Object.fromEntries(
+      keys.map((key) => [key, { "data-element": key, "data-kind": "操作" as const }]),
+    );
+    const { container, rerender } = render(<PasteFailed marks={marks} testIds={testIds} />);
+    for (const key of keys) {
+      expect(screen.getByTestId(key)).toHaveAttribute("data-element", key);
+      expect(screen.getByTestId(key)).toHaveAttribute("data-kind", "操作");
+    }
+
+    rerender(<PasteFailed testIds={testIds} />);
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

@@ -43,6 +43,20 @@ describe("licenseLinks", () => {
     ]);
   });
 
+  it("8 件の構成要素の名前を、画面仕様書の表の名前にする", () => {
+    const links = licenseLinks(manifest, "react-vite", "https://shell.example");
+    expect(links?.map((link) => link.elementName)).toStrictEqual([
+      "「OS の NOTICE.md」リンク",
+      "「OS の sbom.json」リンク",
+      "「node_modules の NOTICE.md」リンク",
+      "「node_modules の sbom.json」リンク",
+      "「カーネルの NOTICE.md」リンク",
+      "「カーネルの sbom.json」リンク",
+      "「unkernel のソース」リンク",
+      "「Alpine のソース」リンク",
+    ]);
+  });
+
   it.each([
     ["別の教材の JSON", { ...manifest, materialId: "hono" }],
     ["版が違う形", { ...manifest, schemaVersion: 2 }],

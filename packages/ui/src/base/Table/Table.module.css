@@ -98,6 +98,11 @@
   border-bottom: 1px solid var(--app-color-border);
 }
 
+.cellCompact.cellGrid {
+  padding-block: var(--app-space-xs);
+  line-height: var(--app-text-table-grid-line-height);
+}
+
 .cellEnd {
   text-align: right;
 }

@@ -44,8 +44,10 @@ export type BackendFiles = {
   watch: (onChange: (paths: readonly string[]) => void) => () => void;
 };
 
+/** バックエンドが起動したプロセス。`ScriptProcess` に端末サイズ変更（`resize`）を加える。 */
 export type BackendProcess = ScriptProcess & { resize: (size: TerminalSize) => void };
 
+/** 起動済みのバックエンドのインスタンス。ファイル、プロセス、ポート、プレビュー受信、スクリプト配置、破棄を持つ。 */
 export type BackendInstance = {
   files: BackendFiles;
   spawn: (
@@ -66,6 +68,8 @@ export type BackendInstance = {
   };
   /** 作業ディレクトリの外の、実行環境のディレクトリに name でファイルを書き、絶対パスを返す。 */
   writeScript: (name: string, contents: string) => Promise<string>;
+  /** 起動の全体が時間内に完了した後に 1 度だけ呼ぶ確定の処理。ディスクの記録と知らせの発行を行う。 */
+  commit?: () => Promise<void>;
   teardown: () => Promise<void>;
 };
 

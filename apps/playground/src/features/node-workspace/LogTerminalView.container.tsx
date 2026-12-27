@@ -17,11 +17,14 @@ export function LogTerminalView({
   log,
   theme,
   onInput,
+  idleHint,
 }: {
   log: LogTerminal;
   theme: VsCodeTheme;
   /** 端末に送る全ての入力（キーボード、補助のキーの行、貼り付け）を、送る前に受ける。 */
   onInput?: ((data: string) => void) | undefined;
+  /** 記事の枠でまだ起動していないとき、最初の行に薄い色で出す案内。 */
+  idleHint?: string | undefined;
 }) {
   const {
     parentRef,
@@ -34,7 +37,7 @@ export function LogTerminalView({
     openText,
     closeText,
     changeModifiers,
-  } = useLogTerminal({ log, theme, onInput });
+  } = useLogTerminal({ log, theme, onInput, idleHint });
 
   return (
     <div className={styles["root"]}>
@@ -56,12 +59,22 @@ export function LogTerminalView({
             shift: "playground-code-terminal-key-shift",
             message: "playground-code-terminal-paste-error",
           }}
+          marks={{
+            bar: { "data-element": "補助のキーの行", "data-kind": "操作" },
+            select: { "data-element": "「選択」ボタン", "data-kind": "操作" },
+            paste: { "data-element": "「貼り付け」ボタン", "data-kind": "操作" },
+            ctrl: { "data-element": "「Ctrl」ボタン", "data-kind": "操作" },
+            alt: { "data-element": "「Alt」ボタン", "data-kind": "操作" },
+            shift: { "data-element": "「Shift」ボタン", "data-kind": "操作" },
+            message: { "data-element": "貼り付けの失敗の文" },
+          }}
         />
       ) : (
         <>
           <pre
             aria-label="端末の出力の文字"
             className={styles["text"]}
+            data-element="文字の面"
             data-testid="playground-code-terminal-text"
             ref={textRef}
           >
@@ -70,6 +83,8 @@ export function LogTerminalView({
           <div className={styles["textBar"]}>
             <p className={styles["hint"]}>{terminalTextHint}</p>
             <Button
+              data-element="「端末に戻る」ボタン"
+              data-kind="操作"
               data-testid="playground-code-terminal-text-close"
               onClick={closeText}
               size="XS"

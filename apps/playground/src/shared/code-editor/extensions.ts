@@ -81,7 +81,7 @@ const theme = EditorView.theme({
     zIndex: 1,
     backgroundColor: "var(--app-color-surface)",
     color: "var(--app-color-text)",
-    fontFamily: "var(--app-text-font-sans)",
+    fontFamily: "var(--app-text-font-playground)",
   },
   ".cm-panels-top": { borderBottom: "1px solid var(--app-color-border)" },
   ".cm-panel.cm-search": { padding: "8px", fontSize: "var(--app-text-body-dense-size)" },

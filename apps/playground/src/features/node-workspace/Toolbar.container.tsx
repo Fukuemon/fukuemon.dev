@@ -19,7 +19,7 @@ import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLin
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
 import { SaveHelpLines } from "../../shared/page-header/SaveHelpLines";
-import { RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
+import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "./messages.logic";
 import type { NodeSession } from "./session.adapter";
 import styles from "./Toolbar.module.css";
@@ -85,6 +85,9 @@ export function Toolbar({
   } = useToolbar(session, narrow);
 
   const installFailed = narrow && startup.kind === "install-failed";
+  // constraint: 記事の枠は起動に失敗しても編集して保存するので、保存の状態を出し続ける。起動に失敗した後も startup は installing のままである
+  const saveHidden = bootFailed && !embedded;
+  const installing = startup.kind === "installing" && !bootFailed;
   useToolbarNotices({
     bootNotice,
     commandFailed,
@@ -104,14 +107,14 @@ export function Toolbar({
   });
   const saveLabel = saveStatusLabel({
     canSave: session.canSave,
-    installing: startup.kind === "installing",
+    installing,
     overLimit,
     saveFailed,
   });
   const saveAlert = saveAlertBadgeItem({
-    bootFailed,
+    hidden: saveHidden,
     canSave: session.canSave,
-    installing: startup.kind === "installing",
+    installing,
     overLimit,
     saveFailed,
   });
@@ -226,7 +229,7 @@ export function Toolbar({
           ? Number.parseFloat(getComputedStyle(saveParent).columnGap) || 0
           : actionsGap;
       const saveWidthWithGap =
-        !bootFailed && measuredRef.current.saveWidth > 0
+        !saveHidden && measuredRef.current.saveWidth > 0
           ? measuredRef.current.saveWidth + saveGap
           : 0;
       const actionsCurrentWidth = Math.ceil(actions.getBoundingClientRect().width);
@@ -247,15 +250,15 @@ export function Toolbar({
               const summaryWidth = Math.ceil(group.getBoundingClientRect().width);
               const fitsSummaryWithSave =
                 leftWidth + actionsWithSave + summaryWidth + gapsTotal <= innerWidth;
-              nextHideSave = !bootFailed && !fitsSummaryWithSave;
+              nextHideSave = !saveHidden && !fitsSummaryWithSave;
             }
           } else {
-            nextHideSave = !bootFailed;
+            nextHideSave = !saveHidden;
             nextCollapsed = hasSaveAlert;
           }
         }
       } else if (!fitsWithSave) {
-        nextHideSave = !bootFailed;
+        nextHideSave = !saveHidden;
         const fitsWithoutSave =
           leftWidth + actionsWithoutSave + badgesWidth + gapsTotal <= innerWidth;
         nextCollapsed =
@@ -301,7 +304,7 @@ export function Toolbar({
   }, [
     baseBadges.length,
     baseBadgesKey,
-    bootFailed,
+    saveHidden,
     fit.collapsed,
     fit.hideSaveInHeader,
     fontsVersion,
@@ -318,11 +321,11 @@ export function Toolbar({
   // constraint: バッジが全て消えると詳細の閉じる知らせが来ないので、開いている控えをここで戻す
   if (summaryOpen && shownBadges.length === 0) setSummaryOpen(false);
   const menuSaveStatus =
-    narrow && activeFit.hideSaveInHeader && !bootFailed && saveAlert === undefined
+    narrow && activeFit.hideSaveInHeader && !saveHidden && saveAlert === undefined
       ? saveLabel
       : undefined;
   const helpSaveStatus =
-    !narrow && activeFit.hideSaveInHeader && !bootFailed && saveAlert === undefined
+    !narrow && activeFit.hideSaveInHeader && !saveHidden && saveAlert === undefined
       ? saveLabel
       : undefined;
 
@@ -340,6 +343,7 @@ export function Toolbar({
     <div className={band.root}>
       <header
         className={band.header}
+        data-element={embedded ? "ツールバー" : undefined}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
         ref={headerRef}
       >
@@ -361,6 +365,8 @@ export function Toolbar({
         )}
         {!narrow && hasSaved && (
           <Button
+            data-element="「初期の状態に戻す」ボタン"
+            data-kind="操作"
             data-testid="playground-code-reset"
             disabled={busy || running}
             onClick={openConfirm}
@@ -371,7 +377,7 @@ export function Toolbar({
           </Button>
         )}
         <div className={band.actions} ref={actionsRef}>
-          {!bootFailed && (
+          {!saveHidden && (
             <span
               className={
                 narrow && activeFit.hideSaveInHeader
@@ -385,6 +391,7 @@ export function Toolbar({
                     ? bandStyles["srOnly"]
                     : bandStyles["saveStatus"]
                 }
+                data-element="保存の状態"
                 data-testid="playground-code-save-status"
                 ref={saveRef}
               >
@@ -394,6 +401,10 @@ export function Toolbar({
                 <HelpButton
                   density="compact"
                   label="保存の状態について"
+                  marks={{
+                    button: { "data-element": "保存の状態のヘルプ", "data-kind": "操作" },
+                    panel: { "data-element": "保存の状態のヘルプの説明" },
+                  }}
                   testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
                 >
                   <SaveHelpLines
@@ -411,6 +422,8 @@ export function Toolbar({
             <span className={styles["licenses"]}>
               <span className={styles["licensesLink"]}>
                 <Link
+                  data-element="「ライセンス」リンク"
+                  data-kind="操作"
                   data-testid="playground-code-licenses"
                   href={licensesUrl}
                   isExternal
@@ -422,6 +435,8 @@ export function Toolbar({
             </span>
           )}
           <Button
+            data-element="「実行」ボタン"
+            data-kind="操作"
             data-testid="playground-code-run"
             disabled={busy || !canRun}
             isLoading={running}
@@ -433,7 +448,7 @@ export function Toolbar({
           </Button>
           {narrow && (
             <MenuWithHelp
-              hasHelp={!bootFailed}
+              hasHelp={!saveHidden}
               helpLines={SAVE_HELP_LINES}
               items={[
                 ...(embedded ? [] : [listMenuItem]),
@@ -442,6 +457,10 @@ export function Toolbar({
                   label: "実行環境を起動し直す",
                   onSelect: () => void session.restart(),
                   isDisabled: busy,
+                  mark: {
+                    "data-element": "メニューの「実行環境を起動し直す」",
+                    "data-kind": "操作",
+                  },
                   testId: "playground-code-menu-restart",
                 },
                 ...(hasSaved
@@ -452,6 +471,10 @@ export function Toolbar({
                         onSelect: openConfirm,
                         isDanger: true,
                         isDisabled: busy || running,
+                        mark: {
+                          "data-element": "メニューの「初期の状態に戻す」",
+                          "data-kind": "操作" as const,
+                        },
                         testId: "playground-code-menu-reset",
                       },
                     ]
@@ -465,6 +488,7 @@ export function Toolbar({
                   onSelect: () => {
                     window.open(licensesUrl, "_blank", "noopener,noreferrer");
                   },
+                  mark: { "data-element": "メニューの「ライセンス」", "data-kind": "操作" },
                   testId: "playground-code-menu-licenses",
                 },
               ]}
@@ -484,6 +508,7 @@ export function Toolbar({
         isOpen={confirming}
         onCancel={cancelConfirm}
         onConfirm={reset}
+        marks={RESET_DIALOG_MARKS}
         testIds={RESET_DIALOG_TEST_IDS}
         title="初期の状態に戻しますか"
       >

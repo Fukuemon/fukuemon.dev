@@ -15,15 +15,24 @@ import type { ReloadNotice, Startup } from "./session-state.logic";
 import { createStore } from "../../shared/store/store";
 import { Toolbar } from "./Toolbar.container";
 import { fakeNodeSession } from "./fake-session.adapter";
+import { saveAlertBadgeItem } from "./ToolbarNotices.container";
 
 const fakeSession = ({
   hasSaved = false,
   bootFailed = false,
+  canSave = true,
+  overLimit = false,
+  saveFailed = false,
+  startup = { kind: "started" },
   withSample = false,
   reloadNotice,
 }: {
   hasSaved?: boolean;
   bootFailed?: boolean;
+  canSave?: boolean;
+  overLimit?: boolean;
+  saveFailed?: boolean;
+  startup?: Startup;
   withSample?: boolean;
   reloadNotice?: ReloadNotice;
 } = {}) =>
@@ -32,9 +41,9 @@ const fakeSession = ({
     project: nodeDefaultProject,
     ...(withSample && { sample: nodeHttpSample }),
     projectName: "todo-app",
-    canSave: true,
-    saveFailed: createStore(false),
-    overLimit: createStore(false),
+    canSave,
+    saveFailed: createStore(saveFailed),
+    overLimit: createStore(overLimit),
     savePending: createStore(false),
     restartReadFailed: createStore(false),
     bootFailed: createStore(bootFailed),
@@ -42,7 +51,7 @@ const fakeSession = ({
     versionChanged: createStore(false),
     commandFailed: createStore(false),
     busy: createStore(false),
-    startup: createStore<Startup>({ kind: "started" }),
+    startup: createStore<Startup>(startup),
   });
 
 const staticMarkup = (element: ReactElement) =>
@@ -128,6 +137,52 @@ describe("Toolbar", () => {
     );
     expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
   });
+  // constraint: 起動に失敗した後も、起動の進みは installing のままになる
+  const failedBoot = {
+    bootFailed: true,
+    startup: { kind: "installing", autoStart: false },
+  } as const;
+
+  it.each([
+    ["保存できないブラウザで開いた", { canSave: false }, "保存できません"],
+    ["上限を超えた", { overLimit: true }, "保存していません"],
+    ["保存に失敗した", { saveFailed: true }, "保存できません"],
+    ["保存できている", {}, "保存しました"],
+  ])("記事の枠で起動に失敗し、%sときは、保存の状態を出す", (_, state, label) => {
+    const markup = staticMarkup(
+      <Toolbar embedded narrow={false} session={fakeSession({ ...failedBoot, ...state })} />,
+    );
+    expect(/data-testid="playground-code-save-status">([^<]*)</.exec(markup)?.[1]).toBe(label);
+  });
+
+  it("単独のページで起動に失敗したときは、保存に失敗しても保存の状態と知らせを出さない", () => {
+    const markup = staticMarkup(
+      <Toolbar
+        embedded={false}
+        narrow
+        session={fakeSession({ ...failedBoot, saveFailed: true })}
+      />,
+    );
+    expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+  });
+
+  it.each([
+    ["保存できないブラウザで開いた", { canSave: false }],
+    ["上限を超えた", { overLimit: true }],
+    ["保存に失敗した", { saveFailed: true }],
+  ])("保存の状態を出さない配置で%sときは、まとめる知らせを作らない", (_, state) => {
+    expect(
+      saveAlertBadgeItem({
+        hidden: true,
+        canSave: true,
+        installing: false,
+        overLimit: false,
+        saveFailed: false,
+        ...state,
+      }),
+    ).toBeUndefined();
+  });
+
   it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
     const markup = staticMarkup(
       <Toolbar embedded={false} narrow session={fakeSession({ withSample: true })} />,

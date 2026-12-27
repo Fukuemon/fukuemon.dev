@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { defineConfig, type OxlintOverride } from "oxlint";
-import { DEFAULT_ROLES } from "./lint/fvsa-rule.mjs";
+import { DEFAULT_LAYERS, DEFAULT_ROLES } from "./lint/fvsa-rule.mjs";
 
 const FEATURES_DIR = "apps/web/src/features";
 const ISLAND_EXT = ["tsx", "jsx"];
@@ -93,6 +93,14 @@ const noPackagesToApps: Restriction[] = [
   },
 ];
 
+const noUnkernelImport: Restriction[] = [
+  {
+    regex: "^unkernel(/|$)",
+    message:
+      "unkernel の直接の import は packages/node-runtime/src/unkernel/index.ts と packages/node-runtime/src/unkernel/kernel.ts に限る (packages/node-runtime/DesignDoc.md)",
+  },
+];
+
 const noAppCodeFromE2e: Restriction[] = [
   {
     group: [
@@ -125,10 +133,46 @@ const FVSA_ROLES = [
   { name: "astro", pattern: "*.astro", forbidRoles: [], forbidLayers: [], forbidPackages: [] },
 ];
 
-function fvsaRules(compositionRoot: string[]): OxlintOverride["rules"] {
+const PLAYGROUND_LOWER_LAYERS = ["infrastructure", "domain", "shared"];
+const PLAYGROUND_LAYERS = [
+  {
+    name: "ide-layout",
+    dir: "features/ide/layout",
+    allow: ["ide", "ide-state", "ide-session", ...PLAYGROUND_LOWER_LAYERS],
+  },
+  {
+    name: "ide-state",
+    dir: "features/ide/state",
+    allow: ["ide-session", ...PLAYGROUND_LOWER_LAYERS],
+  },
+  { name: "ide-session", dir: "features/ide/session", allow: PLAYGROUND_LOWER_LAYERS },
+  {
+    name: "ide",
+    dir: "features/ide",
+    slices: true,
+    allow: ["ide-state", "ide-session", ...PLAYGROUND_LOWER_LAYERS],
+  },
+  ...DEFAULT_LAYERS,
+];
+
+const IDE_SESSION_TEST_FILES = [
+  "apps/playground/src/features/ide/session/launch/install-warning.adapter.test.ts",
+  "apps/playground/src/features/ide/session/launch/runtime-launch.adapter.test.tsx",
+  "apps/playground/src/features/ide/session/session.adapter.test.ts",
+];
+
+const PLAYGROUND_SESSION_TEST_LAYERS = PLAYGROUND_LAYERS.map((layer) =>
+  layer.name === "ide-session" ? { ...layer, allow: ["ide", "ide-state", ...layer.allow] } : layer,
+);
+
+function fvsaRules(
+  compositionRoot: string[],
+  layers?: typeof DEFAULT_LAYERS,
+): OxlintOverride["rules"] {
   const options = { roots: FVSA_ROOTS, aliases: FVSA_ALIASES, compositionRoot };
+  const layerOptions = layers ? { ...options, layers } : options;
   return {
-    "fvsa/layer-dependencies": ["error", options],
+    "fvsa/layer-dependencies": ["error", layerOptions],
     "fvsa/role-files": ["error", { ...options, roles: FVSA_ROLES, requireRoles: true }],
   };
 }
@@ -346,7 +390,12 @@ export default defineConfig({
     },
     {
       files: ["apps/playground/src/**"],
-      rules: fvsaRules(["app"]),
+      rules: fvsaRules(["app"], PLAYGROUND_LAYERS),
+    },
+    {
+      // constraint: この 3 つのパスのテストにだけ、ide-session から上の層（ide と ide-state）への import を許す (context/conventions/code-layers.md)
+      files: IDE_SESSION_TEST_FILES,
+      rules: fvsaRules(["app"], PLAYGROUND_SESSION_TEST_LAYERS),
     },
     {
       files: [`${ARTICLE_SOURCES}/**`],
@@ -361,12 +410,24 @@ export default defineConfig({
       rules: restrict([], noAppCodeFromE2e),
     },
     {
+      // constraint: 製品のコードで unkernel を直接 import する場所を 2 ファイルに限る。テストとテスト用の偽物は除く (packages/node-runtime/DesignDoc.md)
+      files: ["packages/node-runtime/src/**"],
+      excludeFiles: [
+        "packages/node-runtime/src/unkernel/index.ts",
+        "packages/node-runtime/src/unkernel/kernel.ts",
+        "packages/node-runtime/src/**/*.test.ts",
+        "packages/node-runtime/src/test/**",
+      ],
+      rules: restrict([], [...noPackagesToApps, ...noUnkernelImport]),
+    },
+    {
       // guest/ は実行環境の中の Node で動き、ブラウザのコードと分ける (packages/node-runtime/DesignDoc.md)
       files: ["packages/node-runtime/src/guest/**"],
       rules: restrict(
         [],
         [
           ...noPackagesToApps,
+          ...noUnkernelImport,
           {
             regex: "^\\.\\./",
             message:

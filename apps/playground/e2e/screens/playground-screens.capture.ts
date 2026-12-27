@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   type Browser,
@@ -15,7 +15,13 @@ import {
   parseElementsFromScreenMarkdown,
   readScreenHarness,
 } from "@fukuemon/e2e/screens";
+import {
+  readVisibleElements,
+  stateKeys,
+  writeCapturedState,
+} from "@fukuemon/e2e/screens/captured-elements";
 import { listUnkernelMaterials } from "../../../../scripts/unkernel-materials.mts";
+import { CAPTURED_ELEMENTS_DIR, PLAYGROUND_SCREENS } from "./captured-states.ts";
 
 /**
  * 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。
@@ -28,7 +34,9 @@ type ViewportName = "desktop" | "mobile";
 
 const harness = readScreenHarness(`${ROOT}agent-harness.json`);
 
-const SNAPSHOTS_DIR = `${ROOT}${harness.screens.snapshots_dir}`;
+const SNAPSHOTS_DIR = process.env["SCREENS_SNAPSHOTS_DIR"]
+  ? resolve(process.env["SCREENS_SNAPSHOTS_DIR"])
+  : `${ROOT}${harness.screens.snapshots_dir}`;
 
 const VIEWPORTS = (["desktop", "mobile"] as const).map((name) => ({
   name,
@@ -110,12 +118,12 @@ const serveProject = async (
   );
 };
 
-/** 保存した記録を IndexedDB が持つまで待つ。保存を待つのは、保存したファイルがあるときだけ出る操作を開くためである。 */
+/** `editFile` で足した行末の空白が IndexedDB の記録に入るまで待つ。保存を待つのは、保存したファイルがあるときだけ出る操作と案内を開くためである。 */
 const waitSaved = async (page: Page) => {
   await expect
     .poll(() =>
       page.evaluate(async () => {
-        let count = 0;
+        const records: unknown[] = [];
         for (const { name } of await indexedDB.databases()) {
           if (name === undefined) continue;
           const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -124,21 +132,28 @@ const waitSaved = async (page: Page) => {
             request.onerror = () => reject(request.error);
           });
           for (const store of Array.from(db.objectStoreNames)) {
-            count += await new Promise<number>((resolve, reject) => {
-              const request = db.transaction(store).objectStore(store).count();
-              request.onsuccess = () => resolve(request.result);
-              request.onerror = () => reject(request.error);
-            });
+            records.push(
+              ...(await new Promise<unknown[]>((resolve, reject) => {
+                const request = db.transaction(store).objectStore(store).getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+              })),
+            );
           }
           db.close();
         }
-        return count;
+        // constraint: サンプルのファイルに行末の空白は無いので、編集の保存だけが当たる
+        return / (\\n|")/.test(JSON.stringify(records));
       }),
     )
-    .toBeGreaterThan(0);
+    .toBe(true);
 };
 
-/** npm install が失敗するプロジェクト。存在しないパッケージを依存に足す。 */
+/**
+ * npm install が失敗するプロジェクト。存在しないパッケージを依存に足す。
+ * constraint: 実行環境は今のところ外の網につながらず（packages/node-runtime/src/unkernel/kernel.ts の launchKernel が通信の設定を渡していない）、
+ * 依存の取得は、パッケージの有無を調べる前に名前の解決（EAI_AGAIN）で失敗する
+ */
 const installFailingProject = () => {
   const project = articleProject("node-server");
   project.files["package.json"] = JSON.stringify({
@@ -158,14 +173,21 @@ const moveConflictProject = () => {
   return project;
 };
 
-/** プレビューのページの見出しが描かれるまで待つ。iframe があるだけでは、中身が白紙のまま撮れる。 */
+/** プレビューのページ。中継のページの iframe の中の iframe にある。 */
+const previewPage = (preview: Locator) => preview.frameLocator("iframe").frameLocator("iframe");
+
+/** 既定のサンプルか記事の教材のサーバーが返す見出しが見えるまで待つ。本文の文字だけで待つと、エラーの文のページも撮れる。 */
 const waitPreview = async (preview: Locator) => {
-  await expect(preview.frameLocator("iframe").getByRole("heading").first()).toBeVisible();
+  await expect(
+    previewPage(preview).getByRole("heading", {
+      name: /^(Hello from Node|記事から開いた実行環境)$/,
+    }),
+  ).toBeVisible();
 };
 
 /** node-pg のプレビューに DB の行が出るまで待つ。狭い配置はプレビューを隠すので、見出しの文字を DOM で確かめる。 */
 const waitSeeded = async (preview: Locator) => {
-  const document = preview.frameLocator("iframe");
+  const document = previewPage(preview);
   await expect(document.locator("h1")).toHaveText("セッションの一覧");
   await expect(document.locator("li")).toHaveCount(2);
 };
@@ -274,7 +296,9 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "booting",
     markdown: CODE,
-    open: async (page, viewport) => {
+    open: async (page, viewport, context) => {
+      // constraint: 手元の配信元では起動が 2 秒ほどで終わり、撮る前に起動中の表示が消える。イメージの要求に応えないまま、起動中を保つ
+      await context.route("**/images/node/**", () => {});
       await page.goto("/code/");
       if (viewport === "mobile")
         await byId(page, "mobile-tabs").getByRole("tab", { name: "プレビュー" }).click();
@@ -287,6 +311,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "URL の入力欄",
         "起動の進み",
@@ -323,6 +348,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -370,6 +396,7 @@ const TARGETS: Target[] = [
         "「初期の状態に戻す」ボタン",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -398,10 +425,15 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "install-failed",
     markdown: CODE,
-    open: async (page, _viewport, context) => {
+    open: async (page, viewport, context) => {
+      // constraint: npm の依存の取得の失敗まで 1 分を超えることがあるので、テストの制限時間を延ばす
+      test.setTimeout(360_000);
       await serveProject(context, "node-server", installFailingProject());
       await page.goto(`/code/?runtimes=node&project=${articleEmbed("node-server").embedId}`);
-      await expect(page.getByText("npm install が失敗しました").first()).toBeVisible();
+      const failed = byId(page, "booting").getByText("npm install が失敗しました");
+      // constraint: 狭い配置では失敗の文が選んでいないタブにあり見えないので、DOM に出たことで待つ
+      if (viewport === "mobile") await expect(failed).toBeAttached({ timeout: 300_000 });
+      else await expect(failed).toBeVisible({ timeout: 300_000 });
     },
     present: {
       desktop: [
@@ -409,6 +441,7 @@ const TARGETS: Target[] = [
         "「プレイグラウンド」リンク",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -446,6 +479,7 @@ const TARGETS: Target[] = [
         "ページ見出し",
         "「プレイグラウンド」リンク",
         "プロジェクトの名前",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -485,6 +519,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -529,6 +564,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -575,6 +611,7 @@ const TARGETS: Target[] = [
         "「プレイグラウンド」リンク",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -623,6 +660,7 @@ const TARGETS: Target[] = [
         "「プレイグラウンド」リンク",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -717,7 +755,7 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "embedded",
     markdown: CODE,
-    open: async (page, _viewport, context) => {
+    open: async (page, viewport, context) => {
       await serveProject(context, "node-pg");
       // constraint: 記事は、play.fukuemon.dev のページを cross-origin isolated な親の iframe に入れる。親に同じ 2 つのヘッダを返し、iframe に isolated を許す
       await page.route("**/embed-host.html", (route) =>
@@ -735,8 +773,16 @@ const TARGETS: Target[] = [
       await expect(frame.getByTestId("playground-code-toolbar")).toBeVisible();
       await expect(frame.getByTestId("playground-code-booting")).toBeHidden();
       await expect(frame.getByTestId("playground-code-editor")).toBeVisible();
+      await expect(
+        frame.getByTestId("playground-code-editor").locator(".cm-content"),
+      ).toContainText(/\S/);
       await expect(frame.getByTestId("playground-code-run")).toBeEnabled();
-      await waitSeeded(frame.getByTestId("playground-code-preview"));
+      if (viewport === "desktop") {
+        await expect(frame.getByTestId("playground-code-not-started")).toBeVisible();
+        await expect(
+          frame.getByTestId("playground-code-log").locator(".xterm-screen"),
+        ).toBeVisible();
+      }
       return frame;
     },
     present: {
@@ -744,14 +790,14 @@ const TARGETS: Target[] = [
         "ツールバー",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
         "パンくず",
         "エディタ",
-        "「再読み込み」ボタン",
         "URL の入力欄",
-        "プレビュー",
+        "未実行の案内",
         "パネルのタブ",
         "「実行環境を起動し直す」ボタン",
         "ログ",
@@ -791,6 +837,7 @@ const TARGETS: Target[] = [
         "保存の状態",
         "保存の状態のヘルプ",
         "保存の状態のヘルプの説明",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -835,6 +882,7 @@ const TARGETS: Target[] = [
         "サンプルのメニューの項目",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -920,6 +968,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "読み込み直しの知らせ",
         "ファイルの一覧",
@@ -1055,10 +1104,36 @@ const TARGETS: Target[] = [
       await openMoveDialog(page, viewport, "a.js");
       await byId(page, "file-move-dialog").getByRole("treeitem", { name: "lib" }).click();
       await byId(page, "file-move-dialog-submit").click();
-      await expect(byId(page, "file-move-dialog").getByRole("alert")).toBeVisible();
+      await expect(byId(page, "file-move-dialog-error")).toBeVisible();
     },
   },
 ];
+
+/** 撮る状態と幅のキー。 */
+const keysOf = (screenId: string) =>
+  TARGETS.filter((target) => target.screenId === screenId).flatMap((target) =>
+    VIEWPORTS.filter((v) => target.viewports?.includes(v.name) ?? true).map(
+      (v) => `${target.stateId}.${v.name}`,
+    ),
+  );
+
+// constraint: 表との比較は PLAYGROUND_SCREENS の状態を撮るはずのキーにする。撮る状態がずれると、撮り忘れが比較で分からない
+for (const screen of PLAYGROUND_SCREENS) {
+  const expected = [...stateKeys(screen)].sort().join(",");
+  const actual = [...keysOf(screen.screenId)].sort().join(",");
+  if (expected !== actual) {
+    throw new Error(
+      `${screen.screenId} の撮る状態が captured-states.ts と違う: ${actual} / ${expected}`,
+    );
+  }
+}
+
+// constraint: 画面を一覧から消すと、上の確認はその画面を見ない
+for (const { screenId } of TARGETS) {
+  if (!PLAYGROUND_SCREENS.some((screen) => screen.screenId === screenId)) {
+    throw new Error(`撮る画面 ${screenId} が captured-states.ts の一覧に無い`);
+  }
+}
 
 test.beforeEach(() => test.slow());
 
@@ -1071,6 +1146,10 @@ for (const target of TARGETS) {
         ...target.context,
       });
       const page = await context.newPage();
+      const capturedDir = `${ROOT}${CAPTURED_ELEMENTS_DIR}`;
+      const key = `${target.stateId}.${viewport.name}`;
+      // constraint: 撮れなかった状態に前の撮影の結果が残ると、表との比較が通る。撮る前に消す
+      writeCapturedState(capturedDir, target.screenId, key);
       try {
         const frame = await target.open(page, viewport.name, context);
         const origin = new URL(page.url()).origin;
@@ -1090,6 +1169,7 @@ for (const target of TARGETS) {
                 page.setViewportSize(size),
               screenshot: (options: { path: string; fullPage: boolean }) =>
                 page.screenshot(options),
+              evaluate: page.evaluate.bind(page),
               locator: (selector: string) => frame.locator(selector),
               getByRole: frame.getByRole.bind(frame),
               getByLabel: frame.getByLabel.bind(frame),
@@ -1099,7 +1179,9 @@ for (const target of TARGETS) {
           : page;
         // constraint: 触る端末の模擬は、撮る直前に画面の寸法を設定し直すと一部が外れ、ボタンが 28px になる。コンテキストを作るときの寸法のまま撮る
         if (target.context?.hasTouch) scope.setViewportSize = async () => {};
+        const elements = await readVisibleElements(frame ?? page, viewport);
         await captureScreenSnapshot(scope, {
+          marked: true,
           screenId: target.screenId,
           stateId: target.stateId,
           viewport,
@@ -1107,6 +1189,7 @@ for (const target of TARGETS) {
           markdownPath: `${ROOT}${target.markdown}`,
           absent: absentOf(target, viewport.name),
         });
+        writeCapturedState(capturedDir, target.screenId, key, elements);
       } finally {
         // constraint: 止めたままの通信が残ると、コンテキストを閉じる呼び出しが終わらない
         await context.unrouteAll({ behavior: "ignoreErrors" });

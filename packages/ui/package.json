@@ -12,6 +12,7 @@
     "./button-class-name": "./src/base/Button/button-class-name.ts",
     "./glass-surface-class-name": "./src/base/GlassSurface/glass-surface-class-name.ts",
     "./ios-viewport": "./src/platform/ios-viewport.ts",
+    "./color-theme": "./src/platform/color-theme.ts",
     "./code-theme": "./src/tokens/code-theme.ts",
     "./code-theme.json": "./src/tokens/code-theme.gen.json"
   },

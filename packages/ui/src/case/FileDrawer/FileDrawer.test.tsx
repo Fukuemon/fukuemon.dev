@@ -25,6 +25,17 @@ describe("FileDrawer", () => {
     expect(screen.getByTestId("close")).toBe(screen.getByRole("button", { name: "閉じる" }));
   });
 
+  it("ドロワーの題は 600 の明朝で描く", () => {
+    render(
+      <FileDrawer isOpen onClose={() => undefined} title="コードの実行環境">
+        中身
+      </FileDrawer>,
+    );
+    const style = getComputedStyle(screen.getByRole("heading", { name: "コードの実行環境" }));
+    expect(style.fontFamily).toContain("Zen Old Mincho");
+    expect(style.fontWeight).toBe("600");
+  });
+
   it("開くと initialFocus の要素にフォーカスを移し、Esc のキーで閉じて、開いたボタンにフォーカスを戻す", async () => {
     render(<Closed />);
     const opener = screen.getByRole("button", { name: "ファイルを開く" });
@@ -89,4 +100,34 @@ describe("FileDrawer", () => {
       }
     },
   );
+
+  it("marks を渡すとドロワーと閉じるボタンに目印を付け、渡さないと付けない", () => {
+    const { container, rerender } = render(
+      <FileDrawer
+        isOpen
+        marks={{
+          drawer: { "data-element": "ファイルの一覧のドロワー" },
+          close: { "data-element": "ドロワーを閉じるボタン", "data-kind": "操作" },
+        }}
+        onClose={() => undefined}
+        testIds={{ drawer: "drawer", close: "close" }}
+        title="ファイル"
+      >
+        中身
+      </FileDrawer>,
+    );
+    expect(screen.getByTestId("drawer")).toHaveAttribute(
+      "data-element",
+      "ファイルの一覧のドロワー",
+    );
+    expect(screen.getByTestId("close")).toHaveAttribute("data-element", "ドロワーを閉じるボタン");
+    expect(screen.getByTestId("close")).toHaveAttribute("data-kind", "操作");
+
+    rerender(
+      <FileDrawer isOpen onClose={() => undefined} title="ファイル">
+        中身
+      </FileDrawer>,
+    );
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });
