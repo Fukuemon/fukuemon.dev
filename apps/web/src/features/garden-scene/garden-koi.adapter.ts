@@ -8,15 +8,14 @@ import {
   type BufferGeometry,
 } from "three";
 import {
-  floorPointAt,
   initialKoiState,
-  spotAt,
   stepKoi,
   touchKoi,
   type KoiDemand,
   type KoiState,
 } from "./garden-koi.logic";
 import { SCROLL_POND, SCROLL_SAND } from "./garden-layout.logic";
+import { acceptsPress, pressedPoint, type PressStart } from "./garden-press.logic";
 import { INK_COMMON_GLSL, createInkColor, type InkToolkit } from "./ink/ink-materials.adapter";
 import { INK_KOI_COLORS } from "./ink/scene-colors.logic";
 import { type ScrollPose } from "./scroll-camera.logic";
@@ -109,6 +108,8 @@ type KoiMesh = Mesh<BufferGeometry, ShaderMaterial>;
 /** 鯉と砂の接続に使う、庭の側の値 */
 export type KoiContext = Readonly<{
   canvas: HTMLCanvasElement;
+  /** 本文を包む要素。押す操作の click を受ける */
+  surface: HTMLElement;
   /** abort すると、listener を外してカーソルを戻す */
   signal: AbortSignal;
   /** 今のカメラの姿勢。イントロ、場所の移動、アニメーションがオフの間は null */
@@ -215,39 +216,54 @@ function syncMeshes(
  * @returns 場面に足すグループと、コマを進める関数
  * @example
  * ```ts
- * const koi = createGardenKoi(toolkit, { canvas, signal, pose: () => currentPose, onTouch: loop.kick });
+ * const koi = createGardenKoi(toolkit, { canvas, surface, signal, pose: () => currentPose, onTouch: loop.kick });
  * scene.add(koi.root);
  * ```
  */
 export function createGardenKoi(toolkit: InkToolkit, context: KoiContext): GardenKoi {
-  const { canvas, signal, pose, onTouch } = context;
+  const { canvas, surface, signal, pose, onTouch } = context;
   let state = initialKoiState();
   const root = new Group();
   const fishMeshes = createFishMeshes(toolkit);
   const ringMeshes = createRingMeshes(toolkit, state.rings.length);
   root.add(...fishMeshes, ...ringMeshes);
 
+  const isBlocked = ({ target }: Event): boolean =>
+    target instanceof Element && target.closest(BLOCKING_SELECTOR) !== null;
+  const isPopoverOpen = (): boolean => document.querySelector(":popover-open") !== null;
+
   /** 押せる池か砂の上なら、その地面の点を返す */
   const targetOf = (event: MouseEvent): Readonly<{ x: number; z: number }> | null => {
-    const current = pose();
-    const { target } = event;
-    if (!current || document.querySelector(":popover-open")) return null;
-    if (target instanceof Element && target.closest(BLOCKING_SELECTOR)) return null;
+    if (isPopoverOpen() || isBlocked(event)) return null;
     const box = canvas.getBoundingClientRect();
-    const point = floorPointAt(current, box, {
+    return pressedPoint(pose(), box, {
       x: event.clientX - box.left,
       y: event.clientY - box.top,
     });
-    return point && spotAt(point.x, point.z) ? point : null;
   };
 
   const page = document.documentElement;
   let hoveredAt = 0;
+  let start: PressStart | null = null;
+  // constraint: popover の面の外を押すと、pointerup で閉じて click はその後に届くので、閉じる前の pointerdown の capture で覚える
   addEventListener(
+    "pointerdown",
+    (event) => {
+      if (!event.isPrimary) return;
+      const { clientX: x, clientY: y, pointerType } = event;
+      start = { x, y, pointerType, popoverOpen: isPopoverOpen(), blocked: isBlocked(event) };
+    },
+    { signal, capture: true, passive: true },
+  );
+  addEventListener("pointercancel", () => (start = null), { signal, capture: true });
+  // constraint: iOS の Safari は、押した要素の祖先の要素に click の待ち受けが無いと click を作らないので、window には付けない
+  surface.addEventListener(
     "click",
     (event) => {
-      const point = targetOf(event);
-      const next = point && touchKoi(state, point.x, point.z, false);
+      const accepted = acceptsPress(start, { x: event.clientX, y: event.clientY });
+      start = null;
+      const point = accepted ? targetOf(event) : null;
+      const next = point && touchKoi(state, point.x, point.z);
       if (!next) return;
       state = next;
       onTouch();
@@ -263,13 +279,19 @@ export function createGardenKoi(toolkit: InkToolkit, context: KoiContext): Garde
     },
     { signal, passive: true },
   );
-  signal.addEventListener("abort", () => (page.style.cursor = ""), { once: true });
+  const resetCursor = (): void => {
+    page.style.cursor = "";
+  };
+  addEventListener("scroll", resetCursor, { signal, passive: true });
+  signal.addEventListener("abort", resetCursor, { once: true });
 
   return {
     root,
     update(dt, near, still) {
       const step = stepKoi(state, dt, near, still);
       state = step.state;
+      // constraint: 場所の移動中と停止中は押せないので、次のマウスの移動を待たずに戻す
+      if (!pose()) resetCursor();
       syncMeshes(state, fishMeshes, ringMeshes, near);
       return step.demand;
     },

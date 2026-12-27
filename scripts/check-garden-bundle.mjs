@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * トップの庭の場面のバンドルと、後から読み込む鯉と砂のファイルが、gzip で上限以内かを確認する。
- * 場面のバンドルが読むファイルが、dist/ に無いときも失敗する。
+ * 場面のバンドルからたどれるファイルが、dist/ に無いときも失敗する。
+ * 場面のバンドルが静的に読むファイルは場面のバンドルの上限に、そのほかのファイルは鯉と砂の上限に足す。
  * ビルドした apps/web/dist/ を読むので、pnpm run build の後に流す。
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -20,37 +21,50 @@ if (files.length !== 1) {
   console.error(`${DIR} に場面のバンドルが 1 つだけあるはずが、${files.length} 個あった`);
   process.exit(EXIT_UNEXPECTED_BUNDLE);
 }
-const size = gzipSync(readFileSync(join(DIR, files[0]))).length;
-console.log(`場面のバンドル ${files[0]} は gzip で ${size} バイトで、上限は ${LIMIT} バイトである`);
-if (size > LIMIT) {
-  console.error(`場面のバンドル ${files[0]} は上限の ${LIMIT} バイトを超えた（${size} バイト）`);
-  process.exit(EXIT_OVER_LIMIT);
-}
-
-const entry = readFileSync(join(DIR, files[0]), "utf8");
-const imported = new Set(
-  [...entry.matchAll(/(?:import\(|from)\s*["'`]\.\/([^"'`]+)["'`]/g)].map((m) => m[1]),
-);
+const entry = files[0];
 const built = new Set(readdirSync(DIR));
-const missing = [...imported].filter((f) => !built.has(f));
-if (missing.length > 0) {
-  console.error(`場面のバンドルが読むファイルが ${DIR} に無い: ${missing.join(", ")}`);
-  process.exit(EXIT_UNEXPECTED_BUNDLE);
+
+/** 静的と動的の import の先を返す。圧縮後は、引用符がバッククォートになり、空白が無い */
+const importsOf = (file) =>
+  [
+    ...readFileSync(join(DIR, file), "utf8").matchAll(
+      /(\bimport\s*\(|\bimport|\bfrom)\s*["'`]\.\/([^"'`]+)["'`]/g,
+    ),
+  ].map(([, keyword, target]) => {
+    if (!built.has(target)) {
+      console.error(`${file} が読むファイルが ${DIR} に無い: ${target}`);
+      process.exit(EXIT_UNEXPECTED_BUNDLE);
+    }
+    return { target, dynamic: keyword.endsWith("(") };
+  });
+
+const initial = new Set([entry]);
+// constraint: Set は、走査の途中で足した要素も走査する
+for (const file of initial) {
+  for (const { target, dynamic } of importsOf(file)) if (!dynamic) initial.add(target);
 }
-const koiFiles = [...imported].filter((f) => /^garden-koi\.adapter-.*\.js$/.test(f));
+const reached = new Set(initial);
+for (const file of reached) {
+  for (const { target } of importsOf(file)) reached.add(target);
+}
+const later = [...reached].filter((f) => !initial.has(f));
+
+const koiFiles = later.filter((f) => /^garden-koi\.adapter-.*\.js$/.test(f));
 if (koiFiles.length !== 1) {
   console.error(
     `場面のバンドルが読む鯉と砂のファイルが 1 つだけあるはずが、${koiFiles.length} 個あった`,
   );
   process.exit(EXIT_UNEXPECTED_BUNDLE);
 }
-const koiSize = gzipSync(readFileSync(join(DIR, koiFiles[0]))).length;
-console.log(
-  `鯉と砂のファイル ${koiFiles[0]} は gzip で ${koiSize} バイトで、上限は ${KOI_LIMIT} バイトである`,
-);
-if (koiSize > KOI_LIMIT) {
-  console.error(
-    `鯉と砂のファイル ${koiFiles[0]} は上限の ${KOI_LIMIT} バイトを超えた（${koiSize} バイト）`,
-  );
-  process.exit(EXIT_OVER_LIMIT);
-}
+
+const check = (name, targets, limit) => {
+  const size = targets.reduce((sum, f) => sum + gzipSync(readFileSync(join(DIR, f))).length, 0);
+  const label = `${name} ${targets.join(", ")}`;
+  console.log(`${label} は gzip で ${size} バイトで、上限は ${limit} バイトである`);
+  if (size > limit) {
+    console.error(`${label} は上限の ${limit} バイトを超えた（${size} バイト）`);
+    process.exit(EXIT_OVER_LIMIT);
+  }
+};
+check("場面のバンドル", [...initial], LIMIT);
+check("鯉と砂のファイル", later, KOI_LIMIT);

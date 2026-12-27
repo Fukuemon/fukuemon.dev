@@ -92,12 +92,11 @@ export function initialKoiState(): KoiState {
 /**
  * 地面の点を押したときの状態を返す。池なら波紋を出して鯉を集め、砂なら輪の模様を付ける。
  * 枠は順に使い回す。
- * @param still アニメーションがオフ。何も付けない
- * @returns 次の状態。池でも砂でもないときと、`still` のときは null
+ * @returns 次の状態。池でも砂でもないときは null
  */
-export function touchKoi(state: KoiState, x: number, z: number, still: boolean): KoiState | null {
+export function touchKoi(state: KoiState, x: number, z: number): KoiState | null {
   const spot = spotAt(x, z);
-  if (still || spot === null) return null;
+  if (spot === null) return null;
   const rings = state.rings.with(state.next, { spot, x, z, age: 0 });
   return {
     fish: state.fish,
@@ -140,7 +139,7 @@ const ringMoves = ({ spot, age }: KoiRing): boolean =>
 /**
  * 鯉と輪の 1 コマを進める。
  * @param dt 前のコマからの秒数
- * @param near 池が見える場所にいる。いないときは鯉を進めない
+ * @param near 池に近づいた場所にいる。いないときは鯉を進めない
  * @param still アニメーションがオフ。何も進めず、その場で止める
  * @returns 次の状態と、描画の要求
  */

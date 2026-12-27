@@ -295,11 +295,9 @@ test.describe("トップの庭", () => {
     test("庭を開いた後に描く途中で例外が出た場合、ふつうのページに戻り、本文の不透明度が 1 であること", async ({
       page,
     }) => {
-      const koi = page.waitForResponse(/\/_astro\/garden-koi\.adapter-.*\.js$/);
+      // constraint: 鯉と砂のファイルが届くと 1 コマ描き直す。描画を例外にした後に届くと、ボタンを押す前にふつうのページに戻るので、読み込ませない
+      await page.route(/\/_astro\/garden-koi\.adapter-.*\.js$/, (route) => route.abort());
       await openGarden(page, { paused: true });
-      // constraint: 鯉と砂のファイルが届くと 1 コマ描き直すので、描き終えてから描画を例外にする。先に例外にすると、ボタンを押す前にふつうのページに戻る
-      await koi;
-      await waitForPresentedFrames(page, 3);
       await page.evaluate(() => {
         WebGL2RenderingContext.prototype.drawElements = () => {
           throw new Error("再描画の失敗");

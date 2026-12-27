@@ -21,6 +21,8 @@ export type IntroContext = {
   readonly signal: AbortSignal;
   /** 本文、ヘッダー、庭の中のボタンを出す。イントロの間に 1 回だけ呼ぶ */
   readonly reveal: () => void;
+  /** イントロを終えた後に呼ぶ。途中で庭を閉じたときは呼ばない */
+  readonly done: () => void;
   /** 庭の操作を外し、ふつうのページに戻す */
   readonly leave: () => void;
 };
@@ -54,6 +56,7 @@ export function runIntro(
     introWiring.abort();
     root.classList.remove("intro", "enter");
     performance.mark("garden-intro-done");
+    ctx.done();
   };
   const jump = (focusHeading: boolean) => {
     root.classList.add("no-anim");

@@ -19,8 +19,7 @@ const run = (state: KoiState, seconds: number, near = true): KoiState => {
     next = stepKoi(next, 0.05, near, false).state;
   return next;
 };
-const touched = (x: number, z: number): KoiState =>
-  present(touchKoi(initialKoiState(), x, z, false));
+const touched = (x: number, z: number): KoiState => present(touchKoi(initialKoiState(), x, z));
 const distances = (state: KoiState, x: number, z: number) =>
   state.fish.map((fish) => Math.hypot(fish.x - x, fish.z - z));
 
@@ -44,17 +43,13 @@ describe("spotAt", () => {
 
 describe("touchKoi", () => {
   it("地面を押しても、状態を返さない", () => {
-    expect(touchKoi(initialKoiState(), 0, 0, false)).toBeNull();
-  });
-
-  it("アニメーションがオフのときは、池を押しても状態を返さない", () => {
-    expect(touchKoi(initialKoiState(), SCROLL_POND.x, SCROLL_POND.z, true)).toBeNull();
+    expect(touchKoi(initialKoiState(), 0, 0)).toBeNull();
   });
 
   it("5 回押すと、最初の枠を使い回す", () => {
     let state = initialKoiState();
     for (let i = 0; i < 5; i++) {
-      state = present(touchKoi(state, SCROLL_POND.x + i * 0.1, SCROLL_POND.z, false));
+      state = present(touchKoi(state, SCROLL_POND.x + i * 0.1, SCROLL_POND.z));
     }
 
     expect(state.rings.map((ring) => ring?.x)).toStrictEqual(
@@ -76,7 +71,7 @@ describe("stepKoi", () => {
     expect(stepKoi(before, 0.05, true, true)).toStrictEqual({ state: before, demand: 0 });
   });
 
-  it("池が見えない場所では、鯉を進めない", () => {
+  it("池に近づく前は、鯉を進めない", () => {
     const before = initialKoiState();
 
     expect(run(before, 1, false).fish).toStrictEqual(before.fish);
@@ -108,8 +103,8 @@ describe("stepKoi", () => {
   });
 
   it.each([
-    ["池が見え、輪が無い", initialKoiState(), true, 1],
-    ["池が見えず、輪が無い", initialKoiState(), false, 0],
+    ["池に近く、輪が無い", initialKoiState(), true, 1],
+    ["池から遠く、輪が無い", initialKoiState(), false, 0],
     ["波紋が動く", touched(SCROLL_POND.x, SCROLL_POND.z), false, 2],
     ["砂の輪が広がる", touched(SCROLL_SAND.x, SCROLL_SAND.z), false, 2],
     ["砂の輪が止まって見える", run(touched(SCROLL_SAND.x, SCROLL_SAND.z), 4), false, 1],

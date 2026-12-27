@@ -182,7 +182,7 @@ function leave(): void {
   );
 }
 
-/** 進み具合がこれを超えると、池が画面に入る。道筋と池の位置から決まる */
+/** 進み具合がこれを超えると、池に近づいたとみなして鯉を出す。手前でも、画面の形によっては池が見える */
 const POND_PROGRESS = 1.35;
 
 /** 画面の中央に最も近い本文の段落を返す */
@@ -419,6 +419,7 @@ function startGarden(
           if (stopped) return;
           koi = createGardenKoi(toolkit, {
             canvas,
+            surface: content ?? document.body,
             signal: listeners.signal,
             pose: () => (phase === "garden" && flight === null && !paused ? currentPose : null),
             onTouch: () => loop.kick(),
@@ -532,7 +533,6 @@ function startGarden(
       if (content) content.style.opacity = "";
       measure();
       progress = progressAt(marks, scrollY);
-      loadKoi();
     };
 
     const draw = (now: number): void => {
@@ -768,6 +768,7 @@ function openGarden(
       root,
       signal: wiring.signal,
       reveal,
+      done: garden.loadKoi,
       leave,
     });
     if (build.skipRequested || root.dataset["motion"] === "off") endIntro();

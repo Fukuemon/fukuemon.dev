@@ -1,12 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { htmlElement } from "../../selectors/garden";
+import { careerBody, htmlElement, profileLinks, profileText } from "../../selectors/garden";
 import { canvasPng } from "../../widgets/actions/canvas-png";
 import { disableSceneTimeout, holdBuild, releaseBuild } from "../../widgets/actions/hold-build";
 import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
 import { meanDiff } from "../../widgets/actions/mean-diff";
 import { pauseClock } from "../../widgets/actions/pause-clock";
 import { presetSettings } from "../../widgets/actions/preset-settings";
+import { penPress, pressOn, swipe } from "../../widgets/actions/press";
+import { measureDraws, probeDraws } from "../../widgets/actions/probe-draws";
 import { seenBefore } from "../../widgets/actions/seen-before";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
 
@@ -21,6 +23,9 @@ const ENTRY_FILE = /\/_astro\/garden-entry\.adapter-.*\.js$/;
 const POND = { x: 560, y: 410 } as const;
 const SAND = { x: 700, y: 420 } as const;
 
+/** 960×540 で、設定の面の下に見えている砂の点 */
+const LOW_SAND = { x: 700, y: 500 } as const;
+
 const around = ({ x, y }: { x: number; y: number }) => ({
   x: x - 90,
   y: y - 60,
@@ -32,6 +37,7 @@ const around = ({ x, y }: { x: number; y: number }) => ({
 const openGarden = async (page: Page, motion: "on" | "off" = "on"): Promise<void> => {
   await seenBefore(page);
   await keepWebglFrame(page);
+  await probeDraws(page);
   await presetSettings(page, { motion, season: "summer", time: "day" });
   const koi = page.waitForResponse(KOI_FILE);
   await page.goto("/");
@@ -88,6 +94,68 @@ test("庭を開いた場合、鯉と砂のファイルを庭の表示の後に�
   });
 });
 
+for (const how of ["スキップした", "最後まで見た"] as const) {
+  test(`初回の訪問でイントロを${how}場合、鯉と砂のファイルをイントロの終わりの後に読み込むこと`, async ({
+    page,
+  }) => {
+    const koi = page.waitForResponse(KOI_FILE);
+    await page.goto("/");
+    await expect(htmlElement(page)).toHaveClass(/scene-ready/);
+    if (how === "スキップした") await page.keyboard.press("Escape");
+    await koi;
+
+    const afterIntro = await page.evaluate(() => {
+      const done = performance.getEntriesByName("garden-intro-done")[0]?.startTime;
+      const file = performance
+        .getEntriesByType("resource")
+        .find((entry) => entry.name.includes("/garden-koi.adapter-"));
+      return done !== undefined && file !== undefined && file.startTime >= done;
+    });
+
+    expect(afterIntro).toBe(true);
+  });
+}
+
+test("初回の訪問でスキップの最後の絵を描けなかった場合、鯉と砂のファイルを読み込まないこと", async ({
+  page,
+}) => {
+  const requested: string[] = [];
+  page.on("request", (request) => {
+    if (KOI_FILE.test(request.url())) requested.push(request.url());
+  });
+  await page.addInitScript(() => {
+    const proto = WebGL2RenderingContext.prototype;
+    const draw = proto.drawElements;
+    proto.drawElements = function (...args) {
+      if (document.documentElement.classList.contains("no-anim")) throw new Error("描画の失敗");
+      return draw.apply(this, args);
+    };
+  });
+  await page.goto("/");
+  await expect(htmlElement(page)).toHaveClass(/scene-ready/);
+
+  await page.keyboard.press("Escape");
+  await expect(htmlElement(page)).not.toHaveClass(/stage-on|scene-ready/);
+  await waitForPresentedFrames(page, 10);
+
+  expect(requested).toStrictEqual([]);
+});
+
+// constraint: iOS の Safari は、click に応える要素が押した場所の祖先に無いと click を作らない。Chromium では再現しないので、待ち受けの位置を確かめる
+test("庭を開いた場合、押す操作の click を本文を包む要素で受けること", async ({ page }) => {
+  await openGarden(page);
+  const session = await page.context().newCDPSession(page);
+  const { result } = await session.send("Runtime.evaluate", {
+    expression: 'document.querySelector("[data-garden-content]")',
+  });
+
+  const { listeners } = await session.send("DOMDebugger.getEventListeners", {
+    objectId: result.objectId ?? "",
+  });
+
+  expect(listeners.map((listener) => listener.type)).toContain("click");
+});
+
 test("庭の組み立ての途中で庭の表示をオフにした場合、鯉と砂のファイルを読み込まないこと", async ({
   page,
 }) => {
@@ -123,54 +191,126 @@ test("鯉と砂のファイルを読み込めなかった場合、庭を出し�
   await expect(htmlElement(page)).toHaveClass(/garden-ready/);
 });
 
-test("巻末の池が表示されている場合、池の絵が動き続けること", async ({ page }) => {
-  await openGarden(page);
-  await scrollToColophon(page);
-  await waitForPresentedFrames(page, 30);
-  const before = await picture(page, POND);
-
-  await waitForPresentedFrames(page, 10);
-
-  expect(await meanDiff(page, before, await picture(page, POND))).toBeGreaterThan(0);
-});
-
-test("池を押した場合、押さないときより池の絵が大きく変わること", async ({ page }) => {
+test("巻末の池が表示されている場合、鯉が 1 コマに 1 回ずつ描かれ、泳いで動くこと", async ({
+  page,
+}) => {
   await page.clock.install();
   await openGarden(page);
   await pauseClock(page);
   await scrollToColophon(page);
   await advance(page, 30);
-  const calm = await picture(page, POND);
-  await advance(page, 10);
-  const before = await picture(page, POND);
-  const usual = await meanDiff(page, calm, before);
+
+  const first = (await measureDraws(page, () => advance(page, 1))).koi;
+  await advance(page, 40);
+  const second = (await measureDraws(page, () => advance(page, 1))).koi;
+
+  // constraint: 鯉は 6 匹で、1 匹の描画は 1 回である。描画のループが 2 つあると倍になる
+  expect([first.calls, second.calls]).toStrictEqual([6, 6]);
+  expect(first.pixels).toBeGreaterThan(100);
+  expect(
+    Math.hypot(
+      second.sumX / second.pixels - first.sumX / first.pixels,
+      second.sumY / second.pixels - first.sumY / first.pixels,
+    ),
+  ).toBeGreaterThan(1);
+});
+
+test("池を押した場合、波紋が描かれること", async ({ page }) => {
+  await page.clock.install();
+  await openGarden(page);
+  await pauseClock(page);
+  await scrollToColophon(page);
+  await advance(page, 30);
 
   await page.mouse.click(POND.x, POND.y);
-  await advance(page, 10);
+  await advance(page, 5);
+  const { pond } = await measureDraws(page, () => advance(page, 1));
 
-  expect(await meanDiff(page, before, await picture(page, POND))).toBeGreaterThan(usual);
+  expect(pond.pixels).toBeGreaterThan(0);
 });
 
 test.describe("画素の倍率 0.5", () => {
   // constraint: 輪が消えるまで 240 コマを描くので、等倍では CI の SwiftShader で 1 分を超え、90 秒の上限に届く(2026-12-27 に PR 708 の CI で 78 秒と 90 秒超)。画素の数だけを減らし、画面の配置と押す点は変えない
   test.use({ deviceScaleFactor: 0.5 });
 
-  test("砂を押した場合、輪の模様が付き、11 秒を過ぎると消えること", async ({ page }) => {
+  test("砂を押した場合、輪の模様が描かれ、11 秒を過ぎると描かれなくなること", async ({ page }) => {
     await page.clock.install();
     await openGarden(page);
     await pauseClock(page);
     await advance(page, 2);
-    const before = await picture(page, SAND);
 
     await page.mouse.click(SAND.x, SAND.y);
     await advance(page, 60);
-    const ringed = await meanDiff(page, before, await picture(page, SAND));
+    const ringed = await measureDraws(page, () => advance(page, 1));
     await advance(page, 180);
-    const faded = await meanDiff(page, before, await picture(page, SAND));
+    const faded = await measureDraws(page, () => advance(page, 1));
 
-    expect(ringed).toBeGreaterThan(1);
-    expect(faded).toBeLessThan(ringed / 4);
+    expect(ringed.sand.pixels).toBeGreaterThan(100);
+    expect(faded.all).toBeGreaterThan(0);
+    expect(faded.sand.calls).toBe(0);
   });
+});
+
+test("本文の中、リンク、popover を閉じる操作、なぞる操作では反応せず、ペンで押すと反応すること", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await openGarden(page);
+  await pauseClock(page);
+  await advance(page, 2);
+  const rings = async () => {
+    await advance(page, 5);
+    const { sand, all } = await measureDraws(page, () => advance(page, 1));
+    expect(all).toBeGreaterThan(0);
+    return sand.calls;
+  };
+
+  await pressOn(careerBody(page).first(), LOW_SAND);
+  expect(await rings()).toBe(0);
+  await pressOn(profileLinks(page).first(), LOW_SAND);
+  expect(await rings()).toBe(0);
+
+  await page.evaluate(() => document.querySelector<HTMLElement>("[popover]")?.showPopover());
+  await page.mouse.click(LOW_SAND.x, LOW_SAND.y);
+  await expect(page.getByTestId("site-settings-dialog")).toBeHidden();
+  expect(await rings()).toBe(0);
+
+  await page.mouse.move(LOW_SAND.x, LOW_SAND.y);
+  await page.mouse.down();
+  await page.mouse.move(LOW_SAND.x - 40, LOW_SAND.y);
+  await page.mouse.up();
+  expect(await rings()).toBe(0);
+
+  const inText = await profileText(page).boundingBox();
+  await page.mouse.move((inText?.x ?? 0) + 5, (inText?.y ?? 0) + 5);
+  await page.mouse.down();
+  await page.mouse.move(LOW_SAND.x, LOW_SAND.y);
+  await page.mouse.up();
+  expect(await rings()).toBe(0);
+
+  await penPress(page, LOW_SAND);
+  expect(await rings()).toBeGreaterThan(0);
+});
+
+test("マウスを砂の上に置いたまま、スクロールした場合とアニメーションをオフにした場合、カーソルを戻すこと", async ({
+  page,
+}) => {
+  await openGarden(page);
+  const cursor = () => page.evaluate(() => document.documentElement.style.cursor);
+  await page.mouse.move(SAND.x, SAND.y);
+  await expect.poll(cursor).toBe("pointer");
+
+  await page.evaluate(() => scrollBy(0, 10));
+  await expect.poll(cursor).toBe("");
+
+  await page.evaluate(() => scrollTo(0, 0));
+  await waitForPresentedFrames(page, 10);
+  await page.mouse.move(SAND.x + 1, SAND.y);
+  await expect.poll(cursor).toBe("pointer");
+  await page.evaluate(() =>
+    document.querySelector<HTMLButtonElement>('[data-setting="motion"]')?.click(),
+  );
+  await expect.poll(cursor).toBe("");
 });
 
 test("アニメーションをオフにして開いた場合、池と砂を押しても絵が変わらないこと", async ({
@@ -210,16 +350,41 @@ test.describe("幅 375px のタッチの端末", () => {
 
   /** プロフィールの本文より上の、石の右に見えている砂の点 */
   const TOUCH_SAND = { x: 320, y: 350 } as const;
+  /** 巻末で、本文の外に見えている池の点 */
+  const TOUCH_POND = { x: 200, y: 380 } as const;
 
-  test("砂を押した場合、輪の模様が付くこと", async ({ page }) => {
+  test("砂を押した場合、輪の模様が描かれること", async ({ page }) => {
+    await page.clock.install();
     await openGarden(page);
-    const before = await picture(page, TOUCH_SAND);
+    await pauseClock(page);
+    await advance(page, 2);
 
     await page.touchscreen.tap(TOUCH_SAND.x, TOUCH_SAND.y);
-    await waitForPresentedFrames(page, 40);
+    await advance(page, 40);
+    const { sand } = await measureDraws(page, () => advance(page, 1));
 
-    // constraint: 狭い画面の砂の輪は画面の下の霞に重なって淡いので、差の下限は 0 にする。舞う物の無い夏の昼は、押さなければ差が 0 になる
-    expect(await meanDiff(page, before, await picture(page, TOUCH_SAND))).toBeGreaterThan(0);
+    expect(sand.pixels).toBeGreaterThan(0);
+  });
+
+  test("巻末の池の上を指でなぞった場合、スクロールして、波紋が出ないこと", async ({ page }) => {
+    await page.clock.install();
+    await openGarden(page);
+    await pauseClock(page);
+    await scrollToColophon(page);
+    await advance(page, 30);
+    const before = await page.evaluate(() => scrollY);
+
+    await swipe(page, TOUCH_POND, { x: TOUCH_POND.x, y: TOUCH_POND.y + 200 });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(before - 50);
+    await page.evaluate((y) => scrollTo(0, y), before);
+    await advance(page, 5);
+    const swiped = await measureDraws(page, () => advance(page, 1));
+    await page.touchscreen.tap(TOUCH_POND.x, TOUCH_POND.y);
+    await advance(page, 5);
+    const tapped = await measureDraws(page, () => advance(page, 1));
+
+    expect(swiped.pond.calls).toBe(0);
+    expect(tapped.pond.pixels).toBeGreaterThan(0);
   });
 
   test("砂の上から縦になぞった場合、スクロールして、押す操作にならないこと", async ({ page }) => {

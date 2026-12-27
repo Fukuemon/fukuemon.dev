@@ -58,3 +58,7 @@ export const mainLandmark = (page: Page) => page.getByRole("main");
 
 /** ページの h1。ランドマークと同じく、アクセシビリティツリーでの役割を確かめるので、役割で拾う */
 export const pageHeadings = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** プロフィールの本文のまとまり。余白を描く要素で、testid を持たないので属性で拾う */
+export const profileText = (page: Page) =>
+  page.getByTestId("top-garden-profile").locator("[data-garden-margin]").first();
