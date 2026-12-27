@@ -18,6 +18,7 @@ import { DESIGN, MOUNTAINS, ridgeY, steppingStoneRadius } from "../../domain/lay
 import { type Season, type TimeOfDay } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
 import { rng } from "../../shared/lib/rng";
+import type { Steps } from "./ink/steps.logic";
 import { createRockGeometry } from "./ink/ink-geometry.adapter";
 import { TAU, type Point3 } from "./ink/ink-geometry.logic";
 import { INK_COMMON_GLSL, createInkColor, type InkToolkit } from "./ink/ink-materials.adapter";
@@ -159,7 +160,7 @@ void main() {
   gl_FragColor = vec4(mix(mix(uPaper, c, smoothstep(0.2, 0.9, uTint)), uMist, aerial(distance(cameraPosition, vW), 0.2)), 1.0);
 }`;
 
-function createMountainTexture(): CanvasTexture {
+function* createMountainTexture(): Steps<CanvasTexture> {
   const canvas = document.createElement("canvas");
   canvas.width = SKY_CANVAS_W;
   canvas.height = SKY_CANVAS_H;
@@ -228,9 +229,10 @@ function createMountainTexture(): CanvasTexture {
     ctx.translate(-SKY_CANVAS_W, 0);
     drawRange(pts, 0.17, 0.5);
     ctx.restore();
+    yield;
   }
 
-  MOUNTAINS.forEach((mountain, index) => {
+  for (const [index, mountain] of MOUNTAINS.entries()) {
     const pts: (readonly [number, number])[] = [];
     for (let x = mountain.x0; x <= mountain.x1; x += 9) {
       const th = Math.atan((x - DESIGN.w / 2) / focal);
@@ -240,7 +242,8 @@ function createMountainTexture(): CanvasTexture {
       ]);
     }
     drawRange(pts, FRONT_MOUNTAIN_ALPHAS[index] ?? 0.24, 1);
-  });
+    yield;
+  }
 
   const texture = new CanvasTexture(canvas);
   texture.wrapS = RepeatWrapping;
@@ -259,11 +262,15 @@ function createMountainTexture(): CanvasTexture {
  * @returns 空と遠景山並みの天球メッシュ
  * @example
  * ```ts
- * scene.add(createScrollSky(toolkit, "spring", "day"));
+ * scene.add(yield* createScrollSky(toolkit, "spring", "day"));
  * ```
  */
-export function createScrollSky(toolkit: InkToolkit, season: Season, time: TimeOfDay): Mesh {
-  const mountainTexture = createMountainTexture();
+export function* createScrollSky(
+  toolkit: InkToolkit,
+  season: Season,
+  time: TimeOfDay,
+): Steps<Mesh> {
+  const mountainTexture = yield* createMountainTexture();
   const tint = INK_MOUNTAIN_TINTS[season];
   const scale = SKY_CANVAS_W / TAU;
   const { orb, white } = INK_TIME_PALETTES[time];
@@ -410,11 +417,11 @@ function addRock(
   parent.add(mesh);
 }
 
-function addSteppingStones(
+function* addSteppingStones(
   parent: Group,
   stepMat: ShaderMaterial,
   groundLines: ReturnType<typeof createStrokeBuilder>,
-): void {
+): Steps<void> {
   for (let index = 0; index < SCROLL_STEPS.length; index++) {
     const [x, z] = present(SCROLL_STEPS[index]);
     const r = steppingStoneRadius(index);
@@ -451,10 +458,11 @@ function addSteppingStones(
         { flat: true, width: 0.014, alpha: 0.6, dry: 0.7 },
       );
     }
+    yield;
   }
 }
 
-function addSandRakeStrokes(parent: Group, toolkit: InkToolkit): void {
+function* addSandRakeStrokes(parent: Group, toolkit: InkToolkit): Steps<void> {
   const rings = 5;
   const step = 0.17;
   const rake = createStrokeBuilder(53);
@@ -470,6 +478,7 @@ function addSandRakeStrokes(parent: Group, toolkit: InkToolkit): void {
         taperOut: 0.04,
         jitter: 0.008,
       });
+      yield;
     }
   }
   for (let z = SCROLL_SAND.z - SCROLL_SAND.rz; z <= SCROLL_SAND.z + SCROLL_SAND.rz; z += step) {
@@ -504,6 +513,7 @@ function addSandRakeStrokes(parent: Group, toolkit: InkToolkit): void {
       }
     }
     flush();
+    yield;
   }
 
   const edgePoints: Point3[] = [];
@@ -530,6 +540,7 @@ function addSandRakeStrokes(parent: Group, toolkit: InkToolkit): void {
       taperOut: 0.15,
     });
   }
+  yield;
   parent.add(toolkit.createStrokeMesh(rake.build(), [0, 0, 0], 1));
 }
 
@@ -539,18 +550,21 @@ function addSandRakeStrokes(parent: Group, toolkit: InkToolkit): void {
  * @returns 石・飛び石・砂紋をまとめたグループと共有の石マテリアル
  * @example
  * ```ts
- * const { group, stoneMat } = createScrollStonesAndSand(toolkit);
+ * const { group, stoneMat } = yield* createScrollStonesAndSand(toolkit);
  * scene.add(group);
  * ```
  */
-export function createScrollStonesAndSand(
+export function* createScrollStonesAndSand(
   toolkit: InkToolkit,
-): Readonly<{ group: Group; stoneMat: ShaderMaterial }> {
+): Steps<Readonly<{ group: Group; stoneMat: ShaderMaterial }>> {
   const group = new Group();
   const stoneMat = toolkit.createSolidMaterial({ tone: 0.7, cun: 0.95, foot: 0.35, snow: 1 });
   const stepMat = toolkit.createSolidMaterial({ tone: 0.72, cun: 0.3, snow: 0.35 });
 
-  for (const rock of GATE_ROCKS) addRock(group, toolkit, stoneMat, rock);
+  for (const rock of GATE_ROCKS) {
+    addRock(group, toolkit, stoneMat, rock);
+    yield;
+  }
   const groundLines = createStrokeBuilder(41);
   for (let r = 0; r < 3; r++) {
     groundLines.ring(-2.75, 0.01, 3.95, 1.05 + r * 0.24, 0.62 + r * 0.17, {
@@ -561,11 +575,17 @@ export function createScrollStonesAndSand(
       dry: 0.9,
     });
   }
-  addSteppingStones(group, stepMat, groundLines);
+  yield* addSteppingStones(group, stepMat, groundLines);
   group.add(toolkit.createStrokeMesh(groundLines.build(), [0, 0, 0], 1));
-  for (const rock of SAND_ROCKS) addRock(group, toolkit, stoneMat, rock);
-  addSandRakeStrokes(group, toolkit);
-  for (const rock of SCENIC_ROCKS) addRock(group, toolkit, stoneMat, rock);
+  for (const rock of SAND_ROCKS) {
+    addRock(group, toolkit, stoneMat, rock);
+    yield;
+  }
+  yield* addSandRakeStrokes(group, toolkit);
+  for (const rock of SCENIC_ROCKS) {
+    addRock(group, toolkit, stoneMat, rock);
+    yield;
+  }
 
   return { group, stoneMat };
 }
@@ -578,14 +598,14 @@ export function createScrollStonesAndSand(
  * @returns 池と周囲の石をまとめたグループ
  * @example
  * ```ts
- * scene.add(createScrollPond(toolkit, stoneMat, "day"));
+ * scene.add(yield* createScrollPond(toolkit, stoneMat, "day"));
  * ```
  */
-export function createScrollPond(
+export function* createScrollPond(
   toolkit: InkToolkit,
   stoneMat: ShaderMaterial,
   time: TimeOfDay,
-): Group {
+): Steps<Group> {
   const group = new Group();
   const palette = INK_TIME_PALETTES[time];
   const waterHex =
@@ -625,6 +645,7 @@ export function createScrollPond(
     );
   }
   group.add(toolkit.createStrokeMesh(ripples.build(), [0, 0, 0], 1));
+  yield;
 
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * TAU + 0.1;
@@ -642,6 +663,7 @@ export function createScrollPond(
       sink: 0.35,
       detail: 3,
     });
+    yield;
   }
 
   return group;

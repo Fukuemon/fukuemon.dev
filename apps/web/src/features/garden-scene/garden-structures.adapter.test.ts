@@ -22,6 +22,7 @@ import {
   createScrollWalls,
   type ScrollStructureMaterials,
 } from "./garden-structures.adapter";
+import { drainSteps } from "./ink/steps.logic";
 
 function makeStubMaterials(): ScrollStructureMaterials {
   const mat = () => new ShaderMaterial();
@@ -62,7 +63,7 @@ function projectToScreen(point: Vector3, camera: PerspectiveCamera): readonly [n
 
 describe("createScrollGate 門柱の投影検証", () => {
   it("立体の門の柱を最初のカメラ（CAM0・DESIGN）で投影した位置が domain/layout.ts の project と 1px 以内で一致する", () => {
-    const gate = createScrollGate(makeStubToolkit(), makeStubMaterials());
+    const gate = drainSteps(createScrollGate(makeStubToolkit(), makeStubMaterials()));
     gate.group.updateMatrixWorld(true);
 
     const camera = new PerspectiveCamera(DESIGN.fov, DESIGN.w / DESIGN.h, 0.05, 420);
@@ -148,7 +149,7 @@ describe("createScrollGate 門柱の投影検証", () => {
 
   it("門の左右の扉を、x を反転した同じ高さと奥行きの位置に、同じ大きさで置く", () => {
     const materials = makeStubMaterials();
-    const gate = createScrollGate(makeStubToolkit(), materials);
+    const gate = drainSteps(createScrollGate(makeStubToolkit(), materials));
 
     const doors = gate.group.children.filter(
       (child): child is Mesh => child instanceof Mesh && child.material === materials.door,
@@ -168,7 +169,7 @@ describe("createScrollGate 門柱の投影検証", () => {
 
   it("門の腕木先端位置で、傾斜屋根板の下面が腕木上面以下で隙間なく接する", () => {
     const materials = makeStubMaterials();
-    const gate = createScrollGate(makeStubToolkit(), materials);
+    const gate = drainSteps(createScrollGate(makeStubToolkit(), materials));
     gate.group.updateMatrixWorld(true);
 
     const roofMeshes = gate.group.children.filter(
@@ -214,7 +215,7 @@ describe("createScrollGate 門柱の投影検証", () => {
 
   it("CAM0（1600×900 と 375×812）から前面の瓦の筆線頂点が傾斜屋根板に隠れない", () => {
     const materials = makeStubMaterials();
-    const gate = createScrollGate(makeStubToolkit(), materials);
+    const gate = drainSteps(createScrollGate(makeStubToolkit(), materials));
     gate.group.updateMatrixWorld(true);
 
     const roofMeshes = gate.group.children.filter(
@@ -305,7 +306,7 @@ describe("createScrollGate 門柱の投影検証", () => {
 describe("createScrollWalls と createScrollBridge", () => {
   it("塀は 5 区間すべてを本体・笠木・筆線の組で構築し、笠木の底面が WALL.h 以下である", () => {
     const materials = makeStubMaterials();
-    const walls = createScrollWalls(makeStubToolkit(), materials);
+    const walls = drainSteps(createScrollWalls(makeStubToolkit(), materials));
     walls.updateMatrixWorld(true);
     expect(walls.children).toHaveLength(SCROLL_WALL_SEGMENTS.length);
     for (const child of walls.children) {
@@ -323,7 +324,7 @@ describe("createScrollWalls と createScrollBridge", () => {
 
   it("橋は SCROLL_BRIDGE の位置と向きに床・欄干柱・橋脚・筆線を組み、橋脚が床板厚み内から地面以下へ接地する", () => {
     const materials = makeStubMaterials();
-    const bridge = createScrollBridge(makeStubToolkit(), materials);
+    const bridge = drainSteps(createScrollBridge(makeStubToolkit(), materials));
     bridge.updateMatrixWorld(true);
     expect(bridge.position.x).toBe(SCROLL_BRIDGE.x);
     expect(bridge.position.z).toBe(SCROLL_BRIDGE.z);

@@ -8,12 +8,17 @@ import {
   Scene,
   ShaderMaterial,
   Texture,
+  type WebGLRenderer,
 } from "three";
 import { INTRO } from "../../domain/intro-timing";
 import { isSeason, isTimeOfDay, type Season, type TimeOfDay } from "../../domain/season";
 import { SETTINGS_CHANGE } from "../../shared/site-settings/settings";
+import { present } from "../../shared/lib/present.logic";
+import { runSteps, yieldToMain } from "./build-steps.adapter";
+import type { Steps } from "./ink/steps.logic";
 import { createFrameLoop } from "./frame-loop.adapter";
 import { pixelRatio } from "./garden-camera.logic";
+import { skipsIntro } from "./garden-input.logic";
 import { runIntro, type IntroGarden } from "./garden-intro.adapter";
 import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
 import { createInkColor, createInkToolkit, type InkToolkit } from "./ink/ink-materials.adapter";
@@ -60,6 +65,9 @@ import {
 import { createScrollMargin } from "./scroll-margin.adapter";
 import { wireStations } from "./scroll-stations.adapter";
 
+/** 組み立てを、メインスレッドを空けずに続けてよい実時間（ms） */
+const SLICE_MS = 8;
+
 function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay, season: Season): void {
   const palette = INK_TIME_PALETTES[time];
   const u = toolkit.uniforms;
@@ -74,30 +82,61 @@ function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay, season: Season):
   u.uSnow.value = season === "winter" ? 1 : 0;
 }
 
-function buildTerrainAndGateScene(
-  toolkit: InkToolkit,
-  time: TimeOfDay,
+type BuildOptions = Readonly<{
+  season: Season;
+  time: TimeOfDay;
+  /** true なら、門をくぐる前の状態で組み立て、`enter` か `skip` を待つ */
+  intro: boolean;
+}>;
+
+/** 組み立ての途中の状態 */
+type Build = {
+  readonly canvas: HTMLCanvasElement;
+  readonly renderer: WebGLRenderer;
+  readonly scene: Scene;
+  /** 組み立ての間だけの listener を外す */
+  readonly listeners: AbortController;
+  readonly shouldStop: () => boolean;
+  toolkit: InkToolkit | null;
+  /** 組み立ての途中で WebGL のコンテキストを失った */
+  lost: boolean;
+  /** 組み立ての途中で、イントロを飛ばすキーを押した */
+  skipRequested: boolean;
+  released: boolean;
+  failed: boolean;
+};
+
+/** 足す順は、描く順の同点を決めるので変えない */
+function* gardenSteps(
+  build: Build,
   season: Season,
-): Readonly<{ scene: Scene; hasFalling: boolean }> {
-  const scene = new Scene();
-  scene.add(createScrollSky(toolkit, season, time));
+  time: TimeOfDay,
+): Steps<Readonly<{ hasFalling: boolean }>> {
+  const { scene } = build;
+  const toolkit = yield* createInkToolkit();
+  build.toolkit = toolkit;
+  applyBasePalette(toolkit, time, season);
+  yield;
+
+  scene.add(yield* createScrollSky(toolkit, season, time));
   scene.add(createScrollMist(toolkit));
   scene.add(createScrollGround(toolkit, season, SCROLL_MOSS));
-  scene.add(createScrollPlants(toolkit, season, time));
+  yield;
+  scene.add(yield* createScrollPlants(toolkit, season, time));
 
   const structureMaterials = createStructureMaterials(toolkit);
-  const gate = createScrollGate(toolkit, structureMaterials);
+  const gate = yield* createScrollGate(toolkit, structureMaterials);
   scene.add(gate.group);
-  scene.add(createScrollWalls(toolkit, structureMaterials));
+  scene.add(yield* createScrollWalls(toolkit, structureMaterials));
 
-  const stonesAndSand = createScrollStonesAndSand(toolkit);
+  const stonesAndSand = yield* createScrollStonesAndSand(toolkit);
   scene.add(stonesAndSand.group);
-  scene.add(createScrollPond(toolkit, stonesAndSand.stoneMat, time));
-  scene.add(createScrollBridge(toolkit, structureMaterials));
+  scene.add(yield* createScrollPond(toolkit, stonesAndSand.stoneMat, time));
+  scene.add(yield* createScrollBridge(toolkit, structureMaterials));
   const falling = createScrollFalling(toolkit, season, time);
   if (falling) scene.add(falling);
 
-  return { scene, hasFalling: falling !== null };
+  return { hasFalling: falling !== null };
 }
 
 function disposeScene(scene: Scene, toolkit: InkToolkit | null): void {
@@ -131,7 +170,15 @@ const wiring = new AbortController();
 
 function leave(): void {
   wiring.abort();
-  root.classList.remove("stage-on", "intro", "enter", "scene-ready", "garden-ready", "no-anim");
+  root.classList.remove(
+    "stage-on",
+    "intro",
+    "enter",
+    "scene-building",
+    "scene-ready",
+    "garden-ready",
+    "no-anim",
+  );
 }
 
 /** 画面の中央に最も近い本文の段落を返す */
@@ -162,21 +209,39 @@ function leaveKeepingPlace(): void {
 type Garden = IntroGarden &
   Readonly<{ pause: (paused: boolean) => void; finishPendingLand: () => void }>;
 
-type GardenOptions = Readonly<{
-  season: Season;
-  time: TimeOfDay;
-  /** true なら、門をくぐる前の状態で組み立て、`enter` か `skip` を待つ */
-  intro: boolean;
-  /** 場所を移るボタンを押したとき、移る前に呼ぶ */
-  endIntro: () => void;
-  /** 描けなくなったときに呼ぶ */
-  onBroken: () => void;
-}>;
+type GardenOptions = BuildOptions &
+  Readonly<{
+    /** 舞う物があり、動かし続ける */
+    hasFalling: boolean;
+    /** 場所を移るボタンを押したとき、移る前に呼ぶ */
+    endIntro: () => void;
+    /** 描けなくなったときに呼ぶ */
+    onBroken: () => void;
+  }>;
 
-function startGarden(
-  stage: HTMLElement,
-  { season, time, intro, endIntro, onBroken }: GardenOptions,
-): Garden | null {
+function releaseBuild(build: Build): void {
+  if (build.released) return;
+  build.released = true;
+  disposeScene(build.scene, build.toolkit);
+  build.toolkit?.dispose();
+  releaseRenderer(build.renderer);
+}
+
+/** 1 回だけ、ふつうのページに戻して、描く資源を手放す。`reason` があれば記録する */
+function failBuild(build: Build, reason?: unknown): void {
+  if (build.failed) return;
+  build.failed = true;
+  if (reason !== undefined) console.error(reason);
+  build.listeners.abort();
+  root.classList.remove("scene-building");
+  try {
+    leaveKeepingPlace();
+  } finally {
+    releaseBuild(build);
+  }
+}
+
+function beginBuild(stage: HTMLElement, { intro }: BuildOptions): Build | null {
   const canvas = stage.querySelector("canvas");
   if (!canvas) return null;
   ColorManagement.enabled = false;
@@ -184,13 +249,57 @@ function startGarden(
   if (!renderer) return null;
   renderer.outputColorSpace = LinearSRGBColorSpace;
 
+  const listeners = new AbortController();
+  const build: Build = {
+    canvas,
+    renderer,
+    scene: new Scene(),
+    listeners,
+    shouldStop: () =>
+      build.lost ||
+      !root.classList.contains("stage-on") ||
+      root.dataset["garden"] === "off" ||
+      (root.classList.contains("intro") && root.classList.contains("ink-failed")),
+    toolkit: null,
+    lost: false,
+    skipRequested: false,
+    released: false,
+    failed: false,
+  };
+  const on = { signal: listeners.signal };
+  canvas.addEventListener(
+    "webglcontextlost",
+    () => {
+      build.lost = true;
+    },
+    on,
+  );
+  if (intro) {
+    addEventListener(
+      "keydown",
+      (e) => {
+        if (skipsIntro(e.key)) build.skipRequested = true;
+      },
+      on,
+    );
+  }
+  root.classList.add("scene-building");
+  return build;
+}
+
+function startGarden(
+  build: Build,
+  stage: HTMLElement,
+  { time, intro, hasFalling, endIntro, onBroken }: GardenOptions,
+): Garden {
+  const { canvas, renderer, scene } = build;
+  const toolkit = present(build.toolkit);
+
   let stopped = false;
   let paused = root.dataset["motion"] === "off";
   let last = 0;
   let simSec = 3;
   const listeners = new AbortController();
-  let toolkit: InkToolkit | null = null;
-  let scene: Scene | null = null;
 
   let runFrame: (now: number) => void = () => {};
   const loop = createFrameLoop(
@@ -214,9 +323,7 @@ function startGarden(
     loop.cancel();
     listeners.abort();
     if (content) content.style.opacity = "";
-    if (scene) disposeScene(scene, toolkit);
-    toolkit?.dispose();
-    releaseRenderer(renderer);
+    releaseBuild(build);
   };
 
   let finishPendingLand: () => void = () => {};
@@ -235,12 +342,6 @@ function startGarden(
   };
 
   try {
-    toolkit = createInkToolkit();
-    applyBasePalette(toolkit, time, season);
-    const built = buildTerrainAndGateScene(toolkit, time, season);
-    scene = built.scene;
-    const hasFalling = built.hasFalling;
-
     const camera = new PerspectiveCamera(46, 1, 0.05, 420);
     const colors = SCROLL_TEXT_COLORS[time];
     const palette = INK_TIME_PALETTES[time];
@@ -403,7 +504,6 @@ function startGarden(
     };
 
     const draw = (now: number): void => {
-      if (!toolkit || !scene) return;
       if (document.hidden) {
         last = 0;
         return;
@@ -555,14 +655,14 @@ function startGarden(
         timers.push(
           setTimeout(() => handlers.cards(), INTRO.cards),
           setTimeout(() => {
-            if (toolkit) finishEntering(toolkit);
+            finishEntering(toolkit);
             handlers.done();
           }, INTRO.done),
         );
         loop.kick();
       },
       skip() {
-        if (phase === "garden" || !toolkit) return;
+        if (phase === "garden") return;
         finishEntering(toolkit);
         loop.runNow(performance.now());
       },
@@ -571,6 +671,93 @@ function startGarden(
   } catch (err) {
     cleanup();
     throw err;
+  }
+}
+
+/** 組み立てを終えた場面を描き、庭を開く。`scene-ready` を待つ側は直後に操作するので、同期で終える */
+function openGarden(
+  build: Build,
+  stage: HTMLElement,
+  { hasFalling }: Readonly<{ hasFalling: boolean }>,
+  options: BuildOptions,
+): void {
+  if (build.shouldStop()) {
+    failBuild(build);
+    return;
+  }
+  let endIntro: () => void = () => {};
+  let opened: Garden | null = null;
+  try {
+    const garden = startGarden(build, stage, {
+      ...options,
+      hasFalling,
+      endIntro: () => endIntro(),
+      onBroken: leaveKeepingPlace,
+    });
+    opened = garden;
+    build.listeners.abort();
+    root.classList.remove("scene-building");
+    root.classList.add("scene-ready");
+    performance.mark("garden-scene-ready");
+    root.addEventListener(
+      SETTINGS_CHANGE,
+      (event) => {
+        const change = event.detail;
+        if (!("on" in change)) return;
+        if (change.name === "motion") {
+          if (!change.on) endIntro();
+          garden.pause(!change.on);
+          return;
+        }
+        if (change.on) return;
+        try {
+          garden.finishPendingLand();
+          leaveKeepingPlace();
+        } catch (err) {
+          console.error(err);
+          leave();
+        } finally {
+          garden.stop();
+        }
+      },
+      { signal: wiring.signal },
+    );
+    const reveal = () => root.classList.add("garden-ready");
+    if (!options.intro) {
+      reveal();
+      return;
+    }
+    endIntro = runIntro(garden, [...document.querySelectorAll<HTMLElement>("[data-garden-card]")], {
+      root,
+      signal: wiring.signal,
+      reveal,
+      leave,
+    });
+    if (build.skipRequested || root.dataset["motion"] === "off") endIntro();
+  } catch (err) {
+    try {
+      failBuild(build, err);
+    } finally {
+      opened?.stop();
+    }
+  }
+}
+
+async function buildGarden(build: Build, stage: HTMLElement, options: BuildOptions): Promise<void> {
+  try {
+    const result = await runSteps(gardenSteps(build, options.season, options.time), {
+      sliceMs: SLICE_MS,
+      now: () => performance.now(),
+      yieldToMain,
+      shouldStop: build.shouldStop,
+    });
+    if (result.kind === "stopped") {
+      failBuild(build, build.lost ? "WebGL のコンテキストを失った" : undefined);
+      return;
+    }
+    openGarden(build, stage, result.value, options);
+  } catch (err) {
+    failBuild(build, err);
   }
 }
 
@@ -593,61 +780,18 @@ function boot(): void {
     leave();
     return;
   }
-  let garden: Garden | null = null;
-  let endIntro: () => void = () => {};
+  const options = { season, time, intro };
+  let build: Build | null = null;
   try {
-    if (stage !== null) {
-      garden = startGarden(stage, {
-        season,
-        time,
-        intro,
-        endIntro: () => endIntro(),
-        onBroken: leaveKeepingPlace,
-      });
-    }
+    if (stage !== null) build = beginBuild(stage, options);
   } catch (err) {
     console.error(err);
   }
-  if (!garden) {
+  if (stage === null || build === null) {
     leave();
     return;
   }
-  root.classList.add("scene-ready");
-  performance.mark("garden-scene-ready");
-  root.addEventListener(
-    SETTINGS_CHANGE,
-    (event) => {
-      const change = event.detail;
-      if (!("on" in change)) return;
-      if (change.name === "motion") {
-        if (!change.on) endIntro();
-        garden.pause(!change.on);
-        return;
-      }
-      if (change.on) return;
-      try {
-        garden.finishPendingLand();
-        leaveKeepingPlace();
-      } catch (err) {
-        console.error(err);
-        leave();
-      } finally {
-        garden.stop();
-      }
-    },
-    { signal: wiring.signal },
-  );
-  const reveal = () => root.classList.add("garden-ready");
-  if (!intro) {
-    reveal();
-    return;
-  }
-  endIntro = runIntro(garden, [...document.querySelectorAll<HTMLElement>("[data-garden-card]")], {
-    root,
-    signal: wiring.signal,
-    reveal,
-    leave,
-  });
+  void buildGarden(build, stage, options);
 }
 
 if (document.readyState === "complete") boot();

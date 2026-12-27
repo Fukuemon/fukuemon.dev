@@ -1,23 +1,24 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { drainSteps } from "./steps.logic";
 import { INK_NOISE_SEED, INK_NOISE_SIZE, generateInkNoisePixels } from "./ink-noise.logic";
 
 describe("generateInkNoisePixels", () => {
   it("同じシードからは完全に同じ RGBA ピクセル配列を生成する", () => {
-    const first = generateInkNoisePixels(32, 5);
-    const second = generateInkNoisePixels(32, 5);
+    const first = drainSteps(generateInkNoisePixels(32, 5));
+    const second = drainSteps(generateInkNoisePixels(32, 5));
     expect(first).toStrictEqual(second);
   });
 
   it("別のシードからは異なるピクセル配列を生成する", () => {
-    const a = generateInkNoisePixels(32, 5);
-    const b = generateInkNoisePixels(32, 19);
+    const a = drainSteps(generateInkNoisePixels(32, 5));
+    const b = drainSteps(generateInkNoisePixels(32, 19));
     expect(a).not.toStrictEqual(b);
   });
 
   it("指定サイズの RGBA 配列を返し、r・g・b 全チャンネルで値に幅があり alpha はすべて 255 になる", () => {
     const size = 16;
-    const pixels = generateInkNoisePixels(size, INK_NOISE_SEED);
+    const pixels = drainSteps(generateInkNoisePixels(size, INK_NOISE_SEED));
     expect(pixels.length).toBe(size * size * 4);
 
     let minR = 255;
@@ -46,12 +47,12 @@ describe("generateInkNoisePixels", () => {
   });
 
   it("引数を省くと既定サイズ（512×512）の配列を生成する", () => {
-    const pixels = generateInkNoisePixels();
+    const pixels = drainSteps(generateInkNoisePixels());
     expect(pixels.length).toBe(INK_NOISE_SIZE * INK_NOISE_SIZE * 4);
   });
 
   it("既定の引数の全画素が、固定した値から 1 バイトも変わらない", () => {
-    const hash = createHash("sha256").update(generateInkNoisePixels()).digest("hex");
+    const hash = createHash("sha256").update(drainSteps(generateInkNoisePixels())).digest("hex");
     expect(hash).toBe("bf724dd8407303327530936a31e42809495be4b786e361ee792eefca568c56a1");
   });
 });

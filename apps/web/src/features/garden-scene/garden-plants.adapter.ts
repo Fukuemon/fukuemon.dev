@@ -13,6 +13,7 @@ import {
 import type { Season, TimeOfDay } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
 import { rng } from "../../shared/lib/rng";
+import type { Steps } from "./ink/steps.logic";
 import { createTubeGeometry } from "./ink/ink-geometry.adapter";
 import { TAU, type Point3 } from "./ink/ink-geometry.logic";
 import { INK_ATLAS_TILES, type InkAtlasTile, type LeafInstance } from "./ink/ink-leaves.adapter";
@@ -265,7 +266,7 @@ function addFallenLeaves(
   }
 }
 
-function createTree(p: Planting, spec: TreeSpec): Group {
+function* createTree(p: Planting, spec: TreeSpec): Steps<Group> {
   const [x, z, s, dir, isPine, extra] = spec;
   const palette = INK_SEASON_PALETTES[p.season];
   const seed = x * 3 + z;
@@ -329,10 +330,12 @@ function createTree(p: Planting, spec: TreeSpec): Group {
       const tiles = [INK_ATLAS_TILES[first], INK_ATLAS_TILES[second]] as const;
       addLeafClump(p, rand, tip, size, tiles, wash, front);
     } else addBareTwigs(p, rand, [a, mid, tip], size, s, strokes);
+    yield;
   }
   if (isPine && p.winter && s > 1.2) addSnowRopes(strokes, trunk.curve, pads, s, dir);
 
   group.add(p.toolkit.createStrokeMesh(strokes.build()));
+  yield;
   if (wash.length) group.add(p.toolkit.createLeafMesh(wash));
   if (front.length) {
     const sorted = front.toSorted((a, b) => a[0] - b[0]).map(([, item]) => item);
@@ -537,12 +540,17 @@ function createTuftMesh(toolkit: PlantToolkit, key: string, items: readonly Leaf
 }
 
 /** 草は奥行きで描く順を決めるので、3m の升目ごとのメッシュに分ける */
-function createTuftMeshes(toolkit: PlantToolkit, tufts: readonly LeafInstance[]): Mesh[] {
+function* createTuftMeshes(toolkit: PlantToolkit, tufts: readonly LeafInstance[]): Steps<Mesh[]> {
   const cells = Map.groupBy(
     tufts,
     ({ position }) => `${Math.round(position[0] / 3)},${Math.round(position[2] / 3)}`,
   );
-  return [...cells].map(([key, items]) => createTuftMesh(toolkit, key, items));
+  const meshes: Mesh[] = [];
+  for (const [key, items] of cells) {
+    meshes.push(createTuftMesh(toolkit, key, items));
+    yield;
+  }
+  return meshes;
 }
 
 /**
@@ -553,10 +561,14 @@ function createTuftMeshes(toolkit: PlantToolkit, tufts: readonly LeafInstance[])
  * @returns 植栽と景物のグループ
  * @example
  * ```ts
- * scene.add(createScrollPlants(toolkit, "spring", "day"));
+ * scene.add(yield* createScrollPlants(toolkit, "spring", "day"));
  * ```
  */
-export function createScrollPlants(toolkit: PlantToolkit, season: Season, time: TimeOfDay): Group {
+export function* createScrollPlants(
+  toolkit: PlantToolkit,
+  season: Season,
+  time: TimeOfDay,
+): Steps<Group> {
   const { ink, paper, mist, white } = INK_TIME_PALETTES[time];
   const night = time === "night";
   const planting: Planting = {
@@ -575,14 +587,17 @@ export function createScrollPlants(toolkit: PlantToolkit, season: Season, time: 
   const lampMaterial = toolkit.createSolidMaterial({ tone: 0.5, cun: 0.2, foot: 0.3 });
   for (const spec of SCROLL_LANTERNS) {
     group.add(createLantern(toolkit, lampMaterial, time, spec));
+    yield;
   }
-  for (const spec of SCROLL_TREES) group.add(createTree(planting, spec));
+  for (const spec of SCROLL_TREES) group.add(yield* createTree(planting, spec));
   const lotusRims = addSeasonalGrowth(planting);
   if (lotusRims) group.add(lotusRims);
+  yield;
   if (planting.flat.length) {
     group.add(toolkit.createLeafMesh(planting.flat, { renderOrder: 1.5 }));
+    yield;
   }
-  group.add(...createTuftMeshes(toolkit, planting.tufts));
+  group.add(...(yield* createTuftMeshes(toolkit, planting.tufts)));
   return group;
 }
 

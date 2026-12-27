@@ -51,11 +51,13 @@ type StageFns = {
  * 場面のバンドルの読み込みに失敗したときと、6 秒の後に場面の準備（class `scene-ready`）ができていないときは、付けた class を外し、ふつうのページに戻す。記録は戻さない。
  * 墨の絵と署名のファイルの読み込みの失敗が、class `intro` があるうちに届いたときと、6 秒の後に場面の準備ができていて墨の絵が届いていない（class `ink-ready` が無い）ときは、class `ink-failed` を付ける。場面のバンドルが、この class を読み、庭を止めて、ふつうのページに戻す。
  * 通信が応答を返さずに止まると、読み込みの失敗が届かないので、6 秒で打ち切る。
+ * 場面の組み立てはメインスレッドを空けながら進むので、6 秒の時点で組み立ての途中（class `scene-building`）なら判定せず、100ms ごとに確かめて、組み立てが終わってから判定する。
  *
  * `head` の inline script に文字列にして埋め込むので、この関数の外の名前を参照しない。
  */
 export function applyStage(env: StageEnv, fns: StageFns): void {
   const sceneTimeoutMs = 6000;
+  const buildPollMs = 100;
   const root = env.root;
   const pickedSeason = root.dataset["seasonSetting"];
   const pickedTime = root.dataset["timeSetting"];
@@ -79,11 +81,13 @@ export function applyStage(env: StageEnv, fns: StageFns): void {
     ink(() => {
       if (root.classList.contains("intro")) root.classList.add("ink-failed");
     });
-  env.later(() => {
-    if (!root.classList.contains("scene-ready")) plain();
+  const judge = () => {
+    if (root.classList.contains("scene-building")) env.later(judge, buildPollMs);
+    else if (!root.classList.contains("scene-ready")) plain();
     else if (ink && root.classList.contains("intro") && !root.classList.contains("ink-ready"))
       root.classList.add("ink-failed");
-  }, sceneTimeoutMs);
+  };
+  env.later(judge, sceneTimeoutMs);
 }
 
 /**
