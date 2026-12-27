@@ -100,8 +100,20 @@ apps/playground/
   src/
     app/               組み立ての場所。起動、runtimes の読み取りと画面の切り替え、読み込みの失敗の表示、ページの地と題
     features/
-      node-workspace/  Node の実行環境の画面。コードのエディタのコンポーネント、SQL の表示の切り替え、ページのヘッダ、広い配置と狭い配置、ペイン、端末、プレビュー、HTTP、コンソール、ファイルのツリー、セッションと保存の制御
-      sql-workspace/   SQL のパネルだけの画面と、その状態
+      ide/             Node の実行環境の画面
+        layout/        広い配置と狭い配置、下のタブ、ペインの枠の組み立て
+        controls/      ツールバー、通知、起動し直し、状態の行
+        devtools/      HTTP とコンソール
+        editor/        コードのエディタ、パンくず、ファイルとの同期
+        files/         ファイルのツリーと操作
+        preview/       プレビュー、起動の案内、ポート
+        sql/           SQL と ER 図のペイン、SQL の表示の切り替え
+        terminal/      ログと端末の表示、端末のキーと色
+        state/         2 つ以上のディレクトリが読む Context、選択、ツリー、言語、エディタの状態
+        session/       セッション
+          launch/      起動、起動し直し、install、端末の接続
+          save/        保存、保存の規則、下書き、読み戻し
+      sql-client/      SQL のパネルだけの画面と、その状態
       licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
     infrastructure/
       project/         埋め込みの ID、プロジェクトの JSON の読み込み
@@ -121,7 +133,7 @@ apps/playground/
 ```
 
 - 機能は互いに import せず、並べるのは `app/` だけとする。
-- `features/licenses/` は `@fukuemon/node-runtime` を import せず、起点の JSON を自分で検証する。`@fukuemon/node-runtime/unkernel` を import するのは、`features/node-workspace/runtime-backend.adapter.ts` だけである。
+- `features/licenses/` は `@fukuemon/node-runtime` を import せず、起点の JSON を自分で検証する。`@fukuemon/node-runtime/unkernel` を import するのは、`features/ide/session/launch/runtime-backend.adapter.ts` だけである。
 - 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
 - `shared/page-header/` は、`infrastructure/` と `domain/samples/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `domain/samples/` から読んで props で渡す。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
@@ -136,8 +148,8 @@ apps/playground/
 ```mermaid
 flowchart TB
   app["app/"]
-  node["features/node-workspace"]
-  sql["features/sql-workspace"]
+  node["features/ide"]
+  sql["features/sql-client"]
   licenses["features/licenses"]
   infrastructure["infrastructure/project、persistence"]
   domain["domain/project、runtime、samples"]
@@ -187,22 +199,22 @@ flowchart TB
   - `shared/sql-console/` から `@fukuemon/sql-runtime`
   - `infrastructure/persistence/` から `infrastructure/project/`
 - `app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
-- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/node-workspace/` が持つ。`shared/sql-console/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
+- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/ide/session/` が持つ。`shared/sql-console/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
 - `apps/playground` の `package.json` には、`unkernel` を依存として書かない。
 
 ### React のツリーと状態
 
-- Context は `src/features/node-workspace/` に 2 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
+- Context は `src/features/ide/state/` に 2 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
   - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。記事の枠では起動前からファイルを編集できるよう、エディタはこの Promise の完了を待たない。
   - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
   - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
 - ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
-- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/infrastructure/project/` が、起動の Promise は `src/features/node-workspace/` が持つ。
+- `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/infrastructure/project/` が、起動の Promise は `src/features/ide/session/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
 - タブで切り替えるペインは `Activity` で包み、隠している間の記録は store が持つ。xterm.js の端末は `Activity` で隠すと破棄されるので、ログやターミナルのタブに戻したときに作り直し、出力を書き直す。
-- 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-workspace/` のモジュールの store で持つ。
-- 読み込み直しを見分ける印は、`src/features/node-workspace/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
+- 実行中かどうかは、Node の実行環境では `useTransition` で、SQL のパネルだけの画面では `src/features/sql-client/` のモジュールの store で持つ。
+- 読み込み直しを見分ける印は、`src/features/ide/session/launch/` の React に依らないモジュールが、Node の実行環境を起動するときに 1 度だけ読み、`pagehide` と `pageshow` で書く。iOS と iPadOS かは `@fukuemon/ui` の `isAppleTouchDevice` で見分ける。
   - 印のキーは、訪問者のファイルの保存のキー（`workspaceKey`）ごとに分ける。記事の枠で教材を切り替えても、別の教材の印を読んだり消したりしないためである。
   - sessionStorage の取得か書き込みが例外を投げたときは、読み込み直しと判定せず、例外を起動と入力の処理に伝えない。
   - 印が残っていたかと、保存したファイルが残っていたかは、起動の Promise と同じモジュールの store に置き、ページのヘッダが読んで `Toast` として出す。「実行」と「実行環境を起動し直す」で store から消す。
@@ -301,10 +313,10 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
   - エディタからの書き込み（`editorFiles.write`）が失敗して未反映の入力が画面に残る間も、ファイルごとに保存待ちを保つ。新規ファイルの作成、ディレクトリの作成、名前の変更、削除など、画面に入力が残らない操作の失敗では保持しない。保持した失敗は、同じファイルへの新しい書き込みが成功して保存が終わるか、ファイルの削除、名前変更、起動し直し、初期の状態に戻す操作で外す。
   - 訪問者が操作したかの印（`session-state.logic.ts` の `visitorActed`）は、ファイルの変更、ターミナルの入力、実行、入力欄の SQL の変更で立て、初期の状態に戻すと外す。IndexedDB を読めないときは、印が立った後の変更を待つ扱いのままにする。
   - SQL のパネルだけの画面では、入力欄の SQL を保存できていないとき、保存に失敗したとき、DB を変える SQL を実行した後に確認する。SQL を実行している間（実行中の SELECT を含む）と、トランザクションを開いたままにしている間も確認する。SELECT だけを実行し終えた後、`COMMIT` か `ROLLBACK` で閉じた後に DB を変えていないとき、開いただけでは確認しない。
-  - DB を変えたかは、トランザクション ID が振られたかと、その ID の状態で決める（`src/features/sql-workspace/write-probe.logic.ts`）。
+  - DB を変えたかは、トランザクション ID が振られたかと、その ID の状態で決める（`src/features/sql-client/write-probe.logic.ts`）。
     トランザクションの外で実行の前後に `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読む。進んだ ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。`nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
   - トランザクションが開いている間は検出用の SQL を実行せず、`COMMIT` か `ROLLBACK` などで閉じた後にトランザクション ID の変化と `pg_xact_status` で判定する。`BEGIN` の直後に検出用の `SELECT` を挟むと `SET TRANSACTION` がエラーになるためである。
-- 保存しないファイルの規則は `src/features/node-workspace/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
+- 保存しないファイルの規則は `src/features/ide/session/save/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
   - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` は、ソースにも使う名前なので入れない。
   - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるためである。
   - シンボリックリンク、`isSafeFilePath` に合わないパス、1 MB を超えるファイル、テキストとして読めないファイル。
@@ -322,7 +334,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
 
 ### 実行環境と origin
 
-Node の実行環境は unkernel で起動する。`src/features/node-workspace/runtime-backend.adapter.ts` だけが `@fukuemon/node-runtime/unkernel` を import する。
+Node の実行環境は unkernel で起動する。`src/features/ide/session/launch/runtime-backend.adapter.ts` だけが `@fukuemon/node-runtime/unkernel` を import する。
 教材の ID は、埋め込みの ID かサンプルの ID から `materialIdOf`（`src/domain/project/material-id.ts`）で決める。
 
 unkernel は、次の 2 つの origin を使う（`src/shared/lib/runtime-origins.ts`）。
@@ -459,7 +471,7 @@ sequenceDiagram
   P->>R: 起動コマンドを実行する
 ```
 
-- `bootUnkernelRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/node-workspace/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
+- `bootUnkernelRuntime`、`npm install`、起動のコマンドは、起動の Promise を持つ `src/features/ide/session/` のモジュールが進める。React のコンポーネントは、Effect の中でプロセスを起動しない。
 - 記事の枠では、起動前と起動中のファイル操作を `draft-table.logic.ts` と `draft-files.adapter.ts` のファイルの表で受け付ける。エディタとツリーには `workspace-files.adapter.ts` が変わらない操作の口を渡す。
   - 起動に渡した表の写しと起動後の表の差を `flush-draft.adapter.ts` で実行環境へ書き、差が空になるまで繰り返す。
   - 差が空になったら、`await` を挟まずに表の保存監視を止め、実行環境の保存監視を付け、書き込み先を実行環境へ切り替える。
@@ -492,7 +504,7 @@ sequenceDiagram
 - 起動できないときは理由と対応ブラウザを表示する。単独のページでは初期ファイルを読み取り専用で出し、記事では書き換えを画面と保存先に残す。起動に失敗した後は、コードに触れても起動せず、「実行環境を起動し直す」で起動する。
 - ログは `npm install` と起動コマンドの出力を表示し、入力を受けない。ターミナルは Node の実行環境のシェルに入力を送り、最初のプロンプトから出力を表示する。
   - 訪問者がシェルを終了したときは、同じ実行環境でシェルを起動し直し、最後の行で入力を続けられるようにする。
-- `src/features/node-workspace/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。\
+- `src/features/ide/session/launch/install-skip.logic.ts` は、入っている依存が作業ディレクトリのとおりかを判定する。\
   `package.json` と `package-lock.json` を `node_modules/.package-lock.json` と比べ、一致するときは自動の `npm install` を省く。\
   `package.json` に `overrides` か `workspaces` があるときは省かない。\
   省いたときは、成功したときと同じに扱う。
@@ -504,7 +516,7 @@ sequenceDiagram
 - 訪問者は、ターミナルで実行環境のシェルを制限なしで使う。
   - ADR: [訪問者に Node の実行環境のシェルを制限なしで使わせ、動かせるかをブラウザの名前でなく起動を試して判定する](adr/unrestricted-shell.md)
 
-SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-workspace/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
+SQL のパネルだけの画面は、Node の実行環境を起動しない。`src/features/sql-client/session.adapter.ts` が、埋め込みの ID ごとに 1 つの `SqlSession` を作る。  
 作成時に `SqlDatabase` を `@fukuemon/runtime-bridge` に `sql` として登録する。  
 DB を使う `node` のプロジェクトを `runtimes=sql` で開くときは、Node の実行環境と同じ IndexedDB の DB に SQL を送る。
 

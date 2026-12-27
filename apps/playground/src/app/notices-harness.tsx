@@ -10,17 +10,17 @@ import {
   fakeLogTerminal,
   fakeNodeSession,
   fakeRuntime,
-} from "../features/node-workspace/fake-session.adapter";
-import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
-import type { NodeSession } from "../features/node-workspace/session.adapter";
+} from "../features/ide/session/fake-session.adapter";
+import { NodeLayout } from "../features/ide/layout/NodeLayout.container";
+import type { NodeSession } from "../features/ide/session/session.adapter";
 import type {
   ReloadNotice,
   Startup,
   WorkspaceState,
-} from "../features/node-workspace/session-state.logic";
-import { fakeSqlSession } from "../features/sql-workspace/fake-session.adapter";
-import type { SqlSession } from "../features/sql-workspace/session.adapter";
-import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
+} from "../features/ide/session/session-state.logic";
+import { fakeSqlSession } from "../features/sql-client/fake-session.adapter";
+import type { SqlSession } from "../features/sql-client/session.adapter";
+import { SqlOnlyView } from "../features/sql-client/SqlOnlyView.container";
 import { parseRuntimes } from "../domain/runtime/runtimes";
 import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
 import { noticeReturnFocusRef } from "../shared/notices/return-focus";

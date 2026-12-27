@@ -3,14 +3,14 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { INSTALL_FAILED_TITLE } from "../features/node-workspace/messages.logic";
+import { INSTALL_FAILED_TITLE } from "../features/ide/session/messages.logic";
 import {
   fakeLogTerminal,
   fakeRuntime,
   fakeRuntimeFiles,
   fakeWorkerSqlDatabase,
-} from "../features/node-workspace/fake-session.adapter";
-import type { Startup } from "../features/node-workspace/session-state.logic";
+} from "../features/ide/session/fake-session.adapter";
+import type { Startup } from "../features/ide/session/session-state.logic";
 import { createStore } from "../shared/store/store";
 import { nodeSession, noisySqlSession, renderNode, renderSql } from "./notices-harness";
 

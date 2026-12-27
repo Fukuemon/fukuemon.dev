@@ -34,7 +34,7 @@ verified_commit: unverified
 
 持たないもの。
 
-- いつ起動し、いつ起動し直し、いつ保存するか。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#起動から実行まで)の `src/features/node-workspace/` が持ち、保存は同じ文書の[保存](../../apps/playground/DesignDoc.md#保存)にある。
+- いつ起動し、いつ起動し直し、いつ保存するか。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#起動から実行まで)の `src/features/ide/session/` が持ち、保存は同じ文書の[保存](../../apps/playground/DesignDoc.md#保存)にある。
 - DB の接続の中継。[@fukuemon/runtime-bridge](../runtime-bridge/DesignDoc.md) が持つ。
 - 記録の表示。`apps/playground` のペインと `@fukuemon/ui` が持つ。
 
@@ -69,7 +69,7 @@ packages/node-runtime/src/
   - `onNotice` の値は、`packages-reset`、`packages-reset-after-failure`、`not-persisted`、`not-persisted-browser` の 4 つである。
   - `packages-reset` はバージョンの変更で追加のパッケージが消えたことを知らせる。`packages-reset-after-failure` は、永続のディスクでの起動が一度も完了しないうちに記録にあるディスクを捨てて起動したとき、追加のパッケージが消えたことを知らせる。
   - 残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
-- `bootUnkernelRuntime` と `createUnkernelBackend` は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
+- `bootUnkernelRuntime` と `createUnkernelBackend` は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/ide/session/launch/runtime-backend.adapter.ts` だけである。
 
 ### RuntimeBackend
 
