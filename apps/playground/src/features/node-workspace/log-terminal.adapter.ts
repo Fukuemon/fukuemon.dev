@@ -24,7 +24,7 @@ const ESC = "\u001B";
  * 端末が、出力の中の問い合わせに自分で返した応答。訪問者の入力ではない。
  * カーソルの位置（R）、端末の種類（c、>c）、状態（n）、窓の大きさ（t）、モードの報告（$y）を拾う。Shift+F3 の `ESC[1;2R` も応答として扱う。
  */
-const isTerminalReply = (data: string) =>
+export const isTerminalReply = (data: string) =>
   data.startsWith(ESC) &&
   data
     .split(ESC)

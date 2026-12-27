@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createOutputLog } from "@fukuemon/node-runtime";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -249,15 +250,32 @@ describe("LogTerminalView の起動前の案内", () => {
     expect(written).toEqual(["\u001B[2m文字を入力すると、実行環境を起動します。\u001B[0m\r\n"]);
   });
 
-  it("出力が既にあるか idleHint が無いときは、案内を出さない", () => {
-    const withOutput = fakeLogTerminal({
-      output: { read: () => "$ node\r\n", subscribe: () => () => undefined },
+  it.each<[string, string, string | undefined, string]>([
+    ["出力が既にある", "$ node\r\n", "文字を入力すると、実行環境を起動します。", "$ node\r\n"],
+    ["idleHint が無い", "", undefined, ""],
+  ])("%sときは、案内を出さない", (_, output, idleHint, expected) => {
+    const log = fakeLogTerminal({
+      output: { read: () => output, subscribe: () => () => undefined },
     });
-    show(withOutput, undefined, "文字を入力すると、実行環境を起動します。");
-    expect(written).toEqual(["$ node\r\n"]);
-
-    written.length = 0;
-    show(fakeLog());
-    expect(written).toEqual([""]);
+    show(log, undefined, idleHint);
+    expect(written).toEqual([expected]);
   });
+
+  /** 端末の画面に残る文字。初期に戻す制御の文字より前は、画面から消える。 */
+  const screen = () => written.join("").split("\u001Bc").at(-1);
+
+  it.each([["案内を外した後に出力が届く"], ["案内を外す前に最初の出力が届く"]])(
+    "%sと、案内は残らず、出力は全て残る",
+    (order) => {
+      const output = createOutputLog();
+      const log = fakeLogTerminal({ output });
+      const hint = "文字を入力すると、実行環境を起動します。";
+      show(log, undefined, hint);
+      if (order === "案内を外す前に最初の出力が届く") act(() => output.append("$ npm install\r\n"));
+      show(log);
+      if (order === "案内を外した後に出力が届く") act(() => output.append("$ npm install\r\n"));
+      act(() => output.append("added 1 package\r\n"));
+      expect(screen()).toBe("$ npm install\r\nadded 1 package\r\n");
+    },
+  );
 });
