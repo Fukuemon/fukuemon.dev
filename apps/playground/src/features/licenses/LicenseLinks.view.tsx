@@ -7,10 +7,10 @@ import styles from "./LicensesView.module.css";
 export function LicenseLinks({ links }: { links: readonly LicenseLink[] }) {
   return (
     <ul aria-label="ライセンスとソース" className={styles["list"]}>
-      {links.map(({ id, label, href }) => (
+      {links.map(({ id, label, elementName, href }) => (
         <li key={id}>
           <Link
-            data-element={`「${label}」リンク`}
+            data-element={elementName}
             data-kind="操作"
             data-testid={`playground-licenses-${id}`}
             href={href}
