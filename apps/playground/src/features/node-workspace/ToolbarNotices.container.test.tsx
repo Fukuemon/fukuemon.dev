@@ -49,7 +49,15 @@ function renderNotices(input: Partial<Input>) {
   return latest;
 }
 
+/** 読み上げの領域で text を読んでいる要素の役割。 */
+const spokenRoles = (text: string) =>
+  [...document.querySelectorAll('[role="alert"] > span, output > span')]
+    .filter((element) => element.textContent === text)
+    .map((element) => element.parentElement?.getAttribute("role") ?? "status");
+
 afterEach(cleanup);
+
+const TONE_LABEL = { warning: "注意", info: "お知らせ" } as const;
 
 describe("続く状態の通知", () => {
   it.each([
@@ -77,6 +85,7 @@ describe("続く状態の通知", () => {
       { id: "save", kind: "danger", label: title, title, message },
     ]);
     expect(screen.getByTestId("toast").textContent).toContain(message);
+    expect(spokenRoles(`失敗: ${title} ${message}`)).toStrictEqual(["alert"]);
   });
 
   it.each([
@@ -155,6 +164,8 @@ describe("続く状態の通知", () => {
       ]),
     ).toStrictEqual([[kind, label, title, message, actionLabel]]);
     expect(screen.queryByTestId("toast")).toBeNull();
+    const [spokenKind, role] = kind === "danger" ? ["失敗", "alert"] : [TONE_LABEL[kind], "status"];
+    expect(spokenRoles(`${spokenKind}: ${title} ${message}`)).toStrictEqual([role]);
   });
 
   it("復帰の操作は、対応する処理を呼ぶ", () => {
@@ -183,43 +194,56 @@ describe("Toast だけの通知", () => {
       { resetFailed: true },
       "初期の状態に戻せませんでした",
       "保存したファイルを削除できませんでした。ファイルは前のままです。",
+      "失敗",
+      "alert",
     ],
     [
       "読み込み直し（ファイルあり）",
       { reloadNotice: "restored" },
       "メモリ不足で再読み込みしました",
       "保存したファイルは残っています。node_modules、ログ、動いていたサーバーは消えました。ターミナルで作成したプロジェクトでは、npm install を実行し直してください。",
+      "注意",
+      "status",
     ],
     [
       "読み込み直し（ファイルなし）",
       { reloadNotice: "missing" },
       "メモリ不足で再読み込みしました",
       "保存したファイルは残っていませんでした。node_modules、ログ、動いていたサーバーも消えました。ターミナルで作成したプロジェクトでは、npm install を実行し直してください。",
+      "注意",
+      "status",
     ],
     [
       "install の前の注意",
       { installWarning: true },
       "iPhone と iPad ではメモリ不足になることがあります",
       "大きなパッケージをインストールすると、ページが再読み込みされ、ファイルやログが消えることがあります。パソコンのブラウザではメモリに余裕があります。",
+      "注意",
+      "status",
     ],
     [
       "実行環境が新しくなった",
       { bootNotice: "packages-reset" },
       "実行環境が新しくなりました",
       "追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
+      "お知らせ",
+      "status",
     ],
     [
       "起動の失敗の後に作り直した",
       { bootNotice: "packages-reset-after-failure" },
       "実行環境を作り直しました",
       "起動に失敗したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
+      "お知らせ",
+      "status",
     ],
-  ] as const)("%sは、件数に残さない", (_, state, title, message) => {
+  ] as const)("%sは、件数に残さない", (_, state, title, message, kind, role) => {
     const latest = renderNotices(state);
     const toast = screen.getByTestId("toast");
     expect(toast.textContent).toContain(title);
     expect(toast.textContent).toContain(message);
     expect(latest.items).toStrictEqual([]);
+    expect(spokenRoles(`${kind}: ${title} ${message}`)).toStrictEqual([role]);
   });
 });
 

@@ -66,7 +66,7 @@ export function MenuWithHelp({
     testId: "playground-code-menu-help",
   };
   return (
-    <span className={styles["root"]} ref={rootRef}>
+    <span className={styles["root"]} data-notice-return="more" ref={rootRef}>
       <ActionMenu
         density="compact"
         items={[...items, ...(hasHelp ? [help] : []), ...trailingItems]}

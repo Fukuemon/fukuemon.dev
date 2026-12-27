@@ -10,3 +10,9 @@
 .root > section {
   flex: 1;
 }
+
+.failure {
+  flex-shrink: 0;
+  padding-inline: var(--app-space-sm);
+  overflow-wrap: anywhere;
+}

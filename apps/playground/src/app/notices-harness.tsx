@@ -23,6 +23,7 @@ import type { SqlSession } from "../features/sql-workspace/session.adapter";
 import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
 import { parseRuntimes } from "../domain/runtime/runtimes";
 import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
+import { noticeReturnFocusRef } from "../shared/notices/return-focus";
 import type { ShownResult } from "../shared/sql-console/useSqlRun";
 import { createStore } from "../shared/store/store";
 import { CodeMain } from "./CodeMain";
@@ -107,7 +108,7 @@ export const renderNode = async ({
   // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
   act(async () =>
     render(
-      <ToastProvider>
+      <ToastProvider fallbackFocusRef={noticeReturnFocusRef}>
         {onToast !== undefined && <ToastBridge onToast={onToast} />}
         <CodeMain column={false} embedded={embedded}>
           <NodeLayout
@@ -160,7 +161,7 @@ export const renderSql = async ({
   // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
   act(async () =>
     render(
-      <ToastProvider>
+      <ToastProvider fallbackFocusRef={noticeReturnFocusRef}>
         <CodeMain column embedded={embedded}>
           <SqlOnlyView
             embedded={embedded}

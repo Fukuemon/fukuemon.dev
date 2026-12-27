@@ -88,6 +88,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   commandFailed: createStore(false),
   reloadNotice: createStore(undefined),
   busy: createStore(false),
+  recoveries: createStore(0),
   startup: createStore<Startup>({ kind: "started" }),
   sqlQuery: createStore(""),
   setSqlQuery: noop,

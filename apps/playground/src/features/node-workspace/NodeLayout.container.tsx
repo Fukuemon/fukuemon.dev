@@ -1,4 +1,5 @@
-import { type ReactNode, useReducer, useState, useSyncExternalStore } from "react";
+import { useToast } from "@fukuemon/ui";
+import { type ReactNode, useEffect, useReducer, useState, useSyncExternalStore } from "react";
 
 import type { Panes, RuntimeSelection } from "../../domain/runtime/runtimes";
 import { type EditorStates, EditorStatesContext } from "../../shared/code-editor/editor-states";
@@ -8,7 +9,7 @@ import { useLayoutMode } from "../../shared/layout/useLayoutMode";
 import { RuntimeContext, SelectionContext } from "./useRuntimeContext";
 import { EditorStatusContext, createEditorStatusStore } from "./useEditorStatus";
 import { NarrowPanes, type NarrowPane } from "./NarrowPanes.container";
-import { SQL_TRANSACTION_HINT } from "./messages.logic";
+import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "./messages.logic";
 import { type BottomTab, initialSelection, selectionReducer } from "./selection.logic";
 import type { NodeSession } from "./session.adapter";
 import { StatusBar } from "./StatusBar.container";
@@ -61,12 +62,22 @@ export function NodeLayout({
   );
   // constraint: SQL のペインは隠れるか作り直されるので、トランザクションの状態はここで持つ。初期の状態に戻す前の実行の結果は数えない
   const [transaction, setTransaction] = useState({ resets: sqlResets, open: false });
+  // constraint: 停止した DB のトランザクションは残らないので、記録を消して、戻った後に通知を復活させない
+  if (database?.kind === "stopped" && transaction.open) {
+    setTransaction({ ...transaction, open: false });
+  }
   useDatabaseNotices({
     database,
     stoppedHint: SQL_STOPPED_HINT,
     transactionHint:
       transaction.open && transaction.resets === sqlResets ? SQL_TRANSACTION_HINT : undefined,
   });
+  // constraint: FilesPane は配置が替わると作り直されるので、残った失敗の通知はここで消す
+  const { removeNotice } = useToast();
+  useEffect(
+    () => session.recoveries.subscribe(() => removeNotice(FILE_FAILURE_NOTICE_ID)),
+    [session, removeNotice],
+  );
   const showLog = () => {
     dispatch({ type: "select-bottom", tab: "log" });
     setNarrowPane("terminal");
@@ -113,13 +124,13 @@ export function NodeLayout({
               <NarrowPanes
                 database={panes.sql}
                 embedded={embedded}
-                footer={<StatusBar details={false} />}
+                footer={<StatusBar details={false} embedded={embedded} />}
                 mode={mode}
                 onSelectPane={setNarrowPane}
                 pane={narrowPane}
               />
             )}
-            {mode === "wide" && <StatusBar details={!embedded} />}
+            {mode === "wide" && <StatusBar details={!embedded} embedded={embedded} />}
           </EditorStatusContext>
         </EditorStatesContext>
       </SelectionContext>

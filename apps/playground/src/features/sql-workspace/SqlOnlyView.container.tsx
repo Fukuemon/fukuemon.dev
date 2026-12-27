@@ -139,7 +139,7 @@ export function SqlOnlyView({
       actions={
         embedded && reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
       }
-      footer={<StatusBarFrame />}
+      footer={<StatusBarFrame embedded={embedded} />}
       editorStates={editorStates}
       embedded={embedded}
       shown={{ value: shown }}
@@ -170,7 +170,11 @@ export function SqlOnlyView({
   );
 
   return (
-    <div className={mode === "wide" ? styles["wide"] : styles["contents"]} ref={rootRef}>
+    <div
+      className={mode === "wide" ? styles["wide"] : styles["contents"]}
+      data-notice-return="tabs"
+      ref={rootRef}
+    >
       {embedded ? (
         title
       ) : (
@@ -213,7 +217,7 @@ export function SqlOnlyView({
       )}
       {!narrow && (
         <div className={styles["statusBar"]}>
-          <StatusBarFrame />
+          <StatusBarFrame embedded={embedded} />
         </div>
       )}
       {reset.dialog}

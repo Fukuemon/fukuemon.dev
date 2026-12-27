@@ -80,7 +80,7 @@ export function LogTerminalView({
           >
             {text}
           </pre>
-          <div className={styles["textBar"]}>
+          <div className={styles["textBar"]} data-toast-avoid="bottom">
             <p className={styles["hint"]}>{terminalTextHint}</p>
             <Button
               data-element="「端末に戻る」ボタン"

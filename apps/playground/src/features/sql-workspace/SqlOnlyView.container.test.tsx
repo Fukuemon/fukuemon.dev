@@ -326,12 +326,19 @@ describe("SqlOnlyView の通知", () => {
             projectName="SQL"
             session={session}
           />
+          <ToastViewport testIds={{ toast: "toast" }} />
         </ToastProvider>,
       );
     });
   };
   const notices = () =>
-    latest.items.map(({ label, title, message }) => ({ label, title, message }));
+    latest.items.map(({ kind, label, title, message }) => ({ kind, label, title, message }));
+  /** 読み上げの領域で text を読んでいる要素の役割。 */
+  const spokenRoles = (text: string) =>
+    [...document.querySelectorAll('[role="alert"] > span, output > span')]
+      .filter((element) => element.textContent === text)
+      .map((element) => element.parentElement?.getAttribute("role") ?? "status");
+  const toast = () => document.querySelector('[data-testid="toast"]');
 
   it.each([
     [
@@ -349,8 +356,17 @@ describe("SqlOnlyView の通知", () => {
       await open({ ...createSession(), inTransaction }, { nodeDatabase });
       await act(async () => inTransaction.set(true));
       expect(notices()).toStrictEqual([
-        { label: "トランザクション中", title: "トランザクションが開いたままです", message },
+        {
+          kind: "info",
+          label: "トランザクション中",
+          title: "トランザクションが開いたままです",
+          message,
+        },
       ]);
+      expect(spokenRoles(`お知らせ: トランザクションが開いたままです ${message}`)).toStrictEqual([
+        "status",
+      ]);
+      expect(toast()).toBeNull();
       await act(async () => inTransaction.set(false));
       expect(notices()).toStrictEqual([]);
     },
@@ -365,8 +381,10 @@ describe("SqlOnlyView の通知", () => {
       const stopped = { kind: "stopped", reason: "異常終了" } as const;
       await open({ ...createSession(), status: createStore(stopped) }, { nodeDatabase });
       expect(notices()).toStrictEqual([
-        { label: "DB が停止しました", title: "DB が停止しました", message },
+        { kind: "danger", label: "DB が停止しました", title: "DB が停止しました", message },
       ]);
+      expect(spokenRoles(`失敗: DB が停止しました ${message}`)).toStrictEqual(["alert"]);
+      expect(toast()).toBeNull();
       await act(async () => tab("結果")?.click());
       const result = byTestId("playground-code-sql-result");
       expect(result?.textContent).toContain("DB が停止しました");
@@ -381,11 +399,16 @@ describe("SqlOnlyView の通知", () => {
       await open({ ...createSession(), saveFailed: createStore(true) }, { embedded });
       expect(notices()).toStrictEqual([
         {
+          kind: "danger",
           label: "保存できませんでした",
           title: "保存できませんでした",
           message: "次に SQL を変えたときに、もう一度保存します。",
         },
       ]);
+      expect(
+        spokenRoles("失敗: 保存できませんでした 次に SQL を変えたときに、もう一度保存します。"),
+      ).toStrictEqual(["alert"]);
+      expect(toast()?.textContent).toContain("保存できませんでした");
       expect(container.textContent).not.toContain("保存しました");
     },
   );
@@ -415,8 +438,11 @@ describe("SqlOnlyView の通知", () => {
     });
     await act(async () => byTestId("playground-code-reset")?.click());
     await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
-    expect(document.querySelector('[data-testid="toast"]')?.textContent).toContain(
-      "DB または保存した SQL を削除できませんでした。もう一度「初期の状態に戻す」を押してください。",
-    );
+    const message =
+      "DB または保存した SQL を削除できませんでした。もう一度「初期の状態に戻す」を押してください。";
+    expect(document.querySelector('[data-testid="toast"]')?.textContent).toContain(message);
+    expect(
+      [...document.querySelectorAll('[role="alert"] > span')].map((element) => element.textContent),
+    ).toStrictEqual([`失敗: 初期の状態に戻せませんでした ${message}`]);
   });
 });

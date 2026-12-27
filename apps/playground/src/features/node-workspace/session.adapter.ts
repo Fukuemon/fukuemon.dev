@@ -79,6 +79,8 @@ export type NodeSession = {
   reloadNotice: Store<ReloadNotice | undefined>;
   /** 起動し直すか、初期の状態に戻している間は true である。 */
   busy: Store<boolean>;
+  /** 起動し直しか初期の状態に戻す操作に成功した回数。busy の間に呼んで何もしなかった分は数えない。 */
+  recoveries: Store<number>;
   /** 今の実行環境の起動の進み。実行のボタンは、起動に失敗していなければ、idle、waiting-run、started のときに押せる。訪問者がログで打った npm install は、この値を変えない。 */
   startup: Store<Startup>;
   /** DB を使うプロジェクトのときだけある、ページの PGlite。起動し直しても同じものを使い、初期の状態に戻すと中身を作り直す。 */
@@ -223,6 +225,8 @@ export function createNodeSession({
     pendingDiskDisposes: 0,
   };
   const { busy } = state;
+  const recoveries = createStore(0);
+  const countRecovery = () => recoveries.set(recoveries.getSnapshot() + 1);
 
   let runRequested = false;
   const startBoot = ({
@@ -329,6 +333,7 @@ export function createNodeSession({
     versionChanged: state.versionChanged,
     reloadNotice,
     busy,
+    recoveries,
     startup: state.startup,
     commandFailed: state.commandFailed,
     sqlQuery,
@@ -361,15 +366,20 @@ export function createNodeSession({
       if ((await instance.install) !== 0) return;
       await queueCommands(state, instance, runtime);
     },
-    restart: () => {
+    restart: async () => {
       runRequested = false;
       reloadNotice.set(undefined);
       installWarning.dismiss();
-      return restartWithWorkdir(state, runtimeStore);
+      const ignored = busy.getSnapshot();
+      await restartWithWorkdir(state, runtimeStore);
+      // constraint: 起動の失敗は reject せず unavailable で返る
+      if (!ignored && (await runtimeStore.getSnapshot()).kind === "running") countRecovery();
     },
-    reset: () => {
+    reset: async () => {
       runRequested = false;
-      return resetToInitial(state, runtimeStore, database, onTerminalInput);
+      const ignored = busy.getSnapshot();
+      await resetToInitial(state, runtimeStore, database, onTerminalInput);
+      if (!ignored) countRecovery();
     },
     installWarning: { shown: installWarning.shown, read: installWarning.read },
   };

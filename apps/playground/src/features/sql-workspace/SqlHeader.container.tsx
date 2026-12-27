@@ -51,7 +51,10 @@ export function SqlHeader({
         <span className={narrow ? band.name : bandStyles["sqlWideName"]}>{projectName}</span>
       )}
       {!narrow && reset && reset.button}
-      <div className={narrow ? band.actions : BAND_CLASS.wide.actions}>
+      <div
+        className={narrow ? band.actions : BAND_CLASS.wide.actions}
+        data-notice-return={narrow ? undefined : "help"}
+      >
         {!saveHidden && (
           <output
             className={bandStyles["saveStatus"]}

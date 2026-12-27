@@ -1,6 +1,6 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 import type { ToastApi } from "@fukuemon/ui";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
 
@@ -246,6 +246,42 @@ describe("状態の行の位置", () => {
   });
 });
 
+describe("SQL の広い配置の状態の行", () => {
+  it.each([false, true])(
+    "埋め込み %s で、中身が画面より低くても下端に置き、ページを送れるようにしない",
+    async (embedded) => {
+      await page.viewport(1280, 800);
+      await renderSql({
+        session: noisySqlSession({ shown: createStore(undefined) }),
+        embedded,
+      });
+      await screen.findByTestId("playground-code-notice-count");
+      const root = found(document.scrollingElement);
+      expect({
+        gap: Math.round(window.innerHeight - rect(byId("status-bar")).bottom),
+        pageBottom: Math.round(rect(found(document.querySelector("main"))).bottom),
+        // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
+        notScrollable: root.scrollHeight - window.innerHeight <= 1,
+      }).toStrictEqual({ gap: 0, pageBottom: window.innerHeight, notScrollable: true });
+    },
+  );
+});
+
+describe("マウスの画面の状態の行", () => {
+  it.each([
+    [1280, 800, false],
+    [640, 560, true],
+    [390, 844, false],
+    [844, 360, false],
+  ])("Node の %d×%d（埋め込み %s）で、高さは 26px のまま", async (w, h, embedded) => {
+    await page.viewport(w, h);
+    await renderNode({ session: noisyNodeSession(), embedded, narrow: narrowOf(w, h) });
+    await screen.findByTestId("playground-code-notice-count");
+    expect(matchMedia("(pointer: fine)").matches).toBe(true);
+    expect(Math.round(rect(byId("status-bar")).height)).toBe(26);
+  });
+});
+
 describe("SQL の結果の見出しの帯", () => {
   it("DB が停止すると結果の本文を知らせに替え、見出しの帯の高さは変わらない", async () => {
     await page.viewport(320, 640);
@@ -259,6 +295,79 @@ describe("SQL の結果の見出しの帯", () => {
     expect(byId("sql-result").textContent).toContain("DB が停止しました");
     expect(rect(header).height).toBe(height);
     expect(noHorizontalOverflow()).toBe(true);
+  });
+});
+
+describe("SQL の長い表と見出しの帯", () => {
+  const resultWith = (rows: string[][]) =>
+    createStore({
+      id: 1,
+      response: {
+        ms: 12,
+        inTransaction: false,
+        results: [
+          {
+            fields: ["id", "name"],
+            fieldTypes: [23, 25],
+            rows,
+            affectedRows: 0,
+            truncated: false,
+            totalRows: rows.length,
+          },
+        ],
+      },
+    });
+  const openResult = async (session: Parameters<typeof renderSql>[0]["session"]) => {
+    await page.viewport(320, 640);
+    await renderSql({ session, embedded: true });
+    fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+    return found(document.querySelector("[data-sql-result-header]"));
+  };
+
+  it("320px の埋め込みで表を下まで送っても、見出しはスクロールの外に残り、「次のページ」を押せる", async () => {
+    const rows = Array.from({ length: 120 }, (_, index) => [
+      String(index + 1),
+      `row-value-with-long-text-${index + 1}`,
+    ]);
+    await openResult(
+      noisySqlSession({
+        status: createStore({ kind: "ready" } as const),
+        shown: resultWith(rows),
+      }),
+    );
+    const scroller = found(byId("sql-result").parentElement);
+    expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+    scroller.scrollTop = scroller.scrollHeight;
+    await nextFrames();
+
+    const heading = found(document.querySelector("[data-sql-result-summary]"));
+    const nextButton = screen.getByRole("button", { name: "次のページ" });
+    const { left, top, width, height } = rect(nextButton);
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    expect({
+      headingVisible: rect(heading).top >= 0 && rect(heading).bottom <= rect(scroller).top + 1,
+      nextButtonClickable: hit !== null && nextButton.contains(hit),
+      noOverflow: noHorizontalOverflow(),
+    }).toStrictEqual({ headingVisible: true, nextButtonClickable: true, noOverflow: true });
+  });
+
+  it("エラー、未実行、行を省略しない結果で、見出しの帯の高さは変わらない", async () => {
+    const heights: number[] = [];
+    for (const shown of [
+      createStore({
+        id: 1,
+        response: { ms: 3, error: { message: 'relation "users" does not exist', code: "42P01" } },
+      }),
+      createStore(undefined),
+      resultWith([["1", "a"]]),
+    ]) {
+      const header = await openResult(
+        noisySqlSession({ status: createStore({ kind: "ready" } as const), shown }),
+      );
+      heights.push(Math.round(rect(header).height));
+      cleanup();
+    }
+    expect(heights).toStrictEqual([40, 40, 40]);
   });
 });
 
@@ -899,6 +1008,76 @@ describe("読み上げ", () => {
     fireEvent.keyDown(input, { key: "Enter" });
   };
 
+  it("ドロワーの中に失敗の題と理由を出し、長い一覧を送っても見え、閉じて開いても残り、次の操作で消える", async () => {
+    await page.viewport(390, 844);
+    let attempts = 0;
+    const files = fakeRuntimeFiles({
+      tree: createStore(
+        Array.from({ length: 60 }, (_, index) => ({
+          path: `file-${index}.js`,
+          kind: "file" as const,
+        })),
+      ),
+      write: () => {
+        attempts += 1;
+        return attempts === 1
+          ? Promise.reject(new Error("書けない理由"))
+          : new Promise<void>(() => {});
+      },
+    });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: true,
+    });
+    fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+    const drawer = byId("file-drawer");
+    await triggerCreateFile("a.txt");
+    const reason = await waitFor(() => within(drawer).getByText("書けない理由"));
+    for (const element of drawer.querySelectorAll("*")) element.scrollTop = element.scrollHeight;
+    await nextFrames();
+    const box = rect(reason);
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    expect({
+      title: within(drawer).getByText("ファイルを操作できませんでした").checkVisibility(),
+      onTop: reason.contains(hit),
+      role: reason.closest("[role=alert], [role=status]"),
+      alerts: nonEmptyAlertCount(),
+    }).toStrictEqual({ title: true, onTop: true, role: null, alerts: 1 });
+    fireEvent.click(byId("file-drawer-close"));
+    fireEvent.click(byId("file-picker"));
+    expect(within(drawer).getByText("書けない理由").checkVisibility()).toBe(true);
+    await triggerCreateFile("b.txt");
+    await waitFor(() => expect(within(drawer).queryByText("書けない理由")).toBeNull());
+  });
+
+  it("広い配置の左の一覧には、失敗の文を出さない", async () => {
+    await page.viewport(1280, 800);
+    const files = fakeRuntimeFiles({ write: () => Promise.reject(new Error("書けない理由")) });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: false,
+    });
+    await triggerCreateFile("a.txt");
+    await waitFor(() => expect(countButton().textContent).toContain("ファイルを操作できません"));
+    expect(byId("files").textContent).not.toContain("書けない理由");
+  });
+
   it("ドロワーを開いたまま同じ文のファイル操作失敗が続くと、ドロワー内の LiveRegion が 2 回目も入れ替わり、他は空である", async () => {
     await page.viewport(390, 844);
     const writeFail = fakeRuntimeFiles({ write: () => Promise.reject(new Error("同じエラー")) });
@@ -1076,6 +1255,7 @@ describe("通知はペインを切り替えても残る", () => {
     await waitFor(() =>
       expect(countButton().textContent).toContain("ファイルを操作できませんでした"),
     );
+    expect(byId("toast").textContent).toContain("書き込めません");
     fail = false;
     await create("b.txt");
     await waitFor(() => expect(screen.queryByTestId("playground-code-notice-count")).toBeNull());

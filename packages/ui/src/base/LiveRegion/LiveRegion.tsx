@@ -13,8 +13,8 @@ export type LiveAnnouncement = {
 };
 
 export type LiveRegionProps = {
-  /** 今読み上げる文言。無いときは、どちらの要素も空にする。 */
-  announcement?: LiveAnnouncement | undefined;
+  /** 今読み上げる文言。同じ描画で複数あるときは、全てを並べる。無いときは、どちらの要素も空にする。 */
+  announcement?: LiveAnnouncement | readonly LiveAnnouncement[] | undefined;
 };
 
 /**
@@ -23,10 +23,12 @@ export type LiveRegionProps = {
  * 文言は id ごとに新しい要素で入れ直すので、同じ文言を続けて渡しても読み上げる。
  */
 export function LiveRegion({ announcement }: LiveRegionProps): ReactElement {
+  const all =
+    announcement === undefined ? [] : "id" in announcement ? [announcement] : announcement;
   const textOf = (urgency: LiveUrgency) =>
-    announcement?.urgency === urgency ? (
-      <span key={announcement.id}>{announcement.text}</span>
-    ) : null;
+    all
+      .filter((item) => item.urgency === urgency)
+      .map((item) => <span key={item.id}>{item.text}</span>);
   return (
     <div className={styles["root"]}>
       <div aria-atomic="true" role="alert">

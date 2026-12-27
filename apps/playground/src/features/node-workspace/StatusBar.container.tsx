@@ -14,13 +14,13 @@ const noStatus: Pick<EditorStatusStore, "subscribe" | "getSnapshot"> = {
  * 画面の下の状態の行。details のときは、エディタで開いているファイルのカーソルの位置、インデント、言語を左に並べる。
  * 実行環境の起動を待たない。起動の間も、エディタが作られる前も、開くファイルの言語の名前を出す。
  */
-export function StatusBar({ details }: { details: boolean }) {
+export function StatusBar({ details, embedded }: { details: boolean; embedded: boolean }) {
   const store = useEditorStatus() ?? noStatus;
   const status = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const { selection } = useSelection();
   const path = status?.path ?? selection.activeFile;
   return (
-    <StatusBarFrame mark={{ "data-element": "ステータスバー" }}>
+    <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
       {details && path !== undefined && (
         <>
           {status && (
