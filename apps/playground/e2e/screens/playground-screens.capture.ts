@@ -15,7 +15,13 @@ import {
   parseElementsFromScreenMarkdown,
   readScreenHarness,
 } from "@fukuemon/e2e/screens";
+import {
+  readVisibleElements,
+  stateKeys,
+  writeCapturedState,
+} from "@fukuemon/e2e/screens/captured-elements";
 import { listUnkernelMaterials } from "../../../../scripts/unkernel-materials.mts";
+import { CAPTURED_ELEMENTS_DIR, PLAYGROUND_SCREENS } from "./captured-states.ts";
 
 /**
  * 画面仕様の PNG と座標を撮る。仕様書の状態ごとに、開き方と、その状態で出ない構成要素を並べる。
@@ -112,12 +118,12 @@ const serveProject = async (
   );
 };
 
-/** 保存した記録を IndexedDB が持つまで待つ。保存を待つのは、保存したファイルがあるときだけ出る操作を開くためである。 */
+/** `editFile` で足した行末の空白が IndexedDB の記録に入るまで待つ。保存を待つのは、保存したファイルがあるときだけ出る操作と案内を開くためである。 */
 const waitSaved = async (page: Page) => {
   await expect
     .poll(() =>
       page.evaluate(async () => {
-        let count = 0;
+        const records: unknown[] = [];
         for (const { name } of await indexedDB.databases()) {
           if (name === undefined) continue;
           const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -126,18 +132,21 @@ const waitSaved = async (page: Page) => {
             request.onerror = () => reject(request.error);
           });
           for (const store of Array.from(db.objectStoreNames)) {
-            count += await new Promise<number>((resolve, reject) => {
-              const request = db.transaction(store).objectStore(store).count();
-              request.onsuccess = () => resolve(request.result);
-              request.onerror = () => reject(request.error);
-            });
+            records.push(
+              ...(await new Promise<unknown[]>((resolve, reject) => {
+                const request = db.transaction(store).objectStore(store).getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+              })),
+            );
           }
           db.close();
         }
-        return count;
+        // constraint: サンプルのファイルに行末の空白は無いので、編集の保存だけが当たる
+        return / (\\n|")/.test(JSON.stringify(records));
       }),
     )
-    .toBeGreaterThan(0);
+    .toBe(true);
 };
 
 /** npm install が失敗するプロジェクト。存在しないパッケージを依存に足す。 */
@@ -160,14 +169,17 @@ const moveConflictProject = () => {
   return project;
 };
 
-/** プレビューのページの見出しが描かれるまで待つ。iframe があるだけでは、中身が白紙のまま撮れる。 */
+/** プレビューのページ。中継のページの iframe の中の iframe にある。 */
+const previewPage = (preview: Locator) => preview.frameLocator("iframe").frameLocator("iframe");
+
+/** プレビューのページの文字が描かれるまで待つ。iframe があるだけでは、中身が白紙のまま撮れる。 */
 const waitPreview = async (preview: Locator) => {
-  await expect(preview.frameLocator("iframe").getByRole("heading").first()).toBeVisible();
+  await expect(previewPage(preview).locator("body")).toHaveText(/\S/);
 };
 
 /** node-pg のプレビューに DB の行が出るまで待つ。狭い配置はプレビューを隠すので、見出しの文字を DOM で確かめる。 */
 const waitSeeded = async (preview: Locator) => {
-  const document = preview.frameLocator("iframe");
+  const document = previewPage(preview);
   await expect(document.locator("h1")).toHaveText("セッションの一覧");
   await expect(document.locator("li")).toHaveCount(2);
 };
@@ -404,9 +416,14 @@ const TARGETS: Target[] = [
     stateId: "install-failed",
     markdown: CODE,
     open: async (page, _viewport, context) => {
+      // constraint: npm の依存の取得の失敗まで 1 分を超えることがあるので、テストの制限時間を延ばす
+      test.setTimeout(360_000);
       await serveProject(context, "node-server", installFailingProject());
       await page.goto(`/code/?runtimes=node&project=${articleEmbed("node-server").embedId}`);
-      await expect(page.getByText("npm install が失敗しました").first()).toBeVisible();
+      // constraint: 狭い配置では失敗の文が選んでいないタブにあり見えないので、DOM に出たことで待つ
+      await expect(page.getByText("npm install が失敗しました").first()).toBeAttached({
+        timeout: 300_000,
+      });
     },
     present: {
       desktop: [
@@ -1070,10 +1087,29 @@ const TARGETS: Target[] = [
       await openMoveDialog(page, viewport, "a.js");
       await byId(page, "file-move-dialog").getByRole("treeitem", { name: "lib" }).click();
       await byId(page, "file-move-dialog-submit").click();
-      await expect(byId(page, "file-move-dialog").getByRole("alert")).toBeVisible();
+      await expect(byId(page, "file-move-dialog-error")).toBeVisible();
     },
   },
 ];
+
+/** 撮る状態と幅のキー。 */
+const keysOf = (screenId: string) =>
+  TARGETS.filter((target) => target.screenId === screenId).flatMap((target) =>
+    VIEWPORTS.filter((v) => target.viewports?.includes(v.name) ?? true).map(
+      (v) => `${target.stateId}.${v.name}`,
+    ),
+  );
+
+// constraint: 表との比較は PLAYGROUND_SCREENS の状態を撮るはずのキーにする。撮る状態がずれると、撮り忘れが比較で分からない
+for (const screen of PLAYGROUND_SCREENS) {
+  const expected = [...stateKeys(screen)].sort().join(",");
+  const actual = [...keysOf(screen.screenId)].sort().join(",");
+  if (expected !== actual) {
+    throw new Error(
+      `${screen.screenId} の撮る状態が captured-states.ts と違う: ${actual} / ${expected}`,
+    );
+  }
+}
 
 test.beforeEach(() => test.slow());
 
@@ -1086,6 +1122,10 @@ for (const target of TARGETS) {
         ...target.context,
       });
       const page = await context.newPage();
+      const capturedDir = `${ROOT}${CAPTURED_ELEMENTS_DIR}`;
+      const key = `${target.stateId}.${viewport.name}`;
+      // constraint: 撮れなかった状態に前の撮影の結果が残ると、表との比較が通る。撮る前に消す
+      writeCapturedState(capturedDir, target.screenId, key);
       try {
         const frame = await target.open(page, viewport.name, context);
         const origin = new URL(page.url()).origin;
@@ -1105,6 +1145,7 @@ for (const target of TARGETS) {
                 page.setViewportSize(size),
               screenshot: (options: { path: string; fullPage: boolean }) =>
                 page.screenshot(options),
+              evaluate: page.evaluate.bind(page),
               locator: (selector: string) => frame.locator(selector),
               getByRole: frame.getByRole.bind(frame),
               getByLabel: frame.getByLabel.bind(frame),
@@ -1114,7 +1155,9 @@ for (const target of TARGETS) {
           : page;
         // constraint: 触る端末の模擬は、撮る直前に画面の寸法を設定し直すと一部が外れ、ボタンが 28px になる。コンテキストを作るときの寸法のまま撮る
         if (target.context?.hasTouch) scope.setViewportSize = async () => {};
+        const elements = await readVisibleElements(frame ?? page, viewport);
         await captureScreenSnapshot(scope, {
+          marked: true,
           screenId: target.screenId,
           stateId: target.stateId,
           viewport,
@@ -1122,6 +1165,7 @@ for (const target of TARGETS) {
           markdownPath: `${ROOT}${target.markdown}`,
           absent: absentOf(target, viewport.name),
         });
+        writeCapturedState(capturedDir, target.screenId, key, elements);
       } finally {
         // constraint: 止めたままの通信が残ると、コンテキストを閉じる呼び出しが終わらない
         await context.unrouteAll({ behavior: "ignoreErrors" });
