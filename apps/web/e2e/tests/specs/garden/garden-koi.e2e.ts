@@ -151,21 +151,26 @@ test("池を押した場合、押さないときより池の絵が大きく変�
   expect(await meanDiff(page, before, await picture(page, POND))).toBeGreaterThan(usual);
 });
 
-test("砂を押した場合、輪の模様が付き、11 秒を過ぎると消えること", async ({ page }) => {
-  await page.clock.install();
-  await openGarden(page);
-  await pauseClock(page);
-  await advance(page, 2);
-  const before = await picture(page, SAND);
+test.describe("画素の倍率 0.5", () => {
+  // constraint: 輪が消えるまで 240 コマを描くので、等倍では CI の SwiftShader で 1 分を超え、90 秒の上限に届く(2026-12-27 に PR 708 の CI で 78 秒と 90 秒超)。画素の数だけを減らし、画面の配置と押す点は変えない
+  test.use({ deviceScaleFactor: 0.5 });
 
-  await page.mouse.click(SAND.x, SAND.y);
-  await advance(page, 60);
-  const ringed = await meanDiff(page, before, await picture(page, SAND));
-  await advance(page, 180);
-  const faded = await meanDiff(page, before, await picture(page, SAND));
+  test("砂を押した場合、輪の模様が付き、11 秒を過ぎると消えること", async ({ page }) => {
+    await page.clock.install();
+    await openGarden(page);
+    await pauseClock(page);
+    await advance(page, 2);
+    const before = await picture(page, SAND);
 
-  expect(ringed).toBeGreaterThan(1);
-  expect(faded).toBeLessThan(ringed / 4);
+    await page.mouse.click(SAND.x, SAND.y);
+    await advance(page, 60);
+    const ringed = await meanDiff(page, before, await picture(page, SAND));
+    await advance(page, 180);
+    const faded = await meanDiff(page, before, await picture(page, SAND));
+
+    expect(ringed).toBeGreaterThan(1);
+    expect(faded).toBeLessThan(ringed / 4);
+  });
 });
 
 test("アニメーションをオフにして開いた場合、池と砂を押しても絵が変わらないこと", async ({
