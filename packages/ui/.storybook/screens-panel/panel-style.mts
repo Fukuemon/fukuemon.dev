@@ -180,6 +180,8 @@ const PANEL_CSS = `
 .sp-scroll { overflow: auto; min-height: 0; min-width: 0; }
 .sp-filter { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--sp-border); }
 .sp-search { flex: 1 1 130px; }
+/* 配布元と違う行。UA の既定の案内文の色は、地とのコントラスト比が 4.5 に届かない */
+.sp-search::placeholder { color: var(--sp-muted); opacity: 1; }
 .sp-check { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--sp-muted); font-size: 12px; }
 .sp-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--sp-primary); }
 .sp-count { color: var(--sp-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
