@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createOutputLog } from "@fukuemon/node-runtime";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,8 +34,15 @@ vi.mock("@xterm/xterm", () => ({
       scrollToBottom() {},
       dispose() {},
       attachCustomKeyEventHandler() {},
-      write(_data: string, callback?: () => void) {
-        callback?.();
+      write(data: string, callback?: () => void) {
+        // constraint: xterm.js は書き込みを後で処理し、その中の問い合わせへの応答を onData に流す
+        const process = () => {
+          written.push(data);
+          if (data.includes(COLOR_QUERY)) listener?.(COLOR_REPLY);
+          callback?.();
+        };
+        if (deferred.enabled) deferred.queue.push(process);
+        else process();
       },
       onData(next: (data: string) => void) {
         listener = next;
@@ -54,6 +62,11 @@ vi.mock("@xterm/xterm", () => ({
 
 type FakeTerminal = { input: (data: string) => void };
 const terminals: FakeTerminal[] = [];
+const written: string[] = [];
+/** enabled の間は、書き込みを queue にためる。処理は、テストが queue から取り出して進める。 */
+const deferred: { enabled: boolean; queue: (() => void)[] } = { enabled: false, queue: [] };
+const COLOR_QUERY = "\u001B]11;?\u001B\\";
+const COLOR_REPLY = "\u001B]11;rgb:1e1e/1e1e/1e1e\u001B\\";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -66,10 +79,11 @@ let container: HTMLDivElement;
 let root: Root;
 let clipboard: { resolve: (text: string) => void; reject: () => void };
 
-const show = (log: LogTerminal, onInput?: (data: string) => void) => {
+const show = (log: LogTerminal, onInput?: (data: string) => void, idleHint?: string) => {
   act(() =>
     root.render(
       <LogTerminalView
+        idleHint={idleHint}
         log={log}
         onInput={onInput}
         theme={{ name: "dark", type: "dark", colors: {}, tokenColors: [] }}
@@ -89,6 +103,9 @@ const input = (data: string) => {
 
 beforeEach(() => {
   terminals.length = 0;
+  written.length = 0;
+  deferred.enabled = false;
+  deferred.queue.length = 0;
   vi.stubGlobal("ResizeObserver", function () {
     return { observe() {}, disconnect() {} };
   });
@@ -235,6 +252,58 @@ describe("LogTerminalView の入力の読み取り", () => {
       input("pnpm add react\r");
       expect(warning.shown.getSnapshot()).toBe(false);
       expect(log.write.mock.calls).toEqual([["npm i\r"], ["pnpm add react\r"]]);
+    },
+  );
+});
+
+describe("LogTerminalView の起動前の案内", () => {
+  it("出力が空で idleHint があるときは、最初の行に薄い色で案内を出す", () => {
+    show(fakeLog(), undefined, "文字を入力すると、実行環境を起動します。");
+    expect(written).toStrictEqual([
+      "\u001B[2m文字を入力すると、実行環境を起動します。\u001B[0m\r\n",
+    ]);
+  });
+
+  it.each<[string, string, string | undefined, string]>([
+    ["出力が既にある", "$ node\r\n", "文字を入力すると、実行環境を起動します。", "$ node\r\n"],
+    ["idleHint が無い", "", undefined, ""],
+  ])("%sときは、案内を出さない", (_, output, idleHint, expected) => {
+    const log = fakeLogTerminal({
+      output: { read: () => output, subscribe: () => () => undefined },
+    });
+    show(log, undefined, idleHint);
+    expect(written).toStrictEqual([expected]);
+  });
+
+  it("案内を外す前に届いた背景色の問い合わせは、書き直しで応答を二重に送らず、書き直しの間の入力は 1 度だけ送る", () => {
+    const output = createOutputLog();
+    const write = vi.fn<(data: string) => void>();
+    const log = fakeLogTerminal({ output, write });
+    show(log, undefined, "文字を入力すると、実行環境を起動します。");
+    act(() => output.append(COLOR_QUERY));
+    deferred.enabled = true;
+    show(log);
+    act(() => deferred.queue.shift()?.());
+    input("ls");
+    act(() => deferred.queue.shift()?.());
+    expect(write.mock.calls).toStrictEqual([[COLOR_REPLY], ["ls"]]);
+  });
+
+  /** 端末の画面に残る文字。初期に戻す制御の文字より前は、画面から消える。 */
+  const screen = () => written.join("").split("\u001Bc").at(-1);
+
+  it.each([["案内を外した後に出力が届く"], ["案内を外す前に最初の出力が届く"]])(
+    "%sと、案内は残らず、出力は全て残る",
+    (order) => {
+      const output = createOutputLog();
+      const log = fakeLogTerminal({ output });
+      const hint = "文字を入力すると、実行環境を起動します。";
+      show(log, undefined, hint);
+      if (order === "案内を外す前に最初の出力が届く") act(() => output.append("$ npm install\r\n"));
+      show(log);
+      if (order === "案内を外した後に出力が届く") act(() => output.append("$ npm install\r\n"));
+      act(() => output.append("added 1 package\r\n"));
+      expect(screen()).toBe("$ npm install\r\nadded 1 package\r\n");
     },
   );
 });

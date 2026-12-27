@@ -22,63 +22,109 @@ import {
   writeDraftFile,
 } from "./draft-table.logic";
 
+const thrownBy = (run: () => unknown): string => {
+  try {
+    run();
+    return "例外なし";
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+};
+
 describe("draft-table.logic", () => {
   it("初期ファイルと追加ディレクトリから表を作り、親ディレクトリを補う", () => {
     const table = createDraftTable({ "src/index.js": "a" }, ["empty/nested", ""]);
-    expect(table.files).toStrictEqual({ "src/index.js": "a" });
-    expect([...table.directories].sort()).toStrictEqual(["empty", "empty/nested", "src"]);
+    expect([table.files, [...table.directories].sort()]).toStrictEqual([
+      { "src/index.js": "a" },
+      ["empty", "empty/nested", "src"],
+    ]);
   });
 
   it("exists と read でファイルとディレクトリを調べ、親や対象が無いときは失敗する", () => {
     const table = createDraftTable({ "src/a.js": "hello" }, ["empty"]);
-    expect(existsInDraft(table, "src/a.js")).toBe(true);
-    expect(existsInDraft(table, "empty")).toBe(true);
-    expect(existsInDraft(table, "src/b.js")).toBe(false);
-    expect(readDraftFile(table, "src/a.js")).toBe("hello");
-    expect(() => existsInDraft(table, "missing/a.js")).toThrow("ENOENT");
-    expect(() => readDraftFile(table, "missing.js")).toThrow("ENOENT");
+    expect([
+      existsInDraft(table, "src/a.js"),
+      existsInDraft(table, "empty"),
+      existsInDraft(table, "src/b.js"),
+      readDraftFile(table, "src/a.js"),
+      thrownBy(() => existsInDraft(table, "missing/a.js")),
+      thrownBy(() => readDraftFile(table, "missing.js")),
+    ]).toStrictEqual([
+      true,
+      true,
+      false,
+      "hello",
+      expect.stringContaining("ENOENT"),
+      expect.stringContaining("ENOENT"),
+    ]);
   });
 
   it("ファイルとディレクトリの作成で、種別が衝突するときは失敗する", () => {
     const table = createDraftTable({ "src/a.js": "1" });
-    expect(() => writeDraftFile(table, "src", "x")).toThrow("EISDIR");
-    expect(() => writeDraftFile(table, "src/a.js/child.js", "x")).toThrow("ENOTDIR");
-    expect(() => createDraftDirectory(table, "src/a.js")).toThrow("EEXIST");
-    expect(() => createDraftDirectory(table, "src/a.js/sub")).toThrow("ENOTDIR");
-    expect(createDraftDirectory(table, "src").changed).toStrictEqual([]);
+    expect([
+      thrownBy(() => writeDraftFile(table, "src", "x")),
+      thrownBy(() => writeDraftFile(table, "src/a.js/child.js", "x")),
+      thrownBy(() => createDraftDirectory(table, "src/a.js")),
+      thrownBy(() => createDraftDirectory(table, "src/a.js/sub")),
+      createDraftDirectory(table, "src").changed,
+    ]).toStrictEqual([
+      expect.stringContaining("EISDIR"),
+      expect.stringContaining("ENOTDIR"),
+      expect.stringContaining("EEXIST"),
+      expect.stringContaining("ENOTDIR"),
+      [],
+    ]);
   });
 
   it("ファイルとディレクトリの名前を変え、不正な移動は失敗する", () => {
     const initial = createDraftTable({ "src/a.js": "1", "src/sub/b.js": "2" }, ["empty"]);
     const movedFile = renameDraftPath(initial, "src/a.js", "lib/a.js");
-    expect(movedFile.table.files).toStrictEqual({ "lib/a.js": "1", "src/sub/b.js": "2" });
-    expect(movedFile.changed).toStrictEqual(["src/a.js", "lib/a.js"]);
 
     const movedDir = renameDraftPath(initial, "src", "app");
-    expect(movedDir.table.files).toStrictEqual({ "app/a.js": "1", "app/sub/b.js": "2" });
-    expect(movedDir.table.directories.has("app/sub")).toBe(true);
-    expect(movedDir.table.directories.has("src")).toBe(false);
-
-    expect(renameDraftPath(initial, "src/a.js", "src/a.js").changed).toStrictEqual([]);
-    expect(() => renameDraftPath(initial, "none.js", "x.js")).toThrow("ENOENT");
-    expect(() => renameDraftPath(initial, "src", "src/nested")).toThrow("EINVAL");
-    expect(() => renameDraftPath(initial, "empty", "src/a.js/x")).toThrow("ENOTDIR");
-    expect(() => renameDraftPath(initial, "src/a.js", "empty")).toThrow("EISDIR");
-    expect(() => renameDraftPath(initial, "empty", "src/a.js")).toThrow("ENOTDIR");
-    expect(() => renameDraftPath(initial, "empty", "src")).toThrow("ENOTEMPTY");
+    expect([
+      movedFile.table.files,
+      movedFile.changed,
+      movedDir.table.files,
+      movedDir.table.directories.has("app/sub"),
+      movedDir.table.directories.has("src"),
+      renameDraftPath(initial, "src/a.js", "src/a.js").changed,
+      thrownBy(() => renameDraftPath(initial, "none.js", "x.js")),
+      thrownBy(() => renameDraftPath(initial, "src", "src/nested")),
+      thrownBy(() => renameDraftPath(initial, "empty", "src/a.js/x")),
+      thrownBy(() => renameDraftPath(initial, "src/a.js", "empty")),
+      thrownBy(() => renameDraftPath(initial, "empty", "src/a.js")),
+      thrownBy(() => renameDraftPath(initial, "empty", "src")),
+    ]).toStrictEqual([
+      { "lib/a.js": "1", "src/sub/b.js": "2" },
+      ["src/a.js", "lib/a.js"],
+      { "app/a.js": "1", "app/sub/b.js": "2" },
+      true,
+      false,
+      [],
+      expect.stringContaining("ENOENT"),
+      expect.stringContaining("EINVAL"),
+      expect.stringContaining("ENOTDIR"),
+      expect.stringContaining("EISDIR"),
+      expect.stringContaining("ENOTDIR"),
+      expect.stringContaining("ENOTEMPTY"),
+    ]);
   });
 
   it("ファイルを消しても親のディレクトリは残り、ディレクトリを消すと配下も消える", () => {
     const initial = createDraftTable({ "src/a.js": "1", "src/sub/b.js": "2" });
     const removedFile = removeDraftPath(initial, "src/sub/b.js");
-    expect(removedFile.table.files).toStrictEqual({ "src/a.js": "1" });
-    expect(removedFile.table.directories.has("src/sub")).toBe(true);
+    const observed1 = removedFile.table.files;
+    const observed2 = removedFile.table.directories.has("src/sub");
 
     const removedDir = removeDraftPath(initial, "src");
-    expect(removedDir.table.files).toStrictEqual({});
-    expect([...removedDir.table.directories]).toStrictEqual([]);
 
-    expect(removeDraftPath(initial, "missing").changed).toStrictEqual([]);
+    expect([
+      observed1,
+      observed2,
+      removedDir.table.files,
+      [...removedDir.table.directories],
+      removeDraftPath(initial, "missing").changed,
+    ]).toStrictEqual([{ "src/a.js": "1" }, true, {}, [], []]);
   });
 
   it("ツリーの一覧はディレクトリを先に名前順で並べ、node_modules はパッケージのディレクトリまでにする", () => {
@@ -90,26 +136,34 @@ describe("draft-table.logic", () => {
       "node_modules/@scope/lib/index.js": "y",
     });
     const entries = toDraftEntries(table);
-    expect(entries).toStrictEqual([
-      { path: "node_modules", kind: "directory" },
-      { path: "node_modules/@scope", kind: "directory" },
-      { path: "node_modules/@scope/lib", kind: "directory" },
-      { path: "node_modules/pkg", kind: "directory" },
-      { path: "src", kind: "directory" },
-      { path: "src/a.js", kind: "file" },
-      { path: "src/b.js", kind: "file" },
-      { path: "index.js", kind: "file" },
+    expect([
+      entries,
+      sameFileTree(entries, [...entries]),
+      sameFileTree(entries, entries.slice(1)),
+    ]).toStrictEqual([
+      [
+        { path: "node_modules", kind: "directory" },
+        { path: "node_modules/@scope", kind: "directory" },
+        { path: "node_modules/@scope/lib", kind: "directory" },
+        { path: "node_modules/pkg", kind: "directory" },
+        { path: "src", kind: "directory" },
+        { path: "src/a.js", kind: "file" },
+        { path: "src/b.js", kind: "file" },
+        { path: "index.js", kind: "file" },
+      ],
+      true,
+      false,
     ]);
-    expect(sameFileTree(entries, [...entries])).toBe(true);
-    expect(sameFileTree(entries, entries.slice(1))).toBe(false);
   });
 
   describe("diffDraftTables", () => {
     it("差が無いときは空を返す", () => {
       const a = createDraftTable({ "index.js": "a" }, ["empty"]);
       const diff = diffDraftTables(a, createDraftTable({ "index.js": "a" }, ["empty"]));
-      expect(isDraftDiffEmpty(diff)).toBe(true);
-      expect(diff).toStrictEqual({ remove: [], directories: [], files: [] });
+      expect([isDraftDiffEmpty(diff), diff]).toStrictEqual([
+        true,
+        { remove: [], directories: [], files: [] },
+      ]);
     });
 
     it("追加、変更、削除の差を求める", () => {
@@ -186,10 +240,11 @@ describe("draft-table.logic", () => {
         { kind: "create-directory", path: "empty" },
         { kind: "remove", path: "none.js" },
       ]);
-
-      expect(replayDraftEdits(readBeforeRename, edits).files).toStrictEqual({ "b.js": "2" });
-      expect(replayDraftEdits(readAfterRename, edits).files).toStrictEqual({ "b.js": "2" });
-      expect(replayDraftEdits(readAfterRename, edits).directories.has("empty")).toBe(true);
+      expect([
+        replayDraftEdits(readBeforeRename, edits).files,
+        replayDraftEdits(readAfterRename, edits).files,
+        replayDraftEdits(readAfterRename, edits).directories.has("empty"),
+      ]).toStrictEqual([{ "b.js": "2" }, { "b.js": "2" }, true]);
     });
 
     it("すでに移動済みの rename だけのときは何もしない", () => {
@@ -206,8 +261,7 @@ describe("draft-table.logic", () => {
       const result = replayDraftEdits(table, [
         { edit: { kind: "write", path: "x", contents: "file" }, timing: "pending" },
       ]);
-      expect(result.files).toStrictEqual({ "x/a.js": "1" });
-      expect(result.directories.has("x")).toBe(true);
+      expect([result.files, result.directories.has("x")]).toStrictEqual([{ "x/a.js": "1" }, true]);
     });
 
     it("決定 5: 未完了の rename で変更先に別のファイルがあれば上書きせず両方残す", () => {
@@ -228,61 +282,54 @@ describe("draft-table.logic", () => {
     });
 
     it("editPaths と editsOverlap は各操作の対象パスと重なりを返す", () => {
-      expect(editPaths({ kind: "write", path: "a.js", contents: "" })).toStrictEqual(["a.js"]);
-      expect(editPaths({ kind: "create-directory", path: "dir" })).toStrictEqual(["dir"]);
-      expect(editPaths({ kind: "remove", path: "dir" })).toStrictEqual(["dir"]);
-      expect(editPaths({ kind: "rename", from: "a.js", to: "b.js" })).toStrictEqual([
-        "a.js",
-        "b.js",
-      ]);
-      expect(
+      expect([
+        editPaths({ kind: "write", path: "a.js", contents: "" }),
+        editPaths({ kind: "create-directory", path: "dir" }),
+        editPaths({ kind: "remove", path: "dir" }),
+        editPaths({ kind: "rename", from: "a.js", to: "b.js" }),
         editsOverlap(
           { kind: "rename", from: "a.js", to: "lib/a.js" },
           { kind: "remove", path: "lib" },
         ),
-      ).toBe(true);
-      expect(
         editsOverlap(
           { kind: "rename", from: "a.js", to: "lib/a.js" },
           { kind: "rename", from: "b.js", to: "lib/b.js" },
         ),
-      ).toBe(false);
+      ]).toStrictEqual([["a.js"], ["dir"], ["dir"], ["a.js", "b.js"], true, false]);
     });
 
     it("applyStructural: create-directory は衝突しないときだけ作り、ファイルやファイル祖先があれば飛ばす", () => {
       const table = createDraftTable({ a: "file-a" });
-      expect(
-        replayDraftEdits(table, [
-          { edit: { kind: "create-directory", path: "dir" }, timing: "pending" },
-        ]).directories.has("dir"),
-      ).toBe(true);
+      const observed1 = replayDraftEdits(table, [
+        { edit: { kind: "create-directory", path: "dir" }, timing: "pending" },
+      ]).directories.has("dir");
       const sameAsFile = replayDraftEdits(table, [
         { edit: { kind: "create-directory", path: "a" }, timing: "pending" },
       ]);
-      expect(sameAsFile.files).toStrictEqual({ a: "file-a" });
-      expect(sameAsFile.directories.has("a")).toBe(false);
+      const observed2 = sameAsFile.files;
+      const observed3 = sameAsFile.directories.has("a");
       const underFile = replayDraftEdits(table, [
         { edit: { kind: "create-directory", path: "a/sub" }, timing: "pending" },
       ]);
-      expect(underFile.files).toStrictEqual({ a: "file-a" });
-      expect(underFile.directories.has("a/sub")).toBe(false);
+      expect([
+        observed1,
+        observed2,
+        observed3,
+        underFile.files,
+        underFile.directories.has("a/sub"),
+      ]).toStrictEqual([true, { a: "file-a" }, false, { a: "file-a" }, false]);
     });
 
     it("applyStructural: remove は対象そのものか配下への後の書き込みが無ければ消し、before-read を含む後の書き込みがあれば取りやめる", () => {
       const table = createDraftTable({ "dir/a.js": "A", "dir/b.js": "B", "keep.js": "K" });
-      expect(
+
+      expect([
         replayDraftEdits(table, [{ edit: { kind: "remove", path: "dir" }, timing: "pending" }])
           .files,
-      ).toStrictEqual({ "keep.js": "K" });
-
-      expect(
         replayDraftEdits(table, [
           { edit: { kind: "remove", path: "dir" }, timing: "pending" },
           { edit: { kind: "write", path: "dir/a.js", contents: "edited" }, timing: "pending" },
         ]).files,
-      ).toStrictEqual({ "dir/a.js": "edited", "dir/b.js": "B", "keep.js": "K" });
-
-      expect(
         replayDraftEdits(table, [
           { edit: { kind: "remove", path: "dir" }, timing: "during-read" },
           {
@@ -290,7 +337,11 @@ describe("draft-table.logic", () => {
             timing: "before-read",
           },
         ]).files,
-      ).toStrictEqual({ "dir/a.js": "A", "dir/b.js": "B", "keep.js": "K" });
+      ]).toStrictEqual([
+        { "keep.js": "K" },
+        { "dir/a.js": "edited", "dir/b.js": "B", "keep.js": "K" },
+        { "dir/a.js": "A", "dir/b.js": "B", "keep.js": "K" },
+      ]);
     });
 
     it("imo-2（ファイル）: 未完了の書き込みと名前変更で変更先に別のファイルがあるときは、元の名前に入力を入れて両方残す", () => {
@@ -308,8 +359,10 @@ describe("draft-table.logic", () => {
         { edit: { kind: "write", path: "a.js", contents: "edited" }, timing: "pending" },
         { edit: { kind: "rename", from: "a.js", to: "b" }, timing: "pending" },
       ]);
-      expect(result.files).toStrictEqual({ "a.js": "edited", "b/x.js": "X" });
-      expect(result.directories.has("b")).toBe(true);
+      expect([result.files, result.directories.has("b")]).toStrictEqual([
+        { "a.js": "edited", "b/x.js": "X" },
+        true,
+      ]);
     });
 
     it("端末が移動先と同名のディレクトリを作り移動元が無いときは、未完了の入力を元のパスへ戻して残す", () => {
@@ -336,14 +389,19 @@ describe("draft-table.logic", () => {
         { edit: { kind: "rename", from: "a", to: "b" }, timing: "during-read" },
         { edit: { kind: "write", path: "a", contents: "new" }, timing: "during-read" },
       ];
-      expect(replayDraftEdits(createDraftTable({ a: "A" }), edits).files).toStrictEqual({
-        a: "new",
-        b: "A",
-      });
-      expect(replayDraftEdits(createDraftTable({ b: "A" }), edits).files).toStrictEqual({
-        a: "new",
-        b: "A",
-      });
+      expect([
+        replayDraftEdits(createDraftTable({ a: "A" }), edits).files,
+        replayDraftEdits(createDraftTable({ b: "A" }), edits).files,
+      ]).toStrictEqual([
+        {
+          a: "new",
+          b: "A",
+        },
+        {
+          a: "new",
+          b: "A",
+        },
+      ]);
     });
 
     it("imo-1（一時名を使う入れ替え）: a->t と b->a が前に完了し、t->b が読み込み中に終わり b へ書いても中身を失わない", () => {
@@ -353,26 +411,31 @@ describe("draft-table.logic", () => {
         { edit: { kind: "rename", from: "t", to: "b" }, timing: "during-read" },
         { edit: { kind: "write", path: "b", contents: "new" }, timing: "during-read" },
       ];
-      expect(replayDraftEdits(createDraftTable({ a: "B", t: "A" }), edits).files).toStrictEqual({
-        a: "B",
-        b: "new",
-      });
-      expect(replayDraftEdits(createDraftTable({ a: "B", b: "A" }), edits).files).toStrictEqual({
-        a: "B",
-        b: "new",
-      });
+      expect([
+        replayDraftEdits(createDraftTable({ a: "B", t: "A" }), edits).files,
+        replayDraftEdits(createDraftTable({ a: "B", b: "A" }), edits).files,
+      ]).toStrictEqual([
+        {
+          a: "B",
+          b: "new",
+        },
+        {
+          a: "B",
+          b: "new",
+        },
+      ]);
     });
 
     it("editRefusalOf は、移して空いた名前を、移動が未完了の間は新しいファイルに使わせない", () => {
       const moved: DraftEdit = { kind: "rename", from: "a", to: "t" };
       const next = { edit: { kind: "write", path: "a", contents: "" }, isNewFile: true } as const;
       const previous = (timing: DraftEditTiming) => [{ edit: moved, timing, isNewFile: false }];
-      expect(editRefusalOf(previous("pending"), next, false)).toBe("pending");
-      expect(editRefusalOf(previous("during-read"), next, true)).toBe("reading");
-      expect(editRefusalOf(previous("before-read"), next, true)).toBeUndefined();
-      expect(
+      expect([
+        editRefusalOf(previous("pending"), next, false),
+        editRefusalOf(previous("during-read"), next, true),
+        editRefusalOf(previous("before-read"), next, true),
         editRefusalOf(previous("pending"), { ...next, isNewFile: false }, true),
-      ).toBeUndefined();
+      ]).toStrictEqual(["pending", "reading", undefined, undefined]);
     });
 
     describe("実行環境の状態を模した全探索（断る条件の下で、例外無し・触れていないファイルの保持・中身保持・期待表一致）", () => {
@@ -826,14 +889,12 @@ describe("draft-table.logic", () => {
         skippedConditionCases = 0;
         writeOverlapCases = 0;
         const { initial, paths, length } = LAYOUTS[name];
-        expect(uiActions(initial, paths, 1)).toHaveLength(EXPECTED[name].length);
+        const observed1 = uiActions(initial, paths, 1).length;
         explore(initial, initial, paths, [], [], [], length, first);
         expect([
-          checkedCases,
-          exactCheckedCases,
-          skippedConditionCases,
-          writeOverlapCases,
-        ]).toStrictEqual(expected);
+          observed1,
+          [checkedCases, exactCheckedCases, skippedConditionCases, writeOverlapCases],
+        ]).toStrictEqual([EXPECTED[name].length, expected]);
       });
     });
   });
@@ -847,22 +908,32 @@ describe("draft-table.logic", () => {
     );
     const keys = (files: Readonly<Record<string, string>>) =>
       Object.entries(files).sort(([a], [b]) => a.localeCompare(b));
-    expect(keys(table.files)).toStrictEqual([
-      ["__proto__", "P"],
-      ["a", "A"],
-    ]);
-    expect(keys(renameDraftPath(table, "a", "b").table.files)).toStrictEqual([
-      ["__proto__", "P"],
-      ["b", "A"],
-    ]);
-    expect(keys(renameDraftPath(table, "__proto__", "c").table.files)).toStrictEqual([
-      ["a", "A"],
-      ["c", "P"],
-    ]);
-    expect(keys(removeDraftPath(table, "a").table.files)).toStrictEqual([["__proto__", "P"]]);
+    const observed1 = keys(table.files);
+    const observed2 = keys(renameDraftPath(table, "a", "b").table.files);
+    const observed3 = keys(renameDraftPath(table, "__proto__", "c").table.files);
+    const observed4 = keys(removeDraftPath(table, "a").table.files);
     const inDirectory = createDraftTable({ "d/x": "X" });
-    expect(keys(renameDraftPath(inDirectory, "d/x", "__proto__").table.files)).toStrictEqual([
-      ["__proto__", "X"],
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      keys(renameDraftPath(inDirectory, "d/x", "__proto__").table.files),
+    ]).toStrictEqual([
+      [
+        ["__proto__", "P"],
+        ["a", "A"],
+      ],
+      [
+        ["__proto__", "P"],
+        ["b", "A"],
+      ],
+      [
+        ["a", "A"],
+        ["c", "P"],
+      ],
+      [["__proto__", "P"]],
+      [["__proto__", "X"]],
     ]);
   });
 });

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { fakeRuntimeFiles } from "./fake-session.adapter";
-import { PREVIOUS_EDIT_PENDING_MESSAGE } from "./messages.logic";
+import { PREVIOUS_EDIT_PENDING_MESSAGE, RESTART_READING_MESSAGE } from "./messages.logic";
 import type { SelectionAction } from "./selection.logic";
 import type { Startup } from "./session-state.logic";
 import { useFileOperations } from "./useFileOperations";
@@ -247,7 +247,7 @@ describe("useFileOperations", () => {
     });
     await flush();
 
-    expect(dispatch).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(dispatch).mock.calls.slice();
 
     let restartMoving: Promise<unknown> | undefined;
     await act(async () => {
@@ -259,9 +259,13 @@ describe("useFileOperations", () => {
       await restartMoving;
     });
     await flush();
-
-    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
-    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
+    expect([observed1, vi.mocked(dispatch).mock.calls]).toStrictEqual([
+      [],
+      expect.arrayContaining([
+        [{ type: "renamed", from: "src/a.js", to: "src/c.js" }],
+        [{ type: "renamed", from: "b.js", to: "src/b.js" }],
+      ]),
+    ]);
   });
 
   it("トップレベルのファイル操作は、待つ間に sqlResets が増えても dispatch を呼ぶ", async () => {
@@ -349,13 +353,16 @@ describe("useFileOperations", () => {
       moveResult = await moving;
     });
     await flush();
-
-    expect(moveResult).toEqual({ id: "src/b.js" });
-    expect(dispatch).toHaveBeenCalledWith({ type: "select-item", path: "new.js", isFile: true });
-    expect(dispatch).toHaveBeenCalledWith({ type: "select-item", path: "lib", isFile: false });
-    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "src/a.js", to: "src/c.js" });
-    expect(dispatch).toHaveBeenCalledWith({ type: "renamed", from: "b.js", to: "src/b.js" });
-    expect(dispatch).toHaveBeenCalledWith({ type: "removed", path: "b.js" });
+    expect([moveResult, vi.mocked(dispatch).mock.calls]).toStrictEqual([
+      { id: "src/b.js" },
+      expect.arrayContaining([
+        [{ type: "select-item", path: "new.js", isFile: true }],
+        [{ type: "select-item", path: "lib", isFile: false }],
+        [{ type: "renamed", from: "src/a.js", to: "src/c.js" }],
+        [{ type: "renamed", from: "b.js", to: "src/b.js" }],
+        [{ type: "removed", path: "b.js" }],
+      ]),
+    ]);
   });
 
   it("構造操作を断られたとき、名前変更・作成・削除は failure に文を入れて dispatch を呼ばず、移動は error を返す", async () => {
@@ -374,15 +381,15 @@ describe("useFileOperations", () => {
       await hook.operations?.rename("src/a.js", "c.js");
     });
     await flush();
-    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
-    expect(dispatch).not.toHaveBeenCalled();
+    const observed1 = hook.failure;
+    const observed2 = vi.mocked(dispatch).mock.calls.slice();
 
     await act(async () => {
       await hook.operations?.createDirectory("lib", undefined);
     });
     await flush();
-    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
-    expect(dispatch).not.toHaveBeenCalled();
+    const observed3 = hook.failure;
+    const observed4 = vi.mocked(dispatch).mock.calls.slice();
 
     await act(async () => {
       hook.operations?.askRemove("lib");
@@ -391,15 +398,53 @@ describe("useFileOperations", () => {
       hook.confirmRemove();
     });
     await flush();
-    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
-    expect(dispatch).not.toHaveBeenCalled();
+    const observed5 = hook.failure;
+    const observed6 = vi.mocked(dispatch).mock.calls.slice();
 
     let moveResult: unknown;
     await act(async () => {
       moveResult = await hook.operations?.move("src/a.js", undefined);
     });
-    expect(moveResult).toEqual({ error: PREVIOUS_EDIT_PENDING_MESSAGE });
-    expect(dispatch).not.toHaveBeenCalled();
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      observed5,
+      observed6,
+      moveResult,
+      vi.mocked(dispatch).mock.calls,
+    ]).toStrictEqual([
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+      [],
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+      [],
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+      [],
+      { error: PREVIOUS_EDIT_PENDING_MESSAGE },
+      [],
+    ]);
+  });
+
+  it("起動し直しの読み込みの間に名前を新しく使う操作を行うと、ディレクトリの作成は failure に、移動は error に理由を入れる", async () => {
+    const workspace = createWorkspaceFiles({ files: fakeFiles(), editorFiles: fakeFiles() });
+    await show(workspace.files);
+    workspace.refuseStructuralEdits();
+
+    await act(async () => {
+      await hook.operations?.createDirectory("lib", undefined);
+    });
+    await flush();
+    const createFailure = hook.failure;
+    let moveResult: unknown;
+    await act(async () => {
+      moveResult = await hook.operations?.move("b.js", "src");
+    });
+
+    expect([createFailure, moveResult]).toStrictEqual([
+      RESTART_READING_MESSAGE,
+      { error: RESTART_READING_MESSAGE },
+    ]);
   });
 
   it("前の名前変更・ディレクトリ作成が終わる前の同名ファイル作成と、新規ファイル作成が終わる前の同名ディレクトリ作成は failure に文を入れて dispatch を呼ばない", async () => {
@@ -417,16 +462,16 @@ describe("useFileOperations", () => {
       await hook.operations?.create("renamed.js", undefined);
     });
     await flush();
-    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
-    expect(dispatch).not.toHaveBeenCalled();
+    const observed1 = hook.failure;
+    const observed2 = vi.mocked(dispatch).mock.calls.slice();
 
     void workspace.files.createDirectory("newdir");
     await act(async () => {
       await hook.operations?.create("newdir", undefined);
     });
     await flush();
-    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
-    expect(dispatch).not.toHaveBeenCalled();
+    const observed3 = hook.failure;
+    const observed4 = vi.mocked(dispatch).mock.calls.slice();
 
     await act(async () => {
       await hook.operations?.create("fresh", undefined);
@@ -435,8 +480,21 @@ describe("useFileOperations", () => {
       await hook.operations?.createDirectory("fresh", undefined);
     });
     await flush();
-    expect(hook.failure).toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
-    expect(dispatch).not.toHaveBeenCalled();
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      hook.failure,
+      vi.mocked(dispatch).mock.calls,
+    ]).toStrictEqual([
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+      [],
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+      [],
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+      [],
+    ]);
   });
 
   const UNSAFE_NAME =
@@ -455,10 +513,12 @@ describe("useFileOperations", () => {
         results.push(await hook.operations?.rename("b.js", name));
         results.push(await hook.operations?.move(name, "src"));
       });
-      expect(results).toEqual(Array.from({ length: 5 }, () => ({ error: UNSAFE_NAME })));
-      expect(files.write).not.toHaveBeenCalled();
-      expect(files.createDirectory).not.toHaveBeenCalled();
-      expect(files.rename).not.toHaveBeenCalled();
+      expect([
+        results,
+        vi.mocked(files.write).mock.calls,
+        vi.mocked(files.createDirectory).mock.calls,
+        vi.mocked(files.rename).mock.calls,
+      ]).toStrictEqual([Array.from({ length: 5 }, () => ({ error: UNSAFE_NAME })), [], [], []]);
     },
   );
 
@@ -502,17 +562,21 @@ describe("useFileOperations", () => {
       await act(async () => {
         settled = await results;
       });
-      expect(settled).toEqual([
-        { id: "new.js" },
-        { id: "lib" },
-        { id: "src/a.js" },
-        { id: "b.js" },
+      expect([
+        settled,
+        vi.mocked(next.write).mock.calls,
+        vi.mocked(next.createDirectory).mock.calls,
+        vi.mocked(next.rename).mock.calls,
+        vi.mocked(dispatch).mock.calls,
+        hook.failure,
+      ]).toStrictEqual([
+        [{ id: "new.js" }, { id: "lib" }, { id: "src/a.js" }, { id: "b.js" }],
+        [],
+        [],
+        [],
+        [],
+        undefined,
       ]);
-      expect(next.write).not.toHaveBeenCalled();
-      expect(next.createDirectory).not.toHaveBeenCalled();
-      expect(next.rename).not.toHaveBeenCalled();
-      expect(dispatch).not.toHaveBeenCalled();
-      expect(hook.failure).toBeUndefined();
     },
   );
 
@@ -522,8 +586,14 @@ describe("useFileOperations", () => {
     await act(async () => {
       await results;
     });
-    expect(next.write).toHaveBeenCalledWith("new.js", "");
-    expect(next.createDirectory).toHaveBeenCalledWith("lib");
-    expect(next.rename).toHaveBeenCalledTimes(2);
+    expect([
+      vi.mocked(next.write).mock.calls,
+      vi.mocked(next.createDirectory).mock.calls,
+      vi.mocked(next.rename).mock.calls.length,
+    ]).toStrictEqual([
+      expect.arrayContaining([["new.js", ""]]),
+      expect.arrayContaining([["lib"]]),
+      2,
+    ]);
   });
 });

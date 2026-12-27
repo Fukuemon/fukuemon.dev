@@ -34,16 +34,10 @@ describe("flushDraftToRuntime", () => {
       draft.snapshot,
       onSynced,
     );
-
-    expect(calls).toStrictEqual([
-      "remove:old.js",
-      "mkdir:dir",
-      "mkdir:empty",
-      "write:a.js=2",
-      "write:dir/new.js=3",
-      "synced",
+    expect([calls, vi.mocked(onSynced).mock.calls.length]).toStrictEqual([
+      ["remove:old.js", "mkdir:dir", "mkdir:empty", "write:a.js=2", "write:dir/new.js=3", "synced"],
+      1,
     ]);
-    expect(onSynced).toHaveBeenCalledTimes(1);
   });
 
   it("差を書いている間の入力も次の繰り返しで反映してから onSynced を呼ぶ", async () => {
@@ -70,9 +64,7 @@ describe("flushDraftToRuntime", () => {
         syncedAt = written.length;
       },
     );
-
-    expect(written).toStrictEqual(["first", "second"]);
-    expect(syncedAt).toBe(2);
+    expect([written, syncedAt]).toStrictEqual([["first", "second"], 2]);
   });
 
   it("1 回の書き込みが上限を超えたら失敗し、onSynced を呼ばない", async () => {
@@ -93,9 +85,14 @@ describe("flushDraftToRuntime", () => {
       onSynced,
       { writeTimeoutMs: 1_000 },
     );
-    const assertion = expect(flushing).rejects.toThrow("1000 ms で終わらない");
+    const failure = flushing.then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
     await vi.advanceTimersByTimeAsync(1_000);
-    await assertion;
-    expect(onSynced).not.toHaveBeenCalled();
+    expect([await failure, vi.mocked(onSynced).mock.calls]).toStrictEqual([
+      expect.stringContaining("1000 ms で終わらない"),
+      [],
+    ]);
   });
 });

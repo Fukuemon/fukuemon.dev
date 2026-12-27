@@ -25,15 +25,15 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
  * sidebar のときは、面を地の色で塗る。PC の配置で、画面の左に並べるときに使う。
  */
 export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
-  const { project, runtime } = useRuntime();
+  const { project, files } = useRuntime();
   const { selection, dispatch } = useSelection();
-  const tree = runtime?.files.tree ?? noTree;
+  const tree = files?.tree ?? noTree;
   const live = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
   const entries = live ?? projectEntries(project.files);
   const kinds = new Map(entries.map((entry) => [entry.path, entry.kind]));
   const { operations, removing, failure, failureCount, cancelRemove, confirmRemove } =
     useFileOperations({
-      files: runtime?.files,
+      files,
       kinds,
       dispatch,
     });

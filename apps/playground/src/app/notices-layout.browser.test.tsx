@@ -10,8 +10,16 @@ import {
   fakeRuntimeFiles,
   fakeSqlDatabase,
 } from "../features/node-workspace/fake-session.adapter";
-import { SAVE_OVER_LIMIT_DETAIL } from "../features/node-workspace/messages.logic";
-import type { ReloadNotice, Startup } from "../features/node-workspace/session-state.logic";
+import {
+  SAVE_CANNOT_DETAIL,
+  SAVE_OVER_LIMIT_DETAIL,
+} from "../features/node-workspace/messages.logic";
+import type { NodeSession } from "../features/node-workspace/session.adapter";
+import type {
+  ReloadNotice,
+  Startup,
+  WorkspaceState,
+} from "../features/node-workspace/session-state.logic";
 import { createStore } from "../shared/store/store";
 import {
   nodeSession,
@@ -492,6 +500,85 @@ describe("観点 2: 320px で横にはみ出さない", () => {
       tableMoved: false,
     });
   });
+});
+
+describe("記事の枠で起動に失敗したとき", () => {
+  it.each([
+    [320, 700],
+    [375, 812],
+  ])("%d×%d で、起動の失敗と保存の失敗の知らせが帯に収まる", async (width, height) => {
+    await page.viewport(width, height);
+    const session = nodeSession({
+      workspace: createStore<WorkspaceState>({ log: fakeLogTerminal(), reason: "failed" }),
+      startup: createStore<Startup>({ kind: "installing", autoStart: false }),
+      bootFailed: createStore(true),
+      hasSaved: createStore(true),
+      saveFailed: createStore(true),
+      versionChanged: createStore(true),
+      bootNotice: createStore("not-persisted" as const),
+    });
+    await renderNode({ session, embedded: true, narrow: true });
+    const badge = await settledBadge("toolbar-summary");
+    fireEvent.click(badge);
+    const header = byId("toolbar");
+    const name = screen.getByText("todo-app");
+
+    expect({
+      bandFits: header.scrollWidth <= header.clientWidth,
+      nameFits: name.scrollWidth <= name.clientWidth,
+      saveAlert: panelOf(badge).textContent?.includes("保存できません"),
+    }).toStrictEqual({ bandFits: true, nameFits: true, saveAlert: true });
+  });
+
+  const saveFailureCases = () => [
+    ["保存できないブラウザで開いた", { canSave: false }, SAVE_CANNOT_DETAIL] as const,
+    ["上限を超えた", { overLimit: createStore(true) }, SAVE_OVER_LIMIT_DETAIL] as const,
+    ["保存に失敗した", { saveFailed: createStore(true) }, SAVE_CANNOT_DETAIL] as const,
+  ];
+
+  const failedBootSession = (state: Partial<NodeSession>) =>
+    nodeSession({
+      runtime: createStore(
+        Promise.resolve({ kind: "unavailable" as const, reason: "failed" as const }),
+      ),
+      workspace: createStore<WorkspaceState>({ log: fakeLogTerminal(), reason: "failed" }),
+      startup: createStore<Startup>({ kind: "installing", autoStart: false }),
+      bootFailed: createStore(true),
+      versionChanged: createStore(true),
+      restartReadFailed: createStore(true),
+      commandFailed: createStore(true),
+      bootNotice: createStore("not-persisted" as const),
+      ...state,
+    });
+
+  it.each(saveFailureCases())(
+    "記事の枠で%sときは、まとめた知らせの詳細に保存の知らせを出す",
+    async (_, state, detail) => {
+      await page.viewport(320, 700);
+      await renderNode({ session: failedBootSession(state), embedded: true, narrow: true });
+      const badge = await settledBadge("toolbar-summary");
+      fireEvent.click(badge);
+      expect(panelOf(badge).textContent).toContain(detail);
+    },
+  );
+
+  it.each(saveFailureCases())(
+    "単独のページで%sときは、まとめた知らせの詳細にもメニューにも保存の知らせを出さない",
+    async (_, state, detail) => {
+      await page.viewport(320, 700);
+      await renderNode({ session: failedBootSession(state), narrow: true });
+      const badge = await settledBadge("toolbar-summary");
+      fireEvent.click(badge);
+      const summaryText = panelOf(badge).textContent ?? "";
+      fireEvent.click(badge);
+      fireEvent.click(byId("menu"));
+      const menuText = (await screen.findByRole("menu")).textContent ?? "";
+      expect({
+        summary: summaryText.includes(detail),
+        menu: /保存できません|保存していません/u.test(menuText),
+      }).toStrictEqual({ summary: false, menu: false });
+    },
+  );
 });
 
 describe("観点 3: 768px の分割ペイン", () => {

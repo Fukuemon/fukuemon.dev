@@ -2,27 +2,31 @@ import type { HttpRecord } from "@fukuemon/node-runtime";
 import { HttpExchangeDetail, HttpExchangeList } from "@fukuemon/ui";
 import { useSyncExternalStore } from "react";
 
-import { useRuntime, useSelection } from "./useRuntimeContext";
+import { useRuntime, useSelection, useStartup } from "./useRuntimeContext";
 import { actorsOf, toExchange } from "./http-view.logic";
 import { bootFailureMessage } from "./messages.logic";
 
 const NO_RECORDS: readonly HttpRecord[] = [];
 const noRecords = { subscribe: () => () => undefined, getSnapshot: () => NO_RECORDS };
 
-/** HTTP の記録と、起動に失敗したときに一覧に出す状態。 */
+/** HTTP の記録と、起動中や起動失敗のときに一覧に出す状態。 */
 export function useHttpRecords() {
   const { runtime, reason } = useRuntime();
+  const startup = useStartup();
   const store = runtime?.httpExchanges ?? noRecords;
   const records = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const pending = reason === undefined && runtime === undefined && startup.kind !== "idle";
   const state =
-    reason === undefined
-      ? undefined
-      : ({
+    reason !== undefined
+      ? ({
           kind: "error",
           title: "ネットワークを記録できません",
           message: bootFailureMessage(reason),
-        } as const);
-  return { state, records };
+        } as const)
+      : pending
+        ? ({ kind: "pending" } as const)
+        : undefined;
+  return { state, pending, records };
 }
 
 /** 実行環境の中のサーバーが受けた HTTP のリクエストとレスポンスを、受けた順に並べるペイン。 */
@@ -42,8 +46,14 @@ export function HttpListPane() {
 
 /** HTTP の一覧で選んだ通信の、ヘッダ、Cookie、本文を出すペイン。 */
 export function HttpDetailPane() {
-  const { records } = useHttpRecords();
+  const { pending, records } = useHttpRecords();
   const { selection } = useSelection();
   const record = records.find((item) => item.id === selection.exchange);
-  return <HttpExchangeDetail actors={actorsOf(records)} exchange={record && toExchange(record)} />;
+  return (
+    <HttpExchangeDetail
+      actors={actorsOf(records)}
+      exchange={record && toExchange(record)}
+      state={pending ? { kind: "pending" } : undefined}
+    />
+  );
 }

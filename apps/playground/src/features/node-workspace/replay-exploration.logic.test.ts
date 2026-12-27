@@ -444,10 +444,10 @@ describe("起動し直しの全探索（実行環境と読み込んだ表を別�
     ),
   )("$name の最初の操作 $first から、入力が消える並びは無い", ({ name, first, expected }) => {
     const { counts, faults, firstCandidates } = explore(LAYOUTS[name], 3, first);
-    expect(faults).toStrictEqual([]);
-    expect(firstCandidates).toBe(EXPECTED[name].length);
-    expect([counts.checks, counts.afterRemove, counts.emptyOnly, counts.failedInput]).toStrictEqual(
-      expected,
-    );
+    expect([
+      faults,
+      firstCandidates,
+      [counts.checks, counts.afterRemove, counts.emptyOnly, counts.failedInput],
+    ]).toStrictEqual([[], EXPECTED[name].length, expected]);
   });
 });

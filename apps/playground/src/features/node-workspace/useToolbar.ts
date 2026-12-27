@@ -7,9 +7,9 @@ import type { SessionBootNotice, Startup } from "./session-state.logic";
 
 const NO_BOOT_NOTICE = createStore<SessionBootNotice | undefined>(undefined);
 
-/** 実行のボタンを押せるか。自動の npm install が成功して終わったか、省かれた後だけ押せる (apps/playground/adr/node-runtime-boot.md)。 */
+/** 実行のボタンを押せるか。記事の枠の起動前と、自動の npm install が成功して終わったか省かれた後に押せる (apps/playground/adr/node-runtime-boot.md)。 */
 export const canRun = (startup: Startup) =>
-  startup.kind === "waiting-run" || startup.kind === "started";
+  startup.kind === "idle" || startup.kind === "waiting-run" || startup.kind === "started";
 
 /**
  * ページのヘッダが出す、実行、初期の状態に戻す、知らせの状態と操作。
@@ -20,6 +20,7 @@ export const canRun = (startup: Startup) =>
 export function useToolbar(session: NodeSession, narrow: boolean) {
   const busy = useStore(session.busy);
   const startup = useStore(session.startup);
+  const bootFailed = useStore(session.bootFailed);
   const [running, startRunning] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -60,7 +61,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   return {
     busy,
     startup,
-    canRun: canRun(startup),
+    canRun: !bootFailed && canRun(startup),
     hasSaved: useStore(session.hasSaved),
     versionChanged: useStore(session.versionChanged),
     bootNotice: useStore(session.bootNotice ?? NO_BOOT_NOTICE),
@@ -69,7 +70,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     savePending: useStore(session.savePending),
     commandFailed: useStore(session.commandFailed),
     restartReadFailed: useStore(session.restartReadFailed),
-    bootFailed: useStore(session.bootFailed),
+    bootFailed,
     reloadNotice: useStore(session.reloadNotice),
     installWarning: useStore(session.installWarning.shown),
     running,

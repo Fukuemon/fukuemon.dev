@@ -755,7 +755,7 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "embedded",
     markdown: CODE,
-    open: async (page, _viewport, context) => {
+    open: async (page, viewport, context) => {
       await serveProject(context, "node-pg");
       // constraint: 記事は、play.fukuemon.dev のページを cross-origin isolated な親の iframe に入れる。親に同じ 2 つのヘッダを返し、iframe に isolated を許す
       await page.route("**/embed-host.html", (route) =>
@@ -773,8 +773,16 @@ const TARGETS: Target[] = [
       await expect(frame.getByTestId("playground-code-toolbar")).toBeVisible();
       await expect(frame.getByTestId("playground-code-booting")).toBeHidden();
       await expect(frame.getByTestId("playground-code-editor")).toBeVisible();
+      await expect(
+        frame.getByTestId("playground-code-editor").locator(".cm-content"),
+      ).toContainText(/\S/);
       await expect(frame.getByTestId("playground-code-run")).toBeEnabled();
-      await waitSeeded(frame.getByTestId("playground-code-preview"));
+      if (viewport === "desktop") {
+        await expect(frame.getByTestId("playground-code-not-started")).toBeVisible();
+        await expect(
+          frame.getByTestId("playground-code-log").locator(".xterm-screen"),
+        ).toBeVisible();
+      }
       return frame;
     },
     present: {
@@ -788,9 +796,8 @@ const TARGETS: Target[] = [
         "ファイルのタブ",
         "パンくず",
         "エディタ",
-        "「再読み込み」ボタン",
         "URL の入力欄",
-        "プレビュー",
+        "未実行の案内",
         "パネルのタブ",
         "「実行環境を起動し直す」ボタン",
         "ログ",
