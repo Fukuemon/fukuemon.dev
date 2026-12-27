@@ -85,6 +85,9 @@ export function Toolbar({
   } = useToolbar(session, narrow);
 
   const installFailed = narrow && startup.kind === "install-failed";
+  // constraint: 記事の枠は起動に失敗しても編集して保存するので、保存の状態を出し続ける。起動に失敗した後も startup は installing のままである
+  const saveHidden = bootFailed && !embedded;
+  const installing = startup.kind === "installing" && !bootFailed;
   useToolbarNotices({
     bootNotice,
     commandFailed,
@@ -104,14 +107,14 @@ export function Toolbar({
   });
   const saveLabel = saveStatusLabel({
     canSave: session.canSave,
-    installing: startup.kind === "installing",
+    installing,
     overLimit,
     saveFailed,
   });
   const saveAlert = saveAlertBadgeItem({
-    bootFailed,
+    hidden: saveHidden,
     canSave: session.canSave,
-    installing: startup.kind === "installing",
+    installing,
     overLimit,
     saveFailed,
   });
@@ -226,7 +229,7 @@ export function Toolbar({
           ? Number.parseFloat(getComputedStyle(saveParent).columnGap) || 0
           : actionsGap;
       const saveWidthWithGap =
-        !bootFailed && measuredRef.current.saveWidth > 0
+        !saveHidden && measuredRef.current.saveWidth > 0
           ? measuredRef.current.saveWidth + saveGap
           : 0;
       const actionsCurrentWidth = Math.ceil(actions.getBoundingClientRect().width);
@@ -247,15 +250,15 @@ export function Toolbar({
               const summaryWidth = Math.ceil(group.getBoundingClientRect().width);
               const fitsSummaryWithSave =
                 leftWidth + actionsWithSave + summaryWidth + gapsTotal <= innerWidth;
-              nextHideSave = !bootFailed && !fitsSummaryWithSave;
+              nextHideSave = !saveHidden && !fitsSummaryWithSave;
             }
           } else {
-            nextHideSave = !bootFailed;
+            nextHideSave = !saveHidden;
             nextCollapsed = hasSaveAlert;
           }
         }
       } else if (!fitsWithSave) {
-        nextHideSave = !bootFailed;
+        nextHideSave = !saveHidden;
         const fitsWithoutSave =
           leftWidth + actionsWithoutSave + badgesWidth + gapsTotal <= innerWidth;
         nextCollapsed =
@@ -301,7 +304,7 @@ export function Toolbar({
   }, [
     baseBadges.length,
     baseBadgesKey,
-    bootFailed,
+    saveHidden,
     fit.collapsed,
     fit.hideSaveInHeader,
     fontsVersion,
@@ -318,11 +321,11 @@ export function Toolbar({
   // constraint: バッジが全て消えると詳細の閉じる知らせが来ないので、開いている控えをここで戻す
   if (summaryOpen && shownBadges.length === 0) setSummaryOpen(false);
   const menuSaveStatus =
-    narrow && activeFit.hideSaveInHeader && !bootFailed && saveAlert === undefined
+    narrow && activeFit.hideSaveInHeader && !saveHidden && saveAlert === undefined
       ? saveLabel
       : undefined;
   const helpSaveStatus =
-    !narrow && activeFit.hideSaveInHeader && !bootFailed && saveAlert === undefined
+    !narrow && activeFit.hideSaveInHeader && !saveHidden && saveAlert === undefined
       ? saveLabel
       : undefined;
 
@@ -374,7 +377,7 @@ export function Toolbar({
           </Button>
         )}
         <div className={band.actions} ref={actionsRef}>
-          {!bootFailed && (
+          {!saveHidden && (
             <span
               className={
                 narrow && activeFit.hideSaveInHeader
@@ -445,7 +448,7 @@ export function Toolbar({
           </Button>
           {narrow && (
             <MenuWithHelp
-              hasHelp={!bootFailed}
+              hasHelp={!saveHidden}
               helpLines={SAVE_HELP_LINES}
               items={[
                 ...(embedded ? [] : [listMenuItem]),

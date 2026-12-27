@@ -170,19 +170,20 @@ export function toolbarBadgeItems({
 
 /** 保存の状態が「保存できません」「保存していません」のとき、まとめたバッジに含める失敗の項目を返す。 */
 export function saveAlertBadgeItem({
-  bootFailed,
+  hidden,
   canSave,
   installing,
   overLimit,
   saveFailed,
 }: {
-  bootFailed: boolean;
+  /** 保存の状態を画面に出さないときは true にする。 */
+  hidden: boolean;
   canSave: boolean;
   installing: boolean;
   overLimit: boolean;
   saveFailed: boolean;
 }): StateBadgeItem | undefined {
-  if (bootFailed) return undefined;
+  if (hidden) return undefined;
   if (!canSave) {
     return {
       name: "save-status",
