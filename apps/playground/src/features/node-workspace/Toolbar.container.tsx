@@ -1,5 +1,5 @@
 import { Button, ConfirmDialog, HelpButton, Link } from "@fukuemon/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 
 import { SAMPLE_OPTIONS } from "../../domain/samples/samples";
 import { saveStatusLabel } from "../../domain/project/labels";
@@ -64,6 +64,15 @@ export function Toolbar({
     resetFailed,
     reset,
   } = useToolbar(session, narrow);
+
+  const saveGroupRef = useCallback((group: HTMLSpanElement | null) => {
+    if (group === null) return undefined;
+    // constraint: 外れた後は activeElement が body になるので、ref の後始末で外れる前に見る。戻し先の参照は、まだ残っている「?」を返すので使わない
+    return () => {
+      if (!group.contains(document.activeElement)) return;
+      document.querySelector<HTMLElement>('[data-notice-return="licenses"]')?.focus();
+    };
+  }, []);
 
   const installFailed = startup.kind === "install-failed";
   // constraint: 記事の枠は起動に失敗しても編集して保存するので、保存の状態を出し続ける。起動に失敗した後も startup は installing のままである
@@ -138,7 +147,7 @@ export function Toolbar({
         )}
         <div className={band.actions}>
           {!saveHidden && (
-            <span className={bandStyles["saveGroup"]} data-notice-return="help">
+            <span className={bandStyles["saveGroup"]} data-notice-return="help" ref={saveGroupRef}>
               {saveAlert === undefined && (
                 <output
                   className={bandStyles["saveStatus"]}

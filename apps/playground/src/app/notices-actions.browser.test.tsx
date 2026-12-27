@@ -192,6 +192,31 @@ describe("通知の操作の後のフォーカス", () => {
     },
   );
 
+  it.each([
+    ["「?」にあるときは、ライセンスのリンクへ移す", false, "playground-code-licenses"],
+    ["別の要素にあるときは、動かさない", true, undefined],
+  ])("起動の失敗で「?」が消えるとき、フォーカスが%s", async (_, moveAway, expected) => {
+    await page.viewport(1280, 800);
+    const commandFailed = createStore(true);
+    const bootFailed = createStore(false);
+    await renderNode({
+      session: nodeSession({
+        commandFailed,
+        bootFailed,
+        restart: async () => commandFailed.set(false),
+      }),
+      narrow: false,
+    });
+    await openPanelAction("実行環境を起動し直す");
+    await waitFor(() => expect(focusedId()).toBe("playground-code-help"));
+    const other = screen.getByRole("tab", { name: /コンソール/u });
+    if (moveAway) act(() => other.focus());
+    act(() => bootFailed.set(true));
+    expect(screen.queryByTestId("playground-code-help")).toBeNull();
+    if (expected === undefined) expect(document.activeElement).toBe(other);
+    else expect(focusedId()).toBe(expected);
+  });
+
   it("ヘッダの無い SQL の埋め込みは、選んでいるタブへ移す", async () => {
     await page.viewport(640, 560);
     const saveFailed = createStore(true);

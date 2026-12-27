@@ -4,9 +4,15 @@
   max-inline-size: 68rem;
   min-inline-size: 0;
   margin-inline: auto;
-  margin-block-end: var(--app-space-xs-sm);
   flex-direction: column;
   gap: var(--app-space-lg);
+}
+
+/* constraint: 狭い配置と埋め込みは地か枠が下の余白を持つので、広い配置だけで足す。条件は useLayoutMode の wide と同じにする */
+@media (min-width: 48rem) and (min-height: 500px) {
+  .root {
+    margin-block-end: var(--app-space-xs-sm);
+  }
 }
 
 .failed,
