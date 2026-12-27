@@ -145,10 +145,10 @@ describe("枠のセッションとイメージの配信元への要求", () => {
       embedded: true,
       sample: reactViteSample,
     });
-    expect(supportCheck).toBeDefined();
+    const observed1 = supportCheck !== undefined;
     await supportCheck;
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect([observed1, vi.mocked(fetchMock).mock.calls]).toStrictEqual([true, []]);
   });
 
   it("checkUnkernelSupport はイメージの配信元に要求を送らず、対応の判定だけを返す", async () => {
@@ -159,12 +159,11 @@ describe("枠のセッションとイメージの配信元への要求", () => {
     const notIsolated = await checkUnkernelSupport("react-vite");
     vi.stubGlobal("crossOriginIsolated", true);
     const jspiChecked = await checkUnkernelSupport("react-vite");
-
-    expect(notIsolated).toStrictEqual({ supported: false, reason: "not-isolated" });
-    expect(jspiChecked.supported === true || jspiChecked.reason === "unsupported-engine").toBe(
-      true,
-    );
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect([
+      notIsolated,
+      jspiChecked.supported === true || jspiChecked.reason === "unsupported-engine",
+      vi.mocked(fetchMock).mock.calls,
+    ]).toStrictEqual([{ supported: false, reason: "not-isolated" }, true, []]);
   });
 
   it("start() の後に、起点の JSON の URL を 1 回要求する", async () => {
@@ -182,14 +181,21 @@ describe("枠のセッションとイメージの配信元への要求", () => {
       sample: reactViteSample,
       boot: createUnkernelBoot("react-vite"),
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(fetchMock).mock.calls.slice();
 
     const result = await session.start();
-    expect(result).toStrictEqual({ kind: "unavailable", reason: "failed" });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://dev-shell.fukuemon.dev/images/node/react-vite.json",
-      { cache: "no-cache" },
-    );
+    expect([
+      observed1,
+      result,
+      vi.mocked(fetchMock).mock.calls.length,
+      vi.mocked(fetchMock).mock.calls,
+    ]).toStrictEqual([
+      [],
+      { kind: "unavailable", reason: "failed" },
+      1,
+      expect.arrayContaining([
+        ["https://dev-shell.fukuemon.dev/images/node/react-vite.json", { cache: "no-cache" }],
+      ]),
+    ]);
   });
 });

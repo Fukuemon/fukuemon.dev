@@ -140,13 +140,16 @@ describe("起動の段階と知らせ", () => {
       </ToastProvider>,
     );
     const badge = screen.queryByTestId("playground-code-badge-not-persisted");
-    expect(badge !== null).toBe(bootNotice.startsWith("not-persisted"));
+    const observed1 = badge !== null;
     if (badge) fireEvent.click(badge);
     const shown = screen.getByTestId(
       badge ? "playground-code-detail-not-persisted" : "playground-code-packages-reset",
     );
-    expect(shown.textContent).toContain(BOOT_NOTICES[bootNotice].title);
-    expect(shown.textContent).toContain(BOOT_NOTICES[bootNotice].message);
+    expect([
+      observed1,
+      shown.textContent.includes(BOOT_NOTICES[bootNotice].title),
+      shown.textContent.includes(BOOT_NOTICES[bootNotice].message),
+    ]).toStrictEqual([bootNotice.startsWith("not-persisted"), true, true]);
     cleanup();
   });
 });

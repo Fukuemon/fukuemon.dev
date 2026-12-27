@@ -3034,12 +3034,17 @@ describe("記事の埋め込み（embedded）", () => {
 
   it("枠で作った時点では boot を呼ばず、idle の状態とファイルの表を持つ", async () => {
     const { session, boot } = setupEmbedded();
-    expect(boot).not.toHaveBeenCalled();
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "idle" });
-    expect(await session.runtime.getSnapshot()).toStrictEqual({ kind: "idle" });
+    const observed1 = vi.mocked(boot).mock.calls.slice();
+    const observed2 = session.startup.getSnapshot();
+    const observed3 = await session.runtime.getSnapshot();
     const ws = session.workspace.getSnapshot();
-    expect(ws.runtime).toBeUndefined();
-    expect(await ws.editorFiles?.read("index.js")).toBe("a");
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      ws.runtime,
+      await ws.editorFiles?.read("index.js"),
+    ]).toStrictEqual([[], { kind: "idle" }, { kind: "idle" }, undefined, "a"]);
   });
 
   it("起動途中の書き換えが、起動後の実行環境に入る", async () => {
@@ -3084,10 +3089,11 @@ describe("記事の埋め込み（embedded）", () => {
     releaseBoot(0);
     await starting;
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-
-    expect(runtimes[0]?.contents.get("index.js")).toBe("final-edit");
-    expect(saves.at(-1)?.files["index.js"]).toBe("final-edit");
-    expect(session.savePending.getSnapshot()).toBe(false);
+    expect([
+      runtimes[0]?.contents.get("index.js"),
+      saves.at(-1)?.files["index.js"],
+      session.savePending.getSnapshot(),
+    ]).toStrictEqual(["final-edit", "final-edit", false]);
   });
 
   it("起動途中の package.json の書き換えが npm install の判定より先に入る", async () => {
@@ -3136,15 +3142,17 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("index.js", "before-boot-saved");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
 
-    expect(boot).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(boot).mock.calls.slice();
     const saved = saves.at(-1);
-    expect(saved?.files["index.js"]).toBe("before-boot-saved");
+    const observed2 = saved?.files["index.js"];
 
     if (!saved) throw new Error("保存されていない");
     const reopened = setupEmbedded({ kind: "saved", record: saved });
-    expect(await reopened.session.workspace.getSnapshot().editorFiles?.read("index.js")).toBe(
-      "before-boot-saved",
-    );
+    expect([
+      observed1,
+      observed2,
+      await reopened.session.workspace.getSnapshot().editorFiles?.read("index.js"),
+    ]).toStrictEqual([[], "before-boot-saved", "before-boot-saved"]);
   });
 
   it("触れた後に「実行」を押しても、起動は 1 回で、起動のコマンドも 1 組だけである", async () => {
@@ -3153,17 +3161,22 @@ describe("記事の埋め込み（embedded）", () => {
       { holdBoot: true },
     );
     const starting = session.start();
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "installing", autoStart: false });
+    const observed1 = session.startup.getSnapshot();
     const running = session.run();
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "installing", autoStart: true });
+    const observed2 = session.startup.getSnapshot();
     releaseBoot(0);
     await starting;
     await running;
-
-    expect(boot).toHaveBeenCalledTimes(1);
-    expect(runtimes[0]?.calls.filter((call) => call.startsWith("node "))).toStrictEqual([
-      "node auth.js (認可サーバー)",
-      "node client.js (クライアント)",
+    expect([
+      observed1,
+      observed2,
+      vi.mocked(boot).mock.calls.length,
+      runtimes[0]?.calls.filter((call) => call.startsWith("node ")),
+    ]).toStrictEqual([
+      { kind: "installing", autoStart: false },
+      { kind: "installing", autoStart: true },
+      1,
+      ["node auth.js (認可サーバー)", "node client.js (クライアント)"],
     ]);
   });
 
@@ -3186,13 +3199,25 @@ describe("記事の埋め込み（embedded）", () => {
     releaseBoot(0);
     const result = await starting;
 
-    expect(result).toStrictEqual({ kind: "unavailable", reason: "failed" });
-    expect(runtimes[0]?.runtime.dispose).toHaveBeenCalledTimes(1);
-    expect(session.bootFailed.getSnapshot()).toBe(true);
-    expect(await editorFiles.read("index.js")).toBe("must-keep");
+    const observed1 = result;
+    const observed2 = vi.mocked(runtimes[0]?.runtime.dispose)?.mock.calls.length;
+    const observed3 = session.bootFailed.getSnapshot();
+    const observed4 = await editorFiles.read("index.js");
 
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-    expect(saves.at(-1)?.files["index.js"]).toBe("must-keep");
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      saves.at(-1)?.files["index.js"],
+    ]).toStrictEqual([
+      { kind: "unavailable", reason: "failed" },
+      1,
+      true,
+      "must-keep",
+      "must-keep",
+    ]);
   });
 
   it("起動に失敗した後は start() で起動せず、失敗した後の書き換えで起動し直せる", async () => {
@@ -3202,19 +3227,23 @@ describe("記事の埋め込み（embedded）", () => {
 
     boot.mockRejectedValueOnce(new BootError("failed"));
     await session.start();
-    expect(session.bootFailed.getSnapshot()).toBe(true);
-    expect(boot).toHaveBeenCalledTimes(1);
+    const observed1 = session.bootFailed.getSnapshot();
+    const observed2 = vi.mocked(boot).mock.calls.length;
 
     await session.start();
-    expect(boot).toHaveBeenCalledTimes(1);
+    const observed3 = vi.mocked(boot).mock.calls.length;
 
     await editorFiles.write("index.js", "fixed-after-failure");
     await session.restart();
-
-    expect(boot).toHaveBeenCalledTimes(2);
-    expect(session.bootFailed.getSnapshot()).toBe(false);
-    expect(saves.at(-1)?.files["index.js"]).toBe("fixed-after-failure");
-    expect(runtimes.at(-1)?.contents.get("index.js")).toBe("fixed-after-failure");
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      vi.mocked(boot).mock.calls.length,
+      session.bootFailed.getSnapshot(),
+      saves.at(-1)?.files["index.js"],
+      runtimes.at(-1)?.contents.get("index.js"),
+    ]).toStrictEqual([true, 1, 1, 2, false, "fixed-after-failure", "fixed-after-failure"]);
   });
 
   it("起動の前の .env は表に入って起動にも渡すが、保存先には残さない", async () => {
@@ -3226,9 +3255,12 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write(".env", "SECRET=1");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
 
-    expect(saves.at(-1)?.files).toStrictEqual({ "index.js": "public", "package.json": "{}" });
+    const observed1 = saves.at(-1)?.files;
     await session.start();
-    expect(booted[0]?.[".env"]).toBe("SECRET=1");
+    expect([observed1, booted[0]?.[".env"]]).toStrictEqual([
+      { "index.js": "public", "package.json": "{}" },
+      "SECRET=1",
+    ]);
   });
 
   it("起動の前の「初期の状態に戻す」で消せないときは失敗し、表の保存の監視を付け直す", async () => {
@@ -3238,12 +3270,17 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("index.js", "keep-me");
     workspace.clear.mockRejectedValueOnce(new Error("idb failed"));
 
-    await expect(session.reset()).rejects.toThrow("idb failed");
+    const observed1 = await session.reset().then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
     await Promise.resolve();
     await Promise.resolve();
-
-    expect(boot).not.toHaveBeenCalled();
-    expect(saves.at(-1)?.files["index.js"]).toBe("keep-me");
+    expect([observed1, vi.mocked(boot).mock.calls, saves.at(-1)?.files["index.js"]]).toStrictEqual([
+      expect.stringContaining("idb failed"),
+      [],
+      "keep-me",
+    ]);
   });
 
   it("起動の前の「初期の状態に戻す」では boot を呼ばず、表と DB を初期に戻す", async () => {
@@ -3256,12 +3293,13 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("index.js", "modified");
 
     await session.reset();
-
-    expect(boot).not.toHaveBeenCalled();
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "idle" });
-    expect(workspace.clear).toHaveBeenCalledTimes(1);
-    expect(databases.clears[0]).toHaveBeenCalledTimes(1);
-    expect(await editorFiles.read("index.js")).toBe("a");
+    expect([
+      vi.mocked(boot).mock.calls,
+      session.startup.getSnapshot(),
+      vi.mocked(workspace.clear).mock.calls.length,
+      vi.mocked(databases.clears[0])?.mock.calls.length,
+      await editorFiles.read("index.js"),
+    ]).toStrictEqual([[], { kind: "idle" }, 1, 1, "a"]);
   });
 
   it("起動の前のファイルの作成、名前の変更、移動、削除で boot を呼ばず、起動後の実行環境に反映する", async () => {
@@ -3275,13 +3313,15 @@ describe("記事の埋め込み（embedded）", () => {
     await files.rename("created.js", "sub/moved.js");
     await files.remove("index.js");
 
-    expect(boot).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(boot).mock.calls.slice();
     await session.start();
-
-    expect(boot).toHaveBeenCalledTimes(1);
-    expect(runtimes[0]?.contents.get("sub/moved.js")).toBe("new-content");
-    expect(runtimes[0]?.contents.has("index.js")).toBe(false);
-    expect(runtimes[0]?.runtime.files.createDirectory).toHaveBeenCalledWith("empty");
+    expect([
+      observed1,
+      vi.mocked(boot).mock.calls.length,
+      runtimes[0]?.contents.get("sub/moved.js"),
+      runtimes[0]?.contents.has("index.js"),
+      vi.mocked(runtimes[0]?.runtime.files.createDirectory)?.mock.calls,
+    ]).toStrictEqual([[], 1, "new-content", false, expect.arrayContaining([["empty"]])]);
   });
 
   it("起動の前に作った空のディレクトリが、起動後の実行環境にも作られる", async () => {
@@ -3291,33 +3331,39 @@ describe("記事の埋め込み（embedded）", () => {
 
     await files.createDirectory("empty/nested");
 
-    expect(boot).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(boot).mock.calls.slice();
     await session.start();
-
-    expect(runtimes[0]?.runtime.files.createDirectory).toHaveBeenCalledWith("empty");
-    expect(runtimes[0]?.runtime.files.createDirectory).toHaveBeenCalledWith("empty/nested");
+    expect([
+      observed1,
+      vi.mocked(runtimes[0]?.runtime.files.createDirectory)?.mock.calls,
+      vi.mocked(runtimes[0]?.runtime.files.createDirectory)?.mock.calls,
+    ]).toStrictEqual([
+      [],
+      expect.arrayContaining([["empty"]]),
+      expect.arrayContaining([["empty/nested"]]),
+    ]);
   });
 
   it("起動した後の枠の「初期の状態に戻す」では起動のコマンドを実行せず waiting-run になる", async () => {
     const { session, runtimes } = setupEmbedded();
     await session.run();
     await vi.advanceTimersByTimeAsync(0);
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "started" });
+    const observed1 = session.startup.getSnapshot();
 
     await session.reset();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "waiting-run" });
-    expect(runtimes.at(-1)?.calls.filter((call) => call.startsWith("node "))).toStrictEqual([]);
+    expect([
+      observed1,
+      session.startup.getSnapshot(),
+      runtimes.at(-1)?.calls.filter((call) => call.startsWith("node ")),
+    ]).toStrictEqual([{ kind: "started" }, { kind: "waiting-run" }, []]);
   });
 
   it("起動の前に替えた SQL を boot を呼ばずに保存する", async () => {
     const { session, boot, saves } = setupEmbedded({ kind: "empty" }, { database: true });
     session.setSqlQuery("select 42;");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-
-    expect(boot).not.toHaveBeenCalled();
-    expect(saves.at(-1)?.sql).toBe("select 42;");
+    expect([vi.mocked(boot).mock.calls, saves.at(-1)?.sql]).toStrictEqual([[], "select 42;"]);
   });
 
   it("起動の前の端末入力で起動を始め、ためた入力をシェルへ 1 回だけ送る", async () => {
@@ -3325,10 +3371,11 @@ describe("記事の埋め込み（embedded）", () => {
     session.workspace.getSnapshot().log.write("echo hi\r");
     await session.runtime.getSnapshot();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(boot).toHaveBeenCalledTimes(1);
-    expect(runtimes[0]?.handles[0]?.write).toHaveBeenCalledTimes(1);
-    expect(runtimes[0]?.handles[0]?.write).toHaveBeenCalledWith("echo hi\r");
+    expect([
+      vi.mocked(boot).mock.calls.length,
+      vi.mocked(runtimes[0]?.handles[0]?.write)?.mock.calls.length,
+      vi.mocked(runtimes[0]?.handles[0]?.write)?.mock.calls,
+    ]).toStrictEqual([1, 1, expect.arrayContaining([["echo hi\r"]])]);
   });
 
   it("起動し直しの読み込み中と破棄中の書き換えも新しい実行環境に反映する", async () => {
@@ -3369,9 +3416,10 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("index.js", "edited-during-dispose");
     releaseDispose();
     await restarting;
-
-    expect(runtimes.at(-1)?.contents.get("index.js")).toBe("edited-during-dispose");
-    expect(runtimes.at(-1)?.contents.get("during-dispose.js")).toBe("created-during-dispose");
+    expect([
+      runtimes.at(-1)?.contents.get("index.js"),
+      runtimes.at(-1)?.contents.get("during-dispose.js"),
+    ]).toStrictEqual(["edited-during-dispose", "created-during-dispose"]);
   });
 
   it("対応の判定が動かせないを返したら、boot を呼ばず理由を出して編集を残す", async () => {
@@ -3382,19 +3430,33 @@ describe("記事の埋め込み（embedded）", () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(boot).not.toHaveBeenCalled();
-    expect(session.bootFailed.getSnapshot()).toBe(true);
-    expect(session.workspace.getSnapshot().reason).toBe("unsupported-engine");
-    expect(await session.runtime.getSnapshot()).toStrictEqual({
-      kind: "unavailable",
-      reason: "unsupported-engine",
-    });
+    const observed1 = vi.mocked(boot).mock.calls.slice();
+    const observed2 = session.bootFailed.getSnapshot();
+    const observed3 = session.workspace.getSnapshot().reason;
+    const observed4 = await session.runtime.getSnapshot();
     const editorFiles = session.workspace.getSnapshot().editorFiles;
     if (!editorFiles) throw new Error("editorFiles が無い");
     await editorFiles.write("index.js", "still-editable");
-    expect(await editorFiles.read("index.js")).toBe("still-editable");
+    const observed5 = await editorFiles.read("index.js");
     await session.start();
-    expect(boot).not.toHaveBeenCalled();
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      observed5,
+      vi.mocked(boot).mock.calls,
+    ]).toStrictEqual([
+      [],
+      true,
+      "unsupported-engine",
+      {
+        kind: "unavailable",
+        reason: "unsupported-engine",
+      },
+      "still-editable",
+      [],
+    ]);
   });
 
   it("createNodeSessionOpener の embedded では開いたときに印を読んで消し、起動を始めるときに印を置く", async () => {
@@ -3420,14 +3482,20 @@ describe("記事の埋め込み（embedded）", () => {
 
     const load = await open("?project=c/e");
     if (load.kind !== "opened") throw new Error("開けていない");
-    expect(consumed).toStrictEqual(["node:c/e"]);
-    expect(placed).toStrictEqual([]);
-    expect(load.session.reloadNotice.getSnapshot()).toBe("missing");
+    const observed1 = [...consumed];
+    const observed2 = [...placed];
+    const observed3 = load.session.reloadNotice.getSnapshot();
 
     await load.session.start();
-    expect(placed).toStrictEqual(["node:c/e"]);
+    const observed4 = [...placed];
     await load.session.restart();
-    expect(placed).toStrictEqual(["node:c/e"]);
+    expect([observed1, observed2, observed3, observed4, placed]).toStrictEqual([
+      ["node:c/e"],
+      [],
+      "missing",
+      ["node:c/e"],
+      ["node:c/e"],
+    ]);
   });
 
   it("止まった書き込みの後、起動し直してから同じファイルへ書いても新しい実行環境と保存先に届く", async () => {
@@ -3450,10 +3518,13 @@ describe("記事の埋め込み（embedded）", () => {
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
     await Promise.resolve();
 
-    expect(resolved).toBe(true);
+    const observed1 = resolved;
     await writing;
-    expect(runtimes[1]?.contents.get("index.js")).toBe("after-restart");
-    expect(saves.at(-1)?.files["index.js"]).toBe("after-restart");
+    expect([
+      observed1,
+      runtimes[1]?.contents.get("index.js"),
+      saves.at(-1)?.files["index.js"],
+    ]).toStrictEqual([true, "after-restart", "after-restart"]);
   });
 
   it("待ち書き込みがある起動し直しの後で前の書き込みを決着させても、新しい実行環境へ古い中身が書かれない", async () => {
@@ -3474,13 +3545,15 @@ describe("記事の埋め込み（embedded）", () => {
     void editorFiles.write("index.js", "v2");
 
     await session.restart();
-    expect(booted[1]?.["index.js"]).toBe("v2");
+    const observed1 = booted[1]?.["index.js"];
 
     finishFirstWrite();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(runtimes[1]?.runtime.files.write).not.toHaveBeenCalled();
-    expect(runtimes[1]?.contents.get("index.js")).toBe("v2");
+    expect([
+      observed1,
+      vi.mocked(runtimes[1]?.runtime.files.write)?.mock.calls,
+      runtimes[1]?.contents.get("index.js"),
+    ]).toStrictEqual(["v2", [], "v2"]);
   });
 
   it("reset の後で前の書き込みを決着させても、初期状態の新しい実行環境へ古い中身が書かれない", async () => {
@@ -3501,13 +3574,15 @@ describe("記事の埋め込み（embedded）", () => {
     void editorFiles.write("index.js", "v2");
 
     await session.reset();
-    expect(booted[1]?.["index.js"]).toBe("a");
+    const observed1 = booted[1]?.["index.js"];
 
     finishFirstWrite();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(runtimes[1]?.runtime.files.write).not.toHaveBeenCalled();
-    expect(runtimes[1]?.contents.get("index.js")).toBe("a");
+    expect([
+      observed1,
+      vi.mocked(runtimes[1]?.runtime.files.write)?.mock.calls,
+      runtimes[1]?.contents.get("index.js"),
+    ]).toStrictEqual(["a", [], "a"]);
   });
 
   it("止まった書き込みの後の起動し直しで、外からの変更がエディタに反映される", async () => {
@@ -3526,7 +3601,7 @@ describe("記事の埋め込み（embedded）", () => {
     };
     const conn = syncFile(editorFiles, "index.js", doc);
     await vi.advanceTimersByTimeAsync(0);
-    expect(editorText).toBe("a");
+    const observed1 = editorText;
 
     const first = runtimes[0];
     if (!first) throw new Error("起動していない");
@@ -3539,7 +3614,7 @@ describe("記事の埋め込み（embedded）", () => {
     await vi.advanceTimersByTimeAsync(0);
     conn.close();
 
-    expect(editorText).toBe("from-shell");
+    expect([observed1, editorText]).toStrictEqual(["a", "from-shell"]);
   });
 
   it("起動し直す直前に呼んだ未完了の書き込みが、起動し直し後の実行環境に残る", async () => {
@@ -3554,9 +3629,10 @@ describe("記事の埋め込み（embedded）", () => {
     void editorFiles.write("index.js", "in-flight");
 
     await session.restart();
-
-    expect(booted[1]?.["index.js"]).toBe("in-flight");
-    expect(runtimes[1]?.contents.get("index.js")).toBe("in-flight");
+    expect([booted[1]?.["index.js"], runtimes[1]?.contents.get("index.js")]).toStrictEqual([
+      "in-flight",
+      "in-flight",
+    ]);
   });
 
   it("起動途中の切り替え直前に同じパスへ 2 回書き込んでも、両方反映される", async () => {
@@ -3608,9 +3684,10 @@ describe("記事の埋め込み（embedded）", () => {
     await files.remove("index.js");
 
     await session.restart();
-
-    expect(booted[1]).not.toHaveProperty("index.js");
-    expect(runtimes[1]?.contents.has("index.js")).toBe(false);
+    expect([
+      booted[1] && Object.hasOwn(booted[1], "index.js"),
+      runtimes[1]?.contents.has("index.js"),
+    ]).toStrictEqual([false, false]);
   });
 
   it("2 回目の起動し直しで、前の起動し直しで捨てた操作が重ならない", async () => {
@@ -3625,13 +3702,15 @@ describe("記事の埋め込み（embedded）", () => {
     void editorFiles.write("index.js", "first-stuck");
 
     await session.restart();
-    expect(booted[1]?.["index.js"]).toBe("first-stuck");
+    const observed1 = booted[1]?.["index.js"];
 
     await editorFiles.write("index.js", "second-clean");
     await session.restart();
-
-    expect(booted[2]?.["index.js"]).toBe("second-clean");
-    expect(runtimes[2]?.contents.get("index.js")).toBe("second-clean");
+    expect([
+      observed1,
+      booted[2]?.["index.js"],
+      runtimes[2]?.contents.get("index.js"),
+    ]).toStrictEqual(["first-stuck", "second-clean", "second-clean"]);
   });
 
   it("読み込み中に名前変更と元のパスへの新規作成があっても、移動先を新しい中身で上書きしない", async () => {
@@ -3684,12 +3763,13 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("a.js", "new");
     releaseRead();
     await restarting;
-
-    expect(readCount).toBe(2);
-    expect(booted[1]?.["b.js"]).toBe("old");
-    expect(booted[1]?.["a.js"]).toBe("new");
-    expect(runtimes[1]?.contents.get("b.js")).toBe("old");
-    expect(runtimes[1]?.contents.get("a.js")).toBe("new");
+    expect([
+      readCount,
+      booted[1]?.["b.js"],
+      booted[1]?.["a.js"],
+      runtimes[1]?.contents.get("b.js"),
+      runtimes[1]?.contents.get("a.js"),
+    ]).toStrictEqual([2, "old", "new", "old", "new"]);
   });
 
   it("読み込み中に失敗した rename は重ねず、移動先を消さない", async () => {
@@ -3726,13 +3806,18 @@ describe("記事の埋め込み（embedded）", () => {
     const restarting = session.restart();
     await Promise.resolve();
     failRename(new Error("EEXIST"));
-    await expect(renaming).rejects.toThrow("EEXIST");
+    const observed1 = await renaming.then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
     releaseRead();
     await restarting;
-
-    expect(booted[1]?.["a.js"]).toBe("from-content");
-    expect(booted[1]?.["b.js"]).toBe("keep-dest");
-    expect(runtimes[1]?.contents.get("b.js")).toBe("keep-dest");
+    expect([
+      observed1,
+      booted[1]?.["a.js"],
+      booted[1]?.["b.js"],
+      runtimes[1]?.contents.get("b.js"),
+    ]).toStrictEqual([expect.stringContaining("EEXIST"), "from-content", "keep-dest", "keep-dest"]);
   });
 
   it("読み直しは 1 回で落ち着く", async () => {
@@ -3777,10 +3862,11 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("dir2/c.js", "after-retry");
     releaseReads[1]?.();
     await restarting;
-
-    expect(readCount).toBe(2);
-    expect(booted[1]?.["dir2/c.js"]).toBe("after-retry");
-    expect(runtimes[1]?.contents.get("dir2/c.js")).toBe("after-retry");
+    expect([
+      readCount,
+      booted[1]?.["dir2/c.js"],
+      runtimes[1]?.contents.get("dir2/c.js"),
+    ]).toStrictEqual([2, "after-retry", "after-retry"]);
   });
 
   it("起動し直しの読み込み中に書き終え、2 回目の起動が失敗しても書き換えが保存される", async () => {
@@ -3812,10 +3898,11 @@ describe("記事の埋め込み（embedded）", () => {
     releaseRead();
     await restarting;
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-
-    expect(session.bootFailed.getSnapshot()).toBe(true);
-    expect(saves.at(-1)?.files["index.js"]).toBe("during-read");
-    expect(session.savePending.getSnapshot()).toBe(false);
+    expect([
+      session.bootFailed.getSnapshot(),
+      saves.at(-1)?.files["index.js"],
+      session.savePending.getSnapshot(),
+    ]).toStrictEqual([true, "during-read", false]);
   });
 
   it("起動し直しの読み込み中に書き込みが未完了のまま 2 回目の起動が終わっても、書き換えが保存される", async () => {
@@ -3849,9 +3936,10 @@ describe("記事の埋め込み（embedded）", () => {
     releaseRead();
     await restarting;
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-
-    expect(saves.at(-1)?.files["index.js"]).toBe("unfinished-during-read");
-    expect(session.savePending.getSnapshot()).toBe(false);
+    expect([saves.at(-1)?.files["index.js"], session.savePending.getSnapshot()]).toStrictEqual([
+      "unfinished-during-read",
+      false,
+    ]);
   });
 
   it("起動し直しの読み込みに失敗したとき、エディタの中身も残っていたファイルへ同期される", async () => {
@@ -3886,9 +3974,7 @@ describe("記事の埋め込み（embedded）", () => {
     await session.restart();
     await vi.advanceTimersByTimeAsync(0);
     conn.close();
-
-    expect(session.restartReadFailed.getSnapshot()).toBe(true);
-    expect(editorText).toBe("saved-v1");
+    expect([session.restartReadFailed.getSnapshot(), editorText]).toStrictEqual([true, "saved-v1"]);
   });
 
   it("編集なしの起動し直しと .env だけの編集の起動し直しでは、storage.save が増えない", async () => {
@@ -3899,7 +3985,7 @@ describe("記事の埋め込み（embedded）", () => {
 
     await session.restart();
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-    expect(workspace.save).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(workspace.save).mock.calls.slice();
 
     let releaseRead: () => void = () => undefined;
     const { session: session2, workspace: workspace2 } = setupEmbedded(
@@ -3929,7 +4015,7 @@ describe("記事の埋め込み（embedded）", () => {
     await restarting;
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
 
-    expect(workspace2.save).not.toHaveBeenCalled();
+    expect([observed1, vi.mocked(workspace2.save).mock.calls]).toStrictEqual([[], []]);
   });
 
   it("読み込みに失敗した起動し直しで、残っている中身を保存し restartReadFailed を出す", async () => {
@@ -3958,9 +4044,10 @@ describe("記事の埋め込み（embedded）", () => {
     rejectRead(new Error("read failed"));
     await restarting;
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-
-    expect(session.restartReadFailed.getSnapshot()).toBe(true);
-    expect(saves.at(-1)?.files["index.js"]).toBe("kept-on-read-failure");
+    expect([
+      session.restartReadFailed.getSnapshot(),
+      saves.at(-1)?.files["index.js"],
+    ]).toStrictEqual([true, "kept-on-read-failure"]);
   });
 
   it("保存の上限を超えている間の起動し直しでは、saveNow で前のレコードを上書きしない", async () => {
@@ -3994,8 +4081,8 @@ describe("記事の埋め込み（embedded）", () => {
 
     await editorFiles.write("index.js", "small");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-    expect(saves).toHaveLength(1);
-    expect(saves[0]?.files["index.js"]).toBe("small");
+    const observed1 = saves.length;
+    const observed2 = saves[0]?.files["index.js"];
 
     shouldOverLimit = true;
     const restarting = session.restart();
@@ -4003,10 +4090,13 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("index.js", "edited-while-over-limit");
     releaseRead();
     await restarting;
-
-    expect(session.overLimit.getSnapshot()).toBe(true);
-    expect(saves).toHaveLength(1);
-    expect(saves[0]?.files["index.js"]).toBe("small");
+    expect([
+      observed1,
+      observed2,
+      session.overLimit.getSnapshot(),
+      saves.length,
+      saves[0]?.files["index.js"],
+    ]).toStrictEqual([1, "small", true, 1, "small"]);
   });
 
   it("起動の前の reset で sqlResets の通知時に editorFiles.read が初期ファイルを返す", async () => {
@@ -4021,9 +4111,7 @@ describe("記事の埋め込み（embedded）", () => {
     });
     await session.reset();
     unsubscribe();
-
-    expect(readAtReset).toBeDefined();
-    expect(await readAtReset).toBe("a");
+    expect([readAtReset !== undefined, await readAtReset]).toStrictEqual([true, "a"]);
   });
 
   it("起動した後の reset で sqlResets の通知時に editorFiles.read が初期ファイルを返す", async () => {
@@ -4056,8 +4144,7 @@ describe("記事の埋め込み（embedded）", () => {
 
     const resetting = session.reset();
     await vi.advanceTimersByTimeAsync(0);
-    expect(bumpedBeforeDispose).toBe(true);
-    expect(await readAtReset).toBe("a");
+    expect([bumpedBeforeDispose, await readAtReset]).toStrictEqual([true, "a"]);
 
     releaseDispose();
     await resetting;
@@ -4074,20 +4161,22 @@ describe("記事の埋め込み（embedded）", () => {
     );
     await Promise.resolve();
     await Promise.resolve();
-    expect(session.bootFailed.getSnapshot()).toBe(true);
+    const observed1 = session.bootFailed.getSnapshot();
 
     const editorFiles = session.workspace.getSnapshot().editorFiles;
     if (!editorFiles) throw new Error("editorFiles が無い");
     await editorFiles.write("index.js", "modified");
 
     await session.reset();
-
-    expect(boot).not.toHaveBeenCalled();
-    expect(workspace.clear).toHaveBeenCalledTimes(1);
-    expect(databases.clears[0]).toHaveBeenCalledTimes(1);
-    expect(await editorFiles.read("index.js")).toBe("a");
-    expect(session.bootFailed.getSnapshot()).toBe(true);
-    expect(session.workspace.getSnapshot().reason).toBe("unsupported-engine");
+    expect([
+      observed1,
+      vi.mocked(boot).mock.calls,
+      vi.mocked(workspace.clear).mock.calls.length,
+      vi.mocked(databases.clears[0])?.mock.calls.length,
+      await editorFiles.read("index.js"),
+      session.bootFailed.getSnapshot(),
+      session.workspace.getSnapshot().reason,
+    ]).toStrictEqual([true, [], 1, 1, "a", true, "unsupported-engine"]);
   });
 
   it("反映に失敗した後の破棄が終わる前でも、bootFailed と失敗の理由を先に立てる", async () => {
@@ -4117,11 +4206,15 @@ describe("記事の埋め込み（embedded）", () => {
     releaseBoot(0);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(session.bootFailed.getSnapshot()).toBe(true);
-    expect(session.workspace.getSnapshot().reason).toBe("failed");
+    const observed1 = session.bootFailed.getSnapshot();
+    const observed2 = session.workspace.getSnapshot().reason;
 
     releaseDispose();
-    expect(await starting).toStrictEqual({ kind: "unavailable", reason: "failed" });
+    expect([observed1, observed2, await starting]).toStrictEqual([
+      true,
+      "failed",
+      { kind: "unavailable", reason: "failed" },
+    ]);
   });
 
   it("起動に失敗したとき、ためていた端末の入力は次の起動し直しのシェルへ送られない", async () => {
@@ -4130,13 +4223,15 @@ describe("記事の埋め込み（embedded）", () => {
 
     session.workspace.getSnapshot().log.write("echo before-fail\r");
     await session.runtime.getSnapshot();
-    expect(session.bootFailed.getSnapshot()).toBe(true);
+    const observed1 = session.bootFailed.getSnapshot();
 
     await session.restart();
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(runtimes).toHaveLength(1);
-    expect(runtimes[0]?.handles[0]?.write).not.toHaveBeenCalled();
+    expect([
+      observed1,
+      runtimes.length,
+      vi.mocked(runtimes[0]?.handles[0]?.write)?.mock.calls,
+    ]).toStrictEqual([true, 1, []]);
   });
 
   it("起動に失敗した後の「初期の状態に戻す」は boot を呼ばずにコード、保存、DB を戻し、起動し直すで再起動できる", async () => {
@@ -4149,8 +4244,8 @@ describe("記事の埋め込み（embedded）", () => {
 
     boot.mockRejectedValueOnce(new BootError("failed"));
     await session.start();
-    expect(session.bootFailed.getSnapshot()).toBe(true);
-    expect(boot).toHaveBeenCalledTimes(1);
+    const observed1 = session.bootFailed.getSnapshot();
+    const observed2 = vi.mocked(boot).mock.calls.length;
 
     await editorFiles.write("index.js", "edited-after-fail");
     session.setSqlQuery("select 99;");
@@ -4158,20 +4253,31 @@ describe("記事の埋め込み（embedded）", () => {
 
     await session.reset();
 
-    expect(boot).toHaveBeenCalledTimes(1);
-    expect(workspace.clear).toHaveBeenCalledTimes(1);
-    expect(databases.clears[0]).toHaveBeenCalledTimes(1);
-    expect(await editorFiles.read("index.js")).toBe("a");
-    expect(session.sqlQuery.getSnapshot()).toBe(SQL_PANE_QUERY);
-    expect(session.bootFailed.getSnapshot()).toBe(true);
+    const observed3 = vi.mocked(boot).mock.calls.length;
+    const observed4 = vi.mocked(workspace.clear).mock.calls.length;
+    const observed5 = vi.mocked(databases.clears[0])?.mock.calls.length;
+    const observed6 = await editorFiles.read("index.js");
+    const observed7 = session.sqlQuery.getSnapshot();
+    const observed8 = session.bootFailed.getSnapshot();
 
     await session.start();
-    expect(boot).toHaveBeenCalledTimes(1);
+    const observed9 = vi.mocked(boot).mock.calls.length;
 
     await session.restart();
-    expect(boot).toHaveBeenCalledTimes(2);
-    expect(booted.at(-1)?.["index.js"]).toBe("a");
-    expect(session.bootFailed.getSnapshot()).toBe(false);
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      observed5,
+      observed6,
+      observed7,
+      observed8,
+      observed9,
+      vi.mocked(boot).mock.calls.length,
+      booted.at(-1)?.["index.js"],
+      session.bootFailed.getSnapshot(),
+    ]).toStrictEqual([true, 1, 1, 1, 1, "a", SQL_PANE_QUERY, true, 1, 2, "a", false]);
   });
 
   it("起動の前の「初期の状態に戻す」の消去中に start() を呼んでも起動せず、戻し終えてから start() すると起動する", async () => {
@@ -4187,15 +4293,20 @@ describe("記事の埋め込み（embedded）", () => {
     const resetting = session.reset();
     await vi.advanceTimersByTimeAsync(0);
     await session.start();
-    expect(boot).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(boot).mock.calls.slice();
 
     releaseClear();
     await resetting;
-    expect(boot).not.toHaveBeenCalled();
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "idle" });
+    const observed2 = vi.mocked(boot).mock.calls.slice();
+    const observed3 = session.startup.getSnapshot();
 
     await session.start();
-    expect(boot).toHaveBeenCalledTimes(1);
+    expect([observed1, observed2, observed3, vi.mocked(boot).mock.calls.length]).toStrictEqual([
+      [],
+      [],
+      { kind: "idle" },
+      1,
+    ]);
   });
 
   it("起動の前の「初期の状態に戻す」の処理中に「実行」を押しても起動せず、戻し終えてからもう一度押すと起動して実行する", async () => {
@@ -4211,20 +4322,29 @@ describe("記事の埋め込み（embedded）", () => {
     const resetting = session.reset();
     await vi.advanceTimersByTimeAsync(0);
     await session.run();
-    expect(boot).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(boot).mock.calls.slice();
 
     releaseClear();
     await resetting;
-    expect(boot).not.toHaveBeenCalled();
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "idle" });
+    const observed2 = vi.mocked(boot).mock.calls.slice();
+    const observed3 = session.startup.getSnapshot();
 
     await session.run();
     await vi.advanceTimersByTimeAsync(0);
-    expect(boot).toHaveBeenCalledTimes(1);
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "started" });
-    expect(runtimes[0]?.calls.filter((call) => call.startsWith("node "))).toStrictEqual([
-      "node auth.js (認可サーバー)",
-      "node client.js (クライアント)",
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      vi.mocked(boot).mock.calls.length,
+      session.startup.getSnapshot(),
+      runtimes[0]?.calls.filter((call) => call.startsWith("node ")),
+    ]).toStrictEqual([
+      [],
+      [],
+      { kind: "idle" },
+      1,
+      { kind: "started" },
+      ["node auth.js (認可サーバー)", "node client.js (クライアント)"],
     ]);
   });
 
@@ -4241,18 +4361,18 @@ describe("記事の埋め込み（embedded）", () => {
     const resetting = session.reset();
     await vi.advanceTimersByTimeAsync(0);
     session.workspace.getSnapshot().log.write("echo dropped\r");
-    expect(boot).not.toHaveBeenCalled();
+    const observed1 = vi.mocked(boot).mock.calls.slice();
 
     releaseClear();
     await resetting;
-    expect(boot).not.toHaveBeenCalled();
+    const observed2 = vi.mocked(boot).mock.calls.slice();
 
     session.workspace.getSnapshot().log.write("echo after-reset\r");
     await session.runtime.getSnapshot();
     await vi.advanceTimersByTimeAsync(0);
-    expect(boot).toHaveBeenCalledTimes(1);
-    expect(runtimes[0]?.handles[0]?.write).toHaveBeenCalledTimes(1);
-    expect(runtimes[0]?.handles[0]?.write).toHaveBeenCalledWith("echo after-reset\r");
+    const observed3 = vi.mocked(boot).mock.calls.length;
+    const observed4 = vi.mocked(runtimes[0]?.handles[0]?.write)?.mock.calls.length;
+    const observed5 = vi.mocked(runtimes[0]?.handles[0]?.write)?.mock.calls.slice();
 
     let releaseDispose: () => void = () => undefined;
     const first = runtimes[0];
@@ -4270,7 +4390,14 @@ describe("記事の埋め込み（embedded）", () => {
     await secondReset;
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(runtimes[1]?.handles[0]?.write).not.toHaveBeenCalled();
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      observed5,
+      vi.mocked(runtimes[1]?.handles[0]?.write)?.mock.calls,
+    ]).toStrictEqual([[], [], 1, 1, expect.arrayContaining([["echo after-reset\r"]]), []]);
   });
 
   it("起動し直すときに前の実行環境の破棄が終わらなくても 5 秒で次の起動へ進み、編集中のコードを残し、後から破棄が終わるか失敗しても影響しない", async () => {
@@ -4305,51 +4432,85 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("index.js", "keep-during-hang");
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS - 1);
-    expect(boot).toHaveBeenCalledTimes(1);
+    const observed1 = vi.mocked(boot).mock.calls.length;
 
     let settled = false;
     void restarting.then(() => {
       settled = true;
     });
     await vi.advanceTimersByTimeAsync(1);
-    expect(settled).toBe(true);
+    const observed2 = settled;
     await restarting;
 
-    expect(boot).toHaveBeenCalledTimes(2);
-    expect(booted[1]?.["index.js"]).toBe("keep-during-hang");
-    expect(runtimes[1]?.contents.get("index.js")).toBe("keep-during-hang");
-    expect(session.bootFailed.getSnapshot()).toBe(false);
+    const observed3 = vi.mocked(boot).mock.calls.length;
+    const observed4 = booted[1]?.["index.js"];
+    const observed5 = runtimes[1]?.contents.get("index.js");
+    const observed6 = session.bootFailed.getSnapshot();
 
     const startupBeforeReject = session.startup.getSnapshot();
     const workspaceBeforeReject = session.workspace.getSnapshot();
     const savePendingBeforeReject = session.savePending.getSnapshot();
     rejectFirstDispose(new Error("late dispose error"));
     await vi.advanceTimersByTimeAsync(0);
-    expect(session.bootFailed.getSnapshot()).toBe(false);
-    expect(session.startup.getSnapshot()).toStrictEqual(startupBeforeReject);
-    expect(session.workspace.getSnapshot()).toBe(workspaceBeforeReject);
-    expect(session.savePending.getSnapshot()).toBe(savePendingBeforeReject);
+    const observed7 = session.bootFailed.getSnapshot();
+    const observed8 = session.startup.getSnapshot();
+    const observed9 = Object.is(session.workspace.getSnapshot(), workspaceBeforeReject);
+    const observed10 = session.savePending.getSnapshot();
 
     await editorFiles.write("index.js", "after-late-error");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-    expect(runtimes[1]?.contents.get("index.js")).toBe("after-late-error");
-    expect(saves.at(-1)?.files["index.js"]).toBe("after-late-error");
+    const observed11 = runtimes[1]?.contents.get("index.js");
+    const observed12 = saves.at(-1)?.files["index.js"];
 
     const secondRestart = session.restart();
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
     await secondRestart;
-    expect(boot).toHaveBeenCalledTimes(3);
+    const observed13 = vi.mocked(boot).mock.calls.length;
 
     const startupBeforeResolve = session.startup.getSnapshot();
     const workspaceBeforeResolve = session.workspace.getSnapshot();
     const savePendingBeforeResolve = session.savePending.getSnapshot();
     resolveSecondDispose();
     await vi.advanceTimersByTimeAsync(0);
-    expect(session.bootFailed.getSnapshot()).toBe(false);
-    expect(session.startup.getSnapshot()).toStrictEqual(startupBeforeResolve);
-    expect(session.workspace.getSnapshot()).toBe(workspaceBeforeResolve);
-    expect(session.savePending.getSnapshot()).toBe(savePendingBeforeResolve);
-    expect(runtimes[2]?.contents.get("index.js")).toBe("after-late-error");
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      observed5,
+      observed6,
+      observed7,
+      observed8,
+      observed9,
+      observed10,
+      observed11,
+      observed12,
+      observed13,
+      session.bootFailed.getSnapshot(),
+      session.startup.getSnapshot(),
+      Object.is(session.workspace.getSnapshot(), workspaceBeforeResolve),
+      session.savePending.getSnapshot(),
+      runtimes[2]?.contents.get("index.js"),
+    ]).toStrictEqual([
+      1,
+      true,
+      2,
+      "keep-during-hang",
+      "keep-during-hang",
+      false,
+      false,
+      startupBeforeReject,
+      true,
+      savePendingBeforeReject,
+      "after-late-error",
+      "after-late-error",
+      3,
+      false,
+      startupBeforeResolve,
+      true,
+      savePendingBeforeResolve,
+      "after-late-error",
+    ]);
   });
 
   it("反映に失敗した後の破棄が終わらなくても 5 秒で失敗が決着し、編集中のコードを残して起動し直せる", async () => {
@@ -4380,30 +4541,50 @@ describe("記事の埋め込み（embedded）", () => {
     releaseBoot(0);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(session.bootFailed.getSnapshot()).toBe(true);
-    expect(session.workspace.getSnapshot().reason).toBe("failed");
+    const observed1 = session.bootFailed.getSnapshot();
+    const observed2 = session.workspace.getSnapshot().reason;
 
     let settled = false;
     void starting.then(() => {
       settled = true;
     });
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
-    expect(settled).toBe(true);
-    expect(await starting).toStrictEqual({ kind: "unavailable", reason: "failed" });
+    const observed3 = settled;
+    const observed4 = await starting;
 
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(0);
     releaseBoot(1);
     await restarting;
 
-    expect(boot).toHaveBeenCalledTimes(2);
-    expect(booted[1]?.["index.js"]).toBe("keep-after-flush-fail");
-    expect(runtimes[1]?.contents.get("index.js")).toBe("keep-after-flush-fail");
-    expect(session.bootFailed.getSnapshot()).toBe(false);
+    const observed5 = vi.mocked(boot).mock.calls.length;
+    const observed6 = booted[1]?.["index.js"];
+    const observed7 = runtimes[1]?.contents.get("index.js");
+    const observed8 = session.bootFailed.getSnapshot();
 
     rejectDispose(new Error("late dispose fail"));
     await vi.advanceTimersByTimeAsync(0);
-    expect(session.bootFailed.getSnapshot()).toBe(false);
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      observed5,
+      observed6,
+      observed7,
+      observed8,
+      session.bootFailed.getSnapshot(),
+    ]).toStrictEqual([
+      true,
+      "failed",
+      true,
+      { kind: "unavailable", reason: "failed" },
+      2,
+      "keep-after-flush-fail",
+      "keep-after-flush-fail",
+      false,
+      false,
+    ]);
   });
 
   it("初期の状態に戻すときに前の実行環境の破棄が終わらなくても 5 秒で次の起動へ進む", async () => {
@@ -4423,17 +4604,21 @@ describe("記事の埋め込み（embedded）", () => {
       settled = true;
     });
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS - 1);
-    expect(settled).toBe(false);
-    expect(boot).toHaveBeenCalledTimes(1);
+    const observed1 = settled;
+    const observed2 = vi.mocked(boot).mock.calls.length;
 
     await vi.advanceTimersByTimeAsync(1);
-    expect(settled).toBe(true);
+    const observed3 = settled;
     await resetting;
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(boot).toHaveBeenCalledTimes(2);
-    expect(session.startup.getSnapshot()).toStrictEqual({ kind: "waiting-run" });
-    expect(runtimes[1]?.contents.get("index.js")).toBe("a");
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      vi.mocked(boot).mock.calls.length,
+      session.startup.getSnapshot(),
+      runtimes[1]?.contents.get("index.js"),
+    ]).toStrictEqual([false, 1, true, 2, { kind: "waiting-run" }, "a"]);
   });
 
   const attachRealRename = (fake: Fake) => {
@@ -4471,10 +4656,11 @@ describe("記事の埋め込み（embedded）", () => {
     await files.rename("old", "new");
 
     await session.restart();
-
-    expect(booted[1]?.["new/x.js"]).toBe("new-x");
-    expect(booted[1]?.["new/y.js"]).toBe("keep-y");
-    expect(booted[1]).not.toHaveProperty("old/x.js");
+    expect([
+      booted[1]?.["new/x.js"],
+      booted[1]?.["new/y.js"],
+      booted[1] && Object.hasOwn(booted[1], "old/x.js"),
+    ]).toStrictEqual(["new-x", "keep-y", false]);
   });
 
   it("T2: 未完了の書き込みの後に a→b を完了したら、c→a を断り、起動し直しても両方の中身が残る", async () => {
@@ -4496,13 +4682,23 @@ describe("記事の埋め込み（embedded）", () => {
     vi.mocked(first.runtime.files.write).mockReturnValueOnce(new Promise(() => undefined));
     void editorFiles.write("a.js", "pending-a");
     await files.rename("a.js", "b.js");
-    await expect(files.rename("c.js", "a.js")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.rename("c.js", "a.js").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
 
     await session.restart();
-
-    expect(booted[1]?.["b.js"]).toBe("pending-a");
-    expect(booted[1]?.["c.js"]).toBe("orig-c");
-    expect(booted[1]).not.toHaveProperty("a.js");
+    expect([
+      observed1,
+      booted[1]?.["b.js"],
+      booted[1]?.["c.js"],
+      booted[1] && Object.hasOwn(booted[1], "a.js"),
+    ]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      "pending-a",
+      "orig-c",
+      false,
+    ]);
   });
 
   it("T3: 未完了の書き込みの後に a を消したら、b→a を断り、起動し直しても b のファイルが残る", async () => {
@@ -4524,13 +4720,23 @@ describe("記事の埋め込み（embedded）", () => {
     vi.mocked(first.runtime.files.write).mockReturnValueOnce(new Promise(() => undefined));
     void editorFiles.write("a/x.js", "pending-a");
     await files.remove("a");
-    await expect(files.rename("b", "a")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.rename("b", "a").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
 
     await session.restart();
-
-    expect(booted[1]?.["b/y.js"]).toBe("from-b");
-    expect(booted[1]).not.toHaveProperty("a/y.js");
-    expect(booted[1]).not.toHaveProperty("a/x.js");
+    expect([
+      observed1,
+      booted[1]?.["b/y.js"],
+      booted[1] && Object.hasOwn(booted[1], "a/y.js"),
+      booted[1] && Object.hasOwn(booted[1], "a/x.js"),
+    ]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      "from-b",
+      false,
+      false,
+    ]);
   });
 
   it("T4: 未完了の書き込みの後に old→new へ改名したら、old の作り直しを断り、起動し直しても入力が new に残る", async () => {
@@ -4552,12 +4758,17 @@ describe("記事の埋め込み（embedded）", () => {
     vi.mocked(first.runtime.files.write).mockReturnValueOnce(new Promise(() => undefined));
     void editorFiles.write("old/x.js", "pending-x");
     await files.rename("old", "new");
-    await expect(files.createDirectory("old")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.createDirectory("old").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
 
     await session.restart();
-
-    expect(booted[1]?.["new/x.js"]).toBe("pending-x");
-    expect(booted[1]).not.toHaveProperty("old/x.js");
+    expect([
+      observed1,
+      booted[1]?.["new/x.js"],
+      booted[1] && Object.hasOwn(booted[1], "old/x.js"),
+    ]).toStrictEqual([expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE), "pending-x", false]);
   });
 
   it("T5: 未完了の書き込みの後に改名先を端末が書き換えて起動し直しても、エディタの入力を残す", async () => {
@@ -4604,14 +4815,19 @@ describe("記事の埋め込み（embedded）", () => {
     await files.remove("lib");
     await editorFiles.write("lib", "now-file");
 
-    await expect(session.restart()).resolves.toBeUndefined();
+    const observed1 = await session.restart();
 
-    expect(booted[1]?.["lib"]).toBe("now-file");
-    expect(booted[1]).not.toHaveProperty("lib/x.js");
+    const observed2 = booted[1]?.["lib"];
+    const observed3 = booted[1] && Object.hasOwn(booted[1], "lib/x.js");
 
     await editorFiles.write("index.js", "saved-after-restart");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-    expect(saves.at(-1)?.files["index.js"]).toBe("saved-after-restart");
+    expect([observed1, observed2, observed3, saves.at(-1)?.files["index.js"]]).toStrictEqual([
+      undefined,
+      "now-file",
+      false,
+      "saved-after-restart",
+    ]);
   });
 
   it("T7: 外部でパスの祖先をファイルにした表へ未完了の rename と write を重ねても例外にならない", async () => {
@@ -4635,12 +4851,13 @@ describe("記事の埋め込み（embedded）", () => {
 
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
-    await expect(restarting).resolves.toBeUndefined();
-
-    expect(booted[1]?.["dir"]).toBe("external-file");
-    expect(booted[1]?.["src.js"]).toBe("src-body");
-    expect(booted[1]).not.toHaveProperty("dir/moved.js");
-    expect(booted[1]).not.toHaveProperty("dir/child.js");
+    expect([
+      await restarting,
+      booted[1]?.["dir"],
+      booted[1]?.["src.js"],
+      booted[1] && Object.hasOwn(booted[1], "dir/moved.js"),
+      booted[1] && Object.hasOwn(booted[1], "dir/child.js"),
+    ]).toStrictEqual([undefined, "external-file", "src-body", false, false]);
   });
 
   it("T8: 重ねる処理が失敗しても、前の実行環境の保存監視が付け直され後の編集が保存される", async () => {
@@ -4682,16 +4899,19 @@ describe("記事の埋め込み（embedded）", () => {
       }),
     );
 
-    await expect(restartWithWorkdir(state, runtimeStore)).rejects.toThrow(
-      "injected replay failure",
+    const observed1 = await restartWithWorkdir(state, runtimeStore).then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
     );
 
     await workspaceFiles.editorFiles.write("index.js", "after-replay-error");
     runtimeFake.change("index.js", "after-replay-error");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-
-    expect(saves.at(-1)?.files["index.js"]).toBe("after-replay-error");
-    expect(state.busy.getSnapshot()).toBe(false);
+    expect([observed1, saves.at(-1)?.files["index.js"], state.busy.getSnapshot()]).toStrictEqual([
+      expect.stringContaining("injected replay failure"),
+      "after-replay-error",
+      false,
+    ]);
   });
 
   it("T9: 読み中に mkdir や rename があり 2 回目の読み込みが 5 秒を超えたら、1 回目の内容と操作を新しい実行環境と保存に入れ、restartReadFailed を立てない", async () => {
@@ -4756,14 +4976,23 @@ describe("記事の埋め込み（embedded）", () => {
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
     await restarting;
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-
-    expect(readCount).toBe(2);
-    expect(session.restartReadFailed.getSnapshot()).toBe(false);
-    expect(booted[1]?.["renamed.js"]).toBe("before-restart");
-    expect(booted[1]?.["extra/note.js"]).toBe("during-first-read");
-    expect(runtimes[1]?.contents.get("renamed.js")).toBe("before-restart");
-    expect(saves.at(-1)?.files["renamed.js"]).toBe("before-restart");
-    expect(saves.at(-1)?.files["extra/note.js"]).toBe("during-first-read");
+    expect([
+      readCount,
+      session.restartReadFailed.getSnapshot(),
+      booted[1]?.["renamed.js"],
+      booted[1]?.["extra/note.js"],
+      runtimes[1]?.contents.get("renamed.js"),
+      saves.at(-1)?.files["renamed.js"],
+      saves.at(-1)?.files["extra/note.js"],
+    ]).toStrictEqual([
+      2,
+      false,
+      "before-restart",
+      "during-first-read",
+      "before-restart",
+      "before-restart",
+      "during-first-read",
+    ]);
   });
 
   it("読み直しが合計 5 秒の上限を超えたときは打ち切り、最後に成功した読み込みへ操作を重ね、restartReadFailed を立てない", async () => {
@@ -4812,14 +5041,16 @@ describe("記事の埋め込み（embedded）", () => {
     await editorFiles.write("d2/a.js", "v2");
 
     await vi.advanceTimersByTimeAsync(999);
-    expect(settled).toBe(false);
+    const observed1 = settled;
     await vi.advanceTimersByTimeAsync(1);
     await restarting;
-
-    expect(settled).toBe(true);
-    expect(readCount).toBe(2);
-    expect(session.restartReadFailed.getSnapshot()).toBe(false);
-    expect(booted[1]?.["d2/a.js"]).toBe("v2");
+    expect([
+      observed1,
+      settled,
+      readCount,
+      session.restartReadFailed.getSnapshot(),
+      booted[1]?.["d2/a.js"],
+    ]).toStrictEqual([false, true, 2, false, "v2"]);
   });
 
   it("T10: rename、remove、mkdir が未完了のまま起動し直しても Promise が解決し、後から失敗しても未処理の拒否にならない", async () => {
@@ -4969,11 +5200,11 @@ describe("記事の埋め込み（embedded）", () => {
       },
     );
     await session.start();
-    expect(events).toContain("register node");
+    const observed1 = events.includes("register node");
 
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(0);
-    expect(events.filter((e) => e === "unregister node")).toHaveLength(1);
+    const observed2 = events.filter((e) => e === "unregister node").length;
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
     await restarting;
 
@@ -4982,19 +5213,31 @@ describe("記事の埋め込み（embedded）", () => {
       throw new Error("clear failed");
     });
     const eventsBeforeFail = events.length;
-    await expect(session.reset()).rejects.toThrow("clear failed");
-    expect(events.slice(eventsBeforeFail)).toStrictEqual([
-      "unregister node",
-      "clear-fail",
-      "register node",
-    ]);
+    const observed3 = await session.reset().then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
+    const observed4 = events.slice(eventsBeforeFail);
 
     const eventsBeforeReset = events.length;
     const resetting = session.reset();
     await vi.advanceTimersByTimeAsync(0);
     const resetSlice = events.slice(eventsBeforeReset);
-    expect(resetSlice.indexOf("unregister node")).toBeGreaterThanOrEqual(0);
-    expect(resetSlice.indexOf("unregister node")).toBeLessThan(resetSlice.indexOf("clear"));
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      resetSlice.indexOf("unregister node") >= 0,
+      resetSlice.indexOf("unregister node") < resetSlice.indexOf("clear"),
+    ]).toStrictEqual([
+      true,
+      1,
+      expect.stringContaining("clear failed"),
+      ["unregister node", "clear-fail", "register node"],
+      true,
+      true,
+    ]);
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
     await resetting;
   });
@@ -5016,7 +5259,7 @@ describe("記事の埋め込み（embedded）", () => {
       await editorFiles.write(path, text);
     }
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-    expect(session.overLimit.getSnapshot()).toBe(true);
+    const observed1 = session.overLimit.getSnapshot();
 
     const starting = session.start();
     await files.remove("extra");
@@ -5025,10 +5268,12 @@ describe("記事の埋め込み（embedded）", () => {
     releaseBoot(0);
     await starting;
     await vi.advanceTimersByTimeAsync(0);
-
-    expect(session.overLimit.getSnapshot()).toBe(false);
-    expect(session.savePending.getSnapshot()).toBe(false);
-    expect(saves.at(-1)?.files["index.js"]).toBe("under-limit-now");
+    expect([
+      observed1,
+      session.overLimit.getSnapshot(),
+      session.savePending.getSnapshot(),
+      saves.at(-1)?.files["index.js"],
+    ]).toStrictEqual([true, false, false, "under-limit-now"]);
   });
 
   it("T13: 前の世代の遅い read が起動し直し後に決着してもエディタは新しい中身のまま保ち、最初の読みが世代をまたいでも入力可になる", async () => {
@@ -5051,7 +5296,7 @@ describe("記事の埋め込み（embedded）", () => {
     };
     const conn = syncFile(editorFiles, "index.js", doc);
     await vi.advanceTimersByTimeAsync(0);
-    expect(editorText).toBe("a");
+    const observed1 = editorText;
 
     vi.mocked(first.runtime.files.read).mockImplementationOnce(
       () =>
@@ -5076,7 +5321,7 @@ describe("記事の埋め込み（embedded）", () => {
         }),
     );
     const conn2 = syncFile(editorFiles, "index.js", doc2);
-    expect(doc2.setEditable).not.toHaveBeenCalled();
+    const observed2 = vi.mocked(doc2.setEditable).mock.calls.slice();
 
     await session.restart();
     resolveStaleRead("stale-from-old-gen");
@@ -5084,10 +5329,19 @@ describe("記事の埋め込み（embedded）", () => {
     await vi.advanceTimersByTimeAsync(0);
     conn.close();
     conn2.close();
-
-    expect(editorText).toBe("fresh-after-restart");
-    expect(secondText).toBe("fresh-after-restart");
-    expect(doc2.setEditable).toHaveBeenCalledWith(true);
+    expect([
+      observed1,
+      observed2,
+      editorText,
+      secondText,
+      vi.mocked(doc2.setEditable).mock.calls,
+    ]).toStrictEqual([
+      "a",
+      [],
+      "fresh-after-restart",
+      "fresh-after-restart",
+      expect.arrayContaining([[true]]),
+    ]);
   });
 
   it("ask-1: 前の実行環境の破棄が 5 秒で終わらずディスクを使い続けている場合と別のタブが使っている場合を見分ける", async () => {
@@ -5115,12 +5369,12 @@ describe("記事の埋め込み（embedded）", () => {
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
     await restarting;
-    expect(session.bootNotice?.getSnapshot()).toBe("not-persisted-previous");
+    const observed1 = session.bootNotice?.getSnapshot();
 
     resolveFirstDispose();
     await vi.advanceTimersByTimeAsync(0);
     await session.restart();
-    expect(session.bootNotice?.getSnapshot()).toBe("not-persisted");
+    const observed2 = session.bootNotice?.getSnapshot();
 
     const { session: otherTabAfterNormalDispose } = setupEmbedded(
       { kind: "empty" },
@@ -5133,7 +5387,7 @@ describe("記事の埋め込み（embedded）", () => {
     );
     await otherTabAfterNormalDispose.start();
     await otherTabAfterNormalDispose.restart();
-    expect(otherTabAfterNormalDispose.bootNotice?.getSnapshot()).toBe("not-persisted");
+    const observed3 = otherTabAfterNormalDispose.bootNotice?.getSnapshot();
 
     const { session: otherTabHeldFromFirstBoot } = setupEmbedded(
       { kind: "empty" },
@@ -5150,11 +5404,23 @@ describe("記事の埋め込み（embedded）", () => {
       },
     );
     await otherTabHeldFromFirstBoot.start();
-    expect(otherTabHeldFromFirstBoot.bootNotice?.getSnapshot()).toBe("not-persisted");
+    const observed4 = otherTabHeldFromFirstBoot.bootNotice?.getSnapshot();
     const restartingOther = otherTabHeldFromFirstBoot.restart();
     await vi.advanceTimersByTimeAsync(DISPOSE_TIMEOUT_MS);
     await restartingOther;
-    expect(otherTabHeldFromFirstBoot.bootNotice?.getSnapshot()).toBe("not-persisted");
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      otherTabHeldFromFirstBoot.bootNotice?.getSnapshot(),
+    ]).toStrictEqual([
+      "not-persisted-previous",
+      "not-persisted",
+      "not-persisted",
+      "not-persisted",
+      "not-persisted",
+    ]);
   });
 
   it("must-1 A（未反映）: 移動が終わらない間の移動先の削除を断り、起動し直してもファイルが残る", async () => {
@@ -5174,14 +5440,19 @@ describe("記事の埋め込み（embedded）", () => {
     if (!files) throw new Error("files が無い");
 
     void files.rename("a.js", "lib/a.js");
-    await expect(files.remove("lib")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.remove("lib").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
 
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
     await restarting;
-
-    expect(booted[1]?.["lib/a.js"]).toBe("A");
-    expect(booted[1]?.["lib/x.js"]).toBe("X");
+    expect([observed1, booted[1]?.["lib/a.js"], booted[1]?.["lib/x.js"]]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      "A",
+      "X",
+    ]);
   });
 
   it("must-1 A（反映済み）: 移動が表に反映済みで Promise が終わらない間の削除を断り、起動し直してもファイルが残る", async () => {
@@ -5207,14 +5478,19 @@ describe("記事の埋め込み（embedded）", () => {
     if (!files) throw new Error("files が無い");
 
     void files.rename("a.js", "lib/a.js");
-    await expect(files.remove("lib")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.remove("lib").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
 
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
     await restarting;
-
-    expect(booted[1]?.["lib/a.js"]).toBe("A");
-    expect(booted[1]?.["lib/x.js"]).toBe("X");
+    expect([observed1, booted[1]?.["lib/a.js"], booted[1]?.["lib/x.js"]]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      "A",
+      "X",
+    ]);
   });
 
   it("F1（読み直し成功）: 移動が 1 回目の読み込み中に終わり、削除を断った後で読み直すと、移動先が残る", async () => {
@@ -5259,7 +5535,10 @@ describe("記事の埋め込み（embedded）", () => {
     if (!files) throw new Error("files が無い");
 
     const renaming = files.rename("a.js", "lib/a.js");
-    await expect(files.remove("lib")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.remove("lib").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
 
     const restarting = session.restart();
     await Promise.resolve();
@@ -5267,10 +5546,12 @@ describe("記事の埋め込み（embedded）", () => {
     await renaming;
     releaseFirstRead();
     await restarting;
-
-    expect(readCount).toBe(2);
-    expect(booted[1]?.["lib/a.js"]).toBe("A");
-    expect(booted[1]?.["lib/x.js"]).toBe("X");
+    expect([observed1, readCount, booted[1]?.["lib/a.js"], booted[1]?.["lib/x.js"]]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      2,
+      "A",
+      "X",
+    ]);
   });
 
   it("F1（読み直し失敗）: 移動が 1 回目の読み込み中に終わり 2 回目の読み込みが終わらなくても、移動先が残る", async () => {
@@ -5315,7 +5596,10 @@ describe("記事の埋め込み（embedded）", () => {
     if (!files) throw new Error("files が無い");
 
     const renaming = files.rename("a.js", "lib/a.js");
-    await expect(files.remove("lib")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.remove("lib").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
 
     const restarting = session.restart();
     await Promise.resolve();
@@ -5324,10 +5608,12 @@ describe("記事の埋め込み（embedded）", () => {
     releaseFirstRead();
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
     await restarting;
-
-    expect(readCount).toBe(2);
-    expect(booted[1]?.["lib/a.js"]).toBe("A");
-    expect(booted[1]?.["lib/x.js"]).toBe("X");
+    expect([observed1, readCount, booted[1]?.["lib/a.js"], booted[1]?.["lib/x.js"]]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      2,
+      "A",
+      "X",
+    ]);
   });
 
   it("must-1 B: 削除が終わらない間の名前の変更を断り、起動し直すと削除が反映される", async () => {
@@ -5347,14 +5633,19 @@ describe("記事の埋め込み（embedded）", () => {
     if (!files) throw new Error("files が無い");
 
     void files.remove("a.js");
-    await expect(files.rename("a.js", "b.js")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.rename("a.js", "b.js").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
 
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
     await restarting;
-
-    expect(booted[1]?.["a.js"]).toBeUndefined();
-    expect(booted[1]?.["b.js"]).toBeUndefined();
+    expect([observed1, booted[1]?.["a.js"], booted[1]?.["b.js"]]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      undefined,
+      undefined,
+    ]);
   });
 
   it("読み込みの間は構造操作を断り書き込みは受け付け、表へ切り替わった後は起動の途中でも受け付ける", async () => {
@@ -5386,23 +5677,49 @@ describe("記事の埋め込み（embedded）", () => {
     const restarting = session.restart();
     await Promise.resolve();
 
-    await expect(files.createDirectory("dir")).rejects.toThrow(RESTART_READING_MESSAGE);
-    await expect(files.rename("a.js", "b.js")).rejects.toThrow(RESTART_READING_MESSAGE);
-    await expect(files.remove("a.js")).rejects.toThrow(RESTART_READING_MESSAGE);
-    await expect(editorFiles.write("a.js", "during-read")).resolves.toBeUndefined();
+    const observed1 = await files.createDirectory("dir").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
+    const observed2 = await files.rename("a.js", "b.js").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
+    const observed3 = await files.remove("a.js").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
+    const observed4 = await editorFiles.write("a.js", "during-read");
 
     releaseRead();
     await vi.advanceTimersByTimeAsync(0);
 
-    await expect(files.rename("a.js", "b.js")).resolves.toBeUndefined();
-    await expect(files.createDirectory("during-boot")).resolves.toBeUndefined();
+    const observed5 = await files.rename("a.js", "b.js");
+    const observed6 = await files.createDirectory("during-boot");
 
     releaseBoot(1);
     await restarting;
-
-    expect(booted[1]?.["a.js"]).toBe("during-read");
-    expect(runtimes[1]?.contents.get("b.js")).toBe("during-read");
-    expect(runtimes[1]?.contents.get("a.js")).toBeUndefined();
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      observed4,
+      observed5,
+      observed6,
+      booted[1]?.["a.js"],
+      runtimes[1]?.contents.get("b.js"),
+      runtimes[1]?.contents.get("a.js"),
+    ]).toStrictEqual([
+      expect.stringContaining(RESTART_READING_MESSAGE),
+      expect.stringContaining(RESTART_READING_MESSAGE),
+      expect.stringContaining(RESTART_READING_MESSAGE),
+      undefined,
+      undefined,
+      undefined,
+      "during-read",
+      "during-read",
+      undefined,
+    ]);
   });
 
   it("重ねる処理が失敗した後は、構造操作が前の実行環境へ再び渡る", async () => {
@@ -5443,11 +5760,18 @@ describe("記事の埋め込み（embedded）", () => {
         log: instance.log.terminal,
       }),
     );
-
-    await expect(restartWithWorkdir(state, runtimeStore)).rejects.toThrow("replay failed");
-
-    await expect(workspaceFiles.files.createDirectory("after-failure")).resolves.toBeUndefined();
-    expect(runtimeFake.runtime.files.createDirectory).toHaveBeenCalledWith("after-failure");
+    expect([
+      await restartWithWorkdir(state, runtimeStore).then(
+        () => "resolved",
+        (error: unknown) => (error instanceof Error ? error.message : error),
+      ),
+      await workspaceFiles.files.createDirectory("after-failure"),
+      vi.mocked(runtimeFake.runtime.files.createDirectory).mock.calls,
+    ]).toStrictEqual([
+      expect.stringContaining("replay failed"),
+      undefined,
+      expect.arrayContaining([["after-failure"]]),
+    ]);
   });
 
   it("断られた構造操作だけでは保存待ちにならない", async () => {
@@ -5475,15 +5799,21 @@ describe("記事の埋め込み（embedded）", () => {
     const restarting = session.restart();
     await Promise.resolve();
 
-    await expect(files.remove("a.js")).rejects.toThrow(RESTART_READING_MESSAGE);
-    expect(session.savePending.getSnapshot()).toBe(false);
+    const observed1 = await files.remove("a.js").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
+    const observed2 = session.savePending.getSnapshot();
 
     releaseRead();
     await restarting;
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
-
-    expect(session.savePending.getSnapshot()).toBe(false);
-    expect(saves).toHaveLength(0);
+    expect([observed1, observed2, session.savePending.getSnapshot(), saves.length]).toStrictEqual([
+      expect.stringContaining(RESTART_READING_MESSAGE),
+      false,
+      false,
+      0,
+    ]);
   });
 
   const setupReadBeforeOperation = async (workdir: Record<string, string>) => {
@@ -5530,38 +5860,66 @@ describe("記事の埋め込み（embedded）", () => {
     void files.rename("a", "t");
     const restarting = session.restart();
     await vi.advanceTimersByTimeAsync(0);
-    await expect(files.createDirectory("other")).rejects.toThrow(RESTART_READING_MESSAGE);
-    await expect(files.write("a", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.createDirectory("other").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
+    const observed2 = await files.write("a", "").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
     await restarting;
-    expect(booted[1]?.["t"]).toBe("A");
-    expect(booted[1]?.["a"]).toBeUndefined();
+    expect([observed1, observed2, booted[1]?.["t"], booted[1]?.["a"]]).toStrictEqual([
+      expect.stringContaining(RESTART_READING_MESSAGE),
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      "A",
+      undefined,
+    ]);
   });
 
   it("must-1: 表に移動前を読み、移動が反映された後の元の名前での作成を断り、中身が残る", async () => {
     const { files, restart } = await setupReadBeforeOperation({ a: "A" });
     void files.rename("a", "t");
-    await expect(files.write("a", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.write("a", "").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
     const booted = await restart();
-    expect(booted?.["t"]).toBe("A");
-    expect(booted?.["a"]).toBeUndefined();
+    expect([observed1, booted?.["t"], booted?.["a"]]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      "A",
+      undefined,
+    ]);
   });
 
   it("must-1: ディレクトリの移動が反映された後の元の名前でのファイル作成を断り、中身が残る", async () => {
     const { files, restart } = await setupReadBeforeOperation({ "d/x": "X" });
     void files.rename("d", "e");
-    await expect(files.write("d", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.write("d", "").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
     const booted = await restart();
-    expect(booted?.["e/x"]).toBe("X");
-    expect(booted?.["d/x"]).toBeUndefined();
+    expect([observed1, booted?.["e/x"], booted?.["d/x"]]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      "X",
+      undefined,
+    ]);
   });
 
   it("must-1: ディレクトリの削除が反映された後の同じ名前でのファイル作成を断る", async () => {
     const { files, restart } = await setupReadBeforeOperation({ "d/x": "X" });
     void files.remove("d");
-    await expect(files.write("d", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const observed1 = await files.write("d", "").then(
+      () => "resolved",
+      (error: unknown) => (error instanceof Error ? error.message : error),
+    );
     const booted = await restart();
-    expect(booted?.["d/x"]).toBeUndefined();
-    expect(booted?.["d"]).toBeUndefined();
+    expect([observed1, booted?.["d/x"], booted?.["d"]]).toStrictEqual([
+      expect.stringContaining(PREVIOUS_EDIT_PENDING_MESSAGE),
+      undefined,
+      undefined,
+    ]);
   });
 });

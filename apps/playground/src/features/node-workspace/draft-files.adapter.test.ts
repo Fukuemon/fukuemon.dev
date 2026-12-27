@@ -16,27 +16,31 @@ describe("createDraftFiles", () => {
     await draft.files.rename("src/app.js", "src/main.js");
     await draft.files.remove("empty");
 
-    expect(await draft.files.exists("src/main.js")).toBe(true);
-    expect(await draft.files.read("src/main.js")).toBe("hello");
-    expect(draft.files.tree.getSnapshot()).toStrictEqual([
-      { path: "src", kind: "directory" },
-      { path: "src/main.js", kind: "file" },
-      { path: "index.js", kind: "file" },
-    ]);
-    expect(changes).toStrictEqual([
-      ["src/app.js"],
-      ["empty"],
-      ["src/app.js", "src/main.js"],
-      ["empty"],
-    ]);
-    expect(onFilesChange).toHaveBeenLastCalledWith({
-      "index.js": "a",
-      "src/main.js": "hello",
-    });
+    const observed1 = await draft.files.exists("src/main.js");
+    const observed2 = await draft.files.read("src/main.js");
+    const observed3 = draft.files.tree.getSnapshot();
+    const observed4 = [...changes];
+    const observed5 = vi.mocked(onFilesChange).mock.lastCall;
 
     unsubscribe();
     await draft.files.write("index.js", "b");
-    expect(changes).toHaveLength(4);
+    expect([observed1, observed2, observed3, observed4, observed5, changes.length]).toStrictEqual([
+      true,
+      "hello",
+      [
+        { path: "src", kind: "directory" },
+        { path: "src/main.js", kind: "file" },
+        { path: "index.js", kind: "file" },
+      ],
+      [["src/app.js"], ["empty"], ["src/app.js", "src/main.js"], ["empty"]],
+      [
+        {
+          "index.js": "a",
+          "src/main.js": "hello",
+        },
+      ],
+      4,
+    ]);
   });
 
   it("replace で表を丸ごと差し替え、変更のあったパスを知らせる", async () => {
@@ -46,11 +50,12 @@ describe("createDraftFiles", () => {
     draft.files.changes.subscribe((paths) => changes.push(paths));
 
     draft.replace({ "b.js": "2" });
-
-    expect(await draft.files.exists("a.js")).toBe(false);
-    expect(await draft.files.read("b.js")).toBe("2");
-    expect(changes).toStrictEqual([["a.js", "b.js"]]);
-    expect(onFilesChange).toHaveBeenLastCalledWith({ "b.js": "2" });
+    expect([
+      await draft.files.exists("a.js"),
+      await draft.files.read("b.js"),
+      changes,
+      vi.mocked(onFilesChange).mock.lastCall,
+    ]).toStrictEqual([false, "2", [["a.js", "b.js"]], [{ "b.js": "2" }]]);
   });
 
   it("readAll は exclude に当たるディレクトリを読まない", async () => {
