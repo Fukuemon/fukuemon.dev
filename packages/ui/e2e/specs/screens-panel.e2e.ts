@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { columns, detail, editor, mark, panel, row } from "../selectors/screens-panel";
 
@@ -35,6 +35,14 @@ test("一覧の行、画像の番号、Story の要素を選んだ場合、同�
   }).toPass();
 });
 
+async function rectOf(
+  locator: Locator,
+): Promise<{ left: number; top: number; right: number; bottom: number }> {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("表示されていない要素の位置は読めない");
+  return { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
+}
+
 // constraint: パネルの幅は manager の配置で決まるので、パネルの要素の幅を直に変えて、3 段階の並べ方を出す
 for (const { width, layout } of [
   { width: 1000, layout: "3 列" },
@@ -49,20 +57,18 @@ for (const { width, layout } of [
     await row(page, HEADING).click();
     await expectHeadingDetail(page);
 
-    const outer = await panel(page).boundingBox();
+    const outer = await rectOf(panel(page));
     const boxes = [];
     for (const column of columns(page)) {
-      if (await column.isVisible()) boxes.push(await column.boundingBox());
+      if (await column.isVisible()) boxes.push(await rectOf(column));
     }
     expect(boxes).toHaveLength(width < 560 ? 2 : 3);
     for (const [index, box] of boxes.entries()) {
-      expect(box!.x).toBeGreaterThanOrEqual(outer!.x);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(outer!.x + outer!.width + 0.5);
+      expect(box.left).toBeGreaterThanOrEqual(outer.left);
+      expect(box.right).toBeLessThanOrEqual(outer.right + 0.5);
       for (const other of boxes.slice(index + 1)) {
-        const overlapX =
-          Math.min(box!.x + box!.width, other!.x + other!.width) - Math.max(box!.x, other!.x);
-        const overlapY =
-          Math.min(box!.y + box!.height, other!.y + other!.height) - Math.max(box!.y, other!.y);
+        const overlapX = Math.min(box.right, other.right) - Math.max(box.left, other.left);
+        const overlapY = Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top);
         expect(Math.min(overlapX, overlapY)).toBeLessThanOrEqual(0.5);
       }
     }
@@ -119,13 +125,13 @@ const PAIRS = [
   ["mark", "on-mark"],
 ] as const;
 
-function luminance(hex: string): number {
+function luminance(hex = ""): number {
   expect(hex).toMatch(/^#[0-9a-f]{6}$/i);
-  const [r, g, b] = [1, 3, 5].map((start) => {
+  const channel = (start: number): number => {
     const value = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
 
 for (const { scheme, primary } of [
@@ -147,10 +153,10 @@ for (const { scheme, primary } of [
     );
     expect(colors["primary"]).toBe(primary);
     for (const [text, ground] of PAIRS) {
-      const [low, high] = [luminance(colors[text]!), luminance(colors[ground]!)].sort(
-        (a, b) => a - b,
-      );
-      expect((high! + 0.05) / (low! + 0.05), `${text} / ${ground}`).toBeGreaterThanOrEqual(4.5);
+      const a = luminance(colors[text]);
+      const b = luminance(colors[ground]);
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      expect(ratio, `${text} / ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 }
