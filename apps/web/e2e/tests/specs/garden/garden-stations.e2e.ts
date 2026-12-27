@@ -94,6 +94,8 @@ test.describe("トップの庭", () => {
       await waitForPresentedFrames(page, 2);
       const widened = await canvasPng(page.getByTestId("top-garden-scene"));
 
+      // constraint: 庭は描き続けるので、2 つのページを開いたままにすると SwiftShader では 2 枚目が開くまでに時間切れになる(2026-12-27 に Linux のコンテナで確認)
+      await page.close();
       const fresh = await browser.newPage({
         viewport: { width: 1000, height: 700 },
         colorScheme: "light",
@@ -105,10 +107,10 @@ test.describe("トップの庭", () => {
         await waitForPresentedFrames(fresh, 2);
         const opened = await canvasPng(fresh.getByTestId("top-garden-scene"));
         expect([
-          await isSingleColor(page, widened),
-          await isSingleColor(page, opened),
+          await isSingleColor(fresh, widened),
+          await isSingleColor(fresh, opened),
         ]).toStrictEqual([false, false]);
-        expect(await meanDiff(page, widened, opened)).toBeLessThan(1);
+        expect(await meanDiff(fresh, widened, opened)).toBeLessThan(1);
       } finally {
         await fresh.close();
       }
