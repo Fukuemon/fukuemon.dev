@@ -13,7 +13,7 @@ import gardenBundle from "../features/garden-scene/garden-entry.adapter.ts?worke
 // oxlint-disable-next-line import/default -- 同上
 import inkBundle from "../features/ink-gate/ink-gate-entry.adapter.ts?worker&url";
 
-// 場面のバンドルと、墨の絵と署名のファイルは、Vite が worker の形で IIFE の 1 ファイルにまとめ、ハッシュを付けて _astro/ に置く。
+// constraint: 場面のバンドルと墨の絵と署名のファイルは、?worker&url で取り込み、Vite に ES モジュールでまとめさせて _astro/ に置く。庭は、入口と後から読み込むファイルに分かれる
 ---
 
 <SiteLayout

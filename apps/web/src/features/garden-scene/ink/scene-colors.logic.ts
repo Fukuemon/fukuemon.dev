@@ -182,6 +182,16 @@ export const INK_MOUNTAIN_TINTS: Readonly<Record<Season, InkMountainTint>> = {
 /** 墨の場面の池の水面に差す淡彩の色 */
 export const INK_WATER_COLOR = "#7f9ca0";
 
+/** 墨の場面の鯉 6 匹の、地の色と模様の色の組 */
+export const INK_KOI_COLORS: readonly (readonly [base: string, patch: string])[] = [
+  ["#fbf6ec", "#cf4a2c"],
+  ["#fbf6ec", "#d8562f"],
+  ["#f4ead9", "#2b2826"],
+  ["#d9853a", "#e3a24e"],
+  ["#fbf6ec", "#c8432a"],
+  ["#4a4643", "#2b2826"],
+];
+
 /** 地面の下絵マスク canvas を初期化する黒の塗り */
 export const INK_MASK_BASE_FILL = "#000000";
 

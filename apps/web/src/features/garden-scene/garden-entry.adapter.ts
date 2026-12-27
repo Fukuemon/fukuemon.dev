@@ -18,6 +18,7 @@ import { runSteps, yieldToMain } from "./build-steps.adapter";
 import type { Steps } from "./ink/steps.logic";
 import { createFrameLoop } from "./frame-loop.adapter";
 import { pixelRatio } from "./garden-camera.logic";
+import type { GardenKoi } from "./garden-koi.adapter";
 import { skipsIntro } from "./garden-input.logic";
 import { runIntro, type IntroGarden } from "./garden-intro.adapter";
 import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
@@ -181,6 +182,9 @@ function leave(): void {
   );
 }
 
+/** 進み具合がこれを超えると、池に近づいたとみなして鯉を出す。手前でも、画面の形によっては池が見える */
+const POND_PROGRESS = 1.35;
+
 /** 画面の中央に最も近い本文の段落を返す */
 function readingElement(): Element | null {
   const middle = innerHeight / 2;
@@ -207,7 +211,12 @@ function leaveKeepingPlace(): void {
 }
 
 type Garden = IntroGarden &
-  Readonly<{ pause: (paused: boolean) => void; finishPendingLand: () => void }>;
+  Readonly<{
+    pause: (paused: boolean) => void;
+    finishPendingLand: () => void;
+    /** 鯉と砂のファイルを読み込んで庭に足す。2 回目からの呼び出しは何もしない */
+    loadKoi: () => void;
+  }>;
 
 type GardenOptions = BuildOptions &
   Readonly<{
@@ -327,6 +336,7 @@ function startGarden(
   };
 
   let finishPendingLand: () => void = () => {};
+  let loadKoi: () => void = () => {};
 
   const broken = (err: unknown): void => {
     if (stopped) return;
@@ -364,6 +374,8 @@ function startGarden(
     let interrupted = false;
     let slowState = initialSlowState();
     let idle = false;
+    let koi: GardenKoi | null = null;
+    let koiRequested = false;
     let flight: {
       plan: Flight;
       start: number | null;
@@ -397,6 +409,26 @@ function startGarden(
         colophon !== null,
       );
       loop.kick();
+    };
+
+    loadKoi = (): void => {
+      if (koiRequested) return;
+      koiRequested = true;
+      import("./garden-koi.adapter")
+        .then(({ createGardenKoi }) => {
+          if (stopped) return;
+          koi = createGardenKoi(toolkit, {
+            canvas,
+            surface: content ?? document.body,
+            signal: listeners.signal,
+            pose: () => (phase === "garden" && flight === null && !paused ? currentPose : null),
+            onTouch: () => loop.kick(),
+          });
+          scene.add(koi.root);
+          loop.kick();
+        })
+        // constraint: 鯉と砂は装飾なので、読み込めなくても broken を呼ばず、庭を出したままにする
+        .catch((err: unknown) => console.warn("鯉と砂を読み込めなかった", err));
     };
 
     const place = (pose: ScrollPose, toolkit: InkToolkit): void => {
@@ -526,11 +558,6 @@ function startGarden(
       const slowStep = stepSlowState(slowState, gap, !idle && active, paused);
       slowState = slowStep.state;
       if (slowStep.downgraded) resize();
-      const shouldDrift = hasFalling && !paused;
-      if (shouldDrift || active) {
-        simSec = advanceSimTime(simSec, dt, paused);
-      }
-      toolkit.uniforms.uTime.value = simSec;
 
       let alpha = 1;
       let veil = 0;
@@ -559,6 +586,13 @@ function startGarden(
         place(applyPoseOffset(scrollPose(progress, size), poseOffset), toolkit);
       }
 
+      const demand = koi?.update(dt, (progress ?? target) > POND_PROGRESS, paused) ?? 0;
+      const shouldDrift = hasFalling && !paused;
+      if (shouldDrift || active || demand > 0) {
+        simSec = advanceSimTime(simSec, dt, paused);
+      }
+      toolkit.uniforms.uTime.value = simSec;
+
       currentAlpha = alpha;
       currentVeil = veil;
       if (content) content.style.opacity = alpha === 1 ? "" : String(alpha);
@@ -574,8 +608,9 @@ function startGarden(
 
       const stillMoving =
         flight !== null || (!paused && (hasPoseOffset(poseOffset) || progress !== target));
-      idle = !stillMoving;
-      if (shouldDrift || stillMoving) loop.kick();
+      idle = !stillMoving && demand < 2;
+      // constraint: 鯉を足した後は、舞う物の無い季節も描き続ける(DesignDoc.md の「池の鯉と水と砂の反応」)。待つ間は shouldSkipIdleFrame が間引く
+      if (shouldDrift || stillMoving || (koi !== null && !paused)) loop.kick();
       else last = 0;
     };
 
@@ -646,6 +681,7 @@ function startGarden(
         loop.kick();
       },
       finishPendingLand,
+      loadKoi,
       enter(handlers) {
         if (phase !== "wait") return;
         phase = "enter";
@@ -725,12 +761,14 @@ function openGarden(
     const reveal = () => root.classList.add("garden-ready");
     if (!options.intro) {
       reveal();
+      garden.loadKoi();
       return;
     }
     endIntro = runIntro(garden, [...document.querySelectorAll<HTMLElement>("[data-garden-card]")], {
       root,
       signal: wiring.signal,
       reveal,
+      done: garden.loadKoi,
       leave,
     });
     if (build.skipRequested || root.dataset["motion"] === "off") endIntro();

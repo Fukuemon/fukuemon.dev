@@ -94,6 +94,8 @@ test.describe("トップの庭", () => {
       await waitForPresentedFrames(page, 2);
       const widened = await canvasPng(page.getByTestId("top-garden-scene"));
 
+      // constraint: 庭は描き続けるので、2 つのページを開いたままにすると SwiftShader では 2 枚目が開くまでに時間切れになる(2026-12-27 に Linux のコンテナで確認)
+      await page.close();
       const fresh = await browser.newPage({
         viewport: { width: 1000, height: 700 },
         colorScheme: "light",
@@ -105,10 +107,10 @@ test.describe("トップの庭", () => {
         await waitForPresentedFrames(fresh, 2);
         const opened = await canvasPng(fresh.getByTestId("top-garden-scene"));
         expect([
-          await isSingleColor(page, widened),
-          await isSingleColor(page, opened),
+          await isSingleColor(fresh, widened),
+          await isSingleColor(fresh, opened),
         ]).toStrictEqual([false, false]);
-        expect(await meanDiff(page, widened, opened)).toBeLessThan(1);
+        expect(await meanDiff(fresh, widened, opened)).toBeLessThan(1);
       } finally {
         await fresh.close();
       }
@@ -293,6 +295,8 @@ test.describe("トップの庭", () => {
     test("庭を開いた後に描く途中で例外が出た場合、ふつうのページに戻り、本文の不透明度が 1 であること", async ({
       page,
     }) => {
+      // constraint: 鯉と砂のファイルが届くと 1 コマ描き直す。描画を例外にした後に届くと、ボタンを押す前にふつうのページに戻るので、読み込ませない
+      await page.route(/\/_astro\/garden-koi\.adapter-.*\.js$/, (route) => route.abort());
       await openGarden(page, { paused: true });
       await page.evaluate(() => {
         WebGL2RenderingContext.prototype.drawElements = () => {
