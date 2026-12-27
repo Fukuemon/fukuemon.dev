@@ -15,6 +15,7 @@ import type { ReloadNotice, Startup } from "./session-state.logic";
 import { createStore } from "../../shared/store/store";
 import { Toolbar } from "./Toolbar.container";
 import { fakeNodeSession } from "./fake-session.adapter";
+import { saveAlertBadgeItem } from "./ToolbarNotices.container";
 
 const fakeSession = ({
   hasSaved = false,
@@ -163,6 +164,23 @@ describe("Toolbar", () => {
       />,
     );
     expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+  });
+
+  it.each([
+    ["保存できないブラウザで開いた", { canSave: false }],
+    ["上限を超えた", { overLimit: true }],
+    ["保存に失敗した", { saveFailed: true }],
+  ])("保存の状態を出さない配置で%sときは、まとめる知らせを作らない", (_, state) => {
+    expect(
+      saveAlertBadgeItem({
+        hidden: true,
+        canSave: true,
+        installing: false,
+        overLimit: false,
+        saveFailed: false,
+        ...state,
+      }),
+    ).toBeUndefined();
   });
 
   it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
