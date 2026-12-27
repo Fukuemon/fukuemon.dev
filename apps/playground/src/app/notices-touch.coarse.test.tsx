@@ -90,3 +90,25 @@ it("触る端末の狭い SQL 結果タブで、DB が停止しても見出し�
   expect(byId("sql-result").textContent).toContain("DB が停止しました");
   expect(height()).toBe(44);
 });
+
+it.each([
+  [390, 844],
+  [844, 360],
+])("触る端末の %d×%d で、install の前の注意の Toast は補助のキーに重ならない", async (w, h) => {
+  await page.viewport(w, h);
+  const shown = createStore(false);
+  await renderNode({
+    session: nodeSession({ installWarning: { shown, read: () => {} } }),
+    narrow: true,
+  });
+  fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+  await screen.findByTestId("playground-code-terminal-keys");
+  act(() => shown.set(true));
+  await screen.findByTestId("playground-code-install-warning");
+  const toast = byId("toast");
+  const { top, bottom } = toast.getBoundingClientRect();
+  expect({
+    overlap: overlap(toast, byId("terminal-keys")),
+    inView: top >= 0 && bottom <= h,
+  }).toStrictEqual({ overlap: 0, inView: true });
+});
