@@ -50,7 +50,13 @@ function trackProcess(
   return entry.handle;
 }
 
-/** 起動したプロセスの一覧と、出力の記録。終了したプロセスも一覧に残し、出力を読める。 */
+/**
+ * 起動したプロセスの一覧と、出力の記録。終了したプロセスも一覧に残し、出力を読める。
+ *
+ * @param instance - プロセスを起動するバックエンドのインスタンス
+ * @param onRecordLine - プロセスの出力から抜き出した記録の行を受け取る関数
+ * @returns `NodeRuntime["processes"]` の API と、全ての出力購読を止める `dispose`
+ */
 export function createProcesses(
   instance: BackendInstance,
   onRecordLine: (line: string, source: RecordSource, kind: RecordKind) => void,

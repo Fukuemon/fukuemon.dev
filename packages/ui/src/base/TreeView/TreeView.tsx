@@ -270,8 +270,10 @@ export function TreeView({
     },
   });
 
-  const shortcuts =
-    [onRequestRename && "F2", onRequestDelete && "Delete"].filter(Boolean).join(" ") || undefined;
+  const shortcutText = [onRequestRename && "F2", onRequestDelete && "Delete"]
+    .filter(Boolean)
+    .join(" ");
+  const shortcuts = shortcutText || undefined;
   const look = { isCompact, isBodyCompact };
 
   const rows = visible.map(({ node, level, parentId, setSize, posInSet }, index) => {

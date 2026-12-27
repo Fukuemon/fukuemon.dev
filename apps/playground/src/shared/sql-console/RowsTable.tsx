@@ -52,7 +52,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           ))}
         </Table.Body>
       </Table>
-      <div className={styles["footer"]}>
+      <div className={styles["footer"]} data-toast-avoid="bottom">
         <Select
           data-element="1 ページの行の数"
           data-kind="入力"
