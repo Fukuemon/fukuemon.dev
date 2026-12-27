@@ -41,13 +41,14 @@ verified_commit: 59bbee52
 | ビルド検証     | `contentId` 重複、未解決・両方向の `related`、シリーズ構造と `order`                                                                                                  | `apps/web` ビルド             | チェック抜けを本番へ出さず、テストではなくビルドを失敗させる                                                                                                               |
 | コンポーネント | `packages/ui` の Base・Case コンポーネント（`src/**/*.test.{ts,tsx}`）、`apps/playground` の配置と読み上げ（`src/**/*.browser.test.tsx`、`src/**/*.coarse.test.tsx`） | Vitest Browser Mode           | Playwright Chromium で描画し、当たり判定、配置、読み上げ、フォーカス移動、キー操作、強制カラーモードの見た目を確認する                                                     |
 | story          | `packages/ui` の story（`src/**/*.stories.tsx`）                                                                                                                      | `@storybook/addon-vitest`     | 全 story が描画エラーなく表示され、a11y アドオン違反が無いことを確認する                                                                                                   |
-| E2E            | 記事、プレイグラウンド一覧、表示設定、サイトヘッダー、OGP、トップの庭（`apps/web/e2e/tests/specs/`）                                                                  | Playwright                    | ビルド済み `dist/` を配信し、スクロール装飾、吹き出し位置、設定永続化、庭の遷移・舞う物・背景を確認する                                                                    |
+| E2E            | 記事、プレイグラウンド一覧、表示設定、サイトヘッダー、OGP、トップの庭、E2E ヘルパー（`apps/web/e2e/tests/specs/`）                                                    | Playwright                    | ビルド済み `dist/` を配信し、スクロール装飾、吹き出し位置、設定永続化、庭の遷移・舞う物・背景を確認する                                                                    |
 | E2E            | `packages/ui` カタログの Show code（`packages/ui/e2e/specs/`）                                                                                                        | Playwright                    | Storybook 実験機能 `experimentalCodeExamples` による Show code 表示の回帰を pull request の CI で防ぐ                                                                      |
 | 見た目の回帰   | スタイリング変更、トップの止めた庭（16 通りの季節・時間帯）と背景                                                                                                     | エビデンス静止画 / Playwright | 変更前後で画面や WebGL 描画の見た目が意図せず変わらないことを確認する                                                                                                      |
 
 - `apps/web` の Astro コンポーネントの単体テストは書かない。静的 HTML を出すだけであり、分岐は `ContentRef` を組む側にある。
 - `packages/ui` の React コンポーネントは Browser Mode でテストし、story の `play` は状態作成だけにとどめ、検証は `composeStories` を使う `*.test.tsx` に書く。
 - E2E を足すのは、ビルドは通るが表示の意味が誤るケースに限る。[PRD](../docs/PRD.md#success-metrics) の成功条件に対応しない E2E は書かない。
+  - 例外として、E2E ヘルパーを実際のブラウザで確認する spec に限り、`apps/web/e2e/tests/specs/e2e-helpers/` に置く。
   - E2E の配置と共有境界は次の ADR に従う。
   - ADR: [E2E をアプリの `e2e/` に置き、共有するものを `packages/e2e` に置く](../docs/adr/e2e-per-app.md)
   - カタログの Show code E2E は `.github/workflows/e2e.yml` でサイトの E2E と並べて実行し、`pnpm run check` には含めない。
