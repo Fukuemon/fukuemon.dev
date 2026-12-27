@@ -13,6 +13,7 @@ import {
 } from "three";
 import { GATE, GATE_Z, WALL } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
+import type { Steps } from "./ink/steps.logic";
 import { type Point3 } from "./ink/ink-geometry.logic";
 import { type InkToolkit } from "./ink/ink-materials.adapter";
 import { createStrokeBuilder } from "./ink/ink-strokes.logic";
@@ -87,14 +88,14 @@ function addBox(
  * @returns 門のグループと 2 本の柱グループ
  * @example
  * ```ts
- * const gate = createScrollGate(toolkit, materials);
+ * const gate = yield* createScrollGate(toolkit, materials);
  * scene.add(gate.group);
  * ```
  */
-export function createScrollGate(
+export function* createScrollGate(
   toolkit: GateToolkit,
   materials: Pick<ScrollStructureMaterials, "wood" | "woodAcross" | "roof" | "door" | "cap">,
-): ScrollGateResult {
+): Steps<ScrollGateResult> {
   const group = new Group();
   const posts: Group[] = [];
 
@@ -112,6 +113,7 @@ export function createScrollGate(
     post.position.set(x, y, z);
     group.add(post);
     posts.push(post);
+    yield;
   }
 
   for (const beam of GATE.beams) addBox(group, beam, materials.woodAcross);
@@ -144,6 +146,7 @@ export function createScrollGate(
     );
   }
 
+  yield;
   const strokes = createStrokeBuilder(3);
   for (const f of [1, -1] as const) {
     const ez = GATE_Z + f * 1.19;
@@ -186,6 +189,7 @@ export function createScrollGate(
         { width: 0.065, alpha: 0.92, dry: 0.5, taperOut: 0.15 },
       );
     }
+    yield;
     for (let k = 1; k < 22; k++) {
       const x = -2.3 + (4.6 * k) / 22;
       strokes.add(
@@ -197,6 +201,7 @@ export function createScrollGate(
         { width: 0.021, alpha: 0.72, dry: 0.6, segments: 7 },
       );
     }
+    yield;
     for (const y of [2.39, 2.21] as const) {
       strokes.add(
         [
@@ -220,6 +225,7 @@ export function createScrollGate(
         );
       }
     }
+    yield;
   }
   for (const s of [-1, 1] as const) {
     for (const q of [-1, 1] as const) {
@@ -252,16 +258,17 @@ export function createScrollGate(
       }
     }
   }
+  yield;
   group.add(toolkit.createStrokeMesh(strokes.build()));
 
   return { group, posts };
 }
 
-function createWallSegment(
+function* createWallSegment(
   segment: WallSegment,
   toolkit: Pick<InkToolkit, "createStrokeMesh">,
   materials: Pick<ScrollStructureMaterials, "plaster" | "cap">,
-): Group {
+): Steps<Group> {
   const { length, angle, strokeCount } = wallSegmentTransform(segment);
   const group = new Group();
 
@@ -330,6 +337,7 @@ function createWallSegment(
         ],
         { width: 0.016, alpha: 0.26, dry: 0.9 },
       );
+      yield;
     }
   }
   group.add(toolkit.createStrokeMesh(strokes.build()));
@@ -345,16 +353,17 @@ function createWallSegment(
  * @returns 5 枚の塀を収めたグループ
  * @example
  * ```ts
- * scene.add(createScrollWalls(toolkit, materials));
+ * scene.add(yield* createScrollWalls(toolkit, materials));
  * ```
  */
-export function createScrollWalls(
+export function* createScrollWalls(
   toolkit: Pick<InkToolkit, "createStrokeMesh">,
   materials: Pick<ScrollStructureMaterials, "plaster" | "cap">,
-): Group {
+): Steps<Group> {
   const group = new Group();
   for (const segment of SCROLL_WALL_SEGMENTS) {
-    group.add(createWallSegment(segment, toolkit, materials));
+    group.add(yield* createWallSegment(segment, toolkit, materials));
+    yield;
   }
   return group;
 }
@@ -366,13 +375,13 @@ export function createScrollWalls(
  * @returns 橋のグループ
  * @example
  * ```ts
- * scene.add(createScrollBridge(toolkit, materials));
+ * scene.add(yield* createScrollBridge(toolkit, materials));
  * ```
  */
-export function createScrollBridge(
+export function* createScrollBridge(
   toolkit: Pick<InkToolkit, "createStrokeMesh">,
   materials: Pick<ScrollStructureMaterials, "bridge" | "wood">,
-): Group {
+): Steps<Group> {
   const group = new Group();
   const deckGeo = new BufferGeometry();
   deckGeo.setAttribute("position", new Float32BufferAttribute(generateBridgeDeckPositions(), 3));
@@ -439,6 +448,7 @@ export function createScrollBridge(
       pier.position.set(s, 0.35, side * SCROLL_BRIDGE.w * 0.8);
       group.add(pier);
     }
+    yield;
   }
 
   for (let k = 1; k < 34; k++) {
@@ -453,6 +463,7 @@ export function createScrollBridge(
     );
   }
 
+  yield;
   group.add(toolkit.createStrokeMesh(strokes.build()));
   group.position.set(SCROLL_BRIDGE.x, 0, SCROLL_BRIDGE.z);
   group.rotation.y = -Math.atan2(SCROLL_BRIDGE.dz, SCROLL_BRIDGE.dx);

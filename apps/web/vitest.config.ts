@@ -26,6 +26,8 @@ export default defineConfig({
         "src/domain/layout.ts",
         "src/shared/lib/rng.ts",
         "src/features/garden-scene/ink/scene-colors.logic.ts",
+        "src/features/garden-scene/build-steps.adapter.ts",
+        "src/features/garden-scene/ink/steps.logic.ts",
         "src/features/garden-scene/ink/ink-noise.logic.ts",
         "src/features/garden-scene/ink/ink-geometry.logic.ts",
         "src/features/garden-scene/ink/ink-strokes.logic.ts",

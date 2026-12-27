@@ -12,6 +12,7 @@ import { createInkColor, type InkToolkit } from "./ink/ink-materials.adapter";
 import { INK_DEFAULT_COLORS } from "./ink/scene-colors.logic";
 import { SCROLL_POND } from "./garden-layout.logic";
 import { createScrollPond } from "./garden-terrain.adapter";
+import { drainSteps } from "./ink/steps.logic";
 
 function makeStubToolkit(): InkToolkit {
   const paper = () => ({ value: createInkColor(INK_DEFAULT_COLORS.paper) });
@@ -46,7 +47,7 @@ function makeStubToolkit(): InkToolkit {
 
 describe("createScrollPond", () => {
   it("縁の石の中心を、池の楕円の外側で、縁から 0.16 m 広げた楕円までに置く", () => {
-    const pond = createScrollPond(makeStubToolkit(), new ShaderMaterial(), "day");
+    const pond = drainSteps(createScrollPond(makeStubToolkit(), new ShaderMaterial(), "day"));
     const rocks = pond.children.filter((child) => child instanceof Group);
     const radius = (x: number, z: number, margin: number) =>
       Math.hypot(
