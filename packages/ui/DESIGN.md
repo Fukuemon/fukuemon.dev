@@ -114,7 +114,10 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 - `MOTION-TOKEN`: アニメーションと緩急は、トークンの文書の「レイアウト、区切り、重なり、動き」の表の動きの変数（`--app-motion-…`）だけで書く。`*.module.css` に `@keyframes` と `animation` を直に書かない。トークンを通らない値は、`MOTION-REDUCE` の止め方では止まらない。
   - 確認: `pnpm run check:css-modules`
   - 例外: 薄墨の背景の霞の 48 秒と 64 秒の往復は、`InkBackground.astro` の `<style>` に直に書く（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。
-  - 例外: トップのイントロの遷移とアニメーションの時間とイージングは、次の `<style>` に直に書く。対象は `InkGate.astro` と、`garden-scene` の `GardenStage.astro`、`GardenMist.astro`、`GardenNav.astro` である。値は `intro-timing.ts` の時刻に合わせたイントロだけのもので、ほかの画面では使わないためである。
+  - 例外: トップのイントロの遷移とアニメーションの時間とイージングは、直に書く。値は `intro-timing.ts` の時刻に合わせたイントロだけのもので、ほかの画面では使わないためである。
+    - `InkGate.astro` は `<style>` に直に書く。
+    - 庭の値は `apps/web/src/features/garden-scene/garden-shared.css` に置く。`--garden-animation-appear` と `--garden-transition-canvas` を定義する。
+    - 使う側は `garden-scene` の `GardenStage.module.css`、`overlay/GardenMist.module.css`、`overlay/GardenNav.module.css` である。
 - `MOTION-REDUCE`: 利用者が OS で動きを減らす設定（`prefers-reduced-motion: reduce`）にしたときは、位置、大きさ、回転を動かすアニメーションと遷移、スクロールに合わせた動きを止める。残すのは、状態の変化を伝える短い透明度の変化と、機能に欠かせない動きだけにする。今の止め方は、透明度の変化を含めて、時間で進むアニメーションと遷移を全て止める。WCAG 2.2 の AA に無い、AAA（2.3.3）の基準を選んでいる。止め方は `src/base.css` の末尾の 1 か所に置き、画面のコードに設定ごとの条件を書かない。スクロールに合わせた右端の薄い色の緩急は、`src/tokens/effects.css` が `--app-scroll-fade-ease` を `step-end` に切り替えて止める（動きを減らす設定と `data-motion="off"`）。
   - 使う側は、`html` の `data-motion` に `on` か `off` を書いて、訪問者の表示の設定を渡せる。`off` のときは OS の設定に依らず同じ止め方を当て、`on` のときは OS の設定に依らず動きを出す。属性が無いときは、OS の設定に従う。
   - 例外: 薄墨の背景の霞は、止め方を 1 か所に置き、画面のコードに設定ごとの条件を書かない規則の例外にする。霞は `html[data-motion="on"]` のセレクタの中でだけ動かす。JavaScript が動かないときに霞を止めるには、`data-motion` が付かないことを条件にする必要があるためである。表示の設定でアニメーションをオフにしたときは、`src/base.css` の止め方でも止まる（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。

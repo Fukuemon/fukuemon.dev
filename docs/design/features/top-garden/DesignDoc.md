@@ -46,7 +46,8 @@ verified_commit: unverified
 
 ## Structure and Flow
 
-トップの水墨の門と立体の庭のコードは、子ディレクトリを持たない 5 つの兄弟機能（`ink-gate/`、`garden-scene/`、`garden-stage/`、`profile/`、`site-settings/`）に分ける。
+トップの水墨の門と立体の庭のコードは、5 つの兄弟機能（`ink-gate/`、`garden-scene/`、`garden-stage/`、`profile/`、`site-settings/`）に分ける。  
+5 つの機能のうち `garden-scene/` だけが子ディレクトリ `ink/`、`overlay/`、`minify/` を持ち、ほかの 4 つは持たない。
 
 - 組み立ての場所である `pages/index.astro` が 5 つの機能を組み合わせ、`garden-scene` と `ink-gate` の `?worker&url` を `garden-stage` へ props で渡す。機能どうしの参照は 0 件にする。
 - 2 つ以上の機能が使う座標（`layout.ts`）、イントロの時刻（`intro-timing.ts`）、季節と時間帯の判定（`season.ts`）は、例外なく `apps/web/src/domain/` に置く。
