@@ -107,7 +107,7 @@ test("庭の組み立ての途中で庭の表示をオフにした場合、鯉�
   );
   await releaseBuild(page);
   await expect(htmlElement(page)).not.toHaveClass(/stage-on|scene-building|scene-ready/);
-  await page.waitForLoadState("networkidle");
+  await waitForPresentedFrames(page, 10);
 
   expect([whileBuilding, requested.length]).toStrictEqual([0, 0]);
 });
