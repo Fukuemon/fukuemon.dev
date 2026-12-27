@@ -13,6 +13,11 @@
   block-size: 100%;
 }
 
+/* 組み立ての間にメインスレッドを空けると、描く前の canvas が画面に出るので、描くまで隠す。opacity はイントロの遷移が使う */
+:global(html.stage-on:not(.scene-ready)) .stage canvas {
+  visibility: hidden;
+}
+
 /* ヘッダーは、庭を描く前から文書の流れの外に置く。描いた後に外すと、本文が上へずれて CLS に数えられる */
 :global(html.stage-on [data-site-header]) {
   position: fixed;

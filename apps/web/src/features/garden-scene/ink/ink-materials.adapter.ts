@@ -19,6 +19,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import type { Steps } from "./steps.logic";
 import { type Point3 } from "./ink-geometry.logic";
 import {
   createInkAtlasTexture,
@@ -261,8 +262,8 @@ export function createInkColor(hex: string): ThreeColor {
 }
 
 /** 墨の雑音 `DataTexture` を構築する */
-function createInkNoiseTexture(): DataTexture {
-  const pixels = generateInkNoisePixels();
+function* createInkNoiseTexture(): Steps<DataTexture> {
+  const pixels = yield* generateInkNoisePixels();
   const texture = new DataTexture(pixels, INK_NOISE_SIZE, INK_NOISE_SIZE, RGBAFormat);
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
@@ -274,20 +275,12 @@ function createInkNoiseTexture(): DataTexture {
   return texture;
 }
 
-/**
- * 墨の紙・面・輪郭・筆の線・葉の材質と共通 uniform をまとめて構築する。
- * 使い終えたら返り値の `dispose()` で共有テクスチャと共有マテリアルを解放する。
- * @returns 墨の材質ツールキット
- * @example
- * ```ts
- * const ink = createInkToolkit();
- * const stoneMat = ink.createSolidMaterial({ tone: 0.7, cun: 0.95 });
- * ```
- */
-export function createInkToolkit(): InkToolkit {
-  const noiseTexture = createInkNoiseTexture();
-  const atlasTexture = createInkAtlasTexture();
-  const uniforms: InkSharedUniforms = {
+/** 全墨シェーダが共有する uniform を、既定の値で作る */
+function createSharedUniforms(
+  noiseTexture: DataTexture,
+  atlasTexture: CanvasTexture,
+): InkSharedUniforms {
+  return {
     uN: { value: noiseTexture },
     uAtlas: { value: atlasTexture },
     uPaper: { value: createInkColor(INK_DEFAULT_COLORS.paper) },
@@ -304,6 +297,23 @@ export function createInkToolkit(): InkToolkit {
     uTime: { value: 0 },
     uPx: { value: 0.002 },
   };
+}
+
+/**
+ * 墨の紙・面・輪郭・筆の線・葉の材質と共通 uniform をまとめて構築する。
+ * 使い終えたら返り値の `dispose()` で共有テクスチャと共有マテリアルを解放する。
+ * @returns 墨の材質ツールキット。雑音の画素とアトラスのタイルの間で止まれる
+ * @example
+ * ```ts
+ * const ink = yield* createInkToolkit();
+ * const stoneMat = ink.createSolidMaterial({ tone: 0.7, cun: 0.95 });
+ * ```
+ */
+export function* createInkToolkit(): Steps<InkToolkit> {
+  const noiseTexture = yield* createInkNoiseTexture();
+  yield;
+  const atlasTexture = yield* createInkAtlasTexture();
+  const uniforms = createSharedUniforms(noiseTexture, atlasTexture);
 
   const strokeMaterial = new ShaderMaterial({
     transparent: true,

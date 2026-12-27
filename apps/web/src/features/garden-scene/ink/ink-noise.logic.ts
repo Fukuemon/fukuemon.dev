@@ -1,11 +1,15 @@
 import { present } from "../../../shared/lib/present.logic";
 import { rng, type Rng } from "../../../shared/lib/rng";
+import type { Steps } from "./steps.logic";
 
 /** 墨の雑音テクスチャの既定の一辺のピクセル数 */
 export const INK_NOISE_SIZE = 512;
 
 /** 墨の雑音テクスチャの既定の乱数シード */
 export const INK_NOISE_SEED = 5;
+
+/** 画素を作る途中で止まれる行の間隔 */
+const ROWS_PER_STEP = 16;
 
 type NoiseLayer = Readonly<{
   grid: Float32Array;
@@ -97,16 +101,16 @@ function buildChannelLayers(rand: Rng): readonly (readonly NoiseLayer[])[] {
  * `r` ににじみ、`g` に紙の目、`b` に筆のかすれ（u 方向に長い筋）、`a` に 255 を格納する。
  * @param size テクスチャの一辺のピクセル数（既定は 512）
  * @param seed 乱数のシード（既定は 5）
- * @returns `size * size * 4` バイトの RGBA 配列
+ * @returns `size * size * 4` バイトの RGBA 配列。16 行ごとに止まれる
  * @example
  * ```ts
- * const pixels = generateInkNoisePixels(64, 5);
+ * const pixels = yield* generateInkNoisePixels(64, 5);
  * ```
  */
-export function generateInkNoisePixels(
+export function* generateInkNoisePixels(
   size: number = INK_NOISE_SIZE,
   seed: number = INK_NOISE_SEED,
-): Uint8Array {
+): Steps<Uint8Array> {
   const channels = buildChannelLayers(rng(seed)).map((layers) =>
     layers.map((layer) => prepareColumns(layer, size)),
   );
@@ -120,6 +124,7 @@ export function generateInkNoisePixels(
       for (let x = 0; x < size; x++) pixels[(y * size + x) * 4 + channel] = 255 * present(sums[x]);
     }
     for (let x = 0; x < size; x++) pixels[(y * size + x) * 4 + 3] = 255;
+    if (y % ROWS_PER_STEP === ROWS_PER_STEP - 1) yield;
   }
   return pixels;
 }

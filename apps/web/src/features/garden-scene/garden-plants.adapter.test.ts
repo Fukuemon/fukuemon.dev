@@ -6,6 +6,7 @@ import type { LeafInstance, LeafMeshOptions } from "./ink/ink-leaves.adapter";
 import type { InkToolkit } from "./ink/ink-materials.adapter";
 import type { StrokeBufferData } from "./ink/ink-strokes.logic";
 import { createScrollFalling, createScrollPlants } from "./garden-plants.adapter";
+import { drainSteps } from "./ink/steps.logic";
 
 type LeafCall = Readonly<{ items: readonly LeafInstance[]; options: LeafMeshOptions }>;
 
@@ -74,7 +75,7 @@ describe("createScrollFalling", () => {
 
 function plantsOf(season: Season, time: TimeOfDay) {
   const stub = makeStubToolkit();
-  createScrollPlants(stub.toolkit, season, time);
+  drainSteps(createScrollPlants(stub.toolkit, season, time));
   return stub;
 }
 

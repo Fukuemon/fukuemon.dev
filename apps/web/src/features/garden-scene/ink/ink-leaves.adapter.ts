@@ -14,6 +14,7 @@ import {
 } from "three";
 import { present } from "../../../shared/lib/present.logic";
 import { rng } from "../../../shared/lib/rng";
+import type { Steps } from "./steps.logic";
 import { TAU, type Point3 } from "./ink-geometry.logic";
 import { DOT_ATLAS_STOPS, SHAPE_FILL, WASH_ATLAS_STOPS, parseHexRgb } from "./scene-colors.logic";
 
@@ -82,13 +83,13 @@ const MOMIJI_LOBES = [0.5, 0.78, 0.94, 1.05, 0.94, 0.78, 0.5] as const;
 /**
  * 筆で描いた 16 種類の葉・花・針・草を 4×4 グリッドに収めた 1024×1024 の canvas アトラステクスチャを生成する。
  * 色は持たず白と透明度で描き、描画時にインスタンス属性の色を掛ける。
- * @returns ミップマップ有効の `CanvasTexture`
+ * @returns ミップマップ有効の `CanvasTexture`。タイル 1 枚ごとに止まれる
  * @example
  * ```ts
- * const atlasTexture = createInkAtlasTexture();
+ * const atlasTexture = yield* createInkAtlasTexture();
  * ```
  */
-export function createInkAtlasTexture(): CanvasTexture {
+export function* createInkAtlasTexture(): Steps<CanvasTexture> {
   const canvas = document.createElement("canvas");
   canvas.width = ATLAS_TILE_SIZE * ATLAS_GRID;
   canvas.height = ATLAS_TILE_SIZE * ATLAS_GRID;
@@ -182,6 +183,7 @@ export function createInkAtlasTexture(): CanvasTexture {
       ctx.ellipse(0, 42, 13, 8, 0, 0, 7);
       ctx.fill();
     });
+    yield;
   }
 
   drawTile(INK_ATLAS_TILES.wash, () => {
@@ -197,6 +199,7 @@ export function createInkAtlasTexture(): CanvasTexture {
       ctx.fillRect(-128, -128, ATLAS_TILE_SIZE, ATLAS_TILE_SIZE);
     }
   });
+  yield;
 
   const drawSakuraBlossom = (x: number, y: number, r: number, angle: number): void => {
     for (let k = 0; k < 5; k++) {
@@ -271,6 +274,7 @@ export function createInkAtlasTexture(): CanvasTexture {
         ctx.fill();
       });
     });
+    yield;
   }
 
   for (const tileIndex of [INK_ATLAS_TILES.momiji0, INK_ATLAS_TILES.momiji1] as const) {
@@ -279,6 +283,7 @@ export function createInkAtlasTexture(): CanvasTexture {
         drawMomijiLeaf(x * 0.86, y * 0.86, 21 + rand() * 15, (a - 3.5) * 0.5),
       );
     });
+    yield;
   }
 
   for (const tileIndex of [INK_ATLAS_TILES.green0, INK_ATLAS_TILES.green1] as const) {
@@ -296,6 +301,7 @@ export function createInkAtlasTexture(): CanvasTexture {
         ctx.restore();
       });
     });
+    yield;
   }
 
   drawTile(INK_ATLAS_TILES.grass, () => {
@@ -314,6 +320,7 @@ export function createInkAtlasTexture(): CanvasTexture {
       );
     }
   });
+  yield;
 
   drawTile(INK_ATLAS_TILES.susuki, () => {
     for (let k = 0; k < 9; k++) {
@@ -357,6 +364,7 @@ export function createInkAtlasTexture(): CanvasTexture {
       );
     }
   });
+  yield;
 
   drawTile(INK_ATLAS_TILES.iris, () => {
     ctx.fillStyle = SHAPE_FILL;
@@ -374,6 +382,7 @@ export function createInkAtlasTexture(): CanvasTexture {
       }
     }
   });
+  yield;
 
   drawTile(INK_ATLAS_TILES.petal, () => {
     ctx.fillStyle = SHAPE_FILL;
@@ -385,11 +394,13 @@ export function createInkAtlasTexture(): CanvasTexture {
     ctx.bezierCurveTo(64, -92, 92, 24, 0, 84);
     ctx.fill();
   });
+  yield;
 
   drawTile(INK_ATLAS_TILES.leaf, () => {
     ctx.fillStyle = SHAPE_FILL;
     drawMomijiLeaf(0, 8, 104, 0);
   });
+  yield;
 
   drawTile(INK_ATLAS_TILES.dot, () => {
     const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 110);
@@ -397,6 +408,7 @@ export function createInkAtlasTexture(): CanvasTexture {
     ctx.fillStyle = grad;
     ctx.fillRect(-128, -128, ATLAS_TILE_SIZE, ATLAS_TILE_SIZE);
   });
+  yield;
 
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = NoColorSpace;
