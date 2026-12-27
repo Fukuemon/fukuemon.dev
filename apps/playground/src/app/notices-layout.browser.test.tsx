@@ -246,6 +246,21 @@ describe("状態の行の位置", () => {
   });
 });
 
+describe("マウスの画面の状態の行", () => {
+  it.each([
+    [1280, 800, false],
+    [640, 560, true],
+    [390, 844, false],
+    [844, 360, false],
+  ])("Node の %d×%d（埋め込み %s）で、高さは 26px のまま", async (w, h, embedded) => {
+    await page.viewport(w, h);
+    await renderNode({ session: noisyNodeSession(), embedded, narrow: narrowOf(w, h) });
+    await screen.findByTestId("playground-code-notice-count");
+    expect(matchMedia("(pointer: fine)").matches).toBe(true);
+    expect(Math.round(rect(byId("status-bar")).height)).toBe(26);
+  });
+});
+
 describe("SQL の結果の見出しの帯", () => {
   it("DB が停止すると結果の本文を知らせに替え、見出しの帯の高さは変わらない", async () => {
     await page.viewport(320, 640);

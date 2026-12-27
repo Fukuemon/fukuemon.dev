@@ -113,13 +113,13 @@ export function NodeLayout({
               <NarrowPanes
                 database={panes.sql}
                 embedded={embedded}
-                footer={<StatusBar details={false} />}
+                footer={<StatusBar details={false} embedded={embedded} />}
                 mode={mode}
                 onSelectPane={setNarrowPane}
                 pane={narrowPane}
               />
             )}
-            {mode === "wide" && <StatusBar details={!embedded} />}
+            {mode === "wide" && <StatusBar details={!embedded} embedded={embedded} />}
           </EditorStatusContext>
         </EditorStatesContext>
       </SelectionContext>
