@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   applyTheme,
@@ -90,20 +90,155 @@ describe("applyTheme", () => {
 });
 
 describe("themeScript", () => {
-  it("文字列だけで動き、値を当てること", () => {
+  describe("読み込んだページ", () => {
     const root = document.documentElement;
-    localStorage.setItem("fd-theme", "dark");
-    try {
+    const originalUrl = location.href;
+    const added: [EventTarget, string, EventListenerOrEventListenerObject][] = [];
+
+    /** script が足すイベントの受け口を、テストの後に外せるように控える */
+    const record = (target: EventTarget) => {
+      const add = target.addEventListener.bind(target);
+      vi.spyOn(target, "addEventListener").mockImplementation((type, listener) => {
+        if (listener) added.push([target, type, listener]);
+        add(type, listener);
+      });
+    };
+
+    const run = (url = "") => {
+      if (url) history.replaceState(null, "", `${location.origin}${url}`);
+      record(window);
+      record(root);
       const script = document.createElement("script");
       script.textContent = themeScript();
       document.head.append(script);
       script.remove();
-      expect(root.dataset["theme"]).toBe("dark");
-    } finally {
+    };
+
+    const restorePage = () =>
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+
+    const blockWrite = () =>
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("full", "QuotaExceededError");
+      });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      for (const [target, type, listener] of added.splice(0)) {
+        target.removeEventListener(type, listener);
+      }
+      history.replaceState(null, "", originalUrl);
       localStorage.removeItem("fd-theme");
       delete root.dataset["theme"];
       delete root.dataset["themeSetting"];
-    }
+    });
+
+    it("文字列だけで動き、値を当てること", () => {
+      localStorage.setItem("fd-theme", "dark");
+      run();
+      expect(root.dataset["theme"]).toBe("dark");
+    });
+
+    it("戻る操作で復元した場合、ほかのページで保存した値を当て直し、イベントを送ること", () => {
+      localStorage.setItem("fd-theme", "light");
+      run();
+      let count = 0;
+      root.addEventListener(THEME_CHANGE, () => count++);
+      localStorage.setItem("fd-theme", "dark");
+      restorePage();
+      expect([root.dataset["theme"], count]).toStrictEqual(["dark", 1]);
+    });
+
+    it("URL の theme が %64ark の場合、値を保存し、URL から除くこと", () => {
+      run("/a?x=1&theme=%64ark#h");
+      expect([
+        localStorage.getItem("fd-theme"),
+        location.pathname + location.search + location.hash,
+      ]).toStrictEqual(["dark", "/a?x=1#h"]);
+    });
+
+    it("theme が複数あり先頭が使える場合、先頭の値を保存し、theme を全て除くこと", () => {
+      run("/a?theme=dark&theme=sepia&x=1&theme=light");
+      expect([localStorage.getItem("fd-theme"), location.search]).toStrictEqual(["dark", "?x=1"]);
+    });
+
+    it("theme が複数あり先頭が使えない場合、値を使わず、URL を変えないこと", () => {
+      run("/a?theme=sepia&theme=dark");
+      expect([localStorage.getItem("fd-theme"), location.search]).toStrictEqual([
+        null,
+        "?theme=sepia&theme=dark",
+      ]);
+    });
+
+    it("パスが // で始まる場合も、URL から theme を除くこと", () => {
+      run("//x?theme=dark");
+      expect([location.pathname, location.search]).toStrictEqual(["//x", ""]);
+    });
+
+    it.each([
+      ["保存した値があり", "light"],
+      ["保存した値がなく", undefined],
+    ])("%s、URL の値を保存できない場合、戻る操作で復元しても URL の値を残すこと", (_, stored) => {
+      if (stored) localStorage.setItem("fd-theme", stored);
+      blockWrite();
+      run("/a?theme=dark");
+      restorePage();
+      expect(root.dataset["theme"]).toBe("dark");
+    });
+
+    it("メニューで選んだ値を保存できない場合、戻る操作で復元しても選んだ値を残すこと", () => {
+      localStorage.setItem("fd-theme", "light");
+      run();
+      blockWrite();
+      changeTheme(root, () => localStorage, "dark");
+      restorePage();
+      expect(root.dataset["theme"]).toBe("dark");
+    });
+
+    it("強制色の開始と解除で data-theme を付け直し、イベントを送ること", () => {
+      const forced = Object.assign(new EventTarget(), { matches: false });
+      vi.stubGlobal("matchMedia", () => forced);
+      localStorage.setItem("fd-theme", "dark");
+      run();
+      const seen: (string | undefined)[] = [];
+      const listener = () => seen.push(root.dataset["theme"]);
+      root.addEventListener(THEME_CHANGE, listener);
+      for (const matches of [true, false]) {
+        forced.matches = matches;
+        forced.dispatchEvent(new Event("change"));
+      }
+      expect(seen).toStrictEqual([undefined, "dark"]);
+      expect(root.dataset["themeSetting"]).toBe("dark");
+    });
+  });
+});
+
+describe("強制色の間", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  const force = () => vi.stubGlobal("matchMedia", () => ({ matches: true }));
+
+  it("保存した値が dark の場合、data-theme を書かず、data-theme-setting に書くこと", () => {
+    force();
+    expect(applied("dark").dataset).toStrictEqual({ themeSetting: "dark" });
+  });
+
+  it("値を選んだ場合、data-theme を書かず、保存すること", () => {
+    force();
+    const store = memory();
+    const element = document.createElement("div");
+    changeTheme(element, () => store, "dark");
+    expect([
+      element.dataset["theme"],
+      element.dataset["themeSetting"],
+      store.items.get("fd-theme"),
+    ]).toStrictEqual([undefined, "dark", "dark"]);
+  });
+
+  it("matchMedia の無い環境では、例外を出さず、data-theme を書くこと", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    expect(applied("dark").dataset).toStrictEqual({ theme: "dark", themeSetting: "dark" });
   });
 });
 
@@ -157,6 +292,8 @@ describe("withThemeParam", () => {
     ],
     ["https://a.test/?theme=light&x=1", "https://a.test/?x=1&theme=dark"],
     ["https://a.test/?themes=1#theme=light", "https://a.test/?themes=1&theme=dark#theme=light"],
+    ["https://a.test/?%74heme=light", "https://a.test/?theme=dark"],
+    ["https://a.test/??theme=light", "https://a.test/??theme=light&theme=dark"],
   ])("%s に値を付けても、ほかの引数とハッシュを変えないこと", (url, expected) => {
     expect(withThemeParam(url, "dark")).toBe(expected);
   });
@@ -171,7 +308,12 @@ describe("withoutThemeParam", () => {
     ["", ""],
     ["?theme=dark", ""],
     ["?a=x%20y&theme=auto&b", "?a=x%20y&b"],
-    ["?theme=sepia", "?theme=sepia"],
+    ["?theme=dark&theme=sepia&theme=&theme", ""],
+    ["?theme=%64ark", ""],
+    ["?%74heme=light&x=%20", "?x=%20"],
+    ["??theme=dark", "??theme=dark"],
+    ["?themes=1", "?themes=1"],
+    ["?x=%&theme=dark", "?x=%"],
   ])("%s は %s になること", (search, expected) => {
     expect(withoutThemeParam(search)).toBe(expected);
   });

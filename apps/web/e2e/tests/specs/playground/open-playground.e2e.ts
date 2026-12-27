@@ -61,6 +61,8 @@ test.describe("プレイグラウンドの一覧", () => {
     await page.goto("/playground");
     const links = page.getByTestId(/^playground-list-sample-/);
     // constraint: ヘッダーの最後の要素が明るさのボタンで、その次が一覧のリンクである前提で、ヘッダーから Tab で続くことを見る
+    // constraint: 明るさのボタンは、動き出すまでフォーカスを受けない
+    await expect(siteHeaderThemeButton(page)).toBeVisible();
     await siteHeaderThemeButton(page).focus();
     for (const index of PLAYGROUND_TOOLS.keys()) {
       await page.keyboard.press("Tab");

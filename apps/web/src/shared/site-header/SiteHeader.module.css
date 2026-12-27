@@ -56,6 +56,15 @@
   display: none;
 }
 
+.themeControl {
+  display: inline-flex;
+}
+
+/* constraint: 押せるようになる前は、名前が保存した値と食い違うので、場所を空けて隠す。visibility は読み上げとキーボードの対象からも外す */
+.themeControl[data-ready="false"] {
+  visibility: hidden;
+}
+
 .logo {
   display: inline-flex;
   flex-shrink: 0;

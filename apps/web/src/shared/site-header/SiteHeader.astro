@@ -33,24 +33,24 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
     </a>
     <div class={styles["end"]}>
       <nav aria-label="サイトの中の移動">
-      <ul class={styles["nav"]}>
-        {
-          SITE_NAV.map(({ id, label, href }) => (
-            <li>
-              <a
-                class={styles["link"]}
-                data-focus-ring="outer"
-                href={href}
-                data-element={`ヘッダーナビ「${label}」`} data-kind="操作" data-testid={`site-header-nav-${id}`}
-                aria-current={ariaCurrent(pathname, href)}
-              >
-                {label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+        <ul class={styles["nav"]}>
+          {
+            SITE_NAV.map(({ id, label, href }) => (
+              <li>
+                <a
+                  class={styles["link"]}
+                  data-focus-ring="outer"
+                  href={href}
+                  data-element={`ヘッダーナビ「${label}」`} data-kind="操作" data-testid={`site-header-nav-${id}`}
+                  aria-current={ariaCurrent(pathname, href)}
+                >
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
       <div class={styles["theme"]}>
         <ThemeMenu client:load />
       </div>
@@ -76,6 +76,8 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
       root.dataset["motion"] === "off" || (root.dataset["motion"] !== "on" && reduced.matches);
 
     const hasFocusVisible = () => header.querySelector(":focus-visible") !== null;
+    // constraint: 開いたメニューはヘッダーの中にあるので、隠すとメニューも画面の外へ出る。
+    const hasOpenMenu = () => header.querySelector('[aria-expanded="true"]') !== null;
 
     const show = () => {
       header.removeAttribute("data-hidden");
@@ -94,7 +96,13 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
       if (isScrolled) header.setAttribute("data-scrolled", "true");
       else header.removeAttribute("data-scrolled");
 
-      if (wide.matches || isMotionReduced() || y < SCROLL_THRESHOLD_PX || hasFocusVisible()) {
+      if (
+        wide.matches ||
+        isMotionReduced() ||
+        y < SCROLL_THRESHOLD_PX ||
+        hasFocusVisible() ||
+        hasOpenMenu()
+      ) {
         show();
       } else if (y > lastY && isScrolled) {
         header.setAttribute("data-hidden", "true");

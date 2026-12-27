@@ -9,9 +9,16 @@ import * as stories from "./ActionMenu.stories";
 import { tokenColor } from "../../test/token-color";
 import { htmlElement } from "../../test/present";
 
-const { Closed, Compact, TextButton } = composeStories(stories);
+const { Closed, Compact, Icon, TextButton } = composeStories(stories);
 
 describe("ActionMenu", () => {
+  it("icon を渡すと、開くボタンに「…」の代わりに出し、ボタンの名前は label になる", () => {
+    render(<Icon />);
+    const button = screen.getByRole("button", { name: "明るさ: 自動" });
+    expect(button.querySelectorAll("svg")).toHaveLength(1);
+    expect(button).toContainElement(screen.getByTestId("action-menu-icon"));
+  });
+
   it("開くと最初の項目へフォーカスを移し、上下の矢印のキーで項目の間を回る", async () => {
     render(<Closed />);
     const button = screen.getByRole("button", { name: "記録の操作" });

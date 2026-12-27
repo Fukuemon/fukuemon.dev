@@ -23,20 +23,22 @@ export function parseThemeChoice(value: unknown): ThemeChoice | undefined {
  * 選んだ値は `data-theme-setting` に書き、`light` と `dark` のときだけ `data-theme` にも書く。まだ選んでいないときは、どちらの属性も消す。
  * URL の値が選べる値なら、保存した値より先に使い、保存し直す。
  * 保存できない端末と、選べる値のほかでは、例外を出さず、端末の設定に従う。
- * URL の値を保存できたときだけ `true` を返す。
+ * 強制色の間は `data-theme` を書かず、画面の色を端末の設定に任せる。
  *
  * {@link themeScript} が文字列にして `head` に埋め込むので、この関数の外の名前を参照しない。
+ *
+ * @returns URL の値を保存できたら `true`、保存できなかったら `false`、URL に選べる値が無ければ `undefined`
  */
 export function applyTheme(
   root: ThemeRoot,
   storage: () => Pick<Storage, "getItem" | "setItem">,
   search: string,
-): boolean {
+): boolean | undefined {
   const isChoice = (value: string | null): value is ThemeChoice =>
     value === "auto" || value === "light" || value === "dark";
   const fromUrl = new URLSearchParams(search).get("theme");
   let choice: string | null = isChoice(fromUrl) ? fromUrl : null;
-  let saved = false;
+  let saved = choice === null ? undefined : false;
   try {
     if (choice === null) choice = storage().getItem("fd-theme");
     else {
@@ -46,15 +48,21 @@ export function applyTheme(
   } catch {
     // constraint: 保存できない端末では例外を出さず、URL の値を開いているページにだけ当てる。
   }
+  let forced = false;
+  try {
+    forced = matchMedia("(forced-colors: active)").matches;
+  } catch {
+    // constraint: matchMedia の無い環境では、強制色でないとみなす。
+  }
   if (isChoice(choice)) root.dataset["themeSetting"] = choice;
   else delete root.dataset["themeSetting"];
-  if (choice === "light" || choice === "dark") root.dataset["theme"] = choice;
+  if (!forced && (choice === "light" || choice === "dark")) root.dataset["theme"] = choice;
   else delete root.dataset["theme"];
   return saved;
 }
 
 /**
- * URL のクエリから、選べる値の `theme` を除く。ほかの引数は文字を変えずに残す。
+ * URL のクエリから、`theme` を値に依らず全て除く。ほかの引数は文字を変えずに残す。
  *
  * {@link themeScript} が文字列にして `head` に埋め込むので、この関数の外の名前を参照しない。
  */
@@ -62,7 +70,8 @@ export function withoutThemeParam(search: string): string {
   const rest = search
     .slice(1)
     .split("&")
-    .filter((pair) => pair !== "" && !/^theme=(light|dark|auto)$/.test(pair));
+    // constraint: 先頭の & が無いと、URLSearchParams が組の先頭の ? を捨て、?theme という名前を theme と読む。
+    .filter((pair) => pair !== "" && !new URLSearchParams(`&${pair}`).has("theme"));
   return rest.length === 0 ? "" : `?${rest.join("&")}`;
 }
 
@@ -70,10 +79,27 @@ export function withoutThemeParam(search: string): string {
  * `head` に置く inline script の中身を作る。描く前に {@link applyTheme} を呼ぶ。
  * URL の `theme` は、保存できたら、ほかの引数とハッシュを残し、履歴を増やさずに URL から除く。残すと、値を選び直して読み込み直したときに URL の値へ戻るためである。
  * 保存できない端末では URL に残し、読み込み直しても URL の値になるようにする。
- * 戻る操作でブラウザがページを復元したときは、ほかのページで選んだ値を当て直し、{@link THEME_CHANGE} を送る。
+ * 戻る操作でブラウザがページを復元したときは、ほかのページで選んだ値を当て直し、{@link THEME_CHANGE} を送る。このページの値を保存できていないときは、このページの値を残す。
+ * 強制色が始まるときと解けるときは、このページの値から `data-theme` を付け直し、{@link THEME_CHANGE} を送る。
  */
 export function themeScript(): string {
-  return `(function(apply,strip){var root=document.documentElement;var storage=function(){return localStorage};if(apply(root,storage,location.search))history.replaceState(history.state,"",location.pathname+strip(location.search)+location.hash);addEventListener("pageshow",function(event){if(!event.persisted)return;try{localStorage.getItem("fd-theme")}catch(error){return}apply(root,storage,"");root.dispatchEvent(new CustomEvent("${THEME_CHANGE}"))})})(${applyTheme.toString()},${withoutThemeParam.toString()})`;
+  return `(function(apply,strip){
+var root=document.documentElement;
+var storage=function(){return localStorage};
+var saved=apply(root,storage,location.search);
+if(saved===true)history.replaceState(history.state,"",location.origin+location.pathname+strip(location.search)+location.hash);
+var notify=function(){root.dispatchEvent(new CustomEvent("${THEME_CHANGE}"))};
+var repaint=function(){apply(root,function(){return{getItem:function(){return root.dataset.themeSetting||null}}},"");notify()};
+root.addEventListener("${THEME_CHANGE}",function(event){if(event.detail)saved=event.detail.saved});
+if(typeof matchMedia==="function")matchMedia("(forced-colors: active)").addEventListener("change",repaint);
+addEventListener("pageshow",function(event){
+if(!event.persisted)return;
+if(saved===false)return repaint();
+try{localStorage.getItem("fd-theme")}catch(error){return repaint()}
+apply(root,storage,"");
+notify()
+})
+})(${applyTheme.toString()},${withoutThemeParam.toString()})`;
 }
 
 /** `html` に書いた、選んだ値を返す。まだ選んでいないときは `undefined` を返す */
@@ -83,22 +109,23 @@ export function readThemeChoice(root: ThemeRoot): ThemeChoice | undefined {
 
 /**
  * 選んだ値を `html` に書き、保存し、`html` の要素に {@link THEME_CHANGE} を送る。
- * 保存できない端末でも、開いているページには当てる。
+ * 保存できない端末でも、開いているページには当てる。保存できたかは、イベントの `detail.saved` に載せる。
+ * 強制色の間は `data-theme` を書かない。
  */
 export function changeTheme(
   root: ThemeRoot & Pick<EventTarget, "dispatchEvent">,
   storage: () => Pick<Storage, "setItem">,
   choice: ThemeChoice,
 ): void {
-  root.dataset["themeSetting"] = choice;
-  if (choice === "auto") delete root.dataset["theme"];
-  else root.dataset["theme"] = choice;
+  applyTheme(root, () => ({ getItem: () => choice, setItem: () => {} }), "");
+  let saved = false;
   try {
     storage().setItem("fd-theme", choice);
+    saved = true;
   } catch {
     // constraint: 保存できない端末では例外を出さず、開いているページにだけ当てる。
   }
-  root.dispatchEvent(new CustomEvent(THEME_CHANGE));
+  root.dispatchEvent(new CustomEvent(THEME_CHANGE, { detail: { saved } }));
 }
 
 /**
@@ -113,6 +140,6 @@ export function withThemeParam(url: string, choice: ThemeChoice | undefined): st
   const queryAt = beforeHash.indexOf("?");
   const path = queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt);
   const query = queryAt === -1 ? "" : beforeHash.slice(queryAt + 1);
-  const rest = query.split("&").filter((pair) => pair !== "" && !/^theme(=|$)/.test(pair));
-  return `${path}?${[...rest, `theme=${choice}`].join("&")}${hash}`;
+  const rest = withoutThemeParam(`?${query}`);
+  return `${path}${rest === "" ? "?" : `${rest}&`}theme=${choice}${hash}`;
 }

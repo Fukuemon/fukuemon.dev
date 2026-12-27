@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { stubPlayground } from "../../fixtures/stub-playground";
 import { firstCodeBlock, inkVeil, pageBody } from "../../selectors/color-theme";
-import { siteHeaderThemeReady } from "../../selectors/site-header";
+import { siteHeaderThemeButton, siteHeaderThemeReady } from "../../selectors/site-header";
 import { htmlElement } from "../../selectors/garden";
 import { playgroundEmbedFrame } from "../../selectors/article-body";
 import { presetTheme } from "../../widgets/actions/preset-theme";
@@ -18,7 +18,6 @@ const colors = (page: Page) =>
 
 const sampleLinks = (page: Page) => page.getByTestId(/^playground-list-sample-/);
 
-const themeButton = (page: Page) => page.getByTestId("site-header-theme");
 const themeItem = (page: Page, value: string) => page.getByTestId(`site-header-theme-${value}`);
 
 const openMenu = async (page: Page) => {
@@ -63,31 +62,31 @@ test.describe("ライトとダークの切り替え", () => {
     await openMenu(page);
     await themeItem(page, "dark").click();
     expect(await colors(page)).toStrictEqual({ surface: dark.surface, scheme: "dark" });
-    await expect(themeButton(page)).toHaveAccessibleName("明るさ: ダーク");
+    await expect(siteHeaderThemeButton(page)).toHaveAccessibleName("明るさ: ダーク");
     await expect(sampleLinks(page).first()).toHaveAttribute("href", /[?&]theme=dark$/);
     await page.reload();
-    await expect(themeButton(page)).toHaveAccessibleName("明るさ: ダーク");
+    await expect(siteHeaderThemeButton(page)).toHaveAccessibleName("明るさ: ダーク");
   });
 
   test("キーボードだけで操作した場合、値を選べて、今の値が名前と印で分かること", async ({
     page,
   }) => {
     await page.goto("/articles");
-    await expect(themeButton(page)).toHaveAccessibleName("明るさ: 自動");
+    await expect(siteHeaderThemeButton(page)).toHaveAccessibleName("明るさ: 自動");
     await openMenu(page);
     await page.keyboard.press("Escape");
-    await expect(themeButton(page)).toBeFocused();
+    await expect(siteHeaderThemeButton(page)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(themeItem(page, "auto")).toBeFocused();
     await expect(themeItem(page, "auto")).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
     await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
-    await expect(themeButton(page)).toBeFocused();
-    await expect(themeButton(page)).toHaveAccessibleName("明るさ: ダーク");
+    await expect(siteHeaderThemeButton(page)).toBeFocused();
+    await expect(siteHeaderThemeButton(page)).toHaveAccessibleName("明るさ: ダーク");
   });
 
-  for (const width of [320, 390]) {
+  for (const width of [320, 340, 360, 375, 390]) {
     test(`幅 ${width}px で開いた場合、ヘッダーの項目が 1 段で画面に収まり、44px 四方以上を押せること`, async ({
       page,
     }) => {
@@ -100,6 +99,7 @@ test.describe("ライトとダークの切り替え", () => {
         const box = await item.boundingBox();
         if (box !== null) boxes.push({ ...box, right: box.x + box.width });
       }
+      expect(boxes).toHaveLength(4);
       expect(boxes.filter((b) => b.width < 44 || b.height < 44)).toStrictEqual([]);
       expect(boxes.filter((b) => b.x < 0 || b.right > width)).toStrictEqual([]);
       expect(new Set(boxes.map((b) => Math.round(b.y + b.height / 2))).size).toBe(1);
@@ -108,24 +108,29 @@ test.describe("ライトとダークの切り替え", () => {
     });
   }
 
-  test("端末がダークでライトを選んでいる場合、画面とコードブロックと一覧の背景がライトになること", async ({
-    page,
-  }) => {
-    const code = firstCodeBlock(page);
-    const veil = inkVeil(page);
-    const backgrounds = async () => {
-      await page.goto("/articles");
-      const list = await veil.evaluate((el) => getComputedStyle(el).backgroundImage);
-      await page.goto("/articles/article-elements/body-and-figure/");
-      return { list, code: await code.evaluate((el) => getComputedStyle(el).backgroundColor) };
-    };
-    const light = await deviceColors(page, "light");
-    const lightBackgrounds = await backgrounds();
-    await page.emulateMedia({ colorScheme: "dark" });
-    await presetTheme(page, "light");
-    expect(await backgrounds()).toStrictEqual(lightBackgrounds);
-    expect(await colors(page)).toStrictEqual({ surface: light.surface, scheme: "light" });
-  });
+  for (const { device, value, deviceName, name } of [
+    { device: "dark", value: "light", deviceName: "ダーク", name: "ライト" },
+    { device: "light", value: "dark", deviceName: "ライト", name: "ダーク" },
+  ] as const) {
+    test(`端末が${deviceName}で${name}を選んでいる場合、画面とコードブロックと一覧の背景が${name}になること`, async ({
+      page,
+    }) => {
+      const code = firstCodeBlock(page);
+      const veil = inkVeil(page);
+      const backgrounds = async () => {
+        await page.goto("/articles");
+        const list = await veil.evaluate((el) => getComputedStyle(el).backgroundImage);
+        await page.goto("/articles/article-elements/body-and-figure/");
+        return { list, code: await code.evaluate((el) => getComputedStyle(el).backgroundColor) };
+      };
+      const chosen = await deviceColors(page, value);
+      const chosenBackgrounds = await backgrounds();
+      await page.emulateMedia({ colorScheme: device });
+      await presetTheme(page, value);
+      expect(await backgrounds()).toStrictEqual(chosenBackgrounds);
+      expect(await colors(page)).toStrictEqual({ surface: chosen.surface, scheme: value });
+    });
+  }
 
   test("自動を選んでいる場合、端末の配色を変えると画面の色も変わること", async ({ page }) => {
     const dark = await deviceColors(page, "dark");
@@ -187,9 +192,24 @@ test.describe("ライトとダークの切り替え", () => {
     const device = await background();
     await openMenu(page);
     await themeItem(page, "dark").click();
-    await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
+    await expect(htmlElement(page)).toHaveAttribute("data-theme-setting", "dark");
+    await expect(htmlElement(page)).not.toHaveAttribute("data-theme");
+    await expect(siteHeaderThemeButton(page)).toHaveAccessibleName("明るさ: ダーク");
     expect(await background()).toBe(device);
     expect(await page.evaluate(() => localStorage.getItem("fd-theme"))).toBe("dark");
+    await page.emulateMedia({ forcedColors: "none" });
+    await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("theme=%64ark の付いた URL で開いた場合、値を保存して URL から除き、選び直した値が読み込み直しても残ること", async ({
+    page,
+  }) => {
+    await page.goto("/articles?theme=%64ark");
+    await expect(page).toHaveURL(/\/articles$/);
+    await openMenu(page);
+    await themeItem(page, "light").click();
+    await page.reload();
+    await expect(htmlElement(page)).toHaveAttribute("data-theme", "light");
   });
 
   for (const value of ["light", "dark", "auto"] as const) {
@@ -270,13 +290,36 @@ test.describe("ライトとダークの切り替え", () => {
     await expect(await openEmbed(page)).toHaveAttribute("src", /^(?!.*[?&]theme=)/);
   });
 
+  test("ボタンが動き出していない間は、場所を空けて隠し、読み上げとキーボードの対象にせず、出すときにほかの項目を動かさないこと", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    const boxes = async () => {
+      const items = page.getByTestId(/^site-header-(logo|nav-.+|theme)$/);
+      await expect(items).toHaveCount(4);
+      return Promise.all((await items.all()).map((item) => item.boundingBox()));
+    };
+    await page.route("**/*.js", (route) => route.abort());
+    await page.goto("/articles");
+    await expect(siteHeaderThemeButton(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: /^明るさ/ })).toHaveCount(0);
+    await siteHeaderThemeButton(page).evaluate((el) => (el as HTMLElement).focus());
+    await expect(siteHeaderThemeButton(page)).not.toBeFocused();
+    const pending = await boxes();
+
+    await page.unroute("**/*.js");
+    await page.reload();
+    await expect(siteHeaderThemeReady(page)).toBeVisible();
+    expect(await boxes()).toStrictEqual(pending);
+  });
+
   test.describe("JavaScript が無効", () => {
     test.use({ javaScriptEnabled: false });
 
     test("ボタンが表示されず、端末の設定の色になること", async ({ page }) => {
       await page.emulateMedia({ colorScheme: "dark" });
       await page.goto("/articles");
-      await expect(themeButton(page)).toBeHidden();
+      await expect(siteHeaderThemeButton(page)).toBeHidden();
       await expect(htmlElement(page)).not.toHaveAttribute("data-theme");
       await expect(htmlElement(page)).toHaveCSS("color-scheme", "dark");
     });

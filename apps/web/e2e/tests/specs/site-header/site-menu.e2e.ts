@@ -9,6 +9,7 @@ import {
   siteHeaderBar,
   siteHeaderLogo,
   siteHeaderThemeButton,
+  siteHeaderThemeReady,
 } from "../../selectors/site-header";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
@@ -131,6 +132,8 @@ test.describe("サイトのヘッダー", () => {
       page,
     }) => {
       await page.goto(SCROLLABLE_ARTICLE);
+      // constraint: 明るさのボタンは、動き出すまで Tab の順に入らない
+      await expect(siteHeaderThemeButton(page)).toBeVisible();
       await scrollToY(page, 700);
       const scrolledY = await currentScrollY(page);
       expect(scrolledY).toBe(700);
@@ -276,6 +279,8 @@ test.describe("サイトのヘッダー", () => {
       page,
     }) => {
       await page.goto(SCROLLABLE_ARTICLE);
+      // constraint: 明るさのボタンは、動き出すまで Tab の順に入らない
+      await expect(siteHeaderThemeButton(page)).toBeVisible();
       await scrollToY(page, 700);
       await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
       await expect.poll(async () => (await headerTop(page)) ?? 0).toBeLessThan(0);
@@ -332,6 +337,28 @@ test.describe("サイトのヘッダー", () => {
       await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
       await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
       await expect.poll(() => headerTop(page)).toBe(0);
+    });
+  });
+
+  test.describe("幅 375px で明るさのメニューを開いているとき", () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
+
+    test("幅 375px でメニューを開いたまま下スクロールした場合、ヘッダーが隠れず、閉じた後は下スクロールで隠れること", async ({
+      page,
+    }) => {
+      await page.goto(SCROLLABLE_ARTICLE);
+      await siteHeaderThemeReady(page).tap();
+      await expect(siteHeaderThemeButton(page)).toHaveAttribute("aria-expanded", "true");
+
+      await scrollToY(page, 240);
+      await expect(siteHeader(page)).toHaveAttribute("data-scrolled", "true");
+      await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
+      await expect.poll(() => headerTop(page)).toBe(0);
+
+      await page.touchscreen.tap(20, 600);
+      await expect(siteHeaderThemeButton(page)).toHaveAttribute("aria-expanded", "false");
+      await scrollToY(page, 400);
+      await expect(siteHeader(page)).toHaveAttribute("data-hidden", "true");
     });
   });
 

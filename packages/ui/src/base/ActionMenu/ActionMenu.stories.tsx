@@ -35,6 +35,17 @@ export const Open: Story = {
   },
 };
 export const Compact: Story = { name: "compact", args: { density: "compact" } };
+export const Icon: Story = {
+  name: "印のボタン",
+  args: {
+    label: "明るさ: 自動",
+    icon: (
+      <svg aria-hidden="true" data-testid="action-menu-icon" height="20" width="20">
+        <circle cx="10" cy="10" fill="currentColor" r="7" />
+      </svg>
+    ),
+  },
+};
 
 const startDecorator: NonNullable<Story["decorators"]> = [
   (Story) => (
