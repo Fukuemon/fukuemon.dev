@@ -200,7 +200,7 @@ function readRow(r) {
   const observed = a.metrics?.details?.items?.[0] ?? {};
   const fcp = observed.observedFirstContentfulPaint;
   const lcp = observed.observedLargestContentfulPaint;
-  // 観測値が欠けた回は lcpIsFcp を決められないので、失敗にする。
+  // constraint: 観測値が欠けた回は lcpIsFcp を決められないので、失敗にする。
   if (!Number.isFinite(fcp) || !Number.isFinite(lcp))
     throw new Error("観測した FCP か LCP の値が無い");
   const ms = (k) => Math.round(a[k].numericValue);
