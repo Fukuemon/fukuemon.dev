@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type Conditions, isAdrConditions, judge, medians, type Row } from "./lighthouse-judge.ts";
+import { type Conditions, isAdrConditions, judge, medians } from "./lighthouse-judge.ts";
 
-const row = (score: number, lcp: number, lcpIsFcp = false): Row => ({
+const row = (score: number, lcp: number, lcpIsFcp = false) => ({
   score,
   fcp: 1500,
   lcp,
