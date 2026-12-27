@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 
+import type { ElementMark } from "../element-mark";
 import { ModalLiveRegion } from "../LiveRegion/LiveRegionScope";
 import styles from "./Dialog.module.css";
 
@@ -17,6 +18,10 @@ export type DialogProps = {
   testId?: string | undefined;
   /** 題の見出しと、本文の領域に付ける `data-testid`。 */
   partTestIds?: { title?: string | undefined; body?: string | undefined } | undefined;
+  /** `<dialog>` に付ける構成要素の目印。 */
+  mark?: ElementMark | undefined;
+  /** 題の見出しと、本文の領域に付ける構成要素の目印。 */
+  partMarks?: { title?: ElementMark | undefined; body?: ElementMark | undefined } | undefined;
 };
 
 /**
@@ -31,6 +36,8 @@ export function Dialog({
   footer,
   testId,
   partTestIds,
+  mark,
+  partMarks,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -55,6 +62,7 @@ export function Dialog({
     <dialog
       aria-labelledby={titleId}
       data-testid={testId}
+      {...mark}
       className={styles["dialog"]}
       // Esc のキーでは、ブラウザが自分で閉じるのを止め、閉じるかを呼び出す側の isOpen に任せる
       onCancel={(event) => {
@@ -70,7 +78,12 @@ export function Dialog({
       <span aria-hidden="true" className={styles["stroke"]} />
       <div className={styles["content"]}>
         <div className={styles["header"]}>
-          <h2 className={styles["title"]} data-testid={partTestIds?.title} id={titleId}>
+          <h2
+            className={styles["title"]}
+            data-testid={partTestIds?.title}
+            id={titleId}
+            {...partMarks?.title}
+          >
             {title}
           </h2>
           <button
@@ -85,7 +98,7 @@ export function Dialog({
             </svg>
           </button>
         </div>
-        <div className={styles["body"]} data-testid={partTestIds?.body}>
+        <div className={styles["body"]} data-testid={partTestIds?.body} {...partMarks?.body}>
           {children}
         </div>
         {footer !== undefined && <div className={styles["footer"]}>{footer}</div>}

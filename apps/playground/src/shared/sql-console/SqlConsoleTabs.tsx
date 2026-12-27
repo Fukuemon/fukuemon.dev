@@ -112,6 +112,7 @@ export function SqlConsoleTabs({
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={panes.selected}
         testId="playground-code-sql-tabs"
+        mark={{ "data-element": "SQL のペインのタブ", "data-kind": "操作" }}
       />
     </div>
   );

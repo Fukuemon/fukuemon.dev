@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   type Browser,
@@ -28,7 +28,9 @@ type ViewportName = "desktop" | "mobile";
 
 const harness = readScreenHarness(`${ROOT}agent-harness.json`);
 
-const SNAPSHOTS_DIR = `${ROOT}${harness.screens.snapshots_dir}`;
+const SNAPSHOTS_DIR = process.env["SCREENS_SNAPSHOTS_DIR"]
+  ? resolve(process.env["SCREENS_SNAPSHOTS_DIR"])
+  : `${ROOT}${harness.screens.snapshots_dir}`;
 
 const VIEWPORTS = (["desktop", "mobile"] as const).map((name) => ({
   name,
@@ -287,6 +289,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "URL の入力欄",
         "起動の進み",
@@ -323,6 +326,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -370,6 +374,7 @@ const TARGETS: Target[] = [
         "「初期の状態に戻す」ボタン",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -409,6 +414,7 @@ const TARGETS: Target[] = [
         "「プレイグラウンド」リンク",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -446,6 +452,7 @@ const TARGETS: Target[] = [
         "ページ見出し",
         "「プレイグラウンド」リンク",
         "プロジェクトの名前",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -485,6 +492,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -529,6 +537,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -575,6 +584,7 @@ const TARGETS: Target[] = [
         "「プレイグラウンド」リンク",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -623,6 +633,7 @@ const TARGETS: Target[] = [
         "「プレイグラウンド」リンク",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -744,6 +755,7 @@ const TARGETS: Target[] = [
         "ツールバー",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -791,6 +803,7 @@ const TARGETS: Target[] = [
         "保存の状態",
         "保存の状態のヘルプ",
         "保存の状態のヘルプの説明",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -835,6 +848,7 @@ const TARGETS: Target[] = [
         "サンプルのメニューの項目",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "ファイルの一覧",
         "ファイルのタブ",
@@ -920,6 +934,7 @@ const TARGETS: Target[] = [
         "プロジェクトの名前",
         "保存の状態",
         "保存の状態のヘルプ",
+        "「ライセンス」リンク",
         "「実行」ボタン",
         "読み込み直しの知らせ",
         "ファイルの一覧",

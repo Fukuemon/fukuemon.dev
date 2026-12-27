@@ -26,7 +26,7 @@ export function SqlPanels({
     </div>
   );
   return (
-    <div data-testid="playground-code-panel-tabs">
+    <div data-element="パネルのタブ" data-kind="操作" data-testid="playground-code-panel-tabs">
       <Tabs
         band="subtle"
         density="compact"

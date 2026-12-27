@@ -46,7 +46,11 @@ export function SqlHeader({
       )}
       {!narrow && reset && reset.button}
       <div className={narrow ? band.actions : BAND_CLASS.wide.actions}>
-        <output className={bandStyles["saveStatus"]} data-testid="playground-code-save-status">
+        <output
+          className={bandStyles["saveStatus"]}
+          data-element="保存の状態"
+          data-testid="playground-code-save-status"
+        >
           {saveLabel}
         </output>
         {narrow ? (
@@ -59,6 +63,10 @@ export function SqlHeader({
           <HelpButton
             density="compact"
             label="保存の状態について"
+            marks={{
+              button: { "data-element": "保存の状態のヘルプ", "data-kind": "操作" },
+              panel: { "data-element": "保存の状態のヘルプの説明" },
+            }}
             testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
           >
             <SaveHelpLines lines={SQL_SAVE_HELP_LINES} />

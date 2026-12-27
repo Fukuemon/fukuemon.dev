@@ -109,4 +109,26 @@ describe("HelpButton", () => {
     await userEvent.click(screen.getByTestId("help"));
     expect(screen.getByTestId("help-text")).toHaveTextContent(text);
   });
+
+  it("marks を渡すとボタンと開いた説明に目印を付け、渡さないと付けない", async () => {
+    const { container, rerender } = render(
+      <Closed
+        marks={{
+          button: { "data-element": "保存の状態のヘルプ", "data-kind": "操作" },
+          panel: { "data-element": "保存の状態のヘルプの説明" },
+        }}
+        testIds={{ button: "help", panel: "help-text" }}
+      />,
+    );
+    await userEvent.click(screen.getByTestId("help"));
+    expect(screen.getByTestId("help")).toHaveAttribute("data-element", "保存の状態のヘルプ");
+    expect(screen.getByTestId("help")).toHaveAttribute("data-kind", "操作");
+    expect(screen.getByTestId("help-text")).toHaveAttribute(
+      "data-element",
+      "保存の状態のヘルプの説明",
+    );
+
+    rerender(<Closed />);
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { Button } from "../../base/Button/Button";
 import { Dialog } from "../../base/Dialog/Dialog";
+import type { ElementMark } from "../../base/element-mark";
 
 export type ConfirmDialogProps = {
   /** true の間、ダイアログを開く。 */
@@ -28,6 +29,16 @@ export type ConfirmDialogProps = {
         body?: string | undefined;
       }
     | undefined;
+  /** ダイアログ、確定・やめるボタン、題、本文の構成要素の目印。 */
+  marks?:
+    | {
+        dialog?: ElementMark | undefined;
+        confirm?: ElementMark | undefined;
+        cancel?: ElementMark | undefined;
+        title?: ElementMark | undefined;
+        body?: ElementMark | undefined;
+      }
+    | undefined;
 };
 
 /**
@@ -43,6 +54,7 @@ export function ConfirmDialog({
   onCancel,
   isConfirming = false,
   testIds,
+  marks,
 }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -61,6 +73,7 @@ export function ConfirmDialog({
         <>
           <Button
             data-testid={testIds?.cancel}
+            {...marks?.cancel}
             disabled={isConfirming}
             onClick={cancel}
             ref={cancelRef}
@@ -70,6 +83,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             data-testid={testIds?.confirm}
+            {...marks?.confirm}
             isLoading={isConfirming}
             onClick={onConfirm}
             variant="danger"
@@ -79,7 +93,9 @@ export function ConfirmDialog({
         </>
       }
       isOpen={isOpen}
+      mark={marks?.dialog}
       onClose={cancel}
+      partMarks={{ title: marks?.title, body: marks?.body }}
       partTestIds={{ title: testIds?.title, body: testIds?.body }}
       testId={testIds?.dialog}
       title={title}

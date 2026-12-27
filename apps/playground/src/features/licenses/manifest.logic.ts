@@ -11,8 +11,8 @@ export const ALPINE_SOURCE_URL = "https://gitlab.alpinelinux.org/alpine/aports";
 export const isMaterialId = (value: string): boolean =>
   MATERIAL_ID.test(value) && !value.includes("..");
 
-/** 画面に出すリンク。id は要素の ID の末尾にも使う。 */
-export type LicenseLink = { id: string; label: string; href: string };
+/** 画面に出すリンク。id は要素の ID の末尾にも使う。elementName は画面仕様書の構成要素の名前で、label と空白の有無が違うことがある。 */
+export type LicenseLink = { id: string; label: string; elementName: string; href: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -26,9 +26,9 @@ function imagePath(value: unknown, fileName: string): string | undefined {
 }
 
 const IMAGE_KINDS = [
-  { key: "os", name: "OS" },
-  { key: "nm", name: "node_modules" },
-  { key: "kernel", name: "カーネル" },
+  { key: "os", name: "OS", elementOwner: "OS の" },
+  { key: "nm", name: "node_modules", elementOwner: "node_modules の" },
+  { key: "kernel", name: "カーネル", elementOwner: "カーネルの" },
 ] as const;
 
 const FILES = [
@@ -50,7 +50,7 @@ export function licenseLinks(
   if (manifest["schemaVersion"] !== 1) return undefined;
   if (typeof version !== "string" || !SEGMENT.test(version)) return undefined;
   const links: LicenseLink[] = [];
-  for (const { key, name } of IMAGE_KINDS) {
+  for (const { key, name, elementOwner } of IMAGE_KINDS) {
     for (const file of FILES) {
       const group = manifest[file.key];
       const path = imagePath(isRecord(group) ? group[key] : undefined, file.fileName);
@@ -58,13 +58,24 @@ export function licenseLinks(
       links.push({
         id: `${key}-${file.key}`,
         label: `${name} の ${file.fileName}`,
+        elementName: `「${elementOwner} ${file.fileName}」リンク`,
         href: `${shellOrigin}/images/${path}`,
       });
     }
   }
   return [
     ...links,
-    { id: "unkernel-source", label: "unkernel のソース", href: `${UNKERNEL_SOURCE}${version}` },
-    { id: "alpine-source", label: "Alpine のソース", href: ALPINE_SOURCE_URL },
+    {
+      id: "unkernel-source",
+      label: "unkernel のソース",
+      elementName: "「unkernel のソース」リンク",
+      href: `${UNKERNEL_SOURCE}${version}`,
+    },
+    {
+      id: "alpine-source",
+      label: "Alpine のソース",
+      elementName: "「Alpine のソース」リンク",
+      href: ALPINE_SOURCE_URL,
+    },
   ];
 }

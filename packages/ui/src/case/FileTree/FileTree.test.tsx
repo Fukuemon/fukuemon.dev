@@ -806,6 +806,55 @@ describe("FileTree", () => {
       expect(screen.getByTestId("cancel")).toBe(dialog.getByRole("button", { name: "やめる" }));
     });
 
+    it("marks を渡すと移動ダイアログの各要素に目印を付け、渡さないと付けない", async () => {
+      const { unmount } = render(
+        <FileTree
+          items={FILE_ITEMS}
+          marks={{
+            moveDialog: { "data-element": "ダイアログ本体" },
+            moveTitle: { "data-element": "ダイアログ見出し" },
+            moveTree: { "data-element": "移す先のディレクトリ一覧", "data-kind": "入力" },
+            moveError: { "data-element": "移す先の誤りの文" },
+            moveCancel: { "data-element": "「やめる」ボタン", "data-kind": "操作" },
+            moveConfirm: { "data-element": "「移動する」ボタン", "data-kind": "操作" },
+          }}
+          onMove={() => ({ error: "同じ名前の項目があります" })}
+          onSelect={() => undefined}
+          selectedId="src/server.js"
+          testIds={{
+            moveDialog: "dialog",
+            moveTitle: "title",
+            moveTree: "tree",
+            moveError: "error",
+            moveCancel: "cancel",
+            moveConfirm: "confirm",
+          }}
+        />,
+      );
+      const dialog = await openMoveDialog("server.js");
+      await userEvent.click(dialog.getByRole("treeitem", { name: "プロジェクトのルート" }));
+      await userEvent.click(screen.getByTestId("confirm"));
+      expect(screen.getByTestId("dialog")).toHaveAttribute("data-element", "ダイアログ本体");
+      expect(screen.getByTestId("title")).toHaveAttribute("data-element", "ダイアログ見出し");
+      expect(screen.getByTestId("tree")).toHaveAttribute(
+        "data-element",
+        "移す先のディレクトリ一覧",
+      );
+      expect(screen.getByTestId("tree")).toHaveAttribute("data-kind", "入力");
+      expect(screen.getByTestId("error")).toHaveAttribute("data-element", "移す先の誤りの文");
+      expect(screen.getByTestId("cancel")).toHaveAttribute("data-element", "「やめる」ボタン");
+      expect(screen.getByTestId("cancel")).toHaveAttribute("data-kind", "操作");
+      expect(screen.getByTestId("confirm")).toHaveAttribute("data-element", "「移動する」ボタン");
+      expect(screen.getByTestId("confirm")).toHaveAttribute("data-kind", "操作");
+      unmount();
+
+      const plain = render(<Default />);
+      await openMoveDialog("server.js");
+      expect(
+        plain.container.querySelector("[data-element], [data-kind], [data-repeat]"),
+      ).toBeNull();
+    });
+
     it("ダイアログで移す先を選んで「移動する」を押すと移し、ダイアログを閉じ、移した項目にフォーカスを移す", async () => {
       render(<Default />);
       const dialog = await openMoveDialog("server.js");

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 
+import type { ElementMark } from "../../base/element-mark";
 import { ModalLiveRegion } from "../../base/LiveRegion/LiveRegionScope";
 import styles from "./FileDrawer.module.css";
 
@@ -16,6 +17,8 @@ export type FileDrawerProps = {
   initialFocus?: string;
   /** ドロワーと閉じるボタンの `data-testid`。 */
   testIds?: { drawer: string; close: string };
+  /** ドロワーと閉じるボタンの構成要素の目印。 */
+  marks?: { drawer?: ElementMark | undefined; close?: ElementMark | undefined } | undefined;
   children: ReactNode;
 };
 
@@ -31,6 +34,7 @@ export function FileDrawer({
   description,
   initialFocus,
   testIds,
+  marks,
   children,
 }: FileDrawerProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -51,6 +55,7 @@ export function FileDrawer({
     <dialog
       aria-labelledby={titleId}
       data-testid={testIds?.drawer}
+      {...marks?.drawer}
       className={styles["drawer"]}
       // Esc のキーでは、ブラウザが自分で閉じるのを止め、閉じるかを呼び出す側の isOpen に任せる
       onCancel={(event) => {
@@ -74,6 +79,7 @@ export function FileDrawer({
         <button
           aria-label="閉じる"
           data-testid={testIds?.close}
+          {...marks?.close}
           className={styles["close"]}
           data-focus-ring="inset"
           onClick={onClose}

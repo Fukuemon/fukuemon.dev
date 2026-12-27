@@ -20,7 +20,7 @@ export function LogPane() {
   const installWarning = useInstallWarning();
   const themeName = useSyncExternalStore(colorScheme.subscribe, colorScheme.getSnapshot);
   return (
-    <div className={styles["root"]} data-testid="playground-code-log">
+    <div className={styles["root"]} data-element="ログ" data-testid="playground-code-log">
       <div className={styles["terminal"]}>
         <TerminalFrame
           state={

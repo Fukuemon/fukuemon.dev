@@ -23,6 +23,7 @@ export function StatusBar() {
   return (
     <div
       className={styles["root"]}
+      data-element="ステータスバー"
       data-testid="playground-code-status-bar"
       data-toast-avoid="bottom"
     >
