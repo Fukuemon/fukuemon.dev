@@ -103,10 +103,17 @@ describe("EditorPane（記事の埋め込み）", () => {
     await renderHost(session);
 
     const { view } = editorView();
-    expect(view.state.doc.toString()).toBe(nodeDefaultProject.files["index.js"]);
-    expect(view.state.readOnly).toBe(false);
-    expect(container.textContent).not.toContain("読み取り専用");
-    expect(boot).not.toHaveBeenCalled();
+    expect({
+      doc: view.state.doc.toString(),
+      readOnly: view.state.readOnly,
+      readOnlyLabel: container.textContent?.includes("読み取り専用"),
+      boots: boot.mock.calls.length,
+    }).toStrictEqual({
+      doc: nodeDefaultProject.files["index.js"],
+      readOnly: false,
+      readOnlyLabel: false,
+      boots: 0,
+    });
   });
 
   it("起動前から起動後への切り替えの前後で、エディタの DOM の要素が同じであり、初期の状態に戻すと作り直す", async () => {
@@ -169,31 +176,42 @@ describe("EditorPane（記事の埋め込み）", () => {
 
     const beforeEditor = container.querySelector(".cm-editor");
     const { content: beforeContent, view } = editorView();
-    expect(beforeEditor).not.toBeNull();
+    const sameDom = () => ({
+      editor: container.querySelector(".cm-editor") === beforeEditor,
+      content: container.querySelector(".cm-content") === beforeContent,
+    });
 
     await act(async () => {
       view.dispatch({ changes: { from: 0, insert: "// booting\n" } });
     });
     await flushMicrotasks();
-    expect(session.startup.getSnapshot().kind).toBe("installing");
-    expect(container.querySelector(".cm-editor")).toBe(beforeEditor);
-    expect(container.querySelector(".cm-content")).toBe(beforeContent);
+    const booting = { startup: session.startup.getSnapshot().kind, ...sameDom() };
 
     await act(async () => {
       finishBoot?.(runtime);
     });
     await flushMicrotasks();
-    expect(session.workspace.getSnapshot().runtime).toBeDefined();
-    expect(container.querySelector(".cm-editor")).toBe(beforeEditor);
-    expect(container.querySelector(".cm-content")).toBe(beforeContent);
-    expect(filesMap.get(nodeDefaultProject.open)).toContain("// booting\n");
+    const booted = {
+      runtime: session.workspace.getSnapshot().runtime !== undefined,
+      ...sameDom(),
+      written: filesMap.get(nodeDefaultProject.open)?.includes("// booting\n"),
+    };
 
     await act(async () => {
       await session.reset();
     });
     await flushMicrotasks();
-    expect(container.querySelector(".cm-editor")).not.toBe(beforeEditor);
-    expect(editorView().view.state.doc.toString()).toBe(nodeDefaultProject.files["index.js"]);
+    expect({
+      hadEditor: beforeEditor !== null,
+      booting,
+      booted,
+      reset: { ...sameDom(), doc: editorView().view.state.doc.toString() },
+    }).toStrictEqual({
+      hadEditor: true,
+      booting: { startup: "installing", editor: true, content: true },
+      booted: { runtime: true, editor: true, content: true, written: true },
+      reset: { editor: false, content: false, doc: nodeDefaultProject.files["index.js"] },
+    });
   });
 
   it("対応の判定が動かせないを返したときもコードを表示して書き換えられ、起動しない", async () => {
@@ -209,18 +227,32 @@ describe("EditorPane（記事の埋め込み）", () => {
     await renderHost(session);
 
     const { content, view } = editorView();
-    expect(session.workspace.getSnapshot().reason).toBe("unsupported-engine");
-    expect(view.state.doc.toString()).toBe(nodeDefaultProject.files["index.js"]);
-    expect(view.state.readOnly).toBe(false);
-    expect(container.textContent).not.toContain("読み取り専用");
+    const opened = {
+      reason: session.workspace.getSnapshot().reason,
+      doc: view.state.doc.toString(),
+      readOnly: view.state.readOnly,
+      readOnlyLabel: container.textContent?.includes("読み取り専用"),
+    };
 
     await act(async () => {
       content.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       view.dispatch({ changes: { from: 0, insert: "// offline edit\n" } });
     });
     await flushMicrotasks();
-    expect(view.state.doc.toString()).toContain("// offline edit\n");
-    expect(boot).not.toHaveBeenCalled();
+    expect({
+      opened,
+      edited: view.state.doc.toString().includes("// offline edit\n"),
+      boots: boot.mock.calls.length,
+    }).toStrictEqual({
+      opened: {
+        reason: "unsupported-engine",
+        doc: nodeDefaultProject.files["index.js"],
+        readOnly: false,
+        readOnlyLabel: false,
+      },
+      edited: true,
+      boots: 0,
+    });
   });
 
   it("起動に失敗した後は、エディタの click と入力で起動し直さない", async () => {
@@ -243,15 +275,17 @@ describe("EditorPane（記事の埋め込み）", () => {
       content.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     await flushMicrotasks();
-    expect(boot).toHaveBeenCalledTimes(1);
-    expect(session.bootFailed.getSnapshot()).toBe(true);
+    const failed = { boots: boot.mock.calls.length, bootFailed: session.bootFailed.getSnapshot() };
 
     await act(async () => {
       content.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       view.dispatch({ changes: { from: 0, insert: "// after failure\n" } });
     });
     await flushMicrotasks();
-    expect(boot).toHaveBeenCalledTimes(1);
-    expect(view.state.doc.toString()).toContain("// after failure\n");
+    expect({
+      failed,
+      boots: boot.mock.calls.length,
+      edited: view.state.doc.toString().includes("// after failure\n"),
+    }).toStrictEqual({ failed: { boots: 1, bootFailed: true }, boots: 1, edited: true });
   });
 });

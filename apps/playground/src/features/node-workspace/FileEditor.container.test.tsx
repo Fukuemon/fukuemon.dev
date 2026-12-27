@@ -83,12 +83,15 @@ describe("FileEditor の起動のきっかけ", () => {
     act(() => {
       content.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    expect(onInteract).toHaveBeenCalledTimes(1);
+    const afterContent = onInteract.mock.calls.length;
 
     act(() => {
       scroller.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
-    expect(onInteract).toHaveBeenCalledTimes(2);
+    expect({ afterContent, afterScroller: onInteract.mock.calls.length }).toStrictEqual({
+      afterContent: 1,
+      afterScroller: 2,
+    });
   });
 
   it("訪問者の入力による docChanged で onInteract を呼ぶ", async () => {

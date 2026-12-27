@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { ConsolePane } from "./ConsolePane.container";
-import { fakeLogTerminal } from "./fake-session.adapter";
+import { fakeLogTerminal, fakeRuntime } from "./fake-session.adapter";
 import { HttpDetailPane, HttpListPane } from "./HttpPane.container";
 import {
   BOOTING_TITLE,
@@ -84,8 +84,10 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
     renderPanes({ kind: "idle" }, { log: fakeLogTerminal() }, <PreviewPane />);
 
     const notice = container.querySelector('[data-testid="playground-code-not-started"]');
-    expect(notice?.textContent).toContain(NOT_STARTED_TITLE);
-    expect(notice?.textContent).toContain(NOT_STARTED_MESSAGE);
+    expect({
+      title: notice?.textContent?.includes(NOT_STARTED_TITLE),
+      message: notice?.textContent?.includes(NOT_STARTED_MESSAGE),
+    }).toStrictEqual({ title: true, message: true });
   });
 
   it("起動途中のプレビューは起動の進みを表示する", () => {
@@ -106,31 +108,49 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
       <PreviewPane />,
     );
 
-    expect(container.querySelector('[data-testid="playground-code-not-started"]')).toBeNull();
-    expect(container.textContent).toContain("プレビューを開けません");
-    expect(container.textContent).toContain(bootFailureMessage("unsupported-engine"));
+    expect({
+      notStarted: container.querySelector('[data-testid="playground-code-not-started"]') !== null,
+      title: container.textContent?.includes("プレビューを開けません"),
+      reason: container.textContent?.includes(bootFailureMessage("unsupported-engine")),
+    }).toStrictEqual({ notStarted: false, title: true, reason: true });
   });
 
-  it("コンソールとネットワークは起動前には空の表示、起動途中には読み込み中の表示、起動不可には理由を出す", () => {
-    const panes = (
-      <>
-        <ConsolePane />
-        <HttpListPane />
-        <HttpDetailPane />
-      </>
-    );
+  it.each<[string, React.ReactNode, string, string]>([
+    ["コンソール", <ConsolePane key="console" />, "コンソール", "まだログがありません。"],
+    ["通信の一覧", <HttpListPane key="list" />, "HTTP の流れ", "まだ通信がありません。"],
+  ])("%sは、起動前には空の文を出し、起動途中には題だけを出す", (_, pane, title, empty) => {
+    renderPanes({ kind: "idle" }, { log: fakeLogTerminal() }, pane);
+    const idle = container.textContent?.includes(empty);
+    renderPanes({ kind: "installing", autoStart: false }, { log: fakeLogTerminal() }, pane);
+    expect({ idle, installing: container.textContent }).toStrictEqual({
+      idle: true,
+      installing: title,
+    });
+  });
 
-    renderPanes({ kind: "idle" }, { log: fakeLogTerminal() }, panes);
-    expect(container.textContent).toContain("まだログがありません。");
-    expect(container.textContent).toContain("まだ通信がありません。");
+  it.each<[string, React.ReactNode, string]>([
+    ["コンソール", <ConsolePane key="console" />, "コンソールを記録できません"],
+    ["通信の一覧", <HttpListPane key="list" />, "ネットワークを記録できません"],
+  ])("%sは、起動できないときは理由を出す", (_, pane, title) => {
+    renderPanes({ kind: "idle" }, { log: fakeLogTerminal(), reason: "not-isolated" }, pane);
+    expect({
+      title: container.textContent?.includes(title),
+      reason: container.textContent?.includes(bootFailureMessage("not-isolated")),
+    }).toStrictEqual({ title: true, reason: true });
+  });
 
-    renderPanes({ kind: "installing", autoStart: false }, { log: fakeLogTerminal() }, panes);
-    expect(container.textContent).not.toContain("まだログがありません。");
-    expect(container.textContent).not.toContain("まだ通信がありません。");
+  it("通信の詳細は、起動を待つ間だけ通信を選ぶ案内を消し、起動に失敗するか終わると戻す", () => {
+    const hint = "通信の詳細一覧から通信を選ぶと、ここに詳細を出します。";
+    const render = (startup: Startup, workspace: Partial<WorkspaceState>) => {
+      renderPanes(startup, { log: fakeLogTerminal(), ...workspace }, <HttpDetailPane />);
+      return container.textContent;
+    };
 
-    renderPanes({ kind: "idle" }, { log: fakeLogTerminal(), reason: "not-isolated" }, panes);
-    expect(container.textContent).toContain("コンソールを記録できません");
-    expect(container.textContent).toContain("ネットワークを記録できません");
-    expect(container.textContent).toContain(bootFailureMessage("not-isolated"));
+    expect({
+      idle: render({ kind: "idle" }, {}),
+      installing: render({ kind: "installing", autoStart: false }, {}),
+      failed: render({ kind: "installing", autoStart: false }, { reason: "not-isolated" }),
+      booted: render({ kind: "waiting-run" }, { runtime: fakeRuntime() }),
+    }).toStrictEqual({ idle: hint, installing: "通信の詳細", failed: hint, booted: hint });
   });
 });

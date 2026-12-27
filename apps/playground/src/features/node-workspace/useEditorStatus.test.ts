@@ -152,10 +152,13 @@ describe("createEditorStatusStore", () => {
     const store = createEditorStatusStore({ autoFocus: false });
     const first = open("", [store.reporter("a.ts", "reset:0")]);
     flush();
-    expect(first.hasFocus).toBe(false);
+    const firstFocused = first.hasFocus;
     first.destroy();
     const next = open("", [store.reporter("a.ts", "reset:1")]);
     flush();
-    expect(next.hasFocus).toBe(false);
+    expect({ first: firstFocused, next: next.hasFocus }).toStrictEqual({
+      first: false,
+      next: false,
+    });
   });
 });

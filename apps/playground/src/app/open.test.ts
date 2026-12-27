@@ -187,14 +187,21 @@ describe("createScreenOpener", () => {
 
   it("embedded を渡すと Node のセッションにだけ渡し、SQL だけの画面には渡さない", async () => {
     const { open, openNode, openSql } = setup(opened(nodeProject), { embedded: true });
-    await expect(open("?runtimes=node&project=abc123")).resolves.toMatchObject({ kind: "node" });
-    expect(openNode).toHaveBeenCalledWith(expect.any(Function), { embedded: true });
-    expect(openSql).toHaveBeenCalledWith(expect.any(Function));
-    expect(openSql.mock.calls[0]).toHaveLength(1);
-
+    const screen = await open("?runtimes=node&project=abc123");
     const standalone = setup(opened(nodeProject));
     await standalone.open("?runtimes=node&project=abc123");
-    expect(standalone.openNode).toHaveBeenCalledWith(expect.any(Function), undefined);
+
+    expect({
+      kind: screen.kind,
+      node: openNode.mock.calls,
+      sql: openSql.mock.calls,
+      standaloneNode: standalone.openNode.mock.calls,
+    }).toStrictEqual({
+      kind: "node",
+      node: [[expect.any(Function), { embedded: true }]],
+      sql: [[expect.any(Function)]],
+      standaloneNode: [[expect.any(Function), undefined]],
+    });
   });
 });
 
