@@ -194,7 +194,7 @@ describe("通知の操作の後のフォーカス", () => {
 
   it.each([
     ["「?」にあるときは、ライセンスのリンクへ移す", false, "playground-code-licenses"],
-    ["別の要素にあるときは、動かさない", true, undefined],
+    ["別の要素にあるときは、動かさない", true, "other"],
   ])("起動の失敗で「?」が消えるとき、フォーカスが%s", async (_, moveAway, expected) => {
     await page.viewport(1280, 800);
     const commandFailed = createStore(true);
@@ -208,13 +208,17 @@ describe("通知の操作の後のフォーカス", () => {
       narrow: false,
     });
     await openPanelAction("実行環境を起動し直す");
-    await waitFor(() => expect(focusedId()).toBe("playground-code-help"));
+    await waitFor(() => {
+      if (focusedId() !== "playground-code-help")
+        throw new Error("「?」にフォーカスが移っていない");
+    });
     const other = screen.getByRole("tab", { name: /コンソール/u });
     if (moveAway) act(() => other.focus());
     act(() => bootFailed.set(true));
-    expect(screen.queryByTestId("playground-code-help")).toBeNull();
-    if (expected === undefined) expect(document.activeElement).toBe(other);
-    else expect(focusedId()).toBe(expected);
+    expect({
+      helpShown: screen.queryByTestId("playground-code-help") !== null,
+      focused: document.activeElement === other ? "other" : focusedId(),
+    }).toStrictEqual({ helpShown: false, focused: expected });
   });
 
   it("ヘッダの無い SQL の埋め込みは、選んでいるタブへ移す", async () => {

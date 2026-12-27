@@ -256,13 +256,13 @@ describe("SQL の広い配置の状態の行", () => {
         embedded,
       });
       await screen.findByTestId("playground-code-notice-count");
+      const root = found(document.scrollingElement);
       expect({
         gap: Math.round(window.innerHeight - rect(byId("status-bar")).bottom),
         pageBottom: Math.round(rect(found(document.querySelector("main"))).bottom),
-      }).toStrictEqual({ gap: 0, pageBottom: window.innerHeight });
-      // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
-      const root = found(document.scrollingElement);
-      expect(root.scrollHeight - window.innerHeight).toBeLessThanOrEqual(1);
+        // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
+        notScrollable: root.scrollHeight - window.innerHeight <= 1,
+      }).toStrictEqual({ gap: 0, pageBottom: window.innerHeight, notScrollable: true });
     },
   );
 });

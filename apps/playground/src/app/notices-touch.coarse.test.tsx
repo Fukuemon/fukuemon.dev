@@ -47,16 +47,26 @@ const hitSize = (button: Element) => {
 
 const statusBarHeight = () => Math.round(byId("status-bar").getBoundingClientRect().height);
 
-/** 件数のボタンが、縦も横も 44px 以上を押せるか。 */
-const expectTarget = () => {
+const targetSize = () => {
   const button = byId("notice-count");
   const size = hitSize(button);
-  expect({
+  return {
     visualHeight: Math.round(button.getBoundingClientRect().height),
     wide: size.width >= 44,
     tall: size.height >= 44,
-  }).toStrictEqual({ visualHeight: 24, wide: true, tall: true });
+  };
 };
+
+const FULL_TARGET = { visualHeight: 24, wide: true, tall: true };
+
+/** 件数のボタンが、縦も横も 44px 以上を押せるか。 */
+const expectTarget = () => {
+  expect(targetSize()).toStrictEqual(FULL_TARGET);
+};
+
+/** Toast の下端から、すぐ下の要素の上端までの空き。 */
+const toastGapAbove = (below: Element) =>
+  Math.round(below.getBoundingClientRect().top - byId("toast").getBoundingClientRect().bottom);
 
 /** 件数のボタンの押せる領域が、行のすぐ上の要素に重ならないか。 */
 const expectAboveClear = () => {
@@ -178,14 +188,14 @@ describe("触る端末の件数のボタン", () => {
     await waitFor(() => {
       if (!scroller) throw new Error("送る要素が無い");
       scroller.scrollTop = scroller.scrollHeight;
-      expect(
-        Math.abs(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop),
-      ).toBeLessThanOrEqual(1);
       const buttons = [...pager.querySelectorAll("button")];
-      expect(buttons.length).toBeGreaterThan(0);
-      expect(covered(buttons)).toStrictEqual([]);
+      expect({
+        atBottom: Math.abs(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop) <= 1,
+        hasButtons: buttons.length > 0,
+        covered: covered(buttons),
+        target: targetSize(),
+      }).toStrictEqual({ atBottom: true, hasButtons: true, covered: [], target: FULL_TARGET });
     });
-    expectTarget();
   });
 
   it("広い配置の端末のペインで、件数のボタンは補助のキーに重ならない", async () => {
@@ -274,7 +284,7 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
     [390, 844, false],
     [844, 360, false],
   ])(
-    "SQL の %d×%d（埋め込み %s）で、実行の行に重ならず、入力欄の「?」も押せる",
+    "SQL の %d×%d（埋め込み %s）で、実行の行の 10px 上に出て、入力欄の「?」も押せる",
     async (w, h, embedded) => {
       await page.viewport(w, h);
       await renderSql({ session: noisySqlSession(), embedded });
@@ -284,15 +294,16 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
         const row = run.parentElement;
         if (!row) throw new Error("実行の行が無い");
         expect({
+          gap: toastGapAbove(row),
           overlap: overlap(byId("toast"), row),
           run: hitsItself(run),
           help: hitsItself(help()),
-        }).toStrictEqual({ overlap: 0, run: true, help: true });
+        }).toStrictEqual({ gap: 10, overlap: 0, run: true, help: true });
       });
     },
   );
 
-  it("Node の 1280×800 で、下のパネルのタブと起動し直しのボタンを押せる", async () => {
+  it("Node の 1280×800 で、下のパネルのタブの 10px 上に出て、タブと起動し直しのボタンを押せる", async () => {
     await page.viewport(1280, 800);
     // constraint: カーソルの行が端末の上の方にあると、Toast がその上へ押し上げられてタブの列に来る
     const runtime = fakeRuntime();
@@ -315,15 +326,20 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
     await waitFor(() => {
       const cursor = document.querySelector(".xterm-helper-textarea");
       if (!cursor) throw new Error("端末のカーソルが無い");
-      expect(byId("toast").getBoundingClientRect().bottom).toBeLessThanOrEqual(
-        cursor.getBoundingClientRect().top,
-      );
+      const consoleTab = screen.getByRole("tab", { name: /^コンソール/ });
+      const tabList = consoleTab.closest('[role="tablist"]');
+      if (!tabList) throw new Error("タブの列が無い");
       const buttons = [
-        screen.getByRole("tab", { name: /^コンソール/ }),
+        consoleTab,
         screen.getByRole("tab", { name: /^ネットワーク/ }),
         screen.getByRole("button", { name: "実行環境を起動し直す" }),
       ];
-      expect(covered(buttons)).toStrictEqual([]);
+      expect({
+        gap: toastGapAbove(tabList),
+        aboveCursor:
+          byId("toast").getBoundingClientRect().bottom <= cursor.getBoundingClientRect().top,
+        covered: covered(buttons),
+      }).toStrictEqual({ gap: 10, aboveCursor: true, covered: [] });
     });
   });
 
@@ -331,20 +347,24 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
     [390, 844, true],
     [844, 360, true],
     [1280, 800, false],
-  ])("Node の %d×%d の文字の面で、「端末に戻る」を押せる", async (w, h, narrow) => {
-    await page.viewport(w, h);
-    await renderNode({ session: noisyNodeSession(), narrow });
-    if (narrow) fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
-    fireEvent.click(await screen.findByTestId("playground-code-terminal-key-select"));
-    const back = await screen.findByTestId("playground-code-terminal-text-close");
-    await screen.findAllByTestId("playground-code-toast");
-    await waitFor(() => {
-      const bar = back.parentElement;
-      if (!bar) throw new Error("文字の面の下の行が無い");
-      expect({ overlap: overlap(byId("toast"), bar), back: hitsItself(back) }).toStrictEqual({
-        overlap: 0,
-        back: true,
+  ])(
+    "Node の %d×%d の文字の面で、「端末に戻る」の行の 10px 上に出て、押せる",
+    async (w, h, narrow) => {
+      await page.viewport(w, h);
+      await renderNode({ session: noisyNodeSession(), narrow });
+      if (narrow) fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+      fireEvent.click(await screen.findByTestId("playground-code-terminal-key-select"));
+      const back = await screen.findByTestId("playground-code-terminal-text-close");
+      await screen.findAllByTestId("playground-code-toast");
+      await waitFor(() => {
+        const bar = back.parentElement;
+        if (!bar) throw new Error("文字の面の下の行が無い");
+        expect({
+          gap: toastGapAbove(bar),
+          overlap: overlap(byId("toast"), bar),
+          back: hitsItself(back),
+        }).toStrictEqual({ gap: 10, overlap: 0, back: true });
       });
-    });
-  });
+    },
+  );
 });
