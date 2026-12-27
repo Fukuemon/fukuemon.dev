@@ -7,35 +7,45 @@ import * as Stories from "./Toast.stories";
 
 # Toast
 
-操作の結果と一時的な注意を、ペインの操作帯の下に重ねて出す、手で閉じる知らせ。
+操作の結果や注意を下端の状態の行の上に暗い帯で 1 件だけ出す通知。
 
 ## 規則
 
 規則の本文は、次の文書のセクションにある。
 
 - 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「Toast」
-- 出し分け、読み上げ、同時に出す数、詳細との排他: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
+- 出し分け、読み上げ、同時に出す数、時間制御、排他: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
 - 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
   - `STATE-NOT-COLOR-ONLY`
   - `TARGET-SIZE`
 
 ## 状態
 
+### 失敗
+
+<Canvas of={Stories.Danger} />
+
 ### 注意
 
 <Canvas of={Stories.Warning} />
 
-### エラー
-
-<Canvas of={Stories.Danger} />
-
-### 情報
+### お知らせ
 
 <Canvas of={Stories.Info} />
 
-### 成功
+### 完了
 
 <Canvas of={Stories.Success} />
+
+### 「取り消す」付き
+
+<Canvas of={Stories.WithUndo} />
+
+### 本文付き
+
+本文があるときは角丸が 18px になる。
+
+<Canvas of={Stories.WithMessage} />
 
 ### 320px の幅
 

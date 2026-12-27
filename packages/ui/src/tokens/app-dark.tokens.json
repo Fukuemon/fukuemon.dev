@@ -223,6 +223,12 @@
       },
       "garden-edge-night": {
         "$value": "{base.color.sumi-400}"
+      },
+      "toast-surface": {
+        "$value": "{base.color.slate-750}"
+      },
+      "toast-border": {
+        "$value": "{base.color.slate-400}"
       }
     },
     "shadow": {
