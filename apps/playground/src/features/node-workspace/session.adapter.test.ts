@@ -4530,6 +4530,7 @@ describe("記事の埋め込み（embedded）", () => {
 
     expect(booted[1]?.["b/y.js"]).toBe("from-b");
     expect(booted[1]).not.toHaveProperty("a/y.js");
+    expect(booted[1]).not.toHaveProperty("a/x.js");
   });
 
   it("T4: 未完了の書き込みの後に old→new へ改名したら、old の作り直しを断り、起動し直しても入力が new に残る", async () => {
@@ -5521,8 +5522,21 @@ describe("記事の埋め込み（embedded）", () => {
       await restarting;
       return created.booted[1];
     };
-    return { files, restart };
+    return { files, restart, session: created.session, booted: created.booted };
   };
+
+  it("読み込みの途中でも、未完了の移動元の名前でのファイル作成を断り、中身が残る", async () => {
+    const { files, session, booted } = await setupReadBeforeOperation({ a: "A" });
+    void files.rename("a", "t");
+    const restarting = session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(files.createDirectory("other")).rejects.toThrow(RESTART_READING_MESSAGE);
+    await expect(files.write("a", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+    await restarting;
+    expect(booted[1]?.["t"]).toBe("A");
+    expect(booted[1]?.["a"]).toBeUndefined();
+  });
 
   it("must-1: 表に移動前を読み、移動が反映された後の元の名前での作成を断り、中身が残る", async () => {
     const { files, restart } = await setupReadBeforeOperation({ a: "A" });
@@ -5539,6 +5553,7 @@ describe("記事の埋め込み（embedded）", () => {
     await expect(files.write("d", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
     const booted = await restart();
     expect(booted?.["e/x"]).toBe("X");
+    expect(booted?.["d/x"]).toBeUndefined();
   });
 
   it("must-1: ディレクトリの削除が反映された後の同じ名前でのファイル作成を断る", async () => {
