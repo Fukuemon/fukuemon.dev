@@ -150,6 +150,26 @@ describe("createScrollGate 門柱の投影検証", () => {
     });
   });
 
+  it("門の左右の扉を、x を反転した同じ高さと奥行きの位置に、同じ大きさで置く", () => {
+    const materials = makeStubMaterials();
+    const gate = createScrollGate(makeStubToolkit(), materials);
+
+    const doors = gate.group.children.filter(
+      (child): child is Mesh => child instanceof Mesh && child.material === materials.door,
+    );
+    expect(doors).toHaveLength(2);
+
+    const [left, right] = doors.map((door) => {
+      door.geometry.computeBoundingBox();
+      return { position: door.position, size: present(door.geometry.boundingBox) };
+    });
+    const a = present(left);
+    const b = present(right);
+    expect(a.position.x).not.toBe(0);
+    expect(a.position.toArray()).toStrictEqual([-b.position.x, b.position.y, b.position.z]);
+    expect(a.size).toStrictEqual(b.size);
+  });
+
   it("門の腕木先端位置で、傾斜屋根板の下面が腕木上面以下で隙間なく接する", () => {
     const materials = makeStubMaterials();
     const gate = createScrollGate(makeStubToolkit(), materials);
