@@ -149,7 +149,11 @@ const waitSaved = async (page: Page) => {
     .toBe(true);
 };
 
-/** npm install が失敗するプロジェクト。存在しないパッケージを依存に足す。 */
+/**
+ * npm install が失敗するプロジェクト。存在しないパッケージを依存に足す。
+ * constraint: 実行環境は今のところ外の網につながらず（packages/node-runtime/src/unkernel/kernel.ts の launchKernel が通信の設定を渡していない）、
+ * 依存の取得は、パッケージの有無を調べる前に名前の解決（EAI_AGAIN）で失敗する
+ */
 const installFailingProject = () => {
   const project = articleProject("node-server");
   project.files["package.json"] = JSON.stringify({
@@ -172,9 +176,13 @@ const moveConflictProject = () => {
 /** プレビューのページ。中継のページの iframe の中の iframe にある。 */
 const previewPage = (preview: Locator) => preview.frameLocator("iframe").frameLocator("iframe");
 
-/** プレビューのページの文字が描かれるまで待つ。iframe があるだけでは、中身が白紙のまま撮れる。 */
+/** 既定のサンプルか記事の教材のサーバーが返す見出しが見えるまで待つ。本文の文字だけで待つと、エラーの文のページも撮れる。 */
 const waitPreview = async (preview: Locator) => {
-  await expect(previewPage(preview).locator("body")).toHaveText(/\S/);
+  await expect(
+    previewPage(preview).getByRole("heading", {
+      name: /^(Hello from Node|記事から開いた実行環境)$/,
+    }),
+  ).toBeVisible();
 };
 
 /** node-pg のプレビューに DB の行が出るまで待つ。狭い配置はプレビューを隠すので、見出しの文字を DOM で確かめる。 */
@@ -288,7 +296,9 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "booting",
     markdown: CODE,
-    open: async (page, viewport) => {
+    open: async (page, viewport, context) => {
+      // constraint: 手元の配信元では起動が 2 秒ほどで終わり、撮る前に起動中の表示が消える。イメージの要求に応えないまま、起動中を保つ
+      await context.route("**/images/node/**", () => {});
       await page.goto("/code/");
       if (viewport === "mobile")
         await byId(page, "mobile-tabs").getByRole("tab", { name: "プレビュー" }).click();
@@ -415,15 +425,15 @@ const TARGETS: Target[] = [
     screenId: "playground-code",
     stateId: "install-failed",
     markdown: CODE,
-    open: async (page, _viewport, context) => {
+    open: async (page, viewport, context) => {
       // constraint: npm の依存の取得の失敗まで 1 分を超えることがあるので、テストの制限時間を延ばす
       test.setTimeout(360_000);
       await serveProject(context, "node-server", installFailingProject());
       await page.goto(`/code/?runtimes=node&project=${articleEmbed("node-server").embedId}`);
+      const failed = byId(page, "booting").getByText("npm install が失敗しました");
       // constraint: 狭い配置では失敗の文が選んでいないタブにあり見えないので、DOM に出たことで待つ
-      await expect(page.getByText("npm install が失敗しました").first()).toBeAttached({
-        timeout: 300_000,
-      });
+      if (viewport === "mobile") await expect(failed).toBeAttached({ timeout: 300_000 });
+      else await expect(failed).toBeVisible({ timeout: 300_000 });
     },
     present: {
       desktop: [
@@ -1108,6 +1118,13 @@ for (const screen of PLAYGROUND_SCREENS) {
     throw new Error(
       `${screen.screenId} の撮る状態が captured-states.ts と違う: ${actual} / ${expected}`,
     );
+  }
+}
+
+// constraint: 画面を一覧から消すと、上の確認はその画面を見ない
+for (const { screenId } of TARGETS) {
+  if (!PLAYGROUND_SCREENS.some((screen) => screen.screenId === screenId)) {
+    throw new Error(`撮る画面 ${screenId} が captured-states.ts の一覧に無い`);
   }
 }
 

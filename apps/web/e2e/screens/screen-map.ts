@@ -5,7 +5,7 @@
  * 使い方: node apps/web/e2e/screens/screen-map.ts
  * 終了コード: 0 は対応表を出した、1 は目印と画面仕様書か一覧が食い違う（標準エラーに 1 行ずつ出す）
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
@@ -25,6 +25,7 @@ import {
 
 import {
   buildCapturedScreen,
+  checkScreenList,
   readCapturedScreen,
   stateKeys,
 } from "@fukuemon/e2e/screens/captured-elements";
@@ -32,6 +33,8 @@ import {
 import {
   CAPTURED_ELEMENTS_DIR,
   PLAYGROUND_SCREENS,
+  PLAYGROUND_SPECS_DIR,
+  UNRENDERED_LIST_PATH,
 } from "../../../playground/e2e/screens/captured-states.ts";
 import {
   SKIPPED_PARENTS,
@@ -333,6 +336,7 @@ const buildCapturedEntries = (root: string) => {
       states: readCapturedScreen(`${root}${CAPTURED_ELEMENTS_DIR}`, screen.screenId),
       unbuilt: UNRENDERED_ELEMENTS,
       skipped: SKIPPED_PARENTS,
+      unbuiltListPath: UNRENDERED_LIST_PATH,
     });
     const entry: ScreenEntry = { ...screen.source, elements, elementsSource: "code" };
     return { screenId: screen.screenId, entry, errors };
@@ -367,12 +371,21 @@ const main = () => {
     topLevel: TOP_LEVEL_ELEMENTS,
   });
   const captured = buildCapturedEntries(root);
-  if (result.ok && captured.errors.length === 0) {
+  const specIds = readdirSync(`${root}${PLAYGROUND_SPECS_DIR}`)
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => file.slice(0, -".md".length));
+  // constraint: 表との比較のコマンドは JSON が要るので CI で動かない。撮る画面の一覧の欠けは、ここで CI が止める
+  const listErrors = checkScreenList(
+    PLAYGROUND_SCREENS,
+    specIds,
+    UNRENDERED_ELEMENTS.map(({ screenId }) => screenId),
+  );
+  if (result.ok && captured.errors.length === 0 && listErrors.length === 0) {
     const screens = { ...result.map.screens, ...Object.fromEntries(captured.entries) };
     process.stdout.write(`${JSON.stringify({ ...result.map, screens }, undefined, 2)}\n`);
     return;
   }
-  const errors = [...(result.ok ? [] : result.errors), ...captured.errors];
+  const errors = [...(result.ok ? [] : result.errors), ...captured.errors, ...listErrors];
   process.stderr.write(`${errors.join("\n")}\n`);
   process.exitCode = 1;
 };

@@ -17,6 +17,7 @@ type Row = readonly [
   kind: ElementKind,
   testid: string | undefined,
   after: string | undefined,
+  parent?: string,
 ];
 
 const rows = (
@@ -25,7 +26,7 @@ const rows = (
   note: string,
   list: readonly Row[],
 ): UnbuiltElement[] =>
-  list.map(([name, kind, testid, after]) => ({
+  list.map(([name, kind, testid, after, parent]) => ({
     screenId,
     name,
     kind,
@@ -33,6 +34,7 @@ const rows = (
     note,
     ...(testid === undefined ? {} : { testid }),
     ...(after === undefined ? {} : { after }),
+    ...(parent === undefined ? {} : { parent }),
   }));
 
 const unimplemented = (screenId: string, issue: string, list: readonly Row[]) =>
@@ -47,17 +49,29 @@ const DISK_CLEAR = "playground-code-disk-clear-dialog";
 const DIALOG_ELEMENTS: readonly UnbuiltElement[] = [
   ...unimplemented(DB_RESET, "#395", [
     ["ダイアログ本体", "表示", DB_RESET, undefined],
-    ["ダイアログ見出し", "表示", undefined, "ダイアログ本体"],
-    ["確認の説明と注意", "表示", undefined, "ダイアログ見出し"],
-    ["「やめる」ボタン", "操作", `${DB_RESET}-cancel`, "確認の説明と注意"],
-    ["「DB を初期の状態に戻す」ボタン", "操作", `${DB_RESET}-submit`, "「やめる」ボタン"],
+    ["ダイアログ見出し", "表示", undefined, "ダイアログ本体", "ダイアログ本体"],
+    ["確認の説明と注意", "表示", undefined, "ダイアログ見出し", "ダイアログ本体"],
+    ["「やめる」ボタン", "操作", `${DB_RESET}-cancel`, "確認の説明と注意", "ダイアログ本体"],
+    [
+      "「DB を初期の状態に戻す」ボタン",
+      "操作",
+      `${DB_RESET}-submit`,
+      "「やめる」ボタン",
+      "ダイアログ本体",
+    ],
   ]),
   ...unimplemented(DISK_CLEAR, "#351", [
     ["ダイアログ本体", "表示", DISK_CLEAR, undefined],
-    ["ダイアログ見出し", "表示", undefined, "ダイアログ本体"],
-    ["確認の説明と注意", "表示", undefined, "ダイアログ見出し"],
-    ["「やめる」ボタン", "操作", `${DISK_CLEAR}-cancel`, "確認の説明と注意"],
-    ["「持続ディスクを消す」ボタン", "操作", `${DISK_CLEAR}-submit`, "「やめる」ボタン"],
+    ["ダイアログ見出し", "表示", undefined, "ダイアログ本体", "ダイアログ本体"],
+    ["確認の説明と注意", "表示", undefined, "ダイアログ見出し", "ダイアログ本体"],
+    ["「やめる」ボタン", "操作", `${DISK_CLEAR}-cancel`, "確認の説明と注意", "ダイアログ本体"],
+    [
+      "「持続ディスクを消す」ボタン",
+      "操作",
+      `${DISK_CLEAR}-submit`,
+      "「やめる」ボタン",
+      "ダイアログ本体",
+    ],
   ]),
 ];
 
@@ -102,7 +116,13 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
   ]),
   ...notCaptured(CODE, "ファイルの一覧のドロワーを開いた状態を撮らない", [
     ["ファイルの一覧のドロワー", "表示", `${CODE}-file-drawer`, "ファイルを選ぶボタン"],
-    ["ドロワーを閉じるボタン", "操作", `${CODE}-file-drawer-close`, "ファイルの一覧のドロワー"],
+    [
+      "ドロワーを閉じるボタン",
+      "操作",
+      `${CODE}-file-drawer-close`,
+      "ファイルの一覧のドロワー",
+      "ファイルの一覧のドロワー",
+    ],
   ]),
   ...unimplemented(CODE, "#621", [["「差分」ボタン", "操作", `${CODE}-diff`, "パンくず"]]),
   ...unimplemented(CODE, "#620", [
@@ -114,22 +134,26 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
   ...unimplemented(CODE, "#350", [
     ["ビルドのエラー", "表示", `${CODE}-build-error`, "install の前の注意"],
   ]),
-  ...notCaptured(CODE, "触る端末の補助のキーの行を撮る状態では、ボタンが出ない", [
-    ["補助のキーの行", "操作", `${CODE}-terminal-keys`, "ビルドのエラー"],
-    ["「選択」ボタン", "操作", `${CODE}-terminal-key-select`, "補助のキーの行"],
-    ["「貼り付け」ボタン", "操作", `${CODE}-terminal-key-paste`, "「選択」ボタン"],
-    ["「Ctrl」ボタン", "操作", `${CODE}-terminal-key-ctrl`, "「貼り付け」ボタン"],
-    ["「Alt」ボタン", "操作", `${CODE}-terminal-key-alt`, "「Ctrl」ボタン"],
-    ["「Shift」ボタン", "操作", `${CODE}-terminal-key-shift`, "「Alt」ボタン"],
-    ["貼り付けの失敗の文", "表示", `${CODE}-terminal-paste-error`, "「Shift」ボタン"],
+  ...notCaptured(CODE, "触る端末で、文字の面を開く前の状態を撮らない", [
+    ["補助のキーの行", "操作", `${CODE}-terminal-keys`, "ビルドのエラー", "ログ"],
+    ["「選択」ボタン", "操作", `${CODE}-terminal-key-select`, "補助のキーの行", "ログ"],
+    ["「貼り付け」ボタン", "操作", `${CODE}-terminal-key-paste`, "「選択」ボタン", "ログ"],
+    ["「Ctrl」ボタン", "操作", `${CODE}-terminal-key-ctrl`, "「貼り付け」ボタン", "ログ"],
+    ["「Alt」ボタン", "操作", `${CODE}-terminal-key-alt`, "「Ctrl」ボタン", "ログ"],
+    ["「Shift」ボタン", "操作", `${CODE}-terminal-key-shift`, "「Alt」ボタン", "ログ"],
+  ]),
+  ...notCaptured(CODE, "貼り付けの失敗を起こす状態を撮らない", [
+    ["貼り付けの失敗の文", "表示", `${CODE}-terminal-paste-error`, "「Shift」ボタン", "ログ"],
   ]),
   ...unimplemented(CODE, "#395", [
     ["「DB を初期の状態に戻す」ボタン", "操作", `${CODE}-db-reset`, "「SQL を実行」ボタン"],
   ]),
-  ...notCaptured(CODE, "結果の行が 1 ページに収まる状態だけを撮る", [
-    ["結果の行数", "表示", `${CODE}-sql-count`, "結果の表"],
-    ["1 ページの行の数", "入力", `${CODE}-sql-page-size`, "結果の行数"],
-    ["ページ送り", "操作", `${CODE}-sql-pager`, "1 ページの行の数"],
+  ...notCaptured(CODE, "行を返す SQL を実行した状態を撮らない", [
+    ["結果の行数", "表示", `${CODE}-sql-count`, "結果の表", "結果の表"],
+    ["1 ページの行の数", "入力", `${CODE}-sql-page-size`, "結果の行数", "結果の表"],
+  ]),
+  ...notCaptured(CODE, "結果が 2 ページ以上の状態を撮らない", [
+    ["ページ送り", "操作", `${CODE}-sql-pager`, "1 ページの行の数", "結果の表"],
   ]),
   ...unimplemented(CODE, "#351", [
     ["シェルの説明", "表示", `${CODE}-shell-description`, "ER 図"],
@@ -143,7 +167,13 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
       `${CODE}-load-failed`,
       "プロジェクトが見つからないことの文",
     ],
-    ["「読み直す」ボタン", "操作", `${CODE}-load-retry`, "プロジェクトを読み込めなかったことの文"],
+    [
+      "「読み直す」ボタン",
+      "操作",
+      `${CODE}-load-retry`,
+      "プロジェクトを読み込めなかったことの文",
+      "プロジェクトを読み込めなかったことの文",
+    ],
   ]),
 ];
 
@@ -194,7 +224,7 @@ const LICENSES_ELEMENTS: readonly UnbuiltElement[] = [
     licenseLink("「プレイグラウンドの一覧」リンク", "list", "「サンプルのライセンスの一覧」リンク"),
     ["見つからない旨の案内", "表示", `${LICENSES}-not-found`, "「プレイグラウンドの一覧」リンク"],
     ["読み込み失敗の案内", "表示", `${LICENSES}-load-failed`, "見つからない旨の案内"],
-    ["「読み直す」ボタン", "操作", `${LICENSES}-retry`, "読み込み失敗の案内"],
+    ["「読み直す」ボタン", "操作", `${LICENSES}-retry`, "読み込み失敗の案内", "読み込み失敗の案内"],
   ]),
 ];
 

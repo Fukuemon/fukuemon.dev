@@ -3,6 +3,12 @@ import type { CapturedStateSpec } from "@fukuemon/e2e/screens/captured-elements"
 /** 撮影が目印の JSON を書く場所。リポジトリのルートからのパス。 */
 export const CAPTURED_ELEMENTS_DIR = "apps/playground/e2e/screens/captured-elements";
 
+/** 撮る画面の一覧と照らす画面仕様書の置き場。リポジトリのルートからのパス。 */
+export const PLAYGROUND_SPECS_DIR = "docs/screens/playground";
+
+/** 撮れない構成要素の一覧を書いたファイル。リポジトリのルートからのパス。 */
+export const UNRENDERED_LIST_PATH = "apps/playground/e2e/screens/unrendered-elements.ts";
+
 /** 構成要素の表を持つ画面と、撮る状態。撮影のコードの撮る状態は、この一覧と一致させる。 */
 export type PlaygroundScreen = Readonly<{
   screenId: string;

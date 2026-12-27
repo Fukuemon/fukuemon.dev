@@ -3,7 +3,7 @@
  * 組み立ては element-map.ts の関数を使う。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { visibleRects, type SnapshotViewportOption } from "./capture-screen-snapshots.ts";
 import {
@@ -12,6 +12,7 @@ import {
   flattenNesting,
   insertUnbuiltElements,
   isMarked,
+  matchesShape,
   mergeElementLists,
   readMarkedElement,
   scopeElement,
@@ -52,10 +53,51 @@ export type CapturedScreenInput = Readonly<{
   unbuilt: readonly UnbuiltElement[];
   /** 親にしない構成要素の名前。 */
   skipped: readonly string[];
+  /** 撮れない構成要素の一覧を書いたファイル。誤りの文で案内する。 */
+  unbuiltListPath: string;
 }>;
 
 /** 画面仕様書の表の 1 行。 */
 export type TableRow = Readonly<{ name: string; kind: string; testid?: string }>;
+
+const duplicates = (values: readonly string[]) => [
+  ...new Set(values.filter((value, index) => values.indexOf(value) !== index)),
+];
+
+/**
+ * 撮る画面の一覧を、画面仕様書の画面と照らす。比較の対象が空か欠けていると、比較は何も見ずに成功する。
+ *
+ * @param screens - 撮る画面の一覧
+ * @param specIds - 画面仕様書のある画面 ID。呼ぶ側がディレクトリを読んで渡す
+ * @param unbuiltScreenIds - 撮れない構成要素の一覧の、各行の画面 ID
+ * @returns 誤りの文
+ * @example
+ * checkScreenList([{ screenId: "s", markdown: "docs/s.md" }], ["s"], []); // => []
+ */
+export function checkScreenList(
+  screens: readonly Readonly<{ screenId: string; markdown: string }>[],
+  specIds: readonly string[],
+  unbuiltScreenIds: readonly string[],
+): string[] {
+  const ids = screens.map(({ screenId }) => screenId);
+  return [
+    ...(specIds.length === 0 ? ["画面仕様書が 1 つも読めない"] : []),
+    ...(ids.length === 0 ? ["撮る画面の一覧が空"] : []),
+    ...specIds
+      .filter((id) => !ids.includes(id))
+      .map((id) => `画面仕様書のある ${id} が、撮る画面の一覧に無い`),
+    ...ids
+      .filter((id) => !specIds.includes(id))
+      .map((id) => `撮る画面の一覧の ${id} に、画面仕様書が無い`),
+    ...duplicates(ids).map((id) => `撮る画面の一覧に ${id} が重複している`),
+    ...[...new Set(unbuiltScreenIds)]
+      .filter((id) => !ids.includes(id))
+      .map((id) => `撮れない構成要素の一覧の ${id} が、撮る画面の一覧に無い`),
+    ...screens
+      .filter(({ screenId, markdown }) => basename(markdown) !== `${screenId}.md`)
+      .map(({ screenId, markdown }) => `${screenId} の画面仕様書のファイル名が違う: ${markdown}`),
+  ];
+}
 
 /**
  * 画面の状態と幅のキーを返す。
@@ -170,7 +212,14 @@ export function writeCapturedState(
  * @param input - 画面の撮影の結果、一覧、親にしない要素
  * @returns 表の順の構成要素と、誤りの文
  * @example
- * buildCapturedScreen({ screenId: "s", keys: [], states: undefined, unbuilt: [], skipped: [] });
+ * buildCapturedScreen({
+ *   screenId: "s",
+ *   keys: [],
+ *   states: undefined,
+ *   unbuilt: [],
+ *   skipped: [],
+ *   unbuiltListPath: "unbuilt.ts",
+ * });
  * // => { elements: [], errors: [] }
  */
 export function buildCapturedScreen(
@@ -210,18 +259,32 @@ export function buildCapturedScreen(
   const all = Object.values(states).flat();
   for (const element of unbuilt) {
     if (isMarked(element, all)) {
-      errors.push(
-        `一覧の「${element.name}」が画面に出ている。apps/playground/e2e/screens/unrendered-elements.ts から消す`,
-      );
+      errors.push(`一覧の「${element.name}」が画面に出ている。${input.unbuiltListPath} から消す`);
     }
   }
-  const { elements, missingAfter } = insertUnbuiltElements(mergeElementLists(lists), unbuilt);
+  const merged = mergeElementLists(lists);
+  // constraint: 状態の並びは 1 つにまとめるので、ほかの状態に目印が残ると、消えた目印は表との比較で分からない
+  for (const [key, elements] of Object.entries(states)) {
+    for (const { name, testid, ancestors } of elements) {
+      if (name !== undefined || testid === undefined) continue;
+      if (root !== undefined && !ancestors.includes(root)) continue;
+      const owner = merged.find(
+        (element) => element.testid !== undefined && matchesShape(testid, element.testid),
+      );
+      if (owner !== undefined) {
+        errors.push(
+          `${key} の、「${owner.name}」の要素 ID「${testid}」を持つ要素に data-element が無い`,
+        );
+      }
+    }
+  }
+  const { elements, missingAfter } = insertUnbuiltElements(merged, unbuilt);
   for (const name of missingAfter) errors.push(`一覧の after「${name}」が構成要素に無い`);
   return { elements, errors: [...new Set(errors)].map((error) => `${screenId}: ${error}`) };
 }
 
 /**
- * 組み立てた構成要素を、画面仕様書の表と照らす。名前、種別、要素 ID が過不足なく一致しなければ誤りにする。
+ * 組み立てた構成要素を、画面仕様書の表と照らす。名前、種別、要素 ID が過不足なく一致しないか、名前が重複すれば誤りにする。
  *
  * @param screenId - 画面 ID
  * @param elements - 組み立てた構成要素
@@ -255,5 +318,11 @@ export function compareWithTable(
   const extra = elements
     .filter(({ name }) => !rows.some((row) => row.name === name))
     .map(({ name }) => `「${name}」が表に無い`);
-  return [...errors, ...extra].map((error) => `${screenId}: ${error}`);
+  const repeated = [
+    ...duplicates(rows.map(({ name }) => name)).map((name) => `表に「${name}」が重複している`),
+    ...duplicates(elements.map(({ name }) => name)).map(
+      (name) => `組み立てた構成要素に「${name}」が重複している`,
+    ),
+  ];
+  return [...errors, ...extra, ...repeated].map((error) => `${screenId}: ${error}`);
 }
