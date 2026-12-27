@@ -16,6 +16,7 @@ import { present } from "../../test/present";
 import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
 import { FileDrawer } from "../FileDrawer/FileDrawer";
 import { NoticeCountButton } from "../NoticeCountButton/NoticeCountButton";
+import { NoticePanel } from "../NoticePanel/NoticePanel";
 import { type NoticeHistoryItem, prependNoticeHistory } from "./notice-types";
 import {
   type NoticeCenterState,
@@ -2485,5 +2486,113 @@ describe("ToastProvider", () => {
       api().show({ ...FAILURE, testId: "notice" });
     });
     expect(document.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
+
+  it("面を開いている間に show が呼ばれた後、件数が 0 のまま面を閉じても、フォーカスが body に落ちない", async () => {
+    const runCase = async (withFallback: boolean) => {
+      let api: ToastApi | undefined;
+      function ShowInPanelHarness({
+        onApi,
+        moreRef,
+      }: {
+        onApi: (value: ToastApi) => void;
+        moreRef?: RefObject<HTMLButtonElement | null> | undefined;
+      }): ReactElement {
+        const toast = useToast();
+        useLayoutEffect(() => {
+          onApi(toast);
+        }, [onApi, toast]);
+        return (
+          <div>
+            <button type="button">元の操作</button>
+            {moreRef !== undefined && (
+              <button ref={moreRef} type="button">
+                …
+              </button>
+            )}
+            <NoticeCountButton testId="panel-show-count" />
+            <NoticePanel testIds={{ panel: "panel-show-panel" }} />
+            <ToastViewport />
+          </div>
+        );
+      }
+      function Wrapper(): ReactElement {
+        const moreRef = useRef<HTMLButtonElement>(null);
+        return (
+          <ToastProvider fallbackFocusRef={withFallback ? moreRef : undefined}>
+            <ShowInPanelHarness
+              moreRef={withFallback ? moreRef : undefined}
+              onApi={(value) => {
+                api = value;
+              }}
+            />
+          </ToastProvider>
+        );
+      }
+      const rendered = render(<Wrapper />);
+      const origin = screen.getByRole("button", { name: "元の操作" });
+      act(() => {
+        present(api).setNotice({
+          id: "only-notice",
+          kind: "danger",
+          label: "保存失敗",
+          title: "保存できませんでした",
+        });
+      });
+      origin.focus();
+      await userEvent.click(screen.getByTestId("panel-show-count"));
+      expect(screen.getByRole("button", { name: "お知らせを閉じる" })).toHaveFocus();
+
+      act(() => {
+        present(api).removeNotice("only-notice");
+        present(api).show(SUCCESS);
+      });
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByTestId("panel-show-panel")).toBeNull();
+      const expected = withFallback ? screen.getByRole("button", { name: "…" }) : origin;
+      expect(document.activeElement).toBe(expected);
+      rendered.unmount();
+    };
+
+    await runCase(true);
+    await runCase(false);
+  });
+
+  it("items を渡した件数のボタンは、ToastProvider の件数が 0 でも、Toast を閉じた後の戻し先になる", async () => {
+    let api: ToastApi | undefined;
+    function ItemsButtonHarness({ onApi }: { onApi: (value: ToastApi) => void }): ReactElement {
+      const toast = useToast();
+      useLayoutEffect(() => {
+        onApi(toast);
+      }, [onApi, toast]);
+      return (
+        <div>
+          <NoticeCountButton
+            items={[{ id: "external", kind: "warning", label: "注意", title: "注意があります" }]}
+            onClick={() => undefined}
+            testId="items-count"
+          />
+          <ToastViewport testIds={{ toast: "items-toast", close: "items-close" }} />
+        </div>
+      );
+    }
+    render(
+      <ToastProvider>
+        <ItemsButtonHarness
+          onApi={(value) => {
+            api = value;
+          }}
+        />
+      </ToastProvider>,
+    );
+    screen.getByTestId("items-count").focus();
+    act(() => {
+      present(api).show(FAILURE);
+    });
+    await userEvent.keyboard("{F6}");
+    expect(screen.getByTestId("items-close")).toHaveFocus();
+
+    await userEvent.click(screen.getByTestId("items-close"));
+    expect(screen.getByTestId("items-count")).toHaveFocus();
   });
 });

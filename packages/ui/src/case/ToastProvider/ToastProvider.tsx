@@ -107,8 +107,11 @@ export type NoticeCenterState = {
   closePanel: (restoreFocus?: boolean) => void;
   /** 「お知らせ」の面を切り替える。 */
   togglePanel: (trigger?: HTMLElement | null) => void;
-  /** 件数のボタンをフォーカス復帰先として登録する。 */
-  registerCountButton: (element: HTMLElement | null) => void;
+  /**
+   * 件数のボタンをフォーカス復帰先として登録する。
+   * ボタンが `ToastProvider` と別の一覧を表示するときは、その件数を `itemCount` に渡す。
+   */
+  registerCountButton: (element: HTMLElement | null, itemCount?: number) => void;
 };
 
 type ToastControl = ToastApi & {
@@ -205,6 +208,7 @@ export function ToastProvider({
   const originRef = useRef<HTMLElement | null>(null);
   const noticeOriginRef = useRef<HTMLElement | null>(null);
   const countButtonRef = useRef<HTMLElement | null>(null);
+  const countButtonItemCountRef = useRef<number | undefined>(undefined);
   const panelTriggerRef = useRef<HTMLElement | null>(null);
   const fallbackFocusRefLatest = useRef(fallbackFocusRef);
   const formatTimestampRef = useRef(formatTimestamp);
@@ -258,8 +262,13 @@ export function ToastProvider({
     }
   }, []);
 
+  const isCountButtonDisappearing = useCallback(
+    () => (countButtonItemCountRef.current ?? noticesRef.current.length) === 0,
+    [],
+  );
+
   const restoreFocusAfterToast = useCallback((): boolean => {
-    const countDisappearing = noticesRef.current.length === 0;
+    const countDisappearing = isCountButtonDisappearing();
     const countButton = countButtonRef.current;
     if (!countDisappearing && focusIfAvailable(countButton)) return true;
     if (focusIfAvailable(fallbackFocusRefLatest.current?.current)) return true;
@@ -276,7 +285,7 @@ export function ToastProvider({
       return true;
     }
     return false;
-  }, []);
+  }, [isCountButtonDisappearing]);
 
   const recordToastHistory = useCallback((entry: ShownToast) => {
     if (entry.options.undo !== undefined) return;
@@ -413,7 +422,10 @@ export function ToastProvider({
   const show = useCallback(
     (options: ToastOptions) => {
       const active = document.activeElement;
-      if (active instanceof HTMLElement && !active.closest("[data-toast-viewport]")) {
+      if (
+        active instanceof HTMLElement &&
+        !active.closest("[data-toast-viewport], [data-notice-panel]")
+      ) {
         originRef.current = active;
         rememberExternalOrigin(active);
       }
@@ -518,7 +530,7 @@ export function ToastProvider({
       panelRetreatReleaseRef.current?.();
       panelRetreatReleaseRef.current = undefined;
       if (restoreFocus) {
-        const countDisappearing = noticesRef.current.length === 0;
+        const countDisappearing = isCountButtonDisappearing();
         const countButton = countButtonRef.current;
         const trigger = panelTriggerRef.current;
         const triggerAvailable = !(countDisappearing && trigger === countButton);
@@ -527,7 +539,7 @@ export function ToastProvider({
         }
       }
     },
-    [restoreFocusAfterToast],
+    [isCountButtonDisappearing, restoreFocusAfterToast],
   );
 
   const toggleNoticePanel = useCallback(
@@ -608,8 +620,9 @@ export function ToastProvider({
     [announce, rememberExternalOrigin, removeNotice, show],
   );
 
-  const registerCountButton = useCallback((element: HTMLElement | null) => {
+  const registerCountButton = useCallback((element: HTMLElement | null, itemCount?: number) => {
     countButtonRef.current = element;
+    countButtonItemCountRef.current = itemCount;
   }, []);
 
   useEffect(() => {
