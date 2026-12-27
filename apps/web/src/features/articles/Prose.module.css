@@ -170,9 +170,9 @@
   border: 1px solid var(--app-color-border-field);
   border-radius: var(--app-radius-control);
   box-shadow: var(--app-shadow-raised);
-  /* constraint: 枠の太さの分だけ Expressive Code の上下の余白 (0.125rem) を減らす。外の高さが増えると、帯のない枠で吹き出しが直前のブロックに重なる */
-  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 枠の太さを引いて、外の高さを保つ値で、段のトークンに無い */
-  padding-block: calc(0.125rem - 1px);
+  /* constraint: 枠の太さの分だけ Expressive Code の余白 (上下 0.125rem、左右 0.75rem) を減らし、外の寸法と文字の位置を保つ。外の高さが増えると、帯のない枠で吹き出しが直前のブロックに重なる */
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 枠の太さを引いて、外の寸法と文字の位置を保つ値で、段のトークンに無い */
+  padding: calc(0.125rem - 1px) calc(0.75rem - 1px);
   transform: none;
   transition-property: opacity;
   transition-duration: var(--app-motion-duration-transition);
