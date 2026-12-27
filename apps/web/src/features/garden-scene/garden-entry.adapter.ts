@@ -733,7 +733,6 @@ function openGarden(
       reveal,
       leave,
     });
-    // 組み立ての途中で受けた操作を反映する
     if (build.skipRequested || root.dataset["motion"] === "off") endIntro();
   } catch (err) {
     try {
