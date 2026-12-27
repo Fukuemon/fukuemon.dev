@@ -11,7 +11,7 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number]["value"];
 /** 値を書き換えたときに `html` の要素へ送るイベントの名前 */
 export const THEME_CHANGE = "fd-theme-change";
 
-type ThemeRoot = { readonly dataset: DOMStringMap };
+type ThemeRoot = Pick<HTMLElement, "dataset">;
 
 /** 値が選べる値なら返し、ほかは `undefined` を返す */
 export function parseThemeChoice(value: unknown): ThemeChoice | undefined {

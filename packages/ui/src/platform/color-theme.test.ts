@@ -26,9 +26,13 @@ const blocked = () => {
 
 function applied(saved: string | undefined, search = "") {
   const store = memory(saved);
-  const root = { dataset: {} as DOMStringMap };
+  const dataset: DOMStringMap = {};
+  const root = { dataset };
   applyTheme(root, () => store, search);
-  return { dataset: { ...root.dataset }, saved: store.items.get("fd-theme") };
+  return {
+    dataset: Object.fromEntries(Object.entries(root.dataset)),
+    saved: store.items.get("fd-theme"),
+  };
 }
 
 describe("applyTheme", () => {
@@ -49,15 +53,20 @@ describe("applyTheme", () => {
   });
 
   it("保存できない端末の場合、例外を出さず、属性を書かないこと", () => {
-    const root = { dataset: {} as DOMStringMap };
+    const dataset: DOMStringMap = {};
+    const root = { dataset };
     applyTheme(root, blocked, "");
-    expect({ ...root.dataset }).toStrictEqual({});
+    expect(Object.fromEntries(Object.entries(root.dataset))).toStrictEqual({});
   });
 
   it("保存できない端末で URL に値がある場合、開いているページに当てること", () => {
-    const root = { dataset: {} as DOMStringMap };
+    const dataset: DOMStringMap = {};
+    const root = { dataset };
     applyTheme(root, blocked, "?theme=dark");
-    expect({ ...root.dataset }).toStrictEqual({ theme: "dark", themeSetting: "dark" });
+    expect(Object.fromEntries(Object.entries(root.dataset))).toStrictEqual({
+      theme: "dark",
+      themeSetting: "dark",
+    });
   });
 
   it.each(["light", "dark", "auto"])(
@@ -85,7 +94,10 @@ describe("themeScript", () => {
     const root = document.documentElement;
     localStorage.setItem("fd-theme", "dark");
     try {
-      new Function(themeScript())();
+      const script = document.createElement("script");
+      script.textContent = themeScript();
+      document.head.append(script);
+      script.remove();
       expect(root.dataset["theme"]).toBe("dark");
     } finally {
       localStorage.removeItem("fd-theme");

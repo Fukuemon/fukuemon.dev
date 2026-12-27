@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { stubPlayground } from "../../fixtures/stub-playground";
+import { firstCodeBlock, inkVeil, pageBody } from "../../selectors/color-theme";
+import { siteHeaderThemeReady } from "../../selectors/site-header";
 import { htmlElement } from "../../selectors/garden";
 import { playgroundEmbedFrame } from "../../selectors/article-body";
 import { presetTheme } from "../../widgets/actions/preset-theme";
@@ -19,13 +21,9 @@ const sampleLinks = (page: Page) => page.getByTestId(/^playground-list-sample-/)
 const themeButton = (page: Page) => page.getByTestId("site-header-theme");
 const themeItem = (page: Page, value: string) => page.getByTestId(`site-header-theme-${value}`);
 
-/** island が動き出してから押さないと、押してもメニューが開かないので、開くまで押し直す */
 const openMenu = async (page: Page) => {
-  await expect(async () => {
-    if ((await themeButton(page).getAttribute("aria-expanded")) !== "true")
-      await themeButton(page).click();
-    await expect(themeItem(page, "auto")).toBeVisible({ timeout: 500 });
-  }).toPass();
+  await siteHeaderThemeReady(page).click();
+  await expect(themeItem(page, "auto")).toBeVisible();
 };
 
 const openEmbed = async (page: Page) => {
@@ -97,13 +95,15 @@ test.describe("ライトとダークの切り替え", () => {
       await page.goto("/articles");
       const items = page.getByTestId(/^site-header-(logo|nav-.+|theme)$/);
       await expect(items).toHaveCount(4);
-      const boxes = await items.evaluateAll((elements) =>
-        elements.map((element) => element.getBoundingClientRect().toJSON() as DOMRect),
-      );
+      const boxes: { x: number; y: number; width: number; height: number; right: number }[] = [];
+      for (const item of await items.all()) {
+        const box = await item.boundingBox();
+        if (box !== null) boxes.push({ ...box, right: box.x + box.width });
+      }
       expect(boxes.filter((b) => b.width < 44 || b.height < 44)).toStrictEqual([]);
-      expect(boxes.filter((b) => b.left < 0 || b.right > width)).toStrictEqual([]);
-      expect(new Set(boxes.map((b) => Math.round(b.top + b.height / 2))).size).toBe(1);
-      expect(boxes.every((b, i) => i === 0 || b.left >= (boxes[i - 1]?.right ?? 0))).toBe(true);
+      expect(boxes.filter((b) => b.x < 0 || b.right > width)).toStrictEqual([]);
+      expect(new Set(boxes.map((b) => Math.round(b.y + b.height / 2))).size).toBe(1);
+      expect(boxes.every((b, i) => i === 0 || b.x >= (boxes[i - 1]?.right ?? 0))).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
   }
@@ -111,8 +111,8 @@ test.describe("ライトとダークの切り替え", () => {
   test("端末がダークでライトを選んでいる場合、画面とコードブロックと一覧の背景がライトになること", async ({
     page,
   }) => {
-    const code = page.locator(".expressive-code pre").first();
-    const veil = page.locator(".ink-veil");
+    const code = firstCodeBlock(page);
+    const veil = inkVeil(page);
     const backgrounds = async () => {
       await page.goto("/articles");
       const list = await veil.evaluate((el) => getComputedStyle(el).backgroundImage);
@@ -150,7 +150,7 @@ test.describe("ライトとダークの切り替え", () => {
         }).observe(document, { childList: true, subtree: true });
       });
       await page.goto("/articles");
-      await expect(page.locator("body")).toHaveAttribute("data-theme-at-first-paint", value);
+      await expect(pageBody(page)).toHaveAttribute("data-theme-at-first-paint", value);
     });
   }
 
@@ -182,8 +182,7 @@ test.describe("ライトとダークの切り替え", () => {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: "light", forcedColors: "active" });
-    const background = () =>
-      page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const background = () => pageBody(page).evaluate((el) => getComputedStyle(el).backgroundColor);
     await page.goto("/articles");
     const device = await background();
     await openMenu(page);

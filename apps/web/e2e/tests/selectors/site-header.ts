@@ -19,3 +19,7 @@ export const playgroundNavLink = (page: Page) =>
 
 /** ヘッダーの、ライトとダークを選ぶボタン。 */
 export const siteHeaderThemeButton = (page: Page) => page.getByTestId("site-header-theme");
+
+/** island が動き出した後の、ライトとダークを選ぶボタン。動き出す前に押すと、メニューが開かない。 */
+export const siteHeaderThemeReady = (page: Page) =>
+  page.locator("astro-island:not([ssr]) [data-testid=site-header-theme]");
