@@ -44,7 +44,7 @@ type StageFns = {
  * 季節と時間帯を `html` の `data-season` と `data-time` に書き、最初の訪問かを記録する。
  * 季節と時間帯は、URL の引数（開発のビルドだけ）、表示の設定で選んだ値（`data-season-setting` と `data-time-setting`）、端末の日付と時刻の順に優先する。
  * 庭の表示の設定（`data-garden`）が `off` のときと、場面のバンドルが無いときは、庭を出さない。記録は、庭を出すかに関わらず書く。
- * 庭を出すときは class `stage-on` と `scroll-garden` を付けて、場面のバンドルを読み込む。
+ * 庭を出すときは class `stage-on` を付けて、場面のバンドルを読み込む。
  * 最初の訪問か、「イントロをもう一度見る」から開いたときは、アニメーションの設定（`data-motion`）が `off` でなく、ハイコントラストでもなければ class `intro` も付け、墨の絵と署名のファイルを読み込む。墨の絵と署名のファイルが無いときは、`intro` を付けない。
  * ハイコントラストでは舞台を全て消すので、`intro` を付けない。
  * 設定の属性は、全てのページの `head` の inline script（`shared/site-settings/settings.ts`）が先に書いている。
@@ -68,12 +68,12 @@ export function applyStage(env: StageEnv, fns: StageFns): void {
   const first = fns.takeFirstVisit(env.storage);
   const load = env.load;
   if (root.dataset["garden"] === "off" || !load) return;
-  root.classList.add("stage-on", "scroll-garden");
+  root.classList.add("stage-on");
   const wantsIntro =
     (first || env.introAgain) && root.dataset["motion"] !== "off" && !env.forcedColors;
   const ink = wantsIntro && env.loadInk ? env.loadInk : null;
   if (ink) root.classList.add("intro");
-  const plain = () => root.classList.remove("stage-on", "scroll-garden", "intro");
+  const plain = () => root.classList.remove("stage-on", "intro");
   load(plain);
   if (ink)
     ink(() => {

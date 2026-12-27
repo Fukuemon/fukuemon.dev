@@ -71,7 +71,7 @@ test.describe("トップの庭", () => {
         "aria-checked",
         "false",
       );
-      await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+      await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
       await expect(mainCards(page)).toHaveCount(3);
       await expect(gardenContent(page)).toHaveCSS("opacity", "1");
     });
@@ -254,9 +254,7 @@ test.describe("トップの庭", () => {
             const content = document.querySelector("[data-garden-content]");
             root.dataset["firstThrow"] ??= JSON.stringify({
               introAtThrow,
-              classesLeft: ["stage-on", "scroll-garden", "intro"].filter((name) =>
-                root.classList.contains(name),
-              ),
+              classesLeft: ["stage-on", "intro"].filter((name) => root.classList.contains(name)),
               contentOpacity: content && getComputedStyle(content).opacity,
             });
           });
@@ -272,7 +270,7 @@ test.describe("トップの庭", () => {
       await expect
         .poll(() => plainPage(page))
         .toStrictEqual({ stage: false, cards: 3, contentOpacity: "1" });
-      await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
+      await expect(htmlElement(page)).not.toHaveClass(/stage-on|intro/);
     });
 
     test("場面を描く途中で例外が出た場合、ふつうのページに戻り、本文の不透明度が 1 であること", async ({
@@ -289,7 +287,7 @@ test.describe("トップの庭", () => {
       await expect
         .poll(() => plainPage(page))
         .toStrictEqual({ stage: false, cards: 3, contentOpacity: "1" });
-      await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+      await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     });
 
     test("庭を開いた後に描く途中で例外が出た場合、ふつうのページに戻り、本文の不透明度が 1 であること", async ({
@@ -305,7 +303,7 @@ test.describe("トップの庭", () => {
       await expect
         .poll(() => plainPage(page))
         .toStrictEqual({ stage: false, cards: 3, contentOpacity: "1" });
-      await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+      await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     });
   });
 });

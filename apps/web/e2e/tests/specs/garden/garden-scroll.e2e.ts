@@ -163,7 +163,7 @@ test.describe("スクロールで進むトップの庭", () => {
     page,
   }) => {
     await openGarden(page);
-    await expect(htmlElement(page)).toHaveClass(/scroll-garden/);
+    await expect(htmlElement(page)).toHaveClass(/stage-on/);
     await expect(profileHeading(page)).toBeInViewport();
     await expectCurrentStation(page, 0);
     const start = await sceneImage(page);
@@ -384,7 +384,7 @@ test.describe("スクロールで進むトップの庭", () => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     });
 
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
     await expect(careerHeading(page)).toBeInViewport();
   });
@@ -470,7 +470,7 @@ test.describe("スクロールで進むトップの庭", () => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     });
 
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(portfolioHeading(page)).toBeInViewport();
     await expect(portfolioHeading(page)).toBeFocused();
     await expect(page.getByTestId("top-garden-live")).toHaveText("ポートフォリオ");
@@ -498,7 +498,7 @@ test.describe("スクロールで進むトップの庭", () => {
     await page.getByTestId("top-garden-settings-open").click();
     await page.getByTestId("site-settings-dialog-garden").click();
 
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(portfolioHeading(page)).toBeInViewport();
     await expect(page.getByTestId("top-garden-live")).toHaveText("ポートフォリオ");
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
@@ -522,7 +522,7 @@ test.describe("スクロールで進むトップの庭", () => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     });
 
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(gardenContent(page)).toHaveCSS("opacity", "1");
   });
 
@@ -767,7 +767,7 @@ test.describe("スクロールで進むトップの庭", () => {
     await page.getByTestId("top-garden-scene").evaluate((canvas: HTMLCanvasElement) => {
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
     });
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
     await expect(careerHeading(page)).toBeInViewport();
     await expect(item).toBeFocused();
     const after = await careerHeading(page).boundingBox();
@@ -798,7 +798,7 @@ test.describe("スクロールで進むトップの庭", () => {
       await paragraph.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
       const before = await paragraph.boundingBox();
       await leaveGarden(page);
-      await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden/);
+      await expect(htmlElement(page)).not.toHaveClass(/stage-on/);
       await expect(paragraph).toBeInViewport();
       const after = await paragraph.boundingBox();
       expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(2);
@@ -1032,8 +1032,7 @@ test.describe("新しい庭のイントロ", () => {
           ?.loseContext();
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
     });
-    const introClasses =
-      /\b(stage-on|scroll-garden|intro|enter|scene-ready|garden-ready|no-anim)\b/;
+    const introClasses = /\b(stage-on|intro|enter|scene-ready|garden-ready|no-anim)\b/;
     await page.clock.install();
     await openFirstVisit(page);
     await expect(htmlElement(page)).toHaveAttribute("data-lost-during-enter", "true");

@@ -106,7 +106,7 @@ test.describe("表示の設定とトップの庭", () => {
     );
     await page.waitForLoadState("load");
     expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(3000);
-    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scroll-garden|scene-ready/);
+    await expect(htmlElement(page)).not.toHaveClass(/stage-on|scene-ready/);
     await expect(page.getByTestId("top-garden-stage")).toBeHidden();
   });
 

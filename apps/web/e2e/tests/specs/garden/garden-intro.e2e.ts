@@ -453,7 +453,7 @@ test.describe("場面の準備が遅いとき", () => {
 });
 
 test.describe("イントロの途中でふつうのページに戻る", () => {
-  const INTRO_CLASSES = /\b(stage-on|scroll-garden|intro|enter|scene-ready|garden-ready|no-anim)\b/;
+  const INTRO_CLASSES = /\b(stage-on|intro|enter|scene-ready|garden-ready|no-anim)\b/;
 
   test("文が出てからカメラが止まるまでに表示の設定で庭の表示をオフにすると、ふつうのページに戻り、イントロの class が後から付かない", async ({
     page,
@@ -533,7 +533,7 @@ test.describe("場面のバンドル", () => {
     await page.route(BUNDLE, () => {});
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(html(page)).toHaveClass(/stage-on/);
-    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(html(page)).not.toHaveClass(/stage-on/);
     const at = await page.evaluate(() => performance.now());
     expect(at).toBeGreaterThanOrEqual(6000);
     await expect(stage(page)).toBeHidden();
@@ -547,7 +547,7 @@ test.describe("場面のバンドル", () => {
     await page.route(BUNDLE, () => {});
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(html(page)).toHaveClass(/stage-on/);
-    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden/);
+    await expect(html(page)).not.toHaveClass(/stage-on/);
     expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(6000);
     await expect(heading(page)).toBeVisible();
   });
@@ -557,7 +557,7 @@ test.describe("場面のバンドル", () => {
   }) => {
     await page.route(BUNDLE, (route) => route.abort());
     await page.goto("/");
-    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
+    await expect(html(page)).not.toHaveClass(/stage-on|intro/);
     await expect(inkSvg(page)).toBeHidden();
     await expect(heading(page)).toBeVisible();
   });
@@ -574,7 +574,7 @@ test.describe("墨の絵と署名のファイル", () => {
     await page.route(INK, (route) => route.abort());
     await page.goto("/");
     await expect(html(page)).toHaveClass(/ink-failed/);
-    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
+    await expect(html(page)).not.toHaveClass(/stage-on|intro/);
     await expect(inkSvg(page)).toBeHidden();
     await expect(heading(page)).toBeVisible();
   });
@@ -585,7 +585,7 @@ test.describe("墨の絵と署名のファイル", () => {
     );
     await page.goto("/");
     await expect(html(page)).toHaveClass(/ink-failed/);
-    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
+    await expect(html(page)).not.toHaveClass(/stage-on|intro/);
     await expect(heading(page)).toBeVisible();
   });
 
@@ -597,7 +597,7 @@ test.describe("墨の絵と署名のファイル", () => {
     );
     await page.goto("/");
     await expect(html(page)).toHaveClass(/ink-failed/);
-    await expect(html(page)).not.toHaveClass(/stage-on|scroll-garden|intro/);
+    await expect(html(page)).not.toHaveClass(/stage-on|intro/);
     expect(await page.evaluate(() => performance.now())).toBeGreaterThanOrEqual(6000);
     await expect(inkSvg(page)).toHaveCount(0);
     await expect(heading(page)).toBeVisible();

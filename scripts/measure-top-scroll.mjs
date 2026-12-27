@@ -157,7 +157,7 @@ async function measureOnce(origin, options) {
     const outcome = await page.waitForFunction(
       (plainAfterMs) => {
         const classes = document.documentElement.classList;
-        if (classes.contains("garden-ready") && classes.contains("scroll-garden")) return "ready";
+        if (classes.contains("garden-ready") && classes.contains("stage-on")) return "ready";
         return performance.now() > plainAfterMs && !classes.contains("stage-on") ? "plain" : false;
       },
       PLAIN_AFTER_MS,

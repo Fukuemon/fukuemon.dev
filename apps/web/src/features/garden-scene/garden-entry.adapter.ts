@@ -131,15 +131,7 @@ const wiring = new AbortController();
 
 function leave(): void {
   wiring.abort();
-  root.classList.remove(
-    "stage-on",
-    "scroll-garden",
-    "intro",
-    "enter",
-    "scene-ready",
-    "garden-ready",
-    "no-anim",
-  );
+  root.classList.remove("stage-on", "intro", "enter", "scene-ready", "garden-ready", "no-anim");
 }
 
 /** 画面の中央に最も近い本文の段落を返す */

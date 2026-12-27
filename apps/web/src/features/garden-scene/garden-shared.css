@@ -14,8 +14,6 @@
 :root {
   /* イントロの終わりに、ヘッダー、霞、庭の中のボタンを 0.6 秒で出す */
   --garden-animation-appear: garden-appear 600ms ease both;
-  /* 和紙の文が、庭の中の移動で現れて消える */
-  --garden-transition-card: opacity 700ms ease;
   /* 庭の canvas が、イントロの間に現れる */
   --garden-transition-canvas: opacity 500ms linear;
 }
