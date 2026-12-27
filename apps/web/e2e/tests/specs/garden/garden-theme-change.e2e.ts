@@ -36,7 +36,7 @@ const openGarden = async (
 const shoot = (page: Page) => canvasPng(page.getByTestId("top-garden-scene"));
 
 /** 庭の今の絵が、`same` と同じ色で、`differs` と違う色に描かれるまで待つ */
-const expectDrawnAs = (page: Page, same: string, differs: string) =>
+const expectDrawnAs = (page: Page, same: Buffer, differs: Buffer) =>
   expect
     .poll(async () => {
       const now = await shoot(page);

@@ -156,6 +156,31 @@
   border-color: var(--app-color-border-field);
 }
 
+/* constraint: ヘッダーだけの切り替え点の 22.5rem（360px）。360px 未満では、ナビの余白を広げると 1 段に収まらないので、画面の端を詰めて余白を分ける */
+@media (max-width: 22.499rem) {
+  .header {
+    padding-inline: var(--app-space-xs);
+  }
+
+  .nav {
+    padding-inline: var(--app-space-2xs);
+  }
+
+  .link[href="/playground"] {
+    padding-inline: var(--app-space-xs-sm);
+  }
+}
+
+@media (min-width: 22.5rem) {
+  .nav {
+    padding-inline: var(--app-space-xs);
+  }
+
+  .link {
+    padding-inline: var(--app-space-md);
+  }
+}
+
 @media (min-width: 48rem) {
   .header {
     padding-inline: var(--app-space-xl);

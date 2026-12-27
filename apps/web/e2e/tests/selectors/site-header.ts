@@ -23,3 +23,10 @@ export const siteHeaderThemeButton = (page: Page) => page.getByTestId("site-head
 /** island が動き出した後の、ライトとダークを選ぶボタン。動き出す前に押すと、メニューが開かない。 */
 export const siteHeaderThemeReady = (page: Page) =>
   page.locator("astro-island:not([ssr]) [data-testid=site-header-theme]");
+
+/** 読み上げの対象になっている、ライトとダークを選ぶボタン。対象にならないことを確かめるために名前で拾う。 */
+export const siteHeaderThemeByName = (page: Page) =>
+  siteHeader(page).getByRole("button", { name: /^明るさ/ });
+
+/** ヘッダーの 2 つのリンクを並べる枠。 */
+export const siteHeaderNavList = (page: Page) => siteHeader(page).getByRole("list");

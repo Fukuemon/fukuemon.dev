@@ -2,7 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { stubPlayground } from "../../fixtures/stub-playground";
 import { firstCodeBlock, inkVeil, pageBody } from "../../selectors/color-theme";
-import { siteHeaderThemeButton, siteHeaderThemeReady } from "../../selectors/site-header";
+import {
+  articlesNavLink,
+  playgroundNavLink,
+  siteHeader,
+  siteHeaderNavList,
+  siteHeaderThemeButton,
+  siteHeaderThemeByName,
+  siteHeaderThemeReady,
+} from "../../selectors/site-header";
 import { htmlElement } from "../../selectors/garden";
 import { playgroundEmbedFrame } from "../../selectors/article-body";
 import { presetTheme } from "../../widgets/actions/preset-theme";
@@ -86,7 +94,23 @@ test.describe("ライトとダークの切り替え", () => {
     await expect(siteHeaderThemeButton(page)).toHaveAccessibleName("明るさ: ダーク");
   });
 
-  for (const width of [320, 340, 360, 375, 390]) {
+  for (const { width, edge, bar, articles, playground } of [
+    { width: 359, edge: "4px", bar: "2px", articles: "4px", playground: "6px" },
+    { width: 360, edge: "8px", bar: "4px", articles: "12px", playground: "12px" },
+  ]) {
+    test(`幅 ${width}px で開いた場合、画面の端の余白が ${edge}、ナビの枠が ${bar}、記事が ${articles}、プレイグラウンドが ${playground} になること`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto("/articles");
+      await expect(siteHeader(page)).toHaveCSS("padding-left", edge);
+      await expect(articlesNavLink(page)).toHaveCSS("padding-left", articles);
+      await expect(playgroundNavLink(page)).toHaveCSS("padding-left", playground);
+      await expect(siteHeaderNavList(page)).toHaveCSS("padding-left", bar);
+    });
+  }
+
+  for (const width of [320, 359, 360, 390]) {
     test(`幅 ${width}px で開いた場合、ヘッダーの項目が 1 段で画面に収まり、44px 四方以上を押せること`, async ({
       page,
     }) => {
@@ -302,8 +326,8 @@ test.describe("ライトとダークの切り替え", () => {
     await page.route("**/*.js", (route) => route.abort());
     await page.goto("/articles");
     await expect(siteHeaderThemeButton(page)).toBeHidden();
-    await expect(page.getByRole("button", { name: /^明るさ/ })).toHaveCount(0);
-    await siteHeaderThemeButton(page).evaluate((el) => (el as HTMLElement).focus());
+    await expect(siteHeaderThemeByName(page)).toHaveCount(0);
+    await siteHeaderThemeButton(page).evaluate((el) => el.focus());
     await expect(siteHeaderThemeButton(page)).not.toBeFocused();
     const pending = await boxes();
 
