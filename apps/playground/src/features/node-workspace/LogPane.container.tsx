@@ -22,7 +22,7 @@ export function LogPane() {
   const themeName = useSyncExternalStore(colorScheme.subscribe, colorScheme.getSnapshot);
   const idleHint = embedded && startup.kind === "idle" ? TERMINAL_IDLE_HINT : undefined;
   return (
-    <div className={styles["root"]} data-testid="playground-code-log">
+    <div className={styles["root"]} data-element="ログ" data-testid="playground-code-log">
       <div className={styles["terminal"]}>
         <TerminalFrame
           state={

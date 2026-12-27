@@ -131,6 +131,8 @@ function SqlPaneConsole({
         <div className={styles["toggle"]}>
           <Button
             aria-expanded={isOpen}
+            data-element="テーブルの一覧の開閉ボタン"
+            data-kind="操作"
             data-testid="playground-code-tables-toggle"
             onClick={() => setOpen((open) => !open)}
             size="XS"

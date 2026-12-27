@@ -37,6 +37,9 @@ function relayConnection(socket: Socket, id: string, send: (line: RelayLine) => 
  * DB の中継。path の Unix ドメインソケットで待ち受け、接続ごとに ID を振る。
  * 受けたメッセージを 1 つずつ RELAY_PREFIX を付けた 1 行にして write に渡し、input の行で届いた応答を、その接続に書く。
  * SSLRequest には N を返し、CancelRequest はページに渡さない。待ち受けたら ready の行を書く。
+ *
+ * @param options - 待ち受けるソケットのパス、ページからの入力ストリーム、ページへの書き出し関数
+ * @returns 待ち受けを始めた Unix ドメインソケットのサーバー
  */
 export async function startRelay({
   path,

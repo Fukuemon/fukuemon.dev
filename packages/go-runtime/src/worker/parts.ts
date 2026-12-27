@@ -1,6 +1,10 @@
 /**
  * 分けて配る WASM を全て取得し、順につないだ 1 つの Response にする。どれかを取得できないときは失敗する。
  * Response の content-type を application/wasm にして、取得しながらコンパイルできるようにする。
+ *
+ * @param urls - 分割された WASM ファイルの URL 一覧（結合順）
+ * @param fetchPart - 各パートを取得する関数。省くとグローバルの `fetch` を使う
+ * @returns 結合したバイト列を返す `application/wasm` の Response
  */
 export async function joinParts(
   urls: readonly URL[],

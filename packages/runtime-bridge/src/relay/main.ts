@@ -1,4 +1,4 @@
-// 実行環境の中の Node が動かす、DB の中継のプロセス。1 つ目の引数のパスで待ち受け、標準入出力でページとつなぐ
+/** 実行環境の中の Node が動かす、DB の中継のプロセス。1 つ目の引数のパスで待ち受け、標準入出力でページとつなぐ。 */
 import { startRelay } from "./server";
 
 const path = process.argv[2];

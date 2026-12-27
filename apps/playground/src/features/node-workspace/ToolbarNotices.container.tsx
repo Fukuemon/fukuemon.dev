@@ -1,4 +1,3 @@
-import type { BootNotice } from "@fukuemon/node-runtime";
 import type { Ref } from "react";
 
 import { StateBadgeGroup, type StateBadgeItem } from "../../shared/notices/StateBadgeGroup";
@@ -14,7 +13,7 @@ import {
   SAVE_OVER_LIMIT_DETAIL,
   reloadNoticeMessage,
 } from "./messages.logic";
-import type { ReloadNotice } from "./session-state.logic";
+import type { ReloadNotice, SessionBootNotice } from "./session-state.logic";
 import styles from "./ToolbarNotices.module.css";
 
 const RESTART_READ_FAILED = {
@@ -41,7 +40,7 @@ export function useToolbarNotices({
 }: {
   reloadNotice: ReloadNotice | undefined;
   installWarning: boolean;
-  bootNotice?: BootNotice | undefined;
+  bootNotice?: SessionBootNotice | undefined;
   installFailed: boolean;
   restartReadFailed: boolean;
   commandFailed: boolean;
@@ -56,6 +55,7 @@ export function useToolbarNotices({
       tone: "warning",
       urgency: "status",
       testId: "playground-code-reload-notice",
+      mark: { "data-element": "読み込み直しの知らせ" },
     },
   );
   useToastWhile(
@@ -66,6 +66,7 @@ export function useToolbarNotices({
           tone: "warning",
           urgency: "status",
           testId: "playground-code-install-warning",
+          mark: { "data-element": "install の前の注意" },
         }
       : undefined,
   );
@@ -105,14 +106,16 @@ export function toolbarBadgeItems({
   restartReadFailed,
   commandFailed,
 }: {
-  bootNotice?: BootNotice | undefined;
+  bootNotice?: SessionBootNotice | undefined;
   installFailed: boolean;
   versionChanged: boolean;
   restartReadFailed: boolean;
   commandFailed: boolean;
 }): StateBadgeItem[] {
   const notPersisted =
-    bootNotice === "not-persisted" || bootNotice === "not-persisted-browser"
+    bootNotice === "not-persisted" ||
+    bootNotice === "not-persisted-previous" ||
+    bootNotice === "not-persisted-browser"
       ? BOOT_NOTICES[bootNotice]
       : undefined;
   const items: StateBadgeItem[] = [];

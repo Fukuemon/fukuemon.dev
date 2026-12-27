@@ -13,6 +13,7 @@ export type Runtimes = {
   sql: SqlDatabase & WireProtocolDatabase;
 };
 
+/** 実行環境を登録し、組になった実行環境の間のつなぎを管理するインターフェース。 */
 export type RuntimeBridge = {
   /** 実行環境を登録し、両方が登録された組のつなぎを張る。同じ種類を登録し直すと、前のものを外す。返す関数で外す。 */
   register: <K extends keyof Runtimes>(kind: K, runtime: Runtimes[K]) => () => void;
@@ -25,6 +26,16 @@ export type RuntimeBridge = {
 /**
  * 実行環境を登録する口。実行環境の間の要求は、全てここで張るつなぎを通る。
  * 今のつなぎは、Node のコードから PGlite へのつなぎ（node と sql の組）だけである。
+ *
+ * @param options - 差し替える中継スクリプトの文字列。省くとバンドル済みの中継スクリプトを使う
+ * @returns 実行環境の登録・待機・破棄を行うブリッジ
+ * @example
+ * const bridge = createRuntimeBridge();
+ * const unregisterSql = bridge.register("sql", database);
+ * const unregisterNode = bridge.register("node", nodeRuntime);
+ * await bridge.ready();
+ * unregisterNode();
+ * unregisterSql();
  */
 export function createRuntimeBridge({
   relay = relaySource,

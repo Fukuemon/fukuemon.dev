@@ -127,6 +127,24 @@ describe("nameError", () => {
   });
 });
 
+describe("nameError の使えない名前", () => {
+  const unsafe =
+    "名前に \\ を含めることと、__proto__ という名前にすることはできません。別の名前にしてください。";
+
+  it.each([
+    ["a\\b", "a\\b"],
+    ["a\u0000b", "a\u0000b"],
+    ["__proto__", "__proto__"],
+    ["__proto__", "lib/__proto__"],
+  ])("%j（パス %j）は断る", (name, path) => {
+    expect(nameError(name, path, new Set())).toBe(unsafe);
+  });
+
+  it("constructor は断らない", () => {
+    expect(nameError("constructor", "constructor", new Set())).toBeUndefined();
+  });
+});
+
 describe("nameErrorInRuntime", () => {
   const existing = new Set(["index.js"]);
   const paths = new Set(["node_modules/cookie/index.js"]);

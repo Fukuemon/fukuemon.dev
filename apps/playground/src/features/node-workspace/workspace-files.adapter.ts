@@ -1,7 +1,28 @@
 import type { FileEntry, NodeRuntime } from "@fukuemon/node-runtime";
 
 import { createStore } from "../../shared/store/store";
-import { type DraftEdit, sameFileTree } from "./draft-table.logic";
+import {
+  type DraftEdit,
+  type DraftEditTiming,
+  type RecordedDraftEdit,
+  editRefusalOf,
+  sameFileTree,
+} from "./draft-table.logic";
+import { PREVIOUS_EDIT_PENDING_MESSAGE, RESTART_READING_MESSAGE } from "./messages.logic";
+
+const refusedErrors = new WeakSet<Error>();
+
+/** 構造の操作を実行せずに断ったときの Error を作る。message は利用者に見せる文である。 */
+const createStructuralEditRefusedError = (message: string): Error => {
+  const error = new Error(message);
+  error.name = "StructuralEditRefusedError";
+  refusedErrors.add(error);
+  return error;
+};
+
+/** 構造の操作を実行せずに断った Error かを返す。 */
+export const isStructuralEditRefusedError = (error: unknown): error is Error =>
+  error instanceof Error && refusedErrors.has(error);
 
 /** 書き込み先として切り替える、ツリー用とエディタ用のファイル操作の組。 */
 export type WorkspaceFilesTarget = {
@@ -11,11 +32,11 @@ export type WorkspaceFilesTarget = {
 
 /** 起動し直しの読み込み中に控えた操作を取り出す口。 */
 type EditRecorder = {
-  /** 記録を止め、重ねるべき操作を呼んだ順で返す。失敗した操作は含まない。 */
-  stop: () => DraftEdit[];
-  /** 記録対象に、失敗していない構造の変更（ディレクトリ作成・名前変更・削除）があるか。 */
+  /** 記録を止め、重ねるべき操作を時間関係付きで呼んだ順に返す。失敗した操作は含まない。 */
+  stop: () => RecordedDraftEdit[];
+  /** 読み込み中に完了したか未完了の、失敗していない構造の変更（ディレクトリ作成・名前変更・削除）があるか。 */
   hasStructuralEdits: () => boolean;
-  /** 記録対象の未完了の構造の変更が終わるのを待つ Promise の一覧を返す。 */
+  /** 未完了の構造の変更が終わるのを待つ Promise の一覧を返す。 */
   pendingStructural: () => Promise<void>[];
 };
 
@@ -28,14 +49,17 @@ export type WorkspaceFiles = {
   editorFiles: NodeRuntime["files"];
   /** 書き込み先を切り替える。await を挟まず同期的に tree と changes の購読先を替える。 */
   switchTo: (next: WorkspaceFilesTarget) => void;
-  /** 前の世代の未完了・待機中の書き込みを捨てて解決し、新しい世代の書き込み列へ切り替える。 */
-  discardPendingWrites: () => void;
+  /** 前の世代の未完了・待機中の書き込みと構造の変更を捨てて解決し、新しい世代へ切り替える。reset が真のときは初期状態への戻し回数も増やす。 */
+  discardPendingWrites: (options?: { reset?: boolean }) => void;
   /** 書き込みの記録を始める。返す recorder の stop を呼ぶと記録を止め、未完了の操作とその間の操作の一覧を呼んだ順で返す。 */
   recordEdits: () => EditRecorder;
+  /** 起動し直しの読み込みの間として、構造の操作と、読み込みを始めた後の操作が使った名前の再利用を断り始める。返す関数でやめる。エディタの入力は断らない。 */
+  refuseStructuralEdits: () => () => void;
 };
 
 type TrackedOperation = {
   edit: DraftEdit;
+  isNewFile: boolean;
   settled: boolean;
   failed: boolean;
   settledAt: number;
@@ -44,6 +68,8 @@ type TrackedOperation = {
 
 type WriteGeneration = {
   discarded: boolean;
+  /** 起動し直しの読み込みを始めた時点の settleSeq。読み込みの間でないときは undefined である。 */
+  readingSince: number | undefined;
   writeQueues: Map<string, Promise<void>>;
   onDiscard: Set<() => void>;
   operations: TrackedOperation[];
@@ -52,42 +78,45 @@ type WriteGeneration = {
 
 const createGeneration = (): WriteGeneration => ({
   discarded: false,
+  readingSince: undefined,
   writeQueues: new Map(),
   onDiscard: new Set(),
   operations: [],
   recorders: new Set(),
 });
 
-const editPaths = (edit: DraftEdit): readonly string[] =>
-  edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
-
-const pathsOverlap = (a: string, b: string): boolean =>
-  a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
-
 const isStructuralEdit = (edit: DraftEdit): boolean => edit.kind !== "write";
 
+const classifyTiming = (entry: TrackedOperation, startedAt: number): DraftEditTiming => {
+  if (!entry.settled) return "pending";
+  return entry.settledAt > startedAt ? "during-read" : "before-read";
+};
+
 /**
- * 記録開始時点で未完了だった操作と、それより後に完了した操作のうちパスが重なるもの、
- * および開始後に完了した操作を呼んだ順で集める。失敗した操作は除く。
+ * 記録開始時点で未完了だった操作か開始後に完了した操作のうち最も古いものから末尾までを、
+ * 読み込みとの時間関係（before-read / during-read / pending）付きで呼んだ順に集める。失敗した操作は除く。
  */
-const collectOperations = (gen: WriteGeneration, startedAt: number): TrackedOperation[] => {
-  const result: TrackedOperation[] = [];
-  const activePaths: string[] = [];
+const collectOperations = (
+  gen: WriteGeneration,
+  startedAt: number,
+): (RecordedDraftEdit & { done: Promise<void> })[] => {
+  const result: (RecordedDraftEdit & { done: Promise<void> })[] = [];
+  let active = false;
   for (const entry of gen.operations) {
     if (entry.failed) continue;
-    const paths = editPaths(entry.edit);
-    if (!entry.settled || entry.settledAt > startedAt) {
-      result.push(entry);
-      activePaths.push(...paths);
-      continue;
-    }
-    if (activePaths.some((active) => paths.some((path) => pathsOverlap(active, path)))) {
-      result.push(entry);
-      activePaths.push(...paths);
-    }
+    const timing = classifyTiming(entry, startedAt);
+    if (!active && timing === "before-read") continue;
+    active = true;
+    result.push({ edit: entry.edit, timing, done: entry.done });
   }
   return result;
 };
+
+const resetCounts = new WeakMap<NodeRuntime["files"], () => number>();
+
+/** 指定したファイル操作で「初期の状態に戻す」により未完了の操作が破棄された回数を返す。埋め込み枠以外の操作では 0 を返す。 */
+export const fileResetCount = (files: NodeRuntime["files"]): number =>
+  resetCounts.get(files)?.() ?? 0;
 
 /**
  * エディタとツリーに渡す、替わらないファイル操作を作る。
@@ -99,6 +128,7 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
   const listeners = new Set<(paths: readonly string[]) => void>();
   let currentGeneration = createGeneration();
   let settleSeq = 0;
+  let resets = 0;
 
   let unsubTree: () => void = () => undefined;
   let unsubChanges: () => void = () => undefined;
@@ -120,13 +150,20 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
   bindTarget(initial);
 
   const trimSettled = (gen: WriteGeneration) => {
-    if (gen.recorders.size > 0) return;
+    // constraint: 読み込みの間は、完了した操作も断る判定に使うので残す
+    if (gen.recorders.size > 0 || gen.readingSince !== undefined) return;
     while (gen.operations[0]?.settled) gen.operations.shift();
   };
 
-  const trackOperation = (gen: WriteGeneration, edit: DraftEdit, promise: Promise<void>) => {
+  const trackOperation = (
+    gen: WriteGeneration,
+    edit: DraftEdit,
+    promise: Promise<void>,
+    isNewFile = false,
+  ) => {
     const entry: TrackedOperation = {
       edit,
+      isNewFile,
       settled: false,
       failed: false,
       settledAt: 0,
@@ -150,12 +187,8 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     gen.operations.push(entry);
   };
 
-  /** 同じパスの書き込みを世代ごとの列に直列に並べる。前の書き込みが失敗しても次を止めず、捨てられた世代は新しい書き込み先へ流さない。 */
-  const enqueueWrite = (
-    gen: WriteGeneration,
-    path: string,
-    run: () => Promise<void>,
-  ): Promise<void> =>
+  /** 操作の Promise を世代に結び付け、世代の破棄時に 1 回だけ解決して監視を外し、後から元の Promise が失敗しても未処理の拒否にしない。 */
+  const guardOperation = (gen: WriteGeneration, run: () => Promise<void>): Promise<void> =>
     new Promise<void>((resolve, reject) => {
       let settled = false;
       const finish = (complete: () => void) => {
@@ -167,15 +200,34 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
       const onDiscard = () => finish(resolve);
       gen.onDiscard.add(onDiscard);
 
-      const execute = (): Promise<void> => {
-        if (gen.discarded) return Promise.resolve();
-        try {
-          return run();
-        } catch (error) {
-          return Promise.reject(error);
-        }
-      };
+      let raw: Promise<void>;
+      try {
+        raw = run();
+      } catch (error) {
+        finish(() => reject(error));
+        return;
+      }
+      void raw.then(
+        () => finish(resolve),
+        (error: unknown) => finish(() => reject(error)),
+      );
+    });
 
+  /** 同じパスの書き込みを世代ごとの列に直列に並べる。前の書き込みが失敗しても次を止めず、捨てられた世代は新しい書き込み先へ流さない。 */
+  const enqueueWrite = (
+    gen: WriteGeneration,
+    path: string,
+    run: () => Promise<void>,
+  ): Promise<void> => {
+    const execute = (): Promise<void> => {
+      if (gen.discarded) return Promise.resolve();
+      try {
+        return run();
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    };
+    return guardOperation(gen, () => {
       const previous = gen.writeQueues.get(path);
       const current = previous ? previous.catch(() => undefined).then(execute) : execute();
       const tail = current.catch(() => undefined);
@@ -183,11 +235,78 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
       void tail.finally(() => {
         if (gen.writeQueues.get(path) === tail) gen.writeQueues.delete(path);
       });
-      void current.then(
-        () => finish(resolve),
-        (error: unknown) => finish(() => reject(error)),
-      );
+      return current;
     });
+  };
+
+  /** 読み取りや確認の間に世代が変わったら、古い結果を捨てて現在の書き込み先でやり直す。 */
+  const readLatest = async <T>(
+    kind: "files" | "editorFiles",
+    operation: (files: NodeRuntime["files"]) => Promise<T>,
+  ): Promise<T> => {
+    type Outcome = { kind: "value"; value: T } | { kind: "discarded" };
+    for (;;) {
+      const gen = currentGeneration;
+      let onDiscard: (() => void) | undefined;
+      const discarded = new Promise<Outcome>((resolve) => {
+        onDiscard = () => resolve({ kind: "discarded" });
+        gen.onDiscard.add(onDiscard);
+      });
+      let outcome: Outcome;
+      try {
+        outcome = await Promise.race([
+          operation(target[kind]).then(
+            (value): Outcome => ({ kind: "value", value }),
+            (error: unknown): Outcome => {
+              if (currentGeneration !== gen) return { kind: "discarded" };
+              throw error;
+            },
+          ),
+          discarded,
+        ]);
+      } finally {
+        if (onDiscard) gen.onDiscard.delete(onDiscard);
+      }
+      if (outcome.kind === "value" && currentGeneration === gen) return outcome.value;
+    }
+  };
+
+  const refusalOf = (
+    gen: WriteGeneration,
+    edit: DraftEdit,
+    isNewFile: boolean,
+  ): string | undefined => {
+    const { readingSince } = gen;
+    const previous = gen.operations
+      .filter((entry) => !entry.failed)
+      .map((entry) => ({
+        edit: entry.edit,
+        isNewFile: entry.isNewFile,
+        timing: classifyTiming(entry, readingSince ?? Number.POSITIVE_INFINITY),
+      }));
+    const refusal = editRefusalOf(previous, { edit, isNewFile }, readingSince !== undefined);
+    if (refusal === undefined) return undefined;
+    return refusal === "pending" ? PREVIOUS_EDIT_PENDING_MESSAGE : RESTART_READING_MESSAGE;
+  };
+
+  /** 断る条件に当たれば実行せずに拒み、そうでなければ実行して記録する。 */
+  const submit = (
+    gen: WriteGeneration,
+    edit: DraftEdit,
+    isNewFile: boolean,
+    run: () => Promise<void>,
+  ): Promise<void> => {
+    const refusal = refusalOf(gen, edit, isNewFile);
+    if (refusal !== undefined) return Promise.reject(createStructuralEditRefusedError(refusal));
+    const promise = run();
+    trackOperation(gen, edit, promise, isNewFile);
+    return promise;
+  };
+
+  const submitStructural = (edit: DraftEdit, run: () => Promise<void>): Promise<void> => {
+    const gen = currentGeneration;
+    return submit(gen, edit, false, () => guardOperation(gen, run));
+  };
 
   const makeApi = (kind: "files" | "editorFiles"): NodeRuntime["files"] => ({
     tree,
@@ -197,40 +316,35 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
         return () => listeners.delete(onChange);
       },
     },
-    exists: (path) => target[kind].exists(path),
-    read: (path) => target[kind].read(path),
+    exists: (path) => readLatest(kind, (files) => files.exists(path)),
+    read: (path) => readLatest(kind, (files) => files.read(path)),
     readAll: (options) => target[kind].readAll(options),
     write: (path, contents) => {
       const gen = currentGeneration;
-      const promise = enqueueWrite(gen, path, () => target[kind].write(path, contents));
-      trackOperation(gen, { kind: "write", path, contents }, promise);
-      return promise;
+      return submit(gen, { kind: "write", path, contents }, kind === "files", () =>
+        enqueueWrite(gen, path, () => target[kind].write(path, contents)),
+      );
     },
-    createDirectory: (path) => {
-      const gen = currentGeneration;
-      const promise = target[kind].createDirectory(path);
-      trackOperation(gen, { kind: "create-directory", path }, promise);
-      return promise;
-    },
-    rename: (from, to) => {
-      const gen = currentGeneration;
-      const promise = target[kind].rename(from, to);
-      trackOperation(gen, { kind: "rename", from, to }, promise);
-      return promise;
-    },
-    remove: (path) => {
-      const gen = currentGeneration;
-      const promise = target[kind].remove(path);
-      trackOperation(gen, { kind: "remove", path }, promise);
-      return promise;
-    },
+    createDirectory: (path) =>
+      submitStructural({ kind: "create-directory", path }, () =>
+        target[kind].createDirectory(path),
+      ),
+    rename: (from, to) =>
+      submitStructural({ kind: "rename", from, to }, () => target[kind].rename(from, to)),
+    remove: (path) => submitStructural({ kind: "remove", path }, () => target[kind].remove(path)),
   });
 
+  const apiFiles = makeApi("files");
+  const apiEditorFiles = makeApi("editorFiles");
+  resetCounts.set(apiFiles, () => resets);
+  resetCounts.set(apiEditorFiles, () => resets);
+
   return {
-    files: makeApi("files"),
-    editorFiles: makeApi("editorFiles"),
+    files: apiFiles,
+    editorFiles: apiEditorFiles,
     switchTo: bindTarget,
-    discardPendingWrites: () => {
+    discardPendingWrites: ({ reset = false } = {}) => {
+      if (reset) resets += 1;
       const old = currentGeneration;
       old.discarded = true;
       currentGeneration = createGeneration();
@@ -249,16 +363,28 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
           if (stopped) return [];
           stopped = true;
           gen.recorders.delete(token);
-          const edits = collectOperations(gen, startedAt).map((entry) => entry.edit);
+          const edits = collectOperations(gen, startedAt).map(({ edit, timing }) => ({
+            edit,
+            timing,
+          }));
           trimSettled(gen);
           return edits;
         },
         hasStructuralEdits: () =>
-          collectOperations(gen, startedAt).some((entry) => isStructuralEdit(entry.edit)),
+          collectOperations(gen, startedAt).some(
+            ({ edit, timing }) => timing !== "before-read" && isStructuralEdit(edit),
+          ),
         pendingStructural: () =>
           collectOperations(gen, startedAt)
-            .filter((entry) => isStructuralEdit(entry.edit) && !entry.settled)
-            .map((entry) => entry.done),
+            .filter(({ edit, timing }) => timing === "pending" && isStructuralEdit(edit))
+            .map(({ done }) => done),
+      };
+    },
+    refuseStructuralEdits: () => {
+      const gen = currentGeneration;
+      gen.readingSince = settleSeq;
+      return () => {
+        gen.readingSince = undefined;
       };
     },
   };

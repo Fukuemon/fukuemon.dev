@@ -10,6 +10,7 @@ import type { RuntimeBridge } from "@fukuemon/runtime-bridge";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
 import type { DraftFiles } from "./draft-files.adapter";
+import type { DraftTable, RecordedDraftEdit } from "./draft-table.logic";
 import type { LogTerminal, createLogTerminal } from "./log-terminal.adapter";
 import type { RecordSaver } from "./record-saver.adapter";
 import type { WorkspaceFiles } from "./workspace-files.adapter";
@@ -67,6 +68,9 @@ export type Startup =
 /** 読み込み直しの知らせの本文の出し分け。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export type ReloadNotice = "restored" | "missing";
 
+/** セッションが画面へ出す起動の知らせ。埋め込み枠で同じタブの前の実行環境がまだディスクを使っているときだけ not-persisted-previous で区別する。 */
+export type SessionBootNotice = BootNotice | "not-persisted-previous";
+
 /** 起動した 1 つの実行環境と、その上で起動したもの。 */
 export type Instance = {
   runtime?: NodeRuntime;
@@ -85,11 +89,15 @@ export type Instance = {
   disposed: boolean;
   /** 実行環境が、起動の段階を知らせたか。 */
   staged: boolean;
+  /** 記事の枠で起動したこの実行環境が、このタブのディスクのロックを保持したか。 */
+  holdsDisk: boolean;
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
   /** 破棄するときに、この実行環境で実行中のファイル操作の保存待ちを外す。 */
   cancelPendingWrites: () => void;
+  /** bridge へ登録したこの実行環境の DB のつなぎを外す。記事の枠で破棄や DB 消去の前に呼ぶ。 */
+  unregisterBridge: () => void;
 };
 
 /**
@@ -109,7 +117,7 @@ export type SessionState = {
   commandFailed: WritableStore<boolean>;
   bootFailed: WritableStore<boolean>;
   /** 今の実行環境が起動で出した知らせ。 */
-  bootNotice: WritableStore<BootNotice | undefined>;
+  bootNotice: WritableStore<SessionBootNotice | undefined>;
   restartReadFailed: WritableStore<boolean>;
   versionChanged: WritableStore<boolean>;
   busy: WritableStore<boolean>;
@@ -125,6 +133,8 @@ export type SessionState = {
   onBootStart?: () => void;
   /** 起動途中の差を 1 回書き込むときの上限時間（ms）。テストから差し替える。 */
   writeTimeoutMs?: number;
+  /** 起動し直しの読み込み後に操作を重ねる処理。テストから差し替える。 */
+  replayEdits?: (table: DraftTable, edits: readonly RecordedDraftEdit[]) => DraftTable;
   /** 今の実行環境。起動し直すと、新しい実行環境に替わる。 */
   current: Instance;
   /** 次に起動するときに渡すファイル。起動し直すたびに替わる。 */
@@ -135,4 +145,8 @@ export type SessionState = {
   visitorActed: boolean;
   /** 起動し直している間に、入力欄の SQL を替えたか。起動した後に保存する。 */
   sqlChangedWhileRelaunching: boolean;
+  /** 記事の枠で「初期の状態に戻す」を処理している間は true である。その間の端末入力を捨てるために使う。 */
+  resetting: boolean;
+  /** 記事の枠でディスクを保持したまま破棄が終わっていない前の実行環境の数。 */
+  pendingDiskDisposes: number;
 };

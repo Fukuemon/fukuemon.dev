@@ -1,16 +1,55 @@
-import { BootError, type BootOptions, type NodeRuntime } from "@fukuemon/node-runtime";
+import {
+  BootError,
+  type BootNotice,
+  type BootOptions,
+  type NodeRuntime,
+} from "@fukuemon/node-runtime";
 
 import { createDraftTable } from "./draft-table.logic";
 import { flushDraftToRuntime } from "./flush-draft.adapter";
 import { isInstallUpToDate } from "./install-skip.logic";
 import { createLogTerminal } from "./log-terminal.adapter";
 import { attachSaveWatch } from "./save-watch.adapter";
-import type { Instance, NodeProject, RuntimeResult, SessionState } from "./session-state.logic";
+import type {
+  Instance,
+  NodeProject,
+  RuntimeResult,
+  SessionBootNotice,
+  SessionState,
+} from "./session-state.logic";
 import { forVisitor } from "./visitor-files.adapter";
 import { withTimeout } from "./with-timeout.adapter";
 
 /** 実行のボタンで、前の起動のコマンドの終了を待つ上限（ms）。ポートが空くのを待つためである。 */
 const STOP_TIMEOUT_MS = 2_000;
+
+/** 記事の枠で、前の実行環境の破棄を待つ上限（ms）。超えたら待つのをやめて次へ進む。 */
+export const DISPOSE_TIMEOUT_MS = 5_000;
+
+/**
+ * 記事の枠で実行環境を破棄し、DISPOSE_TIMEOUT_MS のうちに終わらなければ待つのをやめる。
+ * ディスクのロックを保持していた実行環境の破棄が終わらない間は pendingDiskDisposes を増やし、次の起動で原因を区別できるようにする。
+ */
+export const disposeWithTimeout = async (
+  runtime: NodeRuntime | undefined,
+  message: string,
+  trackDisk?: { state: SessionState; holdsDisk: boolean },
+): Promise<void> => {
+  if (!runtime) return;
+  const tracksDisk = trackDisk?.holdsDisk === true;
+  if (tracksDisk) trackDisk.state.pendingDiskDisposes += 1;
+  const disposing = runtime
+    .dispose()
+    .catch((error: unknown) => {
+      console.error(message, error);
+    })
+    .finally(() => {
+      if (tracksDisk) trackDisk.state.pendingDiskDisposes -= 1;
+    });
+  await withTimeout(disposing, DISPOSE_TIMEOUT_MS).catch((error: unknown) => {
+    console.error(message, error);
+  });
+};
 
 /** DB を使うプロジェクトのときだけ、訪問者のプロセスに DB の接続先を渡す。 */
 const bootOptions = (
@@ -29,6 +68,7 @@ const bootEvents = (
   instance: Instance,
   displayAutoStart: () => boolean,
   isFailed: () => boolean,
+  mapNotice?: (notice: BootNotice) => SessionBootNotice,
 ): Pick<BootOptions, "onStage" | "onNotice"> => {
   const isCurrent = () => state.current === instance && !isFailed();
   return {
@@ -38,7 +78,7 @@ const bootEvents = (
       state.startup.set({ kind: "installing", autoStart: displayAutoStart(), stage });
     },
     onNotice: (notice) => {
-      if (isCurrent()) state.bootNotice.set(notice);
+      if (isCurrent()) state.bootNotice.set(mapNotice ? mapNotice(notice) : notice);
     },
   };
 };
@@ -59,15 +99,20 @@ export const createInstance = (
         state.visitorActed = true;
         onTerminalInput?.();
       },
-      { queueBeforeShell: state.embedded },
+      {
+        queueBeforeShell: state.embedded,
+        ...(state.embedded && { dropInput: () => state.resetting }),
+      },
     ),
     commandQueue: Promise.resolve(),
     touched,
     disposed: false,
     staged: false,
+    holdsDisk: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
     cancelPendingWrites: () => undefined,
+    unregisterBridge: () => undefined,
   };
   return instance;
 };
@@ -138,7 +183,10 @@ const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
 export const bootEmbedded = (
   state: SessionState,
   instance: Instance,
-  { displayAutoStart = () => false }: { displayAutoStart?: () => boolean } = {},
+  {
+    displayAutoStart = () => false,
+    skipSaveNow = false,
+  }: { displayAutoStart?: () => boolean; skipSaveNow?: boolean } = {},
 ): Promise<RuntimeResult> => {
   const { startup, bootFailed, draft, workspaceFiles } = state;
   if (!draft || !workspaceFiles) {
@@ -151,12 +199,27 @@ export const bootEmbedded = (
   return (async (): Promise<RuntimeResult> => {
     let failed = false;
     let runtime: NodeRuntime | undefined;
+    let gotNotPersisted = false;
+    const hadPendingDiskDispose = state.pendingDiskDisposes > 0;
     try {
       const booted = draft.snapshot();
       const events = state.reportsBoot
-        ? bootEvents(state, instance, displayAutoStart, () => failed)
+        ? bootEvents(
+            state,
+            instance,
+            displayAutoStart,
+            () => failed,
+            (notice) => {
+              if (notice === "not-persisted") {
+                gotNotPersisted = true;
+                return hadPendingDiskDispose ? "not-persisted-previous" : "not-persisted";
+              }
+              return notice;
+            },
+          )
         : {};
       runtime = await state.boot(bootOptions(state.project, booted.files, events));
+      instance.holdsDisk = !gotNotPersisted;
       const startedRuntime = runtime;
       await flushDraftToRuntime(
         startedRuntime.files,
@@ -168,7 +231,7 @@ export const bootEmbedded = (
           const saveNow =
             instance.touched &&
             (state.recordSaver.savePending.getSnapshot() || state.sqlChangedWhileRelaunching) &&
-            !state.recordSaver.overLimit.getSnapshot();
+            !(skipSaveNow && state.recordSaver.overLimit.getSnapshot());
           state.sqlChangedWhileRelaunching = false;
           attachSaveWatch(state, instance, startedRuntime.files, { saveNow });
           workspaceFiles.switchTo(forVisitor(state, instance, startedRuntime.files));
@@ -180,7 +243,7 @@ export const bootEmbedded = (
       if (instance.staged && state.current === instance) {
         startup.set({ kind: "installing", autoStart: displayAutoStart() });
       }
-      state.bridge.register("node", startedRuntime);
+      instance.unregisterBridge = state.bridge.register("node", startedRuntime);
       void startInstall(instance, startedRuntime)
         .then((code) => {
           instance.resolveInstall(code);
@@ -223,11 +286,10 @@ export const bootEmbedded = (
         });
       }
       console.error("実行環境を起動できない", error);
-      if (runtime) {
-        await runtime.dispose().catch((disposeError: unknown) => {
-          console.error("反映に失敗した実行環境を破棄できない", disposeError);
-        });
-      }
+      await disposeWithTimeout(runtime, "反映に失敗した実行環境を破棄できない", {
+        state,
+        holdsDisk: instance.holdsDisk,
+      });
       return { kind: "unavailable", reason };
     }
   })();

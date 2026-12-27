@@ -1,0 +1,40 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import { NoticePanel } from "./NoticePanel";
+import * as Stories from "./NoticePanel.stories";
+
+<Meta of={Stories} />
+
+# NoticePanel
+
+件数のボタンから開き、「今の状態」と「これまでの通知」をまとめて読む「お知らせ」の面。  
+1 件につき復帰の操作を 1 つまで置け、閉じるとフォーカスを元のボタンへ戻す。
+
+## 規則
+
+規則の本文は、次の文書のセクションにある。
+
+- 使う場面、使わない場面、変種、状態、内容の制約、キーボードの操作: `packages/ui/design/components.md` の「コンポーネント」の「NoticePanel」
+- 出し分け、読み上げ、履歴の保持、Toast との排他: `packages/ui/design/components.md` の「パターン」の「知らせの出し分け」
+- 当たる原則: `packages/ui/DESIGN.md` の「画面を作るときの原則」の次の ID
+  - `STATE-NOT-COLOR-ONLY`
+  - `TARGET-SIZE`
+  - `LAYOUT-OVERFLOW`
+
+## 状態
+
+### 空
+
+今の状態が無いときは「今、知らせることはありません。」と出す。
+
+<Canvas of={Stories.Empty} />
+
+### 5 件
+
+失敗・注意・お知らせの順に並び、1 件につき復帰の操作を 1 つまで置ける。閉じた通知と、別の通知に置き換わった失敗・注意・お知らせの通知は「これまでの通知」に並ぶ。
+
+<Canvas of={Stories.FiveItems} />
+
+## props
+
+<ArgTypes of={NoticePanel} />

@@ -11,6 +11,7 @@ export function Breadcrumbs({ path }: { path: string }) {
     <ol
       aria-label="ファイルのパス"
       className={styles["list"]}
+      data-element="パンくず"
       data-testid="playground-code-breadcrumbs"
     >
       {segments.map((segment, index) => (

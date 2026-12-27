@@ -1,9 +1,4 @@
-import {
-  type BootNotice,
-  type BootOptions,
-  type NodeRuntime,
-  type Store,
-} from "@fukuemon/node-runtime";
+import { type BootOptions, type NodeRuntime, type Store } from "@fukuemon/node-runtime";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 import type { SqlDatabase } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, createBrowserDatabase } from "@fukuemon/sql-runtime/worker";
@@ -34,6 +29,7 @@ import type {
   NodeProject,
   ReloadNotice,
   RuntimeResult,
+  SessionBootNotice,
   SessionState,
   Startup,
   SupportCheck,
@@ -69,7 +65,7 @@ export type NodeSession = {
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
   bootFailed: Store<boolean>;
   /** 今の実行環境が起動で出した知らせ。省くか undefined のときは、知らせを出さない。 */
-  bootNotice?: Store<BootNotice | undefined>;
+  bootNotice?: Store<SessionBootNotice | undefined>;
   /** IndexedDB に保存したファイルがあるか。 */
   hasSaved: Store<boolean>;
   /** 保存したファイルの初期ファイルのバージョンが、プロジェクトのものと違うか。記事から開いていないページ（デフォルトのプロジェクトとサンプル）では、いつも false である。 */
@@ -99,7 +95,7 @@ export type NodeSession = {
   run: () => Promise<void>;
   /** 作業ディレクトリのファイルを読んでから、実行環境を起動し直す。起動のコマンドは実行しない。 */
   restart: () => Promise<void>;
-  /** 保存したファイルを消し、初期ファイルに戻す。トップレベルでは初めて開いたときと同じく起動し直して起動のコマンドも実行する。記事の枠では、起動の前は起動せずに表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。消せないときは失敗し、起動し直さない。 */
+  /** 保存したファイルを消し、初期ファイルに戻す。トップレベルでは初めて開いたときと同じく起動し直して起動のコマンドも実行する。記事の枠では、起動の前と起動に失敗した後は起動せずに表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。消せないときは失敗し、起動し直さない。 */
   reset: () => Promise<void>;
   /** iOS と iPadOS で、訪問者がログの端末で install のコマンドを打ったときの注意。「実行」と「実行環境を起動し直す」で消す。 */
   installWarning: Pick<InstallWarning, "shown" | "read">;
@@ -202,7 +198,7 @@ export function createNodeSession({
     ),
     commandFailed: createStore(false),
     bootFailed: createStore(false),
-    bootNotice: createStore<BootNotice | undefined>(undefined),
+    bootNotice: createStore<SessionBootNotice | undefined>(undefined),
     restartReadFailed: createStore(false),
     versionChanged: createStore(
       record !== undefined && embedId !== undefined && record.version !== project.version,
@@ -223,6 +219,8 @@ export function createNodeSession({
     lastRead: undefined,
     visitorActed: false,
     sqlChangedWhileRelaunching: false,
+    resetting: false,
+    pendingDiskDisposes: 0,
   };
   const { busy } = state;
 
@@ -231,6 +229,7 @@ export function createNodeSession({
     autoStart = false,
   }: { autoStart?: boolean } = {}): Promise<RuntimeResult> => {
     if (!embedded) return runtimeStore.getSnapshot();
+    if (busy.getSnapshot()) return runtimeStore.getSnapshot();
     if (autoStart) {
       runRequested = true;
       const currentStartup = state.startup.getSnapshot();
@@ -345,6 +344,7 @@ export function createNodeSession({
     },
     start: () => startBoot(),
     run: async () => {
+      if (embedded && busy.getSnapshot()) return;
       reloadNotice.set(undefined);
       installWarning.dismiss();
       if (embedded) {

@@ -20,6 +20,70 @@ export type DraftEdit =
   | { kind: "rename"; from: string; to: string }
   | { kind: "remove"; path: string };
 
+/** 起動し直しの読み込みとの時間関係による操作の区分。 */
+export type DraftEditTiming = "before-read" | "during-read" | "pending";
+
+/** 起動し直しの読み込み中に控えた 1 件の操作と、読み込みとの時間関係。失敗した操作は含まない。 */
+export type RecordedDraftEdit = {
+  edit: DraftEdit;
+  timing: DraftEditTiming;
+};
+
+/** 1 件の操作が直接対象とするパスの一覧を返す。 */
+export const editPaths = (edit: DraftEdit): readonly string[] =>
+  edit.kind === "rename" ? [edit.from, edit.to] : [edit.path];
+
+/** 2 つのパスが同一か、一方が他方の配下にあるか。 */
+const pathsOverlap = (a: string, b: string): boolean =>
+  a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+
+/** 2 つの操作の対象のパスに、同じものか、一方が他方の配下にあるものがあるか。 */
+export const editsOverlap = (a: DraftEdit, b: DraftEdit): boolean =>
+  editPaths(a).some((x) => editPaths(b).some((y) => pathsOverlap(x, y)));
+
+/** 操作を呼ぶ前にあった操作。isNewFile は、ツリーからの新しいファイルの作成で真になる。 */
+type PreviousEdit = RecordedDraftEdit & { isNewFile: boolean };
+
+/** 操作を断る理由。pending は前の操作が未完了、reading は起動し直しの読み込みに当たることを表す。 */
+type EditRefusal = "pending" | "reading";
+
+const newNameOf = (edit: DraftEdit, isNewFile: boolean): string | undefined => {
+  if (edit.kind === "rename") return edit.to;
+  return edit.kind === "create-directory" || isNewFile ? edit.path : undefined;
+};
+
+const usesName = (edit: DraftEdit, name: string): boolean =>
+  editPaths(edit).some((path) => isWithin(path, name)) ||
+  (edit.kind === "remove" && isWithin(name, edit.path));
+
+/**
+ * これから呼ぶ操作を断る理由を返す。断らないときは undefined を返す。
+ *
+ * previous は、失敗していない操作だけを渡す。読み込みを始める前に完了した操作（before-read）では断らない。
+ * 読み込みの間（isReading）は、構造の操作を全て断る。
+ * 構造の操作どうしは、パスが重なれば断る。
+ * 名前を新しく使う操作（新しいファイルの作成、ディレクトリの作成、名前の変更の行き先）は、
+ * その名前か配下に触る操作と、その名前を含むディレクトリの削除があれば断る。
+ * 1 つの記録の中で、同じパスが 2 つの別のファイルを指さないようにするためである。
+ */
+export function editRefusalOf(
+  previous: readonly PreviousEdit[],
+  next: { edit: DraftEdit; isNewFile: boolean },
+  isReading: boolean,
+): EditRefusal | undefined {
+  const structural = next.edit.kind !== "write";
+  if (structural && isReading) return "reading";
+  const name = newNameOf(next.edit, next.isNewFile);
+  const blocking = previous.filter(
+    ({ edit, timing }) =>
+      timing !== "before-read" &&
+      ((structural && edit.kind !== "write" && editsOverlap(edit, next.edit)) ||
+        (name !== undefined && usesName(edit, name))),
+  );
+  if (blocking.some(({ timing }) => timing === "pending")) return "pending";
+  return blocking.length > 0 ? "reading" : undefined;
+}
+
 const NODE_MODULES = "node_modules";
 
 const parentOf = (path: string) => {
@@ -54,10 +118,8 @@ export function createDraftTable(
   files: Readonly<Record<string, string>>,
   extraDirectories: Iterable<string> = [],
 ): DraftTable {
-  const copied: Record<string, string> = {};
   const directories = new Set<string>();
-  for (const [path, contents] of Object.entries(files)) {
-    copied[path] = contents;
+  for (const path of Object.keys(files)) {
     for (const ancestor of ancestorsOf(path)) directories.add(ancestor);
   }
   for (const directory of extraDirectories) {
@@ -65,7 +127,7 @@ export function createDraftTable(
     for (const ancestor of ancestorsOf(directory)) directories.add(ancestor);
     directories.add(directory);
   }
-  return { files: copied, directories };
+  return { files: Object.fromEntries(Object.entries(files)), directories };
 }
 
 /** パスが存在するか。親のディレクトリが無いときは失敗する。 */
@@ -150,31 +212,30 @@ export function renameDraftPath(
   }
 
   const base = overwrite ? removeDraftPath(table, to).table : table;
-  const files: Record<string, string> = {};
   const directories = new Set<string>();
   const changed = new Set<string>([from, to]);
 
   if (isFile) {
-    for (const [path, contents] of Object.entries(base.files)) {
-      if (path !== from) files[path] = contents;
-    }
-    files[to] = table.files[from] ?? "";
+    // constraint: __proto__ の名前も普通のキーにするため、表は代入ではなく Object.fromEntries で作る
+    const files = Object.fromEntries([
+      ...Object.entries(base.files).filter(([path]) => path !== from),
+      [to, table.files[from] ?? ""],
+    ]);
     for (const dir of base.directories) directories.add(dir);
     for (const ancestor of ancestorsOf(to)) directories.add(ancestor);
     return { table: { files, directories }, changed: [...changed] };
   }
 
   const suffix = (path: string) => (path === from ? to : `${to}${path.slice(from.length)}`);
-  for (const [path, contents] of Object.entries(base.files)) {
-    if (isWithin(path, from)) {
+  const files = Object.fromEntries(
+    Object.entries(base.files).map(([path, contents]) => {
+      if (!isWithin(path, from)) return [path, contents];
       const next = suffix(path);
-      files[next] = contents;
       changed.add(path);
       changed.add(next);
-    } else {
-      files[path] = contents;
-    }
-  }
+      return [next, contents];
+    }),
+  );
   for (const dir of base.directories) {
     directories.add(isWithin(dir, from) ? suffix(dir) : dir);
   }
@@ -187,17 +248,11 @@ export function removeDraftPath(
   table: DraftTable,
   path: string,
 ): { table: DraftTable; changed: readonly string[] } {
-  const files: Record<string, string> = {};
-  const changed: string[] = [];
-  let removed = false;
-  for (const [filePath, contents] of Object.entries(table.files)) {
-    if (isWithin(filePath, path)) {
-      removed = true;
-      changed.push(filePath);
-    } else {
-      files[filePath] = contents;
-    }
-  }
+  const changed = Object.keys(table.files).filter((filePath) => isWithin(filePath, path));
+  const files = Object.fromEntries(
+    Object.entries(table.files).filter(([filePath]) => !isWithin(filePath, path)),
+  );
+  let removed = changed.length > 0;
   const directories = new Set<string>();
   for (const dir of table.directories) {
     if (isWithin(dir, path)) {
@@ -211,36 +266,151 @@ export function removeDraftPath(
   return { table: { files, directories }, changed };
 }
 
-/** 起動し直しの読み込み中に控えた操作を、読んだ表へ順に重ねる。既に反映済みの操作で失敗させない。 */
-export function replayDraftEdits(table: DraftTable, edits: readonly DraftEdit[]): DraftTable {
+const remapPath = (path: string, from: string, to: string): string =>
+  isWithin(path, from) ? (path === from ? to : `${to}${path.slice(from.length)}`) : path;
+
+const existsAny = (table: DraftTable, path: string): boolean =>
+  hasOwnFile(table.files, path) || table.directories.has(path);
+
+const hasFileAncestor = (table: DraftTable, path: string): boolean =>
+  ancestorsOf(path).some((ancestor) => hasOwnFile(table.files, ancestor));
+
+const canWriteFile = (table: DraftTable, path: string): boolean =>
+  !table.directories.has(path) && !hasFileAncestor(table, path);
+
+const canCreateDirectory = (table: DraftTable, path: string): boolean =>
+  !hasOwnFile(table.files, path) && !hasFileAncestor(table, path);
+
+const canRenamePath = (table: DraftTable, from: string, to: string): boolean =>
+  from !== to &&
+  existsAny(table, from) &&
+  !existsAny(table, to) &&
+  !(table.directories.has(from) && isWithin(to, from)) &&
+  !hasFileAncestor(table, to);
+
+const isReflected = (table: DraftTable, { edit, timing }: RecordedDraftEdit): boolean => {
+  if (timing === "before-read") return true;
+  switch (edit.kind) {
+    case "write":
+      return false;
+    case "create-directory":
+      return table.directories.has(edit.path);
+    case "rename":
+      return !existsAny(table, edit.from);
+    case "remove":
+      return !existsAny(table, edit.path);
+  }
+};
+
+const placeWrite = (
+  table: DraftTable,
+  edits: readonly RecordedDraftEdit[],
+  reflected: readonly boolean[],
+  index: number,
+): DraftTable => {
+  const entry = edits[index];
+  if (!entry || entry.edit.kind !== "write") return table;
+  const originalPath = entry.edit.path;
+  let targetPath = originalPath;
+  for (let i = index + 1; i < edits.length; i++) {
+    if (!reflected[i]) continue;
+    const next = edits[i];
+    if (!next) continue;
+    switch (next.edit.kind) {
+      case "rename":
+        targetPath = remapPath(targetPath, next.edit.from, next.edit.to);
+        break;
+      case "remove":
+        if (isWithin(targetPath, next.edit.path)) return table;
+        break;
+      case "write":
+        if (next.timing === "before-read" && next.edit.path === targetPath) return table;
+        break;
+      case "create-directory":
+        break;
+    }
+  }
+  if (canWriteFile(table, targetPath)) {
+    return writeDraftFile(table, targetPath, entry.edit.contents).table;
+  }
+  if (
+    targetPath !== originalPath &&
+    !existsAny(table, originalPath) &&
+    canWriteFile(table, originalPath)
+  ) {
+    return writeDraftFile(table, originalPath, entry.edit.contents).table;
+  }
+  return table;
+};
+
+const hasLaterWriteWithin = (
+  edits: readonly RecordedDraftEdit[],
+  index: number,
+  basePath: string,
+): boolean => {
+  for (let i = index + 1; i < edits.length; i++) {
+    const next = edits[i];
+    if (next?.edit.kind === "write" && isWithin(next.edit.path, basePath)) return true;
+  }
+  return false;
+};
+
+const applyStructural = (
+  table: DraftTable,
+  edits: readonly RecordedDraftEdit[],
+  index: number,
+): DraftTable => {
+  const entry = edits[index];
+  if (!entry) return table;
+  const { edit } = entry;
+  switch (edit.kind) {
+    case "write":
+      return table;
+    case "create-directory":
+      return canCreateDirectory(table, edit.path)
+        ? createDraftDirectory(table, edit.path).table
+        : table;
+    case "rename":
+      return canRenamePath(table, edit.from, edit.to)
+        ? renameDraftPath(table, edit.from, edit.to, { overwrite: false }).table
+        : table;
+    case "remove":
+      return hasLaterWriteWithin(edits, index, edit.path)
+        ? table
+        : removeDraftPath(table, edit.path).table;
+  }
+};
+
+/**
+ * 起動し直しの読み込み中に控えた操作を、読んだ表へ重ねる純粋な関数。
+ * 前提は editRefusalOf の断る条件である。workspace-files.adapter が、この条件に当たる操作を記録に入れない。
+ * 1. 元の表で反映済みかを判定する。rename は移動元が無いときに反映済みとみなし、移動元と移動先の両方があるときは未反映として元の名前に入力を残す。
+ * 2. 呼んだ順に、before-read でない書き込みと未反映の during-read 構造操作を適用する。書き込みは後の反映済み操作で付け替え・破棄し、付け替えた先に書けず元のパスが空なら元のパスに書く。
+ * 3. 呼んだ順に、未反映の pending 構造操作を適用する。
+ * 構造操作の条件と理由:
+ * - rename: canRenamePath が真のときだけ適用し、移動先の別のファイルの上書きを防ぐ。
+ * - remove: 対象そのものか配下への後の書き込み（before-read を含む）が無いときだけ適用し、削除を頼んだ後の入力と rm の後に作り直したファイルの消失を防ぐ。
+ * - create-directory: canCreateDirectory が真のときだけ適用し、例外と既存のファイルの消失を防ぐ。
+ */
+export function replayDraftEdits(
+  table: DraftTable,
+  edits: readonly RecordedDraftEdit[],
+): DraftTable {
+  const reflected = edits.map((entry) => isReflected(table, entry));
   let current = table;
-  for (const edit of edits) {
-    switch (edit.kind) {
-      case "write": {
-        const cleaned = current.directories.has(edit.path)
-          ? removeDraftPath(current, edit.path).table
-          : current;
-        current = writeDraftFile(cleaned, edit.path, edit.contents).table;
-        break;
-      }
-      case "create-directory": {
-        const blocked =
-          hasOwnFile(current.files, edit.path) ||
-          ancestorsOf(edit.path).some((ancestor) => hasOwnFile(current.files, ancestor));
-        if (!blocked) current = createDraftDirectory(current, edit.path).table;
-        break;
-      }
-      case "rename": {
-        const exists = hasOwnFile(current.files, edit.from) || current.directories.has(edit.from);
-        if (exists) {
-          current = renameDraftPath(current, edit.from, edit.to, { overwrite: true }).table;
-        }
-        break;
-      }
-      case "remove": {
-        current = removeDraftPath(current, edit.path).table;
-        break;
-      }
+  for (let index = 0; index < edits.length; index++) {
+    const entry = edits[index];
+    if (!entry) continue;
+    if (entry.edit.kind === "write") {
+      if (entry.timing !== "before-read") current = placeWrite(current, edits, reflected, index);
+    } else if (entry.timing === "during-read" && !reflected[index]) {
+      current = applyStructural(current, edits, index);
+    }
+  }
+  for (let index = 0; index < edits.length; index++) {
+    const entry = edits[index];
+    if (entry && entry.edit.kind !== "write" && entry.timing === "pending" && !reflected[index]) {
+      current = applyStructural(current, edits, index);
     }
   }
   return current;

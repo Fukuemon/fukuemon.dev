@@ -86,6 +86,9 @@ rehype のプラグインのうち、次の 2 つは Expressive Code より前�
 コードの実行環境を埋め込むページの URL を出力の HTML から集め、cross-origin isolation のヘッダを返す規則を、出力の `_headers` に足す。  
 規則を作る関数は `src/features/playground-catalog/isolation-headers.adapter.ts` にある。
 
+書体のサブセットが CSS を書き換えるので、全ての書体を処理した後に、書き換えた CSS のファイル名を中身の hash で 1 回だけ付け直す。  
+`/_astro/` 配下は `immutable` で長く保存するため、中身が変わればファイル名も変える必要があり、途中で付け直すと後の書体の書き換えで中身とファイル名が合わなくなる。
+
 ### 記事と埋め込み枠
 
 埋め込みがある記事では、ペインを切り替えるバーと、スマホで下から引き上げる面を記事のページに置く（未実装）。  

@@ -32,17 +32,18 @@ const BYTES_PER_KIB = 1024;
  * @param options.rebuild false のときは、使う字のある分割を作り直さず、使う字の無い分割の @font-face を削除するだけにする。
  *   要素を特定できないときの警告も出さない。全ての HTML の字を使っても、削除する分割が減るだけで、残す分割の中身は変わらないためである。
  *   名前の hash を差し替えないので、hash の検査もしない
+ * @param options.rewritten 実際に書き換えた CSS の絶対パスを記録する集合。複数の書体の処理の後に CSS の名前を付け直すために使う
  */
 export function subsetFonts(
   family: string,
-  { rebuild = true }: { rebuild?: boolean } = {},
+  { rebuild = true, rewritten }: { rebuild?: boolean; rewritten?: Set<string> } = {},
 ): AstroIntegration {
   return {
     name: `subset-fonts:${family}`,
     hooks: {
       "astro:build:done": async ({ dir, logger }) => {
         const root = fileURLToPath(dir);
-        const files = await list(root);
+        const files = await listFiles(root);
         const css = files.filter((f) => f.endsWith(".css"));
         const rules = await collectFontRules(files, family);
         if (rules.classes.size === 0 && rules.unresolved.length === 0)
@@ -117,7 +118,10 @@ export function subsetFonts(
           let next = pruned;
           for (const [from, to] of renames)
             next = next.replace(urlOf(from), (_, open: string, close: string) => open + to + close);
-          if (next !== body) await writeFile(f, next);
+          if (next !== body) {
+            await writeFile(f, next);
+            rewritten?.add(f);
+          }
         }
         for (const path of stalePaths) await rm(path);
         logger.info(
@@ -181,13 +185,18 @@ async function collectFaces(css: string[], family: string): Promise<Face[]> {
 /** CSS の url() の中で、URL 全体が一致する箇所を探す正規表現 */
 const urlOf = (url: string): RegExp => new RegExp(`([("'])${escapeRegExp(url)}([)"'])`, "g");
 
-/** Vite の付けた hash を、作り直した中身の hash に差し替える */
-export function hashedUrl(url: string, body: Uint8Array): string {
-  const hash = createHash("sha256").update(body).digest("base64url").slice(0, URL_HASH_LENGTH);
-  return url.replace(HASHED, `.${hash}.woff2`);
+/** 中身の SHA-256 の先頭 8 文字を base64url で返す */
+export function contentHash(body: Uint8Array): string {
+  return createHash("sha256").update(body).digest("base64url").slice(0, URL_HASH_LENGTH);
 }
 
-async function list(dir: string): Promise<string[]> {
+/** Vite の付けた hash を、作り直した中身の hash に差し替える */
+export function hashedUrl(url: string, body: Uint8Array): string {
+  return url.replace(HASHED, `.${contentHash(body)}.woff2`);
+}
+
+/** ディレクトリの下にある全てのファイルのパスを返す */
+export async function listFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
   return entries.filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
 }
