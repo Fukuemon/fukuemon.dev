@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { noticeReturnFocusRef } from "../../shared/notices/return-focus";
 import { createStore } from "../../shared/store/store";
 import { useStore } from "../../shared/store/useStore";
 import type { NodeSession } from "./session.adapter";
@@ -28,11 +29,19 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
   const focusAfterReset = useRef(false);
   const runRef = useRef<HTMLButtonElement>(null);
 
-  // constraint: 広い配置では、戻すと「初期の状態に戻す」が消え、閉じた <dialog> はフォーカスを body に落とすので、<dialog> が閉じた後の描画で移す。狭い配置では、ダイアログを開いた「…」が残るので、<dialog> が「…」へ戻すままにする
+  // constraint: 広い配置では、戻すと「初期の状態に戻す」が消え、閉じた <dialog> はフォーカスを body に落とすので、<dialog> が閉じた後の描画で移す。狭い配置では、「…」から開いたダイアログは「…」へ戻るが、「お知らせ」の面から開いたダイアログは戻し先の件数のボタンが消えて body に落ちることがある
   useEffect(() => {
     if (!focusAfterReset.current || confirming) return;
     focusAfterReset.current = false;
-    if (!narrow) runRef.current?.focus();
+    if (!narrow) {
+      runRef.current?.focus();
+      return;
+    }
+    // constraint: 閉じた <dialog> の中の要素は、次の描画まで activeElement に残る
+    const active = document.activeElement;
+    if (active === document.body || active?.closest("dialog:not([open])")) {
+      noticeReturnFocusRef.current?.focus();
+    }
   }, [confirming, narrow]);
 
   const run = () => {

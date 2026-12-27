@@ -17,10 +17,11 @@
 @media (pointer: coarse) {
   .root[data-edge] {
     min-block-size: 2.75rem;
+  }
 
-    /* constraint: ボタンの押せる領域は見た目より上下に広いので、中央から 0.5px 下げて、行の上の要素に重ねない */
-    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- ボタンの中央を 0.5px だけ下げる値で、段のトークンに 1px が無い */
-    padding-block-start: 1px;
+  /* constraint: ボタンの押せる領域は見た目より上下に広いので、中央から 0.5px 下げて、行の上の要素に重ねない */
+  .root[data-edge] > button {
+    translate: 0 0.5px;
   }
 }
 

@@ -170,7 +170,11 @@ export function SqlOnlyView({
   );
 
   return (
-    <div className={mode === "wide" ? styles["wide"] : styles["contents"]} ref={rootRef}>
+    <div
+      className={mode === "wide" ? styles["wide"] : styles["contents"]}
+      data-notice-return="tabs"
+      ref={rootRef}
+    >
       {embedded ? (
         title
       ) : (

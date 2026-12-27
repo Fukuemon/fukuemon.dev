@@ -45,7 +45,7 @@ export function StartupMessage({ startup }: { startup: Startup }) {
           data-element="起動の進み"
           data-testid="playground-code-booting"
         >
-          <Notice density="compact" isAlert title={INSTALL_FAILED_TITLE} tone="danger">
+          <Notice density="compact" title={INSTALL_FAILED_TITLE} tone="danger">
             {INSTALL_FAILED_MESSAGE}
           </Notice>
         </div>

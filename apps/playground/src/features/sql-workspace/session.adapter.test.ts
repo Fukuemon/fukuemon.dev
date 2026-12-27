@@ -1,9 +1,10 @@
-import type { SqlResponse } from "@fukuemon/sql-runtime";
+import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
 import type { Workspace } from "../../infrastructure/persistence/workspace";
+import { createStore } from "../../shared/store/store";
 import { type SqlPersistence, createSessionOpener, createSqlSession } from "./session.adapter";
 import type { SqlRecord } from "./sql-record.logic";
 
@@ -30,6 +31,21 @@ const fakeDatabase = (run: WorkerSqlDatabase["run"] = async () => response): Wor
 const never = () => new Promise<SqlResponse>(() => {});
 
 describe("createSqlSession", () => {
+  it("DB が停止すると、開いたままのトランザクションの記録を消し、戻っても新しい BEGIN まで消したままにする", async () => {
+    const status = createStore<DatabaseStatus>({ kind: "ready" });
+    const session = createSqlSession(project, () => ({
+      ...fakeDatabase(async () => ({ ...response, inTransaction: true })),
+      status,
+    }));
+    await session.execute("BEGIN");
+    expect(session.inTransaction.getSnapshot()).toBe(true);
+    status.set({ kind: "stopped", reason: "異常終了" });
+    status.set({ kind: "ready" });
+    expect(session.inTransaction.getSnapshot()).toBe(false);
+    await session.execute("BEGIN");
+    expect(session.inTransaction.getSnapshot()).toBe(true);
+  });
+
   it("初期データの SQL で DB を作る", () => {
     const create = vi.fn(() => fakeDatabase());
     createSqlSession(project, create);

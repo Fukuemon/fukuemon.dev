@@ -138,7 +138,7 @@ export function Toolbar({
         )}
         <div className={band.actions}>
           {!saveHidden && (
-            <span className={bandStyles["saveGroup"]}>
+            <span className={bandStyles["saveGroup"]} data-notice-return="help">
               {saveAlert === undefined && (
                 <output
                   className={bandStyles["saveStatus"]}
@@ -169,6 +169,7 @@ export function Toolbar({
                 <Link
                   data-element="「ライセンス」リンク"
                   data-kind="操作"
+                  data-notice-return="licenses"
                   data-testid="playground-code-licenses"
                   href={licensesUrl}
                   isExternal
