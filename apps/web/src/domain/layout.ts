@@ -109,92 +109,11 @@ export const MOUNTAINS: readonly Mountain[] = [
     t0: 260,
   },
 ];
-/** 遠景の山並みを描く板の z（m） */
-export const FAR_Z = -60;
-
 /** 山並みの稜線の、設計の画面での y（px） */
 export function ridgeY(m: Pick<Mountain, "peaks" | "base">, x: number): number {
   return m.base - m.peaks.reduce((s, p) => s + p[1] * Math.exp(-(((x - p[0]) / p[2]) ** 2)), 0);
 }
 
-/** 3D の場面の 1 m に当たる、和紙の文の px */
-export const PX = 260;
-/** 和紙の、文の外の余白の合計（m）。左右に 0.18 m、上下に 0.2 m */
-export const PAPER_PAD = { w: 0.36, h: 0.4 } as const;
-
-/** 池。中心の x と z、楕円の半径、y 軸の回りの回転（ラジアン） */
-export const POND = { x: 4.9, z: -6.3, rx: 2.7, rz: 1.8, rot: -0.4 } as const;
-
-export type Station = {
-  /** トップのプロフィールのセクションの id */
-  readonly id: string;
-  readonly label: string;
-  /** 和紙の中心 */
-  readonly pos: Vec3;
-  /** 和紙の向き。y 軸の回り（ラジアン） */
-  readonly rot: number;
-  /** 和紙を掛ける木。根元の [x, z]、大きさ、幹の傾く向き、葉の種類 */
-  readonly tree: {
-    readonly at: Vec2;
-    readonly s: number;
-    readonly dir: 1 | -1;
-    readonly leaf: "pine" | "season";
-  };
-};
-
-/** 和紙を掛けない庭の木。根元の [x, z]、大きさ、幹の傾く向き。どれも松である */
-export const OTHER_TREES: readonly {
-  readonly at: Vec2;
-  readonly s: number;
-  readonly dir: 1 | -1;
-}[] = [
-  { at: [-9.0, -11.2], s: 1.35, dir: 1 },
-  { at: [6.4, -1.4], s: 1.0, dir: -1 },
-  { at: [5.9, -4.2], s: 1.25, dir: -1 },
-];
-
-/** 木の幹の中心線の点。大きさが 1 で、幹が +x へ傾く（dir が 1）ときの値で、x に dir を掛けて使う */
-export const TRUNK: readonly Vec3[] = [
-  [0, -0.1, 0],
-  [0.12, 0.7, 0],
-  [-0.15, 1.5, 0.1],
-  [0.35, 2.3, 0],
-  [0.9, 2.9, -0.1],
-];
-
-/** 木の枝。[幹の上の位置（0〜1）, 枝の先の x のずれ（dir を掛ける）, z のずれ, 葉の広がり] */
-export const TREE_PADS: readonly (readonly [number, number, number, number])[] = [
-  [0.55, 1.2, 0.25, 0.9],
-  [0.68, -0.9, 0.1, 0.75],
-  [0.8, 1.6, -0.2, 1.0],
-  [0.92, 0.2, 0.35, 0.7],
-  [1, 1.25, 0.05, 0.8],
-];
-
-/** 和紙を掛ける 3 つの場所。プロフィールのセクションの順に並ぶ */
-export const STATIONS: readonly Station[] = [
-  {
-    id: "profile",
-    label: "プロフィール",
-    pos: [-1.3, 1.5, -2.4],
-    rot: 0.25,
-    tree: { at: [-3.3, -3.2], s: 1.3, dir: 1, leaf: "pine" },
-  },
-  {
-    id: "career",
-    label: "経歴",
-    pos: [-4.3, 1.5, -7.0],
-    rot: 0.5,
-    tree: { at: [-6.4, -7.9], s: 1.4, dir: 1, leaf: "season" },
-  },
-  {
-    id: "portfolio",
-    label: "ポートフォリオ",
-    pos: [0.4, 1.45, -10.6],
-    rot: -0.1,
-    tree: { at: [2.6, -11.3], s: 1.5, dir: -1, leaf: "season" },
-  },
-];
 /**
  * 立体の点を、最初のカメラで設計の画面の座標に投影する。
  * @returns [x, y, 1 m が何 px に当たるか]

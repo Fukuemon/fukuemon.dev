@@ -117,11 +117,6 @@
           "src/client/*.main.ts"
         ]
       },
-      "apps/web": {
-        "entry": [
-          "src/features/garden-scene/garden-entry.adapter.ts"
-        ]
-      },
       "apps/docs-site": {
         "entry": [
           "e2e/**/*.ts"
@@ -153,17 +148,6 @@
       "packages/ui/.storybook/playwright/*": [
         "exports",
         "types"
-      ],
-      "apps/web/src/features/garden-scene/scene-terrain.adapter.ts": [
-        "exports",
-        "types"
-      ],
-      "apps/web/src/features/garden-scene/scene-structures.adapter.ts": [
-        "exports",
-        "types"
-      ],
-      "apps/web/src/features/garden-scene/scene-nature.adapter.ts": [
-        "exports"
       ]
     },
     "ignoreBinaries": [

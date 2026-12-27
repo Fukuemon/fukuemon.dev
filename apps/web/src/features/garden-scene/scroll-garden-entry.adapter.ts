@@ -655,7 +655,6 @@ function boot(): void {
     signal: wiring.signal,
     reveal,
     leave,
-    endsOnScroll: true,
   });
 }
 
