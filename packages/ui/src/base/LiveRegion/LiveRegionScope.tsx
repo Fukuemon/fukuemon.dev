@@ -20,8 +20,8 @@ type RoutedAnnouncement = LiveAnnouncement & {
 export type LiveRegionHost = {
   /** 開いているモーダルを登録し、解除の関数を返す。登録と解除だけでは文言を流し直さない。 */
   registerModal: (id: symbol) => () => void;
-  /** 今読み上げる文言と、その時点の送り先のモーダル。 */
-  announcement: RoutedAnnouncement | undefined;
+  /** 今読み上げる文言と、それぞれの送り先のモーダル。 */
+  announcements: readonly RoutedAnnouncement[];
 };
 
 const LiveRegionHostContext = createContext<LiveRegionHost | undefined>(undefined);
@@ -29,6 +29,7 @@ const LiveRegionHostContext = createContext<LiveRegionHost | undefined>(undefine
 /**
  * 読み上げの送り先（開いている中で一番手前のモーダル、無ければ外）を管理する。
  * モーダルの開閉だけでは前に読んだ文言を流し直さず、開閉の後に出た新しい文言だけをその時点の送り先へ渡す。
+ * 同じ描画で届いた文は全て渡し、文、緊急度、送り先が同じものは 1 件にする。
  *
  * @returns 読み上げを行う `announce`、モーダルへ渡す `host`、モーダル外の `LiveRegion` に渡す `outerAnnouncement`。
  * @example
@@ -37,9 +38,10 @@ const LiveRegionHostContext = createContext<LiveRegionHost | undefined>(undefine
 export function useLiveRegionHost(): {
   announce: (text: string, urgency: LiveUrgency) => void;
   host: LiveRegionHost;
-  outerAnnouncement: LiveAnnouncement | undefined;
+  outerAnnouncement: readonly LiveAnnouncement[];
 } {
-  const [announcement, setAnnouncement] = useState<RoutedAnnouncement | undefined>(undefined);
+  const [announcements, setAnnouncements] = useState<readonly RoutedAnnouncement[]>([]);
+  const pendingRef = useRef<readonly RoutedAnnouncement[]>([]);
   const stackRef = useRef<symbol[]>([]);
   const nextId = useRef(0);
 
@@ -51,16 +53,26 @@ export function useLiveRegionHost(): {
   }, []);
 
   const announce = useCallback((text: string, urgency: LiveUrgency) => {
-    nextId.current += 1;
     const target = stackRef.current.at(-1) ?? null;
-    setAnnouncement({ id: nextId.current, text, urgency, target });
+    const isQueued = pendingRef.current.some(
+      (item) => item.text === text && item.urgency === urgency && item.target === target,
+    );
+    if (isQueued) return;
+    nextId.current += 1;
+    pendingRef.current = [...pendingRef.current, { id: nextId.current, text, urgency, target }];
+    setAnnouncements(pendingRef.current);
   }, []);
 
+  // constraint: 無条件に空にすると、StrictMode がマウントの effect を流し直すときに、描画前の文が消える
+  useLayoutEffect(() => {
+    if (pendingRef.current === announcements) pendingRef.current = [];
+  }, [announcements]);
+
   const host = useMemo<LiveRegionHost>(
-    () => ({ registerModal, announcement }),
-    [registerModal, announcement],
+    () => ({ registerModal, announcements }),
+    [registerModal, announcements],
   );
-  const outerAnnouncement = announcement?.target === null ? announcement : undefined;
+  const outerAnnouncement = announcements.filter((item) => item.target === null);
 
   return { announce, host, outerAnnouncement };
 }
@@ -105,6 +117,5 @@ export function ModalLiveRegion({ isOpen }: { isOpen: boolean }): ReactElement |
   }, [isOpen, registerModal, id]);
 
   if (host === undefined) return null;
-  const announcement = host.announcement?.target === id ? host.announcement : undefined;
-  return <LiveRegion announcement={announcement} />;
+  return <LiveRegion announcement={host.announcements.filter((item) => item.target === id)} />;
 }
