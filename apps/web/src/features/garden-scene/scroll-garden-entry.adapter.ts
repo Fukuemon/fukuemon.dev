@@ -74,7 +74,11 @@ function applyBasePalette(toolkit: InkToolkit, time: TimeOfDay, season: Season):
   u.uSnow.value = season === "winter" ? 1 : 0;
 }
 
-function buildTerrainAndGateScene(toolkit: InkToolkit, time: TimeOfDay, season: Season): Scene {
+function buildTerrainAndGateScene(
+  toolkit: InkToolkit,
+  time: TimeOfDay,
+  season: Season,
+): Readonly<{ scene: Scene; hasFalling: boolean }> {
   const scene = new Scene();
   scene.add(createScrollSky(toolkit, season, time));
   scene.add(createScrollMist(toolkit));
@@ -93,7 +97,7 @@ function buildTerrainAndGateScene(toolkit: InkToolkit, time: TimeOfDay, season: 
   const falling = createScrollFalling(toolkit, season, time);
   if (falling) scene.add(falling);
 
-  return scene;
+  return { scene, hasFalling: falling !== null };
 }
 
 function disposeScene(scene: Scene, toolkit: InkToolkit | null): void {
@@ -241,7 +245,9 @@ function startScrollGarden(
   try {
     toolkit = createInkToolkit();
     applyBasePalette(toolkit, time, season);
-    scene = buildTerrainAndGateScene(toolkit, time, season);
+    const built = buildTerrainAndGateScene(toolkit, time, season);
+    scene = built.scene;
+    const hasFalling = built.hasFalling;
 
     const camera = new PerspectiveCamera(46, 1, 0.05, 420);
     const colors = SCROLL_TEXT_COLORS[time];
@@ -428,7 +434,10 @@ function startScrollGarden(
       const slowStep = stepSlowState(slowState, gap, !idle && active, paused);
       slowState = slowStep.state;
       if (slowStep.downgraded) resize();
-      simSec = advanceSimTime(simSec, dt, paused);
+      const shouldDrift = hasFalling && !paused;
+      if (shouldDrift || active) {
+        simSec = advanceSimTime(simSec, dt, paused);
+      }
       toolkit.uniforms.uTime.value = simSec;
 
       let alpha = 1;
@@ -474,7 +483,7 @@ function startScrollGarden(
       const stillMoving =
         flight !== null || (!paused && (hasPoseOffset(poseOffset) || progress !== target));
       idle = !stillMoving;
-      if (!paused || stillMoving || progress !== Math.round(target)) loop.kick();
+      if (shouldDrift || stillMoving) loop.kick();
       else last = 0;
     };
 

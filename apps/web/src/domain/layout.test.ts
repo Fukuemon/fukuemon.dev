@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { CAM0, DESIGN, GATE, GATE_Z, MOUNTAINS, project, ridgeY } from "./layout";
+import {
+  CAM0,
+  DESIGN,
+  GATE,
+  GATE_Z,
+  MOUNTAINS,
+  STEP_R,
+  project,
+  ridgeY,
+  steppingStoneRadius,
+} from "./layout";
 import { present } from "../shared/lib/present.logic";
 
 describe("project", () => {
@@ -29,5 +39,12 @@ describe("ridgeY", () => {
   it("頂の真上は、裾から頂の高さだけ上になる", () => {
     const m = { ...present(MOUNTAINS[0]), peaks: [[500, 120, 100]] as const };
     expect(ridgeY(m, 500)).toBe(m.base - 120);
+  });
+});
+
+describe("steppingStoneRadius", () => {
+  it("先頭 8 個を含めて連番に応じた基準半径を返す", () => {
+    expect(steppingStoneRadius(0)).toBeCloseTo(STEP_R * 0.9, 6);
+    expect(steppingStoneRadius(1)).toBeCloseTo(STEP_R * (0.9 + 0.25 * Math.abs(Math.sin(7.3))), 6);
   });
 });

@@ -16,9 +16,9 @@ import {
   GATE_Z,
   MOUNTAINS,
   STEPS,
-  STEP_R,
   WALL,
   project,
+  steppingStoneRadius,
   type Vec2,
 } from "../../domain/layout";
 
@@ -237,7 +237,7 @@ function steppingStones(B: Brush): void {
   STEPS.forEach(([x, z], i) => {
     const c = P(x, 0, z);
     if (c[1] > DESIGN.h + 40) return;
-    const rx = STEP_R * c[2],
+    const rx = steppingStoneRadius(i) * c[2],
       ry = rx * Math.min(0.5, (CAM0.pos[1] * c[2]) / STEP_FOCAL) * 1.1,
       arc: Vec2[] = [];
     for (let q = 0; q <= 14; q++) {

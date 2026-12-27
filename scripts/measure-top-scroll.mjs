@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 新しい庭（?garden=scroll）を幅 375px・高さ 812px で上から下まで一定の速さでスクロールし、コマの間隔の 95% の値と最大を測る。
- * 環境変数 PUBLIC_GARDEN_SCROLL=true でビルドした apps/web/.dist-scroll/ を配るので、build:scroll の後に、リポジトリの直下で実行する。
+ * トップの庭（`/`）を幅 375px・高さ 812px で上から下まで一定の速さでスクロールし、コマの間隔の 95% の値と最大を測る。
+ * ビルドした apps/web/dist/ を配るので、pnpm run build の後に、リポジトリの直下で実行する。
  *
- *   node scripts/measure-top-scroll.mjs [--runs 3] [--cpu 1] [--duration 4000] [--season spring] [--time day] [--path /?garden=scroll] [--dist apps/web/.dist-scroll] [--out scroll-results]
+ *   node scripts/measure-top-scroll.mjs [--runs 3] [--cpu 1] [--duration 4000] [--season spring] [--time day] [--path /] [--dist apps/web/dist] [--out scroll-results]
  *
  * 既定は実際の GPU（macOS の Metal）、CPU の制限なし（--cpu 1）、幅 375px、高さ 812px、3 回である。
  * 計測用の requestAnimationFrame が、最初にスクロール位置が動いたコマから最後の位置を描いたコマまで進んだ間隔（ms）を測る。
@@ -316,8 +316,8 @@ async function main() {
       duration: { type: "string", default: "4000" },
       season: { type: "string", default: "spring" },
       time: { type: "string", default: "day" },
-      path: { type: "string", default: "/?garden=scroll" },
-      dist: { type: "string", default: "apps/web/.dist-scroll" },
+      path: { type: "string", default: "/" },
+      dist: { type: "string", default: "apps/web/dist" },
       out: { type: "string", default: "scroll-results" },
     },
   });
@@ -334,9 +334,7 @@ async function main() {
     fail("--runs は 1 以上の整数、--cpu は 1 以上、--duration は正の数にする");
   }
   if (!existsSync(join(distDir, "index.html"))) {
-    fail(
-      `${distDir}/index.html が無い。pnpm --filter @fukuemon/web run build:scroll の後に実行する`,
-    );
+    fail(`${distDir}/index.html が無い。pnpm run build の後に実行する`);
   }
   if (!existsSync(chromium.executablePath())) {
     fail("Playwright の Chromium が無い。pnpm exec playwright install chromium で入れる");

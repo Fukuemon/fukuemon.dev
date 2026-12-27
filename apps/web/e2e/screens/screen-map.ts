@@ -130,14 +130,7 @@ const SCREENS: readonly ScreenConfig[] = [
   },
 ];
 
-const TOP_LEVEL_ELEMENTS: readonly TopLevelElement[] = [
-  {
-    screenId: "top-garden",
-    name: "外部アカウントリンク",
-    reason:
-      "押せる範囲の余白を左に戻しているので、通常ページ表示でプロフィールセクションの外に 10px はみ出る",
-  },
-];
+const TOP_LEVEL_ELEMENTS: readonly TopLevelElement[] = [];
 
 /** 目印か `data-testid` を持つ要素。文書の順に並べる。 */
 type HtmlElement = Readonly<{

@@ -1,4 +1,4 @@
-import { GATE_Z, STEP_R, STEPS, WALL, type Vec2, type Vec3 } from "../../domain/layout";
+import { GATE_Z, STEPS, WALL, type Vec2, type Vec3 } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
 import { type Point3 } from "./ink-geometry.logic";
 
@@ -77,21 +77,6 @@ const EXTRA_STEPS: readonly Vec2[] = [
 
 /** 庭の飛び石の中心一覧（m）。先頭 8 個は `domain/layout.ts` の `STEPS` と一致する */
 export const SCROLL_STEPS: readonly Vec2[] = [...STEPS, ...EXTRA_STEPS];
-
-/**
- * 飛び石の連番に対応する基準半径（m）を返す。
- * 先頭 `STEPS.length` 個は墨の絵とそろえるため `STEP_R` に固定し、9 個目以降だけゆらぎを付ける。
- * @param index `SCROLL_STEPS` 内の 0 始まりの連番
- * @returns 飛び石の基準半径（m）
- * @example
- * ```ts
- * steppingStoneRadius(0); // STEP_R
- * ```
- */
-export function steppingStoneRadius(index: number): number {
-  if (index < STEPS.length) return STEP_R;
-  return STEP_R * (0.9 + 0.25 * Math.abs(Math.sin(index * 7.3)));
-}
 
 /** 塀 1 区間の始点・終点・筆線シード */
 export type WallSegment = Readonly<{
