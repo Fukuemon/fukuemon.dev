@@ -1,7 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { settingsSurface, stationsBar } from "../../selectors/garden";
-import { siteHeader, siteHeaderBar, siteHeaderLogo } from "../../selectors/site-header";
+import {
+  siteHeader,
+  siteHeaderBar,
+  siteHeaderLogo,
+  siteHeaderLogoSurface,
+  siteHeaderThemeSurface,
+} from "../../selectors/site-header";
 import { openStillGarden } from "../../widgets/actions/open-garden";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { scrollToY } from "../../widgets/actions/scroll-to-y";
@@ -19,6 +25,8 @@ const painted = (surface: Locator) =>
 
 const surfaces = (page: Page) => [
   siteHeaderBar(page),
+  siteHeaderLogoSurface(page),
+  siteHeaderThemeSurface(page),
   stationsBar(page),
   settingsSurface(page),
   page.getByTestId("site-settings-dialog"),
@@ -56,6 +64,18 @@ test.describe("トップの庭の操作の面", () => {
     await expect(siteHeaderBar(page)).toHaveCSS("opacity", "0");
   });
 
+  test("庭でスクロールする前の場合だけ、ロゴと明るさのボタンの後ろに面を敷くこと", async ({
+    page,
+  }) => {
+    await openStillGarden(page);
+    const backings = [siteHeaderLogoSurface(page), siteHeaderThemeSurface(page)];
+    for (const backing of backings) await expect(backing).toBeVisible();
+    await scrollToY(page, 200);
+    for (const backing of backings) await expect(backing).toBeHidden();
+    await page.goto(ARTICLE);
+    for (const backing of backings) await expect(backing).toBeHidden();
+  });
+
   test("記事からトップへ移った場合、ヘッダーの位置、高さ、文字、帯の見た目が変わらないこと", async ({
     page,
   }) => {
@@ -83,7 +103,7 @@ test.describe("トップの庭の操作の面", () => {
     },
     { name: "コントラストを上げる設定", feature: { name: "prefers-contrast", value: "more" } },
   ]) {
-    test(`${name}の場合、ヘッダー、移動帯、歯車、表示の設定の面が不透明になること`, async ({
+    test(`${name}の場合、ヘッダー、ロゴと明るさのボタンの後ろ、移動帯、歯車、表示の設定の面が不透明になること`, async ({
       page,
     }) => {
       const session = await page.context().newCDPSession(page);

@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 import { settingsSurface, stationsBar } from "../../selectors/garden";
-import { siteHeaderBar } from "../../selectors/site-header";
+import {
+  siteHeaderBar,
+  siteHeaderLogoSurface,
+  siteHeaderThemeSurface,
+} from "../../selectors/site-header";
 import { openStillGarden } from "../../widgets/actions/open-garden";
 
 /** ビルドした CSS の、ガラスを使えないブラウザを判定する条件 */
@@ -12,7 +16,7 @@ const SUPPORTS_UNKNOWN = "@supports not (x-unsupported:0)";
 test.beforeEach(() => test.slow());
 
 test.describe("トップの庭の操作の面", () => {
-  test("backdrop-filter が使えない場合、ヘッダー、移動帯、歯車、表示の設定の面が不透明になること", async ({
+  test("backdrop-filter が使えない場合、ヘッダー、ロゴと明るさのボタンの後ろ、移動帯、歯車、表示の設定の面が不透明になること", async ({
     page,
   }) => {
     let rewritten = 0;
@@ -28,6 +32,8 @@ test.describe("トップの庭の操作の面", () => {
     await page.getByTestId("top-garden-settings-open").click();
     for (const surface of [
       siteHeaderBar(page),
+      siteHeaderLogoSurface(page),
+      siteHeaderThemeSurface(page),
       stationsBar(page),
       settingsSurface(page),
       page.getByTestId("site-settings-dialog"),

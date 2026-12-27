@@ -9,6 +9,7 @@ import styles from "./SiteHeader.module.css";
 const { pathname } = Astro.url;
 const sign = signSvg(signSource, styles["sign"]);
 const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].join(" ");
+const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["backing"]].join(" ");
 ---
 
 <header class={styles["header"]} data-site-header data-element="サイトヘッダー" data-testid="site-header">
@@ -29,6 +30,7 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
       aria-label="Fukuemon"
       aria-current={ariaCurrent(pathname, "/")}
     >
+      <span aria-hidden="true" class={backingClassName} data-testid="site-header-logo-surface"></span>
       <Fragment set:html={sign} />
     </a>
     <div class={styles["end"]}>
@@ -52,6 +54,7 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
         </ul>
       </nav>
       <div class={styles["theme"]}>
+        <span aria-hidden="true" class={backingClassName} data-testid="site-header-theme-surface"></span>
         <ThemeMenu client:load />
       </div>
     </div>

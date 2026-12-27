@@ -33,3 +33,9 @@ export const siteHeaderNavList = (page: Page) => siteHeader(page).getByRole("lis
 
 /** ライトとダークを選ぶメニュー。面と影を読むために役割で拾う。 */
 export const siteHeaderThemeMenu = (page: Page) => siteHeader(page).getByRole("menu");
+
+/** 庭の上で帯が出る前に、ロゴの後ろに敷くガラスの面 */
+export const siteHeaderLogoSurface = (page: Page) => page.getByTestId("site-header-logo-surface");
+
+/** 庭の上で帯が出る前に、明るさのボタンの後ろに敷くガラスの面 */
+export const siteHeaderThemeSurface = (page: Page) => page.getByTestId("site-header-theme-surface");
