@@ -9,7 +9,7 @@ import type { LogTerminal } from "./log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";
 import type { NodeProject, RuntimeResult, Startup, WorkspaceState } from "./session-state.logic";
 
-/** 開いたプロジェクト、実行環境の起動の Promise、SQL のペインの入力欄の SQL と、その元に戻す履歴の入れ物、ページの PGlite。値が変わるのは、実行環境を起動し直すときだけである。 */
+/** 開いたプロジェクト、実行環境の起動の Promise、SQL のペインの入力欄の SQL と、その元に戻す履歴の入れ物、ページの PGlite。値が変わるのは、実行環境を起動し直すときと、記事の枠で最初の起動を始めるときである。 */
 export type RuntimeValue = {
   project: NodeProject;
   /** 記事の埋め込みの枠か。真のときは起動の Promise を待たず、workspace から今の状態を読む。 */
@@ -96,16 +96,7 @@ export function useRuntime(): RuntimeSnapshot {
       start: value.start,
     };
   }
-  if (result.kind === "idle") {
-    return {
-      project: value.project,
-      embedded: false,
-      files: workspace.files,
-      editorFiles: workspace.editorFiles,
-      log: workspace.log,
-      start: value.start,
-    };
-  }
+  if (result.kind === "idle") throw new Error("起動していない実行環境を useRuntime で読んだ");
   return {
     project: value.project,
     embedded: false,

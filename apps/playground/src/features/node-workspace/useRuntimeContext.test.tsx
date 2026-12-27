@@ -101,37 +101,10 @@ describe("useRuntime", () => {
     expect(renderRuntime({ kind: "unavailable", reason: "timeout" })).toBe("<p>timeout</p>");
   });
 
-  it("単独のページで idle の結果を受けたときは、workspace のファイル操作とログを返す", () => {
-    const files = fakeRuntimeFiles();
-    const editorFiles = fakeRuntimeFiles();
-    const log = fakeLogTerminal();
-    function IdleProbe() {
-      const state = useRuntime();
-      return (
-        <p>
-          {String(state.embedded)}:{String(state.files === files)}:
-          {String(state.editorFiles === editorFiles)}:{String(state.log === log)}
-        </p>
-      );
-    }
-    const html = renderToStaticMarkup(
-      <RuntimeContext
-        value={{
-          project: nodeDefaultProject,
-          runtime: settled({ kind: "idle" }),
-          workspace: createStore({ files, editorFiles, log }),
-          sqlQuery: createStore(""),
-          setSqlQuery: () => undefined,
-          sqlEditorStates: new Map(),
-          sqlResets: createStore(0),
-          startup: createStore<Startup>({ kind: "idle" }),
-          installWarning: { shown: createStore(false), read: () => undefined },
-        }}
-      >
-        <IdleProbe />
-      </RuntimeContext>,
+  it("単独のページで idle の結果を受けたときは、例外を投げる", () => {
+    expect(() => renderRuntime({ kind: "idle" })).toThrow(
+      "起動していない実行環境を useRuntime で読んだ",
     );
-    expect(html).toBe("<p>false:true:true:true</p>");
   });
 
   it("embedded が真のときは起動の Promise を待たず、workspace から状態を読む", () => {
