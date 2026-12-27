@@ -65,7 +65,10 @@ const createFakePty = (): VmPty => ({
  */
 export function createFakeVm(
   options: {
-    reply?: (file: string, args: readonly string[]) => ExecResult | undefined;
+    reply?: (
+      file: string,
+      args: readonly string[],
+    ) => ExecResult | undefined | Promise<ExecResult | undefined>;
     calls?: string[];
   } = {},
 ) {
@@ -88,7 +91,7 @@ export function createFakeVm(
   const vm: Vm = {
     exec: async (file, args, execOptions) => {
       execs.push({ file, args, input: execOptions?.input, user: execOptions?.user });
-      const reply = options.reply?.(file, args);
+      const reply = await options.reply?.(file, args);
       return {
         stdout: bytes(reply?.stdout ?? ""),
         stderr: bytes(reply?.stderr ?? ""),

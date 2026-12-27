@@ -66,8 +66,12 @@ export function planDisk(
   };
 }
 
+/** 起動の確定で、ディスクの記録と古いディスクの削除を待つ上限。 */
+export const COMMIT_TIMEOUT_MS = 5_000;
+
 /**
  * 起動に成功した後に、開いたディスクを記録し、古いディスクを消す。消せないディスクは、記録に残して次の起動で消し直す。
+ * `COMMIT_TIMEOUT_MS` を超えたときは失敗にし、その後に前の段階が終わっても次の段階（古いディスクの削除や 2 回目の記録）へ進まない。
  *
  * @param materialId - 教材の ID
  * @param plan - `planDisk` が決めたディスク計画
@@ -80,10 +84,30 @@ export async function commitDisk(
   store: DiskStore,
   remove: (disk: DiskId) => Promise<void>,
 ): Promise<void> {
-  await store.write(materialId, { ...plan.disk, stale: plan.stale });
-  const results = await Promise.allSettled(plan.stale.map(remove));
-  const left = plan.stale.filter((_, index) => results[index]?.status === "rejected");
-  await store.write(materialId, { ...plan.disk, stale: left });
+  const abort = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error("ディスクの確定が時間内に終わらない");
+      abort.abort(error);
+      reject(error);
+    }, COMMIT_TIMEOUT_MS);
+  });
+  const run = (async () => {
+    await store.write(materialId, { ...plan.disk, stale: plan.stale });
+    abort.signal.throwIfAborted();
+    const results = await Promise.allSettled(plan.stale.map(remove));
+    abort.signal.throwIfAborted();
+    const left = plan.stale.filter((_, index) => results[index]?.status === "rejected");
+    await store.write(materialId, { ...plan.disk, stale: left });
+  })();
+  // constraint: 時間切れの後に abort の例外で拒否しても、未処理の拒否にしない
+  void run.catch(() => undefined);
+  try {
+    await Promise.race([run, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
