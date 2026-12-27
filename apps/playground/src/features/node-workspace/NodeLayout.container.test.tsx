@@ -129,6 +129,12 @@ describe("NodeLayout（記事の埋め込みの起動前）", () => {
     }).toStrictEqual({ before: true, after: false });
   });
 
+  it("起動の前から、状態の行を出す", async () => {
+    await open();
+
+    expect(screen.getByTestId("playground-code-status-bar")).toBeTruthy();
+  });
+
   it("開いた直後に、エディタにフォーカスを置かない", async () => {
     await open();
 

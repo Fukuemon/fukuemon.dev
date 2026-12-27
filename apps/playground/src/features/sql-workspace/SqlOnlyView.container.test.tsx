@@ -1,12 +1,13 @@
-import { ToastProvider } from "@fukuemon/ui";
+import { type NoticeItem, ToastProvider, useNoticeCenter } from "@fukuemon/ui";
 // @vitest-environment jsdom
 import type { SqlResponse } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { postgresqlSample } from "../../domain/samples/samples";
+import { createStore } from "../../shared/store/store";
 import { createSqlSession, type SqlSession } from "./session.adapter";
 import { SqlOnlyView } from "./SqlOnlyView.container";
 
@@ -302,4 +303,90 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     expect(switchDialog()?.hasAttribute("open") ?? false).toBe(false);
     expect(assign).toHaveBeenCalledWith("/code/?runtimes=node&sample=hono");
   });
+});
+
+describe("SqlOnlyView の通知", () => {
+  const latest: { items: readonly NoticeItem[] } = { items: [] };
+  function Probe() {
+    const center = useNoticeCenter();
+    useLayoutEffect(() => {
+      latest.items = center?.items ?? [];
+    });
+    return null;
+  }
+  const open = async (session: SqlSession, { nodeDatabase = false, embedded = false } = {}) => {
+    latest.items = [];
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <Probe />
+          <SqlOnlyView
+            embedded={embedded}
+            nodeDatabase={nodeDatabase}
+            projectName="SQL"
+            session={session}
+          />
+        </ToastProvider>,
+      );
+    });
+  };
+  const notices = () =>
+    latest.items.map(({ label, title, message }) => ({ label, title, message }));
+
+  it.each([
+    [
+      false,
+      "COMMIT を実行するまで、変更は確定しません。この教材の DB は保存しないため、ページを閉じると全ての変更が消えます。",
+    ],
+    [
+      true,
+      "COMMIT を実行するまで、変更は確定しません。ページを閉じると、確定していない変更は消えます。",
+    ],
+  ])(
+    "DB を保存する=%s の教材は、トランザクションが開いている間だけ通知する",
+    async (nodeDatabase, message) => {
+      const inTransaction = createStore(false);
+      await open({ ...createSession(), inTransaction }, { nodeDatabase });
+      await act(async () => inTransaction.set(true));
+      expect(notices()).toStrictEqual([
+        { label: "トランザクション中", title: "トランザクションが開いたままです", message },
+      ]);
+      await act(async () => inTransaction.set(false));
+      expect(notices()).toStrictEqual([]);
+    },
+  );
+
+  it.each([
+    [false, "もう一度実行すると、DB を初期の状態から作り直します。"],
+    [true, "もう一度実行すると、DB を開き直します。"],
+  ])(
+    "DB を保存する=%s の教材で DB が停止すると、状態の行と結果の中に出す",
+    async (nodeDatabase, message) => {
+      const stopped = { kind: "stopped", reason: "異常終了" } as const;
+      await open({ ...createSession(), status: createStore(stopped) }, { nodeDatabase });
+      expect(notices()).toStrictEqual([
+        { label: "DB が停止しました", title: "DB が停止しました", message },
+      ]);
+      await act(async () => tab("結果")?.click());
+      const result = byTestId("playground-code-sql-result");
+      expect(result?.textContent).toContain("DB が停止しました");
+      expect(result?.textContent).toContain(message);
+      expect(result?.textContent).not.toContain("異常終了");
+    },
+  );
+
+  it.each([false, true])(
+    "埋め込み=%s で保存に失敗すると通知し、「保存しました」と並べない",
+    async (embedded) => {
+      await open({ ...createSession(), saveFailed: createStore(true) }, { embedded });
+      expect(notices()).toStrictEqual([
+        {
+          label: "保存できませんでした",
+          title: "保存できませんでした",
+          message: "次に SQL を変えたときに、もう一度保存します。",
+        },
+      ]);
+      expect(container.textContent).not.toContain("保存しました");
+    },
+  );
 });

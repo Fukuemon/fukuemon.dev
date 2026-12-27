@@ -25,6 +25,27 @@ describe("PaneTabs", () => {
     expect(screen.getByTestId("tabs")).toBe(screen.getByRole("tablist", { name: "ペイン" }));
   });
 
+  it("footer は、置き場が下のときはタブの並びの直上に置き、タブを切り替えても作り直さない", () => {
+    const view = (selectedId: string) => (
+      <div style={{ height: "24rem", width: "22.5rem" }}>
+        <PaneTabs
+          footer={<div data-testid="footer">状態</div>}
+          items={["editor", "log"].map((id) => ({ id, label: id, icon: null, content: id }))}
+          label="ペイン"
+          onSelect={() => undefined}
+          placement="bottom"
+          selectedId={selectedId}
+        />
+      </div>
+    );
+    const { rerender } = render(view("editor"));
+    const footer = screen.getByTestId("footer");
+    const bar = screen.getByRole("tablist").getBoundingClientRect();
+    expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(bar.top + 1);
+    rerender(view("log"));
+    expect(screen.getByTestId("footer")).toBe(footer);
+  });
+
   it("下の帯に 5 つのタブを並べても、幅 360 px ではどのラベルも 1 行に収める", () => {
     const labels = ["エディタ", "端末", "プレビュー", "SQL", "通信"];
     render(

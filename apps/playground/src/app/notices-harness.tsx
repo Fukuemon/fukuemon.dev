@@ -22,6 +22,7 @@ import { fakeSqlSession } from "../features/sql-workspace/fake-session.adapter";
 import type { SqlSession } from "../features/sql-workspace/session.adapter";
 import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
 import { parseRuntimes } from "../domain/runtime/runtimes";
+import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
 import type { ShownResult } from "../shared/sql-console/useSqlRun";
 import { createStore } from "../shared/store/store";
 import { CodeMain } from "./CodeMain";
@@ -117,6 +118,7 @@ export const renderNode = async ({
             title={!embedded && (narrow ? srTitle : bandTitle)}
           />
         </CodeMain>
+        <NoticeSurfaces />
       </ToastProvider>,
     ),
   );
@@ -143,6 +145,7 @@ export const noisySqlSession = (overrides: Partial<SqlSession> = {}) =>
         ],
       },
     }),
+    inTransaction: createStore(true),
     status: createStore({ kind: "stopped", reason: "Web Worker が異常終了しました" } as const),
     ...overrides,
   });
@@ -166,6 +169,7 @@ export const renderSql = async ({
             session={session}
           />
         </CodeMain>
+        <NoticeSurfaces />
       </ToastProvider>,
     ),
   );
