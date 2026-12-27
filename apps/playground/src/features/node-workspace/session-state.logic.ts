@@ -9,14 +9,26 @@ import type {
 import type { RuntimeBridge } from "@fukuemon/runtime-bridge";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
+import type { DraftFiles } from "./draft-files.adapter";
+import type { DraftTable, RecordedDraftEdit } from "./draft-table.logic";
 import type { LogTerminal, createLogTerminal } from "./log-terminal.adapter";
 import type { RecordSaver } from "./record-saver.adapter";
+import type { WorkspaceFiles } from "./workspace-files.adapter";
 import type { WritableStore } from "../../shared/store/store";
 
 export type NodeProject = Extract<ProjectLoad<"node">, { kind: "opened" }>["project"];
 
-/** 起動した実行環境か、起動できなかった理由。 */
+/** このブラウザで実行環境を動かせるかの判定の結果。 */
+export type SupportResult =
+  | { supported: true }
+  | { supported: false; reason: Extract<BootFailureReason, "not-isolated" | "unsupported-engine"> };
+
+/** 起動の前に対応だけを確かめる関数。 */
+export type SupportCheck = () => Promise<SupportResult>;
+
+/** 起動の前、起動した実行環境、または起動できなかった理由。 */
 export type RuntimeResult =
+  | { kind: "idle" }
   | {
       kind: "running";
       runtime: NodeRuntime;
@@ -26,13 +38,28 @@ export type RuntimeResult =
     }
   | { kind: "unavailable"; reason: BootFailureReason };
 
+/** ペインが起動の Promise を待たずに読める、今の実行環境とファイル操作の状態。 */
+export type WorkspaceState = {
+  /** 起動した実行環境。起動の前、起動の途中、起動の失敗のときは undefined である。 */
+  runtime?: NodeRuntime;
+  /** ファイルのツリーに渡す操作。記事の枠では、起動の前から起動の後まで同じ参照を保つ。 */
+  files?: NodeRuntime["files"];
+  /** エディタに渡す操作。記事の枠では、起動の前から起動の後まで同じ参照を保つ。 */
+  editorFiles?: NodeRuntime["files"];
+  /** ログの端末。起動の前から入力を受け、起動の後にシェルへ送る。 */
+  log: LogTerminal;
+  /** 起動できなかったか、このブラウザで動かせない理由。 */
+  reason?: BootFailureReason;
+};
+
 /**
- * 起動の進み。installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
+ * 起動の進み。idle は記事の枠でまだ起動を始めていない間、installing は自動の npm install を待つ間、install-failed は npm install が失敗したか、そのプロセスを起動できなかったとき、
  * waiting-run は npm install が成功するか省かれて実行を待つ間、started は起動のコマンドを実行した後である（apps/playground/adr/node-runtime-boot.md）。
  * autoStart は、npm install の後に起動のコマンドを自動で実行するか（初めての訪問と、初期の状態に戻した後）を示す。
  * stage と staged は、起動の段階を知らせる実行環境でだけ持つ。stage は起動を待つ間の段階で、staged は段階を知らせたことを示す。
  */
 export type Startup =
+  | { kind: "idle" }
   | { kind: "installing"; autoStart: boolean; stage?: BootStage }
   | { kind: "install-failed" }
   | { kind: "waiting-run" }
@@ -41,11 +68,16 @@ export type Startup =
 /** 読み込み直しの知らせの本文の出し分け。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export type ReloadNotice = "restored" | "missing";
 
+/** セッションが画面へ出す起動の知らせ。埋め込み枠で同じタブの前の実行環境がまだディスクを使っているときだけ not-persisted-previous で区別する。 */
+export type SessionBootNotice = BootNotice | "not-persisted-previous";
+
 /** 起動した 1 つの実行環境と、その上で起動したもの。 */
 export type Instance = {
   runtime?: NodeRuntime;
   /** シェルと npm install を起動し、npm install が終わると、その終了コードで解決する。npm install を省いたときは 0 で、起動できなかったときは undefined である。 */
   install: Promise<number | undefined>;
+  /** install の Promise を解決する。 */
+  resolveInstall: (code: number | undefined) => void;
   commands: ProcessHandle[];
   /** ログの端末。シェル、npm install、起動のコマンドの出力を、出た順に並べる。 */
   log: ReturnType<typeof createLogTerminal>;
@@ -57,11 +89,15 @@ export type Instance = {
   disposed: boolean;
   /** 実行環境が、起動の段階を知らせたか。 */
   staged: boolean;
+  /** 記事の枠で起動したこの実行環境が、このタブのディスクのロックを保持したか。 */
+  holdsDisk: boolean;
   stopSaving: () => void;
   /** 変更の通知を受けたときと同じく、待ってから作業ディレクトリを読んで保存する。 */
   requestSave: () => void;
   /** 破棄するときに、この実行環境で実行中のファイル操作の保存待ちを外す。 */
   cancelPendingWrites: () => void;
+  /** bridge へ登録したこの実行環境の DB のつなぎを外す。記事の枠で破棄や DB 消去の前に呼ぶ。 */
+  unregisterBridge: () => void;
 };
 
 /**
@@ -70,6 +106,8 @@ export type Instance = {
  */
 export type SessionState = {
   project: NodeProject;
+  /** 記事の埋め込みの枠か。真のときは起動を遅らせ、ファイルの表で起動の前と途中の編集を受ける。 */
+  embedded: boolean;
   bridge: RuntimeBridge;
   boot: (options: BootOptions) => Promise<NodeRuntime>;
   /** true のときだけ、boot に起動の段階と知らせの受け口を渡す。 */
@@ -79,12 +117,24 @@ export type SessionState = {
   commandFailed: WritableStore<boolean>;
   bootFailed: WritableStore<boolean>;
   /** 今の実行環境が起動で出した知らせ。 */
-  bootNotice: WritableStore<BootNotice | undefined>;
+  bootNotice: WritableStore<SessionBootNotice | undefined>;
   restartReadFailed: WritableStore<boolean>;
   versionChanged: WritableStore<boolean>;
   busy: WritableStore<boolean>;
   sqlQuery: WritableStore<string>;
   sqlResets: WritableStore<number>;
+  /** ペインが待たずに読める、今の実行環境とファイル操作の状態。 */
+  workspace: WritableStore<WorkspaceState>;
+  /** 記事の枠で使う、起動の前と途中のファイルの表。 */
+  draft?: DraftFiles;
+  /** 記事の枠で使う、参照が変わらないファイル操作。 */
+  workspaceFiles?: WorkspaceFiles;
+  /** 起動を始めるときに呼ぶ処理。iOS と iPadOS の読み込み直しの印を置くために使う。 */
+  onBootStart?: () => void;
+  /** 起動途中の差を 1 回書き込むときの上限時間（ms）。テストから差し替える。 */
+  writeTimeoutMs?: number;
+  /** 起動し直しの読み込み後に操作を重ねる処理。テストから差し替える。 */
+  replayEdits?: (table: DraftTable, edits: readonly RecordedDraftEdit[]) => DraftTable;
   /** 今の実行環境。起動し直すと、新しい実行環境に替わる。 */
   current: Instance;
   /** 次に起動するときに渡すファイル。起動し直すたびに替わる。 */
@@ -95,4 +145,8 @@ export type SessionState = {
   visitorActed: boolean;
   /** 起動し直している間に、入力欄の SQL を替えたか。起動した後に保存する。 */
   sqlChangedWhileRelaunching: boolean;
+  /** 記事の枠で「初期の状態に戻す」を処理している間は true である。その間の端末入力を捨てるために使う。 */
+  resetting: boolean;
+  /** 記事の枠でディスクを保持したまま破棄が終わっていない前の実行環境の数。 */
+  pendingDiskDisposes: number;
 };

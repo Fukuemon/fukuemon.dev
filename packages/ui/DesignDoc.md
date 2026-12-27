@@ -70,7 +70,12 @@ verified_commit: 03fcfcd6f3592d3cb9b8db7ef23c6ec3713acb61
 - ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](adr/tokens-of-fukuemon-dev.md)
 
 ライトとダークのテーマは、セマンティックトークンの参照先を替えて作る。  
-`app-dark.css` が、OS の設定がダークのときと `[data-theme="dark"]` のときに、`--app-…` へ `--app-dark-…` を割り当てる。コントラストのチェックは、このブロックごとに読む。
+`app-dark.css` が、OS の設定がダークのときと `[data-theme="dark"]` のときに、`--app-…` へ `--app-dark-…` を割り当てる。コントラストのチェックは、このブロックごとに読む。  
+`[data-theme="light"]` のときは `color-scheme` を `light` にし、OS がダークでもスクロールバーとフォームをライトにする。  
+訪問者が選んだ値の保存、検証、適用は `src/platform/color-theme.ts` が持ち、サイトが使う。  
+強制色（`forced-colors: active`）の間は `data-theme` を書かず、選んだ値は `data-theme-setting` と保存した値に持つ。
+
+- ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
 
 コードの色は、生成のスクリプト（`scripts/build-code-theme.mjs`）が、セマンティックトークンをテーマごとに色の値まで解決し、`src/tokens/code-theme.gen.json` に書き出す。  
 `src/tokens/code-theme.ts` の `toVsCodeTheme` が、この JSON から VS Code の形式のテーマを作り、Expressive Code と Shiki が読む。  
@@ -115,7 +120,7 @@ Storybook の Docs のページは固定の色で描かれ、iframe の story �
 - 等幅の和文は、M PLUS 1 Code ではなく BIZ UDGothic にする。見出しの字に絞ったときのファイルが小さく（400 字で約 70 KB と約 150 KB）、Fontsource に静的なウェイトがあるためである。
   - Zen Old Mincho と BIZ UDGothic は、その書体を当てる要素で使う字を 1 つも含まない分割の `@font-face` を、apps/web のビルドで CSS から削除する。レンダリングを妨げる CSS の転送量が減る。
   - BIZ UDGothic のファイルは作り直さない。下のルートの ADR が、等幅の和文は Fontsource の分割のファイルを self-host すると決めているためである。
-  - ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする](../../docs/adr/system-font-for-body.md)
+  - ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題、見出し、プレイグラウンドの教材の名前の明朝と等幅だけにする](../../docs/adr/system-font-for-body.md)
   - 和文の分割は preload しない。
 - 状態の色のライトの値は、どれも和紙の地（`surface`）の上で選ぶ。
 - 通常の重なる面の影は、ぼかさずに右下へ 4px ずらす。ぼかした影は、ダークの面の上でほぼ見えないためである。例外として、浮く操作の面と引き上がる面には透過ガラスのぼかした影と 1px の輪郭（`--app-shadow-floating`）を使う。

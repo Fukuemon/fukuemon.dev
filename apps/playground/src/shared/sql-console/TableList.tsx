@@ -47,6 +47,7 @@ export function TableList({
     <section
       aria-label="テーブルの一覧"
       className={styles["root"]}
+      data-element="テーブルの一覧"
       data-testid="playground-code-tables"
     >
       <span className={styles["srOnly"]} id={hintId}>
@@ -69,7 +70,10 @@ export function TableList({
                     aria-expanded={isOpen}
                     aria-label={`${table.name} の列を開く`}
                     className={styles["toggle"]}
+                    data-element="テーブルの列の開閉ボタン"
                     data-focus-ring="outer"
+                    data-kind="操作"
+                    data-repeat="playground-code-table-toggle-{name}"
                     data-testid={`playground-code-table-toggle-${table.name}`}
                     onClick={() => onToggle(table.name)}
                     type="button"
@@ -78,7 +82,10 @@ export function TableList({
                   </button>
                   <button
                     className={styles["name"]}
+                    data-element="テーブルの名前ボタン"
                     data-focus-ring="outer"
+                    data-kind="操作"
+                    data-repeat="playground-code-table-name-{name}"
                     data-testid={`playground-code-table-name-${table.name}`}
                     onClick={() => onPick(table)}
                     aria-describedby={hintId}

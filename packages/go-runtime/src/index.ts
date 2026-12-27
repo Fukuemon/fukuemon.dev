@@ -31,6 +31,7 @@ export type GoExecution = {
   stop: () => void;
 };
 
+/** Go のコードとテストを Web Worker 上の Yaegi WASM で実行するランナー。 */
 export type GoRunner = {
   phase: Store<LoadPhase>;
   /** Yaegi の WASM の読み込みを始める。読み込み中と読み込んだ後に呼んでも、1 度しか読み込まない。 */
@@ -47,6 +48,11 @@ export const DEFAULT_MODULE = "play";
 /**
  * ルートの go.mod の module の行から、ルートのディレクトリの import のパスを読む。
  * `.` と `..` と空の階層を含む名前は、Yaegi に渡すファイルの置き場を外へ向けるので、DEFAULT_MODULE にする。
+ *
+ * @param files - ツールのルートからの相対パスと中身の組
+ * @returns モジュールの import パス。読めないか不正なときは `DEFAULT_MODULE`
+ * @example
+ * moduleName({ "go.mod": "module example.com/app\n" }); // => "example.com/app"
  */
 export function moduleName(files: GoFiles): string {
   const name = files["go.mod"]?.match(/^\s*module\s+"?([^\s"]+)"?\s*(?:\/\/.*)?$/m)?.[1];
@@ -54,7 +60,16 @@ export function moduleName(files: GoFiles): string {
   return name !== undefined && valid ? name : DEFAULT_MODULE;
 }
 
-/** テストのファイル（_test.go）を持つディレクトリの import のパスを、名前の順で返す。 */
+/**
+ * テストのファイル（_test.go）を持つディレクトリの import のパスを、名前の順で返す。
+ *
+ * @param files - ツールのルートからの相対パスと中身の組
+ * @param module - ルートのディレクトリの import パス
+ * @returns テスト対象パッケージの import パス一覧（昇順）
+ * @example
+ * testPackages({ "main_test.go": "", "math/add_test.go": "" }, "play");
+ * // => ["play", "play/math"]
+ */
 export function testPackages(files: GoFiles, module: string): string[] {
   const directories = new Set<string>();
   for (const path of Object.keys(files)) {

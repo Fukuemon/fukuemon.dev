@@ -1,4 +1,5 @@
 import { ActionMenu, type ActionMenuItem } from "../../base/ActionMenu/ActionMenu";
+import type { ElementMark } from "../../base/element-mark";
 import { IconButton } from "../../base/IconButton/IconButton";
 import { type TreeNode, TreeView } from "../../base/TreeView/TreeView";
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
@@ -60,6 +61,17 @@ export type FileTreeProps = {
         moveError?: string | undefined;
       }
     | undefined;
+  /** 移す先を選ぶダイアログと、その要素の構成要素の目印。 */
+  marks?:
+    | {
+        moveDialog?: ElementMark | undefined;
+        moveConfirm?: ElementMark | undefined;
+        moveCancel?: ElementMark | undefined;
+        moveTitle?: ElementMark | undefined;
+        moveTree?: ElementMark | undefined;
+        moveError?: ElementMark | undefined;
+      }
+    | undefined;
 };
 
 /**
@@ -84,6 +96,7 @@ export function FileTree({
   state,
   sidebar = false,
   testIds,
+  marks,
 }: FileTreeProps) {
   const selected = selectedId === undefined ? undefined : find(items, selectedId);
   const {
@@ -223,6 +236,7 @@ export function FileTree({
           items={items}
           canMoveInto={canMoveInto}
           onClose={closeDialog}
+          marks={marks}
           testIds={testIds}
           onMove={(parentId) => {
             const outcome = move(movingItem.node.id, parentId);

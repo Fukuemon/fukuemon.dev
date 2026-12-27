@@ -49,6 +49,19 @@ const GROUPS: { title: string; tokens: string[] }[] = [
     tokens: [1, 2, 3, 4, 5, 6].map((n) => `categorical-${n}`),
   },
   {
+    title: "Toast",
+    tokens: [
+      "toast-surface",
+      "toast-border",
+      "toast-text",
+      "toast-danger",
+      "toast-warning",
+      "toast-success",
+      "toast-info",
+      "toast-action",
+    ],
+  },
+  {
     title: "庭",
     tokens: ["garden-seal", "garden-seal-ink"],
   },

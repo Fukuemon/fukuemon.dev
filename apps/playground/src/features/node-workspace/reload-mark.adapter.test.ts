@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { type ReloadMarkEnv, reloadMarkName, watchReloadMark } from "./reload-mark.adapter";
+import {
+  type ReloadMarkEnv,
+  consumeReloadMark,
+  placeReloadMark,
+  reloadMarkName,
+  watchReloadMark,
+} from "./reload-mark.adapter";
 import { fakeStorage as memoryStorage } from "../../shared/lib/fake-storage.logic";
 
 const iPhone = {
@@ -168,5 +174,43 @@ describe("watchReloadMark", () => {
       page.hide();
       page.show();
     }).not.toThrow();
+  });
+});
+
+describe("consumeReloadMark と placeReloadMark", () => {
+  it("開いたときに残っていた印を読んで消し、起動を始めるときに印を置く", () => {
+    const { storage, values } = fakeStorage();
+    const first = fakePage(() => storage);
+    const observed1 = consumeReloadMark(A, first.env);
+    const observed2 = values.has(reloadMarkName(A));
+
+    placeReloadMark(A, first.env);
+    const observed3 = values.has(reloadMarkName(A));
+
+    const second = fakePage(() => storage);
+    expect([
+      observed1,
+      observed2,
+      observed3,
+      consumeReloadMark(A, second.env),
+      values.has(reloadMarkName(A)),
+    ]).toStrictEqual([false, false, true, true, false]);
+  });
+
+  it("iOS と iPadOS の外では印を読まず、置きもしない", () => {
+    const { storage, values } = fakeStorage();
+    values.set(reloadMarkName(A), "1");
+    const page = fakePage(() => storage, desktop);
+    const observed1 = consumeReloadMark(A, page.env);
+    placeReloadMark(B, page.env);
+    expect([observed1, [...values.keys()]]).toStrictEqual([false, [reloadMarkName(A)]]);
+  });
+
+  it("sessionStorage の読み書きが失敗しても例外を外へ出さない", () => {
+    const { storage } = fakeStorage({ failGet: true, failSet: true });
+    const page = fakePage(() => storage);
+    const consumed = consumeReloadMark(A, page.env);
+    placeReloadMark(A, page.env);
+    expect(consumed).toBe(false);
   });
 });

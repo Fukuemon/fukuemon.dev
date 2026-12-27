@@ -4,6 +4,7 @@ import { execChecked, type Vm } from "./vm";
 /** `find` の出力で、名前の前に置く種別の 1 文字と区切りの長さ */
 const KIND_FIELD_LENGTH = 2;
 
+/** ゲスト仮想マシン内で訪問者のファイルを置く作業ディレクトリの絶対パス。 */
 export const WORK_DIRECTORY = "/work";
 
 const absolute = (path: string) => (path === "" ? WORK_DIRECTORY : `${WORK_DIRECTORY}/${path}`);
@@ -14,7 +15,13 @@ const KINDS: Partial<Record<string, DirectoryItem["kind"]>> = {
   o: "other",
 };
 
-/** `find` が種別の 1 文字と名前を並べた出力を読む。改行を含む名前は扱わない。 */
+/**
+ * `find` が種別の 1 文字と名前を並べた出力を読む。改行を含む名前は扱わない。
+ *
+ * @param output - `find` コマンドの標準出力文字列
+ * @param directory - `find` に渡した検索対象ディレクトリの絶対パス
+ * @returns 名前と種別（`directory`・`file`・`other`）の一覧
+ */
 export function parseFind(output: string, directory: string): DirectoryItem[] {
   return output.split("\n").flatMap((line) => {
     const kind = KINDS[line.slice(0, 1)];
@@ -73,7 +80,13 @@ async function listDirectory(vm: Vm, path: string): Promise<DirectoryItem[]> {
   return parseFind(new TextDecoder().decode(stdout), path);
 }
 
-/** 仮想マシンの /work を、コマンドで操作する。onWrite は、書き込みの後に呼ぶ。watch は別のファイルが持つ。 */
+/**
+ * 仮想マシンの /work を、コマンドで操作する。onWrite は、書き込みの後に呼ぶ。watch は別のファイルが持つ。
+ *
+ * @param vm - コマンドを実行する仮想マシン
+ * @param onWrite - 書き込み系操作の完了後に呼ぶコールバック
+ * @returns `watch` を除くファイル操作の実装
+ */
 export function createFiles(vm: Vm, onWrite: () => void): Omit<BackendFiles, "watch"> {
   const changed = async (args: readonly string[]) => {
     const [file = "", ...rest] = args;

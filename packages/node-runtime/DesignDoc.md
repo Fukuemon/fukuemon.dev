@@ -59,7 +59,7 @@ packages/node-runtime/src/
 型は `src/types.ts` にある。
 
 - `NodeRuntime` は、ファイル（`files`）、プロセス（`processes`）、ポート、HTTP の記録、コンソールの記録の store と、操作の関数を持つ。store と関数が渡すデータは、シリアライズできる素の値だけにし、`unkernel` の型を含めない。
-- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend と初期ファイル、DB を使うか（`database`）を受け、起動の Promise を返す。30 秒で終わらないときは `BootError`（`timeout`）で失敗し、後から起動したインスタンスを破棄する。失敗は、理由（`crossOriginIsolated` が `false`、ブラウザに JSPI が無い、30 秒で終わらない、そのほか）を持つ。
+- `bootUnkernelRuntime` は、`createUnkernelBackend` が作った backend と初期ファイル、DB を使うか（`database`）を受け、起動の Promise を返す。確定の処理（`commit`）を除く起動が 30 秒以内に終わらないときは、`BootError`（`timeout`）で失敗し、後から起動したインスタンスを破棄する。確定の処理は起動の 30 秒に含めない。`bootUnkernelRuntime` は、30 秒の計測を止めた後に、確定の処理が終わるまで最大 5 秒待つ。失敗は、理由（`crossOriginIsolated` が `false`、ブラウザに JSPI が無い、30 秒で終わらない、そのほか）を持つ。
 - `database` が `true` のときは、訪問者のプロセスに DB の接続先の環境変数と、終了させない preload を渡す。PGlite と DB の状態は持たない。
 - `startScript` は、スクリプトを作業ディレクトリの外に書き、`node` で起動する。`processes.list` に入れず、環境変数を渡さず、端末を付けない。`@fukuemon/runtime-bridge` が中継のスクリプトを起動するのに使う。
 - `files.readAll` は、作業ディレクトリのファイルを、パス、種別、サイズ、テキストの中身で返す。`exclude` に当たるパスは読まず、`maxBytes` を超えるものとテキストとして読めないものは `text` を `null` にする。`limit` を超えた時点で `ReadLimitError` で失敗する。同時に読むのは、ツリーの全体で 32 個までにする。
@@ -67,7 +67,7 @@ packages/node-runtime/src/
 - `ports` は、中継のページの窓を backend に登録する `attachPreview(port, contentWindow)` を持つ。返す関数を呼ぶと登録を解除する。
 - 起動の引数は、省略できる `onStage`（`disk`、`kernel`）と `onNotice` を持つ。
   - `onNotice` の値は、`packages-reset`、`packages-reset-after-failure`、`not-persisted`、`not-persisted-browser` の 4 つである。
-  - `packages-reset` は版の変更で、`packages-reset-after-failure` は起動の失敗の後の起動で、追加のパッケージが消えたことを知らせる。
+  - `packages-reset` はバージョンの変更で追加のパッケージが消えたことを知らせる。`packages-reset-after-failure` は、永続のディスクでの起動が一度も完了しないうちに記録にあるディスクを捨てて起動したとき、追加のパッケージが消えたことを知らせる。
   - 残りの 2 つは追加のパッケージが保存されないことを知らせ、`not-persisted` は別のタブの使用中、`not-persisted-browser` はブラウザがディスクを開かせないとき（シークレットウィンドウなど）である。
 - `bootUnkernelRuntime` と `createUnkernelBackend` は、subpath export `./unkernel` が公開する。`apps/playground` でこの subpath を import するのは、`src/features/node-workspace/runtime-backend.adapter.ts` だけである。
 
@@ -79,6 +79,7 @@ packages/node-runtime/src/
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isSupported`     | `crossOriginIsolated` と `checkSupport()` の判定。起動できないときは理由（`not-isolated`、`unsupported-engine`）を返す                                        |
 | `boot`            | 起点 JSON の取得、OPFS ディスクの確保、カーネルの起動、初期ファイルと `guest/` の書き込み                                                                     |
+| `commit`          | 省略できる。起動の全体が完了した後に呼ばれる確定の処理。通知の発行、OPFS ディスクの記録、古いディスクの削除を行う                                             |
 | `spawn`           | `NODE_OPTIONS` と環境変数の組み立て、`vite` の直接起動の判定。`internal` のプロセスには渡さない                                                               |
 | `spawnShell`      | `/bin/sh -l` の PTY の起動                                                                                                                                    |
 | `ports`           | `/proc/net/tcp` と `/proc/net/tcp6` を 250 ms ごとに読んで待ち受けたポートを通知し、中継のページの `url` と `relayUrl`、iframe の `sandbox` と `allow` を渡す |
@@ -90,7 +91,8 @@ packages/node-runtime/src/
 - 直下は、`url` と `relayUrl` の両方が `https:` で、ツールのページと別の origin であり、かつ 2 つが同じ origin であるポートだけを `ports` の store に入れる。同じ origin のページを `allow-same-origin` の iframe で開くと、プレビューのスクリプトがツールのページを操作できるためである。
 - `previewTargetOrigin` は省略できる。プレビューのスクリプトの宛先の origin で、`unkernel/` はプレビューの origin を渡す。省くとツールのページの origin である。
 - `isSupported` が 30 秒の上限の後に解決したときは、直下は `boot` を呼ばない。
-- 直下は `boot` に `AbortSignal` を渡し、上限を過ぎたら中止にする。`src/unkernel/` は、起点の JSON の取得、ロックの取得、カーネルの起動（起動し直しを含む）の前後で中止を確認し、中止したときはカーネルを止めてロックを放す。
+- 直下は `boot` に `AbortSignal` を渡し、上限を過ぎたら中止にする。`src/unkernel/` は、起点の JSON の取得、ロックの取得、カーネルの起動（起動し直しを含む）、マウント、初期ファイルと `guest/` の書き込みの各段階の前後で中止を確認し、中止したときはカーネルを止めてロックを放す。
+- 直下は、最初のファイル一覧の読み込みを含む起動の全体が 30 秒以内に完了した後に、30 秒の計測を止めてから `commit` を呼ぶ。上限を超えたときと読み込みに失敗したときは `commit` を呼ばない。
 - 訪問者のプロセスに渡す環境変数は、`src/env.ts` が作る。
 
 ### 記録
@@ -195,14 +197,16 @@ sequenceDiagram
   T->>L: ③ material-id のロックを ifAvailable で取る
   alt ロックを取れない（別のタブが使っている）
     T->>U: ディスクを付けずに起動する
-    T-->>T: node_modules への書き込みが保存されない旨を画面に出す
+    T-->>T: node_modules への書き込みが保存されないことを画面に出す
   else ロックを取れた
-    T->>U: ④ 同じページの再起動と、version が違うか記録が無いときは、新しい世代のディスクを開く。それ以外は記録のディスクを開く
+    T->>U: ④ 同じページでの再起動か、version が違うか記録が無いときは、新しい世代のディスクを開く。それ以外は、記録にあるディスクを開く
     U-->>T: 起動した
-    T->>S: ⑤ 開いたディスクを記録する
+    opt version が変わったか、永続のディスクで起動が完了する前にディスクを捨てた
+      T-->>T: ⑤ 追加のパッケージを入れ直す通知を 1 回出す
+    end
+    T->>S: ⑥ 開いたディスクを記録する
     opt 古いディスクが残っている
-      T->>U: ⑥ resetDataDisk で古いディスクを消す
-      T-->>T: version が変わったか、起動の失敗の後にディスクを捨てたときは、追加のパッケージを入れ直す旨を 1 回出す
+      T->>U: ⑦ resetDataDisk で古いディスクを消す
     end
   end
 ```
@@ -217,15 +221,18 @@ sequenceDiagram
 - ロックは、ツールのページが起動から終了まで持つ。別のタブが持っているときは、ディスクを付けずに起動する。OPFS のディスクには、スナップショットのモードが無いためである。
 - ディスクを付けないタブは、`node_modules` の overlay の upper と work を tmpfs に置く。追加で入れたパッケージは、そのタブを閉じると消える。
 - 古いディスクは、新しいディスクの起動に成功してから消す。消せなくても起動は続け、次の起動で消し直す。
+- 最初のファイル一覧の読み込みまでが 30 秒以内に完了した後に、30 秒の計測を止め、通知の発行、ディスクの記録、古いディスクの削除を順に行う。
+  - 記録の書き込みと古いディスクの削除には 5 秒の上限を置き、時間内に終わらないときは、警告ログを出して起動を続ける。
+  - 上限を超えた後に前の段階が終わっても、古いディスクの削除や 2 回目の記録へは進まない。古いディスクは、記録を書き終えた後にだけ消す。
 - 版が変わったときは、`/data/nm-upper` だけを残さず、ディスクごと消す。lower を変えた overlay の upper は、動作が保証されないためである。
   - 出典: [Linux kernel: Overlay Filesystem](https://docs.kernel.org/filesystems/overlayfs.html)
 - 版が変わったときに破棄するのは、追加で入れたパッケージ、`.vite` の再生成物、npm のキャッシュだけである。作業ディレクトリのファイルは、tmpfs に起動のたびに起動引数で受けたファイルを書くので、退避しない。追加で入れたパッケージは、`package.json` から `npm install` で入れ直す。
 - 同じページでは、同じ名前のディスクを開き直さず、世代で名前を変えて開く。`vm.stop()` と `exited` の後でも、負荷の後に前のカーネルがディスクの排他ハンドルを持ち続けると、使用中になるためである。
   - ハンドルを持ち続ける理由は未確認である。
 - 同じページの再起動でも古い世代のディスクを消すので、追加で入れたパッケージと npm のキャッシュは、再起動のたびに入れ直す。
-- 追加のパッケージが消えた通知は、version が変わったときと、起動の失敗の後に出す。
-  - 起動の失敗の後の通知は、ページで起動が一度も完了しないうちに、記録と version が同じディスクを捨てて永続のディスクで起動できたときに出す。
-  - 起動が完了した後の起動し直しでは、失敗を挟んでも出さない。
+- 追加のパッケージが消えたことを知らせる通知は、version が変わったときと、永続のディスクでの起動が完了する前に記録にあるディスクを捨てたときに出す。
+  - ページで永続のディスクでの起動が一度も完了しないうちに、記録と version が同じディスクを捨てて永続のディスクで起動できたときは、通知を出す。別のタブが使用中のためディスクなしで起動し、その後に起動し直したときも含む。
+  - 永続のディスクでの起動が完了した後の起動し直しでは、失敗やディスクなしの起動を挟んでも通知を出さない。
 - ページを離れる前に、`vm.sync()`（13〜14 ms）を呼ぶ。呼ばないと、直前の書き込みが失われ、中身が欠けたファイルを読むことがある。
   - 呼ぶのは `src/unkernel/` で、`NodeRuntime` と `RuntimeBackend` の型に同期の操作は足さない。`apps/playground` は同期を意識しない。
   - `files.writeFile` の後は、最後の書き込みから 2 秒（デバウンス）で呼ぶ。`visibilitychange` で隠れたとき、`pagehide` のとき、`teardown` では、すぐに呼ぶ。
@@ -421,8 +428,10 @@ Vite のサーバーが応答するまでは、事前バンドルがあっても
 
 ## Constraints
 
-- 製品のコードで `unkernel` を import するのは `src/unkernel/index.ts` と `src/unkernel/kernel.ts` だけである。テストと、テスト用の偽物（`src/test/`）は除く。
-- `src/guest/` が直下と `unkernel/` を import するのは、Oxlint が止める。
+- 製品のコードで `unkernel` とそのサブパスを直接 import するのは、`src/unkernel/index.ts` と `src/unkernel/kernel.ts` に限る。それ以外のファイルからの直接 import は、テストと `src/test/` のテスト用の偽物を除いて Oxlint が止める。
+- テストを含む `src/guest/` は、`require()` による読み込みも含め、直下、`unkernel/`、`unkernel` を読み込まない。
+  - Oxlint が止めるのは `import` 文、再 export、文字列を渡す `import()` に限る。
+  - この規則は `require()` の呼び出しを調べない。`src/guest/` の製品のファイルは `.cjs` で、モジュールの読み込みに `require()` を使う。
 - `guest/` のファイルは、実行環境が Node のプロセスを動かすことを前提にしている。Node のプロセスを持たない実行環境に差し替えるときは、`unkernel/` に加えて `guest/` も直す。
 - React と、workspace のどの package にも dependencies で依存しない。
 - unkernel は、JSPI と cross-origin isolation を要する。JSPI が無いブラウザでは起動せず、案内を出す。

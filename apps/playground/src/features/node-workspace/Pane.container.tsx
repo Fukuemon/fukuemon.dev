@@ -1,3 +1,4 @@
+import type { ElementMark } from "@fukuemon/ui";
 import { type ReactNode, Suspense } from "react";
 
 import { useEditorFocusOrigin } from "../../shared/code-editor/useEditorFocusOrigin";
@@ -13,11 +14,14 @@ export function Pane({
   fallback,
   editorFocusRing = false,
   testId,
+  mark,
   children,
 }: {
   fallback: ReactNode;
   /** 包みに付ける `data-testid`。読み込みを待つ間の中身にも付く。 */
   testId?: string;
+  /** 包みに付ける構成要素の目印。 */
+  mark?: ElementMark | undefined;
   /** 中の CodeMirror にキーの操作でフォーカスが入ったときに、ペインを輪で囲む。 */
   editorFocusRing?: boolean;
   children: ReactNode;
@@ -27,6 +31,7 @@ export function Pane({
     <div
       className={editorFocusRing ? `${styles["root"]} ${styles["editorFocus"]}` : styles["root"]}
       data-testid={testId}
+      {...mark}
       {...(editorFocusRing ? { ...focusOrigin, "data-focus-ring": "editor-inset" } : {})}
     >
       <Suspense fallback={fallback}>{children}</Suspense>

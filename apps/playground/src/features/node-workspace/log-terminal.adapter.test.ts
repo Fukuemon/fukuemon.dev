@@ -133,12 +133,82 @@ describe("createLogTerminal", () => {
     expect(second.handle.write.mock.calls).toStrictEqual([["ls\r"]]);
   });
 
+  it("既定では、最初のシェルが付く前の入力を捨てる", () => {
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput);
+    const shell = fakeProcess();
+    log.terminal.write("ls\r");
+    log.attachShell(shell.handle);
+    expect({
+      onInput: onInput.mock.calls.length,
+      sent: shell.handle.write.mock.calls,
+    }).toStrictEqual({ onInput: 1, sent: [] });
+  });
+
+  it("queueBeforeShell を有効にすると、シェルが付く前の入力をためて付いた後に 1 回だけ送る", () => {
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput, { queueBeforeShell: true });
+    const shell = fakeProcess();
+    shell.output.append("prompt> ");
+    log.terminal.write("ls ");
+    log.terminal.write("-la\r");
+    log.attachShell(shell.handle);
+    expect({
+      onInput: onInput.mock.calls.length,
+      sent: shell.handle.write.mock.calls,
+      text: log.terminal.output.read(),
+    }).toStrictEqual({
+      onInput: 2,
+      sent: [["ls -la\r"]],
+      text: "prompt> ",
+    });
+  });
+
+  it("clearPending で、シェルが付く前にためた入力を捨てる", () => {
+    const log = createLogTerminal(undefined, { queueBeforeShell: true });
+    const shell = fakeProcess();
+    log.terminal.write("ls\r");
+    log.clearPending();
+    log.attachShell(shell.handle);
+    expect(shell.handle.write).not.toHaveBeenCalled();
+  });
+
+  it("dropInput が真の間は、入力をためず onInput も呼ばずに捨てる", () => {
+    let dropping = true;
+    const onInput = vi.fn();
+    const log = createLogTerminal(onInput, {
+      queueBeforeShell: true,
+      dropInput: () => dropping,
+    });
+    const shell = fakeProcess();
+    log.terminal.write("dropped\r");
+    dropping = false;
+    log.terminal.write("kept\r");
+    log.attachShell(shell.handle);
+    expect({
+      onInput: onInput.mock.calls.length,
+      sent: shell.handle.write.mock.calls,
+    }).toStrictEqual({ onInput: 1, sent: [["kept\r"]] });
+  });
+
   it.each([
     ["カーソルの位置", "\u001B[12;1R", true],
     ["端末の種類", "\u001B[?1;2c", true],
     ["2 つ目の端末の種類", "\u001B[>0;276;0c", true],
     ["状態", "\u001B[0n", true],
     ["連結した応答", "\u001B[12;1R\u001B[?1;2c", true],
+    ["ESC \\ で終わる OSC の応答", "\u001B]11;rgb:1e1e/1e1e/1e1e\u001B\\", true],
+    ["BEL で終わる OSC の応答", "\u001B]10;rgb:ffff/ffff/ffff\u0007", true],
+    ["DCS の応答", "\u001BP1$r0m\u001B\\", true],
+    [
+      "つながった OSC と DCS と CSI の応答",
+      "\u001B]11;rgb:0000/0000/0000\u001B\\\u001BP0$r\u001B\\\u001B[12;1R",
+      true,
+    ],
+    ["普通の文字", "ls -la\r", false],
+    ["応答の後に普通の文字", "\u001B[12;1Rls", false],
+    ["Alt と ] の組", "\u001B]", false],
+    ["Alt と P の組", "\u001BP", false],
     ["矢印のキー", "\u001B[A", false],
     ["単独の ESC", "\u001B", false],
   ])("%s は、応答か: %s", (_, data, reply) => {

@@ -1,0 +1,18 @@
+---
+// コードの実行環境は別の origin で保存した値を読めないので、選んだ値をリンクの URL で渡す
+---
+
+<script>
+  import { readThemeChoice, THEME_CHANGE, withThemeParam } from "@fukuemon/ui/color-theme";
+  import { PLAYGROUND_ORIGIN } from "../playground-origin";
+
+  const root = document.documentElement;
+  const sync = () => {
+    const choice = readThemeChoice(root);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+      if (link.origin === PLAYGROUND_ORIGIN) link.href = withThemeParam(link.href, choice);
+    }
+  };
+  sync();
+  root.addEventListener(THEME_CHANGE, sync);
+</script>

@@ -1,7 +1,8 @@
-import type { BootFailureReason, BootNotice, BootStage } from "@fukuemon/node-runtime";
+import type { BootFailureReason, BootStage } from "@fukuemon/node-runtime";
+import type { ElementMark } from "@fukuemon/ui";
 
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules.logic";
-import type { Startup } from "./session-state.logic";
+import type { SessionBootNotice, Startup } from "./session-state.logic";
 
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
 
@@ -25,6 +26,16 @@ export const MOVE_DIALOG_TEST_IDS = {
   moveTree: "playground-code-file-move-dialog-tree",
   moveError: "playground-code-file-move-dialog-error",
 };
+
+/** ファイルの一覧の、移す先を選ぶダイアログの構成要素の目印。 */
+export const MOVE_DIALOG_MARKS = {
+  moveDialog: { "data-element": "ダイアログ本体" },
+  moveConfirm: { "data-element": "「移動する」ボタン", "data-kind": "操作" },
+  moveCancel: { "data-element": "「やめる」ボタン", "data-kind": "操作" },
+  moveTitle: { "data-element": "ダイアログ見出し" },
+  moveTree: { "data-element": "移す先のディレクトリ一覧", "data-kind": "入力" },
+  moveError: { "data-element": "移す先の誤りの文" },
+} as const satisfies Record<string, ElementMark>;
 
 /** 起動の進みの題。プレビューの代わりに出す。 */
 export const BOOTING_TITLE = "Node の実行環境を起動しています";
@@ -52,11 +63,16 @@ export const BOOT_NOTICES = {
   "packages-reset-after-failure": {
     title: "実行環境を新しくしました",
     message:
-      "起動に失敗したため、前に追加で入れたパッケージは消えています。package.json に無いパッケージは、入れ直してください。",
+      "実行環境を起動し直したため、前に追加で入れたパッケージは消えています。package.json に無いパッケージは、入れ直してください。",
     tone: "info",
   },
   "not-persisted": {
     title: "別のタブが、この実行環境のディスクを使っています",
+    message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
+    tone: "warning",
+  },
+  "not-persisted-previous": {
+    title: "前の実行環境が、まだディスクを使っています",
     message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
     tone: "warning",
   },
@@ -66,7 +82,7 @@ export const BOOT_NOTICES = {
       "シークレットウィンドウなど、ブラウザが保存を制限しています。このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
     tone: "warning",
   },
-} as const satisfies Record<BootNotice, { title: string; message: string; tone: string }>;
+} as const satisfies Record<SessionBootNotice, { title: string; message: string; tone: string }>;
 
 /** 起動のコマンドを実行した後、ポートを待ち受けるまでにプレビューに出す文。 */
 export const waitingServerLabel = (startup: Startup) =>
@@ -78,6 +94,12 @@ export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 
 export const INSTALL_FAILED_MESSAGE =
   "ログの出力を確かめ、ファイルを直してから「実行環境を起動し直す」を押してください。";
+
+export const NOT_STARTED_TITLE = "まだ実行していません";
+
+export const NOT_STARTED_MESSAGE = "「実行」を押すと、実行環境を起動してプレビューを表示します。";
+
+export const TERMINAL_IDLE_HINT = "文字を入力すると、実行環境を起動します。";
 
 export const WAITING_RUN_TITLE = "実行を押すと、開発サーバーを起動します";
 
@@ -119,6 +141,12 @@ export const PREVIEW_BAR_TEST_IDS = {
   url: "playground-code-url",
 };
 
+/** プレビューのペインの、上の帯の構成要素の目印。起動を待つ間のペインと同じにする。 */
+export const PREVIEW_BAR_MARKS = {
+  reload: { "data-element": "「再読み込み」ボタン", "data-kind": "操作" },
+  url: { "data-element": "URL の入力欄", "data-kind": "入力" },
+} as const satisfies Record<string, ElementMark>;
+
 /** 保存できないときの説明。保存の状態のヘルプと、まとめた状態バッジの詳細で共有する。 */
 export const SAVE_CANNOT_DETAIL =
   "このブラウザでは保存できないか、保存に失敗しました。ファイルを変えると、もう一度保存します。";
@@ -144,3 +172,11 @@ export const RELOAD_NOTICE_TITLE = "メモリが足りなくなり、ページ�
 /** 読み込み直しの知らせの本文。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export const reloadNoticeMessage = (notice: "restored" | "missing") =>
   `${notice === "restored" ? "保存したファイルを開き直しました。" : "保存したファイルは残っていませんでした。"}node_modules、ログの出力、動いていたサーバーは消えました。作ったプロジェクトのフォルダで npm install を実行し直してください。`;
+
+/** 前のファイル操作が終わっていない間に、パスの重なる構造の操作を断ったときに出す文。 */
+export const PREVIOUS_EDIT_PENDING_MESSAGE =
+  "前のファイル操作が終わっていないため、まだ変えられません。少し待ってから、もう一度試してください。終わらないときは、「実行環境を起動し直す」を押してください。";
+
+/** 起動し直しの読み込みの間に、構造の操作を断ったときに出す文。 */
+export const RESTART_READING_MESSAGE =
+  "起動し直すためにファイルを読み込んでいるので、まだ変えられません。少し待ってから、もう一度試してください。";

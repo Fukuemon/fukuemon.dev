@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
+import type { ElementMark } from "../element-mark";
 import styles from "./Tabs.module.css";
 
 /** タブの 1 つ。closable のタブには閉じるボタンを付ける。 */
@@ -31,12 +32,16 @@ export type TabsProps = {
    * コードを動かす画面のエディタのタブに使う（apps/playground/adr/dense-text-and-targets.md）。
    */
   density?: "default" | "compact" | undefined;
+  /** code は、タブの文字を等幅の標準の太さにする。ファイルの名前を出すエディタのタブに使う。 */
+  labelFont?: "default" | "code" | undefined;
   /** タブの並びの右に置く操作（ヘルプのボタン、端末を足すボタン）。並びを横に送っても、右に残す。タブの並びの外に置くので、Tab のキーの順はタブの後になる。 */
   end?: ReactNode | undefined;
   /** subtle は、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う（packages/ui/design/components.md）。 */
   band?: "plain" | "subtle" | undefined;
   /** タブの並び（`tablist`）に付ける `data-testid`。 */
   testId?: string | undefined;
+  /** タブの並び（`tablist`）に付ける構成要素の目印。 */
+  mark?: ElementMark | undefined;
 };
 
 /**
@@ -55,9 +60,11 @@ export function Tabs({
   onClose,
   panel = "padded",
   density = "default",
+  labelFont = "default",
   end,
   band = "plain",
   testId,
+  mark,
 }: TabsProps) {
   const isCompact = density === "compact";
   const baseId = useId();
@@ -96,6 +103,7 @@ export function Tabs({
       aria-label={label}
       className={clsx(styles["list"], hasEnd ? styles["listWithEnd"] : [bordered, bandColor])}
       data-testid={testId}
+      {...mark}
       role="tablist"
     >
       {items.map((item, index) => {
@@ -118,7 +126,11 @@ export function Tabs({
               aria-controls={`${baseId}-panel-${item.id}`}
               aria-keyshortcuts={item.closable ? "Delete" : undefined}
               aria-selected={isSelected}
-              className={clsx(styles["trigger"], isCompact && styles["triggerCompact"])}
+              className={clsx(
+                styles["trigger"],
+                isCompact && styles["triggerCompact"],
+                labelFont === "code" && styles["triggerCode"],
+              )}
               data-focus-ring={isCompact ? "inset" : "outer"}
               id={`${baseId}-tab-${item.id}`}
               onAuxClick={(event) => {

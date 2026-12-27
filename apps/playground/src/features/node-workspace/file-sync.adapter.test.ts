@@ -140,6 +140,21 @@ describe("syncFile", () => {
     expect(s.document.replace).not.toHaveBeenCalled();
   });
 
+  it("読み込みの途中に入力があれば、書き込みが終わった後に読み込みが返っても置き換えない", async () => {
+    const s = await opened("initial");
+    let resolveRead: (text: string) => void = () => undefined;
+    vi.mocked(s.files.read).mockImplementationOnce(
+      () => new Promise<string>((resolve) => (resolveRead = resolve)),
+    );
+    s.changeFromCommand("stale");
+    s.setDoc("typed");
+    s.sync.input("typed");
+    await flush();
+    resolveRead("stale");
+    await flush();
+    expect(s.getDoc()).toBe("typed");
+  });
+
   it("閉じると、変更の通知の購読を外す", async () => {
     const s = await opened("a");
     s.sync.close();

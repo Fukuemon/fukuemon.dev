@@ -5,5 +5,5 @@
     "types": ["node"],
     "allowImportingTsExtensions": true
   },
-  "include": ["*.ts", "screens/**/*.ts"]
+  "include": ["*.ts", "screens/**/*.ts", "screens/**/*.mts"]
 }

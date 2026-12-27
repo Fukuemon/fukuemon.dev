@@ -9,9 +9,16 @@ import * as stories from "./ActionMenu.stories";
 import { tokenColor } from "../../test/token-color";
 import { htmlElement } from "../../test/present";
 
-const { Closed, Compact, TextButton } = composeStories(stories);
+const { Closed, Compact, Icon, TextButton } = composeStories(stories);
 
 describe("ActionMenu", () => {
+  it("icon を渡すと、開くボタンに「…」の代わりに出し、ボタンの名前は label になる", () => {
+    render(<Icon />);
+    const button = screen.getByRole("button", { name: "明るさ: 自動" });
+    expect(button.querySelectorAll("svg")).toHaveLength(1);
+    expect(button).toContainElement(screen.getByTestId("action-menu-icon"));
+  });
+
   it("開くと最初の項目へフォーカスを移し、上下の矢印のキーで項目の間を回る", async () => {
     render(<Closed />);
     const button = screen.getByRole("button", { name: "記録の操作" });
@@ -172,5 +179,35 @@ describe("ActionMenu", () => {
     await userEvent.keyboard("{Enter}");
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole("menu")).toBeVisible();
+  });
+
+  it("mark を渡すと開くボタンと項目に目印を付け、渡さないと付けない", async () => {
+    const onSelect = fn();
+    const { container, rerender } = render(
+      <Closed
+        items={[
+          {
+            id: "a",
+            label: "項目 A",
+            mark: { "data-element": "項目", "data-kind": "操作", "data-repeat": "item-{id}" },
+            onSelect,
+            testId: "item-a",
+          },
+        ]}
+        mark={{ "data-element": "メニュー", "data-kind": "操作" }}
+        testId="menu"
+      />,
+    );
+    const trigger = screen.getByTestId("menu");
+    expect(trigger).toHaveAttribute("data-element", "メニュー");
+    expect(trigger).toHaveAttribute("data-kind", "操作");
+    await userEvent.click(trigger);
+    const item = screen.getByTestId("item-a");
+    expect(item).toHaveAttribute("data-element", "項目");
+    expect(item).toHaveAttribute("data-kind", "操作");
+    expect(item).toHaveAttribute("data-repeat", "item-{id}");
+
+    rerender(<Closed items={[{ id: "a", label: "項目 A", onSelect }]} />);
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
   });
 });
