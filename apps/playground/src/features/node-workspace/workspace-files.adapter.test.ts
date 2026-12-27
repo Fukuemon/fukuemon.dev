@@ -483,15 +483,16 @@ describe("createWorkspaceFiles", () => {
       vi.mocked(target.remove).mock.calls,
       vi.mocked(target.rename).mock.calls,
       vi.mocked(target.write).mock.calls,
-      vi.mocked(target.write).mock.calls,
     ]).toStrictEqual([
       undefined,
       undefined,
       expect.arrayContaining([["other"]]),
       expect.arrayContaining([["unrelated.js"]]),
       expect.arrayContaining([["a.js", "lib/a.js"]]),
-      expect.arrayContaining([["a.js", "v1"]]),
-      expect.arrayContaining([["lib/a.js", "v2"]]),
+      expect.arrayContaining([
+        ["a.js", "v1"],
+        ["lib/a.js", "v2"],
+      ]),
     ]);
   });
 

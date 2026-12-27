@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nodeDefaultProject } from "../../domain/project/defaults";
 import { createStore } from "../../shared/store/store";
 import { fakeRuntimeFiles } from "./fake-session.adapter";
-import { PREVIOUS_EDIT_PENDING_MESSAGE } from "./messages.logic";
+import { PREVIOUS_EDIT_PENDING_MESSAGE, RESTART_READING_MESSAGE } from "./messages.logic";
 import type { SelectionAction } from "./selection.logic";
 import type { Startup } from "./session-state.logic";
 import { useFileOperations } from "./useFileOperations";
@@ -259,14 +259,12 @@ describe("useFileOperations", () => {
       await restartMoving;
     });
     await flush();
-    expect([
-      observed1,
-      vi.mocked(dispatch).mock.calls,
-      vi.mocked(dispatch).mock.calls,
-    ]).toStrictEqual([
+    expect([observed1, vi.mocked(dispatch).mock.calls]).toStrictEqual([
       [],
-      expect.arrayContaining([[{ type: "renamed", from: "src/a.js", to: "src/c.js" }]]),
-      expect.arrayContaining([[{ type: "renamed", from: "b.js", to: "src/b.js" }]]),
+      expect.arrayContaining([
+        [{ type: "renamed", from: "src/a.js", to: "src/c.js" }],
+        [{ type: "renamed", from: "b.js", to: "src/b.js" }],
+      ]),
     ]);
   });
 
@@ -355,20 +353,15 @@ describe("useFileOperations", () => {
       moveResult = await moving;
     });
     await flush();
-    expect([
-      moveResult,
-      vi.mocked(dispatch).mock.calls,
-      vi.mocked(dispatch).mock.calls,
-      vi.mocked(dispatch).mock.calls,
-      vi.mocked(dispatch).mock.calls,
-      vi.mocked(dispatch).mock.calls,
-    ]).toStrictEqual([
+    expect([moveResult, vi.mocked(dispatch).mock.calls]).toStrictEqual([
       { id: "src/b.js" },
-      expect.arrayContaining([[{ type: "select-item", path: "new.js", isFile: true }]]),
-      expect.arrayContaining([[{ type: "select-item", path: "lib", isFile: false }]]),
-      expect.arrayContaining([[{ type: "renamed", from: "src/a.js", to: "src/c.js" }]]),
-      expect.arrayContaining([[{ type: "renamed", from: "b.js", to: "src/b.js" }]]),
-      expect.arrayContaining([[{ type: "removed", path: "b.js" }]]),
+      expect.arrayContaining([
+        [{ type: "select-item", path: "new.js", isFile: true }],
+        [{ type: "select-item", path: "lib", isFile: false }],
+        [{ type: "renamed", from: "src/a.js", to: "src/c.js" }],
+        [{ type: "renamed", from: "b.js", to: "src/b.js" }],
+        [{ type: "removed", path: "b.js" }],
+      ]),
     ]);
   });
 
@@ -430,6 +423,27 @@ describe("useFileOperations", () => {
       [],
       { error: PREVIOUS_EDIT_PENDING_MESSAGE },
       [],
+    ]);
+  });
+
+  it("起動し直しの読み込みの間に名前を新しく使う操作を行うと、ディレクトリの作成は failure に、移動は error に理由を入れる", async () => {
+    const workspace = createWorkspaceFiles({ files: fakeFiles(), editorFiles: fakeFiles() });
+    await show(workspace.files);
+    workspace.refuseStructuralEdits();
+
+    await act(async () => {
+      await hook.operations?.createDirectory("lib", undefined);
+    });
+    await flush();
+    const createFailure = hook.failure;
+    let moveResult: unknown;
+    await act(async () => {
+      moveResult = await hook.operations?.move("b.js", "src");
+    });
+
+    expect([createFailure, moveResult]).toStrictEqual([
+      RESTART_READING_MESSAGE,
+      { error: RESTART_READING_MESSAGE },
     ]);
   });
 

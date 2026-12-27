@@ -3336,12 +3336,7 @@ describe("記事の埋め込み（embedded）", () => {
     expect([
       observed1,
       vi.mocked(runtimes[0]?.runtime.files.createDirectory)?.mock.calls,
-      vi.mocked(runtimes[0]?.runtime.files.createDirectory)?.mock.calls,
-    ]).toStrictEqual([
-      [],
-      expect.arrayContaining([["empty"]]),
-      expect.arrayContaining([["empty/nested"]]),
-    ]);
+    ]).toStrictEqual([[], expect.arrayContaining([["empty"], ["empty/nested"]])]);
   });
 
   it("起動した後の枠の「初期の状態に戻す」では起動のコマンドを実行せず waiting-run になる", async () => {
