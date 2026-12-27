@@ -2,6 +2,7 @@ import { Color } from "three";
 import { describe, expect, it } from "vitest";
 import {
   INK_DEFAULT_COLORS,
+  INK_KOI_COLORS,
   INK_MASK_BASE_FILL,
   INK_MOUNTAIN_TINTS,
   INK_SEASON_PALETTES,
@@ -89,4 +90,12 @@ describe("新しい庭の文字の色", () => {
       expect(contrast(sub, margin)).toBeGreaterThanOrEqual(4.5);
     },
   );
+});
+
+describe("鯉の配色", () => {
+  it("鯉 6 匹分の組が、すべて 6 桁の 16 進の色である", () => {
+    const valid = INK_KOI_COLORS.filter((pair) => pair.every((c) => /^#[0-9a-f]{6}$/.test(c)));
+
+    expect(valid).toHaveLength(6);
+  });
 });
