@@ -156,7 +156,7 @@
   border-color: var(--app-color-border-field);
 }
 
-/* constraint: ヘッダーだけの切り替え点の 22.5rem（360px）。360px 未満では、ナビの余白を広げると 1 段に収まらないので、画面の端を詰めて余白を分ける */
+/* constraint: 22.5rem（360px）でも余白を切り替える。360px 未満では、ナビの余白を広げると 1 段に収まらないので、画面の端を詰めて余白を分ける */
 @media (max-width: 22.499rem) {
   .header {
     padding-inline: var(--app-space-xs);
