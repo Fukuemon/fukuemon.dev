@@ -22,14 +22,15 @@ const ESC = "\u001B";
 
 /**
  * 端末が、出力の中の問い合わせに自分で返した応答。訪問者の入力ではない。
- * カーソルの位置（R）、端末の種類（c、>c）、状態（n）、窓の大きさ（t）、モードの報告（$y）を拾う。Shift+F3 の `ESC[1;2R` も応答として扱う。
+ * カーソルの位置（R）、端末の種類（c、>c）、状態（n）、窓の大きさ（t）、モードの報告（$y）の CSI と、色などを返す OSC（BEL か `ESC \` で終わる）と DCS（`ESC \` で終わる）を拾う。
+ * いくつかの応答が 1 つにつながっていても拾う。Shift+F3 の `ESC[1;2R` も応答として扱う。
  */
-export const isTerminalReply = (data: string) =>
-  data.startsWith(ESC) &&
-  data
-    .split(ESC)
-    .slice(1)
-    .every((part) => /^\[[?>]?[\d;]*(?:[Rcnt]|\$y)$/u.test(part));
+export const isTerminalReply = (data: string) => TERMINAL_REPLIES.test(data);
+
+const CSI_REPLY = `${ESC}\\[[?>]?[\\d;]*(?:[Rcnt]|\\$y)`;
+const OSC_REPLY = `${ESC}\\][^\\u0007${ESC}]*(?:\\u0007|${ESC}\\\\)`;
+const DCS_REPLY = `${ESC}P[^${ESC}]*${ESC}\\\\`;
+const TERMINAL_REPLIES = new RegExp(`^(?:${CSI_REPLY}|${OSC_REPLY}|${DCS_REPLY})+$`, "u");
 
 type LogState = {
   output: WritableOutputLog;

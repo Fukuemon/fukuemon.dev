@@ -197,6 +197,18 @@ describe("createLogTerminal", () => {
     ["2 つ目の端末の種類", "\u001B[>0;276;0c", true],
     ["状態", "\u001B[0n", true],
     ["連結した応答", "\u001B[12;1R\u001B[?1;2c", true],
+    ["ESC \\ で終わる OSC の応答", "\u001B]11;rgb:1e1e/1e1e/1e1e\u001B\\", true],
+    ["BEL で終わる OSC の応答", "\u001B]10;rgb:ffff/ffff/ffff\u0007", true],
+    ["DCS の応答", "\u001BP1$r0m\u001B\\", true],
+    [
+      "つながった OSC と DCS と CSI の応答",
+      "\u001B]11;rgb:0000/0000/0000\u001B\\\u001BP0$r\u001B\\\u001B[12;1R",
+      true,
+    ],
+    ["普通の文字", "ls -la\r", false],
+    ["応答の後に普通の文字", "\u001B[12;1Rls", false],
+    ["Alt と ] の組", "\u001B]", false],
+    ["Alt と P の組", "\u001BP", false],
     ["矢印のキー", "\u001B[A", false],
     ["単独の ESC", "\u001B", false],
   ])("%s は、応答か: %s", (_, data, reply) => {

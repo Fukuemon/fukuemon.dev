@@ -35,8 +35,14 @@ vi.mock("@xterm/xterm", () => ({
       dispose() {},
       attachCustomKeyEventHandler() {},
       write(data: string, callback?: () => void) {
-        written.push(data);
-        callback?.();
+        // constraint: xterm.js は書き込みを後で処理し、その中の問い合わせへの応答を onData に流す
+        const process = () => {
+          written.push(data);
+          if (data.includes(COLOR_QUERY)) listener?.(COLOR_REPLY);
+          callback?.();
+        };
+        if (deferred.enabled) deferred.queue.push(process);
+        else process();
       },
       onData(next: (data: string) => void) {
         listener = next;
@@ -57,6 +63,10 @@ vi.mock("@xterm/xterm", () => ({
 type FakeTerminal = { input: (data: string) => void };
 const terminals: FakeTerminal[] = [];
 const written: string[] = [];
+/** enabled の間は、書き込みを queue にためる。処理は、テストが queue から取り出して進める。 */
+const deferred: { enabled: boolean; queue: (() => void)[] } = { enabled: false, queue: [] };
+const COLOR_QUERY = "\u001B]11;?\u001B\\";
+const COLOR_REPLY = "\u001B]11;rgb:1e1e/1e1e/1e1e\u001B\\";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -94,6 +104,8 @@ const input = (data: string) => {
 beforeEach(() => {
   terminals.length = 0;
   written.length = 0;
+  deferred.enabled = false;
+  deferred.queue.length = 0;
   vi.stubGlobal("ResizeObserver", function () {
     return { observe() {}, disconnect() {} };
   });
@@ -247,7 +259,9 @@ describe("LogTerminalView の入力の読み取り", () => {
 describe("LogTerminalView の起動前の案内", () => {
   it("出力が空で idleHint があるときは、最初の行に薄い色で案内を出す", () => {
     show(fakeLog(), undefined, "文字を入力すると、実行環境を起動します。");
-    expect(written).toEqual(["\u001B[2m文字を入力すると、実行環境を起動します。\u001B[0m\r\n"]);
+    expect(written).toStrictEqual([
+      "\u001B[2m文字を入力すると、実行環境を起動します。\u001B[0m\r\n",
+    ]);
   });
 
   it.each<[string, string, string | undefined, string]>([
@@ -258,7 +272,21 @@ describe("LogTerminalView の起動前の案内", () => {
       output: { read: () => output, subscribe: () => () => undefined },
     });
     show(log, undefined, idleHint);
-    expect(written).toEqual([expected]);
+    expect(written).toStrictEqual([expected]);
+  });
+
+  it("案内を外す前に届いた背景色の問い合わせは、書き直しで応答を二重に送らず、書き直しの間の入力は 1 度だけ送る", () => {
+    const output = createOutputLog();
+    const write = vi.fn<(data: string) => void>();
+    const log = fakeLogTerminal({ output, write });
+    show(log, undefined, "文字を入力すると、実行環境を起動します。");
+    act(() => output.append(COLOR_QUERY));
+    deferred.enabled = true;
+    show(log);
+    act(() => deferred.queue.shift()?.());
+    input("ls");
+    act(() => deferred.queue.shift()?.());
+    expect(write.mock.calls).toStrictEqual([[COLOR_REPLY], ["ls"]]);
   });
 
   /** 端末の画面に残る文字。初期に戻す制御の文字より前は、画面から消える。 */
