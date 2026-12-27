@@ -10,7 +10,6 @@ import type { ScreensPanelColorOverrides, ScreensPanelColors } from "./screens-p
 type ColorName =
   | "surface"
   | "surface-subtle"
-  | "surface-ground"
   | "text"
   | "text-secondary"
   | "border"
@@ -36,7 +35,7 @@ function panelColors(color: ColorTokens): ScreensPanelColors {
   return {
     surface: resolve(color.surface.$value),
     subtle: resolve(color["surface-subtle"].$value),
-    ground: resolve(color["surface-ground"].$value),
+    ground: resolve(color["surface-subtle"].$value),
     text: resolve(color.text.$value),
     muted: resolve(color["text-secondary"].$value),
     border: resolve(color.border.$value),
