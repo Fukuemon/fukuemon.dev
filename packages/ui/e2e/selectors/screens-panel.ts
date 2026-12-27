@@ -21,6 +21,9 @@ export const markTabStop = (page: Page): Locator =>
 
 export const detail = (page: Page): Locator => panel(page).locator("[data-screens-panel-element]");
 
+export const detailHeading = (page: Page, name: string): Locator =>
+  detail(page).getByRole("heading", { level: 3, name });
+
 export const editor = (page: Page): Locator => panel(page).locator("[data-screens-panel-editor]");
 
 export const search = (page: Page): Locator =>

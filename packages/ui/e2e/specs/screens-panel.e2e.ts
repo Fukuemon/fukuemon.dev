@@ -7,6 +7,7 @@ import {
   button,
   columns,
   detail,
+  detailHeading,
   editor,
   mark,
   markTabStop,
@@ -42,11 +43,13 @@ async function tabTo(page: Page, target: Locator, limit: number): Promise<void> 
 
 async function expectHeadingDetail(page: Page): Promise<void> {
   await expect(detail(page)).toHaveAttribute("data-screens-panel-element", HEADING);
+  await expect(detailHeading(page, HEADING)).toBeVisible();
   await expect(detail(page)).toContainText("article-list-heading");
 }
 
 async function expectListDetail(page: Page): Promise<void> {
   await expect(detail(page)).toHaveAttribute("data-screens-panel-element", LIST);
+  await expect(detailHeading(page, LIST)).toBeVisible();
   await expect(detail(page)).toContainText("article-list-results");
   await expect(detail(page)).toContainText("公開済みの記事が 1 本以上あるとき、表示する。");
 }
