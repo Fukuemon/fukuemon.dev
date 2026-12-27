@@ -21,7 +21,7 @@ export function StatusBarFrame({
 }) {
   const mode = useLayoutMode();
   // constraint: 行が画面か枠の下端にある配置は、触る端末で件数のボタンの押せる領域が下で切れないように、行を高くする。下にタブがある配置は高くしない
-  const atEdge = embedded || mode === "wide";
+  const atEdge = embedded || mode !== "narrow";
   return (
     <div
       className={styles["root"]}

@@ -1,4 +1,5 @@
-import { type ReactNode, useReducer, useState, useSyncExternalStore } from "react";
+import { useToast } from "@fukuemon/ui";
+import { type ReactNode, useEffect, useReducer, useState, useSyncExternalStore } from "react";
 
 import type { Panes, RuntimeSelection } from "../../domain/runtime/runtimes";
 import { type EditorStates, EditorStatesContext } from "../../shared/code-editor/editor-states";
@@ -8,7 +9,7 @@ import { useLayoutMode } from "../../shared/layout/useLayoutMode";
 import { RuntimeContext, SelectionContext } from "./useRuntimeContext";
 import { EditorStatusContext, createEditorStatusStore } from "./useEditorStatus";
 import { NarrowPanes, type NarrowPane } from "./NarrowPanes.container";
-import { SQL_TRANSACTION_HINT } from "./messages.logic";
+import { FILE_FAILURE_NOTICE_ID, SQL_TRANSACTION_HINT } from "./messages.logic";
 import { type BottomTab, initialSelection, selectionReducer } from "./selection.logic";
 import type { NodeSession } from "./session.adapter";
 import { StatusBar } from "./StatusBar.container";
@@ -71,6 +72,12 @@ export function NodeLayout({
     transactionHint:
       transaction.open && transaction.resets === sqlResets ? SQL_TRANSACTION_HINT : undefined,
   });
+  // constraint: FilesPane は配置が替わると作り直されるので、残った失敗の通知はここで消す
+  const { removeNotice } = useToast();
+  useEffect(
+    () => session.recoveries.subscribe(() => removeNotice(FILE_FAILURE_NOTICE_ID)),
+    [session, removeNotice],
+  );
   const showLog = () => {
     dispatch({ type: "select-bottom", tab: "log" });
     setNarrowPane("terminal");

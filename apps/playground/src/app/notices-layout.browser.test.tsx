@@ -1,6 +1,6 @@
 import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 import type { ToastApi } from "@fukuemon/ui";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
 
@@ -1004,6 +1004,76 @@ describe("読み上げ", () => {
     fireEvent.change(input, { target: { value: name } });
     fireEvent.keyDown(input, { key: "Enter" });
   };
+
+  it("ドロワーの中に失敗の題と理由を出し、長い一覧を送っても見え、閉じて開いても残り、次の操作で消える", async () => {
+    await page.viewport(390, 844);
+    let attempts = 0;
+    const files = fakeRuntimeFiles({
+      tree: createStore(
+        Array.from({ length: 60 }, (_, index) => ({
+          path: `file-${index}.js`,
+          kind: "file" as const,
+        })),
+      ),
+      write: () => {
+        attempts += 1;
+        return attempts === 1
+          ? Promise.reject(new Error("書けない理由"))
+          : new Promise<void>(() => {});
+      },
+    });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: true,
+    });
+    fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+    const drawer = byId("file-drawer");
+    await triggerCreateFile("a.txt");
+    const reason = await waitFor(() => within(drawer).getByText("書けない理由"));
+    for (const element of drawer.querySelectorAll("*")) element.scrollTop = element.scrollHeight;
+    await nextFrames();
+    const box = rect(reason);
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    expect({
+      title: within(drawer).getByText("ファイルを操作できませんでした").checkVisibility(),
+      onTop: reason.contains(hit),
+      role: reason.closest("[role=alert], [role=status]"),
+      alerts: nonEmptyAlertCount(),
+    }).toStrictEqual({ title: true, onTop: true, role: null, alerts: 1 });
+    fireEvent.click(byId("file-drawer-close"));
+    fireEvent.click(byId("file-picker"));
+    expect(within(drawer).getByText("書けない理由").checkVisibility()).toBe(true);
+    await triggerCreateFile("b.txt");
+    await waitFor(() => expect(within(drawer).queryByText("書けない理由")).toBeNull());
+  });
+
+  it("広い配置の左の一覧には、失敗の文を出さない", async () => {
+    await page.viewport(1280, 800);
+    const files = fakeRuntimeFiles({ write: () => Promise.reject(new Error("書けない理由")) });
+    await renderNode({
+      session: nodeSession({
+        runtime: createStore(
+          Promise.resolve({
+            kind: "running" as const,
+            runtime: fakeRuntime({ files }),
+            log: fakeLogTerminal(),
+          }),
+        ),
+      }),
+      narrow: false,
+    });
+    await triggerCreateFile("a.txt");
+    await waitFor(() => expect(countButton().textContent).toContain("ファイルを操作できません"));
+    expect(byId("files").textContent).not.toContain("書けない理由");
+  });
 
   it("ドロワーを開いたまま同じ文のファイル操作失敗が続くと、ドロワー内の LiveRegion が 2 回目も入れ替わり、他は空である", async () => {
     await page.viewport(390, 844);

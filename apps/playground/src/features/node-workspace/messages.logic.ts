@@ -4,6 +4,9 @@ import type { ElementMark } from "@fukuemon/ui";
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules.logic";
 import type { SessionBootNotice, Startup } from "./session-state.logic";
 
+/** ファイル操作の失敗の通知の ID。 */
+export const FILE_FAILURE_NOTICE_ID = "file-failed";
+
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
 
 const REASONS: Record<BootFailureReason, string> = {

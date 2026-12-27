@@ -1592,6 +1592,33 @@ describe("restart", () => {
   });
 });
 
+describe("やり直しに成功した回数", () => {
+  it("起動し直しと初期の状態に戻す操作が成功するたびに増え、重ねて呼んだ分は数えない", async () => {
+    const { session } = setup();
+    await settle(session);
+    await Promise.all([session.restart(), session.restart()]);
+    const restarted = session.recoveries.getSnapshot();
+    await Promise.all([session.reset(), session.reset()]);
+    expect([restarted, session.recoveries.getSnapshot()]).toStrictEqual([1, 2]);
+  });
+
+  it("起動し直せなかったときは増えない", async () => {
+    const { session, boot } = setup();
+    await settle(session);
+    boot.mockRejectedValueOnce(new Error("起動できない"));
+    await session.restart();
+    expect(session.recoveries.getSnapshot()).toBe(0);
+  });
+
+  it("初期の状態に戻せなかったときは増えない", async () => {
+    const { session, workspace } = setup({ kind: "saved", record: savedRecord });
+    await settle(session);
+    vi.mocked(workspace.clear).mockRejectedValueOnce(new Error("消せない"));
+    await session.reset().catch(() => undefined);
+    expect(session.recoveries.getSnapshot()).toBe(0);
+  });
+});
+
 describe("reset", () => {
   it("保存したファイルを消し、初期ファイルで起動し直して、起動のコマンドも実行する", async () => {
     const { session, workspace, booted, latest } = setup({ kind: "saved", record: savedRecord });

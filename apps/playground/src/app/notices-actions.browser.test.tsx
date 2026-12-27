@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
 import { INSTALL_FAILED_TITLE } from "../features/node-workspace/messages.logic";
-import { fakeWorkerSqlDatabase } from "../features/node-workspace/fake-session.adapter";
+import {
+  fakeLogTerminal,
+  fakeRuntime,
+  fakeRuntimeFiles,
+  fakeWorkerSqlDatabase,
+} from "../features/node-workspace/fake-session.adapter";
 import type { Startup } from "../features/node-workspace/session-state.logic";
 import { createStore } from "../shared/store/store";
 import { nodeSession, noisySqlSession, renderNode, renderSql } from "./notices-harness";
@@ -22,6 +27,57 @@ const openPanelAction = async (name: string) => {
 
 /** フォーカスのある要素の `data-testid`。body のときは undefined。 */
 const focusedId = () => document.activeElement?.getAttribute("data-testid") ?? undefined;
+
+const failingFilesSession = () => {
+  const runtime = fakeRuntime({
+    files: fakeRuntimeFiles({ write: () => Promise.reject(new Error("書けない")) }),
+  });
+  const recoveries = createStore(0);
+  return {
+    recoveries,
+    session: nodeSession({
+      recoveries,
+      runtime: createStore(
+        Promise.resolve({ kind: "running" as const, runtime, log: fakeLogTerminal() }),
+      ),
+    }),
+  };
+};
+
+const createFile = async (name: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: "新しいファイル" }));
+  const input = screen.getByRole("textbox", { name: /ファイル/ });
+  fireEvent.change(input, { target: { value: name } });
+  fireEvent.keyDown(input, { key: "Enter" });
+};
+
+const noticeCount = () => screen.queryByTestId("playground-code-notice-count")?.textContent ?? "";
+
+describe("ファイル操作の失敗の通知", () => {
+  it.each([
+    [1280, 800, false],
+    [640, 560, true],
+    [1280, 800, true],
+    [390, 844, false],
+  ])(
+    "%d×%d（埋め込み %s）は、やり直しに成功すると消え、成功しなければ残る",
+    async (w, h, embedded) => {
+      await page.viewport(w, h);
+      const { session, recoveries } = failingFilesSession();
+      await renderNode({ session, embedded, narrow: narrowOf(w) });
+      if (narrowOf(w)) fireEvent.click(await screen.findByTestId("playground-code-file-picker"));
+      await createFile("a.txt");
+      await waitFor(() => expect(noticeCount()).toContain("ファイルを操作できませんでした"));
+      if (narrowOf(w)) fireEvent.click(byId("file-drawer-close"));
+      await act(async () => session.restart());
+      expect(noticeCount()).toContain("ファイルを操作できませんでした");
+      // constraint: 配置を替えて FilesPane を作り直しても消えることを確かめる
+      await act(async () => page.viewport(narrowOf(w) ? 1280 : 390, 844));
+      act(() => recoveries.set(1));
+      await waitFor(() => expect(noticeCount()).not.toContain("ファイルを操作できませんでした"));
+    },
+  );
+});
 
 describe("読み上げ", () => {
   it("npm install の失敗は、プレビューに本文を出し、alert の読み上げは 1 回にする", async () => {
