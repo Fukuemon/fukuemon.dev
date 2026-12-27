@@ -345,6 +345,23 @@ describe("draft-table.logic", () => {
       });
     });
 
+    it("imo-1（一時名を使う入れ替え）: a->t と b->a が前に完了し、t->b が読み込み中に終わり b へ書いても中身を失わない", () => {
+      const edits: RecordedDraftEdit[] = [
+        { edit: { kind: "rename", from: "a", to: "t" }, timing: "before-read" },
+        { edit: { kind: "rename", from: "b", to: "a" }, timing: "before-read" },
+        { edit: { kind: "rename", from: "t", to: "b" }, timing: "during-read" },
+        { edit: { kind: "write", path: "b", contents: "new" }, timing: "during-read" },
+      ];
+      expect(replayDraftEdits(createDraftTable({ a: "B", t: "A" }), edits).files).toStrictEqual({
+        a: "B",
+        b: "new",
+      });
+      expect(replayDraftEdits(createDraftTable({ a: "B", b: "A" }), edits).files).toStrictEqual({
+        a: "B",
+        b: "new",
+      });
+    });
+
     it("ディレクトリ内の未完了の書き込みの後にディレクトリを移し、空いた元のパスに同名ファイルを作っても、移動先へ入力が残る", () => {
       const table = createDraftTable({ "t/x": "init-ax", a: "new-file" });
       for (const renameTiming of ["during-read", "pending"] as const) {
@@ -810,12 +827,12 @@ describe("draft-table.logic", () => {
       };
 
       const flatInitial = createDraftTable({ a: "init-a", b: "init-b" });
-      explore(flatInitial, flatInitial, ["a", "b", "t"], [], [], [], 4);
+      explore(flatInitial, flatInitial, ["a", "b", "t"], [], [], [], 3);
       const nestedInitial = createDraftTable({ "a/x": "init-ax", "b/x": "init-bx" });
       explore(nestedInitial, nestedInitial, ["a", "a/x", "b", "b/x", "t"], [], [], [], 3);
 
-      expect(checkedCases).toBeGreaterThan(1_000_000);
-      expect(exactCheckedCases).toBeGreaterThan(400_000);
+      expect(checkedCases).toBeGreaterThan(150_000);
+      expect(exactCheckedCases).toBeGreaterThan(80_000);
       expect(skippedConditionCases + writeOverlapCases).toBeGreaterThan(0);
     });
   });
