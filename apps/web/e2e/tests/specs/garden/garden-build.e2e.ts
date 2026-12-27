@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { AUTUMN_NOON } from "../../fixtures/garden-time";
 import { gardenContent, htmlElement, profileHeading } from "../../selectors/garden";
-import { holdBuild, releaseBuild } from "../../widgets/actions/hold-build";
+import { disableSceneTimeout, holdBuild, releaseBuild } from "../../widgets/actions/hold-build";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
 
@@ -27,6 +27,11 @@ const expectPlainPage = async (page: Page) => {
   await expect(gardenContent(page)).toHaveCSS("opacity", "1");
 };
 
+const expectIntroHidden = async (page: Page) => {
+  await expect(htmlElement(page)).toHaveClass(/\bintro\b/);
+  await expect(gardenContent(page)).toHaveCSS("opacity", "0");
+};
+
 test.describe("庭の組み立ての途中", () => {
   test("6 秒が過ぎた場合、庭を出す状態を保ち、再開すると庭が出ること", async ({ page }) => {
     await seenBefore(page);
@@ -42,35 +47,60 @@ test.describe("庭の組み立ての途中", () => {
     await expect(htmlElement(page)).toHaveClass(/stage-on/);
   });
 
-  test("WebGL のコンテキストを失った場合、ふつうのページになること", async ({ page }) => {
-    await seenBefore(page);
-    await openHeld(page);
-    await scene(page).evaluate(async (canvas: HTMLCanvasElement) => {
-      const lost = new Promise((resolve) => {
-        canvas.addEventListener("webglcontextlost", resolve, { once: true });
-      });
-      canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
-      await lost;
-    });
-    await releaseBuild(page);
-    await expectPlainPage(page);
-  });
+  for (const visit of ["初めて", "2 回目"] as const) {
+    /** 開いて組み立てを止める。初めての訪問では、本文を透かしたイントロの状態であることも確かめる */
+    const openVisit = async (page: Page) => {
+      await disableSceneTimeout(page);
+      if (visit === "2 回目") await seenBefore(page);
+      await openHeld(page);
+      if (visit === "初めて") await expectIntroHidden(page);
+    };
 
-  test("Canvas 2D の処理が例外を投げた場合、ふつうのページになること", async ({ page }) => {
-    await seenBefore(page);
-    await page.addInitScript(() => {
-      CanvasRenderingContext2D.prototype.createRadialGradient = () => {
-        throw new Error("Canvas 2D の失敗");
-      };
+    test(`${visit}の訪問で WebGL のコンテキストを失った場合、ふつうのページになること`, async ({
+      page,
+    }) => {
+      await openVisit(page);
+      await scene(page).evaluate(async (canvas: HTMLCanvasElement) => {
+        const lost = new Promise((resolve) => {
+          canvas.addEventListener("webglcontextlost", resolve, { once: true });
+        });
+        canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+        await lost;
+      });
+      await releaseBuild(page);
+      await expectPlainPage(page);
     });
+
+    test(`${visit}の訪問で Canvas 2D の処理が例外を投げた場合、ふつうのページになること`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        CanvasRenderingContext2D.prototype.createRadialGradient = () => {
+          throw new Error("Canvas 2D の失敗");
+        };
+      });
+      await openVisit(page);
+      await releaseBuild(page);
+      await expectPlainPage(page);
+    });
+  }
+
+  test("墨の絵の読み込みの失敗が届いた場合、ふつうのページになり、場面の準備をしないこと", async ({
+    page,
+  }) => {
+    await disableSceneTimeout(page);
     await openHeld(page);
+    await expectIntroHidden(page);
+    await page.evaluate(() => document.documentElement.classList.add("ink-failed"));
     await releaseBuild(page);
     await expectPlainPage(page);
+    expect(await marked(page, "garden-scene-ready")).toBe(0);
   });
 
   test("庭の表示をオフにした場合、ふつうのページになり、場面の準備をしないこと", async ({
     page,
   }) => {
+    await disableSceneTimeout(page);
     await seenBefore(page);
     await openHeld(page);
     await page.evaluate(() =>

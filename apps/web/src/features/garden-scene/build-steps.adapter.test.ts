@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { runSteps, type StepsContext } from "./build-steps.adapter";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { runSteps, yieldToMain, type StepsContext } from "./build-steps.adapter";
 import type { Steps } from "./ink/steps.logic";
 
 /** 段を 1 つ進めるごとに `stepMs` だけ時刻が進み、何をしたかを順に記録する */
@@ -31,6 +31,29 @@ function harness(stepMs: number, stopAfterYields = Number.POSITIVE_INFINITY) {
   };
   return { log, ctx, steps };
 }
+
+describe("yieldToMain", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("scheduler が無い場合も解決する", async () => {
+    expect("scheduler" in globalThis).toBe(false);
+    await expect(yieldToMain()).resolves.toBeUndefined();
+  });
+
+  it("scheduler はあるが yield が無い場合も解決する", async () => {
+    vi.stubGlobal("scheduler", {});
+    await expect(yieldToMain()).resolves.toBeUndefined();
+  });
+
+  it("scheduler.yield がある場合は、それで空ける", async () => {
+    const schedulerYield = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("scheduler", { yield: schedulerYield });
+    await yieldToMain();
+    expect(schedulerYield).toHaveBeenCalledOnce();
+  });
+});
 
 describe("runSteps", () => {
   it("最初の段の前と最後の段の後に必ず 1 回ずつ空ける", async () => {

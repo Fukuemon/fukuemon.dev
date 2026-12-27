@@ -20,3 +20,16 @@ export const holdBuild = (page: Page) =>
 
 /** `holdBuild` で止めた組み立てを再開する */
 export const releaseBuild = (page: Page) => page.evaluate(() => window.__releaseBuild?.());
+
+/**
+ * `head` のスクリプトの 6 秒の打ち切りを掛けないようにする。開く前に呼ぶ。
+ * 打ち切りもふつうのページに戻すので、掛けたままだと、場面のバンドルが戻し損ねたことを見落とす。
+ */
+export const disableSceneTimeout = (page: Page) =>
+  page.addInitScript(() => {
+    window.setTimeout = new Proxy(window.setTimeout, {
+      apply(target, self, args: [TimerHandler, number?, ...unknown[]]): unknown {
+        return args[1] === 6000 ? 0 : Reflect.apply(target, self, args);
+      },
+    });
+  });
