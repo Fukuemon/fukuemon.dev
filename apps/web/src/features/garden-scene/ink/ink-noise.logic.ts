@@ -71,22 +71,8 @@ function addLayerRow(sums: Float64Array, columns: NoiseColumns, y: number, size:
   }
 }
 
-/**
- * 墨の材質が共有する雑音テクスチャの RGBA ピクセル配列を生成する。
- * `r` ににじみ、`g` に紙の目、`b` に筆のかすれ（u 方向に長い筋）、`a` に 255 を格納する。
- * @param size テクスチャの一辺のピクセル数（既定は 512）
- * @param seed 乱数のシード（既定は 5）
- * @returns `size * size * 4` バイトの RGBA 配列
- * @example
- * ```ts
- * const pixels = generateInkNoisePixels(64, 5);
- * ```
- */
-export function generateInkNoisePixels(
-  size: number = INK_NOISE_SIZE,
-  seed: number = INK_NOISE_SEED,
-): Uint8Array {
-  const rand = rng(seed);
+/** r、g、b の順の層の組。乱数を呼ぶ順で画素が決まる */
+function buildChannelLayers(rand: Rng): readonly (readonly NoiseLayer[])[] {
   const cloud: readonly NoiseLayer[] = [
     buildNoiseLayer(rand, 4, 4, 0.42),
     buildNoiseLayer(rand, 9, 9, 0.3),
@@ -103,8 +89,25 @@ export function generateInkNoisePixels(
     buildNoiseLayer(rand, 7, 128, 0.36),
     buildNoiseLayer(rand, 17, 256, 0.24),
   ];
+  return [cloud, grain, streak];
+}
 
-  const channels = [cloud, grain, streak].map((layers) =>
+/**
+ * 墨の材質が共有する雑音テクスチャの RGBA ピクセル配列を生成する。
+ * `r` ににじみ、`g` に紙の目、`b` に筆のかすれ（u 方向に長い筋）、`a` に 255 を格納する。
+ * @param size テクスチャの一辺のピクセル数（既定は 512）
+ * @param seed 乱数のシード（既定は 5）
+ * @returns `size * size * 4` バイトの RGBA 配列
+ * @example
+ * ```ts
+ * const pixels = generateInkNoisePixels(64, 5);
+ * ```
+ */
+export function generateInkNoisePixels(
+  size: number = INK_NOISE_SIZE,
+  seed: number = INK_NOISE_SEED,
+): Uint8Array {
+  const channels = buildChannelLayers(rng(seed)).map((layers) =>
     layers.map((layer) => prepareColumns(layer, size)),
   );
 
