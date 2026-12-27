@@ -16,3 +16,6 @@ export const articlesNavLink = (page: Page) =>
 /** ヘッダーの「プレイグラウンド」のリンク。リンクの役割と表示名も確認するため名前で拾う。 */
 export const playgroundNavLink = (page: Page) =>
   siteHeader(page).getByRole("link", { name: "プレイグラウンド", exact: true });
+
+/** ヘッダーの、ライトとダークを選ぶボタン。 */
+export const siteHeaderThemeButton = (page: Page) => page.getByTestId("site-header-theme");

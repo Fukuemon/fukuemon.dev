@@ -1,0 +1,285 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { stubPlayground } from "../../fixtures/stub-playground";
+import { htmlElement } from "../../selectors/garden";
+import { playgroundEmbedFrame } from "../../selectors/article-body";
+import { presetTheme } from "../../widgets/actions/preset-theme";
+
+const ARTICLE = "/articles/article-elements/playground-node/";
+
+/** ライトとダークで値が違うトークンと、スクロールバーとフォームの色を決める指定を読む */
+const colors = (page: Page) =>
+  htmlElement(page).evaluate((el) => ({
+    surface: getComputedStyle(el).getPropertyValue("--app-color-surface").trim(),
+    scheme: getComputedStyle(el).colorScheme,
+  }));
+
+const sampleLinks = (page: Page) => page.getByTestId(/^playground-list-sample-/);
+
+const themeButton = (page: Page) => page.getByTestId("site-header-theme");
+const themeItem = (page: Page, value: string) => page.getByTestId(`site-header-theme-${value}`);
+
+/** island が動き出してから押さないと、押してもメニューが開かないので、開くまで押し直す */
+const openMenu = async (page: Page) => {
+  await expect(async () => {
+    if ((await themeButton(page).getAttribute("aria-expanded")) !== "true")
+      await themeButton(page).click();
+    await expect(themeItem(page, "auto")).toBeVisible({ timeout: 500 });
+  }).toPass();
+};
+
+const openEmbed = async (page: Page) => {
+  await page.goto(ARTICLE);
+  await page.getByTestId("article-detail-playground-open-node-server").click();
+  return playgroundEmbedFrame(page);
+};
+
+/** 端末の設定だけで開いたときの色を読む */
+const deviceColors = async (page: Page, colorScheme: "light" | "dark") => {
+  await page.emulateMedia({ colorScheme });
+  await page.goto("/articles");
+  return colors(page);
+};
+
+test.describe("ライトとダークの切り替え", () => {
+  test("端末がライトでダークを選んでいる場合、移った先と読み込み直した画面もダークになること", async ({
+    page,
+  }) => {
+    const dark = await deviceColors(page, "dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await presetTheme(page, "dark");
+    await page.goto("/articles");
+    expect(await colors(page)).toStrictEqual({ surface: dark.surface, scheme: "dark" });
+    await page.goto("/playground");
+    expect(await colors(page)).toStrictEqual({ surface: dark.surface, scheme: "dark" });
+    await page.reload();
+    expect(await colors(page)).toStrictEqual({ surface: dark.surface, scheme: "dark" });
+  });
+
+  test("端末がライトの状態でメニューのダークを選んだ場合、画面がダークになり、一覧のリンクの値も替わること", async ({
+    page,
+  }) => {
+    const dark = await deviceColors(page, "dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/playground");
+    await openMenu(page);
+    await themeItem(page, "dark").click();
+    expect(await colors(page)).toStrictEqual({ surface: dark.surface, scheme: "dark" });
+    await expect(themeButton(page)).toHaveAccessibleName("明るさ: ダーク");
+    await expect(sampleLinks(page).first()).toHaveAttribute("href", /[?&]theme=dark$/);
+    await page.reload();
+    await expect(themeButton(page)).toHaveAccessibleName("明るさ: ダーク");
+  });
+
+  test("キーボードだけで操作した場合、値を選べて、今の値が名前と印で分かること", async ({
+    page,
+  }) => {
+    await page.goto("/articles");
+    await expect(themeButton(page)).toHaveAccessibleName("明るさ: 自動");
+    await openMenu(page);
+    await page.keyboard.press("Escape");
+    await expect(themeButton(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(themeItem(page, "auto")).toBeFocused();
+    await expect(themeItem(page, "auto")).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
+    await expect(themeButton(page)).toBeFocused();
+    await expect(themeButton(page)).toHaveAccessibleName("明るさ: ダーク");
+  });
+
+  for (const width of [320, 390]) {
+    test(`幅 ${width}px で開いた場合、ヘッダーの項目が 1 段で画面に収まり、44px 四方以上を押せること`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto("/articles");
+      const items = page.getByTestId(/^site-header-(logo|nav-.+|theme)$/);
+      await expect(items).toHaveCount(4);
+      const boxes = await items.evaluateAll((elements) =>
+        elements.map((element) => element.getBoundingClientRect().toJSON() as DOMRect),
+      );
+      expect(boxes.filter((b) => b.width < 44 || b.height < 44)).toStrictEqual([]);
+      expect(boxes.filter((b) => b.left < 0 || b.right > width)).toStrictEqual([]);
+      expect(new Set(boxes.map((b) => Math.round(b.top + b.height / 2))).size).toBe(1);
+      expect(boxes.every((b, i) => i === 0 || b.left >= (boxes[i - 1]?.right ?? 0))).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  }
+
+  test("端末がダークでライトを選んでいる場合、画面とコードブロックと一覧の背景がライトになること", async ({
+    page,
+  }) => {
+    const code = page.locator(".expressive-code pre").first();
+    const veil = page.locator(".ink-veil");
+    const backgrounds = async () => {
+      await page.goto("/articles");
+      const list = await veil.evaluate((el) => getComputedStyle(el).backgroundImage);
+      await page.goto("/articles/article-elements/body-and-figure/");
+      return { list, code: await code.evaluate((el) => getComputedStyle(el).backgroundColor) };
+    };
+    const light = await deviceColors(page, "light");
+    const lightBackgrounds = await backgrounds();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await presetTheme(page, "light");
+    expect(await backgrounds()).toStrictEqual(lightBackgrounds);
+    expect(await colors(page)).toStrictEqual({ surface: light.surface, scheme: "light" });
+  });
+
+  test("自動を選んでいる場合、端末の配色を変えると画面の色も変わること", async ({ page }) => {
+    const dark = await deviceColors(page, "dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await presetTheme(page, "auto");
+    await page.goto("/articles");
+    expect((await colors(page)).surface).not.toBe(dark.surface);
+    await page.emulateMedia({ colorScheme: "dark" });
+    expect((await colors(page)).surface).toBe(dark.surface);
+  });
+
+  for (const value of ["light", "dark"] as const) {
+    test(`${value} を選んでいる場合、body ができる時点で data-theme が ${value} になっていること`, async ({
+      page,
+    }) => {
+      await presetTheme(page, value);
+      await page.addInitScript(() => {
+        new MutationObserver((_, observer) => {
+          if (!document.body) return;
+          observer.disconnect();
+          document.body.dataset["themeAtFirstPaint"] = document.documentElement.dataset["theme"];
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await page.goto("/articles");
+      await expect(page.locator("body")).toHaveAttribute("data-theme-at-first-paint", value);
+    });
+  }
+
+  test("保存した値が決めた値のほかの場合、端末の設定の色になること", async ({ page }) => {
+    const dark = await deviceColors(page, "dark");
+    await presetTheme(page, "sepia");
+    await page.goto("/articles");
+    expect(await colors(page)).toStrictEqual(dark);
+    await expect(htmlElement(page)).not.toHaveAttribute("data-theme");
+  });
+
+  test("保存できない端末の場合、例外を出さず、端末の設定の色になること", async ({ page }) => {
+    const errors: Error[] = [];
+    page.on("pageerror", (error) => errors.push(error));
+    const dark = await deviceColors(page, "dark");
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", {
+        get: () => {
+          throw new DOMException("blocked", "SecurityError");
+        },
+      });
+    });
+    await page.goto("/articles");
+    expect(await colors(page)).toStrictEqual(dark);
+    expect(errors).toStrictEqual([]);
+  });
+
+  test("ハイコントラストの設定でダークを選んでいる場合、画面の色は端末の設定のままで、値は保存されたままになること", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light", forcedColors: "active" });
+    const background = () =>
+      page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
+    await page.goto("/articles");
+    const device = await background();
+    await openMenu(page);
+    await themeItem(page, "dark").click();
+    await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
+    expect(await background()).toBe(device);
+    expect(await page.evaluate(() => localStorage.getItem("fd-theme"))).toBe("dark");
+  });
+
+  for (const value of ["light", "dark", "auto"] as const) {
+    test(`theme=${value} の付いた URL で開いた場合、値が保存され、引数の無い URL でもその値になること`, async ({
+      page,
+    }) => {
+      await page.goto(`/articles?theme=${value}`);
+      await expect(htmlElement(page)).toHaveAttribute("data-theme-setting", value);
+      await page.goto("/articles");
+      await expect(htmlElement(page)).toHaveAttribute("data-theme-setting", value);
+    });
+  }
+
+  for (const value of ["light", "dark", "auto"] as const) {
+    test(`${value} を選んでいる場合、一覧のリンクと記事の埋め込みの URL に theme=${value} が付くこと`, async ({
+      page,
+    }) => {
+      await stubPlayground(page);
+      await presetTheme(page, value);
+      await page.goto("/playground");
+      await expect(sampleLinks(page).first()).toHaveAttribute(
+        "href",
+        `https://play.fukuemon.dev/code/?runtimes=node&sample=react-vite&theme=${value}`,
+      );
+      await expect(await openEmbed(page)).toHaveAttribute(
+        "src",
+        new RegExp(`^https://play\\.fukuemon\\.dev/code/\\?.+&theme=${value}(#.*)?$`),
+      );
+    });
+  }
+
+  test("theme の付いた URL で開いて値を選び直した場合、ほかの引数とハッシュを残して theme を消し、読み込み直しても選んだ値になること", async ({
+    page,
+  }) => {
+    await page.goto("/articles?a=1&theme=dark#top");
+    await expect(page).toHaveURL(/\/articles\?a=1#top$/);
+    // 開く前の about:blank と、開いたページの 2 件のままになる
+    expect(await page.evaluate(() => history.length)).toBe(2);
+    await openMenu(page);
+    await themeItem(page, "light").click();
+    await page.reload();
+    await expect(htmlElement(page)).toHaveAttribute("data-theme", "light");
+  });
+
+  test("保存できない端末で theme の付いた URL で開いた場合、URL を残し、読み込み直すと URL の値になること", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", {
+        get: () => {
+          throw new DOMException("blocked", "SecurityError");
+        },
+      });
+    });
+    await page.goto("/articles?theme=dark");
+    await expect(page).toHaveURL(/\/articles\?theme=dark$/);
+    await openMenu(page);
+    await themeItem(page, "light").click();
+    await expect(htmlElement(page)).toHaveAttribute("data-theme", "light");
+    await page.reload();
+    await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("theme が決めた値のほかの場合、URL を変えないこと", async ({ page }) => {
+    await page.goto("/articles?theme=sepia");
+    await expect(page).toHaveURL(/\/articles\?theme=sepia$/);
+  });
+
+  test("まだ値を選んでいない場合、一覧のリンクと記事の埋め込みの URL に theme が付かないこと", async ({
+    page,
+  }) => {
+    await stubPlayground(page);
+    await page.goto("/playground");
+    await expect(sampleLinks(page).first()).toHaveAttribute(
+      "href",
+      "https://play.fukuemon.dev/code/?runtimes=node&sample=react-vite",
+    );
+    await expect(await openEmbed(page)).toHaveAttribute("src", /^(?!.*[?&]theme=)/);
+  });
+
+  test.describe("JavaScript が無効", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("ボタンが表示されず、端末の設定の色になること", async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto("/articles");
+      await expect(themeButton(page)).toBeHidden();
+      await expect(htmlElement(page)).not.toHaveAttribute("data-theme");
+      await expect(htmlElement(page)).toHaveCSS("color-scheme", "dark");
+    });
+  });
+});

@@ -2,6 +2,7 @@
 import { glassSurfaceClassName } from "@fukuemon/ui/glass-surface-class-name";
 import { signSvg } from "../sign/sign";
 import signSource from "../sign/sign.svg?raw";
+import { ThemeMenu } from "./ThemeMenu.container";
 import { SITE_NAV, ariaCurrent } from "./site-nav";
 import styles from "./SiteHeader.module.css";
 
@@ -30,7 +31,8 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
     >
       <Fragment set:html={sign} />
     </a>
-    <nav aria-label="サイトの中の移動">
+    <div class={styles["end"]}>
+      <nav aria-label="サイトの中の移動">
       <ul class={styles["nav"]}>
         {
           SITE_NAV.map(({ id, label, href }) => (
@@ -49,6 +51,10 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
         }
       </ul>
     </nav>
+      <div class={styles["theme"]}>
+        <ThemeMenu client:load />
+      </div>
+    </div>
   </div>
 </header>
 

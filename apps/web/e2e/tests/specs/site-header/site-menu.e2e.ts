@@ -8,6 +8,7 @@ import {
   siteHeader,
   siteHeaderBar,
   siteHeaderLogo,
+  siteHeaderThemeButton,
 } from "../../selectors/site-header";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { seenBefore } from "../../widgets/actions/seen-before";
@@ -134,7 +135,12 @@ test.describe("サイトのヘッダー", () => {
       const scrolledY = await currentScrollY(page);
       expect(scrolledY).toBe(700);
 
-      for (const target of [siteHeaderLogo(page), articlesNavLink(page), playgroundNavLink(page)]) {
+      for (const target of [
+        siteHeaderLogo(page),
+        articlesNavLink(page),
+        playgroundNavLink(page),
+        siteHeaderThemeButton(page),
+      ]) {
         await page.keyboard.press("Tab");
         await expect(target).toBeFocused();
         expect(await currentScrollY(page)).toBe(scrolledY);
@@ -148,7 +154,12 @@ test.describe("サイトのヘッダー", () => {
       const reverseStartY = await currentScrollY(page);
       expect(reverseStartY).toBe(700);
 
-      for (const target of [playgroundNavLink(page), articlesNavLink(page), siteHeaderLogo(page)]) {
+      for (const target of [
+        siteHeaderThemeButton(page),
+        playgroundNavLink(page),
+        articlesNavLink(page),
+        siteHeaderLogo(page),
+      ]) {
         await page.keyboard.press("Shift+Tab");
         await expect(target).toBeFocused();
         expect(await currentScrollY(page)).toBe(reverseStartY);
@@ -278,7 +289,11 @@ test.describe("サイトのヘッダー", () => {
       await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
       expect(await currentScrollY(page)).toBe(scrolledY);
 
-      for (const target of [articlesNavLink(page), playgroundNavLink(page)]) {
+      for (const target of [
+        articlesNavLink(page),
+        playgroundNavLink(page),
+        siteHeaderThemeButton(page),
+      ]) {
         await page.keyboard.press("Tab");
         await expect(target).toBeFocused();
         expect(await currentScrollY(page)).toBe(scrolledY);
@@ -295,13 +310,13 @@ test.describe("サイトのヘッダー", () => {
       expect(reverseStartY).toBe(700);
 
       await page.keyboard.press("Shift+Tab");
-      await expect(playgroundNavLink(page)).toBeFocused();
+      await expect(siteHeaderThemeButton(page)).toBeFocused();
       await expect(siteHeader(page)).toHaveCSS("transition-duration", "0s");
       expect(await headerTop(page)).toBe(0);
       await expect(siteHeader(page)).not.toHaveAttribute("data-hidden", "true");
       expect(await currentScrollY(page)).toBe(reverseStartY);
 
-      for (const target of [articlesNavLink(page), siteHeaderLogo(page)]) {
+      for (const target of [playgroundNavLink(page), articlesNavLink(page), siteHeaderLogo(page)]) {
         await page.keyboard.press("Shift+Tab");
         await expect(target).toBeFocused();
         expect(await currentScrollY(page)).toBe(reverseStartY);

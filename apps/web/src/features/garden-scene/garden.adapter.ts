@@ -1,5 +1,6 @@
 // 庭を canvas に描き、プロフィールの 3 つのセクションを、木の枝に掛けた和紙に置く。
 // カメラが動く間、ポインタに合わせて揺れる間、季節の舞う物が舞う間だけ、フレームごとに描く。どれも無い間は描かない。
+import { THEME_CHANGE } from "@fukuemon/ui/color-theme";
 import { FramebufferTexture, PerspectiveCamera, Scene, Vector2, Vector3 } from "three";
 import { CSS3DObject, CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js";
 import { createFalling } from "./falling.adapter";
@@ -291,14 +292,12 @@ export function startGarden(
 
     const on = { signal: listeners.signal };
     addEventListener("resize", resize, on);
-    matchMedia("(prefers-color-scheme: dark)").addEventListener(
-      "change",
-      () => {
-        pass.setColors(inkColors());
-        kick();
-      },
-      on,
-    );
+    const recolor = () => {
+      pass.setColors(inkColors());
+      kick();
+    };
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolor, on);
+    document.documentElement.addEventListener(THEME_CHANGE, recolor, on);
     wide.addEventListener(
       "change",
       () => {
