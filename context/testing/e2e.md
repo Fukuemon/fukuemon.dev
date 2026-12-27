@@ -87,7 +87,7 @@ pnpm --filter @fukuemon/web e2e
 - 配信ポートは実行ごとに空きポートを自動選択し、`PREVIEW_PORT` で固定できる。`BASE_URL` を渡したときは配信を立てない。
 - `apps/web/e2e/playwright.config.ts` は `chromium` と `garden` の 2 project を持つ。`pnpm --filter @fukuemon/web e2e` は `chromium`（`tests/specs/garden/` 以外）だけを実行し、`garden` は [トップの庭の E2E](e2e-garden.md) のコマンドで実行する。
 - E2E の型チェックは `pnpm --filter @fukuemon/web typecheck`（`astro check` の後に `tsc -p e2e/tsconfig.json`）で行う。
-- ルートの `pnpm run test:e2e` はサイトの E2E の後にカタログの Show code E2E（`pnpm --filter @fukuemon/ui e2e`）を実行する。カタログ側は Storybook をビルドしてポート 6126 で配信するため、ポート使用中は起動に失敗する。
+- ルートの `pnpm run test:e2e` はサイトの E2E の後にカタログの Show code と仕様パネルの E2E（`pnpm --filter @fukuemon/ui e2e`）を実行する。カタログ側は Storybook をビルドしてポート 6126 で配信するため、ポート使用中は起動に失敗する。
 - CI は `.github/workflows/e2e.yml` が pull request のみで `pnpm run test:e2e` を実行する（`develop` への push では流さない）。`pnpm run check` は `lint:e2e` と `test:garden` だけを実行する。
 - サイト撮影の設定は `apps/web/e2e/playwright.capture.config.ts`（`captureConfig`）にある。字幕関数は `packages/e2e/tests/fixtures/caption.ts`、出力先は `apps/web/e2e/tests/evidence/`（Git 非追跡）である。
 
