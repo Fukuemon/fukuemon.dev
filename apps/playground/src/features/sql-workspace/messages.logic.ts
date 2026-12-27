@@ -1,7 +1,15 @@
+/** 保存に失敗したときの本文。保存の状態のヘルプと通知で共有する。 */
+export const SQL_SAVE_FAILED_DETAIL = "次に SQL を変えたときに、もう一度保存します。";
+
+/** このブラウザでは保存できないときの本文。保存の状態のヘルプと通知で共有する。 */
+export const SQL_SAVE_CANNOT_DETAIL =
+  "このブラウザでは保存できません。変更はこのタブを閉じると消えます。";
+
 /** SQL だけの画面の、保存の状態のヘルプの説明。SQL には保存の上限が無いので、上限の行を出さない。 */
 export const SQL_SAVE_HELP_LINES = [
   "SQL を変えると、このブラウザに自動で保存します。",
-  "「保存できません」: このブラウザでは保存できないか、保存に失敗しました。SQL を変えると、もう一度保存します。",
+  `「保存できませんでした」: ${SQL_SAVE_FAILED_DETAIL}`,
+  `「保存できません」: ${SQL_SAVE_CANNOT_DETAIL}`,
 ] as const;
 
 /** SQL のパネルだけを出すときの、「初期の状態に戻す」の確認の文。 */
@@ -13,4 +21,8 @@ export const SQL_ONLY_RESET_MESSAGE =
  * Node の実行環境は動いていないので、待つ接続は無い。
  */
 export const SQL_ONLY_TRANSACTION_HINT =
-  "COMMIT を実行するまで、変更は DB に書き込まれません。ページを閉じると、COMMIT していない変更は消えます。";
+  "COMMIT を実行するまで、変更は確定しません。ページを閉じると、確定していない変更は消えます。";
+
+/** DB を保存しない SQL の教材で、トランザクションを開いたままのときに出す案内。 */
+export const SQL_ONLY_TRANSIENT_TRANSACTION_HINT =
+  "COMMIT を実行するまで、変更は確定しません。この教材の DB は保存しないため、ページを閉じると全ての変更が消えます。";

@@ -27,9 +27,13 @@ export const DEFAULT_PAGE_SIZE: PageSize = 100;
 /** かかった時間のミリ秒を、小数第 1 位までの表示にする。 */
 export const formatMs = (value: number) => `${value.toFixed(1)} ms`;
 
-/** SQL の実行結果の見出しの文を返す。 */
+/** SQL の実行結果の見出しの文を返す。文が 1 つのときは数を出さない。 */
 export const formatResultSummary = (statementCount: number, ms: number) =>
-  `${statementCount} 個の文を ${formatMs(ms)} で実行しました。`;
+  `${statementCount === 1 ? "" : `${statementCount} 個の文を `}${formatMs(ms)} で実行しました`;
+
+/** 行を省略した結果の見出しに添える文を返す。 */
+export const formatTruncatedSummary = (shownRows: number, totalRows: number) =>
+  `先頭の ${shownRows.toLocaleString()} 行を表示（全 ${totalRows.toLocaleString()} 行）`;
 
 /** 右にそろえる数の型の OID。int2、int4、int8、numeric、real、double precision である。 */
 const NUMERIC_TYPES = new Set([

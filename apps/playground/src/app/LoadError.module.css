@@ -8,6 +8,13 @@
   gap: var(--app-space-lg);
 }
 
+/* constraint: 広い配置の地（CodeMain の column）は下の余白を持たないので、ここで足す。狭い配置の単独のページは地が持ち、狭い埋め込みには置かない。条件は useLayoutMode の wide と同じにする */
+@media (width > 47.98rem) and (height > 499.98px) {
+  .root {
+    margin-block-end: var(--app-space-xs-sm);
+  }
+}
+
 .failed,
 .notFound {
   display: flex;

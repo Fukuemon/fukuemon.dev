@@ -92,14 +92,13 @@ describe("プレイグラウンドの文字と行の高さ", () => {
           input={null}
           mode="narrow"
           panes={{ selected: "result", onSelect: () => undefined }}
-          resultBadges={[]}
-          resultSummary="1 個の文を実行しました。"
+          resultSummary="8.4 ms で実行しました"
           results={null}
           rootRef={createRef<HTMLDivElement>()}
         />
       </ToastProvider>,
     );
-    const summary = getComputedStyle(screen.getByText("1 個の文を実行しました。"));
+    const summary = getComputedStyle(screen.getByText("8.4 ms で実行しました"));
     expect(summary.fontSize).toBe("12px");
     expect(summary.lineHeight).toBe("16.8px");
   });

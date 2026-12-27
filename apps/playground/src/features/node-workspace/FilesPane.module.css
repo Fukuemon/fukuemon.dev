@@ -11,10 +11,8 @@
   flex: 1;
 }
 
-/* ファイルの木の操作の行の、左の空きに重ねる。行を足して木を押し下げない */
 .failure {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: var(--app-space-xs);
-  z-index: 1;
+  flex-shrink: 0;
+  padding-inline: var(--app-space-sm);
+  overflow-wrap: anywhere;
 }

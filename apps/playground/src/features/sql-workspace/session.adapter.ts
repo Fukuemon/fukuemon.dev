@@ -131,6 +131,12 @@ export function createSqlSession(
   const databaseWritten = createStore(false);
   const inTransaction = createStore(false);
   let txStartMark: WriteMark | undefined;
+  // constraint: 停止した DB のトランザクションは残らないので、戻った後に開いたままと扱わない
+  database.status.subscribe(() => {
+    if (database.status.getSnapshot().kind !== "stopped") return;
+    txStartMark = undefined;
+    inTransaction.set(false);
+  });
   const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
   const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
   const running = createStore(false);

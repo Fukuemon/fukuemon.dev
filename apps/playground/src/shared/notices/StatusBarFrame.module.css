@@ -1,0 +1,36 @@
+.root {
+  display: flex;
+  min-block-size: 1.625rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-lg);
+  border-top: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface-pane-subtle);
+  padding-inline: var(--app-space-md);
+  color: var(--app-color-text-secondary);
+  font-family: var(--app-text-font-playground);
+  font-size: var(--app-text-compact-size);
+  line-height: var(--app-text-compact-line-height);
+}
+
+@media (pointer: coarse) {
+  .root[data-edge] {
+    min-block-size: 2.75rem;
+  }
+
+  /* constraint: ボタンの押せる領域は見た目より上下に広いので、中央から 0.5px 下げて、行の上の要素に重ねない */
+  .root[data-edge] > button {
+    translate: 0 0.5px;
+  }
+}
+
+.details {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1;
+  justify-content: flex-end;
+  gap: var(--app-space-lg);
+  overflow: hidden;
+  white-space: nowrap;
+}

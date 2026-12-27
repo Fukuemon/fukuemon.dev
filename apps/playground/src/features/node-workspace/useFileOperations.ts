@@ -17,18 +17,26 @@ export function useFileOperations({
   files,
   kinds,
   dispatch,
+  onStart,
 }: {
   files: NodeRuntime["files"] | undefined;
   kinds: ReadonlyMap<string, EntryKind>;
   dispatch: SelectionValue["dispatch"];
+  /** ファイルを変える操作を始めるたびに呼ぶ。 */
+  onStart?: (() => void) | undefined;
 }) {
   const [removing, setRemoving] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const [failureCount, setFailureCount] = useState(0);
   const nextFailure = useRef(0);
 
-  const run = (operation: () => Promise<void>) => {
+  const start = () => {
     setFailure(undefined);
+    onStart?.();
+  };
+
+  const run = (operation: () => Promise<void>) => {
+    start();
     operation().catch((error: unknown) => {
       nextFailure.current += 1;
       setFailure(error instanceof Error ? error.message : String(error));
@@ -90,7 +98,7 @@ export function useFileOperations({
       if (fileResetCount(files) !== token) return { id };
       if (invalid !== undefined) return { error: invalid };
       // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、断り以外の失敗は reject のまま返す
-      setFailure(undefined);
+      start();
       try {
         await files.rename(id, to);
       } catch (error) {

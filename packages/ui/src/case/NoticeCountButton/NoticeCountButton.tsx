@@ -52,12 +52,13 @@ export function NoticeCountButton({
   const center = useNoticeCenter();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
+  const ownItemCount = itemsProp?.length;
   const setRef = useCallback(
     (node: HTMLButtonElement | null) => {
       buttonRef.current = node;
-      center?.registerCountButton(node);
+      center?.registerCountButton(node, ownItemCount);
     },
-    [center],
+    [center, ownItemCount],
   );
 
   const items = itemsProp !== undefined ? sortNoticesByKind(itemsProp) : (center?.items ?? []);

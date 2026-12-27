@@ -26,7 +26,7 @@ export function SqlRunRow({
   actions,
 }: SqlRunRowProps) {
   return (
-    <div className={styles["root"]}>
+    <div className={styles["root"]} data-toast-avoid="bottom">
       <Button
         data-element="「SQL を実行」ボタン"
         data-kind="操作"

@@ -1,9 +1,8 @@
-import { ConfirmDialog, FileTree, useToast } from "@fukuemon/ui";
+import { ConfirmDialog, FileTree, Notice, useNoticeCenter, useToast } from "@fukuemon/ui";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { StateBadge } from "../../shared/notices/StateBadge";
 import { useRuntime, useSelection } from "./useRuntimeContext";
-import { MOVE_DIALOG_MARKS, MOVE_DIALOG_TEST_IDS } from "./messages.logic";
+import { FILE_FAILURE_NOTICE_ID, MOVE_DIALOG_MARKS, MOVE_DIALOG_TEST_IDS } from "./messages.logic";
 import { canMoveInto, projectEntries, toTreeNodes } from "./tree.logic";
 import { useFileOperations } from "./useFileOperations";
 import styles from "./FilesPane.module.css";
@@ -23,6 +22,7 @@ const noTree = { subscribe: () => () => undefined, getSnapshot: () => undefined 
 /**
  * ファイルのツリーのペイン。実行環境のファイルの一覧を読み、作成、名前の変更、移動、削除を実行環境に渡す。
  * sidebar のときは、面を地の色で塗る。PC の配置で、画面の左に並べるときに使う。
+ * sidebar でないとき（引き出しの中）は、状態の行が隠れるので、失敗の通知の題と理由を一覧の上にも出す。
  */
 export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   const { project, files } = useRuntime();
@@ -31,17 +31,34 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   const live = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
   const entries = live ?? projectEntries(project.files);
   const kinds = new Map(entries.map((entry) => [entry.path, entry.kind]));
+  const { setNotice, removeNotice } = useToast();
   const { operations, removing, failure, failureCount, cancelRemove, confirmRemove } =
     useFileOperations({
       files,
       kinds,
       dispatch,
+      onStart: () => removeNotice(FILE_FAILURE_NOTICE_ID),
     });
-  const { announce } = useToast();
 
+  const center = useNoticeCenter();
+  const hiddenFailure = sidebar
+    ? undefined
+    : center?.items.find((item) => item.id === FILE_FAILURE_NOTICE_ID);
+
+  // constraint: 作り直した FilesPane は failure が無いので、残っている通知を消さない。消すのは次の操作を始めたときである
   useEffect(() => {
-    if (failure !== undefined) announce(`${FAILURE_TITLE} ${failure}`, "alert");
-  }, [failure, failureCount, announce]);
+    if (failure === undefined) return;
+    setNotice(
+      {
+        id: FILE_FAILURE_NOTICE_ID,
+        kind: "danger",
+        label: FAILURE_TITLE,
+        title: FAILURE_TITLE,
+        message: failure,
+      },
+      { toast: true },
+    );
+  }, [failure, failureCount, setNotice]);
 
   return (
     <div
@@ -50,6 +67,13 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
       data-kind="操作"
       data-testid="playground-code-files"
     >
+      {hiddenFailure && (
+        <div className={styles["failure"]}>
+          <Notice density="compact" title={hiddenFailure.title} tone="danger">
+            {hiddenFailure.message}
+          </Notice>
+        </div>
+      )}
       <FileTree
         items={toTreeNodes(entries)}
         marks={MOVE_DIALOG_MARKS}
@@ -66,19 +90,6 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
         }
         selectedId={selection.treeItem}
       />
-      {failure !== undefined && (
-        <div className={styles["failure"]}>
-          <StateBadge
-            align="start"
-            label="操作失敗"
-            name="file-failed"
-            title={FAILURE_TITLE}
-            tone="danger"
-          >
-            {failure}
-          </StateBadge>
-        </div>
-      )}
       <ConfirmDialog
         confirmLabel="削除する"
         isOpen={removing !== undefined}

@@ -2,6 +2,7 @@
   display: flex;
   inline-size: 100%;
   min-inline-size: 0;
+  flex: 1;
   flex-direction: column;
   gap: var(--app-space-lg);
 }
@@ -45,4 +46,12 @@
 .main {
   min-inline-size: 0;
   flex: 1;
+}
+
+/* 広い配置はページが縦に送られるので、状態の行を画面の下端に留める */
+.statusBar {
+  position: sticky;
+  margin-block-start: auto;
+  z-index: 10;
+  inset-block-end: 0;
 }

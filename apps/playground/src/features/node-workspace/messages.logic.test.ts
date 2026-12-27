@@ -35,8 +35,8 @@ describe("httpTabLabel", () => {
 
 describe("SAVE_HELP_LINES", () => {
   it("上限の数を、保存の上限からとる", () => {
-    expect(SAVE_HELP_LINES[2]).toBe(
-      "「保存していません」: ファイルが 1000 個か 10 MB を超えました。",
+    expect(SAVE_HELP_LINES[3]).toBe(
+      "「保存していません」: ファイルが 1,000 個か 10 MB を超えたため、自動保存を停止しています。この後の変更はタブを閉じると消えます。",
     );
   });
 });

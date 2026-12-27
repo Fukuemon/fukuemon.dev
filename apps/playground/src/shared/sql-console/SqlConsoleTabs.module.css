@@ -29,8 +29,8 @@
   min-block-size: 2.5rem;
   flex-shrink: 0;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--app-space-sm);
+  flex-wrap: wrap;
+  gap: var(--app-space-xs) var(--app-space-md);
   background-color: var(--app-color-surface-pane);
   padding-block: var(--app-space-xs);
   padding-inline: var(--app-space-sm);
@@ -47,11 +47,6 @@
   color: var(--app-color-text-secondary);
   font-size: var(--app-text-compact-size);
   line-height: var(--app-text-compact-summary-line-height);
-}
-
-.resultHeaderBadges {
-  flex-shrink: 0;
-  margin-inline-start: auto;
 }
 
 .result {

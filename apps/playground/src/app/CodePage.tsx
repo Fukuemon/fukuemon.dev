@@ -4,6 +4,8 @@ import { Suspense, use } from "react";
 import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
 import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
 import { useLayoutMode } from "../shared/layout/useLayoutMode";
+import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
+import { noticeReturnFocusRef } from "../shared/notices/return-focus";
 import { CodeMain } from "./CodeMain";
 import { LoadError } from "./LoadError";
 import { type ScreenLoad, createScreenOpener } from "./open";
@@ -64,7 +66,7 @@ function CodeTool({ search, embedded }: { search: string; embedded: boolean }) {
  */
 export function CodePage({ search, embedded }: { search: string; embedded: boolean }) {
   return (
-    <ToastProvider>
+    <ToastProvider fallbackFocusRef={noticeReturnFocusRef}>
       <Suspense
         fallback={
           <CodeMain column={false} embedded={embedded}>
@@ -74,6 +76,7 @@ export function CodePage({ search, embedded }: { search: string; embedded: boole
       >
         <CodeTool embedded={embedded} search={search} />
       </Suspense>
+      <NoticeSurfaces />
     </ToastProvider>
   );
 }

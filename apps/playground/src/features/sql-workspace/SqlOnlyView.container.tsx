@@ -1,22 +1,23 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
 import { useLayoutMode } from "../../shared/layout/useLayoutMode";
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql-console/ErDiagram";
-import { ToastHost } from "../../shared/notices/ToastHost";
+import { StatusBarFrame } from "../../shared/notices/StatusBarFrame";
 import { SqlConsole } from "../../shared/sql-console/SqlConsole";
 import { TableList } from "../../shared/sql-console/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql-console/tables";
-import { SQL_STOPPED_HINT } from "../../shared/sql-console/sql-hint";
+import { SQL_STOPPED_HINT, SQL_TRANSIENT_STOPPED_HINT } from "../../shared/sql-console/sql-hint";
+import { useDatabaseNotices } from "../../shared/sql-console/useDatabaseNotices";
 import { saveStatusLabel } from "../../domain/project/labels";
 import type { Sample } from "../../domain/samples/samples";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
-import { SQL_ONLY_TRANSACTION_HINT } from "./messages.logic";
+import { SQL_ONLY_TRANSACTION_HINT, SQL_ONLY_TRANSIENT_TRANSACTION_HINT } from "./messages.logic";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
 import { progressLabel } from "./progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
-import { sqlOnlyBadgeItems, useSqlOnlyNotices } from "./SqlOnlyNotices.container";
+import { useSqlOnlyNotices } from "./SqlOnlyNotices.container";
 import { SqlPanels } from "./SqlPanels.view";
 import { useSqlReset } from "./SqlResetControl.container";
 import type { SqlSession } from "./session.adapter";
@@ -27,7 +28,8 @@ import styles from "./SqlOnlyView.module.css";
  * Node の実行環境を起動しないときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
  * 開いた直後は、SQL の入力欄にフォーカスを置く。
  * 埋め込まないときは、ページのヘッダにプロジェクトの名前、「初期の状態に戻す」、保存の状態を置き、狭い配置では「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
- * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置き、保存できないことを状態のバッジで出す（広い配置は実行の行、狭い配置は入力欄のタブの帯と結果の見出しの帯の右端）。
+ * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置く。
+ * 通知の件数は、画面の下の状態の行に出す。
  */
 export function SqlOnlyView({
   session,
@@ -45,7 +47,7 @@ export function SqlOnlyView({
   sample?: Sample | undefined;
   /**
    * DB を使う node のプロジェクトの DB を開くときに true にする。DB は IndexedDB に残るので、止まったときは開き直し、
-   * 開いたままのトランザクションの案内を出す。
+   * 開いたままのトランザクションの案内の文を替える。
    */
   nodeDatabase: boolean;
 }) {
@@ -76,12 +78,22 @@ export function SqlOnlyView({
   const reset = useSqlReset({ session, running, onReset: () => runRef.current?.focus() });
 
   const noticeKinds = sqlOnlyNoticeKinds({
-    embedded,
     canSave: session.canSave,
     saveFailed,
     resetFailed: reset.failed,
   });
   useSqlOnlyNotices(noticeKinds);
+  const database = useSyncExternalStore(session.status.subscribe, session.status.getSnapshot);
+  const stoppedHint = nodeDatabase ? SQL_STOPPED_HINT : SQL_TRANSIENT_STOPPED_HINT;
+  useDatabaseNotices({
+    database,
+    stoppedHint,
+    transactionHint: inTransaction
+      ? nodeDatabase
+        ? SQL_ONLY_TRANSACTION_HINT
+        : SQL_ONLY_TRANSIENT_TRANSACTION_HINT
+      : undefined,
+  });
 
   useEffect(() => {
     void session.load();
@@ -127,7 +139,7 @@ export function SqlOnlyView({
       actions={
         embedded && reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
       }
-      saveBadges={embedded ? sqlOnlyBadgeItems(noticeKinds) : undefined}
+      footer={<StatusBarFrame embedded={embedded} />}
       editorStates={editorStates}
       embedded={embedded}
       shown={{ value: shown }}
@@ -152,16 +164,17 @@ export function SqlOnlyView({
       runButtonRef={runRef}
       fileName={session.fileName}
       status={session.status}
-      stoppedHint={
-        nodeDatabase ? SQL_STOPPED_HINT : "次に実行すると、DB を初期の状態から作り直します。"
-      }
-      {...(nodeDatabase && { transactionHint: SQL_ONLY_TRANSACTION_HINT })}
+      stoppedHint={stoppedHint}
       value={query}
     />
   );
 
   return (
-    <div className={mode === "wide" ? styles["wide"] : styles["contents"]} ref={rootRef}>
+    <div
+      className={mode === "wide" ? styles["wide"] : styles["contents"]}
+      data-notice-return="tabs"
+      ref={rootRef}
+    >
       {embedded ? (
         title
       ) : (
@@ -189,6 +202,7 @@ export function SqlOnlyView({
             saveFailed,
           })}
           title={title}
+          saveHidden={noticeKinds.includes("save-failed") || noticeKinds.includes("cannot-save")}
         />
       )}
       {narrow ? (
@@ -197,10 +211,13 @@ export function SqlOnlyView({
         <div className={styles["layout"]}>
           <aside className={styles["aside"]}>{tableList}</aside>
           <div className={styles["main"]}>
-            <ToastHost>
-              <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
-            </ToastHost>
+            <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
           </div>
+        </div>
+      )}
+      {!narrow && (
+        <div className={styles["statusBar"]}>
+          <StatusBarFrame embedded={embedded} />
         </div>
       )}
       {reset.dialog}

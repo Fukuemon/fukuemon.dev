@@ -1,12 +1,13 @@
-import { ToastProvider } from "@fukuemon/ui";
+import { type NoticeItem, ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
 // @vitest-environment jsdom
 import type { SqlResponse } from "@fukuemon/sql-runtime";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { postgresqlSample } from "../../domain/samples/samples";
+import { createStore } from "../../shared/store/store";
 import { createSqlSession, type SqlSession } from "./session.adapter";
 import { SqlOnlyView } from "./SqlOnlyView.container";
 
@@ -301,5 +302,147 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     await selectHonoSample();
     expect(switchDialog()?.hasAttribute("open") ?? false).toBe(false);
     expect(assign).toHaveBeenCalledWith("/code/?runtimes=node&sample=hono");
+  });
+});
+
+describe("SqlOnlyView の通知", () => {
+  const latest: { items: readonly NoticeItem[] } = { items: [] };
+  function Probe() {
+    const center = useNoticeCenter();
+    useLayoutEffect(() => {
+      latest.items = center?.items ?? [];
+    });
+    return null;
+  }
+  const open = async (session: SqlSession, { nodeDatabase = false, embedded = false } = {}) => {
+    latest.items = [];
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <Probe />
+          <SqlOnlyView
+            embedded={embedded}
+            nodeDatabase={nodeDatabase}
+            projectName="SQL"
+            session={session}
+          />
+          <ToastViewport testIds={{ toast: "toast" }} />
+        </ToastProvider>,
+      );
+    });
+  };
+  const notices = () =>
+    latest.items.map(({ kind, label, title, message }) => ({ kind, label, title, message }));
+  /** 読み上げの領域で text を読んでいる要素の役割。 */
+  const spokenRoles = (text: string) =>
+    [...document.querySelectorAll('[role="alert"] > span, output > span')]
+      .filter((element) => element.textContent === text)
+      .map((element) => element.parentElement?.getAttribute("role") ?? "status");
+  const toast = () => document.querySelector('[data-testid="toast"]');
+
+  it.each([
+    [
+      false,
+      "COMMIT を実行するまで、変更は確定しません。この教材の DB は保存しないため、ページを閉じると全ての変更が消えます。",
+    ],
+    [
+      true,
+      "COMMIT を実行するまで、変更は確定しません。ページを閉じると、確定していない変更は消えます。",
+    ],
+  ])(
+    "DB を保存する=%s の教材は、トランザクションが開いている間だけ通知する",
+    async (nodeDatabase, message) => {
+      const inTransaction = createStore(false);
+      await open({ ...createSession(), inTransaction }, { nodeDatabase });
+      await act(async () => inTransaction.set(true));
+      expect(notices()).toStrictEqual([
+        {
+          kind: "info",
+          label: "トランザクション中",
+          title: "トランザクションが開いたままです",
+          message,
+        },
+      ]);
+      expect(spokenRoles(`お知らせ: トランザクションが開いたままです ${message}`)).toStrictEqual([
+        "status",
+      ]);
+      expect(toast()).toBeNull();
+      await act(async () => inTransaction.set(false));
+      expect(notices()).toStrictEqual([]);
+    },
+  );
+
+  it.each([
+    [false, "もう一度実行すると、DB を初期の状態から作り直します。"],
+    [true, "もう一度実行すると、DB を開き直します。"],
+  ])(
+    "DB を保存する=%s の教材で DB が停止すると、状態の行と結果の中に出す",
+    async (nodeDatabase, message) => {
+      const stopped = { kind: "stopped", reason: "異常終了" } as const;
+      await open({ ...createSession(), status: createStore(stopped) }, { nodeDatabase });
+      expect(notices()).toStrictEqual([
+        { kind: "danger", label: "DB が停止しました", title: "DB が停止しました", message },
+      ]);
+      expect(spokenRoles(`失敗: DB が停止しました ${message}`)).toStrictEqual(["alert"]);
+      expect(toast()).toBeNull();
+      await act(async () => tab("結果")?.click());
+      const result = byTestId("playground-code-sql-result");
+      expect(result?.textContent).toContain("DB が停止しました");
+      expect(result?.textContent).toContain(message);
+      expect(result?.textContent).not.toContain("異常終了");
+    },
+  );
+
+  it.each([false, true])(
+    "埋め込み=%s で保存に失敗すると通知し、「保存しました」と並べない",
+    async (embedded) => {
+      await open({ ...createSession(), saveFailed: createStore(true) }, { embedded });
+      expect(notices()).toStrictEqual([
+        {
+          kind: "danger",
+          label: "保存できませんでした",
+          title: "保存できませんでした",
+          message: "次に SQL を変えたときに、もう一度保存します。",
+        },
+      ]);
+      expect(
+        spokenRoles("失敗: 保存できませんでした 次に SQL を変えたときに、もう一度保存します。"),
+      ).toStrictEqual(["alert"]);
+      expect(toast()?.textContent).toContain("保存できませんでした");
+      expect(container.textContent).not.toContain("保存しました");
+    },
+  );
+
+  it("初期の状態に戻せないと、Toast で知らせる", async () => {
+    // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+      close(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+      Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+    });
+    const session = { ...createSession(), reset: () => Promise.reject(new Error("reset")) };
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <SqlOnlyView embedded nodeDatabase={false} projectName="SQL" session={session} />
+          <ToastViewport testIds={{ toast: "toast" }} />
+        </ToastProvider>,
+      );
+    });
+    await act(async () => byTestId("playground-code-reset")?.click());
+    await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
+    const message =
+      "DB または保存した SQL を削除できませんでした。もう一度「初期の状態に戻す」を押してください。";
+    expect(document.querySelector('[data-testid="toast"]')?.textContent).toContain(message);
+    expect(
+      [...document.querySelectorAll('[role="alert"] > span')].map((element) => element.textContent),
+    ).toStrictEqual([`失敗: 初期の状態に戻せませんでした ${message}`]);
   });
 });

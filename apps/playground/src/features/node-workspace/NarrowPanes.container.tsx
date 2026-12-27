@@ -1,5 +1,5 @@
 import { FileDrawer, IconButton, type PaneTabItem, PaneTabs } from "@fukuemon/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import {
   DATABASE_ICON,
@@ -10,7 +10,6 @@ import {
 } from "../../shared/layout/Icons";
 import type { LayoutMode } from "../../shared/layout/useLayoutMode";
 import { usePaneFocus } from "../../shared/layout/usePaneFocus";
-import { ToastHost } from "../../shared/notices/ToastHost";
 import { BottomTabs } from "./BottomTabs.container";
 import { ConsolePane, consoleFallback } from "./ConsolePane.container";
 import { SelectionContext, useSelection } from "./useRuntimeContext";
@@ -26,7 +25,7 @@ import { SqlPane, sqlFallback } from "./SqlPane.container";
 import styles from "./NarrowPanes.module.css";
 
 const NARROW_PANES = ["editor", "preview", "terminal", "sql"] as const;
-type NarrowPane = (typeof NARROW_PANES)[number];
+export type NarrowPane = (typeof NARROW_PANES)[number];
 
 /**
  * 狭い配置。ファイルの木をドロワーで出し、エディタ、プレビュー、ターミナル、SQL を下のタブで 1 つずつ全幅に出す。SQL のタブは、SQL のパネルを出すときだけ足す。
@@ -37,27 +36,34 @@ export function NarrowPanes({
   mode,
   embedded,
   database,
+  pane,
+  onSelectPane,
+  footer,
 }: {
   mode: Exclude<LayoutMode, "wide">;
   embedded: boolean;
   database: boolean;
+  pane: NarrowPane;
+  onSelectPane: (pane: NarrowPane) => void;
+  /** 選んでいるペインの下に置く状態の行。 */
+  footer: ReactNode;
 }) {
   const { selection, dispatch } = useSelection();
-  const [pane, setPane] = useState<NarrowPane>("editor");
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   const { rootRef, focusEditor } = usePaneFocus();
   const dispatchInDrawer = (action: SelectionAction) => {
     dispatch(action);
     if (action.type === "select-item" && action.isFile) {
       setDrawerOpen(false);
-      setPane("editor");
+      onSelectPane("editor");
       focusEditor();
     }
   };
   return (
     <div className={styles["root"]} ref={rootRef}>
       <PaneTabs
-        items={(
+        footer={footer}
+        items={
           [
             {
               id: "editor",
@@ -116,10 +122,7 @@ export function NarrowPanes({
                 ]
               : []),
           ] satisfies PaneTabItem[]
-        ).map((item) => ({
-          ...item,
-          content: <ToastHost active={item.id === pane}>{item.content}</ToastHost>,
-        }))}
+        }
         label="ペイン"
         leading={
           <IconButton
@@ -131,7 +134,7 @@ export function NarrowPanes({
             onClick={() => setDrawerOpen(true)}
           />
         }
-        onSelect={(id) => setPane(NARROW_PANES.find((name) => name === id) ?? "editor")}
+        onSelect={(id) => onSelectPane(NARROW_PANES.find((name) => name === id) ?? "editor")}
         placement={mode === "short" ? "start" : embedded ? "top" : "bottom"}
         selectedId={pane}
         testId="playground-code-mobile-tabs"

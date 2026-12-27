@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCell, formatMs, pageRange, tablePage } from "./result";
+import {
+  formatCell,
+  formatMs,
+  formatResultSummary,
+  formatTruncatedSummary,
+  pageRange,
+  tablePage,
+} from "./result";
 
 describe("formatMs", () => {
   it("小数第 1 位までのミリ秒にする", () => {
@@ -78,5 +85,20 @@ describe("tablePage", () => {
         },
       ],
     });
+  });
+});
+
+describe("formatResultSummary と formatTruncatedSummary", () => {
+  it("文が 1 つのときは数を出さず、2 つ以上のときは数を出す", () => {
+    expect([formatResultSummary(1, 8.4), formatResultSummary(2, 8.4)]).toStrictEqual([
+      "8.4 ms で実行しました",
+      "2 個の文を 8.4 ms で実行しました",
+    ]);
+  });
+
+  it("省略した結果は、表示した行数と全体の行数を出す", () => {
+    expect(formatTruncatedSummary(100_000, 200_000)).toBe(
+      "先頭の 100,000 行を表示（全 200,000 行）",
+    );
   });
 });

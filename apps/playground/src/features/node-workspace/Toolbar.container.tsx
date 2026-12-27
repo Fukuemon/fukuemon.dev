@@ -1,18 +1,9 @@
 import { Button, ConfirmDialog, HelpButton, Link } from "@fukuemon/ui";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback } from "react";
 
 import { SAMPLE_OPTIONS } from "../../domain/samples/samples";
 import { saveStatusLabel } from "../../domain/project/labels";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
-import {
-  MIN_SUMMARY_COUNT,
-  badgeItemKey,
-  badgeMetricsSignature,
-  estimateBadgesWidth,
-  isBadgeDetailOpen,
-  measureExpandedBadges,
-  subscribeFontChanges,
-} from "../../shared/notices/StateBadgeGroup";
 import { BAND_CLASS } from "../../shared/page-header/band";
 import bandStyles from "../../shared/page-header/band.module.css";
 import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLink";
@@ -23,21 +14,8 @@ import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-hea
 import { SAVE_HELP_LINES, resetConfirmMessage } from "./messages.logic";
 import type { NodeSession } from "./session.adapter";
 import styles from "./Toolbar.module.css";
-import {
-  ToolbarNotices,
-  saveAlertBadgeItem,
-  toolbarBadgeItems,
-  useToolbarNotices,
-} from "./ToolbarNotices.container";
+import { saveAlertNotice, useToolbarNotices } from "./ToolbarNotices.container";
 import { useToolbar } from "./useToolbar";
-
-type HeaderFit = {
-  hideSaveInHeader: boolean;
-  collapsed: boolean;
-};
-
-const INITIAL_FIT: HeaderFit = { hideSaveInHeader: false, collapsed: false };
-const BADGE_KEY_SEPARATOR = "\u0000";
 
 /**
  * ペインの上に置く、プロジェクトの名前、初期の状態に戻す、保存の状態、実行のボタン。
@@ -51,12 +29,15 @@ export function Toolbar({
   title,
   embedded,
   narrow,
+  onShowLog,
 }: {
   session: NodeSession;
   title?: ReactNode;
   embedded: boolean;
-  /** 狭い配置のときは true にする。「…」のメニューを置き、npm install の失敗をエディタの上にも出す。 */
+  /** 狭い配置のときは true にする。「…」のメニューを置く。 */
   narrow: boolean;
+  /** ログの出力を出すペインとタブに切り替える。 */
+  onShowLog: () => void;
 }) {
   const {
     busy,
@@ -84,11 +65,28 @@ export function Toolbar({
     reset,
   } = useToolbar(session, narrow);
 
-  const installFailed = narrow && startup.kind === "install-failed";
+  const saveGroupRef = useCallback((group: HTMLSpanElement | null) => {
+    if (group === null) return undefined;
+    // constraint: 外れた後は activeElement が body になるので、ref の後始末で外れる前に見る。戻し先の参照は、まだ残っている「?」を返すので使わない
+    return () => {
+      if (!group.contains(document.activeElement)) return;
+      document.querySelector<HTMLElement>('[data-notice-return="licenses"]')?.focus();
+    };
+  }, []);
+
+  const installFailed = startup.kind === "install-failed";
   // constraint: 記事の枠は起動に失敗しても編集して保存するので、保存の状態を出し続ける。起動に失敗した後も startup は installing のままである
   const saveHidden = bootFailed && !embedded;
   const installing = startup.kind === "installing" && !bootFailed;
+  const saveAlert = saveAlertNotice({
+    hidden: saveHidden,
+    canSave: session.canSave,
+    installing,
+    overLimit,
+    saveFailed,
+  });
   useToolbarNotices({
+    saveAlert,
     bootNotice,
     commandFailed,
     installFailed,
@@ -96,14 +94,10 @@ export function Toolbar({
     reloadNotice,
     resetFailed,
     restartReadFailed,
-  });
-
-  const baseBadges = toolbarBadgeItems({
-    bootNotice,
-    commandFailed,
-    installFailed,
-    restartReadFailed,
     versionChanged,
+    onRestart: () => void session.restart(),
+    onShowLog,
+    onResetRequest: openConfirm,
   });
   const saveLabel = saveStatusLabel({
     canSave: session.canSave,
@@ -111,231 +105,6 @@ export function Toolbar({
     overLimit,
     saveFailed,
   });
-  const saveAlert = saveAlertBadgeItem({
-    hidden: saveHidden,
-    canSave: session.canSave,
-    installing,
-    overLimit,
-    saveFailed,
-  });
-
-  const headerRef = useRef<HTMLElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
-  const saveRef = useRef<HTMLOutputElement>(null);
-  const noticesRef = useRef<HTMLDivElement>(null);
-  const measuredRef = useRef<{
-    saveWidth: number;
-    badgeWidths: Map<string, number>;
-    badgeGap: number;
-    signature: string;
-  }>({
-    saveWidth: 0,
-    badgeWidths: new Map(),
-    badgeGap: 0,
-    signature: "",
-  });
-  const [fontsVersion, setFontsVersion] = useState(0);
-  const [fit, setFit] = useState<HeaderFit>(INITIAL_FIT);
-  const [summaryOpen, setSummaryOpen] = useState(false);
-  const settlingRef = useRef(false);
-  const seenKeysRef = useRef<readonly string[]>([]);
-
-  const baseBadgesKey = baseBadges.map(badgeItemKey).join(BADGE_KEY_SEPARATOR);
-  const hasSaveAlert = saveAlert !== undefined;
-
-  useEffect(() => subscribeFontChanges(() => setFontsVersion((version) => version + 1)), []);
-
-  useLayoutEffect(() => {
-    if (baseBadges.length === 0) return;
-
-    const itemKeys = baseBadgesKey === "" ? [] : baseBadgesKey.split(BADGE_KEY_SEPARATOR);
-
-    const evaluate = () => {
-      const header = headerRef.current;
-      const actions = actionsRef.current;
-      const notices = noticesRef.current;
-      if (!header || !actions || !notices || header.clientWidth <= 0) return;
-
-      // constraint: 詳細を開いている間は、収まらなくなったときのまとめ直しだけを進め、展開へは戻さない。
-      // constraint: まとめた直後の 1 回は進め、まとめたバッジの幅で保存の状態の文を隠すかを決める
-      const detailOpen = isBadgeDetailOpen(notices);
-      if (detailOpen && fit.collapsed && !settlingRef.current) return;
-      // constraint: 詳細を開いた後に知らせも保存の失敗も増えていないときは、幅が変わってもまとめ直さない
-      const presentKeys = hasSaveAlert ? [...itemKeys, "save-alert"] : itemKeys;
-      if (!detailOpen) seenKeysRef.current = presentKeys;
-      else if (!fit.collapsed && presentKeys.every((key) => seenKeysRef.current.includes(key)))
-        return;
-
-      const group = notices.querySelector<HTMLElement>("[data-state-badge-group]");
-      const signature = `${badgeMetricsSignature(group ?? header)}|${fontsVersion}`;
-      if (measuredRef.current.signature !== signature) {
-        measuredRef.current.badgeWidths.clear();
-        measuredRef.current.signature = signature;
-        if (fit.hideSaveInHeader || fit.collapsed) {
-          measuredRef.current.saveWidth = 0;
-          setFit(INITIAL_FIT);
-          return;
-        }
-      }
-
-      if (!fit.hideSaveInHeader && saveRef.current !== null) {
-        const sw = saveRef.current.getBoundingClientRect().width;
-        if (sw > 0) measuredRef.current.saveWidth = Math.ceil(sw);
-      }
-
-      let badgesWidth: number;
-      if (!fit.collapsed) {
-        const measured = group === null ? undefined : measureExpandedBadges(group, itemKeys);
-        if (measured === undefined) return;
-        for (const [key, width] of measured.widths) measuredRef.current.badgeWidths.set(key, width);
-        measuredRef.current.badgeGap = measured.gap;
-        measuredRef.current.signature = signature;
-        badgesWidth = measured.total;
-      } else {
-        const estimated = estimateBadgesWidth(
-          itemKeys,
-          measuredRef.current.badgeWidths,
-          measuredRef.current.badgeGap,
-        );
-        if (estimated === undefined) {
-          setFit((current) => ({ ...current, collapsed: false }));
-          return;
-        }
-        badgesWidth = estimated;
-      }
-
-      if (badgesWidth <= 0) return;
-
-      const headerStyle = getComputedStyle(header);
-      const innerWidth =
-        header.clientWidth -
-        (Number.parseFloat(headerStyle.paddingLeft) || 0) -
-        (Number.parseFloat(headerStyle.paddingRight) || 0);
-      const headerGap = Number.parseFloat(headerStyle.columnGap) || 0;
-      const actionsGap = Number.parseFloat(getComputedStyle(actions).columnGap) || 0;
-
-      let leftWidth = 0;
-      let leftCount = 0;
-      for (const child of header.children) {
-        if (child === actions || child === notices) continue;
-        if (getComputedStyle(child).position === "absolute") continue;
-        leftWidth += Math.ceil(child.getBoundingClientRect().width);
-        leftCount += 1;
-      }
-
-      const saveParent = saveRef.current?.parentElement;
-      const saveGap =
-        !narrow && saveParent !== null && saveParent !== undefined
-          ? Number.parseFloat(getComputedStyle(saveParent).columnGap) || 0
-          : actionsGap;
-      const saveWidthWithGap =
-        !saveHidden && measuredRef.current.saveWidth > 0
-          ? measuredRef.current.saveWidth + saveGap
-          : 0;
-      const actionsCurrentWidth = Math.ceil(actions.getBoundingClientRect().width);
-      const actionsWithoutSave = fit.hideSaveInHeader
-        ? actionsCurrentWidth
-        : Math.max(0, actionsCurrentWidth - saveWidthWithGap);
-      const actionsWithSave = actionsWithoutSave + saveWidthWithGap;
-      const gapsTotal = headerGap * (leftCount + 1);
-      const fitsWithSave = leftWidth + actionsWithSave + badgesWidth + gapsTotal <= innerWidth;
-
-      let nextHideSave = false;
-      let nextCollapsed = false;
-      if (!narrow) {
-        if (!fitsWithSave) {
-          if (baseBadges.length >= MIN_SUMMARY_COUNT) {
-            nextCollapsed = true;
-            if (fit.collapsed && group !== null) {
-              const summaryWidth = Math.ceil(group.getBoundingClientRect().width);
-              const fitsSummaryWithSave =
-                leftWidth + actionsWithSave + summaryWidth + gapsTotal <= innerWidth;
-              nextHideSave = !saveHidden && !fitsSummaryWithSave;
-            }
-          } else {
-            nextHideSave = !saveHidden;
-            nextCollapsed = hasSaveAlert;
-          }
-        }
-      } else if (!fitsWithSave) {
-        nextHideSave = !saveHidden;
-        const fitsWithoutSave =
-          leftWidth + actionsWithoutSave + badgesWidth + gapsTotal <= innerWidth;
-        nextCollapsed =
-          hasSaveAlert || (baseBadges.length >= MIN_SUMMARY_COUNT && !fitsWithoutSave);
-      }
-
-      if (detailOpen && fit.collapsed) nextCollapsed = true;
-      settlingRef.current = detailOpen && !fit.collapsed && nextCollapsed;
-
-      setFit((current) =>
-        current.hideSaveInHeader === nextHideSave && current.collapsed === nextCollapsed
-          ? current
-          : { hideSaveInHeader: nextHideSave, collapsed: nextCollapsed },
-      );
-    };
-
-    evaluate();
-    const resizeObserver = new ResizeObserver(evaluate);
-    if (headerRef.current) resizeObserver.observe(headerRef.current);
-    if (noticesRef.current) {
-      resizeObserver.observe(noticesRef.current);
-      const group = noticesRef.current.querySelector<HTMLElement>("[data-state-badge-group]");
-      if (group) resizeObserver.observe(group);
-    }
-    const detailObserver = new MutationObserver(() => {
-      if (!isBadgeDetailOpen(noticesRef.current)) evaluate();
-    });
-    if (noticesRef.current) {
-      detailObserver.observe(noticesRef.current, {
-        attributes: true,
-        attributeFilter: ["aria-expanded"],
-        // constraint: 1 件へ減った詳細を閉じるとバッジが作り直されるだけで、属性も帯の大きさも変わらないことがある
-        childList: true,
-        subtree: true,
-      });
-    }
-    window.addEventListener("resize", evaluate);
-    return () => {
-      resizeObserver.disconnect();
-      detailObserver.disconnect();
-      window.removeEventListener("resize", evaluate);
-    };
-  }, [
-    baseBadges.length,
-    baseBadgesKey,
-    saveHidden,
-    fit.collapsed,
-    fit.hideSaveInHeader,
-    fontsVersion,
-    hasSaveAlert,
-    narrow,
-    saveLabel,
-  ]);
-
-  // constraint: まとめた詳細を開いている間は、残りが保存の失敗だけになっても、詳細を消さないように収まりの判定を保つ
-  const activeFit = baseBadges.length === 0 && !(summaryOpen && hasSaveAlert) ? INITIAL_FIT : fit;
-  const includeSaveAlert =
-    activeFit.hideSaveInHeader && activeFit.collapsed && saveAlert !== undefined;
-  const shownBadges = includeSaveAlert ? [...baseBadges, saveAlert] : baseBadges;
-  // constraint: バッジが全て消えると詳細の閉じる知らせが来ないので、開いている控えをここで戻す
-  if (summaryOpen && shownBadges.length === 0) setSummaryOpen(false);
-  const menuSaveStatus =
-    narrow && activeFit.hideSaveInHeader && !saveHidden && saveAlert === undefined
-      ? saveLabel
-      : undefined;
-  const helpSaveStatus =
-    !narrow && activeFit.hideSaveInHeader && !saveHidden && saveAlert === undefined
-      ? saveLabel
-      : undefined;
-
-  // constraint: 残りが保存の失敗だけの詳細は閉じるとバッジが消えるので、残る操作へフォーカスを移す
-  const handleSummaryOpenChange = (isOpen: boolean, focusedTrigger?: boolean) => {
-    setSummaryOpen(isOpen);
-    if (isOpen || focusedTrigger !== true || baseBadges.length > 0) return;
-    const testId = narrow ? "playground-code-menu" : "playground-code-help";
-    actionsRef.current?.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus();
-  };
 
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   const licensesUrl = `/licenses/?material=${encodeURIComponent(session.materialId)}`;
@@ -345,7 +114,7 @@ export function Toolbar({
         className={band.header}
         data-element={embedded ? "ツールバー" : undefined}
         data-testid={embedded ? "playground-code-toolbar" : undefined}
-        ref={headerRef}
+        data-toast-avoid="top"
       >
         {!embedded && !narrow && <ListBackLink />}
         {title}
@@ -376,27 +145,18 @@ export function Toolbar({
             初期の状態に戻す
           </Button>
         )}
-        <div className={band.actions} ref={actionsRef}>
+        <div className={band.actions}>
           {!saveHidden && (
-            <span
-              className={
-                narrow && activeFit.hideSaveInHeader
-                  ? bandStyles["srOnly"]
-                  : bandStyles["saveGroup"]
-              }
-            >
-              <output
-                className={
-                  !narrow && activeFit.hideSaveInHeader
-                    ? bandStyles["srOnly"]
-                    : bandStyles["saveStatus"]
-                }
-                data-element="保存の状態"
-                data-testid="playground-code-save-status"
-                ref={saveRef}
-              >
-                {saveLabel}
-              </output>
+            <span className={bandStyles["saveGroup"]} data-notice-return="help" ref={saveGroupRef}>
+              {saveAlert === undefined && (
+                <output
+                  className={bandStyles["saveStatus"]}
+                  data-element="保存の状態"
+                  data-testid="playground-code-save-status"
+                >
+                  {saveLabel}
+                </output>
+              )}
               {!narrow && (
                 <HelpButton
                   density="compact"
@@ -407,13 +167,7 @@ export function Toolbar({
                   }}
                   testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
                 >
-                  <SaveHelpLines
-                    lines={
-                      helpSaveStatus === undefined
-                        ? SAVE_HELP_LINES
-                        : [`保存の状態: ${helpSaveStatus}`, ...SAVE_HELP_LINES]
-                    }
-                  />
+                  <SaveHelpLines lines={SAVE_HELP_LINES} />
                 </HelpButton>
               )}
             </span>
@@ -424,6 +178,7 @@ export function Toolbar({
                 <Link
                   data-element="「ライセンス」リンク"
                   data-kind="操作"
+                  data-notice-return="licenses"
                   data-testid="playground-code-licenses"
                   href={licensesUrl}
                   isExternal
@@ -480,7 +235,6 @@ export function Toolbar({
                     ]
                   : []),
               ]}
-              saveStatusText={menuSaveStatus}
               trailingItems={[
                 {
                   id: "licenses",
@@ -495,12 +249,6 @@ export function Toolbar({
             />
           )}
         </div>
-        <ToolbarNotices
-          collapsed={activeFit.collapsed}
-          items={shownBadges}
-          onSummaryOpenChange={handleSummaryOpenChange}
-          rootRef={noticesRef}
-        />
       </header>
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"

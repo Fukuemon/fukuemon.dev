@@ -4,6 +4,9 @@ import type { ElementMark } from "@fukuemon/ui";
 import { BYTES_PER_MB, SAVE_LIMIT } from "./save-rules.logic";
 import type { SessionBootNotice, Startup } from "./session-state.logic";
 
+/** ファイル操作の失敗の通知の ID。 */
+export const FILE_FAILURE_NOTICE_ID = "file-failed";
+
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
 
 const REASONS: Record<BootFailureReason, string> = {
@@ -57,29 +60,28 @@ export const BOOT_NOTICES = {
   "packages-reset": {
     title: "実行環境が新しくなりました",
     message:
-      "前に追加で入れたパッケージは消えています。package.json に無いパッケージは、入れ直してください。",
+      "追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
     tone: "info",
   },
   "packages-reset-after-failure": {
-    title: "実行環境を新しくしました",
+    title: "実行環境を作り直しました",
     message:
-      "実行環境を起動し直したため、前に追加で入れたパッケージは消えています。package.json に無いパッケージは、入れ直してください。",
+      "起動に失敗したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
     tone: "info",
   },
   "not-persisted": {
-    title: "別のタブが、この実行環境のディスクを使っています",
-    message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
+    title: "インストールしたパッケージはタブを閉じると消えます",
+    message: "別のタブがこの実行環境のディスクを使っています。",
     tone: "warning",
   },
   "not-persisted-previous": {
-    title: "前の実行環境が、まだディスクを使っています",
-    message: "このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
+    title: "インストールしたパッケージはタブを閉じると消えます",
+    message: "前の実行環境が、まだディスクを使っています。",
     tone: "warning",
   },
   "not-persisted-browser": {
-    title: "このブラウザでは、ディスクに保存できません",
-    message:
-      "シークレットウィンドウなど、ブラウザが保存を制限しています。このタブで入れたパッケージは保存されず、タブを閉じると消えます。",
+    title: "インストールしたパッケージはタブを閉じると消えます",
+    message: "シークレットウィンドウなどでは、ブラウザが保存を制限しています。",
     tone: "warning",
   },
 } as const satisfies Record<SessionBootNotice, { title: string; message: string; tone: string }>;
@@ -93,7 +95,7 @@ export const waitingServerLabel = (startup: Startup) =>
 export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 
 export const INSTALL_FAILED_MESSAGE =
-  "ログの出力を確かめ、ファイルを直してから「実行環境を起動し直す」を押してください。";
+  "ログで原因を確認し、ファイルを直してから、実行環境を起動し直してください。";
 
 export const NOT_STARTED_TITLE = "まだ実行していません";
 
@@ -118,7 +120,7 @@ export const SQL_PANE_QUERY = "-- Node のコードと同じ DB に、SQL を実
 
 /** SQL のパネルがトランザクションを開いたままのときに出す案内。Node のコードの接続は、上限なしで待つ (docs/adr/shared-pglite.md)。 */
 export const SQL_TRANSACTION_HINT =
-  "COMMIT か ROLLBACK を実行するまで、Node のコードの DB の接続は待ちます。";
+  "COMMIT を実行するまで、変更は確定しません。それまで、Node のコードの DB の接続は待ちます。";
 
 /** 下のパネルのネットワークのタブの文。記録があれば件数を添える。 */
 export const httpTabLabel = (count: number) =>
@@ -131,9 +133,9 @@ export const pasteFailedMessage = "貼り付けられませんでした";
 export const terminalTextHint = "長押しで文字を選び、コピーできます";
 
 /** iOS と iPadOS で、訪問者がログの端末で install のコマンドを打ったときに、端末の上に出す注意の題と本文。 */
-export const INSTALL_WARNING_TITLE = "iPhone と iPad では、メモリが足りなくなることがあります";
+export const INSTALL_WARNING_TITLE = "iPhone と iPad ではメモリ不足になることがあります";
 export const INSTALL_WARNING_MESSAGE =
-  "大きなパッケージをインストールすると、ブラウザがページを読み込み直し、node_modules とログの出力が消えます。保存したファイルも残らないことがあります。パソコンのブラウザでは、メモリに余裕があります。";
+  "大きなパッケージをインストールすると、ページが再読み込みされ、ファイルやログが消えることがあります。パソコンのブラウザではメモリに余裕があります。";
 
 /** プレビューのペインの、上の帯の testid。起動を待つ間のペインと同じにする。 */
 export const PREVIEW_BAR_TEST_IDS = {
@@ -147,16 +149,20 @@ export const PREVIEW_BAR_MARKS = {
   url: { "data-element": "URL の入力欄", "data-kind": "入力" },
 } as const satisfies Record<string, ElementMark>;
 
-/** 保存できないときの説明。保存の状態のヘルプと、まとめた状態バッジの詳細で共有する。 */
-export const SAVE_CANNOT_DETAIL =
-  "このブラウザでは保存できないか、保存に失敗しました。ファイルを変えると、もう一度保存します。";
+/** 保存に失敗したときの本文。保存の状態のヘルプと通知で共有する。 */
+export const SAVE_FAILED_DETAIL = "ファイルを変えると、もう一度保存します。";
 
-/** 上限を超えて保存していないときの説明。保存の状態のヘルプと、まとめた状態バッジの詳細で共有する。 */
-export const SAVE_OVER_LIMIT_DETAIL = `ファイルが ${SAVE_LIMIT.files} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えました。`;
+/** このブラウザでは保存できないときの本文。保存の状態のヘルプと通知で共有する。 */
+export const SAVE_CANNOT_DETAIL =
+  "このブラウザでは保存できません。変更はこのタブを閉じると消えます。";
+
+/** 上限を超えて保存していないときの本文。保存の状態のヘルプと通知で共有する。 */
+export const SAVE_OVER_LIMIT_DETAIL = `ファイルが ${SAVE_LIMIT.files.toLocaleString("en-US")} 個か ${SAVE_LIMIT.bytes / BYTES_PER_MB} MB を超えたため、自動保存を停止しています。この後の変更はタブを閉じると消えます。`;
 
 /** 保存の状態のヘルプの説明に、1 項目ずつ出す文。 */
 export const SAVE_HELP_LINES = [
   "ファイルを変えると、このブラウザに自動で保存します。",
+  `「保存できませんでした」: ${SAVE_FAILED_DETAIL}`,
   `「保存できません」: ${SAVE_CANNOT_DETAIL}`,
   `「保存していません」: ${SAVE_OVER_LIMIT_DETAIL}`,
 ] as const;
@@ -167,11 +173,15 @@ export const resetConfirmMessage = (database: boolean) =>
     ? "保存したファイルと DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。"
     : "保存したファイルを消し、記事の初期の状態に戻します。";
 
-export const RELOAD_NOTICE_TITLE = "メモリが足りなくなり、ページを読み込み直しました";
+export const RELOAD_NOTICE_TITLE = "メモリ不足で再読み込みしました";
 
 /** 読み込み直しの知らせの本文。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */
 export const reloadNoticeMessage = (notice: "restored" | "missing") =>
-  `${notice === "restored" ? "保存したファイルを開き直しました。" : "保存したファイルは残っていませんでした。"}node_modules、ログの出力、動いていたサーバーは消えました。作ったプロジェクトのフォルダで npm install を実行し直してください。`;
+  `${
+    notice === "restored"
+      ? "保存したファイルは残っています。node_modules、ログ、動いていたサーバーは消えました。"
+      : "保存したファイルは残っていませんでした。node_modules、ログ、動いていたサーバーも消えました。"
+  }ターミナルで作成したプロジェクトでは、npm install を実行し直してください。`;
 
 /** 前のファイル操作が終わっていない間に、パスの重なる構造の操作を断ったときに出す文。 */
 export const PREVIOUS_EDIT_PENDING_MESSAGE =

@@ -58,7 +58,7 @@ export function RowsTable({ result }: { result: SqlResult }) {
           data-kind="入力"
           data-testid="playground-code-sql-page-size"
           density="compact"
-          label="1 ページの行"
+          label="1 ページの行数"
           onChange={(event) => {
             const value = Number(event.target.value);
             setPageSize(PAGE_SIZES.find((size) => size === value) ?? DEFAULT_PAGE_SIZE);

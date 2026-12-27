@@ -1,8 +1,10 @@
 .column {
+  display: flex;
+  flex-direction: column;
   min-block-size: 100dvh;
   min-inline-size: 0;
   background-color: var(--app-color-surface-ground);
-  padding: var(--app-space-xs-sm);
+  padding: var(--app-space-xs-sm) var(--app-space-xs-sm) 0;
 }
 
 .stack,

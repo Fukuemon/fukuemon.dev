@@ -1,0 +1,266 @@
+// @vitest-environment jsdom
+import { type NoticeItem, ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
+import { cleanup, render, screen } from "@testing-library/react";
+import { useLayoutEffect } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { saveAlertNotice, useToolbarNotices } from "./ToolbarNotices.container";
+
+type Input = Parameters<typeof useToolbarNotices>[0];
+
+const quiet: Input = {
+  saveAlert: undefined,
+  reloadNotice: undefined,
+  installWarning: false,
+  installFailed: false,
+  restartReadFailed: false,
+  commandFailed: false,
+  resetFailed: false,
+  versionChanged: false,
+  onRestart: () => undefined,
+  onShowLog: () => undefined,
+  onResetRequest: () => undefined,
+};
+
+const saveState = {
+  hidden: false,
+  canSave: true,
+  installing: false,
+  overLimit: false,
+  saveFailed: false,
+};
+
+function renderNotices(input: Partial<Input>) {
+  const latest: { items: readonly NoticeItem[] } = { items: [] };
+  function Probe() {
+    useToolbarNotices({ ...quiet, ...input });
+    const center = useNoticeCenter();
+    useLayoutEffect(() => {
+      latest.items = center?.items ?? [];
+    });
+    return null;
+  }
+  render(
+    <ToastProvider>
+      <Probe />
+      <ToastViewport testIds={{ toast: "toast" }} />
+    </ToastProvider>,
+  );
+  return latest;
+}
+
+/** 読み上げの領域で text を読んでいる要素の役割。 */
+const spokenRoles = (text: string) =>
+  [...document.querySelectorAll('[role="alert"] > span, output > span')]
+    .filter((element) => element.textContent === text)
+    .map((element) => element.parentElement?.getAttribute("role") ?? "status");
+
+afterEach(cleanup);
+
+const TONE_LABEL = { warning: "注意", info: "お知らせ" } as const;
+
+describe("続く状態の通知", () => {
+  it.each([
+    [
+      "保存の失敗",
+      { saveFailed: true },
+      "保存できませんでした",
+      "ファイルを変えると、もう一度保存します。",
+    ],
+    [
+      "保存の上限",
+      { overLimit: true },
+      "保存していません",
+      "ファイルが 1,000 個か 10 MB を超えたため、自動保存を停止しています。この後の変更はタブを閉じると消えます。",
+    ],
+    [
+      "保存できないブラウザ",
+      { canSave: false },
+      "保存できません",
+      "このブラウザでは保存できません。変更はこのタブを閉じると消えます。",
+    ],
+  ])("%sは、Toast と状態の行の両方に出す", (_, state, title, message) => {
+    const latest = renderNotices({ saveAlert: saveAlertNotice({ ...saveState, ...state }) });
+    expect(latest.items.map(({ action, ...item }) => item)).toStrictEqual([
+      { id: "save", kind: "danger", label: title, title, message },
+    ]);
+    expect(screen.getByTestId("toast").textContent).toContain(message);
+    expect(spokenRoles(`失敗: ${title} ${message}`)).toStrictEqual(["alert"]);
+  });
+
+  it.each([
+    [
+      "起動コマンドの失敗",
+      { commandFailed: true },
+      "danger",
+      "起動できませんでした",
+      "起動コマンドを実行できませんでした",
+      "実行環境が停止している可能性があります。起動し直してから、もう一度実行してください。",
+      "実行環境を起動し直す",
+    ],
+    [
+      "npm install の失敗",
+      { installFailed: true },
+      "danger",
+      "npm install が失敗しました",
+      "npm install が失敗しました",
+      "ログで原因を確認し、ファイルを直してから、実行環境を起動し直してください。",
+      "ログを見る",
+    ],
+    [
+      "作業ディレクトリの読み取り失敗",
+      { restartReadFailed: true },
+      "warning",
+      "ファイルを確認",
+      "作業ディレクトリを読み込めませんでした",
+      "起動し直す直前の変更が残っていないことがあります。ファイルを確認してください。",
+      undefined,
+    ],
+    [
+      "別のタブがディスクを使っている",
+      { bootNotice: "not-persisted" },
+      "warning",
+      "パッケージは残りません",
+      "インストールしたパッケージはタブを閉じると消えます",
+      "別のタブがこの実行環境のディスクを使っています。",
+      undefined,
+    ],
+    [
+      "前の実行環境がディスクを使っている",
+      { bootNotice: "not-persisted-previous" },
+      "warning",
+      "パッケージは残りません",
+      "インストールしたパッケージはタブを閉じると消えます",
+      "前の実行環境が、まだディスクを使っています。",
+      undefined,
+    ],
+    [
+      "ブラウザの制限",
+      { bootNotice: "not-persisted-browser" },
+      "warning",
+      "パッケージは残りません",
+      "インストールしたパッケージはタブを閉じると消えます",
+      "シークレットウィンドウなどでは、ブラウザが保存を制限しています。",
+      undefined,
+    ],
+    [
+      "記事のコードの更新",
+      { versionChanged: true },
+      "info",
+      "記事のコードが更新されました",
+      "記事のコードが新しくなりました",
+      "前に保存したファイルを開いています。新しいコードで始めるときは、初期の状態に戻してください。",
+      "初期の状態に戻す",
+    ],
+  ] as const)("%sは、状態の行だけに出す", (_, state, kind, label, title, message, actionLabel) => {
+    const latest = renderNotices(state);
+    expect(
+      latest.items.map((item) => [
+        item.kind,
+        item.label,
+        item.title,
+        item.message,
+        item.action?.label,
+      ]),
+    ).toStrictEqual([[kind, label, title, message, actionLabel]]);
+    expect(screen.queryByTestId("toast")).toBeNull();
+    const [spokenKind, role] = kind === "danger" ? ["失敗", "alert"] : [TONE_LABEL[kind], "status"];
+    expect(spokenRoles(`${spokenKind}: ${title} ${message}`)).toStrictEqual([role]);
+  });
+
+  it("復帰の操作は、対応する処理を呼ぶ", () => {
+    const onRestart = vi.fn();
+    const onShowLog = vi.fn();
+    const onResetRequest = vi.fn();
+    const latest = renderNotices({
+      commandFailed: true,
+      installFailed: true,
+      versionChanged: true,
+      onRestart,
+      onShowLog,
+      onResetRequest,
+    });
+    for (const item of latest.items) item.action?.onAction();
+    expect([onRestart, onShowLog, onResetRequest].map((fn) => fn.mock.calls.length)).toStrictEqual([
+      1, 1, 1,
+    ]);
+  });
+});
+
+describe("Toast だけの通知", () => {
+  it.each([
+    [
+      "初期の状態に戻せない",
+      { resetFailed: true },
+      "初期の状態に戻せませんでした",
+      "保存したファイルを削除できませんでした。ファイルは前のままです。",
+      "失敗",
+      "alert",
+    ],
+    [
+      "読み込み直し（ファイルあり）",
+      { reloadNotice: "restored" },
+      "メモリ不足で再読み込みしました",
+      "保存したファイルは残っています。node_modules、ログ、動いていたサーバーは消えました。ターミナルで作成したプロジェクトでは、npm install を実行し直してください。",
+      "注意",
+      "status",
+    ],
+    [
+      "読み込み直し（ファイルなし）",
+      { reloadNotice: "missing" },
+      "メモリ不足で再読み込みしました",
+      "保存したファイルは残っていませんでした。node_modules、ログ、動いていたサーバーも消えました。ターミナルで作成したプロジェクトでは、npm install を実行し直してください。",
+      "注意",
+      "status",
+    ],
+    [
+      "install の前の注意",
+      { installWarning: true },
+      "iPhone と iPad ではメモリ不足になることがあります",
+      "大きなパッケージをインストールすると、ページが再読み込みされ、ファイルやログが消えることがあります。パソコンのブラウザではメモリに余裕があります。",
+      "注意",
+      "status",
+    ],
+    [
+      "実行環境が新しくなった",
+      { bootNotice: "packages-reset" },
+      "実行環境が新しくなりました",
+      "追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
+      "お知らせ",
+      "status",
+    ],
+    [
+      "起動の失敗の後に作り直した",
+      { bootNotice: "packages-reset-after-failure" },
+      "実行環境を作り直しました",
+      "起動に失敗したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
+      "お知らせ",
+      "status",
+    ],
+  ] as const)("%sは、件数に残さない", (_, state, title, message, kind, role) => {
+    const latest = renderNotices(state);
+    const toast = screen.getByTestId("toast");
+    expect(toast.textContent).toContain(title);
+    expect(toast.textContent).toContain(message);
+    expect(latest.items).toStrictEqual([]);
+    expect(spokenRoles(`${kind}: ${title} ${message}`)).toStrictEqual([role]);
+  });
+});
+
+describe("saveAlertNotice", () => {
+  it.each([
+    ["保存できないブラウザで開いた", { canSave: false }],
+    ["上限を超えた", { overLimit: true }],
+    ["保存に失敗した", { saveFailed: true }],
+  ])("保存の状態を出さない配置で%sときは、通知を作らない", (_, state) => {
+    expect(saveAlertNotice({ ...saveState, ...state, hidden: true })).toBeUndefined();
+  });
+
+  it("起動の間は、保存できないブラウザだけを知らせる", () => {
+    expect(
+      [{ overLimit: true }, { saveFailed: true }, { canSave: false }].map(
+        (state) => saveAlertNotice({ ...saveState, ...state, installing: true })?.title,
+      ),
+    ).toStrictEqual([undefined, undefined, "保存できません"]);
+  });
+});

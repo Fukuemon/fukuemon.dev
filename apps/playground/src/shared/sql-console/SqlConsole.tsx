@@ -4,11 +4,8 @@ import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from 
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useLayoutMode } from "../layout/useLayoutMode";
-import { StateBadgeGroup, type StateBadgeItem } from "../notices/StateBadgeGroup";
-import { formatResultSummary } from "./result";
-import { truncatedBadgeItem } from "./ResultView";
+import { formatResultSummary, formatTruncatedSummary } from "./result";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
-import { sqlBadgeItems, useAnnounceStopped } from "./SqlBadges";
 import { SqlInput } from "./SqlInput";
 import { SqlResults } from "./SqlResults";
 import { SqlRunRow } from "./SqlRunRow";
@@ -24,7 +21,7 @@ export type SqlConsoleProps = {
   onRun: (sql: string) => Promise<SqlResponse>;
   running: boolean;
   status: Store<DatabaseStatus>;
-  /** DB が止まったときに、止まった理由の後に出す、復帰の案内。 */
+  /** DB が止まっている間、結果の欄に出す復帰の案内。 */
   stoppedHint?: string;
   /** 実行のボタンの文。 */
   runLabel?: string;
@@ -55,8 +52,8 @@ export type SqlConsoleProps = {
   editorStates?: EditorStates;
   /** 初期の状態に戻した回数。増えたときは、入力欄の元に戻す履歴を消す。 */
   resets?: number | undefined;
-  /** 保存の状態のバッジ。状態のバッジと同じ帯に置く。 */
-  saveBadges?: readonly StateBadgeItem[] | undefined;
+  /** 狭い配置で、タブの並びの直上に置く帯。`dense` のときは使わない。 */
+  footer?: ReactNode;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
   actions?: ReactNode;
   /**
@@ -64,8 +61,6 @@ export type SqlConsoleProps = {
    * 値は、onRun が返した結果で呼ぶ側が替える。
    */
   shown?: { value: ShownResult | undefined };
-  /** 渡すと、最後の実行がトランザクションを開いたままにしたときに、状態のバッジと詳細でこの文の案内を出す。 */
-  transactionHint?: string;
 };
 
 /**
@@ -92,8 +87,7 @@ export function SqlConsole({
   editorStates: givenStates,
   resets,
   actions,
-  saveBadges,
-  transactionHint,
+  footer,
   shown: givenShown,
 }: SqlConsoleProps) {
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
@@ -111,30 +105,19 @@ export function SqlConsole({
   const [ownStates] = useState<EditorStates>(() => new Map());
   const editorStates = givenStates ?? ownStates;
   const focusOrigin = useEditorFocusOrigin();
-  useAnnounceStopped(database, stoppedHint);
   const narrowTabs = !dense && mode !== "wide";
-  const baseBadgeItems: StateBadgeItem[] = [
-    ...sqlBadgeItems({
-      database,
-      stoppedHint,
-      transactionHint: shown?.response.inTransaction === true ? transactionHint : undefined,
-    }),
-    ...(saveBadges ?? []),
-  ];
   const lastResult =
     shown !== undefined && !("error" in shown.response) ? shown.response.results.at(-1) : undefined;
   const resultSummary =
     shown !== undefined && !("error" in shown.response)
       ? formatResultSummary(shown.response.results.length, shown.response.ms)
       : undefined;
-  const resultBadgeItems: StateBadgeItem[] = [
-    ...baseBadgeItems,
-    ...(lastResult?.truncated ? [truncatedBadgeItem(lastResult)] : []),
-  ];
+  const truncatedSummary = lastResult?.truncated
+    ? formatTruncatedSummary(lastResult.rows.length, lastResult.totalRows)
+    : undefined;
 
   const editor = (
     <SqlInput
-      badges={narrowTabs && panes.selected === "input" ? baseBadgeItems : undefined}
       fileName={fileName}
       dense={dense}
       describedBy={hintId}
@@ -153,14 +136,7 @@ export function SqlConsole({
       runLabel={runLabel}
       runVariant={runVariant}
       hintId={hintId}
-      actions={
-        <>
-          {!narrowTabs && baseBadgeItems.length > 0 && (
-            <StateBadgeGroup align="start" collapsed={false} items={baseBadgeItems} />
-          )}
-          {actions}
-        </>
-      }
+      actions={actions}
     />
   );
   const results = (
@@ -168,7 +144,7 @@ export function SqlConsole({
       dense={dense}
       progress={progress}
       showSummary={!narrowTabs}
-      showTruncatedBadge={!narrowTabs}
+      stopped={database.kind === "stopped" ? stoppedHint : undefined}
       shown={shown}
     />
   );
@@ -191,10 +167,7 @@ export function SqlConsole({
           {editor}
         </div>
         {runRow}
-        {/* 結果は、出すものがあるときだけ、地の上のペインの面に置く（apps/playground/adr/flush-panes.md） */}
-        {(progress !== undefined || shown !== undefined) && (
-          <div className={styles["results"]}>{results}</div>
-        )}
+        <div className={styles["results"]}>{results}</div>
       </div>
     );
   }
@@ -208,8 +181,9 @@ export function SqlConsole({
           {runRow}
         </>
       }
-      resultBadges={panes.selected === "result" ? resultBadgeItems : []}
+      footer={footer}
       resultSummary={resultSummary}
+      truncatedSummary={truncatedSummary}
       results={results}
       panes={panes}
       mode={mode}
