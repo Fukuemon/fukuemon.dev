@@ -52,7 +52,7 @@
   color: var(--app-color-text);
   font-size: var(--app-text-label-compact-size);
   line-height: var(--app-text-label-compact-line-height);
-  font-weight: var(--app-text-label-weight);
+  font-weight: var(--app-text-heading-weight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

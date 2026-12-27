@@ -66,7 +66,13 @@ function insertionPoint(html: string): number {
   return found === null ? 0 : found.index + found[0].length;
 }
 
-/** HTML の先頭側の insertionPoint の位置に、コンソールを記録するスクリプトを入れる。 */
+/**
+ * HTML の先頭側の insertionPoint の位置に、コンソールを記録するスクリプトを入れる。
+ *
+ * @param html - 元の HTML 文字列
+ * @param script - `<script>` 要素の中身として埋め込む JavaScript 文字列
+ * @returns スクリプトを差し込んだ HTML 文字列
+ */
 export function injectScript(html: string, script: string): string {
   const at = insertionPoint(html);
   return `${html.slice(0, at)}<script>${script}</script>${html.slice(at)}`;
@@ -347,6 +353,9 @@ function createReceiver(options: {
 
 /**
  * attachPreview で登録した中継のページの窓ごとに、要求、WebSocket、コンソールの記録を受ける。
+ *
+ * @param options - 仮想マシン、プレビューの origin、HTML に差し込むコンソール記録スクリプト、message 受信先
+ * @returns 窓の登録（`attachPreview`）、メッセージ購読（`subscribe`）、破棄（`dispose`）を持つ中継器
  */
 export function createPreviewRelay(options: {
   vm: Vm;

@@ -20,9 +20,15 @@ export function LoadError({
     <div className={styles["root"]}>
       {!embedded && title}
       {reason === "unavailable" ? (
-        <div className={styles["failed"]} data-testid="playground-code-load-failed">
+        <div
+          className={styles["failed"]}
+          data-element="プロジェクトを読み込めなかったことの文"
+          data-testid="playground-code-load-failed"
+        >
           <p className={styles["text"]}>プロジェクトを読み込めませんでした。</p>
           <Button
+            data-element="「読み直す」ボタン"
+            data-kind="操作"
             data-testid="playground-code-load-retry"
             onClick={() => window.location.reload()}
             size="XS"
@@ -32,7 +38,11 @@ export function LoadError({
           <ListLink />
         </div>
       ) : (
-        <div className={styles["notFound"]} data-testid="playground-code-not-found">
+        <div
+          className={styles["notFound"]}
+          data-element="プロジェクトが見つからないことの文"
+          data-testid="playground-code-not-found"
+        >
           <p className={styles["text"]}>
             プロジェクトが見つかりません。プレイグラウンドの一覧から開き直してください。
           </p>
@@ -45,7 +55,12 @@ export function LoadError({
 
 function ListLink() {
   return (
-    <Link data-testid="playground-code-error-list" href={PLAYGROUND_LIST_URL}>
+    <Link
+      data-element="「プレイグラウンドの一覧へ」リンク"
+      data-kind="操作"
+      data-testid="playground-code-error-list"
+      href={PLAYGROUND_LIST_URL}
+    >
       プレイグラウンドの一覧へ
     </Link>
   );

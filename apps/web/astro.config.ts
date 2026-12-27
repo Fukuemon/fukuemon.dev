@@ -16,12 +16,14 @@ pluginFramesTexts.overrideTexts(undefined, {
   copyButtonTooltip: "クリップボードにコピーします",
   copyButtonCopied: "コピーしました",
 });
+import { rehashCss } from "./src/shared/fonts/rehash-css";
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
 import { glslMinifyPlugin } from "./src/features/garden-scene/minify/glsl-minify-plugin.adapter";
 import { threeTrimPlugin } from "./src/features/garden-scene/minify/three-trim-plugin.adapter";
 
 const origins = resolveOrigins(process.env);
+const rewrittenCss = new Set<string>();
 
 // constraint: entry を省くと墨の絵のバンドルにも当たり、three が見つからずビルドが失敗する(2026-12-26 に three-trim-plugin.adapter.ts で確認)
 const gardenTrim = () => threeTrimPlugin({ entry: "garden-entry.adapter.ts" });
@@ -49,9 +51,10 @@ export default defineConfig({
     }),
   },
   integrations: [
-    subsetFonts("Zen Old Mincho"),
+    subsetFonts("Zen Old Mincho", { rewritten: rewrittenCss }),
     // 等幅の和文は分割を作り直さず、使う字の無い分割の @font-face だけを削除する（packages/ui/DesignDoc.md の「書体、色、影、コンポーネントの形」）
-    subsetFonts("BIZ UDGothic", { rebuild: false }),
+    subsetFonts("BIZ UDGothic", { rebuild: false, rewritten: rewrittenCss }),
+    rehashCss(rewrittenCss),
     playgroundIsolationHeaders(),
     headersOrigins(origins),
     react(),
@@ -94,7 +97,7 @@ export default defineConfig({
           inlineButtonBackgroundActiveOpacity: "1",
           inlineButtonBorderOpacity: "0",
           inlineButtonForeground: "var(--app-color-text)",
-          tooltipSuccessBackground: "var(--app-color-success-surface)",
+          tooltipSuccessBackground: "var(--app-color-surface-raised)",
           tooltipSuccessForeground: "var(--app-color-text)",
         },
       },

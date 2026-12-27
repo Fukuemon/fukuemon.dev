@@ -843,7 +843,7 @@ function effectiveOpacity(element: Element): number {
  * 見えている要素の矩形を、撮る画像の範囲に切り詰めて返す。
  * 画像の外にある要素、幅か高さが 1px 以下の要素（読み上げ専用の要素など）、祖先を含めた不透明度が 0 の要素は、見えていない要素として扱う。
  */
-async function visibleRects(
+export async function visibleRects(
   locator: SnapshotLocator,
   frame: SnapshotViewportOption,
 ): Promise<VisibleHit[]> {

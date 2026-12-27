@@ -58,6 +58,8 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - `apps/web` は `@fukuemon/ui`、`@fukuemon/content-model`、`@fukuemon/playground-project` に依存し、開発依存で `@fukuemon/e2e` を持つ。
   - tsconfig は `@fukuemon/config` の `base.json` と `astro/tsconfigs/strict` を `extends` し、`e2e/` は外して `e2e/tsconfig.json` で検査する。
 - `apps/web/e2e/` は `apps/web` のコードを import せず、ビルド済みの `apps/web/dist/` を配信して開く（Oxlint で禁止）。実行方法は [E2E のテスト](../testing/e2e.md#running-tests) にある。
+  - 例外として、`screens/screen-map.ts` は `apps/playground/e2e/screens/captured-states.ts` と `unrendered-elements.ts` を読む。
+  - 対応表を出すコマンド（`agent-harness.json` の `screens.map_command`）は 1 つで、プレイグラウンドの画面の組み立てにも同じ一覧を使う。一覧を 2 か所に持つと、片方だけが古くなる。
 - `apps/playground` は `@fukuemon/ui`、`@fukuemon/playground-project`、実行環境 3 package、`@fukuemon/runtime-bridge` に依存する。`apps/web`、`@fukuemon/content-model`、`unkernel` には直接依存しない。
   - `apps/playground/src/` 内の import の向きは [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#ディレクトリ) にある。
 
@@ -70,8 +72,8 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - `@fukuemon/node-runtime`、`@fukuemon/sql-runtime`、`@fukuemon/go-runtime` は、workspace の他 package にも React にも依存しない。
   - `@fukuemon/runtime-bridge` は `@fukuemon/node-runtime` と `@fukuemon/sql-runtime` だけに依存し、React には依存しない。
 - `node-runtime`: `unkernel` に依存するのは `@fukuemon/node-runtime` だけにする。
-  - 製品のコードの import は `packages/node-runtime/src/unkernel/` の `index.ts` と `kernel.ts` に限る。テストと、テスト用の偽物（`src/test/`）は除く。
-  - `guest/` はブラウザ側のコードから切り離し、`guest/` が `node-runtime/` の直下と `unkernel/` を import するのを Oxlint が禁止する。
+  - 製品のコードで `unkernel` とそのサブパスを直接 import するのは、`packages/node-runtime/src/unkernel/` の `index.ts` と `kernel.ts` に限る。テストと、`src/test/` のテスト用の偽物を除き、`packages/node-runtime/src/` のほかのファイルからの直接 import は Oxlint が禁止する。
+  - `guest/` はブラウザ側のコードから切り離す。テストを含め、`guest/` は `node-runtime/` の直下、`unkernel/`、`unkernel` を読み込まない。読み込まない決まりは `require()` にも当てはまる。Oxlint が禁止するのは `import` 文、再 export、文字列を渡す `import()` に限る。この規則は `require()` の呼び出しを調べない。`guest/` の製品のファイルは `.cjs` で、モジュールの読み込みに `require()` を使う。
 - Go 単一 WASM: `@fukuemon/go-runtime` は訪問者の Go コードを動かす単一の WASM ビルドを `packages/go-runtime/go/` に閉じる。
   - Cloudflare Workers の 1 ファイル上限（25 MiB）のため配信時は 2 ファイルに分けて結合コンパイルする。`wasm_exec.js` は `mise.toml` の Go と一致させる。
   - `packages/*` と `packages/go-runtime/go/` は、`fvsa` の層（[層と置き場](../conventions/code-layers.md#roots)）の対象にしない。Go の単一 WASM は `package main` であり、層の検査を当てない。
@@ -89,6 +91,10 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
 - サイトの表示設定は `localStorage` の `fd-motion`、`fd-garden`、`fd-season`、`fd-time` に記録する（仕様は [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md#表示の設定) にある）。
   - 読むのは全ページの `head` の inline script で、`html` の `data-motion`、`data-garden`、`data-season-setting`、`data-time-setting` に反映する。画面とトップの場面は `html` の属性を読む。
   - 書くのは `apps/web/src/features/site-settings/SiteSettingsPopover.astro` だけにする。型と読み書き関数は `apps/web/src/shared/site-settings/settings.ts` に置く。例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
+- ライトとダークから選んだ値は `localStorage` の `fd-theme` に記録する。
+  - ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
+  - `packages/ui/src/platform/color-theme.ts` が読み書きする。  
+    例外は事前状態を作る E2E（`apps/web/e2e/tests/widgets/actions/`）だけ。
 - トップ（`/`）の初回訪問判定は `localStorage` の `fd-top-seen` に記録し、`head` の inline script だけが読み書きする。場面は `html` の class `intro` を読む。
   - 例外は `scripts/measure-top-lighthouse.mjs` と `apps/web/e2e/tests/widgets/actions/` だけである。キーの意味と書く属性は `apps/web/src/features/garden-stage/`（`visit.adapter.ts`、`stage.adapter.ts`）にある。
 - 訪問済みの表示は CSS の `:visited` に任せ、一覧の分類の絞り込みは URL パラメータで表す（[設計不変量 8](../../docs/design/DesignDoc.md#設計不変量)）。

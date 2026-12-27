@@ -1,5 +1,7 @@
 ---
+import { themeScript } from "@fukuemon/ui/color-theme";
 import InkBackground from "../shared/ink-background/InkBackground.astro";
+import PlaygroundThemeLinks from "../shared/color-theme/PlaygroundThemeLinks.astro";
 import SiteHeader from "../shared/site-header/SiteHeader.astro";
 import { settingsScript } from "../shared/site-settings/settings";
 import { DEFAULT_OG_IMAGE } from "../features/og-image/og-image.logic";
@@ -48,6 +50,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="fukuemon.dev" href="/rss.xml" />
     <script is:inline set:html={settingsScript()} />
+    <script is:inline set:html={themeScript()} />
     <slot name="head" />
   </head>
   <body class={styles["body"]}>
@@ -55,5 +58,6 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <SiteHeader />
     <main id="main"><slot /></main>
     <slot name="footer" />
+    <PlaygroundThemeLinks />
   </body>
 </html>

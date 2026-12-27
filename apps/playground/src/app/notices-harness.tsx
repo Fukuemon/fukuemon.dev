@@ -1,8 +1,9 @@
 /** 知らせの配置のブラウザのテストで使う、偽物のセッションで画面を描く道具。 */
 import "../playground.css";
 
-import { ToastProvider } from "@fukuemon/ui";
+import { type ToastApi, ToastProvider, useToast } from "@fukuemon/ui";
 import { act, render } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 
 import { nodeDefaultProject } from "../domain/project/defaults";
 import {
@@ -12,7 +13,11 @@ import {
 } from "../features/node-workspace/fake-session.adapter";
 import { NodeLayout } from "../features/node-workspace/NodeLayout.container";
 import type { NodeSession } from "../features/node-workspace/session.adapter";
-import type { ReloadNotice, Startup } from "../features/node-workspace/session-state.logic";
+import type {
+  ReloadNotice,
+  Startup,
+  WorkspaceState,
+} from "../features/node-workspace/session-state.logic";
 import { fakeSqlSession } from "../features/sql-workspace/fake-session.adapter";
 import type { SqlSession } from "../features/sql-workspace/session.adapter";
 import { SqlOnlyView } from "../features/sql-workspace/SqlOnlyView.container";
@@ -27,19 +32,41 @@ const LOG_OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added package ${l
 
 const INT4_OID = 23;
 
-export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession =>
-  fakeNodeSession({
+export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession => {
+  const runtime = fakeRuntime();
+  const log = fakeLogTerminal({ output: { read: () => LOG_OUTPUT, subscribe: () => () => {} } });
+  const workspace = createStore<WorkspaceState>({
+    runtime,
+    files: runtime.files,
+    editorFiles: runtime.files,
+    log,
+  });
+  if (overrides.runtime && !overrides.workspace) {
+    const sync = () => {
+      void overrides.runtime?.getSnapshot().then((result) => {
+        if (result.kind === "running") {
+          workspace.set({
+            runtime: result.runtime,
+            files: result.runtime.files,
+            editorFiles: result.editorFiles ?? result.runtime.files,
+            log: result.log,
+          });
+        } else if (result.kind === "unavailable") {
+          workspace.set({ log, reason: result.reason });
+        }
+      });
+    };
+    sync();
+    overrides.runtime.subscribe(sync);
+  }
+  return fakeNodeSession({
     project: nodeDefaultProject,
-    runtime: createStore(
-      Promise.resolve({
-        kind: "running" as const,
-        runtime: fakeRuntime(),
-        log: fakeLogTerminal({ output: { read: () => LOG_OUTPUT, subscribe: () => () => {} } }),
-      }),
-    ),
+    runtime: createStore(Promise.resolve({ kind: "running" as const, runtime, log })),
+    workspace,
     startup: createStore<Startup>({ kind: "started" }),
     ...overrides,
   });
+};
 
 /** 同時に出せる知らせを全部出す Node のセッション。 */
 export const noisyNodeSession = (overrides: Partial<NodeSession> = {}) =>
@@ -54,22 +81,33 @@ export const noisyNodeSession = (overrides: Partial<NodeSession> = {}) =>
     ...overrides,
   });
 
+function ToastBridge({ onToast }: { onToast: (api: ToastApi) => void }) {
+  const api = useToast();
+  useLayoutEffect(() => {
+    onToast(api);
+  }, [api, onToast]);
+  return null;
+}
+
 export const renderNode = async ({
   session,
   embedded = false,
   narrow,
   sql = false,
+  onToast,
 }: {
   session: NodeSession;
   embedded?: boolean;
   narrow: boolean;
   /** DB を使うプロジェクトの SQL のペインを足す。 */
   sql?: boolean;
+  onToast?: ((api: ToastApi) => void) | undefined;
 }) =>
   // constraint: ペインは実行環境の Promise を待って中断するので、await しない act では passive effect が流れない
   act(async () =>
     render(
       <ToastProvider>
+        {onToast !== undefined && <ToastBridge onToast={onToast} />}
         <CodeMain column={false} embedded={embedded}>
           <NodeLayout
             embedded={embedded}

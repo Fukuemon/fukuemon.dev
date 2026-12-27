@@ -1,4 +1,5 @@
 @import "../src/tokens/fonts.css";
+@import "@fontsource/zen-old-mincho/700.css";
 @import "../src/tokens/app.gen.css";
 @import "../src/tokens/app-dark.css";
 @import "../src/base.css";

@@ -91,4 +91,52 @@ describe("ConfirmDialog", () => {
       expect(rect.height).toBeGreaterThanOrEqual(44);
     }
   });
+
+  it("marks を渡すとダイアログと各部品に目印を付け、渡さないと付けない", () => {
+    const { container, rerender } = render(
+      <ConfirmDialog
+        confirmLabel="削除する"
+        isOpen
+        marks={{
+          dialog: { "data-element": "ダイアログ本体" },
+          title: { "data-element": "ダイアログ見出し" },
+          body: { "data-element": "確認の説明" },
+          cancel: { "data-element": "「やめる」ボタン", "data-kind": "操作" },
+          confirm: { "data-element": "「削除する」ボタン", "data-kind": "操作" },
+        }}
+        onCancel={fn()}
+        onConfirm={fn()}
+        testIds={{
+          dialog: "dialog",
+          title: "title",
+          body: "body",
+          cancel: "cancel",
+          confirm: "confirm",
+        }}
+        title="削除しますか"
+      >
+        戻せません。
+      </ConfirmDialog>,
+    );
+    expect(screen.getByTestId("dialog")).toHaveAttribute("data-element", "ダイアログ本体");
+    expect(screen.getByTestId("title")).toHaveAttribute("data-element", "ダイアログ見出し");
+    expect(screen.getByTestId("body")).toHaveAttribute("data-element", "確認の説明");
+    expect(screen.getByTestId("cancel")).toHaveAttribute("data-element", "「やめる」ボタン");
+    expect(screen.getByTestId("cancel")).toHaveAttribute("data-kind", "操作");
+    expect(screen.getByTestId("confirm")).toHaveAttribute("data-element", "「削除する」ボタン");
+    expect(screen.getByTestId("confirm")).toHaveAttribute("data-kind", "操作");
+
+    rerender(
+      <ConfirmDialog
+        confirmLabel="削除する"
+        isOpen
+        onCancel={fn()}
+        onConfirm={fn()}
+        title="削除しますか"
+      >
+        戻せません。
+      </ConfirmDialog>,
+    );
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

@@ -216,4 +216,23 @@ describe("PaneTabs", () => {
     const pane = screen.getByRole("region", { name: "出力" });
     expect(pane.querySelectorAll(":scope > div")).toHaveLength(1);
   });
+
+  it("mark を渡すと testId と同じ要素に目印を付け、渡さないと付けない", () => {
+    const props = {
+      items: [{ id: "editor", label: "エディタ", icon: null, content: "中身" }],
+      label: "ペイン",
+      onSelect: () => undefined,
+      placement: "bottom",
+      selectedId: "editor",
+      testId: "tabs",
+    } as const;
+    const { container, rerender } = render(
+      <PaneTabs {...props} mark={{ "data-element": "下のタブ", "data-kind": "操作" }} />,
+    );
+    expect(screen.getByTestId("tabs")).toHaveAttribute("data-element", "下のタブ");
+    expect(screen.getByTestId("tabs")).toHaveAttribute("data-kind", "操作");
+
+    rerender(<PaneTabs {...props} />);
+    expect(container.querySelector("[data-element], [data-kind], [data-repeat]")).toBeNull();
+  });
 });

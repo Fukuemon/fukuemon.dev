@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { type ReactNode, useId } from "react";
 
+import type { ElementMark } from "../../base/element-mark";
 import { Loading } from "../../base/Loading/Loading";
 import { Notice } from "../../base/Notice/Notice";
 import styles from "./ToolPane.module.css";
@@ -34,6 +35,8 @@ export type ToolPaneProps = {
   surface?: "plain" | "code" | "sidebar" | undefined;
   /** 中身の領域に付ける `data-testid`。空、読み込み中、エラーの知らせも、この領域に出す。 */
   bodyTestId?: string | undefined;
+  /** 中身の領域に付ける構成要素の目印。 */
+  bodyMark?: ElementMark | undefined;
   children?: ReactNode | undefined;
 };
 
@@ -53,6 +56,7 @@ export function ToolPane({
   state = { kind: "ready" },
   surface = "plain",
   bodyTestId,
+  bodyMark,
   children,
 }: ToolPaneProps) {
   const titleId = useId();
@@ -76,6 +80,7 @@ export function ToolPane({
           surface === "sidebar" && styles["bodySidebar"],
         )}
         data-testid={bodyTestId}
+        {...bodyMark}
       >
         {state.kind === "ready" && children}
         {state.kind === "empty" && <p className={styles["empty"]}>{state.message}</p>}

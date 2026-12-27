@@ -56,6 +56,12 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
 | 庭         | `garden-seal`           | トップの巻末に置く季節と時間帯の 2 文字の印の朱色の面。テーマに依らず同じ値を指す                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 庭         | `garden-seal-ink`       | トップの巻末の印（`garden-seal`）の上の文字。テーマに依らず同じ値を指す                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | コード     | `code-surface` など     | 記事のコードブロック、エディタ、端末の字句。当てる字句の表は [Design Doc の「コードの色」](../DesignDoc.md#コードの色) にある                                                                                                                                                                                                                                                                                                                                                                         |
+| Toast      | `toast-surface`         | Toast の暗い面。ライトでも暗い色にする                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Toast      | `toast-border`          | Toast の内側の 1px の輪郭。ライトでは透明、ダークでは輪郭の色にする                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Toast      | `toast-text`            | Toast の文字と閉じるボタンの印                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Toast      | `toast-danger` など     | Toast の失敗（`toast-danger`）、注意（`toast-warning`）、完了（`toast-success`）、お知らせ（`toast-info`）の印の色。ライトとダークで同じ値にする                                                                                                                                                                                                                                                                                                                                                      |
+| Toast      | `toast-action`          | Toast の「取り消す」の文字とフォーカスの輪（`data-focus-ring="toast"`）の色                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Toast      | `toast-shadow`          | Toast の影（`--app-shadow-toast`）の色                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 - `<状態>-surface` の上の文字は、同じ状態の色か `text` にする。どちらの組も、コントラストのチェックが確認する。
 - 状態の色相は DADS のとおり、エラーは赤、成功は緑にする。
@@ -67,10 +73,10 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
 - HTTP の状態コードに当てる状態の色は、[Design Doc の「HTTP の流れの色」](../DesignDoc.md#http-の流れの色)の表にある。新しい色のトークンを作らない。
 - コンソールのログレベルに当てる状態の色は、[Design Doc の「コンソールのログレベルの色」](../DesignDoc.md#コンソールのログレベルの色)の表にある。新しい色のトークンを作らない。
 
-セマンティックトークンがプリミティブトークンを参照しない例外は、次の 2 つ。
-
-- 挿絵の層の濃さ（`--app-art-*`）は、色ではなく不透明度の値を直に持つ。挿絵は `text` と `surface` の色だけで塗り、濃さをこの値で決めるためである。コントラストのチェックは読まない。
-- 見出しの明朝のウェイト（`--app-text-heading-weight`）は、600 を直に持つ。明朝は 600 の 1 つだけを読み込むためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
+色に関するセマンティックトークンのうち、プリミティブトークンを参照しないのは、挿絵の層の濃さ（`--app-art-*`）だけ。  
+`--app-art-*` は色ではなく不透明度の値を直に持つ。  
+挿絵は `text` と `surface` の色だけで塗り、濃さは不透明度の値で決めるため。  
+コントラストのチェックは `--app-art-*` を読まない。
 
 ADR: [トークンを DTCG の JSON で 2 層に持ち、Style Dictionary で CSS を生成して stylelint と check-raw-values で原則を止める](../adr/tokens-of-fukuemon-dev.md)
 
@@ -81,57 +87,72 @@ fukuemon.dev はダークを持つ。
 訪問者が、本文とコードを長く読み、暗い部屋で読むこともあるためである。  
 ダークの値も fukuemon.dev が選ぶ。
 
-| テーマ                     | 切り替える条件                                                         | コントラストのチェック                    |
-| -------------------------- | ---------------------------------------------------------------------- | ----------------------------------------- |
-| ライト                     | OS の設定がライトのとき。Storybook では `[data-theme="light"]` のとき  | `pnpm run check:contrast` の 1 つ目の条件 |
-| ダーク（OS の設定）        | `prefers-color-scheme: dark` で、`[data-theme="light"]` が無いとき     | `pnpm run check:contrast` の 2 つ目の条件 |
-| ダーク（Storybook の指定） | Storybook のツールバーで「ダーク」を選び、`[data-theme="dark"]` のとき | `pnpm run check:contrast` の 3 つ目の条件 |
+| テーマ               | 切り替える条件                                                      | コントラストのチェック                    |
+| -------------------- | ------------------------------------------------------------------- | ----------------------------------------- |
+| ライト               | OS の設定がライトのときか、`[data-theme="light"]` のとき            | `pnpm run check:contrast` の 1 つ目の条件 |
+| ダーク（OS の設定）  | `prefers-color-scheme: dark` で、`[data-theme="light"]` が無いとき  | `pnpm run check:contrast` の 2 つ目の条件 |
+| ダーク（選んだ指定） | 訪問者か Storybook が「ダーク」を選び、`[data-theme="dark"]` のとき | `pnpm run check:contrast` の 3 つ目の条件 |
 
 - 画面とコンポーネントのコードに、テーマの条件（`dark:` の変種、`prefers-color-scheme`）を書かない。テーマはセマンティックトークンの参照先だけで替える。
-- サイトにテーマの切り替えを置かない。`data-theme` の属性は Storybook だけが使う。
+- サイトとコードの実行環境にテーマの切り替えを置き、訪問者が選んだ値を `html` の `data-theme` に書く。自動を選んだときと、まだ選んでいないときは、`data-theme` を書かない。Storybook はツールバーで `data-theme` を書く。強制色の間は、選んだ値を `data-theme-setting` にだけ書き、`data-theme` を書かない。
 
 ## 文字
 
-| トークン                     | DADS のスタイル        | 使う場面                                                                                                                                                                                                                         |
-| ---------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--app-text-caption-*`       | Dns-14N-130            | 補足、図の説明、時刻                                                                                                                                                                                                             |
-| `--app-text-body-dense-*`    | Dns-16N-130            | 表のセル、入力欄の値、木の行、サイトのヘッダーのナビ                                                                                                                                                                             |
-| `--app-text-body-*`          | Std-16N-170            | 記事の本文                                                                                                                                                                                                                       |
-| `--app-text-body-lg-*`       | 17px のスタイル        | トップの本文（プロフィール、経歴、ポートフォリオ、巻末）                                                                                                                                                                         |
-| `--app-text-label-*`         | Oln-16B-100            | ボタン、タブ                                                                                                                                                                                                                     |
-| `--app-text-heading-sm-*`    | Std-18B-160            | 記事の小見出し、ダイアログの題                                                                                                                                                                                                   |
-| `--app-text-heading-md-*`    | Std-20B-150            | 記事の見出し                                                                                                                                                                                                                     |
-| `--app-text-heading-lg-*`    | Std-28B-150            | 記事の題、一覧のページの題                                                                                                                                                                                                       |
-| `--app-text-section-sm-*`    | 34px のスタイル        | トップのセクションの見出し（狭い画面の横書き）                                                                                                                                                                                   |
-| `--app-text-section-lg-*`    | 40px のスタイル        | トップのセクションの見出し（広い画面の縦書き）                                                                                                                                                                                   |
-| `--app-text-display-sm-*`    | 42px のスタイル        | トップの名前の h1（狭い画面）                                                                                                                                                                                                    |
-| `--app-text-display-lg-*`    | 56px のスタイル        | トップの名前の h1（広い画面）                                                                                                                                                                                                    |
-| `--app-text-code-*`          | 等幅の 16px のスタイル | コードブロック                                                                                                                                                                                                                   |
-| `--app-text-code-dense-*`    | 等幅の 14px のスタイル | プレイグラウンドの SQL だけを動かすツールの、テキストの実行計画の文字                                                                                                                                                            |
-| `--app-text-compact-*`       | 12px のスタイル        | コードを動かす画面のコンソールの値、時刻、出力元、行の数、下の状態の帯、HTTP の流れの通信する者と状態コード、入力欄の補足と誤りの文、SQL のペインの操作の案内と実行の時間の文                                                    |
-| `--app-text-label-compact-*` | 太字の 13px のスタイル | コードを動かす画面の領域の題、タブ、ボタン、開閉の要約、入力欄の見出し、HTTP の本文の見出し                                                                                                                                      |
-| `--app-text-body-compact-*`  | 13px のスタイル        | コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文、保存の状態のラベル、SQL のペインの影響した行の数とページの番号と実行計画のツリーと時間の文 |
-| `--app-text-code-compact-*`  | 等幅の 13px のスタイル | コードを動かす画面のエディタ、端末、HTTP のメソッドと URL とヘッダと本文、SQL のペインのテキストの実行計画                                                                                                                       |
+| トークン                                 | DADS のスタイル         | 使う場面                                                                                                                                                                                                                         |
+| ---------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--app-text-caption-*`                   | Dns-14N-130             | 補足、図の説明、時刻                                                                                                                                                                                                             |
+| `--app-text-body-dense-*`                | Dns-16N-130             | 表のセル、入力欄の値、木の行、サイトのヘッダーのナビ                                                                                                                                                                             |
+| `--app-text-body-*`                      | Std-16N-170             | 記事の本文                                                                                                                                                                                                                       |
+| `--app-text-body-lg-*`                   | 17px のスタイル         | トップの本文（プロフィール、経歴、ポートフォリオ、巻末）                                                                                                                                                                         |
+| `--app-text-label-*`                     | Oln-16B-100             | ボタン、タブ                                                                                                                                                                                                                     |
+| `--app-text-heading-sm-*`                | Std-18B-160             | 記事の小見出し、ダイアログの題                                                                                                                                                                                                   |
+| `--app-text-heading-md-*`                | Std-20B-150             | 記事の見出し                                                                                                                                                                                                                     |
+| `--app-text-heading-lg-*`                | Std-28B-150             | 記事の題、一覧のページの題                                                                                                                                                                                                       |
+| `--app-text-section-sm-*`                | 34px のスタイル         | トップのセクションの見出し（狭い画面の横書き）                                                                                                                                                                                   |
+| `--app-text-section-lg-*`                | 40px のスタイル         | トップのセクションの見出し（広い画面の縦書き）                                                                                                                                                                                   |
+| `--app-text-display-sm-*`                | 42px のスタイル         | トップの名前の h1（狭い画面）                                                                                                                                                                                                    |
+| `--app-text-display-lg-*`                | 56px のスタイル         | トップの名前の h1（広い画面）                                                                                                                                                                                                    |
+| `--app-text-code-*`                      | 等幅の 16px のスタイル  | コードブロック                                                                                                                                                                                                                   |
+| `--app-text-code-dense-*`                | 等幅の 14px のスタイル  | プレイグラウンドの SQL だけを動かすツールの、テキストの実行計画の文字                                                                                                                                                            |
+| `--app-text-compact-*`                   | 12px のスタイル         | コードを動かす画面のコンソールの値、時刻、出力元、行の数、下の状態の帯、HTTP の流れの通信する者と状態コード、入力欄の補足と誤りの文、SQL のペインの操作の案内と実行の時間の文                                                    |
+| `--app-text-label-compact-*`             | 太字の 13px のスタイル  | コードを動かす画面の領域の題、タブ、ボタン、開閉の要約、入力欄の見出し、HTTP の本文の見出し                                                                                                                                      |
+| `--app-text-body-compact-*`              | 13px のスタイル         | コードを動かす画面のファイルの木の行、入力欄の値、表のセル、メニューの項目、開閉の中身、空の状態の文、注意の枠の本文、読み込み中の文、保存の状態のラベル、SQL のペインの影響した行の数とページの番号と実行計画のツリーと時間の文 |
+| `--app-text-code-compact-*`              | 等幅の 13px のスタイル  | コードを動かす画面のエディタ、端末、HTTP のメソッドと URL とヘッダと本文、SQL のペインのテキストの実行計画                                                                                                                       |
+| `--app-text-course-title-*`              | 18px と 17px のスタイル | プレイグラウンドの教材の名前。明朝の 700 で描く。狭い画面では `size-mobile` を使う                                                                                                                                               |
+| `--app-text-run-*`                       | 14px と 15px のスタイル | プレイグラウンドの「実行」。太さは `--app-text-label-weight` を使う。狭い画面では `size-mobile` を使う                                                                                                                           |
+| `--app-text-notice-*`                    | 14px のスタイル         | プレイグラウンドの通知（Toast と `NoticePanel`）。`NoticePanel` の行高には `--app-text-notice-panel-line-height` を使う                                                                                                          |
+| `--app-text-compact-summary-line-height` | 行高 140%               | コードを動かす画面の SQL の結果の見出し。大きさは `--app-text-compact-size` を使う                                                                                                                                               |
+| `--app-text-table-grid-line-height`      | 行高 150%               | コードを動かす画面の SQL の結果の表の行                                                                                                                                                                                          |
 
-- 記事の題と見出しは、`--app-text-font-heading` と `--app-text-heading-weight` を `--app-text-heading-*` に重ね、Zen Old Mincho の 600 で描く。DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。大きさと行高は DADS のスタイルのまま使う。
-- 本文はシステムフォント（`--app-text-font-sans`）で描く。DADS の本文の書体は Noto Sans JP だが、本文の Web フォントの取得をなくすためである（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
+- 記事の題と見出しは Zen Old Mincho の 600 で描く。
+  - `--app-text-heading-*` に `--app-text-font-heading` と `--app-text-heading-weight` を重ねる。大きさと行高は DADS のスタイルのまま使う。
+  - サイトは Zen Old Mincho の 600 だけを読み込む。プレイグラウンドは教材の名前のために Zen Old Mincho の 700 も読み込む。
+  - DADS の見出しはゴシックの 700 だが、運営者が今のサイトの和の感じを残すと決めたため。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
+- 本文はシステムフォント（`--app-text-font-sans`）で描く。
+  プレイグラウンドは `system-ui` を先頭に置く `--app-text-font-playground` で描く。
+  - DADS の本文の書体は Noto Sans JP だが、本文の Web フォントの取得をなくすため。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
 - 等幅は Noto Sans Mono で描き、等幅の和文は BIZ UDGothic で受ける。
-- プリミティブトークンは、書体では本文の `font-family` だけを持つ。`--app-text-font-heading` と `--app-text-font-mono` は、見出しと等幅の Web フォントの名前を直に持つ（[ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)）。
-- 14px の文字は、`--app-text-caption-*` と `--app-text-code-dense-*` だけにする。`--app-text-code-dense-*` は本文でない 14px の文字である（`TEXT-MIN-SIZE`）。
+- プリミティブトークンは、書体では本文の `font-family` だけを持つ。
+  `--app-text-font-playground`、`--app-text-font-heading`、`--app-text-font-mono` は、書体の名前を直に持つ。
+  - ADR: [ルートの system-font-for-body](../../../docs/adr/system-font-for-body.md)
+- 14px の文字は `--app-text-caption-*`、`--app-text-code-dense-*`、通知用の `--app-text-notice-*`、「実行」用の `--app-text-run-*` だけにする。
+  `--app-text-code-dense-*` は本文でない 14px の文字（`TEXT-MIN-SIZE`）。
 - 名前に `dense` が付くスタイルは 14px 以上で行高を詰め、`compact` が付くスタイルは 14px より小さい例外にする。
 - 12px と 13px の文字は、コードを動かす画面のコンポーネントだけに使う。
   対象は、`--app-text-compact-*`、`--app-text-label-compact-*`、`--app-text-body-compact-*`、`--app-text-code-compact-*` である。
   14px より小さい文字を使わない原則（`TEXT-MIN-SIZE`）の例外で、DevTools のコンソールに近い密度で行を並べ、隣の 13px の題とタブに文字の大きさをそろえるためである。
   - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
 
-ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題と見出しの明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
+ルートの ADR: [本文をシステムフォントで描き、Web フォントを記事の題、見出し、プレイグラウンドの教材の名前の明朝と等幅だけにする](../../../docs/adr/system-font-for-body.md)
 
 ## レイアウト、区切り、重なり、動き
 
 画面のコードは、`*.module.css` が `var(--app-…)` と `data-focus-ring` で書く。
 共有する規則は `src/tokens/focus.css`、`src/tokens/effects.css`、`src/base.css` が持ち、次の書き方で受ける。
 
-- フォーカスの輪: 要素に `data-focus-ring`（無しか `outer`、`inset`、`frame`、`peer`）を付ける。輪は `src/tokens/focus.css` が引く。
+- フォーカスの輪: 要素に `data-focus-ring`（無しか `outer`、`inset`、`frame`、`peer`、`toast`）を付ける。輪は `src/tokens/focus.css` が引く。
 - 動き: `--app-motion-animation-…` の変数で参照する。
   `animation: var(--app-motion-animation-stroke)`、`var(--app-motion-animation-fade-in)`、`var(--app-motion-animation-loading)` が例である。
   `@keyframes` は `src/tokens/effects.css` にある。
@@ -149,7 +170,7 @@ fukuemon.dev はダークを持つ。
 | 余白             | `--app-space-…` の段                                                                                                                                                        | 全ての余白。ブロックの間は 8px の倍数（`sm`、`lg`、`xl`、`2xl`）にする                                                                                                                                                                   |
 | 文字の列の幅     | `max-inline-size: 40rem`                                                                                                                                                    | 文字の列（記事の本文、シリーズの説明、トップの Profile）。`ch` の単位は使わない（`BODY-WIDTH`）                                                                                                                                          |
 | 外枠の幅         | `layouts/Page.module.css` の `max-inline-size`                                                                                                                              | ヘッダーと本文の外枠、記事とプレイグラウンドの一覧の列                                                                                                                                                                                   |
-| ブレークポイント | `@media (min-width: 48rem)`                                                                                                                                                 | 狭い画面と広い画面の切り替え。幅のブレークポイントはこの 1 つだけにする                                                                                                                                                                  |
+| ブレークポイント | `@media (min-width: 48rem)`                                                                                                                                                 | 狭い画面と広い画面の切り替え。幅のブレークポイントは原則この 1 つだけにする（例外は下の箇条書き）                                                                                                                                        |
 | ブレークポイント | `@media (max-height: 499.98px)`                                                                                                                                             | 高さが 500px 未満の画面。コードを動かす画面の配置にだけ使う（[apps/playground の narrow-layout](../../../apps/playground/adr/narrow-layout.md)）                                                                                         |
 | 押せる領域       | `@media (pointer: coarse)`                                                                                                                                                  | 触る端末。コードを動かす画面のコンポーネントの中で、ボタン、アイコンボタン、タブの閉じるボタンの見た目を 32px にして押せる領域を 44px に広げる                                                                                           |
 | 区切り           | `border-block-end: 2px solid var(--app-color-text)`、`border-block-start` も同じ                                                                                            | 表の頭の上の墨の罫                                                                                                                                                                                                                       |
@@ -159,9 +180,11 @@ fukuemon.dev はダークを持つ。
 | 角               | `border-radius: var(--app-radius-pill)`                                                                                                                                     | カプセル形のバーとボタンの角（高さの半分）。`GlassSurface` の `shape="pill"` とサイトのヘッダーのナビが使う                                                                                                                              |
 | 角               | `border-radius: var(--app-radius-menu)`                                                                                                                                     | 浮くメニューの角（20px）。`GlassSurface` の `shape="menu"` が使う                                                                                                                                                                        |
 | 角               | `border-radius: var(--app-radius-sheet)`、`var(--app-radius-sheet-mobile)`                                                                                                  | 引き上がる面の外側の角（スマホの上端 26px、PC で 18px）。`GlassSurface` の `shape="sheet"` が使う                                                                                                                                        |
+| 角               | `border-radius: var(--app-radius-toast)`、`var(--app-radius-toast-body)`                                                                                                    | `Toast` の角はタイトルだけなら 24px、本文があれば 18px にする。`NoticePanel` の角は 18px にする                                                                                                                                          |
 | 線               | `Button.module.css` の `.stitched` と、`apps/web` の `shared/band/band.module.css`                                                                                          | `Button`（S と M）、`boxed` の入力欄（density が default）、ボタングループのボタン。背景の画像で、枠線の 3px 内側に破線を引く。`--stitch-color` が破線の色で、主のボタン、`danger` のボタン、選択中のボタンでは文字の色の濃度 70% にする |
 | ボタングループ   | `apps/web` の `shared/band/band.module.css`                                                                                                                                 | ボタングループの親要素。子要素の境の線を 1 本にしてつなぎ、幅が足りなければ折り返す。端の子要素の角だけを丸める                                                                                                                          |
-| 重なり           | `background-color: var(--app-color-surface-raised)`、`border: 1px solid var(--app-color-border-field)`、`box-shadow: var(--app-shadow-raised)`                              | ダイアログ、メニュー、候補の一覧、`Toast`                                                                                                                                                                                                |
+| 重なり           | `background-color: var(--app-color-surface-raised)`、`border: 1px solid var(--app-color-border-field)`、`box-shadow: var(--app-shadow-raised)`                              | ダイアログ、メニュー、候補の一覧、コードのコピーの吹き出し                                                                                                                                                                               |
+| Toast の重なり   | `background-color: var(--app-color-toast-surface)`、`box-shadow: var(--app-shadow-toast)`                                                                                   | `Toast`。暗い面、ぼかした影、内側の 1px の輪郭を組にする                                                                                                                                                                                 |
 | ガラスの重なり   | `background-color: var(--app-color-surface-glass)`、`backdrop-filter: blur(var(--app-blur-glass))`、`box-shadow: var(--app-shadow-glass-inset), var(--app-shadow-floating)` | 浮く操作の面と引き上がる面。彩度の強調（`saturate()` など）は使わない。3 条件のフォールバックは `GlassSurface` と `glassSurfaceClassName` に閉じ込める                                                                                   |
 | 動き             | `transition-property: color` など、`--app-motion-…` の時間と緩急                                                                                                            | 木の行、タブ、タブの閉じるボタン、トップの「スキップ」のボタンの色の切り替え                                                                                                                                                             |
 | 動き             | `--app-motion-animation-stroke`                                                                                                                                             | 選んだタブの下、検索の欄のフォーカス、ダイアログの上端の罫を、左から 1 回引く                                                                                                                                                            |
@@ -173,6 +196,10 @@ fukuemon.dev はダークを持つ。
 - 余白の段は、DADS が値を決めず使う側に任せているので、`--app-space-…` の段を使う。
   - 出典: [DADS の余白](https://design.digital.go.jp/dads/foundations/spacing/)
 - ブレークポイントは、DADS の設定の例の 1 つ（48rem）だけを置く。
+  - 例外として、次の箇所では幅 `22.5rem`（360px）でも余白と位置を切り替える。ほかの部品と画面では使わない。
+    - サイトのヘッダーの余白。360px 未満では広げた余白が 1 段に収まらないため。
+      - apps/web の ADR: [全ページに署名ロゴとカプセル形ナビのヘッダーを置き、40px 超スクロールで透過ガラスの帯を出す](../../../apps/web/adr/site-header-with-sign-logo.md)
+    - トップの庭の、移動の帯と右下の歯車（`apps/web/src/features/garden-scene/GardenNav.module.css`、`GardenStage.module.css`）。360px 未満では帯と歯車が 1 列に収まらないため、画面の端との間と余白を詰める。
 - 通常の影は `--app-shadow-raised`、角丸は `--app-radius-control` とコードを動かす画面向けの `--app-radius-control-compact` を使う。
   - 例外として、浮く操作の面と引き上がる面には透過ガラスの影とぼかしを使う（[radius-shadow-and-stitch](../adr/radius-shadow-and-stitch.md)）。使う変数は `--app-shadow-glass-inset`、`--app-shadow-floating`、`--app-blur-glass` である。
   - 例外の面の角丸には `--app-radius-pill`、`--app-radius-menu`、`--app-radius-sheet`、`--app-radius-sheet-mobile` を使う。

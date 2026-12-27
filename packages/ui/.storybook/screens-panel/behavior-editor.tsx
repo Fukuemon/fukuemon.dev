@@ -20,12 +20,12 @@ import {
   saveEdits,
   settleReload,
   settleSave,
-  type DiffLine,
   type EditorSession,
   type LoadedMarkdown,
   type MarkdownFile,
   type Notice,
 } from "./local-file.mts";
+import { withOccurrenceKeys } from "./panel-model.mts";
 
 /** 編集の状態を変える関数。前の状態から次の状態を作る。 */
 export type UpdateSession = (next: (previous: EditorSession | undefined) => EditorSession | undefined) => void;
@@ -53,7 +53,7 @@ const MARKDOWN_TYPES = [{ description: "画面仕様の Markdown", accept: { "te
 export function BehaviorEditor({ screen, element, session, update }: Props): ReactElement {
   const input = useRef<HTMLInputElement>(null);
   const [loadError, setLoadError] = useState<string | undefined>(undefined);
-  const [busy, setBusy] = useState(false);
+  const busy = session?.saving === true;
 
   const open = async (file: MarkdownFile): Promise<void> => {
     const result = await loadMarkdown(file, { screenId: screen.id });
@@ -93,10 +93,12 @@ export function BehaviorEditor({ screen, element, session, update }: Props): Rea
   };
 
   const save = async (request: EditorSession): Promise<void> => {
-    setBusy(true);
-    const result = await saveEdits(request.file, request.loaded, request.edits);
-    setBusy(false);
-    update((previous) => settleSave(previous, request, result));
+    update((previous) => (previous === undefined ? previous : { ...previous, saving: true }));
+    const result = await saveEdits(request.file, request.loaded, request.edits).catch((error: unknown) => ({ kind: "error" as const, detail: `書けない: ${String(error)}` }));
+    update((previous) => {
+      const next = settleSave(previous, request, result);
+      return next === undefined ? next : { ...next, saving: false };
+    });
   };
 
   return (
@@ -377,7 +379,8 @@ function Diff({ before, after, label }: { before: string; after: string; label: 
       <pre className="spe-diff" data-screens-panel-diff="">
         {changed.length === 0
           ? "（差は無い）"
-          : withOccurrenceKeys(changed).map(({ line, key }) => (
+          : // constraint: 同じ文字の行が差に何度も出るので、種類と文字に、それまでに出た回数を足して鍵にする
+            withOccurrenceKeys(changed, (line) => `${line.kind}:${line.text}`).map(({ item: line, key }) => (
               <span key={key} className={line.kind === "added" ? "spe-diff-added" : "spe-diff-removed"}>
                 {`${line.kind === "added" ? "+" : "-"} ${line.text}`}
               </span>
@@ -385,17 +388,6 @@ function Diff({ before, after, label }: { before: string; after: string; label: 
       </pre>
     </figure>
   );
-}
-
-/** constraint: 同じ文字の行が差に何度も出るので、種類と文字に、それまでに出た回数を足して鍵にする */
-function withOccurrenceKeys(lines: readonly DiffLine[]): { line: DiffLine; key: string }[] {
-  const seen = new Map<string, number>();
-  return lines.map((line) => {
-    const base = `${line.kind}:${line.text}`;
-    const count = seen.get(base) ?? 0;
-    seen.set(base, count + 1);
-    return { line, key: `${base}#${String(count)}` };
-  });
 }
 
 function describeEdit(edit: BehaviorEdit): string {
@@ -414,62 +406,62 @@ function toAspect(value: string): EditableAspect {
 }
 
 /**
- * 編集の欄の見た目。write-screen-spec の viewer/template.html の右ペイン（.sp-section、.sp-el-item、.sp-btn、.sp-tag）と同じ色、余白、文字の大きさにする。
- * manager には viewer のトークン（--vw-*）が無いので、値を写す。クラスは spe- で始め、Storybook の manager のほかの要素に当てない。
+ * 編集の欄の見た目。色はパネルの CSS の変数（panel-style.mts の `panelCss`）を使い、明暗と使う側の色に合わせる。
+ * クラスは spe- で始め、Storybook の manager のほかの要素に当てない。
  */
 const EDITOR_CSS = `
-.spe-root { margin-top: 16px; border: 1px solid #cccccc; border-radius: 8px; background: #ffffff; color: #1a1a1a; font-size: 13px; line-height: 1.5; overflow: hidden; }
-.spe-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid #e6e6e6; }
+.spe-root { margin-top: 8px; border-top: 1px solid var(--sp-border); background: var(--sp-surface); color: var(--sp-text); font-size: 13px; line-height: 1.5; }
+.spe-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--sp-border); }
 .spe-title { margin: 0; font-size: 13px; font-weight: 700; }
 .spe-file { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.spe-code { font-family: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; background: #f8f8f8; border: 1px solid #cccccc; border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.spe-code { font-family: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; background: var(--sp-subtle); border: 1px solid var(--sp-border); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
 .spe-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .spe-body { margin: 0; padding: 12px 16px 16px; }
-.spe-divided { border-top: 1px solid #e6e6e6; }
-.spe-muted { margin: 0; color: #4d4d4d; font-size: 12px; }
+.spe-divided { border-top: 1px solid var(--sp-border); }
+.spe-muted { margin: 0; color: var(--sp-muted); font-size: 12px; }
 .spe-section-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; }
 .spe-aspect + .spe-aspect { margin-top: 10px; }
-.spe-subhead { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: #4d4d4d; }
+.spe-subhead { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: var(--sp-muted); }
 .spe-sentences, .spe-edits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.spe-item { border: 1px solid #cccccc; border-radius: 8px; padding: 8px 12px; background: #ffffff; transition: border-color 0.15s ease, background 0.15s ease; }
-.spe-item:hover { border-color: #767676; }
-.spe-item.is-editing { border-color: #0017c1; background: #e8f1fe; }
+.spe-item { border: 1px solid var(--sp-border); border-radius: 8px; padding: 8px 12px; background: var(--sp-surface); transition: border-color 0.15s ease, background 0.15s ease; }
+.spe-item:hover { border-color: var(--sp-field); }
+.spe-item.is-editing { border-color: var(--sp-primary); background: var(--sp-primary-surface); }
 .spe-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .spe-text { font-size: 12px; line-height: 1.65; min-width: 0; overflow-wrap: anywhere; }
-.spe-marker { color: #666666; }
+.spe-marker { color: var(--sp-muted); }
 .spe-buttons { display: inline-flex; gap: 6px; flex-shrink: 0; }
-.spe-hint { margin: 4px 0 0; font-size: 11px; line-height: 1.6; color: #4d4d4d; }
+.spe-hint { margin: 4px 0 0; font-size: 11px; line-height: 1.6; color: var(--sp-muted); }
 .spe-file-note { margin: 0; }
-.spe-error { margin: 6px 0 0; font-size: 12px; color: #a90000; }
+.spe-error { margin: 6px 0 0; font-size: 12px; color: var(--sp-warn); }
 .spe-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.spe-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 3px 10px; border: 1px solid #767676; border-radius: 6px; background: #ffffff; color: #1a1a1a; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
-.spe-btn:hover { background: #f8f8f8; border-color: #1a1a1a; }
-.spe-btn--primary { background: #0017c1; border-color: #0017c1; color: #ffffff; }
-.spe-btn--primary:hover { background: #00118f; border-color: #00118f; }
-.spe-btn--danger { color: #a90000; border-color: #ff9696; }
-.spe-btn--danger:hover { background: #fdeeee; border-color: #a90000; }
-.spe-btn:disabled, .spe-btn:disabled:hover { background: #f2f2f2; border-color: #cccccc; color: #999999; cursor: not-allowed; }
-.spe-root :focus-visible { outline: 2px solid #000000; outline-offset: 2px; box-shadow: 0 0 0 4px #ffd43d; }
-.spe-input, .spe-select { height: 32px; padding: 0 10px; border: 1px solid #767676; border-radius: 6px; background: #ffffff; color: #1a1a1a; font: inherit; font-size: 13px; }
+.spe-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 3px 10px; border: 1px solid var(--sp-field); border-radius: 6px; background: var(--sp-surface); color: var(--sp-text); font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.spe-btn:hover { background: var(--sp-subtle); border-color: var(--sp-text); }
+.spe-btn--primary { background: var(--sp-primary); border-color: var(--sp-primary); color: var(--sp-on-primary); }
+.spe-btn--primary:hover { background: var(--sp-primary); border-color: var(--sp-primary); filter: brightness(1.1); }
+.spe-btn--danger { color: var(--sp-warn); border-color: var(--sp-warn); }
+.spe-btn--danger:hover { background: var(--sp-warn-surface); border-color: var(--sp-warn); }
+.spe-btn:disabled, .spe-btn:disabled:hover { background: var(--sp-subtle); border-color: var(--sp-border); color: var(--sp-muted); cursor: not-allowed; }
+.spe-root :focus-visible { outline: 2px solid var(--sp-focus); outline-offset: 2px; box-shadow: 0 0 0 4px var(--sp-primary-surface); }
+.spe-input, .spe-select { height: 32px; padding: 0 10px; border: 1px solid var(--sp-field); border-radius: 6px; background: var(--sp-surface); color: var(--sp-text); font: inherit; font-size: 13px; }
 .spe-input { width: 100%; min-width: 0; }
-.spe-input::placeholder { color: #666666; }
-.spe-add { margin-top: 12px; padding: 10px 12px; border: 1px dashed #cccccc; border-radius: 8px; background: #f8f8f8; }
+.spe-input::placeholder { color: var(--sp-muted); }
+.spe-add { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--sp-border); border-radius: 8px; background: var(--sp-subtle); }
 .spe-add-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .spe-add-row .spe-input { flex: 1 1 12em; }
-.spe-edit { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid #cccccc; border-left-width: 4px; border-radius: 8px; }
-.spe-edit--add { border-left-color: #71c598; }
-.spe-edit--replace { border-left-color: #9db7f9; }
-.spe-edit--remove { border-left-color: #ff9696; }
+.spe-edit { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--sp-border); border-left-width: 4px; border-radius: 8px; }
+.spe-edit--add { border-left-color: var(--sp-primary); }
+.spe-edit--replace { border-left-color: var(--sp-field); }
+.spe-edit--remove { border-left-color: var(--sp-warn); }
 .spe-figure { margin: 12px 0 0; }
-.spe-diff { margin: 0; padding: 8px 0; border: 1px solid #cccccc; border-radius: 4px; background: #f8f8f8; font-family: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.spe-diff { margin: 0; padding: 8px 0; border: 1px solid var(--sp-border); border-radius: 4px; background: var(--sp-subtle); font-family: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .spe-diff > span { display: block; padding: 0 10px; }
-.spe-diff-added { background: #e6f5ec; color: #115a36; }
-.spe-diff-removed { background: #fdeeee; color: #a90000; }
-.spe-textarea { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid #767676; border-radius: 6px; font-family: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+.spe-diff-added { background: var(--sp-primary-surface); color: var(--sp-text); }
+.spe-diff-removed { background: var(--sp-warn-surface); color: var(--sp-warn); }
+.spe-textarea { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--sp-field); border-radius: 6px; font-family: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
 .spe-alert { margin: 12px 16px; padding: 8px 12px; border: 1px solid; border-radius: 8px; font-size: 12px; line-height: 1.6; }
-.spe-alert--warn { color: #8b3200; background: #ffeee2; border-color: #ffa66d; }
-.spe-alert--danger { color: #a90000; background: #fdeeee; border-color: #ff9696; }
-.spe-alert--ok { color: #115a36; background: #e6f5ec; border-color: #71c598; }
-.spe-conflict { border-top: 1px solid #ffa66d; background: #ffeee2; }
+.spe-alert--warn { color: var(--sp-warn); background: var(--sp-warn-surface); border-color: var(--sp-warn); }
+.spe-alert--danger { color: var(--sp-warn); background: var(--sp-warn-surface); border-color: var(--sp-warn); }
+.spe-alert--ok { color: var(--sp-text); background: var(--sp-primary-surface); border-color: var(--sp-primary); }
+.spe-conflict { border-top: 1px solid var(--sp-warn); background: var(--sp-warn-surface); }
 @media (prefers-reduced-motion: reduce) { .spe-root * { transition: none; } }
 `;

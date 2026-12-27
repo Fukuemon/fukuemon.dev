@@ -1,69 +1,155 @@
 import { clsx } from "clsx";
-import { type ReactElement, useId } from "react";
+import { type ReactElement, useEffect, useEffectEvent, useId, useRef } from "react";
 
-import { CloseButton } from "../CloseButton/CloseButton";
+import { NOTICE_TONE_LABEL, NoticeIcon, type ToastTone } from "./NoticeIcon";
 import styles from "./Toast.module.css";
 
-/** 知らせの種類。色と印のほかに、題の文で種類を伝える。 */
-export type ToastTone = "info" | "success" | "warning" | "danger";
+export type { ToastTone } from "./NoticeIcon";
+
+/** Toast に置ける唯一の操作ボタン（「取り消す」）。 */
+export type ToastUndoAction = {
+  /** 操作ボタンの表示ラベル。省くと「取り消す」になる。 */
+  label?: string | undefined;
+  /** 操作ボタンを押したときに呼ぶ。 */
+  onAction: () => void;
+};
+
+export type ToastTestIds = {
+  toast?: string | undefined;
+  close?: string | undefined;
+  undo?: string | undefined;
+};
 
 export type ToastProps = {
   tone?: ToastTone | undefined;
   title: string;
-  /** 題の下に出す 1〜2 文。 */
+  /** 題の下に出す 1〜2 文。本文があると角丸は 18px、題だけなら 24px になる。 */
   message?: string | undefined;
-  /** 閉じるボタンを押したときに呼ぶ。時間がたっても自分では閉じないので、呼ぶ側が消す。 */
-  onClose: () => void;
+  /** 閉じるボタンを押したときに呼ぶ。省くと閉じるボタンを出さない。 */
+  onClose?: (() => void) | undefined;
+  /** 取り消しの操作。置ける操作のボタンはこれだけ。 */
+  undo?: ToastUndoAction | undefined;
   /** 閉じるボタンの読み上げる名前。 */
   closeLabel?: string | undefined;
-  /** 知らせの枠と閉じるボタンの `data-testid`。 */
-  testIds?: { toast: string; close: string } | undefined;
+  /** 知らせの枠、閉じるボタン、取り消すボタンの `data-testid`。 */
+  testIds?: ToastTestIds | undefined;
+  /** ポインタが入ったときの通知（時間計測の停止に使う）。 */
+  onPointerEnter?: (() => void) | undefined;
+  /** ポインタが離れたときの通知（時間計測の再開に使う）。 */
+  onPointerLeave?: (() => void) | undefined;
+  /** 内部へフォーカスが入ったときの通知（時間計測の停止に使う）。 */
+  onFocus?: (() => void) | undefined;
+  /** 内部からフォーカスが離れたときの通知（時間計測の再開に使う）。 */
+  onBlur?: ((event: globalThis.FocusEvent) => void) | undefined;
 };
 
-const toneClassName: Record<ToastTone, string | undefined> = {
+const toneClassName: Readonly<Record<ToastTone, string | undefined>> = {
   info: styles["info"],
   success: styles["success"],
   warning: styles["warning"],
   danger: styles["danger"],
 };
 
-const ICON_PATH: Record<ToastTone, string> = {
-  info: "M10 9v5M10 6v1",
-  success: "M6 10l3 3 5-6",
-  warning: "M10 5v6M10 14v1",
-  danger: "M7 7l6 6M13 7l-6 6",
-};
+const TOAST_ICON_SIZE_PX = 20;
+const CLOSE_ICON_SIZE_PX = 18;
 
 /**
- * 操作の結果と一時的な注意を、操作帯の下に重ねて出す、手で閉じる知らせ（packages/ui/adr/floating-toast-and-anchored-notice.md）。
- * 見た目だけを持ち、`role` を付けない。読み上げは `LiveRegion` が行い、1 件だけ出す規則と置き場は `ToastProvider` と `ToastViewport` が持つ。
+ * 下端の状態の行の上に暗い帯で 1 件だけ出す通知（packages/ui/adr/floating-toast-and-anchored-notice.md）。
+ * 見た目だけを持ち、`role="alert"` や `role="status"` を付けない。
+ * 読み上げは `LiveRegion` が行い、1 件だけ出す規則、時間制御、置き場は `ToastProvider` と `ToastViewport` が持つ。
+ *
+ * @param props - 種類、題、本文、操作ボタン、イベント
+ * @returns Toast の section 要素
  */
 export function Toast({
   tone = "info",
   title,
   message,
   onClose,
+  undo,
   closeLabel = "知らせを閉じる",
   testIds,
+  onPointerEnter,
+  onPointerLeave,
+  onFocus,
+  onBlur,
 }: ToastProps): ReactElement {
   const titleId = useId();
+  const rootRef = useRef<HTMLElement>(null);
+  const hasButtons = undo !== undefined || onClose !== undefined;
+
+  const handlePointerEnter = useEffectEvent(() => onPointerEnter?.());
+  const handlePointerLeave = useEffectEvent(() => onPointerLeave?.());
+  const handleFocus = useEffectEvent(() => onFocus?.());
+  const handleBlur = useEffectEvent((event: globalThis.FocusEvent) => onBlur?.(event));
+
+  useEffect(() => {
+    const node = rootRef.current;
+    if (node === null) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    node.addEventListener("pointerenter", handlePointerEnter, { signal });
+    node.addEventListener("pointerleave", handlePointerLeave, { signal });
+    node.addEventListener("focusin", handleFocus, { signal });
+    node.addEventListener("focusout", handleBlur, { signal });
+    return () => controller.abort();
+  }, []);
+
   return (
     <section
       aria-labelledby={titleId}
-      className={clsx(styles["root"], toneClassName[tone])}
+      className={clsx(
+        styles["root"],
+        message !== undefined && styles["withMessage"],
+        toneClassName[tone],
+      )}
       data-testid={testIds?.toast}
+      data-toast-tone={tone}
+      ref={rootRef}
+      tabIndex={-1}
     >
-      <svg aria-hidden="true" className={styles["icon"]} height="16" viewBox="0 0 20 20" width="16">
-        <circle cx="10" cy="10" fill="none" r="8.5" stroke="currentColor" strokeWidth="1.5" />
-        <path d={ICON_PATH[tone]} fill="none" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
-      <div className={styles["text"]}>
+      <NoticeIcon className={styles["icon"]} size={TOAST_ICON_SIZE_PX} tone={tone} />
+      <div className={clsx(styles["text"], !hasButtons && styles["textOnly"])}>
         <p className={styles["title"]} id={titleId}>
+          <span className={styles["srOnly"]}>{NOTICE_TONE_LABEL[tone]}: </span>
           {title}
         </p>
         {message !== undefined && <p className={styles["message"]}>{message}</p>}
       </div>
-      <CloseButton label={closeLabel} onClick={onClose} testId={testIds?.close} />
+      {undo !== undefined && (
+        <button
+          className={styles["undo"]}
+          data-focus-ring="toast"
+          data-testid={testIds?.undo}
+          onClick={undo.onAction}
+          type="button"
+        >
+          {undo.label ?? "取り消す"}
+        </button>
+      )}
+      {onClose !== undefined && (
+        <button
+          aria-label={closeLabel}
+          className={styles["close"]}
+          data-focus-ring="toast"
+          data-testid={testIds?.close}
+          onClick={onClose}
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height={CLOSE_ICON_SIZE_PX}
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="1.8"
+            viewBox="0 0 24 24"
+            width={CLOSE_ICON_SIZE_PX}
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      )}
     </section>
   );
 }

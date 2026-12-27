@@ -181,11 +181,30 @@ describe("useToolbar", () => {
 
 describe("canRun", () => {
   it.each<[Startup, boolean]>([
+    [{ kind: "idle" }, true],
     [{ kind: "waiting-run" }, true],
     [{ kind: "started" }, true],
     [{ kind: "installing", autoStart: false }, false],
     [{ kind: "install-failed" }, false],
   ])("%o では %s を返す", (startup, expected) => {
     expect(canRun(startup)).toBe(expected);
+  });
+
+  it("起動不可のときは startup が idle でも useToolbar の canRun は false を返す", () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const session = fakeNodeSession({
+      startup: createStore<Startup>({ kind: "idle" }),
+      bootFailed: createStore(true),
+    });
+    function Probe() {
+      const { canRun: allowed } = useToolbar(session, false);
+      return <output data-testid="can-run">{String(allowed)}</output>;
+    }
+    act(() => root.render(<Probe />));
+    expect(container.querySelector("[data-testid=can-run]")?.textContent).toBe("false");
+    act(() => root.unmount());
+    container.remove();
   });
 });

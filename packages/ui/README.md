@@ -17,16 +17,20 @@ pnpm --filter @fukuemon/ui storybook
 
 ### 仕様パネル
 
-画面の Story では、アドオンの「画面仕様」のパネルに、押した要素の構成要素の行、同じ状態の画像、条件、操作を出す。
+画面の Story では、アドオンの「画面仕様」のパネルに、構成番号を付けた構成要素の一覧、番号を重ねた撮影画像、選んだ構成要素の詳細を同時に出す。
 Story の `parameters.screens` の `screenId` と `stateId` が、`docs/screens/` の画面仕様書の `id` と状態に当たる。
 
-1. 画面の Story を開き、仕様パネルの「選択」を押す。
-2. 試作の要素を押すと、仕様パネルがその要素の構成要素の行を出す。行の一覧から選んでもよい。
+要素は一覧の行、画像の番号、画像の上の要素、「Story から選ぶ」の後に押した Story の要素のどれでも選べる。
+帯で状態、画像の viewport、画像の大きさを切り替える。
+一覧は名前、文、要素 ID、種別で絞り込める。
+移る先の画面の名前を押すと、パネルだけがその画面の仕様を出す。
+
+パネルの色は `packages/ui/.storybook/screens-panel-colors.mts` が `packages/ui/src/tokens/` の 3 つの JSON から作る。
+明暗は Storybook の theme（OS の設定）に従い、ツールバーの「ライト / ダーク」には従わない。
 
 `storybook` は `--panel local` で書くので、振る舞いの文を編集し、画面仕様書の Markdown に保存できる。
 `build-storybook` は `--panel shared` で書くので、公開するカタログの仕様パネルは閲覧だけにする。
-編集と保存の手順は、スキル write-screen-spec の `references/spec-panel.md` にある。
-このリポジトリのパネルには、`references/spec-panel.md` の「手元で振る舞いの文を編集する」の節だけが当てはまる。
+詳しい使い方と編集の手順は、スキル write-screen-spec の `references/spec-panel.md` にある。
 
 ## Tests and Checks
 

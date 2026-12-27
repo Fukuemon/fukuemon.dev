@@ -49,13 +49,17 @@ export type SaveResult =
   | { kind: "invalid"; detail: string }
   | { kind: "error"; detail: string };
 
-/** 画面ごとの編集の状態。`conflict` は、保存の前に読み直した今の内容が、読んだときと違ったときの今の内容。 */
+/**
+ * 画面ごとの編集の状態。`conflict` は、保存の前に読み直した今の内容が、読んだときと違ったときの今の内容。
+ * `saving` は保存の途中で true にする。編集の欄は Story を切り替えると作り直すので、同じファイルへの保存を重ねない印もここに持つ。
+ */
 export type EditorSession = {
   file: MarkdownFile;
   loaded: LoadedMarkdown;
   edits: BehaviorEdit[];
   notice?: Notice | undefined;
   conflict?: LoadedMarkdown;
+  saving?: boolean;
 };
 
 /** 編集の欄に出す知らせ。`kind` で色と data 属性を変える。 */

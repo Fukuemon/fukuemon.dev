@@ -150,14 +150,86 @@ describe("bootWithBackend", () => {
   it("ツリーを読めないときは、起動した実行環境を破棄する", async () => {
     const fake = createFakeBackend();
     const boot = fake.backend.boot;
+    const commit = vi.fn<() => Promise<void>>().mockResolvedValue();
     fake.backend.boot = async (options) => {
       const instance = await boot(options);
+      instance.commit = commit;
       instance.files.list = async () => {
         throw new Error("readdir");
       };
       return instance;
     };
     await failure(bootWithBackend(fake.backend, { files: initialFiles }));
+    expect(fake.instances[0]?.state.tornDown).toBe(true);
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("commit は、最初のツリー読み込みが完了し、上限の計測を止めた後に 1 回だけ呼ぶ", async () => {
+    vi.useFakeTimers();
+    const fake = createFakeBackend();
+    const boot = fake.backend.boot;
+    const events: string[] = [];
+    let finishCommit!: () => void;
+    fake.backend.boot = async (options) => {
+      const instance = await boot(options);
+      const list = instance.files.list;
+      instance.files.list = async (directory) => {
+        if (directory === "") events.push("list");
+        return list(directory);
+      };
+      instance.commit = () => {
+        events.push("commit");
+        return new Promise<void>((resolve) => {
+          finishCommit = resolve;
+        });
+      };
+      return instance;
+    };
+    const booting = bootWithBackend(fake.backend, { files: initialFiles }, 1000);
+    await vi.waitFor(() => expect(events).toStrictEqual(["list", "commit"]));
+    await vi.advanceTimersByTimeAsync(2000);
+    finishCommit();
+    const runtime = await booting;
+    expect(fake.instances[0]?.state.tornDown).toBe(false);
+    await runtime.dispose();
+  });
+
+  it("上限を過ぎた起動では、commit を呼ばない", async () => {
+    vi.useFakeTimers();
+    const fake = createFakeBackend();
+    const boot = fake.backend.boot;
+    const commit = vi.fn<() => Promise<void>>().mockResolvedValue();
+    let listed!: () => void;
+    fake.backend.boot = async (options) => {
+      const instance = await boot(options);
+      instance.commit = commit;
+      instance.files.list = () =>
+        new Promise((resolve) => {
+          listed = () => resolve([]);
+        });
+      return instance;
+    };
+    const booting = failure(bootWithBackend(fake.backend, { files: initialFiles }, 1000));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await booting).toStrictEqual(new BootError("timeout"));
+    listed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("commit が失敗したときは、起動した実行環境を破棄して failed の BootError にする", async () => {
+    const fake = createFakeBackend();
+    const boot = fake.backend.boot;
+    const cause = new Error("commit");
+    fake.backend.boot = async (options) => {
+      const instance = await boot(options);
+      instance.commit = async () => {
+        throw cause;
+      };
+      return instance;
+    };
+    const error = await failure(bootWithBackend(fake.backend, { files: initialFiles }));
+    expect(error).toStrictEqual(new BootError("failed", { cause }));
     expect(fake.instances[0]?.state.tornDown).toBe(true);
   });
 });

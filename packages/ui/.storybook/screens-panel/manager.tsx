@@ -1,82 +1,68 @@
 /**
- * Storybook の仕様パネルの、manager の側の雛形。今の Story の画面と状態について、選んだ構成要素の画像と仕様を出す。
+ * Storybook の仕様パネルの、manager の側の雛形。今の Story の画面と状態について、一覧、画像、詳細を別々にスクロールする列に並べる。
  *
- * 利用者のリポジトリ（例: `.storybook/screens-panel/manager.tsx`）へ selection.mts、behavior-editor.tsx、edit-behaviors.mts、local-file.mts と
+ * 利用者のリポジトリ（例: `.storybook/screens-panel/manager.tsx`）へ panel-bar.tsx、panel-list.tsx、panel-shot.tsx、panel-detail.tsx、
+ * panel-model.mts、panel-style.mts、behavior-editor.tsx、selection.mts、edit-behaviors.mts、local-file.mts と
  * `../playwright/element-locators.mts` と一緒に写し、
  * `.storybook/manager.ts` から `registerScreensPanel({ dataUrl: "screens-panel/panel.json" })` を呼ぶ。
  * panel.json は `build-screen-spec.mts --panel shared|local` が書き、Storybook の staticDirs で配る。
  *
- * - Story の `parameters.screens`（`screenId` と `stateId`）で、panel.json の画面と状態の画像を選ぶ。
- * - 「選択」にすると、プレビューに選択の層を置かせる。プレビューで要素を押すか、行の一覧から選ぶ。
- * - 行は、構成番号（`3`、`3-1`）を付け、子の行を親の下に字下げして並べる。
+ * - Story の `parameters.screens`（`screenId` と `stateId`）で、panel.json の画面と最初の状態を選ぶ。状態はパネルで切り替えられる。
+ * - 行、画像の番号、画像の要素のどれを押しても選べる。「Story から選ぶ」にすると、プレビューに選択の層を置かせる。
+ * - 移る先の画面の名前を押すと、Story はそのままで、パネルがその画面の仕様を出す。
  * - 共通レイアウト（`kind: layout`）の Story では、共通レイアウトの行を出す。画面の Story では、共通の領域がどの仕様にあるかを示す。
- * - 画像の幅は、設定の並びで先頭の幅を出し、ほかの幅へ切り替えられる。
  * - local の panel.json のときだけ、原典の Markdown の行と、振る舞いの文の編集の欄（behavior-editor.tsx）を出す。共有用は閲覧だけにする。
+ * - 色は Storybook の theme に従う。`colors` で、明暗ごとの色を上書きできる。
  * React は Storybook の manager が持つものを使う（`react` の import を manager が自分の React に差し替える）。
  */
 // constraint: Storybook の manager の束は JSX を React.createElement に変えるので、React を名前で読み込む
-import React, { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { STORY_RENDERED } from "storybook/internal/core-events";
 import { AddonPanel } from "storybook/internal/components";
 import { addons, types, useChannel, useParameter, useStorybookState } from "storybook/manager-api";
+import * as theming from "storybook/theming";
 import { BehaviorEditor, type UpdateSession } from "./behavior-editor.tsx";
 import type { EditorSession } from "./local-file.mts";
-import { PANEL_EVENTS, acceptsSelection, chooseCandidate, type Candidate, type ModeMessage, type ScreenKind, type SelectionResult } from "./selection.mts";
+import { PanelBar, type Fit } from "./panel-bar.tsx";
+import { ElementView, type Navigate } from "./panel-detail.tsx";
+import { PanelList } from "./panel-list.tsx";
+import { NO_FILTER, filterElements, isPanelData, labelOf, viewportShowing, type Filter, type PanelData, type PanelScreen } from "./panel-model.mts";
+import { PanelShot } from "./panel-shot.tsx";
+import { panelCss, resolveColors, type ScreensPanelColorOverrides } from "./panel-style.mts";
+import { PANEL_EVENTS, acceptsSelection, chooseCandidate, type Candidate, type ModeMessage, type SelectionResult } from "./selection.mts";
+
+export type { ScreensPanelColorOverrides, ScreensPanelColors } from "./panel-style.mts";
 
 const ADDON_ID = "screens-panel";
-const BOX_COLOR = "#e11d48";
-const PERCENT = 100;
-const KIND_LABELS: Record<ScreenKind, string> = { screen: "画面", dialog: "ダイアログ", layout: "共通レイアウト" };
 
-/** `registerScreensPanel` の設定。`dataUrl` は manager のページからの相対か絶対の URL。 */
+// constraint: Storybook 11.0.5 の "storybook/theming" の型は useTheme を持たないので、名前で取り出す（型定義を 2026-12-25 に確認）
+const useManagerTheme = themeHook(theming);
+
+function themeHook(module: object): () => unknown {
+  const hook: unknown = Reflect.get(module, "useTheme");
+  return typeof hook === "function" ? (): unknown => Reflect.apply(hook, undefined, []) : () => undefined;
+}
+
+/**
+ * `registerScreensPanel` の設定。`dataUrl` は manager のページからの相対か絶対の URL。
+ * `colors` は明暗ごとの色で、渡さない色は Storybook の theme に合わせる。
+ */
 export type ScreensPanelOptions = {
   dataUrl: string;
   title?: string;
+  colors?: ScreensPanelColorOverrides;
 };
 
-type Bounds = [number, number, number, number];
-type Snapshot = { imageSrc: string; viewport: { name: string; width: number; height: number }; bounds: Record<string, Bounds> };
-type ActionStep =
-  | { type: "api"; api: { rawRef: string } }
-  | { type: "transition"; transition: { targetScreenId: string; targetStateId?: string } }
-  | { type: "open-dialog"; dialog: { dialogId: string } }
-  | { type: "close-dialog" }
-  | { type: "go-back" }
-  | { type: "set-state"; stateChange: { stateId: string } }
-  | { type: "note"; text: string };
-type PanelElement = {
-  name: string;
-  number: string;
-  parent?: string;
-  kind: string;
-  component?: string;
-  testid?: string;
-  overview: string[];
-  visibilityConditions: string[];
-  enabledConditions: string[];
-  inputConditions: string[];
-  operations: { trigger: string; actions: ActionStep[] }[];
-};
-type PanelScreen = {
-  id: string;
-  title: string;
-  kind: ScreenKind;
-  filePath: string;
-  states: { id: string; label: string }[];
-  elements: PanelElement[];
-  snapshots: Record<string, Record<string, Snapshot>>;
-  source?: { sha256: string; elements: Record<string, { row: number; detail?: number }> };
-};
-type PanelData = { mode: "shared" | "local"; viewportOrder: string[]; screens: PanelScreen[] };
 type ScreensParameter = { screenId?: string; stateId?: string };
 type LoadState = { kind: "loading" } | { kind: "error"; detail: string } | { kind: "ready"; data: PanelData; base: URL };
+type Sessions = Record<string, EditorSession>;
 
 /**
  * 仕様パネルを Storybook の manager に登録する。`.storybook/manager.ts` から 1 度だけ呼ぶ。
  *
- * @param options - panel.json の URL とタブの名前
+ * @param options - panel.json の URL、タブの名前、色
  * @example
- * registerScreensPanel({ dataUrl: "screens-panel/panel.json" });
+ * registerScreensPanel({ dataUrl: "screens-panel/panel.json", colors: { light: { primary: "#2b5a44" } } });
  */
 export function registerScreensPanel(options: ScreensPanelOptions): void {
   addons.register(ADDON_ID, () => {
@@ -84,77 +70,140 @@ export function registerScreensPanel(options: ScreensPanelOptions): void {
       type: types.PANEL,
       title: options.title ?? "画面仕様",
       render: ({ active }) => (
-        <AddonPanel active={active ?? false}>
-          <ScreensPanel dataUrl={options.dataUrl} />
+        // constraint: 列ごとにスクロールするので、パネル全体のスクロールを外す
+        <AddonPanel active={active ?? false} hasScrollbar={false}>
+          <ScreensPanel dataUrl={options.dataUrl} colors={options.colors} />
         </AddonPanel>
       ),
     });
   });
 }
 
-function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
+function ScreensPanel({ dataUrl, colors }: { dataUrl: string; colors: ScreensPanelColorOverrides | undefined }): ReactElement {
   const load = usePanelData(dataUrl);
+  const theme = useManagerTheme();
   const { storyId } = useStorybookState();
   const screens = useParameter<ScreensParameter>("screens");
   const [selecting, setSelecting] = useState(false);
+  const [viewport, setViewport] = useState<string | undefined>(undefined);
+  const [fit, setFit] = useState<Fit>("width");
+  // constraint: Story と画面を替えても未保存の変更案を消さないため、編集の状態は画面 ID ごとにここで持つ
+  const [sessions, setSessions] = useState<Sessions>({});
+  const css = useMemo(() => panelCss(resolveColors(theme, colors)), [theme, colors]);
+
+  const storyScreen = load.kind === "ready" ? load.data.screens.find((item) => item.id === screens?.screenId) : undefined;
+  const message = messageOf(load, screens, storyScreen);
+
+  return (
+    <div className="sp" data-screens-panel="">
+      <style>{css}</style>
+      {load.kind === "ready" && storyScreen !== undefined ? (
+        // constraint: Story を切り替えたら、選んだ行、状態、絞り込みを作り直す。effect で消すと、前の Story の表示で 1 度描く
+        // constraint: storyId は parameters より先に変わるので、鍵に画面と状態を含める（Storybook 11.0.5 で 2026-12-25 にブラウザのテストで確認）
+        <StoryPanel
+          key={`${storyId} ${storyScreen.id} ${screens?.stateId ?? ""}`}
+          storyId={storyId}
+          data={load.data}
+          base={load.base}
+          storyScreen={storyScreen}
+          storyStateId={screens?.stateId ?? ""}
+          selecting={selecting}
+          onSelecting={setSelecting}
+          viewport={viewport}
+          onViewport={setViewport}
+          fit={fit}
+          onFit={setFit}
+          sessions={sessions}
+          setSessions={setSessions}
+        />
+      ) : (
+        <p className="sp-message">{message}</p>
+      )}
+    </div>
+  );
+}
+
+function messageOf(load: LoadState, screens: ScreensParameter | undefined, screen: PanelScreen | undefined): string {
+  if (load.kind === "loading") return "panel.json を読んでいる。";
+  if (load.kind === "error") return `panel.json を読めない: ${load.detail}`;
+  if (screens?.screenId === undefined) return "この Story には parameters.screens が無い。";
+  return screen === undefined ? `画面 ${screens.screenId} が panel.json に無い。` : "";
+}
+
+type StoryPanelProps = {
+  storyId: string;
+  data: PanelData;
+  base: URL;
+  storyScreen: PanelScreen;
+  storyStateId: string;
+  selecting: boolean;
+  onSelecting: (selecting: boolean) => void;
+  viewport: string | undefined;
+  onViewport: (name: string) => void;
+  fit: Fit;
+  onFit: (fit: Fit) => void;
+  sessions: Sessions;
+  setSessions: (next: (previous: Sessions) => Sessions) => void;
+};
+
+function StoryPanel(props: StoryPanelProps): ReactElement {
+  const { storyId, data, storyScreen, storyStateId, selecting, setSessions } = props;
+  const [view, setView] = useState<{ screenId: string; stateId: string }>({ screenId: storyScreen.id, stateId: storyStateId });
   const [result, setResult] = useState<SelectionResult | undefined>(undefined);
   const [picked, setPicked] = useState<string | undefined>(undefined);
-  const [viewport, setViewport] = useState<string | undefined>(undefined);
-  // constraint: Story と選んだ行を替えても未保存の変更案を消さないため、編集の状態は画面 ID ごとにここで持つ
-  const [sessions, setSessions] = useState<Record<string, EditorSession>>({});
-
-  const screen = load.kind === "ready" ? load.data.screens.find((item) => item.id === screens?.screenId) : undefined;
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [hovered, setHovered] = useState<string | undefined>(undefined);
   const elements = useMemo(
     () =>
-      (screen?.elements ?? []).map((element) => ({
+      storyScreen.elements.map((element) => ({
         name: element.name,
         kind: element.kind,
         ...(element.testid !== undefined ? { testid: element.testid } : {}),
         ...(element.parent !== undefined ? { parent: element.parent } : {}),
       })),
-    [screen],
+    [storyScreen],
   );
-  const screenKind = screen?.kind ?? "screen";
-  const screenId = screen?.id;
-  const updateSession = useCallback<UpdateSession>(
-    (next) => {
-      if (screenId === undefined) return;
-      setSessions((previous) => {
-        const changed = next(previous[screenId]);
-        const rest = Object.fromEntries(Object.entries(previous).filter(([id]) => id !== screenId));
-        return changed === undefined ? rest : { ...rest, [screenId]: changed };
-      });
-    },
-    [screenId],
-  );
+
+  const screen = data.screens.find((item) => item.id === view.screenId) ?? storyScreen;
+  const otherScreen = screen.id !== storyScreen.id;
+  const byViewport = screen.snapshots[view.stateId] ?? {};
+  const viewports = data.viewportOrder.filter((name) => byViewport[name] !== undefined);
+  const shownViewport = props.viewport !== undefined && viewports.includes(props.viewport) ? props.viewport : viewports[0];
+  const snapshot = shownViewport === undefined ? undefined : byViewport[shownViewport];
+  const shown = useMemo(() => filterElements(screen.elements, filter, snapshot?.bounds), [screen, filter, snapshot]);
+  const element = screen.elements.find((item) => item.name === picked);
+  const index = shown.findIndex((item) => item.name === picked);
+  const layouts = screen.kind === "screen" ? data.screens.filter((item) => item.kind === "layout") : [];
+
+  const showStoryScreen = useCallback((): void => {
+    setView((previous) => (previous.screenId === storyScreen.id ? previous : { screenId: storyScreen.id, stateId: storyStateId }));
+  }, [storyScreen, storyStateId]);
 
   const emit = useChannel(
     {
       [PANEL_EVENTS.selected]: (message: unknown) => {
         if (!acceptsSelection(storyId, message)) return;
+        // constraint: プレビューの選択は Story の画面の行なので、別の画面を出していれば戻す
+        showStoryScreen();
         setResult(message.result);
         setPicked(message.result.kind === "found" ? message.result.name : undefined);
       },
       [STORY_RENDERED]: (renderedId: unknown) => {
-        if (renderedId === storyId) emit(PANEL_EVENTS.mode, modeMessage(storyId, selecting, screenKind, elements));
+        if (renderedId === storyId) emit(PANEL_EVENTS.mode, modeMessage(storyId, selecting, storyScreen.kind, elements));
       },
     },
-    [storyId, selecting, screenKind, elements],
+    [storyId, selecting, storyScreen, elements],
   );
 
-  // constraint: Story を切り替えたら、前の Story の選択の結果を消す。effect で消すと、前の結果で 1 度描いてから描き直す
-  const [shownStoryId, setShownStoryId] = useState(storyId);
-  if (shownStoryId !== storyId) {
-    setShownStoryId(storyId);
-    setResult(undefined);
-    setPicked(undefined);
-  }
+  useEffect(() => {
+    emit(PANEL_EVENTS.mode, modeMessage(storyId, selecting, storyScreen.kind, elements));
+  }, [emit, storyId, selecting, storyScreen, elements]);
 
-  /** 行の一覧から選ぶ。前のクリックの結果（候補、あいまい、当たらない）は、選んだ行のものではないので消す。 */
-  const pickRow = (name: string): void => {
+  /** 一覧と画像から選ぶ。前のクリックの結果（候補、あいまい、当たらない）は、選んだ行のものではないので消す。 */
+  const pick = useCallback((name: string): void => {
     setResult(undefined);
     setPicked(name);
-  };
+  }, []);
 
   /**
    * 候補から 1 行を選ぶ。行に見えている要素が 2 つ以上当たるときは、行を選ばず、あいまいと件数を出す。
@@ -170,221 +219,194 @@ function ScreensPanel({ dataUrl }: { dataUrl: string }): ReactElement {
     setPicked(undefined);
   };
 
-  useEffect(() => {
-    emit(PANEL_EVENTS.mode, modeMessage(storyId, selecting, screenKind, elements));
-  }, [emit, storyId, selecting, screenKind, elements]);
+  const navigate: Navigate = (screenId, stateId, element) => {
+    const target = data.screens.find((item) => item.id === screenId);
+    if (target === undefined) return;
+    if (screenId !== screen.id) {
+      setResult(undefined);
+      setPicked(undefined);
+      setFilter(NO_FILTER);
+    }
+    const initial = screenId === storyScreen.id ? storyStateId : (target.states[0]?.id ?? "");
+    setView({ screenId, stateId: stateId ?? initial });
+    if (element === undefined) return;
+    const viewportName = viewportShowing(target.snapshots[stateId ?? initial] ?? {}, data.viewportOrder, element, shownViewport);
+    if (viewportName !== undefined) props.onViewport(viewportName);
+  };
 
-  if (load.kind === "loading") return <p style={styles.note}>panel.json を読んでいる。</p>;
-  if (load.kind === "error") return <p style={styles.note}>panel.json を読めない: {load.detail}</p>;
-  if (screens?.screenId === undefined) return <p style={styles.note}>この Story には parameters.screens が無い。</p>;
-  if (screen === undefined) return <p style={styles.note}>画面 {screens.screenId} が panel.json に無い。</p>;
+  const shownColumn = picked === undefined && (result === undefined || result.kind === "found") ? "list" : "detail";
+  const columns = useRef<HTMLDivElement>(null);
+  const returnTo = useRef<string | undefined>(undefined);
 
-  const stateId = screens.stateId ?? "";
-  const byViewport = screen.snapshots[stateId] ?? {};
-  const viewports = load.data.viewportOrder.filter((name) => byViewport[name] !== undefined);
-  const shownViewport = viewport !== undefined && viewports.includes(viewport) ? viewport : viewports[0];
-  const snapshot = shownViewport !== undefined ? byViewport[shownViewport] : undefined;
-  const element = screen.elements.find((item) => item.name === picked);
-  const state = screen.states.find((item) => item.id === stateId);
-  const layouts = screen.kind === "screen" ? load.data.screens.filter((item) => item.kind === "layout") : [];
+  // constraint: 狭い幅では一覧と詳細の片方を隠す。隠れた列の中にあったフォーカスは、見えている列へ移す
+  useLayoutEffect(() => {
+    const node = columns.current;
+    const back = node?.querySelector<HTMLButtonElement>("button.sp-back");
+    if (node === null || back === null || back === undefined) return;
+    const row = returnTo.current;
+    if (shownColumn === "list") {
+      returnTo.current = undefined;
+      if (row === undefined) return;
+      [...node.querySelectorAll<HTMLButtonElement>("button[data-screens-panel-row]")].find((item) => item.dataset["screensPanelRow"] === row)?.focus();
+      return;
+    }
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest(".sp-side") !== null && !active.checkVisibility()) back.focus();
+  }, [shownColumn, picked]);
+
+  const clear = (): void => {
+    returnTo.current = picked;
+    setResult(undefined);
+    setPicked(undefined);
+  };
+
+  const screenId = screen.id;
+  const updateSession = useCallback<UpdateSession>(
+    (next) => {
+      setSessions((previous) => {
+        const changed = next(previous[screenId]);
+        const rest = Object.fromEntries(Object.entries(previous).filter(([id]) => id !== screenId));
+        return changed === undefined ? rest : { ...rest, [screenId]: changed };
+      });
+    },
+    [screenId, setSessions],
+  );
+
+  const step = (to: number): ReactElement => {
+    const target = shown[index + to];
+    return (
+      <button type="button" className="sp-btn" disabled={index < 0 || target === undefined} onClick={() => target !== undefined && pick(target.name)}>
+        {to < 0 ? "前へ" : "次へ"}
+      </button>
+    );
+  };
 
   return (
-    <div style={styles.root} data-screens-panel="">
-      <div style={styles.toolbar}>
-        <span>
-          {KIND_LABELS[screen.kind]} {screen.title}（{screen.id}）・状態 {state?.label ?? stateId}（{stateId}）
-        </span>
-        <button type="button" aria-pressed={!selecting} onClick={() => setSelecting(false)}>
-          操作
-        </button>
-        <button type="button" aria-pressed={selecting} onClick={() => setSelecting(true)}>
-          選択
-        </button>
-        {viewports.map((name) => (
-          <button key={name} type="button" aria-pressed={name === shownViewport} onClick={() => setViewport(name)}>
-            {name}
-          </button>
-        ))}
-      </div>
-      <div style={styles.columns}>
-        <SnapshotView base={load.base} snapshot={snapshot} selected={element} stateId={stateId} />
-        <div style={styles.detail}>
-          {result?.kind === "candidates" ? (
-            <section data-screens-panel-candidates="">
-              <h3 style={styles.heading}>候補（1 つに決められない）</h3>
-              <ul>
-                {result.candidates.map((candidate) => (
-                  <li key={candidate.name}>
-                    <button type="button" data-screens-panel-candidate={candidate.name} onClick={() => pickCandidate(candidate)}>
-                      {candidate.matches > 1
-                        ? `${labelOf(screen, candidate.name)}（見えている要素 ${String(candidate.matches)} 件）`
-                        : labelOf(screen, candidate.name)}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {result?.kind === "none" ? <p style={styles.note}>押した要素は、この画面の構成要素の表のどの行にも当たらない。</p> : null}
-          {layouts.map((layout) => (
-            <p key={layout.id} style={styles.note} data-screens-panel-layout={layout.id}>
+    <div className="sp-in">
+      <PanelBar
+        screen={screen}
+        stateId={view.stateId}
+        storyStateId={otherScreen ? undefined : storyStateId}
+        onState={(stateId) => setView({ screenId: screen.id, stateId })}
+        viewports={viewports}
+        viewport={shownViewport}
+        onViewport={props.onViewport}
+        fit={props.fit}
+        onFit={props.onFit}
+        selecting={selecting}
+        onSelecting={props.onSelecting}
+        otherScreen={otherScreen}
+        onReturn={() => navigate(storyScreen.id, undefined)}
+      />
+      <div className="sp-cols" ref={columns} data-view={shownColumn}>
+        <PanelList
+          elements={screen.elements}
+          shown={shown}
+          bounds={snapshot?.bounds}
+          filter={filter}
+          onFilter={setFilter}
+          picked={picked}
+          onPick={pick}
+          onHover={setHovered}
+          footer={layouts.map((layout) => (
+            <p key={layout.id} className="sp-note" data-screens-panel-layout={layout.id}>
               全ての画面に共通する領域は、共通レイアウト「{layout.title}」（{layout.id}）の Story で選ぶ。
             </p>
           ))}
-          {result?.kind === "ambiguous" ? (
-            <p style={styles.note} data-screens-panel-ambiguous={result.name}>
-              {`${result.name} の探し方に、見えている要素が ${String(result.matches)} 件当たるので、行を選ばない。撮影もこの状態では止まる。表の要素 ID か、Story の data-element を直す。`}
-            </p>
+        />
+        <PanelShot
+          base={props.base}
+          snapshot={snapshot}
+          stateId={view.stateId}
+          elements={shown}
+          picked={picked}
+          hovered={hovered}
+          fit={props.fit}
+          onPick={pick}
+          onHover={setHovered}
+        />
+        <div className="sp-detail-column sp-scroll">
+          <div className="sp-step">
+            <button type="button" className="sp-btn sp-back" onClick={clear}>
+              一覧に戻る
+            </button>
+            {step(-1)}
+            {step(1)}
+            <span className="sp-count">
+              {index < 0 ? "-" : index + 1} / {shown.length}
+            </span>
+          </div>
+          <ResultView screen={screen} result={result} onPick={pickCandidate} />
+          {element !== undefined ? (
+            <ElementView
+              element={element}
+              screen={screen}
+              screens={data.screens}
+              shown={snapshot === undefined ? undefined : snapshot.bounds[element.name] !== undefined}
+              stateId={view.stateId}
+              navigate={navigate}
+            />
+          ) : result === undefined ? (
+            <p className="sp-note">一覧の行か、画像の番号を押すと、ここに仕様を出す。</p>
           ) : null}
-          {element !== undefined ? <ElementView element={element} screen={screen} /> : null}
-          {load.data.mode === "local" && screen.source !== undefined ? (
+          {data.mode === "local" && screen.source !== undefined ? (
+            // constraint: 画面ごとに作り直し、読み込みの誤りと書きかけの文を、ほかの画面の欄へ持ち越さない
             <BehaviorEditor
+              key={screen.id}
               screen={{ id: screen.id, filePath: screen.filePath, source: screen.source }}
               element={element?.name}
-              session={sessions[screen.id]}
+              session={props.sessions[screen.id]}
               update={updateSession}
             />
           ) : null}
-          <section>
-            <h3 style={styles.heading}>構成要素</h3>
-            <ul data-screens-panel-rows="">
-              {screen.elements.map((item) => (
-                <li key={item.name} {...(item.parent !== undefined ? { style: styles.child } : {})}>
-                  <button type="button" data-screens-panel-row={item.name} aria-current={item.name === picked} onClick={() => pickRow(item.name)}>
-                    {item.number} {item.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
       </div>
     </div>
   );
 }
 
-function SnapshotView({ base, snapshot, selected, stateId }: { base: URL; snapshot: Snapshot | undefined; selected: PanelElement | undefined; stateId: string }): ReactElement {
-  if (snapshot === undefined) return <p style={styles.note}>状態 {stateId} の画像が無い。</p>;
-  const bounds = selected !== undefined ? snapshot.bounds[selected.name] : undefined;
-  const { width, height } = snapshot.viewport;
-  return (
-    <div style={styles.image}>
-      <img
-        src={new URL(snapshot.imageSrc, base).href}
-        alt={`状態 ${stateId} の画像（${snapshot.viewport.name}）`}
-        style={{ width: "100%", display: "block" }}
-      />
-      {/* constraint: 撮影の画像は fullPage にせず画面の幅と高さで撮るので、座標を画面の大きさに対する割合で置く */}
-      {bounds !== undefined && selected !== undefined ? (
-        <div
-          data-screens-panel-box=""
-          style={{
-            position: "absolute",
-            left: `${String((bounds[0] / width) * PERCENT)}%`,
-            top: `${String((bounds[1] / height) * PERCENT)}%`,
-            width: `${String((bounds[2] / width) * PERCENT)}%`,
-            height: `${String((bounds[3] / height) * PERCENT)}%`,
-            outline: `2px solid ${BOX_COLOR}`,
-            pointerEvents: "none",
-          }}
-        >
-          <span style={styles.badge}>{selected.number}</span>
+function ResultView({ screen, result, onPick }: { screen: PanelScreen; result: SelectionResult | undefined; onPick: (candidate: Candidate) => void }): ReactElement | null {
+  switch (result?.kind) {
+    case "candidates":
+      return (
+        <section className="sp-result" data-screens-panel-candidates="">
+          <h3>候補（1 つに決められない）</h3>
+          <ul>
+            {result.candidates.map((candidate) => (
+              <li key={candidate.name}>
+                <button type="button" className="sp-btn" data-screens-panel-candidate={candidate.name} onClick={() => onPick(candidate)}>
+                  {candidate.matches > 1
+                    ? `${labelOf(screen, candidate.name)}（見えている要素 ${String(candidate.matches)} 件）`
+                    : labelOf(screen, candidate.name)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    case "none":
+      return (
+        <div className="sp-result">
+          <p>押した要素は、この画面の構成要素の表のどの行にも当たらない。</p>
         </div>
-      ) : null}
-    </div>
-  );
-}
-
-function ElementView({ element, screen }: { element: PanelElement; screen: PanelScreen }): ReactElement {
-  const source = screen.source?.elements[element.name];
-  return (
-    <section data-screens-panel-element={element.name}>
-      <h3 style={styles.heading}>
-        {element.number} {element.name}
-      </h3>
-      <dl style={styles.list}>
-        {element.parent !== undefined ? (
-          <>
-            <dt>親</dt>
-            <dd>{labelOf(screen, element.parent)}</dd>
-          </>
-        ) : null}
-        <dt>種別</dt>
-        <dd>{element.kind}</dd>
-        {element.component !== undefined ? (
-          <>
-            <dt>コンポーネント</dt>
-            <dd>{element.component}</dd>
-          </>
-        ) : null}
-        <dt>要素 ID</dt>
-        <dd>{element.testid ?? "（無し）"}</dd>
-        <Lines label="概要" lines={element.overview} />
-        <Lines label="表示" lines={element.visibilityConditions} />
-        <Lines label="活性" lines={element.enabledConditions} />
-        <Lines label="入力" lines={element.inputConditions} />
-        <Lines label="操作" lines={element.operations.flatMap((operation) => [operation.trigger, ...operation.actions.map((action) => `→ ${describeAction(action)}`)])} />
-        {source !== undefined ? (
-          <>
-            <dt>原典</dt>
-            <dd data-screens-panel-source="">
-              {screen.filePath}:{source.row}
-              {source.detail !== undefined ? `（詳細 ${String(source.detail)} 行）` : ""}
-            </dd>
-          </>
-        ) : null}
-      </dl>
-    </section>
-  );
-}
-
-function labelOf(screen: PanelScreen, name: string): string {
-  const element = screen.elements.find((item) => item.name === name);
-  return element === undefined ? name : `${element.number} ${element.name}`;
-}
-
-function Lines({ label, lines }: { label: string; lines: readonly string[] }): ReactElement | null {
-  if (lines.length === 0) return null;
-  return (
-    <>
-      <dt>{label}</dt>
-      {lines.map((line) => (
-        <dd key={line}>{line}</dd>
-      ))}
-    </>
-  );
-}
-
-function describeAction(action: ActionStep): string {
-  switch (action.type) {
-    case "api":
-      return `API ${action.api.rawRef}`;
-    case "transition":
-      return `画面 ${action.transition.targetScreenId}${action.transition.targetStateId !== undefined ? ` の状態 ${action.transition.targetStateId}` : ""} へ移る`;
-    case "open-dialog":
-      return `ダイアログ ${action.dialog.dialogId} を開く`;
-    case "close-dialog":
-      return "ダイアログを閉じる";
-    case "go-back":
-      return "前の画面へ戻る";
-    case "set-state":
-      return `状態 ${action.stateChange.stateId} にする`;
-    case "note":
-      return action.text;
+      );
+    case "ambiguous":
+      return (
+        <div className="sp-result">
+          <p data-screens-panel-ambiguous={result.name}>
+            {`${result.name} の探し方に、見えている要素が ${String(result.matches)} 件当たるので、行を選ばない。撮影もこの状態では止まる。表の要素 ID か、Story の data-element を直す。`}
+          </p>
+        </div>
+      );
+    case "found":
+    case undefined:
+      return null;
   }
 }
 
 function modeMessage(storyId: string, selecting: boolean, screenKind: ModeMessage["screenKind"], elements: ModeMessage["elements"]): ModeMessage {
   return { storyId, selecting, screenKind, elements };
 }
-
-const isPanelData = (value: unknown): value is PanelData =>
-  typeof value === "object" &&
-  value !== null &&
-  "screens" in value &&
-  Array.isArray(value.screens) &&
-  "viewportOrder" in value &&
-  Array.isArray(value.viewportOrder);
 
 function usePanelData(dataUrl: string): LoadState {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
@@ -407,16 +429,3 @@ function usePanelData(dataUrl: string): LoadState {
   }, [dataUrl]);
   return state;
 }
-
-const styles = {
-  root: { padding: 12, fontSize: 13, lineHeight: 1.6 },
-  toolbar: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 },
-  columns: { display: "flex", gap: 16, alignItems: "flex-start" },
-  image: { position: "relative", flex: "0 0 45%" },
-  detail: { flex: "1 1 auto", minWidth: 0 },
-  heading: { fontSize: 14, margin: "8px 0 4px" },
-  list: { margin: 0 },
-  note: { padding: 12 },
-  child: { marginLeft: 16 },
-  badge: { position: "absolute", top: 0, left: 0, padding: "0 4px", background: BOX_COLOR, color: "#ffffff", fontSize: 11, lineHeight: "16px" },
-} as const;

@@ -104,9 +104,11 @@
       "apps/playground": {
         "entry": [
           "src/*/main.tsx",
-          "src/app/licenses-main.tsx"
+          "src/app/licenses-main.tsx",
+          "e2e/screens/check-elements.mts"
         ],
         "ignoreDependencies": [
+          "@fontsource/zen-old-mincho",
           "@codemirror/lang-go",
           "@fukuemon/go-runtime",
           "hono"

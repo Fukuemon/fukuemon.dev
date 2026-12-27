@@ -1,0 +1,174 @@
+// @vitest-environment jsdom
+import { undo } from "@codemirror/commands";
+import { EditorView } from "@codemirror/view";
+import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
+import { ToastProvider } from "@fukuemon/ui";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { nodeDefaultProject } from "../../domain/project/defaults";
+import { parseRuntimes } from "../../domain/runtime/runtimes";
+import { TERMINAL_IDLE_HINT } from "./messages.logic";
+import { NodeLayout } from "./NodeLayout.container";
+import { createNodeSession } from "./session.adapter";
+
+const { written } = vi.hoisted((): { written: string[] } => ({ written: [] }));
+
+vi.mock("@xterm/xterm/css/xterm.css", () => ({}));
+vi.mock("@xterm/addon-fit", () => ({
+  /** 何もしないアドオンの代わり。`new` で作られるので、function にする。 */
+  FitAddon: function () {
+    return {};
+  },
+}));
+vi.mock("@xterm/xterm", () => ({
+  /** xterm.js の端末の代わり。書いた文字を written に残す。`new` で作られるので、function にする。 */
+  Terminal: function () {
+    return {
+      options: {},
+      cols: 80,
+      rows: 24,
+      loadAddon() {},
+      open() {},
+      focus() {},
+      dispose() {},
+      attachCustomKeyEventHandler() {},
+      write(data: string, callback?: () => void) {
+        written.push(data);
+        callback?.();
+      },
+      onData: () => ({ dispose: () => {} }),
+    };
+  },
+}));
+
+const emptyRects: DOMRect[] = [];
+const emptyRectList: DOMRectList = {
+  length: 0,
+  item: () => null,
+  [Symbol.iterator]: () => emptyRects.values(),
+};
+
+beforeEach(() => {
+  written.length = 0;
+  vi.stubGlobal("ResizeObserver", function () {
+    return { observe() {}, unobserve() {}, disconnect() {} };
+  });
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  Object.defineProperty(Range.prototype, "getClientRects", {
+    configurable: true,
+    value: () => emptyRectList,
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(Range.prototype, "getClientRects");
+  vi.unstubAllGlobals();
+});
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+/** 記事の枠の画面を、起動の前の状態で開く。 */
+const open = async ({ supported = true }: { supported?: boolean } = {}) => {
+  const boot = vi.fn((_options: BootOptions) => new Promise<NodeRuntime>(() => {}));
+  const session = createNodeSession({
+    project: nodeDefaultProject,
+    saved: { kind: "empty" },
+    storage: {
+      load: async () => ({ kind: "empty" as const }),
+      save: async () => undefined,
+      clear: async () => undefined,
+    },
+    embedded: true,
+    boot,
+    checkSupport: async () =>
+      supported ? { supported } : { supported, reason: "unsupported-engine" },
+  });
+  await act(async () => {
+    render(
+      <ToastProvider>
+        <NodeLayout
+          embedded
+          panes={{ node: true, sql: false }}
+          selection={parseRuntimes("?runtimes=node")}
+          session={session}
+        />
+      </ToastProvider>,
+    );
+  });
+  await act(async () => {
+    await nextFrame();
+  });
+  return session;
+};
+
+const editorView = () => {
+  const content = document.querySelector<HTMLElement>(".cm-content");
+  const view = content && EditorView.findFromDOM(content);
+  if (!view) throw new Error("EditorView が無い");
+  return view;
+};
+
+describe("NodeLayout（記事の埋め込みの起動前）", () => {
+  it("端末に起動の案内を出し、起動を始めると消す", async () => {
+    const session = await open();
+    const before = written.join("");
+
+    await act(async () => {
+      void session.run();
+    });
+
+    expect({
+      before: before.includes(TERMINAL_IDLE_HINT),
+      after: written.join("").split("\u001Bc").at(-1)?.includes(TERMINAL_IDLE_HINT),
+    }).toStrictEqual({ before: true, after: false });
+  });
+
+  it("開いた直後に、エディタにフォーカスを置かない", async () => {
+    await open();
+
+    expect(editorView().hasFocus).toBe(false);
+  });
+
+  it("初期の状態に戻した後は、元に戻すで前の書き換えが戻らない", async () => {
+    // constraint: 起動の途中の「初期の状態に戻す」は起動を待つので、起動を始めない枠で確かめる
+    const session = await open({ supported: false });
+    await act(async () => {
+      // constraint: 挿入の履歴は全文の置き換えで消えるので、消した文字を書き戻せる削除で確かめる
+      editorView().dispatch({ changes: { from: 0, to: 6 } });
+    });
+
+    await act(async () => {
+      await session.reset();
+    });
+    await act(async () => {
+      undo(editorView());
+    });
+
+    expect(editorView().state.doc.toString()).toBe(nodeDefaultProject.files["index.js"]);
+  });
+
+  it("起動の前にファイルのツリーからファイルを作れる", async () => {
+    const session = await open();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "新しいファイル" }));
+    });
+    const field = document.querySelector<HTMLInputElement>(
+      '[data-testid="playground-code-files"] input',
+    );
+    if (!field) throw new Error("名前の欄が無い");
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "added.js" } });
+      fireEvent.keyDown(field, { key: "Enter" });
+    });
+
+    const tree = session.workspace.getSnapshot().files?.tree.getSnapshot();
+    expect(tree?.map((entry) => entry.path)).toContain("added.js");
+  });
+});

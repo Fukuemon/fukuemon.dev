@@ -52,6 +52,14 @@ export type StartedKernel = Pick<Vm, "connect" | "sync" | "stop" | "exited"> & {
   };
 };
 
+/**
+ * unkernel のカーネルを Worker 上で起動し、このパッケージが使う `Vm` インターフェースに包んで返す。
+ *
+ * @param imagesBaseUrl - カーネルとディスクイメージを配るベース URL
+ * @param options - 起点マニフェストと、付ける OPFS データディスク（無ければ undefined）
+ * @param start - カーネルを起動する関数。省くと `unkernel` の `createKernel` を使う
+ * @returns 起動した仮想マシンの `Vm` アダプタ
+ */
 export async function launchKernel(
   imagesBaseUrl: string,
   { manifest, disk }: LaunchOptions,
@@ -115,4 +123,10 @@ export async function launchKernel(
   };
 }
 
+/**
+ * 指定した OPFS 上のデータディスクを破棄する。
+ *
+ * @param disk - 破棄するディスクの識別子
+ * @returns 破棄の完了を待つ Promise
+ */
 export const removeKernelDisk = (disk: DiskId) => resetDataDisk({ ...disk, backend: "opfs" });

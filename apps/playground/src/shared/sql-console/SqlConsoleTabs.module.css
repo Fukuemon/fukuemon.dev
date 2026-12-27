@@ -46,7 +46,7 @@
   min-inline-size: 0;
   color: var(--app-color-text-secondary);
   font-size: var(--app-text-compact-size);
-  line-height: var(--app-text-compact-line-height);
+  line-height: var(--app-text-compact-summary-line-height);
 }
 
 .resultHeaderBadges {

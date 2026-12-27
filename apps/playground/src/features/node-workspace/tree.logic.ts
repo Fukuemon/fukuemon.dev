@@ -1,6 +1,8 @@
 import type { FileEntry } from "@fukuemon/node-runtime";
 import type { TreeNode } from "@fukuemon/ui";
 
+import { isSafeFilePath } from "@fukuemon/playground-project";
+
 type MutableNode = { id: string; label: string; children?: MutableNode[] };
 
 const parentOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
@@ -54,7 +56,7 @@ const existsMessage = (path: string) => `${path} は既にあります。別の�
 
 /**
  * 新しい項目と、名前を変えた項目の名前を確かめ、使えないときは理由の文を返す。
- * 同じパスの項目があるときは、上書きしない。`/` を含む名前と、`.` と `..` は、ほかのディレクトリを指すので断る。
+ * 同じパスの項目があるときは、上書きしない。`/` を含む名前と、`.` と `..` は、ほかのディレクトリを指すので断る。`\\` か NUL を含むパスと、`__proto__` の区切りを持つパスは、起動し直しと保存でファイルが消えるので断る。
  * FileTree の欄も同じ名前を断るが、FileTree を通らない呼び出しでもツリーの一覧にある項目を上書きしないよう、実行の前に確認する。中身を読まないディレクトリ（node_modules の下）の項目は見ない。
  */
 export function nameError(
@@ -65,6 +67,9 @@ export function nameError(
   if (name.trim() === "") return "名前を入れてください。";
   if (name.includes("/") || name === "." || name === "..") {
     return "名前に / を含めることと、. と .. だけの名前にすることはできません。";
+  }
+  if (!isSafeFilePath(path)) {
+    return "名前に \\ を含めることと、__proto__ という名前にすることはできません。別の名前にしてください。";
   }
   if (existing.has(path)) return existsMessage(path);
   return undefined;
