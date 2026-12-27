@@ -78,6 +78,10 @@ describe("applyTheme", () => {
     },
   );
 
+  it("URL の引数の名前が %74heme の場合、値を保存すること", () => {
+    expect(applied("dark", "?%74heme=light").saved).toBe("light");
+  });
+
   it.each(["?theme=sepia", "?theme=", "?theme=DARK", "?theme=%3Cscript%3E"])(
     "URL が %s の場合、保存した値を使い、書き換えないこと",
     (search) => {
@@ -196,6 +200,34 @@ describe("themeScript", () => {
       expect(root.dataset["theme"]).toBe("dark");
     });
 
+    const currentUrl = () => location.pathname + location.search + location.hash;
+
+    const choose = () => changeTheme(root, () => localStorage, "light");
+
+    it("URL の値の保存に失敗した後、選び直して保存できた場合、URL から theme を除くこと", () => {
+      const write = blockWrite();
+      run("/a?x=1&theme=dark#h");
+      write.mockRestore();
+      choose();
+      expect(currentUrl()).toBe("/a?x=1#h");
+    });
+
+    it("URL の値の保存に失敗した後、選び直した値も保存できない場合、URL を変えないこと", () => {
+      blockWrite();
+      run("/a?x=1&theme=dark#h");
+      choose();
+      expect(currentUrl()).toBe("/a?x=1&theme=dark#h");
+    });
+
+    it("theme が使えない URL で、選んだ値の保存が失敗の後に成功した場合、URL を変えないこと", () => {
+      run("/a?theme=sepia");
+      const write = blockWrite();
+      choose();
+      write.mockRestore();
+      choose();
+      expect(currentUrl()).toBe("/a?theme=sepia");
+    });
+
     it("強制色の開始と解除で data-theme を付け直し、イベントを送ること", () => {
       const forced = Object.assign(new EventTarget(), { matches: false });
       vi.stubGlobal("matchMedia", () => forced);
@@ -293,6 +325,7 @@ describe("withThemeParam", () => {
     ["https://a.test/?theme=light&x=1", "https://a.test/?x=1&theme=dark"],
     ["https://a.test/?themes=1#theme=light", "https://a.test/?themes=1&theme=dark#theme=light"],
     ["https://a.test/?%74heme=light", "https://a.test/?theme=dark"],
+    ["https://a.test/?theme=%64ark", "https://a.test/?theme=dark"],
     ["https://a.test/??theme=light", "https://a.test/??theme=light&theme=dark"],
   ])("%s に値を付けても、ほかの引数とハッシュを変えないこと", (url, expected) => {
     expect(withThemeParam(url, "dark")).toBe(expected);

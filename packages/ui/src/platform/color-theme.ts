@@ -22,7 +22,8 @@ export function parseThemeChoice(value: unknown): ThemeChoice | undefined {
  * URL の引数 `theme` か保存した値を、`html` に書く。
  * 選んだ値は `data-theme-setting` に書き、`light` と `dark` のときだけ `data-theme` にも書く。まだ選んでいないときは、どちらの属性も消す。
  * URL の値が選べる値なら、保存した値より先に使い、保存し直す。
- * 保存できない端末と、選べる値のほかでは、例外を出さず、端末の設定に従う。
+ * 保存できない端末では例外を出さず、URL の値が選べる値なら、そのページを開いている間はその値を使う。
+ * URL の値を使えないときに、保存した値が読めないか選べる値でなければ、端末の設定に従う。
  * 強制色の間は `data-theme` を書かず、画面の色を端末の設定に任せる。
  *
  * {@link themeScript} が文字列にして `head` に埋め込むので、この関数の外の名前を参照しない。
@@ -78,7 +79,7 @@ export function withoutThemeParam(search: string): string {
 /**
  * `head` に置く inline script の中身を作る。描く前に {@link applyTheme} を呼ぶ。
  * URL の `theme` は、保存できたら、ほかの引数とハッシュを残し、履歴を増やさずに URL から除く。残すと、値を選び直して読み込み直したときに URL の値へ戻るためである。
- * 保存できない端末では URL に残し、読み込み直しても URL の値になるようにする。
+ * URL の値を保存できなかったときは URL に残し、読み込み直しても URL の値になるようにする。その後にメニューで選び直した値を保存できたら、その時点で URL から除く。
  * 戻る操作でブラウザがページを復元したときは、ほかのページで選んだ値を当て直し、{@link THEME_CHANGE} を送る。このページの値を保存できていないときは、このページの値を残す。
  * 強制色が始まるときと解けるときは、このページの値から `data-theme` を付け直し、{@link THEME_CHANGE} を送る。
  */
@@ -87,10 +88,16 @@ export function themeScript(): string {
 var root=document.documentElement;
 var storage=function(){return localStorage};
 var saved=apply(root,storage,location.search);
-if(saved===true)history.replaceState(history.state,"",location.origin+location.pathname+strip(location.search)+location.hash);
+var unsaved=saved===false;
+var clean=function(){history.replaceState(history.state,"",location.origin+location.pathname+strip(location.search)+location.hash)};
+if(saved===true)clean();
 var notify=function(){root.dispatchEvent(new CustomEvent("${THEME_CHANGE}"))};
 var repaint=function(){apply(root,function(){return{getItem:function(){return root.dataset.themeSetting||null}}},"");notify()};
-root.addEventListener("${THEME_CHANGE}",function(event){if(event.detail)saved=event.detail.saved});
+root.addEventListener("${THEME_CHANGE}",function(event){
+if(!event.detail)return;
+saved=event.detail.saved;
+if(unsaved&&saved){unsaved=false;clean()}
+});
 if(typeof matchMedia==="function")matchMedia("(forced-colors: active)").addEventListener("change",repaint);
 addEventListener("pageshow",function(event){
 if(!event.persisted)return;

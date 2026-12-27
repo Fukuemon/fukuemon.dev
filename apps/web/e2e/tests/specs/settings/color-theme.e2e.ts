@@ -297,6 +297,27 @@ test.describe("ライトとダークの切り替え", () => {
     await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
   });
 
+  test("URL の値の保存に一度失敗した後に選び直した場合、読み込み直しても選んだ値になること", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const write = Storage.prototype.setItem.bind(localStorage);
+      let failed = false;
+      Storage.prototype.setItem = (key: string, value: string) => {
+        if (!failed) {
+          failed = true;
+          throw new DOMException("full", "QuotaExceededError");
+        }
+        write(key, value);
+      };
+    });
+    await page.goto("/articles?theme=dark");
+    await openMenu(page);
+    await themeItem(page, "light").click();
+    await page.reload();
+    await expect(htmlElement(page)).toHaveAttribute("data-theme", "light");
+  });
+
   test("theme が決めた値のほかの場合、URL を変えないこと", async ({ page }) => {
     await page.goto("/articles?theme=sepia");
     await expect(page).toHaveURL(/\/articles\?theme=sepia$/);
