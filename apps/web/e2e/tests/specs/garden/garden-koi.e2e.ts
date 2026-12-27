@@ -1,0 +1,215 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { htmlElement } from "../../selectors/garden";
+import { canvasPng } from "../../widgets/actions/canvas-png";
+import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
+import { meanDiff } from "../../widgets/actions/mean-diff";
+import { pauseClock } from "../../widgets/actions/pause-clock";
+import { presetSettings } from "../../widgets/actions/preset-settings";
+import { seenBefore } from "../../widgets/actions/seen-before";
+import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
+
+// constraint: SwiftShader は場面の準備に数秒かかるので、テストの時間の上限を 3 倍にする
+test.beforeEach(() => test.slow());
+test.use({ viewport: { width: 960, height: 540 }, colorScheme: "light" });
+
+const KOI_FILE = /\/_astro\/garden-koi\.adapter-.*\.js$/;
+const ENTRY_FILE = /\/_astro\/garden-entry\.adapter-.*\.js$/;
+
+/** 960×540 で、巻末の池と、プロフィールの砂の上の点 */
+const POND = { x: 560, y: 410 } as const;
+const SAND = { x: 700, y: 420 } as const;
+
+const around = ({ x, y }: { x: number; y: number }) => ({
+  x: x - 90,
+  y: y - 60,
+  width: 180,
+  height: 120,
+});
+
+/** 舞う物の無い夏の昼で庭を開き、鯉と砂のファイルが庭に足されるまで待つ */
+const openGarden = async (page: Page, motion: "on" | "off" = "on"): Promise<void> => {
+  await seenBefore(page);
+  await keepWebglFrame(page);
+  await presetSettings(page, { motion, season: "summer", time: "day" });
+  const koi = page.waitForResponse(KOI_FILE);
+  await page.goto("/");
+  await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+  await koi;
+  await waitForPresentedFrames(page, 3);
+};
+
+const picture = (page: Page, point: { x: number; y: number }) =>
+  canvasPng(page.getByTestId("top-garden-scene"), around(point));
+
+/** 時計を止めた庭を、1 コマ 50ms で `count` コマ進める */
+const advance = async (page: Page, count: number): Promise<void> => {
+  for (let i = 0; i < count; i++) await page.clock.fastForward(50);
+};
+
+const scrollToColophon = (page: Page) =>
+  page
+    .getByTestId("top-garden-colophon")
+    .evaluate((el) => el.scrollIntoView({ block: "nearest", inline: "nearest" }));
+
+test("庭を開いた場合、鯉と砂のファイルを庭の表示の後に読み込み、入口は 1 回だけ実行すること", async ({
+  page,
+}) => {
+  const statuses: [string, number][] = [];
+  page.on("response", (response) => {
+    const url = response.url();
+    if (KOI_FILE.test(url)) statuses.push(["koi", response.status()]);
+    if (ENTRY_FILE.test(url)) statuses.push(["entry", response.status()]);
+  });
+
+  await openGarden(page);
+  const timing = await page.evaluate(() => ({
+    scenes: performance.getEntriesByName("garden-scene-ready").length,
+    canvases: document.querySelectorAll("[data-garden-stage] canvas").length,
+    koiAfterScene: performance
+      .getEntriesByType("resource")
+      .some(
+        (entry) =>
+          entry.name.includes("/garden-koi.adapter-") &&
+          entry.startTime >=
+            (performance.getEntriesByName("garden-scene-ready")[0]?.startTime ?? 0),
+      ),
+  }));
+
+  expect({ statuses, ...timing }).toStrictEqual({
+    statuses: [
+      ["entry", 200],
+      ["koi", 200],
+    ],
+    scenes: 1,
+    canvases: 1,
+    koiAfterScene: true,
+  });
+});
+
+test("鯉と砂のファイルを読み込めなかった場合、庭を出したままにすること", async ({ page }) => {
+  await seenBefore(page);
+  await page.route(KOI_FILE, (route) => route.abort());
+  const warned = page.waitForEvent("console", (message) => message.type() === "warning");
+
+  await page.goto("/");
+  await warned;
+
+  await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+});
+
+test("巻末の池が表示されている場合、池の絵が動き続けること", async ({ page }) => {
+  await openGarden(page);
+  await scrollToColophon(page);
+  await waitForPresentedFrames(page, 30);
+  const before = await picture(page, POND);
+
+  await waitForPresentedFrames(page, 10);
+
+  expect(await meanDiff(page, before, await picture(page, POND))).toBeGreaterThan(0);
+});
+
+test("池を押した場合、押さないときより池の絵が大きく変わること", async ({ page }) => {
+  await page.clock.install();
+  await openGarden(page);
+  await pauseClock(page);
+  await scrollToColophon(page);
+  await advance(page, 30);
+  const calm = await picture(page, POND);
+  await advance(page, 10);
+  const before = await picture(page, POND);
+  const usual = await meanDiff(page, calm, before);
+
+  await page.mouse.click(POND.x, POND.y);
+  await advance(page, 10);
+
+  expect(await meanDiff(page, before, await picture(page, POND))).toBeGreaterThan(usual);
+});
+
+test("砂を押した場合、輪の模様が付き、11 秒を過ぎると消えること", async ({ page }) => {
+  await page.clock.install();
+  await openGarden(page);
+  await pauseClock(page);
+  await advance(page, 2);
+  const before = await picture(page, SAND);
+
+  await page.mouse.click(SAND.x, SAND.y);
+  await advance(page, 60);
+  const ringed = await meanDiff(page, before, await picture(page, SAND));
+  await advance(page, 180);
+  const faded = await meanDiff(page, before, await picture(page, SAND));
+
+  expect(ringed).toBeGreaterThan(1);
+  expect(faded).toBeLessThan(ringed / 4);
+});
+
+test("アニメーションをオフにして開いた場合、池と砂を押しても絵が変わらないこと", async ({
+  page,
+}) => {
+  await openGarden(page, "off");
+  const sand = await picture(page, SAND);
+  await page.mouse.click(SAND.x, SAND.y);
+  await waitForPresentedFrames(page, 10);
+  const sandDiff = await meanDiff(page, sand, await picture(page, SAND));
+  await scrollToColophon(page);
+  await waitForPresentedFrames(page, 3);
+  const pond = await picture(page, POND);
+  await page.mouse.click(POND.x, POND.y);
+  await waitForPresentedFrames(page, 10);
+
+  expect([sandDiff, await meanDiff(page, pond, await picture(page, POND))]).toStrictEqual([0, 0]);
+});
+
+test("Tab キーで操作した場合、庭の canvas にフォーカスが移らず、読み上げから隠れたままであること", async ({
+  page,
+}) => {
+  await openGarden(page);
+  const focused = new Set<string>();
+
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press("Tab");
+    focused.add(await page.evaluate(() => document.activeElement?.tagName ?? ""));
+  }
+
+  expect(focused).not.toContain("CANVAS");
+  await expect(page.getByTestId("top-garden-scene")).toHaveAttribute("aria-hidden", "true");
+});
+
+test.describe("幅 375px のタッチの端末", () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+  /** プロフィールの本文より上の、石の右に見えている砂の点 */
+  const TOUCH_SAND = { x: 320, y: 350 } as const;
+
+  test("砂を押した場合、輪の模様が付くこと", async ({ page }) => {
+    await openGarden(page);
+    const before = await picture(page, TOUCH_SAND);
+
+    await page.touchscreen.tap(TOUCH_SAND.x, TOUCH_SAND.y);
+    await waitForPresentedFrames(page, 40);
+
+    // constraint: 狭い画面の砂の輪は画面の下の霞に重なって淡いので、差の下限は 0 にする。舞う物の無い夏の昼は、押さなければ差が 0 になる
+    expect(await meanDiff(page, before, await picture(page, TOUCH_SAND))).toBeGreaterThan(0);
+  });
+
+  test("砂の上から縦になぞった場合、スクロールして、押す操作にならないこと", async ({ page }) => {
+    await openGarden(page);
+    await page.evaluate(() => {
+      document.documentElement.dataset["clicks"] = "0";
+      addEventListener("click", () => {
+        const root = document.documentElement;
+        root.dataset["clicks"] = String(Number(root.dataset["clicks"]) + 1);
+      });
+    });
+    const session = await page.context().newCDPSession(page);
+
+    await session.send("Input.synthesizeScrollGesture", {
+      ...TOUCH_SAND,
+      yDistance: -300,
+      gestureSourceType: "touch",
+    });
+
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    await expect(htmlElement(page)).toHaveAttribute("data-clicks", "0");
+  });
+});
