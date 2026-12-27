@@ -175,6 +175,49 @@ describe("applyStage", () => {
     expect([...r.root.classes].sort()).toStrictEqual(["scene-ready", "stage-on"]);
   });
 
+  it("6 秒の時点で組み立ての途中なら class を外さず、100ms ごとに確かめて、組み立ての後に判定する", () => {
+    const r = run({ seen: true });
+    r.root.classList.add("scene-building");
+    present(r.timers[0]).fn();
+    const during = [...r.root.classes].sort();
+    r.root.classList.remove("scene-building");
+    r.root.classList.add("scene-ready");
+    present(r.timers[1]).fn();
+    expect({
+      during,
+      after: [...r.root.classes].sort(),
+      ms: r.timers.map((t) => t.ms),
+    }).toStrictEqual({
+      during: ["scene-building", "stage-on"],
+      after: ["scene-ready", "stage-on"],
+      ms: [6000, 100],
+    });
+  });
+
+  it("組み立てが終わって場面の準備ができていないと、付けた class を外す", () => {
+    const r = run({ seen: true });
+    r.root.classList.add("scene-building");
+    present(r.timers[0]).fn();
+    r.root.classList.remove("scene-building");
+    present(r.timers[1]).fn();
+    expect([...r.root.classes]).toStrictEqual([]);
+  });
+
+  it("6 秒の後に組み立てを終え、墨の絵が届いていないと、ink-failed を付ける", () => {
+    const r = run();
+    r.root.classList.add("scene-building");
+    present(r.timers[0]).fn();
+    r.root.classList.remove("scene-building");
+    r.root.classList.add("scene-ready");
+    present(r.timers[1]).fn();
+    expect([...r.root.classes].sort()).toStrictEqual([
+      "ink-failed",
+      "intro",
+      "scene-ready",
+      "stage-on",
+    ]);
+  });
+
   it("最初の訪問と、イントロをもう一度見るときだけ、墨の絵と署名のファイルを読み込む", () => {
     expect([
       run().inks.length,
