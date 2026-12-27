@@ -28,7 +28,7 @@ export const careerDetails = (page: Page) =>
 export const careerBody = (page: Page) =>
   page.getByTestId("top-garden-career").locator("div[data-garden-margin]");
 
-/** 新しい庭で不透明度を変える本文の外枠。testid を持たないので属性で拾う */
+/** 庭で不透明度を変える本文の外枠。testid を持たないので属性で拾う */
 export const gardenContent = (page: Page) => page.locator("[data-garden-content]");
 
 /** 経歴の開いている詳細の、最初の段落 */
@@ -49,7 +49,7 @@ export const metaDescription = (page: Page) => page.locator('meta[name="descript
 /** 経歴の行の、詳細を開閉する summary。行ごとの testid で順に拾う */
 export const careerSummaries = (page: Page) => page.getByTestId(/^top-garden-career-item-\d+$/);
 
-/** プロフィールの和紙の GitHub と X のリンク。アイコンだけのリンクに名前が付いていることも確かめるので、役割と名前で拾う */
+/** プロフィールの GitHub と X のリンク。アイコンだけのリンクに名前が付いていることも確かめるので、役割と名前で拾う */
 export const profileLinks = (page: Page) =>
   page.getByTestId("top-garden-profile").getByRole("link", { name: /^(GitHub|X)$/ });
 

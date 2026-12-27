@@ -19,7 +19,7 @@ export type IntroContext = {
   readonly root: HTMLElement;
   /** 庭の操作を外すと abort する。abort した後は、イントロの listener を全て外し、class を付け直さない */
   readonly signal: AbortSignal;
-  /** 和紙の文、ヘッダー、庭の中のボタンを出す。イントロの間に 1 回だけ呼ぶ */
+  /** 本文、ヘッダー、庭の中のボタンを出す。イントロの間に 1 回だけ呼ぶ */
   readonly reveal: () => void;
   /** 庭の操作を外し、ふつうのページに戻す */
   readonly leave: () => void;

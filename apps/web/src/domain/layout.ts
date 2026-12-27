@@ -81,7 +81,7 @@ export type Mountain = {
   readonly t0: number;
 };
 
-/** 遠景の山並み。SVG の座標（1600×900）で書き、立体の場面では、最初のカメラから同じ位置に見える板に描く。 */
+/** 遠景の山並み。SVG の座標（1600×900）で書き、立体の場面では、最初のカメラから同じ位置に見えるように天球に描く。 */
 export const MOUNTAINS: readonly Mountain[] = [
   {
     peaks: [

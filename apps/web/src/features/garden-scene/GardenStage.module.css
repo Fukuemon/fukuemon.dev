@@ -13,7 +13,7 @@
   block-size: 100%;
 }
 
-/* ヘッダーは、庭を描く前から文書の流れの外に置き、庭の面の下に隠す。描いた後に外すと、本文が上へずれて CLS に数えられる */
+/* ヘッダーは、庭を描く前から文書の流れの外に置く。描いた後に外すと、本文が上へずれて CLS に数えられる */
 :global(html.stage-on [data-site-header]) {
   position: fixed;
   inset: 0 0 auto;
@@ -24,14 +24,14 @@
   z-index: 30;
 }
 
-/* 最初の訪問のイントロの間は、墨の絵の下に隠れたヘッダーと和紙の文のリンクと summary にフォーカスが移らないよう、文を出すまで隠す。和紙の文は、h1 を読み上げから隠さないよう、リンクと summary だけを隠す。head の時点では要素が無く、場面のバンドルが動くまで効かないので、inert は使わない */
+/* 最初の訪問のイントロの間は、墨の絵の下に隠れたヘッダーと本文のリンクと summary にフォーカスが移らないよう、文を出すまで隠す。本文は、h1 を読み上げから隠さないよう、リンクと summary だけを隠す。head の時点では要素が無く、場面のバンドルが動くまで効かないので、inert は使わない */
 :global(html.stage-on.intro:not(.garden-ready) [data-site-header]),
 :global(html.stage-on.intro:not(.garden-ready) [data-garden-card] a),
 :global(html.stage-on.intro:not(.garden-ready) [data-garden-card] summary) {
   visibility: hidden;
 }
 
-/* 新しい庭は本文が墨の絵より手前にあるので、文を出すまで透かす。display: none は、h1 を読み上げから隠すので使わない */
+/* 本文は墨の絵より手前にあるので、文を出すまで透かす。display: none は、h1 を読み上げから隠すので使わない */
 :global(html.stage-on.intro:not(.garden-ready) [data-garden-content]) {
   opacity: 0;
 }
@@ -115,7 +115,7 @@
   white-space: nowrap;
 }
 
-/* 新しい庭は、ページのスクロールを止めず、canvas を本文の後ろに固定し、フォーカスした要素がヘッダーと帯に隠れないようにする */
+/* ページのスクロールを止めず、canvas を本文の後ろに固定し、フォーカスした要素がヘッダーと帯に隠れないようにする */
 :global(html.stage-on) {
   overflow: visible;
   --site-header-scroll-offset: calc(4rem + var(--app-space-sm));

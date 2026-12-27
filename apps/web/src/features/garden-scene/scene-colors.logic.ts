@@ -271,7 +271,7 @@ export function mixSrgbHex(a: string, b: string, ratio: number): string {
 }
 
 /**
- * 新しい庭の、本文の後ろの余白の色と、その上の文字の色。
+ * 庭の本文の後ろの余白の色と、その上の文字の色。
  * 夜の余白は、場面の紙の色より暗くして、明るい文字を読めるようにする。
  */
 export const SCROLL_TEXT_COLORS: Readonly<

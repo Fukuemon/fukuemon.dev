@@ -123,7 +123,7 @@ function disposeScene(scene: Scene, toolkit: InkToolkit | null): void {
   for (const item of disposables) item.dispose();
 }
 
-/** 広い画面の条件。`paper.module.css` の新しい庭の狭い画面の `@media` を裏返したもの */
+/** 広い画面の条件。`paper.module.css` の庭の狭い画面の `@media` を裏返したもの */
 const WIDE_QUERY = "(width >= 48rem) and (height >= 480px)";
 
 const root = document.documentElement;

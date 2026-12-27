@@ -104,10 +104,10 @@ flowchart TD
 WebGL を使えないとき、描く途中で例外が起きたとき、WebGL のコンテキストが失われたときは、場面のバンドルが `stage-on` と `intro` を外す。  
 墨の絵と署名のファイルが届かないときは、head のスクリプトが class `ink-failed` を書き、場面のバンドルが庭を止めてふつうのページに戻す。  
 ふつうのページに戻すときは、読んでいた文が画面に残るように、スクロールの位置を合わせる。  
-イントロの各段階の時刻は、`domain/` の `intro-timing.ts` と、次の `<style>` に置く。
+イントロの各段階の時刻は、`domain/` の `intro-timing.ts` と、次の CSS に置く。
 
-- `ink-gate` の `InkGate.astro`
-- `garden-scene` の `GardenStage.astro`、`GardenMist.astro`、`GardenNav.astro`
+- `ink-gate` の `InkGate.astro` の `<style>`
+- `garden-scene` の `garden-shared.css`、`GardenStage.module.css`、`GardenMist.module.css`、`GardenNav.module.css`
 
 庭の中のボタンの並びは `garden-scene` の `GardenNav.astro` にある。
 
@@ -216,7 +216,7 @@ Esc と面の外のクリックで閉じ、閉じたら歯車にフォーカス�
 - 歯車は、トップの最後のフッターの右端に置く。
   フッターは、2px の墨の罫で本文と区切る。
   庭を出している間は、フッターの罫と背景を隠し、歯車だけを画面の右下に固定する。
-  置き場は `garden-scene` の `GardenStage.astro` にある。
+  置き場は `garden-scene` の `GardenStage.module.css` にある。
 - 庭を出している間は、場所を移るボタンの帯に、記事の画面と共通のカプセル形のガラスの面を使い、帯を左へ寄せて右に歯車の場所を空ける（共通のガラスの面は未実装）。
   幅 375px の画面でも帯と歯車を重ねず、帯のボタンと歯車をどちらも 44px 四方以上で押せるようにする。
 - キーボードのフォーカスは、ヘッダー、本文、場所を移るボタンの帯、歯車の順に進める。
