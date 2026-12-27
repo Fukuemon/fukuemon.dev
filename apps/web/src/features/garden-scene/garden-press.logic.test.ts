@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SCROLL_POND } from "./garden-layout.logic";
-import { acceptsPress, pressedPoint, type PressStart } from "./garden-press.logic";
+import { acceptsPress, exceedsSlop, pressedPoint, type PressStart } from "./garden-press.logic";
 import { scrollPose } from "./scroll-camera.logic";
 
 const START: PressStart = {
@@ -24,6 +24,17 @@ describe("acceptsPress", () => {
     ["ペンが 10px 動いた", { ...START, pointerType: "pen" }, 110, true],
   ] as const)("%s とき、押す操作にするかが合う", (_, start, x, accepted) => {
     expect(acceptsPress(start, { x, y: 100 })).toBe(accepted);
+  });
+});
+
+describe("exceedsSlop", () => {
+  it.each([
+    ["mouse", 103, false],
+    ["mouse", 104, true],
+    ["touch", 110, false],
+    ["touch", 111, true],
+  ] as const)("%s が x=%d にある場合、超えたかの判定が合う", (pointerType, x, exceeded) => {
+    expect(exceedsSlop({ ...START, pointerType }, { x, y: 100 })).toBe(exceeded);
   });
 });
 

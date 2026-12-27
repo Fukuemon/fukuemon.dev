@@ -15,7 +15,7 @@ import {
   type KoiState,
 } from "./garden-koi.logic";
 import { SCROLL_POND, SCROLL_SAND } from "./garden-layout.logic";
-import { acceptsPress, pressedPoint, type PressStart } from "./garden-press.logic";
+import { acceptsPress, exceedsSlop, pressedPoint, type PressStart } from "./garden-press.logic";
 import { INK_COMMON_GLSL, createInkColor, type InkToolkit } from "./ink/ink-materials.adapter";
 import { INK_KOI_COLORS } from "./ink/scene-colors.logic";
 import { type ScrollPose } from "./scroll-camera.logic";
@@ -92,9 +92,6 @@ void main() {
     gl_FragColor = vec4(mix(uInk, uMist, 0.2), clamp(a, 0.0, 1.0) * (0.3 + 0.5 * dry) * step(dot(e, e), 0.97));
   }
 }`;
-
-/** マウスの移動で、カーソルを調べる間隔の下限（ms） */
-const HOVER_GAP_MS = 60;
 
 /**
  * この中を押したときは、池と砂の反応にしない。操作する要素、本文の紙の塊、移動帯、ヘッダー、フッターである。
@@ -228,41 +225,69 @@ export function createGardenKoi(toolkit: InkToolkit, context: KoiContext): Garde
   const ringMeshes = createRingMeshes(toolkit, state.rings.length);
   root.add(...fishMeshes, ...ringMeshes);
 
-  const isBlocked = ({ target }: Event): boolean =>
+  const isBlocked = (target: EventTarget | null): boolean =>
     target instanceof Element && target.closest(BLOCKING_SELECTOR) !== null;
   const isPopoverOpen = (): boolean => document.querySelector(":popover-open") !== null;
 
-  /** 押せる池か砂の上なら、その地面の点を返す */
-  const targetOf = (event: MouseEvent): Readonly<{ x: number; z: number }> | null => {
-    if (isPopoverOpen() || isBlocked(event)) return null;
+  /** 画面の位置が押せる池か砂の上なら、その地面の点を返す */
+  const targetOf = (
+    target: EventTarget | null,
+    x: number,
+    y: number,
+  ): Readonly<{ x: number; z: number }> | null => {
+    if (isPopoverOpen() || isBlocked(target)) return null;
     const box = canvas.getBoundingClientRect();
-    return pressedPoint(pose(), box, {
-      x: event.clientX - box.left,
-      y: event.clientY - box.top,
-    });
+    return pressedPoint(pose(), box, { x: x - box.left, y: y - box.top });
   };
 
-  const page = document.documentElement;
-  let hoveredAt = 0;
-  let start: PressStart | null = null;
+  let press: (PressStart & Readonly<{ pointerId: number }>) | null = null;
+  const dropPress = (): void => {
+    press = null;
+  };
   // constraint: popover の面の外を押すと、pointerup で閉じて click はその後に届くので、閉じる前の pointerdown の capture で覚える
   addEventListener(
     "pointerdown",
     (event) => {
       if (!event.isPrimary) return;
-      const { clientX: x, clientY: y, pointerType } = event;
-      start = { x, y, pointerType, popoverOpen: isPopoverOpen(), blocked: isBlocked(event) };
+      const { button, clientX: x, clientY: y, pointerId, pointerType, target } = event;
+      press =
+        button === 0
+          ? {
+              x,
+              y,
+              pointerId,
+              pointerType,
+              popoverOpen: isPopoverOpen(),
+              blocked: isBlocked(target),
+            }
+          : null;
     },
     { signal, capture: true, passive: true },
   );
-  addEventListener("pointercancel", () => (start = null), { signal, capture: true });
+  // constraint: タッチの click は pointerup と別のタスクで届くことがあるので、pointerup では距離だけを調べて、始点を残す
+  const dropMovedPress = (event: PointerEvent): void => {
+    if (press?.pointerId !== event.pointerId) return;
+    if (exceedsSlop(press, { x: event.clientX, y: event.clientY })) dropPress();
+  };
+  addEventListener("pointermove", dropMovedPress, { signal, capture: true, passive: true });
+  addEventListener("pointerup", dropMovedPress, { signal, capture: true, passive: true });
+  addEventListener(
+    "pointercancel",
+    (event) => {
+      if (press?.pointerId === event.pointerId) dropPress();
+    },
+    { signal, capture: true },
+  );
+  addEventListener("contextmenu", dropPress, { signal, capture: true });
+  // constraint: capture を付けると要素の blur も受けて、フォーカスのある要素がある状態で押した直後に始点が消える
+  addEventListener("blur", dropPress, { signal });
   // constraint: iOS の Safari は、押した要素の祖先の要素に click の待ち受けが無いと click を作らないので、window には付けない
   surface.addEventListener(
     "click",
     (event) => {
-      const accepted = acceptsPress(start, { x: event.clientX, y: event.clientY });
-      start = null;
-      const point = accepted ? targetOf(event) : null;
+      const accepted = acceptsPress(press, { x: event.clientX, y: event.clientY });
+      dropPress();
+      const point = accepted ? targetOf(event.target, event.clientX, event.clientY) : null;
       const next = point && touchKoi(state, point.x, point.z);
       if (!next) return;
       state = next;
@@ -270,28 +295,33 @@ export function createGardenKoi(toolkit: InkToolkit, context: KoiContext): Garde
     },
     { signal },
   );
+
+  const page = document.documentElement;
+  let mouse: Readonly<{ x: number; y: number }> | null = null;
   addEventListener(
     "pointermove",
     (event) => {
-      if (event.pointerType !== "mouse" || event.timeStamp - hoveredAt < HOVER_GAP_MS) return;
-      hoveredAt = event.timeStamp;
-      page.style.cursor = targetOf(event) ? "pointer" : "";
+      if (event.pointerType === "mouse") mouse = { x: event.clientX, y: event.clientY };
     },
     { signal, passive: true },
   );
-  const resetCursor = (): void => {
-    page.style.cursor = "";
+  const setCursor = (cursor: "pointer" | ""): void => {
+    if (page.style.cursor !== cursor) page.style.cursor = cursor;
   };
-  addEventListener("scroll", resetCursor, { signal, passive: true });
-  signal.addEventListener("abort", resetCursor, { once: true });
+  const cursorAt = (): "pointer" | "" => {
+    if (!mouse || !pose()) return "";
+    const element = document.elementFromPoint(mouse.x, mouse.y);
+    return element && targetOf(element, mouse.x, mouse.y) ? "pointer" : "";
+  };
+  signal.addEventListener("abort", () => setCursor(""), { once: true });
 
   return {
     root,
     update(dt, near, still) {
       const step = stepKoi(state, dt, near, still);
       state = step.state;
-      // constraint: 場所の移動中と停止中は押せないので、次のマウスの移動を待たずに戻す
-      if (!pose()) resetCursor();
+      // constraint: スクロール、カメラの移動、popover の開閉はマウスの移動を起こさずに下の物を変えるので、毎コマ調べる
+      setCursor(cursorAt());
       syncMeshes(state, fishMeshes, ringMeshes, near);
       return step.demand;
     },

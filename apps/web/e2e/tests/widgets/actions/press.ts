@@ -14,6 +14,47 @@ export const pressOn = (element: Locator, at: Point) =>
     el.dispatchEvent(new PointerEvent("click", { ...init, pointerType: "mouse", detail: 1 }));
   }, at);
 
+/** `element` に、`at` の位置の指のイベントを順に送る。`pointerId` が 1 の指を主の指にする */
+export const sendPointers = (
+  element: Locator,
+  at: Point,
+  events: readonly (readonly [type: string, pointerId: number])[],
+) =>
+  element.evaluate(
+    (el, { point, list }) => {
+      for (const [type, pointerId] of list) {
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: point.x,
+            clientY: point.y,
+            pointerId,
+            isPrimary: pointerId === 1,
+            pointerType: "touch",
+          }),
+        );
+      }
+    },
+    { point: at, list: events },
+  );
+
+/** `points` の順に、その位置にある要素へマウスの移動を続けて送る */
+export const moveMouseAtOnce = (page: Page, points: readonly Point[]) =>
+  page.evaluate((list) => {
+    for (const { x, y } of list) {
+      document.elementFromPoint(x, y)?.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          clientX: x,
+          clientY: y,
+          isPrimary: true,
+          pointerType: "mouse",
+        }),
+      );
+    }
+  }, points);
+
 /** ペンで `at` を押して離す */
 export const penPress = async (page: Page, { x, y }: Point) => {
   const session = await page.context().newCDPSession(page);

@@ -21,6 +21,21 @@ const SLOP_PX = { mouse: 3, other: 10 } as const;
 const ACCEPTS_CLICK_WITHOUT_START = false;
 
 /**
+ * 押し始めから、なぞりか文字の選択とみなす距離を超えて離れたかを返す。
+ * @param start 押し始め
+ * @param at 今のポインターの位置
+ * @example
+ * ```ts
+ * const start = { x: 0, y: 0, pointerType: "mouse", popoverOpen: false, blocked: false };
+ * exceedsSlop(start, { x: 4, y: 0 }); // true
+ * ```
+ */
+export function exceedsSlop(start: PressStart, at: Point): boolean {
+  const slop = start.pointerType === "mouse" ? SLOP_PX.mouse : SLOP_PX.other;
+  return Math.hypot(at.x - start.x, at.y - start.y) > slop;
+}
+
+/**
  * 押し始めから見て、続く click を押す操作にするかを返す。
  * @param start 押し始め。pointerdown が来ていなければ null
  * @param end click の位置
@@ -33,8 +48,7 @@ const ACCEPTS_CLICK_WITHOUT_START = false;
 export function acceptsPress(start: PressStart | null, end: Point): boolean {
   if (!start) return ACCEPTS_CLICK_WITHOUT_START;
   if (start.popoverOpen || start.blocked) return false;
-  const slop = start.pointerType === "mouse" ? SLOP_PX.mouse : SLOP_PX.other;
-  return Math.hypot(end.x - start.x, end.y - start.y) <= slop;
+  return !exceedsSlop(start, end);
 }
 
 /**

@@ -1,13 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { careerBody, htmlElement, profileLinks, profileText } from "../../selectors/garden";
+import {
+  careerBody,
+  gardenContent,
+  htmlElement,
+  profileLinks,
+  profileText,
+} from "../../selectors/garden";
 import { canvasPng } from "../../widgets/actions/canvas-png";
 import { disableSceneTimeout, holdBuild, releaseBuild } from "../../widgets/actions/hold-build";
 import { keepWebglFrame } from "../../widgets/actions/keep-webgl-frame";
 import { meanDiff } from "../../widgets/actions/mean-diff";
 import { pauseClock } from "../../widgets/actions/pause-clock";
 import { presetSettings } from "../../widgets/actions/preset-settings";
-import { penPress, pressOn, swipe } from "../../widgets/actions/press";
+import {
+  moveMouseAtOnce,
+  penPress,
+  pressOn,
+  sendPointers,
+  swipe,
+} from "../../widgets/actions/press";
 import { measureDraws, probeDraws } from "../../widgets/actions/probe-draws";
 import { seenBefore } from "../../widgets/actions/seen-before";
 import { waitForPresentedFrames } from "../../widgets/waits/presented-frames";
@@ -26,12 +38,43 @@ const SAND = { x: 700, y: 420 } as const;
 /** 960×540 で、設定の面の下に見えている砂の点 */
 const LOW_SAND = { x: 700, y: 500 } as const;
 
+/** 960×540 で、プロフィールの本文の下の端の点。`TEXT_EDGE_SCROLL` までスクロールすると本文が上へ外れて砂になる */
+const TEXT_EDGE = { x: 410, y: 415 } as const;
+const TEXT_EDGE_SCROLL = 60;
+
 const around = ({ x, y }: { x: number; y: number }) => ({
   x: x - 90,
   y: y - 60,
   width: 180,
   height: 120,
 });
+
+/** 本文を包む要素が待ち受けているイベントの名前 */
+const surfaceListeners = async (page: Page): Promise<string[]> => {
+  const session = await page.context().newCDPSession(page);
+  const { result } = await session.send("Runtime.evaluate", {
+    expression: 'document.querySelector("[data-garden-content]")',
+  });
+  const { listeners } = await session.send("DOMDebugger.getEventListeners", {
+    objectId: result.objectId ?? "",
+  });
+  await session.detach();
+  return listeners.map((listener) => listener.type);
+};
+
+/** 鯉と砂のファイルの読み込みの記録が、`mark` の印より後に始まっていることを待つ */
+const expectKoiAfter = (page: Page, mark: string) =>
+  expect
+    .poll(() =>
+      page.evaluate((name) => {
+        const from = performance.getEntriesByName(name)[0]?.startTime;
+        const file = performance
+          .getEntriesByType("resource")
+          .find((entry) => entry.name.includes("/garden-koi.adapter-"));
+        return from !== undefined && file !== undefined && file.startTime >= from;
+      }, mark),
+    )
+    .toBe(true);
 
 /** 舞う物の無い夏の昼で庭を開き、鯉と砂のファイルが庭に足されるまで待つ */
 const openGarden = async (page: Page, motion: "on" | "off" = "on"): Promise<void> => {
@@ -43,8 +86,26 @@ const openGarden = async (page: Page, motion: "on" | "off" = "on"): Promise<void
   await page.goto("/");
   await expect(htmlElement(page)).toHaveClass(/garden-ready/);
   await koi;
+  await expect.poll(() => surfaceListeners(page)).toContain("click");
   await waitForPresentedFrames(page, 3);
 };
+
+/** 時計を止めた庭を進めて、砂の輪の描画の呼び出しを数える */
+const sandRings = async (page: Page): Promise<number> => {
+  await advance(page, 5);
+  const { sand, all } = await measureDraws(page, () => advance(page, 1));
+  expect(all).toBeGreaterThan(0);
+  return sand.calls;
+};
+
+const cursor = (page: Page) => page.evaluate(() => document.documentElement.style.cursor);
+
+/** 位置にある要素が、反応しない本文の塊の中か */
+const isOverText = (page: Page, point: { x: number; y: number }) =>
+  page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-garden-margin]") != null,
+    point,
+  );
 
 const picture = (page: Page, point: { x: number; y: number }) =>
   canvasPng(page.getByTestId("top-garden-scene"), around(point));
@@ -70,17 +131,10 @@ test("庭を開いた場合、鯉と砂のファイルを庭の表示の後に�
   });
 
   await openGarden(page);
+  await expectKoiAfter(page, "garden-scene-ready");
   const timing = await page.evaluate(() => ({
     scenes: performance.getEntriesByName("garden-scene-ready").length,
     canvases: document.querySelectorAll("[data-garden-stage] canvas").length,
-    koiAfterScene: performance
-      .getEntriesByType("resource")
-      .some(
-        (entry) =>
-          entry.name.includes("/garden-koi.adapter-") &&
-          entry.startTime >=
-            (performance.getEntriesByName("garden-scene-ready")[0]?.startTime ?? 0),
-      ),
   }));
 
   expect({ statuses, ...timing }).toStrictEqual({
@@ -90,7 +144,6 @@ test("庭を開いた場合、鯉と砂のファイルを庭の表示の後に�
     ],
     scenes: 1,
     canvases: 1,
-    koiAfterScene: true,
   });
 });
 
@@ -102,17 +155,9 @@ for (const how of ["スキップした", "最後まで見た"] as const) {
     await page.goto("/");
     await expect(htmlElement(page)).toHaveClass(/scene-ready/);
     if (how === "スキップした") await page.keyboard.press("Escape");
-    await koi;
+    await (await koi).finished();
 
-    const afterIntro = await page.evaluate(() => {
-      const done = performance.getEntriesByName("garden-intro-done")[0]?.startTime;
-      const file = performance
-        .getEntriesByType("resource")
-        .find((entry) => entry.name.includes("/garden-koi.adapter-"));
-      return done !== undefined && file !== undefined && file.startTime >= done;
-    });
-
-    expect(afterIntro).toBe(true);
+    await expectKoiAfter(page, "garden-intro-done");
   });
 }
 
@@ -144,16 +189,8 @@ test("初回の訪問でスキップの最後の絵を描けなかった場合�
 // constraint: iOS の Safari は、click に応える要素が押した場所の祖先に無いと click を作らない。Chromium では再現しないので、待ち受けの位置を確かめる
 test("庭を開いた場合、押す操作の click を本文を包む要素で受けること", async ({ page }) => {
   await openGarden(page);
-  const session = await page.context().newCDPSession(page);
-  const { result } = await session.send("Runtime.evaluate", {
-    expression: 'document.querySelector("[data-garden-content]")',
-  });
 
-  const { listeners } = await session.send("DOMDebugger.getEventListeners", {
-    objectId: result.objectId ?? "",
-  });
-
-  expect(listeners.map((listener) => listener.type)).toContain("click");
+  expect(await surfaceListeners(page)).toContain("click");
 });
 
 test("庭の組み立ての途中で庭の表示をオフにした場合、鯉と砂のファイルを読み込まないこと", async ({
@@ -258,59 +295,128 @@ test("本文の中、リンク、popover を閉じる操作、なぞる操作で
   await openGarden(page);
   await pauseClock(page);
   await advance(page, 2);
-  const rings = async () => {
-    await advance(page, 5);
-    const { sand, all } = await measureDraws(page, () => advance(page, 1));
-    expect(all).toBeGreaterThan(0);
-    return sand.calls;
-  };
 
   await pressOn(careerBody(page).first(), LOW_SAND);
-  expect(await rings()).toBe(0);
+  expect(await sandRings(page)).toBe(0);
   await pressOn(profileLinks(page).first(), LOW_SAND);
-  expect(await rings()).toBe(0);
+  expect(await sandRings(page)).toBe(0);
 
   await page.evaluate(() => document.querySelector<HTMLElement>("[popover]")?.showPopover());
   await page.mouse.click(LOW_SAND.x, LOW_SAND.y);
   await expect(page.getByTestId("site-settings-dialog")).toBeHidden();
-  expect(await rings()).toBe(0);
+  expect(await sandRings(page)).toBe(0);
 
   await page.mouse.move(LOW_SAND.x, LOW_SAND.y);
   await page.mouse.down();
   await page.mouse.move(LOW_SAND.x - 40, LOW_SAND.y);
   await page.mouse.up();
-  expect(await rings()).toBe(0);
+  expect(await sandRings(page)).toBe(0);
 
   const inText = await profileText(page).boundingBox();
   await page.mouse.move((inText?.x ?? 0) + 5, (inText?.y ?? 0) + 5);
   await page.mouse.down();
   await page.mouse.move(LOW_SAND.x, LOW_SAND.y);
   await page.mouse.up();
-  expect(await rings()).toBe(0);
+  expect(await sandRings(page)).toBe(0);
 
   await penPress(page, LOW_SAND);
-  expect(await rings()).toBeGreaterThan(0);
+  expect(await sandRings(page)).toBeGreaterThan(0);
 });
 
-test("マウスを砂の上に置いたまま、スクロールした場合とアニメーションをオフにした場合、カーソルを戻すこと", async ({
+test("押したまま砂の上を往復してなぞった場合、輪の模様を描かないこと", async ({ page }) => {
+  await page.clock.install();
+  await openGarden(page);
+  await pauseClock(page);
+  await advance(page, 2);
+
+  await page.mouse.move(LOW_SAND.x, LOW_SAND.y);
+  await page.mouse.down();
+  await page.mouse.move(LOW_SAND.x - 40, LOW_SAND.y);
+  await page.mouse.move(LOW_SAND.x, LOW_SAND.y);
+  await page.mouse.up();
+
+  expect(await sandRings(page)).toBe(0);
+});
+
+test("右クリックの後に押し始めの無い click が届いた場合、輪の模様を描かないこと", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await openGarden(page);
+  await pauseClock(page);
+  await advance(page, 2);
+
+  await page.mouse.click(LOW_SAND.x, LOW_SAND.y, { button: "right" });
+  await sendPointers(gardenContent(page), LOW_SAND, [["click", 1]]);
+
+  expect(await sandRings(page)).toBe(0);
+});
+
+test("押している指の cancel の後は輪の模様を描かず、別の指の cancel の後は描くこと", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await openGarden(page);
+  await pauseClock(page);
+  await advance(page, 2);
+
+  await sendPointers(gardenContent(page), LOW_SAND, [
+    ["pointerdown", 1],
+    ["pointercancel", 1],
+    ["click", 1],
+  ]);
+  expect(await sandRings(page)).toBe(0);
+
+  await sendPointers(gardenContent(page), LOW_SAND, [
+    ["pointerdown", 1],
+    ["pointercancel", 2],
+    ["click", 1],
+  ]);
+  expect(await sandRings(page)).toBeGreaterThan(0);
+});
+
+test("マウスを砂の上に置いたまま、砂が下に残るスクロールをした場合はカーソルを保ち、アニメーションをオフにした場合は戻すこと", async ({
   page,
 }) => {
   await openGarden(page);
-  const cursor = () => page.evaluate(() => document.documentElement.style.cursor);
   await page.mouse.move(SAND.x, SAND.y);
-  await expect.poll(cursor).toBe("pointer");
+  await expect.poll(() => cursor(page)).toBe("pointer");
 
   await page.evaluate(() => scrollBy(0, 10));
-  await expect.poll(cursor).toBe("");
-
-  await page.evaluate(() => scrollTo(0, 0));
   await waitForPresentedFrames(page, 10);
-  await page.mouse.move(SAND.x + 1, SAND.y);
-  await expect.poll(cursor).toBe("pointer");
+  await expect.poll(() => cursor(page)).toBe("pointer");
+
   await page.evaluate(() =>
     document.querySelector<HTMLButtonElement>('[data-setting="motion"]')?.click(),
   );
-  await expect.poll(cursor).toBe("");
+  await expect.poll(() => cursor(page)).toBe("");
+});
+
+test("マウスを置いたままスクロールして、下に本文か砂が来た場合、カーソルを合わせること", async ({
+  page,
+}) => {
+  await openGarden(page);
+  await page.mouse.move(TEXT_EDGE.x, TEXT_EDGE.y);
+  expect(await isOverText(page, TEXT_EDGE)).toBe(true);
+  await waitForPresentedFrames(page, 3);
+  expect(await cursor(page)).toBe("");
+
+  await page.evaluate((y) => scrollTo(0, y), TEXT_EDGE_SCROLL);
+  expect(await isOverText(page, TEXT_EDGE)).toBe(false);
+  await expect.poll(() => cursor(page)).toBe("pointer");
+
+  await page.evaluate(() => scrollTo(0, 0));
+  expect(await isOverText(page, TEXT_EDGE)).toBe(true);
+  await expect.poll(() => cursor(page)).toBe("");
+});
+
+test("マウスの移動が続けて届いた場合、最後の位置にカーソルを合わせること", async ({ page }) => {
+  await openGarden(page);
+  expect(await isOverText(page, TEXT_EDGE)).toBe(true);
+
+  await moveMouseAtOnce(page, [TEXT_EDGE, SAND]);
+
+  await expect.poll(() => cursor(page)).toBe("pointer");
 });
 
 test("アニメーションをオフにして開いた場合、池と砂を押しても絵が変わらないこと", async ({
