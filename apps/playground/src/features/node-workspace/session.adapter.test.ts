@@ -42,7 +42,7 @@ import {
   RESTART_READING_MESSAGE,
   SQL_PANE_QUERY,
 } from "./messages.logic";
-import { SAVE_LIMIT } from "./save-rules.logic";
+import { RESTART_READ, SAVE_LIMIT } from "./save-rules.logic";
 import { watchReloadMark } from "./reload-mark.adapter";
 import { present } from "../../shared/lib/present.logic";
 import { fakeStorage } from "../../shared/lib/fake-storage.logic";
@@ -4477,7 +4477,7 @@ describe("記事の埋め込み（embedded）", () => {
     expect(booted[1]).not.toHaveProperty("old/x.js");
   });
 
-  it("T2: 未完了の書き込みの後に a→b と c→a を完了して起動し直しても、c の中身を失わない", async () => {
+  it("T2: 未完了の書き込みの後に a→b を完了したら、c→a を断り、起動し直しても両方の中身が残る", async () => {
     const { session, booted, runtimes } = setupEmbedded(
       { kind: "empty" },
       {
@@ -4496,16 +4496,16 @@ describe("記事の埋め込み（embedded）", () => {
     vi.mocked(first.runtime.files.write).mockReturnValueOnce(new Promise(() => undefined));
     void editorFiles.write("a.js", "pending-a");
     await files.rename("a.js", "b.js");
-    await files.rename("c.js", "a.js");
+    await expect(files.rename("c.js", "a.js")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
 
     await session.restart();
 
     expect(booted[1]?.["b.js"]).toBe("pending-a");
-    expect(booted[1]?.["a.js"]).toBe("orig-c");
-    expect(booted[1]).not.toHaveProperty("c.js");
+    expect(booted[1]?.["c.js"]).toBe("orig-c");
+    expect(booted[1]).not.toHaveProperty("a.js");
   });
 
-  it("T3: 未完了の書き込みの後に a を消して b→a に改名して起動し直しても、a の下の b 由来のファイルが消えない", async () => {
+  it("T3: 未完了の書き込みの後に a を消したら、b→a を断り、起動し直しても b のファイルが残る", async () => {
     const { session, booted, runtimes } = setupEmbedded(
       { kind: "empty" },
       {
@@ -4524,16 +4524,15 @@ describe("記事の埋め込み（embedded）", () => {
     vi.mocked(first.runtime.files.write).mockReturnValueOnce(new Promise(() => undefined));
     void editorFiles.write("a/x.js", "pending-a");
     await files.remove("a");
-    await files.rename("b", "a");
+    await expect(files.rename("b", "a")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
 
     await session.restart();
 
-    expect(booted[1]?.["a/y.js"]).toBe("from-b");
-    expect(booted[1]).not.toHaveProperty("a/x.js");
-    expect(booted[1]).not.toHaveProperty("b/y.js");
+    expect(booted[1]?.["b/y.js"]).toBe("from-b");
+    expect(booted[1]).not.toHaveProperty("a/y.js");
   });
 
-  it("T4: 未完了の書き込みの後に old→new へ改名し old を作り直して old/z を書いて起動し直しても、new/z はできず old/z が残る", async () => {
+  it("T4: 未完了の書き込みの後に old→new へ改名したら、old の作り直しを断り、起動し直しても入力が new に残る", async () => {
     const { session, booted, runtimes } = setupEmbedded(
       { kind: "empty" },
       {
@@ -4552,14 +4551,12 @@ describe("記事の埋め込み（embedded）", () => {
     vi.mocked(first.runtime.files.write).mockReturnValueOnce(new Promise(() => undefined));
     void editorFiles.write("old/x.js", "pending-x");
     await files.rename("old", "new");
-    await files.createDirectory("old");
-    await editorFiles.write("old/z.js", "from-old-z");
+    await expect(files.createDirectory("old")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
 
     await session.restart();
 
     expect(booted[1]?.["new/x.js"]).toBe("pending-x");
-    expect(booted[1]?.["old/z.js"]).toBe("from-old-z");
-    expect(booted[1]).not.toHaveProperty("new/z.js");
+    expect(booted[1]).not.toHaveProperty("old/x.js");
   });
 
   it("T5: 未完了の書き込みの後に改名先を端末が書き換えて起動し直しても、エディタの入力を残す", async () => {
@@ -5486,5 +5483,70 @@ describe("記事の埋め込み（embedded）", () => {
 
     expect(session.savePending.getSnapshot()).toBe(false);
     expect(saves).toHaveLength(0);
+  });
+
+  const setupReadBeforeOperation = async (workdir: Record<string, string>) => {
+    let snapshot: (() => void) | undefined;
+    const created = setupEmbedded(
+      { kind: "empty" },
+      {
+        workdir: () => workdir,
+        customizeFake: (fake, attempt) => {
+          if (attempt !== 1) return;
+          const move = (from: string, to: string | undefined) => {
+            for (const [path, contents] of [...fake.contents]) {
+              if (path !== from && !path.startsWith(`${from}/`)) continue;
+              fake.contents.delete(path);
+              if (to !== undefined) fake.contents.set(`${to}${path.slice(from.length)}`, contents);
+            }
+            return new Promise<void>(() => undefined);
+          };
+          fake.runtime.files.rename = vi.fn((from: string, to: string) => move(from, to));
+          fake.runtime.files.remove = vi.fn((target: string) => move(target, undefined));
+          const origReadAll = fake.runtime.files.readAll;
+          snapshot = () => {
+            const entries = origReadAll(RESTART_READ);
+            fake.runtime.files.readAll = vi.fn(() => entries);
+          };
+        },
+      },
+    );
+    await created.session.start();
+    const { files } = created.session.workspace.getSnapshot();
+    if (!files || !snapshot) throw new Error("files が無い");
+    snapshot();
+    const restart = async () => {
+      const restarting = created.session.restart();
+      await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+      await restarting;
+      return created.booted[1];
+    };
+    return { files, restart };
+  };
+
+  it("must-1: 表に移動前を読み、移動が反映された後の元の名前での作成を断り、中身が残る", async () => {
+    const { files, restart } = await setupReadBeforeOperation({ a: "A" });
+    void files.rename("a", "t");
+    await expect(files.write("a", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const booted = await restart();
+    expect(booted?.["t"]).toBe("A");
+    expect(booted?.["a"]).toBeUndefined();
+  });
+
+  it("must-1: ディレクトリの移動が反映された後の元の名前でのファイル作成を断り、中身が残る", async () => {
+    const { files, restart } = await setupReadBeforeOperation({ "d/x": "X" });
+    void files.rename("d", "e");
+    await expect(files.write("d", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const booted = await restart();
+    expect(booted?.["e/x"]).toBe("X");
+  });
+
+  it("must-1: ディレクトリの削除が反映された後の同じ名前でのファイル作成を断る", async () => {
+    const { files, restart } = await setupReadBeforeOperation({ "d/x": "X" });
+    void files.remove("d");
+    await expect(files.write("d", "")).rejects.toThrow(PREVIOUS_EDIT_PENDING_MESSAGE);
+    const booted = await restart();
+    expect(booted?.["d/x"]).toBeUndefined();
+    expect(booted?.["d"]).toBeUndefined();
   });
 });

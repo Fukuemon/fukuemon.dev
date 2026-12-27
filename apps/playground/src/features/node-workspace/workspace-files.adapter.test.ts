@@ -541,7 +541,7 @@ describe("createWorkspaceFiles", () => {
     ).toHaveLength(1);
   });
 
-  it("新しいファイルの保存が終わる前に同じ名前でディレクトリを作るときは断り、終わった後・別の名前・既にあるファイルの編集では断らない", async () => {
+  it("新しいファイルの保存が終わる前に同じ名前でディレクトリを作るときは断り、終わった後・別の名前では断らず、入力が終わらない名前でも断る", async () => {
     let finishCreate: () => void = () => undefined;
     const target = fakeRuntimeFiles({
       write: vi
@@ -576,11 +576,168 @@ describe("createWorkspaceFiles", () => {
     await expect(workspace.files.createDirectory("t")).resolves.toBeUndefined();
 
     void workspace.editorFiles.write("existing", "edited");
-    await expect(workspace.files.createDirectory("existing")).resolves.toBeUndefined();
+    await expect(workspace.files.createDirectory("existing")).rejects.toThrow(
+      PREVIOUS_EDIT_PENDING_MESSAGE,
+    );
 
     const edits = recorder.stop();
     expect(
       edits.filter(({ edit }) => edit.kind === "create-directory" && edit.path === "t"),
     ).toHaveLength(1);
+  });
+
+  const pendingTarget = () =>
+    fakeRuntimeFiles({
+      write: vi.fn(() => new Promise<void>(() => undefined)),
+      createDirectory: vi.fn(() => new Promise<void>(() => undefined)),
+      rename: vi.fn(() => new Promise<void>(() => undefined)),
+      remove: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+
+  type Files = ReturnType<typeof createWorkspaceFiles>;
+  type Act = readonly [label: string, run: (workspace: Files) => Promise<void>];
+
+  const create = (path: string): Act => [`${path} を新しく作る`, (w) => w.files.write(path, "")];
+  const mkdir = (path: string): Act => [
+    `ディレクトリ ${path} を作る`,
+    (w) => w.files.createDirectory(path),
+  ];
+  const move = (from: string, to: string): Act => [
+    `${from}→${to}`,
+    (w) => w.files.rename(from, to),
+  ];
+  const del = (path: string): Act => [`${path} を削除`, (w) => w.files.remove(path)];
+  const input = (path: string): Act => [
+    `${path} へ入力`,
+    (w) => w.editorFiles.write(path, "typed"),
+  ];
+
+  const REFUSED: readonly (readonly [Act, Act])[] = [
+    [move("a", "t"), create("a")],
+    [move("d", "e"), create("d")],
+    [del("d"), create("d")],
+    [move("a.js", "b.js"), create("a.js")],
+    [del("a.js"), create("a.js")],
+    [del("lib"), create("lib")],
+    [del("lib"), create("lib/a.js")],
+    [create("t"), move("a", "t")],
+    [create("t"), create("t")],
+    [input("a"), create("a")],
+    [input("a"), move("b", "a")],
+    [input("d/x"), mkdir("d")],
+  ];
+
+  const ACCEPTED: readonly (readonly [Act, Act])[] = [
+    [mkdir("lib"), create("lib/a")],
+    [create("t"), input("t")],
+    [create("t"), move("t", "u")],
+    [create("t"), del("t")],
+    [create("t"), create("u")],
+    [input("a"), move("a", "b")],
+    [move("a.js", "b.js"), create("a.js.bak")],
+    [move("lib", "lib2"), create("lib/a.js")],
+    [move("a", "t"), create("other")],
+    [move("a", "t"), input("t")],
+  ];
+
+  const pairsOf = (rows: readonly (readonly [Act, Act])[]) =>
+    rows.map(([first, next]) => [first[0], next[0], first[1], next[1]] as const);
+
+  it.each(pairsOf(REFUSED))(
+    "未完了の「%s」の後の「%s」は断る",
+    async (_first, _next, first, next) => {
+      const workspace = createWorkspaceFiles({
+        files: pendingTarget(),
+        editorFiles: pendingTarget(),
+      });
+      void first(workspace);
+      const error = await next(workspace).catch((caught: unknown) => caught);
+      expect(isStructuralEditRefusedError(error)).toBe(true);
+      expect(error instanceof Error ? error.message : "").toBe(PREVIOUS_EDIT_PENDING_MESSAGE);
+    },
+  );
+
+  it.each(pairsOf(ACCEPTED))(
+    "未完了の「%s」の後の「%s」は断らない",
+    async (_first, _next, first, next) => {
+      const workspace = createWorkspaceFiles({
+        files: pendingTarget(),
+        editorFiles: pendingTarget(),
+      });
+      void first(workspace);
+      const refused = vi.fn();
+      void next(workspace).catch(refused);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(refused).not.toHaveBeenCalled();
+    },
+  );
+
+  const PREVIOUS_OF_A: readonly Act[] = [move("a", "t"), del("a"), input("a")];
+  const settling = (fails: boolean) => {
+    const settle = () => (fails ? Promise.reject(new Error("EIO")) : Promise.resolve());
+    let first = true;
+    const once = () => {
+      if (!first) return Promise.resolve();
+      first = false;
+      return settle();
+    };
+    return fakeRuntimeFiles({
+      write: vi.fn(once),
+      rename: vi.fn(once),
+      remove: vi.fn(once),
+    });
+  };
+
+  it.each(PREVIOUS_OF_A)(
+    "読み込みを始めた後に成功した「%s」の後は、読み込みが終わるまで a の作成を断る",
+    async (_label, first) => {
+      const target = settling(false);
+      const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+      const running = first(workspace);
+      const stop = workspace.refuseStructuralEdits();
+      await running;
+      await expect(workspace.files.write("a", "")).rejects.toThrow(RESTART_READING_MESSAGE);
+      stop();
+      await expect(workspace.files.write("a", "")).resolves.toBeUndefined();
+    },
+  );
+
+  it.each(PREVIOUS_OF_A)(
+    "読み込みを始めた後に失敗した「%s」の後は、読み込みの間も a の作成を断らない",
+    async (_label, first) => {
+      const target = settling(true);
+      const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+      const running = first(workspace);
+      workspace.refuseStructuralEdits();
+      await expect(running).rejects.toThrow("EIO");
+      await expect(workspace.files.write("a", "")).resolves.toBeUndefined();
+    },
+  );
+
+  it.each(PREVIOUS_OF_A)(
+    "前の「%s」が読み込みを始める前に成功するか失敗した後は、a の作成を断らない",
+    async (_label, first) => {
+      for (const fails of [false, true]) {
+        const target = settling(fails);
+        const workspace = createWorkspaceFiles({ files: target, editorFiles: target });
+        workspace.recordEdits();
+        await first(workspace).catch(() => undefined);
+        workspace.refuseStructuralEdits();
+        await expect(workspace.files.write("a", "")).resolves.toBeUndefined();
+      }
+    },
+  );
+
+  it("世代を捨てた後は、前の世代の未完了の操作で名前の使い直しを断らない", async () => {
+    const workspace = createWorkspaceFiles({
+      files: pendingTarget(),
+      editorFiles: pendingTarget(),
+    });
+    void workspace.files.rename("a", "t");
+    workspace.discardPendingWrites();
+    const next = fakeRuntimeFiles({ write: vi.fn(async () => undefined) });
+    workspace.switchTo({ files: next, editorFiles: next });
+    await expect(workspace.files.write("a", "")).resolves.toBeUndefined();
   });
 });

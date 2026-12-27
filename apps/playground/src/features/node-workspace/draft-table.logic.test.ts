@@ -9,6 +9,7 @@ import {
   createDraftTable,
   diffDraftTables,
   editPaths,
+  editRefusalOf,
   editsOverlap,
   existsInDraft,
   isDraftDiffEmpty,
@@ -362,19 +363,19 @@ describe("draft-table.logic", () => {
       });
     });
 
-    it("ディレクトリ内の未完了の書き込みの後にディレクトリを移し、空いた元のパスに同名ファイルを作っても、移動先へ入力が残る", () => {
-      const table = createDraftTable({ "t/x": "init-ax", a: "new-file" });
-      for (const renameTiming of ["during-read", "pending"] as const) {
-        const result = replayDraftEdits(table, [
-          { edit: { kind: "write", path: "a/x", contents: "edited" }, timing: "pending" },
-          { edit: { kind: "rename", from: "a", to: "t" }, timing: renameTiming },
-          { edit: { kind: "write", path: "a", contents: "new-file" }, timing: "before-read" },
-        ]);
-        expect(result.files).toStrictEqual({ "t/x": "edited", a: "new-file" });
-      }
+    it("editRefusalOf は、移して空いた名前を、移動が未完了の間は新しいファイルに使わせない", () => {
+      const moved: DraftEdit = { kind: "rename", from: "a", to: "t" };
+      const next = { edit: { kind: "write", path: "a", contents: "" }, isNewFile: true } as const;
+      const previous = (timing: DraftEditTiming) => [{ edit: moved, timing, isNewFile: false }];
+      expect(editRefusalOf(previous("pending"), next, false)).toBe("pending");
+      expect(editRefusalOf(previous("during-read"), next, true)).toBe("reading");
+      expect(editRefusalOf(previous("before-read"), next, true)).toBeUndefined();
+      expect(
+        editRefusalOf(previous("pending"), { ...next, isNewFile: false }, true),
+      ).toBeUndefined();
     });
 
-    it("実行環境の状態を模した全探索で、P1 と同名作成の断りの下で例外無し・触れていないファイルの保持・中身保持・期待表一致を満たす", () => {
+    describe("実行環境の状態を模した全探索（断る条件の下で、例外無し・触れていないファイルの保持・中身保持・期待表一致）", () => {
       type ExecutionState = {
         timing: DraftEditTiming;
         applied: boolean;
@@ -480,13 +481,7 @@ describe("draft-table.logic", () => {
         return true;
       };
 
-      /**
-       * 渡す側（workspace-files.adapter）で断る条件と同一パス書き込みの直列性を満たすか。
-       * - P1: during-read か pending の構造操作より後に、パスの重なる構造操作は無い。
-       * - 同一パス書き込みの直列性: 同じパスへの書き込みは完了順・反映有無が逆転しない。
-       * - 規則 1: 未完了（during-read か pending）の rename.to / create-directory.path と同じパスへの新規ファイル作成は断る。
-       * - 規則 2: 未完了（during-read か pending）の新規ファイル作成と同じパスへの create-directory は断る。
-       */
+      /** 同じパスの書き込みの直列性と、渡す側が使う editRefusalOf の断る条件を満たすか。 */
       const canAppend = (
         prevEdits: readonly DraftEdit[],
         prevStates: readonly ExecutionState[],
@@ -495,43 +490,20 @@ describe("draft-table.logic", () => {
         nextState: ExecutionState,
         nextIsNewFile: boolean,
       ): boolean => {
-        for (let i = 0; i < prevEdits.length; i++) {
-          const prevEdit = prevEdits[i];
+        const previous = prevEdits.map((edit, i) => ({
+          edit,
+          timing: prevStates[i]?.timing ?? ("pending" as const),
+          isNewFile: prevIsNewFile[i] ?? false,
+        }));
+        const next = { edit: nextEdit, isNewFile: nextIsNewFile };
+        if (editRefusalOf(previous, next, false) !== undefined) return false;
+        return prevEdits.every((prevEdit, i) => {
           const prevState = prevStates[i];
-          if (!prevEdit || !prevState) continue;
-          if (prevEdit.kind === "write") {
-            if (nextEdit.kind === "write" && nextEdit.path === prevEdit.path) {
-              if (TIMING_ORDER[prevState.timing] > TIMING_ORDER[nextState.timing]) return false;
-              if (!prevState.applied && nextState.applied) return false;
-            }
-            if (
-              nextEdit.kind === "create-directory" &&
-              prevIsNewFile[i] &&
-              prevState.timing !== "before-read" &&
-              nextEdit.path === prevEdit.path
-            ) {
-              return false;
-            }
-            continue;
-          }
-          if (
-            nextEdit.kind !== "write" &&
-            prevState.timing !== "before-read" &&
-            editsOverlap(prevEdit, nextEdit)
-          ) {
-            return false;
-          }
-          if (
-            nextEdit.kind === "write" &&
-            nextIsNewFile &&
-            prevState.timing !== "before-read" &&
-            ((prevEdit.kind === "rename" && prevEdit.to === nextEdit.path) ||
-              (prevEdit.kind === "create-directory" && prevEdit.path === nextEdit.path))
-          ) {
-            return false;
-          }
-        }
-        return true;
+          if (!prevState || prevEdit.kind !== "write" || nextEdit.kind !== "write") return true;
+          if (nextEdit.path !== prevEdit.path) return true;
+          if (TIMING_ORDER[prevState.timing] > TIMING_ORDER[nextState.timing]) return false;
+          return prevState.applied || !nextState.applied;
+        });
       };
 
       const applyRemainingInOrder = (
@@ -571,28 +543,6 @@ describe("draft-table.logic", () => {
               return true;
             }
             if (a.kind === "write" && b.kind !== "write" && sb.timing !== "before-read") {
-              return true;
-            }
-          }
-        }
-        return false;
-      };
-
-      /** 残る並び 6（F5）: 未反映の書き込みの後に、移動先がその書き込みパスと重なる rename がある場合。 */
-      const isRemainingPatternF5 = (
-        edits: readonly DraftEdit[],
-        states: readonly ExecutionState[],
-      ): boolean => {
-        for (let i = 0; i < edits.length; i++) {
-          const write = edits[i];
-          const sw = states[i];
-          if (!write || !sw || write.kind !== "write" || sw.applied) continue;
-          for (let j = i + 1; j < edits.length; j++) {
-            const rename = edits[j];
-            if (
-              rename?.kind === "rename" &&
-              (isWithinPath(write.path, rename.to) || isWithinPath(rename.to, write.path))
-            ) {
               return true;
             }
           }
@@ -726,7 +676,6 @@ describe("draft-table.logic", () => {
 
         const expectedContents = computeExpectedContents(initial, edits, states);
         const writeOverlaps = hasWriteOverlappingUnsettledStructural(edits, states);
-        const allowMissingFromF5 = isRemainingPatternF5(edits, states);
         const variants: readonly (readonly [string, DraftTable])[] = [
           ["with-empty-dirs", appliedTable],
           ["without-empty-dirs", createDraftTable(appliedTable.files)],
@@ -747,15 +696,13 @@ describe("draft-table.logic", () => {
             }
           }
 
-          if (!allowMissingFromF5) {
-            const actualValues = new Set(Object.values(actual.files));
-            for (const content of expectedContents) {
-              if (!actualValues.has(content)) {
-                expect(
-                  actualValues.has(content),
-                  `${formatCase(edits, states, variant)} missing=${content} actual=${JSON.stringify(actual.files)}`,
-                ).toBe(true);
-              }
+          const actualValues = new Set(Object.values(actual.files));
+          for (const content of expectedContents) {
+            if (!actualValues.has(content)) {
+              expect(
+                actualValues.has(content),
+                `${formatCase(edits, states, variant)} missing=${content} actual=${JSON.stringify(actual.files)}`,
+              ).toBe(true);
             }
           }
 
@@ -802,6 +749,7 @@ describe("draft-table.logic", () => {
         states: ExecutionState[],
         isNewFiles: boolean[],
         maxLength: number,
+        first: number,
       ) => {
         if (edits.length > 0) {
           verifyCase(initial, edits, states, visibleTable);
@@ -809,7 +757,8 @@ describe("draft-table.logic", () => {
         if (edits.length === maxLength) return;
 
         const actions = uiActions(visibleTable, paths, edits.length + 1);
-        for (const action of actions) {
+        for (const [index, action] of actions.entries()) {
+          if (edits.length === 0 && index !== first) continue;
           const isNewFile = action.kind === "write" && !existsAny(visibleTable, action.path);
           for (const state of ALL_STATES) {
             if (!canAppend(edits, states, isNewFiles, action, state, isNewFile)) continue;
@@ -818,7 +767,7 @@ describe("draft-table.logic", () => {
             edits.push(action);
             states.push(state);
             isNewFiles.push(isNewFile);
-            explore(initial, nextVisible, paths, edits, states, isNewFiles, maxLength);
+            explore(initial, nextVisible, paths, edits, states, isNewFiles, maxLength, first);
             isNewFiles.pop();
             states.pop();
             edits.pop();
@@ -826,14 +775,94 @@ describe("draft-table.logic", () => {
         }
       };
 
-      const flatInitial = createDraftTable({ a: "init-a", b: "init-b" });
-      explore(flatInitial, flatInitial, ["a", "b", "t"], [], [], [], 3);
-      const nestedInitial = createDraftTable({ "a/x": "init-ax", "b/x": "init-bx" });
-      explore(nestedInitial, nestedInitial, ["a", "a/x", "b", "b/x", "t"], [], [], [], 3);
+      const LAYOUTS = {
+        flat: {
+          initial: createDraftTable({ a: "init-a", b: "init-b" }),
+          paths: ["a", "b", "t"],
+          length: 4,
+        },
+        nested: {
+          initial: createDraftTable({ "a/x": "init-ax", "b/x": "init-bx" }),
+          paths: ["a", "a/x", "b", "b/x", "t"],
+          length: 3,
+        },
+      };
 
-      expect(checkedCases).toBeGreaterThan(150_000);
-      expect(exactCheckedCases).toBeGreaterThan(80_000);
-      expect(skippedConditionCases + writeOverlapCases).toBeGreaterThan(0);
+      /** 配置ごとの、最初の操作ごとの件数。並びは [確かめた, 期待表と一致を見た, 条件で外した, 書き込みが重なる] である。 */
+      const EXPECTED = {
+        flat: [
+          [182016, 52736, 450, 128830],
+          [106790, 43154, 754, 62882],
+          [182016, 52736, 450, 128830],
+          [106790, 43154, 754, 62882],
+          [116434, 43736, 20, 72678],
+          [58142, 28606, 1800, 27736],
+          [63638, 30076, 150, 33412],
+          [63638, 30076, 150, 33412],
+        ],
+        nested: [
+          [10018, 6544, 118, 3356],
+          [20122, 7000, 94, 13028],
+          [11258, 7122, 704, 3432],
+          [10018, 6544, 118, 3356],
+          [20122, 7000, 94, 13028],
+          [11258, 7122, 704, 3432],
+          [10948, 7476, 100, 3372],
+          [8100, 6510, 230, 1360],
+          [4228, 2572, 56, 1600],
+          [6352, 3424, 508, 2420],
+          [4228, 2572, 56, 1600],
+          [6352, 3424, 508, 2420],
+        ],
+      };
+
+      it.each(
+        (["flat", "nested"] as const).flatMap((name) =>
+          EXPECTED[name].map((expected, first) => ({ name, first, expected })),
+        ),
+      )("$name の最初の操作 $first", ({ name, first, expected }) => {
+        checkedCases = 0;
+        exactCheckedCases = 0;
+        skippedConditionCases = 0;
+        writeOverlapCases = 0;
+        const { initial, paths, length } = LAYOUTS[name];
+        expect(uiActions(initial, paths, 1)).toHaveLength(EXPECTED[name].length);
+        explore(initial, initial, paths, [], [], [], length, first);
+        expect([
+          checkedCases,
+          exactCheckedCases,
+          skippedConditionCases,
+          writeOverlapCases,
+        ]).toStrictEqual(expected);
+      });
     });
+  });
+
+  it("__proto__ のキーは、表の作成、名前の変更、削除の後も普通のファイルとして残る", () => {
+    const table = createDraftTable(
+      Object.fromEntries([
+        ["__proto__", "P"],
+        ["a", "A"],
+      ]),
+    );
+    const keys = (files: Readonly<Record<string, string>>) =>
+      Object.entries(files).sort(([a], [b]) => a.localeCompare(b));
+    expect(keys(table.files)).toStrictEqual([
+      ["__proto__", "P"],
+      ["a", "A"],
+    ]);
+    expect(keys(renameDraftPath(table, "a", "b").table.files)).toStrictEqual([
+      ["__proto__", "P"],
+      ["b", "A"],
+    ]);
+    expect(keys(renameDraftPath(table, "__proto__", "c").table.files)).toStrictEqual([
+      ["a", "A"],
+      ["c", "P"],
+    ]);
+    expect(keys(removeDraftPath(table, "a").table.files)).toStrictEqual([["__proto__", "P"]]);
+    const inDirectory = createDraftTable({ "d/x": "X" });
+    expect(keys(renameDraftPath(inDirectory, "d/x", "__proto__").table.files)).toStrictEqual([
+      ["__proto__", "X"],
+    ]);
   });
 });

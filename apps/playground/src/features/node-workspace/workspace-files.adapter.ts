@@ -5,7 +5,7 @@ import {
   type DraftEdit,
   type DraftEditTiming,
   type RecordedDraftEdit,
-  editsOverlap,
+  editRefusalOf,
   sameFileTree,
 } from "./draft-table.logic";
 import { PREVIOUS_EDIT_PENDING_MESSAGE, RESTART_READING_MESSAGE } from "./messages.logic";
@@ -53,7 +53,7 @@ export type WorkspaceFiles = {
   discardPendingWrites: (options?: { reset?: boolean }) => void;
   /** 書き込みの記録を始める。返す recorder の stop を呼ぶと記録を止め、未完了の操作とその間の操作の一覧を呼んだ順で返す。 */
   recordEdits: () => EditRecorder;
-  /** 構造の操作を断り始める。返す関数でやめる。書き込みは断らない。 */
+  /** 起動し直しの読み込みの間として、構造の操作と、読み込みを始めた後の操作が使った名前の再利用を断り始める。返す関数でやめる。エディタの入力は断らない。 */
   refuseStructuralEdits: () => () => void;
 };
 
@@ -68,8 +68,8 @@ type TrackedOperation = {
 
 type WriteGeneration = {
   discarded: boolean;
-  /** 起動し直しの読み込みの間か。真の間は構造の操作を断る。 */
-  isReadingForRestart: boolean;
+  /** 起動し直しの読み込みを始めた時点の settleSeq。読み込みの間でないときは undefined である。 */
+  readingSince: number | undefined;
   writeQueues: Map<string, Promise<void>>;
   onDiscard: Set<() => void>;
   operations: TrackedOperation[];
@@ -78,7 +78,7 @@ type WriteGeneration = {
 
 const createGeneration = (): WriteGeneration => ({
   discarded: false,
-  isReadingForRestart: false,
+  readingSince: undefined,
   writeQueues: new Map(),
   onDiscard: new Set(),
   operations: [],
@@ -150,7 +150,8 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
   bindTarget(initial);
 
   const trimSettled = (gen: WriteGeneration) => {
-    if (gen.recorders.size > 0) return;
+    // constraint: 読み込みの間は、完了した操作も断る判定に使うので残す
+    if (gen.recorders.size > 0 || gen.readingSince !== undefined) return;
     while (gen.operations[0]?.settled) gen.operations.shift();
   };
 
@@ -270,37 +271,41 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     }
   };
 
-  const refusalOf = (gen: WriteGeneration, edit: DraftEdit): string | undefined => {
-    if (gen.isReadingForRestart) return RESTART_READING_MESSAGE;
-    const isBlocked = gen.operations.some(
-      (entry) =>
-        !entry.settled &&
-        ((isStructuralEdit(entry.edit) && editsOverlap(entry.edit, edit)) ||
-          (edit.kind === "create-directory" &&
-            entry.isNewFile &&
-            entry.edit.kind === "write" &&
-            entry.edit.path === edit.path)),
-    );
-    return isBlocked ? PREVIOUS_EDIT_PENDING_MESSAGE : undefined;
+  const refusalOf = (
+    gen: WriteGeneration,
+    edit: DraftEdit,
+    isNewFile: boolean,
+  ): string | undefined => {
+    const { readingSince } = gen;
+    const previous = gen.operations
+      .filter((entry) => !entry.failed)
+      .map((entry) => ({
+        edit: entry.edit,
+        isNewFile: entry.isNewFile,
+        timing: classifyTiming(entry, readingSince ?? Number.POSITIVE_INFINITY),
+      }));
+    const refusal = editRefusalOf(previous, { edit, isNewFile }, readingSince !== undefined);
+    if (refusal === undefined) return undefined;
+    return refusal === "pending" ? PREVIOUS_EDIT_PENDING_MESSAGE : RESTART_READING_MESSAGE;
   };
 
-  const newFileRefusalOf = (gen: WriteGeneration, path: string): string | undefined => {
-    const isBlocked = gen.operations.some(
-      (entry) =>
-        !entry.settled &&
-        ((entry.edit.kind === "rename" && entry.edit.to === path) ||
-          (entry.edit.kind === "create-directory" && entry.edit.path === path)),
-    );
-    return isBlocked ? PREVIOUS_EDIT_PENDING_MESSAGE : undefined;
+  /** 断る条件に当たれば実行せずに拒み、そうでなければ実行して記録する。 */
+  const submit = (
+    gen: WriteGeneration,
+    edit: DraftEdit,
+    isNewFile: boolean,
+    run: () => Promise<void>,
+  ): Promise<void> => {
+    const refusal = refusalOf(gen, edit, isNewFile);
+    if (refusal !== undefined) return Promise.reject(createStructuralEditRefusedError(refusal));
+    const promise = run();
+    trackOperation(gen, edit, promise, isNewFile);
+    return promise;
   };
 
   const submitStructural = (edit: DraftEdit, run: () => Promise<void>): Promise<void> => {
     const gen = currentGeneration;
-    const refusal = refusalOf(gen, edit);
-    if (refusal !== undefined) return Promise.reject(createStructuralEditRefusedError(refusal));
-    const promise = guardOperation(gen, run);
-    trackOperation(gen, edit, promise);
-    return promise;
+    return submit(gen, edit, false, () => guardOperation(gen, run));
   };
 
   const makeApi = (kind: "files" | "editorFiles"): NodeRuntime["files"] => ({
@@ -316,16 +321,9 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     readAll: (options) => target[kind].readAll(options),
     write: (path, contents) => {
       const gen = currentGeneration;
-      const isNewFile = kind === "files";
-      if (isNewFile) {
-        const refusal = newFileRefusalOf(gen, path);
-        if (refusal !== undefined) {
-          return Promise.reject(createStructuralEditRefusedError(refusal));
-        }
-      }
-      const promise = enqueueWrite(gen, path, () => target[kind].write(path, contents));
-      trackOperation(gen, { kind: "write", path, contents }, promise, isNewFile);
-      return promise;
+      return submit(gen, { kind: "write", path, contents }, kind === "files", () =>
+        enqueueWrite(gen, path, () => target[kind].write(path, contents)),
+      );
     },
     createDirectory: (path) =>
       submitStructural({ kind: "create-directory", path }, () =>
@@ -384,9 +382,9 @@ export function createWorkspaceFiles(initial: WorkspaceFilesTarget): WorkspaceFi
     },
     refuseStructuralEdits: () => {
       const gen = currentGeneration;
-      gen.isReadingForRestart = true;
+      gen.readingSince = settleSeq;
       return () => {
-        gen.isReadingForRestart = false;
+        gen.readingSince = undefined;
       };
     },
   };

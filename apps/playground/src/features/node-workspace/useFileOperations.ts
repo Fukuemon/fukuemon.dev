@@ -36,24 +36,29 @@ export function useFileOperations({
     });
   };
 
-  /** 名前を確かめてから、新しいパスへの操作を実行し、新しいパスを返す。保存は待たずにパスを返す。FileTree は、そのパスの項目が木に出たらフォーカスを移す。 */
+  /**
+   * 名前を確かめてから、新しいパスへの操作を実行し、新しいパスを返す。保存は待たずにパスを返す。FileTree は、そのパスの項目が木に出たらフォーカスを移す。
+   * 確かめている間に初期の状態へ戻したときは、何もせずに unchanged を返す。
+   */
   const runNamed = async (
     target: NodeRuntime["files"],
     name: string,
     path: string,
-    operation: () => Promise<void>,
+    unchanged: string,
+    operation: (token: number) => Promise<void>,
   ): Promise<FileTreeResult> => {
+    const token = fileResetCount(target);
     const invalid = await nameErrorInRuntime(name, path, kinds, (at) => target.exists(at));
+    if (fileResetCount(target) !== token) return { id: unchanged };
     if (invalid !== undefined) return { error: invalid };
-    run(operation);
+    run(() => operation(token));
     return { id: path };
   };
 
   const operations = files && {
     create: (name: string, parentId: string | undefined) => {
       const path = childPath(parentId, name);
-      return runNamed(files, name, path, async () => {
-        const token = fileResetCount(files);
+      return runNamed(files, name, path, path, async (token) => {
         await files.write(path, "");
         if (fileResetCount(files) !== token) return;
         dispatch({ type: "select-item", path, isFile: true });
@@ -61,8 +66,7 @@ export function useFileOperations({
     },
     createDirectory: (name: string, parentId: string | undefined) => {
       const path = childPath(parentId, name);
-      return runNamed(files, name, path, async () => {
-        const token = fileResetCount(files);
+      return runNamed(files, name, path, path, async (token) => {
         await files.createDirectory(path);
         if (fileResetCount(files) !== token) return;
         dispatch({ type: "select-item", path, isFile: false });
@@ -71,8 +75,7 @@ export function useFileOperations({
     rename: (id: string, name: string): FileTreeResult | Promise<FileTreeResult> => {
       const to = renamedPath(id, name);
       if (to === id) return { id };
-      return runNamed(files, name, to, async () => {
-        const token = fileResetCount(files);
+      return runNamed(files, name, to, id, async (token) => {
         await files.rename(id, to);
         if (fileResetCount(files) !== token) return;
         dispatch({ type: "renamed", from: id, to });
@@ -82,10 +85,11 @@ export function useFileOperations({
       if (parentId !== undefined && !canMoveInto(parentId)) return { id };
       const name = nameOf(id);
       const to = childPath(parentId, name);
+      const token = fileResetCount(files);
       const invalid = await nameErrorInRuntime(name, to, kinds, (at) => files.exists(at));
+      if (fileResetCount(files) !== token) return { id };
       if (invalid !== undefined) return { error: invalid };
       // constraint: FileTree が移せなかった理由を出すため、runNamed と違い移し終えるまで待ち、断り以外の失敗は reject のまま返す
-      const token = fileResetCount(files);
       setFailure(undefined);
       try {
         await files.rename(id, to);
