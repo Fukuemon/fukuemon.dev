@@ -1,9 +1,9 @@
-import { present } from "../../shared/lib/present.logic";
+import { present } from "../../../shared/lib/present.logic";
 import { minifyGlsl, minifyGlslPieces } from "./glsl-minify.logic";
 
 const GLSL_MARKER = /\bvoid main\s*\(|\bprecision highp\b|\buniform (float|vec[234]|sampler2D)\b/;
 
-const ADAPTER_ID = /\/features\/garden-scene\/[^/]+\.adapter\.ts/;
+const ADAPTER_ID = /\/features\/garden-scene\/(?:[^/]+\/)?[^/]+\.adapter\.ts/;
 export const THREE_ID = /\/node_modules\/three\/build\/three\.module\.js$/;
 
 type Span = Readonly<{ start: number; end: number; text: string }>;

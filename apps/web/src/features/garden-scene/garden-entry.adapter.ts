@@ -16,8 +16,8 @@ import { createFrameLoop } from "./frame-loop.adapter";
 import { pixelRatio } from "./garden-camera.logic";
 import { runIntro, type IntroGarden } from "./garden-intro.adapter";
 import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
-import { createInkColor, createInkToolkit, type InkToolkit } from "./ink-materials.adapter";
-import { INK_TIME_PALETTES, SCROLL_TEXT_COLORS } from "./scene-colors.logic";
+import { createInkColor, createInkToolkit, type InkToolkit } from "./ink/ink-materials.adapter";
+import { INK_TIME_PALETTES, SCROLL_TEXT_COLORS } from "./ink/scene-colors.logic";
 import {
   ZERO_POSE_OFFSET,
   applyPoseOffset,

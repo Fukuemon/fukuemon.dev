@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, LineCurve3, Vector3 } from "three";
-import { present } from "../../shared/lib/present.logic";
-import { rng } from "../../shared/lib/rng";
+import { present } from "../../../shared/lib/present.logic";
+import { rng } from "../../../shared/lib/rng";
 import { TAU, type Point3 } from "./ink-geometry.logic";
 import { parseHexRgb } from "./scene-colors.logic";
 

@@ -13,9 +13,9 @@ import {
 } from "three";
 import { GATE, GATE_Z, WALL } from "../../domain/layout";
 import { present } from "../../shared/lib/present.logic";
-import { type Point3 } from "./ink-geometry.logic";
-import { type InkToolkit } from "./ink-materials.adapter";
-import { createStrokeBuilder } from "./ink-strokes.logic";
+import { type Point3 } from "./ink/ink-geometry.logic";
+import { type InkToolkit } from "./ink/ink-materials.adapter";
+import { createStrokeBuilder } from "./ink/ink-strokes.logic";
 import {
   SCROLL_BRIDGE,
   SCROLL_WALL_SEGMENTS,

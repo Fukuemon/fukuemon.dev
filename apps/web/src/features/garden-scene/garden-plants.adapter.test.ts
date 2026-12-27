@@ -2,9 +2,9 @@ import { type BufferGeometry, Group, Mesh, ShaderMaterial } from "three";
 import { describe, expect, it } from "vitest";
 import type { Season, TimeOfDay } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
-import type { LeafInstance, LeafMeshOptions } from "./ink-leaves.adapter";
-import type { InkToolkit } from "./ink-materials.adapter";
-import type { StrokeBufferData } from "./ink-strokes.logic";
+import type { LeafInstance, LeafMeshOptions } from "./ink/ink-leaves.adapter";
+import type { InkToolkit } from "./ink/ink-materials.adapter";
+import type { StrokeBufferData } from "./ink/ink-strokes.logic";
 import { createScrollFalling, createScrollPlants } from "./garden-plants.adapter";
 
 type LeafCall = Readonly<{ items: readonly LeafInstance[]; options: LeafMeshOptions }>;

@@ -18,10 +18,10 @@ import { DESIGN, MOUNTAINS, ridgeY, steppingStoneRadius } from "../../domain/lay
 import { type Season, type TimeOfDay } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
 import { rng } from "../../shared/lib/rng";
-import { createRockGeometry } from "./ink-geometry.adapter";
-import { TAU, type Point3 } from "./ink-geometry.logic";
-import { INK_COMMON_GLSL, createInkColor, type InkToolkit } from "./ink-materials.adapter";
-import { createStrokeBuilder } from "./ink-strokes.logic";
+import { createRockGeometry } from "./ink/ink-geometry.adapter";
+import { TAU, type Point3 } from "./ink/ink-geometry.logic";
+import { INK_COMMON_GLSL, createInkColor, type InkToolkit } from "./ink/ink-materials.adapter";
+import { createStrokeBuilder } from "./ink/ink-strokes.logic";
 import {
   INK_MASK_BASE_FILL,
   INK_MOUNTAIN_TINTS,
@@ -31,7 +31,7 @@ import {
   inkBlackRgba,
   inkChannelRgba,
   mixSrgbHex,
-} from "./scene-colors.logic";
+} from "./ink/scene-colors.logic";
 import {
   GATE_ROCKS,
   type MossSpot,

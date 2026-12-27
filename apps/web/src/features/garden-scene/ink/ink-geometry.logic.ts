@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, IcosahedronGeometry, Vector3 } from "three";
-import { rng } from "../../shared/lib/rng";
+import { rng } from "../../../shared/lib/rng";
 
 /** 全周のラジアン（2π） */
 export const TAU = Math.PI * 2;

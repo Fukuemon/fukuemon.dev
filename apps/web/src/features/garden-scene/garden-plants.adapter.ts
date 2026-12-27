@@ -13,17 +13,17 @@ import {
 import type { Season, TimeOfDay } from "../../domain/season";
 import { present } from "../../shared/lib/present.logic";
 import { rng } from "../../shared/lib/rng";
-import { createTubeGeometry } from "./ink-geometry.adapter";
-import { TAU, type Point3 } from "./ink-geometry.logic";
-import { INK_ATLAS_TILES, type InkAtlasTile, type LeafInstance } from "./ink-leaves.adapter";
-import { createInkColor, type InkToolkit } from "./ink-materials.adapter";
-import { createStrokeBuilder, type StrokeBuilder } from "./ink-strokes.logic";
+import { createTubeGeometry } from "./ink/ink-geometry.adapter";
+import { TAU, type Point3 } from "./ink/ink-geometry.logic";
+import { INK_ATLAS_TILES, type InkAtlasTile, type LeafInstance } from "./ink/ink-leaves.adapter";
+import { createInkColor, type InkToolkit } from "./ink/ink-materials.adapter";
+import { createStrokeBuilder, type StrokeBuilder } from "./ink/ink-strokes.logic";
 import {
   INK_PLANT_COLORS,
   INK_SEASON_PALETTES,
   INK_TIME_PALETTES,
   mixSrgbHex,
-} from "./scene-colors.logic";
+} from "./ink/scene-colors.logic";
 import {
   IRIS_SPOTS,
   SCROLL_LANTERNS,
