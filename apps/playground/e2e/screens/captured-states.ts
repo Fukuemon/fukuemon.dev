@@ -47,6 +47,7 @@ export const PLAYGROUND_SCREENS: readonly PlaygroundScreen[] = [
       ...both(
         "booting",
         "ready",
+        "terminal",
         "waiting-run",
         "install-failed",
         "boot-failed",

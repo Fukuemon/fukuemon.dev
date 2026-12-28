@@ -343,7 +343,8 @@ const TARGETS: Target[] = [
       await page.goto("/code/");
       await waitReady(page);
       if (viewport === "mobile")
-        await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
+        await byId(page, "mobile-tabs").getByRole("tab", { name: "ログ" }).click();
+      await expect(byId(page, "log-lines")).toBeVisible();
     },
     present: {
       desktop: [
@@ -377,8 +378,56 @@ const TARGETS: Target[] = [
         "「…」メニューボタン",
         "ファイルを選ぶボタン",
         "下のタブ",
-        "ターミナルの切り替え",
         "ログ",
+      ],
+    },
+  },
+  {
+    screenId: "playground-code",
+    stateId: "terminal",
+    markdown: CODE,
+    open: async (page, viewport) => {
+      await page.goto("/code/");
+      await waitReady(page);
+      if (viewport === "mobile")
+        await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
+      else await byId(page, "panel-tabs").getByRole("tab", { name: "ターミナル" }).click();
+      await expect(byId(page, "terminal").locator(".xterm-rows")).toContainText(/\S/);
+    },
+    present: {
+      desktop: [
+        "「保存」ボタン",
+        "キーの一覧",
+        "ページ見出し",
+        "「プレイグラウンド」リンク",
+        "プロジェクトの名前",
+        "保存の状態",
+        "保存の状態のヘルプ",
+        "「ライセンス」リンク",
+        "「実行」ボタン",
+        "ファイルの一覧",
+        "ファイルのタブ",
+        "パンくず",
+        "エディタ",
+        "「再読み込み」ボタン",
+        "URL の入力欄",
+        "プレビュー",
+        "パネルのタブ",
+        "「実行環境を起動し直す」ボタン",
+        "ターミナル",
+        "ステータスバー",
+      ],
+      mobile: [
+        "「保存」ボタン",
+        "ステータスバー",
+        "プロジェクトの名前",
+        "保存の状態",
+        "「実行」ボタン",
+        "「…」メニューボタン",
+        "ファイルを選ぶボタン",
+        "下のタブ",
+        "ターミナルの切り替え",
+        "ターミナル",
       ],
     },
   },
@@ -826,9 +875,7 @@ const TARGETS: Target[] = [
       await expect(frame.getByTestId("playground-code-run")).toBeEnabled();
       if (viewport === "desktop") {
         await expect(frame.getByTestId("playground-code-not-started")).toBeVisible();
-        await expect(
-          frame.getByTestId("playground-code-log").locator(".xterm-screen"),
-        ).toBeVisible();
+        await expect(frame.getByTestId("playground-code-log-lines")).toBeVisible();
       }
       return frame;
     },
@@ -1000,7 +1047,7 @@ const TARGETS: Target[] = [
         "ファイルを選ぶボタン",
         "下のタブ",
         "ターミナルの切り替え",
-        "ログ",
+        "ターミナル",
         "文字の面",
         "「端末に戻る」ボタン",
       ],
