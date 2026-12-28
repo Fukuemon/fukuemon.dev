@@ -81,12 +81,24 @@ export function SqlOnlyView({
   const [panel, setPanel] = useState<"result" | "er">("result");
   const [openTables, toggleTable] = useOpenTables();
   const [editorStates] = useState<EditorStates>(() => new Map());
+  const pending = session.pendingReset;
+  const pendingQuery = useSyncExternalStore(
+    pending.sqlQuery.subscribe,
+    pending.sqlQuery.getSnapshot,
+  );
+  const commits = useSyncExternalStore(pending.commits.subscribe, pending.commits.getSnapshot);
   const [seenResets, setSeenResets] = useState(resets);
   if (resets !== seenResets) {
     setSeenResets(resets);
     setPane("input");
   }
-  const reset = useSqlReset({ session, running, onReset: () => runRef.current?.focus() });
+  const reset = useSqlReset({
+    session,
+    running,
+    onReset: () => runRef.current?.focus(),
+    // constraint: 狭い配置では、戻した SQL が見えるように、押した直後に「エディタ」に移す
+    onPendingStart: () => setPane("input"),
+  });
 
   const noticeKinds = sqlOnlyNoticeKinds({
     canSave: session.canSave,
@@ -96,7 +108,10 @@ export function SqlOnlyView({
   const { save, done } = useManualSave(
     async (retry) => {
       const wasFailed = session.saveFailed.getSnapshot();
+      const wasPending = pending.state.getSnapshot() !== "none";
       const result = await session.save();
+      // constraint: 確定できずにやめた保存は、知らせない
+      if (wasPending && result === "failed") return { result, reruns: false };
       // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗は、ここで知らせる
       const failure =
         result === "unavailable"
@@ -142,7 +157,12 @@ export function SqlOnlyView({
     <TableList
       heading={!narrow}
       onPick={(table) => {
-        session.setQuery(appendSelect(session.query.getSnapshot(), table.identifier));
+        session.setQuery(
+          appendSelect(
+            pending.sqlQuery.getSnapshot() ?? session.query.getSnapshot(),
+            table.identifier,
+          ),
+        );
         if (!narrow) return;
         setPane("input");
         // constraint: 押したボタンは「エディタ」に替えると隠れるので、足した文のある入力欄にフォーカスを移す
@@ -194,13 +214,14 @@ export function SqlOnlyView({
         ],
       }}
       progress={progressLabel(phase, running)}
-      resets={resets}
+      resets={resets + commits}
+      pending={pendingQuery !== undefined}
       running={running}
       runButtonRef={runRef}
       fileName={session.fileName}
       status={session.status}
       stoppedHint={stoppedHint}
-      value={query}
+      value={pendingQuery ?? query}
     />
   );
 

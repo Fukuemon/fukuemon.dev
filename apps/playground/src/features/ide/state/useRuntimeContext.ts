@@ -3,7 +3,9 @@ import type { SqlDatabase, SqlResponse } from "@fukuemon/sql-runtime";
 import { type ActionDispatch, createContext, use, useSyncExternalStore } from "react";
 
 import type { EditorStates } from "../../../shared/code-editor/editor-states";
+import type { PendingResetState } from "../../../shared/store/pending-reset";
 import { createStore } from "../../../shared/store/store";
+import type { NodePendingReset } from "../session/pending-reset.adapter";
 import type { Selection, SelectionAction } from "./selection.logic";
 import type { CommandLog, ShellTerminal } from "../session/launch/log-terminal.adapter";
 import type { NodeSession } from "../session/session.adapter";
@@ -36,6 +38,8 @@ export type RuntimeValue = {
   database?: SqlDatabase;
   /** 今の実行環境の起動の進み。 */
   startup: Store<Startup>;
+  /** 確認を出さない「初期の状態に戻す」の確定待ち。確定待ちの間は、ファイルと SQL の入力欄に初期の内容を出す。 */
+  pendingReset?: NodePendingReset | undefined;
   /** install の前の注意。ターミナルのペインが、出しているかを読み、端末への入力を渡す。 */
   installWarning: NodeSession["installWarning"];
 };
@@ -54,6 +58,10 @@ const NO_TERMINAL: ShellTerminal = {
   write: () => undefined,
   resize: () => undefined,
 };
+const NO_PENDING_FILES = createStore<NodeRuntime["files"] | undefined>(undefined);
+const NO_PENDING_SQL = createStore<string | undefined>(undefined);
+const NO_PENDING_STATE = createStore<PendingResetState>("none");
+const NO_COMMITS = createStore(0);
 const NO_WORKSPACE = createStore<WorkspaceState>({ log: createStore([]), terminal: NO_TERMINAL });
 
 /** `useRuntime` が返す、今の実行環境とファイル操作、端末の状態。 */
@@ -83,13 +91,19 @@ export function useRuntime(): RuntimeSnapshot {
     workspaceStore.getSnapshot,
     workspaceStore.getSnapshot,
   );
+  const pendingStore = value.pendingReset?.files ?? NO_PENDING_FILES;
+  const pendingFiles = useSyncExternalStore(
+    pendingStore.subscribe,
+    pendingStore.getSnapshot,
+    pendingStore.getSnapshot,
+  );
   if (value.embedded) {
     return {
       project: value.project,
       embedded: true,
       runtime: workspace.runtime,
-      files: workspace.files,
-      editorFiles: workspace.editorFiles,
+      files: pendingFiles ?? workspace.files,
+      editorFiles: pendingFiles ?? workspace.editorFiles,
       log: workspace.log,
       terminal: workspace.terminal,
       reason: workspace.reason,
@@ -102,8 +116,8 @@ export function useRuntime(): RuntimeSnapshot {
       project: value.project,
       embedded: false,
       runtime: result.runtime,
-      files: result.runtime.files,
-      editorFiles: result.editorFiles ?? result.runtime.files,
+      files: pendingFiles ?? result.runtime.files,
+      editorFiles: pendingFiles ?? result.editorFiles ?? result.runtime.files,
       log: result.log,
       terminal: result.terminal,
       start: value.start,
@@ -131,7 +145,11 @@ export function useSqlEditorHistory(): {
     value.sqlResets.getSnapshot,
     value.sqlResets.getSnapshot,
   );
-  return { editorStates: value.sqlEditorStates, resets, onSqlRun: value.onSqlRun };
+  return {
+    editorStates: value.sqlEditorStates,
+    resets,
+    onSqlRun: value.onSqlRun,
+  };
 }
 
 /** DB を使うプロジェクトの、ページの PGlite。DB を使わないプロジェクトでは undefined を返す。 */
@@ -150,7 +168,52 @@ export function useSqlQuery(): [string, (sql: string) => void] {
     value.sqlQuery.getSnapshot,
     value.sqlQuery.getSnapshot,
   );
-  return [query, value.setSqlQuery];
+  const pendingStore = value.pendingReset?.sqlQuery ?? NO_PENDING_SQL;
+  const pendingQuery = useSyncExternalStore(
+    pendingStore.subscribe,
+    pendingStore.getSnapshot,
+    pendingStore.getSnapshot,
+  );
+  return [pendingQuery ?? query, value.setSqlQuery];
+}
+
+/** 描画を待たずに、今の戻した回数を読む関数を返す。 */
+export function useCurrentSqlResets(): () => number {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  return value.sqlResets.getSnapshot;
+}
+
+/** 確定待ちの状態。確定待ちは、初期の内容を出している間 active である。 */
+export function usePendingResetState(): { active: boolean; commits: number } {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const state = value.pendingReset?.state ?? NO_PENDING_STATE;
+  const commits = value.pendingReset?.commits ?? NO_COMMITS;
+  return {
+    active: useSyncExternalStore(state.subscribe, state.getSnapshot, state.getSnapshot) !== "none",
+    commits: useSyncExternalStore(commits.subscribe, commits.getSnapshot, commits.getSnapshot),
+  };
+}
+
+/** 確定待ちの間は、確定を始めて true を返す。端末の入力を捨てるために使う。 */
+export function useCommitPendingInput(): () => boolean {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const pending = value.pendingReset;
+  return () => {
+    if (!pending || pending.state.getSnapshot() === "none") return false;
+    void pending.commit();
+    return true;
+  };
+}
+
+/** 確定待ちを確定してから続けるときに呼ぶ。続けないときは false を返す。 */
+export function useSettlePendingReset(): () => Promise<boolean> {
+  const value = use(RuntimeContext);
+  if (!value) throw new Error("RuntimeContext の provider が無い");
+  const pending = value.pendingReset;
+  return async () => (pending ? pending.commit() : true);
 }
 
 /** 今の実行環境の起動の進み。起動を待たずに読める。 */

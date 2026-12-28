@@ -8,8 +8,11 @@ import { SqlSwitch, type SqlSwitchItem } from "./SqlSwitch.view";
 import { TableList } from "../../../shared/sql/tables/TableList";
 import { appendSelect, useOpenTables } from "../../../shared/sql/tables/tables";
 import {
+  useCurrentSqlResets,
   useDatabase,
+  usePendingResetState,
   useRuntime,
+  useSettlePendingReset,
   useSqlEditorHistory,
   useSqlQuery,
 } from "../state/useRuntimeContext";
@@ -72,12 +75,21 @@ function SqlPaneConsole({
   const [openTables, toggleTable] = useOpenTables();
   const switchRef = useRef<HTMLDivElement>(null);
   const read = useCallback(() => readSchema(database), [database]);
+  const pending = usePendingResetState();
+  const settle = useSettlePendingReset();
+  const currentResets = useCurrentSqlResets();
 
   const run = (sql: string) =>
-    new Promise<SqlResponse>((resolve) => {
+    new Promise<SqlResponse | undefined>((resolve) => {
       startRunning(async () => {
+        const wasPending = pending.active;
+        // constraint: 確定より先に実行すると、消える DB に実行する
+        if (!(await settle())) {
+          resolve(undefined);
+          return;
+        }
         const response = await database.run(sql);
-        onSqlRun?.(resets, response);
+        onSqlRun?.(wasPending ? currentResets() : resets, response);
         setRuns((count) => count + 1);
         resolve(response);
       });
@@ -88,6 +100,7 @@ function SqlPaneConsole({
       dense
       editorStates={editorStates}
       resets={resets}
+      pending={pending.active}
       fileName="query.sql"
       onChange={setQuery}
       runVariant="secondary"

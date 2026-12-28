@@ -20,7 +20,8 @@ export type SqlConsoleProps = {
   value: string;
   onChange: (value: string) => void;
   /** 入力欄の SQL を実行する。結果は、このコンポーネントが表に出す。 */
-  onRun: (sql: string) => Promise<SqlResponse>;
+  /** 実行しなかったときは undefined を返す。 */
+  onRun: (sql: string) => Promise<SqlResponse | undefined>;
   running: boolean;
   status: Store<DatabaseStatus>;
   /** DB が止まっている間、結果の欄に出す復帰の案内。 */
@@ -54,6 +55,8 @@ export type SqlConsoleProps = {
   editorStates?: EditorStates;
   /** 初期の状態に戻した回数。増えたときは、入力欄の元に戻す履歴を消す。 */
   resets?: number | undefined;
+  /** 確認を出さない戻しの確定待ちの間は true である。入力欄は、元の SQL と元に戻す履歴を別に保つ。 */
+  pending?: boolean | undefined;
   /** 狭い配置で、タブの並びの直上に置く帯。`dense` のときは使わない。 */
   footer?: ReactNode;
   /** 実行のボタンの行の右端に置くもの。出入りしても、入力欄の位置が動かないようにするため、行は常にある。 */
@@ -98,6 +101,7 @@ export function SqlConsole({
   runButtonRef,
   editorStates: givenStates,
   resets,
+  pending,
   actions,
   footer,
   shown: givenShown,
@@ -139,6 +143,7 @@ export function SqlConsole({
       onRun={() => void run()}
       editorStates={editorStates}
       resets={resets}
+      pending={pending}
     />
   );
   const runRow = (

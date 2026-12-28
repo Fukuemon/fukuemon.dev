@@ -108,6 +108,7 @@ export function NodeLayout({
         sqlResets: session.sqlResets,
         startup: session.startup,
         installWarning: session.installWarning,
+        pendingReset: session.pendingReset,
         onSqlRun: (resets, response) =>
           setTransaction({
             resets,

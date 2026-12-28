@@ -5,7 +5,7 @@ import styles from "./SqlInput.module.css";
 import { SQL_HINT } from "./sql-hint";
 
 type SqlInputProps = Required<Pick<SqlEditorProps, "describedBy" | "editorStates">> &
-  Pick<SqlEditorProps, "value" | "onChange" | "onRun" | "resets"> & {
+  Pick<SqlEditorProps, "value" | "onChange" | "onRun" | "resets" | "pending"> & {
     fileName: string;
     /** 入力欄の高さの下限を外し、親の高さに合わせる。 */
     dense: boolean;
@@ -21,6 +21,7 @@ export function SqlInput({
   onRun,
   editorStates,
   resets,
+  pending,
 }: SqlInputProps) {
   const file = { id: fileName, label: fileName };
   return (
@@ -47,6 +48,7 @@ export function SqlInput({
           onRun={onRun}
           editorStates={editorStates}
           resets={resets}
+          pending={pending}
           value={value}
         />
       )}

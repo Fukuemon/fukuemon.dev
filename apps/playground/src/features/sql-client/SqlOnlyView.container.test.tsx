@@ -343,7 +343,7 @@ describe("SqlOnlyView のサンプル切り替え確認", () => {
     }));
     await mount(session, postgresqlSample);
 
-    let execution: Promise<SqlResponse> | undefined;
+    let execution: Promise<SqlResponse | undefined> | undefined;
     await act(async () => {
       execution = session.execute("SELECT 1;");
       await Promise.resolve();

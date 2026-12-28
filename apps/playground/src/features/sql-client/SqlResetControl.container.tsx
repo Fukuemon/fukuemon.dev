@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import bandStyles from "../../shared/page-header/band.module.css";
+import { usePendingResetToast } from "../../shared/notices/usePendingResetToast";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../shared/page-header/test-ids";
 import { SQL_ONLY_RESET_MESSAGE } from "./messages.logic";
 import type { SqlSession } from "./session.adapter";
@@ -23,10 +24,13 @@ export function useSqlReset({
   session,
   running,
   onReset,
+  onPendingStart,
 }: {
   session: SqlSession;
   running: boolean;
   onReset: () => void;
+  /** 確認を出さない戻しを始めたときに呼ぶ。 */
+  onPendingStart?: (() => void) | undefined;
 }): {
   visible: boolean;
   failed: boolean;
@@ -43,19 +47,37 @@ export function useSqlReset({
   const [resetting, setResetting] = useState(false);
   const [failed, setFailed] = useState(false);
   const moveFocus = useRef(false);
+  const pending = session.pendingReset;
+  const pendingState = useSyncExternalStore(pending.state.subscribe, pending.state.getSnapshot);
+  const pendingFailed = useSyncExternalStore(pending.failed.subscribe, pending.failed.getSnapshot);
+  const confirmRequested = useSyncExternalStore(
+    pending.confirmRequested.subscribe,
+    pending.confirmRequested.getSnapshot,
+  );
+  usePendingResetToast({
+    pending: pendingState === "pending",
+    undo: pending.undo,
+    expire: () => void pending.commit(),
+  });
+  const dialogOpen = confirming || confirmRequested;
+  const closeDialog = () => {
+    setConfirming(false);
+    pending.confirmRequested.set(false);
+  };
 
   // constraint: <dialog> が閉じた後の描画で移す。開いている間は、ページの外が inert でフォーカスを受けない
   const focusPage = useEffectEvent(onReset);
   useEffect(() => {
-    if (!moveFocus.current || confirming) return;
+    if (!moveFocus.current || dialogOpen) return;
     moveFocus.current = false;
     focusPage();
-  }, [confirming]);
+  }, [dialogOpen]);
 
   // constraint: 戻し終えるまで確認のダイアログを閉じない。戻せなかったときは、<dialog> がフォーカスを開いた元へ戻す
   const reset = () => {
     setResetting(true);
     setFailed(false);
+    pending.failed.set(false);
     session
       .reset()
       .then(() => {
@@ -67,20 +89,28 @@ export function useSqlReset({
       })
       .finally(() => {
         setResetting(false);
-        setConfirming(false);
+        closeDialog();
       });
   };
-  const open = () => setConfirming(true);
+  const open = () => {
+    // constraint: DB を書き換えていなければ、消すのを遅らせて取り消せるようにする
+    if (session.databaseWritten.getSnapshot() || session.inTransaction.getSnapshot()) {
+      setConfirming(true);
+      return;
+    }
+    pending.start();
+    onPendingStart?.();
+  };
 
   return {
     visible: hasSaved || databaseChanged,
-    failed,
+    failed: failed || pendingFailed,
     button: (
       <Button
         data-element="「初期の状態に戻す」ボタン"
         data-kind="操作"
         data-testid="playground-code-reset"
-        disabled={running}
+        disabled={running || pendingState !== "none"}
         onClick={open}
         size="XS"
         variant="secondary"
@@ -93,7 +123,7 @@ export function useSqlReset({
       label: "初期の状態に戻す",
       onSelect: open,
       isDanger: true,
-      isDisabled: running,
+      isDisabled: running || pendingState !== "none",
       mark: { "data-element": "メニューの「初期の状態に戻す」", "data-kind": "操作" },
       testId: "playground-code-menu-reset",
     },
@@ -101,8 +131,8 @@ export function useSqlReset({
       <ConfirmDialog
         confirmLabel="初期の状態に戻す"
         isConfirming={resetting}
-        isOpen={confirming}
-        onCancel={() => setConfirming(false)}
+        isOpen={dialogOpen}
+        onCancel={closeDialog}
         onConfirm={reset}
         marks={RESET_DIALOG_MARKS}
         testIds={RESET_DIALOG_TEST_IDS}

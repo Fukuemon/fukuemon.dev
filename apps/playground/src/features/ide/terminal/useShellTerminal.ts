@@ -38,14 +38,14 @@ const hintLine = (text: string, element: Element) => {
   return `${start}${text}\u001B[0m\r\n`;
 };
 
-/** 入力をシェルの端末に送る。端末に送る全ての入力は、ここを通して onInput にも渡す。onInput が失敗しても入力は送る。 */
+/** 入力をシェルの端末に送る。端末に送る全ての入力は、ここを通して onInput にも渡す。onInput が false を返した入力は送らない。onInput が失敗しても入力は送る。 */
 const send = (
   shell: ShellTerminal,
-  onInput: ((data: string) => void) | undefined,
+  onInput: ((data: string) => boolean | void) | undefined,
   data: string,
 ) => {
   try {
-    onInput?.(data);
+    if (onInput?.(data) === false) return;
   } finally {
     shell.write(data);
   }
@@ -64,7 +64,7 @@ export function useShellTerminal({
 }: {
   shell: ShellTerminal;
   theme: VsCodeTheme;
-  onInput: ((data: string) => void) | undefined;
+  onInput: ((data: string) => boolean | void) | undefined;
   idleHint?: string | undefined;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
