@@ -46,8 +46,14 @@ test.describe("トップの本文と巻末セクション", () => {
         "整備中です。公開まで、しばらくお待ちください。",
       );
       await expect(page.getByTestId("top-garden-colophon")).toBeVisible();
-      await expect(page.getByTestId("top-garden-colophon")).not.toContainText("ご覧");
-      await expect(colophonSealRow(page)).toBeHidden();
+      await expect(page.getByTestId("top-garden-colophon")).toHaveText(
+        "記事一覧 プレイグラウンド一覧",
+        { useInnerText: true },
+      );
+      await expect(colophonSealRow(page)).toHaveCount(1);
+      await expect(colophonSealRow(page)).toHaveCSS("display", "none");
+      await expect(page.getByTestId("top-garden-colophon-articles")).toBeVisible();
+      await expect(page.getByTestId("top-garden-colophon-playground")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon-articles")).toHaveAttribute(
         "href",
         "/articles",
@@ -123,7 +129,10 @@ test.describe("トップの本文と巻末セクション", () => {
       await expect(seal).toHaveCSS("color", "rgb(253, 246, 236)");
       await expect(seal).toHaveAttribute("data-seal-visible", "");
       await expect(seal).toHaveCSS("animation-duration", "1e-05s");
-      await expect(page.getByTestId("top-garden-colophon")).not.toContainText("ご覧");
+      await expect(page.getByTestId("top-garden-colophon")).toHaveText(
+        "冬夜 記事一覧 プレイグラウンド一覧",
+        { useInnerText: true },
+      );
       await expect(page.getByTestId("top-garden-colophon-articles")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon-playground")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon-top")).toBeHidden();

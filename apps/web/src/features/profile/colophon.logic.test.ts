@@ -21,7 +21,9 @@ describe("sealText と sealLabel", () => {
     ["winter", "evening", "冬夕", "冬の夕方"],
     ["winter", "night", "冬夜", "冬の夜"],
   ])("%s と %s は、印の %s と読み上げの %s を返す", (season, time, text, label) => {
-    expect(sealText(season, time)).toBe(text);
-    expect(sealLabel(season, time)).toBe(label);
+    expect({ text: sealText(season, time), label: sealLabel(season, time) }).toStrictEqual({
+      text,
+      label,
+    });
   });
 });
