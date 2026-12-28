@@ -142,6 +142,34 @@ describe("NoticePanel", () => {
     expect(button).toHaveFocus();
   });
 
+  it("文字を変換している間の Escape キーでは面を閉じない", async () => {
+    await page.viewport(1280, 800);
+    const api = renderIntegrated();
+    act(() => {
+      api().setNotice(present(FIVE_NOTICES[2]));
+    });
+    await userEvent.click(screen.getByTestId("count-btn"));
+    fireEvent.keyDown(screen.getByTestId("notice-panel-close"), {
+      key: "Escape",
+      isComposing: true,
+    });
+    expect(screen.getByTestId("notice-panel")).toBeInTheDocument();
+  });
+
+  it("面の外を押すと面を閉じ、フォーカスを件数のボタンへ戻さない", async () => {
+    await page.viewport(1280, 800);
+    const api = renderIntegrated();
+    act(() => {
+      api().setNotice(present(FIVE_NOTICES[2]));
+    });
+    const countButton = screen.getByTestId("count-btn");
+    await userEvent.click(countButton);
+    // constraint: click ではなく pointerdown だけを送る。click は、戻されたフォーカスを mousedown の既定の動きで body へ移し、戻したことを隠す
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId("notice-panel")).toBeNull();
+    expect(document.activeElement).not.toBe(countButton);
+  });
+
   it("復帰の操作を押すと元のボタンへフォーカスを戻してから操作を呼び、「これまでの通知」には操作ボタンを出さない", async () => {
     let activeDuringAction: Element | null = null;
     const onRetry = vi.fn(() => {
