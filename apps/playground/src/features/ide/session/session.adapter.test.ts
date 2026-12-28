@@ -5945,3 +5945,65 @@ describe("記事の埋め込み（embedded）", () => {
     ]);
   });
 });
+
+describe("手動の保存", () => {
+  const written = async ({ session, visitor, latest }: ReturnType<typeof setup>) => {
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+  };
+
+  it("待たずに保存し、起動のコマンドを実行したコードは実行し直す", async () => {
+    const page = setup();
+    await written(page);
+    const commands = page.latest().handles.slice(2);
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(page.saves.map((record) => record.files["index.js"])).toStrictEqual(["c"]);
+    expect(page.session.savedAt.getSnapshot()).toBe(9);
+    expect(commands.map((handle) => handle.killed)).toStrictEqual([true, true]);
+  });
+
+  it("変更が無くても、起動のコマンドを実行したコードは実行し直す", async () => {
+    const { session } = setup();
+    await settle(session);
+    await expect(session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
+  });
+
+  it("起動の途中は、保存だけをする", async () => {
+    const { session, latest } = setup(
+      { kind: "empty" },
+      { installExit: new Promise<number>(() => undefined) },
+    );
+    await settle(session);
+    await expect(session.save()).resolves.toStrictEqual({ result: "saved", reruns: false });
+    expect(latest().calls.filter((call) => call.startsWith("node "))).toStrictEqual([]);
+  });
+
+  it("保存に失敗したときは実行し直さず、もう一度の保存で通る", async () => {
+    const page = setup();
+    const save = page.workspace.save.getMockImplementation();
+    page.workspace.save.mockRejectedValue(new Error("失敗"));
+    await written(page);
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "failed", reruns: false });
+    page.workspace.save.mockImplementation(present(save));
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
+    expect(page.saves.map((record) => record.files["index.js"])).toStrictEqual(["c"]);
+  });
+
+  it("保存できないブラウザでは unavailable を返し、実行し直さない", async () => {
+    const { session } = setup({ kind: "unavailable" });
+    await settle(session);
+    await expect(session.save()).resolves.toStrictEqual({ result: "unavailable", reruns: false });
+  });
+
+  it("保存の上限を超えたときは over-limit を返し、実行し直さない", async () => {
+    const page = setup();
+    await written(page);
+    for (let i = 0; i <= SAVE_LIMIT.files; i++) page.latest().contents.set(`f${i}`, "");
+    await expect(page.session.save()).resolves.toStrictEqual({
+      result: "over-limit",
+      reruns: false,
+    });
+  });
+});

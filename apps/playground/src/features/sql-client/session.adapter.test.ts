@@ -398,6 +398,45 @@ describe("入力欄の SQL の保存", () => {
     }).toStrictEqual({ query: "select 9;", hasSaved: true });
   });
 
+  it("手動の保存は、SQL を実行せずに終わり、保存した時刻を持つ", async () => {
+    const run = vi.fn(async () => response);
+    const { workspace } = storage();
+    const session = createSqlSession(project, () => fakeDatabase(run), {
+      saved: { kind: "empty" },
+      storage: workspace,
+      now: () => 5,
+    });
+    session.setQuery("delete from t;");
+    await expect(session.save()).resolves.toBe("saved");
+    expect(session.savedAt.getSnapshot()).toBe(5);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("手動の保存は、失敗した保存をもう一度行う", async () => {
+    const { workspace, saves } = storage();
+    const save = workspace.save;
+    let fails = 1;
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: {
+        ...workspace,
+        save: (record) => (fails-- > 0 ? Promise.reject(new Error("失敗")) : save(record)),
+      },
+    });
+    session.setQuery("select 2;");
+    await expect(session.save()).resolves.toBe("failed");
+    await expect(session.save()).resolves.toBe("saved");
+    expect(saves.map((record) => record.sql)).toStrictEqual(["select 2;"]);
+  });
+
+  it("保存できないブラウザの手動の保存は、unavailable を返す", async () => {
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "unavailable" },
+      storage: storage().workspace,
+    });
+    await expect(session.save()).resolves.toBe("unavailable");
+  });
+
   it("IndexedDB を読めないときは、canSave を false にする", () => {
     const session = createSqlSession(project, () => fakeDatabase(), {
       saved: { kind: "unavailable" },
