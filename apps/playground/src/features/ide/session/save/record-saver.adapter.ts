@@ -38,6 +38,8 @@ export type RecordSaver = {
   overLimit: Store<boolean>;
   /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページ（canSave が false）では、変更の後は戻らない。 */
   savePending: Store<boolean>;
+  /** 保存が通っていない変更があるパス。書き込みに失敗したパスも入る。ディレクトリのパスは、その下の全てを指す。保存できないページでは残り続ける。 */
+  unsavedPaths: Store<ReadonlySet<string>>;
   /** このページで最後に保存が通った時刻。まだ保存していないときと、消した後は undefined である。 */
   savedAt: Store<number | undefined>;
   /** 実行中の訪問者のファイル操作が終わるまで待つ。 */
@@ -46,8 +48,8 @@ export type RecordSaver = {
   settled: () => Promise<void>;
   /** changeCount の値が count のときまでの変更を保存できていて、未反映の書き込みの失敗が無いか。 */
   isSavedUpTo: (count: number) => boolean;
-  /** 訪問者の変更を受けたことを記録する。savePending を true にする。 */
-  noteChange: () => void;
+  /** 訪問者の変更を受けたことを記録する。savePending を true にし、paths を unsavedPaths に足す。 */
+  noteChange: (paths?: readonly string[]) => void;
   /**
    * 訪問者のファイル操作を始めたことを記録し、savePending を true にする。返す関数を操作の終わりに呼ぶ。
    * failedPath を渡した操作が失敗したときは、エディタに未反映の入力が残るため、そのパスへの新しい書き込みが成功するまで savePending を保つ。
@@ -128,7 +130,19 @@ export function createRecordSaver({
     }
     return false;
   };
+  const unsavedPaths = createStore<ReadonlySet<string>>(new Set());
+  // 変更を記録したパスと、その時点の変更の数
+  const changedPaths = new Map<string, number>();
+  const updateUnsavedPaths = () => {
+    for (const [path, count] of changedPaths) if (count <= savedUpTo) changedPaths.delete(path);
+    const next = new Set([...changedPaths.keys(), ...failedWrites.keys()]);
+    const current = unsavedPaths.getSnapshot();
+    if (next.size !== current.size || [...next].some((path) => !current.has(path))) {
+      unsavedPaths.set(next);
+    }
+  };
   const updateSavePending = () => {
+    updateUnsavedPaths();
     savePending.set(pendingWrites > 0 || failedWrites.size > 0 || savedUpTo < changes);
     if (pendingWrites > 0) return;
     const waiters = writeWaiters;
@@ -198,6 +212,7 @@ export function createRecordSaver({
     saveFailed,
     overLimit,
     savePending,
+    unsavedPaths,
     savedAt,
     writesSettled: () =>
       pendingWrites === 0
@@ -209,8 +224,9 @@ export function createRecordSaver({
       saveFailed.set(true);
     },
     isSavedUpTo: (count) => savedUpTo >= count && failedWrites.size === 0,
-    noteChange: () => {
+    noteChange: (paths = []) => {
       changes++;
+      for (const path of paths) changedPaths.set(path, changes);
       updateSavePending();
     },
     beginWrite: (failedPath) => {
@@ -322,6 +338,7 @@ export function createRecordSaver({
       failedWrites.clear();
       succeededWriteSeq.clear();
       invalidatedUpTo.clear();
+      changedPaths.clear();
       writeGeneration++;
       pendingWrites = 0;
       savedUpTo = changes;

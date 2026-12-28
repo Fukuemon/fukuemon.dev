@@ -1,7 +1,9 @@
 import { ConfirmDialog, FileTree, Notice, useNoticeCenter, useToast } from "@fukuemon/ui";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { useRuntime, useSelection } from "../state/useRuntimeContext";
+import { useRuntime, useSelection, useUnsavedPaths } from "../state/useRuntimeContext";
+import { shownFiles } from "../state/selection.logic";
+import { useFileStates } from "./useFileStates";
 import {
   FILE_FAILURE_NOTICE_ID,
   MOVE_DIALOG_MARKS,
@@ -35,6 +37,12 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
   const live = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
   const entries = live ?? projectEntries(project.files);
   const kinds = new Map(entries.map((entry) => [entry.path, entry.kind]));
+  const fileStates = useFileStates({
+    files,
+    base: project.files,
+    entries,
+    unsaved: useUnsavedPaths(),
+  });
   const { setNotice, removeNotice } = useToast();
   const { operations, removing, failure, failureCount, cancelRemove, confirmRemove } =
     useFileOperations({
@@ -93,6 +101,8 @@ export function FilesPane({ sidebar = false }: { sidebar?: boolean }) {
           dispatch({ type: "select-item", path, isFile: kinds.get(path) === "file" })
         }
         selectedId={selection.treeItem}
+        currentId={shownFiles(selection, live).activeFile}
+        fileStates={fileStates}
       />
       <ConfirmDialog
         confirmLabel="削除する"
