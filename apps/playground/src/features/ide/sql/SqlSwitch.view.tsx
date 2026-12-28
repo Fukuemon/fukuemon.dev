@@ -3,6 +3,7 @@ import { Activity, type ReactNode } from "react";
 
 import styles from "./SqlSwitch.module.css";
 
+/** SQL の切り替えで選ぶ項目。結果、テーブルの一覧、ER 図。 */
 export type SqlSwitchItem = "result" | "tables" | "er";
 
 /**

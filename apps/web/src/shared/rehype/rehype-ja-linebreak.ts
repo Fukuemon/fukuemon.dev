@@ -17,6 +17,7 @@ const PUNCT = /[、。，．・：；？！」』）】〉》〕｝]/u;
 const BREAK = /([^\s])[ \t]*\n\s*(?=([^\s]))/gu;
 const KEEP = new Set(["pre", "code", "script", "style", "textarea", "svg"]);
 
+/** text の中の、和文の間の改行を消す。改行の前後とも和文の字か、前が和文の約物のときに消し、ほかは残す。 */
 export function joinJa(text: string): string {
   return text.replace(BREAK, (m, before: string, after: string) =>
     PUNCT.test(before) || (WIDE.test(before) && WIDE.test(after)) ? before : m,

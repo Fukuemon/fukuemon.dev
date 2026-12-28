@@ -9,6 +9,7 @@ import styles from "./SqlEditor.module.css";
 
 const STATE_KEY = "query";
 
+/** SQL の入力欄の props。入力欄の値は呼ぶ側が持つ。 */
 export type SqlEditorProps = {
   value: string;
   onChange: (value: string) => void;

@@ -5,6 +5,7 @@ import { glob } from "astro/loaders";
 import type { Loader } from "astro/loaders";
 import { planSeries } from "@fukuemon/content-model";
 
+/** 記事の原稿を置くディレクトリ。`apps/web` からの相対パス。 */
 export const ARTICLES_DIR = "src/content/articles";
 
 const INDEX = /^index\.mdx?$/;

@@ -6,6 +6,7 @@ import styles from "../../layouts/Page.module.css";
 import type { SeriesPage } from "../../domain/article-list";
 import { listSeriesPaths } from "../../infrastructure/articles";
 
+/** シリーズごとに、一覧のページを書き出す。 */
 export const getStaticPaths = listSeriesPaths;
 
 type Props = SeriesPage;

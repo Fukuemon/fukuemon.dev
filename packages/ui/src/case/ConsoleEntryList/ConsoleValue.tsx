@@ -24,7 +24,9 @@ export type ConsoleValue =
   | { kind: "set"; items: readonly ConsoleValue[] }
   | { kind: "error"; name: string; message: string; stack?: readonly string[] };
 
+/** オブジェクトの項目の 1 つ。key は項目の名前の文字列で、Map のキーと違い値としては描かない。 */
 export type ConsoleProperty = { key: string; value: ConsoleValue };
+/** Map の 1 組。キーも値として描く。 */
 export type ConsoleMapEntry = { key: ConsoleValue; value: ConsoleValue };
 
 /** 1 行に並べる要素の数。超えた分は「…」にする。 */

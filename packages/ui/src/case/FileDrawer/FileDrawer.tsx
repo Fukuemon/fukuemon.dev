@@ -4,6 +4,7 @@ import type { ElementMark } from "../../base/element-mark";
 import { ModalLiveRegion } from "../../base/LiveRegion/LiveRegionScope";
 import styles from "./FileDrawer.module.css";
 
+/** 狭い画面でファイルの一覧を開くドロワーの props。開閉の状態は呼び出す側が持つ。 */
 export type FileDrawerProps = {
   /** true の間、`showModal` で開く。 */
   isOpen: boolean;
@@ -26,6 +27,13 @@ export type FileDrawerProps = {
  * 狭い配置で、ファイルの木を画面の左から重ねて出すモーダルの面。`<dialog>` の `showModal` で開き、外を操作できなくする。
  * 面は横から滑らせず、濃度を上げて出す（packages/ui/adr/radius-shadow-and-stitch.md）。影を付けず、外を覆う薄い墨の面と右の縁の枠でペインと見分ける（packages/ui/design/components.md）。
  * 閉じると、ブラウザが開く前にフォーカスのあった要素へフォーカスを戻す。
+ *
+ * @param props - 開閉の状態、題と中身
+ * @returns `<dialog>` 要素。閉じている間も描き、isOpen に合わせて開閉する
+ * @example
+ * ```tsx
+ * <FileDrawer isOpen={isOpen} onClose={close} title="プロジェクト">{tree}</FileDrawer>
+ * ```
  */
 export function FileDrawer({
   isOpen,

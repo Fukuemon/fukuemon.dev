@@ -14,8 +14,10 @@ export type Selection = {
   bottom?: BottomTab;
 };
 
+/** 下のパネルと、狭い配置のターミナルの切り替えのタブ。ログ、コンソール、HTTP、ターミナル、SQL、ER 図。 */
 export type BottomTab = "log" | "console" | "http" | "terminal" | "sql" | "er";
 
+/** 画面の選択の状態を変える操作。`renamed` と `removed` は、ツリーで項目の名前を変えたか、移したか、消したときに送る。 */
 export type SelectionAction =
   | { type: "select-item"; path: string; isFile: boolean }
   | { type: "select-tab"; path: string }
@@ -26,6 +28,7 @@ export type SelectionAction =
   | { type: "select-exchange"; id: string }
   | { type: "select-bottom"; tab: BottomTab };
 
+/** 開いた直後の選択。`open` のファイルだけを開き、ツリーでも選ぶ。 */
 export const initialSelection = (open: string): Selection => ({
   treeItem: open,
   openFiles: [open],
@@ -35,6 +38,10 @@ export const initialSelection = (open: string): Selection => ({
 const move = (path: string, from: string, to: string) =>
   isWithin(path, from) ? to + path.slice(from.length) : path;
 
+/**
+ * 選択の状態を次の状態にする。ディレクトリを選んでもタブには開かない。
+ * 閉じたタブが開いていたファイルなら、同じ位置か最後のタブを選ぶ。消した項目の下のファイルは、タブと選択から外す。
+ */
 export function selectionReducer(state: Selection, action: SelectionAction): Selection {
   switch (action.type) {
     case "select-item":

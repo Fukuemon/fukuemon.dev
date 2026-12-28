@@ -32,6 +32,13 @@ const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
  * Button と同じ見た目のクラス。React を配らない Astro のページに素の `<button>` を置くときに使う。
  * 輪は要素に `data-focus-ring="outer"` を付けて受ける。
  * Node で動くコード（astro.config.ts から読む rehype のプラグインなど）は、CSS Modules を読めないので、この関数を import しない。
+ *
+ * @param options - ボタンの種類と高さ。省くと primary の M
+ * @returns CSS Modules のクラス名を空白でつないだ文字列
+ * @example
+ * ```tsx
+ * <button type="button" className={buttonClassName({ variant: "secondary" })} data-focus-ring="outer">開く</button>
+ * ```
  */
 export const buttonClassName = ({ variant = "primary", size = "M" }: ButtonStyleOptions = {}) =>
   clsx(

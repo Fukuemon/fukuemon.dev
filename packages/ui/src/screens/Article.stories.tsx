@@ -43,7 +43,7 @@ const ARTICLES = [
   { title: "Cookie の属性を確かめる", date: "2026-10-02" },
 ];
 
-// 挿絵は記事の一覧の冒頭にだけ置き、記事の本文には置かない
+/** 挿絵は記事の一覧の冒頭にだけ置き、記事の本文には置かない。 */
 export const List: Story = {
   name: "記事の一覧",
   parameters: { screens: { screenId: "article-list", stateId: "initial" } },

@@ -29,7 +29,7 @@ function Screen({ load, embedded }: { load: ScreenLoad; embedded: boolean }) {
       );
     case "sql":
       return (
-        <CodeMain column embedded={embedded}>
+        <CodeMain column={mode !== "wide"} embedded={embedded}>
           <SqlOnlyView
             embedded={embedded}
             session={load.session}

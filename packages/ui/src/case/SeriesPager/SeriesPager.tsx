@@ -9,6 +9,7 @@ export type SeriesPagerLink = {
   href: string;
 };
 
+/** SeriesPager の props。prev と next は、隣の記事があるときだけ渡す。 */
 export type SeriesPagerProps = {
   /** シリーズの名前。`<nav>` の名前を「シリーズ <名前>」にする。 */
   series: string;
@@ -30,6 +31,13 @@ export type SeriesPagerProps = {
 /**
  * シリーズの中の位置と、前と次の記事へのリンク。hover で、記事の題の下に 2px の罫を行ごとに引く。罫は題の下線に重なるので、下線が太くなる形に見える。
  * 広い画面では前を左、次を右に並べ、前が無くても次は右に置く。
+ *
+ * @param props - シリーズの名前、今の位置と、前後の記事
+ * @returns 位置と前後のリンクを持つ `<nav>` 要素。prev と next の両方が無いときは、リンクの行を描かない
+ * @example
+ * ```tsx
+ * <SeriesPager series="入門" position={2} total={3} prev={{ title: "1 本目", href: "/articles/intro/1" }} />
+ * ```
  */
 export function SeriesPager({
   series,

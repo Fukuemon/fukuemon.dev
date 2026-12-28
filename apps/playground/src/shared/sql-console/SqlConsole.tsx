@@ -1,4 +1,5 @@
 import type { DatabaseStatus, SqlResponse, Store } from "@fukuemon/sql-runtime";
+import { SplitPane } from "@fukuemon/ui";
 import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from "react";
 
 import type { EditorStates } from "../code-editor/editor-states";
@@ -61,10 +62,20 @@ export type SqlConsoleProps = {
    * 値は、onRun が返した結果で呼ぶ側が替える。
    */
   shown?: { value: ShownResult | undefined };
+  /**
+   * 広い配置の下の領域を組み立てる。渡すと、結果の欄は見出しを描かず、件数と時間などの文を引数で受け取る。
+   * 渡さないときは、見出しを含む結果の欄をそのまま置く。`dense` のときは使わない。
+   */
+  renderWideResults?: (parts: {
+    results: ReactNode;
+    resultSummary: string | undefined;
+    truncatedSummary: string | undefined;
+  }) => ReactNode;
 };
 
 /**
  * SQL の入力欄、実行のボタン、結果の表と実行計画。
+ * 広い配置（`dense` でないとき）は、入力欄と実行の行を上、結果を下に置き、境界を動かして高さを変える。親の高さを埋めるので、呼ぶ側が高さを与える。
  * dense のときは、入力欄と操作を上に置いたまま、結果の領域だけを送る。面はペインの面にする（apps/playground/adr/flush-panes.md）。
  * dense のときは、入力欄を面の縁まで広げ、ペインの面の中に入力欄の面を重ねない。余白は実行の行と結果にだけ取る。高さの低い画面では、結果の領域を残すため入力欄を低くする。
  * dense のときの入力欄のフォーカスの輪は、呼ぶ側のペインの包みが ::after で内側に引く。入力欄の要素や包み自身に内側の輪を引くと、エディタの背景が輪を塗るためである（packages/ui/adr/inset-focus-ring.md）。
@@ -89,6 +100,7 @@ export function SqlConsole({
   actions,
   footer,
   shown: givenShown,
+  renderWideResults,
 }: SqlConsoleProps) {
   const database = useSyncExternalStore(status.subscribe, status.getSnapshot, status.getSnapshot);
   const hintId = useId();
@@ -119,7 +131,7 @@ export function SqlConsole({
   const editor = (
     <SqlInput
       fileName={fileName}
-      dense={dense}
+      dense={dense || mode === "wide"}
       describedBy={hintId}
       value={value}
       onChange={onChange}
@@ -141,9 +153,9 @@ export function SqlConsole({
   );
   const results = (
     <SqlResults
-      dense={dense}
+      dense={dense || mode === "wide"}
       progress={progress}
-      showSummary={!narrowTabs}
+      showSummary={!narrowTabs && !(mode === "wide" && renderWideResults)}
       stopped={database.kind === "stopped" ? stoppedHint : undefined}
       shown={shown}
     />
@@ -161,13 +173,25 @@ export function SqlConsole({
     );
   }
   if (mode === "wide") {
+    const pane = <div className={styles["results"]}>{results}</div>;
     return (
       <div className={styles["wide"]}>
-        <div className={styles["wideEditor"]} data-focus-ring="editor" {...focusOrigin}>
-          {editor}
-        </div>
-        {runRow}
-        <div className={styles["results"]}>{results}</div>
+        <SplitPane
+          defaultSize={45}
+          label="エディタと結果の高さ"
+          orientation="vertical"
+          primary={
+            <div className={styles["wideInput"]}>
+              <div className={styles["wideEditor"]} data-focus-ring="editor" {...focusOrigin}>
+                {editor}
+              </div>
+              <div className={styles["wideRunRow"]}>{runRow}</div>
+            </div>
+          }
+          secondary={
+            renderWideResults?.({ results: pane, resultSummary, truncatedSummary }) ?? pane
+          }
+        />
       </div>
     );
   }

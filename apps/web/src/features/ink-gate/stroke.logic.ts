@@ -1,8 +1,10 @@
 import type { Vec2 } from "../../domain/layout";
 import { sample } from "./curve.logic";
 
+/** 絵の層。遠景、中景、近景。 */
 export type Layer = "far" | "mid" | "near";
 
+/** 線 1 本の筆の運び方。 */
 export type StrokeOptions = {
   /** 筆の太さ（px） */
   readonly w: number;
