@@ -30,7 +30,6 @@ const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["back
       aria-label="Fukuemon"
       aria-current={ariaCurrent(pathname, "/")}
     >
-      <span aria-hidden="true" class={backingClassName} data-testid="site-header-logo-surface"></span>
       <Fragment set:html={sign} />
     </a>
     <div class={styles["end"]}>

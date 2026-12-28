@@ -85,8 +85,17 @@
   display: none;
 }
 
-/* constraint: 庭の上では帯が出る前のロゴと明るさのボタンが庭の絵に重なって読めないので、後ろに丸いガラスの面を敷く */
-:global(html.stage-on) .header:not([data-scrolled]) :is(.logo, .theme) {
+/* constraint: 庭の上では帯が出る前のロゴを面なしで庭の絵に重ねるので、色を本文の文字と同じにする。--scroll-text が入る前は、時間帯のトークンを使う */
+:global(html.stage-on) .header:not([data-scrolled]) .logo {
+  color: var(--scroll-text, var(--app-color-garden-ink-day));
+}
+
+:global(html.stage-on[data-time="night"]) .header:not([data-scrolled]) .logo {
+  color: var(--scroll-text, var(--app-color-garden-ink-night));
+}
+
+/* constraint: 庭の上では帯が出る前の明るさのボタンが庭の絵に重なって読めないので、後ろに丸いガラスの面を敷く */
+:global(html.stage-on) .header:not([data-scrolled]) .theme {
   position: relative;
   z-index: 0;
 }
@@ -97,11 +106,6 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-}
-
-:global(html.stage-on) .header:not([data-scrolled]) .logo .backing {
-  inline-size: calc(100% + var(--app-space-xs) * 2);
-  translate: calc(-1 * var(--app-space-xs));
 }
 
 /* constraint: 明るさのボタンは押せるようになるまで隠れるので、面も出さない。出すと、中身の無い丸だけが見える */
@@ -220,11 +224,6 @@
 
   .sign {
     block-size: 2.25rem;
-  }
-
-  :global(html.stage-on) .header:not([data-scrolled]) .logo .backing {
-    inline-size: calc(100% + var(--app-space-sm) * 2);
-    translate: calc(-1 * var(--app-space-sm));
   }
 
   .link {
