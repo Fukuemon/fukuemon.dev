@@ -105,6 +105,13 @@
     drop-shadow(0 0 2px var(--scroll-margin-color, transparent));
 }
 
+/* constraint: forced-colors はロゴをシステムの色にするが filter は消さず、庭の色のぼかしが残るので、ここで消す */
+@media (forced-colors: active) {
+  :global(html.stage-on) .header:not([data-scrolled]) .sign {
+    filter: none;
+  }
+}
+
 /* constraint: 庭の上では帯が出る前の明るさのボタンが庭の絵に重なって読めないので、後ろに丸いガラスの面を敷く */
 :global(html.stage-on) .header:not([data-scrolled]) .theme {
   position: relative;

@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 
 export const htmlElement = (page: Page) => page.locator("html");
 
+export const gardenStage = (page: Page) => page.getByTestId("top-garden-stage");
+
 export const stations = (page: Page) => page.getByTestId(/^top-garden-station-\d+$/);
 
 export const mainCards = (page: Page) => page.locator("main [data-garden-card]");

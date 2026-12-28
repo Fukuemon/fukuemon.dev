@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { htmlElement } from "../../selectors/garden";
+import { gardenStage, htmlElement } from "../../selectors/garden";
 import { articlesNavLink, siteHeaderLogo, siteHeaderLogoSign } from "../../selectors/site-header";
 import { openStillGarden } from "../../widgets/actions/open-garden";
 import { presetSettings } from "../../widgets/actions/preset-settings";
@@ -40,6 +40,19 @@ const expectSingleRing = async (page: Page) => {
   await expect(siteHeaderLogo(page)).toHaveCSS("outline-style", "solid");
   await expect(siteHeaderLogo(page)).toHaveCSS("outline-width", "2px");
   await expect(siteHeaderLogo(page)).toHaveCSS("outline-color", await logoColor(page));
+};
+
+const luminance = (color: string) => {
+  const [r = 0, g = 0, b = 0] = (color.match(/\d+/g) ?? []).slice(0, 3).map((value) => {
+    const c = Number(value) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a: string, b: string) => {
+  const [high = 0, low = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
 };
 
 test.describe("庭の上のロゴの色", () => {
@@ -95,11 +108,28 @@ test.describe("庭の上のロゴの色", () => {
       .toBe(await resolveColor(page, "var(--app-color-text)"));
   });
 
-  test("強制カラーモードの場合、ロゴがシステムの色になること", async ({ page }) => {
-    await page.emulateMedia({ forcedColors: "active" });
-    await openStillGarden(page);
-    await expect.poll(() => logoColor(page)).toBe(await resolveColor(page, "LinkText"));
-  });
+  for (const time of ["day", "night"] as const) {
+    test(`${time} の庭で強制カラーモードの場合、ロゴがぼかしの無いシステムの色で読め、輪が 1 本出ること`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ forcedColors: "active" });
+      await seenBefore(page);
+      await presetSettings(page, { motion: "off", season: "summer", time });
+      await page.goto("/");
+      await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+      await expect.poll(() => logoColor(page)).toBe(await resolveColor(page, "LinkText"));
+      await expect.poll(() => logoBlur(page)).toBe("none");
+      // constraint: 庭の場面は強制カラーモードで消えるので、ロゴの背景はシステムの Canvas になる
+      await expect(gardenStage(page)).toBeHidden();
+      const background = await resolveColor(page, "Canvas");
+      expect(contrast(await logoColor(page), background)).toBeGreaterThanOrEqual(4.5);
+      await focusLogoByKeyboard(page);
+      // constraint: 強制カラーモードの輪の色はブラウザが決めるので、線の形だけを見る
+      await expect(siteHeaderLogo(page)).toHaveCSS("outline-style", "solid");
+      await expect(siteHeaderLogo(page)).toHaveCSS("outline-width", "2px");
+      await expect.poll(() => logoOuterRing(page)).toBe("none");
+    });
+  }
 
   for (const time of ["morning", "day", "evening", "night"] as const) {
     test(`${time} の庭でスクロールする前の場合、ロゴのぼかしと外側の輪が余白の色になること`, async ({
