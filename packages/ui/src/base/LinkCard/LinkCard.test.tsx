@@ -81,6 +81,14 @@ describe("LinkCard", () => {
     expect(getComputedStyle(screen.getByText("React（Vite）")).color).toBe(tokenColor("text"));
   });
 
+  it("角は 14px で、面は surface-card の色にし、薄い影を付ける", () => {
+    render(<Default />);
+    const style = getComputedStyle(card());
+    expect(style.borderTopLeftRadius).toBe("14px");
+    expect(style.backgroundColor).toBe(tokenColor("surface-card"));
+    expect(style.boxShadow).toBe("rgba(26, 27, 28, 0.06) 0px 6px 18px 0px");
+  });
+
   it("hover すると枠を link の色にする", async () => {
     const link = tokenColor("link");
     render(<Default />);
