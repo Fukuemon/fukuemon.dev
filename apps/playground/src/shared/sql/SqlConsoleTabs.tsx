@@ -7,7 +7,7 @@ import type { SqlConsolePanes } from "./useSqlPanes";
 import styles from "./SqlConsoleTabs.module.css";
 
 type SqlConsoleTabsProps = {
-  /** 「入力」のタブの中身。 */
+  /** 「エディタ」のタブの中身。 */
   input: ReactNode;
   /** 「結果」のタブの中身。 */
   results: ReactNode;
@@ -24,7 +24,7 @@ type SqlConsoleTabsProps = {
 };
 
 /**
- * 狭い配置の、「入力」「結果」と extra のタブ。
+ * 狭い配置の、「エディタ」「結果」と extra のタブ。
  * タブは、低い画面では左に、記事に埋め込んだときは上に、ほかは下に置く。
  * 結果のタブでは見出しの帯をスクロールの外に常設して固定する。
  */
@@ -46,7 +46,7 @@ export function SqlConsoleTabs({
         items={[
           {
             id: "input",
-            label: "入力",
+            label: "エディタ",
             icon: EDITOR_ICON,
             content: <div className={styles["input"]}>{input}</div>,
           },

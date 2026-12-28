@@ -109,14 +109,14 @@ const selectedTab = () =>
 const byTestId = (id: string) => container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
 describe("SqlOnlyView の狭い配置", () => {
-  it("下のタブに「入力」「結果」「テーブル」「ER 図」を並べ、「SQL の切り替え」を出さない", async () => {
+  it("下のタブに「エディタ」「結果」「テーブル」「ER 図」を並べ、「SQL の切り替え」を出さない", async () => {
     await mount(createSession());
     expect(
       [...(tabList()?.querySelectorAll('[role="tab"]') ?? [])].map(
         (element) => element.textContent,
       ),
-    ).toStrictEqual(["入力", "結果", "テーブル", "ER 図"]);
-    expect(selectedTab()).toBe("入力");
+    ).toStrictEqual(["エディタ", "結果", "テーブル", "ER 図"]);
+    expect(selectedTab()).toBe("エディタ");
     expect(byTestId("playground-code-sql-switch")).toBeNull();
   });
 
@@ -130,7 +130,7 @@ describe("SqlOnlyView の狭い配置", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("「テーブル」を選んだときだけテーブルの一覧を描き、テーブルの名前を押すと「入力」に移って文を足し、入力欄にフォーカスを移す", async () => {
+  it("「テーブル」を選んだときだけテーブルの一覧を描き、テーブルの名前を押すと「エディタ」に移って文を足し、入力欄にフォーカスを移す", async () => {
     const session = createSession();
     await mount(session);
     expect(byTestId("playground-code-tables")).toBeNull();
@@ -142,7 +142,7 @@ describe("SqlOnlyView の狭い配置", () => {
     );
     await act(async () => name?.click());
     act(() => frames.forEach((callback) => callback(0)));
-    expect(selectedTab()).toBe("入力");
+    expect(selectedTab()).toBe("エディタ");
     expect(session.query.getSnapshot()).toBe("select 1;\nSELECT * FROM todos LIMIT 100;");
     expect(document.activeElement?.classList.contains("cm-content")).toBe(true);
   });
@@ -163,15 +163,15 @@ describe("SqlOnlyView の狭い配置", () => {
     expect(selectedTab()).toBe("結果");
   });
 
-  it("初期の状態に戻したら「入力」に移る", async () => {
+  it("初期の状態に戻したら「エディタ」に移る", async () => {
     const session = createSession();
     await mount(session);
     await act(async () => tab("結果")?.click());
     await act(async () => session.reset());
-    expect(selectedTab()).toBe("入力");
+    expect(selectedTab()).toBe("エディタ");
   });
 
-  it("「…」のメニューの「初期の状態に戻す」から確認して戻すと、「入力」に移り、「SQL を実行」にフォーカスを移す", async () => {
+  it("「…」のメニューの「初期の状態に戻す」から確認して戻すと、「エディタ」に移り、「SQL を実行」にフォーカスを移す", async () => {
     // constraint: jsdom は <dialog> の showModal と close を持たないので、open の属性だけを替える
     Object.assign(HTMLDialogElement.prototype, {
       showModal(this: HTMLDialogElement) {
@@ -192,7 +192,7 @@ describe("SqlOnlyView の狭い配置", () => {
     await act(async () => byTestId("playground-code-menu")?.click());
     await act(async () => byTestId("playground-code-menu-reset")?.click());
     await act(async () => byTestId("playground-code-reset-dialog-submit")?.click());
-    expect(selectedTab()).toBe("入力");
+    expect(selectedTab()).toBe("エディタ");
     expect(document.activeElement?.getAttribute("data-testid")).toBe("playground-code-sql-run");
   });
 });
