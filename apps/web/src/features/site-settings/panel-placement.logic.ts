@@ -1,6 +1,7 @@
 /** 歯車のボタンの、画面の左上から測った上端と右端の位置（px） */
 export type OpenerEdges = { readonly top: number; readonly right: number };
 
+/** 画面の表示の領域の大きさ（px）。 */
 export type ViewportSize = { readonly width: number; readonly height: number };
 
 /** 設定の面の `position: fixed` の位置と、大きさの上限（px） */

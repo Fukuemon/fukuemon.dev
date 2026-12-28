@@ -1,3 +1,4 @@
+/** `takeFirstVisit` が使う、`localStorage` の読み書き。 */
 export type SeenStore = Pick<Storage, "getItem" | "setItem">;
 
 /**

@@ -46,6 +46,7 @@ export const SITE_SETTINGS_ID = "site-settings";
 /** 設定の面の「イントロをもう一度見る」が、トップを開く URL に付ける引数の名前 */
 export const INTRO_PARAM = "intro";
 
+/** 設定の 1 件の変更。切り替えの設定は `on`、選ぶ設定は `value` を持つ。 */
 export type SettingsChange =
   | { readonly name: SettingName; readonly on: boolean }
   | { readonly [N in PickName]: { readonly name: N; readonly value: PickValue<N> } }[PickName];
