@@ -6,7 +6,6 @@
 - `develop` での check の成功時に `dev` 環境の Worker を、`main` での check の成功時に `prod` 環境の Worker を初回も含めて自動で deploy する。
 - Worker の名前とカスタムドメインを環境ごとに分け、どちらの環境も `workers_dev` と `preview_urls` を閉じる。
 - 出し直しは、対象のブランチからの `workflow_dispatch` で行う。
-- workflow、Worker、Terraform の 2 環境化が終わるまでは、現行の `develop` から本番へ deploy する構成を暫定で保つ。
 
 ## 理由（Why）
 
