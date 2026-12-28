@@ -13,7 +13,6 @@ import { page, userEvent } from "vite-plus/test/browser/context";
 
 import { Dialog } from "../../base/Dialog/Dialog";
 import { present } from "../../test/present";
-import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
 import { FileDrawer } from "../FileDrawer/FileDrawer";
 import { NoticeCountButton } from "../NoticeCountButton/NoticeCountButton";
 import { NoticePanel } from "../NoticePanel/NoticePanel";
@@ -37,11 +36,11 @@ const SUCCESS = { tone: "success", title: "保存しました", urgency: "status
 function Harness({
   onApi,
   onCenter,
-  badges = 0,
+  hasPanel = false,
 }: {
   onApi: (api: ToastApi) => void;
   onCenter?: ((center: NoticeCenterState) => void) | undefined;
-  badges?: number | undefined;
+  hasPanel?: boolean | undefined;
 }): ReactElement {
   const api = useToast();
   const center = useNoticeCenter();
@@ -54,28 +53,25 @@ function Harness({
       <button onClick={() => api.show(FAILURE)} type="button">
         戻す
       </button>
-      {Array.from({ length: badges }, (_, index) => (
-        <AnchoredStatusBadge
-          key={index}
-          label={`状態 ${index + 1}`}
-          title={`状態 ${index + 1} の詳細`}
-          tone="warning"
-        >
-          詳細
-        </AnchoredStatusBadge>
-      ))}
+      <button type="button">別の操作</button>
+      {hasPanel && (
+        <>
+          <NoticeCountButton />
+          <NoticePanel />
+        </>
+      )}
       <ToastViewport />
     </div>
   );
 }
 
-const renderHarness = (badges = 0) => {
+const renderHarness = (hasPanel = false) => {
   let api: ToastApi | undefined;
   let center: NoticeCenterState | undefined;
   render(
     <ToastProvider formatTimestamp={() => "12:34"}>
       <Harness
-        badges={badges}
+        hasPanel={hasPanel}
         onApi={(value) => {
           api = value;
         }}
@@ -1268,9 +1264,9 @@ describe("ToastProvider", () => {
   });
 
   it("ほかの要素にフォーカスがあるときに dismiss を呼んでも、フォーカスを移さない", async () => {
-    const { api } = renderHarness(1);
+    const { api } = renderHarness();
     await userEvent.click(screen.getByRole("button", { name: "戻す" }));
-    const other = screen.getByRole("button", { name: "状態 1" });
+    const other = screen.getByRole("button", { name: "別の操作" });
     other.focus();
     act(() => api().dismiss());
     expect(document.activeElement).toBe(other);
@@ -1383,72 +1379,95 @@ describe("ToastProvider", () => {
     });
   });
 
-  it("状態のバッジの詳細を開いている間は知らせを隠し、閉じると出し直す", async () => {
-    const { api } = renderHarness(1);
+  it("「お知らせ」の面を開いている間に出した知らせは、読み上げだけを先に行い、面を閉じてから出す", async () => {
+    const { api } = renderHarness(true);
     act(() => {
-      api().show(FAILURE);
+      api().setNotice({
+        id: "active",
+        kind: "warning",
+        label: "未保存",
+        title: "保存されません",
+      });
     });
-    await userEvent.click(screen.getByRole("button", { name: "状態 1" }));
-    expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "詳細を閉じる" }));
-    expect(toastTitles()).toStrictEqual(["初期状態に戻せませんでした"]);
-  });
-
-  it("詳細を開いている間に出した知らせは、読み上げだけを先に行い、詳細を閉じてから出す", async () => {
-    const { api } = renderHarness(1);
-    await userEvent.click(screen.getByRole("button", { name: "状態 1" }));
+    await userEvent.click(screen.getByRole("button", { name: /未保存/ }));
     act(() => {
       api().show(FAILURE);
     });
     expect({
       alert: screen.getByRole("alert").textContent,
       toast: screen.queryByRole("button", { name: "知らせを閉じる" }),
-      detailOpen: screen.getByRole("button", { name: "状態 1" }).getAttribute("aria-expanded"),
+      panelOpen: screen.queryByRole("button", { name: "お知らせを閉じる" }) !== null,
     }).toStrictEqual({
       alert: "失敗: 初期状態に戻せませんでした",
       toast: null,
-      detailOpen: "true",
+      panelOpen: true,
     });
     await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "知らせを閉じる" })).toBeInTheDocument();
   });
 
-  it("2 つのバッジの詳細を続けて開いて閉じても、全て閉じるまで知らせを隠す", async () => {
-    const { api } = renderHarness(2);
-    act(() => {
-      api().show(FAILURE);
-    });
-    const first = screen.getByRole("button", { name: "状態 1" });
-    const second = screen.getByRole("button", { name: "状態 2" });
-    fireEvent.click(first, { detail: 0 });
-    fireEvent.click(second, { detail: 0 });
-    expect({
-      open: [first, second].map((badge) => badge.getAttribute("aria-expanded")),
-      toast: screen.queryByRole("button", { name: "知らせを閉じる" }),
-    }).toStrictEqual({ open: ["true", "true"], toast: null });
-    fireEvent.click(first, { detail: 0 });
-    expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
-    fireEvent.click(second, { detail: 0 });
-    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toBeInTheDocument();
-  });
-
-  it("詳細を開いたまま、そのバッジが画面から消えても、知らせを出し直す", () => {
-    function Removable(): ReactElement {
-      const [hasBadge, setBadge] = useState(true);
+  it("2 つの「お知らせ」の面を開いて閉じても、全て閉じるまで知らせを隠す", () => {
+    function TwoPanels(): ReactElement {
+      const [first, setFirst] = useState(false);
+      const [second, setSecond] = useState(false);
       const api = useToast();
       return (
         <div>
           <button onClick={() => api.show(FAILURE)} type="button">
             戻す
           </button>
-          <button onClick={() => setBadge(false)} type="button">
+          <button
+            onClick={() => {
+              setFirst(true);
+              setSecond(true);
+            }}
+            type="button"
+          >
+            両方開く
+          </button>
+          <NoticePanel
+            isOpen={first}
+            onClose={() => setFirst(false)}
+            placement="inline"
+            testIds={{ close: "first-close" }}
+          />
+          <NoticePanel
+            isOpen={second}
+            onClose={() => setSecond(false)}
+            placement="inline"
+            testIds={{ close: "second-close" }}
+          />
+          <ToastViewport />
+        </div>
+      );
+    }
+    render(
+      <ToastProvider>
+        <TwoPanels />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "戻す" }));
+    fireEvent.click(screen.getByRole("button", { name: "両方開く" }));
+    expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
+    fireEvent.click(screen.getByTestId("first-close"));
+    expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
+    fireEvent.click(screen.getByTestId("second-close"));
+    expect(screen.getByRole("button", { name: "知らせを閉じる" })).toBeInTheDocument();
+  });
+
+  it("「お知らせ」の面を開いたまま、その面が画面から消えても、知らせを出し直す", () => {
+    function Removable(): ReactElement {
+      const [hasPanel, setPanel] = useState(true);
+      const api = useToast();
+      return (
+        <div>
+          <button onClick={() => api.show(FAILURE)} type="button">
+            戻す
+          </button>
+          <button onClick={() => setPanel(false)} type="button">
             解消
           </button>
-          {hasBadge && (
-            <AnchoredStatusBadge label="状態" title="状態の詳細" tone="danger">
-              詳細
-            </AnchoredStatusBadge>
-          )}
+          {hasPanel && <NoticePanel isOpen placement="inline" />}
           <ToastViewport />
         </div>
       );
@@ -1459,7 +1478,6 @@ describe("ToastProvider", () => {
       </ToastProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "戻す" }));
-    fireEvent.click(screen.getByRole("button", { name: "状態" }));
     expect(screen.queryByRole("button", { name: "知らせを閉じる" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "解消" }));
     expect(screen.getByRole("button", { name: "知らせを閉じる" })).toBeInTheDocument();

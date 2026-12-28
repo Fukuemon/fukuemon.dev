@@ -115,7 +115,7 @@ export type NoticeCenterState = {
 };
 
 type ToastControl = ToastApi & {
-  /** 知らせを隠す数を 1 つ増やし、戻す関数を返す。詳細や面を開いている間、知らせを重ねず時間も止める。 */
+  /** 知らせを隠す数を 1 つ増やし、戻す関数を返す。「お知らせ」の面を開いている間、知らせを重ねず時間も止める。 */
   retreat: () => () => void;
 };
 
@@ -778,7 +778,7 @@ export function useNoticeCenter(): NoticeCenterState | undefined {
 }
 
 /**
- * 詳細や「お知らせ」の面を開いている間に知らせを隠し時間計測を止める関数を返す。
+ * 「お知らせ」の面を開いている間に知らせを隠し時間計測を止める関数を返す。
  * `ToastProvider` の外では `undefined` を返す。
  *
  * @returns 隠す開始関数、またはプロバイダ外なら `undefined`
