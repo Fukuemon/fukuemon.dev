@@ -1,10 +1,11 @@
 .wide {
   display: flex;
   inline-size: 100%;
+  min-block-size: 0;
   min-inline-size: 0;
   flex: 1;
   flex-direction: column;
-  gap: var(--app-space-lg);
+  overflow: hidden;
 }
 
 .contents {
@@ -26,32 +27,31 @@
 
 .layout {
   display: flex;
+  min-block-size: 0;
   min-inline-size: 0;
-  align-items: flex-start;
-  gap: var(--app-space-lg);
+  flex: 1;
 }
 
 .aside {
-  position: sticky;
-  inset-block-start: var(--app-space-lg);
   display: flex;
-  inline-size: 16rem;
-  max-block-size: calc(100dvh - 2rem);
+  inline-size: 15rem;
+  min-block-size: 0;
   flex-shrink: 0;
   flex-direction: column;
+  overflow: auto;
+  border-inline-end: 1px solid var(--app-color-border);
   background-color: var(--app-color-surface-pane);
   padding: var(--app-space-sm);
 }
 
 .main {
+  display: flex;
+  min-block-size: 0;
   min-inline-size: 0;
   flex: 1;
+  flex-direction: column;
 }
 
-/* 広い配置はページが縦に送られるので、状態の行を画面の下端に留める */
 .statusBar {
-  position: sticky;
-  margin-block-start: auto;
-  z-index: 10;
-  inset-block-end: 0;
+  flex-shrink: 0;
 }
