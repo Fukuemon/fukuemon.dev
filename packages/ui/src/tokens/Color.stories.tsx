@@ -61,10 +61,6 @@ const GROUPS: { title: string; tokens: string[] }[] = [
       "toast-action",
     ],
   },
-  {
-    title: "庭",
-    tokens: ["garden-seal", "garden-seal-ink"],
-  },
 ];
 
 /** セマンティックトークンの色を、種類ごとに見本と名前で並べる。 */

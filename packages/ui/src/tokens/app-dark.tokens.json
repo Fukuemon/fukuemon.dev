@@ -229,12 +229,6 @@
       },
       "toast-border": {
         "$value": "{base.color.slate-400}"
-      },
-      "garden-seal": {
-        "$value": "{base.color.vermilion-700}"
-      },
-      "garden-seal-ink": {
-        "$value": "{base.color.washi-0}"
       }
     },
     "shadow": {

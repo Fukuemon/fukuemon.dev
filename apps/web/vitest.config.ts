@@ -44,7 +44,6 @@ export default defineConfig({
         "src/features/garden-scene/garden-input.logic.ts",
         "src/features/garden-scene/garden-camera.logic.ts",
         "src/features/profile/activities.logic.ts",
-        "src/features/profile/colophon.logic.ts",
         "src/features/profile/works.logic.ts",
         "src/domain/season.ts",
         "src/shared/sign/sign.ts",

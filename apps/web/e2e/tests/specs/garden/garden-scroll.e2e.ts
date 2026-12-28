@@ -228,22 +228,28 @@ test.describe("スクロールで進むトップの庭", () => {
     expect(await readLog()).toStrictEqual(["ポートフォリオ", "プロフィール", "経歴"]);
   });
 
-  test("巻末から「最初に戻る」ボタンを押した場合、プロフィールへ移動すること", async ({ page }) => {
-    const colophonScene = await openSettledColophon(page);
-    const toTop = page.getByTestId("top-garden-colophon-top");
-    await expect(toTop).toBeVisible();
-    await expectCurrentStation(page, 2);
+  test("庭の巻末には、記事一覧とプレイグラウンド一覧へのリンクだけが表示されること", async ({
+    page,
+  }) => {
+    await openSettledColophon(page);
+    await expect(page.getByTestId("top-garden-colophon")).toHaveText(
+      "記事一覧 プレイグラウンド一覧",
+      { useInnerText: true },
+    );
+  });
 
-    await toTop.focus();
+  test("巻末で帯の「プロフィール」をキーボードで押した場合、プロフィールの見出しにフォーカスが移ること", async ({
+    page,
+  }) => {
+    await openSettledColophon(page);
+
+    await page.getByTestId("top-garden-station-0").focus();
     await page.keyboard.press("Enter");
     await completeFlight(page);
 
     await expect(profileHeading(page)).toBeInViewport();
     await expect(profileHeading(page)).toBeFocused();
     await expectCurrentStation(page, 0);
-    await expect(page.getByTestId("top-garden-live")).toHaveText("プロフィール");
-    await expect(gardenContent(page)).toHaveCSS("opacity", "1");
-    expect(await meanDiff(page, colophonScene, await sceneImage(page))).toBeGreaterThan(6);
   });
 
   for (const { index, heading, label } of [

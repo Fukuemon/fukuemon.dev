@@ -149,12 +149,6 @@
       "garden-edge-night": {
         "$value": "{base.color.sumi-400}"
       },
-      "garden-seal": {
-        "$value": "{base.color.vermilion-700}"
-      },
-      "garden-seal-ink": {
-        "$value": "{base.color.washi-0}"
-      },
       "code-surface": {
         "$value": "{base.color.sumi-75}"
       },
@@ -652,9 +646,6 @@
         },
         "art-kasumi": {
           "$value": "4000ms"
-        },
-        "seal-stamp": {
-          "$value": "360ms"
         }
       },
       "ease": {
