@@ -65,7 +65,7 @@
   padding: 0;
 }
 
-@media not (min-width: 22.5rem) {
+@media not (min-width: 24.375rem) {
   :global(html.stage-on.garden-ready [data-top-footer]) {
     inset-inline-end: var(--app-space-xs);
   }

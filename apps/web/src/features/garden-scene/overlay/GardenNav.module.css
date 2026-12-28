@@ -5,12 +5,12 @@
 /* どの画面幅でも、帯を左へ寄せて、右下の歯車の幅と間を右に空ける */
 :global(html.stage-on.garden-ready) .nav {
   position: fixed;
-  inset: auto var(--app-space-sm) var(--app-space-sm);
+  inset: auto var(--app-space-xs) var(--app-space-sm);
   z-index: 30;
   display: flex;
   justify-content: flex-start;
-  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.5rem を足した値で、段のトークンに無い */
-  padding-inline-end: 3.25rem;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.25rem を足した値で、段のトークンに無い */
+  padding-inline-end: 3rem;
   pointer-events: none;
 }
 
@@ -18,8 +18,10 @@
   pointer-events: auto;
 }
 
+/* constraint: 帯の両端と項目の左右の余白は、サイトのヘッダーのナビにそろえる */
 .bar {
   display: flex;
+  padding-inline: var(--app-space-xs);
 }
 
 .stop {
@@ -50,12 +52,10 @@
   pointer-events: none;
 }
 
-/* 幅 360px 未満では、帯と歯車を 1 列に収めるよう、帯のボタンの左右の余白と画面の端との間を詰める */
+/* constraint: 幅 360px 未満では、帯と歯車を 1 列に収めるよう、帯の両端と項目の余白を詰める */
 @media not (min-width: 22.5rem) {
-  :global(html.stage-on.garden-ready) .nav {
-    inset-inline: var(--app-space-xs);
-    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.25rem を足した値で、段のトークンに無い */
-    padding-inline-end: 3rem;
+  .bar {
+    padding-inline: var(--app-space-2xs);
   }
 
   .stop {
@@ -63,9 +63,29 @@
   }
 }
 
+/* constraint: 項目の余白をヘッダーのナビと同じにすると、帯と歯車は幅 375px から 1 列に収まる */
+@media (min-width: 23.4375rem) {
+  .stop {
+    padding-inline: var(--app-space-md);
+  }
+}
+
+/* constraint: 幅 390px からは、画面の端との間を広げても収まる。歯車の位置は GardenStage.module.css が同じ幅で切り替える */
+@media (min-width: 24.375rem) {
+  :global(html.stage-on.garden-ready) .nav {
+    inset-inline: var(--app-space-sm);
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 歯車の幅 2.75rem と間 0.5rem を足した値で、段のトークンに無い */
+    padding-inline-end: 3.25rem;
+  }
+}
+
 @media (min-width: 48rem) {
   :global(html.stage-on.garden-ready) .nav {
     inset: auto var(--app-space-lg-xl) var(--app-space-lg-xl);
+  }
+
+  .bar {
+    padding-inline: 0;
   }
 
   .stop {
