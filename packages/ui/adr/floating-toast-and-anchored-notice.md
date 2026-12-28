@@ -28,7 +28,7 @@
 - 継続する通知は下端の状態の行に集める。1 件なら短い名前、2 件以上なら「失敗 2 注意 2 お知らせ 1」のように種類ごとの件数を出す。押すと、今の状態と閉じた通知を読める「お知らせ」の面を開く。閉じた通知は新しい順に 20 件まで読める。
 - 件数のボタンは状態の行の高さに収める。触る端末だけ押せる領域を 44px 以上に広げる。
 - 成功した結果の行の省略は通知にせず、結果の見出しに書く。
-- ペインや結果の本文を置き換える 6 か所は `Notice` を残す。プレビューの起動失敗・実行待ち・タイムアウト、SQL 実行エラー 2 か所、ペイン全体の起動不能が当たる。
+- ペインや結果の本文を置き換える 7 か所は `Notice` を残す。プレビューの起動失敗・実行待ち・タイムアウト、SQL 実行エラー 2 か所、ペイン全体の起動不能、記事の図を読めないときが当たる。
 - 「お知らせ」の面を開いている間は Toast を隠す。
 - 320px 幅ではみ出しや文字潰れを起こさない。
 
@@ -58,5 +58,7 @@
 - [fukuemon.dev のデザインシステム](../DESIGN.md)
 - [コンポーネントとパターン](../design/components.md)
 - [プレイグラウンド](../../../apps/playground/DesignDoc.md)
+- [キャンバス](../../../docs/design/features/canvas/DesignDoc.md)
+- [スライド](../../../docs/design/features/slides/DesignDoc.md)
 - [radius-shadow-and-stitch](radius-shadow-and-stitch.md)
 - [hover-surface-on-raised](hover-surface-on-raised.md)
