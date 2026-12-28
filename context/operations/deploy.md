@@ -26,8 +26,8 @@ verified_commit: 356ef733
   - `develop` への push で Check workflow が成功すると、5 つの deploy workflow が、`dev` の Worker を配信する。
     - 5 つは `deploy.yml`・`deploy-playground.yml`・`deploy-docs.yml`・`deploy-shell.yml`・`deploy-preview.yml` である。
   - プレビューは、`dev` の Worker `fukuemon-dev-preview-dev` の配信と `dev-preview.<zone>` の作成が済んでいる。`https://dev-preview.<zone>/__relay/5173` が 200 を返すことを確認済みである。
-    - `prod` の Worker `fukuemon-dev-preview` の初回の配信、`preview.<zone>` の作成、`https://preview.<zone>/__relay/5173` の 200 は未確認である。手順は [infra/README.md](../../infra/README.md#プレビューの-worker-を足す) にある。
-    - `infra/cloudflare/` の plan は、`preview.<zone>` の作成を含む。`fukuemon-dev-preview` が無い間は、ほかの変更のためであっても apply しない。
+    - `prod` の Worker `fukuemon-dev-preview` の初回の配信と `preview.<zone>` の作成は、まだ行っていない。`https://preview.<zone>/__relay/5173` が 200 を返すことは未確認である。手順は [infra/README.md](../../infra/README.md#プレビューの-worker-を足す) にある。
+    - `infra/cloudflare/` の plan は、`shell.<zone>` と `preview.<zone>` の作成を含む。`fukuemon-dev-shell` と `fukuemon-dev-preview` のどちらかが無い間は、ほかの変更のためであっても apply しない。
   - `dev` の配信は `deploy:dev`（`wrangler deploy --env dev`）を使う。
   - `main` への push で Check workflow が成功すると、5 つの deploy workflow が、`prod` の Worker を配信する。
   - `workflow_run` は既定ブランチ（`develop`）の workflow 定義で動き、checkout 対象だけが `main` の `head_sha` になる。`main` からの `workflow_dispatch` は `main` の定義で動く。
@@ -74,7 +74,7 @@ verified_commit: 356ef733
     - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
     - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。
     - 実際の Cloudflare で確認済みなのは、2 環境の R2 バケットの作成、`dev` の初回の配信、`dev-shell.<zone>` への到達である。
-    - R2 にイメージを置いた後の疎通、`prod` の初回の配信、`shell.<zone>` の作成は未確認である。確認項目は [apps/shell/README.md](../../apps/shell/README.md) にある。
+    - `prod` の初回の配信と `shell.<zone>` の作成は、まだ行っていない。R2 にイメージを置いた後の疎通は未確認である。確認項目は [apps/shell/README.md](../../apps/shell/README.md) にある。
   - 環境ごとの origin は、ビルド時の環境変数で切り替える。未指定のビルドは `prod` の origin（`https://fukuemon.dev`・`https://play.fukuemon.dev`）になる。
     - `deploy.yml` は、`dev` のビルドだけ次の 2 つを渡す。
       - `PUBLIC_SITE_ORIGIN=https://dev.fukuemon.dev`
