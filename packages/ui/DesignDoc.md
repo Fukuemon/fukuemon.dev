@@ -145,6 +145,14 @@ DADS は、要素に接する黄色の輪と、その外の黒の枠の 2 重の
 
 - ADR: [フォーカスの表示を、要素から 2px 離した墨の 2px の 1 重の輪にする](adr/sumi-focus-ring.md)
 
+トップの庭の上に出すサイトのロゴだけは、2 色の枠（`data-focus-ring="double"`）を使う。  
+要素から 2px 離した 2px の輪のすぐ外に、`::after` の `box-shadow` で `--app-focus-halo` の色の線 2px を足す。  
+庭の絵の上では 1 色の輪が背景に紛れるためである。  
+`--app-focus-halo` を設定しない画面と、ハイコントラスト（`forced-colors: active`）では外側の線が出ず、1 重の輪になる。  
+ほかのコンポーネントには、この例外を使わない。
+
+- apps/web の ADR: [全ページに署名ロゴとカプセル形ナビのヘッダーを置き、40px 超スクロールで透過ガラスの帯を出す](../../apps/web/adr/site-header-with-sign-logo.md)
+
 コードを動かす画面の詰めたペインの中の行と `FileTree` の名前の欄は、同じ輪を要素の内側に 2px 入れて引く（`data-focus-ring="inset"`）。  
 隙間なく並べた 24px の行では、外へ広がる輪が隣の行に掛かるためである。  
 ペインの全体を占めるスクロールする領域は、領域を 1 つだけ直下に置く外側の要素に `data-focus-ring="frame"` を付け、その `::after` に同じ輪を重ねて引く。  

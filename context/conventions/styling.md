@@ -61,7 +61,7 @@ CSS Modules の基盤は、`apps/web`、`apps/playground`、`packages/ui` の St
   - 画面のコードはセマンティックトークンを `var(--app-…)` で書く。`--base-…` と `--app-dark-…` は `check:raw-values` の `BASE_PREFIXES` が止める。
   - ダークの切り替えは `app-dark.css` が `--app-…` に `--app-dark-…` を割り当てて行う。
 - 輪の変種と選択色と動きの共有物は、`packages/ui/src/tokens/focus.css` と `effects.css` に置く。
-  - 輪の変種は `data-focus-ring` の値（無し、`outer`、`inset`、`frame`、`peer`）で選ぶ。
+  - 輪の変種は `data-focus-ring` の値（無し、`outer`、`double`、`inset`、`frame`、`peer`）で選ぶ。
   - ハイコントラストの選択色は `--app-forced-on` で、`@keyframes` と筆の線のマスクも `effects.css` にある。
   - 読み込み中の罫の動き（`--app-motion-animation-loading`）と、横に送る枠の右端の薄い色の `@keyframes` も `effects.css` に置く。
   - 薄い色の背景は `--app-scroll-fade-bg` で渡し、未設定なら `surface` になる。緩急は `--app-scroll-fade-ease` で、動きを減らす設定では `step-end` になる。
