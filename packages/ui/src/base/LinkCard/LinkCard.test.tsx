@@ -32,8 +32,8 @@ describe("LinkCard", () => {
     expect(description.top).toBeGreaterThanOrEqual(Math.max(title.bottom, vite.bottom));
   });
 
-  it("2 列で説明の高さが違うカードを並べても、カードの高さをそろえる", async () => {
-    // 2 列になる 48rem 以上の幅で確かめ、ほかのテストのために既定の幅に戻す
+  it("3 列の並びで説明の高さが違うカードを並べても、カードの高さをそろえる", async () => {
+    // 3 列になる 56.25rem 以上の幅で確かめ、ほかのテストのために既定の幅に戻す
     await page.viewport(1024, 896);
     try {
       render(
