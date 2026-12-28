@@ -75,7 +75,7 @@ AI からの操作は、利用者がつないだ AI のエージェントに、�
   - SQL だけを動かすツールでは、入力欄の SQL を持つ `src/features/sql-client/` のモジュールが渡す。
   - Go を動かすツールでは、ファイルを持つ `src/features/go-workspace/` のモジュールが渡す。
   - `shared/ai-operations/` は、定義を受け取ったときに、保存してあるスイッチの状態を読み、オンなら登録する。
-- `shared/sql-console/` は、`src/features/sql-client/` を import しない。SQL を実行する関数と、実行中かどうかの値を、props で受ける。
+- `shared/sql/` は、`src/features/sql-client/` を import しない。SQL を実行する関数と、実行中かどうかの値を、props で受ける。
 - `@fukuemon/sql-runtime` の、Web Worker で動かす実装は、実行を止める手段を持つ。止めるときは、Web Worker を作り直す。
   - 止める手段は、Web Worker の実装を作る関数が返す値にだけ持たせ、`SqlDatabase` の型には足さない。`SqlDatabase` の型は、`node-runtime/` の標準入出力の実装と共有していて、その実装は止める手段を使わないためである。
 - 操作の定義のファイルは、状態を持つモジュールを import しない。2 つのファイルが互いを import しないようにするためである。

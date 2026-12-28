@@ -10,8 +10,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { Breadcrumbs } from "../features/ide/editor/Breadcrumbs.view";
 import { codeEditorExtensions } from "../shared/code-editor/extensions";
-import { ResultView } from "../shared/sql-console/ResultView";
-import { SqlConsoleTabs } from "../shared/sql-console/SqlConsoleTabs";
+import { ResultView } from "../shared/sql/result/ResultView";
+import { SqlConsoleTabs } from "../shared/sql/SqlConsoleTabs";
 
 afterEach(cleanup);
 

@@ -1,8 +1,8 @@
 import { Loading, Notice } from "@fukuemon/ui";
 
 import { ResultView } from "./ResultView";
-import { DATABASE_STOPPED_TITLE } from "./useDatabaseNotices";
-import type { ShownResult } from "./useSqlRun";
+import { DATABASE_STOPPED_TITLE } from "../useDatabaseNotices";
+import type { ShownResult } from "../useSqlRun";
 import styles from "./SqlResults.module.css";
 
 type SqlResultsProps = {

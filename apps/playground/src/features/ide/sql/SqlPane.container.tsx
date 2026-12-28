@@ -2,18 +2,18 @@ import { type SqlDatabase, type SqlResponse, readSchema } from "@fukuemon/sql-ru
 import { Button, EditorFrame } from "@fukuemon/ui";
 import { useCallback, useRef, useState, useTransition } from "react";
 
-import { ErDiagram } from "../../../shared/sql-console/ErDiagram";
-import { SqlConsole } from "../../../shared/sql-console/SqlConsole";
+import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
+import { SqlConsole } from "../../../shared/sql/SqlConsole";
 import { SqlSwitch, type SqlSwitchItem } from "./SqlSwitch.view";
-import { TableList } from "../../../shared/sql-console/TableList";
-import { appendSelect, useOpenTables } from "../../../shared/sql-console/tables";
+import { TableList } from "../../../shared/sql/tables/TableList";
+import { appendSelect, useOpenTables } from "../../../shared/sql/tables/tables";
 import {
   useDatabase,
   useRuntime,
   useSqlEditorHistory,
   useSqlQuery,
 } from "../state/useRuntimeContext";
-import { SQL_STOPPED_HINT } from "../../../shared/sql-console/sql-hint";
+import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { bootFailureMessage } from "../session/messages.logic";
 import styles from "./SqlPane.module.css";
 
