@@ -8,6 +8,7 @@ import {
   editorSurface,
   logTab,
   logText,
+  mainRegion,
   rootElement,
   terminalRows,
   terminalSurface,
@@ -219,7 +220,7 @@ test("記事の枠には、明るさのボタンと共通のヘッダーを出�
 test("配置が替わってヘッダーが出入りしても、画面の地を作り直さない", async ({ page }) => {
   await page.goto("/code/");
   await expect(editorContent(page)).toBeVisible();
-  const main = page.getByRole("main");
+  const main = mainRegion(page);
   await main.evaluate((element) => element.setAttribute("data-kept", "true"));
 
   await page.setViewportSize({ width: 390, height: 740 });
