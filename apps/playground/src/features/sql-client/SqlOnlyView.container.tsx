@@ -36,7 +36,7 @@ import styles from "./SqlOnlyView.module.css";
 
 /**
  * Node の実行環境を起動しないときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
- * 開いた直後は、SQL の入力欄にフォーカスを置く。
+ * 開いた直後は、SQL の入力欄にフォーカスを置かない。
  * 埋め込まないときは、ページのヘッダにプロジェクトの名前、「初期の状態に戻す」、保存の状態を置き、狭い配置では「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
  * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置く。
  * 通知の件数は、画面の下の状態の行に出す。
@@ -136,14 +136,6 @@ export function SqlOnlyView({
     void session.load();
   }, [session]);
 
-  // constraint: CodeMirror は描いた後に contenteditable を作るので、描画の後のフレームで探す
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      rootRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
   const narrow = mode !== "wide";
 
   const tableList = (
@@ -153,7 +145,7 @@ export function SqlOnlyView({
         session.setQuery(appendSelect(session.query.getSnapshot(), table.identifier));
         if (!narrow) return;
         setPane("input");
-        // constraint: 押したボタンは「入力」に替えると隠れるので、足した文のある入力欄にフォーカスを移す
+        // constraint: 押したボタンは「エディタ」に替えると隠れるので、足した文のある入力欄にフォーカスを移す
         requestAnimationFrame(() => {
           rootRef.current?.querySelector<HTMLElement>(".cm-content")?.focus();
         });

@@ -119,7 +119,9 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
       "ファイルの一覧のドロワー",
     ],
   ]),
-  ...unimplemented(CODE, "#621", [["「差分」ボタン", "操作", `${CODE}-diff`, "パンくず"]]),
+  ...notCaptured(CODE, "教材の元のコードとの差分がある状態を撮らない", [
+    ["「差分」ボタン", "操作", `${CODE}-diff`, "パンくず"],
+  ]),
   ...notCaptured(CODE, "install の前の注意が出る状態を撮らない", [
     ["install の前の注意", "表示", `${CODE}-install-warning`, "ログ"],
   ]),

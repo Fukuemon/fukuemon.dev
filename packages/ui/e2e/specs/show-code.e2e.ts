@@ -14,6 +14,7 @@ const BUTTON_STORIES = [
   "SecondaryLoading",
   "Small",
   "ExtraSmall",
+  "ExtraSmallPressed",
   "CompactHoverAndDisabledOnPane",
 ];
 

@@ -43,6 +43,11 @@ import * as Stories from "./Color.stories";
     colors={{ "surface-raised-subtle": "var(--app-color-surface-raised-subtle)" }}
   />
   <ColorItem
+    title="surface-card"
+    subtitle="カードの面（LinkCard）。border の 1px の枠と --app-shadow-card と組にする"
+    colors={{ "surface-card": "var(--app-color-surface-card)" }}
+  />
+  <ColorItem
     title="surface-glass"
     subtitle="操作の面にだけ使う透過ガラスの面。ぼかし（--app-blur-glass）と内縁（--app-shadow-glass-inset）と浮く影（--app-shadow-floating）と組にする"
     colors={{ "surface-glass": "var(--app-color-surface-glass)" }}
@@ -89,7 +94,7 @@ import * as Stories from "./Color.stories";
 <ColorPalette>
   <ColorItem
     title="border"
-    subtitle="飾りの区切りの罫と、無効の boxed の入力欄の下罫。押せるものと、有効の入力欄の境界には使わない"
+    subtitle="飾りの区切りの罫と、無効の boxed の入力欄の下罫。押せるものと、有効の入力欄の境界には使わない。例外として、一覧のカード（LinkCard）の 1px の枠に使う"
     colors={{ border: "var(--app-color-border)" }}
   />
   <ColorItem
@@ -192,6 +197,41 @@ import * as Stories from "./Color.stories";
     title="info-surface"
     subtitle="danger、warning、success、info の薄い面。注意書きと状態のラベルの地、コンソールの warn と error の行の面。info-surface は SQL のテーブルの一覧の FK の印の面にも使う"
     colors={{ "info-surface": "var(--app-color-info-surface)" }}
+  />
+</ColorPalette>
+
+## 差分
+
+<ColorPalette>
+  <ColorItem
+    title="diff-add"
+    subtitle="エディタの差分で追加した行の左端の印と罫"
+    colors={{ "diff-add": "var(--app-color-diff-add)" }}
+  />
+  <ColorItem
+    title="diff-add-surface"
+    subtitle="エディタの差分で追加した行の面と左端の印の面"
+    colors={{ "diff-add-surface": "var(--app-color-diff-add-surface)" }}
+  />
+  <ColorItem
+    title="diff-change"
+    subtitle="エディタの差分で変更した行の左端の印と罫"
+    colors={{ "diff-change": "var(--app-color-diff-change)" }}
+  />
+  <ColorItem
+    title="diff-change-surface"
+    subtitle="エディタの差分で変更した行の面と左端の印の面"
+    colors={{ "diff-change-surface": "var(--app-color-diff-change-surface)" }}
+  />
+  <ColorItem
+    title="diff-remove"
+    subtitle="エディタの差分で削除した行の左端の印と罫、並べた削除行の文字"
+    colors={{ "diff-remove": "var(--app-color-diff-remove)" }}
+  />
+  <ColorItem
+    title="diff-remove-surface"
+    subtitle="エディタの差分で削除した行の左端の印の面と並べた削除行の面"
+    colors={{ "diff-remove-surface": "var(--app-color-diff-remove-surface)" }}
   />
 </ColorPalette>
 

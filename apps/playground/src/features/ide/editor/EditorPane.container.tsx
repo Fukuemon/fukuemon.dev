@@ -1,7 +1,11 @@
-import { EditorFrame, HelpButton } from "@fukuemon/ui";
-import { useId, useSyncExternalStore } from "react";
+import { EditorFrame, HelpButton, type LiveAnnouncement, LiveRegion } from "@fukuemon/ui";
+import { useId, useState, useSyncExternalStore } from "react";
 
+import type { DiffReport } from "../../../shared/code-editor/line-diff-extension";
 import { Breadcrumbs } from "./Breadcrumbs.view";
+import { DiffButton } from "./DiffButton.view";
+import { DiffList } from "./DiffList.view";
+import { countSentence } from "./diff-text.logic";
 import {
   runtimeKey,
   useRuntime,
@@ -42,6 +46,25 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
   // constraint: 記事の枠では、起動や再起動の前後でエディタを作り直さず、初期の状態に戻したときだけ作り直す。変換中の文字とフォーカスを保つためである
   const editorKey = embedded ? `reset:${resets}` : runtimeKey(runtime);
   const onInteract = embedded && start ? () => void start() : undefined;
+  const showRemoved = selection.diffShownAt === resets;
+  const [reported, setReported] = useState<{ key: string; report: DiffReport }>();
+  const [announced, setAnnounced] = useState<{
+    announcement: LiveAnnouncement;
+    report: DiffReport;
+  }>();
+  const diffKey = activeFile === undefined ? undefined : `${editorKey}:${activeFile}`;
+  const report = reported && reported.key === diffKey ? reported.report : undefined;
+  const differs = report !== undefined && (report.isNew || report.rows.length > 0);
+  const toggleDiff = () => {
+    dispatch({ type: "toggle-diff", resets });
+    const text = !showRemoved && report ? countSentence(report) : undefined;
+    if (text !== undefined && report !== undefined) {
+      setAnnounced((last) => ({
+        announcement: { id: (last?.announcement.id ?? 0) + 1, text, urgency: "status" },
+        report,
+      }));
+    }
+  };
 
   return (
     <EditorFrame
@@ -55,17 +78,26 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
       bodyMark={{ "data-element": "エディタ", "data-kind": "入力" }}
       bodyTestId="playground-code-editor"
       actions={
-        editable && (
-          <>
-            {/* 操作の説明は画面に常に出さず、? で開く。読み上げでは、エディタの説明として常に伝える */}
-            <span className={styles["srOnly"]} id={hintId}>
-              {EDITOR_HINT}
-            </span>
-            <HelpButton density="compact" label="エディタの操作のヘルプ">
-              {EDITOR_HINT}
-            </HelpButton>
-          </>
-        )
+        <>
+          {/* constraint: 知らせたときの差分のまま、オンの間だけ渡す。編集、ファイルの切り替え、戻す操作の後に、古い件数を残さないためである */}
+          <LiveRegion
+            announcement={
+              showRemoved && announced?.report === report ? announced?.announcement : undefined
+            }
+          />
+          {differs && <DiffButton onToggle={toggleDiff} pressed={showRemoved} />}
+          {editable && (
+            <>
+              {/* constraint: 操作の説明は画面に常に出さず、? で開く。読み上げでは、エディタの説明として常に伝える */}
+              <span className={styles["srOnly"]} id={hintId}>
+                {EDITOR_HINT}
+              </span>
+              <HelpButton density="compact" label="エディタの操作のヘルプ">
+                {EDITOR_HINT}
+              </HelpButton>
+            </>
+          )}
+        </>
       }
       status={editable ? undefined : <span id={hintId}>読み取り専用</span>}
     >
@@ -83,7 +115,11 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
             path={file.id}
             reporter={status?.reporter(file.id, editorKey)}
             stateKey={embedded ? `${editorKey}:${file.id}` : file.id}
+            baseText={Object.hasOwn(project.files, file.id) ? project.files[file.id] : undefined}
+            onDiff={(next) => setReported({ key: `${editorKey}:${file.id}`, report: next })}
+            showRemoved={showRemoved}
           />
+          {report && <DiffList rows={report.rows} />}
         </>
       )}
     </EditorFrame>

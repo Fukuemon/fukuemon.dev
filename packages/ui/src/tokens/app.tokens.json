@@ -26,6 +26,9 @@
       "surface-pane-subtle": {
         "$value": "{base.color.paper-100}"
       },
+      "surface-card": {
+        "$value": "{base.color.paper-25}"
+      },
       "surface-glass": {
         "$value": "{base.color.glass-light}"
       },
@@ -112,6 +115,24 @@
       },
       "info-surface": {
         "$value": "{base.color.indigo-100}"
+      },
+      "diff-add": {
+        "$value": "{base.color.jade-700}"
+      },
+      "diff-add-surface": {
+        "$value": "{base.color.jade-100}"
+      },
+      "diff-change": {
+        "$value": "{base.color.blue-700}"
+      },
+      "diff-change-surface": {
+        "$value": "{base.color.indigo-100}"
+      },
+      "diff-remove": {
+        "$value": "{base.color.paper-650}"
+      },
+      "diff-remove-surface": {
+        "$value": "{base.color.paper-150}"
       },
       "categorical-1": {
         "$value": "{base.color.plum-700}"
@@ -223,6 +244,9 @@
       },
       "shadow-raised": {
         "$value": "{base.color.shadow-light}"
+      },
+      "shadow-card": {
+        "$value": "{base.color.shadow-card}"
       },
       "toast-surface": {
         "$value": "{base.color.paper-850}"
@@ -498,6 +522,9 @@
       "pill": {
         "$value": "9999px"
       },
+      "card": {
+        "$value": "14px"
+      },
       "menu": {
         "$value": "20px"
       },
@@ -522,6 +549,16 @@
           "offsetX": "4px",
           "offsetY": "4px",
           "blur": "0px",
+          "spread": "0px"
+        }
+      },
+      "card": {
+        "$type": "shadow",
+        "$value": {
+          "color": "{app.color.shadow-card}",
+          "offsetX": "0px",
+          "offsetY": "6px",
+          "blur": "18px",
           "spread": "0px"
         }
       },

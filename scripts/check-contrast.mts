@@ -42,6 +42,7 @@ const SURFACES = [
   "surface-pane-subtle",
 ] as const;
 const STATES = ["danger", "warning", "success", "info"] as const;
+const DIFFS = ["add", "change", "remove"] as const;
 const GLASS_SOLID = "surface-glass-solid";
 
 /**
@@ -67,6 +68,8 @@ const TEXT_PAIRS: readonly Pair[] = [
     ["current-page", bg],
   ]),
   ["primary", "primary-surface"],
+  ["text", "surface-card"],
+  ["text-secondary", "surface-card"],
   ...["day", "night"].flatMap((t): Pair[] => [
     [`garden-ink-${t}`, `garden-mist-${t}`],
     [`garden-mist-${t}`, `garden-ink-${t}`],
@@ -79,6 +82,21 @@ const TEXT_PAIRS: readonly Pair[] = [
     ...[...SURFACES, GLASS_SOLID].map((bg): Pair => [state, bg]),
     [state, `${state}-surface`],
     ["text", `${state}-surface`],
+  ]),
+  ...DIFFS.flatMap((kind): Pair[] => [
+    [`diff-${kind}`, "surface-pane"],
+    [`diff-${kind}`, `diff-${kind}-surface`],
+  ]),
+  // constraint: 消えた行は diff-remove の字だけで塗るので、コードの色が乗るのは追加と変更の面だけである
+  ...(["add", "change"] as const).flatMap((kind): Pair[] =>
+    ["text", "comment", "keyword", "string", "number", "function", "type"].map(
+      (t): Pair => [`code-${t}`, `diff-${kind}-surface`],
+    ),
+  ),
+  // constraint: 追加と変更の面には、左端の印の「−」（diff-remove）と、行の中の特殊な字（danger）が乗る
+  ...(["diff-remove", "danger"] as const).flatMap((fg): Pair[] => [
+    [fg, "diff-add-surface"],
+    [fg, "diff-change-surface"],
   ]),
   ["text-secondary", "warning-surface"],
   ["text-secondary", "danger-surface"],
@@ -118,6 +136,7 @@ const TEXT_PAIRS: readonly Pair[] = [
  */
 const NON_TEXT_PAIRS: readonly Pair[] = [
   ...["day", "night"].map((t): Pair => [`garden-edge-${t}`, `garden-mist-${t}`]),
+  ["link", "surface-card"],
   ...[...SURFACES, GLASS_SOLID].flatMap((bg): Pair[] => [
     ["border-field", bg],
     ["primary", bg],
@@ -136,6 +155,9 @@ const NON_TEXT_PAIRS: readonly Pair[] = [
   ["toast-success", "toast-surface"],
   ["toast-info", "toast-surface"],
   ["toast-action", "toast-surface"],
+  // constraint: エディタの検索の一致の下線は、追加と変更の行の面の上にも引く
+  ["info", "diff-add-surface"],
+  ["info", "diff-change-surface"],
 ];
 
 const TEXT_MINIMUM_RATIO = 4.5;

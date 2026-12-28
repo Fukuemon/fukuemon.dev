@@ -10,7 +10,8 @@
 - コードの字句の色、端末の ANSI 色、庭の霞と字の色は、専用のプリミティブ参照で独立して保つ。
 - 書体の太さ、文字の大きさ、行高は DADS の `@digital-go-jp/design-tokens` 2.1.0 の値をコピーして使い、文字の大きさ 15px と 17px、行高 140%、155%、162% を追加する。
 - `packages/ui/src/tokens/base.tokens.json` の `$extensions` に、DADS の出典 URL（`source`）と MIT License 表記（`license`）を持たせる。
-- 全ての文字と面の組は 4.5:1 以上、非文字と面の組は 3:1 以上を `check:contrast` と透過ガラスのテストで確認する。
+- 全ての文字と面の組は 4.5:1 以上、`LinkCard` の通常の枠を除く非文字と面の組は 3:1 以上を `check:contrast` と透過ガラスのテストで確認する。
+  - ADR: [操作できる要素と重なる面の角を 4px で丸め、浮く操作の面と引き上がる面には透過ガラスと専用の角丸と影を例外として使う](radius-shadow-and-stitch.md)
 
 ## 理由（Why）
 

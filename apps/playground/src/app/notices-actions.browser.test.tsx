@@ -238,8 +238,6 @@ describe("通知の操作の後のフォーカス", () => {
       }),
       embedded: true,
     });
-    // constraint: 開いた直後の入力欄へのフォーカスは、描画の後のフレームで当たるので、済むのを待ってから操作する
-    await waitFor(() => expect(document.activeElement?.classList).toContain("cm-content"));
     fireEvent.click(await screen.findByTestId("playground-code-notice-count"));
     fireEvent.click(byId("notice-panel-close"));
     act(() => saveFailed.set(false));

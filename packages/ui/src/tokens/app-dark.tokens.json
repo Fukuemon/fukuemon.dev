@@ -26,6 +26,9 @@
       "surface-pane-subtle": {
         "$value": "{base.color.slate-825}"
       },
+      "surface-card": {
+        "$value": "{base.color.slate-950}"
+      },
       "surface-glass": {
         "$value": "{base.color.glass-dark}"
       },
@@ -112,6 +115,24 @@
       },
       "info-surface": {
         "$value": "{base.color.indigo-900}"
+      },
+      "diff-add": {
+        "$value": "{base.color.pine-300}"
+      },
+      "diff-add-surface": {
+        "$value": "{base.color.pine-900}"
+      },
+      "diff-change": {
+        "$value": "{base.color.blue-200}"
+      },
+      "diff-change-surface": {
+        "$value": "{base.color.indigo-900}"
+      },
+      "diff-remove": {
+        "$value": "{base.color.slate-200}"
+      },
+      "diff-remove-surface": {
+        "$value": "{base.color.slate-800}"
       },
       "categorical-1": {
         "$value": "{base.color.plum-300}"

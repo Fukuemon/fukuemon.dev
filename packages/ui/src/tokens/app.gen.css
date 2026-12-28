@@ -5,6 +5,7 @@
 
 :root {
   --base-color-paper-0: #ffffff;
+  --base-color-paper-25: #fefefc;
   --base-color-paper-50: #fbfbf8;
   --base-color-paper-100: #f2f3ee;
   --base-color-paper-150: #e8e9e4;
@@ -25,6 +26,7 @@
   --base-color-slate-825: #252d3c;
   --base-color-slate-850: #202734;
   --base-color-slate-900: #1a202b;
+  --base-color-slate-950: #151a23;
   --base-color-pine-100: #dce8e2;
   --base-color-pine-200: #b4e0ca;
   --base-color-pine-250: #a3dabf;
@@ -119,6 +121,7 @@
   --base-color-toast-shadow: rgba(0, 0, 0, 0.28);
   --base-color-shadow-light: rgba(26, 27, 28, 0.24);
   --base-color-shadow-dark: rgba(232, 235, 239, 0.24);
+  --base-color-shadow-card: rgba(26, 27, 28, 0.06);
   --base-font-family-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif;
   --base-font-weight-400: 400;
   --base-font-weight-600: 600;
@@ -161,6 +164,7 @@
   --app-radius-control: 4px;
   --app-radius-control-compact: 6px;
   --app-radius-pill: 9999px;
+  --app-radius-card: 14px;
   --app-radius-menu: 20px;
   --app-radius-sheet: 18px;
   --app-radius-sheet-mobile: 26px;
@@ -193,6 +197,7 @@
   --app-color-surface-ground: var(--base-color-paper-150);
   --app-color-surface-pane: var(--base-color-paper-50);
   --app-color-surface-pane-subtle: var(--base-color-paper-100);
+  --app-color-surface-card: var(--base-color-paper-25);
   --app-color-surface-glass: var(--base-color-glass-light);
   --app-color-surface-glass-solid: var(--base-color-paper-50);
   --app-color-glass-highlight: var(--base-color-glass-highlight-light);
@@ -222,6 +227,12 @@
   --app-color-success-surface: var(--base-color-jade-100);
   --app-color-info: var(--base-color-indigo-700);
   --app-color-info-surface: var(--base-color-indigo-100);
+  --app-color-diff-add: var(--base-color-jade-700);
+  --app-color-diff-add-surface: var(--base-color-jade-100);
+  --app-color-diff-change: var(--base-color-blue-700);
+  --app-color-diff-change-surface: var(--base-color-indigo-100);
+  --app-color-diff-remove: var(--base-color-paper-650);
+  --app-color-diff-remove-surface: var(--base-color-paper-150);
   --app-color-categorical-1: var(--base-color-plum-700);
   --app-color-categorical-2: var(--base-color-teal-700);
   --app-color-categorical-3: var(--base-color-ochre-700);
@@ -259,6 +270,7 @@
   --app-color-code-ansi-bright-cyan: var(--base-color-teal-800);
   --app-color-code-ansi-bright-white: var(--base-color-sumi-750);
   --app-color-shadow-raised: var(--base-color-shadow-light);
+  --app-color-shadow-card: var(--base-color-shadow-card);
   --app-color-toast-surface: var(--base-color-paper-850);
   --app-color-toast-border: var(--base-color-toast-border-light);
   --app-color-toast-text: var(--base-color-paper-0);
@@ -318,6 +330,7 @@
   --app-dark-color-surface-ground: var(--base-color-slate-900);
   --app-dark-color-surface-pane: var(--base-color-slate-850);
   --app-dark-color-surface-pane-subtle: var(--base-color-slate-825);
+  --app-dark-color-surface-card: var(--base-color-slate-950);
   --app-dark-color-surface-glass: var(--base-color-glass-dark);
   --app-dark-color-surface-glass-solid: var(--base-color-slate-800);
   --app-dark-color-glass-highlight: var(--base-color-glass-highlight-dark);
@@ -347,6 +360,12 @@
   --app-dark-color-success-surface: var(--base-color-jade-900);
   --app-dark-color-info: var(--base-color-indigo-300);
   --app-dark-color-info-surface: var(--base-color-indigo-900);
+  --app-dark-color-diff-add: var(--base-color-pine-300);
+  --app-dark-color-diff-add-surface: var(--base-color-pine-900);
+  --app-dark-color-diff-change: var(--base-color-blue-200);
+  --app-dark-color-diff-change-surface: var(--base-color-indigo-900);
+  --app-dark-color-diff-remove: var(--base-color-slate-200);
+  --app-dark-color-diff-remove-surface: var(--base-color-slate-800);
   --app-dark-color-categorical-1: var(--base-color-plum-300);
   --app-dark-color-categorical-2: var(--base-color-teal-300);
   --app-dark-color-categorical-3: var(--base-color-ochre-300);
@@ -387,6 +406,7 @@
   --app-dark-color-toast-surface: var(--base-color-slate-750);
   --app-dark-color-toast-border: var(--base-color-slate-400);
   --app-shadow-raised: 4px 4px 0px 0px var(--app-color-shadow-raised);
+  --app-shadow-card: 0px 6px 18px 0px var(--app-color-shadow-card);
   --app-shadow-glass-inset: inset 0px 1px 0px 0px var(--app-color-glass-highlight);
   --app-shadow-floating: 0px 4px 16px 0px var(--app-color-glass-shadow), 0px 0px 0px 1px var(--app-color-glass-ring);
   --app-shadow-toast: 0px 6px 20px 0px var(--app-color-toast-shadow), inset 0px 0px 0px 1px var(--app-color-toast-border);
