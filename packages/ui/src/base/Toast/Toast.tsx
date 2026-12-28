@@ -23,7 +23,7 @@ export type ToastFailureAction = {
 };
 
 /** Toast に置ける操作ボタンは 1 つだけで、「取り消す」か、失敗の復帰の操作のどちらかである。 */
-export type ToastButtons =
+type ToastButtons =
   | { undo?: ToastUndoAction | undefined; action?: never }
   | { action: ToastFailureAction; undo?: never };
 

@@ -24,12 +24,12 @@ export function useManualSave(save: (retry: () => void) => Promise<ManualSaveOut
   const saving = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  function run() {
+  const run = function retry() {
     if (saving.current) return;
     saving.current = true;
     clearTimeout(timer.current);
     setDone(false);
-    void save(run)
+    void save(retry)
       .then((outcome) => {
         if (outcome.result !== "saved") {
           if (outcome.failure) show({ ...outcome.failure, tone: "danger", urgency: "alert" });
@@ -50,7 +50,7 @@ export function useManualSave(save: (retry: () => void) => Promise<ManualSaveOut
       .finally(() => {
         saving.current = false;
       });
-  }
+  };
 
   return { save: run, done };
 }
