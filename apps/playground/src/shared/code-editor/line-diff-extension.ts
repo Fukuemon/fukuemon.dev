@@ -66,7 +66,7 @@ const diffField = StateField.define<DiffState>({
     const diff = stale ? compute(state, ready) : value.diff;
     return { ready, showRemoved, diff, decorations: decorations(state, diff, showRemoved) };
   },
-  // constraint: 行の間に置く部品は、表示の関数ではなく、状態から直接渡す。CodeMirror は行の高さを測る前に部品を要る
+  // constraint: 行の間に置く部品は、表示の関数ではなく、状態から直接渡す。CodeMirror は行の高さを測る前に部品が要る
   provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),
 });
 
