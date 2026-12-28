@@ -276,6 +276,12 @@ for (const target of TARGETS) {
             await page.evaluate(() => document.documentElement.scrollHeight),
           )
         : viewport.height;
+      // constraint: 画面の高さを変えた直後は、薄墨の背景（100lvh）の高さが古いことがあるので、追い付いてから測る
+      await page.setViewportSize({ width: viewport.width, height });
+      const inkBackground = page.getByTestId("ink-background");
+      if (await inkBackground.isVisible()) {
+        await expect.poll(async () => (await inkBackground.boundingBox())?.height).toBe(height);
+      }
       await captureScreenSnapshot(page, {
         screenId: target.screenId,
         stateId: target.stateId,
