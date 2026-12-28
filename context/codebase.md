@@ -38,8 +38,9 @@ verified_commit: f4d17538
 
 ## State Ownership
 
-実行時のサーバー処理とサーバー側の永続状態を持たず、すべてをビルド時に解決する。  
-クライアント側の状態（`localStorage`・IndexedDB）と URL パラメータの所有元は [コードベースの境界と依存規約](codebase/boundaries.md#state-ownership) にある。
+どの Worker も訪問者のデータをサーバーに保存しない。  
+`apps/web`・`apps/playground`・`apps/docs-site` はビルド済みの静的アセットだけを配信し、`apps/shell`・`apps/preview` は `src/index.ts` の処理を持つ。  
+各 Worker の詳細、クライアント側の状態（`localStorage`・IndexedDB）、URL パラメータの所有元は [コードベースの境界と依存規約](codebase/boundaries.md#state-ownership) にある。
 
 ## Placement Rules
 
