@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { clsx } from "clsx";
-import { type ReactElement, useRef } from "react";
+import { type ReactElement, useEffect, useRef } from "react";
 
 import { Button } from "../../base/Button/Button";
-import { AnchoredStatusBadge } from "../AnchoredStatusBadge/AnchoredStatusBadge";
+import { NoticeCountButton } from "../NoticeCountButton/NoticeCountButton";
+import { NoticePanel } from "../NoticePanel/NoticePanel";
 import { ToastProvider, ToastViewport, useToast } from "./ToastProvider";
 import styles from "./ToastProvider.stories.module.css";
 
@@ -18,6 +19,18 @@ const widthClassName: Record<PaneProps["width"], string | undefined> = {
 function Pane({ width }: PaneProps): ReactElement {
   const toast = useToast();
   const paneRef = useRef<HTMLElement>(null);
+  const { setNotice } = toast;
+  useEffect(
+    () =>
+      setNotice({
+        id: "save-failed",
+        kind: "warning",
+        label: "保存できません",
+        title: "SQL を保存できません",
+        message: "ブラウザの保存の領域が足りません。不要なタブを閉じてください。",
+      }),
+    [setNotice],
+  );
   return (
     <section
       aria-label="ログ"
@@ -25,9 +38,6 @@ function Pane({ width }: PaneProps): ReactElement {
       ref={paneRef}
     >
       <div className={styles["actions"]} data-toast-avoid="top">
-        <AnchoredStatusBadge label="保存できません" title="SQL を保存できません" tone="warning">
-          ブラウザの保存の領域が足りません。不要なタブを閉じてください。
-        </AnchoredStatusBadge>
         <Button
           onClick={() =>
             toast.show({
@@ -61,7 +71,9 @@ function Pane({ width }: PaneProps): ReactElement {
       </div>
       <div className={styles["statusBar"]} data-toast-avoid="bottom">
         状態の行
+        <NoticeCountButton />
       </div>
+      <NoticePanel />
       <ToastViewport boundsRef={paneRef} testIds={{ toast: "toast", close: "toast-close" }} />
     </section>
   );
@@ -107,6 +119,6 @@ export const DetailOpen: Story = {
   name: "詳細を開いている間は隠す",
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "失敗を出す" }));
-    await userEvent.click(canvas.getByRole("button", { name: "保存できません" }));
+    await userEvent.click(await canvas.findByRole("button", { name: /保存できません/ }));
   },
 };
