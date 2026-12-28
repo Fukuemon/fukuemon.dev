@@ -222,6 +222,12 @@
   --app-color-success-surface: var(--base-color-jade-100);
   --app-color-info: var(--base-color-indigo-700);
   --app-color-info-surface: var(--base-color-indigo-100);
+  --app-color-diff-add: var(--base-color-jade-700);
+  --app-color-diff-add-surface: var(--base-color-jade-100);
+  --app-color-diff-change: var(--base-color-blue-700);
+  --app-color-diff-change-surface: var(--base-color-indigo-100);
+  --app-color-diff-remove: var(--base-color-paper-650);
+  --app-color-diff-remove-surface: var(--base-color-paper-150);
   --app-color-categorical-1: var(--base-color-plum-700);
   --app-color-categorical-2: var(--base-color-teal-700);
   --app-color-categorical-3: var(--base-color-ochre-700);
@@ -347,6 +353,12 @@
   --app-dark-color-success-surface: var(--base-color-jade-900);
   --app-dark-color-info: var(--base-color-indigo-300);
   --app-dark-color-info-surface: var(--base-color-indigo-900);
+  --app-dark-color-diff-add: var(--base-color-pine-300);
+  --app-dark-color-diff-add-surface: var(--base-color-pine-900);
+  --app-dark-color-diff-change: var(--base-color-blue-200);
+  --app-dark-color-diff-change-surface: var(--base-color-indigo-900);
+  --app-dark-color-diff-remove: var(--base-color-slate-200);
+  --app-dark-color-diff-remove-surface: var(--base-color-slate-800);
   --app-dark-color-categorical-1: var(--base-color-plum-300);
   --app-dark-color-categorical-2: var(--base-color-teal-300);
   --app-dark-color-categorical-3: var(--base-color-ochre-300);

@@ -113,6 +113,24 @@
       "info-surface": {
         "$value": "{base.color.indigo-100}"
       },
+      "diff-add": {
+        "$value": "{base.color.jade-700}"
+      },
+      "diff-add-surface": {
+        "$value": "{base.color.jade-100}"
+      },
+      "diff-change": {
+        "$value": "{base.color.blue-700}"
+      },
+      "diff-change-surface": {
+        "$value": "{base.color.indigo-100}"
+      },
+      "diff-remove": {
+        "$value": "{base.color.paper-650}"
+      },
+      "diff-remove-surface": {
+        "$value": "{base.color.paper-150}"
+      },
       "categorical-1": {
         "$value": "{base.color.plum-700}"
       },

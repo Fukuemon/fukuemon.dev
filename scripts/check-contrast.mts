@@ -42,6 +42,7 @@ const SURFACES = [
   "surface-pane-subtle",
 ] as const;
 const STATES = ["danger", "warning", "success", "info"] as const;
+const DIFFS = ["add", "change", "remove"] as const;
 const GLASS_SOLID = "surface-glass-solid";
 
 /**
@@ -80,6 +81,16 @@ const TEXT_PAIRS: readonly Pair[] = [
     [state, `${state}-surface`],
     ["text", `${state}-surface`],
   ]),
+  ...DIFFS.flatMap((kind): Pair[] => [
+    [`diff-${kind}`, "surface-pane"],
+    [`diff-${kind}`, `diff-${kind}-surface`],
+  ]),
+  // 消えた行は diff-remove の字だけで塗るので、コードの色が乗るのは追加と変更の面だけである
+  ...(["add", "change"] as const).flatMap((kind): Pair[] =>
+    ["text", "comment", "keyword", "string", "number", "function", "type"].map(
+      (t): Pair => [`code-${t}`, `diff-${kind}-surface`],
+    ),
+  ),
   ["text-secondary", "warning-surface"],
   ["text-secondary", "danger-surface"],
   ...[

@@ -56,6 +56,12 @@
     --app-color-success-surface: var(--app-dark-color-success-surface);
     --app-color-info: var(--app-dark-color-info);
     --app-color-info-surface: var(--app-dark-color-info-surface);
+    --app-color-diff-add: var(--app-dark-color-diff-add);
+    --app-color-diff-add-surface: var(--app-dark-color-diff-add-surface);
+    --app-color-diff-change: var(--app-dark-color-diff-change);
+    --app-color-diff-change-surface: var(--app-dark-color-diff-change-surface);
+    --app-color-diff-remove: var(--app-dark-color-diff-remove);
+    --app-color-diff-remove-surface: var(--app-dark-color-diff-remove-surface);
     --app-color-categorical-1: var(--app-dark-color-categorical-1);
     --app-color-categorical-2: var(--app-dark-color-categorical-2);
     --app-color-categorical-3: var(--app-dark-color-categorical-3);
@@ -143,6 +149,12 @@
   --app-color-success-surface: var(--app-dark-color-success-surface);
   --app-color-info: var(--app-dark-color-info);
   --app-color-info-surface: var(--app-dark-color-info-surface);
+  --app-color-diff-add: var(--app-dark-color-diff-add);
+  --app-color-diff-add-surface: var(--app-dark-color-diff-add-surface);
+  --app-color-diff-change: var(--app-dark-color-diff-change);
+  --app-color-diff-change-surface: var(--app-dark-color-diff-change-surface);
+  --app-color-diff-remove: var(--app-dark-color-diff-remove);
+  --app-color-diff-remove-surface: var(--app-dark-color-diff-remove-surface);
   --app-color-categorical-1: var(--app-dark-color-categorical-1);
   --app-color-categorical-2: var(--app-dark-color-categorical-2);
   --app-color-categorical-3: var(--app-dark-color-categorical-3);
