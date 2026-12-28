@@ -49,11 +49,13 @@ const LENGTH_FIELD_BYTES = 4;
 const MESSAGE_HEADER_BYTES = 1 + LENGTH_FIELD_BYTES;
 export const SYNC = new Uint8Array([SYNC_TAG, 0, 0, 0, LENGTH_FIELD_BYTES]);
 
-// constraint: 単純 Query と無名の文は、接続の無名の準備済み文を消すので、判定には専用の名前の拡張クエリを使う(出典: https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)
-const PROBE_STATEMENT = "fukuemon_probe";
+// constraint: 単純 Query と無名の文は、接続の無名の準備済み文を消すので、判定には固有の名前の拡張クエリを使う(出典: https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const ERROR_RESPONSE = 0x45;
+const NAME_RADIX = 36;
+/** Math.random の文字列の、先頭の「0.」の長さ。 */
+const FRACTION_START = 2;
 const DATA_ROW = 0x44;
 
 export function wireMessage(tag: string, ...parts: Uint8Array[]): Uint8Array {
@@ -77,16 +79,17 @@ const zeroInt32 = new Uint8Array(INT32_BYTES);
 
 /** 判定の SQL を、Sync まで 1 回で送るためのメッセージの列。 */
 function probeMessage(sql: string): Uint8Array {
-  const statement = cString(PROBE_STATEMENT);
-  const statementTarget = encoder.encode("S");
-  // constraint: 前の判定が Execute で失敗すると名前付きの文が残り、同じ名前の Parse が失敗するので、先に閉じる
-  const close = wireMessage("C", statementTarget, statement);
+  // constraint: 利用者の準備済み文と重ならないように、判定ごとに乱数の名前を使う
+  const statement = cString(
+    `fukuemon_probe_${Math.random().toString(NAME_RADIX).slice(FRACTION_START)}`,
+  );
   const parts = [
-    close,
     wireMessage("P", statement, cString(sql), zeroInt16),
     wireMessage("B", cString(""), statement, zeroInt16, zeroInt16, zeroInt16),
     wireMessage("E", cString(""), zeroInt32),
-    close,
+    SYNC,
+    // constraint: Execute が失敗すると Sync までが捨てられるので、文を閉じる Close は Sync の後に送る
+    wireMessage("C", encoder.encode("S"), statement),
     SYNC,
   ];
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));

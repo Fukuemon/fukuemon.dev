@@ -162,22 +162,37 @@ export function createSqlSession(
   const databaseWritten = createStore(false);
   const inTransaction = createStore(false);
   let txStartMark: WriteMark | undefined;
-  // constraint: 停止した DB のトランザクションは残らないので、戻った後に開いたままと扱わない
-  database.status.subscribe(() => {
-    if (database.status.getSnapshot().kind !== "stopped") return;
-    txStartMark = undefined;
-    inTransaction.set(false);
-  });
+  const running = createStore(false);
   const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
   const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
   const markWritten = () => {
     databaseWritten.set(true);
     writtenMark?.written();
   };
-  const running = createStore(false);
+  // constraint: 保存しない DB は停止すると初期の状態に戻るので、判定の前の書き換えを残すのは保存する DB だけにする
+  const unjudged = () =>
+    writtenMark !== undefined && (running.getSnapshot() || inTransaction.getSnapshot());
+  const forgetTransaction = () => {
+    txStartMark = undefined;
+    inTransaction.set(false);
+  };
+  // constraint: 停止した DB のトランザクションは残らないので、戻った後に開いたままと扱わない
+  database.status.subscribe(() => {
+    if (database.status.getSnapshot().kind !== "stopped") return;
+    if (unjudged()) markWritten();
+    forgetTransaction();
+  });
+  const clearDatabase = () => {
+    // constraint: clear は待っている実行を解決するので、呼ぶ前に未判定かを読む
+    const lost = unjudged();
+    return database.clear().catch((error: unknown) => {
+      if (lost) markWritten();
+      forgetTransaction();
+      throw error;
+    });
+  };
   database.phase.subscribe(() => {
     const { kind } = database.phase.getSnapshot();
-    if (kind === "seeding") writtenMark?.created();
     // constraint: 実行せずに閉じた新しい DB が、次に開いたときに書き換えた扱いにならないようにする
     if (kind === "ready" && !running.getSnapshot() && !databaseWritten.getSnapshot())
       writtenMark?.unchanged();
@@ -286,8 +301,7 @@ export function createSqlSession(
     readSchema: () => readSchema(database),
     reset: () => {
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
-      resetting ??= database
-        .clear()
+      resetting ??= clearDatabase()
         .then(() => {
           // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
           unfinished = undefined;

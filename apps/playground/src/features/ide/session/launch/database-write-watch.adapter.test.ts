@@ -272,6 +272,7 @@ const fakeBrowser = () => {
 };
 
 const KEY = "fukuemon-playground:database-written:node/test";
+const CLEAN_KEY = "fukuemon-playground:database-clean:node/test";
 
 /** 読み込み直しの前の画面。DB を作ると、IndexedDB の一覧に名前が入る。 */
 const visit = async (browser: ReturnType<typeof fakeBrowser>) => {
@@ -336,8 +337,8 @@ describe("読み込み直した後の書き換えた扱い", () => {
     await settle();
     expect({
       now: database.databaseWritten.getSnapshot(),
-      mark: browser.values.get(KEY),
-    }).toStrictEqual({ now: true, mark: undefined });
+      marks: [...browser.values.keys()],
+    }).toStrictEqual({ now: true, marks: [] });
   });
 
   it("応答の前は clean を消しておき、終わると書き換えた扱いになる", async () => {
@@ -347,10 +348,10 @@ describe("読み込み直した後の書き換えた扱い", () => {
     hold();
     void database.run("select 1");
     await settle();
-    expect({ mark: browser.values.get(KEY), reopened: await reopened(browser) }).toStrictEqual({
-      mark: undefined,
-      reopened: true,
-    });
+    expect({
+      mark: browser.values.get(CLEAN_KEY),
+      reopened: await reopened(browser),
+    }).toStrictEqual({ mark: undefined, reopened: true });
   });
 
   it("初期の状態に戻すと、書き換えた扱いにしない", async () => {
@@ -402,8 +403,56 @@ describe("読み込み直した後の書き換えた扱い", () => {
         throw new Error("使えない");
       },
     });
-    mark.created();
     mark.unchanged();
     expect(mark.prior.getSnapshot()).toBe(true);
   });
+
+  /** タブ B が localStorage を変える直前に、タブ A が written を書く。 */
+  const interleave = async (operation: "setItem" | "removeItem") => {
+    const browser = fakeBrowser();
+    const tabA = browser.open();
+    const tabB = createDatabaseWrittenMark("node/test", {
+      storage: () => ({
+        ...browser.storage,
+        [operation]: (key: string, value: string) => {
+          tabA.written();
+          browser.storage[operation](key, value);
+        },
+      }),
+      databases: async () => [],
+    });
+    await settle();
+    return { browser, tabB };
+  };
+
+  it("別のタブが clean を書く直前に書いた written を、失わない", async () => {
+    const { browser, tabB } = await interleave("setItem");
+    tabB.unchanged();
+    browser.names.push("/pglite/node/test");
+    expect(await reopened(browser)).toBe(true);
+  });
+
+  it("別のタブが clean を消す直前に書いた written を、失わない", async () => {
+    const { browser, tabB } = await interleave("removeItem");
+    tabB.beforeRequest();
+    tabB.unchanged();
+    browser.names.push("/pglite/node/test");
+    expect(await reopened(browser)).toBe(true);
+  });
+
+  it.each([
+    ["一覧に DB がある", async () => [{ name: "/pglite/node/test" }]],
+    ["一覧を読めない", async () => Promise.reject(new Error("読めない"))],
+  ])(
+    "印が無く%sときは、初期データの SQL を流す読み込みの後も書き換えた扱いにする",
+    async (_label, databases) => {
+      const browser = fakeBrowser();
+      const fake = createInProcessDatabase({ initialSql: SCHEMA, storageName: "node/test" });
+      const database = watchDatabaseWrites(fake.database, browser.open(databases));
+      await settle();
+      await database.load();
+      await settle();
+      expect(database.databaseWritten.getSnapshot()).toBe(true);
+    },
+  );
 });

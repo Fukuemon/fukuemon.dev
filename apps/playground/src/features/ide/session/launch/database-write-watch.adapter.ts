@@ -124,7 +124,6 @@ export function watchDatabaseWrites(
   database.phase.subscribe(() => {
     const { kind } = database.phase.getSnapshot();
     if (kind === "failed") baseline = undefined;
-    if (kind === "seeding") mark?.created();
     if (kind === "ready") noteUnchanged();
   });
 

@@ -539,6 +539,22 @@ describe("createHandler の probe", () => {
     expect(await probed("select 1")).toStrictEqual(["1"]);
   });
 
+  it("利用者が fukuemon_probe の名前で用意した文を消さない", async () => {
+    const { handle, ran, probed } = setup();
+    await handle({ type: "init" });
+    await ran("prepare fukuemon_probe as select 7 as n");
+    await probed("select 1");
+    expect(lastRows(await ran("execute fukuemon_probe"))).toStrictEqual([[7]]);
+  });
+
+  it("失敗した判定の文を残さない", async () => {
+    const { handle, ran, probed } = setup();
+    await handle({ type: "init" });
+    await probed("select 1 / 0");
+    const left = await ran("select count(*)::int from pg_prepared_statements");
+    expect(lastRows(left)).toStrictEqual([[0]]);
+  });
+
   it("DB を起動していないときと、行が無いときは、行を返さない", async () => {
     const { handle, probed } = setup();
     expect(await probed("select 1")).toBeUndefined();
