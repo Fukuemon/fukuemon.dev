@@ -16,4 +16,5 @@ export const fakeRuntimeBackend = (page: Page) =>
   );
 
 /** 偽の実行環境が起動したコマンドと、シェルに渡った入力を読む。 */
-export const readFakeRuntime = (page: Page) => page.evaluate(() => window.__fakeRuntime);
+export const readFakeRuntime = (page: Page) =>
+  page.evaluate<FakeRuntimeLog>("window.__fakeRuntime");
