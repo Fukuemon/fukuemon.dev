@@ -1,11 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 
-declare global {
-  interface Window {
-    __fakeRuntime: { starts: string[]; shellInput: string[] };
-  }
-}
+type FakeRuntimeLog = { starts: string[]; shellInput: string[] };
 
 const FAKE_BACKEND = fileURLToPath(new URL("fake-runtime-backend.js", import.meta.url));
 
