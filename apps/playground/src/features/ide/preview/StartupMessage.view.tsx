@@ -19,7 +19,11 @@ export function StartupMessage({ startup }: { startup: Startup }) {
   switch (startup.kind) {
     case "idle":
       return (
-        <div className={styles["notice"]} data-testid="playground-code-not-started">
+        <div
+          className={styles["notice"]}
+          data-element="未実行の案内"
+          data-testid="playground-code-not-started"
+        >
           <Notice density="compact" title={NOT_STARTED_TITLE}>
             {NOT_STARTED_MESSAGE}
           </Notice>
