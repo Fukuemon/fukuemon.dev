@@ -16,6 +16,7 @@ pluginFramesTexts.overrideTexts(undefined, {
   copyButtonTooltip: "クリップボードにコピーします",
   copyButtonCopied: "コピーしました",
 });
+import { preloadFont } from "./src/shared/fonts/preload-font";
 import { rehashCss } from "./src/shared/fonts/rehash-css";
 import { subsetFonts } from "./src/shared/fonts/subset-fonts";
 import { inkGateVirtualModule } from "./src/features/ink-gate/ink-gate-fragment.adapter";
@@ -66,6 +67,7 @@ export default defineConfig({
     // 等幅の和文は分割を作り直さず、使う字の無い分割の @font-face だけを削除する（packages/ui/DesignDoc.md の「書体、色、影、コンポーネントの形」）
     subsetFonts("BIZ UDGothic", { rebuild: false, rewritten: rewrittenCss }),
     rehashCss(rewrittenCss),
+    preloadFont("Zen Old Mincho", "zen-old-mincho-latin-600-normal"),
     playgroundIsolationHeaders(),
     headersOrigins(origins),
     gardenLazyChunks.emit(),

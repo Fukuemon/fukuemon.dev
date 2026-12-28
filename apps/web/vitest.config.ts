@@ -15,6 +15,7 @@ export default defineConfig({
         "src/shared/fonts/used-chars.ts",
         "src/shared/fonts/subset-fonts.ts",
         "src/shared/fonts/rehash-css.ts",
+        "src/shared/fonts/preload-font.ts",
         "src/features/ink-gate/brush.logic.ts",
         "src/features/ink-gate/curve.logic.ts",
         "src/features/ink-gate/stroke.logic.ts",
