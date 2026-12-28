@@ -530,4 +530,31 @@ describe("SqlOnlyView の通知", () => {
       [...document.querySelectorAll('[role="alert"] > span')].map((element) => element.textContent),
     ).toStrictEqual([`失敗: 初期の状態に戻せませんでした ${message}`]);
   });
+
+  it("失敗、失敗、成功の後に 4 秒たっても、失敗の Toast は戻らない", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const saveFailed = createStore(false);
+    const results = ["failed", "failed", "saved"] as const;
+    let calls = 0;
+    await open({
+      ...createSession(),
+      saveFailed,
+      save: async () => {
+        const result = results[calls++] ?? "saved";
+        saveFailed.set(result === "failed");
+        return result;
+      },
+    });
+    const press = () =>
+      act(async () => {
+        byTestId("playground-code-save")?.click();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    await press();
+    await press();
+    await press();
+    await act(() => vi.advanceTimersByTimeAsync(4_000));
+    expect(toast()).toBeNull();
+  });
 });

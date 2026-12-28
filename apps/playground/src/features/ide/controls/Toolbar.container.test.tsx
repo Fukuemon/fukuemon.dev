@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { ToastProvider, ToastViewport } from "@fukuemon/ui";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { nodeHttpSample } from "../../../domain/samples/samples";
@@ -11,6 +11,7 @@ import {
   RESET_DIALOG_TEST_IDS,
   SAMPLE_SWITCH_DIALOG_TEST_IDS,
 } from "../../../shared/page-header/test-ids";
+import type { ManualSaveResult } from "../../../shared/lib/manual-save";
 import type { ReloadNotice, Startup } from "../session/session-state.logic";
 import { createStore } from "../../../shared/store/store";
 import { Toolbar } from "./Toolbar.container";
@@ -335,4 +336,101 @@ describe("Toolbar", () => {
       cleanup();
     },
   );
+});
+
+describe("Toolbar の手動の保存の知らせ", () => {
+  beforeEach(() => {
+    stubWideScreen();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  const open = ({
+    results,
+    startup = { kind: "started" },
+    overLimit = false,
+  }: {
+    results: readonly ManualSaveResult[];
+    startup?: Startup;
+    overLimit?: boolean;
+  }) => {
+    const session = fakeSession({ startup, overLimit });
+    const saveFailed = createStore(false);
+    const overLimitStore = createStore(overLimit);
+    const save = vi.fn(async () => {
+      const result = results[save.mock.calls.length - 1] ?? "saved";
+      saveFailed.set(result === "failed");
+      overLimitStore.set(result === "over-limit");
+      return { result, reruns: false };
+    });
+    render(
+      <ToastProvider>
+        <Toolbar
+          onShowLog={() => undefined}
+          onShowKeys={() => undefined}
+          shortcutsRef={{ current: {} }}
+          embedded
+          narrow={false}
+          session={{ ...session, save, saveFailed, overLimit: overLimitStore }}
+        />
+        <ToastViewport testIds={{ toast: "toast" }} />
+      </ToastProvider>,
+    );
+    const press = () =>
+      act(async () => {
+        fireEvent.click(screen.getByTestId("playground-code-save"));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    const text = () => screen.queryByTestId("toast")?.textContent ?? "";
+    const wait = () => act(() => vi.advanceTimersByTimeAsync(4_000));
+    return { press, text, wait, saveFailed };
+  };
+
+  it("失敗、失敗、成功の後に 4 秒たっても、失敗の Toast は戻らない", async () => {
+    const { press, text, wait } = open({ results: ["failed", "failed", "saved"] });
+    await press();
+    await press();
+    await press();
+    await wait();
+    expect(text()).toBe("");
+  });
+
+  it("起動の間の失敗の Toast は、次の保存が通ると消える", async () => {
+    const { press, text, wait } = open({
+      results: ["failed", "saved"],
+      startup: { kind: "installing", autoStart: false },
+    });
+    await press();
+    const failed = text();
+    await press();
+    await wait();
+    expect([failed.includes("保存できませんでした"), text()]).toStrictEqual([true, ""]);
+  });
+
+  it("起動の間の失敗の Toast は、自動保存が通ると消える", async () => {
+    const { press, text, saveFailed } = open({
+      results: ["failed"],
+      startup: { kind: "installing", autoStart: false },
+    });
+    await press();
+    await act(async () => saveFailed.set(false));
+    expect(text()).toBe("");
+  });
+
+  it("2 回目の上限の超過は Toast で知らせ、超過が解けると消える", async () => {
+    const { press, text, wait } = open({
+      results: ["over-limit", "saved"],
+      overLimit: true,
+    });
+    await wait();
+    await press();
+    const over = text();
+    await press();
+    await wait();
+    expect([over.includes("保存していません"), text()]).toStrictEqual([true, ""]);
+  });
 });

@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 function Harness({ save }: { save: () => Promise<ManualSaveOutcome> }) {
-  const { save: run, done } = useManualSave(save);
+  const { save: run, done } = useManualSave(save, []);
   return <SaveButton done={done} failed={false} onSave={run} pending={false} />;
 }
 
@@ -63,12 +63,15 @@ describe("useManualSave", () => {
     expect(toasts()).toStrictEqual([]);
   });
 
-  it("保存の途中に重ねて押した分は捨てる", async () => {
-    const save = vi.fn(() => new Promise<ManualSaveOutcome>(() => undefined));
+  it("保存の途中に重ねて押した分も save に渡し、知らせは 1 回だけ出す", async () => {
+    let finish: (outcome: ManualSaveOutcome) => void = () => undefined;
+    const pending = new Promise<ManualSaveOutcome>((resolve) => (finish = resolve));
+    const save = vi.fn(() => pending);
     open(save);
     await click();
     await click();
-    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => finish({ result: "saved", reruns: false }));
+    expect([save.mock.calls.length, toasts().length]).toStrictEqual([2, 1]);
   });
 
   it("保存が投げたときは記録し、次の操作を受ける", async () => {

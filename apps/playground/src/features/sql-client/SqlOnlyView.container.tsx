@@ -93,23 +93,27 @@ export function SqlOnlyView({
     saveFailed,
     resetFailed: reset.failed,
   });
-  const { save, done } = useManualSave(async (retry) => {
-    const wasFailed = session.saveFailed.getSnapshot();
-    const result = await session.save();
-    // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗は、ここで知らせる
-    const failure =
-      result === "unavailable"
-        ? { title: "保存できません", message: SQL_SAVE_CANNOT_DETAIL }
-        : result === "failed" && wasFailed
-          ? {
-              title: "保存できませんでした",
-              message: SQL_SAVE_FAILED_DETAIL,
-              // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
-              ...(embedded && { id: "save", action: { label: "保存", onAction: retry } }),
-            }
-          : undefined;
-    return { result, reruns: false, failure };
-  });
+  const { save, done } = useManualSave(
+    async (retry) => {
+      const wasFailed = session.saveFailed.getSnapshot();
+      const result = await session.save();
+      // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗は、ここで知らせる
+      const failure =
+        result === "unavailable"
+          ? { title: "保存できません", message: SQL_SAVE_CANNOT_DETAIL }
+          : result === "failed" && wasFailed
+            ? {
+                title: "保存できませんでした",
+                message: SQL_SAVE_FAILED_DETAIL,
+                // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
+                id: "save",
+                ...(embedded && { action: { label: "保存", onAction: retry } }),
+              }
+            : undefined;
+      return { result, reruns: false, failure };
+    },
+    [session.saveFailed],
+  );
   const [keysOpen, setKeysOpen] = useState(false);
   const showKeys = () => setKeysOpen(true);
   useShortcuts({ save, help: showKeys });

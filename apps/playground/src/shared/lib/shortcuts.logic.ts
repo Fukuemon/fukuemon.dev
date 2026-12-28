@@ -24,7 +24,7 @@ export function shortcutKey(event: KeyInput): Shortcut | undefined {
 export const isAcceptedKey = (event: KeyInput) =>
   !event.isComposing && !event.repeat && event.keyCode !== IME_KEY_CODE;
 
-/** キーを受けた要素。terminal はログとシェルの端末、field は文字を入力する欄、dialog は開いたダイアログの中である。 */
+/** キーを受けた要素。terminal はシェルの端末、field は文字を入力する欄、dialog は開いたダイアログの中である。 */
 export type ShortcutPlace = { terminal: boolean; field: boolean; dialog: boolean };
 
 /**

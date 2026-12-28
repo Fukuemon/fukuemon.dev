@@ -136,6 +136,7 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
       savedAt: createStore(undefined),
       writesSettled: async () => undefined,
       settled: async () => undefined,
+      markFailed: noop,
       isSavedUpTo: () => true,
       noteChange: noop,
       beginWrite: () => noop,

@@ -29,8 +29,10 @@ export type WriteOutcome = "succeeded" | "failed" | "cancelled";
 export type RecordSaver = {
   /** IndexedDB に保存したファイルがあるか。 */
   hasSaved: Store<boolean>;
-  /** 保存が失敗したときは true である。訪問者の変更の保存が通るか、消せると false に戻る。書き直しの失敗だけで立ったときは、書き直しが通っても false に戻る (apps/playground/adr/save-visitor-files.md)。 */
+  /** 保存が失敗したときは true である。訪問者の変更の保存が通るか、訪問者の変更が全て保存済みだと分かるか、消せると false に戻る。書き直しの失敗だけで立ったときは、書き直しが通っても false に戻る (apps/playground/adr/save-visitor-files.md)。 */
   saveFailed: Store<boolean>;
+  /** 書き込みの前に訪問者の保存が失敗したことを記録し、saveFailed を true にする。書き直しが通っても false に戻らない。 */
+  markFailed: () => void;
   /** 最後に読んだ作業ディレクトリが、保存の上限を超えたときは true である。 */
   overLimit: Store<boolean>;
   /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページ（canSave が false）では、変更の後は戻らない。 */
@@ -195,6 +197,10 @@ export function createRecordSaver({
         ? Promise.resolve()
         : new Promise<void>((resolve) => writeWaiters.push(resolve)),
     settled: saver.settled,
+    markFailed: () => {
+      visitorSaveFailed = true;
+      saveFailed.set(true);
+    },
     isSavedUpTo: (count) => savedUpTo >= count && failedWrites.size === 0,
     noteChange: () => {
       changes++;
@@ -261,8 +267,17 @@ export function createRecordSaver({
       const sql = currentSql?.();
       if (sameFiles(files, lastSaved) && sql === lastSavedSql) {
         // lastSaved は頼んだ時点で替わるので、同じ中身の保存が終わっていなければ、その結果を待つ
-        if (unsettled) readAts.set(unsettled, Math.max(readAts.get(unsettled) ?? 0, readAt));
-        else settle(readAt);
+        if (unsettled) {
+          readAts.set(unsettled, Math.max(readAts.get(unsettled) ?? 0, readAt));
+          return;
+        }
+        settle(readAt);
+        // constraint: 書き込みの途中に読んだ古い中身が前と同じでも、失敗の案内を下ろさない
+        const allSaved = savedUpTo >= changes && pendingWrites === 0 && failedWrites.size === 0;
+        if (allSaved && visitorSaveFailed) {
+          visitorSaveFailed = false;
+          saveFailed.set(false);
+        }
         return;
       }
       lastSaved = files;

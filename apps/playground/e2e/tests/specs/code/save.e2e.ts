@@ -20,8 +20,11 @@ test.describe("Node の画面の手動の保存", () => {
   });
 
   test("キーボードだけで、書き換え、保存、実行ができる", async ({ page }) => {
+    const starts = async () => (await readFakeRuntime(page)).starts.length;
     await editorContent(page).focus();
     await page.keyboard.type("// edited");
+    // constraint: 開いたときの npm install と起動のコマンドが起動する前に保存すると、その起動を保存の後の起動と数える
+    await expect.poll(starts).toBe(2);
     await page.keyboard.press("ControlOrMeta+s");
 
     await expect(page.getByTestId("playground-code-save-toast")).toContainText(
@@ -29,13 +32,15 @@ test.describe("Node の画面の手動の保存", () => {
     );
     await expect(page.getByTestId("playground-code-save-status")).toContainText("保存済み");
     await expect(editorContent(page)).toContainText("// edited");
-    const before = (await readFakeRuntime(page)).starts.length;
+    await expect.poll(starts).toBe(3);
 
     await page.keyboard.press("ControlOrMeta+Enter");
 
-    await expect
-      .poll(async () => (await readFakeRuntime(page)).starts.length)
-      .toBeGreaterThan(before);
+    await expect.poll(starts).toBe(4);
+
+    await page.reload();
+
+    await expect(editorContent(page)).toContainText("// edited");
   });
 
   test("ファイルの一覧で保存のキーを押すと、ブラウザの保存を止めて保存する", async ({ page }) => {
@@ -106,6 +111,15 @@ test("SQL だけの画面は、保存だけをして SQL を実行しない", as
   await page.keyboard.press("ControlOrMeta+Enter");
 
   await expect(page.getByTestId("playground-code-sql-result")).toContainText("answer");
+
+  await sqlContent(page).focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("select 7 as rewritten;");
+  await page.keyboard.press("ControlOrMeta+s");
+
+  await expect(page.getByTestId("playground-code-save-toast")).toContainText("保存しました");
+  await expect(page.getByTestId("playground-code-sql-result")).toContainText("answer");
+  await expect(page.getByTestId("playground-code-sql-result")).not.toContainText("rewritten");
 });
 
 test.describe("保存できないとき", () => {

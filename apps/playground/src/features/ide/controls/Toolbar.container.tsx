@@ -107,20 +107,19 @@ export function Toolbar({
       installing ||
       result === "unavailable" ||
       (result === "over-limit" && wasOverLimit) ||
-      (result === "failed" && (wasFailed || !session.saveFailed.getSnapshot()));
-    return {
-      ...outcome,
-      failure: silent
-        ? saveAlertNotice({
-            hidden: false,
-            canSave: result !== "unavailable",
-            installing: false,
-            overLimit: result === "over-limit",
-            saveFailed: result === "failed",
-          })
-        : undefined,
-    };
-  });
+      (result === "failed" && wasFailed);
+    const alert = silent
+      ? saveAlertNotice({
+          hidden: false,
+          canSave: result !== "unavailable",
+          installing: false,
+          overLimit: result === "over-limit",
+          saveFailed: result === "failed",
+        })
+      : undefined;
+    // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
+    return { ...outcome, failure: alert && { id: "save", ...alert } };
+  }, [session.saveFailed, session.overLimit]);
   const actions: ShortcutActions = {
     save: () => {
       if (!saveHidden) save();
