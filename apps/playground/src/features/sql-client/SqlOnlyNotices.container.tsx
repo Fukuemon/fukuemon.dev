@@ -2,8 +2,15 @@ import { useNoticeWhile, useToastWhile } from "../../shared/notices/useNotices";
 import { SQL_SAVE_CANNOT_DETAIL, SQL_SAVE_FAILED_DETAIL } from "./messages.logic";
 import type { SqlOnlyNoticeKind } from "./notice-kinds.logic";
 
-/** SQL だけの画面の保存と初期の状態に戻す失敗の通知。配置が替わっても作り直されない場所で呼ぶ。 */
-export function useSqlOnlyNotices(kinds: readonly SqlOnlyNoticeKind[]): void {
+/**
+ * SQL だけの画面の保存と初期の状態に戻す失敗の通知。配置が替わっても作り直されない場所で呼ぶ。
+ * toastAction が true のときは、保存の失敗の Toast にも「保存」のボタンを置く。
+ */
+export function useSqlOnlyNotices(
+  kinds: readonly SqlOnlyNoticeKind[],
+  onSave: () => void,
+  { toastAction }: { toastAction: boolean },
+): void {
   useToastWhile(
     kinds.includes("reset-failed")
       ? {
@@ -20,5 +27,15 @@ export function useSqlOnlyNotices(kinds: readonly SqlOnlyNoticeKind[]): void {
     : kinds.includes("save-failed")
       ? { title: "保存できませんでした", message: SQL_SAVE_FAILED_DETAIL }
       : undefined;
-  useNoticeWhile("save", save && { kind: "danger", label: save.title, ...save }, { toast: true });
+  useNoticeWhile(
+    "save",
+    save && {
+      kind: "danger",
+      label: save.title,
+      ...save,
+      ...(kinds.includes("save-failed") &&
+        !kinds.includes("cannot-save") && { action: { label: "保存", onAction: onSave } }),
+    },
+    { toast: true, toastAction },
+  );
 }

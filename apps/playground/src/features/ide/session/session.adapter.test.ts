@@ -5969,3 +5969,310 @@ describe("記事の埋め込み（embedded）", () => {
     ]);
   });
 });
+
+describe("手動の保存", () => {
+  const written = async ({ session, visitor, latest }: ReturnType<typeof setup>) => {
+    await settle(session);
+    await (await visitor()).files.write("index.js", "c");
+    latest().change("index.js");
+  };
+
+  it("待たずに保存し、起動のコマンドを実行したコードは実行し直す", async () => {
+    const page = setup();
+    await written(page);
+    const commands = page.latest().handles.slice(2);
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(page.saves.map((record) => record.files["index.js"])).toStrictEqual(["c"]);
+    expect(page.session.savedAt.getSnapshot()).toBe(9);
+    expect(commands.map((handle) => handle.killed)).toStrictEqual([true, true]);
+  });
+
+  it("変更が無くても、起動のコマンドを実行したコードは実行し直す", async () => {
+    const { session } = setup();
+    await settle(session);
+    await expect(session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
+  });
+
+  it("起動の途中は、保存だけをする", async () => {
+    const { session, latest } = setup(
+      { kind: "empty" },
+      { installExit: new Promise<number>(() => undefined) },
+    );
+    await settle(session);
+    await expect(session.save()).resolves.toStrictEqual({ result: "saved", reruns: false });
+    expect(latest().calls.filter((call) => call.startsWith("node "))).toStrictEqual([]);
+  });
+
+  it("保存に失敗したときは実行し直さず、もう一度の保存で通る", async () => {
+    const page = setup();
+    const save = page.workspace.save.getMockImplementation();
+    page.workspace.save.mockRejectedValue(new Error("失敗"));
+    await written(page);
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "failed", reruns: false });
+    page.workspace.save.mockImplementation(present(save));
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
+    expect(page.saves.map((record) => record.files["index.js"])).toStrictEqual(["c"]);
+  });
+
+  it("保存できないブラウザでは unavailable を返し、実行し直さない", async () => {
+    const { session } = setup({ kind: "unavailable" });
+    await settle(session);
+    await expect(session.save()).resolves.toStrictEqual({ result: "unavailable", reruns: false });
+  });
+
+  it("保存の上限を超えたときは over-limit を返し、実行し直さない", async () => {
+    const page = setup();
+    await written(page);
+    for (let i = 0; i <= SAVE_LIMIT.files; i++) page.latest().contents.set(`f${i}`, "");
+    await expect(page.session.save()).resolves.toStrictEqual({
+      result: "over-limit",
+      reruns: false,
+    });
+  });
+
+  /** 次の 1 回を、返す関数を呼ぶまで終わらせない。 */
+  const holdOnce = <A extends unknown[], R>(
+    mock: { mockImplementationOnce: (next: (...args: A) => Promise<R>) => unknown },
+    settleWith: (...args: A) => R | Promise<R>,
+  ) => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    mock.mockImplementationOnce(async (...args: A) => {
+      await gate;
+      return settleWith(...args);
+    });
+    return () => release();
+  };
+
+  const staleRead = (): readonly FileContents[] => [
+    { path: "index.js", kind: "file", size: 1, text: "c" },
+  ];
+
+  const startCount = (fake: Fake) => fake.calls.filter((call) => call.startsWith("node ")).length;
+
+  const savedContents = (saves: readonly NodeRecord[]) =>
+    saves.map((record) => record.files["index.js"]);
+
+  it.each([
+    ["中身を変える", "c"],
+    ["中身を変えない", "a"],
+  ])(
+    "5 秒で終わらず%s書き込みは failed を返して実行し直さず、終わった後の自動保存で失敗を下ろす",
+    async (_, written) => {
+      const page = setup();
+      await settle(page.session);
+      const fake = page.latest();
+      const { files } = await page.visitor();
+      const finish = holdOnce(vi.mocked(fake.runtime.files.write), async (path, text) => {
+        fake.contents.set(path, String(text));
+      });
+      void files.write("index.js", written);
+      const saved = page.session.save();
+      await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+      await expect(saved).resolves.toStrictEqual({ result: "failed", reruns: false });
+      const during = {
+        failed: page.session.saveFailed.getSnapshot(),
+        pending: page.session.savePending.getSnapshot(),
+        starts: startCount(fake),
+      };
+      finish();
+      await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+      expect({
+        during,
+        failed: page.session.saveFailed.getSnapshot(),
+        pending: page.session.savePending.getSnapshot(),
+        last: savedContents(page.saves).at(-1),
+      }).toStrictEqual({
+        during: { failed: true, pending: true, starts: 2 },
+        failed: false,
+        pending: false,
+        last: written,
+      });
+    },
+  );
+
+  it("読み込みに失敗すると failed を返して失敗を立て、次の手動の保存が通ると下ろす", async () => {
+    const page = setup();
+    await written(page);
+    const { readAll } = page.latest();
+    const read = present(readAll.getMockImplementation());
+    readAll.mockRejectedValue(new Error("読めない"));
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "failed", reruns: false });
+    const failed = page.session.saveFailed.getSnapshot();
+    readAll.mockImplementation(read);
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
+    expect([failed, page.session.saveFailed.getSnapshot()]).toStrictEqual([true, false]);
+  });
+
+  it("読み込みの失敗の後、前と同じ中身を自動で保存できたら、書かずに失敗を下ろす", async () => {
+    const page = setup();
+    await written(page);
+    await page.session.save();
+    const { files } = await page.visitor();
+    await files.write("index.js", "c");
+    page.latest().readAll.mockRejectedValueOnce(new Error("読めない"));
+    page.latest().readAll.mockRejectedValueOnce(new Error("読めない"));
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "failed", reruns: false });
+    const failed = page.session.saveFailed.getSnapshot();
+    page.latest().change("index.js");
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect({
+      failed,
+      after: page.session.saveFailed.getSnapshot(),
+      saves: savedContents(page.saves),
+    }).toStrictEqual({ failed: true, after: false, saves: ["c"] });
+  });
+
+  it("自動保存の読み込みの途中の手動の保存は、読み直した中身を保存してから終わる", async () => {
+    const page = setup();
+    await written(page);
+    const release = holdOnce(page.latest().readAll, staleRead);
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    await (await page.visitor()).files.write("index.js", "d");
+    const saved = page.session.save();
+    release();
+    await expect(saved).resolves.toStrictEqual({ result: "saved", reruns: true });
+    expect(savedContents(page.saves).at(-1)).toBe("d");
+  });
+
+  it("保存の途中の書き換えは、自動保存で後から保存する", async () => {
+    const page = setup();
+    await written(page);
+    const release = holdOnce(page.workspace.save, async (record) => {
+      page.saves.push(record);
+    });
+    const saved = page.session.save();
+    await vi.advanceTimersByTimeAsync(0);
+    await (await page.visitor()).files.write("index.js", "d");
+    page.latest().change("index.js");
+    release();
+    await expect(saved).resolves.toStrictEqual({ result: "saved", reruns: true });
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    expect(savedContents(page.saves)).toStrictEqual(["c", "d"]);
+  });
+
+  it("保存の途中に何度押しても、もう 1 回だけ保存し、実行し直しは最後に 1 回だけ行う", async () => {
+    const page = setup();
+    await written(page);
+    const release = holdOnce(page.workspace.save, async (record) => {
+      page.saves.push(record);
+    });
+    const { readAll } = page.latest();
+    const first = page.session.save();
+    await vi.advanceTimersByTimeAsync(0);
+    await (await page.visitor()).files.write("index.js", "d");
+    const later = [page.session.save(), page.session.save()];
+    release();
+    const results = await Promise.all([first, ...later]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect({
+      results,
+      saves: savedContents(page.saves),
+      reads: readAll.mock.calls.length,
+      starts: startCount(page.latest()),
+    }).toStrictEqual({
+      results: Array.from({ length: 3 }, () => ({ result: "saved", reruns: true })),
+      saves: ["c", "d"],
+      // constraint: 1 回目は、保存が終わる前に読み直すので 2 回読む。重ねた 2 回の押下で足すのは 1 回である
+      reads: 3,
+      starts: 4,
+    });
+  });
+
+  it("途中の保存が失敗して最後の保存が通ったときは、saved を返して失敗を下ろす", async () => {
+    const page = setup();
+    await written(page);
+    const release = holdOnce<[NodeRecord], void>(page.workspace.save, () => {
+      throw new Error("失敗");
+    });
+    const first = page.session.save();
+    await vi.advanceTimersByTimeAsync(0);
+    void page.session.save();
+    release();
+    await expect(first).resolves.toStrictEqual({ result: "saved", reruns: true });
+    expect(page.session.saveFailed.getSnapshot()).toBe(false);
+  });
+
+  it("起動し直した後は、「実行」を押すまで保存だけを行い、押した後は実行し直す", async () => {
+    const page = setup();
+    await settle(page.session);
+    await page.session.restart();
+    const before = await page.session.save();
+    const starts = startCount(page.latest());
+    await page.session.run();
+    await expect(page.session.save()).resolves.toStrictEqual({ result: "saved", reruns: true });
+    expect({ before, starts }).toStrictEqual({
+      before: { result: "saved", reruns: false },
+      starts: 0,
+    });
+  });
+
+  it("起動の途中に押した保存は、起動の後に保存だけを行う", async () => {
+    const page = setup();
+    const saved = page.session.save();
+    await settle(page.session);
+    await expect(saved).resolves.toStrictEqual({ result: "saved", reruns: false });
+    expect(startCount(page.latest())).toBe(2);
+  });
+
+  it("起動し直しの途中の保存は、起動し直した後に保存だけを行う", async () => {
+    const page = setup();
+    await written(page);
+    const release = holdOnce(page.latest().readAll, staleRead);
+    const restarted = page.session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    const saved = page.session.save();
+    await vi.advanceTimersByTimeAsync(0);
+    release();
+    await restarted;
+    await expect(saved).resolves.toStrictEqual({ result: "saved", reruns: false });
+    expect(page.session.saveFailed.getSnapshot()).toBe(false);
+  });
+
+  it("保存が終わる前に起動し直したときは、失敗とせず、起動し直した後に保存する", async () => {
+    const page = setup();
+    await written(page);
+    const release = holdOnce(page.latest().readAll, staleRead);
+    const saved = page.session.save();
+    await vi.advanceTimersByTimeAsync(0);
+    const restarted = page.session.restart();
+    await vi.advanceTimersByTimeAsync(0);
+    release();
+    await restarted;
+    await expect(saved).resolves.toStrictEqual({ result: "saved", reruns: false });
+    expect(page.session.saveFailed.getSnapshot()).toBe(false);
+  });
+
+  it("保存が終わる前に初期の状態に戻したときは、戻した後の自動の実行だけを行う", async () => {
+    const page = setup();
+    await written(page);
+    const release = holdOnce(page.latest().readAll, staleRead);
+    const saved = page.session.save();
+    await vi.advanceTimersByTimeAsync(0);
+    const reset = page.session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    release();
+    await reset;
+    await expect(saved).resolves.toStrictEqual({ result: "saved", reruns: false });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(startCount(page.latest())).toBe(2);
+  });
+
+  it("初期の状態に戻す途中の保存は、消した中身を書き戻さない", async () => {
+    const page = setup();
+    await written(page);
+    await page.session.save();
+    const release = holdOnce(page.workspace.clear, async () => undefined);
+    const reset = page.session.reset();
+    await vi.advanceTimersByTimeAsync(0);
+    const before = page.saves.length;
+    const saved = page.session.save();
+    await vi.advanceTimersByTimeAsync(0);
+    release();
+    await reset;
+    await expect(saved).resolves.toStrictEqual({ result: "saved", reruns: false });
+    await vi.advanceTimersByTimeAsync(SAVE_MAX_DELAY_MS);
+    expect(page.saves.slice(before)).toStrictEqual([]);
+  });
+});

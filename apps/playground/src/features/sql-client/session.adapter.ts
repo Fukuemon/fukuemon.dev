@@ -19,6 +19,8 @@ import {
   createSaver,
   createWorkspace,
 } from "../../infrastructure/persistence/workspace";
+import { coalesce } from "../../shared/lib/coalesce.logic";
+import type { ManualSaveResult } from "../../shared/lib/manual-save";
 import { createStore } from "../../shared/store/store";
 import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
 import {
@@ -51,6 +53,14 @@ export type SqlSession = {
   canSave: boolean;
   /** 最後の保存が失敗したときは true である。 */
   saveFailed: Store<boolean>;
+  /** このページで最後に保存が通った時刻。まだ保存していないときと、初期の状態に戻した後は undefined である。 */
+  savedAt: Store<number | undefined>;
+  /**
+   * 保存を待っているか失敗した SQL を保存し、終わるまで待つ。SQL は実行しない。
+   * 初期の状態に戻している間は終わるのを待ち、戻せたときは何も書かない。
+   * 保存の途中に重ねて呼んだときは、今の保存の後にもう 1 回だけ保存し、呼んだ全部が最後の保存の結末を受け取る。
+   */
+  save: () => Promise<ManualSaveResult>;
   /** IndexedDB に保存した SQL があるか。保存が通ると true に、消すと false になる。 */
   hasSaved: Store<boolean>;
   /**
@@ -124,11 +134,13 @@ export function createSqlSession(
   const hasSaved = createStore(record !== undefined);
   // 保存が通ったときだけ、保存した SQL がある扱いにする
   const queryUnsaved = createStore(false);
+  const savedAt = createStore<number | undefined>(undefined);
   const saver = createSaver({
     ...storage,
     save: (next: SqlRecord) =>
       storage.save(next).then(() => {
         hasSaved.set(canSave);
+        if (canSave) savedAt.set(next.savedAt);
         // 後の変更が保存を待っているときは、保存していない扱いのままにする
         if (canSave && next.sql === query.getSnapshot()) queryUnsaved.set(false);
       }),
@@ -152,6 +164,31 @@ export function createSqlSession(
   const bumpVersion = () => databaseVersion.set(databaseVersion.getSnapshot() + 1);
   // 消している間は、setQuery の保存を捨て、reset を重ねて呼んでも消す操作を 1 つにする
   let resetting: Promise<void> | undefined;
+  const saveQuery = async (): Promise<ManualSaveResult> => {
+    if (!canSave) return "unavailable";
+    if (resetting) {
+      const reset = await resetting.then(
+        () => true,
+        () => false,
+      );
+      if (reset) return "saved";
+    }
+    const write = () => saver.save({ sql: query.getSnapshot(), version, savedAt: now() });
+    if (saver.failed.getSnapshot()) write();
+    await saver.settled();
+    if (resetting) return saveQuery();
+    // constraint: リセットの削除に失敗すると、待っていた保存は捨てられて failed が立たないので、保存していない SQL を書く
+    if (!saver.failed.getSnapshot() && queryUnsaved.getSnapshot()) {
+      write();
+      await saver.settled();
+      if (resetting) return saveQuery();
+    }
+    return saver.failed.getSnapshot() ? "failed" : "saved";
+  };
+  const save = coalesce<undefined, ManualSaveResult, ManualSaveResult>(
+    saveQuery,
+    (result) => result,
+  );
   return {
     status: database.status,
     phase: database.phase,
@@ -210,6 +247,8 @@ export function createSqlSession(
     },
     canSave,
     saveFailed: saver.failed,
+    savedAt,
+    save: () => save(undefined),
     hasSaved,
     databaseChanged,
     queryUnsaved,
@@ -226,6 +265,7 @@ export function createSqlSession(
         .then(() => {
           version = project.version;
           hasSaved.set(false);
+          savedAt.set(undefined);
           databaseChanged.set(false);
           databaseWritten.set(false);
           txStartMark = undefined;

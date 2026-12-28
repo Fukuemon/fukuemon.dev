@@ -8,6 +8,7 @@ import { ListBackLink, listMenuItem } from "../../shared/page-header/ListBackLin
 import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
 import { SaveHelpLines } from "../../shared/page-header/SaveHelpLines";
+import { shortcutsMenuItem } from "../../shared/page-header/shortcuts-menu-item";
 import { SQL_SAVE_HELP_LINES } from "./messages.logic";
 
 /**
@@ -20,6 +21,8 @@ export function SqlHeader({
   sampleMenu,
   saveLabel,
   saveHidden,
+  saveButton,
+  onShowKeys,
   reset,
   narrow,
 }: {
@@ -29,6 +32,8 @@ export function SqlHeader({
   saveLabel: string;
   /** 保存の通知を出していて、保存の状態を並べないときに true にする。 */
   saveHidden: boolean;
+  saveButton: ReactNode;
+  onShowKeys: () => void;
   reset: false | { button: ReactNode; menuItem: ActionMenuItem };
   narrow: boolean;
 }) {
@@ -56,19 +61,24 @@ export function SqlHeader({
         data-notice-return={narrow ? undefined : "help"}
       >
         {!saveHidden && (
-          <output
+          <span
             className={bandStyles["saveStatus"]}
             data-element="保存の状態"
             data-testid="playground-code-save-status"
           >
             {saveLabel}
-          </output>
+          </span>
         )}
+        {saveButton}
         {narrow ? (
           <MenuWithHelp
             hasHelp
             helpLines={SQL_SAVE_HELP_LINES}
-            items={reset ? [listMenuItem, reset.menuItem] : [listMenuItem]}
+            items={[
+              listMenuItem,
+              shortcutsMenuItem(onShowKeys),
+              ...(reset ? [reset.menuItem] : []),
+            ]}
           />
         ) : (
           <HelpButton

@@ -20,6 +20,7 @@ import {
   type NodeRecord,
   readSavedRecord,
 } from "../../../infrastructure/persistence/node-record.logic";
+import { saveManually } from "./save/manual-save.adapter";
 import { createRecordSaver } from "./save/record-saver.adapter";
 import { resetToInitial, restartWithWorkdir } from "./launch/relaunch.adapter";
 import { consumeReloadMark, placeReloadMark, watchReloadMark } from "./launch/reload-mark.adapter";
@@ -45,7 +46,9 @@ import type {
 } from "./session-state.logic";
 import { forVisitor } from "./save/visitor-files.adapter";
 import { createWorkspaceFiles } from "./save/workspace-files.adapter";
-import { createStore } from "../../../shared/store/store";
+import { createStore, untilFalse } from "../../../shared/store/store";
+import { coalesce } from "../../../shared/lib/coalesce.logic";
+import type { ManualSave, ManualSaveResult } from "../../../shared/lib/manual-save";
 
 /** Node の実行環境のページの、React の外の状態と操作。起動の Promise、保存、実行のボタン、起動し直す操作、初期の状態に戻す操作を持つ。 */
 export type NodeSession = {
@@ -62,12 +65,20 @@ export type NodeSession = {
   workspace: Store<WorkspaceState>;
   /** IndexedDB を読めず、ファイルを保存できないときは false である。 */
   canSave: boolean;
-  /** 保存が失敗したときは true である。訪問者の変更の保存が通るか、初期の状態に戻すと false に戻る。書き直しの失敗だけで立ったときは、書き直しが通っても false に戻る。 */
+  /** 保存か手動の保存が失敗したときは true である。訪問者の変更の保存が通るか、訪問者の変更が全て保存済みだと分かるか、初期の状態に戻すと false に戻る。書き直しの失敗だけで立ったときは、書き直しが通っても false に戻る。 */
   saveFailed: Store<boolean>;
   /** 最後に読んだ作業ディレクトリが、保存の上限を超えたときは true である。上限を下回って読めたときと、初期の状態に戻したときに false に戻る。 */
   overLimit: Store<boolean>;
   /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページでは、変更の後は戻らない。 */
   savePending: Store<boolean>;
+  /** このページで最後に保存が通った時刻。 */
+  savedAt: Store<number | undefined>;
+  /**
+   * 待っている保存を今すぐ実行する。起動し直すか初期の状態に戻している間は、終わるのを待ってから保存する。
+   * 押した時点で起動のコマンドを実行していたコードは、同じ実行環境のまま保存できたら実行し直す。
+   * 保存の途中に重ねて呼んだときは、今の保存の後にもう 1 回だけ保存し、呼んだ全部が最後の保存の結末を受け取る。
+   */
+  save: () => Promise<ManualSave>;
   /** 最後に起動し直したときに作業ディレクトリを読めず、前に読んだときのファイルで起動したときは true である。起動し直しを始めるときと、初期の状態に戻したときに false に戻る。 */
   restartReadFailed: Store<boolean>;
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
@@ -322,6 +333,35 @@ export function createNodeSession({
     );
   }
 
+  const save = coalesce<SavePress, ManualSaveResult, ManualSave>(
+    async () => {
+      for (;;) {
+        await untilFalse(busy);
+        // constraint: 単独のページの起動の途中は、読むファイルがまだ無いので、起動を待ってから保存する
+        if (!embedded && !current.runtime) await runtimeStore.getSnapshot();
+        const instance = current;
+        const result = await saveManually(state, canSave);
+        // constraint: 起動し直しと重なった保存は、監視が止まって読み込みが捨てられるので、終わってからやり直す
+        if (!busy.getSnapshot() && current === instance) return result;
+      }
+    },
+    (result, press) => {
+      if (result === "failed") recordSaver.markFailed();
+      const instance = current;
+      const runtime = instance.runtime;
+      const reruns =
+        result === "saved" &&
+        press.ran &&
+        press.instance === instance &&
+        runtime !== undefined &&
+        !busy.getSnapshot() &&
+        state.startup.getSnapshot().kind === "started";
+      // constraint: 起動のコマンドの失敗は commandFailed で画面に出る
+      if (reruns) void queueCommands(state, instance, runtime).catch(() => undefined);
+      return { result, reruns };
+    },
+  );
+
   return {
     project,
     runtime: runtimeStore,
@@ -331,6 +371,12 @@ export function createNodeSession({
     saveFailed: recordSaver.saveFailed,
     overLimit: recordSaver.overLimit,
     savePending: recordSaver.savePending,
+    savedAt: recordSaver.savedAt,
+    save: () =>
+      save({
+        instance: current,
+        ran: !busy.getSnapshot() && state.startup.getSnapshot().kind === "started",
+      }),
     restartReadFailed: state.restartReadFailed,
     bootFailed: state.bootFailed,
     bootNotice: state.bootNotice,
@@ -395,6 +441,9 @@ export function createNodeSession({
     installWarning: { shown: installWarning.shown, read: installWarning.read },
   };
 }
+
+/** 手動の保存を押した時点の実行環境と、その実行環境で起動のコマンドを実行していたか。 */
+type SavePress = { instance: Instance; ran: boolean };
 
 export type NodeSessionLoad = { kind: "opened"; session: NodeSession } | LoadFailed;
 

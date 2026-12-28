@@ -29,11 +29,20 @@ const fakeSession = (hasSaved = false) =>
     startup: createStore<Startup>({ kind: "started" }),
   });
 
+// constraint: jsdom は matchMedia を持たない
+const stubWideScreen = () =>
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+
 describe("Toolbar の狭い配置の「…」のメニュー", () => {
   let container: HTMLDivElement;
   let root: Root;
 
   beforeEach(() => {
+    stubWideScreen();
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -51,6 +60,8 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
           {" "}
           <Toolbar
             onShowLog={() => undefined}
+            onShowKeys={() => undefined}
+            shortcutsRef={{ current: {} }}
             embedded={embedded}
             narrow
             session={fakeSession(hasSaved)}
@@ -69,6 +80,7 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
     expect(openMenu(false)).toStrictEqual([
       "playground-code-menu-list",
       "playground-code-menu-restart",
+      "playground-code-menu-shortcuts",
       "playground-code-menu-help",
       "playground-code-menu-licenses",
     ]);
@@ -77,6 +89,7 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
   it("埋め込むときは、「プレイグラウンドの一覧」を置かない", () => {
     expect(openMenu(true)).toStrictEqual([
       "playground-code-menu-restart",
+      "playground-code-menu-shortcuts",
       "playground-code-menu-help",
       "playground-code-menu-licenses",
     ]);

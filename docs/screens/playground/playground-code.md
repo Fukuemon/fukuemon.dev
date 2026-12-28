@@ -47,91 +47,91 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![起動中（desktop）](../_snapshots/playground-code/booting.desktop.png)
+        ![起動中（desktop）](../_snapshots/playground-code/booting.desktop.marked.png)
 
     === "mobile"
 
-        ![起動中（mobile）](../_snapshots/playground-code/booting.mobile.png)
+        ![起動中（mobile）](../_snapshots/playground-code/booting.mobile.marked.png)
 
 === "実行待ち"
 
     === "desktop"
 
-        ![実行待ち（desktop）](../_snapshots/playground-code/waiting-run.desktop.png)
+        ![実行待ち（desktop）](../_snapshots/playground-code/waiting-run.desktop.marked.png)
 
     === "mobile"
 
-        ![実行待ち（mobile）](../_snapshots/playground-code/waiting-run.mobile.png)
+        ![実行待ち（mobile）](../_snapshots/playground-code/waiting-run.mobile.marked.png)
 
 === "使える"
 
     === "desktop"
 
-        ![使える（desktop）](../_snapshots/playground-code/ready.desktop.png)
+        ![使える（desktop）](../_snapshots/playground-code/ready.desktop.marked.png)
 
     === "mobile"
 
-        ![使える（mobile）](../_snapshots/playground-code/ready.mobile.png)
+        ![使える（mobile）](../_snapshots/playground-code/ready.mobile.marked.png)
 
 === "npm install の失敗"
 
     === "desktop"
 
-        ![npm install の失敗（desktop）](../_snapshots/playground-code/install-failed.desktop.png)
+        ![npm install の失敗（desktop）](../_snapshots/playground-code/install-failed.desktop.marked.png)
 
     === "mobile"
 
-        ![npm install の失敗（mobile）](../_snapshots/playground-code/install-failed.mobile.png)
+        ![npm install の失敗（mobile）](../_snapshots/playground-code/install-failed.mobile.marked.png)
 
 === "起動不可"
 
     === "desktop"
 
-        ![起動不可（desktop）](../_snapshots/playground-code/boot-failed.desktop.png)
+        ![起動不可（desktop）](../_snapshots/playground-code/boot-failed.desktop.marked.png)
 
     === "mobile"
 
-        ![起動不可（mobile）](../_snapshots/playground-code/boot-failed.mobile.png)
+        ![起動不可（mobile）](../_snapshots/playground-code/boot-failed.mobile.marked.png)
 
 === "コンソール"
 
     === "desktop"
 
-        ![コンソール（desktop）](../_snapshots/playground-code/console.desktop.png)
+        ![コンソール（desktop）](../_snapshots/playground-code/console.desktop.marked.png)
 
     === "mobile"
 
-        ![コンソール（mobile）](../_snapshots/playground-code/console.mobile.png)
+        ![コンソール（mobile）](../_snapshots/playground-code/console.mobile.marked.png)
 
 === "ネットワーク"
 
     === "desktop"
 
-        ![ネットワーク（desktop）](../_snapshots/playground-code/network.desktop.png)
+        ![ネットワーク（desktop）](../_snapshots/playground-code/network.desktop.marked.png)
 
     === "mobile"
 
-        ![ネットワーク（mobile）](../_snapshots/playground-code/network.mobile.png)
+        ![ネットワーク（mobile）](../_snapshots/playground-code/network.mobile.marked.png)
 
 === "SQL"
 
     === "desktop"
 
-        ![SQL（desktop）](../_snapshots/playground-code/sql.desktop.png)
+        ![SQL（desktop）](../_snapshots/playground-code/sql.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL（mobile）](../_snapshots/playground-code/sql.mobile.png)
+        ![SQL（mobile）](../_snapshots/playground-code/sql.mobile.marked.png)
 
 === "ER 図"
 
     === "desktop"
 
-        ![ER 図（desktop）](../_snapshots/playground-code/er.desktop.png)
+        ![ER 図（desktop）](../_snapshots/playground-code/er.desktop.marked.png)
 
     === "mobile"
 
-        ![ER 図（mobile）](../_snapshots/playground-code/er.mobile.png)
+        ![ER 図（mobile）](../_snapshots/playground-code/er.mobile.marked.png)
 
 === "Alpine のシェル"
 
@@ -145,41 +145,41 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![SQL だけ（desktop）](../_snapshots/playground-code/sql-only.desktop.png)
+        ![SQL だけ（desktop）](../_snapshots/playground-code/sql-only.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL だけ（mobile）](../_snapshots/playground-code/sql-only.mobile.png)
+        ![SQL だけ（mobile）](../_snapshots/playground-code/sql-only.mobile.marked.png)
 
 === "SQL だけの ER 図"
 
     === "desktop"
 
-        ![SQL だけの ER 図（desktop）](../_snapshots/playground-code/sql-only-er.desktop.png)
+        ![SQL だけの ER 図（desktop）](../_snapshots/playground-code/sql-only-er.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL だけの ER 図（mobile）](../_snapshots/playground-code/sql-only-er.mobile.png)
+        ![SQL だけの ER 図（mobile）](../_snapshots/playground-code/sql-only-er.mobile.marked.png)
 
 === "埋め込み"
 
     === "desktop"
 
-        ![埋め込み（desktop）](../_snapshots/playground-code/embedded.desktop.png)
+        ![埋め込み（desktop）](../_snapshots/playground-code/embedded.desktop.marked.png)
 
     === "mobile"
 
-        ![埋め込み（mobile）](../_snapshots/playground-code/embedded.mobile.png)
+        ![埋め込み（mobile）](../_snapshots/playground-code/embedded.mobile.marked.png)
 
 === "保存の状態のヘルプ"
 
     === "desktop"
 
-        ![保存の状態のヘルプ（desktop）](../_snapshots/playground-code/save-help.desktop.png)
+        ![保存の状態のヘルプ（desktop）](../_snapshots/playground-code/save-help.desktop.marked.png)
 
     === "mobile"
 
-        ![保存の状態のヘルプ（mobile）](../_snapshots/playground-code/save-help.mobile.png)
+        ![保存の状態のヘルプ（mobile）](../_snapshots/playground-code/save-help.mobile.marked.png)
 
 === "キーの一覧"
 
@@ -189,11 +189,11 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![サンプルのメニュー（desktop）](../_snapshots/playground-code/sample-menu.desktop.png)
+        ![サンプルのメニュー（desktop）](../_snapshots/playground-code/sample-menu.desktop.marked.png)
 
     === "mobile"
 
-        ![サンプルのメニュー（mobile）](../_snapshots/playground-code/sample-menu.mobile.png)
+        ![サンプルのメニュー（mobile）](../_snapshots/playground-code/sample-menu.mobile.marked.png)
 
 === "文字の面"
 
@@ -203,27 +203,27 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "mobile"
 
-        ![文字の面（mobile）](../_snapshots/playground-code/terminal-text.mobile.png)
+        ![文字の面（mobile）](../_snapshots/playground-code/terminal-text.mobile.marked.png)
 
 === "読み込み直しの知らせ"
 
     === "desktop"
 
-        ![読み込み直しの知らせ（desktop）](../_snapshots/playground-code/reload-notice.desktop.png)
+        ![読み込み直しの知らせ（desktop）](../_snapshots/playground-code/reload-notice.desktop.marked.png)
 
     === "mobile"
 
-        ![読み込み直しの知らせ（mobile）](../_snapshots/playground-code/reload-notice.mobile.png)
+        ![読み込み直しの知らせ（mobile）](../_snapshots/playground-code/reload-notice.mobile.marked.png)
 
 === "プロジェクトが見つからない"
 
     === "desktop"
 
-        ![プロジェクトが見つからない（desktop）](../_snapshots/playground-code/project-not-found.desktop.png)
+        ![プロジェクトが見つからない（desktop）](../_snapshots/playground-code/project-not-found.desktop.marked.png)
 
     === "mobile"
 
-        ![プロジェクトが見つからない（mobile）](../_snapshots/playground-code/project-not-found.mobile.png)
+        ![プロジェクトが見つからない（mobile）](../_snapshots/playground-code/project-not-found.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 
@@ -258,7 +258,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
   - 未接続の枠ではページのヘッダをツールバーに替える。SQL だけの画面ではツールバーも出さない。
 - Node または Go の教材を単独で開いた直後はエディタへフォーカスを置く。SQL だけの教材を開いた直後は入力欄へ自動でフォーカスを置かない。起動待ちの間に訪問者がほかへフォーカスを移したときは動かさない。
 - タッチ端末では押す場所を 44×44px 以上、文字を 12px 以上にする。200% に拡大したときも全ての操作を使えるようにする。
-- F6 で区画を移り、固定したバーにフォーカスの輪が隠れないようにする。
+- 固定したバーにフォーカスの輪が隠れないようにする。
 - iOS と iPadOS で Node の実行環境を起動する画面を開いたとき、sessionStorage に読み込み直しを見分ける印が残っていれば状態 `reload-notice` として読み込み直しの知らせを出す。
   - 記事の埋め込みでは、開いたときに印を読んで消し、実行環境の起動を始めるときにこのページの印を置く。
 
@@ -284,6 +284,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | キーの一覧                             | 操作 | `playground-code-shortcuts`            |
 | 「…」メニューボタン                    | 操作 | `playground-code-menu`                 |
 | メニューの「実行環境を起動し直す」     | 操作 | `playground-code-menu-restart`         |
+| メニューの「キーの一覧」               | 操作 | `playground-code-menu-shortcuts`       |
 | メニューの「初期の状態に戻す」         | 操作 | `playground-code-menu-reset`           |
 | メニューの「保存の状態について」       | 操作 | `playground-code-menu-help`            |
 | メニューの「ライセンス」               | 操作 | `playground-code-menu-licenses`        |
@@ -492,7 +493,8 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 - 保存待ちの間は右上に丸印を出し、「保存しました」と表示しない。
 - 保存できなかったとき、右上の丸印に加えてエラー色の枠を出す。
-- 保存が済んだとき、完了の印を一時的に表示する。
+- 手動の保存が済んだときだけ、完了の印を出し、2 秒で消す。
+- 記事に埋め込んだ SQL だけの画面のとき、ヘッダが無いのでボタンを置かず、保存の失敗の Toast と「お知らせ」の面に「保存」を置く。
 
 #### 入力
 
@@ -504,9 +506,17 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 #### 操作
 
 - ボタンを押したとき、保存のキーを押したとき、記事のバーから保存を求めたときは、すぐに手動で保存する。
+- 保存の途中に重ねて押したとき、今の保存の後にもう 1 回だけ保存する。何度押しても足すのは 1 回で、結果の表示と読み上げ、実行し直しは最後に 1 回だけ行う。
+- 単独の Node の画面で起動の途中に押したとき、待つ間の知らせは出さず、起動が終わってから保存だけを行い、その後に結果だけを表示する。記事の枠では起動を待たずに保存する。
+- Node の画面で起動し直しと初期の状態に戻す操作の途中に押したとき、終わるのを待ってから保存だけを行う。保存が終わる前にこれらの操作を始めたときも、実行し直さない。
+- SQL だけの画面で初期の状態に戻している間に押したとき、戻せたら何も書かず、戻せなかったら今の SQL を保存する。
+- ファイルの書き込みが 5 秒で終わらないとき、今の中身を保存して失敗とし、実行し直さない。
+- 作業ディレクトリを読めずに手動保存が失敗したときも、状態の行と「お知らせ」に失敗を出す。訪問者の変更を保存できたと分かると下ろす。
 - 一度も実行していないコードの手動保存が済んだとき、「保存しました」と表示して 1 回読み上げ、保存だけで終える。
-- 一度実行したコードの手動保存が済んだとき、「保存しました。実行し直します」と表示して 1 回読み上げ、実行し直す。動いているサーバーは再起動する。
+- Node の画面で一度実行したコードの手動保存が済んだとき、「保存しました。実行し直します」と表示して 1 回読み上げ、実行し直す。動いているサーバーは再起動する。
+- SQL だけの画面で手動保存が済んだとき、一度実行した SQL でも「保存しました」と表示して 1 回読み上げ、実行し直さない。
 - 保存できなかったとき、実行し直さずに書き換えを画面に残す。
+- 保存の失敗と上限の超過の Toast を出しているとき、次に保存が通るか、問題がなくなると消える。
 
 ### 保存の状態
 
@@ -518,7 +528,8 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 #### 表示
 
 - 保存を待っているとき、「未保存」と表示する。
-- 保存が済んだとき、「保存済み {時刻}」と表示する。時刻を省くときや未変更のときは「保存済み」と表示する。
+- 保存が済んだとき、時と分だけの時刻（例: 14:05）で「保存済み {時刻}」と表示する。
+- 未変更のときや画面の幅が 768px 未満のときは、時刻を省いて「保存済み」と表示する。
 - 一時的に保存に失敗したとき、状態行に「保存できませんでした」と表示し、「保存できませんでした。「保存」を押して、もう一度試してください」と通知する。
 - ファイルが 1,000 個か合計 10 MB を超えたとき、「保存していません」と表示し、「?」のヘルプの「ファイルが 1000 個か 10 MB を超えました。」と通知する。
 - 保存できないブラウザのとき、「保存できません」と表示し、「?」のヘルプの「このブラウザでは保存できません。」と通知する。
@@ -605,7 +616,7 @@ SQL だけの画面では、自動保存と「未保存」・手動保存の説�
 
 #### 概要
 
-保存、実行、区画の移動、エディタとターミナルから抜ける操作を確認する一覧である。
+保存、実行、エディタとターミナルから抜ける操作を確認する一覧である。
 
 #### 表示
 
@@ -1076,7 +1087,7 @@ Node の実行環境のシェルに入力する端末。
 
 #### 表示
 
-- 記事で起動前のとき、最初の行に薄い色で「文字を入力すると、実行環境を起動します。」を表示する。
+- 記事で起動前のとき、最初の行に控えめな文字の色（`--app-color-text-secondary`）で「文字を入力すると、実行環境を起動します。」を表示する。
 - 起動を始めたとき、起動前の案内を消し、出力と入力した文字を残す。
 - シェルが起動したとき、訪問者の入力を待たずに最初のプロンプトから表示する。
 - 文字の面を開いていないとき、端末の面の上に案内用の行を常に空け、端末の中身には重ねない。
@@ -1088,7 +1099,6 @@ Node の実行環境のシェルに入力する端末。
 - キーボードか補助のキーの行から入力したとき、起動前なら起動を始め、シェルに入力を送る。
 - Ctrl+M（Mac では Shift+Alt+M）を押したとき、Tab キーでフォーカスを外へ移すかシェルへ送るかを切り替える。
 - フォーカスがターミナルの外へ移ったとき、Tab キーでフォーカスを外へ移す指定を戻す。
-- F6 を押したとき、次の区画に移る。
 
 ### ログ
 
@@ -1721,9 +1731,8 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 - mobile の状態 `sql` の画像は、「結果」のタブを表示し、テーブルの一覧を含まない（判断者: オーナー）。
 - desktop の状態 `terminal-text` は、触る端末の模擬で補助のキーの行が出ず、撮影していない（追跡先: `#591`）。
 - 撮影の対象にする構成要素は実装の画面を観察して決めており、構成要素の表示の条件とは照合していない。
-- 新しい要素（「保存」ボタン、「差分」ボタン、「取り消す」ボタン、キーの一覧、接続中の枠の「…」メニュー）は未実装である（追跡先: `#619`〜`#624`）。
-- 状態 `shortcuts-help` は未実装であり、撮影していない（追跡先: `#622`）。
+- 新しい要素（「差分」ボタン、「取り消す」ボタン、接続中の枠の「…」メニュー）は未実装である（追跡先: `#619`〜`#624`）。
+- 状態 `shortcuts-help` は撮影していない（追跡先: `#622`）。
 - スマホ単独画面の左上の戻る矢印と SQL だけの教材の下のバーの「エディタ」表記、長い教材名の省略と記事教材の単独表示での全文開閉操作、SQL 教材の自動フォーカス停止は未実装である（追跡先: `#622`）。
 - 「初期の状態に戻す」の 5 秒の遅延確定と、DB を使う Node 教材を含めた DB 書き換え・未確定トランザクション判定は未実装である（追跡先: `#619`・`#622`・`#623`）。
-- F6 で区画を移る操作（ターミナルからの移動を含む）は未実装である（追跡先: `#692`）。
-- `docs/screens/_snapshots/playground-code/` の既存画像は、`embedded` を除き上記の新しい操作や配置を実装する前の画面を撮影したものである（追跡先: `#619`〜`#624`）。
+- `docs/screens/_snapshots/playground-code/` の Node の画面の画像（PC とスマホ）は、「保存」ボタンがある。ただし、ログとターミナルのタブを分ける前の画面を撮影したものである（追跡先: `#620`）。`#621`〜`#624` の操作と配置は、どの画像にも無い。

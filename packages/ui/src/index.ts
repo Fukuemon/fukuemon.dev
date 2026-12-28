@@ -55,7 +55,13 @@ export type { TabItem, TabsProps } from "./base/Tabs/Tabs";
 export { TextField } from "./base/TextField/TextField";
 export type { TextFieldProps } from "./base/TextField/TextField";
 export { Toast } from "./base/Toast/Toast";
-export type { ToastProps, ToastTestIds, ToastTone, ToastUndoAction } from "./base/Toast/Toast";
+export type {
+  ToastFailureAction,
+  ToastProps,
+  ToastTestIds,
+  ToastTone,
+  ToastUndoAction,
+} from "./base/Toast/Toast";
 export { TreeView } from "./base/TreeView/TreeView";
 export type { TreeEditor, TreeNode, TreeViewProps } from "./base/TreeView/TreeView";
 export { ConfirmDialog } from "./case/ConfirmDialog/ConfirmDialog";

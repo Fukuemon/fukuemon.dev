@@ -27,7 +27,7 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![選択中（desktop）](../_snapshots/playground-code-file-move-dialog/selecting.desktop.png)
+        ![選択中（desktop）](../_snapshots/playground-code-file-move-dialog/selecting.desktop.marked.png)
 
     === "mobile"
 
@@ -41,7 +41,7 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![移す先の誤り（desktop）](../_snapshots/playground-code-file-move-dialog/error.desktop.png)
+        ![移す先の誤り（desktop）](../_snapshots/playground-code-file-move-dialog/error.desktop.marked.png)
 
     === "mobile"
 

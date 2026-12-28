@@ -1,5 +1,5 @@
 import { Button, ConfirmDialog, HelpButton, Link } from "@fukuemon/ui";
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, type RefObject, useCallback, useLayoutEffect } from "react";
 
 import { SAMPLE_OPTIONS } from "../../../domain/samples/samples";
 import { saveStatusLabel } from "../../../domain/project/labels";
@@ -9,7 +9,12 @@ import bandStyles from "../../../shared/page-header/band.module.css";
 import { ListBackLink, listMenuItem } from "../../../shared/page-header/ListBackLink";
 import { MenuWithHelp } from "../../../shared/page-header/MenuWithHelp";
 import { SampleMenu } from "../../../shared/page-header/SampleMenu";
+import { SaveButton } from "../../../shared/page-header/SaveButton";
 import { SaveHelpLines } from "../../../shared/page-header/SaveHelpLines";
+import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-item";
+import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
+import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
+import { useManualSave } from "../../../shared/notices/useManualSave";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
 import type { NodeSession } from "../session/session.adapter";
@@ -30,6 +35,8 @@ export function Toolbar({
   embedded,
   narrow,
   onShowLog,
+  onShowKeys,
+  shortcutsRef,
 }: {
   session: NodeSession;
   title?: ReactNode;
@@ -38,6 +45,10 @@ export function Toolbar({
   narrow: boolean;
   /** ログの出力を出すペインとタブに切り替える。 */
   onShowLog: () => void;
+  /** 「キーの一覧」を開く。 */
+  onShowKeys: () => void;
+  /** エディタの keymap が呼ぶ操作を、ここに入れる。 */
+  shortcutsRef: RefObject<ShortcutActions>;
 }) {
   const {
     busy,
@@ -49,6 +60,7 @@ export function Toolbar({
     saveFailed,
     overLimit,
     savePending,
+    savedAt,
     commandFailed,
     restartReadFailed,
     bootFailed,
@@ -85,7 +97,49 @@ export function Toolbar({
     overLimit,
     saveFailed,
   });
+  const { save, done } = useManualSave(async () => {
+    const isInstalling = () =>
+      session.startup.getSnapshot().kind === "installing" && !session.bootFailed.getSnapshot();
+    const pressedWhileInstalling = isInstalling();
+    const wasFailed = session.saveFailed.getSnapshot();
+    const wasOverLimit = session.overLimit.getSnapshot();
+    const outcome = await session.save();
+    const { result } = outcome;
+    // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗と、通知を出さない起動の間と起動の失敗の後の失敗は、ここで知らせる。起動の間に押して起動の後に結末が出た分は、通知の登録が読み上げる
+    const silent =
+      isInstalling() ||
+      (session.bootFailed.getSnapshot() && !embedded) ||
+      result === "unavailable" ||
+      (!pressedWhileInstalling &&
+        ((result === "over-limit" && wasOverLimit) || (result === "failed" && wasFailed)));
+    const alert = silent
+      ? saveAlertNotice({
+          hidden: false,
+          canSave: result !== "unavailable",
+          installing: false,
+          overLimit: result === "over-limit",
+          saveFailed: result === "failed",
+        })
+      : undefined;
+    // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
+    return { ...outcome, failure: alert && { id: "save", ...alert } };
+  }, [session.saveFailed, session.overLimit]);
+  const actions: ShortcutActions = {
+    save: () => {
+      if (!saveHidden) save();
+    },
+    run: () => {
+      if (!busy && canRun && !running) run();
+    },
+    help: onShowKeys,
+  };
+  useShortcuts(actions);
+  useLayoutEffect(() => {
+    shortcutsRef.current = actions;
+  });
+  const compact = useNarrowWidth();
   useToolbarNotices({
+    onSave: save,
     saveAlert,
     bootNotice,
     commandFailed,
@@ -104,6 +158,9 @@ export function Toolbar({
     installing,
     overLimit,
     saveFailed,
+    pending: savePending,
+    savedAt,
+    compact,
   });
 
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
@@ -149,13 +206,13 @@ export function Toolbar({
           {!saveHidden && (
             <span className={bandStyles["saveGroup"]} data-notice-return="help" ref={saveGroupRef}>
               {saveAlert === undefined && (
-                <output
+                <span
                   className={bandStyles["saveStatus"]}
                   data-element="保存の状態"
                   data-testid="playground-code-save-status"
                 >
                   {saveLabel}
-                </output>
+                </span>
               )}
               {!narrow && (
                 <HelpButton
@@ -189,6 +246,9 @@ export function Toolbar({
               </span>
             </span>
           )}
+          {!saveHidden && (
+            <SaveButton done={done} failed={saveFailed} onSave={save} pending={savePending} />
+          )}
           <Button
             data-element="「実行」ボタン"
             data-kind="操作"
@@ -218,6 +278,7 @@ export function Toolbar({
                   },
                   testId: "playground-code-menu-restart",
                 },
+                shortcutsMenuItem(onShowKeys),
                 ...(hasSaved
                   ? [
                       {

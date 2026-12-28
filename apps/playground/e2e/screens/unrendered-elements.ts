@@ -87,20 +87,15 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
   ...unimplemented(CODE, "#622、#623", [
     ["「取り消す」ボタン", "操作", `${CODE}-undo`, "「初期の状態に戻す」ボタン"],
   ]),
-  ...unimplemented(CODE, "#619", [
-    ["「保存」ボタン", "操作", `${CODE}-save`, "「取り消す」ボタン"],
-  ]),
-  ...unimplemented(CODE, "#619、#623", [
-    ["キーの一覧", "操作", `${CODE}-shortcuts`, "「実行」ボタン"],
-  ]),
   ...notCaptured(CODE, "狭い配置の「…」メニューを開いた状態を撮らない", [
     ["メニューの「実行環境を起動し直す」", "操作", `${CODE}-menu-restart`, "「…」メニューボタン"],
     [
-      "メニューの「初期の状態に戻す」",
+      "メニューの「キーの一覧」",
       "操作",
-      `${CODE}-menu-reset`,
+      `${CODE}-menu-shortcuts`,
       "メニューの「実行環境を起動し直す」",
     ],
+    ["メニューの「初期の状態に戻す」", "操作", `${CODE}-menu-reset`, "メニューの「キーの一覧」"],
     [
       "メニューの「保存の状態について」",
       "操作",

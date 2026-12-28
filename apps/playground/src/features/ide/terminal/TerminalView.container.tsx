@@ -24,7 +24,7 @@ export function TerminalView({
   theme: VsCodeTheme;
   /** 端末に送る全ての入力（キーボード、補助のキーの行、貼り付け）を、送る前に受ける。 */
   onInput?: ((data: string) => void) | undefined;
-  /** 記事の枠でまだ起動していないとき、最初の行に薄い色で出す案内。 */
+  /** 記事の枠でまだ起動していないとき、最初の行に控えめな文字の色で出す案内。 */
   idleHint?: string | undefined;
 }) {
   const [focused, setFocused] = useState(false);

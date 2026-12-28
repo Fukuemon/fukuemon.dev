@@ -479,7 +479,7 @@ describe("SqlOnlyView の通知", () => {
   );
 
   it.each([false, true])(
-    "埋め込み=%s で保存に失敗すると通知し、「保存しました」と並べない",
+    "埋め込み=%s で保存に失敗すると通知し、「保存済み」と並べない",
     async (embedded) => {
       await open({ ...createSession(), saveFailed: createStore(true) }, { embedded });
       expect(notices()).toStrictEqual([
@@ -487,14 +487,14 @@ describe("SqlOnlyView の通知", () => {
           kind: "danger",
           label: "保存できませんでした",
           title: "保存できませんでした",
-          message: "次に SQL を変えたときに、もう一度保存します。",
+          message: "「保存」を押して、もう一度試してください。",
         },
       ]);
       expect(
-        spokenRoles("失敗: 保存できませんでした 次に SQL を変えたときに、もう一度保存します。"),
+        spokenRoles("失敗: 保存できませんでした 「保存」を押して、もう一度試してください。"),
       ).toStrictEqual(["alert"]);
       expect(toast()?.textContent).toContain("保存できませんでした");
-      expect(container.textContent).not.toContain("保存しました");
+      expect(container.textContent).not.toContain("保存済み");
     },
   );
 
@@ -529,5 +529,32 @@ describe("SqlOnlyView の通知", () => {
     expect(
       [...document.querySelectorAll('[role="alert"] > span')].map((element) => element.textContent),
     ).toStrictEqual([`失敗: 初期の状態に戻せませんでした ${message}`]);
+  });
+
+  it("失敗、失敗、成功の後に 4 秒たっても、失敗の Toast は戻らない", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const saveFailed = createStore(false);
+    const results = ["failed", "failed", "saved"] as const;
+    let calls = 0;
+    await open({
+      ...createSession(),
+      saveFailed,
+      save: async () => {
+        const result = results[calls++] ?? "saved";
+        saveFailed.set(result === "failed");
+        return result;
+      },
+    });
+    const press = () =>
+      act(async () => {
+        byTestId("playground-code-save")?.click();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    await press();
+    await press();
+    await press();
+    await act(() => vi.advanceTimersByTimeAsync(4_000));
+    expect(toast()).toBeNull();
   });
 });

@@ -77,6 +77,7 @@ export function useToolbar(session: NodeSession, narrow: boolean) {
     saveFailed: useStore(session.saveFailed),
     overLimit: useStore(session.overLimit),
     savePending: useStore(session.savePending),
+    savedAt: useStore(session.savedAt),
     commandFailed: useStore(session.commandFailed),
     restartReadFailed: useStore(session.restartReadFailed),
     bootFailed,

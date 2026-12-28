@@ -111,6 +111,7 @@ export const createInstance = (
     holdsDisk: false,
     stopSaving: () => undefined,
     requestSave: () => undefined,
+    saveNow: async () => undefined,
     cancelPendingWrites: () => undefined,
     unregisterBridge: () => undefined,
   };

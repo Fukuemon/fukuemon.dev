@@ -1,0 +1,37 @@
+import type { FrameLocator, Page } from "@playwright/test";
+
+/** エディタの本文。CodeMirror が作る要素には testid を付けられない。 */
+export const editorContent = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-content");
+
+/** SQL の入力欄の本文。 */
+export const sqlContent = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-sql-query").locator(".cm-content");
+
+/** 端末の入力を受ける要素。xterm が作る。 */
+export const terminalInput = (page: Page) =>
+  page.getByTestId("playground-code-terminal").locator("textarea");
+
+/** 下のパネルの「ターミナル」のタブ。 */
+export const terminalTab = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ターミナル" });
+
+/** ログの行の面。 */
+export const logLines = (page: Page) => page.getByTestId("playground-code-log-lines");
+
+/** ファイルの一覧の、最初の項目。 */
+export const firstTreeItem = (page: Page) =>
+  page.getByTestId("playground-code-files").getByRole("treeitem").first();
+
+/** 通知と状態の行を含むページ全体。 */
+export const pageBody = (page: Page) => page.locator("body");
+
+/** 保存のボタンを持つページのヘッダ。狭い配置のヘッダには testid が無い。 */
+export const pageHeader = (page: Page) =>
+  page.locator("header").filter({ has: page.getByTestId("playground-code-save") });
+
+/** 埋め込みの iframe の本文。 */
+export const embeddedBody = (frame: FrameLocator) => frame.locator("body");
+
+/** 埋め込みの iframe の中で、フォーカスのある要素。 */
+export const embeddedFocus = (frame: FrameLocator) => frame.locator(":focus");

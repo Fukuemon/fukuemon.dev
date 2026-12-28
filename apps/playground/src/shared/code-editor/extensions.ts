@@ -27,6 +27,7 @@ import {
   rectangularSelection,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { isAcceptedKey, shortcutKey } from "../lib/shortcuts.logic";
 import { createSearchPanel } from "./search-panel";
 import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 
@@ -221,6 +222,8 @@ export function codeEditorExtensions({
     theme,
     EditorView.contentAttributes.of({
       "aria-label": label,
+      // constraint: axe は contenteditable をフォーカスできる中身と数えないので、スクロール領域の違反にする
+      tabindex: "0",
       ...(describedBy !== undefined && { "aria-describedby": describedBy }),
     }),
     ...(onRun
@@ -229,9 +232,10 @@ export function codeEditorExtensions({
           Prec.highest(
             keymap.of([
               {
-                key: "Mod-Enter",
-                run: () => {
-                  onRun();
+                any: (_view, event) => {
+                  if (shortcutKey(event) !== "run") return false;
+                  event.preventDefault();
+                  if (isAcceptedKey(event)) onRun();
                   return true;
                 },
               },

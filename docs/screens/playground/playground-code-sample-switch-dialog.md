@@ -26,21 +26,21 @@ viewports: [desktop, mobile]
 
     === "desktop"
 
-        ![確認中（desktop）](../_snapshots/playground-code-sample-switch-dialog/confirming.desktop.png)
+        ![確認中（desktop）](../_snapshots/playground-code-sample-switch-dialog/confirming.desktop.marked.png)
 
     === "mobile"
 
-        ![確認中（mobile）](../_snapshots/playground-code-sample-switch-dialog/confirming.mobile.png)
+        ![確認中（mobile）](../_snapshots/playground-code-sample-switch-dialog/confirming.mobile.marked.png)
 
 === "切り替え中"
 
     === "desktop"
 
-        ![切り替え中（desktop）](../_snapshots/playground-code-sample-switch-dialog/switching.desktop.png)
+        ![切り替え中（desktop）](../_snapshots/playground-code-sample-switch-dialog/switching.desktop.marked.png)
 
     === "mobile"
 
-        ![切り替え中（mobile）](../_snapshots/playground-code-sample-switch-dialog/switching.mobile.png)
+        ![切り替え中（mobile）](../_snapshots/playground-code-sample-switch-dialog/switching.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 

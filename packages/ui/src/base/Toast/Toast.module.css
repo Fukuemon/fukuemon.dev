@@ -65,7 +65,7 @@
   font-weight: var(--app-text-label-weight);
 }
 
-.undo,
+.action,
 .close {
   display: inline-grid;
   min-width: 2.75rem;
@@ -76,7 +76,7 @@
   cursor: pointer;
 }
 
-.undo {
+.action {
   padding-inline: var(--app-space-md);
   color: var(--app-color-toast-action);
   font-size: var(--app-text-notice-size);
@@ -105,7 +105,7 @@
     border: 1px solid CanvasText !important;
   }
 
-  .undo,
+  .action,
   .close {
     border: 1px solid transparent !important;
   }

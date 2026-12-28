@@ -13,7 +13,6 @@
 .narrowHeader {
   display: flex;
   min-block-size: 2.75rem;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--app-space-sm);
   padding-inline: var(--app-space-md);

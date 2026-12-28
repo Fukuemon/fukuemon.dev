@@ -154,7 +154,7 @@ export const PREVIEW_BAR_MARKS = {
 } as const satisfies Record<string, ElementMark>;
 
 /** 保存に失敗したときの本文。保存の状態のヘルプと通知で共有する。 */
-export const SAVE_FAILED_DETAIL = "ファイルを変えると、もう一度保存します。";
+export const SAVE_FAILED_DETAIL = "「保存」を押して、もう一度試してください。";
 
 /** このブラウザでは保存できないときの本文。保存の状態のヘルプと通知で共有する。 */
 export const SAVE_CANNOT_DETAIL =
@@ -165,7 +165,7 @@ export const SAVE_OVER_LIMIT_DETAIL = `ファイルが ${SAVE_LIMIT.files.toLoca
 
 /** 保存の状態のヘルプの説明に、1 項目ずつ出す文。 */
 export const SAVE_HELP_LINES = [
-  "ファイルを変えると、このブラウザに自動で保存します。",
+  "ファイルを変えると、このブラウザに自動で保存します。待っている間は「未保存」と出し、「保存」を押すとすぐに保存します。",
   `「保存できませんでした」: ${SAVE_FAILED_DETAIL}`,
   `「保存できません」: ${SAVE_CANNOT_DETAIL}`,
   `「保存していません」: ${SAVE_OVER_LIMIT_DETAIL}`,

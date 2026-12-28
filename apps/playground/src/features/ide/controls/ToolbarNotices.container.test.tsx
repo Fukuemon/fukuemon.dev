@@ -19,6 +19,7 @@ const quiet: Input = {
   versionChanged: false,
   onRestart: () => undefined,
   onShowLog: () => undefined,
+  onSave: () => undefined,
   onResetRequest: () => undefined,
 };
 
@@ -65,7 +66,7 @@ describe("続く状態の通知", () => {
       "保存の失敗",
       { saveFailed: true },
       "保存できませんでした",
-      "ファイルを変えると、もう一度保存します。",
+      "「保存」を押して、もう一度試してください。",
     ],
     [
       "保存の上限",

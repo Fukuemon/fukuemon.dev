@@ -50,6 +50,7 @@ export function useToolbarNotices({
   onRestart,
   onShowLog,
   onResetRequest,
+  onSave,
 }: {
   saveAlert: { title: string; message: string } | undefined;
   reloadNotice: ReloadNotice | undefined;
@@ -66,6 +67,8 @@ export function useToolbarNotices({
   onShowLog: () => void;
   /** 「初期の状態に戻す」を押したときに呼ぶ。 */
   onResetRequest: () => void;
+  /** 保存の失敗の通知の「保存」を押したときに呼ぶ。 */
+  onSave: () => void;
 }): void {
   const isReset = bootNotice === "packages-reset" || bootNotice === "packages-reset-after-failure";
   const notPersisted =
@@ -126,6 +129,10 @@ export function useToolbarNotices({
       label: saveAlert.title,
       title: saveAlert.title,
       message: saveAlert.message,
+      // constraint: 上限の超過と保存できないブラウザは、もう一度保存しても通らない
+      ...(saveAlert.title === "保存できませんでした" && {
+        action: { label: "保存", onAction: onSave },
+      }),
     },
     { toast: true },
   );

@@ -216,9 +216,9 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: `danger`（失敗）、`warning`（注意）、`info`（お知らせ）、`success`（完了）。種類は色だけで伝えず、異なる形の印（丸とバツ、三角と感嘆符、丸と i、チェックマーク）と読み上げる種類の文字でも区別する（`STATE-NOT-COLOR-ONLY`）。
 - 状態: 出ている、ボタンのフォーカス。完了は 4 秒、「取り消す」の付いたものは 5 秒で消える。失敗、注意、お知らせは閉じるまで残す。
   - 明るい表示でも、暗い面（`--app-color-toast-surface`）に白い文字（`--app-color-toast-text`）を置き、ぼかした影と内側の 1px の輪郭（`--app-shadow-toast`）で示す。角丸はタイトルだけなら `--app-radius-toast`（24px）、本文があれば `--app-radius-toast-body`（18px）にする。
-  - 高さは 48px 以上にし、Toast の中のボタン（「取り消す」と閉じるボタン）は 44×44px 以上にする（`TARGET-SIZE`）。「取り消す」の文字とフォーカスの輪には `--app-color-toast-action` を使う（`data-focus-ring="toast"`）。
+  - 高さは 48px 以上にし、Toast の中のボタン（「取り消す」、復帰の操作、閉じるボタン）は 44×44px 以上にする（`TARGET-SIZE`）。「取り消す」と復帰の操作の文字、およびフォーカスの輪には `--app-color-toast-action` を使う（`data-focus-ring="toast"`）。
   - ハイコントラストでは影が消えるので、`CanvasText` の 1px の枠で境界を示す。
-- 内容の制約: `title` を必ず渡す。本文（`message`）は 1〜2 文にする。置ける操作のボタンは「取り消す」と閉じるボタンだけにし、ほかの復帰操作は `NoticePanel` に置く。
+- 内容の制約: `title` を必ず渡す。本文（`message`）は 1〜2 文にする。置ける操作のボタンは、閉じるボタンのほかは「取り消す」か失敗の Toast の復帰の操作のどちらか 1 つだけにする。復帰の操作を押しても Toast は閉じず、呼ぶ側が成功のときに消す。ほかの復帰操作は `NoticePanel` に置く。
   - 文字は `--app-text-notice-size`（14px）、行高は `--app-text-notice-line-height`（1.55）にし、タイトルを太字にする。
   - `Toast` だけで出さず、`ToastProvider` の `useToast` で出す。読み上げ、同時 1 件の規則、時間制御、置き場は `ToastProvider` と `ToastViewport` が持つ。
 - キーボード: 出てもフォーカスは移らない。F6 で Toast へフォーカスを移せる。Tab でボタン間を移動し、Enter か Space で操作する。消えるときに Toast 内にフォーカスがあれば、フォーカスを件数のボタン、デフォルトの戻し先（「…」など）、または元の要素へ移す。
@@ -244,6 +244,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `Dialog` と `FileDrawer` が開いている間は、一番手前のモーダルの中の `LiveRegion` へ読み上げを移す。`ToastProvider` の外で使う `Dialog` と `FileDrawer` には `LiveRegion` を置かない。
 - 使わない場面と、代わりに使うもの: 記事の本文の注意は `Notice`。
 - 変種: なし。`useToast` は `show`、`dismiss`、`announce`、`setNotice`、`removeNotice` と、面を開閉する `openNoticePanel`、`closeNoticePanel`、`toggleNoticePanel` を返す。`useNoticeCenter` は件数ボタンと面が読む状態と操作を返す。
+  - `setNotice` は、`toast: true` で Toast も一緒に出し、さらに `toastAction: true` を渡すと失敗の Toast に通知の操作（`item.action`）を置く。
 - 状態: 知らせが無い、Toast を出している、「お知らせ」の面を開いていて Toast を隠している。
   - 時間制御: 完了は 4 秒、「取り消す」付きは 5 秒で消す。ポインタかフォーカスが Toast にある間と、「お知らせ」の面を開いている間は計測を止め、離れた後は残り時間を 1.5 秒以上にして数え直す。
   - 前の Toast への復帰: 失敗・注意・お知らせが出ている間に完了が出たときは、完了が消えた後に前の Toast へ戻す。
@@ -271,7 +272,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 履歴: 閉じた失敗・注意・お知らせと、別の失敗・注意・お知らせに置き換わったものは、新しい順に 20 件まで「これまでの通知」に残す。完了と「取り消す」の付いた Toast は残さない。
 - 内容の制約: `show` の `urgency` は、失敗を `alert`、それ以外を `status` にする。
   - 次の操作が確定して知らせが要らなくなったら、呼ぶ側が `dismiss` で消す。
-- キーボード: F6 で表示中の Toast へフォーカスを移せる。消えるときに Toast 内にフォーカスがあれば、`NoticeCountButton`、`fallbackFocusRef`（例: 「…」）、元の要素の順にフォーカスを戻す。失敗・注意・お知らせの閉じるボタンにフォーカスがあるときにボタンの無い完了の Toast へ替わったときも、`NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にフォーカスを移す。通知の件数が 0 になって `NoticeCountButton` が消えるときは、`fallbackFocusRef`、元の要素の順にフォーカスを戻す。
+- キーボード: F6 で表示中の Toast へフォーカスを移せる。Toast にボタンがあれば最初のボタンへ、無ければ Toast 本体へフォーカスを置く。消えるときに Toast 内にフォーカスがあれば、`NoticeCountButton`、`fallbackFocusRef`（例: 「…」）、元の要素の順にフォーカスを戻す。閉じるボタンや復帰の操作のボタンにフォーカスがあるときにそのボタンが無い知らせへ替わったときも、`NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にフォーカスを移す。通知の件数が 0 になって `NoticeCountButton` が消えるときは、`fallbackFocusRef`、元の要素の順にフォーカスを戻す。
 
 ### NoticeCountButton
 
@@ -737,7 +738,8 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - `Toast` と面の排他: `NoticePanel` を開いている間は、`Toast` を隠して時間計測を止め、閉じると出し直す。
   - 面を開いている間に出した知らせも、読み上げは出した時点で行い、画面には面を閉じてから出す。
   - 通知が出ても、`NoticePanel` は自動で開かない。
-- Toast のフォーカス: 失敗・注意・お知らせの閉じるボタンにフォーカスがあるときにボタンの無い完了の Toast へ替わったときは、フォーカスを移す。移動先は `NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にする。
+- 失敗の Toast の復帰の操作: `setNotice` に `toast: true` と `toastAction: true` を渡すと、失敗の Toast にも通知の操作のボタンを置く。押しても Toast は閉じず、呼ぶ側が成功のときに消す。
+- Toast のフォーカス: F6 で表示中の Toast へフォーカスを移せ、ボタンがあれば最初のボタンにフォーカスを置く。閉じるボタンや復帰の操作のボタンにフォーカスがあるときにそのボタンが無い知らせへ替わったときは、フォーカスを移す。移動先は `NoticeCountButton`、`fallbackFocusRef`（「…」など）、元の要素の順にする。
 - 置き場と幅: `Toast` は下端と、下端で避ける対象の 10px 上を下から順に探し、重ならない位置に置く。
   - 下端で避ける対象は次のとおり。
     - 下端のバー

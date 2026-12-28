@@ -1,0 +1,32 @@
+.list {
+  display: grid;
+  gap: var(--app-space-sm);
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--app-space-md);
+}
+
+.key {
+  margin: 0;
+  font-family: var(--app-text-font-mono);
+}
+
+.button {
+  margin-inline-start: auto;
+  min-block-size: 1.5rem;
+  border: none;
+  background: none;
+  padding-inline: var(--app-space-xs-sm);
+  color: var(--app-color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--app-color-primary);
+}
