@@ -44,8 +44,8 @@ verified_commit: unverified
 
 ```mermaid
 flowchart TD
-    check["develop か main の check の成功"] --> deploy["deploy の workflow（5 つの Worker）"]
-    dispatch["初回と出し直しの手動の起動"] --> deploy
+    check["develop か main の check の成功（初回も含む）"] --> deploy["deploy の workflow（5 つの Worker）"]
+    dispatch["出し直しの手動の起動"] --> deploy
     deploy -->|"deploy 用の token"| wd["wrangler deploy（develop は dev、main は prod）"]
     wd --> workers["Worker script と静的なアセット"]
     manual["運用者が手で起動（plan、次に apply）"] --> env["environment の承認"]
