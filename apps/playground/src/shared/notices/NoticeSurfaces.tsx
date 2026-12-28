@@ -8,6 +8,7 @@ import {
 const TOAST_TEST_IDS = {
   toast: "playground-code-toast",
   close: "playground-code-toast-close",
+  action: "playground-code-toast-action",
 };
 
 const PANEL_TEST_IDS = {

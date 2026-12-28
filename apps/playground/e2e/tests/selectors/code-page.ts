@@ -1,11 +1,11 @@
-import type { Page } from "@playwright/test";
+import type { FrameLocator, Page } from "@playwright/test";
 
 /** エディタの本文。CodeMirror が作る要素には testid を付けられない。 */
 export const editorContent = (page: Page) =>
   page.getByTestId("playground-code-editor").locator(".cm-content");
 
 /** SQL の入力欄の本文。 */
-export const sqlContent = (page: Page) =>
+export const sqlContent = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-sql-query").locator(".cm-content");
 
 /** 端末の入力を受ける要素。xterm が作る。 */
@@ -22,3 +22,9 @@ export const pageBody = (page: Page) => page.locator("body");
 /** 保存のボタンを持つページのヘッダ。狭い配置のヘッダには testid が無い。 */
 export const pageHeader = (page: Page) =>
   page.locator("header").filter({ has: page.getByTestId("playground-code-save") });
+
+/** 埋め込みの iframe の本文。 */
+export const embeddedBody = (frame: FrameLocator) => frame.locator("body");
+
+/** 埋め込みの iframe の中で、フォーカスのある要素。 */
+export const embeddedFocus = (frame: FrameLocator) => frame.locator(":focus");

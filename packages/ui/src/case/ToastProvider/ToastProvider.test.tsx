@@ -2614,3 +2614,74 @@ describe("ToastProvider", () => {
     expect(screen.getByTestId("items-count")).toHaveFocus();
   });
 });
+
+describe("ToastProvider の失敗の Toast の操作", () => {
+  const SAVE_FAILED = { id: "save", kind: "danger", label: "保存できませんでした" } as const;
+  const notice = (onAction: () => void) => ({
+    ...SAVE_FAILED,
+    title: "保存できませんでした",
+    action: { label: "保存", onAction },
+  });
+  const actionButton = () => screen.queryByRole("button", { name: "保存" });
+
+  it("toastAction を渡さないとき、通知の action があっても Toast にボタンを置かない", () => {
+    const { api } = renderHarness(true);
+    act(() => {
+      api().setNotice(notice(vi.fn()), { toast: true });
+    });
+    expect({ toasts: toastTitles(), action: actionButton() }).toStrictEqual({
+      toasts: ["保存できませんでした"],
+      action: null,
+    });
+  });
+
+  it("toastAction の Toast のボタンは、押しても Toast を残して閉じるまで消えない", () => {
+    vi.useFakeTimers();
+    const onAction = vi.fn();
+    const { api } = renderHarness(true);
+    act(() => {
+      api().setNotice(notice(onAction), { toast: true, toastAction: true });
+    });
+    fireEvent.click(present(actionButton()));
+    act(() => {
+      vi.advanceTimersByTime(600_000);
+    });
+    expect({ calls: onAction.mock.calls.length, toasts: toastTitles() }).toStrictEqual({
+      calls: 1,
+      toasts: ["保存できませんでした"],
+    });
+    vi.useRealTimers();
+  });
+
+  it("ボタンにフォーカスがあるときに通知が解除されたら、件数のボタンが消える場合は元の要素へ戻す", () => {
+    const { api } = renderHarness(true);
+    const origin = screen.getByRole("button", { name: "別の操作" });
+    act(() => {
+      origin.focus();
+      api().setNotice(notice(vi.fn()), { toast: true, toastAction: true });
+    });
+    act(() => {
+      present(actionButton()).focus();
+    });
+    act(() => {
+      api().removeNotice("save");
+    });
+    expect(origin).toHaveFocus();
+  });
+
+  it("ボタンにフォーカスがあるときにボタンの無い失敗へ替わったら、件数のボタンへ移す", () => {
+    const { api, center } = renderHarness(true);
+    act(() => {
+      api().setNotice(notice(vi.fn()), { toast: true, toastAction: true });
+    });
+    act(() => {
+      present(actionButton()).focus();
+    });
+    act(() => {
+      api().show(FAILURE);
+    });
+    expect(document.activeElement?.closest("[data-toast-viewport]")).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(center().items.map((item) => item.id)).toStrictEqual(["save"]);
+  });
+});

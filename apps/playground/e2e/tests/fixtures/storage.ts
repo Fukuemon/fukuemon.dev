@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /** 開いたままの画面で、これ以降の書き込みの完了を知らせなくする。保存待ちのままになる。 */
 export const holdStorage = (page: Page) =>
@@ -22,3 +22,25 @@ export const breakStorage = (page: Page, broken: "put" | "open") =>
     if (target === "put") IDBObjectStore.prototype.put = fail;
     else IDBFactory.prototype.open = fail;
   }, broken);
+
+/** 書き込みを、repairStorage を呼ぶまで失敗させる。 */
+export const breakStorageUntilRepaired = (page: Page) =>
+  page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey,
+    ) {
+      if (document.body.dataset["storageRepaired"] !== "true") {
+        throw new DOMException("broken", "UnknownError");
+      }
+      return put.call(this, value, key);
+    };
+  });
+
+/** breakStorageUntilRepaired で失敗させた書き込みを、この本文のページで通す。 */
+export const repairStorage = (body: Locator) =>
+  body.evaluate((element) => {
+    element.dataset["storageRepaired"] = "true";
+  });

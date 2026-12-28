@@ -55,6 +55,8 @@ export type { ToastOptions } from "./toast-queue";
 export type SetNoticeOptions = {
   /** `true` のときは Toast も一緒に出す。省くと件数の更新と読み上げだけを行う。 */
   toast?: boolean | undefined;
+  /** `true` のときは、失敗の Toast にも `item.action` のボタンを置く。`toast` が `true` の失敗の通知だけで働く。 */
+  toastAction?: boolean | undefined;
 };
 
 /** `useToast` が返す操作。 */
@@ -343,6 +345,9 @@ export function ToastProvider({
         activeElement.closest("[data-toast-viewport]") !== null;
       const hasFocusOnButtonInToast = hasFocusInToast && activeElement.closest("button") !== null;
 
+      const hasFocusOnAction =
+        hasFocusInToast && activeElement.closest("[data-toast-action]") !== null;
+
       const transition = transitionToastQueue(queueStateRef.current, event);
       queueStateRef.current = transition.state;
       const nextToast = activeToastOf(transition.state);
@@ -362,7 +367,8 @@ export function ToastProvider({
       const shouldRestoreFocus =
         transition.focus === "restore-always" ||
         (transition.focus === "restore-if-in-toast" && hasFocusInToast) ||
-        (transition.focus === "restore-if-button-in-toast" && hasFocusOnButtonInToast);
+        (transition.focus === "restore-if-button-in-toast" && hasFocusOnButtonInToast) ||
+        (transition.focus === "restore-if-action-in-toast" && hasFocusOnAction);
       if (shouldRestoreFocus) {
         focusInsideRef.current = false;
         const restored = restoreFocusAfterToast();
@@ -599,13 +605,12 @@ export function ToastProvider({
 
       const urgency: LiveUrgency = item.kind === "danger" ? "alert" : "status";
       if (options?.toast) {
-        show({
-          id: item.id,
-          tone: item.kind,
-          title: item.title,
-          message: item.message,
-          urgency,
-        });
+        const content = { id: item.id, title: item.title, message: item.message, urgency };
+        show(
+          item.kind === "danger" && options.toastAction
+            ? { ...content, tone: item.kind, action: item.action }
+            : { ...content, tone: item.kind },
+        );
       } else if (
         existing === undefined ||
         existing.title !== item.title ||
@@ -941,6 +946,9 @@ export function ToastViewport({
     >
       <div className={styles["toast"]} data-testid={toast.options.testId} {...toast.options.mark}>
         <Toast
+          {...(toast.options.action === undefined
+            ? { undo: undoAction }
+            : { action: toast.options.action })}
           message={toast.options.message}
           onBlur={onBlur}
           onClose={isShort ? undefined : closeByUser}
@@ -950,7 +958,6 @@ export function ToastViewport({
           testIds={testIds}
           title={toast.options.title}
           tone={toast.options.tone}
-          undo={undoAction}
         />
       </div>
     </div>

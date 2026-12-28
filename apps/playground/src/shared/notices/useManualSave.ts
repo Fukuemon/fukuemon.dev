@@ -1,4 +1,4 @@
-import { useToast } from "@fukuemon/ui";
+import { type ToastFailureAction, useToast } from "@fukuemon/ui";
 import { useEffect, useRef, useState } from "react";
 
 import type { ManualSave } from "../lib/manual-save";
@@ -8,7 +8,9 @@ export const SAVE_DONE_MS = 2_000;
 
 export type ManualSaveOutcome = ManualSave & {
   /** 保存の通知が新しく出ず、ここで読み上げる必要があるときの文。 */
-  failure?: { title: string; message: string } | undefined;
+  failure?:
+    | { title: string; message: string; id?: string; action?: ToastFailureAction }
+    | undefined;
 };
 
 /** 手動の保存を呼び、結果を知らせる。保存の途中に重ねて呼んだ分は捨てる。done は完了の印を出す間 true である。 */

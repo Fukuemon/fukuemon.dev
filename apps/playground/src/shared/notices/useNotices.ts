@@ -14,13 +14,14 @@ export function useToastWhile(options: ToastOptions | undefined): void {
 
 /**
  * item がある間、id の通知を「今の状態」に登録し、無くなると解除する。toast が true のときは、登録と内容の変化のたびに Toast も出す。
+ * toastAction が true のときは、失敗の Toast にも item.action のボタンを置く。
  * 復帰の操作は、登録した後に item.action が替わっても、最新の onAction を呼ぶ。
  * 解除は item が無くなったときだけで、呼ぶ側を外しても解除しない。配置が替わっても作り直されないコンポーネントから呼ぶ。
  */
 export function useNoticeWhile(
   id: string,
   item: Omit<NoticeItem, "id"> | undefined,
-  { toast = false }: { toast?: boolean } = {},
+  { toast = false, toastAction = false }: { toast?: boolean; toastAction?: boolean } = {},
 ): void {
   const { setNotice, removeNotice } = useToast();
   const actionRef = useRef(item?.action);
@@ -41,7 +42,7 @@ export function useNoticeWhile(
       label: item.action.label,
       onAction: () => actionRef.current?.onAction(),
     };
-    setNotice({ ...item, id, action }, { toast });
+    setNotice({ ...item, id, action }, { toast, toastAction });
   });
   useEffect(() => sync(), [id, key]);
 }

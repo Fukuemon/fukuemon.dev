@@ -101,7 +101,12 @@ export function SqlOnlyView({
       result === "unavailable"
         ? { title: "保存できません", message: SQL_SAVE_CANNOT_DETAIL }
         : result === "failed" && wasFailed
-          ? { title: "保存できませんでした", message: SQL_SAVE_FAILED_DETAIL }
+          ? {
+              title: "保存できませんでした",
+              message: SQL_SAVE_FAILED_DETAIL,
+              // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
+              ...(embedded && { id: "save", action: { label: "保存", onAction: () => save() } }),
+            }
           : undefined;
     return { result, reruns: false, failure };
   });
@@ -110,7 +115,7 @@ export function SqlOnlyView({
   useShortcuts({ save, help: showKeys });
   const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
   const compact = useNarrowWidth();
-  useSqlOnlyNotices(noticeKinds, save);
+  useSqlOnlyNotices(noticeKinds, save, { toastAction: embedded });
   const database = useSyncExternalStore(session.status.subscribe, session.status.getSnapshot);
   const stoppedHint = nodeDatabase ? SQL_STOPPED_HINT : SQL_TRANSIENT_STOPPED_HINT;
   useDatabaseNotices({

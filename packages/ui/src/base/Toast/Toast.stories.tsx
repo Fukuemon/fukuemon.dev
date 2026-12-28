@@ -1,12 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentType } from "react";
 import { fn } from "storybook/test";
 
-import { Toast } from "./Toast";
+import { Toast, type ToastProps, type ToastUndoAction, type ToastFailureAction } from "./Toast";
 import styles from "./Toast.stories.module.css";
+
+// constraint: Storybook の args の型は、合併型の props を never にするので、平らな形に直して渡す
+type StoryProps = Omit<ToastProps, "undo" | "action"> & {
+  undo?: ToastUndoAction | undefined;
+  action?: ToastFailureAction | undefined;
+};
 
 const meta = {
   title: "コンポーネント/Base/Toast",
-  component: Toast,
+  component: Toast as ComponentType<StoryProps>,
   args: {
     tone: "warning",
     title: "読み込み直すと、保存していない変更が消えます",
@@ -19,7 +26,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<typeof Toast>;
+} satisfies Meta<ComponentType<StoryProps>>;
 
 export default meta;
 
@@ -80,6 +87,17 @@ export const WithMessage: Story = {
     tone: "danger",
     title: "保存できませんでした",
     message: "「保存」を押して、もう一度試してください。",
+    onClose: fn(),
+  },
+};
+
+export const WithAction: Story = {
+  name: "復帰の操作付き",
+  args: {
+    tone: "danger",
+    title: "保存できませんでした",
+    message: "「保存」を押して、もう一度試してください。",
+    action: { label: "保存", onAction: fn() },
     onClose: fn(),
   },
 };
