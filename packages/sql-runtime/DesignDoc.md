@@ -32,7 +32,7 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 
 持たないもの。
 
-- 結果の表示。`apps/playground` の `sql-console/` が持つ。
+- 結果の表示。`apps/playground` の `sql/` が持つ。
 - Node のコードの接続を中継する処理。[@fukuemon/runtime-bridge](../runtime-bridge/DesignDoc.md) が持つ。
 - いつ PGlite を読み込むか。[プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#保存) が持つ。
 

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
 import { createStore } from "../../shared/store/store";
-import type { ShownResult } from "../../shared/sql-console/useSqlRun";
+import type { ShownResult } from "../../shared/sql/useSqlRun";
 import { fakeSqlSession } from "./fake-session.adapter";
 import { SqlOnlyView } from "./SqlOnlyView.container";
 
