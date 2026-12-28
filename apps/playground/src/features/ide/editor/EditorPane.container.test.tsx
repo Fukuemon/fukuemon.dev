@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { EditorView } from "@codemirror/view";
 import type { BootOptions, NodeRuntime } from "@fukuemon/node-runtime";
+import { ToastProvider } from "@fukuemon/ui";
 import { act, useReducer, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { createStore } from "../../../shared/store/store";
@@ -11,6 +12,7 @@ import { EditorPane } from "./EditorPane.container";
 import { fakeRuntime, fakeRuntimeFiles } from "../session/fake-session.adapter";
 import { initialSelection, selectionReducer } from "../state/selection.logic";
 import { type NodeSession, createNodeSession } from "../session/session.adapter";
+import { ProjectSaveProvider } from "../state/useProjectSave";
 import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -21,7 +23,14 @@ const memoryStorage = () => ({
   clear: async () => undefined,
 });
 
-function EmbeddedEditorHost({ session }: { session: NodeSession }) {
+function EmbeddedEditorHost({
+  session,
+  withSave = false,
+}: {
+  session: NodeSession;
+  /** true のときは、手動の保存を配る。 */
+  withSave?: boolean;
+}) {
   const [selection, dispatch] = useReducer(
     selectionReducer,
     session.project.open,
@@ -45,7 +54,13 @@ function EmbeddedEditorHost({ session }: { session: NodeSession }) {
       }}
     >
       <SelectionContext value={{ selection, dispatch }}>
-        <EditorPane />
+        {withSave ? (
+          <ProjectSaveProvider embedded session={session}>
+            <EditorPane />
+          </ProjectSaveProvider>
+        ) : (
+          <EditorPane />
+        )}
       </SelectionContext>
     </RuntimeContext>
   );
@@ -89,6 +104,45 @@ describe("EditorPane（記事の埋め込み）", () => {
     if (!view) throw new Error("EditorView が無い");
     return { content, view };
   };
+
+  it("「保存」を帯に置き、全部のタブを閉じても残す", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    onTestFinished(() => vi.unstubAllGlobals());
+    const session = createNodeSession({
+      project: nodeDefaultProject,
+      saved: { kind: "empty" },
+      storage: memoryStorage(),
+      embedded: true,
+      boot: async () => fakeRuntime(),
+      checkSupport: async () => ({ supported: true }),
+    });
+    await act(async () => {
+      root.render(
+        <ToastProvider>
+          <EmbeddedEditorHost session={session} withSave />
+        </ToastProvider>,
+      );
+    });
+    await flushMicrotasks();
+    const saveButton = () => container.querySelector("[data-testid=playground-code-save]");
+    const closeButtons = () => [
+      ...container.querySelectorAll<HTMLButtonElement>('button[aria-label$=" を閉じる"]'),
+    ];
+    const opened = { save: saveButton() !== null, tabs: closeButtons().length > 0 };
+
+    while (closeButtons().length > 0) {
+      await act(async () => closeButtons()[0]?.click());
+    }
+
+    expect({ opened, closed: { save: saveButton() !== null } }).toStrictEqual({
+      opened: { save: true, tabs: true },
+      closed: { save: true },
+    });
+  });
 
   it("起動の前に初期ファイルのコードを表示し、読み取り専用を出さずに編集できる", async () => {
     const boot = vi.fn(async (_options: BootOptions) => fakeRuntime());
