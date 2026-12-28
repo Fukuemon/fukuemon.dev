@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { Workspace } from "../../../../infrastructure/persistence/workspace";
-import type { NodeRecord } from "./node-record.logic";
+import type { NodeRecord } from "../../../../infrastructure/persistence/node-record.logic";
 import { createRecordSaver } from "./record-saver.adapter";
 
 const record: NodeRecord = { files: { "index.js": "b" }, version: "v1", savedAt: 1 };

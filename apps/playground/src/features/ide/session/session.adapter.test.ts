@@ -37,13 +37,13 @@ import { createStore } from "../../../shared/store/store";
 import { type InstallWarning, createInstallWarning } from "./launch/install-warning.adapter";
 import type { EditorDocument } from "../editor/CodeEditor.container";
 import { syncFile } from "../editor/file-sync.adapter";
-import type { NodeRecord } from "./save/node-record.logic";
+import type { NodeRecord } from "../../../infrastructure/persistence/node-record.logic";
 import {
   PREVIOUS_EDIT_PENDING_MESSAGE,
   RESTART_READING_MESSAGE,
   SQL_PANE_QUERY,
 } from "./messages.logic";
-import { RESTART_READ, SAVE_LIMIT } from "./save/save-rules.logic";
+import { RESTART_READ, SAVE_LIMIT } from "../../../domain/project/save-rules.logic";
 import { watchReloadMark } from "./launch/reload-mark.adapter";
 import { present } from "../../../shared/lib/present.logic";
 import { fakeStorage } from "../../../shared/lib/fake-storage.logic";

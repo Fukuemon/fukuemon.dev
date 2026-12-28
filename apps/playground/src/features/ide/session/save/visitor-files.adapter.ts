@@ -1,7 +1,7 @@
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 
 import type { WriteOutcome } from "./record-saver.adapter";
-import { isExcludedFromSave } from "./save-rules.logic";
+import { isExcludedFromSave } from "../../../../domain/project/save-rules.logic";
 import type { Instance, SessionState } from "../session-state.logic";
 
 type WriteScope = {
