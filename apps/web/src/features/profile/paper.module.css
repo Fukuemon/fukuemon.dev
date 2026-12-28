@@ -248,55 +248,6 @@
   line-height: var(--app-text-body-lg-line-height);
 }
 
-.colophonLead {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--app-space-lg);
-}
-
-.seal {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-inline: var(--app-space-sm);
-  padding-block: var(--app-space-sm);
-  border-radius: var(--app-radius-control);
-  background-color: var(--app-color-garden-seal);
-  color: var(--app-color-garden-seal-ink);
-  font-family: var(--app-text-font-heading);
-  font-size: var(--app-text-heading-md-size);
-  font-weight: var(--app-text-heading-weight);
-  line-height: var(--app-text-label-line-height);
-  writing-mode: vertical-rl;
-  letter-spacing: 0.1em;
-}
-
-.seal[data-seal-pending] {
-  opacity: 0;
-}
-
-.seal[data-seal-visible] {
-  animation: var(--app-motion-animation-seal-stamp);
-}
-
-.seal:empty {
-  display: none;
-}
-
-.colophonMessage {
-  min-inline-size: 0;
-  color: var(--app-color-text);
-}
-
-.colophonActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--app-space-lg);
-  margin-block-start: var(--app-space-lg);
-}
-
 .colophonLinks {
   display: flex;
   flex-wrap: wrap;
@@ -308,17 +259,6 @@
   min-block-size: 2.75rem;
   align-items: center;
   color: var(--app-color-link);
-}
-
-.colophonTop[hidden] {
-  display: none;
-}
-
-@media (forced-colors: active) {
-  .seal {
-    border: 2px solid CanvasText !important;
-    color: CanvasText !important;
-  }
 }
 
 @media (min-width: 48rem) {

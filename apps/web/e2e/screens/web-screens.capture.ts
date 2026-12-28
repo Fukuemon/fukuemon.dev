@@ -177,7 +177,6 @@ const TARGETS: Target[] = [
       "巻末セクション",
       "巻末「記事一覧」リンク",
       "巻末「プレイグラウンド一覧」リンク",
-      "巻末「最初に戻る」ボタン",
     ],
   },
   {
@@ -217,7 +216,6 @@ const TARGETS: Target[] = [
       "巻末セクション",
       "巻末「記事一覧」リンク",
       "巻末「プレイグラウンド一覧」リンク",
-      "巻末「最初に戻る」ボタン",
     ],
   },
   {
@@ -228,12 +226,7 @@ const TARGETS: Target[] = [
     open: async (page) => {
       await openGarden(page, { garden: "off" });
     },
-    absent: () => [
-      ...unbuiltNames("top-garden"),
-      ...GARDEN_ONLY,
-      LIVE_REGION,
-      "巻末「最初に戻る」ボタン",
-    ],
+    absent: () => [...unbuiltNames("top-garden"), ...GARDEN_ONLY, LIVE_REGION],
   },
   {
     screenId: "site-settings-dialog",

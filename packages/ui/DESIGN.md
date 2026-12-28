@@ -64,7 +64,7 @@ DADS から外れる規則は、この表に並べず、外れる規則の隣に
 | 記事の題と見出しの明朝         | 記事の題、見出し、小見出し、ダイアログの題、トップの名前とセクションの見出し、プレイグラウンドの教材の名前                                                                                                                                                      | [トークン](design/tokens.md)の「文字」                                                                              |
 | 罫線の版面                     | 全ての画面。区切りは罫線と余白で示す。操作できる要素と通常の重なる面は 4px で丸めてずらした影を付け、浮く操作の面と引き上がる面だけを例外として透過ガラスと専用の角丸・影にする                                                                                 | [トークン](design/tokens.md)の「レイアウト、区切り、重なり、動き」                                                  |
 | 版画風の挿絵                   | カタログだけ。サイトのページには置かない（[apps/web の ink-background-as-css-mask](../../apps/web/adr/ink-background-as-css-mask.md)）。トップは水墨の門の絵と立体の庭にし、庭の上端と下端に霞（`garden-mist-day`、夜は `garden-mist-night`）を敷いて字を載せる | [挿絵の Design Doc](src/art/DesignDoc.md)、`ArtBand`、`apps/web/src/features/garden-scene/overlay/GardenMist.astro` |
-| 筆の線を引く動きと、墨のにじみ | 選んだタブの下、検索の欄のフォーカス、ダイアログの上端、パンくずリスト、押したボタン、画面を覆った面の中央に出す待ちの印（`PageLoading`）、トップの巻末の印（`garden-seal`、`garden-seal-ink`）                                                                 | [Design Doc の「動き」](DesignDoc.md#動き)、[トークン](design/tokens.md)の「色」                                    |
+| 筆の線を引く動きと、墨のにじみ | 選んだタブの下、検索の欄のフォーカス、ダイアログの上端、パンくずリスト、押したボタン、画面を覆った面の中央に出す待ちの印（`PageLoading`）                                                                                                                       | [Design Doc の「動き」](DesignDoc.md#動き)                                                                          |
 
 ## 画面を作るときの原則
 
