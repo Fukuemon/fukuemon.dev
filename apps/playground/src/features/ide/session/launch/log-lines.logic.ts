@@ -119,19 +119,25 @@ const NORMAL_WEIGHT = 22;
 const PALETTE_MODE = 5;
 const RGB_MODE = 2;
 const MAX_CHANNEL = 255;
+const HEX = 16;
+const HEX_DIGITS = 2;
+const CHANNELS = 3;
+/** 38;5;n と 38;2;r;g;b が、38 の後に使う引数の個数。 */
+const PALETTE_ARGS = 2;
+const RGB_ARGS = 4;
+/** 1 つのコードポイントが使う UTF-16 の単位の数の上限。 */
+const UNITS_PER_CODE_POINT = 2;
 /** CSI の先頭の ESC と [ の文字数。 */
 const CSI_PREFIX = 2;
 // constraint: ? や > の付く m は、色と太字の指定ではない
 const SGR_PARAMS = /^[\d;:]*$/;
 
-const rgb = (channels: readonly number[]) =>
-  `#${[0, 1, 2]
-    .map((index) =>
-      Math.min(channels[index] ?? 0, MAX_CHANNEL)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
+const toHexColor = (channels: readonly number[]) =>
+  `#${Array.from({ length: CHANNELS }, (_, index) =>
+    Math.min(channels[index] ?? 0, MAX_CHANNEL)
+      .toString(HEX)
+      .padStart(HEX_DIGITS, "0"),
+  ).join("")}`;
 
 const paletteColor = (index: number | undefined) =>
   index !== undefined && index <= MAX_CHANNEL ? index : undefined;
@@ -145,14 +151,16 @@ function extendedColor(params: readonly (readonly number[])[], index: number) {
       mode === PALETTE_MODE
         ? paletteColor(rest[0])
         : mode === RGB_MODE
-          ? rgb(rest.slice(1))
+          ? toHexColor(rest.slice(1))
           : undefined;
     return { color, used: 0 };
   }
-  const next = (offset: number) => params[index + offset]?.[0];
-  if (next(1) === PALETTE_MODE) return { color: paletteColor(next(2)), used: 2 };
-  if (next(1) === RGB_MODE) {
-    return { color: rgb([next(2) ?? 0, next(3) ?? 0, next(4) ?? 0]), used: 4 };
+  const [modeArg, ...values] = params
+    .slice(index + 1, index + 1 + RGB_ARGS)
+    .map((param) => param[0]);
+  if (modeArg === PALETTE_MODE) return { color: paletteColor(values[0]), used: PALETTE_ARGS };
+  if (modeArg === RGB_MODE) {
+    return { color: toHexColor(values.map((value) => value ?? 0)), used: RGB_ARGS };
   }
   return { color: undefined, used: 1 };
 }
@@ -277,7 +285,7 @@ function writeText(draft: Draft, stream: Stream, text: string) {
   if (stream.cut) return;
   const room = MAX_LINE_LENGTH - stream.length;
   // constraint: 1 文字は UTF-16 で 2 個までなので、この長さで切れば、上限を超えるかを判定できる
-  const characters = Array.from(text.slice(0, (room + 1) * 2));
+  const characters = Array.from(text.slice(0, (room + 1) * UNITS_PER_CODE_POINT));
   stream.cut = characters.length > room;
   stream.length += Math.min(characters.length, room);
   addSpan(

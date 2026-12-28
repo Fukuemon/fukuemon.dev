@@ -6,9 +6,17 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createLogTerminal } from "../session/launch/log-terminal.adapter";
 import { LogView } from "./LogView.container";
+import { paletteHex } from "./terminal-palette.logic";
 import { htmlElement } from "../../../shared/lib/present.logic";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+/** ブラウザが style に持つ形の色。 */
+const cssColor = (color: string) => {
+  const element = document.createElement("span");
+  element.style.color = color;
+  return element.style.color;
+};
 
 describe("LogView", () => {
   it("出力を時刻つきの行で出し、文字のキーを押してもシェルに何も入力しない", () => {
@@ -81,9 +89,9 @@ describe("LogView", () => {
     const container = document.body.appendChild(document.createElement("div"));
     const root = createRoot(container);
     const colors = {
-      "terminal.ansiRed": "rgb(1, 0, 0)",
-      "terminal.ansiBrightRed": "rgb(2, 0, 0)",
-      "terminal.ansiBlue": "rgb(0, 0, 3)",
+      "terminal.ansiRed": "maroon",
+      "terminal.ansiBrightRed": "olive",
+      "terminal.ansiBlue": "navy",
     };
     act(() =>
       root.render(
@@ -104,10 +112,10 @@ describe("LogView", () => {
       mark: line("error").querySelector("span")?.textContent,
     }).toStrictEqual({
       spans: [
-        ["red", "rgb(1, 0, 0)", ""],
-        ["bold", "rgb(2, 0, 0)", ""],
-        ["nine", "rgb(2, 0, 0)", "rgb(0, 0, 3)"],
-        ["palette", "rgb(2, 0, 0)", "rgb(255, 0, 0)"],
+        ["red", "maroon", ""],
+        ["bold", "olive", ""],
+        ["nine", "olive", "navy"],
+        ["palette", "olive", cssColor(paletteHex(196))],
       ],
       mark: "!",
     });

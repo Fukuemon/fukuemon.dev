@@ -7,13 +7,15 @@ import { paletteHex } from "./terminal-palette.logic";
 import styles from "./LogView.module.css";
 
 const ANSI = ["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"] as const;
+/** 0 からこの番号の前までが、テーマの色である。 */
+const THEME_COLORS = ANSI.length + ANSI.length;
 const MARKS: Record<LogLine["kind"], string> = { command: "$", error: "!", output: "" };
 /** 末尾からこの距離（px）以内を見ているときは、行が増えたら末尾に合わせる。 */
 const FOLLOW_DISTANCE = 30;
 
 const themeColor = (theme: VsCodeTheme, color: LogColor | undefined) => {
   if (color === undefined || typeof color === "string") return color;
-  if (color >= ANSI.length * 2) return paletteHex(color);
+  if (color >= THEME_COLORS) return paletteHex(color);
   const name = ANSI[color % ANSI.length];
   return theme.colors[`terminal.ansi${color < ANSI.length ? "" : "Bright"}${name}`];
 };

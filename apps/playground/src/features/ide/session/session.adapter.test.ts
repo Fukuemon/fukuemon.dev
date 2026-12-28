@@ -2280,12 +2280,13 @@ describe("ログとターミナル", () => {
     const { session, log, latest } = setup();
     await settle(session);
     const auth = latest().handles[2];
-    vi.spyOn(auth!, "kill").mockImplementation(() => undefined);
+    if (!auth) throw new Error("起動のコマンドが無い");
+    vi.spyOn(auth, "kill").mockImplementation(() => undefined);
     void session.run();
     await vi.advanceTimersByTimeAsync(0);
-    auth?.output.append("before timeout\n");
+    auth.output.append("before timeout\n");
     await vi.advanceTimersByTimeAsync(2_000);
-    auth?.output.append("after timeout\n");
+    auth.output.append("after timeout\n");
     expect(
       logText((await log()).getSnapshot()).filter((line) => / timeout/.test(line)),
     ).toStrictEqual(["output:before timeout"]);
