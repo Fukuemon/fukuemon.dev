@@ -290,7 +290,7 @@ test.describe("「スキップ」の色と位置", () => {
     ["day", 12],
     ["night", 22],
   ] as const) {
-    test(`${time} の場面で、色を差す前はテーマの色で狭い画面の端から 0.5rem に出し、色を差し始めると 150ms かけて庭の中のボタンと同じ時間帯の色にする`, async ({
+    test(`${time} の場面で、色を差す前はテーマの色で狭い画面の端から 0.5rem に出し、色を差し始めると 150ms かけて時間帯の色にする`, async ({
       page,
     }) => {
       await page.addInitScript((h) => {
@@ -333,10 +333,16 @@ test.describe("「スキップ」の色と位置", () => {
       await expect(html(page)).not.toHaveClass(/\bintro\b/);
       await expectGardenEnd(page);
       const skip = await page.evaluate(() => window.__skip);
-      const station = await page.getByTestId("top-garden-station-1").evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { bg: s.backgroundColor, border: s.borderTopColor, text: s.color };
-      });
+      const timeColors = await page.evaluate((t) => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        const resolve = (name: string) => {
+          probe.style.color = `var(--app-color-garden-${name}-${t})`;
+          return getComputedStyle(probe).color;
+        };
+        const colors = { bg: resolve("mist"), border: resolve("edge"), text: resolve("ink") };
+        probe.remove();
+        return colors;
+      }, time);
       expect({
         gaps: skip?.gaps,
         beforeTintIsPaper: skip?.beforeTint?.bg === skip?.paper,
@@ -348,7 +354,7 @@ test.describe("「スキップ」の色と位置", () => {
         beforeTintIsPaper: true,
         duration: "0.15s",
         colorTransition: true,
-        enter: station,
+        enter: timeColors,
       });
     });
   }
