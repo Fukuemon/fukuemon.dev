@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { htmlElement } from "../../selectors/garden";
-import { articlesNavLink, siteHeaderLogo } from "../../selectors/site-header";
+import { articlesNavLink, siteHeaderLogo, siteHeaderLogoSign } from "../../selectors/site-header";
 import { openStillGarden } from "../../widgets/actions/open-garden";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { scrollToY } from "../../widgets/actions/scroll-to-y";
@@ -23,6 +23,24 @@ const resolveColor = (page: Page, value: string) =>
     probe.remove();
     return color;
   }, value);
+
+const logoBlur = (page: Page) =>
+  siteHeaderLogoSign(page).evaluate((el) => getComputedStyle(el).filter);
+
+const logoOuterRing = (page: Page) =>
+  siteHeaderLogo(page).evaluate((el) => getComputedStyle(el, "::after").boxShadow);
+
+const focusLogoByKeyboard = async (page: Page) => {
+  await articlesNavLink(page).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(siteHeaderLogo(page)).toBeFocused();
+};
+
+const expectSingleRing = async (page: Page) => {
+  await expect(siteHeaderLogo(page)).toHaveCSS("outline-style", "solid");
+  await expect(siteHeaderLogo(page)).toHaveCSS("outline-width", "2px");
+  await expect(siteHeaderLogo(page)).toHaveCSS("outline-color", await logoColor(page));
+};
 
 test.describe("庭の上のロゴの色", () => {
   for (const time of ["morning", "day", "evening", "night"] as const) {
@@ -83,12 +101,35 @@ test.describe("庭の上のロゴの色", () => {
     await expect.poll(() => logoColor(page)).toBe(await resolveColor(page, "LinkText"));
   });
 
-  test("キーボードでロゴへ移った場合、フォーカスの輪が出ること", async ({ page }) => {
+  for (const time of ["morning", "day", "evening", "night"] as const) {
+    test(`${time} の庭でスクロールする前の場合、ロゴのぼかしと外側の輪が余白の色になること`, async ({
+      page,
+    }) => {
+      await seenBefore(page);
+      await presetSettings(page, { motion: "off", season: "summer", time });
+      await page.goto("/");
+      await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+      const margin = await resolveColor(page, "var(--scroll-margin-color)");
+      await expect.poll(() => logoBlur(page)).toContain(`drop-shadow(${margin}`);
+      await focusLogoByKeyboard(page);
+      await expectSingleRing(page);
+      await expect.poll(() => logoOuterRing(page)).toContain(margin);
+      await scrollToY(page, 200);
+      await expect.poll(() => logoBlur(page)).toBe("none");
+    });
+  }
+
+  test("余白の色が入る前の場合、ぼかしと外側の輪が無く、ロゴの色の輪が出ること", async ({
+    page,
+  }) => {
     await openStillGarden(page);
-    await articlesNavLink(page).focus();
-    await page.keyboard.press("Shift+Tab");
-    await expect(siteHeaderLogo(page)).toBeFocused();
-    await expect(siteHeaderLogo(page)).toHaveCSS("outline-style", "solid");
-    await expect(siteHeaderLogo(page)).toHaveCSS("outline-width", "2px");
+    await page.evaluate(() =>
+      document.documentElement.style.removeProperty("--scroll-margin-color"),
+    );
+    await focusLogoByKeyboard(page);
+    await expectSingleRing(page);
+    const clear = await resolveColor(page, "transparent");
+    await expect.poll(() => logoBlur(page)).toContain(`drop-shadow(${clear}`);
+    await expect.poll(() => logoOuterRing(page)).toContain(clear);
   });
 });

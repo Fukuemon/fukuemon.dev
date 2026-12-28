@@ -9,6 +9,9 @@ export const siteHeaderBar = (page: Page) => page.getByTestId("site-header-bar")
 /** ヘッダーのロゴのリンク。 */
 export const siteHeaderLogo = (page: Page) => page.getByTestId("site-header-logo");
 
+/** ロゴの署名の絵。ビルドのときに作る SVG で、testid を付けられない */
+export const siteHeaderLogoSign = (page: Page) => siteHeaderLogo(page).locator("svg");
+
 /** ヘッダーの「記事」のリンク。リンクの役割と表示名も確認するため名前で拾う。 */
 export const articlesNavLink = (page: Page) =>
   siteHeader(page).getByRole("link", { name: "記事", exact: true });
