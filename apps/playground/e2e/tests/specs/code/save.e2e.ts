@@ -11,6 +11,7 @@ import {
   terminalInput,
   terminalTab,
 } from "../../selectors/code-page";
+import { waitForDatabase } from "./steps";
 
 test.describe("Node の画面の手動の保存", () => {
   test.beforeEach(async ({ page }) => {
@@ -108,6 +109,7 @@ test("SQL だけの画面は、保存だけをして SQL を実行しない", as
   await expect(page.getByTestId("playground-code-save-toast")).toContainText("保存しました");
   await expect(page.getByTestId("playground-code-sql-result")).not.toContainText("answer");
 
+  await waitForDatabase(page);
   await page.keyboard.press("ControlOrMeta+Enter");
 
   await expect(page.getByTestId("playground-code-sql-result")).toContainText("answer");

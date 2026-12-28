@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { fakeRuntimeBackend } from "../../fixtures/code-page";
 import { openEmbeddedNode } from "../../fixtures/embedded";
 import { editorContent, sqlContent, terminalTab } from "../../selectors/code-page";
+import { waitForDatabase } from "./steps";
 
 test("Node の画面とキーの一覧に、axe の違反が無い", async ({ page }) => {
   await fakeRuntimeBackend(page);
@@ -22,7 +23,7 @@ test("Node の画面とキーの一覧に、axe の違反が無い", async ({ pa
 test("SQL だけの画面に、axe の違反が無い", async ({ page }) => {
   await page.goto("/code/?runtimes=sql");
   await expect(sqlContent(page)).toBeVisible();
-  await page.getByTestId("playground-code-table-name-users").waitFor();
+  await waitForDatabase(page);
   await expect(page.getByTestId("playground-code-table-name-users")).toBeVisible();
 
   expect((await new AxeBuilder({ page }).analyze()).violations).toStrictEqual([]);
