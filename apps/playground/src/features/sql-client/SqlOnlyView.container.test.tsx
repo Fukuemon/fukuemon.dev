@@ -82,12 +82,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const mount = async (session: SqlSession, sample?: typeof postgresqlSample) => {
+const mount = async (session: SqlSession, sample?: typeof postgresqlSample, embedded = false) => {
   await act(async () => {
     root.render(
       <ToastProvider>
         <SqlOnlyView
-          embedded={false}
+          embedded={embedded}
           nodeDatabase={false}
           projectName="SQL"
           sample={sample}
@@ -107,6 +107,24 @@ const tab = (label: string) =>
 const selectedTab = () =>
   tabList()?.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
 const byTestId = (id: string) => container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+describe("SqlOnlyView の保存", () => {
+  it.each([
+    ["単独の画面の狭い配置では、", true, false, true],
+    ["単独の画面の広い配置では、", false, false, true],
+    ["記事の枠の狭い配置では、", true, true, false],
+    ["記事の枠の広い配置では、", false, true, false],
+  ])("%s「保存」と状態の行の保存の状態の有無がそろう", async (_, narrow, embedded, shown) => {
+    layout.narrow = narrow;
+    await mount(createSession(), undefined, embedded);
+    const status = byTestId("playground-code-save-status");
+    expect({
+      save: byTestId("playground-code-save") !== null,
+      status: status !== null,
+    }).toStrictEqual({ save: shown, status: shown });
+    if (status) expect(status.closest('[data-element="ステータスバー"]')).not.toBeNull();
+  });
+});
 
 describe("SqlOnlyView の狭い配置", () => {
   it("下のタブに「エディタ」「結果」「テーブル」「ER 図」を並べ、「SQL の切り替え」を出さない", async () => {

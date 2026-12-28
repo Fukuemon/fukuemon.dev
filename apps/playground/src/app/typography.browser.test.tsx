@@ -7,11 +7,13 @@ import { EditorFrame, ToastProvider } from "@fukuemon/ui";
 import { cleanup, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 
 import { Breadcrumbs } from "../features/ide/editor/Breadcrumbs.view";
 import { codeEditorExtensions } from "../shared/code-editor/extensions";
 import { ResultView } from "../shared/sql/result/ResultView";
 import { SqlConsoleTabs } from "../shared/sql/SqlConsoleTabs";
+import { nodeSession, renderNode } from "./notices-harness";
 
 afterEach(cleanup);
 
@@ -102,4 +104,18 @@ describe("プレイグラウンドの文字と行の高さ", () => {
     expect(summary.fontSize).toBe("12px");
     expect(summary.lineHeight).toBe("16.8px");
   });
+
+  it.each([
+    [1280, 800, "18px", "14px"],
+    [390, 844, "17px", "15px"],
+  ])(
+    "%d×%d の教材の名前は %s の太字、「実行」は %s にする",
+    async (width, height, nameSize, runSize) => {
+      await page.viewport(width, height);
+      await renderNode({ session: nodeSession() });
+      const name = getComputedStyle(await screen.findByTestId("playground-code-project-name"));
+      expect([name.fontSize, name.fontWeight]).toStrictEqual([nameSize, "700"]);
+      expect(getComputedStyle(screen.getByTestId("playground-code-run")).fontSize).toBe(runSize);
+    },
+  );
 });
