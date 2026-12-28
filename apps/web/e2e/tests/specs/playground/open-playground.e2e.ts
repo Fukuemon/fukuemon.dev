@@ -12,6 +12,9 @@ test.describe("プレイグラウンドの一覧", () => {
     await page.goto("/articles");
     await playgroundNavLink(page).click();
     await expect(page).toHaveURL(/\/playground\/?$/);
+    await expect(page.getByTestId("playground-list-lead")).toHaveText(
+      "ブラウザの中でコードを書いて動かせます。",
+    );
     // カードの全体が 1 つのリンクなので、リンクの文字は題、説明、画面に出さない「使う技術:」、技術の名前をつないだものになる
     await expect(page.getByTestId(/^playground-list-sample-/)).toHaveText(
       PLAYGROUND_TOOLS.map(
@@ -33,10 +36,10 @@ test.describe("プレイグラウンドの一覧", () => {
     });
   }
 
-  test("幅 375px で開いた場合、サンプルのリンクが画面の幅に収まり、44px 四方以上を押せること", async ({
+  test("幅 320px で開いた場合、サンプルのリンクが画面の幅に収まり、44px 四方以上を押せること", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
+    await page.setViewportSize({ width: 320, height: 812 });
     await page.goto("/playground");
     const links = page.getByTestId(/^playground-list-sample-/);
     await expect(links).toHaveCount(PLAYGROUND_TOOLS.length);
@@ -54,7 +57,13 @@ test.describe("プレイグラウンドの一覧", () => {
       scroll: document.documentElement.scrollWidth,
       inner: window.innerWidth,
     }));
-    expect(width).toStrictEqual({ scroll: 375, inner: 375 });
+    expect(width).toStrictEqual({ scroll: 320, inner: 320 });
+  });
+
+  test("JavaScript が動く場合、JavaScript が必要という案内を出さないこと", async ({ page }) => {
+    await page.goto("/playground");
+    await expect(page.getByTestId("playground-list-lead")).toBeVisible();
+    await expect(page.getByTestId("playground-list-noscript")).toBeHidden();
   });
 
   test("キーボードだけで操作した場合、Tab でサンプルのリンクに順に移れること", async ({ page }) => {

@@ -48,24 +48,14 @@ viewports: [desktop, mobile]
 
 | 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
 | --- | --- | --- | --- |
-| 1 | 薄墨の背景 | 表示 | `ink-background` |
-| 2 | 画面見出し | 表示 | `playground-list-title` |
+| 1 | 画面見出し | 表示 | `playground-list-title` |
+| 2 | 説明文 | 表示 | `playground-list-lead` |
 | 3 | サンプル一覧 | 表示 | `playground-list-samples` |
 | 3-1 | サンプルカード | 操作 | `playground-list-sample-{id}` |
 <!-- screens:elements:end -->
 <!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
-
-### 薄墨の背景
-
-#### 概要
-
-画面全体に薄墨の絵と霞を敷く装飾要素である。
-
-#### 表示
-
-- ハイコントラスト（`forced-colors: active`）が無効のときだけ表示する。
 
 ### 画面見出し
 

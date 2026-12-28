@@ -44,7 +44,11 @@ const samples = [
 ---
 
 <div class={styles["stack"]}>
-  <h1 class={styles["title"]} data-element="画面見出し" data-testid="playground-list-title">プレイグラウンド</h1>
+  <div class={styles["heading"]}>
+    <h1 class={styles["title"]} data-element="画面見出し" data-testid="playground-list-title">プレイグラウンド</h1>
+    <p class={styles["lead"]} data-element="説明文" data-testid="playground-list-lead">ブラウザの中でコードを書いて動かせます。</p>
+    <noscript><p class={styles["noscript"]} data-testid="playground-list-noscript">コードを書き換えて動かすには、JavaScript が必要です。</p></noscript>
+  </div>
   <ul class={styles["grid"]} data-element="サンプル一覧" data-testid="playground-list-samples">
     {
       samples.map((sample) => (
