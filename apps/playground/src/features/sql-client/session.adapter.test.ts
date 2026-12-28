@@ -429,6 +429,38 @@ describe("入力欄の SQL の保存", () => {
     expect(saves.map((record) => record.sql)).toStrictEqual(["select 2;"]);
   });
 
+  it.each([
+    ["通るときは saved", false, "saved"],
+    ["失敗するときは failed", true, "failed"],
+  ])(
+    "書き込み中の SQL は、もう一度書かずに結末を待ち、その書き込みが%s を返す",
+    async (_, fails, result) => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const written: string[] = [];
+      const session = createSqlSession(project, () => fakeDatabase(), {
+        saved: { kind: "empty" },
+        storage: {
+          ...storage().workspace,
+          save: async (record) => {
+            written.push(record.sql);
+            if (written.length === 1) throw new Error("失敗");
+            await gate;
+            if (fails) throw new Error("失敗");
+          },
+        },
+      });
+      session.setQuery("select 2;");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      session.setQuery("select 3;");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const saved = session.save();
+      release();
+      await expect(saved).resolves.toBe(result);
+      expect(written).toStrictEqual(["select 2;", "select 3;"]);
+    },
+  );
+
   it("保存できないブラウザの手動の保存は、unavailable を返す", async () => {
     const session = createSqlSession(project, () => fakeDatabase(), {
       saved: { kind: "unavailable" },
