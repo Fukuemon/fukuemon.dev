@@ -35,3 +35,14 @@ export const embeddedBody = (frame: FrameLocator) => frame.locator("body");
 
 /** 埋め込みの iframe の中で、フォーカスのある要素。 */
 export const embeddedFocus = (frame: FrameLocator) => frame.locator(":focus");
+
+/** html の要素。選んだ配色の属性を持つ。 */
+export const rootElement = (page: Page | FrameLocator) => page.locator(":root");
+
+/** エディタの面。CodeMirror が作る要素には testid を付けられない。 */
+export const editorSurface = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-editor");
+
+/** 端末の面。xterm が作る。 */
+export const terminalSurface = (page: Page) =>
+  page.getByTestId("playground-code-terminal").locator(".xterm-scrollable-element");
