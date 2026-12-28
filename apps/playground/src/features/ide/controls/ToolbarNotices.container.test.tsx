@@ -19,6 +19,7 @@ const quiet: Input = {
   versionChanged: false,
   onRestart: () => undefined,
   onShowLog: () => undefined,
+  onSave: () => undefined,
   onResetRequest: () => undefined,
 };
 

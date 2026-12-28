@@ -71,6 +71,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded={false}
         narrow
         session={fakeSession({ hasSaved: true })}
@@ -89,6 +91,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded
         narrow={false}
         session={fakeSession({ hasSaved: true })}
@@ -113,6 +117,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded={embedded}
         narrow={false}
         session={fakeSession({ bootFailed })}
@@ -128,7 +134,14 @@ describe("Toolbar", () => {
 
   it("狭い配置では、ヘッダの直下にライセンスのリンクを出さない", () => {
     const markup = staticMarkup(
-      <Toolbar onShowLog={() => undefined} embedded={false} narrow session={fakeSession()} />,
+      <Toolbar
+        onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
+        embedded={false}
+        narrow
+        session={fakeSession()}
+      />,
     );
     expect(markup).not.toContain("/licenses/");
   });
@@ -137,6 +150,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded={false}
         narrow={false}
         session={fakeSession()}
@@ -156,6 +171,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded={false}
         narrow
         session={fakeSession({ bootFailed: true })}
@@ -178,6 +195,8 @@ describe("Toolbar", () => {
       <ToastProvider>
         <Toolbar
           onShowLog={() => undefined}
+          onShowKeys={() => undefined}
+          shortcutsRef={{ current: {} }}
           embedded
           narrow={false}
           session={fakeSession({ ...failedBoot, ...state })}
@@ -194,6 +213,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded
         narrow={false}
         session={fakeSession(failedBoot)}
@@ -212,6 +233,8 @@ describe("Toolbar", () => {
       <ToastProvider>
         <Toolbar
           onShowLog={() => undefined}
+          onShowKeys={() => undefined}
+          shortcutsRef={{ current: {} }}
           embedded={false}
           narrow={narrow}
           session={fakeSession({ saveFailed: true })}
@@ -228,6 +251,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded={false}
         narrow
         session={fakeSession({ ...failedBoot, saveFailed: true })}
@@ -240,6 +265,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded={false}
         narrow
         session={fakeSession({ withSample: true })}
@@ -258,6 +285,8 @@ describe("Toolbar", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
+        onShowKeys={() => undefined}
+        shortcutsRef={{ current: {} }}
         embedded
         narrow={false}
         session={fakeSession({ withSample: true })}
@@ -276,6 +305,8 @@ describe("Toolbar", () => {
         <ToastProvider>
           <Toolbar
             onShowLog={() => undefined}
+            onShowKeys={() => undefined}
+            shortcutsRef={{ current: {} }}
             embedded={false}
             narrow
             session={fakeSession({ reloadNotice })}

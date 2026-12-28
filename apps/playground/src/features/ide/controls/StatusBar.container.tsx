@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { StatusBarFrame } from "../../../shared/notices/StatusBarFrame";
+import { ShortcutsButton } from "../../../shared/page-header/ShortcutsButton";
 import { useSelection } from "../state/useRuntimeContext";
 import { type EditorStatusStore, useEditorStatus } from "../state/useEditorStatus";
 import { languageNameOf } from "../state/language.logic";
@@ -14,7 +15,16 @@ const noStatus: Pick<EditorStatusStore, "subscribe" | "getSnapshot"> = {
  * 画面の下の状態の行。details のときは、エディタで開いているファイルのカーソルの位置、インデント、言語を左に並べる。
  * 実行環境の起動を待たない。起動の間も、エディタが作られる前も、開くファイルの言語の名前を出す。
  */
-export function StatusBar({ details, embedded }: { details: boolean; embedded: boolean }) {
+export function StatusBar({
+  details,
+  embedded,
+  onShowKeys,
+}: {
+  details: boolean;
+  embedded: boolean;
+  /** 渡すと、「キーの一覧」のボタンを出す。PC の配置で渡す。 */
+  onShowKeys?: () => void;
+}) {
   const store = useEditorStatus() ?? noStatus;
   const status = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const { selection } = useSelection();
@@ -34,6 +44,7 @@ export function StatusBar({ details, embedded }: { details: boolean; embedded: b
           <span>{languageNameOf(path)}</span>
         </>
       )}
+      {onShowKeys && <ShortcutsButton onClick={onShowKeys} />}
     </StatusBarFrame>
   );
 }

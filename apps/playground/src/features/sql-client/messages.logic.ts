@@ -1,5 +1,5 @@
 /** 保存に失敗したときの本文。保存の状態のヘルプと通知で共有する。 */
-export const SQL_SAVE_FAILED_DETAIL = "次に SQL を変えたときに、もう一度保存します。";
+export const SQL_SAVE_FAILED_DETAIL = "「保存」を押して、もう一度試してください。";
 
 /** このブラウザでは保存できないときの本文。保存の状態のヘルプと通知で共有する。 */
 export const SQL_SAVE_CANNOT_DETAIL =
@@ -7,7 +7,7 @@ export const SQL_SAVE_CANNOT_DETAIL =
 
 /** SQL だけの画面の、保存の状態のヘルプの説明。SQL には保存の上限が無いので、上限の行を出さない。 */
 export const SQL_SAVE_HELP_LINES = [
-  "SQL を変えると、このブラウザに自動で保存します。",
+  "SQL を変えると、このブラウザに自動で保存します。待っている間は「未保存」と出し、「保存」を押すとすぐに保存します。",
   `「保存できませんでした」: ${SQL_SAVE_FAILED_DETAIL}`,
   `「保存できません」: ${SQL_SAVE_CANNOT_DETAIL}`,
 ] as const;

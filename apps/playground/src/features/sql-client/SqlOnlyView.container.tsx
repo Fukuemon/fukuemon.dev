@@ -1,7 +1,12 @@
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ER_ICON, TABLE_ICON } from "../../shared/layout/Icons";
-import { useLayoutMode } from "../../shared/layout/useLayoutMode";
+import { useLayoutMode, useNarrowWidth } from "../../shared/layout/useLayoutMode";
+import { useShortcuts } from "../../shared/lib/useShortcuts";
+import { useManualSave } from "../../shared/notices/useManualSave";
+import { SaveButton } from "../../shared/page-header/SaveButton";
+import { ShortcutsButton } from "../../shared/page-header/ShortcutsButton";
+import { ShortcutsDialog } from "../../shared/page-header/ShortcutsDialog";
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql-console/ErDiagram";
 import { StatusBarFrame } from "../../shared/notices/StatusBarFrame";
@@ -13,7 +18,12 @@ import { useDatabaseNotices } from "../../shared/sql-console/useDatabaseNotices"
 import { saveStatusLabel } from "../../domain/project/labels";
 import type { Sample } from "../../domain/samples/samples";
 import { needsSwitchConfirm } from "../../domain/project/sample-switch";
-import { SQL_ONLY_TRANSACTION_HINT, SQL_ONLY_TRANSIENT_TRANSACTION_HINT } from "./messages.logic";
+import {
+  SQL_ONLY_TRANSACTION_HINT,
+  SQL_ONLY_TRANSIENT_TRANSACTION_HINT,
+  SQL_SAVE_CANNOT_DETAIL,
+  SQL_SAVE_FAILED_DETAIL,
+} from "./messages.logic";
 import { sqlOnlyNoticeKinds } from "./notice-kinds.logic";
 import { progressLabel } from "./progress.logic";
 import { SqlHeader } from "./SqlHeader.container";
@@ -82,7 +92,24 @@ export function SqlOnlyView({
     saveFailed,
     resetFailed: reset.failed,
   });
-  useSqlOnlyNotices(noticeKinds);
+  const { save, done } = useManualSave(async () => {
+    const wasFailed = session.saveFailed.getSnapshot();
+    const result = await session.save();
+    // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗は、ここで知らせる
+    const failure =
+      result === "unavailable"
+        ? { title: "保存できません", message: SQL_SAVE_CANNOT_DETAIL }
+        : result === "failed" && wasFailed
+          ? { title: "保存できませんでした", message: SQL_SAVE_FAILED_DETAIL }
+          : undefined;
+    return { result, reruns: false, failure };
+  });
+  const [keysOpen, setKeysOpen] = useState(false);
+  const showKeys = () => setKeysOpen(true);
+  useShortcuts({ save, help: showKeys });
+  const savedAt = useSyncExternalStore(session.savedAt.subscribe, session.savedAt.getSnapshot);
+  const compact = useNarrowWidth();
+  useSqlOnlyNotices(noticeKinds, save);
   const database = useSyncExternalStore(session.status.subscribe, session.status.getSnapshot);
   const stoppedHint = nodeDatabase ? SQL_STOPPED_HINT : SQL_TRANSIENT_STOPPED_HINT;
   useDatabaseNotices({
@@ -200,7 +227,14 @@ export function SqlOnlyView({
             installing: false,
             overLimit: false,
             saveFailed,
+            pending: queryUnsaved,
+            savedAt,
+            compact,
           })}
+          onShowKeys={showKeys}
+          saveButton={
+            <SaveButton done={done} failed={saveFailed} onSave={save} pending={queryUnsaved} />
+          }
           title={title}
           saveHidden={noticeKinds.includes("save-failed") || noticeKinds.includes("cannot-save")}
         />
@@ -217,10 +251,13 @@ export function SqlOnlyView({
       )}
       {!narrow && (
         <div className={styles["statusBar"]}>
-          <StatusBarFrame embedded={embedded} />
+          <StatusBarFrame embedded={embedded}>
+            <ShortcutsButton onClick={showKeys} />
+          </StatusBarFrame>
         </div>
       )}
       {reset.dialog}
+      <ShortcutsDialog isOpen={keysOpen} onClose={() => setKeysOpen(false)} screen="sql" />
     </div>
   );
 }

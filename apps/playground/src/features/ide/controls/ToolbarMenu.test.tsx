@@ -51,6 +51,8 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
           {" "}
           <Toolbar
             onShowLog={() => undefined}
+            onShowKeys={() => undefined}
+            shortcutsRef={{ current: {} }}
             embedded={embedded}
             narrow
             session={fakeSession(hasSaved)}

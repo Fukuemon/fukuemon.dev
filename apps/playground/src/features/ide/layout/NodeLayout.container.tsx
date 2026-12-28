@@ -1,11 +1,20 @@
 import { useToast } from "@fukuemon/ui";
-import { type ReactNode, useEffect, useReducer, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import type { Panes, RuntimeSelection } from "../../../domain/runtime/runtimes";
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
 import { useDatabaseNotices } from "../../../shared/sql-console/useDatabaseNotices";
 import { SQL_STOPPED_HINT } from "../../../shared/sql-console/sql-hint";
 import { useLayoutMode } from "../../../shared/layout/useLayoutMode";
+import { type ShortcutActions, ShortcutActionsContext } from "../../../shared/lib/useShortcuts";
+import { ShortcutsDialog } from "../../../shared/page-header/ShortcutsDialog";
 import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
 import { EditorStatusContext, createEditorStatusStore } from "../state/useEditorStatus";
 import { NarrowPanes, type NarrowPane } from "./NarrowPanes.container";
@@ -78,6 +87,9 @@ export function NodeLayout({
     () => session.recoveries.subscribe(() => removeNotice(FILE_FAILURE_NOTICE_ID)),
     [session, removeNotice],
   );
+  const shortcutsRef = useRef<ShortcutActions>({});
+  const [keysOpen, setKeysOpen] = useState(false);
+  const showKeys = () => setKeysOpen(true);
   const showLog = () => {
     dispatch({ type: "select-bottom", tab: "log" });
     setNarrowPane("terminal");
@@ -107,30 +119,37 @@ export function NodeLayout({
       <Toolbar
         embedded={embedded}
         narrow={mode !== "wide"}
+        onShowKeys={showKeys}
         onShowLog={showLog}
         session={session}
+        shortcutsRef={shortcutsRef}
         title={title}
       />
+      <ShortcutsDialog isOpen={keysOpen} onClose={() => setKeysOpen(false)} screen="node" />
       <SelectionContext value={{ selection, dispatch }}>
         <EditorStatesContext value={editorStates}>
           <EditorStatusContext value={editorStatus}>
-            {mode === "wide" ? (
-              <WidePanes
-                initialBottom={initialBottomTab(runtimes, panes)}
-                session={session}
-                sql={panes.sql}
-              />
-            ) : (
-              <NarrowPanes
-                database={panes.sql}
-                embedded={embedded}
-                footer={<StatusBar details={false} embedded={embedded} />}
-                mode={mode}
-                onSelectPane={setNarrowPane}
-                pane={narrowPane}
-              />
+            <ShortcutActionsContext value={shortcutsRef}>
+              {mode === "wide" ? (
+                <WidePanes
+                  initialBottom={initialBottomTab(runtimes, panes)}
+                  session={session}
+                  sql={panes.sql}
+                />
+              ) : (
+                <NarrowPanes
+                  database={panes.sql}
+                  embedded={embedded}
+                  footer={<StatusBar details={false} embedded={embedded} />}
+                  mode={mode}
+                  onSelectPane={setNarrowPane}
+                  pane={narrowPane}
+                />
+              )}
+            </ShortcutActionsContext>
+            {mode === "wide" && (
+              <StatusBar details={!embedded} embedded={embedded} onShowKeys={showKeys} />
             )}
-            {mode === "wide" && <StatusBar details={!embedded} embedded={embedded} />}
           </EditorStatusContext>
         </EditorStatesContext>
       </SelectionContext>

@@ -17,6 +17,8 @@ export const fakeSqlSession = (overrides: Partial<SqlSession> = {}): SqlSession 
   execute: async () => ({ results: [], ms: 0 }),
   canSave: true,
   saveFailed: createStore(false),
+  savedAt: createStore(undefined),
+  save: async () => "saved",
   hasSaved: createStore(false),
   databaseChanged: createStore(false),
   queryUnsaved: createStore(false),

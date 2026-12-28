@@ -1,0 +1,35 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.root[data-failed] > button {
+  box-shadow: inset 0 0 0 1px var(--app-color-danger);
+}
+
+.dot,
+.done {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  translate: 25% -25%;
+  pointer-events: none;
+}
+
+.dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--app-color-primary);
+}
+
+.root[data-failed] .dot {
+  background-color: var(--app-color-danger);
+}
+
+.done {
+  border-radius: 50%;
+  background-color: var(--app-color-surface);
+  color: var(--app-color-primary);
+}

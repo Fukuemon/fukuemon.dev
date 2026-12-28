@@ -19,6 +19,7 @@ import {
   createSaver,
   createWorkspace,
 } from "../../infrastructure/persistence/workspace";
+import type { ManualSaveResult } from "../../shared/lib/manual-save";
 import { createStore } from "../../shared/store/store";
 import { type SqlRecord, isSqlRecord } from "./sql-record.logic";
 import {
@@ -51,6 +52,10 @@ export type SqlSession = {
   canSave: boolean;
   /** 最後の保存が失敗したときは true である。 */
   saveFailed: Store<boolean>;
+  /** このページで最後に保存が通った時刻。まだ保存していないときと、初期の状態に戻した後は undefined である。 */
+  savedAt: Store<number | undefined>;
+  /** 保存を待っているか失敗した SQL を保存し、終わるまで待つ。SQL は実行しない。 */
+  save: () => Promise<ManualSaveResult>;
   /** IndexedDB に保存した SQL があるか。保存が通ると true に、消すと false になる。 */
   hasSaved: Store<boolean>;
   /**
@@ -119,11 +124,13 @@ export function createSqlSession(
   const hasSaved = createStore(record !== undefined);
   // 保存が通ったときだけ、保存した SQL がある扱いにする
   const queryUnsaved = createStore(false);
+  const savedAt = createStore<number | undefined>(undefined);
   const saver = createSaver({
     ...storage,
     save: (next: SqlRecord) =>
       storage.save(next).then(() => {
         hasSaved.set(canSave);
+        if (canSave) savedAt.set(next.savedAt);
         // 後の変更が保存を待っているときは、保存していない扱いのままにする
         if (canSave && next.sql === query.getSnapshot()) queryUnsaved.set(false);
       }),
@@ -205,6 +212,15 @@ export function createSqlSession(
     },
     canSave,
     saveFailed: saver.failed,
+    savedAt,
+    save: async () => {
+      if (!canSave) return "unavailable";
+      if (saver.failed.getSnapshot()) {
+        saver.save({ sql: query.getSnapshot(), version, savedAt: now() });
+      }
+      await saver.settled();
+      return saver.failed.getSnapshot() ? "failed" : "saved";
+    },
     hasSaved,
     databaseChanged,
     queryUnsaved,
@@ -221,6 +237,7 @@ export function createSqlSession(
         .then(() => {
           version = project.version;
           hasSaved.set(false);
+          savedAt.set(undefined);
           databaseChanged.set(false);
           databaseWritten.set(false);
           txStartMark = undefined;

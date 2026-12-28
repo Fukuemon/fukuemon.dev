@@ -20,6 +20,7 @@ import {
   type NodeRecord,
   readSavedRecord,
 } from "../../../infrastructure/persistence/node-record.logic";
+import { saveManually } from "./save/manual-save.adapter";
 import { createRecordSaver } from "./save/record-saver.adapter";
 import { resetToInitial, restartWithWorkdir } from "./launch/relaunch.adapter";
 import { consumeReloadMark, placeReloadMark, watchReloadMark } from "./launch/reload-mark.adapter";
@@ -46,6 +47,7 @@ import type {
 import { forVisitor } from "./save/visitor-files.adapter";
 import { createWorkspaceFiles } from "./save/workspace-files.adapter";
 import { createStore } from "../../../shared/store/store";
+import type { ManualSave } from "../../../shared/lib/manual-save";
 
 /** Node の実行環境のページの、React の外の状態と操作。起動の Promise、保存、実行のボタン、起動し直す操作、初期の状態に戻す操作を持つ。 */
 export type NodeSession = {
@@ -68,6 +70,10 @@ export type NodeSession = {
   overLimit: Store<boolean>;
   /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページでは、変更の後は戻らない。 */
   savePending: Store<boolean>;
+  /** このページで最後に保存が通った時刻。 */
+  savedAt: Store<number | undefined>;
+  /** 待っている保存を今すぐ実行する。押した時点で起動のコマンドを実行していたコードは、保存できたら実行し直す。 */
+  save: () => Promise<ManualSave>;
   /** 最後に起動し直したときに作業ディレクトリを読めず、前に読んだときのファイルで起動したときは true である。起動し直しを始めるときと、初期の状態に戻したときに false に戻る。 */
   restartReadFailed: Store<boolean>;
   /** 実行環境を起動できなかったときは true である。起動し直しと初期の状態に戻す操作で新しい起動を始めると、false に戻る。 */
@@ -328,6 +334,24 @@ export function createNodeSession({
     saveFailed: recordSaver.saveFailed,
     overLimit: recordSaver.overLimit,
     savePending: recordSaver.savePending,
+    savedAt: recordSaver.savedAt,
+    save: async () => {
+      const ran = state.startup.getSnapshot().kind === "started";
+      // constraint: 単独のページの起動の途中は、読むファイルがまだ無いので、起動を待ってから保存する
+      if (!embedded && !current.runtime) await runtimeStore.getSnapshot();
+      const result = await saveManually(state, canSave);
+      const instance = current;
+      const runtime = instance.runtime;
+      const reruns =
+        result === "saved" &&
+        ran &&
+        runtime !== undefined &&
+        !busy.getSnapshot() &&
+        state.startup.getSnapshot().kind === "started";
+      // constraint: 起動のコマンドの失敗は commandFailed で画面に出る
+      if (reruns) void queueCommands(state, instance, runtime).catch(() => undefined);
+      return { result, reruns };
+    },
     restartReadFailed: state.restartReadFailed,
     bootFailed: state.bootFailed,
     bootNotice: state.bootNotice,

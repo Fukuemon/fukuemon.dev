@@ -49,16 +49,9 @@ const watchForSave = (
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let firstChange: number | undefined;
-  let reading = false;
+  let running: Promise<void> | undefined;
   let again = false;
-  const save = async () => {
-    timer = undefined;
-    firstChange = undefined;
-    if (reading) {
-      again = true;
-      return;
-    }
-    reading = true;
+  const readAndPersist = async () => {
     try {
       do {
         again = false;
@@ -72,8 +65,16 @@ const watchForSave = (
         }
       } while (again && !stopped);
     } finally {
-      reading = false;
+      running = undefined;
     }
+  };
+  /** 読み込みの途中に呼んだときは、読み直しを足し、その読み直しまでを待つ。 */
+  const save = (): Promise<void> => {
+    timer = undefined;
+    firstChange = undefined;
+    if (running) again = true;
+    else running = readAndPersist();
+    return running;
   };
   const schedule = () => {
     if (stopped || !instance.touched) return;
@@ -101,6 +102,11 @@ const watchForSave = (
       unsubscribe();
     },
     request: schedule,
+    flush: async () => {
+      if (stopped || !instance.touched) return;
+      clearTimeout(timer);
+      await save();
+    },
   };
 };
 
@@ -114,5 +120,6 @@ export const attachSaveWatch = (
   const watcher = watchForSave(state, instance, files, options);
   instance.stopSaving = watcher.stop;
   instance.requestSave = watcher.request;
+  instance.saveNow = watcher.flush;
   return watcher;
 };

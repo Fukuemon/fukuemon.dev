@@ -1,15 +1,16 @@
 import { javascript } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
 import type { Extension } from "@codemirror/state";
-import { ViewPlugin, keymap } from "@codemirror/view";
+import { ViewPlugin } from "@codemirror/view";
 import type { NodeRuntime } from "@fukuemon/node-runtime";
+import { use } from "react";
+
+import { shortcutKeymap } from "../../../shared/code-editor/shortcut-keymap";
+import { ShortcutActionsContext } from "../../../shared/lib/useShortcuts";
 
 import { CodeEditor } from "./CodeEditor.container";
 import { syncFile } from "./file-sync.adapter";
 import { languageOf } from "../state/language.logic";
-
-// 入力のたびに書き込むので、Ctrl か ⌘ と S のキーは何もしない。ブラウザがページを保存するのを止める
-const noSave = keymap.of([{ key: "Mod-s", run: () => true, preventDefault: true }]);
 
 // constraint: 起動のきっかけは click と訪問者の入力だけにする。pointerdown はスマホでの縦スクロールで反応し、focus は枠を開いた直後の frame.focus() で反応するため使わない
 const clickToInteract = (onInteract: () => void): Extension =>
@@ -55,6 +56,7 @@ export function FileEditor({
   onInteract,
   stateKey,
 }: FileEditorProps) {
+  const shortcuts = use(ShortcutActionsContext);
   return (
     <CodeEditor
       connect={
@@ -77,7 +79,7 @@ export function FileEditor({
       stateKey={stateKey ?? path}
       extensions={[
         ...languageExtension(path),
-        noSave,
+        shortcutKeymap(shortcuts),
         ...(reporter ? [reporter] : []),
         ...(onInteract ? [clickToInteract(onInteract)] : []),
       ]}

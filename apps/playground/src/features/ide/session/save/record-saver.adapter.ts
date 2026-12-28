@@ -35,6 +35,14 @@ export type RecordSaver = {
   overLimit: Store<boolean>;
   /** 訪問者の変更のうち、IndexedDB に保存できていないものがあるときは true である。保存できないページ（canSave が false）では、変更の後は戻らない。 */
   savePending: Store<boolean>;
+  /** このページで最後に保存が通った時刻。まだ保存していないときと、消した後は undefined である。 */
+  savedAt: Store<number | undefined>;
+  /** 実行中の訪問者のファイル操作が終わるまで待つ。 */
+  writesSettled: () => Promise<void>;
+  /** 頼んだ保存が、成功か失敗で終わるまで待つ。 */
+  settled: () => Promise<void>;
+  /** changeCount の値が count のときまでの変更を保存できていて、未反映の書き込みの失敗が無いか。 */
+  isSavedUpTo: (count: number) => boolean;
   /** 訪問者の変更を受けたことを記録する。savePending を true にする。 */
   noteChange: () => void;
   /**
@@ -76,6 +84,8 @@ export function createRecordSaver({
   const hasSaved = createStore(record !== undefined);
   const saveFailed = createStore(false);
   const overLimit = createStore(false);
+  const savedAt = createStore<number | undefined>(undefined);
+  let writeWaiters: (() => void)[] = [];
   // 保存してあったバージョンを引き継ぐ。初期ファイルのバージョンと違ったことを、保存しても消さない
   let version = record?.version ?? projectVersion;
   let lastSaved = record?.files;
@@ -109,8 +119,13 @@ export function createRecordSaver({
     }
     return false;
   };
-  const updateSavePending = () =>
+  const updateSavePending = () => {
     savePending.set(pendingWrites > 0 || failedWrites.size > 0 || savedUpTo < changes);
+    if (pendingWrites > 0) return;
+    const waiters = writeWaiters;
+    writeWaiters = [];
+    for (const resolve of waiters) resolve();
+  };
   // 訪問者の変更の保存ごとの、読む前の変更の数。待ちで置き換えられた保存は結果が返らないので、件数ではなく、通った保存の最大値で比べる
   const readAts = new WeakMap<NodeRecord, number>();
   // 頼んだ訪問者の変更の保存のうち、まだ結果が返っていないもの。中身が同じ読み込みは、この保存が通るまで保存できた扱いにしない
@@ -131,7 +146,10 @@ export function createRecordSaver({
           const readAt = readAts.get(next);
           if (readAt !== undefined) settle(readAt);
           if (next === rewriting) rewriting = undefined;
-          if (!rewrites.has(next)) visitorSaveFailed = false;
+          if (!rewrites.has(next)) {
+            visitorSaveFailed = false;
+            if (canSave) savedAt.set(next.savedAt);
+          }
           if (!visitorSaveFailed) saveFailed.set(false);
           // 保存するレコードは、どれも保存しないパスを持たないので、どれが通っても書き直しは済む
           pendingRewrite = undefined;
@@ -171,6 +189,13 @@ export function createRecordSaver({
     saveFailed,
     overLimit,
     savePending,
+    savedAt,
+    writesSettled: () =>
+      pendingWrites === 0
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => writeWaiters.push(resolve)),
+    settled: saver.settled,
+    isSavedUpTo: (count) => savedUpTo >= count && failedWrites.size === 0,
     noteChange: () => {
       changes++;
       updateSavePending();
@@ -269,6 +294,7 @@ export function createRecordSaver({
       lastSaved = undefined;
       lastSavedSql = undefined;
       hasSaved.set(false);
+      savedAt.set(undefined);
       overLimit.set(false);
       unsettled = undefined;
       failedWrites.clear();

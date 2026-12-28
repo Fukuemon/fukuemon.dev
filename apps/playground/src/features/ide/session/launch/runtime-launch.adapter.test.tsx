@@ -127,6 +127,7 @@ describe("起動の段階と知らせ", () => {
         versionChanged: false,
         onRestart: () => undefined,
         onShowLog: () => undefined,
+        onSave: () => undefined,
         onResetRequest: () => undefined,
       });
       return null;
