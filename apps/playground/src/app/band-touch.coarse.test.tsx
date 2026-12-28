@@ -2,7 +2,11 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { fakeRuntime, fakeRuntimeFiles } from "../features/ide/session/fake-session.adapter";
+import {
+  fakeRuntime,
+  fakeRuntimeFiles,
+  fakeShellTerminal,
+} from "../features/ide/session/fake-session.adapter";
 import { createStore } from "../shared/store/store";
 import { nodeSession, renderNode } from "./notices-harness";
 
@@ -39,7 +43,7 @@ const editedSession = () => {
         kind: "running" as const,
         runtime: fakeRuntime({ files }),
         log: createStore([]),
-        terminal: undefined,
+        terminal: fakeShellTerminal(),
       }),
     ),
   });

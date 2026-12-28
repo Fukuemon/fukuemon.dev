@@ -111,7 +111,9 @@ describe("EditorPane（記事の埋め込み）", () => {
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
-    onTestFinished(() => vi.unstubAllGlobals());
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
     const session = createNodeSession({
       project: nodeDefaultProject,
       saved: { kind: "empty" },
