@@ -15,3 +15,31 @@
 .bodyShort {
   min-height: 0;
 }
+
+/* 開いたファイルが無いときに操作を残す帯。Tabs の compact の帯と面と罫をそろえる */
+.bar {
+  --app-pane-hover-bg: var(--app-color-surface-ground);
+
+  display: flex;
+  min-height: 1.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  border-bottom: 1px solid color-mix(in oklab, var(--app-color-border) 60%, transparent);
+  background-color: var(--app-color-surface-pane-subtle);
+  padding-right: var(--app-space-xs);
+}
+
+@media (pointer: coarse) {
+  .bar {
+    min-height: 2.75rem;
+    padding-right: var(--app-space-xs-sm);
+  }
+}
+
+.empty {
+  padding: var(--app-space-md);
+  color: var(--app-color-text-secondary);
+  font-size: var(--app-text-body-compact-size);
+  line-height: var(--app-text-body-compact-line-height);
+}

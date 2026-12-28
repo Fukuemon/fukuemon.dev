@@ -7,6 +7,8 @@ DADS の指針から外れる規則は、その規則の隣に、DADS が求め�
 
 ## コンポーネント
 
+この文書で「プレイグラウンドの作業画面」と呼ぶのは、実装済みのコードを動かす画面と、未実装の図（draw.io、Excalidraw）およびスライドのエディタである。公開するスライドと記事に埋め込んだスライドは含めない。
+
 コンポーネントは BCD Design で分類し、`packages/ui` には Base（`src/base/<名前>/`）と Case（`src/case/<名前>/`）だけを置く。  
 ドメインを持つコンポーネントのうち、サイトの帯と記事の一覧の行は `apps/web` の `features/<機能>/` に、プレイグラウンドの画面の配置は `apps/playground/src/` の関心ごとのディレクトリに置く。  
 見た目は `variant` のような props で変え、呼び出す側から `className` で上書きしない。  
@@ -19,12 +21,14 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードの写し、実行、ファイルの操作のように、画面の中で何かを起こす操作。
 - 使わない場面と、代わりに使うもの: ほかのページへ移るときは `Link`。文字を持たない小さな操作は `IconButton`。
-- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。`XS` は 28px で、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`XS` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+- 変種: `primary`、`secondary`、`danger` と、大きさの `M`、`S`、`XS`。`XS` は 28px で、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`XS` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - DADS の文字だけのボタンは持たない。文字だけの操作は `Link` か `IconButton` で足りるためである。
   - `danger` は、ファイルの削除のように、データを失う操作を確定するボタンに使う。DADS のボタンには、この種類がない。
   - `primary` は、1 つの画面かダイアログに 1 つまでにする（`PRIMARY-ACTION-ONE`）。
-- 状態: デフォルト、hover（`primary` と `danger`）、押している間、フォーカス、無効、読み込み中。読み込み中は、クリックを受け付けない。
+- 状態: デフォルト、hover（`primary` と `danger`）、押している間、押された状態（`secondary`）、フォーカス、無効、読み込み中。読み込み中は、クリックを受け付けない。
   - 押している間は面を濃くし、離すと文字の色の墨がにじんで消える。無効と読み込み中のときは、どちらも出さない。
+  - 押された状態は、専用の props を持たず、`secondary` に標準の `aria-pressed="true"` を渡して表す。面と枠を `--app-color-text`、文字を `--app-color-surface` にする。
+  - ハイコントラストでの押された状態は、塗りと枠を `--app-forced-on`、文字を `CanvasText` にする。無効と重なったときは、無効の見た目を優先する。
   - 読み込み中の `primary` と `danger` のボタンは、hover で色を変えない。押せない間に、押せるように見せないためである。
   - 無効のときに押せない理由の示し方: 無効は `aria-disabled` で表し、フォーカスを受けたまま押せなくする。押せるようにする条件の文をボタンの近くに出し、`aria-describedby` でボタンに結び付ける。送っている間と読み込みの間は、条件の文を出さず、待ちの印だけを出す。
   - 読み込み中の印は、ラベルを隠し、3 つの点が左から順に薄くなる形で示す。DADS のプログレスインジケーターは円を使うが、3 つの点は、動きを減らす設定で止まっても「…」と読めるためである。ボタンの幅は変わらない。
@@ -35,7 +39,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 題の右の操作、再読み込み、閉じるのように、印だけで意味が伝わる小さな操作。
 - 使わない場面と、代わりに使うもの: 印だけで意味が伝わらない操作は、文を持つ `Button`。
-- 変種: 密度の `default`（44px）と `compact`（28px）。`compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`compact` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+- 変種: 密度の `default`（44px）と `compact`（28px）。`compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。`compact` は、触る端末（`pointer: coarse`）では見た目を 32px にし、押せる領域を見た目の外まで 44px に広げる（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: デフォルト、hover、フォーカス、無効。
 - 内容の制約: `label` を必ず渡す。`label` が読み上げの名前になる。
 - キーボード: Enter と Space で押す。
@@ -79,10 +83,10 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 使わない場面と、代わりに使うもの: 内容を開いて閉じるだけなら `Disclosure`。ページを移るなら `Link`。
 - 変種: パネルの余白の `padded` と `flush`。タブごとの `closable`。
   - `end` に渡した操作（`HelpButton`、端末を足すボタン）は、タブの並びの外の右に置く。並びを横に送っても右に残り、Tab のキーの順はタブの後になる。
-  - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。コードを動かす画面の compact のタブに使う。
+  - `band` に `subtle` を渡すと、タブの帯を `surface-pane-subtle` で塗り、選んだタブだけをペインの面にする。プレイグラウンドの作業画面の compact のタブに使う。
   - 書体の `labelFont`。`code` はタブの文字を等幅にし、太さを標準にする。
   - 密度の `default` と `compact`（タブ 32px、閉じるボタン 28px、筆の線 3px）。触る端末（`pointer: coarse`）では、タブを 44px にし、閉じるボタンの見た目を 32px、押せる領域を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: デフォルト、hover、フォーカス、選択。選んだタブの下には、緑の筆の線を左から 1 回引く。
 - 内容の制約: `label` をタブの並びの名前に渡す。
 - キーボード: 左右の矢印のキーで隣のタブへ移り、端から反対の端へ回る。Home と End で端のタブへ移る。
@@ -109,9 +113,10 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: 項目ごとの `isDanger`。データを失う操作の項目を赤くし、最後に並べる。
   - 開くボタンの「…」、アイコン（`icon`）、文字（`buttonText`）。アイコンのボタンは渡した SVG を「…」の代わりに描き、名前を `label` にする。文字のボタンは、今の値の文字と下向きの矢印を出し、ボタンの名前を見える文字にする。幅が足りないと文字を省略する。
   - 項目ごとの `isChecked`。渡した項目を `menuitemradio` にし、今のものに印を付ける。印の無い項目にも印の幅を空ける。
+  - 2 段目のメニュー（未実装）。未実装のスライドのエディタの狭い配置の「…」のメニューの、「テーマ」と「テンプレート」に使う。
   - 配置の `end`（既定）と `start`。帯の左に置くボタンは `start` にし、メニューをボタンの左端にそろえる。
   - 密度の `default` と `compact`（ボタンと項目 28px）。触る端末（`pointer: coarse`）では、ボタンの見た目を 32px、押せる領域を 44px にし、項目を 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: 閉じている、開いている、項目の hover とフォーカス、項目の押せない状態（`isDisabled`）。押せない項目も、矢印のキーでフォーカスを受ける。選んでもメニューを閉じない。
 - 内容の制約: `label` を開くボタンの名前に渡す。
 - キーボード: 開くと最初の項目へフォーカスが移る。上下の矢印のキーで項目を移り、端から反対の端へ回る。Home と End で端の項目へ移る。Esc で閉じて開くボタンへフォーカスを戻し、Tab で閉じる。
@@ -150,7 +155,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `boxed` は、4 辺の枠を持たず、薄い面（`surface-subtle`）と 1px の下罫（`border-field`）で欄を示す。見た目の高さは 40px で、押せる領域は上下に 2px ずつ広げた 44px にする（`TARGET-SIZE`）。
     - DADS のインプットテキストは 4 辺の枠を使う。運営者が、4 辺の枠は硬く見えるので面と下罫にすると決めた。
   - `boxed` の密度の `default` と `compact`（見た目も押せる領域も 28px）。欄は、触る端末（`pointer: coarse`）では 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-    - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+    - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - `underline` は、検索の欄だけに使う。墨の下罫だけを引き、フォーカスすると緑の筆の線を左から 1 回引く。DADS のインプットテキストは枠と標準のフォーカスの表示を使うが、運営者が検索の欄の和の感じを罫で出すと決めたためである。例外の理由は [Design Doc の「フォーカスの表示」](../DesignDoc.md#フォーカスの表示)にある（`FOCUS-ONE`）。
 - 状態: デフォルト、hover（`underline`）、フォーカス、エラー、無効。
   - エラーのときに色のほかに示すもの: `boxed` は 2px の赤の下罫、`underline` は赤の罫にし、どちらも誤りの文と印を出す。誤りの文は `aria-describedby` で欄に結び付け、`role="alert"` を付けない。
@@ -176,7 +181,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 - 変種: 見出しのセルの `scope`（`col`、`row`）。
   - セルの寄せの `align`（`start`、`end`）。数の列は `end` にして右にそろえる。
   - 密度には `default` と `compact` がある。`compact` のセルの余白は上下を 2px、左右を 8px にする。`compact` の `grid` では、セルの上下の余白を 4px にする。
-  - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 罫の `variant` の `default` と `grid`。`default` は横の罫だけを引き、表を親の幅まで伸ばす。記事の表と HTTP のヘッダに使う。
   - `grid` は、セルを縦と横の罫で区切り、見出しのセルを `surface-subtle` の面にし、表の幅を中身に合わせる。SQL の結果のような、行と列を目で追うデータに使う。行の番号は行の見出しのセルに置き、太字にせず薄い文字で描く。`compact` の `grid` は 1 行を 28.5px にする。
 - 状態: デフォルトと、幅に収まらない表の枠のフォーカス。幅に収まらない表は、右に続きがある間、枠の右端を `surface` の色で薄くする（`Table.module.css` の `.frame::after`。色は `--app-scroll-fade-bg`）。`Table` は `surface` の面の上に置く。
@@ -198,19 +203,19 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 記事の注意書きと、ペインや結果の本文を置き換える実行のエラーと待ちの表示。
 - 使わない場面と、代わりに使うもの: 入力欄ごとの誤りは、`TextField` の誤りの文。
-  - コードを動かす画面で、操作の結果と一時的な注意は `Toast`、続いている状態は `NoticeCountButton` と `NoticePanel` にする。本文の上に後から差し込むと、下のペインを押し下げるためである。分け方は「[知らせの出し分け](#知らせの出し分け)」にある。
+  - プレイグラウンドの作業画面で、操作の結果と一時的な注意は `Toast`、続いている状態は `NoticeCountButton` と `NoticePanel` にする。本文の上に後から差し込むと、下のペインを押し下げるためである。分け方は「[知らせの出し分け](#知らせの出し分け)」にある。
 - 変種: `info`、`success`、`warning`、`danger`。`isAlert` で、出たときに読み上げる。
   - 密度の `default` と `compact`（余白 8px、13px）。
-  - `compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+  - `compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 注意（`warning`）は錆の色にする。DADS は注意を黄か橙にするが、錆は橙に近い色相で、旧サイトの差し色であるためである。
 - 状態: なし。
 - 内容の制約: `title` を必ず渡す。`isAlert` は、送れなかったときと実行が失敗したときだけに使う。
-  - 復帰の操作を 1 つだけ、本文の後に `secondary` の `Button` で置いてよい（例: DB が止まったときの「起動し直す」）。主のボタンは置かない。
+  - 復帰の操作を 1 つだけ、本文の後に `secondary` の `Button` で置いてよい（例: DB が止まったときの「起動し直す」、未実装の図のエディタで、記事の図の読み込みが通信の失敗で終わったときの「もう一度読み込む」）。主のボタンは置かない。
 - キーボード: なし。
 
 ### Toast
 
-- 使う場面: コードを動かす画面で、操作の結果と閉じられる一時的な注意を、下端の状態の行の上に暗い帯で重ねて出す。例は保存の完了、初期状態に戻したときの「取り消す」、初期状態に戻せなかったとき。
+- 使う場面: プレイグラウンドの作業画面で、操作の結果と閉じられる一時的な注意を、下端の状態の行の上に暗い帯で重ねて出す。例は保存の完了、初期状態に戻したときの「取り消す」、初期状態に戻せなかったとき。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 使わない場面と、代わりに使うもの: 解消するまで続く状態は `NoticeCountButton` と `NoticePanel`。ペインや結果の本文を置き換える知らせと、記事の注意書きは `Notice`。
 - 変種: `danger`（失敗）、`warning`（注意）、`info`（お知らせ）、`success`（完了）。種類は色だけで伝えず、異なる形の印（丸とバツ、三角と感嘆符、丸と i、チェックマーク）と読み上げる種類の文字でも区別する（`STATE-NOT-COLOR-ONLY`）。
@@ -240,7 +245,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### ToastProvider
 
-- 使う場面: コードを動かす画面の全体を囲む。`Toast` を 1 件だけ持ち、続いている通知、履歴、読み上げの `LiveRegion` を常に置く。`ToastViewport` は 1 つの `ToastProvider` の中に 1 つだけ置く。
+- 使う場面: プレイグラウンドの作業画面の全体を囲む。`Toast` を 1 件だけ持ち、続いている通知、履歴、読み上げの `LiveRegion` を常に置く。`ToastViewport` は 1 つの `ToastProvider` の中に 1 つだけ置く。
   - `Dialog` と `FileDrawer` が開いている間は、一番手前のモーダルの中の `LiveRegion` へ読み上げを移す。`ToastProvider` の外で使う `Dialog` と `FileDrawer` には `LiveRegion` を置かない。
 - 使わない場面と、代わりに使うもの: 記事の本文の注意は `Notice`。
 - 変種: なし。`useToast` は `show`、`dismiss`、`announce`、`setNotice`、`removeNotice` と、面を開閉する `openNoticePanel`、`closeNoticePanel`、`toggleNoticePanel` を返す。`useNoticeCenter` は件数ボタンと面が読む状態と操作を返す。
@@ -276,7 +281,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### NoticeCountButton
 
-- 使う場面: 下端の状態の行に置き、続いている通知（失敗、注意、お知らせ）を件数でまとめて示す。押すと `NoticePanel` を開く。完了は件数に入れない。
+- 使う場面: プレイグラウンドの作業画面の下端の状態の行に置き、続いている通知（失敗、注意、お知らせ）を件数でまとめて示す。押すと `NoticePanel` を開く。完了は件数に入れない。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 使わない場面と、代わりに使うもの: 押せない状態の印（HTTP の状態コード、記事の種別）は `StatusBadge`。
 - 変種: なし。0 件のときは何も描画しない。1 件のときは印と短い名前、2 件以上のときは失敗・注意・お知らせの順に「失敗 2 注意 2 お知らせ 1」のように出す。
@@ -288,7 +293,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### NoticePanel
 
-- 使う場面: `NoticeCountButton` またはメニューから開き、「今の状態」と「これまでの通知」をまとめて読む「お知らせ」の面。
+- 使う場面: プレイグラウンドの作業画面で、`NoticeCountButton` またはメニューから開き、「今の状態」と「これまでの通知」をまとめて読む「お知らせ」の面。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 使わない場面と、代わりに使うもの: 一過性の操作の完了や「取り消す」は `Toast`。ペインや結果の本文を置き換える表示は `Notice`。
 - 変種: 配置の `anchored`（デフォルト、ボタンの上下に重ねる）と `inline`（通常の流れに置く）。
@@ -342,7 +347,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 1 つの領域の中の待ち。端末のシェルの起動、プレビューのサーバーの待ち受け、パッケージのインストール、SQL の実行、SQL のパネルだけの画面の PGlite の読み込みと初期データの投入。
 - 使わない場面と、代わりに使うもの: ボタンを押した後の待ちは、`Button` の読み込み中の状態。コードを動かせるようになるまでの待ちは、`PageLoading`。
-- 変種: 密度の `default` と `compact`（13px）。`compact` は、コードを動かす画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
+- 変種: 密度の `default` と `compact`（13px）。`compact` は、プレイグラウンドの作業画面のコンポーネントだけに使う（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
 - 状態: 読み込み中だけ。薄い罫の上を主の色の罫が左から伸びて右へ抜ける。DADS のプログレスインジケーターは円を使うが、版面と同じ罫で組めるためである。
 - 内容の制約
   - `label` を必ず渡し、何を待っているかを画面に出す。
@@ -389,7 +394,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - `compact` の文字は、`textSize` で 12px（コンソールの値の木）か 13px（ファイルの木）にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - `compact` の行の hover の面は `var(--app-pane-hover-bg, var(--app-color-surface-pane-subtle))` で塗る。`--app-pane-hover-bg` に `surface-ground` を渡した面の中では、`surface-ground` になる。
   - 13px では、選んだ項目を太字にせず、面の色と左の 2px の `primary` の罫で示す。
-  - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
+  - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
 - 状態: 枝の開閉、選択、hover、フォーカス、名前の欄を開いている。
   - `editor` を渡すと、項目の名前の代わり（`rename`）か、枝の子の先頭に足した行（`insert`）に、名前の欄を描く。
   - 項目の中に押せる要素を入れない規則の例外にする。名前を打つ欄を、その名前が木に出る位置に置くためである。
@@ -543,7 +548,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### PaneTabs
 
-- 使う場面: コードを動かす画面の狭い配置で、エディタ、端末、プレビューのようなペインを 1 つずつ切り替えて出す。
+- 使う場面: コードを動かす画面の狭い配置で、エディタ、端末、プレビューのようなペインを 1 つずつ切り替えて出す。未実装のスライドのエディタの狭い配置で、「エディタ」と「プレビュー」を切り替える場面にも使う。
   - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインと状態の行だけを表示する](../../../apps/playground/adr/narrow-layout.md)
 - 使わない場面と、代わりに使うもの: 記事の中の例と、エディタのファイルの切り替えは `Tabs`。ペインを並べられる幅では `SplitPane`。
 - 変種: タブの並びの置き場の `bottom`（縦の画面の下の帯）、`start`（高さ 500px 未満の左の縦の帯）、`top`（記事に埋め込んだときの枠の上の帯）。
@@ -589,7 +594,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: コードを動かす画面と、スライドの Markdown を書く画面で、ファイルのタブと、エディタのエンジンと、下の状態の帯を置く。
 - 使わない場面と、代わりに使うもの: 記事の中の書き換えないコードは、コードブロックで出す。
-- 変種: コードの色のテーマ（`light`、`dark`）。`onClose` を渡すと、タブを閉じられる。`minBodyHeight` に `none` を渡すと、エンジンを置く領域の最小の高さ（192px）を外し、枠を置く側の高さに合わせる。入力欄を低くして結果の欄と縦に並べるときに使う。`actions` に渡した操作（操作の案内の `HelpButton`）は、ファイルのタブの並びの右に置く。
+- 変種: コードの色のテーマ（`light`、`dark`）。`onClose` を渡すと、タブを閉じられる。`minBodyHeight` に `none` を渡すと、エンジンを置く領域の最小の高さ（192px）を外し、枠を置く側の高さに合わせる。入力欄を低くして結果の欄と縦に並べるときに使う。`actions` に渡した操作（「差分」ボタン、操作の案内の `HelpButton`）は、ファイルのタブの並びの右に置く。
   - ファイルのタブの文字は 13px の等幅にし、太さを標準にする。
   - エンジンを置く領域は、ペインの面（`surface-pane`）で塗る。
 - 状態: 中身あり、ファイルを選んでいない空、起動を待つ空（`pending`）、読み込み中、エラー。タブの選択、hover、フォーカスは `Tabs` のとおり。
@@ -668,7 +673,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
   - 読み込み中、エラー、空（行が全て消えたとき）を挟むと、一番下を見ている扱いに戻し、行の領域を一番下まで送る。上へ戻して読んでいた位置は残さない。
   - ログレベルを外して戻すと、その行の値の木は閉じた状態で出る。読み込み中とエラーを挟んだときも同じである。
 - 密度: `TEXT-MIN-SIZE` と `TARGET-SIZE` の例外である（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
-  - apps/playground の ADR: [コードを動かす画面だけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
+  - apps/playground の ADR: [コードを動かす画面と図とスライドのエディタだけ、文字を 12px と 13px まで小さくし、押せる領域をマウスでは 24×24 CSS px、触る端末では 44×44 CSS px にする](../../../apps/playground/adr/dense-text-and-targets.md)
   - 値の行は高さ 21px 以上で文字 12px（`--app-text-compact-size`）、ログレベルのボタンは高さ 28px 以上で文字 13px（`--app-text-label-compact-size`）にする。ログレベルのボタンは、触る端末（`pointer: coarse`）では 44px にする（[apps/playground の dense-text-and-targets](../../../apps/playground/adr/dense-text-and-targets.md)）。
   - 値の木は `TreeView` の `compact`（24px）にする。
 - 内容の制約: 値は、記録の形から `ConsoleValue` に変換して渡す。行の数の上限と、上限を超えたときの古い行の扱いは、呼ぶ側が決める。
@@ -692,7 +697,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### コードを動かす画面の配置
 
-- 目的: Node、SQL、Go のツールのページと記事の埋め込みで、ファイル、エディタ、端末、プレビュー、出力のペインを、画面の幅と高さに合わせて並べる。
+- 目的: Node、SQL、Go のツールのページと記事の埋め込みで、ファイル、エディタ、端末、プレビュー、出力のペインを、画面の幅と高さに合わせて並べる。未実装の図（draw.io、Excalidraw）とスライドのエディタでも、上の帯、下端の状態の行、狭い配置をこの規則にそろえる。
   - apps/playground の ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインと状態の行だけを表示する](../../../apps/playground/adr/narrow-layout.md)
   - apps/playground の ADR: [コードを動かす画面のペインを、間を空けずに 1px の罫で仕切り、面の角を丸めない](../../../apps/playground/adr/flush-panes.md)
 - 並べる領域と使うコンポーネント: ペインを `ToolPane` の面として、間を空けずに並べ、`SplitPane` で仕切る。
@@ -714,7 +719,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### 知らせの出し分け
 
-- 目的: コードを動かす画面で、ペインを押し下げずに、どの画面でも同じ規則で知らせを出す。
+- 目的: プレイグラウンドの作業画面で、ペインを押し下げずに、どの画面でも同じ規則で知らせを出す。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../adr/floating-toast-and-anchored-notice.md)
 - 並べる領域と使うコンポーネント: 知らせの種類ごとに、次の表から選ぶ。
 

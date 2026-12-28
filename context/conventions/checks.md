@@ -158,20 +158,21 @@ Git フックの `hooks/commit-msg/check_ticket_number.sh` は `lefthook.yml` �
 - Oxlint の plugin: `**/oxlint-plugin.mjs`、`lint/design-system-rule.mjs`（`jsPlugins` が default export を読むため）
 - 記事のサンプル: `apps/web/src/content/articles/**/playground/**`
 
-`eslint/max-classes-per-file` は、次のファイルだけを外す。
+`eslint/max-classes-per-file` は、例外の型、継承かコンストラクタが要るテスト、vendor の型の宣言、CodeMirror の印と部品の継承に限り、次のファイルだけを外す。
 関数かオブジェクトで書けるものは、`class` を使わない。
 
-| ファイル                                               | 理由                                                                                                |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `packages/content-model/src/graph.ts`                  | 公開するカスタム `Error`                                                                            |
-| `packages/content-model/src/series.ts`                 | 同上                                                                                                |
-| `packages/node-runtime/src/backend.ts`                 | 同上                                                                                                |
-| `packages/node-runtime/src/types.ts`                   | 同上                                                                                                |
-| `packages/e2e/lint/find-duplicate-mocks.ts`            | カスタム `Error`。配布元の写し                                                                      |
-| `packages/go-runtime/src/worker/vendor/wasm_exec.d.ts` | Go の配布物の型の宣言。JavaScript の側は `ignorePatterns`                                           |
-| `apps/preview/src/client/ws-shim.test.ts`              | テストする shim に渡す `WebSocket` のコンストラクタの代わりで、`new` できる型と `instanceof` が要る |
-| `packages/node-runtime/src/console-value.test.ts`      | 写す対象が、組み込みを継承した値である                                                              |
-| `packages/node-runtime/src/preview-console.test.ts`    | テストするスクリプトが `instanceof` で見分ける、継承した要素の代わり                                |
+| ファイル                                                    | 理由                                                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/playground/src/shared/code-editor/line-diff-parts.ts` | CodeMirror の `WidgetType` と `GutterMarker` の継承が要る、左端の印と消えた行の部品だけのファイル   |
+| `packages/content-model/src/graph.ts`                       | 公開するカスタム `Error`                                                                            |
+| `packages/content-model/src/series.ts`                      | 同上                                                                                                |
+| `packages/node-runtime/src/backend.ts`                      | 同上                                                                                                |
+| `packages/node-runtime/src/types.ts`                        | 同上                                                                                                |
+| `packages/e2e/lint/find-duplicate-mocks.ts`                 | カスタム `Error`。配布元の写し                                                                      |
+| `packages/go-runtime/src/worker/vendor/wasm_exec.d.ts`      | Go の配布物の型の宣言。JavaScript の側は `ignorePatterns`                                           |
+| `apps/preview/src/client/ws-shim.test.ts`                   | テストする shim に渡す `WebSocket` のコンストラクタの代わりで、`new` できる型と `instanceof` が要る |
+| `packages/node-runtime/src/console-value.test.ts`           | 写す対象が、組み込みを継承した値である                                                              |
+| `packages/node-runtime/src/preview-console.test.ts`         | テストするスクリプトが `instanceof` で見分ける、継承した要素の代わり                                |
 
 `eslint/no-magic-numbers` は、値そのものを読ませるファイルを外す。
 

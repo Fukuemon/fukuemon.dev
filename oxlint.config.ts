@@ -272,8 +272,9 @@ const DEFAULT_EXPORT_REQUIRED = [
   `${ARTICLE_SOURCES}/articles/**/playground/**`,
 ];
 
-// constraint: 例外の型、継承かコンストラクタが要るテスト、vendor の型の宣言だけを、ファイルごとに許す (context/conventions/checks.md)
+// constraint: 例外の型、継承かコンストラクタが要るテスト、vendor の型の宣言、CodeMirror の印と部品の継承だけを、ファイルごとに許す (context/conventions/checks.md)
 const CLASS_FILES = [
+  "apps/playground/src/shared/code-editor/line-diff-parts.ts",
   "packages/content-model/src/graph.ts",
   "packages/content-model/src/series.ts",
   "packages/e2e/lint/find-duplicate-mocks.ts",

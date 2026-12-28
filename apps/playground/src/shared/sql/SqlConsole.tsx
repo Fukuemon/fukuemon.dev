@@ -58,6 +58,8 @@ export type SqlConsoleProps = {
    * どちらでも、実行したら「結果」を選ぶ。
    */
   panes?: SqlConsolePanes;
+  /** 入力欄のタブの帯の「?」の左に置く操作。 */
+  inputActions?: ReactNode;
   /** false にすると、実行のボタンの行を出さない。呼ぶ側が別の場所にボタンを置き、handleRef で実行する。 */
   runButton?: boolean;
   handleRef?: Ref<SqlConsoleHandle>;
@@ -111,6 +113,7 @@ export function SqlConsole({
   dense = false,
   embedded = false,
   panes: givenPanes,
+  inputActions,
   runButton = true,
   handleRef,
   runButtonRef,
@@ -158,6 +161,7 @@ export function SqlConsole({
       onRun={() => void run()}
       editorStates={editorStates}
       resets={resets}
+      actions={inputActions}
     />
   );
   const runRow = runButton ? (
