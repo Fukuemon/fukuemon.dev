@@ -11,6 +11,9 @@
       "paper-0": {
         "$value": "#ffffff"
       },
+      "paper-25": {
+        "$value": "#fefefc"
+      },
       "paper-50": {
         "$value": "#fbfbf8"
       },
@@ -70,6 +73,9 @@
       },
       "slate-900": {
         "$value": "#1a202b"
+      },
+      "slate-950": {
+        "$value": "#151a23"
       },
       "pine-100": {
         "$value": "#dce8e2"
@@ -352,6 +358,9 @@
       },
       "shadow-dark": {
         "$value": "rgba(232, 235, 239, 0.24)"
+      },
+      "shadow-card": {
+        "$value": "rgba(26, 27, 28, 0.06)"
       }
     },
     "font": {

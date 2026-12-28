@@ -20,15 +20,20 @@ describe("LinkCard", () => {
     );
   });
 
-  it("技術の名前のラベルを 4px の間で並べる", () => {
-    render(<Grid />);
-    const react = screen.getByText("React");
-    const vite = screen.getByText("Vite");
-    expect(vite.getBoundingClientRect().left - react.getBoundingClientRect().right).toBe(4);
+  it("技術の名前を題の右に 8px の間で並べ、説明をその下に置く", () => {
+    render(<Default />);
+    const title = screen.getByText("React（Vite）").getBoundingClientRect();
+    const react = screen.getByText("React").getBoundingClientRect();
+    const vite = screen.getByText("Vite").getBoundingClientRect();
+    const description = screen.getByText(/^React のコンポーネント/).getBoundingClientRect();
+    expect(react.left).toBeGreaterThanOrEqual(title.right);
+    expect(react.top).toBeLessThan(title.bottom);
+    expect(vite.left - react.right).toBe(8);
+    expect(description.top).toBeGreaterThanOrEqual(Math.max(title.bottom, vite.bottom));
   });
 
-  it("2 列で説明の高さが違うカードを並べても、ラベルをカードの下端にそろえる", async () => {
-    // 2 列になる 48rem 以上の幅で確かめ、ほかのテストのために既定の幅に戻す
+  it("3 列の並びで説明の高さが違うカードを並べても、カードの高さをそろえる", async () => {
+    // constraint: 3 列になる 56.25rem 以上の幅で確かめ、ほかのテストのために既定の幅に戻す
     await page.viewport(1024, 896);
     try {
       render(
@@ -38,15 +43,13 @@ describe("LinkCard", () => {
           )}
         />,
       );
-      const react = screen.getByText("React");
-      const node = screen.getByText("Node.js");
       const [first, second] = screen.getAllByRole("link");
       expect(present(first).getBoundingClientRect().top).toBe(
         present(second).getBoundingClientRect().top,
       );
-      expect(
-        present(first).getBoundingClientRect().bottom - react.getBoundingClientRect().bottom,
-      ).toBe(present(second).getBoundingClientRect().bottom - node.getBoundingClientRect().bottom);
+      expect(present(first).getBoundingClientRect().bottom).toBe(
+        present(second).getBoundingClientRect().bottom,
+      );
     } finally {
       await page.viewport(414, 896);
     }
@@ -55,7 +58,7 @@ describe("LinkCard", () => {
   it.each([
     ["渡さない", undefined],
     ["空の配列", []],
-  ])("技術を%sときはラベルの並びを出さず、名前は題と説明だけを読む", (_, technologies) => {
+  ])("技術を%sときは技術の名前の並びを出さず、名前は題と説明だけを読む", (_, technologies) => {
     render(<Default technologies={technologies} />);
     expect(card()).toHaveAccessibleName(
       /^React（Vite）\s*React のコンポーネントを書き、Vite の開発サーバーで表示を確かめます。$/,
@@ -69,25 +72,33 @@ describe("LinkCard", () => {
     expect(box.height).toBeGreaterThanOrEqual(44);
   });
 
-  it("枠は border-field の 1px で、題は link の色", () => {
+  it("枠は border の 1px で、題は本文の色", () => {
     render(<Default />);
     const style = getComputedStyle(card());
     expect(style.borderTopWidth).toBe("1px");
-    const border = tokenColor("border-field");
+    const border = tokenColor("border");
     expect(style.borderTopColor).toBe(border);
-    expect(getComputedStyle(screen.getByText("React（Vite）")).color).toBe(tokenColor("link"));
+    expect(getComputedStyle(screen.getByText("React（Vite）")).color).toBe(tokenColor("text"));
   });
 
-  it("hover すると面を surface-subtle にし、題の文字の幅で 2px の罫を引く", async () => {
-    const subtle = tokenColor("surface-subtle");
+  it("角は 14px で、面は surface-card の色にし、薄い影を付ける", () => {
     render(<Default />);
-    const link = card();
-    const title = screen.getByText("React（Vite）");
-    expect(getComputedStyle(title).backgroundSize).toBe("0% 2px");
-    expect(title.getBoundingClientRect().width).toBeLessThan(link.getBoundingClientRect().width);
-    await userEvent.hover(link);
-    await expect.poll(() => getComputedStyle(title).backgroundSize).toBe("100% 2px");
-    await expect.poll(() => getComputedStyle(link).backgroundColor).toBe(subtle);
+    const style = getComputedStyle(card());
+    expect(style.borderTopLeftRadius).toBe("14px");
+    expect(style.backgroundColor).toBe(tokenColor("surface-card"));
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.boxShadow = "var(--app-shadow-card)";
+    const shadow = getComputedStyle(probe).boxShadow;
+    probe.remove();
+    expect(shadow).not.toBe("none");
+    expect(style.boxShadow).toBe(shadow);
+  });
+
+  it("hover すると枠を link の色にする", async () => {
+    const link = tokenColor("link");
+    render(<Default />);
+    await userEvent.hover(card());
+    await expect.poll(() => getComputedStyle(card()).borderTopColor).toBe(link);
   });
 
   it("フォーカスの輪を引く", async () => {

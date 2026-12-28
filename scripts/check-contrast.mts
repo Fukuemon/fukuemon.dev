@@ -68,6 +68,8 @@ const TEXT_PAIRS: readonly Pair[] = [
     ["current-page", bg],
   ]),
   ["primary", "primary-surface"],
+  ["text", "surface-card"],
+  ["text-secondary", "surface-card"],
   ...["day", "night"].flatMap((t): Pair[] => [
     [`garden-ink-${t}`, `garden-mist-${t}`],
     [`garden-mist-${t}`, `garden-ink-${t}`],
@@ -134,6 +136,7 @@ const TEXT_PAIRS: readonly Pair[] = [
  */
 const NON_TEXT_PAIRS: readonly Pair[] = [
   ...["day", "night"].map((t): Pair => [`garden-edge-${t}`, `garden-mist-${t}`]),
+  ["link", "surface-card"],
   ...[...SURFACES, GLASS_SOLID].flatMap((bg): Pair[] => [
     ["border-field", bg],
     ["primary", bg],
