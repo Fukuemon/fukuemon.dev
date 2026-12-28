@@ -47,7 +47,7 @@ const READY_FOR_QUERY = 0x5a;
 const SYNC_TAG = 0x53;
 const LENGTH_FIELD_BYTES = 4;
 const MESSAGE_HEADER_BYTES = 1 + LENGTH_FIELD_BYTES;
-const SYNC = new Uint8Array([SYNC_TAG, 0, 0, 0, LENGTH_FIELD_BYTES]);
+export const SYNC = new Uint8Array([SYNC_TAG, 0, 0, 0, LENGTH_FIELD_BYTES]);
 
 // constraint: 単純 Query と無名の文は、接続の無名の準備済み文を消すので、判定には専用の名前の拡張クエリを使う(出典: https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)
 const PROBE_STATEMENT = "fukuemon_probe";
@@ -56,7 +56,7 @@ const decoder = new TextDecoder();
 const ERROR_RESPONSE = 0x45;
 const DATA_ROW = 0x44;
 
-function wireMessage(tag: string, ...parts: Uint8Array[]): Uint8Array {
+export function wireMessage(tag: string, ...parts: Uint8Array[]): Uint8Array {
   const length = parts.reduce((sum, part) => sum + part.length, LENGTH_FIELD_BYTES);
   const message = new Uint8Array(1 + length);
   message[0] = tag.charCodeAt(0);
@@ -70,8 +70,10 @@ function wireMessage(tag: string, ...parts: Uint8Array[]): Uint8Array {
 }
 
 const cString = (value: string) => encoder.encode(`${value}\0`);
-const zeroInt16 = new Uint8Array(2);
-const zeroInt32 = new Uint8Array(4);
+const INT16_BYTES = 2;
+const INT32_BYTES = 4;
+const zeroInt16 = new Uint8Array(INT16_BYTES);
+const zeroInt32 = new Uint8Array(INT32_BYTES);
 
 /** 判定の SQL を、Sync まで 1 回で送るためのメッセージの列。 */
 function probeMessage(sql: string): Uint8Array {
@@ -107,10 +109,10 @@ function probedRow(response: Uint8Array): ProbeRow | undefined {
     if (response[at] === ERROR_RESPONSE) return undefined;
     if (response[at] === DATA_ROW && !row) {
       row = [];
-      let field = at + MESSAGE_HEADER_BYTES + 2;
+      let field = at + MESSAGE_HEADER_BYTES + INT16_BYTES;
       for (let n = view.getInt16(at + MESSAGE_HEADER_BYTES); n > 0; n -= 1) {
         const size = view.getInt32(field);
-        field += 4;
+        field += INT32_BYTES;
         row.push(size < 0 ? null : decoder.decode(response.subarray(field, field + size)));
         field += Math.max(size, 0);
       }

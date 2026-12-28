@@ -1,25 +1,18 @@
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it, vi } from "vitest";
 
-import { type FromWorker, RUN_WAIT_FAILED, createHandler, lastTransactionStatus } from "./handler";
+import {
+  type FromWorker,
+  RUN_WAIT_FAILED,
+  createHandler,
+  lastTransactionStatus,
+  wireMessage as wire,
+} from "./handler";
 
 type Database = Pick<PGlite, "exec" | "execProtocolRaw" | "isInTransaction">;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-
-function wire(type: string, ...parts: Uint8Array[]): Uint8Array {
-  const length = parts.reduce((sum, part) => sum + part.length, 0);
-  const out = new Uint8Array(5 + length);
-  out[0] = type.charCodeAt(0);
-  new DataView(out.buffer).setInt32(1, 4 + length);
-  let at = 5;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-}
 
 const text = (value: string) => encoder.encode(`${value}\0`);
 const query = (sql: string) => wire("Q", text(sql));

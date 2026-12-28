@@ -1,4 +1,4 @@
-import { createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
+import { createInProcessDatabase, wireMessage as wire } from "@fukuemon/sql-runtime/testing";
 import { describe, expect, it } from "vitest";
 
 import { createDatabaseWrittenMark } from "../../../../infrastructure/persistence/database-written-mark";
@@ -6,19 +6,6 @@ import { watchDatabaseWrites } from "./database-write-watch.adapter";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-
-function wire(type: string, ...parts: Uint8Array[]): Uint8Array {
-  const length = parts.reduce((sum, part) => sum + part.length, 0);
-  const out = new Uint8Array(5 + length);
-  out[0] = type.charCodeAt(0);
-  new DataView(out.buffer).setInt32(1, 4 + length);
-  let at = 5;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-}
 
 const text = (value: string) => encoder.encode(`${value}\0`);
 const concat = (...parts: Uint8Array[]) => new Uint8Array(parts.flatMap((part) => [...part]));
@@ -340,7 +327,7 @@ describe("読み込み直した後の書き換えた扱い", () => {
     const browser = fakeBrowser();
     const fake = createInProcessDatabase({ initialSql: SCHEMA, storageName: "node/test" });
     browser.names.push("/pglite/node/test");
-    // 印を残さずに DB を作り、Web Worker を捨てる
+    // constraint: 作った DB を開き直すと初期データの SQL が流れないので、印の無い残った DB を再現できる
     await fake.database.load();
     fake.stop();
     const database = watchDatabaseWrites(fake.database, browser.open());
