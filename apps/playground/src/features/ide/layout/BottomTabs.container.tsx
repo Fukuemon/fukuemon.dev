@@ -10,7 +10,9 @@ import type { BottomTab } from "../state/selection.logic";
 import styles from "./BottomTabs.module.css";
 
 type Panes = {
-  log: ReactNode;
+  /** ログのパネル。狭い配置では下のタブに出すので渡さない。 */
+  log?: ReactNode;
+  terminal: ReactNode;
   consolePane: ReactNode;
   http: ReactNode;
   /** SQL のパネル。`runtimes` で `sql` を選び、プロジェクトが DB を使うときだけ渡す。 */
@@ -23,14 +25,20 @@ type Panes = {
   initial: BottomTab;
   /**
    * panel は、広い配置の下のパネルのタブで、コンソールとネットワークに件数を添える。
-   * switch は、狭い配置のターミナルのタブの中の「ターミナルの切り替え」で、件数を添えない。
+   * switch は、狭い配置のターミナルのタブの中の「ターミナルの切り替え」で、件数を添えず、ログを含まない。
    */
   variant?: "panel" | "switch";
 };
+/** 件数を添える前のタブの名前。 */
+const TAB_NAMES: Partial<Record<BottomTab, string>> = {
+  console: "コンソール",
+  http: "ネットワーク",
+};
+
 type Counts = { consoleCount: number; httpCount: number };
 
 /**
- * 下のパネルの、ログ、コンソール、ネットワーク、SQL、ER 図を切り替えるタブ。狭い配置では、ターミナルのタブの中で、ログ、コンソール、ネットワークを切り替える。
+ * 下のパネルの、ログ、コンソール、ネットワーク、ターミナル、SQL、ER 図を切り替えるタブ。狭い配置では、ターミナルのタブの中で、コンソール、ネットワーク、ターミナルを切り替える。
  * 選んでいないタブのパネルは Activity で隠す。隠している間の記録は store が持つ。
  * ログの端末のエンジンは、隠すと Effect の後始末で破棄され、見せると作り直して出力の記録を書き直す。スクロールの位置と選択は残らない。
  * コンソールとネットワークのタブの文には記録の件数を添え、ログを見ている間も記録が届いたことが分かるようにする。起動を待つ間は件数を添えない。
@@ -53,6 +61,7 @@ function CountedBottomTabs(panes: Panes) {
 
 function BottomTabsView({
   log,
+  terminal,
   consolePane,
   http,
   sql,
@@ -65,14 +74,15 @@ function BottomTabsView({
 }: Panes & Counts) {
   const { selection, dispatch } = useSelection();
   const panes: { id: BottomTab; label: string; node: ReactNode }[] = [
-    { id: "log", label: "ログ", node: log },
+    ...(log === undefined ? [] : [{ id: "log" as const, label: "ログ", node: log }]),
     { id: "console", label: consoleTabLabel(consoleCount), node: consolePane },
     { id: "http", label: httpTabLabel(httpCount), node: http },
+    { id: "terminal", label: "ターミナル", node: terminal },
     ...(sql === undefined ? [] : [{ id: "sql" as const, label: "SQL", node: sql }]),
     ...(er === undefined ? [] : [{ id: "er" as const, label: "ER 図", node: er }]),
   ];
   const chosen = selection.bottom ?? initial;
-  const selected = panes.some(({ id }) => id === chosen) ? chosen : "log";
+  const selected = panes.some(({ id }) => id === chosen) ? chosen : initial;
   // constraint: Tabs は選んだタブの中身だけを描くので、どのタブにも同じ中身を渡し、中で Activity で切り替える
   const content = (
     <div className={styles["content"]}>
@@ -100,13 +110,7 @@ function BottomTabsView({
         label={
           variant === "switch"
             ? "ターミナルの切り替え"
-            : [
-                "ログ",
-                "コンソール",
-                "ネットワーク",
-                ...(sql === undefined ? [] : ["SQL"]),
-                ...(er === undefined ? [] : ["ER 図"]),
-              ].join("、")
+            : panes.map(({ id, label }) => TAB_NAMES[id] ?? label).join("、")
         }
         onSelect={(id) => {
           const tab = panes.find((pane) => pane.id === id)?.id;

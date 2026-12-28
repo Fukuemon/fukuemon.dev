@@ -115,7 +115,8 @@ const restartEmbedded = async (
       state.workspace.set({
         files: workspaceFiles.files,
         editorFiles: workspaceFiles.editorFiles,
-        log: nextInstance.log.terminal,
+        log: nextInstance.log.log,
+        terminal: nextInstance.log.terminal,
       });
       const next = bootEmbedded(state, nextInstance);
       runtimeStore.set(next);
@@ -197,7 +198,8 @@ const restartEmbedded = async (
       state.workspace.set({
         files: workspaceFiles.files,
         editorFiles: workspaceFiles.editorFiles,
-        log: nextInstance.log.terminal,
+        log: nextInstance.log.log,
+        terminal: nextInstance.log.terminal,
       });
       old.unregisterBridge();
       await disposeWithTimeout(old.runtime, "実行環境を破棄できない", {
@@ -335,7 +337,8 @@ const resetEmbedded = async (
     state.workspace.set({
       files: workspaceFiles.files,
       editorFiles: workspaceFiles.editorFiles,
-      log: nextInstance.log.terminal,
+      log: nextInstance.log.log,
+      terminal: nextInstance.log.terminal,
     });
     bumpSqlResets(state);
     await disposeWithTimeout(old.runtime, "実行環境を破棄できない", {

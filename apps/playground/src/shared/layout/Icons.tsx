@@ -7,6 +7,7 @@ const icon = (d: string) => (
 
 export const EDITOR_ICON = icon("M7.5 6L3.5 10l4 4M12.5 6l4 4-4 4");
 export const TERMINAL_ICON = icon("M3.5 6l4 4-4 4M9.5 14.5h7");
+export const LOG_ICON = icon("M3.5 5.5h1M7 5.5h9.5M3.5 10h1M7 10h9.5M3.5 14.5h1M7 14.5h9.5");
 export const PREVIEW_ICON = icon("M2.75 3.75h14.5v12.5H2.75zM2.75 7.25h14.5");
 export const FOLDER_ICON = icon("M2.75 4.75h5l1.5 1.5h8v9h-14.5z");
 export const RESULT_ICON = icon(

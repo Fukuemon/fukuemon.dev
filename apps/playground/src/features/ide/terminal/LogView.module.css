@@ -1,0 +1,50 @@
+.root {
+  min-block-size: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block: var(--app-space-xs);
+  user-select: text;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  border-bottom: 1px solid color-mix(in srgb, var(--app-color-border) 55%, transparent);
+  padding-block: var(--app-space-xs);
+  padding-inline: var(--app-space-sm) var(--app-space-md);
+}
+
+.time {
+  inline-size: 9ch;
+  flex-shrink: 0;
+  color: var(--app-color-text-secondary);
+}
+
+.mark {
+  inline-size: 3ch;
+  flex-shrink: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.text {
+  min-inline-size: 0;
+  flex: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.text [data-bold] {
+  font-weight: 700;
+}
+
+.line:where([data-kind-of-line="command"]) {
+  background-color: var(--app-color-surface-pane-subtle);
+  font-weight: 700;
+}
+
+.line:where([data-kind-of-line="error"]) {
+  box-shadow: inset 3px 0 var(--app-color-danger);
+  color: var(--app-color-danger);
+}

@@ -11,12 +11,13 @@ import { Pane } from "./Pane.container";
 import { PreviewPane } from "../preview/PreviewPane.container";
 import { PreviewPending } from "../preview/PreviewPending.container";
 import { RestartButton } from "../controls/RestartButton.container";
+import { TerminalPane } from "../terminal/TerminalPane.container";
 import type { BottomTab } from "../state/selection.logic";
 import type { NodeSession } from "../session/session.adapter";
 import { SqlPane, sqlFallback } from "../sql/SqlPane.container";
 import styles from "./WidePanes.module.css";
 
-/** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、SQL、ER 図）を並べ、仕切りで幅と高さを変える。 */
+/** PC の配置。ファイルの木、エディタ、プレビュー、下のパネル（ログ、コンソール、ネットワーク、ターミナル、SQL、ER 図）を並べ、仕切りで幅と高さを変える。 */
 export function WidePanes({
   session,
   sql,
@@ -70,6 +71,11 @@ export function WidePanes({
                 log={
                   <Pane fallback={terminalFallback}>
                     <LogPane />
+                  </Pane>
+                }
+                terminal={
+                  <Pane fallback={terminalFallback}>
+                    <TerminalPane />
                   </Pane>
                 }
                 {...(sql && {

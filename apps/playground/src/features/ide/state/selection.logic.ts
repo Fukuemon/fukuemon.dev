@@ -10,11 +10,11 @@ export type Selection = {
   preview?: number;
   /** HTTP の一覧で選んだ記録の id。 */
   exchange?: string;
-  /** 下のペインで選んだタブ。選んでいないときはログを出す。 */
+  /** 下のパネルか、ターミナルのタブの切り替えで選んだタブ。 */
   bottom?: BottomTab;
 };
 
-export type BottomTab = "log" | "console" | "http" | "sql" | "er";
+export type BottomTab = "log" | "console" | "http" | "terminal" | "sql" | "er";
 
 export type SelectionAction =
   | { type: "select-item"; path: string; isFile: boolean }

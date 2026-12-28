@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
 
 import {
-  fakeLogTerminal,
+  fakeShellTerminal,
   fakeRuntime,
   fakeRuntimeFiles,
   fakeSqlDatabase,
@@ -377,7 +377,11 @@ describe("記事の枠で起動に失敗したとき", () => {
       runtime: createStore(
         Promise.resolve({ kind: "unavailable" as const, reason: "failed" as const }),
       ),
-      workspace: createStore<WorkspaceState>({ log: fakeLogTerminal(), reason: "failed" }),
+      workspace: createStore<WorkspaceState>({
+        log: createStore([]),
+        terminal: fakeShellTerminal(),
+        reason: "failed",
+      }),
       startup: createStore<Startup>({ kind: "installing", autoStart: false }),
       bootFailed: createStore(true),
       versionChanged: createStore(true),
@@ -533,7 +537,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
             Promise.resolve({
               kind: "running" as const,
               runtime: fakeRuntime(),
-              log: fakeLogTerminal({
+              log: createStore([]),
+              terminal: fakeShellTerminal({
                 output: { read: () => terminalOutput(lines), subscribe: () => () => {} },
               }),
             }),
@@ -590,7 +595,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
               Promise.resolve({
                 kind: "running" as const,
                 runtime: fakeRuntime(),
-                log: fakeLogTerminal({
+                log: createStore([]),
+                terminal: fakeShellTerminal({
                   output: { read: () => terminalOutput(lines), subscribe: () => () => {} },
                 }),
               }),
@@ -638,7 +644,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime(),
-            log: fakeLogTerminal({
+            log: createStore([]),
+            terminal: fakeShellTerminal({
               output: { read: () => terminalOutput(8), subscribe: () => () => {} },
             }),
           }),
@@ -691,7 +698,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime(),
-            log: fakeLogTerminal({
+            log: createStore([]),
+            terminal: fakeShellTerminal({
               output: {
                 read: () => "$ ",
                 subscribe: (listener) => {
@@ -741,7 +749,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime(),
-            log: fakeLogTerminal({
+            log: createStore([]),
+            terminal: fakeShellTerminal({
               output: {
                 read: () => "$ ",
                 subscribe: (listener) => {
@@ -798,7 +807,8 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime(),
-            log: fakeLogTerminal({
+            log: createStore([]),
+            terminal: fakeShellTerminal({
               output: { read: () => terminalOutput(8), subscribe: () => () => {} },
             }),
           }),
@@ -1031,7 +1041,8 @@ describe("読み上げ", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime({ files }),
-            log: fakeLogTerminal(),
+            log: createStore([]),
+            terminal: fakeShellTerminal(),
           }),
         ),
       }),
@@ -1067,7 +1078,8 @@ describe("読み上げ", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime({ files }),
-            log: fakeLogTerminal(),
+            log: createStore([]),
+            terminal: fakeShellTerminal(),
           }),
         ),
       }),
@@ -1087,7 +1099,8 @@ describe("読み上げ", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime({ files: writeFail }),
-            log: fakeLogTerminal(),
+            log: createStore([]),
+            terminal: fakeShellTerminal(),
           }),
         ),
       }),
@@ -1125,7 +1138,8 @@ describe("読み上げ", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime({ files: delayedFail }),
-            log: fakeLogTerminal(),
+            log: createStore([]),
+            terminal: fakeShellTerminal(),
           }),
         ),
       }),
@@ -1157,7 +1171,8 @@ describe("読み上げ", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime({ files: removeFail }),
-            log: fakeLogTerminal(),
+            log: createStore([]),
+            terminal: fakeShellTerminal(),
           }),
         ),
       }),
@@ -1183,7 +1198,8 @@ describe("読み上げ", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime({ files: writeFail }),
-            log: fakeLogTerminal(),
+            log: createStore([]),
+            terminal: fakeShellTerminal(),
           }),
         ),
       }),
@@ -1239,7 +1255,8 @@ describe("通知はペインを切り替えても残る", () => {
           Promise.resolve({
             kind: "running" as const,
             runtime: fakeRuntime({ files }),
-            log: fakeLogTerminal(),
+            log: createStore([]),
+            terminal: fakeShellTerminal(),
           }),
         ),
       }),

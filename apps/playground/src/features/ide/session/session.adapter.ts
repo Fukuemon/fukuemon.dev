@@ -187,7 +187,8 @@ export function createNodeSession({
   let current: Instance;
   const initialFiles = record?.files ?? project.files;
   const workspace = createStore<WorkspaceState>({
-    log: {
+    log: createStore([]),
+    terminal: {
       output: { read: () => "", subscribe: () => () => undefined },
       write: () => undefined,
       resize: () => undefined,
@@ -284,7 +285,8 @@ export function createNodeSession({
     workspace.set({
       files: workspaceFiles.files,
       editorFiles: workspaceFiles.editorFiles,
-      log: idleInstance.log.terminal,
+      log: idleInstance.log.log,
+      terminal: idleInstance.log.terminal,
     });
     runtimeStore = createStore<Promise<RuntimeResult>>(Promise.resolve({ kind: "idle" }));
 
@@ -298,7 +300,8 @@ export function createNodeSession({
           workspace.set({
             files: workspaceFiles.files,
             editorFiles: workspaceFiles.editorFiles,
-            log: idleInstance.log.terminal,
+            log: idleInstance.log.log,
+            terminal: idleInstance.log.terminal,
             reason: support.reason,
           });
         })

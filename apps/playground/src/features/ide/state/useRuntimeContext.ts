@@ -5,7 +5,7 @@ import { type ActionDispatch, createContext, use, useSyncExternalStore } from "r
 import type { EditorStates } from "../../../shared/code-editor/editor-states";
 import { createStore } from "../../../shared/store/store";
 import type { Selection, SelectionAction } from "./selection.logic";
-import type { LogTerminal } from "../session/launch/log-terminal.adapter";
+import type { CommandLog, ShellTerminal } from "../session/launch/log-terminal.adapter";
 import type { NodeSession } from "../session/session.adapter";
 import type {
   NodeProject,
@@ -36,7 +36,7 @@ export type RuntimeValue = {
   database?: SqlDatabase;
   /** 今の実行環境の起動の進み。 */
   startup: Store<Startup>;
-  /** install の前の注意。ログのペインが、出しているかを読み、端末への入力を渡す。 */
+  /** install の前の注意。ターミナルのペインが、出しているかを読み、端末への入力を渡す。 */
   installWarning: NodeSession["installWarning"];
 };
 
@@ -46,12 +46,12 @@ export type SelectionValue = { selection: Selection; dispatch: ActionDispatch<[S
 
 export const SelectionContext = createContext<SelectionValue | null>(null);
 
-const NO_LOG: LogTerminal = {
+const NO_TERMINAL: ShellTerminal = {
   output: { read: () => "", subscribe: () => () => undefined },
   write: () => undefined,
   resize: () => undefined,
 };
-const NO_WORKSPACE = createStore<WorkspaceState>({ log: NO_LOG });
+const NO_WORKSPACE = createStore<WorkspaceState>({ log: createStore([]), terminal: NO_TERMINAL });
 
 /** `useRuntime` が返す、今の実行環境とファイル操作、端末の状態。 */
 export type RuntimeSnapshot = {
@@ -60,7 +60,8 @@ export type RuntimeSnapshot = {
   runtime?: NodeRuntime | undefined;
   files?: NodeRuntime["files"] | undefined;
   editorFiles?: NodeRuntime["files"] | undefined;
-  log?: LogTerminal | undefined;
+  log?: CommandLog | undefined;
+  terminal?: ShellTerminal | undefined;
   reason?: BootFailureReason | undefined;
   start?: (() => Promise<RuntimeResult>) | undefined;
 };
@@ -87,6 +88,7 @@ export function useRuntime(): RuntimeSnapshot {
       files: workspace.files,
       editorFiles: workspace.editorFiles,
       log: workspace.log,
+      terminal: workspace.terminal,
       reason: workspace.reason,
       start: value.start,
     };
@@ -100,6 +102,7 @@ export function useRuntime(): RuntimeSnapshot {
       files: result.runtime.files,
       editorFiles: result.editorFiles ?? result.runtime.files,
       log: result.log,
+      terminal: result.terminal,
       start: value.start,
     };
   }
@@ -158,7 +161,7 @@ export function useStartup(): Startup {
   );
 }
 
-/** install の前の注意を出しているかと、ログの端末への入力を読む関数。起動を待たずに読める。 */
+/** install の前の注意を出しているかと、シェルの端末への入力を読む関数。起動を待たずに読める。 */
 export function useInstallWarning(): {
   shown: boolean;
   read: NodeSession["installWarning"]["read"];

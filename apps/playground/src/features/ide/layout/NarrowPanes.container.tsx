@@ -5,6 +5,7 @@ import {
   DATABASE_ICON,
   EDITOR_ICON,
   FOLDER_ICON,
+  LOG_ICON,
   PREVIEW_ICON,
   TERMINAL_ICON,
 } from "../../../shared/layout/Icons";
@@ -22,14 +23,15 @@ import { PreviewPane } from "../preview/PreviewPane.container";
 import { PreviewPending } from "../preview/PreviewPending.container";
 import type { SelectionAction } from "../state/selection.logic";
 import { SqlPane, sqlFallback } from "../sql/SqlPane.container";
+import { TerminalPane } from "../terminal/TerminalPane.container";
 import styles from "./NarrowPanes.module.css";
 
-const NARROW_PANES = ["editor", "preview", "terminal", "sql"] as const;
+const NARROW_PANES = ["editor", "preview", "log", "terminal", "sql"] as const;
 export type NarrowPane = (typeof NARROW_PANES)[number];
 
 /**
- * 狭い配置。ファイルの木をドロワーで出し、エディタ、プレビュー、ターミナル、SQL を下のタブで 1 つずつ全幅に出す。SQL のタブは、SQL のパネルを出すときだけ足す。
- * ターミナルのタブでは、「ターミナルの切り替え」で、ログ、コンソール、ネットワークを切り替える。
+ * 狭い配置。ファイルの木をドロワーで出し、エディタ、プレビュー、ログ、ターミナル、SQL を下のタブで 1 つずつ全幅に出す。SQL のタブは、SQL のパネルを出すときだけ足す。
+ * ターミナルのタブでは、「ターミナルの切り替え」で、コンソール、ネットワーク、ターミナルを切り替える。
  * ドロワーでファイルを選ぶと、ドロワーを閉じてエディタのタブに替える。フォルダの行は開閉だけをし、ドロワーを閉じない。
  */
 export function NarrowPanes({
@@ -86,6 +88,16 @@ export function NarrowPanes({
               ),
             },
             {
+              id: "log",
+              label: "ログ",
+              icon: LOG_ICON,
+              content: (
+                <Pane fallback={terminalFallback}>
+                  <LogPane />
+                </Pane>
+              ),
+            },
+            {
               id: "terminal",
               label: "ターミナル",
               icon: TERMINAL_ICON,
@@ -97,10 +109,10 @@ export function NarrowPanes({
                     </Pane>
                   }
                   http={<HttpPanes orientation={mode === "narrow" ? "vertical" : "horizontal"} />}
-                  initial="log"
-                  log={
+                  initial="terminal"
+                  terminal={
                     <Pane fallback={terminalFallback}>
-                      <LogPane />
+                      <TerminalPane />
                     </Pane>
                   }
                   variant="switch"

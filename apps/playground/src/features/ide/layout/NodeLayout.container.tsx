@@ -80,7 +80,7 @@ export function NodeLayout({
   );
   const showLog = () => {
     dispatch({ type: "select-bottom", tab: "log" });
-    setNarrowPane("terminal");
+    setNarrowPane("log");
   };
   return (
     <RuntimeContext

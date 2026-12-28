@@ -104,7 +104,7 @@ export const INSTALL_WARNING_KEY = "playground-install-warning";
 export type InstallWarning = {
   /** install の前の注意を出しているか。 */
   shown: Store<boolean>;
-  /** ログの端末への入力を読む。Enter の行が install のコマンドで、このタブでまだ出していなければ、注意を出す。 */
+  /** シェルの端末への入力を読む。Enter の行が install のコマンドで、このタブでまだ出していなければ、注意を出す。 */
   read: (terminal: object, data: string) => void;
   /** 注意を消す。「実行」と「実行環境を起動し直す」で呼ぶ。 */
   dismiss: () => void;
@@ -116,7 +116,7 @@ export type InstallWarningOptions = {
 };
 
 /**
- * iOS と iPadOS のときだけ、ログの端末で install のコマンドを打ったら注意を出す。注意は 1 つのタブで 1 回だけ出す。
+ * iOS と iPadOS のときだけ、ターミナルで install のコマンドを打ったら注意を出す。注意は 1 つのタブで 1 回だけ出す。
  * sessionStorage を取得できないか読み書きできないときは、出したことをこの関数の中に覚え、そのページで 1 回だけ出す。例外は入力の処理に伝えない。
  */
 export function createInstallWarning({

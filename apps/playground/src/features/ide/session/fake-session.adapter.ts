@@ -5,7 +5,7 @@ import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { createStore } from "../../../shared/store/store";
-import { createLogTerminal, type LogTerminal } from "./launch/log-terminal.adapter";
+import { createLogTerminal, type ShellTerminal } from "./launch/log-terminal.adapter";
 import type { NodeSession } from "./session.adapter";
 import type {
   Instance,
@@ -46,7 +46,7 @@ export const fakeRuntime = (overrides: Partial<NodeRuntime> = {}): NodeRuntime =
   ...overrides,
 });
 
-export const fakeLogTerminal = (overrides: Partial<LogTerminal> = {}): LogTerminal => ({
+export const fakeShellTerminal = (overrides: Partial<ShellTerminal> = {}): ShellTerminal => ({
   output: { read: () => "", subscribe: unsubscribe },
   write: noop,
   resize: noop,
@@ -76,7 +76,7 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   projectName: "todo-app",
   materialId: "node-http",
   runtime: createStore(pending()),
-  workspace: createStore<WorkspaceState>({ log: fakeLogTerminal() }),
+  workspace: createStore<WorkspaceState>({ log: createStore([]), terminal: fakeShellTerminal() }),
   canSave: true,
   saveFailed: createStore(false),
   overLimit: createStore(false),
@@ -148,7 +148,10 @@ export const fakeSessionState = (overrides: Partial<SessionState> = {}): Session
     busy: createStore(false),
     sqlQuery: createStore(""),
     sqlResets: createStore(0),
-    workspace: createStore<WorkspaceState>({ log: current.log.terminal }),
+    workspace: createStore<WorkspaceState>({
+      log: current.log.log,
+      terminal: current.log.terminal,
+    }),
     current,
     bootFiles: {},
     lastRead: undefined,

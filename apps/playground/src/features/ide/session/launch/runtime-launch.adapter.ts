@@ -262,14 +262,16 @@ export const bootEmbedded = (
           runtime: visitorRuntime,
           files: workspaceFiles.files,
           editorFiles: workspaceFiles.editorFiles,
-          log: instance.log.terminal,
+          log: instance.log.log,
+          terminal: instance.log.terminal,
         });
       }
       return {
         kind: "running",
         runtime: visitorRuntime,
         editorFiles: workspaceFiles.editorFiles,
-        log: instance.log.terminal,
+        log: instance.log.log,
+        terminal: instance.log.terminal,
       };
     } catch (error) {
       failed = true;
@@ -281,7 +283,8 @@ export const bootEmbedded = (
         state.workspace.set({
           files: workspaceFiles.files,
           editorFiles: workspaceFiles.editorFiles,
-          log: instance.log.terminal,
+          log: instance.log.log,
+          terminal: instance.log.terminal,
           reason,
         });
       }
@@ -310,7 +313,7 @@ export const launch = (
   startup.set({ kind: "installing", autoStart });
   bootFailed.set(false);
   state.bootNotice.set(undefined);
-  state.workspace.set({ log: instance.log.terminal });
+  state.workspace.set({ log: instance.log.log, terminal: instance.log.terminal });
   state.onBootStart?.();
   return (async (): Promise<RuntimeResult> => {
     let failed = false;
@@ -357,14 +360,16 @@ export const launch = (
           runtime: visitorRuntime,
           files: visitorFiles,
           editorFiles,
-          log: instance.log.terminal,
+          log: instance.log.log,
+          terminal: instance.log.terminal,
         });
       }
       return {
         kind: "running",
         runtime: visitorRuntime,
         editorFiles,
-        log: instance.log.terminal,
+        log: instance.log.log,
+        terminal: instance.log.terminal,
       };
     } catch (error) {
       failed = true;
@@ -373,7 +378,7 @@ export const launch = (
       const reason = error instanceof BootError ? error.reason : "failed";
       if (state.current === instance) {
         bootFailed.set(true);
-        state.workspace.set({ log: instance.log.terminal, reason });
+        state.workspace.set({ log: instance.log.log, terminal: instance.log.terminal, reason });
       }
       console.error("実行環境を起動できない", error);
       return { kind: "unavailable", reason };

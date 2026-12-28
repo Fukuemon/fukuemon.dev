@@ -129,10 +129,14 @@ export const httpTabLabel = (count: number) =>
 /** 補助のキーの「貼り付け」で、クリップボードの文字を読めなかったときの文。 */
 export const pasteFailedMessage = "貼り付けられませんでした";
 
+/** ターミナルの Tab をシェルに送らずに外へ移る方法。キーは、terminal-keys.logic.ts の切り替えのキーと同じにする。 */
+export const terminalLeaveHint = (mac: boolean) =>
+  `${mac ? "Shift+Alt+M" : "Ctrl+M"} のあと Tab で外へ移れます`;
+
 /** 文字の面の使い方の文。 */
 export const terminalTextHint = "長押しで文字を選び、コピーできます";
 
-/** iOS と iPadOS で、訪問者がログの端末で install のコマンドを打ったときに、端末の上に出す注意の題と本文。 */
+/** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときに、端末の上に出す注意の題と本文。 */
 export const INSTALL_WARNING_TITLE = "iPhone と iPad ではメモリ不足になることがあります";
 export const INSTALL_WARNING_MESSAGE =
   "大きなパッケージをインストールすると、ページが再読み込みされ、ファイルやログが消えることがあります。パソコンのブラウザではメモリに余裕があります。";
