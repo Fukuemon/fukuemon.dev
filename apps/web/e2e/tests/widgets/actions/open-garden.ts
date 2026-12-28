@@ -1,6 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { htmlElement } from "../../selectors/garden";
 import { presetSettings } from "./preset-settings";
 import { seenBefore } from "./seen-before";
 
@@ -9,5 +8,5 @@ export const openStillGarden = async (page: Page) => {
   await seenBefore(page);
   await presetSettings(page, { motion: "off", season: "summer", time: "day" });
   await page.goto("/");
-  await expect(htmlElement(page)).toHaveClass(/garden-ready/);
+  await page.waitForFunction(() => document.documentElement.classList.contains("garden-ready"));
 };

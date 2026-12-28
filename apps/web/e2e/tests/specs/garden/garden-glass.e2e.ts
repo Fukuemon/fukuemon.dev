@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { settingsSurface, stationsBar } from "../../selectors/garden";
 import {
+  articlesNavLink,
   siteHeader,
   siteHeaderBar,
   siteHeaderLogo,
@@ -41,13 +42,11 @@ const headerLook = async (page: Page) => {
     const s = getComputedStyle(el);
     return [s.backgroundColor, s.backdropFilter, s.boxShadow, s.borderBottom, s.borderRadius];
   });
-  const nav = await siteHeader(page)
-    .getByRole("link", { name: "記事", exact: true })
-    .evaluate((el) => {
-      const s = getComputedStyle(el);
-      const list = getComputedStyle(el.closest("ul") ?? el);
-      return [s.color, s.fontSize, s.fontFamily, list.borderColor, list.backgroundColor];
-    });
+  const nav = await articlesNavLink(page).evaluate((el) => {
+    const s = getComputedStyle(el);
+    const list = getComputedStyle(el.closest("ul") ?? el);
+    return [s.color, s.fontSize, s.fontFamily, list.borderColor, list.backgroundColor];
+  });
   return { box, logo, bar, nav };
 };
 
