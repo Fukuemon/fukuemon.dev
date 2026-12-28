@@ -78,7 +78,7 @@ const stubWideScreen = () =>
 describe("Toolbar", () => {
   beforeEach(stubWideScreen);
 
-  it("狭い配置では、名前、保存の状態、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
+  it("狭い配置では、戻る、名前、保存の状態、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
@@ -91,6 +91,8 @@ describe("Toolbar", () => {
     );
     expect(markup).toContain("todo-app");
     expect(testIds(markup)).toStrictEqual([
+      "playground-code-header-list",
+      "playground-code-project-name",
       "playground-code-save-status",
       "playground-code-save",
       "playground-code-run",
@@ -99,7 +101,7 @@ describe("Toolbar", () => {
     expect(markup).not.toContain("flex-wrap");
   });
 
-  it("広い配置では、名前、初期の状態に戻す、保存の状態、保存の状態のヘルプ、実行の順に並べる", () => {
+  it("広い配置でも、名前、保存の状態、実行、「…」の順に並べ、初期の状態に戻すと保存の状態のヘルプをヘッダに置かない", () => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
@@ -113,46 +115,24 @@ describe("Toolbar", () => {
     expect(markup).toContain("todo-app");
     expect(testIds(markup)).toStrictEqual([
       "playground-code-toolbar",
-      "playground-code-reset",
       "playground-code-save-status",
-      "playground-code-help",
-      "playground-code-licenses",
       "playground-code-save",
       "playground-code-run",
+      "playground-code-menu",
     ]);
   });
 
   it.each([
-    ["埋め込まないとき", false, false],
-    ["埋め込むとき", true, false],
-    ["起動に失敗したとき", false, true],
-  ])("広い配置の%sは、ライセンスのリンクを新しいタブで開く形で置く", (_, embedded, bootFailed) => {
-    const markup = staticMarkup(
-      <Toolbar
-        onShowLog={() => undefined}
-        onShowKeys={() => undefined}
-        shortcutsRef={{ current: {} }}
-        embedded={embedded}
-        narrow={false}
-        session={fakeSession({ bootFailed })}
-      />,
-    );
-    const ids = testIds(markup).filter((id) => id !== "playground-code-save");
-    expect(ids.indexOf("playground-code-licenses")).toBe(ids.indexOf("playground-code-run") - 1);
-    const anchor = /<a[^>]*data-testid="playground-code-licenses"[^>]*>/.exec(markup)?.[0];
-    expect(anchor).toContain('href="/licenses/?material=node-http"');
-    expect(anchor).toContain('target="_blank"');
-    expect(anchor).toContain('rel="noopener noreferrer"');
-  });
-
-  it("狭い配置では、ヘッダの直下にライセンスのリンクを出さない", () => {
+    ["狭い", true],
+    ["広い", false],
+  ])("%s配置では、ヘッダの直下にライセンスのリンクを出さない", (_, narrow) => {
     const markup = staticMarkup(
       <Toolbar
         onShowLog={() => undefined}
         onShowKeys={() => undefined}
         shortcutsRef={{ current: {} }}
         embedded={false}
-        narrow
+        narrow={narrow}
         session={fakeSession()}
       />,
     );
@@ -172,11 +152,11 @@ describe("Toolbar", () => {
     );
     expect(testIds(markup)).toStrictEqual([
       "playground-code-header-list",
+      "playground-code-project-name",
       "playground-code-save-status",
-      "playground-code-help",
-      "playground-code-licenses",
       "playground-code-save",
       "playground-code-run",
+      "playground-code-menu",
     ]);
     expect(markup).toContain('href="https://fukuemon.dev/playground"');
   });
@@ -192,7 +172,12 @@ describe("Toolbar", () => {
         session={fakeSession({ bootFailed: true })}
       />,
     );
-    expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-header-list",
+      "playground-code-project-name",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
   });
   // constraint: 起動に失敗した後も、起動の進みは installing のままになる
   const failedBoot = {
@@ -270,7 +255,12 @@ describe("Toolbar", () => {
         session={fakeSession({ ...failedBoot, saveFailed: true })}
       />,
     );
-    expect(testIds(markup)).toStrictEqual(["playground-code-run", "playground-code-menu"]);
+    expect(testIds(markup)).toStrictEqual([
+      "playground-code-header-list",
+      "playground-code-project-name",
+      "playground-code-run",
+      "playground-code-menu",
+    ]);
   });
 
   it("サンプルを開いたときは、名前をサンプルを切り替えるメニューにする", () => {
@@ -285,6 +275,7 @@ describe("Toolbar", () => {
       />,
     );
     expect(testIds(markup)).toStrictEqual([
+      "playground-code-header-list",
       "playground-code-sample-menu",
       "playground-code-save-status",
       "playground-code-save",

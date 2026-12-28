@@ -37,7 +37,7 @@ const stubWideScreen = () =>
     removeEventListener: () => undefined,
   }));
 
-describe("Toolbar の狭い配置の「…」のメニュー", () => {
+describe("Toolbar の「…」のメニュー", () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -53,7 +53,7 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
     container.remove();
   });
 
-  const openMenu = (embedded: boolean, hasSaved = false) => {
+  const openMenu = (embedded: boolean, hasSaved = false, narrow = true) => {
     act(() =>
       root.render(
         <ToastProvider>
@@ -63,7 +63,7 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
             onShowKeys={() => undefined}
             shortcutsRef={{ current: {} }}
             embedded={embedded}
-            narrow
+            narrow={narrow}
             session={fakeSession(hasSaved)}
           />{" "}
         </ToastProvider>,
@@ -76,24 +76,22 @@ describe("Toolbar の狭い配置の「…」のメニュー", () => {
     );
   };
 
-  it("埋め込まないときは、先頭に「プレイグラウンドの一覧」を置く", () => {
-    expect(openMenu(false)).toStrictEqual([
-      "playground-code-menu-list",
-      "playground-code-menu-restart",
-      "playground-code-menu-shortcuts",
-      "playground-code-menu-help",
-      "playground-code-menu-licenses",
-    ]);
-  });
-
-  it("埋め込むときは、「プレイグラウンドの一覧」を置かない", () => {
-    expect(openMenu(true)).toStrictEqual([
-      "playground-code-menu-restart",
-      "playground-code-menu-shortcuts",
-      "playground-code-menu-help",
-      "playground-code-menu-licenses",
-    ]);
-  });
+  it.each([
+    ["埋め込まない狭い配置", false, true],
+    ["埋め込む狭い配置", true, true],
+    ["埋め込まない広い配置", false, false],
+    ["埋め込む広い配置", true, false],
+  ])(
+    "%sでは、起動し直す、キーの一覧、保存の状態のヘルプ、ライセンスを並べる",
+    (_, embedded, narrow) => {
+      expect(openMenu(embedded, false, narrow)).toStrictEqual([
+        "playground-code-menu-restart",
+        "playground-code-menu-shortcuts",
+        "playground-code-menu-help",
+        "playground-code-menu-licenses",
+      ]);
+    },
+  );
 
   it.each([false, true])(
     "保存したファイルがあるとき（埋め込み %s）は、危険な操作を末尾に置き、ライセンスをその前に置く",

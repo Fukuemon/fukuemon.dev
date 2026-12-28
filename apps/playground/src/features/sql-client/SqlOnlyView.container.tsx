@@ -10,7 +10,7 @@ import { ShortcutsDialog } from "../../shared/page-header/ShortcutsDialog";
 import type { EditorStates } from "../../shared/code-editor/editor-states";
 import { ErDiagram } from "../../shared/sql/tables/ErDiagram";
 import { StatusBarFrame } from "../../shared/notices/StatusBarFrame";
-import { SqlConsole } from "../../shared/sql/SqlConsole";
+import { SqlConsole, type SqlConsoleHandle } from "../../shared/sql/SqlConsole";
 import { TableList } from "../../shared/sql/tables/TableList";
 import { appendSelect, useOpenTables } from "../../shared/sql/tables/tables";
 import { SQL_STOPPED_HINT, SQL_TRANSIENT_STOPPED_HINT } from "../../shared/sql/input/sql-hint";
@@ -37,8 +37,8 @@ import styles from "./SqlOnlyView.module.css";
 /**
  * Node の実行環境を起動しないときの、SQL のパネルだけの画面。PGlite は、開いたときに読み込み始め、読み込む間も実行のボタンを押せる。
  * 開いた直後は、SQL の入力欄にフォーカスを置かない。
- * 埋め込まないときは、ページのヘッダにプロジェクトの名前、「初期の状態に戻す」、保存の状態を置き、狭い配置では「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
- * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置く。
+ * 埋め込まないときは、ページのヘッダにプロジェクトの名前、保存の状態、「実行」を置き、「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
+ * 埋め込むときはヘッダを出さないので、「SQL を実行」と「初期の状態に戻す」を SQL の実行の行に置く。
  * 通知の件数は、画面の下の状態の行に出す。
  * 広い配置では、左にテーブルの一覧、右の上に SQL の入力欄、下に「結果」と「ER 図」のタブを置き、画面の高さに収める。
  */
@@ -63,6 +63,7 @@ export function SqlOnlyView({
   nodeDatabase: boolean;
 }) {
   const runRef = useRef<HTMLButtonElement>(null);
+  const consoleRef = useRef<SqlConsoleHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const mode = useLayoutMode();
   const {
@@ -196,6 +197,8 @@ export function SqlOnlyView({
       progress={progressLabel(phase, running)}
       resets={resets}
       running={running}
+      handleRef={consoleRef}
+      runButton={embedded}
       runButtonRef={runRef}
       fileName={session.fileName}
       status={session.status}
@@ -229,7 +232,10 @@ export function SqlOnlyView({
               }),
             }
           }
-          reset={reset.visible && { button: reset.button, menuItem: reset.menuItem }}
+          reset={reset.visible && reset.menuItem}
+          onRun={() => consoleRef.current?.run()}
+          running={running}
+          runButtonRef={runRef}
           saveLabel={saveStatusLabel({
             canSave: session.canSave,
             installing: false,
