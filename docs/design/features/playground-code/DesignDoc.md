@@ -53,8 +53,8 @@ status: draft
 
 - Node と npm の実行は unkernel で行う（[packages/node-runtime の node-runtime-with-unkernel](../../../../packages/node-runtime/adr/node-runtime-with-unkernel.md)）。
 - Node の実行環境の出力は、起動コマンドと自動の `npm install` の行の並び（ログ、`CommandLog`）と、Node の実行環境のシェルの出力と入力（ターミナル、`ShellTerminal`）に分けて持つ。
-  - ログは入力を受けず、行を出し始めた時刻と配色を付けて 1 行ずつ表示し、同じ行を書き換える出力は最後の状態だけを新しい 1,000 行まで残す。
-  - ターミナルはシェルへ入力を送り、補助のキーの行と文字の面を持つ。
+  - ログは入力を受けず、行を出し始めた時刻と配色を付けて 1 行ずつ表示し、同じ行を書き換える出力は最後の状態だけを新しい 1,000 行まで残す。出力の 1 行は 10,000 文字までとし、自動で読み上げず、複数行をコピーすると本文だけが入る。
+  - ターミナルはシェルへ入力を送り、端末の面の上に外へ移るキーを案内する行と、補助のキーの行、文字の面を持つ。
 - SQL は PGlite で動かす（[shared-pglite](../../../adr/shared-pglite.md)）。
 - Go のコードは、Go のコンパイラとリンカの WASM でビルドし、sandbox の iframe の中の Web Worker で動かす（[packages/go-runtime の go-compiler-wasm](../../../../packages/go-runtime/adr/go-compiler-wasm.md)）。
 - シェルは unkernel の Alpine で動かす（[shell-pane-with-unkernel](../../../adr/shell-pane-with-unkernel.md)）。未実装である。
@@ -137,7 +137,7 @@ unkernel の Node の実行環境は、同じ Worker から Node のイメージ
 ### 起動と読み込みの順
 
 トップレベルでページを開くと、`node` か `go` を選んでいれば、ページは Node の実行環境を起動する。SQL のパネルだけを出すときは、PGlite を読み込み、テーブルの一覧を読む（[apps/playground の pglite-load-timing](../../../../apps/playground/adr/pglite-load-timing.md)）。
-Go のコンパイラ、Alpine のシェルと、Node の実行環境と一緒のときの PGlite は、それぞれを初めて使うときに読み込む。
+Go のコンパイラ、Alpine のシェル（未実装）と、Node の実行環境と一緒のときの PGlite は、それぞれを初めて使うときに読み込む。
 記事では Node の起動を、コードに触れるか、実行を指示するか、ターミナルに入力するか、「実行環境を起動し直す」を押すまで待ち、起動前と起動中の編集は記事の埋め込みに限定する。  
 記事での「コードに触れる」はエディタの中を押す（`click`）か文字を入力したときとし、バーからペインを開いてフォーカスを移しただけでは起動しない。  
 枠を開いたときに対応の判定だけを呼び、動かせないときは各ペインに理由を出してエディタの編集と保存を残す。  
