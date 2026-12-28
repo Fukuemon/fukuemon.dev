@@ -12,6 +12,8 @@ import type { SqlRecord } from "./sql-record.logic";
 
 const response: SqlResponse = { results: [], ms: 1 };
 
+const DB_BOOT_TIMEOUT_MS = 20_000;
+
 const project = {
   tool: "sql",
   version: "v1",
@@ -1172,15 +1174,19 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
 
   const COMMIT_THEN_BEGIN = "begin; insert into t values (1); commit; begin";
 
-  it("確定した後に同じ実行で次のトランザクションを開いて停止すると、次の読むだけの実行の後も書き換えた扱いにする", async () => {
-    const { session, mark, stop } = await open(COMMIT_THEN_BEGIN);
-    stop();
-    await session.execute("select 1");
-    expect({ written: session.databaseWritten.getSnapshot(), mark: mark() }).toStrictEqual({
-      written: true,
-      mark: "written",
-    });
-  });
+  it(
+    "確定した後に同じ実行で次のトランザクションを開いて停止すると、次の読むだけの実行の後も書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { session, mark, stop } = await open(COMMIT_THEN_BEGIN);
+      stop();
+      await session.execute("select 1");
+      expect({ written: session.databaseWritten.getSnapshot(), mark: mark() }).toStrictEqual({
+        written: true,
+        mark: "written",
+      });
+    },
+  );
 
   it("読むだけの実行の途中で停止すると、書き換えた扱いにする", async () => {
     const status = createStore<DatabaseStatus>({ kind: "ready" });
@@ -1228,36 +1234,44 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
     expect(session.databaseWritten.getSnapshot()).toBe(true);
   });
 
-  it("トランザクションを開いたまま、初期の状態に戻すのに失敗すると、書き換えた扱いにする", async () => {
-    const { session, mark, failNextDelete } = await open(COMMIT_THEN_BEGIN);
-    failNextDelete();
-    await expect(session.reset()).rejects.toThrow();
-    expect({
-      written: session.databaseWritten.getSnapshot(),
-      open: session.inTransaction.getSnapshot(),
-      mark: mark(),
-    }).toStrictEqual({ written: true, open: false, mark: "written" });
-  });
+  it(
+    "トランザクションを開いたまま、初期の状態に戻すのに失敗すると、書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { session, mark, failNextDelete } = await open(COMMIT_THEN_BEGIN);
+      failNextDelete();
+      await expect(session.reset()).rejects.toThrow();
+      expect({
+        written: session.databaseWritten.getSnapshot(),
+        open: session.inTransaction.getSnapshot(),
+        mark: mark(),
+      }).toStrictEqual({ written: true, open: false, mark: "written" });
+    },
+  );
 
-  it("保存しない DB は、トランザクションの途中で停止しても書き換えた扱いにしない", async () => {
-    const { database, stop } = createInProcessDatabase();
-    const session = createSqlSession(project, () => database);
-    await session.execute("begin");
-    stop();
-    expect(session.databaseWritten.getSnapshot()).toBe(false);
-  });
+  it(
+    "保存しない DB は、トランザクションの途中で停止しても書き換えた扱いにしない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { database, stop } = createInProcessDatabase();
+      const session = createSqlSession(project, () => database);
+      await session.execute("begin");
+      stop();
+      expect(session.databaseWritten.getSnapshot()).toBe(false);
+    },
+  );
 
   it.each([
     ["実行していない", undefined, "clean"],
     ["読むだけの", "select 1", "clean"],
     ["書き込みの", "insert into t values (1)", "written"],
     ["開いたままの", "begin", undefined],
-  ])("%s実行の後の印", async (_label, sql, expected) => {
+  ])("%s実行の後の印", { timeout: DB_BOOT_TIMEOUT_MS }, async (_label, sql, expected) => {
     const { mark } = await open(sql);
     expect(mark()).toBe(expected);
   });
 
-  it("初期の状態に戻すと、印を消す", async () => {
+  it("初期の状態に戻すと、印を消す", { timeout: DB_BOOT_TIMEOUT_MS }, async () => {
     const { session, mark } = await open("insert into t values (1)");
     await session.reset();
     expect(mark()).toBeUndefined();

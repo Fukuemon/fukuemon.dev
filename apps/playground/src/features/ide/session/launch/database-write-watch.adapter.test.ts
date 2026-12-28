@@ -24,6 +24,7 @@ const startup = () => {
 
 const INSERT = "insert into t values (1)";
 const SCHEMA = "create table t (id int)";
+const DB_BOOT_TIMEOUT_MS = 20_000;
 
 /** 応答の後に非同期で進む判定を、終わるまで進める。 */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
@@ -52,68 +53,75 @@ const watch = (initialSql = SCHEMA) => {
   return { ...fake, database, paths, state, written, connect };
 };
 
-describe.each(["SQL のペイン", "Node のコード"] as const)("%s", (path) => {
-  const start = async () => {
-    const watched = watch();
-    await watched.connect("1");
-    const send = async (...statements: string[]) => {
-      for (const sql of statements) {
-        await watched.paths[path](sql);
-        await settle();
-      }
-      return watched.state();
+describe.each(["SQL のペイン", "Node のコード"] as const)(
+  "%s",
+  { timeout: DB_BOOT_TIMEOUT_MS },
+  (path) => {
+    const start = async () => {
+      const watched = watch();
+      await watched.connect("1");
+      const send = async (...statements: string[]) => {
+        for (const sql of statements) {
+          await watched.paths[path](sql);
+          await settle();
+        }
+        return watched.state();
+      };
+      return { ...watched, send };
     };
-    return { ...watched, send };
-  };
 
-  it("読むだけの実行では、書き換えた扱いにしない", async () => {
-    const { send } = await start();
-    expect(await send("select 1")).toStrictEqual({ written: false, open: false });
-  });
+    it("読むだけの実行では、書き換えた扱いにしない", async () => {
+      const { send } = await start();
+      expect(await send("select 1")).toStrictEqual({ written: false, open: false });
+    });
 
-  it("確定した書き込みで、書き換えた扱いにする", async () => {
-    const { send } = await start();
-    expect(await send("select 1", INSERT)).toStrictEqual({ written: true, open: false });
-  });
+    it("確定した書き込みで、書き換えた扱いにする", async () => {
+      const { send } = await start();
+      expect(await send("select 1", INSERT)).toStrictEqual({ written: true, open: false });
+    });
 
-  it("トランザクションを開いている間は、未確定にする", async () => {
-    const { send } = await start();
-    expect(await send("begin", INSERT)).toStrictEqual({ written: false, open: true });
-  });
+    it("トランザクションを開いている間は、未確定にする", async () => {
+      const { send } = await start();
+      expect(await send("begin", INSERT)).toStrictEqual({ written: false, open: true });
+    });
 
-  it("COMMIT すると、書き換えた扱いにする", async () => {
-    const { send } = await start();
-    expect(await send("begin", INSERT, "commit")).toStrictEqual({ written: true, open: false });
-  });
+    it("COMMIT すると、書き換えた扱いにする", async () => {
+      const { send } = await start();
+      expect(await send("begin", INSERT, "commit")).toStrictEqual({ written: true, open: false });
+    });
 
-  it("ROLLBACK で取り消した書き込みは、書き換えた扱いにしない", async () => {
-    const { send } = await start();
-    expect(await send("begin", INSERT, "rollback")).toStrictEqual({ written: false, open: false });
-  });
+    it("ROLLBACK で取り消した書き込みは、書き換えた扱いにしない", async () => {
+      const { send } = await start();
+      expect(await send("begin", INSERT, "rollback")).toStrictEqual({
+        written: false,
+        open: false,
+      });
+    });
 
-  it("clear すると、どちらも false に戻す", async () => {
-    const { send, database, state } = await start();
-    await send(INSERT, "begin");
-    await database.clear();
-    expect(await state()).toStrictEqual({ written: false, open: false });
-  });
+    it("clear すると、どちらも false に戻す", async () => {
+      const { send, database, state } = await start();
+      await send(INSERT, "begin");
+      await database.clear();
+      expect(await state()).toStrictEqual({ written: false, open: false });
+    });
 
-  it("未確定のトランザクションの途中で停止すると、安全側に書き換えた扱いにする", async () => {
-    const { send, stop, state } = await start();
-    await send("begin");
-    stop();
-    expect(await state()).toStrictEqual({ written: true, open: false });
-  });
+    it("未確定のトランザクションの途中で停止すると、安全側に書き換えた扱いにする", async () => {
+      const { send, stop, state } = await start();
+      await send("begin");
+      stop();
+      expect(await state()).toStrictEqual({ written: true, open: false });
+    });
 
-  it("判定が済んだ後の停止は、書き換えた扱いにしない", async () => {
-    const { send, stop, state } = await start();
-    await send("select 1");
-    stop();
-    expect(await state()).toStrictEqual({ written: false, open: false });
-  });
-});
+    it("判定が済んだ後の停止は、書き換えた扱いにしない", async () => {
+      const { send, stop, state } = await start();
+      await send("select 1");
+      stop();
+      expect(await state()).toStrictEqual({ written: false, open: false });
+    });
+  },
+);
 
-describe("Node の無名の準備済み文", () => {
+describe("Node の無名の準備済み文", { timeout: DB_BOOT_TIMEOUT_MS }, () => {
   it("Sync の後の Bind が、判定を挟んでも成功する", async () => {
     const { database, connect, written } = watch();
     await connect("1");
@@ -140,7 +148,7 @@ describe("Node の無名の準備済み文", () => {
   });
 });
 
-describe("停止と接続をまたぐ扱い", () => {
+describe("停止と接続をまたぐ扱い", { timeout: DB_BOOT_TIMEOUT_MS }, () => {
   it("確定した後に同じ実行で次のトランザクションを開いて停止しても、書き換えた扱いにする", async () => {
     const { database, connect, stop, written } = watch();
     await connect();
@@ -221,7 +229,7 @@ describe("停止と接続をまたぐ扱い", () => {
   });
 });
 
-describe("clear と遅い応答", () => {
+describe("clear と遅い応答", { timeout: DB_BOOT_TIMEOUT_MS }, () => {
   it("clear の前の要求の応答が遅れて届いても、書き換えた扱いにしない", async () => {
     const { database, connect, hold, written } = watch();
     await connect();
@@ -296,7 +304,7 @@ const reopened = async (browser: ReturnType<typeof fakeBrowser>) =>
   (await visit(browser)).database.databaseWritten.getSnapshot();
 
 describe("読み込み直した後の書き換えた扱い", () => {
-  it("初めて作った DB は、書き換えた扱いにしない", async () => {
+  it("初めて作った DB は、書き換えた扱いにしない", { timeout: DB_BOOT_TIMEOUT_MS }, async () => {
     const browser = fakeBrowser();
     const { database, load } = await visit(browser);
     await load();
@@ -306,7 +314,7 @@ describe("読み込み直した後の書き換えた扱い", () => {
     }).toStrictEqual({ now: false, reopened: false });
   });
 
-  it("読むだけの実行は、書き換えた扱いにしない", async () => {
+  it("読むだけの実行は、書き換えた扱いにしない", { timeout: DB_BOOT_TIMEOUT_MS }, async () => {
     const browser = fakeBrowser();
     const { load, run } = await visit(browser);
     await load();
@@ -314,7 +322,7 @@ describe("読み込み直した後の書き換えた扱い", () => {
     expect(await reopened(browser)).toBe(false);
   });
 
-  it("書き換えた印があると、書き換えた扱いにする", async () => {
+  it("書き換えた印があると、書き換えた扱いにする", { timeout: DB_BOOT_TIMEOUT_MS }, async () => {
     const browser = fakeBrowser();
     const { run } = await visit(browser);
     await run(INSERT);
@@ -324,37 +332,45 @@ describe("読み込み直した後の書き換えた扱い", () => {
     });
   });
 
-  it("印が無く DB だけが残っているときは、書き換えた扱いにし、読むだけの実行で clean にしない", async () => {
-    const browser = fakeBrowser();
-    const fake = createInProcessDatabase({ initialSql: SCHEMA, storageName: "node/test" });
-    browser.names.push("/pglite/node/test");
-    // constraint: 作った DB を開き直すと初期データの SQL が流れないので、印の無い残った DB を再現できる
-    await fake.database.load();
-    fake.stop();
-    const database = watchDatabaseWrites(fake.database, browser.open());
-    await settle();
-    await database.run("select 1");
-    await settle();
-    expect({
-      now: database.databaseWritten.getSnapshot(),
-      marks: [...browser.values.keys()],
-    }).toStrictEqual({ now: true, marks: [] });
-  });
+  it(
+    "印が無く DB だけが残っているときは、書き換えた扱いにし、読むだけの実行で clean にしない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const browser = fakeBrowser();
+      const fake = createInProcessDatabase({ initialSql: SCHEMA, storageName: "node/test" });
+      browser.names.push("/pglite/node/test");
+      // constraint: 作った DB を開き直すと初期データの SQL が流れないので、印の無い残った DB を再現できる
+      await fake.database.load();
+      fake.stop();
+      const database = watchDatabaseWrites(fake.database, browser.open());
+      await settle();
+      await database.run("select 1");
+      await settle();
+      expect({
+        now: database.databaseWritten.getSnapshot(),
+        marks: [...browser.values.keys()],
+      }).toStrictEqual({ now: true, marks: [] });
+    },
+  );
 
-  it("応答の前は clean を消しておき、終わると書き換えた扱いになる", async () => {
-    const browser = fakeBrowser();
-    const { database, hold, load } = await visit(browser);
-    await load();
-    hold();
-    void database.run("select 1");
-    await settle();
-    expect({
-      mark: browser.values.get(CLEAN_KEY),
-      reopened: await reopened(browser),
-    }).toStrictEqual({ mark: undefined, reopened: true });
-  });
+  it(
+    "応答の前は clean を消しておき、終わると書き換えた扱いになる",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const browser = fakeBrowser();
+      const { database, hold, load } = await visit(browser);
+      await load();
+      hold();
+      void database.run("select 1");
+      await settle();
+      expect({
+        mark: browser.values.get(CLEAN_KEY),
+        reopened: await reopened(browser),
+      }).toStrictEqual({ mark: undefined, reopened: true });
+    },
+  );
 
-  it("初期の状態に戻すと、書き換えた扱いにしない", async () => {
+  it("初期の状態に戻すと、書き換えた扱いにしない", { timeout: DB_BOOT_TIMEOUT_MS }, async () => {
     const browser = fakeBrowser();
     const { database, run } = await visit(browser);
     await run(INSERT);
@@ -366,28 +382,36 @@ describe("読み込み直した後の書き換えた扱い", () => {
     }).toStrictEqual({ now: false, reopened: false });
   });
 
-  it("初期の状態に戻せなかったときは、書き換えた印を残す", async () => {
-    const browser = fakeBrowser();
-    const { database, failNextDelete, run } = await visit(browser);
-    await run(INSERT);
-    failNextDelete();
-    await expect(database.clear()).rejects.toThrow();
-    expect(await reopened(browser)).toBe(true);
-  });
+  it(
+    "初期の状態に戻せなかったときは、書き換えた印を残す",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const browser = fakeBrowser();
+      const { database, failNextDelete, run } = await visit(browser);
+      await run(INSERT);
+      failNextDelete();
+      await expect(database.clear()).rejects.toThrow();
+      expect(await reopened(browser)).toBe(true);
+    },
+  );
 
-  it("別のタブが書いた written を、clean で上書きしない", async () => {
-    const browser = fakeBrowser();
-    const first = await visit(browser);
-    await first.load();
-    const second = await visit(browser);
-    await second.load();
-    await first.run(INSERT);
-    await second.run("select 1");
-    expect({
-      mark: browser.values.get(KEY),
-      second: second.database.databaseWritten.getSnapshot(),
-    }).toStrictEqual({ mark: "written", second: true });
-  });
+  it(
+    "別のタブが書いた written を、clean で上書きしない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const browser = fakeBrowser();
+      const first = await visit(browser);
+      await first.load();
+      const second = await visit(browser);
+      await second.load();
+      await first.run(INSERT);
+      await second.run("select 1");
+      expect({
+        mark: browser.values.get(KEY),
+        second: second.database.databaseWritten.getSnapshot(),
+      }).toStrictEqual({ mark: "written", second: true });
+    },
+  );
 
   it("DB の一覧が分かるまでと、一覧を読めないときは、書き換えた扱いにする", async () => {
     const browser = fakeBrowser();
@@ -445,6 +469,7 @@ describe("読み込み直した後の書き換えた扱い", () => {
     ["一覧を読めない", async () => Promise.reject(new Error("読めない"))],
   ])(
     "印が無く%sときは、初期データの SQL を流す読み込みの後も書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
     async (_label, databases) => {
       const browser = fakeBrowser();
       const fake = createInProcessDatabase({ initialSql: SCHEMA, storageName: "node/test" });
