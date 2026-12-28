@@ -1,16 +1,17 @@
-import { Button, ConfirmDialog, HelpButton, Link } from "@fukuemon/ui";
-import { type ReactNode, type RefObject, useCallback, useLayoutEffect } from "react";
+import { ConfirmDialog } from "@fukuemon/ui";
+import { type ReactNode, type RefObject, useLayoutEffect } from "react";
 
 import { SAMPLE_OPTIONS } from "../../../domain/samples/samples";
 import { saveStatusLabel } from "../../../domain/project/labels";
 import { needsSwitchConfirm } from "../../../domain/project/sample-switch";
 import { BAND_CLASS } from "../../../shared/page-header/band";
 import bandStyles from "../../../shared/page-header/band.module.css";
-import { ListBackLink, listMenuItem } from "../../../shared/page-header/ListBackLink";
+import { ListBackLink } from "../../../shared/page-header/ListBackLink";
 import { MenuWithHelp } from "../../../shared/page-header/MenuWithHelp";
+import { ProjectName } from "../../../shared/page-header/ProjectName";
+import { RunButton } from "../../../shared/page-header/RunButton";
 import { SampleMenu } from "../../../shared/page-header/SampleMenu";
 import { SaveButton } from "../../../shared/page-header/SaveButton";
-import { SaveHelpLines } from "../../../shared/page-header/SaveHelpLines";
 import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-item";
 import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
@@ -18,16 +19,13 @@ import { useManualSave } from "../../../shared/notices/useManualSave";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
 import type { NodeSession } from "../session/session.adapter";
-import styles from "./Toolbar.module.css";
 import { saveAlertNotice, useToolbarNotices } from "./ToolbarNotices.container";
 import { useToolbar } from "./useToolbar";
 
 /**
- * ペインの上に置く、プロジェクトの名前、初期の状態に戻す、保存の状態、実行のボタン。
- * 狭い配置では 1 段に収め、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」を「…」のメニューに入れる。
- * 広い配置では、「実行環境を起動し直す」を下のパネルのタブの並びに置く。
- * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出す。
- * ライセンスのページへのリンクは、広い配置では保存の状態のヘルプの隣に、狭い配置では「…」のメニューに置く。新しいタブで開く。
+ * ペインの上に置く帯。一覧へ戻る矢印、教材の名前、保存の状態と「保存」、「実行」、「…」のメニューを 1 段に並べる。
+ * 「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」、ライセンスのページは「…」に置く。ライセンスは新しいタブで開く。
+ * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出し、戻る矢印を置かない。
  */
 export function Toolbar({
   session,
@@ -41,7 +39,7 @@ export function Toolbar({
   session: NodeSession;
   title?: ReactNode;
   embedded: boolean;
-  /** 狭い配置のときは true にする。「…」のメニューを置く。 */
+  /** 狭い配置のときは true にする。 */
   narrow: boolean;
   /** ログの出力を出すペインとタブに切り替える。 */
   onShowLog: () => void;
@@ -76,15 +74,6 @@ export function Toolbar({
     resetFailed,
     reset,
   } = useToolbar(session, narrow);
-
-  const saveGroupRef = useCallback((group: HTMLSpanElement | null) => {
-    if (group === null) return undefined;
-    // constraint: 外れた後は activeElement が body になるので、ref の後始末で外れる前に見る。戻し先の参照は、まだ残っている「?」を返すので使わない
-    return () => {
-      if (!group.contains(document.activeElement)) return;
-      document.querySelector<HTMLElement>('[data-notice-return="licenses"]')?.focus();
-    };
-  }, []);
 
   const installFailed = startup.kind === "install-failed";
   // constraint: 記事の枠は起動に失敗しても編集して保存するので、保存の状態を出し続ける。起動に失敗した後も startup は installing のままである
@@ -191,38 +180,29 @@ export function Toolbar({
         data-testid={embedded ? "playground-code-toolbar" : undefined}
         data-toast-avoid="top"
       >
-        {!embedded && !narrow && <ListBackLink />}
+        {!embedded && <ListBackLink />}
         {title}
-        {!embedded && session.sample ? (
-          <SampleMenu
-            currentId={session.sample.id}
-            needsConfirm={needsSwitchConfirm({
-              overLimit,
-              saveFailed,
-              savePending,
-            })}
-            options={SAMPLE_OPTIONS}
-            projectName={session.projectName}
-          />
-        ) : (
-          <span className={band.name}>{session.projectName}</span>
-        )}
-        {!narrow && hasSaved && (
-          <Button
-            data-element="「初期の状態に戻す」ボタン"
-            data-kind="操作"
-            data-testid="playground-code-reset"
-            disabled={busy || running}
-            onClick={openConfirm}
-            size="XS"
-            variant="secondary"
-          >
-            初期の状態に戻す
-          </Button>
-        )}
-        <div className={band.actions}>
+        <div className={bandStyles["course"]}>
+          {embedded ? (
+            <span className={bandStyles["embeddedName"]}>{session.projectName}</span>
+          ) : session.sample ? (
+            <SampleMenu
+              currentId={session.sample.id}
+              needsConfirm={needsSwitchConfirm({
+                overLimit,
+                saveFailed,
+                savePending,
+              })}
+              options={SAMPLE_OPTIONS}
+              projectName={session.projectName}
+            />
+          ) : (
+            <ProjectName name={session.projectName} />
+          )}
+        </div>
+        <div className={bandStyles["actions"]}>
           {!saveHidden && (
-            <span className={bandStyles["saveGroup"]} data-notice-return="help" ref={saveGroupRef}>
+            <span className={bandStyles["saveGroup"]}>
               {saveAlert === undefined && (
                 <span
                   className={bandStyles["saveStatus"]}
@@ -232,101 +212,61 @@ export function Toolbar({
                   {saveLabel}
                 </span>
               )}
-              {!narrow && (
-                <HelpButton
-                  density="compact"
-                  label="保存の状態について"
-                  marks={{
-                    button: { "data-element": "保存の状態のヘルプ", "data-kind": "操作" },
-                    panel: { "data-element": "保存の状態のヘルプの説明" },
-                  }}
-                  testIds={{ button: "playground-code-help", panel: "playground-code-help-text" }}
-                >
-                  <SaveHelpLines lines={SAVE_HELP_LINES} />
-                </HelpButton>
-              )}
+              <SaveButton done={done} failed={saveFailed} onSave={save} pending={savePending} />
             </span>
           )}
-          {!narrow && (
-            <span className={styles["licenses"]}>
-              <span className={styles["licensesLink"]}>
-                <Link
-                  data-element="「ライセンス」リンク"
-                  data-kind="操作"
-                  data-notice-return="licenses"
-                  data-testid="playground-code-licenses"
-                  href={licensesUrl}
-                  isExternal
-                  isStandalone
-                >
-                  ライセンス
-                </Link>
-              </span>
-            </span>
-          )}
-          {!saveHidden && (
-            <SaveButton done={done} failed={saveFailed} onSave={save} pending={savePending} />
-          )}
-          <Button
-            data-element="「実行」ボタン"
-            data-kind="操作"
-            data-testid="playground-code-run"
+          <RunButton
             disabled={busy || !canRun}
             isLoading={running}
+            narrow={narrow}
             onClick={run}
             ref={runRef}
-            size="XS"
-          >
-            実行
-          </Button>
-          {narrow && (
-            <MenuWithHelp
-              hasHelp={!saveHidden}
-              helpLines={SAVE_HELP_LINES}
-              items={[
-                ...(embedded ? [] : [listMenuItem]),
-                {
-                  id: "restart",
-                  label: "実行環境を起動し直す",
-                  onSelect: () => void session.restart(),
-                  isDisabled: busy,
-                  mark: {
-                    "data-element": "メニューの「実行環境を起動し直す」",
-                    "data-kind": "操作",
-                  },
-                  testId: "playground-code-menu-restart",
+          />
+          <MenuWithHelp
+            hasHelp={!saveHidden}
+            helpLines={SAVE_HELP_LINES}
+            items={[
+              {
+                id: "restart",
+                label: "実行環境を起動し直す",
+                onSelect: () => void session.restart(),
+                isDisabled: busy,
+                mark: {
+                  "data-element": "メニューの「実行環境を起動し直す」",
+                  "data-kind": "操作",
                 },
-                shortcutsMenuItem(onShowKeys),
-                ...(hasSaved
-                  ? [
-                      {
-                        id: "reset",
-                        label: "初期の状態に戻す",
-                        onSelect: openConfirm,
-                        isDanger: true,
-                        isDisabled: busy || running,
-                        mark: {
-                          "data-element": "メニューの「初期の状態に戻す」",
-                          "data-kind": "操作" as const,
-                        },
-                        testId: "playground-code-menu-reset",
+                testId: "playground-code-menu-restart",
+              },
+              shortcutsMenuItem(onShowKeys),
+              ...(hasSaved
+                ? [
+                    {
+                      id: "reset",
+                      label: "初期の状態に戻す",
+                      onSelect: openConfirm,
+                      isDanger: true,
+                      isDisabled: busy || running,
+                      mark: {
+                        "data-element": "メニューの「初期の状態に戻す」",
+                        "data-kind": "操作" as const,
                       },
-                    ]
-                  : []),
-              ]}
-              trailingItems={[
-                {
-                  id: "licenses",
-                  label: "ライセンス",
-                  onSelect: () => {
-                    window.open(licensesUrl, "_blank", "noopener,noreferrer");
-                  },
-                  mark: { "data-element": "メニューの「ライセンス」", "data-kind": "操作" },
-                  testId: "playground-code-menu-licenses",
+                      testId: "playground-code-menu-reset",
+                    },
+                  ]
+                : []),
+            ]}
+            trailingItems={[
+              {
+                id: "licenses",
+                label: "ライセンス",
+                onSelect: () => {
+                  window.open(licensesUrl, "_blank", "noopener,noreferrer");
                 },
-              ]}
-            />
-          )}
+                mark: { "data-element": "メニューの「ライセンス」", "data-kind": "操作" },
+                testId: "playground-code-menu-licenses",
+              },
+            ]}
+          />
         </div>
       </header>
       <ConfirmDialog

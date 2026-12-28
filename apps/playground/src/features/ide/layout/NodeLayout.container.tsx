@@ -132,11 +132,7 @@ export function NodeLayout({
           <EditorStatusContext value={editorStatus}>
             <ShortcutActionsContext value={shortcutsRef}>
               {mode === "wide" ? (
-                <WidePanes
-                  initialBottom={initialBottomTab(runtimes, panes)}
-                  session={session}
-                  sql={panes.sql}
-                />
+                <WidePanes initialBottom={initialBottomTab(runtimes, panes)} sql={panes.sql} />
               ) : (
                 <NarrowPanes
                   database={panes.sql}

@@ -28,7 +28,7 @@ import { noticeReturnFocusRef } from "../shared/notices/return-focus";
 import type { ShownResult } from "../shared/sql/useSqlRun";
 import { createStore } from "../shared/store/store";
 import { CodeMain } from "./CodeMain";
-import { bandTitle, srTitle } from "./Titles";
+import { srTitle } from "./Titles";
 
 /** ターミナルに出しておく出力。端末が埋まり、入力の行が下端に来る量にする。 */
 const TERMINAL_OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added package ${line}`).join("\r\n")}\r\n$ `;
@@ -112,13 +112,11 @@ function ToastBridge({ onToast }: { onToast: (api: ToastApi) => void }) {
 export const renderNode = async ({
   session,
   embedded = false,
-  narrow,
   sql = false,
   onToast,
 }: {
   session: NodeSession;
   embedded?: boolean;
-  narrow: boolean;
   /** DB を使うプロジェクトの SQL のペインを足す。 */
   sql?: boolean;
   onToast?: ((api: ToastApi) => void) | undefined;
@@ -134,7 +132,7 @@ export const renderNode = async ({
             panes={{ node: true, sql }}
             selection={parseRuntimes("?runtimes=node")}
             session={session}
-            title={!embedded && (narrow ? srTitle : bandTitle)}
+            title={!embedded && srTitle}
           />
         </CodeMain>
         <NoticeSurfaces />
