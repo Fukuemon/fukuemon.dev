@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { toVsCodeTheme } from "@fukuemon/ui";
 import { createOutputLog } from "@fukuemon/node-runtime";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -258,17 +259,19 @@ describe("LogTerminalView の入力の読み取り", () => {
 
 describe("LogTerminalView の起動前の案内", () => {
   it("出力が空で idleHint があるときは、最初の行に控えめな文字の色で案内を出す", () => {
+    const color = toVsCodeTheme("light").colors["terminal.foreground"] ?? "";
+    const channels = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)).join(";");
     const style = window.getComputedStyle.bind(window);
     const spy = vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
       const computed = style(element);
       vi.spyOn(computed, "getPropertyValue").mockImplementation((name) =>
-        name === "--app-color-text-secondary" ? "#4f5355" : "",
+        name === "--app-color-text-secondary" ? color : "",
       );
       return computed;
     });
     show(fakeLog(), undefined, "文字を入力すると、実行環境を起動します。");
     expect(written).toStrictEqual([
-      "\u001B[38;2;79;83;85m文字を入力すると、実行環境を起動します。\u001B[0m\r\n",
+      `\u001B[38;2;${channels}m文字を入力すると、実行環境を起動します。\u001B[0m\r\n`,
     ]);
     spy.mockRestore();
   });
