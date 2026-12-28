@@ -58,13 +58,36 @@ describe("書体の preload", () => {
     const font = present(
       (await readdir(join(dir, "_astro"))).find((file) => file.endsWith(".woff2")),
     );
-    expect(font).not.toBe(`${NAME}.AAAAAAAA.woff2`);
     const html = await read("index.html");
-    expect(html).toContain(
-      `<link rel="preload" as="font" type="font/woff2" href="/_astro/${font}" crossorigin></head>`,
-    );
-    expect(html.match(/rel="preload"/g)).toHaveLength(1);
-    expect(await read("articles/a/index.html")).toBe(article);
+    expect({
+      renamed: font !== `${NAME}.AAAAAAAA.woff2`,
+      preloads: html.match(/<link rel="preload"[^>]*><\/head>/g),
+      preloadCount: html.match(/rel="preload"/g)?.length,
+      article: await read("articles/a/index.html"),
+    }).toStrictEqual({
+      renamed: true,
+      preloads: [
+        `<link rel="preload" as="font" type="font/woff2" href="/_astro/${font}" crossorigin></head>`,
+      ],
+      preloadCount: 1,
+      article,
+    });
+  });
+
+  it.each([
+    { kind: "href の無い stylesheet", link: '<link rel="stylesheet">' },
+    { kind: "外部の URL", link: '<link rel="stylesheet" href="https://example.com/a.css">' },
+    { kind: "// で始まる URL", link: '<link rel="stylesheet" href="//example.com/a.css">' },
+  ])("$kind のリンクがあっても、出力の CSS から preload を 1 つ入れる", async ({ link }) => {
+    await setup({
+      "index.html": page().replace("<head>", `<head>${link}`),
+      "_astro/site.AAAAAAAA.css": face(`${NAME}.BBBBBBBB.woff2`),
+      [`_astro/${NAME}.BBBBBBBB.woff2`]: "latin",
+    });
+    await run();
+    expect((await read("index.html")).match(/<link rel="preload"[^>]*>/g)).toStrictEqual([
+      `<link rel="preload" as="font" type="font/woff2" href="/_astro/${NAME}.BBBBBBBB.woff2" crossorigin>`,
+    ]);
   });
 
   it("HTML に埋め込まれた style の @font-face からも URL を取る", async () => {
@@ -108,7 +131,14 @@ describe("書体の preload", () => {
       [`_astro/${NAME}.BBBBBBBB.woff2`]: "b",
       [`_astro/${NAME}.CCCCCCCC.woff2`]: "c",
     });
-    await expect(run()).rejects.toThrow(message);
-    expect(await read("index.html")).toBe(html);
+    const expectedError: unknown = expect.stringContaining(message);
+    const error = await run().then(
+      () => "",
+      (cause: unknown) => String(cause),
+    );
+    expect({ error, html: await read("index.html") }).toStrictEqual({
+      error: expectedError,
+      html,
+    });
   });
 });
