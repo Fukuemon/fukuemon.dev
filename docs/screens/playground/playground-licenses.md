@@ -61,28 +61,30 @@ URL の search params の `material` で教材を選び、指定が無いとき�
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素                                      | 種別 | 要素 ID（data-testid）                  |
-| --------------------------------------------- | ---- | --------------------------------------- |
-| ページ見出し                                  | 表示 | `playground-licenses-heading`           |
-| 「OS の NOTICE.md」リンク                     | 操作 | `playground-licenses-os-notice`         |
-| 「OS の sbom.json」リンク                     | 操作 | `playground-licenses-os-sbom`           |
-| 「node_modules の NOTICE.md」リンク           | 操作 | `playground-licenses-nm-notice`         |
-| 「node_modules の sbom.json」リンク           | 操作 | `playground-licenses-nm-sbom`           |
-| 「カーネルの NOTICE.md」リンク                | 操作 | `playground-licenses-kernel-notice`     |
-| 「カーネルの sbom.json」リンク                | 操作 | `playground-licenses-kernel-sbom`       |
-| 「unkernel のソース」リンク                   | 操作 | `playground-licenses-unkernel-source`   |
-| 「Alpine のソース」リンク                     | 操作 | `playground-licenses-alpine-source`     |
-| 「React（Vite）」のライセンスのリンク         | 操作 | `playground-licenses-sample-react-vite` |
-| 「React と Hono」のライセンスのリンク         | 操作 | `playground-licenses-sample-react-hono` |
-| 「Hono」のライセンスのリンク                  | 操作 | `playground-licenses-sample-hono`       |
-| 「Node の HTTP サーバー」のライセンスのリンク | 操作 | `playground-licenses-sample-node-http`  |
-| 「サンプルのライセンスの一覧」リンク          | 操作 | `playground-licenses-samples`           |
-| 「プレイグラウンドの一覧」リンク              | 操作 | `playground-licenses-list`              |
-| 見つからない旨の案内                          | 表示 | `playground-licenses-not-found`         |
-| 読み込み失敗の案内                            | 表示 | `playground-licenses-load-failed`       |
-| 「読み直す」ボタン                            | 操作 | `playground-licenses-retry`             |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ページ見出し | 表示 | `playground-licenses-heading` |
+| 2 | 「OS の NOTICE.md」リンク | 操作 | `playground-licenses-os-notice` |
+| 3 | 「OS の sbom.json」リンク | 操作 | `playground-licenses-os-sbom` |
+| 4 | 「node_modules の NOTICE.md」リンク | 操作 | `playground-licenses-nm-notice` |
+| 5 | 「node_modules の sbom.json」リンク | 操作 | `playground-licenses-nm-sbom` |
+| 6 | 「カーネルの NOTICE.md」リンク | 操作 | `playground-licenses-kernel-notice` |
+| 7 | 「カーネルの sbom.json」リンク | 操作 | `playground-licenses-kernel-sbom` |
+| 8 | 「unkernel のソース」リンク | 操作 | `playground-licenses-unkernel-source` |
+| 9 | 「Alpine のソース」リンク | 操作 | `playground-licenses-alpine-source` |
+| 10 | 「React（Vite）」のライセンスのリンク | 操作 | `playground-licenses-sample-react-vite` |
+| 11 | 「React と Hono」のライセンスのリンク | 操作 | `playground-licenses-sample-react-hono` |
+| 12 | 「Hono」のライセンスのリンク | 操作 | `playground-licenses-sample-hono` |
+| 13 | 「Node の HTTP サーバー」のライセンスのリンク | 操作 | `playground-licenses-sample-node-http` |
+| 14 | 「サンプルのライセンスの一覧」リンク | 操作 | `playground-licenses-samples` |
+| 15 | 「プレイグラウンドの一覧」リンク | 操作 | `playground-licenses-list` |
+| 16 | 見つからない旨の案内 | 表示 | `playground-licenses-not-found` |
+| 17 | 読み込み失敗の案内 | 表示 | `playground-licenses-load-failed` |
+| 17-1 | 「読み直す」ボタン | 操作 | `playground-licenses-retry` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 

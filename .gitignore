@@ -91,8 +91,6 @@ apm_modules/
 packages/go-runtime/wasm/
 apps/web/e2e/tests/evidence/
 apps/docs-site/e2e/tests/evidence/
-# playground の画面仕様の撮影が書く目印の JSON。表を切り替える #620 まで追跡しない
-apps/playground/e2e/screens/captured-elements/
 # packages/ui の screens-panel の script が書く、Storybook の仕様パネルの panel.json と画像
 packages/ui/.screens-panel/
 # 画面仕様書の 3 ペインビューアーの index.html と画像。scripts/build-docs-site.mts が apps/docs-site/dist/screens/ に並べる

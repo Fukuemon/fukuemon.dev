@@ -1,0 +1,297 @@
+{
+  "error.desktop": [
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
+      "name": "ページ見出し",
+      "testid": "playground-code-heading",
+      "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": []
+    },
+    {
+      "name": "保存の状態のヘルプ",
+      "kind": "操作",
+      "testid": "playground-code-help",
+      "ancestors": []
+    },
+    {
+      "name": "「ライセンス」リンク",
+      "kind": "操作",
+      "testid": "playground-code-licenses",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
+      "ancestors": []
+    },
+    {
+      "name": "「実行」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "ファイルの一覧",
+      "kind": "操作",
+      "testid": "playground-code-files",
+      "ancestors": []
+    },
+    {
+      "name": "ダイアログ本体",
+      "testid": "playground-code-file-move-dialog",
+      "ancestors": ["ファイルの一覧"]
+    },
+    {
+      "name": "ダイアログ見出し",
+      "testid": "playground-code-file-move-dialog-title",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "移す先のディレクトリ一覧",
+      "kind": "入力",
+      "testid": "playground-code-file-move-dialog-tree",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "移す先の誤りの文",
+      "testid": "playground-code-file-move-dialog-error",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "「やめる」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-move-dialog-cancel",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "「移動する」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-move-dialog-submit",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "ファイルのタブ",
+      "kind": "操作",
+      "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "エディタ",
+      "kind": "入力",
+      "testid": "playground-code-editor",
+      "ancestors": []
+    },
+    {
+      "name": "パンくず",
+      "testid": "playground-code-breadcrumbs",
+      "ancestors": ["エディタ"]
+    },
+    {
+      "name": "「再読み込み」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-reload",
+      "ancestors": []
+    },
+    {
+      "name": "URL の入力欄",
+      "kind": "入力",
+      "testid": "playground-code-url",
+      "ancestors": []
+    },
+    {
+      "name": "プレビュー",
+      "testid": "playground-code-preview",
+      "ancestors": []
+    },
+    {
+      "name": "パネルのタブ",
+      "kind": "操作",
+      "testid": "playground-code-panel-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「実行環境を起動し直す」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-restart",
+      "ancestors": ["パネルのタブ"]
+    },
+    {
+      "name": "ログ",
+      "testid": "playground-code-log",
+      "ancestors": ["パネルのタブ"]
+    },
+    {
+      "testid": "playground-code-log-lines",
+      "ancestors": ["パネルのタブ", "ログ"]
+    },
+    {
+      "name": "ステータスバー",
+      "testid": "playground-code-status-bar",
+      "ancestors": []
+    },
+    {
+      "name": "キーの一覧",
+      "kind": "操作",
+      "testid": "playground-code-shortcuts",
+      "ancestors": ["ステータスバー"]
+    }
+  ],
+  "selecting.desktop": [
+    {
+      "name": "「プレイグラウンド」リンク",
+      "kind": "操作",
+      "testid": "playground-code-header-list",
+      "ancestors": []
+    },
+    {
+      "name": "ページ見出し",
+      "testid": "playground-code-heading",
+      "ancestors": []
+    },
+    {
+      "name": "プロジェクトの名前",
+      "kind": "操作",
+      "testid": "playground-code-sample-menu",
+      "ancestors": []
+    },
+    {
+      "name": "保存の状態",
+      "testid": "playground-code-save-status",
+      "ancestors": []
+    },
+    {
+      "name": "保存の状態のヘルプ",
+      "kind": "操作",
+      "testid": "playground-code-help",
+      "ancestors": []
+    },
+    {
+      "name": "「ライセンス」リンク",
+      "kind": "操作",
+      "testid": "playground-code-licenses",
+      "ancestors": []
+    },
+    {
+      "name": "「保存」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-save",
+      "ancestors": []
+    },
+    {
+      "name": "「実行」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-run",
+      "ancestors": []
+    },
+    {
+      "name": "ファイルの一覧",
+      "kind": "操作",
+      "testid": "playground-code-files",
+      "ancestors": []
+    },
+    {
+      "name": "ダイアログ本体",
+      "testid": "playground-code-file-move-dialog",
+      "ancestors": ["ファイルの一覧"]
+    },
+    {
+      "name": "ダイアログ見出し",
+      "testid": "playground-code-file-move-dialog-title",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "移す先のディレクトリ一覧",
+      "kind": "入力",
+      "testid": "playground-code-file-move-dialog-tree",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "「やめる」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-move-dialog-cancel",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "「移動する」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-file-move-dialog-submit",
+      "ancestors": ["ファイルの一覧", "ダイアログ本体"]
+    },
+    {
+      "name": "ファイルのタブ",
+      "kind": "操作",
+      "testid": "playground-code-file-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "エディタ",
+      "kind": "入力",
+      "testid": "playground-code-editor",
+      "ancestors": []
+    },
+    {
+      "name": "パンくず",
+      "testid": "playground-code-breadcrumbs",
+      "ancestors": ["エディタ"]
+    },
+    {
+      "name": "「再読み込み」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-reload",
+      "ancestors": []
+    },
+    {
+      "name": "URL の入力欄",
+      "kind": "入力",
+      "testid": "playground-code-url",
+      "ancestors": []
+    },
+    {
+      "name": "プレビュー",
+      "testid": "playground-code-preview",
+      "ancestors": []
+    },
+    {
+      "name": "パネルのタブ",
+      "kind": "操作",
+      "testid": "playground-code-panel-tabs",
+      "ancestors": []
+    },
+    {
+      "name": "「実行環境を起動し直す」ボタン",
+      "kind": "操作",
+      "testid": "playground-code-restart",
+      "ancestors": ["パネルのタブ"]
+    },
+    {
+      "name": "ログ",
+      "testid": "playground-code-log",
+      "ancestors": ["パネルのタブ"]
+    },
+    {
+      "testid": "playground-code-log-lines",
+      "ancestors": ["パネルのタブ", "ログ"]
+    },
+    {
+      "name": "ステータスバー",
+      "testid": "playground-code-status-bar",
+      "ancestors": []
+    },
+    {
+      "name": "キーの一覧",
+      "kind": "操作",
+      "testid": "playground-code-shortcuts",
+      "ancestors": ["ステータスバー"]
+    }
+  ]
+}
