@@ -31,6 +31,7 @@ function extensionOf(path: string): string {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 }
 
+/** エディタで色を付ける言語。JavaScript の系統は、JSX と TypeScript の有無を持つ。 */
 export type Language = { kind: "javascript"; jsx: boolean; typescript: boolean } | { kind: "json" };
 
 /** ファイルの拡張子から、エディタで色を付ける言語を決める。決まらないときは undefined で、色を付けない。 */

@@ -19,6 +19,7 @@ type NeedleOptions = {
   readonly clip?: (pts: readonly Vec2[]) => readonly (readonly Vec2[])[];
 };
 
+/** 墨の絵の線と淡い円を溜める筆。描くメソッドは `strokes` と `tints` に足し、`t0` は描き始める時刻（ms）である。 */
 export type Brush = {
   readonly strokes: readonly Stroke[];
   readonly tints: readonly Tint[];

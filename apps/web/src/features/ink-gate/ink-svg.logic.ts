@@ -28,6 +28,7 @@ export function pathData(pts: readonly (readonly [number, number])[]): string {
   return d;
 }
 
+/** 線を SVG の要素にした結果。 */
 export type RenderedLayers = {
   /** 層ごとの、線 1 本を包む `<g>` の文字列の列 */
   readonly layers: Readonly<Record<Layer, readonly string[]>>;
@@ -96,6 +97,7 @@ const DEFS =
   '<radialGradient id="g-pine"><stop offset="0" stop-color="var(--art-pine)"/><stop offset="1" stop-color="var(--art-pine)" stop-opacity="0"/></radialGradient>' +
   "</defs>";
 
+/** 墨の絵の SVG の文字列と、描いた線と `path` の数。 */
 export type InkSvg = {
   readonly svg: string;
   readonly strokes: number;

@@ -37,6 +37,7 @@ const dialog = (
   states,
 });
 
+/** コードの画面とそのダイアログ、一覧、ライセンスの画面の撮る状態。画面仕様書の 1 ファイルが 1 件に当たる。 */
 export const PLAYGROUND_SCREENS: readonly PlaygroundScreen[] = [
   {
     screenId: "playground-code",

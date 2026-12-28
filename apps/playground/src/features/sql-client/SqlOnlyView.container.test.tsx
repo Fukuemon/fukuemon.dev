@@ -182,6 +182,91 @@ describe("SqlOnlyView の狭い配置", () => {
   });
 });
 
+describe("SqlOnlyView の広い配置", () => {
+  const rows = Array.from({ length: 150 }, (_, index) => [index + 1]);
+  const manyRows: SqlResponse = {
+    results: [
+      {
+        fields: ["id"],
+        fieldTypes: [23],
+        rows,
+        affectedRows: 0,
+        totalRows: rows.length,
+        truncated: false,
+      },
+    ],
+    ms: 1,
+  };
+  const manyRowsSession = () =>
+    createSession(() => ({ ...fakeDatabase(), run: async () => manyRows }));
+
+  const panelTab = (label: string) =>
+    [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        '[data-testid="playground-code-panel-tabs"] [role="tab"]',
+      ),
+    ].find((element) => element.textContent === label);
+  const selectedPanelTab = () =>
+    container.querySelector(
+      '[data-testid="playground-code-panel-tabs"] [role="tab"][aria-selected="true"]',
+    )?.textContent;
+  const resultText = () => byTestId("playground-code-sql-result")?.textContent;
+
+  beforeEach(() => {
+    layout.narrow = false;
+  });
+
+  it("「ER 図」を開いて「結果」に戻っても、入力欄の SQL、結果の表、ページの位置が残る", async () => {
+    await mount(manyRowsSession());
+    await act(async () => byTestId("playground-code-sql-run")?.click());
+    const next = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "次のページ",
+    );
+    await act(async () => next?.click());
+    expect(resultText()).toContain("2 / 2");
+
+    await act(async () => panelTab("ER 図")?.click());
+    expect(byTestId("playground-code-er")).not.toBeNull();
+    await act(async () => panelTab("結果")?.click());
+
+    expect(byTestId("playground-code-er")).toBeNull();
+    expect(resultText()).toContain("2 / 2");
+    expect(byTestId("playground-code-sql-query")?.textContent).toContain("select 1;");
+  });
+
+  it("「ER 図」を開いたまま実行すると、「結果」に移る", async () => {
+    await mount(manyRowsSession());
+    await act(async () => panelTab("ER 図")?.click());
+    await act(async () => byTestId("playground-code-sql-run")?.click());
+    expect(selectedPanelTab()).toBe("結果");
+    expect(resultText()).toContain("1 / 2");
+  });
+
+  it("実行に成功した後も、矢印のキーで移った先のタブがフォーカスを持つ", async () => {
+    await mount(manyRowsSession());
+    await act(async () => byTestId("playground-code-sql-run")?.click());
+    const press = (key: string) =>
+      act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    act(() => panelTab("結果")?.focus());
+
+    await press("ArrowRight");
+    expect(selectedPanelTab()).toBe("ER 図");
+    expect(document.activeElement).toBe(panelTab("ER 図"));
+    await press("ArrowLeft");
+    expect(selectedPanelTab()).toBe("結果");
+    expect(document.activeElement).toBe(panelTab("結果"));
+  });
+
+  it("テーブルの名前を押すと、SELECT 文をエディタに足す", async () => {
+    const session = createSession();
+    await mount(session);
+    await act(async () => byTestId("playground-code-table-name-todos")?.click());
+    expect(session.query.getSnapshot()).toBe("select 1;\nSELECT * FROM todos LIMIT 100;");
+  });
+});
+
 describe("SqlOnlyView のサンプル切り替え確認", () => {
   const emptyResult = {
     fields: [],

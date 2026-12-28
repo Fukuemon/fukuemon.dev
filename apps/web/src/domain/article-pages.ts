@@ -22,6 +22,7 @@ export function isPublic(data: Pick<ArticleData, "status">, dev: boolean): boole
   return dev || data.status === "published";
 }
 
+/** 記事のページのパス。末尾のスラッシュは付けない。 */
 export function articleHref(id: string): string {
   return `/articles/${id}`;
 }

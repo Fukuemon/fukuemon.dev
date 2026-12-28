@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 // constraint: トップのプロフィールの活動のリンクは、apps/web/src/features/profile/profile.logic.ts の roles の並びと同じ順にする
+/** トップのプロフィールの活動のリンクの、表示の名前と URL の期待値。 */
 export const PROFILE_ACTIVITIES = [
   { name: "GDG Greater Kwansai", url: "https://x.com/gdgkwansai" },
   { name: "Alpha+Project", url: "https://greek-academy.org/" },

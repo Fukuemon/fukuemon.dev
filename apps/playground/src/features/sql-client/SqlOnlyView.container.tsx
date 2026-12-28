@@ -40,6 +40,7 @@ import styles from "./SqlOnlyView.module.css";
  * 埋め込まないときは、ページのヘッダにプロジェクトの名前、「初期の状態に戻す」、保存の状態を置き、狭い配置では「初期の状態に戻す」と保存の状態のヘルプを「…」のメニューに入れる。
  * 埋め込むときはヘッダを出さないので、「初期の状態に戻す」を SQL の実行の行に置く。
  * 通知の件数は、画面の下の状態の行に出す。
+ * 広い配置では、左にテーブルの一覧、右の上に SQL の入力欄、下に「結果」と「ER 図」のタブを置き、画面の高さに収める。
  */
 export function SqlOnlyView({
   session,
@@ -77,7 +78,7 @@ export function SqlOnlyView({
     databaseVersion,
   } = useSqlSessionState(session);
   const [pane, setPane] = useState("input");
-  const [panel, setPanel] = useState<"sql" | "er">("sql");
+  const [panel, setPanel] = useState<"result" | "er">("result");
   const [openTables, toggleTable] = useOpenTables();
   const [editorStates] = useState<EditorStates>(() => new Map());
   const [seenResets, setSeenResets] = useState(resets);
@@ -171,7 +172,13 @@ export function SqlOnlyView({
       embedded={embedded}
       shown={{ value: shown }}
       onChange={session.setQuery}
-      onRun={session.execute}
+      onRun={(sql) => {
+        setPanel("result");
+        return session.execute(sql);
+      }}
+      renderWideResults={(parts) => (
+        <SqlPanels {...parts} er={erDiagram} onSelect={setPanel} selected={panel} />
+      )}
       panes={{
         selected: pane,
         onSelect: setPane,
@@ -244,9 +251,7 @@ export function SqlOnlyView({
       ) : (
         <div className={styles["layout"]}>
           <aside className={styles["aside"]}>{tableList}</aside>
-          <div className={styles["main"]}>
-            <SqlPanels er={erDiagram} onSelect={setPanel} selected={panel} sql={sqlConsole} />
-          </div>
+          <div className={styles["main"]}>{sqlConsole}</div>
         </div>
       )}
       {!narrow && (

@@ -10,6 +10,7 @@ import { listArticlePaths, renderArticle, type ArticlePageProps } from "../../in
 
 const ISO_DATE_LENGTH = 10;
 
+/** 公開する記事ごとに、ページを書き出す。 */
 export const getStaticPaths = listArticlePaths;
 
 type Props = ArticlePageProps;

@@ -15,13 +15,16 @@ const DOUBLE_PRECISION_OID = 701;
 const HEX_RADIX = 16;
 const HEX_DIGITS_PER_BYTE = 2;
 
+/** 結果の表で選べる、1 ページの行の数。 */
 export const PAGE_SIZES = [
   PAGE_SIZE_SMALL,
   PAGE_SIZE_MEDIUM,
   PAGE_SIZE_LARGE,
   PAGE_SIZE_MAX,
 ] as const;
+/** 1 ページの行の数。`PAGE_SIZES` のどれかである。 */
 export type PageSize = (typeof PAGE_SIZES)[number];
+/** 開いた直後の 1 ページの行の数。 */
 export const DEFAULT_PAGE_SIZE: PageSize = 100;
 
 /** かかった時間のミリ秒を、小数第 1 位までの表示にする。 */

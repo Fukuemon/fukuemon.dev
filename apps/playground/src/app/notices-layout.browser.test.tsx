@@ -943,6 +943,36 @@ describe("観点 5: 端末を開いた狭い幅の Toast", () => {
   });
 });
 
+describe("SQL の広い配置の「結果、ER 図」のタブと Toast", () => {
+  it.each(["初期化の失敗", "保存の失敗"])(
+    "768×500 で下の領域を最小にしても、%sの Toast はタブの列に重ならない",
+    async (failure) => {
+      await page.viewport(768, 500);
+      await renderSql({
+        session: noisySqlSession({
+          reset: () => Promise.reject(new Error("reset")),
+          status: createStore({ kind: "ready" } as const),
+        }),
+        embedded: false,
+      });
+      const separator = screen.getByRole("separator", { name: "エディタと結果の高さ" });
+      act(() => separator.focus());
+      fireEvent.keyDown(separator, { key: "End" });
+      // constraint: 保存の失敗の Toast は開いた時点で出ている。初期化の失敗の Toast は背が高く、実行の行を避けるだけでタブの列より上に出る
+      if (failure === "初期化の失敗") {
+        fireEvent.click(await screen.findByTestId("playground-code-reset"));
+        fireEvent.click(byId("reset-dialog-submit"));
+      }
+      const toast = await screen.findByTestId("playground-code-toast");
+      await nextFrames();
+      expect(toast.textContent).toContain(
+        failure === "初期化の失敗" ? "初期の状態に戻せませんでした" : "保存できませんでした",
+      );
+      expect(overlap(toast, screen.getByRole("tablist", { name: "結果、ER 図" }))).toBe(0);
+    },
+  );
+});
+
 describe("ペインの位置", () => {
   it.each([
     [1280, 800],

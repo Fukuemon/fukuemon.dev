@@ -2,6 +2,7 @@ import type { DatabaseStatus } from "@fukuemon/sql-runtime";
 
 import { useNoticeWhile } from "../notices/useNotices";
 
+/** DB が止まった通知の題。通知と、結果の表示で同じ文にする。 */
 export const DATABASE_STOPPED_TITLE = "DB が停止しました";
 const TRANSACTION_TITLE = "トランザクションが開いたままです";
 

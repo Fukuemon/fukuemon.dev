@@ -24,6 +24,7 @@ const CODE = new Set([
 const DOCUMENT = new Set(["md", "mdx", "txt"]);
 const DATA = new Set(["json", "yaml", "yml", "toml", "env"]);
 
+/** 名前の最後の「.」の後の拡張子から、ファイルの印の系統を決める。大文字と小文字は区別せず、当てはまらないときは `other` を返す。 */
 export function fileKindOf(name: string): FileKind {
   const extension = name.includes(".") ? (name.split(".").at(-1)?.toLowerCase() ?? "") : "";
   if (CODE.has(extension)) return "code";
@@ -59,6 +60,7 @@ const badgeOf = (name: string) => {
   );
 };
 
+/** FileIcon の props。name は kind が file のとき、isOpen は directory のときだけ使う。 */
 export type FileIconProps = {
   kind: "file" | "directory";
   /** ファイルの名前。拡張子から系統を決める。 */

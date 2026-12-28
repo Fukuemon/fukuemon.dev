@@ -5,6 +5,7 @@ import type { SqlSession } from "./session.adapter";
 const noop = () => {};
 const done = async () => {};
 
+/** すぐに使える状態の偽の SqlSession を作る。overrides に渡したメンバーだけを差し替える。 */
 export const fakeSqlSession = (overrides: Partial<SqlSession> = {}): SqlSession => ({
   status: createStore({ kind: "ready" }),
   phase: createStore({ kind: "idle" }),

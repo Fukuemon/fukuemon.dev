@@ -4,6 +4,7 @@ import { Button } from "../../base/Button/Button";
 import { Dialog } from "../../base/Dialog/Dialog";
 import type { ElementMark } from "../../base/element-mark";
 
+/** 失う操作の前の確認のダイアログの props。開閉の状態は呼ぶ側が持つ。 */
 export type ConfirmDialogProps = {
   /** true の間、ダイアログを開く。 */
   isOpen: boolean;
@@ -44,6 +45,21 @@ export type ConfirmDialogProps = {
 /**
  * データを失う操作を確定する前の確認。Dialog と Button を組み、確定のボタンを danger にする。
  * 開くと、やめるのボタンにフォーカスを当てる。Enter のキーを続けて押しても、誤って確定しないためである。
+ *
+ * @param props - 開閉の状態、題、本文と、確定とやめる操作
+ * @returns やめると確定のボタンを下端に持つ Dialog の要素。閉じている間も `<dialog>` を描く
+ * @example
+ * ```tsx
+ * <ConfirmDialog
+ *   isOpen={isOpen}
+ *   title="メモを削除しますか"
+ *   confirmLabel="削除する"
+ *   onConfirm={remove}
+ *   onCancel={close}
+ * >
+ *   削除したメモは戻せません。
+ * </ConfirmDialog>
+ * ```
  */
 export function ConfirmDialog({
   isOpen,

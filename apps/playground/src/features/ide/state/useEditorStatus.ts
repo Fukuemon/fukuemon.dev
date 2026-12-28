@@ -9,6 +9,7 @@ export type EditorStatus = { path: string; line: number; column: number; indent:
 /** エディタの状態をステータスバーへ渡し、開いた直後のフォーカスを 1 度だけ置く入れ物。配置を替えても残すよう、画面に 1 つ持つ。 */
 export type EditorStatusStore = ReturnType<typeof createEditorStatusStore>;
 
+/** エディタの状態の入れ物を画面に配る。provider が無いときは undefined になる。 */
 export const EditorStatusContext = createContext<EditorStatusStore | undefined>(undefined);
 
 /** ステータスバーとエディタが、画面の入れ物を読む。入れ物の外では undefined になる。 */
@@ -36,6 +37,7 @@ function statusOf(path: string, state: EditorState): EditorStatus {
   };
 }
 
+/** 画面に 1 つ持つエディタの状態の入れ物を作る。autoFocus を false にすると、作ったエディタにフォーカスを置かない。 */
 export function createEditorStatusStore({ autoFocus = true }: { autoFocus?: boolean } = {}) {
   let snapshot: EditorStatus | undefined;
   let opened = false;

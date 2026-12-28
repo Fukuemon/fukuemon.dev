@@ -3,8 +3,10 @@ import { previewPort } from "@fukuemon/e2e/config";
 
 const PORT = await previewPort();
 
-// サイトの E2E の config。ビルドした apps/web/dist/ を astro preview で配信して流し、dev server を対象にしない（context/testing.md）
-// BASE_URL を渡したときは配信を立てない。渡した URL のサイトは、流す人が先に立てておく
+/**
+ * サイトの E2E の config。ビルドした apps/web/dist/ を astro preview で配信して流し、dev server を対象にしない（context/testing.md）
+ * BASE_URL を渡したときは配信を立てない。渡した URL のサイトは、流す人が先に立てておく。
+ */
 export default defineConfig({
   testDir: "./tests/specs",
   testMatch: "**/*.e2e.ts",

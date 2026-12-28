@@ -33,6 +33,7 @@ function seriesHref(name: string): string {
   return `/series/${name}`;
 }
 
+/** 記事の 1 本から、一覧とフィードに出す参照を作る。series は id の先頭のディレクトリ名で、シリーズに入らない記事では undefined になる。 */
 export function toContentRef(a: ArticleListSource): ContentRef {
   const { contentId, format, title, description, tags, publishedAt } = a.data;
   return {
