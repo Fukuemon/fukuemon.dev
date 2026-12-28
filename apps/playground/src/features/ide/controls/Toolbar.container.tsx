@@ -16,6 +16,7 @@ import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-it
 import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
 import { useManualSave } from "../../../shared/notices/useManualSave";
+import { usePendingResetToast } from "../../../shared/notices/usePendingResetToast";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
 import type { NodeSession } from "../session/session.adapter";
@@ -68,6 +69,7 @@ export function Toolbar({
     run,
     runRef,
     confirming,
+    pendingState,
     openConfirm,
     cancelConfirm,
     resetting,
@@ -110,9 +112,12 @@ export function Toolbar({
         if (noticeTitle() !== pressedTitle) kept = false;
       }),
     );
+    const wasPending = session.pendingReset.state.getSnapshot() !== "none";
     const outcome = await session.save().finally(() => {
       for (const unsubscribe of unsubscribes) unsubscribe();
     });
+    // constraint: 確定できずにやめた保存は、知らせない
+    if (wasPending && outcome.result === "failed") return { ...outcome, failure: undefined };
     const { result } = outcome;
     const resultNotice = saveAlertNotice({
       hidden: false,
@@ -145,6 +150,12 @@ export function Toolbar({
     shortcutsRef.current = actions;
   });
   const compact = useNarrowWidth();
+  const pending = pendingState !== "none";
+  usePendingResetToast({
+    pending: pendingState === "pending",
+    undo: session.pendingReset.undo,
+    expire: () => void session.pendingReset.commit(),
+  });
   useToolbarNotices({
     onSave: save,
     saveAlert,
@@ -155,7 +166,7 @@ export function Toolbar({
     reloadNotice,
     resetFailed,
     restartReadFailed,
-    versionChanged,
+    versionChanged: versionChanged && !pending,
     onRestart: () => void session.restart(),
     onShowLog,
     onResetRequest: openConfirm,
@@ -193,6 +204,11 @@ export function Toolbar({
                 saveFailed,
                 savePending,
               })}
+              beforeSwitch={() =>
+                session.pendingReset.state.getSnapshot() === "none"
+                  ? undefined
+                  : session.pendingReset.commit({ leaving: true })
+              }
               options={SAMPLE_OPTIONS}
               projectName={session.projectName}
             />
@@ -245,7 +261,7 @@ export function Toolbar({
                       label: "初期の状態に戻す",
                       onSelect: openConfirm,
                       isDanger: true,
-                      isDisabled: busy || running,
+                      isDisabled: busy || running || pending,
                       mark: {
                         "data-element": "メニューの「初期の状態に戻す」",
                         "data-kind": "操作" as const,

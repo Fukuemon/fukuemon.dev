@@ -243,6 +243,10 @@ export function SqlOnlyView({
           sampleMenu={
             sample && {
               sample,
+              beforeSwitch: () =>
+                pending.state.getSnapshot() === "none"
+                  ? undefined
+                  : pending.commit({ leaving: true }),
               needsConfirm: needsSwitchConfirm({
                 overLimit: false,
                 saveFailed,

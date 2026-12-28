@@ -32,7 +32,13 @@ export function SqlHeader({
 }: {
   title?: ReactNode;
   projectName: string;
-  sampleMenu: undefined | { sample: Sample; needsConfirm: boolean };
+  sampleMenu:
+    | undefined
+    | {
+        sample: Sample;
+        needsConfirm: boolean;
+        beforeSwitch: () => Promise<boolean> | undefined;
+      };
   saveLabel: string;
   /** 保存の通知を出していて、保存の状態を並べないときに true にする。 */
   saveHidden: boolean;
@@ -55,6 +61,7 @@ export function SqlHeader({
           <SampleMenu
             currentId={sampleMenu.sample.id}
             needsConfirm={sampleMenu.needsConfirm}
+            beforeSwitch={sampleMenu.beforeSwitch}
             options={SAMPLE_OPTIONS}
             projectName={projectName}
           />
