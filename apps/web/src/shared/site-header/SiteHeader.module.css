@@ -85,29 +85,24 @@
   display: none;
 }
 
-/* constraint: 庭の上では帯が出る前のロゴを面なしで庭の絵に重ねるので、色とフォーカスの輪の色を本文の文字と同じにする。--scroll-text が入る前は、時間帯のトークンを使う */
-:global(html.stage-on) .header:not([data-scrolled]) .logo {
-  --app-color-focus: var(--scroll-text, var(--app-color-garden-ink-day));
-  --app-focus-halo: var(--scroll-margin-color, transparent);
+/* constraint: 庭の上では帯が出る前のロゴを面なしで庭の絵に重ねるので、色とフォーカスの輪の色を本文の文字と同じにする。庭を描くまではテーマの色の面に載るので、テーマの色のままにする */
+:global(html.stage-on.garden-ready) .header:not([data-scrolled]) .logo {
+  --app-color-focus: var(--scroll-text);
+  --app-focus-halo: var(--scroll-margin-color);
 
   color: var(--app-color-focus);
 }
 
-:global(html.stage-on[data-time="night"]) .header:not([data-scrolled]) .logo {
-  --app-color-focus: var(--scroll-text, var(--app-color-garden-ink-night));
-}
-
-/* constraint: 軒と枝に重なってもロゴの形が分かるように、字のまわりを庭の余白の色でぼかす。--scroll-margin-color が入る前は庭の絵が見えないので、ぼかさない */
-:global(html.stage-on) .header:not([data-scrolled]) .sign {
-  filter: drop-shadow(0 0 2px var(--scroll-margin-color, transparent))
-    drop-shadow(0 0 2px var(--scroll-margin-color, transparent))
-    drop-shadow(0 0 2px var(--scroll-margin-color, transparent))
-    drop-shadow(0 0 2px var(--scroll-margin-color, transparent));
+/* constraint: 軒と枝に重なってもロゴの形が分かるように、字のまわりを庭の余白の色でぼかす */
+:global(html.stage-on.garden-ready) .header:not([data-scrolled]) .sign {
+  filter: drop-shadow(0 0 2px var(--scroll-margin-color))
+    drop-shadow(0 0 2px var(--scroll-margin-color)) drop-shadow(0 0 2px var(--scroll-margin-color))
+    drop-shadow(0 0 2px var(--scroll-margin-color));
 }
 
 /* constraint: forced-colors はロゴをシステムの色にするが filter は消さず、庭の色のぼかしが残るので、ここで消す */
 @media (forced-colors: active) {
-  :global(html.stage-on) .header:not([data-scrolled]) .sign {
+  :global(html.stage-on.garden-ready) .header:not([data-scrolled]) .sign {
     filter: none;
   }
 }

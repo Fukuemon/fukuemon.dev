@@ -3,11 +3,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { gardenStage, htmlElement } from "../../selectors/garden";
 import { articlesNavLink, siteHeaderLogo, siteHeaderLogoSign } from "../../selectors/site-header";
 import { openStillGarden } from "../../widgets/actions/open-garden";
+import { pauseClock } from "../../widgets/actions/pause-clock";
 import { presetSettings } from "../../widgets/actions/preset-settings";
 import { scrollToY } from "../../widgets/actions/scroll-to-y";
 import { seenBefore } from "../../widgets/actions/seen-before";
 
 const ARTICLE = "/articles/article-elements/body-and-figure";
+const BUNDLE = "**/_astro/garden-entry.adapter-*.js";
 
 // constraint: 庭の昼の暗い字と見分けるため、字の明るいダークのテーマで比べる
 test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
@@ -85,19 +87,35 @@ test.describe("庭の上のロゴの色", () => {
     await expect.poll(() => logoColor(page)).toBe(await resolveColor(page, "var(--scroll-text)"));
   });
 
-  for (const [time, token] of [
-    ["day", "--app-color-garden-ink-day"],
-    ["night", "--app-color-garden-ink-night"],
+  for (const { time, colorScheme, name } of [
+    { time: "day", colorScheme: "dark", name: "昼の庭をダークのテーマで開き" },
+    { time: "night", colorScheme: "light", name: "夜の庭をライトのテーマで開き" },
   ] as const) {
-    test(`${time} の庭で本文の文字の色が入る前の場合、ロゴが時間帯のトークンの色になること`, async ({
+    test(`${name}、庭が描ける前の場合、ロゴと輪がテーマの色で、ぼかしが無いこと`, async ({
       page,
     }) => {
+      await page.emulateMedia({ colorScheme });
       await seenBefore(page);
       await presetSettings(page, { motion: "off", season: "summer", time });
-      await page.goto("/");
-      await expect(htmlElement(page)).toHaveClass(/garden-ready/);
-      await page.evaluate(() => document.documentElement.style.removeProperty("--scroll-text"));
-      await expect.poll(() => logoColor(page)).toBe(await resolveColor(page, `var(${token})`));
+      // constraint: 場面のバンドルが届かないと 6 秒でふつうのページに戻るので、時計を止める
+      await page.clock.install();
+      await pauseClock(page);
+      await page.route(BUNDLE, () => {});
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(htmlElement(page)).toHaveClass(/stage-on/);
+      await expect
+        .poll(() => logoColor(page))
+        .toBe(await resolveColor(page, "var(--app-color-text)"));
+      await expect.poll(() => logoBlur(page)).toBe("none");
+      await focusLogoByKeyboard(page);
+      await expect(siteHeaderLogo(page)).toHaveCSS("outline-style", "solid");
+      await expect(siteHeaderLogo(page)).toHaveCSS(
+        "outline-color",
+        await resolveColor(page, "var(--app-color-focus)"),
+      );
+      const clear = await resolveColor(page, "transparent");
+      await expect.poll(() => logoOuterRing(page)).toContain(clear);
+      await expect(htmlElement(page)).not.toHaveClass(/garden-ready/);
     });
   }
 
@@ -148,18 +166,4 @@ test.describe("庭の上のロゴの色", () => {
       await expect.poll(() => logoBlur(page)).toBe("none");
     });
   }
-
-  test("余白の色が入る前の場合、ぼかしと外側の輪が無く、ロゴの色の輪が出ること", async ({
-    page,
-  }) => {
-    await openStillGarden(page);
-    await page.evaluate(() =>
-      document.documentElement.style.removeProperty("--scroll-margin-color"),
-    );
-    await focusLogoByKeyboard(page);
-    await expectSingleRing(page);
-    const clear = await resolveColor(page, "transparent");
-    await expect.poll(() => logoBlur(page)).toContain(`drop-shadow(${clear}`);
-    await expect.poll(() => logoOuterRing(page)).toContain(clear);
-  });
 });
