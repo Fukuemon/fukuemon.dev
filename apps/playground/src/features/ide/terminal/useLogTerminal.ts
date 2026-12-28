@@ -25,6 +25,19 @@ const isMac = /Mac/.test(globalThis.navigator?.platform ?? "");
 const paneBackground = (element: Element) =>
   getComputedStyle(element).getPropertyValue("--app-color-surface-pane").trim() || undefined;
 
+const HEX_COLOR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+const HEX_RADIX = 16;
+
+/** 起動前の案内の行。デザインシステムの控えめな文字の色で描き、色を読めないときは本文の色にする。 */
+const hintLine = (text: string, element: Element) => {
+  const color = getComputedStyle(element).getPropertyValue("--app-color-text-secondary").trim();
+  const channels = HEX_COLOR.exec(color)
+    ?.slice(1)
+    .map((channel) => Number.parseInt(channel, HEX_RADIX));
+  const start = channels ? `\u001B[38;2;${channels.join(";")}m` : "";
+  return `${start}${text}\u001B[0m\r\n`;
+};
+
 /** 入力をログの端末に送る。端末に送る全ての入力は、ここを通して onInput にも渡す。onInput が失敗しても入力は送る。 */
 const send = (log: LogTerminal, onInput: ((data: string) => void) | undefined, data: string) => {
   try {
@@ -101,10 +114,9 @@ export function useLogTerminal({
     let input: { dispose: () => void } | undefined;
     let disposed = false;
     const existing = log.output.read();
-    hintShownRef.current = existing === "" && idleHintRef.current !== undefined;
-    const initial = hintShownRef.current
-      ? `\u001B[2m${idleHintRef.current}\u001B[0m\r\n`
-      : existing;
+    const hint = existing === "" ? idleHintRef.current : undefined;
+    hintShownRef.current = hint !== undefined;
+    const initial = hint === undefined ? existing : hintLine(hint, parent);
     terminal.write(initial, () => {
       if (disposed) return;
       input = terminal.onData((data) => {
@@ -169,11 +181,18 @@ export function useLogTerminal({
     });
   }, [idleHint, log]);
 
+  const drawnThemeRef = useRef(theme);
   useEffect(() => {
     const parent = parentRef.current;
-    if (terminalRef.current && parent) {
-      terminalRef.current.options.theme = toXtermTheme(theme, paneBackground(parent));
+    const terminal = terminalRef.current;
+    if (!terminal || !parent) return;
+    terminal.options.theme = toXtermTheme(theme, paneBackground(parent));
+    // constraint: 案内の色は書いた時の値で残るので、テーマが替わったら書き直す
+    const hint = idleHintRef.current;
+    if (drawnThemeRef.current !== theme && hintShownRef.current && hint !== undefined) {
+      terminal.write(RESET_TERMINAL + hintLine(hint, parent));
     }
+    drawnThemeRef.current = theme;
   }, [theme]);
 
   const textOpen = text !== undefined;

@@ -257,11 +257,28 @@ describe("LogTerminalView の入力の読み取り", () => {
 });
 
 describe("LogTerminalView の起動前の案内", () => {
-  it("出力が空で idleHint があるときは、最初の行に薄い色で案内を出す", () => {
+  it("出力が空で idleHint があるときは、最初の行に控えめな文字の色で案内を出す", () => {
+    const style = window.getComputedStyle.bind(window);
+    const spy = vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+      const computed = style(element);
+      vi.spyOn(computed, "getPropertyValue").mockImplementation((name) =>
+        name === "--app-color-text-secondary" ? "#4f5355" : "",
+      );
+      return computed;
+    });
     show(fakeLog(), undefined, "文字を入力すると、実行環境を起動します。");
     expect(written).toStrictEqual([
-      "\u001B[2m文字を入力すると、実行環境を起動します。\u001B[0m\r\n",
+      "\u001B[38;2;79;83;85m文字を入力すると、実行環境を起動します。\u001B[0m\r\n",
     ]);
+    spy.mockRestore();
+  });
+
+  it("案内を出している間にテーマが替わると、案内を書き直す", () => {
+    const log = fakeLog();
+    show(log, undefined, "案内");
+    show(log, undefined, "案内");
+    expect(written.join("").split("\u001Bc").at(-1)).toBe("案内\u001B[0m\r\n");
+    expect(written).toHaveLength(2);
   });
 
   it.each<[string, string, string | undefined, string]>([
