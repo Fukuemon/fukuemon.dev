@@ -176,9 +176,11 @@ export function createSqlSession(
     txStartMark = undefined;
     inTransaction.set(false);
   };
+  let stops = 0;
   // constraint: 停止した DB のトランザクションは残らないので、戻った後に開いたままと扱わない
   database.status.subscribe(() => {
     if (database.status.getSnapshot().kind !== "stopped") return;
+    stops += 1;
     if (unjudged()) markWritten();
     forgetTransaction();
   });
@@ -253,13 +255,16 @@ export function createSqlSession(
         const wasInTransaction = inTransaction.getSnapshot();
         // トランザクションが開いている間は検出用の SQL を実行しない。BEGIN の直後の SET TRANSACTION は最初のクエリより前に呼ぶ必要があり、SELECT を挟むと 25001 で失敗するため
         const before = wasInTransaction ? undefined : await readWriteMark();
+        const stopsBeforeRun = stops;
+        // constraint: 保存しない DB は停止すると初期の状態に戻るので、SQL を送った後に停止したときは書き換えた扱いを足さない
+        const reverted = () => writtenMark === undefined && stops !== stopsBeforeRun;
         let response: SqlResponse;
         try {
           response = await database.run(sql);
         } catch (error) {
           txStartMark = undefined;
           inTransaction.set(false);
-          markWritten();
+          if (!reverted()) markWritten();
           throw error;
         }
         const nowInTransaction = response.inTransaction === true;
@@ -272,10 +277,10 @@ export function createSqlSession(
           inTransaction.set(false);
           const after = await readWriteMark();
           const check = checkWrite(startMark, after, databaseWritten.getSnapshot());
-          if (
+          const changed =
             check.kind === "written" ||
-            (check.kind === "scan" && parseCommitted(await runOrUndefined(check.sql)))
-          ) {
+            (check.kind === "scan" && parseCommitted(await runOrUndefined(check.sql)));
+          if (changed && !reverted()) {
             markWritten();
           } else if (!databaseWritten.getSnapshot()) writtenMark?.unchanged();
         }

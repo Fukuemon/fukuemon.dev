@@ -1,5 +1,5 @@
 import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
-import { createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
+import { type InProcessDatabase, createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { describe, expect, it, vi } from "vitest";
 
@@ -1140,8 +1140,18 @@ describe("切り替えの確認に使う印", () => {
   );
 });
 
+/** target の SQL を DB に送った直後に、DB を停止する。 */
+const stoppingDuring = (fake: InProcessDatabase, target?: string): WorkerSqlDatabase => ({
+  ...fake.database,
+  run: (sql) => {
+    const sent = fake.database.run(sql);
+    if (sql === target) fake.stop();
+    return sent;
+  },
+});
+
 describe("Node の実行環境と同じ DB の、書き換えた印", () => {
-  const open = async (sql?: string) => {
+  const open = async (sql?: string, stopOn?: string) => {
     const values = new Map<string, string>();
     const writtenMark = createDatabaseWrittenMark("node/test", {
       storage: () => ({
@@ -1155,7 +1165,7 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
       initialSql: "create table t (id int)",
       storageName: "node/test",
     });
-    const session = createSqlSession(project, () => fake.database, {
+    const session = createSqlSession(project, () => stoppingDuring(fake, stopOn), {
       saved: { kind: "empty" },
       storage: {
         load: async () => ({ kind: "empty" }),
@@ -1258,6 +1268,55 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
       await session.execute("begin");
       stop();
       expect(session.databaseWritten.getSnapshot()).toBe(false);
+    },
+  );
+
+  const INSERT = "insert into t values (1)";
+  const openUnsaved = (stopOn: string) => {
+    const fake = createInProcessDatabase({ initialSql: "create table t (id int)" });
+    return createSqlSession(project, () => stoppingDuring(fake, stopOn));
+  };
+
+  it(
+    "保存しない DB は、トランザクションの中の SQL の実行の途中に停止しても書き換えた扱いにしない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const session = openUnsaved(INSERT);
+      await session.execute("begin");
+      await session.execute(INSERT);
+      expect(session.databaseWritten.getSnapshot()).toBe(false);
+    },
+  );
+
+  it(
+    "保存しない DB は、トランザクションの外の SQL の実行の途中に停止しても書き換えた扱いにしない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const session = openUnsaved(INSERT);
+      await session.execute(INSERT);
+      expect(session.databaseWritten.getSnapshot()).toBe(false);
+    },
+  );
+
+  it(
+    "保存しない DB は、停止の後に書き込むと書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const session = openUnsaved(INSERT);
+      await session.execute(INSERT);
+      await session.execute("insert into t values (2)");
+      expect(session.databaseWritten.getSnapshot()).toBe(true);
+    },
+  );
+
+  it(
+    "保存する DB は、トランザクションの中の SQL の実行の途中に停止すると書き換えた扱いにする",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { session } = await open(undefined, INSERT);
+      await session.execute("begin");
+      await session.execute(INSERT);
+      expect(session.databaseWritten.getSnapshot()).toBe(true);
     },
   );
 
