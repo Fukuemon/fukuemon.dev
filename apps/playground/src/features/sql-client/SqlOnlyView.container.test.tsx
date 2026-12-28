@@ -394,7 +394,7 @@ describe("SqlOnlyView の通知", () => {
   );
 
   it.each([false, true])(
-    "埋め込み=%s で保存に失敗すると通知し、「保存しました」と並べない",
+    "埋め込み=%s で保存に失敗すると通知し、「保存済み」と並べない",
     async (embedded) => {
       await open({ ...createSession(), saveFailed: createStore(true) }, { embedded });
       expect(notices()).toStrictEqual([
@@ -402,14 +402,14 @@ describe("SqlOnlyView の通知", () => {
           kind: "danger",
           label: "保存できませんでした",
           title: "保存できませんでした",
-          message: "次に SQL を変えたときに、もう一度保存します。",
+          message: "「保存」を押して、もう一度試してください。",
         },
       ]);
       expect(
-        spokenRoles("失敗: 保存できませんでした 次に SQL を変えたときに、もう一度保存します。"),
+        spokenRoles("失敗: 保存できませんでした 「保存」を押して、もう一度試してください。"),
       ).toStrictEqual(["alert"]);
       expect(toast()?.textContent).toContain("保存できませんでした");
-      expect(container.textContent).not.toContain("保存しました");
+      expect(container.textContent).not.toContain("保存済み");
     },
   );
 

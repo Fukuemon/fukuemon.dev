@@ -3,7 +3,7 @@ import { ToastProvider, ToastViewport } from "@fukuemon/ui";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { nodeHttpSample } from "../../../domain/samples/samples";
@@ -66,7 +66,17 @@ const testIds = (markup: string) =>
     .map(([, id]) => id)
     .filter((id) => !dialogTestIds.includes(id));
 
+// constraint: jsdom は matchMedia を持たない
+const stubWideScreen = () =>
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+
 describe("Toolbar", () => {
+  beforeEach(stubWideScreen);
+
   it("狭い配置では、名前、保存の状態、実行、「…」のメニューを 1 段に並べ、起動し直すと初期の状態に戻すをヘッダに置かない", () => {
     const markup = staticMarkup(
       <Toolbar
@@ -81,6 +91,7 @@ describe("Toolbar", () => {
     expect(markup).toContain("todo-app");
     expect(testIds(markup)).toStrictEqual([
       "playground-code-save-status",
+      "playground-code-save",
       "playground-code-run",
       "playground-code-menu",
     ]);
@@ -105,6 +116,7 @@ describe("Toolbar", () => {
       "playground-code-save-status",
       "playground-code-help",
       "playground-code-licenses",
+      "playground-code-save",
       "playground-code-run",
     ]);
   });
@@ -124,7 +136,7 @@ describe("Toolbar", () => {
         session={fakeSession({ bootFailed })}
       />,
     );
-    const ids = testIds(markup);
+    const ids = testIds(markup).filter((id) => id !== "playground-code-save");
     expect(ids.indexOf("playground-code-licenses")).toBe(ids.indexOf("playground-code-run") - 1);
     const anchor = /<a[^>]*data-testid="playground-code-licenses"[^>]*>/.exec(markup)?.[0];
     expect(anchor).toContain('href="/licenses/?material=node-http"');
@@ -162,6 +174,7 @@ describe("Toolbar", () => {
       "playground-code-save-status",
       "playground-code-help",
       "playground-code-licenses",
+      "playground-code-save",
       "playground-code-run",
     ]);
     expect(markup).toContain('href="https://fukuemon.dev/playground"');
@@ -220,15 +233,13 @@ describe("Toolbar", () => {
         session={fakeSession(failedBoot)}
       />,
     );
-    expect(/data-testid="playground-code-save-status">([^<]*)</.exec(markup)?.[1]).toBe(
-      "保存しました",
-    );
+    expect(/data-testid="playground-code-save-status">([^<]*)</.exec(markup)?.[1]).toBe("保存済み");
   });
 
   it.each([
     ["広い配置", false],
     ["狭い配置", true],
-  ])("%sで保存に失敗したときは、「保存しました」と並べない", (_, narrow) => {
+  ])("%sで保存に失敗したときは、「保存済み」と並べない", (_, narrow) => {
     render(
       <ToastProvider>
         <Toolbar
@@ -243,7 +254,7 @@ describe("Toolbar", () => {
       </ToastProvider>,
     );
     expect(screen.getByTestId("toast").textContent).toContain("保存できませんでした");
-    expect(document.body.textContent).not.toContain("保存しました");
+    expect(document.body.textContent).not.toContain("保存済み");
     cleanup();
   });
 
@@ -275,6 +286,7 @@ describe("Toolbar", () => {
     expect(testIds(markup)).toStrictEqual([
       "playground-code-sample-menu",
       "playground-code-save-status",
+      "playground-code-save",
       "playground-code-run",
       "playground-code-menu",
     ]);
