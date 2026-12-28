@@ -2,7 +2,7 @@ import { type SqlDatabase, readSchema } from "@fukuemon/sql-runtime";
 import { EditorFrame } from "@fukuemon/ui";
 import { useCallback } from "react";
 
-import { ErDiagram } from "../../../shared/sql-console/ErDiagram";
+import { ErDiagram } from "../../../shared/sql/tables/ErDiagram";
 import { useDatabase, useRuntime, useSqlEditorHistory } from "../state/useRuntimeContext";
 import { bootFailureMessage } from "../session/messages.logic";
 

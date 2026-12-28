@@ -3,8 +3,8 @@ import { type ReactNode, useEffect, useReducer, useState, useSyncExternalStore }
 
 import type { Panes, RuntimeSelection } from "../../../domain/runtime/runtimes";
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
-import { useDatabaseNotices } from "../../../shared/sql-console/useDatabaseNotices";
-import { SQL_STOPPED_HINT } from "../../../shared/sql-console/sql-hint";
+import { useDatabaseNotices } from "../../../shared/sql/useDatabaseNotices";
+import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { useLayoutMode } from "../../../shared/layout/useLayoutMode";
 import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
 import { EditorStatusContext, createEditorStatusStore } from "../state/useEditorStatus";

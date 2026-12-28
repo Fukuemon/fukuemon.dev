@@ -3,8 +3,8 @@ import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useEffect, useRef } from "react";
 
-import { type EditorStates, keepState, restoreState } from "../code-editor/editor-states";
-import { codeEditorExtensions } from "../code-editor/extensions";
+import { type EditorStates, keepState, restoreState } from "../../code-editor/editor-states";
+import { codeEditorExtensions } from "../../code-editor/extensions";
 import styles from "./SqlEditor.module.css";
 
 const STATE_KEY = "query";

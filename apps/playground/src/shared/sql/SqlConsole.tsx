@@ -5,11 +5,11 @@ import { type ReactNode, type Ref, useId, useState, useSyncExternalStore } from 
 import type { EditorStates } from "../code-editor/editor-states";
 import { useEditorFocusOrigin } from "../code-editor/useEditorFocusOrigin";
 import { useLayoutMode } from "../layout/useLayoutMode";
-import { formatResultSummary, formatTruncatedSummary } from "./result";
+import { formatResultSummary, formatTruncatedSummary } from "./result/result";
 import { SqlConsoleTabs } from "./SqlConsoleTabs";
-import { SqlInput } from "./SqlInput";
-import { SqlResults } from "./SqlResults";
-import { SqlRunRow } from "./SqlRunRow";
+import { SqlInput } from "./input/SqlInput";
+import { SqlResults } from "./result/SqlResults";
+import { SqlRunRow } from "./input/SqlRunRow";
 import { type SqlConsolePanes, useSqlPanes } from "./useSqlPanes";
 import { type ShownResult, useSqlRun } from "./useSqlRun";
 import styles from "./SqlConsole.module.css";
