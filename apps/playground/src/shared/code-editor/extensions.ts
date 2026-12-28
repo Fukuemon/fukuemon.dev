@@ -221,6 +221,8 @@ export function codeEditorExtensions({
     theme,
     EditorView.contentAttributes.of({
       "aria-label": label,
+      // constraint: axe は contenteditable をフォーカスできる中身と数えないので、スクロール領域の違反にする
+      tabindex: "0",
       ...(describedBy !== undefined && { "aria-describedby": describedBy }),
     }),
     ...(onRun

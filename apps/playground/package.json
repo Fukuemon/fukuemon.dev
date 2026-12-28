@@ -10,6 +10,8 @@
     "deploy": "wrangler deploy",
     "deploy:dev": "wrangler deploy --env dev",
     "check:deploy:dev": "wrangler deploy --env dev --dry-run",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "lint:e2e": "oxlint -c e2e/oxlint.e2e.json e2e && node ../../packages/e2e/lint/find-duplicate-mocks.ts --tests-dir e2e/tests --mock-function fakeRuntimeBackend",
     "typecheck": "tsc --noEmit && tsc -p e2e/tsconfig.json",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
@@ -42,6 +44,7 @@
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@babel/core": "7.29.7",
     "@fukuemon/config": "workspace:*",
     "@fukuemon/e2e": "workspace:*",

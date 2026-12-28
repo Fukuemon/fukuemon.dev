@@ -1,0 +1,104 @@
+import { expect, test } from "@playwright/test";
+
+import { fakeRuntimeBackend, readFakeRuntime } from "../../fixtures/code-page";
+import { breakStorage } from "../../fixtures/storage";
+import {
+  editorContent,
+  firstTreeItem,
+  pageBody,
+  sqlContent,
+  terminalInput,
+} from "../../selectors/code-page";
+
+test.describe("Node の画面の手動の保存", () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeRuntimeBackend(page);
+    await page.goto("/code/");
+    await expect(editorContent(page)).toBeVisible();
+  });
+
+  test("キーボードだけで、書き換え、保存、実行ができる", async ({ page }) => {
+    await editorContent(page).focus();
+    await page.keyboard.type("// edited");
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect(page.getByTestId("playground-code-save-toast")).toContainText(
+      "保存しました。実行し直します",
+    );
+    await expect(page.getByTestId("playground-code-save-status")).toContainText("保存済み");
+    await expect(editorContent(page)).toContainText("// edited");
+    const before = (await readFakeRuntime(page)).starts.length;
+
+    await page.keyboard.press("ControlOrMeta+Enter");
+
+    await expect
+      .poll(async () => (await readFakeRuntime(page)).starts.length)
+      .toBeGreaterThan(before);
+  });
+
+  test("ファイルの一覧で保存のキーを押すと、ブラウザの保存を止めて保存する", async ({ page }) => {
+    await page.evaluate(() => {
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "s") document.body.dataset["prevented"] = String(event.defaultPrevented);
+      });
+    });
+    await firstTreeItem(page).focus();
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect(page.getByTestId("playground-code-save-toast")).toBeVisible();
+    await expect(pageBody(page)).toHaveAttribute("data-prevented", "true");
+  });
+
+  test("端末の Ctrl+S は、シェルに渡して保存しない", async ({ page }) => {
+    await terminalInput(page).focus();
+    await page.keyboard.press("Control+s");
+
+    await expect.poll(async () => (await readFakeRuntime(page)).shellInput).toContain("\u0013");
+    await expect(page.getByTestId("playground-code-save-toast")).toBeHidden();
+  });
+
+  test("? キーで、キーの一覧を開く", async ({ page }) => {
+    await page.getByTestId("playground-code-save").focus();
+    await page.keyboard.press("?");
+
+    await expect(page.getByTestId("playground-code-shortcuts-dialog")).toBeVisible();
+  });
+});
+
+test("SQL だけの画面は、保存だけをして SQL を実行しない", async ({ page }) => {
+  await page.goto("/code/?runtimes=sql");
+  await sqlContent(page).focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("select 42 as answer;");
+  await page.keyboard.press("ControlOrMeta+s");
+
+  await expect(page.getByTestId("playground-code-save-toast")).toContainText("保存しました");
+  await expect(page.getByTestId("playground-code-sql-result")).not.toContainText("answer");
+
+  await page.keyboard.press("ControlOrMeta+Enter");
+
+  await expect(page.getByTestId("playground-code-sql-result")).toContainText("answer");
+});
+
+test.describe("保存できないとき", () => {
+  test("一時的な失敗は、もう一度試すことを知らせて、書き換えを残す", async ({ page }) => {
+    await breakStorage(page, "put");
+    await page.goto("/code/?runtimes=sql");
+    await sqlContent(page).focus();
+    await page.keyboard.type("-- kept");
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect(pageBody(page)).toContainText("「保存」を押して、もう一度試してください。");
+    await expect(sqlContent(page)).toContainText("-- kept");
+  });
+
+  test("保存できないブラウザは、理由を知らせて、もう一度試すとは出さない", async ({ page }) => {
+    await breakStorage(page, "open");
+    await page.goto("/code/?runtimes=sql");
+    await sqlContent(page).focus();
+    await page.keyboard.press("ControlOrMeta+s");
+
+    await expect(pageBody(page)).toContainText("このブラウザでは保存できません。");
+    await expect(pageBody(page)).not.toContainText("もう一度試してください");
+  });
+});

@@ -1,0 +1,20 @@
+import type { Page } from "@playwright/test";
+
+/** エディタの本文。CodeMirror が作る要素には testid を付けられない。 */
+export const editorContent = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-content");
+
+/** SQL の入力欄の本文。 */
+export const sqlContent = (page: Page) =>
+  page.getByTestId("playground-code-sql-query").locator(".cm-content");
+
+/** 端末の入力を受ける要素。xterm が作る。 */
+export const terminalInput = (page: Page) =>
+  page.getByTestId("playground-code-log").locator("textarea");
+
+/** ファイルの一覧の、最初の項目。 */
+export const firstTreeItem = (page: Page) =>
+  page.getByTestId("playground-code-files").getByRole("treeitem").first();
+
+/** 通知と状態の行を含むページ全体。 */
+export const pageBody = (page: Page) => page.locator("body");
