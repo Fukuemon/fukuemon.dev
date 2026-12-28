@@ -10,7 +10,7 @@ import { PREVIEW_TIMEOUT_MS } from "../session/messages.logic";
 import { PortFrame } from "./PortFrame.container";
 import type { RuntimeResult, Startup } from "../session/session-state.logic";
 import { RuntimeContext } from "../state/useRuntimeContext";
-import { fakeLogTerminal, fakeRuntime } from "../session/fake-session.adapter";
+import { fakeShellTerminal, fakeRuntime } from "../session/fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -26,7 +26,12 @@ const detach = vi.fn<() => void>();
 const attachPreview = vi.fn<NodeRuntime["ports"]["attachPreview"]>(() => detach);
 const onTimeout = vi.fn<(port: OpenPort) => void>();
 const runtime = fakeRuntime({ ports: Object.assign(createStore([]), { attachPreview }) });
-const result: RuntimeResult = { kind: "running", runtime, log: fakeLogTerminal() };
+const result: RuntimeResult = {
+  kind: "running",
+  runtime,
+  log: createStore([]),
+  terminal: fakeShellTerminal(),
+};
 const value = {
   project: nodeDefaultProject,
   runtime: Object.assign(Promise.resolve(result), { status: "fulfilled", value: result }),

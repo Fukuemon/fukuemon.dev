@@ -117,6 +117,9 @@ const editorView = () => {
 describe("NodeLayout（記事の埋め込みの起動前）", () => {
   it("端末に起動の案内を出し、起動を始めると消す", async () => {
     const session = await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("tab", { name: "ターミナル" }));
+    });
     const before = written.join("");
 
     await act(async () => {

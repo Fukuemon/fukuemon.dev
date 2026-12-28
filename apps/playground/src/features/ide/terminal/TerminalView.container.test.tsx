@@ -5,9 +5,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createInstallWarning } from "../session/launch/install-warning.adapter";
-import type { LogTerminal } from "../session/launch/log-terminal.adapter";
-import { LogTerminalView } from "./LogTerminalView.container";
-import { fakeLogTerminal } from "../session/fake-session.adapter";
+import type { ShellTerminal } from "../session/launch/log-terminal.adapter";
+import { TerminalView } from "./TerminalView.container";
+import { fakeShellTerminal } from "../session/fake-session.adapter";
 import { fakeStorage } from "../../../shared/lib/fake-storage.logic";
 import { htmlElement } from "../../../shared/lib/present.logic";
 
@@ -33,7 +33,9 @@ vi.mock("@xterm/xterm", () => ({
       focus() {},
       scrollToBottom() {},
       dispose() {},
-      attachCustomKeyEventHandler() {},
+      attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean) {
+        keyHandlers.push(handler);
+      },
       write(data: string, callback?: () => void) {
         // constraint: xterm.js は書き込みを後で処理し、その中の問い合わせへの応答を onData に流す
         const process = () => {
@@ -63,6 +65,7 @@ vi.mock("@xterm/xterm", () => ({
 type FakeTerminal = { input: (data: string) => void };
 const terminals: FakeTerminal[] = [];
 const written: string[] = [];
+const keyHandlers: ((event: KeyboardEvent) => boolean)[] = [];
 /** enabled の間は、書き込みを queue にためる。処理は、テストが queue から取り出して進める。 */
 const deferred: { enabled: boolean; queue: (() => void)[] } = { enabled: false, queue: [] };
 const COLOR_QUERY = "\u001B]11;?\u001B\\";
@@ -70,21 +73,21 @@ const COLOR_REPLY = "\u001B]11;rgb:1e1e/1e1e/1e1e\u001B\\";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const fakeLog = () => {
+const fakeShell = () => {
   const write = vi.fn<(data: string) => void>();
-  return { ...fakeLogTerminal({ write }), write };
+  return { ...fakeShellTerminal({ write }), write };
 };
 
 let container: HTMLDivElement;
 let root: Root;
 let clipboard: { resolve: (text: string) => void; reject: () => void };
 
-const show = (log: LogTerminal, onInput?: (data: string) => void, idleHint?: string) => {
+const show = (shell: ShellTerminal, onInput?: (data: string) => void, idleHint?: string) => {
   act(() =>
     root.render(
-      <LogTerminalView
+      <TerminalView
         idleHint={idleHint}
-        log={log}
+        shell={shell}
         onInput={onInput}
         theme={{ name: "dark", type: "dark", colors: {}, tokenColors: [] }}
       />,
@@ -128,24 +131,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("LogTerminalView の貼り付け", () => {
+describe("TerminalView の貼り付け", () => {
   it("読むのを待つ間に Ctrl を押しても、貼り付ける文字は Ctrl と組まず、Ctrl は次の入力のために残す", async () => {
-    const log = fakeLog();
-    show(log);
+    const shell = fakeShell();
+    show(shell);
     click("playground-code-terminal-key-paste");
     click("playground-code-terminal-key-ctrl");
     await act(async () => clipboard.resolve("c"));
-    expect(log.write.mock.calls).toEqual([["c"]]);
+    expect(shell.write.mock.calls).toEqual([["c"]]);
     expect(byTestId("playground-code-terminal-key-ctrl")?.getAttribute("aria-pressed")).toBe(
       "true",
     );
     input("c");
-    expect(log.write.mock.calls.at(-1)).toEqual(["\u0003"]);
+    expect(shell.write.mock.calls.at(-1)).toEqual(["\u0003"]);
   });
 
   it("読むのを待つ間に実行環境を起動し直したら、読んだ文字を前にも後のシェルにも送らない", async () => {
-    const before = fakeLog();
-    const after = fakeLog();
+    const before = fakeShell();
+    const after = fakeShell();
     show(before);
     click("playground-code-terminal-key-paste");
     show(after);
@@ -155,22 +158,22 @@ describe("LogTerminalView の貼り付け", () => {
   });
 
   it("読むのを待つ間に実行環境を起動し直したら、読めなかったことを知らせない", async () => {
-    show(fakeLog());
+    show(fakeShell());
     click("playground-code-terminal-key-paste");
-    show(fakeLog());
+    show(fakeShell());
     await act(async () => clipboard.reject());
     expect(byTestId("playground-code-terminal-paste-error")).toBeNull();
   });
 });
 
-describe("LogTerminalView の実行環境の起動し直し", () => {
+describe("TerminalView の実行環境の起動し直し", () => {
   it("文字の面を閉じ、修飾のキーを外す", () => {
-    show(fakeLog());
+    show(fakeShell());
     click("playground-code-terminal-key-ctrl");
     click("playground-code-terminal-key-alt");
     click("playground-code-terminal-key-select");
     expect(byTestId("playground-code-terminal-text")).not.toBeNull();
-    show(fakeLog());
+    show(fakeShell());
     expect(byTestId("playground-code-terminal-text")).toBeNull();
     expect(byTestId("playground-code-terminal-key-ctrl")?.getAttribute("aria-pressed")).toBe(
       "false",
@@ -181,17 +184,17 @@ describe("LogTerminalView の実行環境の起動し直し", () => {
   });
 
   it("貼り付けの失敗の知らせを消す", async () => {
-    show(fakeLog());
+    show(fakeShell());
     click("playground-code-terminal-key-paste");
     await act(async () => clipboard.resolve(""));
     expect(byTestId("playground-code-terminal-paste-error")).not.toBeNull();
-    show(fakeLog());
+    show(fakeShell());
     expect(byTestId("playground-code-terminal-paste-error")).toBeNull();
   });
 
   it("前の端末で立てた修飾のキーを、後の端末の入力と組まない", () => {
-    const after = fakeLog();
-    show(fakeLog());
+    const after = fakeShell();
+    show(fakeShell());
     click("playground-code-terminal-key-ctrl");
     show(after);
     input("c");
@@ -204,26 +207,26 @@ const clickKey = (label: string) => {
   act(() => void button?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 };
 
-describe("LogTerminalView の入力の読み取り", () => {
+describe("TerminalView の入力の読み取り", () => {
   it("キーボード、補助のキーの行、貼り付けの入力を、送る前に onInput に渡す", async () => {
-    const log = fakeLog();
+    const shell = fakeShell();
     const onInput = vi.fn<(data: string) => void>();
-    show(log, onInput);
+    show(shell, onInput);
     input("npm i");
     clickKey("Enter");
     click("playground-code-terminal-key-paste");
     await act(async () => clipboard.resolve("npx create-vite\n"));
     expect(onInput.mock.calls).toEqual([["npm i"], ["\r"], ["npx create-vite\r"]]);
-    expect(log.write.mock.calls).toEqual(onInput.mock.calls);
+    expect(shell.write.mock.calls).toEqual(onInput.mock.calls);
   });
 
   it("onInput が失敗しても、入力を送る", () => {
-    const log = fakeLog();
-    show(log, () => {
+    const shell = fakeShell();
+    show(shell, () => {
       throw new Error("読めない");
     });
     expect(() => input("ls")).toThrow();
-    expect(log.write.mock.calls).toEqual([["ls"]]);
+    expect(shell.write.mock.calls).toEqual([["ls"]]);
   });
 
   it.each([["取得"], ["書き込み"]])(
@@ -244,21 +247,21 @@ describe("LogTerminalView の入力の読み取り", () => {
               }
             : () => storage,
       });
-      const log = fakeLog();
-      show(log, (data) => warning.read(log, data));
+      const shell = fakeShell();
+      show(shell, (data) => warning.read(shell, data));
       input("npm i\r");
       expect(warning.shown.getSnapshot()).toBe(true);
       warning.dismiss();
       input("pnpm add react\r");
       expect(warning.shown.getSnapshot()).toBe(false);
-      expect(log.write.mock.calls).toEqual([["npm i\r"], ["pnpm add react\r"]]);
+      expect(shell.write.mock.calls).toEqual([["npm i\r"], ["pnpm add react\r"]]);
     },
   );
 });
 
-describe("LogTerminalView の起動前の案内", () => {
+describe("TerminalView の起動前の案内", () => {
   it("出力が空で idleHint があるときは、最初の行に薄い色で案内を出す", () => {
-    show(fakeLog(), undefined, "文字を入力すると、実行環境を起動します。");
+    show(fakeShell(), undefined, "文字を入力すると、実行環境を起動します。");
     expect(written).toStrictEqual([
       "\u001B[2m文字を入力すると、実行環境を起動します。\u001B[0m\r\n",
     ]);
@@ -268,21 +271,21 @@ describe("LogTerminalView の起動前の案内", () => {
     ["出力が既にある", "$ node\r\n", "文字を入力すると、実行環境を起動します。", "$ node\r\n"],
     ["idleHint が無い", "", undefined, ""],
   ])("%sときは、案内を出さない", (_, output, idleHint, expected) => {
-    const log = fakeLogTerminal({
+    const shell = fakeShellTerminal({
       output: { read: () => output, subscribe: () => () => undefined },
     });
-    show(log, undefined, idleHint);
+    show(shell, undefined, idleHint);
     expect(written).toStrictEqual([expected]);
   });
 
   it("案内を外す前に届いた背景色の問い合わせは、書き直しで応答を二重に送らず、書き直しの間の入力は 1 度だけ送る", () => {
     const output = createOutputLog();
     const write = vi.fn<(data: string) => void>();
-    const log = fakeLogTerminal({ output, write });
-    show(log, undefined, "文字を入力すると、実行環境を起動します。");
+    const shell = fakeShellTerminal({ output, write });
+    show(shell, undefined, "文字を入力すると、実行環境を起動します。");
     act(() => output.append(COLOR_QUERY));
     deferred.enabled = true;
-    show(log);
+    show(shell);
     act(() => deferred.queue.shift()?.());
     input("ls");
     act(() => deferred.queue.shift()?.());
@@ -296,14 +299,48 @@ describe("LogTerminalView の起動前の案内", () => {
     "%sと、案内は残らず、出力は全て残る",
     (order) => {
       const output = createOutputLog();
-      const log = fakeLogTerminal({ output });
+      const shell = fakeShellTerminal({ output });
       const hint = "文字を入力すると、実行環境を起動します。";
-      show(log, undefined, hint);
+      show(shell, undefined, hint);
       if (order === "案内を外す前に最初の出力が届く") act(() => output.append("$ npm install\r\n"));
-      show(log);
+      show(shell);
       if (order === "案内を外した後に出力が届く") act(() => output.append("$ npm install\r\n"));
       act(() => output.append("added 1 package\r\n"));
       expect(screen()).toBe("$ npm install\r\nadded 1 package\r\n");
     },
   );
+});
+
+describe("ターミナルから外へ抜ける案内", () => {
+  const hint = () =>
+    container.querySelector('[data-testid="playground-code-terminal-leave-hint"]')?.textContent;
+  const screen = () => htmlElement(container.querySelector('div[class*="terminal"]'));
+
+  it("端末にフォーカスがある間だけ出す", () => {
+    show(fakeShell());
+    const outside = document.body.appendChild(document.createElement("button"));
+    const input = screen().appendChild(document.createElement("textarea"));
+    const before = hint();
+    act(() => input.focus());
+    const focused = hint();
+    act(() => outside.focus());
+    const after = hint();
+    outside.remove();
+    expect({ before, focused, after }).toStrictEqual({
+      before: "",
+      focused: "Ctrl+M のあと Tab で外へ移れます",
+      after: "",
+    });
+  });
+
+  it("案内のキーの後の Tab は、端末が受けずにフォーカスの移動にする", () => {
+    keyHandlers.length = 0;
+    show(fakeShell());
+    const handler = keyHandlers.at(-1);
+    const press = (init: KeyboardEventInit) => handler?.(new KeyboardEvent("keydown", init));
+    const before = press({ key: "Tab", code: "Tab" });
+    press({ key: "m", code: "KeyM", ctrlKey: true });
+    const after = press({ key: "Tab", code: "Tab" });
+    expect({ before, after }).toStrictEqual({ before: true, after: false });
+  });
 });

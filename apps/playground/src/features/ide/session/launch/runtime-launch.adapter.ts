@@ -125,6 +125,7 @@ const startCommands = async (state: SessionState, instance: Instance, runtime: N
   await withTimeout(Promise.all(previous.map((handle) => handle.exit)), STOP_TIMEOUT_MS).catch(
     () => undefined,
   );
+  for (const handle of previous) instance.log.detach(handle);
   if (state.current !== instance) return;
   for (const { command, args, name } of state.project.start) {
     const handle = await runtime.processes.start(command, args, { name });
@@ -161,7 +162,7 @@ const hasInstalledDependencies = async (runtime: NodeRuntime) => {
   return isInstallUpToDate({ packageJson, lock, installedLock });
 };
 
-/** シェルを起動し、依存を入れる必要があれば npm install を起動して、出力をログの端末に足す。npm install を省くときは 0 を返す。 */
+/** シェルを起動し、依存を入れる必要があれば npm install を起動して、出力をログに足す。npm install を省くときは 0 を返す。 */
 const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
   instance.log.attachShell(await runtime.processes.startShell(), () =>
     instance.disposed
@@ -262,14 +263,16 @@ export const bootEmbedded = (
           runtime: visitorRuntime,
           files: workspaceFiles.files,
           editorFiles: workspaceFiles.editorFiles,
-          log: instance.log.terminal,
+          log: instance.log.log,
+          terminal: instance.log.terminal,
         });
       }
       return {
         kind: "running",
         runtime: visitorRuntime,
         editorFiles: workspaceFiles.editorFiles,
-        log: instance.log.terminal,
+        log: instance.log.log,
+        terminal: instance.log.terminal,
       };
     } catch (error) {
       failed = true;
@@ -281,7 +284,8 @@ export const bootEmbedded = (
         state.workspace.set({
           files: workspaceFiles.files,
           editorFiles: workspaceFiles.editorFiles,
-          log: instance.log.terminal,
+          log: instance.log.log,
+          terminal: instance.log.terminal,
           reason,
         });
       }
@@ -310,7 +314,7 @@ export const launch = (
   startup.set({ kind: "installing", autoStart });
   bootFailed.set(false);
   state.bootNotice.set(undefined);
-  state.workspace.set({ log: instance.log.terminal });
+  state.workspace.set({ log: instance.log.log, terminal: instance.log.terminal });
   state.onBootStart?.();
   return (async (): Promise<RuntimeResult> => {
     let failed = false;
@@ -357,14 +361,16 @@ export const launch = (
           runtime: visitorRuntime,
           files: visitorFiles,
           editorFiles,
-          log: instance.log.terminal,
+          log: instance.log.log,
+          terminal: instance.log.terminal,
         });
       }
       return {
         kind: "running",
         runtime: visitorRuntime,
         editorFiles,
-        log: instance.log.terminal,
+        log: instance.log.log,
+        terminal: instance.log.terminal,
       };
     } catch (error) {
       failed = true;
@@ -373,7 +379,7 @@ export const launch = (
       const reason = error instanceof BootError ? error.reason : "failed";
       if (state.current === instance) {
         bootFailed.set(true);
-        state.workspace.set({ log: instance.log.terminal, reason });
+        state.workspace.set({ log: instance.log.log, terminal: instance.log.terminal, reason });
       }
       console.error("実行環境を起動できない", error);
       return { kind: "unavailable", reason };

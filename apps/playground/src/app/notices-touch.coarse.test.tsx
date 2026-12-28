@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { fakeLogTerminal, fakeRuntime } from "../features/ide/session/fake-session.adapter";
+import { fakeRuntime, fakeShellTerminal } from "../features/ide/session/fake-session.adapter";
 import type { WorkspaceState } from "../features/ide/session/session-state.logic";
 import { createStore } from "../shared/store/store";
 import {
@@ -201,6 +201,7 @@ describe("触る端末の件数のボタン", () => {
   it("広い配置の端末のペインで、件数のボタンは補助のキーに重ならない", async () => {
     await page.viewport(1280, 800);
     await renderNode({ session: noisyNodeSession(), narrow: false });
+    fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
     const keys = await screen.findByTestId("playground-code-terminal-keys");
     const button = byId("notice-count");
     const { left, width } = button.getBoundingClientRect();
@@ -307,21 +308,25 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
     await page.viewport(1280, 800);
     // constraint: カーソルの行が端末の上の方にあると、Toast がその上へ押し上げられてタブの列に来る
     const runtime = fakeRuntime();
-    const log = fakeLogTerminal({
+    const terminal = fakeShellTerminal({
       output: { read: () => "3000 番で待ち受けています\r\n", subscribe: () => () => {} },
     });
     await renderNode({
       session: noisyNodeSession({
-        runtime: createStore(Promise.resolve({ kind: "running" as const, runtime, log })),
+        runtime: createStore(
+          Promise.resolve({ kind: "running" as const, runtime, log: createStore([]), terminal }),
+        ),
         workspace: createStore<WorkspaceState>({
           runtime,
           files: runtime.files,
           editorFiles: runtime.files,
-          log,
+          log: createStore([]),
+          terminal,
         }),
       }),
       narrow: false,
     });
+    fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
     await screen.findAllByTestId("playground-code-toast");
     await waitFor(() => {
       const cursor = document.querySelector(".xterm-helper-textarea");
@@ -352,7 +357,7 @@ describe("触る端末の Toast は、下の操作の上に出る", () => {
     async (w, h, narrow) => {
       await page.viewport(w, h);
       await renderNode({ session: noisyNodeSession(), narrow });
-      if (narrow) fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
+      fireEvent.click(await screen.findByRole("tab", { name: "ターミナル" }));
       fireEvent.click(await screen.findByTestId("playground-code-terminal-key-select"));
       const back = await screen.findByTestId("playground-code-terminal-text-close");
       await screen.findAllByTestId("playground-code-toast");

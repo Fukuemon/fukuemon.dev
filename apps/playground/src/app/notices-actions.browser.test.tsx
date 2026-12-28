@@ -5,7 +5,7 @@ import { page } from "vitest/browser";
 
 import { INSTALL_FAILED_TITLE } from "../features/ide/session/messages.logic";
 import {
-  fakeLogTerminal,
+  fakeShellTerminal,
   fakeRuntime,
   fakeRuntimeFiles,
   fakeWorkerSqlDatabase,
@@ -38,7 +38,12 @@ const failingFilesSession = () => {
     session: nodeSession({
       recoveries,
       runtime: createStore(
-        Promise.resolve({ kind: "running" as const, runtime, log: fakeLogTerminal() }),
+        Promise.resolve({
+          kind: "running" as const,
+          runtime,
+          log: createStore([]),
+          terminal: fakeShellTerminal(),
+        }),
       ),
     }),
   };

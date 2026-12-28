@@ -10,12 +10,12 @@ export type Selection = {
   preview?: number;
   /** HTTP の一覧で選んだ記録の id。 */
   exchange?: string;
-  /** 下のペインで選んだタブ。選んでいないときはログを出す。 */
+  /** 下のパネルか、ターミナルのタブの切り替えで選んだタブ。 */
   bottom?: BottomTab;
 };
 
-/** 下のペインのタブ。ログ、コンソール、HTTP、SQL、ER 図。 */
-export type BottomTab = "log" | "console" | "http" | "sql" | "er";
+/** 下のパネルと、狭い配置のターミナルの切り替えのタブ。ログ、コンソール、HTTP、ターミナル、SQL、ER 図。 */
+export type BottomTab = "log" | "console" | "http" | "terminal" | "sql" | "er";
 
 /** 画面の選択の状態を変える操作。`renamed` と `removed` は、ツリーで項目の名前を変えたか、移したか、消したときに送る。 */
 export type SelectionAction =

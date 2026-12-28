@@ -11,7 +11,7 @@ import type { RuntimeBridge } from "@fukuemon/runtime-bridge";
 import type { ProjectLoad } from "../../../infrastructure/project/project";
 import type { DraftFiles } from "./save/draft-files.adapter";
 import type { DraftTable, RecordedDraftEdit } from "./save/draft-table.logic";
-import type { LogTerminal, createLogTerminal } from "./launch/log-terminal.adapter";
+import type { CommandLog, ShellTerminal, createLogTerminal } from "./launch/log-terminal.adapter";
 import type { RecordSaver } from "./save/record-saver.adapter";
 import type { WorkspaceFiles } from "./save/workspace-files.adapter";
 import type { WritableStore } from "../../../shared/store/store";
@@ -34,7 +34,8 @@ export type RuntimeResult =
       runtime: NodeRuntime;
       /** エディタからの書き込みに使うファイル操作。失敗して未反映の入力が残る間は保存待ちを保つ。 */
       editorFiles?: NodeRuntime["files"];
-      log: LogTerminal;
+      log: CommandLog;
+      terminal: ShellTerminal;
     }
   | { kind: "unavailable"; reason: BootFailureReason };
 
@@ -46,8 +47,9 @@ export type WorkspaceState = {
   files?: NodeRuntime["files"];
   /** エディタに渡す操作。記事の枠では、起動の前から起動の後まで同じ参照を保つ。 */
   editorFiles?: NodeRuntime["files"];
-  /** ログの端末。起動の前から入力を受け、起動の後にシェルへ送る。 */
-  log: LogTerminal;
+  log: CommandLog;
+  /** シェルの端末。起動の前から入力を受け、起動の後にシェルへ送る。 */
+  terminal: ShellTerminal;
   /** 起動できなかったか、このブラウザで動かせない理由。 */
   reason?: BootFailureReason;
 };
@@ -79,7 +81,7 @@ export type Instance = {
   /** install の Promise を解決する。 */
   resolveInstall: (code: number | undefined) => void;
   commands: ProcessHandle[];
-  /** ログの端末。シェル、npm install、起動のコマンドの出力を、出た順に並べる。 */
+  /** ログ（npm install と起動のコマンドの出力）と、シェルの端末。 */
   log: ReturnType<typeof createLogTerminal>;
   /** 起動のコマンドの実行の列。自動の実行と、実行のボタンを、1 つずつ順に進める。 */
   commandQueue: Promise<void>;

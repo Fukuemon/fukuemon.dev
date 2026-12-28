@@ -16,7 +16,7 @@ import { initialSelection } from "./selection.logic";
 import { createStore } from "../../../shared/store/store";
 import type { RuntimeResult, Startup } from "../session/session-state.logic";
 import {
-  fakeLogTerminal,
+  fakeShellTerminal,
   fakeRuntime,
   fakeRuntimeFiles,
   fakeSqlDatabase,
@@ -55,9 +55,14 @@ const renderRuntime = (result: RuntimeResult) =>
 
 describe("useRuntime", () => {
   it("起動した実行環境を返す", () => {
-    expect(renderRuntime({ kind: "running", runtime: fakeRuntime(), log: fakeLogTerminal() })).toBe(
-      "<p>running</p>",
-    );
+    expect(
+      renderRuntime({
+        kind: "running",
+        runtime: fakeRuntime(),
+        log: createStore([]),
+        terminal: fakeShellTerminal(),
+      }),
+    ).toBe("<p>running</p>");
   });
 
   it("editorFiles があればそれを返し、省略時は runtime.files を返す", () => {
@@ -88,13 +93,22 @@ describe("useRuntime", () => {
 
     expect(
       render(
-        { kind: "running", runtime, editorFiles: customEditorFiles, log: fakeLogTerminal() },
+        {
+          kind: "running",
+          runtime,
+          editorFiles: customEditorFiles,
+          log: createStore([]),
+          terminal: fakeShellTerminal(),
+        },
         customEditorFiles,
       ),
     ).toBe("<p>true</p>");
-    expect(render({ kind: "running", runtime, log: fakeLogTerminal() }, runtimeFiles)).toBe(
-      "<p>true</p>",
-    );
+    expect(
+      render(
+        { kind: "running", runtime, log: createStore([]), terminal: fakeShellTerminal() },
+        runtimeFiles,
+      ),
+    ).toBe("<p>true</p>");
   });
 
   it("起動できなかったときは、理由を返す", () => {
@@ -110,15 +124,17 @@ describe("useRuntime", () => {
   it("embedded が真のときは起動の Promise を待たず、workspace から状態を読む", () => {
     const files = fakeRuntimeFiles();
     const editorFiles = fakeRuntimeFiles();
-    const log = fakeLogTerminal();
+    const log = createStore([]);
+    const terminal = fakeShellTerminal();
     const start = async (): Promise<RuntimeResult> => ({ kind: "idle" });
     function EmbeddedProbe() {
       const state = useRuntime();
       return (
         <p>
           {String(state.embedded)}:{String(state.files === files)}:
-          {String(state.editorFiles === editorFiles)}:{String(state.log === log)}:
-          {String(state.start === start)}:{state.reason ?? "ok"}
+          {String(state.editorFiles === editorFiles)}:
+          {String(state.log === log && state.terminal === terminal)}:{String(state.start === start)}
+          :{state.reason ?? "ok"}
         </p>
       );
     }
@@ -128,7 +144,7 @@ describe("useRuntime", () => {
           project: nodeDefaultProject,
           embedded: true,
           runtime: new Promise<RuntimeResult>(() => undefined),
-          workspace: createStore({ files, editorFiles, log, reason: "not-isolated" }),
+          workspace: createStore({ files, editorFiles, log, terminal, reason: "not-isolated" }),
           start,
           sqlQuery: createStore(""),
           setSqlQuery: () => undefined,

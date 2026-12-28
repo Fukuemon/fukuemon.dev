@@ -1,11 +1,11 @@
 .root,
-.terminal {
+.body {
   display: flex;
   min-block-size: 0;
   flex: 1;
   flex-direction: column;
 }
 
-.terminal > * {
+.body > * {
   flex: 1;
 }

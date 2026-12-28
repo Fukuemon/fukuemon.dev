@@ -1,11 +1,10 @@
 import { type ProcessHandle, createOutputLog } from "@fukuemon/node-runtime";
 import { describe, expect, it, vi } from "vitest";
 
+import * as logLines from "./log-lines.logic";
 import { createLogTerminal } from "./log-terminal.adapter";
 
-const DIM = "\u001B[2m";
-const RED = "\u001B[31m";
-const RESET = "\u001B[0m";
+vi.mock("./log-lines.logic", { spy: true });
 
 /** 出力を足せて、終了コードを決められる偽のプロセス。 */
 function fakeProcess() {
@@ -31,57 +30,135 @@ function fakeProcess() {
 }
 
 describe("createLogTerminal", () => {
-  it("起動のコマンドが自分で 0 でない終了コードで終わると、赤い行を足す", async () => {
-    const log = createLogTerminal();
+  const lines = (log: ReturnType<typeof createLogTerminal>["log"]) =>
+    log.getSnapshot().map((line) => ({
+      kind: line.kind,
+      text: line.spans.map((span) => span.text).join(""),
+    }));
+
+  it("起動のコマンドが自分で 0 でない終了コードで終わると、失敗の行を足す", async () => {
+    const { log, attach } = createLogTerminal();
     const server = fakeProcess();
-    log.attach(server.handle, "node server.js");
+    attach(server.handle, "node server.js");
     server.output.append("boom");
     await server.finish(1);
-    expect(log.terminal.output.read()).toBe(
-      `${DIM}$ node server.js${RESET}\r\nboom\r\n${RED}node server.js が終了コード 1 で終わりました。${RESET}\r\n`,
-    );
+    expect(lines(log)).toStrictEqual([
+      { kind: "command", text: "node server.js" },
+      { kind: "output", text: "boom" },
+      { kind: "error", text: "node server.js が終了コード 1 で終わりました。" },
+    ]);
   });
 
-  it("止めたプロセスは、後から終わっても赤い行を足さない", async () => {
+  it.each([
+    ["成功の終了", async (_: unknown, server: ReturnType<typeof fakeProcess>) => server.finish(0)],
+    [
+      "停止",
+      async (
+        terminal: ReturnType<typeof createLogTerminal>,
+        server: ReturnType<typeof fakeProcess>,
+      ) => {
+        terminal.stop(server.handle);
+        await server.finish(130);
+      },
+    ],
+    [
+      "detach",
+      async (
+        terminal: ReturnType<typeof createLogTerminal>,
+        server: ReturnType<typeof fakeProcess>,
+      ) => {
+        terminal.detach(server.handle);
+      },
+    ],
+  ])("%s の後は、出力の解析の状態を捨てて、行を残す", async (_, end) => {
+    vi.mocked(logLines.dropStream).mockClear();
+    const terminal = createLogTerminal();
+    const server = fakeProcess();
+    server.handle.kill.mockImplementation(() => undefined);
+    terminal.attach(server.handle, "node server.js");
+    server.output.append("half");
+    await end(terminal, server);
+    const dropped = vi.mocked(logLines.dropStream).mock.results.at(-1);
+    expect({
+      streams: dropped?.type === "return" ? dropped.value.streams.size : undefined,
+      lines: lines(terminal.log),
+    }).toStrictEqual({
+      streams: 0,
+      lines: [
+        { kind: "command", text: "node server.js" },
+        { kind: "output", text: "half" },
+      ],
+    });
+  });
+
+  it("止めたプロセスは、後から終わっても失敗の行を足さない", async () => {
     const log = createLogTerminal();
     const server = fakeProcess();
     server.handle.kill.mockImplementation(() => undefined);
     log.attach(server.handle, "node server.js");
     log.stop(server.handle);
     await server.finish(137);
-    expect(log.terminal.output.read()).not.toContain(RED);
+    expect(lines(log.log).map((line) => line.kind)).toStrictEqual(["command"]);
   });
 
-  it("シェルの出力は、初めて入力したときに、それまでの分を行頭からまとめて足す", () => {
+  it("起動のコマンドの出力はターミナルに出さず、シェルの出力はログに出さない", () => {
     const log = createLogTerminal();
     const shell = fakeProcess();
     const server = fakeProcess();
     log.attachShell(shell.handle);
     shell.output.append("prompt> ");
     log.attach(server.handle, "node server.js");
-    server.output.append("loading...");
-    log.terminal.write("l");
-    expect({
-      text: log.terminal.output.read(),
-      sent: shell.handle.write.mock.calls,
-    }).toStrictEqual({
-      text: `${DIM}$ node server.js${RESET}\r\nloading...\r\nprompt> `,
-      sent: [["l"]],
+    server.output.append("listening\r\n");
+    expect({ terminal: log.terminal.output.read(), log: lines(log.log) }).toStrictEqual({
+      terminal: "prompt> ",
+      log: [
+        { kind: "command", text: "node server.js" },
+        { kind: "output", text: "listening" },
+      ],
     });
   });
 
-  it("端末の自動の応答は、入力として数えず、シェルの出力も出さない", () => {
+  it("交互に届く 2 つのコマンドの出力は、行、色、書き直しを混ぜない", () => {
+    let time = 0;
+    const log = createLogTerminal(undefined, { now: () => time });
+    const a = fakeProcess();
+    const b = fakeProcess();
+    log.attach(a.handle, "a");
+    log.attach(b.handle, "b");
+    time = 1;
+    a.output.append("\u001B[31m10%\r");
+    time = 2;
+    b.output.append("ready\n");
+    time = 3;
+    a.output.append("20%\n");
+    expect(log.log.getSnapshot().slice(2)).toMatchObject([
+      { time: 1, spans: [{ text: "20%", color: 1 }] },
+      { time: 2, spans: [{ text: "ready" }] },
+    ]);
+    expect(log.log.getSnapshot()[3]?.spans).toStrictEqual([{ text: "ready" }]);
+  });
+
+  it("入力する前から、シェルのプロンプトをターミナルに出す", () => {
+    const log = createLogTerminal();
+    const shell = fakeProcess();
+    log.attachShell(shell.handle);
+    shell.output.append("prompt> ");
+    expect({
+      text: log.terminal.output.read(),
+      sent: shell.handle.write.mock.calls,
+    }).toStrictEqual({ text: "prompt> ", sent: [] });
+  });
+
+  it("端末の自動の応答は、入力として数えずにシェルに送る", () => {
     const onInput = vi.fn();
     const log = createLogTerminal(onInput);
     const shell = fakeProcess();
     log.attachShell(shell.handle);
-    shell.output.append("prompt> ");
     log.terminal.write("\u001B[12;1R");
     expect({
       onInput: onInput.mock.calls.length,
       sent: shell.handle.write.mock.calls,
-      text: log.terminal.output.read(),
-    }).toStrictEqual({ onInput: 0, sent: [], text: "" });
+    }).toStrictEqual({ onInput: 0, sent: [["\u001B[12;1R"]] });
   });
 
   it("シェルが終了すると、起動し直したシェルに入力を送る", async () => {
