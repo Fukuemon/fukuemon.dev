@@ -18,6 +18,7 @@ export const RESET_DIALOG_MARKS = {
   body: { "data-element": "確認の説明と注意" },
 } as const satisfies Record<string, ElementMark>;
 
+/** サンプルの切り替えの確認の testid。 */
 export const SAMPLE_SWITCH_DIALOG_TEST_IDS = {
   dialog: "playground-code-sample-switch-dialog",
   confirm: "playground-code-sample-switch-dialog-submit",
@@ -26,6 +27,7 @@ export const SAMPLE_SWITCH_DIALOG_TEST_IDS = {
   body: "playground-code-sample-switch-dialog-body",
 };
 
+/** サンプルの切り替えの確認の構成要素の目印。 */
 export const SAMPLE_SWITCH_DIALOG_MARKS = {
   dialog: { "data-element": "ダイアログ本体" },
   confirm: { "data-element": "「切り替える」ボタン", "data-kind": "操作" },

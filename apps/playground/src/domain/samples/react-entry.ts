@@ -1,3 +1,4 @@
+/** React（Vite）のサンプルの `index.html`。`/src/main.jsx` を読み込む。 */
 export const INDEX_HTML = `<!doctype html>
 <html lang="ja">
   <head>
@@ -12,6 +13,7 @@ export const INDEX_HTML = `<!doctype html>
 </html>
 `;
 
+/** React のサンプルの入口。`./App.jsx` と `./style.css` を読み込み、`#root` に描く。 */
 export const MAIN = `import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -25,6 +27,7 @@ createRoot(document.getElementById("root")).render(
 );
 `;
 
+/** React のサンプルの共通の CSS。OS の明暗に合わせるため、色はシステムカラーで指定する。 */
 export const STYLE = `:root {
   font-family: system-ui, sans-serif;
   line-height: 1.6;

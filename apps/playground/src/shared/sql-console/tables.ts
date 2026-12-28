@@ -236,6 +236,7 @@ export function appendSelect(query: string, identifier: string): string {
   }
 }
 
+/** テーブルの一覧の読み込みの状態。 */
 export type SchemaState =
   | { kind: "loading" }
   | { kind: "loaded"; schema: DatabaseSchema }

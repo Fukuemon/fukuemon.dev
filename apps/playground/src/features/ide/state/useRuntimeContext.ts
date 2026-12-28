@@ -40,10 +40,13 @@ export type RuntimeValue = {
   installWarning: NodeSession["installWarning"];
 };
 
+/** 開いたプロジェクトと実行環境を画面に配る。provider が無いときは null で、読むフックは例外を投げる。 */
 export const RuntimeContext = createContext<RuntimeValue | null>(null);
 
+/** 画面の選択の状態と、それを変える dispatch。 */
 export type SelectionValue = { selection: Selection; dispatch: ActionDispatch<[SelectionAction]> };
 
+/** 選択の状態を画面に配る。provider が無いときは null で、`useSelection` は例外を投げる。 */
 export const SelectionContext = createContext<SelectionValue | null>(null);
 
 const NO_LOG: LogTerminal = {
@@ -172,6 +175,7 @@ export function useInstallWarning(): {
   };
 }
 
+/** 選択の状態と dispatch を読む。`SelectionContext` の provider の外では例外を投げる。 */
 export function useSelection(): SelectionValue {
   const value = use(SelectionContext);
   if (!value) throw new Error("SelectionContext の provider が無い");

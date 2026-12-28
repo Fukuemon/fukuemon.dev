@@ -3,6 +3,7 @@ import { type ActionMenuItem, Link } from "@fukuemon/ui";
 import { SITE_ORIGIN } from "../lib/site-origin";
 import styles from "./ListBackLink.module.css";
 
+/** 記事のサイトのプレイグラウンドの一覧の URL。 */
 export const PLAYGROUND_LIST_URL = `${SITE_ORIGIN}/playground`;
 
 /** 広い配置のページのヘッダで、題の左に置く、一覧へ戻るリンク。題と合わせて「プレイグラウンド / コードの実行環境」と読める形にする。 */

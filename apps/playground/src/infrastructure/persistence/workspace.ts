@@ -16,6 +16,7 @@ type Listenable<T> = {
   set: (value: T) => void;
 };
 
+/** ブラウザに残す 1 件のレコードの読み書き。 */
 export type Workspace<T> = {
   /** 保存してあるレコードの形は確かめないので、呼ぶ側が確かめる。 */
   load: () => Promise<WorkspaceLoad<unknown>>;
