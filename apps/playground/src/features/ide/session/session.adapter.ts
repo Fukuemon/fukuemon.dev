@@ -16,7 +16,10 @@ import { materialIdOf } from "../../../domain/project/material-id";
 import { createDraftFiles } from "./save/draft-files.adapter";
 import { type InstallWarning, createInstallWarning } from "./launch/install-warning.adapter";
 import { SQL_PANE_QUERY } from "./messages.logic";
-import { type NodeRecord, readSavedRecord } from "./save/node-record.logic";
+import {
+  type NodeRecord,
+  readSavedRecord,
+} from "../../../infrastructure/persistence/node-record.logic";
 import { createRecordSaver } from "./save/record-saver.adapter";
 import { resetToInitial, restartWithWorkdir } from "./launch/relaunch.adapter";
 import { consumeReloadMark, placeReloadMark, watchReloadMark } from "./launch/reload-mark.adapter";

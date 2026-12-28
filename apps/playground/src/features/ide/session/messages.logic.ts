@@ -1,7 +1,7 @@
 import type { BootFailureReason, BootStage } from "@fukuemon/node-runtime";
 import type { ElementMark } from "@fukuemon/ui";
 
-import { BYTES_PER_MB, SAVE_LIMIT } from "./save/save-rules.logic";
+import { BYTES_PER_MB, SAVE_LIMIT } from "../../../domain/project/save-rules.logic";
 import type { SessionBootNotice, Startup } from "./session-state.logic";
 
 /** ファイル操作の失敗の通知の ID。 */

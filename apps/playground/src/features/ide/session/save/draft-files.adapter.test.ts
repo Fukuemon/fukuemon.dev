@@ -2,7 +2,7 @@ import { ReadLimitError } from "@fukuemon/node-runtime";
 import { describe, expect, it, vi } from "vitest";
 
 import { createDraftFiles } from "./draft-files.adapter";
-import { BYTES_PER_MB, SAVE_LIMIT, SAVE_READ } from "./save-rules.logic";
+import { BYTES_PER_MB, SAVE_LIMIT, SAVE_READ } from "../../../../domain/project/save-rules.logic";
 
 describe("createDraftFiles", () => {
   it("書くたびに onFilesChange を呼び、tree と changes で知らせる", async () => {
