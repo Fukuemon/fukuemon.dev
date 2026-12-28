@@ -44,3 +44,11 @@ export const repairStorage = (body: Locator) =>
   body.evaluate((element) => {
     element.dataset["storageRepaired"] = "true";
   });
+
+/** localStorage への書き込みを失敗させて開く。 */
+export const breakPreferences = (page: Page) =>
+  page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("broken", "QuotaExceededError");
+    };
+  });

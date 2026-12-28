@@ -11,6 +11,12 @@ export const fakeRuntimeBackend = (page: Page) =>
     route.fulfill({ path: FAKE_BACKEND, contentType: "text/javascript" }),
   );
 
+/** 偽の実行環境のコマンドが出す出力を差し替える。画面を開く前に呼ぶ。 */
+export const fakeCommandOutput = (page: Page, output: string) =>
+  page.addInitScript((text) => {
+    Object.assign(window, { __fakeCommandOutput: text });
+  }, output);
+
 /** 偽の実行環境が起動したコマンドと、シェルに渡った入力を読む。 */
 export const readFakeRuntime = (page: Page) =>
   page.evaluate<FakeRuntimeLog>("window.__fakeRuntime");

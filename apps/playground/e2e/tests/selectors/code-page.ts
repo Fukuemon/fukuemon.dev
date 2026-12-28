@@ -16,6 +16,18 @@ export const terminalInput = (page: Page) =>
 export const terminalTab = (page: Page | FrameLocator) =>
   page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ターミナル" });
 
+/** 下のパネルの「ログ」のタブ。 */
+export const logTab = (page: Page) =>
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ログ" });
+
+/** ログの中で、出力の文字が text の最初の並び。色は並びごとの要素が持つ。 */
+export const logText = (page: Page, text: string) =>
+  logLines(page).getByText(text, { exact: true }).first();
+
+/** 端末の文字の面。xterm が作り、文字の色を持つ。 */
+export const terminalRows = (page: Page) =>
+  page.getByTestId("playground-code-terminal").locator(".xterm-rows");
+
 /** ログの行の面。 */
 export const logLines = (page: Page) => page.getByTestId("playground-code-log-lines");
 
@@ -35,3 +47,14 @@ export const embeddedBody = (frame: FrameLocator) => frame.locator("body");
 
 /** 埋め込みの iframe の中で、フォーカスのある要素。 */
 export const embeddedFocus = (frame: FrameLocator) => frame.locator(":focus");
+
+/** html の要素。選んだ配色の属性を持つ。 */
+export const rootElement = (page: Page | FrameLocator) => page.locator(":root");
+
+/** エディタの面。CodeMirror が作る要素には testid を付けられない。 */
+export const editorSurface = (page: Page) =>
+  page.getByTestId("playground-code-editor").locator(".cm-editor");
+
+/** 端末の面。xterm が作る。 */
+export const terminalSurface = (page: Page) =>
+  page.getByTestId("playground-code-terminal").locator(".xterm-scrollable-element");

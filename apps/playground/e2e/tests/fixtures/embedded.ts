@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
-const openEmbedded = async (page: Page, src: string) => {
+/** src の画面を、記事と同じ cross-origin isolated な親の iframe に入れて開き、その iframe を返す。 */
+export const openEmbeddedPage = async (page: Page, src: string) => {
   await page.route("**/embed-host.html", (route) =>
     route.fulfill({
       contentType: "text/html",
@@ -16,7 +17,7 @@ const openEmbedded = async (page: Page, src: string) => {
 };
 
 /** SQL だけの画面を、記事と同じ cross-origin isolated な親の iframe に入れて開き、その iframe を返す。 */
-export const openEmbeddedSql = (page: Page) => openEmbedded(page, "/code/?runtimes=sql");
+export const openEmbeddedSql = (page: Page) => openEmbeddedPage(page, "/code/?runtimes=sql");
 
 /** Node の画面を、記事の枠に入れて開き、その iframe を返す。 */
-export const openEmbeddedNode = (page: Page) => openEmbedded(page, "/code/");
+export const openEmbeddedNode = (page: Page) => openEmbeddedPage(page, "/code/");
