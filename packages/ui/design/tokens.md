@@ -135,7 +135,7 @@ fukuemon.dev はダークを持つ。
 - 14px の文字は `--app-text-caption-*`、`--app-text-code-dense-*`、通知用の `--app-text-notice-*`、「実行」用の `--app-text-run-*` だけにする。
   `--app-text-code-dense-*` は本文でない 14px の文字（`TEXT-MIN-SIZE`）。
 - 名前に `dense` が付くスタイルは 14px 以上で行高を詰め、`compact` が付くスタイルは 14px より小さい例外にする。
-- 12px と 13px の文字は、実装済みのコードを動かす画面、未実装の図とスライドのエディタのコンポーネント、および `LinkCard` の技術の名前にだけ使う。公開するスライドと記事への埋め込みは対象に含めない。
+- 12px と 13px の文字は、実装済みのコードを動かす画面、未実装の図とスライドのエディタのコンポーネント、および `LinkCard` の技術の名前にだけ使う。公開するスライドと記事に埋め込んだスライドは対象に含めない。
   対象は、`--app-text-compact-*`、`--app-text-label-compact-*`、`--app-text-body-compact-*`、`--app-text-code-compact-*` である。
   14px より小さい文字を使わない原則（`TEXT-MIN-SIZE`）の例外で、コードを動かす画面とエディタでは DevTools のコンソールに近い密度で行を並べ、隣の 13px の題とタブに文字の大きさをそろえるためである。
   `LinkCard` では技術の名前に `--app-text-compact-*` を使う。
