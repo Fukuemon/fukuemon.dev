@@ -120,13 +120,28 @@ describe("SqlOnlyView の狭い配置", () => {
     expect(byTestId("playground-code-sql-switch")).toBeNull();
   });
 
+  it.each([
+    ["狭い", true],
+    ["広い", false],
+  ])("%s配置で開いた直後は、入力欄にフォーカスを置かない", async (_, narrow) => {
+    layout.narrow = narrow;
+    await mount(createSession());
+    expect(container.querySelector(".cm-content")).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("「テーブル」を選んだときだけテーブルの一覧を描き、テーブルの名前を押すと「入力」に移って文を足し、入力欄にフォーカスを移す", async () => {
     const session = createSession();
     await mount(session);
     expect(byTestId("playground-code-tables")).toBeNull();
     await act(async () => tab("テーブル")?.click());
     const name = byTestId("playground-code-table-name-todos");
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    );
     await act(async () => name?.click());
+    act(() => frames.forEach((callback) => callback(0)));
     expect(selectedTab()).toBe("入力");
     expect(session.query.getSnapshot()).toBe("select 1;\nSELECT * FROM todos LIMIT 100;");
     expect(document.activeElement?.classList.contains("cm-content")).toBe(true);
