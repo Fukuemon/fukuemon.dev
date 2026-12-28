@@ -70,6 +70,7 @@ verified_commit: 356ef733
     - 教材のイメージを R2 に置いた後と、本番へ昇格する前に、配信元が起点 JSON を返すことを手で確認する。ネットワークに依存するので、`pnpm run check` には入れない。
       - `dev` は `pnpm run check:unkernel-manifests https://dev-shell.fukuemon.dev --include-drafts` を実行する。
       - `prod` は `pnpm run check:unkernel-manifests https://shell.fukuemon.dev` を実行する。`draft` の記事は本番に出ないので、確認しない。
+        - `prod` の確認は、初回は `shell.<zone>` を apply で作った後に行い、2 回目からは昇格の前に行う。
       - 教材の一覧は、[scripts/unkernel-materials.mts](../../scripts/unkernel-materials.mts) がサンプルと記事の原稿から計算する。
     - 許可する play の origin は、`wrangler.jsonc` の `vars.ALLOWED_ORIGIN` が持つ。
     - `prod` は `https://play.fukuemon.dev`、`dev` は `https://dev-play.fukuemon.dev` である。

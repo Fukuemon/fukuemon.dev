@@ -18,7 +18,7 @@ const createStore = (initial) => {
   };
 };
 
-const output = () => ({ read: () => "$ ", subscribe: () => () => undefined });
+const output = (text = "$ ") => ({ read: () => text, subscribe: () => () => undefined });
 
 const createRuntime = ({ files: initial }) => {
   const contents = new Map(Object.entries(initial));
@@ -30,11 +30,11 @@ const createRuntime = ({ files: initial }) => {
     treeStore.set(tree());
     for (const listener of listeners) listener([path]);
   };
-  const handle = (exit) => {
+  const handle = (exit, text) => {
     let finish;
     const created = {
       id: String(handles.length),
-      output: output(),
+      output: output(text),
       write: (data) => log.shellInput.push(data),
       resize: () => undefined,
       kill: () => finish(130),
@@ -77,7 +77,7 @@ const createRuntime = ({ files: initial }) => {
       startShell: async () => handle(never()),
       start: async (command, args) => {
         log.starts.push([command, ...args].join(" "));
-        return handle(command === "npm" ? Promise.resolve(0) : never());
+        return handle(command === "npm" ? Promise.resolve(0) : never(), window.__fakeCommandOutput);
       },
     },
     ports: Object.assign(createStore([]), { attachPreview: () => () => undefined }),

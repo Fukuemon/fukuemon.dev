@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { themeScript } from "@fukuemon/ui/color-theme";
 import { runtimeScripts } from "@fukuemon/runtime-bridge/vite";
 import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -37,6 +38,12 @@ const isolationHeaders: Plugin = {
   configurePreviewServer: isolate,
 };
 
+// constraint: URL の theme は最初の描画の前に当てる。head-prepend にすると、meta charset が先頭の 1024 バイトより後ろへ押し出される
+const colorThemeScript: Plugin = {
+  name: "color-theme-script",
+  transformIndexHtml: () => [{ tag: "script", children: themeScript(), injectTo: "head" }],
+};
+
 // constraint: src/shared/lib/site-origin.ts の SITE_ORIGIN と同じ条件で環境変数を採る。dev のビルドだけ替える
 const siteOrigin = resolveSiteOrigin(
   process.env["VITE_SITE_ORIGIN"],
@@ -49,6 +56,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     isolationHeaders,
+    colorThemeScript,
     runtimeScripts(),
     deployOrigins(siteOrigin),
   ],
