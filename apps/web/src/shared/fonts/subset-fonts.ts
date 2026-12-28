@@ -160,7 +160,7 @@ async function collectFontRules(files: string[], family: string): Promise<FontRu
 }
 
 /** CSS から取り出した URL を、root の中のパスにする。外を指すときはビルドを止める */
-function inside(root: string, url: string): string {
+export function inside(root: string, url: string): string {
   const path = resolve(root, `.${url}`);
   const rel = relative(root, path);
   if (
