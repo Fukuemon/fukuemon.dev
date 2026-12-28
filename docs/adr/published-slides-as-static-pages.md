@@ -5,6 +5,7 @@
 - 運営者は公開するスライドの Markdown を `apps/web/src/content/slides/<slug>.md` に置く。
 - ビルドは Node で marp-core を動かし、スライドを `/slides/<slug>` の静的な HTML にする。
 - ページ送りはリンクと CSS の `:target` で作り、記事には iframe で埋め込む。
+- 公開するスライドと記事に埋め込んだスライドの明暗は、サイトで選んだ値に合わせる。同じ origin なので `localStorage` の `fd-theme` を読み、最初の描画の前に当てる。記事で明暗を切り替えたときは、表示中の埋め込みのスライドもすぐ変える。
 
 ## 理由（Why）
 
@@ -22,12 +23,13 @@
 
 ## 見直す条件
 
-- サイトにテーマを切り替える操作を置くときは、iframe の中のスライドに明暗を届ける仕組みと合わせて、埋め込みの形を決め直す。
+- スライドに発表者ノートやリアルタイムの操作など、静的な HTML と CSS の `:target` では成り立たない要件が増えたとき。
 
 ## 関連
 
 - [スライドの Design Doc](../design/features/slides/DesignDoc.md)
 - [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md)
+- [theme-passed-by-url](theme-passed-by-url.md)
 - [single-content-type](single-content-type.md)
 - [slides-editor-with-marp](slides-editor-with-marp.md)
 - [slides-pager](slides-pager.md)
