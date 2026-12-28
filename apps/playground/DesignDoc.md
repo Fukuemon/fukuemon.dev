@@ -128,7 +128,7 @@ apps/playground/
       layout/          配置の判定（useLayoutMode）、狭い配置のフォーカスの移り先、タブとドロワーの印、アイコン
       lib/             このビルドが使う origin（SITE_ORIGIN、SHELL_ORIGIN、PREVIEW_ORIGIN）
       page-header/     2 つの機能のページのヘッダが共有する部品と、確認のダイアログの testid
-      sql-console/     SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
+      sql/             SQL の入力欄、実行の行、結果の欄、狭い配置のタブ、結果の表、実行計画のツリー。実行の状態とタブの選択はフックが持つ
       store/           2 つの機能が使う store の作成（createStore）と、store を React で読むフック（useStore）
 ```
 
@@ -137,7 +137,7 @@ apps/playground/
 - 2 つの機能が使う store の作成（`createStore`）と、store を読むフック（`useStore`）は、`shared/store/` に置く。
 - `shared/page-header/` は、`infrastructure/` と `domain/samples/` の値を import しない。サンプルの一覧と URL（`SAMPLE_OPTIONS`）は、2 つの機能が `domain/samples/` から読んで props で渡す。
 - キャンバスとスライドのエディタは、`src/` の同じ階層に並べる。中の向きは [キャンバスの Design Doc](../../docs/design/features/canvas/DesignDoc.md#ディレクトリ) と [スライドの Design Doc](../../docs/design/features/slides/DesignDoc.md#ディレクトリと依存) にある。
-- `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql-console/` が共有し、`documents/` を import しない。
+- `shared/code-editor/` は、2 つの機能、スライドのエディタ、`shared/sql/` が共有し、`documents/` を import しない。
 - `shared/layout/` は、React 以外を import しない。
 - 実行環境の処理は実行環境ごとの 3 つの package に、実行環境の間のつなぎは `@fukuemon/runtime-bridge` に置き、4 つの package は型、store、関数だけを持つ。React のコンポーネントと、store を React で読む処理は、`apps/playground` に置く。
   - ルートの ADR: [実行環境ごとの package と、実行環境の間をつなぐ package を置き、記録を store で、操作を関数で公開する](../../docs/adr/runtime-packages-and-bridge.md)
@@ -153,7 +153,7 @@ flowchart TB
   licenses["features/licenses"]
   infrastructure["infrastructure/project、persistence"]
   domain["domain/project、runtime、samples"]
-  shared["shared/code-editor、layout、lib、page-header、sql-console、store"]
+  shared["shared/code-editor、layout、lib、page-header、sql、store"]
   runtime["@fukuemon/node-runtime"]
   database["@fukuemon/sql-runtime"]
   bridge["@fukuemon/runtime-bridge"]
@@ -197,11 +197,11 @@ flowchart TB
 ```
 
 - 次の 2 つは、型だけを import する。
-  - `shared/sql-console/` から `@fukuemon/sql-runtime`
+  - `shared/sql/` から `@fukuemon/sql-runtime`
   - `infrastructure/persistence/` から `infrastructure/project/`
 - `domain/` は `@fukuemon/node-runtime` から型と純粋な関数だけを import する。
 - `app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
-- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/ide/session/` が持つ。`shared/sql-console/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
+- 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/ide/session/` が持つ。`shared/sql/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
 - `apps/playground` の `package.json` には、`unkernel` を依存として書かない。
 
 ### React のツリーと状態
@@ -211,7 +211,7 @@ flowchart TB
   - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
   - エディタの状態を渡す Context。`useEditorStatus.ts` の `EditorStatusContext` で、provider は `NodeLayout`（`features/ide/layout/NodeLayout.container.tsx`）に置く。`EditorStatusStore` が、ステータスバーに出す開いているファイルの情報と開いた直後のフォーカスを持つ。
   - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
-- ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
+- ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql/` に素の値の props を渡す。Case と `shared/sql/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
 - `use` に渡す Promise は、React の外のモジュールが、URL の search ごとに 1 つ作って持つ。プロジェクトの JSON の Promise は `src/infrastructure/project/` が、起動の Promise は `src/features/ide/session/` が持つ。
 - `Suspense` の境界はペインごとに置き、fallback は同じ Case に `state` の `pending` を渡したものにする。
@@ -251,11 +251,11 @@ flowchart TB
   - 広い配置の単独のページで起動に失敗して「?」が消え、そこにフォーカスがあるときは、ライセンスのリンクへ移す。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../../packages/ui/adr/floating-toast-and-anchored-notice.md)
 - 広い配置の SQL だけの画面は、`SqlOnlyView`（`features/sql-client/SqlOnlyView.container.tsx`）が `CodeMain` の中で画面の高さに収める。左に `TableList`、右に `SqlConsole` を並べ、ログとターミナルは出さない。
-  - `SqlConsole`（`shared/sql-console/SqlConsole.tsx`）は `mode === "wide"` で縦の `SplitPane` を使う。初期値はエディタ 45%、結果 55% で、上にエディタと実行の行、下に `SqlPanels` を置く。
+  - `SqlConsole`（`shared/sql/SqlConsole.tsx`）は `mode === "wide"` で縦の `SplitPane` を使う。初期値はエディタ 45%、結果 55% で、上にエディタと実行の行、下に `SqlPanels` を置く。
   - `SqlPanels`（`features/sql-client/SqlPanels.view.tsx`）は「結果」と「ER 図」のタブを持つ。結果は `Activity` で隠して保持し、ER 図は選んでいる間だけ描画する。
   - 結果の件数と時間、行の省略は、「結果」のタブを選んでいる間だけタブの帯の右端に出す。「ER 図」を開いたまま実行すると、`SqlOnlyView` がタブの選択を「結果」へ移す。
   - 記事に埋め込んだ広い配置も同じ構成で、ヘッダは出さない。
-- 狭い配置の SQL の「結果」タブでは、高さ 40px（触る端末では 44px）以上の見出しの帯（`shared/sql-console/SqlConsoleTabs.tsx`）をスクロール領域の外に常設して固定し、通知は置かない。
+- 狭い配置の SQL の「結果」タブでは、高さ 40px（触る端末では 44px）以上の見出しの帯（`shared/sql/SqlConsoleTabs.tsx`）をスクロール領域の外に常設して固定し、通知は置かない。
   - 実行の結果があるときだけ、帯に件数と時間、行を省略したときは省略の文を出す。
   - 320px 幅では 2 行に折り返して 40px を超える。
   - SQL のエラー、まだ実行していないとき、実行中で前の結果が無いときは帯を空け、`Notice` と `Loading` は帯の下に出す。

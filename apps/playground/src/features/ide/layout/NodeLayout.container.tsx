@@ -10,8 +10,8 @@ import {
 
 import type { Panes, RuntimeSelection } from "../../../domain/runtime/runtimes";
 import { type EditorStates, EditorStatesContext } from "../../../shared/code-editor/editor-states";
-import { useDatabaseNotices } from "../../../shared/sql-console/useDatabaseNotices";
-import { SQL_STOPPED_HINT } from "../../../shared/sql-console/sql-hint";
+import { useDatabaseNotices } from "../../../shared/sql/useDatabaseNotices";
+import { SQL_STOPPED_HINT } from "../../../shared/sql/input/sql-hint";
 import { useLayoutMode } from "../../../shared/layout/useLayoutMode";
 import { type ShortcutActions, ShortcutActionsContext } from "../../../shared/lib/useShortcuts";
 import { ShortcutsDialog } from "../../../shared/page-header/ShortcutsDialog";

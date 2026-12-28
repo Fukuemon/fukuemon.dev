@@ -25,7 +25,7 @@ import { parseRuntimes } from "../domain/runtime/runtimes";
 import { currentLayoutMode } from "../shared/layout/useLayoutMode";
 import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
 import { noticeReturnFocusRef } from "../shared/notices/return-focus";
-import type { ShownResult } from "../shared/sql-console/useSqlRun";
+import type { ShownResult } from "../shared/sql/useSqlRun";
 import { createStore } from "../shared/store/store";
 import { CodeMain } from "./CodeMain";
 import { bandTitle, srTitle } from "./Titles";
