@@ -11,9 +11,11 @@ type SaveState = {
   compact: boolean;
 };
 
+const MINUTE_DIGITS = 2;
+
 const clock = (time: number) => {
   const date = new Date(time);
-  return `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return `${date.getHours()}:${String(date.getMinutes()).padStart(MINUTE_DIGITS, "0")}`;
 };
 
 /**

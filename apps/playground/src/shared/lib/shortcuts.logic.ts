@@ -1,6 +1,9 @@
 /** 枠の中で受けるキーの操作。save は保存、run は実行、help はキーの一覧である。 */
 export type Shortcut = "save" | "run" | "help";
 
+// constraint: 変換を確定するキーは、isComposing が false で keyCode が 229 になるブラウザがある（出典: https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event）
+const IME_KEY_CODE = 229;
+
 type KeyInput = Pick<
   KeyboardEvent,
   "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey" | "isComposing" | "repeat" | "keyCode"
@@ -19,8 +22,7 @@ export function shortcutKey(event: KeyInput): Shortcut | undefined {
 
 /** 変換中と押し続けのキーは受け付けない。 */
 export const isAcceptedKey = (event: KeyInput) =>
-  // constraint: 変換を確定するキーは、isComposing が false で keyCode が 229 になるブラウザがある（出典: https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event）
-  !event.isComposing && !event.repeat && event.keyCode !== 229;
+  !event.isComposing && !event.repeat && event.keyCode !== IME_KEY_CODE;
 
 /** キーを受けた要素。terminal はログとシェルの端末、field は文字を入力する欄、dialog は開いたダイアログの中である。 */
 export type ShortcutPlace = { terminal: boolean; field: boolean; dialog: boolean };

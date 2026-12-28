@@ -15,7 +15,7 @@ export async function saveManually(
   const count = recordSaver.changeCount();
   const instance = state.current;
   await instance.saveNow();
-  // 記事の枠では、読み込みの途中に起動すると監視が替わり、前の読み込みは捨てられる
+  // constraint: 記事の枠では、読み込みの途中に起動すると監視が替わり、前の読み込みは捨てられる
   if (!recordSaver.isSavedUpTo(count)) await state.current.saveNow();
   await recordSaver.settled();
   if (recordSaver.overLimit.getSnapshot()) return "over-limit";
