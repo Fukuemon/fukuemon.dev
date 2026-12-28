@@ -60,6 +60,41 @@ test.describe("プレイグラウンドの一覧", () => {
     expect(width).toStrictEqual({ scroll: 320, inner: 320 });
   });
 
+  test("幅 899px で開いた場合、サンプルが縦に 1 列に並ぶこと", async ({ page }) => {
+    await page.setViewportSize({ width: 899, height: 812 });
+    await page.goto("/playground");
+    const links = page.getByTestId(/^playground-list-sample-/);
+    await expect(links).toHaveCount(PLAYGROUND_TOOLS.length);
+    const boxes = await links.evaluateAll((elements) =>
+      elements.slice(0, 4).map((element) => {
+        const { top, left } = element.getBoundingClientRect();
+        return { top, left };
+      }),
+    );
+    expect(new Set(boxes.map((box) => box.top)).size).toBe(4);
+    expect(new Set(boxes.map((box) => box.left)).size).toBe(1);
+  });
+
+  test("幅 900px で開いた場合、サンプルが 3 列に並び、4 枚目が次の行の先頭に来ること", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 812 });
+    await page.goto("/playground");
+    const links = page.getByTestId(/^playground-list-sample-/);
+    await expect(links).toHaveCount(PLAYGROUND_TOOLS.length);
+    const boxes = await links.evaluateAll((elements) =>
+      elements.slice(0, 4).map((element) => {
+        const { top, left } = element.getBoundingClientRect();
+        return { top, left };
+      }),
+    );
+    const firstRow = boxes.slice(0, 3);
+    expect(new Set(firstRow.map((box) => box.top)).size).toBe(1);
+    expect(new Set(firstRow.map((box) => box.left)).size).toBe(3);
+    expect(boxes[3]?.top).toBeGreaterThan(boxes[0]?.top ?? Number.POSITIVE_INFINITY);
+    expect(boxes[3]?.left).toBe(boxes[0]?.left);
+  });
+
   test("JavaScript が動く場合、JavaScript が必要という案内を出さないこと", async ({ page }) => {
     await page.goto("/playground");
     await expect(page.getByTestId("playground-list-lead")).toBeVisible();
