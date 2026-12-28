@@ -13,20 +13,23 @@ export type ManualSaveOutcome = ManualSave & {
     | undefined;
 };
 
-/** 手動の保存を呼び、結果を知らせる。保存の途中に重ねて呼んだ分は捨てる。done は完了の印を出す間 true である。 */
-export function useManualSave(save: () => Promise<ManualSaveOutcome>) {
+/**
+ * 手動の保存を呼び、結果を知らせる。保存の途中に重ねて呼んだ分は捨てる。done は完了の印を出す間 true である。
+ * save には、知らせに置く操作から保存をやり直す関数を retry で渡す。
+ */
+export function useManualSave(save: (retry: () => void) => Promise<ManualSaveOutcome>) {
   const { show } = useToast();
   const [done, setDone] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const saving = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const run = () => {
+  function run() {
     if (saving.current) return;
     saving.current = true;
     clearTimeout(timer.current);
     setDone(false);
-    void save()
+    void save(run)
       .then((outcome) => {
         if (outcome.result !== "saved") {
           if (outcome.failure) show({ ...outcome.failure, tone: "danger", urgency: "alert" });
@@ -47,7 +50,7 @@ export function useManualSave(save: () => Promise<ManualSaveOutcome>) {
       .finally(() => {
         saving.current = false;
       });
-  };
+  }
 
   return { save: run, done };
 }

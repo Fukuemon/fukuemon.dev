@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ComponentType } from "react";
 import { fn } from "storybook/test";
 
 import { Toast, type ToastProps, type ToastUndoAction, type ToastFailureAction } from "./Toast";
@@ -11,9 +10,17 @@ type StoryProps = Omit<ToastProps, "undo" | "action"> & {
   action?: ToastFailureAction | undefined;
 };
 
+function StoryToast({ tone, undo, action, ...props }: StoryProps) {
+  return action === undefined ? (
+    <Toast {...props} tone={tone} undo={undo} />
+  ) : (
+    <Toast {...props} action={action} tone="danger" />
+  );
+}
+
 const meta = {
   title: "コンポーネント/Base/Toast",
-  component: Toast as ComponentType<StoryProps>,
+  component: StoryToast,
   args: {
     tone: "warning",
     title: "読み込み直すと、保存していない変更が消えます",
@@ -26,7 +33,7 @@ const meta = {
       </div>
     ),
   ],
-} satisfies Meta<ComponentType<StoryProps>>;
+} satisfies Meta<typeof StoryToast>;
 
 export default meta;
 
