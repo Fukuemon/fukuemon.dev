@@ -64,6 +64,12 @@ ADR: [コードを動かすツールを /code/ の 1 つの画面にまとめ、
   - ADR: [狭い画面ではペインをタブで切り替え、記事のバーと接続した枠では選んだペインと状態の行だけを表示する](adr/narrow-layout.md)
 - エントリーポイントは、読み込みの初めに `@fukuemon/ui/ios-viewport` の `limitIosInputZoom` を呼ぶ。
   - ルートの ADR: [iOS と iPadOS の WebKit のときだけ、viewport に maximum-scale=1 を足して入力時の拡大を止める](../../docs/adr/no-input-zoom-on-ios.md)
+- `code` と `licenses` の画面は、`@fukuemon/ui/color-theme` の `themeScript()` を `head` に埋め込み、最初の描画の前に実行する。
+  - `vite.config.ts` の `colorThemeScript` が `head` の末尾に置く。先頭に置くと `meta charset` が先頭の 1,024 バイトより後ろへ押し出される。
+  - URL の `theme`（`auto`、`light`、`dark`）は保存した値より先に使って `localStorage` の `fd-theme` に保存し、保存できたらほかの引数と `#` の後を残して履歴を増やさずに URL から除く。`light` と `dark` は `html` の `data-theme` に当て、`auto` と値が無いときは端末の設定に従う。
+  - 保存できない端末では URL の `theme` を消さずに残し、その値を使う。ハイコントラストの設定（`forced-colors: active`）では値を保存して `data-theme` を付けず、画面の色を端末の設定に任せる。
+  - エディタの色は CSS のトークンで決まる。ログとターミナルは `features/ide/terminal/color-scheme.adapter.ts` が `html` の `data-theme`（無ければ OS の設定）で配色を決める。
+  - ルートの ADR: [ライトとダークの値を origin ごとに保存し、別の origin へは URL の theme で渡す](../../docs/adr/theme-passed-by-url.md)
 - React Compiler を入れ、`memo`、`useMemo`、`useCallback` は計測して遅いと分かったときだけ書く。
   - ADR: [React Compiler を apps/playground にだけ入れる](adr/react-compiler.md)
 
