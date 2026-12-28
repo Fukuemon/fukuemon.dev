@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
-import { act, Suspense, useReducer, useSyncExternalStore } from "react";
+import { act, Suspense, useEffect, useReducer, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -72,7 +72,9 @@ describe("EditorPane の差分", () => {
     paneKey?: string | undefined;
   }) {
     const [selection, dispatch] = useReducer(selectionReducer, project.open, initialSelection);
-    select = (path) => dispatch({ type: "select-item", path, isFile: true });
+    useEffect(() => {
+      select = (path) => dispatch({ type: "select-item", path, isFile: true });
+    }, [dispatch]);
     const runtime = useSyncExternalStore(session.runtime.subscribe, session.runtime.getSnapshot);
     return (
       <RuntimeContext
@@ -159,6 +161,11 @@ describe("EditorPane の差分", () => {
     );
   const removedLines = () =>
     [...container.querySelectorAll(".cm-removedLine")].map((line) => line.textContent);
+  const announced = () => container.querySelector("output")?.textContent;
+  const inputFlags = () => ({
+    readOnly: view().state.readOnly,
+    editable: view().state.facet(EditorView.editable),
+  });
 
   it("元のコードのままのときは、印もボタンも出さない", async () => {
     await open();
@@ -187,10 +194,12 @@ describe("EditorPane の差分", () => {
     press();
     expect(button()?.getAttribute("aria-pressed")).toBe("true");
     expect(removedLines()).toEqual(["const port = 3000;", "stop();"]);
-    expect(container.querySelector("output")?.textContent).toBe("追加 0 行、変更 1 行、削除 1 行");
+    expect(announced()).toBe("追加 0 行、変更 1 行、削除 1 行");
+    expect(inputFlags()).toEqual({ readOnly: false, editable: true });
 
     press();
     expect(removedLines()).toEqual([]);
+    expect(announced()).toBe("");
   });
 
   it("保存しても印が残り、元に戻すと印もボタンも消える", async () => {
@@ -237,6 +246,14 @@ describe("EditorPane の差分", () => {
     await openFile("new.js");
     expect(signs()).toEqual(["+", "+"]);
     expect(button()).not.toBeNull();
+
+    press();
+    expect(button()?.getAttribute("aria-pressed")).toBe("true");
+    expect(announced()).toBe("");
+    expect(inputFlags()).toEqual({ readOnly: false, editable: true });
+
+    press();
+    expect(announced()).toBe("");
   });
 
   it("ファイルを切り替えると、そのファイルの差分を出し、「差分」のオンを保つ", async () => {
@@ -301,8 +318,6 @@ describe("EditorPane の差分", () => {
     expect(button()?.getAttribute("aria-pressed")).toBe("true");
     expect(removedLines().length).toBeGreaterThan(0);
   });
-
-  const announced = () => container.querySelector("output")?.textContent;
 
   it("オンのまま編集すると、件数の知らせを消す", async () => {
     await open();
