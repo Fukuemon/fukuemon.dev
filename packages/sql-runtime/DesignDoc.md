@@ -51,7 +51,7 @@ SQL のパネルと、訪問者の Node のコードは、ページに 1 つの 
 
 - `run` は SQL を受け、文ごとの結果（`results`）か `error` を返す。SQL の失敗でも、DB が止まっているときでも、Promise を失敗させない。
 - `exchange` は、Node のコードの接続の ID と、Postgres のワイヤプロトコルのメッセージを受け、応答のバイト列を返す。
-- `probe` は判定用の SQL を受け、専用の名前の拡張クエリを Sync まで 1 回で送って最初の行を返す。接続の無名の準備済み文を消さず、失敗したときと行が無いときは `undefined` を返す。
+- `probe` は判定用の SQL を受け、判定ごとに乱数の名前の拡張クエリを送り、Sync の後に文を閉じる。最初の行を返し、失敗したときと行が無いときは `undefined` を返す。利用者の準備済み文と、接続の無名の準備済み文は消さない。
 - Web Worker で動かす実装は、ほかに読み込みの段階の store（`idle`、`loading`、`seeding`、`ready`、`failed`）、読み込みを始める関数、初期の状態に戻す `clear` を持つ。Web Worker は、最初に読み込みか `run`、`exchange`、`probe` のいずれかを呼んだときに作る。
 
 `runSql` は、次のとおり結果を作る。

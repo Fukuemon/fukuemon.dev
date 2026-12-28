@@ -341,6 +341,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
     トランザクションの外で実行の前後に `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読む。進んだ ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。`nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
   - トランザクションが開いている間は検出用の SQL を実行せず、`COMMIT` か `ROLLBACK` などで閉じた後にトランザクション ID の変化と `pg_xact_status` で判定する。`BEGIN` の直後に検出用の `SELECT` を挟むと `SET TRANSACTION` がエラーになるためである。
   - DB を使う Node の教材では、判定が済む前に DB が停止したときと、判定が済む前に `clear`（DB の削除）が失敗したときは、書き換えた扱いにする。
+  - 保存する DB を `runtimes=sql` で開いた画面でも、実行中かトランザクション中に DB が停止したときと、そのときの DB の削除が失敗したときは、書き換えた扱いにする。削除に失敗した後は、トランザクションを開いた扱いを消す。
 - 保存しないファイルの規則は `src/domain/project/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
   - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` は、ソースにも使う名前なので入れない。
   - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるためである。
@@ -354,13 +355,13 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
   - SQL だけの画面で DB を書き換えていないときは、確定時に SQL の保存データの削除と入力欄の確定だけを行う。消せないときは起動し直さず、戻せなかったことを出す。
   - 5 秒以内に「取り消す」を押せば実行環境を起動し直さずに元の状態へ戻し、追加パッケージや除外ファイルも残る。5 秒以内にタブを閉じると破棄が実行されず、元の保存内容が残る。
 - DB を使うプロジェクトの DB は、埋め込みの ID ごとに `idb://node/<埋め込みの ID>` に保存する。デフォルトのプロジェクトと `sql` のプロジェクトは保存しない。保存の印と消し方は [@fukuemon/sql-runtime](../../packages/sql-runtime/DesignDoc.md#constraints) にある。
-- 保存する DB を書き換えたかは、`localStorage` にキー `fukuemon-playground:database-written:node/<埋め込みの ID>` で残す。保存しない DB には書かない。
-  - 値は `written` か `clean` にする。
-  - `written` は、DB を書き換えた扱いになったときに書く。「初期の状態に戻す」で DB を消せたときだけ消す。
-  - `clean` は、DB を初めて作ったときか、送った要求を全て判定して書き換えが無かったときに書く。書く直前に読み、`written` は上書きしない。
-  - `clean` は、DB に要求を送る前と、「初期の状態に戻す」が成功したときに消す。
+- 保存する DB を書き換えたかは、`localStorage` に埋め込みの ID ごとの 2 つのキーで残す。保存しない DB には書かない。
+  - `written` 用は `fukuemon-playground:database-written:node/<埋め込みの ID>` に値 `written` を書く。`clean` 用は `fukuemon-playground:database-clean:node/<埋め込みの ID>` に値 `clean` を書く。
+  - 両方のキーがあるときは `written` のキーを優先する。`written` のキーは、DB を書き換えた扱いになったときに書き、「初期の状態に戻す」で DB を消せたときだけ消す。
+  - `clean` のキーは、読み込みを終えて要求が無いときと、送った要求を全て判定して書き換えが無かったときに書く。`written` のキーがあるときと、すでに書き換えた扱いのときは書かない。
+  - DB に要求を送る前は `clean` のキーを消す。「初期の状態に戻す」が成功したときは 2 つのキーとも消す。
   - 印が無いときは、`indexedDB.databases()` に DB があれば書き換えた扱い、無ければ書き換えていない扱いにする。結果が出るまでと、一覧を調べられないとき、`localStorage` を読み書きできないときは、書き換えた扱いにする。
-  - `runtimes=sql` で開いた Node の教材も、同じキーの印を書き、`written` を上書きしないために読む。ただし、前に開いたときの印は画面の `databaseWritten` に反映しない。
+  - `runtimes=sql` で開いた Node の教材も同じ 2 つのキーを読み書きし、`written` のキーがあるときとすでに書き換えた扱いのときは `clean` を書かない。ただし、前に開いたときの印は画面の `databaseWritten` に反映しない。
   - 同じ教材を 2 つのタブで同時に使うとき、タブ A が要求を送って判定する前に終了することがある。その間か後にタブ B が自分の要求を書き換え無しと判定すると、タブ B が `clean` を書くため、タブ A の書き換えがあっても次に開いたときに書き換えた扱いにならない。
 - PGlite は、SQL のパネルだけの画面では開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む。
   - ADR: [PGlite を、SQL のパネルだけを出すページでは開いたときに、Node の実行環境と一緒のページでは初めて使うときに読み込む](adr/pglite-load-timing.md)
