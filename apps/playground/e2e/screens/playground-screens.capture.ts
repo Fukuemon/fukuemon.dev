@@ -392,7 +392,7 @@ const TARGETS: Target[] = [
       if (viewport === "mobile")
         await byId(page, "mobile-tabs").getByRole("tab", { name: "ターミナル" }).click();
       else await byId(page, "panel-tabs").getByRole("tab", { name: "ターミナル" }).click();
-      await expect(byId(page, "terminal").locator(".xterm-rows")).toContainText(/\S/);
+      await expect(byId(page, "terminal").locator(".xterm-rows")).toContainText(/\/work\s+⇒/);
     },
     present: {
       desktop: [

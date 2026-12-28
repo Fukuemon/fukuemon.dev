@@ -374,7 +374,7 @@ const main = () => {
   const specIds = readdirSync(`${root}${PLAYGROUND_SPECS_DIR}`)
     .filter((file) => file.endsWith(".md"))
     .map((file) => file.slice(0, -".md".length));
-  // constraint: 表との比較のコマンドは JSON が要るので CI で動かない。撮る画面の一覧の欠けは、ここで CI が止める
+  // constraint: CI は check-elements.mts を実行しない。撮る画面の一覧の過不足は、ここで確かめる
   const listErrors = checkScreenList(
     PLAYGROUND_SCREENS,
     specIds,

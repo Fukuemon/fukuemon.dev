@@ -212,10 +212,11 @@ pnpm --filter @fukuemon/web e2e
 - 画像をコミットしないときは、手順 6 に `SCREENS_SNAPSHOTS_DIR=<絶対パス>` を足す。相対パスは撮影を実行するディレクトリから解決されるため、絶対パスで渡す。
 - 画像と表をコミットするときは、`SCREENS_SNAPSHOTS_DIR` を指定せずに、次の順で実行する。
   1. 手順 6 のコマンドで撮影する。
-  2. 手順 7 の `check-elements.mts` で表と照合する。
+  2. 手順 7 の `check-elements.mts` で表と照合する。この時点の表は前に生成したものなので、構成要素を足すか変えると、`check-elements.mts` は差を出して終了コード 1 で終わる。差が意図した変更だけなら、表の生成に進む。
   3. `pnpm run build:screens:elements` で構成要素の表を生成する。
   4. 手順 6 のコマンドでもう一度撮影する。番号付きの画像（`.marked.png`）の番号は、生成した表から読むため。
-  5. `pnpm run build:screens:snapshots` で仕様書の `## 画面` を生成し直す。
+  5. 手順 7 の `check-elements.mts` で表と照合し直し、差が無いことを確認する。
+  6. `pnpm run build:screens:snapshots` で仕様書の `## 画面` を生成し直す。
 
 `apps/playground` の撮影では、画面に表示されている `data-element` を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に出力する。  
 プレイグラウンドの 7 画面とも、構成要素の表は出力した JSON と `unrendered-elements.ts` から生成する。
