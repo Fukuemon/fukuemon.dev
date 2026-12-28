@@ -26,6 +26,9 @@
       "surface-pane-subtle": {
         "$value": "{base.color.paper-100}"
       },
+      "surface-card": {
+        "$value": "{base.color.paper-25}"
+      },
       "surface-glass": {
         "$value": "{base.color.glass-light}"
       },
@@ -223,6 +226,9 @@
       },
       "shadow-raised": {
         "$value": "{base.color.shadow-light}"
+      },
+      "shadow-card": {
+        "$value": "{base.color.shadow-card}"
       },
       "toast-surface": {
         "$value": "{base.color.paper-850}"
@@ -498,6 +504,9 @@
       "pill": {
         "$value": "9999px"
       },
+      "card": {
+        "$value": "14px"
+      },
       "menu": {
         "$value": "20px"
       },
@@ -522,6 +531,16 @@
           "offsetX": "4px",
           "offsetY": "4px",
           "blur": "0px",
+          "spread": "0px"
+        }
+      },
+      "card": {
+        "$type": "shadow",
+        "$value": {
+          "color": "{app.color.shadow-card}",
+          "offsetX": "0px",
+          "offsetY": "6px",
+          "blur": "18px",
           "spread": "0px"
         }
       },
