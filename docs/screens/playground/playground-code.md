@@ -21,6 +21,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 - booting: 起動中（Node の起動や npm install の完了を待つ状態）
 - waiting-run: 実行待ち（埋め込み、再訪または再起動後に npm install が完了し、実行の押下を待つ状態）
 - ready: 使える（最初のプレビューが表示され、下のパネルのログを開いている状態）
+- terminal: ターミナル（下のパネルまたは下のタブで、Node のシェルに入力する端末を開いている状態）
 - install-failed: npm install の失敗（自動の npm install が失敗し、再起動を待つ状態）
 - boot-failed: 起動不可（Node の実行環境を起動できず、理由とコードを表示している状態）
 - console: コンソール（下のパネルまたはターミナルの切り替えでコンソールを開いている状態）
@@ -72,6 +73,16 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
     === "mobile"
 
         ![使える（mobile）](../_snapshots/playground-code/ready.mobile.marked.png)
+
+=== "ターミナル"
+
+    === "desktop"
+
+        ![ターミナル（desktop）](../_snapshots/playground-code/terminal.desktop.marked.png)
+
+    === "mobile"
+
+        ![ターミナル（mobile）](../_snapshots/playground-code/terminal.mobile.marked.png)
 
 === "npm install の失敗"
 
@@ -264,88 +275,90 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素                               | 種別 | 要素 ID（data-testid）                 |
-| -------------------------------------- | ---- | -------------------------------------- |
-| ページ見出し                           | 表示 | `playground-code-heading`              |
-| ツールバー                             | 表示 | `playground-code-toolbar`              |
-| 「プレイグラウンド」リンク             | 操作 | `playground-code-header-list`          |
-| プロジェクトの名前                     | 操作 | `playground-code-sample-menu`          |
-| サンプルのメニューの項目               | 操作 | `playground-code-sample-item-{id}`     |
-| 「初期の状態に戻す」ボタン             | 操作 | `playground-code-reset`                |
-| 「取り消す」ボタン                     | 操作 | `playground-code-undo`                 |
-| 「保存」ボタン                         | 操作 | `playground-code-save`                 |
-| 保存の状態                             | 表示 | `playground-code-save-status`          |
-| 保存の状態のヘルプ                     | 操作 | `playground-code-help`                 |
-| 保存の状態のヘルプの説明               | 表示 | `playground-code-help-text`            |
-| 「ライセンス」リンク                   | 操作 | `playground-code-licenses`             |
-| 「実行」ボタン                         | 操作 | `playground-code-run`                  |
-| キーの一覧                             | 操作 | `playground-code-shortcuts`            |
-| 「…」メニューボタン                    | 操作 | `playground-code-menu`                 |
-| メニューの「実行環境を起動し直す」     | 操作 | `playground-code-menu-restart`         |
-| メニューの「キーの一覧」               | 操作 | `playground-code-menu-shortcuts`       |
-| メニューの「初期の状態に戻す」         | 操作 | `playground-code-menu-reset`           |
-| メニューの「保存の状態について」       | 操作 | `playground-code-menu-help`            |
-| メニューの「ライセンス」               | 操作 | `playground-code-menu-licenses`        |
-| 読み込み直しの知らせ                   | 表示 | `playground-code-reload-notice`        |
-| ファイルを選ぶボタン                   | 操作 | `playground-code-file-picker`          |
-| ファイルの一覧のドロワー               | 表示 | `playground-code-file-drawer`          |
-| ドロワーを閉じるボタン                 | 操作 | `playground-code-file-drawer-close`    |
-| ファイルの一覧                         | 操作 | `playground-code-files`                |
-| ファイルのタブ                         | 操作 | `playground-code-file-tabs`            |
-| パンくず                               | 表示 | `playground-code-breadcrumbs`          |
-| 「差分」ボタン                         | 操作 | `playground-code-diff`                 |
-| エディタ                               | 入力 | `playground-code-editor`               |
-| 「再読み込み」ボタン                   | 操作 | `playground-code-reload`               |
-| URL の入力欄                           | 入力 | `playground-code-url`                  |
-| 未実行の案内                           | 表示 | `playground-code-not-started`          |
-| 起動の進み                             | 表示 | `playground-code-booting`              |
-| 実行待ちの案内                         | 表示 | `playground-code-waiting-run`          |
-| プレビュー                             | 表示 | `playground-code-preview`              |
-| パネルのタブ                           | 操作 | `playground-code-panel-tabs`           |
-| 「実行環境を起動し直す」ボタン         | 操作 | `playground-code-restart`              |
-| 下のタブ                               | 操作 | `playground-code-mobile-tabs`          |
-| ターミナルの切り替え                   | 操作 | `playground-code-terminal-switch`      |
-| ターミナル                             | 入力 | `playground-code-terminal`             |
-| ログ                                   | 表示 | `playground-code-log`                  |
-| install の前の注意                     | 表示 | `playground-code-install-warning`      |
-| ビルドのエラー                         | 表示 | `playground-code-build-error`          |
-| 補助のキーの行                         | 操作 | `playground-code-terminal-keys`        |
-| 「選択」ボタン                         | 操作 | `playground-code-terminal-key-select`  |
-| 「貼り付け」ボタン                     | 操作 | `playground-code-terminal-key-paste`   |
-| 「Ctrl」ボタン                         | 操作 | `playground-code-terminal-key-ctrl`    |
-| 「Alt」ボタン                          | 操作 | `playground-code-terminal-key-alt`     |
-| 「Shift」ボタン                        | 操作 | `playground-code-terminal-key-shift`   |
-| 貼り付けの失敗の文                     | 表示 | `playground-code-terminal-paste-error` |
-| 文字の面                               | 表示 | `playground-code-terminal-text`        |
-| 「端末に戻る」ボタン                   | 操作 | `playground-code-terminal-text-close`  |
-| ログレベルの絞り込み                   | 操作 | `playground-code-console-levels`       |
-| コンソール                             | 表示 | `playground-code-console`              |
-| HTTP のやり取りの一覧                  | 操作 | `playground-code-http-list`            |
-| HTTP のやり取りの詳細                  | 表示 | `playground-code-http-detail`          |
-| テーブルの一覧の開閉ボタン             | 操作 | `playground-code-tables-toggle`        |
-| テーブルの一覧                         | 表示 | `playground-code-tables`               |
-| テーブルの列の開閉ボタン               | 操作 | `playground-code-table-toggle-{name}`  |
-| テーブルの名前ボタン                   | 操作 | `playground-code-table-name-{name}`    |
-| SQL のペインのタブ                     | 操作 | `playground-code-sql-tabs`             |
-| SQL の切り替え                         | 操作 | `playground-code-sql-switch`           |
-| SQL の入力欄                           | 入力 | `playground-code-sql-query`            |
-| 「SQL を実行」ボタン                   | 操作 | `playground-code-sql-run`              |
-| 「DB を初期の状態に戻す」ボタン        | 操作 | `playground-code-db-reset`             |
-| 結果の表                               | 表示 | `playground-code-sql-result`           |
-| 結果の行数                             | 表示 | `playground-code-sql-count`            |
-| 1 ページの行の数                       | 入力 | `playground-code-sql-page-size`        |
-| ページ送り                             | 操作 | `playground-code-sql-pager`            |
-| ER 図                                  | 表示 | `playground-code-er`                   |
-| シェルの説明                           | 表示 | `playground-code-shell-description`    |
-| 「持続ディスクを消す」ボタン           | 操作 | `playground-code-disk-clear`           |
-| シェル                                 | 入力 | `playground-code-shell`                |
-| ステータスバー                         | 表示 | `playground-code-status-bar`           |
-| プロジェクトが見つからないことの文     | 表示 | `playground-code-not-found`            |
-| プロジェクトを読み込めなかったことの文 | 表示 | `playground-code-load-failed`          |
-| 「読み直す」ボタン                     | 操作 | `playground-code-load-retry`           |
-| 「プレイグラウンドの一覧へ」リンク     | 操作 | `playground-code-error-list`           |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ツールバー | 表示 | `playground-code-toolbar` |
+| 2 | 「プレイグラウンド」リンク | 操作 | `playground-code-header-list` |
+| 3 | ページ見出し | 表示 | `playground-code-heading` |
+| 4 | プロジェクトが見つからないことの文 | 表示 | `playground-code-not-found` |
+| 4-1 | 「プレイグラウンドの一覧へ」リンク | 操作 | `playground-code-error-list` |
+| 5 | プロジェクトを読み込めなかったことの文 | 表示 | `playground-code-load-failed` |
+| 5-1 | 「読み直す」ボタン | 操作 | `playground-code-load-retry` |
+| 6 | プロジェクトの名前 | 操作 | `playground-code-sample-menu` |
+| 7 | サンプルのメニューの項目 | 操作 | `playground-code-sample-item-{id}` |
+| 8 | 「初期の状態に戻す」ボタン | 操作 | `playground-code-reset` |
+| 9 | 「取り消す」ボタン | 操作 | `playground-code-undo` |
+| 10 | 保存の状態 | 表示 | `playground-code-save-status` |
+| 11 | 保存の状態のヘルプ | 操作 | `playground-code-help` |
+| 12 | 保存の状態のヘルプの説明 | 表示 | `playground-code-help-text` |
+| 13 | テーブルの一覧 | 表示 | `playground-code-tables` |
+| 13-1 | テーブルの列の開閉ボタン | 操作 | `playground-code-table-toggle-{name}` |
+| 13-2 | テーブルの名前ボタン | 操作 | `playground-code-table-name-{name}` |
+| 14 | 「ライセンス」リンク | 操作 | `playground-code-licenses` |
+| 15 | 「保存」ボタン | 操作 | `playground-code-save` |
+| 16 | 「実行」ボタン | 操作 | `playground-code-run` |
+| 17 | ファイルの一覧 | 操作 | `playground-code-files` |
+| 18 | ファイルのタブ | 操作 | `playground-code-file-tabs` |
+| 19 | エディタ | 入力 | `playground-code-editor` |
+| 19-1 | パンくず | 表示 | `playground-code-breadcrumbs` |
+| 20 | 「差分」ボタン | 操作 | `playground-code-diff` |
+| 21 | 「再読み込み」ボタン | 操作 | `playground-code-reload` |
+| 22 | 「…」メニューボタン | 操作 | `playground-code-menu` |
+| 23 | メニューの「実行環境を起動し直す」 | 操作 | `playground-code-menu-restart` |
+| 24 | メニューの「キーの一覧」 | 操作 | `playground-code-menu-shortcuts` |
+| 25 | メニューの「初期の状態に戻す」 | 操作 | `playground-code-menu-reset` |
+| 26 | メニューの「保存の状態について」 | 操作 | `playground-code-menu-help` |
+| 27 | メニューの「ライセンス」 | 操作 | `playground-code-menu-licenses` |
+| 28 | SQL のペインのタブ | 操作 | `playground-code-sql-tabs` |
+| 29 | ファイルを選ぶボタン | 操作 | `playground-code-file-picker` |
+| 30 | ファイルの一覧のドロワー | 表示 | `playground-code-file-drawer` |
+| 30-1 | ドロワーを閉じるボタン | 操作 | `playground-code-file-drawer-close` |
+| 31 | 下のタブ | 操作 | `playground-code-mobile-tabs` |
+| 32 | SQL の切り替え | 操作 | `playground-code-sql-switch` |
+| 33 | ターミナルの切り替え | 操作 | `playground-code-terminal-switch` |
+| 34 | URL の入力欄 | 入力 | `playground-code-url` |
+| 35 | 未実行の案内 | 表示 | `playground-code-not-started` |
+| 36 | 実行待ちの案内 | 表示 | `playground-code-waiting-run` |
+| 37 | プレビュー | 表示 | `playground-code-preview` |
+| 38 | 起動の進み | 表示 | `playground-code-booting` |
+| 39 | パネルのタブ | 操作 | `playground-code-panel-tabs` |
+| 40 | 「実行環境を起動し直す」ボタン | 操作 | `playground-code-restart` |
+| 41 | ER 図 | 表示 | `playground-code-er` |
+| 42 | シェルの説明 | 表示 | `playground-code-shell-description` |
+| 43 | 「持続ディスクを消す」ボタン | 操作 | `playground-code-disk-clear` |
+| 44 | シェル | 入力 | `playground-code-shell` |
+| 45 | テーブルの一覧の開閉ボタン | 操作 | `playground-code-tables-toggle` |
+| 46 | SQL の入力欄 | 入力 | `playground-code-sql-query` |
+| 47 | 「SQL を実行」ボタン | 操作 | `playground-code-sql-run` |
+| 48 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset` |
+| 49 | 結果の表 | 表示 | `playground-code-sql-result` |
+| 49-1 | 結果の行数 | 表示 | `playground-code-sql-count` |
+| 49-2 | 1 ページの行の数 | 入力 | `playground-code-sql-page-size` |
+| 49-3 | ページ送り | 操作 | `playground-code-sql-pager` |
+| 50 | HTTP のやり取りの一覧 | 操作 | `playground-code-http-list` |
+| 51 | HTTP のやり取りの詳細 | 表示 | `playground-code-http-detail` |
+| 52 | ログレベルの絞り込み | 操作 | `playground-code-console-levels` |
+| 53 | コンソール | 表示 | `playground-code-console` |
+| 54 | ターミナル | 入力 | `playground-code-terminal` |
+| 54-1 | 補助のキーの行 | 操作 | `playground-code-terminal-keys` |
+| 54-2 | 「選択」ボタン | 操作 | `playground-code-terminal-key-select` |
+| 54-3 | 「貼り付け」ボタン | 操作 | `playground-code-terminal-key-paste` |
+| 54-4 | 「Ctrl」ボタン | 操作 | `playground-code-terminal-key-ctrl` |
+| 54-5 | 「Alt」ボタン | 操作 | `playground-code-terminal-key-alt` |
+| 54-6 | 「Shift」ボタン | 操作 | `playground-code-terminal-key-shift` |
+| 54-7 | 貼り付けの失敗の文 | 表示 | `playground-code-terminal-paste-error` |
+| 54-8 | 文字の面 | 表示 | `playground-code-terminal-text` |
+| 54-9 | 「端末に戻る」ボタン | 操作 | `playground-code-terminal-text-close` |
+| 55 | ログ | 表示 | `playground-code-log` |
+| 56 | install の前の注意 | 表示 | `playground-code-install-warning` |
+| 57 | ビルドのエラー | 表示 | `playground-code-build-error` |
+| 58 | ステータスバー | 表示 | `playground-code-status-bar` |
+| 58-1 | キーの一覧 | 操作 | `playground-code-shortcuts` |
+| 59 | 読み込み直しの知らせ | 表示 | `playground-code-reload-notice` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 
@@ -1735,4 +1748,4 @@ SQL の入力欄の SQL をプロジェクトの DB で実行するボタンで�
 - 状態 `shortcuts-help` は撮影していない（追跡先: `#622`）。
 - スマホ単独画面の左上の戻る矢印と SQL だけの教材の下のバーの「エディタ」表記、長い教材名の省略と記事教材の単独表示での全文開閉操作、SQL 教材の自動フォーカス停止は未実装である（追跡先: `#622`）。
 - 「初期の状態に戻す」の 5 秒の遅延確定と、DB を使う Node 教材を含めた DB 書き換え・未確定トランザクション判定は未実装である（追跡先: `#619`・`#622`・`#623`）。
-- `docs/screens/_snapshots/playground-code/` の Node の画面の画像（PC とスマホ）は、「保存」ボタンがある。ただし、ログとターミナルのタブを分ける前の画面を撮影したものである（追跡先: `#620`）。`#621`〜`#624` の操作と配置は、どの画像にも無い。
+- `docs/screens/_snapshots/playground-code/` の Node の画面の画像（PC とスマホ）は、「保存」ボタンがあり、ログとターミナルのタブを分けた画面を撮影したものである。`#621`〜`#624` の操作と配置は、どの画像にも無い。

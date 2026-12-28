@@ -207,17 +207,24 @@ pnpm --filter @fukuemon/web e2e
    node apps/playground/e2e/screens/check-elements.mts
    ```
 
-出力先と仕様書の更新は次のとおり。
+出力先と、画像と表をコミットするときの順は次のとおり。
 
 - 画像をコミットしないときは、手順 6 に `SCREENS_SNAPSHOTS_DIR=<絶対パス>` を足す。相対パスは撮影を実行するディレクトリから解決されるため、絶対パスで渡す。
-- 画像をコミットするときは、`SCREENS_SNAPSHOTS_DIR` を指定せずに撮り、`pnpm run build:screens:snapshots` で仕様書の `## 画面` を生成し直す。
+- 画像と表をコミットするときは、`SCREENS_SNAPSHOTS_DIR` を指定せずに、次の順で実行する。
+  1. 手順 6 のコマンドで撮影する。
+  2. 手順 7 の `check-elements.mts` で表と照合する。この時点の表は前に生成したものなので、構成要素を足すか変えると、`check-elements.mts` は差を出して終了コード 1 で終わる。差が意図した変更だけなら、表の生成に進む。
+  3. `pnpm run build:screens:elements` で構成要素の表を生成する。
+  4. 手順 6 のコマンドでもう一度撮影する。番号付きの画像（`.marked.png`）の番号は、生成した表から読むため。
+  5. 手順 7 の `check-elements.mts` で表と照合し直し、差が無いことを確認する。
+  6. `pnpm run build:screens:snapshots` で仕様書の `## 画面` を生成し直す。
 
-`apps/playground` の撮影では、画面に表示されている `data-element` を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に出力する。
+`apps/playground` の撮影では、画面に表示されている `data-element` を `apps/playground/e2e/screens/captured-elements/<画面 ID>.json` に出力する。  
+プレイグラウンドの 7 画面とも、構成要素の表は出力した JSON と `unrendered-elements.ts` から生成する。
 
 - 撮る画面と状態は `apps/playground/e2e/screens/captured-states.ts` に並べる。撮影コードの状態とずれると、撮影が失敗する。
 - 撮れない構成要素と親にしない構成要素は `apps/playground/e2e/screens/unrendered-elements.ts` に書く。撮れない構成要素は、未実装のものと撮る状態に出ないものを指す。
   - コードの目印の内側にある要素の行には、`parent` を書く。
-- 出力した JSON は Git で追跡しないため、CI では `check-elements.mts` を実行しない。ただし、撮る画面の一覧の確認は CI の `check:screens:elements`（`apps/web/e2e/screens/screen-map.ts` の `main`）でも動く。
+- 出力した JSON（`captured-elements/`）はコミットする。CI は `check-elements.mts` を実行せず、`check:screens:elements` がコミットした JSON から表を組んで仕様書の表と照らす。撮る画面の一覧の確認も `check:screens:elements`（`apps/web/e2e/screens/screen-map.ts` の `main`）で動く。
 - `check-elements.mts` は次の場合にも失敗する。判定は `packages/e2e/screens/captured-elements.ts` の `checkScreenList`・`buildCapturedScreen`・`compareWithTable` が行う。
   - 撮る画面の一覧（`captured-states.ts`）が空、または `docs/screens/playground/*.md` の画面と過不足や重複がある。
   - 撮れない構成要素の一覧（`unrendered-elements.ts`）に対象外の画面がある。

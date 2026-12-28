@@ -5,6 +5,7 @@ import { isSafeFilePath } from "@fukuemon/playground-project";
 const SAVE_LIMIT_FILES = 1_000;
 const SAVE_LIMIT_MB = 10;
 
+/** 保存の上限を MB で書き、案内に MB で出すときの換算に使う。 */
 export const BYTES_PER_MB = 1_048_576;
 
 /** 中身を読む 1 つのファイルの上限（1 MB）。超えるファイルは、保存せず、起動し直すときにも渡さない。 */

@@ -58,9 +58,9 @@ export type ScreenConfig = Readonly<{
 
 /**
  * 撮影の結果から表を組む画面のうち、対応表に出さない画面。
- * constraint: 出力すると生成の印の無い表が CI で誤りになるので、#620 で表を切り替えるまで 7 画面を全て並べる
+ * constraint: 生成の印の無い表を持つ画面を対応表に出すと CI が誤りになるので、そういう画面はここに並べる
  */
-const UNSWITCHED_SCREENS: readonly string[] = PLAYGROUND_SCREENS.map((screen) => screen.screenId);
+const UNSWITCHED_SCREENS: readonly string[] = [];
 
 /** 親を持たせない構成要素。 */
 export type TopLevelElement = Readonly<{ screenId: string; name: string; reason: string }>;
@@ -374,7 +374,7 @@ const main = () => {
   const specIds = readdirSync(`${root}${PLAYGROUND_SPECS_DIR}`)
     .filter((file) => file.endsWith(".md"))
     .map((file) => file.slice(0, -".md".length));
-  // constraint: 表との比較のコマンドは JSON が要るので CI で動かない。撮る画面の一覧の欠けは、ここで CI が止める
+  // constraint: CI は check-elements.mts を実行しない。撮る画面の一覧の過不足は、ここで確かめる
   const listErrors = checkScreenList(
     PLAYGROUND_SCREENS,
     specIds,

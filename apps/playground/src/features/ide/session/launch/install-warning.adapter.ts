@@ -101,6 +101,7 @@ export function createLineReader(): LineReader {
 /** install の前の注意を、このタブで出したことを置く sessionStorage のキー。 */
 export const INSTALL_WARNING_KEY = "playground-install-warning";
 
+/** ターミナルの install のコマンドを見て、メモリ不足の注意を出すかを持つ。createInstallWarning が作る。 */
 export type InstallWarning = {
   /** install の前の注意を出しているか。 */
   shown: Store<boolean>;
@@ -110,6 +111,7 @@ export type InstallWarning = {
   dismiss: () => void;
 };
 
+/** createInstallWarning で差し替える依存。device は iOS と iPadOS の判定に使う端末の情報（省くと navigator）、storage は注意を出したことを置く保存先（省くと sessionStorage）である。 */
 export type InstallWarningOptions = {
   device?: DeviceInfo | undefined;
   storage?: () => Storage;

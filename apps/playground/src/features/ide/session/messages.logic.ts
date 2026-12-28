@@ -7,6 +7,7 @@ import type { SessionBootNotice, Startup } from "./session-state.logic";
 /** ファイル操作の失敗の通知の ID。 */
 export const FILE_FAILURE_NOTICE_ID = "file-failed";
 
+/** 対応するブラウザの案内。実行環境を起動できなかったときと、プレビューが読み込めなかったときの文の後ろに付ける。 */
 export const SUPPORTED_BROWSERS = "デスクトップの Chrome か Edge の最新版で開いてください。";
 
 const REASONS: Record<BootFailureReason, string> = {
@@ -92,23 +93,32 @@ export const waitingServerLabel = (startup: Startup) =>
     ? "開発サーバーを起動しています"
     : "サーバーが待ち受けるのを待っています";
 
+/** 自動の npm install が失敗したときの題。プレビューのペインと通知で使う。 */
 export const INSTALL_FAILED_TITLE = "npm install が失敗しました";
 
+/** 自動の npm install が失敗したときの、直し方の本文。プレビューのペインと通知で使う。 */
 export const INSTALL_FAILED_MESSAGE =
   "ログで原因を確認し、ファイルを直してから、実行環境を起動し直してください。";
 
+/** 実行環境を起動していない間に、プレビューの代わりに出す題。 */
 export const NOT_STARTED_TITLE = "まだ実行していません";
 
+/** 実行環境を起動していない間に、プレビューの代わりに出す本文。 */
 export const NOT_STARTED_MESSAGE = "「実行」を押すと、実行環境を起動してプレビューを表示します。";
 
+/** 記事の枠で実行環境を起動する前に、端末のペインに出す案内。 */
 export const TERMINAL_IDLE_HINT = "文字を入力すると、実行環境を起動します。";
 
+/** 依存がそろい、実行を待つ間に、プレビューの代わりに出す題。 */
 export const WAITING_RUN_TITLE = "実行を押すと、開発サーバーを起動します";
 
+/** 依存がそろい、実行を待つ間に、プレビューの代わりに出す本文。 */
 export const WAITING_RUN_MESSAGE = "依存のインストールは終わりました。";
 
+/** プレビューの iframe の読み込みを待つ時間（ms）。PREVIEW_TIMEOUT_MESSAGE の秒数と合わせる。 */
 export const PREVIEW_TIMEOUT_MS = 30_000;
 
+/** プレビューが PREVIEW_TIMEOUT_MS までに読み込まれなかったときの本文。 */
 export const PREVIEW_TIMEOUT_MESSAGE = `プレビューが 30 秒で読み込まれませんでした。${SUPPORTED_BROWSERS}`;
 
 /** ログに足す、自動で実行したコマンドが 0 でない終了コードで終わったことの行。 */
@@ -136,8 +146,9 @@ export const terminalLeaveHint = (mac: boolean) =>
 /** 文字の面の使い方の文。 */
 export const terminalTextHint = "長押しで文字を選び、コピーできます";
 
-/** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときに、端末の上に出す注意の題と本文。 */
+/** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときに、Toast で出すメモリ不足の注意の題。 */
 export const INSTALL_WARNING_TITLE = "iPhone と iPad ではメモリ不足になることがあります";
+/** INSTALL_WARNING_TITLE と同じ Toast に出す本文。 */
 export const INSTALL_WARNING_MESSAGE =
   "大きなパッケージをインストールすると、ページが再読み込みされ、ファイルやログが消えることがあります。パソコンのブラウザではメモリに余裕があります。";
 
@@ -177,6 +188,7 @@ export const resetConfirmMessage = (database: boolean) =>
     ? "保存したファイルと DB と、SQL の入力欄の SQL を消し、記事の初期の状態に戻します。"
     : "保存したファイルを消し、記事の初期の状態に戻します。";
 
+/** タブが読み込み直されたことを知らせる通知の題。 */
 export const RELOAD_NOTICE_TITLE = "メモリ不足で再読み込みしました";
 
 /** 読み込み直しの知らせの本文。restored は保存したファイルが残っていたとき、missing は残っていなかったか、保存の領域を読めなかったときである。 */

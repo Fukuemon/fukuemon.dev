@@ -122,9 +122,6 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
   ...notCaptured(CODE, "教材の元のコードとの差分がある状態を撮らない", [
     ["「差分」ボタン", "操作", `${CODE}-diff`, "パンくず"],
   ]),
-  ...unimplemented(CODE, "#620", [
-    ["ターミナル", "入力", `${CODE}-terminal`, "ターミナルの切り替え"],
-  ]),
   ...notCaptured(CODE, "install の前の注意が出る状態を撮らない", [
     ["install の前の注意", "表示", `${CODE}-install-warning`, "ログ"],
   ]),
@@ -132,15 +129,15 @@ const CODE_ELEMENTS: readonly UnbuiltElement[] = [
     ["ビルドのエラー", "表示", `${CODE}-build-error`, "install の前の注意"],
   ]),
   ...notCaptured(CODE, "触る端末で、文字の面を開く前の状態を撮らない", [
-    ["補助のキーの行", "操作", `${CODE}-terminal-keys`, "ビルドのエラー", "ログ"],
-    ["「選択」ボタン", "操作", `${CODE}-terminal-key-select`, "補助のキーの行", "ログ"],
-    ["「貼り付け」ボタン", "操作", `${CODE}-terminal-key-paste`, "「選択」ボタン", "ログ"],
-    ["「Ctrl」ボタン", "操作", `${CODE}-terminal-key-ctrl`, "「貼り付け」ボタン", "ログ"],
-    ["「Alt」ボタン", "操作", `${CODE}-terminal-key-alt`, "「Ctrl」ボタン", "ログ"],
-    ["「Shift」ボタン", "操作", `${CODE}-terminal-key-shift`, "「Alt」ボタン", "ログ"],
+    ["補助のキーの行", "操作", `${CODE}-terminal-keys`, "ターミナル", "ターミナル"],
+    ["「選択」ボタン", "操作", `${CODE}-terminal-key-select`, "補助のキーの行", "ターミナル"],
+    ["「貼り付け」ボタン", "操作", `${CODE}-terminal-key-paste`, "「選択」ボタン", "ターミナル"],
+    ["「Ctrl」ボタン", "操作", `${CODE}-terminal-key-ctrl`, "「貼り付け」ボタン", "ターミナル"],
+    ["「Alt」ボタン", "操作", `${CODE}-terminal-key-alt`, "「Ctrl」ボタン", "ターミナル"],
+    ["「Shift」ボタン", "操作", `${CODE}-terminal-key-shift`, "「Alt」ボタン", "ターミナル"],
   ]),
   ...notCaptured(CODE, "貼り付けの失敗を起こす状態を撮らない", [
-    ["貼り付けの失敗の文", "表示", `${CODE}-terminal-paste-error`, "「Shift」ボタン", "ログ"],
+    ["貼り付けの失敗の文", "表示", `${CODE}-terminal-paste-error`, "「Shift」ボタン", "ターミナル"],
   ]),
   ...unimplemented(CODE, "#395", [
     ["「DB を初期の状態に戻す」ボタン", "操作", `${CODE}-db-reset`, "「SQL を実行」ボタン"],
