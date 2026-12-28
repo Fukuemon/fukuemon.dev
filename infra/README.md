@@ -105,11 +105,12 @@ zone_name  = "fukuemon.dev"
 ## プレビューの Worker を足す
 
 `preview.<zone>` と `dev-preview.<zone>` の custom domain は、それぞれの Worker ができた後に作る。
-`prod` の Worker が無い間は、`infra/cloudflare/` を apply しない。
+`fukuemon-dev-preview` と `fukuemon-dev-shell` のどちらかが無い間は、`infra/cloudflare/` を apply しない。
 
 実際の Cloudflare で、`dev` の Worker の配信と `dev-preview.fukuemon.dev` の作成は確認済みである。
 `https://dev-preview.fukuemon.dev/__relay/5173` は 200 を返す。
-`prod` の Worker の初回の配信、`preview.fukuemon.dev` の作成、`https://preview.fukuemon.dev/__relay/5173` の 200 は未確認である。
+`prod` の Worker の初回の配信と `preview.fukuemon.dev` の作成は、まだ行っていない。
+`https://preview.fukuemon.dev/__relay/5173` が 200 を返すことは未確認である。
 `prod` は次の順で作る。
 
 1. `main` へ昇格する。`main` の Check の成功で、**Deploy Preview** が `prod` の Worker を配信する。

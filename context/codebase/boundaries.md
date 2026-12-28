@@ -20,7 +20,7 @@ verified_commit: 84353119
 
 - 共有の設定は、tsconfig を `@fukuemon/config` に、Oxlint の設定をルートの `oxlint.config.ts` に、vitest の設定を各 package に置く。
 - `infra/` はどこからも import されないため、`packages/` に入れず workspace の package にもしない。
-- `apps/` には 1 つの Worker に deploy するアプリを 1 つずつ置く（`apps/web`、`apps/playground`、`apps/docs-site`）。
+- `apps/` には 1 つの Worker に deploy するアプリを 1 つずつ置く（`apps/web`、`apps/playground`、`apps/docs-site`、`apps/shell`、`apps/preview`）。
   - ADR: [訪問者のコードを動かすもの、違うヘッダか認証が要るもの、別に deploy する独立したアプリだけをサブドメインに分け、1 つのアプリを 1 つの Worker と 1 つのホスト名に割り当てる](../../docs/adr/subdomains-and-workers.md)
 - ドキュメントサイトの `zensical.toml` と Python の依存（`pyproject.toml`、`uv.lock`）はルートに置く。Zensical が設定ファイル外の `docs/` を読まないため。
 - ルートの `scripts/` が使い、テストで検証する処理は、`src/` の外の `apps/web/scripts/` に置く（`lighthouse-judge.ts`）。ルートの `scripts/` には Vitest がないため。
