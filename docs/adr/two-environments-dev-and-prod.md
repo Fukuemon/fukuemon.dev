@@ -6,6 +6,7 @@
 - `develop` での check の成功時に `dev` 環境の Worker を、`main` での check の成功時に `prod` 環境の Worker を初回も含めて自動で deploy する。
 - Worker の名前とカスタムドメインを環境ごとに分け、どちらの環境も `workers_dev` と `preview_urls` を閉じる。
 - 出し直しは、対象のブランチからの `workflow_dispatch` で行う。
+- `dev` 環境は Cloudflare Access を使わず、認証なしで公開して `noindex` を付ける。
 
 ## 理由（Why）
 
@@ -17,7 +18,7 @@
 - **不採用案:** プレビュー用の Worker を置かず `develop` の check の成功で本番へ deploy する旧案は、本番の前に実機で確認できないので退ける（旧 `deploy-on-check-success.md` から置換）。
 - **不採用案:** プレビューを本番の Worker の `preview_urls` で公開する案は、URL を閉じる方針と合わず、Worker ごとの閉じ方がそろわないので採らない。
 - **受け入れた制約:** Worker、カスタムドメイン、Terraform の定義と、deploy workflow の環境ごとの分岐を保守する手間が増える。
-- **受け入れた制約:** `dev` 環境の公開範囲（`noindex` やアクセス制限の要否）は、`dev` 環境の Worker と Terraform を導入する PR で決めて適用する。
+- **受け入れた制約:** URL を知っている人は `dev` 環境を開ける。
 
 ## 見直す条件
 
