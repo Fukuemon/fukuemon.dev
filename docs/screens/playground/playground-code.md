@@ -47,91 +47,91 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![起動中（desktop）](../_snapshots/playground-code/booting.desktop.png)
+        ![起動中（desktop）](../_snapshots/playground-code/booting.desktop.marked.png)
 
     === "mobile"
 
-        ![起動中（mobile）](../_snapshots/playground-code/booting.mobile.png)
+        ![起動中（mobile）](../_snapshots/playground-code/booting.mobile.marked.png)
 
 === "実行待ち"
 
     === "desktop"
 
-        ![実行待ち（desktop）](../_snapshots/playground-code/waiting-run.desktop.png)
+        ![実行待ち（desktop）](../_snapshots/playground-code/waiting-run.desktop.marked.png)
 
     === "mobile"
 
-        ![実行待ち（mobile）](../_snapshots/playground-code/waiting-run.mobile.png)
+        ![実行待ち（mobile）](../_snapshots/playground-code/waiting-run.mobile.marked.png)
 
 === "使える"
 
     === "desktop"
 
-        ![使える（desktop）](../_snapshots/playground-code/ready.desktop.png)
+        ![使える（desktop）](../_snapshots/playground-code/ready.desktop.marked.png)
 
     === "mobile"
 
-        ![使える（mobile）](../_snapshots/playground-code/ready.mobile.png)
+        ![使える（mobile）](../_snapshots/playground-code/ready.mobile.marked.png)
 
 === "npm install の失敗"
 
     === "desktop"
 
-        ![npm install の失敗（desktop）](../_snapshots/playground-code/install-failed.desktop.png)
+        ![npm install の失敗（desktop）](../_snapshots/playground-code/install-failed.desktop.marked.png)
 
     === "mobile"
 
-        ![npm install の失敗（mobile）](../_snapshots/playground-code/install-failed.mobile.png)
+        ![npm install の失敗（mobile）](../_snapshots/playground-code/install-failed.mobile.marked.png)
 
 === "起動不可"
 
     === "desktop"
 
-        ![起動不可（desktop）](../_snapshots/playground-code/boot-failed.desktop.png)
+        ![起動不可（desktop）](../_snapshots/playground-code/boot-failed.desktop.marked.png)
 
     === "mobile"
 
-        ![起動不可（mobile）](../_snapshots/playground-code/boot-failed.mobile.png)
+        ![起動不可（mobile）](../_snapshots/playground-code/boot-failed.mobile.marked.png)
 
 === "コンソール"
 
     === "desktop"
 
-        ![コンソール（desktop）](../_snapshots/playground-code/console.desktop.png)
+        ![コンソール（desktop）](../_snapshots/playground-code/console.desktop.marked.png)
 
     === "mobile"
 
-        ![コンソール（mobile）](../_snapshots/playground-code/console.mobile.png)
+        ![コンソール（mobile）](../_snapshots/playground-code/console.mobile.marked.png)
 
 === "ネットワーク"
 
     === "desktop"
 
-        ![ネットワーク（desktop）](../_snapshots/playground-code/network.desktop.png)
+        ![ネットワーク（desktop）](../_snapshots/playground-code/network.desktop.marked.png)
 
     === "mobile"
 
-        ![ネットワーク（mobile）](../_snapshots/playground-code/network.mobile.png)
+        ![ネットワーク（mobile）](../_snapshots/playground-code/network.mobile.marked.png)
 
 === "SQL"
 
     === "desktop"
 
-        ![SQL（desktop）](../_snapshots/playground-code/sql.desktop.png)
+        ![SQL（desktop）](../_snapshots/playground-code/sql.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL（mobile）](../_snapshots/playground-code/sql.mobile.png)
+        ![SQL（mobile）](../_snapshots/playground-code/sql.mobile.marked.png)
 
 === "ER 図"
 
     === "desktop"
 
-        ![ER 図（desktop）](../_snapshots/playground-code/er.desktop.png)
+        ![ER 図（desktop）](../_snapshots/playground-code/er.desktop.marked.png)
 
     === "mobile"
 
-        ![ER 図（mobile）](../_snapshots/playground-code/er.mobile.png)
+        ![ER 図（mobile）](../_snapshots/playground-code/er.mobile.marked.png)
 
 === "Alpine のシェル"
 
@@ -145,41 +145,41 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![SQL だけ（desktop）](../_snapshots/playground-code/sql-only.desktop.png)
+        ![SQL だけ（desktop）](../_snapshots/playground-code/sql-only.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL だけ（mobile）](../_snapshots/playground-code/sql-only.mobile.png)
+        ![SQL だけ（mobile）](../_snapshots/playground-code/sql-only.mobile.marked.png)
 
 === "SQL だけの ER 図"
 
     === "desktop"
 
-        ![SQL だけの ER 図（desktop）](../_snapshots/playground-code/sql-only-er.desktop.png)
+        ![SQL だけの ER 図（desktop）](../_snapshots/playground-code/sql-only-er.desktop.marked.png)
 
     === "mobile"
 
-        ![SQL だけの ER 図（mobile）](../_snapshots/playground-code/sql-only-er.mobile.png)
+        ![SQL だけの ER 図（mobile）](../_snapshots/playground-code/sql-only-er.mobile.marked.png)
 
 === "埋め込み"
 
     === "desktop"
 
-        ![埋め込み（desktop）](../_snapshots/playground-code/embedded.desktop.png)
+        ![埋め込み（desktop）](../_snapshots/playground-code/embedded.desktop.marked.png)
 
     === "mobile"
 
-        ![埋め込み（mobile）](../_snapshots/playground-code/embedded.mobile.png)
+        ![埋め込み（mobile）](../_snapshots/playground-code/embedded.mobile.marked.png)
 
 === "保存の状態のヘルプ"
 
     === "desktop"
 
-        ![保存の状態のヘルプ（desktop）](../_snapshots/playground-code/save-help.desktop.png)
+        ![保存の状態のヘルプ（desktop）](../_snapshots/playground-code/save-help.desktop.marked.png)
 
     === "mobile"
 
-        ![保存の状態のヘルプ（mobile）](../_snapshots/playground-code/save-help.mobile.png)
+        ![保存の状態のヘルプ（mobile）](../_snapshots/playground-code/save-help.mobile.marked.png)
 
 === "キーの一覧"
 
@@ -189,11 +189,11 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "desktop"
 
-        ![サンプルのメニュー（desktop）](../_snapshots/playground-code/sample-menu.desktop.png)
+        ![サンプルのメニュー（desktop）](../_snapshots/playground-code/sample-menu.desktop.marked.png)
 
     === "mobile"
 
-        ![サンプルのメニュー（mobile）](../_snapshots/playground-code/sample-menu.mobile.png)
+        ![サンプルのメニュー（mobile）](../_snapshots/playground-code/sample-menu.mobile.marked.png)
 
 === "文字の面"
 
@@ -203,27 +203,27 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 
     === "mobile"
 
-        ![文字の面（mobile）](../_snapshots/playground-code/terminal-text.mobile.png)
+        ![文字の面（mobile）](../_snapshots/playground-code/terminal-text.mobile.marked.png)
 
 === "読み込み直しの知らせ"
 
     === "desktop"
 
-        ![読み込み直しの知らせ（desktop）](../_snapshots/playground-code/reload-notice.desktop.png)
+        ![読み込み直しの知らせ（desktop）](../_snapshots/playground-code/reload-notice.desktop.marked.png)
 
     === "mobile"
 
-        ![読み込み直しの知らせ（mobile）](../_snapshots/playground-code/reload-notice.mobile.png)
+        ![読み込み直しの知らせ（mobile）](../_snapshots/playground-code/reload-notice.mobile.marked.png)
 
 === "プロジェクトが見つからない"
 
     === "desktop"
 
-        ![プロジェクトが見つからない（desktop）](../_snapshots/playground-code/project-not-found.desktop.png)
+        ![プロジェクトが見つからない（desktop）](../_snapshots/playground-code/project-not-found.desktop.marked.png)
 
     === "mobile"
 
-        ![プロジェクトが見つからない（mobile）](../_snapshots/playground-code/project-not-found.mobile.png)
+        ![プロジェクトが見つからない（mobile）](../_snapshots/playground-code/project-not-found.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 
@@ -284,6 +284,7 @@ URL の search params で使う実行環境とプロジェクトを選び、記�
 | キーの一覧                             | 操作 | `playground-code-shortcuts`            |
 | 「…」メニューボタン                    | 操作 | `playground-code-menu`                 |
 | メニューの「実行環境を起動し直す」     | 操作 | `playground-code-menu-restart`         |
+| メニューの「キーの一覧」               | 操作 | `playground-code-menu-shortcuts`       |
 | メニューの「初期の状態に戻す」         | 操作 | `playground-code-menu-reset`           |
 | メニューの「保存の状態について」       | 操作 | `playground-code-menu-help`            |
 | メニューの「ライセンス」               | 操作 | `playground-code-menu-licenses`        |

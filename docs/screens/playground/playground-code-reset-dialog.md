@@ -28,21 +28,21 @@ DB への書き換えも未確定トランザクションも無いときはダ�
 
     === "desktop"
 
-        ![確認中（desktop）](../_snapshots/playground-code-reset-dialog/confirming.desktop.png)
+        ![確認中（desktop）](../_snapshots/playground-code-reset-dialog/confirming.desktop.marked.png)
 
     === "mobile"
 
-        ![確認中（mobile）](../_snapshots/playground-code-reset-dialog/confirming.mobile.png)
+        ![確認中（mobile）](../_snapshots/playground-code-reset-dialog/confirming.mobile.marked.png)
 
 === "戻し中"
 
     === "desktop"
 
-        ![戻し中（desktop）](../_snapshots/playground-code-reset-dialog/resetting.desktop.png)
+        ![戻し中（desktop）](../_snapshots/playground-code-reset-dialog/resetting.desktop.marked.png)
 
     === "mobile"
 
-        ![戻し中（mobile）](../_snapshots/playground-code-reset-dialog/resetting.mobile.png)
+        ![戻し中（mobile）](../_snapshots/playground-code-reset-dialog/resetting.mobile.marked.png)
 
 <!-- screens:snapshots:end -->
 

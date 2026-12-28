@@ -167,7 +167,7 @@ export function SqlOnlyView({
       actions={
         embedded && reset.visible && <div className={styles["resetAction"]}>{reset.button}</div>
       }
-      footer={<StatusBarFrame embedded={embedded} />}
+      footer={<StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }} />}
       editorStates={editorStates}
       embedded={embedded}
       shown={{ value: shown }}
@@ -256,7 +256,7 @@ export function SqlOnlyView({
       )}
       {!narrow && (
         <div className={styles["statusBar"]}>
-          <StatusBarFrame embedded={embedded}>
+          <StatusBarFrame embedded={embedded} mark={{ "data-element": "ステータスバー" }}>
             <ShortcutsButton onClick={showKeys} />
           </StatusBarFrame>
         </div>
