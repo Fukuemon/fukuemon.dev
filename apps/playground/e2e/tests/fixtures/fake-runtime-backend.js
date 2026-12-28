@@ -1,8 +1,22 @@
-import { createStore } from "/src/shared/store/store.ts";
-
 // constraint: dev server が変換せずに返すモジュールなので、型を書けない
 const log = { starts: [], shellInput: [] };
 window.__fakeRuntime = log;
+
+const createStore = (initial) => {
+  let value = initial;
+  const listeners = new Set();
+  return {
+    getSnapshot: () => value,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set: (next) => {
+      value = next;
+      for (const listener of listeners) listener();
+    },
+  };
+};
 
 const output = () => ({ read: () => "$ ", subscribe: () => () => undefined });
 
