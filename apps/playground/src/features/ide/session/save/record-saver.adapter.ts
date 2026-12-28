@@ -131,7 +131,7 @@ export function createRecordSaver({
     return false;
   };
   const unsavedPaths = createStore<ReadonlySet<string>>(new Set());
-  // 変更を記録したパスと、その時点の変更の数
+  // constraint: 値は記録した時点の変更の数。保存が通ったら、読む前の数までのパスを外す
   const changedPaths = new Map<string, number>();
   const updateUnsavedPaths = () => {
     for (const [path, count] of changedPaths) if (count <= savedUpTo) changedPaths.delete(path);
