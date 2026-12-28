@@ -38,7 +38,7 @@ const isolationHeaders: Plugin = {
   configurePreviewServer: isolate,
 };
 
-// URL の theme と保存した値を、最初の描画の前に当てる。head-prepend にすると、meta charset が先頭の 1024 バイトより後ろへ押し出される
+// constraint: URL の theme は最初の描画の前に当てる。head-prepend にすると、meta charset が先頭の 1024 バイトより後ろへ押し出される
 const colorThemeScript: Plugin = {
   name: "color-theme-script",
   transformIndexHtml: () => [{ tag: "script", children: themeScript(), injectTo: "head" }],
