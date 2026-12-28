@@ -14,6 +14,7 @@ import { type SqlConsolePanes, useSqlPanes } from "./useSqlPanes";
 import { type ShownResult, useSqlRun } from "./useSqlRun";
 import styles from "./SqlConsole.module.css";
 
+/** SqlConsole の props。SQL の値と実行は呼ぶ側が持つ。 */
 export type SqlConsoleProps = {
   /** 入力欄の SQL。値を持ち、保存するのは呼ぶ側である。 */
   value: string;

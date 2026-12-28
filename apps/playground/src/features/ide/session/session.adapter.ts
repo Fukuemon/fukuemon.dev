@@ -122,6 +122,7 @@ export type NodeSession = {
   installWarning: Pick<InstallWarning, "shown" | "read">;
 };
 
+/** createNodeSession に渡す、開いたプロジェクト、保存先、読んだレコードと、テストで差し替える依存。 */
 export type NodeSessionOptions = {
   project: NodeProject;
   saved: WorkspaceLoad<unknown>;
@@ -150,6 +151,12 @@ export type NodeSessionOptions = {
   installWarning?: InstallWarning;
 };
 
+/**
+ * Node のプロジェクトの実行環境、保存、画面の状態をまとめた NodeSession を作る。記事の枠では start か端末の入力まで起動せず、それ以外では作った時点で起動する。
+ *
+ * @param options - プロジェクト、読んだレコードと保存先、埋め込みの指定、差し替える依存
+ * @returns 画面が購読する Store と、実行、再起動、保存、初期化の操作
+ */
 export function createNodeSession({
   project,
   saved,
@@ -445,6 +452,7 @@ export function createNodeSession({
 /** 手動の保存を押した時点の実行環境と、その実行環境で起動のコマンドを実行していたか。 */
 type SavePress = { instance: Instance; ran: boolean };
 
+/** createNodeSessionOpener が返す関数の結果。開けなかったときは LoadFailed になる。 */
 export type NodeSessionLoad = { kind: "opened"; session: NodeSession } | LoadFailed;
 
 /**

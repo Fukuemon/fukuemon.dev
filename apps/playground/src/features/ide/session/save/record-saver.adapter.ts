@@ -8,6 +8,7 @@ import { createStore } from "../../../../shared/store/store";
 /** 保存のために読んだ作業ディレクトリ。読んでいる途中で上限を超えたときは over-limit である。 */
 export type SaveRead = { kind: "read"; entries: readonly FileContents[] } | { kind: "over-limit" };
 
+/** createRecordSaver に渡す、保存先と、開いたときに読んだレコードの状態。 */
 export type RecordSaverOptions = {
   storage: Workspace<NodeRecord>;
   /** 開いたときに読んだレコードから、保存しないファイルを除いたもの。保存したファイルが無いときは undefined である。 */
@@ -74,6 +75,12 @@ const sameFiles = (a: Record<string, string>, b: Record<string, string> | undefi
   Object.keys(a).length === Object.keys(b).length &&
   Object.entries(a).every(([path, text]) => Object.hasOwn(b, path) && b[path] === text);
 
+/**
+ * Node のページの作業ディレクトリと SQL を 1 つのレコードにして保存する RecordSaver を作る。needsRewrite が true のときは、作った時点で record の書き直しを頼む。
+ *
+ * @param options - 保存先、開いたときに読んだレコード、保存できるページか、現在時刻を返す関数など
+ * @returns 保存の状態の Store と、保存と消去の操作
+ */
 export function createRecordSaver({
   storage,
   record,

@@ -16,6 +16,7 @@ import type { RecordSaver } from "./save/record-saver.adapter";
 import type { WorkspaceFiles } from "./save/workspace-files.adapter";
 import type { WritableStore } from "../../../shared/store/store";
 
+/** 開くことができた Node のプロジェクト。 */
 export type NodeProject = Extract<ProjectLoad<"node">, { kind: "opened" }>["project"];
 
 /** このブラウザで実行環境を動かせるかの判定の結果。 */
