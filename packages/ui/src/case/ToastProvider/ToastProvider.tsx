@@ -168,6 +168,7 @@ const toNoticeKind = (tone: ToastTone | undefined): NoticeKind | undefined => {
   return resolved === "success" ? undefined : resolved;
 };
 
+/** ToastProvider の props。子要素、フォーカスの戻し先、履歴の時刻の書き方を持つ。 */
 export type ToastProviderProps = {
   children: ReactNode;
   /**
@@ -190,6 +191,14 @@ export type ToastProviderProps = {
  *
  * @param props - 子要素、既定のフォーカス復帰先、時刻整形関数
  * @returns Context と常設の `LiveRegion` を含む要素
+ *
+ * @example
+ * ```tsx
+ * <ToastProvider>
+ *   <App />
+ *   <ToastViewport />
+ * </ToastProvider>
+ * ```
  */
 export function ToastProvider({
   children,
@@ -766,6 +775,12 @@ export function ToastProvider({
  * 通知を出す操作を返す。`ToastProvider` の外で呼ぶと例外を投げる。
  *
  * @returns Toast と継続する通知・面の操作 API
+ *
+ * @example
+ * ```tsx
+ * const { show } = useToast();
+ * show({ title: "保存しました", tone: "success", urgency: "status" });
+ * ```
  */
 export function useToast(): ToastApi {
   const control = use(ControlContext);
@@ -777,6 +792,12 @@ export function useToast(): ToastApi {
  * 「お知らせ」の件数・履歴・面の開閉状態を返す。`ToastProvider` の外では `undefined` を返す。
  *
  * @returns お知らせの状態と操作、またはプロバイダ外なら `undefined`
+ *
+ * @example
+ * ```tsx
+ * const center = useNoticeCenter();
+ * const count = center?.items.length ?? 0;
+ * ```
  */
 export function useNoticeCenter(): NoticeCenterState | undefined {
   return use(NoticeCenterContext);
@@ -792,6 +813,7 @@ export function useToastRetreat(): (() => () => void) | undefined {
   return use(ControlContext)?.retreat;
 }
 
+/** ToastViewport の props。テスト ID と、Toast が避ける要素の指定を持つ。 */
 export type ToastViewportProps = {
   /** 知らせの枠、閉じるボタン、取り消すボタンの `data-testid`。 */
   testIds?: ToastTestIds | undefined;
@@ -812,6 +834,11 @@ export type ToastViewportProps = {
  *
  * @param props - テスト ID、基準領域、避ける要素の指定
  * @returns 表示中の Toast 要素、または非表示時は `null`
+ *
+ * @example
+ * ```tsx
+ * <ToastViewport avoidBottom={["[data-toast-avoid]"]} />
+ * ```
  */
 export function ToastViewport({
   testIds,
