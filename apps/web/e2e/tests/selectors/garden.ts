@@ -35,14 +35,6 @@ export const gardenContent = (page: Page) => page.locator("[data-garden-content]
 export const openCareerParagraph = (page: Page) =>
   careerDetails(page).and(page.locator("[open]")).locator("p").first();
 
-/** 巻末の 2 文字の印 */
-export const colophonSeal = (page: Page) =>
-  page.getByTestId("top-garden-colophon").locator("[data-colophon-seal]");
-
-/** 巻末の印の行。testid を持たないので、印を直接の子に持つ要素として拾う */
-export const colophonSealRow = (page: Page) =>
-  page.getByTestId("top-garden-colophon").locator(":has(> [data-colophon-seal])");
-
 /** meta description */
 export const metaDescription = (page: Page) => page.locator('meta[name="description"]');
 

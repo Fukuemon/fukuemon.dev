@@ -80,8 +80,6 @@
   --base-color-rust-300: #e89a7e;
   --base-color-rust-700: #9e3a26;
   --base-color-rust-900: #33211a;
-  --base-color-vermilion-700: #b03a26;
-  --base-color-washi-0: #fdf6ec;
   --base-color-crimson-100: #f5dde0;
   --base-color-crimson-200: #f5aabb;
   --base-color-crimson-300: #f08aa0;
@@ -185,7 +183,6 @@
   --app-motion-duration-dot-step: 0.2s;
   --app-motion-duration-art-moon-pine: 3s;
   --app-motion-duration-art-kasumi: 4s;
-  --app-motion-duration-seal-stamp: 0.36s;
   --app-motion-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --app-motion-ease-out: cubic-bezier(0, 0, 0.58, 1);
   --app-motion-ease-out-strong: cubic-bezier(0, 0, 0.2, 1);
@@ -243,8 +240,6 @@
   --app-color-garden-mist-night: var(--base-color-indigo-900);
   --app-color-garden-ink-night: var(--base-color-sumi-25);
   --app-color-garden-edge-night: var(--base-color-sumi-400);
-  --app-color-garden-seal: var(--base-color-vermilion-700);
-  --app-color-garden-seal-ink: var(--base-color-washi-0);
   --app-color-code-surface: var(--base-color-sumi-75);
   --app-color-code-text: var(--base-color-sumi-900);
   --app-color-code-comment: var(--base-color-sumi-650);
@@ -407,8 +402,6 @@
   --app-dark-color-garden-edge-night: var(--base-color-sumi-400);
   --app-dark-color-toast-surface: var(--base-color-slate-750);
   --app-dark-color-toast-border: var(--base-color-slate-400);
-  --app-dark-color-garden-seal: var(--base-color-vermilion-700);
-  --app-dark-color-garden-seal-ink: var(--base-color-washi-0);
   --app-shadow-raised: 4px 4px 0px 0px var(--app-color-shadow-raised);
   --app-shadow-glass-inset: inset 0px 1px 0px 0px var(--app-color-glass-highlight);
   --app-shadow-floating: 0px 4px 16px 0px var(--app-color-glass-shadow), 0px 0px 0px 1px var(--app-color-glass-ring);

@@ -5,8 +5,6 @@ import {
   careerDetails,
   careerHeading,
   careerSummaries,
-  colophonSeal,
-  colophonSealRow,
   metaDescription,
   portfolioHeading,
   profileHeading,
@@ -26,7 +24,7 @@ test.describe("トップの本文と巻末セクション", () => {
   test.describe("JavaScript を無効にした場合", () => {
     test.use({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
 
-    test("h1 が Fukuemon になり、3 つのセクションと巻末のリンクが全部読め、印の行と終わりの文が出ないこと", async ({
+    test("h1 が Fukuemon になり、3 つのセクションと巻末のリンクが全部読め、巻末に印と「最初に戻る」のボタンと終わりの文が出ないこと", async ({
       page,
     }) => {
       await page.goto("/");
@@ -50,8 +48,6 @@ test.describe("トップの本文と巻末セクション", () => {
         "記事一覧 プレイグラウンド一覧",
         { useInnerText: true },
       );
-      await expect(colophonSealRow(page)).toHaveCount(1);
-      await expect(colophonSealRow(page)).toHaveCSS("display", "none");
       await expect(page.getByTestId("top-garden-colophon-articles")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon-playground")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon-articles")).toHaveAttribute(
@@ -62,7 +58,6 @@ test.describe("トップの本文と巻末セクション", () => {
         "href",
         "/playground",
       );
-      await expect(page.getByTestId("top-garden-colophon-top")).toBeHidden();
     });
   });
 
@@ -115,54 +110,16 @@ test.describe("トップの本文と巻末セクション", () => {
       });
     });
 
-    test("巻末に季節と時間帯の 2 文字の印（読み上げは「季節の時間帯」）と記事一覧とプレイグラウンド一覧へのリンクが表示され、終わりの文が出ないこと", async ({
+    test("巻末には記事一覧とプレイグラウンド一覧へのリンクだけが表示され、印と「最初に戻る」のボタンと終わりの文が出ないこと", async ({
       page,
     }) => {
-      await openPlainTop(page, { garden: "off", season: "winter", time: "night", motion: "off" });
-      const seal = colophonSeal(page);
-      await seal.scrollIntoViewIfNeeded();
-      await expect(seal).toBeVisible();
-      await expect(seal).toHaveText("冬夜");
-      await expect(seal).toHaveRole("img");
-      await expect(seal).toHaveAccessibleName("冬の夜");
-      await expect(seal).toHaveCSS("background-color", "rgb(176, 58, 38)");
-      await expect(seal).toHaveCSS("color", "rgb(253, 246, 236)");
-      await expect(seal).toHaveAttribute("data-seal-visible", "");
-      await expect(seal).toHaveCSS("animation-duration", "1e-05s");
+      await openPlainTop(page);
       await expect(page.getByTestId("top-garden-colophon")).toHaveText(
-        "冬夜 記事一覧 プレイグラウンド一覧",
+        "記事一覧 プレイグラウンド一覧",
         { useInnerText: true },
       );
       await expect(page.getByTestId("top-garden-colophon-articles")).toBeVisible();
       await expect(page.getByTestId("top-garden-colophon-playground")).toBeVisible();
-      await expect(page.getByTestId("top-garden-colophon-top")).toBeHidden();
-    });
-
-    test("通常ページで設定の面から季節と時間帯を変えると読み込み直さずに印と読み上げが更新され、動きオンでは到達前は見えず到達時に動きが始まること", async ({
-      page,
-    }) => {
-      await openPlainTop(page, { garden: "off", season: "winter", time: "night", motion: "on" });
-      const seal = colophonSeal(page);
-      await expect(seal).toHaveText("冬夜");
-      await expect(seal).toHaveAttribute("data-seal-pending", "");
-      await expect(seal).not.toHaveAttribute("data-seal-visible");
-      await expect(seal).toHaveCSS("opacity", "0");
-
-      await page.getByTestId("top-garden-settings-open").click();
-      await page.getByTestId("site-settings-dialog-season-summer").click();
-      await page.getByTestId("site-settings-dialog-time-morning").click();
-      await expect(seal).toHaveText("夏朝");
-      await expect(seal).toHaveAccessibleName("夏の朝");
-
-      await page.getByTestId("site-settings-dialog-season-auto").click();
-      await page.getByTestId("site-settings-dialog-time-auto").click();
-      await expect(seal).toHaveText("秋昼");
-      await expect(seal).toHaveAccessibleName("秋の昼");
-
-      await page.keyboard.press("Escape");
-      await seal.scrollIntoViewIfNeeded();
-      await expect(seal).toHaveAttribute("data-seal-visible", "");
-      await expect(seal).not.toHaveAttribute("data-seal-pending");
     });
   });
 

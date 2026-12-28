@@ -96,8 +96,6 @@
     --app-color-garden-edge-night: var(--app-dark-color-garden-edge-night);
     --app-color-toast-surface: var(--app-dark-color-toast-surface);
     --app-color-toast-border: var(--app-dark-color-toast-border);
-    --app-color-garden-seal: var(--app-dark-color-garden-seal);
-    --app-color-garden-seal-ink: var(--app-dark-color-garden-seal-ink);
   }
 }
 
@@ -185,6 +183,4 @@
   --app-color-garden-edge-night: var(--app-dark-color-garden-edge-night);
   --app-color-toast-surface: var(--app-dark-color-toast-surface);
   --app-color-toast-border: var(--app-dark-color-toast-border);
-  --app-color-garden-seal: var(--app-dark-color-garden-seal);
-  --app-color-garden-seal-ink: var(--app-dark-color-garden-seal-ink);
 }
