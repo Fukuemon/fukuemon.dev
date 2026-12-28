@@ -29,7 +29,7 @@ import {
   checkWrite,
   parseCommitted,
   parseWriteMark,
-} from "./write-probe.logic";
+} from "../../domain/database/write-probe.logic";
 
 /**
  * SQL だけを動かすツールの、React の外の状態と操作。入力欄の SQL、実行中かどうか、DB を持つ。
