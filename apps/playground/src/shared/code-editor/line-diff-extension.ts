@@ -84,7 +84,9 @@ function decorations(
   if (showRemoved) {
     const groups = new Map<number, string[]>();
     for (const { before, text } of diff.removed) {
-      groups.set(before, [...(groups.get(before) ?? []), text]);
+      const lines = groups.get(before);
+      if (lines) lines.push(text);
+      else groups.set(before, [text]);
     }
     for (const [before, lines] of groups) {
       const past = before > state.doc.lines;
