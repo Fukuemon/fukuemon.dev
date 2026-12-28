@@ -48,6 +48,8 @@ const openGarden = async (
   await presetSettings(page, { motion: "off", ...settings });
   await page.clock.setFixedTime(AUTUMN_NOON);
   await page.goto("/");
+  // constraint: 明るさのボタンは押せるようになるまで隠れるので、待たずに撮ると画像に写らない
+  await page.getByTestId("site-header-theme").waitFor();
 };
 
 /** 歯車から表示の設定を開き、開くときのフェードを終えるまで待つ。 */
