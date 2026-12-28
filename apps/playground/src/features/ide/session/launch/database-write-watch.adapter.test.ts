@@ -222,6 +222,15 @@ describe("停止と接続をまたぐ扱い", () => {
       expect(await written()).toBe(true);
     },
   );
+
+  it("読み込みに失敗した後の読むだけの実行は、書き換えた扱いにしない", async () => {
+    const { database, failNextLoad, written } = watch();
+    failNextLoad();
+    await database.run("select 1");
+    await settle();
+    await database.run("select 1");
+    expect(await written()).toBe(false);
+  });
 });
 
 describe("clear と遅い応答", () => {

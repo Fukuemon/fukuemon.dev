@@ -97,6 +97,10 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     judged = sent;
     clears += 1;
   });
+  // constraint: 読み込みに失敗したときに読んだ印を残すと、次の判定が、読むだけの実行を書き換えにする
+  database.phase.subscribe(() => {
+    if (database.phase.getSnapshot().kind === "failed") baseline = undefined;
+  });
 
   return {
     ...database,
