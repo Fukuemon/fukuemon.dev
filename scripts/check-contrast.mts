@@ -147,6 +147,9 @@ const NON_TEXT_PAIRS: readonly Pair[] = [
   ["toast-success", "toast-surface"],
   ["toast-info", "toast-surface"],
   ["toast-action", "toast-surface"],
+  // constraint: エディタの検索の一致の下線は、追加と変更の行の面の上にも引く
+  ["info", "diff-add-surface"],
+  ["info", "diff-change-surface"],
 ];
 
 const TEXT_MINIMUM_RATIO = 4.5;
