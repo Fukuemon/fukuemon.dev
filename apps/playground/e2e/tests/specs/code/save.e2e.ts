@@ -5,9 +5,11 @@ import { breakStorage } from "../../fixtures/storage";
 import {
   editorContent,
   firstTreeItem,
+  logLines,
   pageBody,
   sqlContent,
   terminalInput,
+  terminalTab,
 } from "../../selectors/code-page";
 
 test.describe("Node の画面の手動の保存", () => {
@@ -50,12 +52,38 @@ test.describe("Node の画面の手動の保存", () => {
   });
 
   test("端末の Ctrl+S は、シェルに渡して保存しない", async ({ page }) => {
+    await terminalTab(page).click();
     await terminalInput(page).focus();
     await page.keyboard.press("Control+s");
 
     await expect.poll(async () => (await readFakeRuntime(page)).shellInput).toContain("\u0013");
     await expect(page.getByTestId("playground-code-save-toast")).toBeHidden();
   });
+
+  test("端末の Command+S は、シェルに渡さず保存する", async ({ page }) => {
+    await terminalTab(page).click();
+    await terminalInput(page).focus();
+    await page.keyboard.press("Meta+s");
+
+    await expect(page.getByTestId("playground-code-save-toast")).toBeVisible();
+    expect((await readFakeRuntime(page)).shellInput).toStrictEqual([]);
+  });
+
+  for (const key of ["Control+s", "Meta+s"]) {
+    test(`ログの面の ${key} は、ブラウザの保存を止めて保存する`, async ({ page }) => {
+      await page.evaluate(() => {
+        window.addEventListener("keydown", (event) => {
+          if (event.key === "s")
+            document.body.dataset["prevented"] = String(event.defaultPrevented);
+        });
+      });
+      await logLines(page).focus();
+      await page.keyboard.press(key);
+
+      await expect(page.getByTestId("playground-code-save-toast")).toBeVisible();
+      await expect(pageBody(page)).toHaveAttribute("data-prevented", "true");
+    });
+  }
 
   test("? キーで、キーの一覧を開く", async ({ page }) => {
     await page.getByTestId("playground-code-save").focus();

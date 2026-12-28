@@ -12,6 +12,13 @@ export const sqlContent = (page: Page | FrameLocator) =>
 export const terminalInput = (page: Page) =>
   page.getByTestId("playground-code-terminal").locator("textarea");
 
+/** 下のパネルの「ターミナル」のタブ。 */
+export const terminalTab = (page: Page | FrameLocator) =>
+  page.getByTestId("playground-code-panel-tabs").getByRole("tab", { name: "ターミナル" });
+
+/** ログの行の面。 */
+export const logLines = (page: Page) => page.getByTestId("playground-code-log-lines");
+
 /** ファイルの一覧の、最初の項目。 */
 export const firstTreeItem = (page: Page) =>
   page.getByTestId("playground-code-files").getByRole("treeitem").first();
