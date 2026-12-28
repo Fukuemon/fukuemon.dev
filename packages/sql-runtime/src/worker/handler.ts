@@ -2,12 +2,16 @@ import type { PGlite, PGliteInterface } from "@electric-sql/pglite";
 
 import { type SqlError, type SqlResponse, keepLastRows, runSql, toSqlError } from "../index";
 
+/** 判定の SQL が返した最初の行。値はテキストの形式で、SQL の NULL は null になる。 */
+export type ProbeRow = readonly (string | null)[];
+
 /** メインスレッドから DB の Web Worker へ送るメッセージ。 */
 export type ToWorker =
   | { type: "init"; initialSql?: string; dataDir?: string }
   | { type: "run"; id: number; sql: string }
   | { type: "exchange"; id: number; connection: string; message: Uint8Array }
-  | { type: "close"; connection: string };
+  | { type: "close"; connection: string }
+  | { type: "probe"; id: number; sql: string };
 
 /** DB の Web Worker からメインスレッドへ返すメッセージ。 */
 export type FromWorker =
@@ -16,13 +20,17 @@ export type FromWorker =
   | { type: "init-failed"; error: SqlError }
   | { type: "response"; id: number; response: SqlResponse }
   | { type: "exchanged"; id: number; message: Uint8Array }
-  | { type: "exchange-failed"; id: number; error: SqlError };
+  | { type: "exchange-failed"; id: number; error: SqlError }
+  | { type: "probed"; id: number; row?: ProbeRow };
 
 // constraint: PGliteInterface の型は isInTransaction を持たず any になるので、PGlite の型から取る(2026-12-23 に oxlint の診断で確認)
 type Database = Pick<PGliteInterface, "exec" | "execProtocolRaw"> & Pick<PGlite, "isInTransaction">;
 
 /** run の要求の接続の ID。ワイヤプロトコルの接続の ID は、ページのつなぎが振るので、この値と重ならない。 */
 const SQL_PANE = "\u0000sql-pane";
+
+/** 判定の要求の接続の ID。SQL のペインと同じ値にすると、開いたトランザクションの中で、先に並んだ要求を追い越す。 */
+const PROBE = "\u0000probe";
 
 /** ほかの接続のトランザクションの途中に来た run を、待たせる上限（ms）。 */
 const RUN_WAIT_MS = 30_000;
@@ -40,6 +48,77 @@ const SYNC_TAG = 0x53;
 const LENGTH_FIELD_BYTES = 4;
 const MESSAGE_HEADER_BYTES = 1 + LENGTH_FIELD_BYTES;
 const SYNC = new Uint8Array([SYNC_TAG, 0, 0, 0, LENGTH_FIELD_BYTES]);
+
+// constraint: 単純 Query と無名の文は、接続の無名の準備済み文を消すので、判定には専用の名前の拡張クエリを使う(出典: https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY)
+const PROBE_STATEMENT = "fukuemon_probe";
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const ERROR_RESPONSE = 0x45;
+const DATA_ROW = 0x44;
+
+function wireMessage(tag: string, ...parts: Uint8Array[]): Uint8Array {
+  const length = parts.reduce((sum, part) => sum + part.length, LENGTH_FIELD_BYTES);
+  const message = new Uint8Array(1 + length);
+  message[0] = tag.charCodeAt(0);
+  new DataView(message.buffer).setInt32(1, length);
+  let at = MESSAGE_HEADER_BYTES;
+  for (const part of parts) {
+    message.set(part, at);
+    at += part.length;
+  }
+  return message;
+}
+
+const cString = (value: string) => encoder.encode(`${value}\0`);
+const zeroInt16 = new Uint8Array(2);
+const zeroInt32 = new Uint8Array(4);
+
+/** 判定の SQL を、Sync まで 1 回で送るためのメッセージの列。 */
+function probeMessage(sql: string): Uint8Array {
+  const statement = cString(PROBE_STATEMENT);
+  const statementTarget = encoder.encode("S");
+  // constraint: 前の判定が Execute で失敗すると名前付きの文が残り、同じ名前の Parse が失敗するので、先に閉じる
+  const close = wireMessage("C", statementTarget, statement);
+  const parts = [
+    close,
+    wireMessage("P", statement, cString(sql), zeroInt16),
+    wireMessage("B", cString(""), statement, zeroInt16, zeroInt16, zeroInt16),
+    wireMessage("E", cString(""), zeroInt32),
+    close,
+    SYNC,
+  ];
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+}
+
+/** 応答の最初の DataRow の値。ErrorResponse があるときと、DataRow が無いときは undefined を返す。 */
+function probedRow(response: Uint8Array): ProbeRow | undefined {
+  const view = new DataView(response.buffer, response.byteOffset, response.byteLength);
+  let row: (string | null)[] | undefined;
+  let at = 0;
+  while (at + MESSAGE_HEADER_BYTES <= response.length) {
+    const length = view.getInt32(at + 1);
+    if (length < LENGTH_FIELD_BYTES) break;
+    if (response[at] === ERROR_RESPONSE) return undefined;
+    if (response[at] === DATA_ROW && !row) {
+      row = [];
+      let field = at + MESSAGE_HEADER_BYTES + 2;
+      for (let n = view.getInt16(at + MESSAGE_HEADER_BYTES); n > 0; n -= 1) {
+        const size = view.getInt32(field);
+        field += 4;
+        row.push(size < 0 ? null : decoder.decode(response.subarray(field, field + size)));
+        field += Math.max(size, 0);
+      }
+    }
+    at += 1 + length;
+  }
+  return row;
+}
 
 /**
  * 応答のバイト列の、最後の ReadyForQuery のトランザクションの状態（`I`、`T`、`E`）。ReadyForQuery が無いときは undefined を返す。
@@ -187,6 +266,19 @@ export function createHandler(
     },
   });
 
+  const probeJob = (id: number, sql: string): Job => ({
+    connection: PROBE,
+    start: async (pg) => {
+      let row: ProbeRow | undefined;
+      try {
+        row = pg && probedRow(await pg.execProtocolRaw(probeMessage(sql)));
+      } catch (error) {
+        console.error("DB の判定の SQL を実行できない", error);
+      }
+      post({ type: "probed", id, ...(row && { row }) });
+    },
+  });
+
   return async (message: ToWorker): Promise<void> => {
     switch (message.type) {
       case "init":
@@ -198,6 +290,9 @@ export function createHandler(
         return;
       case "exchange":
         enqueue(exchangeJob(message.id, message.connection, message.message));
+        return;
+      case "probe":
+        enqueue(probeJob(message.id, message.sql));
         return;
       case "close": {
         for (let index = jobs.length - 1; index >= 0; index -= 1) {

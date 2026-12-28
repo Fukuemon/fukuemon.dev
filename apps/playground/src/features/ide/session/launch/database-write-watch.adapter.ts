@@ -1,12 +1,12 @@
-import type { SqlResponse, Store } from "@fukuemon/sql-runtime";
+import type { Store } from "@fukuemon/sql-runtime";
 import { type WorkerSqlDatabase, lastTransactionStatus } from "@fukuemon/sql-runtime/worker";
 
 import {
   type WriteMark,
   WRITE_PROBE_SQL,
   checkWrite,
-  parseCommitted,
-  parseWriteMark,
+  parseCommittedRow,
+  parseWriteMarkRow,
 } from "../../../../domain/database/write-probe.logic";
 import { createStore } from "../../../../shared/store/store";
 
@@ -46,10 +46,9 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     owner = next;
     inTransaction.set(next !== undefined);
   };
-  const runOrUndefined = (sql: string): Promise<SqlResponse | undefined> =>
-    database.run(sql).catch(() => undefined);
-  const probe = () => runOrUndefined(WRITE_PROBE_SQL).then(parseWriteMark);
-  // constraint: 印を読む SQL は run の接続で流れるので、SQL のペインの実行中やトランザクションの途中に送ると、その中で実行される
+  const probeRow = (sql: string) => database.probe(sql).catch(() => undefined);
+  const probe = () => probeRow(WRITE_PROBE_SQL).then(parseWriteMarkRow);
+  // constraint: 判定はトランザクションが閉じるまで Worker で待つので、開いている間は送らない
   const canProbe = (at: number) => at === clears && owner === undefined && runs === 0;
 
   const check = async (at: number) => {
@@ -64,7 +63,7 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     let written = result.kind === "written";
     if (result.kind === "scan") {
       if (!canProbe(at)) return;
-      written = parseCommitted(await runOrUndefined(result.sql));
+      written = parseCommittedRow(await probeRow(result.sql));
       if (at !== clears) return;
     }
     if (written) databaseWritten.set(true);

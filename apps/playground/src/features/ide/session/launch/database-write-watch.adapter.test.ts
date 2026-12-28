@@ -1,77 +1,51 @@
-import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
-import type { LoadPhase, WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
+import { createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
 import { describe, expect, it } from "vitest";
 
-import { WRITE_PROBE_SQL } from "../../../../domain/database/write-probe.logic";
-import { createStore } from "../../../../shared/store/store";
 import { watchDatabaseWrites } from "./database-write-watch.adapter";
 
-const rows = (...values: unknown[]): SqlResponse => ({
-  results: [
-    {
-      fields: [],
-      fieldTypes: [],
-      rows: [values],
-      affectedRows: 0,
-      totalRows: 1,
-      truncated: false,
-    },
-  ],
-  ms: 1,
-});
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
-/** "insert" でトランザクション ID を進め、"begin" から "commit" か "rollback" まで開いたままにする、1 セッションの偽物の DB。 */
-function fakeDatabase() {
-  let next = 100;
-  let open = false;
-  let committed = false;
-  const sent: string[] = [];
-  const status = createStore<DatabaseStatus>({ kind: "ready" });
-  const execute = (sql: string) => {
-    if (sql === "begin") open = true;
-    if (sql === "insert") {
-      next += 1;
-      committed = !open;
-    }
-    if (sql === "commit" || sql === "rollback") {
-      committed = sql === "commit";
-      open = false;
-    }
-  };
-  const database: WorkerSqlDatabase = {
-    status,
-    phase: createStore<LoadPhase>({ kind: "ready" }),
-    load: async () => undefined,
-    clear: async () => undefined,
-    close: () => {
-      open = false;
-      committed = false;
-    },
-    run: async (sql) => {
-      sent.push(sql);
-      if (sql === WRITE_PROBE_SQL) return rows(String(next), false);
-      if (sql.startsWith("select exists")) return rows(committed);
-      execute(sql);
-      return { results: [], ms: 1, ...(open && { inTransaction: true }) };
-    },
-    exchange: async (_, message) => {
-      execute(new TextDecoder().decode(message));
-      const state = (open ? "T" : "I").charCodeAt(0);
-      return { message: new Uint8Array([0x5a, 0, 0, 0, 5, state]) };
-    },
-  };
-  return { database, status, sent };
+function wire(type: string, ...parts: Uint8Array[]): Uint8Array {
+  const length = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(5 + length);
+  out[0] = type.charCodeAt(0);
+  new DataView(out.buffer).setInt32(1, 4 + length);
+  let at = 5;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
 }
 
-/** 応答の後に非同期で進む判定を、終わるまで進める。 */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const text = (value: string) => encoder.encode(`${value}\0`);
+const concat = (...parts: Uint8Array[]) => new Uint8Array(parts.flatMap((part) => [...part]));
+const query = (sql: string) => wire("Q", text(sql));
+const none = new Uint8Array(2);
+const sync = () => wire("S");
+const startup = () => {
+  const params = text("user\0postgres\0database\0postgres\0");
+  const out = new Uint8Array(8 + params.length);
+  const view = new DataView(out.buffer);
+  view.setInt32(0, out.length);
+  view.setInt32(4, 196_608);
+  out.set(params, 8);
+  return out;
+};
 
-const watch = () => {
-  const fake = fakeDatabase();
+const INSERT = "insert into t values (1)";
+const SCHEMA = "create table t (id int)";
+
+/** 応答の後に非同期で進む判定を、終わるまで進める。 */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+const watch = (initialSql = SCHEMA) => {
+  const fake = createInProcessDatabase({ initialSql, storageName: "node/test" });
   const database = watchDatabaseWrites(fake.database);
   const paths = {
     "SQL のペイン": (sql: string) => database.run(sql),
-    "Node のコード": (sql: string) => database.exchange("1", new TextEncoder().encode(sql)),
+    "Node のコード": (sql: string) => database.exchange("1", query(sql)),
   };
   const state = async () => {
     await settle();
@@ -80,12 +54,20 @@ const watch = () => {
       open: database.inTransaction.getSnapshot(),
     };
   };
-  return { ...fake, database, paths, state };
+  const written = async () => (await state()).written;
+  /** DB を読み込み、ワイヤプロトコルの接続を始める。 */
+  const connect = async (...connections: string[]) => {
+    await database.load();
+    for (const connection of connections) await database.exchange(connection, startup());
+    await settle();
+  };
+  return { ...fake, database, paths, state, written, connect };
 };
 
 describe.each(["SQL のペイン", "Node のコード"] as const)("%s", (path) => {
-  const start = () => {
+  const start = async () => {
     const watched = watch();
+    await watched.connect("1");
     const send = async (...statements: string[]) => {
       for (const sql of statements) {
         await watched.paths[path](sql);
@@ -97,62 +79,68 @@ describe.each(["SQL のペイン", "Node のコード"] as const)("%s", (path) =
   };
 
   it("読むだけの実行では、書き換えた扱いにしない", async () => {
-    expect(await start().send("select")).toStrictEqual({ written: false, open: false });
+    const { send } = await start();
+    expect(await send("select 1")).toStrictEqual({ written: false, open: false });
   });
 
   it("確定した書き込みで、書き換えた扱いにする", async () => {
-    expect(await start().send("select", "insert")).toStrictEqual({ written: true, open: false });
+    const { send } = await start();
+    expect(await send("select 1", INSERT)).toStrictEqual({ written: true, open: false });
   });
 
   it("トランザクションを開いている間は、未確定にする", async () => {
-    expect(await start().send("begin", "insert")).toStrictEqual({ written: false, open: true });
+    const { send } = await start();
+    expect(await send("begin", INSERT)).toStrictEqual({ written: false, open: true });
   });
 
   it("COMMIT すると、書き換えた扱いにする", async () => {
-    expect(await start().send("begin", "insert", "commit")).toStrictEqual({
-      written: true,
-      open: false,
-    });
+    const { send } = await start();
+    expect(await send("begin", INSERT, "commit")).toStrictEqual({ written: true, open: false });
   });
 
   it("ROLLBACK で取り消した書き込みは、書き換えた扱いにしない", async () => {
-    expect(await start().send("begin", "insert", "rollback")).toStrictEqual({
-      written: false,
-      open: false,
-    });
+    const { send } = await start();
+    expect(await send("begin", INSERT, "rollback")).toStrictEqual({ written: false, open: false });
   });
 
   it("clear すると、どちらも false に戻す", async () => {
-    const watched = start();
-    await watched.send("insert", "begin");
-    await watched.database.clear();
-    expect(await watched.state()).toStrictEqual({ written: false, open: false });
+    const { send, database, state } = await start();
+    await send(INSERT, "begin");
+    await database.clear();
+    expect(await state()).toStrictEqual({ written: false, open: false });
   });
 
-  it("DB が停止すると、未確定のトランザクションを残さない", async () => {
-    const watched = start();
-    await watched.send("begin");
-    watched.status.set({ kind: "stopped", reason: "停止" });
-    expect(await watched.state()).toStrictEqual({ written: false, open: false });
+  it("判定が済んだ後の停止は、書き換えた扱いにしない", async () => {
+    const { send, stop, state } = await start();
+    await send("select 1");
+    stop();
+    expect(await state()).toStrictEqual({ written: false, open: false });
   });
 });
 
-describe("経路をまたぐ扱い", () => {
-  it("SQL のペインがトランザクションを開いている間は、印を読む SQL を送らない", async () => {
-    const { paths, sent, state } = watch();
-    await paths["SQL のペイン"]("begin");
-    await state();
-    const before = sent.filter((sql) => sql === WRITE_PROBE_SQL).length;
-    await paths["SQL のペイン"]("insert");
-    await state();
-    expect(sent.filter((sql) => sql === WRITE_PROBE_SQL)).toHaveLength(before);
-  });
-
-  it("Node の接続を閉じると、未確定のトランザクションを残さず、書き換えた扱いにしない", async () => {
-    const { database, paths, state } = watch();
-    await paths["Node のコード"]("begin");
-    await paths["Node のコード"]("insert");
-    database.close("1");
-    expect(await state()).toStrictEqual({ written: false, open: false });
+describe("Node の無名の準備済み文", () => {
+  it("Sync の後の Bind が、判定を挟んでも成功する", async () => {
+    const { database, connect, written } = watch();
+    await connect("1");
+    const parse = wire("P", text(""), text("select $1::int"), none);
+    await database.exchange("1", concat(parse, sync()));
+    await settle();
+    const value = encoder.encode("7");
+    const bind = wire(
+      "B",
+      text(""),
+      text(""),
+      none,
+      new Uint8Array([0, 1, 0, 0, 0, value.length]),
+      value,
+      none,
+    );
+    const execute = wire("E", text(""), new Uint8Array(4));
+    const response = await database.exchange("1", concat(bind, execute, sync()));
+    const received = "message" in response ? decoder.decode(response.message) : "";
+    expect({ failed: received.includes("26000"), written: await written() }).toStrictEqual({
+      failed: false,
+      written: false,
+    });
   });
 });

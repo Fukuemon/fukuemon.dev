@@ -98,6 +98,7 @@ export const fakeWorkerSqlDatabase = (
   clear: done,
   exchange: async () => ({ message: new Uint8Array() }),
   close: noop,
+  probe: async () => undefined,
   ...overrides,
 });
 
