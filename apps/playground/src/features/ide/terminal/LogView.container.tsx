@@ -1,8 +1,9 @@
 import type { VsCodeTheme } from "@fukuemon/ui";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import type { CommandLog } from "../session/launch/log-terminal.adapter";
-import type { LogLine, LogSpan } from "../session/launch/log-lines.logic";
+import type { LogColor, LogLine, LogSpan } from "../session/launch/log-lines.logic";
+import { paletteHex } from "./terminal-palette.logic";
 import styles from "./LogView.module.css";
 
 const ANSI = ["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"] as const;
@@ -10,10 +11,21 @@ const MARKS: Record<LogLine["kind"], string> = { command: "$", error: "!", outpu
 /** 末尾からこの距離（px）以内を見ているときは、行が増えたら末尾に合わせる。 */
 const FOLLOW_DISTANCE = 30;
 
-const spanColor = (theme: VsCodeTheme, { color }: LogSpan) => {
-  if (color === undefined) return undefined;
+const themeColor = (theme: VsCodeTheme, color: LogColor | undefined) => {
+  if (color === undefined || typeof color === "string") return color;
+  if (color >= ANSI.length * 2) return paletteHex(color);
   const name = ANSI[color % ANSI.length];
   return theme.colors[`terminal.ansi${color < ANSI.length ? "" : "Bright"}${name}`];
+};
+
+const spanStyle = (theme: VsCodeTheme, { color, background, bold }: LogSpan) => {
+  // constraint: xterm.js の端末は、太字の 0〜7 番の色を明るい色で出す(drawBoldTextInBrightColors の既定)
+  const brightened =
+    bold && typeof color === "number" && color < ANSI.length ? color + ANSI.length : color;
+  return {
+    color: themeColor(theme, brightened),
+    backgroundColor: themeColor(theme, background),
+  };
 };
 
 /** 並びごとに、行の先頭からの文字の位置を添える。 */
@@ -26,13 +38,54 @@ const withOffsets = (spans: readonly LogSpan[]) => {
   });
 };
 
-const clock = (time: number) => new Date(time).toLocaleTimeString("en-GB");
+const CLOCK = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
 
-/** ログの行を並べる。文字はそのまま選んでコピーでき、入力は受けない。 */
+/** 1 行。出力が届いても、変わらない行は描き直さない。 */
+const Line = memo(function Line({ line, theme }: { line: LogLine; theme: VsCodeTheme }) {
+  return (
+    <div className={styles["line"]} data-kind-of-line={line.kind}>
+      <time className={styles["time"]}>{CLOCK.format(line.time)}</time>
+      <span className={styles["mark"]}>{MARKS[line.kind]}</span>
+      <span className={styles["text"]}>
+        {withOffsets(line.spans).map(([offset, span]) => (
+          <span data-bold={span.bold ? "" : undefined} key={offset} style={spanStyle(theme, span)}>
+            {span.text}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+});
+
+/** 更新の通知を、描画の 1 コマにつき 1 回にまとめる。 */
+const perFrame = (subscribe: CommandLog["subscribe"]) => (listener: () => void) => {
+  let frame: number | undefined;
+  const unsubscribe = subscribe(() => {
+    frame ??= requestAnimationFrame(() => {
+      frame = undefined;
+      listener();
+    });
+  });
+  return () => {
+    unsubscribe();
+    if (frame !== undefined) cancelAnimationFrame(frame);
+  };
+};
+
+/** ログの行を並べる。選んでコピーすると出力の本文だけになり、入力は受けない。 */
 export function LogView({ log, theme }: { log: CommandLog; theme: VsCodeTheme }) {
-  const lines = useSyncExternalStore(log.subscribe, log.getSnapshot);
+  const subscribe = useMemo(() => perFrame(log.subscribe), [log]);
+  const lines = useSyncExternalStore(subscribe, log.getSnapshot);
   const rootRef = useRef<HTMLDivElement>(null);
   const followsRef = useRef(true);
+  // constraint: 実行環境を起動し直すと別のログになる。前のログの読み返しの位置は持ち越さない
+  useLayoutEffect(() => {
+    followsRef.current = true;
+  }, [log]);
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (root && followsRef.current) root.scrollTop = root.scrollHeight;
@@ -40,6 +93,8 @@ export function LogView({ log, theme }: { log: CommandLog; theme: VsCodeTheme })
   return (
     <div
       aria-label="ログ"
+      // constraint: role="log" は既定で追加の行を読み上げる。失敗は通知で伝えるので、出力は読み上げない
+      aria-live="off"
       className={styles["root"]}
       data-testid="playground-code-log-lines"
       onScroll={({ currentTarget: root }) => {
@@ -51,21 +106,7 @@ export function LogView({ log, theme }: { log: CommandLog; theme: VsCodeTheme })
       tabIndex={0}
     >
       {lines.map((line) => (
-        <div className={styles["line"]} data-kind-of-line={line.kind} key={line.id}>
-          <time className={styles["time"]}>{clock(line.time)}</time>
-          <span className={styles["mark"]}>{MARKS[line.kind]}</span>
-          <span className={styles["text"]}>
-            {withOffsets(line.spans).map(([offset, span]) => (
-              <span
-                data-bold={span.bold ? "" : undefined}
-                key={offset}
-                style={{ color: spanColor(theme, span) }}
-              >
-                {span.text}
-              </span>
-            ))}
-          </span>
-        </div>
+        <Line key={line.id} line={line} theme={theme} />
       ))}
     </div>
   );

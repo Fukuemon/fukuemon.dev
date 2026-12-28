@@ -40,6 +40,8 @@ type LogState = {
   output: WritableOutputLog;
   running: Set<ProcessHandle>;
   stopping: WeakSet<ProcessHandle>;
+  /** 起動のコマンドの出力の購読を解除する関数。 */
+  unfollow: WeakMap<ProcessHandle, () => void>;
   size?: TerminalSize;
 };
 
@@ -59,12 +61,13 @@ function track(state: LogState, handle: ProcessHandle, onExit: (code: number) =>
   });
 }
 
-/** プロセスの今までの出力を append に渡し、以後の出力を終了まで渡していく。 */
+/** プロセスの今までの出力を append に渡し、以後の出力を終了まで渡していく。返す関数は、終了の前に渡すのをやめる。 */
 function follow(handle: ProcessHandle, append: (chunk: string) => void) {
   const before = handle.output.read();
   if (before !== "") append(before);
   const unsubscribe = handle.output.subscribe(append);
   void handle.exit.then(unsubscribe);
+  return unsubscribe;
 }
 
 /** シェルを起動し直す間にためる入力の上限。超えた分は捨てる。 */
@@ -162,7 +165,10 @@ export function createLogTerminal(
     output: createOutputLog(),
     running: new Set(),
     stopping: new WeakSet(),
+    unfollow: new WeakMap(),
   };
+  /** ログに足すコマンドに、順に振る番号。 */
+  let sources = 0;
   const { log, add: addLog } = createCommandLog(now);
   const shell: ShellState = {
     received: false,
@@ -181,11 +187,15 @@ export function createLogTerminal(
     terminal,
     /** 自動で実行したコマンド。前にコマンドの行を、0 でない終了コードで終わったときに失敗の行を足す。 */
     attach: (handle: ProcessHandle, command: string) => {
-      addLog({ kind: "command", text: command });
-      follow(handle, (text) => addLog({ kind: "output", text }));
+      const source = sources++;
+      addLog({ kind: "command", text: command, source });
+      state.unfollow.set(
+        handle,
+        follow(handle, (text) => addLog({ kind: "output", text, source })),
+      );
       track(state, handle, (code) => {
         if (code === 0 || state.stopping.has(handle)) return;
-        addLog({ kind: "error", text: commandFailedLine(command, code) });
+        addLog({ kind: "error", text: commandFailedLine(command, code), source });
       });
     },
     /** 入力を送るシェル。restart は、シェルが終了したときに起動し直す関数である。 */
@@ -200,5 +210,7 @@ export function createLogTerminal(
       state.stopping.add(handle);
       handle.kill();
     },
+    /** 止めたコマンドが終了していなくても、以後の出力をログに足さない。 */
+    detach: (handle: ProcessHandle) => state.unfollow.get(handle)?.(),
   };
 }

@@ -125,6 +125,7 @@ const startCommands = async (state: SessionState, instance: Instance, runtime: N
   await withTimeout(Promise.all(previous.map((handle) => handle.exit)), STOP_TIMEOUT_MS).catch(
     () => undefined,
   );
+  for (const handle of previous) instance.log.detach(handle);
   if (state.current !== instance) return;
   for (const { command, args, name } of state.project.start) {
     const handle = await runtime.processes.start(command, args, { name });
@@ -161,7 +162,7 @@ const hasInstalledDependencies = async (runtime: NodeRuntime) => {
   return isInstallUpToDate({ packageJson, lock, installedLock });
 };
 
-/** シェルを起動し、依存を入れる必要があれば npm install を起動して、出力をログの端末に足す。npm install を省くときは 0 を返す。 */
+/** シェルを起動し、依存を入れる必要があれば npm install を起動して、出力をログに足す。npm install を省くときは 0 を返す。 */
 const startInstall = async (instance: Instance, runtime: NodeRuntime) => {
   instance.log.attachShell(await runtime.processes.startShell(), () =>
     instance.disposed

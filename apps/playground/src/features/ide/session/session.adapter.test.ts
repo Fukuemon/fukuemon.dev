@@ -2263,6 +2263,34 @@ describe("ログとターミナル", () => {
     });
   });
 
+  it("入力した後のシェルのエコーは、ターミナルにだけ 1 度出す", async () => {
+    const { session, terminal, log, latest } = setup();
+    await settle(session);
+    const [shell] = latest().handles;
+    shell?.output.append("prompt> ");
+    (await terminal()).write("ls\r");
+    shell?.output.append("ls\r\n");
+    expect({
+      terminal: (await terminal()).output.read(),
+      log: logText((await log()).getSnapshot()).filter((line) => /prompt|ls/.test(line)),
+    }).toStrictEqual({ terminal: "prompt> ls\r\n", log: [] });
+  });
+
+  it("実行を押し直して終了を待ち切れないコマンドの、待った後の出力はログに出さない", async () => {
+    const { session, log, latest } = setup();
+    await settle(session);
+    const auth = latest().handles[2];
+    vi.spyOn(auth!, "kill").mockImplementation(() => undefined);
+    void session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    auth?.output.append("before timeout\n");
+    await vi.advanceTimersByTimeAsync(2_000);
+    auth?.output.append("after timeout\n");
+    expect(
+      logText((await log()).getSnapshot()).filter((line) => / timeout/.test(line)),
+    ).toStrictEqual(["output:before timeout"]);
+  });
+
   it("npm install が 0 でない終了コードで終わると、失敗の行をログに足す", async () => {
     const { session, log } = setup({ kind: "empty" }, { installExit: 1 });
     await settle(session);

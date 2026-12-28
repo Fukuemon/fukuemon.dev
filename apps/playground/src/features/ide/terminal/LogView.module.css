@@ -8,29 +8,36 @@
 }
 
 .line {
-  display: flex;
-  align-items: flex-start;
   border-bottom: 1px solid color-mix(in srgb, var(--app-color-border) 55%, transparent);
   padding-block: var(--app-space-xs);
-  padding-inline: var(--app-space-sm) var(--app-space-md);
+  --log-gutter: calc(var(--app-space-sm) + 12ch);
+
+  padding-inline: var(--log-gutter) var(--app-space-md);
+  text-indent: -12ch;
+  white-space: nowrap;
+}
+
+/* constraint: flex の子にすると、コピーした文字が子ごとに改行される。inline-block と字下げで桁をそろえる */
+.time,
+.mark {
+  display: inline-block;
+  vertical-align: top;
+  text-indent: 0;
+  user-select: none;
 }
 
 .time {
   inline-size: 9ch;
-  flex-shrink: 0;
   color: var(--app-color-text-secondary);
 }
 
 .mark {
   inline-size: 3ch;
-  flex-shrink: 0;
   font-weight: 700;
   text-align: center;
 }
 
 .text {
-  min-inline-size: 0;
-  flex: 1;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

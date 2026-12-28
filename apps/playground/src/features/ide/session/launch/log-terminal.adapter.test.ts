@@ -73,6 +73,26 @@ describe("createLogTerminal", () => {
     });
   });
 
+  it("交互に届く 2 つのコマンドの出力は、行、色、書き直しを混ぜない", () => {
+    let time = 0;
+    const log = createLogTerminal(undefined, { now: () => time });
+    const a = fakeProcess();
+    const b = fakeProcess();
+    log.attach(a.handle, "a");
+    log.attach(b.handle, "b");
+    time = 1;
+    a.output.append("\u001B[31m10%\r");
+    time = 2;
+    b.output.append("ready\n");
+    time = 3;
+    a.output.append("20%\n");
+    expect(log.log.getSnapshot().slice(2)).toMatchObject([
+      { time: 1, spans: [{ text: "20%", color: 1 }] },
+      { time: 2, spans: [{ text: "ready" }] },
+    ]);
+    expect(log.log.getSnapshot()[3]?.spans).toStrictEqual([{ text: "ready" }]);
+  });
+
   it("入力する前から、シェルのプロンプトをターミナルに出す", () => {
     const log = createLogTerminal();
     const shell = fakeProcess();

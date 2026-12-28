@@ -54,7 +54,63 @@ describe("LogView", () => {
       text: view.textContent,
       fields: view.querySelectorAll("input, textarea, [contenteditable]").length,
       sent: write.mock.calls,
-    }).toStrictEqual({ text: "12:03:04$node server.js", fields: 0, sent: [] });
+      live: view.getAttribute("aria-live"),
+    }).toStrictEqual({ text: "12:03:04$node server.js", fields: 0, sent: [], live: "off" });
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("ANSI の色をテーマの色と 256 色の表の色にし、失敗の行に ! を出す", async () => {
+    const output = createOutputLog();
+    output.append(
+      "\u001B[31mred\u001B[1mbold\u001B[0;38;5;9;44mnine\u001B[0;1;38;5;1;48;5;196mpalette\n",
+    );
+    const logTerminal = createLogTerminal();
+    logTerminal.attach(
+      {
+        id: "server",
+        output,
+        write: () => undefined,
+        resize: () => undefined,
+        kill: () => undefined,
+        exit: Promise.resolve(1),
+      },
+      "node server.js",
+    );
+    await Promise.resolve();
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    const colors = {
+      "terminal.ansiRed": "rgb(1, 0, 0)",
+      "terminal.ansiBrightRed": "rgb(2, 0, 0)",
+      "terminal.ansiBlue": "rgb(0, 0, 3)",
+    };
+    act(() =>
+      root.render(
+        <LogView
+          log={logTerminal.log}
+          theme={{ name: "dark", type: "dark", colors, tokenColors: [] }}
+        />,
+      ),
+    );
+    const line = (kind: string) =>
+      htmlElement(container.querySelector(`[data-kind-of-line="${kind}"]`));
+    expect({
+      spans: [...line("output").querySelectorAll<HTMLElement>("span span")].map((span) => [
+        span.textContent,
+        span.style.color,
+        span.style.backgroundColor,
+      ]),
+      mark: line("error").querySelector("span")?.textContent,
+    }).toStrictEqual({
+      spans: [
+        ["red", "rgb(1, 0, 0)", ""],
+        ["bold", "rgb(2, 0, 0)", ""],
+        ["nine", "rgb(2, 0, 0)", "rgb(0, 0, 3)"],
+        ["palette", "rgb(2, 0, 0)", "rgb(255, 0, 0)"],
+      ],
+      mark: "!",
+    });
     act(() => root.unmount());
     container.remove();
   });

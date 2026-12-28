@@ -111,7 +111,7 @@ export const PREVIEW_TIMEOUT_MS = 30_000;
 
 export const PREVIEW_TIMEOUT_MESSAGE = `プレビューが 30 秒で読み込まれませんでした。${SUPPORTED_BROWSERS}`;
 
-/** ログの端末に足す、自動で実行したコマンドが 0 でない終了コードで終わったことの行。 */
+/** ログに足す、自動で実行したコマンドが 0 でない終了コードで終わったことの行。 */
 export const commandFailedLine = (command: string, code: number) =>
   `${command} が終了コード ${code} で終わりました。`;
 

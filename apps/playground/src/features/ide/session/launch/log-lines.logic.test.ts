@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { type LogBuffer, MAX_LOG_LINES, appendLog, emptyLog } from "./log-lines.logic";
+import {
+  type LogBuffer,
+  MAX_LINE_LENGTH,
+  MAX_LOG_LINES,
+  appendLog,
+  emptyLog,
+} from "./log-lines.logic";
 
 const output = (...chunks: string[]) =>
   chunks.reduce<LogBuffer>(
-    (buffer, text, index) => appendLog(buffer, { kind: "output", text }, index),
+    (buffer, text, index) => appendLog(buffer, { kind: "output", text, source: 0 }, index),
+    emptyLog,
+  );
+
+/** source と出力の組を順に足す。 */
+const interleaved = (...chunks: [number, string][]) =>
+  chunks.reduce<LogBuffer>(
+    (buffer, [source, text], index) => appendLog(buffer, { kind: "output", text, source }, index),
     emptyLog,
   );
 
@@ -36,10 +49,18 @@ describe("appendLog", () => {
     ]);
   });
 
-  it("256 色と RGB の色の引数は、ほかの属性として読まない", () => {
-    expect(output("\u001B[38;5;1ma\u001B[38;2;1;1;1mb").lines[0]?.spans).toStrictEqual([
-      { text: "ab" },
-    ]);
+  it.each([
+    ["背景色", "\u001B[41;103ma", { background: 11 }],
+    ["背景色の解除", "\u001B[41m\u001B[49ma", {}],
+    ["256 色", "\u001B[38;5;196;48;5;232ma", { color: 196, background: 232 }],
+    ["RGB の色", "\u001B[38;2;1;2;255ma", { color: "#0102ff" }],
+    [": の区切りの RGB の色", "\u001B[48:2::16:32:48ma", { background: "#102030" }],
+    [": の区切りの 256 色", "\u001B[38:5:9ma", { color: 9 }],
+    [": の下位の値", "\u001B[4:3ma", {}],
+    ["下線の色の引数", "\u001B[58;5;1ma", {}],
+    ["数字と区切りでない引数の m", "\u001B[>4;1ma", {}],
+  ])("%s を読む", (_, text, style) => {
+    expect(output(text).lines[0]?.spans).toStrictEqual([{ ...style, text: "a" }]);
   });
 
   it("出力の切れ目で分かれた制御の列を、文字として出さない", () => {
@@ -49,10 +70,84 @@ describe("appendLog", () => {
     ]);
   });
 
-  it("コマンドの行と失敗の行は、前の行を閉じて 1 行で足す", () => {
-    const buffer = appendLog(output("half"), { kind: "error", text: "failed" }, 1);
-    const next = appendLog(buffer, { kind: "output", text: "after" }, 2);
+  it.each([
+    ["中間の文字を持つ列", ["a\u001B(Bb"]],
+    ["DCS", ["a\u001BP1$r0m\u001B\\b"]],
+    ["APC、PM、SOS", ["a\u001B_x\u001B\\\u001B^y\u001B\\\u001BXz\u001B\\b"]],
+    ["CAN と SUB で打ち切った列", ["a\u001B_x\u0018\u001B]y\u001Ab"]],
+    ["別の ESC で打ち切った列", ["a\u001B_hello\u001B[mb"]],
+    ["中間の文字の後で分かれた列", ["a\u001B(", "Bb"]],
+    ["ST の途中で分かれた列", ["a\u001BPabc\u001B", "\\b"]],
+    ["上限を超えた OSC", [`a\u001B]0;${"t".repeat(5000)}`, "more\u0007b"]],
+    ["上限を超えた DCS", [`a\u001BP${"t".repeat(5000)}\u001B`, "\\b"]],
+  ])("%s は、中身を出さない", (_, chunks) => {
+    expect(texts(output(...chunks))).toStrictEqual(["ab"]);
+  });
+
+  it.each([
+    ["CR の後の行の消去", "50%\r\u001B[K\n", ""],
+    ["行の先頭への移動の後の行の消去", "x\u001B[1G\u001B[0K\n", ""],
+    ["バックスペースの後の上書き", "|\b/\b-", "-"],
+    ["バックスペースの後の行の消去", "abc\b\u001B[K", "ab"],
+    ["バックスペースだけ", "ab\b", "ab"],
+    ["行の先頭より前のバックスペース", "a\b\b\bz", "z"],
+    ["改行の後のバックスペース", "ab\b\nc", "ab"],
+  ])("%s は、端末の最後の状態を残す", (_, text, first) => {
+    expect(texts(output(text))[0]).toBe(first);
+  });
+
+  it("交互に届く途中の制御の列は、source ごとにつなぐ", () => {
+    const buffer = interleaved([0, "\u001B[3"], [1, "\u001B[4"], [0, "1ma"], [1, "2mb"]);
+    expect(buffer.lines.map((line) => line.spans)).toStrictEqual([
+      [{ color: 1, text: "a" }],
+      [{ background: 2, text: "b" }],
+    ]);
+  });
+
+  it("ほかの source のコマンドの行は、書いている途中の行を閉じない", () => {
+    const buffer = appendLog(output("ha"), { kind: "command", text: "b", source: 1 }, 1);
+    const next = appendLog(buffer, { kind: "output", text: "lf", source: 0 }, 2);
+    expect(texts(next)).toStrictEqual(["half", "b"]);
+  });
+
+  it("失敗の行は、同じ source の書いている途中の行と解析の状態を捨てる", () => {
+    const buffer = appendLog(
+      output("\u001B[31mhalf"),
+      { kind: "error", text: "failed", source: 0 },
+      1,
+    );
+    const next = appendLog(buffer, { kind: "output", text: "after", source: 0 }, 2);
     expect(texts(next)).toStrictEqual(["half", "failed", "after"]);
+    expect(next.lines.at(-1)?.spans).toStrictEqual([{ text: "after" }]);
+  });
+
+  it.each([
+    ["改行", "\n", 0],
+    ["CR と行の消去", "\r\u001B[2K", 0],
+    ["文字", "c", 1],
+  ])("途中の行が上限で消えた後の%sで足す行は、文字のときの 1 行だけである", (_, text, added) => {
+    const full = interleaved([0, "a"], [1, "b\n".repeat(MAX_LOG_LINES)]);
+    const next = appendLog(full, { kind: "output", text, source: 0 }, 9);
+    expect(next.nextId - full.nextId).toBe(added);
+  });
+
+  const full = "x".repeat(MAX_LINE_LENGTH);
+
+  it.each([
+    ["上限ちょうど", [full], full],
+    ["上限を超えた分", [`${full}yz`, "w\u001B[31mv"], `${full}…`],
+    ["上限を超えた後の改行", [`${full}y\nz`], `${full}…`],
+    ["上限を超えた後の CR", [`${full}y\rnew`], "new"],
+    ["上限を超えた後の行の消去", [`${full}y\u001B[2Kz`], "z"],
+    ["上限を超えた後のバックスペース", [`${full}y\b`, "z"], `${full.slice(1)}z`],
+    ["上限の境目の絵文字", [`${full.slice(1)}😀z`], `${full.slice(1)}😀…`],
+  ])("%s は、1 行の上限に収める", (_, chunks, first) => {
+    expect(texts(output(...chunks))[0]).toBe(first);
+  });
+
+  it("上限を超えた後の色の制御と改行も読む", () => {
+    const buffer = output(`${full}y\u001B[31m\nred`);
+    expect(buffer.lines[1]?.spans).toStrictEqual([{ color: 1, text: "red" }]);
   });
 
   it(`行は新しいほうから ${MAX_LOG_LINES} 行だけ残す`, () => {
