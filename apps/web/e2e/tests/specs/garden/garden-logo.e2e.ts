@@ -83,12 +83,13 @@ test.describe("庭の上のロゴの色", () => {
     await expect.poll(() => logoColor(page)).toBe(await resolveColor(page, "LinkText"));
   });
 
-  test("キーボードでロゴへ移った場合、フォーカスの輪が出ること", async ({ page }) => {
+  test("キーボードでロゴへ移った場合、ロゴと同じ色のフォーカスの輪が出ること", async ({ page }) => {
     await openStillGarden(page);
     await articlesNavLink(page).focus();
     await page.keyboard.press("Shift+Tab");
     await expect(siteHeaderLogo(page)).toBeFocused();
     await expect(siteHeaderLogo(page)).toHaveCSS("outline-style", "solid");
     await expect(siteHeaderLogo(page)).toHaveCSS("outline-width", "2px");
+    await expect(siteHeaderLogo(page)).toHaveCSS("outline-color", await logoColor(page));
   });
 });

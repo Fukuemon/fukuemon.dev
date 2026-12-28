@@ -85,13 +85,15 @@
   display: none;
 }
 
-/* constraint: 庭の上では帯が出る前のロゴを面なしで庭の絵に重ねるので、色を本文の文字と同じにする。--scroll-text が入る前は、時間帯のトークンを使う */
+/* constraint: 庭の上では帯が出る前のロゴを面なしで庭の絵に重ねるので、色とフォーカスの輪の色を本文の文字と同じにする。--scroll-text が入る前は、時間帯のトークンを使う */
 :global(html.stage-on) .header:not([data-scrolled]) .logo {
-  color: var(--scroll-text, var(--app-color-garden-ink-day));
+  --app-color-focus: var(--scroll-text, var(--app-color-garden-ink-day));
+
+  color: var(--app-color-focus);
 }
 
 :global(html.stage-on[data-time="night"]) .header:not([data-scrolled]) .logo {
-  color: var(--scroll-text, var(--app-color-garden-ink-night));
+  --app-color-focus: var(--scroll-text, var(--app-color-garden-ink-night));
 }
 
 /* constraint: 庭の上では帯が出る前の明るさのボタンが庭の絵に重なって読めないので、後ろに丸いガラスの面を敷く */
