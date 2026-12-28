@@ -24,7 +24,7 @@
   inset: 0 0 auto;
 }
 
-/* 庭を描いた後は、ヘッダーを庭の上に重ね、地を透かして霞の上に置く */
+/* 庭を描いた後は、ヘッダーを庭の上に重ねる */
 :global(html.stage-on.garden-ready [data-site-header]) {
   z-index: 30;
 }
@@ -65,12 +65,7 @@
   padding: 0;
 }
 
-:global(html.stage-on.garden-ready [data-top-footer] button) {
-  border: 1px solid var(--app-color-border-field);
-  background: var(--app-color-surface);
-}
-
-@media not (min-width: 22.5rem) {
+@media not (min-width: 24.375rem) {
   :global(html.stage-on.garden-ready [data-top-footer]) {
     inset-inline-end: var(--app-space-xs);
   }

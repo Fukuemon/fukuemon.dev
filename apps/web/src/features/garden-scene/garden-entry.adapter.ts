@@ -23,7 +23,7 @@ import { skipsIntro } from "./garden-input.logic";
 import { runIntro, type IntroGarden } from "./garden-intro.adapter";
 import { createRenderer, releaseRenderer } from "./garden-renderer.adapter";
 import { createInkColor, createInkToolkit, type InkToolkit } from "./ink/ink-materials.adapter";
-import { INK_TIME_PALETTES, SCROLL_TEXT_COLORS } from "./ink/scene-colors.logic";
+import { INK_TIME_PALETTES } from "./ink/scene-colors.logic";
 import {
   ZERO_POSE_OFFSET,
   applyPoseOffset,
@@ -63,6 +63,7 @@ import {
   createScrollSky,
   createScrollStonesAndSand,
 } from "./garden-terrain.adapter";
+import { applyScrollColors } from "./scroll-colors.adapter";
 import { createScrollMargin } from "./scroll-margin.adapter";
 import { wireStations } from "./scroll-stations.adapter";
 
@@ -353,10 +354,8 @@ function startGarden(
 
   try {
     const camera = new PerspectiveCamera(46, 1, 0.05, 420);
-    const colors = SCROLL_TEXT_COLORS[time];
+    const colors = applyScrollColors(root.style, time);
     const palette = INK_TIME_PALETTES[time];
-    root.style.setProperty("--scroll-text", colors.text);
-    root.style.setProperty("--scroll-sub", colors.sub);
     const margin = createScrollMargin(toolkit, colors.margin, palette.mist);
     listeners.signal.addEventListener("abort", () => margin.dispose());
     renderer.autoClear = false;

@@ -9,6 +9,7 @@ import styles from "./SiteHeader.module.css";
 const { pathname } = Astro.url;
 const sign = signSvg(signSource, styles["sign"]);
 const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].join(" ");
+const backingClassName = [glassSurfaceClassName({ shape: "pill" }), styles["backing"]].join(" ");
 ---
 
 <header class={styles["header"]} data-site-header data-element="サイトヘッダー" data-testid="site-header">
@@ -22,7 +23,7 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
   <div class={styles["inner"]}>
     <a
       class={styles["logo"]}
-      data-focus-ring="outer"
+      data-focus-ring="double"
       href="/"
       data-site-logo
       data-element="サイトロゴ" data-kind="操作" data-testid="site-header-logo"
@@ -52,6 +53,7 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
         </ul>
       </nav>
       <div class={styles["theme"]}>
+        <span aria-hidden="true" class={backingClassName} data-testid="site-header-theme-surface"></span>
         <ThemeMenu client:load />
       </div>
     </div>
@@ -84,19 +86,13 @@ const barClassName = [glassSurfaceClassName({ shape: "bar" }), styles["bar"]].jo
     };
 
     const sync = () => {
-      if (root.classList.contains("stage-on")) {
-        header.removeAttribute("data-scrolled");
-        show();
-        lastY = 0;
-        return;
-      }
-
       const y = Math.max(0, window.scrollY);
       const isScrolled = y > SCROLL_THRESHOLD_PX;
       if (isScrolled) header.setAttribute("data-scrolled", "true");
       else header.removeAttribute("data-scrolled");
 
       if (
+        root.classList.contains("stage-on") ||
         wide.matches ||
         isMotionReduced() ||
         y < SCROLL_THRESHOLD_PX ||

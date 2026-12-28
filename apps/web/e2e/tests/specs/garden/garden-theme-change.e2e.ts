@@ -14,6 +14,7 @@ import { htmlElement } from "../../selectors/garden";
 import { siteHeaderThemeMenu, siteHeaderThemeReady } from "../../selectors/site-header";
 
 const VIEWPORT = { width: 1440, height: 900 };
+const ARTICLE = "/articles/article-elements/body-and-figure";
 
 const openGarden = async (
   browser: Browser,
@@ -75,26 +76,30 @@ test.describe("トップの庭", () => {
       expect(await meanDiff(page, light, switched)).toBeLessThan(1);
     });
 
-    test("同じ時間帯の庭では、ライトとダークのどちらを選んでも、開いたメニューの影が同じであること", async ({
+    test("庭の上で開いたメニューの影が、ライトでもダークに切り替えた後でも、同じテーマの記事で開いたメニューの影と同じであること", async ({
       browser,
     }) => {
       const page = await openGarden(browser, "light");
       const menu = siteHeaderThemeMenu(page);
-      const openWith = async (theme: "light" | "dark") => {
-        await siteHeaderThemeReady(page).click();
-        await page.getByTestId(`site-header-theme-${theme}`).click();
-        await expect(htmlElement(page)).toHaveAttribute("data-theme", theme);
-        await siteHeaderThemeReady(page).click();
-        await expect(menu).toBeVisible();
+      const openShadow = async (target: Page) => {
+        await siteHeaderThemeReady(target).click();
+        await expect(siteHeaderThemeMenu(target)).not.toHaveCSS("box-shadow", "none");
+        return siteHeaderThemeMenu(target).evaluate((el) => getComputedStyle(el).boxShadow);
       };
 
-      await openWith("light");
-      await expect(menu).not.toHaveCSS("box-shadow", "none");
-      const light = await menu.evaluate((el) => getComputedStyle(el).boxShadow);
-      await siteHeaderThemeReady(page).click();
+      const gardenLight = await openShadow(page);
+      await page.getByTestId("site-header-theme-dark").click();
+      await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
+      await expect(menu).toBeHidden();
+      const gardenDark = await openShadow(page);
 
-      await openWith("dark");
-      await expect(menu).toHaveCSS("box-shadow", light);
+      await page.goto(ARTICLE);
+      await expect(htmlElement(page)).toHaveAttribute("data-theme", "dark");
+      expect(await openShadow(page)).toBe(gardenDark);
+
+      const lightArticle = await browser.newPage({ viewport: VIEWPORT, colorScheme: "light" });
+      await lightArticle.goto(ARTICLE);
+      expect(await openShadow(lightArticle)).toBe(gardenLight);
     });
 
     for (const { device, theme, deviceName, name } of [

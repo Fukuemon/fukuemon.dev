@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 
 export const htmlElement = (page: Page) => page.locator("html");
 
+export const gardenStage = (page: Page) => page.getByTestId("top-garden-stage");
+
 export const stations = (page: Page) => page.getByTestId(/^top-garden-station-\d+$/);
 
 export const mainCards = (page: Page) => page.locator("main [data-garden-card]");
@@ -50,6 +52,12 @@ export const mainLandmark = (page: Page) => page.getByRole("main");
 
 /** ページの h1。ランドマークと同じく、アクセシビリティツリーでの役割を確かめるので、役割で拾う */
 export const pageHeadings = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** 移動帯の透過ガラスの面 */
+export const stationsBar = (page: Page) => page.getByTestId("top-garden-stations-bar");
+
+/** 歯車の透過ガラスの面。庭を出していないトップでは箱を持たない */
+export const settingsSurface = (page: Page) => page.getByTestId("top-garden-settings-surface");
 
 /** プロフィールの本文のまとまり。余白を描く要素で、testid を持たないので属性で拾う */
 export const profileText = (page: Page) =>
