@@ -24,6 +24,9 @@ const interleaved = (...chunks: [number, string][]) =>
 const texts = (buffer: LogBuffer) =>
   buffer.lines.map((line) => line.spans.map((span) => span.text).join(""));
 
+const hexColor = (...channels: number[]) =>
+  `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+
 describe("appendLog", () => {
   it("改行で行を分け、行の途中の出力は次の出力で続ける。時刻は行を出し始めた時刻である", () => {
     const buffer = output("ab", "c\r\n\r\nd\n");
@@ -53,10 +56,8 @@ describe("appendLog", () => {
     ["背景色", "\u001B[41;103ma", { background: 11 }],
     ["背景色の解除", "\u001B[41m\u001B[49ma", {}],
     ["256 色", "\u001B[38;5;196;48;5;232ma", { color: 196, background: 232 }],
-    // oxlint-disable-next-line design-system/no-raw-values -- 読み取った端末の色の値を確かめる
-    ["RGB の色", "\u001B[38;2;1;2;255ma", { color: "#0102ff" }], // constraint: 端末の色の値を確かめる。design-system-allow: 画面の色の指定ではない
-    // oxlint-disable-next-line design-system/no-raw-values -- 読み取った端末の色の値を確かめる
-    [": の区切りの RGB の色", "\u001B[48:2::16:32:48ma", { background: "#102030" }], // constraint: 端末の色の値を確かめる。design-system-allow: 画面の色の指定ではない
+    ["RGB の色", "\u001B[38;2;1;2;255ma", { color: hexColor(1, 2, 255) }],
+    [": の区切りの RGB の色", "\u001B[48:2::16:32:48ma", { background: hexColor(16, 32, 48) }],
     [": の区切りの 256 色", "\u001B[38:5:9ma", { color: 9 }],
     [": の下位の値", "\u001B[4:3ma", {}],
     ["下線の色の引数", "\u001B[58;5;1ma", {}],
