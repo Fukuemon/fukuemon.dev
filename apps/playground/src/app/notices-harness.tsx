@@ -36,7 +36,7 @@ const TERMINAL_OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added packag
 const INT4_OID = 23;
 
 /**
- * 端末が出力で埋まり、起動済みの偽物の NodeSession を作る。overrides の runtime だけを渡すと、workspace はその runtime の結果に追従する。
+ * 端末が出力で埋まり、起動済みの偽物の NodeSession を作る。overrides に runtime があり workspace が無いときは、workspace は runtime の結果が running か unavailable になると追従する。
  *
  * @param overrides - 差し替えるメンバー
  * @returns 偽物のセッション
@@ -104,7 +104,7 @@ function ToastBridge({ onToast }: { onToast: (api: ToastApi) => void }) {
 }
 
 /**
- * ToastProvider と NoticeSurfaces の中に、Node の画面の配置を描く。
+ * ToastProvider の中に、Node の画面の配置と NoticeSurfaces を並べて描く。
  *
  * @param options - セッション、埋め込みの枠か、狭い画面の題を使うか、SQL のペインを足すか、ToastApi を受け取る関数
  * @returns 描き終わると解決する Promise
@@ -170,7 +170,7 @@ export const noisySqlSession = (overrides: Partial<SqlSession> = {}) =>
   });
 
 /**
- * ToastProvider と NoticeSurfaces の中に、SQL だけの画面を描く。
+ * ToastProvider の中に、SQL だけの画面と NoticeSurfaces を並べて描く。
  *
  * @param options - セッションと、埋め込みの枠か
  * @returns 描き終わると解決する Promise

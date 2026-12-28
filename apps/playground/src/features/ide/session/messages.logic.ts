@@ -109,10 +109,10 @@ export const NOT_STARTED_MESSAGE = "「実行」を押すと、実行環境を�
 /** 記事の枠で実行環境を起動する前に、端末のペインに出す案内。 */
 export const TERMINAL_IDLE_HINT = "文字を入力すると、実行環境を起動します。";
 
-/** npm install の後、実行を待つ間に、プレビューの代わりに出す題。 */
+/** 依存がそろい、実行を待つ間に、プレビューの代わりに出す題。 */
 export const WAITING_RUN_TITLE = "実行を押すと、開発サーバーを起動します";
 
-/** npm install の後、実行を待つ間に、プレビューの代わりに出す本文。 */
+/** 依存がそろい、実行を待つ間に、プレビューの代わりに出す本文。 */
 export const WAITING_RUN_MESSAGE = "依存のインストールは終わりました。";
 
 /** プレビューの iframe の読み込みを待つ時間（ms）。PREVIEW_TIMEOUT_MESSAGE の秒数と合わせる。 */
@@ -146,9 +146,9 @@ export const terminalLeaveHint = (mac: boolean) =>
 /** 文字の面の使い方の文。 */
 export const terminalTextHint = "長押しで文字を選び、コピーできます";
 
-/** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときに、端末の上に出す注意の題。 */
+/** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときに、Toast で出すメモリ不足の注意の題。 */
 export const INSTALL_WARNING_TITLE = "iPhone と iPad ではメモリ不足になることがあります";
-/** install の前の注意の本文。 */
+/** INSTALL_WARNING_TITLE と同じ Toast に出す本文。 */
 export const INSTALL_WARNING_MESSAGE =
   "大きなパッケージをインストールすると、ページが再読み込みされ、ファイルやログが消えることがあります。パソコンのブラウザではメモリに余裕があります。";
 

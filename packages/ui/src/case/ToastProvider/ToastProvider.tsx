@@ -168,7 +168,7 @@ const toNoticeKind = (tone: ToastTone | undefined): NoticeKind | undefined => {
   return resolved === "success" ? undefined : resolved;
 };
 
-/** ToastProvider の props。子要素、フォーカスの戻し先、履歴の時刻の書き方を持つ。 */
+/** ToastProvider の props。formatTimestamp を省くと、履歴の時刻は現地時刻の HH:MM になる。 */
 export type ToastProviderProps = {
   children: ReactNode;
   /**
@@ -779,7 +779,7 @@ export function ToastProvider({
  * @example
  * ```tsx
  * const { show } = useToast();
- * show({ title: "保存しました", tone: "success", urgency: "status" });
+ * const onSaved = () => show({ title: "保存しました", tone: "success", urgency: "status" });
  * ```
  */
 export function useToast(): ToastApi {
@@ -813,7 +813,7 @@ export function useToastRetreat(): (() => () => void) | undefined {
   return use(ControlContext)?.retreat;
 }
 
-/** ToastViewport の props。テスト ID と、Toast が避ける要素の指定を持つ。 */
+/** ToastViewport の props。avoidBottom などを省いても、data-toast-avoid に bottom、top、interactive を指定した要素は避ける。 */
 export type ToastViewportProps = {
   /** 知らせの枠、閉じるボタン、取り消すボタンの `data-testid`。 */
   testIds?: ToastTestIds | undefined;
@@ -837,7 +837,7 @@ export type ToastViewportProps = {
  *
  * @example
  * ```tsx
- * <ToastViewport avoidBottom={["[data-toast-avoid]"]} />
+ * <ToastViewport avoidBottom={['[data-testid="status-bar"]']} />
  * ```
  */
 export function ToastViewport({
