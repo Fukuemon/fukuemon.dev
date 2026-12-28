@@ -133,6 +133,17 @@ function attachShell(
   });
 }
 
+/** ログと、行を足す関数を作る。 */
+function createCommandLog(now: () => number) {
+  const lines = createStore(emptyLog);
+  const log: CommandLog = {
+    subscribe: lines.subscribe,
+    getSnapshot: () => lines.getSnapshot().lines,
+  };
+  const add = (entry: LogEntry) => lines.set(appendLog(lines.getSnapshot(), entry, now()));
+  return { log, add };
+}
+
 /**
  * ログとシェルの端末を作る。attach したコマンドの出力はログに、attachShell したシェルの出力は端末に足す。
  * 出力は実行環境ごとに持つので、「実行」の押し直しでは残り、実行環境を起動し直すと消える。
@@ -152,12 +163,7 @@ export function createLogTerminal(
     running: new Set(),
     stopping: new WeakSet(),
   };
-  const lines = createStore(emptyLog);
-  const addLog = (entry: LogEntry) => lines.set(appendLog(lines.getSnapshot(), entry, now()));
-  const log: CommandLog = {
-    subscribe: lines.subscribe,
-    getSnapshot: () => lines.getSnapshot().lines,
-  };
+  const { log, add: addLog } = createCommandLog(now);
   const shell: ShellState = {
     received: false,
     ...(queueBeforeShell && { pending: "" }),
