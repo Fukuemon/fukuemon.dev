@@ -91,6 +91,11 @@ const TEXT_PAIRS: readonly Pair[] = [
       (t): Pair => [`code-${t}`, `diff-${kind}-surface`],
     ),
   ),
+  // constraint: 追加と変更の面には、左端の印の「−」（diff-remove）と、行の中の特殊な字（danger）が乗る
+  ...(["diff-remove", "danger"] as const).flatMap((fg): Pair[] => [
+    [fg, "diff-add-surface"],
+    [fg, "diff-change-surface"],
+  ]),
   ["text-secondary", "warning-surface"],
   ["text-secondary", "danger-surface"],
   ...[
