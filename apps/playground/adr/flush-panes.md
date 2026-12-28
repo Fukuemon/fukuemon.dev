@@ -3,7 +3,7 @@
 ## 決定
 
 - コードを動かす画面だけ、ペインを間を空けずに並べて 1px の罫で仕切り、ペインの面の角を丸めず、詰めた帯のボタンはステッチの無い `size="XS"` にする。
-- `surface-ground`、`surface-pane`、`surface-pane-subtle`、`rounded-control-compact` は、コードを動かす画面の外で使わない。
+- `surface-ground`、`surface-pane`、`surface-pane-subtle`、`rounded-control-compact` は、コードを動かす画面と、図とスライドのエディタ（未実装）の外で使わない。
 
 ## 理由（Why）
 
