@@ -89,9 +89,9 @@ tsconfig の `extends` 用 devDependencies である `@fukuemon/config` を除�
   - ADR: [基盤の設定を Terraform が、アプリの deploy と runtime の設定を Wrangler が管理し、1 つのリソースを両方から管理しない](../../docs/adr/terraform-wrangler-boundary.md)
 - `apps/web`、`apps/playground`、`apps/docs-site` の Worker は `main` を持たず、ビルド済みの静的アセットだけを配信する。
 - `apps/shell` と `apps/preview` の Worker は `src/index.ts` の処理を持つが、訪問者のデータは保存しない。
-  - `apps/shell` は、R2 バケット（`IMAGES`）に置いた unkernel のイメージと関連ファイルを、許可するパスと `ALLOWED_ORIGIN` に対して返す。`Range`、条件ヘッダ、CORS ヘッダ、`Content-Encoding` を処理する。
+  - `apps/shell` は、R2 バケット（`IMAGES`）に置いた unkernel のイメージと関連ファイルを、許可する形のパスに対して返す。`Range` や `ALLOWED_ORIGIN` に応じた CORS ヘッダも処理する。
     - ADR: [シェルのペインを、入れ済みの Alpine のイメージで unkernel で動かし、外への HTTP を許したホストだけを取りに行く Worker で通す](../../docs/adr/shell-pane-with-unkernel.md)
-  - `apps/preview` は、中継のページ（`/__relay/<port>`）と `ASSETS` のスクリプトに COEP・CORP と `TOOL_ORIGIN`・`SITE_ORIGIN` の `frame-ancestors` 設定を付けて返す。Service Worker のスコープの外へ出たリクエストは、`/__uk/<port>/` の下へ戻す。
+  - `apps/preview` は、中継のページ（`/__relay/<port>`）と `ASSETS` のスクリプトを返す。Service Worker のスコープの外へ出たリクエストは、`/__uk/<port>/` の下へ戻す。
     - packages/node-runtime の ADR: [unkernel のプレビューを、ツールのページと同じサイトの別の origin に置き、その origin の Service Worker で受ける](../../packages/node-runtime/adr/preview-on-sibling-origin.md)
 - クライアント側の状態は訪問者のブラウザにだけ置く。プレイグラウンドのファイルは IndexedDB に保存する（形は [プレイグラウンドの Design Doc](../../apps/playground/DesignDoc.md#保存) にある）。
 - サイトの表示設定は `localStorage` の `fd-motion`、`fd-garden`、`fd-season`、`fd-time` に記録する（仕様は [サイト（apps/web）の Design Doc](../../apps/web/DesignDoc.md#表示の設定) にある）。
