@@ -216,18 +216,31 @@ test("記事の枠には、明るさのボタンと共通のヘッダーを出�
   await expect(frame.getByTestId("playground-header")).toHaveCount(0);
 });
 
-test("配置が替わっても、エディタを作り直さない", async ({ page }) => {
+test("配置が替わってヘッダーが出入りしても、画面の地を作り直さない", async ({ page }) => {
   await page.goto("/code/");
-  const content = editorContent(page);
-  await expect(content).toBeVisible();
-  await content.evaluate((element) => element.setAttribute("data-kept", "true"));
+  await expect(editorContent(page)).toBeVisible();
+  const main = page.getByRole("main");
+  await main.evaluate((element) => element.setAttribute("data-kept", "true"));
 
   await page.setViewportSize({ width: 390, height: 740 });
   await expect(page.getByTestId("playground-header")).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page.getByTestId("playground-header")).toBeVisible();
 
-  await expect(content).toHaveAttribute("data-kept", "true");
+  await expect(main).toHaveAttribute("data-kept", "true");
+});
+
+test("狭い配置では、帯の右端のボタンで選び、戻る矢印に theme を付ける", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto("/code/");
+
+  await chooseTheme(page, "dark");
+
+  await expect(rootElement(page)).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByTestId("playground-code-header-list")).toHaveAttribute(
+    "href",
+    /\/playground\?theme=dark$/,
+  );
 });
 
 test("記事の枠は、URL の theme の値を使う", async ({ page }) => {
