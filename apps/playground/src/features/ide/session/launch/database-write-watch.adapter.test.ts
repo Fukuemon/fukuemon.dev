@@ -110,6 +110,13 @@ describe.each(["SQL のペイン", "Node のコード"] as const)("%s", (path) =
     expect(await state()).toStrictEqual({ written: false, open: false });
   });
 
+  it("未確定のトランザクションの途中で停止すると、安全側に書き換えた扱いにする", async () => {
+    const { send, stop, state } = await start();
+    await send("begin");
+    stop();
+    expect(await state()).toStrictEqual({ written: true, open: false });
+  });
+
   it("判定が済んだ後の停止は、書き換えた扱いにしない", async () => {
     const { send, stop, state } = await start();
     await send("select 1");
@@ -142,5 +149,113 @@ describe("Node の無名の準備済み文", () => {
       failed: false,
       written: false,
     });
+  });
+});
+
+describe("停止と接続をまたぐ扱い", () => {
+  it("確定した後に同じ実行で次のトランザクションを開いて停止しても、書き換えた扱いにする", async () => {
+    const { database, connect, stop, written } = watch();
+    await connect();
+    await database.run(`begin; ${INSERT}; commit; begin`);
+    await settle();
+    stop();
+    expect(await written()).toBe(true);
+  });
+
+  it("待ったまま閉じた接続は、後の停止で書き換えた扱いにしない", async () => {
+    const { database, connect, stop, written } = watch();
+    await connect("a", "b");
+    await database.exchange("a", query("begin"));
+    void database.exchange("b", query("select 1"));
+    await settle();
+    database.close("b");
+    await database.exchange("a", query("commit"));
+    await settle();
+    stop();
+    expect(await written()).toBe(false);
+  });
+
+  it("開いたトランザクションを持つ接続を閉じた後の停止は、書き換えた扱いにしない", async () => {
+    const { database, connect, stop, state } = watch();
+    await connect("a");
+    await database.exchange("a", query("begin"));
+    await database.exchange("a", query(INSERT));
+    database.close("a");
+    await settle();
+    stop();
+    expect(await state()).toStrictEqual({ written: false, open: false });
+  });
+
+  it.each([
+    ["commit", true],
+    ["rollback", false],
+  ])("ほかの接続が待つ間の %s は、結果に合わせる", async (end, expected) => {
+    const { database, connect, written } = watch();
+    await connect("a", "b");
+    await database.exchange("a", query("begin"));
+    await database.exchange("a", query(INSERT));
+    const waiting = database.exchange("b", query("select 1"));
+    await database.exchange("a", query(end));
+    await waiting;
+    expect(await written()).toBe(expected);
+  });
+
+  it("失敗した COMMIT は、書き換えた扱いにしない", async () => {
+    const { database, connect, state } = watch(
+      "create table t (id int unique deferrable initially deferred); insert into t values (1)",
+    );
+    await connect();
+    await database.run(`begin; ${INSERT}`);
+    await database.run("commit");
+    expect(await state()).toStrictEqual({ written: false, open: false });
+  });
+
+  it.each([INSERT, "select 1"])(
+    "%s の応答の前に停止すると、安全側に書き換えた扱いにする",
+    async (sql) => {
+      const { database, connect, hold, stop, written } = watch();
+      await connect();
+      hold();
+      void database.run(sql);
+      await settle();
+      stop();
+      expect(await written()).toBe(true);
+    },
+  );
+});
+
+describe("clear と遅い応答", () => {
+  it("clear の前の要求の応答が遅れて届いても、書き換えた扱いにしない", async () => {
+    const { database, connect, hold, written } = watch();
+    await connect();
+    const release = hold();
+    void database.run(INSERT);
+    await settle();
+    const cleared = database.clear();
+    release();
+    await cleared;
+    await database.run("select 1");
+    expect(await written()).toBe(false);
+  });
+
+  it("判定の前の clear が失敗すると、書き換えた扱いにする", async () => {
+    const { database, connect, hold, failNextDelete, written } = watch();
+    await connect();
+    hold();
+    void database.run(INSERT);
+    await settle();
+    failNextDelete();
+    await expect(database.clear()).rejects.toThrow();
+    expect(await written()).toBe(true);
+  });
+
+  it("判定が済んだ後の clear が失敗しても、書き換えた扱いにしない", async () => {
+    const { database, connect, failNextDelete, written } = watch();
+    await connect();
+    await database.run("select 1");
+    await settle();
+    failNextDelete();
+    await expect(database.clear()).rejects.toThrow();
+    expect(await written()).toBe(false);
   });
 });

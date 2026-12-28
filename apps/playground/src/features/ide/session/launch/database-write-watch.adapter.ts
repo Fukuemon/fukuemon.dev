@@ -38,7 +38,9 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
   let owner: symbol | undefined;
   let baseline: Promise<WriteMark | undefined> | undefined;
   let clears = 0;
-  let pending = 0;
+  // constraint: 閉じた接続の要求は応答が来ないことがあるので、応答の件数でなく、判定が済んだ位置で未判定を持つ
+  let sent = 0;
+  let judged = 0;
   let runs = 0;
   let checks: Promise<void> = Promise.resolve();
 
@@ -55,6 +57,7 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     if (!baseline || databaseWritten.getSnapshot() || !canProbe(at)) return;
     const start = await baseline;
     if (!canProbe(at)) return;
+    const upto = sent;
     const after = await probe();
     if (at !== clears) return;
     // constraint: 印を待つ間にほかの接続がトランザクションを開くと読めないので、閉じた後の確認に任せる
@@ -68,6 +71,7 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     }
     if (written) databaseWritten.set(true);
     else baseline = Promise.resolve(after);
+    judged = upto;
   };
   const scheduleCheck = () => {
     const at = clears;
@@ -89,7 +93,9 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     setOwner(undefined);
     connections.clear();
     baseline = undefined;
-    if (pending > 0) databaseWritten.set(true);
+    if (sent > judged) databaseWritten.set(true);
+    judged = sent;
+    clears += 1;
   });
 
   return {
@@ -99,7 +105,7 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     run: async (sql) => {
       prepare();
       const at = clears;
-      pending += 1;
+      sent += 1;
       runs += 1;
       try {
         const response = await database.run(sql);
@@ -116,7 +122,6 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
         }
         throw error;
       } finally {
-        pending -= 1;
         runs -= 1;
         scheduleCheck();
       }
@@ -126,10 +131,8 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
       const at = clears;
       const token = connections.get(connection) ?? Symbol(connection);
       connections.set(connection, token);
-      pending += 1;
-      const response = await database.exchange(connection, message).finally(() => {
-        pending -= 1;
-      });
+      sent += 1;
+      const response = await database.exchange(connection, message);
       // constraint: 閉じた接続と消した DB の応答は、今の状態に含めない
       if (at !== clears || connections.get(connection) !== token) return response;
       if ("error" in response) {
@@ -153,11 +156,19 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
       scheduleCheck();
     },
     clear: async () => {
+      const upto = sent;
+      const unjudged = sent > judged;
       clears += 1;
       connections.clear();
       baseline = undefined;
       setOwner(undefined);
-      await database.clear();
+      try {
+        await database.clear();
+      } catch (error) {
+        if (unjudged) databaseWritten.set(true);
+        throw error;
+      }
+      judged = upto;
       databaseWritten.set(false);
     },
   };
