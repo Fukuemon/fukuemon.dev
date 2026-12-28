@@ -3,7 +3,8 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDraftFiles } from "../session/save/draft-files.adapter";
-import { READ_DELAY_MS, useFileStates } from "./useFileStates";
+import { READ_DELAY_MS } from "./content-watch.adapter";
+import { useFileStates } from "./useFileStates";
 
 const BASE = { "index.js": "a", "src/app.js": "x" };
 const UNSAVED: ReadonlySet<string> = new Set();
