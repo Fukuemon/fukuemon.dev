@@ -16,7 +16,7 @@ import {
   filesForRestart,
   hasDroppedSaveFile,
   isExcludedFromSave,
-} from "../save/save-rules.logic";
+} from "../../../../domain/project/save-rules.logic";
 import { READ_TIMEOUT_MS, attachSaveWatch } from "../save/save-watch.adapter";
 import type { Instance, RuntimeResult, SessionState } from "../session-state.logic";
 import { forVisitor } from "../save/visitor-files.adapter";

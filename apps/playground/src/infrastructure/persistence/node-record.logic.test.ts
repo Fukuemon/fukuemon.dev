@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { hasFileAsDirectory, isNodeRecord, readSavedRecord, usableSql } from "./node-record.logic";
-import { BYTES_PER_MB } from "./save-rules.logic";
+import { BYTES_PER_MB } from "../../domain/project/save-rules.logic";
 
 describe("usableSql", () => {
   it("1 MB までの文字列は、そのまま返す", () => {

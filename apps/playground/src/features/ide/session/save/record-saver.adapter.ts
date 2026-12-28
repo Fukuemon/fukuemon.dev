@@ -1,8 +1,8 @@
 import type { FileContents, Store } from "@fukuemon/node-runtime";
 
 import { type Workspace, createSaver } from "../../../../infrastructure/persistence/workspace";
-import type { NodeRecord } from "./node-record.logic";
-import { filesToSave } from "./save-rules.logic";
+import type { NodeRecord } from "../../../../infrastructure/persistence/node-record.logic";
+import { filesToSave } from "../../../../domain/project/save-rules.logic";
 import { createStore } from "../../../../shared/store/store";
 
 /** 保存のために読んだ作業ディレクトリ。読んでいる途中で上限を超えたときは over-limit である。 */

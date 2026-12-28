@@ -1,7 +1,11 @@
 import { type NodeRuntime, ReadLimitError } from "@fukuemon/node-runtime";
 
 import type { SaveRead } from "./record-saver.adapter";
-import { SAVE_READ, filesForRestart, isExcludedFromSave } from "./save-rules.logic";
+import {
+  SAVE_READ,
+  filesForRestart,
+  isExcludedFromSave,
+} from "../../../../domain/project/save-rules.logic";
 import type { Instance, SessionState } from "../session-state.logic";
 import { withTimeout } from "../launch/with-timeout.adapter";
 
