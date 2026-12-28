@@ -251,7 +251,11 @@
 .colophonLead {
   display: flex;
   align-items: flex-start;
-  gap: var(--app-space-lg);
+  margin-block-end: var(--app-space-lg);
+}
+
+.colophonLead:has(> .seal:empty) {
+  display: none;
 }
 
 .seal {
@@ -284,17 +288,11 @@
   display: none;
 }
 
-.colophonMessage {
-  min-inline-size: 0;
-  color: var(--app-color-text);
-}
-
 .colophonActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--app-space-lg);
-  margin-block-start: var(--app-space-lg);
 }
 
 .colophonLinks {

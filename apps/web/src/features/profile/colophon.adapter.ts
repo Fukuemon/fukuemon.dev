@@ -8,13 +8,13 @@ import {
   type TimeOfDay,
 } from "../../domain/season";
 import { SETTINGS_CHANGE, type SettingsChange } from "../../shared/site-settings/settings";
-import { colophonMessage, sealText } from "./colophon.logic";
+import { sealLabel, sealText } from "./colophon.logic";
 
 const renderColophon = (season: Season, time: TimeOfDay): void => {
   const seal = document.querySelector<HTMLElement>("[data-colophon-seal]");
-  const message = document.querySelector<HTMLElement>("[data-colophon-message]");
-  if (seal) seal.textContent = sealText(season, time);
-  if (message) message.textContent = colophonMessage(season, time);
+  if (!seal) return;
+  seal.textContent = sealText(season, time);
+  seal.ariaLabel = sealLabel(season, time);
 };
 
 const isReducedMotion = (root: HTMLElement): boolean =>
@@ -67,8 +67,8 @@ const nextSeasonTime = (
 };
 
 /**
- * 巻末の 2 文字の印と隣の文に季節と時間帯を反映して設定変更に追従し、画面内に入ったときに印の動きを始める。
- * 季節と時間帯の属性が無い環境（JavaScript 無効など）では印と文を書き換えない。
+ * 巻末の 2 文字の印に季節と時間帯を反映して設定変更に追従し、画面内に入ったときに印の動きを始める。
+ * 季節と時間帯の属性が無い環境（JavaScript 無効など）では印を書き換えない。
  */
 export function wireColophon(): void {
   const root = document.documentElement;

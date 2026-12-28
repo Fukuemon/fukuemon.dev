@@ -1,57 +1,27 @@
 import { describe, expect, it } from "vitest";
 import type { Season, TimeOfDay } from "../../domain/season";
-import { DEFAULT_COLOPHON_MESSAGE, colophonMessage, sealText } from "./colophon.logic";
+import { sealLabel, sealText } from "./colophon.logic";
 
-describe("sealText", () => {
-  it.each<[Season, TimeOfDay, string]>([
-    ["spring", "morning", "春朝"],
-    ["spring", "day", "春昼"],
-    ["spring", "evening", "春夕"],
-    ["spring", "night", "春夜"],
-    ["summer", "morning", "夏朝"],
-    ["summer", "day", "夏昼"],
-    ["summer", "evening", "夏夕"],
-    ["summer", "night", "夏夜"],
-    ["autumn", "morning", "秋朝"],
-    ["autumn", "day", "秋昼"],
-    ["autumn", "evening", "秋夕"],
-    ["autumn", "night", "秋夜"],
-    ["winter", "morning", "冬朝"],
-    ["winter", "day", "冬昼"],
-    ["winter", "evening", "冬夕"],
-    ["winter", "night", "冬夜"],
-  ])("%s と %s は %s の 2 文字を返す", (season, time, expected) => {
-    expect(sealText(season, time)).toBe(expected);
-  });
-});
-
-describe("colophonMessage", () => {
-  it.each<[Season, TimeOfDay, string]>([
-    [
-      "spring",
-      "morning",
-      "春の朝にお越しいただき、ありがとうございます。記事やプレイグラウンドもあわせてご覧ください。",
-    ],
-    [
-      "summer",
-      "day",
-      "夏の昼にお越しいただき、ありがとうございます。記事やプレイグラウンドもあわせてご覧ください。",
-    ],
-    [
-      "autumn",
-      "evening",
-      "秋の夕方にお越しいただき、ありがとうございます。記事やプレイグラウンドもあわせてご覧ください。",
-    ],
-    [
-      "winter",
-      "night",
-      "冬の夜にお越しいただき、ありがとうございます。記事やプレイグラウンドもあわせてご覧ください。",
-    ],
-  ])("%s と %s は、季節と時間帯の内容を含む隣の文を返す", (season, time, expected) => {
-    expect(colophonMessage(season, time)).toBe(expected);
-  });
-
-  it("既定の終わりの文が空でない", () => {
-    expect(DEFAULT_COLOPHON_MESSAGE.length).toBeGreaterThan(0);
+describe("sealText と sealLabel", () => {
+  it.each<[Season, TimeOfDay, string, string]>([
+    ["spring", "morning", "春朝", "春の朝"],
+    ["spring", "day", "春昼", "春の昼"],
+    ["spring", "evening", "春夕", "春の夕方"],
+    ["spring", "night", "春夜", "春の夜"],
+    ["summer", "morning", "夏朝", "夏の朝"],
+    ["summer", "day", "夏昼", "夏の昼"],
+    ["summer", "evening", "夏夕", "夏の夕方"],
+    ["summer", "night", "夏夜", "夏の夜"],
+    ["autumn", "morning", "秋朝", "秋の朝"],
+    ["autumn", "day", "秋昼", "秋の昼"],
+    ["autumn", "evening", "秋夕", "秋の夕方"],
+    ["autumn", "night", "秋夜", "秋の夜"],
+    ["winter", "morning", "冬朝", "冬の朝"],
+    ["winter", "day", "冬昼", "冬の昼"],
+    ["winter", "evening", "冬夕", "冬の夕方"],
+    ["winter", "night", "冬夜", "冬の夜"],
+  ])("%s と %s は、印の %s と読み上げの %s を返す", (season, time, text, label) => {
+    expect(sealText(season, time)).toBe(text);
+    expect(sealLabel(season, time)).toBe(label);
   });
 });

@@ -21,10 +21,6 @@ const TIME_LABEL: Readonly<Record<TimeOfDay, string>> = {
   night: "夜",
 };
 
-/** JavaScript が無効で季節と時間帯が決まらないときに表示する、巻末の既定の終わりの文 */
-export const DEFAULT_COLOPHON_MESSAGE =
-  "最後までご覧いただきました。記事やプレイグラウンドもあわせてご覧ください。";
-
 /**
  * 季節と時間帯から、巻末に押す 2 文字の印の文字を返す。
  *
@@ -39,14 +35,14 @@ export function sealText(season: Season, time: TimeOfDay): string {
 }
 
 /**
- * 巻末の印と同じ季節と時間帯の内容を、読み上げでも分かる隣の文として返す。
+ * 季節と時間帯から、巻末の印を読み上げるときの言葉を返す。
  *
  * @param season - 季節
  * @param time - 時間帯
- * @returns 季節と時間帯を含む巻末の終わりの文
+ * @returns 「{季節}の{時間帯}」の形の言葉
  * @example
- * colophonMessage("winter", "night") // => "冬の夜にお越しいただき、ありがとうございます。記事やプレイグラウンドもあわせてご覧ください。"
+ * sealLabel("winter", "night") // => "冬の夜"
  */
-export function colophonMessage(season: Season, time: TimeOfDay): string {
-  return `${SEASON_KANJI[season]}の${TIME_LABEL[time]}にお越しいただき、ありがとうございます。記事やプレイグラウンドもあわせてご覧ください。`;
+export function sealLabel(season: Season, time: TimeOfDay): string {
+  return `${SEASON_KANJI[season]}の${TIME_LABEL[time]}`;
 }

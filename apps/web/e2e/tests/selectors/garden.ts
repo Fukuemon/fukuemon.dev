@@ -39,9 +39,9 @@ export const openCareerParagraph = (page: Page) =>
 export const colophonSeal = (page: Page) =>
   page.getByTestId("top-garden-colophon").locator("[data-colophon-seal]");
 
-/** 巻末の終わりの文 */
-export const colophonMessage = (page: Page) =>
-  page.getByTestId("top-garden-colophon").locator("[data-colophon-message]");
+/** 巻末の印の行。余白を描く要素で、testid を持たないので属性で拾う */
+export const colophonSealRow = (page: Page) =>
+  page.getByTestId("top-garden-colophon").locator("[data-garden-margin]").first();
 
 /** meta description */
 export const metaDescription = (page: Page) => page.locator('meta[name="description"]');

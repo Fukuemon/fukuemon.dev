@@ -1,7 +1,6 @@
 ---
-// ポートフォリオの後に置く巻末セクション。終わりの文、季節と時間帯の 2 文字の印、記事一覧とプレイグラウンド一覧へのリンク、「最初に戻る」ボタンを置く
+/** ポートフォリオの後に置く巻末セクション。季節と時間帯の 2 文字の印、記事一覧とプレイグラウンド一覧へのリンク、「最初に戻る」ボタンを置く */
 import { buttonClassName } from "@fukuemon/ui/button-class-name";
-import { DEFAULT_COLOPHON_MESSAGE } from "./colophon.logic";
 import styles from "./paper.module.css";
 ---
 
@@ -13,8 +12,7 @@ import styles from "./paper.module.css";
   aria-label="巻末"
 >
   <div class={styles["colophonLead"]} data-garden-margin>
-    <span class={styles["seal"]} aria-hidden="true" data-colophon-seal></span>
-    <p class={styles["colophonMessage"]} data-colophon-message>{DEFAULT_COLOPHON_MESSAGE}</p>
+    <span class={styles["seal"]} role="img" data-colophon-seal></span>
   </div>
   <div class={styles["colophonActions"]} data-garden-margin>
     <nav class={styles["colophonLinks"]} aria-label="関連ページ">
