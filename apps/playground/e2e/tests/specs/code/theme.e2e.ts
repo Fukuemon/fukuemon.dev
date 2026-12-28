@@ -1,27 +1,44 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { fakeRuntimeBackend } from "../../fixtures/code-page";
+import { fakeCommandOutput, fakeRuntimeBackend } from "../../fixtures/code-page";
 import { openEmbeddedPage } from "../../fixtures/embedded";
 import { breakPreferences } from "../../fixtures/storage";
 import {
   editorContent,
   editorSurface,
+  logTab,
+  logText,
   rootElement,
+  terminalRows,
   terminalSurface,
   terminalTab,
 } from "../../selectors/code-page";
 
+/** ログに ANSI の緑で出す文字。 */
+const GREEN_TEXT = "ready";
+
 const background = (target: Locator) =>
   target.evaluate((element) => getComputedStyle(element).backgroundColor);
 
+const textColor = (target: Locator) =>
+  target.evaluate((element) => getComputedStyle(element).color);
+
 const savedChoice = (page: Page) => page.evaluate(() => localStorage.getItem("fd-theme"));
 
-/** エディタとターミナルの面の色。 */
+/** エディタとターミナルの面の色と、ログと端末の文字の色。 */
 const surfaces = async (page: Page) => {
   await expect(editorContent(page)).toBeVisible();
+  await logTab(page).click();
+  await expect(logText(page, GREEN_TEXT)).toBeVisible();
+  const logGreen = await textColor(logText(page, GREEN_TEXT));
   await terminalTab(page).click();
   await expect(terminalSurface(page)).toBeVisible();
-  return [await background(editorSurface(page)), await background(terminalSurface(page))];
+  return {
+    editor: await background(editorSurface(page)),
+    terminal: await background(terminalSurface(page)),
+    terminalText: await textColor(terminalRows(page)),
+    logGreen,
+  };
 };
 
 test.beforeEach(async ({ page }) => {
@@ -32,13 +49,17 @@ test.beforeEach(async ({ page }) => {
 test("URL の theme の色で表示し、theme だけを URL から除き、読み込み直しても保つ", async ({
   page,
 }) => {
+  await fakeCommandOutput(page, `\u001B[32m${GREEN_TEXT}\u001B[0m\r\n`);
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/code/");
   const osDark = await surfaces(page);
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   const osLight = await surfaces(page);
-  expect(osDark).not.toStrictEqual(osLight);
+  expect(osDark.editor).not.toBe(osLight.editor);
+  expect(osDark.terminal).not.toBe(osLight.terminal);
+  expect(osDark.terminalText).not.toBe(osLight.terminalText);
+  expect(osDark.logGreen).not.toBe(osLight.logGreen);
   const length = await page.evaluate(() => history.length);
 
   await page.goto("/code/?sample=missing-keeps&theme=dark#part");
@@ -54,6 +75,7 @@ test("URL の theme の色で表示し、theme だけを URL から除き、読�
 
 test("保存した値と違う theme の URL では、URL の値を使い、保存し直す", async ({ page }) => {
   await page.goto("/code/?theme=light");
+  expect(await savedChoice(page)).toBe("light");
   await page.goto("/code/?theme=dark");
 
   await expect(rootElement(page)).toHaveAttribute("data-theme", "dark");
