@@ -222,7 +222,10 @@ export function lineDiffExtension(
 export function firstDiffPosition(state: EditorState): number | undefined {
   const diff = state.field(diffField, false)?.diff;
   if (!diff) return undefined;
-  const lines = [...diff.marks.keys(), ...diff.removed.map((line) => line.before)];
-  if (lines.length === 0) return undefined;
-  return state.doc.line(Math.min(Math.min(...lines), state.doc.lines)).from;
+  // constraint: 行番号を Math.min の引数に展開しない。十数万行の差分で、引数の上限を超えて RangeError になる
+  let first = Infinity;
+  for (const line of diff.marks.keys()) first = Math.min(first, line);
+  for (const { before } of diff.removed) first = Math.min(first, before);
+  if (first === Infinity) return undefined;
+  return state.doc.line(Math.min(first, state.doc.lines)).from;
 }
