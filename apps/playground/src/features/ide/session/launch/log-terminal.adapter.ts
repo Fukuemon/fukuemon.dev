@@ -10,7 +10,7 @@ import { createStore } from "../../../../shared/store/store";
 import type { Store } from "@fukuemon/node-runtime";
 
 import { commandFailedLine } from "../messages.logic";
-import { type LogEntry, type LogLine, appendLog, emptyLog } from "./log-lines.logic";
+import { type LogEntry, type LogLine, appendLog, dropStream, emptyLog } from "./log-lines.logic";
 
 /** 起動のコマンドと npm install の出力の行。入力を受けない。 */
 export type CommandLog = Store<readonly LogLine[]>;
@@ -144,7 +144,8 @@ function createCommandLog(now: () => number) {
     getSnapshot: () => lines.getSnapshot().lines,
   };
   const add = (entry: LogEntry) => lines.set(appendLog(lines.getSnapshot(), entry, now()));
-  return { log, add };
+  const drop = (source: number) => lines.set(dropStream(lines.getSnapshot(), source));
+  return { log, add, drop };
 }
 
 /**
@@ -169,7 +170,7 @@ export function createLogTerminal(
   };
   /** ログに足すコマンドに、順に振る番号。 */
   let sources = 0;
-  const { log, add: addLog } = createCommandLog(now);
+  const { log, add: addLog, drop: dropLog } = createCommandLog(now);
   const shell: ShellState = {
     received: false,
     ...(queueBeforeShell && { pending: "" }),
@@ -189,13 +190,16 @@ export function createLogTerminal(
     attach: (handle: ProcessHandle, command: string) => {
       const source = sources++;
       addLog({ kind: "command", text: command, source });
-      state.unfollow.set(
-        handle,
-        follow(handle, (text) => addLog({ kind: "output", text, source })),
-      );
+      const unsubscribe = follow(handle, (text) => addLog({ kind: "output", text, source }));
+      state.unfollow.set(handle, () => {
+        unsubscribe();
+        dropLog(source);
+      });
       track(state, handle, (code) => {
-        if (code === 0 || state.stopping.has(handle)) return;
-        addLog({ kind: "error", text: commandFailedLine(command, code), source });
+        if (code !== 0 && !state.stopping.has(handle)) {
+          addLog({ kind: "error", text: commandFailedLine(command, code), source });
+        }
+        dropLog(source);
       });
     },
     /** 入力を送るシェル。restart は、シェルが終了したときに起動し直す関数である。 */

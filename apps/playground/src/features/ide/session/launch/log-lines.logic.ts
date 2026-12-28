@@ -63,13 +63,14 @@ const newStream: Stream = {
 
 const ESC = "\u001B";
 const BEL = "\u0007";
-/** 途中の制御の列を打ち切る CAN と SUB。 */
-const ABORT = "\u0018\u001A";
+/** 途中の制御の列を打ち切る CAN と SUB、8 ビットの ST（U+009C）。 */
+// constraint: xterm.js と同じく、U+009C はどの列の途中でも列を終える(出典: @xterm/xterm の src/common/parser/EscapeSequenceParser.ts)
+const ABORT = "\u0018\u001A\u009C";
 /** 別の ESC。その ESC から次の列を読む。\\ が続くときは終端（ST）である。 */
 const NEXT_ESC = `(?=${ESC}[^\\\\])`;
 const ST = `${ESC}\\\\`;
 
-// constraint: CSI は ESC [ の後に引数と中間の文字が続き、0x40〜0x7E の 1 文字で終わる。OSC は BEL か ST、DCS、APC、PM、SOS は ST で終わる(出典: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html)
+// constraint: CSI は ESC [ の後に引数と中間の文字が続き、0x40〜0x7E の 1 文字で終わる。OSC は BEL か ST、DCS、APC、PM、SOS は ST で終わる。ここの ST は ESC \ で、U+009C は ABORT に含める(出典: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html)
 const TOKEN = new RegExp(
   [
     `${ESC}\\[[0-?]*[ -/]*(?:[@-~${ABORT}]|(?=${ESC}))`,
@@ -346,19 +347,31 @@ function skipSequence(stream: Stream, text: string): string {
 }
 
 function readOutput(draft: Draft, stream: Stream, chunk: string) {
-  let text = skipSequence(stream, stream.partial + chunk);
+  const text = skipSequence(stream, stream.partial + chunk);
   if (stream.skip) {
     stream.partial = text;
     return;
   }
   const partial = PARTIAL.exec(text)?.[0] ?? "";
-  text = text.slice(0, text.length - partial.length);
-  for (const [token] of text.matchAll(TOKEN)) readToken(draft, stream, token);
+  const end = text.length - partial.length;
+  // constraint: 切る前の全文に当てる。前の列が次の ESC で打ち切られることを、次の列が途中でも判定する
+  for (const match of text.matchAll(TOKEN)) {
+    if (match.index >= end) break;
+    readToken(draft, stream, match[0]);
+  }
   stream.partial = partial;
   if (partial.length > MAX_PARTIAL) {
     stream.skip = skipKind(partial);
     stream.partial = partial.endsWith(ESC) ? ESC : "";
   }
+}
+
+/** source の書いている途中の行と解析の状態を捨てる。行は残し、lines の参照も変えない。 */
+export function dropStream(buffer: LogBuffer, source: number): LogBuffer {
+  if (!buffer.streams.has(source)) return buffer;
+  const streams = new Map(buffer.streams);
+  streams.delete(source);
+  return { ...buffer, streams };
 }
 
 /**

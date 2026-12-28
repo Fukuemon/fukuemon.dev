@@ -1,7 +1,10 @@
 import { type ProcessHandle, createOutputLog } from "@fukuemon/node-runtime";
 import { describe, expect, it, vi } from "vitest";
 
+import * as logLines from "./log-lines.logic";
 import { createLogTerminal } from "./log-terminal.adapter";
+
+vi.mock("./log-lines.logic", { spy: true });
 
 /** 出力を足せて、終了コードを決められる偽のプロセス。 */
 function fakeProcess() {
@@ -44,6 +47,48 @@ describe("createLogTerminal", () => {
       { kind: "output", text: "boom" },
       { kind: "error", text: "node server.js が終了コード 1 で終わりました。" },
     ]);
+  });
+
+  it.each([
+    ["成功の終了", async (_: unknown, server: ReturnType<typeof fakeProcess>) => server.finish(0)],
+    [
+      "停止",
+      async (
+        terminal: ReturnType<typeof createLogTerminal>,
+        server: ReturnType<typeof fakeProcess>,
+      ) => {
+        terminal.stop(server.handle);
+        await server.finish(130);
+      },
+    ],
+    [
+      "detach",
+      async (
+        terminal: ReturnType<typeof createLogTerminal>,
+        server: ReturnType<typeof fakeProcess>,
+      ) => {
+        terminal.detach(server.handle);
+      },
+    ],
+  ])("%s の後は、出力の解析の状態を捨てて、行を残す", async (_, end) => {
+    vi.mocked(logLines.dropStream).mockClear();
+    const terminal = createLogTerminal();
+    const server = fakeProcess();
+    server.handle.kill.mockImplementation(() => undefined);
+    terminal.attach(server.handle, "node server.js");
+    server.output.append("half");
+    await end(terminal, server);
+    const dropped = vi.mocked(logLines.dropStream).mock.results.at(-1);
+    expect({
+      streams: dropped?.type === "return" ? dropped.value.streams.size : undefined,
+      lines: lines(terminal.log),
+    }).toStrictEqual({
+      streams: 0,
+      lines: [
+        { kind: "command", text: "node server.js" },
+        { kind: "output", text: "half" },
+      ],
+    });
   });
 
   it("止めたプロセスは、後から終わっても失敗の行を足さない", async () => {

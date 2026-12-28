@@ -5,6 +5,7 @@ import {
   MAX_LINE_LENGTH,
   MAX_LOG_LINES,
   appendLog,
+  dropStream,
   emptyLog,
 } from "./log-lines.logic";
 
@@ -78,6 +79,16 @@ describe("appendLog", () => {
     ["DCS", ["a\u001BP1$r0m\u001B\\b"]],
     ["APC、PM、SOS", ["a\u001B_x\u001B\\\u001B^y\u001B\\\u001BXz\u001B\\b"]],
     ["CAN と SUB で打ち切った列", ["a\u001B_x\u0018\u001B]y\u001Ab"]],
+    [
+      "U+009C で終えた短い列",
+      ["a\u001B]0;title\u009C\u001BPq\u009C\u001B_x\u009C\u001B^y\u009C\u001BXz\u009Cb"],
+    ],
+    ["U+009C で打ち切った CSI と中間の文字の列", ["a\u001B[3\u009C\u001B(\u009Cb"]],
+    ["U+009C の直前で分かれた列", ["a\u001B]0;title", "\u009Cb"]],
+    ["U+009C の直後で分かれた列", ["a\u001B]0;title\u009C", "b"]],
+    ["U+009C で終えた上限を超えた列", [`a\u001B]0;${"t".repeat(5000)}`, "more\u009Cb"]],
+    ["分かれて届いた OSC の後の別の ESC", ["a\u001B]0;hello\u001B[", "mb"]],
+    ["分かれて届いた APC の後の別の ESC", ["a\u001B_hello\u001B[", "mb"]],
     ["別の ESC で打ち切った列", ["a\u001B_hello\u001B[mb"]],
     ["中間の文字の後で分かれた列", ["a\u001B(", "Bb"]],
     ["ST の途中で分かれた列", ["a\u001BPabc\u001B", "\\b"]],
@@ -85,6 +96,21 @@ describe("appendLog", () => {
     ["上限を超えた DCS", [`a\u001BP${"t".repeat(5000)}\u001B`, "\\b"]],
   ])("%s は、中身を出さない", (_, chunks) => {
     expect(texts(output(...chunks))).toStrictEqual(["ab"]);
+  });
+
+  it.each([
+    ["OSC の後の別の ESC", "a\u001B]0;hello\u001B[mb"],
+    ["APC の後の別の ESC", "a\u001B_hello\u001B[mb"],
+    ["CSI の後の別の ESC", "a\u001B[3\u001B[mb"],
+    ["中間の文字の後の別の ESC", "a\u001B(\u001B[mb"],
+    ["ST と U+009C", "a\u001BPq\u001B\\\u001B]t\u009C\u001B[31mb\r\nc"],
+  ])("%s は、どの位置で 2 つに分けても、1 回で届いたときと同じ行になる", (_, text) => {
+    const spans = (buffer: LogBuffer) => buffer.lines.map((line) => line.spans);
+    const whole = spans(output(text));
+    const split = Array.from({ length: text.length + 1 }, (__, at) =>
+      spans(output(text.slice(0, at), text.slice(at))),
+    );
+    expect(split).toStrictEqual(split.map(() => whole));
   });
 
   it.each([
@@ -122,6 +148,17 @@ describe("appendLog", () => {
     const next = appendLog(buffer, { kind: "output", text: "after", source: 0 }, 2);
     expect(texts(next)).toStrictEqual(["half", "failed", "after"]);
     expect(next.lines.at(-1)?.spans).toStrictEqual([{ text: "after" }]);
+  });
+
+  it("source の状態を捨てても、行とほかの source の状態は残す", () => {
+    const buffer = interleaved([0, "\u001B[31mhalf"], [1, "\u001B[3"]);
+    const next = dropStream(buffer, 0);
+    expect({ lines: next.lines, sources: [...next.streams.keys()] }).toStrictEqual({
+      lines: buffer.lines,
+      sources: [1],
+    });
+    expect(next.lines).toBe(buffer.lines);
+    expect(dropStream(next, 0)).toBe(next);
   });
 
   it.each([
