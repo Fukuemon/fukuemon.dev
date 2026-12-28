@@ -22,6 +22,7 @@ import { fakeSqlSession } from "../features/sql-client/fake-session.adapter";
 import type { SqlSession } from "../features/sql-client/session.adapter";
 import { SqlOnlyView } from "../features/sql-client/SqlOnlyView.container";
 import { parseRuntimes } from "../domain/runtime/runtimes";
+import { currentLayoutMode } from "../shared/layout/useLayoutMode";
 import { NoticeSurfaces } from "../shared/notices/NoticeSurfaces";
 import { noticeReturnFocusRef } from "../shared/notices/return-focus";
 import type { ShownResult } from "../shared/sql-console/useSqlRun";
@@ -162,7 +163,7 @@ export const renderSql = async ({
   act(async () =>
     render(
       <ToastProvider fallbackFocusRef={noticeReturnFocusRef}>
-        <CodeMain column embedded={embedded}>
+        <CodeMain column={currentLayoutMode() !== "wide"} embedded={embedded}>
           <SqlOnlyView
             embedded={embedded}
             nodeDatabase
