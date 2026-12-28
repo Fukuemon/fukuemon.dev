@@ -135,16 +135,27 @@ export function createSqlSession(
   // 保存が通ったときだけ、保存した SQL がある扱いにする
   const queryUnsaved = createStore(false);
   const savedAt = createStore<number | undefined>(undefined);
+  // constraint: 列に最後に並べたレコードだけを持つ。それより前の待ちのレコードは、列が捨てる
+  let unfinished: SqlRecord | undefined;
   const saver = createSaver({
     ...storage,
     save: (next: SqlRecord) =>
-      storage.save(next).then(() => {
-        hasSaved.set(canSave);
-        if (canSave) savedAt.set(next.savedAt);
-        // 後の変更が保存を待っているときは、保存していない扱いのままにする
-        if (canSave && next.sql === query.getSnapshot()) queryUnsaved.set(false);
-      }),
+      storage
+        .save(next)
+        .then(() => {
+          hasSaved.set(canSave);
+          if (canSave) savedAt.set(next.savedAt);
+          // constraint: 後の変更が保存を待っているときは、保存していない扱いのままにする
+          if (canSave && next.sql === query.getSnapshot()) queryUnsaved.set(false);
+        })
+        .finally(() => {
+          if (unfinished === next) unfinished = undefined;
+        }),
   });
+  const enqueue = (sql: string) => {
+    unfinished = { sql, version, savedAt: now() };
+    saver.save(unfinished);
+  };
   const databaseWritten = createStore(false);
   const inTransaction = createStore(false);
   let txStartMark: WriteMark | undefined;
@@ -173,8 +184,9 @@ export function createSqlSession(
       );
       if (reset) return "saved";
     }
-    const write = () => saver.save({ sql: query.getSnapshot(), version, savedAt: now() });
-    if (saver.failed.getSnapshot()) write();
+    const write = () => enqueue(query.getSnapshot());
+    // constraint: failed は前の書き込みの結末なので、今の SQL が書き込み中か待ちのときは、並べ直さずにその結末を待つ
+    if (saver.failed.getSnapshot() && unfinished?.sql !== query.getSnapshot()) write();
     await saver.settled();
     if (resetting) return saveQuery();
     // constraint: リセットの削除に失敗すると、待っていた保存は捨てられて failed が立たないので、保存していない SQL を書く
@@ -201,7 +213,7 @@ export function createSqlSession(
       if (resetting || sql === query.getSnapshot()) return;
       query.set(sql);
       queryUnsaved.set(true);
-      saver.save({ sql, version, savedAt: now() });
+      enqueue(sql);
     },
     load: database.load,
     execute: async (sql) => {
@@ -261,7 +273,11 @@ export function createSqlSession(
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
       resetting ??= database
         .clear()
-        .then(() => saver.clear())
+        .then(() => {
+          // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
+          unfinished = undefined;
+          return saver.clear();
+        })
         .then(() => {
           version = project.version;
           hasSaved.set(false);

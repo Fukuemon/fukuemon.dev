@@ -100,27 +100,45 @@ export function Toolbar({
   const { save, done } = useManualSave(async () => {
     const isInstalling = () =>
       session.startup.getSnapshot().kind === "installing" && !session.bootFailed.getSnapshot();
-    const pressedWhileInstalling = isInstalling();
-    const wasFailed = session.saveFailed.getSnapshot();
-    const wasOverLimit = session.overLimit.getSnapshot();
-    const outcome = await session.save();
+    const noticeTitle = () =>
+      saveAlertNotice({
+        hidden: session.bootFailed.getSnapshot() && !embedded,
+        canSave: session.canSave,
+        installing: isInstalling(),
+        overLimit: session.overLimit.getSnapshot(),
+        saveFailed: session.saveFailed.getSnapshot(),
+      })?.title;
+    const pressedTitle = noticeTitle();
+    let kept = pressedTitle !== undefined;
+    // constraint: 描画はまとまることがあるので、通知が途切れたかは Store の変化ごとに見る
+    const unsubscribes = [
+      session.startup,
+      session.bootFailed,
+      session.saveFailed,
+      session.overLimit,
+    ].map((store) =>
+      store.subscribe(() => {
+        if (noticeTitle() !== pressedTitle) kept = false;
+      }),
+    );
+    const outcome = await session.save().finally(() => {
+      for (const unsubscribe of unsubscribes) unsubscribe();
+    });
     const { result } = outcome;
-    // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗と、通知を出さない起動の間と起動の失敗の後の失敗は、ここで知らせる。起動の間に押して起動の後に結末が出た分は、通知の登録が読み上げる
+    const resultNotice = saveAlertNotice({
+      hidden: false,
+      canSave: result !== "unavailable",
+      installing: false,
+      overLimit: result === "over-limit",
+      saveFailed: result === "failed",
+    });
+    // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、押した時から出たままの失敗と、通知を出さない起動の間と起動の失敗の後の失敗は、ここで知らせる。途中で一度消えた通知は、登録し直したときに読み上げる
     const silent =
       isInstalling() ||
       (session.bootFailed.getSnapshot() && !embedded) ||
       result === "unavailable" ||
-      (!pressedWhileInstalling &&
-        ((result === "over-limit" && wasOverLimit) || (result === "failed" && wasFailed)));
-    const alert = silent
-      ? saveAlertNotice({
-          hidden: false,
-          canSave: result !== "unavailable",
-          installing: false,
-          overLimit: result === "over-limit",
-          saveFailed: result === "failed",
-        })
-      : undefined;
+      (kept && resultNotice?.title === pressedTitle);
+    const alert = silent ? resultNotice : undefined;
     // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
     return { ...outcome, failure: alert && { id: "save", ...alert } };
   }, [session.saveFailed, session.overLimit]);

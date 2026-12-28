@@ -3,7 +3,7 @@ import { ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { nodeHttpSample } from "../../../domain/samples/samples";
@@ -427,13 +427,15 @@ describe("Toolbar の手動の保存の知らせ", () => {
     embedded = true,
     saveFailed = false,
     overLimit = false,
+    initialStartup = { kind: "installing", autoStart: false },
   }: {
     result: ManualSaveResult;
     embedded?: boolean;
     saveFailed?: boolean;
     overLimit?: boolean;
+    initialStartup?: Startup;
   }) => {
-    const startup = createStore<Startup>({ kind: "installing", autoStart: false });
+    const startup = createStore<Startup>(initialStartup);
     const bootFailed = createStore(false);
     const failedStore = createStore(saveFailed);
     const overLimitStore = createStore(overLimit);
@@ -454,6 +456,7 @@ describe("Toolbar の手動の保存の知らせ", () => {
     };
     const observer = new MutationObserver(collect);
     observer.observe(document.body, { childList: true, subtree: true });
+    onTestFinished(() => observer.disconnect());
     const announced = (title: string) => {
       collect(observer.takeRecords());
       return added.filter((text) => text.includes(title)).length;
@@ -491,6 +494,7 @@ describe("Toolbar の手動の保存の知らせ", () => {
           fireEvent.click(screen.getByTestId("playground-code-save"));
         }),
       boot: () => act(async () => startup.set({ kind: "started" })),
+      reinstall: () => act(async () => startup.set({ kind: "installing", autoStart: false })),
       failBoot: () => act(async () => bootFailed.set(true)),
       // constraint: 同じ描画の中の同じ文は 1 件の読み上げにまとまるので、保存の状態を先に反映してから結末を返す
       settle: async (value: ManualSaveResult = result) => {
@@ -534,6 +538,36 @@ describe("Toolbar の手動の保存の知らせ", () => {
       await toolbar.settle("saved");
       await toolbar.wait();
       expect([toolbar.notices(), toolbar.toast()]).toStrictEqual(["", ""]);
+    },
+  );
+
+  it.each([
+    ["保存の失敗", { result: "failed", saveFailed: true }, "保存できませんでした"],
+    ["上限の超過", { result: "over-limit", overLimit: true }, "保存していません"],
+  ] as const)(
+    "%sが出たまま押し、起動し直しで通知が一度消えるときは、登録し直した 1 回だけ読み上げる",
+    async (_, state, title) => {
+      const toolbar = openPending({ ...state, initialStartup: { kind: "started" } });
+      const before = toolbar.announced(title);
+      await toolbar.press();
+      await toolbar.reinstall();
+      await toolbar.boot();
+      await toolbar.settle();
+      expect(toolbar.announced(title) - before).toBe(1);
+    },
+  );
+
+  it.each([
+    ["保存の失敗", { result: "failed", saveFailed: true }, "保存できませんでした"],
+    ["上限の超過", { result: "over-limit", overLimit: true }, "保存していません"],
+  ] as const)(
+    "%sが出たまま押し、結末まで通知が消えないときは、手動で 1 回読み上げる",
+    async (_, state, title) => {
+      const toolbar = openPending({ ...state, initialStartup: { kind: "started" } });
+      const before = toolbar.announced(title);
+      await toolbar.press();
+      await toolbar.settle();
+      expect(toolbar.announced(title) - before).toBe(1);
     },
   );
 
