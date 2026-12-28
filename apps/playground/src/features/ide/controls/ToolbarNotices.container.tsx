@@ -6,35 +6,9 @@ import {
   INSTALL_WARNING_MESSAGE,
   INSTALL_WARNING_TITLE,
   RELOAD_NOTICE_TITLE,
-  SAVE_CANNOT_DETAIL,
-  SAVE_FAILED_DETAIL,
-  SAVE_OVER_LIMIT_DETAIL,
   reloadNoticeMessage,
 } from "../session/messages.logic";
 import type { ReloadNotice, SessionBootNotice } from "../session/session-state.logic";
-
-/** 保存の通知の題と本文。保存できているか、上の帯の保存状態に任せるときは undefined を返す。 */
-export function saveAlertNotice({
-  hidden,
-  canSave,
-  installing,
-  overLimit,
-  saveFailed,
-}: {
-  /** 保存の状態を画面に出さないときは true にする。 */
-  hidden: boolean;
-  canSave: boolean;
-  installing: boolean;
-  overLimit: boolean;
-  saveFailed: boolean;
-}): { title: string; message: string } | undefined {
-  if (hidden) return undefined;
-  if (!canSave) return { title: "保存できません", message: SAVE_CANNOT_DETAIL };
-  if (installing) return undefined;
-  if (overLimit) return { title: "保存していません", message: SAVE_OVER_LIMIT_DETAIL };
-  if (saveFailed) return { title: "保存できませんでした", message: SAVE_FAILED_DETAIL };
-  return undefined;
-}
 
 /** ページのヘッダの状態を、Toast と「今の状態」の通知にする。配置が替わっても作り直されない場所で呼ぶ。 */
 export function useToolbarNotices({

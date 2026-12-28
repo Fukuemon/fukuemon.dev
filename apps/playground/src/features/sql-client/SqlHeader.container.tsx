@@ -9,21 +9,20 @@ import { MenuWithHelp } from "../../shared/page-header/MenuWithHelp";
 import { ProjectName } from "../../shared/page-header/ProjectName";
 import { RunButton } from "../../shared/page-header/RunButton";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
+import { saveMenuItem } from "../../shared/page-header/save-menu-item";
 import { shortcutsMenuItem } from "../../shared/page-header/shortcuts-menu-item";
 import { SQL_SAVE_HELP_LINES } from "./messages.logic";
 
 /**
- * 埋め込まない SQL だけの画面のページのヘッダ。一覧へ戻る矢印、教材の名前、保存の状態と「保存」、「実行」、「…」のメニューを 1 段に並べる。
- * 保存の状態のヘルプと「初期の状態に戻す」は「…」に置く。
+ * 埋め込まない SQL だけの画面のページのヘッダ。一覧へ戻る矢印、教材の名前、「実行」、「…」のメニューを 1 段に並べる。
+ * 「保存」、保存の状態のヘルプと「初期の状態に戻す」は「…」に置く。
  */
 export function SqlHeader({
   title,
   projectName,
   sampleMenu,
-  saveLabel,
-  saveHidden,
-  saveButton,
   onShowKeys,
+  onSave,
   onRun,
   running,
   runButtonRef,
@@ -33,11 +32,9 @@ export function SqlHeader({
   title?: ReactNode;
   projectName: string;
   sampleMenu: undefined | { sample: Sample; needsConfirm: boolean };
-  saveLabel: string;
-  /** 保存の通知を出していて、保存の状態を並べないときに true にする。 */
-  saveHidden: boolean;
-  saveButton: ReactNode;
   onShowKeys: () => void;
+  /** 手動の保存を呼ぶ。 */
+  onSave: () => void;
   /** 入力欄の SQL を実行する。 */
   onRun: () => void;
   running: boolean;
@@ -63,23 +60,11 @@ export function SqlHeader({
         )}
       </div>
       <div className={bandStyles["actions"]}>
-        <span className={bandStyles["saveGroup"]}>
-          {!saveHidden && (
-            <span
-              className={bandStyles["saveStatus"]}
-              data-element="保存の状態"
-              data-testid="playground-code-save-status"
-            >
-              {saveLabel}
-            </span>
-          )}
-          {saveButton}
-        </span>
         <RunButton isLoading={running} narrow={narrow} onClick={onRun} ref={runButtonRef} />
         <MenuWithHelp
           hasHelp
           helpLines={SQL_SAVE_HELP_LINES}
-          items={[shortcutsMenuItem(onShowKeys), ...(reset ? [reset] : [])]}
+          items={[saveMenuItem(onSave), shortcutsMenuItem(onShowKeys), ...(reset ? [reset] : [])]}
         />
       </div>
     </header>

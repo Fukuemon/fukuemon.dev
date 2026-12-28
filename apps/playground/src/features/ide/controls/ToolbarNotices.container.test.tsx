@@ -4,7 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { saveAlertNotice, useToolbarNotices } from "./ToolbarNotices.container";
+import { saveAlertNotice } from "../state/useProjectSave";
+import { useToolbarNotices } from "./ToolbarNotices.container";
 
 type Input = Parameters<typeof useToolbarNotices>[0];
 

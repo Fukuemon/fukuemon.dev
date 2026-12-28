@@ -81,20 +81,6 @@
   gap: var(--app-space-2xs);
 }
 
-.saveGroup {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-md);
-  margin-inline-start: var(--app-space-sm);
-}
-
-.saveStatus {
-  color: var(--app-color-text-secondary);
-  font-size: var(--app-text-body-compact-size);
-  line-height: var(--app-text-body-compact-line-height);
-  white-space: nowrap;
-}
-
 .srOnly {
   position: absolute;
   inline-size: 1px;

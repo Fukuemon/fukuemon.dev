@@ -2,7 +2,6 @@ import { ConfirmDialog } from "@fukuemon/ui";
 import { type ReactNode, type RefObject, useLayoutEffect } from "react";
 
 import { SAMPLE_OPTIONS } from "../../../domain/samples/samples";
-import { saveStatusLabel } from "../../../domain/project/labels";
 import { needsSwitchConfirm } from "../../../domain/project/sample-switch";
 import { BAND_CLASS } from "../../../shared/page-header/band";
 import bandStyles from "../../../shared/page-header/band.module.css";
@@ -11,20 +10,20 @@ import { MenuWithHelp } from "../../../shared/page-header/MenuWithHelp";
 import { ProjectName } from "../../../shared/page-header/ProjectName";
 import { RunButton } from "../../../shared/page-header/RunButton";
 import { SampleMenu } from "../../../shared/page-header/SampleMenu";
-import { SaveButton } from "../../../shared/page-header/SaveButton";
+import { saveMenuItem } from "../../../shared/page-header/save-menu-item";
 import { shortcutsMenuItem } from "../../../shared/page-header/shortcuts-menu-item";
-import { useNarrowWidth } from "../../../shared/layout/useLayoutMode";
 import { type ShortcutActions, useShortcuts } from "../../../shared/lib/useShortcuts";
-import { useManualSave } from "../../../shared/notices/useManualSave";
 import { RESET_DIALOG_MARKS, RESET_DIALOG_TEST_IDS } from "../../../shared/page-header/test-ids";
 import { SAVE_HELP_LINES, resetConfirmMessage } from "../session/messages.logic";
 import type { NodeSession } from "../session/session.adapter";
-import { saveAlertNotice, useToolbarNotices } from "./ToolbarNotices.container";
+import { useToolbarNotices } from "./ToolbarNotices.container";
+import { useProjectSave } from "../state/useProjectSave";
 import { useToolbar } from "./useToolbar";
 
 /**
- * ペインの上に置く帯。一覧へ戻る矢印、教材の名前、保存の状態と「保存」、「実行」、「…」のメニューを 1 段に並べる。
- * 「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」、ライセンスのページは「…」に置く。ライセンスは新しいタブで開く。
+ * ペインの上に置く帯。一覧へ戻る矢印、教材の名前、「実行」、「…」のメニューを 1 段に並べる。
+ * 「保存」はエディタのタブの帯に、保存の状態は状態の行に置く。手動の保存のショートカットと、保存の通知はここで扱う。
+ * 「保存」、「実行環境を起動し直す」、保存の状態のヘルプ、「初期の状態に戻す」、ライセンスのページは「…」に置く。ライセンスは新しいタブで開く。
  * 埋め込みのときは、ページのヘッダの代わりのツールバーとして出し、戻る矢印を置かない。
  */
 export function Toolbar({
@@ -58,10 +57,8 @@ export function Toolbar({
     saveFailed,
     overLimit,
     savePending,
-    savedAt,
     commandFailed,
     restartReadFailed,
-    bootFailed,
     reloadNotice,
     installWarning,
     running,
@@ -76,61 +73,9 @@ export function Toolbar({
   } = useToolbar(session, narrow);
 
   const installFailed = startup.kind === "install-failed";
-  // constraint: 記事の枠は起動に失敗しても編集して保存するので、保存の状態を出し続ける。起動に失敗した後も startup は installing のままである
-  const saveHidden = bootFailed && !embedded;
-  const installing = startup.kind === "installing" && !bootFailed;
-  const saveAlert = saveAlertNotice({
-    hidden: saveHidden,
-    canSave: session.canSave,
-    installing,
-    overLimit,
-    saveFailed,
-  });
-  const { save, done } = useManualSave(async () => {
-    const isInstalling = () =>
-      session.startup.getSnapshot().kind === "installing" && !session.bootFailed.getSnapshot();
-    const noticeTitle = () =>
-      saveAlertNotice({
-        hidden: session.bootFailed.getSnapshot() && !embedded,
-        canSave: session.canSave,
-        installing: isInstalling(),
-        overLimit: session.overLimit.getSnapshot(),
-        saveFailed: session.saveFailed.getSnapshot(),
-      })?.title;
-    const pressedTitle = noticeTitle();
-    let kept = pressedTitle !== undefined;
-    // constraint: 描画はまとまることがあるので、通知が途切れたかは Store の変化ごとに見る
-    const unsubscribes = [
-      session.startup,
-      session.bootFailed,
-      session.saveFailed,
-      session.overLimit,
-    ].map((store) =>
-      store.subscribe(() => {
-        if (noticeTitle() !== pressedTitle) kept = false;
-      }),
-    );
-    const outcome = await session.save().finally(() => {
-      for (const unsubscribe of unsubscribes) unsubscribe();
-    });
-    const { result } = outcome;
-    const resultNotice = saveAlertNotice({
-      hidden: false,
-      canSave: result !== "unavailable",
-      installing: false,
-      overLimit: result === "over-limit",
-      saveFailed: result === "failed",
-    });
-    // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、押した時から出たままの失敗と、通知を出さない起動の間と起動の失敗の後の失敗は、ここで知らせる。途中で一度消えた通知は、登録し直したときに読み上げる
-    const silent =
-      isInstalling() ||
-      (session.bootFailed.getSnapshot() && !embedded) ||
-      result === "unavailable" ||
-      (kept && resultNotice?.title === pressedTitle);
-    const alert = silent ? resultNotice : undefined;
-    // constraint: 通知の id を渡すので、次の保存が通ると、通知と一緒にこの Toast も消える
-    return { ...outcome, failure: alert && { id: "save", ...alert } };
-  }, [session.saveFailed, session.overLimit]);
+  const projectSave = useProjectSave();
+  if (!projectSave) throw new Error("ProjectSaveProvider の中で描く");
+  const { save, hidden: saveHidden, alert: saveAlert } = projectSave;
   const actions: ShortcutActions = {
     save: () => {
       if (!saveHidden) save();
@@ -144,7 +89,6 @@ export function Toolbar({
   useLayoutEffect(() => {
     shortcutsRef.current = actions;
   });
-  const compact = useNarrowWidth();
   useToolbarNotices({
     onSave: save,
     saveAlert,
@@ -160,16 +104,6 @@ export function Toolbar({
     onShowLog,
     onResetRequest: openConfirm,
   });
-  const saveLabel = saveStatusLabel({
-    canSave: session.canSave,
-    installing,
-    overLimit,
-    saveFailed,
-    pending: savePending,
-    savedAt,
-    compact,
-  });
-
   const band = BAND_CLASS[narrow ? "narrow" : "wide"];
   const licensesUrl = `/licenses/?material=${encodeURIComponent(session.materialId)}`;
   return (
@@ -201,20 +135,6 @@ export function Toolbar({
           )}
         </div>
         <div className={bandStyles["actions"]}>
-          {!saveHidden && (
-            <span className={bandStyles["saveGroup"]}>
-              {saveAlert === undefined && (
-                <span
-                  className={bandStyles["saveStatus"]}
-                  data-element="保存の状態"
-                  data-testid="playground-code-save-status"
-                >
-                  {saveLabel}
-                </span>
-              )}
-              <SaveButton done={done} failed={saveFailed} onSave={save} pending={savePending} />
-            </span>
-          )}
           <RunButton
             disabled={busy || !canRun}
             isLoading={running}
@@ -226,6 +146,7 @@ export function Toolbar({
             hasHelp={!saveHidden}
             helpLines={SAVE_HELP_LINES}
             items={[
+              ...(saveHidden ? [] : [saveMenuItem(save)]),
               {
                 id: "restart",
                 label: "実行環境を起動し直す",
