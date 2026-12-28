@@ -45,11 +45,13 @@ export type LogBuffer = {
   nextId: number;
 };
 
+/** ログに残す行の数の上限。超えた分は、古い行から捨てる。 */
 export const MAX_LOG_LINES = 1000;
 /** 出力の 1 行に残す文字（コードポイント）の数。超えた分は捨てて、末尾に … を 1 つ付ける。 */
 export const MAX_LINE_LENGTH = 10_000;
 const ELLIPSIS = "\u2026";
 
+/** 行も解析の状態も無い、ログの最初の値。 */
 export const emptyLog: LogBuffer = { lines: [], streams: new Map(), nextId: 0 };
 
 const newStream: Stream = {

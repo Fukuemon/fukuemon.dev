@@ -20,6 +20,12 @@ const noop = () => {};
 const done = async () => {};
 const unsubscribe = () => noop;
 
+/**
+ * ファイルが 1 つも無く、書き込みと削除が何もせず成功する、偽物のファイル操作を作る。
+ *
+ * @param overrides - 差し替えるメンバー
+ * @returns 既定値に overrides を重ねたファイル操作
+ */
 export const fakeRuntimeFiles = (
   overrides: Partial<NodeRuntime["files"]> = {},
 ): NodeRuntime["files"] => ({
@@ -35,6 +41,12 @@ export const fakeRuntimeFiles = (
   ...overrides,
 });
 
+/**
+ * 偽物の実行環境を作る。プロセスの起動は解決せず、待ち受けるポートと記録は無い。
+ *
+ * @param overrides - 差し替えるメンバー
+ * @returns 既定値に overrides を重ねた実行環境
+ */
 export const fakeRuntime = (overrides: Partial<NodeRuntime> = {}): NodeRuntime => ({
   files: fakeRuntimeFiles(),
   processes: { list: createStore([]), get: () => undefined, start: pending, startShell: pending },
@@ -46,6 +58,12 @@ export const fakeRuntime = (overrides: Partial<NodeRuntime> = {}): NodeRuntime =
   ...overrides,
 });
 
+/**
+ * 出力が無く、入力と大きさの変更を捨てる、偽物のシェルの端末を作る。
+ *
+ * @param overrides - 差し替えるメンバー
+ * @returns 既定値に overrides を重ねた端末
+ */
 export const fakeShellTerminal = (overrides: Partial<ShellTerminal> = {}): ShellTerminal => ({
   output: { read: () => "", subscribe: unsubscribe },
   write: noop,
@@ -53,12 +71,24 @@ export const fakeShellTerminal = (overrides: Partial<ShellTerminal> = {}): Shell
   ...overrides,
 });
 
+/**
+ * 使える状態で、実行すると結果が空になる、偽物の DB を作る。
+ *
+ * @param overrides - 差し替えるメンバー
+ * @returns 既定値に overrides を重ねた DB
+ */
 export const fakeSqlDatabase = (overrides: Partial<SqlDatabase> = {}): SqlDatabase => ({
   status: createStore({ kind: "ready" }),
   run: async () => ({ results: [], ms: 0 }),
   ...overrides,
 });
 
+/**
+ * fakeSqlDatabase に、読み込みと消去が何もせず成功する Worker の操作を足した DB を作る。
+ *
+ * @param overrides - 差し替えるメンバー
+ * @returns 既定値に overrides を重ねた DB
+ */
 export const fakeWorkerSqlDatabase = (
   overrides: Partial<WorkerSqlDatabase> = {},
 ): WorkerSqlDatabase => ({
@@ -71,6 +101,12 @@ export const fakeWorkerSqlDatabase = (
   ...overrides,
 });
 
+/**
+ * 起動済みの扱いで、保存できて、実行環境の Promise が解決しない、偽物の NodeSession を作る。
+ *
+ * @param overrides - 差し替えるメンバー
+ * @returns 既定値に overrides を重ねたセッション
+ */
 export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSession => ({
   project: nodeDefaultProject,
   projectName: "todo-app",
@@ -103,6 +139,12 @@ export const fakeNodeSession = (overrides: Partial<NodeSession> = {}): NodeSessi
   ...overrides,
 });
 
+/**
+ * 自動の npm install が解決せず、保存の操作が何もしない、偽物の Instance を作る。
+ *
+ * @param overrides - 差し替えるメンバー
+ * @returns 既定値に overrides を重ねた Instance
+ */
 export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   install: pending(),
   resolveInstall: noop,
@@ -121,6 +163,12 @@ export const fakeInstance = (overrides: Partial<Instance> = {}): Instance => ({
   ...overrides,
 });
 
+/**
+ * 偽物の SessionState を作る。recordSaver は何も保存せず、待つ操作はすぐに解決する。
+ *
+ * @param overrides - 差し替えるメンバー。current を渡すと、workspace のログと端末もその current のものになる
+ * @returns 既定値に overrides を重ねた状態
+ */
 export const fakeSessionState = (overrides: Partial<SessionState> = {}): SessionState => {
   const current = overrides.current ?? fakeInstance();
   return {

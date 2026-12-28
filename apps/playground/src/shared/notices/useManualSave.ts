@@ -7,6 +7,7 @@ import type { Store } from "@fukuemon/sql-runtime";
 /** 保存のボタンに完了の印を出す時間（ms）。 */
 export const SAVE_DONE_MS = 2_000;
 
+/** useManualSave に渡す save が返す、手動の保存の結末。 */
 export type ManualSaveOutcome = ManualSave & {
   /** 保存の通知が新しく出ず、ここで読み上げる必要があるときの文。 */
   failure?:

@@ -88,6 +88,8 @@ const createRuntime = ({ files: initial }) => {
   };
 };
 
+/** このブラウザで動かせると常に答える、checkUnkernelSupport の代わり。 */
 export const checkUnkernelSupport = async () => ({ supported: true });
 
+/** createUnkernelBoot の代わり。渡されたファイルだけを持つ偽物の実行環境を返す boot 関数を作る。 */
 export const createUnkernelBoot = () => async (options) => createRuntime(options);
