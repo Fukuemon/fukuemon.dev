@@ -3,7 +3,7 @@
 ## 決定
 
 - 訪問者が選んだ値（`light`、`dark`、`auto`）は、origin ごとの `localStorage` の `fd-theme` に保存する。
-- サイトとコードの実行環境の間のリンクと埋め込み枠の URL には、選んだ値を引数 `theme` で付ける。
+- サイトとコードの実行環境、図とスライドのエディタの間のリンク（記事の「キャンバスで開く」を含む）と埋め込み枠の URL には、選んだ値を引数 `theme` で付ける。
 - まだ選んでいないときは、キーを作らず、URL に `theme` を付けない。
 - `theme` の付いた URL で開いた側は、値を検証してから、保存値より先に使って保存する。
 - 保存できたら、すぐに URL から `theme` だけを除く。  
@@ -41,4 +41,6 @@
 
 - [サイト（apps/web）](../../apps/web/DesignDoc.md)
 - [デザインシステム（packages/ui）](../../packages/ui/DesignDoc.md)
+- [キャンバス](../design/features/canvas/DesignDoc.md)
+- [スライド](../design/features/slides/DesignDoc.md)
 - [playground-origin-boundary](playground-origin-boundary.md)

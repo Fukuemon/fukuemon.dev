@@ -3,6 +3,7 @@ import { use, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } f
 
 import { EditorStatesContext } from "../../../shared/code-editor/editor-states";
 
+import { SaveButton } from "../../../shared/page-header/SaveButton";
 import type { DiffReport } from "../../../shared/code-editor/line-diff-extension";
 import { Breadcrumbs } from "./Breadcrumbs.view";
 import { DiffButton } from "./DiffButton.view";
@@ -15,6 +16,7 @@ import {
   useSelection,
   useSqlEditorHistory,
 } from "../state/useRuntimeContext";
+import { useProjectSave } from "../state/useProjectSave";
 import { useEditorStatus } from "../state/useEditorStatus";
 import { FileEditor } from "./FileEditor.container";
 import { shownFiles } from "../state/selection.logic";
@@ -54,6 +56,8 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
   const entries = useSyncExternalStore(tree.subscribe, tree.getSnapshot);
   const { openFiles, activeFile } = shownFiles(selection, entries);
   const hintId = useId();
+  const save = useProjectSave();
+  const saveShown = save !== undefined && !save.hidden;
   const editable = editorFiles !== undefined;
   // constraint: 記事の枠では、起動や再起動の前後でエディタを作り直さず、初期の状態に戻したときだけ作り直す。変換中の文字とフォーカスを保つためである
   const pending = usePendingResetState();
@@ -115,16 +119,25 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
       tabsTestId="playground-code-file-tabs"
       bodyMark={{ "data-element": "エディタ", "data-kind": "入力" }}
       bodyTestId="playground-code-editor"
+      keepActions={saveShown}
       actions={
-        <>
+        <span className={styles["actions"]}>
           {/* constraint: 知らせたときの差分のまま、オンの間だけ渡す。編集、ファイルの切り替え、戻す操作の後に、古い件数を残さないためである */}
           <LiveRegion
             announcement={
               showRemoved && announced?.report === report ? announced?.announcement : undefined
             }
           />
+          {saveShown && (
+            <SaveButton
+              done={save.done}
+              failed={save.failed}
+              onSave={save.save}
+              pending={save.pending}
+            />
+          )}
           {differs && <DiffButton onToggle={toggleDiff} pressed={showRemoved} />}
-          {editable && (
+          {editable && activeFile !== undefined && (
             <>
               {/* constraint: 操作の説明は画面に常に出さず、? で開く。読み上げでは、エディタの説明として常に伝える */}
               <span className={styles["srOnly"]} id={hintId}>
@@ -135,7 +148,7 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
               </HelpButton>
             </>
           )}
-        </>
+        </span>
       }
       status={editable ? undefined : <span id={hintId}>読み取り専用</span>}
     >

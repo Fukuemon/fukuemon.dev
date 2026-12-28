@@ -3,12 +3,15 @@ import { EditorFrame, HelpButton } from "@fukuemon/ui";
 import { SqlEditor, type SqlEditorProps } from "./SqlEditor";
 import styles from "./SqlInput.module.css";
 import { SQL_HINT } from "./sql-hint";
+import type { ReactNode } from "react";
 
 type SqlInputProps = Required<Pick<SqlEditorProps, "describedBy" | "editorStates">> &
   Pick<SqlEditorProps, "value" | "onChange" | "onRun" | "resets" | "pending"> & {
     fileName: string;
     /** 入力欄の高さの下限を外し、親の高さに合わせる。 */
     dense: boolean;
+    /** タブの帯の「?」の左に置く操作。 */
+    actions?: ReactNode;
   };
 
 /** SQL の入力欄。タブの帯に、キーの操作のヘルプを置く。 */
@@ -22,6 +25,7 @@ export function SqlInput({
   editorStates,
   resets,
   pending,
+  actions,
 }: SqlInputProps) {
   const file = { id: fileName, label: fileName };
   return (
@@ -31,6 +35,7 @@ export function SqlInput({
       onSelect={() => {}}
       actions={
         <div className={styles["actions"]}>
+          {actions}
           <HelpButton density="compact" label="SQL の入力欄の操作のヘルプ">
             {SQL_HINT}
           </HelpButton>
