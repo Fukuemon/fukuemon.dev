@@ -131,7 +131,7 @@ export function diffLines(base: string | undefined, current: string): LineDiff {
 /** 差分の 1 行。消えた行は、今のコードに行が無いので line を持たない。 */
 export type DiffRow =
   | { kind: LineMark; line: number; text: string }
-  | { kind: "remove"; line?: undefined; text: string };
+  | { kind: "remove"; line?: undefined; text: string; paired: boolean };
 
 /**
  * 印の付いた行と消えた行を、上から並べる順にする。
@@ -146,7 +146,8 @@ export function diffRows(diff: LineDiff, current: string): DiffRow[] {
   let next = 0;
   for (let line = 1; line <= lines.length + 1; line++) {
     for (; diff.removed[next]?.before === line; next++) {
-      rows.push({ kind: "remove", text: diff.removed[next]?.text ?? "" });
+      const { text = "", paired = false } = diff.removed[next] ?? {};
+      rows.push({ kind: "remove", text, paired });
     }
     const kind = diff.marks.get(line);
     if (kind) rows.push({ kind, line, text: lines[line - 1] ?? "" });

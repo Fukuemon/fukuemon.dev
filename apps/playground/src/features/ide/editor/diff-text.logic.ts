@@ -11,10 +11,12 @@ const KINDS: Record<DiffRow["kind"], string> = {
  * 差分の 1 行の読み上げの文。
  *
  * @param row - 差分の 1 行
- * @returns 種類、行番号、中身の文。消えた行は、行番号を持たない
+ * @returns 種類、行番号、中身の文。消えた行は、行番号を持たない。「変更」の行と組の消えた行は「変更前の行」にする
  */
-export function rowSentence({ kind, line, text }: DiffRow): string {
-  return `${KINDS[kind]}${line === undefined ? "" : `、${line} 行目`}: ${text}`;
+export function rowSentence(row: DiffRow): string {
+  const { kind, line, text } = row;
+  const name = row.kind === "remove" && row.paired ? "変更前の行" : KINDS[kind];
+  return `${name}${line === undefined ? "" : `、${line} 行目`}: ${text}`;
 }
 
 /**

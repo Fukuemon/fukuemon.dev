@@ -97,8 +97,8 @@ describe("diffLines", () => {
   it("消えた行を、続く今の行の前に並べる", () => {
     const current = "a\nconst port = 4000;";
     expect(diffRows(diffLines("a\nconst port = 3000;\nb", current), current)).toEqual([
-      { kind: "remove", text: "const port = 3000;" },
-      { kind: "remove", text: "b" },
+      { kind: "remove", text: "const port = 3000;", paired: true },
+      { kind: "remove", text: "b", paired: false },
       { kind: "change", line: 2, text: "const port = 4000;" },
     ]);
   });

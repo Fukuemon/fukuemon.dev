@@ -171,7 +171,7 @@ describe("EditorPane の差分", () => {
     await type("const port = 4000;\nstart(port);\nlog();");
     expect(signs()).toEqual(["~", "+−"]);
     expect(listed()).toEqual([
-      "削除した行: const port = 3000;",
+      "変更前の行: const port = 3000;",
       "変更した行、1 行目: const port = 4000;",
       "削除した行: stop();",
       "追加した行、3 行目: log();",
