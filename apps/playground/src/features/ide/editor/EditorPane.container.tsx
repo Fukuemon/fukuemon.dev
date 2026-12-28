@@ -46,14 +46,14 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
   // constraint: 記事の枠では、起動や再起動の前後でエディタを作り直さず、初期の状態に戻したときだけ作り直す。変換中の文字とフォーカスを保つためである
   const editorKey = embedded ? `reset:${resets}` : runtimeKey(runtime);
   const onInteract = embedded && start ? () => void start() : undefined;
-  const [showRemoved, setShowRemovedLines] = useState(false);
+  const showRemoved = selection.diffShownAt === resets;
   const [reported, setReported] = useState<{ key: string; report: DiffReport }>();
   const [announcement, setAnnouncement] = useState<LiveAnnouncement>();
   const diffKey = activeFile === undefined ? undefined : `${editorKey}:${activeFile}`;
   const report = reported && reported.key === diffKey ? reported.report : undefined;
   const differs = report !== undefined && (report.isNew || report.rows.length > 0);
   const toggleDiff = () => {
-    setShowRemovedLines(!showRemoved);
+    dispatch({ type: "toggle-diff", resets });
     const text = !showRemoved && report ? countSentence(report) : undefined;
     if (text !== undefined) {
       setAnnouncement((last) => ({ id: (last?.id ?? 0) + 1, text, urgency: "status" }));

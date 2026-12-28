@@ -12,6 +12,8 @@ export type Selection = {
   exchange?: string;
   /** 下のパネルか、ターミナルのタブの切り替えで選んだタブ。 */
   bottom?: BottomTab;
+  /** 「差分」をオンにしたときの、初期の状態に戻した回数。オフのときは undefined。回数が変わると、オンとみなさない。 */
+  diffShownAt?: number | undefined;
 };
 
 /** 下のパネルと、狭い配置のターミナルの切り替えのタブ。ログ、コンソール、HTTP、ターミナル、SQL、ER 図。 */
@@ -26,7 +28,8 @@ export type SelectionAction =
   | { type: "removed"; path: string }
   | { type: "select-preview"; port: number }
   | { type: "select-exchange"; id: string }
-  | { type: "select-bottom"; tab: BottomTab };
+  | { type: "select-bottom"; tab: BottomTab }
+  | { type: "toggle-diff"; resets: number };
 
 /** 開いた直後の選択。`open` のファイルだけを開き、ツリーでも選ぶ。 */
 export const initialSelection = (open: string): Selection => ({
@@ -91,6 +94,11 @@ export function selectionReducer(state: Selection, action: SelectionAction): Sel
       return { ...state, exchange: action.id };
     case "select-bottom":
       return { ...state, bottom: action.tab };
+    case "toggle-diff":
+      return {
+        ...state,
+        diffShownAt: state.diffShownAt === action.resets ? undefined : action.resets,
+      };
   }
 }
 
