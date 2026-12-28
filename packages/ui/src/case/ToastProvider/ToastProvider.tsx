@@ -813,7 +813,7 @@ export function useToastRetreat(): (() => () => void) | undefined {
   return use(ControlContext)?.retreat;
 }
 
-/** ToastViewport の props。avoidBottom などを省いても、data-toast-avoid に bottom、top、interactive を指定した要素は避ける。 */
+/** ToastViewport の props。avoidBottom などを省いても、data-toast-avoid に bottom、top、interactive を指定した要素を、避ける対象として集める。 */
 export type ToastViewportProps = {
   /** 知らせの枠、閉じるボタン、取り消すボタンの `data-testid`。 */
   testIds?: ToastTestIds | undefined;
