@@ -115,6 +115,8 @@ export function LogView({ log, theme }: { log: CommandLog; theme: VsCodeTheme })
       className={styles["root"]}
       data-testid="playground-code-log-lines"
       onScroll={({ currentTarget: root }) => {
+        // constraint: 隠す直前のスクロールの通知は、隠した後に寸法と位置が 0 で届く。表示領域が無い間の通知は、読み返しの位置と追う状態に使わない
+        if (root.clientHeight === 0) return;
         scrollTopRef.current = root.scrollTop;
         followsRef.current =
           root.scrollHeight - root.scrollTop - root.clientHeight <= FOLLOW_DISTANCE;
