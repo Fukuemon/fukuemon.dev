@@ -33,6 +33,7 @@ export function SqlPanels({
   return (
     <div
       className={styles["root"]}
+      data-bottom-tabs=""
       data-element="パネルのタブ"
       data-kind="操作"
       data-testid="playground-code-panel-tabs"
@@ -40,14 +41,16 @@ export function SqlPanels({
       <Tabs
         band="subtle"
         density="compact"
+        // constraint: end の有無で Tabs は帯の要素の構造を変え、フォーカスを持つタブのボタンが作り直される。包みは常に渡し、中の文だけを条件で出す
         end={
-          selected === "result" &&
-          resultSummary !== undefined && (
-            <div className={styles["summary"]}>
-              <p data-sql-result-summary="">{resultSummary}</p>
-              {truncatedSummary !== undefined && <p>{truncatedSummary}</p>}
-            </div>
-          )
+          <div className={styles["summary"]}>
+            {selected === "result" && resultSummary !== undefined && (
+              <>
+                <p data-sql-result-summary="">{resultSummary}</p>
+                {truncatedSummary !== undefined && <p>{truncatedSummary}</p>}
+              </>
+            )}
+          </div>
         }
         items={[
           { id: "result", label: "結果", content },

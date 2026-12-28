@@ -242,6 +242,23 @@ describe("SqlOnlyView の広い配置", () => {
     expect(resultText()).toContain("1 / 2");
   });
 
+  it("実行に成功した後も、矢印のキーで移った先のタブがフォーカスを持つ", async () => {
+    await mount(manyRowsSession());
+    await act(async () => byTestId("playground-code-sql-run")?.click());
+    const press = (key: string) =>
+      act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    act(() => panelTab("結果")?.focus());
+
+    await press("ArrowRight");
+    expect(selectedPanelTab()).toBe("ER 図");
+    expect(document.activeElement).toBe(panelTab("ER 図"));
+    await press("ArrowLeft");
+    expect(selectedPanelTab()).toBe("結果");
+    expect(document.activeElement).toBe(panelTab("結果"));
+  });
+
   it("テーブルの名前を押すと、SELECT 文をエディタに足す", async () => {
     const session = createSession();
     await mount(session);

@@ -84,7 +84,15 @@ describe("SqlOnlyView の広い配置の実寸", () => {
     // constraint: ToastProvider が main の後に置く 1px の LiveRegion（絶対配置）の分だけ、ページが長くなる
     expect(root.scrollHeight - root.clientHeight).toBeLessThanOrEqual(1);
     expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
-    expect(resultScroller().scrollHeight).toBeGreaterThan(resultScroller().clientHeight);
+    const vertical = resultScroller();
+    const horizontal = found(vertical.querySelector("table")?.parentElement);
+    expect(vertical.clientHeight).toBeGreaterThan(0);
+    expect(["auto", "scroll"]).toContain(getComputedStyle(vertical).overflowY);
+    expect(["auto", "scroll"]).toContain(getComputedStyle(horizontal).overflowX);
+    vertical.scrollTop = 100;
+    horizontal.scrollLeft = 100;
+    expect(vertical.scrollTop).toBeGreaterThan(0);
+    expect(horizontal.scrollLeft).toBeGreaterThan(0);
     expect(screen.queryByRole("tab", { name: "ログ" })).toBeNull();
     expect(document.querySelector(".xterm")).toBeNull();
   });
