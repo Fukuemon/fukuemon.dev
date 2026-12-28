@@ -4,7 +4,7 @@ import { type ReactNode, createContext, use, useId } from "react";
 import type { ElementMark } from "../element-mark";
 import styles from "./Table.module.css";
 
-/** 題を持つ表の props。 */
+/** Table の props。caption は必ず渡す。density と variant は省くと default で、中の Table の部品にも適用する。 */
 export type TableProps = {
   /** 表の題。`<caption>` に出し、横に送る枠の名前にもする。 */
   caption: string;
@@ -42,14 +42,20 @@ const cellClassName = ({ density, variant }: TableStyle, align: TableCellAlign) 
  * 幅に収まらない表は横に送る。送る枠は、キーボードで送れるよう Tab のキーの順に入れ、表の題を名前にする。
  *
  * @param props - 題、行と、表の形
+ * @returns `<table>` を入れた、横に送る枠の `<section>` 要素
  * @example
  * ```tsx
  * <Table caption="結果">
- *   <tbody>
- *     <tr>
- *       <td>1</td>
- *     </tr>
- *   </tbody>
+ *   <Table.Header>
+ *     <Table.Row>
+ *       <Table.HeaderCell>id</Table.HeaderCell>
+ *     </Table.Row>
+ *   </Table.Header>
+ *   <Table.Body>
+ *     <Table.Row>
+ *       <Table.Cell align="end">1</Table.Cell>
+ *     </Table.Row>
+ *   </Table.Body>
  * </Table>
  * ```
  */
@@ -91,6 +97,12 @@ export function Table({
   );
 }
 
+/**
+ * Table.Header。列の見出しの行をまとめる。Table の直下に置き、罫の形は Table の variant に従う。
+ *
+ * @param props - 見出しの Table.Row
+ * @returns `<thead>` 要素
+ */
 function TableHeader({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
   return (
@@ -98,17 +110,29 @@ function TableHeader({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Table.Body。本文の行をまとめる。Table の直下に置き、罫の形は Table の variant に従う。
+ *
+ * @param props - 本文の Table.Row
+ * @returns `<tbody>` 要素
+ */
 function TableBody({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
   return <tbody className={variant === "grid" ? styles["bodyGrid"] : undefined}>{children}</tbody>;
 }
 
+/**
+ * Table.Row。表の 1 行。Table.Header か Table.Body の中に置き、罫の形は Table の variant に従う。
+ *
+ * @param props - 行に並べる Table.HeaderCell と Table.Cell
+ * @returns `<tr>` 要素
+ */
 function TableRow({ children }: { children: ReactNode }) {
   const { variant } = use(StyleContext);
   return <tr className={variant === "grid" ? undefined : styles["rowDefault"]}>{children}</tr>;
 }
 
-/** 表の見出しのセルの props。 */
+/** Table.HeaderCell の props。scope を省くと col、align を省くと start になる。 */
 export type TableHeaderCellProps = {
   children: ReactNode;
   /** col は列の見出し、row は行の見出しである。 */
@@ -116,6 +140,12 @@ export type TableHeaderCellProps = {
   align?: TableCellAlign;
 };
 
+/**
+ * Table.HeaderCell。列か行の見出しのセル。余白と罫は Table の density と variant に従う。
+ *
+ * @param props - 中身、見出しの向き（省くと col）、文字の寄せ（省くと start）
+ * @returns `<th>` 要素
+ */
 function TableHeaderCell({ children, scope = "col", align = "start" }: TableHeaderCellProps) {
   const style = use(StyleContext);
   const grid = style.variant === "grid";
@@ -135,9 +165,15 @@ function TableHeaderCell({ children, scope = "col", align = "start" }: TableHead
   );
 }
 
-/** 表の本文のセルの props。 */
+/** Table.Cell の props。align を省くと start になる。 */
 export type TableCellProps = { children: ReactNode; align?: TableCellAlign };
 
+/**
+ * Table.Cell。本文のセル。余白と罫は Table の density と variant に従う。
+ *
+ * @param props - 中身と、文字の寄せ（省くと start）
+ * @returns `<td>` 要素
+ */
 function TableCell({ children, align = "start" }: TableCellProps) {
   return <td className={cellClassName(use(StyleContext), align)}>{children}</td>;
 }

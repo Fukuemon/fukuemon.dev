@@ -1,4 +1,4 @@
-/** サイトのヘッダーに並べるリンク。 */
+/** サイトのヘッダーに、この順で並べるリンク。`id` は `data-testid` の末尾になる。 */
 export const SITE_NAV = [
   { id: "articles", label: "記事", href: "/articles" },
   { id: "playground", label: "プレイグラウンド", href: "/playground" },

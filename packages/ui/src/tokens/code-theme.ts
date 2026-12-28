@@ -30,6 +30,7 @@ const ANSI_KEYS = [
  * コメントは斜体、キーワードは太字にし、色だけで字句の種類を分けない。
  *
  * @param name - コードの色のテーマの名前
+ * @returns name を名前と種類に持ち、エディタと端末の色と、字句の色を持つ VS Code の形式のテーマ
  * @example
  * ```tsx
  * const theme = toVsCodeTheme("dark");

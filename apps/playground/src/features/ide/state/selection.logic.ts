@@ -17,7 +17,7 @@ export type Selection = {
 /** 下のペインのタブ。ログ、コンソール、HTTP、SQL、ER 図。 */
 export type BottomTab = "log" | "console" | "http" | "sql" | "er";
 
-/** 画面の選択の状態を変える操作。`renamed` と `removed` は、ファイルの操作や端末のコマンドで項目が動いたときに送る。 */
+/** 画面の選択の状態を変える操作。`renamed` と `removed` は、ツリーで項目の名前を変えたか、移したか、消したときに送る。 */
 export type SelectionAction =
   | { type: "select-item"; path: string; isFile: boolean }
   | { type: "select-tab"; path: string }

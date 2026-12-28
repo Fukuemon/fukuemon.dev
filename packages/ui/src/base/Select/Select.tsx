@@ -19,6 +19,7 @@ export type SelectProps = Omit<ComponentPropsWithRef<"select">, "id" | "classNam
  * コードを動かす画面のペインの面に置くので、欄の面は `surface-pane` にする（packages/ui/design/components.md）。
  *
  * @param props - 見出しと、標準の select の属性
+ * @returns 見出しと `<select>` を持つ `<div>` 要素
  * @example
  * ```tsx
  * <Select label="件数" value={size} onChange={change}>

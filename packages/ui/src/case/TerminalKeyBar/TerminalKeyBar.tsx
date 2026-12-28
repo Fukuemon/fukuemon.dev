@@ -94,6 +94,7 @@ const keepFocus = { onMouseDown: preventDefault, onPointerDown: preventDefault }
  * 収まらないキーは、行を横に送って出す。キーを押した結果の文字の列は、呼ぶ側が決める。
  *
  * @param props - キーを押したときの操作と、待ちにしている修飾
+ * @returns 補助のキーの行の `<div>` 要素。touchOnly が true でも要素は描き、触る端末以外では CSS で隠す
  * @example
  * ```tsx
  * <TerminalKeyBar modifiers={modifiers} onModifiersChange={setModifiers} onKey={send} onSelect={openText} />

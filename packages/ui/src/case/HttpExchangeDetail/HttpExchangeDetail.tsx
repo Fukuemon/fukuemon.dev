@@ -12,7 +12,7 @@ import {
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import styles from "./HttpExchangeDetail.module.css";
 
-/** HTTP の行き来 1 件の詳細の props。 */
+/** HttpExchangeDetail の props。出す行き来は呼ぶ側が選ぶ。title は省くと「通信の詳細」。 */
 export type HttpExchangeDetailProps = {
   title?: string | undefined;
   actors: readonly HttpActor[];
@@ -100,6 +100,7 @@ function MessageSection({
  * 長い URL とヘッダの値は折り返し、本文はその枠の中だけで横に送る。
  *
  * @param props - 当事者と、詳細を出す行き来
+ * @returns 詳細の領域の `<section>` 要素。state を省いて exchange が無いときは案内の文だけを出し、status が無い行き来ではレスポンスの欄を描かない
  * @example
  * ```tsx
  * <HttpExchangeDetail actors={actors} exchange={selected} />

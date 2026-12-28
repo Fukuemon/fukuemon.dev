@@ -13,7 +13,7 @@ export type ArtMotif = "kasumi" | "seigaiha" | "moonPine";
 /** 図柄の広げ方。`ArtBandProps` の `layout` で選ぶ。 */
 export type ArtBandLayout = "fill" | "band";
 
-/** 装飾の図柄の帯の props。 */
+/** ArtBand の props。帯は読み上げから外し、子の要素を受け取らない。 */
 export type ArtBandProps = {
   /** 図柄。サイトのページには置かず、カタログで見せる（apps/web/adr/ink-background-as-css-mask.md）。トップは水墨の門の絵と立体の庭で、ArtBand を使わない（apps/web/adr/sumi-gate-and-garden.md）。 */
   motif: ArtMotif;
@@ -52,6 +52,7 @@ const MOTIFS: Record<
  * 記事の本文とコードを動かす画面には置かない。
  *
  * @param props - 図柄と広げ方
+ * @returns 図柄の SVG を入れた、`aria-hidden` の `<div>` 要素
  * @example
  * ```tsx
  * <ArtBand motif="kasumi" layout="band" />

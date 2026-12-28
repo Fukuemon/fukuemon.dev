@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 
 import styles from "./Loading.module.css";
 
-/** 領域の中で待っていることを示す表示の props。 */
+/** Loading の props。進み具合の値は受け取らず、終わりの見えない待ちだけを表す。 */
 export type LoadingProps = {
   /** 待っていることを表す文。印が止まっていても伝わるよう、必ず渡して画面に出す。 */
   label: string;
@@ -15,6 +15,7 @@ export type LoadingProps = {
  * 文は `<output>`（暗黙の `role="status"`）に入れ、読み上げの対象にする。
  *
  * @param props - 待っていることを表す文と密度
+ * @returns 印と文を持つ `<output>` 要素
  * @example
  * ```tsx
  * <Loading label="読み込んでいます" />

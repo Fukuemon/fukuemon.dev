@@ -6,7 +6,7 @@ import { IconButton } from "../IconButton/IconButton";
 import { usePopoverDismiss } from "../popover/usePopoverDismiss";
 import styles from "./HelpButton.module.css";
 
-/** 押すと説明を開くボタンの props。 */
+/** HelpButton の props。開閉の状態は HelpButton が持ち、呼ぶ側からは開閉できない。 */
 export type HelpButtonProps = {
   /** ボタンの読み上げる名前。 */
   label?: string;
@@ -27,6 +27,7 @@ export type HelpButtonProps = {
  * 説明は読み上げの順でボタンの直後に置き、ボタンの `aria-expanded` で開閉を伝える。
  *
  * @param props - ボタンの名前と、開いたときの説明
+ * @returns ボタンと、開いている間だけ説明を持つ `<div>` 要素
  * @example
  * ```tsx
  * <HelpButton label="操作の説明">Tab のキーで次の欄へ移ります。</HelpButton>

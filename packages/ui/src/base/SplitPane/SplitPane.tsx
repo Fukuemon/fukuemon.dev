@@ -43,6 +43,7 @@ const RANGES: Record<SplitPaneUnit, { min: number; max: number; step: number; in
  * マウスを載せたときは、罫を 2px の濃い線にする（packages/ui/design/components.md）。
  *
  * @param props - 仕切りの名前、2 つの領域の中身と、大きさの指定
+ * @returns 2 つの領域と仕切りを持つ `<div>` 要素
  * @example
  * ```tsx
  * <SplitPane label="エディタと端末の境目" primary={editor} secondary={terminal} />

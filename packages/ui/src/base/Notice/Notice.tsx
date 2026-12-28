@@ -9,7 +9,7 @@ const ICON_SIZE_PX = 20;
 /** 知らせの種類。色と印のほかに、題の文で種類を伝える。 */
 export type NoticeTone = "info" | "success" | "warning" | "danger";
 
-/** 画面の中に置く知らせの props。 */
+/** Notice の props。tone は省くと info で、isAlert を省くと出た時点の読み上げをしない。 */
 export type NoticeProps = {
   tone?: NoticeTone;
   title: string;
@@ -39,6 +39,7 @@ const ICON_PATH: Record<NoticeTone, string> = {
  * 記事の注意書きは、ページを開いたときに読み上げると本文の流れを切るので、`role` を付けない。
  *
  * @param props - 知らせの種類、題、本文
+ * @returns 印と題を持つ `<div>` 要素。children を省くと、本文の領域を描かない
  * @example
  * ```tsx
  * <Notice title="保存できません" isAlert>時間を置いて、もう一度保存してください。</Notice>

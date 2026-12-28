@@ -33,6 +33,7 @@ export type TextFieldProps = Omit<ComponentPropsWithRef<"input">, "id" | "classN
  * `boxed` の欄は、見た目の高さが 40px で、押せる領域は上下に 2px ずつ広げた 44px である。density が compact のときは、見た目も押せる領域も 28px にし、触る端末では 44px にする。
  *
  * @param props - 見出し、補足、誤りの文と、標準の input の属性
+ * @returns 見出しと入力欄を持つ `<div>` 要素。description と error は、渡したときだけ描く
  * @example
  * ```tsx
  * <TextField label="ファイルの名前" value={name} onChange={change} error={error} />

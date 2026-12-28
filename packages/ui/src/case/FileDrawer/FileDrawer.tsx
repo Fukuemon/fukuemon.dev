@@ -29,6 +29,7 @@ export type FileDrawerProps = {
  * 閉じると、ブラウザが開く前にフォーカスのあった要素へフォーカスを戻す。
  *
  * @param props - 開閉の状態、題と中身
+ * @returns `<dialog>` 要素。閉じている間も描き、isOpen に合わせて開閉する
  * @example
  * ```tsx
  * <FileDrawer isOpen={isOpen} onClose={close} title="プロジェクト">{tree}</FileDrawer>

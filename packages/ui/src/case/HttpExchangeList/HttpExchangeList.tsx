@@ -109,6 +109,7 @@ export function HttpExchangeSummary({
  * 者の名前と状態コードは、色と一緒に文字でも出す。行を押すと onSelect を呼ぶ。
  *
  * @param props - 当事者、行き来と、選択の操作
+ * @returns 一覧の領域の `<section>` 要素。state を省いて exchanges が空のときは「まだ通信がありません。」を出す
  * @example
  * ```tsx
  * <HttpExchangeList actors={actors} exchanges={exchanges} selectedId={id} onSelect={setId} />

@@ -4,7 +4,7 @@ import { type CodeThemeName, type VsCodeTheme, toVsCodeTheme } from "../../token
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import styles from "./TerminalFrame.module.css";
 
-/** 端末のエンジンを置く枠の props。 */
+/** TerminalFrame の props。title は省くと「端末」、themeName は省くと light になる。 */
 export type TerminalFrameProps = {
   /** 端末の領域の読み上げる名前。動かしているコマンドやシェルの名前を書く。画面には出さない。 */
   title?: string;
@@ -23,6 +23,7 @@ export type TerminalFrameProps = {
  * 色の値を求めるエンジン（xterm.js など）は、children が受け取るテーマを使う（packages/ui/adr/code-colors-from-tokens.md）。
  *
  * @param props - 端末の名前、操作と、エンジンを描く関数
+ * @returns 端末の領域の `<section>` 要素。state を渡したときは children の結果を描かない
  * @example
  * ```tsx
  * <TerminalFrame title="シェル">{(theme) => <Terminal theme={theme} />}</TerminalFrame>

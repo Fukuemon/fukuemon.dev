@@ -11,7 +11,7 @@ import { EntryRow } from "./EntryRow";
 /** 末尾までの残りがこれより小さければ、末尾を見ているとみなす。拡大表示の端数を吸収する */
 const BOTTOM_TOLERANCE_PX = 2;
 
-/** コンソールの行のログレベル。 */
+/** コンソールの行のログレベル。絞り込みの単位で、`console` の同じ名前のメソッドに当たる。 */
 export type ConsoleLevel = "debug" | "log" | "info" | "warn" | "error";
 
 /** コンソールの 1 行。`console.*` の 1 回の呼び出しに当たる。 */
@@ -25,7 +25,7 @@ export type ConsoleEntry = {
   args: readonly ConsoleValue[];
 };
 
-/** コンソールの行の一覧の props。 */
+/** ConsoleEntryList の props。行は呼ぶ側が持ち、ログレベルの絞り込みの状態は ConsoleEntryList が持つ。 */
 export type ConsoleEntryListProps = {
   title?: string | undefined;
   /** 起きた順に並べた行。上限と古い行の扱いは、呼ぶ側が決める。 */
@@ -49,6 +49,7 @@ export type ConsoleEntryListProps = {
  * 一番下を見ている間に行が増えると、行の領域を一番下まで送る。
  *
  * @param props - 起きた順の行と、表示の指定
+ * @returns コンソールの領域の `<section>` 要素。state を省いて entries が空のときは、絞り込みのボタンと「まだログがありません。」を出し、行を描かない
  * @example
  * ```tsx
  * <ConsoleEntryList entries={[{ id: "1", level: "log", source: "server.js", args: [{ kind: "string", value: "起動した" }] }]} />

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import styles from "./PageLoading.module.css";
 
-/** 画面全体を覆う待ちの表示の props。 */
+/** PageLoading の props。描いている間は、覆いの外の要素を操作できない。 */
 export type PageLoadingProps = {
   /** 待っていることを表す文。印が止まっていても伝わるよう、必ず渡して画面に出す。 */
   label: string;
@@ -14,6 +14,7 @@ export type PageLoadingProps = {
  * 領域ごとの待ちには `Loading` を使う。文は `output` 要素に入れ、読み上げの対象にする。`output` の暗黙の role は status である。
  *
  * @param props - 待っていることを表す文
+ * @returns 画面を覆い、文と筆の線を持つ `<div>` 要素
  * @example
  * ```tsx
  * <PageLoading label="読み込んでいます" />

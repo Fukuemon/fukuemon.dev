@@ -16,6 +16,7 @@ export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "className" | "s
  * disabled は `aria-disabled` で表し、フォーカスを受けたまま、クリックと送信を止める。押せない理由を、近くの文で伝えられるようにするためである。
  *
  * @param props - 見た目の指定、読み込み中かどうかと、標準の button の属性
+ * @returns `<button>` 要素
  * @example
  * ```tsx
  * <Button variant="primary" isLoading={isSaving} onClick={save}>保存する</Button>

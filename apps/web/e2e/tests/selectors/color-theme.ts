@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-/** ページの `body`。 */
+/** テーマが当たったかを、属性と背景色で確かめる `body`。 */
 export const pageBody = (page: Page) => page.locator("body");
 
 /** 記事の 1 つ目のコードブロック。 */

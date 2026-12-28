@@ -34,6 +34,7 @@ const SIZE_CLASS: Record<ButtonSize, string | undefined> = {
  * Node で動くコード（astro.config.ts から読む rehype のプラグインなど）は、CSS Modules を読めないので、この関数を import しない。
  *
  * @param options - ボタンの種類と高さ。省くと primary の M
+ * @returns CSS Modules のクラス名を空白でつないだ文字列
  * @example
  * ```tsx
  * <button type="button" className={buttonClassName({ variant: "secondary" })} data-focus-ring="outer">開く</button>

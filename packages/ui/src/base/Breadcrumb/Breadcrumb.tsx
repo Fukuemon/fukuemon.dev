@@ -11,7 +11,7 @@ export type BreadcrumbItem = {
   mark?: ElementMark | undefined;
 };
 
-/** パンくずリストの props。 */
+/** Breadcrumb の props。items の末尾は現在のページとして、リンクにせずに描く。 */
 export type BreadcrumbProps = {
   /** 上の階層から順に並べる。最後の項目は今のページで、リンクにせず `aria-current="page"` を付ける。 */
   items: readonly BreadcrumbItem[];
@@ -26,6 +26,7 @@ export type BreadcrumbProps = {
  * リンクは、押せる領域を 44 px にするため、文中のリンクの `Link` を使わずに `<a>` で描く。
  *
  * @param props - 上の階層から順の項目
+ * @returns 段の一覧を持つ `<nav>` 要素。items が空でも、空の一覧を持つ `<nav>` を描く
  * @example
  * ```tsx
  * <Breadcrumb items={[{ label: "記事", href: "/articles" }, { label: title, href }]} />

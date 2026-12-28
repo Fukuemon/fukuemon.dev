@@ -18,7 +18,7 @@ export type Sample = {
   | { id: string; project: Exclude<PlaygroundProject, { tool: "node" }> }
 );
 
-/** React（Vite）のサンプル。 */
+/** React（Vite）のサンプル。storageScope を持ち、ほかのサンプルと保存先を分ける。 */
 export const reactViteSample: Sample = {
   id: "react-vite",
   name: "React（Vite）",
@@ -35,7 +35,7 @@ export const reactHonoSample: Sample = {
   storageScope: "sample:react-hono",
 };
 
-/** Hono の API サーバーのサンプル。 */
+/** Hono の API サーバーのサンプル。storageScope を持ち、ほかのサンプルと保存先を分ける。 */
 export const honoSample: Sample = {
   id: "hono",
   name: "Hono",

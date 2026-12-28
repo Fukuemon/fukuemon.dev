@@ -50,6 +50,7 @@ export type EditorFrameProps = {
  * CSS の変数を読めるエンジンは面の色をそのまま継ぎ、色の値を求めるエンジンは children が受け取るテーマを使う（packages/ui/adr/code-colors-from-tokens.md）。
  *
  * @param props - ファイルのタブ、選んでいるファイルと、エンジンを描く関数
+ * @returns エディタの領域の `<section>` 要素。state を渡したときと files が空のときは、タブとエンジンを描かない
  * @example
  * ```tsx
  * <EditorFrame files={[{ id: "server.js", label: "server.js" }]} onSelect={select}>

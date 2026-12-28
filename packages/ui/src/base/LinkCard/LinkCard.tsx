@@ -24,6 +24,7 @@ export type LinkCardProps = Omit<
  * JavaScript なしで動く `<a>` だけを出す。
  *
  * @param props - 行き先、題、説明、技術の名前
+ * @returns 題と説明を持つ `<a>` 要素。technologies が空なら、技術の名前の並びを描かない
  * @example
  * ```tsx
  * <LinkCard href="/playground" title="プレイグラウンド" description="ブラウザでコードを動かします。" technologies={["React"]} />

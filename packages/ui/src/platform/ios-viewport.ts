@@ -11,6 +11,7 @@ export type DeviceInfo = {
  * iPadOS の Safari は、標準の設定で Mac の Safari と同じ UA を名乗るので、Macintosh を名乗り触る点を 2 つ以上持つものを iPadOS とみなす。
  *
  * @param device - ブラウザの情報。`navigator` を渡せる
+ * @returns iOS か iPadOS の WebKit のブラウザなら `true`、ほかは `false`
  * @example
  * ```tsx
  * const isIos = isAppleTouchDevice(navigator);

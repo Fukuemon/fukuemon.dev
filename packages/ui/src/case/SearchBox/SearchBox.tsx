@@ -35,6 +35,7 @@ export type SearchBoxProps = {
  * 候補の一覧は、欄にフォーカスがある間だけ開く。
  *
  * @param props - 欄の見出し、語の送り先と、候補
+ * @returns 検索の form を包む `<search>` 要素
  * @example
  * ```tsx
  * <SearchBox label="記事を探す" action="/articles" suggestions={suggestions} />

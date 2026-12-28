@@ -18,6 +18,7 @@ export type DisclosureProps = {
  * JavaScript なしでも開閉できるよう、`<details>` と `<summary>` だけで組む。
  *
  * @param props - 要約と中身、最初の開閉の状態
+ * @returns 要約と中身を持つ `<details>` 要素
  * @example
  * ```tsx
  * <Disclosure summary="詳しい説明">本文</Disclosure>

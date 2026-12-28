@@ -20,7 +20,7 @@ export type ActionMenuItem = {
   isChecked?: boolean;
 };
 
-/** ボタンで開く操作のメニューの props。開閉の状態は ActionMenu が持つ。 */
+/** ボタンで開く操作のメニューの props。開閉の状態は ActionMenu が持ち、呼ぶ側からは開閉できない。 */
 export type ActionMenuProps = {
   /** メニューの読み上げる名前。buttonText が無いときは、開くボタンの名前にも使う。 */
   label: string;
@@ -45,6 +45,7 @@ export type ActionMenuProps = {
  * 項目を選ぶか、Esc のキーを押すか、メニューの外を押すと閉じる。項目を選んだときと Esc のキーでは、フォーカスをボタンに戻す。
  *
  * @param props - 開くボタンの名前と、メニューに並べる項目
+ * @returns 開くボタンと、開いている間だけメニューを持つ `<span>` 要素
  * @example
  * ```tsx
  * <ActionMenu label="ファイルの操作" items={[{ id: "rename", label: "名前を変える", onSelect: rename }]} />

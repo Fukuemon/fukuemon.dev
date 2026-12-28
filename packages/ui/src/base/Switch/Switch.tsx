@@ -36,6 +36,7 @@ export type SwitchProps = Omit<
  * フォームの値としては送らない。`checked` を渡すかどうかは、途中で切り替えない。
  *
  * @param props - 見出しと、オンとオフの状態
+ * @returns `role="switch"` のボタンと見出しを包む `<label>` 要素
  * @example
  * ```tsx
  * <Switch label="動きを減らす" checked={isReduced} onCheckedChange={setReduced} />

@@ -21,10 +21,10 @@ export function isTabFocusToggle(event: KeyInput, mac: boolean): boolean {
 
 const ESC = "\u001B";
 
-/** 補助のキーをどれも押していない状態。 */
+/** 開いた直後と、修飾を 1 回の入力に使った後の、修飾を何も待っていない状態。 */
 export const noModifiers: TerminalModifiers = { ctrl: false, alt: false, shift: false };
 
-/** Ctrl、Alt、Shift のどれかを押しているかを返す。 */
+/** 次の入力と組む修飾（Ctrl、Alt、Shift）が 1 つでもあれば true を返す。 */
 export const hasModifiers = (modifiers: TerminalModifiers) =>
   modifiers.ctrl || modifiers.alt || modifiers.shift;
 

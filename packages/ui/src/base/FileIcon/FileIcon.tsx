@@ -60,7 +60,7 @@ const badgeOf = (name: string) => {
   );
 };
 
-/** ファイルとディレクトリの印の props。 */
+/** FileIcon の props。name は kind が file のとき、isOpen は directory のときだけ使う。 */
 export type FileIconProps = {
   kind: "file" | "directory";
   /** ファイルの名前。拡張子から系統を決める。 */

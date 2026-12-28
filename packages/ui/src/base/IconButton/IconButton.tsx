@@ -21,6 +21,7 @@ export type IconButtonProps = Omit<
  * 名前は label を `aria-label` に渡し、印には名前を持たせない。
  *
  * @param props - 読み上げる名前、印と、標準の button の属性
+ * @returns 印だけを子に持つ `<button>` 要素
  * @example
  * ```tsx
  * <IconButton label="再読み込み" icon={reloadIcon} onClick={reload} />

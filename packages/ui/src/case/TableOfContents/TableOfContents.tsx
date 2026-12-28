@@ -14,7 +14,7 @@ export type TableOfContentsItem = {
   level: typeof SECTION_LEVEL | typeof SUBSECTION_LEVEL;
 };
 
-/** ページの目次の props。 */
+/** TableOfContents の props。読んでいる見出しの印は、headings の id の要素がページにあるときだけ付く。 */
 export type TableOfContentsProps = {
   /** ページの見出しの順に並べる。level 3 の項目は、直前の level 2 の項目の下に入れる。 */
   headings: readonly TableOfContentsItem[];
@@ -98,6 +98,7 @@ const useCurrentHeadingId = (ids: readonly string[]) => {
  * 静的に描いた HTML では、見出しへのリンクだけが働く。
  *
  * @param props - ページの見出し
+ * @returns 見出しへのリンクの一覧を持つ `<nav>` 要素。headings が空でも、空の一覧を持つ `<nav>` を描く
  * @example
  * ```tsx
  * <TableOfContents headings={[{ id: "usage", label: "使い方", level: 2 }]} />

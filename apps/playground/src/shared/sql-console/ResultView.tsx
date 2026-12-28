@@ -5,7 +5,7 @@ import { ResultBody } from "./ResultBody";
 import { formatResultSummary, formatTruncatedSummary } from "./result";
 import styles from "./ResultView.module.css";
 
-/** SQL の実行結果の表示の props。 */
+/** ResultView の props。response がエラーのときは知らせだけを出し、showSummary は使わない。showSummary は省くと true。 */
 export type ResultViewProps = {
   response: SqlResponse;
   /** 見出しの行をこの中で描くか。狭い配置ではスクロールの外の帯へ出すため false にする。 */

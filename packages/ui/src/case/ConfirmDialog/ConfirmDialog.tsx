@@ -47,6 +47,7 @@ export type ConfirmDialogProps = {
  * 開くと、やめるのボタンにフォーカスを当てる。Enter のキーを続けて押しても、誤って確定しないためである。
  *
  * @param props - 開閉の状態、題、本文と、確定とやめる操作
+ * @returns やめると確定のボタンを下端に持つ Dialog の要素。閉じている間も `<dialog>` を描く
  * @example
  * ```tsx
  * <ConfirmDialog

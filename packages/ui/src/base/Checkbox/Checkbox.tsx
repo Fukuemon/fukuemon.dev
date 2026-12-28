@@ -17,6 +17,7 @@ export type CheckboxProps = Omit<
  * 見出しを含む行全体が押せる領域で、高さは 44px である。
  *
  * @param props - 見出しと、標準の input の属性
+ * @returns チェックボックスと見出しを包む `<label>` 要素
  * @example
  * ```tsx
  * <Checkbox label="下書きを含める" checked={includesDraft} onChange={toggle} />

@@ -54,6 +54,7 @@ export type TabsProps = {
  * キーボードと読み上げでは、選んだタブで Delete のキーを押して閉じる。閉じられるタブは `aria-keyshortcuts` でこのキーを示す。
  *
  * @param props - タブの項目、選んでいるタブと、その操作
+ * @returns タブの並びと、選んだタブのパネルを持つ `<div>` 要素。items が空なら、パネルを描かない
  * @example
  * ```tsx
  * <Tabs label="表示" items={[{ id: "log", label: "ログ", content: log }]} selectedId={selected} onSelect={setSelected} />

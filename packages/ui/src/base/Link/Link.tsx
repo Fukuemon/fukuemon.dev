@@ -21,6 +21,7 @@ export type LinkProps = Omit<ComponentPropsWithRef<"a">, "className" | "style"> 
  * JavaScript なしで動く `<a>` だけを出す。
  *
  * @param props - 行き先、リンクの形と、標準の a の属性
+ * @returns `<a>` 要素。isExternal のときは、末尾に読み上げだけの「（新しいタブで開く）」を足す
  * @example
  * ```tsx
  * <Link href="https://example.com" isExternal>資料</Link>

@@ -42,6 +42,7 @@ export type PaneTabsProps = {
  * タブの帯はペインと間を空けずに続け、境に罫を 1 本引く（apps/playground/adr/flush-panes.md）。
  *
  * @param props - タブの項目、選んでいるペインと、置き場
+ * @returns タブの帯と、全てのペインのパネルを持つ `<div>` 要素
  * @example
  * ```tsx
  * <PaneTabs label="ペイン" items={[{ id: "editor", label: "エディタ", icon, content: editor }]} selectedId={pane} onSelect={setPane} placement="bottom" />

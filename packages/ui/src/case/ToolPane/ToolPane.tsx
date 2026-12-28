@@ -18,7 +18,7 @@ export type ToolPaneState =
   | { kind: "loading"; label: string }
   | { kind: "error"; title: string; message?: string };
 
-/** エディタや端末などの道具のペインの props。 */
+/** ToolPane の props。state は省くと ready、surface は省くと plain になる。 */
 export type ToolPaneProps = {
   /** 領域の読み上げる名前。画面には出さない。 */
   title: string;
