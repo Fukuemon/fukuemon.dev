@@ -1,5 +1,6 @@
 import type { TreeEditor, TreeNode } from "./TreeView";
 
+/** 木の中で見えている項目の 1 つ。level は 1 から数え、setSize と posInSet は同じ親の中の数と位置（1 から）である。 */
 export type VisibleNode = {
   node: TreeNode;
   level: number;
@@ -8,6 +9,7 @@ export type VisibleNode = {
   posInSet: number;
 };
 
+/** 開いている枝をたどり、見える項目を上から順に並べて返す。閉じた枝の子は含めない。 */
 export const flatten = (
   nodes: readonly TreeNode[],
   expanded: ReadonlySet<string>,

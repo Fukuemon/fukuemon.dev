@@ -1,5 +1,6 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 
+/** カタログの Storybook の設定。`src` の MDX と story を並べる。 */
 const config: StorybookConfig = {
   stories: ["../src/**/*.mdx", "../src/**/*.stories.@(ts|tsx)"],
   addons: [

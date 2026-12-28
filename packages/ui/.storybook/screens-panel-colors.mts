@@ -52,6 +52,7 @@ function panelColors(color: ColorTokens): ScreensPanelColors {
   };
 }
 
+/** 仕様パネルに当てる、ライトとダークの色。アプリの画面の色トークンから作る。 */
 export const SCREENS_PANEL_COLORS: ScreensPanelColorOverrides = {
   light: panelColors(light.app.color),
   dark: panelColors(dark["app-dark"].color),

@@ -6,8 +6,10 @@ export const MOVE_REJECTED_MESSAGE = "移せませんでした。もう一度試
 /** 移す先を選ぶダイアログの木で、根を表す項目の id。項目のパスと重ならない。 */
 export const ROOT_ID = "\0root";
 
+/** `find` が返す項目とその親。最上位の項目の parent は undefined になる。 */
 export type Found = { node: TreeNode; parent: TreeNode | undefined };
 
+/** id の項目を木から深さ優先で探す。無いときは undefined を返す。 */
 export const find = (
   nodes: readonly TreeNode[],
   id: string,
@@ -30,8 +32,10 @@ export const problemOf = (name: string, siblings: readonly string[]): string | u
   return undefined;
 };
 
+/** id が base 自身か、base の下の項目かを返す。id は `/` で区切ったパスである。 */
 export const isWithin = (id: string, base: string) => id === base || id.startsWith(`${base}/`);
 
+/** 移動先の候補として、canMoveInto が true のディレクトリだけの木を返す。false のディレクトリは、その下も含めない。 */
 export const directoriesOf = (
   nodes: readonly TreeNode[],
   canMoveInto: (id: string) => boolean,

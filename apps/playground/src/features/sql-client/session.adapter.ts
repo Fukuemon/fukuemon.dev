@@ -82,6 +82,7 @@ export type SqlSession = {
   readSchema: () => Promise<SchemaResponse>;
 };
 
+/** SqlSession の保存の依存。saved は開いたときに読んだ内容、storage は書き込み先、now は時刻の取得である。 */
 export type SqlPersistence = {
   saved: WorkspaceLoad<unknown>;
   storage: Workspace<SqlRecord>;
@@ -98,6 +99,10 @@ const noStorage: Workspace<SqlRecord> = {
 
 type SqlProject = Extract<ProjectLoad<"sql">, { kind: "opened" }>["project"];
 
+/**
+ * SQL のページの状態を作る。DB を作って中継に `sql` の名前で登録し、保存してあるレコードが `isSqlRecord` に通れば入力欄の SQL とバージョンを引き継ぐ。
+ * 保存を渡さないときは何も残さない。saved が unavailable でも `storage.save` は呼び、canSave を false にする。書き込みを止めるのは、渡した保存先である。
+ */
 export function createSqlSession(
   project: SqlProject,
   createDatabase: (initialSql?: string) => WorkerSqlDatabase = (initialSql) =>
@@ -238,6 +243,7 @@ export function createSqlSession(
   };
 }
 
+/** SqlSession を開いた結果。プロジェクトを開けなかったときは LoadFailed になる。 */
 export type SqlSessionLoad = { kind: "opened"; session: SqlSession } | LoadFailed;
 
 /**

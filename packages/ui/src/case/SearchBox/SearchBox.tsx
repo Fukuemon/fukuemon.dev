@@ -10,6 +10,7 @@ export type SearchSuggestion = {
   url: string;
 };
 
+/** 候補を出す検索欄の props。候補は呼び出す側が渡す。 */
 export type SearchBoxProps = {
   /** 欄の見出し。読み上げに渡し、画面には案内の文（placeholder）として明朝で出す。欄の役割は、案内の文と虫眼鏡の印で示す。 */
   label: string;
@@ -32,6 +33,13 @@ export type SearchBoxProps = {
  * フォーカスは欄に置いたまま、選んだ候補を `aria-activedescendant` で示す。
  * 候補を選んでいないときの Enter のキーは、form の送信に任せる。
  * 候補の一覧は、欄にフォーカスがある間だけ開く。
+ *
+ * @param props - 欄の見出し、語の送り先と、候補
+ * @returns 検索の form を包む `<search>` 要素
+ * @example
+ * ```tsx
+ * <SearchBox label="記事を探す" action="/articles" suggestions={suggestions} />
+ * ```
  */
 export function SearchBox({
   label,
