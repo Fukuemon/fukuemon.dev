@@ -96,18 +96,18 @@ const runButton = () =>
   container.querySelector<HTMLButtonElement>('[data-testid="playground-code-sql-run"]');
 
 describe("SqlConsole の狭い配置のタブ", () => {
-  it("幅の狭い画面では、「入力」と「結果」のタブを下に並べ、「入力」に SQL の入力欄と実行のボタンを置く", () => {
+  it("幅の狭い画面では、「エディタ」と「結果」のタブを下に並べ、「エディタ」に SQL の入力欄と実行のボタンを置く", () => {
     matchOnly([NARROW]);
     render();
     expect(tabs()).toStrictEqual([
-      { label: "入力", selected: true },
+      { label: "エディタ", selected: true },
       { label: "結果", selected: false },
     ]);
     expect(tabList()?.getAttribute("aria-orientation")).toBe("horizontal");
-    expect(panel("入力")?.hidden).toBe(false);
-    expect(panel("入力")?.contains(runButton())).toBe(true);
+    expect(panel("エディタ")?.hidden).toBe(false);
+    expect(panel("エディタ")?.contains(runButton())).toBe(true);
     expect(
-      panel("入力")?.querySelector('[data-testid="playground-code-sql-query"]'),
+      panel("エディタ")?.querySelector('[data-testid="playground-code-sql-query"]'),
     ).not.toBeNull();
     expect(
       panel("結果")?.querySelector('[data-testid="playground-code-sql-result"]'),
@@ -120,7 +120,7 @@ describe("SqlConsole の狭い配置のタブ", () => {
     runButton()?.focus();
     await act(async () => runButton()?.click());
     expect(tabs()).toStrictEqual([
-      { label: "入力", selected: false },
+      { label: "エディタ", selected: false },
       { label: "結果", selected: true },
     ]);
     expect(panel("結果")?.textContent).toContain("42");
@@ -137,7 +137,7 @@ describe("SqlConsole の狭い配置のタブ", () => {
     expect(panel("結果")?.textContent).toContain('relation "missing" does not exist');
   });
 
-  it("呼ぶ側がタブを渡すと、「入力」「結果」の後に並べ、選んだタブを呼ぶ側に知らせる", async () => {
+  it("呼ぶ側がタブを渡すと、「エディタ」「結果」の後に並べ、選んだタブを呼ぶ側に知らせる", async () => {
     matchOnly([NARROW]);
     const onSelect = vi.fn();
     render({
@@ -151,7 +151,7 @@ describe("SqlConsole の狭い配置のタブ", () => {
       },
     });
     expect(tabs()).toStrictEqual([
-      { label: "入力", selected: false },
+      { label: "エディタ", selected: false },
       { label: "結果", selected: false },
       { label: "テーブル", selected: true },
       { label: "ER 図", selected: false },
