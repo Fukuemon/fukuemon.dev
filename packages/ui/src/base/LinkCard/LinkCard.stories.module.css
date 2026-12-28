@@ -6,8 +6,8 @@
   gap: var(--app-space-lg);
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 56.25rem) {
   .list {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 }

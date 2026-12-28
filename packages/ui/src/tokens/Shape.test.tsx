@@ -8,6 +8,17 @@ const { Overview, BandCurrent } = composeStories(stories);
 
 const styleOf = (name: string) => getComputedStyle(screen.getByRole("button", { name }));
 
+describe("カード", () => {
+  it("見本の角を 14px にし、ぼかした薄い影を付ける", () => {
+    render(<Overview />);
+    const card = getComputedStyle(screen.getByTestId("shape-card"));
+    expect({ radius: card.borderTopLeftRadius, shadow: card.boxShadow }).toStrictEqual({
+      radius: "14px",
+      shadow: "rgba(26, 27, 28, 0.06) 0px 6px 18px 0px",
+    });
+  });
+});
+
 describe("band", () => {
   it("グループの端の角だけを 4 px で丸め、隣の子要素と 1 px 重ねて境の線を 1 本にする", () => {
     render(<Overview />);

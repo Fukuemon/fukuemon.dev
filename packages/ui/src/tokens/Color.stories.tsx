@@ -10,6 +10,7 @@ const GROUPS: { title: string; tokens: string[] }[] = [
       "surface-subtle",
       "surface-raised",
       "surface-raised-subtle",
+      "surface-card",
       "surface-glass",
       "surface-glass-solid",
       "surface-disabled",

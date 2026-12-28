@@ -61,15 +61,15 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 - 使う場面: 一覧から別の画面を開くリンクに、題と 1〜2 文の説明を添えて並べるとき。使う技術の名前を添えてもよい。プレイグラウンドの一覧のサンプルが当たる。
 - 使わない場面と、代わりに使うもの: 説明の無い一覧と記事の一覧の題は `Link`。画面の中で何かを起こす操作は `Button`。
-- 構造: カードの全体を 1 つのリンクにし、中に題と説明を置く。技術の名前（`technologies`）を渡すと、説明の下に並べる。読み上げの名前は、題、説明、技術の名前の順につながる。
-  - 枠は `border-field` の 1px、角は `--app-radius-control`、面は `--app-color-surface`、内側の余白は `--app-space-lg`、題と説明の間は `--app-space-sm` にする。影とステッチは付けない。
-  - 題は `--app-text-body-size` の太字で `link` の色、説明は `text-secondary` にする。
-  - 技術の名前は `StatusBadge` の `neutral` で、間を `--app-space-xs` にして折り返して並べ、カードの下端にそろえる。並びの前に、画面に出さない「使う技術:」を置く。ブランドのロゴは出さない。React と Node.js の商標の方針は、許可なしに名前だけを使うことを認めるためである。
-  - 並べるときは、狭い画面は 1 列、幅 48rem から 2 列にする。カードの高さは行の中でそろう。
+- 構造: カードの全体を 1 つのリンクにし、中に題、説明、技術の名前を置く。技術の名前（`technologies`）を渡すと、見た目は題の右に並べ、入りきらないときは題の下へ折り返す。読み上げの名前は、題、説明、技術の名前の順につながる。
+  - 枠は `border` の 1px、角は `--app-radius-card`、面は `--app-color-surface-card`、影は `--app-shadow-card` にする。内側の余白は上下を `--app-space-md`、左右を `--app-space-lg` にし、要素の間は縦を `--app-space-2xs`、横を `--app-space-md` にする。ステッチは付けない。
+  - 題は `--app-text-course-title-*` の見出しの書体で本文の色（`text`）にする。説明は `text-secondary` で `--app-text-caption-size`（行高 `--app-text-notice-panel-line-height`）にする。
+  - 技術の名前は `StatusBadge` を使わず、`text-secondary` の `--app-text-font-mono`（`--app-text-compact-*`）の文字で、間を `--app-space-sm` にして折り返して並べる。並びの前に、画面に出さない「使う技術:」を置く。ブランドのロゴは出さない。React と Node.js の商標の方針は、許可なしに名前だけを使うことを認めるためである。
+  - 並べるときは、幅 56.25rem 未満は 1 列、幅 56.25rem 以上は 3 列にする。カードの高さは行の中でそろう。
 - 状態: デフォルト、hover、フォーカス。
-  - hover で、面を `surface-subtle` にし、題の文字の下に `Link` と同じ 2px の罫を左端から伸ばす。
+  - hover では枠を `link` の色にするだけで、面の色、影、罫は変えない。
   - フォーカスの表示は、カードの箱に `data-focus-ring` で引く。
-  - ハイコントラストでは面の色と背景で描く罫が消えるので、枠を `CanvasText` にし、hover は題の 2px の下線で表す。
+  - ハイコントラストでは枠の色の違いが消えるので、枠を `CanvasText` にし、hover は題の 2px の下線で表す。
 - 内容の制約: `href`、`title`、`description` を必ず渡す。説明は 1〜2 文にする。
 - キーボード: Enter で移る。
 
@@ -185,7 +185,7 @@ DADS にないコンポーネントは、WAI-ARIA Authoring Practices Guide（AP
 
 ### StatusBadge
 
-- 使う場面: HTTP の状態コード、記事の種別、`LinkCard` の技術の名前。
+- 使う場面: HTTP の状態コード、記事の種別。
 - 使わない場面と、代わりに使うもの: 押せる操作には使わない。続いている状態は `NoticeCountButton` と `NoticePanel` を使う。文で知らせるなら `Notice`。
 - 変種: `neutral`、`info`、`success`、`warning`、`danger`。HTTP の状態コードへの当て方は [Design Doc の「HTTP の流れの色」](../DesignDoc.md#http-の流れの色)にある。
   - 密度の `default` と `compact`（12px）。

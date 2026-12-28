@@ -26,6 +26,9 @@
       "surface-pane-subtle": {
         "$value": "{base.color.slate-825}"
       },
+      "surface-card": {
+        "$value": "{base.color.slate-950}"
+      },
       "surface-glass": {
         "$value": "{base.color.glass-dark}"
       },

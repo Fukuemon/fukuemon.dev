@@ -74,6 +74,15 @@
   box-shadow: var(--app-shadow-raised);
 }
 
+.card {
+  width: 8rem;
+  height: 4rem;
+  border: 1px solid var(--app-color-border);
+  border-radius: var(--app-radius-card);
+  background-color: var(--app-color-surface-card);
+  box-shadow: var(--app-shadow-card);
+}
+
 .floating {
   width: 4rem;
   height: 4rem;
