@@ -14,13 +14,8 @@ export type ToastUndoAction = {
   onAction: () => void;
 };
 
-/** 失敗の Toast に置く、復帰の操作ボタン。 */
-export type ToastFailureAction = {
-  /** 操作ボタンの表示ラベル。 */
-  label: string;
-  /** 操作ボタンを押したときに呼ぶ。押しても Toast は閉じないので、呼ぶ側が結果に応じて消す。 */
-  onAction: () => void;
-};
+/** 失敗の Toast に置く、復帰の操作ボタン。表示ラベルは省けない。押しても Toast は閉じないので、呼ぶ側が結果に応じて消す。 */
+export type ToastFailureAction = ToastUndoAction & { label: string };
 
 /** Toast に置ける操作ボタンは 1 つだけで、「取り消す」か、失敗の復帰の操作のどちらかである。 */
 type ToastButtons =
