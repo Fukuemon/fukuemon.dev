@@ -1,27 +1,12 @@
-.button {
-  position: relative;
+.wrap {
+  display: inline-flex;
+  margin-inline-end: var(--app-space-xs);
+}
+
+.content {
   display: inline-flex;
   align-items: center;
   gap: var(--app-space-xs);
-  min-height: 1.75rem;
-  margin-inline-end: var(--app-space-xs);
-  padding: 0 var(--app-space-md);
-  border: 1px solid var(--app-color-border);
-  border-radius: var(--app-radius-control);
-  background-color: var(--app-color-surface);
-  color: var(--app-color-text);
-  font-family: var(--app-text-font-playground);
-  font-size: var(--app-text-body-dense-size);
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.button[aria-pressed="true"] {
-  border-color: var(--app-color-text);
-  background-color: var(--app-color-text);
-  color: var(--app-color-surface);
 }
 
 .icon {
@@ -31,23 +16,4 @@
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
-}
-
-@media (pointer: coarse) {
-  /* constraint: 見た目の高さを帯に収めたまま、押せる高さを 44px にする（apps/playground/adr/dense-text-and-targets.md） */
-  .button::after {
-    position: absolute;
-    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- 見た目の外へ押せる領域を広げる負の値で、段のトークンに負の値が無い */
-    inset: calc(-1 * var(--app-space-sm)) 0;
-    content: "";
-  }
-}
-
-@media (forced-colors: active) {
-  .button[aria-pressed="true"] {
-    border-color: Highlight;
-    background-color: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
 }
