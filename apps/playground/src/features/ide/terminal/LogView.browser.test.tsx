@@ -2,6 +2,7 @@ import "../../../playground.css";
 
 import { createOutputLog } from "@fukuemon/node-runtime";
 import { cleanup, render } from "@testing-library/react";
+import { Activity, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
@@ -14,7 +15,7 @@ const theme = { name: "light" as const, type: "light" as const, colors: {}, toke
 afterEach(cleanup);
 
 /** 高さを固定した面にログを出す。output に足した文字が、起動のコマンドの出力の行になる。 */
-const show = () => {
+const show = (wrap: (view: ReactNode, shown: boolean) => ReactNode = (view) => view) => {
   const output = createOutputLog();
   const logTerminal = createLogTerminal(undefined, { now: () => new Date(0).setHours(12, 3, 4) });
   logTerminal.attach(
@@ -28,15 +29,18 @@ const show = () => {
     },
     "node server.js",
   );
-  const element = (log: typeof logTerminal.log) => (
-    <div style={{ blockSize: 200, display: "flex", flexDirection: "column" }}>
-      <LogView log={log} theme={theme} />
-    </div>
-  );
+  const element = (log: typeof logTerminal.log, shown = true) =>
+    wrap(
+      <div style={{ blockSize: 200, display: "flex", flexDirection: "column" }}>
+        <LogView log={log} theme={theme} />
+      </div>,
+      shown,
+    );
   const { container, rerender } = render(element(logTerminal.log));
   const replace = (log: typeof logTerminal.log) => rerender(element(log));
+  const setShown = (shown: boolean) => rerender(element(logTerminal.log, shown));
   const view = htmlElement(container.querySelector('[role="log"]'));
-  return { output, view, container, replace };
+  return { output, view, container, replace, setShown };
 };
 
 const print = (output: ReturnType<typeof createOutputLog>, from: number, count: number) =>
@@ -91,6 +95,50 @@ describe("ログのスクロール", () => {
     replace(next.log);
     await expect.poll(() => view.textContent).toContain("row 129");
     expect(distanceToEnd(view)).toBeLessThan(1);
+  });
+});
+
+/** 広い配置の下のパネルは Activity で、狭い配置のペインは hidden 属性で隠す。 */
+const inActivity = (view: ReactNode, shown: boolean) => (
+  <Activity mode={shown ? "visible" : "hidden"}>{view}</Activity>
+);
+const inHiddenPane = (view: ReactNode, shown: boolean) => <div hidden={!shown}>{view}</div>;
+
+/** ログが更新の通知をまとめる 1 コマが過ぎるのを待つ。 */
+const nextFrames = () =>
+  new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+describe("別のタブへ移って戻ったログ", () => {
+  it("読み返している途中なら、位置と追わない状態を残す", async () => {
+    const { output, view, setShown } = show(inActivity);
+    print(output, 0, 30);
+    await expect.poll(() => view.textContent).toContain("row 29");
+    view.scrollTop = 40;
+    await new Promise((resolve) => view.addEventListener("scroll", resolve, { once: true }));
+    setShown(false);
+    setShown(true);
+    await expect.poll(() => view.scrollTop).toBe(40);
+    print(output, 30, 30);
+    await expect.poll(() => view.textContent).toContain("row 59");
+    expect(view.scrollTop).toBe(40);
+  });
+
+  it.each([
+    ["Activity", inActivity],
+    ["hidden 属性", inHiddenPane],
+  ])("末尾を見ていたなら、%s で隠した間に増えた行の末尾を出す", async (_, wrap) => {
+    const { output, view, setShown } = show(wrap);
+    print(output, 0, 30);
+    await expect.poll(() => view.textContent).toContain("row 29");
+    setShown(false);
+    print(output, 30, 30);
+    await nextFrames();
+    setShown(true);
+    await expect.poll(() => view.textContent).toContain("row 59");
+    await expect.poll(() => distanceToEnd(view)).toBeLessThan(1);
+    print(output, 60, 30);
+    await expect.poll(() => view.textContent).toContain("row 89");
+    await expect.poll(() => distanceToEnd(view)).toBeLessThan(1);
   });
 });
 

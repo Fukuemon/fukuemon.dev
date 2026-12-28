@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createLogTerminal } from "../session/launch/log-terminal.adapter";
 import { LogView } from "./LogView.container";
-import { paletteHex } from "./terminal-palette.logic";
 import { htmlElement } from "../../../shared/lib/present.logic";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -17,6 +16,14 @@ const cssColor = (color: string) => {
   element.style.color = color;
   return element.style.color;
 };
+
+const hexColor = (...channels: number[]) =>
+  `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+
+// constraint: jsdom は ResizeObserver を持たない
+vi.stubGlobal("ResizeObserver", function () {
+  return { observe: () => undefined, disconnect: () => undefined };
+});
 
 describe("LogView", () => {
   it("出力を時刻つきの行で出し、文字のキーを押してもシェルに何も入力しない", () => {
@@ -71,7 +78,7 @@ describe("LogView", () => {
   it("ANSI の色をテーマの色と 256 色の表の色にし、失敗の行に ! を出す", async () => {
     const output = createOutputLog();
     output.append(
-      "\u001B[31mred\u001B[1mbold\u001B[0;38;5;9;44mnine\u001B[0;1;38;5;1;48;5;196mpalette\n",
+      "\u001B[31mred\u001B[1mbold\u001B[0;38;5;9;44mnine\u001B[0;1;38;5;1;48;5;196mpalette\u001B[0;48;5;232mstart\u001B[48;5;255mend\n",
     );
     const logTerminal = createLogTerminal();
     logTerminal.attach(
@@ -115,7 +122,9 @@ describe("LogView", () => {
         ["red", "maroon", ""],
         ["bold", "olive", ""],
         ["nine", "olive", "navy"],
-        ["palette", "olive", cssColor(paletteHex(196))],
+        ["palette", "olive", cssColor(hexColor(255, 0, 0))],
+        ["start", "", cssColor(hexColor(8, 8, 8))],
+        ["end", "", cssColor(hexColor(238, 238, 238))],
       ],
       mark: "!",
     });

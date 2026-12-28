@@ -84,10 +84,25 @@ export function LogView({ log, theme }: { log: CommandLog; theme: VsCodeTheme })
   const lines = useSyncExternalStore(subscribe, log.getSnapshot);
   const rootRef = useRef<HTMLDivElement>(null);
   const followsRef = useRef(true);
-  // constraint: 実行環境を起動し直すと別のログになる。前のログの読み返しの位置は持ち越さない
+  const scrollTopRef = useRef(0);
+  const logRef = useRef(log);
+  // constraint: 実行環境を起動し直すと別のログになる。前のログの読み返しの位置は持ち越さない。Activity で見せ直すと Effect が動き直すので、前のログと比べる
   useLayoutEffect(() => {
+    if (logRef.current === log) return;
+    logRef.current = log;
     followsRef.current = true;
   }, [log]);
+  // constraint: Activity と hidden 属性は display: none で隠す。見せ直したときは読み返しの位置を戻し、追っているなら隠した間に増えた行の末尾に合わせる
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    if (!followsRef.current) root.scrollTop = scrollTopRef.current;
+    const observer = new ResizeObserver(() => {
+      if (followsRef.current) root.scrollTop = root.scrollHeight;
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (root && followsRef.current) root.scrollTop = root.scrollHeight;
@@ -100,6 +115,7 @@ export function LogView({ log, theme }: { log: CommandLog; theme: VsCodeTheme })
       className={styles["root"]}
       data-testid="playground-code-log-lines"
       onScroll={({ currentTarget: root }) => {
+        scrollTopRef.current = root.scrollTop;
         followsRef.current =
           root.scrollHeight - root.scrollTop - root.clientHeight <= FOLLOW_DISTANCE;
       }}
