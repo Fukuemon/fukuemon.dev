@@ -14,7 +14,8 @@ import { createStore } from "../../../../shared/store/store";
 export type WatchedDatabase = WorkerSqlDatabase & {
   /**
    * DB を変える SQL を実行したか。取り消されずに確定したときに true に、clear が成功すると false になる。
-   * 状態を読めないときと、要求が失敗したときは、変えた扱いにする。判定は、実行の応答より後に終わる。
+   * 状態を読めないときと、通信に失敗したときは、変えた扱いにする。SQL のエラーの応答は、トランザクション ID の進みで判定する。
+   * 判定の前に DB が停止したか clear が失敗したときも、変えた扱いにする。判定は、実行の応答より後に終わる。
    */
   databaseWritten: Store<boolean>;
   /** SQL のペインか Node のコードの接続が、トランザクションを開いたままにしているか。 */
