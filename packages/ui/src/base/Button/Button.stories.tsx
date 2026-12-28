@@ -36,6 +36,10 @@ export const ExtraSmall: Story = {
   name: "XS",
   args: { size: "XS", variant: "secondary", children: "作る" },
 };
+export const ExtraSmallPressed: Story = {
+  name: "XS の押された状態",
+  args: { size: "XS", variant: "secondary", "aria-pressed": true, children: "差分" },
+};
 
 const closeIcon = (
   <svg aria-hidden="true" height="16" viewBox="0 0 20 20" width="16">

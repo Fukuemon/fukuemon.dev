@@ -75,7 +75,14 @@ const theme = EditorView.theme({
     fontFamily: "var(--app-text-font-mono)",
     maxHeight: "264px",
   },
-  ".cm-searchMatch": { backgroundColor: "var(--app-color-info-surface)" },
+  // constraint: info-surface と diff-change-surface は同じ色なので、変更した行の上の一致は面の色だけでは見分けられない
+  ".cm-searchMatch": {
+    backgroundColor: "var(--app-color-info-surface)",
+    textDecorationLine: "underline",
+    textDecorationColor: "var(--app-color-info)",
+    textDecorationThickness: "2px",
+    textUnderlineOffset: "2px",
+  },
   ".cm-searchMatch-selected": { outline: "2px solid var(--app-color-primary)" },
   // constraint: CodeMirror の既定の z-index（300）のままだと、ペインの包みの輪（z-10）と ? の説明（z-20）を覆う。行（.cm-scroller、z-index 0）よりは上に置く
   ".cm-panels": {

@@ -1,0 +1,19 @@
+.wrap {
+  display: inline-flex;
+  margin-inline-end: var(--app-space-xs);
+}
+
+.content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-xs);
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}

@@ -14,6 +14,7 @@ export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "className" | "s
 /**
  * 操作のボタン。type のデフォルトは button である。
  * disabled は `aria-disabled` で表し、フォーカスを受けたまま、クリックと送信を止める。押せない理由を、近くの文で伝えられるようにするためである。
+ * オンとオフを切り替えるボタンは、secondary に `aria-pressed` を渡す。true の間は面と字の色を反転する。
  *
  * @param props - 見た目の指定、読み込み中かどうかと、標準の button の属性
  * @returns `<button>` 要素
