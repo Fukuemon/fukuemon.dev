@@ -71,20 +71,21 @@ describe("createLogTerminal", () => {
       },
     ],
   ])("%s の後は、出力の解析の状態を捨てて、行を残す", async (_, end) => {
-    vi.mocked(logLines.dropStream).mockClear();
     const terminal = createLogTerminal();
     const server = fakeProcess();
     server.handle.kill.mockImplementation(() => undefined);
     terminal.attach(server.handle, "node server.js");
     server.output.append("half");
     await end(terminal, server);
-    const dropped = vi.mocked(logLines.dropStream).mock.results.at(-1);
-    expect({
-      streams: dropped?.type === "return" ? dropped.value.streams.size : undefined,
-      lines: lines(terminal.log),
-    }).toStrictEqual({
-      streams: 0,
-      lines: [
+    const ended = lines(terminal.log);
+    const next = fakeProcess();
+    terminal.attach(next.handle, "node next.js");
+    next.output.append("ready");
+    // constraint: 捨てた状態がストアに残ると、次の appendLog に渡る。表示の行には現れない
+    const passed = vi.mocked(logLines.appendLog).mock.lastCall?.[0];
+    expect({ streams: [...(passed?.streams.keys() ?? [-1])], ended }).toStrictEqual({
+      streams: [],
+      ended: [
         { kind: "command", text: "node server.js" },
         { kind: "output", text: "half" },
       ],
