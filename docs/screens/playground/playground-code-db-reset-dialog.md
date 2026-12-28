@@ -34,15 +34,17 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素                        | 種別 | 要素 ID（data-testid）                   |
-| ------------------------------- | ---- | ---------------------------------------- |
-| ダイアログ本体                  | 表示 | `playground-code-db-reset-dialog`        |
-| ダイアログ見出し                | 表示 |                                          |
-| 確認の説明と注意                | 表示 |                                          |
-| 「やめる」ボタン                | 操作 | `playground-code-db-reset-dialog-cancel` |
-| 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset-dialog-submit` |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ダイアログ本体 | 表示 | `playground-code-db-reset-dialog` |
+| 1-1 | ダイアログ見出し | 表示 |  |
+| 1-2 | 確認の説明と注意 | 表示 |  |
+| 1-3 | 「やめる」ボタン | 操作 | `playground-code-db-reset-dialog-cancel` |
+| 1-4 | 「DB を初期の状態に戻す」ボタン | 操作 | `playground-code-db-reset-dialog-submit` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 

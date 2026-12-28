@@ -67,7 +67,7 @@ export const BOOT_NOTICES = {
   "packages-reset-after-failure": {
     title: "実行環境を作り直しました",
     message:
-      "起動に失敗したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
+      "実行環境を起動し直したため、追加でインストールしたパッケージは消えました。package.json にないものは再インストールしてください。",
     tone: "info",
   },
   "not-persisted": {
