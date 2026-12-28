@@ -41,8 +41,13 @@ lint で検出できる規則はここに書かない。
 - コードの中のコメントは、なぜほかの手を採らなかったか（Why not）を書く。
 - 関数と型の doc コメントは、何をするものか（What）を書く。
 
-コードの中のコメントには Why not を主に書き、該当する ADR へのリンクを 1 行添える。  
+実装の行コメント（`//`）は、ライセンスの表記、`constraint:`、`limit:` のどれかで始める。  
+書き出しの細かい規則はスキル `write-comments` にある。  
+コードの中のコメントには `constraint:` か `limit:` で Why not を書き、該当する ADR へのリンクを添える。  
 このリポジトリの典型は、`contentId` を Astro の `id` に載せない理由と、関係に `reference()` を使わない理由の 2 つ。
+
+`pnpm run check:comment-openings` がマージ先との差分で追加した `//` の行コメントの書き出しを検査し、CI でも同じ検査を実行する。  
+対象は TypeScript、JavaScript、Go で、ブロックコメントは見ない。
 
 次のものはコメントに書かず、理由を残すときのリンク先は `docs/adr/`、`context/`、feature の Design Doc に限る。
 
