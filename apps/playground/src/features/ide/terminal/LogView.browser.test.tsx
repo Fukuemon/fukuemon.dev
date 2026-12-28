@@ -126,6 +126,33 @@ describe("別のタブへ移って戻ったログ", () => {
   it.each([
     ["Activity", inActivity],
     ["hidden 属性", inHiddenPane],
+  ])("%s で隠した後にスクロールの通知が届いても、読み返しの位置を残す", async (_, wrap) => {
+    const { output, view, setShown } = show(wrap);
+    const scrolled = () =>
+      new Promise((resolve) => view.addEventListener("scroll", resolve, { once: true }));
+    print(output, 0, 30);
+    await expect.poll(() => view.textContent).toContain("row 29");
+    view.scrollTop = 40;
+    await scrolled();
+    // constraint: ブラウザは、位置を動かして戻しても通知を送る。送る前の状態で隠すと、隠した後に届く
+    view.scrollTop = 80;
+    view.scrollTop = 40;
+    const late = scrolled();
+    setShown(false);
+    await late;
+    print(output, 30, 30);
+    await nextFrames();
+    setShown(true);
+    await expect.poll(() => view.textContent).toContain("row 59");
+    await expect.poll(() => view.scrollTop).toBe(40);
+    print(output, 60, 30);
+    await expect.poll(() => view.textContent).toContain("row 89");
+    expect(view.scrollTop).toBe(40);
+  });
+
+  it.each([
+    ["Activity", inActivity],
+    ["hidden 属性", inHiddenPane],
   ])("末尾を見ていたなら、%s で隠した間に増えた行の末尾を出す", async (_, wrap) => {
     const { output, view, setShown } = show(wrap);
     print(output, 0, 30);
