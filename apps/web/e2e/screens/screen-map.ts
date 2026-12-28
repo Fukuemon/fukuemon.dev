@@ -58,9 +58,9 @@ export type ScreenConfig = Readonly<{
 
 /**
  * 撮影の結果から表を組む画面のうち、対応表に出さない画面。
- * constraint: 出力すると生成の印の無い表が CI で誤りになるので、#620 で表を切り替えるまで 7 画面を全て並べる
+ * constraint: 生成の印の無い表を持つ画面を対応表に出すと CI が誤りになるので、そういう画面はここに並べる
  */
-const UNSWITCHED_SCREENS: readonly string[] = PLAYGROUND_SCREENS.map((screen) => screen.screenId);
+const UNSWITCHED_SCREENS: readonly string[] = [];
 
 /** 親を持たせない構成要素。 */
 export type TopLevelElement = Readonly<{ screenId: string; name: string; reason: string }>;

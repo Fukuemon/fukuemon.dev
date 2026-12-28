@@ -51,16 +51,18 @@ viewports: [desktop, mobile]
 
 ## 構成要素
 
-<!-- 手書きの表。対応表に elements がある画面で生成に切り替えるときは、rules.md の「構成要素の表」の印に替える -->
-
-| 構成要素                 | 種別 | 要素 ID（data-testid）                    |
-| ------------------------ | ---- | ----------------------------------------- |
-| ダイアログ本体           | 表示 | `playground-code-file-move-dialog`        |
-| ダイアログ見出し         | 表示 | `playground-code-file-move-dialog-title`  |
-| 移す先のディレクトリ一覧 | 入力 | `playground-code-file-move-dialog-tree`   |
-| 移す先の誤りの文         | 表示 | `playground-code-file-move-dialog-error`  |
-| 「やめる」ボタン         | 操作 | `playground-code-file-move-dialog-cancel` |
-| 「移動する」ボタン       | 操作 | `playground-code-file-move-dialog-submit` |
+<!-- prettier-ignore-start -->
+<!-- screens:elements:start（生成。直すときはコードの構成要素の定義を直し、generate-screen-elements.mts を流す） -->
+| 番号 | 構成要素 | 種別 | 要素 ID（data-testid） |
+| --- | --- | --- | --- |
+| 1 | ダイアログ本体 | 表示 | `playground-code-file-move-dialog` |
+| 1-1 | ダイアログ見出し | 表示 | `playground-code-file-move-dialog-title` |
+| 1-2 | 移す先のディレクトリ一覧 | 入力 | `playground-code-file-move-dialog-tree` |
+| 1-3 | 移す先の誤りの文 | 表示 | `playground-code-file-move-dialog-error` |
+| 1-4 | 「やめる」ボタン | 操作 | `playground-code-file-move-dialog-cancel` |
+| 1-5 | 「移動する」ボタン | 操作 | `playground-code-file-move-dialog-submit` |
+<!-- screens:elements:end -->
+<!-- prettier-ignore-end -->
 
 ## 構成要素の詳細
 
