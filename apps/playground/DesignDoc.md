@@ -206,9 +206,10 @@ flowchart TB
 
 ### React のツリーと状態
 
-- Context は `src/features/ide/state/` に 2 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
+- Context は `src/features/ide/state/` に 3 つ置く。`<Context>` を provider として書き、`use(Context)` で読む。
   - 実行環境のインスタンスを、起動の Promise で渡す Context。開いたプロジェクトと、DB を使うプロジェクトの PGlite も一緒に渡す。記事の枠では起動前からファイルを編集できるよう、エディタはこの Promise の完了を待たない。
   - 画面の選択の状態を渡す Context。状態は `NodeLayout` が `useReducer` で持つ。
+  - エディタの状態を渡す Context。`useEditorStatus.ts` の `EditorStatusContext` で、provider は `NodeLayout`（`features/ide/layout/NodeLayout.container.tsx`）に置く。`EditorStatusStore` が、ステータスバーに出す開いているファイルの情報と開いた直後のフォーカスを持つ。
   - ADR: [コードの実行環境の画面の状態を props と Context で渡し、状態管理のライブラリを入れない](adr/screen-state-with-context.md)
 - ペインのコンポーネントが実行環境を読み、`@fukuemon/ui` の Case と `shared/sql-console/` に素の値の props を渡す。Case と `shared/sql-console/` は、`NodeRuntime` の型を import しない。
 - store は `useSyncExternalStore` で読む。Effect の中で `setState` を呼んで、記録を写さない。
@@ -249,6 +250,11 @@ flowchart TB
   - 「お知らせ」の面から初期の状態に戻した後にフォーカスが失われていれば、狭い配置でも同じ戻し先へ移す。
   - 広い配置の単独のページで起動に失敗して「?」が消え、そこにフォーカスがあるときは、ライセンスのリンクへ移す。
   - packages/ui の ADR: [通知は下端の状態の行に種類ごとの件数で集め、押すと開く「お知らせ」の面と、状態の行の上に浮く Toast で伝える](../../packages/ui/adr/floating-toast-and-anchored-notice.md)
+- 広い配置の SQL だけの画面は、`SqlOnlyView`（`features/sql-client/SqlOnlyView.container.tsx`）が `CodeMain` の中で画面の高さに収める。左に `TableList`、右に `SqlConsole` を並べ、ログとターミナルは出さない。
+  - `SqlConsole`（`shared/sql-console/SqlConsole.tsx`）は `mode === "wide"` で縦の `SplitPane` を使う。初期値はエディタ 45%、結果 55% で、上にエディタと実行の行、下に `SqlPanels` を置く。
+  - `SqlPanels`（`features/sql-client/SqlPanels.view.tsx`）は「結果」と「ER 図」のタブを持つ。結果は `Activity` で隠して保持し、ER 図は選んでいる間だけ描画する。
+  - 結果の件数と時間、行の省略は、「結果」のタブを選んでいる間だけタブの帯の右端に出す。「ER 図」を開いたまま実行すると、`SqlOnlyView` がタブの選択を「結果」へ移す。
+  - 記事に埋め込んだ広い配置も同じ構成で、ヘッダは出さない。
 - 狭い配置の SQL の「結果」タブでは、高さ 40px（触る端末では 44px）以上の見出しの帯（`shared/sql-console/SqlConsoleTabs.tsx`）をスクロール領域の外に常設して固定し、通知は置かない。
   - 実行の結果があるときだけ、帯に件数と時間、行を省略したときは省略の文を出す。
   - 320px 幅では 2 行に折り返して 40px を超える。
