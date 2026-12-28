@@ -2,7 +2,6 @@ import type { LiveUrgency } from "../../base/LiveRegion/LiveRegion";
 import type { ToastFailureAction, ToastTone, ToastUndoAction } from "../../base/Toast/Toast";
 import type { ElementMark } from "../../base/element-mark";
 
-/** `show` に渡す知らせ。urgency は読み上げの緊急度で、失敗は alert、それ以外は status にする。 */
 /**
  * 知らせの種類と操作ボタンの組み合わせ。復帰の操作（action）は、閉じるまで残る失敗の知らせだけに置ける。
  * 「取り消す」（undo）は、付くと 5 秒で消え、消えるまで別の通知で置き換えない。
@@ -11,7 +10,7 @@ type ToastKind =
   | { tone?: ToastTone | undefined; undo?: ToastUndoAction | undefined; action?: undefined }
   | { tone: "danger"; action?: ToastFailureAction | undefined; undo?: undefined };
 
-/** `show` に渡す知らせの内容。 */
+/** `show` に渡す知らせ。urgency は読み上げの緊急度で、失敗は alert、それ以外は status にする。 */
 export type ToastOptions = ToastKind & {
   title: string;
   message?: string | undefined;

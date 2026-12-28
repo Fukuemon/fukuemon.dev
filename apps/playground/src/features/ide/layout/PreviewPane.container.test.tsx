@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nodeDefaultProject } from "../../../domain/project/defaults";
 import { createStore } from "../../../shared/store/store";
 import { ConsolePane } from "../devtools/ConsolePane.container";
-import { fakeLogTerminal, fakeRuntime } from "../session/fake-session.adapter";
+import { fakeShellTerminal, fakeRuntime } from "../session/fake-session.adapter";
 import { HttpDetailPane, HttpListPane } from "../devtools/HttpPane.container";
 import {
   BOOTING_TITLE,
@@ -81,7 +81,11 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
   };
 
   it("起動前のプレビューは未実行の題と本文を表示する", () => {
-    renderPanes({ kind: "idle" }, { log: fakeLogTerminal() }, <PreviewPane />);
+    renderPanes(
+      { kind: "idle" },
+      { log: createStore([]), terminal: fakeShellTerminal() },
+      <PreviewPane />,
+    );
 
     const notice = container.querySelector('[data-testid="playground-code-not-started"]');
     expect({
@@ -93,7 +97,7 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
   it("起動途中のプレビューは起動の進みを表示する", () => {
     renderPanes(
       { kind: "installing", autoStart: false },
-      { log: fakeLogTerminal() },
+      { log: createStore([]), terminal: fakeShellTerminal() },
       <PreviewPane />,
     );
 
@@ -104,7 +108,7 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
   it("対応の判定が動かせないを返したとき、プレビューは理由と対応ブラウザを表示する", () => {
     renderPanes(
       { kind: "idle" },
-      { log: fakeLogTerminal(), reason: "unsupported-engine" },
+      { log: createStore([]), terminal: fakeShellTerminal(), reason: "unsupported-engine" },
       <PreviewPane />,
     );
 
@@ -119,9 +123,13 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
     ["コンソール", <ConsolePane key="console" />, "コンソール", "まだログがありません。"],
     ["通信の一覧", <HttpListPane key="list" />, "HTTP の流れ", "まだ通信がありません。"],
   ])("%sは、起動前には空の文を出し、起動途中には題だけを出す", (_, pane, title, empty) => {
-    renderPanes({ kind: "idle" }, { log: fakeLogTerminal() }, pane);
+    renderPanes({ kind: "idle" }, { log: createStore([]), terminal: fakeShellTerminal() }, pane);
     const idle = container.textContent?.includes(empty);
-    renderPanes({ kind: "installing", autoStart: false }, { log: fakeLogTerminal() }, pane);
+    renderPanes(
+      { kind: "installing", autoStart: false },
+      { log: createStore([]), terminal: fakeShellTerminal() },
+      pane,
+    );
     expect({ idle, installing: container.textContent }).toStrictEqual({
       idle: true,
       installing: title,
@@ -132,7 +140,11 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
     ["コンソール", <ConsolePane key="console" />, "コンソールを記録できません"],
     ["通信の一覧", <HttpListPane key="list" />, "ネットワークを記録できません"],
   ])("%sは、起動できないときは理由を出す", (_, pane, title) => {
-    renderPanes({ kind: "idle" }, { log: fakeLogTerminal(), reason: "not-isolated" }, pane);
+    renderPanes(
+      { kind: "idle" },
+      { log: createStore([]), terminal: fakeShellTerminal(), reason: "not-isolated" },
+      pane,
+    );
     expect({
       title: container.textContent?.includes(title),
       reason: container.textContent?.includes(bootFailureMessage("not-isolated")),
@@ -142,7 +154,11 @@ describe("PreviewPane・ConsolePane・HttpPane（記事の埋め込み）", () =
   it("通信の詳細は、起動を待つ間だけ通信を選ぶ案内を消し、起動に失敗するか終わると戻す", () => {
     const hint = "通信の詳細一覧から通信を選ぶと、ここに詳細を出します。";
     const render = (startup: Startup, workspace: Partial<WorkspaceState>) => {
-      renderPanes(startup, { log: fakeLogTerminal(), ...workspace }, <HttpDetailPane />);
+      renderPanes(
+        startup,
+        { log: createStore([]), terminal: fakeShellTerminal(), ...workspace },
+        <HttpDetailPane />,
+      );
       return container.textContent;
     };
 

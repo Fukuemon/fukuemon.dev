@@ -10,7 +10,7 @@ import { RuntimeContext, SelectionContext } from "../state/useRuntimeContext";
 import { initialSelection, selectionReducer } from "../state/selection.logic";
 import type { RuntimeResult, Startup } from "../session/session-state.logic";
 import { usePreviewPorts } from "./usePreviewPorts";
-import { fakeLogTerminal, fakeRuntime } from "../session/fake-session.adapter";
+import { fakeShellTerminal, fakeRuntime } from "../session/fake-session.adapter";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -44,7 +44,12 @@ function Providers() {
     <RuntimeContext
       value={{
         project: nodeDefaultProject,
-        runtime: settled({ kind: "running", runtime, log: fakeLogTerminal() }),
+        runtime: settled({
+          kind: "running",
+          runtime,
+          log: createStore([]),
+          terminal: fakeShellTerminal(),
+        }),
         sqlQuery: createStore(""),
         setSqlQuery: () => undefined,
         sqlEditorStates: new Map(),

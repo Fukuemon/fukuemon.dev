@@ -30,6 +30,7 @@ import {
 } from "./save/save-watch.adapter";
 import { DISPOSE_TIMEOUT_MS } from "./launch/runtime-launch.adapter";
 import type { NodeProject, RuntimeResult } from "./session-state.logic";
+import type { LogLine } from "./launch/log-lines.logic";
 import { forVisitor } from "./save/visitor-files.adapter";
 import { createWorkspaceFiles } from "./save/workspace-files.adapter";
 import { createStore } from "../../../shared/store/store";
@@ -274,11 +275,13 @@ function setup(
     if (result.kind !== "running" || !result.editorFiles) throw new Error("起動していない");
     return result.editorFiles;
   };
-  const log = async () => {
+  const running = async () => {
     const result = await session.runtime.getSnapshot();
     if (result.kind !== "running") throw new Error("起動していない");
-    return result.log;
+    return result;
   };
+  const log = async () => (await running()).log;
+  const terminal = async () => (await running()).terminal;
   const latest = () => {
     const fake = runtimes.at(-1);
     if (!fake) throw new Error("起動していない");
@@ -294,6 +297,7 @@ function setup(
     visitor,
     editorFiles,
     log,
+    terminal,
     latest,
     databases,
     bridge,
@@ -872,9 +876,9 @@ describe("保存", () => {
   });
 
   it("ログの端末への入力の後の変更も保存する", async () => {
-    const { session, saves, log, latest } = setup();
+    const { session, saves, terminal, latest } = setup();
     await settle(session);
-    (await log()).write("touch a\r");
+    (await terminal()).write("touch a\r");
     latest().change("a", "");
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS);
     expect(saves.map((record) => Object.keys(record.files))).toStrictEqual([
@@ -2093,7 +2097,7 @@ describe("createNodeSessionOpener", () => {
       await settle(session);
       const result = await session.runtime.getSnapshot();
       if (result.kind !== "running") throw new Error("起動していない");
-      result.log.write("ls\r");
+      result.terminal.write("ls\r");
       expect(session.reloadNotice.getSnapshot()).toBeUndefined();
       expect(runtimes.at(-1)?.handles[0]?.write).toHaveBeenCalledWith("ls\r");
     },
@@ -2228,59 +2232,73 @@ describe("createNodeSessionOpener", () => {
   });
 });
 
-describe("ログの端末", () => {
-  const DIM = "\u001B[2m";
-  const RED = "\u001B[31m";
-  const RESET = "\u001B[0m";
+describe("ログとターミナル", () => {
+  const logText = (lines: readonly LogLine[]) =>
+    lines.map((line) => `${line.kind}:${line.spans.map((span) => span.text).join("")}`);
 
   it("入力をシェルに送る", async () => {
-    const { session, log, latest } = setup();
+    const { session, terminal, latest } = setup();
     await settle(session);
-    (await log()).write("ls\r");
+    (await terminal()).write("ls\r");
     expect(latest().handles[0]?.write).toHaveBeenCalledWith("ls\r");
   });
 
-  it("起動のコマンドの出力を出た順に並べ、コマンドの行を薄い色で足し、シェルの出力は初めて入力したときから足す", async () => {
-    const { session, log, latest } = setup();
+  it("起動のコマンドの出力はログにだけ、シェルの出力は入力する前からターミナルにだけ出す", async () => {
+    const { session, terminal, log, latest } = setup();
     await settle(session);
     const [shell, , auth] = latest().handles;
     shell?.output.append("prompt> ");
     auth?.output.append("listening\r\n");
-    const terminal = await log();
-    const beforeInput = terminal.output.read();
-    terminal.write("l");
-    shell?.output.append("l");
     expect({
-      beforeInput,
-      afterInput: terminal.output.read().slice(beforeInput.length),
+      log: logText((await log()).getSnapshot()),
+      terminal: (await terminal()).output.read(),
     }).toStrictEqual({
-      beforeInput: [
-        `${DIM}$ npm install${RESET}\r\n`,
-        `${DIM}$ node auth.js${RESET}\r\n`,
-        `${DIM}$ node client.js${RESET}\r\n`,
-        "listening\r\n",
-      ].join(""),
-      afterInput: "prompt> l",
+      log: [
+        "command:npm install",
+        "command:node auth.js",
+        "command:node client.js",
+        "output:listening",
+      ],
+      terminal: "prompt> ",
     });
   });
 
-  it("行の途中でコマンドを起動したときは、改行してからコマンドの行を足す", async () => {
-    const { session, log, latest } = setup();
+  it("入力した後のシェルのエコーは、ターミナルにだけ 1 度出す", async () => {
+    const { session, terminal, log, latest } = setup();
     await settle(session);
-    latest().handles[0]?.output.append("prompt> ");
-    const terminal = await log();
-    terminal.write("x");
-    await session.run();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(terminal.output.read()).toContain(`prompt> \r\n${DIM}\$ node auth.js${RESET}`);
+    const [shell] = latest().handles;
+    shell?.output.append("prompt> ");
+    (await terminal()).write("ls\r");
+    shell?.output.append("ls\r\n");
+    expect({
+      terminal: (await terminal()).output.read(),
+      log: logText((await log()).getSnapshot()).filter((line) => /prompt|ls/.test(line)),
+    }).toStrictEqual({ terminal: "prompt> ls\r\n", log: [] });
   });
 
-  it("npm install が 0 でない終了コードで終わると、赤い行を足す", async () => {
+  it("実行を押し直して終了を待ち切れないコマンドの、待った後の出力はログに出さない", async () => {
+    const { session, log, latest } = setup();
+    await settle(session);
+    const auth = latest().handles[2];
+    if (!auth) throw new Error("起動のコマンドが無い");
+    vi.spyOn(auth, "kill").mockImplementation(() => undefined);
+    void session.run();
+    await vi.advanceTimersByTimeAsync(0);
+    auth.output.append("before timeout\n");
+    await vi.advanceTimersByTimeAsync(2_000);
+    auth.output.append("after timeout\n");
+    expect(
+      logText((await log()).getSnapshot()).filter((line) => / timeout/.test(line)),
+    ).toStrictEqual(["output:before timeout"]);
+  });
+
+  it("npm install が 0 でない終了コードで終わると、失敗の行をログに足す", async () => {
     const { session, log } = setup({ kind: "empty" }, { installExit: 1 });
     await settle(session);
-    expect((await log()).output.read()).toBe(
-      `${DIM}$ npm install${RESET}\r\n${RED}npm install が終了コード 1 で終わりました。${RESET}\r\n`,
-    );
+    expect(logText((await log()).getSnapshot())).toStrictEqual([
+      "command:npm install",
+      "error:npm install が終了コード 1 で終わりました。",
+    ]);
   });
 
   it("実行を押し直すと、前の出力を残して足し、止めた起動のコマンドの終了を失敗の行にしない", async () => {
@@ -2288,35 +2306,39 @@ describe("ログの端末", () => {
     await settle(session);
     await session.run();
     await vi.advanceTimersByTimeAsync(0);
-    const text = (await log()).output.read();
+    const lines = (await log()).getSnapshot();
     expect({
-      commands: text.split(`${DIM}$ node auth.js${RESET}`).length - 1,
-      failed: text.includes(RED),
+      commands: logText(lines).filter((line) => line === "command:node auth.js").length,
+      failed: lines.some((line) => line.kind === "error"),
     }).toStrictEqual({ commands: 2, failed: false });
   });
 
-  it("実行環境を起動し直すと、前の出力を消す", async () => {
-    const { session, log, latest } = setup();
+  it("実行環境を起動し直すと、ログとターミナルの前の出力を消す", async () => {
+    const { session, terminal, log, latest } = setup();
     await settle(session);
     latest().handles[0]?.output.append("old\r\n");
+    latest().handles[2]?.output.append("old\r\n");
     await session.restart();
     await settle(session);
-    expect((await log()).output.read()).not.toContain("old");
+    expect({
+      terminal: (await terminal()).output.read().includes("old"),
+      log: logText((await log()).getSnapshot()).includes("output:old"),
+    }).toStrictEqual({ terminal: false, log: false });
   });
 
   it("訪問者が入力した後にシェルが終了すると、シェルを起動し直す", async () => {
-    const { session, log, latest } = setup();
+    const { session, terminal, latest } = setup();
     await settle(session);
-    (await log()).write("exit\r");
+    (await terminal()).write("exit\r");
     latest().handles[0]?.kill();
     await vi.advanceTimersByTimeAsync(0);
     expect(vi.mocked(latest().runtime.processes.startShell).mock.calls.length).toBe(2);
   });
 
   it("起動し直すための破棄の間にシェルが終了しても、破棄した実行環境でシェルを起動しない", async () => {
-    const { session, log, latest } = setup();
+    const { session, terminal, latest } = setup();
     await settle(session);
-    (await log()).write("exit\r");
+    (await terminal()).write("exit\r");
     const old = latest();
     vi.mocked(old.runtime.dispose).mockImplementationOnce(async () => {
       old.handles[0]?.kill();
@@ -2335,20 +2357,20 @@ describe("ログの端末", () => {
     await vi.advanceTimersByTimeAsync(0);
     latest().handles.at(-1)?.output.append("old\r\n");
     const before = await log();
-    expect(before.output.read()).toContain("old");
+    expect(logText(before.getSnapshot())).toContain("output:old");
     await session.reset();
     await settle(session);
     const after = await log();
-    expect({ replaced: after !== before, old: after.output.read().includes("old") }).toStrictEqual({
-      replaced: true,
-      old: false,
-    });
+    expect({
+      replaced: after !== before,
+      old: logText(after.getSnapshot()).includes("output:old"),
+    }).toStrictEqual({ replaced: true, old: false });
   });
 
   it("端末の大きさを、動いているプロセスと後から起動するプロセスに渡す", async () => {
-    const { session, log, latest } = setup({ kind: "saved", record: savedRecord });
+    const { session, terminal, latest } = setup({ kind: "saved", record: savedRecord });
     await settle(session);
-    (await log()).resize({ cols: 80, rows: 24 });
+    (await terminal()).resize({ cols: 80, rows: 24 });
     await session.run();
     await vi.advanceTimersByTimeAsync(0);
     const [shell, , auth] = latest().handles;
@@ -2936,7 +2958,7 @@ describe("install の前の注意", () => {
     const fixture = setup({ kind: "empty" }, { installWarning });
     await settle(fixture.session);
     expect(fixture.session.installWarning.shown.getSnapshot()).toBe(false);
-    fixture.session.installWarning.read(await fixture.log(), "npm i\r");
+    fixture.session.installWarning.read(await fixture.terminal(), "npm i\r");
     expect(fixture.session.installWarning.shown.getSnapshot()).toBe(true);
     return fixture.session;
   };
@@ -3390,7 +3412,7 @@ describe("記事の埋め込み（embedded）", () => {
 
   it("起動の前の端末入力で起動を始め、ためた入力をシェルへ 1 回だけ送る", async () => {
     const { session, boot, runtimes } = setupEmbedded();
-    session.workspace.getSnapshot().log.write("echo hi\r");
+    session.workspace.getSnapshot().terminal.write("echo hi\r");
     await session.runtime.getSnapshot();
     await vi.advanceTimersByTimeAsync(0);
     expect([
@@ -4243,7 +4265,7 @@ describe("記事の埋め込み（embedded）", () => {
     const { session, boot, runtimes } = setupEmbedded();
     boot.mockRejectedValueOnce(new BootError("failed"));
 
-    session.workspace.getSnapshot().log.write("echo before-fail\r");
+    session.workspace.getSnapshot().terminal.write("echo before-fail\r");
     await session.runtime.getSnapshot();
     const observed1 = session.bootFailed.getSnapshot();
 
@@ -4382,14 +4404,14 @@ describe("記事の埋め込み（embedded）", () => {
 
     const resetting = session.reset();
     await vi.advanceTimersByTimeAsync(0);
-    session.workspace.getSnapshot().log.write("echo dropped\r");
+    session.workspace.getSnapshot().terminal.write("echo dropped\r");
     const observed1 = vi.mocked(boot).mock.calls.slice();
 
     releaseClear();
     await resetting;
     const observed2 = vi.mocked(boot).mock.calls.slice();
 
-    session.workspace.getSnapshot().log.write("echo after-reset\r");
+    session.workspace.getSnapshot().terminal.write("echo after-reset\r");
     await session.runtime.getSnapshot();
     await vi.advanceTimersByTimeAsync(0);
     const observed3 = vi.mocked(boot).mock.calls.length;
@@ -4407,7 +4429,7 @@ describe("記事の埋め込み（embedded）", () => {
     );
     const secondReset = session.reset();
     await vi.advanceTimersByTimeAsync(0);
-    session.workspace.getSnapshot().log.write("echo dropped-during-dispose\r");
+    session.workspace.getSnapshot().terminal.write("echo dropped-during-dispose\r");
     releaseDispose();
     await secondReset;
     await vi.advanceTimersByTimeAsync(0);
@@ -4917,7 +4939,8 @@ describe("記事の埋め込み（embedded）", () => {
         kind: "running",
         runtime: runtimeFake.runtime,
         editorFiles: workspaceFiles.editorFiles,
-        log: instance.log.terminal,
+        log: instance.log.log,
+        terminal: instance.log.terminal,
       }),
     );
 
@@ -5779,7 +5802,8 @@ describe("記事の埋め込み（embedded）", () => {
         kind: "running",
         runtime: runtimeFake.runtime,
         database: undefined,
-        log: instance.log.terminal,
+        log: instance.log.log,
+        terminal: instance.log.terminal,
       }),
     );
     expect([

@@ -9,6 +9,8 @@ const icon = (d: string) => (
 export const EDITOR_ICON = icon("M7.5 6L3.5 10l4 4M12.5 6l4 4-4 4");
 /** 狭い配置の「ターミナル」のタブに描く。 */
 export const TERMINAL_ICON = icon("M3.5 6l4 4-4 4M9.5 14.5h7");
+/** 狭い配置の「ログ」のタブに描く。 */
+export const LOG_ICON = icon("M3.5 5.5h1M7 5.5h9.5M3.5 10h1M7 10h9.5M3.5 14.5h1M7 14.5h9.5");
 /** 狭い配置の「プレビュー」のタブに描く。 */
 export const PREVIEW_ICON = icon("M2.75 3.75h14.5v12.5H2.75zM2.75 7.25h14.5");
 /** 狭い配置で、ファイルのドロワーを開くボタンに描く。 */

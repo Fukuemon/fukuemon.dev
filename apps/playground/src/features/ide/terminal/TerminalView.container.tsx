@@ -1,32 +1,35 @@
 import "@xterm/xterm/css/xterm.css";
 
 import { Button, TerminalKeyBar, type VsCodeTheme } from "@fukuemon/ui";
+import { useState } from "react";
 
-import type { LogTerminal } from "../session/launch/log-terminal.adapter";
-import { pasteFailedMessage, terminalTextHint } from "../session/messages.logic";
-import { useLogTerminal } from "./useLogTerminal";
-import styles from "./LogTerminalView.module.css";
+import type { ShellTerminal } from "../session/launch/log-terminal.adapter";
+import { pasteFailedMessage, terminalLeaveHint, terminalTextHint } from "../session/messages.logic";
+import { useShellTerminal } from "./useShellTerminal";
+import styles from "./TerminalView.module.css";
 
 const canReadClipboard = () => typeof globalThis.navigator?.clipboard?.readText === "function";
 
 /**
- * ログの端末の描画。端末は useLogTerminal がつなぎ、この部品は端末の面、補助のキーの行、文字の面を並べる。
+ * シェルの端末の描画。端末は useShellTerminal がつなぎ、この部品は端末の面、補助のキーの行、文字の面を並べる。
  * 触る端末では、下に補助のキーの行を出し、「選択」で出力を長押しで選べる文字の面に切り替える。
  */
-export function LogTerminalView({
-  log,
+export function TerminalView({
+  shell,
   theme,
   onInput,
   idleHint,
 }: {
-  log: LogTerminal;
+  shell: ShellTerminal;
   theme: VsCodeTheme;
   /** 端末に送る全ての入力（キーボード、補助のキーの行、貼り付け）を、送る前に受ける。 */
   onInput?: ((data: string) => void) | undefined;
-  /** 記事の枠でまだ起動していないとき、最初の行に薄い色で出す案内。 */
+  /** 記事の枠でまだ起動していないとき、最初の行に控えめな文字の色で出す案内。 */
   idleHint?: string | undefined;
 }) {
+  const [focused, setFocused] = useState(false);
   const {
+    isMac,
     parentRef,
     textRef,
     text,
@@ -37,11 +40,29 @@ export function LogTerminalView({
     openText,
     closeText,
     changeModifiers,
-  } = useLogTerminal({ log, theme, onInput, idleHint });
+  } = useShellTerminal({ shell, theme, onInput, idleHint });
 
   return (
     <div className={styles["root"]}>
-      <div className={text === undefined ? styles["terminal"] : styles["hidden"]} ref={parentRef} />
+      <div
+        className={text === undefined ? styles["screen"] : styles["hidden"]}
+        onBlur={({ currentTarget, relatedTarget }) => {
+          if (!currentTarget.contains(relatedTarget)) setFocused(false);
+        }}
+        onFocus={() => setFocused(true)}
+      >
+        {/* constraint: 行は常に空ける。文の出し入れで高さが変わると、端末の行の数が変わる */}
+        <p
+          aria-hidden={focused ? undefined : true}
+          className={styles["leave"]}
+          data-testid="playground-code-terminal-leave-hint"
+        >
+          {focused ? terminalLeaveHint(isMac) : null}
+        </p>
+        <div className={styles["inset"]}>
+          <div className={styles["terminal"]} ref={parentRef} />
+        </div>
+      </div>
       {text === undefined ? (
         <TerminalKeyBar
           message={pasteFailed ? pasteFailedMessage : undefined}

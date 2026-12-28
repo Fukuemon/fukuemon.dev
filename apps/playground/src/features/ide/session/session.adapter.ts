@@ -113,7 +113,7 @@ export type NodeSession = {
   restart: () => Promise<void>;
   /** 保存したファイルを消し、初期ファイルに戻す。トップレベルでは初めて開いたときと同じく起動し直して起動のコマンドも実行する。記事の枠では、起動の前と起動に失敗した後は起動せずに表だけを戻し、起動の後は起動のコマンドを実行せず実行待ちにする。消せないときは失敗し、起動し直さない。 */
   reset: () => Promise<void>;
-  /** iOS と iPadOS で、訪問者がログの端末で install のコマンドを打ったときの注意。「実行」と「実行環境を起動し直す」で消す。 */
+  /** iOS と iPadOS で、訪問者がターミナルで install のコマンドを打ったときの注意。「実行」と「実行環境を起動し直す」で消す。 */
   installWarning: Pick<InstallWarning, "shown" | "read">;
 };
 
@@ -196,7 +196,8 @@ export function createNodeSession({
   let current: Instance;
   const initialFiles = record?.files ?? project.files;
   const workspace = createStore<WorkspaceState>({
-    log: {
+    log: createStore([]),
+    terminal: {
       output: { read: () => "", subscribe: () => () => undefined },
       write: () => undefined,
       resize: () => undefined,
@@ -293,7 +294,8 @@ export function createNodeSession({
     workspace.set({
       files: workspaceFiles.files,
       editorFiles: workspaceFiles.editorFiles,
-      log: idleInstance.log.terminal,
+      log: idleInstance.log.log,
+      terminal: idleInstance.log.terminal,
     });
     runtimeStore = createStore<Promise<RuntimeResult>>(Promise.resolve({ kind: "idle" }));
 
@@ -307,7 +309,8 @@ export function createNodeSession({
           workspace.set({
             files: workspaceFiles.files,
             editorFiles: workspaceFiles.editorFiles,
-            log: idleInstance.log.terminal,
+            log: idleInstance.log.log,
+            terminal: idleInstance.log.terminal,
             reason: support.reason,
           });
         })

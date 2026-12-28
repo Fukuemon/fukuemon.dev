@@ -3,7 +3,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { type LogTerminal, isTerminalReply } from "../session/launch/log-terminal.adapter";
+import { type ShellTerminal, isTerminalReply } from "../session/launch/log-terminal.adapter";
 import {
   bufferText,
   hasModifiers,
@@ -38,36 +38,40 @@ const hintLine = (text: string, element: Element) => {
   return `${start}${text}\u001B[0m\r\n`;
 };
 
-/** 入力をログの端末に送る。端末に送る全ての入力は、ここを通して onInput にも渡す。onInput が失敗しても入力は送る。 */
-const send = (log: LogTerminal, onInput: ((data: string) => void) | undefined, data: string) => {
+/** 入力をシェルの端末に送る。端末に送る全ての入力は、ここを通して onInput にも渡す。onInput が失敗しても入力は送る。 */
+const send = (
+  shell: ShellTerminal,
+  onInput: ((data: string) => void) | undefined,
+  data: string,
+) => {
   try {
     onInput?.(data);
   } finally {
-    log.write(data);
+    shell.write(data);
   }
 };
 
 /**
- * ログの端末を xterm.js の端末につなぐ。parentRef の要素に端末を作り、今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをログの端末に渡す。
+ * シェルの端末を xterm.js の端末につなぐ。parentRef の要素に端末を作り、今までの出力を書いてから、追加の出力を書き、入力と端末の大きさをシェルの端末に渡す。
  * テーマが替わったら端末の色を替え、補助のキーの行、貼り付け、文字の面への切り替えの状態と操作を返す。
- * ログの端末が替わったら（実行環境を起動し直したら）、文字の面、貼り付けの失敗の知らせ、修飾のキーを初期に戻す。
+ * シェルの端末が替わったら（実行環境を起動し直したら）、文字の面、貼り付けの失敗の知らせ、修飾のキーを初期に戻す。
  */
-export function useLogTerminal({
-  log,
+export function useShellTerminal({
+  shell,
   theme,
   onInput,
   idleHint,
 }: {
-  log: LogTerminal;
+  shell: ShellTerminal;
   theme: VsCodeTheme;
   onInput: ((data: string) => void) | undefined;
   idleHint?: string | undefined;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>(null);
-  // constraint: 端末は、ログの端末ごとに 1 度だけ作る。テーマの変化は、下の Effect で色だけを替える
+  // constraint: 端末は、シェルの端末ごとに 1 度だけ作る。テーマの変化は、下の Effect で色だけを替える
   const initialTheme = useRef(theme);
-  // constraint: 端末の入力の購読は、ログの端末ごとに 1 度だけ張る。onInput が替わっても張り直さず、今の関数を読む
+  // constraint: 端末の入力の購読は、シェルの端末ごとに 1 度だけ張る。onInput が替わっても張り直さず、今の関数を読む
   const onInputRef = useRef(onInput);
   const idleHintRef = useRef(idleHint);
   /** 今の端末に案内を書いたか。 */
@@ -83,9 +87,9 @@ export function useLogTerminal({
   const [pasteFailed, setPasteFailed] = useState(false);
   const [text, setText] = useState<string>();
   const textRef = useRef<HTMLPreElement>(null);
-  const [shownLog, setShownLog] = useState(log);
-  if (shownLog !== log) {
-    setShownLog(log);
+  const [shownShell, setShownShell] = useState(shell);
+  if (shownShell !== shell) {
+    setShownShell(shell);
     setModifiers(noModifiers);
     setPasteFailed(false);
     setText(undefined);
@@ -113,7 +117,7 @@ export function useLogTerminal({
     // constraint: 書き直す出力の中の問い合わせに端末が返す応答を、入力としてシェルに送らない。書き終えてから入力を受ける
     let input: { dispose: () => void } | undefined;
     let disposed = false;
-    const existing = log.output.read();
+    const existing = shell.output.read();
     const hint = existing === "" ? idleHintRef.current : undefined;
     hintShownRef.current = hint !== undefined;
     const initial = hint === undefined ? existing : hintLine(hint, parent);
@@ -128,10 +132,10 @@ export function useLogTerminal({
           setModifiers(noModifiers);
         }
         setPasteFailed(false);
-        send(log, onInputRef.current, combined ?? data);
+        send(shell, onInputRef.current, combined ?? data);
       });
     });
-    const unsubscribe = log.output.subscribe((chunk) => terminal.write(chunk));
+    const unsubscribe = shell.output.subscribe((chunk) => terminal.write(chunk));
     // Tab はシェルに送るので、切り替えのキーで、Tab がフォーカスを移す形にする。キーボードだけで端末の外へ出られるようにする
     let tabMovesFocus = false;
     terminal.attachCustomKeyEventHandler((event) => {
@@ -143,6 +147,12 @@ export function useLogTerminal({
       }
       return !(tabMovesFocus && event.key === "Tab");
     });
+    // constraint: 案内はフォーカスのたびに同じ操作を示すので、外へ出たら指定を戻す。ウィンドウの切り替えは、activeElement が端末の中に残るので戻さない
+    const resetTabFocus = ({ relatedTarget }: FocusEvent) => {
+      const inside = (node: EventTarget | null) => node instanceof Node && parent.contains(node);
+      if (!inside(relatedTarget) && !inside(document.activeElement)) tabMovesFocus = false;
+    };
+    parent.addEventListener("focusout", resetTabFocus);
     let size = "";
     const resize = () => {
       // 文字の面を開いている間は、端末を隠していて大きさを測れない
@@ -151,12 +161,16 @@ export function useLogTerminal({
       // 仕切りを引いている間は、列と行が変わらない通知も来る
       if (size === `${terminal.cols}x${terminal.rows}`) return;
       size = `${terminal.cols}x${terminal.rows}`;
-      log.resize({ cols: terminal.cols, rows: terminal.rows });
+      shell.resize({ cols: terminal.cols, rows: terminal.rows });
     };
     const observer = new ResizeObserver(resize);
     observer.observe(parent);
+    // constraint: 文字の大きさは、開いた後に字体が読み込まれて変わる。面の大きさは変わらないので、端末の中身も見る
+    const screen = parent.querySelector(".xterm-screen");
+    if (screen) observer.observe(screen);
     return () => {
       observer.disconnect();
+      parent.removeEventListener("focusout", resetTabFocus);
       disposed = true;
       input?.dispose();
       unsubscribe();
@@ -165,7 +179,7 @@ export function useLogTerminal({
       modifiersRef.current = noModifiers;
       replayingRef.current = false;
     };
-  }, [log]);
+  }, [shell]);
 
   // constraint: 案内は出力に入れないので、端末を初期に戻して出力を書き直すと案内だけが消える。どちらも write に通し、先に届いた出力より後に処理させる
   useEffect(() => {
@@ -176,10 +190,10 @@ export function useLogTerminal({
     terminal.write("", () => {
       replayingRef.current = true;
     });
-    terminal.write(RESET_TERMINAL + log.output.read(), () => {
+    terminal.write(RESET_TERMINAL + shell.output.read(), () => {
       replayingRef.current = false;
     });
-  }, [idleHint, log]);
+  }, [idleHint, shell]);
 
   const drawnThemeRef = useRef(theme);
   useEffect(() => {
@@ -211,7 +225,7 @@ export function useLogTerminal({
     changeModifiers(noModifiers);
     setPasteFailed(false);
     if (terminal)
-      send(log, onInput, keySequence(key, current, terminal.modes.applicationCursorKeysMode));
+      send(shell, onInput, keySequence(key, current, terminal.modes.applicationCursorKeysMode));
   };
 
   const paste = () => {
@@ -225,7 +239,7 @@ export function useLogTerminal({
       isCurrent: () => terminalRef.current === terminal,
       send: (clipboard) => {
         terminal.scrollToBottom();
-        send(log, onInput, pasteSequence(clipboard, terminal.modes.bracketedPasteMode));
+        send(shell, onInput, pasteSequence(clipboard, terminal.modes.bracketedPasteMode));
       },
       fail: () => setPasteFailed(true),
     });
@@ -240,6 +254,7 @@ export function useLogTerminal({
   };
 
   return {
+    isMac,
     parentRef,
     textRef,
     /** 文字の面に出す、端末の出力の文字。文字の面を閉じているときは undefined である。 */

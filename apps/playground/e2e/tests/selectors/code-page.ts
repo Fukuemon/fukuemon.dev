@@ -10,7 +10,7 @@ export const sqlContent = (page: Page | FrameLocator) =>
 
 /** 端末の入力を受ける要素。xterm が作る。 */
 export const terminalInput = (page: Page) =>
-  page.getByTestId("playground-code-log").locator("textarea");
+  page.getByTestId("playground-code-terminal").locator("textarea");
 
 /** ファイルの一覧の、最初の項目。 */
 export const firstTreeItem = (page: Page) =>

@@ -7,9 +7,9 @@ import { useLayoutEffect } from "react";
 
 import { nodeDefaultProject } from "../domain/project/defaults";
 import {
-  fakeLogTerminal,
   fakeNodeSession,
   fakeRuntime,
+  fakeShellTerminal,
 } from "../features/ide/session/fake-session.adapter";
 import { NodeLayout } from "../features/ide/layout/NodeLayout.container";
 import type { NodeSession } from "../features/ide/session/session.adapter";
@@ -30,19 +30,23 @@ import { createStore } from "../shared/store/store";
 import { CodeMain } from "./CodeMain";
 import { bandTitle, srTitle } from "./Titles";
 
-/** ログの端末に出しておく出力。端末が埋まり、入力の行が下端に来る量にする。 */
-const LOG_OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added package ${line}`).join("\r\n")}\r\n$ `;
+/** ターミナルに出しておく出力。端末が埋まり、入力の行が下端に来る量にする。 */
+const TERMINAL_OUTPUT = `${Array.from({ length: 60 }, (_, line) => `added package ${line}`).join("\r\n")}\r\n$ `;
 
 const INT4_OID = 23;
 
 export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession => {
   const runtime = fakeRuntime();
-  const log = fakeLogTerminal({ output: { read: () => LOG_OUTPUT, subscribe: () => () => {} } });
+  const log = createStore([]);
+  const terminal = fakeShellTerminal({
+    output: { read: () => TERMINAL_OUTPUT, subscribe: () => () => {} },
+  });
   const workspace = createStore<WorkspaceState>({
     runtime,
     files: runtime.files,
     editorFiles: runtime.files,
     log,
+    terminal,
   });
   if (overrides.runtime && !overrides.workspace) {
     const sync = () => {
@@ -53,9 +57,10 @@ export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession =
             files: result.runtime.files,
             editorFiles: result.editorFiles ?? result.runtime.files,
             log: result.log,
+            terminal: result.terminal,
           });
         } else if (result.kind === "unavailable") {
-          workspace.set({ log, reason: result.reason });
+          workspace.set({ log, terminal, reason: result.reason });
         }
       });
     };
@@ -64,7 +69,7 @@ export const nodeSession = (overrides: Partial<NodeSession> = {}): NodeSession =
   }
   return fakeNodeSession({
     project: nodeDefaultProject,
-    runtime: createStore(Promise.resolve({ kind: "running" as const, runtime, log })),
+    runtime: createStore(Promise.resolve({ kind: "running" as const, runtime, log, terminal })),
     workspace,
     startup: createStore<Startup>({ kind: "started" }),
     ...overrides,
