@@ -48,15 +48,21 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
   const onInteract = embedded && start ? () => void start() : undefined;
   const showRemoved = selection.diffShownAt === resets;
   const [reported, setReported] = useState<{ key: string; report: DiffReport }>();
-  const [announcement, setAnnouncement] = useState<LiveAnnouncement>();
+  const [announced, setAnnounced] = useState<{
+    announcement: LiveAnnouncement;
+    report: DiffReport;
+  }>();
   const diffKey = activeFile === undefined ? undefined : `${editorKey}:${activeFile}`;
   const report = reported && reported.key === diffKey ? reported.report : undefined;
   const differs = report !== undefined && (report.isNew || report.rows.length > 0);
   const toggleDiff = () => {
     dispatch({ type: "toggle-diff", resets });
     const text = !showRemoved && report ? countSentence(report) : undefined;
-    if (text !== undefined) {
-      setAnnouncement((last) => ({ id: (last?.id ?? 0) + 1, text, urgency: "status" }));
+    if (text !== undefined && report !== undefined) {
+      setAnnounced((last) => ({
+        announcement: { id: (last?.announcement.id ?? 0) + 1, text, urgency: "status" },
+        report,
+      }));
     }
   };
 
@@ -73,7 +79,12 @@ export function EditorPane({ breadcrumbs = false }: { breadcrumbs?: boolean }) {
       bodyTestId="playground-code-editor"
       actions={
         <>
-          <LiveRegion announcement={announcement} />
+          {/* constraint: 知らせたときの差分のまま、オンの間だけ渡す。編集、ファイルの切り替え、戻す操作の後に、古い件数を残さないためである */}
+          <LiveRegion
+            announcement={
+              showRemoved && announced?.report === report ? announced?.announcement : undefined
+            }
+          />
           {differs && <DiffButton onToggle={toggleDiff} pressed={showRemoved} />}
           {editable && (
             <>

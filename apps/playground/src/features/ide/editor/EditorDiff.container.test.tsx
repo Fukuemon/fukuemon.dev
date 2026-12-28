@@ -302,6 +302,26 @@ describe("EditorPane の差分", () => {
     expect(removedLines().length).toBeGreaterThan(0);
   });
 
+  const announced = () => container.querySelector("output")?.textContent;
+
+  it("オンのまま編集すると、件数の知らせを消す", async () => {
+    await open();
+    await type(CHANGED);
+    press();
+    expect(announced()).not.toBe("");
+    await type(`${CHANGED}\nlog();`);
+    expect(announced()).toBe("");
+  });
+
+  it("ファイルを切り替えると、件数の知らせを消す", async () => {
+    await open();
+    await type(CHANGED);
+    press();
+    expect(announced()).not.toBe("");
+    await openFile(OTHER);
+    expect(announced()).toBe("");
+  });
+
   it("中身を読む前は、全部の行を削除として出さない", async () => {
     const files = fakeRuntimeFiles({
       tree: createStore([{ path: PATH, kind: "file" as const }]),
