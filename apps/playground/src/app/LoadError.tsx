@@ -2,6 +2,7 @@ import { Button, Link } from "@fukuemon/ui";
 
 import type { LoadFailed } from "../infrastructure/project/project";
 import { PLAYGROUND_LIST_URL } from "../shared/page-header/ListBackLink";
+import { useThemedUrl } from "../shared/theme/useThemeChoice";
 import styles from "./LoadError.module.css";
 import { title } from "./Titles";
 
@@ -54,12 +55,13 @@ export function LoadError({
 }
 
 function ListLink() {
+  const href = useThemedUrl(PLAYGROUND_LIST_URL);
   return (
     <Link
       data-element="「プレイグラウンドの一覧へ」リンク"
       data-kind="操作"
       data-testid="playground-code-error-list"
-      href={PLAYGROUND_LIST_URL}
+      href={href}
     >
       プレイグラウンドの一覧へ
     </Link>
