@@ -51,11 +51,14 @@ export function TerminalView({
         }}
         onFocus={() => setFocused(true)}
       >
-        {focused && text === undefined && (
-          <p className={styles["leave"]} data-testid="playground-code-terminal-leave-hint">
-            {terminalLeaveHint(isMac)}
-          </p>
-        )}
+        {/* constraint: 行は常に空ける。文の出し入れで高さが変わると、端末の行の数が変わる */}
+        <p
+          aria-hidden={focused ? undefined : true}
+          className={styles["leave"]}
+          data-testid="playground-code-terminal-leave-hint"
+        >
+          {focused ? terminalLeaveHint(isMac) : null}
+        </p>
         <div className={styles["terminal"]} ref={parentRef} />
       </div>
       {text === undefined ? (

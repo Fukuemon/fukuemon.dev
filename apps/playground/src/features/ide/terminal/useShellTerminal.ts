@@ -135,6 +135,12 @@ export function useShellTerminal({
       }
       return !(tabMovesFocus && event.key === "Tab");
     });
+    // constraint: 案内はフォーカスのたびに同じ操作を示すので、外へ出たら指定を戻す。ウィンドウの切り替えは、activeElement が端末の中に残るので戻さない
+    const resetTabFocus = ({ relatedTarget }: FocusEvent) => {
+      const inside = (node: EventTarget | null) => node instanceof Node && parent.contains(node);
+      if (!inside(relatedTarget) && !inside(document.activeElement)) tabMovesFocus = false;
+    };
+    parent.addEventListener("focusout", resetTabFocus);
     let size = "";
     const resize = () => {
       // 文字の面を開いている間は、端末を隠していて大きさを測れない
@@ -149,6 +155,7 @@ export function useShellTerminal({
     observer.observe(parent);
     return () => {
       observer.disconnect();
+      parent.removeEventListener("focusout", resetTabFocus);
       disposed = true;
       input?.dispose();
       unsubscribe();

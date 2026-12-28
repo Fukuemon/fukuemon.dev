@@ -327,9 +327,9 @@ describe("ターミナルから外へ抜ける案内", () => {
     const after = hint();
     outside.remove();
     expect({ before, focused, after }).toStrictEqual({
-      before: undefined,
+      before: "",
       focused: "Ctrl+M のあと Tab で外へ移れます",
-      after: undefined,
+      after: "",
     });
   });
 
