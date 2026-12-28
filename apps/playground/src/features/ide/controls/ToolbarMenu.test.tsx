@@ -8,6 +8,7 @@ import type { Startup } from "../session/session-state.logic";
 import { createStore } from "../../../shared/store/store";
 import { Toolbar } from "./Toolbar.container";
 import { fakeNodeSession } from "../session/fake-session.adapter";
+import { ProjectSaveProvider } from "../state/useProjectSave";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -54,18 +55,21 @@ describe("Toolbar の「…」のメニュー", () => {
   });
 
   const openMenu = (embedded: boolean, hasSaved = false, narrow = true) => {
+    const session = fakeSession(hasSaved);
     act(() =>
       root.render(
         <ToastProvider>
           {" "}
-          <Toolbar
-            onShowLog={() => undefined}
-            onShowKeys={() => undefined}
-            shortcutsRef={{ current: {} }}
-            embedded={embedded}
-            narrow={narrow}
-            session={fakeSession(hasSaved)}
-          />{" "}
+          <ProjectSaveProvider embedded={embedded} session={session}>
+            <Toolbar
+              onShowLog={() => undefined}
+              onShowKeys={() => undefined}
+              shortcutsRef={{ current: {} }}
+              embedded={embedded}
+              narrow={narrow}
+              session={session}
+            />
+          </ProjectSaveProvider>{" "}
         </ToastProvider>,
       ),
     );
@@ -82,9 +86,10 @@ describe("Toolbar の「…」のメニュー", () => {
     ["埋め込まない広い配置", false, false],
     ["埋め込む広い配置", true, false],
   ])(
-    "%sでは、起動し直す、キーの一覧、保存の状態のヘルプ、ライセンスを並べる",
+    "%sでは、保存、起動し直す、キーの一覧、保存の状態のヘルプ、ライセンスを並べる",
     (_, embedded, narrow) => {
       expect(openMenu(embedded, false, narrow)).toStrictEqual([
+        "playground-code-menu-save",
         "playground-code-menu-restart",
         "playground-code-menu-shortcuts",
         "playground-code-menu-help",
