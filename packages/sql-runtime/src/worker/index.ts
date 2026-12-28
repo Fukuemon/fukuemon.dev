@@ -1,6 +1,7 @@
 import { type WorkerSqlDatabase, createWorkerDatabase } from "./database";
 
 export type { LoadPhase, WorkerSqlDatabase } from "./database";
+export { lastTransactionStatus } from "./handler";
 
 /** PGlite の idb:// の DB を、IndexedDB に置く名前。PGlite は、DB をマウントするパスを名前にする。 */
 const indexedDbName = (storageName: string) => `/pglite/${storageName}`;

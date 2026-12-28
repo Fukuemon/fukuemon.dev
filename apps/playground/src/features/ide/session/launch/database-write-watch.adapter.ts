@@ -1,0 +1,165 @@
+import type { SqlResponse, Store } from "@fukuemon/sql-runtime";
+import { type WorkerSqlDatabase, lastTransactionStatus } from "@fukuemon/sql-runtime/worker";
+
+import {
+  type WriteMark,
+  WRITE_PROBE_SQL,
+  checkWrite,
+  parseCommitted,
+  parseWriteMark,
+} from "../../../../domain/database/write-probe.logic";
+import { createStore } from "../../../../shared/store/store";
+
+/** 書き換えと未確定のトランザクションを追う DB。run と exchange の結果は、元の DB と同じである。 */
+export type WatchedDatabase = WorkerSqlDatabase & {
+  /**
+   * DB を変える SQL を実行したか。取り消されずに確定したときに true に、clear が成功すると false になる。
+   * 状態を読めないときと、要求が失敗したときは、変えた扱いにする。判定は、実行の応答より後に終わる。
+   */
+  databaseWritten: Store<boolean>;
+  /** SQL のペインか Node のコードの接続が、トランザクションを開いたままにしているか。 */
+  inTransaction: Store<boolean>;
+};
+
+/** run で開いたトランザクションの持ち主。 */
+const SQL_PANE = Symbol("sql-pane");
+
+/**
+ * SQL のペインの run と、Node のコードの exchange の両方を見て、DB の書き換えと未確定のトランザクションを追う。
+ * DB が開いたトランザクションの外にあるときに、次に振るトランザクション ID を読み、前に読んだ ID からの範囲で書き換えを判定する。
+ *
+ * @param database - ページの PGlite
+ * @returns 同じ操作に databaseWritten と inTransaction を足した DB。SQL の実行環境のつなぎには、こちらを登録する
+ */
+export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabase {
+  const databaseWritten = createStore(false);
+  const inTransaction = createStore(false);
+  const connections = new Map<string, symbol>();
+  let owner: symbol | undefined;
+  let baseline: Promise<WriteMark | undefined> | undefined;
+  let clears = 0;
+  let pending = 0;
+  let runs = 0;
+  let checks: Promise<void> = Promise.resolve();
+
+  const setOwner = (next: symbol | undefined) => {
+    owner = next;
+    inTransaction.set(next !== undefined);
+  };
+  const runOrUndefined = (sql: string): Promise<SqlResponse | undefined> =>
+    database.run(sql).catch(() => undefined);
+  const probe = () => runOrUndefined(WRITE_PROBE_SQL).then(parseWriteMark);
+  // constraint: 印を読む SQL は run の接続で流れるので、SQL のペインの実行中やトランザクションの途中に送ると、その中で実行される
+  const canProbe = (at: number) => at === clears && owner === undefined && runs === 0;
+
+  const check = async (at: number) => {
+    if (!baseline || databaseWritten.getSnapshot() || !canProbe(at)) return;
+    const start = await baseline;
+    if (!canProbe(at)) return;
+    const after = await probe();
+    if (at !== clears) return;
+    // constraint: 印を待つ間にほかの接続がトランザクションを開くと読めないので、閉じた後の確認に任せる
+    if (!after && owner !== undefined) return;
+    const result = checkWrite(start, after, false);
+    let written = result.kind === "written";
+    if (result.kind === "scan") {
+      if (!canProbe(at)) return;
+      written = parseCommitted(await runOrUndefined(result.sql));
+      if (at !== clears) return;
+    }
+    if (written) databaseWritten.set(true);
+    else baseline = Promise.resolve(after);
+  };
+  const scheduleCheck = () => {
+    const at = clears;
+    checks = checks
+      .then(() => check(at))
+      .catch((error: unknown) => {
+        console.error("DB の書き換えを確認できない", error);
+        databaseWritten.set(true);
+      });
+  };
+  // constraint: 最初の要求より前に送る。要求は送った順に DB で実行される
+  const prepare = () => {
+    baseline ??= probe();
+  };
+
+  database.status.subscribe(() => {
+    if (database.status.getSnapshot().kind !== "stopped") return;
+    // constraint: 停止した DB のトランザクションは残らない。作り直した DB の ID は、前の印と比べられない
+    setOwner(undefined);
+    connections.clear();
+    baseline = undefined;
+    if (pending > 0) databaseWritten.set(true);
+  });
+
+  return {
+    ...database,
+    databaseWritten,
+    inTransaction,
+    run: async (sql) => {
+      prepare();
+      const at = clears;
+      pending += 1;
+      runs += 1;
+      try {
+        const response = await database.run(sql);
+        if (at === clears) {
+          if (response.inTransaction === true) setOwner(SQL_PANE);
+          // constraint: ほかの接続を待ちきれなかった応答は inTransaction を持たないので、その接続の状態を消さない
+          else if (owner === SQL_PANE) setOwner(undefined);
+        }
+        return response;
+      } catch (error) {
+        if (at === clears) {
+          if (owner === SQL_PANE) setOwner(undefined);
+          databaseWritten.set(true);
+        }
+        throw error;
+      } finally {
+        pending -= 1;
+        runs -= 1;
+        scheduleCheck();
+      }
+    },
+    exchange: async (connection, message) => {
+      prepare();
+      const at = clears;
+      const token = connections.get(connection) ?? Symbol(connection);
+      connections.set(connection, token);
+      pending += 1;
+      const response = await database.exchange(connection, message).finally(() => {
+        pending -= 1;
+      });
+      // constraint: 閉じた接続と消した DB の応答は、今の状態に含めない
+      if (at !== clears || connections.get(connection) !== token) return response;
+      if ("error" in response) {
+        if (owner === token) setOwner(undefined);
+        databaseWritten.set(true);
+        return response;
+      }
+      const status = lastTransactionStatus(response.message);
+      if (status === "I") {
+        if (owner === token) setOwner(undefined);
+        scheduleCheck();
+      } else if (status !== undefined) setOwner(token);
+      return response;
+    },
+    close: (connection) => {
+      const token = connections.get(connection);
+      connections.delete(connection);
+      database.close(connection);
+      if (token !== undefined && owner === token) setOwner(undefined);
+      // constraint: 閉じる前の要求が確定した書き換えは、応答を含めないので、ここで確認する
+      scheduleCheck();
+    },
+    clear: async () => {
+      clears += 1;
+      connections.clear();
+      baseline = undefined;
+      setOwner(undefined);
+      await database.clear();
+      databaseWritten.set(false);
+    },
+  };
+}
