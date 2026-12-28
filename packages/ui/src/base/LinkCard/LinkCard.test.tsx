@@ -86,7 +86,12 @@ describe("LinkCard", () => {
     const style = getComputedStyle(card());
     expect(style.borderTopLeftRadius).toBe("14px");
     expect(style.backgroundColor).toBe(tokenColor("surface-card"));
-    expect(style.boxShadow).toBe("rgba(26, 27, 28, 0.06) 0px 6px 18px 0px");
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.boxShadow = "var(--app-shadow-card)";
+    const shadow = getComputedStyle(probe).boxShadow;
+    probe.remove();
+    expect(shadow).not.toBe("none");
+    expect(style.boxShadow).toBe(shadow);
   });
 
   it("hover すると枠を link の色にする", async () => {
