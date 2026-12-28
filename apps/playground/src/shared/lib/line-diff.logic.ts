@@ -2,7 +2,7 @@
 export type LineMark = "add" | "change";
 
 /** 元のコードから消えた行。 */
-export type RemovedLine = {
+type RemovedLine = {
   /** 元のコードでの行番号（1 始まり）。 */
   baseLine: number;
   /** この行は、今のコードの何行目の前にあったか（1 始まり）。末尾より後ろなら、行数より 1 大きい。 */

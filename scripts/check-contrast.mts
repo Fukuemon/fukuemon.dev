@@ -85,7 +85,7 @@ const TEXT_PAIRS: readonly Pair[] = [
     [`diff-${kind}`, "surface-pane"],
     [`diff-${kind}`, `diff-${kind}-surface`],
   ]),
-  // 消えた行は diff-remove の字だけで塗るので、コードの色が乗るのは追加と変更の面だけである
+  // constraint: 消えた行は diff-remove の字だけで塗るので、コードの色が乗るのは追加と変更の面だけである
   ...(["add", "change"] as const).flatMap((kind): Pair[] =>
     ["text", "comment", "keyword", "string", "number", "function", "type"].map(
       (t): Pair => [`code-${t}`, `diff-${kind}-surface`],

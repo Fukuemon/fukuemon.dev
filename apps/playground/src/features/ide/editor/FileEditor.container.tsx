@@ -5,6 +5,10 @@ import { ViewPlugin } from "@codemirror/view";
 import type { NodeRuntime } from "@fukuemon/node-runtime";
 import { use } from "react";
 
+import {
+  type DiffReport,
+  lineDiffExtension,
+} from "../../../shared/code-editor/line-diff-extension";
 import { shortcutKeymap } from "../../../shared/code-editor/shortcut-keymap";
 import { ShortcutActionsContext } from "../../../shared/lib/useShortcuts";
 
@@ -44,6 +48,12 @@ type FileEditorProps = {
   onInteract?: (() => void) | undefined;
   /** EditorStatesContext に状態を保つときの名前。省くと path を使う。 */
   stateKey?: string | undefined;
+  /** 渡すと、baseText との差分を左端に出し、差分が決まるたびに呼ぶ。作ったときに 1 度だけ読む。 */
+  onDiff?: ((report: DiffReport) => void) | undefined;
+  /** 差分の元のコード。元のコードに無いファイルは undefined。 */
+  baseText?: string | undefined;
+  /** 消えた行を並べて出すか。 */
+  showRemoved?: boolean;
 };
 
 /** 1 つのファイルを開くエディタ。開くファイルを替えるときは、呼ぶ側が key を替える。 */
@@ -55,6 +65,9 @@ export function FileEditor({
   reporter,
   onInteract,
   stateKey,
+  onDiff,
+  baseText,
+  showRemoved = false,
 }: FileEditorProps) {
   const shortcuts = use(ShortcutActionsContext);
   return (
@@ -77,11 +90,13 @@ export function FileEditor({
       describedBy={describedBy}
       label={path}
       stateKey={stateKey ?? path}
+      showRemoved={showRemoved}
       extensions={[
         ...languageExtension(path),
         shortcutKeymap(shortcuts),
         ...(reporter ? [reporter] : []),
         ...(onInteract ? [clickToInteract(onInteract)] : []),
+        ...(onDiff ? [lineDiffExtension(baseText, onDiff)] : []),
       ]}
     />
   );
