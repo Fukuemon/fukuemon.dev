@@ -1,6 +1,7 @@
 import { createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
 import { describe, expect, it } from "vitest";
 
+import { createDatabaseWrittenMark } from "../../../../infrastructure/persistence/database-written-mark";
 import { watchDatabaseWrites } from "./database-write-watch.adapter";
 
 const encoder = new TextEncoder();
@@ -266,5 +267,156 @@ describe("clear と遅い応答", () => {
     failNextDelete();
     await expect(database.clear()).rejects.toThrow();
     expect(await written()).toBe(false);
+  });
+});
+
+/** localStorage と IndexedDB の一覧の偽物。印は、同じ fakes から作り直して読み直す。 */
+const fakeBrowser = () => {
+  const values = new Map<string, string>();
+  const names: string[] = [];
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
+  };
+  const open = (databases = async () => names.map((name) => ({ name }))) =>
+    createDatabaseWrittenMark("node/test", { storage: () => storage, databases });
+  return { values, names, storage, open };
+};
+
+const KEY = "fukuemon-playground:database-written:node/test";
+
+/** 読み込み直しの前の画面。DB を作ると、IndexedDB の一覧に名前が入る。 */
+const visit = async (browser: ReturnType<typeof fakeBrowser>) => {
+  const fake = createInProcessDatabase({ initialSql: SCHEMA, storageName: "node/test" });
+  const database = watchDatabaseWrites(fake.database, browser.open());
+  await settle();
+  const load = async () => {
+    await database.load();
+    browser.names.push("/pglite/node/test");
+    await settle();
+  };
+  const run = async (sql: string) => {
+    await database.run(sql);
+    await settle();
+  };
+  return { ...fake, database, load, run };
+};
+
+/** 読み込み直した直後の、確認を出すかの値。 */
+const reopened = async (browser: ReturnType<typeof fakeBrowser>) =>
+  (await visit(browser)).database.databaseWritten.getSnapshot();
+
+describe("読み込み直した後の書き換えた扱い", () => {
+  it("初めて作った DB は、書き換えた扱いにしない", async () => {
+    const browser = fakeBrowser();
+    const { database, load } = await visit(browser);
+    await load();
+    expect({
+      now: database.databaseWritten.getSnapshot(),
+      reopened: await reopened(browser),
+    }).toStrictEqual({ now: false, reopened: false });
+  });
+
+  it("読むだけの実行は、書き換えた扱いにしない", async () => {
+    const browser = fakeBrowser();
+    const { load, run } = await visit(browser);
+    await load();
+    await run("select 1");
+    expect(await reopened(browser)).toBe(false);
+  });
+
+  it("書き換えた印があると、書き換えた扱いにする", async () => {
+    const browser = fakeBrowser();
+    const { run } = await visit(browser);
+    await run(INSERT);
+    expect({ mark: browser.values.get(KEY), reopened: await reopened(browser) }).toStrictEqual({
+      mark: "written",
+      reopened: true,
+    });
+  });
+
+  it("印が無く DB だけが残っているときは、書き換えた扱いにし、読むだけの実行で clean にしない", async () => {
+    const browser = fakeBrowser();
+    const fake = createInProcessDatabase({ initialSql: SCHEMA, storageName: "node/test" });
+    browser.names.push("/pglite/node/test");
+    // 印を残さずに DB を作り、Web Worker を捨てる
+    await fake.database.load();
+    fake.stop();
+    const database = watchDatabaseWrites(fake.database, browser.open());
+    await settle();
+    await database.run("select 1");
+    await settle();
+    expect({
+      now: database.databaseWritten.getSnapshot(),
+      mark: browser.values.get(KEY),
+    }).toStrictEqual({ now: true, mark: undefined });
+  });
+
+  it("応答の前は clean を消しておき、終わると書き換えた扱いになる", async () => {
+    const browser = fakeBrowser();
+    const { database, hold, load } = await visit(browser);
+    await load();
+    hold();
+    void database.run("select 1");
+    await settle();
+    expect({ mark: browser.values.get(KEY), reopened: await reopened(browser) }).toStrictEqual({
+      mark: undefined,
+      reopened: true,
+    });
+  });
+
+  it("初期の状態に戻すと、書き換えた扱いにしない", async () => {
+    const browser = fakeBrowser();
+    const { database, run } = await visit(browser);
+    await run(INSERT);
+    await database.clear();
+    browser.names.length = 0;
+    expect({
+      now: database.databaseWritten.getSnapshot(),
+      reopened: await reopened(browser),
+    }).toStrictEqual({ now: false, reopened: false });
+  });
+
+  it("初期の状態に戻せなかったときは、書き換えた印を残す", async () => {
+    const browser = fakeBrowser();
+    const { database, failNextDelete, run } = await visit(browser);
+    await run(INSERT);
+    failNextDelete();
+    await expect(database.clear()).rejects.toThrow();
+    expect(await reopened(browser)).toBe(true);
+  });
+
+  it("別のタブが書いた written を、clean で上書きしない", async () => {
+    const browser = fakeBrowser();
+    const first = await visit(browser);
+    await first.load();
+    const second = await visit(browser);
+    await second.load();
+    await first.run(INSERT);
+    await second.run("select 1");
+    expect({
+      mark: browser.values.get(KEY),
+      second: second.database.databaseWritten.getSnapshot(),
+    }).toStrictEqual({ mark: "written", second: true });
+  });
+
+  it("DB の一覧が分かるまでと、一覧を読めないときは、書き換えた扱いにする", async () => {
+    const browser = fakeBrowser();
+    const pending = browser.open(() => new Promise(() => undefined));
+    const failed = browser.open(async () => Promise.reject(new Error("読めない")));
+    await settle();
+    expect([pending.prior.getSnapshot(), failed.prior.getSnapshot()]).toStrictEqual([true, true]);
+  });
+
+  it("localStorage を読み書きできないときは、書き換えた扱いにする", async () => {
+    const mark = createDatabaseWrittenMark("node/test", {
+      storage: () => {
+        throw new Error("使えない");
+      },
+    });
+    mark.created();
+    mark.unchanged();
+    expect(mark.prior.getSnapshot()).toBe(true);
   });
 });

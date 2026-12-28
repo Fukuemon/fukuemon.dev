@@ -1,8 +1,10 @@
 import type { DatabaseStatus, SqlResponse } from "@fukuemon/sql-runtime";
+import { createInProcessDatabase } from "@fukuemon/sql-runtime/testing";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProjectLoad } from "../../infrastructure/project/project";
+import { createDatabaseWrittenMark } from "../../infrastructure/persistence/database-written-mark";
 import type { Workspace } from "../../infrastructure/persistence/workspace";
 import { createStore } from "../../shared/store/store";
 import { type SqlPersistence, createSessionOpener, createSqlSession } from "./session.adapter";
@@ -1134,4 +1136,50 @@ describe("切り替えの確認に使う印", () => {
       expect(session.databaseWritten.getSnapshot()).toBe(true);
     },
   );
+});
+
+describe("Node の実行環境と同じ DB の、書き換えた印", () => {
+  const open = async (sql?: string) => {
+    const values = new Map<string, string>();
+    const writtenMark = createDatabaseWrittenMark("node/test", {
+      storage: () => ({
+        getItem: (key) => values.get(key) ?? null,
+        setItem: (key, value) => void values.set(key, value),
+        removeItem: (key) => void values.delete(key),
+      }),
+      databases: async () => [],
+    });
+    const fake = createInProcessDatabase({
+      initialSql: "create table t (id int)",
+      storageName: "node/test",
+    });
+    const session = createSqlSession(project, () => fake.database, {
+      saved: { kind: "empty" },
+      storage: {
+        load: async () => ({ kind: "empty" }),
+        save: async () => undefined,
+        clear: async () => undefined,
+      },
+      writtenMark,
+    });
+    await session.load();
+    if (sql !== undefined) await session.execute(sql);
+    return { session, mark: () => values.get("fukuemon-playground:database-written:node/test") };
+  };
+
+  it.each([
+    ["実行していない", undefined, "clean"],
+    ["読むだけの", "select 1", "clean"],
+    ["書き込みの", "insert into t values (1)", "written"],
+    ["開いたままの", "begin", undefined],
+  ])("%s実行の後の印", async (_label, sql, expected) => {
+    const { mark } = await open(sql);
+    expect(mark()).toBe(expected);
+  });
+
+  it("初期の状態に戻すと、印を消す", async () => {
+    const { session, mark } = await open("insert into t values (1)");
+    await session.reset();
+    expect(mark()).toBeUndefined();
+  });
 });

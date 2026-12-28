@@ -10,6 +10,7 @@ import {
   type WorkerSqlDatabase,
   createBrowserDatabase,
 } from "@fukuemon/sql-runtime/worker";
+import type { DatabaseWrittenMark } from "../../infrastructure/persistence/database-written-mark";
 import { type RuntimeBridge, createRuntimeBridge } from "@fukuemon/runtime-bridge";
 
 import type { LoadFailed, ProjectLoad } from "../../infrastructure/project/project";
@@ -99,6 +100,8 @@ export type SqlPersistence = {
   now?: () => number;
   /** DB を IndexedDB に残すときは true にする。前に開いたときに DB を変えたかを知れないので、開いたときから変えた扱いにする。 */
   keepsDatabase?: boolean;
+  /** Node の実行環境と同じ DB を使うときの、DB を書き換えた印。 */
+  writtenMark?: DatabaseWrittenMark;
 };
 
 const noStorage: Workspace<SqlRecord> = {
@@ -117,7 +120,7 @@ export function createSqlSession(
   project: SqlProject,
   createDatabase: (initialSql?: string) => WorkerSqlDatabase = (initialSql) =>
     createBrowserDatabase(initialSql === undefined ? {} : { initialSql }),
-  { saved, storage, now = Date.now, keepsDatabase = false }: SqlPersistence = {
+  { saved, storage, now = Date.now, keepsDatabase = false, writtenMark }: SqlPersistence = {
     saved: { kind: "empty" },
     storage: noStorage,
   },
@@ -167,7 +170,18 @@ export function createSqlSession(
   });
   const runOrUndefined = (sql: string) => database.run(sql).catch(() => undefined);
   const readWriteMark = async () => parseWriteMark(await runOrUndefined(WRITE_PROBE_SQL));
+  const markWritten = () => {
+    databaseWritten.set(true);
+    writtenMark?.written();
+  };
   const running = createStore(false);
+  database.phase.subscribe(() => {
+    const { kind } = database.phase.getSnapshot();
+    if (kind === "seeding") writtenMark?.created();
+    // constraint: 実行せずに閉じた新しい DB が、次に開いたときに書き換えた扱いにならないようにする
+    if (kind === "ready" && !running.getSnapshot() && !databaseWritten.getSnapshot())
+      writtenMark?.unchanged();
+  });
   const databaseChanged = createStore(keepsDatabase);
   const resets = createStore(0);
   const databaseVersion = createStore(0);
@@ -220,6 +234,7 @@ export function createSqlSession(
       if (running.getSnapshot()) return { error: { message: "前の SQL を実行しています" }, ms: 0 };
       running.set(true);
       try {
+        writtenMark?.beforeRequest();
         const wasInTransaction = inTransaction.getSnapshot();
         // トランザクションが開いている間は検出用の SQL を実行しない。BEGIN の直後の SET TRANSACTION は最初のクエリより前に呼ぶ必要があり、SELECT を挟むと 25001 で失敗するため
         const before = wasInTransaction ? undefined : await readWriteMark();
@@ -229,7 +244,7 @@ export function createSqlSession(
         } catch (error) {
           txStartMark = undefined;
           inTransaction.set(false);
-          databaseWritten.set(true);
+          markWritten();
           throw error;
         }
         const nowInTransaction = response.inTransaction === true;
@@ -246,8 +261,8 @@ export function createSqlSession(
             check.kind === "written" ||
             (check.kind === "scan" && parseCommitted(await runOrUndefined(check.sql)))
           ) {
-            databaseWritten.set(true);
-          }
+            markWritten();
+          } else if (!databaseWritten.getSnapshot()) writtenMark?.unchanged();
         }
         shown.set({ id: (shown.getSnapshot()?.id ?? 0) + 1, response });
         return response;
@@ -284,6 +299,7 @@ export function createSqlSession(
           savedAt.set(undefined);
           databaseChanged.set(false);
           databaseWritten.set(false);
+          writtenMark?.reset();
           txStartMark = undefined;
           inTransaction.set(false);
           queryUnsaved.set(false);

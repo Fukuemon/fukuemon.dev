@@ -8,6 +8,7 @@ import {
   parseCommittedRow,
   parseWriteMarkRow,
 } from "../../../../domain/database/write-probe.logic";
+import type { DatabaseWrittenMark } from "../../../../infrastructure/persistence/database-written-mark";
 import { createStore } from "../../../../shared/store/store";
 
 /** 書き換えと未確定のトランザクションを追う DB。run と exchange の結果は、元の DB と同じである。 */
@@ -16,6 +17,7 @@ export type WatchedDatabase = WorkerSqlDatabase & {
    * DB を変える SQL を実行したか。取り消されずに確定したときに true に、clear が成功すると false になる。
    * 状態を読めないときと、通信に失敗したときは、変えた扱いにする。SQL のエラーの応答は、トランザクション ID の進みで判定する。
    * 判定の前に DB が停止したか clear が失敗したときも、変えた扱いにする。判定は、実行の応答より後に終わる。
+   * 保存する DB では、前に開いたときに変えた扱いも含む。
    */
   databaseWritten: Store<boolean>;
   /** SQL のペインか Node のコードの接続が、トランザクションを開いたままにしているか。 */
@@ -30,10 +32,22 @@ const SQL_PANE = Symbol("sql-pane");
  * DB が開いたトランザクションの外にあるときに、次に振るトランザクション ID を読み、前に読んだ ID からの範囲で書き換えを判定する。
  *
  * @param database - ページの PGlite
+ * @param mark - 保存する DB の、書き換えた印。保存しない DB では渡さない
  * @returns 同じ操作に databaseWritten と inTransaction を足した DB。SQL の実行環境のつなぎには、こちらを登録する
  */
-export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabase {
-  const databaseWritten = createStore(false);
+export function watchDatabaseWrites(
+  database: WorkerSqlDatabase,
+  mark?: DatabaseWrittenMark,
+): WatchedDatabase {
+  let written = false;
+  const databaseWritten = createStore(mark?.prior.getSnapshot() ?? false);
+  const refresh = () => databaseWritten.set(written || (mark?.prior.getSnapshot() ?? false));
+  mark?.prior.subscribe(refresh);
+  const markWritten = () => {
+    written = true;
+    mark?.written();
+    refresh();
+  };
   const inTransaction = createStore(false);
   const connections = new Map<string, symbol>();
   let owner: symbol | undefined;
@@ -54,8 +68,12 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
   // constraint: 判定はトランザクションが閉じるまで Worker で待つので、開いている間は送らない
   const canProbe = (at: number) => at === clears && owner === undefined && runs === 0;
 
+  const noteUnchanged = () => {
+    if (!written && sent === judged && owner === undefined) mark?.unchanged();
+  };
+
   const check = async (at: number) => {
-    if (!baseline || databaseWritten.getSnapshot() || !canProbe(at)) return;
+    if (!baseline || written || !canProbe(at)) return;
     const start = await baseline;
     if (!canProbe(at)) return;
     const upto = sent;
@@ -64,15 +82,19 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     // constraint: 印を待つ間にほかの接続がトランザクションを開くと読めないので、閉じた後の確認に任せる
     if (!after && owner !== undefined) return;
     const result = checkWrite(start, after, false);
-    let written = result.kind === "written";
+    let changed = result.kind === "written";
     if (result.kind === "scan") {
       if (!canProbe(at)) return;
-      written = parseCommittedRow(await probeRow(result.sql));
+      changed = parseCommittedRow(await probeRow(result.sql));
       if (at !== clears) return;
     }
-    if (written) databaseWritten.set(true);
-    else baseline = Promise.resolve(after);
     judged = upto;
+    if (changed) {
+      markWritten();
+      return;
+    }
+    baseline = Promise.resolve(after);
+    noteUnchanged();
   };
   const scheduleCheck = () => {
     const at = clears;
@@ -80,7 +102,7 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
       .then(() => check(at))
       .catch((error: unknown) => {
         console.error("DB の書き換えを確認できない", error);
-        databaseWritten.set(true);
+        markWritten();
       });
   };
   // constraint: 最初の要求より前に送る。要求は送った順に DB で実行される
@@ -94,13 +116,16 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     setOwner(undefined);
     connections.clear();
     baseline = undefined;
-    if (sent > judged) databaseWritten.set(true);
+    if (sent > judged) markWritten();
     judged = sent;
     clears += 1;
   });
   // constraint: 読み込みに失敗したときに読んだ印を残すと、次の判定が、読むだけの実行を書き換えにする
   database.phase.subscribe(() => {
-    if (database.phase.getSnapshot().kind === "failed") baseline = undefined;
+    const { kind } = database.phase.getSnapshot();
+    if (kind === "failed") baseline = undefined;
+    if (kind === "seeding") mark?.created();
+    if (kind === "ready") noteUnchanged();
   });
 
   return {
@@ -110,6 +135,7 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
     run: async (sql) => {
       prepare();
       const at = clears;
+      mark?.beforeRequest();
       sent += 1;
       runs += 1;
       try {
@@ -123,7 +149,7 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
       } catch (error) {
         if (at === clears) {
           if (owner === SQL_PANE) setOwner(undefined);
-          databaseWritten.set(true);
+          markWritten();
         }
         throw error;
       } finally {
@@ -136,13 +162,14 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
       const at = clears;
       const token = connections.get(connection) ?? Symbol(connection);
       connections.set(connection, token);
+      mark?.beforeRequest();
       sent += 1;
       const response = await database.exchange(connection, message);
       // constraint: 閉じた接続と消した DB の応答は、今の状態に含めない
       if (at !== clears || connections.get(connection) !== token) return response;
       if ("error" in response) {
         if (owner === token) setOwner(undefined);
-        databaseWritten.set(true);
+        markWritten();
         return response;
       }
       const status = lastTransactionStatus(response.message);
@@ -170,11 +197,13 @@ export function watchDatabaseWrites(database: WorkerSqlDatabase): WatchedDatabas
       try {
         await database.clear();
       } catch (error) {
-        if (unjudged) databaseWritten.set(true);
+        if (unjudged) markWritten();
         throw error;
       }
       judged = upto;
-      databaseWritten.set(false);
+      written = false;
+      mark?.reset();
+      refresh();
     },
   };
 }

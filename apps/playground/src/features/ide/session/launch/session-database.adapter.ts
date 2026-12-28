@@ -1,6 +1,7 @@
 import type { RuntimeBridge } from "@fukuemon/runtime-bridge";
 import type { WorkerSqlDatabase } from "@fukuemon/sql-runtime/worker";
 
+import { createDatabaseWrittenMark } from "../../../../infrastructure/persistence/database-written-mark";
 import type { NodeProject } from "../session-state.logic";
 import { type WatchedDatabase, watchDatabaseWrites } from "./database-write-watch.adapter";
 
@@ -30,6 +31,7 @@ export function createSessionDatabase({
       ...(project.initialSql !== undefined && { initialSql: project.initialSql }),
       ...(storageName !== undefined && { storageName }),
     }),
+    storageName === undefined ? undefined : createDatabaseWrittenMark(storageName),
   );
   bridge.register("sql", database);
   return database;
