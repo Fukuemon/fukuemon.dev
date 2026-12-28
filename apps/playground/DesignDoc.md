@@ -112,14 +112,14 @@ apps/playground/
         state/         2 つ以上のディレクトリが読む Context、選択、ツリー、言語、エディタの状態
         session/       セッション
           launch/      起動、起動し直し、install、端末の接続
-          save/        保存、保存の規則、下書き、読み戻し
+          save/        保存、下書き、読み戻し
       sql-client/      SQL のパネルだけの画面と、その状態
       licenses/        ライセンスのページ。起点の JSON の検証と取得、ライセンスとソースのリンクの表示
     infrastructure/
       project/         埋め込みの ID、プロジェクトの JSON の読み込み
-      persistence/     訪問者のファイルの保存
+      persistence/     訪問者のファイルの保存、保存するレコードの型、IndexedDB から読んだ値の検証
     domain/
-      project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID
+      project/         デフォルトのプロジェクト、ヘッダに出すプロジェクトの名前と保存の状態の文、サンプルを切り替える前に確かめるかの判定、unkernel のイメージを引く教材の ID、保存しないファイルの規則、保存の上限、保存と起動し直しで読む範囲
       locks/           サンプルに同梱する package-lock.json
       runtime/         実行環境の選択の判定のうち、I/O を持たない計算
       samples/         サンプルごとのファイルの定義と、サンプルの一覧、URL、検索、保存の範囲の判定（samples.ts）
@@ -193,11 +193,13 @@ flowchart TB
   bridge --> database
   infrastructure --> pp
   domain --> pp
+  domain --> runtime
 ```
 
 - 次の 2 つは、型だけを import する。
   - `shared/sql-console/` から `@fukuemon/sql-runtime`
   - `infrastructure/persistence/` から `infrastructure/project/`
+- `domain/` は `@fukuemon/node-runtime` から型と純粋な関数だけを import する。
 - `app/` と機能は `@fukuemon/sql-runtime/worker` の `createBrowserDatabase` を値として import する。
 - 訪問者のファイルの保存と `@fukuemon/node-runtime` をつなぐ処理は、`features/ide/session/` が持つ。`shared/sql-console/` は `infrastructure/persistence/` を import せず、入力欄の値を props で受け取る。
 - `apps/playground` の `package.json` には、`unkernel` を依存として書かない。
@@ -316,7 +318,7 @@ ADR: [訪問者のファイルを埋め込みの ID ごとに IndexedDB に保�
   - DB を変えたかは、トランザクション ID が振られたかと、その ID の状態で決める（`src/features/sql-client/write-probe.logic.ts`）。
     トランザクションの外で実行の前後に `pg_current_snapshot()` の xmax と `pg_current_xact_id_if_assigned()` を読む。進んだ ID があるときは `pg_xact_status` で状態を確認し、すべて取り消されていれば変えた扱いにしない。読めないときと、ID の差が 1,000 を超えるときは、安全側に変えた扱いにする。`nextval` だけでは多くの場合 ID が振られず変えた扱いにならない一方、`SELECT pg_current_xact_id()` のように明示的に ID を取得する文は変えた扱いになる。
   - トランザクションが開いている間は検出用の SQL を実行せず、`COMMIT` か `ROLLBACK` などで閉じた後にトランザクション ID の変化と `pg_xact_status` で判定する。`BEGIN` の直後に検出用の `SELECT` を挟むと `SET TRANSACTION` がエラーになるためである。
-- 保存しないファイルの規則は `src/features/ide/session/save/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
+- 保存しないファイルの規則は `src/domain/project/save-rules.logic.ts` の 1 か所に置く。どの階層でも、次のものを保存しない。
   - `node_modules`、`.git`、`dist`、`.next`、`.nuxt`、`.cache`、`.turbo` の下のファイル。`build` と `out` は、ソースにも使う名前なので入れない。
   - `.env`、`.env.` で始まる名前、`.envrc`、`.npmrc`、`.netrc`、`.yarnrc`、`.yarnrc.yml`、`.git-credentials`。同じ origin のほかのツールのページが IndexedDB を読めるためである。
   - シンボリックリンク、`isSafeFilePath` に合わないパス、1 MB を超えるファイル、テキストとして読めないファイル。
