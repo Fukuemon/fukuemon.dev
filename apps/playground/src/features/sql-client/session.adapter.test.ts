@@ -1335,4 +1335,120 @@ describe("Node の実行環境と同じ DB の、書き換えた印", () => {
     await session.reset();
     expect(mark()).toBeUndefined();
   });
+
+  const memoryStorage = () => {
+    const values = new Map<string, string>();
+    return {
+      values,
+      storage: () => ({
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => void values.set(key, value),
+        removeItem: (key: string) => void values.delete(key),
+      }),
+    };
+  };
+  const WRITTEN_KEY = "fukuemon-playground:database-written:node/test";
+
+  it(
+    "保存した SQL の削除を待つ間に別のタブが書いた written を、消さない",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async () => {
+      const { values, storage } = memoryStorage();
+      const openMark = (names: string[] = []) =>
+        createDatabaseWrittenMark("node/test", {
+          storage,
+          databases: async () => names.map((name) => ({ name })),
+        });
+      let clearCalled: () => void = () => undefined;
+      const clearing = new Promise<void>((resolve) => (clearCalled = resolve));
+      let finishClear: () => void = () => undefined;
+      const { database } = createInProcessDatabase({
+        initialSql: "create table t (id int)",
+        storageName: "node/test",
+      });
+      const tabA = createSqlSession(project, () => database, {
+        saved: { kind: "empty" },
+        storage: {
+          load: async () => ({ kind: "empty" }),
+          save: async () => undefined,
+          clear: () => {
+            clearCalled();
+            return new Promise<void>((resolve) => (finishClear = resolve));
+          },
+        },
+        writtenMark: openMark(),
+      });
+      await tabA.load();
+
+      const resetting = tabA.reset();
+      await clearing;
+      openMark().written();
+      finishClear();
+      await resetting;
+      await tabA.execute("select 1");
+
+      expect({
+        written: values.get(WRITTEN_KEY),
+        reopened: openMark(["/pglite/node/test"]).prior.getSnapshot(),
+      }).toStrictEqual({ written: "written", reopened: true });
+    },
+  );
+
+  it.each([
+    ["保存する DB", "node/test"],
+    ["保存しない DB", undefined],
+  ])(
+    "%sで保存した SQL の削除だけが失敗したら、トランザクションの扱いを終え、入力欄と保存の状態は残す",
+    { timeout: DB_BOOT_TIMEOUT_MS },
+    async (_label, storageName) => {
+      const { values, storage } = memoryStorage();
+      const { database } = createInProcessDatabase({
+        initialSql: "create table t (id int)",
+        ...(storageName !== undefined && { storageName }),
+      });
+      const session = createSqlSession(project, () => database, {
+        saved: { kind: "saved", record: { sql: "select 9;", version: "v0", savedAt: 1 } },
+        storage: {
+          load: async () => ({ kind: "empty" }),
+          save: async () => undefined,
+          clear: async () => {
+            throw new Error("消せない");
+          },
+        },
+        ...(storageName !== undefined && {
+          writtenMark: createDatabaseWrittenMark(storageName, {
+            storage,
+            databases: async () => [],
+          }),
+        }),
+      });
+      const kept = () => ({
+        query: session.query.getSnapshot(),
+        hasSaved: session.hasSaved.getSnapshot(),
+        savedAt: session.savedAt.getSnapshot(),
+        queryUnsaved: session.queryUnsaved.getSnapshot(),
+        resets: session.resets.getSnapshot(),
+      });
+      const judged = () => ({
+        inTransaction: session.inTransaction.getSnapshot(),
+        databaseWritten: session.databaseWritten.getSnapshot(),
+        written: values.has(WRITTEN_KEY),
+      });
+      await session.load();
+      await session.execute("insert into t values (1)");
+      await session.execute("begin");
+      const before = kept();
+
+      await expect(session.reset()).rejects.toThrow("消せない");
+      const afterReset = judged();
+      await session.execute("select 1");
+
+      const ended = { inTransaction: false, databaseWritten: false, written: false };
+      expect({ afterReset, afterRun: judged(), kept: kept() }).toStrictEqual({
+        afterReset: ended,
+        afterRun: ended,
+        kept: before,
+      });
+    },
+  );
 });

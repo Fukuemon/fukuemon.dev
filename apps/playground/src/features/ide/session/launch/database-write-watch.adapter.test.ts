@@ -435,10 +435,12 @@ describe("読み込み直した後の書き換えた扱い", () => {
   const interleave = async (operation: "setItem" | "removeItem") => {
     const browser = fakeBrowser();
     const tabA = browser.open();
+    let interrupted = false;
     const tabB = createDatabaseWrittenMark("node/test", {
       storage: () => ({
         ...browser.storage,
         [operation]: (key: string, value: string) => {
+          interrupted = true;
           tabA.written();
           browser.storage[operation](key, value);
         },
@@ -446,7 +448,7 @@ describe("読み込み直した後の書き換えた扱い", () => {
       databases: async () => [],
     });
     await settle();
-    return { browser, tabB };
+    return { browser, tabB, interrupted: () => interrupted };
   };
 
   it("別のタブが clean を書く直前に書いた written を、失わない", async () => {
@@ -457,11 +459,13 @@ describe("読み込み直した後の書き換えた扱い", () => {
   });
 
   it("別のタブが clean を消す直前に書いた written を、失わない", async () => {
-    const { browser, tabB } = await interleave("removeItem");
-    tabB.beforeRequest();
+    const { browser, tabB, interrupted } = await interleave("removeItem");
     tabB.unchanged();
-    browser.names.push("/pglite/node/test");
-    expect(await reopened(browser)).toBe(true);
+    tabB.beforeRequest();
+    expect({ interrupted: interrupted(), written: browser.values.get(KEY) }).toStrictEqual({
+      interrupted: true,
+      written: "written",
+    });
   });
 
   it.each([

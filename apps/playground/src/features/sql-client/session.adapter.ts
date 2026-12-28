@@ -75,15 +75,15 @@ export type SqlSession = {
    */
   queryUnsaved: Store<boolean>;
   /**
-   * DB を変える SQL を実行したか。書き込みでトランザクション ID が振られ、取り消されずに確定したときに true に、初期の状態に戻すと false になる。
+   * DB を変える SQL を実行したか。書き込みでトランザクション ID が振られ、取り消されずに確定したときに true に、初期の状態に戻す操作で DB を消せると false になる。
    * SELECT だけの実行や、ROLLBACK とエラーで取り消された書き込みでは変えない。振られたかや状態を読めないときは、変えた扱いにする。
    */
   databaseWritten: Store<boolean>;
   /**
-   * トランザクションを開いたままにしているか。開いている間は true に、COMMIT、ROLLBACK、エラー時の自動ロールバック、初期の状態に戻す操作で false になる。
+   * トランザクションを開いたままにしているか。開いている間は true に、COMMIT、ROLLBACK、エラー時の自動ロールバック、初期の状態に戻す操作で DB を消せたときに false になる。
    */
   inTransaction: Store<boolean>;
-  /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
+  /** DB を消してから、途中の保存が終わるのを待って保存した SQL を消し、入力欄を初期の SQL に戻す。DB は、次に使うときに初期データで作り直す。DB を消せないときは失敗し、保存した SQL と入力欄を変えない。DB を消せた後に保存した SQL を消せないときも失敗し、トランザクションと DB の書き換えの扱いは戻して、入力欄と保存の状態は変えない。消している間の setQuery は無視し、reset を重ねて呼んだときは、同じ Promise を返す。 */
   reset: () => Promise<void>;
   /** 最後の実行の結果。id は実行ごとに増える。画面の配置が替わって結果の表を作り直しても、同じ結果を出すために持つ。 */
   shown: Store<{ id: number; response: SqlResponse } | undefined>;
@@ -308,6 +308,11 @@ export function createSqlSession(
       // constraint: DB を消せないときに保存した SQL だけが消えないよう、DB を先に消す
       resetting ??= clearDatabase()
         .then(() => {
+          // constraint: 保存した SQL の削除を待つ間にほかのタブが書く written を消さないように、印は DB を消せた直後に消す
+          // limit: DB の削除の完了からこの行までの間にほかのタブが書いた written は消える
+          writtenMark?.reset();
+          databaseWritten.set(false);
+          forgetTransaction();
           // constraint: clear は待っているレコードを捨てるので、待ちの扱いを残さない
           unfinished = undefined;
           return saver.clear();
@@ -317,10 +322,6 @@ export function createSqlSession(
           hasSaved.set(false);
           savedAt.set(undefined);
           databaseChanged.set(false);
-          databaseWritten.set(false);
-          writtenMark?.reset();
-          txStartMark = undefined;
-          inTransaction.set(false);
           queryUnsaved.set(false);
           query.set(initialQuery);
           resets.set(resets.getSnapshot() + 1);
