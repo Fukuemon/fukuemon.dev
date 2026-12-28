@@ -153,6 +153,9 @@ export function useShellTerminal({
     };
     const observer = new ResizeObserver(resize);
     observer.observe(parent);
+    // constraint: 文字の大きさは、開いた後に字体が読み込まれて変わる。面の大きさは変わらないので、端末の中身も見る
+    const screen = parent.querySelector(".xterm-screen");
+    if (screen) observer.observe(screen);
     return () => {
       observer.disconnect();
       parent.removeEventListener("focusout", resetTabFocus);

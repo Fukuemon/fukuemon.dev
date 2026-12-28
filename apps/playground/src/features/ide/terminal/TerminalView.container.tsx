@@ -59,7 +59,9 @@ export function TerminalView({
         >
           {focused ? terminalLeaveHint(isMac) : null}
         </p>
-        <div className={styles["terminal"]} ref={parentRef} />
+        <div className={styles["inset"]}>
+          <div className={styles["terminal"]} ref={parentRef} />
+        </div>
       </div>
       {text === undefined ? (
         <TerminalKeyBar

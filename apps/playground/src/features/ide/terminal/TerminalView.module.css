@@ -27,16 +27,20 @@
   white-space: nowrap;
 }
 
+/* constraint: FitAddon は、親の余白を引かずに行と列の数を決める。余白は、端末を作る要素の外側に置く */
+.inset {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--app-space-sm);
+}
+
 .terminal {
   min-block-size: 0;
   flex: 1;
   /* constraint: xterm.js の隠れた入力欄は、行が減った直後に面の外の古い位置に残る。hidden はフォーカスで面が縦に送られるので、clip にする */
   overflow: clip;
-}
-
-/* constraint: FitAddon は、親の余白を引かずに行と列の数を決める。余白は、引く側の .xterm に置く */
-.terminal :global(.xterm) {
-  padding: var(--app-space-sm);
 }
 
 .hidden {
