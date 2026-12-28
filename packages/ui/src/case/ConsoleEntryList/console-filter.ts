@@ -1,5 +1,6 @@
 import type { ConsoleEntry, ConsoleLevel } from "./ConsoleEntryList";
 
+/** 全てのログレベル。絞り込みに並べる順である。 */
 export const LEVELS: readonly ConsoleLevel[] = ["debug", "log", "info", "warn", "error"];
 
 /** 選んだログレベルの行と、ログレベルごとの行の数。行の数は、絞り込む前の全ての行を数える。 */

@@ -4,6 +4,7 @@ import { type ReactNode, createContext, use, useId } from "react";
 import type { ElementMark } from "../element-mark";
 import styles from "./Table.module.css";
 
+/** 題を持つ表の props。 */
 export type TableProps = {
   /** 表の題。`<caption>` に出し、横に送る枠の名前にもする。 */
   caption: string;
@@ -39,6 +40,18 @@ const cellClassName = ({ density, variant }: TableStyle, align: TableCellAlign) 
 /**
  * 同じ項目を持つ行を並べる表。DADS のテーブルを元にする。Table.Header、Table.Body、Table.Row、Table.HeaderCell、Table.Cell で組む。
  * 幅に収まらない表は横に送る。送る枠は、キーボードで送れるよう Tab のキーの順に入れ、表の題を名前にする。
+ *
+ * @param props - 題、行と、表の形
+ * @example
+ * ```tsx
+ * <Table caption="結果">
+ *   <tbody>
+ *     <tr>
+ *       <td>1</td>
+ *     </tr>
+ *   </tbody>
+ * </Table>
+ * ```
  */
 export function Table({
   caption,
@@ -95,6 +108,7 @@ function TableRow({ children }: { children: ReactNode }) {
   return <tr className={variant === "grid" ? undefined : styles["rowDefault"]}>{children}</tr>;
 }
 
+/** 表の見出しのセルの props。 */
 export type TableHeaderCellProps = {
   children: ReactNode;
   /** col は列の見出し、row は行の見出しである。 */
@@ -121,6 +135,7 @@ function TableHeaderCell({ children, scope = "col", align = "start" }: TableHead
   );
 }
 
+/** 表の本文のセルの props。 */
 export type TableCellProps = { children: ReactNode; align?: TableCellAlign };
 
 function TableCell({ children, align = "start" }: TableCellProps) {

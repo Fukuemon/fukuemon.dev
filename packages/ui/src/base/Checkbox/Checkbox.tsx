@@ -2,6 +2,7 @@ import { type ComponentPropsWithRef } from "react";
 
 import styles from "./Checkbox.module.css";
 
+/** 見出しを持つチェックボックスの props。`id`、`type`、`children`、`className`、`style` は受け付けない。 */
 export type CheckboxProps = Omit<
   ComponentPropsWithRef<"input">,
   "id" | "className" | "style" | "type" | "children"
@@ -14,6 +15,12 @@ export type CheckboxProps = Omit<
  * 選ぶか選ばないかの 2 択のチェックボックス。ブラウザの `<input type="checkbox">` を使う。
  * 無効のときはブラウザの `disabled` で表し、フォーカスを受けない。
  * 見出しを含む行全体が押せる領域で、高さは 44px である。
+ *
+ * @param props - 見出しと、標準の input の属性
+ * @example
+ * ```tsx
+ * <Checkbox label="下書きを含める" checked={includesDraft} onChange={toggle} />
+ * ```
  */
 export function Checkbox({ label, ...props }: CheckboxProps) {
   return (

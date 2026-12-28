@@ -12,6 +12,7 @@ export type LiveAnnouncement = {
   urgency: LiveUrgency;
 };
 
+/** 読み上げだけに使う領域の props。 */
 export type LiveRegionProps = {
   /** 今読み上げる文言。同じ描画で複数あるときは、全てを並べる。無いときは、どちらの要素も空にする。 */
   announcement?: LiveAnnouncement | readonly LiveAnnouncement[] | undefined;
@@ -21,6 +22,12 @@ export type LiveRegionProps = {
  * 画面に出さない、読み上げだけの領域。`role="alert"` と `role="status"` の要素を常に置き、文言だけを差し替える。
  * 要素を文言と一緒に出すと、読み上げソフトが変化を拾わないことがあるので、画面を開いたときから置いておく。
  * 文言は id ごとに新しい要素で入れ直すので、同じ文言を続けて渡しても読み上げる。
+ *
+ * @param props - 今読み上げる文言
+ * @example
+ * ```tsx
+ * <LiveRegion announcement={{ id: 1, text: "保存しました", urgency: "status" }} />
+ * ```
  */
 export function LiveRegion({ announcement }: LiveRegionProps): ReactElement {
   const all =

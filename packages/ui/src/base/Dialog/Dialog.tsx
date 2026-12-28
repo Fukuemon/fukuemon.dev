@@ -4,6 +4,7 @@ import type { ElementMark } from "../element-mark";
 import { ModalLiveRegion } from "../LiveRegion/LiveRegionScope";
 import styles from "./Dialog.module.css";
 
+/** モーダルのダイアログの props。開閉の状態は呼び出す側が持つ。 */
 export type DialogProps = {
   /** true の間、`showModal` で開く。 */
   isOpen: boolean;
@@ -27,6 +28,12 @@ export type DialogProps = {
 /**
  * モーダルのダイアログ。`<dialog>` の `showModal` で開き、外を操作できなくする。
  * 閉じると、ブラウザが開く前にフォーカスのあった要素へフォーカスを戻す。
+ *
+ * @param props - 開閉の状態、題、本文、下端の操作
+ * @example
+ * ```tsx
+ * <Dialog isOpen={isOpen} onClose={close} title="保存の方法">本文</Dialog>
+ * ```
  */
 export function Dialog({
   isOpen,

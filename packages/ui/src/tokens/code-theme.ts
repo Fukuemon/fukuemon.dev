@@ -28,6 +28,12 @@ const ANSI_KEYS = [
 /**
  * 生成したコードの色（code-theme.gen.json）から、VS Code の形式のテーマを作る（packages/ui/adr/code-colors-from-tokens.md）。
  * コメントは斜体、キーワードは太字にし、色だけで字句の種類を分けない。
+ *
+ * @param name - コードの色のテーマの名前
+ * @example
+ * ```tsx
+ * const theme = toVsCodeTheme("dark");
+ * ```
  */
 export function toVsCodeTheme(name: CodeThemeName): VsCodeTheme {
   const c: CodeColors = codeTheme[name];

@@ -10,6 +10,7 @@ import styles from "./EditorFrame.module.css";
 /** 開いたファイルの 1 つ。 */
 export type EditorFile = Pick<TabItem, "id" | "label">;
 
+/** ファイルのタブとエディタのエンジンを置く枠の props。選んでいるファイルは呼ぶ側が持つ。 */
 export type EditorFrameProps = {
   title?: string | undefined;
   files: readonly EditorFile[];
@@ -47,6 +48,14 @@ export type EditorFrameProps = {
 /**
  * ファイルのタブと、エディタのエンジンを置く枠。エンジンは持たず、ペインの面と等幅の文字の中に children を描く。
  * CSS の変数を読めるエンジンは面の色をそのまま継ぎ、色の値を求めるエンジンは children が受け取るテーマを使う（packages/ui/adr/code-colors-from-tokens.md）。
+ *
+ * @param props - ファイルのタブ、選んでいるファイルと、エンジンを描く関数
+ * @example
+ * ```tsx
+ * <EditorFrame files={[{ id: "server.js", label: "server.js" }]} onSelect={select}>
+ *   {(theme, file) => <Editor theme={theme} path={file.id} />}
+ * </EditorFrame>
+ * ```
  */
 export function EditorFrame({
   title = "エディタ",

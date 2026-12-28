@@ -17,6 +17,7 @@ export type PaneTabItem = Omit<TabItem, "closable" | "icon"> & {
  */
 export type PaneTabsPlacement = "bottom" | "start" | "top";
 
+/** 狭い画面でペインを切り替えるタブの props。選んでいるペインは呼ぶ側が持つ。 */
 export type PaneTabsProps = {
   /** タブの並びの読み上げる名前。 */
   label: string;
@@ -39,6 +40,12 @@ export type PaneTabsProps = {
  * 端末とエディタの状態を保つため、選んでいないペインも描いたまま `hidden` で隠す。
  * 押せる領域は、どの置き場でも 44px 以上にする（TARGET-SIZE）。
  * タブの帯はペインと間を空けずに続け、境に罫を 1 本引く（apps/playground/adr/flush-panes.md）。
+ *
+ * @param props - タブの項目、選んでいるペインと、置き場
+ * @example
+ * ```tsx
+ * <PaneTabs label="ペイン" items={[{ id: "editor", label: "エディタ", icon, content: editor }]} selectedId={pane} onSelect={setPane} placement="bottom" />
+ * ```
  */
 export function PaneTabs({
   label,

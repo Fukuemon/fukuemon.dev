@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import styles from "./Disclosure.module.css";
 
+/** 要約を押して中身を開閉する領域の props。開閉の状態は中で持ち、`defaultOpen` は最初の状態である。 */
 export type DisclosureProps = {
   /** 閉じていても読める要約。 */
   summary: string;
@@ -15,6 +16,12 @@ export type DisclosureProps = {
 /**
  * 要約を押すと中身を開閉する枠。DADS のアコーディオンを元にする。
  * JavaScript なしでも開閉できるよう、`<details>` と `<summary>` だけで組む。
+ *
+ * @param props - 要約と中身、最初の開閉の状態
+ * @example
+ * ```tsx
+ * <Disclosure summary="詳しい説明">本文</Disclosure>
+ * ```
  */
 export function Disclosure({
   summary,

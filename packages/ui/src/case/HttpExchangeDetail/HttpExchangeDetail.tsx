@@ -12,6 +12,7 @@ import {
 import { ToolPane, type ToolPaneState } from "../ToolPane/ToolPane";
 import styles from "./HttpExchangeDetail.module.css";
 
+/** HTTP の行き来 1 件の詳細の props。 */
 export type HttpExchangeDetailProps = {
   title?: string | undefined;
   actors: readonly HttpActor[];
@@ -97,6 +98,12 @@ function MessageSection({
 /**
  * 1 つの行き来の、ヘッダ、Cookie、本文。Cookie は、リクエストの Cookie とレスポンスの Set-Cookie のヘッダを、ヘッダの表から分けて出す。
  * 長い URL とヘッダの値は折り返し、本文はその枠の中だけで横に送る。
+ *
+ * @param props - 当事者と、詳細を出す行き来
+ * @example
+ * ```tsx
+ * <HttpExchangeDetail actors={actors} exchange={selected} />
+ * ```
  */
 export function HttpExchangeDetail({
   title = "通信の詳細",

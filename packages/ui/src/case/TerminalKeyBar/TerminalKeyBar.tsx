@@ -45,6 +45,7 @@ const KEYS: { key: TerminalKey; label: string; name?: string }[] = [
   { key: "-", label: "-" },
 ];
 
+/** 端末の補助のキーの行の props。待ちにしている修飾は呼ぶ側が持つ。 */
 export type TerminalKeyBarProps = {
   /** Enter、⌫、Tab、Esc、矢印、記号のキーを押したとき。 */
   onKey: (key: TerminalKey) => void;
@@ -91,6 +92,12 @@ const keepFocus = { onMouseDown: preventDefault, onPointerDown: preventDefault }
 /**
  * 端末の下に置く、スマホのキーボードに無いキーの行。触る端末（pointer: coarse）だけに出す。
  * 収まらないキーは、行を横に送って出す。キーを押した結果の文字の列は、呼ぶ側が決める。
+ *
+ * @param props - キーを押したときの操作と、待ちにしている修飾
+ * @example
+ * ```tsx
+ * <TerminalKeyBar modifiers={modifiers} onModifiersChange={setModifiers} onKey={send} onSelect={openText} />
+ * ```
  */
 export function TerminalKeyBar({
   onKey,

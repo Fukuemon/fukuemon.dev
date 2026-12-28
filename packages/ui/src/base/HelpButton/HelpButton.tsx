@@ -6,6 +6,7 @@ import { IconButton } from "../IconButton/IconButton";
 import { usePopoverDismiss } from "../popover/usePopoverDismiss";
 import styles from "./HelpButton.module.css";
 
+/** 押すと説明を開くボタンの props。 */
 export type HelpButtonProps = {
   /** ボタンの読み上げる名前。 */
   label?: string;
@@ -24,6 +25,12 @@ export type HelpButtonProps = {
  * 開いているときに押すか、説明の外を押すか、フォーカスがボタンと説明の外へ出ると閉じる。
  * フォーカスがボタンか説明の中にあるときに Escape キーを押すと、閉じてフォーカスをボタンに戻す。
  * 説明は読み上げの順でボタンの直後に置き、ボタンの `aria-expanded` で開閉を伝える。
+ *
+ * @param props - ボタンの名前と、開いたときの説明
+ * @example
+ * ```tsx
+ * <HelpButton label="操作の説明">Tab のキーで次の欄へ移ります。</HelpButton>
+ * ```
  */
 export function HelpButton({
   label = "ヘルプ",

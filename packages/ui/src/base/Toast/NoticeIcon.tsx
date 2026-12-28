@@ -17,6 +17,7 @@ export const NOTICE_TONE_LABEL: Readonly<Record<ToastTone, string>> = {
   success: "完了",
 };
 
+/** 通知の種類の印の props。 */
 export type NoticeIconProps = {
   /** 通知の種類。種類ごとに異なる図形で描く。 */
   tone: ToastTone;

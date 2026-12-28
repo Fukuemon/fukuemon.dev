@@ -14,6 +14,7 @@ export type TableOfContentsItem = {
   level: typeof SECTION_LEVEL | typeof SUBSECTION_LEVEL;
 };
 
+/** ページの目次の props。 */
 export type TableOfContentsProps = {
   /** ページの見出しの順に並べる。level 3 の項目は、直前の level 2 の項目の下に入れる。 */
   headings: readonly TableOfContentsItem[];
@@ -95,6 +96,12 @@ const useCurrentHeadingId = (ids: readonly string[]) => {
  * 記事の見出しの目次。h2 と h3 の 2 段を、入れ子のリストで並べる。hover で、見出しの文字の下に 2px の罫を行ごとに引く。
  * JavaScript が動くときは、読んでいる見出しのリンクに `aria-current="location"` を付け、太字と左の線で示す。
  * 静的に描いた HTML では、見出しへのリンクだけが働く。
+ *
+ * @param props - ページの見出し
+ * @example
+ * ```tsx
+ * <TableOfContents headings={[{ id: "usage", label: "使い方", level: 2 }]} />
+ * ```
  */
 export function TableOfContents({ headings }: TableOfContentsProps) {
   const currentId = useCurrentHeadingId(headings.map((item) => item.id));

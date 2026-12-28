@@ -3,6 +3,7 @@ import { type ComponentPropsWithRef, useId } from "react";
 
 import styles from "./Select.module.css";
 
+/** 見出しを持つ選択の欄の props。`id`、`className`、`style` は受け付けない。 */
 export type SelectProps = Omit<ComponentPropsWithRef<"select">, "id" | "className" | "style"> & {
   /** 欄の見出し。欄の左に置き、`<label>` で欄に結ぶ。 */
   label: string;
@@ -16,6 +17,14 @@ export type SelectProps = Omit<ComponentPropsWithRef<"select">, "id" | "classNam
 /**
  * 決まった値から 1 つを選ぶ欄。ブラウザの `<select>` を使い、見出しを左に置く。
  * コードを動かす画面のペインの面に置くので、欄の面は `surface-pane` にする（packages/ui/design/components.md）。
+ *
+ * @param props - 見出しと、標準の select の属性
+ * @example
+ * ```tsx
+ * <Select label="件数" value={size} onChange={change}>
+ *   <option value="10">10</option>
+ * </Select>
+ * ```
  */
 export function Select({ label, density = "default", children, ...props }: SelectProps) {
   const isCompact = density === "compact";

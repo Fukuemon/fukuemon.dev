@@ -3,6 +3,7 @@ import type { ComponentPropsWithRef } from "react";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import styles from "./LinkCard.module.css";
 
+/** 全体が 1 つのリンクになるカードの props。 */
 export type LinkCardProps = Omit<
   ComponentPropsWithRef<"a">,
   "className" | "style" | "children" | "title"
@@ -21,6 +22,12 @@ export type LinkCardProps = Omit<
  * hover で面を surface-subtle にし、題に Link と同じ 2px の罫を左から引く。罫は題の文字の幅で出す。
  * ハイコントラストでは面の色と背景で描く罫が消えるので、枠を CanvasText にし、hover は題の 2px の下線で表す。
  * JavaScript なしで動く `<a>` だけを出す。
+ *
+ * @param props - 行き先、題、説明、技術の名前
+ * @example
+ * ```tsx
+ * <LinkCard href="/playground" title="プレイグラウンド" description="ブラウザでコードを動かします。" technologies={["React"]} />
+ * ```
  */
 export function LinkCard({ title, description, technologies = [], ...props }: LinkCardProps) {
   return (

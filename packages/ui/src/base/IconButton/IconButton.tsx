@@ -3,6 +3,7 @@ import type { ComponentPropsWithRef } from "react";
 
 import styles from "./IconButton.module.css";
 
+/** 印だけを描くボタンの props。名前は `label` だけから付けるので、`aria-label` と `children` は受け付けない。 */
 export type IconButtonProps = Omit<
   ComponentPropsWithRef<"button">,
   "aria-label" | "children" | "className" | "style"
@@ -18,6 +19,12 @@ export type IconButtonProps = Omit<
 /**
  * 印だけのボタン。押せる領域は 44×44px にする。density が compact のときは 28×28px にし、触る端末では見た目を 32×32px にして、押せる領域を見た目の外まで 44×44px に広げる。
  * 名前は label を `aria-label` に渡し、印には名前を持たせない。
+ *
+ * @param props - 読み上げる名前、印と、標準の button の属性
+ * @example
+ * ```tsx
+ * <IconButton label="再読み込み" icon={reloadIcon} onClick={reload} />
+ * ```
  */
 export function IconButton({
   label,

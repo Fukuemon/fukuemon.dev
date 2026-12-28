@@ -14,12 +14,14 @@ export type ToastUndoAction = {
   onAction: () => void;
 };
 
+/** 通知の枠、閉じるボタン、取り消すボタンの `data-testid`。 */
 export type ToastTestIds = {
   toast?: string | undefined;
   close?: string | undefined;
   undo?: string | undefined;
 };
 
+/** 通知 1 件の表示の props。表示の時間は持たず、呼ぶ側が管理する。 */
 export type ToastProps = {
   tone?: ToastTone | undefined;
   title: string;
@@ -60,6 +62,11 @@ const CLOSE_ICON_SIZE_PX = 18;
  *
  * @param props - 種類、題、本文、操作ボタン、イベント
  * @returns Toast の section 要素
+ *
+ * @example
+ * ```tsx
+ * <Toast title="削除しました" onClose={close} />
+ * ```
  */
 export function Toast({
   tone = "info",

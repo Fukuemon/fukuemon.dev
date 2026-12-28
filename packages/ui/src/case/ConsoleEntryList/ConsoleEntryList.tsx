@@ -11,6 +11,7 @@ import { EntryRow } from "./EntryRow";
 /** 末尾までの残りがこれより小さければ、末尾を見ているとみなす。拡大表示の端数を吸収する */
 const BOTTOM_TOLERANCE_PX = 2;
 
+/** コンソールの行のログレベル。 */
 export type ConsoleLevel = "debug" | "log" | "info" | "warn" | "error";
 
 /** コンソールの 1 行。`console.*` の 1 回の呼び出しに当たる。 */
@@ -24,6 +25,7 @@ export type ConsoleEntry = {
   args: readonly ConsoleValue[];
 };
 
+/** コンソールの行の一覧の props。 */
 export type ConsoleEntryListProps = {
   title?: string | undefined;
   /** 起きた順に並べた行。上限と古い行の扱いは、呼ぶ側が決める。 */
@@ -45,6 +47,12 @@ export type ConsoleEntryListProps = {
  * 行の領域だけをスクロールさせるときは、親を高さの決まった縦方向の flex か grid にする。
  * 高さを決めない親では、コンソールは行の数だけ伸び、行が増えてもページをスクロールしない。
  * 一番下を見ている間に行が増えると、行の領域を一番下まで送る。
+ *
+ * @param props - 起きた順の行と、表示の指定
+ * @example
+ * ```tsx
+ * <ConsoleEntryList entries={[{ id: "1", level: "log", source: "server.js", args: [{ kind: "string", value: "起動した" }] }]} />
+ * ```
  */
 export function ConsoleEntryList({
   title = "コンソール",

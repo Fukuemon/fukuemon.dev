@@ -20,6 +20,7 @@ export type ActionMenuItem = {
   isChecked?: boolean;
 };
 
+/** ボタンで開く操作のメニューの props。開閉の状態は ActionMenu が持つ。 */
 export type ActionMenuProps = {
   /** メニューの読み上げる名前。buttonText が無いときは、開くボタンの名前にも使う。 */
   label: string;
@@ -42,6 +43,12 @@ export type ActionMenuProps = {
  * 「…」のボタンと、押すとボタンの下に開くメニュー。WAI-ARIA APG のメニューボタンのキーボードの操作に従う。
  * 開くと最初の項目へフォーカスを移し、上下の矢印のキーで項目の間を移る。Home と End で端へ移る。
  * 項目を選ぶか、Esc のキーを押すか、メニューの外を押すと閉じる。項目を選んだときと Esc のキーでは、フォーカスをボタンに戻す。
+ *
+ * @param props - 開くボタンの名前と、メニューに並べる項目
+ * @example
+ * ```tsx
+ * <ActionMenu label="ファイルの操作" items={[{ id: "rename", label: "名前を変える", onSelect: rename }]} />
+ * ```
  */
 export function ActionMenu({
   label,

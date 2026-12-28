@@ -14,6 +14,7 @@ export type TabItem = {
   icon?: ReactNode;
 };
 
+/** タブの並びとパネルの props。選んでいるタブは呼ぶ側が持つ。 */
 export type TabsProps = {
   /** タブの並びの読み上げる名前。 */
   label: string;
@@ -51,6 +52,12 @@ export type TabsProps = {
  * 閉じるボタンはマウスで押すためのもので、タブの隣に置き、読み上げと Tab のキーの順から外す。タブの並びの中にタブ以外の操作を置けないためである。
  * 閉じられるタブは、マウスの中ボタンでも閉じる。
  * キーボードと読み上げでは、選んだタブで Delete のキーを押して閉じる。閉じられるタブは `aria-keyshortcuts` でこのキーを示す。
+ *
+ * @param props - タブの項目、選んでいるタブと、その操作
+ * @example
+ * ```tsx
+ * <Tabs label="表示" items={[{ id: "log", label: "ログ", content: log }]} selectedId={selected} onSelect={setSelected} />
+ * ```
  */
 export function Tabs({
   label,

@@ -197,6 +197,7 @@ export function DummyPreview() {
   );
 }
 
+/** カタログに載せるコードの行のダミー。 */
 export const SOURCE_LINES = [
   'import { createServer } from "node:http";',
   "",
@@ -208,6 +209,7 @@ export const SOURCE_LINES = [
   "}).listen(3000);",
 ];
 
+/** カタログに載せる端末の出力のダミー。 */
 export const TERMINAL_LINES = [
   "$ node server.js",
   "listening on https://client.example:3000",
