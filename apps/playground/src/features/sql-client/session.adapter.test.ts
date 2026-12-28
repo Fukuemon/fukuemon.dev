@@ -503,6 +503,81 @@ describe("入力欄の SQL の保存", () => {
     expect(saves.map((record) => record.sql)).toStrictEqual(["select 2;"]);
   });
 
+  /**
+   * 1 つ目の書き込みの途中で 2 つ目を待たせ、削除に失敗するリセットを終えた session。
+   * 1 つ目の書き込みは成功し、2 つ目はリセットが捨てる。
+   */
+  const droppedByFailedReset = async (rewriteFails = false) => {
+    const { workspace, saves } = storage();
+    const save = workspace.save;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let writes = 0;
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: { kind: "empty" },
+      storage: {
+        ...workspace,
+        save: async (record) => {
+          if (writes++ === 0) await gate;
+          else if (rewriteFails) throw new Error("失敗");
+          await save(record);
+        },
+        clear: async () => {
+          throw new Error("消せない");
+        },
+      },
+    });
+    session.setQuery("select 2;");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    session.setQuery("select 3;");
+    const reset = session.reset();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    release();
+    await expect(reset).rejects.toThrow("消せない");
+    return { session, saves };
+  };
+
+  it("削除の失敗の後の保存は、リセットが捨てた SQL を書く", async () => {
+    const { session, saves } = await droppedByFailedReset();
+    await expect(session.save()).resolves.toBe("saved");
+    expect(saves.map((record) => record.sql)).toStrictEqual(["select 2;", "select 3;"]);
+  });
+
+  it("削除の失敗の後の書き直しも失敗したときは、failed を返す", async () => {
+    const { session, saves } = await droppedByFailedReset(true);
+    await expect(session.save()).resolves.toBe("failed");
+    expect(saves.map((record) => record.sql)).toStrictEqual(["select 2;"]);
+  });
+
+  it("書き換えていない SQL の保存は、削除の失敗の後も何も書かない", async () => {
+    const { workspace, saves } = storage();
+    const session = createSqlSession(project, () => fakeDatabase(), {
+      saved: savedRecord,
+      storage: {
+        ...workspace,
+        clear: async () => {
+          throw new Error("消せない");
+        },
+      },
+    });
+    await expect(session.reset()).rejects.toThrow("消せない");
+    await expect(session.save()).resolves.toBe("saved");
+    expect(saves).toStrictEqual([]);
+  });
+
+  it("実行した後の手動の保存は、SQL の実行の回数を増やさない", async () => {
+    const run = vi.fn(async () => response);
+    const session = createSqlSession(project, () => fakeDatabase(run), {
+      saved: { kind: "empty" },
+      storage: storage().workspace,
+    });
+    session.setQuery("select 2;");
+    await session.execute("select 2;");
+    const ran = run.mock.calls.length;
+    await expect(session.save()).resolves.toBe("saved");
+    expect(run).toHaveBeenCalledTimes(ran);
+  });
+
   it("IndexedDB を読めないときは、canSave を false にする", () => {
     const session = createSqlSession(project, () => fakeDatabase(), {
       saved: { kind: "unavailable" },

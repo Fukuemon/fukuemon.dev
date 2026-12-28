@@ -115,6 +115,7 @@ test("SQL だけの画面は、保存だけをして SQL を実行しない", as
   await sqlContent(page).focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("select 7 as rewritten;");
+  await expect(page.getByTestId("playground-code-save-toast")).toHaveCount(0);
   await page.keyboard.press("ControlOrMeta+s");
 
   await expect(page.getByTestId("playground-code-save-toast")).toContainText("保存しました");

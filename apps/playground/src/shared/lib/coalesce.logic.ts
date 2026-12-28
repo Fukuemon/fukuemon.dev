@@ -9,19 +9,21 @@ export function coalesce<A, R, T>(
   let running: Promise<T> | undefined;
   let queued: { argument: A } | undefined;
   const drain = async (first: A): Promise<T> => {
+    let latest = first;
+    let result: R;
     try {
-      let latest = first;
-      let result = await run();
+      result = await run();
       while (queued) {
         latest = queued.argument;
         queued = undefined;
         result = await run();
       }
-      return finish(result, latest);
     } finally {
       running = undefined;
       queued = undefined;
     }
+    // constraint: finish が同期で呼んだ分を新しい実行にするため、running を外した後に呼ぶ
+    return finish(result, latest);
   };
   return (argument) => {
     if (running) queued = { argument };

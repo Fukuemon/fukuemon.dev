@@ -98,16 +98,20 @@ export function Toolbar({
     saveFailed,
   });
   const { save, done } = useManualSave(async () => {
+    const isInstalling = () =>
+      session.startup.getSnapshot().kind === "installing" && !session.bootFailed.getSnapshot();
+    const pressedWhileInstalling = isInstalling();
     const wasFailed = session.saveFailed.getSnapshot();
     const wasOverLimit = session.overLimit.getSnapshot();
     const outcome = await session.save();
     const { result } = outcome;
-    // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗と、通知を出さない起動の間の失敗は、ここで知らせる
+    // constraint: 保存の通知は出た時に 1 回だけ読み上げるので、出たままの失敗と、通知を出さない起動の間と起動の失敗の後の失敗は、ここで知らせる。起動の間に押して起動の後に結末が出た分は、通知の登録が読み上げる
     const silent =
-      installing ||
+      isInstalling() ||
+      (session.bootFailed.getSnapshot() && !embedded) ||
       result === "unavailable" ||
-      (result === "over-limit" && wasOverLimit) ||
-      (result === "failed" && wasFailed);
+      (!pressedWhileInstalling &&
+        ((result === "over-limit" && wasOverLimit) || (result === "failed" && wasFailed)));
     const alert = silent
       ? saveAlertNotice({
           hidden: false,

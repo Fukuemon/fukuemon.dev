@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ToastProvider, ToastViewport } from "@fukuemon/ui";
+import { ToastProvider, ToastViewport, useNoticeCenter } from "@fukuemon/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -419,6 +419,130 @@ describe("Toolbar の手動の保存の知らせ", () => {
     await press();
     await act(async () => saveFailed.set(false));
     expect(text()).toBe("");
+  });
+
+  /** 読み上げの領域に文が入った回数と、「今の状態」の題を見る。保存は finish まで終わらない。 */
+  const openPending = ({
+    result,
+    embedded = true,
+    saveFailed = false,
+    overLimit = false,
+  }: {
+    result: ManualSaveResult;
+    embedded?: boolean;
+    saveFailed?: boolean;
+    overLimit?: boolean;
+  }) => {
+    const startup = createStore<Startup>({ kind: "installing", autoStart: false });
+    const bootFailed = createStore(false);
+    const failedStore = createStore(saveFailed);
+    const overLimitStore = createStore(overLimit);
+    let finish: () => void = () => undefined;
+    let next = result;
+    const save = vi.fn(async () => {
+      await new Promise<void>((resolve) => (finish = resolve));
+      return { result: next, reruns: false };
+    });
+
+    const added: string[] = [];
+    const collect = (records: readonly MutationRecord[]) => {
+      for (const record of records) {
+        if (!(record.target instanceof Element)) continue;
+        if (!record.target.matches('[role="alert"], [role="status"], output')) continue;
+        for (const node of record.addedNodes) added.push(node.textContent ?? "");
+      }
+    };
+    const observer = new MutationObserver(collect);
+    observer.observe(document.body, { childList: true, subtree: true });
+    const announced = (title: string) => {
+      collect(observer.takeRecords());
+      return added.filter((text) => text.includes(title)).length;
+    };
+
+    function Notices() {
+      const center = useNoticeCenter();
+      return <ul data-testid="notices">{center?.items.map((item) => item.title).join()}</ul>;
+    }
+    render(
+      <ToastProvider>
+        <Toolbar
+          onShowLog={() => undefined}
+          onShowKeys={() => undefined}
+          shortcutsRef={{ current: {} }}
+          embedded={embedded}
+          narrow={false}
+          session={{
+            ...fakeSession(),
+            startup,
+            bootFailed,
+            save,
+            saveFailed: failedStore,
+            overLimit: overLimitStore,
+          }}
+        />
+        <Notices />
+        <ToastViewport testIds={{ toast: "toast" }} />
+      </ToastProvider>,
+    );
+    return {
+      announced,
+      press: () =>
+        act(async () => {
+          fireEvent.click(screen.getByTestId("playground-code-save"));
+        }),
+      boot: () => act(async () => startup.set({ kind: "started" })),
+      failBoot: () => act(async () => bootFailed.set(true)),
+      // constraint: 同じ描画の中の同じ文は 1 件の読み上げにまとまるので、保存の状態を先に反映してから結末を返す
+      settle: async (value: ManualSaveResult = result) => {
+        await act(async () => {
+          failedStore.set(value === "failed");
+          overLimitStore.set(value === "over-limit");
+        });
+        await act(async () => {
+          next = value;
+          finish();
+          await vi.advanceTimersByTimeAsync(0);
+        });
+      },
+      notices: () => screen.getByTestId("notices").textContent,
+      toast: () => screen.queryByTestId("toast")?.textContent ?? "",
+      wait: () => act(() => vi.advanceTimersByTimeAsync(4_000)),
+    };
+  };
+
+  it.each([
+    ["起動中に押し、起動の後に失敗する", { result: "failed" }, "保存できませんでした"],
+    [
+      "起動中に失敗した後、起動中に押し、起動の後に失敗する",
+      { result: "failed", saveFailed: true },
+      "保存できませんでした",
+    ],
+    [
+      "起動中に超過した後、起動中に押し、起動の後に超過のままになる",
+      { result: "over-limit", overLimit: true },
+      "保存していません",
+    ],
+  ] as const)(
+    "%sときは、1 回だけ読み上げ、次の保存が通るまで「お知らせ」に残す",
+    async (_, state, title) => {
+      const toolbar = openPending(state);
+      await toolbar.press();
+      await toolbar.boot();
+      await toolbar.settle();
+      expect([toolbar.announced(title), toolbar.notices()]).toStrictEqual([1, title]);
+      await toolbar.press();
+      await toolbar.settle("saved");
+      await toolbar.wait();
+      expect([toolbar.notices(), toolbar.toast()]).toStrictEqual(["", ""]);
+    },
+  );
+
+  it("単独のページで起動中に押し、起動に失敗した後に保存が失敗するときは、1 回読み上げる", async () => {
+    const toolbar = openPending({ result: "failed", embedded: false });
+    await toolbar.press();
+    await toolbar.failBoot();
+    await toolbar.settle();
+    expect(toolbar.announced("保存できませんでした")).toBe(1);
   });
 
   it("2 回目の上限の超過は Toast で知らせ、超過が解けると消える", async () => {

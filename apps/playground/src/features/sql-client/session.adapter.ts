@@ -166,21 +166,23 @@ export function createSqlSession(
   let resetting: Promise<void> | undefined;
   const saveQuery = async (): Promise<ManualSaveResult> => {
     if (!canSave) return "unavailable";
-    let resetFailed = false;
     if (resetting) {
       const reset = await resetting.then(
         () => true,
         () => false,
       );
       if (reset) return "saved";
-      resetFailed = true;
     }
-    // constraint: リセットの削除に失敗すると、待っていた保存は捨てられて failed が立たないので、保存していない SQL も書く
-    if (saver.failed.getSnapshot() || (resetFailed && queryUnsaved.getSnapshot())) {
-      saver.save({ sql: query.getSnapshot(), version, savedAt: now() });
-    }
+    const write = () => saver.save({ sql: query.getSnapshot(), version, savedAt: now() });
+    if (saver.failed.getSnapshot()) write();
     await saver.settled();
     if (resetting) return saveQuery();
+    // constraint: リセットの削除に失敗すると、待っていた保存は捨てられて failed が立たないので、保存していない SQL を書く
+    if (!saver.failed.getSnapshot() && queryUnsaved.getSnapshot()) {
+      write();
+      await saver.settled();
+      if (resetting) return saveQuery();
+    }
     return saver.failed.getSnapshot() ? "failed" : "saved";
   };
   const save = coalesce<undefined, ManualSaveResult, ManualSaveResult>(
