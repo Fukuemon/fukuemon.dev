@@ -9,3 +9,10 @@
 .body > * {
   flex: 1;
 }
+
+/* constraint: PC の配置の下のパネルは、画面の低い触る端末で 12rem より低くなり、端末の下限を残すと補助のキーが状態の行に隠れる。条件は useLayoutMode の wide と同じにする */
+@media (width > 47.98rem) and (height > 499.98px) {
+  .root {
+    --terminal-frame-min-block-size: 3rem;
+  }
+}

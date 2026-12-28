@@ -10,11 +10,12 @@ import { ProjectName } from "../../shared/page-header/ProjectName";
 import { RunButton } from "../../shared/page-header/RunButton";
 import { SampleMenu } from "../../shared/page-header/SampleMenu";
 import { shortcutsMenuItem } from "../../shared/page-header/shortcuts-menu-item";
+import { ThemeButton } from "../../shared/theme/ThemeButton";
 import { SQL_SAVE_HELP_LINES } from "./messages.logic";
 
 /**
  * 埋め込まない SQL だけの画面のページのヘッダ。一覧へ戻る矢印、教材の名前、保存の状態と「保存」、「実行」、「…」のメニューを 1 段に並べる。
- * 保存の状態のヘルプと「初期の状態に戻す」は「…」に置く。
+ * 保存の状態のヘルプと「初期の状態に戻す」は「…」に置く。狭い配置では、右端に明るさのボタンを置く。
  */
 export function SqlHeader({
   title,
@@ -81,6 +82,7 @@ export function SqlHeader({
           helpLines={SQL_SAVE_HELP_LINES}
           items={[shortcutsMenuItem(onShowKeys), ...(reset ? [reset] : [])]}
         />
+        {narrow && <ThemeButton density="compact" />}
       </div>
     </header>
   );

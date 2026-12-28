@@ -1,6 +1,7 @@
 import { ActionMenu, type ActionMenuProps } from "@fukuemon/ui";
 import { changeTheme, THEME_CHOICES } from "@fukuemon/ui/color-theme";
 
+import styles from "./ThemeButton.module.css";
 import { useThemeChoice } from "./useThemeChoice";
 
 const icon = (
@@ -10,11 +11,11 @@ const icon = (
   </svg>
 );
 
-/** ライトとダークを選ぶボタンとメニュー。まだ選んでいないときは「自動」を今の値にする。帯に置くときは `density` を `compact` にする。 */
+/** ライトとダークを選ぶボタンとメニュー。まだ選んでいないときは「自動」を今の値にする。帯に置くときは `density` を `compact` にすると、項目を詰め、ボタンを 44×44px にする。 */
 export function ThemeButton({ density }: { density?: ActionMenuProps["density"] }) {
   const choice = useThemeChoice() ?? "auto";
   const name = THEME_CHOICES.find((item) => item.value === choice)?.label;
-  return (
+  const menu = (
     <ActionMenu
       {...(density && { density })}
       icon={icon}
@@ -30,4 +31,5 @@ export function ThemeButton({ density }: { density?: ActionMenuProps["density"] 
       testId="playground-code-theme"
     />
   );
+  return density === "compact" ? <span className={styles["band"]}>{menu}</span> : menu;
 }
