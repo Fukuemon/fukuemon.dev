@@ -18,3 +18,7 @@ export const firstTreeItem = (page: Page) =>
 
 /** 通知と状態の行を含むページ全体。 */
 export const pageBody = (page: Page) => page.locator("body");
+
+/** 保存のボタンを持つページのヘッダ。狭い配置のヘッダには testid が無い。 */
+export const pageHeader = (page: Page) =>
+  page.locator("header").filter({ has: page.getByTestId("playground-code-save") });
